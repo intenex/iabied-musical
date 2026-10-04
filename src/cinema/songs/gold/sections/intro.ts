@@ -4,10 +4,12 @@ import { BOOK } from '../look.ts';
 import { GdBook, INKC, bookGrade } from '../../../heroes/gd-book.ts';
 import { GD } from '../palette.ts';
 import { SHARED } from '../copy.ts';
+import { TownPlate } from './a-town.ts';
 import { hatch, pathCm, ellipsePts, stipple, dropCap, fleuron, ruleOrn, manicule, outline, washPath, smooth } from '../../../heroes/gd-print.ts';
 
 /** WORK IN PROGRESS (builder A): the book's look-dev harness; the intro's shots replace it. */
 let book: GdBook;
+let town: TownPlate;
 const section: CinemaSection = {
   async setup(ctx) {
     book = await GdBook.create(ctx.cin, { at: 0.0, cover: true });
@@ -70,15 +72,18 @@ const section: CinemaSection = {
         c.fill();
       },
     });
+    town = TownPlate.build(book, 'town', { flap: true });
     book.schedule([
       { t: 0, show: 'title' },
       { t: 6, show: 'king', dur: 1.2 },
+      { t: 9, show: 'town', dur: 1.0 },
     ]);
   },
   update(ctx, sub) {
     const cv = Math.min(1, Math.max(0, (sub.t - 0.2) / 1.1));
     book.update(sub.t, { cover: cv * cv * (3 - 2 * cv) });
-    const f = book.framing(sub.frameT < 1.5 ? 'desk' : sub.frameT < 5.9 ? 'plate' : sub.frameT < 5 ? 'right' : sub.frameT < 9 ? 'spread' : 'raking', ctx.cin.portrait, { page: 1, x: -1, y: -1.5, size: 12 });
+    town.update(sub.t, { raise: Math.min(1, Math.max(0, (sub.t - 9.6) / 1.2)), flap: Math.min(0.5, Math.max(0, (sub.t - 12) / 1.5)) });
+    const f = sub.frameT >= 9 ? book.framing('spread', ctx.cin.portrait) : book.framing(sub.frameT < 1.5 ? 'desk' : sub.frameT < 5.9 ? 'plate' : sub.frameT < 5 ? 'right' : sub.frameT < 9 ? 'spread' : 'raking', ctx.cin.portrait, { page: 1, x: -1, y: -1.5, size: 12 });
     ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.15, focus: f.focus });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);

@@ -877,7 +877,7 @@ function sampleProf(P: Profile, s: number) {
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
   /** the candle's flame (world cm) */
-  candleAt: new THREE.Vector3(-54, 15.5, -9),
+  candleAt: new THREE.Vector3(-50, 16, 13),
   candleColor: 0xffb05a,
   candleIntensity: 1150,
   candleDecay: 1.2,
@@ -1387,7 +1387,7 @@ export class GdBook {
 
     // the candle's light (a spot aimed at the book: one shadow pass) and the window's
     L.candle.position.copy(at);
-    L.candle.target.position.set(6, 0, 0);
+    L.candle.target.position.set(6, 0, -3);
     L.candle.castShadow = true;
     const sm = this.opts.shadowMap ?? 2048;
     L.candle.shadow.mapSize.set(sm, sm);
@@ -1398,7 +1398,7 @@ export class GdBook {
     L.candle.shadow.radius = 3;
     L.window.position.copy(LIGHT.windowDir).multiplyScalar(120);
     L.window.target.position.set(0, 0, 0);
-    L.window.castShadow = true;
+    L.window.castShadow = false;
     L.window.shadow.mapSize.set(sm, sm);
     const oc = L.window.shadow.camera as THREE.OrthographicCamera;
     oc.left = -45;
