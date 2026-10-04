@@ -1,16 +1,136 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { bookGrade } from '../../../heroes/gd-book.ts';
+import { bandLook } from '../../../heroes/gd-figures.ts';
 import { BOOK } from '../look.ts';
+import { getBridge, type Bridge } from './d-bridge.ts';
+import { aim, key, camAt, type CamKey } from './d-cam.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * ALCH · 123.1–147.5 · THE NEW ALCHEMISTS (builder D). Storyboard: docs/storyboard-15.md › ALCH. Brief:
+ * docs/book/15-lead-into-gold.md (Ch. 11's folk-theory passage, the three slogans and their rebuttals, the closing:
+ * "high-minded philosophical ideals, not engineering designs"). The book turns to its second chapter, five hundred
+ * years later, printed in the same engraving and coloured in azurite; the morning grows in the window.
+ *
+ * Shots (the bridge's book: d-bridge.ts; cuts by the FRAME's time, moves on sub.t):
+ *   A0 TURN      123.10  the last spread of chapter one; the leaf turns over on the bar line
+ *   A1 OPENING   "Five hundred years later, the alchemists aren't making gold."  CHAP. II and its title, PLATE XVI's lab
+ *                of computers facing it, the morning growing across the paper
+ *   A2 MINDS     "They're making minds."  push to the GOLD crucible's flap; it swings open on "minds": A MIND
+ *   S0 TURN      the leaf turns to the keynote; the pop-up theatre rises as the spread opens
+ *   S1 LISTEN    "Listen to how they talk."  the keynote stage, low: audience, THE KEYNOTE, three bosses, the dial
+ *   S2–S4        the three slogans, each on its boss; HOW SAFE IT LOOKS turns a step on each; each slogan's slip drops
+ *                onto its pin
+ *   S5 FIX       "We'll get the AI to fix the AI for you!"  the dial reaches SO CLOSE; across to the EMBLEM: the
+ *                automaton drafting a smaller one scribbles on "fix"; the reader writes the verdict
+ *   W0 TURN      the stage's leaf lifts (the pop-ups fold); the slips slip off and float
+ *   W1 BLUEPRINT "Those aren't blueprints."  A BLUEPRINT (left) beside the wishing well
+ *   W2 WISHES    "Those are wishes."  low on the well: the slips drop in one by one; the reader's note beneath
+ * Words: copy.ts › D_ALCH. Word times: d-time.ts. Edit map: ../EDIT.md (D · ALCH + ROCKET).
+ */
+
+// ---------------------------------------------------------------- tweakables (cm of page across the short side; deg; s)
+const APERTURE = 0.14;
+/** A0 the spread (size, elevation) */
+const A0_SIZE = 40;
+const A0_ELEV = 64;
+/** A1/A2 (16:9): the push toward the flap starts this long before "They're", lands at "minds" + this */
+const A2_PUSH_LEAD = 1.4;
+const A2_LAND = 0.15;
+const A2_SIZE = 14;
+/** S1 the stage wide, low (elevation), and how high above the page it aims (lift) */
+const STAGE_ELEV = 22;
+const STAGE_LIFT = 5.5;
+const STAGE_SIZE = 27;
+/** S2–S4 on each boss */
+const BOSS_SIZE = 16.5;
+const BOSS_ELEV = 18;
+const BOSS_LIFT = 6.5;
+/** S5 the emblem framing, and when the camera leaves the stage for it (after "AI") */
+const EMBLEM_SIZE = 21;
+const EMBLEM_AFTER = 0.55;
+/** W1/W2 */
+const WISH_SIZE = 32;
+const WELL_SIZE = 19;
+const WELL_ELEV = 30;
+
+interface St {
+  B: Bridge;
+  keys: CamKey[];
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+function buildKeys(B: Bridge, P: boolean): CamKey[] {
+  const { book, T, turns } = B;
+  const k: CamKey[] = [];
+  const spread = (elev: number, size = A0_SIZE) => aim(book, 1, -11, 0.5, P ? size * 0.75 : size, P, { elev, ap: APERTURE * 0.6 });
+  // A0 the spread, watching the leaf turn
+  k.push(key(T.alchStart - 1, 0, spread(A0_ELEV)));
+  if (P) {
+    // A1 the opening page, then a cut to the flap on "They're"
+    k.push(key(turns.ch2 + 1.1 + 1.0, 1.0, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
+    k.push(key(T.theyre, 0, aim(book, -1, 0, -0.6, 13, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
+  } else {
+    k.push(key(turns.ch2 + 1.1 + 0.8, 0.8, aim(book, 1, -11, 1.2, 37, P, { elev: 64, ap: APERTURE * 0.7 }), 0.01));
+    k.push(key(T.minds + A2_LAND, A2_PUSH_LEAD + (T.minds - T.theyre) + A2_LAND, aim(book, -1, 0, -0.8, A2_SIZE, P, { elev: 58, az: 5, ap: APERTURE * 0.8 }), 0.015));
+  }
+  // S0 the turn to the stage: back to the spread
+  k.push(key(turns.stage + 0.7, 0.9, spread(58)));
+  // S1 down to the keynote, low
+  k.push(key(T.listen + 0.2, 1.2, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
+  // S2–S4 each boss in turn (and the dial above)
+  const bossAt = (x: number) => aim(book, 1, x, 2, P ? 13.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.2, ap: APERTURE });
+  k.push(key(T.s1 + 0.1, 0.7, bossAt(-3.2), 0.01));
+  k.push(key(T.s2 + 0.15, 0.6, bossAt(0), 0.01));
+  k.push(key(T.s3 + 0.1, 0.5, bossAt(3.2), 0.01));
+  // S5 the dial at SO CLOSE (the stage again), then across to the emblem
+  k.push(key(T.s4 + 0.3, 0.5, aim(book, 1, 0, 3, P ? 15 : 19, P, { elev: 20, lift: 9.5, ap: APERTURE })));
+  k.push(key(T.ai + EMBLEM_AFTER + 0.85, 0.85, aim(book, -1, 0, 0.5, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
+  // W0 the turn: pull back to the spread
+  k.push(key(turns.wishes + 0.9, 0.9, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
+  // W1 the blueprint beside the well
+  if (P) k.push(key(T.blueprints, 0.6, aim(book, -1, 0, 0.5, 19, P, { elev: 60, ap: APERTURE * 0.8 })));
+  else k.push(key(T.blueprints, 0.6, aim(book, 1, -11, -0.5, WISH_SIZE, P, { elev: 50, ap: APERTURE * 0.6 }), 0.01));
+  // W2 low on the well as the slips drop in
+  k.push(key(T.those2 + 0.1, 0.8, aim(book, 1, 0.4, -2.5, P ? 15 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));
+  // into the turn to rocket four (the rocket section takes the camera at the cut)
+  k.push(key(turns.rocket + 0.6, 0.6, spread(56)));
+  return k;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const B = await getBridge(ctx);
+    B.attach(ctx);
+    ST.set(ctx, { B, keys: buildKeys(B, ctx.cin.portrait) });
   },
-  lyrics: () => ({ ...BOOK }),
+  update(ctx, sub) {
+    const st = ST.get(ctx)!;
+    const { B } = st;
+    B.attach(ctx);
+    B.update(sub.t);
+    const p = camAt(st.keys, sub.t);
+    ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap });
+    ctx.cin.scene.background = new THREE.Color(0x070504);
+    bookGrade(ctx.cin.grade);
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...BOOK };
+    const { T, stage } = st.B;
+    // the slogans: the banderole beside the boss who speaks
+    const s = [T.s1, T.s2, T.s3, T.s4];
+    const ends = [T.tooEnd, T.wishEnd, T.obeyEnd, T.youEnd];
+    for (let i = 0; i < 4; i++) {
+      if (t >= s[i] - 0.5 && t < ends[i] + 0.5) {
+        if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BOOK, place: P ? 0.83 : 0.86 } as LyricLook;
+        const who = [0, 1, 2, 1][i];
+        return { ...BOOK, ...bandLook(ctx.cin, stage.bosses[who], { up: 0.06 }) };
+      }
+    }
+    return { ...BOOK, place: P ? 0.86 : 'low' };
+  },
 };
 export default section;

@@ -188,4 +188,108 @@ export const GD_CRUCIBLE = {
 
 // ============================================================== D · ALCH + ROCKET (builder D)
 
+/**
+ * ALCH (123.1–147.5): the book turns to its second chapter, five hundred years later, printed in the same
+ * engraving. Every page below is drawn at SETUP (reload to see edits) except the notes, slips and stamp, which
+ * print in on their words. Sections: sections/alch.ts, rocket.ts; the bridge's book: sections/d-bridge.ts.
+ */
+export const D_ALCH = {
+  /** A0 · the last page of chapter one, turned over on the bar before "Five hundred years later" */
+  endPage: {
+    text: 'And so he took up his Crucible, and his Hope, and went.',
+    finis: 'THE END OF THE FIRST CHAPTER',
+  },
+  /** A1 · the chapter opening (right page), on "Five hundred years later" (title: SHARED.book.chapter2) */
+  opening: {
+    head: 'The second Chapter.',
+    chap: 'CHAP. II.',
+    dateline: 'Five hundred yeares later: in our owne time.',
+    /** the body under the historiated initial F (paraphrase of Ch. 11's folk-theory passage; src: book) */
+    body:
+      'ive hundred years after, there are Alchemists still. Their furnaces are halls full of computers, and in their glass they would grow, not Gold, but a Mind. And they speak of it just as the old Alchemists spoke of Gold.',
+    initial: 'F',
+  },
+  /** A1–A2 · the facing plate (left page): the lab drawn as an alchemist's; the flap lifts on "They're making minds" */
+  lab: {
+    plate: 'PLATE XVI.',
+    title: 'THE LABORATORIE OF THE NEW ALCHEMISTS',
+    /** labels on the shelves of computers (the racks drawn as an alchemist's shelves of jars) */
+    shelves: ['ALL THE BOOKS', 'ALL THE TALK', 'POWER'],
+    /** on the flap: the old crucible */
+    gold: 'GOLD',
+    /** under the flap: the glass where the mind grows */
+    mind: 'A MIND',
+    caption: 'Their furnace is a hall of computers. In the glass they grow, not Gold, but a Mind.',
+  },
+  /** A3–A7 · the keynote stage (right page): the bosses at lecterns, the HOW SAFE IT LOOKS dial on its backdrop */
+  stage: {
+    head: 'Of the new Alchemists.',
+    plate: 'PLATE XVII.',
+    caption: 'The new Alchemists proclaim their Art.',
+    /** over the proscenium arch (today's word, in the book's capitals) */
+    keynote: 'THE KEYNOTE',
+    /** the slogans as printed slips pinned to the stage, one on each sung line (src: book, the three slogans of Ch. 11's close) */
+    slips: ['IT WILL LOVE THE TRUTH, & SO LOVE US', 'WE WILL DESIGN ITS EVERY WISH', 'IT WILL JUST OBEY', 'THE AI WILL FIX THE AI'],
+  },
+  /** A4–A7 · the facing page (left): the book's answer to each slogan, printing in as it's sung (src: book, the rebuttals) */
+  answer: {
+    head: 'THE ANSWERE',
+    notes: [
+      '☞ Nobody knows how to make an AI love anything: not the truth, not us.',
+      '☞ Nobody knows how to put a wish inside an AI.',
+      '☞ Saying it will obey is not a way to make it obey.',
+      '☞ An AI smart enough to do it would be too dangerous to trust.',
+    ],
+    /** the emblem for "We'll get the AI to fix the AI for you!" (an emblem book's motto over its picture) */
+    emblem: 'EMBLEMA.',
+    motto: 'THE AI SHALL FIX THE AI',
+  },
+  /** A8 · "Those aren't blueprints. Those are wishes." (the wishes spread) */
+  wishes: {
+    /** left page: a crisp dimensioned drawing (washed blue by the colourist: a blue print) */
+    blueprint: 'A BLUEPRINT',
+    blueprintSub: 'Every part drawn, measured, and tested before it is built.',
+    /** the drawing's lettered parts and their key */
+    key: ['A. Each beam: oak, 12 inches square', 'B. Each pier: stone, sunk 9 feet', 'C. The load it bears: 40 tons, tested'],
+    dims: ['42 ft', '18 ft', '9 ft'],
+    scale: 'SCALE OF FEET',
+    /** right page: the slips fall into the well */
+    well: 'THE WISHING WELL',
+    wellSub: 'Here the slogans go: wishes, with no plan inside.',
+    /** the reader's hand beneath the well, on "Those are wishes" (src: book, the rebuttals: nobody can engineer exact desires into an AI) */
+    note: '☞ Nobody knows how to put a wish inside an AI.',
+  },
+};
+
+/**
+ * ROCKET (147.5–173.6): rocket four, as the book would engrave it (Ch. 11's dialogue; src: book, notes 9–12).
+ * Left page: the mother (an engineer herself) and the table of real rocket numbers (SHARED.rocket);
+ * right page: the rocket on its launch rail, the engineer, the portholes.
+ */
+export const D_ROCKET = {
+  left: {
+    head: 'Of Rocket Four.',
+    /** under the mother's figure (src: book: she is an engineer herself) */
+    mother: 'A mother, and an engineer herself.',
+    /** her list of questions (src: book: stresses, materials, why the measures will work) */
+    questions: ['What forces must it bear?', 'What could make it burst?', 'How do you know it won’t?'],
+    questionsHead: 'HER QUESTIONS',
+    /** under the stamp SHARED.rocket.claim */
+    claimBy: 'the engineer’s number',
+    /** the comparison she sees on "Ten or twenty percent?!" (src: notes 9) */
+    compare: '☞ A rocket that carries people: about 1 in 100. This one: 10 to 20.',
+  },
+  right: {
+    plate: 'PLATE XVIII.',
+    /** the pull-tab under the rail (never pulled) */
+    pull: 'PULL TO LAUNCH',
+    /** under the engineer's figure */
+    engineer: 'The Engineer, who designed it.',
+    /** on "That's how they talk about the AI." the engineer's flap lifts: beneath, an AI maker in his gown */
+    underFlap: 'An AI maker.',
+    /** the porthole with her children */
+    children: 'her children',
+  },
+};
+
 // ============================================================== E · FINAL + OUTRO (builder E)
