@@ -26,6 +26,52 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · DEF + HOOK + FINAL (builder B)
 
+**Files.** `sections/def.ts` (DEF: shots in `build()`, chosen by frame time in `shotAt()`, tweakables at the top), `sections/hook.ts` and `sections/final.ts` (thin: both run the shared shot kit), `sections/hook-shots.ts` (the HOOK's and FINAL's shots, cameras, grade, HUD and lyric looks; tweakables at the top), `sections/hook-set.ts` (`buildSet(ctx)`: A's room + THE GAUGE in `room.slots.gauge` + the AI MIND twin in `room.slots.gaugeAI` + the operating manual on the desk, and the ONE film-wide timeline for the gauges and the manual: `schedule()` / `scheduleManual()`; pc-d's build and pc-e's v3/outro use it too), `sections/hook-time.ts` (every word time, by line text: `defTimes`, `hookTimes(ctx, 'hook' | 'final')`), `sections/def-manual.ts` (`PcManual`: the binder spread, marks, the slide rule). The hero is `heroes/pc-gauge.ts`.
+
+**Words.** `copy.ts` › `PC_GAUGE` (the gauge's plates and dial print), `MANUAL` (every word on the manual spread and the slide rule), `HOOK` (the HAIR flag names), `FINAL` (the NO RED LINE callout). Shared: `SHARED.gauge` (titles, SAFE/GONE, CALCULATED IN ADVANCE), `SHARED.define`, `SHARED.sparks.hair` (59 IN 10,000), `SHARED.curses`.
+
+**THE GAUGE** `heroes/pc-gauge.ts` (shared; full API in the header). Centimetre model, origin at the housing's back centre, +z out; mount with `{ scale: ROOM_SCALE }` (0.015: 0.48 × 0.81 m) on `room.slots.gauge`.
+- `PcGauge.create(cin, { ai?, spill?, scale? })`: `ai` = the AI MIND twin (blue plate, never a red line).
+- Timeline (call in setup, any order; `update(t)` is pure): `power(t0, dur, tOff)`, `set(t, v)`, `count(t0, t1, from, to, ease?)`, `slam(t, to, dur)`, `kick(t, amp)`, `hum(t0, t1, amp)`, `lamp('safe'|'gone', t0, t1)`, `paint(t0, t1)` (the red line at 10,065), `pointers(t0, [{ v, color }], t1)` (set-point flags), `backlight(t0, level, t1)` (the dial's own lamp).
+- Reads: `value(t)`, `needle(t)`, `angleOf(v)`, `dialPoint(v, r)`, `anchor('center'|'top'|'title'|'nixies'|'dial'|'hub'|'needleTip'|'redLine'|'safe'|'gone')`, `light`.
+- The dial: 9,000 – 11,000 over 270°, 10,000 at 12 o'clock (`GAUGE.dial`); so 10,006 and 10,065 are ≈8° apart (the hair).
+
+| time | shot | what | copy | constants |
+|---|---|---|---|---|
+| ≈80.1 → "That's" | DEF PAGE-IN | out of v1's whiteout onto the open manual | `MANUAL` | `WHITE_IN` (def.ts) |
+| "That's called prompt critical." | DEF TERM | push onto § 4.2 PROMPT CRITICAL | `SHARED.define.term`, `MANUAL.section/lead` | `READ_DIST` |
+| "Prompt, as in right now." | DEF PROMPT | row 1; red china marker under RIGHT NOW on "right now" | `SHARED.define.prompt`, `MANUAL.promptNote` | `MOVE_DUR`; marks: `MARK_LEAD`/`MARK_LAG` (hook-set.ts) |
+| "Critical, as in it won't stop." | DEF CRIT | row 2; marker under IT WON'T STOP on "won't stop" | `SHARED.define.critical`, `MANUAL.criticalNote` | same |
+| "Curse two." / "Narrow margins." | DEF LAMP | A's REACTOR panel: NARROW MARGINS strikes on "Narrow" | `SHARED.curses.lamps` | `LAMP_LAG`, `LAMP_FRAME_H`, `LAMP_PLACE_P` |
+| "How close is safe to gone?" | DEF GAUGE | push onto THE GAUGE; its tubes strike before "safe" | `PC_GAUGE` | `POWER_LEAD`, `POWER_DUR` (hook-set.ts) |
+| "Ten thousand sparks make ten thousand and six." | HOOK NIXIES / FINAL F-OPEN + F-NIXIES | the tubes tick 10,000 → 10,006 from "make", landing on "six" | — | `SIX_LAG`, `AP_NIXIE` |
+| "Safe." | HOOK SAFE / FINAL F-SAFE | the whole gauge (hook) or the lamp close (final): SAFE lights green | `SHARED.gauge.safe` | `WHOLE_H`, `F_SAFE_H`, `LOW_UNDER` |
+| "…ten thousand sixty-five." | HOOK RUN / FINAL F-RUN | the run up to 10,065, landing on "five"; SAFE goes out | — | `SIXTY_FIVE_LAG` |
+| "Gone." | GONE | two frames of white; GONE strikes; the needle is kicked off the scale and rings back | `SHARED.gauge.gone` | `GONE_FLASH_FRAMES`, `GONE_FLASH_FALL`, `GONE_SHAKE`, `GONE_KICK` |
+| "Prompt critical…" / "A hair between safe and gone." | HAIR | dial macro: the SAFE flag (10,006) on "Prompt", the GONE flag (10,065) on the second "prompt"; the bracket `59 IN 10,000` on "hair"; flag names on "safe"/"gone" | `SHARED.sparks.hair`, `HOOK.safeFlag/goneFlag` | `AP_DIAL`, `BRACKET_DUR` |
+| "For a reactor, the math tells you where that line is." | HOOK MATH | TABLE 4-1 and the slide rule (slide runs, cursor settles, 10,065 circled on "math") → crane up: the red line brushed on at 10,065 from "where" to "line"; `CALCULATED IN ADVANCE` | `MANUAL.table/rows/redLine`, `SHARED.gauge.inAdvance` | `PAINT_LEAD`, `PAINT_LAG`, `BACK_DUR`, `MATH_END_H` |
+| same line (final) | FINAL F-LINE | along the painted line in macro, then the whole dial | — | — |
+| "But nobody knows the line for an AI mind." | HOOK BLANK | truck right onto the dark second dial, soft, its plate out of frame | — | — |
+| same line (final) → 261.7 | FINAL F-PULL | back and across: both gauges, then the AI MIND twin creeping (no line, no lamp); `NO RED LINE · NOBODY KNOWS WHERE IT GOES` | `SHARED.gauge.aiTitle`, `FINAL` | `PULL_LEAD`, `AI_CREEP_TO`, `FINAL_BACKLIGHT` |
+
+**Recipes.**
+- Change a gauge reading or when it moves: `schedule()` in `hook-set.ts` (every call keyed to a word in `hook-time.ts`; the leads/lags are named at the top).
+- The red line's place: `GAUGE.redLine` in `heroes/pc-gauge.ts` (the dial's range: `GAUGE.dial`); its brush timing: `PAINT_LEAD` / `PAINT_LAG`; width/length in `buildDial` (the stroke).
+- The whiteout on "Gone.": `GONE_FLASH_FRAMES` / `GONE_FLASH_FALL` (hook-shots.ts).
+- A camera: each shot's `cam()` in `hook-shots.ts` (hook/final) or `def.ts`; whole-gauge frames come from `wholeGauge()` / `wholeGaugeAt()` (`WHOLE_H`), the tubes from `nixieCam()`. Every shot has 16:9 and 9:16 branches.
+- Where the lyric sits: each shot's `look` / `lookP` in `hook-shots.ts`; def's in its `lyrics()` hook (over the manual the spoken line uses the printout strip so it never prints into the page).
+- The final's room: `roomState()` in `hook-shots.ts` (it must match the end of v3: ask pc-e / see `docs/progress/14-notes/pc-b.md`).
+- The manual's layout: `rightPage()` / `leftPage()` in `def-manual.ts` (canvas px on a 1400 × 1980 page); its marks: `scheduleManual()` in `hook-set.ts`; where it lies: `MANUAL_AT`.
+
+**Re-render** (dev server at 127.0.0.1:5178; Node 22):
+```bash
+npx tsx render/frames.ts --video pc-3d --at 80.8,83.0,86.0,88.2,89.5,91.5 --out /tmp/def --sheet
+npx tsx render/frames.ts --video pc-3d --at 93.2,95.5,97.3,99.5,102.6,103.8,106.0,108.5,110.5,112.5,114.8 --out /tmp/hook --sheet
+npx tsx render/frames.ts --video pc-3d --at 236.0,239.0,241.0,243.5,246.7,248.0,250.0,252.5,255.5,257.5,260.0,261.4 --out /tmp/final --sheet
+# the same with --w 1080 --h 1920
+npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 --to 262; both aspects
+```
+
 ## C · V2 (builder C)
 
 **Files.** `sections/v2.ts` (the section: `shotAt()` picks the shot from the FRAME's time; `coreState()` and `roomState()` are the core's and the room's poses as pure functions of t; `camera()` holds every camera; `hud()` the tags; `lyrics()` the per-shot lyric place), `v2-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `v2-art.ts` (`drawTag`: the engraved museum tags with a wire and a brass pin), `v2-manual.ts` (`Manual`: the ring binder open on the desk; FIG. 3 and FIG. 7 printed in two colours, black and red, the red a hair out of register; `PAGE_REGION` boxes for cameras; the APPROVED ON PAPER stamp). Words: `copy.ts` › `V2` (tags, the manual's plates) and `PC_CORE` (the plinth's brass plate). Built on A's `PcRoom` (room = world, metres) and the core `PcCore` (mine, below), stood at `CORE_AT`.

@@ -43,6 +43,10 @@ export const PULL_LEAD = 0.1;
 export const WHOLE_H = 1.1;
 /** the lyric's place under a whole gauge (fraction of the frame height) */
 export const LOW_UNDER = 0.92;
+/** the final's SAFE close-up: frame height (m) in 16:9 */
+export const F_SAFE_H = 0.42;
+/** the hook's MATH shot ends on the dial's upper half: frame height (m) in 16:9 */
+export const MATH_END_H = 0.38;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 
@@ -155,9 +159,9 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const p = portrait();
         const k = easeIO(seg(t, T.h3, T.h3SixtyFive + 0.5), 1.4, 2.6);
         if (p) {
-          // 9:16: a slow close-in on the instrument; the lyric keeps the plain panel under it
-          const f = wholeGauge(true, k);
-          o.pos.copy(f.pos).add(V(0, 0, -0.06));
+          // 9:16: the instrument held (a drift, no push: the two-line lyric needs the panel under it)
+          const f = wholeGauge(true, 0);
+          o.pos.copy(f.pos).add(V(0.03 * k, 0, -0.06 - 0.03 * k));
           o.target.copy(f.target);
           o.fov = f.fov;
           o.aperture = 0.004;
@@ -210,15 +214,18 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t0: T.safe,
       t1: T.h3,
       cam(t, u, o) {
-        // the SAFE lamp burning green, its engraved plate, the dial's foot above it
+        // the SAFE lamp burning green on its engraved plate, the dial's lower half above it, panel below for the lyric
         const p = portrait();
-        o.pos.set(SAFE.x + 0.07, SAFE.y + 0.11, SAFE.z + (p ? 0.5 : 0.3) - 0.02 * u);
-        o.target.set(SAFE.x + 0.07, SAFE.y + (p ? 0.12 : 0.06), SAFE.z);
-        o.fov = p ? 34 : 30;
+        const fov = p ? 34 : 30;
+        const h = p ? 0.5 : F_SAFE_H;
+        const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+        o.target.set(SAFE.x + (p ? 0.02 : 0.07), SAFE.y + 0.02 + (p ? 0.04 : 0), SAFE.z);
+        o.pos.set(o.target.x + 0.07, o.target.y + 0.03, SAFE.z + dist * (1 - 0.05 * u));
+        o.fov = fov;
         o.aperture = 0.003;
         o.roll = 0;
       },
-      look: { place: 'low' },
+      look: { place: LOW_UNDER },
     });
     add({
       id: 'F-RUN',
@@ -228,7 +235,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const p = portrait();
         const k = easeIO(seg(t, T.h3, T.h3SixtyFive + 0.5), 1.4, 2.6);
         if (p) {
-          const f = wholeGauge(true, k);
+          const f = wholeGauge(true, 0);
           o.pos.copy(f.pos).add(V(0.25 * (1 - k), -0.05, -0.06));
           o.target.copy(f.target);
           o.fov = f.fov;
@@ -301,10 +308,10 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const a = tbl.clone().addScaledVector(n, d0).addScaledVector(down, d0 * 0.35);
         a.x += 0.012 * Math.sin(t * 0.8);
         const fov = p ? 34 : 30;
-        const h = p ? 0.42 / ctx.cin.camera.aspect : 0.5;
+        const h = p ? 0.36 / ctx.cin.camera.aspect : MATH_END_H;
         const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-        const tb = V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z);
-        const b = V(tb.x + 0.06, tb.y - 0.02, DIAL.z + dist);
+        const tb = V(DIAL.x + 0.035, DIAL.y + (p ? 0.02 : 0.06), DIAL.z);
+        const b = V(tb.x + 0.05, tb.y - 0.02, DIAL.z + dist);
         o.pos.lerpVectors(a, b, k);
         o.pos.z += 0.1 * Math.sin(Math.PI * k);
         o.target.lerpVectors(tbl, tb, k);

@@ -585,14 +585,14 @@ function paintTexture() {
 }
 
 /** thin clear glass: a black, additive physical material, so only its specular reflections (fresnel-weighted) add */
-function thinGlass(env: THREE.Texture, k: number) {
+function thinGlass(env: THREE.Texture, k: number, spec = 1) {
   return new THREE.MeshPhysicalMaterial({
     color: '#000000',
     metalness: 0,
     roughness: 0.03,
     envMap: env,
     envMapIntensity: 1.4 * k,
-    specularIntensity: 1,
+    specularIntensity: spec,
     clearcoat: 0.6,
     clearcoatRoughness: 0.02,
     transparent: true,
@@ -661,6 +661,15 @@ export class PcGauge {
     this.light.position.set(0, GAUGE.nixie.y, GAUGE.d + GAUGE.nixie.win.depth * 0.6);
     if (o.spill !== false) this.body.add(this.light);
     this.build(cin);
+    // take part in A's room shadows: opaque parts cast and receive; glass, glow and additive layers don't
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const opaque = mats.every((x) => !x.transparent && x.blending === THREE.NormalBlending);
+      m.castShadow = opaque;
+      m.receiveShadow = opaque;
+    });
   }
 
   static async create(cin: Cinema, o: GaugeOpts = {}) {
@@ -737,7 +746,7 @@ export class PcGauge {
       const from = this.value(e.t - 1e-4);
       v += (e.to - from) * 0.9 * springKick(t, e.t + e.dur * 0.5, 2.6, 0.22);
     }
-    for (const k of this.kicks) if (t >= k.t) v += k.amp * springKick(t, k.t, 2.2, 0.2);
+    for (const k of this.kicks) if (t >= k.t) v += k.amp * springKick(t, k.t, 2.2, 0.32);
     for (const h of this.hums) {
       if (t < h.t0 || t > h.t1) continue;
       const k = Math.min(seg(t, h.t0, h.t0 + 0.4), 1 - seg(t, h.t1 - 0.4, h.t1));
@@ -847,14 +856,18 @@ export class PcGauge {
       }
       this.paintU.uPaint.value = p;
       this.paintU.uWet.value = wet;
+      // the enamel takes the dial lamp's glow through the face (a backlit dial in a dark room)
+      (this.paintMesh.material as THREE.MeshPhysicalMaterial).emissiveIntensity = this.faceMat.emissiveIntensity * 1.4;
       this.paintMesh.visible = p > 0;
     }
 
     // set-point flags
     let fi = 0;
     for (const f of this.flags) {
-      if (t < f.t0 || t >= f.t1) continue;
-      const u = minJerk(seg(t, f.t0, f.t0 + 0.7));
+      if (t < f.t0 || t >= f.t1 + 0.5) continue;
+      // swing out from 12 o'clock over 0.7 s; at t1 swing back and away over 0.5 s
+      const u = minJerk(seg(t, f.t0, f.t0 + 0.7)) * (1 - minJerk(seg(t, f.t1, f.t1 + 0.5)));
+      if (u <= 0.001) continue;
       for (const it of f.items) {
         const m = this.flagMeshes[fi++];
         if (!m) break;
@@ -1118,11 +1131,12 @@ export class PcGauge {
     dial.add(face);
     // the red line (reactor only): a brushed stroke along the 10,065 radius, revealed from the rim inwards
     if (!this.ai) {
-      const len = D.r * 0.42;
-      const geo = new THREE.PlaneGeometry(len, 0.5);
+      // a bold enamel stroke from the rim across the scale and in past the numerals (0.95 cm wide)
+      const len = D.r * 0.5;
+      const geo = new THREE.PlaneGeometry(len, 0.95);
       geo.translate(-len / 2, 0, 0); // x = 0 at the rim end, extends inwards
       const ptex = paintTexture();
-      const pm = new THREE.MeshPhysicalMaterial({ color: PC.red, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.25, depthWrite: false });
+      const pm = new THREE.MeshPhysicalMaterial({ color: PC.red, emissive: '#B0140E', emissiveIntensity: 0, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.25, depthWrite: false });
       pm.onBeforeCompile = (sh) => {
         sh.uniforms.uPaint = this.paintU.uPaint;
         sh.uniforms.uWet = this.paintU.uWet;
@@ -1140,7 +1154,7 @@ export class PcGauge {
       const a = this.angleOf(GAUGE.redLine);
       const pivot = new THREE.Group();
       pivot.rotation.z = Math.PI / 2 - a;
-      pmesh.position.set(D.r * 0.97, 0, -0.78);
+      pmesh.position.set(D.r * 0.985, 0, -0.78);
       pivot.add(pmesh);
       dial.add(pivot);
       pmesh.renderOrder = 1;
@@ -1186,10 +1200,19 @@ export class PcGauge {
     hub.rotation.x = Math.PI / 2;
     hub.position.z = -0.35;
     dial.add(hub);
+    // the zero-adjust screw (black Bakelite, slotted) set in the face under the hub, as on every panel meter
+    const zs = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 24), new THREE.MeshPhysicalMaterial({ color: PC.bakelite, roughness: 0.35, clearcoat: 0.6, envMap: env, envMapIntensity: 0.3 }));
+    zs.rotation.x = Math.PI / 2;
+    zs.position.set(0, -D.r * 0.63, -0.7);
+    dial.add(zs);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: '#050505' }));
+    slot.position.set(0, -D.r * 0.63, -0.6);
+    slot.rotation.z = 0.5;
+    dial.add(slot);
     // the glass: a gently domed cap with reflections and dust
     // (its env reflection is kept very low: the dome otherwise mirrors a bright box of the environment right
     // over 10,000, where the action is; a painted-in sheen streak and dust carry the glass instead)
-    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.045));
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.045, 0.3));
     glass.rotation.x = Math.PI / 2;
     glass.position.z = 0.75 - 60;
     glass.renderOrder = 5;

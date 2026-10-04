@@ -572,6 +572,15 @@ export class PcManual {
     this.group.add(this.rule);
     this.slideTo(0.12);
     this.cursorTo(0.3);
+    // A's room shadows: the binder and the rule cast; everything opaque receives
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const opaque = mats.every((x) => !x.transparent && x.blending === THREE.NormalBlending);
+      m.receiveShadow = opaque;
+      m.castShadow = opaque;
+    });
   }
 
   /** lie open on A's sloped desk at board x, s (0 = the top edge by the board, 1 = the front edge) */

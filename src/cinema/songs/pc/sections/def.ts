@@ -30,11 +30,13 @@ import { buildSet, type PcSet } from './hook-set.ts';
 /** the fade out of v1's whiteout at the section's first frame (s) */
 export const WHITE_IN = 0.45;
 /** how far above the page the camera reads it (m, along the page normal), 16:9 and 9:16 */
-export const READ_DIST = { land: 0.2, port: 0.3 };
+export const READ_DIST = { land: 0.2, port: 0.46 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
 /** the LAMP shot's frame height in 16:9 (m): NARROW MARGINS and SPEED, nothing below */
 export const LAMP_FRAME_H = 0.3;
+/** the LAMP shot's lyric line in 9:16 (fraction of the frame height: the gap under the lamp column) */
+export const LAMP_PLACE_P = 0.82;
 /** the camera reaches the next row this long after its line starts (s) */
 export const MOVE_DUR = 0.7;
 
@@ -139,16 +141,26 @@ function build(ctx: SectionCtx) {
       t1: D.d6,
       look: 'room',
       cam(t, o) {
-        // NARROW MARGINS in the lower middle, SPEED above it; aimed high so the lamps below stay out of the
-        // lyric zone at the foot of the frame
+        // 16:9: NARROW MARGINS in the lower middle, SPEED above it; aimed high so the lamps below stay out of the
+        // lyric zone at the foot of the frame. 9:16: the whole column with its plates, the lyric in the gap
+        // between COMPLICATIONS and the CAN'T tiles
         const L1 = room.anchor('curseLamp1');
         const k = easeIO(seg(t, D.d4, D.d6), 1.5, 2.5);
-        const fov = p() ? 34 : 28;
-        const h = p() ? 0.3 / ctx.cin.camera.aspect : LAMP_FRAME_H;
-        const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-        o.target.set(L1.x + (p() ? 0.1 : 0.15), L1.y + h * 0.22, L1.z);
-        o.pos.set(o.target.x + 0.1 - 0.03 * k, o.target.y - 0.05, L1.z + dist * (1.04 - 0.06 * k));
-        o.fov = fov;
+        if (p()) {
+          const fov = 34;
+          const h = 1.05;
+          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+          o.target.set(L1.x + 0.225, L1.y - 0.1, L1.z);
+          o.pos.set(o.target.x + 0.06, o.target.y + 0.03, L1.z + dist * (1.02 - 0.05 * k));
+          o.fov = fov;
+        } else {
+          const fov = 28;
+          const h = LAMP_FRAME_H;
+          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+          o.target.set(L1.x + 0.15, L1.y + h * 0.22, L1.z);
+          o.pos.set(o.target.x + 0.1 - 0.03 * k, o.target.y - 0.05, L1.z + dist * (1.04 - 0.06 * k));
+          o.fov = fov;
+        }
         o.aperture = 0.004;
       },
     },
@@ -160,12 +172,21 @@ function build(ctx: SectionCtx) {
       cam(t, o) {
         const k = easeIO(seg(t, D.d6, D.d6End + 0.2), 1.3, 2.2);
         const fov = p() ? 34 : 30;
-        const h = p() ? 0.66 / ctx.cin.camera.aspect : 1.05;
-        const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-        const tA = new THREE.Vector3(Math.min(G.x, 0.1 - (h / 2) * ctx.cin.camera.aspect), G.y - 0.06, G.z);
-        const tB = new THREE.Vector3(NIX.x, NIX.y - (p() ? 0.08 : 0.04), NIX.z);
-        o.target.lerpVectors(tA, tB, k);
-        o.pos.set(lerp(tA.x - 0.12, NIX.x + 0.08, k), lerp(tA.y + 0.04, NIX.y - 0.04, k), lerp(G.z + dist, NIX.z + (p() ? 0.95 : 0.42), k));
+        const asp = ctx.cin.camera.aspect;
+        if (p()) {
+          // 9:16: the whole instrument high in frame, a gentle close-in; the lyric keeps the panel under it
+          const h = lerp(0.66 / asp, 1.08, k);
+          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+          o.target.set(G.x, G.y + 0.405 - h * 0.44, G.z);
+          o.pos.set(G.x - 0.1 + 0.06 * k, o.target.y + 0.03, G.z + dist);
+        } else {
+          const h = 1.1;
+          const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+          const tA = new THREE.Vector3(Math.min(G.x, 0.1 - (h / 2) * asp), G.y + 0.405 - h * 0.44, G.z);
+          const tB = new THREE.Vector3(NIX.x, NIX.y - 0.04, NIX.z);
+          o.target.lerpVectors(tA, tB, k);
+          o.pos.set(lerp(tA.x - 0.12, NIX.x + 0.08, k), lerp(tA.y + 0.04, NIX.y - 0.04, k), lerp(G.z + dist, NIX.z + 0.42, k));
+        }
         o.fov = fov;
         o.aperture = lerp(0.004, 0.0032, k);
       },
@@ -217,7 +238,9 @@ const section: CinemaSection = {
     // over the manual's printed page the paper look's ink would sit in the print: the spoken line goes on its
     // own typed strip (the printout ground) instead
     if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: 'low' };
-    return { ...ROOM_LOOK, place: 'low' };
+    // LAMP in 9:16: the line sits in the gap between COMPLICATIONS and the CAN'T tiles
+    const place = s.id === 'GAUGE' ? 0.92 : s.id === 'LAMP' && _ctx.cin.portrait ? LAMP_PLACE_P : 'low';
+    return { ...ROOM_LOOK, place };
   },
   shutter: 0.5,
 };

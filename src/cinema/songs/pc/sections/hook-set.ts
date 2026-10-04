@@ -126,8 +126,8 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
     g.lamp('gone', T.gone, T.h7);
     g.kick(T.gone, GONE_KICK);
     // "A hair between safe and gone.": the two set-point flags, a hair apart
-    g.pointers(T.h5, [{ v: 10006, color: 'safe' }], T.h5Prompt2);
-    g.pointers(T.h5Prompt2, [{ v: 10006, color: 'safe' }, { v: 10065, color: 'gone' }], T.h7Where);
+    g.pointers(T.h5, [{ v: 10006, color: 'safe' }], T.h7Where);
+    g.pointers(T.h5Prompt2, [{ v: 10065, color: 'gone' }], T.h7Where);
     // "For a reactor, the math tells you where that line is.": back below the line, SAFE again, the line painted
     g.count(T.h7, T.h7 + BACK_DUR, 10065, 10006);
     g.lamp('safe', T.h7 + BACK_DUR, final ? Infinity : buildStart); // the build sets its own lamps (build.ts)
