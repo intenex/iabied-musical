@@ -114,7 +114,7 @@ const STALL_FLARE = 0.3;
 /** the hall's supply sagging after the drop hits (the master level it settles to; it dips on every kick) */
 const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
-const LIGHTS_HALL = 0.32;
+const LIGHTS_HALL = 0.6;
 /** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
 const CORE_KEY = 2;
 const UP_KEY = 1.8;
@@ -476,7 +476,8 @@ const section: CinemaSection = {
       if (tb.row === 1) return dx < 1.2 ? POOL.back : POOL.far;
       return dx < 1.0 ? POOL.near : dx < 2.4 ? POOL.mid : POOL.far;
     };
-    const tubes = (i: number) => (t > D3 ? tubeFail(i) * pool(i) : pool(i));
+    // D4: every tube in the hall back on (dim, on the sagging supply), so you can watch them go out one by one
+    const tubes = (i: number) => (t > D3 ? tubeFail(i) : pool(i));
     // after the hit the supply browns out: the tubes sag (deepest while the core is the key, D1–D3), dipping on the
     // kicks; in D4 what's left of them comes back up a little and then fails tube by tube
     const sag = t > D3 ? LIGHTS_HALL : LIGHTS_DROP;
