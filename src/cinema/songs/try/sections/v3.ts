@@ -72,6 +72,8 @@ const RULES = [
   { x: 3.85, y: -5.84 },
   { x: 10.65, y: -5.84 },
 ];
+/** how far past a rule tray's front rim its spill lands (cm; the lower trays' spill must stay clear of SLIP6) */
+const RULE_SPILL_BAND = 0.75;
 /** the rule trays' rail (deeper than the login tray's, for a bigger card) */
 const RULE_RAIL = 1.7;
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
@@ -81,7 +83,16 @@ const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
-const SLIP6 = { x: 7.7, y: -11.9, w: 12.0, h: 2.5, rot: -0.008 };
+const SLIP6 = { x: 7.7, y: -11.5, w: 13.4, h: 2.4, rot: -0.008, inset: 0.08 };
+/** S6c (looking → Twenty), 16:9: the framed region's centre y and height (page cm) and the lyric band's share (both aspects) */
+const S6C_Y = -3.4;
+const S6C_H = 15.4;
+const S6C_LOW = 0.34;
+/** S6c in 9:16: the region's centre y and height */
+const S6C_YP = -2.8;
+const S6C_HP = 21;
+/** the share of a slip's width kept clear of type at each end, so the corner tape never covers a letter */
+const SLIP_INSET = 0.1;
 /** stamps */
 const HIJACK_STAMP = { x: -4.0, y: -6.4, w: 4.2, h: 1.25, rot: -0.07 };
 const CRASH_STAMPS = [
@@ -161,6 +172,28 @@ function shotAt(T: V3Times, ft: number): { s: ShotId; a: number; b: number } {
   let i = 0;
   while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
   return { s: cuts[i][0], a: i === 0 ? T.start - 0.6 : cuts[i][1], b: cuts[i + 1]?.[1] ?? T.end + 0.5 };
+}
+
+/** A's typed slip with its type inset from both ends (SLIP_INSET), so the corner tape lands on bare paper */
+function insetSlip(text: string, id: string, inset = SLIP_INSET) {
+  const draw = slipDraw(text, id);
+  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+    c.fillStyle = '#F7F2E2';
+    c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(120,100,60,0.08)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    const dx = Math.round(W * inset);
+    c.save();
+    c.translate(dx, 0);
+    c.beginPath();
+    c.rect(0, 0, W - 2 * dx, H);
+    c.clip();
+    draw(c, W - 2 * dx, H);
+    c.restore();
+  };
 }
 
 // ---------------------------------------------------------------- cameras (page-local cm)
@@ -358,7 +391,7 @@ const section: CinemaSection = {
     const ruleSpillTo = rules.map((tr, j) =>
       Array.from({ length: 8 }, (_, k) => {
         const x = RULES[j].x + (h2s(j * 9 + k, 2) - 0.5) * tr.gridW * 1.05;
-        const y = RULES[j].y + tr.y0 - 0.45 - h2s(j * 9 + k, 3) * 1.1;
+        const y = RULES[j].y + tr.y0 - 0.38 - h2s(j * 9 + k, 3) * RULE_SPILL_BAND;
         return new THREE.Vector3(x, y, warpZ(x, y));
       }),
     );
@@ -386,9 +419,9 @@ const section: CinemaSection = {
     sheet.add(aiLight);
 
     // ------------------------------------------------ the slips
-    page.paper(slipDraw(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(slipDraw(V3.slip6, 'try/v3/slip6'), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(insetSlip(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(insetSlip(V3.slip6, 'try/v3/slip6', SLIP6.inset), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
     page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
@@ -570,8 +603,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     const close = (r: { x: number; y: number }, k: number) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
     if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0), close(RULES[0], 0.6), T.l6, T.wait), ap: 0.09 };
     if (ft < T.looking - 0.04) return { v: drift(close(RULES[2], 0), close(RULES[2], 0.6), T.wait, T.looking), ap: 0.09 };
-    const a = P ? frame(cin, [7.0, -2.6, 0.5], 16, 22.6, [0.0, -0.6, 0.8], { fovP: 50, low: L }) : frame(cin, [7.0, -2.9, 0.5], 15.8, 15.2, [0.0, -0.74, 0.67], { fovL: 32, low: L });
-    const b = P ? frame(cin, [7.0, -2.8, 0.5], 15.4, 21.6, [0.0, -0.6, 0.8], { fovP: 50, low: L }) : frame(cin, [7.0, -3.0, 0.5], 15, 14.6, [0.0, -0.74, 0.67], { fovL: 32, low: L });
+    // (16:9: the slip is inside the framed region and the band is deeper, for the two-line lyric and the next line's preview)
+    const a = P ? frame(cin, [7.0, S6C_YP, 0.5], 15.6, S6C_HP, [0.0, -0.6, 0.8], { fovP: 50, low: S6C_LOW }) : frame(cin, [7.2, S6C_Y, 0.5], 15.8, S6C_H, [0.0, -0.74, 0.67], { fovL: 32, low: S6C_LOW });
+    const b = P ? frame(cin, [7.0, S6C_YP - 0.1, 0.5], 15.2, S6C_HP - 0.6, [0.0, -0.6, 0.8], { fovP: 50, low: S6C_LOW }) : frame(cin, [7.2, S6C_Y - 0.1, 0.5], 15, S6C_H - 0.6, [0.0, -0.74, 0.67], { fovL: 32, low: S6C_LOW });
     return { v: drift(a, b, T.looking, T.l7), ap: 0.07 };
   }
   if (sh === 'S7') {
