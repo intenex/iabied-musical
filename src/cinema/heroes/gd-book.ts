@@ -938,11 +938,11 @@ const LEAF_GLOW = 0.32;
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
   /** the candle's flame (world cm) */
-  candleAt: new THREE.Vector3(-50, 27, 16),
+  candleAt: new THREE.Vector3(-60, 29, 17),
   candleColor: 0xffcb92,
   /** a physical (inverse-square) falloff: the near page is bright, the far page and fore-edge drop toward shadow,
    *  the desk goes nearly black at the frame's edges */
-  candleIntensity: 8600,
+  candleIntensity: 11000,
   candleDecay: 1.8,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),

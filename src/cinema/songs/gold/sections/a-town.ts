@@ -140,6 +140,14 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
   // the road from the bridge down through the meadow
   burin(c, S, smooth([[-9.4, -7.9], [-8.6, -9.5], [-6.6, -10.4], [-3.5, -11.3]], false, 8), 0.025, { taper: 0.1 });
   burin(c, S, smooth([[-8.4, -7.9], [-7.6, -9.2], [-5.6, -10.0], [-2.8, -10.9]], false, 8), 0.025, { taper: 0.1 });
+  // the foreground's life: reeds along the banks, a windmill on the meadow, sheep, a cart on the road
+  for (let x = inner.x0 + 0.4; x < inner.x1 - 0.4; x += 0.55 + 0.35 * Math.abs(Math.sin(x * 3.1))) {
+    const by = riverY(x) - 0.82;
+    for (let k = 0; k < 3; k++) burin(c, S, [[x + k * 0.07, by], [x + k * 0.07 + 0.05 * (k - 1), by + 0.28 + 0.1 * k]], 0.016, { taper: 0.5 });
+  }
+  windmill(c, S, -15.6, -9.2, 1.5, w, SW);
+  for (const [sx, sy] of [[-12.6, -9.9], [-12.0, -10.3], [-11.3, -9.8], [-12.9, -10.6], [3.6, -10.2], [4.3, -10.6], [4.9, -10.1]] as P[]) sheep(c, S, sx, sy, 0.28);
+  cart(c, S, -4.6, -10.8, 0.9, w, SW);
   // trees in the meadow and along the river
   const treesAt: [number, number, number][] = [[-18, -9.2, 0.7], [-16.8, -10.4, 0.55], [-13, -8.6, 0.5], [-4, -8.3, 0.45], [-1.5, -9.6, 0.6], [1.2, -8.4, 0.45], [-18.5, 3.2, 0.5], [18.4, 2.6, 0.5], [-17.5, 6.2, 0.4], [17.2, 6.3, 0.45], [2.5, 7.2, 0.35], [-6, 7.1, 0.35]];
   treesAt.forEach(([x, y, r], i) => tree(c, S, x, y, r, i, w, SW));
@@ -368,6 +376,11 @@ export class TownPlate {
           ground(c, FS, rectPts(F.X - F.w / 2, F.Y - F.h / 2, F.X + F.w / 2, riverY(F.X) - 1.0), 0.1, 2);
           tree(c, FS, F.X + 3.2, F.Y - 1.4, 0.55, 31);
           tree(c, FS, F.X - 4.6, F.Y - 2.0, 0.5, 32);
+          for (let x = F.X - F.w / 2 + 0.3; x < F.X + F.w / 2 - 0.3; x += 0.55 + 0.35 * Math.abs(Math.sin(x * 3.1))) {
+            const by = riverY(x) - 0.82;
+            for (let k = 0; k < 3; k++) burin(c, FS, [[x + k * 0.07, by], [x + k * 0.07 + 0.05 * (k - 1), by + 0.28 + 0.1 * k]], 0.016, { taper: 0.5 });
+          }
+          for (const [sx, sy] of [[F.X - 1.6, F.Y - 1.1], [F.X - 0.9, F.Y - 1.5], [F.X - 0.2, F.Y - 1.0], [F.X + 5.4, F.Y - 2.2], [F.X + 6.0, F.Y - 1.8]] as P[]) sheep(c, FS, sx, sy, 0.28);
           c.restore();
           // the flap's cut edge
           c.strokeStyle = INKC.black;
@@ -480,4 +493,58 @@ export function townFolk(book: GdBook, town: TownPlate, o: { height?: number; wh
       });
     },
   };
+}
+
+// ---------------------------------------------------------------- foreground life
+function windmill(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, h: number, w?: CanvasRenderingContext2D, SW?: Scale) {
+  const body: P[] = [[x - h * 0.28, y], [x + h * 0.28, y], [x + h * 0.2, y + h * 0.75], [x - h * 0.2, y + h * 0.75]];
+  hatch(c, S, pathCm(S, body), { box: bboxOf(body), gap: 0.045, angle: Math.PI / 2, tone: (xx) => 0.25 + 0.6 * Math.max(0, (xx - x) / (h * 0.28) + 0.2), cross: 0.6 });
+  outline(c, S, body, 0.035);
+  const cap: P[] = [[x - h * 0.24, y + h * 0.75], [x + h * 0.24, y + h * 0.75], [x, y + h * 0.98]];
+  hatch(c, S, pathCm(S, cap), { box: bboxOf(cap), gap: 0.04, angle: 0, tone: () => 0.6, cross: 2 });
+  outline(c, S, cap, 0.03);
+  // four lattice sails
+  const hx = x, hy = y + h * 0.82;
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + 0.5;
+    const tip: P = [hx + Math.cos(a) * h * 0.85, hy + Math.sin(a) * h * 0.85];
+    burin(c, S, [[hx, hy], tip], 0.035, { taper: 0.1 });
+    const n: P = [-Math.sin(a), Math.cos(a)];
+    const sail: P[] = [[hx + Math.cos(a) * h * 0.2, hy + Math.sin(a) * h * 0.2], tip, [tip[0] + n[0] * h * 0.16, tip[1] + n[1] * h * 0.16], [hx + Math.cos(a) * h * 0.2 + n[0] * h * 0.16, hy + Math.sin(a) * h * 0.2 + n[1] * h * 0.16]];
+    hatch(c, S, pathCm(S, sail), { box: bboxOf(sail), gap: 0.05, angle: a, tone: () => 0.3, cross: 0.2 });
+    outline(c, S, sail, 0.02);
+  }
+  if (w && SW) washPath(w, SW, body, PIG.wall, { alpha: 0.5 });
+}
+function sheep(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, r: number) {
+  const b = ellipsePts(x, y, r, r * 0.6, 16);
+  outline(c, S, b, 0.018, { min: 0.6 });
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    burin(c, S, [[x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.3], [x + Math.cos(a + 0.6) * r * 0.55, y + Math.sin(a + 0.6) * r * 0.33]], 0.012, { taper: 0.4 });
+  }
+  c.beginPath();
+  c.arc(S.x(x + r * 1.05), S.y(y + r * 0.15), S.s(r * 0.28), 0, Math.PI * 2);
+  c.fill();
+  for (const lx of [-0.5, -0.2, 0.3, 0.6]) burin(c, S, [[x + lx * r, y - r * 0.5], [x + lx * r, y - r * 0.95]], 0.02, { taper: 0 });
+  // its little shadow, east
+  burin(c, S, [[x + r * 0.2, y - r * 0.95], [x + r * 1.3, y - r * 0.85]], 0.04, { taper: 0.5 });
+}
+function cart(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, s: number, w?: CanvasRenderingContext2D, SW?: Scale) {
+  const box: P[] = [[x - s * 0.6, y + s * 0.3], [x + s * 0.6, y + s * 0.3], [x + s * 0.55, y + s * 0.7], [x - s * 0.55, y + s * 0.7]];
+  hatch(c, S, pathCm(S, box), { box: bboxOf(box), gap: 0.04, angle: 0, tone: (xx) => 0.35 + 0.4 * Math.max(0, (xx - x) / (s * 0.6)), cross: 0.6 });
+  outline(c, S, box, 0.03);
+  const wheel = ellipsePts(x - s * 0.2, y + s * 0.25, s * 0.28, s * 0.28, 20);
+  outline(c, S, wheel, 0.035, { min: 0.8 });
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI;
+    burin(c, S, [[x - s * 0.2 - Math.cos(a) * s * 0.26, y + s * 0.25 - Math.sin(a) * s * 0.26], [x - s * 0.2 + Math.cos(a) * s * 0.26, y + s * 0.25 + Math.sin(a) * s * 0.26]], 0.015, { taper: 0 });
+  }
+  burin(c, S, [[x + s * 0.6, y + s * 0.4], [x + s * 1.5, y + s * 0.35]], 0.03, { taper: 0.1 });
+  // the horse: a plain silhouette in hatching
+  const horse = smooth([[x + s * 1.5, y + s * 0.1], [x + s * 2.3, y + s * 0.1], [x + s * 2.4, y + s * 0.55], [x + s * 2.7, y + s * 0.8], [x + s * 2.55, y + s * 0.95], [x + s * 2.2, y + s * 0.6], [x + s * 1.55, y + s * 0.6]], true, 4);
+  hatch(c, S, pathCm(S, horse), { box: bboxOf(horse), gap: 0.035, angle: 0.4, tone: () => 0.7, cross: 0.5 });
+  outline(c, S, horse, 0.025);
+  for (const lx of [1.6, 1.8, 2.15, 2.3]) burin(c, S, [[x + lx * s, y + s * 0.15], [x + lx * s, y - s * 0.25]], 0.03, { taper: 0 });
+  if (w && SW) washPath(w, SW, box, PIG.timber, { alpha: 0.5 });
 }

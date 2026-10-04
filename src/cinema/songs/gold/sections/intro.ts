@@ -79,7 +79,7 @@ function cams(portrait: boolean) {
   const off = (v: THREE.Vector3) => v.clone().add(new THREE.Vector3(portrait ? 0 : 3.6, 0, 0));
   return {
     // 9:16 can't hold the candle and the book side by side: it frames the closed book in the candle's pool
-    desk: portrait ? { pos: view(P.bookClosed, 74, 30, 4), tgt: P.bookClosed, fov: 40, ap: 0.05 } : { pos: view(P.deskTgt, 84, 24, 2), tgt: P.deskTgt, fov: 34, ap: 0.05 },
+    desk: portrait ? { pos: view(P.bookClosed, 74, 30, 4), tgt: P.bookClosed, fov: 40, ap: 0.05 } : { pos: view(P.deskTgt, 100, 22, 2), tgt: P.deskTgt, fov: 34, ap: 0.05 },
     cover: { pos: view(P.titleMid, portrait ? 66 : 50, 52, 6), tgt: P.titleMid, fov: 34, ap: 0.08 },
     title: { pos: view(P.titleMid, portrait ? 58 : 42, 64, 2), tgt: P.titleMid, fov: 36, ap: 0.05 },
     king: { pos: view(P.titleKing, portrait ? 22 : 16, 30, 6), tgt: P.titleKing, fov: 34, ap: 0.05 },
@@ -207,7 +207,7 @@ const section: CinemaSection = {
     book.group.updateMatrixWorld(true);
     const R = (x: number, y: number, z = 0) => title.right.point(x, y, z);
     // the establishing shot holds the candle in its brass chamberstick at the left of the closed book
-    P.deskTgt = new THREE.Vector3(-20, 11, 5);
+    P.deskTgt = new THREE.Vector3(-24, 12, 6);
     P.bookClosed = new THREE.Vector3(10, 4, 1);
     P.titleMid = R(0, 0.5);
     P.titleKing = R(0, 11.0, 2.2);
