@@ -25,6 +25,8 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 
 ## Next step
 
+**Resumed 2026-10-03 21:15 (main director, at the user's request):** ft-c, ft-d, ft-e relaunched fresh from their notes (the earlier agents ended with the previous process). ft-c also owns the choruses' S1 scan swap (ch1 → `aPageArt(ctx, 'pre')`, ch2 → `v2PageArt(ctx)`); ft-e owns the 0/50/100 gauge overflow. Weekly 83% at resume: builds first, then the director review; release may wait for the weekly reset (2026-10-05 03:00).
+
 **Paused 2026-10-03 16:45 at the usage limit (window reset 19:00 PDT; weekly reset 2026-10-05 03:00).**
 - ft-a **done** (intro, v1, pre; page-art API; 4+ both aspects; note `13-notes/ft-a.md`). ft-b **done** (ch1, ch2, kit).
 - ft-c (v2) wrapped after round 1: all shots render; next (note): `v2PageArt(ctx, o?)` for ch2's scan (cards on the right), round 2 (wrench, patches, tangle, S6's empty left, Viking 9:16), EDIT.md › C, rubric.
