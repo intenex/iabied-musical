@@ -10,6 +10,7 @@ import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { LanternSlide, Newspaper, PrintedCard, SLIDE, PAPER } from '../../../heroes/al-press.ts';
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { contactCheck, boxOf } from '../../../kit/contact.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { Lab, LAB, Smoke } from './v1-lab.ts';
 import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
@@ -378,6 +379,9 @@ const section: CinemaSection = {
       const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
       const wristL = official.wristFor('L', 'pinch', g.pos, fing, new THREE.Vector3(1, 0, 0));
       official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach }, hands: { L: 'pinch' }, film: true, frameT: ft });
+      // QA: the gloved fingers meet the knob's rim without passing into the gauge's case (render/qa-contact.ts)
+      gauge.update(t);
+      contactCheck('v1/official-hand-vs-gauge-case', t, () => official.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(gauge.group, { x: gauge.size.w, y: gauge.size.h, z: gauge.size.d }, 'gauge-case', { x: 0, y: 0, z: gauge.size.d / 2 })]);
     }
     // the photographers (the stunt)
     photogs.forEach((p, i) => {
