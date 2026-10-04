@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { House, HOUSE, type HouseState } from '../../../heroes/al-house.ts';
 import { AlFire, type FireRegion, type AlFireOpts } from '../../../heroes/al-fire.ts';
-import { AlGauge } from '../../../heroes/al-gauge.ts';
+import { AlGauge, FACES } from '../../../heroes/al-gauge.ts';
 import { AlPerson, AlQuartet, armsAt, type ArmPose, type ArmMix, type IkTargets } from '../../../heroes/al-people.ts';
 import { curve, type Key } from '../../../kit/motion.ts';
+import { contactCheck, boxOf } from '../../../kit/contact.ts';
 import { AL } from '../palette.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { fontsReady } from './e-art.ts';
@@ -42,7 +43,7 @@ export const PARLOUR = { pos: [0.75 + 0.5, Y0, -0.34] as Arr3, stand: 1.2, yaw: 
 /** the annunciator easel at the proscenium's side (stage right = the house's left), turned toward the centre */
 export const EASEL_AT = { pos: [-3.25, Y0, 0.2] as Arr3, yaw: 0.28 };
 /** the quartet in the house-right box: feet on the box floor, facing the stage and the house */
-export const QUARTET = { pos: [11.05, 4.18, 2.15] as Arr3, yaw: -1.32, spread: 0.46 };
+export const QUARTET = { /** offset from A's house.at.boxR (the box floor where a figure's feet go) */ off: [0.1, 0, -0.05] as Arr3, yaw: -1.32, spread: 0.46 };
 /** the follow-spot's circle on him (radius m) and its strength (A's follow level; 1 = A's full carbon arc) */
 export const SPOT_R = 1.05;
 export const SPOT_GAIN = 0.2;
@@ -61,43 +62,61 @@ export const FLAME_SCALE = 1.0;
 export const SHEET = { band: 0.62, intensity: 1.0, scorch: { edge: 0.15, glow: 1.2, spread: 0.1 } };
 /** the tab fires' own light (al-fire's lightPower; it lights the easel, the box and the stage's sides) */
 export const FIRE_LIGHT = 1.5;
+/**
+ * THE FLARE: the bridge hands over a dark house; the follow-spot snaps on him in the dark, and on his first sung
+ * word ("I") the fire WHOOMPS up across the stage behind him (out of the film and into the house). Before it the
+ * fires smoulder at a low level; they reach their first full level FLARE_T.up s after "I".
+ */
+export const FLARE_T = { up: 0.55 };
+function FLARE(T: ETimes, low: number): Key[] {
+  return [
+    { t: T.finalStart - 0.2, v: low },
+    { t: T.i1 - 0.06, v: low },
+  ];
+}
 /** fire levels: every fire's keys as functions of the word times (each key: [time, level]) */
 export const FIRE = {
   /** the tab curtains (bunched open at the sides): ablaze from the start, flaring on "fire" */
   tabs: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 1.0 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up, v: 1.0 },
     { t: T.house, v: 1.2 },
     { t: T.fire, v: 1.5 },
     { t: T.outroStart + 1.6, v: 1.3 },
   ],
   /** how far up the tabs the fire has climbed (0..1) */
   tabsFront: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.62 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up, v: 0.62 },
     { t: T.fire, v: 1.0 },
   ],
   /** the valance's swags across the top of the opening: catching, then ablaze on "fire", smouldering behind the
    *  fire curtain's line once it's down */
   valance: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.35 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up + 0.2, v: 0.35 },
     { t: T.ten, v: 0.6 },
     { t: T.fire, v: 1.2 },
     { t: T.oh + 0.6, v: 1.1 },
-    { t: T.oh + 2.5, v: 0.12 },
+    { t: T.oh + 2.6, v: 0 },
   ],
   /** the stage floor between the screen and the curtain line (seen under the screen; hidden by the fire curtain) */
   floor: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.7 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up, v: 0.7 },
     { t: T.fire, v: 1.2 },
   ],
   /** the proscenium's inner edges (just behind the fire-curtain line) */
   pros: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.5 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up, v: 0.5 },
     { t: T.ten, v: 0.8 },
     { t: T.fire, v: 1.25 },
     { t: T.outroStart + 1.6, v: 1.1 },
   ],
   prosFront: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.25 },
+    ...FLARE(T, 0),
+    { t: T.i1 + FLARE_T.up, v: 0.25 },
     { t: T.house, v: 0.6 },
     { t: T.fire + 0.6, v: 1.0 },
   ],
@@ -148,6 +167,14 @@ export const KNOB = {
   /** he leans in and over to reach it (rad) */
   lean: 0.28,
   sway: 0.12,
+  /** the hand's approach: fingers down along the face (weight), a little in toward it, the pinch this proud of the
+   *  face (m) so no finger enters the case */
+  fingIn: 0.05,
+  proud: 0.06,
+  /** how much of the knob's turn the hand follows (1 = all of it) */
+  follow: 0.8,
+  /** how far straight out from the face the hand is as it arrives and leaves (m) */
+  backOff: 0.22,
 };
 /** the bow on "words": how deep (lean, rad) and how long it takes to go down */
 export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
@@ -173,6 +200,8 @@ export interface EStage {
   hemLight: THREE.PointLight;
   hemStrip: THREE.Mesh;
   embers: HouseEmbers;
+  /** where the quartet stand (their feet, in the house-right box) */
+  quartetPos: THREE.Vector3;
   /** the crooner's world position (his feet) at t */
   croonerPos(t: number, out?: THREE.Vector3): THREE.Vector3;
   attach(ctx: SectionCtx): void;
@@ -244,7 +273,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   const bBase = Math.max(HOUSE.screen.cy - HOUSE.screen.h / 2 + 0.15, hole.y - 1.4);
   const behind = mk({ kind: 'box', w: 3.4, d: 0.03, h: 3.0 }, { seed: 10, scale: 1.7, lightPower: 0.9, ceiling: HOUSE.walls.ceil - 0.6 - bBase });
   behind.group.position.set(hole.x, bBase, HOUSE.screen.z - 0.03);
-  behind.level([{ t: 0, v: 1.0 }]);
+  behind.level([...FLARE(T, 0.12), { t: T.i1 + FLARE_T.up, v: 1.0 }]);
   root.add(behind.group);
   const hem = mk({ kind: 'line', a: [-P.w / 2 + 0.6, 0, 0], b: [P.w / 2 - 0.6, 0, 0], h: 0.5 }, { seed: 8, light: false });
   hem.group.position.set(0, Y0, CURTAIN_Z - 0.35);
@@ -252,6 +281,13 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   hemSmoke.group.position.set(0, Y0, CURTAIN_Z + 0.12);
   for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke, valance, floorFire]) root.add(f.group);
   valance.level(FIRE.valance(T));
+  // once it's out, the smoke lingers a while (the outro's top edge smoulders, then clears)
+  valance.smoke([
+    { t: T.finalStart - 0.2, v: 0.6 },
+    { t: T.fire, v: 1 },
+    { t: T.oh + 3.0, v: 0.6 },
+    { t: T.oh + 7.0, v: 0 },
+  ]);
   valance.front([{ t: 0, v: 1 }]);
   floorFire.level(FIRE.floor(T));
   floorFire.front([{ t: 0, v: 1 }]);
@@ -356,6 +392,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   const embers = new HouseEmbers(cin, { n: EMBERS.n, min: { x: -7, y: Y0, z: CURTAIN_Z }, max: { x: 7, y: 13, z: 24 } });
   root.add(embers.points);
 
+  const quartetPos = house.at.boxR.clone().add(new THREE.Vector3(...QUARTET.off));
   const home = new THREE.Vector3(...CROONER.pos);
   const exitDir = new THREE.Vector3(...EXIT.dir).normalize();
   const croonerPos = (t: number, out = new THREE.Vector3()) => {
@@ -381,6 +418,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
     hemLight,
     hemStrip,
     embers,
+    quartetPos,
     croonerPos,
     knob,
     attach(c) {
@@ -443,7 +481,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
         [T.no3 - 0.28, T.no3End + 0.1],
       ]);
       const qv = t < T.outroStart;
-      quartet.update(t, { pos: { x: QUARTET.pos[0], y: QUARTET.pos[1], z: QUARTET.pos[2] }, yaw: QUARTET.yaw, pop, spread: QUARTET.spread, visible: qv, smile: 0.7 });
+      quartet.update(t, { pos: quartetPos, yaw: QUARTET.yaw, pop, spread: QUARTET.spread, visible: qv, smile: 0.7 });
     },
   };
   return st;
@@ -463,7 +501,9 @@ function SPOT_LEVEL(t: number, T: ETimes) {
 }
 /** the footlights: low in the final (the fire is the light), up a little for the outro's curtain */
 function FOOT(t: number, T: ETimes) {
-  return t < T.oh ? 0.35 : 0.35 - 0.1 * Math.min(1, (t - T.oh) / 1.5);
+  // dark until the flare (only the follow-spot), then low; a little lower once the fire curtain is down
+  const up = Math.min(1, Math.max(0, (t - T.i1) / FLARE_T.up));
+  return t < T.oh ? 0.35 * up : 0.35 - 0.1 * Math.min(1, (t - T.oh) / 1.5);
 }
 /** the haze in every beam: the smoke thickens as the fire grows */
 function HAZE(t: number, T: ETimes) {
@@ -483,7 +523,8 @@ function CART_SPOT(t: number, T: ETimes) {
 export const EMBERS = {
   n: 1100,
   level: (t: number, T: ETimes) => curve(t, [
-    { t: T.finalStart, v: 0.35 },
+    { t: T.i1, v: 0.0 },
+    { t: T.i1 + FLARE_T.up, v: 0.35 },
     { t: T.house, v: 0.5 },
     { t: T.fire, v: 1.0 },
   ]),
@@ -532,12 +573,24 @@ function poseCrooner(st: EStage, t: number, frameT: number) {
   const reachOut = Math.min(1, Math.max(0, (t - (k1 + 0.15)) / KNOB.release));
   const wk = reachIn * (1 - reachOut);
   let ik: IkTargets | undefined;
+  let hands: { L?: 'grip' | 'relaxed' } | undefined;
   if (wk > 0.001) {
+    // the hand grips the knob like a radio's: the palm toward the gauge, the fingers wrapped round the knob from
+    // above (running down the face), turning with it; the grip point a little proud of the face
     const grip = st.parlour.knobGrip(t);
-    const fing = grip.normal.clone().negate();
-    const palm = grip.axis.clone().cross(fing).normalize();
-    const w = c.wristFor('L', 'pinch', grip.pos, fing, palm);
+    const n = grip.normal.clone().normalize();
+    const K = FACES.parlour.knob;
+    const centre = st.parlour.group.localToWorld(new THREE.Vector3(K[0], K[1], FACES.parlour.d + 0.016));
+    const turn = st.parlour.knobAngle(t) - st.parlour.knobAngle(k0 - 1);
+    const down = new THREE.Vector3(0, -1, 0).addScaledVector(n, -n.y).normalize().applyAxisAngle(n, -turn * KNOB.follow);
+    const fing = down.clone().addScaledVector(n, -KNOB.fingIn).normalize();
+    const palm = n.clone().negate().addScaledVector(fing, n.dot(fing)).normalize();
+    // reaching in and letting go, the hand comes and goes straight out from the face (never across the case)
+    const away = Math.max(1 - reachIn, reachOut);
+    const at = centre.addScaledVector(n, KNOB.proud + KNOB.backOff * away);
+    const w = c.wristFor('L', 'grip', at, fing, palm);
     ik = { L: w, wL: wk * wk * (3 - 2 * wk), fingL: fing, palmL: palm };
+    hands = { L: wk > 0.5 ? 'grip' : 'relaxed' };
   }
   c.update(t, {
     pos,
@@ -545,6 +598,7 @@ function poseCrooner(st: EStage, t: number, frameT: number) {
     frameT,
     arms: armsAt(t, ARMS(T)),
     ik,
+    hands,
     lean: lean + wk * KNOB.lean,
     sway: wk * KNOB.sway,
     look: null,
@@ -556,4 +610,21 @@ function poseCrooner(st: EStage, t: number, frameT: number) {
     walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * 1.8 : 0,
     visible: pos.x < 9,
   });
+  // QA: his fingers pinch the ALARM knob's rim without passing into the barometer's case (kit/contact.ts; a no-op
+  // unless ?qacontact=1)
+  if (wk > 0.001) {
+    const sz = st.parlour.size;
+    contactCheck(
+      'final: his hand on the ALARM knob',
+      t,
+      () => c.spheres().map((x) => ({ c: x.c, r: x.r, part: x.name })),
+      // the case as two boxes: the round dial and the narrow pendant that carries the knob (one box would claim the
+      // empty corners beside the pendant, where his thumb is)
+      () => [
+        boxOf(st.parlour.group, { x: sz.w * 0.97, y: sz.w * 0.97, z: sz.d }, 'barometer dial', { x: 0, y: FACES.parlour.dial.y, z: sz.d / 2 }),
+        boxOf(st.parlour.group, { x: sz.w * 0.34, y: 0.2, z: sz.d }, 'barometer pendant', { x: 0, y: FACES.parlour.knob[1], z: sz.d / 2 }),
+      ],
+      { tol: 0.002 },
+    );
+  }
 }

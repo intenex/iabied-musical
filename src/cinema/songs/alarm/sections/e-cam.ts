@@ -73,6 +73,8 @@ export const GLIDE = {
   fillP: 0.92,
   /** how much higher than the doily the camera stands (m), to see it over the row of gauges */
   doilyLift: 1.25,
+  /** the steamer sits above the annunciator easel: look a little down at it so the easel stays below the frame */
+  steamerLift: 0.7,
 };
 
 export function shotsFor(st: EStage, P: boolean): Shot[] {
@@ -96,7 +98,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   const nE = V(Math.sin(yawE), 0, Math.cos(yawE));
   const sideE = V(Math.cos(yawE), 0, -Math.sin(yawE));
   // the box
-  const box = V(11.05, 4.18 + 1.55, 2.15);
+  const box = st.quartetPos.clone().add(V(0, 1.55, 0));
   const shots: Shot[] = [];
   const S = (s: Shot) => shots.push(s);
 
@@ -105,8 +107,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const t0 = T.finalStart - 0.3, t1 = T.no1 - CUT.quartet;
     // low, from the front stalls: the burned screen's hole frames his head like a halo, the fire beyond it
-    const a = P ? { pos: V(0.75, 2.0, 5.6), tgt: V(0.8, 3.15, -1.0), fov: 50 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
-    const b = P ? { pos: V(0.78, 2.1, 4.4), tgt: V(0.8, 3.1, -1.0), fov: 49 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
+    const a = P ? { pos: V(0.75, 2.05, 4.6), tgt: V(0.8, 3.2, -1.0), fov: 44 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
+    const b = P ? { pos: V(0.78, 2.15, 3.6), tgt: V(0.8, 3.15, -1.0), fov: 43 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
     S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: 0.035, haze: 0.2, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
   }
   // F1 "(no, no)": the quartet pops up in the box
@@ -124,8 +126,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   }
   // F3 "(no, no)": the quartet again, from below the box
   {
-    const tgt = box.clone().add(V(-0.2, -0.15, 0));
-    const pos = P ? V(8.6, 3.0, 5.9) : V(8.2, 3.0, 6.1);
+    const tgt = box.clone().add(V(-0.2, -0.1, 0));
+    const pos = P ? V(8.0, 4.5, 6.4) : V(7.9, 4.55, 6.5);
     S({ id: 'F3 box low', from: T.no2 - CUT.quartet, ap: 0.035, keys: [{ t: T.no2 - CUT.quartet, pos, tgt, fov: P ? 42 : 30 }, { t: T.just, pos: pos.clone().lerp(tgt, 0.05), tgt, fov: P ? 42 : 30 }] });
   }
   // F4 "Just a teeny chance...": the easel flips to A TEENY CHANCE; the burning stage beyond it
@@ -170,8 +172,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   }
   // F6b "(no, no)": the quartet, wide, the burning proscenium's edge beside them
   {
-    const pos = P ? V(4.0, 2.4, 11.5) : V(1.6, 2.5, 11.2);
-    const tgt = P ? V(9.6, 5.2, 1.6) : V(8.6, 4.8, 0.6);
+    const pos = P ? V(7.0, 4.2, 7.4) : V(5.4, 3.5, 8.4);
+    const tgt = P ? V(10.6, 5.5, 2.0) : box.clone().add(V(-0.9, -0.2, -0.3));
     S({ id: 'F6b box wide', from: T.no3 - CUT.quartet, ap: 0.03, haze: 0.4, keys: [{ t: T.no3 - CUT.quartet, pos, tgt, fov: P ? 52 : 36 }, { t: T.wouldnt2, pos: pos.clone().lerp(tgt, 0.04), tgt, fov: P ? 52 : 36 }] });
   }
   // F6c "Wouldn't wanna sound absurd": today and the parlour, him behind; the parlour's red slams FIRE! on "absurd";
@@ -182,8 +184,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const mid = V((xToday + xPar) / 2, (rowY + g.y) / 2 + 0.1, (rowZ + g.z) / 2);
     const w = Math.abs(xPar - xToday) + 0.9;
     const d = P ? distForW(w, fov, aspect, 0.98) : distForW(w, fov, aspect, 0.62);
-    const pos = mid.clone().add(V(0.25, 0.05, d));
-    const tgt = mid.clone().lerp(head, 0.3);
+    const pos = mid.clone().add(P ? V(0.1, 0.55, d * 0.8) : V(0.25, 0.05, d));
+    const tgt = mid.clone().lerp(head, P ? 0.45 : 0.3);
     S({
       id: 'F6c parlour',
       from: T.wouldnt2 - CUT.row,
@@ -276,7 +278,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   // O2 "Took the whole world banning it...": the notice pastes over the icebox; the hole starts to close; the snipe
   {
     const ct = CURTAIN.cartouche;
-    const c2 = curtainPt(ct.x + ct.w * 0.48, ct.y + ct.h * 0.66);
+    const c2 = curtainPt(ct.x + ct.w * 0.48, ct.y + ct.h * 0.71);
     const fov = P ? 56 : 34;
     const d = P ? distForW(ct.w * 0.98, fov, aspect) : distFor(ct.h * 0.6, fov);
     S({ id: 'O2 ban', from: T.took - 0.2, ap: 0.02, keys: [{ t: T.took - 0.2, pos: c2.clone().add(V(0.1, -0.4, d * 1.03)), tgt: c2, fov }, { t: T.imagine - 0.3, pos: c2.clone().add(V(0.1, -0.4, d)), tgt: c2, fov }] });
@@ -300,7 +302,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       const c = rectCentre(r);
       const d = P ? Math.max(distForW(r.w, fov, aspect, GLIDE.fillP), distFor(r.h, fov, 0.9)) : Math.max(distForW(r.w, fov, aspect, GLIDE.fill), distFor(r.h, fov, 0.8));
       // the doily sits on the bottom rail behind the row of gauges: look down at it over their heads
-      const lift = id === 'doily' ? GLIDE.doilyLift : -0.35;
+      const lift = id === 'doily' ? GLIDE.doilyLift : id === 'steamer' ? GLIDE.steamerLift : -0.35;
       return { pos: c.clone().add(V(0, lift, d)), tgt: c.clone().add(V(0, -0.05, 0)) };
     };
     const tStart = T.thatEnd + 1.2;

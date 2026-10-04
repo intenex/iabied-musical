@@ -607,8 +607,8 @@ function adSteamer(c: CanvasRenderingContext2D, w: number, h: number, a: { title
 
 function adKettle(c: CanvasRenderingContext2D, w: number, h: number, a: { title: string; line: string; small: string }) {
   const R = panelGround(c, w, h, P.cream, P.red, 121);
-  // a whistling kettle, painted plump, steam curling from its spout (left half)
-  const kx = R.x + R.w * 0.27, ky = R.y + R.h * 0.66, kr = R.h * 0.27;
+  // a whistling kettle, painted plump, steam curling from its spout (lower left; the title runs across the top)
+  const kx = R.x + R.w * 0.24, ky = R.y + R.h * 0.75, kr = R.h * 0.2;
   const body = new Path2D();
   body.ellipse(kx, ky, kr * 1.05, kr * 0.85, 0, Math.PI * 1.02, Math.PI * 1.98);
   body.lineTo(kx + kr * 1.08, ky + kr * 0.55);
@@ -667,18 +667,18 @@ function adKettle(c: CanvasRenderingContext2D, w: number, h: number, a: { title:
     c.stroke();
   }
   c.restore();
-  const tx = R.x + R.w * 0.5, tw = R.w * 0.5;
   signText(
     c,
     a.title,
-    { x: tx, y: R.y + R.h * 0.04, w: tw, h: R.h * 0.62 },
-    { id: 'alarm/e/ad/kettle-title', family: 'Big Shoulders Display', weight: 900, maxSize: R.h * 0.2, minSize: R.h * 0.07, maxLines: 4, lineHeight: 0.95, tracking: 0.03, upper: true, padding: R.h * 0.02 },
+    { x: R.x, y: R.y + R.h * 0.0, w: R.w, h: R.h * 0.46 },
+    { id: 'alarm/e/ad/kettle-title', family: 'Big Shoulders Display', weight: 900, maxSize: R.h * 0.24, minSize: R.h * 0.07, maxLines: 2, lineHeight: 0.95, tracking: 0.03, upper: true, padding: R.h * 0.02 },
     { fill: P.red, shade: P.ink, shadeDepth: 0.06, highlight: rgba('#FFE7D0', 0.8) },
   );
+  const tx = R.x + R.w * 0.52, tw = R.w * 0.48;
   signText(
     c,
     a.small,
-    { x: tx, y: R.y + R.h * 0.68, w: tw, h: R.h * 0.3 },
+    { x: tx, y: R.y + R.h * 0.55, w: tw, h: R.h * 0.42 },
     { id: 'alarm/e/ad/kettle-small', family: 'Fraunces', weight: 600, italic: true, maxSize: R.h * 0.1, minSize: R.h * 0.04, maxLines: 3, padding: R.h * 0.02 },
     { fill: P.ink },
   );
