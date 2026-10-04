@@ -6,6 +6,7 @@ import { SHARED, A_V1 } from '../copy.ts';
 import { FilmStock, Intertitle, loadFilmFonts, filmT, silverMat } from '../../../heroes/al-film.ts';
 import { AlPerson, armsAt, type IkTargets } from '../../../heroes/al-people.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
+import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { LanternSlide, Newspaper, PrintedCard, SLIDE, PAPER } from '../../../heroes/al-press.ts';
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -55,6 +56,11 @@ const SLIDE_UP = 0.1;
 /** S5: the gauge shot starts this long before "poison"; the knob turns over [proven − KNOB.lead, proven] */
 const GAUGE_LEAD = 0.3;
 const KNOB = { lead: 0.7 };
+/** S5: where the official stands beside the gauge (m, lab axes; facing along the wall) to reach its knob, just out
+ *  of frame so only his sleeve and gloved hand come in */
+const OFFICIAL = { x: 0.6, z: 0.2, yaw: -Math.PI / 2, lean: 0.12 };
+/** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
+const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.11, y: -0.04 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
 /** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
@@ -68,6 +74,8 @@ const CAL_AT = -0.05;
 /** S8: the 1923 leaf tears off TEAR s before "second"; AGAIN lands STAMP s after it */
 const TEAR = 0.42;
 const STAMP = 0.0;
+/** S8: the quartet's iris inset over the calendar: opens over INSET.open s from "(Then", closes before the cut */
+const INSET = { size: 0.34, open: 0.32, close: 0.22 };
 /** S10: the smile shot starts this long after "time" ends; the iris closes over IRIS (s after that) */
 const SMILE_AFTER = 0.08;
 const IRIS = { t0: 0.35, t1: 1.05 };
@@ -89,6 +97,7 @@ let slide: LanternSlide;
 let page: Newspaper;
 let leaf1: PrintedCard;
 let leaf2: PrintedCard;
+let inset: QuartetInset;
 let stampVac = 0;
 let calLights: THREE.Group;
 let stampAgain = 0;
@@ -190,7 +199,10 @@ const section: CinemaSection = {
     specs.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.2, 0.01, 0.1));
     calLights.add(inkwell, pen, specs);
     ctx.group.add(calLights);
-    await Promise.all([midgley.ready, official.ready, ...photogs.map((p) => p.ready)]);
+    // the barbershop's aside in an iris inset (C's quartet), over the calendar
+    inset = new QuartetInset(cin, ctx.group, { mode: 'film', corner: 'tr', size: INSET.size });
+    await Promise.all([midgley.ready, official.ready, ...photogs.map((p) => p.ready), inset.ready]);
+    inset.quartet.asides(ctx.clock.linesIn('v1').filter((l) => l.voice === 'backing'));
   },
 
   prepare(ctx, t) {
@@ -215,6 +227,7 @@ const section: CinemaSection = {
     page.group.visible = s === 'page';
     leaf1.group.visible = leaf2.group.visible = calLights.visible = s === 'cal';
     cin.scene.background = new THREE.Color(0x020202);
+    if (s !== 'cal') inset.update(cin, sub, { open: 0, pose: { pop: 0 } });
 
     if (s === 'reel' || s === 'toll') {
       (s === 'reel' ? reel : toll).shoot(cin, { push: 0.6 * seg(t, shot.t0, shot.t0 + 2.2) });
@@ -277,7 +290,8 @@ const section: CinemaSection = {
       const d = (portrait ? 0.6 : 0.46) - 0.04 * seg(t, shot.t0, T.timeEnd);
       const pos = new THREE.Vector3(CAL_AT_POS.x + 0.01, CAL_AT_POS.y + d + slam, CAL_AT_POS.z + d * 0.5);
       cin.shot(pos, CAL_AT_POS.clone().add(new THREE.Vector3(0, 0, portrait ? 0.05 : 0.045)), { fov: portrait ? 50 : 36, aperture: 0.003, focus: pos.distanceTo(CAL_AT_POS) });
-      // the desk under it and its lamp: reuse the lab's lights by placing a soft key here
+      const open = minJerk(seg(t, T.then - 0.05, T.then - 0.05 + INSET.open)) * (1 - minJerk(seg(t, C.smile - INSET.close, C.smile - 0.02)));
+      inset.update(cin, sub, { open, pose: { pop: 1 }, look: 'three-quarter' });
       film.look(cin, sub, { ...NEWS, cut: shot.t0, weave: t > T.second && t < T.second + 0.1 ? 4 : 1 });
       return;
     }
@@ -360,9 +374,10 @@ const section: CinemaSection = {
       const reach = minJerk(seg(t, reachT0, reachT0 + 0.4)) * (1 - minJerk(seg(t, reachT1, reachT1 + 0.45)));
       const g = gauge.knobGrip(t);
       const fing = new THREE.Vector3(-0.2, 0.1, -1).normalize();
-      const wrist = official.wristFor('R', 'pinch', g.pos, fing, new THREE.Vector3(-1, 0, 0));
-      const offPos = LAB.gauge.clone().add(new THREE.Vector3(0.62, -LAB.gauge.y, 0.55));
-      official.update(t, { pos: offPos, yaw: -2.35, ik: { R: wrist, wR: reach }, hands: { R: 'pinch' }, film: true, frameT: ft });
+      // he stands off to the right of the gauge and reaches across with his left hand (the knob is low on the case)
+      const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
+      const wristL = official.wristFor('L', 'pinch', g.pos, fing, new THREE.Vector3(1, 0, 0));
+      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach }, hands: { L: 'pinch' }, film: true, frameT: ft });
     }
     // the photographers (the stunt)
     photogs.forEach((p, i) => {
@@ -400,10 +415,11 @@ const section: CinemaSection = {
       ap = 0.006;
     } else if (s === 'gauge' || s === 'safe') {
       const gp = LAB.gauge.clone().add(new THREE.Vector3(0, -0.01, 0.07));
-      const d = portrait ? 0.78 : 0.6;
-      pos = gp.clone().add(new THREE.Vector3(s === 'safe' ? -0.06 : 0.07, 0.02, d));
-      // the gauge sits in the upper part of the frame, its legend clear of the lyric card
-      tgt = gp.clone().add(new THREE.Vector3(0, portrait ? -0.05 : -0.055, 0));
+      const d = portrait ? GAUGE_CAM.dP : GAUGE_CAM.d;
+      // 9:16: the gauge in the upper part, the lyric card below it; 16:9: the gauge left of centre, the card right
+      const off = portrait ? new THREE.Vector3(0, -0.05, 0) : new THREE.Vector3(GAUGE_CAM.x, GAUGE_CAM.y, 0);
+      pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? -0.05 : 0.05, 0.02, d));
+      tgt = gp.clone().add(off);
       pos.z -= 0.04 * seg(t, shot.t0, shot.t0 + 2.4);
       fov = portrait ? 46 : 34;
       ap = 0.004;
@@ -450,8 +466,10 @@ const section: CinemaSection = {
   },
 
   lyrics: (ctx, t) => {
-    void ctx;
-    void t;
+    if (!T) return { ...REEL };
+    const s = shotAt(t).id;
+    // the gauge shots in 16:9: the card sits to the right of the gauge, clear of its needles and its knob
+    if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.73, width: 0.42 };
     return { ...REEL };
   },
 };

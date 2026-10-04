@@ -29,7 +29,7 @@ export const LAB = {
   engine: new THREE.Vector3(1.55, 0, -0.75),
   cup: new THREE.Vector3(1.55, 1.37, -0.75),
   basin: new THREE.Vector3(-1.25, 0.88, 0.15),
-  gauge: new THREE.Vector3(0.75, 1.55, -2.17),
+  gauge: new THREE.Vector3(0.12, 1.52, -2.17),
   doorZ: 2.4,
   doorW: 0.95,
   doorH: 2.15,
@@ -140,7 +140,7 @@ export class Lab {
     const bbTex = new THREE.CanvasTexture(blackboard());
     bbTex.colorSpace = THREE.SRGBColorSpace;
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.0), M(1, { rough: 0.9, map: bbTex }));
-    bb.position.set(1.55, 1.85, W.z + 0.02);
+    bb.position.set(1.55, 1.85, W.z + 0.035);
     G.add(bb);
     addBox(G, 1.85, 1.1, 0.03, 1.55, 1.85, W.z + 0.005, M(0.42, { rough: 0.5 }));
     addBox(G, 1.8, 0.04, 0.08, 1.55, 1.33, W.z + 0.05, M(0.42, { rough: 0.5 }));
