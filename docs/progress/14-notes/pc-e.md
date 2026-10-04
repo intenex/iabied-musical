@@ -55,6 +55,27 @@
   default 12 fps or run it in the background): `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`.
   Then director note 1 (the hand shots, items 3–4 below), note 2 (qa-fit both aspects, item 2 below), then the rest.
 
+## Session 3 (2026-10-04, new director session; scratchpad .../c5056e79-.../scratchpad/pc-e)
+- DONE director round 2 (3434ecb, 0f84653, 068cd44, 14877eb, 46d81a5):
+  - the hand: natural skin (SKIN) + soft cool fill, a dark jacket sleeve over a shirt cuff on the forearm bone
+    (pose(P, M, armWorldDir) bends the wrist), the arm from the operator (ARM_A / ARM_B), sleeve 1 m (end never in frame)
+  - S7b: one held frame low-left (S7B_CAM), my engraved escutcheon AI · MAIN POWER / OFF (offPlate, OFF_PLATE; copy
+    V3.off.power) over A's small plate; throw from "Shut" (THROW_LEAD), AI dies on "down" (AI_DIE) with its area-light
+    glow (AI_GLOW); 9:16 pushed in, lyric 0.9 (S7_LYRIC_P). Director approved.
+  - S7a: looking down on the lever row from the operator side (S7A_CAM), hand in from the right (HAND_YAW), BRAKE RODS
+    plate legible, lyric under it
+  - the specimen's lights bounded (SPEC.reach 0.9 m): they threw the hot blue desk highlight and the 233.5 glare
+  - lamp questions: clearFirst (kit); the old line still fades until end + 0.25 s (kit rule)
+  - blueprints: drawn to the machine's proportions with dashed older machines FOR SCALE, arrow SMARTER / SMARTER STILL,
+    title block + NOTES pre-printed, overhead drafting lamps per sheet (PLANS.lamp), name plates; PLANS_CAM framing
+  - outro: diagonal cross-hatch only in deep shadow (XHATCH), bolder steam (STEAM.line), flame tongues (FLAME)
+  - handCanvas keeps glyphs inside (qa-fit overflowed at 205.8 on the chart's notes)
+- QA: contact passes (levers 4.0 mm, OFF seated). qa-fit: outro passes both aspects; v3 re-run after the handCanvas fix
+  (fit2-v3-*.log in the scratchpad).
+- Snapshot for QA: `npx vite build --outDir <scratch>/pc-e/dist --emptyOutDir` + `npx vite preview --outDir … --port 5196`.
+- NEXT: v3 polish (S1 9:16 framing; chart 212.5 overlaps; exposure check), then the full review round in both aspects,
+  score every row, final report.
+
 ## Next (in order)
 1. **Room changes from pc-a:** (a) `room.adopt(obj, { shadows?, env? })` brings my own heroes into the room's light so they go dark with it: adopt the Specimen group, the Plans group, the Slips group and the PcHand group (then re-check their materials: they currently set envMap = cin.envMap with low intensity by hand). (b) The rod board now defaults to 23 rods in (`ROOM.rodsInDefault`); never pass `rods.out = 0` for every rod (v3 passes no rods state, so it gets the default; keep it that way).
 2. **Fit QA was invalid** (the dev server reloaded and v3 failed to load in that run). Re-run both aspects for v3 (190.8–235.6) and the outro (261.6–292): `npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6` (+ `--w 1080 --h 1920`), same for `--from 261.6 --to 292`. Watch for handwriting glyphs poking out of their canvases.
