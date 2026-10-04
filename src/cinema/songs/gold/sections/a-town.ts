@@ -377,15 +377,26 @@ export class TownPlate {
           }
         },
         back: (c, S) => {
-          // its back (seen when it stands): an engraved curtain, a stage for the people of the town
+          // its back (seen when it stands): the people's own street, a row of house fronts, drawn upright for the
+          // flap standing on its top edge (the piece's y runs the other way)
+          const U: Scale = { ...S, y: (y: number) => S.y(-y) };
           const bx = { x0: -F.w / 2, y0: -F.h / 2, x1: F.w / 2, y1: F.h / 2 };
-          for (let i = 0; i < 18; i++) {
-            const x = bx.x0 + (i + 0.5) * (F.w / 18);
-            const fold = smooth([[x, bx.y0], [x + 0.15, 0], [x - 0.1, bx.y1]], false, 6);
-            burin(c, S, fold, 0.06, { taper: 0.1 });
+          sky(c, U, { x0: bx.x0, y0: bx.y0 + F.h * 0.55, x1: bx.x1, y1: bx.y1 }, 5);
+          const fronts: FacadeOpts[] = [
+            { kind: 'house', w: 2.7, h: 4.3, seed: 11, timber: true },
+            { kind: 'cottage', w: 2.4, h: 3.2, seed: 12 },
+            { kind: 'house', w: 2.8, h: 4.7, seed: 13, timber: true },
+            { kind: 'house', w: 2.5, h: 4.0, seed: 14, timber: false },
+            { kind: 'cottage', w: 2.3, h: 3.4, seed: 15 },
+            { kind: 'house', w: 2.6, h: 4.5, seed: 16, timber: true },
+          ];
+          let x = bx.x0 + 0.1;
+          for (const f of fronts) {
+            const ox = x + f.w / 2, oy = bx.y0 + f.h / 2 + 0.05;
+            facade(c, { ...U, x: (xx: number) => U.x(xx + ox), y: (yy: number) => U.y(yy + oy) }, f);
+            x += f.w - 0.05;
           }
-          hatch(c, S, pathCm(S, rectPts(bx.x0, bx.y0, bx.x1, bx.y1)), { box: bx, gap: 0.09, angle: Math.PI / 2, tone: (x) => 0.1 + 0.1 * Math.sin(x * 2.2), cross: 2 });
-          borderRules(c, S, bx, { w: 0.05, gap: 0.15 });
+          borderRules(c, U, bx, { w: 0.05, gap: 0.15 });
         },
       });
     }

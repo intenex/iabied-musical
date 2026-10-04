@@ -164,7 +164,8 @@ export const A_V1 = {
   caption: 'The Brother at his Furnace.',
   /** the jars on his shelf (src: book, the parable: calamine; aged urine and sulfur) */
   jars: { lead: 'LEAD', calamine: 'CALAMINE', sulphur: 'SULPHUR', urine: 'AGED URINE' },
-  /** 25.14 the King's decree pinned on his wall (a small copy of the broadside: SHARED.decree) */
+  /** 25.14 the King's decree pinned on his wall (SHARED.decree.head over these two lines and a purse of gold) */
+  wallDecree: { big: 'A FORTUNE', small: 'to whosoever turneth Lead into Gold' },
   /** ≈30 the reader's note by the PROTONS window is SHARED.protons.note */
   /** 38.88–42.8 the town plate's flap lifts on the people who'd hang: SHARED.town (sister, washer, baby,
    *  neighbours), then "and you!" points back at the brother */

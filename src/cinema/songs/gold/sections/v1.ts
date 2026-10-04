@@ -1,16 +1,268 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
+import { SHARED, A_V1 } from '../copy.ts';
+import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
+import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
+import { GdCrucible } from '../../../heroes/gd-crucible.ts';
+import { clamp01, shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
+import { TownPlate, townFolk, TOWN_FLAP } from './a-town.ts';
+import { view, lerpCam, introEndCam, type Cam } from './intro.ts';
+import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceWall } from './v1-art.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * V1 (18.09 → 45.64; builder A). The brother at his furnace, then the sister's answer:
+ *   W0  18.09 → 18.95  the town's pop-ups fold flat as its leaf turns (TURN_W) to the workshop spread
+ *   W1  18.82          "Heat the lead with calamine…": the furnace fires; on "brassy" the dial turns to BRASSY
+ *   W2  22.10          "Boil it down with sulfur…": the shelf of jars (SULPHUR, AGED URINE); on "yellow" → A YELLOW SHEEN
+ *   W3  25.14          "The King will give a fortune…": the decree pinned on his wall, its purse of gold
+ *   W4  28.34          "I'm close! I'm so close!": CLOSE!, and PROTONS still 82; a reader's note: the colour changes,
+ *                      the atom doesn't (SHARED.protons.note)
+ *   W5  31.94 / 33.28  "And if you fail?" the sister stands up in the doorway; "I won't fail!"
+ *   T0  34.12          "If you fail, he'll hang you…": the leaf turns back (TURN_T) to the town, its people standing
+ *   T1  38.88          "Me, and the washing-woman, and her baby, and you!": the flap lifts on the people of the town,
+ *                      named in a reader's hand as she sings them (SHARED.town, A_V1.you)
+ *   T2  43.7 → 45.64   the whole town (ch1's rivals rise from here)
+ * gd-b's GdCrucible prints the furnace, the HOW GOLD IT LOOKS dial and the PROTONS window on the right page.
+ * Words: A_V1, SHARED (copy.ts). Art: v1-art.ts, a-town.ts. Times: a-time.ts › v1Times.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the turn into the workshop starts on v1's downbeat; the turn back to the town this long before "If" (34.12) */
+const TURN_W = { dur: 0.82 };
+const TURN_T = { lead: 0.32, dur: 0.86 };
+/** the town's folds and people fold flat as the leaf lifts (s) */
+const FOLD_DOWN = 0.36;
+/** the dial: a hand turns it on its words (s after the word starts, duration) */
+const DIAL = { brassy: [-0.08, 0.7], yellow: [-0.08, 0.7], close: [-0.05, 0.5], soClose: [0.0, 0.7] } as const;
+/** the flap lifts this long before "Me", over this long, to this opening (0.5 = upright) */
+const FLAP = { lead: 0.35, dur: 0.7, open: 0.46 };
+/** the people rise this long before their word; each name writes over this long */
+const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7 };
+/** the reader's note by the PROTONS window */
+const PNOTE = { dur: 1.3 };
+const SLIP_SCALE = 0.7;
+
+// ---------------------------------------------------------------- state
+let book: GdBook;
+let town: TownPlate;
+let folk: ReturnType<typeof townFolk>;
+let rig: GdCrucible;
+let brother: GdFigure;
+let sister: GdFigure;
+let row: { f: GdFigure; t: number }[] = [];
+let V: V1Times;
+let v1Start = 18.09;
+let workshopL: GdPage;
+let workshopR: GdPage;
+const P: Record<string, THREE.Vector3> = {};
+
+function cams(portrait: boolean) {
+  const pf = portrait ? 1.45 : 1;
+  return {
+    start: introEndCam(portrait),
+    spread: { pos: view(P.spread, portrait ? 96 : 72, 62, 0), tgt: P.spread, fov: 34, ap: 0.05 },
+    furnace: { pos: view(P.furnace, portrait ? 46 : 38, 34, -6), tgt: P.furnace, fov: 34 * (portrait ? 1.15 : 1), ap: 0.05 },
+    dial: { pos: view(P.dial, portrait ? 24 : 21, 58, -6), tgt: P.dial, fov: 34 * pf, ap: 0.04 },
+    shelf: { pos: view(P.shelf, portrait ? 22 : 19, 40, 6), tgt: P.shelf, fov: 34 * pf, ap: 0.04 },
+    decree: { pos: view(P.decree, portrait ? 21 : 17, 46, -4), tgt: P.decree, fov: 34 * pf, ap: 0.04 },
+    protons: { pos: view(P.protons, portrait ? 34 : 30, 56, -8), tgt: P.protons, fov: 34 * pf, ap: 0.04 },
+    pair: { pos: view(P.pair, portrait ? 66 : 44, 30, 0), tgt: P.pair, fov: 34, ap: 0.06 },
+    town: { pos: view(P.townMid, portrait ? 92 : 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
+    townPush: { pos: view(P.townMid, portrait ? 80 : 56, 50, 2), tgt: P.townMid, fov: 34, ap: 0.05 },
+    people: { pos: view(P.people, portrait ? 34 : 28, 24, 0), tgt: P.people, fov: 34 * (portrait ? 1.3 : 1), ap: 0.05 },
+    end: { pos: view(P.townEnd, portrait ? 92 : 64, 46, 0), tgt: P.townEnd, fov: 34, ap: 0.05 },
+  } satisfies Record<string, Cam>;
+}
+
+function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
+  const C = cams(ctx.cin.portrait);
+  const ft = sub.frameT, t = sub.t;
+  const seg = (a: number, b: number) => minJerk(clamp01((t - a) / (b - a)));
+  const back = V.ifYou - TURN_T.lead;
+  if (ft < v1Start + TURN_W.dur) return lerpCam(C.start, C.spread, seg(v1Start, v1Start + TURN_W.dur));
+  if (ft < V.brassy - 0.3) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, V.calamine + 0.4));
+  if (ft < V.boil) return lerpCam(C.furnace, C.dial, seg(V.brassy - 0.3, V.brassy + 0.2));
+  if (ft < V.sulfur + 0.6) return lerpCam(C.dial, C.shelf, seg(V.boil - 0.1, V.sulfur));
+  if (ft < V.theKing - 0.1) return lerpCam(C.shelf, C.dial, seg(V.sulfur + 0.6, V.yellow - 0.05));
+  if (ft < V.imClose - 0.2) return lerpCam(C.dial, C.decree, seg(V.theKing - 0.1, V.fortune));
+  if (ft < V.feel - 0.3) return lerpCam(C.decree, C.dial, seg(V.imClose - 0.2, V.close));
+  if (ft < V.ifYouFail - 0.5) return lerpCam(C.dial, C.protons, seg(V.feel - 0.3, V.feel + 0.4));
+  if (ft < back) return lerpCam(C.protons, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
+  if (ft < back + TURN_T.dur) return lerpCam(C.pair, C.town, seg(back - 0.1, back + TURN_T.dur));
+  if (ft < V.me - FLAP.lead - 0.4) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.town + 0.4));
+  if (ft < V.youEnd + 0.1) return lerpCam(C.townPush, C.people, seg(V.me - FLAP.lead - 0.4, V.me + 0.1));
+  return lerpCam(C.people, C.end, seg(V.youEnd + 0.1, ctx.clock.T(ctx.clock.sec('ch1').bar)));
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    V = v1Times(ctx);
+    v1Start = ctx.clock.T(ctx.clock.sec('v1').bar);
+    const IT = introTimes(ctx);
+    preloadRoles(['brother', 'sister', 'washer', 'townsman', 'townswoman']);
+    book = await GdBook.create(ctx.cin, { at: 0.04 });
+    ctx.group.add(book.group);
+    book.group.updateMatrixWorld(true);
+
+    // 1. the town, as the intro left it (its note written, its folds and people standing)
+    town = TownPlate.build(book, 'town', { flap: true });
+    folk = townFolk(book, town);
+    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: -1e9, t1: -1e9 + 1, size: 0.56, lines: 1 });
+    void IT;
+
+    // 2. the workshop: the room (left), the furnace wall and gd-b's rig (right)
+    const ws = book.spread('workshop');
+    workshopL = ws.left;
+    workshopR = ws.right;
+    ws.left.draw((c, S) => {
+      drawRoom(c, S);
+      drawWallDecree(c, S);
+    });
+    ws.left.paint((c, S) => paintRoom(c, S));
+    ws.left.plate(WS.plateL);
+    ws.right.draw((c, S) => drawFurnaceWall(c, S));
+    ws.right.paint((c, S) => paintFurnaceWall(c, S));
+    ws.right.plate(WS.plateR);
+    rig = await GdCrucible.create({ book, page: ws.right, x: WS.rig.x, y: WS.rig.y });
+    rig.furnace.fire(V.heat - 0.3, 1.0, 0.9);
+    rig.dial.set(-1e9, 0);
+    rig.dial.turn(V.brassy + DIAL.brassy[0], V.brassy + DIAL.brassy[0] + DIAL.brassy[1], 1);
+    rig.dial.turn(V.yellow + DIAL.yellow[0], V.yellow + DIAL.yellow[0] + DIAL.yellow[1], 2);
+    rig.dial.turn(V.close + DIAL.close[0], V.close + DIAL.close[0] + DIAL.close[1], 3);
+    // "so close": he nudges it on, and it slips back to CLOSE!
+    rig.dial.turn(V.close2 + DIAL.soClose[0], V.close2 + DIAL.soClose[1] * 0.5, 3.22);
+    rig.dial.turn(V.close2 + DIAL.soClose[1] * 0.5, V.close2 + DIAL.soClose[1] * 1.2, 3.0);
+    // the reader's note under the PROTONS window
+    const pw = rig.protons.at('caption');
+    ws.right.note(SHARED.protons.note, { x: Math.min(9.0 - 7.6, pw.x - 3.8), y: Math.max(-9.9, Math.min(pw.y - 0.9, -8.6)), w: 7.6, h: 1.5 }, { t0: V.feel, t1: V.feel + PNOTE.dur, size: 0.5, lines: 2, align: 'center' });
+
+    // the brother at his furnace, the sister printed in the doorway until she stands up
+    brother = new GdFigure({ role: 'brother', variant: 0, facing: 1, height: WS.brother.h });
+    brother.group.rotation.z = WS.brother.turn;
+    ws.right.mount(WS.brother.x, WS.brother.y).add(brother.group);
+    book.adopt(brother.group);
+    const lineWords = (key: keyof typeof V1_LINES) => findLine(ctx, 'v1', V1_LINES[key])?.words ?? [];
+    brother.pose(V.heat - 0.25, 'reach', 0.45);
+    brother.pose(V.calamine - 0.1, 'present', 0.4, 'spring');
+    brother.pose(V.brassy - 0.15, 'point', 0.35, 'spring');
+    brother.pose(V.boil - 0.1, 'reach', 0.45);
+    brother.pose(V.sulfur - 0.05, 'present', 0.4, 'spring');
+    brother.pose(V.yellow - 0.1, 'boast', 0.4, 'spring');
+    brother.pose(V.theKing - 0.05, 'think', 0.5);
+    brother.pose(V.fortune, 'gesture', 0.5);
+    brother.pose(V.close - 0.12, 'fist', 0.3, 'spring');
+    brother.pose(V.close2 - 0.1, 'boast', 0.35, 'spring');
+    brother.pose(V.feel, 'hips', 0.5);
+    brother.pose(V.fail1 + 0.1, 'shrug', 0.4);
+    brother.pose(V.wont - 0.1, 'fist', 0.3, 'spring');
+    brother.sing(V.heat - 0.1, V.bonesEnd);
+    brother.sing(V.wont - 0.05, V.wontEnd);
+    brother.say([...lineWords('V1'), ...lineWords('V2'), ...lineWords('V3'), ...lineWords('V4'), ...lineWords('V6')]);
+    sister = new GdFigure({ role: 'sister', facing: 1, height: WS.sister.h, raised: 0 });
+    sister.group.rotation.z = WS.sister.turn;
+    ws.left.mount(WS.sister.x, WS.sister.y).add(sister.group);
+    book.adopt(sister.group);
+    sister.raise(V.ifYouFail - 0.65, 0.6);
+    sister.pose(V.ifYouFail - 0.1, 'plead', 0.45);
+    sister.sing(V.ifYouFail - 0.05, V.fail1 + 0.45);
+    sister.say(lineWords('V5'));
+
+    // 3. under the town's flap: the people who'd hang, standing up as she names them
+    const F = TOWN_FLAP;
+    const fx = (X: number) => X - 11;
+    const feetY = F.Y - F.h / 2 + 1.6;
+    const names: { role: 'sister' | 'washer' | 'townswoman' | 'townsman' | 'brother'; v: number; X: number; t: number; label: string | null; lw: number }[] = [
+      { role: 'sister', v: 0, X: F.X - 5.4, t: V.me, label: SHARED.town.sister, lw: 3.2 },
+      { role: 'washer', v: 0, X: F.X - 2.1, t: V.washer, label: SHARED.town.washer, lw: 4.4 },
+      { role: 'townswoman', v: 0, X: F.X + 0.9, t: V.washer + 0.55, label: null, lw: 0 },
+      { role: 'townsman', v: 1, X: F.X + 3.3, t: V.washer + 0.85, label: null, lw: 0 },
+      { role: 'brother', v: 0, X: F.X + 5.9, t: V.you, label: A_V1.you, lw: 2.6 },
+    ];
+    row = names.map((n) => {
+      const f = new GdFigure({ role: n.role, variant: n.v, facing: n.X < F.X ? 1 : -1, height: 5.0, raised: 0 });
+      f.group.rotation.z = n.X < F.X ? -0.25 : 0.2;
+      town.right.mount(fx(n.X), feetY).add(f.group);
+      book.adopt(f.group);
+      f.raise(n.t - PEOPLE.lead, PEOPLE.rise);
+      if (n.label) town.right.note(n.label, { x: fx(n.X) - n.lw / 2, y: feetY - 0.2, w: n.lw, h: 0.62 }, { t0: n.t, t1: n.t + PEOPLE.name, size: 0.44, lines: 1, align: 'center' });
+      return { f, t: n.t };
+    });
+    // her baby is in the washing-woman's arms: its name goes over the two of them, and the neighbours' under theirs
+    town.right.note(SHARED.town.baby, { x: fx(F.X - 2.1) - 1.5, y: feetY - 0.78, w: 3.0, h: 0.6 }, { t0: V.baby, t1: V.baby + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
+    town.right.note(SHARED.town.neighbours, { x: fx(F.X + 2.1) - 2.2, y: feetY - 0.2, w: 4.4, h: 0.62 }, { t0: V.washer + 1.0, t1: V.washer + 1.0 + PEOPLE.name, size: 0.44, lines: 1, align: 'center' });
+    row[0].f.pose(V.you - 0.3, 'point', 0.4, 'spring');
+    row[0].f.sing(V.me - 0.05, V.youEnd);
+
+    book.schedule([
+      { t: -1e9, show: 'town' },
+      { t: v1Start, show: 'workshop', dur: TURN_W.dur },
+      { t: V.ifYou - TURN_T.lead, show: 'town', dur: TURN_T.dur },
+    ]);
+
+    // camera targets (world)
+    book.group.updateMatrixWorld(true);
+    P.spread = new THREE.Vector3(0, 2.2, -0.5);
+    P.furnace = ws.right.point(WS.rig.x - 2.6, WS.rig.y - 2.2, 2.5);
+    P.dial = rig.point('dial');
+    P.protons = ws.right.point(rig.protons.at('caption').x - 0.6, rig.protons.at('caption').y - 0.6);
+    P.shelf = ws.left.point(-4.8, WS.shelfY + 1.0);
+    P.decree = ws.left.point(5.4, 5.6);
+    P.pair = ws.left.point(4.0, -6.0, 3.0).lerp(ws.right.point(WS.brother.x, WS.brother.y + 1.5, 3.0), 0.5);
+    P.townMid = new THREE.Vector3(0, 2.5, 1.5);
+    P.people = town.right.point(fx(F.X), feetY + 1.8, 1.8);
+    P.townEnd = new THREE.Vector3(1.5, 2.5, 2.0);
   },
-  lyrics: () => ({ ...BOOK }),
+
+  prepare(_ctx, t) {
+    rig.prepare(t);
+  },
+
+  update(ctx, sub) {
+    const t = sub.t;
+    book.update(t);
+    rig.update(t);
+    brother.update(t);
+    sister.update(t);
+    // the town's folds and people stand until its leaf lifts, and stand again once it's back
+    const lift = 1 - minJerk(clamp01((t - v1Start) / FOLD_DOWN));
+    const back = V.ifYou - TURN_T.lead + TURN_T.dur;
+    const again = minJerk(clamp01((t - (back - 0.2)) / 0.7));
+    const r = t < back - 0.25 ? lift : again;
+    town.update(t, { raise: r, flap: FLAP.open * minJerk(clamp01((t - (V.me - FLAP.lead)) / FLAP.dur)) });
+    folk.update(t, r);
+    for (const p of row) {
+      p.f.group.visible = t > V.me - FLAP.lead - 0.05;
+      p.f.update(t);
+    }
+    void workshopL;
+    void workshopR;
+    const c = shotAt(ctx, sub);
+    const pos = c.pos.clone().add(shake(t, 0.05, 11));
+    ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
+    ctx.cin.scene.background = new THREE.Color(0x070504);
+    bookGrade(ctx.cin.grade);
+  },
+
+  shutter: (_ctx, t) => {
+    const a = v1Start, b = V.ifYou - TURN_T.lead;
+    return (t > a && t < a + TURN_W.dur) || (t > b && t < b + TURN_T.dur) ? 0.3 : 0.5;
+  },
+
+  lyrics: (ctx, t) => {
+    const pt = ctx.cin.portrait;
+    const band = (f: GdFigure) => ({ ...BOOK, scale: pt ? 0.9 : 0.8, ...bandLook(ctx.cin, f, { maxWidth: pt ? 0.86 : 0.42 }) });
+    // over the PROTONS window and its note: the scroll goes up out of their way
+    if (t > V.feel - 0.4 && t < V.ifYouFail - 0.3) return { ...BOOK, scale: pt ? 0.9 : 0.8, place: 0.1 };
+    if (t < V.ifYouFail - 0.3) return band(brother);
+    if (t < V.wont - 0.2) return band(sister);
+    if (t < V.ifYou - 0.3) return band(brother);
+    // in the town: high over the sky until she stands under the flap, then beside her
+    // the town, and the people under the flap: the scroll rides high, over the roofs, never over their faces
+    return { ...BOOK, scale: pt ? 0.9 : 0.8, place: pt ? 0.1 : 0.1 };
+  },
 };
 export default section;
