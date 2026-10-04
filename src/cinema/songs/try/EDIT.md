@@ -131,19 +131,19 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 | "two-fifty-six" → "spill" | S1c/S2a | cut: the front-left corner: the 257th sort lands on the rim and teeters; tips over on "Twenty-four" | – | `spill[]` in setup |
 | "spill" → "eight" | S2b | cut low along the rim: 16 sorts tumble into the squares (MEMORY THE NAME SHOULD NEVER TOUCH); the brace and 24 | `V3.spillRow`, `SHARED.overflow.spill` | `ROW_A_DROP` |
 | "eight" → "One" | S2c | cut over NEXT: the last 8 (the weird letters, blued steel) land in NEXT; it floods blue on "hijack" + HIJACKED | `V3.next`, `V3.hijacked`, `V3.name.payload` | `ROW_B_DROP`, `HIJACK_STAMP` |
-| "One" → "never" | S3a | the brass odometer: ODDS OF A RANDOM GUESS 1 IN 18,446,744,073,709,551,616 (18 BILLION BILLION); the wheels spin | `V3.odometer`, `SHARED.overflow.odds` | `ODO_AT` |
+| "One" → "never" | S3a | the brass odometer (9:16: from the front-left, the page behind it): ODDS OF A RANDOM GUESS 1 IN 18,446,744,073,709,551,616 (18 BILLION BILLION); the wheels spin | `V3.odometer`, `SHARED.overflow.odds` | `ODO_AT`, `ODO_P_SIDE` |
 | "never" → "Unless" | S3b | cut: the page beside it: a guess stops and CRASH on "never", "stumble", "on", "it", "blind"; NEXT re-rolls | `V3.crash` | `CRASH_STAMPS` |
-| "Unless" → "searching" | S4a | from behind the login tray across THE GAP: the room darkens, the AI's light rises right of the line; the slip | `V3.slip4` | `SEARCH_FROM`, `DIM_SEARCH`, `SLIP4` |
+| "Unless" → "searching" | S4a | from behind the login tray across THE GAP (9:16: from lower on the page, light lyrics): the room darkens, the AI's light rises right of the line, a pool of blue on the paper under it; the slip | `V3.slip4` | `SEARCH_FROM`, `RISE_SIZE`, `RISE_LIGHT`, `POOL`, `DIM_SEARCH`, `SLIP4` |
 | "searching" → "Then" | S4b | cut wide (9:16: from behind the odometer): it streaks straight across the line to the odometer (a trail) | – | `TRAIL` |
 | "Then" → "find" | S4c | cut: the odometer; the wheels lock left to right under the light on `TARGET` | – | `TARGET`, `lockT` in setup |
 | "find" → "Every" | S4d | FOUND · FIRST TRY (blue); NEXT blue again with the weird letters | `V3.found` | `FOUND_STAMP` |
 | "Every" → "Don't" | S5 | pan across the line: four rule trays land on "rule", "give", "AI", "login" (RULE n FOR THE AI + SHARED.rules) | `V3.ruleHead`, `SHARED.rules` | `RULES`, `RULE_RAIL`, `AI_GLOW` |
-| "Don't" → "looking" | S6a/b | tray 1 floods with the AI's blue sorts and spills on "smarter"; cut to tray 3 for "Wait for humans" | – | `ruleFill` in setup |
-| "looking" → "Twenty" | S6c | the four trays: the light feels along trays 2 and 4, both spill on "crack"; the slip | `V3.slip6` | `SLIP6` |
-| "Twenty" → "Found" | S7 | back left: the 2026 clipping lands on "twenty-six"; the pen draws the sealed box on "AIs on a test", SEALED TEST on "sealed"; a blue point inside | `V3.clip`, `V3.box` | `CLIP`, `BOX` |
-| "Found" → "hacked" | S8a | cut close: the point feels along the walls and finds the skip in the pen line on "hole"; A GAP / NOBODY SAW on "nobody knew" | `V3.hole` | `BOX.skipY` |
+| "Don't" → "looking" | S6a/b | tray 1 floods with the AI's blue sorts and spills on "smarter" (the lyric over tray 3's empty slots); cut to tray 3 for "Wait for humans"; the AI's haze thinner while close | – | `ruleFill` in setup, `S6A_DY`, `AI_GLOW_NEAR`, `RULE_SPILL_BAND` |
+| "looking" → "Twenty" | S6c | the four trays: the light feels along trays 2 and 4, both spill on "crack"; the slip, framed clear of the lyric and its next-line preview | `V3.slip6` | `SLIP6`, `S6C_Y/H/LOW` (16:9), `S6C_YP/HP` (9:16) |
+| "Twenty" → "Found" | S7 | back left: the 2026 clipping lands on "twenty-six"; the pen draws the sealed box on "AIs on a test", SEALED TEST on "sealed"; a blue point inside (light lyrics: the band lies on the desk) | `V3.clip`, `V3.box` | `CLIP`, `BOX` |
+| "Found" → "hacked" | S8a | cut close: the point feels along the walls and finds the skip in the pen line on "hole"; A GAP / NOBODY SAW on "nobody knew" (9:16: the lyric raised onto the paper) | `V3.hole` | `BOX.skipY`, `S8_LOW_P`, `S8_LYRIC_P` |
 | "hacked" → "outside" end | S8b | cut: out through the skip; a glowing blue line runs to THE GAP | – | `ESCAPE_END` |
-| → 125.8 | S8c | cut wide: the whole page, a slow pull back | – | – |
+| → 125.8 | S8c | cut wide: the whole page filling the frame, a slow pull back (9:16: steeper, the line up the middle) | – | – |
 
 **Counters.** `gap.placeOn(page)`; the left counter starts where ch2's last beat left it (`leftAtStart()`, from B's `CH1_LEFT_BASE` = 4,012 counted on every beat of ch1 and ch2) and spins +2,600 through "One in eighteen billion billion…" (the random tries); the right one never moves.
 
@@ -154,6 +154,8 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 - A camera: the `frame(cin, centre, w, h, dir, { fovL, fovP, low })` call in its branch of `cameraAt()` (w × h = the page region to fit; `dir` = toward the camera; `low` = the share of the frame kept for the lyrics). 9:16 variants are the `P ?` branches.
 - The type's look: `v3-type.ts` face shader (metal shoulder colour, ink colours, `bumpScale` = relief), `TYPE` (pitch, body, heights), `BLUED` in `v3.ts` (the AI's blued steel).
 - The odometer's number: `TARGET` in `v3.ts`; its plaque words come from `V3.odometer` and `SHARED.overflow.odds`.
+- A slip's type runs into its corner tape: raise `SLIP_INSET` (or a slip's own `inset`, as `SLIP6.inset`); `insetSlip()` wraps A's `slipDraw`.
+- A lyric sits on the dark desk in dark ink (or on paper in light type): `darkAt()` picks `SPACE` vs `VOICES` per shot and aspect.
 
 **Re-render** (dev server at 127.0.0.1:5178):
 ```bash
