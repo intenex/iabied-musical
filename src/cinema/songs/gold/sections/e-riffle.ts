@@ -17,7 +17,7 @@ import { furniture, printedDial, toneRect } from './e-art.ts';
 // ---------------------------------------------------------------- tweakables (s)
 /** the riffle starts this long before "didn't"; one leaf every `step` s, each turning in `dur` s; `leaves` turns in all
  *  (the trials, then the leaf onto the dials spread) */
-export const RIFFLE = { lead: 0.1, step: 0.42, dur: 0.44, leaves: 6 };
+export const RIFFLE = { lead: -0.05, step: 0.42, dur: 0.44, leaves: 6 };
 /** the riffle pages' canvas resolution (px per cm): low, they are only seen turning */
 const PX = 54;
 

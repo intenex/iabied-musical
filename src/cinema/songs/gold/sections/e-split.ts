@@ -43,8 +43,10 @@ export const SPOT = {
   /** the open grave (right page) */
   grave: { x0: 4.3, x1: 9.3, y0: -9.6, y1: -4.6 },
   /** the gutter's slip: page y of its foot on the road, its size */
-  card: { y: -6.9, size: 1.25 },
+  card: { y: -6.9, size: 1.25, raise: 1.0 },
 };
+/** the reader's note on the road beside the slip (right page cm: x, y = top-left), written on "how" */
+export const NOTE_BOX = { x: -10.0, y: -7.3, w: 8.2, h: 1.7 };
 /** the leaf lands this long into the section (the turn started before the cut) */
 export const LAND = { before: 0.35, dur: 0.85 };
 /** rises (s): the brother as his page lands; the rivals on "someone" / "worse"; the sister as the camera arrives; Death on "Death" */
@@ -133,22 +135,32 @@ function drawRightPage(page: GdPage) {
   const G = SPOT.grave;
   page.draw((c, S) => {
     road(c, S, -11, G.x0 + 0.4, BLK, 5);
-    // the grave: a pit cut into the turf, engraved dark (crossed and re-crossed), its far wall lit and cut back in white
-    const pit = smooth([[G.x0, G.y0 + 0.2], [G.x0 + 0.15, G.y1 - 0.1], [G.x1 - 0.2, G.y1], [G.x1, G.y0 + 0.3], [G.x1 - 0.3, G.y0], [G.x0 + 0.3, G.y0 - 0.05]], true, 8);
+    // the grave: a pit cut into the turf, drawn as the engraver would show a hole seen from the road: its far wall lit
+    // (courses of earth), its floor and near side in deep shadow, its side walls raking in, a lip of turf round it
+    const pit = rectPts(G.x0, G.y0, G.x1, G.y1);
     groundStipple(c, S, [[G.x0 - 1.0, G.y0 - 1.2], [10.6, G.y0 - 1.2], [10.6, G.y1 + 1.6], [G.x0 - 1.0, G.y1 + 1.6]], 0.5, { seed: 9 });
     c.save();
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000';
     c.fill(pathCm(S, pit));
     c.restore();
-    hatch(c, S, pathCm(S, pit), { box: bboxOf(pit), gap: 0.07, angle: 0.15, tone: (_x, y) => 0.78 - 0.4 * Math.max(0, (y - (G.y1 - 1.6)) / 1.6), cross: 0.45, third: 2 });
-    // the far wall: courses of earth, lit, in white cuts across the black
-    for (let k = 0; k < 6; k++) {
-      const y = G.y1 - 0.35 - k * 0.24;
-      gouge(c, S, [[G.x0 + 0.5 + k * 0.05, y], [(G.x0 + G.x1) / 2, y + 0.05], [G.x1 - 0.5 - k * 0.05, y]], 0.075 - k * 0.009, k);
-    }
-    for (let k = 0; k < 9; k++) gouge(c, S, [[G.x0 + 0.6 + k * 0.45, G.y1 - 0.25], [G.x0 + 0.55 + k * 0.45, G.y1 - 1.4]], 0.03, 30 + k);
+    const inset = 0.7, wallH = (G.y1 - G.y0) * 0.42;
+    const floorPts: P[] = [[G.x0 + inset, G.y0], [G.x1 - inset, G.y0], [G.x1 - inset, G.y1 - wallH], [G.x0 + inset, G.y1 - wallH]];
+    const farWall: P[] = [[G.x0, G.y1], [G.x1, G.y1], [G.x1 - inset, G.y1 - wallH], [G.x0 + inset, G.y1 - wallH]];
+    const wallL: P[] = [[G.x0, G.y0], [G.x0 + inset, G.y0], [G.x0 + inset, G.y1 - wallH], [G.x0, G.y1]];
+    const wallR: P[] = [[G.x1 - inset, G.y0], [G.x1, G.y0], [G.x1, G.y1], [G.x1 - inset, G.y1 - wallH]];
+    // the far wall: lit earth in courses, stones
+    hatch(c, S, pathCm(S, farWall), { box: bboxOf(farWall), gap: 0.07, angle: 0.02, tone: (_x, y) => 0.25 + 0.3 * ((G.y1 - y) / wallH), cross: 2, jitter: 0.02 });
+    for (let k = 1; k < 5; k++) burin(c, S, [[G.x0 + 0.15 * k, G.y1 - k * wallH / 5], [G.x1 - 0.15 * k, G.y1 - k * wallH / 5 + 0.04]], 0.03, { taper: 0.2, jitter: 0.03, seed: k });
+    // the side walls in half shadow, the left darker (the candle is behind the far left)
+    hatch(c, S, pathCm(S, wallL), { box: bboxOf(wallL), gap: 0.06, angle: 1.2, tone: () => 0.62, cross: 0.55 });
+    hatch(c, S, pathCm(S, wallR), { box: bboxOf(wallR), gap: 0.06, angle: -1.2, tone: () => 0.45, cross: 0.6 });
+    // the floor: deep shadow, crossed and re-crossed
+    hatch(c, S, pathCm(S, floorPts), { box: bboxOf(floorPts), gap: 0.055, angle: 0.3, tone: (_x, y) => 0.95 - 0.15 * ((y - G.y0) / (G.y1 - wallH - G.y0)), cross: 0.3, third: 0.5 });
+    for (const q of [farWall, wallL, wallR, floorPts]) outline(c, S, q, 0.025);
+    // the lip: a heavy edge, turf tufts hanging over it
     burin(c, S, [...pit, pit[0]], 0.09, { taper: 0, jitter: 0.03, seed: 4 });
+    for (let x = G.x0 + 0.1; x < G.x1; x += 0.22) burin(c, S, [[x, G.y1 + 0.05], [x + 0.06, G.y1 - 0.22 - 0.1 * ((x * 7) % 1)]], 0.03, { taper: 0.5 });
   });
   page.text(E_FINAL.capR, { x: -9.4, y: -12.5, w: 18.8, h: 1.6 }, { italic: true, size: 0.45, lines: 2, id: 'gold/final/capR' });
   page.paint((c, S) => {
@@ -398,7 +410,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   const cardTilt = new THREE.Group();
   card.add(cardTilt);
   const C = { cy: -1.45, h: 5.75 };
-  const lift = -(C.cy - C.h / 2) * SPOT.card.size;
+  const lift = -(C.cy - C.h / 2) * SPOT.card.size + SPOT.card.raise;
   prot.group.position.set(0, lift, 0.02);
   cardTilt.add(prot.group);
   // the easel: two paper struts behind the slip and a foot-tab across the gutter
@@ -413,6 +425,18 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
       s.castShadow = true;
       cardTilt.add(s);
     }
+    // the easel's foot: a folded strip of card the slip stands in (it lifts the slip clear of the gutter's curl)
+    const footW = 4.9 * SPOT.card.size + 0.3;
+    const fg = new THREE.PlaneGeometry(footW, SPOT.card.raise + 0.25);
+    fg.translate(0, (SPOT.card.raise + 0.25) / 2, 0);
+    const foot = new THREE.Mesh(fg, strutMat);
+    foot.position.z = 0.03;
+    foot.castShadow = foot.receiveShadow = true;
+    cardTilt.add(foot);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(footW, 0.05, 0.35), strutMat);
+    ledge.position.set(0, SPOT.card.raise + 0.25, 0.17);
+    ledge.castShadow = true;
+    cardTilt.add(ledge);
     book.adopt(cardTilt);
   }
   const gutterAt = book.surfacePoint(1, -10.85, SPOT.card.y, 0.05);
@@ -423,7 +447,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   book.group.add(card);
 
   // the reader's note by the slip, written on "how"
-  R.note(E_FINAL.note, { x: -10.4, y: -10.15, w: 9.6, h: 1.5 }, { t0: T.how - 0.05, t1: T.how + 1.0, size: 0.55, lines: 2, id: 'gold/final/note' });
+  R.note(E_FINAL.note, NOTE_BOX, { t0: T.how - 0.05, t1: T.how + 1.0, size: 0.62, lines: 2, id: 'gold/final/note' });
   // ---------- the choreography (word times)
   const land = T.finalStart - LAND.before + LAND.dur;
   brother.raise(land - 0.15, RISE.brother);
@@ -478,6 +502,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
     sister: R.point(SPOT.sister.x, SPOT.sister.y, 0),
     death: R.point(SPOT.death.x + 1.5, SPOT.death.y - 1, 0),
     card: book.group.localToWorld(card.position.clone()),
+    note: R.point(NOTE_BOX.x + NOTE_BOX.w / 2 - 1.5, NOTE_BOX.y, 0),
     cloud: L.point(VISION.x + 0.15, B.y, 0),
     spread: L.point(11, -4, 0).lerp(R.point(-11, -4, 0), 0.5),
   };

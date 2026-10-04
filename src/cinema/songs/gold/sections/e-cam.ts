@@ -98,7 +98,7 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   k.push(key(T.with + 0.15, 0.5, view(S.at('brother'), P ? 15 : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG })));
   k.push(key(T.feed + 0.6, 0.75, view(S.at('cloud'), P ? 13 : 13.5, P, { elev: 9, az: -22, lift: 7.4, ap: AP_PLATE }), { push: 0.012 }));
   // F6 "You don't know how!": a cut to the gutter: the slip, 82, the sister pointing at it
-  k.push(key(T.you, 0, view(S.at('card'), P ? 9.5 : 10.5, P, { elev: 13, az: 7, lift: 5.0, ap: AP_FIG }), { cut: true, push: 0.05 }));
+  k.push(key(T.you, 0, view(S.at('note'), P ? 11 : 12, P, { elev: 30, az: 6, lift: 3.6, ap: AP_FIG }), { cut: true, push: 0.04 }));
   // F7 "There is no winner but Death" (both): pull back and up over the whole spread
   k.push(key(T.there3 + 0.75, 1.1, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { push: 0.015 }));
   // F8 everything folds flat; up over the book for the turn
@@ -115,9 +115,9 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O4 "at a cost far more than it's worth": the bill, the red total
   k.push(key(F.times.noteEnd + 0.55, 0.5, view(F.at('bill'), P ? 19 : 14, P, { elev: 66, ap: AP_PLATE }), { push: 0.008 }));
   // O5 the plate folds back into the book
-  k.push(key(F.times.refold1 + 0.1, 1.0, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
+  k.push(key(F.times.refold1, 0.85, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
   // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view
-  k.push(key(U.riffle + 0.7, 0.8, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
+  k.push(key(U.riffle + 0.75, 0.8, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
   // O7 the dials spread lands: the brother's dial
   k.push(key(U.dials + 0.75, 0.8, view(D.at('gold'), P ? 17 : 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
   // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)

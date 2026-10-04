@@ -251,7 +251,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | 180.84 "Somebody worse" | F3 brother (whip) | the shabbiest rival springs up on "worse"; the brother points on "half" | |
 | 184.28 "There is no winner" | F4 wide | Death dances; both rivals fall flat on "Death" | |
 | 186.90 "With the gold" | F5 brother → vision | the cloud bank slides up on "feed"; the sick man sits up on "cure" | e-split `CLOUD`, `SICK`; e-vision `SLIDE` · `E_FINAL.cloud/fed/cured` |
-| 189.98 "You don't know how!" | F6 cut to the gutter | PROTONS 82 close; the sister points on "how"; the reader's note writes; the cloud slides back on "hope" | `E_FINAL.note` |
+| 189.98 "You don't know how!" | F6 cut to the gutter | PROTONS 82 close; the sister points on "how"; the reader's note writes on the road beside the slip; the cloud slides back on "hope" | e-split `NOTE_BOX`, `SPOT.card` · `E_FINAL.note` |
 | 192.38 "There is no winner but Death" (both) | F7 wide | gold scroll centred; Death's hourglass up on "Death" | final.ts `BAND.xC` |
 | ≈194.6–196.6 | F8 / O0 | everything folds flat; the page turns to the fold-out | e-split `FOLD`, e-book `TURN_FOLD` · `E_OUTRO.foldBack` |
 | 197.20 "Lead" | O1 | P2 then P3 swing open over the desk; the wide plate | e-fold `UNFOLD` · `E_OUTRO.title/ring/town` |
