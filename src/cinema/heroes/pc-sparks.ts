@@ -25,7 +25,8 @@ import { PC } from '../songs/pc/palette.ts';
  *       and faster"). Each split flashes, sparks run along the branches to the next atoms, older generations fade
  *       with o.persist (generations of afterglow, default 2.2). o.branch children per split (2), o.maxGen (11;
  *       past it the screen just fills: o.gen ≥ maxGen + 1 → `whiteout` 0..1 returned), o.seed, o.ink (CRT_INK),
- *       o.dot (spark radius px, default r/90), o.slowEvery (every Nth child is a slow blue one that hangs; 0 = none).
+ *       o.dot (spark radius px, default r/90), o.slowEvery (every Nth child is a slow blue one that hangs; 0 = none),
+ *       o.layout 'radial' | 'down' ('down': a family tree from (x, y) downward in an o.w × o.h box, 1 → 2 → 4 → 8).
  *   drawGrid(c, o) → { count }   THE LEDGER: a 100×100 grid of sparks (10,000) in the square (o.x, o.y, o.size).
  *       o.fill 0..1 the grid counting up (row by row, default 1) · o.blue 0..1 the 65 slow ones turning blue
  *       (staggered) · o.lift 0..1 the 65 blue lifted out (they rise and fade, leaving holes) · o.extra n extra
@@ -138,6 +139,12 @@ export interface ChainOpts {
   slowEvery?: number;
   /** overall alpha */
   alpha?: number;
+  /** 'radial' (default: from the centre out to radius r) or 'down' (a family tree: the first spark at (x, y), each
+   *  generation one row lower, filling a w × h box below it; 1 → 2 → 4 → 8 reads at a glance) */
+  layout?: 'radial' | 'down';
+  /** the 'down' layout's box (px; default 2r × 1.6r) */
+  w?: number;
+  h?: number;
 }
 
 interface Node {
@@ -149,6 +156,35 @@ interface Node {
   slow: boolean;
 }
 const chainCache = new Map<string, Node[]>();
+function treeNodes(w: number, h: number, branch: number, maxGen: number, seed: number, slowEvery: number): Node[] {
+  const key = `down|${w}|${h}|${branch}|${maxGen}|${seed}|${slowEvery}`;
+  const hit = chainCache.get(key);
+  if (hit) return hit;
+  const nodes: Node[] = [{ x: 0, y: 0, a: 0, g: 0, parent: -1, slow: false }];
+  const span: [number, number][] = [[-w / 2, w / 2]];
+  let level = [0];
+  for (let g = 1; g <= maxGen; g++) {
+    const next: number[] = [];
+    // rows: generous at the top (1, 2, 4 read clearly), tighter as they multiply
+    const y = h * Math.pow(g / maxGen, 0.8);
+    for (const pi of level) {
+      const [a, b] = span[pi];
+      for (let k = 0; k < branch; k++) {
+        const id = nodes.length;
+        const ca = a + ((b - a) * k) / branch, cb = a + ((b - a) * (k + 1)) / branch;
+        const jit = (hash3(id, seed, 3) - 0.5) * (cb - ca) * 0.35;
+        const yj = (hash3(id, seed, 4) - 0.5) * (h / maxGen) * 0.25;
+        nodes.push({ x: (ca + cb) / 2 + jit, y: y + yj, a: 0, g, parent: pi, slow: slowEvery > 0 && id % slowEvery === 0 });
+        span.push([ca, cb]);
+        next.push(id);
+      }
+    }
+    level = next;
+  }
+  chainCache.set(key, nodes);
+  return nodes;
+}
+
 function chainNodes(r: number, branch: number, maxGen: number, seed: number, slowEvery: number): Node[] {
   const key = `${r}|${branch}|${maxGen}|${seed}|${slowEvery}`;
   const hit = chainCache.get(key);
@@ -190,7 +226,9 @@ export function drawChain(c: CanvasRenderingContext2D, o: ChainOpts) {
   const ink = o.ink ?? CRT_INK;
   const R = o.dot ?? Math.max(1.2, o.r / 90);
   const A = o.alpha ?? 1;
-  const nodes = chainNodes(o.r, branch, maxGen, seed, o.slowEvery ?? 0);
+  const nodes = o.layout === 'down'
+    ? treeNodes(o.w ?? o.r * 2, o.h ?? o.r * 1.6, branch, maxGen, seed, o.slowEvery ?? 0)
+    : chainNodes(o.r, branch, maxGen, seed, o.slowEvery ?? 0);
   const G = Math.max(0, o.gen);
   c.save();
   c.translate(o.x, o.y);
@@ -232,6 +270,7 @@ export function drawChain(c: CanvasRenderingContext2D, o: ChainOpts) {
   }
   // past maxGen the tree can't be drawn any more: it fills the screen
   const whiteout = smooth((G - maxGen) / 1.2);
+  if (whiteout > 0 && o.layout === 'down') c.translate(0, (o.h ?? o.r * 1.6) / 2);
   if (whiteout > 0) {
     const g = c.createRadialGradient(0, 0, 0, 0, 0, o.r * 1.4);
     g.addColorStop(0, ink.glow ?? '#FFFFFF');
@@ -381,23 +420,26 @@ export function drawBurst(c: CanvasRenderingContext2D, o: BurstOpts) {
     const col = slow ? ink.slow : ink.fast;
     if (u < 0) {
       // hanging: a slow spark glows in place, breathing
-      const jx = Math.cos(a) * R * 3, jy = Math.sin(a) * R * 3;
-      glowDot(c, o.x + jx, o.y + jy, R * (1.1 + 0.2 * Math.sin(o.t * 5 + i)), col, A * 0.9);
+      const jx = Math.cos(a) * R * 7 * (0.4 + 0.6 * hash3(i, seed, 5)), jy = Math.sin(a) * R * 7 * (0.4 + 0.6 * hash3(i, seed, 5));
+      glowDot(c, o.x + jx, o.y + jy, R * (1.5 + 0.25 * Math.sin(o.t * 5 + i)), col, A);
       continue;
     }
     const d = reach * Math.min(1, u);
     const x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d;
-    const fade = u > 1 ? Math.exp(-(u - 1) * 1.5) : 1;
-    // a short streak behind the head
-    const tail = Math.min(d, reach * 0.18);
-    c.globalAlpha = A * 0.5 * fade;
-    c.strokeStyle = col;
-    c.lineWidth = R * 0.8;
+    // the phosphor holds the track: a long fading trail behind each head
+    const fade = u > 1 ? Math.exp(-(u - 1) * 0.55) : 1;
+    const tail = Math.min(d, reach * 0.7);
+    const g = c.createLinearGradient(x - Math.cos(a) * tail, y - Math.sin(a) * tail, x, y);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, col);
+    c.globalAlpha = A * 0.55 * fade;
+    c.strokeStyle = g;
+    c.lineWidth = R * 0.7;
     c.beginPath();
     c.moveTo(x - Math.cos(a) * tail, y - Math.sin(a) * tail);
     c.lineTo(x, y);
     c.stroke();
-    glowDot(c, x, y, R, col, A * fade);
+    glowDot(c, x, y, R, col, A * Math.max(fade, 0));
   }
   c.restore();
 }

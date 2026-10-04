@@ -7,6 +7,7 @@ import { minJerk, springKick } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { Calendar, drawLog } from './a-art.ts';
+import { fitDist } from './a-cam.ts';
 
 /**
  * INTRO · 0–35.7 s · builder A (docs/storyboard-14.md › INTRO). The engineer speaks; the room wakes.
@@ -59,12 +60,6 @@ let room: PcRoom;
 let cal: Calendar;
 let T: IntroTimes;
 let shots: Shot[] = [];
-
-/** camera distance that fits a w × h subject (m) in frame with vertical fov (deg) at this aspect */
-export function fitDist(w: number, h: number, fov: number, aspect: number) {
-  const tv = Math.tan((fov * Math.PI) / 360);
-  return Math.max(h / 2 / tv, w / 2 / (tv * aspect));
-}
 
 function shotAt(t: number): Shot {
   for (const s of shots) if (t < s.t1) return s;
