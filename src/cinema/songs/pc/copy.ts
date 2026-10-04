@@ -167,4 +167,80 @@ export const PC_CORE = {
 
 // ============================================================== D · BUILD + DROP (builder D)
 
+/**
+ * BUILD + THE DROP · 146.2–191.2 (sections/build.ts; edit map: EDIT.md › D).
+ * That night, told with what's in the room: the shift's clipboard, the core
+ * cutaway, the rod board, the strip-chart, the four curse lamps, the guarded
+ * EMERGENCY STOP, a rod clock beside a millisecond counter, a plate from the
+ * operating manual, then the drop (the core white-hot, the lid turning over,
+ * the room's lights failing). The night's numbers are SHARED.night (src: book
+ * Ch. 10; brief › Facts: three aborted tests, eight rods against a minimum of
+ * fifteen, about eighteen seconds, xenon at the TOP, the hot spot at the
+ * bottom). SETUP = drawn into a texture at load (reload to see edits).
+ */
+export const BUILD = {
+  /**
+   * S1 CLIPBOARD ("That night, a safety test.") and S3 ("…failed three times.
+   * Nobody wants a fourth."): the shift's test sheet on the clipboard. SETUP
+   * apart from the strike-throughs and the stamp, which are drawn on the word.
+   */
+  sheet: {
+    /** the printed form's header strip */
+    form: 'UNIT 4 · CONTROL ROOM · TEST PROGRAMME',
+    /** the big typed title is SHARED.night.test; this is the line under it (src: brief › Facts, outside the book: the test checked whether the spinning-down turbine could keep the cooling pumps running in a blackout) */
+    what: 'CAN THE COOLING PUMPS KEEP RUNNING IN A BLACKOUT?',
+    /** the date box (SHARED.room.date fills it) */
+    dateLabel: 'DATE',
+    /** the attempts box: three typed rows, struck through one by one on "three times" (src: book: aborted three times) */
+    attemptsLabel: 'ATTEMPTS',
+    attempts: ['ATTEMPT 1 ........ CALLED OFF', 'ATTEMPT 2 ........ CALLED OFF', 'ATTEMPT 3 ........ CALLED OFF'],
+    /** the red rubber stamp on "fourth" is SHARED.night.attempt; the line it lands on */
+    attempt4: 'ATTEMPT 4 ........',
+    /** the rules box at the foot of the sheet (the rule itself is SHARED.night.rule) */
+    rulesLabel: 'BRAKE RODS',
+  },
+  /** S2 CORE ("The reactor's stalling."): the cutaway's placards (src: book: xenon, a by-product that swallows neutrons, piled at the TOP; the reaction ran hotter at the bottom; endnote 12) */
+  stall: {
+    xenon: 'XENON: A LEFTOVER THAT SWALLOWS SPARKS',
+    bottom: 'STILL BURNING DOWN HERE',
+  },
+  /** S4–S6 ROD BOARD ("So they pull out brake rods…" → "They leave eight."): the key under the dials and the warning lamp that lights below the rule (the counter and the rule are SHARED.night.rodsIn / rule / left) */
+  rods: {
+    key: 'ONE DIAL = ONE BRAKE ROD',
+    keyIn: 'IN',
+    keyOut: 'PULLED OUT',
+    below: 'BELOW THE RULE',
+  },
+  /** S7 CLIMBING ("The power's climbing. Climbing. Climbing."): the strip-chart's printed paper, and the caption when all four curse lamps burn together (src: book: the four curses compounded) */
+  chart: {
+    title: 'REACTOR POWER',
+    high: 'HIGH',
+    low: 'LOW',
+    allFour: 'ALL FOUR CURSES AT ONCE',
+  },
+  /** S9 RACE ("The brake rods take eighteen seconds to come down."): the split timer, a rod clock beside a millisecond counter (src: book: rods take about eighteen seconds; doubling in milliseconds). The clock's big figure is SHARED.night.rodClock */
+  timer: {
+    clock: 'BRAKE RODS COMING DOWN',
+    clockUnit: 'SECONDS',
+    counter: 'THE CHAIN REACTION',
+    counterUnit: 'MILLISECONDS',
+    /** the plaque under both (the punchline of the speed curse) */
+    plaque: 'HUMAN TIME  ·  REACTOR TIME',
+  },
+  /** S10 TIPS ("And the speed-up tips go down first, right where it's hottest."): the cutaway's placards (src: book: lowering the rods pushed the graphite into the bottom first, where it was already hottest) */
+  tips: {
+    tip: 'SPEED-UP TIPS: IN FIRST',
+    hot: 'HOTTEST HERE',
+  },
+  /** S11 PLATE ("A brake that hits the gas."): a plate from the operating manual, two-colour offset (src: storyboard › Build; book: the brake's first effect was to speed it up) */
+  plate: {
+    fig: 'FIG. 14 · THE EMERGENCY BRAKE, AS BUILT',
+    pedal: 'BRAKE',
+    gauge: 'GAS',
+    caption: 'PRESS THE BRAKE. THE FIRST THING IT DOES IS SPEED UP.',
+    folio: 'OPERATING MANUAL · UNIT 4',
+    page: '214',
+  },
+};
+
 // ============================================================== E · V3 + OUTRO (builder E)
