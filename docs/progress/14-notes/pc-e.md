@@ -21,6 +21,17 @@
 - v3 full first pass + 6 review rounds at 16:9, one at 9:16 (e5d7953, 9ff9b47). Outro first pass (22b71d7). EDIT.md block (0ad5ba5).
 - Self-scores (current, honest): v3 S1/S2/lamps/chart/plans/specimen ≈4 on most rows; S7 (levers, OFF) ≈3 (composition, sleeve, contact unverified); outro plate and end card ≈4 (Style 4–5: it reads as a real engraved catalogue).
 
+## Resume session 2 (2026-10-04, after the 02:10 reset): stopped at WRAP UP (weekly limit 98%)
+- DONE (6a2ebb6): director note 3 (the outro's `spoken` voice overridden to `{ font: 'mono', theme: 'paper' }` in
+  outro.ts lyrics(), so the line is typed on the catalogue page); Next 1a (`room.adopt` on the Specimen, Slips,
+  Plans and PcHand groups in v3 setup). Next 1b needs nothing (v3 passes no rods state).
+- NOT verified: no frames rendered after the adopt change. Check the specimen, slips, blueprints and hand still
+  read in the dark room (adopt scales their env reflection with the tubes, which are off in v3, so they now rely
+  on their own lights and the emergency lamps; the hand may go too dark in S7: give it a small fill if so).
+- OPEN, the exact next step: run the contact QA with a longer timeout (it takes > 10 min at 24 fps; use the
+  default 12 fps or run it in the background): `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`.
+  Then director note 1 (the hand shots, items 3–4 below), note 2 (qa-fit both aspects, item 2 below), then the rest.
+
 ## Next (in order)
 1. **Room changes from pc-a:** (a) `room.adopt(obj, { shadows?, env? })` brings my own heroes into the room's light so they go dark with it: adopt the Specimen group, the Plans group, the Slips group and the PcHand group (then re-check their materials: they currently set envMap = cin.envMap with low intensity by hand). (b) The rod board now defaults to 23 rods in (`ROOM.rodsInDefault`); never pass `rods.out = 0` for every rod (v3 passes no rods state, so it gets the default; keep it that way).
 2. **Fit QA was invalid** (the dev server reloaded and v3 failed to load in that run). Re-run both aspects for v3 (190.8–235.6) and the outro (261.6–292): `npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6` (+ `--w 1080 --h 1920`), same for `--from 261.6 --to 292`. Watch for handwriting glyphs poking out of their canvases.
