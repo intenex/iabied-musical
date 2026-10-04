@@ -223,11 +223,11 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 | 200.9 / 204.5 / 217.6 / 223.6 | S3a / S4a / S5a / S6a | one row of the AI twin along its length: the lamp lights on the sung question, its WORSE tile clunks on (camera kick, focus racks lamp → tile) | v3.ts | SHARED.curses | LAMP_LAG, WORSE_LAG, LAMP_RISE, AI_LAMP, LAMP_SHOT, LAMP_LYRIC |
 | 201.5 | S3b RACE | the CRT: SPARKS (v1's chain, STEPS) against AI CHIP (a clock band, SWITCHES 1,000 per step); SHOWN ABOUT A MILLION TIMES SLOWER, then 1,000 SWITCHES FOR EVERY SPARK STEP on "reaction" | v3-race.ts | V3.race | RACE (step, lead, ratio) |
 | 205.4 | S4b CHART | the strip-chart: tilt up the long flat lines (3/2/1 MILLION YEARS AGO, APES GET BY), A LITTLE SMARTER (blue step), FARMS · WRITING · SCIENCE · SKIES (red jumps), fast feed, then grease pencil on the glass: AI: HANDY HELPER / TAKES OFF ON ITS OWN, THAT SMALL A STEP, ghost brackets with ?, WHERE? NOBODY KNOWS | v3-chart.ts | V3.chart | CHART (speed, blue/red pens, servo, yearsAt, apesAt, aiMark, ghosts, fastFeed), MARKS_LAYOUT; CHART_LIGHT, CHART_FAR_PAD (v3.ts) |
-| 218.6 | S5b PLANS | blueprints on the desk under the AI twin: AI No. 1 draws AI No. 2 (two arms); then AI No. 2, built big, draws AI No. 3 (four arms) with both pens | v3-plans.ts | V3.plans | PLANS (sheets, machines, draw1/draw2, lift, colours); PLANS_AT (v3.ts) |
+| 218.6 | S5b PLANS | blueprints on the desk under the AI twin, each lit by a drafting lamp hung over it: AI No. 1 draws AI No. 2 (two arms) beside a dashed AI No. 1 FOR SCALE, then the arrow SMARTER; then AI No. 2, built big, draws AI No. 3 (four arms) with both pens beside dashed AI No. 1 and No. 2, arrow SMARTER STILL. Title block (DRAWN BY / SUBJECT / N.T.S. / SHEET k OF ?) and NOTES are printed from the start; each machine wears its name plate | v3-plans.ts | V3.plans | PLANS (sheets, machines, draw1/draw2, lift, colours, lamp), SHEET_LAYOUT, MACHINE_GROWTH (v3-plans.ts); PLANS_AT, PLANS_CAM (v3.ts) |
 | 224.7 | S6b SPECIMEN | the inspection window's shutter rises on No. 03's grown organism; in to the museum label (SPECIMEN: AI · WIRING DIAGRAM: NONE · UNDERSTOOD: 0.000%) on "piece by piece"; it surges on "grown"; BILLIONS OF NUMBERS / NOBODY CAN READ THEM | v3-grown.ts | V3.grown | SPEC (v3-grown.ts); GROW_DUR (v3.ts) |
 | 230.4 | S6c STRANGE | the AI twin and the window: lamps stutter, the organism twitches; ACTING STRANGE | v3.ts, v3-grown.ts | V3.off.strange | (stutter in roomState / Specimen.update) |
-| 232.5 | S7a LEVERS | along the brake-rod levers: the hand comes in, hovers as if to pull one, and goes | v3-hand.ts | — | LEVER_K, HOVER, S7A_CAM |
-| 234.2 | S7b OFF | the hand hooks the OFF lever and pulls it on "Shut … down"; the AI twin goes dark (the reactor's lamps stay: dumb) | v3-hand.ts | SHARED.room.off | HOOK_ARRIVE, S7B_CAM; OFF_LEVER, hookRoot (v3-hand.ts) |
+| 232.5 | S7a LEVERS | looking down on the row of brake-rod levers from the operator's side (BRAKE ROD POSITIONS above, BRAKE RODS · RAISE / LOWER in front): the hand reaches in from the right, hovers over one as if to pull it, and goes | v3.ts, v3-hand.ts | — | LEVER_K, HOVER, HOVER_CLEAR, HAND_YAW, ARM_A, FILL_A, S7A_CAM, S7_LYRIC_P |
+| 234.2 | S7b OFF | one held frame low on the operator's left: the OFF lever and its engraved escutcheon (AI · MAIN POWER / OFF) in the lower middle, the AI twin's lamps, WORSE and CAN tiles above, the REACTOR's CAN'T tiles left. The hand comes in from the right, settles on the handle, closes; the throw starts on "Shut"; on "down" the AI twin goes dark (and its blue glow on the desk and hand); the reactor's lamps stay (dumb) | v3.ts, v3-hand.ts | SHARED.room.off, V3.off.power | HOOK_ARRIVE, THROW_LEAD, AI_DIE, ARM_B, ARM_FOLLOW, HOOK_FROM, AI_GLOW, S7B_CAM, AP_OFF; OFF_LEVER, OFF_PLATE, solveHook, SKIN, SLEEVE_LEN (v3-hand.ts) |
 
 v3 ends with: lights 0, emergency 1, reactor lamps on and all three CAN'T tiles lit, AI dark (power, lamps, worse, tiles 0), off = 1, specimen shutter up (the organism dark). B's final opens on that room.
 
@@ -245,7 +245,11 @@ v3 ends with: lights 0, emergency 1, reactor lamps on and all three CAN'T tiles 
 - **Slower or faster paper**: `CHART.speed` (m/s); the fast feed that clears the skies before the AI marks: `CHART.fastFeed`.
 - **The blueprints draw too fast**: `PLANS.draw1` / `draw2` (start/end keys and leads); arm sizes in `PLANS.machines`.
 - **The organism's size/shape**: `SPEC.crown` (ellipsoid), `SPEC.attractors`, `SPEC.colonize` (v3-grown.ts; meshing ~1 s at setup).
-- **The hand touches/misses**: S7a hover height `HOVER`, lever `LEVER_K`; S7b the hook is solved from the hand pose (`hookRoot` in v3-hand.ts, gap 0.8 mm); check with the contact QA below.
+- **The hand touches/misses**: S7a hover height `HOVER` / `HOVER_CLEAR`, lever `LEVER_K`; S7b the hook is solved from the hand pose (`solveHook` in v3-hand.ts seats every gripping finger, gap 0.8 mm); the way in comes level/above the handle (`HOOK_FROM`). Check with the contact QA below after any change.
+- **The hand's look**: skin albedo `SKIN`, sleeve length `SLEEVE_LEN` (v3-hand.ts); where the forearm points `ARM_A` / `ARM_B` (world, wrist → elbow) and how much it follows the lever `ARM_FOLLOW`; its fill `FILL_A` (S7a) / the AI's glow `AI_GLOW` (S7b) (v3.ts).
+- **OFF / AI dies late or early**: `THROW_LEAD` (before "Shut"), `AI_DIE` (the cool-down after "down"); the escutcheon's size and place `OFF_PLATE` (v3-hand.ts), its words `V3.off.power` + `SHARED.room.off`.
+- **The blueprints**: what each sheet shows `SHEET_LAYOUT` (baseline, unit, where each machine stands) and `MACHINE_GROWTH`; its words `V3.plans` (forScale, dim, notes); its light `PLANS.lamp`; the camera `PLANS_CAM` (v3.ts).
+- **Try a framing without editing**: `--q "&pcecam=px,py,pz,ax,ay,az,fov"` replaces S7A_CAM / S7B_CAM (offsets from the lever knob / the OFF pivot) for the frame's shot.
 - **Outro layout**: kettle placement/scale per aspect `Page.kettleAt` / `kettleScale` (outro-page.ts constructor); the testimonial box in `buildTestimonial()`; the engraving's line density `engraveMat(U, [primary, crossing])` per part (outro-kettle.ts) and the tone/line widths in `ENGRAVE_FRAG`.
 - **Paper or lamp**: `PAPER_GLSL` (outro-kettle.ts; the page, the table and the kettle all use it), lamp position/radius in `Page` uniforms (`uLamp`, `uLampR`).
 
@@ -255,7 +259,7 @@ npx tsx render/frames.ts --video pc-3d --at 191.8,196.8,201.0,202.5,206.5,210.5,
 npx tsx render/frames.ts --video pc-3d --at 191.8,196.8,201.0,202.5,206.5,210.5,215.5,219.5,222.0,225.5,228.5,233.5,235.2 --w 1080 --h 1920 --out /tmp/pc-e-check-p
 npx tsx render/frames.ts --video pc-3d --at 262.5,266.5,270.9,272.6,276.0,282.5,291.8 --out /tmp/pc-e-outro
 npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6      # and --from 261.6 --to 292; add --w 1080 --h 1920
-npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6
+npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6   # read the report (it exits 0 either way)
 ```
 Debug: `--q "&pcedbg=1"` swaps S7a for a side view of the hovering hand.
 
