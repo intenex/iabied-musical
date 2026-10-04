@@ -30,6 +30,22 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · CH1 + CH2 (builder B)
 
+Sections: `sections/ch1.ts`, `sections/ch2.ts` (in progress). Shared heroes: `src/cinema/heroes/al-gauge.ts` (THE GAUGE), `src/cinema/heroes/al-fire.ts` (THE FIRE). Full APIs in each file's header; summaries below.
+
+### THE GAUGE (`heroes/al-gauge.ts`) API summary
+- `const g = await AlGauge.create(cin, { face, mode: 'film' | 'live', legend = true, glass = true })`; faces `'parlour' | 'lead' | 'ship' | 'dose' | 'radio' | 'today'` (words from `SHARED.gauge.faces`). `g.group` is in METRES at real size: origin at the case's back centre, +z out of the face; `g.size = { w, h, d }`.
+- Red needle = THE READING (slim, arrow tip, crescent tail; stencil-dyed on film); black hand = SAID ALOUD (broad spade tip, in front), driven by the brass ALARM knob.
+- A `Stop` is a stop label (case-insensitive, or the face's reading/polite word, e.g. `'MORE THAN 50%'`) or a fraction 0..1 (polite end → the truth). `g.stopF(stop)`.
+- `g.set(hand, t, to)` · `g.ease(hand, t0, t1, to, { over = 0.04, settle = 0.45, antic })` · `g.knob(t0, t1, to, { lag = 0.07 })` (the knob turns, the black hand follows) · `g.tremble(hand, t0, t1, amp = 0.006)` · `g.pin(t)` (the red needle slams the stop pin) · `g.update(t)` every sub-frame.
+- `g.anchor('hub' | 'knob' | 'face' | 'redTip' | 'blackTip' | 'legend' | 'top' | 'bottom' | 'center')` (local), `g.stopPoint(stop, rFrac)` (local), `g.knobGrip(t)` → `{ pos, normal, axis }` (world: where fingertips meet the knob's rim, turning with it), `g.knobAngle(t)`.
+- `const row = await AlGauge.row(cin, { mode: 'live', height = 0.5, gap = 0.12, faces? })` → `row.group` (centred on x = 0, bottoms on y = 0), `row.gauges[face]`, `row.x[face]`, `row.settle(t0, step)` (every red to its reading, every black to its polite word, one after another), `row.update(t)`.
+
+### THE FIRE (`heroes/al-fire.ts`) API summary
+- `const f = AlFire.create(cin, { mode: 'film' | 'live', region, ceiling?, tongues?, embers?, puffs?, light = true, lightPower?, lightRange?, scale?, seed? })`; `f.group` is the region's local frame (metres).
+- Regions: `{ kind: 'line', a: [x,y,z], b: [x,y,z], h }` (a sill, a hem, footlights), `{ kind: 'box', w, d, h }` (a bed of fire), `{ kind: 'sheet', w, h, d? }` (a curtain or wall in the xy plane, y 0..h; the fire climbs as its front rises).
+- `f.level(keys | t0, t1, from, to)` 0..1.5 (0.1 a wisp, 0.3 a lick, 1 ablaze) · `f.smoke(...)` (default follows the level) · `f.front(...)` (sheet: how far up it has climbed) · `f.levelAt / smokeAt / frontAt(t)` · `f.flicker(t)` and `f.glowAt(t)` (to flicker rim lights elsewhere) · `f.light` (a PointLight: white on film, flame-orange live) · `f.scorch(mat, { holes, edge })` chars a Standard/Physical material behind the fire (holes = burning cloth) · `f.update(t)` every sub-frame.
+- Film: fire is light in the print with the flame stencil dye cut a little large and off register (stepping per film frame); live: HDR fire.
+
 ## C · V2 (builder C)
 
 ## D · V3 + TODAY + BRIDGE (builder D)
