@@ -47,6 +47,8 @@ const BLACK_START = 0.38;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
 const REACH_LEAD = 0.55;
 const REACH_HOLD = 0.55;
+/** how early the kit draws a line before its first word (so a placement change lands before the line does) */
+const LYRIC_ARRIVE = 0.5;
 /** the establishing shot's push in toward him (m) */
 const EST_PUSH = 1.0;
 /** the opening iris: it starts opening this long before his first word and is open this long after */
@@ -307,21 +309,13 @@ const section: CinemaSection = {
 
   lyrics(ctx, t) {
     if (GAUGE_LAB) return { ...REEL, place: 0.95 };
-    const s = shotAt(t);
+    // one place for the sing-along through the chorus (a line never jumps when the shot cuts under it), except
+    // round the knob: from the moment "Wouldn't want to make a scene" arrives it sits bottom left in 16:9,
+    // clear of the dial and of his hand on ALARM
     const P = ctx.cin.portrait;
-    switch (s?.id) {
-      case 'knob':
-        // clear of the dial and of the hand on the knob: top right on the bare paper (16:9), the foot (9:16)
-        return P ? { ...REEL, place: 0.88 } : { ...REEL, place: 0.09, x: 0.72 };
-      case 'gauge':
-        return { ...REEL, place: 0.88 };
-      case 'slides':
-        return { ...REEL, place: P ? 0.82 : 0.9 };
-      case 'calm':
-        return { ...REEL, place: 0.8 };
-      default:
-        return { ...REEL, place: 0.86 };
-    }
+    const knob = SHOTS.find((x) => x.id === 'knob');
+    if (!P && knob && t >= T.wouldnt - LYRIC_ARRIVE && t < knob.t1) return { ...REEL, place: 0.9, x: 0.28 };
+    return { ...REEL, place: P ? 0.86 : 0.88 };
   },
 };
 

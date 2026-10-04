@@ -291,19 +291,10 @@ const section: CinemaSection = {
 
   hud() {},
 
-  lyrics(ctx, t) {
-    const s = shotAt(t);
-    const P = ctx.cin.portrait;
-    switch (s?.id) {
-      case 'knob':
-        return { ...REEL, place: 0.88, x: P ? 0.5 : 0.42 };
-      case 'slides':
-        return { ...REEL, place: P ? 0.82 : 0.9 };
-      case 'calm':
-        return { ...REEL, place: 0.82 };
-      default:
-        return { ...REEL, place: 0.86 };
-    }
+  lyrics(ctx) {
+    // one place for the sing-along through the chorus, so a line never jumps when the shot cuts under it (the
+    // high knob shot keeps the dial in the upper frame, clear of it)
+    return { ...REEL, place: ctx.cin.portrait ? 0.86 : 0.88 };
   },
 };
 
