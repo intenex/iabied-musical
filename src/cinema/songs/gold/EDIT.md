@@ -286,3 +286,34 @@ npx tsx render/frames.ts --video gold-3d --at 199.6,200.7,202.9,204.8,207.6,212.
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models** (everything is drawn and modelled in code), so the worktree needs only the `node_modules` symlink. Renders and tsc need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`). Deploy Vercel with the default PATH (the signed-in global CLI). Render in resumable chunks (`--from/--to`, then concat and add the audio), as No. 14's r1 did: one background command is limited to 2 h and a long render can lose its browser.
+
+| what | value |
+|---|---|
+| id | `gold-3d` |
+| audio | `public/audio/lead-into-gold.m4a` (227.6 s) |
+| slug | `lead-into-gold` |
+| release folder | `out/films-site/lead-into-gold/r<N>` (r1 is the first release) |
+| phone highlight | starts at 174.0 (the final's split stage: "If I don't go" against "There is no winner but Death", the PROTONS 82 in the gutter, both voices in gold, then the Great Ring fold-out, 82 → 79, and the bill) |
+| catalog | No. 15's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/lead-into-gold/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/lead-into-gold-720p.mp4` and `/films/lead-into-gold-720x1280.mp4`
+- `video: 'gold-3d'`, `score: 'gold-3d'`, and the real `minutes` (3.8)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video gold-3d --at 8.5,29.0,42.5,63.0,88.4,107.5,137.0,164.0,173.2,193.0,204.5,214.5,227.4 --out /tmp/gd
+```
+```bash
+npx tsx render/frames.ts --video gold-3d --at 8.5,29.0,42.5,63.0,88.4,107.5,137.0,164.0,173.2,193.0,204.5,214.5,227.4 --w 1080 --h 1920 --out /tmp/gd-p
+```
+
+## Open for r2 (from the builders' final reports, `docs/progress/15-notes/`, and the director's last review)
+- v1 (9:16, 32.3–33.6): the banderoles touch the figures' heads in the two-shot (`bandLook` up); the brother is small in the 16:9 furnace shot (a closer cut on "calamine") (A).
+- ch2: the map could carry more period detail and colour, and its walkers are small in the opening walk shot; ch1's dream shot leaves the left page mostly empty in 16:9; the woodcuts could take uneven inking (B).
+- v2: more character in the elders' faces at council distance; the page turn at 84.5 blows out briefly in the glowing leaf (C).
+- alch/rocket: the backs of the opened flaps and the hull door are plain; the slips could settle more slowly into the well (D).
+- final/outro: the vision's diners are simple; the fold-out's countryside gets busy at the wide framing; the back of the folded plate is plain (E).
+- rocket (9:16, 165.6): "Only crazy people say it's more!" sits over the table's heading letters (D).
