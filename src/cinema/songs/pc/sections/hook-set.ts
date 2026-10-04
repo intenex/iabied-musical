@@ -36,6 +36,8 @@ export const PAINT_LEAD = 0.25;
 export const PAINT_LAG = 0.35;
 /** the gauge strikes again this long before the final's first word */
 export const FINAL_POWER_LEAD = 0.6;
+/** the dials' own lamps in the final's dark room (0..1) */
+export const FINAL_BACKLIGHT = 0.7;
 /** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
 export const AI_CREEP_TO = 10044;
 
@@ -71,6 +73,7 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
   const H = hookTimes(ctx, 'hook');
   const F = hookTimes(ctx, 'final');
   schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1], ctx.clock.range('v3')[0], ctx.clock.range('build')[0]);
+  scheduleManual(manual, D, H);
   room.group.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
   return {
@@ -107,6 +110,9 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
   g.set(0, 10000);
   g.power(D.d6Safe - POWER_LEAD, POWER_DUR, blackout);
   g.power(F.h1 - FINAL_POWER_LEAD, 0.8);
+  // the final plays in v3's dark room: the dials light from within
+  g.backlight(F.h1 - FINAL_POWER_LEAD, FINAL_BACKLIGHT);
+  tw.backlight(F.h1 - FINAL_POWER_LEAD, FINAL_BACKLIGHT);
   for (const [T, final] of [[H, false], [F, true]] as const) {
     if (final) g.set(T.h1 - 0.6, 10000);
     // "Ten thousand sparks make ten thousand and six.": the count ticks up from "make", lands on "six"
@@ -135,6 +141,21 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
   tw.count(F.h1Make, F.h1Six + SIX_LAG, 10000, 10006, (u) => u);
   tw.count(F.h8, finalEnd, 10006, AI_CREEP_TO, (u) => u);
   tw.hum(F.h1, finalEnd + 1, 3);
+}
+
+/** the china marker under RIGHT NOW / IT WON'T STOP starts this long before "right" / "won't", ends this long after "now" / "stop" */
+export const MARK_LEAD = 0.05;
+export const MARK_LAG = 0.4;
+
+/** the manual's marks and the slide rule (def underlines the definitions; the hook circles 10,065 and works the rule) */
+function scheduleManual(m: PcManual, D: DefT, H: HookT) {
+  const B = m.boxes;
+  m.mark({ page: 'R', box: B.promptTail, t0: D.d2Right - MARK_LEAD, t1: D.d2Now + MARK_LAG, kind: 'underline' });
+  m.mark({ page: 'R', box: B.criticalTail, t0: D.d3Wont - MARK_LEAD, t1: D.d3Stop + MARK_LAG, kind: 'underline' });
+  // "For a reactor, the math…": the slide runs out and the cursor settles, then 10,065 gets circled on "math"
+  m.slide(H.h7 - 0.1, H.h7Math, 0.12, 0.47);
+  m.cursor(H.h7Reactor, H.h7Math + 0.1, 0.3, 0.62);
+  m.mark({ page: 'L', box: B.lineNum, t0: H.h7Math - 0.05, t1: H.h7Math + 0.5, kind: 'circle' });
 }
 
 export { GAUGE };

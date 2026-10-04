@@ -25,7 +25,8 @@ import { SHARED, MANUAL } from '../copy.ts';
  *   m.slide(t0, t1, from, to) / m.cursor(t0, t1, from, to)   the slide rule (0..1 along the rule)
  *   m.at('R', u, v) → world point (u 0..1 left→right, v 0..1 top→bottom of that page)
  *   m.boxes: named page boxes in page UV ({ u0, v0, u1, v1 }): heading, promptRow, promptTail, criticalRow,
- *            criticalTail, warn, table, tableRow1, tableRow2, redLine, fig1, fig2
+ *            criticalTail, warn, footnote (right page); fig1, fig2, table, tableRow1, tableRow2, lineNum (the
+ *            10,065 cell), redLine (left page). Marks go on either page.
  */
 
 const PW = 0.21, PH = 0.297; // A4, metres
@@ -355,6 +356,7 @@ function leftPage(boxes: Record<string, UVBox>) {
     B('table', ML, ty, CW, 520);
     B('tableRow1', ML, rowY[1], CW, rowY[2] - rowY[1]);
     B('tableRow2', ML, rowY[2], CW, rowY[3] - rowY[2]);
+    B('lineNum', colX[0], rowY[2] + 20, colX[1] - colX[0] - 30, rowY[3] - rowY[2] - 40);
   });
   // the red plate: the slow spark in FIG 4-3, 10,065 and the red line under the table
   plate(c, RED, MISREG, (p) => {
@@ -479,8 +481,8 @@ export class PcManual {
   readonly group = new THREE.Group();
   readonly boxes: Record<string, UVBox> = {};
   private marks: Mark[] = [];
-  private markCanvas: [HTMLCanvasElement, CanvasRenderingContext2D];
-  private markTex: THREE.CanvasTexture;
+  private markCanvas: Record<Page, [HTMLCanvasElement, CanvasRenderingContext2D]>;
+  private markTex: Record<Page, THREE.CanvasTexture>;
   private lastKey = '';
   private pages: Record<Page, THREE.Mesh> = {} as never;
   private slideMesh!: THREE.Mesh;
@@ -498,8 +500,8 @@ export class PcManual {
     const env = cin.envMap;
     const texR = rightPage(this.boxes);
     const texL = leftPage(this.boxes);
-    this.markCanvas = mkCanvas(PX, PY);
-    this.markTex = mkTexture(this.markCanvas[0]);
+    this.markCanvas = { L: mkCanvas(PX, PY), R: mkCanvas(PX, PY) };
+    this.markTex = { L: mkTexture(this.markCanvas.L[0]), R: mkTexture(this.markCanvas.R[0]) };
     // the binder board under the pages
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(PW * 2 + 0.03, PH + 0.02, 0.008),
@@ -521,8 +523,8 @@ export class PcManual {
       const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: pg === 'L' ? texL : texR, roughness: 0.88, envMap: env, envMapIntensity: 0.04 }));
       this.group.add(m);
       this.pages[pg] = m;
-      if (pg === 'R') {
-        const mk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.markTex, transparent: true, roughness: 0.55, envMap: env, envMapIntensity: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      {
+        const mk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: this.markTex[pg], transparent: true, roughness: 0.55, envMap: env, envMapIntensity: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
         mk.renderOrder = 2;
         this.group.add(mk);
       }
@@ -565,8 +567,8 @@ export class PcManual {
       this.cursorG.add(clip);
     }
     this.rule.add(this.cursorG);
-    this.rule.position.set(-PW * 0.52, -PH * 0.36, 0.006);
-    this.rule.rotation.z = 0.06;
+    this.rule.position.set(-PW * 0.47, -PH * 0.5 + 0.004, 0.0075);
+    this.rule.rotation.z = 0.035;
     this.group.add(this.rule);
     this.slideTo(0.12);
     this.cursorTo(0.3);
@@ -627,10 +629,9 @@ export class PcManual {
     const key = us.map((u) => u.toFixed(3)).join(',');
     if (key === this.lastKey) return;
     this.lastKey = key;
-    const [, c] = this.markCanvas;
-    c.clearRect(0, 0, PX, PY);
+    for (const pg of ['L', 'R'] as Page[]) this.markCanvas[pg][1].clearRect(0, 0, PX, PY);
     this.marks.forEach((m, i) => {
-      if (m.page !== 'R') return;
+      const c = this.markCanvas[m.page][1];
       const b = m.box;
       const x0 = b.u0 * PX, x1 = b.u1 * PX, y0 = b.v0 * PY, y1 = b.v1 * PY;
       const pts: [number, number][] = [];
@@ -649,7 +650,8 @@ export class PcManual {
         markerStroke(c, pts, us[i], 12, i + 1);
       }
     });
-    this.markTex.needsUpdate = true;
+    this.markTex.L.needsUpdate = true;
+    this.markTex.R.needsUpdate = true;
   }
 
   update(t: number) {

@@ -258,6 +258,17 @@ export const HOOK = {
   goneFlag: 'GONE · 10,065',
 };
 
+/**
+ * FINAL · ≈235.6–261.7 (sections/final.ts; shots in hook-shots.ts). The hook again in v3's dark room, then the
+ * pull-back to the AI MIND twin (its title is SHARED.gauge.aiTitle).
+ */
+export const FINAL = {
+  /** F-PULL ("But nobody knows the line for an AI mind."): the callout on the twin, once it settles (src: book Ch. 10's
+   *  synthesis: nobody knows where the margin lies for AI; never a number for it) */
+  noLine: 'NO RED LINE',
+  nobody: 'NOBODY KNOWS WHERE IT GOES',
+};
+
 // ============================================================== C · V2 (builder C)
 
 /** THE CORE CUTAWAY (heroes/pc-core.ts): the words on the model itself (on screen whenever the model is) */

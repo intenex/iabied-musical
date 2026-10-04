@@ -55,6 +55,8 @@ import { PC_GAUGE } from '../songs/pc/copy.ts';
  *   g.pointers(t0, [{ v, color: 'safe' | 'gone' | hex }], t1 = Infinity)   adjustable set-point flags on the bezel
  *                           at those values, swinging in from 12 o'clock at t0 (gone at t1)
  *   g.hum(t0, t1, amp = 6)  the needle trembles by ±amp sparks between t0 and t1 (a live reading)
+ *   g.backlight(t0, level, t1 = Infinity)   the dial's own lamp behind the face (0..1) while powered: a lit dial
+ *                           in a dark room
  *   g.kick(t, amp = 600)    a blow: the needle is thrown amp sparks up the scale (to the stop pin) and rings back to
  *                           the reading; the housing judders. ("Gone.")
  *   g.update(t)             call every sub-frame
@@ -523,6 +525,37 @@ function dialTexture(ai: boolean) {
   return mkTexture(cv);
 }
 
+/** the dial glass's sheen: one soft diagonal streak, a fainter second, a rim catch, a few dust motes */
+function sheenTexture() {
+  const S = 512;
+  const [cv, c] = mkCanvas(S, S);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, S, S);
+  c.save();
+  c.translate(S / 2, S / 2);
+  c.rotate(-0.7);
+  for (const [x, w, a] of [[-120, 70, 0.12], [-30, 26, 0.07]] as const) {
+    const g = c.createLinearGradient(x - w, 0, x + w, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, `rgba(255,255,255,${a})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(x - w, -S, w * 2, S * 2);
+  }
+  c.restore();
+  const rim = c.createRadialGradient(S / 2, S / 2, S * 0.44, S / 2, S / 2, S * 0.5);
+  rim.addColorStop(0, 'rgba(255,255,255,0)');
+  rim.addColorStop(0.8, 'rgba(255,255,255,0.1)');
+  rim.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = rim;
+  c.fillRect(0, 0, S, S);
+  for (let k = 0; k < 60; k++) {
+    c.fillStyle = `rgba(255,250,240,${0.1 + 0.2 * h2(k, 51)})`;
+    c.fillRect(h2(k, 52) * S, h2(k, 53) * S, 1 + h2(k, 54) * 1.5, 1 + h2(k, 55) * 1.5);
+  }
+  return mkTexture(cv, false);
+}
+
 /** the red line: a brushed enamel stroke (alpha in A, the bristle streaks in RGB for roughness) */
 function paintTexture() {
   const W = 512, H = 64;
@@ -605,6 +638,7 @@ export class PcGauge {
   private flags: { t0: number; t1: number; items: { v: number; color: string }[] }[] = [];
   private hums: { t0: number; t1: number; amp: number }[] = [];
   private kicks: { t: number; amp: number }[] = [];
+  private backs: { t0: number; t1: number; level: number }[] = [];
   private digitMats: THREE.MeshStandardMaterial[][] = [];
   private glowMats: THREE.ShaderMaterial[] = [];
   private commaMat!: THREE.MeshStandardMaterial;
@@ -624,7 +658,7 @@ export class PcGauge {
     this.group.scale.setScalar(this.k);
     this.group.add(this.body);
     this.light = new THREE.PointLight(PC.nixie, 0, 60 * this.k, 2);
-    this.light.position.set(0, GAUGE.nixie.y, GAUGE.d + GAUGE.nixie.win.depth + 2);
+    this.light.position.set(0, GAUGE.nixie.y, GAUGE.d + GAUGE.nixie.win.depth * 0.6);
     if (o.spill !== false) this.body.add(this.light);
     this.build(cin);
   }
@@ -668,6 +702,11 @@ export class PcGauge {
   }
   hum(t0: number, t1: number, amp = 6) {
     this.hums.push({ t0, t1, amp });
+    return this;
+  }
+  /** the dial's own lamp (behind the face) at `level` (0..1) from t0 to t1, while powered: for a dark room */
+  backlight(t0: number, level: number, t1 = Infinity) {
+    this.backs.push({ t0, t1, level });
     return this;
   }
   /** a blow at t: the needle is thrown amp sparks up the scale (past the stop if it must) and rings back; the housing judders */
@@ -778,7 +817,9 @@ export class PcGauge {
     this.lastNeedle = nv;
     this.needlePivot.rotation.z = -this.angleOf(nv);
     // dial back-lamp warms with the power
-    this.faceMat.emissiveIntensity = 0.02 * pw;
+    let back = 0.02;
+    for (const b of this.backs) if (t >= b.t0 && t < b.t1) back = Math.max(back, b.level * minJerk(seg(t, b.t0, b.t0 + 0.6)));
+    this.faceMat.emissiveIntensity = back * 0.55 * pw;
 
     // lamps
     for (const name of ['safe', 'gone'] as const) {
@@ -1146,11 +1187,20 @@ export class PcGauge {
     hub.position.z = -0.35;
     dial.add(hub);
     // the glass: a gently domed cap with reflections and dust
-    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.22));
+    // (its env reflection is kept very low: the dome otherwise mirrors a bright box of the environment right
+    // over 10,000, where the action is; a painted-in sheen streak and dust carry the glass instead)
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.045));
     glass.rotation.x = Math.PI / 2;
     glass.position.z = 0.75 - 60;
     glass.renderOrder = 5;
     dial.add(glass);
+    const sheen = new THREE.Mesh(
+      new THREE.CircleGeometry(D.r + 0.1, 64),
+      new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }),
+    );
+    sheen.position.z = 0.7;
+    sheen.renderOrder = 6;
+    dial.add(sheen);
   }
 
   private buildLamps(env: THREE.Texture, chrome: THREE.Material) {

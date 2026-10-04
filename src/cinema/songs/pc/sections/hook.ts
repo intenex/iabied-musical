@@ -39,6 +39,7 @@ const section: CinemaSection = {
   },
   prepare(ctx, t) {
     kit.prepare(ctx, t);
+    set.manual.prepare(t);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     kit.update(ctx, sub);

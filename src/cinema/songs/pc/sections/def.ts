@@ -1,16 +1,234 @@
-import type { CinemaSection } from '../../../song.ts';
-import { ROOM } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
+import { seg, smooth, lerp } from '../../../kit/anim.ts';
+import { easeIO, minJerk } from '../../../kit/motion.ts';
+import { flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
+import { buildSet, type PcSet } from './hook-set.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-14.md). */
+/**
+ * DEF · ≈80.1–92.8 (builder B; docs/storyboard-14.md › DEF). The engineer, spoken
+ * (typewritten slips), defines the term on the OPERATING MANUAL lying open on
+ * the desk under the gauges (sections/def-manual.ts), lights curse two on A's
+ * REACTOR panel, and walks up to THE GAUGE while its tubes strike.
+ *
+ *   PAGE-IN  (section start → "That's")       out of v1's whiteout onto the open manual
+ *   TERM     "That's called prompt critical."  push down onto § 4.2 PROMPT CRITICAL
+ *   PROMPT   "Prompt, as in right now."        across to row 1, PROMPT = RIGHT NOW; red china marker under
+ *                                               RIGHT NOW on "right now"
+ *   CRIT     "Critical, as in it won't stop."  down to row 2, CRITICAL = IT WON'T STOP; marker under it on "won't stop"
+ *   LAMP     "Curse two." / "Narrow margins."  A's REACTOR panel: SPEED already lit, NARROW MARGINS strikes on "Narrow"
+ *   GAUGE    "How close is safe to gone?"      a slow push onto THE GAUGE, dark; its nixies strike (hook-set.ts
+ *                                               POWER_LEAD) and read 10,000 by the hook
+ *
+ * Words: the manual's are copy.ts › MANUAL, the definitions SHARED.define, the lamps SHARED.curses. Times:
+ * hook-time.ts › defTimes. Set: hook-set.ts. Edit map: EDIT.md › B.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the fade out of v1's whiteout at the section's first frame (s) */
+export const WHITE_IN = 0.45;
+/** how far above the page the camera reads it (m, along the page normal), 16:9 and 9:16 */
+export const READ_DIST = { land: 0.2, port: 0.3 };
+/** NARROW MARGINS strikes this long after "Narrow" begins */
+export const LAMP_LAG = 0.05;
+/** the LAMP shot's frame height in 16:9 (m): NARROW MARGINS and SPEED, nothing below */
+export const LAMP_FRAME_H = 0.3;
+/** the camera reaches the next row this long after its line starts (s) */
+export const MOVE_DUR = 0.7;
+
+let set: PcSet;
+type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; aperture: number };
+interface Shot {
+  id: string;
+  t0: number;
+  t1: number;
+  cam(t: number, o: Cam): void;
+  look: 'room' | 'manual';
+}
+let shots: Shot[] = [];
+const cam: Cam = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30, aperture: 0 };
+
+function build(ctx: SectionCtx) {
+  const D = set.D;
+  const M = set.manual;
+  const room = set.room;
+  const [start] = ctx.clock.range('def');
+  const p = () => ctx.cin.portrait;
+  const n = M.normal();
+  const towardOp = new THREE.Vector3(0, 0, 1).applyQuaternion(M.group.quaternion); // page normal
+  const downPage = new THREE.Vector3(0, -1, 0).applyQuaternion(M.group.quaternion); // toward the operator
+  void towardOp;
+  /** a reading position over a page point: above it along the normal, pulled a little toward the operator */
+  const over = (pt: THREE.Vector3, d: number, out: THREE.Vector3) => out.copy(pt).addScaledVector(n, d).addScaledVector(downPage, d * 0.35);
+  const heading = M.boxAt('R', 'heading');
+  const row1 = M.boxAt('R', 'promptRow');
+  const row2 = M.boxAt('R', 'criticalRow');
+  const spread = M.at('R', 0.0, 0.5);
+  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+  const rd = () => (p() ? READ_DIST.port : READ_DIST.land);
+  const G = set.at('center');
+  const NIX = set.at('nixies');
+
+  shots = [
+    {
+      id: 'PAGE-IN',
+      t0: -Infinity,
+      t1: D.d1,
+      look: 'manual',
+      cam(t, o) {
+        const k = easeIO(seg(t, start, D.d1 + 0.6), 1.4, 2.6);
+        over(spread, rd() * 2.4, tmpA);
+        over(heading, rd() * 1.3, tmpB);
+        o.pos.lerpVectors(tmpA, tmpB, k);
+        o.target.lerpVectors(spread, heading, k);
+        o.fov = p() ? 38 : 32;
+        o.aperture = 0.003;
+      },
+    },
+    {
+      id: 'TERM',
+      t0: D.d1,
+      t1: D.d2,
+      look: 'manual',
+      cam(t, o) {
+        const k = easeIO(seg(t, D.d1 - 0.4, D.d1 + 1.2), 1.4, 2.6);
+        over(spread, rd() * 2.4, tmpA).lerp(over(heading, rd() * 1.3, tmpB), 1);
+        over(heading, rd() * 1.05, tmpB);
+        o.pos.lerpVectors(tmpA.copy(over(heading, rd() * 1.3, tmpA)), tmpB, k);
+        o.target.copy(heading);
+        o.fov = p() ? 38 : 32;
+        o.aperture = 0.0025;
+      },
+    },
+    {
+      id: 'PROMPT',
+      t0: D.d2,
+      t1: D.d3,
+      look: 'manual',
+      cam(t, o) {
+        const k = easeIO(seg(t, D.d2 - 0.15, D.d2 + MOVE_DUR), 1.5, 2.5);
+        over(heading, rd() * 1.05, tmpA);
+        over(row1, rd(), tmpB);
+        o.pos.lerpVectors(tmpA, tmpB, k);
+        o.target.lerpVectors(heading, row1, k);
+        o.fov = p() ? 38 : 32;
+        o.aperture = 0.0025;
+      },
+    },
+    {
+      id: 'CRIT',
+      t0: D.d3,
+      t1: D.d4,
+      look: 'manual',
+      cam(t, o) {
+        const k = easeIO(seg(t, D.d3 - 0.15, D.d3 + MOVE_DUR), 1.5, 2.5);
+        over(row1, rd(), tmpA);
+        over(row2, rd(), tmpB);
+        o.pos.lerpVectors(tmpA, tmpB, k);
+        o.target.lerpVectors(row1, row2, k);
+        o.pos.addScaledVector(n, 0.04 * seg(t, D.d3Stop, D.d4));
+        o.fov = p() ? 38 : 32;
+        o.aperture = 0.0025;
+      },
+    },
+    {
+      id: 'LAMP',
+      t0: D.d4,
+      t1: D.d6,
+      look: 'room',
+      cam(t, o) {
+        // NARROW MARGINS in the lower middle, SPEED above it; aimed high so the lamps below stay out of the
+        // lyric zone at the foot of the frame
+        const L1 = room.anchor('curseLamp1');
+        const k = easeIO(seg(t, D.d4, D.d6), 1.5, 2.5);
+        const fov = p() ? 34 : 28;
+        const h = p() ? 0.3 / ctx.cin.camera.aspect : LAMP_FRAME_H;
+        const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+        o.target.set(L1.x + (p() ? 0.1 : 0.15), L1.y + h * 0.22, L1.z);
+        o.pos.set(o.target.x + 0.1 - 0.03 * k, o.target.y - 0.05, L1.z + dist * (1.04 - 0.06 * k));
+        o.fov = fov;
+        o.aperture = 0.004;
+      },
+    },
+    {
+      id: 'GAUGE',
+      t0: D.d6,
+      t1: Infinity,
+      look: 'room',
+      cam(t, o) {
+        const k = easeIO(seg(t, D.d6, D.d6End + 0.2), 1.3, 2.2);
+        const fov = p() ? 34 : 30;
+        const h = p() ? 0.66 / ctx.cin.camera.aspect : 1.05;
+        const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+        const tA = new THREE.Vector3(Math.min(G.x, 0.1 - (h / 2) * ctx.cin.camera.aspect), G.y - 0.06, G.z);
+        const tB = new THREE.Vector3(NIX.x, NIX.y - (p() ? 0.08 : 0.04), NIX.z);
+        o.target.lerpVectors(tA, tB, k);
+        o.pos.set(lerp(tA.x - 0.12, NIX.x + 0.08, k), lerp(tA.y + 0.04, NIX.y - 0.04, k), lerp(G.z + dist, NIX.z + (p() ? 0.95 : 0.42), k));
+        o.fov = fov;
+        o.aperture = lerp(0.004, 0.0032, k);
+      },
+    },
+  ];
+}
+
+const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E0302A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    set = await buildSet(ctx);
+    build(ctx);
   },
-  lyrics: () => ({ ...ROOM }),
+  prepare(_ctx, t) {
+    set.manual.prepare(t);
+  },
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const { cin } = ctx;
+    const D = set.D;
+    const state: RoomState = {
+      reactor: { lamps: [1, flickerOn(sub.t, D.d5 + LAMP_LAG, 3), 0, 0] },
+      ai: { slide: 1 },
+      gaugeLight: 0.5,
+      lights: 0.8,
+    };
+    set.update(sub.t, state);
+    const s = shotAt(sub.frameT);
+    s.cam(sub.t, cam);
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, aperture: cam.aperture });
+    const [start] = ctx.clock.range('def');
+    const startOnScreen = Math.max(start, 80.0);
+    void startOnScreen;
+    // out of v1's whiteout
+    const firstFrame = shots[0];
+    void firstFrame;
+    const w = 1 - smooth(seg(sub.frameT - sectionStart(ctx), 0, WHITE_IN));
+    if (w > 0) {
+      cin.grade.flash = w;
+      cin.grade.flashColor = [1, 0.97, 0.92];
+    }
+    cin.grade.contrast = 1.14;
+    cin.grade.exposure = 0.94;
+    cin.grade.lift = [0.0, 0.002, 0.004];
+    cin.grade.bloom = 0.3;
+  },
+  lyrics: (_ctx, t) => {
+    const s = shotAt(t);
+    // over the manual's printed page the paper look's ink would sit in the print: the spoken line goes on its
+    // own typed strip (the printout ground) instead
+    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: 'low' };
+    return { ...ROOM_LOOK, place: 'low' };
+  },
+  shutter: 0.5,
 };
+
+/** when def actually takes the screen (v1's last line holds it until it ends: video.ts › sectionAt) */
+function sectionStart(ctx: SectionCtx) {
+  const v1 = ctx.clock.linesIn('v1');
+  const last = v1[v1.length - 1];
+  const first = ctx.clock.linesIn('def')[0];
+  const bar = ctx.clock.range('def')[0];
+  return Math.max(bar, Math.min(last ? last.t1 + 0.25 : bar, first ? first.t0 - 0.12 : bar));
+}
 export default section;
+export { minJerk };
