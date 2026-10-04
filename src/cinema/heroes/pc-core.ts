@@ -195,6 +195,10 @@ const XE_ABSORB = 0.9;
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
+/** a slow spark hangs in place for this much of its life before it flies */
+const SLOW_HANG = 0.72;
+/** the chance a fast spark that flies into a channel's water is caught there (the water brake, made visible) */
+const WATER_CATCH = 0.6;
 /** one spark in this many is a slow (blue) one */
 const SLOW_EVERY = 28;
 
@@ -583,6 +587,8 @@ export class PcCore {
   caseLight!: THREE.SpotLight;
   private s: CoreState = { ...CORE_DEFAULT };
   private tmpM = new THREE.Matrix4();
+  /** channel index → fuel channel number (or −1 for a rod channel) */
+  private fuelOf = CORE.x.map((_, i) => CORE.fuel.indexOf(i));
   private tmpV = new THREE.Vector3();
 
   static async create(cin: Cinema, o: CoreOpts = {}) {
@@ -724,7 +730,7 @@ export class PcCore {
       const mat = new THREE.MeshStandardMaterial({ color: PC.water, emissive: PC.water, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.06, metalness: 0.1, depthWrite: false, userData: { env: 0.9 } });
       const wt = wTex.clone();
       wt.needsUpdate = true;
-      const faceMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: wt, emissive: '#2c5f8e', emissiveIntensity: 0.35, transparent: true, opacity: 0.8, roughness: 0.08, metalness: 0.05, depthWrite: false, userData: { env: 0.8 } });
+      const faceMat = new THREE.MeshStandardMaterial({ color: '#9ec2e6', map: wt, emissive: '#1d4f82', emissiveIntensity: 0.3, transparent: true, opacity: 0.82, roughness: 0.14, metalness: 0.05, depthWrite: false, userData: { env: 0.6 } });
       const body = new THREE.Mesh(waterBodyGeo, mat);
       const face = new THREE.Mesh(waterFaceGeo, faceMat);
       body.position.set(x, y0, 0);
@@ -1269,15 +1275,41 @@ export class PcCore {
         continue;
       }
       const ang = h2(i, kc, 4) * Math.PI * 2;
-      const dist = slow ? 2.5 : 3 + 6 * h2(i, kc, 5);
-      const x = x0 + Math.cos(ang) * dist * u;
-      const v = v0 + (Math.sin(ang) * dist * u) / H;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      // slow sparks hang where they were born, glowing, for most of their life, then fly (as on builder A's CRT)
+      const fly = slow ? smoothstep(SLOW_HANG, 1, u) : u;
+      const dist = slow ? 9 : 3 + 6 * h2(i, kc, 5);
+      // the water brake made visible: a fast spark whose flight runs into a channel's water may be caught there
+      // (it stops with a small blue pop) — the brake swallowing sparks
+      let uStop = 2;
+      if (!slow) {
+        for (let q = 1; q <= 8; q++) {
+          const uu = q / 8;
+          const xs = x0 + ca * dist * uu, vs = v0 + (sa * dist * uu) / H;
+          const ci = Math.round((xs + R) / PITCH - 0.5);
+          const fk = this.fuelOf[ci] ?? -1;
+          if (fk < 0 || Math.abs(xs - CORE.x[ci]) > rc * 0.9) continue;
+          const level = clamp01(at(s.water, fk));
+          if (vs < level && h2(i, kc, 6) < WATER_CATCH) uStop = uu;
+          break;
+        }
+      }
+      const uf = Math.min(fly, uStop);
+      const x = x0 + ca * dist * uf;
+      const v = v0 + (sa * dist * uf) / H;
+      const y = y0 + clamp01(v) * H;
+      if (u > uStop) {
+        const since = (u - uStop) * P;
+        const pop = Math.exp(-since / 0.07) * (since < 0.3 ? 1 : 0);
+        if (pop < 0.01) this.sparks.set(i, 0, -1e4, 0, 0, 0, 0, 0);
+        else this.sparks.set(i, x, y, 0.6, 0.45 * 2.6 * pop, 0.8 * 2.6 * pop, 1.0 * 2.6 * pop, 6 + 10 * (1 - pop));
+        continue;
+      }
       const aHere = this.reaction(x, v);
       const env = smoothstep(0, 0.12, u) * smoothstep(1, 0.7, u);
       const swallow = smoothstep(0.08, 0.45, aHere / Math.max(0.05, s.power));
       const br = env * swallow * Math.min(2.2, 0.8 + 0.25 * aHere);
-      const y = y0 + clamp01(v) * H;
-      if (slow) this.sparks.set(i, x, y, 0.35, 0.37 * 2.4 * br, 0.66 * 2.4 * br, 1.0 * 2.4 * br, 9);
+      if (slow) this.sparks.set(i, x, y, 0.35, 0.37 * 2.4 * br, 0.66 * 2.4 * br, 1.0 * 2.4 * br, 9 * (1 + 0.15 * Math.sin(t * 7 + i)));
       else this.sparks.set(i, x, y, 0.35, 2.6 * br, 2.45 * br, 2.1 * br, 6.5);
     }
     this.sparks.commit();

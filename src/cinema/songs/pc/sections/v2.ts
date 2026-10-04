@@ -80,7 +80,7 @@ const S7_FRAMES = {
   pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
 };
 /** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
-const LAMP_LIFT = { wide: 0.12, close: 0.3 };
+const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
 /** the cameras' lens (m of aperture: shallow focus on the model and the page) */
@@ -195,7 +195,8 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
     case 'S1':
     case 'S4': {
       // the whole panel → the lamp; both lifted so the lyric band falls under the lamp, not on the next plate
-      const a = raise(room.framing('curses', asp), LAMP_LIFT.wide), b = raise(room.framing(sh.s === 'S1' ? 'curseLamp2' : 'curseLamp3', asp), LAMP_LIFT.close);
+      const a = raise(room.framing('curses', asp), P ? LAMP_LIFT.wideP : LAMP_LIFT.wide);
+      const b = raise(room.framing(sh.s === 'S1' ? 'curseLamp2' : 'curseLamp3', asp), P ? LAMP_LIFT.closeP : LAMP_LIFT.close);
       const k = minJerk(seg(t, sh.a, sh.s === 'S1' ? T.feeds : T.complications));
       return { f: blend(a, b, k), ap: APERTURE.room };
     }
@@ -204,7 +205,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       // boiling; D: back out, the whole core running hotter
       const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.4), P ? 22 : 30, P ? 40 : 22, 12, 3, 28, asp, 0.14);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? 16 : 30, P ? 30 : 22, 12, 3, 28, asp, 0.14);
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water)));
       f = blend(f, near, minJerk(seg(t, T.boils - 0.5, T.boils + 0.4)));
@@ -318,9 +319,9 @@ const section: CinemaSection = {
       const level = typeof cs.water === 'number' ? cs.water : 1;
       const ch = core.anchor('channel', TAG_FUEL);
       const wy = ch.clone();
-      wy.y = y0 + CORE.H * Math.max(0.1, level * 0.45);
-      tag(V2.water, wy, P ? 0.2 : 0.22, P ? 0.12 : 0.08, show(T.cooling, T.boils - 0.1));
-      tag(V2.boils, wy, P ? 0.2 : 0.24, P ? -0.1 : -0.12, show(T.boils, T.gone - 0.05));
+      wy.y = y0 + CORE.H * Math.max(0.15, level * 0.55);
+      tag(V2.water, wy, P ? 0.2 : 0.22, P ? -0.12 : 0.08, show(T.cooling, T.boils - 0.1));
+      tag(V2.boils, wy, P ? 0.2 : 0.24, P ? -0.14 : -0.12, show(T.boils, T.gone - 0.05));
       const gy = ch.clone();
       gy.y = y0 + CORE.H * 0.62;
       tag({ ...V2.gone, kind: 'red' }, gy, P ? 0.18 : 0.22, P ? 0.14 : 0.12, show(T.gone, sh.b));
@@ -338,7 +339,7 @@ const section: CinemaSection = {
       tag({ ...V2.tip, kind: 'red' }, core.tip(2, TIP_SHOW), P ? 0.08 : 0.26, P ? 0.1 : -0.04, show(T.tip, sh.b));
     } else if (sh.s === 'S8') {
       const u = typeof cs.rods === 'number' ? cs.rods : 0;
-      tag({ ...V2.first, kind: 'red' }, core.tip(3, u), P ? -0.12 : 0.14, P ? 0.15 : 0.2, show(T.first, sh.b + 1));
+      tag({ ...V2.first, kind: 'red' }, core.tip(3, u), P ? -0.12 : 0.14, P ? -0.17 : 0.2, show(T.first, sh.b + 1));
     }
   },
   lyrics: (ctx, t) => {
