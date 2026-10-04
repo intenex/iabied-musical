@@ -17,7 +17,7 @@ import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
 import { PcHand, POSES, mixPose, leverMatrix, deskBasis, hookRoot, HOOK_BASIS, OFF_LEVER } from './v3-hand.ts';
-import { contactCheck, boxOf, type Box } from '../../../kit/contact.ts';
+import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
 
 /**
  * VERSE 3 · 190.8–235.6 · CHECK THE AI FOR CURSES (builder E).
@@ -82,6 +82,8 @@ const PLANS_AT = 2.45;
 /** S7a: which brake-rod lever the hand reaches for, how high over its knob it hovers (m) */
 const LEVER_K = 4;
 const HOVER = 0.026;
+/** …and the least clearance any part of the hand keeps over every knob (m) */
+const HOVER_CLEAR = 0.004;
 /** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect */
 const S7A_CAM = {
   l: { pos: V(-0.4, 0.13, 0.17), aim: V(0.04, 0.035, 0.0), fov: 38 },
@@ -235,6 +237,17 @@ function poseHand(st: St, t: number, sh: ShotId) {
     const p = from.clone().lerp(goal, inU).lerp(away, outU).sub(tip);
     const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
     hand.pose(P, M);
+    // the hover is set by the middle fingertip, but the curled ring finger hangs lower: lift the whole hand until its
+    // lowest part (any collision sphere) clears every knob by HOVER_CLEAR (contact QA, 2026-10-04)
+    const boxes = leverBoxes(room);
+    for (let it = 0; it < 3; it++) {
+      let clear = Infinity;
+      for (const sp of hand.spheres()) for (const b of boxes) clear = Math.min(clear, boxDistance(b, sp.c) - sp.r);
+      if (clear >= HOVER_CLEAR) break;
+      p.y += HOVER_CLEAR - clear + 0.0002;
+      M.compose(p, q, new THREE.Vector3(1, 1, 1));
+      hand.pose(P, M);
+    }
     contactCheck('v3 levers', t, () => hand.spheres(), () => leverBoxes(room), { tol: 0.0005 });
     return;
   }
