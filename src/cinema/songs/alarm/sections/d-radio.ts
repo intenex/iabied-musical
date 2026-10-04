@@ -243,7 +243,7 @@ export class Radio {
   gauge!: AlGauge;
   card!: PrintedCard;
   private doily!: PrintedCard;
-  private T = { said: 0 };
+  private T = { said: 0, down: 0 };
 
   constructor(private cin: Cinema) {
     const g = this.group;
@@ -333,6 +333,7 @@ export class Radio {
     g.knob(T.said - 0.05, T.said + 0.5, F.reading, { lag: 0.08, over: 0.02 });
     g.knob(T.down - 0.3, T.down + 0.12, F.polite, { lag: 0.06, over: 0.04 });
     this.T.said = T.said;
+    this.T.down = T.down;
   }
 
   /** the dial's centre (world) */
@@ -350,7 +351,10 @@ export class Radio {
     const x = (portrait ? -0.06 : 0.24) + (1 - k) * 0.7 + (u - k) * 0.4;
     this.card.group.position.set(x, 0.72 + 0.127 / 2 * Math.cos(portrait ? 0.7 : 0.42) + 0.002, portrait ? 0.34 : 0.16);
     this.card.group.rotation.set(portrait ? -0.7 : -0.42, -0.18 + (1 - k) * 0.3, 0.02);
-    this.card.group.visible = t > this.T.said - 0.12;
+    // 9:16: the card is lowered out of the way as the camera moves in on the dial for the aside
+    const out = portrait ? minJerk(seg(t, this.T.down - 1.1, this.T.down - 0.5)) : 0;
+    this.card.group.position.y -= out * 0.25;
+    this.card.group.visible = t > this.T.said - 0.12 && out < 0.999;
   }
 }
 

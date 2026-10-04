@@ -12,6 +12,7 @@ import { shootCard, RESPECT_CARD } from './d-cards.ts';
 import { Town, Wedding, TOWN_CAM, WED_CAM, WEDDING_AT } from './d-pripyat.ts';
 import { Desk, DESK_CAM, DESK_AT } from './d-desk.ts';
 import { Studio, Radio, STUDIO_CAM, STUDIO_AT } from './d-radio.ts';
+import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 
 /**
  * V3 (builder D): REEL 3 · 1986 (Pripyat) and REEL 4 · TODAY (the godfather of AI on the air).
@@ -53,6 +54,8 @@ const RADIO_LEAD = 0.16;
 const DIAL_LEAD = 0.25;
 /** the respect title from this long before "others" */
 const RESPECT_LEAD = 0.18;
+/** the quartet's iris inset on the aside: opens this long before "He", closes after "less"; its corner per aspect */
+const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 'bl', port: 'bl' } as const, size: 0.34 };
 /** tints by shot (the period's dye-bath code) */
 const TINT = { reel: 'none', town: 'night', wedding: 'night', desk: 'amber', studio: 'amber', radio: 'amber', title: 'none' } as const;
 
@@ -66,6 +69,7 @@ let wed: Wedding;
 let desk: Desk;
 let studio: Studio;
 let radio: Radio;
+let inset: QuartetInset;
 let cuts: { id: Shot; t0: number }[] = [];
 
 function shotAt(ft: number) {
@@ -93,7 +97,9 @@ const section: CinemaSection = {
     studio = new Studio(ctx.cin);
     radio = new Radio(ctx.cin);
     g.add(town.group, wed.group, desk.group, studio.group, radio.group);
-    await Promise.all([wed.ready, desk.ready, studio.ready, radio.ready]);
+    inset = new QuartetInset(ctx.cin, g, { mode: 'film', corner: 'bl', size: INSET.size });
+    await Promise.all([wed.ready, desk.ready, studio.ready, radio.ready, inset.ready]);
+    inset.quartet.asides(ctx.clock.linesIn('v3').filter((l) => l.voice === 'backing'));
     desk.setTimeline({ start: T.who - 0.2, pinAt: T.radiation });
     radio.setTimeline({ start: T.but4, ten: T.ten, more: T.more, said: T.said, down: T.down, downEnd: T.down + 0.3 });
     cuts = [
@@ -205,6 +211,9 @@ const section: CinemaSection = {
         break;
       }
     }
+    // the quartet sings the aside in an iris inset (over the radio's dial and the respect title)
+    const io = seg(t, T.he5 - INSET.lead, T.he5 - INSET.lead + INSET.open) * (1 - seg(t, T.lessEnd + INSET.after, T.lessEnd + INSET.after + INSET.close));
+    inset.update(cin, sub, { open: io, pose: { pop: 1 }, corner: cin.portrait ? INSET.corner.port : INSET.corner.land, look: 'three-quarter' });
     film.look(cin, sub, look);
   },
 
