@@ -30,13 +30,13 @@ export const GONE_SHAKE_DECAY = 0.5;
 export const AP_NIXIE = 0.0032;
 export const AP_DIAL = 0.0026;
 /** the hooded lamp over the gauges (A's room state gaugeLight; 1 blows out the cream dial) */
-export const GAUGE_LAMP = 0.5;
+export const GAUGE_LAMP = 0.75;
 /** the grade's contrast for the gauge shots */
 export const GRADE_CONTRAST = 1.16;
 /** the grade's exposure for the gauge shots */
 export const GRADE_EXPOSURE = 0.92;
 /** the fluorescent master during B's gauge shots (A's room state lights) */
-export const HALL_LIGHTS = 0.72;
+export const HALL_LIGHTS = 0.5;
 /** the final's pull-back to the AI MIND twin: starts this long after "But", lands by "line" */
 export const PULL_LEAD = 0.1;
 /** a whole gauge's frame height in 16:9 (m): the 0.81 m instrument high in frame, the lyric under it */

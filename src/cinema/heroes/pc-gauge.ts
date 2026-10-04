@@ -812,7 +812,7 @@ export class PcGauge {
       for (let k = 0; k < 10; k++) {
         const lit = k === d ? 1 : slamBlur && h2(k, Math.floor(t * 240) + i, 3) > 0.8 ? 0.6 : 0;
         mats[k].emissiveIntensity = lit * pw * 12;
-        mats[k].color.setScalar(lit * pw > 0.05 ? 0.3 : 0.16);
+        mats[k].color.setScalar(lit * pw > 0.05 ? 0.3 : 0.09);
       }
       const gm = this.glowMats[i];
       gm.uniforms.uDigit.value = Math.max(0, d);
@@ -841,8 +841,10 @@ export class PcGauge {
       // a lamp needs the instrument powered (when it has a power schedule at all)
       if (this.powers.length && pw <= 0.02) on = 0;
       const L = this.lampMats[name];
-      L.bulb.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.05 + on * 9);
-      L.lens.emissiveIntensity = 0.04 + on * 2.4;
+      L.bulb.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.02 + on * 4);
+      L.lens.emissiveIntensity = on * 2.4;
+      // an unlit lens is dark coloured glass, not a lit one
+      L.lens.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.3 + 0.7 * on);
       L.light.intensity = on * 140 * this.k * this.k;
     }
 
