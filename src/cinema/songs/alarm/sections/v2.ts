@@ -1,16 +1,463 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
+import { SHARED, V2 } from '../copy.ts';
+import { AL } from '../palette.ts';
+import { FilmStock, Intertitle, loadFilmFonts, filmT, drawDecoFrame, silver } from '../../../heroes/al-film.ts';
+import { fillFitted } from '../../../kit/fit.ts';
+import { AlPerson, preloadPeople } from '../../../heroes/al-people.ts';
+import { AlGauge } from '../../../heroes/al-gauge.ts';
+import { PrintedCard } from '../../../heroes/al-press.ts';
+import { move, minJerk } from '../../../kit/motion.ts';
+import { seg } from '../../../kit/anim.ts';
+import { v2Times, type V2Times } from './c-time.ts';
+import { Ship } from './c-ship.ts';
+import { BoatDeck, DECK } from './c-deck.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-16.md). */
+/**
+ * V2 · 71.11 → 87.08 · builder C · REEL 2 · 1912 · THE UNSINKABLE SHIP (night-blue newsreel).
+ * docs/storyboard-16.md › V2; book: Ch. 12 (the Titanic: No. 6, "safer here", No. 8, "you'll need a pass").
+ * Lines (the crooner, sung, never on screen here): "Now the Titanic's taking water, and they're lowering a boat" ·
+ * "Why trade a lovely lighted deck for a dinghy that might float?" · "\"We're safer here!\" said a millionaire,
+ * and a friend called out with glee" · "\"You'll need a pass to get back on tomorrow morning, wait and see!\"".
+ * Every word on screen: copy.ts › V2 (and SHARED.newsreel, SHARED.facts.sank). Edit map: EDIT.md › C · V2.
+ *
+ * SHOTS (chosen from sub.frameT; hits keyed to words in c-time.ts; newsreel subjects move on filmT):
+ *   reel     start → "Titanic's" + REEL_HOLD   the reel card (SHARED.newsreel.reels[1]), a slow push
+ *   ship     → "lowering" − LEAD               the liner at night ablaze with light, listing more on "taking water";
+ *                                              a slow tripod pan along her (c-ship.ts)
+ *   lower    → "Why" − LEAD                    No. 6 lowered down the ship's side in jerks, sailors at the falls
+ *   split    → "We're" − LEAD                  the period split-screen: amber THE LIGHTED DECK | blue A DINGHY
+ *                                              (V2.split); the dinghy bobs on "dinghy", rocks on "might float?"
+ *   safer    → "said" − LEAD                   the millionaire's dialogue title (V2.safer)
+ *   rail     → "and" − LEAD                    the millionaire at the rail, THE GAUGE (ship face) on the wall:
+ *                                              black hand on SAFER HERE, the red pendulum leaning toward SINKING
+ *   board    → "pass" − LEAD                   the lady steps down into No. 8; her friend waves from the rail
+ *   pass     → "morning" + PASS_END            the friend's printed pass (V2.pass); TOMORROW MORNING stamped on "tomorrow"
+ *   down     → "see!" end + DOWN_HOLD          No. 8 lowered into the dark, the friend waving above
+ *   sank     → end                             THE GAUGE close: red swings to SINKING, black still on SAFER HERE;
+ *                                              the card SHARED.facts.sank under it
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** how long a cut lands before its word (s) */
+const LEAD = 0.1;
+/** the reel card holds this long past "Titanic's" */
+const REEL_HOLD = 0.28;
+/** the pass insert ends this long after "morning" */
+const PASS_END = 0.18;
+/** the boat's descent shot holds this long past "see!" */
+const DOWN_HOLD = 0.06;
+/** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water" */
+const SHIP_LIST: [number, number] = [0.32, 0.62];
+/** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
+const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 50 };
+/** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
+const SHIP_SCALE = 0.25;
+/** the lowering shot: from outboard, below the deck, looking up at the ship's side (deck frame) */
+const LOWER_CAM = { pos: new THREE.Vector3(-7.5, -5.5, 21), at: new THREE.Vector3(0.4, -1.2, 0.6), fov: 38, fovP: 58 };
+/** how far No. 6 is lowered over the shot (m), in undercranked jerks */
+const LOWER_DROP = 3.4;
+/** where No. 8 hangs when it's level with the deck (its drop from the davit heads, m) and how far it goes down after */
+const BOARD_DROP = 1.62;
+const DOWN_DROP = 6.5;
+/** the split: the deck turned to recede from the lens, its rail on the frame's centre line (the matte line);
+ *  past the rail, the dinghy on black water (x per aspect) */
+const SPLIT = { cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
+/** the dinghy's freeboard (how high its gunwale rides above the water, m) */
+const DINGHY_FLOAT = 0.34;
+/** the rail shot: from outboard, the millionaire at the rail facing us, THE GAUGE on its post behind him */
+const RAIL_CAM = { pos: new THREE.Vector3(2.2, 1.45, 1.2), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 32, fovP: 52 };
+/** the boarding shot: from outboard, looking back at the rail's opening where No. 8 hangs level with the deck */
+const BOARD_CAM = { pos: new THREE.Vector3(-1.4, 1.9, 6.2), at: new THREE.Vector3(0.6, 0.75, 0.3), fov: 38, fovP: 58 };
+/** where they step into the boat: the rail's opening (deck x) */
+const RAIL_GAP: [number, number] = [-0.15, 1.15];
+/** the descent: from the rail looking down the ship's side at No. 8 going down */
+const DOWN_CAM = { pos: new THREE.Vector3(-1.2, 2.3, -0.2), at: new THREE.Vector3(0.4, -4.2, 1.8), fov: 44, fovP: 64 };
+/** the pass insert: camera distance (m) in each aspect */
+const PASS_DIST = { land: 0.24, port: 0.56 };
+/** the gauge close-up: distance in gauge heights */
+const SANK_CAM = { dist: 3.6, distP: 5.6 };
+
+type ShotId = 'reel' | 'ship' | 'lower' | 'split' | 'safer' | 'rail' | 'board' | 'pass' | 'down' | 'sank';
+interface Shot {
+  id: ShotId;
+  t0: number;
+  t1: number;
+}
+
+// ---------------------------------------------------------------- state (built in setup)
+let T: V2Times;
+let shots: Shot[] = [];
+let stock: FilmStock;
+let reelCard: Intertitle;
+let saferCard: Intertitle;
+let ship: Ship;
+let deck: BoatDeck;
+let splitDeck: BoatDeck;
+let shipStage: THREE.Group;
+let deckStage: THREE.Group;
+let splitStage: THREE.Group;
+let passStage: THREE.Group;
+let gauge: AlGauge;
+let pass: PrintedCard;
+let passStamp = 0;
+let sankPanel: THREE.Mesh;
+let sankCanvas: HTMLCanvasElement;
+let sankKey = '';
+let sankAspect = 3.6;
+let splitCaps: { deck: THREE.Mesh; dinghy: THREE.Mesh };
+let dye: THREE.Mesh;
+let divider: THREE.Mesh;
+let dinghy: THREE.Group;
+let people: { millionaire: AlPerson; friend: AlPerson; lady: AlPerson; sailorA: AlPerson; sailorB: AlPerson; loungeA: AlPerson; loungeB: AlPerson };
+
+const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[t < shots[0].t0 ? 0 : shots.length - 1];
+
+/** an in-world caption panel: a black card, a deco keyline, the words as large as the panel allows */
+function captionPanel(w: number, h: number, text: string, id: string, o: { family?: string; italic?: boolean; weight?: number; kicker?: string } = {}) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * 900);
+  c.height = Math.round(h * 900);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#0B0A09';
+  g.fillRect(0, 0, c.width, c.height);
+  const box = drawDecoFrame(g, c.width, c.height, { inset: 0.06, fans: false, color: '#ECE6D6' });
+  g.fillStyle = '#ECE6D6';
+  if (o.kicker) {
+    fillFitted(g, o.kicker, { x: box.x, y: box.y, w: box.w, h: box.h * 0.26 }, { id: `${id}/kicker`, family: 'Big Shoulders Display', weight: 700, maxSize: box.h * 0.22, minSize: 10, maxLines: 1, upper: true, tracking: 0.2, align: 'center', valign: 'middle', padding: 2 });
+    fillFitted(g, text, { x: box.x, y: box.y + box.h * 0.28, w: box.w, h: box.h * 0.72 }, { id, family: o.family ?? 'Fraunces', weight: o.weight ?? 600, italic: o.italic, maxSize: box.h * 0.5, minSize: 12, align: 'center', valign: 'middle', lineHeight: 1.08, padding: box.h * 0.05 });
+  } else fillFitted(g, text, box, { id, family: o.family ?? 'Big Shoulders Display', weight: o.weight ?? 800, italic: o.italic, maxSize: box.h * 0.8, minSize: 12, upper: !o.family, tracking: 0.06, align: 'center', valign: 'middle', padding: box.h * 0.08 });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1), depthTest: false }));
+  m.renderOrder = 20;
+  return m;
+}
+
+/** the split's per-half dye: a full-frame multiply pass (amber left, night blue right) with a soft matte line */
+function dyeQuad() {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uRes: { value: new THREE.Vector2(1920, 1080) }, uA: { value: new THREE.Color(AL.amber) }, uB: { value: new THREE.Color(AL.night) } },
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform vec2 uRes; uniform vec3 uA; uniform vec3 uB;
+      void main(){
+        float x = gl_FragCoord.x / uRes.x;
+        float k = smoothstep(0.497, 0.503, x);
+        // each half takes its dye at its own brightness, as a dye bath does
+        vec3 a = uA / max(max(uA.r, uA.g), uA.b);
+        vec3 b = uB / max(max(uB.r, uB.g), uB.b);
+        gl_FragColor = vec4(mix(a, b, k), 1.0);
+      }`,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.SrcColorFactor,
+  });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+  q.frustumCulled = false;
+  q.renderOrder = 900;
+  return q;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D8322A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const { cin } = ctx;
+    preloadPeople([['millionaire'], ['friend'], ['lady'], ['sailor', 0], ['sailor', 1], ['groom'], ['bride']]);
+    await loadFilmFonts();
+    T = v2Times(ctx);
+    shots = [
+      { id: 'reel', t0: T.start, t1: T.titanic + REEL_HOLD },
+      { id: 'ship', t0: T.titanic + REEL_HOLD, t1: T.lowering - LEAD },
+      { id: 'lower', t0: T.lowering - LEAD, t1: T.why - LEAD },
+      { id: 'split', t0: T.why - LEAD, t1: T.were - LEAD },
+      { id: 'safer', t0: T.were - LEAD, t1: T.said - LEAD },
+      { id: 'rail', t0: T.said - LEAD, t1: T.and - LEAD },
+      { id: 'board', t0: T.and - LEAD, t1: T.pass - LEAD },
+      { id: 'pass', t0: T.pass - LEAD, t1: T.morning + PASS_END },
+      { id: 'down', t0: T.morning + PASS_END, t1: T.seeEnd + DOWN_HOLD },
+      { id: 'sank', t0: T.seeEnd + DOWN_HOLD, t1: T.end + 0.5 },
+    ];
+    stock = new FilmStock(ctx.group, { seed: 12 });
+    reelCard = new Intertitle(ctx.group);
+    saferCard = new Intertitle(ctx.group);
+    // ---- the stages, far apart from each other
+    shipStage = new THREE.Group();
+    shipStage.position.set(0, 0, -9000);
+    deckStage = new THREE.Group();
+    deckStage.position.set(6000, 0, 0);
+    splitStage = new THREE.Group();
+    splitStage.position.set(-6000, 0, 0);
+    passStage = new THREE.Group();
+    passStage.position.set(0, 0, 12000);
+    ctx.group.add(shipStage, deckStage, splitStage, passStage);
+    ship = new Ship(cin);
+    ship.group.scale.setScalar(SHIP_SCALE);
+    shipStage.add(ship.group);
+    // a moonless night: starlight fill from above, a soft light from the camera's side so her white upper works read
+    shipStage.add(new THREE.HemisphereLight(0xffffff, 0x000000, 0.35));
+    const front = new THREE.DirectionalLight(0xffffff, 0.9);
+    front.position.set(-60, 40, 300);
+    shipStage.add(front, front.target);
+    deck = new BoatDeck(cin, { boatNumber: V2.boat8, railGap: RAIL_GAP });
+    deckStage.add(deck.group);
+    // the deck's arc key (high front-left), a rim from the sea side, a little fill
+    const key = new THREE.SpotLight(0xffffff, 140, 40, 0.55, 0.6, 1.4);
+    key.position.set(-6, 7, 6);
+    key.target.position.set(0, 1, -1.5);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.9);
+    rim.position.set(4, 5, 10);
+    deckStage.add(key, key.target, rim, rim.target, new THREE.HemisphereLight(0xffffff, 0x101010, 0.12));
+    // ---- THE GAUGE, ship face, on the deckhouse wall
+    gauge = await AlGauge.create(cin, { face: 'ship', mode: 'film' });
+    deck.gaugePost.add(gauge.group);
+    gauge.set('black', -1, 'SAFER HERE');
+    gauge.set('red', -1, 'TAKING WATER');
+    gauge.ease('red', T.safer - 0.4, T.and, 0.82, { over: 0, settle: 0.6 });
+    gauge.ease('red', T.seeEnd + DOWN_HOLD + 0.1, T.seeEnd + DOWN_HOLD + 0.75, 'SINKING', { over: 0.05 });
+    gauge.tremble('red', T.safer, Infinity, 0.006);
+    // ---- the split: a short stretch of deck (its +x end on the frame's centre line), the dinghy on black water
+    splitDeck = new BoatDeck(cin, { boatNumber: V2.boat8, chairs: true, davits: false, gaugePost: false });
+    splitDeck.group.position.copy(SPLIT.deckAt);
+    splitDeck.group.rotation.y = Math.PI / 2;
+    splitDeck.boat.visible = false;
+    splitStage.add(splitDeck.group);
+    const sk = new THREE.SpotLight(0xffffff, 70, 30, 0.7, 0.7, 1.4);
+    sk.position.set(-1.5, 6, 2);
+    sk.target.position.set(-4, 0.8, -6);
+    splitStage.add(sk, sk.target, new THREE.HemisphereLight(0xffffff, 0x101010, 0.15));
+    {
+      // the dinghy's black water begins at the matte line and runs to the horizon
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: silver(0.04), roughness: 0.1, envMap: cin.envMap, envMapIntensity: 0.03 }));
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(SPLIT.cam.x + 0.02 + 200, 0.0, SPLIT.cam.z - 200 + 0.5);
+      splitStage.add(water);
+      dinghy = new THREE.Group();
+      const b = deck.boat.clone(true);
+      b.position.set(0, 0, 0);
+      b.rotation.set(0, 0, 0);
+      b.scale.setScalar(0.5);
+      dinghy.add(b);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 2.8) }));
+      lamp.position.set(1.6, 0.55, 0);
+      dinghy.add(lamp);
+      const lp = new THREE.PointLight(0xffffff, 1.4, 3.5, 1.8);
+      lp.position.set(1.6, 0.7, 0.2);
+      dinghy.add(lp);
+      splitStage.add(dinghy);
+    }
+    // ---- the people (generic roles; nobody is named)
+    const env = cin.envMap;
+    people = {
+      millionaire: new AlPerson('millionaire', { env }),
+      friend: new AlPerson('friend', { env }),
+      lady: new AlPerson('lady', { env }),
+      sailorA: new AlPerson('sailor', { env, variant: 0 }),
+      sailorB: new AlPerson('sailor', { env, variant: 1 }),
+      loungeA: new AlPerson('groom', { env }),
+      loungeB: new AlPerson('bride', { env }),
+    };
+    deck.group.add(people.millionaire.group, people.friend.group, people.lady.group, people.sailorA.group, people.sailorB.group);
+    splitDeck.group.add(people.loungeA.group, people.loungeB.group);
+    await Promise.all(Object.values(people).map((p) => p.ready));
+    // ---- the pass (D's press) on its own stage, lit like an insert on the copy stand
+    pass = await PrintedCard.create(cin, { id: 'alarm/v2/pass', kind: 'pass', lines: [V2.pass.line, V2.pass.small, V2.pass.serial] }, { mode: 'film' });
+    passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.4, y: 0.55, rot: -0.16, ink: 'red' });
+    passStage.add(pass.group);
+    const pk = new THREE.SpotLight(0xffffff, 1.6, 3, 0.6, 0.7, 1.2);
+    pk.position.set(-0.25, 0.3, 0.6);
+    pk.target.position.set(0, 0, 0);
+    passStage.add(pk, pk.target, new THREE.HemisphereLight(0xffffff, 0x202020, 0.12));
+    // ---- the sank card under the gauge, the split's captions, the dye and the matte line
+    sankCanvas = document.createElement('canvas');
+    const sankTex = new THREE.CanvasTexture(sankCanvas);
+    sankTex.colorSpace = THREE.SRGBColorSpace;
+    sankPanel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: sankTex, color: new THREE.Color(1.1, 1.1, 1.1) }));
+    gauge.group.add(sankPanel);
+    splitCaps = {
+      deck: captionPanel(1.5, 0.36, V2.split.deck, 'alarm/v2/split-deck'),
+      dinghy: captionPanel(1.5, 0.36, V2.split.dinghy, 'alarm/v2/split-dinghy'),
+    };
+    splitStage.add(splitCaps.deck, splitCaps.dinghy);
+    dye = dyeQuad();
+    ctx.group.add(dye);
+    divider = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 3), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    divider.renderOrder = 30;
+    splitStage.add(divider);
   },
-  lyrics: () => ({ ...REEL }),
+
+  prepare(ctx) {
+    reelCard.set(ctx.cin, { style: 'reel', reel: 1, reserve: 0.2 });
+    saferCard.set(ctx.cin, { style: 'dialogue', text: V2.safer.text, sub: V2.safer.sub, reserve: 0.2, id: 'alarm/v2/safer' });
+    // the sank card, drawn at the panel's aspect for this frame's orientation
+    const portrait = ctx.cin.portrait;
+    const key = `${portrait}`;
+    if (key !== sankKey) {
+      sankKey = key;
+      const w = portrait ? 1080 : 1500;
+      const h = portrait ? 620 : 420;
+      sankCanvas.width = w;
+      sankCanvas.height = h;
+      const panel = captionPanel(w / 900, h / 900, SHARED.facts.sank, 'alarm/v2/sank', { kicker: V2.sankKicker });
+      const src = ((panel.material as THREE.MeshBasicMaterial).map as THREE.CanvasTexture).image as HTMLCanvasElement;
+      sankCanvas.getContext('2d')!.drawImage(src, 0, 0, w, h);
+      ((sankPanel.material as THREE.MeshBasicMaterial).map as THREE.Texture).needsUpdate = true;
+      sankAspect = w / h;
+    }
+  },
+
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const shot = shotAt(sub.frameT);
+    const P = cin.portrait;
+    const tf = filmT(sub, 18);
+    // what's on screen (chosen on frameT)
+    shipStage.visible = shot.id === 'ship';
+    deckStage.visible = shot.id === 'lower' || shot.id === 'rail' || shot.id === 'board' || shot.id === 'down' || shot.id === 'sank';
+    splitStage.visible = shot.id === 'split';
+    passStage.visible = shot.id === 'pass';
+    reelCard.mesh.visible = shot.id === 'reel';
+    saferCard.mesh.visible = shot.id === 'safer';
+    dye.visible = shot.id === 'split';
+    sankPanel.visible = shot.id === 'sank';
+    const u = seg(t, shot.t0, shot.t1);
+
+    // ---- the world (pure in t; newsreel subjects on the undercranked clock)
+    ship.update({ list: SHIP_LIST[0] + (SHIP_LIST[1] - SHIP_LIST[0]) * minJerk(seg(tf, T.taking - 0.2, T.water + 0.6)) });
+    let drop = 0;
+    let swing = 0;
+    if (shot.id === 'lower') {
+      const k = seg(tf, T.lowering - 0.05, T.why - 0.1);
+      drop = LOWER_DROP * (k + 0.04 * Math.sin(k * 40));
+      swing = 0.02 * Math.sin(tf * 5.3);
+    } else if (shot.id === 'board' || shot.id === 'rail') {
+      drop = BOARD_DROP;
+      swing = 0.01 * Math.sin(tf * 3.1);
+    } else if (shot.id === 'down' || shot.id === 'sank') {
+      drop = BOARD_DROP + DOWN_DROP * minJerk(seg(tf, shot.t0 - 0.2, shot.t1 + 0.6));
+      swing = 0.02 * Math.sin(tf * 4.1);
+    }
+    deck.update({ boatDrop: drop, boatSwing: swing, boatTilt: shot.id === 'lower' ? 0.03 * Math.sin(tf * 2.2) : 0 });
+    gauge.update(t);
+    const pm = people;
+    const uc = { film: true, frameT: sub.frameT };
+    const W = (v: THREE.Vector3) => deck.group.localToWorld(v);
+    const boatY = 2.85 - DECK.boatHang - drop;
+    pm.millionaire.update(t, { ...uc, visible: shot.id === 'rail', pos: { x: 0.55, y: 0, z: -0.4 }, yaw: 0.55, arms: 'rail', look: W(new THREE.Vector3(0.9, -0.6, 2.4)), lookAmt: 0.55, smile: 0.55 });
+    const step = minJerk(seg(tf, T.and - 0.05, T.glee + 0.1));
+    const inBoat = shot.id === 'down' || shot.id === 'sank';
+    pm.lady.update(t, {
+      ...uc,
+      visible: shot.id === 'board' || shot.id === 'down',
+      pos: inBoat ? { x: 0.5, y: boatY - 0.62, z: DECK.boatOut } : { x: 0.5, y: -0.62 * step + 0.25 * Math.sin(Math.PI * step), z: -0.35 + (DECK.boatOut + 0.35) * step },
+      yaw: inBoat ? Math.PI * 0.85 : 0.2 + 2.2 * step,
+      arms: !inBoat && step < 0.9 ? { hold: 0.5, rest: 0.5 } : 'rest',
+      look: inBoat ? W(new THREE.Vector3(1.6, 1.6, -0.4)) : null,
+    });
+    const waving = seg(tf, T.friend - 0.25, T.friend + 0.1);
+    pm.friend.update(t, {
+      ...uc,
+      visible: shot.id === 'board' || shot.id === 'down',
+      pos: { x: 1.65, y: 0, z: -0.45 },
+      yaw: -0.35,
+      arms: waving > 0 ? { waveBig: waving, rest: 1 - waving } : 'rest',
+      smile: tf > T.glee - 0.2 ? 0.9 : 0.6,
+      look: W(new THREE.Vector3(0.4, boatY, DECK.boatOut)),
+      lookAmt: 0.7,
+    });
+    const crew = shot.id === 'lower' || shot.id === 'board' || shot.id === 'down';
+    pm.sailorA.update(t, { ...uc, visible: crew, pos: { x: -DECK.davitX + 0.55, y: 0, z: -0.55 }, yaw: 0.4, arms: 'hold', look: W(new THREE.Vector3(-DECK.davitX, boatY, DECK.boatOut)) });
+    pm.sailorB.update(t, { ...uc, visible: crew, pos: { x: DECK.davitX + 0.6, y: 0, z: -0.6 }, yaw: -0.5, arms: 'hold', look: W(new THREE.Vector3(DECK.davitX, boatY, DECK.boatOut)) });
+    // the couple strolling the lighted deck (the split's left half)
+    // (split-deck frame: x along the deck, +z outboard toward the matte line; they stroll arm in arm toward the lens)
+    pm.loungeA.update(t, { ...uc, visible: shot.id === 'split', pos: { x: -5.6, y: 0, z: -3.0 }, yaw: -Math.PI / 2 + 0.35, arms: 'present', smile: 0.8 });
+    pm.loungeB.update(t, { ...uc, visible: shot.id === 'split', pos: { x: -5.9, y: 0, z: -3.75 }, yaw: -Math.PI / 2 + 0.75, arms: 'heart', smile: 0.85 });
+    // the dinghy: bobbing on "dinghy", rocking on "might float?"
+    {
+      const sd = Math.max(0, tf - T.dinghy);
+      const sm = Math.max(0, tf - T.might);
+      const bob = 0.05 * Math.sin(tf * 2.2) + (tf > T.dinghy ? 0.12 * Math.exp(-sd * 3) * Math.sin(sd * 9) : 0);
+      const rock = 0.04 * Math.sin(tf * 1.7) + (tf > T.might ? 0.16 * Math.sin(sm * 7) * Math.exp(-sm * 1.6) : 0);
+      const dp = P ? SPLIT.dinghyP : SPLIT.dinghy;
+      dinghy.position.set(dp.x, DINGHY_FLOAT + bob, dp.z);
+      dinghy.rotation.set(rock, 0.18, rock * 0.4);
+    }
+    pass.stamp(passStamp, tf >= T.tomorrow ? 1 : 0);
+
+    // ---- the camera and the shot's print
+    let tint: 'night' | 'none' = 'night';
+    switch (shot.id) {
+      case 'reel':
+        reelCard.shoot(cin, { push: u });
+        break;
+      case 'safer':
+        saferCard.shoot(cin, { push: u * 0.6 });
+        break;
+      case 'ship': {
+        const at = new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, move(t, shot.t0 - 0.4, shot.t1 + 0.6));
+        cin.shot(ship.group.localToWorld(SHIP_CAM.pos.clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 420 * SHIP_SCALE, aperture: 0 });
+        break;
+      }
+      case 'lower': {
+        const at = LOWER_CAM.at.clone().add(new THREE.Vector3(0, -0.6 * u, 0));
+        cin.shot(W(LOWER_CAM.pos.clone()), W(at), { fov: P ? LOWER_CAM.fovP : LOWER_CAM.fov, focus: 12, aperture: 0.01 });
+        break;
+      }
+      case 'split': {
+        tint = 'none';
+        cin.shot(splitStage.localToWorld(SPLIT.cam.clone()), splitStage.localToWorld(SPLIT.look.clone()), { fov: P ? SPLIT.fovP : SPLIT.fov, focus: 5, aperture: 0.004 });
+        // the matte line just in front of the lens; a caption over each half
+        divider.position.copy(SPLIT.cam).add(new THREE.Vector3(0, 0, -0.32));
+        const capY = P ? 0.66 : 0.42;
+        const capX = P ? 0.2 : 0.36;
+        const capS = P ? 0.25 : 0.4;
+        splitCaps.deck.position.copy(SPLIT.cam).add(new THREE.Vector3(-capX, capY, -2));
+        splitCaps.dinghy.position.copy(SPLIT.cam).add(new THREE.Vector3(capX, capY, -2));
+        splitCaps.deck.scale.setScalar(capS);
+        splitCaps.dinghy.scale.setScalar(capS);
+        (dye.material as THREE.ShaderMaterial).uniforms.uRes.value.set(cin.renderer.domElement.width, cin.renderer.domElement.height);
+        break;
+      }
+      case 'rail':
+        cin.shot(W(RAIL_CAM.pos.clone()), W(RAIL_CAM.at.clone()), { fov: P ? RAIL_CAM.fovP : RAIL_CAM.fov, focus: 2.8, aperture: 0.012 });
+        break;
+      case 'board':
+        cin.shot(W(BOARD_CAM.pos.clone()), W(BOARD_CAM.at.clone()), { fov: P ? BOARD_CAM.fovP : BOARD_CAM.fov, focus: 4.6, aperture: 0.01 });
+        break;
+      case 'pass': {
+        const d = (P ? PASS_DIST.port : PASS_DIST.land) * (1 - 0.04 * u);
+        // the ticket sits in the upper part of the frame, clear of the lyric slide
+        const at = passStage.localToWorld(new THREE.Vector3(0, -d * 0.12, 0));
+        cin.shot(at.clone().add(new THREE.Vector3(0, 0, d)), at, { fov: 34, focus: d, aperture: 0 });
+        break;
+      }
+      case 'down': {
+        const at = DOWN_CAM.at.clone().add(new THREE.Vector3(0, -1.2 * u, 0));
+        cin.shot(W(DOWN_CAM.pos.clone()), W(at), { fov: P ? DOWN_CAM.fovP : DOWN_CAM.fov, focus: 6, aperture: 0.006 });
+        break;
+      }
+      case 'sank': {
+        // gauge-local: the camera square to its face, the fact card hung just under it
+        const gH = gauge.size.h;
+        const dist = (P ? SANK_CAM.distP : SANK_CAM.dist) * gH * (1 - 0.02 * u);
+        const ph = P ? gH * 0.62 : gH * 0.42;
+        // aim below the pair's centre so they sit in the upper part of the frame, clear of the lyric slide
+        const cy = -(gH * 0.5 + ph * 0.7) * 0.5 - gH * (P ? 0.55 : 0.32);
+        const G = gauge.group;
+        cin.shot(G.localToWorld(new THREE.Vector3(0, cy, gauge.size.d + dist)), G.localToWorld(new THREE.Vector3(0, cy, gauge.size.d)), { fov: 34, focus: dist, aperture: 0 });
+        sankPanel.scale.set(sankAspect * ph, ph, 1);
+        sankPanel.position.set(0, -gH * 0.5 - ph * 0.58, gauge.size.d + 0.004);
+        break;
+      }
+    }
+    stock.look(cin, sub, { tint, cut: shot.t0, exposure: shot.id === 'ship' ? 1.15 : 1, halation: shot.id === 'ship' ? 1.0 : 0.6 });
+  },
+
+  lyrics: () => ({ ...REEL, place: 'low' }),
 };
 export default section;

@@ -259,6 +259,33 @@ export const B_CH2 = {
 
 // ============================================================== C · V2 (builder C)
 
+/**
+ * V2 (≈71.11 → 87.08): REEL 2 · 1912 · THE UNSINKABLE SHIP, night-blue newsreel. Shots (sections/v2.ts › SHOTS):
+ * the reel card (SHARED.newsreel.reels[1]) · the ship at night, ablaze with light, listing · a lifeboat lowered
+ * on its davits · the split-screen THE LIGHTED DECK / A DINGHY · the millionaire's dialogue title · the
+ * millionaire at the rail beside THE GAUGE (ship face) · the lady stepping into No. 8, her friend waving · the
+ * friend's pass · the boat going down into the dark · THE SHIP SANK BEFORE MORNING. No one in the water, ever.
+ * src: book (Ch. 12: lifeboats No. 6 and No. 8, "We are safer here than in that little boat", "you'll need a
+ * pass"); brief (outside facts: sank early on 15 April 1912). The millionaire and the lady are never named.
+ */
+export const V2 = {
+  /** S3 (75.2–78.8): the split-screen's two captions, one over each half (amber deck · blue dinghy) */
+  split: { deck: 'THE LIGHTED DECK', dinghy: 'A DINGHY' },
+  /** S2 (73.9–75.2): the number painted on the lowered boat's bow (book: Lightoller loading No. 6) */
+  boat6: '6',
+  /** S6–S8: the number on the boat the lady steps into (book: No. 8) */
+  boat8: '8',
+  /** the lifebuoys on the rail (period-true lettering) */
+  buoy: ['TITANIC', 'LIVERPOOL'],
+  /** S4 (≈78.7–79.9): the millionaire's dialogue title (book: "We are safer here than in that little boat") */
+  safer: { text: '“We’re safer here!”', sub: 'a millionaire, at the rail' },
+  /** S7 (≈82.9–84.8): the friend's printed pass (book: "When you get back, you'll need a pass"); the stamp lands on "tomorrow" */
+  pass: { line: 'RE-ADMIT ONE', small: 'to the unsinkable ship', serial: 'BOAT No. 8', stamp: 'TOMORROW MORNING' },
+  /** S9 (≈85.9–87.1): the last card, under the gauge (red on SINKING, black still on SAFER HERE) = SHARED.facts.sank */
+  sankKicker: 'REEL 2 · 1912',
+};
+
+
 // ============================================================== D · V3 + TODAY + BRIDGE (builder D)
 
 /**

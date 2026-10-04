@@ -1,0 +1,449 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { silver } from '../../../heroes/al-film.ts';
+import { lifeboatGeometry } from './c-ship.ts';
+import { V2 } from '../copy.ts';
+import { fillFitted } from '../../../kit/fit.ts';
+
+/**
+ * THE BOAT DECK (v2, builder C): a stretch of the liner's boat deck at human scale (metres), authored in
+ * SILVER for the night newsreel. Deck planking with caulked seams; the white deckhouse wall with its lit
+ * windows, a door and globe lamps on brackets; the rail (teak cap, stanchions, two bars) with lifebuoys
+ * lettered as the ship's were; two curved davits with blocks and falls lowering a clinker lifeboat (its number
+ * painted on the bow, thwarts, oars); steamer chairs; the black hull plating below the rail with portholes; the
+ * dark sea twenty metres down and the stars.
+ *
+ * Frame: origin on the deck at the rail's foot, midway between the davits; +x along the ship (toward the bow),
+ * +z outboard (over the side), +y up. The deck runs inboard to z = −DECK.depth; the deckhouse wall stands there.
+ *
+ *   const deck = new BoatDeck(cin, { boatNumber: V2.boat6 });  group.add(deck.group);
+ *   deck.update({ boatDrop: m (0 = at the davit heads), boatSwing: rad, lamps: 0..1, t })
+ *   deck.boat (the lifeboat group, origin at its gunwale centre), deck.anchors (fixed world-ish points: rail, gauge spot)
+ */
+export const DECK = { length: 22, depth: 6, wallH: 3.1, railH: 1.06, drop: 19.5, davitX: 3.9, boatOut: 1.55, boatHang: 1.25 };
+
+const h1 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+function mat(cin: Cinema, tone: number, o: THREE.MeshStandardMaterialParameters = {}) {
+  return new THREE.MeshStandardMaterial({ color: silver(tone), roughness: 0.6, metalness: 0, envMap: cin.envMap, envMapIntensity: 0.03, ...o });
+}
+
+/** deck planking: long planks with black caulking seams and butt joints, worn grain */
+function planksTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 1024;
+  const g = c.getContext('2d')!;
+  for (let r = 0; r < 16; r++) {
+    const y = r * 64;
+    let x = -h1(r) * 400;
+    while (x < 1024) {
+      const len = 260 + h1(x + r * 9) * 300;
+      const v = 150 + Math.floor(h1(r * 31 + x) * 40);
+      g.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
+      g.fillRect(x, y, len, 64);
+      // grain
+      g.strokeStyle = 'rgba(60,50,40,0.18)';
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        const yy = y + 6 + k * 10 + h1(x + k) * 6;
+        g.moveTo(x, yy);
+        g.bezierCurveTo(x + len * 0.3, yy + 3, x + len * 0.6, yy - 3, x + len, yy + 1);
+        g.stroke();
+      }
+      g.fillStyle = '#141210';
+      g.fillRect(x + len - 3, y, 3, 64);
+      x += len;
+    }
+    g.fillStyle = '#0e0d0c';
+    g.fillRect(0, y + 60, 1024, 4);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** the deckhouse wall: white-painted plating with rivet lines, big lit windows with mullions, a door */
+function wallTextures(len: number) {
+  const W = 2048;
+  const H = 288;
+  const base = document.createElement('canvas');
+  base.width = W;
+  base.height = H;
+  const emis = document.createElement('canvas');
+  emis.width = W;
+  emis.height = H;
+  const b = base.getContext('2d')!;
+  const e = emis.getContext('2d')!;
+  b.fillStyle = '#d6d2c8';
+  b.fillRect(0, 0, W, H);
+  e.fillStyle = '#000';
+  e.fillRect(0, 0, W, H);
+  const pxm = W / len;
+  // plating seams and rivets
+  b.fillStyle = 'rgba(0,0,0,0.16)';
+  for (let x = 0; x < W; x += pxm * 1.8) b.fillRect(x, 0, 2, H);
+  b.fillRect(0, H * 0.33, W, 2);
+  b.fillStyle = 'rgba(0,0,0,0.25)';
+  for (let x = 0; x < W; x += 9) {
+    b.fillRect(x, H * 0.33 - 5, 2, 2);
+    b.fillRect(x, H * 0.95, 2, 2);
+  }
+  // windows: tall, rounded tops, four lights each with mullions; lit warm from inside
+  const n = Math.floor(len / 2.4);
+  for (let i = 0; i < n; i++) {
+    const cx = (i + 0.5) * (W / n);
+    const isDoor = i === Math.floor(n / 2);
+    const w = pxm * (isDoor ? 0.95 : 1.15);
+    const top = H * (isDoor ? 0.18 : 0.22);
+    const bot = H * (isDoor ? 0.98 : 0.72);
+    b.fillStyle = '#2a2826';
+    b.fillRect(cx - w / 2 - 6, top - 6, w + 12, bot - top + 12);
+    b.fillStyle = '#0b0b0b';
+    b.fillRect(cx - w / 2, top, w, bot - top);
+    const lit = isDoor ? 0.8 : 0.85 + 0.15 * h1(i);
+    e.fillStyle = `rgba(255,255,255,${lit})`;
+    e.fillRect(cx - w / 2, top, w, bot - top);
+    // mullions
+    b.fillStyle = '#d6d2c8';
+    e.fillStyle = '#000';
+    for (const f of [0.5]) {
+      b.fillRect(cx - 3, top, 6, bot - top);
+      e.fillRect(cx - 3, top, 6, bot - top);
+      b.fillRect(cx - w / 2, top + (bot - top) * f, w, 6);
+      e.fillRect(cx - w / 2, top + (bot - top) * f, w, 6);
+    }
+    // a curtain half-drawn in some windows (a soft dark edge)
+    if (!isDoor && h1(i * 7) < 0.4) {
+      const g2 = e.createLinearGradient(cx - w / 2, 0, cx - w / 2 + w * 0.4, 0);
+      g2.addColorStop(0, 'rgba(0,0,0,0.85)');
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      e.fillStyle = g2;
+      e.fillRect(cx - w / 2, top, w * 0.4, bot - top);
+    }
+  }
+  const tb = new THREE.CanvasTexture(base);
+  const te = new THREE.CanvasTexture(emis);
+  for (const t of [tb, te]) {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+  }
+  return { map: tb, emissive: te };
+}
+
+/** a lifebuoy's lettering around the ring (the ship's name and port) */
+function buoyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e8e4da';
+  g.fillRect(0, 0, 1024, 128);
+  // four dark quarter bands (the period's red bands, dark on ortho stock)
+  g.fillStyle = '#3a3634';
+  for (let k = 0; k < 4; k++) g.fillRect(k * 256 + 96, 0, 64, 128);
+  g.fillStyle = '#1a1816';
+  const [a, b2] = V2.buoy;
+  // the name and the port between the bands, laid out to fit each gap
+  const word = (t: string, x0: number, x1: number, k: number) =>
+    fillFitted(g, t, { x: x0, y: 8, w: x1 - x0, h: 112 }, { id: `alarm/v2/buoy-${k}`, family: 'Big Shoulders Display', weight: 800, maxSize: 84, minSize: 20, maxLines: 1, align: 'center', valign: 'middle', padding: 4 });
+  word(a, 160, 352, 0);
+  word(b2, 416, 608, 1);
+  word(a, 672, 864, 2);
+  word(b2, 928, 1120 - 96, 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+/** a number painted on the bow (white boat, black figure) */
+function numberTexture(n: string) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  g.clearRect(0, 0, 256, 256);
+  g.fillStyle = '#121110';
+  fillFitted(g, n, { x: 16, y: 16, w: 224, h: 224 }, { id: 'alarm/v2/boat-number', family: 'Big Shoulders Display', weight: 900, maxSize: 220, minSize: 40, maxLines: 1, align: 'center', valign: 'middle', padding: 4 });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** a steamer chair: a slatted reclining back, a seat, a leg rest, wooden frame */
+function steamerChair(m: THREE.Material) {
+  const g = new THREE.Group();
+  const slat = (w: number, l: number, at: THREE.Vector3, rx: number) => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, l), m);
+    s.position.copy(at);
+    s.rotation.x = rx;
+    g.add(s);
+  };
+  slat(0.56, 0.62, new THREE.Vector3(0, 0.62, -0.42), -1.05);
+  slat(0.56, 0.5, new THREE.Vector3(0, 0.36, 0.05), -0.12);
+  slat(0.52, 0.55, new THREE.Vector3(0, 0.3, 0.55), 0.18);
+  for (const sx of [-0.29, 0.29]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 1.5), m);
+    rail.position.set(sx, 0.32, 0.05);
+    rail.rotation.x = 0.1;
+    g.add(rail);
+    for (const z of [-0.55, 0.75]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.04), m);
+      leg.position.set(sx, 0.17, z);
+      g.add(leg);
+    }
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.55), m);
+    arm.position.set(sx * 1.05, 0.55, -0.15);
+    g.add(arm);
+  }
+  return g;
+}
+
+export class BoatDeck {
+  readonly group = new THREE.Group();
+  readonly boat = new THREE.Group();
+  /** the lifeboat's hull mesh (white) and its gunwale */
+  private falls: THREE.Mesh[] = [];
+  private fallTops: THREE.Vector3[] = [];
+  private windows: THREE.MeshStandardMaterial;
+  private lampMat: THREE.MeshBasicMaterial;
+  readonly lights: THREE.PointLight[] = [];
+  readonly chairs: THREE.Group[] = [];
+  /** fixed points (group-local): on the rail's top at x, the gauge's place on the wall */
+  readonly gaugeSpot = new THREE.Vector3(-1.25, 1.42, -1.05);
+  /** the gauge's mounting post (a teak board on a stanchion inboard of the rail, facing +x along the deck) */
+  readonly gaugePost = new THREE.Group();
+  readonly stars: THREE.Points;
+
+  /** railGap: [x0, x1] an opening in the rail (where they step into the boat) */
+  constructor(cin: Cinema, o: { boatNumber?: string; chairs?: boolean; railGap?: [number, number]; davits?: boolean; gaugePost?: boolean } = {}) {
+    const g = this.group;
+    const L = DECK.length;
+    const D = DECK.depth;
+    // ---- the deck
+    const pl = planksTexture();
+    pl.repeat.set(L / 9, D / 9 * 2);
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(L, D), mat(cin, 0.62, { map: pl, roughness: 0.75 }));
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.set(0, 0, -D / 2);
+    deck.receiveShadow = true;
+    g.add(deck);
+    // ---- the deckhouse wall with its windows, and its roof edge
+    const wt = wallTextures(L);
+    this.windows = new THREE.MeshStandardMaterial({ color: silver(0.82), map: wt.map, emissive: new THREE.Color(1, 1, 1), emissiveMap: wt.emissive, emissiveIntensity: 1.6, roughness: 0.55, envMap: cin.envMap, envMapIntensity: 0.03 });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(L, DECK.wallH), this.windows);
+    wall.position.set(0, DECK.wallH / 2, -D);
+    g.add(wall);
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(L, 0.18, 0.9), mat(cin, 0.8));
+    eave.position.set(0, DECK.wallH + 0.09, -D + 0.3);
+    g.add(eave);
+    // ---- globe lamps on brackets along the wall
+    this.lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.1) });
+    for (let i = 0; i < 5; i++) {
+      const x = -L / 2 + 2.2 + i * ((L - 4.4) / 4);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), this.lampMat);
+      lamp.position.set(x, 2.55, -D + 0.32);
+      g.add(lamp);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.3), mat(cin, 0.3));
+      br.position.set(x, 2.68, -D + 0.17);
+      g.add(br);
+      if (i % 2 === 0) {
+        const pt = new THREE.PointLight(0xffffff, 6, 9, 1.6);
+        pt.position.copy(lamp.position).add(new THREE.Vector3(0, -0.05, 0.12));
+        g.add(pt);
+        this.lights.push(pt);
+      }
+    }
+    // ---- the rail: stanchions, two bars, a teak cap; lifebuoys hung on it
+    const railMat = mat(cin, 0.5, { roughness: 0.4 });
+    const teak = mat(cin, 0.34, { roughness: 0.45 });
+    const gap = o.railGap ?? [1e9, 1e9];
+    const runs: [number, number][] = gap[0] < 1e8 ? [[-L / 2, gap[0]], [gap[1], L / 2]] : [[-L / 2, L / 2]];
+    for (let x = -L / 2; x <= L / 2 + 1e-6; x += 1.22) {
+      if (x > gap[0] - 0.05 && x < gap[1] + 0.05) continue;
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, DECK.railH, 8), railMat);
+      s.position.set(x, DECK.railH / 2, 0);
+      g.add(s);
+    }
+    for (const [a, b] of runs) {
+      for (const y of [0.36, 0.7]) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, b - a, 6), railMat);
+        bar.rotation.z = Math.PI / 2;
+        bar.position.set((a + b) / 2, y, 0);
+        g.add(bar);
+      }
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.06, 0.11), teak);
+      cap.position.set((a + b) / 2, DECK.railH, 0);
+      g.add(cap);
+      // a stanchion closes each run at the gap
+      if (gap[0] < 1e8) {
+        const e = a === -L / 2 ? b : a;
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, DECK.railH + 0.04, 8), railMat);
+        s.position.set(e, (DECK.railH + 0.04) / 2, 0);
+        g.add(s);
+      }
+    }
+    const bt = buoyTexture();
+    for (const x of [-7.4, 7.6]) {
+      const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.085, 14, 48), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6, envMap: cin.envMap, envMapIntensity: 0.03 }));
+      buoy.position.set(x, 0.62, 0.11);
+      g.add(buoy);
+    }
+    // ---- the hull side below the rail: black plating, a white sheer strake, portholes
+    const hull = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, DECK.drop + 4), mat(cin, 0.1, { roughness: 0.4 }));
+    hull.position.set(0, -(DECK.drop + 4) / 2, 0.02);
+    hull.rotation.y = 0;
+    g.add(hull);
+    const strake = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, 2.6), mat(cin, 0.74));
+    strake.position.set(0, -1.3, 0.025);
+    g.add(strake);
+    {
+      const geo = new THREE.CircleGeometry(0.2, 12);
+      const n = 3 * 26;
+      const inst = new THREE.InstancedMesh(geo, this.lampMat, n);
+      const M = new THREE.Matrix4();
+      let k = 0;
+      for (let r = 0; r < 3; r++)
+        for (let i = 0; i < 26; i++) {
+          const on = h1(r * 99 + i) < 0.8;
+          M.compose(new THREE.Vector3(-L * 1.4 + i * 2.6 + r * 0.9, -4.2 - r * 2.6, 0.03), new THREE.Quaternion(), new THREE.Vector3(on ? 1 : 1e-4, on ? 1 : 1e-4, 1));
+          inst.setMatrixAt(k++, M);
+        }
+      g.add(inst);
+    }
+    // ---- the davits: curved arms rising at the rail and reaching out over the side, a block at each head
+    const davitMat = mat(cin, 0.55, { roughness: 0.45 });
+    for (const sx of o.davits === false ? [] : [-1, 1]) {
+      const x = sx * DECK.davitX;
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0, -0.25), new THREE.Vector3(x, 1.8, -0.15), new THREE.Vector3(x, 2.9, 0.4), new THREE.Vector3(x, 3.05, DECK.boatOut + 0.05)]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.075, 10), davitMat));
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.5), davitMat);
+      base.position.set(x, 0.12, -0.25);
+      g.add(base);
+      const block = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 14).rotateZ(Math.PI / 2), davitMat);
+      block.position.set(x, 2.92, DECK.boatOut);
+      g.add(block);
+      this.fallTops.push(new THREE.Vector3(x, 2.85, DECK.boatOut));
+      // the falls: rope from the block down to the boat's hook (stretched each frame)
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), mat(cin, 0.72, { roughness: 0.9 }));
+      g.add(rope);
+      this.falls.push(rope);
+    }
+    // ---- the lifeboat: white clinker hull, a dark gunwale, thwarts, oars, its number on the bow
+    {
+      const hullGeo = lifeboatGeometry(8.6, 2.5, 1.05);
+      const bm = mat(cin, 0.86, { roughness: 0.45, side: THREE.DoubleSide });
+      this.boat.add(new THREE.Mesh(hullGeo, bm));
+      const gun = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 64), mat(cin, 0.3));
+      gun.scale.set(4.3, 1.25, 1);
+      gun.rotation.x = Math.PI / 2;
+      gun.position.y = 0.06;
+      this.boat.add(gun);
+      for (let i = -3; i <= 3; i++) {
+        const w = 2.2 * Math.pow(Math.sin(Math.PI * (0.5 + i / 8.6)), 0.62);
+        const th = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, w), mat(cin, 0.6));
+        th.position.set(i * 1.05, -0.32, 0);
+        this.boat.add(th);
+      }
+      for (const z of [-0.5, 0.5]) {
+        const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.2, 6).rotateZ(Math.PI / 2), mat(cin, 0.5));
+        oar.position.set(0, -0.2, z);
+        this.boat.add(oar);
+      }
+      const num = numberTexture(o.boatNumber ?? V2.boat6);
+      for (const side of [1, -1]) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshStandardMaterial({ map: num, transparent: true, roughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.03, polygonOffset: true, polygonOffsetFactor: -2 }));
+        p.position.set(3.3, -0.32, side * 0.86);
+        p.rotation.y = side > 0 ? 0.35 : Math.PI - 0.35;
+        this.boat.add(p);
+      }
+      g.add(this.boat);
+    }
+    // ---- the gauge's post: a teak board on a white stanchion, inboard of the rail, facing forward (+x)
+    if (o.gaugePost !== false) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.9, 12), mat(cin, 0.78, { roughness: 0.5 }));
+      post.position.set(this.gaugeSpot.x - 0.12, 0.95, this.gaugeSpot.z);
+      g.add(post);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.62), mat(cin, 0.34, { roughness: 0.45 }));
+      board.position.set(this.gaugeSpot.x - 0.04, this.gaugeSpot.y, this.gaugeSpot.z);
+      g.add(board);
+      this.gaugePost.position.copy(this.gaugeSpot);
+      this.gaugePost.rotation.y = Math.PI / 2;
+      g.add(this.gaugePost);
+    }
+    // ---- steamer chairs along the wall
+    if (o.chairs !== false) {
+      const wood = mat(cin, 0.5, { roughness: 0.55 });
+      for (const [x, ry] of [
+        [-8.2, 0.25],
+        [-6.9, 0.1],
+        [-5.6, -0.15],
+        [5.2, 0.2],
+        [6.5, -0.1],
+        [7.8, 0.05],
+      ] as const) {
+        const ch = steamerChair(wood);
+        ch.position.set(x, 0, -D + 1.1);
+        ch.rotation.y = Math.PI + ry;
+        g.add(ch);
+        this.chairs.push(ch);
+      }
+    }
+    // ---- the sea far below, and the stars
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), mat(cin, 0.025, { roughness: 0.15 }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -DECK.drop;
+    g.add(sea);
+    {
+      const n = 1800;
+      const p = new Float32Array(n * 3);
+      const c = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const az = h1(i * 3.3) * Math.PI * 2;
+        const el = Math.pow(h1(i * 5.1 + 1), 1.5) * 1.4 - 0.05;
+        const r = 330;
+        p.set([Math.cos(el) * Math.cos(az) * r, Math.sin(el) * r - DECK.drop * 0.5, Math.cos(el) * Math.sin(az) * r], i * 3);
+        const b = 0.3 + 1.5 * Math.pow(h1(i * 11.7), 6);
+        c.set([b, b, b], i * 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      this.stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.0, sizeAttenuation: false, vertexColors: true, depthWrite: false }));
+      this.stars.frustumCulled = false;
+      g.add(this.stars);
+    }
+  }
+
+  /**
+   * pose (pure). boatDrop: metres the boat has been lowered from its stowed height at the davit heads (it hangs
+   * DECK.boatHang below the blocks); boatSwing: its swing (rad) about the falls; boatTilt: its fore-aft tilt
+   */
+  update(o: { boatDrop?: number; boatSwing?: number; boatTilt?: number; lamps?: number } = {}) {
+    const drop = o.boatDrop ?? 0;
+    const y = (this.fallTops[0]?.y ?? 2.85) - DECK.boatHang - drop;
+    this.boat.position.set(0, y, DECK.boatOut);
+    this.boat.rotation.set(o.boatSwing ?? 0, 0, o.boatTilt ?? 0);
+    this.boat.updateMatrix();
+    // the falls run from the blocks to the boat's hooks (fore and aft, on the boat's centre line)
+    this.falls.forEach((rope, i) => {
+      if (!this.fallTops[i]) return;
+      const top = this.fallTops[i];
+      const hook = new THREE.Vector3(top.x * 0.92, 0.25, 0).applyMatrix4(this.boat.matrix);
+      const d = hook.clone().sub(top);
+      rope.position.copy(top).add(hook).multiplyScalar(0.5);
+      rope.scale.set(1, Math.max(0.01, d.length()), 1);
+      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    });
+    const lm = o.lamps ?? 1;
+    this.windows.emissiveIntensity = 1.6 * lm;
+    this.lampMat.color.setScalar(2.2 * lm);
+    for (const l of this.lights) l.intensity = 6 * lm;
+  }
+}
