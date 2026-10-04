@@ -300,9 +300,9 @@ const section: CinemaSection = {
         const vfov = P ? 58 : 30;
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
         // 16:9: the card fills CARD_FILL of the height; 9:16: it fills 80% of the width
-        const d = P ? cardW / 0.8 / (2 * tanH * ctx.cin.aspect) : cardH / CARD_FILL / (2 * tanH);
+        const d = P ? cardW / 0.74 / (2 * tanH * ctx.cin.aspect) : cardH / CARD_FILL / (2 * tanH);
         const k = u(shot.t0, shot.t1);
-        const cx = KP.card[0] + (P ? -0.6 : -2.2);
+        const cx = KP.card[0] + (P ? -1.5 : -2.2);
         pos = over(R3, cx, KP.card[1], cardH * 0.56, d * (1.05 - 0.05 * k));
         tgt = over(R3, cx, KP.card[1], cardH * 0.5 + (P ? 0.6 : 1.4));
         focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
