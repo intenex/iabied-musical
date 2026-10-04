@@ -9,7 +9,7 @@ import { clamp01, shake } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { TownPlate, townFolk } from './a-town.ts';
-import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse } from './intro-art.ts';
+import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse, paintMarbled, drawMarbledVeins } from './intro-art.ts';
 
 /**
  * INTRO (0 → 18.09; builder A). The sister tells it (spoken, the book's own letterpress on a slip):
@@ -39,8 +39,9 @@ const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 
 const SEAL = { after: 0.08, kick: 0.22 };
 /** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s) */
 const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08 };
-/** the reader's note under the town writes itself from just before "with them" over this long (s) */
-const NOTE = { lead: 0.25, dur: 1.3 };
+/** the reader's note under the town writes itself after the line, while the camera holds on it (start after
+ *  "them", duration); the camera reaches it NOTE.move s before it starts and leaves NOTE.hold s after it ends */
+const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
 /** the lyric slip's size (the director: ~0.7 of the default) */
 const SLIP_SCALE = 0.7;
 
@@ -71,7 +72,7 @@ export const lerpCam = (a: Cam, b: Cam, u: number): Cam => ({ pos: a.pos.clone()
 function cams(portrait: boolean) {
   const pf = portrait ? 1.5 : 1;
   // in 16:9 the broadside sits left of centre so the spoken slip can sit on the page margin to its right
-  const off = (v: THREE.Vector3) => v.clone().add(new THREE.Vector3(portrait ? 0 : 2.8, 0, 0));
+  const off = (v: THREE.Vector3) => v.clone().add(new THREE.Vector3(portrait ? 0 : 3.6, 0, 0));
   return {
     desk: { pos: view(P.deskTgt, portrait ? 120 : 92, 40, 8), tgt: P.deskTgt, fov: 32, ap: 0.08 },
     cover: { pos: view(P.titleMid, portrait ? 66 : 50, 52, 6), tgt: P.titleMid, fov: 34, ap: 0.08 },
@@ -85,7 +86,7 @@ function cams(portrait: boolean) {
     full: { pos: view(P.bsFull, portrait ? 46 : 40, 66, 0), tgt: off(P.bsFull), fov: 34 * pf, ap: 0.04 },
     turn2: { pos: view(P.spread, portrait ? 100 : 74, 60, 0), tgt: P.spread, fov: 34, ap: 0.05 },
     town: { pos: view(P.townMid, portrait ? 92 : 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
-    note: { pos: view(P.noteTgt, portrait ? 48 : 40, 50, -6), tgt: P.noteTgt, fov: 34, ap: 0.06 },
+    note: { pos: view(P.noteTgt, portrait ? 40 : 30, 62, -4), tgt: P.noteTgt.clone().add(new THREE.Vector3(portrait ? 0 : 3.0, 0, -2.6)), fov: 34, ap: 0.04 },
     workshop: { pos: view(P.workshop, portrait ? 32 : 26, 30, -14), tgt: P.workshop, fov: 34, ap: 0.08 },
   } satisfies Record<string, Cam>;
 }
@@ -113,9 +114,10 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   if (ft < turn2 - 0.05) return lerpCam(C.ruleEnd, C.full, seg(T.hangs + 0.1, turn2 - 0.05));
   if (ft < turn2 + TURN2.dur) return lerpCam(C.full, C.turn2, seg(turn2 - 0.05, turn2 + TURN2.dur));
   const land = turn2 + TURN2.dur;
-  if (ft < T.them) return lerpCam(C.turn2, C.town, seg(land - 0.1, T.them));
-  if (ft < T.themEnd + 1.0) return lerpCam(C.town, C.note, seg(T.them - 0.1, T.themEnd + 0.6));
-  return lerpCam(C.note, C.workshop, seg(T.themEnd + 1.0, v1));
+  const n0 = T.themEnd + NOTE.after, n1 = n0 + NOTE.dur + NOTE.hold;
+  if (ft < n0 - NOTE.move) return lerpCam(C.turn2, C.town, seg(land - 0.1, land + 0.6));
+  if (ft < n1) return lerpCam(C.town, C.note, seg(n0 - NOTE.move, n0));
+  return lerpCam(C.note, C.workshop, seg(n1, v1));
 }
 
 const section: CinemaSection = {
@@ -128,6 +130,9 @@ const section: CinemaSection = {
 
     // 1. the title (the inside of the front cover faces the engraved title page)
     const title = book.spread('title');
+    const MB = { x0: -10.4, y0: -15.4, x1: 10.0, y1: 15.4 };
+    title.left.paint((c, S) => paintMarbled(c, S, MB, 3));
+    title.left.draw((c, S) => drawMarbledVeins(c, S, MB, 3));
     title.right.draw((c, S) => drawTitlePage(c, S));
     title.right.paint((c, S) => paintTitlePage(c, S));
     title.right.plate(TITLE_PLATE);
@@ -182,7 +187,7 @@ const section: CinemaSection = {
     // 3. the town (its folds and its people rise as the leaf lands); a reader's note under the plate
     town = TownPlate.build(book, 'town', { flap: true });
     folk = townFolk(book, town);
-    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: T.them - NOTE.lead, t1: T.them - NOTE.lead + NOTE.dur, size: 0.56, lines: 1 });
+    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: T.themEnd + NOTE.after, t1: T.themEnd + NOTE.after + NOTE.dur, size: 0.56, lines: 1 });
 
     book.schedule([
       { t: -1e9, show: 'title' },
@@ -202,7 +207,7 @@ const section: CinemaSection = {
     P.bsPrize = R(0, bsy + 2.6);
     P.bsRule = R(RULE_BOX.x + RULE_BOX.w / 2, bsy + RULE_BOX.y - RULE_BOX.h / 2 - 0.3);
     P.bsFull = R(0, bsy);
-    P.noteTgt = R(1.0, -7.0);
+    P.noteTgt = R(0.0, -12.6);
     P.townMid = new THREE.Vector3(0, 2.5, 1.5);
     P.workshop = town.point('workshop', 0.5);
   },
@@ -250,7 +255,8 @@ const section: CinemaSection = {
     // in its close shots (16:9: on the page margin to its right), below it in 9:16
     if (t < T.whoever - TURN1.lead) return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
     if (t < T.whole - TURN2.lead + 0.3) return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 } : { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
-    return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
+    // the town: on the desk below the book (16:9), above the page in 9:16
+    return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.08 } : { ...BOOK, scale: SLIP_SCALE, place: 0.93 };
   },
 };
 export default section;

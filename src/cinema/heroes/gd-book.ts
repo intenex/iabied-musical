@@ -305,6 +305,10 @@ const PAPER_FRAG_PARS = /* glsl */ `
   uniform sampler2D tGdInk;
   uniform sampler2D tGdWash;
   uniform sampler2D tGdCut;
+  uniform sampler2D tGdNote;
+  uniform float uGdHasNote;
+  uniform float uGdNoteRev[8];
+  uniform float uGdNoteInk[8];
   uniform float uGdHasInk;
   uniform float uGdHasWash;
   uniform float uGdHasCut;
@@ -369,6 +373,23 @@ const PAPER_FRAG_MAP = /* glsl */ `
     gdCol = mix(gdCol, vec3(${GOLD_RGB.join(', ')}), gdGold);
     gdInkAmt = max(kk.r, kk.g);
   }
+  // a reader's notes, written into the paper in iron-gall ink, revealed as the pen goes (R ink, G order, B which note)
+  if (uGdHasNote > 0.5) {
+    vec3 nt = texture2D(tGdNote, vGdUv).rgb;
+    if (nt.r > 0.004) {
+      int ni = int(clamp(floor(nt.b * 8.0), 0.0, 7.0));
+      float rev = 0.0, inkKind = 0.0;
+      for (int i = 0; i < 8; i++) if (i == ni) { rev = uGdNoteRev[i]; inkKind = uGdNoteInk[i]; }
+      // 0 iron-gall brown, 1 black, 2 red
+      vec3 nInk = inkKind < 0.5 ? vec3(0.048, 0.027, 0.015) : inkKind < 1.5 ? vec3(${INK_RGB.join(', ')}) : vec3(${RED_RGB.join(', ')});
+      float wrote = 1.0 - smoothstep(rev - 0.012, rev + 0.002, nt.g);
+      float fresh = rev < 0.999 ? exp(-max(0.0, rev - nt.g) * 40.0) * step(nt.g, rev) : 0.0;
+      float tooth = vnoise(vec3(gdP * 120.0, 11.0));
+      float k = clamp(nt.r * wrote * (0.9 + 0.15 * tooth), 0.0, 1.0);
+      gdCol = mix(gdCol, nInk * (1.0 - 0.3 * fresh), k);
+      gdInkAmt = max(gdInkAmt, k * 0.7);
+    }
+  }
   diffuseColor.rgb = gdCol;
 `;
 
@@ -423,6 +444,10 @@ export function gdPaperMaterial(o: PaperOpts) {
     tGdInk: { value: o.ink ?? null },
     tGdWash: { value: o.wash ?? null },
     tGdCut: { value: o.cut ?? null },
+    tGdNote: { value: null as THREE.Texture | null },
+    uGdHasNote: { value: 0 },
+    uGdNoteRev: { value: [0, 0, 0, 0, 0, 0, 0, 0] },
+    uGdNoteInk: { value: [0, 0, 0, 0, 0, 0, 0, 0] },
     uGdHasInk: { value: o.ink ? 1 : 0 },
     uGdHasWash: { value: o.wash ? 1 : 0 },
     uGdHasCut: { value: o.cut ? 1 : 0 },
@@ -734,19 +759,38 @@ export class GdPage {
   }
   /**
    * A marginal note that WRITES ITSELF between t0 and t1 (song s): a reader's hand in brown iron-gall ink
-   * (o.hand, default) or the book's printed italic side-note (o.hand = false; it is simply there, t0 ignored).
-   * A leading '☞' is drawn as an engraved/pen manicule. Box in page cm (x, y = top-left). The book updates it.
+   * (o.hand, default) or the book's printed italic side-note (o.hand = false: printed into the page's ink, simply
+   * there). A leading '☞' is drawn as a pen manicule. Box in page cm (x, y = top-left). Hand notes are written into
+   * the page itself (its own note texture: the ink, the order the pen made it, which note), so they lie in the paper,
+   * follow its curve, light and page turns; the book reveals them. Up to 8 hand notes a page.
    */
   note(text: string, box: FitBox, o: { t0?: number; t1?: number; hand?: boolean; size?: number; align?: 'left' | 'center' | 'right'; lines?: number; ink?: 'black' | 'red' | 'brown'; id?: string } = {}) {
     const hand = o.hand ?? true;
-    const px = Math.max(110, this.S.px * 1.4);
-    const [cv, c] = mkCanvas(box.w * px, box.h * px);
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, cv.width, cv.height);
+    const idx = this.notes.length;
+    if (hand && idx >= 8) return { reveal: () => 1 };
+    const S = this.S;
+    let c: CanvasRenderingContext2D;
+    if (hand) {
+      if (!this.noteCanvas) {
+        const [cv, cx] = mkCanvas(this.ink.width, this.ink.height);
+        cx.fillStyle = '#000';
+        cx.fillRect(0, 0, cv.width, cv.height);
+        this.noteCanvas = cv;
+        this.noteTex = mkTexture(cv, false);
+        for (const m of [this.material, this.backMaterial]) {
+          const U = m.userData.gd;
+          U.tGdNote.value = this.noteTex;
+          U.uGdHasNote.value = 1;
+        }
+      }
+      c = this.noteCanvas.getContext('2d')!;
+    } else c = this.ictx;
+    c.save();
     let body = text;
     const mani = body.startsWith('☞');
     if (mani) body = body.slice(1).trim();
-    const sizePx = (o.size ?? 0.5) * px / 0.7;
+    const bx = S.x(box.x), by = S.y(box.y), bw = S.s(box.w), bh = S.s(box.h);
+    const sizePx = S.s(o.size ?? 0.5) / 0.7;
     const maniW = mani ? sizePx * 1.25 : 0;
     const fo: FitOptions = {
       id: o.id ?? `gold/note/${this.name}/${body.slice(0, 18)}`,
@@ -754,28 +798,33 @@ export class GdPage {
       weight: hand ? 560 : 440,
       italic: true,
       maxSize: sizePx,
-      minSize: px * 0.14,
+      minSize: S.s(0.14),
       align: o.align ?? 'left',
       valign: 'top',
       maxLines: o.lines,
       padding: 2,
       lineHeight: 1.12,
     };
-    const r = fitText(c, body, { x: maniW, y: 0, w: cv.width - maniW, h: cv.height }, fo);
+    const r = fitText(c, body, { x: bx + maniW, y: by, w: bw - maniW, h: bh }, fo);
     const n = Math.max(1, r.lines.length);
-    // the writing order (G): each line in turn, left to right; the manicule first
     c.globalCompositeOperation = 'lighter';
-    r.lines.forEach((ln, i) => {
-      const x0 = mani && i === 0 ? 0 : ln.x;
-      const g = c.createLinearGradient(x0, 0, ln.x + ln.w, 0);
-      const a = (i + (mani && i === 0 ? 0 : 0.02)) / n, b = (i + 1) / n;
-      g.addColorStop(0, `rgb(0,${Math.round(a * 255)},0)`);
-      g.addColorStop(1, `rgb(0,${Math.round(b * 255)},0)`);
-      c.fillStyle = g;
-      c.fillRect(x0, ln.y - r.size * 1.0, ln.x + ln.w - x0 + r.size * 0.2, r.size * 1.35);
-    });
-    // the ink (R): letter by letter, a hand's small wobble and pressure
-    c.fillStyle = '#ff0000';
+    if (hand) {
+      // which note (B) over its box, and the writing order (G): each line in turn, left to right, the manicule first
+      c.fillStyle = `rgb(0,0,${Math.round(((idx + 0.5) / 8) * 255)})`;
+      c.fillRect(bx, by, bw, bh);
+      r.lines.forEach((ln, i) => {
+        const x0 = mani && i === 0 ? bx : ln.x;
+        const g = c.createLinearGradient(x0, 0, ln.x + ln.w, 0);
+        const a = (i + (mani && i === 0 ? 0 : 0.02)) / n, b2 = (i + 1) / n;
+        g.addColorStop(0, `rgb(0,${Math.round(a * 255)},0)`);
+        g.addColorStop(1, `rgb(0,${Math.round(b2 * 255)},0)`);
+        c.fillStyle = g;
+        c.fillRect(x0, ln.y - r.size * 1.0, ln.x + ln.w - x0 + r.size * 0.2, r.size * 1.35);
+      });
+    }
+    // the ink (R; or the page's black ink for a printed side-note): letter by letter, a hand's wobble and pressure
+    const inkCol = hand ? '#ff0000' : o.ink === 'red' ? INKC.red : INKC.black;
+    c.fillStyle = inkCol;
     c.font = r.font;
     let k = 0;
     for (const ln of r.lines) {
@@ -784,7 +833,7 @@ export class GdPage {
         const wch = c.measureText(ch).width;
         if (hand) {
           c.save();
-          c.globalAlpha = 0.8 + 0.2 * h2(k, 3);
+          c.globalAlpha = 0.82 + 0.18 * h2(k, 3);
           c.translate(x, ln.y + (h2(k, 1) - 0.5) * r.size * 0.05);
           c.rotate((h2(k, 2) - 0.5) * 0.06);
           c.fillText(ch, 0, 0);
@@ -794,41 +843,30 @@ export class GdPage {
         k++;
       }
     }
-    if (mani && r.lines[0]) drawManicule(c, 0, r.lines[0].y - r.size * 0.62, maniW * 0.9, '#ff0000', hand);
-    const tex = mkTexture(cv, false);
-    const ink = o.ink ?? (hand ? 'brown' : 'black');
-    const col = ink === 'brown' ? [0.05, 0.028, 0.016] : ink === 'red' ? RED_RGB : INK_RGB;
-    const uRev = { value: hand ? 0 : 1 };
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col[0], col[1], col[2]), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.tNote = { value: tex };
-      sh.uniforms.uReveal = uRev;
-      sh.vertexShader = 'varying vec2 vNoteUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvNoteUv = uv;');
-      sh.fragmentShader = 'uniform sampler2D tNote; uniform float uReveal; varying vec2 vNoteUv;\n' + sh.fragmentShader.replace(
-        '#include <map_fragment>',
-        `vec4 nt = texture2D(tNote, vNoteUv);
-         float wrote = 1.0 - smoothstep(uReveal - 0.012, uReveal + 0.002, nt.g);
-         diffuseColor.a *= nt.r * wrote;
-         // fresh ink is a little darker and wetter just behind the pen
-         float fresh = exp(-max(0.0, uReveal - nt.g) * 40.0) * step(nt.g, uReveal) * (uReveal < 0.999 ? 1.0 : 0.0);
-         diffuseColor.rgb *= 1.0 - 0.35 * fresh;`,
-      );
-    };
-    mat.customProgramCacheKey = () => 'gd-note';
-    const g = this.mount(box.x + box.w / 2, box.y - box.h / 2, 0.006);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.h), mat);
-    mesh.receiveShadow = true;
-    mesh.renderOrder = 2;
-    g.add(mesh);
+    if (mani && r.lines[0]) drawManicule(c, bx, r.lines[0].y - r.size * 0.62, maniW * 0.9, inkCol, hand);
+    c.restore();
+    if (!hand) {
+      this.inkTex.needsUpdate = true;
+      return { reveal: () => 1 };
+    }
+    this.noteTex!.needsUpdate = true;
+    const kind = o.ink === 'black' ? 1 : o.ink === 'red' ? 2 : 0;
+    for (const m of [this.material, this.backMaterial]) (m.userData.gd.uGdNoteInk.value as number[])[idx] = kind;
     const t0 = o.t0 ?? -1e9, t1 = o.t1 ?? t0 + 1.2;
-    this.notes.push({ uRev, t0, t1, hand });
-    return { mesh, group: g, reveal: (t: number) => (hand ? clamp01((t - t0) / Math.max(0.01, t1 - t0)) : 1) };
+    this.notes.push({ t0, t1 });
+    return { reveal: (t: number) => clamp01((t - t0) / Math.max(0.01, t1 - t0)) };
   }
   /** pose the notes' writing at t (the book calls this) */
   updateNotes(t: number) {
-    for (const n of this.notes) n.uRev.value = n.hand ? clamp01((t - n.t0) / Math.max(0.01, n.t1 - n.t0)) * 1.0 : 1;
+    if (!this.notes.length) return;
+    for (const m of [this.material, this.backMaterial]) {
+      const rv = m.userData.gd.uGdNoteRev.value as number[];
+      this.notes.forEach((nt, i) => (rv[i] = clamp01((t - nt.t0) / Math.max(0.01, nt.t1 - nt.t0))));
+    }
   }
-  readonly notes: { uRev: { value: number }; t0: number; t1: number; hand: boolean }[] = [];
+  readonly notes: { t0: number; t1: number }[] = [];
+  private noteCanvas: HTMLCanvasElement | null = null;
+  private noteTex: THREE.CanvasTexture | null = null;
 
   /** after drawing in prepare(): re-upload */
   commit() {
@@ -1363,7 +1401,7 @@ export class GdBook {
     candle.position.y = 3.1 + candleH / 2;
     candle.castShadow = false;
     stick.add(candle);
-    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.9 }));
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), this.envMat(new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.9 }), 0.02));
     wick.position.y = 3.1 + candleH + 0.3;
     stick.add(wick);
     this.group.add(stick);

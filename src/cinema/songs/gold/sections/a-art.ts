@@ -549,4 +549,40 @@ export function ground(c: CanvasRenderingContext2D, S: Scale, pts: P[], tone = 0
   stipple(c, S, pathCm(S, pts), { box: bboxOf(pts), gap: 0.075, r: 0.022, tone: (x, y) => Math.min(1, tone * 1.8 * (0.6 + 0.8 * vnoise2(x * 0.8, y * 0.8, seed))), seed });
 }
 
+/**
+ * Ashlar masonry as an engraver cuts it: courses of dressed blocks of varying length, each hatched in its own tone
+ * (horizontal strokes, closer in the darker stones), a light chamfer on its upper-left edges and a dark one on its
+ * lower-right, the joints between as fine double lines. box in cm; o.course = course height.
+ */
+export function ashlar(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, o: { course?: number; tone?: number; seed?: number; skip?: (x: number, y: number) => boolean } = {}) {
+  const ch = o.course ?? 1.15;
+  const t0 = o.tone ?? 0.32;
+  let row = 0;
+  for (let y = box.y0; y < box.y1 - 0.05; y += ch, row++) {
+    const yt = Math.min(box.y1, y + ch);
+    let x = box.x0 - (row % 2 ? 0.0 : 0.9);
+    let k = 0;
+    while (x < box.x1) {
+      const L = 1.3 + 1.6 * h2(row * 31 + k, o.seed ?? 0);
+      const xa = Math.max(box.x0, x), xb = Math.min(box.x1, x + L);
+      x += L;
+      k++;
+      if (xb - xa < 0.15) continue;
+      if (o.skip && o.skip((xa + xb) / 2, (y + yt) / 2)) continue;
+      const g = 0.035;
+      const blk = rectPts(xa + g, y + g, xb - g, yt - g);
+      const tone = t0 * (0.7 + 0.6 * h2(row * 17 + k, (o.seed ?? 0) + 3));
+      hatch(c, S, pathCm(S, blk), { box: bboxOf(blk), gap: 0.07, angle: 0, tone: (xx, yy) => Math.min(1, tone + 0.25 * Math.max(0, (xx - xb + 0.35) / 0.35) + 0.2 * Math.max(0, (y + 0.3 - yy) / 0.3)), cross: 0.62, jitter: 0.012 });
+      // chamfers: dark lower-right edges, a fine light line upper-left (left as paper)
+      burin(c, S, [[xa + g, y + g], [xb - g, y + g], [xb - g, yt - g]], 0.045, { taper: 0.04 });
+      burin(c, S, [[xa + g, y + g], [xa + g, yt - g], [xb - g, yt - g]], 0.012, { taper: 0.1 });
+      // a few chisel marks and pits
+      for (let m = 0; m < 3; m++) {
+        const px = xa + (xb - xa) * h2(row + m, k + 7), py = y + ch * h2(row + m, k + 9);
+        burin(c, S, [[px, py], [px + 0.12, py + 0.02]], 0.02, { taper: 0.4 });
+      }
+    }
+  }
+}
+
 export { INKC };

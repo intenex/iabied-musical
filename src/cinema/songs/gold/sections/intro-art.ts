@@ -4,7 +4,7 @@ import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, washPath, s
 import { fitText, fontString } from '../../../kit/fit.ts';
 import { SHARED, A_INTRO, A_BOOK } from '../copy.ts';
 import { GD } from '../palette.ts';
-import { PIG } from './a-art.ts';
+import { PIG, ashlar } from './a-art.ts';
 
 /**
  * THE INTRO'S PLATES AND PAGES (builder A). Everything draws in page cm through a Scale (gd-book's page.draw /
@@ -33,9 +33,48 @@ export function sunSign(c: CanvasRenderingContext2D, S: Scale, x: number, y: num
 }
 /** ♄ Saturn = lead (a cross above a sickle) */
 export function saturnSign(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, r: number, w = 0.05) {
-  burin(c, S, [[x - r * 0.1, y + r], [x - r * 0.1, y - r * 0.2]], w, { taper: 0.05 });
-  burin(c, S, [[x - r * 0.45, y + r * 0.62], [x + r * 0.25, y + r * 0.62]], w, { taper: 0.05 });
-  burin(c, S, smooth([[x - r * 0.1, y + r * 0.1], [x + r * 0.42, y + r * 0.3], [x + r * 0.5, y - r * 0.2], [x + r * 0.25, y - r * 0.7], [x + r * 0.5, y - r * 0.95]], false, 6), w, { taper: 0.15 });
+  // a tall stroke crossed near its top, an 'h'-shoulder springing from its middle and ending in a little hook
+  burin(c, S, [[x - r * 0.28, y + r * 1.0], [x - r * 0.28, y - r * 0.62]], w, { taper: 0.04 });
+  burin(c, S, [[x - r * 0.62, y + r * 0.62], [x + r * 0.06, y + r * 0.62]], w, { taper: 0.04 });
+  burin(c, S, smooth([[x - r * 0.28, y + r * 0.02], [x + r * 0.05, y + r * 0.3], [x + r * 0.36, y + r * 0.16], [x + r * 0.4, y - r * 0.3], [x + r * 0.22, y - r * 0.72], [x + r * 0.36, y - r * 0.98], [x + r * 0.56, y - r * 0.9]], false, 6), w, { taper: 0.12 });
+}
+
+/** a marbled paper (the pastedown inside a cover): combed bands of red, blue and ochre with black veins (the wash) */
+export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
+  const cols = ['#B5452D', '#3D6FB0', '#D6A940', '#2E5F8A', '#C9765A', '#E1C27A'];
+  const N = 220;
+  const dx = (box.x1 - box.x0) / N;
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < 160; j++) {
+      const x = box.x0 + i * dx, y = box.y0 + (j / 160) * (box.y1 - box.y0);
+      // a nonpareil comb: stripes along y, dragged by a wave and a slow turbulence
+      const warp = 0.9 * Math.sin(y * 1.6 + vnoise2(x * 0.2, y * 0.2, seed) * 4) + 1.4 * vnoise2(x * 0.15, y * 0.35, seed + 3);
+      const band = Math.floor((x + warp) / 0.55);
+      const col = cols[((band % cols.length) + cols.length) % cols.length];
+      c.fillStyle = col;
+      c.globalAlpha = 0.8;
+      c.fillRect(S.x(x), S.y(y + (box.y1 - box.y0) / 160), S.s(dx) + 1, S.s((box.y1 - box.y0) / 160) + 1);
+    }
+  }
+  c.globalAlpha = 1;
+}
+/** the marbling's dark veins (ink) */
+export function drawMarbledVeins(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
+  for (let k = 0; k < 60; k++) {
+    const pts: P[] = [];
+    const x0 = box.x0 + ((k + 0.5) / 60) * (box.x1 - box.x0);
+    for (let y = box.y0; y <= box.y1; y += 0.15) {
+      const warp = 0.9 * Math.sin(y * 1.6 + vnoise2(x0 * 0.2, y * 0.2, seed) * 4) + 1.4 * vnoise2(x0 * 0.15, y * 0.35, seed + 3);
+      pts.push([x0 - warp * 0.3, y]);
+    }
+    burin(c, S, pts, 0.018 + 0.015 * h2(k, 1), { taper: 0.02 });
+  }
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.strokeStyle = '#000';
+  c.lineWidth = S.s(0.08);
+  c.strokeRect(S.x(box.x0), S.y(box.y1), S.s(box.x1 - box.x0), S.s(box.y1 - box.y0));
+  c.restore();
 }
 
 // ---------------------------------------------------------------- justified paragraphs
@@ -113,7 +152,7 @@ function column(c: CanvasRenderingContext2D, S: Scale, x: number, y0: number, y1
   const shaft = rectPts(x - r, y0, x + r, y1);
   hatch(c, S, pathCm(S, shaft), { box: bboxOf(shaft), gap: 0.055, angle: Math.PI / 2, tone: (xx) => {
     const u = (xx - x) / r;
-    return Math.max(0, Math.min(1, 0.12 + 0.75 * (u * 0.5 + 0.5) ** 1.6 + 0.25 * Math.max(0, -u - 0.8) * 5));
+    return Math.max(0, Math.min(1, 0.2 + 0.8 * (u * 0.5 + 0.5) ** 1.4 + 0.3 * Math.max(0, -u - 0.75) * 5));
   }, cross: 0.6 });
   // flutes
   for (let k = -3; k <= 3; k++) {
@@ -145,16 +184,17 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   borderRules(c, S, TP, { w: 0.08, gap: 0.22 });
   // the ground: a paved floor in perspective under the arch
   const floor: P[] = [[TP.x0 + 0.4, TP.y0 + 0.4], [TP.x1 - 0.4, TP.y0 + 0.4], [TP.x1 - 0.4, -8.2], [TP.x0 + 0.4, -8.2]];
-  hatch(c, S, pathCm(S, floor), { box: bboxOf(floor), gap: 0.07, angle: 0, tone: () => 0.18, cross: 2, third: 2 });
+  hatch(c, S, pathCm(S, floor), { box: bboxOf(floor), gap: 0.06, angle: 0, tone: (x, y) => 0.32 + 0.25 * Math.max(0, (y + 9) / 4.6), cross: 0.55, third: 2 });
+  for (let x = -9; x <= 9; x += 1.5) burin(c, S, [[x * 0.55, -8.2], [x, TP.y0 + 0.4]], 0.02, { taper: 0 });
   // the back wall between the columns: a niche of stone, dark at its edges
   const niche: P[] = [[-6.3, -8.2], [6.3, -8.2], [6.3, 7.5], [-6.3, 7.5]];
-  hatch(c, S, pathCm(S, niche), { box: bboxOf(niche), gap: 0.06, angle: 0, tone: (x, y) => 0.22 + 0.4 * Math.abs(x / 6.3) ** 3 + 0.15 * Math.max(0, (y - 5) / 2.5), cross: 0.55 });
+  hatch(c, S, pathCm(S, niche), { box: bboxOf(niche), gap: 0.055, angle: 0, tone: (x, y) => 0.42 + 0.45 * Math.abs(x / 6.3) ** 3 + 0.2 * Math.max(0, (y - 5) / 2.5), cross: 0.5 });
   for (let y = -7.8; y < 7.5; y += 0.6) burin(c, S, [[-6.3, y], [6.3, y]], 0.015, { taper: 0 });
   // plinths with their signs: LEAD ♄ and GOLD ☉
   for (const s of [-1, 1]) {
     const px = s * 7.45;
     const pl = rectPts(px - 1.45, -11.9, px + 1.45, -7.4);
-    hatch(c, S, pathCm(S, pl), { box: bboxOf(pl), gap: 0.055, angle: 0, tone: (x) => 0.15 + 0.45 * Math.max(0, (x - px) / 1.45 + 0.2), cross: 0.6 });
+    hatch(c, S, pathCm(S, pl), { box: bboxOf(pl), gap: 0.05, angle: 0, tone: (x) => 0.32 + 0.55 * Math.max(0, (x - px) / 1.45 + 0.2), cross: 0.55 });
     outline(c, S, pl, 0.05);
     // a sunk panel with the sign and the word
     const pn = rectPts(px - 1.1, -11.4, px + 1.1, -7.9);
@@ -171,7 +211,7 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   }
   // the entablature
   const ent = rectPts(TP.x0 + 0.5, 7.6, TP.x1 - 0.5, 9.1);
-  hatch(c, S, pathCm(S, ent), { box: bboxOf(ent), gap: 0.05, angle: 0, tone: (x, y) => 0.18 + 0.4 * Math.max(0, (8.0 - y) / 0.4), cross: 0.55 });
+  hatch(c, S, pathCm(S, ent), { box: bboxOf(ent), gap: 0.045, angle: 0, tone: (x, y) => 0.3 + 0.5 * Math.max(0, (8.0 - y) / 0.4), cross: 0.5 });
   outline(c, S, ent, 0.05);
   for (const y of [7.95, 8.75]) burin(c, S, [[TP.x0 + 0.5, y], [TP.x1 - 0.5, y]], 0.03, { taper: 0 });
   // dentils
@@ -208,7 +248,7 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   for (let x = -1.9; x <= 1.9; x += 0.16) burin(c, S, [[x, 9.1], [x + 0.02, 8.92]], 0.025, { taper: 0.3 });
   // the hanging cloth with the title
   const cloth = smooth([[-5.6, 6.8], [0, 7.05], [5.6, 6.8], [5.5, 0.4], [4.2, -0.4], [0, -0.2], [-4.2, -0.4], [-5.5, 0.4]], true, 8);
-  hatch(c, S, pathCm(S, cloth), { box: bboxOf(cloth), gap: 0.06, angle: Math.PI / 2, tone: (x) => 0.05 + 0.12 * Math.max(0, Math.sin(x * 1.3)), cross: 2, third: 2 });
+  hatch(c, S, pathCm(S, cloth), { box: bboxOf(cloth), gap: 0.06, angle: Math.PI / 2, tone: (x) => 0.06 + 0.2 * Math.max(0, Math.sin(x * 1.3)) + 0.25 * Math.max(0, Math.abs(x) / 5.6 - 0.8) * 5, cross: 2, third: 2 });
   outline(c, S, cloth, 0.05);
   // its fold lines and tassels
   for (const x of [-4.8, -2.2, 2.2, 4.8]) burin(c, S, smooth([[x, 6.9], [x + 0.12, 3], [x - 0.1, 0.0]], false, 6), 0.03, { taper: 0.3 });
@@ -224,7 +264,7 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   // the printer's device below: an oval medallion with a furnace and crucible, the motto on a ribbon
   const med = ellipsePts(0, -4.4, 2.5, 2.0, 64);
   const medIn = ellipsePts(0, -4.4, 2.15, 1.65, 64);
-  hatch(c, S, pathCm(S, med), { box: bboxOf(med), gap: 0.05, kind: 'rings', center: [0, -4.4], tone: () => 0.45, cross: 2 });
+  hatch(c, S, pathCm(S, med), { box: bboxOf(med), gap: 0.045, kind: 'rings', center: [0, -4.4], tone: () => 0.62, cross: 2 });
   c.save();
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000';
@@ -271,7 +311,8 @@ export function paintTitlePage(c: CanvasRenderingContext2D, S: Scale) {
     washPath(c, S, rectPts(s * 7.45 - 1.45, -11.9, s * 7.45 + 1.45, -7.4), s < 0 ? '#9AA0A6' : GD.ochre, { alpha: 0.6, seed: s + 5 });
   }
   washPath(c, S, ellipsePts(0, -4.4, 2.5, 2.0, 48), GD.verdigris, { alpha: 0.4, seed: 9 });
-  washPath(c, S, rectPts(-6.3, -8.2, 6.3, 7.5), '#C9B48C', { alpha: 0.25, seed: 11 });
+  washPath(c, S, rectPts(-6.3, -8.2, 6.3, 7.5), '#B8A27A', { alpha: 0.45, seed: 11 });
+  washPath(c, S, rectPts(TP.x0 + 0.4, TP.y0 + 0.4, TP.x1 - 0.4, -8.2), '#A89070', { alpha: 0.4, seed: 12 });
 }
 
 // ---------------------------------------------------------------- the text page (left page of the decree spread)
@@ -317,13 +358,8 @@ export function drawGatePlate(c: CanvasRenderingContext2D, S: Scale) {
   borderRules(c, S, G, { w: 0.07, gap: 0.2 });
   setType(c, S, A_BOOK.runningHead[1], { x: -6.5, y: 15.4, w: 15, h: 0.7 }, { id: 'gold/intro/rh-r', caps: true, weight: 560, size: 0.34, align: 'right', tracking: 0.2 });
   setType(c, S, '3', { x: 9.0, y: 15.4, w: 1.2, h: 0.7 }, { id: 'gold/intro/folio-3', size: 0.34, align: 'right' });
-  // masonry: big ashlar blocks, hatched by course, darker toward the arch and the right
-  const wall = rectPts(G.x0 + 0.35, G.y0 + 0.35, G.x1 - 0.35, G.y1 - 0.35);
-  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.06, angle: 0, tone: (x, y) => 0.2 + 0.18 * (x / 9.3 + 1) * 0.5 + 0.1 * vnoise2(x * 0.5, y * 0.5, 4), cross: 0.55 });
-  for (let y = G.y0 + 1.6, row = 0; y < G.y1 - 0.4; y += 1.25, row++) {
-    burin(c, S, [[G.x0 + 0.35, y], [G.x1 - 0.35, y]], 0.035, { taper: 0, jitter: 0.02, seed: row });
-    for (let x = G.x0 + 0.35 + (row % 2 ? 1.1 : 0); x < G.x1 - 0.4; x += 2.2) burin(c, S, [[x, y], [x, y + 1.25]], 0.03, { taper: 0 });
-  }
+  // masonry: dressed ashlar, each block cut in its own tone with chamfered edges
+  ashlar(c, S, { x0: G.x0 + 0.35, y0: G.y0 + 0.35, x1: G.x1 - 0.35, y1: G.y1 - 0.35 }, { course: 1.2, tone: 0.34, seed: 2 });
   // the arch: voussoirs round a dark opening; the plank doors closed in it
   const ax = 0, ay = -12.2, aw = 13.6, ah = 21.5;
   const arch: P[] = [[ax - aw / 2, ay], [ax + aw / 2, ay], [ax + aw / 2, ay + ah - aw / 2], ...Array.from({ length: 25 }, (_, i) => {
