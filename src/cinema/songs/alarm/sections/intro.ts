@@ -5,6 +5,7 @@ import { REEL } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { FilmStock, Intertitle, loadFilmFonts, silverMat, stencilDye } from '../../../heroes/al-film.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
+import { House, houseGrade } from '../../../heroes/al-house.ts';
 
 /**
  * INTRO (0 → 19.95; builder A). WORK IN PROGRESS: a film-stock test bed until the house and the crooner land.
@@ -13,6 +14,7 @@ import { introTimes, type IntroTimes } from './a-time.ts';
 let film: FilmStock;
 let card: Intertitle;
 let T: IntroTimes;
+let house: House;
 const props: THREE.Mesh[] = [];
 
 const section: CinemaSection = {
@@ -22,6 +24,9 @@ const section: CinemaSection = {
     film = new FilmStock(ctx.group, { seed: 1 });
     card = new Intertitle(ctx.group);
     const cin = ctx.cin;
+    house = await House.create(cin);
+    ctx.group.add(house.group);
+    house.group.visible = false;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), silverMat(cin, 0.35, { rough: 0.8 }));
     floor.rotation.x = -Math.PI / 2;
     ctx.group.add(floor);
@@ -55,8 +60,21 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     cin.scene.background = new THREE.Color(0x050404);
     const ft = sub.frameT;
+    const inHouse = ft < 2.9;
+    for (const o of ctx.group.children) if (o !== house.group && o !== film.group) o.visible = !inHouse;
+    if (inHouse) {
+      house.group.visible = true;
+      film.look(cin, sub, { on: false });
+      house.update(sub.t, { house: 0.05, beam: ft > 0.6 ? 1 : 0, screen: { on: ft > 0.6 ? 1 : 0 }, tabs: Math.min(1, Math.max(0, (ft - 0.9) / 1.2)), pit: 0.8 });
+      const names = ['wideBack', 'aisle', 'booth', 'box', 'apron', 'stage'] as const;
+      house.frame(cin, names[Math.min(5, Math.floor(ft / 0.5))]);
+      houseGrade(cin);
+      return;
+    }
+    house.group.visible = false;
     const onCard = ft < T.folks || (ft >= T.the - 0.2 && ft < T.ones + 0.8);
     card.mesh.visible = onCard;
+    for (const o of ctx.group.children) if (o !== house.group && o !== film.group && o !== card.mesh) o.visible = true;
     if (onCard) card.shoot(cin, { push: (sub.t % 4) / 4 });
     else cin.shot(new THREE.Vector3(0, 1.6, 4.2), new THREE.Vector3(0, 1.5, 0), { fov: 30, aperture: 0.03 });
     film.look(cin, sub, { tint: onCard ? 'none' : 'amber', cut: onCard ? T.the - 0.2 : T.folks, cueAt: T.reel1, hair: 0.6, iris: ft > 18.6 ? { r: Math.max(0, 1 - (ft - 18.6) / 1.2) } : null });
