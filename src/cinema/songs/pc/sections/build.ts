@@ -121,14 +121,15 @@ const UP_KEY = 1.8;
 /** how far those two reach (m): short, so the white core lights the model, the desk and the floor in front of it but
  *  not the board behind it or the ceiling (the plate then reads as a silhouette lit from below against the dark) */
 const CORE_REACH = 2.6;
+const UP_REACH = 1.4;
 /** …and how far in front of the cut face the core's key sits (m) */
 const CORE_KEY_OFF = 0.45;
-const UP_REACH = 1.4;
-/** the drop: the graphite's glow (pc-core `glow`; much above this the white clips flat and the blocks are lost), the
- *  sparks' density, and the steam out of the top (as the water flashes, as the plate turns over, in the hall) */
-const DROP_GLOW = 1.8;
-/** the runaway's added reaction strength (pc-core `power`): enough that the middle of the core runs white and its
- *  cooler edges stay amber (the heat map's gradient gives the white core its form) */
+/** the drop: the graphite's glow (pc-core `glow`: lower and the face's amber floor heat reads as tan card, higher and
+ *  the bloom fills pc-core's dark seams between the white-hot blocks; 1.0 shows the most blocks, 1.8 the most heat),
+ *  the sparks' density, and the steam out of the top (as the water flashes, as the plate turns over, in the hall) */
+const DROP_GLOW = 1.3;
+/** the runaway's added reaction strength (pc-core `power`; the stuck rods' absorbers still hold the upper core back,
+ *  so the white pools at the bottom where the red tips are) */
 const DROP_POWER = 4;
 const DROP_SPARKS = 1.0;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
