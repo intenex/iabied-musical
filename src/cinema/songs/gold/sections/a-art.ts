@@ -341,6 +341,10 @@ export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: n
     dark = [[x, y - d / 2 + d * 0.12], [x + w / 2, y - d / 2], [x + w / 2, y + d / 2], [x, y + d / 2]];
   }
   const bb = bboxOf([...front, ...lit, ...dark]);
+  {
+    const shd: P[] = [[x + w / 2, y - d / 2 - wallH], [x + w / 2 + d * 0.55, y - d / 2 - wallH + d * 0.2], [x + w / 2 + d * 0.55, y + d / 2 + d * 0.2], [x + w / 2, y + d / 2]];
+    hatch(c, S, pathCm(S, shd), { box: bboxOf(shd), gap: 0.04, angle: 0.5, tone: () => 0.75, cross: 0.5 });
+  }
   // knock out what lies behind (the roofs overlap their neighbours up the slope)
   c.save();
   c.globalCompositeOperation = 'source-over';
@@ -350,9 +354,9 @@ export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: n
   c.fill(pathCm(S, dark));
   c.fill(pathCm(S, front));
   c.restore();
-  hatch(c, S, pathCm(S, dark), { box: bb, gap: 0.045, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.7, cross: 0.55 });
-  hatch(c, S, pathCm(S, lit), { box: bb, gap: 0.06, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.16, cross: 2 });
-  hatch(c, S, pathCm(S, front), { box: bb, gap: 0.05, angle: 0, tone: () => 0.08, cross: 2, third: 2 });
+  hatch(c, S, pathCm(S, dark), { box: bb, gap: 0.04, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.88, cross: 0.45 });
+  hatch(c, S, pathCm(S, lit), { box: bb, gap: 0.05, angle: alongX ? 0 : Math.PI / 2, tone: () => 0.34, cross: 2 });
+  hatch(c, S, pathCm(S, front), { box: bb, gap: 0.045, angle: 0, tone: () => 0.22, cross: 2, third: 2 });
   if (h2(seed, 5) < 0.5) {
     const cx = x + (h2(seed, 6) - 0.5) * w * 0.5, cy = y + d * 0.1;
     const ch = rectPts(cx - 0.06, cy, cx + 0.06, cy + 0.2);
@@ -361,11 +365,11 @@ export function birdHouse(c: CanvasRenderingContext2D, S: Scale, x: number, y: n
   // a door and a window in the front strip
   const dx = x + (h2(seed, 2) - 0.5) * w * 0.5;
   burin(c, S, [[dx, y - d / 2 - wallH], [dx, y - d / 2 - wallH * 0.3]], Math.min(0.1, w * 0.12), { taper: 0 });
-  for (const p of [front, lit, dark]) outline(c, S, p, 0.03);
+  for (const p of [front, lit, dark]) outline(c, S, p, 0.042);
   if (wash && SW) {
     const slate = h2(seed, 4) < 0.12;
-    washPath(wash, SW, [...lit, ...dark], slate ? PIG.stone : h2(seed, 7) < 0.3 ? PIG.roofDark : PIG.roof, { alpha: 0.6 + 0.25 * h2(seed, 3), stray: 0.05, seed });
-    washPath(wash, SW, front, PIG.wall, { alpha: 0.3, stray: 0.04, seed: seed + 1 });
+    washPath(wash, SW, [...lit, ...dark], slate ? PIG.stone : h2(seed, 7) < 0.3 ? PIG.roofDark : PIG.roof, { alpha: 0.82 + 0.15 * h2(seed, 3), stray: 0.06, seed });
+    washPath(wash, SW, front, PIG.wall, { alpha: 0.55, stray: 0.05, seed: seed + 1 });
   }
 }
 
@@ -381,8 +385,8 @@ export function townWall(c: CanvasRenderingContext2D, S: Scale, pts: P[], o: { t
     const nl = Math.hypot(nx, ny) || 1;
     const face: P[] = [a, b, [b[0], b[1] - th], [a[0], a[1] - th]];
     const bb = bboxOf(face);
-    hatch(c, S, pathCm(S, face), { box: bb, gap: 0.05, angle: 0, tone: () => (ny / nl < 0 ? 0.65 : 0.3), cross: 0.55 });
-    outline(c, S, face, 0.03, { closed: true });
+    hatch(c, S, pathCm(S, face), { box: bb, gap: 0.042, angle: 0, tone: () => (ny / nl < 0 ? 0.85 : 0.5), cross: 0.5 });
+    outline(c, S, face, 0.045, { closed: true });
     // crenels along the top
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     for (let k = 0.15; k < len - 0.1; k += 0.3) {
@@ -390,7 +394,7 @@ export function townWall(c: CanvasRenderingContext2D, S: Scale, pts: P[], o: { t
       const px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u;
       burin(c, S, [[px, py], [px, py + 0.12]], 0.09, { taper: 0 });
     }
-    if (o.wash && o.SW) washPath(o.wash, o.SW, face, PIG.stone, { alpha: 0.35, seed: i });
+    if (o.wash && o.SW) washPath(o.wash, o.SW, face, PIG.stone, { alpha: 0.6, seed: i });
   }
   const towers = o.towers ?? 6;
   for (let k = 0; k < towers; k++) {
@@ -411,7 +415,7 @@ export function townWall(c: CanvasRenderingContext2D, S: Scale, pts: P[], o: { t
     burin(c, S, [[x - 0.12, y - 0.6], [x - 0.12, y - 0.25]], 0.07, { taper: 0 });
     outline(c, S, body, 0.03);
     outline(c, S, cone, 0.03);
-    if (o.wash && o.SW) washPath(o.wash, o.SW, cone, PIG.roof, { alpha: 0.7, seed: k + 40 });
+    if (o.wash && o.SW) washPath(o.wash, o.SW, cone, PIG.roof, { alpha: 0.9, seed: k + 40 });
   }
 }
 
@@ -427,7 +431,7 @@ export function tree(c: CanvasRenderingContext2D, S: Scale, x: number, y: number
   }
   const crown = smooth(pts, true, 6);
   // scallops along the outline
-  hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: Math.max(0.035, r * 0.09), kind: 'rings', center: [x - r * 0.4, y + r * 0.4], tone: (xx, yy) => Math.max(0, Math.min(1, 0.25 + 0.55 * (((xx - x) - (yy - y)) / (2 * r) + 0.4))), cross: 0.7 });
+  hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: Math.max(0.032, r * 0.08), kind: 'rings', center: [x - r * 0.4, y + r * 0.4], tone: (xx, yy) => Math.max(0, Math.min(1, 0.42 + 0.6 * (((xx - x) - (yy - y)) / (2 * r) + 0.4))), cross: 0.6 });
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     const bx = x + Math.cos(a) * r * 0.95, by = y + Math.sin(a) * r * 0.86;
@@ -438,31 +442,31 @@ export function tree(c: CanvasRenderingContext2D, S: Scale, x: number, y: number
     }
     burin(c, S, arc, Math.max(0.02, r * 0.05), { taper: 0.3 });
   }
-  if (wash && SW) washPath(wash, SW, crown, PIG.green, { alpha: 0.6, stray: r * 0.08, seed });
+  if (wash && SW) washPath(wash, SW, crown, PIG.green, { alpha: 0.85, stray: r * 0.1, seed });
 }
 
 /** a field of furrows (a parallelogram patch, ploughed at an angle) */
 export function field(c: CanvasRenderingContext2D, S: Scale, pts: P[], angle: number, gap = 0.16, wash?: CanvasRenderingContext2D, SW?: Scale, color?: string) {
-  hatch(c, S, pathCm(S, pts), { box: bboxOf(pts), gap, angle, tone: () => 0.16, cross: 2, third: 2, jitter: 0.015 });
-  outline(c, S, pts, 0.02);
-  if (wash && SW) washPath(wash, SW, pts, color ?? PIG.greenLight, { alpha: 0.35, seed: Math.round(angle * 100) });
+  hatch(c, S, pathCm(S, pts), { box: bboxOf(pts), gap: gap * 0.6, angle, tone: () => 0.5, cross: 2, third: 2, jitter: 0.015 });
+  outline(c, S, pts, 0.035);
+  if (wash && SW) washPath(wash, SW, pts, color ?? PIG.greenLight, { alpha: 0.62, seed: Math.round(angle * 100) });
 }
 
 /** a river band: long wavy lines, darker at its banks */
 export function river(c: CanvasRenderingContext2D, S: Scale, x0: number, x1: number, yAt: (x: number) => number, width: number, wash?: CanvasRenderingContext2D, SW?: Scale) {
-  const lines = Math.round(width / 0.09);
+  const lines = Math.round(width / 0.065);
   for (let k = 0; k <= lines; k++) {
     const off = (k / lines - 0.5) * width;
     const edge = Math.abs(k / lines - 0.5) * 2;
     const pts: P[] = [];
     for (let x = x0; x <= x1; x += 0.2) pts.push([x, yAt(x) + off + Math.sin(x * 1.7 + k) * 0.03]);
-    burin(c, S, pts, 0.012 + 0.03 * edge * edge, { taper: 0.05, jitter: 0.01, seed: k });
+    burin(c, S, pts, 0.016 + 0.035 * edge * edge, { taper: 0.05, jitter: 0.01, seed: k, widthAt: (xx, yy, u) => (0.016 + 0.035 * edge * edge) * (0.55 + 0.9 * Math.max(0, Math.sin(xx * 2.3 + k * 1.7)) ) });
   }
   if (wash && SW) {
     const band: P[] = [];
     for (let x = x0; x <= x1; x += 0.5) band.push([x, yAt(x) + width / 2]);
     for (let x = x1; x >= x0; x -= 0.5) band.push([x, yAt(x) - width / 2]);
-    washPath(wash, SW, band, PIG.water, { alpha: 0.55, stray: 0.1, seed: 77 });
+    washPath(wash, SW, band, PIG.water, { alpha: 0.8, stray: 0.12, seed: 77 });
   }
 }
 
@@ -473,7 +477,7 @@ export function hills(c: CanvasRenderingContext2D, S: Scale, x0: number, x1: num
     for (let x = x0; x <= x1; x += 0.25) ridge.push([x, y + r * 0.6 + amp * (0.5 + 0.5 * Math.sin(x * 0.35 + r * 2 + seed)) * (1 - r * 0.25) + 0.3 * vnoise2(x * 0.5, r + seed)]);
     burin(c, S, ridge, 0.03 - r * 0.006, { taper: 0.05 });
     const area: P[] = [...ridge, [x1, y - 0.6 + r * 0.6], [x0, y - 0.6 + r * 0.6]];
-    hatch(c, S, pathCm(S, area), { box: bboxOf(area), gap: 0.08 + r * 0.02, angle: 0.15, tone: () => 0.15 - r * 0.04, cross: 2, third: 2 });
+    hatch(c, S, pathCm(S, area), { box: bboxOf(area), gap: 0.06 + r * 0.015, angle: 0.15, tone: () => 0.5 - r * 0.1, cross: 2, third: 2 });
   }
 }
 
@@ -488,7 +492,7 @@ export function sky(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0
       widthAt: (x) => {
         const cloud = vnoise2(x * 0.22 + seed, y * 0.9) * 0.7 + vnoise2(x * 0.6, y * 2.2 + seed) * 0.3;
         const clear = cloud > 0.58 ? 0 : 1;
-        return clear * (0.006 + 0.022 * k);
+        return clear * (0.01 + 0.028 * k);
       },
     });
   }
@@ -535,7 +539,7 @@ export function compass(c: CanvasRenderingContext2D, S: Scale, x: number, y: num
 
 /** a soft stippled ground (a meadow or a square's cobbles) */
 export function ground(c: CanvasRenderingContext2D, S: Scale, pts: P[], tone = 0.12, seed = 0) {
-  stipple(c, S, pathCm(S, pts), { box: bboxOf(pts), gap: 0.09, r: 0.018, tone: (x, y) => tone * (0.6 + 0.8 * vnoise2(x * 0.8, y * 0.8, seed)), seed });
+  stipple(c, S, pathCm(S, pts), { box: bboxOf(pts), gap: 0.075, r: 0.022, tone: (x, y) => Math.min(1, tone * 1.8 * (0.6 + 0.8 * vnoise2(x * 0.8, y * 0.8, seed))), seed });
 }
 
 export { INKC };

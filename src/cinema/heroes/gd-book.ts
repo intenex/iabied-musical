@@ -98,6 +98,9 @@ import { GD } from '../songs/gold/palette.ts';
  * Owner: builder A (gd-a). The API only grows; tell the director when it changes.
  */
 
+/** debug: ?gdbare hides every book mesh but the two pages (to tell the book's meshes from a caller's) */
+const DEBUG_BARE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('gdbare');
+
 // ---------------------------------------------------------------- dimensions (cm)
 export const BOOK_SIZE = {
   pageW: 22,
@@ -851,7 +854,9 @@ const NPROF = 256;
 /** a side of the text block `T` cm thick: the page rises steeply out of the gutter and flattens to the fore-edge */
 function makeProfile(T: number): Profile {
   const x = new Float32Array(NPROF + 1), y = new Float32Array(NPROF + 1), a = new Float32Array(NPROF + 1);
-  const y0 = 0.16 * T + 0.04;
+  // in the middle of a book the page plunges into a deep gutter; near the front (a thick side) the first leaf stays
+  // high on its block and only curls down into the joint
+  const y0 = Math.max(T - 1.5, 0.16 * T + 0.04);
   const rise = Math.max(0.0001, T - y0 + 0.04);
   const th0 = 1.0;
   const k = rise / 0.946;
@@ -877,13 +882,13 @@ function sampleProf(P: Profile, s: number) {
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
   /** the candle's flame (world cm) */
-  candleAt: new THREE.Vector3(-50, 16, 13),
-  candleColor: 0xffb05a,
-  candleIntensity: 1150,
+  candleAt: new THREE.Vector3(-46, 21, 14),
+  candleColor: 0xffc27e,
+  candleIntensity: 820,
   candleDecay: 1.2,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),
-  windowIntensity: 0.55,
+  windowIntensity: 0.7,
   morningIntensity: 2.6,
   ambient: 0.16,
 };
@@ -1205,13 +1210,13 @@ export class GdBook {
     const board = this.sideL.children.find((c) => (c as THREE.Mesh).isMesh && ((c as THREE.Mesh).geometry as THREE.BufferGeometry).type === 'BoxGeometry') as THREE.Mesh | undefined;
     if (board) board.material = [plain, plain, plain, coverMat, plain, plain];
     // the spine: a rounded leather back standing at the block's left edge (it stays when the book opens at its front)
-    const hgt = 2 * bt + T;
+    const hgt = bt + T;
     const sp = new THREE.CylinderGeometry(hgt / 2, hgt / 2, H + 2 * s, 32, 1, true, Math.PI, Math.PI);
     sp.rotateX(Math.PI / 2);
     const spine = new THREE.Mesh(sp, plain);
     spine.scale.x = 0.32;
     spine.position.set(-0.02, hgt / 2, 0);
-    spine.castShadow = spine.receiveShadow = true;
+    spine.receiveShadow = true;
     this.group.add(spine);
     // raised bands across the spine (the cords the leaves are sewn onto)
     for (const z of [-9.5, -3.2, 3.2, 9.5]) {
@@ -1222,6 +1227,7 @@ export class GdBook {
       this.group.add(band);
     }
     this.coverOut = new THREE.Group();
+    this.coverOut.userData.spine = [spine, ...this.group.children.slice(-4)];
     this.sideL.matrixAutoUpdate = false;
   }
 
@@ -1235,6 +1241,8 @@ export class GdBook {
     m.makeTranslation(0, yp, 0).multiply(new THREE.Matrix4().makeRotationZ(phi)).multiply(new THREE.Matrix4().makeTranslation(0, -yp, 0));
     this.sideL.matrixWorldNeedsUpdate = true;
     this.coverU = e;
+    // the spine stands at the block's edge while the book is closed or opening; open flat it is out of sight
+    for (const o of (this.coverOut?.userData.spine ?? []) as THREE.Object3D[]) o.visible = e < 0.999;
   }
 
   /** the text block's head, tail and fore-edge on each side: a stack of leaves (the edges sprinkled red) */
@@ -1395,7 +1403,11 @@ export class GdBook {
     L.candle.shadow.camera.far = 200;
     L.candle.shadow.bias = -0.0002;
     L.candle.shadow.normalBias = 0.02;
-    L.candle.shadow.radius = 3;
+    L.candle.shadow.radius = 4;
+    // a candle's flame is a broad source: its shadows are soft and never black
+    (L.candle.shadow as THREE.LightShadow & { intensity: number }).intensity = 0.72;
+    // the shadow camera covers the book, not the whole wide cone (sharper, no acne at the cone's edge)
+    L.candle.shadow.focus = 0.5;
     L.window.position.copy(LIGHT.windowDir).multiplyScalar(120);
     L.window.target.position.set(0, 0, 0);
     L.window.castShadow = false;
@@ -1482,6 +1494,9 @@ export class GdBook {
       this.shownSpread = null;
     }
     this.placeMounts();
+    if (DEBUG_BARE) this.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o !== this.pageL && o !== this.pageR) o.visible = false;
+    });
     for (const sp of this.order) {
       sp.left.updateNotes(t);
       sp.right.updateNotes(t);

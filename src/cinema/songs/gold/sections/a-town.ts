@@ -59,7 +59,7 @@ const FOLDS: { name: string; X: number; Y: number; f: FacadeOpts }[] = [
   { name: 'cottage', X: 9.4, Y: -2.7, f: { kind: 'cottage', w: 3.4, h: 3.8, seed: 4, number: '5' } },
   { name: 'house1', X: -4.6, Y: 0.6, f: { kind: 'house', w: 3.4, h: 5.0, seed: 5, timber: true } },
   { name: 'house2', X: -15.8, Y: -1.2, f: { kind: 'house', w: 3.2, h: 4.6, seed: 6, timber: true } },
-  { name: 'house3', X: 3.4, Y: 4.4, f: { kind: 'house', w: 3.6, h: 5.2, seed: 7, timber: true } },
+  { name: 'house3', X: 5.2, Y: 4.6, f: { kind: 'house', w: 3.6, h: 5.2, seed: 7, timber: true } },
   { name: 'house4', X: 16.4, Y: 3.0, f: { kind: 'house', w: 3.2, h: 4.8, seed: 8, timber: false } },
 ];
 
@@ -94,7 +94,7 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
   w.clip();
   // sky, hills
   sky(c, S, { x0: inner.x0, y0: 8.4, x1: inner.x1, y1: inner.y1 }, 3);
-  washPath(w, SW, rectPts(inner.x0, 8.6, inner.x1, inner.y1), PIG.sky, { alpha: 0.32, stray: 0.2 });
+  washPath(w, SW, rectPts(inner.x0, 8.6, inner.x1, inner.y1), PIG.sky, { alpha: 0.5, stray: 0.2 });
   hills(c, S, inner.x0, inner.x1, 7.6, 0.9, 1);
   // fields outside the walls (both flanks, and the far side)
   const fieldsAt: [P[], number][] = [
@@ -125,7 +125,7 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
     }
     washPath(w, SW, deck, PIG.stone, { alpha: 0.4 });
   }
-  ground(c, S, rectPts(inner.x0, inner.y0, inner.x1, riverY(0) - 1.0), 0.1, 2);
+  ground(c, S, rectPts(inner.x0, inner.y0, inner.x1, riverY(0) - 1.0), 0.2, 2);
   // the road from the bridge down through the meadow
   burin(c, S, smooth([[-9.4, -7.9], [-8.6, -9.5], [-6.6, -10.4], [-3.5, -11.3]], false, 8), 0.025, { taper: 0.1 });
   burin(c, S, smooth([[-8.4, -7.9], [-7.6, -9.2], [-5.6, -10.0], [-2.8, -10.9]], false, 8), 0.025, { taper: 0.1 });
@@ -135,8 +135,8 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
   // the town: inside the wall, lanes of little houses (leaving the pop-ups' footprints and the square clear)
   const wp = wallPts();
   const ground2 = smooth(wp, true, 2);
-  ground(c, S, ground2, 0.08, 5);
-  washPath(w, SW, ground2, PIG.wall, { alpha: 0.16, stray: 0.2 });
+  ground(c, S, ground2, 0.2, 5);
+  washPath(w, SW, ground2, PIG.wall, { alpha: 0.3, stray: 0.2 });
   // the main streets: from the gate north to the church, and east-west across to the square
   const street = (pts: P[]) => {
     const sp = smooth(pts, false, 8);
@@ -181,14 +181,14 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
   // the little houses along the lanes (deterministic scatter, skipping the clearings)
   // rows of houses from the back (north) forward, so nearer roofs overlap farther ones; gardens between some
   let k = 0;
-  for (let gy = 6.9; gy > -3.6; gy -= 0.82) {
+  for (let gy = 7.0; gy > -3.7; gy -= 0.74) {
     let gx = -17.2 + (Math.round(gy * 10) % 3) * 0.3;
     while (gx < 17.2) {
       k++;
-      const hw = 0.95 + 0.55 * (Math.sin(k * 3.1) * 0.5 + 0.5), hd = 0.7 + 0.25 * (Math.sin(k * 5.3) * 0.5 + 0.5);
+      const hw = 1.1 + 0.6 * (Math.sin(k * 3.1) * 0.5 + 0.5), hd = 0.66 + 0.2 * (Math.sin(k * 5.3) * 0.5 + 0.5);
       const x = gx + hw / 2;
       const y = gy + (Math.sin(k * 78.233) * 0.5 + 0.5) * 0.18;
-      gx += hw + (Math.sin(k * 9.7) > 0.75 ? 0.6 : 0.04);
+      gx += hw + (Math.sin(k * 9.7) > 0.8 ? 0.55 : 0.02);
       const dx = x / 16.6, dy = (y - 1.9) / 5.2;
       if (dx * dx + dy * dy > 0.86) continue;
       if (Math.abs(x) < 0.55) continue;
