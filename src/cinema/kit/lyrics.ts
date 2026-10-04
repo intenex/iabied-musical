@@ -28,7 +28,7 @@ import { withoutTextAudit } from './fit.ts';
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
-  | 'bandRed' | 'bandInk' | 'bandGold' | 'print';
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman';
 
 export interface LyricLook {
@@ -106,6 +106,8 @@ const PAL: Record<LyricTheme, Palette> = {
   // vermilion ink for one voice, black for the other, gold ink when they sing together
   bandRed: { hot: '#E0583A', deep: 'rgba(60,20,10,0.14)', lit: '#A62A16', dim: 'rgba(150,50,30,0.32)', accent: '#A62A16', glow: '#E8643C', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
   bandInk: { hot: '#A62A16', deep: 'rgba(30,26,22,0.14)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#1E1A16', glow: '#6B5A44', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  // azurite ink: No. 15's second chapter, the AI makers' slogans
+  bandBlue: { hot: '#6E9BE0', deep: 'rgba(20,30,60,0.14)', lit: '#2E5C9E', dim: 'rgba(46,92,158,0.32)', accent: '#2E5C9E', glow: '#6E9BE0', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#2E5C9E' },
   bandGold: { hot: '#E2BC52', deep: 'rgba(60,40,10,0.16)', lit: '#7E5A10', dim: 'rgba(126,90,16,0.34)', accent: '#B8901E', glow: '#E2BC52', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#7E5A10' },
   // the book's own letterpress on a pasted slip of laid paper (No. 15's storyteller), rubric red at the sweep
   print: { hot: '#A62A16', deep: 'rgba(30,26,22,0.12)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#A62A16', glow: '#6B5A44', scrim: 'rgba(239,228,200,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
@@ -329,7 +331,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
     if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
-    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
+    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
@@ -346,10 +348,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 
 /** dark ink on a light ground: no additive fringes, no black drop shadow */
 /** a printed book's grounds (No. 15): ink on a banderole or a pasted slip */
-const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.print;
+const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 const inky = (p: Palette) =>
-  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.print;
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 /**
  * The printout theme's ground: a torn-off strip of continuous green-bar paper
