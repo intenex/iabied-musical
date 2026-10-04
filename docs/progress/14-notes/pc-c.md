@@ -30,6 +30,7 @@
 - The rod board defaults to 23 rods in (`ROOM.rodsInDefault`); v2 doesn't pass rods to the room. Never pass
   rods.out = 0 for every rod.
 - (done) S8: SLAM_KICK (jolt + punch in on "slam"). Still open: steam catching the core's orange glow.
+- (done 388f143) frame 0 also hides the chrome rod hangers (pc-d: they glared to the removed gantry in the drop at 185.2; checked 16:9).
 - Final report to the director.
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
