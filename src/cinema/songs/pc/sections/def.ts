@@ -31,6 +31,8 @@ import { buildSet, type PcSet } from './hook-set.ts';
 export const WHITE_IN = 0.45;
 /** how far above the page the camera reads it (m, along the page normal), 16:9 and 9:16 */
 export const READ_DIST = { land: 0.2, port: 0.46 };
+/** over the manual, the camera looks this far up the page from the line being read (m), 16:9 and 9:16 */
+export const READ_UP = { land: 0.024, port: 0.03 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
 /** how long NARROW MARGINS takes to strike (s) */
@@ -228,6 +230,13 @@ const section: CinemaSection = {
     set.update(sub.t, state);
     const s = shotAt(sub.frameT);
     s.cam(sub.t, cam);
+    if (s.look === 'manual') {
+      // look a little up the page: the line being read sits below centre, and the spoken slip (placed high) trails
+      // over what has already been read, never over the next definition (director r1 note 1)
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(set.manual.group.quaternion).multiplyScalar(cin.portrait ? READ_UP.port : READ_UP.land);
+      cam.pos.add(up);
+      cam.target.add(up);
+    }
     cin.shot(cam.pos, cam.target, { fov: cam.fov, aperture: cam.aperture });
     const [start] = ctx.clock.range('def');
     const startOnScreen = Math.max(start, 80.0);
@@ -249,7 +258,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     // over the manual's printed page the paper look's ink would sit in the print: the spoken line goes on its
     // own typed strip (the printout ground) instead
-    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: 'low' };
+    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: 'high' };
     // LAMP in 9:16: the line sits in the gap between COMPLICATIONS and the CAN'T tiles
     const place = s.id === 'GAUGE' ? 0.92 : s.id === 'LAMP' && _ctx.cin.portrait ? LAMP_PLACE_P : 'low';
     return { ...ROOM_LOOK, place };

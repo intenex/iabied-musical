@@ -372,7 +372,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const k1 = easeIO(seg(t, T.h8 + PULL_LEAD, T.h8Knows + 1.0), 1.4, 2.2);
         const k2 = easeIO(seg(t, T.h8Knows + 0.5, T.h8Line + 0.4), 1.6, 2.8);
         const a = V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + (p ? 0.9 : 0.55));
-        const mid = V((CEN.x + TWC.x) / 2, CEN.y - 0.02, CEN.z + (p ? 3.2 : 1.85));
+        const mid = V((CEN.x + TWC.x) / 2, CEN.y - 0.06, CEN.z + (p ? 4.1 : 1.85));
         const tw = wholeGaugeAt(TWC, p);
         o.pos.lerpVectors(a, mid, k1).lerp(tw.pos, k2);
         o.pos.z -= 0.04 * seg(t, T.h8Line + 0.4, end);
@@ -534,7 +534,8 @@ export function gaugeHud(ctx: SectionCtx, kit: ShotKit, t: number) {
       const hub = cin.project(kit.set.at('dial', true));
       const r = 150 * (cin.portrait ? 1.1 : 1);
       const right = !cin.portrait;
-      callout(c, hub.x, hub.y, r, right ? hub.x + r * 1.9 : hub.x + r * 0.2, right ? hub.y - r * 0.8 : hub.y - r * 1.55, FINAL.noLine, FINAL.nobody, a, '#E0302A', k, HUD.bone);
+      // AI blue, never red: a red ring round this dial would read as the red line it hasn't got (director r1 note 2)
+      callout(c, hub.x, hub.y, r, right ? hub.x + r * 1.9 : hub.x + r * 0.2, right ? hub.y - r * 0.8 : hub.y - r * 1.55, FINAL.noLine, FINAL.nobody, a, HUD.blue, cin.portrait ? k : 2.3, HUD.bone);
     }
   }
 }

@@ -38,6 +38,10 @@ export const PAINT_LAG = 0.35;
 export const FINAL_POWER_LEAD = 0.6;
 /** the dials' own lamps in the final's dark room (0..1) */
 export const FINAL_BACKLIGHT = 0.7;
+/** the AI MIND twin strikes this long after "knows" in the final's last line (as the pull-back brings it in) … */
+export const TWIN_STRIKE_LAG = 0.1;
+/** … and warms up over this long */
+export const TWIN_STRIKE_DUR = 1.2;
 /** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
 export const AI_CREEP_TO = 10044;
 
@@ -69,6 +73,10 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
   const manual = await PcManual.create(ctx.cin);
   manual.placeOnDesk(room, MANUAL_AT.x, MANUAL_AT.s);
   ctx.group.add(manual.group);
+  // into the room's light: reflections scale with the hall's tubes (dark with the room), shadows cast/received
+  room.adopt(gauge.group);
+  room.adopt(twin.group);
+  room.adopt(manual.group);
   const D = defTimes(ctx);
   const H = hookTimes(ctx, 'hook');
   const F = hookTimes(ctx, 'final');
@@ -112,7 +120,6 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
   g.power(F.h1 - FINAL_POWER_LEAD, 0.8);
   // the final plays in v3's dark room: the dials light from within
   g.backlight(F.h1 - FINAL_POWER_LEAD, FINAL_BACKLIGHT);
-  tw.backlight(F.h1 - FINAL_POWER_LEAD, FINAL_BACKLIGHT);
   for (const [T, final] of [[H, false], [F, true]] as const) {
     if (final) g.set(T.h1 - 0.6, 10000);
     // "Ten thousand sparks make ten thousand and six.": the count ticks up from "make", lands on "six"
@@ -134,13 +141,15 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
     if (!final) g.paint(T.h7Where - PAINT_LEAD, T.h7Line + PAINT_LAG);
     g.hum(T.h7 + BACK_DUR, T.h8End + 1, 2.5);
   }
-  // the AI MIND twin: dark through the hook (a blank dial glimpsed on its last line); in the final it is on,
-  // mirrors the counts, and on "But nobody knows the line for an AI mind" creeps on with no line and no lamp
+  // the AI MIND twin: dark through the hook (a blank dial glimpsed on its last line) and dark into the final, as
+  // v3 left it (OFF thrown). On "But nobody knows the line for an AI mind" its tubes strike up fresh as the camera
+  // pulls back to it (director, 2026-10-04): 10,000, then the same creep, with no red line and no lamp lit
+  const twOn = F.h8Knows + TWIN_STRIKE_LAG;
   tw.set(0, 10000);
-  tw.power(F.h1 - FINAL_POWER_LEAD, 0.8);
-  tw.count(F.h1Make, F.h1Six + SIX_LAG, 10000, 10006, (u) => u);
-  tw.count(F.h8, finalEnd, 10006, AI_CREEP_TO, (u) => u);
-  tw.hum(F.h1, finalEnd + 1, 3);
+  tw.power(twOn, TWIN_STRIKE_DUR);
+  tw.backlight(twOn, FINAL_BACKLIGHT);
+  tw.count(twOn + TWIN_STRIKE_DUR, finalEnd, 10000, AI_CREEP_TO, (u) => u);
+  tw.hum(twOn + TWIN_STRIKE_DUR, finalEnd + 1, 3);
 }
 
 /** the china marker under RIGHT NOW / IT WON'T STOP starts this long before "right" / "won't", ends this long after "now" / "stop" */
