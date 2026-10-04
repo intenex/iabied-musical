@@ -172,4 +172,50 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 
 ## E · V3 + OUTRO (builder E)
 
+**v3** (190.82–235.60 on screen; `video.ts` holds v3 until "Shut it down." ends) is in A's control room, dark after the drop (lights 0, emergency 1), built with B's `sections/hook-set.ts` `buildSet(ctx)` so both gauges read the same as everywhere else. **outro** (261.66–292.0) switches medium: a steel-engraved hardware-catalogue page under a warm kitchen lamp. Words: `copy.ts` › `V3`, `OUTRO` (+ `SHARED.curses`, `SHARED.teakettle`, `SHARED.endCard`). Word times: `sections/v3-time.ts`, `sections/outro-time.ts` (the outro's music events come from the loudness envelope).
+
+### v3 shots (`sections/v3.ts`; shot = `shotAt()` by the frame's time; each cut is keyed to its line's first word)
+| time | shot | what's on screen | files | copy | constants (top of v3.ts unless noted) |
+|---|---|---|---|---|---|
+| 190.8 | S1 DUMB | REACTOR panel, four amber lamps steady; its tile's CAN'T THINK / CAN'T PLAN / CAN'T LIE light on think / plan / lie; push in to the two typed slips taped in its empty column | v3.ts, v3-slips.ts | V3.dumb | EMERGENCY_AT, PHRASE_RISE, SLIP_LAG; SLIP (v3-slips.ts) |
+| 198.4 | S2 POWER | across to the AI twin: it powers up in AI blue; CAN THINK / CAN PLAN / CAN LIE on "AI could do both" | v3.ts | SHARED.curses | POWER_RISE |
+| 200.9 / 204.5 / 217.6 / 223.6 | S3a / S4a / S5a / S6a | one row of the AI twin along its length: the lamp lights on the sung question, its WORSE tile clunks on (camera kick, focus racks lamp → tile) | v3.ts | SHARED.curses | LAMP_LAG, WORSE_LAG, LAMP_RISE, AI_LAMP, LAMP_SHOT, LAMP_LYRIC |
+| 201.5 | S3b RACE | the CRT: SPARKS (v1's chain, STEPS) against AI CHIP (a clock band, SWITCHES 1,000 per step); SHOWN ABOUT A MILLION TIMES SLOWER, then 1,000 SWITCHES FOR EVERY SPARK STEP on "reaction" | v3-race.ts | V3.race | RACE (step, lead, ratio) |
+| 205.4 | S4b CHART | the strip-chart: tilt up the long flat lines (3/2/1 MILLION YEARS AGO, APES GET BY), A LITTLE SMARTER (blue step), FARMS · WRITING · SCIENCE · SKIES (red jumps), fast feed, then grease pencil on the glass: AI: HANDY HELPER / TAKES OFF ON ITS OWN, THAT SMALL A STEP, ghost brackets with ?, WHERE? NOBODY KNOWS | v3-chart.ts | V3.chart | CHART (speed, blue/red pens, servo, yearsAt, apesAt, aiMark, ghosts, fastFeed), MARKS_LAYOUT; CHART_LIGHT, CHART_FAR_PAD (v3.ts) |
+| 218.6 | S5b PLANS | blueprints on the desk under the AI twin: AI No. 1 draws AI No. 2 (two arms); then AI No. 2, built big, draws AI No. 3 (four arms) with both pens | v3-plans.ts | V3.plans | PLANS (sheets, machines, draw1/draw2, lift, colours); PLANS_AT (v3.ts) |
+| 224.7 | S6b SPECIMEN | the inspection window's shutter rises on No. 03's grown organism; in to the museum label (SPECIMEN: AI · WIRING DIAGRAM: NONE · UNDERSTOOD: 0.000%) on "piece by piece"; it surges on "grown"; BILLIONS OF NUMBERS / NOBODY CAN READ THEM | v3-grown.ts | V3.grown | SPEC (v3-grown.ts); GROW_DUR (v3.ts) |
+| 230.4 | S6c STRANGE | the AI twin and the window: lamps stutter, the organism twitches; ACTING STRANGE | v3.ts, v3-grown.ts | V3.off.strange | (stutter in roomState / Specimen.update) |
+| 232.5 | S7a LEVERS | along the brake-rod levers: the hand comes in, hovers as if to pull one, and goes | v3-hand.ts | — | LEVER_K, HOVER, S7A_CAM |
+| 234.2 | S7b OFF | the hand hooks the OFF lever and pulls it on "Shut … down"; the AI twin goes dark (the reactor's lamps stay: dumb) | v3-hand.ts | SHARED.room.off | HOOK_ARRIVE, S7B_CAM; OFF_LEVER, hookRoot (v3-hand.ts) |
+
+v3 ends with: lights 0, emergency 1, reactor lamps on and all three CAN'T tiles lit, AI dark (power, lamps, worse, tiles 0), off = 1, specimen shutter up (the organism dark). B's final opens on that room.
+
+### outro shots (`sections/outro.ts`; one continuous camera)
+| time | shot | what's on screen | files | copy | constants |
+|---|---|---|---|---|---|
+| 261.7 | O1 PAGE | the page on the table in the lamp's pool, the engraved kettle steaming on its gas ring; the camera settles onto the plate | outro.ts, outro-page.ts, outro-kettle.ts | OUTRO.head, folio, fig, blurb | OPEN_WIDE, OPEN_TILT, OPEN_LAND, KETTLE_YAW, KETTLE_PITCH |
+| 263.8 | O2 PLATE | the testimonial prints in (the book's role on "top science adviser", the quote on "safe"); the whistle rises to "teakettle"; HUSH (the steam hangs); SLAM (it shrieks, the lid rattles) | outro.ts, outro-page.ts | SHARED.teakettle | PUFF_EVERY_EARLY, JET_RISE_FROM; STEAM (outro-page.ts) |
+| 274.3 | O3 END | down the page to the end card; it prints in on beats 4, 6, 10 after the groove; held to the last frame (≈12 s) | outro.ts, outro-page.ts | SHARED.endCard | TRAVEL, END_BEATS, END_WIDE, LAMP_END_DIM |
+
+### Recipes
+- **Change any word**: `copy.ts` › `V3` / `OUTRO` (SETUP strings: reload the page). The chart's notes, the slips, the plans' title blocks, the specimen label and the outro's print are canvases built at setup.
+- **A lamp or WORSE tile lands late/early**: `LAMP_LAG` / `WORSE_LAG` (v3.ts), relative to the curse word (Speed? / Margins? / Feeds itself? / Complications?).
+- **The chart's story**: pen positions and jumps are `CHART.blue` / `CHART.red.climb` (value fractions); the jumps key to farms / writing / science / skies; the hair step to "smarter". Where the pencilled years sit: `CHART.yearsAt` (paper times). The AI marks: `CHART.aiMark` (lower mark; the upper is the same hair as the apes' step) and `MARKS_LAYOUT`.
+- **Slower or faster paper**: `CHART.speed` (m/s); the fast feed that clears the skies before the AI marks: `CHART.fastFeed`.
+- **The blueprints draw too fast**: `PLANS.draw1` / `draw2` (start/end keys and leads); arm sizes in `PLANS.machines`.
+- **The organism's size/shape**: `SPEC.crown` (ellipsoid), `SPEC.attractors`, `SPEC.colonize` (v3-grown.ts; meshing ~1 s at setup).
+- **The hand touches/misses**: S7a hover height `HOVER`, lever `LEVER_K`; S7b the hook is solved from the hand pose (`hookRoot` in v3-hand.ts, gap 0.8 mm); check with the contact QA below.
+- **Outro layout**: kettle placement/scale per aspect `Page.kettleAt` / `kettleScale` (outro-page.ts constructor); the testimonial box in `buildTestimonial()`; the engraving's line density `engraveMat(U, [primary, crossing])` per part (outro-kettle.ts) and the tone/line widths in `ENGRAVE_FRAG`.
+- **Paper or lamp**: `PAPER_GLSL` (outro-kettle.ts; the page, the table and the kettle all use it), lamp position/radius in `Page` uniforms (`uLamp`, `uLampR`).
+
+### Re-render (Node 22)
+```bash
+npx tsx render/frames.ts --video pc-3d --at 191.8,196.8,201.0,202.5,206.5,210.5,215.5,219.5,222.0,225.5,228.5,233.5,235.2 --out /tmp/pc-e-check
+npx tsx render/frames.ts --video pc-3d --at 191.8,196.8,201.0,202.5,206.5,210.5,215.5,219.5,222.0,225.5,228.5,233.5,235.2 --w 1080 --h 1920 --out /tmp/pc-e-check-p
+npx tsx render/frames.ts --video pc-3d --at 262.5,266.5,270.9,272.6,276.0,282.5,291.8 --out /tmp/pc-e-outro
+npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6      # and --from 261.6 --to 292; add --w 1080 --h 1920
+npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6
+```
+Debug: `--q "&pcedbg=1"` swaps S7a for a side view of the hovering hand.
+
 ## Release (director)
