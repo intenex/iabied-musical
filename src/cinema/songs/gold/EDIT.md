@@ -42,6 +42,15 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## C · V2 (builder C)
 
+### Shared hero (C owns; full API in the file's header)
+- **`heroes/gd-figures.ts`**, THE PAPER FIGURES: jointed paper dolls cut from the book's own laid paper (gd-book `GD_PAPER_GLSL`, a MeshStandardMaterial, so the candle/window light and shadows reach them; `book.adopt(fig.group)`), engraved in the shader from tone/phase fields (burin hatching that follows each form and swells in shadow, a crossing family in the darks, stipple on faces and hands), keylines and features as hand-cut strokes, hand-colour washes and gold leaf; brass split pins at neck, shoulders and elbows; a glued foot-tab in front and a sliding strut behind; printed both sides (a turn shows it facing the other way). Drawings: `heroes/gd-figures-costume.ts` (the roles) on `heroes/gd-figures-art.ts` (the drawing kit).
+  - Units: cm on the page. `fig.group` origin = the feet on the page (the fold's hinge), +x right, +y up the page, +z out of the paper; raised 0 = flat (head +y), 1 = standing (head +z, facing −y, toward the reader). A standard man is `FIG.height` = 7.6 cm.
+  - `new GdFigure({ role, variant?, height?, scale?, facing?: 1|-1, raised?, stand?, back?: 'print'|'plain', env? })`; roles: brother (v1 satchel), sister, king, washer (+ baby), townsman 0–3, townswoman 0–3, child 0–1, elder 0–4, alchemist 0–3, boss (+ lectern), mother, engineer.
+  - `pose(t0, name | {armN, elbowN, armF, elbowF, head, lean, bob, baby}, dur, 'smooth'|'spring')` (names in `POSES`), `raise(t0, dur)`, `lower(t0, dur)`, `setRaised(v)`, `turn(t0, dur)`, `sing(t0, t1)`, `say(words)`, `update(t)`.
+  - `anchor(name)` / `world(name)`: 'mouth' | 'band' | 'head' | 'top' | 'chest' | 'feet' | 'handN' | 'handF'; `facingNow(t)`; `size`; `parts`.
+  - `bandLook(cin, fig, o?)` → the lyric scroll's place/x/align/width beside the singer's mouth (spread into `lyrics()`).
+- Recipes: a new role or variant = a case in `buildRole()` (costume.ts) built from `body()`, `head()`, `upperArm()`/`forearm()` options; a new pose = an entry in `POSES`; line density = `FIG.freq`; a figure's colour = the wash options in its role case.
+
 ## D · ALCH + ROCKET (builder D)
 
 ## E · FINAL + OUTRO (builder E)
