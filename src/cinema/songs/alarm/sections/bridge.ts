@@ -180,11 +180,11 @@ function drawCartoon(t: number, portrait: boolean) {
   if (t >= T.we8 - TO_SEA) {
     const waves = sea(seaY, E.x0 - 0.1, E.x1 + 0.1, t * 0.6);
     const sinkK = minJerk(seg(t, T.sinking, T.sinking + SINK));
-    const titanic = liner(portrait ? 0.0 : -0.15, seaY - sinkK * 0.5, portrait ? 0.6 : 0.8, -sinkK * 0.32);
+    const titanic = liner(portrait ? 0.0 : -0.1, seaY - sinkK * 0.62, portrait ? 0.62 : 1.15, -sinkK * 0.32);
     const seaK = toSea;
     const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
     const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
-    const shipS = portrait ? 0.6 : 0.8;
+    const shipS = portrait ? 0.62 : 1.15;
     const drift = (t - T.build) * 0.02;
     const shipX = lerp(E.x0 - 1.0, portrait ? 0.0 : 0.05, sail) + Math.max(0, drift) * (1 - toOne);
     const second = liner(shipX, seaY, shipS);
@@ -203,10 +203,10 @@ function drawCartoon(t: number, portrait: boolean) {
     if (sail > 0) {
       c.stroke(second, { seed: 8 });
       const boats: Stroke[] = [];
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 10; i++) {
         const k = seg(t, T.lifeboats + i * POP, T.lifeboats + i * POP + 0.18) * (1 - toOne);
-        const x = shipX + (-0.45 + i * 0.083) * shipS;
-        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 0.85));
+        const x = shipX + (-0.44 + i * 0.092) * shipS;
+        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 1.15));
       }
       c.stroke(boats, { seed: 9 });
       // the AI on her bow, drawn on on "AI"

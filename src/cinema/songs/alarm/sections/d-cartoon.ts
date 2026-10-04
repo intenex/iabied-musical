@@ -343,8 +343,10 @@ export function liner(cx: number, cy: number, s = 1, r = 0, funnels = 4): Stroke
     S.push(line([fx - 0.043, 0.345], [fx + 0.019, 0.345]));
   }
   // masts, the wire between them, the forestay and backstay
-  S.push(line([0.6, 0.138], [0.585, 0.5]), line([-0.62, 0.122], [-0.635, 0.48]));
-  S.push(line([-0.635, 0.48], [0.585, 0.5]));
+  // two masts raked aft, a crow's nest on the foremast, a flag at the stern
+  S.push(line([0.56, 0.135], [0.53, 0.42]), line([-0.6, 0.122], [-0.625, 0.4]));
+  S.push({ pts: [[0.515, 0.33], [0.555, 0.33], [0.55, 0.355], [0.52, 0.355], [0.515, 0.33]], closed: true });
+  S.push(line([-0.8, 0.13], [-0.82, 0.22]), line([-0.82, 0.22], [-0.88, 0.205], [-0.82, 0.19]));
   return xf(S, { x: cx, y: cy, s, r });
 }
 /** a lifeboat hanging at the boat deck (a small hull under two davits) at deck x, appearing with pop k (0..1+) */
