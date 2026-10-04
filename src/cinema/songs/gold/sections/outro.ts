@@ -72,8 +72,11 @@ const section: CinemaSection = {
     const low: LyricLook = { ...BOOK, place: P ? BAND.lowP : BAND.low };
     if (!st) return low;
     const T = st.E.T;
-    // the bill and the red total sit low in their shot: the scroll goes high there
-    if (t > T.cost - 0.2 && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.highP : BAND.high };
+    // the wide plate, the cutaway and the bill fill the lower frame: the scroll goes high there (low again over the
+    // slip, whose diagram sits at the top of its shot)
+    const F = st.E.fold.times;
+    const onSlip = t > F.click0 - 0.45 && t < F.noteEnd + 0.1;
+    if (t > T.gold - 0.4 && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     return low;
   },
 };

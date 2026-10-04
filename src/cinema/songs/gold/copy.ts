@@ -464,6 +464,8 @@ export const E_FINAL = {
     sub: 'betweene the Brother, who would goe to the King, and his Sister, who would stay him.',
     tail: 'The Speakers.',
     who: ['THE BROTHER, in red.', 'THE SISTER, in black.'],
+    /** the facing page: the argument of the dialogue, as old books set it before a chapter */
+    argument: 'The Argument. He will goe, for if he goe not, a worse man will; and the Gold would feed the hungry & cure every ill. She answereth that none knoweth how it is done, and that in such a race there is no winner but Death.',
   },
   /** the running heads: the speakers' names, as a printed dialogue sets them (left in red ink, right in black) */
   headL: 'THE BROTHER.',

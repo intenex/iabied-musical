@@ -1,5 +1,6 @@
 import type { SectionCtx } from '../../../song.ts';
 import { GdBook, candleOut } from '../../../heroes/gd-book.ts';
+import { seg } from '../../../kit/anim.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildSplit, LAND, type Split } from './e-split.ts';
 import { buildFold, type Fold } from './e-fold.ts';
@@ -32,7 +33,9 @@ export const TURN_END = { after: 0.15, dur: 0.9 };
 /** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
 export const CANDLE_OUT_AFTER = 1.7;
 /** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
-export const MOON = 0.32;
+export const MOON = 0.2;
+/** the candle's level: over the split spread, for the fold-out, and burnt down by the dials */
+export const CANDLE = { final: 0.8, plate: 1.0, late: 0.72 };
 
 export interface Turns {
   land: number;
@@ -102,12 +105,25 @@ export class EBook {
 
   /** the candle's level (1 lit … 0 out) */
   candle(t: number) {
-    return candleOut(t, this.turns.candleOut);
+    return this.burn(t) * candleOut(t, this.turns.candleOut);
+  }
+
+  /** the candle's level before it is snuffed: a little low over the split spread (it rakes the red page), full for the
+   *  fold-out, burning down through the dials (the story's light going out) */
+  burn(t: number) {
+    const U = this.turns;
+    const a = seg(t, U.fold, U.fold + 1.2), b = seg(t, U.dials, U.dials + 2.5);
+    return CANDLE.final + (CANDLE.plate - CANDLE.final) * a + (CANDLE.late - CANDLE.plate) * b;
+  }
+
+  /** 0 → 1 as the story's light goes down (after the riffle): the grade deepens */
+  dusk(t: number) {
+    return seg(t, this.turns.dials, this.turns.dials + 3);
   }
 
   update(t: number) {
     const k = this.candle(t);
-    this.book.update(t, { candle: k, morning: MOON * (1 - k) });
+    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)) });
     this.split.update(t);
     this.fold.update(t);
     this.dials.update(t);

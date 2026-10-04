@@ -54,21 +54,21 @@ function drawResult(page: GdPage, k: number) {
   const stops = SHARED.dial.stops;
   furniture(page, 'OF THE TRIALS', String(151 + k * 2), `gold/riffle/R${k}`);
   page.draw((c, S) => {
-    printedDial(c, S, 0, 3.4, 7.2, tr.looks, stops, { id: `gold/riffle/dial${k}` });
+    printedDial(c, S, 0, 5.4, 6.6, tr.looks, stops, { id: `gold/riffle/dial${k}` });
     const look = stops[Math.min(stops.length - 1, Math.round(tr.looks))];
-    setType(c, S, `${E_TRIALS.looks}: ${look}`, { x: -8.5, y: 2.6, w: 17, h: 1.4 }, { id: `gold/riffle/looks${k}`, caps: true, size: 0.7, weight: 640, tracking: 0.12, lines: 1 });
+    setType(c, S, `${E_TRIALS.looks}: ${look}`, { x: -8.5, y: 3.3, w: 17, h: 1.4 }, { id: `gold/riffle/looks${k}`, caps: true, size: 0.7, weight: 640, tracking: 0.12, lines: 1 });
     // the PROTONS box: the same on every page
-    const bx = rectPts(-4.2, -7.6, 4.2, -3.6);
+    const bx = rectPts(-4.2, -5.6, 4.2, -1.6);
     outline(c, S, bx, 0.07, { closed: true });
-    outline(c, S, rectPts(-4.0, -7.4, 4.0, -3.8), 0.025, { closed: true });
-    setType(c, S, SHARED.protons.label, { x: -3.8, y: -3.9, w: 7.6, h: 1.0 }, { id: `gold/riffle/pl${k}`, caps: true, size: 0.5, weight: 700, tracking: 0.24, lines: 1 });
-    setType(c, S, String(SHARED.protons.lead), { x: -3.8, y: -4.9, w: 7.6, h: 2.4 }, { id: `gold/riffle/p82${k}`, size: 1.9, weight: 760, lines: 1 });
-    toneRect(c, S, -4.2, -8.0, 4.2, -7.6, 0.6);
+    outline(c, S, rectPts(-4.0, -5.4, 4.0, -1.8), 0.025, { closed: true });
+    setType(c, S, SHARED.protons.label, { x: -3.8, y: -1.9, w: 7.6, h: 1.0 }, { id: `gold/riffle/pl${k}`, caps: true, size: 0.5, weight: 700, tracking: 0.24, lines: 1 });
+    setType(c, S, String(SHARED.protons.lead), { x: -3.8, y: -2.9, w: 7.6, h: 2.4 }, { id: `gold/riffle/p82${k}`, size: 1.9, weight: 760, lines: 1 });
+    toneRect(c, S, -4.2, -6.0, 4.2, -5.6, 0.6);
   });
   // NOT GOLD, stamped in red ink, askew
   page.draw((c, S) => {
     c.save();
-    c.translate(S.x(2.2), S.y(-11.2));
+    c.translate(S.x(1.2), S.y(-9.6));
     c.rotate(-0.12 + 0.05 * (k % 3));
     const T = { ...S, x: (x: number) => S.s(x), y: (y: number) => -S.s(y) };
     const box = rectPts(-4.6, -1.15, 4.6, 1.15);

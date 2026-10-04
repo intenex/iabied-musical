@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { GdBook, INKC, contactShadow, type GdPage } from '../../../heroes/gd-book.ts';
-import { burin, outline, rectPts, setType, ellipsePts, ruleOrn, fleuron, type P } from '../../../heroes/gd-print.ts';
+import { GdBook, INKC, contactShadow, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
+import { burin, outline, rectPts, setType, ellipsePts, ruleOrn, fleuron, hatch, pathCm, bboxOf, smooth, type P } from '../../../heroes/gd-print.ts';
 import { GdDial } from '../../../heroes/gd-crucible.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SHARED, E_DIALS, E_END } from '../copy.ts';
+import { SHARED, E_DIALS, E_END, A_INTRO } from '../copy.ts';
 import { furniture } from './e-art.ts';
 import type { ETimes } from './e-time.ts';
 
@@ -57,6 +57,43 @@ function drawDialPage(page: GdPage, head: string, year: string, cap: string, fol
   page.draw((c, S) => ruleOrn(c, S, -5, 5, -11.6, 0.03));
 }
 
+/** the printer's device (it rhymes with the title page's: the same oval medallion with a furnace and crucible), but
+ *  now the fire is out: a thread of smoke, the motto on its ribbon (A_INTRO.motto) */
+function printersDevice(c: CanvasRenderingContext2D, S: Scale, x: number, y: number) {
+  const med = ellipsePts(x, y, 2.5, 2.0, 64);
+  const medIn = ellipsePts(x, y, 2.15, 1.65, 64);
+  hatch(c, S, pathCm(S, med), { box: bboxOf(med), gap: 0.045, kind: 'rings', center: [x, y], tone: () => 0.62, cross: 2 });
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(pathCm(S, medIn));
+  c.restore();
+  outline(c, S, med, 0.05);
+  outline(c, S, medIn, 0.035);
+  const furn: P[] = [[x - 0.9, y - 1.3], [x + 0.9, y - 1.3], [x + 0.75, y + 0.1], [x - 0.75, y + 0.1]];
+  hatch(c, S, pathCm(S, furn), { box: bboxOf(furn), gap: 0.05, angle: 0, tone: (xx) => 0.25 + 0.5 * Math.max(0, (xx - x) / 0.9 + 0.2), cross: 0.6 });
+  outline(c, S, furn, 0.04);
+  for (let yy = y - 1.0; yy < y + 0.1; yy += 0.28) burin(c, S, [[x - 0.85, yy], [x + 0.85, yy]], 0.012, { taper: 0 });
+  // the furnace's mouth: dark and cold
+  const mouth = ellipsePts(x, y - 0.7, 0.32, 0.22, 20);
+  hatch(c, S, pathCm(S, mouth), { box: bboxOf(mouth), gap: 0.035, angle: 0, tone: () => 0.95, cross: 0.6, third: 0.7 });
+  const cru = smooth([[x - 0.45, y + 0.1], [x - 0.55, y + 0.7], [x + 0.55, y + 0.7], [x + 0.45, y + 0.1]], false, 4);
+  hatch(c, S, pathCm(S, cru), { box: bboxOf(cru), gap: 0.04, kind: 'bend', bend: 0.08, angle: 0, tone: (xx) => 0.2 + 0.6 * Math.max(0, (xx - x) / 0.55), cross: 0.6 });
+  outline(c, S, cru, 0.035);
+  // no flame: one thread of smoke curling up and away
+  burin(c, S, Array.from({ length: 30 }, (_, i) => [x + 0.25 * Math.sin(i * 0.45) + i * 0.012, y + 0.8 + i * 0.03] as P), 0.025, { taper: 0.5 });
+  const rib: P[] = [];
+  for (let i = 0; i <= 20; i++) rib.push([x - 2.9 + (i / 20) * 5.8, y - 2.15 + Math.sin((i / 20) * Math.PI) * 0.25]);
+  const ribB = [...rib.map(([xx, yy]) => [xx, yy + 0.36] as P), ...rib.slice().reverse().map(([xx, yy]) => [xx, yy - 0.36] as P)];
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(pathCm(S, ribB));
+  c.restore();
+  outline(c, S, ribB, 0.035);
+  setType(c, S, A_INTRO.motto, { x: x - 2.5, y: y - 1.85, w: 5.0, h: 0.6 }, { id: 'gold/end/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
+}
+
 export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   // ---------- the two dials
   const sp = book.spread('e-dials', { px: 84 });
@@ -92,16 +129,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   });
   R.text(E.line1, { x: -8.8, y: 9.4, w: 17.6, h: 4.6 }, { caps: true, size: 0.82, weight: 640, tracking: 0.08, lines: 3, lineHeight: 1.3, id: 'gold/end/line1' });
   R.text(E.line2, { x: -8.8, y: 4.4, w: 17.6, h: 2.6 }, { caps: true, size: 0.86, weight: 700, tracking: 0.08, lines: 2, ink: 'red', lineHeight: 1.3, id: 'gold/end/line2' });
-  R.draw((c, S) => {
-    // a little printer's device between: the alchemist's crucible, cold, on its stand
-    const cx = 0, cy = -0.6;
-    const cup: P[] = [[cx - 1.0, cy + 0.9], [cx + 1.0, cy + 0.9], [cx + 0.6, cy - 0.7], [cx - 0.6, cy - 0.7]];
-    outline(c, S, cup, 0.06);
-    outline(c, S, ellipsePts(cx, cy + 0.9, 1.0, 0.22, 24), 0.04);
-    for (const s of [-1, 1]) burin(c, S, [[cx + s * 0.5, cy - 0.7], [cx + s * 0.9, cy - 1.6]], 0.06, { taper: 0.1 });
-    burin(c, S, [[cx - 1.2, cy - 1.6], [cx + 1.2, cy - 1.6]], 0.05, { taper: 0.1 });
-    ruleOrn(c, S, -5, 5, -2.9, 0.03);
-  });
+  R.draw((c, S) => printersDevice(c, S, 0, -0.6));
   R.text(E.title, { x: -8.8, y: -3.6, w: 17.6, h: 1.4 }, { caps: true, size: 0.66, weight: 680, tracking: 0.18, lines: 1, id: 'gold/end/title' });
   R.text(E.sub, { x: -8.8, y: -5.2, w: 17.6, h: 1.6 }, { caps: true, size: 0.4, weight: 560, tracking: 0.16, lines: 2, id: 'gold/end/sub' });
   // the catchword at the foot: what follows (as a printer points to the next page)
@@ -112,7 +140,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     px: 110,
     draw: (c, S) => {
       outline(c, S, rectPts(-ERRATA.w / 2 + 0.25, -ERRATA.h / 2 + 0.25, ERRATA.w / 2 - 0.25, ERRATA.h / 2 - 0.25), 0.03, { closed: true });
-      setType(c, S, SHARED.closing.errata, { x: -ERRATA.w / 2 + 0.6, y: ERRATA.h / 2 - 0.45, w: ERRATA.w - 1.2, h: ERRATA.h - 0.9 }, { id: 'gold/end/errataSlip', italic: true, size: 0.78, lines: 2 });
+      setType(c, S, SHARED.closing.errata, { x: -ERRATA.w / 2 + 0.6, y: ERRATA.h / 2 - 0.45, w: ERRATA.w - 1.2, h: ERRATA.h - 0.9 }, { id: 'gold/end/errataSlip', italic: true, size: 0.84, weight: 600, lines: 2 });
     },
   });
   const slipMount = L.mount(ERRATA.x, ERRATA.y, 0.02);
@@ -126,7 +154,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     }
   }
   slipMount.add(slipG);
-  const slipShadow = contactShadow(ERRATA.w + 0.2, ERRATA.h + 0.2, false, 0.32, -0.015);
+  const slipShadow = contactShadow(ERRATA.w - 0.3, ERRATA.h - 0.3, false, 0.1, -0.015);
   slipMount.add(slipShadow);
 
   const flipped = safeFlip + FLIP.dur;
@@ -138,7 +166,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     safeBack: sp.right.point(DIAL_AT.x, DIAL_AT.y - 0.6, 0),
     dials: sp.left.point(11, 0, 0).lerp(sp.right.point(-11, 0, 0), 0.5),
     errata: L.point(ERRATA.x, ERRATA.y, 0),
-    endcard: R.point(0, 1.5, 0),
+    endcard: R.point(0, 0.3, 0),
     end: L.point(11, 1, 0).lerp(R.point(-11, 1, 0), 0.5),
   };
   return {
@@ -158,7 +186,7 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
       slipG.visible = t > slipT - ERRATA.dur;
       slipG.position.set(0.6 * (1 - land) * Math.sin(u * 5), 0.4 * (1 - land), ERRATA.drop * (1 - land) * (1 - land));
       slipG.rotation.set(0.25 * (1 - land) * Math.sin(u * 7), 0.18 * (1 - land) * Math.cos(u * 6), 0.12 * (1 - land));
-      (slipShadow.material as THREE.MeshBasicMaterial).opacity = 0.32 * minJerk(seg(t, slipT - 0.15, slipT + 0.05));
+      (slipShadow.material as THREE.MeshBasicMaterial).opacity = 0.1 * minJerk(seg(t, slipT - 0.15, slipT + 0.05));
       slipShadow.visible = slipG.visible;
     },
   };

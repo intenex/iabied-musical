@@ -96,7 +96,7 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   k.push(key(T.there2 + 0.1, 0.55, view(S.at('card'), P ? 24 : 31, P, { elev: 26, lift: 3.2, ap: AP_PLATE }), { push: 0.012 }));
   // F5 "With the gold we'll feed the hungry": the brother, then up to his vision as the cloud lifts
   k.push(key(T.with + 0.15, 0.5, view(S.at('brother'), P ? 15 : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG })));
-  k.push(key(T.feed + 0.6, 0.75, view(S.at('cloud'), P ? 13 : 13, P, { elev: 9, az: -4, lift: 7.4, ap: AP_PLATE }), { push: 0.012 }));
+  k.push(key(T.feed + 0.6, 0.75, view(S.at('cloud'), P ? 13 : 13.5, P, { elev: 9, az: -22, lift: 7.4, ap: AP_PLATE }), { push: 0.012 }));
   // F6 "You don't know how!": a cut to the gutter: the slip, 82, the sister pointing at it
   k.push(key(T.you, 0, view(S.at('card'), P ? 9.5 : 10.5, P, { elev: 13, az: 7, lift: 5.0, ap: AP_FIG }), { cut: true, push: 0.05 }));
   // F7 "There is no winner but Death" (both): pull back and up over the whole spread
@@ -107,30 +107,30 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O0 the folded plate on the right page
   k.push(key(U.fold + 1.0, 0.9, view(F.at('page'), P ? 26 : 30, P, { elev: 62, az: 8, ap: AP_PLATE })));
   // O1 "Lead can turn to gold": up and back as the plate unfolds over the desk, the great ring
-  k.push(key(F.times.open1 + 0.25, F.times.open1 - F.times.open0 + 0.2, view(P ? F.at('ring') : F.at('plate'), P ? 46 : 38, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
-  // O2 "with atom smashers": over the ring and its town, toward the cutaway
-  k.push(key(T.atom + 0.5, 0.9, view(F.at('ring'), P ? 30 : 24, P, { elev: 64, lift: 0, ap: AP_PLATE }), { push: 0.012 }));
+  k.push(key(F.times.open1 + 0.05, F.times.open1 - F.times.open0 - 0.1, view(P ? F.at('ring') : F.at('plateHigh'), P ? 46 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
+  // O2 "with atom smashers": down to the tunnel cut open, its blue magnets one after another
+  k.push(key(T.atom - 0.25, 0.7, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { push: 0.015 }));
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
-  k.push(key(F.times.click0 - 0.05, 0.85, view(mid(F.at('slip'), F.at('diagram'), 0.35), P ? 13 : 13.5, P, { elev: 64, ap: AP_PLATE }), { push: 0.01 }));
+  k.push(key(F.times.click0 + 0.02, 0.6, P ? view(F.at('slipNote'), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { push: 0.008 }));
   // O4 "at a cost far more than it's worth": the bill, the red total
-  k.push(key(T.cost + 0.3, 0.7, view(F.at('bill'), P ? 13 : 14, P, { elev: 66, ap: AP_PLATE }), { push: 0.01 }));
+  k.push(key(F.times.noteEnd + 0.55, 0.5, view(F.at('bill'), P ? 19 : 14, P, { elev: 66, ap: AP_PLATE }), { push: 0.008 }));
   // O5 the plate folds back into the book
   k.push(key(F.times.refold1 + 0.1, 1.0, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
-  // O6 "You didn't fail from one mistake": low over the riffling leaves
-  k.push(key(U.riffle + 0.7, 0.8, view(F.at('page'), P ? 27 : 26, P, { elev: 34, az: 14, lift: 2, ap: AP_PLATE }), { push: 0.02 }));
+  // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view
+  k.push(key(U.riffle + 0.7, 0.8, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
   // O7 the dials spread lands: the brother's dial
-  k.push(key(U.dials + 0.75, 0.8, view(D.at('gold'), P ? 17 : 17, P, { elev: 60, az: -4, ap: AP_PLATE })));
-  // O8 "You were never close": closer as it is turned over and laid down
-  k.push(key(T.never + 0.5, 1.2, view(D.at('goldBack'), P ? 12.5 : 12.5, P, { elev: 66, ap: AP_PLATE }), { push: 0.008 }));
+  k.push(key(U.dials + 0.75, 0.8, view(D.at('gold'), P ? 17 : 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
+  // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)
+  k.push(key(T.never + 0.5, 1.2, view(D.at('goldBack'), P ? 12.5 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
   // O9 "You only thought you were": in on the back and its loose thread
-  k.push(key(T.thought + 0.4, 1.6, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 52, az: 14, ap: AP_PLATE * 1.4 })));
+  k.push(key(T.thought + 0.4, 1.6, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
   // O10 across the gutter to today's dial
-  k.push(key(T.and - 0.05, 2.4, view(D.at('safe'), P ? 17 : 17, P, { elev: 60, az: 4, ap: AP_PLATE })));
+  k.push(key(T.and - 0.05, 2.4, view(D.at('safe'), P ? 17 : 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
   // O11 "And neither are they.": closer as it too is turned over
-  k.push(key(T.neither + 0.7, 1.2, view(D.at('safeBack'), P ? 12.5 : 12.5, P, { elev: 66, ap: AP_PLATE }), { push: 0.006 }));
+  k.push(key(T.neither + 0.7, 1.2, view(D.at('safeBack'), P ? 12.5 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.006 }));
   // O12 the last spread: the errata slip pasted in, the colophon
   k.push(key(U.end + 1.0, 1.1, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE })));
   // O13 the end card, held still to the last frame
-  k.push(key(T.theyEnd + 1.8, 1.1, view(D.at('endcard'), P ? 24 : 26, P, { elev: 72, ap: AP_PLATE * 0.7 })));
+  k.push(key(T.theyEnd + 1.8, 1.1, view(D.at('endcard'), P ? 24.5 : 31, P, { elev: 72, ap: AP_PLATE * 0.7 })));
   return k;
 }

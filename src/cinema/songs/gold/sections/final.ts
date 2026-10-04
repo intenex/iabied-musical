@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { bookGrade } from '../../../heroes/gd-book.ts';
+import { bookGrade, candleOut } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
 import { getEBook, type EBook } from './e-book.ts';
 import { shotKeys, camAt, type Key } from './e-cam.ts';
@@ -30,7 +30,11 @@ import { singerAt } from './e-time.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: beside the singer (16:9: x for the brother's page, the sister's, both), how high (0..1 of the frame) */
-const BAND = { xB: 0.34, xS: 0.66, xC: 0.5, high: 0.15, low: 0.87, highP: 0.11, lowP: 0.88 };
+const BAND = { xB: 0.32, xS: 0.64, xC: 0.5, high: 0.11, low: 0.88, highP: 0.1, lowP: 0.88 };
+/** with the candle out, how much the exposure opens up for the window's light */
+const MOON_EXPOSURE = 0.08;
+/** the ending's grade (after the riffle): contrast gained, vignette added */
+const DUSK = { contrast: 0.08, vignette: 0.2 };
 /** the shutter during whips across the gutter and page turns (a fraction of the frame) */
 const SHUTTER_FAST = 0.28;
 
@@ -44,8 +48,12 @@ export function eGrade(ctx: SectionCtx, E: EBook, t: number) {
   ctx.cin.scene.background = new THREE.Color(0x070504);
   bookGrade(ctx.cin.grade);
   // as the candle dies the window's cool light carries the page: open up a little
-  const k = E.candle(t);
-  ctx.cin.grade.exposure *= 1 + 0.55 * (1 - k);
+  const k = candleOut(t, E.turns.candleOut);
+  ctx.cin.grade.exposure *= 1 + MOON_EXPOSURE * (1 - k);
+  // the ending deepens: more contrast and a heavier vignette as the light goes down
+  const d = E.dusk(t);
+  ctx.cin.grade.contrast *= 1 + DUSK.contrast * d;
+  ctx.cin.grade.vignette += DUSK.vignette * d;
 }
 
 /** is t inside a fast move (a whip, a turn): a shorter shutter */
@@ -86,10 +94,13 @@ const section: CinemaSection = {
     const who = singerAt(T, t);
     // while the camera is up on his vision, the scroll goes low (the vision fills the top of the frame)
     const onVision = t > T.feed + 0.1 && t < T.illEnd + 0.3;
-    const place = onVision ? (P ? BAND.lowP : BAND.low) : P ? BAND.highP : BAND.high;
-    const x = P ? 0.5 : who === 'B' ? BAND.xB : who === 'S' ? BAND.xS : BAND.xC;
-    const look: LyricLook = { ...BOOK, place, x, width: P ? 0.86 : 0.5 };
-    return look;
+    if (P) return { ...BOOK, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
+    if (who === 'C') return { ...BOOK, place: BAND.high, x: BAND.xC, width: 0.5 };
+    if (onVision) return { ...BOOK, place: BAND.low, x: 0.4, width: 0.5 };
+    // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him
+    const f2 = t >= (T.willEnd + T.there1) / 2 && t < (T.death1End + T.somebody) / 2;
+    const x = who === 'B' || f2 ? BAND.xB : BAND.xS;
+    return { ...BOOK, place: BAND.high, x, width: 0.5 } as LyricLook;
   },
 };
 export default section;

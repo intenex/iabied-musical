@@ -34,13 +34,16 @@ import type { ETimes } from './e-time.ts';
 export const UNFOLD = { lead: 0.05, p2: 1.15, gap: 0.05, p3: 1.0 };
 export const REFOLD = { after: 0.12, p3: 0.42, gap: 0.0, p2: 0.5 };
 /** the slip's clicks: start this long before "smashers" ends, one click every `step` s */
-export const CLICK = { lead: 0.35, step: 0.32 };
+export const CLICK = { after: 0.32, step: 0.32 };
 /** the reader's notes: the fact by the slip after the last click; the red total from "far" to past "worth" */
-const NOTE_DUR = 1.4;
+const NOTE_DUR = 0.95;
+void drawTownView;
+/** the red total starts this long after "far" */
+const TOTAL_AFTER = 0.3;
 /** the ring (U cm): centre and radii (a circle seen in a bird's-eye perspective) */
 export const RING = { x: 33, y: 0.2, rx: 17.4, ry: 8.4 };
 /** the cutaway inset (U cm) */
-export const CUT = { x0: 21.5, x1: 44.5, y0: -14.4, y1: -8.3 };
+export const CUT = { x0: 21.5, x1: 44.5, y0: -14.5, y1: -8.9 };
 /** P1's layout (U = page cm) */
 export const P1 = {
   title: { y: 14.0 },
@@ -59,7 +62,7 @@ export interface Fold {
   at(name: string): THREE.Vector3;
   /** the open state 0..1 of P2 and P3 at t */
   open(t: number): { p2: number; p3: number };
-  times: { open0: number; open1: number; click0: number; refold0: number; refold1: number };
+  times: { open0: number; open1: number; click0: number; noteEnd: number; refold0: number; refold1: number };
 }
 
 const BLK = INKC.black;
@@ -105,71 +108,152 @@ function drawCountry(c: CanvasRenderingContext2D, S: Scale, dx: number) {
   }
 }
 
-/** the plain: a perspective patchwork of fields, a river, roads, villages and trees */
+/** the plain: a perspective patchwork in the manner of the period's bird's-eye maps: meadows (stippled), ploughed strips
+ *  (furrows), orchards (rows of little trees), hedgerows along some edges; a river; roads; villages; the odd tree */
 function drawPlain(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: CanvasRenderingContext2D, SW?: Scale) {
   const X0 = 11.3, X1 = 54.2, HZ = 8.2, BOT = -7.6;
   if (!hits({ x0: X0, x1: X1, y0: BOT, y1: HZ }, dx)) return;
+  const near = (y: number) => 1 - (y - BOT) / (HZ - BOT);
   // rows of fields, shallower toward the horizon
   const rows: number[] = [];
-  for (let y = BOT, h = 2.6; y < HZ - 0.3; y += h, h = Math.max(0.55, h * 0.84)) rows.push(y);
+  for (let y = BOT, hh = 3.2; y < HZ - 0.3; y += hh, hh = Math.max(0.6, hh * 0.8)) rows.push(y);
   rows.push(HZ);
   for (let r = 0; r < rows.length - 1; r++) {
     const ya = rows[r], yb = rows[r + 1];
-    const depth = (ya - BOT) / (HZ - BOT);
-    const wN = 5.5 - 3.6 * depth;
-    let x = X0 + (h2(r, 3) - 0.5) * wN;
+    const nr = near(ya);
+    const wN = 2.2 + 5.5 * nr;
+    let x = X0 - h2(r, 3) * wN;
     let k = 0;
     while (x < X1) {
-      const w = wN * (0.65 + 0.7 * h2(r, k));
+      const w = wN * (0.6 + 0.9 * h2(r, k));
       const xa = Math.max(X0, x), xb = Math.min(X1, x + w);
       x += w;
       k++;
-      if (xb - xa < 0.3) continue;
-      if (xb < dx - 11.6 || xa > dx + 11.6) continue;
-      const sk = (h2(r, k, 2) - 0.5) * 0.6;
-      const f: P[] = [[xa + sk * (1 - depth), ya], [xb + sk * (1 - depth), ya], [xb, yb], [xa, yb]];
-      const ang = h2(r, k, 5) < 0.5 ? Math.PI / 2 + (xa + xb - 2 * 33) * 0.012 : 0.02;
-      hatch(c, S, pathCm(S, f), { box: bboxOf(f), gap: 0.09 + 0.05 * (1 - depth), angle: ang, tone: () => 0.18 + 0.3 * h2(r, k, 7), cross: 2, third: 2, jitter: 0.012 });
-      outline(c, S, f, 0.022);
-      if (wash && SW) washPath(wash, SW, f, h2(r, k, 9) < 0.55 ? '#8DB08A' : h2(r, k, 9) < 0.8 ? GD.ochre : '#B9A36A', { alpha: 0.42 + 0.2 * h2(r, k, 11), stray: 0.08, seed: r * 31 + k });
+      if (xb - xa < 0.4 || xb < dx - 11.6 || xa > dx + 11.6) continue;
+      // the field's edges lean toward a vanishing point over the ring's centre (a bird's-eye perspective)
+      const lean = (xx: number) => (xx - 33) * 0.06 * (yb - ya) / 3;
+      const f: P[] = [[xa, ya], [xb, ya], [xb - lean(xb), yb], [xa - lean(xa), yb]];
+      const kind = h2(r, k, 5);
+      const g = 0.06 + 0.07 * nr;
+      if (kind < 0.42) {
+        // a meadow: a light stipple, denser toward its lower edge
+        stippleIn(c, S, f, 0.18 + 0.12 * nr, r * 17 + k);
+        if (wash && SW) washPath(wash, SW, f, '#9DBB8A', { alpha: 0.38 + 0.15 * h2(r, k, 9), stray: 0.06, seed: r * 31 + k });
+      } else if (kind < 0.8) {
+        // a ploughed strip: furrows, along the row or toward the vanishing point
+        const along = h2(r, k, 7) < 0.5;
+        hatch(c, S, pathCm(S, f), { box: bboxOf(f), gap: g * 1.2, angle: along ? 0.02 : Math.PI / 2 - ((xa + xb) / 2 - 33) * 0.02, tone: () => 0.32 + 0.22 * nr, cross: 2, third: 2, jitter: 0.01 });
+        if (wash && SW) washPath(wash, SW, f, h2(r, k, 9) < 0.5 ? GD.ochre : '#B9A36A', { alpha: 0.4 + 0.2 * h2(r, k, 11), stray: 0.06, seed: r * 31 + k });
+      } else {
+        // an orchard: rows of little round trees
+        const tr = 0.09 + 0.12 * nr;
+        for (let ty = ya + tr * 1.6; ty < yb - tr; ty += tr * 2.6)
+          for (let tx = xa + tr * 1.6; tx < xb - tr; tx += tr * 2.6) {
+            const cr = ellipsePts(tx, ty, tr, tr * 0.9, 10);
+            knock(c, S, cr);
+            hatch(c, S, pathCm(S, cr), { box: bboxOf(cr), gap: Math.max(0.025, tr * 0.3), angle: -0.7, tone: (px, py) => 0.35 + 0.7 * Math.max(0, (px - tx - (py - ty)) / (2 * tr) + 0.1), cross: 0.7 });
+            outline(c, S, cr, 0.012 + 0.012 * nr);
+          }
+        if (wash && SW) washPath(wash, SW, f, GD.verdigris, { alpha: 0.42, stray: 0.06, seed: r * 31 + k });
+      }
+      // hedgerows along some edges: a wobbly line of bushes
+      if (h2(r, k, 13) < 0.55) hedge(c, S, [xb, ya], [xb - lean(xb), yb], 0.05 + 0.08 * nr, r * 7 + k);
+      if (h2(r, k, 15) < 0.45) hedge(c, S, [xa, ya], [xb, ya], 0.05 + 0.08 * nr, r * 11 + k);
     }
   }
   // the river winding across the plain
-  const river: P[] = smooth([[X0, 2.4], [17, 0.6], [24, -3.4], [30, -5.2], [38, -4.4], [46, -6.2], [X1, -5.4]], false, 12);
-  for (let k = 0; k <= 6; k++) {
-    const off = (k / 6 - 0.5) * 0.7;
-    burin(c, S, river.map(([x, y]) => [x, y + off + 0.03 * Math.sin(x * 2 + k)] as P), 0.014 + 0.02 * Math.abs(k / 6 - 0.5) * 2, { taper: 0.05 });
+  const river: P[] = smooth([[X0, 2.4], [17, 0.6], [24, -3.6], [30, -5.6], [38, -4.6], [46, -6.4], [X1, -5.6]], false, 14);
+  const rw = (y: number) => 0.25 + 0.45 * near(y);
+  const bank: P[] = [...river.map(([x, y]) => [x, y + rw(y)] as P), ...river.slice().reverse().map(([x, y]) => [x, y - rw(y)] as P)];
+  knock(c, S, bank);
+  for (let k = 0; k <= 7; k++) {
+    const off = (k / 7 - 0.5) * 2;
+    burin(c, S, river.map(([x, y]) => [x, y + off * rw(y) * 0.9 + 0.03 * Math.sin(x * 2 + k)] as P), 0.012 + 0.03 * Math.abs(off) ** 2, { taper: 0.05 });
   }
-  if (wash && SW) washPath(wash, SW, [...river.map(([x, y]) => [x, y + 0.4] as P), ...river.slice().reverse().map(([x, y]) => [x, y - 0.4] as P)], GD.azurite, { alpha: 0.55, stray: 0.1, seed: 13 });
-  // villages: clusters of little roofs (not inside the ring's town)
-  for (const [vx, vy, n] of [[15.5, 4.8, 6], [47.5, 5.6, 5], [51, -3.4, 7], [24.5, 6.6, 4], [13.6, -4.2, 5]] as [number, number, number][]) {
+  if (wash && SW) washPath(wash, SW, bank, GD.azurite, { alpha: 0.6, stray: 0.1, seed: 13 });
+  // villages: clusters of roofs
+  for (const [vx, vy, n] of [[15.5, 4.8, 7], [47.5, 5.6, 6], [51, -3.4, 8], [24.5, 6.6, 5], [13.6, -4.2, 6], [41, 7.2, 4]] as [number, number, number][]) {
     if (vx < dx - 12.5 || vx > dx + 12.5) continue;
     for (let i = 0; i < n; i++) {
-      const hx = vx + (h2(i, vx) - 0.5) * 2.4, hy = vy + (h2(i, vy) - 0.5) * 1.0;
-      const s = 0.42 * (1 - (hy - BOT) / (HZ - BOT) * 0.4);
-      const roofL: P[] = [[hx - s, hy], [hx, hy + s * 0.7], [hx, hy - s * 0.1]];
-      const roofR: P[] = [[hx, hy + s * 0.7], [hx + s, hy], [hx, hy - s * 0.1]];
-      const wall = rectPts(hx - s, hy - s * 0.5, hx + s, hy);
+      const hx = vx + (h2(i, vx) - 0.5) * 2.6, hy = vy + (h2(i, vy) - 0.5) * 1.1;
+      const sz = 0.3 + 0.28 * near(hy);
+      const roofL: P[] = [[hx - sz, hy], [hx, hy + sz * 0.75], [hx, hy - sz * 0.1]];
+      const roofR: P[] = [[hx, hy + sz * 0.75], [hx + sz, hy], [hx, hy - sz * 0.1]];
+      const wall = rectPts(hx - sz, hy - sz * 0.55, hx + sz, hy);
       for (const q of [wall, roofL, roofR]) knock(c, S, q);
-      hatch(c, S, pathCm(S, roofR), { box: bboxOf(roofR), gap: 0.035, angle: 0.4, tone: () => 0.8, cross: 0.5 });
-      hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.035, angle: Math.PI / 2, tone: () => 0.3, cross: 2 });
-      for (const q of [wall, roofL, roofR]) outline(c, S, q, 0.018);
-      if (wash && SW) washPath(wash, SW, [...roofL, ...roofR], GD.vermilion, { alpha: 0.7, stray: 0.03, seed: i });
+      hatch(c, S, pathCm(S, roofR), { box: bboxOf(roofR), gap: 0.035, angle: 0.4, tone: () => 0.85, cross: 0.5 });
+      hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.035, angle: Math.PI / 2, tone: () => 0.35, cross: 2 });
+      for (const q of [wall, roofL, roofR]) outline(c, S, q, 0.02);
+      if (wash && SW) washPath(wash, SW, [...roofL, ...roofR], GD.vermilion, { alpha: 0.75, stray: 0.03, seed: i });
     }
   }
-  // trees in the hedgerows
-  for (let i = 0; i < 46; i++) {
-    const tx = X0 + 0.6 + (X1 - X0 - 1.2) * h2(i, 41), ty = BOT + 0.6 + (HZ - BOT - 1.2) * h2(i, 43);
-    if (tx < dx - 11.6 || tx > dx + 11.6) continue;
-    const dr = (tx - RING.x) / RING.rx, dyy = (ty - RING.y) / RING.ry;
-    if (Math.abs(Math.hypot(dr, dyy) - 1) < 0.08) continue;
-    const r = 0.22 * (1 - 0.45 * (ty - BOT) / (HZ - BOT));
-    const crown = ellipsePts(tx, ty + r, r, r * 0.9, 14);
-    knock(c, S, crown);
-    hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: Math.max(0.025, r * 0.18), angle: -0.7, tone: (x, y) => 0.3 + 0.8 * Math.max(0, (x - tx - (y - ty - r)) / (2 * r) + 0.2), cross: 0.65 });
-    outline(c, S, crown, 0.014);
-    burin(c, S, [[tx, ty], [tx, ty + r * 0.4]], 0.03, { taper: 0 });
-    if (wash && SW) washPath(wash, SW, crown, GD.verdigris, { alpha: 0.6, stray: 0.03, seed: i });
+}
+
+/** a little walled town seen from above (for scale): an oval wall with round towers, a church, roofs */
+function miniTown(c: CanvasRenderingContext2D, S: Scale, b: { x0: number; x1: number; y0: number; y1: number }, wash?: CanvasRenderingContext2D, SW?: Scale) {
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, rx = (b.x1 - b.x0) / 2, ry = (b.y1 - b.y0) / 2;
+  const wall = ellipsePts(cx, cy, rx, ry, 48);
+  knock(c, S, ellipsePts(cx, cy, rx + 0.25, ry + 0.25, 48));
+  stippleIn(c, S, wall, 0.22, 77);
+  // roofs inside the wall
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 26) * 0.8;
+    const hx = cx + Math.cos(a) * rx * rr, hy = cy + Math.sin(a) * ry * rr;
+    const s2 = 0.22;
+    const roof: P[] = [[hx - s2, hy - s2 * 0.6], [hx + s2, hy - s2 * 0.6], [hx + s2, hy + s2 * 0.6], [hx - s2, hy + s2 * 0.6]];
+    knock(c, S, roof);
+    hatch(c, S, pathCm(S, roof), { box: bboxOf(roof), gap: 0.035, angle: 0, tone: (_x, y) => (y < hy ? 0.85 : 0.3), cross: 2 });
+    outline(c, S, roof, 0.016);
+    if (wash && SW) washPath(wash, SW, roof, GD.vermilion, { alpha: 0.8, stray: 0.02, seed: i });
+  }
+  // the church in the middle: a long roof and a tower
+  const ch: P[] = [[cx - 0.7, cy - 0.2], [cx + 0.5, cy - 0.2], [cx + 0.5, cy + 0.2], [cx - 0.7, cy + 0.2]];
+  knock(c, S, ch);
+  hatch(c, S, pathCm(S, ch), { box: bboxOf(ch), gap: 0.03, angle: 0, tone: (_x, y) => (y < cy ? 0.85 : 0.3), cross: 2 });
+  outline(c, S, ch, 0.02);
+  const tw: P[] = [[cx + 0.5, cy - 0.25], [cx + 0.85, cy - 0.25], [cx + 0.85, cy + 0.6], [cx + 0.675, cy + 0.95], [cx + 0.5, cy + 0.6]];
+  knock(c, S, tw);
+  hatch(c, S, pathCm(S, tw), { box: bboxOf(tw), gap: 0.03, angle: Math.PI / 2, tone: (x) => 0.3 + 0.5 * Math.max(0, (x - cx - 0.5) / 0.35), cross: 2 });
+  outline(c, S, tw, 0.018);
+  // the wall and its towers
+  burin(c, S, [...wall, wall[0]], 0.08, { taper: 0 });
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + 0.2;
+    const tx = cx + Math.cos(a) * rx, ty = cy + Math.sin(a) * ry;
+    const t = ellipsePts(tx, ty, 0.2, 0.17, 12);
+    knock(c, S, t);
+    hatch(c, S, pathCm(S, t), { box: bboxOf(t), gap: 0.03, angle: 0.6, tone: () => 0.6, cross: 2 });
+    outline(c, S, t, 0.02);
+  }
+}
+
+/** stipple inside a polygon */
+function stippleIn(c: CanvasRenderingContext2D, S: Scale, pts: P[], tone: number, seed: number) {
+  const bb = bboxOf(pts);
+  c.save();
+  c.clip(pathCm(S, pts));
+  for (let i = 0, n = Math.round(((bb.x1 - bb.x0) * (bb.y1 - bb.y0)) / 0.05); i < n; i++) {
+    const x = bb.x0 + (bb.x1 - bb.x0) * h2(i, seed, 1), y = bb.y0 + (bb.y1 - bb.y0) * h2(i, seed, 2);
+    if (h2(i, seed, 3) > tone * (0.6 + 0.8 * (1 - (y - bb.y0) / (bb.y1 - bb.y0 + 1e-6)))) continue;
+    c.beginPath();
+    c.arc(S.x(x), S.y(y), Math.max(0.6, S.s(0.018)), 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+/** a hedgerow from a to b: a line of little bushes */
+function hedge(c: CanvasRenderingContext2D, S: Scale, a: P, b: P, r: number, seed: number) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n = Math.max(2, Math.floor(L / (r * 1.7)));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
+    const rr = r * (0.75 + 0.5 * h2(i, seed));
+    const bush = ellipsePts(x, y + rr * 0.5, rr, rr * 0.8, 10);
+    knock(c, S, bush);
+    hatch(c, S, pathCm(S, bush), { box: bboxOf(bush), gap: Math.max(0.022, rr * 0.35), angle: -0.7, tone: () => 0.65, cross: 0.6 });
+    outline(c, S, bush, Math.max(0.01, rr * 0.12));
   }
 }
 
@@ -182,59 +266,71 @@ function drawRing(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Canv
     const a = (i / n) * Math.PI * 2;
     return [R.x + Math.cos(a) * (R.rx + k), R.y + Math.sin(a) * (R.ry + k * (R.ry / R.rx))] as P;
   });
-  // the ground disturbed over the tunnel: a pale band (knocked out of the fields), then the tunnel's two walls dashed
-  const band: P[] = [...ring(0.45), ...ring(-0.45).reverse()];
+  // the ground disturbed over the tunnel: a pale band knocked out of the fields, edged
+  const band: P[] = [...ring(0.62), ...ring(-0.62).reverse()];
   knock(c, S, band);
-  for (const k of [-0.32, 0.32]) {
+  if (wash && SW) washPath(wash, SW, band, '#E8DDC0', { alpha: 0.5, stray: 0.04, seed: 41 });
+  // the tunnel's two walls, dashed (underground)
+  for (const k of [-0.42, 0.42]) {
     const pts = ring(k, 720);
-    for (let i = 0; i < 720; i += 6) burin(c, S, pts.slice(i, i + 4), 0.05, { taper: 0.05 });
+    for (let i = 0; i < 720; i += 5) burin(c, S, pts.slice(i, i + 4), 0.075, { taper: 0.05 });
   }
-  // the magnets: little blocks one after another all the way round
-  for (let i = 0; i < 180; i++) {
-    const a = (i / 180) * Math.PI * 2;
+  // the magnets: blocks end to end all the way round
+  for (let i = 0; i < 160; i++) {
+    const a = ((i + 0.5) / 160) * Math.PI * 2;
     const x = R.x + Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry;
     const tx = -Math.sin(a) * R.rx, ty = Math.cos(a) * R.ry;
     const tl = Math.hypot(tx, ty);
-    burin(c, S, [[x - (tx / tl) * 0.11, y - (ty / tl) * 0.11], [x + (tx / tl) * 0.11, y + (ty / tl) * 0.11]], 0.12, { taper: 0 });
+    const ux = tx / tl, uy = ty / tl;
+    const m: P[] = [[x - ux * 0.22 - uy * 0.14, y - uy * 0.22 + ux * 0.14], [x + ux * 0.22 - uy * 0.14, y + uy * 0.22 + ux * 0.14], [x + ux * 0.22 + uy * 0.14, y + uy * 0.22 - ux * 0.14], [x - ux * 0.22 + uy * 0.14, y - uy * 0.22 - ux * 0.14]];
+    hatch(c, S, pathCm(S, m), { box: bboxOf(m), gap: 0.03, angle: Math.atan2(uy, ux) + Math.PI / 2, tone: () => 0.75, cross: 2 });
+    outline(c, S, m, 0.016);
+    if (wash && SW) washPath(wash, SW, m, GD.azurite, { alpha: 0.85, stray: 0.02, seed: i });
   }
-  // the lead's course: a fine red line inside, with arrows (anticlockwise)
-  const course = ring(-0.12, 720);
-  burin(c, S, course, 0.022, { taper: 0, ink: RED });
-  for (let k = 0; k < 8; k++) {
-    const i = Math.round((k / 8) * 720 + 40);
-    const [ax, ay] = course[i % 720], [bx, by] = course[(i + 6) % 720];
+  // the lead's course: a red line inside, with arrows (anticlockwise)
+  const course = ring(-0.02, 720);
+  burin(c, S, course, 0.04, { taper: 0, ink: RED });
+  for (let k = 0; k < 10; k++) {
+    const i = Math.round((k / 10) * 720 + 40);
+    const [bx, by] = course[(i + 6) % 720], [ax, ay] = course[i % 720];
     const ang = Math.atan2(by - ay, bx - ax);
-    for (const s of [-1, 1]) burin(c, S, [[bx, by], [bx - Math.cos(ang + s * 0.5) * 0.35, by - Math.sin(ang + s * 0.5) * 0.35]], 0.03, { taper: 0.2, ink: RED });
+    for (const sg of [-1, 1]) burin(c, S, [[bx, by], [bx - Math.cos(ang + sg * 0.55) * 0.45, by - Math.sin(ang + sg * 0.55) * 0.45]], 0.045, { taper: 0.2, ink: RED });
   }
-  // the four halls where the beams meet (little engraved sheds over shafts), the first one marked
+  // the four halls where the beams meet: sheds over their shafts
   [Math.PI * 1.0, Math.PI * 1.5, 0, Math.PI * 0.5].forEach((a, k) => {
-    const x = R.x + Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry;
-    const s = 0.55 - 0.15 * (y - R.y) / R.ry;
+    const x = R.x + Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry + 0.55;
+    const s = 0.85 - 0.25 * (y - R.y) / R.ry;
     const hall: P[] = [[x - s, y], [x + s, y], [x + s, y + s * 0.8], [x, y + s * 1.4], [x - s, y + s * 0.8]];
-    knock(c, S, hall);
-    hatch(c, S, pathCm(S, hall), { box: bboxOf(hall), gap: 0.035, angle: Math.PI / 2, tone: (xx) => 0.2 + 0.5 * Math.max(0, (xx - x) / s), cross: 0.6 });
+    const side: P[] = [[x + s, y], [x + s * 1.5, y + s * 0.25], [x + s * 1.5, y + s * 1.05], [x + s, y + s * 0.8]];
+    for (const q of [hall, side]) knock(c, S, q);
+    hatch(c, S, pathCm(S, side), { box: bboxOf(side), gap: 0.035, angle: Math.PI / 2, tone: () => 0.75, cross: 0.6 });
+    hatch(c, S, pathCm(S, hall), { box: bboxOf(hall), gap: 0.04, angle: Math.PI / 2, tone: () => 0.25, cross: 2 });
     outline(c, S, hall, 0.03);
-    if (wash && SW) washPath(wash, SW, hall, k === 0 ? GD.vermilion : '#B8AE9A', { alpha: 0.7, seed: k });
+    outline(c, S, side, 0.03);
+    burin(c, S, [[x - s * 0.2, y], [x - s * 0.2, y + s * 0.45]], 0.1, { taper: 0 });
+    if (wash && SW) washPath(wash, SW, [...hall, ...side], k === 0 ? GD.vermilion : '#B8AE9A', { alpha: 0.65, seed: k });
   });
   // the whole town, for scale, inside the ring
-  const tb = { x0: R.x - 2.3, x1: R.x + 2.3, y0: R.y - 2.2, y1: R.y + 0.6 };
-  if (hits(tb, dx)) drawTownView(c, S, tb, { wash, SW });
-  setType(c, S, E_OUTRO.town, { x: R.x - 4, y: tb.y0 - 0.15, w: 8, h: 0.7 }, { id: 'gold/outro/town', italic: true, size: 0.4, lines: 1 });
-  burin(c, S, [[R.x, tb.y0 - 0.85], [R.x, tb.y0 - 1.3]], 0.02, { taper: 0.3 });
-  // the ring's label, on a ribbon above it
-  const lx0 = R.x - 9.4, lx1 = R.x + 9.4, ly = R.y + R.ry + 1.0;
-  const rib: P[] = [];
-  for (let i = 0; i <= 30; i++) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly + 0.55 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
-  for (let i = 30; i >= 0; i--) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly - 0.55 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
-  knock(c, S, rib);
-  outline(c, S, rib, 0.035);
-  for (const s of [-1, 1]) {
-    const ex = s < 0 ? lx0 : lx1;
-    const tail: P[] = [[ex, ly + 0.55], [ex + s * 1.0, ly + 0.4], [ex + s * 0.6, ly], [ex + s * 1.0, ly - 0.5], [ex, ly - 0.55]];
-    hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.55, cross: 0.4 });
-    outline(c, S, tail, 0.03);
+  const tb = { x0: R.x - 2.7, x1: R.x + 2.7, y0: R.y - 2.4, y1: R.y + 0.9 };
+  if (hits(tb, dx)) {
+    miniTown(c, S, tb, wash, SW);
   }
-  setType(c, S, E_OUTRO.ring, { x: lx0 + 0.3, y: ly + 0.5, w: lx1 - lx0 - 0.6, h: 1.0 }, { id: 'gold/outro/ring', italic: true, size: 0.52, lines: 1 });
+  setType(c, S, E_OUTRO.town, { x: R.x - 4.5, y: tb.y0 - 0.25, w: 9, h: 0.9 }, { id: 'gold/outro/town', italic: true, size: 0.55, weight: 560, lines: 1 });
+  // the ring's label, on a ribbon above it
+  const lx0 = R.x - 10.4, lx1 = R.x + 10.4, ly = R.y + R.ry + 1.15;
+  const rib: P[] = [];
+  for (let i = 0; i <= 30; i++) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly + 0.62 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
+  for (let i = 30; i >= 0; i--) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly - 0.62 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
+  knock(c, S, rib);
+  outline(c, S, rib, 0.04);
+  for (const sg of [-1, 1]) {
+    const ex = sg < 0 ? lx0 : lx1;
+    const tail: P[] = [[ex, ly + 0.62], [ex + sg * 1.1, ly + 0.45], [ex + sg * 0.65, ly], [ex + sg * 1.1, ly - 0.55], [ex, ly - 0.62]];
+    knock(c, S, tail);
+    hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.6, cross: 0.4 });
+    outline(c, S, tail, 0.035);
+  }
+  setType(c, S, E_OUTRO.ring, { x: lx0 + 0.3, y: ly + 0.55, w: lx1 - lx0 - 0.6, h: 1.1 }, { id: 'gold/outro/ring', italic: true, size: 0.62, weight: 560, lines: 1 });
 }
 
 /** the cutaway's ground: a block of earth (strata, stones), grass on top, the tunnel's engraving printed into it */
@@ -261,7 +357,7 @@ function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { i
   for (let x = B.x0 + 0.1; x < B.x1; x += 0.14) burin(c, S, [[x, B.y1 - 0.45], [x + 0.05, B.y1 - 0.2 - 0.15 * h2(x, 3)]], 0.02, { taper: 0.4 });
   // the tunnel itself: the offscreen engraving, its silhouette knocked out of the earth first
   if (eng) {
-    const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+    const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.9;
     const dxp = S.x(tx0), dyp = S.y(ty1), dw = S.s(tw), dh = S.s(th);
     const tint = (src: HTMLCanvasElement, col: string) => {
       const [tv, t] = mkCanvas(src.width, src.height);
@@ -282,7 +378,9 @@ function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { i
     c.restore();
   }
   outline(c, S, block, 0.05, { closed: true });
-  setType(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.2, y: B.y1 + 1.05, w: B.x1 - B.x0 - 0.4, h: 0.8 }, { id: 'gold/outro/cutaway', italic: true, size: 0.42, lines: 1 });
+  knock(c, S, rectPts(B.x0 + 0.08, B.y0 + 0.08, B.x1 - 0.08, B.y0 + 1.0));
+  burin(c, S, [[B.x0, B.y0 + 1.0], [B.x1, B.y0 + 1.0]], 0.035, { taper: 0 });
+  setType(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.3, y: B.y0 + 0.95, w: B.x1 - B.x0 - 0.6, h: 0.85 }, { id: 'gold/outro/cutaway', italic: true, size: 0.46, weight: 560, lines: 1 });
   // a dotted leader up to the ring's front
   for (let y = B.y1 + 0.15; y < RING.y - RING.ry - 0.5; y += 0.3) burin(c, S, [[RING.x, y], [RING.x, y + 0.12]], 0.035, { taper: 0 });
   if (wash && SW) {
@@ -295,7 +393,7 @@ function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { i
 function paintCutawayMagnets(wash: CanvasRenderingContext2D, SW: Scale, eng: { magnets: HTMLCanvasElement } | null) {
   if (!eng) return;
   const B = CUT;
-  const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+  const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.9;
   const [tv, t] = mkCanvas(eng.magnets.width, eng.magnets.height);
   t.fillStyle = GD.azurite;
   t.fillRect(0, 0, tv.width, tv.height);
@@ -383,7 +481,7 @@ function drawTextPage(page: GdPage) {
 // ---------------------------------------------------------------- the tunnel, modelled and engraved offscreen
 function engraveTunnel(book: GdBook) {
   const B = CUT;
-  const tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+  const tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.9;
   const items: EngraveItem[] = [];
   const root = new THREE.Group();
   // the tunnel's back half: a half cylinder along x (radius R), uv.y along x (rings), uv.x round
@@ -394,8 +492,8 @@ function engraveTunnel(book: GdBook) {
     for (let i = 0; i <= nu; i++)
       for (let j = 0; j <= nv; j++) {
         const x = -L / 2 + (L * i) / nu;
-        const a = Math.PI * 0.62 + (Math.PI * 1.36 * j) / nv;
-        pos.push(x, R * Math.cos(a) * -1 + 0, R * Math.sin(a) * -1);
+        const a = Math.PI * 0.92 + (Math.PI * 1.12 * j) / nv;
+        pos.push(x, R * Math.cos(a), R * Math.sin(a));
         uv.push(j / nv, i / nu);
       }
     for (let i = 0; i < nu; i++)
@@ -410,7 +508,7 @@ function engraveTunnel(book: GdBook) {
     g.computeVertexNormals();
     const m = new THREE.Mesh(g);
     root.add(m);
-    items.push({ mesh: m, o: { freq: [110, 26], darken: 0.12, keyline: 0.03 } });
+    items.push({ mesh: m, o: { freq: [70, 20], darken: 0.05, keyline: 0.03 } });
   }
   // the floor (a walkway along the tunnel)
   {
@@ -444,7 +542,7 @@ function engraveTunnel(book: GdBook) {
     items.push({ mesh: st, o: { freq: [30, 30], darken: 0.3, keyline: 0.02 } });
   }
   // a lamp bracket every so often on the wall
-  const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, -0.38, 0, 'XYZ'));
+  const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.38, -0.62, 0, 'XYZ'));
   root.updateMatrixWorld(true);
   const rect: [number, number, number, number] = [-tw / 2, -th / 2 - 0.25, tw, th];
   const eng = engraveRender(book.cin.renderer, items, { rect, px: PANEL_PX, ss: 2, view, key: new THREE.Vector3(-0.5, 0.7, 0.5) });
@@ -549,14 +647,16 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
   const times = {
     open0: T.lead - UNFOLD.lead,
     open1: T.lead - UNFOLD.lead + UNFOLD.p2 + UNFOLD.gap + UNFOLD.p3,
-    click0: T.smashersEnd - CLICK.lead,
+    click0: T.smashers + CLICK.after,
+    noteEnd: 0,
     refold0: T.worthEnd + REFOLD.after,
     refold1: T.worthEnd + REFOLD.after + REFOLD.p3 + REFOLD.gap + REFOLD.p2,
   };
   prot.click(times.click0, SHARED.protons.gold, CLICK.step);
   const lastClick = times.click0 + (SHARED.protons.lead - SHARED.protons.gold) * CLICK.step;
+  times.noteEnd = lastClick + 0.15 + NOTE_DUR;
   R.note(SHARED.protons.fact, { x: P1.note.x, y: P1.note.y, w: P1.note.w, h: P1.note.h }, { t0: lastClick + 0.15, t1: lastClick + 0.15 + NOTE_DUR, size: 0.62, lines: 3, id: 'gold/outro/fact' });
-  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far - 0.1, t1: T.worthEnd + 0.15, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
+  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far + TOTAL_AFTER, t1: T.worthEnd + 0.15, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
 
   const open = (t: number) => {
     const a0 = times.open0, a1 = a0 + UNFOLD.p2, b0 = a1 + UNFOLD.gap, b1 = b0 + UNFOLD.p3;
@@ -569,10 +669,14 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
   // look-at points (world), the plate taken as open
   const P = {
     page: R.point(0, 0, 0),
+    riffle: R.point(0, -3.5, 0),
     slip: R.point(P1.slip.x + 3.2, P1.slip.y + 0.2, 0),
+    slipNote: R.point(1.6, 0.4, 0),
     bill: R.point(0, -8.2, 0),
     diagram: R.point(0, P1.diagram.y - 0.5, 0),
     plate: R.point(11, 0, 0).add(new THREE.Vector3(11, 0, 0)),
+    // the plate's centre shifted toward its foot, so the frame's top is desk (the lyric scroll sits there)
+    plateHigh: R.point(11, 0, 0).add(new THREE.Vector3(11, 0, 4.2)),
     ring: R.point(11, 0, 0).add(new THREE.Vector3(RING.x - 11, 0, -RING.y)),
     cutaway: R.point(11, 0, 0).add(new THREE.Vector3((CUT.x0 + CUT.x1) / 2 - 11, -0.6, -(CUT.y0 + CUT.y1) / 2)),
   };
