@@ -263,7 +263,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | 210.78 "never" | O7–O8 | the brother's dial turned over and laid down | e-dials `FLIP` · `SHARED.dial.back` |
 | 213.94 "thought" | O9 | in on its back and the loose thread | |
 | 218.06 "neither" | O10–O11 | across the gutter: today's dial turned over too | `GD_CRUCIBLE.safeBack` |
-| ≈220.6 → 221.04 "they" | O12 | the page turns to the last spread; the errata slip drops and is pasted on "they" | e-book `TURN_END`, e-dials `ERRATA` · `SHARED.closing.errata` |
+| ≈220.7 → 222.2 "they" | O12 | the twin's back held ~1 s, then the page turns to the last spread; the errata slip drops once the leaf lands and is pasted down as "they" ends | e-book `TURN_END`, e-dials `ERRATA` · `SHARED.closing.errata` |
 | ≈223.9 → 227.6 | O13 | the candle is snuffed; the colophon (the end card) in the window's light, held still to the last frame | e-book `CANDLE_OUT_AFTER`, `MOON` · `SHARED.endCard`, `E_END` |
 
 ### Recipes

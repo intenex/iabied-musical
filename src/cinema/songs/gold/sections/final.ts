@@ -93,9 +93,10 @@ const section: CinemaSection = {
     const T = st.E.T;
     const who = singerAt(T, t);
     // while the camera is up on his vision, the scroll goes low (the vision fills the top of the frame)
-    const onVision = t > T.feed + 0.1 && t < T.illEnd + 0.3;
+    const onVision = t > T.feed + 0.1 && t < T.you;
     if (P) return { ...BOOK, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
-    if (who === 'C') return { ...BOOK, place: BAND.high, x: BAND.xC, width: 0.5 };
+    // from the cut to the gutter (F6) to the end, the scroll is centred: her answer, then both voices, in one place
+    if (who === 'C' || t >= T.you) return { ...BOOK, place: BAND.high, x: BAND.xC, width: 0.5 };
     if (onVision) return { ...BOOK, place: BAND.low, x: 0.4, width: 0.5 };
     // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him
     const f2 = t >= (T.willEnd + T.there1) / 2 && t < (T.death1End + T.somebody) / 2;

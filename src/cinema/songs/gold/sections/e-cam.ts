@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { minJerk } from '../../../kit/motion.ts';
 import { noise1 } from '../../../kit/anim.ts';
-import type { EBook } from './e-book.ts';
+import { TURN_END, type EBook } from './e-book.ts';
 import { LAND } from './e-split.ts';
 
 /**
@@ -78,6 +78,9 @@ const AP_FIG = 0.16;
 const AP_PLATE = 0.06;
 /** how high above the page the figures' chests sit (cm) */
 const CHEST = 3.9;
+/** the end: the move to the end card after the errata slip is pasted (s): in 9:16
+ * the card must then read ≥ 4.5 s to the last frame */
+const END_CARD_MOVE = 0.6;
 
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;
@@ -107,7 +110,7 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O0 the folded plate on the right page
   k.push(key(U.fold + 1.0, 0.9, view(F.at('page'), P ? 26 : 30, P, { elev: 62, az: 8, ap: AP_PLATE })));
   // O1 "Lead can turn to gold": up and back as the plate unfolds over the desk, the great ring
-  k.push(key(F.times.open1 + 0.05, F.times.open1 - F.times.open0 - 0.1, view(P ? F.at('ring') : F.at('plateHigh'), P ? 46 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
+  k.push(key(F.times.open1 + 0.05, F.times.open1 - F.times.open0 - 0.1, view(P ? F.at('ring') : F.at('plateHigh'), P ? 39 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
   // O2 "with atom smashers": down to the tunnel cut open, its blue magnets one after another
   k.push(key(T.atom - 0.25, 0.7, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { push: 0.015 }));
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
@@ -129,8 +132,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O11 "And neither are they.": closer as it too is turned over
   k.push(key(T.neither + 0.7, 1.2, view(D.at('safeBack'), P ? 12.5 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.006 }));
   // O12 the last spread: the errata slip pasted in, the colophon
-  k.push(key(U.end + 1.0, 1.1, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE })));
+  k.push(key(U.end + TURN_END.dur, 1.0, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE })));
   // O13 the end card, held still to the last frame
-  k.push(key(T.theyEnd + 1.8, 1.1, view(D.at('endcard'), P ? 24.5 : 31, P, { elev: 72, ap: AP_PLATE * 0.7 })));
+  k.push(key(D.pasted() + 0.05 + END_CARD_MOVE, END_CARD_MOVE, view(D.at('endcard'), P ? 24.5 : 31, P, { elev: 72, ap: AP_PLATE * 0.7 })));
   return k;
 }

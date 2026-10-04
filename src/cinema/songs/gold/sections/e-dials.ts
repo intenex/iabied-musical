@@ -33,6 +33,8 @@ export const ERRATA = { x: 0, y: 2.6, w: 14.6, h: 3.2, drop: 9, dur: 0.55 };
 
 export interface Dials {
   flipped: number;
+  /** when the errata slip lies pasted down (after schedule()) */
+  pasted(): number;
   schedule(turn: number, dur: number): void;
   update(t: number): void;
   at(name: string): THREE.Vector3;
@@ -171,8 +173,12 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   };
   return {
     flipped,
+    pasted() {
+      return slipT;
+    },
     schedule(turn: number, dur: number) {
-      slipT = Math.max(T.they, turn + dur + 0.05);
+      // the slip drops once the leaf has landed, and is pasted down as "they" ends
+      slipT = Math.max(T.they + ERRATA.dur, turn + dur + 0.05 + ERRATA.dur);
     },
     at(name: string) {
       return ((P as Record<string, THREE.Vector3>)[name] ?? P.dials).clone();

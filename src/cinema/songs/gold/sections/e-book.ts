@@ -28,8 +28,8 @@ import { buildDials, type Dials } from './e-dials.ts';
 export const BOOK_AT = 0.56;
 /** the turn from the split spread to the fold-out: this long after the last "Death" ends, and its length */
 export const TURN_FOLD = { after: 1.5, dur: 0.9 };
-/** the turn to the last spread: this long after the twin dial has turned over, and its length */
-export const TURN_END = { after: 0.15, dur: 0.9 };
+/** the turn to the last spread: this long after the twin dial has turned over (so its back is read), and its length */
+export const TURN_END = { after: 0.9, dur: 0.9 };
 /** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
 export const CANDLE_OUT_AFTER = 1.7;
 /** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
