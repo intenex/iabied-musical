@@ -23,9 +23,12 @@ Part of the pipeline ([PIPELINE.md](PIPELINE.md)); the user added it on 2026-10-
 - [x] Scaffold `src/cinema/songs/pc/` (video `pc-3d`), registered in `src/videos/index.ts`: palette `PC`, looks `ROOM` / `MANUAL`, copy.ts SHARED (room, curse lamps + AI twin, the sparks' counts, the gauge, prompt critical defined, the night, the teakettle caption, end card), EDIT.md, placeholder sections
 - [x] Builder briefs `docs/progress/14-prompt-critical-briefs.md` (pc-a … pc-e)
 - [x] Builders, director reviews in both aspects, seams
-- [ ] Release r1, phone cuts
+- [x] Release r1, phone cuts (2026-10-04 ~13:40 PDT)
 
 ## Next step
+
+**RELEASED r1 2026-10-04 ~13:40 PDT.** HLS `https://iabied-films.pages.dev/prompt-critical/r1/{landscape,portrait}/master.m3u8` (both 200), 720p fallbacks `public/films/prompt-critical-720p.mp4` / `-720x1280.mp4`, catalog `film` + `video: 'pc-3d'` (2fd69f6), Vercel production verified (the live bundle carries `prompt-critical/r1`; the film plays at `/#/song/prompt-critical/branch`). Phone cuts sent (`out/pc-3d_final_*_540p.mp4`, `*_highlight.mp4`, highlight from 230.0). The 9:16 render ran in 12 resumable chunks (`out/render-pc-port-chunks.sh`) after a browser crash; the joins were checked. r2 list: EDIT.md › Open for r2. Worktree removed.
+
 
 **Resumed 2026-10-04 07:00 PDT** (a fresh session after the usage reset; 0% of the window and of the week). All five builders relaunched from their notes (pc-a, pc-d, pc-e at 07:05; pc-b, pc-c at 07:30 with the director's notes). **Director's round-2 review** (07:10–07:30, a frozen snapshot of HEAD on :5195, ~140 frames per aspect: scratchpad `dir/land`, `dir/port`): the whole film reads, and most shots are at the bar. Notes sent:
 - pc-a: v1's CRT run (44.5–78.2) is ten near-identical frontal frames: vary the camera with the story; check the "fast ones alone" lift-away to 10,000 lands; the hall's black ceiling void; 9:16 AI lamps blooming at 35.4.

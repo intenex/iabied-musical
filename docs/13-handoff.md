@@ -63,8 +63,10 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 11 | sable-mini | `mini-3d` | **released r1** 2026-10-03 (HLS `sable-mini/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/11-sable-mini.md`](progress/11-sable-mini.md) |
 | 12 | the-world-doesnt-end-when-you-die | `world-3d` | **Released r1** 2026-10-03 17:00 (HLS `iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/world/EDIT.md` › Open for r2 |
 | 13 | first-try | `try-3d` | **Released r1** 2026-10-03 22:35 (HLS `iabied-films.pages.dev/first-try/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/try/EDIT.md` › Open for r2. Renders need Node 22 (the shell defaults to 16) |
-| 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
-| 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
+| 15 | lead-into-gold | `gold-3d` | built and reviewed; release r1 rendering (2026-10-04). See `docs/progress/15-lead-into-gold.md` |
+| 16 | i-dont-want-to-be-alarmist | `alarm-3d` | take (mp3, no stamps), score, alignment, storyboard, scaffold, briefs done; builders after No. 15 ships. See `docs/progress/16-i-dont-want-to-be-alarmist.md` |
+| 17–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
+| 14 | prompt-critical | `pc-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/prompt-critical/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/pc/EDIT.md` › Open for r2 |
 
 Other open threads:
 - **Reusable "pixel-perfect" systems and the No. 02 r2 polish** ([`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md)): the user asked for this and it's in progress. Continue it when there's time, between new songs.
@@ -141,3 +143,4 @@ When the user sends a take and says "here's the next song, please continue", do 
 - **Shared desk/stage layouts collide.** Give one builder authority over a shared set's layout (its hero owns the constants) and relay changes to everyone.
 - **The first `vercel deploy` sometimes fails.** Retry once.
 - **Render logs show one harmless 404 per aspect.** Any section error, though, is real.
+- **Long renders:** a single background command stops at 2 h, and a long headless render can lose its browser. Render in resumable chunks (`render.ts --from/--to` with `--audio /nonexistent`, then `ffmpeg -f concat` and add the audio): see `out/render-pc-port-chunks.sh` / `out/render-gold-chunks.sh` and EDIT.md › Release of Nos. 14–15. Takes recorded from playback as mp3 have no Suno line stamps: take line starts from a Whisper pass over the vocal stem (No. 16).
