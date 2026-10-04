@@ -33,3 +33,8 @@ npx vite build --outDir <scratch>/pc-d/dist --emptyOutDir && (npx vite preview -
 npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191 --base http://127.0.0.1:5191
 npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191 --w 1080 --h 1920 --base http://127.0.0.1:5191
 ```
+
+## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
+1. 152.5 (16:9): during "The test has failed three times. Nobody wants a fourth." a red stamp "RULE: KEEP AT LEAST 15 IN" appears on the test sheet. The sheet should show the three struck-through attempts and ATTEMPT 4 stamped on "fourth"; the rule belongs to the rod-board shot (158.06). The spoken slip also collides with that stamp: keep it clear.
+2. The engineer's spoken lines now use the `printout` strip (look.ts `ROOM.spoken`). Check its placement over the clipboard, the rod board and the timer in both aspects.
+3. Your own drop items stand (the white core's flatness, the busy hall behind the lid).

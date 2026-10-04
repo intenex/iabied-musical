@@ -71,3 +71,8 @@ pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
 ## Director's answers (2026-10-04 00:30)
 1. **Spoken lines over the manual in the `printout` strip theme:** approved. A control room's printout strip suits the engineer's log, and it keeps his words off the page text. Use it only over the manual; the room keeps `ROOM`.
 2. **The AI MIND gauge after OFF:** keep it in the final. The final hook is a general statement (any AI mind), not the state of v3's switch. To avoid reading as a continuity slip, the twin starts **dark** in the final (as v3 left it) and its tubes **strike up fresh** at the pull-back on "But nobody knows the line for an AI mind", then creep. No new caption beyond the existing NO RED LINE callout.
+
+## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
+1. 83.0 (def, 16:9): the spoken printout slip "PROMPT, AS IN RIGHT NOW." covers the manual's "CRITICAL = IT WON'T STOP" line. Place the slip clear of the definitions (or frame the page so the slip falls on margin).
+2. 260.0 (final): the callout's ring around the AI MIND dial is red, which can read as a red line, the one thing that dial must not have. Make the ring chalk white or AI blue; keep the NO RED LINE tag.
+3. `ROOM.spoken` is now the `printout` strip film-wide (your override is now the default; nothing to change).

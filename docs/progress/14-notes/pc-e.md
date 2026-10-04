@@ -36,3 +36,9 @@
 - outro review: `--at 262.5,264.5,267.0,269.5,272.0,276.0,281.0,286.0,290.0,291.8`
 - commit copy.ts: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "// ============================================================== E · V3 + OUTRO (builder E)" "\Z" <files…>`
 - commit EDIT.md: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## E · V3 + OUTRO (builder E)" "\n## "`
+
+## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
+1. The two hand shots (~3): composition and contact; verify the OFF lever grip with `render/qa-contact.ts` in a short window.
+2. Re-run qa-fit for v3 (190.8–234.2) and the outro (261.7–292) in both aspects (your last run was invalid).
+3. `ROOM.spoken` is now the `printout` strip film-wide. In the outro the engineer's line typed straight onto the catalogue page reads beautifully: override `spoken` back to `{ font: 'mono', theme: 'paper' }` there so it stays on the page.
+4. The director's review liked: the dumb-reactor slips, the chip race on the CRT, the strip-chart (APES GET BY, FARMS, the hair between HANDY HELPER and TAKES OFF ON ITS OWN), the blueprint machines, the specimen label, and the engraved kettle and end card.

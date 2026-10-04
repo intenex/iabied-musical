@@ -40,3 +40,7 @@
 - commit copy block: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "C · V2 (builder C)" "\n// =+ D · " <files>`
 - commit EDIT.md block: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## C · V2 (builder C)" "\n## D · "`
 - push: `git push origin main` (if rejected: `git pull --rebase origin main`, then push)
+
+## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
+1. Your lamp shots (S1, S4) score 3 on Depth and Camera: add a beat-timed move or a rack focus from the lamp to its label so they aren't plain push-ins.
+2. Otherwise v2 reads well in the director's review (the water as a brake, FIG. 3, FIG. 7, the tips arriving first). Keep `room.adopt` first on your list.

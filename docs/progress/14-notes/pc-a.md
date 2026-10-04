@@ -44,3 +44,9 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
 - commit EDIT.md: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## A · INTRO + V1 (builder A)" "\n## "`
 - other files: `git commit -m "..." -- <paths>` then `git push origin main` (on rejection, `git pull --rebase origin main` first)
 - Last review frames: 16:9 <scratch>/pc-a/final16/, 9:16 <scratch>/pc-a/final9/ (scratch = the launching session's scratchpad)
+
+## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
+1. "Curse one." / "Speed." (41.03 / 42.38): the storyboard wants each curse name big and alone in frame; at 42.6 "Speed." is a small lyric at mid-left beside the lamp. Give the two curse words a frame of their own (lyric large, centred, the lamp behind).
+2. 74.5 (16:9): the lyric sits over the SPARK DISPLAY label plate under the CRT. Keep the lyric band clear of labels (frame the CRT higher or move the lyric).
+3. Your own Light/Style items stand (more contrast, pools of light under the fixtures, the even fill).
+4. The engineer's spoken lines now use the `printout` strip (look.ts `ROOM.spoken`; the `paper` theme left grey type on the dark room). Re-check the intro's spoken placements against the strip in both aspects.
