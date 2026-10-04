@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
+import { PcGauge, GAUGE, ROOM_SCALE } from '../../../heroes/pc-gauge.ts';
+import { defTimes, hookTimes, type DefT, type HookT } from './hook-time.ts';
+
+/**
+ * THE SET for DEF, HOOK and FINAL (builder B): A's control room with THE
+ * GAUGE in its slot and the AI MIND twin in the slot beside it, plus the ONE
+ * gauge timeline for the whole film (so the gauge reads the same in every one
+ * of B's sections: def warms it up, the hook counts and paints the red line,
+ * the final counts again and powers the AI twin).
+ *
+ *   const set = await buildSet(ctx);   // in setup(): room + gauge + twin, timeline scheduled
+ *   set.update(t, roomState)           // every sub-frame
+ *
+ * Tweakable: the timing leads below (seconds relative to the named word).
+ */
+
+/** the nixies strike this long before "safe" in "How close is safe to gone?" */
+export const POWER_LEAD = 0.55;
+/** …and take this long to warm up */
+export const POWER_DUR = 1.1;
+/** the count to 10,006 lands this long after "six" starts */
+export const SIX_LAG = 0.12;
+/** the count to 10,065 lands this long after "sixty-five" starts (the "five") */
+export const SIXTY_FIVE_LAG = 0.55;
+/** the needle's kick on "Gone." (sparks past the reading: 10,065 + this) */
+export const GONE_KICK = 650;
+/** the reading eases back to 10,006 over this after "For a reactor…" starts (a reactor runs below its line) */
+export const BACK_DUR = 1.3;
+/** the red line is brushed on from this long before "where" … */
+export const PAINT_LEAD = 0.25;
+/** … to this long after "line" */
+export const PAINT_LAG = 0.35;
+/** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
+export const AI_CREEP_TO = 10044;
+
+export interface PcSet {
+  room: PcRoom;
+  gauge: PcGauge;
+  twin: PcGauge;
+  D: DefT;
+  H: HookT;
+  F: HookT;
+  update(t: number, s?: RoomState): void;
+  /** world point of a gauge anchor (reactor's gauge unless twin) */
+  at(name: Parameters<PcGauge['anchor']>[0], twin?: boolean): THREE.Vector3;
+  /** world point on a gauge's dial at value v and radius r (cm) */
+  dialAt(v: number, r: number, twin?: boolean): THREE.Vector3;
+}
+
+export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
+  const room = await PcRoom.create(ctx.cin);
+  ctx.group.add(room.group);
+  const gauge = await PcGauge.create(ctx.cin, { scale: ROOM_SCALE });
+  const twin = await PcGauge.create(ctx.cin, { scale: ROOM_SCALE, ai: true });
+  room.slots.gauge.add(gauge.group);
+  room.slots.gaugeAI.add(twin.group);
+  const D = defTimes(ctx);
+  const H = hookTimes(ctx, 'hook');
+  const F = hookTimes(ctx, 'final');
+  schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1]);
+  room.group.updateMatrixWorld(true);
+  const tmp = new THREE.Vector3();
+  return {
+    room,
+    gauge,
+    twin,
+    D,
+    H,
+    F,
+    update(t, s = {}) {
+      room.update(t, s);
+      gauge.update(t);
+      twin.update(t);
+    },
+    at(name, tw = false) {
+      const g = tw ? twin : gauge;
+      g.group.updateMatrixWorld(true);
+      return g.group.localToWorld(tmp.copy(g.anchor(name))).clone();
+    },
+    dialAt(v, r, tw = false) {
+      const g = tw ? twin : gauge;
+      g.group.updateMatrixWorld(true);
+      return g.group.localToWorld(g.dialPoint(v, r));
+    },
+  };
+}
+
+/** THE GAUGE's whole-film timeline (def → hook → final). Every time is a word time. */
+function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd: number) {
+  // def: dark until "How close is safe to gone?", then the tubes strike reading 10,000
+  g.set(0, 10000);
+  g.power(D.d6Safe - POWER_LEAD, POWER_DUR);
+  for (const [T, final] of [[H, false], [F, true]] as const) {
+    if (final) g.set(T.h1 - 0.6, 10000);
+    // "Ten thousand sparks make ten thousand and six.": the count ticks up from "make", lands on "six"
+    g.count(T.h1Make, T.h1Six + SIX_LAG, 10000, 10006, (u) => u);
+    // "Safe.": SAFE lights; it stays lit while the reading stays below the line
+    g.lamp('safe', T.safe, T.h3SixtyFive + SIXTY_FIVE_LAG);
+    // "…ten thousand sixty-five.": runs up from "make", faster and faster, lands on "five"
+    g.count(T.h3Make, T.h3SixtyFive + SIXTY_FIVE_LAG, 10006, 10065, (u) => u * u * (1.6 - 0.6 * u));
+    g.hum(T.h3SixtyFive + SIXTY_FIVE_LAG, T.gone, 5);
+    // "Gone.": GONE strikes, the needle kicks off the scale and rings back, the housing judders
+    g.lamp('gone', T.gone, T.h7);
+    g.kick(T.gone, GONE_KICK);
+    // "A hair between safe and gone.": the two set-point flags, a hair apart
+    g.pointers(T.h5, [{ v: 10006, color: 'safe' }], T.h5Prompt2);
+    g.pointers(T.h5Prompt2, [{ v: 10006, color: 'safe' }, { v: 10065, color: 'gone' }], T.h7Where);
+    // "For a reactor, the math tells you where that line is.": back below the line, SAFE again, the line painted
+    g.count(T.h7, T.h7 + BACK_DUR, 10065, 10006);
+    g.lamp('safe', T.h7 + BACK_DUR, final ? Infinity : F.h1 - 0.6);
+    if (!final) g.paint(T.h7Where - PAINT_LEAD, T.h7Line + PAINT_LAG);
+    g.hum(T.h7 + BACK_DUR, T.h8End + 1, 2.5);
+  }
+  // the AI MIND twin: dark through the hook (a blank dial glimpsed on its last line); in the final it is on,
+  // mirrors the counts, and on "But nobody knows the line for an AI mind" creeps on with no line and no lamp
+  tw.set(0, 10000);
+  tw.power(F.h1 - 0.6, 0.8);
+  tw.count(F.h1Make, F.h1Six + SIX_LAG, 10000, 10006, (u) => u);
+  tw.count(F.h8, finalEnd, 10006, AI_CREEP_TO, (u) => u);
+  tw.hum(F.h1, finalEnd + 1, 3);
+}
+
+export { GAUGE };

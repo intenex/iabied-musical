@@ -37,10 +37,11 @@ import { PC_GAUGE } from '../songs/pc/copy.ts';
  * Every call takes values or times from the caller (word times, usually).
  * Calls may be made in setup() in any order; update(t) is a pure function of t.
  *
- *   PcGauge.create(cin, { ai?: boolean, spill?: boolean (default true) }) → Promise<PcGauge>
+ *   PcGauge.create(cin, { ai?: boolean, spill?: boolean (default true), scale?: number (world units per cm,
+ *                           default 1; 0.02 in A's metre room, where the gauge fills room.slots.gauge) }) → Promise<PcGauge>
  *   g.group                 local frame in CENTIMETRES: origin at the housing's BACK centre, +y up, +z out of
  *                           the panel (the front face is at z = GAUGE.d), x right. Size GAUGE.w × GAUGE.h × GAUGE.d.
- *                           Mount it in a metre-scale room with group.scale.setScalar(0.01).
+ *                           With { scale: 0.02 } it is 0.64 × 1.08 × 0.2 m: room.slots.gauge.add(g.group) at the origin.
  *   g.power(t0, dur = 1.2, tOff = Infinity)   dark before t0; the nixies strike (neon flicker) and warm up over
  *                           dur; the dial's lamp warms with them; everything goes dark again from tOff
  *   g.set(t, v)             the reading jumps to v at t (no animation)
@@ -54,6 +55,8 @@ import { PC_GAUGE } from '../songs/pc/copy.ts';
  *   g.pointers(t0, [{ v, color: 'safe' | 'gone' | hex }], t1 = Infinity)   adjustable set-point flags on the bezel
  *                           at those values, swinging in from 12 o'clock at t0 (gone at t1)
  *   g.hum(t0, t1, amp = 6)  the needle trembles by ±amp sparks between t0 and t1 (a live reading)
+ *   g.kick(t, amp = 600)    a blow: the needle is thrown amp sparks up the scale (to the stop pin) and rings back to
+ *                           the reading; the housing judders. ("Gone.")
  *   g.update(t)             call every sub-frame
  *   g.value(t) → number     the reading at t (fractional while running)
  *   g.needle(t) → number    where the needle points at t (in sparks; includes whip and hum)
@@ -81,6 +84,9 @@ export const GAUGE = {
   /** the red line's value (src: book; the brief's Facts: 10,065 per 10,000 is prompt critical) */
   redLine: 10065,
 } as const;
+
+/** the scale to mount THE GAUGE in A's room (world metres per cm): 0.48 × 0.81 m on room.slots.gauge's 0.62 × 0.86 plate */
+export const ROOM_SCALE = 0.015;
 
 /** the SAFE lamp's lens (a signal green; not in the palette because only this lamp uses it) */
 export const SAFE_GREEN = '#4FE07A';
@@ -290,14 +296,14 @@ function enamelTextures(seed: number, base: string) {
   c.putImageData(img, 0, 0);
   r.putImageData(rim, 0, 0);
   // chips along the edges (bare dark steel, rough) and a few scuffs
-  for (let k = 0; k < 70; k++) {
+  for (let k = 0; k < 26; k++) {
     const side = Math.floor(h2(k, 1, seed) * 4);
     const u = h2(k, 2, seed) * W;
     const d = 2 + h2(k, 3, seed) * 14;
     const x = side === 0 ? u : side === 1 ? u : side === 2 ? d : W - d;
     const y = side === 0 ? d : side === 1 ? H - d : u;
-    const rr = 2 + h2(k, 4, seed) * 7;
-    c.fillStyle = `rgba(40,42,40,${0.55 + 0.4 * h2(k, 5, seed)})`;
+    const rr = 1.5 + h2(k, 4, seed) * 4;
+    c.fillStyle = `rgba(52,56,54,${0.35 + 0.3 * h2(k, 5, seed)})`;
     c.beginPath();
     c.ellipse(x, y, rr * (1 + h2(k, 6, seed)), rr, h2(k, 7, seed) * 3, 0, 6.283);
     c.fill();
@@ -402,9 +408,9 @@ function dialTexture(ai: boolean) {
   const cx = R, cy = R;
   // enamel with a soft radial falloff and mottling
   const g = c.createRadialGradient(cx, cy * 0.9, R * 0.1, cx, cy, R);
-  g.addColorStop(0, '#EEE8D4');
-  g.addColorStop(0.85, '#E3DBC3');
-  g.addColorStop(1, '#C9C0A6');
+  g.addColorStop(0, '#E4DCC4');
+  g.addColorStop(0.8, '#D8CEB2');
+  g.addColorStop(1, '#BBAF92');
   c.fillStyle = g;
   c.fillRect(0, 0, S, S);
   const img = c.getImageData(0, 0, S, S);
@@ -545,6 +551,24 @@ function paintTexture() {
   return mkTexture(cv, false);
 }
 
+/** thin clear glass: a black, additive physical material, so only its specular reflections (fresnel-weighted) add */
+function thinGlass(env: THREE.Texture, k: number) {
+  return new THREE.MeshPhysicalMaterial({
+    color: '#000000',
+    metalness: 0,
+    roughness: 0.03,
+    envMap: env,
+    envMapIntensity: 1.4 * k,
+    specularIntensity: 1,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.02,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
 // ---------------------------------------------------------------- the timeline
 type Ev =
   | { k: 'set'; t: number; v: number }
@@ -561,6 +585,11 @@ export interface GaugeOpts {
   ai?: boolean;
   /** the nixies' orange spill light (default true) */
   spill?: boolean;
+  /**
+   * world units per centimetre (default 1: a centimetre world). In A's metre room use 0.02 (the gauge is then
+   * 0.64 × 1.08 m, sized for room.slots.gauge); the group is scaled and the lights' reach and power follow.
+   */
+  scale?: number;
 }
 
 export class PcGauge {
@@ -575,6 +604,7 @@ export class PcGauge {
   private paints: Span[] = [];
   private flags: { t0: number; t1: number; items: { v: number; color: string }[] }[] = [];
   private hums: { t0: number; t1: number; amp: number }[] = [];
+  private kicks: { t: number; amp: number }[] = [];
   private digitMats: THREE.MeshStandardMaterial[][] = [];
   private glowMats: THREE.ShaderMaterial[] = [];
   private commaMat!: THREE.MeshStandardMaterial;
@@ -585,11 +615,15 @@ export class PcGauge {
   private flagMeshes: THREE.Mesh[] = [];
   private faceMat!: THREE.MeshStandardMaterial;
   private lastNeedle = 10000;
+  /** world units per cm */
+  readonly k: number;
 
   private constructor(cin: Cinema, o: GaugeOpts) {
     this.ai = !!o.ai;
+    this.k = o.scale ?? 1;
+    this.group.scale.setScalar(this.k);
     this.group.add(this.body);
-    this.light = new THREE.PointLight(PC.nixie, 0, 60, 2);
+    this.light = new THREE.PointLight(PC.nixie, 0, 60 * this.k, 2);
     this.light.position.set(0, GAUGE.nixie.y, GAUGE.d + GAUGE.nixie.win.depth + 2);
     if (o.spill !== false) this.body.add(this.light);
     this.build(cin);
@@ -636,6 +670,11 @@ export class PcGauge {
     this.hums.push({ t0, t1, amp });
     return this;
   }
+  /** a blow at t: the needle is thrown amp sparks up the scale (past the stop if it must) and rings back; the housing judders */
+  kick(t: number, amp = 600) {
+    this.kicks.push({ t, amp });
+    return this;
+  }
 
   /** the reading at t */
   value(t: number): number {
@@ -659,6 +698,7 @@ export class PcGauge {
       const from = this.value(e.t - 1e-4);
       v += (e.to - from) * 0.9 * springKick(t, e.t + e.dur * 0.5, 2.6, 0.22);
     }
+    for (const k of this.kicks) if (t >= k.t) v += k.amp * springKick(t, k.t, 2.2, 0.2);
     for (const h of this.hums) {
       if (t < h.t0 || t > h.t1) continue;
       const k = Math.min(seg(t, h.t0, h.t0 + 0.4), 1 - seg(t, h.t1 - 0.4, h.t1));
@@ -723,22 +763,22 @@ export class PcGauge {
       const mats = this.digitMats[i];
       for (let k = 0; k < 10; k++) {
         const lit = k === d ? 1 : slamBlur && h2(k, Math.floor(t * 240) + i, 3) > 0.8 ? 0.6 : 0;
-        mats[k].emissiveIntensity = lit * pw * 7.5;
-        mats[k].color.setScalar(lit * pw > 0.05 ? 0.25 : 0.32);
+        mats[k].emissiveIntensity = lit * pw * 12;
+        mats[k].color.setScalar(lit * pw > 0.05 ? 0.3 : 0.16);
       }
       const gm = this.glowMats[i];
       gm.uniforms.uDigit.value = Math.max(0, d);
       gm.uniforms.uAmt.value = d < 0 ? 0 : pw;
     }
     this.commaMat.emissiveIntensity = n >= 1000 ? pw * 6.5 : 0;
-    this.light.intensity = pw * 2200;
+    this.light.intensity = pw * 260 * this.k * this.k;
 
     // the needle
     const nv = pw > 0 || this.powers.length === 0 ? this.needle(t) : GAUGE.dial.min - 40;
     this.lastNeedle = nv;
     this.needlePivot.rotation.z = -this.angleOf(nv);
     // dial back-lamp warms with the power
-    this.faceMat.emissiveIntensity = 0.06 * pw;
+    this.faceMat.emissiveIntensity = 0.02 * pw;
 
     // lamps
     for (const name of ['safe', 'gone'] as const) {
@@ -751,7 +791,7 @@ export class PcGauge {
       const L = this.lampMats[name];
       L.bulb.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.05 + on * 9);
       L.lens.emissiveIntensity = 0.04 + on * 2.4;
-      L.light.intensity = on * 900;
+      L.light.intensity = on * 140 * this.k * this.k;
     }
 
     // the red line
@@ -777,7 +817,7 @@ export class PcGauge {
         if (!m) break;
         m.visible = true;
         m.rotation.z = -this.angleOf(10000 + (it.v - 10000) * u) ;
-        (m.material as THREE.MeshStandardMaterial).color.set(it.color);
+        (m.material as THREE.MeshStandardMaterial).color.set(it.color).multiplyScalar(0.7);
         (m.material as THREE.MeshStandardMaterial).emissive.set(it.color);
       }
     }
@@ -786,6 +826,7 @@ export class PcGauge {
     // judder on a slam
     let j = 0;
     for (const e of this.evs) if (e.k === 'slam' && t >= e.t) j += wobble(t, e.t, 17, 0.09);
+    for (const k of this.kicks) if (t >= k.t) j += 2 * wobble(t, k.t, 15, 0.12);
     this.body.position.set(j * 0.05, j * 0.12, 0);
     this.body.rotation.z = j * 0.003;
   }
@@ -805,7 +846,7 @@ export class PcGauge {
     housing.position.z = G.d / 2;
     B.add(housing);
     // corner screws
-    const chrome = new THREE.MeshStandardMaterial({ color: '#d5d8da', metalness: 1, roughness: 0.2, envMap: env, envMapIntensity: 1 });
+    const chrome = new THREE.MeshStandardMaterial({ color: '#c9ccce', metalness: 1, roughness: 0.24, envMap: env, envMapIntensity: 0.75 });
     const screwGeo = new THREE.CylinderGeometry(0.55, 0.6, 0.3, 24);
     screwGeo.rotateX(Math.PI / 2);
     const slotGeo = new THREE.BoxGeometry(0.9, 0.12, 0.1);
@@ -888,19 +929,9 @@ export class PcGauge {
     }
     // tubes
     const zTube = -W.depth / 2;
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: '#ffffff',
-      metalness: 0,
-      roughness: 0.04,
-      transparent: true,
-      opacity: 0.16,
-      envMap: env,
-      envMapIntensity: 1.6,
-      clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
+    // thin glass: only its reflections add light (black body, additive), so the envelope reads as clear
+    // glass with bright fresnel edges and the room's highlights, never milky
+    const glassMat = thinGlass(env, 1.0);
     const getterMat = new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 1, roughness: 0.25, envMap: env, envMapIntensity: 1, transparent: true, opacity: 0.55, depthWrite: false });
     const meshMat = new THREE.MeshStandardMaterial({
       color: '#4a4744',
@@ -1037,7 +1068,7 @@ export class PcGauge {
     bezel.rotation.x = Math.PI / 2;
     dial.add(bezel);
     // the face (recessed)
-    this.faceMat = new THREE.MeshStandardMaterial({ map: dialTexture(this.ai), roughness: 0.55, metalness: 0, envMap: env, envMapIntensity: 0.35, emissive: '#fff4dc', emissiveIntensity: 0 });
+    this.faceMat = new THREE.MeshStandardMaterial({ map: dialTexture(this.ai), roughness: 0.82, metalness: 0, envMap: env, envMapIntensity: 0.12, emissive: '#fff4dc', emissiveIntensity: 0 });
     this.faceMat.emissiveMap = this.faceMat.map;
     const face = new THREE.Mesh(new THREE.CircleGeometry(D.r, 96), this.faceMat);
     face.position.z = -0.8;
@@ -1048,7 +1079,7 @@ export class PcGauge {
       const geo = new THREE.PlaneGeometry(len, 0.5);
       geo.translate(-len / 2, 0, 0); // x = 0 at the rim end, extends inwards
       const ptex = paintTexture();
-      const pm = new THREE.MeshPhysicalMaterial({ color: PC.red, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.7, depthWrite: false });
+      const pm = new THREE.MeshPhysicalMaterial({ color: PC.red, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.25, depthWrite: false });
       pm.onBeforeCompile = (sh) => {
         sh.uniforms.uPaint = this.paintU.uPaint;
         sh.uniforms.uWet = this.paintU.uWet;
@@ -1075,14 +1106,14 @@ export class PcGauge {
     }
     // set-point flags (riding on the bezel's inner lip): up to 4
     const flagShape = new THREE.Shape();
-    flagShape.moveTo(-0.35, 0);
-    flagShape.lineTo(0.35, 0);
-    flagShape.lineTo(0, -0.9);
+    flagShape.moveTo(-0.42, 0);
+    flagShape.lineTo(0.42, 0);
+    flagShape.lineTo(0, -1.1);
     flagShape.closePath();
     const flagGeo = new THREE.ExtrudeGeometry(flagShape, { depth: 0.12, bevelEnabled: false });
     flagGeo.translate(0, D.r - 0.05, 0);
     for (let k = 0; k < 4; k++) {
-      const m = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.35, emissive: '#fff', emissiveIntensity: 0.15, envMap: env, envMapIntensity: 0.6 }));
+      const m = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.5, emissive: '#fff', emissiveIntensity: 0.08, envMap: env, envMapIntensity: 0.2 }));
       m.position.z = -0.35;
       m.visible = false;
       dial.add(m);
@@ -1099,7 +1130,7 @@ export class PcGauge {
     ns.lineTo(0.12, -tail);
     ns.lineTo(-0.12, -tail);
     ns.closePath();
-    const needleMat = new THREE.MeshPhysicalMaterial({ color: '#0d0c0b', roughness: 0.35, clearcoat: 0.6, envMap: env, envMapIntensity: 0.6 });
+    const needleMat = new THREE.MeshPhysicalMaterial({ color: '#0a0908', roughness: 0.4, clearcoat: 0.5, envMap: env, envMapIntensity: 0.25 });
     const needle = new THREE.Mesh(new THREE.ExtrudeGeometry(ns, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 }), needleMat);
     this.needlePivot.add(needle);
     const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.22, 32), needleMat);
@@ -1113,10 +1144,7 @@ export class PcGauge {
     hub.position.z = -0.35;
     dial.add(hub);
     // the glass: a gently domed cap with reflections and dust
-    const glass = new THREE.Mesh(
-      new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)),
-      new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.09, envMap: env, envMapIntensity: 1.3, clearcoat: 1, clearcoatRoughness: 0.02, depthWrite: false }),
-    );
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.22));
     glass.rotation.x = Math.PI / 2;
     glass.position.z = 0.75 - 60;
     glass.renderOrder = 5;
@@ -1148,7 +1176,7 @@ export class PcGauge {
       const l = new THREE.Mesh(lensGeo, lens);
       l.position.z = 0.55;
       g.add(l);
-      const light = new THREE.PointLight(col, 0, 40, 2);
+      const light = new THREE.PointLight(col, 0, 40 * this.k, 2);
       light.position.set(0, 0, 3);
       g.add(light);
       this.lampMats[name] = { lens, bulb, light };

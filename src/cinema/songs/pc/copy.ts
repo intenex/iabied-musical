@@ -145,6 +145,17 @@ export const PC_GAUGE = {
   lampGone: SHARED.gauge.gone,
 };
 
+/**
+ * HOOK · ≈92.8–117.0 (sections/hook.ts; shots in hook-shots.ts; edit map: EDIT.md › B).
+ * THE GAUGE sings; everything happens on the instrument (its readings come from the song's numbers:
+ * 10,000 → 10,006 SAFE, → 10,065 GONE; src: book, Fermi's 100.06% and prompt critical at 100.65%).
+ */
+export const HOOK = {
+  /** HAIR ("A hair between safe and gone."): the names under the two set-point flags; the bracket between them is SHARED.sparks.hair */
+  safeFlag: 'SAFE · 10,006',
+  goneFlag: 'GONE · 10,065',
+};
+
 // ============================================================== C · V2 (builder C)
 
 /** THE CORE CUTAWAY (heroes/pc-core.ts): the words on the model itself (on screen whenever the model is) */
