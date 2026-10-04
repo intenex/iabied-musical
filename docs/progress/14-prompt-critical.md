@@ -26,4 +26,6 @@ Part of the pipeline ([PIPELINE.md](PIPELINE.md)); the user added it on 2026-10-
 
 ## Next step
 
+**2026-10-03 23:12:** pc-a … pc-e launched (24% of the window, 86% of the week; window reset 02:10 PDT, weekly reset 2026-10-05 03:00). Notes go in `docs/progress/14-notes/`.
+
 Launch pc-a … pc-e (background general-purpose agents, names `pc-a` … `pc-e`) with the prompt in the briefs file's first paragraph. pc-a's room and sparks, pc-c's core and pc-b's gauge are the critical path: relay each API to the others as soon as it lands (EDIT.md blocks). Then director reviews in both aspects, seams, release r1, phone cuts. **Resuming on another account:** relaunch each unfinished builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/14-notes/pc-x.md`".
