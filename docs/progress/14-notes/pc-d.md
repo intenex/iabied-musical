@@ -21,6 +21,8 @@ Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea
 - `room.adopt(core.group)` (pc-c's request), `room.adopt(timer.group)`, `room.adopt(hand.group)` and `room.adopt(page)` are IN (build.ts setup). `SplitTimer.setEnv` is now unused (it's still in build-timer.ts; delete it in a later edit).
 - Drop light (unrendered): after the hit the tubes brown out to `LIGHTS_DROP` 0.08 (dipping on kicks) while the white-hot core is the key (`CORE_KEY` 26 on `coreLight`, `UP_KEY` 14 on a new `upLight` over the core's top lighting the lid's underside); in D4 the tubes come back to `LIGHTS_HALL` 0.32, then fail one by one; everything fades from D3 (downs[3]) to the black.
 
+- Round 4b (rendered, 16:9 only, frames scratchpad pc-d/r9, r9b): `CORE_KEY` 26→7 and `UP_KEY` 14→4 (26/14 flooded the board white at 182.8); at 7/4 the white core keeps its blocks and lights the hall warm. Still open: the hangers' white lines at 185.2 (item 2), 9:16.
+
 ## Next (exact next step first)
 1. RENDER round 4 and look at full size, both aspects: `--at 152.5,154.6,178.5,180.4,182.8,184.2,185.2,186.6,188.0,189.5` (and `--w 1080 --h 1920`). Tune `LIGHTS_DROP`, `CORE_KEY`, `UP_KEY`, `DROP_EXPOSURE` so the white core keeps its block structure, the lid reads as a silhouette lit from below against a dark ceiling (D3), and the hall in D4 still shows its tubes dying.
 2. Ask pc-c: with `frame: 0` the brake rods' chrome hangers still run up to where the gantry was (pc-core.ts `m.hanger.scale.y` uses CORE.gantry) and glare as long white lines through D2–D3 (185.2). They should end just above the rods (or follow `frame`).

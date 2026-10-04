@@ -103,8 +103,8 @@ const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
 const LIGHTS_HALL = 0.32;
 /** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
-const CORE_KEY = 26;
-const UP_KEY = 14;
+const CORE_KEY = 7;
+const UP_KEY = 4;
 /** S7: the hall seen from its left end (the room's own 'hall' framing looks from the right, past the core) */
 const HALL_LEFT = { pos: [-7.2, 1.6, 3.3], target: [1.5, 1.85, 0.3] };
 /** shutter for the whips (S6, S7) and the drop's hit */
