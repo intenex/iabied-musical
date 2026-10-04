@@ -14,6 +14,7 @@ import { buildFonts, SheetArt, SHEET, PlateArt, PLATE, chartDraw, placard, mkCan
 import { SplitTimer } from './build-timer.ts';
 import { OperatorHand } from './build-hand.ts';
 import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
+import { ShotLight } from './a-cam.ts';
 
 /**
  * BUILD + THE DROP · 146.2–191.2 · THAT NIGHT (builder D).
@@ -93,6 +94,10 @@ const LIGHTS_NIGHT = 0.9;
 const LIGHTS_ALARM = 0.62;
 /** 9:16: core shots lift the model this share of the frame so its brass label clears the lyric band */
 const CORE_RAISE_P = 0.1;
+/** S4a (16:9): the rod board lifted in frame (m) so the strip clears its bottom dials; S4b: the frame's centre raised (m) so
+ *  the RODS IN plate over the counter stays in frame through the push */
+const S4A_LIFT = 0.17;
+const S4B_UP = 0.045;
 /** S0 in 9:16: the frame's centre between the clock (0) and UNIT 4 (1), and its height (m) */
 const S0_P_MID = 0.35;
 const S0_P_H = 1.05;
@@ -139,6 +144,22 @@ const OVER_CAM = {
 };
 /** S7: the hall seen from its left end (the room's own 'hall' framing looks from the right, past the core) */
 const HALL_LEFT = { pos: [-7.2, 1.6, 3.3], target: [1.5, 1.85, 0.3] };
+/** pc-a's room light knobs (pc-room state.roomEnv, state.ceilingGlow) */
+const ROOM_ENV = true;
+const CEILING_GLOW = 1;
+/** each close shot's pool from the panel light over its subject (pc-a's a-cam ShotLight: lux arriving at the subject,
+ *  the cone's half-angle in rad); the night's room is otherwise dim, so the subject sits in its own light */
+const SHOT_LIGHT: Partial<Record<ShotId, { lux: number; angle: number }>> = {
+  S0: { lux: 1.1, angle: 0.4 },
+  S1: { lux: 1.5, angle: 0.32 },
+  S3: { lux: 1.5, angle: 0.32 },
+  S4a: { lux: 1.5, angle: 0.5 },
+  S4b: { lux: 1.6, angle: 0.4 },
+  S5: { lux: 1.3, angle: 0.5 },
+  S8: { lux: 1.3, angle: 0.45 },
+  S9: { lux: 1.3, angle: 0.5 },
+  S11: { lux: 1.5, angle: 0.32 },
+};
 /** shutter for the whips (S6, S7) and the drop's hit */
 const SHUTTER_FAST = 0.3;
 /** grade: the night (cool), the alarm's red wash, the drop's exposure (the white-hot core must keep its form) */
@@ -158,6 +179,7 @@ interface St {
   coreLight: THREE.PointLight;
   upLight: THREE.PointLight;
   hand: OperatorHand;
+  key: ShotLight;
   plates: Record<string, HTMLCanvasElement>;
   rodIn: number[];
   rodOrder: number[];
@@ -380,7 +402,8 @@ const section: CinemaSection = {
       }
       rodOutT.set(r, lo);
     });
-    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hand, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
+    const key = new ShotLight(ctx.group);
+    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hand, key, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
   },
 
   prepare(ctx, t) {
@@ -500,6 +523,10 @@ const section: CinemaSection = {
       gaugeLight: t >= D5 ? 0 : 1,
       crt: { power: t >= D5 ? 0 : 1 },
       clock: 1 + 23 / 60 + (40 + (t - T.stop)) / 3600,
+      // pc-a's room light (matches the intro and v1): reflections from a probe of this hall (they dim with the tubes)
+      // and the ceiling lit round each fixture by its own tubes (they fail with them in the drop)
+      roomEnv: ROOM_ENV,
+      ceilingGlow: CEILING_GLOW,
     } as RoomState;
     st.set.update(t, rs);
     poseHand(st, T, t, sh.s === 'S8');
@@ -547,6 +574,23 @@ const section: CinemaSection = {
     ul.intensity = fade * UP_KEY * hot * seg(t, D1 - 0.3, D1 + 0.5) * (1 + 0.3 * kickP);
 
     timer.pose(t - T.stop);
+
+    // the shot's own pool of light on its subject (on the same supply as the tubes)
+    const SL = SHOT_LIGHT[sh.s];
+    if (SL) {
+      const subj: Partial<Record<ShotId, () => THREE.Vector3>> = {
+        S0: () => room.anchor('clock'),
+        S1: () => room.anchor('clipboard'),
+        S3: () => room.anchor('clipboard'),
+        S4a: () => room.anchor('rods'),
+        S4b: () => lerpV(room.anchor('rodsCounter'), room.anchor('rodsRule'), 0.5),
+        S5: () => room.anchor('chart'),
+        S8: () => room.anchor('estop'),
+        S9: () => room.anchor('timer'),
+        S11: () => st.page.position.clone(),
+      };
+      st.key.set(subj[sh.s]!(), SL.lux * (lights / LIGHTS_NIGHT), { angle: SL.angle });
+    } else st.key.off();
 
     // ---- camera
     const A = cin.aspect;
@@ -623,8 +667,10 @@ const section: CinemaSection = {
       case 'S4a': {
         const f = room.framing('rods', A);
         const k = easeIO(u, 1.4, 2);
-        pos = push(f, 1.0, 0.86, k, V(-0.1 + 0.08 * k, 0.02, 0));
-        tgt = f.target.clone().add(V(-0.04 + 0.04 * k, 0, 0));
+        // the board sits a little high in frame so the read-along strip clears its bottom row of dials
+        const lift = P ? 0 : S4A_LIFT;
+        pos = push(f, P ? 1.0 : 1.24, P ? 0.86 : 1.1, k, V(-0.1 + 0.08 * k, 0.02 - lift, 0));
+        tgt = f.target.clone().add(V(-0.04 + 0.04 * k, -lift, 0));
         fov = f.fov;
         aperture = 0.006;
         break;
@@ -632,10 +678,10 @@ const section: CinemaSection = {
       case 'S4b': {
         const cnt = room.anchor('rodsCounter');
         const rule = room.anchor('rodsRule');
-        const mid = lerpV(cnt, rule, 0.5).add(V(0, 0.035, 0));
-        // the counter over the rule plate, both kept above the lyric band; a gentle push for "eight"
-        const a = fit(mid, V(0.12, 0.06, 1), P ? 0.44 : 0.66, P ? 0.66 : 0.44, 30, A, 0.2);
-        const b = fit(mid.clone().lerp(cnt, 0.12), V(0.06, 0.05, 1), P ? 0.38 : 0.54, P ? 0.56 : 0.36, 30, A, 0.22);
+        const mid = lerpV(cnt, rule, 0.5).add(V(0, 0.035 + S4B_UP, 0));
+        // the counter (with its RODS IN plate) over the rule plate, all kept above the lyric band; a gentle push for "eight"
+        const a = fit(mid, V(0.12, 0.06, 1), P ? 0.44 : 0.68, P ? 0.7 : 0.46, 30, A, 0.2);
+        const b = fit(mid.clone().lerp(cnt, 0.12), V(0.06, 0.05, 1), P ? 0.4 : 0.6, P ? 0.62 : 0.41, 30, A, 0.22);
         const k = easeIO(seg(t, T.they - 0.2, T.eightEnd + 0.2), 1.5, 2.5) * 0.85 + 0.15 * u;
         pos = lerpV(a.pos, b.pos, k);
         tgt = lerpV(a.target, b.target, k);
