@@ -431,7 +431,7 @@ export const ROLE_REST: Partial<Record<Role, FigPose>> = {
   washer: { armN: 0.3, elbowN: 1.8, armF: 0.25, elbowF: 1.7, head: -0.14 },
   king: { armN: 0.25, elbowN: 1.15, armF: 0.0, elbowF: 0.3, head: 0.06 },
   alchemist: { armN: 0.45, elbowN: 1.05, armF: 0.0, elbowF: 0.25 },
-  boss: { armN: 0.55, elbowN: 0.95, armF: 0.45, elbowF: 0.95, head: 0.04 },
+  boss: { armN: 0.75, elbowN: 0.8, armF: 0.45, elbowF: 0.95, head: 0.06 },
   mother: { armN: 0.45, elbowN: 1.35, armF: 0.35, elbowF: 0.9 },
   elder: { armN: 0.2, elbowN: 0.55, armF: 0.0, elbowF: 0.35, head: -0.04 },
 };
