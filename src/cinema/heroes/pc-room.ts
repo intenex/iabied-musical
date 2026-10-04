@@ -40,7 +40,9 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   alarm       0..1+  the red alarm beacons and a red wash (you pulse it; > 1 overdrives) (default 0)
  *   needles     per-meter 0..1 of scale for every generic meter on the board (default: each at its own idle
  *                      reading with a tremble); number | array | (i) => v. 0 = every needle on zero.
+ *   needleGain  0..1   scales the idle readings (0 = all needles drop to zero, keeping each meter's own idle shape)
  *   lamps       per-lamp 0..1+ for every generic indicator lamp (default: an idle pattern); 0 = all dark.
+ *   lampGain    0..1+  scales the idle lamp pattern (0 = all dark)
  *   reactor     { lamps: per-lamp (4: SPEED, NARROW MARGINS, FEEDS ITSELF, COMPLICATIONS) 0..1+ (> 1 overdrive),
  *                 extra: 0..1 (the tile SHARED.curses.reactorExtra lit), extraPhrases: 0..3 (its phrases one by one:
  *                 phrase k lit by clamp01(extraPhrases − k)), power: 0..1 (panel pilot, default 1) }
@@ -56,7 +58,9 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   off         0..1   the single OFF switch thrown (0 = up/on, 1 = down/OFF)
  *   crt         { power: 0..1 (default 1), gain: HDR gain (default 1.6) }
  *   chart       { pens: number[] (each pen's x across the paper 0..1; 2 pens), scroll: metres of paper fed
- *                 (moves the printed grid if you draw it with drawChartPaper) , light: 0..1 }
+ *                 (moves the printed grid if you draw it with drawChartPaper), light: 0..1, inks: [hex, hex] (each
+ *                 pen's cap and tip colour; default black and red) }. Pen 0 writes at ROOM.chart.penRows[0] (= penRow)
+ *                 of the paper's height, pen 1 a few mm higher at penRows[1], so they can pass each other.
  *   specimen    0..1   the specimen window's steel shutter raised (default 0)
  *   gaugeLight  0..1   the lamp over the gauge slots (default 1)
  *   annunciator per-tile 0..1+ for the band of frosted tiles above the board (default a few lit; alarm flashes red ones)
@@ -136,7 +140,8 @@ export const ROOM = {
   slot: { w: 0.62, h: 0.86 },
   specimenSlot: { w: 0.6, h: 0.6, depth: 0.4 },
   crt: { w: 0.62, h: 0.465 },
-  chart: { w: 0.42, h: 0.56, penRow: 0.32 },
+  /** penRow: where pen 0 writes (fraction of the paper's height from the top); pen 1 writes PEN_OFFSET m higher, at penRows[1] */
+  chart: { w: 0.42, h: 0.56, penRow: 0.32, penRows: [0.32, 0.32 - 0.009 / 0.56] as [number, number] },
   rodBoard: { r: 0.5, rings: 7 },
   tubes: (() => {
     const out: { x: number; z: number; row: number; col: number }[] = [];
@@ -155,7 +160,11 @@ export interface RoomState {
   emergency?: number;
   alarm?: number;
   needles?: PerIndex;
+  /** multiplies the default (idle) needle readings: 0 = every needle on zero (ignored where `needles` is given) */
+  needleGain?: number;
   lamps?: PerIndex;
+  /** multiplies the default (idle) lamp pattern: 0 = every generic lamp dark (ignored where `lamps` is given) */
+  lampGain?: number;
   reactor?: { lamps?: PerIndex; extra?: number; extraPhrases?: number; power?: number };
   ai?: { slide?: number; lamps?: PerIndex; worse?: PerIndex; extra?: number; extraPhrases?: number; power?: number; stamp?: number };
   rods?: { out?: PerIndex; counter?: number; rule?: number; ruleGlow?: number };
@@ -163,7 +172,7 @@ export interface RoomState {
   estop?: { guard?: number; press?: number; lit?: number };
   off?: number;
   crt?: { power?: number; gain?: number };
-  chart?: { pens?: number[]; scroll?: number; light?: number };
+  chart?: { pens?: number[]; scroll?: number; light?: number; inks?: string[] };
   specimen?: number;
   gaugeLight?: number;
   /** the annunciator band above the board: per tile 0..1+ (default: a few lit; alarm flashes the red ones) */
@@ -467,6 +476,27 @@ export function bezelGeometry(w: number, h: number, hw: number, hh: number, dept
   return g;
 }
 
+
+/** the board face's outline (centred on the face's middle) with the specimen window cut out */
+function faceOutline(len: number, faceH: number) {
+  const s = new THREE.Shape();
+  s.moveTo(-len / 2, -faceH / 2);
+  s.lineTo(len / 2, -faceH / 2);
+  s.lineTo(len / 2, faceH / 2);
+  s.lineTo(-len / 2, faceH / 2);
+  s.closePath();
+  const S = ROOM.specimenSlot;
+  const cx = ROOM.at.specimen, cy = ROOM.faceCY - (ROOM.board.faceY0 + faceH / 2);
+  const h = new THREE.Path();
+  h.moveTo(cx - S.w / 2, cy - S.h / 2);
+  h.lineTo(cx - S.w / 2, cy + S.h / 2);
+  h.lineTo(cx + S.w / 2, cy + S.h / 2);
+  h.lineTo(cx + S.w / 2, cy - S.h / 2);
+  h.closePath();
+  s.holes.push(h);
+  return s;
+}
+
 // ---------------------------------------------------------------- paper helpers (exported for callers)
 /** the strip-chart's printed grid on its paper, scrolled by `scroll` metres of paper fed (paper moves down) */
 export function drawChartPaper(c: CanvasRenderingContext2D, w: number, h: number, scroll = 0) {
@@ -644,6 +674,8 @@ export class PcRoom {
   private estopMat!: THREE.MeshStandardMaterial;
   private offLever!: THREE.Group;
   private pens: THREE.Group[] = [];
+  private penInks: THREE.MeshPhysicalMaterial[] = [];
+  private penInkShown: string[] = [];
   private chartLamp!: THREE.MeshStandardMaterial;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
@@ -759,7 +791,9 @@ export class PcRoom {
     // ---- the benchboard: vertical face, sloped desk, kick plate, fascia
     const len = B.x1 - B.x0;
     const faceH = B.faceY1 - B.faceY0;
-    const faceBox = this.addMesh(new THREE.BoxGeometry(len, faceH, B.depth), M.enamel, G, 0, B.faceY0 + faceH / 2, -B.depth / 2);
+    // the face carcass, with a real hole through it for the specimen window
+    const faceShape = faceOutline(len, faceH);
+    const faceBox = this.addMesh(new THREE.ExtrudeGeometry(faceShape, { depth: B.depth, bevelEnabled: false }), M.enamel, G, 0, B.faceY0 + faceH / 2, -B.depth);
     const deskDz = B.deskFrontZ, deskDy = B.faceY0 - B.deskFrontY;
     const deskLen = Math.hypot(deskDz, deskDy);
     const dn = this.deskNormal();
@@ -1165,7 +1199,11 @@ export class PcRoom {
         c.stroke();
       }
       const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.32, ...env });
-      const face = this.addMesh(new THREE.PlaneGeometry(len, faceH), mat, this.group, 0, B.faceY0 + faceH / 2, 0.0006);
+      const fg = new THREE.ShapeGeometry(faceOutline(len, faceH), 1);
+      const fp = fg.attributes.position as THREE.BufferAttribute;
+      const fuv = fg.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < fp.count; i++) fuv.setXY(i, fp.getX(i) / len + 0.5, fp.getY(i) / faceH + 0.5);
+      const face = this.addMesh(fg, mat, this.group, 0, B.faceY0 + faceH / 2, 0.0006);
       this.structure.add(face);
     }
 
@@ -1470,13 +1508,17 @@ export class PcRoom {
     const rail = this.addMesh(new THREE.CylinderGeometry(0.004, 0.004, C.w + 0.01, 10), M.chrome, g, 0, railY + 0.02, 0.042);
     rail.rotation.z = Math.PI / 2;
     for (let k = 0; k < 2; k++) {
+      // the two pens write a few mm apart in height so they can pass each other
       const pen = new THREE.Group();
-      pen.position.set(0, railY, 0.022);
+      pen.position.set(0, C.h / 2 - C.h * C.penRows[k], 0.022 + k * 0.004);
       g.add(pen);
       this.addMesh(new RoundedBoxGeometry(0.02, 0.034, 0.02, 2, 0.004), M.bakelite, pen, 0, 0.016, 0.018);
       const arm = this.addMesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.02, 8), M.chrome, pen, 0, 0.004, 0.009);
       arm.rotation.x = 0.6;
-      this.addMesh(new THREE.ConeGeometry(0.0035, 0.01, 10), k ? M.red : M.black, pen, 0, -0.001, 0.001).rotation.x = Math.PI;
+      const ink = new THREE.MeshPhysicalMaterial({ color: k ? PC.red : '#1a1a1a', roughness: 0.3, clearcoat: 0.8 });
+      this.penInks.push(ink);
+      this.addMesh(new THREE.ConeGeometry(0.0035, 0.01, 10), ink, pen, 0, -0.001, 0.001).rotation.x = Math.PI;
+      this.addMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 12), ink, pen, 0, 0.03, 0.03).rotation.x = Math.PI / 2;
       this.pens.push(pen);
     }
     this.addMesh(new THREE.PlaneGeometry(C.w + 0.01, C.h + 0.01), M.glass, g, 0, 0, 0.062);
@@ -1704,7 +1746,8 @@ export class PcRoom {
       root.add(lp);
       const tc = tileCanvas(SHARED.curses.worse, 220, 90, `pc/room/worse-${k}`);
       const tm = new THREE.MeshStandardMaterial({ color: '#2a0d0b', emissive: PC.red, emissiveMap: mkTexture(tc), emissiveIntensity: 0, roughness: 0.3, map: mkTexture(tc) });
-      tm.color = new THREE.Color('#3a1512');
+      tm.color = new THREE.Color('#2a1210');
+      tm.envMapIntensity = 0.5;
       const tile = this.addMesh(new THREE.BoxGeometry(0.15, 0.062, 0.012), [M.black, M.black, M.black, M.black, tm, M.black] as any, root, W / 2 - 0.1, y, D + 0.006);
       tile.visible = ai;
       worse.push(tm);
@@ -1716,7 +1759,7 @@ export class PcRoom {
     const ew = (W - 0.1) / phrases.length;
     for (let k = 0; k < phrases.length; k++) {
       const ec = tileCanvas(phrases[k], 300, 90, `pc/room/extra-${ai ? 'ai' : 'r'}-${k}`);
-      const em = new THREE.MeshStandardMaterial({ color: '#2a2622', emissive: ai ? PC.ai : PC.label, emissiveMap: mkTexture(ec), emissiveIntensity: 0, roughness: 0.3, map: mkTexture(ec) });
+      const em = new THREE.MeshStandardMaterial({ color: '#1e1c1a', emissive: ai ? PC.ai : PC.label, emissiveMap: mkTexture(ec), emissiveIntensity: 0, roughness: 0.3, map: mkTexture(ec) });
       extra.push(em);
       this.addMesh(new THREE.BoxGeometry(ew - 0.008, 0.075, 0.012), [M.black, M.black, M.black, M.black, em, M.black] as any, root, -(W - 0.1) / 2 + ew * (k + 0.5), -H + 0.07, D + 0.006);
     }
@@ -1743,7 +1786,7 @@ export class PcRoom {
         c.fillRect(h2(k, 42) * 420, h2(k, 43) * 160, 1 + 4 * h2(k, 44), 1 + 3 * h2(k, 45));
       }
       const sm = new THREE.MeshStandardMaterial({ map: mkTexture(sc), transparent: true, opacity: 0, roughness: 0.7, depthWrite: false, emissive: PC.red, emissiveMap: mkTexture(sc), emissiveIntensity: 0.15 });
-      stamp = this.addMesh(new THREE.PlaneGeometry(0.3, 0.115), sm, root, -0.02, -0.08, D + 0.008);
+      stamp = this.addMesh(new THREE.PlaneGeometry(0.3, 0.115), sm, root, 0.19, -0.1, D + 0.008);
       stamp.rotation.z = 0.12;
     }
     return { root, lamps, worse, extra, pilot, back, stamp, lampLocal, worseLocal, extraLocal, plateLocal };
@@ -1766,8 +1809,19 @@ export class PcRoom {
     this.group.add(this.aiPanel.root);
     // the illuminated sign over both curse panels: SHARED.curses.caption (state.curseSign lights it)
     const sw = SEC * 2 - 0.1, sh = 0.17;
-    const sc = tileCanvas(SHARED.curses.caption, 1400, 136, 'pc/room/curses-sign');
-    this.signMat = new THREE.MeshStandardMaterial({ map: mkTexture(sc), emissive: '#FFF1D6', emissiveMap: mkTexture(sc), emissiveIntensity: 0, roughness: 0.4, color: '#bdb8aa' });
+    // an opaque black face with the letters cut through it, lit from behind (they read even unlit)
+    const [scv, sctx] = mkCanvas(1400, 136);
+    const [ecv, ectx] = mkCanvas(1400, 136);
+    sctx.fillStyle = '#121110';
+    sctx.fillRect(0, 0, 1400, 136);
+    ectx.fillStyle = '#000';
+    ectx.fillRect(0, 0, 1400, 136);
+    const sr = fitText(sctx, SHARED.curses.caption, { x: 40, y: 14, w: 1320, h: 108 }, { id: 'pc/room/curses-sign', family: 'Big Shoulders Display', weight: 800, maxSize: 96, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.08 });
+    sctx.fillStyle = '#9b958a';
+    drawFitted(sctx, sr);
+    ectx.fillStyle = '#ffffff';
+    drawFitted(ectx, sr);
+    this.signMat = new THREE.MeshStandardMaterial({ map: mkTexture(scv), emissive: '#FFE9C4', emissiveMap: mkTexture(ecv), emissiveIntensity: 0, roughness: 0.35 });
     const sx = (ROOM.at.curses + ROOM.at.cursesAI) / 2, sy = ROOM.board.faceY1 + 0.27;
     this.addMesh(new RoundedBoxGeometry(sw + 0.04, sh + 0.04, 0.07, 2, 0.01), M.bakelite, this.group, sx, sy, 0.065);
     this.addMesh(new THREE.PlaneGeometry(sw, sh), this.signMat, this.group, sx, sy, 0.101);
@@ -1778,7 +1832,9 @@ export class PcRoom {
     const M = this.mats;
     const S = ROOM.specimenSlot;
     const x = ROOM.at.specimen, y = ROOM.faceCY;
-    this.addMesh(new THREE.BoxGeometry(S.w, S.h, 0.01), M.black, this.group, x, y, -S.depth);
+    // the cavity: a near-black velvet back and dark enamel walls (the organism brings its own light)
+    const velvet = new THREE.MeshStandardMaterial({ color: '#030304', roughness: 1, envMapIntensity: 0.05 });
+    this.addMesh(new THREE.BoxGeometry(S.w, S.h, 0.01), velvet, this.group, x, y, -S.depth);
     for (const sx of [-1, 1]) this.addMesh(new THREE.BoxGeometry(0.01, S.h, S.depth), M.enamelDark, this.group, x + sx * S.w / 2, y, -S.depth / 2);
     for (const sy of [-1, 1]) this.addMesh(new THREE.BoxGeometry(S.w, 0.01, S.depth), M.enamelDark, this.group, x, y + sy * S.h / 2, -S.depth / 2);
     for (const [fx, fy, fw, fh] of [[0, S.h / 2 + 0.012, S.w + 0.048, 0.024], [0, -S.h / 2 - 0.012, S.w + 0.048, 0.024], [S.w / 2 + 0.012, 0, 0.024, S.h], [-S.w / 2 - 0.012, 0, 0.024, S.h]]) {
@@ -2034,12 +2090,12 @@ export class PcRoom {
     for (let i = 0; i < this.meters.length; i++) {
       const me = this.meters[i];
       const idle = me.idle + 0.012 * Math.sin(t * (2.1 + (me.seed % 5) * 0.37) + me.seed);
-      const v = clamp01(per(s.needles, i, idle));
+      const v = clamp01(per(s.needles, i, idle * (s.needleGain ?? 1)));
       me.needle.rotation.z = (0.5 - v) * Math.PI * 0.55;
     }
     for (let i = 0; i < this.lamps.length; i++) {
       const L = this.lamps[i];
-      const v = Math.max(0, per(s.lamps, i, L.idle));
+      const v = Math.max(0, per(s.lamps, i, L.idle * (s.lampGain ?? 1)));
       L.mat.emissiveIntensity = v * 3.2;
     }
 
@@ -2119,6 +2175,11 @@ export class PcRoom {
       const u = clamp01(pens[k] ?? 0.5);
       this.pens[k].position.x = (u - 0.5) * ROOM.chart.w;
       this.pens[k].visible = k < pens.length;
+      const ink = s.chart?.inks?.[k];
+      if (ink && ink !== this.penInkShown[k]) {
+        this.penInks[k].color.set(ink);
+        this.penInkShown[k] = ink;
+      }
     }
     this.chartLamp.emissiveIntensity = clamp01(s.chart?.light ?? 0.15) * 0.6;
 
@@ -2148,7 +2209,7 @@ export class PcRoom {
       const step = Math.floor(sec) + Math.min(1, stepU / 0.08) + (stepU > 0.08 ? 0.04 * Math.exp(-(stepU - 0.08) * 30) * Math.sin((stepU - 0.08) * 90) : 0);
       this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
       this.chairs.visible = (s.chairs ?? 1) > 0.5;
-      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 1.3 + 0.03;
+      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + 0.04;
     }
 
     // ---- specimen shutter
