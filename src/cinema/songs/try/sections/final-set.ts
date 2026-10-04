@@ -46,6 +46,30 @@ export const FPLACE = {
  *  least roughness / most metalness it may have */
 const PAD_STEEL = { env: 0.14, tone: 0.72, rough: 0.62, metal: 0.6 };
 
+/**
+ * The counters on a lamp-lit page (the flood, the end card): their steel rougher and a shade darker, so the lamp's
+ * highlight spreads and the left counter's top never blows out. placeOn re-parents both counters to the page's
+ * sheet, so this walks the counters themselves.
+ */
+export function satinCounters(gap: FtGap, cin: Cinema) {
+  const seen = new Set<THREE.Material>();
+  for (const g of [gap.left.group, gap.right.group]) g.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!m || !('envMapIntensity' in m) || seen.has(m)) return;
+    seen.add(m);
+    if (!m.envMap) m.envMap = cin.envMap;
+    const metal = m.metalness > 0.5;
+    m.envMapIntensity = metal ? PAD_STEEL.env : 0.06;
+    if (metal) {
+      m.color.multiplyScalar(PAD_STEEL.tone);
+      m.roughnessMap = null;
+      m.roughness = Math.max(m.roughness * 0.42, PAD_STEEL.rough);
+      m.metalness = Math.min(m.metalness, PAD_STEEL.metal);
+    }
+    m.needsUpdate = true;
+  });
+}
+
 const PAPER = '#F4F2EC';
 const INK = '#141414';
 
@@ -273,25 +297,7 @@ export class FinalSet {
     F.root.add(F.stampPage.mesh, F.stamperPage.group);
     F.pageGap = await FtGap.create(cin);
     F.pageGap.placeOn(F.S.page);
-    // (placeOn re-parents both counters to the page's sheet, so walk the counters themselves)
-    const seen = new Set<THREE.Material>();
-    for (const g of [F.pageGap.left.group, F.pageGap.right.group]) g.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (!m || !('envMapIntensity' in m) || seen.has(m)) return;
-      seen.add(m);
-      if (!m.envMap) m.envMap = cin.envMap;
-      // the steel under the lamp: rougher and a shade darker, so the lamp's highlight spreads and the left
-      // counter's top never blows out
-      const metal = m.metalness > 0.5;
-      m.envMapIntensity = metal ? PAD_STEEL.env : 0.06;
-      if (metal) {
-        m.color.multiplyScalar(PAD_STEEL.tone);
-        m.roughnessMap = null;
-        m.roughness = Math.max(m.roughness * 0.42, PAD_STEEL.rough);
-        m.metalness = Math.min(m.metalness, PAD_STEEL.metal);
-      }
-      m.needsUpdate = true;
-    });
+    satinCounters(F.pageGap, cin);
     return F;
   }
 

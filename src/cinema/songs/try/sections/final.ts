@@ -63,6 +63,8 @@ const F2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 
 const F3_CAM = { l: { off: V(0.1, 0.62, 0.1), tgt: V(0.1, 0, 0), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
 /** F3: how many pages land (one a beat from "No"); they must all land before "rewind!" */
 const REWIND_PAGES = 8;
+/** F4: the crossing's caption lands this long after "You" (and stays to the cut) */
+const CROSS_CAP_IN = 0.25;
 /** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
 const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
 /** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
@@ -74,8 +76,8 @@ const F4_WIDE = { l: { pos: V(-0.6, 0.4, 1.62), tgt: V(-0.48, -0.02, 0.5), fov: 
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
 const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
-/** F7: low in front of both counters, THE GAP between them, a slow push */
-const F7_CAM = { l: { a: V(0.0, 0.12, 1.08), b: V(0.0, 0.1, 0.92), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.16, 1.3), b: V(0.0, 0.13, 1.12), tgt: V(0.0, 0.04, 0.6), fov: 44 } };
+/** F7: low in front of both counters, THE GAP between them, a slow push (it ends with both counters whole in frame) */
+const F7_CAM = { l: { a: V(0.0, 0.12, 1.12), b: V(0.0, 0.105, 0.98), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.19, 1.52), b: V(0.0, 0.17, 1.36), tgt: V(0.0, 0.04, 0.6), fov: 50 } };
 /** F7: the left counter spins out from (scat start + SPIN_IN) and stops dead SPIN_STOP before the last tag */
 const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
@@ -388,7 +390,8 @@ const section: CinemaSection = {
       if (on) rewindOSD(cin);
     }
     if (shot === 'F4') {
-      const a = smooth(seg(t, T.counts - 0.1, T.counts + 0.2));
+      // on from just after the cut, so it reads for the whole crossing (≈ 4 s)
+      const a = smooth(seg(t, T.l3 + CROSS_CAP_IN, T.l3 + CROSS_CAP_IN + 0.12));
       drawZineCaption(cin, FINAL.crossCap, { id: 'try/final/cross-cap', y: cin.portrait ? 0.13 : 0.13, a });
     }
     if (shot === 'F7') {

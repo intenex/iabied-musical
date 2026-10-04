@@ -6,6 +6,7 @@ import { FtGap } from '../../../heroes/ft-gap.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { FT } from '../palette.ts';
 import { region, blend, apply } from './a-cam.ts';
+import { satinCounters } from './final-set.ts';
 
 /**
  * THE FLOOD (builder E; the end of the bridge, ≈141.9–144.2): back on the
@@ -23,8 +24,11 @@ import { region, blend, apply } from './a-cam.ts';
 /** the flood's front: page cm from the line at u (0..1 of the flood's time); it accelerates */
 const FRONT_MAX = 26;
 const frontAt = (u: number) => FRONT_MAX * Math.pow(u, 1.7);
-/** the camera: from the page's middle third down to a frame wholly inside the page */
-const CAM = { a: { cx: 0, cy: -3.5, w: 30, h: 26, tilt: 0.3 }, b: { cx: 0, cy: -4.5, w: 19, h: 12, tilt: 0.12 } };
+/** the camera: from the page's middle third down to a frame wholly inside the page (page cm; 16:9 / 9:16) */
+const CAM = {
+  l: { a: { cx: 0, cy: -3.5, w: 30, h: 26, tilt: 0.3 }, b: { cx: 0, cy: -4.5, w: 19, h: 12, tilt: 0.12 } },
+  p: { a: { cx: 0, cy: -1.5, w: 24, h: 40, tilt: 0.3 }, b: { cx: 0, cy: -6.5, w: 13, h: 23, tilt: 0.12 } },
+};
 
 export class BrFlood {
   group = new THREE.Group();
@@ -44,6 +48,7 @@ export class BrFlood {
     F.group.add(F.page.group);
     F.gap = await FtGap.create(cin);
     F.gap.placeOn(F.page);
+    satinCounters(F.gap, cin);
     F.gap.left.click(o.T.start - 1, o.leftBase);
     // the overlay: the page's own print, multiplied by red ink where the flood has reached
     const art = F.page.artTexture(o.t0, { skip: ['counters'] });
@@ -100,8 +105,9 @@ export class BrFlood {
     const u = seg(t, this.t0, this.t1);
     this.u.uFront.value = frontAt(u);
     this.u.uTime.value = t;
-    const a = region(this.page, cin, CAM.a.cx, CAM.a.cy, CAM.a.w, CAM.a.h, { tilt: CAM.a.tilt, low: 0.2, fovL: 30, fovP: 46 });
-    const b = region(this.page, cin, CAM.b.cx, CAM.b.cy, CAM.b.w, CAM.b.h, { tilt: CAM.b.tilt, low: 0, fovL: 30, fovP: 46 });
+    const C = CAM[cin.portrait ? 'p' : 'l'];
+    const a = region(this.page, cin, C.a.cx, C.a.cy, C.a.w, C.a.h, { tilt: C.a.tilt, low: 0.2, fovL: 30, fovP: 46 });
+    const b = region(this.page, cin, C.b.cx, C.b.cy, C.b.w, C.b.h, { tilt: C.b.tilt, low: 0, fovL: 30, fovP: 46 });
     const v = blend(a, b, t, this.t0, this.t1 + 0.2);
     // a slow handheld breath
     v.pos.x += noise1(t * 0.8, 2) * 0.12;

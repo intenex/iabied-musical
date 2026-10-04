@@ -408,7 +408,7 @@ export const FINAL = {
     odds: { head: 'ONE IN', foot: 'YOU’LL NEVER STUMBLE ON IT BLIND' },
   },
   /** F4 CROSS ("…it only counts on the other side"): the typed caption as the camera crosses with the AI */
-  crossCap: 'THE OTHER SIDE OF THE LINE: THE AI IS STRONGER THAN US NOW. THIS IS THE TRY THAT COUNTS.',
+  crossCap: 'THE OTHER SIDE OF THE LINE: AN AI STRONGER THAN US. THE ONLY TRY THAT COUNTS.',
   /** F7 SCAT: the left counter's caption as it spins out and stops */
   scatCap: 'ALL THOSE TRIES WERE ON THE LEFT. ON THE RIGHT, ONE.',
 };

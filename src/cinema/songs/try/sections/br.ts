@@ -74,8 +74,9 @@ const S5_KEYS = {
     { at: 'b5End', p: V(0.85, 0.6, 10.5), tgt: V(0.9, 0.05, 0), fov: 40 },
   ],
   p: [
-    { at: 'b5', p: V(1.35, 0.85, 3.0), tgt: V(1.1, 0.5, 0), fov: 44 },
-    { at: 'building', p: V(1.35, 0.8, 3.3), tgt: V(1.3, 0.45, -0.1), fov: 46 },
+    // (9:16: framed low so the robe's hem ends above the read-along)
+    { at: 'b5', p: V(1.35, 0.4, 3.0), tgt: V(1.1, 0.05, 0), fov: 44 },
+    { at: 'building', p: V(1.35, 0.45, 3.3), tgt: V(1.3, 0.1, -0.1), fov: 46 },
     { at: 'reactor2', p: V(1.55, 0.6, 5.0), tgt: V(1.5, 0.25, -0.2), fov: 48 },
     { at: 'space', p: V(1.0, 0.6, 7.6), tgt: V(1.0, 0.2, -0.2), fov: 50 },
     { at: 'first', p: V(0.15, 0.05, 6.4), tgt: V(0.25, 0.0, 0.4), fov: 50 },
@@ -91,7 +92,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S2: { l: 0.86, p: 0.86 },
   S3: { l: 0.88, p: 0.88 },
   S4: { l: 0.86, p: 0.86 },
-  S5: { l: 0.88, p: 0.88 },
+  S5: { l: 0.88, p: 0.9 },
   S6: { l: 0.82, p: 0.84 },
 };
 
