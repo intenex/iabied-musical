@@ -3,6 +3,7 @@ import type { SectionCtx } from '../../../song.ts';
 import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcGauge, GAUGE, ROOM_SCALE } from '../../../heroes/pc-gauge.ts';
 import { defTimes, hookTimes, type DefT, type HookT } from './hook-time.ts';
+import { PcManual } from './def-manual.ts';
 
 /**
  * THE SET for DEF, HOOK and FINAL (builder B): A's control room with THE
@@ -38,8 +39,12 @@ export const FINAL_POWER_LEAD = 0.6;
 /** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
 export const AI_CREEP_TO = 10044;
 
+/** where the operating manual lies open on the desk (board x, desk s: 0 = by the board, 1 = the front edge) */
+export const MANUAL_AT = { x: -0.5, s: 0.5 };
+
 export interface PcSet {
   room: PcRoom;
+  manual: PcManual;
   gauge: PcGauge;
   twin: PcGauge;
   D: DefT;
@@ -59,14 +64,18 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
   const twin = await PcGauge.create(ctx.cin, { scale: ROOM_SCALE, ai: true });
   room.slots.gauge.add(gauge.group);
   room.slots.gaugeAI.add(twin.group);
+  const manual = await PcManual.create(ctx.cin);
+  manual.placeOnDesk(room, MANUAL_AT.x, MANUAL_AT.s);
+  ctx.group.add(manual.group);
   const D = defTimes(ctx);
   const H = hookTimes(ctx, 'hook');
   const F = hookTimes(ctx, 'final');
-  schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1], ctx.clock.range('v3')[0]);
+  schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1], ctx.clock.range('v3')[0], ctx.clock.range('build')[0]);
   room.group.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
   return {
     room,
+    manual,
     gauge,
     twin,
     D,
@@ -76,6 +85,7 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
       room.update(t, s);
       gauge.update(t);
       twin.update(t);
+      manual.update(t);
     },
     at(name, tw = false) {
       const g = tw ? twin : gauge;
@@ -91,7 +101,7 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
 }
 
 /** THE GAUGE's whole-film timeline (def → hook → final). Every time is a word time. */
-function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd: number, blackout: number) {
+function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd: number, blackout: number, buildStart: number) {
   // def: dark until "How close is safe to gone?", then the tubes strike reading 10,000; the room's blackout
   // after the drop (v3 opens dark) takes the gauge down with it; it strikes again for the final
   g.set(0, 10000);
@@ -114,7 +124,7 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
     g.pointers(T.h5Prompt2, [{ v: 10006, color: 'safe' }, { v: 10065, color: 'gone' }], T.h7Where);
     // "For a reactor, the math tells you where that line is.": back below the line, SAFE again, the line painted
     g.count(T.h7, T.h7 + BACK_DUR, 10065, 10006);
-    g.lamp('safe', T.h7 + BACK_DUR, final ? Infinity : F.h1 - 0.6);
+    g.lamp('safe', T.h7 + BACK_DUR, final ? Infinity : buildStart); // the build sets its own lamps (build.ts)
     if (!final) g.paint(T.h7Where - PAINT_LEAD, T.h7Line + PAINT_LAG);
     g.hum(T.h7 + BACK_DUR, T.h8End + 1, 2.5);
   }
