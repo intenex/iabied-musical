@@ -1,0 +1,39 @@
+# No. 17 "Ladder in the Dark": live progress
+
+The user sent the take on 2026-10-04 (afternoon): "When you're done with 15 and 16 here's 17." No. 15 has shipped; No. 17's prep (score, alignment, storyboard, scaffold, briefs) ran alongside No. 16's builder rounds, and its builders launch after No. 16 ships. The playbook is in [../13-handoff.md](../13-handoff.md); the usage rules are in [PIPELINE.md](PIPELINE.md).
+
+## Facts
+
+| | |
+|---|---|
+| Take | `songs/17-ladder-in-the-dark/audio/take1.m4a` (3:27.2, Suno's file with line stamps: `songs/17-…/work/stamps.srt`, gitignored). WAV beside it is gitignored: `ffmpeg -i take1.m4a -ar 44100 -ac 2 take1.wav` |
+| Tempo | ≈76.96 BPM minimal hip-hop stomp (multi-lag onset autocorrelation on the percussive split: 77.0, the same in every section, the double 154 just below; the aligned downbeats fit 76.96; the Style asked 78) |
+| Score | `src/videos/ladder-in-the-dark/score.ts`, catalog id `ladder-in-the-dark`. Section starts on the aligned downbeats; line positions from the stamps. Verse 1 is split at "Boss says" (v1 / boss), verse 2 at "Maybe the next rung's fine" (v2 / loop) |
+| Book | `docs/book/17-ladder-in-the-dark.md`; Ch. 12 (the ladder, the CERN passage; `ref/book/chapters/12-i-dont-want-to-be-alarmist.md`), Ch. 13 (all), Ch. 14's opening, endnotes 17 and 20–25 |
+| Lyrics | `songs/17-ladder-in-the-dark/lyrics.md`; the take sings them as written, except that hook 2 sings "In the dark, in the dark" twice and verse 2 sings "One more rung. One more rung." twice. Display: "AI" (sung "A.I.") |
+| Voices | THE NARRATOR, one cold male voice: spoken (`spoken`: the intro, the outro) and rapping (`lead`: the verses, the bridge); THE GANG CHANT (`choir`: the hooks, with "(climb)" and "(boom)" inside its lines) |
+| Sections (aligned) | intro 0 · hook1 31.72 · v1 56.70 · boss 69.18 · hook2 87.89 · v2 112.83 · loop 125.29 · bridge 137.76 · hook3 153.34 · outro 178.27 · end 207.21. On screen (`sectionAt`): hook1 ≈31.57, v1 ≈56.52, boss ≈68.66, loop ≈124.80, bridge ≈137.22, hook3 ≈153.18 (sung pickups pull in) |
+| Music landmarks | the first giant stomp-clank at 6.80; each hook's held choral "Climb" on every downbeat; after each "(boom)" the voices stop and a wordless choir holds ≈3 s; the beat stops completely for "Climb down." (190.72–192.4); a 13 s coda with the full choir from 192.45, fading 205.5–207.2 |
+
+## Checklist
+
+- [x] Take saved (with its stamps)
+- [x] Score from the stamps (f12e2471): 76.96 BPM, LEAD_IN 0.543, ten sections on whole bars (hook1 8, v1 4, boss 6, hook2 8, v2 4, loop 4, bridge 5, hook3 8, outro 10)
+- [x] Aligned (f12e2471): **409/409 words from the audio, 0 interpolated**; 24 lines anchored on the vocal stem in `songs/17-ladder-in-the-dark/anchors.json`, each with its "why":
+  - the hooks' held choral "Climb" (neither model hears it, CTC p 0.00): every one sits on its bar's downbeat where the chord enters (the stem dips and rises there; Suno's stamps agree), the "(climb)" echo after the consonant gap ≈0.86 s later;
+  - hook 1's words from the stem and the forced aligner run on single bars; hooks 2 and 3 (a dense gang chord, CTC p ≈ 0) from hook 1's twin bars by DTW on the stem's MFCCs, cross-checked with their own onsets and Whisper;
+  - hook 1's "In the dark" (the model had squeezed it onto "ends"), "Every rung", "And the top one (boom)" and "Nobody knows" (CTC put it on a wordless choir note 1.6 s early); hook 2's two "In the dark" lines (four beats of "dark"), "more" and "And the top one (boom)";
+  - the loop's four "One more rung." (the stem repeats every 1.55 s, two beats);
+  - the intro's "Every rung up" (interpolated into silence) and the outro's "Easy to call:" (interpolated after the words).
+  - Every line's first word checked against the vocal stem in 20–50 ms steps: none in silence or on a decay. `check-timing` ok; sections on whole bars. Published `public/timing/ladder-in-the-dark.json` and `public/audio/ladder-in-the-dark.m4a`
+- [x] Book brief and Ch. 12, Ch. 13, Ch. 14's opening and the endnotes read in full; `docs/storyboard-17.md` (2e9ae59d): **THE LADDER, one colossal neon sign at night**: every AI company's steel sign tower on the rainy rooftops, rungs of neon that strike only when a climber reaches them; THE RUNG PLATES (a gold PAYOUT sign with the exact price beside every rung against a red TOP RUNG? whose `??` never lights); animated neon climbers (the 80% boss and his badge that flips to 1 IN 5, the world leaders, a scientist); porcelain enamel plates for every warning and caption; Nixie tubes that can't do the sum; "(boom)" a blackout of every tube and window; one world lab merging every ladder, still climbing into the same dark; the camera never looks down until "Climb down.", then the city's lit windows and the people in them: everyone
+- [x] Scaffold `src/cinema/songs/ladder/` (video `ladder-3d`), registered in `src/videos/index.ts` after `alarm-3d` (7ae925ea): video (10 sections, `sectionAt` as Nos. 10–16), palette `LD`, look `CLIMB`, copy.ts SHARED, EDIT.md, placeholder sections; tsc clean, frames render
+- [x] Builder briefs `docs/progress/17-ladder-in-the-dark-briefs.md` (61ca85d0): ld-a intro + v1 (`ld-neon`, `ld-night`), ld-b hook1 + hook2 (`ld-ladder`), ld-c boss + v2 (`ld-figures`), ld-d loop + bridge (`ld-signs`), ld-e hook3 + outro; ports 5231–5235 (director 5230)
+- [ ] Kit (director, optional, before or alongside the builders): the `neon` and `enamel` lyric grounds (storyboard › The voices on screen); switch `look.ts` when they land
+- [ ] Builders (after No. 16 ships), director reviews in both aspects (round-2 notes), seams, release r1, phone cuts
+
+Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the ladder), ld-c 31.2 (+ the climbers), ld-d 28.4 (+ the sign shop), ld-e 54.0 (incl. the 13 s coda and the end card).
+
+## Next step
+
+**Launch ld-a … ld-e after No. 16 ships**, as background agents in one message, each with the prompt at the top of `docs/progress/17-ladder-in-the-dark-briefs.md` ("You are builder X on No. 17 'Ladder in the Dark'. Your brief is `docs/progress/17-ladder-in-the-dark-briefs.md`: read **Every builder** and **ld-x** in full, then follow them."). Critical path: ld-a's `ld-neon` (everyone's look) and `ld-night`, ld-b's `ld-ladder` (A's intro at 13.8 s), ld-d's `ld-signs` (A's intro at 6.8 s and 21.2 s), ld-c's `ld-figures` (A at 30.7 s, B's hooks): relay each API as it lands. Optionally add the `neon` and `enamel` lyric grounds to `kit/lyrics.ts` first (or alongside) and switch `look.ts`. Then director reviews in both aspects (round-2 notes in the 14-builder-brief format), the seams pass, release r1 with chunked renders (as Nos. 14–16), phone cuts. If this session ends: relaunch each builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/17-notes/ld-x.md`…".
