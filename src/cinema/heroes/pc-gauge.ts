@@ -788,6 +788,8 @@ export class PcGauge {
         const u = t - sp.t0;
         on = Math.max(on, u < 0.12 ? (h2(Math.floor(t * 60), name === 'safe' ? 11 : 12) > 0.4 ? 1 : 0.2) : 1);
       }
+      // a lamp needs the instrument powered (when it has a power schedule at all)
+      if (this.powers.length && pw <= 0.02) on = 0;
       const L = this.lampMats[name];
       L.bulb.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.05 + on * 9);
       L.lens.emissiveIntensity = 0.04 + on * 2.4;

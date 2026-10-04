@@ -33,6 +33,8 @@ export const BACK_DUR = 1.3;
 export const PAINT_LEAD = 0.25;
 /** … to this long after "line" */
 export const PAINT_LAG = 0.35;
+/** the gauge strikes again this long before the final's first word */
+export const FINAL_POWER_LEAD = 0.6;
 /** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
 export const AI_CREEP_TO = 10044;
 
@@ -60,7 +62,7 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
   const D = defTimes(ctx);
   const H = hookTimes(ctx, 'hook');
   const F = hookTimes(ctx, 'final');
-  schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1]);
+  schedule(gauge, twin, D, H, F, ctx.clock.range('final')[1], ctx.clock.range('v3')[0]);
   room.group.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
   return {
@@ -89,10 +91,12 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
 }
 
 /** THE GAUGE's whole-film timeline (def → hook → final). Every time is a word time. */
-function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd: number) {
-  // def: dark until "How close is safe to gone?", then the tubes strike reading 10,000
+function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd: number, blackout: number) {
+  // def: dark until "How close is safe to gone?", then the tubes strike reading 10,000; the room's blackout
+  // after the drop (v3 opens dark) takes the gauge down with it; it strikes again for the final
   g.set(0, 10000);
-  g.power(D.d6Safe - POWER_LEAD, POWER_DUR);
+  g.power(D.d6Safe - POWER_LEAD, POWER_DUR, blackout);
+  g.power(F.h1 - FINAL_POWER_LEAD, 0.8);
   for (const [T, final] of [[H, false], [F, true]] as const) {
     if (final) g.set(T.h1 - 0.6, 10000);
     // "Ten thousand sparks make ten thousand and six.": the count ticks up from "make", lands on "six"
@@ -117,7 +121,7 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
   // the AI MIND twin: dark through the hook (a blank dial glimpsed on its last line); in the final it is on,
   // mirrors the counts, and on "But nobody knows the line for an AI mind" creeps on with no line and no lamp
   tw.set(0, 10000);
-  tw.power(F.h1 - 0.6, 0.8);
+  tw.power(F.h1 - FINAL_POWER_LEAD, 0.8);
   tw.count(F.h1Make, F.h1Six + SIX_LAG, 10000, 10006, (u) => u);
   tw.count(F.h8, finalEnd, 10006, AI_CREEP_TO, (u) => u);
   tw.hum(F.h1, finalEnd + 1, 3);
