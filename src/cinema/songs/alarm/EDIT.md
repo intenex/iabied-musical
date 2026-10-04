@@ -126,6 +126,7 @@ Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set
 - **More or less fire:** ch1 `WISP`, `LICK` (the sill); ch2 `LACE_LEVEL`, `LACE_FRONT` (the lace: level and how far up it has climbed at the top, on "kills", on "fire"). Where the sill fire burns: `b-parlour.ts` › `SILL_FIRE`.
 - **The set:** `b-parlour.ts` constants `ROOM`, `WINDOW`, `ARCH`, `BAROMETER`, `CROONER`, `LAMP`, `GRAMOPHONE`, `LACE_TONE`; lights in the constructor (`key`, `back`, `fill`, `lamp`).
 - **Where the lyric slide sits:** each section's `lyrics()` (per shot id).
+- **The opening iris** (each chorus opens on him with an iris, the period's way back from a newsreel): `IRIS_LEAD`, `IRIS_OPEN` and `irisAt()` at the foot of each section file. The cue dot before the next reel is `cueAt: T.reelChange`.
 - **Look-dev a gauge face:** `npx tsx render/frames.ts --video alarm-3d --q "&gaugelab=1" --at 42.5,43.5,44.5,45.5,46.5,47.5,48.5,49.5 --out /tmp/lab`.
 
 ### Re-render
