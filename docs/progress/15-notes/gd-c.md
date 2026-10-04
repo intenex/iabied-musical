@@ -7,9 +7,12 @@ Resume: read this, my EDIT.md block (`## C · V2 (builder C)`), and `git log -- 
 - v2 (71.44–97.22): 87c1c9f first pass, b8ee160 round 2. Three spreads: council (sister, 5 elders behind a table fold, chamber-wall fold, chest + padlock, the row of alchemists folding flat, the brother last + red 'you included', reader's note; heads turning on a pull-tab), scales (ledger vs the whole town in a 3D engraved balance; slam on 'wrong'), principles (a card CANNOT / CAN, both blank; notes).
 - Files: sections/v2.ts (shots, tweakables at top), c-time.ts (word times by text), c-art.ts (pages + LAYOUT), c-props.ts (Chest, Balance, PrinciplesCard), c-figlab.ts (figure look-dev bed; swap v2.ts to `export { default } from './c-figlab.ts';` locally, never commit that). Words: copy.ts › GD_V2.
 
-## Next
-- Full-res review round 3 (16:9) and the 9:16 pass; qa-fit both aspects; EDIT.md shot table + recipes; contact check of the town in the pan and the card's base.
-- Figures: more character per role if time (elders' faces at council distance).
+- v2 rounds 3–5: f4c543c, e28bb37, 636611a, a371ef0 (bandLook clamp, 9:16 framings, chamber wall, notes on the right page, low-eye row shot with a push on 'you included'). qa-fit: no v2 overflows in either aspect (the 27 listed are other sections' setup canvases). EDIT.md block has the shot table, recipes and commands.
+- Self-scores (16:9 and 9:16 alike): council 4 on every row; row 4 (Sync/Idea/Clarity 5); heads 4; scales 4 (Sync/Idea/Clarity 5); principles 4 (Type/Idea/Clarity 5).
+
+## Next (if more time)
+- The elders' heads gag could read bigger (wider tab travel in frame, one elder turning his back on cue).
+- Per-role character in the figures at council distance (elders' beards/faces), the camera energy in the principles shots.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
