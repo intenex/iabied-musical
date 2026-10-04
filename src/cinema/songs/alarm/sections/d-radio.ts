@@ -29,7 +29,7 @@ export const STUDIO_AT = new THREE.Vector3(0, 0, 600);
 export const RADIO_AT = new THREE.Vector3(0, 0, -600);
 
 export const STUDIO_CAM = {
-  land: { pos: new THREE.Vector3(0.3, 1.52, 1.85), look: new THREE.Vector3(0.12, 1.6, -0.6), fov: 42, push: 0.35 },
+  land: { pos: new THREE.Vector3(0.3, 1.42, 2.05), look: new THREE.Vector3(0.12, 1.22, -0.6), fov: 42, push: 0.35 },
   port: { pos: new THREE.Vector3(0.1, 1.55, 2.5), look: new THREE.Vector3(0.05, 1.62, -0.6), fov: 58, push: 0.4 },
 };
 export const RADIO_CAM = {

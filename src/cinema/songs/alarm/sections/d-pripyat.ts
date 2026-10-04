@@ -31,7 +31,7 @@ const HZ = 0.14;
 
 /** the town shot's camera (16:9 and 9:16): a boulevard at eye height, looking to the horizon */
 export const TOWN_CAM = {
-  land: { pos: new THREE.Vector3(4, 1.3, 30), look: new THREE.Vector3(2, 14, -300), fov: 38 },
+  land: { pos: new THREE.Vector3(4, 1.3, 30), look: new THREE.Vector3(1, 22, -300), fov: 27 },
   port: { pos: new THREE.Vector3(2, 1.3, 34), look: new THREE.Vector3(0, 30, -300), fov: 58 },
   /** a slow tripod pan (rad) over the shot */
   pan: 0.025,
