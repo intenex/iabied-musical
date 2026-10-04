@@ -1,5 +1,7 @@
 import { chorusSection } from './ch1-shots.ts';
 import { CH1 } from '../copy.ts';
+import { aPageArt } from './a-pages.ts';
+import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 
 /**
  * CH1 · 35.7–56.6 · THE COPIER, THE HOOK, NO REWIND, THE COPIES, NOBODY (builder B).
@@ -36,11 +38,19 @@ const PILE_BASE = 30;
 const COPIES_PER_BEAT = 8;
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
 const STAMPS = [0.1, 0.13, 0.18];
+/** the page under the glass, scanned at this many px per page cm (sharper type survives the toner) */
+export const PAGE_PX = 56;
+/** the zine's red marker on the PRE page (sheet fractions): a ring round the slip (TESTS CAN'T SETTLE…; the hook
+ *  covers the counters), AFTER underlined, the scrawl in the blank below the arrow */
+const MARKS = { ring: [0.73, 0.402, 0.2, 0.045], under: [0.525, 0.625, 0.185], scrawl: [0.76, 0.6] } as ZineMarks;
 // shared camera constants and lyric places: ch1-shots.ts
 
 export default chorusSection({
   id: 'ch1',
   seed: 1,
+  // the page under the glass: A's PRE page as the pre-chorus left it
+  page: (ctx) => aPageArt(ctx, 'pre', { px: PAGE_PX }),
+  marks: MARKS,
   leftBase: CH1_LEFT_BASE,
   pileBase: PILE_BASE,
   copiesPerBeat: COPIES_PER_BEAT,

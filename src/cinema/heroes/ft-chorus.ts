@@ -73,7 +73,9 @@ import { SHARED, CHORUS_KIT } from '../songs/try/copy.ts';
  *   xerox(src, { skew?, gen?, surround?, seed?, streaks? }) → canvas   the photocopy of any canvas: non-repro blue
  *                                           drops out, crushed blacks, toner speckle, pinholes, a drum streak, skew,
  *                                           the black surround of the open lid (gen 1 = a copy; 2+ = a copy of a copy)
- *   zineArt(src, { seed?, marker?, tape?, colophon? }) → canvas   xerox + the zine's red marker, gaffer tape and colophon
+ *   zineArt(src, { seed?, marker?, marks?, tape?, colophon? }) → canvas   xerox + the zine's red marker, gaffer tape and colophon;
+ *                                           marks = where the marker goes (fractions of the sheet): ring [cx, cy, rx, ry]
+ *                                           (round the right counter), under [x0, x1, y] (under AFTER), scrawl [x, y] (its centre)
  *   const sheet = await ZineSheet.create(cin, { w?, h?, art: canvas, curl?, staple?, back? })
  *     sheet.group                           origin = sheet centre, lying in the xz plane, face up (+y), top edge −z
  *     sheet.update({ t, scan?: 0..1 a band of copier light across the face (for the under-glass view), scanGlow?,
@@ -636,26 +638,34 @@ function gafferStrip(g: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** xerox + the zine's red marker (an arrow at AFTER, a ring round TRY 1 OF 1), gaffer tape at the corners and a colophon */
-export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boolean; tape?: boolean; colophon?: boolean; gen?: number } = {}) {
+export interface ZineMarks {
+  ring?: [number, number, number, number];
+  under?: [number, number, number];
+  scrawl?: [number, number];
+}
+export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boolean; marks?: ZineMarks; tape?: boolean; colophon?: boolean; gen?: number } = {}) {
   const c = xerox(src, { seed: o.seed, gen: o.gen });
   const g = c.getContext('2d')!;
   const W = c.width, H = c.height;
   const R = rng((o.seed ?? 5) + 101);
   if (o.marker !== false) {
     // a ring round the right counter, an underline under AFTER, an arrow across the line
+    const [rcx, rcy, rrx, rry] = o.marks?.ring ?? [0.75, 0.8, 0.22, 0.07];
     const ring: [number, number][] = [];
     for (let i = 0; i <= 40; i++) {
       const a = (i / 40) * Math.PI * 2.15 - 0.4;
-      ring.push([W * 0.75 + Math.cos(a) * W * 0.22 * (1 + 0.05 * Math.sin(i)), H * 0.8 + Math.sin(a) * H * 0.07]);
+      ring.push([W * rcx + Math.cos(a) * W * rrx * (1 + 0.05 * Math.sin(i)), H * rcy + Math.sin(a) * H * rry]);
     }
     marker(g, ring, W * 0.012);
-    marker(g, [[W * 0.53, H * 0.135], [W * 0.66, H * 0.138], [W * 0.75, H * 0.132]], W * 0.01);
+    const [u0, u1, uy] = o.marks?.under ?? [0.53, 0.75, 0.135];
+    marker(g, [[W * u0, H * uy], [W * (u0 + (u1 - u0) * 0.6), H * (uy + 0.003)], [W * u1, H * (uy - 0.003)]], W * 0.01);
     marker(g, [[W * 0.32, H * 0.5], [W * 0.5, H * 0.48], [W * 0.66, H * 0.5]], W * 0.011);
     marker(g, [[W * 0.62, H * 0.47], [W * 0.66, H * 0.5], [W * 0.62, H * 0.535]], W * 0.011);
     // marker scrawl in the AFTER column (felt tip, a slanted hand)
+    const [sx, sy] = o.marks?.scrawl ?? [0.75, 0.36];
     CHORUS_KIT.marker.forEach((word, i) => {
       g.save();
-      g.translate(W * 0.75, H * (0.36 + i * 0.055));
+      g.translate(W * sx, H * (sy + i * 0.055));
       g.rotate(-0.08 + i * 0.06);
       g.fillStyle = FT.gap;
       g.globalAlpha = 0.9;

@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, noise1, hit, easeInOutCubic } from '../../../kit/anim.ts';
-import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes } from '../../../heroes/ft-chorus.ts';
+import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
@@ -83,6 +83,10 @@ export interface ChorusCfg {
   seed: number;
   /** the zine page carries v2's probe cards (ch2) */
   cards?: boolean;
+  /** the real page under the glass, as an image (ch1: A's PRE page; ch2: C's v2 page) */
+  page?: (ctx: SectionCtx) => Promise<HTMLCanvasElement>;
+  /** where the zine's red marker goes on that page (ring round TRY 1 OF 1, AFTER underlined, the scrawl) */
+  marks?: ZineMarks;
   /** the left TRIES counter at the section start (or a function of the context, e.g. counted on from ch1) */
   leftBase: number | ((ctx: SectionCtx) => number);
   /** copies on the pile at the start, and how fast the copier spits (per beat) */
@@ -101,7 +105,8 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
 
   function setup(ctx: SectionCtx) {
     return (async () => {
-      const S = await ChorusSet.create(ctx.cin, { seed: cfg.seed, cards: cfg.cards, pileBase: cfg.pileBase, stamps: cfg.stamps });
+      const pageArt = cfg.page ? await cfg.page(ctx) : undefined;
+      const S = await ChorusSet.create(ctx.cin, { seed: cfg.seed, cards: cfg.cards, pageArt, marks: cfg.marks, pileBase: cfg.pileBase, stamps: cfg.stamps });
       ctx.group.add(S.root);
       const leftBase = typeof cfg.leftBase === 'function' ? cfg.leftBase(ctx) : cfg.leftBase;
       const T = chorusTimes(ctx, cfg.id);

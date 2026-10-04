@@ -1,7 +1,9 @@
 import type { SectionCtx } from '../../../song.ts';
 import { chorusSection } from './ch1-shots.ts';
-import { CH1_LEFT_BASE } from './ch1.ts';
+import { CH1_LEFT_BASE, PAGE_PX } from './ch1.ts';
+import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CH2 } from '../copy.ts';
+import { v2PageArt } from './v2-pages.ts';
 
 /**
  * CH2 · 82.2–96.9 · THE SAME CHOREOGRAPHY, HIGHER STAKES (builder B).
@@ -24,6 +26,9 @@ const PILE_BASE = 160;
 const COPIES_PER_BEAT = 10;
 /** the one NOBODY stamp's width (m) */
 const STAMPS = [0.18];
+/** the zine's red marker on v2's page (sheet fractions): a ring round UNDERSTOOD: 0.000%, AFTER underlined, the
+ *  scrawl on the BEFORE side between the hook and the meter (the cards fill AFTER) */
+const MARKS = { ring: [0.283, 0.687, 0.17, 0.04], under: [0.525, 0.625, 0.185], scrawl: [0.27, 0.385] } as ZineMarks;
 /** the left counter keeps ticking every beat from ch1's downbeat (so it is higher here) */
 const leftBase = (ctx: SectionCtx) => {
   const m = ctx.clock.map;
@@ -34,6 +39,9 @@ export default chorusSection({
   id: 'ch2',
   seed: 2,
   cards: true,
+  // the page under the glass: v2's page as the verse left it (the four failure cards face down on the right)
+  page: (ctx) => v2PageArt(ctx, { px: PAGE_PX }),
+  marks: MARKS,
   leftBase,
   pileBase: PILE_BASE,
   copiesPerBeat: COPIES_PER_BEAT,

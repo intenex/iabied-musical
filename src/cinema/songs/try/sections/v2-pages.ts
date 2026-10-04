@@ -71,6 +71,8 @@ function addCards(page: FtPage, T: V2Times) {
         // on the page: the hinge at the line, resting on the patch under it (a deeper shadow at the outer end)
         const x0 = S.x(HINGE_GAP), y0 = S.y(ROWS[i] + CARD.h / 2);
         c.save();
+        // a touch more contrast, so the typed report survives the toner when the page is photocopied
+        c.filter = 'contrast(1.3)';
         c.shadowColor = 'rgba(40,28,12,0.4)';
         c.shadowBlur = S.s(0.35);
         c.shadowOffsetX = S.s(0.22);

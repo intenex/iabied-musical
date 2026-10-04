@@ -4,6 +4,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import {
   chorusReady, Copier, ZineSheet, RansomWord, Stamper, StampMark, CassetteDeck, CopyPile,
   notebookArt, zineArt, xerox, contactShadow,
+  type ZineMarks,
 } from '../../../heroes/ft-chorus.ts';
 import { FtPage } from '../../../heroes/ft-page.ts';
 import { FtCounter } from '../../../heroes/ft-gap.ts';
@@ -31,6 +32,10 @@ export interface SetCfg {
   seed: number;
   /** ch2: the zine page carries the probe cards */
   cards?: boolean;
+  /** the real page as an image (A's aPageArt for ch1, C's v2PageArt for ch2); the sheets take its shape */
+  pageArt?: HTMLCanvasElement;
+  /** where the zine's red marker goes on that page (fractions of the sheet; ft-chorus.ts › zineArt) */
+  marks?: ZineMarks;
   /** copies already on the left pile when the section starts */
   pileBase: number;
   /** how many NOBODY stamps (one per tag) and their widths (m) */
@@ -132,13 +137,15 @@ export class ChorusSet {
       R.add(sh);
     }
 
-    // the art: the notebook page (STAND-IN for A's page canvas) → the zine copy
-    S.pageArt = notebookArt({ seed: cfg.seed, cards: cfg.cards });
-    S.zineCanvas = zineArt(S.pageArt, { seed: cfg.seed });
+    // the art: the real page (cfg.pageArt; the stand-in notebookArt without it) → the zine copy. The sheets take the
+    // page's shape (30 × 38 for the notebook page; A4 for the stand-in and E's poster)
+    S.pageArt = cfg.pageArt ?? notebookArt({ seed: cfg.seed, cards: cfg.cards });
+    const sheetH = cfg.pageArt ? (0.21 * cfg.pageArt.height) / cfg.pageArt.width : 0.297;
+    S.zineCanvas = zineArt(S.pageArt, { seed: cfg.seed, marks: cfg.marks });
     const echoCanvas = xerox(S.zineCanvas, { seed: cfg.seed + 9, gen: 2, surround: 0.03 });
 
     // the page on the left copier's glass, face down (S1's under-glass view)
-    S.scanPage = await ZineSheet.create(cin, { art: S.pageArt, curl: 0.2, staple: false });
+    S.scanPage = await ZineSheet.create(cin, { art: S.pageArt, h: sheetH, curl: 0.2, staple: false });
     const gp = S.copierL.glassWorld(0.5, 0.5);
     S.scanPage.group.position.set(gp.x, gp.y + 0.0012, gp.z);
     S.scanPage.group.rotation.set(Math.PI, 0, 0); // face down, its top edge toward +z: from under the glass it reads upright, as the copier reads it
@@ -164,14 +171,14 @@ export class ChorusSet {
     S.copierL.group.add(S.interior);
 
     // the zine copy, after the line (the one real copy), and the echo copy that slides in
-    S.zine = await ZineSheet.create(cin, { art: S.zineCanvas });
+    S.zine = await ZineSheet.create(cin, { art: S.zineCanvas, h: sheetH });
     S.zine.group.position.copy(PLACE.zine).setY(0.0008);
     S.zine.group.rotation.y = -0.06;
     R.add(S.zine.group);
-    S.echoSheet = await ZineSheet.create(cin, { art: echoCanvas });
+    S.echoSheet = await ZineSheet.create(cin, { art: echoCanvas, h: sheetH });
     R.add(S.echoSheet.group);
     // the right copier's single sheet in its tray
-    S.rightCopy = await ZineSheet.create(cin, { art: S.zineCanvas, w: 0.21, h: 0.297 });
+    S.rightCopy = await ZineSheet.create(cin, { art: S.zineCanvas, w: 0.21, h: sheetH });
     S.rightCopy.group.position.set(PLACE.copierR.x - Copier.W / 2 - 0.12, 0.19, PLACE.copierR.z);
     S.rightCopy.group.rotation.set(0, Math.PI / 2, 0.12);
     R.add(S.rightCopy.group);
