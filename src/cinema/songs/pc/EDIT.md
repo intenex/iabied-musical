@@ -291,5 +291,11 @@ npx tsx render/frames.ts --video pc-3d --at 42.7,74.5,97.3,106.0,121.8,165.0,186
 ```
 While builders are saving files, render from a snapshot instead of the dev server (HMR reloads can hang a long run): `npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5195 --strictPort --host 127.0.0.1 &`, then add `--base http://127.0.0.1:5195`.
 
-## Open for r2
-- (filled in at release from the builders' final reports and the director's last review)
+## Open for r2 (from the builders' final reports, `docs/progress/14-notes/`, and the director's last review)
+- intro (6.0): the near-left front wall of the hall is a plain dark plane (A).
+- v1 (9:16): the pushes onto the counts barely move, since the counts already fill the width; the chain's first atom fades as the tree grows (A).
+- final (9:16 F-PULL): the UNIT 4 header and a clock rim show at the top of the held frame; (16:9 HAIR) the flag-name chips sit on the dial rim's shadow (B).
+- drop (9:16, 181): the steam's top is a broad soft cloud; it could tear more (`STEAM_ERODE`, a lower `STEAM_TOP` at low steam) (C).
+- drop (D3): the lid reads as a flat disc when it faces the camera square-on (more roll); in 9:16 the alarm beacon lights the ceiling red over the lid (`ALARM_DROP`) (D).
+- v3: the blueprint arms could carry more material detail; the 9:16 levers shot is plain enamel (E).
+- v3 (9:16, 212.5): the read-along runs over the chart's FARMS / SKIES labels; (9:16, 225.5) it sits over the big INSPECTION WINDOW plate (E).
