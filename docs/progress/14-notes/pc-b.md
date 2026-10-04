@@ -76,3 +76,24 @@ pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
 1. 83.0 (def, 16:9): the spoken printout slip "PROMPT, AS IN RIGHT NOW." covers the manual's "CRITICAL = IT WON'T STOP" line. Place the slip clear of the definitions (or frame the page so the slip falls on margin).
 2. 260.0 (final): the callout's ring around the AI MIND dial is red, which can read as a red line, the one thing that dial must not have. Make the ring chalk white or AI blue; keep the NO RED LINE tag.
 3. `ROOM.spoken` is now the `printout` strip film-wide (your override is now the default; nothing to change).
+
+## Round 1 done (2026-10-04, after the 02:10 reset; commit a6f9dfb; tsc clean for my files)
+- Note 1 (83.0 slip over CRITICAL): fixed. Over the manual the spoken slip is placed `high` and the camera looks
+  `READ_UP` (def.ts: 0.024 m 16:9, 0.03 m 9:16) up the page, so the slip trails over what has been read. Checked at
+  80.8 / 83.0 / 86.0 in both aspects (scratch pc-b/s1, s1p).
+- Note 2 (red ring at 260.0): fixed. The twin's callout is AI blue (`HUD.blue`), label scale 2.3 in 16:9; NO RED LINE kept.
+  Checked at 260.0 (pc-b/s2).
+- Director answer 2 (twin dark in the final): done. The twin is dark until `F.h8Knows + TWIN_STRIKE_LAG` (0.1 s), strikes
+  over `TWIN_STRIKE_DUR` (1.2 s), backlit, then creeps 10,000 → `AI_CREEP_TO`; no lamps. Checked 255.5 / 256.4 / 257.5 / 260.0.
+- pc-a's `room.adopt()` applied to the gauge, the twin and the manual in `buildSet` (they darken with the hall). The final's
+  dark room now reads correctly: the gauges are lit by their tubes, backlights and the emergency lamps only.
+- The portrait pull-back's midpoint is wider (z 4.1) so both gauges fit.
+
+## Open / exact next step
+1. The NEXT STEP: render full-size review frames in both aspects for def (80.8, 83.0, 86.0, 88.2, 89.5, 91.5), hook (93.2,
+   95.5, 97.3, 99.5, 102.6, 103.8, 106.0, 108.5, 110.5, 112.5, 114.8) and final (236.0 … 261.4), and check what adopt()
+   changed in the lit hook. If the gauges look flat, raise `GAUGE_LAMP` (hook-shots.ts) or pass `{ env: … }` to adopt.
+   The 256.4 portrait frame wasn't re-checked after the wider midpoint (z 4.1).
+2. Run qa-fit in 9:16 (`--from 80 --to 117 --w 1080 --h 1920 --step 2`, and 235–262).
+3. Polish from earlier: a warmer key on the manual, 12 fps strips of the count ticks (94.4–96.2) and the MATH crane (109.2–110.0).
+4. Final report to the director.
