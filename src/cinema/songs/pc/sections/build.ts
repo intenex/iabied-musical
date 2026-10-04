@@ -732,7 +732,8 @@ const section: CinemaSection = {
         const lift = (cs.plate?.lift ?? 0) * CORE_AT.scale;
         const k = easeIO(u, 1.3, 2);
         tgt = pl.clone().add(V(0, lift * 0.85, 0));
-        pos = pl.clone().add(V(0.38 - 0.12 * k, -0.3 + 0.06 * k, 1.05 + 0.3 * k));
+        // 9:16 is narrow: stand further back and nearer the axis so the whole lid (≈0.9 m across) stays in frame
+        pos = P ? pl.clone().add(V(0.12 - 0.05 * k, -0.4 + 0.08 * k, 1.95 + 0.3 * k)) : pl.clone().add(V(0.38 - 0.12 * k, -0.3 + 0.06 * k, 1.05 + 0.3 * k));
         fov = P ? 52 : 40;
         aperture = 0.004;
         jolt = 0.004 + 0.012 * kickP;

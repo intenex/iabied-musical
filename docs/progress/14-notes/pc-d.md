@@ -23,6 +23,8 @@ Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea
 
 - Round 4b (rendered, 16:9 only, frames scratchpad pc-d/r9, r9b): `CORE_KEY` 26→7 and `UP_KEY` 14→4 (26/14 flooded the board white at 182.8); at 7/4 the white core keeps its blocks and lights the hall warm. Still open: the hangers' white lines at 185.2 (item 2), 9:16.
 
+- Round 4c (9:16, frames scratchpad pc-d/p3, p3b): with pc-c's 388f143 the hangers are gone. The drop at 180.4 and 182.8 reads. The printout strip reads over the sheet (152.5) and the rod board (156.0). D3 in 9:16 cropped the lid (too close), so it now stands back to ≈1.95 m, near the axis: the whole lid and the white core are in frame. Still open: the hand QA, the S6 9:16 lyric, fit QA, deleting `SplitTimer.setEnv`.
+
 ## Next (exact next step first)
 1. RENDER round 4 and look at full size, both aspects: `--at 152.5,154.6,178.5,180.4,182.8,184.2,185.2,186.6,188.0,189.5` (and `--w 1080 --h 1920`). Tune `LIGHTS_DROP`, `CORE_KEY`, `UP_KEY`, `DROP_EXPOSURE` so the white core keeps its block structure, the lid reads as a silhouette lit from below against a dark ceiling (D3), and the hall in D4 still shows its tubes dying.
 2. Ask pc-c: with `frame: 0` the brake rods' chrome hangers still run up to where the gantry was (pc-core.ts `m.hanger.scale.y` uses CORE.gantry) and glare as long white lines through D2–D3 (185.2). They should end just above the rods (or follow `frame`).
