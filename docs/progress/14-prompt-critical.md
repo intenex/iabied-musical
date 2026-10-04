@@ -19,11 +19,11 @@ Part of the pipeline ([PIPELINE.md](PIPELINE.md)); the user added it on 2026-10-
 - [x] Take saved, stamps read (`songs/14-prompt-critical/work/stamps.srt`, gitignored work dir)
 - [x] Score from the stamps (4e87323)
 - [x] Aligned and QA'd (`~/.venvs/iabied-align/bin/python tools/align/analyze.py --song prompt-critical --audio songs/14-prompt-critical/audio/take1.wav --asr-prompt --bpm 104.96`): **593/593 words from audio**, 7 lines anchored in `anchors.json` from the vocal stem's voiced segments (and the final hook's last line from its twin in the first hook, log-mel ncc 0.86). "Curse one." is sung at 41.03, not the stamp's 35.98. Beat-grid warp fixed ("A brake that hits the gas." over 4 beats, not the stamp's 16: the drop follows it). `check-timing` ok. Published to `public/timing/prompt-critical.json` and `public/audio/prompt-critical.m4a`. Aligned section starts: intro 1.34 · v1 35.66 · def 79.11 · hook 92.82 · v2 115.65 · build 145.27 · v3 190.82 · final 234.23 · outro 261.66
-- [ ] Book brief and Ch. 10 re-read; `docs/storyboard-14.md`
+- [x] Book brief and Ch. 10 re-read; `docs/storyboard-14.md` (the control room with two gauges: the reactor's with a red line at 10,065, the AI mind's with none; the four curse lamps and their AI twin; counted sparks)
 - [ ] Scaffold `src/cinema/songs/pc/` (video `pc-3d`), registered in `src/videos/index.ts`
 - [ ] Builder briefs `docs/progress/14-prompt-critical-briefs.md` (pc-a … pc-e)
 - [ ] Builders, director reviews in both aspects, seams, release r1, phone cuts
 
 ## Next step
 
-Storyboard `docs/storyboard-14.md` from the brief (its "What a great video does" section is the plan) and Ch. 10, with aligned times from `public/timing/prompt-critical.json`. Then the scaffold, the briefs, the builders.
+Scaffold `src/cinema/songs/pc/` (copy `src/cinema/songs/try/`): video.ts (id `pc-3d`, sections, sectionAt), palette.ts (`PC`, the storyboard's colour table), look.ts, copy.ts SHARED + builder banners, EDIT.md, placeholder sections; register in `src/videos/index.ts`. Then the briefs and the builders.
