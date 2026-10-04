@@ -28,7 +28,21 @@
 - NOT verified: no frames rendered after the adopt change. Check the specimen, slips, blueprints and hand still
   read in the dark room (adopt scales their env reflection with the tubes, which are off in v3, so they now rely
   on their own lights and the emergency lamps; the hand may go too dark in S7: give it a small fill if so).
-- OPEN, the exact next step: run the contact QA with a longer timeout (it takes > 10 min at 24 fps; use the
+- CONTACT QA RESULT (12 fps, 232.4–235.6; `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`):
+  6 interpenetrations. FAILS on both hand shots:
+  - S7a levers (232.98–233.74): ring.2 (the ring fingertip) dips into lever 4's knob, up to 1.3 mm. `HOVER` places
+    the MIDDLE fingertip 2.6 cm over the knob, but the curled ring finger hangs lower. Fix: place the hand by its
+    lowest fingertip over the knob (or raise HOVER to ≈4 cm, or ease the `curl` toward POSES.hook), then re-run.
+  - S7b OFF (234.90–235.57): ring.0, ring.1, index.1, index.2 (and ring.2 briefly) inside the OFF handle, up to
+    7.9 mm (the allowance for gripping digits is 2 mm). `hookRoot` (v3-hand.ts) only solves the MIDDLE finger onto
+    the handle's top and back faces; the index and ring fingers (splayed, different lengths) end up inside the 6 cm
+    handle. Fix: solve the wrist offset against all four fingers (take the worst penetration over the index,
+    middle, ring and pinky segments against the handle box), or curl each finger to contact with ay-hand's
+    `solveGrip(start, handleSDF)` (mesh the hook pose against the handle once at setup), then re-run.
+  Closest approach of a part that must not touch: levers −1.8 mm at 233.56; OFF 7.1 mm at 235.24 (OK).
+  Note: the script exited 0 despite listing interpenetrations; read its report, not the exit code.
+- OPEN, the exact next step: fix the two contacts above (v3.ts poseHand S7a, v3-hand.ts hookRoot), re-run the
+  contact QA; then the hand-shot composition rework (director note 1). Previously: run the contact QA with a longer timeout (it takes > 10 min at 24 fps; use the
   default 12 fps or run it in the background): `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`.
   Then director note 1 (the hand shots, items 3–4 below), note 2 (qa-fit both aspects, item 2 below), then the rest.
 
