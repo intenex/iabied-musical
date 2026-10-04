@@ -180,11 +180,113 @@ function fmt(t: number) {
   return `${m}:${String(Math.floor(t - m * 60)).padStart(2, '0')}`;
 }
 
+/** the scrub bar: click or drag to seek; section ticks from the score */
+function Scrub({ ps, player }: { ps: PlayerState | null; player: React.RefObject<PlayerHandle | null> }) {
+  const pct = ps ? ps.t / ps.duration : 0;
+  return (
+    <div
+      className="scrub"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+        const seek = (x: number) => player.current?.seek(((x - r.left) / r.width) * (ps?.duration ?? 1));
+        seek(e.clientX);
+        const mv = (ev: PointerEvent) => seek(ev.clientX);
+        const up = () => {
+          removeEventListener('pointermove', mv);
+          removeEventListener('pointerup', up);
+        };
+        addEventListener('pointermove', mv);
+        addEventListener('pointerup', up);
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="track" />
+      {ps?.sections.map((s, i) => (
+        <div key={i} className="sec" style={{ left: `${(s.t0 / ps.duration) * 100}%` }} title={s.label} />
+      ))}
+      <div className="fill" style={{ width: `${pct * 100}%` }} />
+      <div className="head" style={{ left: `${pct * 100}%` }} />
+    </div>
+  );
+}
+
+/**
+ * Full screen for the stage (the film plus its own fading controls). Where the
+ * browser refuses element full screen (iPhone Safari, embedded webviews), the
+ * stage fills the window instead, with the same controls; Esc leaves either.
+ */
+function useStageFullscreen(stage: React.RefObject<HTMLDivElement | null>) {
+  const [real, setReal] = useState(false);
+  const [pseudo, setPseudo] = useState(false);
+  useEffect(() => {
+    const on = () => setReal(!!stage.current && document.fullscreenElement === stage.current);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPseudo(false);
+    };
+    document.addEventListener('fullscreenchange', on);
+    addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('fullscreenchange', on);
+      removeEventListener('keydown', esc);
+    };
+  }, []);
+  const fs = real || pseudo;
+  const toggle = () => {
+    if (fs) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      setPseudo(false);
+    } else if (stage.current?.requestFullscreen) {
+      const el = stage.current;
+      void el.requestFullscreen().catch(() => setPseudo(true));
+      // some webviews resolve the request without going full screen: fill the window instead
+      setTimeout(() => {
+        if (document.fullscreenElement !== el) setPseudo(true);
+      }, 300);
+    } else setPseudo(true);
+  };
+  return { fs, toggle };
+}
+
+/** true while the pointer is still (after `ms`), so controls and cursor can fade away */
+function useIdle(active: boolean, ms = 2500) {
+  const [idle, setIdle] = useState(false);
+  const timer = useRef(0);
+  const wake = () => {
+    setIdle(false);
+    clearTimeout(timer.current);
+    if (active) timer.current = window.setTimeout(() => setIdle(true), ms);
+  };
+  useEffect(() => {
+    wake();
+    return () => clearTimeout(timer.current);
+  }, [active]);
+  return { idle: active && idle, wake };
+}
+
 export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'show' | 'branch'; seedTalk: { text: string; nonce: number } | null }) {
   const song = songById(songId) ?? SONGS[0];
   const watched = useWatched();
   const player = useRef<PlayerHandle>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [ps, setPs] = useState<PlayerState | null>(null);
+  const { fs, toggle: toggleFs } = useStageFullscreen(stage);
+  // controls fade while the film plays and the pointer is still; they stay while paused
+  const { idle, wake } = useIdle(fs && !!ps?.playing);
+  useEffect(() => {
+    // keyboard: space or K plays/pauses, F toggles full screen (not while typing)
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!song.video || (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))) return;
+      if (e.key === ' ' || e.key === 'k') {
+        e.preventDefault();
+        player.current?.toggle();
+        wake();
+      } else if (e.key === 'f') toggleFs();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [song.video]);
   const [tab, setTab] = useState<'program' | 'talk'>(seedTalk ? 'talk' : 'program');
   const [exits, setExits] = useState(!song.video);
   const [railOpen, setRailOpen] = useState(false);
@@ -223,12 +325,20 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
       return () => clearTimeout(t);
     }
   }, [song.id]);
-  const pct = ps ? ps.t / ps.duration : 0;
   return (
     <div className="theater">
       <div className="stage-wrap">
-        <div className="stage">
-          <div className="frame">
+        <div
+          ref={stage}
+          className={'stage' + (fs ? ' fs' : '') + (idle ? ' idle' : '')}
+          onPointerMove={wake}
+          onPointerDown={wake}
+        >
+          <div
+            className="frame"
+            onClick={song.video ? () => player.current?.toggle() : undefined}
+            onDoubleClick={song.video ? toggleFs : undefined}
+          >
             {song.film ? (
               <FilmPlayer ref={player} film={song.film} onState={setPs} onEnded={ended} autoPlay={false} />
             ) : song.video ? (
@@ -237,6 +347,20 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
               <Plate song={song} />
             )}
           </div>
+          {fs && song.video && (
+            <div className="fs-controls" onClick={(e) => e.stopPropagation()}>
+              <button className="play" onClick={() => player.current?.toggle()} aria-label="play/pause">
+                {ps?.playing ? '❚❚' : '▶'}
+              </button>
+              <Scrub ps={ps} player={player} />
+              <span className="tlabel">
+                {fmt(ps?.t ?? 0)} / {fmt(ps?.duration ?? 0)}
+              </span>
+              <button className="fsbtn" onClick={toggleFs} aria-label="exit full screen" title="Exit full screen (F)">
+                ⤡
+              </button>
+            </div>
+          )}
           {exits && (
             <div className="exits">
               <div className="exits-card">
@@ -302,31 +426,13 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
               <button className="play" onClick={() => player.current?.toggle()} aria-label="play/pause">
                 {ps?.playing ? '❚❚' : '▶'}
               </button>
-              <div
-                className="scrub"
-                onPointerDown={(e) => {
-                  const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
-                  const seek = (x: number) => player.current?.seek(((x - r.left) / r.width) * (ps?.duration ?? 1));
-                  seek(e.clientX);
-                  const mv = (ev: PointerEvent) => seek(ev.clientX);
-                  const up = () => {
-                    removeEventListener('pointermove', mv);
-                    removeEventListener('pointerup', up);
-                  };
-                  addEventListener('pointermove', mv);
-                  addEventListener('pointerup', up);
-                }}
-              >
-                <div className="track" />
-                {ps?.sections.map((s, i) => (
-                  <div key={i} className="sec" style={{ left: `${(s.t0 / ps.duration) * 100}%` }} title={s.label} />
-                ))}
-                <div className="fill" style={{ width: `${pct * 100}%` }} />
-                <div className="head" style={{ left: `${pct * 100}%` }} />
-              </div>
+              <Scrub ps={ps} player={player} />
               <span className="tlabel">
                 {fmt(ps?.t ?? 0)} / {fmt(ps?.duration ?? 0)}
               </span>
+              <button className="fsbtn" onClick={toggleFs} aria-label="full screen" title="Full screen (F)">
+                ⤢
+              </button>
             </div>
           )}
           <div className="mobile-tabs">

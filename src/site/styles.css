@@ -122,6 +122,18 @@ a { color: inherit; }
 .scrub .sec { position: absolute; top: 8px; width: 1px; height: 10px; background: var(--hair-2); }
 .scrub .head { position: absolute; top: 7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ck-hot); box-shadow: 0 0 12px var(--ck); }
 .tlabel { font-family: var(--mono); font-size: 11px; color: var(--night-dim); min-width: 92px; text-align: right; }
+.fsbtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--hair-2); display: grid; place-items: center; font-size: 18px; transition: border-color .2s, box-shadow .3s; }
+.fsbtn:hover { border-color: var(--ck); box-shadow: 0 0 20px rgba(61,123,255,.45); }
+.stage .frame { cursor: pointer; }
+/* full screen: nothing but the film; the controls fade in on pointer movement and out after 2.5 s of stillness while playing */
+.stage.fs { position: fixed; inset: 0; z-index: 1000; margin: 0; width: 100vw; height: 100vh; height: 100dvh; background: #000; }
+.stage.fs .frame { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+.stage.fs canvas.video { box-shadow: none; object-fit: contain; }
+.fs-controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 14px; padding: 48px 28px 22px; background: linear-gradient(transparent, rgba(0,0,0,.72)); opacity: 1; transition: opacity .35s; }
+.stage.fs.idle { cursor: none; }
+.stage.fs.idle .frame { cursor: none; }
+.stage.fs.idle .fs-controls { opacity: 0; pointer-events: none; }
+.fs-controls .play { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--hair-2); display: grid; place-items: center; }
 .song-head { display: flex; align-items: baseline; gap: 14px; padding: 0 20px; margin-top: 6px; }
 .song-head .n { font-family: var(--mono); font-size: 11px; color: var(--ck); letter-spacing: .12em; }
 .song-head .t { font-family: var(--serif); font-size: 22px; font-weight: 400; }

@@ -10,6 +10,8 @@ export interface PlayerHandle {
   pause(): void;
   toggle(): void;
   seek(t: number): void;
+  /** the browser's own full-screen video, for phones that can't put a page element full screen (iPhone Safari) */
+  nativeFullscreen?(): void;
 }
 
 export interface PlayerState {
@@ -155,6 +157,10 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
         const v = vid.current;
         if (v) v.currentTime = Math.max(0, Math.min(st.current.duration, t));
         st.current.t = t;
+      },
+      nativeFullscreen: () => {
+        const v = vid.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+        v?.webkitEnterFullscreen?.();
       },
     }));
 
