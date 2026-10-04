@@ -1,0 +1,30 @@
+# No. 15 "Lead Into Gold": live progress
+
+The user sent the take on 2026-10-04 (~07:50 PDT): "Once done with 14 please continue with 15 here." No. 14 finishes and ships first; No. 15's prep (take, score, alignment, book brief, storyboard, scaffold, briefs) runs alongside No. 14's last builder rounds, and its builders launch once No. 14's are done. The playbook is in [../13-handoff.md](../13-handoff.md); the usage rules are in [PIPELINE.md](PIPELINE.md).
+
+## Facts
+
+| | |
+|---|---|
+| Take | `songs/15-lead-into-gold/audio/take1.m4a` (3:47.6; Opus in m4a with Suno's line stamps). WAV beside it is gitignored: `ffmpeg -i take1.m4a -ar 44100 -ac 2 take1.wav` |
+| Tempo | ≈148.9 BPM (multi-lag onset autocorrelation; the same in every section). The Style asked 116 |
+| Score | `src/videos/lead-into-gold/score.ts`, catalog id `lead-into-gold` |
+| Book | `docs/book/15-lead-into-gold.md`; Ch. 11 "An Alchemy, Not a Science" (`ref/book/chapters/11-*.md`) |
+| Lyrics | `songs/15-lead-into-gold/lyrics.md`; the take sings them as written ("led" spelled for Suno, shown as "lead") |
+| Voices | THE BROTHER (male tenor): `lead`, also the AI bosses and the breezy engineer in the bridge. THE SISTER (female mezzo): `duet` when sung (her answers, "There is no winner but Death", the frightened mother, the outro), `spoken` for the storyteller intro and the bridge narration. Both on the last line: `choir` |
+| Sections (stamps) | intro 0 · v1 18.91 · ch1 45.80 · death1 59.12 · v2 71.81 · ch2 97.42 · death2 110.75 · alch 123.43 · rocket 148.01 · final 174.26 · outro 197.15 · end 227.6 |
+| Environment | Renders and tsc need Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`. Aligner: `~/.venvs/iabied-align/bin/python` |
+
+## Checklist
+
+- [x] Take saved, stamps read (`songs/15-lead-into-gold/work/stamps.srt`, gitignored work dir)
+- [x] Score from the stamps
+- [ ] Aligned and QA'd (`~/.venvs/iabied-align/bin/python tools/align/analyze.py --song lead-into-gold --audio songs/15-lead-into-gold/audio/take1.wav --asr-prompt --bpm 148.9`), published to `public/timing/lead-into-gold.json` and `public/audio/lead-into-gold.m4a`
+- [ ] Book brief and Ch. 11 re-read; `docs/storyboard-15.md`
+- [ ] Scaffold `src/cinema/songs/gold/` (video `gold-3d`), registered in `src/videos/index.ts`
+- [ ] Builder briefs `docs/progress/15-lead-into-gold-briefs.md`
+- [ ] Builders (after No. 14's finish), director reviews in both aspects, seams, release r1, phone cuts
+
+## Next step
+
+Alignment is running. Then: QA the sync sheet, publish, read the book brief and Ch. 11 in full, write the storyboard.
