@@ -1,0 +1,150 @@
+{
+ "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (RMS within 30 dB of the peak, songs/15-lead-into-gold/work/stems/*/vocals.wav). null keeps the model's time.",
+ "lines": [
+  {
+   "section": "ch1",
+   "text": "Somebody worse, with half my skill!",
+   "words": [
+    49.07,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'Somebody' at 49.22; the stem is silent (below -53 dB) until 49.05 and voiced from 49.07 (-28, then -24)."
+  },
+  {
+   "section": "ch1",
+   "text": "I have to go first! I have to go still!",
+   "words": [
+    55.45,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC gave 'I' 40 ms (55.62) before 'have' (55.66); the stem's voiced segment 55.42-55.62 (-18 dB) after the -52 dB gap is the 'I'."
+  },
+  {
+   "section": "death1",
+   "text": "There is no winner but Death",
+   "words": [
+    59.09,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'There' at 59.30; the stem's gap after 'still!' runs 58.95-59.05 (-48 dB) and the voice returns at 59.09 (-28, then -20).",
+   "nth": 0
+  },
+  {
+   "section": "ch2",
+   "text": "Somebody worse, with half my skill!",
+   "words": [
+    100.63,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'Somebody' at 100.78; the stem is silent (-53 dB) until 100.60 and voiced from 100.63 (-29, then -25); the same line in ch1 starts at its onset the same way."
+  },
+  {
+   "section": "ch2",
+   "text": "With the gold we'll feed the hungry, we'll cure every ill",
+   "words": [
+    103.72,
+    103.82,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'With' at 103.34, on the decay of 'skill!' (which ends 103.30); the stem is quiet (-38 to -54 dB) from 103.34 to 103.74 and the voice returns at 103.74-103.79. 'gold' (CTC 103.90) is kept, so 'With the' share 103.72-103.90 (ch1 and the final sing 'With the' in 0.2-0.3 s)."
+  },
+  {
+   "section": "ch2",
+   "text": "I have to go first! I have to go still!",
+   "words": [
+    106.97,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'I' at 107.14; the gap after 'ill' is -38 to -41 dB until 106.94 and the voice returns at 106.97 (-20), as in ch1."
+  },
+  {
+   "section": "death2",
+   "text": "There is no winner but Death",
+   "words": [
+    110.68,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'There' at 110.50, on the tail of 'still!' (voiced to 110.42); the dip is 110.45-110.65 (-41 to -49 dB) and the voice returns at 110.68 (-26).",
+   "nth": 0
+  },
+  {
+   "section": "death2",
+   "text": "There is no winner but Death",
+   "words": [
+    113.86,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'There' at 113.72, inside silence (-58 to -77 dB until 113.82); the voice starts at 113.86 (-29, then -19).",
+   "nth": 1
+  },
+  {
+   "section": "death2",
+   "text": "There is no winner but Death",
+   "words": [
+    120.31,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'There' at 119.74, on the end of 'hope' (the stem is below -65 dB from 119.74 to 120.24); the voice starts at 120.31 (-50, then -22 at 120.34), just before 'is' (CTC 120.58).",
+   "nth": 2
+  },
+  {
+   "section": "outro",
+   "text": "You were never close",
+   "words": [
+    210.78,
+    null,
+    null,
+    null
+   ],
+   "why": "'You' was interpolated at 210.35, inside silence (the stem is below -70 dB from 209.9 to 210.74). The voice comes back at 210.78 (-35 dB, then -22 dB from 210.85), and CTC puts 'were' at 210.96, so 'You' is the short pickup 210.78-210.95."
+  }
+ ]
+}
