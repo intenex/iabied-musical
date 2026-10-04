@@ -74,8 +74,8 @@ export const BUILD_LINES = {
 } as const;
 
 /** the drop: rms level and how long it must hold above it (s) to count as the band slamming in */
-export const DROP_LEVEL = 0.8;
-export const DROP_HOLD = 0.1;
+export const DROP_LEVEL = 0.75;
+export const DROP_HOLD = 0.08;
 
 export const FB = {
   that: 147.3,

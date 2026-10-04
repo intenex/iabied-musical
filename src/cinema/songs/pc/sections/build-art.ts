@@ -342,55 +342,68 @@ export class SheetArt {
 }
 
 // ---------------------------------------------------------------- S11: the manual plate
-/** the manual plate's layout (px, a portrait page 1300 × 1800) */
-export const PLATE = { W: 1300, H: 1800 };
+/** the manual plate's layout (px, a landscape fold-out plate 1800 × 1250) and its figure's box (for framing) */
+export const PLATE = { W: 1800, H: 1250, fig: { x: 110, y: 170, w: 1580, h: 900 } };
 
 /**
- * The operating manual's plate "THE EMERGENCY BRAKE, AS BUILT": a two-colour
- * offset technical drawing (black key plate + a red plate printed slightly out
- * of register): a pedal labelled BRAKE on a pivot, a push rod and bell crank
- * up to a round gauge labelled GAS. Pressing the pedal swings the needle into
- * the red. Paper: yellowed, a staple at the top left, thumb wear.
+ * The operating manual's fold-out plate "THE EMERGENCY BRAKE, AS BUILT": a
+ * two-colour offset technical drawing (a black key plate + a red plate printed
+ * a little out of register). A pedal labelled BRAKE on a pivot (its pad stays
+ * level on a pin), a push rod to a bell crank and a second rod up to a round
+ * gauge labelled GAS. Pressing the pedal swings the gauge's needle into the red.
+ * Paper: yellowed, fold creases, a binding edge with punched holes, thumb wear.
  */
 export class PlateArt {
   readonly base: HTMLCanvasElement;
   readonly red: HTMLCanvasElement;
   /** misregistration of the red plate (px) */
-  static REG = { x: 5, y: -3 };
+  static REG = { x: 6, y: -4 };
   constructor() {
     const { W, H } = PLATE;
     const [cv, c] = mkCanvas(W, H);
     this.base = cv;
-    c.drawImage(paperBase(W, H, { tone: PC.manual, age: 0.7, seed: 8, thumb: true }), 0, 0);
+    c.drawImage(paperBase(W, H, { tone: PC.manual, age: 0.75, seed: 8, thumb: true }), 0, 0);
     const ink = PC.manualInk;
+    // the fold-out's creases (a third and two thirds across) and the punched binding edge at the left
+    for (const fx of [W / 3, (2 * W) / 3]) {
+      const g = c.createLinearGradient(fx - 14, 0, fx + 14, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.45, 'rgba(255,250,235,0.22)');
+      g.addColorStop(0.55, 'rgba(70,50,25,0.14)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.fillRect(fx - 14, 0, 28, H);
+    }
+    for (const hy of [H * 0.22, H * 0.5, H * 0.78]) {
+      c.fillStyle = 'rgba(30,26,22,0.9)';
+      c.beginPath();
+      c.arc(44, hy, 15, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(120,90,50,0.35)';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(44, hy, 19, 0, Math.PI * 2);
+      c.stroke();
+    }
     // folio
-    print(c, BUILD.plate.folio, { x: 110, y: 92, w: 760, h: 34 }, { id: 'pc/build/plate-folio', ink, weight: 700, tracking: 0.14 });
-    print(c, BUILD.plate.page, { x: W - 300, y: 88, w: 190, h: 40 }, { id: 'pc/build/plate-page', ink, weight: 900, align: 'right' });
+    print(c, BUILD.plate.folio, { x: 110, y: 70, w: 900, h: 36 }, { id: 'pc/build/plate-folio', ink, weight: 700, tracking: 0.14 });
+    print(c, BUILD.plate.page, { x: W - 330, y: 64, w: 220, h: 44 }, { id: 'pc/build/plate-page', ink, weight: 900, align: 'right' });
     c.fillStyle = ink;
-    c.fillRect(110, 146, W - 220, 4);
+    c.fillRect(110, 128, W - 220, 4);
     // the figure caption
-    print(c, BUILD.plate.fig, { x: 110, y: 1530, w: W - 220, h: 64 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03 });
-    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1610, w: W - 220, h: 110 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 54, minSize: 18, upper: true, maxLines: 2, padding: 0, tracking: 0.02 });
+    c.fillRect(110, 1090, W - 220, 3);
+    print(c, BUILD.plate.fig, { x: 110, y: 1106, w: W * 0.62, h: 52 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03 });
+    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1166, w: W - 220, h: 54 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 46, minSize: 18, upper: true, maxLines: 1, padding: 0, tracking: 0.03 });
     c.fillStyle = ink;
     drawFitted(c, r);
-    // a staple at the top left
-    c.save();
-    c.translate(150, 60);
-    c.rotate(-0.5);
-    c.fillStyle = 'rgba(40,40,44,0.85)';
-    c.fillRect(-36, -4, 72, 8);
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    c.fillRect(-34, -4, 68, 2);
-    c.restore();
     const [rc] = mkCanvas(W, H);
     this.red = rc;
   }
 
-  /** draw the plate at this moment: pedal 0..1 (pressed), needle 0..1.2 (0 = rest, 1 = deep in the red) */
+  /** draw the plate at this moment: pedal 0..1 (pressed), needle 0..1.15 (0 = rest, 1 = deep in the red) */
   draw(c: CanvasRenderingContext2D, o: { pedal: number; needle: number }) {
     const { W, H } = PLATE;
     c.drawImage(this.base, 0, 0);
-    // the drawing: key plate (black) straight onto c, red plate into its own layer then offset
     const red = this.red.getContext('2d')!;
     red.clearRect(0, 0, W, H);
     this.figure(c, red, o);
@@ -403,7 +416,7 @@ export class PlateArt {
   private figure(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D, o: { pedal: number; needle: number }) {
     const ink = PC.manualInk;
     const RED = PC.manualRed;
-    const lw = 5;
+    const lw = 6;
     k.save();
     r.save();
     k.strokeStyle = ink;
@@ -413,87 +426,100 @@ export class PlateArt {
     k.lineCap = r.lineCap = 'round';
     r.strokeStyle = RED;
     r.fillStyle = RED;
-    // --- the floor and the pedal (bottom left): pivot at P, arm to the pad
-    const P = { x: 330, y: 1260 };
-    const ang = -0.95 + o.pedal * 0.42; // arm angle from horizontal (raised → pressed)
-    const armL = 360;
-    const pad = { x: P.x + Math.cos(ang) * armL, y: P.y + Math.sin(ang) * armL };
-    // floor hatching
+    const fitLabel = (ctx: CanvasRenderingContext2D, text: string, box: { x: number; y: number; w: number; h: number }, id: string, weight = 900) => {
+      const fr = fitText(ctx, text, box, { id, family: FACE.label, weight, maxSize: box.h, minSize: 12, upper: true, align: 'center', maxLines: 1, padding: 0, tracking: 0.12 });
+      drawFitted(ctx, fr);
+    };
+    // --- the floor (hatched) and the pedal: pivot P, the arm up to the right, the pad level on its pin
+    const FY = 980;
     k.beginPath();
-    k.moveTo(160, 1380);
-    k.lineTo(760, 1380);
+    k.moveTo(170, FY);
+    k.lineTo(900, FY);
     k.stroke();
-    k.lineWidth = 2.5;
-    for (let x = 170; x < 760; x += 26) {
+    k.lineWidth = 3;
+    for (let x = 182; x < 900; x += 28) {
       k.beginPath();
-      k.moveTo(x, 1384);
-      k.lineTo(x - 18, 1410);
+      k.moveTo(x, FY + 4);
+      k.lineTo(x - 20, FY + 32);
       k.stroke();
     }
     k.lineWidth = lw;
+    const P = { x: 300, y: 900 };
+    const ang = -0.62 + o.pedal * 0.36; // the arm's angle from horizontal (raised → pressed)
+    const armL = 400;
+    const end = { x: P.x + Math.cos(ang) * armL, y: P.y + Math.sin(ang) * armL };
     // pivot bracket
     k.beginPath();
-    k.moveTo(P.x - 50, 1380);
+    k.moveTo(P.x - 60, FY);
     k.lineTo(P.x, P.y);
-    k.lineTo(P.x + 50, 1380);
+    k.lineTo(P.x + 60, FY);
     k.stroke();
     k.beginPath();
-    k.arc(P.x, P.y, 20, 0, Math.PI * 2);
+    k.arc(P.x, P.y, 22, 0, Math.PI * 2);
     k.stroke();
-    // arm (a double line)
+    k.beginPath();
+    k.arc(P.x, P.y, 6, 0, Math.PI * 2);
+    k.fill();
+    // the arm, drawn as a double line
     const nx = -Math.sin(ang), ny = Math.cos(ang);
     k.beginPath();
-    k.moveTo(P.x + nx * 12, P.y + ny * 12);
-    k.lineTo(pad.x + nx * 12, pad.y + ny * 12);
-    k.moveTo(P.x - nx * 12, P.y - ny * 12);
-    k.lineTo(pad.x - nx * 12, pad.y - ny * 12);
+    k.moveTo(P.x + nx * 14, P.y + ny * 14);
+    k.lineTo(end.x + nx * 14, end.y + ny * 14);
+    k.moveTo(P.x - nx * 14, P.y - ny * 14);
+    k.lineTo(end.x - nx * 14, end.y - ny * 14);
     k.stroke();
-    // the pad: a ribbed rectangle at the arm's end, square to the arm
+    // the pad: level, on a pin at the arm's end
+    const padW = 300, padH = 86;
+    const pad = { x: end.x, y: end.y - padH / 2 - 10 };
+    k.beginPath();
+    k.arc(end.x, end.y, 10, 0, Math.PI * 2);
+    k.stroke();
     k.save();
     k.translate(pad.x, pad.y);
-    k.rotate(ang + Math.PI / 2);
-    k.strokeRect(-110, -34, 220, 68);
-    k.lineWidth = 2.5;
-    for (let x = -96; x <= 96; x += 16) {
+    k.rotate(ang * 0.12);
+    k.lineWidth = lw;
+    k.strokeRect(-padW / 2, -padH / 2, padW, padH);
+    k.lineWidth = 3;
+    for (let x = -padW / 2 + 16; x <= padW / 2 - 16; x += 18) {
       k.beginPath();
-      k.moveTo(x, -26);
-      k.lineTo(x, -16);
-      k.moveTo(x, 16);
-      k.lineTo(x, 26);
+      k.moveTo(x, -padH / 2 + 8);
+      k.lineTo(x, -padH / 2 + 18);
+      k.moveTo(x, padH / 2 - 18);
+      k.lineTo(x, padH / 2 - 8);
       k.stroke();
     }
-    const pr = fitText(k, BUILD.plate.pedal, { x: -88, y: -16, w: 176, h: 32 }, { id: 'pc/build/plate-pedal', family: FACE.label, weight: 900, maxSize: 32, minSize: 12, upper: true, align: 'center', maxLines: 1, padding: 0, tracking: 0.12 });
-    drawFitted(k, pr);
+    fitLabel(k, BUILD.plate.pedal, { x: -padW / 2 + 24, y: -padH / 2 + 20, w: padW - 48, h: padH - 40 }, 'pc/build/plate-pedal');
     k.restore();
-    // the press arrow (red) above the pad
-    const ax = pad.x - nx * 0 + 60, ay = pad.y - 150;
-    r.lineWidth = 9;
+    // the press arrow (red), coming down onto the pad
+    const ay = pad.y - padH / 2 - 26;
+    const push = o.pedal * 18;
+    r.lineWidth = 14;
     r.beginPath();
-    r.moveTo(ax, ay - 70 - (1 - o.pedal) * 10);
-    r.lineTo(ax, ay);
+    r.moveTo(pad.x, ay - 150 + push);
+    r.lineTo(pad.x, ay - 10 + push);
     r.stroke();
     r.beginPath();
-    r.moveTo(ax - 22, ay - 24);
-    r.lineTo(ax, ay + 6);
-    r.lineTo(ax + 22, ay - 24);
+    r.moveTo(pad.x - 34, ay - 46 + push);
+    r.lineTo(pad.x, ay + 2 + push);
+    r.lineTo(pad.x + 34, ay - 46 + push);
     r.stroke();
-    // --- the push rod: from a lug on the arm (1/3 out) up to the bell crank
-    const lug = { x: P.x + Math.cos(ang) * armL * 0.42, y: P.y + Math.sin(ang) * armL * 0.42 };
-    const B = { x: 760, y: 700 }; // bell crank pivot
-    const crankR = 90;
-    // the crank angle follows the rod (a geometric approximation: the needle and crank turn with the pedal)
-    const ca = 2.5 - o.pedal * 0.9;
+    // --- the push rod: from a lug half way out the arm, right to the bell crank
+    const lug = { x: P.x + Math.cos(ang) * armL * 0.55, y: P.y + Math.sin(ang) * armL * 0.55 };
+    const B = { x: 1010, y: 820 };
+    const crankR = 100;
+    const ca = Math.PI * 0.92 - o.pedal * 0.55; // the crank's lower arm
     const C1 = { x: B.x + Math.cos(ca) * crankR, y: B.y + Math.sin(ca) * crankR };
+    const ca2 = ca - Math.PI * 0.55; // its upper arm
+    const C2 = { x: B.x + Math.cos(ca2) * crankR * 1.2, y: B.y + Math.sin(ca2) * crankR * 1.2 };
     k.beginPath();
     k.moveTo(lug.x, lug.y);
     k.lineTo(C1.x, C1.y);
     k.stroke();
-    k.beginPath();
-    k.arc(lug.x, lug.y, 10, 0, Math.PI * 2);
-    k.fill();
-    // bell crank: a triangle plate on its pivot
-    const ca2 = ca - 1.7;
-    const C2 = { x: B.x + Math.cos(ca2) * crankR * 1.1, y: B.y + Math.sin(ca2) * crankR * 1.1 };
+    for (const q of [lug, C1, C2]) {
+      k.beginPath();
+      k.arc(q.x, q.y, 10, 0, Math.PI * 2);
+      k.fill();
+    }
     k.beginPath();
     k.moveTo(C1.x, C1.y);
     k.lineTo(B.x, B.y);
@@ -501,63 +527,65 @@ export class PlateArt {
     k.closePath();
     k.stroke();
     k.beginPath();
-    k.arc(B.x, B.y, 16, 0, Math.PI * 2);
+    k.arc(B.x, B.y, 18, 0, Math.PI * 2);
     k.stroke();
-    // a second rod up into the gauge's back
-    const G = { x: 900, y: 420 };
-    const gR = 230;
+    // a bracket for the crank
+    k.beginPath();
+    k.moveTo(B.x - 50, FY);
+    k.lineTo(B.x, B.y);
+    k.lineTo(B.x + 50, FY);
+    k.stroke();
+    // --- the gauge GAS, up and right, its rod from the crank's upper arm
+    const G = { x: 1370, y: 470 };
+    const gR = 280;
     k.beginPath();
     k.moveTo(C2.x, C2.y);
-    k.lineTo(G.x - 40, G.y + gR * 0.75);
+    k.lineTo(G.x - 120, G.y + gR * 0.9);
     k.stroke();
-    // --- the gauge GAS (top right)
-    k.lineWidth = 7;
+    k.lineWidth = 9;
     k.beginPath();
     k.arc(G.x, G.y, gR, 0, Math.PI * 2);
     k.stroke();
     k.lineWidth = 3;
     k.beginPath();
-    k.arc(G.x, G.y, gR - 16, 0, Math.PI * 2);
+    k.arc(G.x, G.y, gR - 18, 0, Math.PI * 2);
     k.stroke();
-    // scale: 240° from lower left to lower right
     const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
     for (let i = 0; i <= 20; i++) {
       const a = a0 + (a1 - a0) * (i / 20);
       const big = i % 5 === 0;
-      const r0 = gR - 26, r1 = gR - (big ? 66 : 46);
+      const r0 = gR - 30, r1 = gR - (big ? 78 : 54);
       const ctx = i >= 15 ? r : k;
-      ctx.lineWidth = big ? 6 : 3;
+      ctx.lineWidth = big ? 8 : 4;
       ctx.beginPath();
       ctx.moveTo(G.x + Math.cos(a) * r0, G.y + Math.sin(a) * r0);
       ctx.lineTo(G.x + Math.cos(a) * r1, G.y + Math.sin(a) * r1);
       ctx.stroke();
     }
-    // the red zone band
-    r.lineWidth = 22;
+    r.lineWidth = 26;
     r.beginPath();
-    r.arc(G.x, G.y, gR - 34, a0 + (a1 - a0) * 0.75, a1);
+    r.arc(G.x, G.y, gR - 40, a0 + (a1 - a0) * 0.75, a1);
     r.stroke();
-    const gr = fitText(k, BUILD.plate.gauge, { x: G.x - 90, y: G.y + 60, w: 180, h: 90 }, { id: 'pc/build/plate-gauge', family: FACE.label, weight: 900, maxSize: 90, minSize: 20, upper: true, align: 'center', maxLines: 1, padding: 0, tracking: 0.1 });
     k.fillStyle = ink;
-    drawFitted(k, gr);
-    // the needle (red), with a small overshoot past the stop
-    const nA = a0 + (a1 - a0) * (0.08 + 0.86 * Math.min(1.12, o.needle));
-    r.lineWidth = 12;
+    fitLabel(k, BUILD.plate.gauge, { x: G.x - 110, y: G.y + 70, w: 220, h: 110 }, 'pc/build/plate-gauge');
+    // the needle (red), with its tail and a little overshoot past the stop
+    const nA = a0 + (a1 - a0) * (0.06 + 0.88 * Math.min(1.1, o.needle));
+    r.lineWidth = 14;
     r.beginPath();
-    r.moveTo(G.x - Math.cos(nA) * 40, G.y - Math.sin(nA) * 40);
-    r.lineTo(G.x + Math.cos(nA) * (gR - 50), G.y + Math.sin(nA) * (gR - 50));
+    r.moveTo(G.x - Math.cos(nA) * 50, G.y - Math.sin(nA) * 50);
+    r.lineTo(G.x + Math.cos(nA) * (gR - 56), G.y + Math.sin(nA) * (gR - 56));
     r.stroke();
     k.beginPath();
-    k.arc(G.x, G.y, 22, 0, Math.PI * 2);
+    k.arc(G.x, G.y, 26, 0, Math.PI * 2);
     k.fill();
-    // motion ticks beside the needle while it swings (the draughtsman's "it moves")
-    if (o.needle > 0.4) {
-      r.lineWidth = 5;
+    // the draughtsman's motion ticks while it swings
+    if (o.needle > 0.45) {
+      r.lineWidth = 6;
       for (let i = 1; i <= 3; i++) {
-        const a = nA - i * 0.09;
+        const a = nA - i * 0.1;
         r.globalAlpha = 0.9 - i * 0.22;
         r.beginPath();
-        r.arc(G.x, G.y, gR - 70 - i * 18, a - 0.05, a + 0.02);
+        r.arc(G.x, G.y, gR - 92 - i * 20, a - 0.06, a + 0.02);
         r.stroke();
       }
       r.globalAlpha = 1;
@@ -746,22 +774,22 @@ export function dialFace(o: { id: string }) {
     const a = -Math.PI / 2 + (s / 18) * Math.PI * 2;
     c.fillText(String(s), cx + Math.cos(a) * R * 0.68, cy + Math.sin(a) * R * 0.68);
   }
-  // the red ALL DOWN mark at the top (0 / 18)
+  // the red mark at the top: 18 = every rod all the way down
   c.fillStyle = PC.red;
   c.beginPath();
   c.moveTo(cx, cy - R * 0.79);
-  c.lineTo(cx - R * 0.06, cy - R * 0.62);
-  c.lineTo(cx + R * 0.06, cy - R * 0.62);
+  c.lineTo(cx - R * 0.07, cy - R * 0.6);
+  c.lineTo(cx + R * 0.07, cy - R * 0.6);
   c.closePath();
   c.fill();
-  c.font = `800 ${S * 0.07}px "${FACE.label}"`;
-  c.fillText('18', cx, cy - R * 0.52);
-  // the big figure and unit in the lower half
-  const r = fitText(c, SHARED.night.rodClock, { x: cx - R * 0.42, y: cy + R * 0.16, w: R * 0.84, h: R * 0.34 }, { id: o.id + '-big', family: FACE.label, weight: 900, maxSize: R * 0.34, minSize: 20, align: 'center', maxLines: 1, padding: 0 });
-  c.fillStyle = PC.red;
-  drawFitted(c, r);
-  const u = fitText(c, BUILD.timer.clockUnit, { x: cx - R * 0.36, y: cy + R * 0.52, w: R * 0.72, h: R * 0.11 }, { id: o.id + '-unit', family: FACE.label, weight: 700, maxSize: R * 0.11, minSize: 10, upper: true, align: 'center', maxLines: 1, padding: 0, tracking: 0.2 });
+  c.font = `800 ${S * 0.068}px "${FACE.label}"`;
+  c.fillText('18', cx, cy - R * 0.5);
+  // the unit above the hub, the big figure below it (clear of the 9 at the bottom)
+  const u = fitText(c, BUILD.timer.clockUnit, { x: cx - R * 0.3, y: cy - R * 0.36, w: R * 0.6, h: R * 0.1 }, { id: o.id + '-unit', family: FACE.label, weight: 700, maxSize: R * 0.1, minSize: 10, upper: true, align: 'center', maxLines: 1, padding: 0, tracking: 0.2 });
   c.fillStyle = '#141210';
   drawFitted(c, u);
+  const r = fitText(c, SHARED.night.rodClock, { x: cx - R * 0.34, y: cy + R * 0.16, w: R * 0.68, h: R * 0.3 }, { id: o.id + '-big', family: FACE.label, weight: 900, maxSize: R * 0.3, minSize: 20, align: 'center', maxLines: 1, padding: 0 });
+  c.fillStyle = PC.red;
+  drawFitted(c, r);
   return cv;
 }
