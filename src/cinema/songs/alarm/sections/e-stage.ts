@@ -534,7 +534,10 @@ export const ROW_SETTLE = { lead: 0.15, step: 0.55 };
 /** the end card goes up on the button's last phrase (after its break at ≈227.4) */
 export const END_PASTE = { at: (T: ETimes) => T.end - 6.0, dur: 0.7 };
 
-/** the cartouche's state at t: the cold puffs from "Freon,", the hole on "hole" (closing after "banning"), the wink */
+/** the cartouche's breath: how fast the curls travel along their stream (loops per second) */
+export const CART = { puffSpeed: 0.35 };
+/** the cartouche's state at t: the cold breath from "Freon," (stopping once banned), the hole on "hole" (closing
+ *  after "banning"), the wink */
 export function cartState(T: ETimes, t: number) {
   const sm = (a: number, b: number) => {
     const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -546,7 +549,8 @@ export function cartState(T: ETimes, t: number) {
     hole: open * (1 - close),
     holeLabel: sm(T.hole + 0.35, T.hole + 0.7),
     wink: sm(T.that - 0.05, T.that + 0.08) * (1 - sm(T.that + 0.55, T.that + 0.7)),
-    puff: t > T.freon ? ((t - T.freon) * 0.45) % 1 + (t > T.banning ? 0 : 0) : 0,
+    puff: t > T.freon ? ((t - T.freon) * CART.puffSpeed) % 1 : 0,
+    breath: sm(T.freon - 0.1, T.freon + 0.5) * (1 - sm(T.banning + 0.2, T.banning + 0.9)),
   };
 }
 

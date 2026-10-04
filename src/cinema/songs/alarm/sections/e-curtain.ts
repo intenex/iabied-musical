@@ -93,7 +93,7 @@ export class FireCurtain {
     };
     for (const id of Object.keys(CURTAIN.ads) as AdId[]) panel(adCanvas(id), CURTAIN.ads[id], 0.003);
     this.cartTex = mkTexture(this.cartouche.canvas);
-    this.cartouche.draw({ hole: 0, holeLabel: 0, wink: 0, puff: 0 });
+    this.cartouche.draw({ hole: 0, holeLabel: 0, wink: 0, puff: 0, breath: 0 });
     this.cartTex.needsUpdate = true;
     panel(this.cartTex, CURTAIN.cartouche, 0.004, true);
     // the weighted bottom batten (a brass-shod pipe in a pocket)

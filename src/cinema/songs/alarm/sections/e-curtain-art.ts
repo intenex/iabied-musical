@@ -904,8 +904,10 @@ export interface CartoucheState {
   holeLabel: number;
   /** 0..1 the icebox's wink (its right eye closes) */
   wink: number;
-  /** 0..1 the cold breath puffing from the icebox's coil */
+  /** 0..1 the cold breath's phase along its stream (it loops) */
   puff: number;
+  /** 0..1 how much cold breath streams from the icebox (it stops once the ban is pasted) */
+  breath: number;
 }
 
 /**
@@ -1178,7 +1180,7 @@ export class Cartouche {
   /** paint the cartouche for `s` (skips the work if nothing visible changed); returns true if the canvas changed */
   draw(s: CartoucheState): boolean {
     const q = (v: number, n: number) => Math.round(Math.max(0, Math.min(1, v)) * n);
-    const key = `${q(s.hole, 240)}|${q(s.holeLabel, 30)}|${q(s.wink, 24)}|${q(s.puff, 40)}`;
+    const key = `${q(s.hole, 240)}|${q(s.holeLabel, 30)}|${q(s.wink, 24)}|${q(s.puff, 60)}|${q(s.breath, 30)}`;
     if (key === this.key) return false;
     this.key = key;
     const c = this.c;
@@ -1186,20 +1188,51 @@ export class Cartouche {
     const G = this.g;
     c.clearRect(0, 0, w, h);
     c.drawImage(this.still, 0, 0);
-    // the cold breath: puffs rising from the icebox's coil, curving toward the globe's south
-    if (s.puff > 0.01) {
+    // the cold breath: a stream of little sign-painter's curls rising from the icebox's coil and arcing over to the
+    // globe's south, where the hole opens (it stops once the notice bans it)
+    const br = Math.max(0, Math.min(1, s.breath));
+    if (br > 0.01) {
+      const P0 = [G.fx, G.fy - G.fs * 1.05], P1 = [G.fx + (G.gx - G.fx) * 0.25, G.fy - G.fs * 2.1];
+      const P2 = [G.gx - G.gr * 1.55, G.gy + G.gr * 1.45], P3 = [G.gx - G.gr * 0.25, G.gy + G.gr * 1.02];
+      const bz = (u: number, i: 0 | 1) => {
+        const v = 1 - u;
+        return v * v * v * P0[i] + 3 * v * v * u * P1[i] + 3 * v * u * u * P2[i] + u * u * u * P3[i];
+      };
       c.save();
-      for (let i = 0; i < 5; i++) {
-        const u = (i + s.puff * 2.0) % 1;
-        const x = G.fx + (G.gx - G.fx) * (0.15 + u * 0.75);
-        const y = G.fy - G.fs * 0.95 - Math.sin(u * Math.PI) * G.fs * 0.55 + u * G.gr * 0.9;
-        const r = G.fs * (0.08 + u * 0.12);
-        c.fillStyle = `rgba(255,255,255,${0.75 * Math.sin(u * Math.PI) * Math.min(1, s.puff * 4)})`;
-        c.beginPath();
-        c.arc(x, y, r, 0, Math.PI * 2);
-        c.arc(x + r * 0.8, y + r * 0.2, r * 0.7, 0, Math.PI * 2);
-        c.arc(x - r * 0.7, y + r * 0.25, r * 0.6, 0, Math.PI * 2);
-        c.fill();
+      c.lineCap = 'round';
+      // the faint dotted path of the stream
+      c.strokeStyle = `rgba(62,110,150,${0.45 * br})`;
+      c.lineWidth = G.fs * 0.018;
+      c.setLineDash([G.fs * 0.03, G.fs * 0.07]);
+      c.beginPath();
+      for (let k = 0; k <= 40; k++) {
+        const u = k / 40;
+        k ? c.lineTo(bz(u, 0), bz(u, 1)) : c.moveTo(bz(u, 0), bz(u, 1));
+      }
+      c.stroke();
+      c.setLineDash([]);
+      const N = 7;
+      for (let i = 0; i < N; i++) {
+        const u = (i / N + s.puff) % 1;
+        const x = bz(u, 0), y = bz(u, 1);
+        const r = G.fs * (0.07 + 0.05 * Math.sin(u * Math.PI));
+        const al = br * Math.sin(u * Math.PI) ** 0.6;
+        // a curl: a small spiral stroke, white with a pale blue shadow (the period's "cold" lines)
+        for (const [col, off, lw] of [
+          [`rgba(62,110,150,${0.9 * al})`, r * 0.14, G.fs * 0.034],
+          [`rgba(255,255,255,${0.95 * al})`, 0, G.fs * 0.026],
+        ] as const) {
+          c.strokeStyle = col;
+          c.lineWidth = lw;
+          c.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const a = (k / 24) * Math.PI * 2.6 + u * 4;
+            const rr = r * (1 - k / 30);
+            const px = x + off + Math.cos(a) * rr, py = y + off + Math.sin(a) * rr * 0.8;
+            k ? c.lineTo(px, py) : c.moveTo(px, py);
+          }
+          c.stroke();
+        }
       }
       c.restore();
     }
