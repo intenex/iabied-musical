@@ -49,29 +49,45 @@ export const SPOT_GAIN = 0.2;
 /** the cartouche's own spot (intensity) on "Freon," */
 export const CART_SPOT_POWER = 45;
 /** how much of the fire's level drives A's three warm proscenium lights (they light the whole room) */
-export const FIRE_ROOM = 0.45;
+export const FIRE_ROOM = 0.3;
 /** the fire curtain's line (z) and its gap under the hem (m): the fire's glow shows through it in the outro */
 export const CURTAIN_Z = HOUSE.fireZ;
 export const HEM_GAP = 0.05;
 
 // ---------------------------------------------------------------- the fire's arc (levels 0..1.5; keyed to words)
 /** the flames' size on the tab curtains and the proscenium (al-fire's scale: bigger tongues read as a blaze) */
-export const FLAME_SCALE = 2.3;
+export const FLAME_SCALE = 1.0;
+/** the sheet fires (al-fire's sheet: one continuous field): how deep the burning band is, how bright, and the char */
+export const SHEET = { band: 0.62, intensity: 1.0, scorch: { edge: 0.15, glow: 1.2, spread: 0.1 } };
 /** the tab fires' own light (al-fire's lightPower; it lights the easel, the box and the stage's sides) */
 export const FIRE_LIGHT = 1.5;
 /** fire levels: every fire's keys as functions of the word times (each key: [time, level]) */
 export const FIRE = {
   /** the tab curtains (bunched open at the sides): ablaze from the start, flaring on "fire" */
   tabs: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.85 },
-    { t: T.house, v: 1.0 },
-    { t: T.fire, v: 1.35 },
-    { t: T.outroStart + 1.6, v: 1.2 },
+    { t: T.finalStart - 0.2, v: 1.0 },
+    { t: T.house, v: 1.2 },
+    { t: T.fire, v: 1.5 },
+    { t: T.outroStart + 1.6, v: 1.3 },
   ],
   /** how far up the tabs the fire has climbed (0..1) */
   tabsFront: (T: ETimes): Key[] => [
-    { t: T.finalStart - 0.2, v: 0.55 },
+    { t: T.finalStart - 0.2, v: 0.62 },
     { t: T.fire, v: 1.0 },
+  ],
+  /** the valance's swags across the top of the opening: catching, then ablaze on "fire", smouldering behind the
+   *  fire curtain's line once it's down */
+  valance: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.35 },
+    { t: T.ten, v: 0.6 },
+    { t: T.fire, v: 1.2 },
+    { t: T.oh + 0.6, v: 1.1 },
+    { t: T.oh + 2.5, v: 0.12 },
+  ],
+  /** the stage floor between the screen and the curtain line (seen under the screen; hidden by the fire curtain) */
+  floor: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.7 },
+    { t: T.fire, v: 1.2 },
   ],
   /** the proscenium's inner edges (just behind the fire-curtain line) */
   pros: (T: ETimes): Key[] => [
@@ -149,7 +165,7 @@ export interface EStage {
   row: Awaited<ReturnType<typeof AlGauge.row>>;
   /** his parlour barometer (the sixth gauge), on its own tall stand */
   parlour: AlGauge;
-  fires: { tabL: AlFire; tabR: AlFire; prosL: AlFire; prosR: AlFire; booth: AlFire; hem: AlFire; hemSmoke: AlFire; behind: AlFire };
+  fires: { tabL: AlFire; tabR: AlFire; prosL: AlFire; prosR: AlFire; booth: AlFire; hem: AlFire; hemSmoke: AlFire; behind: AlFire; valance: AlFire; floor: AlFire };
   screen: BurnedScreen;
   /** a second spot from the booth for the curtain's cartouche (on "Freon,") */
   spot2: THREE.SpotLight;
@@ -199,14 +215,24 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   // smoke rolls out flat under the painted sky (the ceiling, in each fire's local frame: its group sits on the stage)
   const CEIL = HOUSE.walls.ceil - 0.6 - Y0;
   const mk = (region: FireRegion, o: Partial<AlFireOpts> = {}) => AlFire.create(cin, { mode: 'live', region, ceiling: CEIL, ...o });
-  const tabL = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 3, scale: FLAME_SCALE, tongues: 150, lightPower: FIRE_LIGHT });
-  const tabR = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 4, scale: FLAME_SCALE, tongues: 150, lightPower: FIRE_LIGHT });
+  const tabL = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 3, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT });
+  const tabR = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 4, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT });
   tabL.group.position.set(-P.w / 2 + 1.05, Y0, HOUSE.tabsZ + 0.12);
   tabR.group.position.set(P.w / 2 - 1.05, Y0, HOUSE.tabsZ + 0.12);
-  const prosL = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 5, light: false, scale: FLAME_SCALE * 0.8, tongues: 70 });
-  const prosR = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 6, light: false, scale: FLAME_SCALE * 0.8, tongues: 70 });
+  const prosL = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 5, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity });
+  const prosR = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 6, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity });
+  // the tab curtains char and glow where the fire has climbed (B's scorch on A's velvet)
+  const [tabMeshL, tabMeshR] = house.mounts.tabs;
+  if (tabMeshL) tabL.scorch(tabMeshL.material as THREE.MeshStandardMaterial, SHEET.scorch);
+  if (tabMeshR) tabR.scorch(tabMeshR.material as THREE.MeshStandardMaterial, SHEET.scorch);
   prosL.group.position.set(-P.w / 2 + 0.25, Y0, CURTAIN_Z - 0.08);
   prosR.group.position.set(P.w / 2 - 0.25, Y0, CURTAIN_Z - 0.08);
+  // the valance's swags and the stage floor burn as sheets (one continuous field; a 'line' reads as a picket fence
+  // of tongues at this scale): the valance fully engulfed (band 1), the floor fire a low wall of flame
+  const valance = mk({ kind: 'sheet', w: P.w - 0.6, h: 1.3 }, { seed: 11, light: false, band: 1.0, intensity: SHEET.intensity, ceiling: HOUSE.walls.ceil - 0.6 - (Y0 + P.h - 1.2) });
+  valance.group.position.set(0, Y0 + P.h - 1.2, P.z - 0.02);
+  const floorFire = mk({ kind: 'sheet', w: 8.4, h: 1.7 }, { seed: 12, lightPower: 1.2, band: 1.0, intensity: SHEET.intensity });
+  floorFire.group.position.set(0, Y0, HOUSE.screen.z + 1.0);
   const booth = mk({ kind: 'box', w: 2.2, d: 0.6, h: 1.4 }, { seed: 7, lightPower: 2, ceiling: HOUSE.walls.ceil - 0.3 - (HOUSE.booth.y - 0.9) });
   booth.group.position.set(HOUSE.booth.x, HOUSE.booth.y - 0.9, HOUSE.booth.z - 0.5);
   // the burned screen and the fire seen through its hole
@@ -224,7 +250,11 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   hem.group.position.set(0, Y0, CURTAIN_Z - 0.35);
   const hemSmoke = mk({ kind: 'line', a: [-3.5, 0, 0], b: [3.5, 0, 0], h: 0.2 }, { seed: 9, light: false, embers: 0 });
   hemSmoke.group.position.set(0, Y0, CURTAIN_Z + 0.12);
-  for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke]) root.add(f.group);
+  for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke, valance, floorFire]) root.add(f.group);
+  valance.level(FIRE.valance(T));
+  valance.front([{ t: 0, v: 1 }]);
+  floorFire.level(FIRE.floor(T));
+  floorFire.front([{ t: 0, v: 1 }]);
   tabL.level(FIRE.tabs(T));
   tabR.level(FIRE.tabs(T));
   tabL.front(FIRE.tabsFront(T));
@@ -345,7 +375,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
     quartet,
     row,
     parlour: parlourG,
-    fires: { tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind },
+    fires: { tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind, valance, floor: floorFire },
     screen: scr,
     spot2,
     hemLight,
@@ -382,7 +412,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
       };
       house.update(t, hs);
       // the fires
-      for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind]) f.update(t);
+      for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind, valance, floorFire]) f.update(t);
       scr.update(t, 1 - down);
       // the hem's slit of light (only once the curtain is down)
       const hemGlow = down >= 1 ? Math.min(1, (t - (T.oh + 1.15)) / 0.6) : 0;

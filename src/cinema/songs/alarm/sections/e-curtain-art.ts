@@ -1,6 +1,5 @@
 import { SHARED, E_CURTAIN } from '../copy.ts';
 import { AL } from '../palette.ts';
-import { fitText } from '../../../kit/fit.ts';
 import { mkCanvas, brushFill, craquelure, signText, arcText, rng, mix, rgba, fbm2, paperGround } from './e-art.ts';
 
 /**
@@ -1223,7 +1222,6 @@ export class Cartouche {
       const tag = new Path2D();
       tag.roundRect(lx - lw / 2, ly - lh / 2, lw, lh, lh * 0.2);
       brushFill(c, tag, P.ink, { width: lh * 0.2, seed: 181 });
-      fitText(c, '', { x: 0, y: 0, w: 1, h: 1 }, { id: 'noop', family: 'Fraunces', maxSize: 1 });
       signText(
         c,
         SHARED.freon.hole,
