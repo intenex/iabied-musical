@@ -42,6 +42,8 @@ export const HALL_LIGHTS = 0.5;
 /** pc-room's light knobs in the lit hook (as def, v1 and the intro): the hall's own reflections, the ceiling glow */
 export const ROOM_ENV = true;
 export const CEILING_GLOW = 1;
+/** …and in the final's dark room: the hall's reflections only (they go dark with its tubes; no ceiling glow) */
+export const FINAL_ROOM_ENV = true;
 /** the final's pull-back to the AI MIND twin: starts this long after "But", lands by "line" */
 export const PULL_LEAD = 0.1;
 /** a whole gauge's frame height in 16:9 (m): the 0.81 m instrument high in frame, the lyric under it */
@@ -50,6 +52,8 @@ export const WHOLE_H = 1.1;
 export const LOW_UNDER = 0.92;
 /** the final's SAFE close-up: frame height (m) in 16:9 */
 export const F_SAFE_H = 0.42;
+/** the shutter (fraction of a frame) while MATH's crane whips from the desk up to the dial */
+export const CRANE_SHUTTER = 0.14;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 /** the HAIR flags' names come up this long after each flag starts to swing in (so both are named before "A hair…") */
@@ -490,6 +494,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         chart: { light: 1 },
         crt: { power: 0 },
         gaugeLight: 0,
+        roomEnv: FINAL_ROOM_ENV,
       };
     return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
   };
@@ -528,6 +533,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
     },
     shutter(t) {
       const s = shotAt(t);
+      // MATH's crane is a whip: a short shutter while it travels, so the lamps it passes don't strobe into rings
+      if (s.id === 'MATH' && t > T.h7Math + 0.25 && t < T.h7Where - 0.05) return CRANE_SHUTTER;
       return s.id === 'GONE' || s.id === 'MATH' ? 0.3 : 0.5;
     },
   };

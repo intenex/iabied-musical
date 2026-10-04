@@ -102,3 +102,25 @@ pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
   the twin's right edge clipped ~10% for a beat as the camera continues to it): acceptable; revisit only if the director flags it.
 - 9:16 text-fit check (2026-10-04): `qa-fit --w 1080 --h 1920 --step 2` passes with 0 overflows for 80–116 and 235–261
   ("OK: no text overflow"); nothing to fix. (16:9 earlier: 0 of mine; the listed setup overflows are pc-room's.)
+
+## Round 2 (new director session, 2026-10-04; commits 7e2e542 and after)
+Director's round-2 notes, all addressed (frames in this session's scratch pc-b/a1..a5, m1/m2b):
+1. "Safe." / "Gone." colliding with the next line: the director added `LyricLook.clearFirst` to kit/lyrics.ts (3128177);
+   `gaugeLook()` sets it for the hook and the final. Checked 97.3/97.5 (hook) and 241.0/247.1 (final), both aspects.
+2. Lyric over the lower dial (110.5 MATH, final F-LINE, 16:9): `dialHigh()` frames the whole dial high (`DIAL_HIGH_H` 0.48 m,
+   top `DIAL_HIGH_TOP` 15.4 cm above the dial centre) and the lyric runs on ONE row (`DIAL_HIGH_PLACE` 0.9, width 0.92) under
+   the face, above the SAFE/GONE lamps. MATH ends on it; BLANK carries on from MATH's last pose (no hop); F-LINE (16:9)
+   holds the whole stroke high (`F_LINE_H`) with the lyric under it, then pulls back to dialHigh from "where".
+3. HAIR: both flags named on chips as they land (`FLAG_NAME_LAG`), each lifting on its word; the dial glass lost its
+   mirror-sharp specular (`DIAL_GLASS` in pc-gauge.ts: spec 0, soft coat): no glare disc, only a faint sheen.
+4. F-PULL: the hold now shows BOTH dials whole in one frame in both aspects (`holdFrame()`, `HOLD_*`): 16:9 the pair with
+   the big AI-blue NO RED LINE tag right of the twin (sub-line on a dark backing, balanced two-line wrap); 9:16 the pair
+   under UNIT 4, the tags ABOVE the gauges: RED LINE · 10,065 / CALCULATED IN ADVANCE on "line", NO RED LINE / NOBODY
+   KNOWS WHERE IT GOES on "AI" (`FINAL.redLine` added), the lyric easing down to the dark desk front (`PULL_PLACE_P`).
+Polish done: a warm desk lamp over the manual (`set.deskLamp`, `DESK_LAMP`; def `DESK_LAMP_LUX` 1.0 with the hall at
+`MANUAL_HALL` 0.55 on page shots; MATH `MATH_DESK_LUX` 0.9); def and the hook use pc-a's `roomEnv` + `ceilingGlow`, the
+final `roomEnv` only (stays dark with the room). 12 fps strips: the count ticks 94.4–96.2 read cleanly (10,000 → 10,006,
+landing on "six"); MATH's crane strobed lamps into rings, fixed with `CRANE_SHUTTER` 0.14 during the whip.
+pc-d / pc-e told: the glass change and deskLamp (off by default) need nothing from them.
+
+Next: the final full-size round of def, hook and final in both aspects; qa-fit both aspects (80–117, 235–262); report.
