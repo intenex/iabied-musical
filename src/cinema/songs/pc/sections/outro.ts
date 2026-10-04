@@ -158,6 +158,8 @@ const section: CinemaSection = {
     g.lift = [0, 0, 0];
     void clamp01;
   },
-  lyrics: (ctx) => ({ ...MANUAL, place: ctx.cin.portrait ? 0.87 : 'low' }),
+  // the engineer's line is typed straight onto the catalogue page (director, round 1): the paper theme, not the
+  // film-wide printout strip
+  lyrics: (ctx) => ({ ...MANUAL, voices: { ...MANUAL.voices, spoken: { font: 'mono', theme: 'paper' } }, place: ctx.cin.portrait ? 0.87 : 'low' }),
 };
 export default section;

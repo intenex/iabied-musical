@@ -447,6 +447,8 @@ const section: CinemaSection = {
     const handleObj = new THREE.Object3D();
     handleObj.matrixAutoUpdate = false;
     ctx.group.add(handleObj);
+    // my own heroes take the room's light (A's adopt: env reflection scaled with the hall, shadows)
+    for (const o of [spec.group, slips.group, plans.group, hand.group]) room.adopt(o);
     ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hookRoot(POSES.hook), handleObj });
   },
   prepare(ctx, t) {
