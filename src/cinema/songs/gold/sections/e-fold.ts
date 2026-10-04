@@ -36,11 +36,12 @@ export const REFOLD = { after: 0.35, p3: 0.34, gap: 0.0, p2: 0.4 };
 /** the slip's clicks: start this long before "smashers" ends, one click every `step` s */
 export const CLICK = { after: 0.32, step: 0.32 };
 /** the reader's notes: the fact by the slip after the last click; the red total from "far" to past "worth" */
-const NOTE_DUR = 0.95;
+const NOTE_DUR = 0.8;
 void drawTownView;
-/** the red total starts this long after "far" and is written by this long before "worth" ends (so it reads, whole) */
-const TOTAL_AFTER = 0.1;
-const TOTAL_DONE = 0.25;
+/** the red total starts this long after "far" and is written by this long before "worth" (so it reads whole, held still,
+ *  before the plate folds) */
+const TOTAL_AFTER = 0.15;
+const TOTAL_DONE = 0.3;
 /** the ring (U cm): centre and radii (a circle seen in a bird's-eye perspective) */
 export const RING = { x: 33, y: 0.2, rx: 17.4, ry: 8.4 };
 /** the cutaway inset (U cm) */
@@ -676,7 +677,7 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
   const lastClick = times.click0 + (SHARED.protons.lead - SHARED.protons.gold) * CLICK.step;
   times.noteEnd = lastClick + 0.15 + NOTE_DUR;
   R.note(SHARED.protons.fact, { x: P1.note.x, y: P1.note.y, w: P1.note.w, h: P1.note.h }, { t0: lastClick + 0.15, t1: lastClick + 0.15 + NOTE_DUR, size: 0.62, lines: 3, id: 'gold/outro/fact' });
-  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far + TOTAL_AFTER, t1: T.worthEnd - TOTAL_DONE, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
+  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far + TOTAL_AFTER, t1: T.worth - TOTAL_DONE, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
 
   const open = (t: number) => {
     const a0 = times.open0, a1 = a0 + UNFOLD.p2, b0 = a1 + UNFOLD.gap, b1 = b0 + UNFOLD.p3;
@@ -693,6 +694,8 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
     slip: R.point(P1.slip.x + 3.2, P1.slip.y + 0.2, 0),
     slipNote: R.point(1.6, 0.4, 0),
     bill: R.point(0, -8.2, 0),
+    // the bill with its total: from THE BILL's head to the red SUMMA (16:9)
+    billAll: R.point(0, -8.9, 0),
     diagram: R.point(0, P1.diagram.y - 0.5, 0),
     plate: R.point(11, 0, 0).add(new THREE.Vector3(11, 0, 0)),
     // the plate's centre shifted toward its foot, so the frame's top is desk (the lyric scroll sits there)

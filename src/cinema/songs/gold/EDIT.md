@@ -243,6 +243,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | `sections/e-riffle.ts` | THE RIFFLE: five trial spreads (`RIFFLE`: lead, step, dur, leaves) |
 | `sections/e-dials.ts` | THE TWO DIALS (`DIAL_AT`, `FLIP`) and THE END (the ERRATA slip `ERRATA`, the colophon = the end card, the printer's device with its fire out) |
 | `sections/e-art.ts` | drawing helpers: `furniture`, `nucleus`, `printedDial`, `cloud`, `offScale` |
+| `sections/e-scroll.ts` | `scrollIn()`: measures the lyric banderole exactly as the kit lays it out (text, body, swallowtails, shadow) and narrows / slides / lifts the shot's placement so the whole scroll stays `MARGIN` px inside the frame; both sections' `lyrics()` end with it |
 
 ### Shot table (aligned times; the framings are in `e-cam.ts` › `shotKeys`, the events in the files named)
 | time | shot | what happens | file › constant / copy |
@@ -259,7 +260,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | 197.20 "Lead" | O1 | P2 then P3 swing open over the desk; the wide plate | e-fold `UNFOLD` · `E_OUTRO.title/ring/town` |
 | 200.84 "atom smashers" | O2 cutaway | the tunnel cut open, its blue magnets | e-fold `CUT` · `E_OUTRO.cutaway` |
 | ≈201.7 | O3 slip | PROTONS clicks 82 → 79 (one number per 0.32 s); the reader's note | e-fold `CLICK`, `NOTE_DUR` · `SHARED.protons.fact` |
-| 203.68 "far more than it's worth" | O4 bill | THE BILL; the red total writes from "far" | e-fold `TOTAL_AFTER` · `E_OUTRO.bill`, `SHARED.closing.smasherCost` |
+| 203.68 "far more than it's worth" | O4 bill (held still) | THE BILL and its whole total in frame; the red total writes from "far", done before "worth" | e-fold `TOTAL_AFTER`, `TOTAL_DONE` · `E_OUTRO.bill`, `SHARED.closing.smasherCost` |
 | ≈205.6 | O5 | the plate folds back | e-fold `REFOLD` |
 | 206.64 "You didn't fail" | O6 riffle | five trials turn by: the dial creeping, PROTONS 82, NOT GOLD | e-riffle `RIFFLE` · `E_TRIALS` |
 | 210.78 "never" | O7–O8 | the brother's dial turned over and laid down | e-dials `FLIP` · `SHARED.dial.back` |
@@ -272,8 +273,8 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 - **Change a word:** `copy.ts` › the E blocks (or SHARED, the director's). Everything is drawn at setup: reload.
 - **Move a hit:** the constants named in the table (they key to word times through `e-time.ts`); a figure's pose times are in `e-split.ts` › "the choreography".
 - **Reframe a shot:** `e-cam.ts` › `shotKeys()`: each key is `key(arrival, moveDur, view(target, sizeCm, portrait, { elev, az, lift, ap }), { push, cut })`; `size` is cm of page across the frame's short side; targets come from each builder's `at(name)` (fixed points).
-- **Lyric scroll placement:** `final.ts` › `BAND` and `lyrics()`; `outro.ts` › `BAND` and `lyrics()`.
-- **The light:** `e-book.ts` › `CANDLE` (levels), `CANDLE_OUT_AFTER`, `MOON`; `final.ts` › `MOON_EXPOSURE`, `DUSK`.
+- **Lyric scroll placement:** `final.ts` › `BAND` and `placeScroll()`; `outro.ts` › `BAND` and `placeScroll()`; every placement then passes through `e-scroll.ts` › `scrollIn()` (the in-frame clamp; its `MARGIN`).
+- **The light:** `e-book.ts` › `CANDLE` (levels), `CANDLE_OUT_AFTER`, `MOON`; the end's window shaft: `SHAFT_SHIFT` (aim) and `SHAFT_BLUR` (a soft window gobo, so no lattice cuts the end card); `final.ts` › `MOON_EXPOSURE`, `DUSK`.
 - **A fact on the bill:** `copy.ts` › `E_OUTRO.bill` / `gold` (sources in the comment above it).
 
 ### Commands

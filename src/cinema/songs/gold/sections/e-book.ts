@@ -1,5 +1,5 @@
 import type { SectionCtx } from '../../../song.ts';
-import { GdBook, candleOut } from '../../../heroes/gd-book.ts';
+import { GdBook, candleOut, mkCanvas, mkTexture } from '../../../heroes/gd-book.ts';
 import { seg } from '../../../kit/anim.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildSplit, LAND, type Split } from './e-split.ts';
@@ -34,6 +34,9 @@ export const TURN_END = { after: 0.9, dur: 0.9 };
 export const CANDLE_OUT_AFTER = 1.7;
 /** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
 export const MOON = 0.2;
+/** the end's window shaft: shifted this far (cm, +x toward the fore-edge) from gd-book's aim, and how soft its panes are */
+export const SHAFT_SHIFT = 9;
+export const SHAFT_BLUR = 22;
 /** the candle's level: over the split spread, for the fold-out, and burnt down by the dials */
 export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
 
@@ -95,6 +98,11 @@ export class EBook {
       { t: U.end, show: 'e-end', dur: TURN_END.dur },
     ];
     book.schedule(steps);
+    // the end card reads by the window's light: this book's shaft gets a soft window (the panes' glow, the leads and
+    // mullions blurred to gentle bars, so no hard lattice cuts the colophon's type) aimed a little toward the fore-edge
+    const sh = book.light.shaft;
+    sh.map = softWindow();
+    sh.target.position.x += SHAFT_SHIFT;
     book.update(0);
   }
 
@@ -133,6 +141,38 @@ export class EBook {
   prepare(t: number) {
     this.fold.prepare(t);
   }
+}
+
+/** a leaded window as the end's soft light sees it: four panes in a soft glow, the quarries barely there */
+function softWindow() {
+  const N = 512;
+  const [cv, c] = mkCanvas(N, N);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  c.save();
+  c.filter = `blur(${SHAFT_BLUR * 2}px)`;
+  c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.fillRect(0.16 * N, 0.1 * N, 0.68 * N, 0.8 * N);
+  c.restore();
+  c.save();
+  c.filter = `blur(${SHAFT_BLUR}px)`;
+  c.fillStyle = '#fff';
+  for (const [x, y, w, h] of [[0.2, 0.14, 0.27, 0.34], [0.53, 0.14, 0.27, 0.34], [0.2, 0.53, 0.27, 0.34], [0.53, 0.53, 0.27, 0.34]]) c.fillRect(x * N, y * N, w * N, h * N);
+  c.restore();
+  c.save();
+  c.filter = `blur(${Math.round(SHAFT_BLUR / 2)}px)`;
+  c.strokeStyle = 'rgba(0,0,0,0.12)';
+  c.lineWidth = 3;
+  for (let k = -12; k <= 12; k++) {
+    c.beginPath();
+    c.moveTo((0.5 + k * 0.06) * N - N, 0);
+    c.lineTo((0.5 + k * 0.06) * N + N, 2 * N);
+    c.moveTo((0.5 + k * 0.06) * N + N, 0);
+    c.lineTo((0.5 + k * 0.06) * N - N, 2 * N);
+    c.stroke();
+  }
+  c.restore();
+  return mkTexture(cv, true);
 }
 
 /** the one book (built by whichever of the two sections sets up first) */

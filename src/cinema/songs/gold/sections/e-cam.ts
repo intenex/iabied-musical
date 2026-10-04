@@ -116,7 +116,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
   k.push(key(F.times.click0 + 0.02, 0.6, P ? view(F.at('slipNote'), 20, P, { elev: 64, ap: AP_PLATE }) : view(mid(F.at('slip'), F.at('diagram'), 0.3), 13.5, P, { elev: 64, ap: AP_PLATE }), { push: 0.008 }));
   // O4 "at a cost far more than it's worth": the bill, the red total
-  k.push(key(F.times.noteEnd + 0.55, 0.5, view(F.at('bill'), P ? 19 : 14, P, { elev: 66, ap: AP_PLATE }), { push: 0.008 }));
+  // (held still: the reader writes the total here)
+  k.push(key(F.times.noteEnd + 0.4, 0.45, view(F.at(P ? 'bill' : 'billAll'), P ? 19 : 16.5, P, { elev: 68, ap: AP_PLATE })));
   // O5 the plate folds back into the book
   k.push(key(F.times.refold1, 0.85, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
   // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view

@@ -6,6 +6,7 @@ import { BOOK } from '../look.ts';
 import { getEBook, type EBook } from './e-book.ts';
 import { shotKeys, camAt, type Key } from './e-cam.ts';
 import { singerAt, lineLenAt } from './e-time.ts';
+import { scrollIn } from './e-scroll.ts';
 
 /**
  * FINAL · 173.55–196.28 · THE SPLIT SPREAD (builder E). Storyboard: docs/storyboard-15.md › FINAL. Brief:
@@ -87,6 +88,13 @@ const section: CinemaSection = {
     return st && fastAt(st.E, st.keys, t) ? SHUTTER_FAST : 0.5;
   },
   lyrics: (ctx, t) => {
+    const look = placeScroll(ctx, t);
+    return 'place' in look ? scrollIn(ctx, t, look) : look;
+  },
+};
+
+function placeScroll(ctx: SectionCtx, t: number): LyricLook {
+  {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...BOOK };
@@ -104,6 +112,6 @@ const section: CinemaSection = {
     const f2 = t >= (T.willEnd + T.there1) / 2 && t < (T.death1End + T.somebody) / 2;
     const x = who === 'B' || f2 ? BAND.xB : BAND.xS;
     return { ...BOOK, place: high, x, width: 0.5 } as LyricLook;
-  },
-};
+  }
+}
 export default section;

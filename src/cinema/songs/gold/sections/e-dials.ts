@@ -43,11 +43,11 @@ export interface Dials {
 /** the printed box beside a dial: what it never measured */
 function insideBox(page: GdPage, label: string, value: string, id: string) {
   page.draw((c, S) => {
-    const b = rectPts(-3.4, -8.6, 3.4, -4.6);
+    const b = rectPts(-3.4, -8.1, 3.4, -4.1);
     outline(c, S, b, 0.065, { closed: true });
-    outline(c, S, rectPts(-3.2, -8.4, 3.2, -4.8), 0.022, { closed: true });
-    setType(c, S, label, { x: -3.1, y: -4.9, w: 6.2, h: 0.95 }, { id: `${id}-label`, caps: true, size: 0.42, weight: 700, tracking: 0.18, lines: 1 });
-    setType(c, S, value, { x: -3.1, y: -5.85, w: 6.2, h: 2.4 }, { id: `${id}-value`, size: 1.6, weight: 760, lines: 1 });
+    outline(c, S, rectPts(-3.2, -7.9, 3.2, -4.3), 0.022, { closed: true });
+    setType(c, S, label, { x: -3.1, y: -4.4, w: 6.2, h: 0.95 }, { id: `${id}-label`, caps: true, size: 0.42, weight: 700, tracking: 0.18, lines: 1 });
+    setType(c, S, value, { x: -3.1, y: -5.35, w: 6.2, h: 2.4 }, { id: `${id}-value`, size: 1.6, weight: 760, lines: 1 });
   });
 }
 
@@ -55,8 +55,8 @@ function drawDialPage(page: GdPage, head: string, year: string, cap: string, fol
   furniture(page, 'THE TWO DIALS', folio, id);
   page.text(head, { x: -9, y: 13.7, w: 18, h: 1.3 }, { caps: true, size: 0.72, weight: 680, tracking: 0.16, lines: 1, id: `${id}-head` });
   page.text(year, { x: -9, y: 12.3, w: 18, h: 0.9 }, { italic: true, size: 0.5, lines: 1, id: `${id}-year` });
-  page.text(cap, { x: -9, y: -10.0, w: 18, h: 1.2 }, { italic: true, size: 0.62, lines: 1, id: `${id}-cap` });
-  page.draw((c, S) => ruleOrn(c, S, -5, 5, -11.6, 0.03));
+  page.text(cap, { x: -9, y: -8.95, w: 18, h: 1.2 }, { italic: true, size: 0.62, lines: 1, id: `${id}-cap` });
+  page.draw((c, S) => ruleOrn(c, S, -5, 5, -10.6, 0.03));
 }
 
 /** the printer's device (it rhymes with the title page's: the same oval medallion with a furnace and crucible), but
@@ -167,8 +167,8 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     goldBack: sp.left.point(DIAL_AT.x, DIAL_AT.y - 0.6, 0),
     safeBack: sp.right.point(DIAL_AT.x, DIAL_AT.y - 0.6, 0),
     // 9:16: between the dial and its box, so the box sits above the lyric scroll
-    goldLow: sp.left.point(DIAL_AT.x, DIAL_AT.y - 3.6, 0),
-    safeLow: sp.right.point(DIAL_AT.x, DIAL_AT.y - 3.6, 0),
+    goldLow: sp.left.point(DIAL_AT.x, DIAL_AT.y - 4.4, 0),
+    safeLow: sp.right.point(DIAL_AT.x, DIAL_AT.y - 4.4, 0),
     dials: sp.left.point(11, 0, 0).lerp(sp.right.point(-11, 0, 0), 0.5),
     errata: L.point(ERRATA.x, ERRATA.y, 0),
     endcard: R.point(0, 0.3, 0),

@@ -5,6 +5,7 @@ import { getEBook, type EBook } from './e-book.ts';
 import { shotKeys, camAt, type Key } from './e-cam.ts';
 import { eGrade, fastAt } from './final.ts';
 import { RIFFLE } from './e-riffle.ts';
+import { scrollIn } from './e-scroll.ts';
 
 /**
  * OUTRO · 196.28–227.6 · NEVER CLOSE (builder E). Storyboard: docs/storyboard-15.md › OUTRO. Brief:
@@ -66,7 +67,11 @@ const section: CinemaSection = {
     if (t > U.riffle && t < U.dials + RIFFLE.dur) return SHUTTER_RIFFLE;
     return fastAt(st.E, st.keys, t) ? 0.3 : 0.5;
   },
-  lyrics: (ctx, t) => {
+  lyrics: (ctx, t) => scrollIn(ctx, t, placeScroll(ctx, t)),
+};
+
+function placeScroll(ctx: SectionCtx, t: number): LyricLook {
+  {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     const low: LyricLook = { ...BOOK, place: P ? BAND.lowP : BAND.low };
@@ -78,6 +83,6 @@ const section: CinemaSection = {
     const onSlip = t > F.click0 - 0.45 && t < F.noteEnd + 0.1;
     if (t > T.gold - 0.4 && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     return low;
-  },
-};
+  }
+}
 export default section;
