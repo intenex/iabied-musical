@@ -7,6 +7,7 @@ import { PrintedCard, mkCanvas, setColumn } from '../../../heroes/al-press.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
+import { planeBox, contactCheck } from '../../../kit/contact.ts';
 import { D_V3 } from '../copy.ts';
 
 /**
@@ -32,11 +33,17 @@ const TOP = 0.76;
 /** where the report lies (desk-local, on the top) and the stamp lands on it */
 /** per aspect: 16:9 sets the gauge and the report side by side; 9:16 stacks the gauge behind the report */
 const LAYOUT = {
-  land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.04), gauge: new THREE.Vector3(-0.2, 0, -0.2) },
-  port: { report: new THREE.Vector3(0.03, TOP + 0.004, 0.02), gauge: new THREE.Vector3(-0.03, 0, -0.3) },
+  land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.13), gauge: new THREE.Vector3(-0.2, 0, -0.22) },
+  port: { report: new THREE.Vector3(0.03, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.03, 0, -0.34) },
 };
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
+/** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
+const STAMP = { hover: 0.2, yaw: -0.2, knobTop: 0.129 };
+/** the official: where he stands behind the desk (x from the report), his turn and his lean over the desk */
+const OFFICIAL = { dx: 0.26, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
+/** the brush aside: how far the palm pushes the report (m) in how long (s), its speed when let go (m/s), friction (m/s²) */
+const SWEEP = { push: 0.3, contact: 0.32, release: 1.9, friction: 1.6 };
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
@@ -148,6 +155,7 @@ export class Desk {
     this.stampI = this.report.addStamp({ text: V.stamp, x: 0.5, y: 0.66, rot: -0.16, ink: 'red', size: 0.86 });
     g.add(this.report.group);
     await this.official.ready;
+    this.holdStamp();
   }
 
   /** pose for a sub-frame. pinAt "radiation" · stampAt "emotional" · sweepAt "Brushed" · sweepEnd "aside" end */
@@ -163,47 +171,91 @@ export class Desk {
 
   update(t: number, frameT: number, T: { pinAt: number; stampAt: number; sweepAt: number; sweepEnd: number }) {
     const g = this.group;
-    const L = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(g.matrixWorld);
     g.updateMatrixWorld();
-    // the gauge: the red needle already high, pinned on "radiation"; black rests on HIGHLY EMOTIONAL
-    // (timeline set once; see setTimeline)
+    const W = (v: THREE.Vector3) => v.clone().applyMatrix4(g.matrixWorld);
     this.gauge.update(t);
-    // the stamp: hovers, rises (anticipation) on "Highly", slams on "emotional", holds, lifts away
+    // ---- the stamp's planned path (desk-local, the rubber face's centre): it comes in from the right, rises on
+    // "Highly" (the anticipation), slams on "emotional", holds a beat, lifts away. The stamp itself rides in the
+    // official's fist (parented to his hand), so it can never part from it: the hand is IK'd along this path.
     const tS = T.stampAt;
     const down = move(t, tS - 0.16, tS, { antic: 0.35, anticDur: 0.22, pIn: 3, pOut: 1 });
     const lift = minJerk(seg(t, tS + 0.18, tS + 0.55));
-    const hover = 0.2;
-    const sy = hover * (1 - clamp01(down)) + (down < 0 ? -down * 0.08 : 0) + lift * 0.28;
-    const sx = STAMP_ON.x + 0.1 * (1 - smoothIn(seg(t, tS - 1.2, tS - 0.2))) + lift * 0.18;
-    this.stamp.position.set(sx, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z - lift * 0.05);
-    this.stamp.rotation.set(0, -0.2, (1 - clamp01(down)) * 0.08);
-    const showStamp = t > tS - 1.4 && t < tS + 0.9;
-    this.stamp.visible = showStamp;
+    const sy = STAMP.hover * (1 - clamp01(down)) + (down < 0 ? -down * 0.08 : 0) + lift * 0.3;
+    const sx = STAMP_ON.x + 0.14 * (1 - smoothIn(seg(t, tS - 1.25, tS - 0.25))) + lift * 0.2;
+    const stampAt = new THREE.Vector3(sx, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z - lift * 0.08);
+    this.stamp.visible = t > tS - 1.5 && t < tS + 1.7;
     this.report.stamp(this.stampI, t >= tS ? 1 : 0);
-    // the sweep: the report slides off toward the left and away, turning
-    const sw = minJerk(seg(t, T.sweepAt - 0.05, T.sweepEnd - 0.1));
-    this.report.group.rotation.set(-Math.PI / 2, 0, -0.04 + sw * 0.9);
-    this.report.group.position.set(REPORT_AT.x - sw * 1.1, REPORT_AT.y + 0.003 + sw * 0.02, REPORT_AT.z + sw * 0.25);
-    this.report.group.visible = sw < 0.98;
-    // the official's right hand: grips the stamp's handle, then sweeps flat across the desk behind the report's edge
-    const offPos = new THREE.Vector3(0.62 + (REPORT_AT.x < 0.1 ? 0.18 : 0), 0, -0.5);
-    const grip = this.stamp.position.clone().add(new THREE.Vector3(0, 0.1, 0)).applyMatrix4(g.matrixWorld);
-    const edge = new THREE.Vector3(REPORT_AT.x - sw * 1.1 + 0.115, TOP + 0.03, REPORT_AT.z + sw * 0.25 - 0.02).applyMatrix4(g.matrixWorld);
-    const stampW = clamp01(seg(t, tS - 1.3, tS - 0.9)) * (1 - clamp01(seg(t, tS + 0.55, tS + 0.95)));
-    const sweepW = clamp01(seg(t, T.sweepAt - 0.45, T.sweepAt - 0.08)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));
+    // ---- the sweep: a backhand brush. The left palm meets the report's right edge on "Brushed", pushes it
+    // SWEEP.push m in SWEEP.contact s and lets go; the paper slides on by itself (friction) off the desk's left
+    // edge and drops; the hand follows through and lifts away. edgePlan is the hand's target.
+    const tB = T.sweepAt - 0.05;
+    const tR = tB + SWEEP.contact;
+    const pushK = minJerk(seg(t, tB, tR));
+    const follow = minJerk(seg(t, tR, tR + 0.4));
+    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.118 - SWEEP.push * pushK - 0.18 * follow, TOP + 0.035 + 0.12 * follow, REPORT_AT.z + 0.03 * pushK);
+    // ---- the official's right hand
+    const stampW = clamp01(seg(t, tS - 1.45, tS - 1.0)) * (1 - clamp01(seg(t, tS + 0.7, tS + 1.6)));
+    const sweepW = clamp01(seg(t, T.sweepAt - 0.4, T.sweepAt - 0.06)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));
+    const yaw = STAMP.yaw;
+    const fing = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const ik: Record<string, unknown> = {};
     if (stampW > 0.001) {
-      ik.R = this.official.wristFor('R', 'grip', grip, new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0));
+      // RIGHT hand: the palm on the stamp's knob, palm down, fingers toward us: the stamp hangs straight down
+      const palmAt = W(stampAt.clone().add(new THREE.Vector3(0, STAMP.knobTop, 0)));
+      const fW = W(fing).sub(W(new THREE.Vector3())).normalize();
+      const pW = new THREE.Vector3(0, -1, 0);
+      ik.R = this.official.wristFor('R', 'palm', palmAt, fW, pW);
+      ik.fingR = fW;
+      ik.palmR = pW;
       ik.wR = stampW;
-    } else if (sweepW > 0.001) {
-      ik.R = this.official.wristFor('R', 'palm', edge, new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0));
-      ik.wR = sweepW;
     }
+    if (sweepW > 0.001) {
+      // LEFT hand: a backhand brush from the right, the palm flat against the report's right edge
+      const fW = new THREE.Vector3(0, -0.35, 1).normalize();
+      const pW = new THREE.Vector3(-1, 0, 0);
+      ik.L = this.official.wristFor('L', 'palm', W(edgePlan), fW, pW);
+      ik.fingL = fW;
+      ik.palmL = pW;
+      ik.wL = sweepW;
+    }
+    const offPos = new THREE.Vector3(REPORT_AT.x + OFFICIAL.dx, 0, OFFICIAL.z);
     this.official.update(t, {
-      pos: offPos, yaw: -0.6, frameT, film: true,
-      lean: 0.25, arms: 'rest', ik: ik as never,
-      look: L(0.1, TOP, 0.1), lookAmt: 0.5,
+      pos: offPos, yaw: OFFICIAL.yaw, scale: OFFICIAL.scale, frameT, film: true,
+      lean: OFFICIAL.lean, arms: 'rest', ik: ik as never,
+      look: W(REPORT_AT), lookAmt: 0.5,
     });
+    // ---- the report: pushed by the palm (never ahead of it, never through it), then sliding on by itself
+    let pushed = 0;
+    let drop = 0;
+    if (t < tR && sweepW > 0.001) {
+      const palm = g.worldToLocal(this.official.anchor('handL'));
+      pushed = Math.min(SWEEP.push, Math.max(0, REPORT_AT.x + 0.118 - (palm.x - 0.012)));
+    } else if (t >= tR) {
+      const dt = t - tR;
+      const v = SWEEP.release;
+      const tStop = v / SWEEP.friction;
+      const d = dt < tStop ? v * dt - 0.5 * SWEEP.friction * dt * dt : 0.5 * v * tStop;
+      pushed = SWEEP.push + d;
+      // past the desk's left edge it tips and drops
+      const over = pushed - (REPORT_AT.x + 0.8 - 0.05);
+      if (over > 0) drop = over * over * 6;
+    }
+    this.report.group.rotation.set(-Math.PI / 2 - Math.min(0.9, drop * 3), 0, -0.04 + pushed * 0.6);
+    this.report.group.position.set(REPORT_AT.x - pushed, REPORT_AT.y + 0.003 + Math.min(0.004, pushed * 0.01) - drop, REPORT_AT.z + 0.03 * Math.min(1, pushed / SWEEP.push) + pushed * 0.12);
+    this.report.group.visible = pushed < 1.6;
+    // ---- QA: the hand never passes through the desk top or the report (kit/contact.ts; a no-op unless ?qacontact=1)
+    const top = planeBox(W(new THREE.Vector3(0, TOP, 0)).y, 'desk top');
+    contactCheck('v3 desk: the official\'s hand', t, this.official.spheres().map((x) => ({ c: x.c, r: x.r, part: x.name })), [top]);
+  }
+
+  /** parent the stamp to the official's right fist (after ready): its knob in the palm, its handle straight down */
+  private holdStamp() {
+    const hand = this.official.parts?.hand.R;
+    hand?.add(this.stamp);
+    // hand-local: the palm centre (right hand) is (0, -0.052, 0.02); +z leaves the palm. The stamp's +y (up its
+    // handle to the knob) points into the palm (−z), the knob's top touching the palm
+    this.stamp.position.set(0, -0.052, 0.02 + STAMP.knobTop);
+    this.stamp.rotation.set(-Math.PI / 2, 0, 0);
   }
 
   /** the gauge's timeline (call once, after ready): the red needle climbs and pins on "radiation" */
