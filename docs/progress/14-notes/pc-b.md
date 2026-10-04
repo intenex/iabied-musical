@@ -32,7 +32,38 @@ npx tsx render/qa-fit.ts --video pc-3d --from 80 --to 117   # and --from 235 --t
 python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "B · DEF + HOOK + FINAL (builder B)" "\n// =+ C · " <my files>
 ```
 
-## Status
-- Done (first passes, committed): gauge hero, hook, def, final, manual, slide rule.
-- Next: bolder red line; F-SAFE framing; portrait pass on every shot; EDIT.md block; qa-fit; nixie/housing polish;
-  a red paint pot by the AI twin in the final (nobody knows where to paint); 3 review rounds with rubric scores.
+## Status (WRAP UP, 2026-10-04; last commit de5951c)
+Done and committed (tsc clean for my files):
+- THE GAUGE hero: nixies (wire numerals, hex anode, getter, mica, thin additive glass), the dial (9,000–11,000, zero screw,
+  sheen, low env so no glare over 10,000), the hand-brushed red line (paint(), backlit in the dark final), SAFE/GONE lamps
+  (dark glass when unlit, power-gated), set-point flags (swing in/out), kick/hum/backlight, shadows, ROOM_SCALE.
+- DEF: manual spread (TERM / PROMPT / CRIT with china-marker underlines; spoken lines on the printout strip over the page),
+  NARROW MARGINS strike (two quick blinks), the truck onto the gauge as its tubes strike. Both aspects framed.
+- HOOK: NIXIES, SAFE (whole gauge, twin out of frame), RUN, GONE (2 white frames, kick), HAIR (flags + 59 IN 10,000 +
+  flag names), MATH (TABLE 4-1, slide rule, 10,065 circled on "math", crane up, red line brushed on, CALCULATED IN ADVANCE),
+  BLANK (soft dark twin). Hall dimmed under the gauge lamp (HALL_LIGHTS 0.5, GAUGE_LAMP 0.75).
+- FINAL: v3's dark room (pc-e's end state), dials lit from within, F-OPEN/F-NIXIES/F-SAFE/F-RUN/GONE/HAIR/F-LINE, F-PULL to
+  the AI MIND twin creeping (no line, no lamp) with the NO RED LINE · NOBODY KNOWS WHERE IT GOES callout.
+- EDIT.md block B complete (files, API, shot table, recipes, re-render). qa-fit: 0 overflows of mine in 80–117 and 235–262
+  (16:9); the 5 "setup" overflows it lists are pc-room's counter canvas (256×128) and a 1280×256 wheel, not mine.
+
+Self-scores (16:9 / 9:16, out of 5; Form, Light, Depth, Camera, Type, Sync, Idea, Lyrics, Clarity, Style):
+- DEF 4/4 on every row except Light 3.5 (flat room fill on the manual) and Camera 3.5 (moves are gentle).
+- HOOK 4+ on every row; Light 4 after the dimmed hall; Style 4 (nixies, manual and brushed red line read as real).
+- FINAL 4+ on every row; the F-PULL frame is the section's screenshot.
+
+Next (in order):
+1. pc-a's room changes: use `room.adopt(obj, { shadows?, env? })` for the gauge AND the AI twin (in hook-set.ts buildSet,
+   after mounting) so their env reflections scale with the tubes and they go dark with the room instead of glowing milky;
+   re-check the final (dark room) and v3/build looks (pc-d/pc-e use buildSet). Then retune the gauge's own fixed env
+   intensities if adopt() overrides them.
+2. pc-a: the rod board defaults to 23 rods in (ROOM.rodsInDefault); never pass rods.out = 0 for every rod (it would show the
+   total, which the brief forbids). My sections don't pass rods: keep it that way.
+3. Run qa-fit in 9:16 for 80–117 and 235–262 (`--w 1080 --h 1920 --step 2`), and look at full-size portrait frames of
+   HAIR/MATH/F-LINE once more.
+4. Polish: the def manual's light (a warmer desk-lamp key on the page), a 12 fps motion strip of the count ticks
+   (94.4–96.2) and the crane in MATH (109.2–110.0, shutter 0.3), the twin callout size in 9:16.
+5. Report to the director: final review frames paths (both aspects), rubric scores, the qa-fit note above.
+
+Latest review frames (scratchpad of the launching session, may be gone): pc-b/R2 (def+hook 16:9), pc-b/F2 (final 16:9),
+pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
