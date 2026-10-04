@@ -91,8 +91,8 @@ const S7A_CAM = {
   p: { pos: V(-0.34, 0.15, 0.2), aim: V(0.03, 0.06, 0.0), fov: 50 },
 };
 const S7B_CAM = {
-  l: { pos: V(0.78, 0.24, 1.25), aim: V(0.3, 0.3, -0.15), fov: 38 },
-  p: { pos: V(0.56, 0.3, 1.42), aim: V(0.24, 0.44, -0.15), fov: 52 },
+  l: { pos: V(0.58, 0.36, 0.88), aim: V(0.28, 0.25, -0.08), fov: 38 },
+  p: { pos: V(0.38, 0.38, 1.17), aim: V(0.2, 0.32, -0.08), fov: 50 },
 };
 /** S7b: the hand arrives on the OFF handle this long before "Shut"; the throw runs "Shut" → "down" (see roomState) */
 const HOOK_ARRIVE = 0.06;
