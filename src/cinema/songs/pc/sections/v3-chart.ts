@@ -46,8 +46,9 @@ export const CHART = {
   red: { x0: 0.06, climb: [0.24, 0.44, 0.66, 0.95] },
   /** pen servo: natural frequency (Hz) and damping (a recorder pen slews fast with a little overshoot) */
   servo: { f: 3.2, z: 0.62 },
-  /** the fast feed after the climb: starts this long after "skies" ends (T.l10End), adds `extra` m of paper over `dur` s */
-  fastFeed: { t0: (T: V3Times | null) => (T ? T.l10End : 211.73) + 0.15, dur: 0.6, extra: 0.13 },
+  /** the fast feed after the climb: starts this long after "skies" ends (T.l10End), adds `extra` m of paper over `dur` s
+   *  (enough to roll FARMS … SKIES out of the frame before the read-along of "From handy helper" sits there) */
+  fastFeed: { t0: (T: V3Times | null) => (T ? T.l10End : 211.73) + 0.15, dur: 0.7, extra: 0.26 },
   /** where the pencilled years sit on the paper: the paper time (s) each was written at */
   yearsAt: [198.6, 201.6, 204.6],
   /** where APES GET BY is written along the red line (paper time) and when (after "apes") */
