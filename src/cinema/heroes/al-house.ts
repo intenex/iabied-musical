@@ -365,6 +365,7 @@ export class House {
   private beam = new Beam(false);
   private followBeam = new Beam(true);
   private follow!: THREE.SpotLight;
+  private projector!: THREE.SpotLight;
   private foot: THREE.SpotLight[] = [];
   private footBulbs!: THREE.InstancedMesh;
   private sconces: THREE.PointLight[] = [];
@@ -535,6 +536,11 @@ export class House {
     G.add(sky);
     // ---- the beams and the motes
     G.add(this.beam.mesh, this.followBeam.mesh);
+    // the projector's light itself (it lands on the closed tabs before they part, and on the stage)
+    this.projector = new THREE.SpotLight(new THREE.Color(AL.beam), 0, 45, Math.atan((H.screen.w / 2) / (H.booth.z - H.screen.z)) * 1.15, 0.5, 1.0);
+    this.projector.position.copy(H.booth).add(new THREE.Vector3(0, 0, -0.2));
+    this.projector.target.position.set(0, H.screen.cy, H.screen.z);
+    G.add(this.projector, this.projector.target);
     this.follow = new THREE.SpotLight(new THREE.Color(AL.beam), 0, 40, 0.05, 0.25, 1.0);
     this.follow.position.copy(H.booth).add(new THREE.Vector3(1.2, -0.2, -0.2));
     G.add(this.follow, this.follow.target);
@@ -954,6 +960,7 @@ export class House {
     const tgt = new THREE.Vector3(0, H.screen.cy, H.screen.z);
     this.beam.pose(port, tgt, H.screen.w / 2, H.screen.h / 2, new THREE.Color(AL.beam), beam * 1.6 * flick, 0.05 * haze, t);
     this.portMat.emissiveIntensity = beam * 30;
+    this.projector.intensity = beam * 380 * flick;
     this.moteU.uTime.value = t;
     this.moteU.uLevel.value = beam * haze;
     this.motes.visible = beam > 0.001;

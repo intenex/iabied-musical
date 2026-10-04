@@ -163,6 +163,67 @@ export const SHARED = {
 };
 
 // ============================================================== A · INTRO + V1 (builder A)
+/**
+ * INTRO (0 → 19.95; sections/intro.ts). The house's programme card is SHARED.house.presents; the premise
+ * card is SHARED.premise.card, the tiny card SHARED.premise.teeny.
+ */
+export const A_INTRO = {
+  /** F5 (15.15–17.8) "Why, history's full of teeny ones.": the desk calendar's leaves fly back (the reel runs
+   *  backwards), one leaf per year, landing on the last on "ones." (src: lyrics + storyboard) */
+  years: ['1927', '1926', '1925', '1924', '1923', '1922', '1921'],
+  /** the calendar pad's printed head and foot (period desk calendar) */
+  padHead: 'TEENY-TONE · A YEAR AT A GLANCE',
+  padFoot: 'SEES ALL · SAYS LITTLE',
+  /** F5: the reel cards that flash past as the reel runs back (indexes into SHARED.newsreel.reels) */
+  flashReels: [2, 1],
+  /** F1 (2.94–7.42) the sound short's painted backdrop: a sign-painted banner on the drape (src: storyboard) */
+  drapeBanner: 'THE CROONER',
+  drapeSub: 'in a TEENY-TONE SOUND SHORT',
+};
+
+/**
+ * V1 (19.95 → 41.69; sections/v1.ts): REEL 1 · 1921 (SHARED.newsreel.reels[0]). Facts: SHARED.facts.
+ */
+export const A_V1 = {
+  /** S2 (21.9–25.82) the lab door's gilt lettering on frosted glass (src: book: Midgley at General Motors, 1921) */
+  door: ['THOMAS MIDGLEY JR.', 'CHEMIST', 'GENERAL MOTORS RESEARCH'],
+  /** S2 the wall calendar in the lab */
+  wallYear: '1921',
+  /** S2 / S3 the brown bottle's label and the engine's fuel cup (src: book: tetraethyl lead) */
+  bottle: 'TETRAETHYL LEAD',
+  bottleSub: 'POISON',
+  cup: 'GASOLINE',
+  /** S2 the blackboard: the compound's formula, and "knock" crossed out (src: book: less knocking) */
+  board: ['Pb(C₂H₅)₄', 'KNOCK?'],
+  /** S4 (27.6–30.12) the ETHYL lantern slide, a period ad, and its honest fine print (src: book: smoother
+   *  engines; other additives and designs existed, only somewhat more expensive = SHARED.facts.hum) */
+  ethyl: {
+    brand: 'ETHYL',
+    ad: 'THE KNOCK-OUT FUEL!',
+    sub: 'NO MORE ENGINE KNOCK',
+    fine: '*Cars ran fine without it. The other fixes just cost a little more.',
+  },
+  /** S6 (32.45–34.45) the toll card (src: book: brain damage in young children, hundreds of millions of people
+   *  = SHARED.facts.toll, worded shorter for a 2 s read) */
+  toll: {
+    kicker: 'WHAT IT COST',
+    text: 'LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.',
+  },
+  /** S7 (34.45–36.55) the basin's stencil (src: book: washing his hands with leaded gasoline for publicity) */
+  basin: 'TETRAETHYL LEAD',
+  /** S8 (36.55–38.15) THE EVENING UNDERSTATEMENT spins in (D's press; src: book: the stunt; "safe as can be" is
+   *  the lyric's words, not a quote) */
+  page: {
+    /** the year only: the book dates the vacation 1923 and the stunts after it */
+    date: '1924 · PRICE TWO CENTS',
+    headline: 'INVENTOR WASHES HANDS IN IT: “SAFE AS CAN BE”',
+    deck: 'Mr. Midgley rinses his hands in the new fuel before the press to show there is nothing to fear.',
+    caption: 'THE INVENTOR AT THE BASIN, ALL SMILES.',
+  },
+  /** S9 (38.15–40.5) the desk calendar: SHARED.facts.vacation[0] already stamped, [1] (AGAIN) on "second"
+   *  (src: book: a long vacation in 1923 to recover from lead poisoning; the stunts; poisoned again) */
+  calendar: { year: '1923', month: 'LEAD POISONING', note: 'LONG VACATION TO RECOVER' },
+};
 
 // ============================================================== B · CH1 + CH2 (builder B)
 

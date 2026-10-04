@@ -2,83 +2,272 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
-import { SHARED } from '../copy.ts';
-import { FilmStock, Intertitle, loadFilmFonts, silverMat, stencilDye } from '../../../heroes/al-film.ts';
+import { SHARED, A_INTRO } from '../copy.ts';
+import { FilmStock, Intertitle, loadFilmFonts, drawCard } from '../../../heroes/al-film.ts';
+import { House, houseGrade, HOUSE } from '../../../heroes/al-house.ts';
+import { AlPerson, armsAt } from '../../../heroes/al-people.ts';
+import { clamp01, seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { House, houseGrade } from '../../../heroes/al-house.ts';
+import { SoundStage } from './intro-set.ts';
+import { YearPad } from './a-calendar.ts';
 
 /**
- * INTRO (0 → 19.95; builder A). WORK IN PROGRESS: a film-stock test bed until the house and the crooner land.
+ * INTRO (0 → 19.95; builder A). THE TRANQUIL, then the crooner's sound short on nitrate (spoken).
+ *   H   0 → "Folks," (2.94)   the house in the dark from the aisle among the hats; the beam snaps on (BEAM_ON),
+ *                              the screen lights behind the tabs, the tabs part (TABS) on the programme card
+ *                              (SHARED.house.presents); the camera cranes up and pushes into the screen (PUSH)
+ *                              while the film's grain, weave and gate take over (FILM_IN)
+ *   F1  "Folks," → "the"      the sound short: the crooner before a painted drape (intro-set.ts), amber tint;
+ *                              he tips his boater on "Folks," and gives a deprecating little wave on "alarmist,"
+ *   F2  "the" → "Oh,"         THE PREMISE CARD (SHARED.premise.card), held ≥ 2.5 s (it's ≈ 5 s)
+ *   F3  "Oh," → "one!"        close on him: finger and thumb pinched on "teeny"
+ *   F4  "one!" → +1.2 s       the tiny card: a vast deco frame, SHARED.premise.teeny in the tiniest type
+ *   F5  → "Maestro!"          "Why, history's full of teeny ones.": THE REEL RUNS BACKWARDS: the desk pad's
+ *                              leaves fly back up onto it, a year earlier each (A_INTRO.years, a-calendar.ts),
+ *                              the reel cards flash past on "history's" and "full" (A_INTRO.flashReels), and
+ *                              1921 slaps down on "ones."; sepia
+ *   F6  "Maestro!" → 19.95    he snaps his fingers at the camera, the band hits (a jolt); the iris closes on his
+ *                              smile; the cue dot flashes before the reel change (v1's REEL 1 card at 19.95)
+ * Words: SHARED (house, premise, newsreel), A_INTRO (copy.ts). Times: a-time.ts › introTimes.
  */
 
+// ---------------------------------------------------------------- tweakables
+/** the projector's arc strikes (s): the beam and the screen's lamp come on with a stutter of 3 film frames */
+const BEAM_ON = 0.42;
+/** the tab curtains part (s) */
+const TABS = { t0: 0.6, t1: 1.8 };
+/** the drift down the aisle (m, z), then the crane up and push into the screen from PUSH.t0 to "Folks," */
+const DRIFT = { z0: 15.6, z1: 14.4 };
+const PUSH = { t0: 1.55 };
+/** the film's grain and weave fade in over the push's last stretch (s before "Folks,") */
+const FILM_IN = 0.75;
+/** the house's light levels */
+const HOUSE_LIGHTS = 0.05;
+/** the premise card holds from "the" until this long before "Oh," (s) */
+const PREMISE_OUT = 0.24;
+/** the tiny card: in this long before "one!", out this long after "Why," (s) */
+const TINY = { lead: 0.06, out: 0.36 };
+/** the pad's leaves: the last lands on "ones." (offset s); the others land STEP s apart before it */
+const PAD_LAND = { off: 0.0, step: 0.26 };
+/** the reel cards flash for this many film frames on "history's" and "full" */
+const FLASH_FRAMES = 4;
+/** "Maestro!": the cut comes this long before the word; the snap lands this long after it (s) */
+const MAESTRO = { lead: 0.16, snap: 0.12 };
+/** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
+const IRIS = { t0: 0.12, t1: 0.95 };
+/** the sound short's film look */
+const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.9 };
+
+// ---------------------------------------------------------------- state
 let film: FilmStock;
 let card: Intertitle;
-let T: IntroTimes;
+let flash: Intertitle;
 let house: House;
-const props: THREE.Mesh[] = [];
+let stage: SoundStage;
+let pad: YearPad;
+let crooner: AlPerson;
+let T: IntroTimes;
+let screenTex: THREE.CanvasTexture;
+const STAGE_AT = new THREE.Vector3(0, 0, -60);
+const PAD_AT = new THREE.Vector3(0, 0, -120);
+
+type Shot = 'house' | 'short' | 'premise' | 'pinch' | 'tiny' | 'pad' | 'maestro';
+function shotAt(ft: number): { id: Shot; t0: number } {
+  if (ft < T.folks) return { id: 'house', t0: 0 };
+  if (ft < T.the) return { id: 'short', t0: T.folks };
+  if (ft < T.oh - PREMISE_OUT) return { id: 'premise', t0: T.the };
+  if (ft < T.one - TINY.lead) return { id: 'pinch', t0: T.oh - PREMISE_OUT };
+  if (ft < T.why + TINY.out) return { id: 'tiny', t0: T.one - TINY.lead };
+  if (ft < T.maestro - MAESTRO.lead) return { id: 'pad', t0: T.why + TINY.out };
+  return { id: 'maestro', t0: T.maestro - MAESTRO.lead };
+}
+/** the reel card flashing at ft (index into SHARED.newsreel.reels), or -1 */
+function flashAt(ft: number) {
+  const at = [T.history, T.full];
+  for (let i = 0; i < at.length; i++) if (ft >= at[i] && ft < at[i] + FLASH_FRAMES / 24) return A_INTRO.flashReels[i];
+  return -1;
+}
+const padLand = () => A_INTRO.years.map((_, i) => T.ones + PAD_LAND.off - (A_INTRO.years.length - 1 - i) * PAD_LAND.step);
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     await loadFilmFonts();
-    T = introTimes(ctx);
-    film = new FilmStock(ctx.group, { seed: 1 });
-    card = new Intertitle(ctx.group);
     const cin = ctx.cin;
+    T = introTimes(ctx);
     house = await House.create(cin);
     ctx.group.add(house.group);
-    house.group.visible = false;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), silverMat(cin, 0.35, { rough: 0.8 }));
-    floor.rotation.x = -Math.PI / 2;
-    ctx.group.add(floor);
-    const drape = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 8, 64, 1, true, Math.PI * 0.6, Math.PI * 0.8), silverMat(cin, 0.5, { rough: 0.9, side: THREE.DoubleSide }));
-    drape.position.set(0, 4, 0);
-    ctx.group.add(drape);
-    const bust = new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), silverMat(cin, 0.7, { rough: 0.45 }));
-    bust.position.set(0, 1.6, 0);
-    ctx.group.add(bust);
-    props.push(bust);
-    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 0.02), silverMat(cin, 0.78, { rough: 0.4 }));
-    needle.position.set(0.9, 1.4, 0.2);
-    needle.rotation.z = -0.5;
-    stencilDye(needle, 'reading');
-    ctx.group.add(needle);
-    const key = new THREE.SpotLight(0xffffff, 60, 30, 0.5, 0.5, 1.5);
-    key.position.set(-4, 6, 6);
-    ctx.group.add(key, key.target);
-    const back = new THREE.SpotLight(0xffffff, 40, 30, 0.4, 0.6, 1.5);
-    back.position.set(2, 5, -4);
-    back.target.position.set(0, 1.6, 0);
-    ctx.group.add(back, back.target);
+    // the programme card on the house screen (4:3, the screen's own shape)
+    const cv = document.createElement('canvas');
+    cv.width = 1440;
+    cv.height = 1080;
+    drawCard(cv.getContext('2d')!, cv.width, cv.height, { style: 'programme', lines: SHARED.house.presents, id: 'alarm/intro/programme' });
+    screenTex = new THREE.CanvasTexture(cv);
+    screenTex.colorSpace = THREE.SRGBColorSpace;
+    house.screenMap(screenTex);
+    // the sound short's stage, far from the house
+    stage = new SoundStage(cin);
+    stage.group.position.copy(STAGE_AT);
+    ctx.group.add(stage.group);
+    crooner = new AlPerson('crooner', { mode: 'film', env: cin.envMap });
+    stage.group.add(crooner.group);
+    await crooner.ready;
+    crooner.speak(ctx.clock.linesIn('intro'));
+    // the year pad
+    pad = new YearPad(cin);
+    pad.group.position.copy(PAD_AT);
+    ctx.group.add(pad.group);
+    // cards
+    card = new Intertitle(ctx.group);
+    flash = new Intertitle(ctx.group);
+    film = new FilmStock(ctx.group, { seed: 1 });
   },
+
   prepare(ctx, t) {
-    if (t >= T.the - 0.2 && t < T.oh - 0.3) card.set(ctx.cin, { style: 'fact', text: SHARED.premise.card });
-    else if (t >= T.oh - 0.3 && t < T.why) card.set(ctx.cin, { style: 'tiny', text: SHARED.premise.teeny });
-    else if (t >= T.why) card.set(ctx.cin, { style: 'reel', reel: 0 });
-    else card.set(ctx.cin, { style: 'programme', lines: SHARED.house.presents });
+    const s = shotAt(t).id;
+    if (s === 'premise') card.set(ctx.cin, { style: 'fact', text: SHARED.premise.card, reserve: 0.24, id: 'alarm/intro/premise' });
+    else if (s === 'tiny') card.set(ctx.cin, { style: 'tiny', text: SHARED.premise.teeny, id: 'alarm/intro/tiny' });
+    const f = flashAt(t);
+    if (f >= 0) flash.set(ctx.cin, { style: 'reel', reel: f, id: `alarm/intro/flash-${f}` });
   },
+
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
-    cin.scene.background = new THREE.Color(0x050404);
     const ft = sub.frameT;
-    const inHouse = ft < 2.9;
-    for (const o of ctx.group.children) if (o !== house.group && o !== film.group) o.visible = !inHouse;
-    if (inHouse) {
-      house.group.visible = true;
-      film.look(cin, sub, { on: false });
-      house.update(sub.t, { house: 0.05, beam: ft > 0.6 ? 1 : 0, screen: { on: ft > 0.6 ? 1 : 0 }, tabs: Math.min(1, Math.max(0, (ft - 0.9) / 1.2)), pit: 0.8 });
-      const names = ['wideBack', 'aisle', 'booth', 'box', 'apron', 'stage'] as const;
-      house.frame(cin, names[Math.min(5, Math.floor(ft / 0.5))]);
-      houseGrade(cin);
+    const t = sub.t;
+    const shot = shotAt(ft);
+    const s = shot.id;
+    const fl = flashAt(ft);
+    house.group.visible = s === 'house';
+    stage.group.visible = s === 'short' || s === 'pinch' || s === 'maestro';
+    pad.group.visible = s === 'pad' && fl < 0;
+    card.mesh.visible = (s === 'premise' || s === 'tiny') && fl < 0;
+    flash.mesh.visible = fl >= 0;
+
+    if (s === 'house') {
+      // ---- THE TRANQUIL in the dark; the beam strikes, the tabs part, we push into the screen
+      const k = Math.floor(ft * 24);
+      const strike = ft < BEAM_ON ? 0 : ft < BEAM_ON + 3 / 24 ? (k % 2 ? 0.25 : 1) : 1;
+      const tabs = minJerk(seg(ft, TABS.t0, TABS.t1));
+      house.update(t, { house: HOUSE_LIGHTS, beam: strike, screen: { on: strike, wear: 0.9, intensity: 2.2 }, tabs, pit: 0.85, exit: 1, foot: 0.12 * (1 - tabs * 0.6) });
+      const portrait = cin.portrait;
+      const fov = portrait ? 66 : 42;
+      const aisleY = 1.25 + HOUSE.rows.rise * Math.round((DRIFT.z0 - HOUSE.rows.z0) / HOUSE.rows.dz);
+      const drift = minJerk(seg(t, 0, PUSH.t0 + 0.6));
+      const p0 = new THREE.Vector3(0.05, aisleY, DRIFT.z0 + (DRIFT.z1 - DRIFT.z0) * drift);
+      const tg0 = new THREE.Vector3(0, HOUSE.screen.cy - 0.6, HOUSE.screen.z);
+      // where the screen fills the frame (16:9: its width; 9:16: its height)
+      const half = (fov * Math.PI) / 360;
+      const dFill = portrait ? HOUSE.screen.h / 2 / Math.tan(half) : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
+      const p1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z + dFill * 0.94);
+      const tg1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z);
+      // the push accelerates into the screen (an ease-in: we fly into the picture)
+      const u = clamp01((t - PUSH.t0) / (T.folks - PUSH.t0));
+      const e = u * u * (1.6 - 0.6 * u);
+      const pos = p0.clone().lerp(p1, e);
+      pos.y += Math.sin(e * Math.PI) * 0.6;
+      const tgt = tg0.clone().lerp(tg1, minJerk(u));
+      cin.shot(pos, tgt, { fov, aperture: 0.035 * (1 - e), focus: pos.distanceTo(tg1) });
+      houseGrade(cin, { exposure: 1.05, bloom: 0.5 });
+      // the film takes over as the screen fills the frame
+      const kf = seg(ft, T.folks - FILM_IN, T.folks);
+      if (kf > 0) film.look(cin, sub, { grade: false, grain: kf, wear: kf, weave: kf, flicker: kf, gate: kf, hotspot: kf * 0.7, splices: false });
+      else film.look(cin, sub, { on: false });
       return;
     }
-    house.group.visible = false;
-    const onCard = ft < T.folks || (ft >= T.the - 0.2 && ft < T.ones + 0.8);
-    card.mesh.visible = onCard;
-    for (const o of ctx.group.children) if (o !== house.group && o !== film.group && o !== card.mesh) o.visible = true;
-    if (onCard) card.shoot(cin, { push: (sub.t % 4) / 4 });
-    else cin.shot(new THREE.Vector3(0, 1.6, 4.2), new THREE.Vector3(0, 1.5, 0), { fov: 30, aperture: 0.03 });
-    film.look(cin, sub, { tint: onCard ? 'none' : 'amber', cut: onCard ? T.the - 0.2 : T.folks, cueAt: T.reel1, hair: 0.6, iris: ft > 18.6 ? { r: Math.max(0, 1 - (ft - 18.6) / 1.2) } : null });
+
+    if (fl >= 0) {
+      // ---- a reel card flashing past as the reel runs back
+      flash.shoot(cin, {});
+      film.look(cin, sub, { tint: 'sepia', cut: ft, wear: 1.4, flicker: 2, weave: 3, cueAt: T.reel1 });
+      return;
+    }
+
+    if (s === 'premise' || s === 'tiny') {
+      // ---- the cards: a slow push (a title camera on a stand)
+      const u = seg(t, shot.t0, shot.t0 + (s === 'premise' ? 5.4 : 1.4));
+      card.shoot(cin, { push: s === 'tiny' ? 0.4 + 1.6 * minJerk(u) : 0.8 * u });
+      film.look(cin, sub, { tint: 'none', cut: shot.t0, wear: 0.9, hair: s === 'premise' ? 0.5 : 0, cueAt: T.reel1 });
+      return;
+    }
+
+    if (s === 'pad') {
+      // ---- the reel runs backwards: the leaves fly back onto the pad
+      pad.update(t, padLand());
+      const u = seg(t, shot.t0, T.maestro);
+      const portrait = cin.portrait;
+      const at = PAD_AT;
+      const pos = new THREE.Vector3(at.x + 0.02, at.y + (portrait ? 0.78 : 0.56) - 0.06 * u, at.z + (portrait ? 0.34 : 0.3) - 0.04 * u);
+      const tgt = new THREE.Vector3(at.x, at.y, at.z - 0.025 + (portrait ? 0.03 : 0));
+      // the slap of the last leaf kicks the camera a hair
+      const slap = t > T.ones ? Math.exp(-(t - T.ones) * 10) * Math.sin((t - T.ones) * 50) * 0.004 : 0;
+      cin.shot(pos.add(new THREE.Vector3(0, slap, 0)), tgt, { fov: portrait ? 48 : 34, aperture: 0.004, focus: pos.distanceTo(tgt) });
+      cin.scene.background = new THREE.Color(0x020202);
+      film.look(cin, sub, { tint: 'sepia', cut: shot.t0, wear: 1.1, cueAt: T.reel1, weave: 1.4 });
+      return;
+    }
+
+    // ---- the sound short (F1, F3, F6): the crooner before his painted drape
+    stage.update(t, { lamp: 1 });
+    const hat = s === 'short' ? Math.min(seg(t, T.folks - 0.15, T.folks + 0.55), 1 - seg(t, T.folks + 1.6, T.folks + 2.3)) : 0;
+    const arms = armsAt(t, [
+      [0, 'rest'],
+      [T.alarmist, 'wave'],
+      [T.but + 0.15, 'rest'],
+      [T.teeny, 'pinch'],
+      [T.one + 0.5, 'rest'],
+      [T.maestro + MAESTRO.snap, 'snap'],
+      [T.maestroEnd + 0.4, 'rest'],
+    ]);
+    crooner.update(t, {
+      pos: { x: 0, y: 0, z: 0 },
+      arms,
+      hat,
+      mega: s === 'short' ? 0.15 * seg(t, T.but, T.but + 0.4) : 0,
+      lean: s === 'maestro' ? 0.08 * seg(t, T.maestro - 0.1, T.maestro + 0.2) : 0,
+      nod: s === 'pinch' ? -0.05 : 0,
+      tilt: Math.sin(t * 1.3) * 0.04,
+    });
+    const portrait = cin.portrait;
+    let pos: THREE.Vector3;
+    let tgt: THREE.Vector3;
+    let fov: number;
+    if (s === 'short') {
+      const u = minJerk(seg(t, T.folks, T.the));
+      pos = new THREE.Vector3(0.32 - 0.12 * u, 1.5, 3.0 - 0.45 * u);
+      tgt = new THREE.Vector3(0, portrait ? 1.28 : 1.4, 0);
+      fov = portrait ? 52 : 32;
+    } else if (s === 'pinch') {
+      const u = minJerk(seg(t, shot.t0, T.one));
+      pos = new THREE.Vector3(0.12, 1.66, 1.45 - 0.15 * u);
+      tgt = new THREE.Vector3(0.06, portrait ? 1.52 : 1.6, 0);
+      fov = portrait ? 46 : 30;
+    } else {
+      // "Maestro!": a jolt as the band hits on the snap
+      const ts = T.maestro + MAESTRO.snap;
+      const jolt = t > ts ? Math.exp(-(t - ts) * 9) * Math.sin((t - ts) * 60) * 0.012 : 0;
+      const u = minJerk(seg(t, shot.t0, T.maestroEnd + IRIS.t1));
+      pos = new THREE.Vector3(-0.1, 1.6 + jolt, 2.05 - 0.25 * u);
+      tgt = new THREE.Vector3(0.02, portrait ? 1.45 : 1.52, 0);
+      fov = portrait ? 48 : 32;
+    }
+    pos.add(STAGE_AT);
+    tgt.add(STAGE_AT);
+    cin.shot(pos, tgt, { fov, aperture: 0.02, focus: pos.distanceTo(crooner.anchor('head')) });
+    cin.scene.background = new THREE.Color(0x030303);
+    let iris = null;
+    if (s === 'maestro') {
+      const r = 1 - minJerk(seg(ft, T.maestroEnd + IRIS.t0, T.maestroEnd + IRIS.t1));
+      if (r < 1) {
+        const h = cin.project(crooner.anchor('mouth'));
+        iris = { x: h.x / cin.W, y: h.y / cin.H, r: Math.max(0, r * 1.05), soft: 0.03 };
+      }
+    }
+    // a splice-jump on the snap
+    const onSnap = s === 'maestro' && Math.abs(ft - T.maestro - MAESTRO.snap) < 0.05;
+    film.look(cin, sub, { ...SHORT_LOOK, cut: shot.t0, hair: s === 'short' ? 0.7 : 0, iris, cueAt: T.reel1, weave: onSnap ? 6 : 1 });
   },
+
   lyrics: () => ({ ...REEL }),
 };
 export default section;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../cinema.ts';
-import { fitText, drawFitted, type FitOptions, type FitBox } from '../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit as withoutAudit, type FitOptions, type FitBox } from '../kit/fit.ts';
 import { hash, noise1 } from '../kit/anim.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { AL } from '../songs/alarm/palette.ts';
@@ -46,7 +46,8 @@ import { SHARED } from '../songs/alarm/copy.ts';
  *   each), iris { x, y (0..1 of frame), r (fraction of the half-diagonal; ≥1 = open), soft }, burn { p 0..1,
  *   x, y (0..1), lamp [1] } (the gate burn: blister, spreading holes with glowing edges, the white lamp; set
  *   lamp → 0 for dark), freeze (time: the film stops in the gate; grain, weave and wear hold at that frame),
- *   fade [0], seed (per section) [ctor seed], on [true] (false: the overlay hides; for live house shots).
+ *   fade [0], seed (per section) [ctor seed], on [true] (false: the overlay hides; for live house shots),
+ *   grade [true] (false: the overlay and weave only, the caller's grade stays: pushing into the house's screen).
  * filmGrade(cin, o) — only the grade part (tint, contrast, halation); FilmStock.look calls it.
  * filmT(sub | t, fps = 18) — undercranked time: the frame's time quantised to the newsreel's film frames
  *   (chosen from sub.frameT), plus the shutter offset (motion blur stays). Pose newsreel subjects with it.
@@ -101,6 +102,8 @@ export interface FilmLook {
   fade?: number;
   seed?: number;
   on?: boolean;
+  /** false: leave the grade alone (the overlay only; e.g. while pushing into the house's screen) */
+  grade?: boolean;
 }
 
 // ---------------------------------------------------------------- time
@@ -256,10 +259,10 @@ export function filmGrade(cin: Cinema, o: FilmLook = {}) {
   const G = cin.grade;
   const T = tintOf(o);
   G.exposure = o.exposure ?? 1;
-  G.contrast = o.contrast ?? 1.18;
+  G.contrast = o.contrast ?? 1.34;
   G.saturation = 1;
   const hal = o.halation ?? 0.6;
-  G.bloom = 0.22 + 0.5 * hal;
+  G.bloom = 0.1 + 0.28 * hal;
   G.bloomRadius = 0.95;
   G.halation = 0;
   G.vignette = 0;
@@ -501,7 +504,7 @@ export class FilmStock {
       const L = Math.floor(30 + 110 * h(s, 1));
       const ep = Math.floor((f + s * 37) / L);
       const e0 = ep * L - s * 37;
-      const live = h(s * 7 + 3, ep) < 0.42 * scrAmt;
+      const live = h(s * 7 + 3, ep) < 0.24 * scrAmt;
       if (!live) continue;
       // intermittent: a scratch drops out for a few frames now and then
       if (h(s * 13 + 1, f) < 0.12) continue;
@@ -510,7 +513,7 @@ export class FilmStock {
       const x = x0 + drift * (f - e0) + (h(s, f) - 0.5) * 0.7;
       const w = 0.7 + 1.5 * h(s + 9, ep);
       const white = h(s + 21, ep) < 0.62;
-      const inten = (0.35 + 0.55 * h(s + 5, f)) * Math.min(1, scrAmt);
+      const inten = (0.22 + 0.4 * h(s + 5, f)) * Math.min(1, scrAmt);
       scr[s].set(x, w, white ? inten : -inten, h(s + 2, ep));
     }
     const A = this.uniforms.uDustA.value as THREE.Vector4[];
@@ -534,7 +537,7 @@ export class FilmStock {
     const on = o.on ?? true;
     this.group.visible = on;
     if (!on) return;
-    filmGrade(cin, o);
+    if (o.grade !== false) filmGrade(cin, o);
     const W = cin.W;
     const H = cin.H;
     const U = this.uniforms;
@@ -643,6 +646,8 @@ export interface CardSpec {
   tiny?: number;
   /** hide the monogram */
   noMonogram?: boolean;
+  /** keep this fraction of the card's height clear at the bottom (for the lyric card), 0..0.4 */
+  reserve?: number;
 }
 
 const CREAM = '#ECE6D6';
@@ -805,7 +810,16 @@ function drawStack(c: CanvasRenderingContext2D, box: FitBox, items: StackItem[],
       c.fill();
       c.restore();
     } else if (it.text) {
-      const r = fitText(c, it.text, { x: box.x, y, w: box.w, h: hh }, { ...it.fit, id: `${id}/${i}` });
+      let r = fitText(c, it.text, { x: box.x, y, w: box.w, h: hh }, { ...it.fit, id: `${id}/${i}` });
+      // balance the rag: the narrowest measure that keeps the same size and line count (no orphans)
+      if (r.lines.length > 1 && r.size > (it.fit.minSize ?? 14) + 2) {
+        for (let k = 0.96; k > 0.5; k -= 0.03) {
+          const w = box.w * k;
+          const r2 = withoutAudit(() => fitText(c, it.text, { x: box.x + (box.w - w) / 2, y, w, h: hh }, { ...it.fit, id: `${id}/${i}` }));
+          if (r2.lines.length !== r.lines.length || r2.size < r.size - 0.01 || r2.overflow) break;
+          r = r2;
+        }
+      }
       c.fillStyle = it.color ?? CREAM;
       drawFitted(c, r);
     }
@@ -821,7 +835,7 @@ export function drawCard(c: CanvasRenderingContext2D, w: number, h: number, spec
   drawCardGround(c, w, h);
   const inner = drawDecoFrame(c, w, h);
   if (!spec.noMonogram) drawMonogram(c, w - 0.05 * mn - 0.014 * mn - 0.075 * mn, h - 0.05 * mn - 0.014 * mn - 0.075 * mn, 0.036 * mn);
-  const box = { ...inner, y: inner.y + 0.03 * mn, h: inner.h - 0.06 * mn };
+  const box = { ...inner, y: inner.y + 0.03 * mn, h: inner.h - 0.06 * mn - (spec.reserve ?? 0) * h };
   const caps = (maxSize: number, weight = 800, extra: Partial<FitOptions> = {}): Omit<FitOptions, 'id'> => ({ family: BIG, weight, maxSize, minSize: 14, upper: true, align: 'center', valign: 'middle', tracking: 0.04, lineHeight: 1.0, padding: 0, ...extra });
   const serif = (maxSize: number, italic = false, weight = 500, extra: Partial<FitOptions> = {}): Omit<FitOptions, 'id'> => ({ family: SERIF, weight, italic, maxSize, minSize: 14, align: 'center', valign: 'middle', lineHeight: 1.18, padding: 0, ...extra });
   const S = mn / 1080;
