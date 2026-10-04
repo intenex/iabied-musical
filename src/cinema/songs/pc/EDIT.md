@@ -191,7 +191,7 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 | 179.41 → 181.69 | D1 WHITE | the core white-hot from the bottom up (blocks, dark seams, the red tips in the white); the water boiling to steam; the board behind dark | – | `DROP_GLOW`, `DROP_POWER`, `DROP_EXPOSURE`, `LIGHTS_DROP`, `CORE_KEY`, `CORE_REACH`, `DROP_STEAM.flash` |
 | 181.69 → 183.97 | D2 LIFT | the lid lifts 20 cm, the guide tubes jump, steam pours out | – | `lidAt()`, `UP_KEY`, `UP_REACH` |
 | 183.97 → 186.25 | D3 OVER | three-quarter from low, the model's plinth and brass plate in frame: the lid thrown up (`LID_APEX`) and turning over, lit from below, against the dark board | – | `OVER_CAM`, `LID_APEX`, `DROP_STEAM.over`, `ALARM_DROP` |
-| 186.25 → end − 0.7 | D4 DARK | the hall, every tube back on (dim): the lid falls and lands upside down on the stuck rods (`LID_LAND` after the cut, a jolt); the tubes fail one by one from the core outward, needles drop, lamps die | – | `LIGHTS_HALL`, `LID_LANDED`, `LID_LAND`, `failT()` |
+| 186.25 → end − 0.7 | D4 DARK | the hall, every tube back on (dim; the supply catches with one blink): the lid falls and lands upside down on the stuck rods (`LID_LAND` after the cut, a jolt); the tubes fail one by one from the core outward, needles drop, lamps die | – | `LIGHTS_HALL`, `HALL_BLINK`, `LID_LANDED`, `LID_LAND`, `failT()` |
 | last 0.7 s | D5 BLACK | black (v3 opens on the dark room) | – | `BLACK_HOLD` |
 
 **Recipes.**
