@@ -212,6 +212,37 @@ export const CH1 = {
 };
 
 /**
+ * CH2 · 97.22–110.55 (sections/ch2.ts; the map in sections/b-road.ts). The chorus again, later in the story: the
+ * brother is on the road to the King's city, and so is every other town's alchemist (src: book, the parable; Ch. 12:
+ * every lab says it must go first). SETUP.
+ */
+export const CH2 = {
+  /** the map's title cartouche (V for U in the heading only) */
+  mapTitle: 'THE ROADES TO THE KINGS CITIE',
+  mapSub: 'with the Townes that sent an Alchemist',
+  /** the map's own labels */
+  capital: 'THE KINGS CITIE',
+  home: 'our Towne',
+  scale: 'A Scale of Leagues',
+  /** the reader's note on "worse" */
+  noteRoads: '☞ Every town sends one. Every one says the same.',
+  /** the vision's cartouche (a flap shaped like a cloud): its label */
+  vision: 'his Dreame',
+};
+
+/**
+ * DEATH2 · 110.55–123.10 (sections/death2.ts; the night woodcut in sections/b-dance.ts). The sister's verse again,
+ * now the whole town in Death's chain dance (src: book, the parable: failure executes the alchemist's whole town);
+ * on "you only hope", the dial at SO CLOSE beside PROTONS 82 (src: brief Facts: the colour moves, the atom doesn't).
+ */
+export const DEATH2 = {
+  chapter: 'CAP. VII. OF THE TOWNE.',
+  text: 'And when the Alchemist failed before the King, the King did as he had sworn: and not the Alchemist alone, but his whole Towne went down with him; who had not gone, nor chosen it.',
+  noteTown: '☞ The King’s rule: one fails, the whole town dies.',
+  noteHope: '☞ Hope moved the dial. Nothing moved the 82.',
+};
+
+/**
  * DEATH1 · ≈58.95–71.44 (sections/death1.ts, spreads in sections/b-dance.ts). The sister: "There is no winner but
  * Death" ×3 and "You don't know how, you only hope" (src: book, the parable: "There is no winner of this competition
  * except Death!"; "you don't know how to turn lead into gold"). SETUP.

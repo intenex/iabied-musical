@@ -3,7 +3,6 @@ import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { mkCanvas } from '../../../heroes/gd-book.ts';
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, ruleOrn, bboxOf, type P } from '../../../heroes/gd-print.ts';
 import { washLayer } from '../../../heroes/gd-b-paper.ts';
-import { drawTownView } from './a-town.ts';
 import { GD } from '../palette.ts';
 import { CH1 } from '../copy.ts';
 
@@ -93,6 +92,60 @@ function goodShape(g: Good): P[] {
   }
 }
 
+/** a town seen from outside its wall: houses with steep gables behind a crenellated wall, a church tower (cm) */
+function townSkyline(c: CanvasRenderingContext2D, S: Scale, x0: number, x1: number, wallY: number) {
+  // houses (back row first)
+  const houses: { x: number; w: number; h: number; row: number }[] = [];
+  let x = x0;
+  let i = 0;
+  while (x < x1 - 0.6) {
+    const w = 0.9 + 0.6 * hash(i * 2.7);
+    houses.push({ x, w, h: 1.2 + 1.1 * hash(i * 5.1), row: i % 2 });
+    x += w * (0.75 + 0.2 * hash(i * 1.3));
+    i++;
+  }
+  for (const row of [1, 0]) for (const hs of houses.filter((q) => q.row === row)) {
+    const by = wallY + 0.9 + row * 0.6;
+    const top = by + hs.h;
+    const gable: P[] = [[hs.x, by], [hs.x + hs.w, by], [hs.x + hs.w, top], [hs.x + hs.w / 2, top + hs.w * 0.7], [hs.x, top]];
+    paper(c, S, gable);
+    hatch(c, S, pathCm(S, gable), { box: bboxOf(gable), gap: 0.07, angle: 1.57, tone: () => 0.3 + 0.25 * row, cross: 2, third: 2, seed: i });
+    outline(c, S, gable, 0.03);
+    // a roof slope in shade, a window or two
+    const roof: P[] = [[hs.x + hs.w / 2, top + hs.w * 0.7], [hs.x + hs.w, top], [hs.x + hs.w + 0.12, top - 0.08], [hs.x + hs.w / 2 + 0.1, top + hs.w * 0.72]];
+    c.save();
+    c.fill(pathCm(S, roof));
+    c.restore();
+    for (let k = 0; k < 2; k++) {
+      const wx = hs.x + hs.w * (0.3 + 0.35 * k), wy = by + hs.h * 0.55;
+      c.fillRect(S.x(wx - 0.07), S.y(wy + 0.12), S.s(0.14), S.s(0.24));
+    }
+  }
+  // the church: a tower with a spire
+  const tx = (x0 + x1) / 2 - 1.4;
+  const tower: P[] = [[tx - 0.55, wallY + 0.9], [tx + 0.55, wallY + 0.9], [tx + 0.55, wallY + 4.4], [tx - 0.55, wallY + 4.4]];
+  paper(c, S, tower);
+  hatch(c, S, pathCm(S, tower), { box: bboxOf(tower), gap: 0.06, angle: 1.57, tone: (xx) => (xx > tx ? 0.75 : 0.2), cross: 2, seed: 77 });
+  outline(c, S, tower, 0.035);
+  const spire: P[] = [[tx - 0.65, wallY + 4.4], [tx, wallY + 6.6], [tx + 0.65, wallY + 4.4]];
+  paper(c, S, spire);
+  hatch(c, S, pathCm(S, spire), { box: bboxOf(spire), gap: 0.06, angle: 0.4, tone: (xx) => (xx > tx ? 0.85 : 0.3), cross: 2, seed: 78 });
+  outline(c, S, spire, 0.035);
+  line(c, S, [[tx, wallY + 6.6], [tx, wallY + 7.1]], 0.03);
+  line(c, S, [[tx - 0.18, wallY + 6.9], [tx + 0.18, wallY + 6.9]], 0.03);
+  // the wall in front, with merlons and a gate
+  const wall: P[] = [[x0, wallY], [x1, wallY], [x1, wallY + 1.0], [x0, wallY + 1.0]];
+  paper(c, S, wall);
+  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.08, angle: 0, tone: () => 0.45, cross: 2, seed: 79 });
+  outline(c, S, wall, 0.04);
+  for (let mx = x0; mx < x1 - 0.2; mx += 0.5) c.fillRect(S.x(mx), S.y(wallY + 1.22), S.s(0.26), S.s(0.22));
+  const gx = (x0 + x1) / 2 + 2.2;
+  const gate: P[] = smooth([[gx - 0.45, wallY], [gx - 0.45, wallY + 0.6], [gx, wallY + 0.85], [gx + 0.45, wallY + 0.6], [gx + 0.45, wallY]], false, 5);
+  c.save();
+  c.fill(pathCm(S, gate));
+  c.restore();
+}
+
 /** the emblem's ink (right page) */
 export function drawDream(c: CanvasRenderingContext2D, S: Scale) {
   const D = DREAM;
@@ -117,10 +170,10 @@ export function drawDream(c: CanvasRenderingContext2D, S: Scale) {
   paper(c, S, cloud);
   hatch(c, S, pathCm(S, cloud), { box: bboxOf(cloud), gap: 0.075, angle: 0.15, tone: (x, y) => Math.max(0, 0.15 + 0.6 * (8.2 - y) / 1.6), cross: 0.65, seed: 3 });
   outline(c, S, cloud, 0.04, { seed: 4 });
-  // ---- the town below, small and far
-  drawTownView(c, S, { x0: -7.4, y0: -6.4, x1: 7.6, y1: -0.6 });
-  // a few fields and hills round it
-  for (let k = 0; k < 6; k++) line(c, S, smooth([[-8.5, -2.4 - k * 0.55], [-3, -2.0 - k * 0.6], [3, -2.3 - k * 0.55], [8.5, -1.9 - k * 0.6]], false, 8), 0.022);
+  // ---- the town below: its wall, its roofs and gables, the church tower, seen from outside the wall
+  townSkyline(c, S, -7.6, 7.8, -3.4);
+  // the ground in front of the wall
+  for (let k = 0; k < 7; k++) line(c, S, smooth([[-8.6, -4.4 - k * 0.5], [-3, -4.2 - k * 0.52], [3, -4.45 - k * 0.5], [8.6, -4.15 - k * 0.52]], false, 8), 0.02 + 0.004 * k);
   // ---- the horn of plenty: fluted, swelling, its mouth open toward the town
   const N = 60;
   const L: P[] = [], R: P[] = [];
@@ -247,7 +300,7 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
     c.globalAlpha = 0.45;
     c.filter = 'blur(10px)';
     c.beginPath();
-    c.ellipse(X(0.1), Y(-3.5), 6.8 * px, 2.4 * px, 0, 0, Math.PI * 2);
+    c.ellipse(X(0.1), Y(-1.2), 7.2 * px, 2.2 * px, 0, 0, Math.PI * 2);
     c.fill();
   }), GD.vermilion);
   const physic = washLayer(2 * D.r, 2 * D.r, maskFor(['flask', 'herb']), GD.verdigris);

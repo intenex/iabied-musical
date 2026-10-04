@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
-import { GdFigure, bandLook } from '../../../heroes/gd-figures.ts';
+import { GdFigure } from '../../../heroes/gd-figures.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
@@ -49,7 +49,7 @@ const RIVAL_H = 4.4;
 const BROTHER_AT: [number, number] = [6.0, -9.2];
 const BROTHER_H = 6.2;
 /** page turns: rivals → dream just before "With", dream → pack just before "I" */
-const TURN1_LEAD = 0.4;
+const TURN1_LEAD = 0.15;
 const TURN2_LEAD = 0.3;
 const TURN_D = 0.62;
 /** the dream's washes bloom over this long from "feed" and "cure" */
@@ -59,8 +59,12 @@ const BLOOM = 0.9;
 const R_A = { x: BROTHER_AT[0] - 0.6, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
 const R_B0 = { X: -6.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
 const R_B1 = { X: 5.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
-const D_A = { x: -3.0, y: 2.4, w: 36, wP: 21, tilt: 0.28 };
-const D_B = { x: -2.2, y: 2.4, w: 32, wP: 19, tilt: 0.3 };
+/** R3: back down to the brother at the plate's foot, the reader's note written in the margin under him */
+const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
+/** 9:16: R3 holds on the note (the brother just out of frame to the right) */
+const R_CP = { x: -4.8, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 0.6 };
+const D_A = { x: -4.2, y: 2.4, xP: 0, yP: 0.4, w: 36, wP: 21.5, tilt: 0.28 };
+const D_B = { x: -3.6, y: 2.4, xP: 0, yP: 0.0, w: 32.5, wP: 20, tilt: 0.3 };
 /** the pack shot: his furnace and dial with the brother standing beside them (right page) */
 const P_A = { x: 1.8, y: 1.6, w: 27, wP: 17, tilt: 0.6, lift: 1.4 };
 const P_B = { x: 2.4, y: 1.9, w: 24, wP: 15.5, tilt: 0.64, lift: 1.6 };
@@ -108,10 +112,12 @@ const section: CinemaSection = {
     brother.sing(T.if - 0.2, T.skillEnd);
     brother.pose(T.if - 0.1, 'point', 0.4, 'spring');
     brother.pose(T.somebody - 0.1, 'fist', 0.4, 'spring');
-    town.right.note(CH1.noteRivals, { x: -9.6, y: -11.9, w: 19.4, h: 2.4 }, { t0: T.worse - 0.1, t1: T.skill + 0.3, size: 0.8, lines: 2 });
+    town.left.note(CH1.noteRivals, { x: -10.2, y: -8.2, w: 10.6, h: 2.9 }, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
     // ---- D: the dream
     const dream = buildDream(book, 'dream');
-    dream.left.note(CH1.noteDream, { x: 0.4, y: 4.6, w: 9.6, h: 4.2 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.78, lines: 3 });
+    // (16:9: on the facing page by the gutter; 9:16, where the frame is the emblem's page: in its foot margin)
+    if (ctx.cin.portrait) dream.right.note(CH1.noteDream, { x: -9.4, y: -12.0, w: 18.8, h: 2.6 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.8, lines: 2, align: 'center' });
+    else dream.left.note(CH1.noteDream, { x: 2.4, y: 5.0, w: 8.0, h: 4.6 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.8, lines: 3 });
     // ---- P: the brother packed, his furnace; and the woodcut the leaf turns to at the end
     const pack = await buildPack(book, 'pack');
     schedulePack(pack, T);
@@ -148,7 +154,8 @@ const section: CinemaSection = {
     // ---- camera
     const P = cin.portrait;
     const aspect = cin.W / cin.H;
-    const shot = (page: typeof st.town.left, s: { x: number; y: number; w: number; wP: number; tilt: number; lift?: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
+    const shot = (page: typeof st.town.left, s: { x: number; y: number; xP?: number; yP?: number; w: number; wP: number; tilt: number; lift?: number }) =>
+      pageShot(page, P ? s.xP ?? s.x : s.x, P ? s.yP ?? s.y : s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
     const townShot = (s: typeof R_B0) => {
       const at = TownPlate.at(s.X);
       return shot(at.side < 0 ? st.town.left : st.town.right, { ...s, x: at.x });
@@ -156,7 +163,7 @@ const section: CinemaSection = {
     const spread = turnShot(book, P);
     const r1 = shot(st.town.left, R_A);
     // R2: across the lanes as the rivals rise, one on each word
-    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.half))), spread, minJerk(seg(t, T.half - 0.1, T.skill + 0.05)));
+    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.half))), shot(st.town.left, P ? R_CP : R_C), minJerk(seg(t, T.half - 0.05, T.skill + 0.25)));
     const dS = mixShot(shot(st.dream.right, D_A), shot(st.dream.right, D_B), minJerk(seg(t, st.turn1 + TURN_D, st.turn2)));
     const pS = mixShot(shot(st.pack.right, P_A), shot(st.pack.right, P_B), minJerk(seg(t, st.turn2 + TURN_D, st.turn3)));
     let s: Shot;
@@ -167,7 +174,9 @@ const section: CinemaSection = {
     else if (t < st.turn2 + TURN_D * 0.5) s = mixShot(dS, spread, minJerk(seg(t, st.turn2 - 0.45, st.turn2 + 0.05)));
     else if (t < st.turn3 - 0.55) s = mixShot(spread, pS, minJerk(seg(t, st.turn2 + TURN_D * 0.5, st.turn2 + TURN_D + 0.45)));
     else s = mixShot(pS, spread, minJerk(seg(t, st.turn3 - 0.55, st.turn3 + 0.05)));
-    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
+    // a deeper focus where a note must read across the frame (the rivals' margin, the dream's facing page)
+    const deep = Math.max(minJerk(seg(t, T.half - 0.2, T.skill)) * (t < st.turn1 + TURN_D ? 1 : 0), t > st.turn1 && t < st.turn2 ? 1 : 0);
+    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE * (1 - 0.7 * deep) });
     cin.grade.exposure = EXPOSURE;
     bookGrade(cin.grade);
     cin.scene.background = new THREE.Color('#0b0806');
@@ -185,9 +194,10 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // R: the banderole beside the singing brother, then over the sky of the town; D: over the emblem's motto;
     // P: over the pack spread's head
-    if (t < st.T.go + 0.6) return { ...BOOK, ...bandLook(ctx.cin, st.brother, { side: 'front' }) };
+    if (t < st.T.go + 0.6) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
     if (t < st.turn1 + TURN_D) return { ...BOOK, place: P ? 0.12 : 'high' };
-    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.1 : 'high' };
+    // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
+    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.36, width: P ? undefined : 0.6 };
     return { ...BOOK, place: P ? 0.1 : 'high' };
   },
 };

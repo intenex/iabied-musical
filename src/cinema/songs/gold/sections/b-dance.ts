@@ -2,12 +2,13 @@ import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { INKC } from '../../../heroes/gd-book.ts';
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, dropCap, gouge, rectPts, washPath, type P } from '../../../heroes/gd-print.ts';
 import { GdDeath, GdProcession } from '../../../heroes/gd-death.ts';
+import { GdDial, GdProtons } from '../../../heroes/gd-crucible.ts';
 import type { WalkerSpec } from '../../../heroes/gd-b-woodcut.ts';
 import { deathTimes, downbeats, type DeathTimes } from './b-time.ts';
 import type { SectionCtx } from '../../../song.ts';
 import type { Shot } from './b-cam.ts';
 import { GD } from '../palette.ts';
-import { DEATH1 } from '../copy.ts';
+import { DEATH1, DEATH2 } from '../copy.ts';
 
 /**
  * THE DANCE OF DEATH spread (builder B; death1, and death2's night version). The right page is a WOODCUT (relief
@@ -325,16 +326,33 @@ export interface Dance {
   death: GdDeath;
   proc: GdProcession;
   flap: { group: import('three').Group; set(open: number): void } | null;
+  /** death2's left page: the brother's dial at SO CLOSE beside the PROTONS slip at 82 */
+  dial?: GdDial;
+  protons?: GdProtons;
 }
+/** death2's left page: the chapter head and its text, then the dial and the slip (page cm) */
+export const DANCE2_LEFT = { dial: [-1.6, -3.4] as P, protons: [6.6, -4.4] as P };
 
 /** build the spread `name` in this book: the woodcut, Death, the procession; the left page for death1 (notebook) */
-export async function buildDance(book: GdBook, name: string, o: { walkers: WalkerSpec[]; night?: boolean; notebook?: boolean; start?: number }) {
+export async function buildDance(book: GdBook, name: string, o: { walkers: WalkerSpec[]; night?: boolean; notebook?: boolean; start?: number; spacing?: number }) {
   const s = book.spread(name, { px: 96 });
   s.right.draw((c, S) => drawDanceWoodcut(c, S, { night: o.night }));
   s.right.paint((c, S) => paintDanceWoodcut(c, S, { night: o.night }));
   s.right.text(DEATH1.head, { x: -8.9, y: 14.3, w: 17.8, h: 1.25 }, { caps: true, weight: 700, size: 0.78, id: 'gold/death/head' });
   s.right.text(DEATH1.plate, { x: -8.9, y: -12.55, w: 17.8, h: 0.7 }, { italic: true, size: 0.36, id: 'gold/death/plate' });
   let flap: Dance['flap'] = null;
+  let dial: GdDial | undefined, protons: GdProtons | undefined;
+  if (o.notebook === false) {
+    // death2: the chapter of the town, and the brother's dial (at SO CLOSE now) beside the slip that still says 82
+    s.left.draw((c, S) => {
+      setType(c, S, DEATH2.chapter, { x: -8.4, y: 14.0, w: 16.8, h: 1.0 }, { id: 'gold/death2/chapter', caps: true, weight: 640, size: 0.5, lines: 1 });
+      burin(c, S, dense([[-6, 12.75], [6, 12.75]]), 0.03, { taper: 0.3 });
+      dropCap(c, S, DEATH2.text[0], { x: -8.4, y: 12.2, s: 2.1 }, { id: 'gold/death2/initial' });
+      setType(c, S, DEATH2.text.slice(1), { x: -6.0, y: 12.25, w: 14.4, h: 3.2 }, { id: 'gold/death2/text', size: 0.42, align: 'left', valign: 'top', lineHeight: 1.18 });
+    });
+    dial = await GdDial.create({ book, page: s.left, x: DANCE2_LEFT.dial[0], y: DANCE2_LEFT.dial[1] });
+    protons = await GdProtons.create({ book, page: s.left, x: DANCE2_LEFT.protons[0], y: DANCE2_LEFT.protons[1], size: 0.85 });
+  }
   if (o.notebook ?? true) {
     s.left.draw((c, S) => drawDanceLeft(c, S));
     flap = book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), paint: (c, S) => {
@@ -349,9 +367,9 @@ export async function buildDance(book: GdBook, name: string, o: { walkers: Walke
       c.restore();
     } });
   }
-  const proc = await GdProcession.create({ book, page: s.right, ground: WOOD.GY, entry: WOOD.x0 + 0.3, grave: WOOD.GX0 + 0.55, walkers: o.walkers, spacing: WOOD.spacing, start: o.start ?? 1, depth: 6.5 });
+  const proc = await GdProcession.create({ book, page: s.right, ground: WOOD.GY, entry: WOOD.x0 + 0.3, grave: WOOD.GX0 + 0.55, walkers: o.walkers, spacing: o.spacing ?? WOOD.spacing, start: o.start ?? 1, depth: 6.5 });
   const death = await GdDeath.create({ book, page: s.right, x: WOOD.death[0], y: WOOD.death[1], facing: -1 });
-  return { left: s.left, right: s.right, death, proc, flap } as Dance;
+  return { left: s.left, right: s.right, death, proc, flap, dial, protons } as Dance;
 }
 
 /** death1's line (from the front): the brother third, so he steps down into the grave on the last "Death" */
@@ -393,4 +411,42 @@ export function turnTime(ctx: SectionCtx) {
 export function turnShot(book: GdBook, portrait: boolean): Shot {
   const f = book.framing('spread', portrait);
   return { pos: f.pos, target: f.target, fov: f.fov, focus: f.focus };
+}
+
+/** death2's line: the last racers, then the whole town in a chain dance, hand in hand (the sister among them) */
+export const DEATH2_WALKERS: WalkerSpec[] = [
+  { kind: 'alchemist', variant: 3 },
+  { kind: 'man', pose: 'chain' },
+  { kind: 'washer' },
+  { kind: 'woman', pose: 'chain' },
+  { kind: 'child', pose: 'chain' },
+  { kind: 'elder', pose: 'chain' },
+  { kind: 'sister', pose: 'chain' },
+  { kind: 'man', pose: 'chain' },
+  { kind: 'woman', pose: 'chain' },
+  { kind: 'child', pose: 'chain' },
+  { kind: 'man', pose: 'chain' },
+];
+/** death2: the line walks on steadily (the whole town) and moves up a place on each "Death" */
+export function scheduleDeath2(d: Dance, T: DeathTimes, beat: number) {
+  d.proc.march(T.there1 - 0.6, T.death1 - 0.2, 0.6);
+  d.proc.step(T.death1 - STEP_LEAD, STEP_DUR);
+  d.proc.march(T.death1End, T.death2 - 0.2, 0.6);
+  d.proc.step(T.death2 - STEP_LEAD, STEP_DUR);
+  d.proc.march(T.there3 - 0.3, T.death3 - 0.2, 0.6);
+  d.proc.step(T.death3 - STEP_LEAD, STEP_DUR);
+  d.death.dance(T.there1 - 0.5, T.death3End + 1.2, { step: beat * DANCE_STEP_BEATS, amp: 0.85 });
+  for (const td of [T.death1, T.death2, T.death3]) {
+    d.death.pose(td - 0.25, BECKON, 0.35);
+    d.death.pose(td + 0.9, { armN: 0.3, head: 0 }, 0.5);
+  }
+  // the dial already at SO CLOSE, a hair further as she sings "hope"; the slip stays at 82
+  d.dial?.set(-1e9, 4.0);
+  d.dial?.creep(T.only - 0.2, T.hopeEnd + 0.4, 4.3);
+}
+/** the leaf turns from ch2's map to death2's night woodcut on the last downbeat before death2's first word */
+export function turnTime2(ctx: SectionCtx) {
+  const T = deathTimes(ctx, 'death2');
+  const db = downbeats(ctx, T.there1 - 1.6, T.there1);
+  return (db[db.length - 1] ?? T.there1 - 0.5) - 0.05;
 }

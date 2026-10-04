@@ -1,16 +1,136 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
+import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { DEATH2 } from '../copy.ts';
+import { chorusTimes, deathTimes, beatAt, type DeathTimes } from './b-time.ts';
+import { pageShot, mixShot, type Shot } from './b-cam.ts';
+import { buildRoad, type Road } from './b-road.ts';
+import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, DANCE2_LEFT, WOOD, type Dance } from './b-dance.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * DEATH2 · 110.55–123.10 · "There is no winner but Death" again (builder B; docs/storyboard-15.md › DEATH2).
+ * The leaf turns from ch2's map to the same woodcut BY NIGHT (a black sky cut with stars, a thin moon): the line
+ * walking into the grave is the whole town now, hand in hand in Death's chain dance (the washing-woman with her
+ * baby, the neighbours, a child, an elder, the sister herself), behind the last of the racers. The King's rule:
+ * one fails, the whole town dies.
+ *
+ *   N1 NIGHT    section start → ≈116.8   "There is no winner but Death" ×2   out of the turn onto the plate; the
+ *               camera walks back along the line (the town), then forward to the grave; the line moves up a place
+ *               on each "Death"; the reader's note under the plate on the 2nd: "☞ The King's rule: one fails, the
+ *               whole town dies."
+ *   N2 DIAL     ≈116.8 → ≈119.9          "You don't know how, you only hope"   across to the facing page: his HOW
+ *               GOLD IT LOOKS dial at SO CLOSE (a hair further on "hope") beside the PROTONS slip still at 82; the
+ *               note on "only": "☞ Hope moved the dial. Nothing moved the 82."
+ *   N3 GRAVE    ≈119.9 → 123.10          "There is no winner but Death"   back to Death at the grave, the last of the
+ *               town going down; Death holds up the hourglass, its sand run out
+ *
+ * Words: copy.ts › DEATH2. Times: b-time.ts (deathTimes). Spreads: b-road.ts (the map the leaf turns from),
+ * b-dance.ts (the night woodcut). Edit map: EDIT.md › B.
+ */
+
+// ---------------------------------------------------------------- tweakables (page cm, s, rad)
+/** N1: out of the turn onto the plate, back along the line to the town, forward to the grave */
+const N1_A = { x: -0.4, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
+const N1_B = { x: -5.6, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
+const N1_C = { x: 1.0, y: -2.6, w: 22, wP: 14, tilt: 0.42, lift: 1.2 };
+/** N2: the dial and the slip on the left page */
+const N2 = { x: (DANCE2_LEFT.dial[0] + DANCE2_LEFT.protons[0]) / 2 - 0.6, y: DANCE2_LEFT.dial[1] - 0.4, w: 27, wP: 14.5, tilt: 0.4 };
+const N2P = { x: DANCE2_LEFT.dial[0] + 1.6, y: DANCE2_LEFT.dial[1] - 2.0 };
+/** N3: Death at the grave */
+const N3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
+const N3_B = { x: 5.6, y: -0.6, w: 13.5, wP: 10, tilt: 0.42 };
+const GLIDE = 0.7;
+const FOV = 24;
+const APERTURE = 0.035;
+/** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
+const EXPOSURE = 1.04;
+const EXPOSURE_LEFT = 0.72;
+
+interface St {
+  T: DeathTimes;
+  book: GdBook;
+  road: Road;
+  d: Dance;
+  turn: number;
+  n2: number;
+  n3: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = deathTimes(ctx, 'death2');
+    const book = await GdBook.create(ctx.cin, { at: 0.6 });
+    ctx.group.add(book.group);
+    // the map first (the leaf turns from it), then the night woodcut
+    const road = await buildRoad(book, 'road', { portrait: ctx.cin.portrait });
+    const CT = chorusTimes(ctx, 'ch2');
+    road.dial.set(-1e9, 4.32);
+    void CT;
+    const d = await buildDance(book, 'dance2', { walkers: DEATH2_WALKERS, night: true, notebook: false, start: 0, spacing: 2.6 });
+    scheduleDeath2(d, T, beatAt(ctx, T.there1));
+    const turn = turnTime2(ctx);
+    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR }]);
+    d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
+    d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
+    ST.set(ctx, { T, book, road, d, turn, n2: T.you - 0.35, n3: T.there3 - 0.35 });
   },
-  lyrics: () => ({ ...BOOK }),
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, book, d } = st;
+    const t = sub.t;
+    const { cin } = ctx;
+    book.update(t);
+    st.road.update(t, { walk: () => 1, vision: 1 });
+    d.death.update(t);
+    d.proc.update(t);
+    d.dial?.update(t);
+    d.protons?.update(t);
+    // ---- camera
+    const P = cin.portrait;
+    const aspect = cin.W / cin.H;
+    const shot = (page: typeof d.right, s: { x: number; y: number; w: number; wP: number; tilt: number; lift?: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
+    const land = st.turn + TURN_DUR;
+    const n1 = mixShot(
+      mixShot(mixShot(turnShot(book, P), shot(d.right, N1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, land + 0.9))), shot(d.right, N1_B), minJerk(seg(t, land + 0.9, T.death1 + 0.6))),
+      shot(d.right, N1_C),
+      minJerk(seg(t, T.there2 - 0.2, st.n2 - 0.2)),
+    );
+    const n2 = P ? shot(d.left, { ...N2, ...N2P }) : shot(d.left, N2);
+    const n3 = mixShot(shot(d.right, N3_A), shot(d.right, N3_B), minJerk(seg(t, st.n3, T.death3End + 0.8)));
+    let s: Shot;
+    let left = 0;
+    if (t < st.n2) s = n1;
+    else if (t < st.n3) {
+      left = minJerk(seg(t, st.n2, st.n2 + GLIDE));
+      s = mixShot(n1, n2, left);
+    } else {
+      left = 1 - minJerk(seg(t, st.n3, st.n3 + GLIDE));
+      s = mixShot(n2, n3, 1 - left);
+    }
+    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
+    cin.grade.exposure = EXPOSURE + (EXPOSURE_LEFT - EXPOSURE) * left;
+    bookGrade(cin.grade);
+    cin.scene.background = new THREE.Color('#0b0806');
+    void WOOD;
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && t < st.turn + TURN_DUR + 0.9 ? 0.25 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...BOOK };
+    // over the night sky; over the facing page's chapter text by the dial (its names are at its top: lyric low
+    // under it); beside Death's skull at the end
+    if (t >= st.n3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
+    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.12 : 'high' };
+    return { ...BOOK, place: P ? 0.16 : 'high' };
+  },
 };
 export default section;

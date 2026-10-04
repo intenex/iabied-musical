@@ -1,16 +1,141 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
+import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { chorusTimes, deathTimes, beatAt, type ChorusTimes } from './b-time.ts';
+import { pageShot, mixShot, type Shot } from './b-cam.ts';
+import { buildRoad, at, ROAD, type Road } from './b-road.ts';
+import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, type Dance } from './b-dance.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * CH2 · 97.22–110.55 · the chorus again, later (builder B; docs/storyboard-15.md › CH2). The brother is on the road
+ * now. One spread, a hand-coloured map (b-road.ts): THE ROADES TO THE KINGS CITIE.
+ *
+ *   M1 ROAD     97.22 → ≈100.3   "If I don't go, then someone will!"   the camera walks with him out of "our Towne"
+ *   M2 RIVALS   ≈100.3 → ≈103.4  "Somebody worse, with half my skill!"   across the gutter: on every other town's
+ *               road an alchemist walks too, nearer the city; the reader's note in the map's sky on "worse":
+ *               "☞ Every town sends one. Every one says the same."
+ *   M3 DREAM    ≈103.4 → ≈106.5  "With the gold we'll feed the hungry, we'll cure every ill"   back to the cloud-shaped
+ *               slip pasted over the map, "his Dreame": it lifts on "feed" to show the dream's emblem in miniature
+ *   M4 DIAL     ≈106.5 → 110.55  "I have to go first! I have to go still!"   in the map's corner, where a compass rose
+ *               would be, his HOW GOLD IT LOOKS dial creeps on to SO CLOSE ("first") and past it ("still"); the
+ *               PROTONS slip beside it still says 82; on the last downbeat the leaf turns to death2's night woodcut
+ *
+ * Words: copy.ts › CH2. Times: b-time.ts (chorusTimes). Spread: b-road.ts. Edit map: EDIT.md › B.
+ */
+
+// ---------------------------------------------------------------- tweakables (spread cm X, page cm y, s, rad)
+/** when each walker sets out (a word), and how long its stretch takes */
+const WALK: { word: keyof ChorusTimes | 'start'; dur: number }[] = [
+  { word: 'start', dur: 9.0 },
+  { word: 'someone', dur: 5.5 },
+  { word: 'will', dur: 6.0 },
+  { word: 'somebody', dur: 5.0 },
+  { word: 'worse', dur: 5.5 },
+];
+/** the vision slip lifts on "feed" over this long */
+const VISION_OPEN = 0.8;
+/** the dial: where ch1 left it, SO CLOSE on "first", a hair past on "still" */
+const DIAL = { from: 3.7, first: 4.0, still: 4.32 };
+/** the camera (spread X; page y; w = cm across the frame's width, wP in 9:16) */
+const M2 = { X: 7.0, y: 6.4, w: 25, wP: 15, tilt: 0.7, lift: 1.4 };
+const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y - 0.3, w: 17, wP: 11, tilt: 0.5, lift: 0.4 };
+const M4 = { X: ROAD.dial[0] - 3.2, y: ROAD.dial[1] - 0.6, w: 21, wP: 13.5, tilt: 0.5, lift: 0.3 };
+const M4P = { X: ROAD.dial[0], y: ROAD.dial[1] - 0.4 };
+const FOLLOW = { w: 17, wP: 11, tilt: 0.85, lift: 2.2, ahead: 1.6 };
+const GLIDE = 0.75;
+const FOV = 24;
+const APERTURE = 0.03;
+const EXPOSURE = 0.88;
+
+interface St {
+  T: ChorusTimes;
+  book: GdBook;
+  road: Road;
+  dance: Dance;
+  turn: number;
+  m2: number;
+  m3: number;
+  m4: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = chorusTimes(ctx, 'ch2');
+    const book = await GdBook.create(ctx.cin, { at: 0.6 });
+    ctx.group.add(book.group);
+    const road = await buildRoad(book, 'road', { portrait: ctx.cin.portrait, note: [T.worse - 0.1, T.skill + 0.3] });
+    road.dial.set(-1e9, DIAL.from);
+    road.dial.creep(T.first - 0.3, T.first + 0.8, DIAL.first);
+    road.dial.creep(T.still - 0.2, T.stillEnd + 0.4, DIAL.still);
+    road.brother.fig.sing(T.if - 0.2, T.stillEnd);
+    road.brother.fig.pose(T.i - 0.15, 'boast', 0.4, 'spring');
+    // and the woodcut the leaf turns to at the end (death2's, by night, with the whole town in the line)
+    const dance = await buildDance(book, 'dance2', { walkers: DEATH2_WALKERS, night: true, notebook: false, start: 0, spacing: 2.6 });
+    const DT = deathTimes(ctx, 'death2');
+    scheduleDeath2(dance, DT, beatAt(ctx, DT.there1));
+    const turn = turnTime2(ctx);
+    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR }]);
+    ST.set(ctx, { T, book, road, dance, turn, m2: T.somebody - 0.45, m3: T.with - 0.4, m4: T.i - 0.45 });
   },
-  lyrics: () => ({ ...BOOK }),
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, book, road } = st;
+    const t = sub.t;
+    const { cin } = ctx;
+    book.update(t);
+    const start = ctx.clock.T(ctx.clock.section.bar);
+    road.update(t, {
+      walk: (i) => {
+        const w = WALK[i] ?? WALK[0];
+        const t0 = w.word === 'start' ? start : T[w.word];
+        return seg(t, t0, t0 + w.dur);
+      },
+      vision: minJerk(seg(t, T.feed - 0.15, T.feed - 0.15 + VISION_OPEN)),
+    });
+    st.dance.death.update(t);
+    st.dance.proc.update(t);
+    st.dance.dial?.update(t);
+    st.dance.protons?.update(t);
+    // ---- camera
+    const P = cin.portrait;
+    const aspect = cin.W / cin.H;
+    const spreadShot = (s: { X: number; y: number; w: number; wP: number; tilt: number; lift?: number }) => {
+      const a = at(s.X);
+      return pageShot(a.side < 0 ? road.left : road.right, a.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
+    };
+    // M1 walks with him: the camera's target is just ahead of him on his road
+    const bp = road.brother.group.position, bo = road.brother.origin;
+    const m1 = pageShot(road.left, bo[0] + bp.x + FOLLOW.ahead * 0.8, bo[1] + bp.y + FOLLOW.ahead * 0.3, { w: P ? FOLLOW.wP : FOLLOW.w, tilt: FOLLOW.tilt, fov: FOV, aspect, lift: FOLLOW.lift, yaw: -0.15 });
+    const m2 = spreadShot(M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
+    const spread = turnShot(book, P);
+    let s: Shot;
+    if (t < st.m2) s = m1;
+    else if (t < st.m3) s = mixShot(m1, m2, minJerk(seg(t, st.m2, st.m2 + GLIDE + 0.3)));
+    else if (t < st.m4) s = mixShot(m2, m3, minJerk(seg(t, st.m3, st.m3 + GLIDE)));
+    else if (t < st.turn - 0.5) s = mixShot(m3, m4, minJerk(seg(t, st.m4, st.m4 + GLIDE)));
+    else s = mixShot(m4, spread, minJerk(seg(t, st.turn - 0.5, st.turn + 0.05)));
+    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
+    cin.grade.exposure = EXPOSURE;
+    bookGrade(cin.grade);
+    cin.scene.background = new THREE.Color('#0b0806');
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && t > st.turn - 0.5 ? 0.25 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...BOOK };
+    // over the map's sky while he walks; low while the note is written in the sky over the rivals; low by the
+    // dream slip and the dial (whose names are at its top)
+    if (t < st.m2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high' };
+    return { ...BOOK, place: P ? 0.86 : 'low' };
+  },
 };
 export default section;

@@ -1,0 +1,405 @@
+import * as THREE from 'three';
+import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, type P } from '../../../heroes/gd-print.ts';
+import { GdDial, GdProtons } from '../../../heroes/gd-crucible.ts';
+import { GdFigure } from '../../../heroes/gd-figures.ts';
+import { drawDream } from './b-dream.ts';
+import { GD } from '../palette.ts';
+import { CH2 } from '../copy.ts';
+
+/**
+ * THE ROADS TO THE KING'S CITY (builder B; ch2). A hand-coloured engraved map across the spread, the period's own
+ * kind (a strapwork title cartouche, a scale of leagues, molehill hills, little tree-forests, a river, towns as
+ * clusters of roofs round a church): roads run from every town to the King's walled city. The brother walks his
+ * road out of "our Towne" (gd-c's figure on a slit along the road), and on the other roads the other towns'
+ * alchemists walk too: a race. A cloud-shaped slip pasted over the map lifts to show his dream in miniature (the
+ * emblem again). Where a map would have its compass rose, his HOW GOLD IT LOOKS dial: he steers by it, and it creeps
+ * on to SO CLOSE; the PROTONS slip beside it still reads 82.
+ *
+ *   const r = await buildRoad(book, 'road', { portrait })   r.brother, r.rivals, r.dial, r.protons, r.vision, r.left, r.right
+ *   r.update(t, { walk: (i) => 0..1 })                        walkers along their roads (0 at home … 1 as far as they get)
+ *   ROAD (spread cm: X −22…22, gutter 0; left page x = X + 11, right page x = X − 11)
+ * Words: copy.ts › CH2 (SETUP).
+ */
+
+const G = 11;
+/** spread X → page side + page x */
+export const at = (X: number) => (X < 0 ? { side: -1 as const, x: X + G } : { side: 1 as const, x: X - G });
+const shiftS = (S: Scale, dx: number): Scale => ({ ...S, x: (x: number) => S.x(x + dx) });
+
+export const ROAD = {
+  plate: { x0: -20.2, x1: 20.2, y0: -12.2, y1: 12.6 },
+  capital: [13.6, 5.0] as P,
+  home: [-15.4, -6.6] as P,
+  /** the dial in the map's corner (spread cm), the PROTONS slip beside it */
+  dial: [14.0, -6.2] as P,
+  protons: [5.6, -7.6] as P,
+  /** the vision slip (spread cm centre, size) */
+  vision: { X: -12.8, Y: 5.6, w: 7.4, h: 5.0 },
+  /** the reader's note, written in the open sky of the map over the rivals' roads (spread cm box) */
+  note: { x0: 0.6, y0: 10.0, x1: 12.0, y1: 12.0 },
+};
+
+/** the other towns (spread cm) */
+const TOWNS: P[] = [[-11.5, 8.0], [-3.2, 9.6], [-5.6, -0.6], [3.0, 7.4], [2.6, -2.2], [-1.4, -8.6], [8.4, 8.4]];
+/** a road from a town to the city: a gentle curve (spread cm) */
+function roadPts(a: P, b: P, bend: number): P[] {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l = Math.hypot(dx, dy) || 1;
+  const c: P = [mx - (dy / l) * bend, my + (dx / l) * bend];
+  const out: P[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40;
+    out.push([(1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * c[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * c[1] + u * u * b[1]]);
+  }
+  return out;
+}
+const HOME_ROAD = roadPts(ROAD.home, ROAD.capital, 2.4);
+/** the bounds of the shires (spread cm; drawn dotted, coloured along their edges) */
+const BOUNDS: P[][] = [
+  smooth([[-20, -2.2], [-14, -3.4], [-9, -1.6], [-7.5, 3.6], [-8.6, 9.0], [-7.0, 12.5]], false, 10),
+  smooth([[-7.6, 3.4], [-2.0, 5.6], [4.0, 5.0], [7.0, 7.8], [9.0, 12.5]], false, 10),
+  smooth([[-9.0, -1.8], [-4.0, -4.6], [2.0, -4.4], [6.0, -2.4], [9.5, -3.6], [20, -3.2]], false, 10),
+];
+const ROADS = TOWNS.map((t, i) => roadPts(t, ROAD.capital, (i % 2 ? 1 : -1) * (1.0 + 0.4 * i)));
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+function dense(pts: P[], n = 16): P[] {
+  if (pts.length >= n) return pts;
+  const out: P[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const m = Math.ceil(n / (pts.length - 1));
+    for (let k = 0; k < m; k++) {
+      const u = k / m;
+      out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+const line = (c: CanvasRenderingContext2D, S: Scale, pts: P[], w: number) => burin(c, S, dense(pts), w, { taper: 0.2 });
+function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(pathCm(S, pts));
+  c.restore();
+}
+/** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
+function clearOf(X: number, Y: number, pad = 0.6) {
+  const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
+  if (d < 5.4 + pad) return false;
+  if (Math.abs(X - ROAD.protons[0]) < 2.6 + pad && Math.abs(Y - (ROAD.protons[1] - 1.45)) < 3.0 + pad) return false;
+  if (X < -9.5 + pad && Y > 9.0 - pad) return false;
+  if (Math.hypot(X - ROAD.capital[0], Y - ROAD.capital[1]) < 4.2 + pad) return false;
+  const V = ROAD.vision;
+  if (Math.abs(X - V.X) < V.w / 2 + pad && Math.abs(Y - V.Y) < V.h / 2 + pad) return false;
+  const N = ROAD.note;
+  if (X > N.x0 - pad && X < N.x1 + pad && Y > N.y0 - pad && Y < N.y1 + pad) return false;
+  return true;
+}
+
+/** a town: a cluster of little gabled roofs round a church spire */
+function town(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: number, seed: number) {
+  for (let i = 0; i < 7; i++) {
+    const a = hash(seed + i) * Math.PI * 2, r = (0.3 + 0.6 * hash(seed * 3 + i)) * k;
+    const x = X + Math.cos(a) * r, y = Y + Math.sin(a) * r * 0.6;
+    const w = 0.42 * k, h = 0.34 * k;
+    const house: P[] = [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h], [x, y + h + w * 0.55], [x - w / 2, y + h]];
+    paper(c, S, house);
+    hatch(c, S, pathCm(S, house), { box: bboxOf(house), gap: 0.05, angle: 1.57, tone: () => 0.35, cross: 2, third: 2 });
+    outline(c, S, house, 0.035);
+    const roof: P[] = [[x, y + h + w * 0.55], [x + w / 2, y + h], [x + w / 2 + 0.06, y + h - 0.03], [x + 0.03, y + h + w * 0.6]];
+    c.fill(pathCm(S, roof));
+  }
+  const tw: P[] = [[X - 0.12 * k, Y + 0.1], [X + 0.12 * k, Y + 0.1], [X + 0.12 * k, Y + 0.9 * k], [X, Y + 1.35 * k], [X - 0.12 * k, Y + 0.9 * k]];
+  paper(c, S, tw);
+  hatch(c, S, pathCm(S, tw), { box: bboxOf(tw), gap: 0.045, angle: 1.57, tone: (x) => (x > X ? 0.8 : 0.2), cross: 2, third: 2 });
+  outline(c, S, tw, 0.035);
+  line(c, S, [[X, Y + 1.35 * k], [X, Y + 1.6 * k]], 0.03);
+}
+/** the King's city: walls round a hill, towers, the keep with its banner */
+function city(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number) {
+  const hill: P[] = smooth([[X - 4.0, Y - 2.2], [X - 2.4, Y - 0.6], [X, Y - 0.1], [X + 2.4, Y - 0.6], [X + 4.0, Y - 2.2]], false, 8);
+  line(c, S, hill, 0.05);
+  hatch(c, S, pathCm(S, [...hill, [X + 4.0, Y - 2.4], [X - 4.0, Y - 2.4]]), { box: { x0: X - 4, y0: Y - 2.4, x1: X + 4, y1: Y }, gap: 0.09, angle: 0.3, tone: (x) => 0.2 + 0.4 * Math.max(0, (x - X) / 4), cross: 2, third: 2 });
+  const wall: P[] = rectPts(X - 3.0, Y - 0.6, X + 3.0, Y + 0.4);
+  paper(c, S, wall);
+  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.07, angle: 1.57, tone: (x) => 0.2 + 0.5 * ((x - X + 3) / 6), cross: 2, third: 2 });
+  outline(c, S, wall, 0.035);
+  for (let i = 0; i < 16; i++) c.fillRect(S.x(X - 3.0 + i * 0.38), S.y(Y + 0.62), S.s(0.2), S.s(0.2));
+  for (const [tx, h] of [[-2.6, 2.2], [-1.0, 3.1], [0.8, 4.0], [2.5, 2.5]] as [number, number][]) {
+    const t: P[] = rectPts(X + tx - 0.36, Y + 0.3, X + tx + 0.36, Y + h);
+    paper(c, S, t);
+    hatch(c, S, pathCm(S, t), { box: bboxOf(t), gap: 0.06, angle: 1.57, tone: (x) => (x > X + tx ? 0.7 : 0.15), cross: 2, third: 2 });
+    outline(c, S, t, 0.03);
+    const roof: P[] = [[X + tx - 0.48, Y + h], [X + tx, Y + h + 1.0], [X + tx + 0.48, Y + h]];
+    paper(c, S, roof);
+    hatch(c, S, pathCm(S, roof), { box: bboxOf(roof), gap: 0.055, angle: 0.8, tone: () => 0.6, cross: 2, third: 2 });
+    outline(c, S, roof, 0.03);
+  }
+  // the King's banner on the tallest
+  line(c, S, [[X + 0.8, Y + 5.0], [X + 0.8, Y + 6.1]], 0.03);
+  const flag: P[] = smooth([[X + 0.82, Y + 6.05], [X + 1.7, Y + 5.95], [X + 2.3, Y + 6.05], [X + 1.8, Y + 5.75], [X + 2.2, Y + 5.45], [X + 1.4, Y + 5.55], [X + 0.82, Y + 5.55]], true, 3);
+  paper(c, S, flag);
+  outline(c, S, flag, 0.025);
+}
+function molehill(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: number) {
+  const pts: P[] = smooth([[X - 0.9 * k, Y], [X - 0.3 * k, Y + 0.55 * k], [X + 0.2 * k, Y + 0.62 * k], [X + 0.9 * k, Y]], false, 6);
+  line(c, S, pts, 0.045);
+  // the shaded slope away from the light: close strokes down the right side
+  for (let i = 0; i < 8; i++) line(c, S, [[X + (0.02 + i * 0.1) * k, Y + 0.58 * k - i * 0.075 * k], [X + (0.14 + i * 0.1) * k, Y + 0.03]], 0.022);
+  // its shadow on the ground
+  line(c, S, [[X + 0.3 * k, Y - 0.06], [X + 1.3 * k, Y - 0.06]], 0.02);
+}
+function tree(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: number) {
+  line(c, S, [[X, Y], [X, Y + 0.4 * k]], 0.02);
+  const crown = ellipsePts(X, Y + 0.62 * k, 0.26 * k, 0.32 * k, 14);
+  paper(c, S, crown);
+  hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: 0.05, angle: 0.7, tone: (x) => (x > X ? 0.75 : 0.25), cross: 2, third: 2 });
+  outline(c, S, crown, 0.02);
+}
+
+/** the map's ink, in spread cm (draw it through shiftS onto each page) */
+export function drawMap(c: CanvasRenderingContext2D, S: Scale) {
+  const R = ROAD.plate;
+  c.lineCap = c.lineJoin = 'round';
+  // the graduated border: a heavy rule, a band of alternating black and white degrees, a hairline
+  c.save();
+  c.strokeStyle = c.fillStyle;
+  c.lineWidth = S.s(0.08);
+  c.strokeRect(S.x(R.x0), S.y(R.y1), S.s(R.x1 - R.x0), S.s(R.y1 - R.y0));
+  c.lineWidth = S.s(0.025);
+  c.strokeRect(S.x(R.x0 + 0.35), S.y(R.y1 - 0.35), S.s(R.x1 - R.x0 - 0.7), S.s(R.y1 - R.y0 - 0.7));
+  c.restore();
+  for (let x = R.x0 + 0.35, i = 0; x < R.x1 - 0.35; x += 1.0, i++) if (i % 2 === 0) {
+    c.fillRect(S.x(x), S.y(R.y1 - 0.05), S.s(Math.min(1.0, R.x1 - 0.35 - x)), S.s(0.3));
+    c.fillRect(S.x(x), S.y(R.y0 + 0.35), S.s(Math.min(1.0, R.x1 - 0.35 - x)), S.s(0.3));
+  }
+  // the river: from the top left, down across the map
+  const river = smooth([[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 0.8], [9, -0.9], [14, -1.6], [20, -3.0]], false, 10);
+  for (const off of [-0.22, 0.22]) line(c, S, river.map(([x, y]) => [x, y + off] as P), 0.05);
+  for (let k = 0; k < 4; k++) line(c, S, river.map(([x, y]) => [x, y - 0.13 + k * 0.085] as P), 0.012);
+  // roads (double lines), every town's to the city
+  for (const r of [HOME_ROAD, ...ROADS]) {
+    for (const off of [-0.09, 0.09]) {
+      const pts = r.map(([x, y], i) => {
+        const a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)];
+        const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+        return [x - (dy / l) * off, y + (dx / l) * off] as P;
+      });
+      // a road on a map: a dotted double line
+      for (let i = 0; i + 2 < pts.length; i += 2) line(c, S, [pts[i], pts[i + 1]], 0.032);
+    }
+  }
+  // hills and woods, scattered where the map is open
+  for (let i = 0; i < 150; i++) {
+    const X = R.x0 + 1 + hash(i * 1.3) * (R.x1 - R.x0 - 2), Y = R.y0 + 1 + hash(i * 2.9) * (R.y1 - R.y0 - 2);
+    if (!clearOf(X, Y, 1.0)) continue;
+    if (Math.abs(Y - 2.2) < 1.5 && Math.abs(X) < 20) continue;
+    if (TOWNS.some(([tx, ty]) => Math.hypot(X - tx, Y - ty) < 1.8) || Math.hypot(X - ROAD.home[0], Y - ROAD.home[1]) < 2.4) continue;
+    if (i % 3) molehill(c, S, X, Y, 1.0 + 0.5 * hash(i));
+    else for (let k = 0; k < 6; k++) tree(c, S, X + (k % 3) * 0.5 - 0.5, Y + Math.floor(k / 3) * 0.42 + (k % 2) * 0.12, 0.95);
+  }
+  // the bounds of the shires: dotted lines (each hand-coloured along its edge in the paint)
+  for (const b of BOUNDS) for (let i = 0; i + 1 < b.length; i += 2) line(c, S, [b[i], b[i + 1]], 0.035);
+  // strip fields by the towns: little patches ruled in different directions
+  for (const [X, Y] of [...TOWNS, ROAD.home]) {
+    for (let f = 0; f < 4; f++) {
+      const fx = X + (f % 2 ? 1.3 : -1.5) + (hash(X + f) - 0.5) * 0.6, fy = Y - 1.1 - Math.floor(f / 2) * 0.9;
+      if (!clearOf(fx, fy, 0.4)) continue;
+      const fp: P[] = [[fx - 0.6, fy - 0.35], [fx + 0.6, fy - 0.3], [fx + 0.55, fy + 0.35], [fx - 0.62, fy + 0.3]];
+      outline(c, S, fp, 0.018);
+      hatch(c, S, pathCm(S, fp), { box: bboxOf(fp), gap: 0.09, angle: f % 2 ? 1.4 : 0.2, tone: () => 0.35, cross: 2, third: 2 });
+    }
+  }
+  // the towns, home, and the city
+  TOWNS.forEach(([X, Y], i) => town(c, S, X, Y, 1.4, 10 + i * 7));
+  town(c, S, ROAD.home[0], ROAD.home[1], 1.9, 3);
+  city(c, S, ROAD.capital[0], ROAD.capital[1]);
+  setType(c, S, CH2.capital, { x: ROAD.capital[0] - 3.4, y: ROAD.capital[1] - 2.5, w: 6.8, h: 0.7 }, { id: 'gold/road/capital', caps: true, size: 0.4, weight: 640, tracking: 0.16 });
+  setType(c, S, CH2.home, { x: ROAD.home[0] - 2.6, y: ROAD.home[1] - 0.6, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
+  // the title cartouche: a strapwork frame
+  const T: P[] = rectPts(-19.4, 9.4, -9.6, 11.8);
+  paper(c, S, T);
+  outline(c, S, T, 0.05);
+  outline(c, S, rectPts(-19.2, 9.6, -9.8, 11.6), 0.015);
+  for (const sx of [-19.4, -9.6]) {
+    const curl: P[] = smooth([[sx, 11.0], [sx + (sx < -10 ? -0.6 : 0.6), 11.4], [sx + (sx < -10 ? -0.8 : 0.8), 10.6], [sx + (sx < -10 ? -0.3 : 0.3), 10.2]], false, 6);
+    line(c, S, curl, 0.04);
+  }
+  setType(c, S, CH2.mapTitle, { x: -19.0, y: 11.4, w: 9.0, h: 1.0 }, { id: 'gold/road/title', caps: true, weight: 700, size: 0.5, lines: 1, tracking: 0.08 });
+  setType(c, S, CH2.mapSub, { x: -19.0, y: 10.35, w: 9.0, h: 0.75 }, { id: 'gold/road/sub', italic: true, size: 0.34, lines: 1 });
+  // the scale of leagues
+  const sx0 = -19.0, sy = -11.0;
+  for (let i = 0; i < 6; i++) if (i % 2 === 0) c.fillRect(S.x(sx0 + i * 0.8), S.y(sy + 0.12), S.s(0.8), S.s(0.12));
+  outline(c, S, rectPts(sx0, sy, sx0 + 4.8, sy + 0.12), 0.015);
+  setType(c, S, CH2.scale, { x: sx0, y: sy + 0.8, w: 4.8, h: 0.6 }, { id: 'gold/road/scale', italic: true, size: 0.3, lines: 1 });
+}
+
+/** the map's hand-colour: green country, the river blue, the city's roofs red, home warm */
+export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
+  const R = ROAD.plate;
+  washPath(c, S, rectPts(R.x0 + 0.5, R.y0 + 0.5, R.x1 - 0.5, R.y1 - 0.5), GD.verdigris, { alpha: 0.2, stray: 0.3, seed: 1 });
+  // the shires' bounds coloured in bands along their edges (the period's way of colouring a map)
+  const bandCols = [GD.vermilion, GD.ochre, GD.azurite];
+  BOUNDS.forEach((b, i) => {
+    const band: P[] = [...b.map(([x, y]) => [x, y + 0.35] as P), ...b.slice().reverse().map(([x, y]) => [x, y - 0.35] as P)];
+    washPath(c, S, band, bandCols[i % 3], { alpha: 0.45, stray: 0.12, seed: 20 + i });
+  });
+  const river = smooth([[-20, 3.6], [-15, 2.2], [-9, 3.4], [-4, 1.6], [0.5, 3.0], [5, 0.8], [9, -0.9], [14, -1.6], [20, -3.0]], false, 10);
+  const band: P[] = [...river.map(([x, y]) => [x, y + 0.32] as P), ...river.slice().reverse().map(([x, y]) => [x, y - 0.32] as P)];
+  washPath(c, S, band, GD.azurite, { alpha: 0.55, stray: 0.08, seed: 2 });
+  washPath(c, S, ellipsePts(ROAD.capital[0], ROAD.capital[1] + 1.4, 3.2, 2.6, 24), GD.vermilion, { alpha: 0.3, stray: 0.2, seed: 3 });
+  washPath(c, S, ellipsePts(ROAD.home[0], ROAD.home[1] + 0.6, 1.6, 1.1, 18), GD.ochre, { alpha: 0.5, stray: 0.15, seed: 4 });
+  washPath(c, S, rectPts(-19.4, 9.4, -9.6, 11.8), GD.ochre, { alpha: 0.3, stray: 0.1, seed: 5 });
+}
+
+/** a walker on a road (a gd-c figure gliding along a slit cut on the road), in page cm on its page */
+export interface Traveller {
+  fig: GdFigure;
+  group: THREE.Group;
+  /** the stretch, relative to its start (page cm), and that start on the page */
+  path: P[];
+  origin: P;
+  page: GdPage;
+}
+
+export interface Road {
+  left: GdPage;
+  right: GdPage;
+  brother: Traveller;
+  rivals: Traveller[];
+  dial: GdDial;
+  protons: GdProtons;
+  vision: { group: THREE.Group; set(open: number): void };
+  /** walk: per walker (0 brother, 1… rivals), 0 at the start of its stretch … 1 at its end */
+  update(t: number, o: { walk: (i: number) => number; vision: number }): void;
+}
+
+/** a stretch of road (spread cm, u0..u1 of the road) as page-local points on one page */
+function stretch(road: P[], u0: number, u1: number): { side: -1 | 1; pts: P[] } {
+  const i0 = Math.round(u0 * (road.length - 1)), i1 = Math.round(u1 * (road.length - 1));
+  const pts = road.slice(i0, i1 + 1);
+  const side = at(pts[0][0]).side;
+  return { side, pts: pts.filter(([X]) => at(X).side === side && Math.abs(X) > 0.8).map(([X, Y]) => [at(X).x, Y] as P) };
+}
+
+export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boolean; note?: [number, number] } = {}): Promise<Road> {
+  const s = book.spread(name);
+  // the reader's note in the map's sky over the rivals' roads (written between o.note's times)
+  {
+    const N = ROAD.note;
+    const na = at((N.x0 + N.x1) / 2);
+    (na.side < 0 ? s.left : s.right).note(CH2.noteRoads, { x: at(N.x0).x, y: N.y1, w: N.x1 - N.x0, h: N.y1 - N.y0 }, { t0: o.note?.[0] ?? -1e9, t1: o.note?.[1] ?? -1e9 + 1, size: 0.66, lines: 2 });
+  }
+  for (const page of [s.left, s.right]) {
+    const dx = page.side < 0 ? -G : G;
+    page.draw((c, S) => drawMap(c, shiftS(S, -dx)));
+    page.paint((c, S) => paintMap(c, shiftS(S, -dx)));
+  }
+  s.left.plate({ x0: ROAD.plate.x0 + G - 0.3, y0: ROAD.plate.y0 - 0.3, x1: 11.6, y1: ROAD.plate.y1 + 0.3 });
+  s.right.plate({ x0: -11.6, y0: ROAD.plate.y0 - 0.3, x1: ROAD.plate.x1 - G + 0.3, y1: ROAD.plate.y1 + 0.3 });
+  // the vision: a cloud-shaped slip pasted over the map; under it, the dream emblem in miniature
+  const V = ROAD.vision;
+  const va = at(V.X);
+  const vpage = va.side < 0 ? s.left : s.right;
+  const k = 0.27;
+  vpage.draw((c, S) => {
+    const SS: Scale = { ...S, x: (x: number) => S.x(va.x + x * k), y: (y: number) => S.y(V.Y - 0.2 + (y - 2.0) * k), s: (d: number) => S.s(d * k) };
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fillRect(S.x(va.x - V.w / 2), S.y(V.Y + V.h / 2), S.s(V.w), S.s(V.h));
+    c.restore();
+    c.fillStyle = '#ff0000';
+    drawDream(c, SS);
+  });
+  vpage.paint((c, S) => {
+    washPath(c, S, ellipsePts(va.x, V.Y - 0.2, 2.2, 2.2, 32), GD.ochre, { alpha: 0.4, stray: 0.1, seed: 9 });
+    washPath(c, S, ellipsePts(va.x + 0.5, V.Y - 0.6, 0.9, 0.7, 16), GD.vermilion, { alpha: 0.35, stray: 0.1, seed: 10 });
+  });
+  const vision = book.flap(vpage, {
+    x: va.x,
+    y: V.Y,
+    w: V.w,
+    h: V.h,
+    hinge: 'top',
+    draw: (c, S) => {
+      // a cloud with a ribbon: "his Dreame"
+      const cloud: P[] = [];
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const r = 1 + 0.14 * Math.abs(Math.sin(a * 5));
+        cloud.push([Math.cos(a) * 3.1 * r, Math.sin(a) * 1.9 * r]);
+      }
+      hatch(c, S, pathCm(S, cloud), { box: bboxOf(cloud), gap: 0.07, angle: 0.1, tone: (x, y) => Math.max(0, 0.12 + 0.55 * (-y / 2)), cross: 0.7, seed: 21 });
+      outline(c, S, cloud, 0.045, { seed: 22 });
+      for (let i = 0; i < 18; i++) {
+        const a = -Math.PI * 0.05 - (i / 17) * Math.PI * 0.9;
+        line(c, S, [[Math.cos(a) * 3.8, Math.sin(a) * 2.4 + 0.2], [Math.cos(a) * 3.5, Math.sin(a) * 2.2 + 0.2]], 0.02);
+      }
+      setType(c, S, CH2.vision, { x: -2.6, y: 0.55, w: 5.2, h: 1.1 }, { id: 'gold/road/vision', italic: true, size: 0.6, lines: 1 });
+    },
+    back: (c, S) => {
+      c.globalAlpha = 0.15;
+      outline(c, S, rectPts(-V.w / 2 + 0.2, -V.h / 2 + 0.2, V.w / 2 - 0.2, V.h / 2 - 0.2), 0.03);
+    },
+  });
+  // the dial in the map's corner, and the PROTONS slip beside it
+  const da = at(ROAD.dial[0]);
+  const dial = await GdDial.create({ book, page: da.side < 0 ? s.left : s.right, x: da.x, y: ROAD.dial[1] });
+  const pa = at(ROAD.protons[0]);
+  const protons = await GdProtons.create({ book, page: pa.side < 0 ? s.left : s.right, x: pa.x, y: ROAD.protons[1], size: 0.9 });
+  // the walkers: gd-c's figures on slits along their roads
+  const mkWalker = (role: 'brother' | 'alchemist', variant: number, road: P[], u0: number, u1: number, h: number): Traveller => {
+    const st = stretch(road, u0, u1);
+    const page = st.side < 0 ? s.left : s.right;
+    // the slit: a fine dark cut along the road's middle
+    page.draw((c, S) => burin(c, S, dense(st.pts), 0.035, { taper: 0.05 }));
+    const fig = new GdFigure({ role, variant, height: h, facing: st.pts[st.pts.length - 1][0] > st.pts[0][0] ? 1 : -1 });
+    const mount = page.mount(st.pts[0][0], st.pts[0][1]);
+    const group = new THREE.Group();
+    mount.add(group);
+    group.add(fig.group);
+    fig.group.rotation.z = -0.4;
+    book.adopt(fig.group);
+    return { fig, group, page, origin: st.pts[0], path: st.pts.map(([x, y]) => [x - st.pts[0][0], y - st.pts[0][1]] as P) };
+  };
+  const brother = mkWalker('brother', 1, HOME_ROAD, 0.04, 0.34, 3.8);
+  const rivals = [
+    mkWalker('alchemist', 0, ROADS[4], 0.18, 0.6, 3.5),
+    mkWalker('alchemist', 2, ROADS[3], 0.2, 0.66, 3.5),
+    mkWalker('alchemist', 3, ROADS[6], 0.05, 0.5, 3.5),
+    mkWalker('alchemist', 1, ROADS[0], 0.12, 0.42, 3.5),
+  ];
+  void o;
+  return {
+    left: s.left,
+    right: s.right,
+    brother,
+    rivals,
+    dial,
+    protons,
+    vision,
+    update(t, u) {
+      [brother, ...rivals].forEach((w, i) => {
+        const f = Math.max(0, Math.min(1, u.walk(i)));
+        const n = w.path.length - 1;
+        const x = f * n, j = Math.min(n - 1, Math.floor(x)), r = x - j;
+        const a = w.path[j], b = w.path[Math.min(n, j + 1)];
+        w.group.position.set(a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, 0);
+        // a paper walker rocks on its tab as it's pushed along
+        w.group.rotation.z = 0.05 * Math.sin(t * 8 + i) * (f > 0 && f < 1 ? 1 : 0);
+        w.fig.update(t);
+      });
+      vision.set(u.vision);
+      dial.update(t);
+      protons.update(t);
+    },
+  };
+}
