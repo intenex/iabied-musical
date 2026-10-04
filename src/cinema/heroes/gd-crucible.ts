@@ -57,13 +57,16 @@ import { bookPart, printInto, paintInto, inkLayer, washLayer, engraveRender, typ
  *   dial.creep(t0, t1, to) a slow, steady creep (the chorus's "still")
  *   dial.flip(t0, t1, o?)  the disc lifts off the page on its thread and turns over (righting itself as a hand
  *                          would): its back reads SHARED.dial.back (GD_CRUCIBLE.safeBack on the twin) and its thread
- *                          hangs loose from the hole, tied to nothing. o.lift (cm, default 2.4); dial.unflip(t0, t1)
+ *                          hangs loose from the hole, tied to nothing. o.lift (cm, default 2.4); o.rest: true lays it
+ *                          back down on the page face down (the back's caption up, the thread trailing out across the
+ *                          page); dial.unflip(t0, t1)
  *   dial.reading(t) → v ;  dial.angleOf(v) → rad (the pointer from 12 o'clock, clockwise +)
  *   dial.at(name) → THREE.Vector2 (page cm)  'center' | 'pointer' (at the last update) | 'title' | 'stop0'…'stop4'
  *   dial.anchor(name) → THREE.Vector3 (dial-local cm; also 'knot', 'back') ; dial.update(t)
  *
  *   // the PROTONS wheel in its window (E's 82 → 79 click; the final's gutter)
- *   const p = await GdProtons.create({ book, page?, x?, y?, size? (default 1) })
+ *   const p = await GdProtons.create({ book, page?, x?, y?, size? (default 1), nucleus? (default true: the engraved
+ *                          82-ball nucleus and its caption under the window; false leaves them off) })
  *   p.group                at the window's centre; the slip is PROTONS_CARD.w × .h × size (cm)
  *   p.set(t, n)            the wheel shows n from t (82 from the start)
  *   p.click(t0, to = 79, step = 0.32)   from t0 the wheel clicks one number at a time to `to`, one click every
@@ -141,9 +144,10 @@ export class GdDial {
   /** the reading's turn (about z) */
   readonly disc = new THREE.Group();
   private tail!: THREE.Mesh;
+  private tailLie!: THREE.Mesh;
   private shadow!: THREE.Mesh;
   private keys: Key[] = [];
-  private flips: { t0: number; t1: number; dir: 1 | -1; lift: number }[] = [];
+  private flips: { t0: number; t1: number; dir: 1 | -1; lift: number; rest: boolean }[] = [];
   private lastV = 0;
   private on: On;
 
@@ -356,25 +360,27 @@ export class GdDial {
       tl.castShadow = true;
       this.disc.add(tl);
     }
-    // the loose thread out of the back (drawn when the disc is over): it hangs, frayed, tied to nothing
-    const loose = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, -DIAL.discThick),
-      new THREE.Vector3(0.06, -0.15, -0.35),
-      new THREE.Vector3(-0.08, -0.25, -0.9),
-      new THREE.Vector3(0.1, -0.2, -1.5),
-      new THREE.Vector3(0.18, -0.05, -1.9),
-    ]);
-    this.tail = new THREE.Mesh(new THREE.TubeGeometry(loose, 48, 0.022, 6, false), tm);
-    this.tail.castShadow = true;
-    this.tail.visible = false;
-    this.disc.add(this.tail);
-    // the frayed end: three short strands
-    for (let k = 0; k < 3; k++) {
-      const e = loose.getPoint(1);
-      const fc = new THREE.CatmullRomCurve3([e, e.clone().add(new THREE.Vector3(0.05 * (k - 1), 0.04 + 0.03 * k, -0.12)), e.clone().add(new THREE.Vector3(0.12 * (k - 1), 0.08, -0.2))]);
-      const f = new THREE.Mesh(new THREE.TubeGeometry(fc, 8, 0.008, 4, false), tm);
-      this.tail.add(f);
-    }
+    // the loose thread out of the hole in the back (drawn when the disc is over): it runs across the back to the
+    // rim and falls over it, frayed, tied to nothing. (Turned over, the disc's local +z points down to the page.)
+    const t0 = -DIAL.discThick - 0.012;
+    const across = [new THREE.Vector3(0, 0, t0), new THREE.Vector3(0.7, -0.25, t0 - 0.02), new THREE.Vector3(1.8, -0.75, t0 - 0.025), new THREE.Vector3(2.8, -1.15, t0 - 0.02), new THREE.Vector3(3.15, -1.28, t0 + 0.05)];
+    const hang = new THREE.CatmullRomCurve3([...across, new THREE.Vector3(3.32, -1.33, 0.45), new THREE.Vector3(3.42, -1.36, 1.15), new THREE.Vector3(3.5, -1.3, 1.85)]);
+    const lie = new THREE.CatmullRomCurve3([...across, new THREE.Vector3(3.36, -1.36, 0.06), new THREE.Vector3(4.2, -1.75, 0.075), new THREE.Vector3(5.1, -1.95, 0.075), new THREE.Vector3(5.9, -1.7, 0.075)]);
+    const tailOf = (curve: THREE.CatmullRomCurve3) => {
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.022, 6, false), tm);
+      m.castShadow = true;
+      m.visible = false;
+      const e = curve.getPoint(1), d = curve.getTangent(1);
+      for (let k = 0; k < 3; k++) {
+        const side = new THREE.Vector3(-d.y, d.x, 0).multiplyScalar(0.06 * (k - 1));
+        const fc = new THREE.CatmullRomCurve3([e, e.clone().addScaledVector(d, 0.1).add(side), e.clone().addScaledVector(d, 0.2).add(side.clone().multiplyScalar(2))]);
+        m.add(new THREE.Mesh(new THREE.TubeGeometry(fc, 8, 0.008, 4, false), tm));
+      }
+      this.disc.add(m);
+      return m;
+    };
+    this.tail = tailOf(hang);
+    this.tailLie = tailOf(lie);
   }
 
   /** the engraved emblem under the pivot: a little crucible over its fire (gold); a balance (the twin) */
@@ -451,13 +457,13 @@ export class GdDial {
     };
     return this.turn(t0, t1, to, { ease, settle: 0 });
   }
-  flip(t0: number, t1: number, o: { lift?: number } = {}) {
-    this.flips.push({ t0, t1, dir: 1, lift: o.lift ?? 2.4 });
+  flip(t0: number, t1: number, o: { lift?: number; rest?: boolean } = {}) {
+    this.flips.push({ t0, t1, dir: 1, lift: o.lift ?? 2.4, rest: !!o.rest });
     this.flips.sort((a, b) => a.t0 - b.t0);
     return this;
   }
   unflip(t0: number, t1: number) {
-    this.flips.push({ t0, t1, dir: -1, lift: 2.4 });
+    this.flips.push({ t0, t1, dir: -1, lift: 2.4, rest: false });
     this.flips.sort((a, b) => a.t0 - b.t0);
     return this;
   }
@@ -482,27 +488,31 @@ export class GdDial {
   }
 
   private flipAt(t: number) {
-    let f = 0, lift = 2.4;
+    let f = 0, lift = 2.4, rest = false;
     for (const k of this.flips) {
       if (t < k.t0) break;
       const u = minJerk(seg(t, k.t0, k.t1));
       f = k.dir > 0 ? f + (1 - f) * u : f * (1 - u);
       lift = k.lift;
+      rest = k.rest;
     }
-    return { f, lift };
+    return { f, lift, rest };
   }
 
   update(t: number) {
     const v = this.reading(t);
     this.lastV = v;
-    const { f, lift } = this.flipAt(t);
-    // lifting, a hand rights the disc (pointer back to 12 o'clock) and turns it over about the page's y axis
-    const up = Math.sin(Math.min(1, f * 1.3) * Math.PI * 0.5);
+    const { f, lift, rest } = this.flipAt(t);
+    // lifting, a hand rights the disc (pointer back to 12 o'clock) and turns it over about the page's y axis; with
+    // rest it is laid back down on the page face down, its back up, the loose thread trailing out across the page
+    const up = rest ? Math.sin(Math.PI * f) : Math.sin(Math.min(1, f * 1.3) * Math.PI * 0.5);
+    const down = rest && f > 0.9 ? 1 : 0;
     this.disc.rotation.z = -this.angleOf(v) * (1 - minJerk(seg(f, 0, 0.6)));
-    this.flipper.position.set(0, -0.4 * up, DIAL.gap + DIAL.discThick + lift * up + (this.on.page ? 0 : 0.02));
-    this.flipper.rotation.y = Math.PI * minJerk(seg(f, 0.2, 0.95));
+    this.flipper.position.set(0, -0.4 * up, DIAL.gap + DIAL.discThick + lift * Math.max(0, up) + (this.on.page ? 0 : 0.02));
+    this.flipper.rotation.y = Math.PI * minJerk(seg(f, 0.2, rest ? 0.8 : 0.95));
     this.flipper.rotation.x = 0.12 * Math.sin(Math.PI * seg(f, 0.2, 0.95));
-    this.tail.visible = f > 0.35;
+    this.tail.visible = f > 0.35 && down < 0.5;
+    this.tailLie.visible = down >= 0.5;
     this.shadow.scale.setScalar(1 + 0.5 * up);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.42 * (1 - 0.75 * up);
   }
@@ -564,13 +574,15 @@ export class GdProtons {
   private clicks: { t0: number; to: number; step: number }[] = [];
   private on: On;
 
-  private constructor(o: On & { size?: number }) {
+  private nucleusOn: boolean;
+  private constructor(o: On & { size?: number; nucleus?: boolean }) {
     this.on = o;
+    this.nucleusOn = o.nucleus ?? true;
     this.size = o.size ?? 1.0;
     this.group = mountOn(o, 0);
   }
 
-  static async create(o: On & { size?: number }) {
+  static async create(o: On & { size?: number; nucleus?: boolean }) {
     await fontsReady();
     const p = new GdProtons(o);
     p.build();
@@ -607,8 +619,8 @@ export class GdProtons {
       drawFitted(c, fitText(c, SHARED.protons.label, { x: P(-C.w / 2 + 0.3, 0)[0], y: P(0, top - 0.3)[1], w: (C.w - 0.6) * PPU, h: (top - 0.3 - C.win.y - C.win.h / 2 - 0.22) * PPU }, { id: 'gold/crucible/protons-label', family: 'Fraunces', weight: 800, maxSize: PPU * 0.5, minSize: PPU * 0.1, upper: true, tracking: 0.22, align: 'center', maxLines: 1, padding: 2 }));
       drawFitted(c, fitText(c, SHARED.protons.caption, { x: P(-C.w / 2 + 0.3, 0)[0], y: P(0, C.win.y - C.win.h / 2 - 0.32)[1], w: (C.w - 0.6) * PPU, h: 0.62 * PPU }, { id: 'gold/crucible/protons-caption', family: 'Fraunces', weight: 600, italic: true, maxSize: PPU * 0.42, minSize: PPU * 0.1, align: 'center', maxLines: 1, padding: 2 }));
       // an engraved nucleus under the caption: 82 stippled protons in a clump (the thing no fire can change)
-      nucleus(c, P(0, bot + 1.55), 0.82 * PPU, 82);
-      drawFitted(c, fitText(c, GD_CRUCIBLE.nucleus, { x: P(-C.w / 2 + 0.4, 0)[0], y: P(0, bot + 0.62)[1], w: (C.w - 0.8) * PPU, h: 0.4 * PPU }, { id: 'gold/crucible/protons-nucleus', family: 'Fraunces', weight: 500, italic: true, maxSize: PPU * 0.3, minSize: PPU * 0.08, align: 'center', maxLines: 1, padding: 1 }));
+      if (this.nucleusOn) nucleus(c, P(0, bot + 1.55), 0.82 * PPU, 82);
+      if (this.nucleusOn) drawFitted(c, fitText(c, GD_CRUCIBLE.nucleus, { x: P(-C.w / 2 + 0.4, 0)[0], y: P(0, bot + 0.62)[1], w: (C.w - 0.8) * PPU, h: 0.4 * PPU }, { id: 'gold/crucible/protons-nucleus', family: 'Fraunces', weight: 500, italic: true, maxSize: PPU * 0.3, minSize: PPU * 0.08, align: 'center', maxLines: 1, padding: 1 }));
       w.save();
       w.scale(0.5, 0.5);
       w.globalAlpha = 0.22;

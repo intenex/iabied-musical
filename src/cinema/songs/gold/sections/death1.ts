@@ -1,16 +1,138 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
+import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { DEATH1 } from '../copy.ts';
+import { deathTimes, beatAt, type DeathTimes } from './b-time.ts';
+import { pageShot, mixShot, type Shot } from './b-cam.ts';
+import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, NOTEBOOK, DEATH1_WALKERS, type Dance } from './b-dance.ts';
+import { buildPack, schedulePack, type Pack } from './b-pack.ts';
+import { chorusTimes } from './b-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * DEATH1 · ≈58.95–71.44 · "There is no winner but Death" (builder B; docs/storyboard-15.md › DEATH1).
+ * The sister answers her brother with the period's own image: THE DAUNCE OF DEATH, a woodcut (cruder and bolder
+ * than the book's engravings). The racers walk a slot cut in the page toward the King's capital; the road ends
+ * at an open grave under a signpost TO THE KING'S PRIZE, where Death, crowned with the victor's laurel, dances and
+ * beckons with his hourglass. On each "Death" the line moves up a place and the man at its head steps down into
+ * the earth (the brother is third: he goes in on the last). Between, the brother's own notebook: RECIPES FOR GOLD.
+ *
+ *   W1 WOODCUT   section start → ≈65.2   "There is no winner but Death" ×2   the plate, the camera settling in on
+ *                the grave; a racer goes in on each "Death"; the reader's note under the plate on the 2nd:
+ *                "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies."
+ *   W2 NOTEBOOK  ≈65.2 → ≈68.45          "You don't know how, you only hope"   a glide across the gutter to the left
+ *                page: the notebook's cover lifts on "how" (its leaves are empty), "hope" writes itself in it on
+ *                "hope", and the note "☞ No recipe. Only hope." on "only"
+ *   W3 DEATH     ≈68.45 → 71.44          "There is no winner but Death"   back across to Death at the grave, closer;
+ *                the brother steps down into the earth on "Death"; Death raises the hourglass
+ *
+ * Words: copy.ts › DEATH1. Times: b-time.ts (deathTimes). Spread: b-dance.ts. Edit map: EDIT.md › B.
+ */
+
+// ---------------------------------------------------------------- tweakables (page cm, s, rad)
+// (the leaf's turn from the brother's PACK spread to the woodcut: b-dance.ts › turnTime, TURN_DUR)
+/** the notebook's cover lifts on "how" over this long */
+const FLAP_OPEN = 0.75;
+/** shot boundaries (glides across the spread), as offsets from the words */
+const GLIDE = 0.65;
+/** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
+const W1_A = { x: -0.2, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
+const W1_B = { x: 1.2, y: -2.6, w: 23, wP: 15, tilt: 0.36 };
+const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 1.6, w: 25, wP: 18.5, tilt: 0.3 };
+const W3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
+const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
+const FOV = 24;
+const APERTURE = 0.035;
+/** exposure: the woodcut, and the notebook on the brighter left page (nearer the candle) */
+const EXPOSURE = 1.0;
+const EXPOSURE_LEFT = 0.86;
+
+interface St {
+  T: DeathTimes;
+  book: GdBook;
+  d: Dance;
+  p: Pack;
+  turn: number;
+  w2: number;
+  w3: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = deathTimes(ctx, 'death1');
+    const book = await GdBook.create(ctx.cin, { at: 0.55 });
+    ctx.group.add(book.group);
+    // the brother's spread first (the leaf turns from it), then the woodcut
+    const p = await buildPack(book, 'pack');
+    schedulePack(p, chorusTimes(ctx, 'ch1'));
+    const d = await buildDance(book, 'dance', { walkers: DEATH1_WALKERS, start: 0 });
+    scheduleDeath1(d, T, beatAt(ctx, T.there1));
+    const turn = turnTime(ctx);
+    book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR }]);
+    // the reader's notes
+    d.right.note(DEATH1.noteRace, { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: 0.5, lines: 2 });
+    // the brother's title, written long ago at the head of his notebook's first leaf
+    d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
+    d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y - 1.4, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
+    d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 2.2, w: 16.8, h: 1.4 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
+    ST.set(ctx, { T, book, d, p, turn, w2: T.you - 0.35, w3: T.there3 - 0.35 });
   },
-  lyrics: () => ({ ...BOOK }),
+  prepare(ctx, t) {
+    const st = ST.get(ctx);
+    if (st && t < st.turn + TURN_DUR + 0.1) st.p.rig.prepare(t);
+  },
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, book, d } = st;
+    const t = sub.t;
+    const { cin } = ctx;
+    book.update(t);
+    d.death.update(t);
+    d.proc.update(t);
+    st.p.rig.update(t);
+    st.p.brother.update(t);
+    d.flap?.set(minJerk(seg(t, T.how - 0.1, T.how - 0.1 + FLAP_OPEN)));
+    // ---- camera
+    const P = cin.portrait;
+    const aspect = cin.W / cin.H;
+    const shot = (page: typeof d.right, s: { x: number; y: number; w: number; wP: number; tilt: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect });
+    // out of the turn: from the spread (the leaf landing) down onto the woodcut
+    const w1 = mixShot(mixShot(turnShot(book, P), shot(d.right, W1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, st.turn + TURN_DUR + 1.0))), shot(d.right, W1_B), minJerk(seg(t, st.turn + TURN_DUR + 1.0, st.w2)));
+    const w2 = shot(d.left, W2);
+    const w3 = mixShot(shot(d.right, W3_A), shot(d.right, W3_B), minJerk(seg(t, st.w3, T.death3End + 0.8)));
+    let s: Shot;
+    let left = 0;
+    if (t < st.w2) s = w1;
+    else if (t < st.w3) {
+      left = minJerk(seg(t, st.w2, st.w2 + GLIDE));
+      s = mixShot(w1, w2, left);
+    } else {
+      left = 1 - minJerk(seg(t, st.w3, st.w3 + GLIDE));
+      s = mixShot(w2, w3, 1 - left);
+    }
+    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
+    cin.grade.exposure = EXPOSURE + (EXPOSURE_LEFT - EXPOSURE) * left;
+    bookGrade(cin.grade);
+    cin.scene.background = new THREE.Color('#0b0806');
+  },
+  // a short shutter while the leaf turns and the camera comes down onto the woodcut (no smear)
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && t < st.turn + TURN_DUR + 1.0 ? 0.25 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...BOOK };
+    // over the woodcut's sky (the procession and the grave are low); over the notebook's chapter text on the left
+    // page; beside Death's skull, over the sky on the left, at the end
+    if (t >= st.w3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
+    if (t >= st.w2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.84 : 'low' };
+    return { ...BOOK, place: P ? 0.16 : 'high' };
+  },
 };
 export default section;

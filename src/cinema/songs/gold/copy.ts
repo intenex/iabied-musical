@@ -189,6 +189,55 @@ export const GD_CRUCIBLE = {
   nucleus: 'the heart of an atom of lead',
 };
 
+/**
+ * CH1 · 45.64–58.95 (sections/ch1.ts; spreads in sections/b-rivals.ts, b-dream.ts, b-pack.ts). The brother: "If I
+ * don't go, then someone will! / Somebody worse, with half my skill! / With the gold we'll feed the hungry, we'll
+ * cure every ill / I have to go first! I have to go still!" (src: book, the parable: others will swoop in, worse and
+ * more selfish; never starve again, the kingdom's best doctors; Ch. 12: "if we don't build it, someone else will",
+ * the dreams of curing disease). SETUP.
+ */
+export const CH1 = {
+  /** RIVALS (≈45.6–51.9, gd-a's town plate): the reader's note on "skill" maps the parable to today */
+  noteRivals: '☞ Today: “If we don’t build it, someone worse will.”',
+  /** the plate's key, extended in a reader's hand: the rivals, numbered as they rise */
+  keyHead: 'The Rivals',
+  keyRows: ['6 · an alchemist', '7 · a worse one', '8 · worse still', '9 · half the skill'],
+  /** DREAM (≈51.9–55.2): an emblem, motto above, picture, verses below; flaps lift on "feed" and "cure" */
+  dreamMotto: 'WHAT THE GOLD WOULD BUY',
+  dreamVerse: 'Bread on every table, a physician at every bed: the Dream is fair, and fairly meant.',
+  noteDream: '☞ Today: “AI will cure every disease.”',
+  /** PACK (≈55.2–58.95): the chapter head over the brother, the plate's number over his furnace */
+  packChapter: 'CAP. IIII. HOW HE MADE READY.',
+  packPlate: 'PLATE XVIII',
+};
+
+/**
+ * DEATH1 · ≈58.95–71.44 (sections/death1.ts, spreads in sections/b-dance.ts). The sister: "There is no winner but
+ * Death" ×3 and "You don't know how, you only hope" (src: book, the parable: "There is no winner of this competition
+ * except Death!"; "you don't know how to turn lead into gold"). SETUP.
+ */
+export const DEATH1 = {
+  /** the woodcut's heading, set in letterpress over the plate (the period's own title for the image) */
+  head: 'THE DAUNCE OF DEATH',
+  /** the plate's number, set small under it */
+  plate: 'PLATE XIX',
+  /** the signpost at the grave's edge, pointing in (cut in the block, so it reads as part of the woodcut) */
+  sign: "TO THE KING'S PRIZE",
+  /** the left page: the chapter's head and its printed text (the parable, paraphrased in the book's voice) */
+  chapter: 'CAP. V. OF THE RACE.',
+  text: 'Then the young Alchemist made ready to go up to the King. But his Sister said: Thou knowest not how it is done, nor does any Alchemist in all the land. Run who will, there is but one Winner of this Race.',
+  /** the brother's notebook (a flap): its cover and, under it, its empty leaves */
+  bookTitle: 'RECIPES FOR GOLD',
+  bookOwner: 'his own hand',
+  /** the title he wrote at the head of the first leaf (hand-written, long ago) */
+  bookTitleHand: 'Recipes for Gold',
+  /** the one word written in the empty book, on "hope" */
+  bookHope: 'hope',
+  /** the reader's notes, written on the words (☞ = the pen's manicule) */
+  noteHope: '☞ No recipe. Only hope.',
+  noteRace: "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
+};
+
 // ============================================================== C · V2 (builder C)
 
 /**

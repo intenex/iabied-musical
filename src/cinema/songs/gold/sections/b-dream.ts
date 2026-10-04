@@ -1,0 +1,282 @@
+import * as THREE from 'three';
+import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
+import { mkCanvas } from '../../../heroes/gd-book.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, ruleOrn, bboxOf, type P } from '../../../heroes/gd-print.ts';
+import { washLayer } from '../../../heroes/gd-b-paper.ts';
+import { drawTownView } from './a-town.ts';
+import { GD } from '../palette.ts';
+import { CH1 } from '../copy.ts';
+
+/**
+ * THE DREAM (builder B; ch1's "With the gold we'll feed the hungry, we'll cure every ill"). An EMBLEM, the period's
+ * own form for an idea: a motto over a picture over a verse. In a round engraved medallion, a hand reaches out of
+ * the clouds holding a horn of plenty that pours loaves, fish, fruit and the physicians' flasks and herbs down over
+ * the little town. It is printed plain, and the colourist's washes bloom into it as he sings: the bread and fruit on
+ * "feed the hungry", the physic in green on "cure every ill" (the dream is good: it is drawn lovingly).
+ *
+ *   const dr = buildDream(book, 'dream')     in setup(); dr.right (the emblem), dr.left (its chapter head)
+ *   dr.update(t, { feed, cure })             feed / cure 0..1: the washes blooming in
+ *   DREAM (page cm): the medallion's centre and radius
+ * Words: copy.ts › CH1 (dreamMotto, dreamVerse).
+ */
+
+export const DREAM = { cx: 0, cy: 2.0, r: 8.4 };
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+function dense(pts: P[], n = 16): P[] {
+  if (pts.length >= n) return pts;
+  const out: P[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const m = Math.ceil(n / (pts.length - 1));
+    for (let k = 0; k < m; k++) {
+      const u = k / m;
+      out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+const line = (c: CanvasRenderingContext2D, S: Scale, pts: P[], w: number) => burin(c, S, dense(pts), w, { taper: 0.25 });
+function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(pathCm(S, pts));
+  c.restore();
+}
+
+/** the horn's centreline from its tip (in the hand) to its mouth, and its radius along it */
+const HORN = (u: number): P => {
+  const x = -6.2 + 5.6 * u + 1.3 * Math.sin(u * Math.PI);
+  const y = 8.2 - 3.4 * u + 1.7 * Math.sin(u * Math.PI * 0.9);
+  return [x, y];
+};
+const hornR = (u: number) => 0.14 + 1.45 * Math.pow(u, 1.3);
+
+/** what pours out of the horn: positions along the stream (cm), kinds */
+type Good = { x: number; y: number; kind: 'loaf' | 'round' | 'fish' | 'apple' | 'grapes' | 'flask' | 'herb'; a: number; s: number };
+function goods(): Good[] {
+  const out: Good[] = [];
+  const kinds: Good['kind'][] = ['loaf', 'apple', 'flask', 'round', 'fish', 'herb', 'grapes', 'loaf', 'flask', 'apple', 'round', 'herb', 'flask', 'loaf', 'apple', 'fish', 'flask', 'grapes', 'round', 'herb', 'loaf', 'flask', 'apple', 'round', 'grapes', 'herb'];
+  kinds.forEach((kind, i) => {
+    const u = (i + 0.5) / kinds.length;
+    // the stream falls from the mouth in a widening arc down and right over the town
+    const sx = 0.4 + u * 5.4 + (hash(i * 3.1) - 0.5) * 2.2 * (0.35 + u);
+    const sy = 3.4 - u * 5.4 - u * u * 0.8 + (hash(i * 7.7) - 0.5) * 1.1;
+    out.push({ x: sx, y: sy, kind, a: (hash(i * 1.9) - 0.5) * 1.6, s: 1.25 + 0.4 * hash(i * 5.3) - 0.3 * u });
+  });
+  return out;
+}
+const GOODS = goods();
+
+function goodShape(g: Good): P[] {
+  const { x, y, a, s } = g;
+  const rot = (pts: P[]): P[] => pts.map(([px, py]) => [x + (px * Math.cos(a) - py * Math.sin(a)) * s, y + (px * Math.sin(a) + py * Math.cos(a)) * s]);
+  switch (g.kind) {
+    case 'loaf':
+      return rot(ellipsePts(0, 0, 0.55, 0.28, 20));
+    case 'round':
+      return rot(ellipsePts(0, 0, 0.36, 0.33, 20));
+    case 'apple':
+      return rot(ellipsePts(0, 0, 0.24, 0.23, 16));
+    case 'grapes':
+      return rot(smooth([[0, 0.32], [0.26, 0.1], [0.12, -0.3], [-0.12, -0.3], [-0.26, 0.1]], true, 4));
+    case 'fish':
+      return rot(smooth([[-0.55, 0], [-0.1, 0.18], [0.35, 0.05], [0.55, 0.18], [0.5, -0.18], [0.35, -0.05], [-0.1, -0.18]], true, 3));
+    case 'flask':
+      return rot(smooth([[-0.06, 0.45], [0.06, 0.45], [0.07, 0.18], [0.28, 0.0], [0.26, -0.28], [0, -0.38], [-0.26, -0.28], [-0.28, 0.0], [-0.07, 0.18]], true, 3));
+    case 'herb':
+      return rot(smooth([[0, 0.45], [0.18, 0.1], [0.08, -0.4], [-0.08, -0.4], [-0.18, 0.1]], true, 3));
+  }
+}
+
+/** the emblem's ink (right page) */
+export function drawDream(c: CanvasRenderingContext2D, S: Scale) {
+  const D = DREAM;
+  c.lineCap = c.lineJoin = 'round';
+  const disc = ellipsePts(D.cx, D.cy, D.r, D.r, 160);
+  c.save();
+  c.clip(pathCm(S, disc));
+  // the sky: fine horizontal ruling, a glory of rays out of the cloud
+  hatch(c, S, pathCm(S, disc), { box: bboxOf(disc), gap: 0.085, angle: 0, tone: (x, y) => 0.18 + 0.22 * Math.max(0, (y - 2) / 8), cross: 2, third: 2, seed: 2 });
+  for (let i = 0; i < 26; i++) {
+    const ang = -1.15 + (i / 25) * 1.5;
+    const len = i % 2 ? 9.5 : 7.0;
+    line(c, S, [[-7.6 + Math.cos(ang) * 1.6, 8.6 + Math.sin(ang) * 1.6], [-7.6 + Math.cos(ang) * len, 8.6 + Math.sin(ang) * len]], i % 2 ? 0.025 : 0.05);
+  }
+  // the cloud the hand comes out of
+  const cloud: P[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const r = 1 + 0.16 * Math.abs(Math.sin(a * 4.5));
+    cloud.push([-7.8 + Math.cos(a) * 2.6 * r, 8.4 + Math.sin(a) * 1.3 * r]);
+  }
+  paper(c, S, cloud);
+  hatch(c, S, pathCm(S, cloud), { box: bboxOf(cloud), gap: 0.075, angle: 0.15, tone: (x, y) => Math.max(0, 0.15 + 0.6 * (8.2 - y) / 1.6), cross: 0.65, seed: 3 });
+  outline(c, S, cloud, 0.04, { seed: 4 });
+  // ---- the town below, small and far
+  drawTownView(c, S, { x0: -7.4, y0: -6.4, x1: 7.6, y1: -0.6 });
+  // a few fields and hills round it
+  for (let k = 0; k < 6; k++) line(c, S, smooth([[-8.5, -2.4 - k * 0.55], [-3, -2.0 - k * 0.6], [3, -2.3 - k * 0.55], [8.5, -1.9 - k * 0.6]], false, 8), 0.022);
+  // ---- the horn of plenty: fluted, swelling, its mouth open toward the town
+  const N = 60;
+  const L: P[] = [], R: P[] = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const p = HORN(u), q = HORN(Math.min(1, u + 0.01)), q0 = HORN(Math.max(0, u - 0.01));
+    const tx = q[0] - q0[0], ty = q[1] - q0[1], tl = Math.hypot(tx, ty) || 1;
+    const nx = -ty / tl, ny = tx / tl;
+    const r = hornR(u);
+    L.push([p[0] + nx * r, p[1] + ny * r]);
+    R.push([p[0] - nx * r, p[1] - ny * r]);
+  }
+  const horn: P[] = [...L, ...R.slice().reverse()];
+  paper(c, S, horn);
+  // flutes: lines spiralling round the horn, swelling on its shadow side
+  for (let f = 0; f < 9; f++) {
+    const pts: P[] = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const p = HORN(u), q = HORN(Math.min(1, u + 0.01)), q0 = HORN(Math.max(0, u - 0.01));
+      const tx = q[0] - q0[0], ty = q[1] - q0[1], tl = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tl, ny = tx / tl;
+      const ph = f / 9 * Math.PI * 2 + u * 7.0;
+      const k = Math.cos(ph);
+      if (Math.sin(ph) < -0.2) {
+        if (pts.length > 1) burin(c, S, pts.slice(), 0.03 + 0.03 * Math.max(0, -k), { taper: 0.2 });
+        pts.length = 0;
+        continue;
+      }
+      pts.push([p[0] + nx * hornR(u) * k, p[1] + ny * hornR(u) * k]);
+    }
+    if (pts.length > 1) burin(c, S, pts, 0.035, { taper: 0.2 });
+  }
+  hatch(c, S, pathCm(S, horn), { box: bboxOf(horn), gap: 0.08, angle: -0.6, tone: (x, y) => Math.max(0, 0.15 + 0.5 * ((x - y * 0.4) - (-6 - 8 * 0.4)) / 9) * 0.7, cross: 0.7, seed: 5 });
+  outline(c, S, horn, 0.05, { seed: 6 });
+  // the mouth: an open ellipse, dark inside
+  const m = HORN(1), m0 = HORN(0.98);
+  const ma = Math.atan2(m[1] - m0[1], m[0] - m0[0]);
+  const mouth = ellipsePts(m[0], m[1], 0.42, hornR(1) * 1.02, 36, ma);
+  paper(c, S, mouth);
+  hatch(c, S, pathCm(S, mouth), { box: bboxOf(mouth), gap: 0.05, angle: 0.9, tone: () => 0.95, cross: 0.6, seed: 7 });
+  outline(c, S, mouth, 0.045, { seed: 8 });
+  // ---- the hand out of the cloud, gripping the horn near its tip
+  const hp = HORN(0.06);
+  const sleeve: P[] = smooth([[-8.4, 9.4], [-7.0, 9.3], [hp[0] - 0.3, hp[1] + 0.7], [hp[0] - 0.7, hp[1] + 0.1], [-8.0, 8.4]], true, 5);
+  paper(c, S, sleeve);
+  hatch(c, S, pathCm(S, sleeve), { box: bboxOf(sleeve), gap: 0.07, angle: 1.0, tone: (x, y) => (y < 9.0 ? 0.65 : 0.3), cross: 0.6, seed: 9 });
+  outline(c, S, sleeve, 0.045, { seed: 10 });
+  const fist: P[] = smooth([[hp[0] - 0.55, hp[1] + 0.55], [hp[0] + 0.15, hp[1] + 0.6], [hp[0] + 0.4, hp[1] + 0.15], [hp[0] + 0.2, hp[1] - 0.45], [hp[0] - 0.4, hp[1] - 0.4], [hp[0] - 0.7, hp[1] + 0.05]], true, 5);
+  paper(c, S, fist);
+  stipple(c, S, pathCm(S, fist), { box: bboxOf(fist), gap: 0.05, r: 0.016, tone: (x, y) => Math.max(0, 0.15 + (x - hp[0]) * 0.5 + (hp[1] - y) * 0.4), seed: 11 });
+  outline(c, S, fist, 0.04, { seed: 12 });
+  for (let k = 0; k < 3; k++) line(c, S, [[hp[0] - 0.25 + k * 0.2, hp[1] + 0.45], [hp[0] - 0.15 + k * 0.22, hp[1] - 0.25]], 0.02);
+  // ---- the goods pouring out, each engraved: bread, fish, fruit, the physicians' flasks and herbs
+  for (const g of GOODS) {
+    const sh = goodShape(g);
+    paper(c, S, sh);
+    hatch(c, S, pathCm(S, sh), { box: bboxOf(sh), gap: 0.055, angle: g.a + 0.6, tone: (x, y) => Math.max(0, 0.1 + ((x - g.x) - (y - g.y)) * 0.9), cross: 0.65, seed: Math.round(g.x * 10) });
+    outline(c, S, sh, 0.035, { seed: Math.round(g.y * 10) });
+    if (g.kind === 'loaf') line(c, S, [[g.x - 0.15 * g.s, g.y + 0.12 * g.s], [g.x + 0.1 * g.s, g.y - 0.08 * g.s]], 0.02);
+    if (g.kind === 'round') {
+      line(c, S, [[g.x - 0.2 * g.s, g.y], [g.x + 0.2 * g.s, g.y]], 0.018);
+      line(c, S, [[g.x, g.y - 0.2 * g.s], [g.x, g.y + 0.2 * g.s]], 0.018);
+    }
+    if (g.kind === 'apple') line(c, S, [[g.x, g.y + 0.2 * g.s], [g.x + 0.06 * g.s, g.y + 0.36 * g.s]], 0.025);
+    if (g.kind === 'fish') c.beginPath(), c.arc(S.x(g.x + 0.3 * g.s * Math.cos(g.a)), S.y(g.y + 0.3 * g.s * Math.sin(g.a)), S.s(0.035), 0, Math.PI * 2), c.fill();
+  }
+  // motion: a few falling lines along the stream
+  for (let i = 0; i < 12; i++) {
+    const x = -0.8 + i * 0.5 + hash(i) * 0.3, y = 3.2 - i * 0.55;
+    line(c, S, [[x, y], [x - 0.15, y + 0.6]], 0.012);
+  }
+  c.restore();
+  // the medallion's frame: a heavy rule, a fillet and a ring of beads
+  for (const [r, w] of [[D.r, 0.09], [D.r + 0.32, 0.03], [D.r + 0.62, 0.05]] as [number, number][]) burin(c, S, ellipsePts(D.cx, D.cy, r, r, 180).concat([[D.cx + r, D.cy]]), w, { taper: 0 });
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2;
+    c.beginPath();
+    c.arc(S.x(D.cx + Math.cos(a) * (D.r + 0.47)), S.y(D.cy + Math.sin(a) * (D.r + 0.47)), S.s(0.06), 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+/** the masks of what the washes bloom into (in the medallion's box, 2·r square) */
+function maskFor(kinds: Good['kind'][], extra?: (c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number, s: number) => void) {
+  const D = DREAM;
+  const px = 40;
+  const W = Math.round(2 * D.r * px);
+  const [cv, c] = mkCanvas(W, W);
+  const X = (x: number) => (x - (D.cx - D.r)) * px, Y = (y: number) => (D.cy + D.r - y) * px;
+  c.fillStyle = '#fff';
+  c.filter = 'blur(2px)';
+  for (const g of GOODS) {
+    if (!kinds.includes(g.kind)) continue;
+    const sh = goodShape(g);
+    c.beginPath();
+    sh.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+    c.closePath();
+    c.fill();
+  }
+  extra?.(c, X, Y, px);
+  return cv;
+}
+
+export interface Dream {
+  left: GdPage;
+  right: GdPage;
+  update(t: number, o: { feed: number; cure: number }): void;
+}
+
+export function buildDream(book: GdBook, name = 'dream'): Dream {
+  const s = book.spread(name);
+  const D = DREAM;
+  s.right.text(CH1.dreamMotto, { x: -9.4, y: 14.4, w: 18.8, h: 1.4 }, { caps: true, weight: 700, size: 0.66, id: 'gold/dream/motto' });
+  s.right.draw((c, S) => drawDream(c, S));
+  s.right.draw((c, S) => ruleOrn(c, S, -5, 5, -7.95, 0.03));
+  s.right.text(CH1.dreamVerse, { x: -8.8, y: -8.5, w: 17.6, h: 2.6 }, { italic: true, size: 0.5, lines: 2, id: 'gold/dream/verse' });
+  s.right.plate({ x0: -9.8, y0: -11.6, x1: 9.8, y1: 12.2 });
+  // the colourist's washes, laid as glazes over the print and brought up on the words
+  const m = s.right.mount(D.cx, D.cy, 0.003);
+  const bread = washLayer(2 * D.r, 2 * D.r, maskFor(['loaf', 'round', 'grapes', 'fish']), GD.ochre);
+  const fruit = washLayer(2 * D.r, 2 * D.r, maskFor(['apple'], (c, X, Y, px) => {
+    // the town's roofs warm a little with the bread
+    c.globalAlpha = 0.45;
+    c.filter = 'blur(10px)';
+    c.beginPath();
+    c.ellipse(X(0.1), Y(-3.5), 6.8 * px, 2.4 * px, 0, 0, Math.PI * 2);
+    c.fill();
+  }), GD.vermilion);
+  const physic = washLayer(2 * D.r, 2 * D.r, maskFor(['flask', 'herb']), GD.verdigris);
+  const horn = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y) => {
+    c.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const p = HORN(i / 40);
+      const r = hornR(i / 40);
+      if (i === 0) c.moveTo(X(p[0]), Y(p[1] + r));
+      c.lineTo(X(p[0]), Y(p[1] + r));
+    }
+    for (let i = 40; i >= 0; i--) {
+      const p = HORN(i / 40);
+      c.lineTo(X(p[0]), Y(p[1] - hornR(i / 40)));
+    }
+    c.closePath();
+    c.fill();
+  }), '#d7b45a');
+  for (const l of [horn, bread, fruit, physic]) m.add(l);
+  const k = (l: THREE.Mesh) => (l.material as THREE.ShaderMaterial).uniforms.uK as { value: number };
+  return {
+    left: s.left,
+    right: s.right,
+    update(t, o) {
+      k(horn).value = 0.55 * Math.max(o.feed, 0.25);
+      k(bread).value = 0.75 * o.feed;
+      k(fruit).value = 0.55 * o.feed;
+      k(physic).value = 0.85 * o.cure;
+      void t;
+    },
+  };
+}

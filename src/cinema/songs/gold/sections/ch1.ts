@@ -1,40 +1,194 @@
+import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
-import { GdCrucible } from '../../../heroes/gd-crucible.ts';
-import { GdDeath } from '../../../heroes/gd-death.ts';
+import { GdFigure, bandLook } from '../../../heroes/gd-figures.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { CH1 } from '../copy.ts';
+import { TownPlate } from './a-town.ts';
+import { chorusTimes, deathTimes, beatAt, type ChorusTimes } from './b-time.ts';
+import { pageShot, mixShot, type Shot } from './b-cam.ts';
+import { buildDream, type Dream } from './b-dream.ts';
+import { buildPack, schedulePack, PACK, type Pack } from './b-pack.ts';
+import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, DEATH1_WALKERS, type Dance } from './b-dance.ts';
 
-/** WORK IN PROGRESS (builder B): a test bed for the crucible and Death in the book. */
-let rig: GdCrucible;
-let death: GdDeath;
-let book: GdBook;
+/**
+ * CH1 · 45.64–58.95 · "If I don't go, then someone will!" (builder B; docs/storyboard-15.md › CH1). The brother's
+ * case for going, in three spreads of the book, each leaf turning on a line's downbeat:
+ *
+ *   R  RIVALS  45.64 → ≈51.7   "If I don't go, then someone will! / Somebody worse, with half my skill!"   gd-a's town
+ *              plate: the brother singing in the foreground meadow; rival alchemists (gd-c, shabbier each one) rise
+ *              up off the page in the town's lanes and square, one on each of "someone", "will", "Somebody", "worse",
+ *              "half"; the camera pulls back from him to the whole town; the reader's note on "skill":
+ *              "☞ Today: "If we don't build it, someone worse will.""
+ *   D  DREAM   ≈51.7 → ≈55.0   "With the gold we'll feed the hungry, we'll cure every ill"   an emblem (b-dream.ts):
+ *              a hand from the clouds pours a horn of plenty over the town; its washes bloom in, bread on "feed",
+ *              physic on "cure"; the note on "ill": "☞ Today: "AI will cure every disease.""
+ *   P  PACK    ≈55.0 → 58.95   "I have to go first! I have to go still!"   the brother, satchel on, rises off the
+ *              left page, fist up on "I", pointing out of town on the second "I"; his furnace's dial creeps on past
+ *              CLOSE! (PROTONS stays at 82); on the last downbeat the leaf starts to turn to the woodcut (death1)
+ *
+ * Words: copy.ts › CH1. Times: b-time.ts (chorusTimes). Spreads: a-town.ts (gd-a), b-dream.ts, b-pack.ts,
+ * b-dance.ts. Edit map: EDIT.md › B.
+ */
 
-const VIEW = new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('bview') ?? 'spread';
+// ---------------------------------------------------------------- tweakables (page cm, s, rad)
+/** the rivals: town spot, variant (0 neat … 3 the shabbiest), the word they rise on, a turn toward the candle */
+const RIVALS: { spot: string; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number }[] = [
+  { spot: 'lane1', variant: 0, word: 'someone', facing: -1, turn: -0.4 },
+  { spot: 'lane2', variant: 1, word: 'will', facing: -1, turn: -0.4 },
+  { spot: 'lane3', variant: 1, word: 'somebody', facing: 1, turn: -0.4 },
+  { spot: 'squareL', variant: 2, word: 'worse', facing: 1, turn: -0.4 },
+  { spot: 'square', variant: 3, word: 'half', facing: 1, turn: -0.45 },
+];
+/** the rivals' height on the town plate (cm; the town's own folk are 2.7) */
+const RIVAL_H = 4.4;
+/** the brother in the foreground by the road (left page cm), his height and turn toward the candle */
+const BROTHER_AT: [number, number] = [6.0, -9.2];
+const BROTHER_H = 6.2;
+/** page turns: rivals → dream just before "With", dream → pack just before "I" */
+const TURN1_LEAD = 0.4;
+const TURN2_LEAD = 0.3;
+const TURN_D = 0.62;
+/** the dream's washes bloom over this long from "feed" and "cure" */
+const BLOOM = 0.9;
+/** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
+/** R1: low on the brother; R2: a truck across the town's lanes (spread X → page cm in the shot code) */
+const R_A = { x: BROTHER_AT[0] - 0.6, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
+const R_B0 = { X: -6.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
+const R_B1 = { X: 5.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
+const D_A = { x: -3.0, y: 2.4, w: 36, wP: 21, tilt: 0.28 };
+const D_B = { x: -2.2, y: 2.4, w: 32, wP: 19, tilt: 0.3 };
+/** the pack shot: his furnace and dial with the brother standing beside them (right page) */
+const P_A = { x: 1.8, y: 1.6, w: 27, wP: 17, tilt: 0.6, lift: 1.4 };
+const P_B = { x: 2.4, y: 1.9, w: 24, wP: 15.5, tilt: 0.64, lift: 1.6 };
+const FOV = 24;
+const APERTURE = 0.03;
+const EXPOSURE = 1.0;
+
+interface St {
+  T: ChorusTimes;
+  book: GdBook;
+  town: TownPlate;
+  rivals: GdFigure[];
+  brother: GdFigure;
+  dream: Dream;
+  pack: Pack;
+  dance: Dance;
+  turn1: number;
+  turn2: number;
+  turn3: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
 
 const section: CinemaSection = {
-  async setup(ctx: SectionCtx) {
-    book = await GdBook.create(ctx.cin, { at: 0.45 });
+  async setup(ctx) {
+    const T = chorusTimes(ctx, 'ch1');
+    const book = await GdBook.create(ctx.cin, { at: 0.42 });
     ctx.group.add(book.group);
-    const s = book.spread('test');
-    s.right.plate({ x0: -9.5, y0: -14, x1: 9.5, y1: 12.5 });
-    rig = await GdCrucible.create({ book, page: s.right, x: 0, y: -1 });
-    death = await GdDeath.create({ book, page: s.left, x: -1, y: -6 });
-    const t0 = 45.6;
-    rig.dial.set(-1e9, 0).turn(t0 + 1, t0 + 2.2, 1).turn(t0 + 4, t0 + 5, 2).turn(t0 + 7, t0 + 8, 3).creep(t0 + 9, t0 + 12, 4);
-    death.dance(t0, t0 + 13, { step: 0.8 });
+    // ---- R: the town, its rivals and the brother
+    const town = TownPlate.build(book, 'rivals');
+    const rivals = RIVALS.map((r) => {
+      const f = new GdFigure({ role: 'alchemist', variant: r.variant, height: RIVAL_H, facing: r.facing, raised: 0 });
+      const sp = town.spot(r.spot);
+      sp.page.mount(sp.x, sp.y).add(f.group);
+      f.group.rotation.z = r.turn;
+      book.adopt(f.group);
+      const tw = T[r.word];
+      f.raise(tw - 0.08, 0.6);
+      f.pose(tw + 0.25, r.variant >= 2 ? 'shrug' : 'boast', 0.45, 'spring');
+      return f;
+    });
+    const brother = new GdFigure({ role: 'brother', variant: 0, height: BROTHER_H, facing: 1 });
+    town.left.mount(BROTHER_AT[0], BROTHER_AT[1]).add(brother.group);
+    brother.group.rotation.z = -0.45;
+    book.adopt(brother.group);
+    brother.sing(T.if - 0.2, T.skillEnd);
+    brother.pose(T.if - 0.1, 'point', 0.4, 'spring');
+    brother.pose(T.somebody - 0.1, 'fist', 0.4, 'spring');
+    town.right.note(CH1.noteRivals, { x: -9.6, y: -11.9, w: 19.4, h: 2.4 }, { t0: T.worse - 0.1, t1: T.skill + 0.3, size: 0.8, lines: 2 });
+    // ---- D: the dream
+    const dream = buildDream(book, 'dream');
+    dream.left.note(CH1.noteDream, { x: 0.4, y: 4.6, w: 9.6, h: 4.2 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.78, lines: 3 });
+    // ---- P: the brother packed, his furnace; and the woodcut the leaf turns to at the end
+    const pack = await buildPack(book, 'pack');
+    schedulePack(pack, T);
+    const dance = await buildDance(book, 'dance', { walkers: DEATH1_WALKERS, start: 0 });
+    const DT = deathTimes(ctx, 'death1');
+    scheduleDeath1(dance, DT, beatAt(ctx, DT.there1));
+    const turn1 = T.with - TURN1_LEAD, turn2 = T.i - TURN2_LEAD, turn3 = turnTime(ctx);
+    book.schedule([
+      { t: -1e9, show: 'rivals' },
+      { t: turn1, show: 'dream', dur: TURN_D },
+      { t: turn2, show: 'pack', dur: TURN_D },
+      { t: turn3, show: 'dance', dur: TURN_DUR },
+    ]);
+    ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });
   },
   prepare(ctx, t) {
-    rig.prepare(t);
+    const st = ST.get(ctx);
+    if (st && t > st.turn2 - 0.2) st.pack.rig.prepare(t);
   },
-  update(ctx, sub) {
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, book } = st;
     const t = sub.t;
+    const { cin } = ctx;
     book.update(t);
-    rig.update(t);
-    death.update(t);
-    const f = VIEW === 'dial' ? book.framing('plate', ctx.cin.portrait, { page: 1, x: 0.4, y: 4.4, size: 12 }) : VIEW === 'furnace' ? book.framing('plate', ctx.cin.portrait, { page: 1, x: -1.5, y: -6, size: 12 }) : VIEW === 'death' ? book.framing('plate', ctx.cin.portrait, { page: -1, x: -1, y: -2.5, size: 10 }) : book.framing(VIEW as 'spread', ctx.cin.portrait);
-    ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0.02 });
-    bookGrade(ctx.cin.grade);
+    st.town.update(t, { raise: 1 });
+    for (const f of st.rivals) f.update(t);
+    st.brother.update(t);
+    st.dream.update(t, { feed: minJerk(seg(t, T.feed - 0.1, T.feed - 0.1 + BLOOM)), cure: minJerk(seg(t, T.cure - 0.1, T.cure - 0.1 + BLOOM)) });
+    st.pack.rig.update(t);
+    st.pack.brother.update(t);
+    st.dance.death.update(t);
+    st.dance.proc.update(t);
+    // ---- camera
+    const P = cin.portrait;
+    const aspect = cin.W / cin.H;
+    const shot = (page: typeof st.town.left, s: { x: number; y: number; w: number; wP: number; tilt: number; lift?: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
+    const townShot = (s: typeof R_B0) => {
+      const at = TownPlate.at(s.X);
+      return shot(at.side < 0 ? st.town.left : st.town.right, { ...s, x: at.x });
+    };
+    const spread = turnShot(book, P);
+    const r1 = shot(st.town.left, R_A);
+    // R2: across the lanes as the rivals rise, one on each word
+    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.half))), spread, minJerk(seg(t, T.half - 0.1, T.skill + 0.05)));
+    const dS = mixShot(shot(st.dream.right, D_A), shot(st.dream.right, D_B), minJerk(seg(t, st.turn1 + TURN_D, st.turn2)));
+    const pS = mixShot(shot(st.pack.right, P_A), shot(st.pack.right, P_B), minJerk(seg(t, st.turn2 + TURN_D, st.turn3)));
+    let s: Shot;
+    if (t < T.go + 0.6) s = r1;
+    else if (t < st.turn1 - 0.45) s = mixShot(r1, r2, minJerk(seg(t, T.go + 0.6, T.someone + 0.1)));
+    else if (t < st.turn1 + TURN_D * 0.5) s = mixShot(r2, spread, minJerk(seg(t, st.turn1 - 0.45, st.turn1 + 0.05)));
+    else if (t < st.turn2 - 0.45) s = mixShot(spread, dS, minJerk(seg(t, st.turn1 + TURN_D * 0.5, st.turn1 + TURN_D + 0.45)));
+    else if (t < st.turn2 + TURN_D * 0.5) s = mixShot(dS, spread, minJerk(seg(t, st.turn2 - 0.45, st.turn2 + 0.05)));
+    else if (t < st.turn3 - 0.55) s = mixShot(spread, pS, minJerk(seg(t, st.turn2 + TURN_D * 0.5, st.turn2 + TURN_D + 0.45)));
+    else s = mixShot(pS, spread, minJerk(seg(t, st.turn3 - 0.55, st.turn3 + 0.05)));
+    cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
+    cin.grade.exposure = EXPOSURE;
+    bookGrade(cin.grade);
+    cin.scene.background = new THREE.Color('#0b0806');
   },
-  lyrics: () => ({ ...BOOK }),
+  // a short shutter while leaves turn and the camera travels between spreads
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return 0.5;
+    const near = (a: number) => t > a - 0.45 && t < a + TURN_D + 0.5;
+    return near(st.turn1) || near(st.turn2) || t > st.turn3 - 0.5 ? 0.25 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...BOOK };
+    // R: the banderole beside the singing brother, then over the sky of the town; D: over the emblem's motto;
+    // P: over the pack spread's head
+    if (t < st.T.go + 0.6) return { ...BOOK, ...bandLook(ctx.cin, st.brother, { side: 'front' }) };
+    if (t < st.turn1 + TURN_D) return { ...BOOK, place: P ? 0.12 : 'high' };
+    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.1 : 'high' };
+    return { ...BOOK, place: P ? 0.1 : 'high' };
+  },
 };
 export default section;
