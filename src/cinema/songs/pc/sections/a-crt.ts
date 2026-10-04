@@ -29,6 +29,8 @@ const REFILL_DUR = 0.9;
 const BACK_LAG = 0.15;
 
 const MONO = 'Martian Mono';
+/** the tube's curved face and bezel crop the canvas edges: keep text inside this margin (px) */
+const SAFE = 92;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 const ease = (u: number) => u * u * (3 - 2 * u);
@@ -69,20 +71,20 @@ function text(c: CanvasRenderingContext2D, s: string, box: { x: number; y: numbe
 }
 
 function banner(c: CanvasRenderingContext2D, w: number, t: number) {
-  text(c, PC_V1.banner, { x: 40, y: 22, w: w * 0.5, h: 34 }, { id: 'pc/v1/crt-banner', size: 26, alpha: 0.75 });
+  text(c, PC_V1.banner, { x: SAFE, y: 34, w: w * 0.46, h: 34 }, { id: 'pc/v1/crt-banner', size: 24, alpha: 0.75 });
   // the cursor blinks at the end of the banner line (a real character cell)
   if (Math.floor(t * 2) % 2 === 0) {
     c.fillStyle = CRT_INK.fast;
     c.globalAlpha = 0.7;
-    c.fillRect(40 + w * 0.5 + 6, 26, 16, 26);
+    c.fillRect(SAFE + w * 0.46 + 6, 38, 14, 24);
     c.globalAlpha = 1;
   }
   c.strokeStyle = CRT_INK.fast;
   c.globalAlpha = 0.35;
   c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(40, 66);
-  c.lineTo(w - 40, 66);
+  c.moveTo(SAFE, 74);
+  c.lineTo(w - SAFE, 74);
   c.stroke();
   c.globalAlpha = 1;
 }
@@ -157,12 +159,12 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   const sparkA = seg(t, V.sparks - 0.1, V.sparks + 0.15) * (1 - seg(t, V.every - 0.2, V.every + 0.1));
   if (sparkA > 0) text(c, PC_V1.chain.sparks, { x: cx - 120, y: cy + 150, w: 240, h: 48 }, { id: 'pc/v1/crt-sparks', size: 38, alpha: sparkA, align: 'center' });
   const eachA = seg(t, V.every - 0.1, V.every + 0.2) * (1 - seg(t, V.millionth - 0.25, V.millionth));
-  if (eachA > 0) text(c, PC_V1.chain.each, { x: 40, y: h - 92, w: w - 80, h: 56 }, { id: 'pc/v1/crt-each', size: 40, alpha: eachA, align: 'center' });
+  if (eachA > 0) text(c, PC_V1.chain.each, { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-each', size: 40, alpha: eachA, align: 'center' });
   if (t >= V.millionth - 0.25) {
     const n = Math.max(1, Math.floor(gen));
     const a = seg(t, V.millionth - 0.25, V.millionth);
-    text(c, PC_V1.chain.step(n), { x: w - 260, y: 22, w: 220, h: 34 }, { id: 'pc/v1/crt-step', size: 26, align: 'right', alpha: a });
-    text(c, PC_V1.chain.elapsed(n), { x: 40, y: h - 92, w: w - 80, h: 56 }, { id: 'pc/v1/crt-elapsed', size: 40, alpha: a, align: 'center' });
+    text(c, PC_V1.chain.step(n), { x: w - SAFE - 200, y: 34, w: 200, h: 34 }, { id: 'pc/v1/crt-step', size: 26, align: 'right', alpha: a });
+    text(c, PC_V1.chain.elapsed(n), { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-elapsed', size: 40, alpha: a, align: 'center' });
   }
 }
 
@@ -174,9 +176,9 @@ function ledgerScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numb
   const blue = seg(t, V.sixtyFive, V.sixtyFive + BLUE_DUR);
   drawGrid(c, { x, y, size, fill, blue, t });
   const n = gridCount({ fill });
-  text(c, PC_V1.ledger.title(fmt(n)), { x: 40, y: 76, w: w - 80, h: 48 }, { id: 'pc/v1/crt-ledger', size: 40, align: 'center' });
+  text(c, PC_V1.ledger.title(fmt(n)), { x: SAFE, y: 80, w: w - 2 * SAFE, h: 48 }, { id: 'pc/v1/crt-ledger', size: 40, align: 'center' });
   const sA = seg(t, V.sixtyFive - 0.1, V.sixtyFive + 0.3);
-  if (sA > 0) text(c, SHARED.sparks.slowLabel, { x: 40, y: h - 78, w: w - 80, h: 52 }, { id: 'pc/v1/crt-slow', size: 42, align: 'center', color: CRT_INK.slow, alpha: sA });
+  if (sA > 0) text(c, SHARED.sparks.slowLabel, { x: SAFE, y: h - 98, w: w - 2 * SAFE, h: 52 }, { id: 'pc/v1/crt-slow', size: 42, align: 'center', color: CRT_INK.slow, alpha: sA });
 }
 
 // ---------------------------------------------------------------- burst
@@ -191,7 +193,7 @@ function burstScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   // labels: FAST (a millionth of a second) along the flying ones, SLOW (seconds) by the hanging ones
   const u = t - t0;
   const fastA = seg(u, 0.05, 0.3) * (1 - seg(u, hang + 0.2, hang + 0.5));
-  text(c, SHARED.sparks.fastLabel, { x: 40, y: 80, w: w - 80, h: 48 }, { id: 'pc/v1/crt-fast', size: 38, align: 'center', alpha: fastA });
+  text(c, SHARED.sparks.fastLabel, { x: SAFE, y: 84, w: w - 2 * SAFE, h: 48 }, { id: 'pc/v1/crt-fast', size: 38, align: 'center', alpha: fastA });
   const slowA = seg(u, 0.2, 0.5) * (1 - seg(u, hang - 0.1, hang + 0.2));
   if (slowA > 0) {
     text(c, SHARED.sparks.slowWait, { x: cx + 60, y: cy - 24, w: 360, h: 48 }, { id: 'pc/v1/crt-slowwait', size: 38, color: CRT_INK.slow, alpha: slowA });
@@ -211,14 +213,14 @@ function burstScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   }
   if (!first) {
     const wA = seg(t, V.wait - 0.1, V.wait + 0.25);
-    text(c, PC_V1.burst.wait, { x: 40, y: h - 84, w: w - 80, h: 56 }, { id: 'pc/v1/crt-wait', size: 40, align: 'center', alpha: wA });
+    text(c, PC_V1.burst.wait, { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-wait', size: 40, align: 'center', alpha: wA });
   }
 }
 
 // ---------------------------------------------------------------- rounds
 function roundsScreen(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times) {
-  const size = w * 0.36;
-  const lx = w * 0.07, rx = w * 0.57, gy = h * 0.2;
+  const size = w * 0.32;
+  const lx = w * 0.12, rx = w * 0.56, gy = h * 0.23;
   // THIS ROUND: 10,000, always
   drawGrid(c, { x: lx, y: gy, size, t, blue: 1 });
   text(c, PC_V1.rounds.now, { x: lx, y: gy - 56, w: size, h: 40 }, { id: 'pc/v1/crt-now', size: 30, align: 'center' });
@@ -302,8 +304,8 @@ function roundsScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numb
       a = seg(t, V.sixtyFive2 - 0.1, V.sixtyFive2 + 0.2);
     }
   }
-  if (s1) text(c, s1, { x: 40, y: h - 132, w: w - 80, h: 50 }, { id: 'pc/v1/crt-status1', size: 40, align: 'center', color: col, alpha: a });
-  if (s2) text(c, s2, { x: 40, y: h - 78, w: w - 80, h: 50 }, { id: 'pc/v1/crt-status2', size: 40, align: 'center', alpha: a });
+  if (s1) text(c, s1, { x: SAFE, y: h - 150, w: w - 2 * SAFE, h: 50 }, { id: 'pc/v1/crt-status1', size: 40, align: 'center', color: col, alpha: a });
+  if (s2) text(c, s2, { x: SAFE, y: h - 98, w: w - 2 * SAFE, h: 50 }, { id: 'pc/v1/crt-status2', size: 40, align: 'center', alpha: a });
 }
 
 // ---------------------------------------------------------------- blink
@@ -318,5 +320,5 @@ function blinkScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   ]);
   drawChain(c, { x: w / 2, y: h * 0.5, r: h * 0.42, gen, maxGen: CHAIN_MAX, seed: 7, dot: 4, persist: 3 });
   const a = seg(t, V.faster - 0.1, V.faster + 0.15) * (1 - seg(t, V.blink - 0.05, V.blink + 0.1));
-  if (a > 0) text(c, PC_V1.blink, { x: 40, y: h - 92, w: w - 80, h: 60 }, { id: 'pc/v1/crt-blink', size: 48, align: 'center', alpha: a, weight: 700 });
+  if (a > 0) text(c, PC_V1.blink, { x: SAFE, y: h - 108, w: w - 2 * SAFE, h: 60 }, { id: 'pc/v1/crt-blink', size: 48, align: 'center', alpha: a, weight: 700 });
 }

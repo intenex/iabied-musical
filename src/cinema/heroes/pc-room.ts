@@ -113,9 +113,12 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
 // ---------------------------------------------------------------- light levels (tweak here)
 const LIGHT = {
   /** each RectAreaLight at full tubes */
-  area: 1.4,
+  area: 0.55,
   /** hemisphere fill at full tubes */
   hemi: 0.12,
+  /** the overhead shadow-casting key at full tubes, and its shadow map size */
+  key: 3.2,
+  shadowMap: 2048,
   /** environment reflection (× each material's own envMapIntensity) at full tubes */
   env: 0.55,
 };
@@ -655,6 +658,7 @@ export class PcRoom {
   private tubeMats: THREE.MeshStandardMaterial[] = [];
   private areaLights: THREE.RectAreaLight[] = [];
   private hemi!: THREE.HemisphereLight;
+  private key!: THREE.DirectionalLight;
   private alarmLights: THREE.PointLight[] = [];
   private alarmMats: THREE.MeshStandardMaterial[] = [];
   private emergencyLights: THREE.PointLight[] = [];
@@ -699,6 +703,18 @@ export class PcRoom {
   private envMats: { m: THREE.MeshStandardMaterial; base: number }[] = [];
   private takeEnv(cin: Cinema) {
     const seen = new Set<THREE.Material>();
+    // soft shadows from the overhead key (the renderer's shadow map is switched on for the film's sections)
+    cin.renderer.shadowMap.enabled = true;
+    cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.group.traverse((o) => {
+      const me = o as THREE.Mesh;
+      if (me.isMesh) {
+        const m0 = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.Material;
+        const glow = m0 instanceof THREE.MeshBasicMaterial || m0 instanceof THREE.ShaderMaterial || m0.transparent;
+        me.castShadow = !glow;
+        me.receiveShadow = !glow;
+      }
+    });
     this.group.traverse((o) => {
       const mm = (o as THREE.Mesh).material;
       if (!mm) return;
@@ -854,6 +870,23 @@ export class PcRoom {
     }
     this.hemi = new THREE.HemisphereLight('#DDE6EE', '#2a2a26', 0.3);
     G.add(this.hemi);
+    // the soft overhead key: the tubes' combined light, casting the shadows under the fascia, the bezels, the
+    // hanging curse panels and the chairs (its position wobbles a little per sub-frame for soft penumbrae)
+    this.key = new THREE.DirectionalLight('#EEF3FF', 0);
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(LIGHT.shadowMap, LIGHT.shadowMap);
+    const sc = this.key.shadow.camera;
+    sc.left = -8.6;
+    sc.right = 8.6;
+    sc.top = 5;
+    sc.bottom = -5;
+    sc.near = 0.5;
+    sc.far = 12;
+    this.key.shadow.bias = -0.0004;
+    this.key.shadow.normalBias = 0.012;
+    this.key.shadow.radius = 4;
+    this.key.target.position.set(0, 1.0, 0.6);
+    G.add(this.key, this.key.target);
     // alarm beacons on the fascia ends and emergency bulkheads
     for (const x of [-5.4, 5.4]) {
       const bm = new THREE.MeshStandardMaterial({ color: '#400', emissive: PC.red, emissiveIntensity: 0, roughness: 0.3, transparent: true, opacity: 0.9 });
@@ -2074,6 +2107,13 @@ export class PcRoom {
       sum += lv;
     }
     for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area;
+    {
+      const lit = sum / ROOM.tubes.length;
+      this.key.intensity = lit * LIGHT.key;
+      // a small disc of positions across the shutter: soft penumbrae from a big source
+      const a = h2(Math.floor(t * 2400), 7) * Math.PI * 2, r = 0.35 * Math.sqrt(h2(Math.floor(t * 2400), 8));
+      this.key.position.set(0.4 + Math.cos(a) * r, 3.25, 2.9 + Math.sin(a) * r);
+    }
     const avg = sum / ROOM.tubes.length;
     this.hemi.intensity = 0.02 + LIGHT.hemi * avg;
     const envK = LIGHT.env * avg + 0.04 * clamp01(s.emergency ?? 0);

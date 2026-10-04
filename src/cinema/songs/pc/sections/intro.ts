@@ -7,7 +7,7 @@ import { minJerk, springKick } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { Calendar, drawLog } from './a-art.ts';
-import { fitDist } from './a-cam.ts';
+import { fitDist, mountDarkGauge } from './a-cam.ts';
 
 /**
  * INTRO · 0–35.7 s · builder A (docs/storyboard-14.md › INTRO). The engineer speaks; the room wakes.
@@ -57,6 +57,7 @@ interface Shot {
 }
 
 let room: PcRoom;
+let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let cal: Calendar;
 let T: IntroTimes;
 let shots: Shot[] = [];
@@ -112,6 +113,7 @@ const section: CinemaSection = {
     T = introTimes(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
+    gauge = await mountDarkGauge(ctx.cin, room);
     cal = new Calendar(ctx.cin.envMap);
     ctx.group.add(cal.group);
     shots = [
@@ -141,6 +143,7 @@ const section: CinemaSection = {
     const shot = shotAt(sub.frameT);
     const u = (t - shot.t0) / Math.max(0.01, Math.min(shot.t1, 40) - shot.t0);
     room.update(t, state(t));
+    gauge.update(t);
     cal.update(t, T.sixth - TEAR_LEAD);
     const aspect = cin.camera.aspect;
     const portrait = aspect < 1;

@@ -8,7 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { drawV1Crt } from './a-crt.ts';
-import { fitDist } from './a-cam.ts';
+import { fitDist, mountDarkGauge } from './a-cam.ts';
 
 /**
  * V1 · 35.7–79.1 s · builder A (docs/storyboard-14.md › V1): curse one, speed; the sparks, counted.
@@ -52,6 +52,7 @@ interface Shot {
 }
 
 let room: PcRoom;
+let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let hand: FtHand;
 let V: V1Times;
 let shots: Shot[] = [];
@@ -77,6 +78,7 @@ const section: CinemaSection = {
     V = v1Times(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
+    gauge = await mountDarkGauge(ctx.cin, room);
     hand = await FtHand.create(ctx.cin, { scale: 1 });
     ctx.group.add(hand.group);
     const start = ctx.clock.range('v1')[0];
@@ -107,6 +109,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const shot = shotAt(sub.frameT);
     room.update(t, state(t));
+    gauge.update(t);
     hand.update(t);
     // hesitation: the hand eases back a couple of centimetres and creeps forward again while it hovers
     const ta = V.so + HAND_ARRIVE;
