@@ -16,7 +16,8 @@ import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
-import { PcHand, POSES, mixPose, leverMatrix, deskBasis, hookRoot, HOOK_BASIS, OFF_LEVER } from './v3-hand.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, HOOK_BASIS, OFF_LEVER } from './v3-hand.ts';
+import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
 
 /**
@@ -95,6 +96,9 @@ const S7B_CAM = {
 };
 /** S7b: the hand arrives on the OFF handle this long before "Shut"; the throw runs "Shut" → "down" (see roomState) */
 const HOOK_ARRIVE = 0.06;
+/** …it comes down onto the handle from HOOK_ABOVE (m) over its last HOOK_SEAT s, then the fingers close */
+const HOOK_ABOVE = 0.012;
+const HOOK_SEAT = 0.14;
 /** the organism surges to full over this after "grown" */
 const GROW_DUR = 0.95;
 /** the AI lamp close-ups (S3a, S4a, S5a, S6a): the camera's offset from the lamp (m), where it aims along the row
@@ -123,8 +127,9 @@ interface St {
   slips: Slips;
   plans: Plans;
   hand: PcHand;
-  /** the hook's wrist position in the OFF lever's frame (solved once) */
+  /** the hook's wrist position in the OFF lever's frame and its pose, every gripping finger seated (solved once) */
   hook: THREE.Vector3;
+  hookPose: HandPose;
   /** helpers for the contact QA: the OFF handle's frame */
   handleObj: THREE.Object3D;
 }
@@ -256,10 +261,12 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const deskPt = room.deskPoint(RM.at.curses, 0.5, 0);
   const L = leverMatrix(deskPt, n, offP);
   const arrive = T.shut - HOOK_ARRIVE;
-  const u = minJerk(seg(t, T.out + 0.45, arrive));
-  // approach (lever frame): from up and back toward the operator, settling onto the handle
-  const off3 = st.hook.clone().add(V(0.02, 0.1, 0.22).multiplyScalar(1 - u));
-  const P = mixPose(POSES.open, POSES.hook, minJerk(seg(t, arrive - 0.22, arrive)));
+  // approach (lever frame), open-handed: from up and back toward the operator to just over the handle, then down
+  // onto it; only once seated do the fingers close round it (so no finger sweeps through the handle on the way)
+  const u = minJerk(seg(t, T.out + 0.45, arrive - HOOK_SEAT));
+  const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
+  const off3 = st.hook.clone().add(V(0.02, 0.1, 0.22).multiplyScalar(1 - u)).add(V(0, HOOK_ABOVE * (1 - down), 0));
+  const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
   const M = L.clone().multiply(new THREE.Matrix4().makeTranslation(off3.x, off3.y, off3.z)).multiply(HOOK_BASIS);
   hand.pose(P, M);
   st.handleObj.matrix.copy(L);
@@ -462,7 +469,8 @@ const section: CinemaSection = {
     ctx.group.add(handleObj);
     // my own heroes take the room's light (A's adopt: env reflection scaled with the hall, shadows)
     for (const o of [spec.group, slips.group, plans.group, hand.group]) room.adopt(o);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hookRoot(POSES.hook), handleObj });
+    const hk = solveHook(POSES.hook);
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, handleObj });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);

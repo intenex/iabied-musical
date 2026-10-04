@@ -218,3 +218,104 @@ export function hookRoot(P: HandPose, gap = 0.0008) {
   const lat = toLever(boneOf(1, 0), D.len[0] * 0.5, 0).x;
   return new THREE.Vector3(-lat, top + gap - prox.y, back - gap - mid.z);
 }
+
+// ---------------------------------------------------------------- seating every gripping finger on the OFF handle
+const _rot = (axis: THREE.Vector3, a: number) => new THREE.Matrix4().makeRotationAxis(axis, a);
+const AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), AXZ = new THREE.Vector3(0, 0, 1);
+
+/** digit d's three bone frames for a yaw/roll and three flexes (as ay-hand's boneFrames does, for one finger) */
+function fingerFrames(d: number, yaw: number, roll: number, flex: [number, number, number]) {
+  const D = ANATOMY.digits[d];
+  const out: THREE.Matrix4[] = [];
+  const m = new THREE.Matrix4().makeTranslation(...D.base).multiply(_rot(AXY, yaw)).multiply(_rot(AXX, roll));
+  for (let k = 0; k < 3; k++) {
+    if (k > 0) m.multiply(new THREE.Matrix4().makeTranslation(D.len[k - 1], 0, 0));
+    m.multiply(_rot(AXZ, -flex[k]));
+    out.push(m.clone());
+  }
+  return out;
+}
+
+/** the collision spheres of digit d (hand frame), as PcHand.spheres() makes them */
+function fingerSpheres(d: number, F: THREE.Matrix4[]) {
+  const D = ANATOMY.digits[d];
+  const out: { c: THREE.Vector3; r: number }[] = [];
+  for (let k = 0; k < 3; k++)
+    for (let j = 0; j < 3; j++) {
+      const u = (j + 0.5) / 3;
+      out.push({ c: new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(F[k]), r: (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85 });
+    }
+  return out;
+}
+
+/** signed distance to the OFF handle in the lever frame (negative inside) */
+function sdHandle(p: THREE.Vector3) {
+  const H = OFF_LEVER.handle;
+  const qx = Math.abs(p.x) - H.w / 2, qy = Math.abs(p.y - H.y) - H.h / 2, qz = Math.abs(p.z) - H.d / 2;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+}
+
+/**
+ * The hook, solved so EVERY gripping finger sits on the handle (contact QA, 2026-10-04: hookRoot alone seats only
+ * the middle finger; the index and ring fingers ended up inside the handle). The wrist offset comes from hookRoot;
+ * then each of the four fingers gets the curl (knuckle and middle-joint flex, the end joint following) closest to
+ * the base pose that touches the handle without passing in (≤ PEN); if a finger can't, the wrist rises 1 mm and it
+ * tries again. The thumb and palm must stay clear. Pure; run once at setup.
+ */
+export function solveHook(base: HandPose, gap = 0.0008) {
+  const PEN = 0.0004;
+  const root = hookRoot(base, gap);
+  const P = clonePose(base);
+  const toLever = (c: THREE.Vector3) => c.clone().applyMatrix4(HOOK_BASIS).add(root);
+  for (let lift = 0; lift < 24; lift++) {
+    let ok = true;
+    for (let d = 0; d < 4 && ok; d++) {
+      const f0 = base.fingers[d];
+      let best: [number, number, number] | null = null;
+      let bestScore = Infinity;
+      for (let m = 0; m <= 1.4; m += 0.035)
+        for (let p = 0.1; p <= 1.9; p += 0.035) {
+          const flex: [number, number, number] = [m, p, Math.min(1.35, p * 0.63)];
+          const S = fingerSpheres(d, fingerFrames(d, f0.yaw, f0.roll, flex));
+          let pen = 0, near = Infinity;
+          for (const s of S) {
+            const g = sdHandle(toLever(s.c)) - s.r;
+            pen = Math.max(pen, -g);
+            near = Math.min(near, g);
+          }
+          if (pen > PEN) continue;
+          // touching (a hair off), close to the base curl, and wrapped (the middle bone down the back)
+          const score = Math.abs(near - 0.0002) + 0.002 * (Math.abs(m - f0.flex[0]) + Math.abs(p - f0.flex[1]));
+          if (score < bestScore) {
+            bestScore = score;
+            best = flex;
+          }
+        }
+      if (!best || bestScore > 0.004) ok = false;
+      else P.fingers[d].flex = best;
+    }
+    // the thumb and the palm must not touch at all
+    if (ok) {
+      const F = boneFrames(P);
+      const D = ANATOMY.digits[4];
+      for (let k = 0; k < 3 && ok; k++)
+        for (let j = 0; j < 3 && ok; j++) {
+          const u = (j + 0.5) / 3;
+          const c = new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(F[boneOf(4, k)]);
+          if (sdHandle(toLever(c)) - (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85 < 0.0005) ok = false;
+        }
+      for (const [x, z] of [
+        [0.03, -0.02],
+        [0.03, 0.015],
+        [0.06, -0.02],
+        [0.06, 0.015],
+      ]) {
+        const c = new THREE.Vector3(x, -0.002, z).applyMatrix4(F[1]);
+        if (sdHandle(toLever(c)) - 0.016 < 0.0005) ok = false;
+      }
+    }
+    if (ok) return { pose: P, root };
+    root.y += 0.001;
+  }
+  return { pose: P, root };
+}
