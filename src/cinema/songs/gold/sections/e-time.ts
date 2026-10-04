@@ -115,6 +115,14 @@ export function eTimes(ctx: SectionCtx): ETimes {
   };
 }
 
+/** the length (characters) of the newest line on screen at t (a line shows from 0.4 s before its first word): a
+ *  section's lyrics() uses it to drop a high scroll a little when the line wraps to two rows, so it stays in frame */
+export function lineLenAt(ctx: SectionCtx, t: number) {
+  let n = 0;
+  for (const l of ctx.clock.lines as Line[]) if (l.words?.length && t >= l.words[0].t0 - 0.4 && t <= l.t1 + 0.7) n = l.text.length;
+  return n;
+}
+
 /** which final line is being sung (or about to be) at t: 'B' the brother, 'S' the sister, 'C' both; by the hand-over
  *  midpoints (the call and response's lyric placement and camera follow it) */
 export function singerAt(T: ETimes, t: number): 'B' | 'S' | 'C' {

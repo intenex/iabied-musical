@@ -32,7 +32,7 @@ import { RIFFLE } from './e-riffle.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
-const BAND = { low: 0.87, high: 0.14, lowP: 0.88, highP: 0.11 };
+const BAND = { low: 0.87, high: 0.165, lowP: 0.88, highP: 0.11 };
 /** the riffle's shutter (the leaves are fast) */
 const SHUTTER_RIFFLE = 0.3;
 
