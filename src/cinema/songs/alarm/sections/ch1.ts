@@ -8,6 +8,7 @@ import { minJerk, hold, curve } from '../../../kit/motion.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
 import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
+import { GAUGE_LAB, labSetup, labUpdate } from './b-lab.ts';
 
 /**
  * CH1 (41.69 → 71.15; builder B): the crooner's sound short, in his parlour, amber tint. The chorus's device:
@@ -83,6 +84,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
+    if (GAUGE_LAB) return labSetup(ctx);
     T = chorusTimes(ctx, 'ch1');
     K = await buildChorus(ctx, T, 'ch1');
     const end = T.wordsEnd + 0.3;
@@ -124,11 +126,13 @@ const section: CinemaSection = {
     K.P.lace.smoke([{ t: 0, v: 0 }]);
   },
 
-  prepare(ctx, t) {
+  prepare(ctx) {
+    if (GAUGE_LAB) return;
     K.card.set(ctx.cin, SHARED.calm);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    if (GAUGE_LAB) return labUpdate(ctx, sub);
     const cin = ctx.cin;
     const t = sub.t;
     const shot = shotAt(sub.frameT);
@@ -285,6 +289,7 @@ const section: CinemaSection = {
   hud() {},
 
   lyrics(ctx, t) {
+    if (GAUGE_LAB) return { ...REEL, place: 0.95 };
     const s = shotAt(t);
     const P = ctx.cin.portrait;
     switch (s?.id) {

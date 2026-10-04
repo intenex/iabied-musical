@@ -111,6 +111,11 @@ interface FaceSpec {
   /** where the title and the legend sit (dial-local, metres from the pivot) */
   titleY: number;
   legendY: number;
+  /** the title's and the legend's boxes off-centre (pivot-relative x, y and width, metres), where the hands never sweep */
+  titleAt?: [number, number, number];
+  legendAt?: [number, number, number];
+  /** the face's note (the radio: whose numbers these are) lettered along an arc of this radius over the scale */
+  noteR?: number;
   /** the polite-to-truth positions of the stops (default evenly spaced) */
   stopF?: number[];
 }
@@ -119,39 +124,47 @@ export const FACES: Record<GaugeFace, FaceSpec> = {
   parlour: {
     case: 'roundWood', w: 0.34, h: 0.5, d: 0.07,
     dial: { shape: 'circle', w: 0.21, h: 0.21, x: 0, y: 0.06 }, pivot: [0, 0.06],
-    r: 0.088, a0: -128, a1: 128, rl: 0.072, labels: 'arc', red: 0.98, black: 0.8,
+    r: 0.088, a0: -128, a1: 128, rl: 0.072, labels: 'arc', red: 0.98, black: 0.68,
     knob: [0, -0.16, 0.026], titleY: 0.034, legendY: -0.05,
   },
+  // a laboratory panel meter: the pivot low in a sector window, the stops lettered OUTSIDE the scale (the hands
+  // never cross them), the title and the legend in the window's lower corners
   lead: {
     case: 'box', w: 0.32, h: 0.27, d: 0.14,
-    dial: { shape: 'rect', w: 0.26, h: 0.15, x: 0, y: 0.04 }, pivot: [0, -0.025],
-    r: 0.112, a0: -46, a1: 46, rl: 0.094, labels: 'arc', red: 1.0, black: 0.86,
+    dial: { shape: 'rect', w: 0.26, h: 0.16, x: 0, y: 0.04 }, pivot: [0, -0.024],
+    r: 0.096, a0: -46, a1: 46, rl: 0.108, labels: 'arc', red: 1.0, black: 0.9,
     knob: [0, -0.085, 0.022], titleY: 0.04, legendY: 0.018,
+    titleAt: [-0.078, 0.022, 0.086], legendAt: [0.078, 0.022, 0.086],
   },
+  // the clinometer: the hands hang from the top over a one-sided arc; the title and legend in the free lower left
   ship: {
     case: 'board', w: 0.44, h: 0.34, d: 0.04,
     dial: { shape: 'rect', w: 0.4, h: 0.3, x: 0, y: 0 }, pivot: [0, 0.11],
-    r: 0.205, a0: 180, a1: 133, rl: 0.176, labels: 'arc', red: 0.98, black: 0.84,
+    r: 0.17, a0: 180, a1: 112, rl: 0.184, labels: 'arc', red: 0.98, black: 0.9,
     knob: [-0.165, -0.115, 0.02], titleY: 0.02, legendY: -0.03,
+    titleAt: [-0.1, -0.075, 0.15], legendAt: [-0.1, -0.13, 0.14],
   },
   dose: {
-    case: 'box', w: 0.27, h: 0.21, d: 0.12,
-    dial: { shape: 'rect', w: 0.2, h: 0.11, x: 0, y: 0.035 }, pivot: [0, -0.012],
-    r: 0.086, a0: -46, a1: 46, rl: 0.071, labels: 'arc', red: 1.0, black: 0.86,
-    knob: [0, -0.06, 0.024], titleY: 0.032, legendY: 0.013,
+    case: 'box', w: 0.27, h: 0.23, d: 0.12,
+    dial: { shape: 'rect', w: 0.21, h: 0.125, x: 0, y: 0.04 }, pivot: [0, -0.012],
+    r: 0.074, a0: -46, a1: 46, rl: 0.084, labels: 'arc', red: 1.0, black: 0.9,
+    knob: [0, -0.07, 0.024], titleY: 0.032, legendY: 0.013,
+    titleAt: [-0.064, 0.016, 0.07], legendAt: [0.064, 0.016, 0.07],
   },
+  // the radio's own tuning dial: percent marks at their true places; whose numbers they are, lettered over the scale
   radio: {
     case: 'arch', w: 0.36, h: 0.46, d: 0.22,
-    dial: { shape: 'arch', w: 0.17, h: 0.095, x: 0, y: -0.075 }, pivot: [0, -0.115],
-    r: 0.072, a0: -78, a1: 78, rl: 0.058, labels: 'upright', red: 1.0, black: 0.86,
-    knob: [0.105, -0.175, 0.022], titleY: 0.028, legendY: 0.012,
+    dial: { shape: 'arch', w: 0.24, h: 0.15, x: 0, y: -0.07 }, pivot: [0, -0.133],
+    r: 0.072, a0: -55, a1: 55, rl: 0.08, labels: 'upright', red: 1.0, black: 0.9,
+    knob: [0.115, -0.185, 0.02], titleY: 0.028, legendY: 0.012,
+    titleAt: [-0.072, 0.011, 0.078], legendAt: [0.072, 0.013, 0.078], noteR: 0.1,
     // the stops are percentages: each sits at its true place on the scale
     stopF: [0, 0.1, 0.25, 0.5, 0.75, 1],
   },
   today: {
     case: 'roundSteel', w: 0.25, h: 0.27, d: 0.08,
     dial: { shape: 'circle', w: 0.19, h: 0.19, x: 0, y: 0.03 }, pivot: [0, 0.03],
-    r: 0.077, a0: -120, a1: 120, rl: 0.062, labels: 'arc', red: 0.98, black: 0.8,
+    r: 0.077, a0: -120, a1: 120, rl: 0.062, labels: 'arc', red: 0.98, black: 0.66,
     knob: [0, -0.098, 0.018], titleY: 0.03, legendY: -0.042,
   },
 };
@@ -189,7 +202,7 @@ const TONES: Record<GaugeMode, Tones> = {
     lacquer: '#1C1B1A', steel: '#8C8A86', blackHand: '#121110', redBase: '#C4C0B8', hatch: '#2A2826',
   },
   live: {
-    enamel: AL.enamel, ink: '#1B1712', brass: AL.brass, brassRough: 0.3, wood: ['#6B4022', '#4A2A14', '#8A5630'],
+    enamel: '#E2D9C2', ink: '#1B1712', brass: AL.brass, brassRough: 0.3, wood: ['#6B4022', '#4A2A14', '#8A5630'],
     lacquer: '#141110', steel: '#6E7A72', blackHand: '#0D0C0B', redBase: AL.reading, hatch: '#2A2420',
   },
 };
@@ -518,7 +531,7 @@ export class AlGauge {
       case 'bottom':
         return new THREE.Vector3(0, -S.h / 2, S.d / 2);
       case 'legend':
-        return new THREE.Vector3(S.pivot[0], S.pivot[1] + S.legendY, zf);
+        return new THREE.Vector3(S.pivot[0] + (S.legendAt ? S.legendAt[0] : 0), S.pivot[1] + (S.legendAt ? S.legendAt[1] : S.legendY), zf);
       case 'redTip':
       case 'blackTip': {
         const hand = name === 'redTip' ? 'red' : 'black';
@@ -566,9 +579,11 @@ export class AlGauge {
     this.dial.add(face);
     // the legend's red swatch: a stencil patch over the printed swatch
     if (faceTex.swatch) {
+      // the glyph's own outline (a slim needle), in pivot-local metres
       const sw = faceTex.swatch;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(sw.w, sw.h), this.redMaterial(T, env, true));
-      m.position.set(sw.x, sw.y, 0.0016);
+      const shape = new THREE.Shape(sw.pts.map(([x, y]) => new THREE.Vector2(x, y)));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), this.redMaterial(T, env, true));
+      m.position.set(0, 0, 0.0016);
       this.dial.add(m);
       this.stencils.push(m);
       this.dye(m);
@@ -784,24 +799,24 @@ export class AlGauge {
       // the grille opening (a pointed arch) and the dial window
       const gw = w * 0.62;
       const grille = new THREE.Path();
-      grille.moveTo(-gw, -0.01);
-      grille.lineTo(gw, -0.01);
+      grille.moveTo(-gw, 0.035);
+      grille.lineTo(gw, 0.035);
       grille.lineTo(gw, h * 0.25);
       grille.quadraticCurveTo(gw * 0.95, h * 0.72, 0, h * 0.8);
       grille.quadraticCurveTo(-gw * 0.95, h * 0.72, -gw, h * 0.25);
-      grille.lineTo(-gw, -0.01);
+      grille.lineTo(-gw, 0.035);
       shape.holes.push(grille);
       shape.holes.push(new THREE.Path(this.dialShape(S.dial, 0.004).getPoints(96).map((p) => new THREE.Vector2(p.x + S.dial.x, p.y + S.dial.y))));
       const g = new THREE.ExtrudeGeometry(shape, { depth: S.d - 0.01, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 4, curveSegments: 32 });
       B.add(new THREE.Mesh(g, wood));
       // speaker cloth behind the grille, and the fretwork bars (a sunburst of gothic tracery)
       const cloth = new THREE.Mesh(new THREE.PlaneGeometry(gw * 2, h * 0.85), new THREE.MeshStandardMaterial({ color: this.mode === 'film' ? '#6E6A64' : '#8A7558', roughness: 0.95, envMap: env, envMapIntensity: 0.1 }));
-      cloth.position.set(0, h * 0.4 - 0.01, S.d * 0.5);
+      cloth.position.set(0, h * 0.42 + 0.02, S.d * 0.5);
       B.add(cloth);
       for (let k = -3; k <= 3; k++) {
         const a = k * 0.2;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.008, h * 0.82, 0.012), wood);
-        bar.position.set(Math.sin(a) * 0.06, h * 0.38, S.d * 0.6);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.008, h * 0.72, 0.012), wood);
+        bar.position.set(Math.sin(a) * 0.06, h * 0.42 + 0.02, S.d * 0.6);
         bar.rotation.z = -a * 0.6;
         B.add(bar);
       }
@@ -843,7 +858,7 @@ export class AlGauge {
       // the clinometer's pendulum bob
       const bob = new THREE.Mesh(new THREE.CylinderGeometry(S.r * 0.07, S.r * 0.07, 0.006, 40), this.redMaterial(T, env));
       bob.rotation.x = Math.PI / 2;
-      bob.position.set(0, L * 0.78, 0.003);
+      bob.position.set(0, L * 0.62, 0.003);
       this.redPivot.add(bob);
       this.stencils.push(bob);
       this.dye(bob);
@@ -999,7 +1014,8 @@ export class AlGauge {
       g.addColorStop(1, b[2]);
       c.fillStyle = g;
       c.beginPath();
-      const ra = S.r * 1.07 * PX, rb = S.r * 0.72 * PX;
+      // the brass band carries the scale and, outside it, the stops
+      const ra = (S.rl > S.r ? S.r * 1.36 : S.r * 1.07) * PX, rb = S.r * 0.72 * PX;
       const A0 = (S.a1 - 6) * D2R, A1 = (360 - S.a1 + 6) * D2R;
       // canvas angles: our angle a (from 12, clockwise) → canvas angle a - 90°
       c.arc(px, py, ra, A0 - Math.PI / 2, A1 - Math.PI / 2, false);
@@ -1124,6 +1140,11 @@ export class AlGauge {
       size = Math.min(size, r.size);
       return r;
     });
+    if (this.spec.labels === 'upright') {
+      // one size for the dial, from the roomier labels (the crowded ones shrink on their own)
+      const sizes = fits.map((f) => f.size).sort((p, q) => p - q);
+      size = sizes[Math.floor(sizes.length / 2)];
+    }
     for (let i = 0; i < N; i++) {
       const lines = fits[i].lines.map((l) => l.text);
       const f = fOf(i);
@@ -1131,14 +1152,23 @@ export class AlGauge {
       c.font = `800 ${size}px "Big Shoulders Display"`;
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
       lines.forEach((ln, li) => {
-        const rr = S.rl - (li * size * 0.98) / PX - (lines.length > 1 && li === 0 ? 0 : 0);
+        // inside the scale the lines stack inward; outside it (rl > r) they stack outward, the last line nearest the scale
+        // (on the lower half of a dial the letters are turned to read upright, so "inward" is up the page: the
+        // stacking flips there too, and the first line stays on top)
+        const upright = Math.abs(((a / D2R + 540) % 360) - 180) < 75;
+        const k = upright ? li : lines.length - 1 - li;
+        const rr = S.rl > S.r ? S.rl + ((lines.length - 1 - k) * size * 0.98) / PX : S.rl - (k * size * 0.98) / PX;
         if (this.spec.labels === 'upright') {
-          const [x, y] = at(a, S.rl - (size * 0.4) / PX - (li * size) / PX);
+          // upright numerals: crowded ones (0% beside 10%) letter a little smaller than the rest
+          const own = Math.min(size, fits[i].size);
+          c.font = `800 ${own}px "Big Shoulders Display"`;
+          const rU = S.rl > S.r ? S.rl + (own * 0.55) / PX + (li * own) / PX : S.rl - (own * 0.4) / PX - (li * own) / PX;
+          const [x, y] = at(a, rU);
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.fillText(ln, x, y);
         } else {
-          this.arcText(c, ln, px, py, rr * PX - (lines.length > 1 ? 0 : 0), a, size, Math.abs(((a / D2R + 540) % 360) - 180) < 75);
+          this.arcText(c, ln, px, py, rr * PX, a, size, upright);
         }
       });
     }
@@ -1147,27 +1177,30 @@ export class AlGauge {
     // ---- the title and the era
     const title = this.words.title + (this.words.era ? ` · ${this.words.era}` : '');
     {
-      const tw = S.rl * 1.05 * PX;
-      const th = S.r * 0.16 * PX;
-      const cy = py - S.titleY * PX;
-      const r = fitText(c, title, { x: px - tw / 2, y: cy - th / 2, w: tw, h: th }, { id: `al-gauge/${this.face}/title`, family: 'Fraunces', weight: 600, italic: true, maxSize: th, minSize: 10, maxLines: 1, padding: 2 });
+      const at = S.titleAt;
+      const tw = (at ? at[2] : S.rl * 1.05) * PX;
+      const th = (at ? at[2] * 0.42 : S.r * 0.16) * PX;
+      const cx = px + (at ? at[0] : 0) * PX;
+      const cy = py - (at ? at[1] : S.titleY) * PX;
+      const r = fitText(c, title, { x: cx - tw / 2, y: cy - th / 2, w: tw, h: th }, { id: `al-gauge/${this.face}/title`, family: 'Fraunces', weight: 600, italic: true, maxSize: at ? th * 0.45 : th, minSize: 10, maxLines: at ? 2 : 1, padding: 2 });
       c.font = r.font;
       for (const l of r.lines) c.fillText(l.text, l.x, l.y);
     }
-    if (this.face === 'radio' && 'note' in this.words) {
-      const tw = S.rl * 1.3 * PX;
-      const th = S.r * 0.1 * PX;
-      const cy = py - (S.titleY + S.r * 0.13) * PX;
-      const r = fitText(c, (this.words as { note: string }).note, { x: px - tw / 2, y: cy - th / 2, w: tw, h: th }, { id: `al-gauge/${this.face}/note`, family: 'Big Shoulders Display', weight: 700, upper: true, maxSize: th, minSize: 8, maxLines: 1, padding: 1, tracking: 0.05 });
-      c.font = r.font;
-      for (const l of r.lines) c.fillText(l.text, l.x, l.y);
+    if (S.noteR && 'note' in this.words) {
+      // whose numbers these are, lettered along the top of the scale (every AI number on screen names who said it)
+      const note = (this.words as { note: string }).note.toUpperCase();
+      const span = (S.a1 - S.a0) * D2R * 1.05;
+      const r = fitText(c, note, { x: 0, y: 0, w: span * S.noteR * PX, h: S.r * 0.16 * PX }, { id: `al-gauge/${this.face}/note`, family: 'Big Shoulders Display', weight: 800, upper: true, maxSize: S.r * 0.13 * PX, minSize: 8, maxLines: 1, padding: 1, tracking: 0.05 });
+      this.arcText(c, note, px, py, S.noteR * PX, 0, r.size, true);
     }
     // ---- the legend: a red needle glyph + THE READING, a black spade glyph + SAID ALOUD
-    let swatch: { x: number; y: number; w: number; h: number } | undefined;
+    let swatch: { pts: [number, number][] } | undefined;
     if (legend) {
-      const lw = S.rl * 0.95 * PX;
-      const lh = S.r * 0.085 * PX;
-      const cy = py - S.legendY * PX;
+      const at = S.legendAt;
+      const lw = (at ? at[2] : S.rl * 0.95) * PX;
+      const lh = (at ? at[2] * 0.15 : S.r * 0.085) * PX;
+      const cy = py - (at ? at[1] : S.legendY) * PX;
+      const lx = px + (at ? at[0] : 0) * PX;
       const rows = [SHARED.gauge.red, SHARED.gauge.black];
       const fitsL = rows.map((s, i) => fitText(c, s, { x: 0, y: 0, w: lw * 0.68, h: lh }, { id: `al-gauge/${this.face}/legend-${i}`, family: 'Big Shoulders Display', weight: 800, upper: true, maxSize: lh, minSize: 8, maxLines: 1, padding: 1, tracking: 0.06 }));
       const ls = Math.min(...fitsL.map((f) => f.size));
@@ -1175,24 +1208,24 @@ export class AlGauge {
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ls * 0.06}px`;
       const glyphW = ls * 1.9;
       const widest = Math.max(...rows.map((s) => c.measureText(s.toUpperCase()).width));
-      const x0 = px - (glyphW + ls * 0.4 + widest) / 2;
+      const x0 = lx - (glyphW + ls * 0.4 + widest) / 2;
       rows.forEach((s, i) => {
         const y = cy + (i - 0.5) * ls * 1.25;
         // the glyph
         if (i === 0) {
           // a slim red needle (printed grey; the stencil patch dyes it)
           c.fillStyle = this.mode === 'film' ? '#8E8A82' : AL.reading;
+          const poly: [number, number][] = [
+            [x0, y - ls * 0.08], [x0 + glyphW * 0.78, y - ls * 0.06], [x0 + glyphW * 0.74, y - ls * 0.22], [x0 + glyphW, y],
+            [x0 + glyphW * 0.74, y + ls * 0.22], [x0 + glyphW * 0.78, y + ls * 0.06], [x0, y + ls * 0.08],
+          ];
           c.beginPath();
-          c.moveTo(x0, y - ls * 0.08);
-          c.lineTo(x0 + glyphW * 0.78, y - ls * 0.06);
-          c.lineTo(x0 + glyphW * 0.74, y - ls * 0.22);
-          c.lineTo(x0 + glyphW, y);
-          c.lineTo(x0 + glyphW * 0.74, y + ls * 0.22);
-          c.lineTo(x0 + glyphW * 0.78, y + ls * 0.06);
-          c.lineTo(x0, y + ls * 0.08);
+          poly.forEach(([x, yy], k) => (k ? c.lineTo(x, yy) : c.moveTo(x, yy)));
           c.closePath();
           c.fill();
-          swatch = { x: (x0 + glyphW / 2 - px) / PX, y: (py - y) / PX, w: (glyphW * 1.04) / PX, h: (ls * 0.5) / PX };
+          // the stencil patch takes the same outline, a hair larger (canvas px → pivot-local metres, y up)
+          const gx = x0 + glyphW / 2;
+          swatch = { pts: poly.map(([x, yy]) => [(gx + (x - gx) * 1.08 - px) / PX, (py - (y + (yy - y) * 1.25)) / PX] as [number, number]).reverse() };
         } else {
           c.fillStyle = T.ink;
           c.beginPath();
@@ -1229,8 +1262,10 @@ export class AlGauge {
     const total = widths.reduce((p, q) => p + q, 0) - track;
     const rr = upper ? r : r - size * 0.75;
     let ang = a + (upper ? -1 : 1) * (total / 2 / rr);
+    const savedAlign = c.textAlign;
+    const savedBase = c.textBaseline;
     c.textAlign = 'center';
-    c.textBaseline = upper ? 'alphabetic' : 'alphabetic';
+    c.textBaseline = 'alphabetic';
     for (let i = 0; i < s.length; i++) {
       const w = widths[i];
       const mid = ang + (upper ? 1 : -1) * ((w - track) / 2 / rr);
@@ -1241,6 +1276,8 @@ export class AlGauge {
       c.restore();
       ang += (upper ? 1 : -1) * (w / rr);
     }
+    c.textAlign = savedAlign;
+    c.textBaseline = savedBase;
   }
 }
 
