@@ -247,7 +247,8 @@ export class Chart {
     for (let j = -1; j * five < H + five; j++) {
       const y = j * five + hoff5;
       const n = ((((j - k5) % 60) + 60) % 60) * 5;
-      c.fillText(String(n).padStart(3, '0'), W * 0.052, y - 6);
+      // only whole numbers inside the window (the paper's print never runs off the canvas)
+      if (y - 34 > 0 && y + 4 < H) c.fillText(String(n).padStart(3, '0'), W * 0.052, y - 6);
     }
     c.textAlign = 'left';
 

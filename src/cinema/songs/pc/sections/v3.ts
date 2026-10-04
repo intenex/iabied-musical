@@ -99,10 +99,14 @@ const GROW_DUR = 0.95;
  *  (0 = the lamp, 1 = the WORSE tile), how far below the row it aims (room for the lyric), and the lens; per aspect */
 const LAMP_SHOT = {
   l: { back: V(-0.3, -0.035, 0.4), aim: 0.6, drop: -0.03, fov: 30 },
-  p: { back: V(-0.26, -0.06, 0.44), aim: 0.5, drop: -0.05, fov: 40 },
+  p: { back: V(-0.42, -0.05, 0.26), aim: 0.58, drop: -0.04, fov: 46 },
 };
 /** the strip-chart's own lamp (A's state.chart.light) */
 const CHART_LIGHT = 0.5;
+/** where the read-along sits in the lamp close-ups (share of the frame height): between two rows of the panel */
+const LAMP_LYRIC = { l: 0.64, p: 0.57 };
+/** the read-along's size in 9:16 (phone-legible) */
+const LYRIC_P = 1.18;
 /** the grade: the dark room's exposure and the emergency amber's weight */
 const EXPOSURE = 1.25;
 
@@ -308,8 +312,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       // where the typed slips land in the empty column beside FEEDS ITSELF and COMPLICATIONS
       const c = room.anchor('curses');
       const r2 = room.anchor('curseLamp2'), r3 = room.anchor('curseLamp3');
-      const whole = frameAt(cin, c.clone().add(V(0.0, -0.04, 0)), 1.05, 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, 0.17);
-      const rows = frameAt(cin, V(c.x + (P ? 0.12 : 0.04), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.56 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
+      const whole = frameAt(cin, c.clone().add(V(0.0, P ? 0.02 : -0.04, 0)), P ? 0.92 : 1.05, P ? 1.05 : 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, P ? 0.14 : 0.17);
+      const rows = frameAt(cin, V(c.x + (P ? 0.17 : 0.04), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.6 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
       const k = minJerk(seg(t, T.l1End - 0.2, T.l2 + 0.9));
       const v = mixV(whole, rows, k);
       v.pos.addScaledVector(v.target.clone().sub(v.pos).normalize(), 0.05 * seg(t, T.start, T.l1End) + 0.04 * seg(t, T.l2 + 0.9, T.l4));
@@ -317,7 +321,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
     }
     case 'S2': {
       // across to the AI twin while it powers up
-      const a = frameAt(cin, room.anchor('cursesBoth'), 2.1, 1.25, V(0.15, 0.05, 1), P ? 44 : 32, 0.18);
+      const a = P ? frameAt(cin, room.anchor('cursesAI').add(V(-0.45, 0, 0)), 0.95, 1.2, V(0.2, 0.05, 1), 44, 0.16) : frameAt(cin, room.anchor('cursesBoth'), 2.1, 1.25, V(0.15, 0.05, 1), 32, 0.18);
       const b = frameAt(cin, room.anchor('cursesAI').add(V(0, -0.02, 0)), 1.05, 1.15, V(0.08, 0.04, 1), P ? 40 : 30, 0.18);
       return handheld(mixV(a, b, minJerk(seg(t, T.l4, T.check))), t, 0.002, 2);
     }
@@ -512,8 +516,10 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const sh = st ? shotAt(st.T, t).s : 'S1';
     const P = ctx.cin.portrait;
-    if (sh === 'S4b') return { ...MANUAL, place: P ? 0.86 : 'low' };
-    return { ...ROOM, place: P ? 0.84 : 'low' };
+    if (sh === 'S4b') return { ...MANUAL, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1 };
+    // the lamp close-ups: in the dark gap between the lit row and the next one down
+    if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1 };
+    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1 };
   },
 };
 export default section;
