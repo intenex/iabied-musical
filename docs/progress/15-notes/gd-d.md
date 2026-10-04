@@ -37,6 +37,15 @@ Builder D: sections **alch** (123.10–147.49) and **rocket** (147.49–173.55).
   - the cap sits in the margin; the flap shows through; the slips are layered.
 - qa-fit, both aspects: none of mine (the remaining overflows are other builders' pages and notes).
 
+## Director round 2 (done, 28dcca5 and the EDIT.md commit after it)
+- Scrolls never over a singer (`bandClear`).
+- The rocket's crew is gd-c figures on three lamp-lit decks.
+- Colour and contrast: stronger washes, gd-book's morning shaft; my own shaft was removed.
+- "Tell me why" composed with her questions and the rocket in frame.
+- 9:16: the table rows close.
+- qa-fit OK in both aspects.
+- Frames: `gd-d/final2-16x9`, `gd-d/final2-9x16`.
+
 ## Next
 - The 9:16 pass is done (b657361). Final review frames are in the session scratchpad `gd-d/final-16x9` and `gd-d/final-9x16`, at the brief's review times.
 - Waiting on the director's notes. Ideas still open:
