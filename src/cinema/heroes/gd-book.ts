@@ -456,6 +456,8 @@ export function gdPaperMaterial(o: PaperOpts) {
     uGdHasCut: { value: o.cut ? 1 : 0 },
     uGdWashK: { value: 1 },
     uGdInkK: { value: 1 },
+    /** light passing through the leaf (a page held up to the candle glows from behind); the book sets it on a turning leaf */
+    uGdGlow: { value: 0 },
   };
   m.userData.gd = U;
   m.onBeforeCompile = (sh) => {
@@ -464,7 +466,9 @@ export function gdPaperMaterial(o: PaperOpts) {
     sh.fragmentShader = PAPER_FRAG_PARS + sh.fragmentShader
       .replace('#include <map_fragment>', PAPER_FRAG_MAP)
       .replace('#include <metalnessmap_fragment>', PAPER_FRAG_ROUGH)
-      .replace('#include <normal_fragment_maps>', PAPER_FRAG_NORMAL);
+      .replace('#include <normal_fragment_maps>', PAPER_FRAG_NORMAL)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.6) * uGdGlow;');
+    sh.fragmentShader = 'uniform float uGdGlow;\n' + sh.fragmentShader;
   };
   m.customProgramCacheKey = () => 'gd-paper';
   return m;
@@ -920,6 +924,17 @@ function sampleProf(P: Profile, s: number) {
   return { x: P.x[i] + (P.x[i + 1] - P.x[i]) * u, y: P.y[i] + (P.y[i + 1] - P.y[i]) * u, a: P.a[i] + (P.a[i + 1] - P.a[i]) * u };
 }
 
+/** the leaf's swing (0 lying right … 1 lying left) at arc length s from the spine and page height y, pose u (as poseLeaf) */
+function leafW(u: number, s: number, y: number) {
+  const beta = 0.42 * Math.sin(2 * Math.PI * clamp01(u));
+  const corner = 1 + 0.35 * (0.5 - y / H);
+  const w = clamp01(u + beta * (s / W) * corner);
+  return w * w * (3 - 2 * w);
+}
+
+/** how much candle light passes through a turning leaf at its upright moment */
+const LEAF_GLOW = 0.32;
+
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
   /** the candle's flame (world cm) */
@@ -1024,6 +1039,7 @@ export class GdBook {
   private sideR = new THREE.Group();
   private coverOut: THREE.Group | null = null;
   private coverU = 1;
+  private glowing: THREE.MeshStandardMaterial[] = [];
   private shownSpread: Spread | null = null;
 
   private constructor(
@@ -1542,6 +1558,8 @@ export class GdBook {
     const sh = this.shown(t);
     const turning = sh.from !== sh.to && sh.u > 0 && sh.u < 1;
     const fwd = sh.to.index >= sh.from.index;
+    for (const m of this.glowing) m.userData.gd.uGdGlow.value = 0;
+    this.glowing = [];
     if (!turning) {
       this.pageL.material = sh.to.left.material;
       this.pageR.material = sh.to.right.material;
@@ -1565,6 +1583,10 @@ export class GdBook {
         this.poseLeaf(1 - sh.u);
       }
       this.leafF.visible = this.leafB.visible = true;
+      // the lifted leaf is lit through by the candle (paper is translucent): it never goes cold and dark
+      const glow = LEAF_GLOW * Math.sin(Math.PI * sh.u);
+      for (const m of [this.leafF.material, this.leafB.material] as THREE.MeshStandardMaterial[]) m.userData.gd.uGdGlow.value = glow;
+      this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
       this.leafState = { from: A, to: B, u: sh.u, fwd };
       this.shownSpread = null;
     }
@@ -1600,18 +1622,23 @@ export class GdBook {
             const onStaticR = ls.fwd ? ls.to.right === pg : ls.from.right === pg;
             const onLeafF = ls.fwd ? ls.from.right === pg : ls.to.right === pg;
             const onLeafB = ls.fwd ? ls.to.left === pg : ls.from.left === pg;
+            // how far the leaf has swung over this point (0 lying right … 1 lying left), in the leaf's own pose
+            const pu = ls.fwd ? ls.u : 1 - ls.u;
+            const revealed = ls.fwd ? ls.to.right === pg : ls.to.left === pg;
             if (onStaticL || onStaticR) {
               this.surfaceFrame(pg.side, mt.x, mt.y, m4);
-              vis = true;
+              // what's on the page being uncovered appears once the leaf has lifted off it (never through the leaf)
+              const sx = pg.side > 0 ? mt.x + W / 2 : W / 2 - mt.x;
+              const w = leafW(pu, sx, mt.y);
+              vis = !revealed || (pg.side > 0 ? w > 0.32 : w < 0.68);
             } else if (onLeafF) {
               this.leafFrame(mt.x, mt.y, false, m4);
-              vis = true;
+              // on the leaf's face: shown until the face turns down past upright
+              vis = leafW(pu, mt.x + W / 2, mt.y) < 0.55;
             } else if (onLeafB) {
-              // the back face: page-local x mirrors across the leaf
+              // the back face: page-local x mirrors across the leaf (leafFrame's back basis already faces away)
               this.leafFrame(-mt.x, mt.y, true, m4);
-              const flip = new THREE.Matrix4().makeRotationY(Math.PI);
-              m4.multiply(flip);
-              vis = true;
+              vis = leafW(pu, -mt.x + W / 2, mt.y) > 0.45;
             }
           }
           mt.g.visible = vis;

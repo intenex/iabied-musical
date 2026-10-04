@@ -33,6 +33,8 @@ const COVER = { t0: 0.28, t1: 1.22 };
 /** page turns: TURN1 starts this long before "Whoever" (4.56), TURN2 this long before "whole" (14.28); durations (s) */
 const TURN1 = { lead: 0.34, dur: 0.86 };
 const TURN2 = { lead: 0.62, dur: 0.92 };
+/** the cut to the wide spread, this long after "promise" ends (s) */
+const CUT1 = 0.12;
 /** the King rises on "King" (lead before the word, duration), offers his purse on "promise", and folds flat before the turn */
 const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 };
 /** the seal lands this long after "frauds" starts, and kicks the camera (cm) */
@@ -87,7 +89,8 @@ function cams(portrait: boolean) {
     turn2: { pos: view(P.spread, portrait ? 100 : 74, 60, 0), tgt: P.spread, fov: 34, ap: 0.05 },
     town: portrait ? { pos: view(P.townR, 58, 56, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
     note: { pos: view(P.noteTgt, portrait ? 40 : 30, 62, -4), tgt: P.noteTgt.clone().add(new THREE.Vector3(portrait ? 0 : 3.0, 0, -2.6)), fov: 34, ap: 0.04 },
-    workshop: { pos: view(P.workshop, portrait ? 32 : 26, 30, -14), tgt: P.workshop, fov: 34, ap: 0.08 },
+    // the last move: a slow push from the note toward the brother's workshop (v1 cuts to the spread on its downbeat)
+    workshop: { pos: view(P.workshop, portrait ? 44 : 40, 46, -6), tgt: P.workshop, fov: 34, ap: 0.06 },
   } satisfies Record<string, Cam>;
 }
 
@@ -105,8 +108,9 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   const v1 = ctx.clock.T(ctx.clock.sec('v1').bar);
   if (ft < T.long) return lerpCam(C.desk, C.cover, seg(0, T.long));
   if (ft < T.king - 0.3) return lerpCam(C.cover, C.title, seg(T.long - 0.4, T.king - 0.3));
-  if (ft < turn1 - 0.1) return lerpCam(C.title, C.king, seg(T.king - 0.3, T.promise + 0.2));
-  if (ft < turn1 + TURN1.dur) return lerpCam(C.king, C.turn1, seg(turn1 - 0.1, turn1 + TURN1.dur));
+  // a hard cut to the spread after "promise" (a pull-back that fast would smear), so the leaf turns in the wide
+  if (ft < T.promiseEnd + CUT1) return lerpCam(C.title, C.king, seg(T.king - 0.3, T.promise + 0.2));
+  if (ft < turn1 + TURN1.dur) return lerpCam(C.turn1, C.turn1, 0);
   if (ft < T.gold) return lerpCam(C.turn1, C.head, seg(turn1 + TURN1.dur - 0.15, T.gold));
   if (ft < T.but - 0.2) return lerpCam(C.head, C.headEnd, seg(T.gold, T.but));
   if (ft < T.whoever2) return lerpCam(C.headEnd, C.rule, seg(T.but - 0.2, T.frauds - 0.15));

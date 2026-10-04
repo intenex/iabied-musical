@@ -33,7 +33,9 @@ import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceW
 // ---------------------------------------------------------------- tweakables
 /** the turn into the workshop starts on v1's downbeat; the turn back to the town this long before "If" (34.12) */
 const TURN_W = { dur: 0.82 };
-const TURN_T = { lead: 0.32, dur: 0.86 };
+const TURN_T = { lead: 0.0, dur: 0.86 };
+/** as the page closes over them the workshop's figures fold flat (the sister as her leaf lifts, the brother as it lands) */
+const FOLD_FIGS = { sister: -0.02, brother: 0.38, dur: 0.3 };
 /** the town's folds and people fold flat as the leaf lifts (s) */
 const FOLD_DOWN = 0.36;
 /** the dial: a hand turns it on its words (s after the word starts, duration) */
@@ -86,7 +88,8 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   const ft = sub.frameT, t = sub.t;
   const seg = (a: number, b: number) => minJerk(clamp01((t - a) / (b - a)));
   const back = V.ifYou - TURN_T.lead;
-  if (ft < v1Start + TURN_W.dur) return lerpCam(C.start, C.spread, seg(v1Start, v1Start + TURN_W.dur));
+  // a hard cut on v1's downbeat from the intro's close glide to the spread, where the leaf turns
+  if (ft < v1Start + TURN_W.dur) return C.spread;
   if (ft < V.brassy - 0.3) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, V.calamine + 0.4));
   if (ft < V.boil) return lerpCam(C.furnace, C.dial, seg(V.brassy - 0.3, V.brassy + 0.2));
   if (ft < V.sulfur + 0.6) return lerpCam(C.dial, C.shelf, seg(V.boil - 0.1, V.sulfur));
@@ -97,10 +100,11 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   if (ctx.cin.portrait) {
     if (ft < V.wont - 0.15) return lerpCam(C.protons, C.sisterP, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.1));
     if (ft < back) return lerpCam(C.sisterP, C.brotherP, seg(V.wont - 0.15, V.wont + 0.15));
-    if (ft < back + TURN_T.dur) return lerpCam(C.brotherP, C.town, seg(back - 0.1, back + TURN_T.dur));
+    if (ft < back + TURN_T.dur) return C.town;
   }
   if (ft < back) return lerpCam(C.protons, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
-  if (ft < back + TURN_T.dur) return lerpCam(C.pair, C.town, seg(back - 0.1, back + TURN_T.dur));
+  // a hard cut to the town's wide on "If", where the leaf turns back
+  if (ft < back + TURN_T.dur) return C.town;
   if (ft < V.me - FLAP.lead - 0.4) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.town + 0.4));
   if (ft < V.youEnd + 0.1) return lerpCam(C.townPush, C.people, seg(V.me - FLAP.lead - 0.4, V.me + 0.1));
   return lerpCam(C.people, C.end, seg(V.youEnd + 0.1, ctx.clock.T(ctx.clock.sec('ch1').bar)));
@@ -178,6 +182,8 @@ const section: CinemaSection = {
     sister.pose(V.ifYouFail - 0.1, 'plead', 0.45);
     sister.sing(V.ifYouFail - 0.05, V.fail1 + 0.45);
     sister.say(lineWords('V5'));
+    sister.lower(V.ifYou - TURN_T.lead + FOLD_FIGS.sister, FOLD_FIGS.dur);
+    brother.lower(V.ifYou - TURN_T.lead + FOLD_FIGS.brother, FOLD_FIGS.dur);
 
     // 3. under the town's flap: the people who'd hang, standing up as she names them
     const F = TOWN_FLAP;
