@@ -295,7 +295,7 @@ export function paintCurtainBase(): HTMLCanvasElement {
   // the outer painted gilt frame around the whole curtain
   giltRect(c, 0, 0, W, H, m(CURTAIN.frame), 50);
   // age: cracks, varnish
-  craquelure(c, W, H, { seed: 61, cracks: Math.round((W * H) / 2600), scale: K / 300, alpha: 0.42, flakes: 120 });
+  craquelure(c, W, H, { seed: 61, scale: K / 300, cell: K * 0.09, alpha: 0.36, flakes: 60 });
   varnish(c, W, H, 0.8);
   return cv;
 }
@@ -446,55 +446,105 @@ export function adCanvas(id: AdId): HTMLCanvasElement {
   else if (id === 'kettle') adKettle(c, w, h, A.kettle);
   else if (id === 'news') adNews(c, w, h);
   else adDoily(c, w, h, A.doily);
-  craquelure(c, w, h, { seed: 90 + id.length, cracks: Math.round((w * h) / 2200), scale: K / 320, alpha: 0.38, flakes: 14 });
+  craquelure(c, w, h, { seed: 90 + id.length, scale: K / 320, cell: K * 0.085, alpha: 0.32, flakes: 6 });
   varnish(c, w, h, 0.65);
   return cv;
 }
 
 function adEthyl(c: CanvasRenderingContext2D, w: number, h: number, a: { title: string; line: string; small: string }) {
   const R = panelGround(c, w, h, P.teal, P.mustard, 101);
-  // the pump: a 1920s visible-glass petrol pump with a globe on top (left third)
-  const px = R.x + R.w * 0.2, base = R.y + R.h * 0.97;
-  const pw = R.w * 0.13, ph = R.h * 0.78;
-  const body = new Path2D();
-  body.rect(px - pw / 2, base - ph * 0.55, pw, ph * 0.55);
-  brushFill(c, body, P.red, { angle: Math.PI / 2, width: pw * 0.2, seed: 102 });
-  // the glass cylinder (with the amber fuel inside)
-  const glass = new Path2D();
-  glass.rect(px - pw * 0.42, base - ph * 0.88, pw * 0.84, ph * 0.33);
-  brushFill(c, glass, '#E7C46A', { angle: Math.PI / 2, width: pw * 0.15, seed: 103 });
+  // the pump: a 1920s visible-glass petrol pump (left third): a stepped plinth, a red column with a round gallons
+  // dial, the tall glass cylinder of amber fuel with its graduations, a fluted crown, and the globe on top, smiling
+  const px = R.x + R.w * 0.2, base = R.y + R.h * 0.98;
+  const pw = R.w * 0.12, ph = R.h * 0.8;
+  const ink = () => {
+    c.strokeStyle = P.ink;
+    c.lineWidth = pw * 0.045;
+  };
+  const plinth = new Path2D();
+  plinth.rect(px - pw * 0.75, base - ph * 0.06, pw * 1.5, ph * 0.06);
+  brushFill(c, plinth, '#3A3530', { width: pw * 0.1, seed: 106 });
+  const col = new Path2D();
+  col.moveTo(px - pw * 0.55, base - ph * 0.06);
+  col.lineTo(px - pw * 0.45, base - ph * 0.5);
+  col.lineTo(px + pw * 0.45, base - ph * 0.5);
+  col.lineTo(px + pw * 0.55, base - ph * 0.06);
+  col.closePath();
+  brushFill(c, col, P.red, { angle: Math.PI / 2, width: pw * 0.18, seed: 102 });
   c.save();
-  c.fillStyle = 'rgba(255,255,255,0.45)';
-  c.fillRect(px - pw * 0.3, base - ph * 0.86, pw * 0.1, ph * 0.29);
-  c.strokeStyle = P.ink;
-  c.lineWidth = pw * 0.05;
-  c.stroke(glass);
-  c.stroke(body);
-  // the hose
-  c.strokeStyle = P.ink;
-  c.lineWidth = pw * 0.07;
+  ink();
+  c.stroke(plinth);
+  c.stroke(col);
+  // the gallons dial on the column
+  c.fillStyle = P.cream;
   c.beginPath();
-  c.moveTo(px + pw / 2, base - ph * 0.4);
-  c.bezierCurveTo(px + pw * 1.4, base - ph * 0.35, px + pw * 1.3, base - ph * 0.05, px + pw * 0.9, base - ph * 0.12);
+  c.arc(px, base - ph * 0.33, pw * 0.26, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.moveTo(px, base - ph * 0.33);
+  c.lineTo(px + pw * 0.16, base - ph * 0.37);
+  c.stroke();
+  c.restore();
+  // the glass cylinder
+  const gx0 = px - pw * 0.38, gx1 = px + pw * 0.38, gy0 = base - ph * 0.86, gy1 = base - ph * 0.5;
+  const glass = new Path2D();
+  glass.rect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+  brushFill(c, glass, '#F0E6C8', { angle: Math.PI / 2, width: pw * 0.12, seed: 103 });
+  const fuel = new Path2D();
+  fuel.rect(gx0, gy0 + (gy1 - gy0) * 0.28, gx1 - gx0, (gy1 - gy0) * 0.72);
+  brushFill(c, fuel, '#E2A93A', { angle: Math.PI / 2, width: pw * 0.12, seed: 107 });
+  c.save();
+  c.strokeStyle = rgba(P.ink, 0.7);
+  c.lineWidth = pw * 0.025;
+  for (let i = 1; i < 10; i++) {
+    const y = gy0 + ((gy1 - gy0) * i) / 10;
+    c.beginPath();
+    c.moveTo(gx0, y);
+    c.lineTo(gx0 + (gx1 - gx0) * (i % 5 ? 0.25 : 0.45), y);
+    c.stroke();
+  }
+  c.fillStyle = 'rgba(255,255,255,0.4)';
+  c.fillRect(gx1 - pw * 0.2, gy0 + pw * 0.05, pw * 0.08, gy1 - gy0 - pw * 0.1);
+  ink();
+  c.stroke(glass);
+  // the fluted crown and the collar under the cylinder
+  c.fillStyle = P.red;
+  c.fillRect(px - pw * 0.5, gy0 - pw * 0.22, pw, pw * 0.22);
+  c.strokeRect(px - pw * 0.5, gy0 - pw * 0.22, pw, pw * 0.22);
+  c.fillRect(px - pw * 0.5, gy1 - pw * 0.04, pw, pw * 0.1);
+  c.strokeRect(px - pw * 0.5, gy1 - pw * 0.04, pw, pw * 0.1);
+  // the hose looping from the column to the nozzle hung on its hook
+  c.lineWidth = pw * 0.08;
+  c.beginPath();
+  c.moveTo(px + pw * 0.5, base - ph * 0.45);
+  c.bezierCurveTo(px + pw * 1.6, base - ph * 0.4, px + pw * 1.5, base - ph * 0.04, px + pw * 0.95, base - ph * 0.2);
+  c.stroke();
+  c.fillStyle = '#9AA0A3';
+  c.beginPath();
+  c.moveTo(px + pw * 0.95, base - ph * 0.2);
+  c.lineTo(px + pw * 0.62, base - ph * 0.27);
+  c.lineTo(px + pw * 0.6, base - ph * 0.24);
+  c.closePath();
+  c.fill();
+  c.lineWidth = pw * 0.035;
   c.stroke();
   c.restore();
   // the globe on top, with a happy face (the period's anthropomorphic pump)
-  const gy = base - ph * 0.95;
+  const gy = gy0 - pw * 0.22 - pw * 0.48;
   const gl = new Path2D();
-  gl.ellipse(px, gy, pw * 0.55, pw * 0.5, 0, 0, Math.PI * 2);
+  gl.ellipse(px, gy, pw * 0.62, pw * 0.5, 0, 0, Math.PI * 2);
   brushFill(c, gl, P.cream, { angle: 0.4, width: pw * 0.12, seed: 104 });
   c.save();
-  c.strokeStyle = P.ink;
-  c.lineWidth = pw * 0.05;
+  ink();
   c.stroke(gl);
   c.fillStyle = P.ink;
   c.beginPath();
-  c.arc(px - pw * 0.17, gy - pw * 0.06, pw * 0.06, 0, Math.PI * 2);
-  c.arc(px + pw * 0.17, gy - pw * 0.06, pw * 0.06, 0, Math.PI * 2);
+  c.arc(px - pw * 0.19, gy - pw * 0.06, pw * 0.06, 0, Math.PI * 2);
+  c.arc(px + pw * 0.19, gy - pw * 0.06, pw * 0.06, 0, Math.PI * 2);
   c.fill();
-  c.lineWidth = pw * 0.05;
   c.beginPath();
-  c.arc(px, gy + pw * 0.04, pw * 0.22, 0.2, Math.PI - 0.2);
+  c.arc(px, gy + pw * 0.04, pw * 0.24, 0.2, Math.PI - 0.2);
   c.stroke();
   c.restore();
   // motor "hum" lines beside the pump: little musical notes
@@ -990,7 +1040,7 @@ export class Cartouche {
     c.ellipse(G.cx, G.cy, G.rx + w * 0.048, G.ry + w * 0.048, 0, 0, Math.PI * 2);
     c.fill();
     c.restore();
-    craquelure(c, w, h, { seed: 155, cracks: Math.round((w * h) / 2400), scale: CURTAIN.PPM.cart / 320, alpha: 0.34, flakes: 10 });
+    craquelure(c, w, h, { seed: 155, scale: CURTAIN.PPM.cart / 320, cell: CURTAIN.PPM.cart * 0.085, alpha: 0.28, flakes: 5 });
     // keep the cracks inside the oval
     c.save();
     c.globalCompositeOperation = 'destination-in';

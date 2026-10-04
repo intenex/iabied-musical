@@ -163,66 +163,82 @@ export function brushFill(c: CanvasRenderingContext2D, path: Path2D, colour: str
 }
 
 /**
- * The cracked paint of an old painted cloth: a network of fine dark cracks (each a wandering polyline with branches)
- * with a light lip on one side, denser where the cloth flexes (`density` field), and a few flakes where the paint has
- * come away to the grey ground. Draw it last, over everything painted.
+ * The cracked paint of an old painted cloth (craquelure): a network of small polygonal islands of paint, their
+ * edges dark hairline cracks with a light lip on one side, denser where the cloth has flexed most (a noise field),
+ * some edges unbroken (cracks never close every cell), and a few flakes where the paint has come away to the grey
+ * cloth. Built on a jittered grid (each cell split along a random diagonal), so it reads as real crazing rather than
+ * stray hairs. `cell` is the islands' size in px; draw it last, over everything painted.
  */
 export function craquelure(
   c: CanvasRenderingContext2D,
   w: number,
   h: number,
-  o: { seed?: number; cracks?: number; scale?: number; alpha?: number; flakes?: number; ground?: string } = {},
+  o: { seed?: number; cell?: number; scale?: number; alpha?: number; flakes?: number; ground?: string; cracks?: number } = {},
 ) {
   const R = rng(o.seed ?? 3);
-  const n = o.cracks ?? Math.round((w * h) / 9000);
   const sc = o.scale ?? Math.max(w, h) / 1800;
+  const cell = o.cell ?? 34 * sc;
   const a = o.alpha ?? 0.5;
+  const nx = Math.ceil(w / cell) + 1, ny = Math.ceil(h / cell) + 1;
+  // jittered lattice
+  const P: [number, number][] = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) P.push([(i + (R() - 0.5) * 0.7) * cell, (j + (R() - 0.5) * 0.7) * cell]);
+  const at = (i: number, j: number) => P[j * (nx + 1) + i];
+  // where the cloth has flexed: cracks are visible (dense) there, sparse elsewhere
+  const field = (x: number, y: number) => fbm2(x / (w * 0.22) + (o.seed ?? 3), y / (h * 0.22), 3);
+  const edges: [number, number, number, number][] = [];
+  const keep = (x0: number, y0: number, x1: number, y1: number) => {
+    const f = field((x0 + x1) / 2, (y0 + y1) / 2);
+    if (R() < 0.25 + f * 0.75) edges.push([x0, y0, x1, y1]);
+  };
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const p00 = at(i, j), p10 = at(i + 1, j), p01 = at(i, j + 1), p11 = at(i + 1, j + 1);
+      keep(p00[0], p00[1], p10[0], p10[1]);
+      keep(p00[0], p00[1], p01[0], p01[1]);
+      if (R() < 0.45) (R() < 0.5 ? keep(p00[0], p00[1], p11[0], p11[1]) : keep(p10[0], p10[1], p01[0], p01[1]));
+    }
   c.save();
   c.lineCap = 'round';
-  c.lineJoin = 'round';
-  for (let i = 0; i < n; i++) {
-    let x = R() * w, y = R() * h;
-    // the cloth's own field: cracks run mostly along a slowly turning direction (a woven cloth's stress lines)
-    let ang = fbm2(x / (w * 0.15), y / (h * 0.15)) * Math.PI * 2 + (R() < 0.5 ? 0 : Math.PI / 2);
-    const steps = 4 + Math.floor(R() * 10);
-    const seg = (6 + R() * 16) * sc;
-    const pts: [number, number][] = [[x, y]];
-    for (let s = 0; s < steps; s++) {
-      ang += (R() - 0.5) * 1.1;
-      x += Math.cos(ang) * seg;
-      y += Math.sin(ang) * seg;
-      pts.push([x, y]);
-    }
-    const width = (0.5 + R() * 1.1) * sc;
-    // light lip (the raised edge of the paint catches light), then the dark crack
-    c.strokeStyle = `rgba(255,246,226,${a * 0.35})`;
-    c.lineWidth = width * 1.2;
-    c.beginPath();
-    pts.forEach(([px, py], k) => (k ? c.lineTo(px + width * 0.7, py + width * 0.7) : c.moveTo(px + width * 0.7, py + width * 0.7)));
-    c.stroke();
-    c.strokeStyle = `rgba(28,18,10,${a})`;
-    c.lineWidth = width;
-    c.beginPath();
-    pts.forEach(([px, py], k) => (k ? c.lineTo(px, py) : c.moveTo(px, py)));
-    c.stroke();
+  const lw = 0.9 * sc;
+  c.strokeStyle = `rgba(255,246,226,${a * 0.3})`;
+  c.lineWidth = lw * 1.1;
+  c.beginPath();
+  // (the same wander for the lip and the crack: two identically seeded sequences)
+  const R2 = rng((o.seed ?? 3) + 1);
+  for (const [x0, y0, x1, y1] of edges) {
+    const mx = (x0 + x1) / 2 + (R2() - 0.5) * cell * 0.18, my = (y0 + y1) / 2 + (R2() - 0.5) * cell * 0.18;
+    c.moveTo(x0 + lw * 0.8, y0 + lw * 0.8);
+    c.quadraticCurveTo(mx + lw * 0.8, my + lw * 0.8, x1 + lw * 0.8, y1 + lw * 0.8);
   }
-  // flakes: small irregular patches where the paint has lifted to the grey cloth beneath
-  const nf = o.flakes ?? Math.round(n / 40);
+  c.stroke();
+  c.strokeStyle = `rgba(28,18,10,${a})`;
+  c.lineWidth = lw;
+  c.beginPath();
+  const R3 = rng((o.seed ?? 3) + 1);
+  for (const [x0, y0, x1, y1] of edges) {
+    const mx = (x0 + x1) / 2 + (R3() - 0.5) * cell * 0.18, my = (y0 + y1) / 2 + (R3() - 0.5) * cell * 0.18;
+    c.moveTo(x0, y0);
+    c.quadraticCurveTo(mx, my, x1, y1);
+  }
+  c.stroke();
+  // flakes: a few islands where the paint has lifted to the grey cloth beneath
+  const nf = o.flakes ?? Math.round((w * h) / (cell * cell * 300));
   for (let i = 0; i < nf; i++) {
-    const x = R() * w, y = R() * h, r = (2 + R() * 7) * sc;
-    c.fillStyle = o.ground ?? 'rgba(150,140,124,0.85)';
+    const x = R() * w, y = R() * h, r = cell * (0.15 + R() * 0.25);
+    c.fillStyle = o.ground ?? 'rgba(150,140,124,0.5)';
     c.beginPath();
-    const k = 7;
+    const k = 6;
     for (let j = 0; j < k; j++) {
-      const an = (j / k) * Math.PI * 2;
-      const rr = r * (0.5 + R() * 0.7);
-      const px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.8;
+      const an = (j / k) * Math.PI * 2 + R() * 0.4;
+      const rr = r * (0.55 + R() * 0.6);
+      const px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr * 0.85;
       j ? c.lineTo(px, py) : c.moveTo(px, py);
     }
     c.closePath();
     c.fill();
-    c.strokeStyle = 'rgba(30,20,12,0.45)';
-    c.lineWidth = 0.8 * sc;
+    c.strokeStyle = 'rgba(30,20,12,0.3)';
+    c.lineWidth = lw;
     c.stroke();
   }
   c.restore();
