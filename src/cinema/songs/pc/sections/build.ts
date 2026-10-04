@@ -142,6 +142,8 @@ const LID_APEX = 58;
 const LID_LANDED = { lift: 15.5, tilt: Math.PI + 0.058, roll: 0.05 };
 /** the plate lands this long after the cut to the hall (s; a beat at 105 BPM) */
 const LID_LAND = 0.57;
+/** at the cut to D4 the tubes drop out once, between these times after the cut (s) */
+const HALL_BLINK = [0.07, 0.18];
 /** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
  *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
 const OVER_CAM = {
@@ -483,7 +485,12 @@ const section: CinemaSection = {
     // after the hit the supply browns out: the tubes sag (deepest while the core is the key, D1–D3), dipping on the
     // kicks; in D4 what's left of them comes back up a little and then fails tube by tube
     const sag = t > D3 ? LIGHTS_HALL : LIGHTS_DROP;
-    const brown = t > T.drop ? (sag + (1 - sag) * Math.exp(-(t - T.drop) / 0.5)) * (1 - 0.5 * kickP) : 1;
+    // D4 opens on the supply catching again: the tubes strike, drop out once (one blink, not a strobe), come back,
+    // then dip when the lid lands
+    const su = t - D3;
+    const stutter = su > HALL_BLINK[0] && su < HALL_BLINK[1] ? 0.15 : 1;
+    const landDip = t > D3 + LID_LAND ? 1 - 0.6 * Math.exp(-(t - D3 - LID_LAND) / 0.12) : 1;
+    const brown = t > T.drop ? (sag + (1 - sag) * Math.exp(-(t - T.drop) / 0.5)) * (1 - 0.5 * kickP) * stutter * landDip : 1;
     const lights = t >= D5 ? 0 : (LIGHTS_NIGHT + (LIGHTS_ALARM - LIGHTS_NIGHT) * alarmOn) * brown;
     const dead = (i: number) => (t > D3 ? (tubeFail(i % ROOM.tubes.length) > 0.5 ? 1 : 0) : 1);
     const needles = (i: number) => {
