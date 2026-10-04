@@ -8,11 +8,11 @@ import { cloud } from './e-art.ts';
 /**
  * THE BROTHER'S BACKDROP (builder E; the final's left page, printed in red ink): his town, the road to the King's
  * castle and, in the sky, his VISION OF PLENTY (the period's cloud-bordered vision): the town at a long table of
- * bread, and a physician at a sickbed holding a flask to the light. Two cloud doors cover the vision; they part on
+ * bread, and a physician at a sickbed holding a flask to the light. A cloud bank (IF I GO) covers the vision; it slides up on
  * "feed" and the sick man (a piece on a rivet) sits up on "cure"; on "hope" the clouds close again.
  *
  *   drawLeftBackdrop(c, S)          the backdrop's print (S: the backdrop piece, cm round its centre)
- *   const v = buildVision(book, hinge, B)   the cloud doors and the sick man on the backdrop's hinge frame
+ *   const v = buildVision(book, hinge, B)   the cloud bank and the sick man on the backdrop's hinge frame
  *   v.set(open 0..1, sit 0..1)
  */
 
@@ -21,6 +21,8 @@ const RED = INKC.red;
 const W = 1.8;
 /** the vision (backdrop cm): centre and radii */
 export const VISION = { x: -0.3, y: 2.25, rx: 6.9, ry: 2.65 };
+/** how far the cloud bank slides up to show the vision (cm) */
+const SLIDE = 6.3;
 /** the sickbed (backdrop cm): its left post and its mattress top */
 const BED = { x0: 1.55, x1: 4.6, top: 1.25 };
 
@@ -40,7 +42,7 @@ const h = (i: number, k: number) => {
 function diner(c: CanvasRenderingContext2D, S: Scale, x: number, base: number, s: number, k: number) {
   const face = k % 2 ? 1 : -1;
   const sh = base + 0.85 * s;
-  const torso: P[] = [[x - 0.42 * s, base], [x + 0.42 * s, base], [x + 0.3 * s, sh], [x + 0.12 * s, sh + 0.08 * s], [x - 0.12 * s, sh + 0.08 * s], [x - 0.3 * s, sh]];
+  const torso: P[] = smooth([[x - 0.44 * s, base], [x + 0.44 * s, base], [x + 0.36 * s, base + 0.5 * s], [x + 0.28 * s, sh], [x + 0.1 * s, sh + 0.1 * s], [x - 0.1 * s, sh + 0.1 * s], [x - 0.28 * s, sh], [x - 0.36 * s, base + 0.5 * s]], true, 5);
   knock(c, S, torso);
   hatch(c, S, pathCm(S, torso), { box: bboxOf(torso), gap: 0.045 * s, angle: Math.PI / 2 + 0.08 * face, tone: (xx) => 0.25 + 0.55 * Math.max(0, (xx - x) / (0.42 * s) + 0.25), cross: 0.62, ink: RED });
   outline(c, S, torso, 0.028 * s * W, { ink: RED });
@@ -74,17 +76,29 @@ function diner(c: CanvasRenderingContext2D, S: Scale, x: number, base: number, s
     hatch(c, S, pathCm(S, hood), { box: bboxOf(hood), gap: 0.03 * s, angle: 1.2, tone: () => 0.7, cross: 0.6, ink: RED });
     outline(c, S, hood, 0.02 * s * W, { ink: RED });
   } else for (let j = -2; j <= 2; j++) burin(c, S, [[hx + j * 0.06 * s, hy + 0.2 * s], [hx + j * 0.08 * s, hy + 0.28 * s]], 0.018 * s * W, { taper: 0.4, ink: RED });
-  // an arm raised with bread or a cup
-  const sx = x + 0.28 * face * s, sy = sh - 0.05 * s;
-  const ex = x + 0.5 * face * s, ey = sh + 0.25 * s, hx2 = x + 0.48 * face * s, hy2 = sh + 0.62 * s;
-  burin(c, S, [[sx, sy], [ex, ey], [hx2, hy2]], 0.11 * s, { taper: 0.08, ink: RED });
+  // an arm raised with bread or a cup: a sleeve (upper arm and forearm, hatched along their length) and a hand
+  const sx = x + 0.26 * face * s, sy = sh - 0.04 * s;
+  const ex = x + 0.5 * face * s, ey = sh + 0.22 * s;
+  const hx2 = x + 0.46 * face * s, hy2 = sh + 0.6 * s;
+  const limb = (ax: number, ay: number, bx: number, by: number, w0: number, w1: number) => {
+    const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const q: P[] = [[ax + nx * w0, ay + ny * w0], [bx + nx * w1, by + ny * w1], [bx - nx * w1, by - ny * w1], [ax - nx * w0, ay - ny * w0]];
+    knock(c, S, q);
+    hatch(c, S, pathCm(S, q), { box: bboxOf(q), gap: 0.03 * s, angle: Math.atan2(dy, dx), tone: (px, py) => 0.3 + 0.5 * Math.max(0, ((px - ax) * nx + (py - ay) * ny) / w0 * -face * 0.5 + 0.4), cross: 2, ink: RED });
+    outline(c, S, q, 0.016 * s * W, { ink: RED });
+  };
+  limb(sx, sy, ex, ey, 0.085 * s, 0.07 * s);
+  limb(ex, ey, hx2, hy2, 0.07 * s, 0.05 * s);
+  const hand = ellipsePts(hx2, hy2 + 0.03 * s, 0.06 * s, 0.07 * s, 10);
+  knock(c, S, hand);
+  outline(c, S, hand, 0.014 * s * W, { ink: RED });
   if (k % 3 === 0) {
-    const loaf = ellipsePts(hx2, hy2 + 0.1 * s, 0.17 * s, 0.11 * s, 14, 0.4 * face);
+    const loaf = ellipsePts(hx2, hy2 + 0.15 * s, 0.17 * s, 0.11 * s, 14, 0.4 * face);
     knock(c, S, loaf);
     hatch(c, S, pathCm(S, loaf), { box: bboxOf(loaf), gap: 0.028 * s, angle: 0.5, tone: (xx) => 0.2 + 0.5 * Math.max(0, (xx - hx2) / (0.17 * s) + 0.3), cross: 2, ink: RED });
     outline(c, S, loaf, 0.018 * s * W, { ink: RED });
   } else {
-    const cup: P[] = [[hx2 - 0.09 * s, hy2 + 0.22 * s], [hx2 + 0.09 * s, hy2 + 0.22 * s], [hx2 + 0.06 * s, hy2], [hx2 - 0.06 * s, hy2]];
+    const cup: P[] = [[hx2 - 0.09 * s, hy2 + 0.3 * s], [hx2 + 0.09 * s, hy2 + 0.3 * s], [hx2 + 0.06 * s, hy2 + 0.08 * s], [hx2 - 0.06 * s, hy2 + 0.08 * s]];
     knock(c, S, cup);
     hatch(c, S, pathCm(S, cup), { box: bboxOf(cup), gap: 0.025 * s, angle: Math.PI / 2, tone: () => 0.6, cross: 2, ink: RED });
     outline(c, S, cup, 0.018 * s * W, { ink: RED });
@@ -237,18 +251,6 @@ export function drawLeftBackdrop(c: CanvasRenderingContext2D, S: Scale, B: { w: 
   hatch(c, S, pathCm(S, spire), { box: bboxOf(spire), gap: 0.04, angle: Math.PI / 2, tone: (x) => 0.35 + 0.5 * Math.max(0, (x + 5.1) / 0.3), cross: 0.7, ink: RED });
   outline(c, S, spire, 0.025 * W, { ink: RED });
   drawVision(c, S);
-  // over the vision, a little banner: IF I GO
-  const by = VISION.y + VISION.ry + 0.62, bw = 3.8, bh = 0.72;
-  const band = rectPts(VISION.x - bw / 2, by - bh / 2, VISION.x + bw / 2, by + bh / 2);
-  knock(c, S, band);
-  outline(c, S, band, 0.03 * W, { ink: RED });
-  for (const s of [-1, 1]) {
-    const ex = VISION.x + (s * bw) / 2;
-    const tail: P[] = [[ex, by + bh / 2], [ex + s * 0.7, by + bh * 0.3], [ex + s * 0.42, by], [ex + s * 0.7, by - bh * 0.45], [ex, by - bh / 2]];
-    hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.65, cross: 0.4, ink: RED });
-    outline(c, S, tail, 0.025 * W, { ink: RED });
-  }
-  setType(c, S, E_FINAL.cloud, { x: VISION.x - bw / 2 + 0.15, y: by + bh / 2 - 0.06, w: bw - 0.3, h: bh - 0.12 }, { id: 'gold/final/cloud', caps: true, size: 0.42, weight: 720, tracking: 0.24, lines: 1, ink: RED });
   borderRules(c, S, { x0, y0, x1, y1 }, { w: 0.08, gap: 0.16, ink: RED });
 }
 
@@ -259,18 +261,17 @@ export function paintLeftBackdrop(c: CanvasRenderingContext2D, S: Scale, B: { w:
   washPath(c, S, ellipsePts(VISION.x, VISION.y, VISION.rx, VISION.ry, 40), GD.ochre, { alpha: 0.45, stray: 0.15, seed: 5 });
 }
 
-// ---------------------------------------------------------------- the cloud doors and the sick man
-/** a cloud door (door-local cm: hinge at x = 0, it spans 0 … w (dir = +1) or −w … 0 (dir = −1)) */
-function doorPts(w: number, hh: number, dir: number, seed: number): P[] {
+// ---------------------------------------------------------------- the cloud bank and the sick man
+/** a cloud bank's outline (cm round its centre): billows all round */
+function bankPts(w: number, hh: number, seed: number): P[] {
   const pts: P[] = [];
-  const n = 90;
+  const n = 120;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     const ex = Math.cos(a), ey = Math.sin(a);
-    // a rounded box with scalloped edges (billows), squarer at the hinge
-    const sq = Math.pow(Math.abs(ex) ** 4 + Math.abs(ey) ** 4, -0.25);
-    const bump = 1 + 0.07 * Math.abs(Math.sin(a * 7 + seed)) + 0.04 * Math.sin(a * 13 + seed * 2);
-    pts.push([dir * (w / 2 + ex * (w / 2) * sq * bump * 0.98), ey * (hh / 2) * sq * bump * 0.96]);
+    const sq = Math.pow(Math.abs(ex) ** 3 + Math.abs(ey) ** 3, -1 / 3);
+    const bump = 1 + 0.11 * Math.abs(Math.sin(a * 6 + seed)) + 0.05 * Math.sin(a * 11 + seed * 2);
+    pts.push([ex * (w / 2) * sq * bump * 0.9, ey * (hh / 2) * sq * bump * 0.86]);
   }
   return pts;
 }
@@ -279,50 +280,58 @@ export interface Vision {
   set(open: number, sit: number): void;
 }
 
-/** the two cloud doors and the sick man, on the backdrop's hinge frame (its y runs 0 … B.h from the base) */
+/** the cloud bank and the sick man, on the backdrop's hinge frame (its y runs 0 … B.h from the base) */
 export function buildVision(book: GdBook, hinge: THREE.Group, B: { w: number; h: number }): Vision {
   const V = VISION;
-  const dw = V.rx + 0.45, dh = V.ry * 2 + 0.9;
-  const doors: THREE.Group[] = [];
-  for (const dir of [1, -1]) {
-    const pts = doorPts(dw, dh, dir, dir > 0 ? 1 : 4);
-    const pc = book.piece(dw, dh, {
-      px: 90,
-      seed: dir > 0 ? 61 : 62,
-      draw: (c, S) => {
-        const T = { ...S, x: (x: number) => S.x(x - (dir * dw) / 2) };
-        cloud(c, T, pts, { ink: RED, tone: 0.95, seed: dir });
-        // billows inside: a few inner scallops
-        for (let k = 0; k < 5; k++) {
-          const cx = dir * (dw * (0.2 + 0.15 * k)), cy = -dh * 0.15 + (k % 2) * dh * 0.25;
-          const arc: P[] = Array.from({ length: 14 }, (_, i) => [cx + Math.cos(Math.PI * (0.1 + 0.8 * (i / 13))) * 0.9, cy + Math.sin(Math.PI * (0.1 + 0.8 * (i / 13))) * 0.5] as P);
-          burin(c, T, arc, 0.04 * W, { taper: 0.3, ink: RED });
+  // the cloud bank: one paper panel lying over the vision; it slides up in its slits (a period sliding movable) to
+  // reveal the vision, and back down on "hope". It stays in the backdrop's plane (no face turned to the candle)
+  const cw = V.rx * 2 + 1.0, chh = V.ry * 2 + 1.1;
+  const pts = bankPts(cw, chh, 3);
+  const pc = book.piece(cw, chh, {
+    px: 90,
+    seed: 61,
+    draw: (c, S) => {
+      cloud(c, S, pts, { ink: RED, tone: 0.92, seed: 2 });
+      // billows inside: rows of scallops, each hatched under
+      for (let r = 0; r < 3; r++)
+        for (let k = 0; k < 6 - r; k++) {
+          const cx = -cw / 2 + 1.3 + (k + r * 0.5) * ((cw - 2.6) / (5 - r * 0.5)), cy = -chh * 0.28 + r * chh * 0.22;
+          const arc: P[] = Array.from({ length: 16 }, (_, i) => [cx + Math.cos(Math.PI * (0.05 + 0.9 * (i / 15))) * 0.95, cy + Math.sin(Math.PI * (0.05 + 0.9 * (i / 15))) * 0.55] as P);
+          burin(c, S, arc, 0.045 * W, { taper: 0.3, ink: RED });
+          for (let j = 1; j <= 4; j++) burin(c, S, [[cx - 0.85 + j * 0.05, cy - j * 0.07], [cx + 0.85 - j * 0.05, cy - j * 0.07]], 0.02 * W, { taper: 0.4, ink: RED });
         }
-      },
-      paint: (c, S) => washPath(c, { ...S, x: (x: number) => S.x(x - (dir * dw) / 2) }, pts, '#C9D3E2', { alpha: 0.45, stray: 0.08 }),
-      // the door's back is engraved too (seen once it swings open): the same clouds, mirrored
-      back: (c, S) => {
-        const T = { ...S, x: (x: number) => S.x(-(x - (dir * dw) / 2)) };
-        cloud(c, T, pts, { ink: RED, tone: 0.8, seed: dir + 5 });
-      },
-      cut: (c, S) => {
-        c.fillStyle = '#fff';
-        c.fill(pathCm({ ...S, x: (x: number) => S.x(x - (dir * dw) / 2) }, pts));
-      },
-    });
-    const door = new THREE.Group();
-    // hinged at the vision's outer ends; they meet a little past the middle (overlapping)
-    door.position.set(V.x - dir * (V.rx + 0.3) + dir * 0.15, V.y + B.h / 2, dir > 0 ? 0.05 : 0.07);
-    const geo = new THREE.PlaneGeometry(dw, dh);
-    geo.translate((dir * dw) / 2, 0, 0);
+      // a banderole across the cloud: IF I GO (what lies behind it is his reason)
+      const bw = 5.0, bh = 1.0, by = 0.25;
+      const band = rectPts(-bw / 2, by - bh / 2, bw / 2, by + bh / 2);
+      knock(c, S, band);
+      outline(c, S, band, 0.03 * W, { ink: RED });
+      for (const sg of [-1, 1]) {
+        const ex = (sg * bw) / 2;
+        const tail: P[] = [[ex, by + bh / 2], [ex + sg * 0.8, by + bh * 0.3], [ex + sg * 0.48, by], [ex + sg * 0.8, by - bh * 0.45], [ex, by - bh / 2]];
+        knock(c, S, tail);
+        hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.65, cross: 0.4, ink: RED });
+        outline(c, S, tail, 0.025 * W, { ink: RED });
+      }
+      setType(c, S, E_FINAL.cloud, { x: -bw / 2 + 0.15, y: by + bh / 2 - 0.08, w: bw - 0.3, h: bh - 0.16 }, { id: 'gold/final/cloud', caps: true, size: 0.46, min: 0.12, weight: 720, tracking: 0.2, lines: 1, ink: RED });
+    },
+    paint: (c, S) => washPath(c, S, pts, '#C9D3E2', { alpha: 0.45, stray: 0.08 }),
+    cut: (c, S) => {
+      c.fillStyle = '#fff';
+      c.fill(pathCm(S, pts));
+    },
+  });
+  const bank = new THREE.Group();
+  {
+    const geo = new THREE.PlaneGeometry(cw, chh);
     for (const m of [new THREE.Mesh(geo, pc.front), new THREE.Mesh(geo, pc.back)]) {
       m.castShadow = m.receiveShadow = true;
       if (pc.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: pc.cutT, alphaTest: 0.5 });
-      door.add(m);
+      bank.add(m);
     }
-    hinge.add(door);
-    doors.push(door);
   }
+  const bankY = V.y + B.h / 2;
+  bank.position.set(V.x, bankY, 0.06);
+  hinge.add(bank);
   // the sick man on his rivet: lying along +x from his hip, he sits up (rotates about the rivet)
   const sick = book.piece(2.4, 1.1, {
     px: 130,
@@ -369,9 +378,9 @@ export function buildVision(book: GdBook, hinge: THREE.Group, B: { w: number; h:
   book.adopt(pivot);
   return {
     set(open: number, sit: number) {
-      const a = 1.55 * open;
-      doors[0].rotation.y = -a;
-      doors[1].rotation.y = a;
+      // up out of the way, with a little sway as paper does in its slits
+      bank.position.y = bankY + SLIDE * open;
+      bank.rotation.z = 0.025 * Math.sin(Math.PI * open);
       // the sick man lies a little sunk in his bed until he sits up
       pivot.rotation.z = 1.1 * sit;
     },

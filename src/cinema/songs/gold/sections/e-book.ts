@@ -35,7 +35,7 @@ export const CANDLE_OUT_AFTER = 1.7;
 /** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
 export const MOON = 0.2;
 /** the candle's level: over the split spread, for the fold-out, and burnt down by the dials */
-export const CANDLE = { final: 0.8, plate: 1.0, late: 0.72 };
+export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
 
 export interface Turns {
   land: number;

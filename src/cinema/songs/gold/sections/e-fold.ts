@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GdBook, INKC, contactShadow, mkCanvas, scaleFor, h2, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
-import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, dropCap, ruleOrn, type P } from '../../../heroes/gd-print.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, dropCap, ruleOrn, type P, type TypeOpts } from '../../../heroes/gd-print.ts';
 import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
 import { seg } from '../../../kit/anim.ts';
@@ -227,6 +227,25 @@ function miniTown(c: CanvasRenderingContext2D, S: Scale, b: { x0: number; x1: nu
   }
 }
 
+/** a label that may run across a panel's fold: set once (fitted) into its own canvas, then printed into each panel it
+ *  touches (so the fit is measured once, in its own box, and not against a panel's edge) */
+const labelCache = new Map<string, HTMLCanvasElement>();
+function crossLabel(c: CanvasRenderingContext2D, S: Scale, text: string, box: { x: number; y: number; w: number; h: number }, o: Omit<TypeOpts, 'ink'> & { id: string }) {
+  const px = PANEL_PX;
+  let cv = labelCache.get(o.id);
+  if (!cv) {
+    const [lc, l] = mkCanvas(box.w * px, box.h * px);
+    l.fillStyle = BLK;
+    setType(l, scaleFor(box.w, box.h, px), text, { x: -box.w / 2, y: box.h / 2, w: box.w, h: box.h }, { ...o, ink: BLK });
+    cv = lc;
+    labelCache.set(o.id, cv);
+  }
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.drawImage(cv, S.x(box.x), S.y(box.y), S.s(box.w), S.s(box.h));
+  c.restore();
+}
+
 /** stipple inside a polygon */
 function stippleIn(c: CanvasRenderingContext2D, S: Scale, pts: P[], tone: number, seed: number) {
   const bb = bboxOf(pts);
@@ -315,7 +334,7 @@ function drawRing(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Canv
   if (hits(tb, dx)) {
     miniTown(c, S, tb, wash, SW);
   }
-  setType(c, S, E_OUTRO.town, { x: R.x - 4.5, y: tb.y0 - 0.25, w: 9, h: 0.9 }, { id: 'gold/outro/town', italic: true, size: 0.55, weight: 560, lines: 1 });
+  crossLabel(c, S, E_OUTRO.town, { x: R.x - 4.5, y: tb.y0 - 0.25, w: 9, h: 0.9 }, { id: 'gold/outro/town', italic: true, size: 0.55, weight: 560, lines: 1 });
   // the ring's label, on a ribbon above it
   const lx0 = R.x - 10.4, lx1 = R.x + 10.4, ly = R.y + R.ry + 1.15;
   const rib: P[] = [];
@@ -330,7 +349,7 @@ function drawRing(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: Canv
     hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.6, cross: 0.4 });
     outline(c, S, tail, 0.035);
   }
-  setType(c, S, E_OUTRO.ring, { x: lx0 + 0.3, y: ly + 0.55, w: lx1 - lx0 - 0.6, h: 1.1 }, { id: 'gold/outro/ring', italic: true, size: 0.62, weight: 560, lines: 1 });
+  crossLabel(c, S, E_OUTRO.ring, { x: lx0 + 0.3, y: ly + 0.55, w: lx1 - lx0 - 0.6, h: 1.1 }, { id: 'gold/outro/ring', italic: true, size: 0.62, weight: 560, lines: 1 });
 }
 
 /** the cutaway's ground: a block of earth (strata, stones), grass on top, the tunnel's engraving printed into it */
@@ -380,7 +399,7 @@ function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { i
   outline(c, S, block, 0.05, { closed: true });
   knock(c, S, rectPts(B.x0 + 0.08, B.y0 + 0.08, B.x1 - 0.08, B.y0 + 1.0));
   burin(c, S, [[B.x0, B.y0 + 1.0], [B.x1, B.y0 + 1.0]], 0.035, { taper: 0 });
-  setType(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.3, y: B.y0 + 0.95, w: B.x1 - B.x0 - 0.6, h: 0.85 }, { id: 'gold/outro/cutaway', italic: true, size: 0.46, weight: 560, lines: 1 });
+  crossLabel(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.3, y: B.y0 + 0.95, w: B.x1 - B.x0 - 0.6, h: 0.85 }, { id: 'gold/outro/cutaway', italic: true, size: 0.46, weight: 560, lines: 1 });
   // a dotted leader up to the ring's front
   for (let y = B.y1 + 0.15; y < RING.y - RING.ry - 0.5; y += 0.3) burin(c, S, [[RING.x, y], [RING.x, y + 0.12]], 0.035, { taper: 0 });
   if (wash && SW) {

@@ -298,15 +298,16 @@ function drawRightBackdrop(c: CanvasRenderingContext2D, S: Scale) {
   c.restore();
   hatch(c, S, pathCm(S, purse), { box: bboxOf(purse), gap: 0.045, angle: 0.5, tone: (x) => 0.2 + 0.6 * Math.max(0, (x - px - 1.2) / 0.6 + 0.2), cross: 0.6 });
   outline(c, S, purse, 0.03);
-  const tag = rectPts(px + 2.0, pyT - 2.15, px + 3.9, pyT - 1.25);
+  // the tag hung under the purse on a string: THE KING'S PRIZE
+  const tag = rectPts(px + 0.25, pyT - 3.45, px + 2.35, pyT - 2.6);
   c.save();
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000';
   c.fill(pathCm(S, tag));
   c.restore();
   outline(c, S, tag, 0.025);
-  burin(c, S, [[px + 1.75, pyT - 1.55], [px + 2.0, pyT - 1.7]], 0.015, { taper: 0 });
-  setType(c, S, E_FINAL.prize, { x: px + 2.05, y: pyT - 1.3, w: 1.8, h: 0.8 }, { id: 'gold/final/prize', caps: true, size: 0.22, weight: 700, tracking: 0.06, lines: 2 });
+  burin(c, S, [[px + 1.2, pyT - 2.4], [px + 1.3, pyT - 2.6]], 0.015, { taper: 0 });
+  setType(c, S, E_FINAL.prize, { x: px + 0.32, y: pyT - 2.66, w: 1.96, h: 0.74 }, { id: 'gold/final/prize', caps: true, size: 0.22, min: 0.1, weight: 700, tracking: 0.05, lines: 2 });
   // the border last, over everything
   borderRules(c, S, { x0, y0, x1, y1 }, { w: 0.08, gap: 0.16 });
 }

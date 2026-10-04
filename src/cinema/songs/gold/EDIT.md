@@ -220,4 +220,59 @@ npx tsx render/qa-fit.ts --video gold-3d --from 123.1 --to 173.6        # and wi
 
 ## E · FINAL + OUTRO (builder E)
 
+One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared.gdE`): the page turn from the split spread to the fold-out crosses the final → outro cut. Words: `copy.ts` › `E_FINAL`, `E_OUTRO`, `E_TRIALS`, `E_DIALS`, `E_END` (+ `SHARED.protons`, `SHARED.dial`, `SHARED.closing`, `SHARED.endCard`, `A_INTRO.motto`). Word times: `sections/e-time.ts` (every hit by line text + word text). Camera: `sections/e-cam.ts` › `shotKeys()` (one key list for both sections; a key = a framing that arrives at t after a move of dur s; `cut: true` = a hard cut chosen by the frame's time).
+
+### Files
+| file | what |
+|---|---|
+| `sections/final.ts` | the final's section: lyric placement per singer (`BAND`), the grade (`eGrade`: the candle's moon exposure, the ending's `DUSK`), the shutter for whips and turns |
+| `sections/outro.ts` | the outro's section: lyric placement (high over the plate, the cutaway and the bill; low over the slip), the riffle's shutter |
+| `sections/e-book.ts` | the book, the spreads in order, the turn plan (`TURN_FOLD`, `TURN_END`, riffle steps), the candle's arc (`CANDLE`: final, plate, late; `CANDLE_OUT_AFTER`; `MOON` = gd-book's window shaft after the snuff) |
+| `sections/e-split.ts` | THE SPLIT SPREAD: pages (the road, the grave), the churchyard backdrop, the mound fold, the figures, Death on its own hinge, the PROTONS slip on its easel in the gutter, the reader's note, all the final's choreography (word times). Positions: `SPOT`; the landing `LAND`; the fold-down `FOLD`; the cloud `CLOUD`; the sick man `SICK` |
+| `sections/e-vision.ts` | the brother's backdrop (red): town, road, castle, the VISION (diners, sickbed, physician), the sliding cloud bank (IF I GO, `SLIDE`), the sick man on his rivet |
+| `sections/e-fold.ts` | THE FOLD-OUT: P1 = the right page (title, diagram, PROTONS slip, the fact note, THE BILL and the red total), P2 + P3 pieces (the country, the ring `RING`, the town for scale, the cutaway `CUT` = an offscreen 3D engraving of the tunnel and its magnets); roll-fold hinges; timing `UNFOLD`, `REFOLD`, `CLICK`, `NOTE_DUR`, `TOTAL_AFTER` |
+| `sections/e-riffle.ts` | THE RIFFLE: five trial spreads (`RIFFLE`: lead, step, dur, leaves) |
+| `sections/e-dials.ts` | THE TWO DIALS (`DIAL_AT`, `FLIP`) and THE END (the ERRATA slip `ERRATA`, the colophon = the end card, the printer's device with its fire out) |
+| `sections/e-art.ts` | drawing helpers: `furniture`, `nucleus`, `printedDial`, `cloud`, `offScale` |
+
+### Shot table (aligned times; the framings are in `e-cam.ts` › `shotKeys`, the events in the files named)
+| time | shot | what happens | file › constant / copy |
+|---|---|---|---|
+| 173.55 | F0 cut | the leaf lands on the split spread (the argument page glimpsed); backdrops and the gutter slip stand up; the brother rises | e-split `LAND`, `RISE` · `E_FINAL.pre` |
+| 174.22 "If I don't go" | F1 brother | 'point'; a rival alchemist springs up on "someone" | e-split choreography |
+| 177.82 "There is no winner" | F2 sister (whip) | 'stop'; Death rises on "Death" | e-split `RISE.death` |
+| 180.84 "Somebody worse" | F3 brother (whip) | the shabbiest rival springs up on "worse"; the brother points on "half" | |
+| 184.28 "There is no winner" | F4 wide | Death dances; both rivals fall flat on "Death" | |
+| 186.90 "With the gold" | F5 brother → vision | the cloud bank slides up on "feed"; the sick man sits up on "cure" | e-split `CLOUD`, `SICK`; e-vision `SLIDE` · `E_FINAL.cloud/fed/cured` |
+| 189.98 "You don't know how!" | F6 cut to the gutter | PROTONS 82 close; the sister points on "how"; the reader's note writes; the cloud slides back on "hope" | `E_FINAL.note` |
+| 192.38 "There is no winner but Death" (both) | F7 wide | gold scroll centred; Death's hourglass up on "Death" | final.ts `BAND.xC` |
+| ≈194.6–196.6 | F8 / O0 | everything folds flat; the page turns to the fold-out | e-split `FOLD`, e-book `TURN_FOLD` · `E_OUTRO.foldBack` |
+| 197.20 "Lead" | O1 | P2 then P3 swing open over the desk; the wide plate | e-fold `UNFOLD` · `E_OUTRO.title/ring/town` |
+| 200.84 "atom smashers" | O2 cutaway | the tunnel cut open, its blue magnets | e-fold `CUT` · `E_OUTRO.cutaway` |
+| ≈201.7 | O3 slip | PROTONS clicks 82 → 79 (one number per 0.32 s); the reader's note | e-fold `CLICK`, `NOTE_DUR` · `SHARED.protons.fact` |
+| 203.68 "far more than it's worth" | O4 bill | THE BILL; the red total writes from "far" | e-fold `TOTAL_AFTER` · `E_OUTRO.bill`, `SHARED.closing.smasherCost` |
+| ≈205.6 | O5 | the plate folds back | e-fold `REFOLD` |
+| 206.64 "You didn't fail" | O6 riffle | five trials turn by: the dial creeping, PROTONS 82, NOT GOLD | e-riffle `RIFFLE` · `E_TRIALS` |
+| 210.78 "never" | O7–O8 | the brother's dial turned over and laid down | e-dials `FLIP` · `SHARED.dial.back` |
+| 213.94 "thought" | O9 | in on its back and the loose thread | |
+| 218.06 "neither" | O10–O11 | across the gutter: today's dial turned over too | `GD_CRUCIBLE.safeBack` |
+| ≈220.6 → 221.04 "they" | O12 | the page turns to the last spread; the errata slip drops and is pasted on "they" | e-book `TURN_END`, e-dials `ERRATA` · `SHARED.closing.errata` |
+| ≈223.9 → 227.6 | O13 | the candle is snuffed; the colophon (the end card) in the window's light, held still to the last frame | e-book `CANDLE_OUT_AFTER`, `MOON` · `SHARED.endCard`, `E_END` |
+
+### Recipes
+- **Change a word:** `copy.ts` › the E blocks (or SHARED, the director's). Everything is drawn at setup: reload.
+- **Move a hit:** the constants named in the table (they key to word times through `e-time.ts`); a figure's pose times are in `e-split.ts` › "the choreography".
+- **Reframe a shot:** `e-cam.ts` › `shotKeys()`: each key is `key(arrival, moveDur, view(target, sizeCm, portrait, { elev, az, lift, ap }), { push, cut })`; `size` is cm of page across the frame's short side; targets come from each builder's `at(name)` (fixed points).
+- **Lyric scroll placement:** `final.ts` › `BAND` and `lyrics()`; `outro.ts` › `BAND` and `lyrics()`.
+- **The light:** `e-book.ts` › `CANDLE` (levels), `CANDLE_OUT_AFTER`, `MOON`; `final.ts` › `MOON_EXPOSURE`, `DUSK`.
+- **A fact on the bill:** `copy.ts` › `E_OUTRO.bill` / `gold` (sources in the comment above it).
+
+### Commands
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video gold-3d --at 175.5,179.6,185.9,188.6,191.2,193.5 --out /tmp/gd-e-final
+npx tsx render/frames.ts --video gold-3d --at 199.6,200.7,202.9,204.8,207.6,212.6,219.8,222.0,226.5 --out /tmp/gd-e-outro
+# portrait: add --w 1080 --h 1920 ; text audit: npx tsx render/qa-fit.ts --video gold-3d --from 173.5 --to 227.6 (and --w 1080 --h 1920)
+```
+
 ## Release (director)
