@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fitText, drawFitted, type FitOptions } from '../../../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../../../kit/fit.ts';
 import { PC } from '../palette.ts';
 import { drawChartPaper } from '../../../heroes/pc-room.ts';
 import { SHARED, BUILD } from '../copy.ts';
@@ -603,7 +603,7 @@ export class PlateArt {
  * y below the pen row shows the reading from (now − (y − penY) / px-per-second). `value(t)` is pen 1's
  * reading 0..1 across the paper; pen 2 idles at `pen2`.
  */
-export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: { now: number; value: (t: number) => number; feed: number; penRow: number; chartH: number; pen2: number }) {
+export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: { now: number; value: (t: number) => number; feed: number; penRow: number; pen2Row?: number; chartH: number; pen2: number; inks?: [string, string] }) {
   const pxPerM = h / o.chartH;
   const pxPerS = o.feed * pxPerM;
   const scroll = o.now * o.feed;
@@ -620,15 +620,20 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
   c.save();
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  // pen 2: the idle channel, in green-black
-  c.strokeStyle = 'rgba(30,70,60,0.8)';
+  // pen 2: the idle channel (it writes a few mm higher, at pen2Row)
+  c.strokeStyle = o.inks?.[1] ?? 'rgba(30,70,60,0.8)';
+  c.globalAlpha = 0.8;
   c.lineWidth = w * 0.005;
   c.beginPath();
-  c.moveTo(w * o.pen2, penY);
+  c.moveTo(w * o.pen2, (o.pen2Row ?? o.penRow) * h);
   c.lineTo(w * o.pen2, h + 4);
   c.stroke();
   // pen 1: the power, in violet-red ink (with a faint wet edge)
-  for (const [col, lw] of [['rgba(122,30,58,0.25)', 0.014], ['#6E1A36', 0.0075]] as const) {
+  c.globalAlpha = 1;
+  const ink = o.inks?.[0] ?? '#6E1A36';
+  for (const [alpha, lw] of [[0.25, 0.014], [1, 0.0075]] as const) {
+    c.globalAlpha = alpha;
+    const col = ink;
     c.strokeStyle = col;
     c.lineWidth = w * lw;
     c.beginPath();
@@ -728,15 +733,19 @@ export function digitStrip() {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = `700 ${116}px "${FACE.label}"`;
-  for (let d = 0; d < 10; d++) {
-    for (const x of d === 0 ? [0, W] : [(d / 10) * W]) {
-      c.save();
-      c.translate(x, H / 2);
-      c.rotate(Math.PI / 2);
-      c.fillText(String(d), 0, 4);
-      c.restore();
+  // the 0 is drawn at both ends of the strip (the wheel's seam), so its halves deliberately run off the canvas:
+  // keep it out of the text audit
+  withoutTextAudit(() => {
+    for (let d = 0; d < 10; d++) {
+      for (const x of d === 0 ? [0, W] : [(d / 10) * W]) {
+        c.save();
+        c.translate(x, H / 2);
+        c.rotate(Math.PI / 2);
+        c.fillText(String(d), 0, 4);
+        c.restore();
+      }
     }
-  }
+  });
   // the wheel's rim bands (along both edges of the strip = both faces of the wheel)
   c.fillStyle = 'rgba(255,255,255,0.07)';
   c.fillRect(0, 0, W, 10);
