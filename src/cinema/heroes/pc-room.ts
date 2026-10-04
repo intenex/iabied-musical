@@ -69,8 +69,12 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   clock       hours  the wall clock above UNIT 4 (default 01:20:55 + t, so it reads 01:23:40 at t = 165)
  *   chairs      0..1   the three operators' chairs in front of the board (default 1; 0 hides them)
  *   pools       0..1+  pools of light under the fixtures (spotlights per column; default 0)
- *   fill        ≥ 0    the even fill (area lights, sky fill, half the env, part of the overhead key) × this (default 1);
+ *   fill        ≥ 0    the even fill (area lights, sky fill, most of the env, part of the overhead key) × this (default 1);
  *                      with pools for contrast
+ *   ceilingGlow 0..1+  the ceiling round each fixture lit by its own tubes (default 0)
+ *   roomEnv     bool   reflections from a probe of this hall (its tubes, ceiling, walls; made once, on first use)
+ *                      instead of the studio environment (default false). Chrome and glossy enamel stop blooming
+ *                      white from the studio's light boxes and mirror the room's tubes instead.
  *   curseSign   0..1   the illuminated sign FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL over the curse panels lit
  *
  * Pieces you draw on (each holds a canvas; draw in prepare(), then call .refresh()):
@@ -131,6 +135,13 @@ const LIGHT = {
   /** environment reflection (× each material's own envMapIntensity) at full tubes */
   env: 0.55,
 };
+
+/** state.pools: each pool's cone (rad) and how soft its edge is (0..1) */
+const POOL = { angle: 0.34, penumbra: 0.75 };
+/** state.ceilingGlow: the glow's strength at full tubes, its size (r² in m², and squeezed along the fixture) */
+const CEIL_GLOW = { gain: 0.5, r2: 0.12, stretch: 0.55, bounce: 0.3 };
+/** state.roomEnv: where the hall's reflection probe sits (the operators' place), and its reflection gain */
+const PROBE = { at: [0, 1.55, 2.6] as const, gain: 2.4 };
 
 /** the one old tube far down the hall that shimmers (index into ROOM.tubes) */
 const TIRED_TUBE = 2;
@@ -200,10 +211,15 @@ export interface RoomState {
   chairs?: number;
   /** pools of light under the fixtures, 0..1+ (default 0); pair with fill < 1 for a less even, more contrasty hall */
   pools?: number;
-  /** the even fill (area lights, sky fill, half the env reflection) × this (default 1) */
+  /** the even fill (area lights, sky fill, most of the env reflection, part of the key) × this (default 1) */
   fill?: number;
   /** the illuminated sign over the curse panels (SHARED.curses.caption) lit 0..1 (default 0: readable, unlit) */
   curseSign?: number;
+  /** reflections from a probe of the hall itself (tubes, ceiling, walls) instead of the studio environment
+   *  (default false): chrome and glossy enamel then mirror this room's tubes, not a studio's light boxes */
+  roomEnv?: boolean;
+  /** the ceiling round each fixture lit by its own tubes (0..1+, default 0: the ceiling only takes the fill) */
+  ceilingGlow?: number;
 }
 
 export interface Framing {
@@ -683,6 +699,13 @@ export class PcRoom {
   private emergencyLights: THREE.PointLight[] = [];
   private emergencyMats: THREE.MeshStandardMaterial[] = [];
   private gaugeLamp!: THREE.SpotLight;
+  /** state.roomEnv: the probe of this hall (made on first use) and which env the room's materials show now */
+  private cin!: Cinema;
+  private probe: THREE.Texture | null = null;
+  private envShown: THREE.Texture | null = null;
+  /** state.ceilingGlow: per tube (x, z, level) for the ceiling's shader, and the gain */
+  private ceilGlow = { value: ROOM.tubes.map((tb) => new THREE.Vector3(tb.x, tb.z, 0)) };
+  private ceilGain = { value: 0 };
   private crtMat!: THREE.ShaderMaterial;
   private rodNeedles!: THREE.InstancedMesh;
   private rodLamps!: THREE.InstancedMesh;
@@ -713,6 +736,7 @@ export class PcRoom {
     await roomFontsReady();
     RectAreaLightUniformsLib.init();
     const r = new PcRoom();
+    r.cin = cin;
     r.build(cin);
     r.takeEnv(cin);
     r.update(0, {});
@@ -742,6 +766,33 @@ export class PcRoom {
         this.envMats.push({ m, base: o.env ?? (m.envMapIntensity === 1 ? 0.4 : m.envMapIntensity) });
       }
     });
+    this.envShown = null; // update() hands the adopted materials whichever env the room shows
+  }
+
+  /** a reflection probe of the hall itself, every tube lit (state.roomEnv): made once, on first use */
+  private roomProbe() {
+    if (this.probe) return this.probe;
+    const r = this.cin.renderer;
+    const parent = this.group.parent;
+    const scene = new THREE.Scene();
+    scene.add(this.group);
+    // the plain lit hall (no roomEnv here: no recursion), the twin off its rail
+    this.update(0, { ai: { slide: 0 } });
+    const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+    const cam = new THREE.CubeCamera(0.05, 40, rt);
+    cam.position.set(PROBE.at[0], PROBE.at[1], PROBE.at[2]);
+    scene.add(cam);
+    const prev = r.getRenderTarget();
+    cam.update(r, scene);
+    const pm = new THREE.PMREMGenerator(r);
+    this.probe = pm.fromCubemap(rt.texture).texture;
+    pm.dispose();
+    rt.dispose();
+    r.setRenderTarget(prev);
+    scene.remove(cam);
+    if (parent) parent.add(this.group);
+    else scene.remove(this.group);
+    return this.probe;
   }
   private envTex: THREE.Texture | null = null;
 
@@ -796,6 +847,28 @@ export class PcRoom {
     const black = new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: 0.6, envMapIntensity: 0.3 });
     const wall = new THREE.MeshStandardMaterial({ color: '#B9C2BB', roughness: 0.85, envMapIntensity: 0.3 });
     const ceiling = new THREE.MeshStandardMaterial({ color: '#D6D8D2', roughness: 0.9, envMapIntensity: 0.2 });
+    // state.ceilingGlow: the tiles (and the fixtures' housings) round each fixture lit by its own tubes
+    ceiling.onBeforeCompile = (sh) => {
+      sh.uniforms.uCeilGlow = this.ceilGlow;
+      sh.uniforms.uCeilGain = this.ceilGain;
+      sh.vertexShader = 'varying vec3 vCeilW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vCeilW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader =
+        `uniform vec3 uCeilGlow[${ROOM.tubes.length}];\nuniform float uCeilGain;\nvarying vec3 vCeilW;\n` +
+        sh.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+  if (uCeilGain > 0.0) {
+    float cg = 0.0;
+    for (int i = 0; i < ${ROOM.tubes.length}; i++) {
+      vec3 g = uCeilGlow[i];
+      vec2 d = (vCeilW.xz - g.xy) * vec2(${CEIL_GLOW.stretch.toFixed(3)}, 1.0);
+      cg += g.z * (exp(-dot(d, d) / ${CEIL_GLOW.r2.toFixed(3)}) + ${(CEIL_GLOW.bounce / ROOM.tubes.length).toFixed(5)});
+    }
+    totalEmissiveRadiance += diffuseColor.rgb * cg * uCeilGain;
+  }`,
+        );
+    };
+    ceiling.customProgramCacheKey = () => 'pc-room-ceiling-glow';
     const floor = new THREE.MeshPhysicalMaterial({ color: '#6E6A5E', roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: 0.5 });
     const face = new THREE.MeshStandardMaterial({ color: '#F1EEE4', roughness: 0.55, envMapIntensity: 0.4 });
     const glass = new THREE.MeshPhysicalMaterial({
@@ -939,7 +1012,7 @@ export class PcRoom {
     // pools of light under the fixtures (state.pools; off by default so other shots keep their light)
     for (let col = 0; col < 10; col++) {
       const x = -7.2 + col * 1.6;
-      const L = new THREE.SpotLight('#F2F6FF', 0, 7, 0.75, 0.85, 2);
+      const L = new THREE.SpotLight('#F2F6FF', 0, 7, POOL.angle, POOL.penumbra, 2);
       L.position.set(x, ROOM.ceilY - 0.12, 1.75);
       L.target.position.set(x, 0, 1.9);
       G.add(L, L.target);
@@ -2273,6 +2346,12 @@ export class PcRoom {
 
   // ------------------------------------------------------------ update (pure in state)
   update(t: number, s: RoomState = {}) {
+    // the reflections first (making the probe poses the room, so it comes before this state is applied)
+    const env = s.roomEnv ? this.roomProbe() : this.envTex;
+    if (env !== this.envShown) {
+      for (const e of this.envMats) e.m.envMap = env;
+      this.envShown = env;
+    }
     this.last = s;
     const B = ROOM.board;
     // ---- lights
@@ -2286,11 +2365,13 @@ export class PcRoom {
       const age = 0.88 + 0.12 * h2(i, 811);
       const tired = i === TIRED_TUBE ? 0.82 + 0.18 * Math.sin(t * 52 + Math.sin(t * 3.1) * 4) : 1;
       this.tubeMats[i].emissiveIntensity = lv * 2.2 * age * tired;
+      this.ceilGlow.value[i].z = lv * age * tired;
       colLevels[tb.col] += lv / 2;
       sum += lv;
     }
     const fill = Math.max(0, s.fill ?? 1);
     for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area * fill;
+    this.ceilGain.value = Math.max(0, s.ceilingGlow ?? 0) * CEIL_GLOW.gain;
     const pools = Math.max(0, s.pools ?? 0);
     for (let col = 0; col < this.poolLights.length; col++) this.poolLights[col].intensity = colLevels[col] * LIGHT.pool * pools;
     {
@@ -2302,7 +2383,7 @@ export class PcRoom {
     }
     const avg = sum / ROOM.tubes.length;
     this.hemi.intensity = (0.02 + LIGHT.hemi * avg) * fill;
-    const envK = LIGHT.env * avg * (0.5 + 0.5 * fill) + 0.04 * clamp01(s.emergency ?? 0);
+    const envK = (LIGHT.env * avg * (0.25 + 0.75 * fill) + 0.04 * clamp01(s.emergency ?? 0)) * (s.roomEnv ? PROBE.gain : 1);
     for (const e of this.envMats) e.m.envMapIntensity = e.base * envK;
     const alarm = Math.max(0, s.alarm ?? 0);
     for (const L of this.alarmLights) L.intensity = alarm * 6;

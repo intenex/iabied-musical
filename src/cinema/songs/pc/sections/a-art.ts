@@ -255,7 +255,7 @@ export class HallDust {
           float size = max(core, coc);
           gl_PointSize = clamp(size, 1.0, 80.0);
           float tw = 0.5 + 0.5*sin(uTime*(1.2 + seed*2.5) + seed*60.0);
-          vA = (0.08 + beam) * tw * clamp((core*core)/(size*size), 0.02, 1.0);
+          vA = (0.004 + beam) * tw * clamp((core*core)/(size*size), 0.02, 1.0);
           vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
           if (z < 0.1) vA = 0.0;
         }`,
@@ -278,5 +278,46 @@ export class HallDust {
     this.u.uTime.value = t;
     this.u.uAmt.value = amt;
     this.points.visible = amt > 0.001;
+  }
+}
+
+// ---------------------------------------------------------------- the log's pencil
+/**
+ * A painted hexagonal pencil lying on the desk beside the operator's log (S4's desk life): six enamelled facets,
+ * a sharpened cone of bare wood and a graphite point. Built in its own frame (x along the pencil, y up); place it
+ * with `place(point, normal, angle)`.
+ */
+export class Pencil {
+  readonly group = new THREE.Group();
+  constructor(envMap: THREE.Texture) {
+    const L = 0.165, r = 0.0037, cone = 0.022;
+    const paint = new THREE.MeshPhysicalMaterial({ color: '#7A1E17', roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.2, envMap, envMapIntensity: 0.6 });
+    const wood = new THREE.MeshStandardMaterial({ color: '#D9B88A', roughness: 0.8, envMap, envMapIntensity: 0.2 });
+    const lead = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.35, metalness: 0.4, envMap, envMapIntensity: 0.5 });
+    const end = new THREE.MeshStandardMaterial({ color: '#C9C2B4', roughness: 0.6, metalness: 0.7, envMap, envMapIntensity: 0.6 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), paint);
+    body.rotation.z = Math.PI / 2;
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, r * 0.98, cone, 6), wood);
+    tip.rotation.z = -Math.PI / 2;
+    tip.position.x = L / 2 + cone / 2;
+    const point = new THREE.Mesh(new THREE.ConeGeometry(0.0011, 0.004, 8), lead);
+    point.rotation.z = -Math.PI / 2;
+    point.position.x = L / 2 + cone + 0.0018;
+    // the stamped name band and a worn end
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.004, 6), end);
+    cap.rotation.z = Math.PI / 2;
+    cap.position.x = -L / 2 + 0.002;
+    for (const m of [body, tip, point, cap]) {
+      // the hexagon lies on a flat facet, not an edge
+      m.rotation.x = Math.PI / 6;
+      this.group.add(m);
+    }
+  }
+  /** lie on a surface at `p` (its normal `n`), turned `angle` rad about the normal */
+  place(p: THREE.Vector3, n: THREE.Vector3, angle: number) {
+    const r = 0.0037 * Math.cos(Math.PI / 6);
+    this.group.position.copy(p).addScaledVector(n, r);
+    this.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    this.group.rotateY(angle);
   }
 }

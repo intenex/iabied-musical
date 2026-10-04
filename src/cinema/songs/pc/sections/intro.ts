@@ -6,8 +6,8 @@ import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room
 import { minJerk, springKick } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { Calendar, drawLog, HallDust } from './a-art.ts';
-import { fitDist, mountDarkGauge, rodsBefore } from './a-cam.ts';
+import { Calendar, drawLog, HallDust, Pencil } from './a-art.ts';
+import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
 
 /**
  * INTRO · 0–35.7 s · builder A (docs/storyboard-14.md › INTRO). The engineer speaks; the room wakes.
@@ -40,14 +40,33 @@ const CUT_LEAD = 0.35;
 /** S2: the page starts to tear this long before "twenty-sixth" (so the 26 shows as he says it) */
 const TEAR_LEAD = 0.25;
 /** S1: the hall's light: pools under the fixtures, the even fill turned down, the grade's contrast, the dust */
-const HALL_POOLS = 1;
-const HALL_FILL = 0.45;
+const HALL_POOLS = 1.8;
+const HALL_FILL = 0.55;
 const HALL_CONTRAST = 1.26;
-const HALL_DUST = 0.9;
+const HALL_DUST = 0.5;
+/** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad) */
+const PENCIL_AT: [number, number] = [0.165, 0.05];
+const PENCIL_TURN = -0.35;
+/** every shot: the ceiling round each fixture lit by its tubes, and reflections of this hall (pc-room roomEnv) */
+const CEILING_GLOW = 1;
+/** each shot's light (a-cam ShotLight): the room's even fill (× ), and a pool from the fixture above the subject
+ *  (lux at the subject, the cone in rad, `from` the fixture if not the one straight above) */
+const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number] }> = {
+  hall: { fill: HALL_FILL, lux: 0, angle: 0.5 },
+  date: { fill: 0.35, lux: 2.4, angle: 0.2, from: [-7.0, 2.9, 4.2] },
+  unit: { fill: 0.55, lux: 1.6, angle: 0.75 },
+  log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22] },
+  needles: { fill: 0.6, lux: 1.4, angle: 0.6 },
+  curses: { fill: 0.55, lux: 1.6, angle: 0.55 },
+  ai: { fill: 0.55, lux: 1.6, angle: 0.6 },
+  worse: { fill: 0.55, lux: 1.6, angle: 0.4 },
+};
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
 /** S6: lamp-test step between the four lamps (s) */
 const LAMP_TEST_STEP = 0.16;
+/** S6: how bright each lamp flashes in the test (1 = lit; more blows out to white) */
+const LAMP_TEST_LEVEL = 0.75;
 /** S7: the AI twin runs in along the rail (out of shot) for this long before "AI", reaching x = AI_ENTER_X (just
  *  inside the frame's right edge) on "AI"; then it brakes into place by "four" */
 const AI_RUN_IN = 0.5;
@@ -66,6 +85,8 @@ let rodOut: (i: number) => number = () => 0;
 let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let cal: Calendar;
 let dust: HallDust;
+let key: ShotLight;
+let pencil: Pencil;
 let T: IntroTimes;
 let shots: Shot[] = [];
 
@@ -82,15 +103,18 @@ function tubes(t: number) {
   };
 }
 
+/** "It blew up anyway": the tubes stutter once */
+const tubeDip = (t: number) => (t > T.blew && t < T.blew + 0.5 ? 0.55 + 0.45 * Math.cos((t - T.blew) * 40) : 1);
+
 /** the room's state at t (shared by every shot so the room is continuous across cuts) */
 function state(t: number): RoomState {
   const boardOn = minJerk(Math.min(1, Math.max(0, (t - BOARD_ON) / BOARD_RISE)));
   // "It blew up anyway": every needle drops, lamps die, the tubes stutter once
   const drop = t < T.blew ? 0 : Math.min(1, (t - T.blew) / NEEDLE_FALL);
-  const dip = t > T.blew && t < T.blew + 0.5 ? 0.55 + 0.45 * Math.cos((t - T.blew) * 40) : 1;
+  const dip = tubeDip(t);
   const testK = (k: number) => {
     const u = t - (T.curses4 + k * LAMP_TEST_STEP);
-    return u > 0 && u < LAMP_TEST_STEP * 1.6 ? 1.2 : 0;
+    return u > 0 && u < LAMP_TEST_STEP * 1.6 ? LAMP_TEST_LEVEL : 0;
   };
   // the twin rolls fast along the rail out of shot, enters frame on "AI" and brakes into place by "four"
   const offX = ROOM.aiOffX, restX = ROOM.at.cursesAI;
@@ -107,7 +131,9 @@ function state(t: number): RoomState {
   const hall = t < T.april - CUT_LEAD;
   return {
     pools: hall ? HALL_POOLS : 0,
-    fill: hall ? HALL_FILL : 1,
+    fill: SHOT_LIGHT[shotAt(t).id].fill,
+    ceilingGlow: CEILING_GLOW,
+    roomEnv: true,
     tubes: (i, tb) => tubesFn(i, tb) * dip,
     needleGain: boardOn * (1 - minJerk(drop)),
     lampGain: t < T.blew ? 0.3 + 0.7 * boardOn : 0.15 * (1 - drop),
@@ -115,8 +141,36 @@ function state(t: number): RoomState {
     ai: { slide, stamp },
     curseSign: t > T.things4 ? Math.min(1, (t - T.things4) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
     crt: { power: 0.6 + 0.4 * boardOn },
+    // THE GAUGE is bolted in unpowered until the def: its lamp off too (no hot spot on the enamel under UNIT 4)
+    gaugeLight: 0,
     rods: { out: rodOut },
   };
+}
+
+/** a step of d metres down the desk's slope (toward the operator) */
+function deskDown(d: number) {
+  const n = room.deskNormal();
+  return new THREE.Vector3(0, -n.z, n.y).multiplyScalar(d);
+}
+
+/** where each shot's light pools (fixed points in the room) */
+function subject(id: Shot['id']): THREE.Vector3 {
+  switch (id) {
+    case 'date':
+      return cal.centre();
+    case 'unit':
+      return room.anchor('unit4').add(new THREE.Vector3(0, -0.35, 0));
+    case 'log':
+      return room.anchor('clipboard');
+    case 'needles':
+      return new THREE.Vector3(-5.4, 1.85, 0);
+    case 'curses':
+      return room.anchor('curses').add(new THREE.Vector3(0.3, 0.2, 0));
+    case 'ai':
+      return room.anchor('cursesBoth');
+    default:
+      return room.anchor('aiPlate').add(new THREE.Vector3(0, -0.25, 0));
+  }
 }
 
 const section: CinemaSection = {
@@ -131,6 +185,12 @@ const section: CinemaSection = {
     room.adopt(cal.group);
     dust = new HallDust(ctx.cin.lensUniforms);
     ctx.group.add(dust.points);
+    key = new ShotLight(ctx.group);
+    // the log's pencil, on the desk to the right of the clipboard (S4)
+    pencil = new Pencil(ctx.cin.envMap);
+    ctx.group.add(pencil.group);
+    pencil.place(room.anchor('clipboard').add(new THREE.Vector3(PENCIL_AT[0], 0, 0)).addScaledVector(room.deskNormal(), -0.0055).add(deskDown(PENCIL_AT[1])), room.deskNormal(), PENCIL_TURN);
+    room.adopt(pencil.group);
     shots = [
       { id: 'hall', t0: 0, t1: T.april - CUT_LEAD },
       { id: 'date', t0: T.april - CUT_LEAD, t1: T.chernobyl - CUT_LEAD },
@@ -282,6 +342,10 @@ const section: CinemaSection = {
         break;
       }
     }
+    // the shot's light: a pool from the fixture over its subject (fixed in the room, not on the camera)
+    const L = SHOT_LIGHT[shot.id];
+    if (L.lux > 0) key.set(subject(shot.id), L.lux * tubeDip(t), { angle: L.angle, from: L.from && new THREE.Vector3(...L.from) });
+    else key.off();
     cin.shot(pos, target, { fov, aperture, focus });
   },
   lyrics(ctx, t) {
@@ -293,7 +357,8 @@ const section: CinemaSection = {
       case 'log':
         return portrait ? { ...LOOK, place: 0.86 } : { ...LOOK, place: 0.5, x: 0.76, width: 0.36 };
       case 'curses':
-        return portrait ? { ...LOOK, place: 0.86 } : { ...LOOK, place: 0.52, x: 0.73, width: 0.4 };
+        // portrait: under the OFF lever's base, on the kick panel
+        return portrait ? { ...LOOK, place: 0.875 } : { ...LOOK, place: 0.52, x: 0.73, width: 0.4 };
       case 'ai':
         return { ...LOOK, place: portrait ? 0.84 : 0.9 };
       case 'worse':
