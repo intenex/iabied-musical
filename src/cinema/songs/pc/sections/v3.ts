@@ -107,7 +107,7 @@ const S7A_CAM = {
  *  tiles at the left (they stay lit), the lyric on the dark desk front below the plate */
 const S7B_CAM = {
   l: { pos: V(-0.52, -0.02, 0.92), aim: V(0.28, 0.1, -0.04), fov: 48 },
-  p: { pos: V(-0.85, -0.067, 0.812), aim: V(0.3, 0.133, -0.038), fov: 50 },
+  p: { pos: V(-0.68, -0.05, 0.66), aim: V(0.3, 0.15, -0.04), fov: 50 },
 };
 /** S7b: focus on the lever's pivot (the hand, the handle and the plate sharp; the panels soft), at this aperture */
 const AP_OFF = 0.0018;
@@ -144,6 +144,8 @@ const CHART_LIGHT = 0.5;
 const LAMP_LYRIC = { l: 0.64, p: 0.57 };
 /** the read-along's size in 9:16 (phone-legible) */
 const LYRIC_P = 1.18;
+/** …and where it sits in the 9:16 hand shots (below the BRAKE RODS and OFF plates) */
+const S7_LYRIC_P = 0.9;
 /** the grade: the dark room's exposure and the emergency amber's weight */
 const EXPOSURE = 1.25;
 
@@ -600,6 +602,8 @@ const section: CinemaSection = {
     // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
+    // the hand shots (one line across both): under the plates on the dark desk front
+    if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : 'low', scale: P ? LYRIC_P : 1 };
     return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1 };
   },
 };
