@@ -98,7 +98,7 @@ function drawSlip(c: CanvasRenderingContext2D, w: number, h: number, q: string, 
   // typed lines (a typewriter's uneven strike: each glyph a hair lighter or darker)
   const pad = w * 0.06;
   const typed = (txt: string, y: number, hh: number, color: string, idk: string, weight: number) => {
-    const r = fitText(c, txt, { x: pad, y, w: w - pad * 2, h: hh }, { id: idk, family: 'Martian Mono', weight, maxSize: hh * 0.72, minSize: 14, upper: true, align: 'left', maxLines: 1, padding: 2 });
+    const r = fitText(c, txt, { x: pad, y, w: w - pad * 2, h: hh }, { id: idk, family: 'Martian Mono', weight, maxSize: hh * 0.72, minSize: 14, upper: true, align: 'left', maxLines: 2, lineHeight: 1.12, padding: 2 });
     c.font = r.font;
     for (const L of r.lines) {
       let x = L.x;
@@ -113,8 +113,9 @@ function drawSlip(c: CanvasRenderingContext2D, w: number, h: number, q: string, 
     }
     c.globalAlpha = 1;
   };
-  typed(q, h * 0.16, h * 0.36, '#1c1a17', `${id}-q`, 500);
-  typed(a, h * 0.54, h * 0.34, '#B22A20', `${id}-a`, 700);
+  // each on up to two lines, so a long answer is typed big enough to read from across the room
+  typed(q, h * 0.13, h * 0.38, '#1c1a17', `${id}-q`, 500);
+  typed(a, h * 0.53, h * 0.4, '#B22A20', `${id}-a`, 700);
   // tape across the top
   c.fillStyle = 'rgba(236,226,190,0.55)';
   c.save();
