@@ -240,3 +240,35 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 - Commit: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/try/copy.ts "// ============================================================== E · BR + FINAL (builder E)" "\Z" <files>`
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink. Renders need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`; the shell's default Node 16 can't run Playwright or tsc).
+
+| what | value |
+|---|---|
+| id | `try-3d` |
+| audio | `public/audio/first-try.m4a` (180.0 s) |
+| slug | `first-try` |
+| release folder | `out/films-site/first-try/r<N>` (r1 is the first release) |
+| phone highlight | starts at 35.7 (ch1: the copier scan, the ransom hook, the taped cassette, COPIES: ∞, the NOBODY stamps, then v2's probe leaving Earth) |
+| catalog | No. 13's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/first-try/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/first-try-720p.mp4` and `/films/first-try-720x1280.mp4`
+- `video: 'try-3d'`, `score: 'try-3d'`, and the real `minutes` (3.0)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --out /tmp/ft
+```
+```bash
+npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --w 1080 --h 1920 --out /tmp/ft-p
+```
+
+## Open for r2 (from the builders' notes, `docs/progress/13-notes/`, and the director)
+- br (136.5, 16:9): the lyric's second line sits over the alchemist's white-line robe (E).
+- v2 (77.4): "Crafted by the best we had" in dark ink at the frame's dark left edge (C).
+- final: the rewind's lyric is dark ink over mixed desk and paper; BEFORE | AFTER is clipped by the paper margin at the top of the probe shot; the crossing caption could slap on like the other slips (E).
+- ch2's photocopy: the cards' thin typed report text is faint (C/B).
+- v2: the grown tangle could be a more saturated blue (C).
+- v1 (9:16): the row-3 shots leave the bottom third as dark desk; the macro pen is a stack of ghosts in stills (A).
+- v3 (9:16): S7 has a lot of empty desk under the lyric; the escape's trailing line could glow bluer (D).
