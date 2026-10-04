@@ -1,0 +1,109 @@
+/**
+ * EVERY WORD ON SCREEN in No. 15 "Lead Into Gold" (Cinema, video id `gold-3d`),
+ * grouped by builder, then section, then shot. Change any visible word here;
+ * the section files and the film's heroes import from this module and only
+ * draw. The edit map is EDIT.md (same folder).
+ *
+ * Not here: the read-along lyrics (src/videos/lead-into-gold/score.ts and
+ * public/timing/lead-into-gold.json), debug strings, shader code, colours. No
+ * credits appear in this film (CLAUDE.md directive 5).
+ *
+ * Conventions (as Nos. 10–14): functions are templates; SETUP = built at load
+ * (reload to see edits); facts carry `src:` ("brief" = docs/book/15-lead-into-gold.md
+ * and its checked Facts, "storyboard" = docs/storyboard-15.md, "book" = Ch. 11
+ * "An Alchemy, Not a Science", "notes" = its endnotes). The book's own type:
+ * spaced roman capitals for titles (V for U in the headings only, never in a
+ * caption a viewer must read), italic for captions and marginal notes, a
+ * manicule (☞) to open a marginal note that maps the parable to AI.
+ *
+ * One block per builder (so each can commit its own block with
+ * tools/dev/commit-block.py), in this order: A (intro, v1, the book, the town),
+ * B (the choruses, the crucible, Death), C (v2, the paper figures), D (alch,
+ * rocket), E (final, outro). Inside a block, one export per section or hero in
+ * film order, with a comment per shot saying when it's on screen.
+ */
+
+// ============================================================== SHARED (director)
+export const SHARED = {
+  /** top-left slate */
+  slate: 'No. 15 · LEAD INTO GOLD',
+  /** the book's title page (storyboard › The look) */
+  book: {
+    title: 'THE GOLDEN VVORKE',
+    sub: 'Or, how Lead is turned into Gold: with Plates, & Movable Figures',
+    imprint: 'Printed for the Alchemists of this Towne · 1617',
+    /** the second chapter, five hundred years later (the bridge) */
+    chapter2: 'OF THE NEW ALCHEMISTS, WHO MAKE NOT GOLD BUT MINDS',
+  },
+  /** the King's broadside on the town gate (src: book, the parable) */
+  decree: {
+    head: 'BY THE KING',
+    prize: 'Whosoever turneth Lead into Gold shall have a Fortune.',
+    rule: 'Whosoever trieth & faileth shall hang, and his whole Towne with him.',
+    /** the marginal note that holds the stakes (storyboard › the line table) */
+    note: '☞ The King’s rule: if one fails, the whole town dies.',
+  },
+  /** the crucible's two readouts (src: brief, "What a great video does"; Facts: lead 82, gold 79) */
+  dial: {
+    title: 'HOW GOLD IT LOOKS',
+    /** the volvelle's stops, in order; the dial only ever measures colour */
+    stops: ['GREY', 'BRASSY', 'A YELLOW SHEEN', 'CLOSE!', 'SO CLOSE'],
+    /** the AI bosses' twin dial in the second chapter */
+    aiTitle: 'HOW SAFE IT LOOKS',
+    /** the back of the dial, turned over in the outro: its thread is tied to nothing */
+    back: 'THIS DIAL MEASURES COLOUR, NOT GOLD.',
+  },
+  protons: {
+    label: 'PROTONS',
+    lead: 82,
+    gold: 79,
+    caption: 'LEAD 82 · GOLD 79',
+    /** the margin note when the colour moves and the atom doesn't */
+    note: '☞ The colour changes. The atom doesn’t.',
+    /** the outro's fact (src: brief Facts, outside the book; checked) */
+    fact: '☞ Lead has 82 protons, gold 79. No fire can change that. An atom smasher can.',
+  },
+  /** the town the King would hang (src: book, the washing-woman and her child) */
+  town: {
+    sister: 'his sister',
+    washer: 'the washing-woman',
+    baby: 'her baby',
+    neighbours: 'the neighbours',
+    /** the bridge's mapping, said out loud in the song too */
+    everyone: '☞ Today the town is everyone.',
+  },
+  /** the rocket's real numbers (src: notes 9) and the engineer's (notes 10–12) */
+  rocket: {
+    name: 'ROCKET FOUR',
+    tableHead: 'HOW OFTEN ROCKETS BLOW UP',
+    rows: [
+      { what: 'A brand-new rocket', n: 'about 30 in 100' },
+      { what: 'A proven rocket', n: '6 to 8 in 100' },
+      { what: 'A rocket that carries people', n: 'about 1 in 100' },
+    ],
+    claim: '10–20 IN 100',
+    note: '☞ One of those experts actually thinks it’s more than half.',
+  },
+  /** the closing (src: book, the closing; the atom smasher from the brief's Facts) */
+  closing: {
+    smasherCost: 'COST: MORE THAN ALL THE GOLD IT WILL EVER MAKE',
+    errata: 'ERRATA. For “so close” read “never close.”',
+  },
+  endCard: {
+    line1: 'LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.',
+    line2: 'NEITHER ARE THE AI MAKERS.',
+    next: 'continued in No. 16 · I DON’T WANT TO BE ALARMIST',
+    title: 'LEAD INTO GOLD · No. 15',
+    sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+  },
+};
+
+// ============================================================== A · INTRO + V1 (builder A)
+
+// ============================================================== B · CHORUSES + DEATH (builder B)
+
+// ============================================================== C · V2 (builder C)
+
+// ============================================================== D · ALCH + ROCKET (builder D)
+
+// ============================================================== E · FINAL + OUTRO (builder E)

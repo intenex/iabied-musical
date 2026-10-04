@@ -26,8 +26,10 @@ import { withoutTextAudit } from './fit.ts';
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
  * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
  */
-export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
+export type LyricTheme =
+  | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'print';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -100,6 +102,13 @@ const PAL: Record<LyricTheme, Palette> = {
   washi: { hot: '#B5442C', deep: 'rgba(26,23,20,0.14)', lit: '#1A1714', dim: 'rgba(26,23,20,0.30)', accent: '#B5442C', glow: '#E07A4F', scrim: 'rgba(243,230,191,1)', fringeA: '#B5442C', fringeB: '#1F3A68' },
   // the same slip printed in dark ink for the night prints, pale text, pale keyline
   washiNight: { hot: '#FFD58A', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6D2', dim: 'rgba(239,230,210,0.34)', accent: '#E07A4F', glow: '#E07A4F', scrim: 'rgba(42,38,34,1)', fringeA: '#B5442C', fringeB: '#6C8CC4' },
+  // ink on a parchment banderole (a speech scroll), the period's own way to show who speaks (No. 15):
+  // vermilion ink for one voice, black for the other, gold ink when they sing together
+  bandRed: { hot: '#E0583A', deep: 'rgba(60,20,10,0.14)', lit: '#A62A16', dim: 'rgba(150,50,30,0.32)', accent: '#A62A16', glow: '#E8643C', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  bandInk: { hot: '#A62A16', deep: 'rgba(30,26,22,0.14)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#1E1A16', glow: '#6B5A44', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  bandGold: { hot: '#E2BC52', deep: 'rgba(60,40,10,0.16)', lit: '#7E5A10', dim: 'rgba(126,90,16,0.34)', accent: '#B8901E', glow: '#E2BC52', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#7E5A10' },
+  // the book's own letterpress on a pasted slip of laid paper (No. 15's storyteller), rubric red at the sweep
+  print: { hot: '#A62A16', deep: 'rgba(30,26,22,0.12)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#A62A16', glow: '#6B5A44', scrim: 'rgba(239,228,200,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -107,6 +116,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   display: { family: 'Big Shoulders Display', weight: 800, italic: false, upper: true, track: 0.02 },
   mono: { family: 'Martian Mono', weight: 500, italic: false, upper: true, track: 0.04 },
   sans: { family: 'Inter Tight', weight: 700, italic: false, upper: false, track: -0.01 },
+  // an upright old-style roman for a printed book's text (No. 15)
+  roman: { family: 'Fraunces', weight: 520, italic: false, upper: false, track: 0 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -318,6 +329,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
     if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
+    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
+    else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
   for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
@@ -332,7 +345,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 }
 
 /** dark ink on a light ground: no additive fringes, no black drop shadow */
-const inky = (p: Palette) => p === PAL.paper || p === PAL.printout || p === PAL.washi;
+const inky = (p: Palette) =>
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.print;
 
 /**
  * The printout theme's ground: a torn-off strip of continuous green-bar paper
@@ -401,6 +415,188 @@ function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: 
  * night) with seeded paper fibres, a double sumi keyline, and a Prussian
  * bokashi wiped along the top edge as on ukiyo-e poem slips.
  */
+/**
+ * The banderole themes' ground: a parchment speech scroll behind the words, as
+ * engraved in a 16th–17th-century book. The ribbon waves a little, each end
+ * turns back behind itself into a swallowtail, the turned-back ends are a
+ * shade darker and hatched like an engraving, an ink keyline runs round it,
+ * and it casts a soft shadow on the page. Pure in its size (no time), so it
+ * holds still while the words sweep.
+ */
+function banderole(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
+  const c = cin.hud;
+  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  const bw = textW + 76 * k;
+  const bh = h + 30 * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const xL = cx - bw / 2;
+  const xR = cx + bw / 2;
+  const y0 = cy - bh / 2;
+  const amp = Math.min(7 * k, bh * 0.08);
+  const wave = (px: number) => amp * Math.sin(((px - xL) / bw) * Math.PI * 2 + 0.6);
+  const ink = 'rgba(42,33,26,0.92)';
+  const tailW = Math.min(60 * k, bh * 0.9);
+  const drop = bh * 0.34;
+  const seed = Math.round(bw * 7 + bh * 13);
+  c.save();
+  c.globalAlpha = a;
+  c.lineJoin = 'round';
+  // the turned-back tails, behind the body
+  for (const side of [-1, 1]) {
+    const ex = side < 0 ? xL : xR;
+    const ty = y0 + drop + wave(ex);
+    const inner = ex - side * 14 * k;
+    const outer = ex + side * tailW;
+    const notch = ex + side * tailW * 0.62;
+    c.beginPath();
+    c.moveTo(inner, ty);
+    c.lineTo(outer, ty + 2 * k);
+    c.lineTo(notch, ty + bh * 0.5);
+    c.lineTo(outer, ty + bh - 2 * k);
+    c.lineTo(inner, ty + bh);
+    c.closePath();
+    c.shadowColor = 'rgba(0,0,0,0.30)';
+    c.shadowBlur = 14 * k;
+    c.shadowOffsetY = 4 * k;
+    c.fillStyle = '#D8C495';
+    c.fill();
+    c.shadowColor = 'rgba(0,0,0,0)';
+    c.save();
+    c.clip();
+    // engraved hatching on the shaded underside
+    c.strokeStyle = 'rgba(42,33,26,0.55)';
+    c.lineWidth = Math.max(0.7, 0.9 * k);
+    for (let hy = ty - bh; hy < ty + 2 * bh; hy += 4.2 * k) {
+      c.beginPath();
+      c.moveTo(Math.min(inner, outer) - 4 * k, hy);
+      c.lineTo(Math.max(inner, outer) + 4 * k, hy + side * 0.45 * tailW);
+      c.stroke();
+    }
+    c.restore();
+    c.strokeStyle = ink;
+    c.lineWidth = 1.5 * k;
+    c.stroke();
+    // the fold where the ribbon turns under
+    c.beginPath();
+    c.moveTo(ex, y0 + bh + wave(ex));
+    c.lineTo(inner, ty + bh);
+    c.lineTo(ex, ty + bh - 6 * k);
+    c.closePath();
+    c.fillStyle = '#A8925F';
+    c.fill();
+    c.stroke();
+  }
+  // the body
+  const N = 48;
+  c.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const px = xL + (bw * i) / N;
+    if (i === 0) c.moveTo(px, y0 + wave(px));
+    else c.lineTo(px, y0 + wave(px));
+  }
+  for (let i = N; i >= 0; i--) {
+    const px = xL + (bw * i) / N;
+    c.lineTo(px, y0 + bh + wave(px));
+  }
+  c.closePath();
+  c.shadowColor = 'rgba(0,0,0,0.32)';
+  c.shadowBlur = 18 * k;
+  c.shadowOffsetY = 5 * k;
+  const g = c.createLinearGradient(0, y0, 0, y0 + bh);
+  g.addColorStop(0, '#F4E8C6');
+  g.addColorStop(0.7, '#EEDDB3');
+  g.addColorStop(1, '#E2CC98');
+  c.fillStyle = g;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip();
+  // parchment fibre and the engraver's shading along the lower edge (it curves away from the light)
+  c.strokeStyle = 'rgba(120,92,50,0.10)';
+  c.lineWidth = Math.max(0.6, 0.8 * k);
+  const nf = Math.round((bw * bh) / (1100 * k * k));
+  for (let i = 0; i < nf; i++) {
+    const fx = xL + hash(seed + i * 3) * bw;
+    const fy = y0 + hash(seed + i * 3 + 1) * bh;
+    const len = (5 + 14 * hash(seed + i * 3 + 2)) * k;
+    c.beginPath();
+    c.moveTo(fx, fy);
+    c.lineTo(fx + len, fy + (hash(seed + i * 7) - 0.5) * 3 * k);
+    c.stroke();
+  }
+  // short engraved strokes standing on the lower edge, longer where the ribbon dips away from the light
+  c.strokeStyle = 'rgba(42,33,26,0.30)';
+  c.lineWidth = Math.max(0.6, 0.8 * k);
+  c.beginPath();
+  for (let px = xL + 3 * k; px < xR - 3 * k; px += 3.4 * k) {
+    const dip = 0.5 - 0.5 * Math.sin(((px - xL) / bw) * Math.PI * 2 + 0.6);
+    const len = (2.5 + 6 * dip + 2 * hash(seed + Math.round(px))) * k;
+    const yb = y0 + bh + wave(px) - 1.5 * k;
+    c.moveTo(px, yb);
+    c.lineTo(px + 0.8 * k, yb - len);
+  }
+  c.stroke();
+  c.restore();
+  c.strokeStyle = ink;
+  c.lineWidth = 1.7 * k;
+  c.stroke();
+  c.restore();
+}
+
+/**
+ * The print theme's ground: a slip of laid paper pasted onto the scene, its
+ * edges cut by hand (not quite square), chain lines showing through, a
+ * printer's rule above and below the text block, and a soft shadow.
+ */
+function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
+  const c = cin.hud;
+  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  const pw = textW + 64 * k;
+  const ph = h + 46 * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const seed = Math.round(pw * 5 + ph * 11);
+  const j = (i: number) => (hash(seed + i) - 0.5) * 3 * k;
+  c.save();
+  c.globalAlpha = a;
+  c.beginPath();
+  c.moveTo(x0 + j(1), y0 + j(2));
+  c.lineTo(x0 + pw + j(3), y0 + j(4));
+  c.lineTo(x0 + pw + j(5), y0 + ph + j(6));
+  c.lineTo(x0 + j(7), y0 + ph + j(8));
+  c.closePath();
+  c.shadowColor = 'rgba(0,0,0,0.34)';
+  c.shadowBlur = 16 * k;
+  c.shadowOffsetY = 4 * k;
+  c.fillStyle = '#EFE4C8';
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip();
+  // chain lines (about 25 mm apart on the sheet) and a little foxing
+  c.strokeStyle = 'rgba(150,125,85,0.10)';
+  c.lineWidth = 1.2 * k;
+  for (let px = x0 + 18 * k; px < x0 + pw; px += 38 * k) {
+    c.beginPath();
+    c.moveTo(px, y0);
+    c.lineTo(px + 1.5 * k, y0 + ph);
+    c.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    c.fillStyle = `rgba(190,150,90,${0.06 + 0.08 * hash(seed + 40 + i)})`;
+    c.beginPath();
+    c.arc(x0 + hash(seed + 50 + i) * pw, y0 + hash(seed + 60 + i) * ph, (1.5 + 4 * hash(seed + 70 + i)) * k, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+  // the printer's rules
+  c.fillStyle = 'rgba(30,26,22,0.85)';
+  c.fillRect(x0 + 18 * k, y0 + 11 * k, pw - 36 * k, 1.6 * k);
+  c.fillRect(x0 + 18 * k, y0 + ph - 13 * k, pw - 36 * k, 1.6 * k);
+  c.restore();
+}
+
 function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean) {
   const c = cin.hud;
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
