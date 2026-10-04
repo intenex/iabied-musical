@@ -345,6 +345,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 }
 
 /** dark ink on a light ground: no additive fringes, no black drop shadow */
+/** a printed book's grounds (No. 15): ink on a banderole or a pasted slip */
+const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.print;
+
 const inky = (p: Palette) =>
   p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.print;
 
@@ -801,8 +804,21 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         g.fillStyle = pal.glow;
         g.fillText(rw.text, x, ry);
         g.restore();
-        // sparks off the fill edge while the word is sung
-        if (isCur && fill < 1 && !quiet) {
+        // on a printed book's scroll or slip (No. 15) the fill edge sheds a quill's ink specks,
+        // kept on the paper (stroked sparks read as scratches across the page)
+        if (isCur && fill < 1 && !quiet && bookInk(pal)) {
+          const ex = x + rw.w * fill;
+          g.save();
+          g.fillStyle = pal.lit;
+          for (let s = 0; s < 4; s++) {
+            const seed = rw.i * 31 + s * 7 + Math.floor(t * 12);
+            g.globalAlpha = alphaIn * (0.35 + 0.35 * hash(seed + 3));
+            g.beginPath();
+            g.arc(ex + (hash(seed) - 0.3) * size * 0.22, ry - size * (0.12 + 0.42 * hash(seed + 2)), size * (0.018 + 0.03 * hash(seed + 1)), 0, Math.PI * 2);
+            g.fill();
+          }
+          g.restore();
+        } else if (isCur && fill < 1 && !quiet) {
           const ex = x + rw.w * fill;
           g.save();
           g.globalAlpha = alphaIn;
