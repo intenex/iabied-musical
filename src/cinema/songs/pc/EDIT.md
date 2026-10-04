@@ -173,11 +173,12 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
 | start 146.2 → "safety" | S0 CLOCK | the wall clock over UNIT 4 at night, a slow tilt | – | `clock` in the room state |
+| start → "safety" (9:16) | S0 | 9:16: the clock over UNIT 4, both whole; the read-along strip on the dark wall above them (`place: 'high'`) | – | `S0_P_MID`, `S0_P_H` |
 | "safety" → "The reactor's" | S1 CLIPBOARD | the test sheet; push onto SAFETY TEST | `BUILD.sheet`, `SHARED.night.test`, `SHARED.room.date` | `SHEET` |
 | "The reactor's" → "The test has" | S2 STALL | the core: C's xenon blanket on top, embers pooled low; placards 1 XENON, 2 STILL BURNING, STALLING | `BUILD.stall`, `SHARED.night.stalling` | `RODS_BEFORE`, `STALL_GLOW`, `STALL_FLARE`, `CORE_RAISE_L/P` |
 | "The test has" → "So" | S3 ATTEMPTS | strikes on "failed", "three", "times"; ATTEMPT 4 stamp on "fourth" (kick) | `BUILD.sheet.attempts`, `SHARED.night.attempt` | `STAMP_KICK`, `SHEET.stamp` |
-| "So" → "The rules" | S4a RODS | the rod board: dials flick out one by one; placard ONE DIAL = ONE BRAKE ROD | `BUILD.rods.key` | `RODS_FROM`, `countAt()` |
-| "The rules" → "The power's" | S4b COUNTER | RODS IN over the rule plate: past 15 on "fifteen" (plate glows red), 8 on "eight" | `SHARED.night.rule`, `rodsIn` | `countAt()` |
+| "So" → "The rules" | S4a RODS | the rod board: dials flick out one by one; placard ONE DIAL = ONE BRAKE ROD (16:9: pulled back and lifted so the strip sits under BRAKE ROD POSITIONS) | `BUILD.rods.key` | `RODS_FROM`, `countAt()`, `S4A_LIFT` |
+| "The rules" → "The power's" | S4b COUNTER | RODS IN (its plate in frame) over the rule plate: past 15 on "fifteen" (plate glows red), 8 on "eight" | `SHARED.night.rule`, `rodsIn` | `countAt()`, `S4B_UP` |
 | "The power's" → "Climbing" (2) | S5 CHART | the strip-chart pen climbs from the flat line; alarms start | `BUILD.chart` | `CHART_FEED`, `PEN2`, `INK_POWER`, `chartAt()` |
 | "Climbing" (2) → (3) | S6 LAMPS | the four curse lamps overdriven under the lit curse sign; ALL FOUR CURSES AT ONCE | `BUILD.chart.allFour` | `SHUTTER_FAST` |
 | "Climbing" (3) → "Press" | S7 HALL | down the hall from its left end at speed, red beacons, needles pegged | – | `HALL_LEFT` |
@@ -187,10 +188,10 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 | "And" → "A brake" | S10 TIPS | rods coming down; red tips in the hot bottom on "first", flare on "hottest"; placards | `BUILD.tips` | `ROD_MODEL_TRAVEL`, `RODS_STUCK` |
 | "A brake" → drop | S11 PLATE | the manual's fold-out plate: BRAKE pedal pressed on "brake", the GAS needle into the red on "gas" | `BUILD.plate` | `PLATE_ON_DESK`, `PLATE_W`, `PLATE` |
 | drop 178.23 → 179.41 | D0 GONE | THE GAUGE slammed past the red line to the stop pin; GONE strikes (flash) | – | `DROP_LEVEL`, `DROP_HOLD` |
-| 179.41 → 181.69 | D1 WHITE | the core white-hot from the bottom up; water flashing to steam | – | `DROP_EXPOSURE`, `LIGHTS_DROP` |
-| 181.69 → 183.97 | D2 LIFT | the lid lifts, the guide tubes jump | – | – |
-| 183.97 → 186.25 | D3 OVER | low and close: the lid turning over against the white core and steam | – | – |
-| 186.25 → end − 0.7 | D4 DARK | the hall: tubes fail one by one from the core outward, needles drop, lamps die | – | `failT()` in update |
+| 179.41 → 181.69 | D1 WHITE | the core white-hot from the bottom up (blocks, dark seams, the red tips in the white); the water boiling to steam; the board behind dark | – | `DROP_GLOW`, `DROP_POWER`, `DROP_EXPOSURE`, `LIGHTS_DROP`, `CORE_KEY`, `CORE_REACH`, `DROP_STEAM.flash` |
+| 181.69 → 183.97 | D2 LIFT | the lid lifts 20 cm, the guide tubes jump, steam pours out | – | `lidAt()`, `UP_KEY`, `UP_REACH` |
+| 183.97 → 186.25 | D3 OVER | three-quarter from low, the model's plinth and brass plate in frame: the lid thrown up (`LID_APEX`) and turning over, lit from below, against the dark board | – | `OVER_CAM`, `LID_APEX`, `DROP_STEAM.over`, `ALARM_DROP` |
+| 186.25 → end − 0.7 | D4 DARK | the hall, every tube back on (dim): the lid falls and lands upside down on the stuck rods (`LID_LAND` after the cut, a jolt); the tubes fail one by one from the core outward, needles drop, lamps die | – | `LIGHTS_HALL`, `LID_LANDED`, `LID_LAND`, `failT()` |
 | last 0.7 s | D5 BLACK | black (v3 opens on the dark room) | – | `BLACK_HOLD` |
 
 **Recipes.**
@@ -199,7 +200,9 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 - The drop lands wrong: `DROP_LEVEL` / `DROP_HOLD` in build-time.ts (the first moment after "gas" the rms stays above the level).
 - A camera: its `case` in `update()`'s switch; `fit(target, dir, w, h, fov, aspect, low)` fits a w × h subject (low = share of frame kept for the lyric); 9:16 variants are the `P ?` branches.
 - The hand misses the guard or the cap: `poseHand()` (bottom of build.ts): the contact points are exact (`hand.solve` puts the pads/heel ON the target); tune `HAND_*` and the fingers/back directions.
-- The room's light per shot: `SUBJECT_X` (which instrument the tube pool sits over), `POOL`, `LIGHTS_NIGHT/ALARM/DROP`.
+- The room's light per shot: `SUBJECT_X` (which instrument the tube pool sits over), `POOL`, `LIGHTS_NIGHT/ALARM/DROP/HALL`; each close shot's own pool from the panel light: `SHOT_LIGHT` (pc-a's a-cam `ShotLight`, lux at the subject, cone half-angle); pc-room's hall reflection probe and ceiling glow: `ROOM_ENV`, `CEILING_GLOW`.
+- The drop too bright, flat or busy: `DROP_GLOW` (1.0 shows the most blocks and seams, 1.8 the most heat), `DROP_EXPOSURE`; the core's key and the lid's uplight `CORE_KEY`/`UP_KEY` and their reach `CORE_REACH`/`UP_REACH` (short keeps the board behind and the ceiling dark); after the hit the board browns out (`ALARM_DROP`, the annunciator, curse sign and lamps in the `rs` block). The steam itself is pc-c's (pc-core `STEAM_*`); D sets only how much (`DROP_STEAM`).
+- The lid: `lidAt()` (lift, turn, fall); where it lands is `LID_LANDED` (lift chosen so its lowest point rests on a stuck rod's top: re-derive with the arithmetic in the note `docs/progress/14-notes/pc-d.md` if the rods' `RODS_STUCK` or the plate's size changes).
 
 **Re-render** (dev server at 127.0.0.1:5178; Node 22):
 ```bash

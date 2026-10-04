@@ -2,53 +2,48 @@
 
 **Brief:** `docs/progress/14-prompt-critical-briefs.md` › Every builder + pc-d. **Files I own:** `src/cinema/songs/pc/sections/build.ts`, `build-time.ts`, `build-art.ts`, `build-timer.ts`, `build-hand.ts`; copy.ts block `D · BUILD + DROP (builder D)`; EDIT.md block `## D · BUILD + DROP (builder D)` (full shot table, constants, recipes, commands).
 
-**Built on:** B's `hook-set.ts` `buildSet(ctx)` (A's room = world in metres, THE GAUGE at ROOM_SCALE + twin, B's manual; B ends the hook's SAFE span at the build's start and powers the gauge off at the v3 start), C's `heroes/pc-core.ts` (`CORE_AT`, `{ stand }`, rods as the book tells it, xenon, `glass`/`frame` 0 after the hit), A's `room.slots.timer` (my split timer), `room.materials`, `room.rodCount`, `curseSign`, `clock`, `annunciator`, `chart.inks`.
+**Built on:** B's `hook-set.ts` `buildSet(ctx)` (A's room = world in metres, THE GAUGE at ROOM_SCALE + twin, B's manual), C's `heroes/pc-core.ts` (`CORE_AT`, `{ stand }`, rods as the book tells it, xenon at the top, the steam volume and the white-hot heat headroom), A's `room.slots.timer` (my split timer), `room.materials`, `room.rodCount`, `curseSign`, `clock`, `annunciator`, `chart.inks`, `roomEnv`, `ceilingGlow`, and A's `a-cam.ts` `ShotLight`.
 
-## Done (rounds 1–3, last commit 5cd2807)
-- All shots S0–S11 and the drop D0–D5 (see EDIT.md D block), every hit word-keyed; the drop found from the envelope at 178.23; the section is on screen 146.24–190.82.
-- The night's state: power/chart/rods/count/guard as pure functions of t; the gauge's night (stall → steady → climb → slam past the red line with GONE on the drop); the wall clock 01:23:40 on "stop!".
-- The operator's hand: flicks the guard up by its front edge, presses the cap heel-first, home on "stop!" (contact by construction).
-- The split timer (rod clock 1 turn = 18 s; ms counter with real motion blur) on the room's materials; the manual's fold-out BRAKE→GAS plate (two-colour offset, misregistered red plate); the test sheet (strikes on "failed/three/times", ATTEMPT 4 stamp on "fourth").
-- 16:9 and 9:16 reviewed at full size (round 3 frames: scratchpad pc-d/r6, r6b, r7, p1, p1b, p2).
+## Done
+- Rounds 1–4e (to dd77506): every shot S0–S11 and D0–D5, word-keyed; the drop from the envelope at 178.23; the night's state as pure functions of t; the gauge's night; the hand at the e-stop (contact QA: 0 interpenetrations); the split timer; the manual's BRAKE→GAS plate; the test sheet (no rule box; ATTEMPT 4 on "fourth").
+- Round 5 (2026-10-04, this session; commits 0b3458d, 6174266, bbecee0, 2cb9093, 740320d, 81a775a):
+  - The drop's light: the core's key and the lid's uplight reach only a couple of metres (`CORE_REACH` 2.6, `UP_REACH` 1.4), so the board behind and the ceiling stay dark; after the hit the alarm (`ALARM_DROP`), annunciator band, curse sign and lamps brown out with the tubes. `DROP_GLOW` 1.3 with pc-c's heat headroom (8d4b137): the white-hot bottom keeps its blocks, dark seams and red tips; the face above runs gold, not tan (1.0 = most blocks, 1.8 = most heat).
+  - D3 reframed (director note 2): three-quarter from low with the model's plinth and brass plate (REACTOR CORE · CUTAWAY MODEL) in frame (`OVER_CAM`), the lid thrown up to `LID_APEX` 58 cm and turning over, lit from below against the dark board.
+  - The lid no longer hangs in mid-air in the hall: `lidAt()` drops it in D4 and it lands upside down on the stuck rods' tops `LID_LAND` 0.57 s after the cut, with a bounce, a steam bump and a camera jolt.
+  - D4 opens with every tube back on (dim, `LIGHTS_HALL` 0.6) so they visibly fail one by one from the core outward; black from end − 0.7 s (director note 3: 190.12–190.82 is fully black).
+  - The steam is pc-c's raymarched volume now (director note 1); I only set how much (`DROP_STEAM`).
+  - The night's room lit like the intro: `ROOM_ENV` (pc-room's hall probe) and `CEILING_GLOW`, and each close shot in its own pool from the panel light (`SHOT_LIGHT`, a-cam `ShotLight`).
+  - 9:16 S0 (director addendum): the clock over UNIT 4 with the strip on the dark wall above (`S0_P_MID`, `S0_P_H`, lyrics `place: 'high'`).
+  - S4a (16:9) pulled back and lifted so the strip sits under BRAKE ROD POSITIONS (`S4A_LIFT`); S4b keeps the RODS IN plate in frame (`S4B_UP`).
+  - The strip-chart's scale words riding past the window's edge are out of the fit audit (build-art `chartDraw`).
+  - **qa-fit 146–191 passes in 16:9 and 9:16** (snapshot on :5191).
+- 9:16 printout strip checked over the clipboard (S1 148.6, S3 152.5), the rod board (S4a 156.0, S4b 158.5/160.6) and the timer (S9 167.0/168.5): all on clear paper or enamel.
 
-## Self-scores (round 3; 16:9 / 9:16)
-Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea 4/4 · Lyrics 4/4 · Clarity 4/4 · Style 4/4 for S0–S11 and D0; the drop D1–D3 Light/Style 3+ (the white-hot core still reads a little flat and the hall behind is busy).
+## The lid's landing (re-derive if `RODS_STUCK` or the plate changes)
+Core-model cm: the stuck rods' tops are at y1 + (1 − RODS_STUCK) × H = y1 + 13 (face rods at z ≈ 0; back rods at z −10.9 and −25.5, x −29…29). The plate's pivot rests at y1 + 4, z −16.8; flipped (tilt ≈ π) its standpipe heads are the lowest features, 5.4 cm under the pivot. Flat and upside down it rests at lift 13 + 5.4 − 4 = 14.4; at tilt π + 0.058, roll 0.05 the lowest point over a rod needs lift 15.5 (`LID_LANDED`). I checked it by sampling the posed half-disc (both faces and the heads' tops) over every rod's footprint.
 
-## Round 4 (2026-10-04 after the 02:10 reset; commit 297124c, NOT yet rendered)
-- Director note 1 done: the test sheet's red RULE box is gone (a blank ruled REMARKS box, `BUILD.sheet.remarksLabel`); the rule lives only on the rod board (S4b). Checked at 152.5 / 154.6 (16:9, r8 frames rendered before the drop changes): the strikes and ATTEMPT 4 read, and the printout slip sits on the blank remarks box.
-- Director note 2 checked in 16:9 (r8, r8b): the `printout` strip reads over the clock, the clipboard, the rod board, the chart, the lamps, the hall, the e-stop, the timer, the core and the plate. 9:16 is NOT yet checked with the printout strip.
-- digitStrip overflow fixed (5cd2807, `withoutTextAudit`).
-- `room.adopt(core.group)` (pc-c's request), `room.adopt(timer.group)`, `room.adopt(hand.group)` and `room.adopt(page)` are IN (build.ts setup). `SplitTimer.setEnv` is now unused (it's still in build-timer.ts; delete it in a later edit).
-- Drop light (unrendered): after the hit the tubes brown out to `LIGHTS_DROP` 0.08 (dipping on kicks) while the white-hot core is the key (`CORE_KEY` 26 on `coreLight`, `UP_KEY` 14 on a new `upLight` over the core's top lighting the lid's underside); in D4 the tubes come back to `LIGHTS_HALL` 0.32, then fail one by one; everything fades from D3 (downs[3]) to the black.
+## Self-scores (round 5, full size; 16:9 / 9:16)
+Frames: scratchpad `pc-d/final-l` (16:9) and `pc-d/final-p` (9:16) at 147.6 … 190.5, plus `r24` (D4 tubes dying, after the last light change).
+- S0–S11: Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea 4/4 · Lyrics 4/4 · Clarity 4/4 · Style 4/4.
+- The drop D0–D5: Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type – · Sync 4/4 · Idea 4/4 · Lyrics – (instrumental) · Clarity 4/4 (the model's brass plate in frame) · Style 4/4.
 
-- Round 4b (rendered, 16:9 only, frames scratchpad pc-d/r9, r9b): `CORE_KEY` 26→7 and `UP_KEY` 14→4 (26/14 flooded the board white at 182.8); at 7/4 the white core keeps its blocks and lights the hall warm. Still open: the hangers' white lines at 185.2 (item 2), 9:16.
-
-- Round 4c (9:16, frames scratchpad pc-d/p3, p3b): with pc-c's 388f143 the hangers are gone. The drop at 180.4 and 182.8 reads. The printout strip reads over the sheet (152.5) and the rod board (156.0). D3 in 9:16 cropped the lid (too close), so it now stands back to ≈1.95 m, near the axis: the whole lid and the white core are in frame. Still open: the hand QA, the S6 9:16 lyric, fit QA, deleting `SplitTimer.setEnv`.
-
-- Round 4d (9:16, scratchpad pc-d/p4): S6 lifts the lamp column (`S6_LOW_P` 0.2) and puts ALL FOUR CURSES AT ONCE under it (`S6_CAPTION_P` 0.71), so the read-along sits below the panel, clear of every label. `SplitTimer.setEnv` deleted (adopt covers it). Still open: the S8 hand contact QA and fit QA in both aspects.
-
-- Round 4e, the contact QA (`render/qa-contact.ts --video pc-3d --from 164.55 --to 166.65`): the first run found 9 interpenetrations (middle and ring fingers up to 7 mm into the guard's front on the lift; index and middle up to 7.6 mm into the raised guard's left wall on the press; the thumb base 4.3 mm into the cap). Fixes: `OperatorHand.spheres()`; `estopBoxes()` (A's guard, cap, collar and desk as oriented boxes); `poseHand` now seats the hand, pushing it out along the guard's normal on the lift and the desk's normal on the press so the deepest part rests ON the surface; the pressing fingers lie off to the left, away from the raised guard. Re-run (from a static snapshot on :5191, because the dev server's HMR reloads hung the run): OK, no interpenetration, min clearance 0.0 mm (touching), 26 frames at 12 fps. Still open: fit QA in both aspects.
-
-## Next (exact next step first)
-1. RENDER round 4 and look at full size, both aspects: `--at 152.5,154.6,178.5,180.4,182.8,184.2,185.2,186.6,188.0,189.5` (and `--w 1080 --h 1920`). Tune `LIGHTS_DROP`, `CORE_KEY`, `UP_KEY`, `DROP_EXPOSURE` so the white core keeps its block structure, the lid reads as a silhouette lit from below against a dark ceiling (D3), and the hall in D4 still shows its tubes dying.
-2. Ask pc-c: with `frame: 0` the brake rods' chrome hangers still run up to where the gantry was (pc-core.ts `m.hanger.scale.y` uses CORE.gantry) and glare as long white lines through D2–D3 (185.2). They should end just above the rods (or follow `frame`).
-3. 9:16 check of the printout strip over the clipboard (S1, S3), the rod board (S4a/b) and the timer (S9); fit QA both aspects (use the snapshot commands below).
-4. S8 hand contact at 12 fps (164.6–166.4, `render/qa-contact.ts`); S6 9:16 lyric over the lamp labels.
-5. Delete `SplitTimer.setEnv` (unused since adopt).
+## Next (if anything comes back)
+1. Fold in the director's next notes.
+2. Possible polish: D3's lid reads as a flat disc when it faces the camera square-on (its 8 cm edge shows only mid-turn); a little more `roll` would show its thickness. D4's first frame jumps from the browned-out drop to the dim lit hall at the cut (a strike flicker on the tubes would motivate it).
 
 ## Commands
 ```bash
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
-npx tsx render/frames.ts --video pc-3d --at 147.0,148.9,150.6,154.6,156.0,160.9,162.6,163.6,164.3,165.9,166.9,169.0 --out <scratch>/pc-d/rN --sheet
-npx tsx render/frames.ts --video pc-3d --at 173.2,175.4,177.9,178.5,180.4,183.0,185.2,186.0,187.6,189.5,190.5 --out <scratch>/pc-d/rNb --sheet
+npx tsx render/frames.ts --video pc-3d --at 147.6,150.2,152.5,156.0,158.5,160.6,162.0,163.5,165.0,167.0,168.5,170.5,172.5,175.0,177.5,180.0,183.0,184.6,185.6,186.0,187.0,189.0,190.5 --out <scratch>/pc-d/rN --sheet
 # 9:16: add --w 1080 --h 1920
-# fit QA from a snapshot (the dev server reloads on every builder's save):
+# fit QA from a snapshot of HEAD (the dev server reloads on every builder's save): a worktree at HEAD with node_modules
+# symlinked, then
 npx vite build --outDir <scratch>/pc-d/dist --emptyOutDir && (npx vite preview --outDir <scratch>/pc-d/dist --port 5191 --strictPort --host 127.0.0.1 &)
 npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191 --base http://127.0.0.1:5191
 npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191 --w 1080 --h 1920 --base http://127.0.0.1:5191
+npx tsx render/qa-contact.ts --video pc-3d --from 164.55 --to 166.65 --base http://127.0.0.1:5191
 ```
 
-## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
-1. 152.5 (16:9): during "The test has failed three times. Nobody wants a fourth." a red stamp "RULE: KEEP AT LEAST 15 IN" appears on the test sheet. The sheet should show the three struck-through attempts and ATTEMPT 4 stamped on "fourth"; the rule belongs to the rod-board shot (158.06). The spoken slip also collides with that stamp: keep it clear.
-2. The engineer's spoken lines now use the `printout` strip (look.ts `ROOM.spoken`). Check its placement over the clipboard, the rod board and the timer in both aspects.
-3. Your own drop items stand (the white core's flatness, the busy hall behind the lid).
+## Director's notes
+- Round 1 (00:35): the test sheet's rule stamp removed; the printout strip checked; the drop's light (done in round 5).
+- Round 2 (this session): 1. cotton-ball steam → pc-c (done, f92c432); 2. the lid's scale → D3 shows the model's plinth and brass plate, the room darker (done); 3. black before v3 (done: 0.7 s); 9:16 addendum: the S0 strip off UNIT 4's letters (done).
