@@ -219,7 +219,7 @@ const SLOW_EVERY = 28;
 const STEAM_TOP = [25, 90];
 const STEAM_RISE = [16, 26];
 const STEAM_SIGMA = 0.075;
-const STEAM_LIGHT = 1.3;
+const STEAM_LIGHT = 1.75;
 const STEAM_REACH = 36;
 const STEAM_MS = 0.42;
 const STEAM_AMB = 0.12;
@@ -1448,7 +1448,8 @@ export class PcCore {
     const c = heatRGB(hh);
     // white-hot, it lights the steam the colour it looks: a warm white (PC.heatWhite), not the heat ramp's amber
     const wh = clamp01(s.whiteHot);
-    const k = STEAM_LIGHT * s.glow;
+    // (it follows the core's glow, softly: a brighter or dimmer grade of the face shouldn't swing the steam as much)
+    const k = STEAM_LIGHT * Math.sqrt(Math.max(0, s.glow));
     (U.uLightCol.value as THREE.Vector3).set(
       lerp(c[0], STEAM_WHITE[0], wh) * k,
       lerp(c[1], STEAM_WHITE[1], wh) * k,
