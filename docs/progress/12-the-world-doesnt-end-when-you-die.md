@@ -20,7 +20,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 - [x] Storyboard re-keyed to the aligned word starts (ac4edfd): the intro runs to 32.4
 - [x] Scaffold (542c491): video `world-3d`, palette `WD`, looks `DAY`/`NIGHT`, copy.ts SHARED (the series, the seven views' cartouches, `ONE OF ONE · NO REPRINTS`, the counters, the Coda, end card), EDIT.md
 - [x] Builder briefs: [12-the-world-doesnt-end-when-you-die-briefs.md](12-the-world-doesnt-end-when-you-die-briefs.md) (wd-a … wd-e)
-- [ ] Builders, reviews, seams, release r1, phone cuts
+- [x] Builders (five), director reviews in both aspects, seams, **released r1** 2026-10-03 17:00, phone cuts sent
 
 ## Next step
 
