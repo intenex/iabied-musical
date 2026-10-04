@@ -536,7 +536,7 @@ const INK3D_FRAG_MAP = /* glsl */ `
   vec3 gdPaper = gdPaperAlbedo(gdPP, length(fwidth(gdPP)));
   if (uGdWashK3 > 0.0) {
     float gran = vnoise(vec3(gdPP * 40.0, 3.0)) * 0.6 + vnoise(vec3(gdPP * 8.0, 5.0)) * 0.4;
-    float patchy = smoothstep(0.25, 0.6, vnoise(vec3(vGdO * 2.2, 9.0)) + 0.35);
+    float patchy = smoothstep(0.25, 0.6, vnoise(vGdO * 2.2 + 9.0) + 0.35);
     float dens = clamp(uGdWashK3 * (0.7 + 0.3 * gran + 0.9 * gdRim) * patchy, 0.0, 1.0);
     gdPaper *= mix(vec3(1.0), uGdWash, dens);
   }
