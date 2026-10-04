@@ -842,7 +842,7 @@ export class Parlour {
       hp.setXYZ(i, x * k, y, z * k);
     }
     hornGeo.computeVertexNormals();
-    const horn = new THREE.Mesh(hornGeo, silverMat(cin, 0.7, { rough: 0.35, metal: 0.6, env: 0.4, side: THREE.DoubleSide }));
+    const horn = new THREE.Mesh(hornGeo, silverMat(cin, 0.5, { rough: 0.3, metal: 0.85, env: 0.35, side: THREE.DoubleSide }));
     horn.position.copy(P).add(new THREE.Vector3(0.06, 0.95, 0.02));
     horn.rotation.set(-0.5, 0.6, -0.55);
     G.add(horn);

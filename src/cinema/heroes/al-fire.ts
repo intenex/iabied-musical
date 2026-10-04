@@ -302,7 +302,7 @@ const SMOKE_VERT = /* glsl */ `
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
     vec3 up = cross(toCam, right);
     float rot = (h1(s * 8.8) - 0.5) * 0.8 + uTime * 0.15 * (h1(s) - 0.5);
-    float stretch = mix(2.4, 1.0, smoothstep(0.0, 0.7, age));
+    float stretch = mix(1.8, 1.0, smoothstep(0.0, 0.7, age));
     vec2 pp = vec2(position.x / sqrt(stretch), position.y * sqrt(stretch));
     vec2 q = vec2(cos(rot) * pp.x - sin(rot) * pp.y, sin(rot) * pp.x + cos(rot) * pp.y);
     vec3 wp = c + (right * q.x + up * q.y) * size;
@@ -542,7 +542,7 @@ export class AlFire {
           uA: { value: a.clone().setY(a.y + tongueH * 0.6) }, uB: { value: b.clone().setY(b.y + tongueH * 0.6) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uGlow: { value: 0 },
           uSmoke: { value: new THREE.Color(o.smokeColor ?? (film ? '#4A4844' : AL.smoke)) },
-          uLit: { value: film ? new THREE.Color('#7A7670') : new THREE.Color(AL.flame).multiplyScalar(1.3) },
+          uLit: { value: film ? new THREE.Color('#58544E') : new THREE.Color(AL.flame).multiplyScalar(1.3) },
         },
         vertexShader: SMOKE_VERT,
         fragmentShader: SMOKE_FRAG,
