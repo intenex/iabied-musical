@@ -318,7 +318,13 @@ export const SONGS: Song[] = [
     logline: 'Ten thousand and six is safe. Ten thousand sixty-five is gone.',
     hook: 'Prompt critical, prompt critical. A hair between safe and gone.',
     genre: 'Industrial ballad', engines: ['SIGNAL', 'LATTICE'], minutes: 4.9,
-    claims: ['C11'], dependsOn: ['first-try'],
+    claims: ['C11'], dependsOn: ['first-try'], video: 'pc-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/prompt-critical/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/prompt-critical/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/prompt-critical-720p.mp4', portrait: '/films/prompt-critical-720x1280.mp4' },
+      score: 'pc-3d',
+    },
     exits: [
       { label: 'The labs know this and are being careful.', to: 'lead-into-gold' },
       { label: 'Why are smart people downplaying this?', to: 'i-dont-want-to-be-alarmist' },
