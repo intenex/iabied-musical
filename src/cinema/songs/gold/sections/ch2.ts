@@ -80,6 +80,8 @@ const section: CinemaSection = {
     scheduleDeath2(dance, DT, beatAt(ctx, DT.there1));
     const turn = turnTime2(ctx);
     book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR }]);
+    // the map's walkers fold down flat as the leaf turns over them
+    for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     ST.set(ctx, { T, book, road, dance, turn, m2: T.somebody - 0.45, m3: T.with - 0.4, m4: T.i - 0.45 });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -95,7 +97,7 @@ const section: CinemaSection = {
         const t0 = w.word === 'start' ? start : T[w.word];
         return seg(t, t0, t0 + w.dur);
       },
-      vision: minJerk(seg(t, T.feed - 0.15, T.feed - 0.15 + VISION_OPEN)),
+      vision: minJerk(seg(t, T.feed - 0.15, T.feed - 0.15 + VISION_OPEN)) * (1 - minJerk(seg(t, st.turn - 0.3, st.turn + 0.2))),
     });
     st.dance.death.update(t);
     st.dance.proc.update(t);

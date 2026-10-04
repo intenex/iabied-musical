@@ -131,6 +131,7 @@ const section: CinemaSection = {
       { t: turn2, show: 'pack', dur: TURN_D },
       { t: turn3, show: 'dance', dur: TURN_DUR },
     ]);
+    for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7);
     ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });
   },
   prepare(ctx, t) {
@@ -143,7 +144,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const { cin } = ctx;
     book.update(t);
-    st.town.update(t, { raise: 1 });
+    // a pop-up book folds flat as its leaf turns: the town's folds and figures go down before the leaf lands on them
+    const fold = 1 - minJerk(seg(t, st.turn1 - 0.15, st.turn1 + TURN_D * 0.55));
+    st.town.update(t, { raise: fold });
     for (const f of st.rivals) f.update(t);
     st.brother.update(t);
     st.dream.update(t, { feed: minJerk(seg(t, T.feed - 0.1, T.feed - 0.1 + BLOOM)), cure: minJerk(seg(t, T.cure - 0.1, T.cure - 0.1 + BLOOM)) });
