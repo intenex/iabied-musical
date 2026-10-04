@@ -24,6 +24,21 @@ the chain-reaction engine), `src/cinema/songs/pc/sections/intro.ts`, `v1.ts`, `a
 Self-scores (round 3): intro: Form 4, Light 3.5, Depth 3.5, Camera 4, Type 4, Sync 4, Idea 4, Lyrics 4, Clarity 4,
 Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.5, Lyrics 4, Clarity 4.5, Style 4.
 
+## Round 4 (resumed 2026-10-04, then WRAP UP at 98% weekly): director's notes
+- Note 1 DONE (needs one more look): v1 now has a `name` shot ("Curse one." / "Speed."): the SPEED lamp soft and
+  large behind the words, lyric centred at scale NAME_SCALE = 4 (portrait ×0.8), 20 sub-frames (NAME_SAMPLES) so the
+  bokeh stays smooth; the camera is nearly still (a 1 cm push). The instrumental before it is the `panels` shot.
+  OPEN: in the last render (scratch pc-a/n3, 41.2) the lamp sat left of centre; it may have been a stale hot reload
+  (the camera now targets the lamp +1.2 cm in x). Re-render 41.2, 42.7, 43.3 in both aspects and check the lamp is
+  centred behind the word; nudge `target` in v1.ts › case 'name' if not.
+- Note 2 DONE: the CRT's SPARK DISPLAY plate moved ABOVE the tube (pc-room.ts buildCrt), and v1's CRT framing is
+  CRT_FILL 0.70 / CRT_DROP 0.05, so the lyric band under the CRT sits on bare enamel (verified at 74.5 and 76.5, 16:9).
+  OPEN: check 9:16 at 49.5, 62.5, 74.5 (portrait aims at crt −0.07).
+- Note 3 (Light/Style) OPEN: see item 1 below.
+- Note 4 (spoken lines on the printout strip) OPEN: re-check the intro's spoken placements in both aspects at
+  10.5, 15.5, 19.8, 22.0, 24.5, 28.0, 32.0, 35.4 (the log shot's lyric sits right of the clipboard in 16:9, at 0.86
+  in 9:16; the curses shot at x 0.73).
+
 ## Next (remaining round items)
 1. Light and Style to 4+: the room still reads a touch CG-even. Try more contrast in the grade per shot; pools of light
    under the troffers; dust motes in the hall shot (the Motes pattern in heroes/hc-office.ts with cin.lensUniforms).

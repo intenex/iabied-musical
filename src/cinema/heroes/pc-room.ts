@@ -1872,7 +1872,8 @@ export class PcRoom {
     const gg = geo.clone();
     this.addMesh(gg, glass, g, 0, 0, 0.0425);
     const plate = this.plateMesh(PC_ROOM.crtPlate, 0.34, 0.045, 'pc/room/crt-plate');
-    plate.position.set(0, -C.h / 2 - 0.105, 0.012);
+    // the legend plate sits ABOVE the tube (the lyric band under a CRT close-up stays clear of it)
+    plate.position.set(0, C.h / 2 + 0.1, 0.012);
     g.add(plate);
     this.anchors.set('crt', new THREE.Vector3(x, y, 0.05));
   }

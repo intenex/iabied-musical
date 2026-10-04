@@ -30,6 +30,14 @@ import { fitDist, mountDarkGauge, rodsBefore } from './a-cam.ts';
 // ---------------------------------------------------------------- tweakables
 /** S1: the SPEED lamp strikes this long after "Speed." starts (s) */
 const SPEED_LAG = 0.02;
+/** S1b: the cut to the curse's name card lands this long before "Curse" (s); the name words' lyric scale; the lamp's
+ *  distance and how soft it is behind the words (focus in front of it) */
+const NAME_LEAD = 0.45;
+const NAME_SCALE = 4;
+const NAME_DIST = 0.3;
+const NAME_APERTURE = 0.022;
+/** sub-frames for the name card (the soft lamp needs more to stay smooth) */
+const NAME_SAMPLES = 20;
 /** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m) */
 const STEER_LEVER = 3;
 const STEER_HOVER = 0.035;
@@ -40,13 +48,13 @@ const HESITATE = 0.028;
 const BLINK_FLASH = 0.55;
 /** CRT shots: how much of the frame height the CRT (with its bezel) fills, and how far below its centre the camera
  *  aims (m) so the lyric sits under it */
-const CRT_FILL = 0.74;
-const CRT_DROP = 0.085;
+const CRT_FILL = 0.7;
+const CRT_DROP = 0.05;
 /** cut leads before each shot's first word (s) */
 const CUT_LEAD = 0.3;
 
 interface Shot {
-  id: 'speed' | 'chain' | 'steer' | 'ledger' | 'burst' | 'rounds' | 'blink';
+  id: 'panels' | 'name' | 'chain' | 'steer' | 'ledger' | 'burst' | 'rounds' | 'blink';
   t0: number;
   t1: number;
 }
@@ -87,7 +95,8 @@ const section: CinemaSection = {
     room.adopt(hand.group, { env: 0.25 });
     const start = ctx.clock.range('v1')[0];
     shots = [
-      { id: 'speed', t0: start - 1, t1: V.split - CUT_LEAD - 0.1 },
+      { id: 'panels', t0: start - 1, t1: V.curse - NAME_LEAD },
+      { id: 'name', t0: V.curse - NAME_LEAD, t1: V.split - CUT_LEAD - 0.1 },
       { id: 'chain', t0: V.split - CUT_LEAD - 0.1, t1: V.so - CUT_LEAD },
       { id: 'steer', t0: V.so - CUT_LEAD, t1: V.out - 0.25 },
       { id: 'ledger', t0: V.out - 0.25, t1: V.they - 0.15 },
@@ -146,24 +155,27 @@ const section: CinemaSection = {
       return { p, d };
     };
     switch (shot.id) {
-      case 'speed': {
-        // both panels → the REACTOR panel → its SPEED lamp, macro, as he names the curse
+      case 'panels': {
+        // both panels → the REACTOR panel, drifting in over the instrumental
         const fBoth = room.framing('cursesBoth', aspect);
+        const fR = room.framing('curses', aspect);
+        const k = minJerk(Math.min(1, Math.max(0, (t - shot.t0) / (shot.t1 - shot.t0))));
+        pos = fBoth.pos.clone().lerp(fR.pos, k).add(new THREE.Vector3(0, 0, -0.35 * k));
+        target = fBoth.target.clone().lerp(fR.target, k);
+        fov = 32;
+        aperture = 0.02;
+        break;
+      }
+      case 'name': {
+        // the curse's name card: the SPEED lamp fills the frame, soft, behind the big words; it strikes on "Speed."
         const lamp = room.anchor('curseLamp0');
-        // 16:9: the lamp and its label right of centre, the lyric on the blank enamel to the left;
-        // 9:16: the whole panel high in frame, the lyric under it
-        const tgtL = lamp.clone().add(portrait ? new THREE.Vector3(0.3, -0.425, 0) : new THREE.Vector3(0.1, -0.02, 0));
-        const dL = portrait ? fitDist(0.75, 0.3, 40, aspect) : 0.72;
-        const posL = tgtL.clone().add(new THREE.Vector3(-0.06, 0.03, dL));
-        const k = minJerk(Math.min(1, Math.max(0, (t - (V.curse - 1.6)) / (V.speed - V.curse + 1.6))));
-        const drift = minJerk(Math.min(1, Math.max(0, (t - shot.t0) / (V.curse - 1.6 - shot.t0))));
-        const p0 = fBoth.pos.clone().lerp(room.framing('curses', aspect).pos, drift * 0.5);
-        const t0 = fBoth.target.clone().lerp(room.framing('curses', aspect).target, drift * 0.5);
-        pos = p0.lerp(posL, k);
-        target = t0.lerp(tgtL, k);
-        fov = portrait ? 32 + 8 * k : 32;
-        aperture = 0.02 + 0.02 * k;
-        focus = pos.distanceTo(lamp);
+        const k = minJerk(Math.min(1, Math.max(0, (t - shot.t0) / (shot.t1 - shot.t0))));
+        target = lamp.clone().add(new THREE.Vector3(0.012, 0, 0));
+        // nearly still: a slow push of a centimetre (any faster smears the lamp's highlight across the shutter)
+        pos = target.clone().add(new THREE.Vector3(0, 0.01, (portrait ? NAME_DIST * 1.25 : NAME_DIST) - 0.012 * k));
+        fov = 30;
+        aperture = NAME_APERTURE;
+        focus = 0.17;
         break;
       }
       case 'chain': {
@@ -232,14 +244,15 @@ const section: CinemaSection = {
     }
     cin.shot(pos, target, { fov, aperture, focus });
   },
+  samples: (_ctx, t) => (shots.length && shotAt(t).id === 'name' ? NAME_SAMPLES : 8),
   lyrics(ctx, t) {
     const s = shotAt(t);
     const portrait = ctx.cin.camera.aspect < 1;
     switch (s.id) {
-      case 'speed': {
-        const v = V && t > V.curse - 1.2;
-        return portrait ? { ...LOOK, place: 0.86 } : v ? { ...LOOK, place: 0.5, x: 0.2, width: 0.3 } : { ...LOOK, place: 0.86 };
-      }
+      case 'panels':
+        return { ...LOOK, place: 0.86 };
+      case 'name':
+        return { ...LOOK, place: 0.5, scale: portrait ? NAME_SCALE * 0.8 : NAME_SCALE };
       case 'steer':
         return { ...LOOK, place: portrait ? 0.86 : 'low' };
       default:
