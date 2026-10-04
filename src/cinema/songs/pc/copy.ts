@@ -146,6 +146,58 @@ export const PC_GAUGE = {
 };
 
 /**
+ * THE OPERATING MANUAL (sections/def-manual.ts; SETUP: reload to see edits). Open on the desk under the gauges
+ * in DEF and the HOOK's math shot: an offset-printed, two-colour (black and red) binder spread on yellowed
+ * paper. Right page = § 4.2 PROMPT CRITICAL (the definitions, DEF); left page = the figures and TABLE 4-1,
+ * the arithmetic of where the line is (the HOOK's "the math tells you where that line is").
+ * src: book Ch. 10 (prompt neutrons are released at once; delayed are 65 in 10,000; at 10,065 the fast
+ * ones alone keep it going); the brief's arithmetic (10,006 − 65 = 9,941 dies; 10,065 − 65 = 10,000 holds);
+ * the footnote paraphrases the book's own apology to physicists (endnote 6).
+ */
+export const MANUAL = {
+  /** running heads and folios (both pages) */
+  book: 'OPERATING MANUAL · UNIT 4',
+  chapter: '4 · THE CHAIN REACTION',
+  folioL: '4–6',
+  folioR: '4–7',
+  /** RIGHT PAGE · DEF "That's called prompt critical." (the heading is SHARED.define.term) */
+  section: '§ 4.2',
+  lead: 'WHAT THE TWO WORDS MEAN',
+  /** "Prompt, as in right now." row 1 is SHARED.define.prompt; its small print: */
+  promptNote: 'THE FAST SPARKS: EACH ONE SPLITS THE NEXT ATOM IN A MILLIONTH OF A SECOND. THEY DO NOT WAIT.',
+  /** "Critical, as in it won't stop." row 2 is SHARED.define.critical; its small print: */
+  criticalNote: 'EVERY ROUND MAKES MORE SPARKS THAN THE ROUND BEFORE, SO IT KEEPS ON GROWING BY ITSELF.',
+  /** the red warning box (src: book: at 100.65% the cascade no longer needs the delayed neutrons) */
+  warnTitle: 'WARNING',
+  warn: 'AT 10,065 PER 10,000 THE FAST SPARKS KEEP IT GOING ON THEIR OWN. IT NO LONGER WAITS FOR THE SLOW ONES, AND NOBODY CAN STEER IT.',
+  /** the footnote (src: book endnote 6, paraphrased) */
+  footnote: '* PHYSICISTS WRITE THIS AS 1.0065. THIS MANUAL COUNTS WHOLE SPARKS PER 10,000 SO THE DIFFERENCE SHOWS. APOLOGIES TO THE PHYSICISTS.',
+  /** LEFT PAGE · the figures */
+  fig1: 'FIG. 4-3 · PROMPT',
+  fig1Gap: 'A MILLIONTH OF A SECOND',
+  fig1Slow: 'SLOW SPARK: WAITS SECONDS',
+  fig2: 'FIG. 4-4 · CRITICAL',
+  fig2More: 'AND SO ON',
+  /** LEFT PAGE · TABLE 4-1, the arithmetic (HOOK "the math tells you where that line is") */
+  table: 'TABLE 4-1 · WHERE THE LINE IS',
+  cols: ['10,000 SPARKS MAKE', 'TAKE AWAY THE 65 SLOW', 'WHAT HAPPENS'],
+  rows: [
+    ['10,006', '9,941', 'DIES WITHOUT THE SLOW ONES, SO IT WAITS FOR THEM: SLOW AND STEERABLE'],
+    ['10,065', '10,000', 'THE FAST ONES ALONE KEEP IT GOING: PROMPT CRITICAL'],
+  ],
+  /** the red rule printed under the table */
+  redLine: 'THE RED LINE: 10,065',
+  /** the slide rule's small print */
+  rule: '25 CM · LOG LOG',
+};
+
+/**
+ * DEF · ≈79.1–92.8 (sections/def.ts; edit map: EDIT.md › B). The engineer defines the term on the
+ * manual (MANUAL above), lights curse two on A's panel (SHARED.curses), and walks up to THE GAUGE.
+ */
+export const DEF = {};
+
+/**
  * HOOK · ≈92.8–117.0 (sections/hook.ts; shots in hook-shots.ts; edit map: EDIT.md › B).
  * THE GAUGE sings; everything happens on the instrument (its readings come from the song's numbers:
  * 10,000 → 10,006 SAFE, → 10,065 GONE; src: book, Fermi's 100.06% and prompt critical at 100.65%).
