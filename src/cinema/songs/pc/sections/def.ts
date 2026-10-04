@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
-import { flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
+import type { RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 
 /**
@@ -33,6 +33,8 @@ export const WHITE_IN = 0.45;
 export const READ_DIST = { land: 0.2, port: 0.46 };
 /** NARROW MARGINS strikes this long after "Narrow" begins */
 export const LAMP_LAG = 0.05;
+/** how long NARROW MARGINS takes to strike (s) */
+export const STRIKE_DUR = 0.28;
 /** the LAMP shot's frame height in 16:9 (m): NARROW MARGINS and SPEED, nothing below */
 export const LAMP_FRAME_H = 0.3;
 /** the LAMP shot's lyric line in 9:16 (fraction of the frame height: the gap under the lamp column) */
@@ -180,18 +182,28 @@ function build(ctx: SectionCtx) {
           o.target.set(G.x, G.y + 0.405 - h * 0.44, G.z);
           o.pos.set(G.x - 0.1 + 0.06 * k, o.target.y + 0.03, G.z + dist);
         } else {
+          // 16:9: a slow truck from the CRT's side onto the gauge at the same scale (no push: the lyric keeps the
+          // panel under it); the hook cuts in close on the tubes
           const h = 1.1;
           const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          const tA = new THREE.Vector3(Math.min(G.x, 0.1 - (h / 2) * asp), G.y + 0.405 - h * 0.44, G.z);
-          const tB = new THREE.Vector3(NIX.x, NIX.y - 0.04, NIX.z);
-          o.target.lerpVectors(tA, tB, k);
-          o.pos.set(lerp(tA.x - 0.12, NIX.x + 0.08, k), lerp(tA.y + 0.04, NIX.y - 0.04, k), lerp(G.z + dist, NIX.z + 0.42, k));
+          const tx = Math.min(G.x, 0.1 - (h / 2) * asp);
+          o.target.set(lerp(tx - 0.25, tx, k), G.y + 0.405 - h * 0.44, G.z);
+          o.pos.set(o.target.x - lerp(0.25, 0.12, k), o.target.y + 0.04, G.z + dist * (1.04 - 0.04 * k));
         }
         o.fov = fov;
         o.aperture = lerp(0.004, 0.0032, k);
       },
     },
   ];
+}
+
+/** a lamp striking on a word: two quick blinks inside STRIKE_DUR, then steady (the word stays lit while it's said) */
+function strike(t: number, t0: number) {
+  const u = t - t0;
+  if (u < 0) return 0;
+  if (u >= STRIKE_DUR) return 1;
+  const k = u / STRIKE_DUR;
+  return k < 0.25 ? 1 : k < 0.45 ? 0.15 : k < 0.6 ? 1 : k < 0.72 ? 0.3 : 1;
 }
 
 const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
@@ -208,7 +220,7 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const D = set.D;
     const state: RoomState = {
-      reactor: { lamps: [1, flickerOn(sub.t, D.d5 + LAMP_LAG, 3), 0, 0] },
+      reactor: { lamps: [1, strike(sub.t, D.d5 + LAMP_LAG), 0, 0] },
       ai: { slide: 1 },
       gaugeLight: 0.5,
       lights: 0.8,

@@ -844,7 +844,7 @@ export class PcGauge {
       L.bulb.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.02 + on * 4);
       L.lens.emissiveIntensity = on * 2.4;
       // an unlit lens is dark coloured glass, not a lit one
-      L.lens.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.3 + 0.7 * on);
+      L.lens.color.set(name === 'safe' ? SAFE_GREEN : PC.red).multiplyScalar(0.2 + 0.8 * on);
       L.light.intensity = on * 140 * this.k * this.k;
     }
 
