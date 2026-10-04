@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { NBONES, ANATOMY, boneOf, boneFrames, buildHandGeometry, clonePose, handField, restPose, skinMaterial, type HandPose } from '../../../heroes/ay-hand.ts';
+import type { Sphere } from '../../../kit/contact.ts';
+
+const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 
 /**
  * THE OPERATOR'S HAND for the EMERGENCY STOP (builder D; S8 "Press the
@@ -16,6 +19,7 @@ import { NBONES, ANATOMY, boneOf, boneFrames, buildHandGeometry, clonePose, hand
  *   hand.place({ pose: 0..1 (LIFT → PRESS), contact: 'pads' | 'heel', at: world point, fingers: world dir,
  *                back: world dir (the back of the hand, roughly up), visible })  // every sub-frame
  *   hand.point('pads' | 'heel', pose) → hand-frame point (metres)            // for checks
+ *   hand.spheres() → Sphere[]   collision spheres (world, a hair inside the skin) for kit/contact's probe
  *
  * The hand's frame (ay-hand): X along the fingers, Y out of the back of the hand, Z = X × Y (the thumb toward
  * −Z: a right hand). The sleeve runs back along −X from the wrist.
@@ -75,6 +79,7 @@ export class OperatorHand {
   readonly root = new THREE.Group();
   private bones: THREE.Bone[];
   private heel: THREE.Vector3;
+  private frames: THREE.Matrix4[] = boneFrames(POSES.lift);
 
   private constructor(cin: Cinema, geo: THREE.BufferGeometry, heel: THREE.Vector3) {
     this.heel = heel;
@@ -147,6 +152,7 @@ export class OperatorHand {
     this.group.visible = visible;
     if (!visible) return;
     const F = boneFrames(mix(POSES.lift, POSES.press, pose));
+    this.frames = F;
     this.bones.forEach((b, i) => {
       b.matrix.copy(F[i]);
       b.matrixWorldNeedsUpdate = true;
@@ -154,6 +160,34 @@ export class OperatorHand {
     this.root.quaternion.copy(quat);
     this.root.position.copy(pos);
     this.root.updateMatrixWorld(true);
+  }
+
+  /** collision spheres along every digit segment and over the palm (world), a hair inside the skin */
+  spheres(): Sphere[] {
+    const out: Sphere[] = [];
+    if (!this.group.visible) return out;
+    const M = this.root.matrixWorld;
+    for (let d = 0; d < 5; d++) {
+      const D = ANATOMY.digits[d];
+      for (let k = 0; k < 3; k++) {
+        const f = this.frames[boneOf(d, k)];
+        for (let j = 0; j < 3; j++) {
+          const u = (j + 0.5) / 3;
+          const p = new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(f).applyMatrix4(M);
+          out.push({ c: p, r: (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85, part: `${DIGITS[d]}.${k}` });
+        }
+      }
+    }
+    for (const [x, z] of [
+      [0.03, -0.02],
+      [0.03, 0.015],
+      [0.06, -0.02],
+      [0.06, 0.015],
+    ]) {
+      const p = new THREE.Vector3(x, -0.002, z).applyMatrix4(this.frames[1]).applyMatrix4(M);
+      out.push({ c: p, r: 0.016, part: 'palm' });
+    }
+    return out;
   }
 
   /** place the hand so its contact point lands exactly on o.at */

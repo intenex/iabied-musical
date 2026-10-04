@@ -13,6 +13,7 @@ import { buildTimes, type BuildTimes } from './build-time.ts';
 import { buildFonts, SheetArt, SHEET, PlateArt, PLATE, chartDraw, placard, mkCanvas, canvasTex } from './build-art.ts';
 import { SplitTimer } from './build-timer.ts';
 import { OperatorHand } from './build-hand.ts';
+import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
 
 /**
  * BUILD + THE DROP · 146.2–191.2 · THAT NIGHT (builder D).
@@ -914,7 +915,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     const e = edgeAt(tt);
     return hand.solve({ pose: 0, contact: 'pads', at: e.p, fingers: fingers0.clone().applyAxisAngle(X, e.ang * 0.45), back: back0.clone().applyAxisAngle(X, e.ang * 0.45) });
   };
-  const fingersP = zE.clone().negate().addScaledVector(X, -HAND_FROM_RIGHT).addScaledVector(yE, -0.3).normalize();
+  // pressing: the fingers lie off to the left across the desk (not toward the board, where the raised guard stands)
+  const fingersP = X.clone().negate().addScaledVector(zE, -0.35).addScaledVector(yE, -0.3).normalize();
   const backP = yE.clone().addScaledVector(zE, 0.45).addScaledVector(X, 0.55).normalize();
   const capAt = () => room.anchor('estopCap');
   const overCap = (gap: number) => hand.solve({ pose: 1, contact: 'heel', at: capAt().addScaledVector(yE, gap), fingers: fingersP, back: backP });
@@ -949,5 +951,60 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     quat = r.quat;
     pose = 1;
   }
+  // seat the hand: whatever would sink into the guard (while the fingers carry its edge) or into the cap, collar or
+  // desk (while the heel presses) pushes the whole hand back out along that surface's normal, so the deepest part
+  // rests ON the surface (contact by construction; the thenar may be what presses the cap)
+  const g = guardAt(T, t);
+  const lifting = t < tB1;
+  const boxes = estopBoxes(room, yE, zE, X, g, room.anchor('estopCap'));
+  const guardBoxes = boxes.filter((b) => b.name.startsWith('guard'));
+  const restBoxes = boxes.filter((b) => !b.name.startsWith('guard'));
+  const guardN = zE.clone().applyAxisAngle(X, -g * 1.9);
   hand.apply(pos, quat, pose, true);
+  // while the fingers carry the edge, and just after they let go (the guard springs on up past them), clear the guard
+  // along its front's normal; from then on clear the cap, collar and desk along the desk's normal
+  const stages: [Box[], THREE.Vector3][] = lifting || t < tB1 + 0.15 ? [[guardBoxes, guardN]] : [];
+  if (!lifting) stages.push([restBoxes, yE]);
+  for (const [seatOn, dir] of stages)
+    for (let pass = 0; pass < 10; pass++) {
+      let pen = 0;
+      for (const sp of hand.spheres()) for (const b of seatOn) pen = Math.max(pen, sp.r - boxDistance(b, sp.c));
+      if (pen <= 0) break;
+      pos = pos.clone().addScaledVector(dir, pen + 0.0003);
+      hand.apply(pos, quat, pose, true);
+    }
+  // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap, the
+  // collar and the desk. The finger pads may rest on the guard's front edge and the heel on the cap (a hair).
+  contactCheck('build estop', t, () => hand.spheres(), () => estopBoxes(room, yE, zE, X, guardAt(T, t), room.anchor('estopCap')), {
+    tol: 0.0006,
+    allow: [
+      { box: 'guard-front', parts: ['index.2', 'middle.2', 'index.1', 'middle.1'], depth: 0.0015 },
+      { box: 'cap', parts: ['palm'], depth: 0.002 },
+    ],
+  });
+}
+
+/** the EMERGENCY STOP's parts as oriented boxes (A's geometry in pc-room.ts: the guard hinged at estopHinge, the
+ *  cap's top at estopCap, the collar on the desk), for the contact QA */
+function estopBoxes(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X: THREE.Vector3, guard: number, capTop: THREE.Vector3): Box[] {
+  const basis = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, yE, zE));
+  const hingeObj = new THREE.Object3D();
+  hingeObj.position.copy(room.anchor('estopHinge'));
+  hingeObj.quaternion.copy(basis).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -guard * 1.9));
+  const deskObj = new THREE.Object3D();
+  deskObj.position.copy(room.deskPoint(0, 0.5, 0));
+  deskObj.quaternion.copy(basis);
+  const capObj = new THREE.Object3D();
+  capObj.position.copy(capTop);
+  capObj.quaternion.copy(basis);
+  return [
+    boxOf(hingeObj, { x: 0.16, y: 0.004, z: 0.15 }, 'guard-top', { x: 0, y: 0.07, z: 0.075 }),
+    boxOf(hingeObj, { x: 0.004, y: 0.07, z: 0.15 }, 'guard-left', { x: -0.08, y: 0.035, z: 0.075 }),
+    boxOf(hingeObj, { x: 0.004, y: 0.07, z: 0.15 }, 'guard-right', { x: 0.08, y: 0.035, z: 0.075 }),
+    boxOf(hingeObj, { x: 0.16, y: 0.07, z: 0.004 }, 'guard-front', { x: 0, y: 0.035, z: 0.15 }),
+    // the cap: a squashed dome 9 cm across, ≈2.5 cm tall above its stem (the inscribed box)
+    boxOf(capObj, { x: 0.064, y: 0.022, z: 0.064 }, 'cap', { x: 0, y: -0.011, z: 0 }),
+    boxOf(deskObj, { x: 0.1, y: 0.02, z: 0.1 }, 'collar', { x: 0, y: 0.01, z: 0 }),
+    boxOf(deskObj, { x: 1.2, y: 0.1, z: 1.0 }, 'desk', { x: 0, y: -0.05, z: 0 }),
+  ];
 }
