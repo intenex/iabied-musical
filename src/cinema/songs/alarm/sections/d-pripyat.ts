@@ -478,8 +478,8 @@ export class Wedding {
     }
     g.add(room);
     // the people: the couple centre-right, the photographer at the left with his flash
-    this.groom = new AlPerson('groom', { mode: 'film', env: cin.envMap });
-    this.bride = new AlPerson('bride', { mode: 'film', env: cin.envMap });
+    this.groom = new AlPerson('groom', { mode: 'film', env: cin.envMap, detail: 'hero' });
+    this.bride = new AlPerson('bride', { mode: 'film', env: cin.envMap, detail: 'hero' });
     this.photog = new AlPerson('photographer', { mode: 'film', variant: 1, env: cin.envMap });
     g.add(this.groom.group, this.bride.group, this.photog.group);
     // a bouquet for the bride (posed at her hands each frame)

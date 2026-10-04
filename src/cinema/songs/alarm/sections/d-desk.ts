@@ -115,7 +115,7 @@ export class Desk {
     this.stamp.add(knob, handle, block, rubber);
     g.add(this.stamp);
     // the official (C's), standing behind the desk to the right: only his sleeve and hand reach into frame
-    this.official = new AlPerson('official', { mode: 'film', env: cin.envMap });
+    this.official = new AlPerson('official', { mode: 'film', env: cin.envMap, detail: 'hero' });
     g.add(this.official.group);
     this.ready = this.build();
   }

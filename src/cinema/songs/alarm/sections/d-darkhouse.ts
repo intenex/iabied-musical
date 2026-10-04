@@ -17,6 +17,8 @@ import { mkCanvas, rng } from '../../../heroes/al-press.ts';
  */
 
 const PORT = HOUSE.booth.clone();
+/** smoke puffs in flight at once */
+const PUFFS = 26;
 
 function smokeTex(seed: number) {
   const [cv, c] = mkCanvas(256, 256);
@@ -57,7 +59,7 @@ export class DarkHouse {
     this.portGlow.rotation.y = Math.PI;
     this.group.add(this.portGlow);
     // smoke puffs rolling out of the port toward the screen, rising to the ceiling
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < PUFFS; i++) {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
         new THREE.MeshBasicMaterial({ map: smokeTex(10 + i), color: new THREE.Color(AL.smoke), transparent: true, depthWrite: false, opacity: 0 }),
@@ -75,33 +77,35 @@ export class DarkHouse {
     const t = sub.t;
     const u = seg(t, o.t0, o.t1);
     // the house: dark, the screen dead, the stars dimmed, the EXIT signs
-    this.house.update(t, { house: 0.0, stars: 0.18, beam: 0, haze: 1.6, screen: { on: 0 }, tabs: 1, foot: 0, pit: 0.12, exit: 1 });
+    // the beam dies: the lamp's last light through the smoke, guttering out over the shot
+    const beam = 0.32 * (1 - u) * (0.7 + 0.3 * Math.sin(t * 31) * Math.sin(t * 13));
+    this.house.update(t, { house: 0.08, stars: 0.35, beam, haze: 2.4, screen: { on: 0 }, tabs: 1, foot: 0, pit: 0.15, exit: 1 });
     // the booth fire flickers
     const fl = 0.75 + 0.25 * Math.sin(t * 23.0) * Math.sin(t * 7.3 + 1.1) + 0.1 * hash(Math.floor(t * 24));
     const grow = clamp01((t - o.t0 + 0.4) / 1.0);
     this.glow.intensity = 60 * fl * grow;
     (this.portGlow.material as THREE.MeshBasicMaterial).opacity = grow * fl;
-    // the camera: from the front stalls, looking back up at the booth port
+    // the camera: from the front stalls, looking back up the raked house to the booth port at the back wall
     const P = cin.portrait;
-    const pos = new THREE.Vector3(P ? 0.8 : 2.2, 1.9 + u * 0.15, 6.5 - u * 0.4);
-    const tgt = PORT.clone().add(new THREE.Vector3(0, P ? -2.6 : -2.2, 0));
-    cin.shot(pos, tgt, { fov: P ? 60 : 42, aperture: 0.012, focus: pos.distanceTo(PORT) * 0.85 });
+    const pos = P ? new THREE.Vector3(0.2, 2.2 + u * 0.1, 3.6) : new THREE.Vector3(-1.5, 2.3 + u * 0.1, 4.2);
+    const tgt = P ? new THREE.Vector3(0.0, 7.4, 25.4) : new THREE.Vector3(0.6, 6.6, 25.4);
+    cin.shot(pos, tgt, { fov: P ? 66 : 48, aperture: 0.01, focus: pos.distanceTo(PORT) * 0.8 });
     // the smoke: puffs leave the port one after another, roll forward, rise and spread, lit orange near the port
     const cam = cin.camera;
     this.puffs.forEach(({ m, seed }) => {
       const life = 3.2;
-      const age = ((t - o.t0 + 1.6 + seed * (life / 16)) % life + life) % life;
+      const age = ((t - o.t0 + 1.6 + seed * (life / PUFFS)) % life + life) % life;
       const k = age / life;
       const p = PORT.clone().add(new THREE.Vector3((hash(seed) - 0.5) * (1.6 + k * 9) + Math.sin(age * 1.3 + seed) * 0.4, -0.2 + k * 1.6 + hash(seed + 3) * 0.6, -0.6 - k * 12.0));
       m.position.copy(p);
       m.quaternion.copy(cam.quaternion);
       m.rotateZ(seed + age * 0.3);
-      const s = 1.2 + k * 4.5;
+      const s = 0.8 + k * 3.6 + hash(seed + 9) * 0.8;
       m.scale.set(s, s, 1);
       const near = Math.exp(-k * 3.0);
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.copy(new THREE.Color(AL.smoke).multiplyScalar(0.35)).lerp(new THREE.Color(AL.ember).multiplyScalar(1.4), near * 0.8 * fl);
-      mat.opacity = 0.85 * Math.sin(Math.PI * clamp01(k * 1.1)) * grow;
+      mat.color.copy(new THREE.Color(AL.smoke).multiplyScalar(0.55)).lerp(new THREE.Color(AL.ember).multiplyScalar(0.9), near * 0.55 * fl);
+      mat.opacity = 0.6 * Math.sin(Math.PI * clamp01(k * 1.1)) * grow;
     });
     houseGrade(cin, { exposure: 1.0 });
   }
