@@ -1,0 +1,322 @@
+{
+ "note": "Word starts for words neither model placed, read off the vocal stem (songs/17-ladder-in-the-dark/work/stems/*/vocals.wav): its dB in 20-50 ms windows, its vocal onsets, the forced aligner run on single bars, unprompted Whisper on the stem, and, for hooks 2 and 3 (a dense gang chord neither model hears), hook 1's verified word offsets mapped onto each twin bar by DTW on the stem's MFCCs. Every hook line starts on its bar's downbeat, where Suno's own stamps put it. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Every rung up, a smarter AI.",
+   "words": [
+    13.78,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "The aligner interpolated 'Every' to 13.32, where the stem is silent (-50 dB from 13.12 to 13.74). The voice rises at 13.76-13.80 (-40, -31, -22 dB in 20 ms steps); the forced aligner on the window hears 'every' at 13.80-13.82 (p 0.89-0.98)."
+  },
+  {
+   "section": "hook1",
+   "text": "Climb (climb), fifty billion",
+   "words": [
+    31.69,
+    32.6,
+    33.65,
+    34.07
+   ],
+   "why": "Neither model hears the held choral 'Climb' (CTC p 0.00). The stem is silent before the hook (-80 dB) and the chant's chord starts at 31.69 (-63 then -32 dB), on the downbeat (31.72; Suno's stamp 31.755). The echo enters after the high-band gap at 32.57 (new harmonics from 32.60; a vocal onset at 32.62). 'fifty' is the fricative burst at 33.65 (CTC 33.68), 'billion' the low voiced block from 34.07 (CTC 34.10, p 0.29-0.49)."
+  },
+  {
+   "section": "hook1",
+   "text": "Climb (climb), two-fifty billion",
+   "words": [
+    34.84,
+    35.7,
+    null,
+    null
+   ],
+   "why": "CTC put 'Climb' at 35.26 inside the held chord. The stem dips to -39 dB at 34.79 under the end of 'billion' and the chant's chord enters at 34.83-34.85 (-29, -27 dB; a vocal onset at 34.84), the downbeat. The echo enters after the high-band gap at 35.66-35.72. 'two-fifty' (36.06) and 'billion' (37.22) are the forced aligner's own."
+  },
+  {
+   "section": "hook1",
+   "text": "Climb (climb), a trillion and a quarter",
+   "words": [
+    37.95,
+    38.8,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "The aligner interpolated 'Climb' to 38.58, mid-chord. The stem dips to -48 dB at 37.91 and the chord enters at 37.95 (-27 dB; a vocal onset at 37.95), the downbeat (37.96). The echo enters after the high-band gap at 38.78-38.82. The rest is the forced aligner's (a 39.36, trillion 39.48, quarter 40.32, p 0.35-0.65)."
+  },
+  {
+   "section": "hook1",
+   "text": "Climb (climb), nobody knows where the ladder ends",
+   "words": [
+    41.07,
+    41.96,
+    42.1,
+    42.66,
+    43.1,
+    43.28,
+    43.4,
+    43.94
+   ],
+   "why": "The model put 'Climb' at 40.88 on the decay of 'quarter' and squeezed the rest into 43.0. The stem dips to -44 dB at 41.02 and the chord enters at 41.06-41.08 (-35, -27 dB), the downbeat (41.09); the echo's gap is at 41.93-41.96. The forced aligner on the bar hears 'nobody' at 42.10 (p 0.92), 'knows' 42.66, 'where' 43.10, 'the' 43.28, 'ladder' 43.40, 'ends' 43.94 (p 0.25-0.69)."
+  },
+  {
+   "section": "hook1",
+   "text": "In the dark, in the dark",
+   "words": [
+    44.66,
+    44.8,
+    45.0,
+    46.24,
+    46.36,
+    46.56
+   ],
+   "why": "The model squeezed the first 'In the dark' into 43.1-43.9 (on 'ends'). The forced aligner on 44.0-47.6 hears 'in' 44.68 (p 0.84), 'the' 44.80, 'dark' 45.00, 'in' 46.24 (p 0.78), 'the' 46.36, 'dark' 46.56; vocal onsets at 44.63 and 46.20. A third 'in the dark' (Whisper's guess) fits at p 0.01-0.37 only: the take sings it twice, as written."
+  },
+  {
+   "section": "hook1",
+   "text": "Every rung pays five times more",
+   "words": [
+    47.8,
+    null,
+    null,
+    null,
+    null,
+    49.7
+   ],
+   "why": "The aligner interpolated 'Every' to 47.38 (still 'dark') and 'more' to 49.37. The forced aligner on 44.0-50.2 hears 'every' 47.80 (p 0.64-0.70) and 'more' 49.70 (p 0.61); vocal onsets at 47.75-47.94."
+  },
+  {
+   "section": "hook1",
+   "text": "And the top one (boom)",
+   "words": [
+    50.15,
+    null,
+    null,
+    null,
+    51.24
+   ],
+   "why": "The aligner interpolated 'And' to 49.50 (on 'more') and '(boom)' to 51.72. The forced aligner on 49.6-52.6 hears 'and' 50.14-50.16 (p 0.37-0.48) and 'boom' 51.24 (p 0.33-0.65): the falling chant from 51.25 on the stem, before the vocal stops dead at 52.38 (-74 dB)."
+  },
+  {
+   "section": "hook1",
+   "text": "Nobody knows which one's the top one",
+   "words": [
+    54.34,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'Nobody' at 52.78, on a wordless held choir note after the drop (a second 'nobody' there fits at p 0.00). The forced aligner on 52.6-56.75 hears 'nobody' at 54.36 (p 0.73), then 'knows' 54.92; the stem rises at 54.31-54.35 (-33, -25, -21 dB). Suno's stamp: 54.495."
+  },
+  {
+   "section": "hook2",
+   "text": "Climb (climb), fifty billion",
+   "words": [
+    87.92,
+    88.7,
+    89.81,
+    90.18
+   ],
+   "why": "Hook 2 is a denser, higher gang chord: CTC p 0.00 for the whole line and the aligner only fitted onsets. The stem dips under 'true' to -43 dB at 87.90 and the chord enters at 87.92 (-37, then -32), on the downbeat (87.89; stamp 87.926). The other words are hook 1's twin bar mapped by DTW on the stem's MFCCs (+0.81, +1.93, +2.29 s; hook 1: +0.88, +1.93, +2.35)."
+  },
+  {
+   "section": "hook2",
+   "text": "Climb (climb), two-fifty billion",
+   "words": [
+    91.03,
+    91.78,
+    92.19,
+    93.32
+   ],
+   "why": "No model hears this chant line (CTC p 0.00). The stem dips to -36 dB at 91.00 and rises at 91.02-91.04 (-33, -26), the downbeat (91.01; stamp 91.037; a vocal onset at 91.03). The rest is hook 1's twin bar by DTW (+0.78, +1.19, +2.31 s; hook 1: +0.86, +1.22, +2.38)."
+  },
+  {
+   "section": "hook2",
+   "text": "Climb (climb), a trillion and a quarter",
+   "words": [
+    94.15,
+    94.91,
+    95.47,
+    95.59,
+    96.1,
+    96.3,
+    96.42
+   ],
+   "why": "No model hears this chant line (CTC p 0.01). The stem dips to -34 dB at 94.12 and rises from 94.14-94.18 (-31, -26), the downbeat (94.12; stamp 94.149; a vocal onset at 94.15). The rest is hook 1's twin bar by DTW; hook 2's own onsets at 95.46, 95.58, 95.68 ('a trillion') and 96.49 ('quarter') agree."
+  },
+  {
+   "section": "hook2",
+   "text": "Climb (climb), nobody knows where the ladder ends",
+   "words": [
+    97.26,
+    98.05,
+    98.19,
+    98.74,
+    99.22,
+    99.39,
+    99.5,
+    100.09
+   ],
+   "why": "No model hears this chant line (CTC p 0.04). The stem dips to -33 dB at 97.25 and rises at 97.27 (-28), the downbeat (97.24; stamp 97.261). The rest is hook 1's twin bar by DTW; the forced aligner's weak guesses agree within 0.1 s (nobody 98.20, knows 98.70, where 99.22, ends 99.92) and a vocal onset sits at 98.81 ('knows')."
+  },
+  {
+   "section": "hook2",
+   "text": "In the dark, in the dark",
+   "words": [
+    100.73,
+    100.92,
+    101.13,
+    101.52,
+    101.7,
+    101.91
+   ],
+   "why": "The model put this line at 99.76, on 'ends'. Whisper (unprompted, vocal stem) hears four 'in the dark's here, each 'dark' on a beat (its times 101.02, 101.82, 102.58, 103.40 run ~0.1 s early, as everywhere in this take). The stem rises at 100.73 (-37 to -24 dB; a vocal onset) and the falling 'dark' sweeps start at 101.12 and 101.90 (onsets), on the beats 101.14 and 101.92. Stamp: 100.771.",
+   "nth": 0
+  },
+  {
+   "section": "hook2",
+   "text": "In the dark, in the dark",
+   "words": [
+    102.28,
+    102.48,
+    102.71,
+    103.06,
+    103.25,
+    103.46
+   ],
+   "why": "The model put this line at 101.58 (the first line's second half). The second pair starts at the vocal onset at 102.28 (stamp 102.287); its 'dark's fall on the beats 102.70 (an onset at 102.73) and 103.47 (Whisper's 'dark' at 103.40).",
+   "nth": 1
+  },
+  {
+   "section": "hook2",
+   "text": "Every rung pays five times more",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    105.81
+   ],
+   "why": "The aligner interpolated 'more' to 105.56. Hook 1's twin bar by DTW puts it at 105.81 (hook 1: +2.36 s after the downbeat; here +2.34); Whisper hears 'more' at 105.64, ~0.1-0.2 s early as everywhere."
+  },
+  {
+   "section": "hook2",
+   "text": "And the top one (boom)",
+   "words": [
+    106.25,
+    106.38,
+    106.54,
+    107.04,
+    107.32
+   ],
+   "why": "The aligner interpolated 'And' to 105.78 (on 'more') and '(boom)' to 107.82; CTC p 0.00-0.04 here. Hook 1's twin bar by DTW: and 106.25, the 106.38, top 106.54, one 107.04, boom 107.32 (hook 1's offsets within 0.05 s); Whisper agrees: the 106.36, top 106.52, boom 107.34."
+  },
+  {
+   "section": "loop",
+   "text": "One more rung. One more rung.",
+   "words": [
+    131.11,
+    131.5,
+    131.89,
+    132.69,
+    133.08,
+    133.47
+   ],
+   "why": "Neither model hears the sung 'One more rung' (CTC p 0.00-0.06). The stem's self-similarity peaks at a 1.55 s lag (two beats): four identical phrases. The first rises at 131.09-131.13 (-30, -23, -19 dB; stamp 131.090), the second has a vocal onset at 132.69; inside it 'more' and 'rung' fall on the eighth notes (onsets at 133.08 and 133.47), and the first phrase is placed the same way.",
+   "nth": 0
+  },
+  {
+   "section": "loop",
+   "text": "One more rung. One more rung.",
+   "words": [
+    134.22,
+    134.61,
+    135.0,
+    135.78,
+    136.19,
+    136.58
+   ],
+   "why": "The model interpolated this line to 135.16. The third phrase rises at 134.20-134.24 (-27, -22, -17 dB; stamp 134.202), the fourth has a vocal onset at 135.78 with 'more' 136.19 and 'rung' 136.58 (onsets); the third is placed on the same eighth notes. 'Build' follows at 137.34 (CTC p 1.00).",
+   "nth": 1
+  },
+  {
+   "section": "hook3",
+   "text": "Climb (climb), fifty billion",
+   "words": [
+    153.3,
+    154.16,
+    155.22,
+    155.63
+   ],
+   "why": "The model put this line at 152.38, on the bridge's 'done' (CTC p 0.00). The stem is quiet before the hook (-50 dB) and the chord enters at 153.30 (-40, -36, then -27), the downbeat (153.34; stamp 153.351). The rest is hook 1's twin bar by DTW (+0.82, +1.89, +2.29 s); Whisper's 'billion' at 155.48 runs ~0.15 s early as everywhere."
+  },
+  {
+   "section": "hook3",
+   "text": "Climb (climb), two-fifty billion",
+   "words": [
+    156.41,
+    157.25,
+    157.65,
+    158.78
+   ],
+   "why": "The model put 'Climb' at 154.08 (CTC p 0.00). The chord enters at 156.41 (-36 to -23 dB; a vocal onset at 156.40), the downbeat (156.45; stamp 156.463). The rest is hook 1's twin bar by DTW (+0.80, +1.20, +2.32 s)."
+  },
+  {
+   "section": "hook3",
+   "text": "Climb (climb), a trillion and a quarter",
+   "words": [
+    159.54,
+    160.34,
+    160.94,
+    161.05,
+    161.56,
+    161.76,
+    161.93
+   ],
+   "why": "Gap-fill put 'Climb' at 159.32, on 'billion'. The chord enters at 159.53-159.57 (-29, -25 dB), the downbeat (159.57; stamp 159.574). DTW from hook 1's twin bar gives the rest; the forced aligner on the bar agrees (a 160.94, trillion 161.06, and 161.56, a 161.74, quarter 161.88; p 0.11-0.67)."
+  },
+  {
+   "section": "hook3",
+   "text": "Climb (climb), nobody knows where the ladder ends",
+   "words": [
+    162.64,
+    163.5,
+    163.64,
+    164.21,
+    164.65,
+    164.83,
+    164.95,
+    165.52
+   ],
+   "why": "Gap-fill put 'Climb' at 162.42, on 'quarter'. The chord enters at 162.64-162.66 (-26, -21 dB), the downbeat (162.69). DTW from hook 1's twin bar gives the echo at 163.50; the forced aligner on the bar hears nobody 163.64 (p 0.79-0.88), knows 164.22, where 164.64, the 164.82, ladder 165.00, ends 165.50."
+  },
+  {
+   "section": "outro",
+   "text": "Easy to call: if we keep climbing, we don't make it.",
+   "words": [
+    179.64,
+    179.96,
+    180.08,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "The aligner interpolated 'Easy to call:' to 180.43-181.80, after the words are over (the stem decays to -63 dB by 180.6). The voice rises at 179.62-179.64 (-41 then -17 dB); the forced aligner hears 'easy' 179.68 (p 0.84-0.93), 'to' 179.96, 'call' 180.08. Stamp: 179.601."
+  }
+ ]
+}
