@@ -10,7 +10,8 @@ Resume: read this, my EDIT.md block (`## E · FINAL + OUTRO (builder E)`: files,
 
 ## Done
 - 3fff5f6 first pass · c0d8c8a round 2 (vision, churchyard, fold-out country, colophon device, candle arc) · 25d3e1a (cloud bank slides, qa-fit labels, EDIT.md) · 668d4c9 (grave in perspective, note in F6, easel foot, total timing) · 767ac24 (scroll centred from F6, twin's back held, slip after landing, end card 4.7 s in 9:16).
-- qa-fit 173.5–227.6: 0 overflows in both aspects (and 0 at setup).
+- 983836d director round 2: every banderole wholly in frame (e-scroll.ts `scrollIn`), the bill and its whole total framed and held, the end's window light softened (no lattice on the end card), the 9:16 dial captions above the scroll.
+- qa-fit 173.5–227.6: 0 overflows in both aspects (and 0 at setup). Review frames: scratchpad gd-e/r2-16x9, gd-e/r2-9x16.
 
 ## Could still improve
 - The vision's diners are simple; the fold-out plain is busy at a distance; the P2 'A FOLDING PLATE' back is plain.
