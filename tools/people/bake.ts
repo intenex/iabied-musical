@@ -22,7 +22,9 @@ const args = process.argv.slice(2) as Role[];
 const roles = (args.length ? args : (Object.keys(VARIANTS) as Role[])).filter((r) => r in VARIANTS);
 console.log(`[bake] ${dir}`);
 for (const role of roles) {
-  const details: Detail[] = role === 'crooner' ? ['hero', 'crowd'] : ['crowd'];
+  // hero detail for the roles other films' close-ups use (the crooner; Midgley in v1; the wedding couple, the
+  // technician and the official in v3)
+  const details: Detail[] = ['crooner', 'midgley', 'groom', 'bride', 'technician', 'official'].includes(role) ? ['hero', 'crowd'] : ['crowd'];
   for (const detail of details)
     for (let v = 0; v < VARIANTS[role]; v++)
       for (const piece of PIECES(specFor(role, v))) {

@@ -17,7 +17,7 @@ import { Ship } from './c-ship.ts';
 import { BoatDeck, DECK } from './c-deck.ts';
 
 /**
- * V2 · 71.11 → 87.08 · builder C · REEL 2 · 1912 · THE UNSINKABLE SHIP (night-blue newsreel).
+ * V2 · 71.11 → 86.80 · builder C · REEL 2 · 1912 · THE UNSINKABLE SHIP (night-blue newsreel).
  * docs/storyboard-16.md › V2; book: Ch. 12 (the Titanic: No. 6, "safer here", No. 8, "you'll need a pass").
  * Lines (the crooner, sung, never on screen here): "Now the Titanic's taking water, and they're lowering a boat" ·
  * "Why trade a lovely lighted deck for a dinghy that might float?" · "\"We're safer here!\" said a millionaire,
@@ -35,10 +35,10 @@ import { BoatDeck, DECK } from './c-deck.ts';
  *   rail     → "and" − LEAD                    the millionaire at the rail, THE GAUGE (ship face) on the wall:
  *                                              black hand on SAFER HERE, the red pendulum leaning toward SINKING
  *   board    → "pass" − LEAD                   the lady steps down into No. 8; her friend waves from the rail
- *   pass     → "morning" + PASS_END            the friend's printed pass (V2.pass); TOMORROW MORNING stamped on "tomorrow"
- *   down     → "see!" end + DOWN_HOLD          No. 8 lowered into the dark, the friend waving above
- *   sank     → end                             THE GAUGE close: red swings to SINKING, black still on SAFER HERE;
- *                                              the card SHARED.facts.sank under it
+ *   pass     → "tomorrow" + PASS_END           the friend's printed pass (V2.pass); TOMORROW MORNING stamped on "tomorrow"
+ *   down     → "wait" + DOWN_HOLD              the camera goes down with No. 8, the friend waving at the rail above
+ *   sank     → end (ch2's downbeat)            THE GAUGE close: red swings to SINKING, black still on SAFER HERE;
+ *                                              the card SHARED.facts.sank under it, against "…wait and see!"
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -46,10 +46,10 @@ import { BoatDeck, DECK } from './c-deck.ts';
 const LEAD = 0.1;
 /** the reel card holds this long past "Titanic's" */
 const REEL_HOLD = 0.28;
-/** the pass insert ends this long after "morning" */
-const PASS_END = 0.18;
-/** the boat's descent shot holds this long past "see!" */
-const DOWN_HOLD = 0.06;
+/** the pass insert ends this long after "tomorrow" (the stamp has landed) */
+const PASS_END = 0.45;
+/** the descent ends this long after "wait": the last card plays against "…wait and see!" */
+const DOWN_HOLD = 0.36;
 /** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water" */
 const SHIP_LIST: [number, number] = [0.32, 0.62];
 /** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
@@ -73,15 +73,15 @@ const DINGHY_FLOAT = 0.34;
 /** the rail shot: from outboard, the millionaire at the rail facing us, THE GAUGE on its post behind him */
 const RAIL_CAM = { pos: new THREE.Vector3(2.2, 1.45, 1.2), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 32, fovP: 52 };
 /** the boarding shot: from outboard, looking back at the rail's opening where No. 8 hangs level with the deck */
-const BOARD_CAM = { pos: new THREE.Vector3(-1.4, 1.9, 6.2), at: new THREE.Vector3(0.6, 0.75, 0.3), fov: 38, fovP: 58 };
+const BOARD_CAM = { pos: new THREE.Vector3(-0.9, 1.65, 4.6), at: new THREE.Vector3(0.75, 0.95, 0.1), fov: 36, fovP: 56 };
 /** where they step into the boat: the rail's opening (deck x) */
 const RAIL_GAP: [number, number] = [-0.15, 1.15];
-/** the descent: from the rail looking down the ship's side at No. 8 going down */
-const DOWN_CAM = { pos: new THREE.Vector3(-1.2, 2.3, -0.2), at: new THREE.Vector3(0.4, -4.2, 1.8), fov: 44, fovP: 64 };
+/** the descent: the camera goes down with No. 8 (boat-relative), looking up past the lady to the rail where her friend waves */
+const DOWN_CAM = { pos: new THREE.Vector3(3.4, 0.9, 6.2), at: new THREE.Vector3(0.2, 2.6, 0.2), fov: 50, fovP: 66 };
 /** the pass insert: camera distance (m) in each aspect */
 const PASS_DIST = { land: 0.24, port: 0.56 };
 /** the gauge close-up: distance in gauge heights */
-const SANK_CAM = { dist: 3.6, distP: 5.6 };
+const SANK_CAM = { dist: 3.9, distP: 5.8 };
 
 type ShotId = 'reel' | 'ship' | 'lower' | 'split' | 'safer' | 'rail' | 'board' | 'pass' | 'down' | 'sank';
 interface Shot {
@@ -185,9 +185,9 @@ const section: CinemaSection = {
       { id: 'safer', t0: T.were - LEAD, t1: T.said - LEAD },
       { id: 'rail', t0: T.said - LEAD, t1: T.and - LEAD },
       { id: 'board', t0: T.and - LEAD, t1: T.pass - LEAD },
-      { id: 'pass', t0: T.pass - LEAD, t1: T.morning + PASS_END },
-      { id: 'down', t0: T.morning + PASS_END, t1: T.seeEnd + DOWN_HOLD },
-      { id: 'sank', t0: T.seeEnd + DOWN_HOLD, t1: T.end + 0.5 },
+      { id: 'pass', t0: T.pass - LEAD, t1: T.tomorrow + PASS_END },
+      { id: 'down', t0: T.tomorrow + PASS_END, t1: T.wait + DOWN_HOLD },
+      { id: 'sank', t0: T.wait + DOWN_HOLD, t1: T.end + 0.5 },
     ];
     stock = new FilmStock(ctx.group, { seed: 12 });
     reelCard = new Intertitle(ctx.group);
@@ -222,10 +222,14 @@ const section: CinemaSection = {
     // ---- THE GAUGE, ship face, on the deckhouse wall
     gauge = await AlGauge.create(cin, { face: 'ship', mode: 'film' });
     deck.gaugePost.add(gauge.group);
+    // a little bulkhead lamp over the instrument (it lights the face for the rail and the close-up)
+    const glamp = new THREE.SpotLight(0xffffff, 3.2, 3, 0.7, 0.8, 1.6);
+    glamp.position.set(0.35, 0.55, 0.55);
+    gauge.group.add(glamp, glamp.target);
     gauge.set('black', -1, 'SAFER HERE');
     gauge.set('red', -1, 'TAKING WATER');
     gauge.ease('red', T.safer - 0.4, T.and, 0.82, { over: 0, settle: 0.6 });
-    gauge.ease('red', T.seeEnd + DOWN_HOLD + 0.1, T.seeEnd + DOWN_HOLD + 0.75, 'SINKING', { over: 0.05 });
+    gauge.ease('red', T.wait + DOWN_HOLD + 0.05, T.wait + DOWN_HOLD + 0.6, 'SINKING', { over: 0.05 });
     gauge.tremble('red', T.safer, Infinity, 0.006);
     // ---- the split: a short stretch of deck (its +x end on the frame's centre line), the dinghy on black water
     splitDeck = new BoatDeck(cin, { boatNumber: V2.boat8, chairs: true, davits: false, gaugePost: false });
@@ -273,7 +277,7 @@ const section: CinemaSection = {
     await Promise.all(Object.values(people).map((p) => p.ready));
     // ---- the pass (D's press) on its own stage, lit like an insert on the copy stand
     pass = await PrintedCard.create(cin, { id: 'alarm/v2/pass', kind: 'pass', lines: [V2.pass.line, V2.pass.small, V2.pass.serial] }, { mode: 'film' });
-    passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.4, y: 0.55, rot: -0.16, ink: 'red' });
+    passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.44, y: 0.74, rot: -0.12, ink: 'red' });
     passStage.add(pass.group);
     const pk = new THREE.SpotLight(0xffffff, 1.6, 3, 0.6, 0.7, 1.2);
     pk.position.set(-0.25, 0.3, 0.6);
@@ -386,6 +390,7 @@ const section: CinemaSection = {
       pos: { x: 1.65, y: 0, z: -0.45 },
       yaw: -0.35,
       arms: waving > 0 ? { waveBig: waving, rest: 1 - waving } : 'rest',
+      lean: shot.id === 'down' ? 0.12 : 0,
       smile: tf > T.glee - 0.2 ? 0.9 : 0.6,
       look: W(new THREE.Vector3(0.4, boatY, DECK.boatOut)),
       lookAmt: 0.7,
@@ -482,17 +487,18 @@ const section: CinemaSection = {
         break;
       }
       case 'down': {
-        const at = DOWN_CAM.at.clone().add(new THREE.Vector3(0, -1.2 * u, 0));
-        cin.shot(W(DOWN_CAM.pos.clone()), W(at), { fov: P ? DOWN_CAM.fovP : DOWN_CAM.fov, focus: 6, aperture: 0.006 });
+        // boat-relative: the camera descends with No. 8 (on the studio clock, smooth), the hull sliding up behind
+        const bp = new THREE.Vector3(0, boatY, DECK.boatOut);
+        cin.shot(W(bp.clone().add(DOWN_CAM.pos)), W(bp.clone().add(DOWN_CAM.at)), { fov: P ? DOWN_CAM.fovP : DOWN_CAM.fov, focus: 6.8, aperture: 0.005 });
         break;
       }
       case 'sank': {
         // gauge-local: the camera square to its face, the fact card hung just under it
         const gH = gauge.size.h;
         const dist = (P ? SANK_CAM.distP : SANK_CAM.dist) * gH * (1 - 0.02 * u);
-        const ph = P ? gH * 0.62 : gH * 0.42;
+        const ph = P ? gH * 0.64 : gH * 0.48;
         // aim below the pair's centre so they sit in the upper part of the frame, clear of the lyric slide
-        const cy = -(gH * 0.5 + ph * 0.7) * 0.5 - gH * (P ? 0.55 : 0.32);
+        const cy = -gH * (P ? 0.72 : 0.53);
         const G = gauge.group;
         cin.shot(G.localToWorld(new THREE.Vector3(0, cy, gauge.size.d + dist)), G.localToWorld(new THREE.Vector3(0, cy, gauge.size.d)), { fov: 34, focus: dist, aperture: 0 });
         sankPanel.scale.set(sankAspect * ph, ph, 1);

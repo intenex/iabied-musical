@@ -14,7 +14,7 @@ import type { SectionCtx } from '../../../song.ts';
  *        We're 78.84 · safer 79.10 · here 79.46 · said 79.90 · millionaire 80.16 · and 80.94 · friend 81.16 · glee 82.02–82.32
  *   L4 "\"You'll need a pass to get back on tomorrow morning, wait and see!\""
  *        You'll 82.58 · pass 82.98 · back 83.86 · tomorrow 84.36 · morning 84.80 · wait 85.24 · see 85.68–85.88
- * Sections on screen (video.ts sectionAt): v2 ≈ 71.11 (ch1's "words" held) → 87.08 (ch2's pickup "I" 87.20).
+ * Sections on screen (video.ts sectionAt): v2 ≈ 71.11 (ch1's "words" held) → 86.80 (ch2's downbeat).
  */
 
 export const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -58,8 +58,8 @@ export function v2Times(ctx: SectionCtx) {
   return {
     /** v2 takes the screen when ch1's last line ("…little words") has rung out (+0.25 s, as video.ts) */
     start: lastCh1 ? lastCh1.t1 + 0.25 : 71.11,
-    /** ch2's pickup takes it back 0.12 s before its first word */
-    end: ch2[0] ? ch2[0].t0 - 0.12 : 87.08,
+    /** ch2 takes the screen on its downbeat (video.ts sectionAt: no pull-in, its first word comes after it) */
+    end: Math.min(ctx.clock.range('ch2')[0] ?? 86.8, ch2[0] ? ch2[0].t0 - 0.12 : 87.08),
     now: wordT(L1, 'Now', 71.68),
     titanic: wordT(L1, "Titanic's", 72.02),
     taking: wordT(L1, 'taking', 72.78),
