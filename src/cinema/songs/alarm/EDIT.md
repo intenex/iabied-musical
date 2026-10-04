@@ -116,4 +116,62 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 116.3 --to 174 && npx tsx rende
 
 ## E · FINAL + OUTRO (builder E)
 
+One live world for both sections (`sections/e-stage.ts`, built once and kept in `ctx.shared.alE`, re-parented into whichever section is on screen), so the final → outro seam is one room and one camera. Words: `copy.ts` › `E_FINAL` (the easel's cards), `E_CURTAIN` (the fire curtain's header, hem notice, ads, the notice), `E_END` (+ `SHARED.estimates`, `SHARED.calm`, `SHARED.gauge`, `SHARED.freon`, `SHARED.newsreel`, `SHARED.endCard`). Word times: `sections/e-time.ts` (every hit by line text + word text; `FB` = the take's own seconds, used only if the aligner loses a word). Camera: `sections/e-cam.ts` › `shotsFor()` (one shot list for both sections; a shot is a cut chosen by the frame's time, moved through its keys on sub.t; keys stop unless `flow: true`).
+
+Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot left up: mine drops), B's `AlFire` (live) and `AlGauge` (`row()` of five + the parlour barometer on its own tall stand), C's `AlPerson('crooner')` and `AlQuartet` (live).
+
+### Files
+| file | what |
+|---|---|
+| `sections/final.ts` | the final: grade (`GRADE`), fast-move shutter, lyric placement per shot (`LYRIC`) |
+| `sections/outro.ts` | the outro: grade, shutter (the drop, the glide's moves, the pastes), lyric placement |
+| `sections/e-stage.ts` | THE LIVE STAGE: placements (`CROONER`, `ROW`, `PARLOUR`, `EASEL_AT`, `QUARTET`, `SPOT_R`, `CURTAIN_Z`, `HEM_GAP`), light (`SPOT_GAIN`, `CART_SPOT_POWER`, `FIRE_ROOM`, `FIRE_LIGHT`, `SPOT_LEVEL`, `FOOT`, `HAZE`, `CART_SPOT`), the fire's arc (`FIRE.*` level keys, `FLAME_SCALE`), embers (`EMBERS`), the row's settle (`ROW_SETTLE`), the crooner's performance (`ARMS`, `KNOB`, `BOW`, `EXIT`), the cartouche's state (`cartState`: puffs, the hole opening and mending, the wink), the end card's paste (`END_PASTE`) |
+| `sections/e-cam.ts` | the shot list (`shotsFor`), leads (`CUT`), the glide (`GLIDE`: order, arrivals, move, fill), `HAZE_CLOSE` |
+| `sections/e-easel.ts` | THE ANNUNCIATOR EASEL: four showcards (act, A TEENY CHANCE, the numbers with bulbs, the tiny card), the flip (`EASEL.FLIP`, `BACK`, `LEAN`), the bulbs |
+| `sections/e-curtain.ts` | THE FIRE CURTAIN in 3D: base + panels + cartouche planes, the drop (`FC.FLY`, swing, ripple), the bills' placement |
+| `sections/e-curtain-art.ts` | its painting: layout (`CURTAIN`: size, panel rects in metres, px per metre), the base (gilt frames, valance swags and tassels, header scroll, hem notice, craquelure, varnish), the five ads, `Cartouche` (FREON! arc, the icebox, the globe, THE OZONE LAYER and its hole, the wink) |
+| `sections/e-bill.ts` | `PasteBill` (unrolls from the top, wet paste drying), the prints: `BAN` notice, `SNIPE` (IT WORKED.), `END` playbill (size and placement `cx`, `cy`) |
+| `sections/e-screen.ts` | the burned screen (`BURN`: hole centre, radius, raggedness) |
+| `sections/e-embers.ts` | embers over the stalls (bokeh past the lens) |
+| `sections/e-art.ts` | canvas toolkit: brush fills, craquelure, sign-writer's lettering (`signText`, `arcText`), deco frames, paper, letterpress ink texture |
+| `sections/e-time.ts` | word times |
+
+### Shot table (aligned times; framings in `e-cam.ts`, events in `e-stage.ts` unless named)
+| time | shot | what happens | constants / copy |
+|---|---|---|---|
+| 173.98 → 174.03 | F0 spot | the follow-spot snaps on (a carbon-arc flutter); him on the apron, his head haloed by the burned screen's hole with fire beyond; the tabs and proscenium ablaze; push in | `SPOT_SNAP`, `SPOT_LEVEL`, `BURN`, `FIRE.*` |
+| 176.98 "(no, no)" | F1 box | the quartet pops up in the house-right box | `QUARTET`, `CUT.quartet` |
+| 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down: the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling | `KNOB`, `PARLOUR` |
+| 180.60 "(no, no)" | F3 box low | the quartet from below the box | |
+| 181.44 "Just a teeny chance..." | F4 easel | the card flips to A TEENY CHANCE on "teeny" | e-easel · `E_FINAL.easel.teeny` |
+| 185.08 "Say ten percent..." | F5 numbers | the numbers card flips in on "ten"; bulbs light on "ten" (the two 10s), "twenty" (1 IN 5), flash on "between" | `SHARED.estimates` |
+| 188.76 "I don't wanna be alarmin'" | F6a row | the five era gauges settle one by one (red to its reading, black to its polite word): lead + ship, a slide, dose + radio | `ROW_SETTLE` |
+| 191.44 "(no, no)" | F6b box wide | the quartet, wide | |
+| 192.28 "Wouldn't wanna sound absurd" | F6c parlour | today + his barometer; its red slams FIRE! on "absurd"; focus to his smile | |
+| 195.82 "So I'll whisper..." | F7 pull back | megaphone the wrong way round on "whisper"; the long pull back up the house; the fire flares on "fire" | `FIRE.*`, `EMBERS` |
+| 202.08 "In the calmest..." | F8a tiny card | the easel flips to the vast card with the tiniest type; push in until it reads | `SHARED.calm` |
+| 204.88 "...little words" | F8b widest | the widest frame; he bows on "words" | `BOW` |
+| 207.62 "Oh, and Midgley?" | O0 drop | from the widest frame the fire curtain drops over the burning stage; push in | `FC`, `HEM_GAP`, `FIRE.hem` |
+| 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open (THE OZONE HOLE) and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
+| 214.84 "banning" | O2 ban | the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
+| 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off | `EXIT`, `cartState.wink` |
+| ≈219.5 … 226.8 | O4 glide | ETHYL, the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat of the button | `GLIDE` · `E_CURTAIN.ads` |
+| ≈228.4 → 234.37 | O5 end card | the playbill unrolls over the centre on the button's last phrase; held still to the last frame | `END_PASTE`, `END` · `SHARED.endCard`, `E_END` |
+
+### Recipes
+- **Change a word:** `copy.ts` › `E_FINAL` / `E_CURTAIN` / `E_END` (or SHARED, the director's). All of it is painted at setup: reload.
+- **Move a hit:** each is a word time plus a named lead (`CUT.*`, `KNOB`, `BOW`, `EXIT`, `END_PASTE`, the easel's `flips` / `bulbs` in `e-stage.ts`, `cartState`).
+- **Reframe a shot:** `e-cam.ts` › `shotsFor()`: each shot is `{ id, from, keys: [{ t, pos, tgt, fov, focus?, flow? }], ap, haze? }`; framings are built from fixed points (the stage's placements, `curtainPt(xm, ym)` on the painting, `distFor` / `distForW`).
+- **Fire bigger or smaller:** `e-stage.ts` › `FIRE.*` keys (levels 0..1.5, keyed to words) and `FLAME_SCALE`; the room's firelight `FIRE_ROOM`, `FIRE_LIGHT`.
+- **Brighter or darker:** `final.ts` / `outro.ts` › `GRADE`; the spot `SPOT_GAIN`; the cartouche spot `CART_SPOT_POWER`; haze per shot (`haze` in `e-cam.ts`, `HAZE_CLOSE`).
+- **Repaint an ad:** `e-curtain-art.ts` › `adEthyl` / `adSteamer` / `adKettle` / `adNews` / `adDoily`; panel rects in `CURTAIN.ads`.
+
+### Commands
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video alarm-3d --at 175.0,179.1,183.0,186.8,189.3,193.9,197.0,200.8,204.4,206.9 --out /tmp/al-e-final
+npx tsx render/frames.ts --video alarm-3d --at 208.3,210.6,212.8,215.6,217.4,220.0,223.5,227.0,229.5,234.3 --out /tmp/al-e-outro
+# portrait: add --w 1080 --h 1920 ; text audit: npx tsx render/qa-fit.ts --video alarm-3d --from 173.9 --to 234.37 (and --w 1080 --h 1920)
+```
+
 ## Release (director)

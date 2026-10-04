@@ -36,6 +36,8 @@ export interface Shot {
   fast?: [number, number];
   /** handheld shake amplitude (m) */
   shake?: number;
+  /** the beams' haze in this shot (× the stage's HAZE curve): low when the camera stands in the follow-spot's beam */
+  haze?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -55,6 +57,8 @@ export const distFor = (size: number, fov: number, fill = 1) => size / fill / 2 
 export const distForW = (width: number, fov: number, aspect: number, fill = 1) => distFor(width / aspect, fov, fill);
 
 // ---------------------------------------------------------------- shot constants (seconds relative to words; m; degrees)
+/** the beams' haze in shots that stand inside the follow-spot's beam (most of them); wide shots set their own */
+export const HAZE_CLOSE = 0.12;
 /** leads: a cut lands this long before the word it serves */
 export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.15, tiny: 0.12, wide: 0.1 };
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
@@ -67,6 +71,8 @@ export const GLIDE = {
   /** how much of the frame's width an ad fills (16:9) / (9:16) */
   fill: 0.86,
   fillP: 0.92,
+  /** how much higher than the doily the camera stands (m), to see it over the row of gauges */
+  doilyLift: 1.25,
 };
 
 export function shotsFor(st: EStage, P: boolean): Shot[] {
@@ -77,14 +83,12 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   const chest = C.clone().add(V(0, 1.32, 0.05));
   // the row (world x of each gauge's centre; the gauges' centres at stand + height/2)
   const rowY = Y0 + ROW.stand + ROW.height / 2;
-  const gx = (f: keyof typeof st.row.x) => {
-    const g = st.row.gauges[f].group;
-    const p = new THREE.Vector3();
-    g.getWorldPosition(p);
-    return p.x;
-  };
   st.root.updateMatrixWorld(true);
-  const xLead = gx('lead'), xShip = gx('ship'), xDose = gx('dose'), xRadio = gx('radio'), xToday = gx('today'), xPar = gx('parlour');
+  const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  const gx = (f: keyof typeof st.row.x) => wp(st.row.gauges[f].group).x;
+  const xLead = gx('lead'), xShip = gx('ship'), xDose = gx('dose'), xRadio = gx('radio'), xToday = gx('today');
+  const par = wp(st.parlour.group);
+  const xPar = par.x;
   const rowZ = ROW.z + 0.08;
   // the easel's card (at rest) and its facing
   const card = st.easel.cardCentre(0, new THREE.Vector3());
@@ -100,9 +104,10 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   // F0 the follow-spot snaps on: him on the apron before the burned screen, the tabs and proscenium ablaze; a slow push
   {
     const t0 = T.finalStart - 0.3, t1 = T.no1 - CUT.quartet;
-    const a = P ? { pos: V(-0.4, 2.1, 7.4), tgt: V(0.6, 3.6, -1.2), fov: 58 } : { pos: V(-2.6, 2.05, 7.6), tgt: V(0.3, 3.2, -1.2), fov: 38 };
-    const b = P ? { pos: V(0.0, 2.25, 5.6), tgt: V(0.7, 3.4, -1.0), fov: 56 } : { pos: V(-1.7, 2.2, 5.5), tgt: V(0.4, 3.05, -1.0), fov: 36 };
-    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: 0.035, keys: [{ t: t0, ...a, focus: chest }, { t: t1, ...b, focus: chest }] });
+    // low, from the front stalls: the burned screen's hole frames his head like a halo, the fire beyond it
+    const a = P ? { pos: V(0.75, 2.0, 5.6), tgt: V(0.8, 3.15, -1.0), fov: 50 } : { pos: V(0.62, 2.04, 5.1), tgt: V(0.78, 2.95, -1.0), fov: 31 };
+    const b = P ? { pos: V(0.78, 2.1, 4.4), tgt: V(0.8, 3.1, -1.0), fov: 49 } : { pos: V(0.7, 2.12, 4.0), tgt: V(0.78, 2.98, -1.0), fov: 30 };
+    S({ id: 'F0 spot', from: T.finalStart - 0.3, ap: 0.035, haze: 0.2, keys: [{ t: t0, ...a, focus: head }, { t: t1, ...b, focus: head }] });
   }
   // F1 "(no, no)": the quartet pops up in the box
   {
@@ -112,7 +117,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   }
   // F2 "Wouldn't wanna make a scene": low by the footlights; his hand to the parlour gauge's ALARM knob; TEENY on "scene"
   {
-    const g = V(xPar, rowY - 0.17, rowZ + 0.05);
+    const g = par.clone().add(V(0, -0.17, 0.08));
     const tgt = g.clone().lerp(head, 0.45);
     const pos = P ? tgt.clone().add(V(0.75, 0.15, 1.9)) : tgt.clone().add(V(1.05, 0.12, 1.75));
     S({ id: 'F2 knob', from: T.wouldnt1 - CUT.knob, ap: 0.045, keys: [{ t: T.wouldnt1 - CUT.knob, pos, tgt, fov: P ? 46 : 32, focus: g }, { t: T.no2, pos: pos.clone().lerp(tgt, 0.1), tgt, fov: P ? 46 : 32, focus: g }] });
@@ -167,18 +172,18 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const pos = P ? V(4.0, 2.4, 11.5) : V(1.6, 2.5, 11.2);
     const tgt = P ? V(9.6, 5.2, 1.6) : V(8.6, 4.8, 0.6);
-    S({ id: 'F6b box wide', from: T.no3 - CUT.quartet, ap: 0.03, keys: [{ t: T.no3 - CUT.quartet, pos, tgt, fov: P ? 52 : 36 }, { t: T.wouldnt2, pos: pos.clone().lerp(tgt, 0.04), tgt, fov: P ? 52 : 36 }] });
+    S({ id: 'F6b box wide', from: T.no3 - CUT.quartet, ap: 0.03, haze: 0.4, keys: [{ t: T.no3 - CUT.quartet, pos, tgt, fov: P ? 52 : 36 }, { t: T.wouldnt2, pos: pos.clone().lerp(tgt, 0.04), tgt, fov: P ? 52 : 36 }] });
   }
   // F6c "Wouldn't wanna sound absurd": today and the parlour, him behind; the parlour's red slams FIRE! on "absurd";
   // then focus pulls back to his smile
   {
     const fov = P ? 44 : 32;
-    const mid = V((xToday + xPar) / 2, rowY + 0.12, rowZ);
-    const w = Math.abs(xPar - xToday) + 0.8;
+    const g = par.clone().add(V(0, 0.02, 0.05));
+    const mid = V((xToday + xPar) / 2, (rowY + g.y) / 2 + 0.1, (rowZ + g.z) / 2);
+    const w = Math.abs(xPar - xToday) + 0.9;
     const d = P ? distForW(w, fov, aspect, 0.98) : distForW(w, fov, aspect, 0.62);
-    const pos = mid.clone().add(V(0.2, 0.18, d));
-    const tgt = mid.clone().lerp(head, 0.22);
-    const g = V(xPar, rowY, rowZ);
+    const pos = mid.clone().add(V(0.25, 0.05, d));
+    const tgt = mid.clone().lerp(head, 0.3);
     S({
       id: 'F6c parlour',
       from: T.wouldnt2 - CUT.row,
@@ -210,7 +215,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
         ];
     k[0].focus = head;
     k[1].focus = head;
-    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, shake: 0.004 });
+    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, shake: 0.004, haze: 0.35 });
   }
   // F8a "In the calmest...": the easel flips to the tiny card; push in until the tiniest type can be read
   {
@@ -233,7 +238,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const a = P ? { pos: V(0.0, 9.0, 23.4), tgt: V(0.2, 5.6, -1.5), fov: 70 } : { pos: V(0.0, 9.1, 23.6), tgt: V(0.2, 4.9, -1.5), fov: 52 };
     const b = P ? { pos: V(0.0, 8.8, 22.6), tgt: V(0.2, 5.5, -1.5), fov: 69 } : { pos: V(0.0, 8.9, 22.8), tgt: V(0.2, 4.85, -1.5), fov: 51 };
-    S({ id: 'F8b widest', from: T.little - CUT.wide, ap: 0.02, keys: [{ t: T.little - CUT.wide, ...a }, { t: T.oh + 0.6, ...b }] });
+    S({ id: 'F8b widest', from: T.little - CUT.wide, ap: 0.02, haze: 0.6, keys: [{ t: T.little - CUT.wide, ...a }, { t: T.oh + 0.6, ...b }] });
   }
 
   // ---------------- OUTRO
@@ -243,7 +248,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const t1 = T.freon - 0.25;
     const end = P ? { pos: V(0.4, 2.7, 8.4), tgt: V(0.3, 4.6, -1.2), fov: 62 } : { pos: V(0.4, 2.85, 9.2), tgt: V(0.3, 4.35, -1.2), fov: 42 };
     const st0 = shots[shots.length - 1].keys[1];
-    S({ id: 'O0 curtain drop', from: T.outroStart, ap: 0.025, keys: [{ t: T.outroStart, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t0 + 0.4, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t1, ...end }] });
+    S({ id: 'O0 curtain drop', from: T.outroStart, ap: 0.025, haze: 0.4, keys: [{ t: T.outroStart, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t0 + 0.4, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t1, ...end }] });
   }
   // O1 "He invented Freon, too! / ...a hole in the ozone": the cartouche lit by its own spot, him beneath; in on "hole"
   {
@@ -254,7 +259,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const dFull = P ? distForW(ct.w * 1.25, fov, aspect) : distFor(fullH, fov);
     const tgtFull = cc.clone().add(V(0.25, -0.75, 0));
     // the globe and the icebox (the cartouche's lower half)
-    const low = curtainPt(ct.x + ct.w * 0.5, ct.y + ct.h * 0.6);
+    const low = curtainPt(ct.x + ct.w * 0.5, ct.y + ct.h * 0.66);
     const dLow = P ? distForW(ct.w * 1.0, fov, aspect) : distFor(ct.h * 0.62, fov);
     S({
       id: 'O1 freon',
@@ -263,26 +268,27 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       keys: [
         { t: T.freon - 0.25, pos: tgtFull.clone().add(V(0, -0.9, dFull)), tgt: tgtFull, fov },
         { t: T.hole - 0.5, pos: tgtFull.clone().add(V(0, -0.8, dFull * 0.94)), tgt: tgtFull, fov },
-        { t: T.hole + 0.5, pos: low.clone().add(V(0, -0.5, dLow)), tgt: low, fov },
-        { t: T.took - 0.2, pos: low.clone().add(V(0, -0.45, dLow * 0.97)), tgt: low, fov },
+        { t: T.hole + 0.5, pos: low.clone().add(V(0, -0.2, dLow)), tgt: low, fov },
+        { t: T.took - 0.2, pos: low.clone().add(V(0, -0.18, dLow * 0.97)), tgt: low, fov },
       ],
     });
   }
   // O2 "Took the whole world banning it...": the notice pastes over the icebox; the hole starts to close; the snipe
   {
     const ct = CURTAIN.cartouche;
-    const c2 = curtainPt(ct.x + ct.w * 0.48, ct.y + ct.h * 0.62);
+    const c2 = curtainPt(ct.x + ct.w * 0.48, ct.y + ct.h * 0.66);
     const fov = P ? 56 : 34;
     const d = P ? distForW(ct.w * 0.98, fov, aspect) : distFor(ct.h * 0.6, fov);
     S({ id: 'O2 ban', from: T.took - 0.2, ap: 0.02, keys: [{ t: T.took - 0.2, pos: c2.clone().add(V(0.1, -0.4, d * 1.03)), tgt: c2, fov }, { t: T.imagine - 0.3, pos: c2.clone().add(V(0.1, -0.4, d)), tgt: c2, fov }] });
   }
   // O3 "Imagine that!": the icebox winks; he tips his boater and walks off
   {
+    // the icebox (its face) and him below it: the wink and the boater tip in one frame
     const ct = CURTAIN.cartouche;
-    const cc = rectCentre(ct);
-    const fov = P ? 58 : 40;
-    const tgt = cc.clone().add(V(0.35, -1.3, 0));
-    const d = P ? distForW(ct.w * 1.3, fov, aspect) : distFor(7.6, fov);
+    const ice = curtainPt(ct.x + ct.w * 0.31, ct.y + ct.h * 0.55);
+    const fov = P ? 52 : 36;
+    const tgt = V((ice.x + CROONER.pos[0]) / 2, (ice.y + head.y) / 2 - 0.25, CURTAIN_Z + 0.4);
+    const d = P ? distForW(3.0, fov, aspect) : distFor(3.9, fov);
     S({ id: 'O3 exit', from: T.imagine - 0.3, ap: 0.025, keys: [{ t: T.imagine - 0.3, pos: tgt.clone().add(V(0, -0.8, d)), tgt, fov }, { t: T.thatEnd + 1.2, pos: tgt.clone().add(V(0.15, -0.8, d * 0.98)), tgt, fov }] });
   }
   // O4 the band's button: a glide across the curtain's other ads, arriving on each downbeat, holding while it's read
@@ -293,7 +299,9 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       const r = CURTAIN.ads[id];
       const c = rectCentre(r);
       const d = P ? Math.max(distForW(r.w, fov, aspect, GLIDE.fillP), distFor(r.h, fov, 0.9)) : Math.max(distForW(r.w, fov, aspect, GLIDE.fill), distFor(r.h, fov, 0.8));
-      return { pos: c.clone().add(V(0, -0.35, d)), tgt: c.clone().add(V(0, -0.05, 0)) };
+      // the doily sits on the bottom rail behind the row of gauges: look down at it over their heads
+      const lift = id === 'doily' ? GLIDE.doilyLift : -0.35;
+      return { pos: c.clone().add(V(0, lift, d)), tgt: c.clone().add(V(0, -0.05, 0)) };
     };
     const tStart = T.thatEnd + 1.2;
     const first = frameOf(GLIDE.order[0]);
@@ -313,7 +321,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const fov = P ? 50 : 30;
     const ct = CURTAIN.cartouche;
-    const ec = curtainPt(CURTAIN.W / 2, ct.y + ct.h * 0.52);
+    const ec = curtainPt(END.cx, END.cy);
     const d = P ? distForW(END.w, fov, aspect, 0.86) : distFor(END.h, fov, 0.84);
     const t0 = T.thatEnd + GLIDE.arrive[GLIDE.arrive.length - 1] + 0.6;
     const at = END_PASTE.at(T);
@@ -355,5 +363,5 @@ export function camAt(shots: Shot[], t: number, frameT: number) {
     pos.x += n(0) * s.shake;
     pos.y += n(1) * s.shake;
   }
-  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast };
+  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast, haze: s.haze ?? HAZE_CLOSE };
 }

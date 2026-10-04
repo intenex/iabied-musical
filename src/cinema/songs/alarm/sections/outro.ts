@@ -28,7 +28,7 @@ import { shotsFor, camAt, type Shot } from './e-cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-export const GRADE = { exposure: 0.85, bloom: 0.28 };
+export const GRADE = { exposure: 0.85, bloom: 0.2, halation: 0.1 };
 /** the shutter while the curtain falls, the glide moves and the bills unroll */
 export const SHUTTER_FAST = 0.25;
 /** where the intertitle sits: low by default; over the end card it isn't needed (no lines then) */
@@ -66,10 +66,11 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const s = ST.get(ctx)!;
     s.st.attach(ctx);
-    s.st.update(sub.t, sub.frameT);
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
+    s.st.update(sub.t, sub.frameT, { haze: cam.haze });
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, GRADE);
+    ctx.cin.grade.halation = GRADE.halation;
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);

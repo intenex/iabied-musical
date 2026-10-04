@@ -36,7 +36,7 @@ import { shotsFor, camAt, type Shot } from './e-cam.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the live grade: exposure and bloom (the fire is bright: hold the bloom so the gilt stays gilt) */
-export const GRADE = { exposure: 0.82, bloom: 0.3 };
+export const GRADE = { exposure: 0.82, bloom: 0.22, halation: 0.12 };
 /** the shutter for fast moves (the easel's flips, the row's slide), as a fraction of the frame */
 export const SHUTTER_FAST = 0.25;
 /** where the sing-along sits per shot: 'low' by default; these shots move it (16:9 / 9:16 fractions of the height) */
@@ -70,10 +70,11 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const s = ST.get(ctx)!;
     s.st.attach(ctx);
-    s.st.update(sub.t, sub.frameT);
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
+    s.st.update(sub.t, sub.frameT, { haze: cam.haze });
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, GRADE);
+    ctx.cin.grade.halation = GRADE.halation;
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);

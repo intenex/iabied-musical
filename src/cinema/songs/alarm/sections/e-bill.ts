@@ -117,7 +117,7 @@ const RED = '#B0231C';
 const PAPER = '#ECE3C8';
 
 /** the ban notice (m): its canvas and size */
-export const BAN = { w: 1.85, h: 1.3, PPM: 700 };
+export const BAN = { w: 1.65, h: 1.12, PPM: 760 };
 export function paintBan(): HTMLCanvasElement {
   const w = Math.round(BAN.w * BAN.PPM), h = Math.round(BAN.h * BAN.PPM);
   const [cv, c] = mkCanvas(w, h);
@@ -140,7 +140,7 @@ export function paintBan(): HTMLCanvasElement {
 }
 
 /** the snipe (m) */
-export const SNIPE = { w: 1.25, h: 0.26, PPM: 700 };
+export const SNIPE = { w: 1.1, h: 0.24, PPM: 760 };
 export function paintSnipe(): HTMLCanvasElement {
   const w = Math.round(SNIPE.w * SNIPE.PPM), h = Math.round(SNIPE.h * SNIPE.PPM);
   const [cv, c] = mkCanvas(w, h);
@@ -150,8 +150,9 @@ export function paintSnipe(): HTMLCanvasElement {
   return cv;
 }
 
-/** the end card playbill (m) */
-export const END = { w: 3.0, h: 4.25, PPM: 460 };
+/** the end card playbill (m), and where it's pasted on the curtain (its centre, in curtain metres from the top-left:
+ *  a little left of centre, so it covers the BANNED notice as well as the cartouche) */
+export const END = { w: 3.1, h: 4.3, PPM: 455, cx: 13.0 / 2 - 0.32, cy: 1.95 + 5.2 * 0.52 };
 export function paintEnd(): HTMLCanvasElement {
   const w = Math.round(END.w * END.PPM), h = Math.round(END.h * END.PPM);
   const [cv, c] = mkCanvas(w, h);

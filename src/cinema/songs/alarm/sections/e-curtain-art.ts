@@ -883,7 +883,7 @@ export class Cartouche {
     const [sc, sx] = mkCanvas(this.w, this.h);
     this.still = sc;
     const w = this.w, h = this.h;
-    this.g = { cx: w / 2, cy: h / 2, rx: w * 0.47, ry: h * 0.47, gx: w * 0.66, gy: h * 0.6, gr: w * 0.18, fx: w * 0.31, fy: h * 0.6, fs: w * 0.15 };
+    this.g = { cx: w / 2, cy: h / 2, rx: w * 0.47, ry: h * 0.47, gx: w * 0.66, gy: h * 0.56, gr: w * 0.18, fx: w * 0.31, fy: h * 0.58, fs: w * 0.15 };
     this.paintStill(sx);
   }
 
@@ -1218,7 +1218,7 @@ export class Cartouche {
     if (s.holeLabel > 0.01) {
       c.save();
       c.globalAlpha = Math.min(1, s.holeLabel);
-      const lx = G.gx + G.gr * 0.05, ly = G.gy + G.gr * 1.62;
+      const lx = G.gx + G.gr * 0.12, ly = G.gy + G.gr * 1.32;
       const lw = G.gr * 1.6, lh = G.gr * 0.3;
       const tag = new Path2D();
       tag.roundRect(lx - lw / 2, ly - lh / 2, lw, lh, lh * 0.2);

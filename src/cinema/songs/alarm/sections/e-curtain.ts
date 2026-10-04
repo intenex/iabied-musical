@@ -33,6 +33,12 @@ export const FC = {
   RIPPLE: 0.006,
 };
 
+type Rect = { x: number; y: number; w: number; h: number };
+/** where the notice is pasted (curtain metres, from the cartouche's rect) and its tilt (rad) */
+export const BAN_AT = { x: (c: Rect) => c.x + c.w * 0.28, y: (c: Rect) => c.y + c.h * 0.79, rot: 0.06 };
+/** the snipe across the notice's lower-right corner */
+export const SNIPE_AT = { x: (c: Rect) => c.x + c.w * 0.4, y: (c: Rect) => c.y + c.h * 0.86, rot: -0.38 };
+
 export class FireCurtain {
   readonly group = new THREE.Group();
   /** the hanging part (moves when it drops); children are laid out in curtain metres (top-left origin, y down → see at()) */
@@ -101,10 +107,11 @@ export class FireCurtain {
     this.end = new PasteBill(cin, paintEnd(), END.w, END.h);
     // the notice across the icebox (left of the cartouche), tilted a little; the snipe across its lower-right corner
     const ct = CURTAIN.cartouche;
-    this.place(this.ban.mesh, ct.x + ct.w * 0.3, ct.y + ct.h * 0.62, 0.012, 0.07);
-    this.place(this.snipe.mesh, ct.x + ct.w * 0.42, ct.y + ct.h * 0.72, 0.016, -0.42);
+    // (low across the icebox's body, so its face still peeps over the notice and can wink)
+    this.place(this.ban.mesh, BAN_AT.x(ct), BAN_AT.y(ct), 0.012, BAN_AT.rot);
+    this.place(this.snipe.mesh, SNIPE_AT.x(ct), SNIPE_AT.y(ct), 0.016, SNIPE_AT.rot);
     // the end card over the curtain's centre (a little low of the cartouche's centre: the eye's centre in a wide)
-    this.place(this.end.mesh, W / 2, ct.y + ct.h * 0.52, 0.02, 0);
+    this.place(this.end.mesh, END.cx, END.cy, 0.02, 0);
     this.group.add(this.cloth);
   }
 

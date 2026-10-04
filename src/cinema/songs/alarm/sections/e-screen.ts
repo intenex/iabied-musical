@@ -12,10 +12,11 @@ import { mkCanvas, mkTexture, fbm2, rng } from './e-art.ts';
  *   const s = new BurnedScreen(cin, w, h)   group.add(s.mesh)   s.update(t, glow)
  */
 export const BURN = {
-  /** the hole's centre (0..1 of the screen, from the top-left) and radius (fraction of the screen's height) */
-  cx: 0.56,
-  cy: 0.5,
-  r: 0.27,
+  /** the hole's centre (0..1 of the screen, from the top-left) and radius (fraction of the screen's height): placed so
+   *  that from the stalls (F0) his head sits inside it, haloed by the fire beyond */
+  cx: 0.59,
+  cy: 0.77,
+  r: 0.2,
   /** how ragged the edge is (0..1) */
   ragged: 0.5,
 };
@@ -42,7 +43,7 @@ export class BurnedScreen {
         const i = (y * W + x) * 4;
         // cloth: a grey-silver screen (aluminium-painted cloth), mottled, darker toward its edges
         const mott = 0.82 + 0.18 * fbm2(x / 90, y / 90, 3);
-        let r = 168 * mott, g = 166 * mott, b = 160 * mott;
+        let r = 118 * mott, g = 116 * mott, b = 112 * mott;
         // scorch: brown → black approaching the hole, with smoke streaks rising from it
         const smoke = Math.max(0, 1 - Math.max(0, d) / (r0 * 0.9)) + 0.35 * Math.max(0, 1 - Math.abs(dx) / (r0 * 1.3)) * Math.max(0, (cy - y) / H) * (0.6 + fbm2(x / 30, y / 60, 3));
         const sc = Math.min(1, smoke);
