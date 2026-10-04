@@ -1,0 +1,95 @@
+{
+ "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (RMS within 30 dB of the peak, songs/14-prompt-critical/work/stems/*/vocals.wav), and for the final hook's last line from its twin in the first hook (log-mel cross-correlation 0.86 at offset 0). null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "April twenty-sixth, nineteen eighty-six.",
+   "words": [
+    null,
+    10.42,
+    null,
+    null
+   ],
+   "why": "'twenty-sixth' was interpolated at 10.84. The voice runs 9.88-11.18 ('April twenty-sixth'); 'April' takes about half a second, so the three-syllable 'twenty-sixth' starts near 10.42 and ends with the segment."
+  },
+  {
+   "section": "intro",
+   "text": "Chernobyl, Reactor Four.",
+   "words": [
+    14.7,
+    null,
+    null
+   ],
+   "why": "'Chernobyl' was interpolated at 14.08, inside silence. The vocal stem's first voiced segment of the line is 14.70-15.39; 'Reactor' (CTC 16.22) follows the next."
+  },
+  {
+   "section": "intro",
+   "text": "AI has all four.",
+   "words": [
+    31.31,
+    33.15,
+    null,
+    null
+   ],
+   "why": "both interpolated (31.54, 32.40). The stem voices 31.31-31.90 ('AI', two syllables) and then 33.15-34.27 ('has all four'; CTC puts 'all' at 33.40)."
+  },
+  {
+   "section": "v1",
+   "text": "Curse one.",
+   "words": [
+    41.03,
+    41.4
+   ],
+   "why": "the stamp says 35.98, but the only voiced segment before 'Speed.' (CTC 42.38) is 41.03-41.67: 'Curse one.' The aligner had grid-placed it there (41.04/41.46); pinned so it counts as heard."
+  },
+  {
+   "section": "build",
+   "text": "A brake that hits the gas.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    178.04
+   ],
+   "why": "'gas.' was interpolated at 179.21, after the voice ends. The stem voices 176.93-178.36; CTC puts 'the' at 177.92, so 'gas' is the last stretch from about 178.04."
+  },
+  {
+   "section": "final",
+   "text": "But nobody knows the line for an AI mind.",
+   "words": [
+    255.22,
+    255.38,
+    255.9,
+    257.36,
+    257.9,
+    259.02,
+    259.24,
+    259.4,
+    259.88
+   ],
+   "why": "grid-placed (method g). The first hook sings the same line at 111.52 with offsets 0/0.16/0.68/2.14/2.68/3.80/4.02/4.18/4.66; log-mel cross-correlation of the two (5.5 s windows) peaks at offset 0 (0.86), and the stem's voiced segment starts at 255.23."
+  },
+  {
+   "section": "outro",
+   "text": "The reactor's top science adviser said it was as safe as a teakettle.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    268.6,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'said' was interpolated at 268.37, inside a pause. The stem voices 266.08-267.40 ('top science adviser') and then 268.60-269.73 ('said it was as safe'); CTC puts 'it' at 268.88."
+  }
+ ]
+}

@@ -126,7 +126,8 @@ const lines: LyricLine[] = [
   At('build', 166.75, 'Stop!', 2, gauge),
   At('build', 167.47, 'The brake rods take eighteen seconds to come down.', 7, spoken),
   At('build', 171.54, 'And the speed-up tips go down first, right where it\'s hottest.', 9, spoken),
-  At('build', 176.89, 'A brake that hits the gas.', 16, spoken),
+  // sung in about 1.5 s; the drop follows (at the stamp's 16 beats the beat grid squeezed bars 74-75 and stretched the drop)
+  At('build', 176.89, 'A brake that hits the gas.', 4, spoken),
 
   // v3
   At('v3', 191.49, 'A reactor can\'t think, can\'t plan, can\'t lie.', 5),
