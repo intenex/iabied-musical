@@ -74,7 +74,9 @@ const S3_FRAMES = {
 };
 const S7_FRAMES = {
   l: { u: -0.42, v: 0.0, w: 1.44, h: 1.0 },
-  down: { u: 0.58, v: 0.15, w: 0.5, h: 0.66 },
+  /** 16:9 can't isolate one panel of a tall page without losing the other, so it only leans in toward ALL THE WAY
+   *  DOWN, keeping the page right of the lyric */
+  down: { u: -0.24, v: 0.1, w: 1.3, h: 0.8 },
   pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
 };
 /** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */

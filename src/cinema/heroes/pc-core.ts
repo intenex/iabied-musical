@@ -56,6 +56,8 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  *   frame     0..1 the drive gantry over the plate (brass posts, rail, drums) and the glass guide tubes; 0 hides
  *             them (the case's own posts go with glass 0)
  *
+ * core.shadows(cast, receive)  opaque meshes cast/receive the room's soft shadows (on by default)
+ *
  * Reading the model (core-local cm; turn into world with core.group.localToWorld(v.clone())):
  *   CORE                         every dimension (R, H, y0, y1, pitch, channel x positions, fuel/rod channel lists)
  *   core.anchor(name, i?)        FIXED points: 'center' (the cut face's middle), 'bottom' (the hot zone, low on the
@@ -589,6 +591,7 @@ export class PcCore {
     const c = new PcCore(o.stand ?? 0);
     c.build();
     c.takeEnv(cin);
+    c.shadows();
     return c;
   }
 
@@ -600,6 +603,20 @@ export class PcCore {
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) m.envMapIntensity = (m.userData.env ?? 0.3) * k;
+    });
+  }
+  /**
+   * Shadows (builder A's room casts soft shadows from an overhead key): every opaque mesh casts and receives, so
+   * the stand and plinth sit on the floor and the plate shades the top of the face. Transparent parts never do.
+   */
+  shadows(cast = true, receive = true) {
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.Material;
+      const opaque = mat && !mat.transparent && !(mat as THREE.ShaderMaterial).isShaderMaterial;
+      m.castShadow = cast && opaque;
+      m.receiveShadow = receive && opaque;
     });
   }
   private takeEnv(cin: Cinema) {
