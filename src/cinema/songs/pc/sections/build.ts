@@ -120,7 +120,7 @@ const CORE_KEY = 2;
 const UP_KEY = 1.8;
 /** how far those two reach (m): short, so the white core lights the model, the desk and the floor in front of it but
  *  not the board behind it or the ceiling (the plate then reads as a silhouette lit from below against the dark) */
-const CORE_REACH = 2.6;
+const CORE_REACH = 2.0;
 const UP_REACH = 1.4;
 /** …and how far in front of the cut face the core's key sits (m) */
 const CORE_KEY_OFF = 0.45;
@@ -145,7 +145,7 @@ const LID_LAND = 0.57;
 /** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
  *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
 const OVER_CAM = {
-  l: { off: [-1.45, -0.4, 1.6], up: [0.22, 0.34], fov: 40 },
+  l: { off: [-1.45, -0.4, 1.6], up: [0.2, 0.3], fov: 46 },
   p: { off: [-1.2, -0.42, 2.25], up: [0.3, 0.44], fov: 52 },
 };
 /** S7: the hall seen from its left end (the room's own 'hall' framing looks from the right, past the core) */
@@ -171,6 +171,8 @@ const SHUTTER_FAST = 0.3;
 /** grade: the night (cool), the alarm's red wash, the drop's exposure (the white-hot core must keep its form) */
 const NIGHT_GAIN: [number, number, number] = [0.95, 1.0, 1.06];
 const DROP_EXPOSURE = 0.62;
+/** the drop's bloom (D1–D3): the white core in a dark room blooms into a big soft halo; keep it a glow, not a fog */
+const DROP_BLOOM = 0.32;
 
 interface St {
   T: BuildTimes;
@@ -891,7 +893,7 @@ const section: CinemaSection = {
     }
     if (sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3') {
       g.exposure = DROP_EXPOSURE * (1 + 0.15 * kickP);
-      g.bloom = 0.5;
+      g.bloom = DROP_BLOOM;
       g.aberration = 0.9;
       g.contrast = 1.18;
       if (sh.s === 'D1') g.flash = 0.25 * Math.exp(-Math.max(0, t - D0) / 0.12);
