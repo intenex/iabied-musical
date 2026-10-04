@@ -76,6 +76,8 @@ const S1_PUSH = 0.28;
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
+/** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
+const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
 const AP_MACRO = 0.0022;
 const AP_ROOM = 0.006;
@@ -428,7 +430,9 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const bottom = frameAt(cin, V(c.x - 0.02, c.y - C.h * 0.32, 0.03), 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
       const pens = frameAt(cin, V(c.x - 0.03, penY - 0.06, 0.03), P ? 0.26 : 0.36, 0.26, dir, fov, 0.22, AP_MACRO);
       const climb = frameAt(cin, V(c.x + 0.03, penY - 0.05, 0.03), P ? 0.34 : 0.44, 0.3, dir, fov, 0.22, AP_MACRO);
-      const whole = frameAt(cin, V(c.x, c.y + C.h * 0.2, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, P ? 0.22 : 0.18, AP_MACRO);
+      const whole = P
+        ? frameAt(cin, V(c.x + CHART_FAR_P.dx, c.y + C.h * CHART_FAR_P.dy, 0.03), C.w * CHART_FAR_P.w, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.22, AP_MACRO)
+        : frameAt(cin, V(c.x, c.y + C.h * 0.2, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.18, AP_MACRO);
       void CHART_NEAR;
       if (t < T.by + 0.1) return mixV(bottom, pens, minJerk(seg(t, T.l8 - 0.1, T.by + 0.1)));
       if (t < T.l11) return mixV(pens, climb, minJerk(seg(t, T.farms - 0.2, T.skies + 0.2)));
