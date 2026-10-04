@@ -25,14 +25,18 @@ export const LAYOUT = {
     eldersY: 6.6,
     eldersX: [-6.8, -3.4, 0.0, 3.4, 6.8],
     tableY: 4.3,
+    /** the chamber's back wall (a fold behind the elders) */
+    wallY: 11.4,
+    wallW: 18.4,
+    wallH: 9.6,
     tableW: 17,
     tableH: 3.3,
     plate: { x0: -9.6, y0: 1.2, x1: 9.6, y1: 14.2 },
     chest: [5.0, -6.4] as P,
     sister: [-5.6, -8.4] as P,
     pull: { x: 6.6, y: 2.45, w: 1.0, len: 3.4, travel: 1.9 },
-    /** the reader's note sits between the text and the row: hidden behind the standing alchemists until they fall */
-    note: { x: -9.4, y: 7.6, w: 18.8, h: 2.5 },
+    /** the reader's note at the foot of the left page, under the row */
+    note: { x: -9.4, y: -8.6, w: 18.8, h: 2.6 },
     you: { x: 1.2, y: -5.7, w: 9.0, h: 1.7 },
   },
   scales: {
@@ -97,45 +101,17 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
     const P0 = K.plate;
     borderRules(c, S, { x0: P0.x0 + 0.3, y0: P0.y0 + 0.3, x1: P0.x1 - 0.3, y1: P0.y1 - 0.3 }, { w: 0.04 });
     setType(c, S, C.plateNo, { x: P0.x1 - 3.6, y: P0.y1 + 0.9, w: 3.3, h: 0.6 }, { caps: true, id: 'gold/v2/plate-no', align: 'right', lines: 1 });
-    // the chamber's back wall: ashlar courses, three arched windows with leaded panes
-    const wall = pathCm(S, [[P0.x0 + 0.6, P0.y1 - 0.6], [P0.x1 - 0.6, P0.y1 - 0.6], [P0.x1 - 0.6, P0.y0 + 0.6], [P0.x0 + 0.6, P0.y0 + 0.6]]);
-    hatch(c, S, wall, { gap: 0.09, angle: 0, tone: (x, y) => 0.18 + 0.2 * Math.max(0, (y - 6) / 8) + 0.1 * Math.abs(x) / 9, cross: 0.6, box: { x0: P0.x0, y0: P0.y0, x1: P0.x1, y1: P0.y1 } });
-    for (let row = 0; row < 11; row++) {
-      const y = P0.y0 + 1.6 + row * 1.15;
-      burin(c, S, sub([P0.x0 + 0.6, y], [P0.x1 - 0.6, y]), 0.025, { taper: 0.01 });
-      for (let k = 0; k < 7; k++) {
-        const x = P0.x0 + 0.6 + ((k + (row % 2) * 0.5) / 7) * (P0.x1 - P0.x0 - 1.2);
-        burin(c, S, sub([x, y], [x, y + 1.15]), 0.02, { taper: 0.05 });
-      }
+    // the chamber's floor: square flagstones, every other one hatched (the camera gives the perspective);
+    // its back wall stands up behind the elders as a fold (chamberWall)
+    const floor = pathCm(S, rectPts(P0.x0 + 0.6, P0.y0 + 0.6, P0.x1 - 0.6, P0.y1 - 0.6));
+    hatch(c, S, floor, { gap: 0.1, angle: 0, tone: () => 0.06, cross: 2, box: { x0: P0.x0, y0: P0.y0, x1: P0.x1, y1: P0.y1 } });
+    const tile = 1.6;
+    for (let ix = 0; ix < 12; ix++) for (let iy = 0; iy < 8; iy++) {
+      const x0 = P0.x0 + 0.6 + ix * tile, y0 = P0.y0 + 0.6 + iy * tile;
+      if (x0 + tile > P0.x1 - 0.5 || y0 + tile > P0.y1 - 0.5) continue;
+      if ((ix + iy) % 2) hatch(c, S, pathCm(S, rectPts(x0, y0, x0 + tile, y0 + tile)), { gap: 0.07, angle: 0.785, tone: () => 0.5, cross: 0.45, box: { x0, y0, x1: x0 + tile, y1: y0 + tile } });
+      outline(c, S, rectPts(x0, y0, x0 + tile, y0 + tile), 0.02, { closed: true });
     }
-    for (const wx of [-5.6, 0, 5.6]) {
-      const win: P[] = [...smooth([[wx - 1.3, 9.0], [wx - 1.3, 11.6], [wx, 13.2], [wx + 1.3, 11.6], [wx + 1.3, 9.0]], false, 8)];
-      const wp = pathCm(S, [...win, [wx + 1.3, 9.0]]);
-      c.save();
-      c.globalCompositeOperation = 'destination-out';
-      c.fill(wp);
-      c.restore();
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      outline(c, S, [...win], 0.06, { closed: true });
-      // leaded diamond panes
-      c.save();
-      c.clip(wp);
-      for (let k = -6; k <= 6; k++) {
-        burin(c, S, sub([wx + k * 0.45 - 3, 8.5], [wx + k * 0.45 + 3, 14.5]), 0.018, { taper: 0.01 });
-        burin(c, S, sub([wx + k * 0.45 + 3, 8.5], [wx + k * 0.45 - 3, 14.5]), 0.018, { taper: 0.01 });
-      }
-      c.restore();
-      c.restore();
-    }
-    // the floor: flagstones in perspective under the table
-    const floor = pathCm(S, [[P0.x0 + 0.6, 4.6], [P0.x1 - 0.6, 4.6], [P0.x1 - 0.6, P0.y0 + 0.6], [P0.x0 + 0.6, P0.y0 + 0.6]]);
-    c.save();
-    c.globalCompositeOperation = 'destination-out';
-    c.fill(floor);
-    c.restore();
-    hatch(c, S, floor, { gap: 0.08, angle: 0.0, tone: (x, y) => 0.08 + 0.18 * (4.6 - y) / 3.4, cross: 2, box: { x0: P0.x0, y0: P0.y0, x1: P0.x1, y1: 4.6 } });
-    for (let k = -8; k <= 8; k++) burin(c, S, sub([k * 0.9, 4.6], [k * 1.4, P0.y0 + 0.6]), 0.02, { taper: 0.02 });
     // caption under the plate
     setType(c, S, C.plateCaption, { x: -9.6, y: P0.y0 - 0.3, w: 19.2, h: 0.8 }, { italic: true, id: 'gold/v2/plate-cap', lines: 1 });
     // the chest's printed ground and its caption
@@ -146,11 +122,65 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
   });
   R.paint((c, S) => {
     const P0 = K.plate;
-    // the chamber's walls a pale ochre, the windows' glass a cool wash
-    washPath(c, S, rectPts(P0.x0 + 0.6, 4.6, P0.x1 - 0.6, P0.y1 - 0.6), GD.ochre, { alpha: 0.28 });
-    for (const wx of [-5.6, 0, 5.6]) washPath(c, S, smooth([[wx - 1.2, 9.1], [wx - 1.2, 11.5], [wx, 13.0], [wx + 1.2, 11.5], [wx + 1.2, 9.1]], true, 6), GD.azurite, { alpha: 0.3 });
-    washPath(c, S, rectPts(P0.x0 + 0.6, P0.y0 + 0.6, P0.x1 - 0.6, 4.6), GD.verdigris, { alpha: 0.18 });
+    // the floor's stones a pale ochre
+    washPath(c, S, rectPts(P0.x0 + 0.6, P0.y0 + 0.6, P0.x1 - 0.6, P0.y1 - 0.6), GD.ochre, { alpha: 0.3 });
   });
+}
+
+/**
+ * the council chamber's back wall, standing up behind the elders as a fold: ashlar courses, three arched windows
+ * of leaded glass, a coat of arms over the middle one (w × h cm, centred; the fold's foot is its bottom edge)
+ */
+export function chamberWall(w: number, h: number) {
+  const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2;
+  const wins = [-w * 0.3, 0, w * 0.3];
+  const winPts = (wx: number): P[] => smooth([[wx - 1.25, y0 + 1.6], [wx - 1.25, y0 + 5.4], [wx, y0 + 7.0], [wx + 1.25, y0 + 5.4], [wx + 1.25, y0 + 1.6]], false, 8);
+  return {
+    draw: (c: CanvasRenderingContext2D, S: Scale) => {
+      const wall = pathCm(S, rectPts(x0, y0, x1, y1));
+      hatch(c, S, wall, { gap: 0.085, angle: 0, tone: (x, y) => 0.24 + 0.22 * Math.abs(x) / (w / 2) + 0.12 * (y - y0) / h, cross: 0.55, box: { x0, y0, x1, y1 } });
+      // the ashlar courses
+      for (let row = 0; row * 0.95 < h; row++) {
+        const y = y0 + row * 0.95;
+        burin(c, S, sub([x0, y], [x1, y], 30), 0.03, { taper: 0.01 });
+        for (let k = 0; k < 9; k++) {
+          const x = x0 + ((k + (row % 2) * 0.5) / 9) * w;
+          burin(c, S, sub([x, y], [x, y + 0.95], 4), 0.025, { taper: 0.05 });
+        }
+      }
+      for (const wx of wins) {
+        const wp = pathCm(S, [...winPts(wx)]);
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        c.fill(wp);
+        c.restore();
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        outline(c, S, winPts(wx), 0.07, { closed: true });
+        c.save();
+        c.clip(wp);
+        for (let k = -8; k <= 8; k++) {
+          burin(c, S, sub([wx + k * 0.42 - 3.5, y0 + 1.0], [wx + k * 0.42 + 3.5, y0 + 8.0], 20), 0.02, { taper: 0.01 });
+          burin(c, S, sub([wx + k * 0.42 + 3.5, y0 + 1.0], [wx + k * 0.42 - 3.5, y0 + 8.0], 20), 0.02, { taper: 0.01 });
+        }
+        c.restore();
+        // the deep reveal round each window
+        outline(c, S, winPts(wx).map(([x, y]) => [wx + (x - wx) * 1.18, y0 + 1.6 + (y - y0 - 1.6) * 1.08] as P), 0.04, { closed: true });
+        c.restore();
+      }
+      // a shield of the town's arms over the middle window
+      const sh: P[] = smooth([[-0.8, y1 - 0.6], [0.8, y1 - 0.6], [0.8, y1 - 1.7], [0, y1 - 2.4], [-0.8, y1 - 1.7]], true, 6);
+      hatch(c, S, pathCm(S, sh), { gap: 0.06, angle: Math.PI / 2, tone: () => 0.4, cross: 2, box: { x0: -1, y0: y1 - 2.5, x1: 1, y1: y1 - 0.5 } });
+      outline(c, S, sh, 0.05, { closed: true });
+      // the cornice along the top
+      burin(c, S, sub([x0, y1 - 0.12], [x1, y1 - 0.12], 30), 0.08, { taper: 0.0 });
+    },
+    paint: (c: CanvasRenderingContext2D, S: Scale) => {
+      washPath(c, S, rectPts(x0, y0, x1, y1), GD.ochre, { alpha: 0.32 });
+      for (const wx of wins) washPath(c, S, winPts(wx), GD.azurite, { alpha: 0.42 });
+      washPath(c, S, smooth([[-0.8, y1 - 0.6], [0.8, y1 - 0.6], [0.8, y1 - 1.7], [0, y1 - 2.4], [-0.8, y1 - 1.7]], true, 6), GD.vermilion, { alpha: 0.6 });
+    },
+  };
 }
 
 /** the council table's front (a fold standing in front of the elders): a cloth with a fringe, papers, an inkwell */
@@ -178,7 +208,7 @@ export function tableFront(w: number, h: number) {
       for (const sx of [x0 + 0.3, x1 - 0.3]) fleuron(c, S, sx, y0 + 0.3, 0.35, Math.PI);
     },
     paint: (c: CanvasRenderingContext2D, S: Scale) => {
-      washPath(c, S, rectPts(-w / 2 + 0.1, -h / 2 + 0.5, w / 2 - 0.1, h / 2 - 0.5), GD.verdigris, { alpha: 0.62 });
+      washPath(c, S, rectPts(-w / 2 + 0.1, -h / 2 + 0.5, w / 2 - 0.1, h / 2 - 0.5), GD.verdigris, { alpha: 0.9 });
       washPath(c, S, rectPts(-w / 2, h / 2 - 0.5, w / 2, h / 2), GD.oak, { alpha: 0.5 });
     },
   };

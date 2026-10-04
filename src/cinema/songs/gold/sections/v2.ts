@@ -7,7 +7,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { seg, shake } from '../../../kit/anim.ts';
 import { GD_V2 } from '../copy.ts';
 import { v2Times, type V2T } from './c-time.ts';
-import { drawCouncil, drawScales, drawPrinciples, tableFront, pullFace, LAYOUT } from './c-art.ts';
+import { drawCouncil, drawScales, drawPrinciples, tableFront, pullFace, chamberWall, LAYOUT } from './c-art.ts';
 import { Chest, Balance, PrinciplesCard, BALANCE } from './c-props.ts';
 
 /**
@@ -58,6 +58,7 @@ let balance: Balance;
 let card: PrinciplesCard;
 let pull: { set(u: number): void };
 let table: { set(r: number): void };
+let wall: { set(r: number): void };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** a world point over a page: page-local (x, y) on the paper, lifted `up` cm and moved `toward` cm to the reader */
@@ -142,6 +143,8 @@ const section: CinemaSection = {
       e.pose(T.thing, { head: HEADS_B[i], lean: HEADS_B[i] * 0.12, armN: 0.4 + 0.3 * (i % 2) }, 0.3, 'spring');
       if (ELDERS_TURN.includes(i)) e.turn(T.never + 0.05 * i, 0.4);
     });
+    const cw = chamberWall(K.wallW, K.wallH);
+    wall = book.fold(R1, { x: 0, y: K.wallY, w: K.wallW, h: K.wallH, draw: cw.draw, paint: cw.paint, px: 60 });
     const tf = tableFront(K.tableW, K.tableH);
     table = book.fold(R1, { x: 0, y: K.tableY, w: K.tableW, h: K.tableH, draw: tf.draw, paint: tf.paint, px: 70 });
     chest = new Chest(book, R1, K.chest[0], K.chest[1], -0.12).snapAt(T.lock + 0.05);
@@ -193,6 +196,8 @@ const section: CinemaSection = {
     chest.update(t);
     balance.update(t);
     card.update(t);
+    // the chamber rises with the page as it lands, then the table, then the elders one by one
+    wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)));
     table.set(minJerk(seg(t, T.elders - 0.3, T.elders + 0.3)));
     // the pull-tab: drawn out while the heads turn, pushed back on "thing"
     pull.set(minJerk(seg(t, T.eElders - 0.15, T.never + 0.1)) - 0.6 * minJerk(seg(t, T.thing - 0.1, T.thing + 0.25)));
@@ -213,9 +218,9 @@ const section: CinemaSection = {
       case 'row': {
         // the left page: the row folds flat one by one, revealing the reader's note behind; "you included" in red
         const k = u(shot.t0, shot.t1);
-        pos = over(L1, -0.8, -16, P ? 12 : 8.4, P ? 20 : 12.5).lerp(over(L1, 0.6, -16, P ? 11 : 7.8, P ? 17 : 10.2), k);
-        tgt = over(L1, -0.4, 0.2, 2.6).lerp(over(L1, 0.8, 0.8, 2.4), k);
-        focus = over(L1, 0.5, -2.0, 2);
+        pos = over(L1, -0.6, -16, P ? 22 : 15.5, P ? 16 : 9.5).lerp(over(L1, 0.6, -16, P ? 20 : 14, P ? 13 : 7.5), k);
+        tgt = over(L1, -0.2, -5.4, 1.6).lerp(over(L1, 0.8, -5.8, 1.4), k);
+        focus = over(L1, 0.5, -6.0, 1.5);
         fov = P ? 58 : 40;
         break;
       }
@@ -245,25 +250,26 @@ const section: CinemaSection = {
         break;
       }
       case 'name': {
-        // the card rises; the brother demands the reason, pointing at it; in to the blank card on "Name the reason"
+        // the card rises; the brother demands the reason, pointing at it; a slow push toward the blank card on
+        // "Name the reason" that stops while the card's head still sits under the banderole's band
         const kIn = u(shot.t0, shot.t0 + 1.2);
-        const kCard = u(T.name - 0.2, T.name + 1.4);
-        const a = over(R3, -9.5, -16, P ? 14 : 11, P ? 26 : 19);
-        const b = over(R3, -8.6, -16, P ? 12 : 9.4, P ? 22 : 15.5);
+        const kCard = u(T.name - 0.2, T.name + 1.6);
         const cardP = card.world(new THREE.Vector3());
-        const c = cardP.clone().add(V(-2.4, P ? 0.6 : 0.2, P ? 22 : 16));
-        pos = a.lerp(b, kIn).lerp(c, kCard * 0.75);
-        tgt = over(R3, -8.8, -5.0, 4.4).lerp(cardP.clone().add(V(-2.2, -0.6, 0)), kCard * 0.75);
-        focus = over(R3, -6.5, -5.0, 4.5);
+        const a = over(R3, -8.6, -16, P ? 26 : 19, P ? 32 : 24);
+        const b = over(R3, -8.0, -16, P ? 24 : 18, P ? 28 : 21);
+        const c = over(R3, -5.6, -16, P ? 22 : 16.5, P ? 25 : 16.5);
+        pos = a.lerp(b, kIn).lerp(c, kCard);
+        tgt = over(R3, -7.4, -5.4, 6.0).lerp(cardP.clone().add(V(-2.2, 0.6, 0)), kCard);
+        focus = over(R3, -6.0, -5.2, 4.0);
         fov = P ? 58 : 38;
         break;
       }
       default: {
-        // the card turned round on him; the sister; the note
+        // the card turned round on him; the sister; the note at her feet
         const k = u(shot.t0, T.cName);
         const cardP = card.world(new THREE.Vector3());
-        pos = cardP.clone().add(V(1.6, P ? 1.0 : 0.6, P ? 24 : 18)).lerp(over(R3, 2.2, -16, P ? 12 : 8.6, P ? 18 : 13), k);
-        tgt = cardP.clone().add(V(1.8, -0.8, 0)).lerp(over(R3, 2.4, -6.2, 3.8), k);
+        pos = over(R3, -0.6, -16, P ? 24 : 17.5, P ? 28 : 18.5).lerp(over(R3, 1.4, -16, P ? 24 : 17.5, P ? 27 : 17.5), k);
+        tgt = cardP.clone().add(V(2.6, 0.8, 0)).lerp(over(R3, 2.4, -6.4, 4.6), k);
         focus = over(R3, 2.5, -6.5, 4);
         fov = P ? 58 : 40;
         break;
@@ -289,9 +295,9 @@ const section: CinemaSection = {
       case 'scales':
         return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'name':
-        return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: P ? 0.7 : 0.42 }) };
+        return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
       default:
-        return { ...BOOK, ...bandAbove(ctx.cin, sister3, { side: 'front', width: P ? 0.7 : 0.42 }) };
+        return { ...BOOK, ...bandAbove(ctx.cin, sister3, { side: 'front', width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
     }
   },
 };
