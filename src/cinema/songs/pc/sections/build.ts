@@ -93,6 +93,9 @@ const LIGHTS_NIGHT = 0.9;
 const LIGHTS_ALARM = 0.62;
 /** 9:16: core shots lift the model this share of the frame so its brass label clears the lyric band */
 const CORE_RAISE_P = 0.1;
+/** S0 in 9:16: the frame's centre between the clock (0) and UNIT 4 (1), and its height (m) */
+const S0_P_MID = 0.35;
+const S0_P_H = 1.05;
 /** S6 in 9:16: the lamp column lifted this share of the frame (the read-along then sits below COMPLICATIONS, not on
  *  its label), and where the ALL FOUR CURSES caption sits (share of the frame height from the top) */
 const S6_LOW_P = 0.2;
@@ -108,8 +111,32 @@ const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
 const LIGHTS_HALL = 0.32;
 /** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
-const CORE_KEY = 7;
-const UP_KEY = 4;
+const CORE_KEY = 3.5;
+const UP_KEY = 2.5;
+/** how far those two reach (m): short, so the white core lights the model, the desk and the floor in front of it but
+ *  not the board behind it or the ceiling (the plate then reads as a silhouette lit from below against the dark) */
+const CORE_REACH = 2.6;
+const UP_REACH = 1.4;
+/** the drop: the graphite's glow (pc-core `glow`; much above this the white clips flat and the blocks are lost), the
+ *  sparks' density, and the steam out of the top (as the water flashes, as the plate turns over, in the hall) */
+const DROP_GLOW = 0.7;
+const DROP_SPARKS = 1.0;
+const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
+/** the alarm after the hit (the beacons stay, dimmer: the supply is browning out) */
+const ALARM_DROP = 0.15;
+/** the upper plate: how high it's thrown (cm, the model's scale), and where it lands when it falls back (D4): upside
+ *  down on the tops of the rods that stuck, a little askew (lift from render-time geometry: the lowest point rests on a
+ *  rod's top; see EDIT.md) */
+const LID_APEX = 58;
+const LID_LANDED = { lift: 15.5, tilt: Math.PI + 0.058, roll: 0.05 };
+/** the plate lands this long after the cut to the hall (s; a beat at 105 BPM) */
+const LID_LAND = 0.57;
+/** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
+ *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
+const OVER_CAM = {
+  l: { off: [-1.45, -0.4, 1.6], up: [0.22, 0.34], fov: 40 },
+  p: { off: [-1.2, -0.42, 2.25], up: [0.3, 0.44], fov: 52 },
+};
 /** S7: the hall seen from its left end (the room's own 'hall' framing looks from the right, past the core) */
 const HALL_LEFT = { pos: [-7.2, 1.6, 3.3], target: [1.5, 1.85, 0.3] };
 /** shutter for the whips (S6, S7) and the drop's hit */
@@ -224,6 +251,25 @@ function countAt(T: BuildTimes, t: number) {
   return 15 - 7 * easeIO(seg(t, T.fifteen, T.eight), 1.2, 2.2);
 }
 
+/** the upper plate through the drop (pc-core `plate`, cm and rad), on the downbeats: it lifts on the LIFT shot (dA →
+ *  dB), is thrown up and turns over in the OVER shot (dB → dC), then falls back in the hall shot and lands upside down
+ *  on the tops of the rods that stuck, askew, with a small bounce */
+function lidAt(t: number, dA: number, dB: number, dC: number) {
+  const L = LID_LANDED;
+  const rise = 20 * easeIO(seg(t, dA + 0.1, dB), 1.6, 1.4) + (LID_APEX - 20) * easeIO(seg(t, dB, dC), 1.1, 2.2);
+  const turn = Math.PI * easeIO(seg(t, dB - 0.1, dC + 0.05), 2, 2.2);
+  const roll = 0.18 * easeIO(seg(t, dB, dC), 2, 2);
+  if (t < dC + 0.05) return { lift: rise, tilt: turn, roll };
+  const land = dC + LID_LAND;
+  const f = seg(t, dC + 0.05, land);
+  const bounce = t > land ? 2.2 * Math.max(0, springKick(t, land, 5, 0.45)) : 0;
+  return {
+    lift: LID_APEX + (L.lift - LID_APEX) * f * f + bounce,
+    tilt: Math.PI + (L.tilt - Math.PI) * easeIO(f, 1.5, 1.5),
+    roll: 0.18 + (L.roll - 0.18) * easeIO(f, 1.5, 1.5),
+  };
+}
+
 // ---------------------------------------------------------------- camera helpers
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** a camera fitting a w × h subject at `target` from direction `dir` (fov vertical), with the subject nudged up by
@@ -270,8 +316,10 @@ const section: CinemaSection = {
     room.adopt(core.group);
     // the core's own light on the room (its heat; white-hot in the drop) and an uplight from the open core onto the
     // lid as it lifts and turns over
-    const coreLight = new THREE.PointLight(PC.heat, 0, 9, 1.4);
-    const upLight = new THREE.PointLight(PC.heatWhite, 0, 4, 1.6);
+    // both reach only a couple of metres: the white core lights the model's steel, the plinth, the desk and the floor
+    // in front of it and the lid over it, not the board behind or the ceiling
+    const coreLight = new THREE.PointLight(PC.heat, 0, CORE_REACH, 1.6);
+    const upLight = new THREE.PointLight(PC.heatWhite, 0, UP_REACH, 1.6);
     ctx.group.add(coreLight, upLight);
     // the operator's hand for the emergency stop
     const hand = await OperatorHand.create(cin);
@@ -417,13 +465,13 @@ const section: CinemaSection = {
       const idle = hash(i * 5.3) > 0.7 ? 1 : 0;
       if (t < T.power0) return idle;
       const blink = hash(Math.floor(t * (5 + (i % 3))) * 1.3 + i * 7.1) > 0.4 ? 1.5 : 0.12;
-      return (alarmOn * blink + (1 - alarmOn) * idle) * dead(i);
+      return (alarmOn * blink + (1 - alarmOn) * idle) * dead(i) * (t > T.drop + 0.4 ? 0.5 : 1);
     };
     const curse = (k: number) => {
       if (t >= D5 - 0.3) return 0;
       const base = 1 + 0.3 * alarmOn * beacon;
       const on = t > T.climbing2 + k * 0.07 ? 1.6 + 1.2 * springKick(t, T.climbing2 + k * 0.07, 5, 0.4) : 0;
-      return (base + on) * (t > D3 + 2.2 ? 0.4 : 1);
+      return (base + on) * (t > D3 + 2.2 ? 0.4 : t > T.drop + 0.4 ? 0.65 : 1);
     };
     const rodOut = (i: number) => {
       const back = t > T.stop ? clamp01((t - T.stop) / ROD_TRAVEL) : 0;
@@ -433,19 +481,22 @@ const section: CinemaSection = {
       return springStep(t, tk, 4, 0.45) * (1 - back);
     };
     const press = t < T.stop - 0.06 ? 0 : t < T.stop ? (t - (T.stop - 0.06)) / 0.06 : 1;
+    // after the hit the board's own lights brown out with the tubes (the white core is the light now): the alarm
+    // beacons dimmer, the annunciator band and the curse sign low, so the hall behind the core reads dark, not busy
+    const afterHit = t > T.drop + 0.4;
     const rs: RoomState = {
       lights,
       tubes,
-      alarm: t >= D5 ? 0 : alarmOn * (0.3 + 0.9 * beacon) * (t > T.drop ? 1.3 : 1) * (t > D3 + 2 ? 0.5 : 1),
+      alarm: t >= D5 ? 0 : alarmOn * (0.3 + 0.9 * beacon) * (afterHit ? ALARM_DROP : 1) * (t > D3 + 2 ? 0.6 : 1),
+      annunciator: t >= D5 ? 0 : afterHit ? (i: number) => (hash(i * 2.9 + 1) > 0.82 ? 0.25 : 0.02) * dead(i) : undefined,
       needles: t > T.power0 - 0.1 ? needles : undefined,
       lamps: t > T.power0 - 0.1 ? lamps : undefined,
       reactor: { lamps: curse, power: t >= D5 ? 0 : 1 },
-      curseSign: sh.s === 'S6' ? 0.4 + 0.6 * clamp01((t - T.climbing2) / 0.15) : t >= D5 ? 0 : 0.25,
+      curseSign: sh.s === 'S6' ? 0.4 + 0.6 * clamp01((t - T.climbing2) / 0.15) : t >= D5 ? 0 : afterHit ? 0.05 : 0.25,
       ai: { slide: 1 },
       rods: { out: rodOut, counter: countAt(T, t), rule: seg(t, T.rules0 - 0.6, T.rules0 + 0.2), ruleGlow: t > T.fifteenEnd ? 0.75 + 0.25 * Math.sin(t * 12) : 0 },
       estop: { guard: guardAt(T, t), press, lit: t > T.stop && t < D5 && sh.s !== 'S8' ? 1 : 0 },
       chart: { pens: [chartAt(T, t), PEN2], scroll: t * CHART_FEED, light: 0.25, inks: [INK_POWER, INK_IDLE] },
-      annunciator: t >= D5 ? 0 : undefined,
       gaugeLight: t >= D5 ? 0 : 1,
       crt: { power: t >= D5 ? 0 : 1 },
       clock: 1 + 23 / 60 + (40 + (t - T.stop)) / 3600,
@@ -462,7 +513,7 @@ const section: CinemaSection = {
     const cs: Partial<CoreState> = {
       power,
       bias: t < T.drop ? -1 + 0.25 * seg(t, T.power0, T.climbing3End) : -0.75 * (1 - seg(t, D0, D0 + 1.2)),
-      glow: t < T.drop ? STALL_GLOW + (0.95 - STALL_GLOW) * seg(t, T.pull, T.power0) : 1.2,
+      glow: t < T.drop ? STALL_GLOW + (0.95 - STALL_GLOW) * seg(t, T.pull, T.power0) : 1.2 + (DROP_GLOW - 1.2) * seg(t, T.drop, D0 + 0.6),
       whiteHot: t < D3 ? white : white * (1 - 0.6 * seg(t, D3, D5)),
       water: Array.from({ length: nf }, (_, k) => 1 - easeIO(seg(t, boilT(k), boilT(k) + 1.6), 2, 1.5)),
       boil: Math.max(0.15 * seg(t, T.power0, T.climbing3End), 0.55 * seg(t, T.first, T.hottestEnd), seg(t, T.drop, D0)),
@@ -470,29 +521,29 @@ const section: CinemaSection = {
       rodsBack: rods.reduce((a, b) => a + b, 0) / rods.length,
       flare: t < T.stop ? STALL_FLARE : 1 + 0.5 * seg(t, T.first - 0.3, T.hottestEnd),
       xenon: 1 - 0.82 * minJerk(seg(t, T.power0, T.climbing3End + 0.5)),
-      plate: {
-        lift: 20 * easeIO(seg(t, D1 + 0.1, D2), 1.6, 1.4) + 55 * easeIO(seg(t, D2, D3 + 0.9), 1.2, 2),
-        tilt: Math.PI * 1.02 * easeIO(seg(t, D2 - 0.1, D3 + 1.0), 2, 2.4),
-        roll: 0.22 * easeIO(seg(t, D2, D3 + 1), 2, 2),
-      },
+      plate: lidAt(t, D1, D2, D3),
       pop: easeIO(seg(t, D1 - 0.1, D1 + 1.3), 1.2, 2),
-      steam: Math.max(0.2 * seg(t, T.first, T.hottestEnd), easeIO(seg(t, D0 + 0.5, D1), 1.4, 1.4)),
+      steam:
+        t < D1
+          ? Math.max(0.2 * seg(t, T.first, T.hottestEnd), DROP_STEAM.flash * easeIO(seg(t, D0 + 0.5, D1), 1.4, 1.4))
+          : DROP_STEAM.flash + (DROP_STEAM.over - DROP_STEAM.flash) * seg(t, D2 - 0.4, D2 + 0.6) + (DROP_STEAM.hall - DROP_STEAM.over) * seg(t, D3, D3 + 1.5) +
+            0.3 * Math.exp(-Math.max(0, t - (D3 + LID_LAND)) / 0.5) * (t > D3 + LID_LAND ? 1 : 0),
       shake: t < T.drop ? 0.06 * seg(t, T.hottest, T.drop) : (0.25 + 0.8 * kickP) * (1 - 0.6 * seg(t, D3, D5)),
-      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : 1.8,
+      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : 1.8 + (DROP_SPARKS - 1.8) * seg(t, D0, D1),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);
     const cl = st.coreLight;
-    cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.2, 0.6));
+    cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.15, 0.45));
     const hot = cs.whiteHot ?? 0;
     cl.color.set(PC.heat).lerp(new THREE.Color(PC.heatWhite), hot);
     // after the hit the core is the room's key light (the tubes have browned out): warm white, throbbing on the kicks
     const fade = t >= D5 ? 0 : t > D3 ? 1 - 0.75 * seg(t, D3, D5) : 1;
     cl.intensity = fade * (0.25 * Math.min(3, power) + CORE_KEY * hot) * (1 + 0.35 * kickP * hot);
     const ul = st.upLight;
-    ul.position.copy(core.group.localToWorld(core.anchor('top').clone())).add(V(0, 0.12, 0.15));
+    ul.position.copy(core.group.localToWorld(core.anchor('plate').clone())).add(V(0, 0.02, 0.08));
     ul.intensity = fade * UP_KEY * hot * seg(t, D1 - 0.3, D1 + 0.5) * (1 + 0.3 * kickP);
 
     timer.pose(t - T.stop);
@@ -526,7 +577,8 @@ const section: CinemaSection = {
         // the wall clock over UNIT 4, at night: a slow tilt down from it toward the desk
         const ck = room.anchor('clock');
         const k = easeIO(u, 1.4, 1.8);
-        const a = fit(ck, V(0.1, -0.12, 1), P ? 0.55 : 0.9, P ? 0.9 : 0.5, 30, A, 0);
+        // 9:16: the clock over UNIT 4, both whole, with the dark wall above them for the printout strip (lyrics())
+        const a = P ? fit(lerpV(ck, room.anchor('unit4'), S0_P_MID), V(0.1, -0.12, 1), 0.6, S0_P_H, 30, A, 0) : fit(ck, V(0.1, -0.12, 1), 0.9, 0.5, 30, A, 0);
         pos = a.pos.clone().add(V(0.05 * k, -0.06 * k, -0.1 * k));
         tgt = a.target.clone().add(V(0, -0.05 * k, 0));
         fov = 30;
@@ -732,15 +784,16 @@ const section: CinemaSection = {
         break;
       }
       case 'D3': {
-        // the plate turns over: low and close, looking up at it against the white core and the steam
-        const pl = coreW(core.anchor('plate'));
-        const lift = (cs.plate?.lift ?? 0) * CORE_AT.scale;
+        // the plate thrown up and turning over, seen as what it is: the cutaway MODEL's plate, over the white-hot model
+        // on its plinth (the plinth's top edge stays in frame for scale); low, a slow tilt up with the plate, which
+        // reads as a silhouette lit from below against the dark board top and ceiling
+        const cc = coreW(core.anchor('center'));
         const k = easeIO(u, 1.3, 2);
-        tgt = pl.clone().add(V(0, lift * 0.85, 0));
-        // 9:16 is narrow: stand further back and nearer the axis so the whole lid (≈0.9 m across) stays in frame
-        pos = P ? pl.clone().add(V(0.12 - 0.05 * k, -0.4 + 0.08 * k, 1.95 + 0.3 * k)) : pl.clone().add(V(0.38 - 0.12 * k, -0.3 + 0.06 * k, 1.05 + 0.3 * k));
-        fov = P ? 52 : 40;
-        aperture = 0.004;
+        const o = P ? OVER_CAM.p : OVER_CAM.l;
+        tgt = cc.clone().add(V(0, o.up[0] + (o.up[1] - o.up[0]) * k, 0));
+        pos = cc.clone().add(V(o.off[0], o.up[0] + o.off[1], o.off[2] * (1 - 0.05 * k)));
+        fov = o.fov;
+        aperture = 0.003;
         jolt = 0.004 + 0.012 * kickP;
         break;
       }
@@ -753,7 +806,7 @@ const section: CinemaSection = {
         tgt = f.target.clone();
         fov = f.fov;
         aperture = 0.006;
-        jolt = 0.003 + 0.006 * kickP * (1 - k);
+        jolt = 0.003 + 0.006 * kickP * (1 - k) + 0.01 * springKick(t, D3 + LID_LAND, 6, 0.3);
         break;
       }
     }
@@ -868,6 +921,8 @@ const section: CinemaSection = {
     if (!st) return { ...ROOM_LOOK };
     const sh = shotAt(st.T, t).s;
     if (sh === 'S11') return { ...MANUAL, place: 'low' };
+    // S0 in 9:16: the strip on the dark wall above the clock (low, it would sit on UNIT 4's big letters)
+    if (sh === 'S0' && ctx.cin.portrait) return { ...ROOM_LOOK, place: 'high' };
     // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it
     if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { font: 'display', theme: 'fire', scale: 1.7 } } };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
