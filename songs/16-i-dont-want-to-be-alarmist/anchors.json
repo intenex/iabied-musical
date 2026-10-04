@@ -1,11 +1,11 @@
 {
- "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (songs/16-i-dont-want-to-be-alarmist/work/stems/*/vocals.wav). null keeps the model's time.",
+ "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (songs/16-i-dont-want-to-be-alarmist/work/stems/*/vocals.wav). null keeps the model's time. Times are on take1.m4a (Suno's file), which runs 0.064 s earlier than the playback-recorded mp3 these were first read from; every anchor was shifted by −0.064.",
  "lines": [
   {
    "section": "intro",
    "text": "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all.",
    "words": [
-    3.0,
+    2.936,
     null,
     null,
     null,
@@ -35,7 +35,7 @@
    "words": [
     null,
     null,
-    202.88,
+    202.816,
     null,
     null
    ],
@@ -46,7 +46,7 @@
    "text": "I don't want to be alarmist",
    "nth": 0,
    "words": [
-    42.1,
+    42.036,
     null,
     null,
     null,
@@ -60,7 +60,7 @@
    "text": "I don't want to be alarmist",
    "nth": 0,
    "words": [
-    87.26,
+    87.196,
     null,
     null,
     null,
@@ -68,6 +68,62 @@
     null
    ],
    "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB)."
+  },
+  {
+   "section": "ch1",
+   "text": "I don't want to be alarmist",
+   "nth": 1,
+   "words": [
+    56.38,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "On the m4a CTC put this 'I' at 56.66; the stem dips at 56.20-56.30 (-29 dB) and the voice rises at 56.38 (-23, then -17 dB); the mp3 alignment had it at 56.46 after the shift."
+  },
+  {
+   "section": "final",
+   "text": "I don't wanna be alarmin'",
+   "nth": 0,
+   "words": [
+    174.4,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'I' at 174.66; the stem is silent (< -70 dB) until 174.35 and the voice starts at 174.40 (-39, then -21 dB)."
+  },
+  {
+   "section": "final",
+   "text": "I don't wanna be alarmin'",
+   "nth": 1,
+   "words": [
+    188.76,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'I' at 189.02 inside a sustained phrase; the only rise in the stem is at 188.75 (-17 dB, from -20), where the mp3 alignment also had it (188.80 after the shift)."
+  },
+  {
+   "section": "final",
+   "text": "So I'll whisper that the house is on fire",
+   "words": [
+    195.82,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'So' was interpolated at 195.62, inside the gap after 'absurd' (< -63 dB to 195.65); the voice rises at 195.80-195.85 (-40, -32 dB)."
   }
  ]
 }

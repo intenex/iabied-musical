@@ -3,10 +3,12 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
 /**
  * "I Don't Want to Be Alarmist" (No. 16) — score matched to take 1 (3:54.6),
  * cheerful 1920s ragtime swing at about 132.9 BPM (multi-lag onset
- * autocorrelation, the same in every section; the Style asked 132). The take
- * is an mp3 recorded from playback, so it carries no Suno line stamps: every
- * line start below comes from a Whisper pass over the separated vocal stem
- * (songs/16-…/work/asr-raw.json); tools/align refines every word. The take
+ * autocorrelation, the same in every section; the Style asked 132). Line
+ * starts came first from a Whisper pass over the vocal stem of an mp3 recorded
+ * from playback (songs/16-…/work/asr-raw.json); the user then sent Suno's m4a
+ * (take1.m4a, the canonical take, 0.064 s earlier than the mp3), whose
+ * embedded line stamps agree with every section start here within ~0.3 s.
+ * tools/align refines every word on the m4a. The take
  * sings `songs/16-i-dont-want-to-be-alarmist/lyrics.md` as written, except the
  * final chorus, which the crooner sings loose ("I don't wanna be alarmin'",
  * "Wouldn't wanna make a scene / sound absurd"): the take wins. "led" (spelled
