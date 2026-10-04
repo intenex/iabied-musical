@@ -61,7 +61,8 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 09 | could-a-superintelligence-do-that | `quiz-3d` → `songs/quiz` | released r1 (2026-10-03); build log in [`docs/progress/09-could-a-superintelligence-do-that.md`](progress/09-could-a-superintelligence-do-that.md) |
 | 10 | sixteen-hours | `sixteen-3d` | **released r1** 2026-10-03 (HLS `sixteen-hours/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/10-sixteen-hours.md`](progress/10-sixteen-hours.md) |
 | 11 | sable-mini | `mini-3d` | **released r1** 2026-10-03 (HLS `sable-mini/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/11-sable-mini.md`](progress/11-sable-mini.md) |
-| 12–13 | the-world-doesnt-end-when-you-die, first-try | `world-3d`, `try-3d` | No. 12 in build (A and B done; C, D, E first passes); No. 13 scaffolded and briefed (two beat-grid warps to fix first). See [`docs/progress/PIPELINE.md`](progress/PIPELINE.md) |
+| 12 | the-world-doesnt-end-when-you-die | `world-3d` | **Released r1** 2026-10-03 17:00 (HLS `iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/world/EDIT.md` › Open for r2 |
+| 13 | first-try | `try-3d` | In build: A and B done; C (v2), D (v3), E (br + final) wrapped with notes at the usage limit. Beat grid fixed. See [`docs/progress/13-first-try.md`](progress/13-first-try.md) |
 | 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
 
