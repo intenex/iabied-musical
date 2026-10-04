@@ -57,6 +57,12 @@ const ROW_B_DROP = 1.89;
 /** the 257th sort's rocking on the rim (rad) and its period (s: two beats at 165 BPM) */
 const TEETER = 0.22;
 const TEETER_PERIOD = 0.727;
+/** 9:16 odometer shots: how far left of its face the camera stands (x of the view direction; 0 = face on) */
+const ODO_P_SIDE = -0.6;
+/** 9:16 S8 close shots (the skip, the way out): the lyric band's share, deep enough that the band sits on paper */
+const S8_LOW_P = 0.42;
+/** …and where its lyric block's baseline sits (share of the frame height from the top; 'low' is 0.83) */
+const S8_LYRIC_P = 0.72;
 /** the brass odometer on the desk, left of the pad (its window faces the reader) */
 const ODO_AT = { x: -25.4, y: -6.4 };
 /** the odometer's front face (y) and the heights of its window and of its middle (page cm; the desk is z = -PAGE.padT) */
@@ -524,8 +530,11 @@ const section: CinemaSection = {
 
   lyrics: (ctx) => {
     const st = ST.get(ctx);
-    const dark = st ? darkAt(st.T, ctx.clock.t, ctx.cin.portrait) : false;
-    return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+    const P = ctx.cin.portrait;
+    const dark = st ? darkAt(st.T, ctx.clock.t, P) : false;
+    // 9:16 S8 close shots: the page ends under the box, so the line sits higher, on the paper
+    const high = !!st && P && shotAt(st.T, ctx.clock.t).s === 'S8' && ctx.clock.t < st.T.outsideEnd + 0.15;
+    return { ...(dark ? SPACE : VOICES), place: high ? S8_LYRIC_P : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
 export default section;
@@ -543,7 +552,8 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   const corner = (k = 0) => frame(cin, [TRAY.x - tray.gridW / 2 + 1.2, TRAY.y + tray.y0 + 0.2, 0.7], 6.4 - k, 3.4 - k * 0.5, [0.3, -0.8, 0.5], { fovL: 30, fovP: 40, low: L });
   const odoWhole = (k = 0) =>
     P
-      ? frame(cin, [ODO_AT.x + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], 16.8 - 0.6 * k, 9, [0.04 - 0.03 * k, -1, 0.62], { fovP: 44, low: 0.06 })
+      ? // 9:16: from the front-left, so the lit notebook page fills the frame behind the instrument
+        frame(cin, [ODO_AT.x - 0.5 + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], 16.6 - 0.6 * k, 9, [ODO_P_SIDE + 0.04 * k, -1, 0.55], { fovP: 44, low: 0.06 })
       : frame(cin, [ODO_AT.x + 0.4 * k, ODO_FACE_Y, ODO_MID_Z - 0.2 * k], 19.5 - 1.6 * k, 7.2 - 0.6 * k, [0.05 - 0.04 * k, -1, 0.4 - 0.05 * k], { fovL: 30, low: L });
   if (sh === 'S1') {
     if (ft < T.twoEighty - 0.04) {
@@ -629,18 +639,24 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (ft < T.hacked - 0.04) {
     // cut close: the right side of the box, the skip in the pen line, the point of light at it, the note
-    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35, 0.1], (P ? 6.6 : 5.4) - q, 3.3 - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: L });
+    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35, 0.1], (P ? 6.6 : 5.4) - q, 3.3 - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
     return { v: drift(k(0), k(0.6), T.l8, T.hacked), ap: 0.1 };
   }
   if (ft < T.outsideEnd + 0.15) {
     // cut: out through the skip, the blue line running to the red line
-    const a = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
-    const b = frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
+    const a = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
+    const b = frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
     return { v: drift(a, b, T.hacked, T.outsideEnd), ap: 0.1 };
   }
   // cut wide for the tail: everything on the page, the line down the middle; a slow pull back
-  const a = frame(cin, [-6.0, -3.2, 0.5], 33, 24, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
-  const b = frame(cin, [-6.5, -2.8, 0.5], 37, 27, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
+  // (9:16: steeper, the line up the middle of the frame, the BEFORE half's story left of it and the rules right)
+  if (P) {
+    const pa = frame(cin, [-0.8, -2.6, 0.5], 24, 30, [0.02, -0.5, 0.87], { fovP: 52, low: 0.12 });
+    const pb = frame(cin, [-1.0, -2.4, 0.5], 26.5, 33, [0.02, -0.5, 0.87], { fovP: 52, low: 0.12 });
+    return { v: drift(pa, pb, T.outsideEnd + 0.15, T.end), ap: 0.05 };
+  }
+  const a = frame(cin, [-6.0, -3.2, 0.5], 33, 24, [0.04, -0.55, 0.84], { fovL: 34, low: L });
+  const b = frame(cin, [-6.5, -2.8, 0.5], 37, 27, [0.04, -0.55, 0.84], { fovL: 34, low: L });
   return { v: drift(a, b, T.outsideEnd + 0.15, T.end), ap: 0.05 };
 }
 
