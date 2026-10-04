@@ -16,7 +16,8 @@ import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
-import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, HOOK_BASIS, OFF_LEVER } from './v3-hand.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
+import { SHARED } from '../copy.ts';
 import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
 
@@ -53,6 +54,10 @@ import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** debug views (?pcedbg=1): side-on cameras for contact checks */
 const DBG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('pcedbg');
+/** framing trials (?pcecam=px,py,pz,ax,ay,az,fov): replaces S7A_CAM / S7B_CAM (whichever shot the frame is in) */
+const CAMQ = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('pcecam')?.split(',').map(Number) : undefined;
+const camTrial = (D: { pos: THREE.Vector3; aim: THREE.Vector3; fov: number }) =>
+  CAMQ && CAMQ.length >= 7 ? { pos: V(CAMQ[0], CAMQ[1], CAMQ[2]), aim: V(CAMQ[3], CAMQ[4], CAMQ[5]), fov: CAMQ[6] } : D;
 
 // ---------------------------------------------------------------- tweakables (seconds, metres; room = world)
 /** the emergency lamps strike this long after the section starts (black before: the drop ended in the dark) */
@@ -85,17 +90,40 @@ const LEVER_K = 4;
 const HOVER = 0.026;
 /** …and the least clearance any part of the hand keeps over every knob (m) */
 const HOVER_CLEAR = 0.004;
-/** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect */
+/** S7a: the hand turned about the desk normal (rad, + = fingers toward the left): it reaches in from the right */
+const HAND_YAW = 0.35;
+/** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect.
+ *  S7a looks down on the row of brake-rod levers from the operator's side: BRAKE ROD POSITIONS over them, their
+ *  engraved plate (BRAKE RODS · RAISE / LOWER) in front, the hand reaching in from the right; the lyric below the plate */
 const S7A_CAM = {
-  l: { pos: V(-0.4, 0.13, 0.17), aim: V(0.04, 0.035, 0.0), fov: 38 },
-  p: { pos: V(-0.34, 0.15, 0.2), aim: V(0.03, 0.06, 0.0), fov: 50 },
+  l: { pos: V(-0.1, 0.48, 0.74), aim: V(-0.04, -0.07, 0.1), fov: 36 },
+  p: { pos: V(-0.08, 0.5, 0.78), aim: V(-0.05, -0.08, 0.1), fov: 48 },
 };
+/** S7b is one held frame, low on the operator's left: the OFF lever and its plate in the lower middle, the hand coming
+ *  in from the operator (bottom right), the AI twin's lamps, WORSE tiles and CAN tiles above, the REACTOR's CAN'T
+ *  tiles at the left (they stay lit), the lyric on the dark desk front below the plate */
 const S7B_CAM = {
-  l: { pos: V(0.58, 0.36, 0.88), aim: V(0.28, 0.25, -0.08), fov: 38 },
-  p: { pos: V(0.38, 0.38, 1.17), aim: V(0.2, 0.32, -0.08), fov: 50 },
+  l: { pos: V(-0.52, -0.02, 0.92), aim: V(0.28, 0.1, -0.04), fov: 48 },
+  p: { pos: V(-0.85, -0.067, 0.812), aim: V(0.3, 0.133, -0.038), fov: 50 },
 };
-/** S7b: the hand arrives on the OFF handle this long before "Shut"; the throw runs "Shut" → "down" (see roomState) */
-const HOOK_ARRIVE = 0.06;
+/** S7b: focus on the lever's pivot (the hand, the handle and the plate sharp; the panels soft), at this aperture */
+const AP_OFF = 0.0018;
+/** S7b: the hand arrives on the OFF handle this long before "Shut" (and closes round it); the throw starts THROW_LEAD
+ *  before "Shut" and is home just before "down"; the AI dies ON "down", cooling over AI_DIE (lamps, tiles, back-light) */
+const HOOK_ARRIVE = 0.12;
+const THROW_LEAD = 0.02;
+const AI_DIE = 0.1;
+/** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
+ *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
+const ARM_A = V(0.5, -0.35, 0.8);
+const ARM_B = V(0.42, -0.5, 0.76);
+const ARM_FOLLOW = 0.35;
+/** S7b: the hand comes in along the arm from this far out (m) */
+const HOOK_FROM = 0.5;
+/** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
+const FILL_A = { colour: 0xdfe6ff, level: 0.025, at: V(0.0, 0.3, 0.2) };
+/** S7b: the AI twin's glowing face as a soft area light (on the desk, the lever and the hand); it dies with the AI */
+const AI_GLOW = { colour: 0xa9bcff, level: 0.6, w: 0.78, h: 0.95 };
 /** …it comes down onto the handle from HOOK_ABOVE (m) over its last HOOK_SEAT s, then the fingers close */
 const HOOK_ABOVE = 0.012;
 const HOOK_SEAT = 0.14;
@@ -132,6 +160,8 @@ interface St {
   hookPose: HandPose;
   /** helpers for the contact QA: the OFF handle's frame */
   handleObj: THREE.Object3D;
+  /** S7b: the AI twin's face as an area light */
+  glow: THREE.RectAreaLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -170,9 +200,9 @@ function roomState(t: number, T: V3Times, ft: number): RoomState {
     const n = hash(Math.floor(t * 14) * 3.1 + k * 7.7);
     return 1 - strange * (n > 0.72 ? 0.85 : n > 0.5 ? 0.35 : 0);
   };
-  // OFF: the lever goes down between "Shut" and "down"; the AI dies as it passes halfway
-  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
-  const dead = 1 - seg(offP, 0.45, 0.7);
+  // OFF: the lever goes down on "Shut"; the AI dies on "down"
+  const offP = offThrow(t, T);
+  const dead = 1 - aiDead(t, T);
   const cur = curseTimes(T);
   const aiPow = (t < T.l4 ? 0 : clamp01((t - T.l4) / POWER_RISE) * (0.75 + 0.25 * flickerOn(t, T.l4, 3))) * dead;
   return {
@@ -204,15 +234,19 @@ function roomState(t: number, T: V3Times, ft: number): RoomState {
   } as RoomState;
 }
 
+/** OFF's throw (0 up … 1 down): starts on "Shut", home just before "down" */
+const offThrow = (t: number, T: V3Times) => minJerk(seg(t, T.shut - THROW_LEAD, T.down - 0.02));
+/** the AI's death (0 alive … 1 dark): on "down" */
+const aiDead = (t: number, T: V3Times) => seg(t, T.down - 0.02, T.down - 0.02 + AI_DIE);
+
 /** the grown mind in the window (pure in t): small when the shutter rises, it surges on "grown"; it stutters from
- *  "acting"; it dies when OFF passes halfway */
+ *  "acting"; it dies with the AI on "down" */
 function specState(t: number, T: V3Times) {
-  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
   return {
     grow: 0.2 + 0.22 * seg(t, T.l17, T.grown) + 0.58 * minJerk(seg(t, T.grown - 0.12, T.grown + GROW_DUR)),
     glow: seg(t, T.l17 - 0.25, T.l17 + 0.35),
     strange: seg(t, T.acting - 0.12, T.acting + 0.12) * (t < T.shut ? 1 : 0),
-    dead: seg(offP, 0.45, 0.7),
+    dead: aiDead(t, T),
   };
 }
 
@@ -228,20 +262,21 @@ function poseHand(st: St, t: number, sh: ShotId) {
     // over brake-rod lever LEVER_K: fingers up the slope (toward the panel), palm down; in, hover, then away
     const knob = room.anchor(`leverTip${LEVER_K}`);
     const R = new THREE.Matrix4().makeBasis(V(0, 0, 0).copy(V(0, n.z, -n.y)).normalize(), n.clone(), V(1, 0, 0));
-    const q = new THREE.Quaternion().setFromRotationMatrix(R);
+    // turned HAND_YAW about the desk normal: the operator stands to the right and reaches across with the right hand
+    const q = new THREE.Quaternion().setFromAxisAngle(n, HAND_YAW).multiply(new THREE.Quaternion().setFromRotationMatrix(R));
     const inU = minJerk(seg(t, T.l20 - 0.05, T.brake - 0.05));
     const outU = minJerk(seg(t, T.out - 0.05, T.out + 0.45));
     const curl = seg(t, T.brake - 0.1, T.rods + 0.15) * (1 - seg(t, T.out - 0.08, T.out + 0.1));
     const P = mixPose(mixPose(POSES.open, POSES.hover, inU), POSES.hook, curl * 0.35);
-    hand.pose(P, new THREE.Matrix4());
+    hand.pose(P, new THREE.Matrix4(), ARM_A);
     const tip = hand.tipLocal(1).applyQuaternion(q);
     // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator, leaving up
     const goal = knob.clone().add(V(0, HOVER, 0.004));
-    const from = goal.clone().add(V(0.05, 0.05, 0.32));
+    const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), 0.42).add(V(0, 0.06, 0));
     const away = goal.clone().addScaledVector(n, 0.14).add(V(0.04, 0, 0.2));
     const p = from.clone().lerp(goal, inU).lerp(away, outU).sub(tip);
     const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
-    hand.pose(P, M);
+    hand.pose(P, M, ARM_A);
     // the hover is set by the middle fingertip, but the curled ring finger hangs lower: lift the whole hand until its
     // lowest part (any collision sphere) clears every knob by HOVER_CLEAR (contact QA, 2026-10-04)
     const boxes = leverBoxes(room);
@@ -251,24 +286,31 @@ function poseHand(st: St, t: number, sh: ShotId) {
       if (clear >= HOVER_CLEAR) break;
       p.y += HOVER_CLEAR - clear + 0.0002;
       M.compose(p, q, new THREE.Vector3(1, 1, 1));
-      hand.pose(P, M);
+      hand.pose(P, M, ARM_A);
     }
+    hand.fill(knob.clone().add(FILL_A.at), FILL_A.colour, FILL_A.level);
     contactCheck('v3 levers', t, () => hand.spheres(), () => leverBoxes(room), { tol: 0.0005 });
     return;
   }
-  // S7b: the hook on OFF, riding the lever as it is thrown
-  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
+  // S7b: the hand comes in along the arm, open, to just over the OFF handle, settles onto it, closes round it (only
+  // once seated, so no finger sweeps through the handle), then rides the lever as it is thrown
+  const offP = offThrow(t, T);
   const deskPt = room.deskPoint(RM.at.curses, 0.5, 0);
   const L = leverMatrix(deskPt, n, offP);
   const arrive = T.shut - HOOK_ARRIVE;
-  // approach (lever frame), open-handed: from up and back toward the operator to just over the handle, then down
-  // onto it; only once seated do the fingers close round it (so no finger sweeps through the handle on the way)
-  const u = minJerk(seg(t, T.out + 0.45, arrive - HOOK_SEAT));
+  const u = minJerk(seg(t, T.out + 0.4, arrive - HOOK_SEAT));
   const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
-  const off3 = st.hook.clone().add(V(0.02, 0.1, 0.22).multiplyScalar(1 - u)).add(V(0, HOOK_ABOVE * (1 - down), 0));
   const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
-  const M = L.clone().multiply(new THREE.Matrix4().makeTranslation(off3.x, off3.y, off3.z)).multiply(HOOK_BASIS);
-  hand.pose(P, M);
+  const seat = L.clone().multiply(new THREE.Matrix4().makeTranslation(st.hook.x, st.hook.y + HOOK_ABOVE * (1 - down), st.hook.z)).multiply(HOOK_BASIS);
+  const armB = ARM_B.clone().normalize();
+  // the way in: from the operator's side along the arm, but level or a little above the handle (never from below:
+  // the open fingers would sweep through it), then down onto it
+  const way = V(armB.x, Math.max(armB.y, 0) + 0.12, armB.z).multiplyScalar(HOOK_FROM * (1 - u));
+  const M = new THREE.Matrix4().makeTranslation(way.x, way.y, way.z).multiply(seat);
+  // the forearm: from the operator, following the lever's tilt by ARM_FOLLOW (the wrist bends for the rest)
+  const back = V(-1, 0, 0).transformDirection(seat);
+  const arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
+  hand.pose(P, M, arm);
   st.handleObj.matrix.copy(L);
   st.handleObj.matrixWorldNeedsUpdate = true;
   const H = OFF_LEVER.handle;
@@ -422,17 +464,17 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       // along the row of brake-rod levers from the left: the hand comes in from the operator's side, hovers over one
       // knob as if to pull it, and goes away
       const k = room.anchor(`leverTip${LEVER_K}`);
-      const D = S7A_CAM[P ? 'p' : 'l'];
+      const D = camTrial(S7A_CAM[P ? 'p' : 'l']);
       const drift = minJerk(seg(t, sh.a, sh.b));
       return { pos: k.clone().add(D.pos).add(V(0.03 * drift, 0, 0)), target: k.clone().add(D.aim), fov: D.fov, aperture: AP_MACRO * 1.5 };
     }
     case 'S7b': {
-      // OFF from the left along the desk: the lever in front, the REACTOR panel above it, the AI twin's blue beyond;
-      // the hand hooks the lever and pulls; the blue goes out
+      // one held frame (S7B_CAM): the hand comes in, hooks OFF, throws it on "Shut"; the AI goes dark on "down"
       const off = room.anchor('offAxis');
-      const D = S7B_CAM[P ? 'p' : 'l'];
-      const v = { pos: off.clone().add(D.pos), target: off.clone().add(D.aim), fov: D.fov, aperture: AP_MACRO * 1.2 };
-      return handheld(v, t, 0.0015 + 0.004 * springKick(t, T.down, 5, 0.4), 6);
+      const D = camTrial(S7B_CAM[P ? 'p' : 'l']);
+      const pos = off.clone().add(D.pos);
+      const v = { pos, target: off.clone().add(D.aim), fov: D.fov, aperture: AP_OFF, focus: pos.distanceTo(off) };
+      return handheld(v, t, 0.001 + 0.003 * springKick(t, T.down, 5, 0.4), 6);
     }
   }
   return fr(room, cin, 'wide');
@@ -464,13 +506,24 @@ const section: CinemaSection = {
     ctx.group.add(plans.group);
     const hand = await PcHand.create(ctx.cin);
     ctx.group.add(hand.group);
+    // the OFF switch's legend, big enough to read in the hand shot (over A's small plate)
+    const legend = offPlate(SHARED.room.off, V3.off.power);
+    legend.position.copy(room.deskPoint(RM.at.curses, OFF_PLATE.s, OFF_PLATE.lift));
+    legend.quaternion.setFromRotationMatrix(deskBasis(dn));
+    ctx.group.add(legend);
     const handleObj = new THREE.Object3D();
     handleObj.matrixAutoUpdate = false;
     ctx.group.add(handleObj);
     // my own heroes take the room's light (A's adopt: env reflection scaled with the hall, shadows)
-    for (const o of [spec.group, slips.group, plans.group, hand.group]) room.adopt(o);
+    for (const o of [spec.group, slips.group, plans.group, hand.group, legend]) room.adopt(o);
     const hk = solveHook(POSES.hook);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, handleObj });
+    const glow = new THREE.RectAreaLight(AI_GLOW.colour, 0, AI_GLOW.w, AI_GLOW.h);
+    // the AI twin in place (its anchor follows the slide state, which isn't set yet): x at rest, centred on its face
+    const aiC = V(RM.at.cursesAI, RM.board.faceY1 + 0.02 - 0.55, 0.16);
+    glow.position.copy(aiC);
+    glow.lookAt(aiC.x, aiC.y, 1);
+    ctx.group.add(glow);
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, handleObj, glow });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
@@ -500,6 +553,7 @@ const section: CinemaSection = {
     st.plans.group.visible = sh === 'S5b' || sh === 'S5a' || sh === 'S6a';
     if (st.plans.group.visible) st.plans.update(t, T);
     poseHand(st, t, sh);
+    st.glow.intensity = sh === 'S7b' ? AI_GLOW.level * (s.ai?.power ?? 0) : 0;
     const v = camera(ctx, st, sub);
     cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     cin.scene.background = new THREE.Color(PC.night);
@@ -540,8 +594,9 @@ const section: CinemaSection = {
     const sh = st ? shotAt(st.T, t).s : 'S1';
     const P = ctx.cin.portrait;
     if (sh === 'S4b') return { ...MANUAL, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1 };
-    // the lamp close-ups: in the dark gap between the lit row and the next one down
-    if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1 };
+    // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
+    // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
+    if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1 };
   },
 };

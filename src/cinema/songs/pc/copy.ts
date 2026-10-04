@@ -493,6 +493,13 @@ export const V3 = {
     scale: 'SCALE: N.T.S.',
     sheet: (k: number) => `SHEET ${k} OF ?`,
     caption: 'IT DRAWS THE NEXT ONE',
+    /** under each dashed outline of an older machine drawn beside the new one, so the size reads */
+    forScale: 'FOR SCALE',
+    /** the dimension arrow from the older machine's height up to the new one's, per sheet */
+    dim: ['SMARTER', 'SMARTER STILL'],
+    /** the printed notes on every sheet (the last is `caption`) */
+    notesHead: 'NOTES',
+    notes: ['MORE ARMS.', 'A BIGGER BRAIN.'],
   },
   /**
    * S6 SPECIMEN (224.7–230.4: "Nobody built it piece by piece. It was grown, billions of numbers
@@ -521,6 +528,8 @@ export const V3 = {
     /** the callout on the organism while it stutters, and its answer on "don't" */
     strange: 'ACTING STRANGE',
     rule: 'SHUT IT DOWN',
+    /** S7b: the small engraved line on the OFF switch's escutcheon, over the big OFF (SHARED.room.off): what it switches */
+    power: 'AI · MAIN POWER',
   },
 };
 

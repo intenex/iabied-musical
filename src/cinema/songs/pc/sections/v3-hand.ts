@@ -2,19 +2,51 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { NBONES, boneFrames, boneOf, buildHandGeometry, clonePose, handField, restPose, skinMaterial, ANATOMY, type HandPose } from '../../../heroes/ay-hand.ts';
 import type { Sphere } from '../../../kit/contact.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mkCanvas, mkTexture, drawPlate, h2 } from './e-art.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { PC } from '../palette.ts';
 
 /**
  * THE OPERATOR'S HAND (builder E, v3 S7: "don't pull the brake rods out. Shut it down."). No. 02's anatomical
- * hand (heroes/ay-hand.ts: meshed once, skinned, posed per sub-frame from bone frames) in a white shirt cuff, in
- * metres (A's room). It hovers over the brake-rod levers without taking one, then hooks the OFF lever and pulls it.
+ * hand (heroes/ay-hand.ts: meshed once, skinned, posed per sub-frame from bone frames), a white shirt cuff under a
+ * dark work-jacket sleeve that follows the forearm bone (so the wrist can bend), in metres (A's room). It hovers
+ * over the brake-rod levers without taking one, then hooks the OFF lever and pulls it.
  *
  *   const hand = await PcHand.create(cin);  ctx.group.add(hand.group)
- *   hand.pose(P, M)            P = a HandPose (POSES.* or mixPose), M = the wrist's world matrix (hand frame: fingers
- *                              +x, back of the hand +y, thumb −z; a right hand)
+ *   hand.pose(P, M, arm?)      P = a HandPose (POSES.* or mixPose), M = the wrist's world matrix (hand frame: fingers
+ *                              +x, back of the hand +y, thumb −z; a right hand); arm = the forearm's WORLD direction
+ *                              from the wrist toward the elbow (default: straight back along −x)
+ *   hand.fill(pos, colour, intensity)   the hand's own soft fill light (world position; 0 = off)
  *   hand.hide()
  *   hand.spheres() → Sphere[]  collision spheres (world, a hair inside the skin) for kit/contact's probe
- *   POSES, mixPose(a, b, k)
+ *   POSES, mixPose(a, b, k); offPlate(text, sub) → the OFF switch's engraved legend plate (desk frame)
  */
+
+/** the skin's albedo (natural, a little cool: the room's only light is the amber emergency lamps) */
+const SKIN = 0xc2a291;
+/** the jacket sleeve's length from the wrist (m): long enough that its end never shows in frame */
+const SLEEVE_LEN = 1.0;
+
+/** a soft cloth bump: fine weave plus a few slack folds round the arm near the cuff */
+let clothTex: THREE.Texture | null = null;
+function clothBump() {
+  if (clothTex) return clothTex;
+  const [cv, c] = mkCanvas(256, 256);
+  const img = c.createImageData(256, 256);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const weave = 0.5 + 0.18 * Math.sin(x * 1.9) * Math.sin(y * 1.9) + 0.12 * (h2(x, y) - 0.5);
+      const fold = 0.25 * Math.sin(y * 0.11 + 2 * Math.sin(x * 0.05)) * Math.max(0, 1 - y / 200);
+      const v = Math.max(0, Math.min(255, (weave + fold) * 255));
+      const i = (y * 256 + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+  c.putImageData(img, 0, 0);
+  clothTex = mkTexture(cv, false, true);
+  return clothTex;
+}
 
 export const POSES: Record<'open' | 'hover' | 'hook' | 'relaxed', HandPose> = (() => {
   const open = restPose();
@@ -73,11 +105,16 @@ export class PcHand {
   readonly mat: THREE.MeshPhysicalMaterial;
   private frames: THREE.Matrix4[] = boneFrames(POSES.open);
 
+  /** the cuff and jacket sleeve, riding the forearm bone (its +x runs from the wrist toward the elbow) */
+  readonly sleeve = new THREE.Group();
+  readonly light = new THREE.PointLight(0xffffff, 0, 2.2, 2);
+
   private constructor(cin: Cinema, geo: THREE.BufferGeometry) {
-    this.mat = skinMaterial({ color: 0xc89a7e });
+    // a natural skin albedo (not the warm studio default): under the amber emergency lamps it stays skin, not orange
+    this.mat = skinMaterial({ color: SKIN });
     this.mat.envMap = cin.envMap;
     this.mat.envMapIntensity = 0.04;
-    this.group.add(this.root);
+    this.group.add(this.root, this.light);
     this.root.matrixAutoUpdate = false;
     this.bones = Array.from({ length: NBONES }, () => {
       const b = new THREE.Bone();
@@ -92,23 +129,33 @@ export class PcHand {
     this.root.add(this.mesh);
     this.root.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
-    // the operator's shirt sleeve and cuff over the forearm (hand frame, metres)
-    const cotton = new THREE.MeshStandardMaterial({ color: 0x8f9ba3, roughness: 0.95 });
-    cotton.envMap = cin.envMap;
-    cotton.envMapIntensity = 0.03;
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.7, 32, 1, true), cotton);
-    sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = -0.08 - 0.35;
-    sleeve.scale.set(1, 1, 0.82);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
-    cuff.rotation.y = Math.PI / 2;
-    cuff.position.x = -0.08;
-    cuff.scale.set(1, 0.82, 1);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
-    band.rotation.z = Math.PI / 2;
-    band.position.x = -0.1;
-    band.scale.set(1, 1, 0.84);
-    this.root.add(sleeve, cuff, band);
+    // the operator's sleeve, in the forearm bone's frame (x toward the elbow, y the back of the arm, z across): the
+    // forearm itself is ≈ 6 cm across × 4 cm deep at the wrist and ends at x 0.11 under the cuff
+    this.sleeve.matrixAutoUpdate = false;
+    this.root.add(this.sleeve);
+    const tube = (x0: number, x1: number, r0: number, r1: number, flat: number) => {
+      const g = new THREE.CylinderGeometry(r1, r0, x1 - x0, 40, 6, true);
+      g.rotateZ(-Math.PI / 2);
+      g.translate((x0 + x1) / 2, 0, 0);
+      g.scale(1, flat, 1);
+      return g;
+    };
+    const lip = (x: number, r: number, tubeR: number, flat: number) => {
+      const g = new THREE.TorusGeometry(r, tubeR, 10, 48);
+      g.rotateY(Math.PI / 2);
+      g.translate(x, 0, 0);
+      g.scale(1, flat, 1);
+      return g;
+    };
+    const shirt = new THREE.MeshStandardMaterial({ color: 0xd6d2c8, roughness: 0.92, side: THREE.DoubleSide, bumpMap: clothBump(), bumpScale: 0.6 });
+    const wool = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.88, side: THREE.DoubleSide, bumpMap: clothBump(), bumpScale: 1.2 });
+    for (const m of [shirt, wool]) {
+      m.envMap = cin.envMap;
+      m.envMapIntensity = 0.03;
+    }
+    // the shirt cuff (its buttoned band), then the jacket sleeve over it, widening toward the elbow
+    this.sleeve.add(new THREE.Mesh(tube(0.062, 0.108, 0.036, 0.037, 0.8), shirt), new THREE.Mesh(lip(0.062, 0.036, 0.0025, 0.8), shirt));
+    this.sleeve.add(new THREE.Mesh(tube(0.098, SLEEVE_LEN, 0.044, 0.056, 0.84), wool), new THREE.Mesh(lip(0.098, 0.044, 0.0035, 0.84), wool));
     this.group.visible = false;
   }
 
@@ -118,13 +165,29 @@ export class PcHand {
 
   hide() {
     this.group.visible = false;
+    this.light.intensity = 0;
   }
 
-  pose(P: HandPose, M: THREE.Matrix4) {
+  /** the hand's own soft fill (world position): the skin reads as skin, not as the amber emergency light's colour */
+  fill(pos: THREE.Vector3, colour: THREE.ColorRepresentation, intensity: number) {
+    this.light.position.copy(pos);
+    this.light.color.set(colour);
+    this.light.intensity = intensity;
+  }
+
+  pose(P: HandPose, M: THREE.Matrix4, arm?: THREE.Vector3) {
     this.group.visible = true;
     this.root.matrix.copy(M);
     this.root.matrixWorldNeedsUpdate = true;
+    if (arm) {
+      // the forearm's world direction → the hand frame (the wrist bends; the skin follows the forearm bone)
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(M)).invert();
+      const a = arm.clone().normalize().applyQuaternion(q);
+      P = { ...P, armDir: [a.x, a.y, a.z] };
+    }
     this.frames = boneFrames(P);
+    this.sleeve.matrix.copy(this.frames[0]);
+    this.sleeve.matrixWorldNeedsUpdate = true;
     this.bones.forEach((b, i) => {
       b.matrix.copy(this.frames[i]);
       b.matrixWorldNeedsUpdate = true;
@@ -318,4 +381,81 @@ export function solveHook(base: HandPose, gap = 0.0008) {
     root.y += 0.001;
   }
   return { pose: P, root };
+}
+
+// ---------------------------------------------------------------- the OFF switch's legend plate (S7b)
+/** the escutcheon in front of the OFF lever (m): it lies on the desk over A's small OFF plate, big enough to read in
+ *  the hand shot; s = where its centre sits down the desk's slope (0 at the face, 1 at the front edge) */
+export const OFF_PLATE = { w: 0.24, h: 0.11, s: 0.83, lift: 0.0048 };
+
+/**
+ * An engraved Bakelite escutcheon: a small engraved line naming what the switch powers (`sub`), the big `word`
+ * (SHARED.room.off), and a chevron showing the throw (toward the operator). Lies in the DESK frame (deskBasis): put it
+ * at room.deskPoint(x, OFF_PLATE.s, OFF_PLATE.lift) with the desk's basis; its text reads up the slope.
+ */
+export function offPlate(word: string, sub: string) {
+  const ppm = 5000;
+  const W = Math.round(OFF_PLATE.w * ppm), H = Math.round(OFF_PLATE.h * ppm);
+  const [cv, c] = mkCanvas(W, H);
+  // the plate itself: lamination, bevel and screws (drawPlate with no words), then the engraved words
+  drawPlate(c, ' ', 0, 0, W, H, { id: 'pc/v3/off-plate-bg', screws: false });
+  const screw = (x: number, y: number) => {
+    const r = H * 0.045;
+    const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, '#d8d8d2');
+    g.addColorStop(1, '#55534e');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#2a2926';
+    c.lineWidth = r * 0.28;
+    const a = h2(x, y) * Math.PI;
+    c.beginPath();
+    c.moveTo(x - Math.cos(a) * r * 0.8, y - Math.sin(a) * r * 0.8);
+    c.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8);
+    c.stroke();
+  };
+  for (const [x, y] of [[H * 0.1, H * 0.1], [W - H * 0.1, H * 0.1], [H * 0.1, H * 0.9], [W - H * 0.1, H * 0.9]]) screw(x, y);
+  // engraved: the cut's shadow up-left inside the groove, then the white core
+  const engrave = (text: string, box: { x: number; y: number; w: number; h: number }, id: string, maxSize: number, tracking: number) => {
+    const fr = fitText(c, text, box, { id, family: 'Big Shoulders Display', weight: 800, maxSize, minSize: 8, upper: true, tracking, align: 'center', valign: 'middle', maxLines: 1, padding: box.h * 0.08 });
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.85)';
+    c.translate(-fr.size * 0.02, -fr.size * 0.02);
+    drawFitted(c, fr);
+    c.restore();
+    c.fillStyle = PC.label;
+    drawFitted(c, fr);
+  };
+  engrave(sub, { x: W * 0.12, y: H * 0.06, w: W * 0.76, h: H * 0.27 }, 'pc/v3/off-plate-sub', H * 0.19, 0.14);
+  c.fillStyle = 'rgba(236,232,220,0.5)';
+  c.fillRect(W * 0.12, H * 0.345, W * 0.76, Math.max(2, H * 0.008));
+  engrave(word, { x: W * 0.16, y: H * 0.37, w: W * 0.5, h: H * 0.58 }, 'pc/v3/off-plate-word', H * 0.48, 0.1);
+  // the chevron: pull toward you (the plate's bottom edge faces the operator)
+  const cx = W * 0.79, cy = H * 0.66, a = H * 0.13;
+  c.fillStyle = 'rgba(0,0,0,0.85)';
+  const chev = (dx: number, dy: number) => {
+    c.beginPath();
+    c.moveTo(cx - a + dx, cy - a * 0.55 + dy);
+    c.lineTo(cx + dx, cy + a * 0.55 + dy);
+    c.lineTo(cx + a + dx, cy - a * 0.55 + dy);
+    c.lineTo(cx + a * 0.72 + dx, cy - a * 0.8 + dy);
+    c.lineTo(cx + dx, cy + a * 0.05 + dy);
+    c.lineTo(cx - a * 0.72 + dx, cy - a * 0.8 + dy);
+    c.closePath();
+    c.fill();
+  };
+  chev(-H * 0.006, -H * 0.006);
+  c.fillStyle = PC.label;
+  chev(0, 0);
+  const tex = mkTexture(cv);
+  const face = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 });
+  const edge = new THREE.MeshPhysicalMaterial({ color: 0x15120f, roughness: 0.4, clearcoat: 0.4 });
+  const m = new THREE.Mesh(new RoundedBoxGeometry(OFF_PLATE.w, OFF_PLATE.h, 0.004, 2, 0.0015), [edge, edge, edge, edge, face, edge]);
+  // the box's +z face (the canvas) up along the desk normal, its +y (the text's up) up the slope
+  m.rotation.x = -Math.PI / 2;
+  const g = new THREE.Group();
+  g.add(m);
+  return g;
 }

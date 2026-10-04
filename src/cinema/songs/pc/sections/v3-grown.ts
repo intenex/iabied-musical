@@ -32,6 +32,8 @@ export const SPEC = {
   card: { w: 19, h: 12.2, pos: new THREE.Vector3(-17, -23.8, 13), rotY: 0.28, tilt: -0.32 },
   /** the light: HDR intensity at glow 1 */
   light: 2.2,
+  /** how far (m) the organism's light reaches: the cavity, the label and the sill, not the whole desk */
+  reach: 0.9,
 };
 
 export class Specimen {
@@ -117,10 +119,11 @@ export class Specimen {
     easel.rotation.y = S.card.rotY;
     this.group.add(card, easel);
 
-    // the organism's own light, and a faint bounce off the cavity floor
-    this.light = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
+    // the organism's own light, and a faint bounce off the cavity floor; both reach only a little past the window
+    // (SPEC.reach, m): an unbounded light threw a hot blue highlight onto the glossy desk all down the board
+    this.light = new THREE.PointLight(0x3d7bff, 0, SPEC.reach, 1.6);
     this.light.position.copy(cr.c).add(new THREE.Vector3(0, -4, 6));
-    this.fill = new THREE.PointLight(0x6c9bff, 0, 0, 2);
+    this.fill = new THREE.PointLight(0x6c9bff, 0, SPEC.reach, 2);
     this.fill.position.set(10, S.plinth.y + 10, 4);
     this.group.add(this.light, this.fill);
   }
