@@ -163,14 +163,14 @@ export class Easel {
     const leg = new THREE.CylinderGeometry(0.022, 0.03, legH, 10);
     for (const s of [-1, 1]) {
       const m = new THREE.Mesh(leg, wood);
-      m.position.set(s * 0.43, legH / 2 - 0.03, 0.02);
+      m.position.set(s * 0.5, legH / 2 - 0.03, 0.02);
       m.rotation.set(-EASEL.LEAN, 0, -s * 0.06);
       this.frameGroup.add(m);
       const fin = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), brass);
-      fin.position.set(s * 0.5, legH - 0.06, -0.26);
+      fin.position.set(s * 0.55, legH - 0.06, -0.26);
       this.frameGroup.add(fin);
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.05, 12), brass);
-      foot.position.set(s * 0.43, 0.025, 0.12);
+      foot.position.set(s * 0.5, 0.025, 0.12);
       this.frameGroup.add(foot);
     }
     // the back leg: from behind the crossbar down to the floor well behind (it props the easel up)
@@ -183,18 +183,18 @@ export class Easel {
       back.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
       this.frameGroup.add(back);
     }
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.09), wood);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.09), wood);
     ledge.position.set(0, EASEL.LEDGE - 0.02, 0.0 - Math.tan(EASEL.LEAN) * EASEL.LEDGE + 0.05);
     ledge.rotation.x = -EASEL.LEAN;
     this.frameGroup.add(ledge);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.035, 0.012), brass);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.035, 0.012), brass);
     lip.position.set(0, EASEL.LEDGE + 0.012, ledge.position.z + 0.045);
     lip.rotation.x = -EASEL.LEAN;
     this.frameGroup.add(lip);
     // the crossbar the cards hang from, with two brass rings
     const topY = EASEL.LEDGE + EASEL.H + 0.04;
     const topZ = -Math.tan(EASEL.LEAN) * topY + 0.04;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.04, 12), brass);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.14, 12), brass);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, topY, topZ);
     this.frameGroup.add(bar);

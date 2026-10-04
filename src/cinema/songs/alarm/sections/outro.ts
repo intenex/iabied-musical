@@ -69,8 +69,8 @@ const section: CinemaSection = {
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
     s.st.update(sub.t, sub.frameT, { haze: cam.haze });
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
-    houseGrade(ctx.cin, GRADE);
-    ctx.cin.grade.halation = GRADE.halation;
+    houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
+    ctx.cin.grade.halation = GRADE.halation * cam.glow;
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);

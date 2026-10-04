@@ -38,6 +38,10 @@ export interface Shot {
   shake?: number;
   /** the beams' haze in this shot (× the stage's HAZE curve): low when the camera stands in the follow-spot's beam */
   haze?: number;
+  /** exposure multiplier for this shot (the showcards stand in the firelight: a touch under so their ink holds) */
+  exposure?: number;
+  /** bloom and halation multiplier for this shot (a card in front of flames: the flames' glow would veil the ink) */
+  glow?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -59,6 +63,10 @@ export const distForW = (width: number, fov: number, aspect: number, fill = 1) =
 // ---------------------------------------------------------------- shot constants (seconds relative to words; m; degrees)
 /** the beams' haze in shots that stand inside the follow-spot's beam (most of them); wide shots set their own */
 export const HAZE_CLOSE = 0.12;
+/** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
+export const CARD_EXPOSURE = 0.92;
+/** …and their bloom and halation (× the section's GRADE): the flames behind would veil the ink */
+export const CARD_GLOW = 0.25;
 /** leads: a cut lands this long before the word it serves */
 export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.15, tiny: 0.12, wide: 0.1 };
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
@@ -136,7 +144,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const d = P ? distForW(0.84 / 0.62, fov, aspect) : distFor(1.08 / 0.58, fov);
     const tgt = P ? card.clone().add(V(0, -0.12, 0)) : card.clone().addScaledVector(sideE, 0.55).add(V(0, -0.06, 0));
     const pos = card.clone().addScaledVector(nE, d).addScaledVector(sideE, P ? 0.1 : 0.35).add(V(0, 0.08, 0));
-    S({ id: 'F4 easel teeny', from: T.just - CUT.easel, ap: 0.05, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
+    S({ id: 'F4 easel teeny', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.just - CUT.easel, ap: 0.05, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
   }
   // F5 "Say ten percent...": the numbers card, close and held still so every speaker can be read
   {
@@ -144,7 +152,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const d = P ? distForW(0.84 / 0.9, fov, aspect) : distFor(1.08 / 0.74, fov);
     const tgt = card.clone().add(V(0, P ? -0.18 : -0.17, 0));
     const pos = card.clone().addScaledVector(nE, d).add(V(0, -0.05, 0));
-    S({ id: 'F5 easel numbers', from: T.say - CUT.easel, ap: 0.04, keys: [{ t: T.say - CUT.easel, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
+    S({ id: 'F5 easel numbers', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.say - CUT.easel, ap: 0.04, keys: [{ t: T.say - CUT.easel, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
   }
   // F6a "I don't wanna be alarmin'": the row settles, gauge by gauge: hold on lead + ship, slide to dose + radio
   {
@@ -227,6 +235,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const tgt = card.clone().add(V(0, -0.02, 0));
     S({
       id: 'F8a tiny card',
+      exposure: CARD_EXPOSURE, glow: CARD_GLOW,
       from: T.in - CUT.tiny,
       ap: 0.03,
       keys: [
@@ -365,5 +374,5 @@ export function camAt(shots: Shot[], t: number, frameT: number) {
     pos.x += n(0) * s.shake;
     pos.y += n(1) * s.shake;
   }
-  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast, haze: s.haze ?? HAZE_CLOSE };
+  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast, haze: s.haze ?? HAZE_CLOSE, exposure: s.exposure ?? 1, glow: s.glow ?? 1 };
 }
