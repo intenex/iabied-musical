@@ -23,13 +23,14 @@
 Core-model cm: the stuck rods' tops are at y1 + (1 − RODS_STUCK) × H = y1 + 13 (face rods at z ≈ 0; back rods at z −10.9 and −25.5, x −29…29). The plate's pivot rests at y1 + 4, z −16.8; flipped (tilt ≈ π) its standpipe heads are the lowest features, 5.4 cm under the pivot. Flat and upside down it rests at lift 13 + 5.4 − 4 = 14.4; at tilt π + 0.058, roll 0.05 the lowest point over a rod needs lift 15.5 (`LID_LANDED`). I checked it by sampling the posed half-disc (both faces and the heads' tops) over every rod's footprint.
 
 ## Self-scores (round 5, full size; 16:9 / 9:16)
-Frames: scratchpad `pc-d/final-l` (16:9) and `pc-d/final-p` (9:16) at 147.6 … 190.5, plus `r24` (D4 tubes dying, after the last light change).
+Frames: scratchpad `pc-d/final-l` (16:9) and `pc-d/final-p` (9:16) at 147.6 … 190.5; the drop after the last changes (D3 wider, `CORE_REACH` 2.0, `DROP_BLOOM`, the D4 blink) in `pc-d/final-lb` and `pc-d/final-pb` (177.5 … 190.6).
 - S0–S11: Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea 4/4 · Lyrics 4/4 · Clarity 4/4 · Style 4/4.
 - The drop D0–D5: Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type – · Sync 4/4 · Idea 4/4 · Lyrics – (instrumental) · Clarity 4/4 (the model's brass plate in frame) · Style 4/4.
 
 ## Next (if anything comes back)
 1. Fold in the director's next notes.
-2. Possible polish: D3's lid reads as a flat disc when it faces the camera square-on (its 8 cm edge shows only mid-turn); a little more `roll` would show its thickness. D4's first frame jumps from the browned-out drop to the dim lit hall at the cut (a strike flicker on the tubes would motivate it).
+2. Possible polish: D3's lid reads as a flat disc when it faces the camera square-on (its 8 cm edge shows only mid-turn); a little more `roll` would show its thickness. In 9:16 D3 the ceiling over the lid is lit red by the alarm beacon (motivated; `ALARM_DROP` lowers it).
+- Later in round 5 (4dbe5d1, 0020e8e): D3 a little wider so the plinth and brass plate stay in frame as the lid turns over; `CORE_REACH` 2.0 (the warm oval on the board behind is gone); `DROP_BLOOM` 0.32; D4 opens with one blink of the tubes (`HALL_BLINK`) and a dip when the lid lands.
 
 ## Commands
 ```bash
