@@ -4,7 +4,7 @@ import { fitText, drawFitted, type FitOptions } from '../../../kit/fit.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 
 import { V3 } from '../copy.ts';
-import { mkCanvas, mkTexture, h2, vnoise2 } from './e-art.ts';
+import { mkCanvas, mkTexture, h2, vnoise2, plateCanvas } from './e-art.ts';
 import type { V3Times } from './v3-time.ts';
 
 /**
@@ -57,6 +57,9 @@ export const PLANS = {
   /** the blueprint's colours */
   ground: '#1B3F8E',
   line: '#E8F0FF',
+  /** each sheet's drafting lamp (a spot hung `height` m over it): colour, cone, level per sheet; and the faint blue
+   *  ambience from the AI twin above */
+  lamp: { colour: 0xeef2ff, angle: 0.42, height: 0.85, level: [1.6, 2.4], ambience: 0.25 },
 };
 
 const BP_W = [1536, 2048];
@@ -70,45 +73,120 @@ interface Drawing {
   total: number;
 }
 
-/** an arm machine's elevation (side view) on a sheet: `arms` drafting arms branching from one brain box, in sheet
- *  coordinates (x 0..1 across, y 0..aspect down) inside the box (x0, y0, w, h) */
-function machine(arms: number, x0: number, y0: number, w: number, h: number, seed: number): Pt[][] {
+/**
+ * An arm machine's elevation (side view), drawn to the physical machine's proportions (the box is 1 unit wide and
+ * 0.6 tall on a 1.6-unit base plate; a post per arm; two-link arms raised, each ending in a pen). `cx` is its centre
+ * and `baseY` the line it stands on, `u` its unit, all in sheet units (x 0..1 across, y down).
+ */
+function machine(arms: number, cx: number, baseY: number, u: number, seed: number): Pt[][] {
   const S: Pt[][] = [];
-  const P = (x: number, y: number): Pt => [x0 + x * w, y0 + y * h];
-  const rect = (x: number, y: number, ww: number, hh: number) => S.push([P(x, y), P(x + ww, y), P(x + ww, y + hh), P(x, y + hh), P(x, y)]);
-  const circ = (x: number, y: number, r: number, n = 20) => S.push(Array.from({ length: n + 1 }, (_, i) => P(x + Math.cos((i / n) * Math.PI * 2) * r * (h / w), y + Math.sin((i / n) * Math.PI * 2) * r)));
-  // the base plate and the brain box
-  rect(0.3, 0.88, 0.4, 0.08);
-  rect(0.38, 0.6, 0.24, 0.28);
-  // the brain box's grille (a few slots)
-  for (let k = 0; k < 4; k++) S.push([P(0.42, 0.66 + k * 0.05), P(0.58, 0.66 + k * 0.05)]);
-  // arms: fanned out from the top of the brain box, each two links and a pen
+  const rect = (x: number, y: number, w: number, h: number) => S.push([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]);
+  const circ = (x: number, y: number, r: number, n = 14) => S.push(Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * r] as Pt));
+  // the base plate, the brain box, its four grille slots and its name plate
+  rect(cx - 0.8 * u, baseY - 0.08 * u, 1.6 * u, 0.08 * u);
+  const top = baseY - 0.68 * u;
+  rect(cx - 0.5 * u, top, u, 0.6 * u);
+  for (let k = 0; k < 4; k++) S.push([[cx - 0.35 * u, top + 0.1 * u + k * 0.09 * u], [cx + 0.35 * u, top + 0.1 * u + k * 0.09 * u]]);
+  rect(cx - 0.3 * u, top + 0.45 * u, 0.6 * u, 0.09 * u);
+  // the arms: a post each from the box's top, two links raised and bent outward, a pen
   for (let a = 0; a < arms; a++) {
     const f = arms === 1 ? 0.5 : a / (arms - 1);
-    const sx = 0.42 + 0.16 * f;
-    const ang1 = -Math.PI / 2 + (f - 0.5) * 1.9 + (h2(seed, a) - 0.5) * 0.2;
-    const l1 = 0.26, l2 = 0.22;
-    const ex = sx + Math.cos(ang1) * l1 * (h / w), ey = 0.6 + Math.sin(ang1) * l1;
-    const ang2 = ang1 + (f < 0.5 ? -1 : 1) * (0.9 + 0.3 * h2(seed + 3, a));
-    const px = ex + Math.cos(ang2) * l2 * (h / w), py = ey + Math.sin(ang2) * l2;
-    S.push([P(sx, 0.6), P(ex, ey)]);
-    S.push([P(ex, ey), P(px, py)]);
-    circ(sx, 0.6, 0.018, 12);
-    circ(ex, ey, 0.022, 12);
-    // the pen: a short stroke downward from the tip
-    S.push([P(px, py), P(px, py + 0.06)]);
+    const sx = cx + (f - 0.5) * 0.7 * u;
+    const sy = top - 0.4 * u;
+    S.push([[sx, top], [sx, sy]]);
+    const side = arms === 1 ? 1 : f < 0.5 ? -1 : 1;
+    const ang1 = -Math.PI / 2 + (f - 0.5) * 0.9 + (h2(seed, a) - 0.5) * 0.15 + (arms === 1 ? 0.35 : 0);
+    const ang2 = ang1 + side * (0.75 + 0.25 * h2(seed + 3, a));
+    const L = 1.05 * u;
+    const ex = sx + Math.cos(ang1) * L, ey = sy + Math.sin(ang1) * L;
+    const px = ex + Math.cos(ang2) * L, py = ey + Math.sin(ang2) * L;
+    S.push([[sx, sy], [ex, ey]]);
+    S.push([[ex, ey], [px, py]]);
+    circ(sx, sy, 0.09 * u);
+    circ(ex, ey, 0.1 * u);
+    S.push([[px, py], [px, py + 0.3 * u]]);
   }
   return S;
 }
+const topOf = (S: Pt[][]) => Math.min(...S.flat().map((p) => p[1]));
 
-/** a dimension line with ticks (drawn instantly with the title block, after the machine) */
-function dims(x0: number, y0: number, w: number, h: number): Pt[][] {
-  const y = y0 + h * 0.99;
-  return [
-    [[x0 + w * 0.3, y], [x0 + w * 0.7, y]],
-    [[x0 + w * 0.3, y - 0.012], [x0 + w * 0.3, y + 0.012]],
-    [[x0 + w * 0.7, y - 0.012], [x0 + w * 0.7, y + 0.012]],
-  ];
+/** a stroke list broken into dashes (the older machines are drawn dashed, "for scale") */
+function dashed(strokes: Pt[][], dash = 0.011, gap = 0.007): Pt[][] {
+  const out: Pt[][] = [];
+  for (const st of strokes) {
+    let on = true, left = dash;
+    let cur: Pt[] = [st[0]];
+    for (let i = 1; i < st.length; i++) {
+      let a = st[i - 1];
+      const b = st[i];
+      let l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (l > left) {
+        const f = left / l;
+        const m: Pt = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        if (on) out.push([...cur, m]);
+        on = !on;
+        cur = [m];
+        l -= left;
+        left = on ? dash : gap;
+        a = m;
+      }
+      left -= l;
+      cur.push(b);
+    }
+    if (on && cur.length > 1) out.push(cur);
+  }
+  return out;
+}
+
+/** each machine's height relative to AI No. 1 (AI No. k+1 is MACHINE_GROWTH^k as tall: each draws a bigger one) */
+const MACHINE_GROWTH = PLANS.machines[1].scale;
+
+interface SheetArt {
+  /** the pen's strokes in drawing order: the older machines dashed, the new one, then the dimension arrow */
+  strokes: Pt[][];
+  /** where the older machines' labels go (sheet units: centre x, top y, width) and the stroke count after which each
+   *  is drawn (its label prints then) */
+  ghosts: { x: number; y: number; w: number; name: number; doneAt: number }[];
+  /** the dimension arrow: x, from the tallest older machine's top (y0) to the new one's (y1); printed label after */
+  dim: { x: number; y0: number; y1: number; doneAt: number };
+}
+
+/** where each sheet's machines stand (sheet units): the baseline, the new machine's unit and centre, the older
+ *  machines' centres (oldest first; each is MACHINE_GROWTH times smaller than the next) */
+const SHEET_LAYOUT = [
+  { base: 0.56, u: 0.13, cx: 0.44, ghosts: [0.15] },
+  { base: 0.56, u: 0.115, cx: 0.5, ghosts: [0.09, 0.24] },
+];
+
+/**
+ * Sheet k (drawn by AI No. k+1) shows AI No. k+2 in elevation, standing on one baseline with dashed outlines of the
+ * machines before it (FOR SCALE), and a dimension arrow from the tallest older one up to the new one (SMARTER …).
+ */
+function sheetArt(k: number): SheetArt {
+  const Ly = SHEET_LAYOUT[k];
+  const n = k + 2; // the new machine is AI No. n
+  const S: Pt[][] = [];
+  const ghosts: SheetArt['ghosts'] = [];
+  let gTop = Ly.base;
+  Ly.ghosts.forEach((cx, j) => {
+    const u = Ly.u / MACHINE_GROWTH ** (n - 1 - j);
+    const m = machine(PLANS.drawnArms[j - 1] ?? 1, cx, Ly.base, u, 3 + j);
+    gTop = topOf(m);
+    S.push(...dashed(m));
+    ghosts.push({ x: cx, y: Ly.base + 0.012, w: Math.max(1.7 * u, 0.12), name: j, doneAt: S.length });
+  });
+  const main = machine(PLANS.drawnArms[k], Ly.cx, Ly.base, Ly.u, 7 + k * 11);
+  S.push(...main);
+  // the dimension arrow, just left of the new machine's plate: from the tallest older top to the new top
+  const dx = Ly.cx - 0.95 * Ly.u;
+  const y0 = gTop, y1 = topOf(main);
+  const ah = 0.012;
+  S.push([[dx - 0.012, y0], [dx + 0.03, y0]]);
+  S.push([[dx - 0.012, y1], [dx + 0.03, y1]]);
+  S.push([[dx, y0], [dx, y1]]);
+  S.push([[dx - ah * 0.6, y1 + ah], [dx, y1], [dx + ah * 0.6, y1 + ah]]);
+  S.push([[dx - ah * 0.6, y0 - ah], [dx, y0], [dx + ah * 0.6, y0 - ah]]);
+  return { strokes: S, ghosts, dim: { x: dx, y0, y1, doneAt: S.length } };
 }
 
 function prep(strokes: Pt[][]): Drawing {
@@ -155,10 +233,11 @@ interface Sheet {
   ground: HTMLCanvasElement;
   mesh: THREE.Mesh;
   D: Drawing;
-  /** the drawing split between the machine's arms */
+  /** the drawing split between the machine's arms (stroke i → arm i mod n) */
   parts: Drawing[];
   /** sheet aspect (d / w) */
   asp: number;
+  art: SheetArt;
 }
 
 export class Plans {
@@ -167,8 +246,8 @@ export class Plans {
   /** per machine, per arm */
   private arms: { root: THREE.Group; shoulder: THREE.Group; elbow: THREE.Group; pen: THREE.Group; tip: THREE.Object3D; l1: number; l2: number; bx: number; bz: number; h: number; scale: number }[][] = [];
   private grilles: THREE.MeshStandardMaterial[] = [];
+  private lamps: THREE.SpotLight[] = [];
   readonly light: THREE.PointLight;
-  private titles: HTMLCanvasElement[] = [];
 
   constructor(cin: Cinema) {
     const env = cin.envMap;
@@ -178,6 +257,9 @@ export class Plans {
       const [cv, c] = mkCanvas(W, H);
       const tex = mkTexture(cv);
       const ground = groundCanvas(W, H, k);
+      // pre-printed: the title block (who drew it, what it is), the big name and the notes: the sheet tells its story
+      // before the pen is done
+      ground.getContext('2d')!.drawImage(titleBlock(k, W, H), 0, 0);
       const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05 });
       mat.envMap = env;
       mat.envMapIntensity = 0.02;
@@ -185,17 +267,16 @@ export class Plans {
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(S.x, 0.0015 + k * 0.0005, S.z);
       this.group.add(mesh);
-      // the machine it shows: sheet 1 = AI No. 2 (two arms), sheet 2 = AI No. 3 (five arms)
-      const box = { x0: 0.06, y0: 0.08 * asp, w: 0.6, h: asp * 0.84 };
-      const strokes = machine(PLANS.drawnArms[k], box.x0, box.y0, box.w, box.h, 7 + k * 11);
+      // the machine it shows (sheet 1 = AI No. 2, two arms; sheet 2 = AI No. 3, four arms), beside dashed outlines of
+      // the machines before it, and the dimension arrow between their heights
+      const art = sheetArt(k);
       // the drawing is shared out between the machine's arms (stroke i → arm i mod n): they ink at once
       const nA = PLANS.machines[k].arms.length;
-      const parts = Array.from({ length: nA }, (_, j) => prep(strokes.filter((_, i) => i % nA === j)));
-      this.sheets.push({ canvas: cv, c, tex, ground, mesh, D: prep(strokes), parts, asp });
-      this.titles.push(titleBlock(k, W, H));
+      const parts = Array.from({ length: nA }, (_, j) => prep(art.strokes.filter((_, i) => i % nA === j)));
+      this.sheets.push({ canvas: cv, c, tex, ground, mesh, D: prep(art.strokes), parts, asp, art });
     });
     // the arms (brass links on black-enamel bases; arm 2 is the machine sheet 1 drew, built big)
-    const brass = new THREE.MeshPhysicalMaterial({ color: 0xc19a58, roughness: 0.3, metalness: 1 });
+    const brass = new THREE.MeshPhysicalMaterial({ color: 0xa8824a, roughness: 0.5, metalness: 1 });
     brass.envMap = env;
     brass.envMapIntensity = 0.15;
     const black = new THREE.MeshPhysicalMaterial({ color: 0x101113, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
@@ -221,9 +302,26 @@ export class Plans {
       this.grilles.push(grille);
       for (let g = 0; g < 4; g++) {
         const slot = new THREE.Mesh(new THREE.BoxGeometry(0.07 * s, 0.004 * s, 0.002), grille);
-        slot.position.set(0, 0.008 * s + 0.015 * s + g * 0.01 * s, 0.025 * s + 0.0012);
+        slot.position.set(0, 0.008 * s + 0.026 * s + g * 0.009 * s, 0.025 * s + 0.0012);
         root.add(slot);
       }
+      // its engraved name plate under the grille (what it is, in the same words as the sheets)
+      const npc = plateCanvas(V3.plans.names[k], { w: 640, h: 140, id: `pc/v3/plan-machine${k}`, screws: true });
+      const np = new THREE.Mesh(new THREE.PlaneGeometry(0.084 * s, 0.0184 * s), new THREE.MeshStandardMaterial({ map: mkTexture(npc), roughness: 0.4, envMap: env, envMapIntensity: 0.1 }));
+      np.position.set(0, 0.008 * s + 0.013 * s, 0.025 * s + 0.0012);
+      root.add(np);
+      // a drafting lamp hung high over its sheet (out of frame): high enough that the arms, swinging 10 cm over the
+      // paper, take no more light than the paper does
+      const SH = PLANS.sheets[k];
+      const lamp = new THREE.SpotLight(PLANS.lamp.colour, 0, 3, PLANS.lamp.angle, 0.7, 2);
+      lamp.position.set(SH.x - 0.05, PLANS.lamp.height, SH.z - 0.05);
+      lamp.target.position.set(SH.x, 0, SH.z);
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.set(1024, 1024);
+      lamp.shadow.bias = -0.0004;
+      lamp.shadow.radius = 3;
+      this.group.add(lamp, lamp.target);
+      this.lamps.push(lamp);
       const list: Plans['arms'][number] = [];
       Mc.arms.forEach((A) => {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * s, 0.008 * s, Mc.h - 0.068 * s, 16), steel);
@@ -264,8 +362,8 @@ export class Plans {
       });
       this.arms.push(list);
     });
-    // the AI twin's blue, spilling down onto the desk from above (the drawings are lit by the machine they're about)
-    this.light = new THREE.PointLight(0x5d8dff, 0.55, 0, 1.4);
+    // the AI twin's blue, spilling down onto the desk from above (a faint ambience; each machine's lamp does the work)
+    this.light = new THREE.PointLight(0x5d8dff, PLANS.lamp.ambience, 1.4, 1.6);
     this.light.position.set(0.05, 0.42, -0.3);
     this.group.add(this.light);
   }
@@ -319,13 +417,32 @@ export class Plans {
         }
       }
       c.globalAlpha = 1;
-      // the title block and dimensions print in as the drawing finishes
-      const ta = seg(p, 0.82, 1);
-      if (ta > 0) {
-        c.globalAlpha = ta;
-        c.drawImage(this.titles[k], 0, 0);
-        c.globalAlpha = 1;
+      // the hand-lettered labels, each once the pen has drawn what it names
+      const nA = S.parts.length;
+      const done = (i: number) => {
+        const D = S.parts[i % nA], j = Math.floor(i / nA);
+        return clamp01((p * Lmax - (j + 1 < D.len.length ? D.len[j + 1] : D.total) + 0.02) / 0.03);
+      };
+      const P = V3.plans;
+      for (const g of S.art.ghosts) {
+        const a = done(g.doneAt - 1);
+        if (a <= 0) continue;
+        c.globalAlpha = a;
+        letter(c, `${P.names[g.name]}`, (g.x - g.w / 2) * sc, g.y * sc, g.w * sc, 0.034 * sc, `pc/v3/plan${k}-g${g.name}`);
+        letter(c, P.forScale, (g.x - g.w / 2) * sc, (g.y + 0.036) * sc, g.w * sc, 0.026 * sc, `pc/v3/plan${k}-g${g.name}-fs`);
       }
+      const da = done(S.art.dim.doneAt - 1);
+      if (da > 0) {
+        c.globalAlpha = da;
+        const D = S.art.dim;
+        c.save();
+        c.translate((D.x - 0.022) * sc, ((D.y0 + D.y1) / 2) * sc);
+        c.rotate(-Math.PI / 2);
+        const L = Math.abs(D.y0 - D.y1) * sc;
+        letter(c, P.dim[k], -L * 0.48, -0.017 * sc, L * 0.96, 0.03 * sc, `pc/v3/plan${k}-dim`);
+        c.restore();
+      }
+      c.globalAlpha = 1;
       S.tex.needsUpdate = true;
     });
   }
@@ -336,8 +453,9 @@ export class Plans {
       const SH = PLANS.sheets[k];
       const p = this.prog(k, t, T);
       const busy = p > 0 && p < 1;
-      // the brain box's grille glows while it draws (and dimly before / after)
+      // the brain box's grille glows while it draws (and dimly before / after); its lamp is on from the line's start
       this.grilles[k].emissiveIntensity = (busy ? 2.2 + 0.6 * Math.sin(t * 40 + k) : 0.5);
+      this.lamps[k].intensity = PLANS.lamp.level[k] * (p > 0 ? 1 : 0.55);
       const Lmax = Math.max(...S.parts.map((d) => d.total));
       this.arms[k].forEach((arm, j) => {
         const D = S.parts[j];
@@ -453,15 +571,20 @@ function titleBlock(k: number, W: number, H: number) {
   row(3, '', P.sheet(k + 1), `pc/v3/plan${k}-sheet`);
   // the machine's big stencilled name over the drawing (top right)
   drawFitted(c, fitText(c, P.names[k + 1], { x: W * 0.62, y: H * 0.08, w: W * 0.34, h: H * 0.2 }, f(`pc/v3/plan${k}-name`, H * 0.18, { align: 'right', weight: 900 })));
-  // dimension line under the machine (a deadpan "bigger")
-  const dl = dims(0.06, 0.08 * (H / W), 0.6, (H / W) * 0.84);
-  c.lineWidth = 2.2 * s;
-  for (const st of dl) {
-    c.beginPath();
-    st.forEach(([x, y], i) => (i ? c.lineTo(x * W, y * W) : c.moveTo(x * W, y * W)));
-    c.stroke();
-  }
+  // the printed notes between the name and the title block
+  const nx = W * 0.66, ny = H * 0.32, nw = W * 0.3, nh = H * 0.26;
+  const lines = [`${P.notesHead}:`, ...P.notes.map((x, i) => `${i + 1}. ${x}`), `${P.notes.length + 1}. ${P.caption}.`];
+  lines.forEach((line, i) => {
+    const hh = nh / lines.length;
+    drawFitted(c, fitText(c, line, { x: nx, y: ny + i * hh, w: nw, h: hh }, f(`pc/v3/plan${k}-note${i}`, hh * 0.62, { family: 'Martian Mono', weight: i ? 500 : 700, tracking: 0.03 })));
+  });
   return cv;
 }
 
 
+
+/** a hand-lettered drafting label (stencil caps in the blueprint's white), fitted into its box */
+function letter(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, id: string) {
+  c.fillStyle = PLANS.line;
+  drawFitted(c, fitText(c, text, { x, y, w, h }, { id, family: 'Big Shoulders Display', weight: 700, maxSize: h, minSize: 6, upper: true, tracking: 0.08, align: 'center', valign: 'middle', maxLines: 1, padding: 0 }));
+}

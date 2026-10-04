@@ -85,6 +85,9 @@ const SLIP_LAG = 0.08;
 const AI_LAMP = 0.5;
 /** where the blueprints sit on the desk (x; under the AI twin, right of OFF) */
 const PLANS_AT = 2.45;
+/** S5b: how far back the camera sits over sheet 1 (near) and over both (far), and where it aims from each sheet
+ *  (toward the operator = the sheets sit higher in frame, the read-along on bare desk below them) */
+const PLANS_CAM = { near: 0.86, nearAim: V(0, -0.01, 0.05), far: 1.5, farAim: V(0, 0.0, 0.07), farP: 1.2, farAimP: V(0.08, 0.0, 0.1) };
 /** S7a: which brake-rod lever the hand reaches for, how high over its knob it hovers (m) */
 const LEVER_K = 4;
 const HOVER = 0.026;
@@ -435,9 +438,9 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const s1 = st.plans.anchor('sheet1'), s2 = st.plans.anchor('sheet2');
       const n = room.deskNormal();
       const up = n.clone().multiplyScalar(P ? 0.62 : 0.5).add(V(0, 0.08, P ? 0.36 : 0.3));
-      const near = { pos: s1.clone().add(up.clone().multiplyScalar(0.72)).add(V(-0.04, 0, 0.02)), target: s1.clone().add(V(0.0, 0.0, -0.02)), fov: P ? 46 : 34, aperture: AP_MACRO };
-      const mid = s1.clone().lerp(s2, 0.55);
-      const far = { pos: mid.clone().add(up.clone().multiplyScalar(1.45)).add(V(0, 0.05, 0.05)), target: mid.clone().add(V(0, 0.06, -0.08)), fov: P ? 50 : 36, aperture: AP_MACRO };
+      const near = { pos: s1.clone().add(up.clone().multiplyScalar(PLANS_CAM.near)).add(V(-0.04, 0, 0.02)), target: s1.clone().add(PLANS_CAM.nearAim), fov: P ? 46 : 34, aperture: AP_MACRO };
+      const mid = s1.clone().lerp(s2, P ? 0.82 : 0.55);
+      const far = { pos: mid.clone().add(up.clone().multiplyScalar(P ? PLANS_CAM.farP : PLANS_CAM.far)).add(V(0, 0.05, 0.05)), target: mid.clone().add(P ? PLANS_CAM.farAimP : PLANS_CAM.farAim), fov: P ? 50 : 36, aperture: AP_MACRO };
       return mixV(near, far, minJerk(seg(t, T.l15 - 0.15, T.smarter15 + 0.2)));
     }
     case 'S6b': {
