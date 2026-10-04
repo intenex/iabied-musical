@@ -67,9 +67,14 @@ render with `--base http://127.0.0.1:5192`).
   name card in a dimmed room (no tube dots in the soft lamp).
 - qa-fit 0–80.2 clean in both aspects after the rework.
 
-## Next
-1. Final full-size review round of intro and v1, both aspects; score every row; fold in any director notes.
-2. Final report (SubagentHandback).
+- DONE final round (both aspects, full size; frames <scratch>/pc-a/final16/ and final9/, 31 times each, ≤ 1.1 s per
+  frame at 8 samples; the name card 20 samples). Self-scores, 16:9 and 9:16 alike:
+  intro: Form 4, Light 4, Depth 4, Camera 4, Type 4, Sync 4, Idea 4, Lyrics 4, Clarity 4, Style 4.
+  v1: Form 4, Light 4, Depth 4.5, Camera 4.5, Type 4, Sync 4.5, Idea 4.5, Lyrics 4, Clarity 4.5, Style 4.
+
+## Next (only if the director sends notes)
+- Possible polish: the hall's near-left front wall is plain dark; the 9:16 rounds shots barely push (the counts already
+  fill the width); the chain's root fades as the tree grows (persist 5 in a-crt chainScreen).
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
 - tsc: `npx tsc --noEmit -p .`
