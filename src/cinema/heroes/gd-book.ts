@@ -225,7 +225,7 @@ export const GD_PAPER_GLSL = /* glsl */ `
     float fib = fbm3(vec3(p * 7.0, uGdSeed + 2.0));
     float cock = fbm3(vec3(p * 0.22, uGdSeed + 9.0));
     float plateH = -0.022 * pl.x;
-    return flatK * (0.0022 * laid + 0.0026 * chain + 0.004 * fib) + 0.05 * cock + plateH;
+    return flatK * (0.0032 * laid + 0.0011 * chain + 0.0045 * fib) + 0.05 * cock + plateH;
   }
   // the paper's colour (albedo) at p (cm)
   vec3 gdPaperAlbedo(vec2 p, float aa){
@@ -238,10 +238,12 @@ export const GD_PAPER_GLSL = /* glsl */ `
     // the laid and chain lines show faintly in the tone too
     float ly = p.y * 9.2 + 0.25 * vnoise(vec3(p * vec2(0.6, 3.0), uGdSeed));
     float laid = 0.5 + 0.5 * cos(6.2832 * ly);
-    base *= 1.0 - 0.018 * laid * (1.0 - smoothstep(0.25, 0.6, aa * 9.2));
+    base *= 1.0 - 0.024 * laid * (1.0 - smoothstep(0.25, 0.6, aa * 9.2));
     float cx = p.x / 2.5 + 0.18 * vnoise(vec3(p.y * 0.12, 3.0, uGdSeed)) + 0.37;
-    float chain = exp(-pow((fract(cx) - 0.5) * 2.5 / 0.09, 2.0));
-    base *= 1.0 - 0.03 * chain;
+    float chain = exp(-pow((fract(cx) - 0.5) * 2.5 / 0.12, 2.0));
+    base *= 1.0 - 0.016 * chain;
+    // fine mottle (the pulp's fibres at macro)
+    base *= 0.975 + 0.05 * fbm3(vec3(p * 24.0, uGdSeed + 13.0));
     // age: the edges yellow and darken (the fore-edge and the head most), a few foxing spots
     vec2 hs = 0.5 * uGdSize;
     float dx = hs.x - abs(p.x), dy = hs.y - abs(p.y);
@@ -727,6 +729,104 @@ export class GdPage {
   point(x: number, y: number, z = 0, out = new THREE.Vector3()) {
     return this.book.surfacePoint(this.side, x, y, z, out);
   }
+  /**
+   * A marginal note that WRITES ITSELF between t0 and t1 (song s): a reader's hand in brown iron-gall ink
+   * (o.hand, default) or the book's printed italic side-note (o.hand = false; it is simply there, t0 ignored).
+   * A leading '☞' is drawn as an engraved/pen manicule. Box in page cm (x, y = top-left). The book updates it.
+   */
+  note(text: string, box: FitBox, o: { t0?: number; t1?: number; hand?: boolean; size?: number; align?: 'left' | 'center' | 'right'; lines?: number; ink?: 'black' | 'red' | 'brown'; id?: string } = {}) {
+    const hand = o.hand ?? true;
+    const px = Math.max(110, this.S.px * 1.4);
+    const [cv, c] = mkCanvas(box.w * px, box.h * px);
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, cv.width, cv.height);
+    let body = text;
+    const mani = body.startsWith('☞');
+    if (mani) body = body.slice(1).trim();
+    const sizePx = (o.size ?? 0.5) * px / 0.7;
+    const maniW = mani ? sizePx * 1.25 : 0;
+    const fo: FitOptions = {
+      id: o.id ?? `gold/note/${this.name}/${body.slice(0, 18)}`,
+      family: 'Fraunces',
+      weight: hand ? 470 : 440,
+      italic: true,
+      maxSize: sizePx,
+      minSize: px * 0.14,
+      align: o.align ?? 'left',
+      valign: 'top',
+      maxLines: o.lines,
+      padding: 2,
+      lineHeight: 1.12,
+    };
+    const r = fitText(c, body, { x: maniW, y: 0, w: cv.width - maniW, h: cv.height }, fo);
+    const n = Math.max(1, r.lines.length);
+    // the writing order (G): each line in turn, left to right; the manicule first
+    c.globalCompositeOperation = 'lighter';
+    r.lines.forEach((ln, i) => {
+      const x0 = mani && i === 0 ? 0 : ln.x;
+      const g = c.createLinearGradient(x0, 0, ln.x + ln.w, 0);
+      const a = (i + (mani && i === 0 ? 0 : 0.02)) / n, b = (i + 1) / n;
+      g.addColorStop(0, `rgb(0,${Math.round(a * 255)},0)`);
+      g.addColorStop(1, `rgb(0,${Math.round(b * 255)},0)`);
+      c.fillStyle = g;
+      c.fillRect(x0, ln.y - r.size * 1.0, ln.x + ln.w - x0 + r.size * 0.2, r.size * 1.35);
+    });
+    // the ink (R): letter by letter, a hand's small wobble and pressure
+    c.fillStyle = '#ff0000';
+    c.font = r.font;
+    let k = 0;
+    for (const ln of r.lines) {
+      let x = ln.x;
+      for (const ch of ln.text) {
+        const wch = c.measureText(ch).width;
+        if (hand) {
+          c.save();
+          c.globalAlpha = 0.8 + 0.2 * h2(k, 3);
+          c.translate(x, ln.y + (h2(k, 1) - 0.5) * r.size * 0.05);
+          c.rotate((h2(k, 2) - 0.5) * 0.06);
+          c.fillText(ch, 0, 0);
+          c.restore();
+        } else c.fillText(ch, x, ln.y);
+        x += wch;
+        k++;
+      }
+    }
+    if (mani && r.lines[0]) drawManicule(c, 0, r.lines[0].y - r.size * 0.62, maniW * 0.9, '#ff0000', hand);
+    const tex = mkTexture(cv, false);
+    const ink = o.ink ?? (hand ? 'brown' : 'black');
+    const col = ink === 'brown' ? [0.11, 0.06, 0.03] : ink === 'red' ? RED_RGB : INK_RGB;
+    const uRev = { value: hand ? 0 : 1 };
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col[0], col[1], col[2]), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.tNote = { value: tex };
+      sh.uniforms.uReveal = uRev;
+      sh.vertexShader = 'varying vec2 vNoteUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvNoteUv = uv;');
+      sh.fragmentShader = 'uniform sampler2D tNote; uniform float uReveal; varying vec2 vNoteUv;\n' + sh.fragmentShader.replace(
+        '#include <map_fragment>',
+        `vec4 nt = texture2D(tNote, vNoteUv);
+         float wrote = 1.0 - smoothstep(uReveal - 0.012, uReveal + 0.002, nt.g);
+         diffuseColor.a *= nt.r * wrote;
+         // fresh ink is a little darker and wetter just behind the pen
+         float fresh = exp(-max(0.0, uReveal - nt.g) * 40.0) * step(nt.g, uReveal) * (uReveal < 0.999 ? 1.0 : 0.0);
+         diffuseColor.rgb *= 1.0 - 0.35 * fresh;`,
+      );
+    };
+    mat.customProgramCacheKey = () => 'gd-note';
+    const g = this.mount(box.x + box.w / 2, box.y - box.h / 2, 0.006);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.h), mat);
+    mesh.receiveShadow = true;
+    mesh.renderOrder = 2;
+    g.add(mesh);
+    const t0 = o.t0 ?? -1e9, t1 = o.t1 ?? t0 + 1.2;
+    this.notes.push({ uRev, t0, t1, hand });
+    return { mesh, group: g, reveal: (t: number) => (hand ? clamp01((t - t0) / Math.max(0.01, t1 - t0)) : 1) };
+  }
+  /** pose the notes' writing at t (the book calls this) */
+  updateNotes(t: number) {
+    for (const n of this.notes) n.uRev.value = n.hand ? clamp01((t - n.t0) / Math.max(0.01, n.t1 - n.t0)) * 1.0 : 1;
+  }
+  readonly notes: { uRev: { value: number }; t0: number; t1: number; hand: boolean }[] = [];
+
   /** after drawing in prepare(): re-upload */
   commit() {
     this.inkTex.needsUpdate = true;
@@ -819,6 +919,11 @@ export interface BookOpts {
   desk?: boolean;
   /** shadow map size (default 2048) */
   shadowMap?: number;
+  /**
+   * the front board can close (the intro): the left side (board, its few leaves, its page) swings over on the
+   * spine onto the right block; drive it with update's o.cover (0 closed … 1 open). Use with at ≈ 0.
+   */
+  cover?: boolean;
 }
 
 interface Step {
@@ -848,6 +953,11 @@ export class GdBook {
   private flameMat!: THREE.MeshBasicMaterial;
   private flameCore!: THREE.MeshBasicMaterial;
   private leafState: { from: Spread; to: Spread; u: number; fwd: boolean } | null = null;
+  /** the left and right side groups (board, block edges, page); the left one swings when the cover opens */
+  private sideL = new THREE.Group();
+  private sideR = new THREE.Group();
+  private coverOut: THREE.Group | null = null;
+  private coverU = 1;
   private shownSpread: Spread | null = null;
 
   private constructor(
@@ -859,7 +969,8 @@ export class GdBook {
     this.thick = { left: Math.max(0.05, T * at), right: Math.max(0.05, T * (1 - at)) };
     this.profL = makeProfile(this.thick.left);
     this.profR = makeProfile(this.thick.right);
-    const candle = new THREE.SpotLight(LIGHT.candleColor, LIGHT.candleIntensity, 0, 0.95, 0.9, LIGHT.candleDecay);
+    // a candle lights every way: a wide, soft spot (one shadow pass) whose edge falls outside the frame
+    const candle = new THREE.SpotLight(LIGHT.candleColor, LIGHT.candleIntensity, 0, 1.38, 0.55, LIGHT.candleDecay);
     const win = new THREE.DirectionalLight(LIGHT.windowColor, LIGHT.windowIntensity);
     const amb = new THREE.HemisphereLight(0x5a6478, 0x24170c, LIGHT.ambient);
     this.light = { candle, window: win, ambient: amb, flame: new THREE.Group() };
@@ -918,6 +1029,9 @@ export class GdBook {
     r.shadowMap.type = THREE.PCFShadowMap;
     const G = this.group;
     G.add(this.mountRoot);
+    // each side's board, block edges and page live in a side group; with opts.cover the left one is the
+    // front board swinging over on its hinge (the closed book, then the cover opening)
+    G.add(this.sideL, this.sideR);
     if (this.opts.desk !== false) this.buildDesk();
     this.buildBoards();
     this.buildBlock();
@@ -927,8 +1041,10 @@ export class GdBook {
     for (const p of [this.pageL, this.pageR]) {
       p.receiveShadow = true;
       p.castShadow = true;
-      G.add(p);
     }
+    this.sideL.add(this.pageL);
+    this.sideR.add(this.pageR);
+    if (this.opts.cover) this.buildCover();
     this.buildLeaf();
     this.buildSewing();
     this.buildLight();
@@ -942,6 +1058,7 @@ export class GdBook {
     const q = sampleProf(P, s);
     // the cross-section normal: right page (−sin a, cos a), left page (sin a, cos a)
     out.set(side * q.x - side * Math.sin(q.a) * z, BOOK_SIZE.boardT + q.y + Math.cos(q.a) * z, -y);
+    if (side < 0 && this.coverOut) out.applyMatrix4(this.sideL.matrix);
     return out.applyMatrix4(this.group.matrixWorld);
   }
   /** the page frame at (x, y): position, and its x/y/normal axes in world */
@@ -1066,7 +1183,7 @@ export class GdBook {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(side * (outer / 2 + 0.05), bt / 2, 0);
       m.castShadow = m.receiveShadow = true;
-      this.group.add(m);
+      (side < 0 ? this.sideL : this.sideR).add(m);
     }
     // the spine under the gutter: a rounded leather back
     const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, H + 2 * s, 24, 1, true, Math.PI / 2, Math.PI), mat);
@@ -1074,6 +1191,50 @@ export class GdBook {
     spine.position.set(0, 0.35, 0);
     spine.scale.set(1, 1, 0.55);
     this.group.add(spine);
+  }
+
+  /** the closed book's front: a tooled calf cover with a gilt sun (the left board's outer face), and the spine */
+  private buildCover() {
+    const bt = BOOK_SIZE.boardT, s = BOOK_SIZE.square;
+    const T = this.thick.right;
+    const ct = coverTextures();
+    const coverMat = this.envMat(new THREE.MeshStandardMaterial({ map: ct.map, bumpMap: ct.bump, bumpScale: 0.8, roughnessMap: ct.rough, metalnessMap: ct.metal, roughness: 1, metalness: 1 }), 0.35);
+    const leather = leatherTextures();
+    const plain = this.envMat(new THREE.MeshStandardMaterial({ map: leather.map, bumpMap: leather.bump, bumpScale: 0.6, roughness: 0.62 }), 0.05);
+    // swap the left board's outer (bottom) face to the tooled cover
+    const board = this.sideL.children.find((c) => (c as THREE.Mesh).isMesh && ((c as THREE.Mesh).geometry as THREE.BufferGeometry).type === 'BoxGeometry') as THREE.Mesh | undefined;
+    if (board) board.material = [plain, plain, plain, coverMat, plain, plain];
+    // the spine: a rounded leather back standing at the block's left edge (it stays when the book opens at its front)
+    const hgt = 2 * bt + T;
+    const sp = new THREE.CylinderGeometry(hgt / 2, hgt / 2, H + 2 * s, 32, 1, true, Math.PI, Math.PI);
+    sp.rotateX(Math.PI / 2);
+    const spine = new THREE.Mesh(sp, plain);
+    spine.scale.x = 0.32;
+    spine.position.set(-0.02, hgt / 2, 0);
+    spine.castShadow = spine.receiveShadow = true;
+    this.group.add(spine);
+    // raised bands across the spine (the cords the leaves are sewn onto)
+    for (const z of [-9.5, -3.2, 3.2, 9.5]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(hgt / 2, 0.09, 8, 24, Math.PI), plain);
+      band.rotation.z = Math.PI / 2;
+      band.scale.set(1, 0.32, 1);
+      band.position.set(-0.02, hgt / 2, z);
+      this.group.add(band);
+    }
+    this.coverOut = new THREE.Group();
+    this.sideL.matrixAutoUpdate = false;
+  }
+
+  /** the front board's swing: 0 = closed on the right block, 1 = open flat on the left */
+  private poseCover(u: number) {
+    const bt = BOOK_SIZE.boardT;
+    const yp = bt + this.thick.right / 2;
+    const e = clamp01(u);
+    const phi = -Math.PI * (1 - e);
+    const m = this.sideL.matrix;
+    m.makeTranslation(0, yp, 0).multiply(new THREE.Matrix4().makeRotationZ(phi)).multiply(new THREE.Matrix4().makeTranslation(0, -yp, 0));
+    this.sideL.matrixWorldNeedsUpdate = true;
+    this.coverU = e;
   }
 
   /** the text block's head, tail and fore-edge on each side: a stack of leaves (the edges sprinkled red) */
@@ -1084,34 +1245,42 @@ export class GdBook {
     for (const side of [-1, 1] as const) {
       const P = side < 0 ? this.profL : this.profR;
       const T = side < 0 ? this.thick.left : this.thick.right;
-      // head and tail: the profile down to the board
-      const shape = new THREE.Shape();
-      shape.moveTo(side * P.x[0], bt);
-      for (let i = 0; i <= NPROF; i += 4) shape.lineTo(side * P.x[i], bt + P.y[i] - 0.01);
-      shape.lineTo(side * P.x[NPROF], bt);
-      shape.closePath();
-      const sg = new THREE.ShapeGeometry(shape, 1);
-      // uv: v = height fraction (the leaves' lines)
-      const sp = sg.getAttribute('position') as THREE.BufferAttribute;
-      const suv = sg.getAttribute('uv') as THREE.BufferAttribute;
-      for (let i = 0; i < sp.count; i++) suv.setXY(i, Math.abs(sp.getX(i)) / W, (sp.getY(i) - bt) / Math.max(0.2, T));
+      // head and tail: a strip from the board up to the page's curve; the leaves' lines follow the curve
+      const parent = side < 0 ? this.sideL : this.sideR;
+      const n = NPROF / 4;
+      const vtx: number[] = [], uvs: number[] = [], idx: number[] = [];
+      for (let k = 0; k <= n; k++) {
+        const i = k * 4;
+        const top = bt + P.y[i] - 0.008;
+        vtx.push(side * P.x[i], bt, 0, side * P.x[i], top, 0);
+        uvs.push(P.x[i] / W, 0, P.x[i] / W, (top - bt) / 2.6);
+        if (k < n) {
+          const a = 2 * k;
+          idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(vtx, 3));
+      sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      sg.setIndex(idx);
+      sg.computeVertexNormals();
       for (const z of [-H / 2, H / 2]) {
         const m = new THREE.Mesh(sg, mat);
         m.position.z = z;
-        if (z < 0) m.rotation.y = Math.PI, m.scale.x = -1;
         m.receiveShadow = true;
-        this.group.add(m);
+        parent.add(m);
       }
+      void T;
       // fore-edge
       const fy = P.y[NPROF];
       const fg = new THREE.PlaneGeometry(H, fy);
       const fuv = fg.getAttribute('uv') as THREE.BufferAttribute;
-      for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * (H / W), fuv.getY(i) * (fy / Math.max(0.2, T)));
+      for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * (H / W), fuv.getY(i) * (fy / 2.6));
       const fm = new THREE.Mesh(fg, mat);
       fm.rotation.y = side * Math.PI / 2;
       fm.position.set(side * (P.x[NPROF] - 0.01), bt + fy / 2, 0);
       fm.receiveShadow = true;
-      this.group.add(fm);
+      parent.add(fm);
     }
   }
 
@@ -1184,8 +1353,25 @@ export class GdBook {
     stick.add(wick);
     this.group.add(stick);
     // the flame: a teardrop with a hot core, blue at its root (HDR: it blooms)
-    this.flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 2.6, 0.8), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.flameCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7, 4.5), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.flameMat = new THREE.ShaderMaterial({
+      uniforms: { uK: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `uniform float uK; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){
+          float f = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
+          float h = vUv.y;
+          // a blue root, a white-hot core, an orange-gold tip
+          vec3 col = mix(vec3(0.25, 0.45, 1.6), vec3(9.0, 6.6, 3.6), smoothstep(0.02, 0.22, h));
+          col = mix(col, vec3(6.0, 2.4, 0.5), smoothstep(0.45, 0.95, h));
+          float a = f * (1.0 - smoothstep(0.75, 1.0, h) * 0.6) * uK;
+          gl_FragColor = vec4(col * a, a);
+        }`,
+    }) as unknown as THREE.MeshBasicMaterial;
+    this.flameCore = this.flameMat;
     const tear = new THREE.LatheGeometry(
       Array.from({ length: 16 }, (_, i) => {
         const u = i / 15;
@@ -1194,10 +1380,7 @@ export class GdBook {
       20,
     );
     const outer = new THREE.Mesh(tear, this.flameMat);
-    const core = new THREE.Mesh(tear, this.flameCore);
-    core.scale.set(0.45, 0.55, 0.45);
-    core.position.y = 0.15;
-    L.flame.add(outer, core);
+    L.flame.add(outer);
     L.flame.position.set(at.x, 3.1 + candleH + 0.45, at.z);
     this.group.add(L.flame);
     (L.flame.userData as { wax: THREE.MeshStandardMaterial }).wax = wax;
@@ -1266,7 +1449,8 @@ export class GdBook {
   }
 
   // -------------------------------------------------------------- per sub-frame
-  update(t: number, o: { morning?: number; candle?: number; flicker?: number } = {}) {
+  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number } = {}) {
+    if (this.coverOut) this.poseCover(o.cover ?? 1);
     this.group.updateMatrixWorld(true);
     const sh = this.shown(t);
     const turning = sh.from !== sh.to && sh.u > 0 && sh.u < 1;
@@ -1298,6 +1482,10 @@ export class GdBook {
       this.shownSpread = null;
     }
     this.placeMounts();
+    for (const sp of this.order) {
+      sp.left.updateNotes(t);
+      sp.right.updateNotes(t);
+    }
     this.poseLight(t, o);
   }
 
@@ -1313,6 +1501,7 @@ export class GdBook {
           if (!ls) {
             if (this.shownSpread === s) {
               this.surfaceFrame(pg.side, mt.x, mt.y, m4);
+              if (pg.side < 0 && this.coverOut) m4.premultiply(this.sideL.matrix);
               vis = true;
             }
           } else {
@@ -1356,8 +1545,7 @@ export class GdBook {
     L.flame.scale.set(1 + 0.08 * fl * 3, (1 + 0.12 * noise1(t * 5.1, 21)) * Math.max(0.001, k), 1 + 0.08 * fl * 3);
     L.flame.rotation.z = 0.06 * noise1(t * 2.3, 22);
     L.flame.visible = k > 0.02;
-    this.flameMat.opacity = 0.85 * clamp01(k * 1.4);
-    this.flameCore.opacity = 0.9 * clamp01(k * 1.4);
+    (this.flameMat as unknown as THREE.ShaderMaterial).uniforms.uK.value = clamp01(k * 1.4);
     const wax = (L.flame.userData as { wax: THREE.MeshStandardMaterial }).wax;
     wax.emissiveIntensity = 0.12 * lev;
     const mo = clamp01(o.morning ?? 0);
@@ -1498,6 +1686,8 @@ export class GdBook {
       root.add(tail);
     }
     knot.castShadow = true;
+    // the disc's contact shadow on the page (thin paper lying on paper: the shadow map can't resolve it)
+    root.add(contactShadow(o.r * 2 + 0.22, o.r * 2 + 0.22, true, 0.4));
     return {
       group: root,
       disc,
@@ -1511,6 +1701,8 @@ export class GdBook {
   flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; px?: number }) {
     const root = page.mount(o.x, o.y, 0.02);
     const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back });
+    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38);
+    root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
     const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
     const f = new THREE.Mesh(geo, p.front);
@@ -1543,6 +1735,8 @@ export class GdBook {
       }
       pos.needsUpdate = true;
       geo.computeVertexNormals();
+      // the contact shadow fades as the flap lifts off (the real shadow map takes over)
+      (csh.material as THREE.MeshBasicMaterial).opacity = 0.38 * (1 - clamp01(open * 4));
     };
     set(0);
     return { group: root, set };
@@ -1560,6 +1754,7 @@ export class GdBook {
     const f = new THREE.Mesh(geo, p.front);
     f.castShadow = f.receiveShadow = true;
     slide.add(f);
+    slide.add(contactShadow(o.len + 0.18, o.w + 0.18, false, 0.34));
     // the slits: two dark cuts in the page the strip passes under (drawn on the page's ink)
     const S = page.S;
     page.draw((c) => {
@@ -1712,4 +1907,197 @@ function edgeTexture() {
   }
   edgeT = mkTexture(cv, true, true);
   return edgeT;
+}
+
+let coverT: { map: THREE.CanvasTexture; bump: THREE.CanvasTexture; rough: THREE.CanvasTexture; metal: THREE.CanvasTexture } | null = null;
+/** the front cover: dark calf, blind fillets, a gilt double fillet frame, gilt corner fleurons and a gilt sun */
+function coverTextures() {
+  if (coverT) return coverT;
+  const Wp = 900, Hp = Math.round(900 * ((H + 2 * BOOK_SIZE.square) / (W + BOOK_SIZE.square)));
+  const lt = leatherTextures();
+  const mk = () => mkCanvas(Wp, Hp);
+  const [cv, c] = mk();
+  const [bv, b] = mk();
+  const [rv, r] = mk();
+  const [mv, m] = mk();
+  c.drawImage(lt.map.image as HTMLCanvasElement, 0, 0, Wp, Hp);
+  b.drawImage(lt.bump.image as HTMLCanvasElement, 0, 0, Wp, Hp);
+  r.fillStyle = '#9a9a9a';
+  r.fillRect(0, 0, Wp, Hp);
+  m.fillStyle = '#000';
+  m.fillRect(0, 0, Wp, Hp);
+  // gilt: drawn into the colour (gold), roughness (low), metalness (1) and bump (pressed in)
+  const gilt = (fn: (x: CanvasRenderingContext2D) => void) => {
+    for (const [ctx, col] of [[c, '#c9a23c'], [r, '#4a4a4a'], [m, '#ffffff'], [b, 'rgba(0,0,0,0.85)']] as const) {
+      ctx.save();
+      ctx.fillStyle = ctx.strokeStyle = col;
+      fn(ctx);
+      ctx.restore();
+    }
+  };
+  const cx = Wp / 2, cy = Hp / 2;
+  gilt((x) => {
+    x.lineWidth = 5;
+    x.strokeRect(46, 46, Wp - 92, Hp - 92);
+    x.lineWidth = 2.2;
+    x.strokeRect(60, 60, Wp - 120, Hp - 120);
+    // corner fleurons: a leaf spray in each corner
+    for (const [fx, fy, sx, sy] of [[60, 60, 1, 1], [Wp - 60, 60, -1, 1], [60, Hp - 60, 1, -1], [Wp - 60, Hp - 60, -1, -1]]) {
+      x.save();
+      x.translate(fx, fy);
+      x.scale(sx, sy);
+      for (let k = 0; k < 3; k++) {
+        x.save();
+        x.rotate(0.25 + k * 0.52);
+        x.beginPath();
+        x.moveTo(0, 0);
+        x.quadraticCurveTo(26, -10, 62, 0);
+        x.quadraticCurveTo(26, 10, 0, 0);
+        x.fill();
+        x.restore();
+      }
+      x.beginPath();
+      x.arc(22, 22, 5, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+    }
+    // the centrepiece: a sun (gold's own sign) in a lozenge of dots
+    x.save();
+    x.translate(cx, cy);
+    for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * Math.PI * 2;
+      const L = k % 2 ? 118 : 150;
+      x.save();
+      x.rotate(a);
+      x.beginPath();
+      x.moveTo(-9, 70);
+      x.quadraticCurveTo(0, 70 + L * 0.5, 0, 70 + L * 0.62);
+      x.quadraticCurveTo(0, 70 + L * 0.5, 9, 70);
+      x.fill();
+      x.restore();
+    }
+    x.lineWidth = 5;
+    x.beginPath();
+    x.arc(0, 0, 64, 0, Math.PI * 2);
+    x.stroke();
+    x.beginPath();
+    x.arc(0, 0, 8, 0, Math.PI * 2);
+    x.fill();
+    for (let k = 0; k < 40; k++) {
+      const a = (k / 40) * Math.PI * 2;
+      x.beginPath();
+      x.arc(Math.cos(a) * 255, Math.sin(a) * 330, 4.5, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.restore();
+  });
+  // blind fillets (pressed, darker): a panel inside the gilt frame
+  for (const [ctx, col] of [[c, 'rgba(8,4,2,0.6)'], [b, 'rgba(0,0,0,0.9)']] as const) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(118, 118, Wp - 236, Hp - 236);
+    ctx.strokeRect(128, 128, Wp - 256, Hp - 256);
+  }
+  // wear: the gilt rubbed at the edges and high spots
+  for (let k = 0; k < 2600; k++) {
+    const x = h2(k, 41) * Wp, y = h2(k, 42) * Hp;
+    const rr = 1 + 3 * h2(k, 43);
+    c.fillStyle = 'rgba(40,20,10,0.5)';
+    m.fillStyle = '#000';
+    for (const ctx of [c, m]) {
+      ctx.beginPath();
+      ctx.arc(x, y, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  coverT = { map: mkTexture(cv, true), bump: mkTexture(bv, false), rough: mkTexture(rv, false), metal: mkTexture(mv, false) };
+  return coverT;
+}
+
+// ---------------------------------------------------------------- contact shadows, the manicule
+let shadowTexs: Record<string, THREE.CanvasTexture> = {};
+/** a soft dark blob under a thin paper piece, nudged away from the candle (page +x, a little −y) */
+export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35) {
+  const key = round ? 'r' : 'q';
+  let tex = shadowTexs[key];
+  if (!tex) {
+    const N = 256;
+    const [cv, c] = mkCanvas(N, N);
+    c.filter = 'blur(10px)';
+    c.fillStyle = '#fff';
+    if (round) {
+      c.beginPath();
+      c.arc(N / 2, N / 2, N * 0.4, 0, Math.PI * 2);
+      c.fill();
+    } else c.fillRect(N * 0.1, N * 0.1, N * 0.8, N * 0.8);
+    tex = shadowTexs[key] = mkTexture(cv, false);
+  }
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w / 0.8, h / 0.8),
+    new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+  );
+  m.position.set(0.09, -0.05, 0.002);
+  m.renderOrder = 1;
+  return m;
+}
+
+/** the manicule (a pointing hand, ☞) drawn with a pen: cuff, the back of the hand, curled fingers, the index finger */
+export function drawManicule(c: CanvasRenderingContext2D, x: number, y: number, w: number, color: string, hand = true) {
+  const u = w / 2;
+  c.save();
+  c.translate(x, y);
+  c.scale(u, u);
+  c.strokeStyle = c.fillStyle = color;
+  c.lineWidth = hand ? 0.075 : 0.06;
+  c.lineCap = c.lineJoin = 'round';
+  // the cuff (a ruffle at the wrist)
+  c.beginPath();
+  c.moveTo(0.05, 0.12);
+  for (let k = 0; k <= 4; k++) c.quadraticCurveTo(-0.05 + (k % 2) * 0.12, 0.12 + (k + 0.5) * 0.17, 0.05, 0.12 + (k + 1) * 0.17);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(0.05, 0.12);
+  c.lineTo(0.3, 0.16);
+  c.moveTo(0.05, 0.97);
+  c.lineTo(0.3, 0.9);
+  c.moveTo(0.3, 0.16);
+  c.lineTo(0.3, 0.9);
+  c.stroke();
+  // the back of the hand and the index finger along the top
+  c.beginPath();
+  c.moveTo(0.3, 0.2);
+  c.bezierCurveTo(0.5, 0.08, 0.75, 0.14, 0.95, 0.3);
+  c.lineTo(1.86, 0.3);
+  c.quadraticCurveTo(1.98, 0.38, 1.86, 0.46);
+  c.lineTo(1.0, 0.46);
+  c.stroke();
+  // the thumb, folded over
+  c.beginPath();
+  c.moveTo(0.62, 0.4);
+  c.quadraticCurveTo(0.85, 0.5, 1.06, 0.5);
+  c.quadraticCurveTo(1.12, 0.56, 1.02, 0.6);
+  c.quadraticCurveTo(0.8, 0.6, 0.62, 0.52);
+  c.stroke();
+  // three curled fingers
+  for (let k = 0; k < 3; k++) {
+    const yy = 0.6 + k * 0.11;
+    c.beginPath();
+    c.moveTo(0.62, yy);
+    c.quadraticCurveTo(1.0 - k * 0.04, yy - 0.02, 1.0 - k * 0.04, yy + 0.05);
+    c.quadraticCurveTo(1.0 - k * 0.04, yy + 0.1, 0.62, yy + 0.1);
+    c.stroke();
+  }
+  c.beginPath();
+  c.moveTo(0.3, 0.9);
+  c.quadraticCurveTo(0.5, 0.95, 0.66, 0.92);
+  c.stroke();
+  // a few hatch strokes of shadow under the finger and in the palm
+  c.lineWidth = hand ? 0.03 : 0.025;
+  for (let k = 0; k < 6; k++) {
+    c.beginPath();
+    c.moveTo(1.05 + k * 0.12, 0.44);
+    c.lineTo(1.12 + k * 0.12, 0.36);
+    c.stroke();
+  }
+  c.restore();
 }

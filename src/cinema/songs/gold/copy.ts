@@ -100,6 +100,73 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/**
+ * THE BOOK'S OWN FURNITURE (heroes/gd-book.ts, gd-print.ts): running heads, folios, signatures and catchwords
+ * any section may print on its pages (src: storyboard › The look: signatures and catchwords at the page foot).
+ */
+export const A_BOOK = {
+  /** the running head on every left/right page of the parable (chapter 1) and of the second chapter */
+  runningHead: ['THE GOLDEN VVORKE', 'OF THE KING, AND THE TOWNE'] as const,
+  runningHead2: ['THE GOLDEN VVORKE', 'OF THE NEW ALCHEMISTS'] as const,
+};
+
+/**
+ * THE TOWN (sections/a-town.ts; shared: gd-b's choruses, gd-d's portholes, gd-e). A bird's-eye view of the
+ * town across a spread, in the manner of the period's hand-coloured town books, with its buildings standing up
+ * as paper folds and a numbered key (so a viewer can find the brother's workshop and the washing-woman's yard).
+ */
+export const A_TOWN = {
+  /** the banner in the sky over the town */
+  banner: 'THE TOWNE',
+  plate: 'PLATE III',
+  /** the key: number → place (the numbers are engraved on the plate beside each) */
+  key: [
+    ['1', 'The Church'],
+    ['2', 'The Gate'],
+    ['3', 'The Market'],
+    ['4', 'The Brothers Worke-shop'],
+    ['5', 'The Washing-womans Yard'],
+  ] as const,
+  keyHead: 'THE KEY',
+};
+
+// ---------------------------------------------------------------- INTRO (0–18.1: the sister tells it, spoken)
+export const A_INTRO = {
+  /** 1.26 "Long ago, a King made a promise." The engraved title page (SHARED.book.title/sub/imprint): the King
+   *  enthroned atop its arch, two alchemists for columns on plinths marked LEAD and GOLD, the printer's device */
+  kingScroll: 'A FORTUNE',
+  plinthL: 'LEAD',
+  plinthR: 'GOLD',
+  /** the printer's device: a crucible in a cartouche with his motto (foreshadowing: the brother won't) */
+  motto: 'MAKE HASTE SLOWLY',
+  /** 4.56 the spread after the turn: the King's plate (left page), its caption */
+  kingPlate: 'PLATE I',
+  kingCaption: 'The King, and his Promise.',
+  /** the gate's own plate (right page) holds the broadside (SHARED.decree.head/prize/rule) */
+  gatePlate: 'PLATE II',
+  gateCaption: 'His Decree, set upon the Towne Gate.',
+  /** the broadside's last line (period broadsides close so) */
+  decreeFoot: 'GOD SAVE THE KING',
+  /** 9.90–15.5 the broadside's woodcut border: the town, figure by figure (each labelled under its cut) */
+  border: ['the Baker', 'his Sister', 'the Washing-woman', 'her Baby', 'the Smith', 'the Shepherd', 'the Miller', 'the Old Man', 'the Children', 'the Fiddler', 'the Goose-girl', 'the Priest'],
+  /** 14.28 "whole hometown": the reader's note in the margin is SHARED.decree.note */
+};
+
+// ---------------------------------------------------------------- V1 (18.1–45.6: the brother's experiments)
+export const A_V1 = {
+  /** 18.82–31.9 the workshop plate */
+  plate: 'PLATE IIII',
+  caption: 'The Brother at his Furnace.',
+  /** the jars on his shelf (src: book, the parable: calamine; aged urine and sulfur) */
+  jars: { lead: 'LEAD', calamine: 'CALAMINE', sulphur: 'SULPHUR', urine: 'AGED URINE' },
+  /** 25.14 the King's decree pinned on his wall (a small copy of the broadside: SHARED.decree) */
+  /** ≈30 the reader's note by the PROTONS window is SHARED.protons.note */
+  /** 38.88–42.8 the town plate's flap lifts on the people who'd hang: SHARED.town (sister, washer, baby,
+   *  neighbours), then "and you!" points back at the brother */
+  you: 'and you',
+};
+
+
 // ============================================================== B · CHORUSES + DEATH (builder B)
 
 /**

@@ -4,12 +4,13 @@ import { BOOK } from '../look.ts';
 import { GdBook, INKC, bookGrade } from '../../../heroes/gd-book.ts';
 import { GD } from '../palette.ts';
 import { SHARED } from '../copy.ts';
+import { hatch, pathCm, ellipsePts, stipple, dropCap, fleuron, ruleOrn, manicule, outline, washPath, smooth } from '../../../heroes/gd-print.ts';
 
 /** WORK IN PROGRESS (builder A): the book's look-dev harness; the intro's shots replace it. */
 let book: GdBook;
 const section: CinemaSection = {
   async setup(ctx) {
-    book = await GdBook.create(ctx.cin, { at: 0.35 });
+    book = await GdBook.create(ctx.cin, { at: 0.0, cover: true });
     ctx.group.add(book.group);
     const a = book.spread('title');
     a.left.text('Ad Lectorem.', { x: -8, y: 12, w: 16, h: 1.4 }, { italic: true });
@@ -19,34 +20,30 @@ const section: CinemaSection = {
     a.right.text(SHARED.book.imprint, { x: -8, y: -11, w: 16, h: 1.6 }, { caps: true, ink: 'red', size: 0.5 });
     a.right.plate({ x0: -7, y0: -9, x1: 7, y1: 5.5 });
     a.right.draw((c, S) => {
-      // a test engraving: a hatched sun inside the plate
-      c.lineWidth = S.s(0.03);
-      for (let i = 0; i < 80; i++) {
-        const ang = (i / 80) * Math.PI * 2;
-        c.beginPath();
-        c.moveTo(S.x(Math.cos(ang) * 2.4), S.y(-1.5 + Math.sin(ang) * 2.4));
-        c.lineTo(S.x(Math.cos(ang) * (4.2 + (i % 2) * 1.2)), S.y(-1.5 + Math.sin(ang) * (4.2 + (i % 2) * 1.2)));
-        c.stroke();
-      }
-      for (let y = -3.8; y < 0.8; y += 0.12) {
-        const hw = Math.sqrt(Math.max(0, 2.3 * 2.3 - (y + 1.5) * (y + 1.5)));
-        c.lineWidth = S.s(0.02 + 0.03 * ((y + 3.8) / 4.6));
-        c.beginPath();
-        c.moveTo(S.x(-hw), S.y(y));
-        c.lineTo(S.x(hw), S.y(y));
-        c.stroke();
-      }
+      // a hatched sphere lit from the upper left
+      const sph = ellipsePts(-2.5, -1.5, 3, 3, 64);
+      const lx = -0.6, ly = 0.6;
+      const tone = (x: number, y: number) => {
+        const dx = (x + 2.5) / 3, dy = (y + 1.5) / 3;
+        const z = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
+        return Math.min(1, Math.max(0, 1 - (dx * lx + dy * ly + z * 0.55) * 1.05));
+      };
+      hatch(c, S, pathCm(S, sph), { box: { x0: -5.5, y0: -4.5, x1: 0.5, y1: 1.5 }, gap: 0.075, kind: 'rings', center: [-3.4, -0.6], tone });
+      outline(c, S, sph, 0.05);
+      // a stippled cheek
+      const face = ellipsePts(3.5, -1.5, 2, 2.6, 48);
+      stipple(c, S, pathCm(S, face), { box: { x0: 1.5, y0: -4.1, x1: 5.5, y1: 1.1 }, gap: 0.06, r: 0.022, tone: (x, y) => Math.max(0, ((x - 3.5) / 2) * 0.8 + 0.2 - (y + 1.5) * 0.05) });
+      outline(c, S, face, 0.035);
+      dropCap(c, S, 'W', { x: -6.5, y: 5, s: 2.2 }, { id: 'gold/test/cap' });
+      fleuron(c, S, 0, 4, 0.8);
+      ruleOrn(c, S, -6, 6, -7.5);
+      manicule(c, S, -6, -5.6, 1.6);
     });
     a.right.paint((c, S) => {
-      c.fillStyle = GD.ochre;
-      c.globalAlpha = 0.7;
-      c.beginPath();
-      c.arc(S.x(0.1), S.y(-1.4), S.s(3.0), 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = GD.vermilion;
-      c.globalAlpha = 0.55;
-      c.fillRect(S.x(-6.5), S.y(-6.5), S.s(4), S.s(2));
+      washPath(c, S, ellipsePts(-2.5, -1.5, 3, 3, 64), GD.ochre, { alpha: 0.75, stray: 0.12 });
+      washPath(c, S, ellipsePts(3.5, -1.5, 2, 2.6, 48), GD.vermilion, { alpha: 0.35, stray: 0.1, seed: 3 });
     });
+    a.right.note('☞ The King’s rule: if one fails, the whole town dies.', { x: 2, y: 13.5, w: 8.5, h: 2.2 }, { t0: 2.0, t1: 3.6 });
     const b = book.spread('king');
     b.left.text('PLATE II', { x: -8, y: 13, w: 16, h: 1.2 }, { caps: true });
     b.right.text('BY THE KING', { x: -8, y: 13, w: 16, h: 2 }, { caps: true, weight: 800 });
@@ -79,8 +76,9 @@ const section: CinemaSection = {
     ]);
   },
   update(ctx, sub) {
-    book.update(sub.t);
-    const f = book.framing(sub.frameT < 3 ? 'spread' : sub.frameT < 5 ? 'right' : sub.frameT < 9 ? 'spread' : 'raking', ctx.cin.portrait);
+    const cv = Math.min(1, Math.max(0, (sub.t - 0.2) / 1.1));
+    book.update(sub.t, { cover: cv * cv * (3 - 2 * cv) });
+    const f = book.framing(sub.frameT < 1.5 ? 'desk' : sub.frameT < 5.9 ? 'plate' : sub.frameT < 5 ? 'right' : sub.frameT < 9 ? 'spread' : 'raking', ctx.cin.portrait, { page: 1, x: -1, y: -1.5, size: 12 });
     ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.15, focus: f.focus });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
