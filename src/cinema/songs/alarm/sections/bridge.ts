@@ -203,10 +203,10 @@ function drawCartoon(t: number, portrait: boolean) {
     if (sail > 0) {
       c.stroke(second, { seed: 8 });
       const boats: Stroke[] = [];
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 11; i++) {
         const k = seg(t, T.lifeboats + i * POP, T.lifeboats + i * POP + 0.18) * (1 - toOne);
-        const x = shipX + (-0.46 + i * 0.056) * shipS;
-        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 0.55));
+        const x = shipX + (-0.45 + i * 0.083) * shipS;
+        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 0.85));
       }
       c.stroke(boats, { seed: 9 });
       // the AI on her bow, drawn on on "AI"

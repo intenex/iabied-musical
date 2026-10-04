@@ -46,7 +46,7 @@ export class DarkHouse {
 
   constructor(private cin: Cinema) {
     // the fire in the booth: an orange light just inside the port, a hot glow in the port's glass
-    this.glow = new THREE.PointLight(new THREE.Color(AL.flame), 0, 30, 1.6);
+    this.glow = new THREE.PointLight(new THREE.Color(AL.flame), 0, 9, 2);
     this.glow.position.copy(PORT).add(new THREE.Vector3(0, 0.1, 1.2));
     this.group.add(this.glow);
     this.portGlow = new THREE.Mesh(
@@ -79,20 +79,20 @@ export class DarkHouse {
     // the booth fire flickers
     const fl = 0.75 + 0.25 * Math.sin(t * 23.0) * Math.sin(t * 7.3 + 1.1) + 0.1 * hash(Math.floor(t * 24));
     const grow = clamp01((t - o.t0 + 0.4) / 1.0);
-    this.glow.intensity = 260 * fl * grow;
+    this.glow.intensity = 60 * fl * grow;
     (this.portGlow.material as THREE.MeshBasicMaterial).opacity = grow * fl;
     // the camera: from the front stalls, looking back up at the booth port
     const P = cin.portrait;
     const pos = new THREE.Vector3(P ? 0.8 : 2.2, 1.9 + u * 0.15, 6.5 - u * 0.4);
     const tgt = PORT.clone().add(new THREE.Vector3(0, P ? -2.6 : -2.2, 0));
-    cin.shot(pos, tgt, { fov: P ? 60 : 42, aperture: 0.03, focus: pos.distanceTo(PORT) * 0.75 });
+    cin.shot(pos, tgt, { fov: P ? 60 : 42, aperture: 0.012, focus: pos.distanceTo(PORT) * 0.85 });
     // the smoke: puffs leave the port one after another, roll forward, rise and spread, lit orange near the port
     const cam = cin.camera;
     this.puffs.forEach(({ m, seed }) => {
       const life = 3.2;
       const age = ((t - o.t0 + 1.6 + seed * (life / 16)) % life + life) % life;
       const k = age / life;
-      const p = PORT.clone().add(new THREE.Vector3((hash(seed) - 0.5) * 1.6 + Math.sin(age * 1.3 + seed) * 0.4, -0.2 + k * 2.2 + hash(seed + 3) * 0.6, -0.6 - k * 9.0));
+      const p = PORT.clone().add(new THREE.Vector3((hash(seed) - 0.5) * (1.6 + k * 9) + Math.sin(age * 1.3 + seed) * 0.4, -0.2 + k * 1.6 + hash(seed + 3) * 0.6, -0.6 - k * 12.0));
       m.position.copy(p);
       m.quaternion.copy(cam.quaternion);
       m.rotateZ(seed + age * 0.3);

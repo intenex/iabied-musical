@@ -641,9 +641,18 @@ const SLIDE_FS = /* glsl */ `
     vec2 p = (uv - c) * vec2(uAspect, 1.0);
     float d = sdRound(p, hb * vec2(uAspect, 1.0), uRad);
     float edge = 1.0 - smoothstep(-0.012 * uSoft, 0.010 * uSoft, d);
-    // the lantern's hot-spot and falloff
+    // the lantern's hot-spot and falloff, and the condenser's faint mottle (the light is never quite even)
     float r = length((uv - 0.5) * vec2(uAspect, 1.0));
     float hot = mix(1.0, 1.12 - 0.42 * r * r, uHot);
+    vec2 mp = uv * vec2(uAspect, 1.0) * 5.0;
+    vec2 mi = floor(mp), mf = fract(mp); mf = mf * mf * (3.0 - 2.0 * mf);
+    float h00 = fract(sin(dot(mi, vec2(127.1, 311.7))) * 43758.5), h10 = fract(sin(dot(mi + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+    float h01 = fract(sin(dot(mi + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5), h11 = fract(sin(dot(mi + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+    float mot = mix(mix(h00, h10, mf.x), mix(h01, h11, mf.x), mf.y);
+    hot *= 0.965 + 0.07 * mot;
+    // the lens's colour fringe at the mask's soft edge: warm just outside, a hair cool just inside
+    float fr = exp(-abs(d) / (0.008 * uSoft + 0.002));
+    col *= mix(vec3(1.0), d > 0.0 ? vec3(1.12, 0.92, 0.7) : vec3(0.94, 0.98, 1.06), fr * 0.8);
     col *= edge * hot * uGain * (1.0 + uFlicker);
     float L = dot(col, vec3(0.06, 0.50, 0.44));
     col = mix(col, vec3(L), uSilver);
@@ -798,7 +807,7 @@ function composeSlide(spec: SlideSpec, W: number, H: number, win: FitBox) {
     s.drawImage(dv, 0, 0);
     // pooling: dye collects at the edge of each stroke
     const [bv, b] = mkCanvas(W, H);
-    b.filter = 'blur(10px)';
+    b.filter = 'blur(7px)';
     b.drawImage(sv, 0, 0);
     const [ev, e] = mkCanvas(W, H);
     e.drawImage(sv, 0, 0);
@@ -809,7 +818,7 @@ function composeSlide(spec: SlideSpec, W: number, H: number, win: FitBox) {
     c.globalCompositeOperation = 'multiply';
     c.globalAlpha = 0.78;
     c.drawImage(sv, 0, 0);
-    c.globalAlpha = 0.55;
+    c.globalAlpha = 0.8;
     c.drawImage(ev, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';

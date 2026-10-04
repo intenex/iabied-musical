@@ -38,8 +38,8 @@ export const TOWN_CAM = {
 };
 /** the wedding shot's camera, outside the window */
 export const WED_CAM = {
-  land: { pos: new THREE.Vector3(0.1, 1.42, 2.35), look: new THREE.Vector3(-0.12, 1.3, -2.6), fov: 34 },
-  port: { pos: new THREE.Vector3(0.05, 1.45, 3.1), look: new THREE.Vector3(-0.2, 1.4, -2.6), fov: 50 },
+  land: { pos: new THREE.Vector3(0.1, 1.3, 3.9), look: new THREE.Vector3(-0.12, 1.42, -2.6), fov: 32 },
+  port: { pos: new THREE.Vector3(0.05, 1.35, 4.6), look: new THREE.Vector3(-0.2, 1.55, -2.6), fov: 46 },
 };
 
 // ---------------------------------------------------------------- textures
@@ -512,8 +512,8 @@ export class Wedding {
     );
     g.add(this.smoke);
     // the night outside: a low wall glow from the window onto the specks; the fallout itself
-    this.dust = new Dust(cin.lensUniforms, 2200, new THREE.Vector3(4.6, 8, 2.4), silver(1).multiplyScalar(1.3));
-    this.dust.points.position.set(0, 1.6, 0.95);
+    this.dust = new Dust(cin.lensUniforms, 2600, new THREE.Vector3(5.2, 8, 3.2), silver(1).multiplyScalar(1.3));
+    this.dust.points.position.set(0, 1.6, 1.5);
     (this.dust.mat.uniforms.uRise as THREE.IUniform).value = -0.22;
     (this.dust.mat.uniforms.uScale as THREE.IUniform).value = 1.5;
     g.add(this.dust.points);

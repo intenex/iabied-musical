@@ -345,7 +345,6 @@ export function liner(cx: number, cy: number, s = 1, r = 0, funnels = 4): Stroke
   // masts, the wire between them, the forestay and backstay
   S.push(line([0.6, 0.138], [0.585, 0.5]), line([-0.62, 0.122], [-0.635, 0.48]));
   S.push(line([-0.635, 0.48], [0.585, 0.5]));
-  S.push(line([0.585, 0.5], [0.81, 0.15]), line([-0.635, 0.48], [-0.81, 0.13]));
   return xf(S, { x: cx, y: cy, s, r });
 }
 /** a lifeboat hanging at the boat deck (a small hull under two davits) at deck x, appearing with pop k (0..1+) */
