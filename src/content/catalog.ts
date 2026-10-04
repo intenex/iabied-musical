@@ -298,8 +298,14 @@ export const SONGS: Song[] = [
     claim: 'It has to work the first time, and nothing this hard ever has.',
     logline: 'Every bridge that stands stands on one that fell.',
     hook: "It's gotta work on the first try!",
-    genre: 'Pop-punk arena rock', engines: ['INK', 'SIGNAL'], minutes: 2.75,
-    claims: ['C10'], dependsOn: ['the-world-doesnt-end-when-you-die'],
+    genre: 'Pop-punk arena rock', engines: ['INK', 'SIGNAL'], minutes: 3.0,
+    claims: ['C10'], dependsOn: ['the-world-doesnt-end-when-you-die'], video: 'try-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/first-try/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/first-try/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/first-try-720p.mp4', portrait: '/films/first-try-720x1280.mp4' },
+      score: 'try-3d',
+    },
     exits: [
       { label: "We'll go slowly and carefully, one step at a time.", to: 'prompt-critical' },
       { label: 'The experts must have a plan.', to: 'lead-into-gold' },
