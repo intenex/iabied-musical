@@ -3,8 +3,8 @@ import { seg } from '../kit/anim.ts';
 import { minJerk } from '../kit/motion.ts';
 import { GD } from '../songs/gold/palette.ts';
 import { mkCanvas, gouge, curvePts, traceOutline, hatch } from './gd-b-art.ts';
-// STAND-IN for gd-a's heroes/gd-book.ts (paper, ink, light); swapped behind this API when gd-book lands
-import { inkMesh, paperPart, softShadow, type PaperPart } from './gd-b-standin.ts';
+import type { GdBook, GdPage } from './gd-book.ts';
+import { bookPart, type Part } from './gd-b-paper.ts';
 
 /**
  * DEATH (No. 15 "Lead Into Gold", builder B; docs/storyboard-15.md › the choruses). The dance-of-death figure:
@@ -14,15 +14,15 @@ import { inkMesh, paperPart, softShadow, type PaperPart } from './gd-b-standin.t
  * racer into one grave: whoever runs, Death wins. Never a corpse, never gore.
  *
  *   import { GdDeath } from '../../../heroes/gd-death.ts';
- *   const death = await GdDeath.create({ scale: 1, prop: 'hourglass' });   page.add(death.group)
+ *   const death = await GdDeath.create({ book, page, x, y, prop: 'hourglass' });   (mounted on the page at its feet)
  *   death.dance(T.no, T.death + 1.2, { step: beat * 2 });    the dance-of-death step between those times
  *   death.pose(t0, { armL: 1.2, head: -0.2 }, 0.4);          ease to a pose from t0 over 0.4 s (beckoning)
  *   update(ctx, sub) → death.update(sub.t)
  *
- *   GdDeath.create(o?) → Promise<GdDeath>   o: { scale?: number (world units per cm, default 1); prop?:
- *                          'hourglass' (default) | 'none'; facing?: 1 (walks toward +x, default) | -1 }
- *   death.group            origin between the feet on the ground line; +y up the page, +z out of the paper; the
- *                          figure is ≈ 7.2 cm tall and lies on the page (rotate the group to stand it up on a fold)
+ *   GdDeath.create(o) → Promise<GdDeath>   o: { book; page?, x?, y? (page cm: the feet); scale?: number (default 1);
+ *                          prop?: 'hourglass' (default) | 'none'; facing?: 1 (walks toward +x, default) | -1 }
+ *   death.group            page.mount(x, y) (or a free group without a page): origin between the feet on the ground
+ *                          line; +y up the page, +z out of the paper; ≈ 7.2 cm tall, lying on the page
  *   death.parts            { head, armL, armR, legL, legR } groups, each turning about z at its pin
  *   death.pose(t0, p, dur = 0.35)   ease the pins to p from t0: { armL, armR, legL, legR, head, lean, bob } (rad;
  *                          arms: 0 hanging, + forward/up; legs: + forward; head: + nods toward the walk;
@@ -32,7 +32,7 @@ import { inkMesh, paperPart, softShadow, type PaperPart } from './gd-b-standin.t
  *   death.update(t)
  *   death.anchor(name) → THREE.Vector3 (local cm)  'head' | 'mouth' | 'hand' (the leading hand) | 'feet' | 'top'
  *
- * Colours: GD (palette.ts; bone = Death). Paper/ink/light: STAND-IN until gd-book lands. Owner: builder B (gd-b).
+ * Colours: GD (palette.ts; bone = Death). Paper, ink, light: gd-book. Owner: builder B (gd-b).
  */
 
 const PPU = 170;
@@ -52,7 +52,7 @@ interface CutSpec {
 }
 
 /** a woodcut part: printed, cut out along its drawing (+ margin), pinned at spec.pivot; the group's origin is the pin */
-function cutPart(spec: CutSpec, thick = 0.02): { group: THREE.Group; part: PaperPart } {
+function cutPart(book: GdBook, spec: CutSpec, thick = 0.022): { group: THREE.Group; part: Part } {
   const [x0, y0, x1, y1] = spec.box;
   const w = x1 - x0, h = y1 - y0;
   const P = (x: number, y: number): [number, number] => [(x - x0) * PPU, (y1 - y) * PPU];
@@ -79,13 +79,10 @@ function cutPart(spec: CutSpec, thick = 0.02): { group: THREE.Group; part: Paper
     else shape.lineTo(X, Y);
   });
   shape.closePath();
-  const part = paperPart(shape, { rect: [x0, y0, w, h], front: { ink: ci }, thick, paper: '#efe6cc', tooth: 0.5 });
+  const part = bookPart(book, shape, { rect: [x0, y0, w, h], front: { ink: ci }, thick });
   const group = new THREE.Group();
-  part.mesh.position.set(-spec.pivot[0], -spec.pivot[1], 0);
-  group.add(part.mesh);
-  const sh = softShadow(shape, { blur: 0.08, strength: 0.4, px: 48 });
-  sh.position.set(-spec.pivot[0] + 0.06, -spec.pivot[1] - 0.08, -0.012);
-  group.add(sh);
+  part.group.position.set(-spec.pivot[0], -spec.pivot[1], 0);
+  group.add(part.group);
   return { group, part };
 }
 
@@ -343,27 +340,34 @@ function legSpec(seed: number): CutSpec {
 }
 
 export class GdDeath {
-  readonly group = new THREE.Group();
+  /** on the page at the figure's feet (page.mount), or a free group */
+  readonly group: THREE.Group;
+  /** facing and scale */
+  private flip = new THREE.Group();
   /** the whole figure (lean and bob apply here) */
   private body = new THREE.Group();
   readonly parts: { head: THREE.Group; armL: THREE.Group; armR: THREE.Group; legL: THREE.Group; legR: THREE.Group };
   private poses: { t0: number; p: Partial<Pose>; dur: number }[] = [];
   private dances: { t0: number; t1: number; step: number; amp: number }[] = [];
 
-  private constructor(prop: 'hourglass' | 'none') {
-    const torso = cutPart(torsoSpec());
-    const head = cutPart(headSpec());
-    const armL = cutPart(armSpec(1, prop));
-    const armR = cutPart(armSpec(-1, prop));
-    const legL = cutPart(legSpec(30));
-    const legR = cutPart(legSpec(40));
+  private constructor(book: GdBook, page: GdPage | undefined, x: number, y: number, prop: 'hourglass' | 'none') {
+    this.group = page ? page.mount(x, y, 0.01) : new THREE.Group();
+    this.group.add(this.flip);
+    const torso = cutPart(book, torsoSpec());
+    const head = cutPart(book, headSpec());
+    const armL = cutPart(book, armSpec(1, prop));
+    const armR = cutPart(book, armSpec(-1, prop));
+    const legL = cutPart(book, legSpec(30));
+    const legR = cutPart(book, legSpec(40));
+    const thread = new THREE.MeshStandardMaterial({ color: 0xcfc1a0, roughness: 0.85 });
     const pin = (g: THREE.Group, at: [number, number], z: number) => {
       g.position.set(at[0], at[1], z);
       this.body.add(g);
       // the thread knot that joins it
-      const k = inkMesh(new THREE.TorusKnotGeometry(0.06, 0.028, 32, 6, 2, 3), { freq: [4, 16], outline: 0.0008, wash: '#c8b48a', washAmt: 0.3 });
-      k.obj.position.set(at[0], at[1], z + 0.05);
-      this.body.add(k.obj);
+      const k = new THREE.Mesh(new THREE.TorusKnotGeometry(0.06, 0.026, 32, 6, 2, 3), thread);
+      k.position.set(at[0], at[1], z + 0.05);
+      k.castShadow = true;
+      this.body.add(k);
     };
     // legs behind the torso, the head and arms in front
     pin(legR.group, HIP_R, 0.0);
@@ -374,12 +378,13 @@ export class GdDeath {
     pin(armR.group, SHOULDER_R, 0.1);
     pin(armL.group, SHOULDER_L, 0.125);
     this.parts = { head: head.group, armL: armL.group, armR: armR.group, legL: legL.group, legR: legR.group };
-    this.group.add(this.body);
+    this.flip.add(this.body);
+    book.adopt(this.group, 0.02);
   }
 
-  static async create(o: { scale?: number; prop?: 'hourglass' | 'none'; facing?: 1 | -1 } = {}) {
-    const d = new GdDeath(o.prop ?? 'hourglass');
-    d.group.scale.set((o.scale ?? 1) * (o.facing ?? 1), o.scale ?? 1, o.scale ?? 1);
+  static async create(o: { book: GdBook; page?: GdPage; x?: number; y?: number; scale?: number; prop?: 'hourglass' | 'none'; facing?: 1 | -1 }) {
+    const d = new GdDeath(o.book, o.page, o.x ?? 0, o.y ?? 0, o.prop ?? 'hourglass');
+    d.flip.scale.set((o.scale ?? 1) * (o.facing ?? 1), o.scale ?? 1, o.scale ?? 1);
     d.update(0);
     return d;
   }
@@ -432,9 +437,9 @@ export class GdDeath {
     if (name === 'head') return new THREE.Vector3(0, 6.6, 0.1);
     if (name === 'mouth') return new THREE.Vector3(0, 6.1, 0.1);
     if (name === 'hand') {
-      this.group.updateMatrixWorld(true);
+      this.flip.updateMatrixWorld(true);
       const w = this.parts.armL.localToWorld(new THREE.Vector3(0.35, -2.5, 0));
-      return this.group.worldToLocal(w);
+      return this.flip.worldToLocal(w).multiply(this.flip.scale);
     }
     if (name === 'top') return new THREE.Vector3(0, 7.25, 0.1);
     return new THREE.Vector3(0, 0, 0);

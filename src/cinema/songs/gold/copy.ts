@@ -180,6 +180,8 @@ export const GD_CRUCIBLE = {
   safeStops: ['RUDE', 'POLITE', 'SAYS IT LOVES US', 'CLOSE!', 'SO CLOSE'],
   /** the twin dial's back, turned over in the outro: the same loose thread */
   safeBack: 'THIS DIAL MEASURES MANNERS, NOT MINDS.',
+  /** under the PROTONS window, beneath the engraved nucleus of 82 balls (src: brief Facts, outside the book) */
+  nucleus: 'the heart of an atom of lead',
 };
 
 // ============================================================== C · V2 (builder C)
