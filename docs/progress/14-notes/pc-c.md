@@ -29,7 +29,7 @@
   adopt keeps it (adopt treats exactly 1 as "unset"). Told pc-d to adopt the core in build.ts too.
 - The rod board defaults to 23 rods in (`ROOM.rodsInDefault`); v2 doesn't pass rods to the room. Never pass
   rods.out = 0 for every rod.
-- Polish if time allows: S8 harder kick on "slam"; steam catching the core's orange glow.
+- (done) S8: SLAM_KICK (jolt + punch in on "slam"). Still open: steam catching the core's orange glow.
 - Final report to the director.
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
