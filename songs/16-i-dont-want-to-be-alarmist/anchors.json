@@ -1,0 +1,73 @@
+{
+ "note": "Word starts for words neither model placed, read off the vocal stem's voiced segments (songs/16-i-dont-want-to-be-alarmist/work/stems/*/vocals.wav). null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all.",
+   "words": [
+    3.0,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'Folks,' was interpolated at 4.9; the stem is below -73 dB until 2.95 and the voice starts at 3.00 (-32 dB); Whisper heard it at 2.7."
+  },
+  {
+   "section": "final",
+   "text": "In the calmest little words",
+   "words": [
+    null,
+    null,
+    202.88,
+    null,
+    null
+   ],
+   "why": "'calmest' was interpolated at 203.34; after 'the' (CTC 202.54) the stem dips at 202.70-202.80 (-40 dB) and the held word starts at 202.88 (-21 dB); Whisper heard it at 202.7."
+  },
+  {
+   "section": "ch1",
+   "text": "I don't want to be alarmist",
+   "nth": 0,
+   "words": [
+    42.1,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC gave 'I' 70 ms at 42.42 just before 'don't'; the stem is silent (< -68 dB) until 42.05 and the voice starts at 42.10 (-36, then -17 dB); Whisper heard 'I' first, at 41.8."
+  },
+  {
+   "section": "ch2",
+   "text": "I don't want to be alarmist",
+   "nth": 0,
+   "words": [
+    87.26,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB)."
+  }
+ ]
+}
