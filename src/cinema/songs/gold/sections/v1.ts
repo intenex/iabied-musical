@@ -279,8 +279,6 @@ const section: CinemaSection = {
       g.bloom *= WORKSHOP_GRADE.bloom;
       g.halation *= WORKSHOP_GRADE.bloom;
     }
-    // 9:16's close shot of the sister stands on the near page, nearest the candle: trim it
-    if (ctx.cin.portrait && sub.frameT > V.ifYouFail - 0.5 && sub.frameT < V.wont - 0.15) ctx.cin.grade.exposure *= 0.8;
   },
 
   shutter: (_ctx, t) => {
