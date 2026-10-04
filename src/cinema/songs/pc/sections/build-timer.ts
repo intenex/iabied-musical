@@ -21,7 +21,6 @@ import { canvasTex, dialFace, digitStrip, engravedPlate, h2 } from './build-art.
  *   const timer = new SplitTimer(cin.envMap, room.materials);   // setup
  *   room.slots.timer.add(timer.group);         // metres; origin on the face plate's centre, +z out of it
  *   timer.pose(elapsed)                        // seconds since the press (≤ 0: both at zero)
- *   timer.setEnv(k)                            // the dial's and labels' reflections follow the room's light 0..1
  *   timer.anchor('clock' | 'counter' | 'panel')   // local points for look-at and focus
  *
  * Words: BUILD.timer (+ SHARED.night.rodClock on the dial).
@@ -148,11 +147,6 @@ export class SplitTimer {
     const unit = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.038), plateMat(BUILD.timer.counterUnit, 'pc/build/timer-unitplate', 1050));
     unit.position.set(ux, uy - winH / 2 - 0.085, z0 + 0.001);
     this.group.add(cp, unit);
-  }
-
-  /** the room's light level 0..1: the dial's and labels' reflections follow it (the room's own materials already do) */
-  setEnv(k: number) {
-    for (const e of this.envMats) e.m.envMapIntensity = e.base * Math.max(0, k);
   }
 
   /** seconds since the press (≤ 0 = both at zero) */

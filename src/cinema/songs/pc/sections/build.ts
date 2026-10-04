@@ -92,6 +92,10 @@ const LIGHTS_NIGHT = 0.9;
 const LIGHTS_ALARM = 0.62;
 /** 9:16: core shots lift the model this share of the frame so its brass label clears the lyric band */
 const CORE_RAISE_P = 0.1;
+/** S6 in 9:16: the lamp column lifted this share of the frame (the read-along then sits below COMPLICATIONS, not on
+ *  its label), and where the ALL FOUR CURSES caption sits (share of the frame height from the top) */
+const S6_LOW_P = 0.2;
+const S6_CAPTION_P = 0.71;
 /** 16:9: the stalling core lifted a little too, so the embers low on the face sit above the lyric */
 const CORE_RAISE_L = 0.08;
 /** S2 (stalling): the graphite's glow (the embers pooled low must carry) and the red tips' flare (kept down: in the
@@ -602,7 +606,7 @@ const section: CinemaSection = {
         // the four curse lamps burn together under their sign: a fast push in (the caption rides above)
         const f = room.framing('curses', A);
         const k = easeIO(u, 1.1, 1.6);
-        const a = fit(f.target.clone().add(V(0, 0.1, 0)), f.pos.clone().sub(f.target), P ? 1.0 : 1.2, P ? 1.5 : 1.0, f.fov, A, P ? -0.06 : 0.14);
+        const a = fit(f.target.clone().add(V(0, 0.1, 0)), f.pos.clone().sub(f.target), P ? 1.0 : 1.2, P ? 1.5 : 1.0, f.fov, A, P ? S6_LOW_P : 0.14);
         pos = a.pos.clone().lerp(a.target, 0.22 * k).add(V(-0.16 + 0.12 * k, 0.02, 0));
         tgt = a.target.clone();
         fov = f.fov;
@@ -852,7 +856,7 @@ const section: CinemaSection = {
         c.shadowColor = 'rgba(0,0,0,0.5)';
         c.shadowBlur = 14;
         // 9:16: under the lit sign; 16:9: at the right, over the dark AI twin's edge
-        c.drawImage(st.plates.allFour, P ? ctx.cin.W / 2 - w / 2 : ctx.cin.W - 96 - w, P ? ctx.cin.H * 0.205 : ctx.cin.H * 0.42, w, h);
+        c.drawImage(st.plates.allFour, P ? ctx.cin.W / 2 - w / 2 : ctx.cin.W - 96 - w, P ? ctx.cin.H * S6_CAPTION_P : ctx.cin.H * 0.42, w, h);
         c.restore();
       }
     }
