@@ -269,6 +269,9 @@ export const FINAL = {
    *  synthesis: nobody knows where the margin lies for AI; never a number for it) */
   noLine: 'NO RED LINE',
   nobody: 'NOBODY KNOWS WHERE IT GOES',
+  /** …and, in 9:16 (where both dials are small), the reactor's own tag beside it on "line" (src: book Ch. 10 fn iii:
+   *  Fermi knew exactly where the threshold was, in advance; its sub-line is SHARED.gauge.inAdvance) */
+  redLine: 'RED LINE · 10,065',
 };
 
 // ============================================================== C · V2 (builder C)

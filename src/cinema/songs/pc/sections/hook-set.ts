@@ -47,6 +47,9 @@ export const AI_CREEP_TO = 10044;
 
 /** where the operating manual lies open on the desk (board x, desk s: 0 = by the board, 1 = the front edge) */
 export const MANUAL_AT = { x: -0.5, s: 0.5 };
+/** the desk lamp over the manual (a warm tungsten key, off unless a section turns it on): its colour and where it hangs
+ *  relative to the open manual (m: left, up, towards the viewer) */
+export const DESK_LAMP = { color: '#FFD3A1', from: [-0.42, 0.62, 0.32] as const, angle: 0.55, penumbra: 0.85 };
 
 export interface PcSet {
   room: PcRoom;
@@ -61,6 +64,8 @@ export interface PcSet {
   at(name: Parameters<PcGauge['anchor']>[0], twin?: boolean): THREE.Vector3;
   /** world point on a gauge's dial at value v and radius r (cm) */
   dialAt(v: number, r: number, twin?: boolean): THREE.Vector3;
+  /** the warm desk lamp over the open manual: `lux` arriving on the page (0 = off, the default; call per frame) */
+  deskLamp(lux: number): void;
 }
 
 export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
@@ -84,6 +89,14 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
   scheduleManual(manual, D, H);
   room.group.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();
+  // the desk lamp: hung up and to the left of the open manual, aimed at the spread (off by default: build and v3 use
+  // this set too)
+  const lamp = new THREE.SpotLight(DESK_LAMP.color, 0, 4, DESK_LAMP.angle, DESK_LAMP.penumbra, 2);
+  const pageAt = manual.group.position.clone();
+  lamp.position.copy(pageAt).add(new THREE.Vector3(...DESK_LAMP.from));
+  lamp.target.position.copy(pageAt);
+  ctx.group.add(lamp, lamp.target);
+  lamp.target.updateMatrixWorld();
   return {
     room,
     manual,
@@ -107,6 +120,9 @@ export async function buildSet(ctx: SectionCtx): Promise<PcSet> {
       const g = tw ? twin : gauge;
       g.group.updateMatrixWorld(true);
       return g.group.localToWorld(g.dialPoint(v, r));
+    },
+    deskLamp(lux) {
+      lamp.intensity = lux * lamp.position.distanceToSquared(pageAt);
     },
   };
 }

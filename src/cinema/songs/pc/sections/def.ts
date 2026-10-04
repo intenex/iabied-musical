@@ -43,6 +43,14 @@ export const LAMP_FRAME_H = 0.3;
 export const LAMP_PLACE_P = 0.82;
 /** the camera reaches the next row this long after its line starts (s) */
 export const MOVE_DUR = 0.7;
+/** pc-room's light knobs, as v1 and the intro use them: reflections from a probe of this hall (no studio light boxes
+ *  in the chrome) and the ceiling lit round each fixture */
+export const ROOM_ENV = true;
+export const CEILING_GLOW = 1;
+/** while the manual is in shot: the warm desk lamp on its page (lux arriving there; hook-set.ts DESK_LAMP) takes over
+ *  from the hall's cool tubes, dimmed to MANUAL_HALL (so the page is lamp-lit and its ink stays black) */
+export const DESK_LAMP_LUX = 1.0;
+export const MANUAL_HALL = 0.55;
 
 let set: PcSet;
 type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; aperture: number };
@@ -221,14 +229,18 @@ const section: CinemaSection = {
   update(ctx: SectionCtx, sub: SubFrame) {
     const { cin } = ctx;
     const D = set.D;
+    const onPage = shotAt(sub.frameT).look === 'manual';
     const state: RoomState = {
       reactor: { lamps: [1, strike(sub.t, D.d5 + LAMP_LAG), 0, 0] },
       ai: { slide: 1 },
       gaugeLight: 0.5,
-      lights: 0.8,
+      lights: onPage ? MANUAL_HALL : 0.8,
+      roomEnv: ROOM_ENV,
+      ceilingGlow: CEILING_GLOW,
     };
     set.update(sub.t, state);
     const s = shotAt(sub.frameT);
+    set.deskLamp(onPage ? DESK_LAMP_LUX : 0);
     s.cam(sub.t, cam);
     if (s.look === 'manual') {
       // look a little up the page: the line being read sits below centre, and the spoken slip (placed high) trails

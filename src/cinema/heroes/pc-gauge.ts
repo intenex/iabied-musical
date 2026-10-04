@@ -87,6 +87,9 @@ export const GAUGE = {
   redLine: 10065,
 } as const;
 
+/** the dial glass's direct-light response: specular, clearcoat and its roughness (low and soft: no glare disc in macro) */
+export const DIAL_GLASS = { spec: 0, coat: 0.25, coatRough: 0.22 };
+
 /** the scale to mount THE GAUGE in A's room (world metres per cm): 0.48 × 0.81 m on room.slots.gauge's 0.62 × 0.86 plate */
 export const ROOM_SCALE = 0.015;
 
@@ -605,8 +608,11 @@ function paintTexture() {
   return mkTexture(cv, false);
 }
 
-/** thin clear glass: a black, additive physical material, so only its specular reflections (fresnel-weighted) add */
-function thinGlass(env: THREE.Texture, k: number, spec = 1) {
+/**
+ * thin clear glass: a black, additive physical material, so only its specular reflections (fresnel-weighted) add.
+ * `coat` / `coatRough`: the clearcoat layer (a near-mirror by default; rougher spreads a lamp's highlight thin).
+ */
+function thinGlass(env: THREE.Texture, k: number, spec = 1, coat = 0.6, coatRough = 0.02) {
   return new THREE.MeshPhysicalMaterial({
     color: '#000000',
     metalness: 0,
@@ -614,8 +620,8 @@ function thinGlass(env: THREE.Texture, k: number, spec = 1) {
     envMap: env,
     envMapIntensity: 1.4 * k,
     specularIntensity: spec,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.02,
+    clearcoat: coat,
+    clearcoatRoughness: coatRough,
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -1234,8 +1240,10 @@ export class PcGauge {
     dial.add(slot);
     // the glass: a gently domed cap with reflections and dust
     // (its env reflection is kept very low: the dome otherwise mirrors a bright box of the environment right
-    // over 10,000, where the action is; a painted-in sheen streak and dust carry the glass instead)
-    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.045, 0.3));
+    // over 10,000, where the action is; a painted-in sheen streak and dust carry the glass instead. No mirror-sharp
+    // coat either: the tubes' spill and the lamps above made a hot point on the dome that the macro lens blew up
+    // into a glare disc over the flags (director r2 note 3); a soft coat spreads them into a faint sheen)
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 8, 0, Math.PI * 2, 0, Math.asin((D.r + 0.2) / 60)), thinGlass(env, 0.045, DIAL_GLASS.spec, DIAL_GLASS.coat, DIAL_GLASS.coatRough));
     glass.rotation.x = Math.PI / 2;
     glass.position.z = 0.75 - 60;
     glass.renderOrder = 5;
