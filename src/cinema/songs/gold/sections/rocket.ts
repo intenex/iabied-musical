@@ -52,6 +52,10 @@ const FIG_LIFT = 4.2;
 const TABLE_ELEV = 58;
 const TABLE_SIZE = 13.5;
 const STAMP_SIZE = 11;
+/** 9:16: the table's framing (its full width across the frame) */
+const TABLE_P = 19.5;
+/** the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame */
+const NOTE_SHIFT = 1.6;
 /** R8 the whole rocket */
 const ALL_SIZE = 25;
 const ALL_ELEV = 17;
@@ -80,19 +84,24 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // R2 the engineer at the rocket's foot
   k.push(key(T.relax + 0.2, 0.6, aim(book, 1, RS.engineer.x - 1.5, RS.engineer.y + 0.5, P ? 12 : FIG_SIZE + 1, P, { elev: FIG_ELEV, lift: FIG_LIFT + 0.5, az: -10, ap: APERTURE }), 0.012));
   // R3 the table, row by row
-  k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, 0, rowY(0), P ? 11 : TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-  k.push(key(T.time + 0.35, 0.6, aim(book, -1, 0, rowY(1), P ? 11 : TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-  k.push(key(T.wants + 0.3, 0.6, aim(book, -1, 0, rowY(2), P ? 11 : TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+  // (9:16: the table's full width is the frame's width, so one framing holds every row)
+  if (P) k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, 0, rowY(1), TABLE_P, P, { elev: TABLE_ELEV + 6, ap: APERTURE * 0.6 }), 0.01));
+  else {
+    k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, 0, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.time + 0.35, 0.6, aim(book, -1, 0, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, 0, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+  }
   // "Show me how you know!": back to see her with the table
   k.push(key(T.show + 0.35, 0.6, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
   // R4 the shrug and the pull-tab; then the reader's note; then the stamp's row
   k.push(key(T.cant + 0.35, 0.6, aim(book, 1, 2.8, -10, P ? 13 : 17, P, { elev: 28, lift: 3, az: -6, ap: APERTURE })));
-  k.push(key(T.experts + 0.25, 0.55, aim(book, -1, RS.expertsNote.x + RS.expertsNote.w / 2, RS.expertsNote.y - 1.3, P ? 10.5 : 12, P, { elev: 55, ap: APERTURE * 0.8 })));
-  k.push(key(stampContact(B.rocket.times!) - 0.15, 0.6, aim(book, -1, 0, rowY(3) + 0.3, P ? 11 : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
+  const noteX = RS.expertsNote.x + RS.expertsNote.w / 2 - NOTE_SHIFT * (P ? 1.6 : 1);
+  k.push(key(T.experts + 0.25, 0.55, aim(book, -1, noteX, RS.expertsNote.y - 1.3, P ? 12.5 : 12, P, { elev: 55, ap: APERTURE * 0.8 })));
+  k.push(key(stampContact(B.rocket.times!) - 0.15, 0.6, aim(book, -1, 0, rowY(3) + 0.3, P ? TABLE_P : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
   // R5 the two rows close
-  k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, 0, (rowY(2) + rowY(3)) / 2, P ? 10 : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
-  // R6 the note, as the fool's cap drops on it
-  k.push(key(T.crazy - 0.15, 0.4, aim(book, -1, RS.expertsNote.x + RS.expertsNote.w / 2, RS.expertsNote.y - 1.2, P ? 10.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
+  k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, 0, (rowY(2) + rowY(3)) / 2, P ? TABLE_P - 0.5 : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
+  // R6 the note, as the fool's cap drops in the margin beside it
+  k.push(key(T.crazy - 0.15, 0.4, aim(book, -1, noteX, RS.expertsNote.y - 1.2, P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer folds down: behind him the AI maker
   k.push(key(T.thats + 0.3, 0.6, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone

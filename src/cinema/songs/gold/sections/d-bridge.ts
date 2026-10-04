@@ -124,7 +124,7 @@ export class Bridge {
     this.stage = await buildStage(b, st.right, st.left);
     const wi = b.spread('d-wishes', { px: PLATE_PX });
     this.wishes = buildWishes(b, wi.left, wi.right);
-    wi.right.note(D_ALCH.wishes.note, { x: -8.4, y: -8.6, w: 16.8, h: 2.2 }, { t0: T.blueprintsEnd + 0.1, t1: T.wishes + 0.2, size: 0.58, lines: 2, align: 'center', id: 'gold/alch/well-note' });
+    wi.right.note(D_ALCH.wishes.note, { x: -6.8, y: -8.4, w: 13.6, h: 2.4 }, { t0: T.blueprintsEnd + 0.1, t1: T.wishes + 0.2, size: 0.58, lines: 2, align: 'left', id: 'gold/alch/well-note' });
     const rk = b.spread('d-rocket', { px: PLATE_PX });
     this.rocket = buildRocket(b, rk.left, rk.right);
     b.schedule([

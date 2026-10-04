@@ -98,7 +98,7 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   if (P) k.push(key(T.blueprints, 0.6, aim(book, -1, 0, 0.5, 19, P, { elev: 60, ap: APERTURE * 0.8 })));
   else k.push(key(T.blueprints, 0.6, aim(book, 1, -11, -0.5, WISH_SIZE, P, { elev: 50, ap: APERTURE * 0.6 }), 0.01));
   // W2 low on the well as the slips drop in
-  k.push(key(T.those2 + 0.1, 0.8, aim(book, 1, 0.4, -2.5, P ? 15 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));
+  k.push(key(T.those2 + 0.1, 0.8, aim(book, 1, 0.4, -2.5, P ? 16 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));
   // into the turn to rocket four (the rocket section takes the camera at the cut)
   k.push(key(turns.rocket + 0.6, 0.6, spread(56)));
   return k;

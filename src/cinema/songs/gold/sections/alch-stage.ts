@@ -795,7 +795,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
           f.pose(s.t1 + 0.1, 'lectern', 0.5);
         }
       });
-      left.note(D_ALCH.answer.notes[3], { x: -8.6, y: -5.95, w: 17.2, h: 2.5 }, { t0: T.fix - 0.1, t1: T.youEnd + 0.1, size: 0.56, lines: 2, align: 'center', id: 'gold/alch/emblem-note' });
+      left.note(D_ALCH.answer.notes[3], { x: -8.6, y: -5.95, w: 17.2, h: 2.5 }, { t0: T.fix - 0.1, t1: T.youEnd + 0.1, size: 0.56, lines: 2, align: 'left', id: 'gold/alch/emblem-note' });
     },
     update(t: number) {
       const T = this.times!;
