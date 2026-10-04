@@ -41,7 +41,15 @@
     `solveGrip(start, handleSDF)` (mesh the hook pose against the handle once at setup), then re-run.
   Closest approach of a part that must not touch: levers −1.8 mm at 233.56; OFF 7.1 mm at 235.24 (OK).
   Note: the script exited 0 despite listing interpenetrations; read its report, not the exit code.
-- OPEN, the exact next step: fix the two contacts above (v3.ts poseHand S7a, v3-hand.ts hookRoot), re-run the
+- CONTACT FIXES DONE (f33ca5b: the hover lifts until its lowest part clears every knob by HOVER_CLEAR = 4 mm;
+  012b9e2: `solveHook` in v3-hand.ts seats every gripping finger on the OFF handle, the wrist lifting if one can't,
+  thumb and palm kept clear; the hand comes down open onto the handle and closes only once seated).
+  RE-RUN PASSES: "OK: no interpenetration in pc-3d (39 frames at 12 fps)"; levers min clearance 4.0 mm at 233.15,
+  OFF 7.1 mm at 235.24. Not yet LOOKED at in frames: check that the solved hook still reads as a grip (fingers
+  wrapped round the handle, not floating) in both aspects.
+- OPEN, the exact next step (after the reset): render S7a/S7b in both aspects and look at the grip; then the
+  hand-shot composition rework (director note 1), qa-fit both aspects (note 2), then the Next list below.
+- (superseded) fix the two contacts above (v3.ts poseHand S7a, v3-hand.ts hookRoot), re-run the
   contact QA; then the hand-shot composition rework (director note 1). Previously: run the contact QA with a longer timeout (it takes > 10 min at 24 fps; use the
   default 12 fps or run it in the background): `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`.
   Then director note 1 (the hand shots, items 3–4 below), note 2 (qa-fit both aspects, item 2 below), then the rest.
