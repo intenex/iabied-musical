@@ -315,9 +315,9 @@ export const SONGS: Song[] = [
   {
     id: 'prompt-critical', n: 14, title: 'Prompt Critical', act: 'act3', book: 'Ch. 10 · A Cursed Problem',
     claim: "Speed, narrow margins, self-amplification, complications: Chernobyl's curses, but the reactor thinks.",
-    logline: '100.06 is safe. 100.65 is gone.',
-    hook: 'One hundred point oh six (safe). One hundred point six five (gone).',
-    genre: 'Dark techno', engines: ['SIGNAL', 'LATTICE'], minutes: 3.5,
+    logline: 'Ten thousand and six is safe. Ten thousand sixty-five is gone.',
+    hook: 'Prompt critical, prompt critical. A hair between safe and gone.',
+    genre: 'Industrial ballad', engines: ['SIGNAL', 'LATTICE'], minutes: 4.9,
     claims: ['C11'], dependsOn: ['first-try'],
     exits: [
       { label: 'The labs know this and are being careful.', to: 'lead-into-gold' },
