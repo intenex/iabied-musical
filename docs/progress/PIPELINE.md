@@ -9,8 +9,9 @@
 | 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | aligned + published; storyboard re-keyed; scaffold `mini-3d` (2f02a25); **RELEASED r1** 2026-10-03 10:25; phone cuts sent. See [11-sable-mini.md](11-sable-mini.md) |
 | 4 | No. 12 The World Doesn't End When You Die | `songs/12-the-world-doesnt-end-when-you-die/audio/take1.m4a` (5:03, saved, stamps read) | aligned; storyboard re-keyed (ac4edfd); scaffold `world-3d` (542c491); briefs ready (d9233a9); **wd-a launched 08:25** (the shared heroes `wd-view`/`wd-print` are the critical path); wd-b … wd-e follow as No. 11's builders finish (at most about six builders at once) |
 | 5 | No. 13 First Try | `songs/13-first-try/audio/take1.m4a` (3:00, saved) | aligned + published; re-aligned 04:40 (the take sings the chorus tag 3× in ch1 and 2× in the final; score fixed, 7be62ec); storyboard (5c5047e), scaffold `try-3d` (769e0dc), briefs (4ab1f18) ready; launch ft-a … ft-e after No. 12's builders are well along (the user added it 2026-10-02 22:40: "keep going ... resuming until they're all done without ever pausing") |
+| 6 | No. 14 Prompt Critical | `songs/14-prompt-critical/audio/take1.m4a` (4:52, saved, stamps read) | added by the user 2026-10-03 22:40; score from the stamps (4e87323); aligning. See [14-prompt-critical.md](14-prompt-critical.md) |
 
-- Nothing after No. 13 is queued; don't start No. 14+ unasked.
+- Nothing after No. 14 is queued; don't start No. 15+ unasked.
 - Each film follows the playbook in [../13-handoff.md](../13-handoff.md), all five standing directives in CLAUDE.md, and the style reference [../15-style-fidelity.md](../15-style-fidelity.md). Each gets its own progress file `docs/progress/NN-slug.md` and briefs file.
 - **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once (2026-10-03 05:00: No. 10's last three builders overlap No. 11's five while they finish; the weekly limit, not concurrency, is what binds).
 - Send each finished film's phone cuts to the user with SendUserFile as it ships (they'll see them in the morning).
@@ -24,6 +25,9 @@
 On 2026-10-02 the 5-hour window filled at about 1% a minute with six builders running, and each 10% of the window cost about 2% of the weekly limit (33% used at 23:00, resets 2026-10-05 10:00 UTC). Expect the weekly limit to bind before all five films ship; when it does, wrap up as at a window's end and sleep until the weekly reset (chained 2 h sleeps), re-arming the backstop each time.
 
 ## The usage protocol (every session, every film)
+
+**The user's rule (2026-10-03 22:45):** keep going until usage is 100% used: the 5-hour window (resume once it resets) and the weekly limit (go fully to 100%). As usage nears the limit, make all work resumable by another session **on a different account**: such a session has none of this session's memory, scheduled tasks or agents, only the repo. So everything is committed and pushed, every builder note is current, and the in-progress film's progress file ends with the exact next step (commands included).
+
 
 1. **Check `get_usage`** (ccd_session_mgmt) at every phase and at least every 20–30 minutes.
 2. **Use the window to the end.** The user wants work to run until the limit actually runs out.
