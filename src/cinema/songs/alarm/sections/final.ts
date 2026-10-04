@@ -1,16 +1,96 @@
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
+import { getStage, type EStage } from './e-stage.ts';
+import { shotsFor, camAt, type Shot } from './e-cam.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-16.md). */
+/**
+ * FINAL · 173.98–207.50 · LIVE: THE HOUSE IS ON FIRE (builder E). Storyboard: docs/storyboard-16.md › FINAL.
+ * Brief: docs/book/16-i-dont-want-to-be-alarmist.md (Ch. 12's downplaying, "the standard template for disaster";
+ * Ch. 10's "a game of calm words"). The film burned in the gate on "no second ship"; now everything is live, in colour,
+ * in THE TRANQUIL (A's house): the follow-spot snaps on the crooner (C's, live) on the apron before the dead screen,
+ * the tab curtains and the proscenium ablaze (B's fire), the six gauges along the footlights (B's row), the quartet
+ * in the box, my annunciator easel at the proscenium's side. He sings the calmest chorus of all.
+ *
+ * Shots (cuts by the FRAME's time, moves on sub.t; the framings are the shot list in e-cam.ts, the world in e-stage.ts):
+ *   F0  173.98  the spot snaps on; "I don't wanna be alarmin'": him, the burning tabs and proscenium, the row; a push
+ *   F1  176.86  "(no, no)": the quartet pops up in the box
+ *   F2  177.78  "Wouldn't wanna make a scene": low by the footlights: his hand turns the parlour gauge's ALARM down;
+ *               its black hand settles on TEENY on "scene" (the red stays at ALARMING, trembling)
+ *   F3  180.48  "(no, no)": the quartet, from below the box
+ *   F4  181.29  "Just a teeny chance the AI kills us, dears": the easel flips to A TEENY CHANCE on "teeny"
+ *   F5  184.93  "Say ten percent, or twenty, or between": the numbers card, each with who said it; bulbs light on
+ *               "ten" (the two 10s) and "twenty" (1 IN 5), all flash on "between"
+ *   F6a 188.61  "I don't wanna be alarmin'": the row settles gauge by gauge (red to its reading, black to its polite
+ *               word): lead + ship, then a slide to dose + radio
+ *   F6b 191.32  "(no, no)": the quartet, wide
+ *   F6c 192.18  "Wouldn't wanna sound absurd": today and the parlour, him behind; the parlour's red slams FIRE! on
+ *               "absurd"; focus pulls to his smile
+ *   F7  195.67  "So I'll whisper that the house is on fire": the megaphone the wrong way round on "whisper"; the long
+ *               pull back up the aisle to the back of the house; everything flares on "fire"
+ *   F8a 201.96  "In the calmest...": the easel flips to the vast card with the tiniest type (SHARED.calm); push in
+ *   F8b 204.78  "...little words": the widest frame; embers past the lens; he bows on "words"
+ * Words: copy.ts › E_FINAL (+ SHARED.estimates, SHARED.calm, SHARED.gauge). Word times: e-time.ts. Edit map: ../EDIT.md › E.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the live grade: exposure and bloom (the fire is bright: hold the bloom so the gilt stays gilt) */
+export const GRADE = { exposure: 0.82, bloom: 0.3 };
+/** the shutter for fast moves (the easel's flips, the row's slide), as a fraction of the frame */
+export const SHUTTER_FAST = 0.25;
+/** where the sing-along sits per shot: 'low' by default; these shots move it (16:9 / 9:16 fractions of the height) */
+export const LYRIC = {
+  /** over the numbers card (F5) and the tiny card (F8a) the slide sits below the card */
+  card: { land: 0.885, port: 0.86 },
+  /** the knob shot (F2): his hand and the gauge are low in the frame; the slide sits high */
+  knob: { land: 0.13, port: 0.12 },
+};
+
+interface St {
+  st: EStage;
+  shots: { land?: Shot[]; port?: Shot[] };
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+export function shotsOf(s: St, portrait: boolean) {
+  const k = portrait ? 'port' : 'land';
+  return (s.shots[k] ??= shotsFor(s.st, portrait));
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D8322A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const st = await getStage(ctx);
+    st.attach(ctx);
+    ST.set(ctx, { st, shots: {} });
   },
-  lyrics: () => ({ ...REEL }),
+  prepare(ctx, t) {
+    ST.get(ctx)?.st.prepare(t);
+  },
+  update(ctx, sub) {
+    const s = ST.get(ctx)!;
+    s.st.attach(ctx);
+    s.st.update(sub.t, sub.frameT);
+    const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
+    ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    houseGrade(ctx.cin, GRADE);
+  },
+  shutter: (ctx, t) => {
+    const s = ST.get(ctx);
+    if (!s) return 0.5;
+    const cam = camAt(shotsOf(s, ctx.cin.portrait), t, t);
+    if (cam.fast && t > cam.fast[0] - 0.05 && t < cam.fast[1] + 0.05) return SHUTTER_FAST;
+    if (s.st.easel.flipping(t)) return SHUTTER_FAST;
+    return 0.5;
+  },
+  lyrics: (ctx, t): LyricLook => {
+    const s = ST.get(ctx);
+    if (!s) return { ...REEL };
+    const P = ctx.cin.portrait;
+    const id = camAt(shotsOf(s, P), t, t).id;
+    if (id.startsWith('F5') || id.startsWith('F8a')) return { ...REEL, place: P ? LYRIC.card.port : LYRIC.card.land };
+    if (id.startsWith('F2')) return { ...REEL, place: P ? LYRIC.knob.port : LYRIC.knob.land };
+    return { ...REEL, place: 'low' };
+  },
 };
 export default section;

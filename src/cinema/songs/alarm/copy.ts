@@ -381,3 +381,86 @@ export const D_TODAY = {
 };
 
 // ============================================================== E · FINAL + OUTRO (builder E)
+
+/**
+ * THE FINAL (173.98–207.50, live, in colour, in the burning house). The crooner sings the calmest chorus in the
+ * follow-spot on the apron; the quartet sings the asides from a side box; the six gauges stand along the footlights
+ * (B's hero: their faces' words are SHARED.gauge). Everything here is drawn at load (SETUP: reload to see an edit).
+ */
+export const E_FINAL = {
+  /**
+   * THE ANNUNCIATOR EASEL (sections/e-easel.ts): a vaudeville act-card easel at the proscenium's side whose cards
+   * flip over the top on the sung words. Each card is a printed showcard (Big Shoulders + Fraunces in a deco keyline).
+   */
+  easel: {
+    /** 173.98 → "teeny" (181.92): the act card standing there as the spot snaps on (the film burned: now he's live) */
+    act: { top: 'LIVE ON STAGE', name: 'THE CROONER', sub: 'and his calmest chorus' },
+    /** "teeny" (181.92) → "ten" (185.56); src: book: the estimates are of AI killing everyone ("teeny" is the irony) */
+    teeny: { big: 'A TEENY CHANCE', small: 'that AI kills us all' },
+    /**
+     * "ten" (185.56) → "calmest" (202.82): the numbers, each with who said it (SHARED.estimates.head and .rows).
+     * A row's bulb lights on its sung word: "ten" lights the two 10s, "twenty" the 1 IN 5 (= 20 in 100).
+     */
+    /** "calmest" (202.82) → the end of the final: a vast deco card holding the tiniest type, SHARED.calm */
+  },
+};
+
+/**
+ * THE OUTRO (207.50–234.37): the fire curtain drops behind him on "Oh, and Midgley?" (a painted advertising safety
+ * curtain, as picture palaces had: sign-written ads around a central cartouche, in a painted gilt frame). He tells
+ * us about Freon in front of it, tips his boater and goes; the camera reads the curtain's other ads during the band's
+ * button; the end card is pasted up like a playbill. SETUP.
+ */
+export const E_CURTAIN = {
+  /** the painted header banner across the top of the curtain */
+  header: 'THE TRANQUIL',
+  /** the small line painted under the header */
+  headerSub: 'SAFETY CURTAIN',
+  /**
+   * the notice painted along the hem, in the period's own words (after the fire notice 1920s theatres printed in
+   * every programme: "in case of fire, walk, do not run, to that exit"). The irony: the house behind it IS on fire,
+   * and the notice is perfectly calm about it.
+   */
+  hem: 'IN CASE OF FIRE, WALK, DO NOT RUN, TO THE NEAREST EXIT',
+  /**
+   * THE CENTRAL CARTOUCHE, the Freon ad (SHARED.freon: ad, year, from; on "Freon," 209.80). A cheerful cartoon
+   * icebox breathes its cold gas up at a painted globe wearing THE OZONE LAYER like a sky-blue scarf; on "hole"
+   * (212.12) the layer tears open over the South Pole. src: book: Freon (1928), invented by Midgley; it put a hole in
+   * the ozone layer; an international ban worked.
+   */
+  layer: 'THE OZONE LAYER',
+  /** the label that appears beside the opening hole: SHARED.freon.hole */
+  /**
+   * THE NOTICE pasted across the icebox on "banning" (214.84): this head, SHARED.freon.ban (split at its " · " into
+   * two lines) and banSub; then a red snipe slapped across its corner on "one" (216.02): SHARED.freon.worked.
+   * src: brief, outside facts: the Montreal Protocol (1987) phased out CFCs like Freon; it is the first treaty every
+   * country in the UN ratified.
+   */
+  banHead: 'PUBLIC NOTICE',
+  banSub: 'SIGNED BY EVERY COUNTRY ON EARTH',
+  /**
+   * The other ads, each a callback to a reel (read in this order during the button, 218–227.4). src: storyboard ›
+   * the fire curtain's ads; their facts are the reels' own (SHARED.facts, SHARED.gauge).
+   */
+  ads: {
+    /** v1 (1921): the lantern slide's leaded fuel */
+    ethyl: { title: 'ETHYL', line: 'THE KNOCK-OUT FUEL!', small: 'a little lead makes the motor hum' },
+    /** v2 (1912): the unsinkable boast (the joke is the boast, never the passengers) */
+    steamer: { title: 'SAIL THE UNSINKABLE!', line: 'LIFEBOATS? WHAT FOR?', small: 'first class to New York' },
+    /** today (2026): the doily card's polite response */
+    doily: { title: 'A TWO-WEEK PAUSE', line: 'isn’t that sweet!', small: 'the polite response to a test AI that broke out' },
+    /** v3 (1986): the RBMK's boast (src: book: its lead scientific consultant called it as safe as a teakettle) */
+    kettle: { title: 'AS SAFE AS A TEAKETTLE!', line: '', small: 'what they said of the Chernobyl reactor' },
+    /** the newsreel itself: SHARED.newsreel.name and .motto */
+    news: { small: 'every night at THE TRANQUIL' },
+  },
+};
+
+/**
+ * THE END CARD (≈228.6 → 234.37, held still to the last frame, ≥ 4.5 s): pasted up on the curtain like a playbill.
+ * The words are SHARED.endCard (line1, line2, next, title, sub).
+ */
+export const E_END = {
+  /** the printer's line at the playbill's foot (period playbills carried one) */
+  printer: 'TEENY-TONE SHOW PRINT · NOT TO BE TAKEN DOWN',
+};

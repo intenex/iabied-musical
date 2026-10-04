@@ -1,16 +1,86 @@
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
+import { getStage, type EStage } from './e-stage.ts';
+import { shotsFor, camAt, type Shot } from './e-cam.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-16.md). */
+/**
+ * OUTRO · 207.50–234.37 · THE FIRE CURTAIN (builder E). Storyboard: docs/storyboard-16.md › OUTRO. Brief:
+ * docs/book/16-i-dont-want-to-be-alarmist.md (Ch. 12: Freon, 1928, by Midgley; it holed the ozone layer; an
+ * international ban worked: the Montreal Protocol, 1987). Picture palaces painted their safety curtains with
+ * advertisements; ours drops behind the crooner on "Oh," and he tells us about Freon in front of it, "in one", in the
+ * follow-spot. Its central cartouche is the Freon ad (a cheerful icebox breathing cold gas at a globe wearing THE
+ * OZONE LAYER); the other ads are callbacks to the night's reels. The fire still burns behind it: a glow and a curl of
+ * smoke under the hem.
+ *
+ * Shots (e-cam.ts; the curtain and its bills in e-curtain.ts, e-curtain-art.ts, e-bill.ts):
+ *   O0 207.50  "Oh, and Midgley?": from the widest frame the curtain drops over the burning stage; push in
+ *   O1 209.55  "He invented Freon, too!": a second spot opens on the cartouche; "The stuff that tore a hole in the
+ *              ozone.": the layer tears open over the South Pole on "hole" (THE OZONE HOLE); in to the globe
+ *   O2 213.62  "Took the whole world banning it to fix that one.": the notice unrolls over the icebox on "banning"
+ *              (BANNED WORLDWIDE · MONTREAL, 1987), the hole begins to close; the IT WORKED. snipe on "one"
+ *   O3 216.82  "Imagine that!": the icebox winks; he tips his boater and walks off
+ *   O4 ≈218.9  the band's button: a glide across the other ads (ETHYL, the unsinkable steamer, the two-week pause,
+ *              TEENY-TONE NEWS, the teakettle), arriving on the downbeats; the glow and smoke under the hem
+ *   O5 ≈228.4  the end card: a playbill unrolls over the centre; held still to the last frame (≥ 5 s)
+ * Words: copy.ts › E_CURTAIN, E_END (+ SHARED.freon, SHARED.endCard, SHARED.newsreel). Edit map: ../EDIT.md › E.
+ */
+
+// ---------------------------------------------------------------- tweakables
+export const GRADE = { exposure: 0.85, bloom: 0.28 };
+/** the shutter while the curtain falls, the glide moves and the bills unroll */
+export const SHUTTER_FAST = 0.25;
+/** where the intertitle sits: low by default; over the end card it isn't needed (no lines then) */
+export const LYRIC = { land: 'low' as const, port: 'low' as const };
+
+interface St {
+  st: EStage;
+  shots: { land?: Shot[]; port?: Shot[] };
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+function shotsOf(s: St, portrait: boolean) {
+  const k = portrait ? 'port' : 'land';
+  return (s.shots[k] ??= shotsFor(s.st, portrait));
+}
+
+/** is t inside a fast move of the glide (between ads) */
+function gliding(s: St, P: boolean, t: number) {
+  const sh = shotsOf(s, P).find((x) => x.id.startsWith('O4'));
+  if (!sh) return false;
+  const k = sh.keys;
+  for (let i = 1; i < k.length; i += 2) if (t > k[i - 1].t && t < k[i].t) return true;
+  return false;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D8322A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const st = await getStage(ctx);
+    st.attach(ctx);
+    ST.set(ctx, { st, shots: {} });
   },
-  lyrics: () => ({ ...REEL }),
+  prepare(ctx, t) {
+    ST.get(ctx)?.st.prepare(t);
+  },
+  update(ctx, sub) {
+    const s = ST.get(ctx)!;
+    s.st.attach(ctx);
+    s.st.update(sub.t, sub.frameT);
+    const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
+    ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    houseGrade(ctx.cin, GRADE);
+  },
+  shutter: (ctx, t) => {
+    const s = ST.get(ctx);
+    if (!s) return 0.5;
+    const T = s.st.T;
+    const c = s.st.curtain;
+    if (c.down(t) > 0 && c.down(t) < 1) return SHUTTER_FAST;
+    if (gliding(s, ctx.cin.portrait, t)) return SHUTTER_FAST;
+    if (t > T.banning - 0.2 && t < T.one + 0.4) return SHUTTER_FAST;
+    return 0.5;
+  },
+  lyrics: (ctx): LyricLook => ({ ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land }),
 };
 export default section;

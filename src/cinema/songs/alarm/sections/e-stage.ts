@@ -1,0 +1,507 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import { House, HOUSE, type HouseState } from '../../../heroes/al-house.ts';
+import { AlFire, type FireRegion, type AlFireOpts } from '../../../heroes/al-fire.ts';
+import { AlGauge } from '../../../heroes/al-gauge.ts';
+import { AlPerson, AlQuartet, armsAt, type ArmPose, type ArmMix, type IkTargets } from '../../../heroes/al-people.ts';
+import { curve, type Key } from '../../../kit/motion.ts';
+import { AL } from '../palette.ts';
+import { eTimes, type ETimes } from './e-time.ts';
+import { fontsReady } from './e-art.ts';
+import { Easel } from './e-easel.ts';
+import { FireCurtain } from './e-curtain.ts';
+import { CURTAIN } from './e-curtain-art.ts';
+import { HouseEmbers } from './e-embers.ts';
+import { BurnedScreen } from './e-screen.ts';
+
+/**
+ * THE LIVE STAGE for the final and the outro (builder E): one world shared by both sections (built once, kept in
+ * ctx.shared.alE, re-parented into whichever section is on screen), so the final → outro seam is one continuous
+ * room. A's house (THE TRANQUIL, live colour), B's fire (live HDR) on the tab curtains, the proscenium's inner
+ * edges and the booth, B's row of six gauges along the footlights, C's crooner (live) on the apron and the quartet
+ * in the stage-right box, my annunciator easel at the proscenium's side, and my painted fire curtain (it drops on
+ * "Oh," and carries the outro).
+ *
+ * Every placement, level and time below is a named constant; every time keys to a sung word (e-time.ts).
+ * Words: copy.ts › E_FINAL, E_CURTAIN, E_END (+ SHARED). Edit map: ../EDIT.md › E.
+ */
+
+type Arr3 = [number, number, number];
+const Y0 = HOUSE.stageY;
+
+// ---------------------------------------------------------------- placements (house metres; +z toward the house)
+/** where the crooner stands (on the apron, "in one" in front of the fire-curtain line) */
+export const CROONER = { pos: [0.75, Y0, -0.62] as Arr3, yaw: -0.08 };
+/** the row of six gauges along the footlights: on little brass stands of this height, gauges this tall */
+export const ROW = { z: -0.24, stand: 0.86, height: 0.52, gap: 0.1, /** where the row's LAST gauge (the parlour) sits in x: just off his left hand */ parlourX: 0.75 + 0.44 };
+/** the annunciator easel at the proscenium's side (stage right = the house's left), turned toward the centre */
+export const EASEL_AT = { pos: [-3.85, Y0, 0.12] as Arr3, yaw: 0.3 };
+/** the quartet in the house-right box: feet on the box floor, facing the stage and the house */
+export const QUARTET = { pos: [11.05, 4.18, 2.15] as Arr3, yaw: -1.32, spread: 0.46 };
+/** the follow-spot's circle on him (radius m) and its strength (A's follow level; 1 = A's full carbon arc) */
+export const SPOT_R = 1.05;
+export const SPOT_GAIN = 0.32;
+/** the cartouche's own spot (intensity) on "Freon," */
+export const CART_SPOT_POWER = 45;
+/** how much of the fire's level drives A's three warm proscenium lights (they light the whole room) */
+export const FIRE_ROOM = 0.45;
+/** the fire curtain's line (z) and its gap under the hem (m): the fire's glow shows through it in the outro */
+export const CURTAIN_Z = HOUSE.fireZ;
+export const HEM_GAP = 0.05;
+
+// ---------------------------------------------------------------- the fire's arc (levels 0..1.5; keyed to words)
+/** the flames' size on the tab curtains and the proscenium (al-fire's scale: bigger tongues read as a blaze) */
+export const FLAME_SCALE = 2.3;
+/** fire levels: every fire's keys as functions of the word times (each key: [time, level]) */
+export const FIRE = {
+  /** the tab curtains (bunched open at the sides): ablaze from the start, flaring on "fire" */
+  tabs: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.85 },
+    { t: T.house, v: 1.0 },
+    { t: T.fire, v: 1.35 },
+    { t: T.outroStart + 1.6, v: 1.2 },
+  ],
+  /** how far up the tabs the fire has climbed (0..1) */
+  tabsFront: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.55 },
+    { t: T.fire, v: 1.0 },
+  ],
+  /** the proscenium's inner edges (just behind the fire-curtain line) */
+  pros: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.5 },
+    { t: T.ten, v: 0.8 },
+    { t: T.fire, v: 1.25 },
+    { t: T.outroStart + 1.6, v: 1.1 },
+  ],
+  prosFront: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.25 },
+    { t: T.house, v: 0.6 },
+    { t: T.fire + 0.6, v: 1.0 },
+  ],
+  /** the booth (where the film caught): seen as the long pull back reaches the back of the house */
+  booth: (T: ETimes): Key[] => [
+    { t: T.finalStart - 0.2, v: 0.55 },
+    { t: T.fire, v: 0.9 },
+  ],
+  /** under the fire curtain's hem in the outro: a low line of fire behind it (its glow and smoke leak under) */
+  hem: (T: ETimes): Key[] => [
+    { t: T.oh, v: 0 },
+    { t: T.oh + 1.3, v: 0.35 },
+    { t: T.end, v: 0.3 },
+  ],
+};
+
+// ---------------------------------------------------------------- the crooner's performance (keyed to words)
+/** his arms through the final and the outro: [time, pose] (al-people armsAt: each change arrives AT its key) */
+export const ARMS = (T: ETimes): [number, ArmPose | ArmMix][] => [
+  [T.finalStart, 'rest'],
+  [T.i1 + 0.1, { sing: 0.8, rest: 0.2 }],
+  [T.alarmin1, 'wave'],
+  [T.no1, { sing: 0.5, rest: 0.5 }],
+  [T.teeny, 'pinch'],
+  [T.kills, { sing: 0.7, rest: 0.3 }],
+  [T.ten, 'present'],
+  [T.between, 'shrug'],
+  [T.i2, { sing: 0.8, rest: 0.2 }],
+  [T.absurd, 'heart'],
+  [T.so, { sing: 0.6, rest: 0.4 }],
+  [T.calmest, 'present'],
+  [T.words - 0.15, 'bow'],
+  [T.wordsEnd + 0.4, 'rest'],
+  [T.oh, 'wave'],
+  [T.freon, 'present'],
+  [T.stuff, { sing: 0.7, rest: 0.3 }],
+  [T.hole, 'pinch'],
+  [T.took, 'shrug'],
+  [T.one, 'present'],
+  [T.imagine, 'heart'],
+];
+/** the knob turn on "make a scene": his left hand reaches the parlour gauge's ALARM knob, turns it down to TEENY */
+export const KNOB = {
+  /** reach starts this long before "make", the hand lands on the knob at "make" */
+  reach: 0.55,
+  /** the turn runs from "make" to "scene" (the black hand settles on TEENY on "scene") */
+  release: 0.5,
+  /** he leans in and over to reach it (rad) */
+  lean: 0.28,
+  sway: 0.12,
+};
+/** the bow on "words": how deep (lean, rad) and how long it takes to go down */
+export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
+/** the boater tip on "Imagine that!" and his exit (walking off to the house's right) */
+export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, dir: [1, 0, 0.12] as Arr3 };
+
+export interface EStage {
+  T: ETimes;
+  root: THREE.Group;
+  house: House;
+  curtain: FireCurtain;
+  easel: Easel;
+  crooner: AlPerson;
+  quartet: AlQuartet;
+  row: Awaited<ReturnType<typeof AlGauge.row>>;
+  fires: { tabL: AlFire; tabR: AlFire; prosL: AlFire; prosR: AlFire; booth: AlFire; hem: AlFire; hemSmoke: AlFire; behind: AlFire };
+  screen: BurnedScreen;
+  /** a second spot from the booth for the curtain's cartouche (on "Freon,") */
+  spot2: THREE.SpotLight;
+  /** the warm slit of light on the apron floor under the hem (outro) */
+  hemLight: THREE.PointLight;
+  hemStrip: THREE.Mesh;
+  embers: HouseEmbers;
+  /** the crooner's world position (his feet) at t */
+  croonerPos(t: number, out?: THREE.Vector3): THREE.Vector3;
+  attach(ctx: SectionCtx): void;
+  update(t: number, frameT: number): void;
+  prepare(t: number): void;
+  /** the knob turn's [t0, t1] */
+  knob: [number, number];
+}
+
+/** the shared stage (built once for both sections) */
+export function getStage(ctx: SectionCtx): Promise<EStage> {
+  const S = ctx.shared as { alE?: Promise<EStage> };
+  S.alE ??= build(ctx);
+  return S.alE;
+}
+
+async function build(ctx: SectionCtx): Promise<EStage> {
+  const cin = ctx.cin;
+  const T = eTimes(ctx);
+  await fontsReady();
+  const root = new THREE.Group();
+  root.name = 'alarm-e-stage';
+  const house = await House.create(cin);
+  root.add(house.group);
+  // A's screen stays out of the final: the burned screen (e-screen.ts) hangs in its place, the fire behind showing
+  // through its hole. (A's House has no public handle on its screen mesh yet: find it by its material.)
+  const aScreen = (house as unknown as { screen?: { material?: THREE.Material } }).screen?.material;
+  if (aScreen) house.group.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === aScreen) o.visible = false;
+  });
+  // ---- the fire curtain (mine: its painting in panels at full resolution; A's slot stays up)
+  const curtain = await FireCurtain.create(cin);
+  curtain.group.position.set(0, Y0 + HEM_GAP, CURTAIN_Z);
+  root.add(curtain.group);
+  curtain.drop(T.oh - 0.05, 1.15);
+  // the bills: the notice on "banning", the snipe on "one", the end card on the button's last phrase
+  curtain.ban.paste(T.banning - 0.12, 0.55);
+  curtain.snipe.paste(T.one - 0.05, 0.22);
+  curtain.end.paste(END_PASTE.at(T), END_PASTE.dur);
+  // ---- B's fire (live)
+  const P = HOUSE.pros;
+  // smoke rolls out flat under the painted sky (the ceiling, in each fire's local frame: its group sits on the stage)
+  const CEIL = HOUSE.walls.ceil - 0.6 - Y0;
+  const mk = (region: FireRegion, o: Partial<AlFireOpts> = {}) => AlFire.create(cin, { mode: 'live', region, ceiling: CEIL, ...o });
+  const tabL = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 3, scale: FLAME_SCALE, tongues: 150 });
+  const tabR = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 4, scale: FLAME_SCALE, tongues: 150 });
+  tabL.group.position.set(-P.w / 2 + 1.05, Y0, HOUSE.tabsZ + 0.12);
+  tabR.group.position.set(P.w / 2 - 1.05, Y0, HOUSE.tabsZ + 0.12);
+  const prosL = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 5, light: false, scale: FLAME_SCALE * 0.8, tongues: 70 });
+  const prosR = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 6, light: false, scale: FLAME_SCALE * 0.8, tongues: 70 });
+  prosL.group.position.set(-P.w / 2 + 0.25, Y0, CURTAIN_Z - 0.08);
+  prosR.group.position.set(P.w / 2 - 0.25, Y0, CURTAIN_Z - 0.08);
+  const booth = mk({ kind: 'box', w: 2.2, d: 0.6, h: 1.4 }, { seed: 7, lightPower: 2, ceiling: HOUSE.walls.ceil - 0.3 - (HOUSE.booth.y - 0.9) });
+  booth.group.position.set(HOUSE.booth.x, HOUSE.booth.y - 0.9, HOUSE.booth.z - 0.5);
+  // the burned screen and the fire seen through its hole
+  const scr = new BurnedScreen(cin, HOUSE.screen.w, HOUSE.screen.h);
+  scr.mesh.position.set(0, HOUSE.screen.cy, HOUSE.screen.z + 0.04);
+  root.add(scr.mesh);
+  const hole = scr.holeLocal(HOUSE.screen.w, HOUSE.screen.h).add(scr.mesh.position);
+  const behind = mk({ kind: 'box', w: 3.6, d: 0.9, h: 3.2 }, { seed: 10, scale: 1.6, lightPower: 2.2, ceiling: HOUSE.walls.ceil - 0.6 - (hole.y - 2.2) });
+  behind.group.position.set(hole.x, hole.y - 2.2, HOUSE.screen.z - 0.9);
+  behind.level([{ t: 0, v: 1.0 }]);
+  root.add(behind.group);
+  const hem = mk({ kind: 'line', a: [-P.w / 2 + 0.6, 0, 0], b: [P.w / 2 - 0.6, 0, 0], h: 0.5 }, { seed: 8, light: false });
+  hem.group.position.set(0, Y0, CURTAIN_Z - 0.35);
+  const hemSmoke = mk({ kind: 'line', a: [-3.5, 0, 0], b: [3.5, 0, 0], h: 0.2 }, { seed: 9, light: false, embers: 0 });
+  hemSmoke.group.position.set(0, Y0, CURTAIN_Z + 0.12);
+  for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke]) root.add(f.group);
+  tabL.level(FIRE.tabs(T));
+  tabR.level(FIRE.tabs(T));
+  tabL.front(FIRE.tabsFront(T));
+  tabR.front(FIRE.tabsFront(T));
+  prosL.level(FIRE.pros(T));
+  prosR.level(FIRE.pros(T));
+  prosL.front(FIRE.prosFront(T));
+  prosR.front(FIRE.prosFront(T));
+  booth.level(FIRE.booth(T));
+  hem.level(FIRE.hem(T));
+  hemSmoke.level([{ t: 0, v: 0 }]);
+  hemSmoke.smoke([
+    { t: T.oh + 1.0, v: 0 },
+    { t: T.oh + 1.4, v: 0.55 },
+    { t: T.oh + 3.0, v: 0.25 },
+    { t: T.end, v: 0.3 },
+  ]);
+  // ---- B's six gauges along the footlights, on brass stands
+  const row = await AlGauge.row(cin, { mode: 'live', height: ROW.height, gap: ROW.gap });
+  const rowG = new THREE.Group();
+  rowG.add(row.group);
+  row.group.position.set(ROW.parlourX - row.x.parlour, ROW.stand, 0);
+  rowG.position.set(0, Y0, ROW.z);
+  const brass = new THREE.MeshStandardMaterial({ color: AL.brass, metalness: 1, roughness: 0.3, envMap: cin.envMap, envMapIntensity: 0.5 });
+  for (const face of Object.keys(row.x) as (keyof typeof row.x)[]) {
+    const x = ROW.parlourX - row.x.parlour + row.x[face];
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, ROW.stand, 12), brass);
+    stem.position.set(x, ROW.stand / 2, -0.06);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.03, 20), brass);
+    foot.position.set(x, 0.015, -0.06);
+    const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.12), brass);
+    cradle.position.set(x, ROW.stand - 0.012, -0.06);
+    rowG.add(stem, foot, cradle);
+  }
+  root.add(rowG);
+  // rest poses: every hand at its polite end until the row settles; the parlour as ch2 left it (red ALARMING)
+  for (const g of Object.values(row.gauges)) {
+    g.set('red', -1, 0.04).set('black', -1, 0);
+  }
+  const parlour = row.gauges.parlour;
+  parlour.set('red', -1, 'ALARMING').set('black', -1, 'WORRYING');
+  // on "make a scene" he turns ALARM down: the black hand settles on TEENY on "scene"
+  const knob: [number, number] = [T.make, T.scene];
+  parlour.knob(knob[0], knob[1], 'TEENY');
+  parlour.tremble('red', T.finalStart, Infinity, 0.006);
+  // the payoff (L5, "I don't wanna be alarmin'"): every red needle to its reading, every black hand to its polite
+  // word, one after another along the row; the parlour's red climbs last, to FIRE! on "absurd"
+  const order = ['lead', 'ship', 'dose', 'radio', 'today'] as const;
+  order.forEach((f, i) => {
+    const g = row.gauges[f];
+    const t = T.i2 + ROW_SETTLE.lead + i * ROW_SETTLE.step;
+    g.ease('red', t, t + 0.7, g.words.reading, { over: 0.05 });
+    g.ease('black', t + 0.1, t + 0.8, g.words.polite, { over: 0.04 });
+    g.tremble('red', t + 0.8, Infinity, 0.005);
+  });
+  parlour.ease('red', T.absurd - 0.35, T.absurd + 0.1, 'FIRE!', { over: 0.04 });
+  parlour.pin(T.absurd + 0.1, 0.04);
+  // ---- the easel
+  const easel = await Easel.create(cin);
+  easel.group.position.set(...EASEL_AT.pos);
+  easel.group.rotation.y = EASEL_AT.yaw;
+  easel.flips = [T.teeny - 0.08, T.ten - 0.1, T.calmest - 0.12];
+  easel.bulbs = { rows: [T.ten + 0.05, T.ten + 0.05, T.twenty + 0.02], all: T.between };
+  root.add(easel.group);
+  // ---- C's people (live)
+  const crooner = new AlPerson('crooner', { mode: 'live', env: cin.envMap });
+  root.add(crooner.group);
+  const quartet = new AlQuartet({ mode: 'live', env: cin.envMap });
+  root.add(quartet.group);
+  await Promise.all([crooner.ready, quartet.ready]);
+  crooner.speak(ctx.clock.linesIn('final').filter((l) => l.voice !== 'backing'));
+  crooner.speak(ctx.clock.linesIn('outro'));
+  quartet.asides(ctx.clock.linesIn('final').filter((l) => l.voice === 'backing'));
+  // ---- extra lights: the cartouche spot; the slit of fire-light under the hem
+  const spot2 = new THREE.SpotLight(new THREE.Color(AL.beam), 0, 45, 0.08, 0.35, 1.0);
+  spot2.position.copy(HOUSE.booth).add(new THREE.Vector3(-1.2, -0.2, -0.3));
+  root.add(spot2, spot2.target);
+  const hemLight = new THREE.PointLight(new THREE.Color(AL.flame), 0, 3.2, 2);
+  hemLight.position.set(0, Y0 + 0.08, CURTAIN_Z + 0.25);
+  root.add(hemLight);
+  const hemStrip = new THREE.Mesh(
+    new THREE.PlaneGeometry(CURTAIN.W - 0.6, HEM_GAP * 1.2),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(AL.flame), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  hemStrip.position.set(0, Y0 + HEM_GAP * 0.5, CURTAIN_Z + 0.002);
+  root.add(hemStrip);
+  // ---- embers loosed over the stalls (the wide frames; they bokeh past the lens)
+  const embers = new HouseEmbers(cin, { n: EMBERS.n, min: { x: -7, y: Y0, z: CURTAIN_Z }, max: { x: 7, y: 13, z: 24 } });
+  root.add(embers.points);
+
+  const home = new THREE.Vector3(...CROONER.pos);
+  const exitDir = new THREE.Vector3(...EXIT.dir).normalize();
+  const croonerPos = (t: number, out = new THREE.Vector3()) => {
+    out.copy(home);
+    const walk0 = T.imagine + EXIT.walkAfter + EXIT.tip;
+    if (t > walk0) out.addScaledVector(exitDir, (t - walk0) * EXIT.speed);
+    return out;
+  };
+
+  const st: EStage = {
+    T,
+    root,
+    house,
+    curtain,
+    easel,
+    crooner,
+    quartet,
+    row,
+    fires: { tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind },
+    screen: scr,
+    spot2,
+    hemLight,
+    hemStrip,
+    embers,
+    croonerPos,
+    knob,
+    attach(c) {
+      if (root.parent !== c.group) c.group.add(root);
+    },
+    prepare(t) {
+      curtain.cart(cartState(T, t));
+    },
+    update(t, frameT) {
+      const flick = (tabL.flicker(t) + prosR.flicker(t)) / 2;
+      const fireLv = Math.max(tabL.levelAt(t), prosL.levelAt(t));
+      const down = curtain.down(t);
+      // the house: dark, the dead beam off, the follow-spot on him, the footlights low, the pit band's lamps
+      const spotOn = t > T.finalStart + SPOT_SNAP ? 1 : 0;
+      const chest = crooner.anchor('chest');
+      const hs: HouseState = {
+        house: 0,
+        stars: 1,
+        beam: 0,
+        haze: HAZE(t, T),
+        screen: { on: 0 },
+        tabs: 1,
+        fireCurtain: 0,
+        follow: { level: spotOn * SPOT_GAIN * SPOT_LEVEL(t, T), target: chest, radius: SPOT_R },
+        foot: FOOT(t, T),
+        pit: 0.65,
+        exit: 1,
+        fire: { level: FIRE_ROOM * fireLv * (1 - 0.75 * down), flicker: flick },
+      };
+      house.update(t, hs);
+      // the fires
+      for (const f of [tabL, tabR, prosL, prosR, booth, hem, hemSmoke, behind]) f.update(t);
+      scr.update(t, 1 - down);
+      // the hem's slit of light (only once the curtain is down)
+      const hemGlow = down >= 1 ? Math.min(1, (t - (T.oh + 1.15)) / 0.6) : 0;
+      const hf = hem.flicker(t);
+      hemLight.intensity = hemGlow * 2.6 * hf;
+      (hemStrip.material as THREE.MeshBasicMaterial).color.set(AL.flame).multiplyScalar(hemGlow * 3.2 * hf);
+      hemStrip.visible = hemGlow > 0;
+      // the curtain
+      curtain.update(t);
+      // the cartouche spot (opens on "Freon,", irises out after the glide begins)
+      const s2 = CART_SPOT(t, T);
+      spot2.intensity = s2 * CART_SPOT_POWER;
+      const ct = CURTAIN.cartouche;
+      curtain.at(ct.x + ct.w / 2, ct.y + ct.h / 2, spot2.target.position);
+      spot2.angle = 0.075;
+      spot2.penumbra = 0.4;
+      embers.update(t, EMBERS.level(t, T) * (1 - down));
+      // the row and the easel
+      row.update(t);
+      easel.update(t);
+      // the crooner
+      poseCrooner(st, t, frameT);
+      // the quartet: up on each "(no, no)"
+      const pop = quartet.popAt(t, [
+        [T.no1 - 0.28, T.no1End + 0.1],
+        [T.no2 - 0.28, T.no2End + 0.1],
+        [T.no3 - 0.28, T.no3End + 0.1],
+      ]);
+      const qv = t < T.outroStart;
+      quartet.update(t, { pos: { x: QUARTET.pos[0], y: QUARTET.pos[1], z: QUARTET.pos[2] }, yaw: QUARTET.yaw, pop, spread: QUARTET.spread, visible: qv, smile: 0.7 });
+    },
+  };
+  return st;
+}
+
+// ---------------------------------------------------------------- light curves
+/** the follow-spot snaps on this long after the final's downbeat (the bridge hands over a dark house) */
+export const SPOT_SNAP = 0.05;
+/** the follow-spot's level: a snap with a carbon-arc flutter, then steady; it stays on him through the outro until
+ *  he exits, then dims to a pool on the empty apron */
+function SPOT_LEVEL(t: number, T: ETimes) {
+  const s = t - (T.finalStart + SPOT_SNAP);
+  let v = s < 0 ? 0 : 1 + 0.35 * Math.exp(-s * 9) * Math.sin(s * 70);
+  const gone = T.imagine + EXIT.tip + EXIT.walkAfter + 1.4;
+  if (t > gone) v *= Math.max(0.25, 1 - (t - gone) / 1.2);
+  return v;
+}
+/** the footlights: low in the final (the fire is the light), up a little for the outro's curtain */
+function FOOT(t: number, T: ETimes) {
+  return t < T.oh ? 0.35 : 0.35 + 0.3 * Math.min(1, (t - T.oh) / 1.5);
+}
+/** the haze in every beam: the smoke thickens as the fire grows */
+function HAZE(t: number, T: ETimes) {
+  return curve(t, [
+    { t: T.finalStart, v: 0.45 },
+    { t: T.fire, v: 0.8 },
+    { t: T.oh + 1.5, v: 0.55 },
+  ]);
+}
+/** the cartouche spot: up on "Freon,", down as the glide starts */
+function CART_SPOT(t: number, T: ETimes) {
+  const up = Math.min(1, Math.max(0, (t - (T.freon - 0.1)) / 0.25));
+  const down = Math.min(1, Math.max(0, (t - (T.thatEnd + 0.6)) / 0.8));
+  return up * (1 - down);
+}
+/** embers over the stalls: how many, and how many are alive (0..1) through the final */
+export const EMBERS = {
+  n: 1100,
+  level: (t: number, T: ETimes) => curve(t, [
+    { t: T.finalStart, v: 0.35 },
+    { t: T.house, v: 0.5 },
+    { t: T.fire, v: 1.0 },
+  ]),
+};
+/** the row's settle: starts this long after L5's "I", one gauge every `step` s */
+export const ROW_SETTLE = { lead: 0.15, step: 0.55 };
+/** the end card goes up on the button's last phrase (after its break at ≈227.4) */
+export const END_PASTE = { at: (T: ETimes) => T.end - 6.0, dur: 0.7 };
+
+/** the cartouche's state at t: the cold puffs from "Freon,", the hole on "hole" (closing after "banning"), the wink */
+export function cartState(T: ETimes, t: number) {
+  const sm = (a: number, b: number) => {
+    const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const open = sm(T.hole - 0.25, T.hole + 0.7);
+  const close = sm(T.banning + 0.3, T.one + 0.6) * 0.55;
+  return {
+    hole: open * (1 - close),
+    holeLabel: sm(T.hole + 0.35, T.hole + 0.7),
+    wink: sm(T.that - 0.05, T.that + 0.08) * (1 - sm(T.that + 0.55, T.that + 0.7)),
+    puff: t > T.freon ? ((t - T.freon) * 0.45) % 1 + (t > T.banning ? 0 : 0) : 0,
+  };
+}
+
+// ---------------------------------------------------------------- the crooner
+function poseCrooner(st: EStage, t: number, frameT: number) {
+  const T = st.T;
+  const c = st.crooner;
+  const pos = st.croonerPos(t);
+  const walking = t > T.imagine + EXIT.tip + EXIT.walkAfter;
+  const yaw = walking ? CROONER.yaw + Math.min(1, (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) / 0.4) * 1.45 : CROONER.yaw;
+  // the bow on "words"
+  const bd = T.words - 0.1;
+  const bowU = t < bd ? 0 : t < bd + BOW.down ? (t - bd) / BOW.down : t < bd + BOW.down + BOW.hold ? 1 : Math.max(0, 1 - (t - bd - BOW.down - BOW.hold) / 0.6);
+  const lean = BOW.lean * bowU * bowU * (3 - 2 * bowU);
+  // the hat tip on "Imagine that!"
+  const ht = T.imagine;
+  const hat = t < ht ? 0 : t < ht + EXIT.tip ? (t - ht) / EXIT.tip : Math.max(0, 1 - (t - ht - EXIT.tip) / 0.5);
+  // the megaphone: up to his lips while he sings the choruses, the WRONG WAY ROUND on "whisper"; down for the outro
+  const mega = t < T.i1 - 0.3 ? 0.2 : t < T.oh - 0.2 ? 0.85 : 0.1;
+  const rev = t > T.whisper - 0.35 && t < T.fireEnd + 0.2 ? Math.min(1, (t - (T.whisper - 0.35)) / 0.3) : 0;
+  // the knob: the left hand onto the parlour gauge's ALARM knob
+  const [k0, k1] = st.knob;
+  const reachIn = Math.min(1, Math.max(0, (t - (k0 - KNOB.reach)) / KNOB.reach));
+  const reachOut = Math.min(1, Math.max(0, (t - (k1 + 0.15)) / KNOB.release));
+  const wk = reachIn * (1 - reachOut);
+  let ik: IkTargets | undefined;
+  if (wk > 0.001) {
+    const grip = st.row.gauges.parlour.knobGrip(t);
+    const fing = grip.normal.clone().negate();
+    const palm = grip.axis.clone().cross(fing).normalize();
+    const w = c.wristFor('L', 'pinch', grip.pos, fing, palm);
+    ik = { L: w, wL: wk * wk * (3 - 2 * wk), fingL: fing, palmL: palm };
+  }
+  c.update(t, {
+    pos,
+    yaw,
+    frameT,
+    arms: armsAt(t, ARMS(T)),
+    ik,
+    lean: lean + wk * KNOB.lean,
+    sway: wk * KNOB.sway,
+    look: null,
+    smile: 1,
+    eyes: 0,
+    hat,
+    mega,
+    megaRev: rev,
+    walk: walking ? (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) * 1.8 : 0,
+    visible: pos.x < 9,
+  });
+}
