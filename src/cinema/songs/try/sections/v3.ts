@@ -8,7 +8,7 @@ import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
-import { slipDraw, glowSprite, glowMaterial } from './a-art.ts';
+import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
 import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, cardCanvas, type GlyphAtlas } from './v3-type.ts';
 import { Odometer, ODO } from './v3-odometer.ts';
@@ -111,7 +111,12 @@ const LAMP_DIM = 0.5;
 const DIM_SEARCH = 0.3;
 const DIM_RULES = 0.62;
 /** the searcher: where it rises (right of the line) */
-const SEARCH_FROM = new THREE.Vector3(7.5, -9.5, 3.2);
+const SEARCH_FROM = new THREE.Vector3(6.2, -9.2, 2.0);
+/** while it rises (S4a) the searcher is this much bigger than the point it gathers into, and its light this strong */
+const RISE_SIZE = 2.2;
+const RISE_LIGHT = 60;
+/** the pool of machine blue its light throws on the paper under it as it rises (cm across; additive gain) */
+const POOL = { size: 15, gain: 0.95 };
 /** ghost glows behind the searcher while it travels (its trail) */
 const TRAIL = 8;
 /** the AI's glow over the rule trays */
@@ -141,6 +146,7 @@ interface St {
   stamps: Stamp[];
   orb: THREE.Group;
   orbLight: THREE.PointLight;
+  pool: THREE.Mesh;
   aiGlow: THREE.Group;
   aiLight: THREE.PointLight;
   dot: THREE.Mesh;
@@ -403,8 +409,14 @@ const section: CinemaSection = {
       orb.add(sp);
     }
     sheet.add(orb);
-    const orbLight = new THREE.PointLight(0x3d7bff, 0, 14, 2);
+    const orbLight = new THREE.PointLight(0x3d7bff, 0, 22, 2);
     sheet.add(orbLight);
+    const pool = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: hazeTexture(), color: new THREE.Color(0.1, 0.28, 1.45), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    pool.renderOrder = 3;
+    sheet.add(pool);
     const aiGlow = new THREE.Group();
     for (let k = 0; k < 4; k++) {
       const sp = glowSprite(0.32 * (1 - k * 0.15));
@@ -476,7 +488,7 @@ const section: CinemaSection = {
     });
     for (const g of [odo.group]) g.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o.castShadow = true), (o.receiveShadow = true)) : 0));
 
-    ST.set(ctx, { T, page, gap, atlas, tray, main, land, spill, odo, rules, ruleSorts, ruleLights, ruleFill, ruleSpillTo, wash, nextLight, stamps, orb, orbLight, aiGlow, aiLight, dot, inside, out, trail, rake, dim, crashT, weird, payload, fill, lockT });
+    ST.set(ctx, { T, page, gap, atlas, tray, main, land, spill, odo, rules, ruleSorts, ruleLights, ruleFill, ruleSpillTo, wash, nextLight, stamps, orb, orbLight, pool, aiGlow, aiLight, dot, inside, out, trail, rake, dim, crashT, weird, payload, fill, lockT });
   },
 
   update(ctx, sub: SubFrame) {
@@ -512,7 +524,7 @@ const section: CinemaSection = {
 
   lyrics: (ctx) => {
     const st = ST.get(ctx);
-    const dark = st ? darkAt(st.T, ctx.clock.t) : false;
+    const dark = st ? darkAt(st.T, ctx.clock.t, ctx.cin.portrait) : false;
     return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
   },
 };
@@ -576,8 +588,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S4') {
     if (ft < T.searching - 0.04) {
       // from behind our login screen, across the line: the light rises on the far side (the slip lands)
-      const a = frame(cin, [1.5, -7.6, 2.0], P ? 16 : 24, 11, [-0.62, -0.62, 0.48], { fovL: 32, fovP: 48, low: L });
-      const b = frame(cin, [1.8, -7.8, 2.2], P ? 15 : 22, 10, [-0.6, -0.64, 0.48], { fovL: 32, fovP: 48, low: L });
+      // (9:16: from lower on the page, so the line runs up the frame and the slip's type reads level)
+      const a = P ? frame(cin, [6.0, -11.0, 1.2], 16, 12, [-0.3, -0.8, 0.52], { fovP: 48, low: L }) : frame(cin, [1.5, -7.6, 2.0], 24, 11, [-0.62, -0.62, 0.48], { fovL: 32, low: L });
+      const b = P ? frame(cin, [6.0, -10.8, 1.3], 15.4, 11.4, [-0.28, -0.8, 0.53], { fovP: 48, low: L }) : frame(cin, [1.8, -7.8, 2.2], 22, 10, [-0.6, -0.64, 0.48], { fovL: 32, low: L });
       return { v: drift(a, b, T.l4, T.searching), ap: 0.07 };
     }
     if (ft < T.then - 0.04) {
@@ -631,11 +644,11 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   return { v: drift(a, b, T.outsideEnd + 0.15, T.end), ap: 0.05 };
 }
 
-/** the shots over the dark desk (the odometer, the wide crossing) take light lyrics; the page shots take ink */
-function darkAt(T: V3Times, ft: number) {
+/** the shots over the dark desk (the odometer, the wide crossing; in 9:16 all of S4) take light lyrics; the page shots take ink */
+function darkAt(T: V3Times, ft: number, portrait = false) {
   const sh = shotAt(T, ft).s;
   if (sh === 'S3') return true;
-  if (sh === 'S4') return ft >= T.searching - 0.04;
+  if (sh === 'S4') return portrait || ft >= T.searching - 0.04;
   return false;
 }
 
@@ -878,7 +891,7 @@ function orbAt(s: St, t: number): { p: THREE.Vector3 | null; k: number; size: nu
     // rise right of the line as a wide glow, gather to a point, go straight to the odometer's first wheel, sweep
     const rise = seg(t, T.l4 - 0.2, T.smarter);
     const k = rise * (1 - seg(t, T.l5, T.l5 + 0.4));
-    const size = 1 + 1.4 * (1 - seg(t, T.searching - 0.3, T.searching));
+    const size = 1 + RISE_SIZE * (1 - seg(t, T.searching - 0.3, T.searching));
     const hover = SEARCH_FROM.clone().add(new THREE.Vector3(0.4 * Math.sin(t * 3.1), 0.3 * Math.sin(t * 2.3), 0.6 * (1 - rise)));
     let p: THREE.Vector3;
     if (t < T.searching) p = hover;
@@ -916,10 +929,11 @@ function poseAI(s: St, t: number) {
     orbLight.position.copy(p);
   }
   const SIZES = [0.9, 2.4, 5.6, 12];
+  const rising = t < T.searching ? 1 - seg(t, T.searching - 0.3, T.searching) : 0;
   orb.children.forEach((c, i) => {
     const sp = c as THREE.Sprite;
     if (i < 4) {
-      sp.scale.setScalar(SIZES[i] * (i === 0 ? 0.6 + 0.4 * size : size));
+      sp.scale.setScalar(SIZES[i] * (i === 0 ? 0.6 + 0.4 * size + 0.5 * rising * size : size));
       (sp.material as THREE.SpriteMaterial).opacity = k * (0.9 + 0.1 * Math.sin(t * 17));
     } else if (p) {
       // the trail: where it was a moment ago (only while it travels)
@@ -930,7 +944,15 @@ function poseAI(s: St, t: number) {
       (sp.material as THREE.SpriteMaterial).opacity = show * k * 0.7 * (1 - (i - 4) / TRAIL);
     }
   });
-  orbLight.intensity = 22 * k;
+  orbLight.intensity = (22 + (RISE_LIGHT - 22) * rising) * k;
+  // the pool of blue on the paper under it while it rises (it gathers to the point as "searching" is sung)
+  const pk = t > T.l4 - 0.3 && t < T.searching + 0.2 ? k * (1 - seg(t, T.searching - 0.2, T.searching + 0.2)) : 0;
+  s.pool.visible = !!p && pk > 0.001;
+  if (p && pk > 0.001) {
+    s.pool.position.set(p.x, p.y, warpZ(p.x, p.y) + 0.012);
+    s.pool.scale.setScalar(POOL.size * (0.55 + 0.45 * seg(t, T.l4 - 0.3, T.smarter)));
+    (s.pool.material as THREE.MeshBasicMaterial).opacity = POOL.gain * pk;
+  }
   // the glow over the rules
   const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
   aiGlow.visible = g > 0.001;
