@@ -782,7 +782,7 @@ export class PcCore {
     })();
     const absMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: absTex, metalness: 0.45, roughness: 0.42, userData: { env: 0.25 } });
     const tipMat = new THREE.MeshStandardMaterial({ color: PC.red, metalness: 0.1, roughness: 0.32, emissive: PC.red, emissiveIntensity: 0.06, userData: { env: 0.35 } });
-    const chrome = new THREE.MeshStandardMaterial({ color: PC.chrome, metalness: 1, roughness: 0.15, userData: { env: 1 } });
+    const chrome = new THREE.MeshStandardMaterial({ color: PC.chrome, metalness: 1, roughness: 0.15, userData: { env: 0.98 } });
     const rr = CORE.rodR;
     const absGeo = new THREE.CylinderGeometry(rr, rr, H, 24);
     absGeo.translate(0, H / 2, 0);
