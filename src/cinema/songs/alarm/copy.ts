@@ -203,15 +203,15 @@ export const A_V1 = {
     sub: 'NO MORE ENGINE KNOCK',
     fine: '*Cars ran fine without it. The other fixes just cost a little more.',
   },
-  /** S6 (32.45–34.45) the toll card (src: book: brain damage in young children, hundreds of millions of people
+  /** S5b (32.3–34.4, after "proven") the toll card (src: book: brain damage in young children, hundreds of millions of people
    *  = SHARED.facts.toll, worded shorter for a 2 s read) */
   toll: {
     kicker: 'WHAT IT COST',
     text: 'LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.',
   },
-  /** S7 (34.45–36.55) the basin's stencil (src: book: washing his hands with leaded gasoline for publicity) */
+  /** S6 (34.4–35.85) the basin's stencil (src: book: washing his hands with leaded gasoline for publicity) */
   basin: 'TETRAETHYL LEAD',
-  /** S8 (36.55–38.15) THE EVENING UNDERSTATEMENT spins in (D's press; src: book: the stunt; "safe as can be" is
+  /** S7 (36.6–38.15) THE EVENING UNDERSTATEMENT spins in (D's press; src: book: the stunt; "safe as can be" is
    *  the lyric's words, not a quote) */
   page: {
     /** the year only: the book dates the vacation 1923 and the stunts after it */
@@ -220,7 +220,7 @@ export const A_V1 = {
     deck: 'Mr. Midgley rinses his hands in the new fuel before the press to show there is nothing to fear.',
     caption: 'THE INVENTOR AT THE BASIN, ALL SMILES.',
   },
-  /** S9 the desk calendar: the 1923 leaf already stamped SHARED.facts.vacation[0]; it tears off to the next leaf,
+  /** S8 (38.15–40.5) the desk calendar: the 1923 leaf already stamped SHARED.facts.vacation[0]; it tears off to the next leaf,
    *  undated (LATER: the book doesn't date the second poisoning), and [1] (AGAIN) slams down on "second"
    *  (src: book: a long vacation in 1923 to recover from lead poisoning; the stunts; poisoned again) */
   calendar: { year: '1923', later: 'LATER' },

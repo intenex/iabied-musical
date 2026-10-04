@@ -24,17 +24,17 @@ import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
  *                                knocking engine (juddering, coughing) settles into a purr (v1-lab.ts › engine)
  *   S4  SLIDE → "poison"−      the ETHYL lantern slide (D's press): THE KNOCK-OUT FUEL!, and its honest small print
  *                                (cars ran fine without it; the other fixes just cost a little more)
- *   S5  → "So"                  THE GAUGE, lead face (B's), on the lab wall: the red needle swings to POISON on
+ *   S5  → TOLL                  THE GAUGE, lead face (B's), on the lab wall: the red needle swings to POISON on
  *                                "poison" (the black hand rises with it), a gloved hand turns ALARM and the black
  *                                hand settles on NOT PROVEN on "proven"
- *   S6  "So" → "It's"           the stunt: he washes his hands in the basin of TETRAETHYL LEAD, all smiles; the
- *                                press photographers' flash pans fire on "press" (white flash, smoke)
- *   S6b "It's" → PAGE           the gauge again: the black hand swings to SAFE AS CAN BE on "safe"; red stays on POISON
- *   S7  PAGE → TOLL             THE EVENING UNDERSTATEMENT spins in (D's press): INVENTOR WASHES HANDS IN IT
- *   S8  TOLL → CAL              the toll card (A_V1.toll)
- *   S9  CAL → SMILE             the desk calendar: 1923, stamped LEAD POISONING (VACATION); the leaf tears off to
- *                                LATER and AGAIN slams down on "second"
- *   S10 SMILE → 41.69           his sincere smile; the iris closes on it (ch1 starts on black)
+ *   S5b TOLL → BASIN            the toll card (A_V1.toll: what it cost), over "see? So he washed his hands"
+ *   S6  BASIN → SAFE            the stunt: he rubs his hands in the basin of TETRAETHYL LEAD, all smiles; the press
+ *                                photographers' flash pans fire on "press" (white flash, a curl of smoke)
+ *   S6b SAFE → PAGE             the gauge again: the black hand swings to SAFE AS CAN BE on "safe"; red stays on POISON
+ *   S7  PAGE → CAL              THE EVENING UNDERSTATEMENT spins in (D's press): INVENTOR WASHES HANDS IN IT
+ *   S8  CAL → SMILE             "(Then he got lead poisoning…": the desk calendar's 1923 leaf stamped LEAD POISONING
+ *                                (VACATION); it tears off to LATER and AGAIN slams down on "second"
+ *   S9  SMILE → 41.69           his sincere smile; the iris closes on it (ch1 starts on black)
  * Words: SHARED (newsreel, facts), A_V1 (copy.ts). Times: a-time.ts › v1Times. Set: v1-lab.ts. Art: v1-art.ts.
  */
 
@@ -55,16 +55,17 @@ const SLIDE_UP = 0.1;
 /** S5: the gauge shot starts this long before "poison"; the knob turns over [proven − KNOB.lead, proven] */
 const GAUGE_LEAD = 0.3;
 const KNOB = { lead: 0.7 };
-/** S6 starts this long before "So" ends… (s before "washed"); the flash pans fire on "press" */
-const BASIN_LEAD = 0.5;
+/** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
+const TOLL_AFTER = 0.45;
+/** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
+const BASIN_AFTER = 0.22;
 /** S6b: the cut to the gauge, this long before "safe" */
 const SAFE_LEAD = 0.28;
 /** S7 the page: cut in this long after "be" starts; spin duration */
-const PAGE = { after: -0.24, spin: 0.55 };
-/** S8 the toll card: from PAGE + TOLL_AT s after the page's cut; S9 the calendar from "poisoning" + CAL_AT */
-const TOLL_AT = 0.85;
-const CAL_AT = 0.42;
-/** S9: the leaf tears off TEAR s before "second"; AGAIN lands STAMP s after it */
+const PAGE = { after: -0.24, spin: 0.5 };
+/** S8 the calendar: from "(Then" + CAL_AT (s) */
+const CAL_AT = -0.05;
+/** S8: the 1923 leaf tears off TEAR s before "second"; AGAIN lands STAMP s after it */
 const TEAR = 0.42;
 const STAMP = 0.0;
 /** S10: the smile shot starts this long after "time" ends; the iris closes over IRIS (s after that) */
@@ -89,6 +90,7 @@ let page: Newspaper;
 let leaf1: PrintedCard;
 let leaf2: PrintedCard;
 let stampVac = 0;
+let calLights: THREE.Group;
 let stampAgain = 0;
 const LAB_AT = new THREE.Vector3(0, 0, -200);
 const SLIDE_AT = new THREE.Vector3(0, 0, -260);
@@ -102,17 +104,17 @@ function cuts() {
     pipette: T.put - PIPETTE_LEAD,
     slide: T.motor - SLIDE_LEAD,
     gauge: T.poison - GAUGE_LEAD,
-    basin: T.washed - BASIN_LEAD,
+    toll: T.proven + TOLL_AFTER,
+    basin: T.gasoline2 + BASIN_AFTER,
     safe: T.safe - SAFE_LEAD,
     page: T.be + PAGE.after,
-    toll: T.be + PAGE.after + TOLL_AT,
-    cal: T.poisoning + CAL_AT,
+    cal: T.then + CAL_AT,
     smile: T.timeEnd + SMILE_AFTER,
   };
 }
 function shotAt(ft: number): { id: Shot; t0: number } {
   const C = cuts();
-  const order: [Shot, number][] = [['smile', C.smile], ['cal', C.cal], ['toll', C.toll], ['page', C.page], ['safe', C.safe], ['basin', C.basin], ['gauge', C.gauge], ['slide', C.slide], ['pipette', C.pipette], ['door', C.door]];
+  const order: [Shot, number][] = [['smile', C.smile], ['cal', C.cal], ['page', C.page], ['safe', C.safe], ['basin', C.basin], ['toll', C.toll], ['gauge', C.gauge], ['slide', C.slide], ['pipette', C.pipette], ['door', C.door]];
   for (const [id, t0] of order) if (ft >= t0) return { id, t0 };
   return { id: 'reel', t0: T.reel1 };
 }
@@ -129,7 +131,7 @@ const section: CinemaSection = {
     lab.group.position.copy(LAB_AT);
     ctx.group.add(lab.group);
     // the people
-    midgley = new AlPerson('midgley', { mode: 'film', env: cin.envMap });
+    midgley = new AlPerson('midgley', { mode: 'film', env: cin.envMap, detail: 'hero' });
     official = new AlPerson('official', { mode: 'film', env: cin.envMap });
     photogs = [0, 1].map((v) => new AlPerson('photographer', { mode: 'film', variant: v, env: cin.envMap }));
     for (const p of [midgley, official, ...photogs]) lab.group.add(p.group);
@@ -167,6 +169,27 @@ const section: CinemaSection = {
     const desk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 1.0), silverMat(cin, 0.24, { rough: 0.35, clearcoat: 0.6 }));
     desk.position.copy(CAL_AT_POS).add(new THREE.Vector3(0, -0.021, 0));
     ctx.group.add(desk);
+    // the desk's own lamp (a green-shaded banker's lamp, off frame left) and its props: inkwell, pen, spectacles
+    calLights = new THREE.Group();
+    const lamp = new THREE.SpotLight(0xffffff, 1.1, 3, 0.7, 0.8, 1.4);
+    lamp.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.45, 0.55, -0.2));
+    lamp.target.position.copy(CAL_AT_POS);
+    calLights.add(lamp, lamp.target, new THREE.HemisphereLight(0xffffff, 0x202020, 0.04));
+    const inkwell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.055, 24), silverMat(cin, 0.12, { rough: 0.12, clearcoat: 1, env: 0.3 }));
+    inkwell.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.22, 0.0275, -0.12));
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 10), silverMat(cin, 0.1, { rough: 0.2, clearcoat: 1 }));
+    pen.rotation.set(0, 0.6, Math.PI / 2);
+    pen.position.copy(CAL_AT_POS).add(new THREE.Vector3(0.2, 0.006, 0.12));
+    const specs = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0016, 8, 28), silverMat(cin, 0.7, { metal: 0.9, rough: 0.25, env: 0.3 }));
+      rim.position.set(sx * 0.024, 0, 0);
+      specs.add(rim);
+    }
+    specs.rotation.x = -Math.PI / 2 + 0.25;
+    specs.position.copy(CAL_AT_POS).add(new THREE.Vector3(-0.2, 0.01, 0.1));
+    calLights.add(inkwell, pen, specs);
+    ctx.group.add(calLights);
     await Promise.all([midgley.ready, official.ready, ...photogs.map((p) => p.ready)]);
   },
 
@@ -190,7 +213,7 @@ const section: CinemaSection = {
     toll.mesh.visible = s === 'toll';
     slide.projected.visible = s === 'slide';
     page.group.visible = s === 'page';
-    leaf1.group.visible = leaf2.group.visible = s === 'cal';
+    leaf1.group.visible = leaf2.group.visible = calLights.visible = s === 'cal';
     cin.scene.background = new THREE.Color(0x020202);
 
     if (s === 'reel' || s === 'toll') {
@@ -224,10 +247,10 @@ const section: CinemaSection = {
       const tv = Math.tan((fov * Math.PI) / 360);
       // frame the top of the page (masthead + headline + photo) at landing
       const focusRect = page.rect('headline');
-      const viewH = portrait ? PAPER.h * 0.62 : PAPER.h * 0.5;
-      const d = viewH / (2 * tv);
-      const cy = PAGE_AT.y + (portrait ? PAPER.h * 0.1 : focusRect.y - 0.02);
-      const push = 0.05 * seg(t, shot.t0 + PAGE.spin, C.toll);
+      // 16:9: the top half of the page (masthead, headline, photo); 9:16: the page's full width
+      const d = portrait ? (PAPER.w / 2) / (tv * cin.aspect) / 0.94 : (PAPER.h * 0.5) / (2 * tv);
+      const cy = PAGE_AT.y + (portrait ? PAPER.h * 0.08 : focusRect.y - 0.02);
+      const push = 0.05 * seg(t, shot.t0 + PAGE.spin, C.cal);
       cin.shot(new THREE.Vector3(PAGE_AT.x, cy, PAGE_AT.z + d * (1 - push)), new THREE.Vector3(PAGE_AT.x, cy, PAGE_AT.z), { fov, aperture: 0, focus: d });
       film.look(cin, sub, { ...NEWS, cut: shot.t0 });
       return;
@@ -249,9 +272,11 @@ const section: CinemaSection = {
         leaf1.group.rotation.set(-Math.PI / 2, 0, 0);
       }
       const slam = t > T.second ? Math.exp(-(t - T.second) * 14) * Math.sin((t - T.second) * 70) * 0.004 : 0;
-      const d = portrait ? 0.42 : 0.3;
-      const pos = new THREE.Vector3(CAL_AT_POS.x + 0.01, CAL_AT_POS.y + d + slam, CAL_AT_POS.z + d * 0.42);
-      cin.shot(pos, CAL_AT_POS.clone().add(new THREE.Vector3(0, 0, portrait ? 0.02 : 0.005)), { fov: portrait ? 50 : 36, aperture: 0.002, focus: pos.distanceTo(CAL_AT_POS) });
+      // looking down at the desk: the leaf about two-thirds of the frame's height, in its upper part (the barbershop's
+      // caps sit below it), with the desk's props round it; a slow push
+      const d = (portrait ? 0.6 : 0.46) - 0.04 * seg(t, shot.t0, T.timeEnd);
+      const pos = new THREE.Vector3(CAL_AT_POS.x + 0.01, CAL_AT_POS.y + d + slam, CAL_AT_POS.z + d * 0.5);
+      cin.shot(pos, CAL_AT_POS.clone().add(new THREE.Vector3(0, 0, portrait ? 0.05 : 0.045)), { fov: portrait ? 50 : 36, aperture: 0.003, focus: pos.distanceTo(CAL_AT_POS) });
       // the desk under it and its lamp: reuse the lab's lights by placing a soft key here
       film.look(cin, sub, { ...NEWS, cut: shot.t0, weave: t > T.second && t < T.second + 0.1 ? 4 : 1 });
       return;
@@ -281,6 +306,7 @@ const section: CinemaSection = {
       lab.drop.position.copy(tipW).add(new THREE.Vector3(0, -0.004 * formU - fallU * fallU * (tipW.y - cup.y - 0.005), 0));
       lab.drop.scale.y = (0.4 + 0.6 * formU) * (1 + fallU * 0.6);
       lab.drop.visible = s === 'pipette' && ftN < landT;
+      lab.ripple(ftN, landT);
     }
     // the bottle: on the bench, raised in his left hand on "notion" (a world point in the lab)
     const raise = minJerk(seg(ftN, T.notion - 0.25, T.notion + 0.25)) * (1 - minJerk(seg(ftN, T.twentyOne + 0.2, T.twentyOne + 0.6)));
@@ -295,7 +321,15 @@ const section: CinemaSection = {
     if (atEngine) {
       // the right hand pinches the pipette's bulb over the cup
       const bulb = mWorld(lab.pipette.position.clone().add(new THREE.Vector3(0, 0.02, 0)));
-      ik = { R: midgley.wristFor('R', 'pinch', bulb, new THREE.Vector3(-0.3, -0.4, 0.4).normalize(), new THREE.Vector3(1, 0, 0)), wR: 1 };
+      ik = { L: midgley.wristFor('L', 'pinch', bulb, new THREE.Vector3(0.2, -0.5, 0.6).normalize(), new THREE.Vector3(-1, 0, 0)), wL: 1 };
+    } else if (atBasin) {
+      // he rubs his hands together in the basin, all smiles (undercranked)
+      const b = LAB.basin.clone().add(new THREE.Vector3(0, 0.03, -0.02));
+      const rub = Math.sin(ftN * Math.PI * 2 * 1.6);
+      const fing = new THREE.Vector3(0, -0.35, 1).normalize();
+      const L = mWorld(b.clone().add(new THREE.Vector3(0.05 + rub * 0.02, 0, rub * 0.02)));
+      const R = mWorld(b.clone().add(new THREE.Vector3(-0.05 + rub * 0.02, 0.01, -rub * 0.02)));
+      ik = { L: midgley.wristFor('L', 'palm', L, fing, new THREE.Vector3(-0.6, -0.8, 0).normalize()), wL: 1, R: midgley.wristFor('R', 'palm', R, fing, new THREE.Vector3(0.6, -0.8, 0).normalize()), wR: 1 };
     } else if (!atBasin && raise > 0.001) {
       const bp = bottleHome.clone().lerp(bottleUp, raise);
       const grip = mWorld(bp.clone().add(new THREE.Vector3(0, 0.09, 0)));
@@ -334,7 +368,7 @@ const section: CinemaSection = {
     photogs.forEach((p, i) => {
       p.group.visible = s === 'basin';
       if (!p.group.visible) return;
-      const at = i === 0 ? new THREE.Vector3(-0.1, 0, 0.55) : new THREE.Vector3(-2.35, 0, 0.75);
+      const at = i === 0 ? new THREE.Vector3(-0.35, 0, 0.75) : new THREE.Vector3(-0.05, 0, -0.05);
       p.update(t, { pos: at, yaw: Math.atan2(LAB.basin.x - at.x, LAB.basin.z - at.z), arms: 'flash', film: true, frameT: ft, lean: 0.05 });
     });
     gauge.update(t);
@@ -357,12 +391,13 @@ const section: CinemaSection = {
       fov = portrait ? 56 : 38;
       ap = 0.012;
     } else if (s === 'pipette') {
-      // an insert: the cup, the pipette above it, the drop; his hand at the top of frame, his waistcoat soft behind
+      // a medium insert on the engine: the cup and the pipette above it, the finned cylinder juddering, then purring
       const u = minJerk(seg(t, shot.t0, C.slide));
-      pos = cup.clone().add(new THREE.Vector3(0.02 - 0.02 * u, portrait ? 0.07 : 0.06, (portrait ? 0.42 : 0.34) - 0.04 * u));
-      tgt = cup.clone().add(new THREE.Vector3(0.0, portrait ? 0.06 : 0.045, 0));
-      fov = portrait ? 46 : 32;
-      ap = 0.004;
+      const d = (portrait ? 1.45 : 1.15) - 0.12 * u;
+      tgt = cup.clone().add(new THREE.Vector3(-0.04, portrait ? 0.02 : 0.0, 0));
+      pos = tgt.clone().add(new THREE.Vector3(0.32 * d, 0.1, 0.95 * d));
+      fov = portrait ? 46 : 34;
+      ap = 0.006;
     } else if (s === 'gauge' || s === 'safe') {
       const gp = LAB.gauge.clone().add(new THREE.Vector3(0, -0.01, 0.07));
       const d = portrait ? 0.78 : 0.6;
@@ -373,11 +408,12 @@ const section: CinemaSection = {
       fov = portrait ? 46 : 34;
       ap = 0.004;
     } else if (s === 'basin') {
-      // the stunt: him at the basin, medium, the photographers at the frame's edges
+      // the stunt, seen from the left-front: him at the basin, the photographers at the right edge
       const u = seg(t, shot.t0, C.safe);
-      pos = new THREE.Vector3(portrait ? -0.75 : -0.55, 1.5, portrait ? 2.0 : 1.55).add(new THREE.Vector3(0.05 * u, 0, -0.12 * u));
-      tgt = new THREE.Vector3(LAB.basin.x + 0.12, 1.22, LAB.basin.z - 0.3);
-      fov = portrait ? 54 : 40;
+      // low and a touch wide, so the basin sits above the lyric card and the raised flash pans stay in frame
+      pos = new THREE.Vector3(portrait ? -2.75 : -2.55, 1.12, portrait ? 2.3 : 1.85).add(new THREE.Vector3(0.12 * u, 0, -0.18 * u));
+      tgt = new THREE.Vector3(LAB.basin.x + (portrait ? 0.25 : 0.38), portrait ? 1.02 : 1.0, LAB.basin.z - 0.2);
+      fov = portrait ? 58 : 44;
       ap = 0.012;
       flash = Math.max(0, 1 - (t - T.press) / 0.2) * (t >= T.press ? 1 : 0);
     } else {

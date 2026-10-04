@@ -43,6 +43,8 @@ export class Lab {
   readonly bottle = new THREE.Group();
   readonly pipette = new THREE.Group();
   readonly drop: THREE.Mesh;
+  /** the ring on the fuel where the drop lands (lab.ripple) */
+  readonly ring: THREE.Mesh;
   readonly sunBeam = new Beam(false);
   private engineBlock = new THREE.Group();
   private flywheel = new THREE.Group();
@@ -264,8 +266,11 @@ export class Lab {
     inside.position.y = -0.16;
     this.pipette.add(tube, bulb2, inside);
     G.add(this.pipette);
-    this.drop = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 12, 10), M(0.1, { rough: 0.05, clearcoat: 1, env: 0.5 }));
+    this.drop = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 14, 10), M(0.1, { rough: 0.05, clearcoat: 1, env: 0.5 }));
     G.add(this.drop);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), new THREE.MeshBasicMaterial({ color: silver(1), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    this.ring.rotation.x = -Math.PI / 2;
+    G.add(this.ring);
     // ---- the test engine
     this.buildEngine(cin, M, glassM);
     // ---- the wash stand, the basin, the can
@@ -446,6 +451,17 @@ export class Lab {
       this.puffMat[i].opacity = strong * Math.max(0, (1 - u)) * Math.min(1, age * 12) * 0.55;
       p.visible = this.puffMat[i].opacity > 0.003;
     });
+  }
+
+  /** the ring spreading on the fuel cup's surface after the drop lands at t0 */
+  ripple(t: number, t0: number) {
+    const age = t - t0;
+    const m = this.ring.material as THREE.MeshBasicMaterial;
+    this.ring.visible = age > 0 && age < 0.6;
+    if (!this.ring.visible) return;
+    this.ring.position.copy(LAB.cup).add(new THREE.Vector3(0, 0.012, 0));
+    this.ring.scale.setScalar(0.004 + age * 0.05);
+    m.opacity = 0.8 * (1 - age / 0.6);
   }
 
   /** the door's swing 0 (shut) … 1 (open, swung into the lab) */
