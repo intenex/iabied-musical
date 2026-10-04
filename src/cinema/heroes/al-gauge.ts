@@ -6,6 +6,7 @@ import { move, wobble } from '../kit/motion.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { AL } from '../songs/alarm/palette.ts';
 import { SHARED } from '../songs/alarm/copy.ts';
+import { stencilDye } from './al-film.ts';
 
 /**
  * THE GAUGE (No. 16 "I Don't Want to Be Alarmist", builder B; docs/storyboard-16.md › The idea, Recurring
@@ -161,6 +162,10 @@ const EXTRA_STOPS: Partial<Record<GaugeFace, Record<string, number>>> = {
   radio: { 'AT LEAST 10%': 0.1, 'MORE THAN 50%': 0.57 },
 };
 
+/** the glass's environment reflection (low: a veil over the dial kills its contrast; the sheen carries the glass) */
+const GLASS_ENV = 0.015;
+/** the red needle's blade width (fraction of the scale radius): wide enough that its stencil red reads */
+const RED_W = 0.03;
 /** the knob turns this far (radians) over the whole scale */
 const KNOB_SWEEP = 4.2;
 
@@ -180,7 +185,7 @@ interface Tones {
 const TONES: Record<GaugeMode, Tones> = {
   // the print: everything authored in neutral silver; the red needle is a light blade the stencil dyes
   film: {
-    enamel: '#E6E3DA', ink: '#1A1918', brass: '#BDB8AE', brassRough: 0.32, wood: ['#5E5A55', '#46423E', '#77726B'],
+    enamel: '#D2CEC4', ink: '#141312', brass: '#BDB8AE', brassRough: 0.32, wood: ['#5E5A55', '#46423E', '#77726B'],
     lacquer: '#1C1B1A', steel: '#8C8A86', blackHand: '#121110', redBase: '#C4C0B8', hatch: '#2A2826',
   },
   live: {
@@ -554,7 +559,7 @@ export class AlGauge {
     this.dial.position.set(S.pivot[0], S.pivot[1], S.d);
     this.body.add(this.dial);
     const faceTex = this.faceTexture(o.legend !== false);
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex.tex, roughness: 0.6, metalness: 0, envMap: env, envMapIntensity: 0.18, transparent: S.case === 'board', alphaTest: S.case === 'board' ? 0.5 : 0 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex.tex, roughness: 0.7, metalness: 0, envMap: env, envMapIntensity: 0.06, transparent: S.case === 'board', alphaTest: S.case === 'board' ? 0.5 : 0 });
     const faceGeo = this.dialGeometry(S.dial, 0);
     const face = new THREE.Mesh(faceGeo, faceMat);
     face.position.set(S.dial.x - S.pivot[0], S.dial.y - S.pivot[1], 0.001);
@@ -623,21 +628,10 @@ export class AlGauge {
       : new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2, envMap: env, envMapIntensity: 0.35 });
   }
 
-  /**
-   * the stencil dye on film: a transparent copy of the mesh in reading red, a hair off its edges (a hand-cut
-   * stencil). LOCAL STAND-IN until al-film's stencilDye(mesh, 'reading') lands; then this calls that.
-   */
+  /** the stencil dye on film (al-film's stencilDye: a misregistered transparent dye copy, a hair off the edges) */
   private dye(mesh: THREE.Mesh) {
     mesh.userData.stencil = 'reading';
-    if (this.mode !== 'film') return;
-    const m = new THREE.Mesh(
-      mesh.geometry,
-      new THREE.MeshBasicMaterial({ color: AL.reading, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true }),
-    );
-    m.position.set(0.0007, -0.0005, 0.0006);
-    m.scale.setScalar(1.06);
-    m.renderOrder = 3;
-    mesh.add(m);
+    if (this.mode === 'film') stencilDye(mesh, 'reading', { density: 1 });
   }
 
   private buildCase(S: FaceSpec, T: Tones, env: THREE.Texture, brass: THREE.Material, dark: THREE.Material) {
@@ -828,7 +822,7 @@ export class AlGauge {
     const L = S.r * S.red;
     // the red needle (THE READING): a long slim blade, an arrow tip, a crescent counterweight
     const rs = new THREE.Shape();
-    const w0 = S.r * 0.018;
+    const w0 = S.r * RED_W;
     rs.moveTo(-w0, 0);
     rs.lineTo(-w0 * 0.45, L * 0.86);
     rs.lineTo(-w0 * 2.4, L * 0.84);
@@ -897,14 +891,14 @@ export class AlGauge {
       const bezel = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 128), bezelMat);
       bezel.rotation.x = Math.PI / 2;
       holder.add(bezel);
-      const glass = new THREE.Mesh(new THREE.SphereGeometry(R * 4, 64, 8, 0, Math.PI * 2, 0, Math.asin(R / (R * 4))), thinGlass(env, 0.06));
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(R * 4, 64, 8, 0, Math.PI * 2, 0, Math.asin(R / (R * 4))), thinGlass(env, GLASS_ENV));
       glass.rotation.x = Math.PI / 2;
       glass.position.z = 0.016 - R * 4;
       glass.renderOrder = 5;
       holder.add(glass);
     } else {
       // a flat glass in the window, its edge in a thin brass frame
-      const glass = new THREE.Mesh(this.dialGeometry(D, 0.002), thinGlass(env, 0.06));
+      const glass = new THREE.Mesh(this.dialGeometry(D, 0.002), thinGlass(env, GLASS_ENV));
       glass.position.z = 0.014;
       glass.renderOrder = 5;
       holder.add(glass);
@@ -916,7 +910,7 @@ export class AlGauge {
       fr.position.z = 0.009;
       holder.add(fr);
     }
-    const sheen = new THREE.Mesh(this.dialGeometry(D, 0), new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.2 }));
+    const sheen = new THREE.Mesh(this.dialGeometry(D, 0), new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));
     sheen.position.z = 0.0165;
     sheen.renderOrder = 6;
     holder.add(sheen);

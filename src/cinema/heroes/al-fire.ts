@@ -76,6 +76,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
+let fireCount = 0;
 type Track = Key[] | null;
 const evalTrack = (k: Track, t: number, fb: number) => (k && k.length ? curve(t, k) : fb);
 const toKeys = (a: Key[] | number, t1?: number, from?: number, to?: number): Key[] =>
@@ -189,8 +190,10 @@ const SMOKE_VERT = /* glsl */ `
     vec3 toCam = normalize(cameraPosition - c);
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
     vec3 up = cross(toCam, right);
-    float rot = h1(s * 8.8) * 6.28 + uTime * 0.2 * (h1(s) - 0.5);
-    vec2 q = vec2(cos(rot) * position.x - sin(rot) * position.y, sin(rot) * position.x + cos(rot) * position.y);
+    float rot = (h1(s * 8.8) - 0.5) * 0.8 + uTime * 0.15 * (h1(s) - 0.5);
+    float stretch = mix(2.4, 1.0, smoothstep(0.0, 0.7, age));
+    vec2 pp = vec2(position.x / sqrt(stretch), position.y * sqrt(stretch));
+    vec2 q = vec2(cos(rot) * pp.x - sin(rot) * pp.y, sin(rot) * pp.x + cos(rot) * pp.y);
     vec3 wp = c + (right * q.x + up * q.y) * size;
     gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   }`;
@@ -202,14 +205,20 @@ const SMOKE_FRAG = /* glsl */ `
   ${NOISE}
   void main(){
     vec2 p = vUv - 0.5;
+    float t = uTime * 0.22;
+    // curling smoke: domain-warped noise gives tendrils and billows, not blobs
+    vec3 q = vec3(vUv * 2.2, vSeed * 0.37);
+    vec2 warp = vec2(fbm3(q + vec3(0.0, -t, 0.0)), fbm3(q + vec3(5.2, -t, 1.3))) - 0.5;
+    float n = fbm3(vec3((vUv + warp * 0.7) * 3.2, vSeed * 0.37 + t * 0.5));
     float r = length(p) * 2.0;
-    float n = fbm3(vec3(vUv * 3.0, vSeed + uTime * 0.15)) ;
-    float a = smoothstep(1.0, 0.2, r + (n - 0.5) * 0.9) * vA;
+    float body = smoothstep(1.0, 0.15, r + (n - 0.5) * 1.3);
+    float curl = smoothstep(0.38, 0.7, n);
+    float a = body * (0.25 + 0.95 * curl) * vA;
     if (a < 0.003) discard;
     // the underside catches the fire's light (more when young and low)
-    float under = smoothstep(0.2, -0.5, p.y) * vLow;
-    vec3 col = uSmoke * (0.75 + 0.5 * n) + uLit * uGlow * under;
-    gl_FragColor = vec4(col, a * 0.85);
+    float under = smoothstep(0.25, -0.5, p.y) * vLow;
+    vec3 col = uSmoke * (0.7 + 0.6 * n) + uLit * uGlow * under * (0.5 + curl);
+    gl_FragColor = vec4(col, a * 0.9);
   }`;
 
 /** embers: sparks that rise on the draught, wander and wink out (defocus themselves) */
@@ -269,6 +278,8 @@ export class AlFire {
     uFireTime: { value: 0 },
   };
   private ext: { a: THREE.Vector3; b: THREE.Vector3; h: number; w: number };
+  /** this fire's id (its scorch uniforms are named by it) */
+  private uid = fireCount++;
 
   private constructor(cin: Cinema, o: AlFireOpts) {
     this.mode = o.mode ?? 'film';
@@ -334,7 +345,7 @@ export class AlFire {
       new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 }, uLevel: { value: 0 }, uFront: { value: 0 }, uSheet: { value: sheet ? 1 : 0 }, uSheetH: { value: h }, uScale: { value: sc },
-          uFilm: { value: film ? 1 : 0 }, uI: { value: (film ? 0.9 : 1.1) / Math.sqrt(overlap) }, uStep: { value: 0 },
+          uFilm: { value: film ? 1 : 0 }, uI: { value: (film ? 2.4 : 1.1) / Math.sqrt(overlap) }, uStep: { value: 0 },
           uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(4) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(2.0) }, uEdge: { value: new THREE.Color('#B8301A').multiplyScalar(1.0) },
           uDye: { value: dye },
         },
@@ -459,36 +470,49 @@ export class AlFire {
     const edge = o.edge ?? 0.05;
     const H = this.ext.h;
     const sheet = this.region.kind === 'sheet';
+    // every fire's names are its own, so several fires can scorch one material
+    const n = this.uid;
+    const f = (x: number) => x.toFixed(4);
     const prev = mat.onBeforeCompile;
+    const prevKey = mat.customProgramCacheKey?.bind(mat);
     mat.onBeforeCompile = (sh, r) => {
       prev?.call(mat, sh, r);
-      Object.assign(sh.uniforms, U);
+      sh.uniforms[`uFireInv${n}`] = U.uFireInv;
+      sh.uniforms[`uFront${n}`] = U.uFront;
+      sh.uniforms[`uFireLevel${n}`] = U.uFireLevel;
+      sh.uniforms[`uFireTime${n}`] = U.uFireTime;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vFireP;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vFireP = (uFireInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace('#include <common>', `#include <common>\nvarying vec3 vFireP${n}; uniform mat4 uFireInv${n};`)
+        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\n vFireP${n} = (uFireInv${n} * modelMatrix * vec4(transformed, 1.0)).xyz;`);
+      const noise = sh.fragmentShader.includes('float vnoise(vec3') ? '' : NOISE;
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vFireP; uniform mat4 uFireInv; uniform float uFront, uFireLevel, uFireTime;\n${NOISE}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vFireP${n}; uniform mat4 uFireInv${n}; uniform float uFront${n}, uFireLevel${n}, uFireTime${n};\n${noise}`)
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-          // the burn front: how high the fire has climbed here (ragged), and how far behind it this point is
-          float fn = vnoise(vec3(vFireP.x * 9.0, vFireP.y * 3.0, 1.7)) * 0.6 + vnoise(vec3(vFireP.x * 31.0, vFireP.y * 11.0, 4.1)) * 0.4;
-          float frontY = ${sheet ? `uFront * ${H.toFixed(4)}` : `uFireLevel * ${H.toFixed(4)} * 1.2`} + (fn - 0.5) * ${(H * 0.18).toFixed(4)};
-          float behind = frontY - vFireP.y;
-          // off a sheet, only what stands near the fire's base line chars (the wall over the sill, not the room)
-          vec2 sa = vec2(${this.ext.a.x.toFixed(4)}, ${this.ext.a.z.toFixed(4)}), sb = vec2(${this.ext.b.x.toFixed(4)}, ${this.ext.b.z.toFixed(4)});
-          vec2 sp = vFireP.xz - sa; vec2 sd = sb - sa;
-          float sdist = length(sp - sd * clamp(dot(sp, sd) / max(dot(sd, sd), 1e-6), 0.0, 1.0));
-          float near = ${sheet ? '1.0' : `1.0 - smoothstep(${(H * 0.15).toFixed(4)}, ${(H * 0.8).toFixed(4)}, sdist + (fn - 0.5) * ${(H * 0.3).toFixed(4)})`};
-          float burnt = smoothstep(0.0, ${edge.toFixed(4)}, behind) * near;
-          float glowEdge = (1.0 - smoothstep(0.0, ${(edge * 0.7).toFixed(4)}, abs(behind))) * near * step(0.001, uFireLevel);
-          ${holes ? `if (behind > ${(edge * 1.2).toFixed(4)} + (fn - 0.5) * ${(edge * 0.8).toFixed(4)} && near > 0.5) discard;` : ''}
-          diffuseColor.rgb *= mix(1.0, 0.08, burnt);
-          vec3 fireEdgeGlow = vec3(${this.mode === 'film' ? '1.6, 1.5, 1.4' : '3.0, 1.1, 0.25'}) * glowEdge * (0.7 + 0.3 * sin(uFireTime * 13.0 + vFireP.x * 40.0));`,
+          vec3 fireEdgeGlow${n} = vec3(0.0);
+          {
+            vec3 P = vFireP${n};
+            // the burn front: how high the fire has climbed here (ragged), and how far behind it this point is
+            float fn = vnoise(vec3(P.x * 9.0, P.y * 3.0, 1.7)) * 0.6 + vnoise(vec3(P.x * 31.0, P.y * 11.0, 4.1)) * 0.4;
+            float frontY = ${sheet ? `uFront${n} * ${f(H)}` : `uFireLevel${n} * ${f(H)} * 1.2`} + (fn - 0.5) * ${f(H * 0.18)};
+            float behind = frontY - P.y;
+            // off a sheet, only what stands near the fire's base line chars (the wall over the sill, not the room)
+            vec2 sa = vec2(${f(this.ext.a.x)}, ${f(this.ext.a.z)}), sb = vec2(${f(this.ext.b.x)}, ${f(this.ext.b.z)});
+            vec2 sp = P.xz - sa; vec2 sd = sb - sa;
+            float sdist = length(sp - sd * clamp(dot(sp, sd) / max(dot(sd, sd), 1e-6), 0.0, 1.0));
+            float near = ${sheet ? `1.0 - step(${f(this.ext.w / 2 + 0.02)}, abs(P.x)) * 0.0` : `1.0 - smoothstep(${f(H * 0.15)}, ${f(H * 0.8)}, sdist + (fn - 0.5) * ${f(H * 0.3)})`};
+            near *= step(-0.02, P.y + 0.02) * step(0.0005, uFireLevel${n} + uFront${n});
+            float burnt = smoothstep(0.0, ${f(edge)}, behind) * near;
+            float glowEdge = (1.0 - smoothstep(0.0, ${f(edge * 0.7)}, abs(behind))) * near * step(0.001, uFireLevel${n});
+            ${holes ? `if (behind > ${f(edge * 1.2)} + (fn - 0.5) * ${f(edge * 0.8)} && near > 0.5) discard;` : ''}
+            diffuseColor.rgb *= mix(1.0, 0.08, burnt);
+            fireEdgeGlow${n} = vec3(${this.mode === 'film' ? '1.6, 1.5, 1.4' : '3.0, 1.1, 0.25'}) * glowEdge * (0.7 + 0.3 * sin(uFireTime${n} * 13.0 + P.x * 40.0));
+          }`,
         )
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += fireEdgeGlow;');
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += fireEdgeGlow${n};`);
     };
-    mat.customProgramCacheKey = () => `al-fire-scorch-${holes}-${edge}-${sheet}-${this.mode}-${H}`;
+    mat.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|al-fire-scorch-${n}-${holes}-${edge}-${sheet}-${this.mode}-${H}`;
     mat.needsUpdate = true;
     return this;
   }

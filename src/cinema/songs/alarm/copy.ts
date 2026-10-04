@@ -166,6 +166,35 @@ export const SHARED = {
 
 // ============================================================== B · CH1 + CH2 (builder B)
 
+/** THE PARLOUR, the crooner's set in ch1 and ch2 (sections/b-parlour.ts; SETUP: reload to see edits) */
+export const B_PARLOUR = {
+  /** the cross-stitch sampler on the wall over the standard lamp (the wit: a blessing on the house that's on fire) */
+  sampler: 'Bless This House',
+};
+
+/** CH1 (41.69–71.15): the parlour, a wisp of smoke (sections/ch1.ts) */
+export const B_CH1 = {
+  /**
+   * 49.14 "Just a teeny chance the AI kills us, dears": the irony lantern slide. The type sizes do the joke:
+   * a tiny `teeny`, a huge `KILLS US ALL` (src: book: the estimates are of AI killing everyone).
+   */
+  irony: { lead: 'JUST A', teeny: 'teeny', chance: 'CHANCE THE AI', kills: 'KILLS US ALL' },
+  /**
+   * 53.18 "Say ten percent": the advertisement slide. Its small print names who said the number (every AI
+   * risk number on screen is attributed; src: book: an Oxford philosopher's 10%, assuming we get our act together).
+   */
+  ad: { kicker: 'NEW! IMPROVED!', big: 'NOW WITH ONLY 10%!', fine: '*chance it kills everyone, says an Oxford philosopher (if we get our act together)' },
+  /** 54.18 "or twenty, or between": the who-says-what slide is SHARED.estimates (head + rows) */
+};
+
+/** CH2 (86.87–116.43): the parlour, the curtains alight (sections/ch2.ts) */
+export const B_CH2 = {
+  /** 98.30 "Say ten percent": the sober slide is SHARED.estimates.scale, then SHARED.estimates.board (src: Ch. 11 endnote 9) */
+  rocket: { odds: '1 IN 100' },
+  /** 113.26 "In the calmest little words": the tiny card again (SHARED.calm), and under it, tinier still, his apology */
+  calmFoot: '(terribly sorry to mention it)',
+};
+
 // ============================================================== C · V2 (builder C)
 
 // ============================================================== D · V3 + TODAY + BRIDGE (builder D)
