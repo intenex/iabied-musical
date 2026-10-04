@@ -217,6 +217,56 @@ export const PC_CORE = {
   plinthSub: 'GRAPHITE · FUEL CHANNELS · COOLING WATER · BRAKE RODS',
 };
 
+/** V2 · 115.7–146.2 · curse three (it feeds itself) and curse four (complications). Tags are engraved museum plates
+ *  wired to a part of the core cutaway; the manual's plates are two-colour offset print (black and red). */
+export const V2 = {
+  // S2 WATER · "In this reactor, the cooling water was a brake." (src: book, curse 3 and footnote v: with graphite
+  // present, water absorbs sparks on net, so here it slows the reaction; in other designs it's the opposite)
+  water: { title: 'COOLING WATER', sub: 'IN THIS REACTOR: A BRAKE · IT SWALLOWS SPARKS' },
+  // "Run too hot, the water boils away."
+  boils: { title: 'TOO HOT: IT BOILS AWAY', sub: 'WATER TURNS TO STEAM' },
+  // "The brake is gone, so it runs hotter still," (src: book: boiling off the water makes the reaction go up)
+  gone: { title: 'BRAKE: GONE', sub: 'STEAM SWALLOWS ALMOST NO SPARKS' },
+  hotter: { title: 'MORE SPARKS · HOTTER', sub: 'SO MORE WATER BOILS…' },
+  // S3 FIRE · the manual's cartoon "like a fire that switches off the sprinklers."
+  fire: {
+    head: 'OPERATING MANUAL · UNIT 4',
+    page: '4-17',
+    fig: 'FIG. 3',
+    title: 'IT FEEDS ITSELF',
+    valve: 'SPRINKLERS',
+    on: 'ON',
+    off: 'OFF',
+    loop: ['HOTTER', 'WATER BOILS', 'LESS BRAKE', 'HOTTER STILL'],
+    /** the footnote, in the manual's own voice (src: brief: "fire" means more reaction, not flames) */
+    note: '"FIRE" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.',
+  },
+  // S5 RODS · "To stop it, you lower rods that swallow sparks. Brake rods. Push them in, and it goes dark." (src: book: control rods absorb neutrons)
+  rods: { title: 'BRAKE RODS', sub: 'THEY SWALLOW SPARKS' },
+  dark: { title: 'ALL THE WAY IN: DARK', sub: 'NO SPARKS LEFT' },
+  // S6 TIP · "But each rod had a tip on the end that speeds it up." (src: book: the rods ended in graphite that enhanced the reaction)
+  absorber: { title: 'BRAKE', sub: 'SWALLOWS SPARKS' },
+  tip: { title: 'SPEED-UP TIP', sub: 'IT MAKES MORE SPARKS, NOT FEWER' },
+  // S7 PAPER · "Clever on paper: once they're all the way down, they brake even harder." (src: book: "on paper, this
+  // made the control rods even more effective… Clever? They probably thought so.")
+  paper: {
+    head: 'OPERATING MANUAL · UNIT 4',
+    page: '6-02',
+    fig: 'FIG. 7',
+    title: 'THE BRAKE ROD',
+    out: 'PULLED OUT',
+    down: 'ALL THE WAY DOWN',
+    tipLabel: 'SPEED-UP TIP',
+    brakeLabel: 'BRAKE',
+    harder: 'BRAKES EVEN HARDER',
+    stamp: 'APPROVED ON PAPER',
+  },
+  // S8 SLAM · "But slam them down fast to make it stop, and the first thing down is the speed-up tip." (src: book:
+  // lowering the rods first pushed the graphite in, enhancing the reaction)
+  slam: { title: 'SLAMMED DOWN FAST', sub: 'TO MAKE IT STOP' },
+  first: { title: 'FIRST IN: THE SPEED-UP TIP', sub: 'MORE SPARKS, NOT FEWER' },
+};
+
 // ============================================================== D · BUILD + DROP (builder D)
 
 /**

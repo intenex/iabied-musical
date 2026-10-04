@@ -35,8 +35,9 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  *             A number = every channel; an array = per fuel channel (CORE.fuel.length, left to right).
  *             The liquid fills from the bottom up to that fraction; steam fills the rest
  *   boil      0..1 bubbles rising in the water (number or per fuel channel)
- *   rods      brake-rod insertion: 0 = fully OUT (the red tip just above the core) … 1 = all the way IN (the
- *             absorber spans the core, the tip below it). A number = every rod; an array = per face rod
+ *   rods      brake-rod insertion: 0 = fully OUT (the brake above the core, the red tip IN the top of the core)
+ *             … ≈0.7 (the tip down in the bottom of the core) … 1 = all the way IN (the brake fills the core,
+ *             the tip out below it). See rodY(). A number = every rod; an array = per face rod
  *             (CORE.rods.length, left to right). Rods behind the face follow `rodsBack` (default: the mean)
  *   rodsBack  insertion of the rods seen in the back rows above the plate (default: mean of `rods`)
  *   flare     strength of the red tips' speed-up (1 default; the sparks and glow around a tip flare)
@@ -67,7 +68,7 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  */
 
 // ---------------------------------------------------------------- dimensions (cm)
-const N = 13;
+const N = 11;
 const R = 40;
 const PITCH = (2 * R) / N;
 export const CORE = {
@@ -82,11 +83,11 @@ export const CORE = {
   n: N,
   pitch: PITCH,
   /** a channel's radius (the groove in the cut face) */
-  rc: 0.34 * PITCH,
+  rc: 0.24 * PITCH,
   /** channel centres across the face (x, cm), left to right */
   x: Array.from({ length: N }, (_, i) => -R + PITCH * (i + 0.5)),
   /** which channel indices hold brake rods (face rod 0..4, left to right); the rest are fuel channels */
-  rodCh: [1, 4, 6, 8, 11],
+  rodCh: [1, 3, 5, 7, 9],
   /** fuel channel indices (left to right) */
   fuel: [] as number[],
   /** face rods (channel index per rod) */
@@ -94,10 +95,10 @@ export const CORE = {
   /** graphite block height (4 per column) */
   block: 12.5,
   /** the red speed-up tip's length, the steel coupling above it, the absorber (= H) */
-  tipL: 12,
+  tipL: 15,
   coupling: 0.8,
   /** the brake rod's radius */
-  rodR: 0.27 * PITCH,
+  rodR: 0.2 * PITCH,
   /** plates */
   plateT: 8,
   plateR: R + 3.5,
@@ -112,6 +113,20 @@ export const CORE = {
 };
 CORE.fuel = CORE.x.map((_, i) => i).filter((i) => !CORE.rodCh.includes(i));
 CORE.rods = CORE.rodCh.slice();
+
+/**
+ * Where the model stands in builder A's control room (room = world, metres; the benchboard's face is z = 0
+ * facing +z): on the hall floor right of the specimen window, clear of the desk, its cut face toward +z so the
+ * board and its lamps sit behind it. Shared by v2 (C) and the build/drop (D), so the drop's wide matches:
+ *   const core = await PcCore.create(ctx.cin, { stand: CORE_AT.stand });
+ *   core.group.position.set(CORE_AT.x, CORE_AT.y, CORE_AT.z); core.group.scale.setScalar(CORE_AT.scale);
+ */
+export const CORE_AT = { x: 4.4, y: 0, z: 1.8, scale: 0.01, stand: 60 };
+
+export interface CoreOpts {
+  /** a steel display stand under the plinth, this tall (cm; default 0 = the plinth sits at the origin) */
+  stand?: number;
+}
 
 export interface CoreState {
   power: number;
@@ -152,6 +167,8 @@ export const CORE_DEFAULT: CoreState = {
 };
 
 // ---------------------------------------------------------------- the physics of the picture (tweakables)
+/** the heat map's level for a given reaction (1 = running normally shows a dull ember red) */
+const HEAT_SHOWN = 0.62;
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
 const WATER_BRAKE = 0.42;
 /** how hard an inserted absorber swallows sparks next to it (0..1) */
@@ -202,12 +219,18 @@ function mkTexture(cv: HTMLCanvasElement, srgb = true, repeat = false) {
   return t;
 }
 
-/** where the parts of a rod are (cm) at insertion u (0 out … 1 in) */
+/**
+ * where the parts of a rod are (cm, model frame) at insertion u. As the book tells it (Ch. 10, curse 4): pulled
+ * OUT (u = 0), the brake (absorber) sits above the core and the red speed-up tip (graphite) sits IN the top of the
+ * core; lowering it brings the brake in from the top and pushes the tip down through the bottom (at u ≈ 0.7 the
+ * tip is in the bottom of the core, where it was hottest that night); all the way IN (u = 1), the brake fills the
+ * core and the tip is out below it.
+ */
 export function rodY(u: number) {
   const { y1, H, tipL, coupling } = CORE;
-  const tipBottom = y1 - clamp01(u) * (H + tipL + coupling);
-  const tipTop = tipBottom + tipL;
-  const absBottom = tipTop + coupling;
+  const absBottom = y1 - clamp01(u) * H;
+  const tipTop = absBottom - coupling;
+  const tipBottom = tipTop - tipL;
   return { tipBottom, tipTop, absBottom, absTop: absBottom + H };
 }
 
@@ -238,7 +261,7 @@ function graphiteTex() {
 /** the engraving convention for a cut through steel: thin diagonal hatching on bare metal */
 function hatchTex() {
   const [cv, c] = mkCanvas(256, 256);
-  c.fillStyle = '#9aa0a3';
+  c.fillStyle = '#6f7477';
   c.fillRect(0, 0, 256, 256);
   c.strokeStyle = 'rgba(30,32,34,0.55)';
   c.lineWidth = 3;
@@ -349,8 +372,12 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
         {
           float hh = texture2D(uHeat, clamp(vHeatUV, 0.0, 1.0)).r * 4.0;
           // the cut face shows a little; grooves and block joints (faces not looking out) glow more
-          float inner = 1.0 - abs(normalize(vObjN).z);
-          float w = mix(0.3, 1.0, inner);
+          vec3 on = normalize(vObjN);
+          // the cut face shows a little; the grooves (and the joints between blocks, top and bottom) more; the
+          // vertical joints between columns least (they read as stripes)
+          // the face itself only glows once it runs hot (above ~2); the joints between blocks always show embers
+          float hf = smoothstep(1.8, 3.6, hh);
+          float w = abs(on.z) > 0.7 ? 0.04 + 0.7 * hf : abs(on.y) > 0.7 ? 1.0 : abs(on.x) > 0.9 ? 0.1 + 0.55 * hf : 1.0;
           vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.33, 0.10), c3 = vec3(1.0, 0.86, 0.55), c4 = vec3(1.0, 0.97, 0.88);
           vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.0 ? mix(c2, c3, hh - 2.0) : mix(c3, c4, clamp(hh - 3.0, 0.0, 1.0));
           float amp = hh < 3.0 ? 1.0 : 1.0 + (hh - 3.0) * 6.0;
@@ -442,12 +469,15 @@ const STEAM_FRAG = /* glsl */ `
     return mix(mix(hs(i), hs(i+vec2(1,0)), u.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), u.x), u.y); }
   void main(){
     if (vUv.y < uLo) discard;
-    vec2 p = vec2(vUv.x * 2.0 + uSeed, vUv.y * 9.0 - uT * 1.6);
-    float n = vn(p) * 0.6 + vn(p * 2.3 + 4.0) * 0.4;
-    float edge = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x);
-    float fadeIn = smoothstep(uLo, uLo + 0.04, vUv.y);
-    float a = uAmt * edge * fadeIn * (0.35 + 0.65 * n);
-    gl_FragColor = vec4(vec3(0.92, 0.95, 0.97) * (0.8 + 0.4 * n), a * 0.85);
+    // rising wisps: noise stretched up the channel, advected upward and swirled sideways
+    float y = vUv.y * 7.0 - uT * 1.9;
+    vec2 q = vec2(vUv.x * 2.2 + uSeed + 0.35 * sin(y * 1.7 + uSeed), y);
+    float n = vn(q) * 0.55 + vn(q * 2.1 + 4.0) * 0.3 + vn(q * 4.3 + 9.0) * 0.15;
+    float wisp = smoothstep(0.38, 0.78, n);
+    float edge = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x);
+    float fadeIn = smoothstep(uLo, uLo + 0.05, vUv.y);
+    float a = uAmt * edge * fadeIn * (0.12 + 0.75 * wisp);
+    gl_FragColor = vec4(vec3(0.9, 0.93, 0.96) * (0.75 + 0.45 * wisp), clamp(a, 0.0, 0.8));
   }`;
 
 // ---------------------------------------------------------------- the hero
@@ -479,21 +509,44 @@ export class PcCore {
   private s: CoreState = { ...CORE_DEFAULT };
   private tmpM = new THREE.Matrix4();
 
-  static async create(_cin: Cinema) {
+  static async create(cin: Cinema, o: CoreOpts = {}) {
     await loadFonts();
     await document.fonts.load('700 40px "Inter Tight"');
-    const c = new PcCore();
+    const c = new PcCore(o.stand ?? 0);
     c.build();
+    c.takeEnv(cin);
     return c;
   }
 
-  private constructor() {
+  /**
+   * Every material takes the Cinema's environment explicitly (so its reflections are ours to set, not the
+   * scene's milky default): each material's share is in userData.env; `k` scales them all (1 = as designed).
+   */
+  envLevel(k: number) {
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) m.envMapIntensity = (m.userData.env ?? 0.3) * k;
+    });
+  }
+  private takeEnv(cin: Cinema) {
+    this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) m.envMap = cin.envMap;
+    });
+    this.envLevel(1);
+  }
+
+  /** the model's own frame inside group (raised by the stand) */
+  readonly lift = new THREE.Group();
+  private constructor(readonly stand: number) {
     this.heatData = new Uint8Array(HEAT_W * HEAT_H * 4);
     this.heat = new THREE.DataTexture(this.heatData, HEAT_W, HEAT_H, THREE.RGBAFormat);
     this.heat.magFilter = THREE.LinearFilter;
     this.heat.minFilter = THREE.LinearFilter;
     this.heat.needsUpdate = true;
-    this.group.add(this.model, this.glassCase);
+    this.group.add(this.lift);
+    this.lift.position.y = stand;
+    this.lift.add(this.model, this.glassCase);
     this.model.add(this.plate);
   }
 
@@ -501,14 +554,19 @@ export class PcCore {
   private build() {
     const { R, H, y0, y1, pitch, rc } = CORE;
     const gt = graphiteTex();
-    const graphite = new THREE.MeshStandardMaterial({ color: '#8a8f94', map: gt.map, roughnessMap: gt.rough, roughness: 0.62, metalness: 0.28, emissive: '#000000' });
+    const graphite = new THREE.MeshStandardMaterial({ color: '#b4b9be', map: gt.map, roughnessMap: gt.rough, roughness: 0.55, metalness: 0.3, emissive: '#000000' });
+    graphite.userData.env = 0.22;
     gt.map.repeat.set(0.08, 0.08);
     gt.rough.repeat.set(0.08, 0.08);
     heatPatch(graphite, this.heat, this.glowU);
     const steel = new THREE.MeshStandardMaterial({ color: '#8d9396', metalness: 0.85, roughness: 0.38 });
+    steel.userData.env = 0.55;
     const darkSteel = new THREE.MeshStandardMaterial({ color: '#4a4f53', metalness: 0.8, roughness: 0.45 });
+    darkSteel.userData.env = 0.45;
     const brass = new THREE.MeshStandardMaterial({ color: PC.brass, metalness: 0.9, roughness: 0.32 });
+    brass.userData.env = 0.7;
     const hatch = new THREE.MeshStandardMaterial({ map: hatchTex(), metalness: 0.6, roughness: 0.45 });
+    hatch.userData.env = 0.35;
     (hatch.map as THREE.Texture).repeat.set(0.12, 0.12);
 
     // --- the graphite: front-row half blocks with a groove (a channel cut through its axis)
@@ -536,7 +594,7 @@ export class PcCore {
       }
     this.model.add(blocks);
     // the back of the core: a dark backer behind the front row, the curved reflector wall and the top under the plate
-    const backer = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, H), new THREE.MeshStandardMaterial({ color: '#0d0e0f', roughness: 1 }));
+    const backer = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, H), new THREE.MeshStandardMaterial({ color: '#0d0e0f', roughness: 1, userData: { env: 0 } }));
     backer.position.set(0, y0 + H / 2, -pitch * 0.5 - 0.05);
     this.model.add(backer);
     const shell = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 72, 1, true, Math.PI / 2, Math.PI), graphite);
@@ -546,16 +604,18 @@ export class PcCore {
     // (the shell is mostly seen at the edges of the frame)
 
     // --- channel liners (zirconium tubes) in every groove: thin half tubes
-    const liner = new THREE.MeshStandardMaterial({ color: '#b9bcbd', metalness: 0.75, roughness: 0.3, side: THREE.DoubleSide });
+    const liner = new THREE.MeshStandardMaterial({ color: '#80868a', metalness: 0.7, roughness: 0.42, side: THREE.DoubleSide, userData: { env: 0.4 } });
     const linerGeo = new THREE.CylinderGeometry(rc * 0.97, rc * 0.97, H, 28, 1, true, Math.PI / 2, Math.PI);
+    // an empty brake-rod channel reads as a dark bore (so only the rod itself reads as a rod)
+    const boreMat = new THREE.MeshStandardMaterial({ color: '#16181a', metalness: 0.5, roughness: 0.55, side: THREE.DoubleSide, userData: { env: 0.15 } });
     for (let i = 0; i < N; i++) {
-      const m = new THREE.Mesh(linerGeo, liner);
+      const m = new THREE.Mesh(linerGeo, CORE.rodCh.includes(i) ? boreMat : liner);
       m.position.set(CORE.x[i], y0 + H / 2, 0);
       this.model.add(m);
     }
 
     // --- fuel channels: the fuel rod, the water (a back half-cylinder and its cut face), the steam above it
-    const fuelMat = new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: 0.7, roughness: 0.4 });
+    const fuelMat = new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: 0.7, roughness: 0.4, userData: { env: 0.5 } });
     const fuelGeo = new THREE.CylinderGeometry(rc * 0.36, rc * 0.36, H - 1, 16);
     const waterBodyGeo = new THREE.CylinderGeometry(rc * 0.94, rc * 0.94, 1, 28, 1, false, Math.PI / 2, Math.PI);
     waterBodyGeo.translate(0, 0.5, 0);
@@ -567,7 +627,7 @@ export class PcCore {
       const f = new THREE.Mesh(fuelGeo, fuelMat);
       f.position.set(x, y0 + H / 2, -rc * 0.25);
       this.model.add(f);
-      const mat = new THREE.MeshStandardMaterial({ color: PC.water, emissive: PC.water, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.06, metalness: 0.1, depthWrite: false });
+      const mat = new THREE.MeshStandardMaterial({ color: PC.water, emissive: PC.water, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.06, metalness: 0.1, depthWrite: false, userData: { env: 0.9 } });
       const body = new THREE.Mesh(waterBodyGeo, mat);
       const face = new THREE.Mesh(waterFaceGeo, mat);
       body.position.set(x, y0, 0);
@@ -589,15 +649,33 @@ export class PcCore {
       this.steamMats.push(sm);
     }
     // bubbles: 16 per fuel channel
-    const bubMat = new THREE.MeshStandardMaterial({ color: '#e8f2ff', emissive: '#9cc4ff', emissiveIntensity: 0.3, transparent: true, opacity: 0.75, roughness: 0.1, depthWrite: false });
+    const bubMat = new THREE.MeshStandardMaterial({ color: '#e8f2ff', emissive: '#9cc4ff', emissiveIntensity: 0.3, transparent: true, opacity: 0.75, roughness: 0.1, depthWrite: false, userData: { env: 0.6 } });
     this.bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), bubMat, CORE.fuel.length * 16);
     this.bubbles.renderOrder = 3;
     this.model.add(this.bubbles);
 
     // --- brake rods in the face: absorber (dark, ringed), steel coupling, red speed-up tip, hanger rod up to the drive
-    const absMat = new THREE.MeshStandardMaterial({ color: '#1d1f22', metalness: 0.35, roughness: 0.5 });
-    const tipMat = new THREE.MeshStandardMaterial({ color: PC.red, metalness: 0.1, roughness: 0.32, emissive: PC.red, emissiveIntensity: 0.06 });
-    const chrome = new THREE.MeshStandardMaterial({ color: PC.chrome, metalness: 1, roughness: 0.15 });
+    // the brake: a long stack of dark absorber segments in a steel sleeve (a fine joint every 5 cm)
+    const absTex = (() => {
+      const [cv, c] = mkCanvas(64, 1024);
+      c.fillStyle = '#26282b';
+      c.fillRect(0, 0, 64, 1024);
+      for (let k = 0; k < 1024; k += 2) {
+        c.fillStyle = `rgba(${h2(1, k, 51) > 0.5 ? '255,255,255' : '0,0,0'},${0.04 * h2(2, k, 52)})`;
+        c.fillRect(0, k, 64, 2);
+      }
+      for (let k = 0; k <= 10; k++) {
+        const y = Math.round((k / 10) * 1024);
+        c.fillStyle = '#0a0b0c';
+        c.fillRect(0, y - 3, 64, 4);
+        c.fillStyle = 'rgba(160,166,172,0.55)';
+        c.fillRect(0, y + 1, 64, 2);
+      }
+      return mkTexture(cv);
+    })();
+    const absMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: absTex, metalness: 0.45, roughness: 0.42, userData: { env: 0.25 } });
+    const tipMat = new THREE.MeshStandardMaterial({ color: PC.red, metalness: 0.1, roughness: 0.32, emissive: PC.red, emissiveIntensity: 0.06, userData: { env: 0.35 } });
+    const chrome = new THREE.MeshStandardMaterial({ color: PC.chrome, metalness: 1, roughness: 0.15, userData: { env: 1 } });
     const rr = CORE.rodR;
     const absGeo = new THREE.CylinderGeometry(rr, rr, H, 24);
     absGeo.translate(0, H / 2, 0);
@@ -618,7 +696,7 @@ export class PcCore {
       this.rodMeshes.push({ abs, tip, cup, hanger });
     }
     // rod channels continue below the core as glass sleeves (so a tip below the core still shows)
-    const sleeveMat = new THREE.MeshPhysicalMaterial({ color: '#dfe8ea', transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0, depthWrite: false });
+    const sleeveMat = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.05, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, userData: { env: 1.4 } });
     for (const i of CORE.rods) {
       const sl = new THREE.Mesh(new THREE.CylinderGeometry(rc * 0.9, rc * 0.9, y0 - CORE.plinthH, 20, 1, true), sleeveMat);
       sl.position.set(CORE.x[i], (y0 + CORE.plinthH) / 2, -rc * 0.12);
@@ -654,7 +732,7 @@ export class PcCore {
     }
 
     // --- the upper plate (pivot at its resting centre) with standpipe holes, guide tubes and the drive gantry
-    const pc = this.anchor('plate');
+    const pc = this.anchorModel('plate', 0);
     this.plate.position.copy(pc);
     const top = new THREE.Mesh(halfDisc(CORE.plateR, CORE.plateT), steel);
     top.position.set(-pc.x, y1 - pc.y, -pc.z);
@@ -665,7 +743,7 @@ export class PcCore {
     // standpipe heads on the plate's top: a grid over the half disc
     const headGeo = new THREE.CylinderGeometry(rc * 0.62, rc * 0.62, 1.4, 14);
     const heads: THREE.Vector3[] = [];
-    for (let gx = -6; gx <= 6; gx++)
+    for (let gx = -5; gx <= 5; gx++)
       for (let gz = 0; gz <= 6; gz++) {
         const x = (gx + 0.0) * pitch, z = -(gz + 0.5) * pitch;
         if (x * x + z * z > (R - pitch * 0.4) ** 2) continue;
@@ -687,7 +765,7 @@ export class PcCore {
       this.tubes.push(tb);
     }
     // back-row rods (seen over the plate): instanced absorbers poking up when withdrawn
-    for (let gx = -5; gx <= 5; gx += 2)
+    for (let gx = -4; gx <= 4; gx += 2)
       for (let gz = 1; gz <= 5; gz += 2) {
         const x = gx * pitch, z = -(gz + 0.5) * pitch;
         if (x * x + z * z > (R - pitch) ** 2) continue;
@@ -716,18 +794,27 @@ export class PcCore {
     // --- the plinth: black lacquer, a brass edge, the engraved brass plate
     const plinth = new THREE.Mesh(
       new RoundedBoxGeometry(CORE.plinthW, CORE.plinthH, CORE.plinthD, 3, 0.8),
-      new THREE.MeshPhysicalMaterial({ color: PC.bakelite, roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12 }),
+      new THREE.MeshPhysicalMaterial({ color: PC.bakelite, roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, userData: { env: 0.5 } }),
     );
     plinth.position.set(0, CORE.plinthH / 2, -R + CORE.plinthD / 2 - 12);
-    this.group.add(plinth);
+    this.lift.add(plinth);
     const edge = new THREE.Mesh(new THREE.BoxGeometry(CORE.plinthW + 0.4, 0.6, CORE.plinthD + 0.4), brass);
     edge.position.set(0, CORE.plinthH - 0.3, plinth.position.z);
-    this.group.add(edge);
-    this.labelMat = new THREE.MeshStandardMaterial({ map: plateLabelTex(), metalness: 0.75, roughness: 0.35 });
+    this.lift.add(edge);
+    this.labelMat = new THREE.MeshStandardMaterial({ map: plateLabelTex(), metalness: 0.75, roughness: 0.35, userData: { env: 0.6 } });
     const label = new THREE.Mesh(new THREE.PlaneGeometry(56, 8.75), this.labelMat);
     const la = this.anchor('label');
-    label.position.copy(la);
-    this.group.add(label);
+    label.position.copy(la).y -= this.stand;
+    this.lift.add(label);
+    // the display stand: an enamelled steel cabinet with a recessed kick plate
+    if (this.stand > 0) {
+      const enamel = new THREE.MeshPhysicalMaterial({ color: PC.enamel, roughness: 0.42, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.3, userData: { env: 0.35 } });
+      const cab = new THREE.Mesh(new RoundedBoxGeometry(CORE.plinthW - 6, this.stand - 6, CORE.plinthD - 6, 3, 1.2), enamel);
+      cab.position.set(0, 6 + (this.stand - 6) / 2, plinth.position.z);
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(CORE.plinthW - 12, 6, CORE.plinthD - 12), darkSteel);
+      kick.position.set(0, 3, plinth.position.z);
+      this.group.add(cab, kick);
+    }
 
     // --- xenon: a grey haze across the top band of the face
     {
@@ -765,7 +852,9 @@ export class PcCore {
     }
 
     // --- the glass case: thin panes with brass corner posts and a top frame
-    const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, roughness: 0.03, metalness: 0, clearcoat: 1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+    // glass: no diffuse at all, only the Fresnel reflection, added on top (so it never fogs what's behind it;
+    // faint face-on, bright at grazing angles along the case's edges, as real glass is)
+    const glass = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.04, metalness: 0, specularIntensity: 0.35, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, userData: { env: 0.9 } });
     this.glassMats.push(glass);
     const cx0 = -CORE.plinthW / 2 + 3, cx1 = CORE.plinthW / 2 - 3;
     const cz0 = plinth.position.z - CORE.plinthD / 2 + 3, cz1 = plinth.position.z + CORE.plinthD / 2 - 3;
@@ -806,6 +895,12 @@ export class PcCore {
 
   // ---------------------------------------------------------------- reading the model
   anchor(name: 'center' | 'face' | 'bottom' | 'top' | 'plate' | 'case' | 'label' | 'rod' | 'rodTop' | 'rodBottom' | 'channel', i = 0): THREE.Vector3 {
+    const p = this.anchorModel(name, i);
+    p.y += this.stand;
+    return p;
+  }
+  /** the same point in the model's frame (inside `lift`, before the stand) */
+  private anchorModel(name: Parameters<PcCore['anchor']>[0], i: number): THREE.Vector3 {
     const { y0, y1, H, R } = CORE;
     switch (name) {
       case 'center':
@@ -822,11 +917,11 @@ export class PcCore {
       case 'label':
         return new THREE.Vector3(0, CORE.plinthH / 2, -R + CORE.plinthD - 12 + 0.05);
       case 'rod':
-        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 6], y0 + H / 2, 0);
+        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 5], y0 + H / 2, 0);
       case 'rodTop':
-        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 6], y1, 0);
+        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 5], y1, 0);
       case 'rodBottom':
-        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 6], y0, 0);
+        return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 5], y0, 0);
       case 'channel':
         return new THREE.Vector3(CORE.x[CORE.fuel[i] ?? 0], y0 + H / 2, 0);
     }
@@ -835,11 +930,13 @@ export class PcCore {
   /** rod i's red tip centre for insertion u */
   tip(i: number, u: number) {
     const r = rodY(u);
-    return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 6], (r.tipBottom + r.tipTop) / 2, 0);
+    return new THREE.Vector3(CORE.x[CORE.rods[i] ?? 5], (r.tipBottom + r.tipTop) / 2 + this.stand, 0);
   }
 
+  /** where a rod's parts are at insertion u, in the group's frame (cm, stand included) */
   rodY(u: number) {
-    return rodY(u);
+    const r = rodY(u);
+    return { tipBottom: r.tipBottom + this.stand, tipTop: r.tipTop + this.stand, absBottom: r.absBottom + this.stand, absTop: r.absTop + this.stand };
   }
 
   /**
@@ -851,9 +948,10 @@ export class PcCore {
     let cx = 0, cy = y0 + H / 2, hw = R + 4, hh = H / 2 + 6, fov = 30, up = 0.12;
     switch (name) {
       case 'case':
-        cy = CORE.caseTop / 2 + 2;
+        // the whole model, its stand included
+        cy = (CORE.caseTop + this.stand) / 2 - this.stand + 2;
         hw = CORE.plinthW / 2 + 4;
-        hh = CORE.caseTop / 2 + 4;
+        hh = (CORE.caseTop + this.stand) / 2 + 4;
         up = 0.18;
         break;
       case 'face':
@@ -874,7 +972,7 @@ export class PcCore {
         up = 0.05;
         break;
       case 'rod':
-        cx = CORE.x[CORE.rods[i] ?? 6];
+        cx = CORE.x[CORE.rods[i] ?? 5];
         cy = y0 + H * 0.6;
         hw = pitch * 2.2;
         hh = H * 0.62;
@@ -897,8 +995,8 @@ export class PcCore {
     }
     const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
     const dist = Math.max(hh / tan, hw / (tan * aspect));
-    const target = new THREE.Vector3(cx, cy, name === 'case' ? -R * 0.3 : 0);
-    const pos = new THREE.Vector3(cx, cy + dist * up, target.z + dist);
+    const target = new THREE.Vector3(cx, cy + this.stand, name === 'case' ? -R * 0.3 : 0);
+    const pos = new THREE.Vector3(cx, target.y + dist * up, target.z + dist);
     return { pos, target, fov };
   }
 
@@ -930,9 +1028,9 @@ export class PcCore {
       if (dx * dx > 9) continue;
       const gj = Math.exp(-dx * dx);
       const u = clamp01(at(s.rods, j));
-      const tb = 1 - u * (1 + tl + cp);
-      const inTip = smoothstep(tb - 0.03, tb + 0.03, vv) * smoothstep(tb + tl + 0.03, tb + tl - 0.03, vv);
-      const inAbs = smoothstep(tb + tl + cp - 0.03, tb + tl + cp + 0.05, vv);
+      const absB = 1 - u, tipT = absB - cp, tipB = tipT - tl;
+      const inTip = smoothstep(tipB - 0.03, tipB + 0.03, vv) * smoothstep(tipT + 0.03, tipT - 0.03, vv);
+      const inAbs = smoothstep(absB - 0.03, absB + 0.05, vv);
       a *= (1 - ABSORB * gj * inAbs) * (1 + TIP_BOOST * s.flare * gj * inTip);
     }
     // xenon on top
@@ -966,7 +1064,7 @@ export class PcCore {
         const a = this.reaction(x, v);
         const o = (j * HEAT_W + i) * 4;
         // shown heat: a little below 1 at normal running (a dull red-orange), white from ~3
-        this.heatData[o] = Math.min(255, Math.round(a * 0.9 * 64));
+        this.heatData[o] = Math.min(255, Math.round(a * HEAT_SHOWN * 64));
       }
     }
     this.heat.needsUpdate = true;
@@ -1025,7 +1123,7 @@ export class PcCore {
     this.backRods.instanceMatrix.needsUpdate = true;
 
     // the upper plate: lift, turn over, roll; the guide tubes pop loose
-    const pc = this.anchor('plate');
+    const pc = this.anchorModel('plate', 0);
     this.plate.position.set(pc.x, pc.y + s.plate.lift, pc.z);
     this.plate.rotation.set(s.plate.tilt, 0, s.plate.roll ?? 0);
     this.tubes.forEach((tb, i) => {
@@ -1091,7 +1189,7 @@ export class PcCore {
     });
 
     // glass and the room's light on the model
-    for (const m of this.glassMats) (m as THREE.MeshPhysicalMaterial).opacity = 0.07 * clamp01(s.glass);
+    for (const m of this.glassMats) (m as THREE.MeshPhysicalMaterial).opacity = clamp01(s.glass);
     this.glassCase.visible = s.glass > 0.002;
     this.labelMat.color.setScalar(0.25 + 0.75 * clamp01(s.lit));
   }

@@ -1,52 +1,337 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM } from '../look.ts';
-import { PC } from '../palette.ts';
-import { PcCore } from '../../../heroes/pc-core.ts';
+import { clamp01, seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
+import { V2 } from '../copy.ts';
+import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
+import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
+import { v2Times, type V2Times } from './v2-time.ts';
+import { drawTag, type TagSpec } from './v2-art.ts';
+import { Manual, PAGE, PAGE_REGION } from './v2-manual.ts';
 
 /**
- * VERSE 2 · 115.7–145.3 · THE CORE (builder C). WORK IN PROGRESS: a test stage for heroes/pc-core.ts.
+ * VERSE 2 · 115.7–145.3 (held to ≈146.2 by its last line) · CURSE THREE AND CURSE FOUR · THE CORE (builder C).
+ * Storyboard: docs/storyboard-14.md › V2. Brief: docs/book/14-prompt-critical.md (curse 3: in this reactor the
+ * cooling water was a brake, so boiling it off sped the reaction up; curse 4: brake rods with a speed-up tip).
+ * Book: Ch. 10, NUCLEAR REACTORS (the third and fourth curses, footnote v; the rods "clever-seeming", "on paper").
+ *
+ * Shots (chosen by the FRAME's time; each cut lands CUT_LEAD before the line that opens the next shot):
+ *   S1 LAMP3   start → W1     the curse panel; push to FEEDS ITSELF, which lights on "feeds"
+ *   S2 WATER   W1 → W4        the core cutaway on its stand in the room; dolly in to the face on "water" (tag:
+ *                             COOLING WATER = a brake); closer on "boils" (bubbles, the level falling: TOO HOT);
+ *                             "gone": BRAKE: GONE (red); pull back as the whole core runs hotter, sparks thickening
+ *   S3 FIRE    W4 → C4        the operating manual on the desk, FIG. 3: panel 3a (sprinklers ON, a small fire),
+ *                             tilt down to 3b on "switches off" (the fire, grown, has turned the valve OFF)
+ *   S4 LAMP4   C4 → R1        the curse panel; push to COMPLICATIONS, which lights on "Complications"
+ *   S5 RODS    R1 → T1        the core: the brake rods come down from "lower" (tag BRAKE RODS on "rods"), the
+ *                             sparks round them go dark; "Push them in": all the way in, and dark
+ *   S6 TIP     T1 → T2        one rod close: it's lifted to show the BRAKE and, on its end, the red SPEED-UP TIP
+ *                             ("tip"); on "speeds it up" the sparks round the tip flare
+ *   S7 PAPER   T2 → S1        the manual, FIG. 7: PULLED OUT beside ALL THE WAY DOWN; the red APPROVED ON PAPER
+ *                             stamp on "paper"; push to ALL THE WAY DOWN (✓ BRAKES EVEN HARDER) on "all the way"
+ *   S8 SLAM    S1 → end       the core: slammed down on "slam" (a kick), the red tips go down first into the
+ *                             bottom and the sparks round them flare; tag FIRST IN: THE SPEED-UP TIP on "first"
+ * Words: copy.ts V2 (+ PC_CORE on the model). Word times: v2-time.ts. Tags: v2-art.ts. The manual: v2-manual.ts.
+ * Edit map: ../EDIT.md (C · V2).
  */
 
-const S = 0.01; // the core model in metres
+// ---------------------------------------------------------------- tweakables (seconds; cm on the core; 0..1)
+/** cuts land this long before the line that opens the next shot */
+const CUT_LEAD = 0.1;
+/** how much of the case's glass shows in the close core shots (0..1) */
+const CLOSE_GLASS = 0.2;
+/** the lamps light over this long from their word (a filament warming) */
+const LAMP_WARM = 0.18;
+/** S2: bubbles from "boils"; the water is down to WATER_LOW at "gone" + 0.2; the power climbs to S2_HOT by "still" */
+const WATER_LOW = 0.08;
+const S2_HOT = 2.6;
+/** S2: the fuel channel the water tags point at (0..5, left to right) */
+const TAG_FUEL = 2;
+/** S5: the rods come down to RODS_HALF by "sparks", all the way in by "in" + 0.5; the core is dark by "dark" */
+const RODS_HALF = 0.5;
+/** S6: the rods lifted to this insertion (the brake in the top of the core, the red tip below it) */
+const TIP_SHOW = 0.2;
+/** S8: slammed to SLAM_A by "fast", then on to SLAM_B by "down" (the tips down in the bottom of the core) */
+const SLAM_A = 0.32;
+const SLAM_B = 0.68;
+/** S8: how hard the tips speed things up round them (CoreState.flare) */
+const SLAM_FLARE = 1.5;
+/** the manual lies open on the desk here (room x, m; s 0..1 from the board's face to the desk's front edge) */
+const MANUAL_AT = { x: 2.85, s: 0.52 };
+/** S3/S7: page regions the camera frames (u, v, w, h fractions of the page; regions may run off the page, which
+ *  moves the page within the frame): 16:9 a = the head, title and panel 3a (the lyric sits high over the head),
+ *  b = panel 3b and the loop under it; 9:16 pAll = the page sitting high (the lyric low on the desk), pPanels = the
+ *  two panels. S7: l = the page right of centre (the lyric on the left), down = ALL THE WAY DOWN and its tick */
+const S3_FRAMES = {
+  a: { u: 0.04, v: -0.05, w: 0.92, h: 0.52 },
+  b: { u: 0.04, v: 0.36, w: 0.92, h: 0.52 },
+  pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
+  pPanels: { u: 0.02, v: 0.1, w: 0.96, h: 0.86 },
+};
+const S7_FRAMES = {
+  l: { u: -0.42, v: 0.0, w: 1.44, h: 1.0 },
+  down: { u: 0.5, v: 0.22, w: 0.46, h: 0.5 },
+  pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
+};
+/** the cameras' lens (m of aperture: shallow focus on the model and the page) */
+const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0016, room: 0.002 };
+
+type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
+function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S1', -Infinity],
+    ['S2', T.w1 - CUT_LEAD],
+    ['S3', T.w4 - CUT_LEAD],
+    ['S4', T.curse4 - CUT_LEAD],
+    ['S5', T.r1 - CUT_LEAD],
+    ['S6', T.t1 - CUT_LEAD],
+    ['S7', T.t2 - CUT_LEAD],
+    ['S8', T.s1 - CUT_LEAD],
+  ];
+  let k = 0;
+  for (let i = 0; i < cuts.length; i++) if (ft >= cuts[i][1]) k = i;
+  return { s: cuts[k][0], a: k === 0 ? T.start : cuts[k][1], b: cuts[k + 1]?.[1] ?? T.end + 1 };
+}
+
 interface St {
+  T: V2Times;
+  room: PcRoom;
   core: PcCore;
+  manual: Manual;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
+const lamp = (t: number, at: number) => (t < at ? 0 : clamp01((t - at) / LAMP_WARM) * (1 + 0.12 * Math.sin(t * 40) * Math.exp(-(t - at) * 4)));
+const kick = (t: number, at: number, amp: number, decay = 3) => (t < at ? 0 : amp * Math.exp(-(t - at) * decay));
+
+/** the core's state at t for shot s (pure) */
+function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
+  switch (s) {
+    case 'S2': {
+      const boil = seg(t, T.boils - 0.15, T.boils + 0.3);
+      const level = 1 - (1 - WATER_LOW) * minJerk(seg(t, T.away - 0.1, T.gone + 0.2));
+      const hot = minJerk(seg(t, T.hot - 0.2, T.still + 0.3));
+      // the rods are out of this story: pulled out, their tips quiet in the top of the core
+      return { power: 1 + (S2_HOT - 1) * hot, rods: 0, flare: 0.15, water: level, boil, steam: 0.15 * seg(t, T.gone, T.still) };
+    }
+    case 'S5': {
+      const a = minJerk(seg(t, T.lower, T.sparks + 0.2)) * RODS_HALF;
+      const b = minJerk(seg(t, T.push, T.in + 0.5));
+      const dark = minJerk(seg(t, T.in, T.dark + 0.2));
+      return { power: 1.3 - 1.15 * dark, rods: a + (1 - a) * b, flare: 0.25, water: 1 };
+    }
+    case 'S6': {
+      const lift = minJerk(seg(t, T.t1 - 0.1, T.rod + 0.15));
+      const flare = minJerk(seg(t, T.speeds - 0.1, T.up));
+      return { power: 0.8, rods: 1 - (1 - TIP_SHOW) * lift, flare: 0.05 + 2.0 * flare, water: 1 };
+    }
+    case 'S8': {
+      const a = THREE.MathUtils.smootherstep(t, T.slam - 0.05, T.fast) * SLAM_A;
+      const b = minJerk(seg(t, T.fast, T.down3 + 0.3)) * (SLAM_B - SLAM_A);
+      return { power: 1.15, bias: -0.3, rods: a + b, flare: SLAM_FLARE, water: 1, shake: kick(t, T.slam, 0.35) };
+    }
+    default:
+      return { power: 1.1, rods: 0 };
+  }
+}
+
+/** the room's state at t (pure): the curse lamps as the verse leaves them (SPEED, NARROW MARGINS already lit) */
+function roomState(T: V2Times, t: number): RoomState {
+  return { reactor: { lamps: [1, 1, lamp(t, T.feeds), lamp(t, T.complications)] } };
+}
+
+type Framing = { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
+/**
+ * a camera on the core: look at `tgt` (core-local cm) from yaw/pitch (deg; yaw + = from the right), far enough to
+ * show hw × hh cm around it in this aspect; returned in world space
+ */
+function onCore(core: PcCore, tgt: THREE.Vector3, hw: number, hh: number, yaw: number, pitch: number, fov: number, asp: number): Framing {
+  const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const d = Math.max(hh / tan, hw / (tan * asp));
+  const y = THREE.MathUtils.degToRad(yaw), p = THREE.MathUtils.degToRad(pitch);
+  const pos = tgt.clone().add(new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(d));
+  core.group.updateMatrixWorld(true);
+  return { pos: core.group.localToWorld(pos), target: core.group.localToWorld(tgt.clone()), fov };
+}
+/** a camera on a region of the manual's page (u, v, w, h fractions), from a reading angle `tilt` (deg) */
+function onPage(m: Manual, R: { u: number; v: number; w: number; h: number }, tilt: number, fov: number, asp: number, margin = 1.12): Framing {
+  const c = m.at(R.u + R.w / 2, R.v + R.h / 2);
+  const n = m.normal();
+  const top = m.at(R.u + R.w / 2, R.v).sub(c).normalize();
+  const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const d = Math.max((R.h * PAGE.h) / 2 / tan, (R.w * PAGE.w) / 2 / (tan * asp)) * margin;
+  const a = THREE.MathUtils.degToRad(tilt);
+  const dir = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(top, -Math.sin(a)).normalize();
+  return { pos: c.clone().addScaledVector(dir, d), target: c, fov };
+}
+const blend = (a: Framing, b: Framing, k: number): Framing => ({ pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), fov: a.fov + (b.fov - a.fov) * k });
+const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
+
+/** the camera for shot s at t (pure) */
+function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp: number): { f: Framing; ap: number } {
+  const { T, room, core, manual } = st;
+  const P = asp < 1;
+  const y0 = core.anchor('rodBottom').y, H = CORE.H;
+  const fx = CORE.x[CORE.fuel[TAG_FUEL]];
+  switch (sh.s) {
+    case 'S1':
+    case 'S4': {
+      const a = room.framing('curses', asp), b = room.framing(sh.s === 'S1' ? 'curseLamp2' : 'curseLamp3', asp);
+      const k = minJerk(seg(t, sh.a, sh.s === 'S1' ? T.feeds : T.complications));
+      return { f: blend(a, b, k), ap: APERTURE.room };
+    }
+    case 'S2': {
+      // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
+      // boiling; D: back out, the whole core running hotter
+      const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp);
+      const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.36), P ? 22 : 30, P ? 40 : 22, 12, 3, 28, asp);
+      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp);
+      let f = blend(wide, face, minJerk(seg(t, sh.a, T.water)));
+      f = blend(f, near, minJerk(seg(t, T.boils - 0.5, T.boils + 0.4)));
+      f = blend(f, back, minJerk(seg(t, T.gone + 0.15, T.still + 0.2)));
+      return { f, ap: APERTURE.core };
+    }
+    case 'S5': {
+      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, -20, 5, 30, asp);
+      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, -8, 3, 30, asp);
+      return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.core };
+    }
+    case 'S6': {
+      const tip = core.tip(2, TIP_SHOW);
+      const a = onCore(core, V(tip.x, tip.y + 9), P ? 14 : 26, P ? 30 : 17, 26, 3, 26, asp);
+      const b = onCore(core, V(tip.x, tip.y + 6), P ? 12 : 22, P ? 26 : 14, 18, 2, 26, asp);
+      return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.close };
+    }
+    case 'S8': {
+      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, 16, 7, 30, asp);
+      const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp);
+      const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
+      // the slam's kick: a short jolt on the camera
+      const j = kick(t, T.slam, 0.006, 5);
+      f.pos.x += j * Math.sin(t * 71);
+      f.pos.y += j * Math.sin(t * 53 + 1.7);
+      return { f, ap: APERTURE.core };
+    }
+    case 'S3': {
+      // 16:9: the title and panel 3a under the lyric (high), then down to 3b on "switches off"; 9:16: the whole
+      // page, sitting high so the lyric (low) falls on the desk under it
+      if (P) {
+        const a = onPage(manual, S3_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, S3_FRAMES.pPanels, 12, 30, asp, 1.0);
+        return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.page };
+      }
+      const a = onPage(manual, S3_FRAMES.a, 16, 30, asp, 1.04), b = onPage(manual, S3_FRAMES.b, 14, 30, asp, 1.04);
+      return { f: blend(a, b, minJerk(seg(t, T.switches - 0.25, T.off + 0.1))), ap: APERTURE.page };
+    }
+    case 'S7': {
+      // 16:9: the whole page right of centre (the lyric sits left, on the binder's open board), then in to ALL THE
+      // WAY DOWN on "all the way down"; 9:16: the page, then its two panels
+      const R = PAGE_REGION.rod;
+      if (P) {
+        const a = onPage(manual, S7_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, R.both, 12, 30, asp, 1.04);
+        return { f: blend(a, b, minJerk(seg(t, T.all - 0.2, T.down2 + 0.2))), ap: APERTURE.page };
+      }
+      const a = onPage(manual, S7_FRAMES.l, 14, 30, asp, 1.0), b = onPage(manual, S7_FRAMES.down, 12, 30, asp, 1.0);
+      return { f: blend(a, b, minJerk(seg(t, T.all - 0.2, T.down2 + 0.2))), ap: APERTURE.page };
+    }
+  }
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
-    const core = await PcCore.create(ctx.cin);
-    core.group.scale.setScalar(S);
+    const room = await PcRoom.create(ctx.cin);
+    ctx.group.add(room.group);
+    const core = await PcCore.create(ctx.cin, { stand: CORE_AT.stand });
+    core.group.position.set(CORE_AT.x, CORE_AT.y, CORE_AT.z);
+    core.group.scale.setScalar(CORE_AT.scale);
     ctx.group.add(core.group);
-    // stand-in room: an enamel wall and floor, fluorescent overheads
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshStandardMaterial({ color: PC.enamelShadow, roughness: 0.7 }));
-    wall.position.set(0, 3, -2.2);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshStandardMaterial({ color: '#2a2e2c', roughness: 0.8 }));
-    floor.rotation.x = -Math.PI / 2;
-    ctx.group.add(wall, floor);
-    ctx.group.add(new THREE.HemisphereLight('#dfe8ef', '#2a2c28', 0.6));
-    const key = new THREE.DirectionalLight('#eef4f8', 2.2);
-    key.position.set(1.5, 4, 3);
-    ctx.group.add(key, key.target);
-    const rim = new THREE.DirectionalLight('#cfe0ff', 1.0);
-    rim.position.set(-3, 2.5, -2);
-    ctx.group.add(rim, rim.target);
-    ST.set(ctx, { core });
+    // the manual: open on the desk, its page facing up the desk's normal, its top toward the board
+    const manual = await Manual.create(ctx.cin);
+    const n = room.deskNormal();
+    const x = new THREE.Vector3(1, 0, 0);
+    const up = n.clone().cross(x).normalize();
+    manual.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, n));
+    manual.group.position.copy(room.deskPoint(MANUAL_AT.x, MANUAL_AT.s, 0.002));
+    ctx.group.add(manual.group);
+    ST.set(ctx, { T: v2Times(ctx), room, core, manual });
+  },
+  prepare(ctx, t) {
+    const st = ST.get(ctx)!;
+    const s = shotAt(st.T, t).s;
+    if (s === 'S7') st.manual.draw('rod', { stamp: clamp01((t - st.T.paper) / 0.08) });
+    else st.manual.draw(s === 'S3' ? 'fire' : 'rod', { stamp: s === 'S8' ? 1 : 0 });
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx)!;
+    const { T, room, core } = st;
+    const cin = ctx.cin;
     const t = sub.t;
-    const [a] = ctx.clock.range('v2');
-    const u = t - a;
-    const rods = 0.5 + 0.5 * Math.sin(u * 0.5);
-    st.core.pose(t, { power: 1.2, rods, water: 1 - Math.max(0, Math.min(1, (u - 4) / 8)), boil: 0.6, xenon: 0 });
-    const v = st.core.view(ctx.cin.portrait ? 'case' : 'face', ctx.cin.aspect);
-    const p = v.pos.multiplyScalar(S), q = v.target.multiplyScalar(S);
-    ctx.cin.shot(p, q, { fov: v.fov });
-    ctx.cin.scene.background = new THREE.Color(PC.night);
+    const sh = shotAt(T, sub.frameT);
+    room.update(t, roomState(T, t));
+    // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
+    const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
+    core.pose(t, { ...coreState(T, sh.s, t), glass });
+    core.group.visible = sh.s === 'S2' || sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
+    const { f, ap } = camera(st, sh, t, cin.camera.aspect);
+    // the stamp's thump on the page
+    if (sh.s === 'S7') {
+      const j = kick(t, T.paper, 0.0025, 9);
+      f.pos.y -= j;
+    }
+    cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap });
   },
-  lyrics: () => ({ ...ROOM }),
+  hud(ctx, t) {
+    const st = ST.get(ctx)!;
+    const { T, core } = st;
+    const cin = ctx.cin;
+    const sh = shotAt(T, t);
+    const P = cin.portrait;
+    core.group.updateMatrixWorld(true);
+    const w = (v: THREE.Vector3) => cin.project(core.group.localToWorld(v));
+    const tag = (spec: TagSpec, pin: THREE.Vector3 | null, dx: number, dy: number, a: number) => {
+      const p = pin ? w(pin) : { x: cin.W / 2, y: cin.H / 2 };
+      drawTag(cin, spec, pin ? p : null, { x: p.x + dx * cin.W, y: p.y + dy * cin.H }, a);
+    };
+    const show = (t0: number, t1: number) => clamp01((t - t0) / 0.45) * clamp01((t1 - t) / 0.2);
+    const cs = coreState(T, sh.s, t);
+    const y0 = core.anchor('rodBottom').y;
+    if (sh.s === 'S2') {
+      const level = typeof cs.water === 'number' ? cs.water : 1;
+      const ch = core.anchor('channel', TAG_FUEL);
+      const wy = ch.clone();
+      wy.y = y0 + CORE.H * Math.max(0.1, level * 0.45);
+      tag(V2.water, wy, P ? 0.2 : 0.22, P ? 0.16 : 0.14, show(T.cooling, T.boils - 0.1));
+      tag(V2.boils, wy, P ? 0.2 : 0.2, P ? 0.15 : 0.13, show(T.boils, T.gone - 0.05));
+      const gy = ch.clone();
+      gy.y = y0 + CORE.H * 0.62;
+      tag({ ...V2.gone, kind: 'red' }, gy, P ? 0.18 : 0.22, P ? 0.14 : 0.12, show(T.gone, sh.b));
+    } else if (sh.s === 'S5') {
+      const u = typeof cs.rods === 'number' ? cs.rods : 0;
+      const r = core.rodY(u);
+      const pin = core.anchor('rod', 1);
+      pin.y = Math.min(core.anchor('rodTop').y - 3, (r.absBottom + core.anchor('rodTop').y) / 2);
+      tag(V2.rods, pin, P ? 0.16 : -0.16, P ? -0.18 : -0.12, show(T.rods, sh.b));
+    } else if (sh.s === 'S6') {
+      const r = core.rodY(TIP_SHOW);
+      const ab = core.anchor('rod', 2);
+      ab.y = (r.absBottom + core.anchor('rodTop').y) / 2 + 1;
+      tag(V2.absorber, ab, P ? -0.08 : -0.24, P ? -0.12 : -0.06, show(T.rod, sh.b));
+      tag({ ...V2.tip, kind: 'red' }, core.tip(2, TIP_SHOW), P ? 0.06 : 0.24, P ? 0.15 : 0.08, show(T.tip, sh.b));
+    } else if (sh.s === 'S8') {
+      const u = typeof cs.rods === 'number' ? cs.rods : 0;
+      tag({ ...V2.first, kind: 'red' }, core.tip(3, u), P ? -0.12 : 0.14, P ? 0.15 : 0.2, show(T.first, sh.b + 1));
+    }
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return { ...ROOM_LOOK };
+    const s = shotAt(st.T, t).s;
+    const P = ctx.cin.portrait;
+    if (s === 'S3') return { ...MANUAL_LOOK, place: P ? 'low' : 'high' };
+    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low' } : { ...ROOM_LOOK, place: 'mid', x: 0.06, align: 'left', width: 0.3 };
+    return { ...ROOM_LOOK, place: s === 'S2' || s === 'S8' ? 'high' : 'low' };
+  },
 };
 export default section;
