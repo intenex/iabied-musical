@@ -71,11 +71,13 @@ export const LOST = { x: 3.7, y: 2.85, w: 6.2, h: 2.6, rot: -0.12 };
 const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
 /** the patch thread colours of each card's merrowed edge */
 export const EDGE = [FT.threadGold, FT.threadOrange, FT.threadWhite, FT.threadNavy];
-/** S1: the wrench's size (× ft-gap's 15 cm wrench, in space metres) and its drift, entering on "Nobody's" */
+/** S1: the wrench's size (× ft-gap's 15 cm wrench, in space metres) and its drift, entering on "Nobody's". Its place is
+ *  set in the frame (sx, sy: −1..1 across the frame's half-width and half-height; d: metres in front of the lens), so
+ *  it sits right of the line, above the lyrics and clear of the caption in both aspects */
 const WRENCH = {
   scale: 0.064,
-  l: { from: new THREE.Vector3(3.6, 1.0, 5.1), to: new THREE.Vector3(1.95, 0.3, 4.85) },
-  p: { from: new THREE.Vector3(2.2, 1.6, 5.4), to: new THREE.Vector3(1.05, 0.6, 5.0) },
+  l: { from: { sx: 1.35, sy: 0.6, d: 2.0 }, to: { sx: 0.52, sy: 0.22, d: 2.5 } },
+  p: { from: { sx: 1.5, sy: 0.45, d: 3.0 }, to: { sx: 0.32, sy: 0.12, d: 3.7 } },
   spin: new THREE.Vector3(0.7, 0.2, 0.95),
 };
 /** S1: the camera (space metres): from a wide on Earth and the line, drifting right after the probe */
@@ -89,6 +91,9 @@ const S1_APERTURE = 0.016;
 export const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
 export const DISH_TURN = 2.5;
+/** S6: the pen draws one bolt below the meter, every size on it, on "Crafted … bolt" (page cm: the bolt's axis centre;
+ *  in S8 the caption slip is pasted over it, so keep it inside SLIP) */
+const BOLT = { x: -6.6, y: -10.75, size: 0.4 };
 /** S6–S8: the meter stands on the BEFORE side, its face to the reader; it drops in this long before "Crafted" lands */
 export const METER = { x: -7.0, y: -3.6, drop: 0.32 };
 /** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
@@ -96,13 +101,17 @@ const METER_UP = 0.1;
 /** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
 export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
 export const GROW_TAIL = 0.5;
+/** how much extra bloom the grade takes as the tangle glows */
+const TANGLE_BLOOM = 0.35;
 /** how far the lamp dims so the tangle's blue light reads */
-const TANGLE_DIM = 0.6;
+const TANGLE_DIM = 0.78;
 /** S8: the red 0.000% stamp (page cm) on "knows", and the caption slip on "single" */
 export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
-export const SLIP = { x: -7.0, y: -11.0, w: 12.6, h: 3.3, rot: 0.012 };
+export const SLIP = { x: -7.0, y: -11.0, w: 13.4, h: 4.0, rot: 0.012 };
 /** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
 export const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
+/** portrait: the camera rides the twine with the update from "battery" + [0] to "turned" + [1] (s) */
+const VIKING_RIDE = [0.15, 0.15];
 /** portrait: the row shots aim this far up the page (cm) so the card sits mid-frame */
 const PORTRAIT_AIM = 3.2;
 
@@ -264,6 +273,8 @@ const section: CinemaSection = {
     // the tangle cools the grade
     const cool = seg(t, T.grown, T.nobody);
     cin.grade.gain = [cin.grade.gain[0] - 0.08 * cool, cin.grade.gain[1], cin.grade.gain[2] + 0.1 * cool];
+    // and blooms: the tangle's light spills
+    cin.grade.bloom += TANGLE_BLOOM * cool;
     // the four LOST stamps: a red flash on the slam
     if (sh.s === 'S7') {
       cin.grade.flash = 0.18 * hit(t, T.fell, 0.12);
@@ -300,7 +311,8 @@ const section: CinemaSection = {
     const s = ST.get(ctx);
     if (!s) return 0.4;
     const fl = flipT(s.T);
-    const near = fl.some((f) => t > f - 0.15 && t < f + 0.5) || Math.abs(t - s.T.fell) < 0.25;
+    const ride = ctx.cin.portrait && t > s.T.battery && t < s.T.turned + 0.3;
+    const near = fl.some((f) => t > f - 0.15 && t < f + 0.5) || Math.abs(t - s.T.fell) < 0.25 || ride;
     return near ? 0.22 : 0.4;
   },
 };
@@ -326,6 +338,7 @@ export function v2PageMarks(page: FtPage, T: V2Times) {
   });
   page.ink([circ(EARTH.r), blob(-0.55, 0.45, 0.6, 0.75, 1), blob(0.6, -0.35, 0.55, 0.65, 3), blob(0.25, 0.95, 0.3, 0.22, 5)], { t0: -20, t1: -19, weight: 0.045, color: 'blue' });
   page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
+  v2Bolt(page, T);
   const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
   page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
   page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
@@ -337,6 +350,39 @@ export function v2PageMarks(page: FtPage, T: V2Times) {
     { t0: T.nobody + 0.25, t1: T.nobody + 0.45, weight: 0.05, color: 'blue' },
   );
   return { zero };
+}
+
+/** S6: the pen's drawing of one bolt (side view, threads, centre line, three dimensions, a note), drawn over the line
+ *  "Crafted by the best we had, we knew them to the bolt" */
+function v2Bolt(page: FtPage, T: V2Times) {
+  const { x: X, y: Y, size: S } = BOLT;
+  const P = (x: number, y: number) => [X + x, Y + y] as [number, number];
+  const box = (x0: number, y0: number, x1: number, y1: number) => [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), P(x0, y0)];
+  const W = 0.05;
+  // the head and the shank, then the threads and the chamfered tip, then the centre line
+  page.ink([box(-3.8, -1.0, -2.4, 1.0), [P(-3.8, 0.5), P(-2.4, 0.5)], [P(-3.8, -0.5), P(-2.4, -0.5)], box(-2.4, -0.5, 3.2, 0.5)], { t0: T.l6 + 0.08, t1: T.best, weight: W });
+  const th: [number, number][][] = [];
+  for (let x = 0.2; x < 3.0; x += 0.26) th.push([P(x, 0.5), P(x + 0.14, -0.5)]);
+  th.push([P(3.0, 0.5), P(3.2, 0.34)], [P(3.0, -0.5), P(3.2, -0.34)], [P(0.2, 0.38), P(3.05, 0.38)], [P(0.2, -0.38), P(3.05, -0.38)]);
+  page.ink(th, { t0: T.best, t1: T.had, weight: W * 0.7 });
+  const cl: [number, number][][] = [];
+  for (let x = -4.3; x < 3.7; x += 0.75) cl.push([P(x, 0), P(Math.min(x + 0.45, 3.7), 0)]);
+  page.ink(cl, { t0: T.had, t1: T.had + 0.3, weight: W * 0.5, color: 'blue' });
+  // the dimensions: length below, diameter at the tip, head height at the left; arrowheads
+  const arrow = (x: number, y: number, dx: number, dy: number) => [P(x + dx * 0.3 - dy * 0.14, y + dy * 0.3 + dx * 0.14), P(x, y), P(x + dx * 0.3 + dy * 0.14, y + dy * 0.3 - dx * 0.14)];
+  page.ink(
+    [
+      [P(-2.4, -1.1), P(-2.4, -1.75)], [P(3.2, -0.6), P(3.2, -1.75)], [P(-2.4, -1.55), P(3.2, -1.55)], arrow(-2.4, -1.55, 1, 0), arrow(3.2, -1.55, -1, 0),
+      [P(3.4, 0.5), P(4.3, 0.5)], [P(3.4, -0.5), P(4.3, -0.5)], [P(4.1, 0.5), P(4.1, -0.5)], arrow(4.1, 0.5, 0, -1), arrow(4.1, -0.5, 0, 1),
+      [P(-4.0, 1.0), P(-4.9, 1.0)], [P(-4.0, -1.0), P(-4.9, -1.0)], [P(-4.7, 1.0), P(-4.7, -1.0)], arrow(-4.7, 1.0, 0, -1), arrow(-4.7, -1.0, 0, 1),
+    ],
+    { t0: T.knew - 0.1, t1: T.knew + 0.45, weight: W * 0.7 },
+  );
+  page.ink(V2.bolt.len, { x: X + 0.4, y: Y - 2.2, size: S, align: 'center', t0: T.knew + 0.35, t1: T.knew + 0.6 });
+  page.ink(V2.bolt.dia, { x: X + 4.4, y: Y - 0.2, size: S, align: 'left', t0: T.knew + 0.5, t1: T.knew + 0.75 });
+  page.ink(V2.bolt.head, { x: X - 5.0, y: Y - 0.2, size: S, align: 'right', t0: T.knew + 0.6, t1: T.knew + 0.85 });
+  // the note above it
+  page.ink(V2.bolt.note, { x: X + 0.2, y: Y + 1.35, size: S * 0.75, align: 'center', t0: T.knew + 0.6, t1: T.bolt6 + 0.15 });
 }
 
 /** a card's back (the typed report on the ruled index card), the pen's sketches on it, and its three stamps */
@@ -418,7 +464,8 @@ function rowCam(ctx: SectionCtx, s: St, t: number, i: number): View {
     const back = P ? frame(page, cin, -3.0, y + py, 15, 8, { ...o, tilt: 0.5 }) : frame(page, cin, -0.5, y + 0.3, 27.5, 8, { ...o, tilt: 0.5 });
     const v1 = blend(blend(patch, patch2, t, f - 0.6, f), wide, t, f - 0.14, f + 0.22);
     let v2 = blend(v1, back, t, f + 0.3, f + 0.75);
-    if (P) v2 = blend(v2, frame(page, cin, 6.8, y + py, 15, 8, { ...o, tilt: 0.5 }), t, T.update - 0.1, T.turned + 0.1);
+    // portrait: ride along the twine with the update (slow enough to read), to the antenna as it turns
+    if (P) v2 = blend(v2, frame(page, cin, 6.8, y + py, 15, 8, { ...o, tilt: 0.5 }), t, T.battery + VIKING_RIDE[0], T.turned + VIKING_RIDE[1]);
     const home = frame(page, cin, P ? 1.0 : -1.2, y - 0.3 + py, P ? 24 : 30, 9.5, { ...o, tilt: 0.55 });
     return blend(v2, home, t, T.round, T.home + 0.2);
   }
@@ -460,17 +507,24 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   cin.camera.far = 600;
   // the probe: near Earth → across the line (u ≈ 0.3) just after "launched" → a speck by "wrench"
   const u = t < T.launched + 0.12 ? 0.3 * minJerk(seg(t, a0 - 0.3, T.launched + 0.12)) : t < T.gone + 0.2 ? 0.3 + 0.3 * seg(t, T.launched + 0.12, T.gone + 0.2) : 0.6 + 0.399 * seg(t, T.gone + 0.2, T.wrench);
-  // the wrench: drifts into the right foreground from "Nobody's", tumbling, receding
-  const w = seg(t, T.nobodys - 0.35, T.l2 + 0.2);
-  const WP = cin.portrait ? WRENCH.p : WRENCH.l;
-  const wpos = WP.from.clone().lerp(WP.to, 1 - Math.pow(1 - w, 1.6));
-  // it spins in its own plane and rocks its flat face toward the light (so the chrome reads)
-  const rot = new THREE.Euler(0.35 + 0.3 * Math.sin(t * WRENCH.spin.x), 0.25 * Math.sin(t * 0.5) + WRENCH.spin.y * t, WRENCH.spin.z * t + 1.1);
-  space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 } });
   const C = cin.portrait ? S1_CAM.p : S1_CAM.l;
   const k = minJerk(seg(t, a0, T.l2));
   const pos = C.pos0.clone().lerp(C.pos1, k);
   const tgt = C.tgt0.clone().lerp(C.tgt1, minJerk(seg(t, T.launched - 0.2, T.wrench)));
+  // the wrench: drifts in from the right edge on "Nobody's", tumbling, receding, to its place in the frame
+  const w = 1 - Math.pow(1 - seg(t, T.nobodys - 0.3, T.wrench), 2.2);
+  const WP = cin.portrait ? WRENCH.p : WRENCH.l;
+  const fwd = tgt.clone().sub(pos).normalize();
+  const right = fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  const up = right.clone().cross(fwd);
+  const d = WP.from.d + (WP.to.d - WP.from.d) * w;
+  const hh = d * Math.tan(((C.fov / 2) * Math.PI) / 180), hw = hh * cin.aspect;
+  const wpos = pos.clone().addScaledVector(fwd, d)
+    .addScaledVector(right, (WP.from.sx + (WP.to.sx - WP.from.sx) * w) * hw)
+    .addScaledVector(up, (WP.from.sy + (WP.to.sy - WP.from.sy) * w) * hh);
+  // it spins in its own plane and rocks its flat face toward the light (so the chrome reads)
+  const rot = new THREE.Euler(0.35 + 0.3 * Math.sin(t * WRENCH.spin.x), 0.25 * Math.sin(t * 0.5) + WRENCH.spin.y * t, WRENCH.spin.z * t + 1.1);
+  space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 } });
   // focus: the probe and the line far off, then pulled to the wrench as it passes
   const fw = seg(t, T.nobodys - 0.1, T.nobodys + 0.5);
   const focus = (1 - fw) * pos.distanceTo(space.probe.position) + fw * pos.distanceTo(wpos);

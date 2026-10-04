@@ -275,6 +275,8 @@ export class LineHome {
 
   update(t: number, s: LineState) {
     const show = s.out > 0.001;
+    // the pin is pressed into Earth as the card lifts off it (under the card it would poke through)
+    this.pin.visible = s.out > 0.05;
     this.tube.visible = show;
     this.tag.visible = show && s.out > 0.6;
     this.upd.visible = show && s.update >= 0 && s.update <= 1.2;

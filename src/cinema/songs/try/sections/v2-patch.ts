@@ -453,6 +453,49 @@ const SILVER = '#B9C0C8';
 const PANEL = '#2D4E9A';
 const SCENE = disc(BAND.r0 - 0.08);
 
+/**
+ * A generic orbiter, embroidered (no real craft's insignia): a gold-foil box (lit face, a lighter top, a shaded side),
+ * a solar wing on a silver yoke with its cell grid couched in silver, and a white dish on a boom with its feed.
+ * (x, y) = the box centre (patch cm), rot = its tilt (rad), s = its scale, wing = which side the wing is on.
+ */
+function orbiter(x: number, y: number, rot: number, s: number, wing: 'left' | 'right' | 'both'): Region[] {
+  const T = (u: number, v: number): [number, number] => [x + s * (u * Math.cos(rot) - v * Math.sin(rot)), y + s * (u * Math.sin(rot) + v * Math.cos(rot))];
+  const quad = (pts: [number, number][]) => poly(pts.map(([u, v]) => T(u, v)));
+  const lines = (segs: [number, number, number, number][], w: number): Shape => (c) => {
+    c.save();
+    c.lineWidth = w * s * K;
+    c.lineCap = 'round';
+    for (const [u0, v0, u1, v1] of segs) {
+      c.beginPath();
+      c.moveTo(...P(...T(u0, v0)));
+      c.lineTo(...P(...T(u1, v1)));
+      c.stroke();
+    }
+    c.restore();
+  };
+  const along = -rot; // satin across the box (canvas angles run clockwise)
+  const out: Region[] = [];
+  const wings: [number, number][] = [];
+  if (wing !== 'right') wings.push([-1.36, -0.46]);
+  if (wing !== 'left') wings.push([0.56, 1.46]);
+  for (const [u0, u1] of wings) {
+    const yoke = u0 < 0 ? [-0.24, u1] : [0.32, u0];
+    out.push({ shape: lines([[yoke[0], 0, yoke[1], 0]], 0.06), color: SILVER, stitch: 'satin', angle: along + Math.PI / 2 });
+    out.push({ shape: quad([[u0, -0.19], [u1, -0.19], [u1, 0.19], [u0, 0.19]]), color: PANEL, stitch: 'tatami', angle: along });
+    const grid: [number, number, number, number][] = [[u0, 0, u1, 0]];
+    for (let k = 1; k < 5; k++) grid.push([u0 + ((u1 - u0) * k) / 5, -0.19, u0 + ((u1 - u0) * k) / 5, 0.19]);
+    out.push({ shape: lines(grid, 0.028), color: SILVER, stitch: 'satin', angle: along + Math.PI / 2, lift: 0.85 });
+  }
+  // the box: the lit face, the top, the shaded side
+  out.push({ shape: quad([[-0.24, -0.26], [0.22, -0.26], [0.22, 0.24], [-0.24, 0.24]]), color: GOLD, stitch: 'satin', angle: along + Math.PI / 2 });
+  out.push({ shape: quad([[-0.24, 0.24], [0.22, 0.24], [0.34, 0.34], [-0.12, 0.34]]), color: '#E9C979', stitch: 'satin', angle: along });
+  out.push({ shape: quad([[0.22, -0.26], [0.34, -0.16], [0.34, 0.34], [0.22, 0.24]]), color: '#94692A', stitch: 'satin', angle: along + Math.PI / 2 });
+  // the boom, the dish (a white bowl seen at an angle) and its feed
+  out.push({ shape: lines([[0.02, 0.34, 0.1, 0.62], [0.12, 0.74, 0.12, 0.98]], 0.045), color: SILVER, stitch: 'satin', angle: along });
+  out.push({ shape: (c) => { const [px, py] = P(...T(0.12, 0.74)); c.save(); c.translate(px, py); c.rotate(-rot); c.beginPath(); c.ellipse(0, 0, 0.34 * s * K, 0.13 * s * K, 0, 0, Math.PI); c.closePath(); c.fill(); c.restore(); }, color: WHITE, stitch: 'satin', angle: along + 1.1 });
+  return out;
+}
+
 export const DESIGNS = {
   /** MARS OBSERVER · 1992: an orbiter over Mars, its orbit, stars */
   observer(w: ProbeWords): Region[] {
@@ -462,11 +505,8 @@ export const DESIGNS = {
       { shape: clipTo(disc(1.15, -0.25, -0.55), SCENE), color: MARS, stitch: 'satin', angle: 0.5 },
       { shape: clipTo((c) => { ellipsePath(0.45, 0.2, 0.3, -0.62, -0.42)(c); c.fill(); ellipsePath(0.32, 0.14, -0.2, 0.25, -1.0)(c); c.fill(); }, disc(1.15, -0.25, -0.55)), color: MARS_DK, stitch: 'tatami', angle: 0.3 },
       { shape: clipTo(ellipseStroke(1.85, 0.62, 0.32, 0.07), SCENE), color: WHITE, stitch: 'satin', angle: 1.9, lift: 0.85 },
-      // the orbiter: a gold box, a long blue solar wing with silver ribs, a white dish
-      { shape: rect(0.85, 0.75, 0.42, 0.5, 0.32), color: GOLD, stitch: 'satin', angle: Math.PI / 2 + 0.32 },
-      { shape: rect(1.55, 0.98, 1.1, 0.34, 0.32), color: PANEL, stitch: 'tatami', angle: 0.32 },
-      { shape: rect(0.25, 0.55, 0.12, 0.08, 0.32), color: SILVER, stitch: 'satin', angle: 1.5 },
-      { shape: disc(0.2, 0.55, 1.15), color: WHITE, stitch: 'satin', angle: 0.9 },
+      // the orbiter on its orbit: a gold box, one long solar wing, a white dish
+      ...orbiter(0.62, 0.78, 0.32, 0.95, 'right'),
       ...bandRegions(w, SKY_NAVY, GOLD, GOLD),
     ];
   },
@@ -477,9 +517,8 @@ export const DESIGNS = {
       ...[[-1.4, 0.9, 0.08], [1.5, 0.6, 0.1], [0.2, 1.65, 0.07], [-0.9, 1.5, 0.06]].map(([x, y, r]) => ({ shape: star(x, y, r), color: WHITE, stitch: 'satin' as const, angle: 1.2 })),
       { shape: clipTo(disc(1.3, 0, -0.75), SCENE), color: MARS, stitch: 'satin', angle: 0.25 },
       { shape: clipTo((c) => { for (const [y, w2] of [[-0.25, 0.08], [-0.75, 0.1], [-1.25, 0.08]]) { c.save(); c.lineWidth = w2 * K; c.beginPath(); c.moveTo(...P(-1.3, y)); c.bezierCurveTo(...P(-0.4, y + 0.2), ...P(0.4, y - 0.2), ...P(1.3, y + 0.05)); c.stroke(); c.restore(); } }, disc(1.3, 0, -0.75)), color: WHITE, stitch: 'satin', angle: 1.3, lift: 0.9 },
-      { shape: rect(-0.55, 1.0, 0.44, 0.44, -0.2), color: GOLD, stitch: 'satin', angle: 1.37 },
-      { shape: rect(-1.25, 0.85, 0.95, 0.3, -0.2), color: PANEL, stitch: 'tatami', angle: -0.2 },
-      { shape: disc(0.16, -0.32, 1.36), color: WHITE, stitch: 'satin', angle: 0.9 },
+      // the orbiter, one wing out to the left
+      ...orbiter(-0.42, 0.98, -0.2, 0.9, 'left'),
       ...bandRegions(w, ORANGE, WHITE, WHITE),
     ];
   },
@@ -489,11 +528,17 @@ export const DESIGNS = {
       { shape: SCENE, color: '#24366E', stitch: 'twill' },
       { shape: clipTo(disc(2.6, 0, -3.2), SCENE), color: MARS, stitch: 'satin', angle: 0.1 },
       { shape: clipTo((c) => { ellipsePath(1.1, 0.3, 0, 0, -0.72)(c); c.fill(); }, disc(2.6, 0, -3.2)), color: WHITE, stitch: 'satin', angle: 1.45 },
-      // the lander: a hexagonal deck, legs, footpads
+      // the lander coming down: two fan solar wings with their cell lines, a hexagonal deck (lit top, shaded side),
+      // legs and footpads, the descent engines firing, a dish on its mast
+      { shape: many(poly([[-0.72, 0.36], [-1.42, 0.62], [-1.42, 0.12], [-0.72, 0.2]]), poly([[0.72, 0.36], [1.42, 0.62], [1.42, 0.12], [0.72, 0.2]])), color: PANEL, stitch: 'tatami', angle: 0.05 },
+      { shape: (c) => { c.save(); c.lineWidth = 0.026 * K; for (const sg of [-1, 1]) for (const k of [0.25, 0.5, 0.75]) { c.beginPath(); c.moveTo(...P(sg * (0.72 + 0.7 * k), 0.36 + 0.26 * k)); c.lineTo(...P(sg * (0.72 + 0.7 * k), 0.2 - 0.08 * k)); c.stroke(); } c.restore(); }, color: SILVER, stitch: 'satin', angle: Math.PI / 2, lift: 0.85 },
+      { shape: (c) => { c.save(); for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(...P(sg * 0.18, -0.06)); c.lineTo(...P(sg * 0.32, -0.06)); c.lineTo(...P(sg * 0.25, -0.42)); c.closePath(); c.fill(); } c.restore(); }, color: ORANGE, stitch: 'satin', angle: Math.PI / 2 },
       { shape: poly([[-0.55, 0.55], [0.55, 0.55], [0.75, 0.25], [0.55, -0.05], [-0.55, -0.05], [-0.75, 0.25]]), color: GOLD, stitch: 'satin', angle: Math.PI / 2 },
+      { shape: poly([[-0.75, 0.25], [0.75, 0.25], [0.55, -0.05], [-0.55, -0.05]]), color: '#94692A', stitch: 'satin', angle: Math.PI / 2 },
       { shape: (c) => { c.save(); c.lineWidth = 0.09 * K; c.lineCap = 'round'; for (const [x0, x1] of [[-0.55, -0.95], [0.55, 0.95], [0, 0]]) { c.beginPath(); c.moveTo(...P(x0, 0)); c.lineTo(...P(x1, -0.62)); c.stroke(); } c.restore(); }, color: SILVER, stitch: 'satin', angle: 0.2 },
       { shape: many(disc(0.12, -0.97, -0.66), disc(0.12, 0.97, -0.66), disc(0.12, 0, -0.66)), color: SILVER, stitch: 'satin', angle: 0 },
-      { shape: rect(0, 0.82, 0.5, 0.18), color: WHITE, stitch: 'satin', angle: 0.0 },
+      { shape: (c) => { c.save(); c.lineWidth = 0.05 * K; c.lineCap = 'round'; c.beginPath(); c.moveTo(...P(0.18, 0.55)); c.lineTo(...P(0.3, 0.86)); c.stroke(); c.restore(); }, color: SILVER, stitch: 'satin', angle: 0.4 },
+      { shape: (c) => { const [px, py] = P(0.32, 0.92); c.save(); c.translate(px, py); c.rotate(-0.35); c.beginPath(); c.ellipse(0, 0, 0.3 * K, 0.11 * K, 0, Math.PI, 0); c.closePath(); c.fill(); c.restore(); }, color: WHITE, stitch: 'satin', angle: 1.2 },
       ...[[-1.3, 1.2, 0.08], [1.25, 1.35, 0.07], [1.55, 0.4, 0.06]].map(([x, y, r]) => ({ shape: star(x, y, r), color: WHITE, stitch: 'satin' as const, angle: 1.2 })),
       ...bandRegions(w, '#16171B', WHITE, ORANGE),
     ];
@@ -506,6 +551,8 @@ export const DESIGNS = {
       { shape: clipTo(many(disc(0.18, -1.1, -0.75), disc(0.12, 1.2, -0.95), disc(0.1, 0.6, -1.5)), SCENE), color: MARS_DK, stitch: 'satin', angle: 0.6 },
       // the lander: a body, three legs, and the dish on its mast
       { shape: poly([[-0.65, 0.05], [0.65, 0.05], [0.5, -0.32], [-0.5, -0.32]]), color: SILVER, stitch: 'satin', angle: Math.PI / 2 },
+      { shape: poly([[-0.58, -0.12], [0.58, -0.12], [0.5, -0.32], [-0.5, -0.32]]), color: '#7F868F', stitch: 'satin', angle: Math.PI / 2 },
+      { shape: many(disc(0.1, -0.87, -0.65), disc(0.1, 0.87, -0.65)), color: SILVER, stitch: 'satin', angle: 0 },
       { shape: (c) => { c.save(); c.lineWidth = 0.08 * K; c.lineCap = 'round'; for (const [x0, x1] of [[-0.5, -0.85], [0.5, 0.85]]) { c.beginPath(); c.moveTo(...P(x0, -0.2)); c.lineTo(...P(x1, -0.62)); c.stroke(); } c.beginPath(); c.moveTo(...P(0.15, 0.05)); c.lineTo(...P(0.3, 0.6)); c.stroke(); c.restore(); }, color: '#3A3F46', stitch: 'satin', angle: 0.3 },
       { shape: (c) => { const [px, py] = P(0.42, 0.85); c.save(); c.translate(px, py); c.rotate(0.5); c.beginPath(); c.ellipse(0, 0, 0.48 * K, 0.18 * K, 0, Math.PI, 0); c.closePath(); c.fill(); c.restore(); }, color: WHITE, stitch: 'satin', angle: 1.1 },
       { shape: rect(-0.32, 0.32, 0.36, 0.42), color: GOLD, stitch: 'satin', angle: 0 },

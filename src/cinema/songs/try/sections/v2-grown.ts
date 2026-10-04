@@ -45,12 +45,13 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
   u.uSigSpeed.value = 9;
   u.uKey.value.set(-0.5, 0.3, 0.8).normalize();
   // HDR blue, so the light blooms off the paper
-  u.uCher.value.setRGB(0.12, 0.36, 2.3);
+  u.uCher.value.setRGB(0.07, 0.24, 1.6);
   u.uLine.value.setRGB(0.45, 0.65, 1.25);
   u.uBase.value.setRGB(0.015, 0.04, 0.14);
-  u.uRim.value.setRGB(0.25, 0.55, 2.0);
-  u.uLineAmt.value = 0.35;
-  u.uRings.value = 3;
+  u.uRim.value.setRGB(0.12, 0.34, 1.7);
+  // few, soft bands (the light is inside it, not stripes on it)
+  u.uLineAmt.value = 0.1;
+  u.uRings.value = 1;
   const pts = new GrowthPoints(tree, cin.lensUniforms, 6);
   pts.u.uScale.value = 34;
   pts.u.uSway.value = 0.06;
@@ -70,14 +71,14 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
       group.visible = grow > 0.001;
       u.uFront.value = F;
       u.uTime.value = t;
-      u.uEmit.value = 0.65 * glow;
-      u.uSignal.value = 2.0 * glow;
+      u.uEmit.value = 1.3 * glow;
+      u.uSignal.value = 0.9 * glow;
       u.uTipHeat.value = 8 * glow;
       pts.u.uFront.value = F;
       pts.u.uTime.value = t;
       pts.u.uTips.value = 5 * glow;
-      pts.u.uAct.value = 0.8 * glow;
-      light.intensity = 70 * glow * Math.min(1, grow * 2);
+      pts.u.uAct.value = 0.45 * glow;
+      light.intensity = 28 * glow * Math.min(1, grow * 2);
     },
   };
 }

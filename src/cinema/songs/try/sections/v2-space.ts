@@ -221,15 +221,20 @@ function spaceEnv(cin: Cinema) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(26, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.35, 1.05), transparent: true, opacity: 0.55 }));
   halo.position.copy(sun.position);
   // Earth, big and bright behind the camera's left (what the chrome mostly mirrors)
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.85, 1.6) }));
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 1.35, 2.3) }));
   earth.position.copy(at(new THREE.Vector3(-0.45, -0.3, 0.85), 80));
   // a cool fill panel above and a warm one below (the probe's lit foil, Mars far off)
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.24, 0.3), side: THREE.DoubleSide }));
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.42, 0.45, 0.55), side: THREE.DoubleSide }));
   top.position.set(0, 70, 0);
   top.rotation.x = Math.PI / 2;
   const line = new THREE.Mesh(new THREE.BoxGeometry(2.5, 160, 2.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.1, 0.08) }));
   line.position.set(0, 0, -50);
-  sc.add(sun, halo, earth, top, line);
+  // a wide, dim band of light on the far side (Earthshine and the Milky Way), so the chrome's other face never goes dead black
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(200, 50), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.36, 0.48), side: THREE.DoubleSide }));
+  band.position.set(60, 10, -40);
+  band.lookAt(0, 0, 0);
+  band.rotateZ(0.5);
+  sc.add(sun, halo, earth, top, line, band);
   const pm = new THREE.PMREMGenerator(cin.renderer);
   const rt = pm.fromScene(sc, 0.03);
   pm.dispose();
@@ -278,7 +283,7 @@ export class SpaceSet {
       const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
       if (m && 'envMap' in m) {
         m.envMap = this.env;
-        m.envMapIntensity = 1.8;
+        m.envMapIntensity = 2.8;
         m.roughness = 0.22;
       }
     });
