@@ -49,8 +49,9 @@ export const LAYOUT = {
     card: [-2.0, -4.6] as P,
     brother: [8.2, -6.8] as P,
     sister: [6.8, -9.6] as P,
-    noteRecipes: { x: -1.6, y: -8.9, w: 11.0, h: 3.6 },
-    noteBurden: { x: -9.6, y: -11.4, w: 19.2, h: 2.4 },
+    /** the reader's notes on the right page, in front of the card (recipes after 'fail?'; the burden from 'name') */
+    noteRecipes: { x: -9.6, y: -6.9, w: 9.8, h: 3.4 },
+    noteBurden: { x: -9.6, y: -11.0, w: 19.2, h: 2.4 },
   },
 };
 

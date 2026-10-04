@@ -185,7 +185,7 @@ const section: CinemaSection = {
     sister3 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1 }), R3, KP.sister[0], KP.sister[1], TO_CANDLE);
     sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - 0.3, 'reach', 0.4, 'spring').pose(T.cName, 'point', 0.3, 'spring');
     sung(sister3, T.sisterWords, [T.lines.C]);
-    L3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.2, size: 0.6, lines: 3 });
+    R3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.2, size: 0.6, lines: 4 });
     R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName, t1: T.cName + 1.2, size: 0.7, lines: 1 });
   },
 
@@ -259,7 +259,7 @@ const section: CinemaSection = {
         const b = over(R3, -8.0, -16, P ? 19.5 : 18, P ? 22 : 21);
         const c = over(R3, -5.6, -16, P ? 18 : 16.5, P ? 18 : 16.5);
         pos = a.lerp(b, kIn).lerp(c, kCard);
-        tgt = over(R3, P ? -9.6 : -7.4, -5.6, 6.0).lerp(cardP.clone().add(V(P ? -4.2 : -2.2, 0.6, 0)), kCard);
+        tgt = over(R3, P ? -8.6 : -7.4, -5.6, 6.0).lerp(cardP.clone().add(V(P ? -3.0 : -2.2, 0.6, 0)), kCard);
         focus = over(R3, -6.0, -5.2, 4.0);
         fov = P ? 58 : 38;
         break;

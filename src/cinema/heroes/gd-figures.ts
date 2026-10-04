@@ -98,6 +98,8 @@ export const FIG = {
   gap: 0.012,
   /** engraving lines per figure unit (a standard man is 1 unit tall) */
   freq: 210,
+  /** the hand-colour's strength (matched to gd-book's page washes) */
+  washK: 1.18,
   /** the foot-tab glued to the page in front of the feet (figure units) */
   tab: 0.06,
   /** the strut: where it meets the figure's back (fraction of its height) and its length (× that height) */
@@ -291,7 +293,7 @@ function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean) {
     uFigFreq: { value: FIG.freq },
     uFigMouth: { value: 0 },
     uFigBack: { value: back ? 1 : 0 },
-    uFigWashK: { value: 1 },
+    uFigWashK: { value: FIG.washK },
   };
   m.userData.fig = U;
   m.onBeforeCompile = (sh) => {
