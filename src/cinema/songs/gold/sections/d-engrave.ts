@@ -44,6 +44,31 @@ export const bbox = (pts: C2[]) => {
 
 const RED = '#ff0000';
 
+/** subdivide a polyline so every segment is at most `step` cm (gd-print's burin tapers to nothing at each
+ * end of the polyline, so a two-point line would vanish: give it points to swell between) */
+export function densify(pts: C2[], step = 0.12, min = 9): C2[] {
+  if (pts.length < 2) return pts;
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const n = Math.max(min, Math.ceil(L / step));
+  if (pts.length >= n) return pts;
+  const out: C2[] = [];
+  const seg: number[] = [0];
+  for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  let j = 0;
+  for (let k = 0; k <= n; k++) {
+    const d = (k / n) * L;
+    while (j < pts.length - 2 && seg[j + 1] < d) j++;
+    const u = (d - seg[j]) / Math.max(1e-9, seg[j + 1] - seg[j]);
+    out.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * u, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * u]);
+  }
+  return out;
+}
+/** gd-print's burin on a densified line (cm) */
+export function burinD(c: CanvasRenderingContext2D, S: Scale, pts: C2[], w: number, o: G.BurinOpts = {}) {
+  G.burin(c, S, densify(pts), w, o);
+}
+
 export interface PatchOpts {
   /** line spacing (cm, measured across v at u = 0.5) */
   gap: number;
@@ -141,7 +166,7 @@ export class Etch {
     if (poly && o.outline) this.outline(poly, o.outline);
   }
   burin(pts: C2[], w: number, o: G.BurinOpts = {}) {
-    G.burin(this.c, this.S, pts, w, { ...o, ink: RED });
+    G.burin(this.c, this.S, densify(pts), w, { ...o, ink: RED });
   }
   outline(pts: C2[], w: number, o: { light?: C2; min?: number; closed?: boolean } = {}) {
     G.outline(this.c, this.S, pts, w, { ...o, ink: RED });

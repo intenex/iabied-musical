@@ -5,7 +5,7 @@ import { clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
 import { h1 } from './d-art.ts';
-import type { C2 } from './d-engrave.ts';
+import { burinD, type C2 } from './d-engrave.ts';
 
 /**
  * ROCKET FOUR's drawings (builder D, rocket R1–R8): everything printed or cut for the rocket spread.
@@ -23,6 +23,8 @@ import type { C2 } from './d-engrave.ts';
  */
 
 const RED = INKC.red;
+/** the width of a row's strip of 100 rockets (20 × 5) */
+const STRIP_W = 9.4;
 const BLK = INKC.black;
 
 export const RK = {
@@ -40,27 +42,34 @@ export const RK = {
 // ---------------------------------------------------------------- the 100-rocket blocks
 /** a block of 100 tiny rockets (10 × 10) in a box (cm); `burst` of them burst in red, `maybe` more hatched */
 export function hundred(c: CanvasRenderingContext2D, S: Scale, x0: number, y1: number, size: number, burst: number, maybe = 0, seed = 1, inkAll?: string) {
-  const cell = size / 10;
+  // a strip of 20 × 5 (size = its width): long enough to read the count at a glance
+  const COLS = 20;
+  const cell = size / COLS;
   // which cells burst: scattered, deterministic
   const order = Array.from({ length: 100 }, (_, i) => i).sort((a, b) => h1(a * 3.7 + seed) - h1(b * 3.7 + seed));
   const bursts = new Set(order.slice(0, burst));
   const maybes = new Set(order.slice(burst, burst + maybe));
   for (let i = 0; i < 100; i++) {
-    const cx = x0 + (i % 10 + 0.5) * cell, cy = y1 - (Math.floor(i / 10) + 0.5) * cell;
+    const cx = x0 + ((i % COLS) + 0.5) * cell, cy = y1 - (Math.floor(i / COLS) + 0.5) * cell;
     if (bursts.has(i) || maybes.has(i)) {
-      // a burst: an eight-pointed star of strokes
-      const r = cell * 0.46;
+      // a burst: a solid eight-pointed star (a "maybe" is the same star in outline only)
+      const r = cell * 0.5;
       const ink = inkAll ?? RED;
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2 + 0.2;
-        const rr = k % 2 ? r * 0.6 : r;
-        G.burin(c, S, [[cx, cy], [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]], cell * (maybes.has(i) ? 0.07 : 0.12), { taper: 0.3, ink });
-      }
-      if (maybes.has(i)) G.outline(c, S, G.ellipsePts(cx, cy, r * 0.95, r * 0.95, 12), cell * 0.04, { ink });
+      const star: C2[] = Array.from({ length: 16 }, (_, k) => {
+        const a = (k / 16) * Math.PI * 2 + 0.2 + h1(i * 1.3 + seed) * 0.4;
+        const rr = k % 2 ? r * 0.42 : r * (0.85 + 0.25 * h1(i * 7.1 + k));
+        return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] as C2;
+      });
+      if (!maybes.has(i)) {
+        c.save();
+        c.fillStyle = ink;
+        c.fill(G.pathCm(S, star));
+        c.restore();
+      } else G.outline(c, S, star, cell * 0.07, { ink });
       continue;
     }
     // a tiny rocket: a slim body, a pointed nose, two fins
-    const w = cell * 0.2, hgt = cell * 0.66;
+    const w = cell * 0.26, hgt = cell * 0.7;
     const ink = inkAll ?? BLK;
     c.save();
     c.fillStyle = ink;
@@ -100,8 +109,8 @@ export function drawRocketLeft(page: GdPage) {
       G.setType(c, S, r.what, { x: T.x0 + 0.5, y: y1 - 0.15, w: 6.6, h: 1.0 }, { italic: true, size: 0.46, lines: 1, align: 'left', id: `gold/rocket/row-${i}-what` });
       G.setType(c, S, r.n, { x: T.x0 + 0.5, y: y1 - 1.15, w: 6.6, h: 1.0 }, { caps: true, size: 0.44, weight: 720, lines: 1, align: 'left', tracking: 0.06, id: `gold/rocket/row-${i}-n` });
       const counts = [30, 7, 1];
-      hundred(c, S, T.x1 - 0.5 - 2.25, y1, 2.25, counts[i], 0, i + 1);
-      if (i < 2) G.burin(c, S, [[T.x0 + 0.4, y1 - RK.rowH + 0.12], [T.x1 - 0.4, y1 - RK.rowH + 0.12]], 0.02, { taper: 0.05 });
+      hundred(c, S, T.x1 - 0.45 - STRIP_W, y1 - 0.15, STRIP_W, counts[i], 0, i + 1);
+      if (i < 2) burinD(c, S, [[T.x0 + 0.4, y1 - RK.rowH + 0.12], [T.x1 - 0.4, y1 - RK.rowH + 0.12]], 0.02, { taper: 0.05 });
     });
   });
   page.paint((c, S) => {
@@ -126,7 +135,7 @@ export function stampImpression(c: CanvasRenderingContext2D, S: Scale, k: number
   G.outline(c, S, G.rectPts(T.x0 + 0.3, y1 - 2.3, T.x1 - 0.3, y1 + 0.05), 0.07, { ink: RED });
   G.setType(c, S, SHARED.rocket.claim, { x: T.x0 + 0.5, y: y1 - 0.08, w: 7.6, h: 1.45 }, { caps: true, size: 0.95, weight: 800, lines: 1, align: 'left', tracking: 0.04, ink: RED, id: 'gold/rocket/stamp-claim' });
   G.setType(c, S, D_ROCKET.left.claimBy, { x: T.x0 + 0.5, y: y1 - 1.5, w: 7.6, h: 0.7 }, { italic: true, size: 0.4, lines: 1, align: 'left', ink: RED, id: 'gold/rocket/stamp-by' });
-  hundred(c, S, T.x1 - 0.5 - 2.25, y1 + 0.02, 2.25, 10, 10, 7, RED);
+  hundred(c, S, T.x1 - 0.45 - STRIP_W, y1 - 0.13, STRIP_W, 10, 10, 7, RED);
   // the stamp's uneven inking: knock a few specks out
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000';
@@ -169,7 +178,7 @@ export function drawRocketGround(page: GdPage) {
       const n = 3 + Math.floor(h1(k * 5.3) * 4);
       for (let i = 0; i < n; i++) {
         const a = Math.PI / 2 + (i / Math.max(1, n - 1) - 0.5) * 1.1;
-        G.burin(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.4]], 0.028, { taper: 0.3 });
+        burinD(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.4]], 0.028, { taper: 0.3 });
       }
     }
   });
@@ -217,7 +226,7 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
   c.fill(G.pathCm(S, hl));
   c.restore();
   G.hatch(c, S, G.pathCm(S, hl), { box: G.bboxOf(hl), gap: 0.06, angle: 0.15, tone: () => 0.5, cross: 0.7 });
-  G.burin(c, S, hl.slice(0, 61), 0.04, { taper: 0.05 });
+  burinD(c, S, hl.slice(0, 61), 0.04, { taper: 0.05 });
   for (let i = 0; i < 16; i++) {
     const x = -8.5 + i * 1.1 + 0.3 * h1(i);
     if (Math.abs(x) < 3.2) continue;
@@ -233,7 +242,7 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
     G.outline(c, S, house, 0.03);
     if (i % 5 === 2) {
       // a spire
-      G.burin(c, S, [[x, y + hh + 0.4], [x, y + hh + 1.4]], 0.06, { taper: 0.4 });
+      burinD(c, S, [[x, y + hh + 0.4], [x, y + hh + 1.4]], 0.06, { taper: 0.4 });
     }
   }
 }
@@ -282,8 +291,8 @@ export function rocketDraw(c: CanvasRenderingContext2D, S: Scale) {
   }
   for (let k = 0; k < 13; k++) {
     const y = b + 0.8 + k * 1.4;
-    G.burin(c, S, [[R + 0.9, y], [R + 2.4, y]], 0.07, { taper: 0.02 });
-    if (k % 3 === 1) G.burin(c, S, [[R + 0.9, y], [R + 2.4, y + 1.4]], 0.05, { taper: 0.02 });
+    burinD(c, S, [[R + 0.9, y], [R + 2.4, y]], 0.07, { taper: 0.02 });
+    if (k % 3 === 1) burinD(c, S, [[R + 0.9, y], [R + 2.4, y + 1.4]], 0.05, { taper: 0.02 });
   }
   // fins: flat plates, hatched, riveted
   for (const fin of [finL, finR]) {
@@ -313,7 +322,7 @@ export function rocketDraw(c: CanvasRenderingContext2D, S: Scale) {
   G.hatch(c, S, G.pathCm(S, nose), { box: G.bboxOf(nose), gap: 0.065, kind: 'bend', bend: -0.18, angle: 0, tone: (x, y) => 0.12 + 0.75 * clamp01((x / (R * Math.max(0.1, 1 - (y - bands[3]) / 5.2)) + 1) / 2 - 0.15), cross: 0.65 });
   G.outline(c, S, nose, 0.05);
   const tip = bands[3] + 5.2;
-  G.burin(c, S, [[0, tip], [0, tip + 1.0]], 0.07, { taper: 0.2 });
+  burinD(c, S, [[0, tip], [0, tip + 1.0]], 0.07, { taper: 0.2 });
   G.outline(c, S, G.ellipsePts(0, tip + 1.05, 0.14, 0.14, 12), 0.04);
   const pen: C2[] = [[0.02, tip + 0.95], [1.5, tip + 0.8], [1.2, tip + 0.6], [1.5, tip + 0.4], [0.02, tip + 0.45]];
   blk(pen);
@@ -370,7 +379,7 @@ export function hullDraw(c: CanvasRenderingContext2D, S: Scale) {
   const box: C2[] = G.rectPts(-w / 2, -h / 2, w / 2, h / 2);
   // riveted plates: the same round-the-cylinder hatching as the body, so the door sits in it
   G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.065, kind: 'bend', bend: -0.3, angle: 0, tone: (x) => 0.12 + 0.75 * clamp01(0.5 - 0.5 * Math.cos(((x + w / 2 + 0.3) / (w + 0.6)) * Math.PI) - 0.12), cross: 0.62 });
-  for (const y of [-h / 2 + 2.6, h / 2 - 2.6]) G.burin(c, S, [[-w / 2, y], [w / 2, y]], 0.035, { taper: 0.02 });
+  for (const y of [-h / 2 + 2.6, h / 2 - 2.6]) burinD(c, S, [[-w / 2, y], [w / 2, y]], 0.035, { taper: 0.02 });
   for (const sx of [-1, 1]) for (let k = 0; k < 14; k++) G.outline(c, S, G.ellipsePts(sx * (w / 2 - 0.2), -h / 2 + 0.3 + k * ((h - 0.6) / 13), 0.05, 0.05, 6), 0.02);
   // the door's portholes: the children's (it opens) and two more (closed)
   const P = RK.port;
@@ -378,7 +387,7 @@ export function hullDraw(c: CanvasRenderingContext2D, S: Scale) {
   port(c, S, -0.9, -2.0, 0.62);
   port(c, S, 0.9, -2.0, 0.62);
   // a handle and hinges
-  G.burin(c, S, [[w / 2 - 0.5, -0.5], [w / 2 - 0.5, 0.5]], 0.14, { taper: 0.1 });
+  burinD(c, S, [[w / 2 - 0.5, -0.5], [w / 2 - 0.5, 0.5]], 0.14, { taper: 0.1 });
   for (const y of [-h / 2 + 1.0, h / 2 - 1.0]) G.outline(c, S, G.rectPts(-w / 2 - 0.05, y - 0.3, -w / 2 + 0.5, y + 0.3), 0.03);
   G.outline(c, S, box, 0.06);
 }
@@ -417,13 +426,25 @@ export function face(c: CanvasRenderingContext2D, S: Scale, x: number, y: number
   const cloth = [0.55, 0.3, 0.75, 0.45, 0.2, 0.65][kind % 6];
   G.hatch(c, S, G.pathCm(S, shp), { box: G.bboxOf(shp), gap: Math.max(0.03, r * 0.13), angle: 1.0 + 0.2 * (kind % 3), tone: (px) => cloth + 0.25 * clamp01((px - x) / (r * 2)), cross: 0.6 });
   G.outline(c, S, sh, Math.max(0.012, r * 0.08), { closed: false });
-  // the face: an oval, stippled toward the shadow side, eyes and mouth as small strokes
-  const hd = G.ellipsePts(x, y, r * 0.78, r, 28);
+  // the face: an oval, stippled toward the shadow side (right) and under the chin; eyes as dots under a brow,
+  // a nose's shadow, a small smile (children: rounder faces, bigger eyes)
+  const fr = child ? 0.86 : 0.78;
+  const hd = G.ellipsePts(x, y, r * fr, r, 32);
   blk(hd);
-  G.stipple(c, S, G.pathCm(S, hd), { box: G.bboxOf(hd), gap: Math.max(0.018, r * 0.09), r: Math.max(0.006, r * 0.025), tone: (px, py) => 0.08 + 0.55 * clamp01((px - x) / (r * 0.8) * 0.6 + 0.3) + 0.25 * clamp01((y - r * 0.5 - py) / r) * 0, seed: kind + x });
-  G.outline(c, S, hd, Math.max(0.012, r * 0.07));
-  for (const ex of [-0.3, 0.3]) G.burin(c, S, [[x + ex * r - r * 0.1, y + r * 0.12], [x + ex * r + r * 0.1, y + r * 0.12]], Math.max(0.01, r * 0.08), { taper: 0.3 });
-  G.burin(c, S, [[x - r * 0.18, y - r * 0.42], [x, y - r * 0.47], [x + r * 0.18, y - r * 0.42]], Math.max(0.01, r * 0.06), { taper: 0.3 });
+  G.stipple(c, S, G.pathCm(S, hd), { box: G.bboxOf(hd), gap: Math.max(0.016, r * 0.075), r: Math.max(0.006, r * 0.03), tone: (px, py) => 0.06 + 0.5 * clamp01((px - x) / (r * fr) * 0.7 + 0.25) + 0.35 * clamp01((y - r * 0.55 - py) / (r * 0.45)), seed: kind + x });
+  G.outline(c, S, hd, Math.max(0.012, r * 0.075));
+  const er = Math.max(0.012, r * (child ? 0.11 : 0.085));
+  for (const ex of [-0.32, 0.3]) {
+    c.save();
+    c.fillStyle = INKC.black;
+    c.beginPath();
+    c.arc(S.x(x + ex * r), S.y(y + r * 0.08), S.s(er), 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    burinD(c, S, [[x + ex * r - r * 0.17, y + r * 0.3], [x + ex * r + r * 0.15, y + r * 0.33]], Math.max(0.01, r * 0.07), { taper: 0.3 });
+  }
+  burinD(c, S, [[x + r * 0.04, y + r * 0.02], [x + r * 0.1, y - r * 0.2], [x - r * 0.02, y - r * 0.24]], Math.max(0.01, r * 0.06), { taper: 0.3 });
+  burinD(c, S, [[x - r * 0.24, y - r * 0.44], [x, y - r * 0.54], [x + r * 0.24, y - r * 0.44]], Math.max(0.01, r * 0.07), { taper: 0.3 });
   // hair or hat
   const hk = (kind + (child ? 3 : 0)) % 6;
   let top: C2[];

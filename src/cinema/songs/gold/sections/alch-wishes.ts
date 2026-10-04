@@ -7,7 +7,7 @@ import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { D_ALCH } from '../copy.ts';
 import { h1 } from './d-art.ts';
-import type { C2 } from './d-engrave.ts';
+import { burinD, type C2 } from './d-engrave.ts';
 
 /**
  * THE WISHES SPREAD (builder D, alch A8: "Those aren't blueprints. Those are wishes.").
@@ -102,13 +102,13 @@ function drawBlueprint(page: GdPage) {
       for (let i = 0; i <= 80; i++) {
         const x = -9.0 + (i / 80) * 18;
         if (Math.abs(x - piers[0]) < 0.62 || Math.abs(x - piers[1]) < 0.62) {
-          if (pts.length > 1) G.burin(c, S, pts.slice(), 0.025, { taper: 0.15 });
+          if (pts.length > 1) burinD(c, S, pts.slice(), 0.025, { taper: 0.15 });
           pts.length = 0;
           continue;
         }
         pts.push([x, y + 0.06 * Math.sin(x * 5 + k)]);
       }
-      if (pts.length > 1) G.burin(c, S, pts, 0.025, { taper: 0.15 });
+      if (pts.length > 1) burinD(c, S, pts, 0.025, { taper: 0.15 });
     }
     // the riverbed
     ln([[-9.0, -6.2], [9.0, -6.2]], 0.04);
@@ -186,7 +186,7 @@ function drawBlueprint(page: GdPage) {
   });
   page.paint((c, S) => {
     // the colourist's blue: a flat azurite wash over the whole plate (a blue print)
-    G.washPath(c, S, G.rectPts(box.x0 + 0.1, box.y0 + 0.1, box.x1 - 0.1, box.y1 - 0.1), GD.azurite, { alpha: 0.42, stray: 0.12, seed: 91 });
+    G.washPath(c, S, G.rectPts(box.x0 + 0.1, box.y0 + 0.1, box.x1 - 0.1, box.y1 - 0.1), GD.azurite, { alpha: 0.88, stray: 0.12, seed: 91 });
   });
 }
 
@@ -247,7 +247,7 @@ function backDraw(c: CanvasRenderingContext2D, S: Scale) {
   G.outline(c, S, inner, 0.06);
   for (let k = 1; k < 5; k++) {
     const y = bot + k * 0.7;
-    G.burin(c, S, Array.from({ length: 31 }, (_, i) => {
+    burinD(c, S, Array.from({ length: 31 }, (_, i) => {
       const u = i / 30;
       return [-w / 2 + 0.2 + u * (w - 0.4), y + Math.sin(u * Math.PI) * 0.35] as C2;
     }), 0.03, { taper: 0.05 });
@@ -264,7 +264,7 @@ function backDraw(c: CanvasRenderingContext2D, S: Scale) {
     G.hatch(c, S, G.pathCm(S, post), { box: G.bboxOf(post), gap: 0.055, angle: Math.PI / 2, tone: (x) => 0.2 + 0.7 * clamp01((x - px + 0.32) / 0.64), cross: 0.7 });
     G.outline(c, S, post, 0.05);
     // the grain
-    for (let k = 0; k < 3; k++) G.burin(c, S, [[px - 0.15 + k * 0.12, wallTop], [px - 0.12 + k * 0.12, h / 2 - 3.6]], 0.015, { taper: 0.2 });
+    for (let k = 0; k < 3; k++) burinD(c, S, [[px - 0.15 + k * 0.12, wallTop], [px - 0.12 + k * 0.12, h / 2 - 3.6]], 0.015, { taper: 0.2 });
   }
   const roofY = h / 2 - 3.4;
   const roof: C2[] = [[-w / 2 - 0.3, roofY], [w / 2 + 0.3, roofY], [0.0, h / 2 - 0.1]];
@@ -278,7 +278,7 @@ function backDraw(c: CanvasRenderingContext2D, S: Scale) {
     const y = roofY + 0.2 + r * 0.45;
     const half = (w / 2 + 0.3) * (1 - (y - roofY) / (h / 2 - 0.1 - roofY));
     for (let x = -half + 0.25; x < half - 0.1; x += 0.55) {
-      G.burin(c, S, Array.from({ length: 9 }, (_, i) => {
+      burinD(c, S, Array.from({ length: 9 }, (_, i) => {
         const a = Math.PI * (i / 8);
         return [x + Math.cos(a) * -0.27 + 0.27 * 0, y - Math.sin(a) * 0.22] as C2;
       }), 0.03, { taper: 0.1 });
@@ -295,10 +295,10 @@ function backDraw(c: CanvasRenderingContext2D, S: Scale) {
   c.fill(G.pathCm(S, winch));
   c.restore();
   G.hatch(c, S, G.pathCm(S, winch), { box: G.bboxOf(winch), gap: 0.05, kind: 'bend', bend: 0, angle: 0, tone: (_x, y) => 0.15 + 0.7 * clamp01((wy + 0.3 - y) / 0.6), cross: 0.7 });
-  for (let k = 0; k < 9; k++) G.burin(c, S, [[-1.0 + k * 0.25, wy - 0.3], [-0.9 + k * 0.25, wy + 0.3]], 0.035, { taper: 0.05 });
+  for (let k = 0; k < 9; k++) burinD(c, S, [[-1.0 + k * 0.25, wy - 0.3], [-0.9 + k * 0.25, wy + 0.3]], 0.035, { taper: 0.05 });
   G.outline(c, S, winch, 0.05);
-  G.burin(c, S, [[w / 2 - 0.6, wy], [w / 2 + 0.5, wy], [w / 2 + 0.5, wy - 1.0], [w / 2 + 0.9, wy - 1.0]], 0.08, { taper: 0.02 });
-  G.burin(c, S, [[0.4, wy - 0.3], [0.38, wallTop + 0.4]], 0.06, { taper: 0.02 });
+  burinD(c, S, [[w / 2 - 0.6, wy], [w / 2 + 0.5, wy], [w / 2 + 0.5, wy - 1.0], [w / 2 + 0.9, wy - 1.0]], 0.08, { taper: 0.02 });
+  burinD(c, S, [[0.4, wy - 0.3], [0.38, wallTop + 0.4]], 0.06, { taper: 0.02 });
   const bucket: C2[] = [[-0.25, wallTop + 0.4], [1.05, wallTop + 0.4], [0.9, wallTop - 0.8], [-0.1, wallTop - 0.8]];
   c.save();
   c.globalCompositeOperation = 'source-over';
@@ -307,16 +307,29 @@ function backDraw(c: CanvasRenderingContext2D, S: Scale) {
   c.restore();
   G.hatch(c, S, G.pathCm(S, bucket), { box: G.bboxOf(bucket), gap: 0.05, angle: Math.PI / 2, tone: (x) => 0.3 + 0.5 * clamp01((x + 0.25) / 1.3), cross: 0.7 });
   G.outline(c, S, bucket, 0.05);
-  G.burin(c, S, [[-0.25, wallTop + 0.4], [0.4, wallTop + 1.0], [1.05, wallTop + 0.4]], 0.03, { taper: 0.1 });
+  burinD(c, S, [[-0.25, wallTop + 0.4], [0.4, wallTop + 1.0], [1.05, wallTop + 0.4]], 0.03, { taper: 0.1 });
 }
 function backCut(c: CanvasRenderingContext2D, S: Scale) {
   const { w, h } = WELL.back;
   const bot = -h / 2;
   const wallTop = bot + 3.4;
   const roofY = h / 2 - 3.4;
-  c.fill(G.pathCm(S, [[-w / 2 + 0.2, bot], [w / 2 - 0.2, bot], [w / 2 - 0.2, wallTop], [w / 2 - 0.55, wallTop], [w / 2 - 0.55, roofY], [w / 2 + 0.35, roofY], [0, h / 2 - 0.05], [-w / 2 - 0.35, roofY], [-w / 2 + 0.55, roofY], [-w / 2 + 0.55, wallTop], [-w / 2 + 0.2, wallTop]]));
-  // the crank sticks out
-  c.fill(G.pathCm(S, G.rectPts(w / 2 - 0.6, roofY - 2.2, w / 2 + 1.0, roofY - 0.8)));
+  const wy = roofY - 1.0;
+  // the far wall, the two posts, the roof, the winch and its crank, the rope and the bucket: the rest is open air
+  c.fill(G.pathCm(S, [[-w / 2 + 0.2, bot], [w / 2 - 0.2, bot], [w / 2 - 0.2, wallTop - 0.4], ...Array.from({ length: 31 }, (_, i) => {
+    const u = i / 30;
+    return [w / 2 - 0.2 - u * (w - 0.4), wallTop - 0.4 + Math.sin(u * Math.PI) * 0.4] as C2;
+  })]));
+  for (const sx of [-1, 1]) {
+    const px = sx * (w / 2 - 0.9);
+    c.fill(G.pathCm(S, G.rectPts(px - 0.34, wallTop - 0.6, px + 0.34, roofY + 0.1)));
+  }
+  c.fill(G.pathCm(S, [[-w / 2 - 0.35, roofY - 0.05], [w / 2 + 0.35, roofY - 0.05], [0, h / 2 - 0.05]]));
+  c.fill(G.pathCm(S, G.rectPts(-w / 2 + 0.95, wy - 0.33, w / 2 - 0.95, wy + 0.33)));
+  c.fill(G.pathCm(S, G.rectPts(w / 2 - 0.65, wy - 1.1, w / 2 + 0.98, wy + 0.1)));
+  c.fill(G.pathCm(S, G.rectPts(0.3, wallTop + 0.3, 0.48, wy)));
+  c.fill(G.pathCm(S, [[-0.3, wallTop + 0.45], [1.1, wallTop + 0.45], [0.95, wallTop - 0.85], [-0.15, wallTop - 0.85]]));
+  c.fill(G.pathCm(S, [[-0.3, wallTop + 0.4], [0.4, wallTop + 1.08], [1.1, wallTop + 0.4]]));
 }
 
 function drawWellPage(page: GdPage) {
@@ -330,7 +343,7 @@ function drawWellPage(page: GdPage) {
       const n = 3 + Math.floor(h1(k * 5.3) * 4);
       for (let i = 0; i < n; i++) {
         const a = Math.PI / 2 + (i / (n - 1) - 0.5) * 1.2;
-        G.burin(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.45, y + Math.sin(a) * 0.45]], 0.03, { taper: 0.3 });
+        burinD(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.45, y + Math.sin(a) * 0.45]], 0.03, { taper: 0.3 });
       }
     }
     // the shaft: a dark round hole, its far inner wall's courses just catching the light

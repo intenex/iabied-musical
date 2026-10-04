@@ -2,7 +2,7 @@ import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import * as G from '../../../heroes/gd-print.ts';
 import { GD } from '../palette.ts';
 import { D_ALCH } from '../copy.ts';
-import { Etch, faceTone, type C2 } from './d-engrave.ts';
+import { Etch, burinD, faceTone, type C2 } from './d-engrave.ts';
 import { h1, vnoise2 as vn } from './d-art.ts';
 
 /**
@@ -62,8 +62,8 @@ export function drawLab(book: GdBook, page: GdPage) {
     c.save();
     c.clip(e.path(win));
     for (let k = -14; k <= 14; k++) {
-      G.burin(c, S, [[k * 0.42 - 2.5, -1.2], [k * 0.42 + 2.5, 5.4]], 0.012, { taper: 0.02, ink: '#ff0000' });
-      G.burin(c, S, [[k * 0.42 + 2.5, -1.2], [k * 0.42 - 2.5, 5.4]], 0.012, { taper: 0.02, ink: '#ff0000' });
+      burinD(c, S, [[k * 0.42 - 2.5, -1.2], [k * 0.42 + 2.5, 5.4]], 0.012, { taper: 0.02, ink: '#ff0000' });
+      burinD(c, S, [[k * 0.42 + 2.5, -1.2], [k * 0.42 - 2.5, 5.4]], 0.012, { taper: 0.02, ink: '#ff0000' });
     }
     for (let i = 0; i < 9; i++) {
       const x = -1.6 + i * 0.4;
@@ -256,14 +256,14 @@ export function drawLab(book: GdBook, page: GdPage) {
         c.save();
         c.globalCompositeOperation = 'source-over';
         c.fillStyle = '#000';
-        G.burin(c, S, pts, 0.26, { taper: 0.01, ink: '#000' });
+        burinD(c, S, pts, 0.26, { taper: 0.01, ink: '#000' });
         c.restore();
       });
       e.burin(pts, 0.17, { taper: 0.01 });
       e.raw((c, S) => {
         c.save();
         c.globalCompositeOperation = 'source-over';
-        G.burin(c, S, pts.map(([x, y]) => [x, y + 0.045] as C2), 0.035, { taper: 0.05, ink: '#000' });
+        burinD(c, S, pts.map(([x, y]) => [x, y + 0.045] as C2), 0.035, { taper: 0.05, ink: '#000' });
         c.restore();
       });
     }
@@ -288,11 +288,11 @@ export function drawLab(book: GdBook, page: GdPage) {
       const base = Math.atan2(dy, dx) + Math.PI / 2;
       return base + 1.9 * (vn(x * 1.7, y * 1.7) - 0.5) + 1.2 * Math.sin(x * 5.3 + y * 4.1);
     };
-    for (let k = 0; k < 70; k++) {
+    for (let k = 0; k < 260; k++) {
       let x = -1.5 + 3.0 * h1(k * 1.37), y = -2.5 + 2.3 * h1(k * 2.71 + 5);
       if (!inBrain(x, y)) continue;
       const pts: C2[] = [[x, y]];
-      const len = 0.5 + 0.9 * h1(k * 3.9);
+      const len = 0.35 + 0.7 * h1(k * 3.9);
       for (let s = 0; s < len / 0.04; s++) {
         const a = field(x, y);
         x += Math.cos(a) * 0.04;
@@ -300,9 +300,9 @@ export function drawLab(book: GdBook, page: GdPage) {
         if (!inBrain(x, y)) break;
         pts.push([x, y]);
       }
-      if (pts.length > 4) G.burin(c, S, pts, 0.055, { taper: 0.3, ink: '#ff0000' });
+      if (pts.length > 4) burinD(c, S, pts, 0.045, { taper: 0.3, ink: '#ff0000' });
     }
-    G.burin(c, S, G.smooth([[-1.25, -2.15], [-0.4, -1.75], [0.5, -1.55], [1.15, -1.25]], false, 8) as C2[], 0.09, { taper: 0.25, ink: '#ff0000' });
+    burinD(c, S, G.smooth([[-1.25, -2.15], [-0.4, -1.75], [0.5, -1.55], [1.15, -1.25]], false, 8) as C2[], 0.09, { taper: 0.25, ink: '#ff0000' });
     // shade the underside: crossing short strokes
     G.hatch(c, S, e.path(brain), { box: G.bboxOf(brain), gap: 0.065, angle: 0.9, tone: (_x, y) => Math.max(0, (-1.5 - y) * 0.75), cross: 2, third: 2, ink: '#ff0000' });
     c.restore();
@@ -315,7 +315,7 @@ export function drawLab(book: GdBook, page: GdPage) {
     const branch = (x: number, y: number, ang: number, len: number, w: number, d: number) => {
       if (d > 5 || len < 0.07) return;
       const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-      G.burin(c, S, [[x, y], [(x + x2) / 2 + 0.03 * Math.sin(d * 3), (y + y2) / 2], [x2, y2]], w, { taper: 0.2, ink: '#ff0000' });
+      burinD(c, S, [[x, y], [(x + x2) / 2 + 0.03 * Math.sin(d * 3), (y + y2) / 2], [x2, y2]], w, { taper: 0.2, ink: '#ff0000' });
       branch(x2, y2, ang - 0.42 - 0.2 * h1(d * 7 + x * 3), len * 0.7, w * 0.72, d + 1);
       branch(x2, y2, ang + 0.4 + 0.2 * h1(d * 5 + y * 3), len * 0.68, w * 0.72, d + 1);
     };
@@ -364,9 +364,9 @@ export function drawLab(book: GdBook, page: GdPage) {
     // the computers' lamps: azurite (the machine blue as a period pigment), a little past the lines
     for (const s of [-1, 1]) {
       const x0 = Math.min(s * K.x0, s * K.x1), x1 = Math.max(s * K.x0, s * K.x1);
-      G.washPath(c, S, G.rectPts(x0 - 0.05, K.y0, x1 + 0.05, K.y1), GD.azurite, { alpha: 0.28, stray: 0.1, seed: 3 + s });
+      G.washPath(c, S, G.rectPts(x0 - 0.05, K.y0, x1 + 0.05, K.y1), GD.azurite, { alpha: 0.55, stray: 0.1, seed: 3 + s });
     }
-    G.washPath(c, S, G.ellipsePts(B.x, B.y, B.r, B.r, 60), GD.azurite, { alpha: 0.45, stray: 0.1, seed: 11 });
+    G.washPath(c, S, G.ellipsePts(B.x, B.y, B.r, B.r, 60), GD.azurite, { alpha: 0.6, stray: 0.1, seed: 11 });
     G.washPath(c, S, G.ellipsePts(0, -1.5, 1.5, 1.2, 40), '#7FA6D8', { alpha: 0.35, stray: 0.06, seed: 12 });
     // the window's morning, the fire, the floor's beam
     G.washPath(c, S, win, '#F2D9A2', { alpha: 0.55, stray: 0.08, seed: 13 });
@@ -424,7 +424,7 @@ function drawCrucibleFlap(c: CanvasRenderingContext2D, S: Scale, w: number, h: n
   for (let k = 0; k < 15; k++) {
     const y = -5.2 + k * 0.55 - oy;
     if (y < -h / 2 || y > h / 2) continue;
-    G.burin(c, S, [[-w / 2, y], [w / 2, y]], 0.035, { taper: 0.02, ink });
+    burinD(c, S, [[-w / 2, y], [w / 2, y]], 0.035, { taper: 0.02, ink });
   }
   // the furnace's rim and the top of its brickwork (matching the plate)
   const rimY = LAB.furnace.y1 - oy;
@@ -470,12 +470,12 @@ function drawCrucibleFlap(c: CanvasRenderingContext2D, S: Scale, w: number, h: n
     const a = Math.PI * (0.55 + (k / 9) * 1.2);
     const L = 1.4 + 0.6 * h1(k * 3.3);
     spokes.push([hub[0] + Math.cos(a) * L, hub[1] + Math.sin(a) * L]);
-    G.burin(c, S, [hub, spokes[k]], 0.012, { taper: 0.1, ink });
+    burinD(c, S, [hub, spokes[k]], 0.012, { taper: 0.1, ink });
   }
   for (let ring = 1; ring <= 8; ring++) {
     const f = ring / 9;
     const pts: C2[] = spokes.map(([x, y]) => [hub[0] + (x - hub[0]) * f, hub[1] + (y - hub[1]) * f - 0.04 * Math.sin(ring)] as C2);
-    G.burin(c, S, pts, 0.01, { taper: 0.05, ink });
+    burinD(c, S, pts, 0.01, { taper: 0.05, ink });
   }
   // GOLD on a label above the cup
   c.save();

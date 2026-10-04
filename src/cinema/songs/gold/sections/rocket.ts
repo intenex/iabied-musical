@@ -4,7 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
 import { bandLook } from '../../../heroes/gd-figures.ts';
 import { BOOK } from '../look.ts';
-import { getBridge, type Bridge } from './d-bridge.ts';
+import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
 import { aim, key, camAt, type CamKey } from './d-cam.ts';
 import { alchKeys } from './alch.ts';
 import { RK } from './rocket-art.ts';
@@ -36,8 +36,14 @@ import { RS, stampContact } from './rocket-spread.ts';
 // ---------------------------------------------------------------- tweakables (cm across the short side; deg; s)
 const APERTURE = 0.14;
 /** R1: the spread, low; the push to the porthole (size) after "children" */
-const R1_ELEV = 24;
+const R1_ELEV = 16;
+/** R1 the two-shot (mother and rocket): how far round to her side the camera swings (deg), and the framing */
+const TWO_AZ = -28;
+const TWO_SIZE = 30;
 const PORT_SIZE = 8.5;
+/** the push to the porthole lands this long after "rocket" (in "My children are on that rocket!") and takes this long */
+const PORT_LAND = 0.4;
+const PORT_MOVE = 0.75;
 /** figures: framing size and elevation, how high the target rides above the page */
 const FIG_SIZE = 14;
 const FIG_ELEV = 22;
@@ -47,7 +53,7 @@ const TABLE_ELEV = 58;
 const TABLE_SIZE = 13.5;
 const STAMP_SIZE = 11;
 /** R8 the whole rocket */
-const ALL_SIZE = 30;
+const ALL_SIZE = 25;
 const ALL_ELEV = 17;
 
 interface St {
@@ -63,11 +69,12 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   const porthole = { x: rocketH.x + RK.hull.x + RK.port.x, lift: RK.hull.y + rocketH.h / 2 + RK.port.y };
   const tb = RK.table.y1 - 0.35 - 1.55;
   const rowY = (i: number) => tb - i * RK.rowH - 1.0;
-  // R1 low across the spread as it opens, then in to the porthole
-  k.push(key(T.my + 0.15, 0.6, aim(book, 1, -11, -1, P ? 30 : 36, P, { elev: R1_ELEV, lift: 6, ap: APERTURE * 0.7 })));
-  k.push(key(T.children + 1.0, 0.85, aim(book, 1, porthole.x, rocketH.y, P ? PORT_SIZE * 0.85 : PORT_SIZE, P, { elev: 12, lift: porthole.lift, ap: APERTURE * 0.6 }), 0.01));
-  // "Tell me why it won't explode!": the mother
-  k.push(key(T.tell + 0.25, 0.55, aim(book, -1, RS.mother.x + 1.2, RS.mother.y, P ? 12 : FIG_SIZE, P, { elev: FIG_ELEV, lift: FIG_LIFT, az: 12, ap: APERTURE }), 0.012));
+  // R1 low from the mother's side: her (left page) and the rocket (right page) in one frame as the spread opens,
+  // then in to the porthole
+  k.push(key(T.my + 0.35, 0.75, aim(book, 1, P ? rocketH.x - 4 : -9.5, rocketH.y + 1.5, P ? 22 : TWO_SIZE, P, { elev: R1_ELEV, az: TWO_AZ, lift: 7.5, ap: APERTURE * 0.7 })));
+  k.push(key(T.rocket + PORT_LAND, PORT_MOVE, aim(book, 1, porthole.x, rocketH.y, P ? PORT_SIZE * 0.85 : PORT_SIZE, P, { elev: 12, lift: porthole.lift, ap: APERTURE * 0.6 }), 0.01));
+  // "Tell me why it won't explode!": a cut to the mother, pointing
+  k.push(key(T.tell, 0, aim(book, -1, RS.mother.x + 1.2, RS.mother.y, P ? 12 : FIG_SIZE, P, { elev: FIG_ELEV, lift: FIG_LIFT, az: 12, ap: APERTURE }), 0.02));
   // R2 the engineer at the rocket's foot
   k.push(key(T.relax + 0.2, 0.6, aim(book, 1, RS.engineer.x - 1.5, RS.engineer.y + 0.5, P ? 12 : FIG_SIZE + 1, P, { elev: FIG_ELEV, lift: FIG_LIFT + 0.5, az: -10, ap: APERTURE }), 0.012));
   // R3 the table, row by row
@@ -85,7 +92,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // R6 the note, as the fool's cap drops on it
   k.push(key(T.crazy - 0.15, 0.4, aim(book, -1, RS.expertsNote.x + RS.expertsNote.w / 2, RS.expertsNote.y - 1.2, P ? 10.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer folds down: behind him the AI maker
-  k.push(key(T.thats + 0.3, 0.6, aim(book, 1, RS.engineer.x - 0.5, RS.engineer.y + 0.8, P ? 12.5 : 15, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
+  k.push(key(T.thats + 0.3, 0.6, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone
   k.push(key(T.and + 0.35, 0.9, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 }), 0.012));
   return k;
@@ -109,6 +116,7 @@ const section: CinemaSection = {
     ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    gradeBridge(ctx.cin.grade);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -121,6 +129,8 @@ const section: CinemaSection = {
     if (onTable) return low;
     if (t < T.relax - 0.4 || (t >= T.rockets - 0.4 && t < T.cant - 0.4) || (t >= T.ten2 - 0.4 && t < T.only - 0.4)) {
       if (t >= T.ten2 - 0.4) return low;
+      // the two-shot: keep the scroll low under her, off the rocket's porthole
+      if (t < T.rocket + PORT_LAND - PORT_MOVE) return P ? low : { ...BOOK, place: 0.86, x: 0.36, align: 'center', width: 0.5 };
       return { ...BOOK, ...bandLook(ctx.cin, rocket.mother, { up: 0.04 }) };
     }
     if (t < T.thats - 0.4) {

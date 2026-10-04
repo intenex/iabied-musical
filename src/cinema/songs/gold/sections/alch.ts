@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
-import { getBridge, type Bridge } from './d-bridge.ts';
+import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
 import { aim, key, camAt, type CamKey } from './d-cam.ts';
 
 /**
@@ -39,15 +39,16 @@ const A2_PUSH_LEAD = 1.4;
 const A2_LAND = 0.15;
 const A2_SIZE = 14;
 /** S1 the stage wide, low (elevation), and how high above the page it aims (lift) */
-const STAGE_ELEV = 22;
-const STAGE_LIFT = 5.5;
-const STAGE_SIZE = 27;
+const STAGE_ELEV = 30;
+const STAGE_LIFT = 7.0;
+const STAGE_SIZE = 28;
 /** S2–S4 on each boss */
-const BOSS_SIZE = 16.5;
-const BOSS_ELEV = 18;
-const BOSS_LIFT = 6.5;
+const BOSS_SIZE = 15.5;
+const BOSS_ELEV = 25;
+const BOSS_LIFT = 8.0;
 /** S5 the emblem framing, and when the camera leaves the stage for it (after "AI") */
-const EMBLEM_SIZE = 21;
+const EMBLEM_SIZE = 22;
+const EMBLEM_Y = -2.4;
 const EMBLEM_AFTER = 0.55;
 /** W1/W2 */
 const WISH_SIZE = 32;
@@ -85,8 +86,8 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.s2 + 0.15, 0.6, bossAt(0), 0.01));
   k.push(key(T.s3 + 0.1, 0.5, bossAt(3.2), 0.01));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
-  k.push(key(T.s4 + 0.3, 0.5, aim(book, 1, 0, 3, P ? 15 : 19, P, { elev: 20, lift: 9.5, ap: APERTURE })));
-  k.push(key(T.ai + EMBLEM_AFTER + 0.85, 0.85, aim(book, -1, 0, 0.5, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
+  k.push(key(T.s4 + 0.3, 0.5, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE })));
+  k.push(key(T.ai + EMBLEM_AFTER + 0.85, 0.85, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
   // W0 the turn: pull back to the spread
   k.push(key(turns.wishes + 0.9, 0.9, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
   // W1 the blueprint beside the well
@@ -120,6 +121,7 @@ const section: CinemaSection = {
     ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    gradeBridge(ctx.cin.grade);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -134,7 +136,7 @@ const section: CinemaSection = {
         if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BLUE, place: P ? 0.83 : 0.86 } as LyricLook;
         const who = [0, 1, 2, 1][i];
         const m = ctx.cin.project(stage.bosses[who].world('mouth'));
-        return { ...BLUE, place: P ? 0.84 : 0.87, x: Math.min(0.72, Math.max(0.28, m.x / ctx.cin.W)), align: 'center' };
+        return { ...BLUE, place: P ? 0.84 : 0.87, x: P ? 0.5 : Math.min(0.66, Math.max(0.34, m.x / ctx.cin.W)), align: 'center' };
       }
     }
     return { ...BOOK, place: P ? 0.86 : 'low' };

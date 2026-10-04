@@ -8,7 +8,7 @@ import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
 import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, childrenDraw, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
-import type { C2 } from './d-engrave.ts';
+import { burinD, type C2 } from './d-engrave.ts';
 
 /**
  * ROCKET FOUR's spread (builder D, rocket R1–R8), built into the bridge's book (d-bridge.ts).
@@ -201,7 +201,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       const d = G.ellipsePts(0, 0, P.r * 1.02, P.r * 1.02, 36);
       G.hatch(c, S, G.pathCm(S, d), { box: G.bboxOf(d), gap: 0.045, kind: 'rings', center: [-0.2, 0.2], tone: (x, y) => 0.25 + 0.5 * clamp01(Math.hypot(x + 0.2, y - 0.2) / P.r), cross: 0.75 });
       G.outline(c, S, d, 0.05);
-      G.burin(c, S, [[P.r * 0.6, -0.25], [P.r * 0.6, 0.25]], 0.1, { taper: 0.1 });
+      burinD(c, S, [[P.r * 0.6, -0.25], [P.r * 0.6, 0.25]], 0.1, { taper: 0.1 });
     },
     paint: (c, S) => G.washPath(c, S, G.ellipsePts(0, 0, P.r, P.r, 30), GD.ochre, { alpha: 0.55, stray: 0.04, seed: 138 }),
     cut: (c, S) => c.fill(G.pathCm(S, G.ellipsePts(0, 0, P.r * 1.04, P.r * 1.04, 36))),
