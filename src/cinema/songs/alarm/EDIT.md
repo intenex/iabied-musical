@@ -281,10 +281,10 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 |---|---|
 | `sections/final.ts` | the final: grade (`GRADE`), fast-move shutter, lyric placement per shot (`LYRIC`) |
 | `sections/outro.ts` | the outro: grade, shutter (the drop, the glide's moves, the pastes), lyric placement |
-| `sections/e-stage.ts` | THE LIVE STAGE: placements (`CROONER`, `ROW`, `PARLOUR`, `EASEL_AT`, `QUARTET`, `SPOT_R`, `CURTAIN_Z`, `HEM_GAP`), light (`SPOT_GAIN`, `CART_SPOT_POWER`, `FIRE_ROOM`, `FIRE_LIGHT`, `SPOT_LEVEL`, `FOOT`, `HAZE`, `CART_SPOT`), the fire's arc (`FIRE.*` level keys, `FLAME_SCALE`), embers (`EMBERS`), the row's settle (`ROW_SETTLE`), the crooner's performance (`ARMS`, `KNOB`, `BOW`, `EXIT`), the cartouche's state (`cartState`: puffs, the hole opening and mending, the wink), the end card's paste (`END_PASTE`) |
-| `sections/e-cam.ts` | the shot list (`shotsFor`), leads (`CUT`), the glide (`GLIDE`: order, arrivals, move, fill), `HAZE_CLOSE` |
+| `sections/e-stage.ts` | THE LIVE STAGE: placements (`CROONER`, `ROW` = the five era gauges low at the footlights, `PARLOUR` = his barometer on a tall stand at his left hand, `EASEL_AT`, `QUARTET` = offset from A's `house.at.boxR`, `SPOT_R`, `CURTAIN_Z`, `HEM_GAP`), light (`SPOT_GAIN`, `CART_SPOT_POWER`, `FIRE_ROOM`, `FIRE_LIGHT`, `SPOT_LEVEL`, `FOOT`, `HAZE`, `CART_SPOT`), the fire (`FLARE_T` = the whoomph on his first "I", `FIRE.*` level keys for the tabs, proscenium edges, valance, stage floor, booth and hem, `SHEET` = al-fire sheet band / intensity / scorch, `FLAME_SCALE`), embers (`EMBERS`), the row's settle (`ROW_SETTLE`), the crooner's performance (`ARMS`, `KNOB` = reach, release, lean, the grip's approach and `proud`, `backOff`; `BOW`, `EXIT`), the cartouche's state (`cartState`: puffs, the hole opening and mending, the wink), the end card's paste (`END_PASTE`); the knob's contact QA (two boxes: dial and pendant) |
+| `sections/e-cam.ts` | the shot list (`shotsFor`), leads (`CUT`), the glide (`GLIDE`: order, arrivals, move, fill, `doilyLift` / `steamerLift` to see those two over the gauges and the easel), `HAZE_CLOSE` |
 | `sections/e-easel.ts` | THE ANNUNCIATOR EASEL: four showcards (act, A TEENY CHANCE, the numbers with bulbs, the tiny card), the flip (`EASEL.FLIP`, `BACK`, `LEAN`), the bulbs |
-| `sections/e-curtain.ts` | THE FIRE CURTAIN in 3D: base + panels + cartouche planes, the drop (`FC.FLY`, swing, ripple), the bills' placement |
+| `sections/e-curtain.ts` | THE FIRE CURTAIN in 3D: base + panels + cartouche planes, the drop (`FC.FLY`, swing, ripple), the bills' placement (`BAN_AT`, `SNIPE_AT`: low across the icebox so its face still winks) |
 | `sections/e-curtain-art.ts` | its painting: layout (`CURTAIN`: size, panel rects in metres, px per metre), the base (gilt frames, valance swags and tassels, header scroll, hem notice, craquelure, varnish), the five ads, `Cartouche` (FREON! arc, the icebox, the globe, THE OZONE LAYER and its hole, the wink) |
 | `sections/e-bill.ts` | `PasteBill` (unrolls from the top, wet paste drying), the prints: `BAN` notice, `SNIPE` (IT WORKED.), `END` playbill (size and placement `cx`, `cy`) |
 | `sections/e-screen.ts` | the burned screen (`BURN`: hole centre, radius, raggedness) |
@@ -295,7 +295,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 ### Shot table (aligned times; framings in `e-cam.ts`, events in `e-stage.ts` unless named)
 | time | shot | what happens | constants / copy |
 |---|---|---|---|
-| 173.98 → 174.03 | F0 spot | the follow-spot snaps on (a carbon-arc flutter); him on the apron, his head haloed by the burned screen's hole with fire beyond; the tabs and proscenium ablaze; push in | `SPOT_SNAP`, `SPOT_LEVEL`, `BURN`, `FIRE.*` |
+| 173.98 → 174.03 | F0 spot | the follow-spot snaps on (a carbon-arc flutter) on him in the dark house the bridge hands over, his head haloed by the burned screen's glowing hole; on "I" (174.40) the fire WHOOMPS up across the stage (tabs, valance, proscenium edges, the stage floor under the screen, through the hole); push in | `SPOT_SNAP`, `SPOT_LEVEL`, `BURN`, `FLARE_T`, `FIRE.*` |
 | 176.98 "(no, no)" | F1 box | the quartet pops up in the house-right box | `QUARTET`, `CUT.quartet` |
 | 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down: the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling | `KNOB`, `PARLOUR` |
 | 180.60 "(no, no)" | F3 box low | the quartet from below the box | |

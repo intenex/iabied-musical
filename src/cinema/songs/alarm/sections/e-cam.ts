@@ -151,7 +151,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const fov = P ? 44 : 30;
     const pair = (xa: number, xb: number) => {
       const w = Math.abs(xb - xa) + 0.75;
-      const d = P ? distForW(w, fov, aspect, 0.98) : Math.max(distForW(w, fov, aspect, 0.9), distFor(0.95, fov, 0.6));
+      const d = distForW(w, fov, aspect, P ? 0.98 : 0.94);
       const tgt = V((xa + xb) / 2, rowY + 0.02, rowZ);
       return { pos: tgt.clone().add(V(0, 0.08, d)), tgt };
     };
