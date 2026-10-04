@@ -382,7 +382,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const c = room.anchor('curses');
       const r2 = room.anchor('curseLamp2'), r3 = room.anchor('curseLamp3');
       const whole = frameAt(cin, c.clone().add(V(0.0, P ? 0.02 : -0.04, 0)), P ? 0.92 : 1.05, P ? 1.05 : 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, P ? 0.14 : 0.17);
-      const rows = frameAt(cin, V(c.x + (P ? 0.17 : 0.04), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.6 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
+      const rows = frameAt(cin, V(c.x + (P ? 0.17 : 0.08), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.6 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
       const k = minJerk(seg(t, T.l1End - 0.2, T.l2 + 0.9));
       const v = mixV(whole, rows, k);
       v.pos.addScaledVector(v.target.clone().sub(v.pos).normalize(), 0.05 * seg(t, T.start, T.l1End) + 0.04 * seg(t, T.l2 + 0.9, T.l4));
