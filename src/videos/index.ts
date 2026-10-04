@@ -20,4 +20,5 @@ export const VIDEOS: Record<string, () => Promise<VideoDef>> = {
   'try-3d': () => import('../cinema/songs/try/video.ts').then((m) => m.default as unknown as VideoDef),
   'pc-3d': () => import('../cinema/songs/pc/video.ts').then((m) => m.default as unknown as VideoDef),
   'gold-3d': () => import('../cinema/songs/gold/video.ts').then((m) => m.default as unknown as VideoDef),
+  'alarm-3d': () => import('../cinema/songs/alarm/video.ts').then((m) => m.default as unknown as VideoDef),
 };

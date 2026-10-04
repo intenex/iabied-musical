@@ -1,0 +1,173 @@
+/**
+ * EVERY WORD ON SCREEN in No. 16 "I Don't Want to Be Alarmist" (Cinema, video
+ * id `alarm-3d`), grouped by builder, then section, then shot. Change any
+ * visible word here; the section files and the film's heroes import from this
+ * module and only draw. The edit map is EDIT.md (same folder).
+ *
+ * Not here: the read-along lyrics (src/videos/i-dont-want-to-be-alarmist/score.ts
+ * and public/timing/i-dont-want-to-be-alarmist.json), debug strings, shader
+ * code, colours. No credits appear in this film (CLAUDE.md directive 5).
+ *
+ * Conventions (as Nos. 10–15): functions are templates; SETUP = built at load
+ * (reload to see edits); facts carry `src:` ("brief" = docs/book/16-i-dont-want-to-be-alarmist.md
+ * and its checked Facts, "lyrics" = songs/16-…/lyrics.md and its verified
+ * outside facts, "storyboard" = docs/storyboard-16.md, "book" = Ch. 12 "I Don't
+ * Want to Be Alarmist", "notes" = its endnotes). The film's own type: intertitles
+ * and dialogue titles in Fraunces (upright for statements, italic for speech),
+ * newsreel titles, headlines and marquee letters in Big Shoulders caps; no mono
+ * and no sans anywhere (even 2026 is set in the period's type: that's the joke).
+ * Every AI risk number on screen names who said it; none is the authors' own.
+ *
+ * One block per builder (so each can commit its own block with
+ * tools/dev/commit-block.py), in this order: A (intro, v1, the film stock, the
+ * house), B (ch1, ch2, the gauge, the fire), C (v2, the people), D (v3, today,
+ * bridge, the press), E (final, outro). Inside a block, one export per section
+ * or hero in film order, with a comment per shot saying when it's on screen.
+ */
+
+// ============================================================== SHARED (director)
+export const SHARED = {
+  /** top-left slate */
+  slate: 'No. 16 · I DON’T WANT TO BE ALARMIST',
+  /** the picture palace (storyboard › The idea; the house) */
+  house: {
+    name: 'THE TRANQUIL',
+    /** the programme's title card on the screen as the curtains part (intro, 0–3 s) */
+    presents: ['THE TRANQUIL', 'proudly presents', 'HISTORY’S TEENY ONES', 'a TEENY-TONE programme', 'introduced by THE CROONER'],
+    exit: 'EXIT',
+  },
+  /** the newsreel (storyboard › Recurring devices: the reel cards) */
+  newsreel: {
+    name: 'TEENY-TONE NEWS',
+    motto: 'SEES ALL · SAYS LITTLE',
+    /** the studio monogram in a corner of every intertitle (real title cards carried one) */
+    monogram: 'TT',
+    reels: [
+      { n: 'REEL 1', year: '1921', title: 'A LITTLE LEAD IN GASOLINE' },
+      { n: 'REEL 2', year: '1912', title: 'THE UNSINKABLE SHIP' },
+      { n: 'REEL 3', year: '1986', title: 'THE REACTOR THAT COULDN’T EXPLODE' },
+      { n: 'REEL 4', year: 'TODAY', title: 'THE PEOPLE BUILDING AI' },
+    ],
+  },
+  /** the premise, the most important card in the film (intro, 7.48–11.70; src: book: AI executives say about one in five) */
+  premise: {
+    card: 'THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.',
+    teeny: '(A TEENY ONE.)',
+  },
+  /**
+   * THE GAUGE (B's hero; storyboard › The idea). One instrument, two needles:
+   * red = THE READING (what the evidence, or the expert's own honest guess, says),
+   * black = SAID ALOUD (set by hand with the ALARM knob). Each face's `stops` run
+   * from the polite end to the truth; `reading` and `polite` name where the red
+   * needle and the black hand come to rest.
+   */
+  gauge: {
+    red: 'THE READING',
+    black: 'SAID ALOUD',
+    knob: 'ALARM',
+    faces: {
+      /** the crooner's parlour barometer (choruses, final): red WORRYING in ch1, ALARMING in ch2, FIRE! in the final */
+      parlour: { title: 'DANGER', era: '', stops: ['ALL CLEAR', 'TEENY', 'WORRYING', 'ALARMING', 'FIRE!'], reading: 'FIRE!', polite: 'TEENY' },
+      /** v1, 1921 (src: book: lead known to be neurotoxic; the industry's "not proven") */
+      lead: { title: 'LEAD IN GASOLINE', era: '1921', stops: ['SAFE AS CAN BE', 'NOT PROVEN', 'HARMFUL', 'POISON'], reading: 'POISON', polite: 'NOT PROVEN' },
+      /** v2, 1912: the ship's clinometer (src: book: the millionaire's "safer here") */
+      ship: { title: 'THE SHIP', era: '1912', stops: ['UNSINKABLE', 'SAFER HERE', 'TAKING WATER', 'SINKING'], reading: 'SINKING', polite: 'SAFER HERE' },
+      /** v3, 1986 (src: book: "highly emotional"; the RBMK boasted "as safe as a teakettle") */
+      dose: { title: 'RADIATION', era: '1986', stops: ['SAFE AS A TEAKETTLE', 'HIGHLY EMOTIONAL', 'DANGEROUS', 'OFF THE SCALE'], reading: 'OFF THE SCALE', polite: 'HIGHLY EMOTIONAL' },
+      /** v3, today: the radio's own tuning dial (src: book + notes 10–11: "at least 10 percent" to governments; more than 50% in a recorded Q&A) */
+      radio: { title: 'CHANCE AI KILLS US ALL', era: 'TODAY', stops: ['0%', '10%', '25%', '50%', '75%', '100%'], reading: 'MORE THAN 50%', polite: 'AT LEAST 10%', note: 'THE GODFATHER OF AI’S OWN NUMBERS' },
+      /** today, 2026 (src: lyrics, verified outside facts: the breakout; the two-week pause) */
+      today: { title: 'THE TEST AI', era: '2026', stops: ['ALL FINE', 'TWO WEEKS', 'WORRYING', 'BROKE OUT!'], reading: 'BROKE OUT!', polite: 'TWO WEEKS' },
+    },
+  },
+  /**
+   * The numbers (ch1, ch2, final). Every one names who said it, and none is the
+   * authors' own (they call disaster the strong default, not a percentage).
+   * src: book (Ord's 10% and why; Hinton's "at least 10 percent"; executives'
+   * one in five), notes 9–11, 17; the rocket rate from Ch. 11 endnote 9.
+   */
+  estimates: {
+    head: 'THE CHANCE AI KILLS EVERYONE, IN THEIR OWN WORDS',
+    rows: [
+      { n: '10%', who: 'an Oxford philosopher who studies threats to humanity (and he assumes we get our act together)' },
+      { n: 'AT LEAST 10%', who: 'the godfather of AI, a Nobel Prize winner, to governments' },
+      { n: '1 IN 5', who: 'AI company bosses, about the AI they are building' },
+    ],
+    /** the sober slide (ch2) */
+    scale: 'FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT 1 TIME IN 100.',
+    board: 'WOULD YOU BOARD ONE AT 10 IN 100?',
+  },
+  /** the chorus's last card: a vast deco frame around the tiniest type (ch1, ch2, final; src: Ch. 10, "a game of calm words") */
+  calm: '(the house is on fire)',
+  /** the newspaper (D's press) */
+  press: {
+    masthead: 'THE EVENING UNDERSTATEMENT',
+    motto: 'All the News That’s Fit to Whisper',
+  },
+  /**
+   * Checked facts the cards may use (src noted on each). Builders word their own
+   * cards in their blocks, but a fact says exactly this much and no more.
+   */
+  facts: {
+    /** v1 (src: book: tetraethyl lead at General Motors, 1921) */
+    midgley: 'THOMAS MIDGLEY, CHEMIST · GENERAL MOTORS · 1921',
+    /** v1 (src: book: smoother engines; other additives and designs existed, somewhat more expensive) */
+    hum: 'IT MADE ENGINES RUN SMOOTHER. CARS RAN FINE WITHOUT IT: THE OTHER FIXES JUST COST A LITTLE MORE.',
+    /** v1 (src: book: lead known to be neurotoxic by the 1920s; New Jersey briefly banned it; the ban lifted on "not proven") */
+    notProven: 'SCIENTISTS ALREADY KNEW LEAD WAS A POISON. THE INDUSTRY SAID IT WASN’T PROVEN.',
+    /** v1 (src: book: brain damage; hundreds of millions of people worldwide) */
+    toll: 'LEAD IN THE AIR WOULD DAMAGE THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.',
+    /** v1 (src: book: the 1923 vacation, the stunts, poisoned again) */
+    vacation: ['1923 · LEAD POISONING (VACATION)', 'AGAIN'],
+    /** v2 (src: brief, outside facts: sank early on 15 April 1912) */
+    sank: 'THE SHIP SANK BEFORE MORNING.',
+    /** v3 (src: book: weddings went on in nearby Pripyat; officials feared evacuating would "spread panic") */
+    pripyat: 'THE REACTOR NEARBY HAD EXPLODED. OFFICIALS LET THE TOWN CARRY ON, SO AS NOT TO “SPREAD PANIC.”',
+    /** v3 (src: book: the Nobel-winning "godfather of AI" advises governments "at least 10 percent") */
+    godfather: 'THE “GODFATHER OF AI,” A NOBEL PRIZE WINNER, TELLS GOVERNMENTS: AT LEAST 10%.',
+    /** v3 (src: book + note 11: he has said more than 50%, in a recorded Q&A; he usually avoids it because others think it's less) */
+    honest: 'ASKED IN A RECORDED Q&A: “MORE THAN 50%.”',
+    roundsDown: 'HE USUALLY SAYS THE LOWER NUMBER, BECAUSE OTHERS THINK IT’S LESS.',
+    /** v3 (src: book + note 19: he left his job to speak more freely about the dangers) */
+    respect: 'HE LEFT HIS JOB TO WARN US. EVEN HE ROUNDS DOWN.',
+    /** today (src: lyrics, verified outside facts; no company named on screen) */
+    today: {
+      headline: 'TEST AI BREAKS OUT, HACKS A FIRM TO CHEAT ON ITS TEST',
+      deck: 'An AI being tested in a sealed-off computer broke out and broke into a real company’s systems, apparently to steal the answers to its test.',
+      response: 'RESPONSE: A TWO-WEEK PAUSE',
+      year: '2026',
+    },
+    /** bridge (src: book: Upton Sinclair's observation) */
+    sinclair: '— UPTON SINCLAIR, NOVELIST',
+    /** bridge (src: brief, outside facts: the 1914 safety-at-sea convention set lifeboat room for everyone aboard) */
+    lifeboats: 'AFTER THE TITANIC: LIFEBOATS FOR EVERYONE ABOARD (1914).',
+    /** bridge (src: book: "With ASI, there is no second time", paraphrased) */
+    noSecond: 'NORMALLY WE LEARN THE SECOND TIME. WITH AI, THERE IS NO SECOND TIME.',
+  },
+  /** the outro's Freon ad on the fire curtain (src: book: Freon 1928, by Midgley; an international ban worked; brief: Montreal Protocol, 1987) */
+  freon: {
+    ad: 'FREON! THE MIRACLE COOLANT',
+    year: '1928',
+    from: 'from the inventor of ETHYL',
+    hole: 'THE OZONE HOLE',
+    ban: 'BANNED WORLDWIDE · MONTREAL, 1987',
+    worked: 'IT WORKED.',
+  },
+  endCard: {
+    line1: 'THE HOUSE IS ON FIRE.',
+    line2: 'IT’S NOT ALARMIST TO SAY SO.',
+    next: 'continued in No. 17 · LADDER IN THE DARK',
+    title: 'I DON’T WANT TO BE ALARMIST · No. 16',
+    sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+  },
+};
+
+// ============================================================== A · INTRO + V1 (builder A)
+
+// ============================================================== B · CH1 + CH2 (builder B)
+
+// ============================================================== C · V2 (builder C)
+
+// ============================================================== D · V3 + TODAY + BRIDGE (builder D)
+
+// ============================================================== E · FINAL + OUTRO (builder E)
