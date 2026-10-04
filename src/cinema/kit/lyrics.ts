@@ -54,7 +54,18 @@ export interface LyricLook {
    * Placement stays the shot's.
    */
   voices?: Partial<Record<Voice, Pick<LyricLook, 'font' | 'theme' | 'scale'>>>;
+  /**
+   * a line that arrives while an older one is still on screen waits CLEAR_FIRST
+   * seconds before it draws, so the older line has risen out of its way first
+   * (it still starts rising when the new window opens). For a short line sung
+   * right before the next (No. 14's "Safe." / "Gone."), where the two would
+   * otherwise cross. Opt-in; off by default.
+   */
+  clearFirst?: boolean;
 }
+
+/** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
+export const CLEAR_FIRST = 0.2;
 
 interface Palette {
   /** fill at the sweep edge */
@@ -265,6 +276,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     all2[j].off = push;
     push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
   }
+  // clearFirst: the older line started rising at the newer one's window (above);
+  // the newer one draws only once that rise is nearly done, so they never cross
+  if (look.clearFirst) for (let j = 1; j < all2.length; j++) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
   const drawn = all2.filter(({ l }) => !only || only(l));
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
