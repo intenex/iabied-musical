@@ -131,6 +131,7 @@ const section: CinemaSection = {
         break;
       }
       case 'tea': {
+        tea.layout(P);
         tea.update(t);
         const card0 = tea.card.group.getWorldPosition(new THREE.Vector3());
         const gauge0 = tea.gauge.group.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0, tea.gauge.size.d));

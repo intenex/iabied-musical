@@ -30,12 +30,17 @@ export const DESK_AT = new THREE.Vector3(-600, 0, 0);
 /** the desk top's height (m) */
 const TOP = 0.76;
 /** where the report lies (desk-local, on the top) and the stamp lands on it */
-const REPORT_AT = new THREE.Vector3(0.16, TOP + 0.004, -0.04);
-const STAMP_ON = new THREE.Vector3(0.16, TOP + 0.006, 0.0075);
+/** per aspect: 16:9 sets the gauge and the report side by side; 9:16 stacks the gauge behind the report */
+const LAYOUT = {
+  land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.04), gauge: new THREE.Vector3(-0.2, 0, -0.2) },
+  port: { report: new THREE.Vector3(0.03, TOP + 0.004, 0.02), gauge: new THREE.Vector3(-0.03, 0, -0.3) },
+};
+let REPORT_AT = LAYOUT.land.report.clone();
+let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
-  port: { pos: new THREE.Vector3(0.0, 1.62, 0.7), look: new THREE.Vector3(-0.02, 0.84, -0.12), fov: 52, push: 0.05 },
+  port: { pos: new THREE.Vector3(0.02, 1.5, 0.72), look: new THREE.Vector3(0.0, 0.88, -0.14), fov: 50, push: 0.05 },
 };
 
 export class Desk {
@@ -146,6 +151,16 @@ export class Desk {
   }
 
   /** pose for a sub-frame. pinAt "radiation" · stampAt "emotional" · sweepAt "Brushed" · sweepEnd "aside" end */
+  /** place the props for the frame's aspect (call before update) */
+  layout(portrait: boolean) {
+    const L = portrait ? LAYOUT.port : LAYOUT.land;
+    REPORT_AT = L.report.clone();
+    STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
+    const s = this.gauge.size;
+    this.gauge.group.position.set(L.gauge.x, TOP + s.h / 2 + 0.01, L.gauge.z - s.d);
+    this.order.group.position.set(REPORT_AT.x + 0.02, TOP + 0.002, REPORT_AT.z - 0.02);
+  }
+
   update(t: number, frameT: number, T: { pinAt: number; stampAt: number; sweepAt: number; sweepEnd: number }) {
     const g = this.group;
     const L = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(g.matrixWorld);
@@ -171,7 +186,7 @@ export class Desk {
     this.report.group.position.set(REPORT_AT.x - sw * 1.1, REPORT_AT.y + 0.003 + sw * 0.02, REPORT_AT.z + sw * 0.25);
     this.report.group.visible = sw < 0.98;
     // the official's right hand: grips the stamp's handle, then sweeps flat across the desk behind the report's edge
-    const offPos = new THREE.Vector3(0.62, 0, -0.5);
+    const offPos = new THREE.Vector3(0.62 + (REPORT_AT.x < 0.1 ? 0.18 : 0), 0, -0.5);
     const grip = this.stamp.position.clone().add(new THREE.Vector3(0, 0.1, 0)).applyMatrix4(g.matrixWorld);
     const edge = new THREE.Vector3(REPORT_AT.x - sw * 1.1 + 0.115, TOP + 0.03, REPORT_AT.z + sw * 0.25 - 0.02).applyMatrix4(g.matrixWorld);
     const stampW = clamp01(seg(t, tS - 1.3, tS - 0.9)) * (1 - clamp01(seg(t, tS + 0.55, tS + 0.95)));

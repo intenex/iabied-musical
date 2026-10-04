@@ -296,6 +296,8 @@ export class Tea {
   card!: PrintedCard;
   ribbon: Ribbon;
   private T = { sweet: 0 };
+  /** a lacquered box the gauge stands on in 9:16 (raised behind the card) */
+  private gaugeStand: THREE.Mesh;
 
   constructor(private cin: Cinema) {
     const g = this.group;
@@ -344,6 +346,8 @@ export class Tea {
     rimL.target.position.set(0.1, 0.85, 0);
     g.add(rimL, rimL.target);
     this.ribbon = new Ribbon(cin);
+    this.gaugeStand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.16), silverMat(cin, 0.12, { rough: 0.3, clearcoat: 0.7, env: 0.08 }));
+    g.add(this.gaugeStand);
     this.ready = this.build();
   }
 
@@ -375,6 +379,20 @@ export class Tea {
     g.set('black', -1, 'ALL FINE');
     g.knob(T.two - 0.25, T.weeks + 0.1, 'TWO WEEKS', { lag: 0.08, over: 0.03 });
     this.T.sweet = T.sweet;
+  }
+
+  /** 16:9: the gauge and the card side by side; 9:16: the gauge behind and above the card */
+  layout(portrait: boolean) {
+    const s = this.gauge.size;
+    if (portrait) {
+      this.gauge.group.position.set(-0.05, 0.72 + s.h / 2 + 0.12, -0.3 - s.d / 2);
+      this.gauge.group.rotation.y = 0.05;
+    } else {
+      this.gauge.group.position.set(-0.24, 0.72 + s.h / 2, -0.12 - s.d / 2);
+      this.gauge.group.rotation.y = 0.22;
+    }
+    this.gaugeStand.visible = portrait;
+    this.gaugeStand.position.set(-0.05, 0.72 + 0.06, -0.3 - s.d / 2);
   }
 
   update(t: number) {

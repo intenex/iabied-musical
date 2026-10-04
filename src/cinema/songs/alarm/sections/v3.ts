@@ -174,6 +174,7 @@ const section: CinemaSection = {
         const jolt = springKick(t, T.emotional, 9, 0.3) * 0.004;
         pos.y += jolt;
         cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(at), aperture: 0.004 });
+        desk.layout(cin.portrait);
         desk.update(t, sub.frameT, { pinAt: T.radiation, stampAt: T.emotional, sweepAt: T.brushed, sweepEnd: T.asideEnd });
         look.tint = TINT.desk;
         look.cueAt = T.asideEnd + REEL4_AFTER_ASIDE;

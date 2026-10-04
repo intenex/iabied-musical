@@ -90,9 +90,9 @@ function drawCartoon(t: number, portrait: boolean) {
   // ---- TITLE
   if (t < T.its - 0.1) {
     const k = clamp01((t - T.bridgeOn) / 0.9);
-    c.text(B.title[0], { x: -1.1, y: 0.15, w: 2.2, h: 0.5 }, { id: `${id}/title`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: true, alpha: Math.min(1, k * 2.5), maxLines: portrait ? 2 : 1, tracking: 0.06 });
-    c.text(B.title[1], { x: -0.9, y: -0.15, w: 1.8, h: 0.2 }, { id: `${id}/title2`, family: 'Fraunces', weight: 500, italic: true, alpha: clamp01(k * 2.5 - 0.6) });
-    c.stroke([{ pts: [[-0.75, 0.08], [-0.2, 0.06], [0.3, 0.09], [0.75, 0.07]] }], { draw: clamp01(k * 2 - 0.3) });
+    c.text(B.title[0], { x: portrait ? -0.92 : -1.1, y: 0.0, w: portrait ? 1.84 : 2.2, h: portrait ? 0.62 : 0.5 }, { id: `${id}/title`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: true, alpha: Math.min(1, k * 2.5), maxLines: portrait ? 2 : 1, tracking: 0.06 });
+    c.text(B.title[1], { x: -0.85, y: -0.32, w: 1.7, h: 0.2 }, { id: `${id}/title2`, family: 'Fraunces', weight: 500, italic: true, alpha: clamp01(k * 2.5 - 0.6) });
+    c.stroke([{ pts: [[-0.75, -0.06], [-0.2, -0.08], [0.3, -0.05], [0.75, -0.07]] }], { draw: clamp01(k * 2 - 0.3) });
     return;
   }
   // ---- the scene's beats
@@ -180,11 +180,11 @@ function drawCartoon(t: number, portrait: boolean) {
   if (t >= T.we8 - TO_SEA) {
     const waves = sea(seaY, E.x0 - 0.1, E.x1 + 0.1, t * 0.6);
     const sinkK = minJerk(seg(t, T.sinking, T.sinking + SINK));
-    const titanic = liner(portrait ? 0.0 : -0.15, seaY - sinkK * 0.5, portrait ? 0.62 : 0.8, -sinkK * 0.32);
+    const titanic = liner(portrait ? 0.0 : -0.15, seaY - sinkK * 0.5, portrait ? 0.6 : 0.8, -sinkK * 0.32);
     const seaK = toSea;
     const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
     const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
-    const shipS = portrait ? 0.62 : 0.8;
+    const shipS = portrait ? 0.6 : 0.8;
     const drift = (t - T.build) * 0.02;
     const shipX = lerp(E.x0 - 1.0, portrait ? 0.0 : 0.05, sail) + Math.max(0, drift) * (1 - toOne);
     const second = liner(shipX, seaY, shipS);
@@ -205,13 +205,13 @@ function drawCartoon(t: number, portrait: boolean) {
       const boats: Stroke[] = [];
       for (let i = 0; i < 16; i++) {
         const k = seg(t, T.lifeboats + i * POP, T.lifeboats + i * POP + 0.18) * (1 - toOne);
-        const x = shipX + (-0.42 + i * 0.056) * (shipS / 0.8) * 1.0;
-        boats.push(...lifeboat(x, seaY + 0.305 * shipS, k, shipS / 0.8));
+        const x = shipX + (-0.46 + i * 0.056) * shipS;
+        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 0.55));
       }
       c.stroke(boats, { seed: 9 });
       // the AI on her bow, drawn on on "AI"
       const ai = clamp01((t - T.aiS) / 0.3);
-      if (ai > 0) c.text(B.ai, { x: shipX + 0.47 * shipS, y: seaY + 0.05 * shipS, w: 0.24 * shipS, h: 0.14 * shipS }, { id: `${id}/ai`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: false, alpha: ai });
+      if (ai > 0) c.text(B.ai, { x: shipX + 0.5 * shipS, y: seaY + 0.03 * shipS, w: 0.2 * shipS, h: 0.1 * shipS }, { id: `${id}/ai`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: false, alpha: ai });
     }
     // the 1914 caption
     const cap = seg(t, T.lifeboats + CAPTION_AFTER, T.lifeboats + CAPTION_AFTER + 0.3) * (1 - seg(t, T.but9 - 0.4, T.but9 - 0.1));
@@ -219,7 +219,7 @@ function drawCartoon(t: number, portrait: boolean) {
   }
   // the Sinclair credit
   const sin = seg(t, T.salary + SINCLAIR_AFTER, T.salary + SINCLAIR_AFTER + 0.3) * (1 - seg(t, T.and6 - 0.3, T.and6));
-  if (sin > 0) c.text(SHARED.facts.sinclair, { x: -1.1, y: portrait ? 0.95 : 0.78, w: 2.2, h: portrait ? 0.16 : 0.14 }, { id: `${id}/sinclair`, family: 'Fraunces', weight: 500, italic: true, alpha: sin });
+  if (sin > 0) c.text(SHARED.facts.sinclair, { x: portrait ? -0.95 : -1.1, y: portrait ? 0.95 : 0.78, w: portrait ? 1.9 : 2.2, h: portrait ? 0.16 : 0.14 }, { id: `${id}/sinclair`, family: 'Fraunces', weight: 500, italic: true, alpha: sin });
 }
 
 const section: CinemaSection = {

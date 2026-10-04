@@ -326,21 +326,26 @@ export function sea(y: number, x0: number, x1: number, phase = 0): Stroke[] {
  */
 export function liner(cx: number, cy: number, s = 1, r = 0, funnels = 4): Stroke[] {
   const S: Stroke[] = [];
-  // the hull: a long low shape, a raked bow (right) and a counter stern (left)
-  S.push(curve([[-0.78, 0.2], [-0.82, 0.08], [-0.76, 0.0], [0.7, 0.0], [0.8, 0.12], [0.84, 0.24]], 8));
-  S.push(line([-0.78, 0.2], [0.84, 0.24]));
-  // the superstructure and the boat deck
-  S.push(line([-0.5, 0.21], [-0.5, 0.29], [0.48, 0.3], [0.48, 0.225]));
-  // portholes
-  for (let i = 0; i < 16; i++) S.push(circle(-0.66 + i * 0.088, 0.1, 0.011, 6));
-  // the funnels (raked aft), each with a band at the top
+  // the hull: the sheer line sweeps down amidships and up to a near-upright bow (right) and a round counter stern
+  S.push(curve([[-0.72, 0.0], [-0.79, 0.03], [-0.84, 0.085], [-0.8, 0.13], [-0.4, 0.118], [0.0, 0.112], [0.4, 0.122], [0.82, 0.15], [0.79, 0.07], [0.76, 0.0]], 6));
+  S.push(line([-0.72, 0.0], [0.76, 0.0]));
+  // the boot-topping stripe and a row of portholes
+  S.push(line([-0.76, 0.028], [0.77, 0.028]));
+  for (let i = 0; i < 22; i++) S.push(circle(-0.68 + i * 0.066, 0.075, 0.007, 6));
+  // the superstructure: a long low band (promenade and boat decks), the bridge forward
+  S.push(line([-0.52, 0.117], [-0.52, 0.2], [0.4, 0.2], [0.4, 0.12]));
+  S.push(line([-0.5, 0.158], [0.38, 0.158]));
+  S.push(line([0.36, 0.2], [0.36, 0.232], [0.46, 0.232], [0.46, 0.124]));
+  // the funnels: raked aft, a black band at each top
   for (let i = 0; i < funnels; i++) {
-    const fx = -0.3 + i * 0.22;
-    S.push(line([fx, 0.3], [fx - 0.03, 0.56], [fx + 0.07, 0.56], [fx + 0.1, 0.3]));
-    S.push(line([fx - 0.026, 0.5], [fx + 0.074, 0.5]));
+    const fx = -0.3 + i * (0.56 / Math.max(1, funnels - 1)) * (funnels > 1 ? 1 : 0);
+    S.push(line([fx - 0.026, 0.2], [fx - 0.046, 0.37], [fx + 0.016, 0.37], [fx + 0.034, 0.2]));
+    S.push(line([fx - 0.043, 0.345], [fx + 0.019, 0.345]));
   }
-  // masts and the wire between
-  S.push(line([-0.62, 0.21], [-0.66, 0.74]), line([0.62, 0.23], [0.6, 0.72]), line([-0.66, 0.74], [0.6, 0.72]));
+  // masts, the wire between them, the forestay and backstay
+  S.push(line([0.6, 0.138], [0.585, 0.5]), line([-0.62, 0.122], [-0.635, 0.48]));
+  S.push(line([-0.635, 0.48], [0.585, 0.5]));
+  S.push(line([0.585, 0.5], [0.81, 0.15]), line([-0.635, 0.48], [-0.81, 0.13]));
   return xf(S, { x: cx, y: cy, s, r });
 }
 /** a lifeboat hanging at the boat deck (a small hull under two davits) at deck x, appearing with pop k (0..1+) */
@@ -397,7 +402,7 @@ export class Cartoon {
     c.fillRect(0, 0, W, H);
     const portrait = H > W;
     if (portrait) {
-      this.S = (W * 0.94) / 2.4;
+      this.S = (W * 0.94) / 2.0;
       this.cx = W / 2;
       this.cy = H * 0.44;
     } else {
