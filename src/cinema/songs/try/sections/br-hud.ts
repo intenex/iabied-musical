@@ -97,7 +97,7 @@ export function curseCard(cin: Cinema, head: string, items: string[], shown: num
 }
 
 /** a single printed caption panel (centred at x, y as fractions of the frame) */
-export function printCaption(cin: Cinema, text: string, o: { id: string; x?: number; y?: number; w?: number; a?: number; size?: number }) {
+export function printCaption(cin: Cinema, text: string, o: { id: string; x?: number; y?: number; w?: number; a?: number; size?: number; lines?: number }) {
   const a = o.a ?? 1;
   if (a <= 0.001) return null;
   const c = cin.hud;
@@ -106,7 +106,7 @@ export function printCaption(cin: Cinema, text: string, o: { id: string; x?: num
   const w = (o.w ?? (port ? 0.88 : 0.46)) * W;
   const size = o.size ?? (port ? 36 : 30);
   const pad = 30;
-  const r0 = fitText(c, text, { x: 0, y: 0, w: w - pad * 2, h: size * 6 }, { id: o.id, family: 'Fraunces', weight: 600, maxSize: size, minSize: size * 0.6, align: 'center', valign: 'top', lineHeight: 1.15, maxLines: port ? 5 : 3, padding: 1 });
+  const r0 = fitText(c, text, { x: 0, y: 0, w: w - pad * 2, h: size * 6 }, { id: o.id, family: 'Fraunces', weight: 600, maxSize: size, minSize: size * 0.6, align: 'center', valign: 'top', lineHeight: 1.15, maxLines: o.lines ?? (port ? 5 : 3), padding: 1 });
   const h = r0.lines.length * r0.size * 1.15 + pad * 2;
   const cx = (o.x ?? 0.5) * W, cy = (o.y ?? 0.15) * H;
   const x = cx - w / 2, y = cy - h / 2;

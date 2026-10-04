@@ -67,9 +67,9 @@ const REWIND_PAGES = 8;
 const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
 /** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
 const F4_CAM = { l: { lag: 0.1, off: V(-0.06, 0.1, 0.3), ahead: V(0.12, -0.02, -0.12), fov: 40 }, p: { lag: 0.1, off: V(-0.04, 0.09, 0.36), ahead: V(0.08, 0.0, -0.1), fov: 58 } };
-/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES), then cranes
- *  down behind the AI by "counts" */
-const F4_WIDE = { l: { pos: V(-0.82, 0.38, 1.6), tgt: V(-0.72, -0.02, 0.5), fov: 42 }, p: { pos: V(-0.8, 0.55, 1.85), tgt: V(-0.75, -0.04, 0.58), fov: 58 } };
+/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES) with THE GAP
+ *  and its post in the right third, then cranes down behind the AI by "counts" */
+const F4_WIDE = { l: { pos: V(-0.6, 0.4, 1.62), tgt: V(-0.48, -0.02, 0.5), fov: 42 }, p: { pos: V(-0.52, 0.78, 2.3), tgt: V(-0.44, -0.04, 0.6), fov: 60 } };
 /** F5: the right counter and the hook in front of it */
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
@@ -402,6 +402,8 @@ const section: CinemaSection = {
     const shot = s ? shotAt(s.T, t) : 'P';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
     if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl };
+    // the crossing is lit low and goes dark past the line: the words print light
+    if (shot === 'F4') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
   },
 

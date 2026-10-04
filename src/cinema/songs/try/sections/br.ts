@@ -213,7 +213,7 @@ const section: CinemaSection = {
     }
     if (shot === 'S5') {
       const a = smooth(seg(t, T.alchemists + 0.1, T.alchemists + 0.4));
-      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.11 : 0.17, w: cin.portrait ? 0.88 : 0.3 });
+      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.165, y: cin.portrait ? 0.11 : 0.18, w: cin.portrait ? 0.88 : 0.235, lines: cin.portrait ? 5 : 4 });
       const a2 = smooth(seg(t, T.first, T.first + 0.3));
       slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.24 : 0.34 });
     }

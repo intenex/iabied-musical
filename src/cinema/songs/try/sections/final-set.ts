@@ -10,6 +10,7 @@ import { FT } from '../palette.ts';
 import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
 import { aPageArt } from './a-pages.ts';
+import { v2PageArt } from './v2-pages.ts';
 import { drawPoster } from './final-poster.ts';
 import { drawSign, rng, canvas, texOf } from './br-art.ts';
 import { glowSprite } from './br-world.ts';
@@ -40,6 +41,10 @@ export const FPLACE = {
   hookAfter: new THREE.Vector3(0.17, 0, 0.73),
   stampAfter: new THREE.Vector3(0.24, 0, 0.47),
 };
+
+/** the pad counters' steel for the end card: env reflection strength, a tone multiplier on its colour, and the
+ *  least roughness / most metalness it may have */
+const PAD_STEEL = { env: 0.14, tone: 0.72, rough: 0.62, metal: 0.6 };
 
 const PAPER = '#F4F2EC';
 const INK = '#141414';
@@ -159,24 +164,6 @@ function oddsPage() {
   return P.cv;
 }
 
-function probesPage() {
-  const P = page();
-  const { c, w } = P;
-  txt(c, FINAL.rewind.probes.head, 80, 70, w - 160, 200, { id: 'try/final/rw-pr-h', size: 190, lines: 1 });
-  const probes = [SHARED.probes.observer, SHARED.probes.climate, SHARED.probes.polar, SHARED.probes.viking];
-  probes.forEach((p, i) => {
-    const x = 80 + (i % 2) * 550, y = 320 + Math.floor(i / 2) * 620;
-    c.strokeStyle = INK;
-    c.lineWidth = 10;
-    c.strokeRect(x, y, 520, 580);
-    txt(c, `${p.name} · ${p.year}`, x + 20, y + 20, 480, 150, { id: 'try/final/rw-pr-n', size: 70, family: 'Martian Mono', weight: 700, lines: 2 });
-    txt(c, p.cost, x + 20, y + 180, 480, 170, { id: 'try/final/rw-pr-c', size: 160, lines: 1 });
-    txt(c, p.cause, x + 20, y + 360, 480, 200, { id: 'try/final/rw-pr-x', size: 46, family: 'Martian Mono', weight: 500, lines: 4 });
-  });
-  txt(c, FINAL.rewind.probes.foot, 80, 1580, w - 160, 120, { id: 'try/final/rw-pr-f', size: 70, family: 'Martian Mono', weight: 600, lines: 1 });
-  return P.cv;
-}
-
 /** the gaffer tape with NO REWIND in marker */
 function tapeCanvas() {
   const { cv, c } = canvas(1600, 260);
@@ -239,11 +226,13 @@ export class FinalSet {
     // REWIND: the film's pages, photocopied, in reverse order
     const v1 = await aPageArt(ctx, 'v1', { px: 40 });
     const pre = await aPageArt(ctx, 'pre', { px: 40 });
-    const arts = [F.posterA4, alchPage(), lockPage(), clipPage(), oddsPage(), probesPage(), pre, v1];
+    // the probes: C's real v2 page as v2 ends (the four cards face down, the meter at 0, the tangle)
+    const v2 = await v2PageArt(ctx, { px: 40 });
+    const arts = [F.posterA4, alchPage(), lockPage(), clipPage(), oddsPage(), v2, pre, v1];
     const R = rng(5);
     for (let i = 0; i < arts.length; i++) {
       const a = arts[i];
-      const isPage = a === v1 || a === pre;
+      const isPage = a === v1 || a === pre || a === v2;
       const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: 0.1 });
       F.root.add(sheet.group);
       F.rewind.push({ sheet, rot: (R() - 0.5) * 0.5, off: new THREE.Vector2((R() - 0.5) * 0.05, (R() - 0.5) * 0.04) });
@@ -284,13 +273,24 @@ export class FinalSet {
     F.root.add(F.stampPage.mesh, F.stamperPage.group);
     F.pageGap = await FtGap.create(cin);
     F.pageGap.placeOn(F.S.page);
-    F.pageGap.group.traverse((o) => {
+    // (placeOn re-parents both counters to the page's sheet, so walk the counters themselves)
+    const seen = new Set<THREE.Material>();
+    for (const g of [F.pageGap.left.group, F.pageGap.right.group]) g.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (m && 'envMapIntensity' in m && !m.envMap) {
-        m.envMap = cin.envMap;
-        m.envMapIntensity = m.metalness > 0.5 ? 0.35 : 0.06;
-        m.needsUpdate = true;
+      if (!m || !('envMapIntensity' in m) || seen.has(m)) return;
+      seen.add(m);
+      if (!m.envMap) m.envMap = cin.envMap;
+      // the steel under the lamp: rougher and a shade darker, so the lamp's highlight spreads and the left
+      // counter's top never blows out
+      const metal = m.metalness > 0.5;
+      m.envMapIntensity = metal ? PAD_STEEL.env : 0.06;
+      if (metal) {
+        m.color.multiplyScalar(PAD_STEEL.tone);
+        m.roughnessMap = null;
+        m.roughness = Math.max(m.roughness * 0.42, PAD_STEEL.rough);
+        m.metalness = Math.min(m.metalness, PAD_STEEL.metal);
       }
+      m.needsUpdate = true;
     });
     return F;
   }

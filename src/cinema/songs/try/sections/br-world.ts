@@ -45,6 +45,9 @@ export const SET = {
 
 /** the counters float this big in the alchemist's set (cm → world) */
 const COUNTER_SCALE = 0.1;
+/** the alchemist's face: tone lift for the skin and the beard (0..1), how far the face sits forward in the hood,
+ *  and the hood's opening (rad) */
+const ALCH_FACE = { skinLift: 0.3, beardLift: 0.36, forward: 0.025, hoodOpen: Math.PI * 0.5 };
 
 /** the lock in cutaway (lock-local; the set places it at LOCK.pos): housing W × H, the plug's centre and radius,
  *  the shear line (the plug's top), the chambers' top, the four pins' x, their key-pin lengths, the tags' width */
@@ -669,26 +672,29 @@ export class BrWorld {
     // the head: a face under a deep hood, a long beard
     const head = new THREE.Group();
     head.position.set(0, 1.47, 0.02);
-    const skin = this.mat({ mode: 'tri', freq: 70 });
+    // the face and beard are lifted (a woodcutter leaves the face light so it reads inside the hood)
+    const skin = this.mat({ mode: 'axis', axis: V(0, 1, 0.2), freq: 110, lift: ALCH_FACE.skinLift, bold: 0.2 });
     const face = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 24), skin);
     face.scale.set(0.82, 1.0, 0.9);
+    face.position.z = ALCH_FACE.forward;
     head.add(face);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 12), skin);
     nose.rotation.x = Math.PI / 2 + 0.3;
-    nose.position.set(0, 0.0, 0.085);
+    nose.position.set(0, 0.0, 0.085 + ALCH_FACE.forward);
     head.add(nose);
     const brow = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 24, Math.PI), skin);
-    brow.position.set(0, 0.028, 0.06);
+    brow.position.set(0, 0.028, 0.06 + ALCH_FACE.forward);
     head.add(brow);
     const beard = new THREE.Mesh(
       lathe([[0.001, -0.42], [0.02, -0.38], [0.05, -0.25], [0.072, -0.1], [0.078, -0.02], [0.07, 0.02]], 40, (th, y) => 0.008 * Math.sin(th * 11 + y * 30)),
-      this.mat({ mode: 'around', freq: 90, warp: 0.6 }),
+      this.mat({ mode: 'around', freq: 110, warp: 0.7, lift: ALCH_FACE.beardLift, bold: 0.22, gain: 1.25 }),
     );
-    beard.position.set(0, -0.045, 0.085);
-    beard.rotation.x = 0.32;
-    beard.scale.set(1.15, 1.2, 0.75);
+    beard.position.set(0, -0.045, 0.085 + ALCH_FACE.forward);
+    beard.rotation.x = -0.3; // the tip forward, out over the robe
+    beard.scale.set(1.3, 1.3, 0.85);
     head.add(beard);
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.13, 48, 32, Math.PI * 0.62, Math.PI * 1.76, 0, Math.PI * 0.75), this.mat({ mode: 'axis', axis: V(0, 1, 0.3), freq: 60, side: THREE.DoubleSide }));
+    // the hood's opening faces +z, ALCH_FACE.hoodOpen wide (rad)
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.13, 48, 32, Math.PI / 2 + ALCH_FACE.hoodOpen / 2, Math.PI * 2 - ALCH_FACE.hoodOpen, 0, Math.PI * 0.75), this.mat({ mode: 'axis', axis: V(0, 1, 0.3), freq: 60, side: THREE.DoubleSide }));
     hood.scale.set(1, 1.12, 1.05);
     hood.position.set(0, 0.02, -0.01);
     head.add(hood);

@@ -400,12 +400,12 @@ export const FINAL = {
   rewind: {
     osd: 'REWIND',
     tape: 'NO REWIND',
-    /** the zine pages drawn for the rewind (A's real v1 and pre pages come from a-pages.ts); film order reversed */
+    /** the zine pages drawn for the rewind (A's real v1 and pre pages come from a-pages.ts, C's v2 page from
+     *  v2-pages.ts); film order reversed */
     alch: { title: 'PRIMO CONATU', sub: 'ANNO MC · IN SPACE · ALONE' },
     lock: { title: 'OUR RULES FOR THE AI', foot: 'PICKED' },
     clip: { head: '2026', body: 'AI AGENTS SEALED IN A TEST FIND AN UNKNOWN HOLE AND GET OUT', foot: 'REAL EVENT' },
     odds: { head: 'ONE IN', foot: 'YOU’LL NEVER STUMBLE ON IT BLIND' },
-    probes: { head: 'LOST PROBES', foot: 'UNDERSTOOD: 100% · AND THEY STILL FELL' },
   },
   /** F4 CROSS ("…it only counts on the other side"): the typed caption as the camera crosses with the AI */
   crossCap: 'THE OTHER SIDE OF THE LINE: THE AI IS STRONGER THAN US NOW. THIS IS THE TRY THAT COUNTS.',

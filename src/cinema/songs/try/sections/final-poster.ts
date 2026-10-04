@@ -47,10 +47,10 @@ export const LAYOUT: Record<'land' | 'port', { words: WordSpec[]; note: Rect; ha
       { rect: [0.66, 0.21, 0.13, 0.15], ink: 'black', tilt: TILT },
       { rect: [0.2, 0.37, 0.52, 0.19], ink: 'paper', tilt: -0.2 },
       { rect: [0.775, 0.27, 0.11, 0.17], ink: 'black', tilt: 0, disc: true },
-      { rect: [0.47, 0.6, 0.48, 0.28], ink: 'paper', tilt: TILT },
+      { rect: [0.46, 0.565, 0.5, 0.33], ink: 'paper', tilt: TILT },
     ],
     note: [0.05, 0.4, 0.17, 0.13],
-    hailer: [0.05, 0.6, 0.34, 0.28],
+    hailer: [0.05, 0.64, 0.33, 0.25],
     band: 0.905,
     // the wedge: a black band from (x0, y0) to (x1, y1) (its upper edge), thickness (fraction of the short side)
     wedge: [-0.05, 0.6, 1.05, 0.23, 0.2],
@@ -62,10 +62,10 @@ export const LAYOUT: Record<'land' | 'port', { words: WordSpec[]; note: Rect; ha
       { rect: [0.6, 0.2, 0.26, 0.085], ink: 'black', tilt: TILT },
       { rect: [0.06, 0.345, 0.86, 0.12], ink: 'paper', tilt: -0.17 },
       { rect: [0.74, 0.29, 0.2, 0.09], ink: 'black', tilt: 0, disc: true },
-      { rect: [0.3, 0.52, 0.64, 0.19], ink: 'paper', tilt: TILT },
+      { rect: [0.22, 0.5, 0.74, 0.235], ink: 'paper', tilt: TILT },
     ],
-    note: [0.5, 0.76, 0.44, 0.085],
-    hailer: [0.05, 0.71, 0.42, 0.15],
+    note: [0.5, 0.775, 0.44, 0.085],
+    hailer: [0.05, 0.75, 0.4, 0.13],
     band: 0.91,
     wedge: [-0.1, 0.49, 1.1, 0.31, 0.15],
   },
@@ -134,60 +134,74 @@ function drawWedge(c: CanvasRenderingContext2D, W: number, H: number, w: [number
   c.restore();
 }
 
-/** a halftone loud-hailer in the corner: a cone with its bell toward the words, dots for its shading */
+/** a loud-hailer in the corner, printed like the words: its cone knocked out to the paper, shaded with a black
+ *  halftone, a black keyline, the bell's dark mouth toward the words and three shout lines out of it */
 function drawHailer(c: CanvasRenderingContext2D, W: number, H: number, rect: Rect) {
   const [rx, ry, rw, rh] = rect;
   const x = rx * W, y = ry * H, w = rw * W, h = rh * H;
-  const m = document.createElement('canvas');
-  m.width = Math.round(w);
-  m.height = Math.round(h);
-  const g = m.getContext('2d')!;
-  // the shape: mouthpiece at lower-left, bell up-right
-  g.save();
-  g.translate(w * 0.12, h * 0.85);
-  g.rotate(-0.55);
-  const L = Math.hypot(w, h) * 0.78;
-  g.beginPath();
-  g.moveTo(0, -h * 0.05);
-  g.lineTo(L, -h * 0.34);
-  g.quadraticCurveTo(L * 1.06, 0, L, h * 0.34);
-  g.lineTo(0, h * 0.05);
-  g.closePath();
-  g.fillStyle = '#000';
-  g.fill();
-  // the handle
-  g.fillRect(L * 0.22, h * 0.02, L * 0.06, h * 0.26);
-  g.restore();
-  // dots: big where the cone is in shade (its lower half), small in the light
-  const out = document.createElement('canvas');
-  out.width = m.width;
-  out.height = m.height;
-  const o = out.getContext('2d')!;
-  const md = g.getImageData(0, 0, m.width, m.height).data;
-  const cell = Math.max(6, Math.round(Math.min(W, H) / 150));
-  o.fillStyle = BLACK;
-  for (let yy = 0; yy < m.height; yy += cell)
-    for (let xx = (yy / cell) % 2 ? cell / 2 : 0; xx < m.width; xx += cell) {
-      const i = (Math.min(m.height - 1, Math.round(yy)) * m.width + Math.min(m.width - 1, Math.round(xx))) * 4;
-      if (md[i + 3] < 128) continue;
-      const shade = 0.35 + 0.6 * (yy / m.height) * (0.6 + 0.4 * (xx / m.width));
-      o.beginPath();
-      o.arc(xx, yy, (cell / 2) * Math.min(1.1, shade), 0, Math.PI * 2);
-      o.fill();
-    }
-  // the bell's rim, solid
-  c.drawImage(out, x, y);
-  // shout lines from the bell
+  const u = Math.min(W, H);
+  // the cone, mouthpiece at lower-left, bell up-right, in the rect's own frame
+  const ox = x + w * 0.1, oy = y + h * 0.88;
+  const ang = -Math.atan2(h * 0.78, w * 0.8);
+  const L = Math.hypot(w * 0.8, h * 0.78);
+  const r0 = u * 0.022, r1 = Math.min(h, w) * 0.3;
+  const cone = (g: CanvasRenderingContext2D) => {
+    g.beginPath();
+    g.moveTo(0, -r0);
+    g.lineTo(L, -r1);
+    g.lineTo(L, r1);
+    g.lineTo(0, r0);
+    g.closePath();
+  };
   c.save();
+  c.translate(ox, oy);
+  c.rotate(ang);
+  // the handle and the mouthpiece (behind the cone)
+  c.fillStyle = BLACK;
+  c.fillRect(L * 0.2, r0 * 0.6, L * 0.07, r1 * 0.95);
+  c.fillRect(-u * 0.035, -r0 * 1.15, u * 0.04, r0 * 2.3);
+  // the cone in paper, its lower side shaded by halftone dots (bigger toward the shadow edge)
+  cone(c);
+  c.fillStyle = PAPER;
+  c.fill();
+  c.save();
+  cone(c);
+  c.clip();
+  c.fillStyle = BLACK;
+  const cell = Math.max(5, Math.round(u / 120));
+  for (let yy = -r1; yy <= r1; yy += cell)
+    for (let xx = ((yy / cell) & 1) * cell * 0.5; xx <= L; xx += cell) {
+      const half = r0 + (r1 - r0) * (xx / L);
+      const v = yy / half; // -1 top … 1 bottom
+      const k = clamp01((v - 0.05) / 0.95);
+      if (k <= 0.02) continue;
+      c.beginPath();
+      c.arc(xx, yy, (cell / 2) * Math.min(1.15, 0.25 + k), 0, Math.PI * 2);
+      c.fill();
+    }
+  c.restore();
+  // the keyline, and the bell's mouth: a dark ellipse rimmed in paper
+  cone(c);
   c.strokeStyle = BLACK;
+  c.lineWidth = u * 0.007;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.beginPath();
+  c.ellipse(L, 0, r1 * 0.32, r1, 0, 0, Math.PI * 2);
+  c.fillStyle = BLACK;
+  c.fill();
+  c.lineWidth = u * 0.008;
+  c.strokeStyle = PAPER;
+  c.stroke();
+  // shout lines out of the bell (paper, so they read on the red and on the wedge)
+  c.strokeStyle = PAPER;
   c.lineCap = 'butt';
-  const bx = x + w * 0.92, by = y + h * 0.08;
-  for (let k = 0; k < 3; k++) {
-    c.lineWidth = Math.min(W, H) * 0.012;
+  c.lineWidth = u * 0.014;
+  for (let k = -1; k <= 1; k++) {
+    const a = k * 0.42;
     c.beginPath();
-    const a = -0.95 + k * 0.32;
-    c.moveTo(bx + Math.cos(a) * w * 0.06, by + Math.sin(a) * w * 0.06);
-    c.lineTo(bx + Math.cos(a) * w * 0.2, by + Math.sin(a) * w * 0.2);
+    c.moveTo(L + r1 * 0.45 + Math.cos(a) * r1 * 0.35, Math.sin(a) * r1 * 1.25);
+    c.lineTo(L + r1 * 0.45 + Math.cos(a) * r1 * 1.05, Math.sin(a) * r1 * 1.9);
     c.stroke();
   }
   c.restore();

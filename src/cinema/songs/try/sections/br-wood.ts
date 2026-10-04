@@ -116,7 +116,7 @@ export function woodMat(L: WoodLight, o: WoodOpts = {}): WoodMat {
     uMode: { value: MODE[o.mode ?? 'tri'] },
     uAxis: { value: (o.axis ?? new THREE.Vector3(0, 1, 0)).clone().normalize() },
     uFreq: { value: o.freq ?? 30 },
-    uWarp: { value: o.warp ?? 0.25 },
+    uWarp: { value: o.warp ?? 0.38 },
     uInk: { value: new THREE.Color(o.ink ?? WOOD.ink) },
     uPaper: { value: (o.paper ?? WOOD.paper).clone().multiplyScalar(o.gain ?? 1.15) },
     uBlue: { value: WOOD.blue.clone().multiplyScalar(1.6) },
@@ -183,8 +183,9 @@ export function woodMat(L: WoodLight, o: WoodOpts = {}): WoodMat {
           else { s = dot(vO.xy, vec2(0.6, 0.8)); s2 = dot(vO.xy, vec2(0.8, -0.6)); }
         } else if (uMode < 3.5) { s = length(vO.xz); s2 = atan(vO.z, vO.x) * max(0.05, s); }
         else { float rr = max(0.02, length(vO.xz)); s = atan(vO.z, vO.x) * rr; s2 = vO.y; }
-        // the hand of the cutter: a slow wobble across, so no two cuts are parallel
+        // the hand of the cutter: a slow wobble across, so no two cuts are parallel, and a quicker tremor
         s += uWarp / uFreq * (vnoise(vec3(s2 * uFreq * 0.06, s * uFreq * 0.02, 3.7)) - 0.5) * 2.0;
+        s += 0.35 * uWarp / uFreq * (vnoise(vec3(s2 * uFreq * 0.31, s * uFreq * 0.05, 5.1)) - 0.5);
         // constant on-screen spacing: the octave of uFreq that spaces cuts ~WOOD_PX px apart, blended
         float d = max(fwidth(s), 1e-7);
         float lev = clamp(log2(1.0 / (WOOD_PX * d * uFreq)), -5.0, 6.0);
@@ -193,22 +194,26 @@ export function woodMat(L: WoodLight, o: WoodOpts = {}): WoodMat {
         float f = s * F0;
         // the cut's width: tone → width (a hairline at the terminator, merging to white in full light)
         float idx = floor(f);
-        float chisel = 0.6 + 0.8 * vnoise(vec3(s2 * F0 * 0.35, idx * 1.7, 0.3));
+        // each gouge swells and tapers along its length (pressure), and each cut has its own weight
+        float chisel = (0.4 + 1.15 * vnoise(vec3(s2 * F0 * 0.35, idx * 1.7, 0.3))) * (0.75 + 0.5 * fract(sin(idx * 12.9898) * 43758.5453));
         float w = mix(0.0, 0.9, pow(tone, 1.7)) * chisel;
         w = max(w, uBold * step(0.08, tone));
         // breaks in the shade: the cutter lifts the gouge
-        float brk = smoothstep(0.25, 0.45, vnoise(vec3(s2 * F0 * 0.22, idx * 3.1, 9.0)) + tone * 0.9);
+        float brk = smoothstep(0.3, 0.5, vnoise(vec3(s2 * F0 * 0.22, idx * 3.1, 9.0)) + tone * 0.8);
         float minW = 1.2 / WOOD_PX;
         float keep = smoothstep(minW * 0.3, minW * 0.9, w) * brk;
         w = max(w, minW);
         float a0 = fwidth(f) * 1.0;
         // the gouge's edge is never clean: it wanders a little along the cut
-        float rag = 0.07 * (vnoise(vec3(s2 * F0 * 2.6, idx * 5.3, 7.0)) - 0.5);
-        float L0 = 1.0 - smoothstep(w * 0.5 - a0, w * 0.5 + a0, abs(fract(f) - 0.5) + rag);
+        float rag = 0.09 * (vnoise(vec3(s2 * F0 * 2.6, idx * 5.3, 7.0)) - 0.5);
+        // the cuts are spaced by eye, not by ruler: each sits a little off its slot (less where it is wide)
+        float jog = (fract(sin(idx * 78.233) * 43758.5453) - 0.5) * 0.32 * (1.0 - w);
+        float L0 = 1.0 - smoothstep(w * 0.5 - a0, w * 0.5 + a0, abs(fract(f) - 0.5 + jog) + rag);
         float f1 = f * 2.0;
         float a1 = fwidth(f1) * 1.0;
         float w1 = w * (1.0 - 0.4 * fl);
-        float L1 = (1.0 - smoothstep(w1 * 0.5 - a1, w1 * 0.5 + a1, abs(fract(f1) - 0.5))) * fl;
+        float jog1 = (fract(sin(floor(f1) * 78.233) * 43758.5453) - 0.5) * 0.32 * (1.0 - w1);
+        float L1 = (1.0 - smoothstep(w1 * 0.5 - a1, w1 * 0.5 + a1, abs(fract(f1) - 0.5 + jog1) + rag)) * fl;
         float L = max(L0 * (1.0 - 0.3 * fl), L1) * keep;
         // the ink: voids where the paper shows through
         float vo = smoothstep(0.86, 0.97, vnoise(vW * 61.0 + 4.0)) * 0.35 + smoothstep(0.7, 1.0, vnoise(vW * 9.0)) * 0.05;
