@@ -49,10 +49,12 @@ function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
 
 /** the horn's centreline from its tip (in the hand) to its mouth, and its radius along it */
 const HORN = (u: number): P => {
-  const x = -6.2 + 5.6 * u + 1.3 * Math.sin(u * Math.PI);
-  const y = 8.2 - 3.4 * u + 1.7 * Math.sin(u * Math.PI * 0.9);
+  const x = -4.9 + 5.6 * u + 1.3 * Math.sin(u * Math.PI);
+  const y = 6.9 - 3.4 * u + 1.7 * Math.sin(u * Math.PI * 0.9);
   return [x, y];
 };
+/** the cloud the hand reaches out of (centre) */
+const CLOUD: P = [-5.6, 7.6];
 const hornR = (u: number) => 0.14 + 1.45 * Math.pow(u, 1.3);
 
 /** what pours out of the horn: positions along the stream (cm), kinds */
@@ -63,8 +65,8 @@ function goods(): Good[] {
   kinds.forEach((kind, i) => {
     const u = (i + 0.5) / kinds.length;
     // the stream falls from the mouth in a widening arc down and right over the town
-    const sx = 0.4 + u * 5.4 + (hash(i * 3.1) - 0.5) * 2.2 * (0.35 + u);
-    const sy = 3.4 - u * 5.4 - u * u * 0.8 + (hash(i * 7.7) - 0.5) * 1.1;
+    const sx = 1.5 + u * 4.8 + (hash(i * 3.1) - 0.5) * 2.0 * (0.35 + u);
+    const sy = 2.4 - u * 4.6 - u * u * 0.6 + (hash(i * 7.7) - 0.5) * 1.0;
     out.push({ x: sx, y: sy, kind, a: (hash(i * 1.9) - 0.5) * 1.6, s: 1.25 + 0.4 * hash(i * 5.3) - 0.3 * u });
   });
   return out;
@@ -156,19 +158,19 @@ export function drawDream(c: CanvasRenderingContext2D, S: Scale) {
   // the sky: fine horizontal ruling, a glory of rays out of the cloud
   hatch(c, S, pathCm(S, disc), { box: bboxOf(disc), gap: 0.085, angle: 0, tone: (x, y) => 0.18 + 0.22 * Math.max(0, (y - 2) / 8), cross: 2, third: 2, seed: 2 });
   for (let i = 0; i < 26; i++) {
-    const ang = -1.15 + (i / 25) * 1.5;
-    const len = i % 2 ? 9.5 : 7.0;
-    line(c, S, [[-7.6 + Math.cos(ang) * 1.6, 8.6 + Math.sin(ang) * 1.6], [-7.6 + Math.cos(ang) * len, 8.6 + Math.sin(ang) * len]], i % 2 ? 0.025 : 0.05);
+    const ang = -1.25 + (i / 25) * 1.6;
+    const len = i % 2 ? 9.0 : 6.6;
+    line(c, S, [[CLOUD[0] + Math.cos(ang) * 1.8, CLOUD[1] + Math.sin(ang) * 1.8], [CLOUD[0] + Math.cos(ang) * len, CLOUD[1] + Math.sin(ang) * len]], i % 2 ? 0.025 : 0.05);
   }
   // the cloud the hand comes out of
   const cloud: P[] = [];
   for (let i = 0; i <= 48; i++) {
     const a = (i / 48) * Math.PI * 2;
     const r = 1 + 0.16 * Math.abs(Math.sin(a * 4.5));
-    cloud.push([-7.8 + Math.cos(a) * 2.6 * r, 8.4 + Math.sin(a) * 1.3 * r]);
+    cloud.push([CLOUD[0] + Math.cos(a) * 2.4 * r, CLOUD[1] + Math.sin(a) * 1.25 * r]);
   }
   paper(c, S, cloud);
-  hatch(c, S, pathCm(S, cloud), { box: bboxOf(cloud), gap: 0.075, angle: 0.15, tone: (x, y) => Math.max(0, 0.15 + 0.6 * (8.2 - y) / 1.6), cross: 0.65, seed: 3 });
+  hatch(c, S, pathCm(S, cloud), { box: bboxOf(cloud), gap: 0.075, angle: 0.15, tone: (x, y) => Math.max(0, 0.15 + 0.6 * (CLOUD[1] - 0.2 - y) / 1.4), cross: 0.65, seed: 3 });
   outline(c, S, cloud, 0.04, { seed: 4 });
   // ---- the town below: its wall, its roofs and gables, the church tower, seen from outside the wall
   townSkyline(c, S, -7.6, 7.8, -3.4);
@@ -218,7 +220,7 @@ export function drawDream(c: CanvasRenderingContext2D, S: Scale) {
   outline(c, S, mouth, 0.045, { seed: 8 });
   // ---- the hand out of the cloud, gripping the horn near its tip
   const hp = HORN(0.06);
-  const sleeve: P[] = smooth([[-8.4, 9.4], [-7.0, 9.3], [hp[0] - 0.3, hp[1] + 0.7], [hp[0] - 0.7, hp[1] + 0.1], [-8.0, 8.4]], true, 5);
+  const sleeve: P[] = smooth([[CLOUD[0] - 0.4, CLOUD[1] + 0.55], [CLOUD[0] + 0.7, CLOUD[1] + 0.5], [hp[0] - 0.3, hp[1] + 0.7], [hp[0] - 0.7, hp[1] + 0.1], [CLOUD[0] + 0.1, CLOUD[1] - 0.45]], true, 5);
   paper(c, S, sleeve);
   hatch(c, S, pathCm(S, sleeve), { box: bboxOf(sleeve), gap: 0.07, angle: 1.0, tone: (x, y) => (y < 9.0 ? 0.65 : 0.3), cross: 0.6, seed: 9 });
   outline(c, S, sleeve, 0.045, { seed: 10 });

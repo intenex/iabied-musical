@@ -163,7 +163,7 @@ const section: CinemaSection = {
     const spread = turnShot(book, P);
     const r1 = shot(st.town.left, R_A);
     // R2: across the lanes as the rivals rise, one on each word
-    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.half))), shot(st.town.left, P ? R_CP : R_C), minJerk(seg(t, T.half - 0.05, T.skill + 0.25)));
+    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.worse + 0.2))), shot(st.town.left, P ? R_CP : R_C), minJerk(seg(t, T.worse + 0.25, T.skill + 0.35)));
     const dS = mixShot(shot(st.dream.right, D_A), shot(st.dream.right, D_B), minJerk(seg(t, st.turn1 + TURN_D, st.turn2)));
     const pS = mixShot(shot(st.pack.right, P_A), shot(st.pack.right, P_B), minJerk(seg(t, st.turn2 + TURN_D, st.turn3)));
     let s: Shot;
@@ -186,7 +186,9 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return 0.5;
     const near = (a: number) => t > a - 0.45 && t < a + TURN_D + 0.5;
-    return near(st.turn1) || near(st.turn2) || t > st.turn3 - 0.5 ? 0.25 : 0.5;
+    // and the crane down from the town to the brother and the note
+    const crane = t > st.T.worse + 0.25 && t < st.T.skill + 0.35;
+    return near(st.turn1) || near(st.turn2) || crane || t > st.turn3 - 0.5 ? 0.25 : 0.5;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
