@@ -235,3 +235,31 @@ npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6
 Debug: `--q "&pcedbg=1"` swaps S7a for a side view of the hovering hand.
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models** (everything is drawn and modelled in code), so the worktree needs only the `node_modules` symlink. Renders and tsc need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`; the shell's default Node 16 can't run Playwright or tsc). Deploy Vercel with the default PATH (the signed-in global CLI).
+
+| what | value |
+|---|---|
+| id | `pc-3d` |
+| audio | `public/audio/prompt-critical.m4a` (292.0 s) |
+| slug | `prompt-critical` |
+| release folder | `out/films-site/prompt-critical/r<N>` (r1 is the first release) |
+| phone highlight | starts at 230.0 (v3's "So when it starts acting strange … Shut it down." and the OFF switch, then the final hook: the nixies, SAFE, the GONE whiteout, the hair, the red line, the pull-back to the AI MIND gauge with no red line, and the teakettle) |
+| catalog | No. 14's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/prompt-critical/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/prompt-critical-720p.mp4` and `/films/prompt-critical-720x1280.mp4`
+- `video: 'pc-3d'`, `score: 'pc-3d'`, and the real `minutes` (4.9)
+- the take's words, not the old draft's: whole sparks per 10,000, never percentages (logline, hook)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video pc-3d --at 42.7,74.5,97.3,106.0,121.8,165.0,186.0,212.5,235.2,260.0,281.0 --out /tmp/pc
+```
+```bash
+npx tsx render/frames.ts --video pc-3d --at 42.7,74.5,97.3,106.0,121.8,165.0,186.0,212.5,235.2,260.0,281.0 --w 1080 --h 1920 --out /tmp/pc-p
+```
+While builders are saving files, render from a snapshot instead of the dev server (HMR reloads can hang a long run): `npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5195 --strictPort --host 127.0.0.1 &`, then add `--base http://127.0.0.1:5195`.
+
+## Open for r2
+- (filled in at release from the builders' final reports and the director's last review)
