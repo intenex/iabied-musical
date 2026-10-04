@@ -1,52 +1,298 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { BOOK } from '../look.ts';
-import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
-import { GdFigure, ROLES, bandLook } from '../../../heroes/gd-figures.ts';
+import { GdBook, GdPage, bookGrade } from '../../../heroes/gd-book.ts';
+import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { seg, shake } from '../../../kit/anim.ts';
+import { GD_V2 } from '../copy.ts';
+import { v2Times, type V2T } from './c-time.ts';
+import { drawCouncil, drawScales, drawPrinciples, tableFront, pullFace, LAYOUT } from './c-art.ts';
+import { Chest, Balance, PrinciplesCard, BALANCE } from './c-props.ts';
 
-/** WORK IN PROGRESS (builder C): the paper figures' look-dev bed; v2's shots replace it. */
+/**
+ * V2 (71.44–97.22), builder C: THE ELDERS AND THE BURDEN OF PROOF (docs/storyboard-15.md › V2). Three spreads:
+ *   council    the sister begs the elders (they rise behind their council table) to lock the potions away (the
+ *              chest's padlock snaps on "lock") and to stop every alchemist: the town's alchemists fold flat one by
+ *              one, the brother last ("you included", written in red); a reader's note maps it to today. The brother
+ *              springs back up: "The elders never agree" — a pull-tab turns the elders' heads every which way.
+ *   scales     a page turn on "And think of the cost": the cost of stopping (a ledger) in one pan of a balance; the
+ *              whole town rises in the other on "cost", and on "wrong!" the town's side drops.
+ *   principles a page turn: a card THE PRINCIPLES OF ALCHEMY "which prove that it CANNOT be done" — blank. He
+ *              points: "Name the reason that says I can't!" On "won't" it turns round: "which prove that it CAN be
+ *              done" — blank too. The note: whoever risks the town must show how it works.
+ * Every word on screen: copy.ts › GD_V2. Word times: c-time.ts. Pages: c-art.ts. Props: c-props.ts. Edit map:
+ * EDIT.md › C · V2.
+ */
+
+// ---------------------------------------------------------------- tweakables (cm, s, rad)
+/** the page turns (start, duration): into v2 (mid-turn as the section opens), to the scales, to the principles */
+const TURN_IN = { at: 71.2, dur: 0.75 };
+const TURN_SCALES = { at: 79.5, dur: 0.75 };
+const TURN_PRIN = { at: 84.33, dur: 0.66 };
+/** the elders rise one after another from "elders" */
+const ELDERS_STAGGER = 0.11;
+/** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
+const HEADS_A = [0.55, -0.5, 0.42, -0.62, 0.36];
+const HEADS_B = [-0.45, 0.48, -0.55, 0.4, -0.38];
+/** which elders also swivel round on their folds while the heads turn */
+const ELDERS_TURN = [1, 3];
+/** how long a figure takes to fold flat ("stop every alchemist") */
+const FOLD_DOWN = 0.42;
+/** the camera's thin-lens aperture */
+const APERTURE = 0.035;
+/** a standing figure's height on these pages (cm) */
+const FIG_H = 7.6;
+/** the row shot's exposure (the left page is nearest the candle) */
+const ROW_EXPOSURE = 0.86;
+/** every figure turns a little toward the candle (low at the reader's left) so its print catches the light */
+const TO_CANDLE = -0.32;
+
 let book: GdBook;
+let T: V2T;
+let L1: GdPage, R1: GdPage, L2: GdPage, R2: GdPage, L3: GdPage, R3: GdPage;
 const figs: GdFigure[] = [];
-const T0 = 71.4;
-/** review: one role a second from REV0, alone on the right page */
-const REV0 = 76;
+let sister1: GdFigure, brother1: GdFigure, brother3: GdFigure, sister3: GdFigure;
+let chest: Chest;
+let balance: Balance;
+let card: PrinciplesCard;
+let pull: { set(u: number): void };
+let table: { set(r: number): void };
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** a world point over a page: page-local (x, y) on the paper, lifted `up` cm and moved `toward` cm to the reader */
+const over = (p: GdPage, x: number, y: number, up: number, toward = 0) => p.point(x, Math.max(-16, Math.min(16, y)), 0).add(V(0, up, toward));
+
+interface Shot {
+  id: 'council' | 'row' | 'heads' | 'scales' | 'name' | 'turned';
+  t0: number;
+  t1: number;
+}
+function shots(): Shot[] {
+  return [
+    { id: 'council', t0: T.start, t1: T.stop - 0.06 },
+    { id: 'row', t0: T.stop - 0.06, t1: T.eThe - 0.08 },
+    { id: 'heads', t0: T.eThe - 0.08, t1: TURN_SCALES.at },
+    { id: 'scales', t0: TURN_SCALES.at, t1: TURN_PRIN.at },
+    { id: 'name', t0: TURN_PRIN.at, t1: T.cWhy - 0.35 },
+    { id: 'turned', t0: T.cWhy - 0.35, t1: T.end + 1 },
+  ];
+}
+function shotAt(t: number) {
+  const S = shots();
+  return S.find((s) => t < s.t1) ?? S[S.length - 1];
+}
+
+/**
+ * the singer's banderole in the band of the frame above the figures' heads (never over a plate's key detail), on
+ * the side the singer faces, starting near the singer's mouth horizontally
+ */
+function bandAbove(cin: SectionCtx['cin'], f: GdFigure, o: { place?: number; width?: number; side?: 'front' | 'back' } = {}) {
+  const b = bandLook(cin, f, { side: o.side, maxWidth: o.width ?? (cin.portrait ? 0.74 : 0.5), gap: 40 });
+  return { ...b, place: o.place ?? (cin.portrait ? 0.17 : 0.21) };
+}
+
+function sung(f: GdFigure, words: { t0: number; t1: number }[], lines: ({ t0: number; t1: number } | undefined)[]) {
+  f.say(words);
+  for (const l of lines) if (l) f.sing(l.t0, l.t1);
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
-    book = await GdBook.create(ctx.cin, { at: 0.45 });
+    T = v2Times(ctx);
+    figs.length = 0;
+    preloadRoles(['sister', 'brother', ['elder', 0], ['elder', 1], ['elder', 2], ['elder', 3], ['elder', 4], ['alchemist', 0], ['alchemist', 1], ['alchemist', 2], ['alchemist', 3]]);
+    book = await GdBook.create(ctx.cin, { at: 0.46 });
     ctx.group.add(book.group);
-    const s = book.spread('elders');
-    s.right.text('PLATE VII · THE FIGVRES', { x: -9, y: 14.5, w: 18, h: 1.2 }, { caps: true });
-    book.schedule([{ t: 0, show: 'elders' }]);
-    ROLES.forEach((role, i) => {
-      const f = new GdFigure({ role, variant: 0, facing: 1 });
-      const m = s.right.mount(-2, -2);
-      m.add(f.group);
-      // turned toward the candle (low at the left)
-      f.group.rotation.z = -0.55;
+    // ---- the spreads
+    book.spread('c-prev');
+    const s1 = book.spread('c-council');
+    const s2 = book.spread('c-scales');
+    const s3 = book.spread('c-principles');
+    [L1, R1, L2, R2, L3, R3] = [s1.left, s1.right, s2.left, s2.right, s3.left, s3.right];
+    drawCouncil(book, L1, R1);
+    drawScales(L2, R2);
+    drawPrinciples(L3, R3);
+    book.schedule([
+      { t: 0, show: 'c-prev' },
+      { t: TURN_IN.at, show: 'c-council', dur: TURN_IN.dur },
+      { t: TURN_SCALES.at, show: 'c-scales', dur: TURN_SCALES.dur },
+      { t: TURN_PRIN.at, show: 'c-principles', dur: TURN_PRIN.dur },
+    ]);
+    const add = (f: GdFigure, p: GdPage, x: number, y: number, yaw = 0) => {
+      const m = p.mount(x, y);
+      const turn = new THREE.Group();
+      turn.rotation.z = yaw;
+      turn.add(f.group);
+      m.add(turn);
       book.adopt(f.group);
-      f.pose(T0 + 0.5, ['plead', 'point', 'boast', 'wave', 'shrug', 'cradle'][i % 6], 0.5, 'spring');
-      f.pose(REV0 - 1, i % 2 ? 'rest' : 'gesture', 0.6);
-      f.say([{ t0: REV0 + i + 0.3, t1: REV0 + i + 0.7 }]);
       figs.push(f);
+      return f;
+    };
+    const K = LAYOUT.council;
+    // ---- council: the sister pleads, the elders rise behind their table, the chest is locked
+    sister1 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: 1 }), R1, K.sister[0], K.sister[1], TO_CANDLE);
+    sister1.pose(T.go - 0.2, 'plead', 0.5).pose(T.lock - 0.15, 'point', 0.3, 'spring').pose(T.tight + 0.3, 'plead', 0.5);
+    sung(sister1, T.sisterWords, [T.lines.S, T.lines.Y]);
+    K.eldersX.forEach((x, i) => {
+      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0 }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
+      e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55);
+      // the pull-tab turns their heads every which way; they never agree
+      e.pose(T.eElders, { head: HEADS_A[i], lean: HEADS_A[i] * 0.12 }, 0.35, 'spring');
+      e.pose(T.thing, { head: HEADS_B[i], lean: HEADS_B[i] * 0.12, armN: 0.4 + 0.3 * (i % 2) }, 0.3, 'spring');
+      if (ELDERS_TURN.includes(i)) e.turn(T.never + 0.05 * i, 0.4);
     });
+    const tf = tableFront(K.tableW, K.tableH);
+    table = book.fold(R1, { x: 0, y: K.tableY, w: K.tableW, h: K.tableH, draw: tf.draw, paint: tf.paint, px: 70 });
+    chest = new Chest(book, R1, K.chest[0], K.chest[1], -0.12).snapAt(T.lock + 0.05);
+    const pf = pullFace(K.pull.len, K.pull.w);
+    pull = book.pullTab(R1, { x: K.pull.x, y: K.pull.y, w: K.pull.w, len: K.pull.len, dir: [1, 0], travel: K.pull.travel, draw: pf.draw, paint: pf.paint });
+    // ---- the row of the town's alchemists (left page); the brother is last, nearest the gutter
+    const foldTimes = [T.stop, T.every, T.alchemist, T.trying, T.included];
+    const row: GdFigure[] = [];
+    K.rowX.forEach((x, i) => {
+      const isBro = i === K.rowX.length - 1;
+      const f = add(new GdFigure({ role: isBro ? 'brother' : 'alchemist', variant: isBro ? 0 : i, height: FIG_H, facing: 1 }), L1, x, K.rowY, TO_CANDLE);
+      f.lower(foldTimes[i] + 0.02, FOLD_DOWN);
+      row.push(f);
+    });
+    brother1 = row[row.length - 1];
+    // he won't stay down
+    brother1.raise(T.eThe - 0.05, 0.45);
+    brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(T.eCost - 0.1, 'stop', 0.3, 'spring');
+    sung(brother1, T.brotherWords, [T.lines.E]);
+    L1.note(GD_V2.council.note, K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
+    L1.note(GD_V2.council.youIncluded, K.you, { t0: T.you, t1: T.tonight + 0.1, ink: 'red', size: 0.95, lines: 1 });
+    // ---- scales
+    const KS = LAYOUT.scales;
+    balance = new Balance(book, R2, KS.balance[0], KS.balance[1]);
+    balance.townAt(T.wCost - 0.1).tilt(T.wrong - 0.04, BALANCE.tiltTown, 0.5, true);
+    const brother2 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1 }), L2, KS.brother[0], KS.brother[1], TO_CANDLE);
+    brother2.pose(TURN_SCALES.at + 0.3, 'present', 0.4).pose(T.wrong + 0.05, 'recoil', 0.35, 'spring').pose(T.lost, 'rest', 0.8);
+    sung(brother2, T.brotherWords, [T.lines.E]);
+    const sister2 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1 }), R2, KS.sister[0], KS.sister[1], TO_CANDLE);
+    sister2.pose(T.wAnd - 0.1, 'present', 0.4).pose(T.wrong - 0.1, 'stop', 0.25, 'spring').pose(T.wThink, 'plead', 0.5);
+    sung(sister2, T.sisterWords, [T.lines.W]);
+    // ---- principles
+    const KP = LAYOUT.principles;
+    card = new PrinciplesCard(book, R3, KP.card[0], KP.card[1]).raise(TURN_PRIN.at + TURN_PRIN.dur - 0.05, 0.6).turn(T.wont - 0.25, 0.75);
+    brother3 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1 }), L3, KP.brother[0], KP.brother[1], TO_CANDLE);
+    brother3.pose(T.nWhy, 'hips', 0.4).pose(T.name - 0.1, 'point', 0.3, 'spring').pose(T.cant, 'boast', 0.3, 'spring').pose(T.wont, 'recoil', 0.4);
+    sung(brother3, T.brotherWords, [T.lines.N]);
+    sister3 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1 }), R3, KP.sister[0], KP.sister[1], TO_CANDLE);
+    sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - 0.3, 'reach', 0.4, 'spring').pose(T.cName, 'point', 0.3, 'spring');
+    sung(sister3, T.sisterWords, [T.lines.C]);
+    L3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.2, size: 0.6, lines: 3 });
+    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName, t1: T.can, size: 0.7, lines: 1 });
   },
+
   update(ctx, sub) {
-    book.update(sub.t);
-    const t = sub.frameT;
-    const i = Math.max(0, Math.min(figs.length - 1, Math.floor(t - REV0)));
-    figs.forEach((f, k) => {
-      f.group.visible = k === i;
-      f.update(sub.t);
-    });
-    const portrait = ctx.cin.portrait;
-    const f = figs[i];
-    const p = f.world('chest');
-    const pos = p.clone().add(new THREE.Vector3(5, 2.5, 17));
-    const tgt = p.clone().add(new THREE.Vector3(0, -1.0, 0));
-    ctx.cin.shot(pos, tgt, { fov: portrait ? 40 : 30, aperture: 0.015, focus: pos.distanceTo(tgt) });
+    const t = sub.t;
+    book.update(t);
+    for (const f of figs) f.update(t);
+    chest.update(t);
+    balance.update(t);
+    card.update(t);
+    table.set(minJerk(seg(t, T.elders - 0.3, T.elders + 0.3)));
+    // the pull-tab: drawn out while the heads turn, pushed back on "thing"
+    pull.set(minJerk(seg(t, T.eElders - 0.15, T.never + 0.1)) - 0.6 * minJerk(seg(t, T.thing - 0.1, T.thing + 0.25)));
+    const shot = shotAt(sub.frameT);
+    const u = (a: number, b: number) => minJerk(seg(t, a, b));
+    const P = ctx.cin.portrait;
+    let pos: THREE.Vector3, tgt: THREE.Vector3, fov = P ? 50 : 34, focus: THREE.Vector3 | null = null;
+    switch (shot.id) {
+      case 'council': {
+        // low at the right page's foot: the sister in front, the elders rising behind their table, the chest
+        const k = u(shot.t0, shot.t1);
+        pos = over(R1, -2.4, -16, P ? 12 : 8.8, P ? 17 : 11).lerp(over(R1, -1.2, -16, P ? 11 : 8.2, P ? 14 : 8.4), k);
+        tgt = over(R1, -1.0, 0.5, 3.6).lerp(over(R1, -0.2, 1.5, 3.8), k);
+        focus = over(R1, -2.5, -2, 3.5);
+        fov = P ? 56 : 38;
+        break;
+      }
+      case 'row': {
+        // the left page: the row folds flat one by one, revealing the reader's note behind; "you included" in red
+        const k = u(shot.t0, shot.t1);
+        pos = over(L1, -0.8, -16, P ? 12 : 8.4, P ? 20 : 12.5).lerp(over(L1, 0.6, -16, P ? 11 : 7.8, P ? 17 : 10.2), k);
+        tgt = over(L1, -0.4, 0.2, 2.6).lerp(over(L1, 0.8, 0.8, 2.4), k);
+        focus = over(L1, 0.5, -2.0, 2);
+        fov = P ? 58 : 40;
+        break;
+      }
+      case 'heads': {
+        // from beside the brother (left page, by the gutter) across to the elders, their heads turning on the tab
+        const k = u(shot.t0, shot.t1 + 0.4);
+        pos = over(L1, 7.2, -16, P ? 11 : 8.4, P ? 12 : 7.5).lerp(over(L1, 8.4, -16, P ? 10 : 7.8, P ? 10 : 5.6), k);
+        tgt = over(R1, -2.2, 3.8, 4.4);
+        focus = over(R1, -1.0, 5.6, 4.5);
+        fov = P ? 56 : 38;
+        break;
+      }
+      case 'scales': {
+        // the page lands; the balance with its two pans; on "Think of all…" in to the town's pan
+        const kIn = u(shot.t0, shot.t0 + 1.1);
+        const kTown = u(T.wThink - 0.2, T.wEnd);
+        const wide = over(R2, -4.5, -16, P ? 22 : 15, P ? 30 : 20);
+        const mid = over(R2, -2.4, -16, P ? 17 : 11.5, P ? 24 : 15);
+        const town = balance.world('town', new THREE.Vector3());
+        const close = town.clone().add(V(-3.0, P ? 3.5 : 2.6, P ? 17 : 12.5));
+        pos = wide.lerp(mid, kIn).lerp(close, kTown * 0.85);
+        tgt = over(R2, -1.0, 0.5, 6.4).lerp(town.clone().add(V(0, 0.8, 0)), kTown);
+        focus = tgt;
+        fov = P ? 58 : 40;
+        // the slam: a jolt through the desk
+        if (t > T.wrong) pos.add(shake(t, 0.12 * Math.exp(-(t - T.wrong) / 0.25), 7));
+        break;
+      }
+      case 'name': {
+        // the card rises; the brother demands the reason, pointing at it; in to the blank card on "Name the reason"
+        const kIn = u(shot.t0, shot.t0 + 1.2);
+        const kCard = u(T.name - 0.2, T.name + 1.4);
+        const a = over(R3, -9.5, -16, P ? 14 : 11, P ? 26 : 19);
+        const b = over(R3, -8.6, -16, P ? 12 : 9.4, P ? 22 : 15.5);
+        const cardP = card.world(new THREE.Vector3());
+        const c = cardP.clone().add(V(-2.4, P ? 0.6 : 0.2, P ? 22 : 16));
+        pos = a.lerp(b, kIn).lerp(c, kCard * 0.75);
+        tgt = over(R3, -8.8, -5.0, 4.4).lerp(cardP.clone().add(V(-2.2, -0.6, 0)), kCard * 0.75);
+        focus = over(R3, -6.5, -5.0, 4.5);
+        fov = P ? 58 : 38;
+        break;
+      }
+      default: {
+        // the card turned round on him; the sister; the note
+        const k = u(shot.t0, T.cName);
+        const cardP = card.world(new THREE.Vector3());
+        pos = cardP.clone().add(V(1.6, P ? 1.0 : 0.6, P ? 24 : 18)).lerp(over(R3, 2.2, -16, P ? 12 : 8.6, P ? 18 : 13), k);
+        tgt = cardP.clone().add(V(1.8, -0.8, 0)).lerp(over(R3, 2.4, -6.2, 3.8), k);
+        focus = over(R3, 2.5, -6.5, 4);
+        fov = P ? 58 : 40;
+        break;
+      }
+    }
+    ctx.cin.shot(pos, tgt, { fov, aperture: APERTURE, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    // the left page sits nearest the candle: a touch less exposure keeps its print from burning out
+    if (shot.id === 'row') ctx.cin.grade.exposure *= ROW_EXPOSURE;
   },
-  lyrics: (ctx) => ({ ...BOOK, ...bandLook(ctx.cin, figs[Math.max(0, Math.min(figs.length - 1, Math.floor(ctx.clock.t - REV0)))]) }),
+
+  lyrics: (ctx: SectionCtx, t: number) => {
+    const s = shotAt(t);
+    const P = ctx.cin.portrait;
+    switch (s.id) {
+      case 'council':
+        return { ...BOOK, ...bandAbove(ctx.cin, sister1) };
+      case 'row':
+        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.62 };
+      case 'heads':
+        return { ...BOOK, ...bandAbove(ctx.cin, brother1) };
+      case 'scales':
+        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
+      case 'name':
+        return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: P ? 0.7 : 0.42 }) };
+      default:
+        return { ...BOOK, ...bandAbove(ctx.cin, sister3, { side: 'front', width: P ? 0.7 : 0.42 }) };
+    }
+  },
 };
 export default section;

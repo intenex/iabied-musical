@@ -186,6 +186,77 @@ export const GD_CRUCIBLE = {
 
 // ============================================================== C · V2 (builder C)
 
+/**
+ * V2 (71.4–97.2), the elders and the burden of proof (src: book, the parable's last exchanges; Ch. 13 for the
+ * margin note). Three spreads of the book, in order:
+ *   council (71.4–79.7): the sister begs the elders; the town's alchemists fold flat, the brother too; the elders'
+ *     heads turn every way on a pull-tab;
+ *   scales (79.7–84.4): the cost of stopping (a ledger) weighed against the whole town;
+ *   principles (84.4–97.2): a blank card of the PRINCIPLES OF ALCHEMY, turned round on him.
+ */
+export const GD_V2 = {
+  council: {
+    /** running heads and folios (left page, right page) */
+    headL: 'OF THE ALCHYMISTS',
+    headR: 'OF THE ELDERS',
+    folioL: '86',
+    folioR: '87',
+    /** the left page's printed text (a paraphrase of the parable in the book's own voice; on screen 71.4–79.7) */
+    textHead: 'CHAP. IX.',
+    text: 'Then said his Sister: Goe thou before the Elders of the Towne, and beg them to stay every Alchymist from going to the King, & thy selfe also; and let the potions be lockt away, that none may try.',
+    /** the row of the town's alchemists (left page): its printed caption */
+    rowCaption: 'The Alchymists of this Towne.',
+    /** written in red ink beside the brother as he folds flat (76.7, "you included") */
+    youIncluded: 'you included',
+    /** the reader's margin note mapping the plea to AI (writes itself 75.1–76.6; src: Ch. 13) */
+    note: '☞ Today: stop every AI lab, your own included.',
+    /** the right page's plate: caption under the council */
+    plateCaption: 'The Elders of the Towne in Councell.',
+    plateNo: 'PLATE IX',
+    /** the chest's pasted label and the caption under it (lock on "lock", 73.44) */
+    chest: 'THE POTIONS',
+    chestCaption: 'under lock & key',
+    /** the pull-tab that turns the elders' heads (77.9 "elders" … "thing") */
+    pull: 'PULL',
+  },
+  scales: {
+    headL: 'THE ACCOMPT',
+    headR: 'THE BALLANCE',
+    folioL: '88',
+    folioR: '89',
+    /** the brother's ledger, printed on the left page (on screen from the page turn, 79.7) */
+    ledgerHead: 'THE COST OF STOPPING',
+    ledger: [
+      { what: 'Guards at the gates', n: '40 crowns' },
+      { what: 'Locks for the potions', n: '12 crowns' },
+      { what: 'Idle alchemists, their wages', n: '300 crowns' },
+      { what: 'Much grumbling', n: 'gratis' },
+    ],
+    ledgerSum: 'SUMMA · 352 crowns',
+    /** the tags hung on the two pans */
+    panCost: 'THE COST OF STOPPING',
+    panTown: 'THE WHOLE TOWNE',
+    /** the caption under the balance */
+    caption: 'Weigh the cost of stopping against the cost of being wrong.',
+  },
+  principles: {
+    headL: 'OF PRINCIPLES',
+    headR: 'OF PRINCIPLES',
+    folioL: '90',
+    folioR: '91',
+    /** the card's front (84.68 "Why are you so sure I'll fail?") */
+    title: 'THE PRINCIPLES OF ALCHEMY',
+    front: 'which prove that it CANNOT be done:',
+    frontNote: '(The Authour hath found none.)',
+    /** the card's back, turned on him (92.62 "won't") */
+    back: 'which prove that it CAN be done:',
+    backNote: '(Nor any of these neither.)',
+    /** the reader's margin notes */
+    noteRecipes: '☞ Alchemy had recipes, not principles: no one knew why anything worked.',
+    noteBurden: '☞ Whoever risks the town must show how it works.',
+  },
+};
+
 // ============================================================== D · ALCH + ROCKET (builder D)
 
 /**

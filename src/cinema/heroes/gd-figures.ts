@@ -485,6 +485,8 @@ export class GdFigure {
     this.mirror.scale.x = this.facing;
     const T = FIG.thick / cmPerUnit, G = FIG.gap / cmPerUnit;
     const dz = T + G;
+    // the back-most layer (the far forearm, 2.6 layers behind the body) rests on the paper, not under it
+    this.leanG.position.z = (2.6 * dz + T / 2) * cmPerUnit + 0.004;
     const back = o.back ?? 'print';
     const J = this.J;
     // part → [pivot, parent, z]
