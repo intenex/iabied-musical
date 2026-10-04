@@ -21,9 +21,11 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 - [x] Storyboard (5c5047e): one red line sorts the song (BEFORE | AFTER on an engineer's notebook page; the TRIES counters), photocopied into a punk zine in the choruses; patches and failure cards, letterpress, an odometer, a woodcut alchemist, a constructivist break. The 2026 verse-3 lines are the real event No. 04 tells (lyrics.md › Facts added, with sources)
 - [x] Scaffold (769e0dc): video `try-3d`, palette `FT`, looks `VOICES`/`SPACE`/`CHORUS`, copy.ts SHARED (the gap, the counters, the header, the copier, the four probes' checked facts, the overflow numbers, the rules, the poster, end card), EDIT.md
 - [x] Builder briefs: [13-first-try-briefs.md](13-first-try-briefs.md) (ft-a … ft-e)
-- [ ] Builders, reviews, seams, release r1, phone cuts
+- [x] Builders (five), director reviews in both aspects, seams; r1 rendering 2026-10-03 22:25
 
 ## Next step
+
+**2026-10-03 22:25 (main director):** all five builders done (ft-c: v2PageArt, the choruses scan the real pages, v2 round 2; ft-d: v3 to 4+; ft-e: br + final to 4+). Director review in both aspects (55 frames each) and seams (16 frames around 8 cuts) signed off; small items to EDIT.md › Open for r2. **r1 rendering** from the worktree at 7d97a15 (scratchpad `release-try.sh`; Node 22). Then wrangler, catalog, Vercel, verify, phone cuts (highlight 35.7).
 
 **Resumed 2026-10-03 21:15 (main director, at the user's request):** ft-c, ft-d, ft-e relaunched fresh from their notes (the earlier agents ended with the previous process). ft-c also owns the choruses' S1 scan swap (ch1 → `aPageArt(ctx, 'pre')`, ch2 → `v2PageArt(ctx)`); ft-e owns the 0/50/100 gauge overflow. Weekly 83% at resume: builds first, then the director review; release may wait for the weekly reset (2026-10-05 03:00).
 
