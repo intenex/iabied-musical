@@ -556,31 +556,52 @@ function sheenTexture() {
   return mkTexture(cv, false);
 }
 
-/** the red line: a brushed enamel stroke (alpha in A, the bristle streaks in RGB for roughness) */
+/**
+ * the red line: a hand-brushed enamel stroke in the alpha channel. u (canvas x) runs from the inner end (0) to the
+ * rim end (1), where the brush landed: a fat loaded blob there, ragged sides all along, ridges of bristle, and a
+ * dry-brush lift-off at the inner end.
+ */
 function paintTexture() {
-  const W = 512, H = 64;
+  const W = 1024, H = 96;
   const [cv, c] = mkCanvas(W, H);
   c.fillStyle = '#000';
   c.fillRect(0, 0, W, H);
-  for (let k = 0; k < 90; k++) {
-    const y = H * (0.18 + 0.64 * h2(k, 31)) + (h2(k, 32) - 0.5) * 3;
-    const a = 0.25 + 0.75 * h2(k, 33);
-    const x0 = W * 0.02 * h2(k, 34), x1 = W * (0.9 + 0.1 * h2(k, 35));
-    c.strokeStyle = `rgba(255,255,255,${a})`;
-    c.lineWidth = 2 + 4 * h2(k, 36);
-    c.beginPath();
-    c.moveTo(x0, y);
-    c.bezierCurveTo(W * 0.3, y + (h2(k, 37) - 0.5) * 4, W * 0.7, y + (h2(k, 38) - 0.5) * 4, x1, y + (h2(k, 39) - 0.5) * 3);
-    c.stroke();
-  }
-  // a fat body with ragged ends
-  c.fillStyle = 'rgba(255,255,255,0.85)';
+  const half = (x: number) => {
+    const u = x / W;
+    const load = 0.36 + 0.08 * Math.exp(-(((1 - u) / 0.06) ** 2)) - 0.12 * Math.max(0, 0.12 - u) / 0.12;
+    return H * load;
+  };
+  // the body: ragged edges (noise on each side)
+  c.fillStyle = '#fff';
   c.beginPath();
-  c.moveTo(W * 0.03, H * 0.3);
-  for (let i = 0; i <= 20; i++) c.lineTo(W * (0.03 + (0.92 * i) / 20), H * (0.24 + 0.05 * h2(i, 40)));
-  for (let i = 20; i >= 0; i--) c.lineTo(W * (0.03 + (0.92 * i) / 20), H * (0.76 - 0.05 * h2(i, 41)));
+  for (let x = 0; x <= W; x += 4) {
+    const y = H / 2 - half(x) * (0.92 + 0.12 * vnoise2(x / 23, 0, 61));
+    x ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  for (let x = W; x >= 0; x -= 4) c.lineTo(x, H / 2 + half(x) * (0.92 + 0.12 * vnoise2(x / 19, 3, 62)));
   c.closePath();
   c.fill();
+  // bristle ridges and the dry-brush streaks at the lift-off (knocked back out of the body)
+  c.globalCompositeOperation = 'destination-out';
+  for (let k = 0; k < 26; k++) {
+    const y = H / 2 + (h2(k, 63) - 0.5) * H * 0.62;
+    const x1 = W * (0.02 + 0.22 * h2(k, 64));
+    c.strokeStyle = `rgba(0,0,0,${0.5 + 0.5 * h2(k, 65)})`;
+    c.lineWidth = 1 + 2.5 * h2(k, 66);
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(x1, y + (h2(k, 67) - 0.5) * 3);
+    c.stroke();
+  }
+  for (let k = 0; k < 40; k++) {
+    const y = H / 2 + (h2(k, 68) - 0.5) * H * 0.7;
+    c.strokeStyle = `rgba(0,0,0,${0.08 + 0.12 * h2(k, 69)})`;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(W * 0.1, y);
+    c.lineTo(W * (0.6 + 0.4 * h2(k, 70)), y + (h2(k, 71) - 0.5) * 2);
+    c.stroke();
+  }
   return mkTexture(cv, false);
 }
 
@@ -1138,7 +1159,7 @@ export class PcGauge {
       const geo = new THREE.PlaneGeometry(len, 0.95);
       geo.translate(-len / 2, 0, 0); // x = 0 at the rim end, extends inwards
       const ptex = paintTexture();
-      const pm = new THREE.MeshPhysicalMaterial({ color: PC.red, emissive: '#B0140E', emissiveIntensity: 0, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.25, depthWrite: false });
+      const pm = new THREE.MeshPhysicalMaterial({ color: '#C8231C', emissive: '#7A0804', emissiveIntensity: 0, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35, transparent: true, alphaMap: ptex, envMap: env, envMapIntensity: 0.06, depthWrite: false });
       pm.onBeforeCompile = (sh) => {
         sh.uniforms.uPaint = this.paintU.uPaint;
         sh.uniforms.uWet = this.paintU.uWet;
@@ -1221,7 +1242,7 @@ export class PcGauge {
     dial.add(glass);
     const sheen = new THREE.Mesh(
       new THREE.CircleGeometry(D.r + 0.1, 64),
-      new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }),
+      new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.25 }),
     );
     sheen.position.z = 0.7;
     sheen.renderOrder = 6;

@@ -476,28 +476,28 @@ export function gaugeHud(ctx: SectionCtx, kit: ShotKit, t: number) {
       c.stroke();
       if (u > 0.6) {
         c.globalAlpha = fade * seg(u, 0.6, 1);
-        mono(c, Math.round(15 * k), 600);
+        mono(c, Math.round(20 * k), 600);
         const label = SHARED.sparks.hair;
-        const w = c.measureText(label).width + 16 * k;
+        const w = c.measureText(label).width + 20 * k;
         const cx = (a.x + b.x) / 2;
         c.fillStyle = INK;
-        c.fillRect(cx - w / 2, y - 30 * k, w, 22 * k);
+        c.fillRect(cx - w / 2, y - 36 * k, w, 28 * k);
         c.fillStyle = '#F1EAD6';
         c.textAlign = 'center';
-        c.fillText(label, cx, y - 14 * k);
+        c.fillText(label, cx, y - 15 * k);
       }
       // the two flags' names
       const tag = (p: { x: number; y: number }, txt: string, col: string, tt: number, dx: number) => {
         const a2 = seg(t, tt, tt + 0.3) * fade;
         if (a2 <= 0) return;
         c.globalAlpha = a2;
-        mono(c, Math.round(12 * k), 600);
+        mono(c, Math.round(16 * k), 700);
         c.fillStyle = col;
         c.textAlign = dx < 0 ? 'right' : 'left';
         c.fillText(txt, p.x + dx * 18 * k, p.y + 30 * k);
       };
-      tag(a, HOOK.safeFlag, '#1E7A3E', T.h6Safe, -1);
-      tag(b, HOOK.goneFlag, '#B5231C', T.h6Gone, 1);
+      tag(a, HOOK.safeFlag, '#13602E', T.h6Safe, -1);
+      tag(b, HOOK.goneFlag, '#9A160F', T.h6Gone, 1);
       c.restore();
     }
   }
