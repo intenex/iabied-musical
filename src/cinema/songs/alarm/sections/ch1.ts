@@ -50,8 +50,8 @@ const REACH_HOLD = 0.55;
 const CREEP_LEAD = 1.4;
 const CREEP_LAND = 0.35;
 /** the sill fire: the wisp's smoke from the top; the lick of flame on "fire" */
-const WISP = 0.12;
-const LICK = 0.5;
+const WISP = 0.18;
+const LICK = 0.85;
 /** the megaphone: held at his chest (0 hip … 1 at his lips); raised on the first line only */
 const MEGA_REST = 0.3;
 const MEGA_UP = 0.9;
@@ -115,9 +115,10 @@ const section: CinemaSection = {
     ]);
     K.P.sill.smoke([
       { t: 40, v: WISP },
-      { t: T.whisper, v: WISP * 1.4 },
-      { t: T.fire, v: 0.5 },
-      { t: T.in, v: 0.6 },
+      { t: T.whisper, v: WISP * 2 },
+      { t: T.house, v: 0.55 },
+      { t: T.fire, v: 0.9 },
+      { t: T.in, v: 1 },
     ]);
     K.P.lace.level([{ t: 0, v: 0 }]);
     K.P.lace.smoke([{ t: 0, v: 0 }]);

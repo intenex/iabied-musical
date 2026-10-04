@@ -43,6 +43,7 @@ import { AL } from '../songs/alarm/palette.ts';
  *     opts.scale      size multiplier for the tongues (default 1)
  *     opts.band       (sheet) how deep the burning band reaches below the front (fraction of h, default 0.4)
  *     opts.intensity  the flames' brightness multiplier (default 1)
+ *     opts.smokeColor the smoke's colour (default dark smoke; a lit haze against a dark ground wants a light grey)
  *   f.level(keys | (t0, t1, from, to))   the fire's size 0..1 (0 out, 0.1 a wisp, 0.3 a lick, 1 ablaze, up to 1.5)
  *   f.smoke(keys | (t0, t1, from, to))   smoke density 0..1 (default: follows the level, with a lead)
  *   f.front(keys | (t0, t1, from, to))   (sheet) how far up the fire has climbed 0..1 (default: the level)
@@ -82,6 +83,8 @@ export interface AlFireOpts {
   band?: number;
   /** the flames' brightness multiplier (default 1; lower it for a hot-exposed live shot) */
   intensity?: number;
+  /** the smoke's colour (default a dark smoke; a lit haze against a dark ground wants a lighter grey) */
+  smokeColor?: string;
 }
 
 const hash = (n: number) => {
@@ -532,7 +535,7 @@ export class AlFire {
           uCeil: { value: o.ceiling ?? 0 }, uHasCeil: { value: o.ceiling != null ? 1 : 0 }, uSpread: { value: 1.6 }, uSize: { value: Math.max(0.18, Math.min(0.9, (len + h) * 0.35)) * sc },
           uA: { value: a.clone().setY(a.y + tongueH * 0.6) }, uB: { value: b.clone().setY(b.y + tongueH * 0.6) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uGlow: { value: 0 },
-          uSmoke: { value: new THREE.Color(film ? '#4A4844' : AL.smoke) },
+          uSmoke: { value: new THREE.Color(o.smokeColor ?? (film ? '#4A4844' : AL.smoke)) },
           uLit: { value: film ? new THREE.Color('#7A7670') : new THREE.Color(AL.flame).multiplyScalar(1.3) },
         },
         vertexShader: SMOKE_VERT,

@@ -47,6 +47,8 @@ export const ARCH = { x: -1.98, w: 1.3, h: 2.1, rail: 1.12, hallFloor: -0.18 };
 export const BAROMETER = new THREE.Vector3(0.66, 1.46, ROOM.wallZ);
 /** where the crooner stands (feet) */
 export const CROONER = new THREE.Vector3(0.24, 0, -1.12);
+/** the lace's print tone (lit by the arc, a brighter lace outshines the fire behind it) */
+const LACE_TONE = 0.72;
 /** the sill fire's extent along the sill (window-local x): the left of the window, clear of him */
 export const SILL_FIRE: [number, number] = [-0.48, 0.0];
 /** the standard lamp (foot) and the gramophone's table */
@@ -423,7 +425,7 @@ export class Parlour {
       G.add(side);
     }
     // ---- the window
-    this.laceMat = silverMat(cin, 0.92, { rough: 0.9, map: laceTex(), side: THREE.DoubleSide }) as THREE.MeshStandardMaterial;
+    this.laceMat = silverMat(cin, LACE_TONE, { rough: 0.9, map: laceTex(), side: THREE.DoubleSide }) as THREE.MeshStandardMaterial;
     this.laceMat.transparent = true;
     this.laceMat.alphaTest = 0.25;
     this.laceMat.alphaMap = this.laceMat.map;

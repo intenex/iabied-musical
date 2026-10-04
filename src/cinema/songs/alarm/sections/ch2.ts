@@ -52,9 +52,13 @@ const CLIMB_LEAD = 1.0;
 const CLIMB_LAND = 0.3;
 /** the lace fire: level and front (0..1 up the curtains) at the top, at the flare on "kills", at "fire" */
 const LACE_LEVEL = [0.45, 0.8, 1.15];
-const LACE_FRONT = [0.3, 0.45, 0.72];
+const LACE_FRONT = [0.42, 0.6, 0.78];
 /** the megaphone: at his chest (0 hip … 1 lips) */
 const MEGA_REST = 0.3;
+/** the haze in front of the archway at each (no, no) */
+const HAZE = [0.8, 0.9, 1.0];
+/** the haze's grey: lit smoke reads light against the dark hall */
+const HAZE_GREY = '#A29E96';
 /** the quartet's spacing; the lantern's gain; the slide fill (16:9) and carrier push (s) */
 const QUARTET_SPREAD = 0.3;
 const GAIN = 1.0;
@@ -62,6 +66,7 @@ const SLIDE_FILL = 0.84;
 const PUSH = 0.32;
 /** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle) */
 const CALM_ZOOM = 7.5;
+const CALM_ZOOM_PORTRAIT = 5.2;
 
 let K: Chorus;
 let T: ChorusTimes;
@@ -116,10 +121,10 @@ const section: CinemaSection = {
     K.P.sill.level([{ t: 86, v: 0.55 }, { t: T.fire, v: 0.75 }]);
     K.P.sill.smoke([{ t: 86, v: 0.5 }]);
     // ---- the haze drifting in front of the archway (the quartet sings through it)
-    haze = AlFire.create(ctx.cin, { mode: 'film', region: { kind: 'box', w: 1.6, d: 0.7, h: 0.2 }, ceiling: 0.45, light: false, puffs: 46, embers: 0, seed: 31 });
-    haze.group.position.set(ARCH.x + 0.1, 1.15, ROOM.wallZ + 0.55);
+    haze = AlFire.create(ctx.cin, { mode: 'film', region: { kind: 'box', w: 1.5, d: 0.5, h: 0.5 }, ceiling: 0.35, light: false, puffs: 60, embers: 0, seed: 31, smokeColor: HAZE_GREY });
+    haze.group.position.set(ARCH.x + 0.1, 1.05, ROOM.wallZ + 0.45);
     haze.level([{ t: 0, v: 0 }]);
-    haze.smoke([{ t: 86, v: 0.45 }, { t: T.no2, v: 0.6 }, { t: T.no3, v: 0.8 }]);
+    haze.smoke([{ t: 86, v: HAZE[0] }, { t: T.no2, v: HAZE[1] }, { t: T.no3, v: HAZE[2] }]);
     ctx.group.add(haze.group);
   },
 
@@ -138,8 +143,11 @@ const section: CinemaSection = {
     // ---- the room's light: the arc key a little lower as the fire takes over; the fire rims him
     const glow = K.P.lace.glowAt(t);
     const L = K.P.lights;
-    L.key.intensity = shot.id === 'silo' ? 18 : 55;
-    L.back.intensity = 14 + 12 * glow;
+    // in the silhouette the room's own lights fall away: the fire behind him is the light
+    const silo = shot.id === 'silo';
+    L.key.intensity = silo ? 6 : 55;
+    L.fill.intensity = silo ? 0.12 : 0.55;
+    L.back.intensity = silo ? 4 : 14 + 12 * glow;
     // ---- the crooner: the same calm performance (he never turns round)
     const g = K.P.gauge;
     const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - 0.35, T.sceneEnd + REACH_HOLD);
@@ -176,11 +184,11 @@ const section: CinemaSection = {
     let halation: number | undefined;
     switch (shot.id) {
       case 'low': {
-        // low, past the barometer in the foreground, up at him; the burning lace at his back
+        // low and to the right, past the barometer (near, frame right) up at him; the burning lace at his back
         const u = minJerk(seg(t, shot.t0, shot.t1));
-        const p = cin.portrait ? V(0.85, 0.95, -0.55 + 0.05 * u) : V(1.05, 0.9, -0.5 + 0.08 * u);
-        const tg = cin.portrait ? V(0.1, 1.62, -1.25) : V(-0.05, 1.62, -1.3);
-        cin.shot(p, tg, { fov: cin.portrait ? 54 : 44, aperture: 0.01, focus: p.distanceTo(V(CROONER.x, 1.5, CROONER.z)) });
+        const p = cin.portrait ? V(0.95, 0.8, 0.55 - 0.1 * u) : V(1.3, 0.75, 0.45 - 0.12 * u);
+        const tg = cin.portrait ? V(0.05, 1.55, -1.45) : V(-0.15, 1.55, -1.5);
+        cin.shot(p, tg, { fov: cin.portrait ? 52 : 42, aperture: 0.01, focus: p.distanceTo(V(CROONER.x, 1.5, CROONER.z)) });
         break;
       }
       case 'no1':
@@ -233,7 +241,7 @@ const section: CinemaSection = {
         const u = minJerk(seg(t, shot.t0, shot.t1));
         const dial = BAROMETER.clone().add(V(0, 0.06, 0.08));
         const d = 0.62 - 0.14 * u;
-        const p = dial.clone().add(cin.portrait ? V(-0.1, -0.16, d * 1.3) : V(-0.2, -0.14, d));
+        const p = dial.clone().add(cin.portrait ? V(0.1, -0.16, d * 1.3) : V(0.2, -0.14, d));
         cin.shot(p, dial.clone().add(V(0.0, -0.02, 0)), { fov: cin.portrait ? 42 : 34, aperture: 0.003 });
         break;
       }
@@ -257,8 +265,9 @@ const section: CinemaSection = {
         tintMix = rose;
         K.card.mesh.visible = true;
         // push into the tiny type until the apology under it fills the middle of the frame
-        const z = 1 + (CALM_ZOOM - 1) * Math.pow(smooth(seg(t, T.calmest, T.words + 0.1)), 1.6);
-        K.card.shoot(cin, { zoom: z, cx: 0.5, cy: 0.5 + 0.036 * smooth(seg(z, 1.5, CALM_ZOOM)) });
+        const zEnd = cin.portrait ? CALM_ZOOM_PORTRAIT : CALM_ZOOM;
+        const z = 1 + (zEnd - 1) * Math.pow(smooth(seg(t, T.calmest, T.words + 0.1)), 1.6);
+        K.card.shoot(cin, { zoom: z, cx: 0.5, cy: 0.5 + (cin.portrait ? 0.02 : 0.036) * smooth(seg(z, 1.5, zEnd)) });
         break;
       }
     }
