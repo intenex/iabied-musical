@@ -165,7 +165,9 @@ function tree(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: nu
 }
 
 /** the map's ink, in spread cm (draw it through shiftS onto each page) */
-export function drawMap(c: CanvasRenderingContext2D, S: Scale) {
+export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1) {
+  // text is set only on its own page (each page's canvas draws the whole map, clipped; type must not overrun it)
+  const mine = (X: number) => (X < 0 ? -1 : 1) === side;
   const R = ROAD.plate;
   c.lineCap = c.lineJoin = 'round';
   // the graduated border: a heavy rule, a band of alternating black and white degrees, a hairline
@@ -221,8 +223,8 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale) {
   TOWNS.forEach(([X, Y], i) => town(c, S, X, Y, 1.4, 10 + i * 7));
   town(c, S, ROAD.home[0], ROAD.home[1], 1.9, 3);
   city(c, S, ROAD.capital[0], ROAD.capital[1]);
-  setType(c, S, CH2.capital, { x: ROAD.capital[0] - 3.4, y: ROAD.capital[1] - 2.5, w: 6.8, h: 0.7 }, { id: 'gold/road/capital', caps: true, size: 0.4, weight: 640, tracking: 0.16 });
-  setType(c, S, CH2.home, { x: ROAD.home[0] - 2.6, y: ROAD.home[1] - 0.6, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
+  if (mine(ROAD.capital[0])) setType(c, S, CH2.capital, { x: ROAD.capital[0] - 3.4, y: ROAD.capital[1] - 2.5, w: 6.8, h: 0.7 }, { id: 'gold/road/capital', caps: true, size: 0.4, weight: 640, tracking: 0.16 });
+  if (mine(ROAD.home[0])) setType(c, S, CH2.home, { x: ROAD.home[0] - 2.6, y: ROAD.home[1] - 0.6, w: 5.2, h: 0.75 }, { id: 'gold/road/home', italic: true, size: 0.46 });
   // the title cartouche: a strapwork frame
   const T: P[] = rectPts(-19.4, 9.4, -9.6, 11.8);
   paper(c, S, T);
@@ -232,13 +234,15 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale) {
     const curl: P[] = smooth([[sx, 11.0], [sx + (sx < -10 ? -0.6 : 0.6), 11.4], [sx + (sx < -10 ? -0.8 : 0.8), 10.6], [sx + (sx < -10 ? -0.3 : 0.3), 10.2]], false, 6);
     line(c, S, curl, 0.04);
   }
-  setType(c, S, CH2.mapTitle, { x: -19.0, y: 11.4, w: 9.0, h: 1.0 }, { id: 'gold/road/title', caps: true, weight: 700, size: 0.5, lines: 1, tracking: 0.08 });
-  setType(c, S, CH2.mapSub, { x: -19.0, y: 10.35, w: 9.0, h: 0.75 }, { id: 'gold/road/sub', italic: true, size: 0.34, lines: 1 });
+  if (mine(-19)) {
+    setType(c, S, CH2.mapTitle, { x: -19.0, y: 11.4, w: 9.0, h: 1.0 }, { id: 'gold/road/title', caps: true, weight: 700, size: 0.5, lines: 1, tracking: 0.08 });
+    setType(c, S, CH2.mapSub, { x: -19.0, y: 10.35, w: 9.0, h: 0.75 }, { id: 'gold/road/sub', italic: true, size: 0.34, lines: 1 });
+  }
   // the scale of leagues
   const sx0 = -19.0, sy = -11.0;
   for (let i = 0; i < 6; i++) if (i % 2 === 0) c.fillRect(S.x(sx0 + i * 0.8), S.y(sy + 0.12), S.s(0.8), S.s(0.12));
   outline(c, S, rectPts(sx0, sy, sx0 + 4.8, sy + 0.12), 0.015);
-  setType(c, S, CH2.scale, { x: sx0, y: sy + 0.8, w: 4.8, h: 0.6 }, { id: 'gold/road/scale', italic: true, size: 0.3, lines: 1 });
+  if (mine(sx0)) setType(c, S, CH2.scale, { x: sx0, y: sy + 0.8, w: 4.8, h: 0.6 }, { id: 'gold/road/scale', italic: true, size: 0.3, lines: 1 });
 }
 
 /** the map's hand-colour: green country, the river blue, the city's roofs red, home warm */
@@ -299,7 +303,7 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
   }
   for (const page of [s.left, s.right]) {
     const dx = page.side < 0 ? -G : G;
-    page.draw((c, S) => drawMap(c, shiftS(S, -dx)));
+    page.draw((c, S) => drawMap(c, shiftS(S, -dx), page.side));
     page.paint((c, S) => paintMap(c, shiftS(S, -dx)));
   }
   s.left.plate({ x0: ROAD.plate.x0 + G - 0.3, y0: ROAD.plate.y0 - 0.3, x1: 11.6, y1: ROAD.plate.y1 + 0.3 });
