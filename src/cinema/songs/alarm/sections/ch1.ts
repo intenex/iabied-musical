@@ -47,6 +47,11 @@ const BLACK_START = 0.38;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
 const REACH_LEAD = 0.55;
 const REACH_HOLD = 0.55;
+/** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
+const HALATION_CLOSE = 0.95;
+/** the knob shot leans in on the dial: how far toward it (0 two-shot … 1 the dial) and when it lands (s after "scene") */
+const KNOB_LEAN = 0.32;
+const KNOB_LEAN_LAND = 0.3;
 /** the red needle's creep to WORRYING: starts this long before "absurd", lands this long after */
 const CREEP_LEAD = 1.4;
 const CREEP_LAND = 0.35;
@@ -55,7 +60,7 @@ const WISP = 0.18;
 const LICK = 0.85;
 /** the megaphone: held at his chest (0 hip … 1 at his lips); raised on the first line only */
 const MEGA_REST = 0.3;
-const MEGA_UP = 0.9;
+const MEGA_UP = 0.55;
 /** the quartet's spacing behind the rail (m) */
 const QUARTET_SPREAD = 0.3;
 /** the lantern's brightness on the screen */
@@ -194,12 +199,15 @@ const section: CinemaSection = {
         break;
       }
       case 'knob': {
-        // a two-shot: his blissful face and the barometer at his shoulder, the hand reaching back for ALARM
-        const u = minJerk(seg(t, shot.t0, shot.t1));
-        const dial = BAROMETER.clone().add(V(0, 0.0, 0.08));
+        // a two-shot: his blissful face and the barometer at his shoulder, the hand reaching back for ALARM; as he
+        // turns it the camera leans in on the dial, so the black hand landing on TEENY ("scene") reads
+        const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
+        const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
         const head = V(CROONER.x, 1.62, CROONER.z);
-        const tg = head.clone().lerp(dial, 0.5).add(V(0, -0.06, 0));
-        const p = tg.clone().add(cin.portrait ? V(0.1, 0.0, 1.95 - 0.08 * u) : V(0.2, 0.05, 1.5 - 0.08 * u));
+        // (9:16 keeps his face in: the head and the dial side by side need the width, so it leans less)
+        const lean = cin.portrait ? KNOB_LEAN * 0.35 : KNOB_LEAN;
+        const tg = head.clone().lerp(dial, (cin.portrait ? 0.42 : 0.5) + lean * u).add(V(0, -0.06 + 0.04 * u, 0));
+        const p = tg.clone().add(cin.portrait ? V(0.12, 0.02, 2.2 - 0.35 * u) : V(0.2, 0.05, 1.5 - 0.45 * u));
         cin.shot(p, tg, { fov: cin.portrait ? 48 : 34, aperture: 0.005, focus: p.distanceTo(dial) });
         break;
       }
@@ -282,7 +290,8 @@ const section: CinemaSection = {
       cut: shot.t0,
       cueAt: T.reelChange,
       hair: shot.id === 'gauge' ? 0.4 : 0,
-      halation: shot.id === 'slides' ? 0.25 : undefined,
+      // the lantern's slides want little bloom; his close-ups the period's soft diffusion
+      halation: shot.id === 'slides' ? 0.25 : shot.id === 'mcu' || shot.id === 'whisper' ? HALATION_CLOSE : undefined,
     });
   },
 
@@ -294,7 +303,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     switch (s?.id) {
       case 'knob':
-        return { ...REEL, place: 0.88, x: P ? 0.5 : 0.4 };
+        // clear of the dial and of the hand on the knob: top right on the bare paper (16:9), the foot (9:16)
+        return P ? { ...REEL, place: 0.88 } : { ...REEL, place: 0.09, x: 0.72 };
       case 'gauge':
         return { ...REEL, place: 0.88 };
       case 'slides':

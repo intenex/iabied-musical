@@ -64,6 +64,8 @@ const QUARTET_SPREAD = 0.3;
 const GAIN = 1.0;
 const SLIDE_FILL = 0.84;
 const PUSH = 0.32;
+/** the soft "Hollywood" diffusion on his close-up (al-film halation; its default is 0.6) */
+const HALATION_CLOSE = 0.95;
 /** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle) */
 const CALM_ZOOM = 7.5;
 const CALM_ZOOM_PORTRAIT = 5.2;
@@ -181,7 +183,7 @@ const section: CinemaSection = {
     let tintAmt = 0.85;
     let tintTo: 'rose' | undefined = 'rose';
     let tintMix = rose;
-    let halation: number | undefined;
+    let halation: number | undefined = shot.id === 'whisper' ? HALATION_CLOSE : undefined;
     switch (shot.id) {
       case 'low': {
         // low and to the right, past the barometer (near, frame right) up at him; the burning lace at his back

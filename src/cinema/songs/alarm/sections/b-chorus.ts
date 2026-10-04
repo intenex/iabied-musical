@@ -88,16 +88,27 @@ async function chorusSlides(cin: Cinema, id: 'ch1' | 'ch2') {
       k.c.fill();
       k.title(I.chance, box(k, 0.12, 0.29, 0.76, 0.13), { maxSize: 150 });
       if (withKills) k.title(I.kills, box(k, 0.05, 0.45, 0.9, 0.46), { maxSize: 520, maxLines: 2, lineHeight: 0.92 });
+      else {
+        // the sentence hangs: three dots in the empty band, waiting for the big words
+        const d = box(k, 0.5, 0.68, 0, 0);
+        k.c.fillStyle = '#000';
+        for (const dx of [-0.08, 0, 0.08]) {
+          k.c.beginPath();
+          k.c.arc(d.x + dx * k.win.w, d.y, k.win.h * 0.022, 0, Math.PI * 2);
+          k.c.fill();
+        }
+      }
     };
     const ironyDye = (withKills: boolean) => (k: Kit) => {
       k.c.fillStyle = AL.slideLemon;
       const b = box(k, 0.05, 0.05, 0.9, 0.38);
       k.c.fillRect(b.x, b.y, b.w, b.h);
-      if (withKills) {
-        k.c.fillStyle = AL.slideRose;
-        const r = box(k, 0.04, 0.46, 0.92, 0.47);
-        k.c.fillRect(r.x, r.y, r.w, r.h);
-      }
+      // the lower band: rose once the big words are in, a pale lemon wash while it waits
+      k.c.fillStyle = withKills ? AL.slideRose : AL.slideLemon;
+      k.c.globalAlpha = withKills ? 1 : 0.35;
+      const r = box(k, 0.04, 0.46, 0.92, 0.47);
+      k.c.fillRect(r.x, r.y, r.w, r.h);
+      k.c.globalAlpha = 1;
     };
     out.ironyA = await LanternSlide.create(cin, { id: 'alarm/b/ch1/irony-a', ink: irony(false), dye: ironyDye(false), seed: 11 });
     out.ironyB = await LanternSlide.create(cin, { id: 'alarm/b/ch1/irony-b', ink: irony(true), dye: ironyDye(true), seed: 11 });
