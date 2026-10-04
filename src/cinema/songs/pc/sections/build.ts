@@ -116,15 +116,20 @@ const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
 const LIGHTS_HALL = 0.32;
 /** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
-const CORE_KEY = 3.5;
-const UP_KEY = 2.5;
+const CORE_KEY = 2;
+const UP_KEY = 1.8;
 /** how far those two reach (m): short, so the white core lights the model, the desk and the floor in front of it but
  *  not the board behind it or the ceiling (the plate then reads as a silhouette lit from below against the dark) */
 const CORE_REACH = 2.6;
+/** …and how far in front of the cut face the core's key sits (m) */
+const CORE_KEY_OFF = 0.45;
 const UP_REACH = 1.4;
 /** the drop: the graphite's glow (pc-core `glow`; much above this the white clips flat and the blocks are lost), the
  *  sparks' density, and the steam out of the top (as the water flashes, as the plate turns over, in the hall) */
-const DROP_GLOW = 0.7;
+const DROP_GLOW = 1.8;
+/** the runaway's added reaction strength (pc-core `power`): enough that the middle of the core runs white and its
+ *  cooler edges stay amber (the heat map's gradient gives the white core its form) */
+const DROP_POWER = 4;
 const DROP_SPARKS = 1.0;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
 /** the alarm after the hit (the beacons stay, dimmer: the supply is browning out) */
@@ -239,7 +244,7 @@ function powerAt(T: BuildTimes, t: number) {
   p += 0.1 * seg(t, T.climbing3End, T.and);
   p += 0.15 * easeIO(seg(t, T.first - 0.6, T.hottestEnd), 2, 2);
   p += 0.1 * seg(t, T.hottestEnd, T.drop);
-  p += 4 * seg(t, T.drop, T.drop + 3);
+  p += DROP_POWER * seg(t, T.drop, T.drop + 3);
   return p;
 }
 /** the strip-chart pen 0..1 across the paper (LOW → HIGH): a log scale of power, pinned at the top by the last
@@ -563,7 +568,7 @@ const section: CinemaSection = {
     };
     core.pose(t, cs);
     const cl = st.coreLight;
-    cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.15, 0.45));
+    cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.15, CORE_KEY_OFF));
     const hot = cs.whiteHot ?? 0;
     cl.color.set(PC.heat).lerp(new THREE.Color(PC.heatWhite), hot);
     // after the hit the core is the room's key light (the tubes have browned out): warm white, throbbing on the kicks
