@@ -93,6 +93,30 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/**
+ * THE CONTROL ROOM's own words (heroes/pc-room.ts; on screen in every section that builds the room).
+ * Engraved white-core plates, condensed caps. Panel legends say what each instrument is (src: storyboard).
+ */
+export const PC_ROOM = {
+  /** the fascia's section plates, left to right, one per 0.9 m cabinet (14; the two middle ones are covered by UNIT 4) */
+  sections: [
+    'FEEDWATER', 'TURBINE 7', 'POWER RECORD', 'BRAKE RODS', 'ROD POSITIONS', 'SPARK DISPLAY',
+    '', '', 'CURSE LAMPS', 'CURSE LAMPS', 'INSPECTION', 'PUMPS', 'STEAM DRUMS', 'TURBINE 8',
+  ],
+  /** small meter legends on the filler cabinets (cycled) */
+  meters: ['FLOW', 'PRESSURE', 'LEVEL', 'TEMP', 'PUMP A', 'PUMP B', 'STEAM', 'VOLTS', 'AMPS', 'FEED', 'DRUM', 'TURBINE'],
+  /** under the strip-chart recorder */
+  chartPlate: 'POWER RECORD',
+  /** under the rod board (the brake rods; the song's word for control rods) */
+  rodsPlate: 'BRAKE ROD POSITIONS',
+  /** under the CRT */
+  crtPlate: 'SPARK DISPLAY',
+  /** under the specimen window (v3: the grown mind behind glass) */
+  specimenPlate: 'INSPECTION WINDOW',
+  /** the rod levers' plate on the desk */
+  leversPlate: 'BRAKE RODS · RAISE / LOWER',
+};
+
 // ============================================================== B · DEF + HOOK + FINAL (builder B)
 
 /**
