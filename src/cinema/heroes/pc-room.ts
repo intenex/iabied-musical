@@ -42,10 +42,11 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *                      reading with a tremble); number | array | (i) => v. 0 = every needle on zero.
  *   lamps       per-lamp 0..1+ for every generic indicator lamp (default: an idle pattern); 0 = all dark.
  *   reactor     { lamps: per-lamp (4: SPEED, NARROW MARGINS, FEEDS ITSELF, COMPLICATIONS) 0..1+ (> 1 overdrive),
- *                 extra: 0..1 (the tile SHARED.curses.reactorExtra lit), power: 0..1 (panel pilot, default 1) }
+ *                 extra: 0..1 (the tile SHARED.curses.reactorExtra lit), extraPhrases: 0..3 (its phrases one by one:
+ *                 phrase k lit by clamp01(extraPhrases − k)), power: 0..1 (panel pilot, default 1) }
  *   ai          { slide: 0..1 (0 = off the rail to the right, out of the hall; 1 = in place beside REACTOR;
  *                 default 0), lamps: per-lamp 0..1+ (AI blue), worse: per-lamp 0..1 (the WORSE tile beside each
- *                 lamp lit red), extra: 0..1 (the tile SHARED.curses.aiExtra), power: 0..1 (back-light and pilot
+ *                 lamp lit red), extra: 0..1 (the tile SHARED.curses.aiExtra), extraPhrases: 0..3 (as above), power: 0..1 (back-light and pilot
  *                 warming up in AI blue; default 0), stamp: 0..1 (the red WORSE stamp on its name plate) }
  *   rods        { out: per-rod 0..1 (0 = fully IN, 1 = fully OUT; default all IN), counter?: number (the RODS IN
  *                 counter; fractional values roll the wheels; default = rods with out < 0.5), rule?: 0..1
@@ -77,18 +78,20 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   room.slots.gaugeAI   the AI MIND twin beside it (x +0.45, same plate); 0.9 m between the two centres
  *   room.slots.specimen  behind the specimen window's glass (0.6 × 0.6, 0.4 deep; origin at the cavity's
  *                        centre): the grown organism (v3). Raise the shutter with state.specimen.
+ *   room.slots.timer     builder D's split timer (0.92 × 0.5 m panel): origin on the face plane at the plate's centre
+ *                        (x +4.05, y 1.78), a clear plate ROOM.timerSlot (0.96 × 0.56). Anchor and framing 'timer'.
  *   World transforms: room.slots.gauge.getWorldPosition/getWorldQuaternion (identity rotation; room at origin).
  *
  * Anchors (room.anchor(name); room = world): header, unit4, board, chart, chartPen0, chartPen1, rods,
  *   rodsCounter, rodsRule, rod{i}, crt, gauge, gaugeAI, curses (REACTOR centre), cursesAI (the AI twin at rest),
  *   cursesBoth, curseLamp{0..3}, aiLamp{0..3}, aiWorse{0..3}, reactorExtra, aiExtra, aiPlate, reactorPlate,
- *   specimen, desk, estop, estopCap, estopGuardEdge, estopHinge, off, offTip, offAxis, lever{0..7},
+ *   specimen, timer, desk, estop, estopCap, estopGuardEdge, estopHinge, off, offTip, offAxis, lever{0..7},
  *   leverTip{0..7}, levers, clipboard, clipboardClip, needle{i}, lamp{i}, hallEnd, tube{i}.
  *   Moving parts (ai slide, estop guard, off lever, levers) give their anchors for the state you last passed
  *   to update(); pass the same state first if you need them before the frame.
  * Framings (room.framing(name, aspect = the camera's)): hall (down the hall from the right end), wide (the
  *   whole board), board, header, unit4, chart, rods, rodsCounter, crt, gauge, gaugeAI, gauges, curses,
- *   cursesAI, cursesBoth, curseLamp{0..3}, aiLamp{0..3}, specimen, desk, estop, off, levers, clipboard.
+ *   cursesAI, cursesBoth, curseLamp{0..3}, aiLamp{0..3}, specimen, timer, desk, estop, off, levers, clipboard.
  *   Each returns { pos, target, fov } fitted so the piece fills the frame in 16:9 and 9:16.
  *
  * Words: SHARED.room, SHARED.curses, SHARED.night (director's), PC_ROOM (builder A's block: panel plates,
@@ -101,6 +104,8 @@ const LIGHT = {
   area: 1.4,
   /** hemisphere fill at full tubes */
   hemi: 0.12,
+  /** environment reflection (× each material's own envMapIntensity) at full tubes */
+  env: 0.55,
 };
 
 // ---------------------------------------------------------------- dimensions (m)
@@ -112,7 +117,9 @@ export const ROOM = {
   board: { x0: -6.3, x1: 6.3, faceY0: 1.12, faceY1: 2.42, fasciaY1: 2.8, deskFrontZ: 0.55, deskFrontY: 0.86, depth: 0.5 },
   sec: SEC,
   /** section centres (x) */
-  at: { chart: -4.05, rods: -2.7, crt: -1.35, gauge: -0.45, gaugeAI: 0.45, curses: 1.35, cursesAI: 2.25, specimen: 3.15 },
+  at: { chart: -4.05, rods: -2.7, crt: -1.35, gauge: -0.45, gaugeAI: 0.45, curses: 1.35, cursesAI: 2.25, specimen: 3.15, timer: 4.05 },
+  /** builder D's split-timer panel (0.92 × 0.5 m) mounts on this plate */
+  timerSlot: { w: 0.96, h: 0.56 },
   /** where the AI twin waits when slide = 0 */
   aiOffX: 7.6,
   /** the face's vertical centre */
@@ -141,8 +148,8 @@ export interface RoomState {
   alarm?: number;
   needles?: PerIndex;
   lamps?: PerIndex;
-  reactor?: { lamps?: PerIndex; extra?: number; power?: number };
-  ai?: { slide?: number; lamps?: PerIndex; worse?: PerIndex; extra?: number; power?: number; stamp?: number };
+  reactor?: { lamps?: PerIndex; extra?: number; extraPhrases?: number; power?: number };
+  ai?: { slide?: number; lamps?: PerIndex; worse?: PerIndex; extra?: number; extraPhrases?: number; power?: number; stamp?: number };
   rods?: { out?: PerIndex; counter?: number; rule?: number; ruleGlow?: number };
   levers?: PerIndex;
   estop?: { guard?: number; press?: number; lit?: number };
@@ -449,7 +456,7 @@ interface CursePanel {
   root: THREE.Group;
   lamps: Lamp[];
   worse: THREE.MeshStandardMaterial[];
-  extra: THREE.MeshStandardMaterial;
+  extra: THREE.MeshStandardMaterial[];
   pilot: THREE.MeshStandardMaterial;
   back: THREE.MeshStandardMaterial;
   stamp?: THREE.Mesh;
@@ -461,7 +468,7 @@ interface CursePanel {
 
 export class PcRoom {
   readonly group = new THREE.Group();
-  readonly slots = { gauge: new THREE.Group(), gaugeAI: new THREE.Group(), specimen: new THREE.Group() };
+  readonly slots = { gauge: new THREE.Group(), gaugeAI: new THREE.Group(), specimen: new THREE.Group(), timer: new THREE.Group() };
   readonly crt = new CanvasPiece(1024, 768, true);
   readonly clipboard = new CanvasPiece(1024, 1448, true);
   readonly chart = new CanvasPiece(768, 1024, true);
@@ -503,8 +510,26 @@ export class PcRoom {
     RectAreaLightUniformsLib.init();
     const r = new PcRoom();
     r.build(cin);
+    r.takeEnv(cin);
     r.update(0, {});
     return r;
+  }
+
+  /** take control of the environment light (docs/07-cinema.md): every room material gets cin.envMap explicitly,
+   *  and its reflection scales with the hall's light in update(), so a dark room is truly dark */
+  private envMats: { m: THREE.MeshStandardMaterial; base: number }[] = [];
+  private takeEnv(cin: Cinema) {
+    const seen = new Set<THREE.Material>();
+    this.group.traverse((o) => {
+      const mm = (o as THREE.Mesh).material;
+      if (!mm) return;
+      for (const m of Array.isArray(mm) ? mm : [mm]) {
+        if (seen.has(m) || !(m instanceof THREE.MeshStandardMaterial)) continue;
+        seen.add(m);
+        m.envMap = cin.envMap;
+        this.envMats.push({ m, base: m.envMapIntensity === 1 ? 0.4 : m.envMapIntensity });
+      }
+    });
   }
 
   // ------------------------------------------------------------ materials
@@ -781,7 +806,7 @@ export class PcRoom {
 
   private buildFiller() {
     const B = ROOM.board;
-    const used = new Set([ROOM.at.chart, ROOM.at.rods - SEC / 2, ROOM.at.rods + SEC / 2, ROOM.at.crt, ROOM.at.gauge, ROOM.at.gaugeAI, ROOM.at.curses, ROOM.at.cursesAI, ROOM.at.specimen].map((v) => Math.round(v * 100)));
+    const used = new Set([ROOM.at.chart, ROOM.at.rods - SEC / 2, ROOM.at.rods + SEC / 2, ROOM.at.crt, ROOM.at.gauge, ROOM.at.gaugeAI, ROOM.at.curses, ROOM.at.cursesAI, ROOM.at.specimen, ROOM.at.timer].map((v) => Math.round(v * 100)));
     const legends = PC_ROOM.meters;
     let li = 0;
     for (let x = B.x0 + SEC / 2; x < B.x1; x += SEC) {
@@ -992,6 +1017,14 @@ export class PcRoom {
       this.group.add(slot);
       this.anchors.set(key, new THREE.Vector3(x, y, 0.05));
     }
+    // builder D's timer plate
+    {
+      const T = ROOM.timerSlot, x = ROOM.at.timer, y = ROOM.faceCY;
+      this.addMesh(new RoundedBoxGeometry(T.w, T.h, 0.006, 2, 0.004), M.enamelDark, this.group, x, y, 0.0);
+      this.slots.timer.position.set(x, y, 0.003);
+      this.group.add(this.slots.timer);
+      this.anchors.set('timer', new THREE.Vector3(x, y, 0.04));
+    }
     // a hooded lamp over the pair
     this.gaugeLamp = new THREE.SpotLight('#FFF4E0', 0, 3, 0.9, 0.6, 2);
     this.gaugeLamp.position.set(0, ROOM.board.faceY1 + 0.25, 0.5);
@@ -1037,10 +1070,16 @@ export class PcRoom {
       worse.push(tm);
       worseLocal.push(new THREE.Vector3(W / 2 - 0.1, y, D + 0.013));
     }
-    // the extra tile at the foot
-    const ec = tileCanvas(ai ? SHARED.curses.aiExtra : SHARED.curses.reactorExtra, 700, 90, `pc/room/extra-${ai ? 'ai' : 'r'}`);
-    const extra = new THREE.MeshStandardMaterial({ color: '#2a2622', emissive: ai ? PC.ai : PC.label, emissiveMap: mkTexture(ec), emissiveIntensity: 0, roughness: 0.3, map: mkTexture(ec) });
-    this.addMesh(new THREE.BoxGeometry(W - 0.1, 0.075, 0.012), [M.black, M.black, M.black, M.black, extra, M.black] as any, root, 0, -H + 0.07, D + 0.006);
+    // the extra tile at the foot: one annunciator window per phrase (split on " · ")
+    const phrases = (ai ? SHARED.curses.aiExtra : SHARED.curses.reactorExtra).split(' · ');
+    const extra: THREE.MeshStandardMaterial[] = [];
+    const ew = (W - 0.1) / phrases.length;
+    for (let k = 0; k < phrases.length; k++) {
+      const ec = tileCanvas(phrases[k], 300, 90, `pc/room/extra-${ai ? 'ai' : 'r'}-${k}`);
+      const em = new THREE.MeshStandardMaterial({ color: '#2a2622', emissive: ai ? PC.ai : PC.label, emissiveMap: mkTexture(ec), emissiveIntensity: 0, roughness: 0.3, map: mkTexture(ec) });
+      extra.push(em);
+      this.addMesh(new THREE.BoxGeometry(ew - 0.008, 0.075, 0.012), [M.black, M.black, M.black, M.black, em, M.black] as any, root, -(W - 0.1) / 2 + ew * (k + 0.5), -H + 0.07, D + 0.006);
+    }
     const extraLocal = new THREE.Vector3(0, -H + 0.07, D + 0.013);
     // the trolley on the rail (two wheels on top)
     for (const sx of [-0.3, 0.3]) {
@@ -1298,6 +1337,8 @@ export class PcRoom {
         return this.fitFraming(this.anchor(`aiLamp${i}`).add(new THREE.Vector3(0.3, 0, 0)), front, 0.78, 0.24, 30, aspect);
       case 'specimen':
         return this.fitFraming(this.anchor('specimen'), front, 0.8, 0.8, 32, aspect);
+      case 'timer':
+        return this.fitFraming(this.anchor('timer'), front, 1.05, 0.62, 32, aspect);
       case 'desk':
         return this.fitFraming(this.deskPoint(0, 0.5, 0), desk, 3.0, 0.8, 34, aspect);
       case 'estop':
@@ -1331,6 +1372,8 @@ export class PcRoom {
     for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area;
     const avg = sum / ROOM.tubes.length;
     this.hemi.intensity = 0.02 + LIGHT.hemi * avg;
+    const envK = LIGHT.env * avg + 0.04 * clamp01(s.emergency ?? 0);
+    for (const e of this.envMats) e.m.envMapIntensity = e.base * envK;
     const alarm = Math.max(0, s.alarm ?? 0);
     for (const L of this.alarmLights) L.intensity = alarm * 6;
     for (const m of this.alarmMats) m.emissiveIntensity = alarm * 6;
@@ -1357,7 +1400,7 @@ export class PcRoom {
     const rPow = s.reactor?.power ?? 1;
     rp.pilot.emissiveIntensity = rPow * 2;
     for (let k = 0; k < 4; k++) rp.lamps[k].mat.emissiveIntensity = Math.max(0, per(s.reactor?.lamps, k, 0)) * 4.5;
-    rp.extra.emissiveIntensity = clamp01(s.reactor?.extra ?? 0) * 1.6;
+    rp.extra.forEach((m, k) => (m.emissiveIntensity = Math.max(clamp01(s.reactor?.extra ?? 0), clamp01((s.reactor?.extraPhrases ?? 0) - k)) * 1.6));
     const slide = smooth(s.ai?.slide ?? 0);
     ap.root.position.x = ROOM.aiOffX + (ROOM.at.cursesAI - ROOM.aiOffX) * slide;
     // a little swing on the rail as it brakes into place
@@ -1369,7 +1412,7 @@ export class PcRoom {
       ap.lamps[k].mat.emissiveIntensity = Math.max(0, per(s.ai?.lamps, k, 0)) * 4.5;
       ap.worse[k].emissiveIntensity = clamp01(per(s.ai?.worse, k, 0)) * 2.4;
     }
-    ap.extra.emissiveIntensity = clamp01(s.ai?.extra ?? 0) * 1.6;
+    ap.extra.forEach((m, k) => (m.emissiveIntensity = Math.max(clamp01(s.ai?.extra ?? 0), clamp01((s.ai?.extraPhrases ?? 0) - k)) * 1.6));
     if (ap.stamp) {
       const st = clamp01(s.ai?.stamp ?? 0);
       (ap.stamp.material as THREE.MeshStandardMaterial).opacity = st > 0 ? Math.min(1, st * 3) : 0;
