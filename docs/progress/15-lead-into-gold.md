@@ -27,4 +27,7 @@ The user sent the take on 2026-10-04 (~07:50 PDT): "Once done with 14 please con
 
 ## Next step
 
+**Shared heroes landed (2026-10-04 ~09:40–10:00), all in CENTIMETRES on the page (page-local origin at the page centre, +x right, +y up the page, +z out of the paper):** `heroes/gd-book.ts` (gd-a, 4ab3edb: the book, pages, materials, movables, light, framings), `heroes/gd-crucible.ts` + `gd-death.ts` (gd-b, b045b69), `heroes/gd-figures.ts` (gd-c, 81381d4: figures by role, poses, `bandLook()` for banderoles). APIs relayed to every builder; summaries in EDIT.md and each file's header.
+
+
 Prep is done. **gd-a and gd-b launched 2026-10-04 ~08:40 PDT** (the book and the crucible are the critical path; No. 14's last three builders were finishing, so the total stayed at five). **gd-c launched ~09:10 when pc-c finished. Launch gd-d, gd-e** (background agents named gd-a … gd-e, the prompt in the first paragraph of `15-lead-into-gold-briefs.md`, with this session's scratchpad) as No. 14's builders finish, and No. 14 ships first (the user: "Once done with 14 please continue with 15"). gd-a (the book), gd-b (the crucible) and gd-c (the figures) are the critical path; relay their APIs to the others as they land. Then director reviews in both aspects, seams, release r1, phone cuts (the playbook in `docs/13-handoff.md`).
