@@ -59,6 +59,9 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *                 (moves the printed grid if you draw it with drawChartPaper) , light: 0..1 }
  *   specimen    0..1   the specimen window's steel shutter raised (default 0)
  *   gaugeLight  0..1   the lamp over the gauge slots (default 1)
+ *   annunciator per-tile 0..1+ for the band of frosted tiles above the board (default a few lit; alarm flashes red ones)
+ *   clock       hours  the wall clock above UNIT 4 (default 01:20:55 + t, so it reads 01:23:40 at t = 165)
+ *   chairs      0..1   the three operators' chairs in front of the board (default 1; 0 hides them)
  *
  * Pieces you draw on (each holds a canvas; draw in prepare(), then call .refresh()):
  *   room.crt.canvas (1024×768)      the phosphor CRT: draw in colour on black (CRT_INK from pc-sparks.ts);
@@ -158,6 +161,12 @@ export interface RoomState {
   chart?: { pens?: number[]; scroll?: number; light?: number };
   specimen?: number;
   gaugeLight?: number;
+  /** the annunciator band above the board: per tile 0..1+ (default: a few lit; alarm flashes the red ones) */
+  annunciator?: PerIndex;
+  /** the wall clock, in hours (default 01:20:55 + t: it reads 01:23:40 at t = 165, the emergency stop) */
+  clock?: number;
+  /** the operators' chairs shown (default 1) */
+  chairs?: number;
 }
 
 export interface Framing {
@@ -329,6 +338,101 @@ function enamelTex() {
   }
   enamelTexP = { map: mkTexture(cv, true, true), rough: mkTexture(rv, false, true) };
   return enamelTexP;
+}
+
+
+// ---------------------------------------------------------------- enamel painting (canvas)
+const PAINT = {
+  /** px per metre of the painted face, desk and kick textures */
+  ppm: 560,
+  /** how dark the soft shadow round each instrument is */
+  ao: 0.22,
+};
+
+function paintEnamel(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, W: number, H: number, PPM: number, seed: number, base: string = PC.enamel) {
+  c.fillStyle = base;
+  c.fillRect(0, 0, W, H);
+  r.fillStyle = 'rgb(108,108,108)';
+  r.fillRect(0, 0, W, H);
+  // low-frequency mottling: brush-sprayed enamel is never perfectly even
+  const n = Math.round((W * H) / (PPM * PPM) * 30);
+  for (let k = 0; k < n; k++) {
+    const x = h2(k, seed, 1) * W, y = h2(k, seed, 2) * H, rad = (0.03 + 0.15 * h2(k, seed, 3)) * PPM;
+    const g = c.createRadialGradient(x, y, 0, x, y, rad);
+    const light = h2(k, seed, 4) > 0.5;
+    g.addColorStop(0, light ? 'rgba(255,255,248,0.035)' : 'rgba(20,28,24,0.04)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    const gr = r.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, light ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.10)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    r.fillStyle = gr;
+    r.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // orange peel and dust nibs (roughness only, plus the odd nib in colour)
+  const nibs = Math.round((W * H) / (PPM * PPM) * 900);
+  for (let k = 0; k < nibs; k++) {
+    const x = h2(k, seed, 5) * W, y = h2(k, seed, 6) * H;
+    r.fillStyle = `rgba(${h2(k, seed, 7) > 0.5 ? '255,255,255' : '0,0,0'},0.18)`;
+    r.fillRect(x, y, 2, 2);
+    if (k % 9 === 0) {
+      c.fillStyle = 'rgba(255,255,250,0.10)';
+      c.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+/** a paint chip: primer and bare steel showing, a lighter broken rim */
+function chip(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, x: number, y: number, rad: number, seed: number) {
+  if (rad < 0.6) return;
+  const pts: [number, number][] = [];
+  const n = 6 + Math.floor(h2(seed, 1) * 5);
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const rr = rad * (0.5 + 0.7 * h2(seed, k + 2));
+    pts.push([x + Math.cos(a) * rr * 1.3, y + Math.sin(a) * rr]);
+  }
+  const path = (g: CanvasRenderingContext2D, grow: number) => {
+    g.beginPath();
+    pts.forEach(([px, py], k) => {
+      const qx = x + (px - x) * grow, qy = y + (py - y) * grow;
+      if (k === 0) g.moveTo(qx, qy);
+      else g.lineTo(qx, qy);
+    });
+    g.closePath();
+  };
+  c.fillStyle = 'rgba(236,236,226,0.35)';
+  path(c, 1.35);
+  c.fill();
+  c.fillStyle = h2(seed, 30) > 0.4 ? '#3B3F3C' : '#7A7F82';
+  path(c, 1);
+  c.fill();
+  r.fillStyle = 'rgba(255,255,255,0.7)';
+  path(r, 1);
+  r.fill();
+}
+
+function screw(c: CanvasRenderingContext2D, x: number, y: number, rad: number, seed: number) {
+  const g = c.createRadialGradient(x - rad * 0.3, y - rad * 0.3, rad * 0.1, x, y, rad);
+  g.addColorStop(0, '#e2e4e2');
+  g.addColorStop(0.7, '#8d918f');
+  g.addColorStop(1, '#3d413f');
+  c.fillStyle = 'rgba(10,14,12,0.5)';
+  c.beginPath();
+  c.arc(x, y + rad * 0.15, rad * 1.2, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x, y, rad, 0, Math.PI * 2);
+  c.fill();
+  const a = h2(Math.round(seed), 3) * Math.PI;
+  c.strokeStyle = 'rgba(20,20,20,0.8)';
+  c.lineWidth = Math.max(1, rad * 0.25);
+  c.beginPath();
+  c.moveTo(x - Math.cos(a) * rad * 0.8, y - Math.sin(a) * rad * 0.8);
+  c.lineTo(x + Math.cos(a) * rad * 0.8, y + Math.sin(a) * rad * 0.8);
+  c.stroke();
 }
 
 // ---------------------------------------------------------------- paper helpers (exported for callers)
@@ -503,6 +607,8 @@ export class PcRoom {
   private chartLamp!: THREE.MeshStandardMaterial;
   private shutter!: THREE.Mesh;
   private anchors = new Map<string, THREE.Vector3>();
+  /** the hall and the board's carcass (not instruments: they cast no painted shadow) */
+  private structure = new Set<THREE.Object3D>();
   private last: RoomState = {};
 
   static async create(cin: Cinema) {
@@ -597,25 +703,29 @@ export class PcRoom {
     const floor = this.addMesh(new THREE.PlaneGeometry(hallW, hallD), M.floor, G, 0, 0, hallD / 2 - 1.2);
     floor.rotation.x = -Math.PI / 2;
     const back = this.addMesh(new THREE.PlaneGeometry(hallW, ROOM.ceilY), M.wall, G, 0, ROOM.ceilY / 2, -B.depth - 0.1);
-    void back;
     const ceil = this.addMesh(new THREE.PlaneGeometry(hallW, hallD), M.ceiling, G, 0, ROOM.ceilY, hallD / 2 - 1.2);
     ceil.rotation.x = Math.PI / 2;
     for (const sx of [-1, 1]) {
       const end = this.addMesh(new THREE.PlaneGeometry(hallD, ROOM.ceilY), M.wall, G, sx * hallW / 2, ROOM.ceilY / 2, hallD / 2 - 1.2);
       end.rotation.y = -sx * Math.PI / 2;
+      this.structure.add(end);
     }
+    const front = this.addMesh(new THREE.PlaneGeometry(hallW, ROOM.ceilY), M.wall, G, 0, ROOM.ceilY / 2, hallD - 1.2);
+    front.rotation.y = Math.PI;
+    this.structure.add(front);
+    this.buildEndWall(hallW, hallD);
 
     // ---- the benchboard: vertical face, sloped desk, kick plate, fascia
     const len = B.x1 - B.x0;
     const faceH = B.faceY1 - B.faceY0;
     const faceBox = this.addMesh(new THREE.BoxGeometry(len, faceH, B.depth), M.enamel, G, 0, B.faceY0 + faceH / 2, -B.depth / 2);
-    void faceBox;
     const deskDz = B.deskFrontZ, deskDy = B.faceY0 - B.deskFrontY;
     const deskLen = Math.hypot(deskDz, deskDy);
-    const desk = this.addMesh(new THREE.BoxGeometry(len, 0.03, deskLen + 0.02), M.enamel, G, 0, (B.faceY0 + B.deskFrontY) / 2 - 0.015, deskDz / 2);
+    const dn = this.deskNormal();
+    const desk = this.addMesh(new THREE.BoxGeometry(len, 0.03, deskLen + 0.02), M.enamel, G, 0, (B.faceY0 + B.deskFrontY) / 2 - dn.y * 0.015, deskDz / 2 - dn.z * 0.015);
     desk.rotation.x = Math.atan2(deskDy, deskDz);
     const kick = this.addMesh(new THREE.BoxGeometry(len, B.deskFrontY, B.depth + deskDz), M.enamelDark, G, 0, B.deskFrontY / 2 - 0.01, (deskDz - B.depth) / 2 - 0.03);
-    void kick;
+    this.structure.add(faceBox).add(desk).add(kick).add(floor).add(back).add(ceil);
     // a chrome trim along the desk's front edge and the face/desk joint
     for (const [y, z] of [[B.deskFrontY, deskDz], [B.faceY0, 0.005]] as const) {
       const trim = this.addMesh(new THREE.CylinderGeometry(0.008, 0.008, len, 10), M.chrome, G, 0, y, z);
@@ -678,12 +788,12 @@ export class PcRoom {
       G.add(L);
       this.alarmLights.push(L);
     }
-    for (const x of [-7.5, 0, 7.5]) {
+    for (const [x, z] of [[-6.9, -B.depth - 0.06], [6.9, -B.depth - 0.06], [0, 4.2]]) {
       const em = new THREE.MeshStandardMaterial({ color: '#332', emissive: '#FF9A50', emissiveIntensity: 0, roughness: 0.4 });
       this.emergencyMats.push(em);
-      this.addMesh(new THREE.BoxGeometry(0.3, 0.12, 0.08), em, G, x, ROOM.ceilY - 0.3, x === 0 ? -B.depth - 0.06 : 2.0);
-      const L = new THREE.PointLight('#FF9A50', 0, 8, 1.5);
-      L.position.set(x, ROOM.ceilY - 0.45, x === 0 ? 0.6 : 2.0);
+      this.addMesh(new RoundedBoxGeometry(0.32, 0.12, 0.08, 2, 0.02), em, G, x, ROOM.ceilY - 0.25, z);
+      const L = new THREE.PointLight('#FF9A50', 0, 9, 1.5);
+      L.position.set(x, ROOM.ceilY - 0.4, z + (z < 0 ? 0.5 : -0.5));
       G.add(L);
       this.emergencyLights.push(L);
     }
@@ -705,11 +815,469 @@ export class PcRoom {
     this.buildSpecimen();
     // ---- the desk: levers, clipboard, emergency stop, OFF
     this.buildDesk();
+    // ---- the upper tier (annunciator band, wall clock) and the chairs
+    this.buildUpper();
+    this.buildChairs();
 
     this.anchors.set('board', new THREE.Vector3(0, ROOM.faceCY, 0));
     this.anchors.set('desk', this.deskPoint(0, 0.5, 0));
+    // ---- paint the enamel: seams, screws, chips, finger marks and the soft shadow round every instrument
+    this.paintSurfaces();
     this.anchors.set('hallEnd', new THREE.Vector3(7.6, 1.7, 2.6));
     void cin;
+  }
+
+
+
+
+  /** the far (left) end wall: the plant's mimic diagram, a door with a wired-glass window, a fire extinguisher */
+  private buildEndWall(hallW: number, hallD: number) {
+    const M = this.mats;
+    const x = -hallW / 2 + 0.01;
+    const zc = 1.6;
+    // the mimic board: a painted schematic of the plant on enamel (pipes, pumps, valves; no words)
+    const W = 4.2, H = 1.7, P = 300;
+    const [cv, c] = mkCanvas(W * P, H * P);
+    c.fillStyle = '#8B9C94';
+    c.fillRect(0, 0, W * P, H * P);
+    const col = ['#1c1c1c', '#ECE8DC', '#C8352B', '#2E5E9A'];
+    c.lineCap = 'square';
+    for (let k = 0; k < 28; k++) {
+      c.strokeStyle = col[k % col.length];
+      c.lineWidth = 6 + 6 * h2(k, 601);
+      c.beginPath();
+      let px = h2(k, 602) * W * P, py = h2(k, 603) * H * P;
+      c.moveTo(px, py);
+      for (let q = 0; q < 5; q++) {
+        if (q % 2 === 0) px = h2(k, q, 604) * W * P;
+        else py = h2(k, q, 605) * H * P;
+        c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+    for (let k = 0; k < 22; k++) {
+      const px = h2(k, 611) * W * P, py = h2(k, 612) * H * P, r = 18 + 22 * h2(k, 613);
+      c.fillStyle = '#ECE8DC';
+      c.strokeStyle = '#1c1c1c';
+      c.lineWidth = 5;
+      c.beginPath();
+      if (k % 3 === 0) {
+        c.moveTo(px - r, py - r * 0.6);
+        c.lineTo(px + r, py + r * 0.6);
+        c.lineTo(px + r, py - r * 0.6);
+        c.lineTo(px - r, py + r * 0.6);
+        c.closePath();
+      } else c.arc(px, py, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
+    c.strokeStyle = '#1c1c1c';
+    c.lineWidth = 14;
+    c.strokeRect(7, 7, W * P - 14, H * P - 14);
+    const mm = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+    const mimic = this.addMesh(new THREE.PlaneGeometry(W, H), mm, this.group, x + 0.02, 1.75, zc);
+    mimic.rotation.y = Math.PI / 2;
+    this.addMesh(new THREE.BoxGeometry(0.04, H + 0.08, W + 0.08), M.enamelDark, this.group, x + 0.0, 1.75, zc);
+    // a steel door with a wired-glass window
+    const door = new THREE.Group();
+    door.position.set(x + 0.02, 0, zc + W / 2 + 1.0);
+    door.rotation.y = Math.PI / 2;
+    this.group.add(door);
+    this.addMesh(new THREE.BoxGeometry(1.0, 2.1, 0.04), M.enamelDark, door, 0, 1.05, 0);
+    this.addMesh(new THREE.BoxGeometry(0.3, 0.4, 0.045), M.glass, door, 0, 1.55, 0);
+    this.addMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.2, 10), M.chrome, door, 0.38, 1.0, 0.04).rotation.z = Math.PI / 2;
+    // a red fire extinguisher on a bracket
+    const ext = this.addMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 20), M.red, this.group, x + 0.12, 0.65, zc - W / 2 - 0.5);
+    void ext;
+    void hallD;
+  }
+
+  // ------------------------------------------------------------ the upper tier: annunciator band and wall clock
+  private annBase!: THREE.InstancedMesh;
+  private annGlow!: THREE.InstancedMesh;
+  private annIdle: number[] = [];
+  private annRed: boolean[] = [];
+  private clockHands: THREE.Object3D[] = [];
+  private chairs = new THREE.Group();
+
+  private buildUpper() {
+    const M = this.mats;
+    const B = ROOM.board;
+    const y0 = B.fasciaY1 + 0.02, y1 = ROOM.ceilY - 0.12;
+    const len = B.x1 - B.x0;
+    const band = this.addMesh(new THREE.BoxGeometry(len + 0.04, y1 - y0, 0.3), M.enamelDark, this.group, 0, (y0 + y1) / 2, -0.15);
+    this.structure.add(band);
+    // the tiles: frosted glass windows in a grid (lit ones glow)
+    const tw = 0.1, th = 0.052, gx = 0.012, gy = 0.012;
+    const rows = Math.floor((y1 - y0 - 0.04) / (th + gy));
+    const pos: THREE.Vector2[] = [];
+    for (let r = 0; r < rows; r++) {
+      for (let x = B.x0 + 0.08; x < B.x1 - 0.08; x += tw + gx) {
+        if (Math.abs(x + tw / 2) < 0.34) continue; // the clock
+        pos.push(new THREE.Vector2(x + tw / 2, y1 - 0.03 - th / 2 - r * (th + gy)));
+      }
+    }
+    const geo = new THREE.BoxGeometry(tw, th, 0.008);
+    const baseMat = new THREE.MeshStandardMaterial({ color: '#D9D6C8', roughness: 0.55, envMapIntensity: 0.3 });
+    this.annBase = new THREE.InstancedMesh(geo, baseMat, pos.length);
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    this.annGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(tw * 0.96, th * 0.92), glowMat, pos.length);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < pos.length; i++) {
+      m.makeTranslation(pos[i].x, pos[i].y, 0.004);
+      this.annBase.setMatrixAt(i, m);
+      m.makeTranslation(pos[i].x, pos[i].y, 0.0085);
+      this.annGlow.setMatrixAt(i, m);
+      this.annGlow.setColorAt(i, new THREE.Color(0, 0, 0));
+      this.annIdle.push(h2(i, 501) > 0.93 ? 1 : 0);
+      this.annRed.push(h2(i, 502) > 0.55);
+    }
+    this.group.add(this.annBase, this.annGlow);
+    // the wall clock in the middle of the band
+    const cg = new THREE.Group();
+    cg.position.set(0, (y0 + y1) / 2, 0.0);
+    this.group.add(cg);
+    const R = Math.min(0.17, (y1 - y0) / 2 - 0.02);
+    this.addMesh(new THREE.CylinderGeometry(R + 0.015, R + 0.015, 0.05, 48), M.bakelite, cg, 0, 0, 0.025).rotation.x = Math.PI / 2;
+    const [fcv, fc] = mkCanvas(512, 512);
+    fc.fillStyle = '#F2EFE6';
+    fc.beginPath();
+    fc.arc(256, 256, 256, 0, Math.PI * 2);
+    fc.fill();
+    fc.fillStyle = '#151515';
+    for (let k = 0; k < 60; k++) {
+      const a = (k / 60) * Math.PI * 2;
+      const big = k % 5 === 0;
+      fc.save();
+      fc.translate(256 + Math.sin(a) * 222, 256 - Math.cos(a) * 222);
+      fc.rotate(a);
+      fc.fillRect(big ? -6 : -2, -16, big ? 12 : 4, big ? 36 : 16);
+      fc.restore();
+    }
+    fc.font = '700 64px "Big Shoulders Display"';
+    fc.textAlign = 'center';
+    fc.textBaseline = 'middle';
+    for (let k = 1; k <= 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      fc.fillText(String(k), 256 + Math.sin(a) * 160, 260 - Math.cos(a) * 160);
+    }
+    const faceMat = new THREE.MeshStandardMaterial({ map: mkTexture(fcv), roughness: 0.5, envMapIntensity: 0.3 });
+    this.addMesh(new THREE.CircleGeometry(R, 48), faceMat, cg, 0, 0, 0.051);
+    for (const [len2, wid, col, z] of [[R * 0.55, 0.012, '#111', 0.054], [R * 0.82, 0.008, '#111', 0.056], [R * 0.86, 0.003, PC.red, 0.058]] as const) {
+      const hand = new THREE.Group();
+      hand.position.set(0, 0, z);
+      cg.add(hand);
+      const hm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
+      this.addMesh(new THREE.BoxGeometry(wid, len2, 0.002), hm, hand, 0, len2 * 0.4, 0);
+      this.clockHands.push(hand);
+    }
+    this.addMesh(new THREE.CircleGeometry(R + 0.005, 48), M.glass, cg, 0, 0, 0.062);
+    this.anchors.set('clock', new THREE.Vector3(0, (y0 + y1) / 2, 0.06));
+  }
+
+  // ------------------------------------------------------------ the operators' chairs
+  private buildChairs() {
+    const M = this.mats;
+    const fabric = new THREE.MeshStandardMaterial({ color: '#4A4238', roughness: 0.95, envMapIntensity: 0.2 });
+    const steel = M.chrome;
+    const place: [number, number, number][] = [[-2.5, 1.3, 0.35], [0.35, 1.42, -0.25], [3.0, 1.25, 0.7]];
+    for (const [x, z, yaw] of place) {
+      const ch = new THREE.Group();
+      ch.position.set(x, 0, z);
+      ch.rotation.y = yaw;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        const leg = this.addMesh(new THREE.BoxGeometry(0.03, 0.025, 0.3), M.black, ch, Math.sin(a) * 0.15, 0.07, Math.cos(a) * 0.15);
+        leg.rotation.y = a;
+        this.addMesh(new THREE.SphereGeometry(0.025, 10, 8), M.black, ch, Math.sin(a) * 0.3, 0.025, Math.cos(a) * 0.3);
+      }
+      this.addMesh(new THREE.CylinderGeometry(0.025, 0.03, 0.36, 12), steel, ch, 0, 0.25, 0);
+      this.addMesh(new RoundedBoxGeometry(0.46, 0.08, 0.44, 3, 0.03), fabric, ch, 0, 0.47, 0);
+      this.addMesh(new THREE.BoxGeometry(0.04, 0.3, 0.02), steel, ch, 0, 0.62, 0.21);
+      this.addMesh(new RoundedBoxGeometry(0.42, 0.34, 0.07, 3, 0.03), fabric, ch, 0, 0.86, 0.24).rotation.x = -0.08;
+      this.chairs.add(ch);
+    }
+    this.group.add(this.chairs);
+  }
+
+  // ------------------------------------------------------------ the painted enamel
+  /** footprints of everything mounted on the face (x, y, w, h, depth in m) and on the desk (x, s, w, d) */
+  private collectPrints() {
+    const B = ROOM.board;
+    const face: { x: number; y: number; w: number; h: number; d: number; round: boolean }[] = [];
+    const desk: { x: number; s: number; w: number; l: number; h: number }[] = [];
+    const box = new THREE.Box3();
+    const n = this.deskNormal();
+    const deskLen = Math.hypot(B.deskFrontZ, B.faceY0 - B.deskFrontY);
+    const down = new THREE.Vector3(0, B.deskFrontY - B.faceY0, B.deskFrontZ).normalize();
+    const top = new THREE.Vector3(0, B.faceY0, 0);
+    this.group.updateMatrixWorld(true);
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || this.structure.has(m)) return;
+      const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material;
+      if (mat.transparent) return;
+      if (m instanceof THREE.InstancedMesh) return;
+      box.setFromObject(m);
+      const c = box.getCenter(new THREE.Vector3());
+      const sz = box.getSize(new THREE.Vector3());
+      if (sz.x > 3 || sz.y > 1.5) return;
+      const gt = m.geometry.type;
+      const round = /Circle|Torus|Cylinder|Sphere/.test(gt);
+      if (box.min.z > -0.02 && box.min.z < 0.25 && c.y > B.faceY0 - 0.02 && c.y < B.faceY1 + 0.02 && box.max.z > 0.004) {
+        face.push({ x: c.x, y: c.y, w: sz.x, h: sz.y, d: box.max.z, round });
+        return;
+      }
+      // on the desk: centre close to the slope plane
+      const rel = c.clone().sub(top);
+      const h = rel.dot(n);
+      const along = rel.dot(down);
+      if (h > -0.01 && h < 0.2 && along > -0.02 && along < deskLen + 0.02 && Math.abs(c.x) < 6.4) {
+        desk.push({ x: c.x, s: along / deskLen, w: sz.x, l: Math.max(sz.z, 0.02) * 1.1, h: Math.max(0.01, h * 2) });
+      }
+    });
+    return { face, desk };
+  }
+
+  private paintSurfaces() {
+    const B = ROOM.board;
+    const M = this.mats;
+    const len = B.x1 - B.x0;
+    const faceH = B.faceY1 - B.faceY0;
+    const prints = this.collectPrints();
+    const PPM = PAINT.ppm;
+    const env = { envMapIntensity: 0.6 };
+
+    // ---- the vertical face
+    {
+      const W = Math.round(len * PPM), H = Math.round(faceH * PPM);
+      const [cv, c] = mkCanvas(W, H);
+      const [rv, r] = mkCanvas(W, H);
+      const X = (x: number) => (x - B.x0) * PPM, Y = (y: number) => (B.faceY1 - y) * PPM;
+      paintEnamel(c, r, W, H, PPM, 11);
+      // each cabinet a touch different (painted at different times)
+      for (let k = 0; k < len / SEC; k++) {
+        c.fillStyle = h2(k, 3) > 0.5 ? `rgba(255,255,245,${0.015 + 0.02 * h2(k, 4)})` : `rgba(20,30,26,${0.015 + 0.025 * h2(k, 5)})`;
+        c.fillRect(k * SEC * PPM, 0, SEC * PPM, H);
+      }
+      // the soft shadow under and around every instrument (lit from the tubes above and in front)
+      c.save();
+      for (const f of prints.face) {
+        const spread = Math.min(0.05, 0.01 + f.d * 0.5);
+        c.filter = `blur(${Math.max(2, spread * PPM * 0.6).toFixed(1)}px)`;
+        c.fillStyle = `rgba(14,22,20,${PAINT.ao * (f.w > 0.4 ? 0.6 : 1)})`;
+        if (f.round) {
+          c.beginPath();
+          c.ellipse(X(f.x), Y(f.y - spread * 0.5), (f.w / 2 + spread * 0.3) * PPM, (f.h / 2 + spread * 0.7) * PPM, 0, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          const x0 = X(f.x - f.w / 2 - spread * 0.3), y0 = Y(f.y + f.h / 2 - spread * 0.2);
+          c.fillRect(x0, y0, (f.w + spread * 0.6) * PPM, (f.h + spread * 1.4) * PPM);
+        }
+      }
+      c.restore();
+      // finger marks round the controls (greasy: darker and shinier)
+      for (const f of prints.face) {
+        if (f.w > 0.5) continue;
+        for (let k = 0; k < 3; k++) {
+          const seed = Math.round(f.x * 1000 + f.y * 77) + k;
+          if (h2(seed, 21) > 0.45) continue;
+          const ex = X(f.x + (h2(seed, 22) - 0.5) * f.w * 1.4), ey = Y(f.y - f.h * (0.4 + 0.5 * h2(seed, 23)));
+          const er = (0.008 + 0.012 * h2(seed, 24)) * PPM;
+          c.fillStyle = 'rgba(40,40,30,0.045)';
+          r.fillStyle = 'rgba(0,0,0,0.25)';
+          for (const g of [c, r]) {
+            g.beginPath();
+            g.ellipse(ex, ey, er, er * 1.3, h2(seed, 25), 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      }
+      // seams between cabinets, screws at their corners, chips along edges
+      for (let k = 0; k <= len / SEC + 1e-6; k++) {
+        const x = X(B.x0 + k * SEC);
+        c.fillStyle = 'rgba(8,12,10,0.85)';
+        c.fillRect(x - 1.5, 0, 3, H);
+        c.fillStyle = 'rgba(255,255,250,0.18)';
+        c.fillRect(x + 1.5, 0, 1, H);
+        r.fillStyle = '#e0e0e0';
+        r.fillRect(x - 2, 0, 4, H);
+        for (const yy of [0.03, faceH / 2, faceH - 0.03]) {
+          for (const dx of [-0.025, 0.025]) {
+            if ((k === 0 && dx < 0) || (k >= len / SEC - 1e-6 && dx > 0)) continue;
+            screw(c, x + dx * PPM, yy * PPM, 0.0045 * PPM, k * 7 + yy * 100 + dx * 1000);
+          }
+        }
+        for (let j = 0; j < 9; j++) chip(c, r, x + (h2(k, j, 31) - 0.5) * 0.012 * PPM, h2(k, j, 32) * H, (0.0015 + 0.004 * h2(k, j, 33) ** 2) * PPM, k * 31 + j);
+      }
+      // chips along the bottom edge (where the desk meets the face: knocked by clipboards and elbows)
+      for (let j = 0; j < 160; j++) chip(c, r, h2(j, 41) * W, H - (0.002 + 0.02 * h2(j, 42) ** 2) * PPM, (0.001 + 0.004 * h2(j, 43) ** 3) * PPM, 900 + j);
+      // fine scratches
+      c.strokeStyle = 'rgba(255,255,250,0.07)';
+      c.lineWidth = 1;
+      for (let j = 0; j < 260; j++) {
+        const x = h2(j, 51) * W, y = h2(j, 52) * H, l = (0.01 + 0.05 * h2(j, 53)) * PPM, a = (h2(j, 54) - 0.5) * 0.8;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+        c.stroke();
+      }
+      const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.32, ...env });
+      const face = this.addMesh(new THREE.PlaneGeometry(len, faceH), mat, this.group, 0, B.faceY0 + faceH / 2, 0.0006);
+      this.structure.add(face);
+    }
+
+    // ---- the sloped desk
+    {
+      const deskLen = Math.hypot(B.deskFrontZ, B.faceY0 - B.deskFrontY);
+      const W = Math.round(len * PPM), H = Math.round(deskLen * PPM);
+      const [cv, c] = mkCanvas(W, H);
+      const [rv, r] = mkCanvas(W, H);
+      paintEnamel(c, r, W, H, PPM, 12);
+      c.save();
+      for (const f of prints.desk) {
+        const spread = Math.min(0.04, 0.008 + f.h * 0.4);
+        c.filter = `blur(${Math.max(2, spread * PPM * 0.6).toFixed(1)}px)`;
+        c.fillStyle = `rgba(14,22,20,${PAINT.ao * 0.9})`;
+        c.fillRect((f.x - B.x0 - f.w / 2 - spread * 0.3) * PPM, (f.s * deskLen - f.l / 2 - spread * 0.2) * PPM, (f.w + spread * 0.6) * PPM, (f.l + spread * 1.2) * PPM);
+      }
+      c.restore();
+      // the front edge: worn by forearms (paint thinned to grey steel at the very edge, polished)
+      const wear = c.createLinearGradient(0, H - 0.07 * PPM, 0, H);
+      wear.addColorStop(0, 'rgba(120,128,124,0)');
+      wear.addColorStop(0.7, 'rgba(120,128,124,0.10)');
+      wear.addColorStop(1, 'rgba(150,152,150,0.45)');
+      c.fillStyle = wear;
+      c.fillRect(0, H - 0.07 * PPM, W, 0.07 * PPM);
+      const rw = r.createLinearGradient(0, H - 0.09 * PPM, 0, H);
+      rw.addColorStop(0, 'rgba(0,0,0,0)');
+      rw.addColorStop(1, 'rgba(0,0,0,0.45)');
+      r.fillStyle = rw;
+      r.fillRect(0, H - 0.09 * PPM, W, 0.09 * PPM);
+      for (let j = 0; j < 260; j++) chip(c, r, h2(j, 61) * W, H - (0.001 + 0.015 * h2(j, 62) ** 2) * PPM, (0.001 + 0.005 * h2(j, 63) ** 3) * PPM, 2000 + j);
+      for (let k = 0; k <= len / SEC + 1e-6; k++) {
+        const x = k * SEC * PPM;
+        c.fillStyle = 'rgba(8,12,10,0.8)';
+        c.fillRect(x - 1.5, 0, 3, H);
+      }
+      const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.5, clearcoatRoughness: 0.25, ...env });
+      const g = this.onDesk(0, 0.5, 0.0006);
+      const plane = this.addMesh(new THREE.PlaneGeometry(len, deskLen), mat, g);
+      plane.rotation.x = -Math.PI / 2;
+      this.structure.add(plane);
+    }
+
+    // ---- the kick plates: cabinet doors with louvres, chrome handles, shoe scuffs
+    {
+      const kH = B.deskFrontY - 0.02;
+      const W = Math.round(len * PPM * 0.5), H = Math.round(kH * PPM * 0.5);
+      const P = PPM * 0.5;
+      const [cv, c] = mkCanvas(W, H);
+      const [rv, r] = mkCanvas(W, H);
+      paintEnamel(c, r, W, H, P, 13, PC.enamelShadow);
+      for (let k = 0; k < len / SEC - 1e-6; k++) {
+        const x0 = k * SEC * P;
+        // the door's outline (a shadow gap) and its louvres
+        c.strokeStyle = 'rgba(5,8,7,0.9)';
+        c.lineWidth = 2;
+        c.strokeRect(x0 + 0.02 * P, 0.03 * P, (SEC - 0.04) * P, (kH - 0.1) * P);
+        for (let j = 0; j < 7; j++) {
+          const ly = (0.08 + j * 0.035) * P;
+          c.fillStyle = 'rgba(4,6,5,0.85)';
+          c.fillRect(x0 + 0.25 * P, ly, 0.4 * P, 0.012 * P);
+          c.fillStyle = 'rgba(255,255,255,0.08)';
+          c.fillRect(x0 + 0.25 * P, ly + 0.012 * P, 0.4 * P, 1);
+        }
+      }
+      // shoe scuffs along the bottom
+      for (let j = 0; j < 140; j++) {
+        c.fillStyle = `rgba(10,10,10,${0.05 + 0.12 * h2(j, 71)})`;
+        const x = h2(j, 72) * W, y = H - (0.01 + 0.12 * h2(j, 73) ** 2) * P;
+        c.beginPath();
+        c.ellipse(x, y, (0.01 + 0.04 * h2(j, 74)) * P, (0.002 + 0.006 * h2(j, 75)) * P, (h2(j, 76) - 0.5) * 0.4, 0, Math.PI * 2);
+        c.fill();
+      }
+      const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughnessMap: mkTexture(rv, false), roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.4, ...env });
+      const kick = this.addMesh(new THREE.PlaneGeometry(len, kH), mat, this.group, 0, kH / 2 + 0.005, B.deskFrontZ - 0.03 + 0.0006);
+      this.structure.add(kick);
+      // door handles
+      for (let k = 0; k < len / SEC - 1e-6; k++) {
+        const hx = B.x0 + k * SEC + SEC - 0.08;
+        const hnd = this.addMesh(new RoundedBoxGeometry(0.018, 0.12, 0.022, 2, 0.006), M.chrome, this.group, hx, 0.5, B.deskFrontZ - 0.03 + 0.011);
+        this.structure.add(hnd);
+      }
+    }
+
+    // ---- the floor: linoleum tiles, waxed
+    {
+      const T = 0.3, N = 8, P = 256;
+      const [cv, c] = mkCanvas(N * P, N * P);
+      const [rv, r] = mkCanvas(N * P, N * P);
+      r.fillStyle = '#505050';
+      r.fillRect(0, 0, N * P, N * P);
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const dark = (i + j) % 2 === 0;
+          const base = dark ? [104, 104, 94] : [124, 122, 110];
+          const jit = (h2(i, j, 81) - 0.5) * 10;
+          c.fillStyle = `rgb(${base[0] + jit},${base[1] + jit},${base[2] + jit})`;
+          c.fillRect(i * P, j * P, P, P);
+          // marbling
+          for (let k = 0; k < 40; k++) {
+            c.strokeStyle = `rgba(${dark ? '160,155,140' : '70,66,58'},${0.04 + 0.06 * h2(i * 99 + k, j, 82)})`;
+            c.lineWidth = 1 + 3 * h2(i, j * 99 + k, 83);
+            c.beginPath();
+            let x = i * P + h2(i, j, k) * P, y = j * P + h2(j, i, k) * P;
+            c.moveTo(x, y);
+            for (let q = 0; q < 5; q++) {
+              x += (h2(i, k, q) - 0.4) * P * 0.25;
+              y += (h2(j, k, q + 9) - 0.5) * P * 0.25;
+              c.lineTo(x, y);
+            }
+            c.stroke();
+          }
+          c.strokeStyle = 'rgba(20,20,16,0.6)';
+          c.lineWidth = 2;
+          c.strokeRect(i * P + 1, j * P + 1, P - 2, P - 2);
+          // traffic wear: duller in patches
+          r.fillStyle = `rgba(255,255,255,${0.1 * h2(i, j, 84)})`;
+          r.fillRect(i * P, j * P, P, P);
+        }
+      }
+      const map = mkTexture(cv, true, true);
+      const rough = mkTexture(rv, false, true);
+      const hallW = 17, hallD = 9;
+      map.repeat.set(hallW / (T * N), hallD / (T * N));
+      rough.repeat.copy(map.repeat);
+      const m = M.floor as THREE.MeshPhysicalMaterial;
+      m.map = map;
+      m.roughnessMap = rough;
+      m.roughness = 0.75;
+      m.color = new THREE.Color('#ffffff');
+      m.clearcoat = 0.6;
+      m.clearcoatRoughness = 0.12;
+      m.needsUpdate = true;
+    }
+
+    // ---- the ceiling: acoustic tiles in a T-bar grid
+    {
+      const P = 512;
+      const [cv, c] = mkCanvas(P, P);
+      c.fillStyle = '#D2D3CC';
+      c.fillRect(0, 0, P, P);
+      for (let k = 0; k < 2200; k++) {
+        c.fillStyle = `rgba(60,60,55,${0.08 + 0.15 * h2(k, 91)})`;
+        c.fillRect(h2(k, 92) * P, h2(k, 93) * P, 1 + 2 * h2(k, 94), 1 + 2 * h2(k, 95));
+      }
+      c.fillStyle = '#9a9c96';
+      c.fillRect(0, 0, P, 8);
+      c.fillRect(0, 0, 8, P);
+      const map = mkTexture(cv, true, true);
+      map.repeat.set(17 / 0.6, 9 / 0.6);
+      const m = M.ceiling as THREE.MeshStandardMaterial;
+      m.map = map;
+      m.needsUpdate = true;
+    }
   }
 
   /** a point on the sloped desk: s = 0 at the top edge (joint with the face), 1 at the front edge */
@@ -890,7 +1458,24 @@ export class PcRoom {
     const n = this.rodPos.length;
     const dialR = step * 0.4;
     const faceGeo = new THREE.CircleGeometry(dialR, 24);
-    const faces = new THREE.InstancedMesh(faceGeo, M.face, n);
+    const [dcv, dc] = mkCanvas(128, 128);
+    dc.fillStyle = '#E6E1D2';
+    dc.fillRect(0, 0, 128, 128);
+    dc.strokeStyle = '#1b1b1b';
+    dc.lineWidth = 3;
+    dc.beginPath();
+    dc.arc(64, 64, 50, Math.PI * 0.5, Math.PI * 1.5);
+    dc.stroke();
+    for (let k = 0; k <= 10; k++) {
+      const a = Math.PI * 0.5 + (k / 10) * Math.PI;
+      dc.lineWidth = k % 5 === 0 ? 4 : 2;
+      dc.beginPath();
+      dc.moveTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50);
+      dc.lineTo(64 + Math.cos(a) * (k % 5 === 0 ? 38 : 43), 64 + Math.sin(a) * (k % 5 === 0 ? 38 : 43));
+      dc.stroke();
+    }
+    const dialMat = new THREE.MeshStandardMaterial({ map: mkTexture(dcv), roughness: 0.55, envMapIntensity: 0.3 });
+    const faces = new THREE.InstancedMesh(faceGeo, dialMat, n);
     const bezGeo = new THREE.TorusGeometry(dialR, dialR * 0.14, 8, 24);
     const bezels = new THREE.InstancedMesh(bezGeo, M.chrome, n);
     const needleGeo = new THREE.BoxGeometry(dialR * 0.16, dialR * 0.9, 0.001).translate(0, dialR * 0.4, 0);
@@ -1137,7 +1722,9 @@ export class PcRoom {
     this.addMesh(new THREE.BoxGeometry(S.w, S.h, 0.01), M.black, this.group, x, y, -S.depth);
     for (const sx of [-1, 1]) this.addMesh(new THREE.BoxGeometry(0.01, S.h, S.depth), M.enamelDark, this.group, x + sx * S.w / 2, y, -S.depth / 2);
     for (const sy of [-1, 1]) this.addMesh(new THREE.BoxGeometry(S.w, 0.01, S.depth), M.enamelDark, this.group, x, y + sy * S.h / 2, -S.depth / 2);
-    this.addMesh(new THREE.TorusGeometry(S.w * 0.5, 0.012, 8, 4, Math.PI * 2), M.chrome, this.group, x, y, 0.006).rotation.z = Math.PI / 4;
+    for (const [fx, fy, fw, fh] of [[0, S.h / 2 + 0.012, S.w + 0.048, 0.024], [0, -S.h / 2 - 0.012, S.w + 0.048, 0.024], [S.w / 2 + 0.012, 0, 0.024, S.h], [-S.w / 2 - 0.012, 0, 0.024, S.h]]) {
+      this.addMesh(new RoundedBoxGeometry(fw, fh, 0.016, 2, 0.005), M.chrome, this.group, x + fx, y + fy, 0.008);
+    }
     this.slots.specimen.position.set(x, y, -S.depth / 2);
     this.group.add(this.slots.specimen);
     this.shutter = this.addMesh(new THREE.BoxGeometry(S.w, S.h, 0.008), M.enamelDark, this.group, x, y, -0.005);
@@ -1473,6 +2060,34 @@ export class PcRoom {
       this.pens[k].visible = k < pens.length;
     }
     this.chartLamp.emissiveIntensity = clamp01(s.chart?.light ?? 0.15) * 0.6;
+
+    // ---- annunciator band, clock, chairs
+    {
+      const n = this.annIdle.length;
+      const col = new THREE.Color();
+      const amber = new THREE.Color(PC.amber), red = new THREE.Color(PC.red), white = new THREE.Color('#FFF6E0');
+      for (let i = 0; i < n; i++) {
+        let v = per(s.annunciator, i, this.annIdle[i]) * Math.min(1, avg * 1.2 + 0.2);
+        if (alarm > 0 && this.annRed[i]) {
+          const ph = Math.sin(t * (5 + 3 * h2(i, 503)) + h2(i, 504) * 6) > 0 ? 1 : 0.15;
+          v = Math.max(v, alarm * ph);
+        }
+        const base = this.annRed[i] && alarm > 0 ? red : this.annIdle[i] ? amber : white;
+        col.copy(base).multiplyScalar(Math.max(0, v) * 1.6);
+        this.annGlow.setColorAt(i, col);
+      }
+      if (this.annGlow.instanceColor) this.annGlow.instanceColor.needsUpdate = true;
+      const hours = s.clock ?? 1 + 20 / 60 + 55 / 3600 + t / 3600;
+      const sec = (hours * 3600) % 60;
+      const min = (hours * 60) % 60;
+      this.clockHands[0].rotation.z = -((hours % 12) / 12) * Math.PI * 2;
+      this.clockHands[1].rotation.z = -(min / 60) * Math.PI * 2;
+      // the seconds hand steps once a second with a small bounce
+      const stepU = sec - Math.floor(sec);
+      const step = Math.floor(sec) + Math.min(1, stepU / 0.08) + (stepU > 0.08 ? 0.04 * Math.exp(-(stepU - 0.08) * 30) * Math.sin((stepU - 0.08) * 90) : 0);
+      this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
+      this.chairs.visible = (s.chairs ?? 1) > 0.5;
+    }
 
     // ---- specimen shutter
     const sh = clamp01(s.specimen ?? 0);
