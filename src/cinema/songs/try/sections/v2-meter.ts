@@ -69,14 +69,12 @@ function dialCanvas(o: { label: string; sub: string; unit: string; maker: string
     c.lineTo(cx + Math.cos(a) * (R + l), cy + Math.sin(a) * (R + l));
     c.stroke();
     if (major) {
-      c.save();
-      c.translate(cx + Math.cos(a) * (R + R * 0.24), cy + Math.sin(a) * (R + R * 0.24));
-      c.rotate(a + Math.PI / 2);
-      c.font = `700 ${Math.round(R * 0.13)}px "Big Shoulders Display"`;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(String(v), 0, 0);
-      c.restore();
+      // the figure, upright, fitted in a box just outside the tick (kept on the dial card)
+      const bw = R * 0.3, bh = R * 0.16;
+      const lx = Math.min(Wp - bw / 2 - 4, Math.max(bw / 2 + 4, cx + Math.cos(a) * R * 1.25));
+      const ly = Math.max(bh / 2 + 4, cy + Math.sin(a) * R * 1.25);
+      const rv = fitText(c, String(v), { x: lx - bw / 2, y: ly - bh / 2, w: bw, h: bh }, { id: `${o.id}/fig${v}`, family: 'Big Shoulders Display', weight: 700, maxSize: R * 0.14, minSize: 10, align: 'center', valign: 'middle' });
+      drawFitted(c, rv);
     }
   }
   // the words: what it measures, big; its small print
@@ -227,4 +225,71 @@ export class UnderstoodMeter {
   get size() {
     return { w: W, h: H, d: D };
   }
+}
+
+/**
+ * The meter as a flat drawing (for v2PageArt: the page photocopied with the meter standing on it), seen from the
+ * front: the black case, the dial, the needle at v. Returns the canvas and its size in cm (w × h; the case's foot at
+ * the bottom edge).
+ */
+export function meterArt(o: { label: string; sub: string; unit: string; maker: string; id: string }, v: number, px = 60) {
+  const d = dialCanvas(o);
+  const Wp = Math.round(W * px), Hp = Math.round(H * px);
+  const [cv, c] = mkCanvas(Wp, Hp);
+  // the bakelite case, a soft highlight on its top edge
+  const rr = 0.45 * px;
+  c.fillStyle = '#141312';
+  c.beginPath();
+  c.roundRect(0, 0, Wp, Hp, rr);
+  c.fill();
+  const g = c.createLinearGradient(0, 0, 0, Hp);
+  g.addColorStop(0, 'rgba(255,255,255,0.14)');
+  g.addColorStop(0.12, 'rgba(255,255,255,0.03)');
+  g.addColorStop(1, 'rgba(0,0,0,0.2)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.roundRect(0, 0, Wp, Hp, rr);
+  c.fill();
+  // the dial in its window (the face sits 0.15 cm above the case's middle)
+  const dx = (W - d.w) / 2 * px, dy = (H / 2 - 0.15 - d.h / 2) * px;
+  c.fillStyle = '#050505';
+  c.fillRect(dx - 0.12 * px, dy - 0.12 * px, d.w * px + 0.24 * px, d.h * px + 0.24 * px);
+  c.drawImage(d.cv, dx, dy, d.w * px, d.h * px);
+  // the needle: pivot in dial cm from its centre (y up)
+  const pxp = dx + (d.w / 2 + d.pivot[0]) * px, pyp = dy + (d.h / 2 - d.pivot[1]) * px;
+  const a = -ARC + (Math.max(-3, Math.min(103, v)) / 100) * 2 * ARC;
+  c.save();
+  c.translate(pxp, pyp);
+  c.rotate(a);
+  c.fillStyle = '#0D0D0F';
+  c.fillRect(-0.035 * px, -d.R * 1.04 * px, 0.07 * px, d.R * 1.04 * px);
+  c.fillRect(-0.08 * px, 0, 0.16 * px, d.R * 0.15 * px);
+  c.fillStyle = '#B3141A';
+  c.fillRect(-0.015 * px, -d.R * 1.1 * px, 0.03 * px, d.R * 0.25 * px);
+  c.fillStyle = '#B8BCC2';
+  c.beginPath();
+  c.arc(0, 0, 0.12 * px, 0, 6.283);
+  c.fill();
+  c.restore();
+  // a glint on the domed glass
+  const gl = c.createLinearGradient(dx, dy, dx + d.w * px, dy + d.h * px);
+  gl.addColorStop(0, 'rgba(255,255,255,0.0)');
+  gl.addColorStop(0.3, 'rgba(255,255,255,0.10)');
+  gl.addColorStop(0.36, 'rgba(255,255,255,0.0)');
+  c.fillStyle = gl;
+  c.fillRect(dx, dy, d.w * px, d.h * px);
+  // nickel screws in the corners
+  for (const [sx, sy] of [[0.45, 0.45], [W - 0.45, 0.45], [0.45, H - 0.45], [W - 0.45, H - 0.45]]) {
+    c.fillStyle = '#C9CDD2';
+    c.beginPath();
+    c.arc(sx * px, sy * px, 0.17 * px, 0, 6.283);
+    c.fill();
+    c.strokeStyle = '#6A6E74';
+    c.lineWidth = 0.04 * px;
+    c.beginPath();
+    c.moveTo((sx - 0.12) * px, sy * px);
+    c.lineTo((sx + 0.12) * px, sy * px);
+    c.stroke();
+  }
+  return { cv, w: W, h: H };
 }

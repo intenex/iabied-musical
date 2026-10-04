@@ -117,7 +117,8 @@ export function tagCanvas(lines: string[], id: string, o: { w?: number; h?: numb
 /** the paper antenna's size (cm) */
 const DW = 3.3, DH = 2.5;
 /** the antenna as a paper cut-out: a dish in profile and its feed, drawn in pen on card stock (alpha = the cut) */
-function dishCanvas() {
+/** the paper antenna's cut-out (canvas; size w × h cm; pivot and feed in cm from its centre) */
+export function dishCanvas() {
   const px = 140;
   const W = Math.round(DW * px), H = Math.round(DH * px);
   const [cv, c] = mkCanvas(W, H);
@@ -183,6 +184,7 @@ export class LineHome {
   private loop: THREE.Mesh;
   private mat: THREE.MeshStandardMaterial;
   private curve = new THREE.CatmullRomCurve3(Array.from({ length: 8 }, () => new THREE.Vector3()));
+  private tagArt: { cv: HTMLCanvasElement; w: number; h: number };
 
   constructor(readonly o: { pin: THREE.Vector2; line: string[]; update: string[]; envMap?: THREE.Texture; idBase: string }) {
     // the pushpin in Earth
@@ -226,7 +228,8 @@ export class LineHome {
       me.renderOrder = 6;
       return me;
     };
-    this.tag = mk(tagCanvas(o.line, `${o.idBase}/tag`, { w: 4.6, h: 1.9, holeRight: true }), true);
+    this.tagArt = tagCanvas(o.line, `${o.idBase}/tag`, { w: 4.6, h: 1.9, holeRight: true });
+    this.tag = mk(this.tagArt, true);
     this.upd = mk(tagCanvas(o.update, `${o.idBase}/update`, { w: 3.6, h: 1.2, red: true }));
     this.loop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.9 }));
     this.group.add(this.tag, this.upd, this.loop);
@@ -320,6 +323,76 @@ export class LineHome {
       this.upd.scale.setScalar(s.update > 1 ? 1 - seg(s.update, 1, 1.2) : 1);
     }
   }
+
+  /** the current state as a flat drawing (for v2PageArt; call after update): the twine and its shadow, the LINE HOME tag on its loop, the pushpin. S maps page cm to canvas px */
+  drawArt(c: CanvasRenderingContext2D, S: LineArtSpace) {
+    if (!this.tube.visible) return;
+    const pts = this.curve.points;
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const path = (dx: number, dy: number) => {
+      c.beginPath();
+      pts.forEach((p, i) => (i ? c.lineTo(S.x(p.x) + dx, S.y(p.y) + dy) : c.moveTo(S.x(p.x) + dx, S.y(p.y) + dy)));
+    };
+    // a soft shadow, the twine, its twist
+    c.strokeStyle = 'rgba(40,28,14,0.28)';
+    c.lineWidth = S.s(R * 2.6);
+    path(S.s(0.06), S.s(0.08));
+    c.stroke();
+    c.strokeStyle = '#A88A5C';
+    c.lineWidth = S.s(R * 2);
+    path(0, 0);
+    c.stroke();
+    c.strokeStyle = 'rgba(70,50,25,0.6)';
+    c.lineWidth = S.s(R * 0.7);
+    c.setLineDash([S.s(0.12), S.s(0.1)]);
+    path(0, 0);
+    c.stroke();
+    c.setLineDash([]);
+    // the tag on its loop
+    if (this.tag.visible) {
+      const tp = this.tag.position, lp = this.loop.position;
+      const top = new THREE.Vector3().copy(lp).multiplyScalar(2).sub(tp);
+      c.strokeStyle = '#E9E2D2';
+      c.lineWidth = S.s(0.04);
+      c.beginPath();
+      c.moveTo(S.x(top.x), S.y(top.y));
+      c.lineTo(S.x(tp.x), S.y(tp.y));
+      c.stroke();
+      const T = this.tagArt;
+      c.save();
+      c.translate(S.x(tp.x), S.y(tp.y));
+      c.rotate(-this.tag.rotation.z);
+      c.shadowColor = 'rgba(30,20,10,0.35)';
+      c.shadowBlur = S.s(0.15);
+      c.shadowOffsetX = S.s(0.06);
+      c.shadowOffsetY = S.s(0.08);
+      c.drawImage(T.cv, S.s(-(T.w - 0.3)), S.s(-T.h / 2), S.s(T.w), S.s(T.h));
+      c.restore();
+    }
+    // the red pushpin, seen from above
+    const pp = this.pin.position;
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.beginPath();
+    c.arc(S.x(pp.x) + S.s(0.25), S.y(pp.y) + S.s(0.3), S.s(0.42), 0, 6.283);
+    c.fill();
+    const g = c.createRadialGradient(S.x(pp.x) - S.s(0.12), S.y(pp.y) - S.s(0.12), S.s(0.03), S.x(pp.x), S.y(pp.y), S.s(0.42));
+    g.addColorStop(0, '#FF8A8A');
+    g.addColorStop(0.35, '#D41E26');
+    g.addColorStop(1, '#7A0A0F');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(S.x(pp.x), S.y(pp.y), S.s(0.42), 0, 6.283);
+    c.fill();
+    c.restore();
+  }
+}
+
+export interface LineArtSpace {
+  x(x: number): number;
+  y(y: number): number;
+  s(cm: number): number;
 }
 
 /** the paper antenna on its brass split pin (child of the card's pivot, on the back face) */

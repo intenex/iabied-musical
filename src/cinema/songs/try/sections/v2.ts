@@ -54,23 +54,23 @@ import { buildTangle, type Tangle } from './v2-grown.ts';
 // ---------------------------------------------------------------- tweakables (page cm; seconds)
 /** the card rows' centres (page y): Observer, Climate, Polar, Viking */
 export const ROWS = [5.3, -1.2, -7.7, -14.2];
-const KEYS: ProbeKey[] = ['observer', 'climate', 'polar', 'viking'];
+export const KEYS: ProbeKey[] = ['observer', 'climate', 'polar', 'viking'];
 /** each card flips over the line on this word (+ FLIP_LEAD s) */
-const flipT = (T: V2Times) => [T.eight, T.pounds, T.legs, T.got].map((t) => t + FLIP_LEAD);
+export const flipT = (T: V2Times) => [T.eight, T.pounds, T.legs, T.got].map((t) => t + FLIP_LEAD);
 const FLIP_LEAD = 0.0;
 /** the red price stamp on each back lands on this word */
-const priceT = (T: V2Times) => [T.million, T.not, T.shaky, T.battery + 0.1];
+export const priceT = (T: V2Times) => [T.million, T.not, T.shaky, T.battery + 0.1];
 /** stamps on each back: centre (card cm from the hinge, y down), size, tilt */
-const PRICE = { x: 1.95, y: 5.25, w: 3.0, h: 1.2, rot: -0.06 };
+export const PRICE = { x: 1.95, y: 5.25, w: 3.0, h: 1.2, rot: -0.06 };
 /** S6: the blue UNDERSTOOD stamp on each back, one per word */
-const UNDERSTOOD = { x: 5.15, y: 5.25, w: 3.0, h: 1.2, rot: 0.04 };
-const understoodT = (T: V2Times) => [T.best, T.had, T.knew, T.bolt6];
+export const UNDERSTOOD = { x: 5.15, y: 5.25, w: 3.0, h: 1.2, rot: 0.04 };
+export const understoodT = (T: V2Times) => [T.best, T.had, T.knew, T.bolt6];
 /** S7: the red LOST stamp across each back, its date under the word; all four on "fell" */
-const LOST = { x: 3.7, y: 2.85, w: 6.2, h: 2.6, rot: -0.12 };
+export const LOST = { x: 3.7, y: 2.85, w: 6.2, h: 2.6, rot: -0.12 };
 /** the front's blue stamp (already there: the mission passed its tests on the ground) */
 const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
 /** the patch thread colours of each card's merrowed edge */
-const EDGE = [FT.threadGold, FT.threadOrange, FT.threadWhite, FT.threadNavy];
+export const EDGE = [FT.threadGold, FT.threadOrange, FT.threadWhite, FT.threadNavy];
 /** S1: the wrench's size (× ft-gap's 15 cm wrench, in space metres) and its drift, entering on "Nobody's" */
 const WRENCH = {
   scale: 0.064,
@@ -86,23 +86,23 @@ const S1_CAM = {
 /** S1: the lens (space metres): the line and Earth fall soft when the wrench is in focus */
 const S1_APERTURE = 0.016;
 /** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre */
-const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
+export const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
-const DISH_TURN = 2.5;
+export const DISH_TURN = 2.5;
 /** S6–S8: the meter stands on the BEFORE side, its face to the reader; it drops in this long before "Crafted" lands */
-const METER = { x: -7.0, y: -3.6, drop: 0.32 };
+export const METER = { x: -7.0, y: -3.6, drop: 0.32 };
 /** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
 const METER_UP = 0.1;
 /** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
-const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
-const GROW_TAIL = 0.5;
+export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
+export const GROW_TAIL = 0.5;
 /** how far the lamp dims so the tangle's blue light reads */
 const TANGLE_DIM = 0.6;
 /** S8: the red 0.000% stamp (page cm) on "knows", and the caption slip on "single" */
-const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
-const SLIP = { x: -7.0, y: -11.0, w: 12.6, h: 3.3, rot: 0.012 };
+export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
+export const SLIP = { x: -7.0, y: -11.0, w: 12.6, h: 3.3, rot: 0.012 };
 /** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
-const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
+export const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
 /** portrait: the row shots aim this far up the page (cm) so the card sits mid-frame */
 const PORTRAIT_AIM = 3.2;
 
@@ -157,7 +157,7 @@ function report(k: ProbeKey, i: number): ReportWords {
 }
 
 /** the meter's reading at t */
-function meterValue(T: V2Times, t: number) {
+export function meterValue(T: V2Times, t: number) {
   const up = springStep(t, T.l6 + METER_UP, 3.2, 0.42);
   const down = springStep(t, T.grown, 1.6, 0.5);
   const v = 100 * up * (1 - down);
@@ -178,41 +178,26 @@ const section: CinemaSection = {
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(cin);
     gap.placeOn(page);
-    // the left counter keeps ticking every beat, counted from ch1's downbeat (as ch1 and ch2 do)
-    const m = ctx.clock.map;
-    const b0 = Math.ceil(m.timeToBeat(ctx.clock.range('ch1')[0]));
-    const bs = Math.ceil(m.timeToBeat(T.start - 0.5)), be = Math.floor(m.timeToBeat(T.end + 0.3));
-    gap.left.click(T.start - 1, CH1_LEFT_BASE + (bs - 1 - b0) + 1);
-    for (let b = bs; b <= be; b++) gap.left.click(m.beatToTime(b), CH1_LEFT_BASE + (b - b0) + 1);
+    v2Counters(ctx, gap, T);
     ctx.group.add(page.group);
 
-    // Earth on Viking's row, BEFORE side (pen), hidden under the card until it flips
-    const circ = (r: number, n = 64) => Array.from({ length: n + 1 }, (_, i) => [EARTH.x + Math.cos((i / n) * 6.283) * r, EARTH.y + Math.sin((i / n) * 6.283) * r] as [number, number]);
-    const blob = (cx: number, cy: number, rx: number, ry: number, sd: number) => Array.from({ length: 33 }, (_, i) => {
-      const a = (i / 32) * 6.283;
-      const w = 1 + 0.22 * Math.sin(a * 3 + sd) + 0.12 * Math.sin(a * 5 + sd * 2);
-      return [EARTH.x + cx + Math.cos(a) * rx * w, EARTH.y + cy + Math.sin(a) * ry * w] as [number, number];
-    });
-    page.ink([circ(EARTH.r), blob(-0.55, 0.45, 0.6, 0.75, 1), blob(0.6, -0.35, 0.55, 0.65, 3), blob(0.25, 0.95, 0.3, 0.22, 5)], { t0: -20, t1: -19, weight: 0.045, color: 'blue' });
-    page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
+    // Earth (under Viking's card until it flips), the 0.000% stamp, the slip, the tangle's label
+    const { zero } = v2PageMarks(page, T);
 
     const cards: ProbeCard[] = [];
     const impacts: ((t: number) => number)[] = [];
-    const fl = flipT(T), pr = priceT(T), ut = understoodT(T);
+    const fl = flipT(T);
     KEYS.forEach((k, i) => {
       const p = SHARED.probes[k];
       const art = patchArt(DESIGNS[k]({ name: p.name, year: p.year }), { edge: EDGE[i], seed: i + 1 });
-      const ringX = CARD.w - 0.35 - PATCH_R;
-      const back = cardBack(report(k, i), { seed: i + 1, id: `try/v2/card${i + 1}`, ring: { x: ringX, y: CARD.h / 2, r: PATCH_R - 0.1 }, threads: [EDGE[i], FT.threadNavy] });
+      const bp = cardBackParts(k, i, T);
       const front = cardFront({ seed: i + 7, print: V2.front.print, no: V2.report.no(i), id: `try/v2/front${i + 1}` });
-      const card = new ProbeCard({ front, back, patch: art, sketches: probeSketches(k, T), seed: i + 1, envMap: cin.envMap });
+      const card = new ProbeCard({ front, back: bp.back, patch: art, sketches: bp.sketches, seed: i + 1, envMap: cin.envMap });
       card.group.position.set(0, ROWS[i], 0.012);
       card.flipAt(fl[i]);
       page.sheet.add(card.group);
       card.stampFront(cardStamp(V2.front.tests, TESTS.w, TESTS.h, '#2348A8', 40 + i), { ...TESTS, t: -1e9 });
-      impacts.push(card.stampBack(cardStamp(p.cost, PRICE.w, PRICE.h, '#C4161C', 20 + i), { ...PRICE, t: pr[i] }).impact);
-      impacts.push(card.stampBack(cardStamp(V2.stamp.understood, UNDERSTOOD.w, UNDERSTOOD.h, '#2348A8', 30 + i), { ...UNDERSTOOD, t: ut[i] }).impact);
-      impacts.push(card.stampBack(cardStamp(lostArt(V2.stamp.lost, V2.stamp.dates[k], `try/v2/lost${i + 1}`), LOST.w, LOST.h, '#C4161C', 50 + i), { ...LOST, t: T.fell }).impact);
+      for (const st of bp.stamps) impacts.push(card.stampBack(st.cv, st).impact);
       cards.push(card);
     });
 
@@ -235,16 +220,6 @@ const section: CinemaSection = {
     });
     const tangle = buildTangle(cin, TANGLE);
     page.sheet.add(tangle.group);
-    const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
-    page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
-    page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
-    page.ink(
-      [
-        [[TANGLE_LABEL.x + 0.3, TANGLE_LABEL.y + 0.25], [2.6, TANGLE_LABEL.y + 0.25]],
-        [[2.1, TANGLE_LABEL.y + 0.6], [2.6, TANGLE_LABEL.y + 0.25], [2.1, TANGLE_LABEL.y - 0.1]],
-      ],
-      { t0: T.nobody + 0.25, t1: T.nobody + 0.45, weight: 0.05, color: 'blue' },
-    );
     ST.set(ctx, { T, space, page, gap, cards, impacts, dish, line, meter, tangle, tools, zero });
   },
 
@@ -330,6 +305,52 @@ const section: CinemaSection = {
   },
 };
 export default section;
+
+// ---------------------------------------------------------------- the page's parts (also rebuilt by v2-pages.ts › v2PageArt)
+/** the left counter keeps ticking every beat, counted from ch1's downbeat (as ch1 and ch2 do) */
+export function v2Counters(ctx: SectionCtx, gap: FtGap, T: V2Times) {
+  const m = ctx.clock.map;
+  const b0 = Math.ceil(m.timeToBeat(ctx.clock.range('ch1')[0]));
+  const bs = Math.ceil(m.timeToBeat(T.start - 0.5)), be = Math.floor(m.timeToBeat(T.end + 0.3));
+  gap.left.click(T.start - 1, CH1_LEFT_BASE + (bs - 1 - b0) + 1);
+  for (let b = bs; b <= be; b++) gap.left.click(m.beatToTime(b), CH1_LEFT_BASE + (b - b0) + 1);
+}
+
+/** the page's own marks: Earth in pen on Viking's row (BEFORE), the red 0.000% stamp, the caption slip, the tangle's label */
+export function v2PageMarks(page: FtPage, T: V2Times) {
+  const circ = (r: number, n = 64) => Array.from({ length: n + 1 }, (_, i) => [EARTH.x + Math.cos((i / n) * 6.283) * r, EARTH.y + Math.sin((i / n) * 6.283) * r] as [number, number]);
+  const blob = (cx: number, cy: number, rx: number, ry: number, sd: number) => Array.from({ length: 33 }, (_, i) => {
+    const a = (i / 32) * 6.283;
+    const w = 1 + 0.22 * Math.sin(a * 3 + sd) + 0.12 * Math.sin(a * 5 + sd * 2);
+    return [EARTH.x + cx + Math.cos(a) * rx * w, EARTH.y + cy + Math.sin(a) * ry * w] as [number, number];
+  });
+  page.ink([circ(EARTH.r), blob(-0.55, 0.45, 0.6, 0.75, 1), blob(0.6, -0.35, 0.55, 0.65, 3), blob(0.25, 0.95, 0.3, 0.22, 5)], { t0: -20, t1: -19, weight: 0.045, color: 'blue' });
+  page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
+  const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
+  page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
+  page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
+  page.ink(
+    [
+      [[TANGLE_LABEL.x + 0.3, TANGLE_LABEL.y + 0.25], [2.6, TANGLE_LABEL.y + 0.25]],
+      [[2.1, TANGLE_LABEL.y + 0.6], [2.6, TANGLE_LABEL.y + 0.25], [2.1, TANGLE_LABEL.y - 0.1]],
+    ],
+    { t0: T.nobody + 0.25, t1: T.nobody + 0.45, weight: 0.05, color: 'blue' },
+  );
+  return { zero };
+}
+
+/** a card's back (the typed report on the ruled index card), the pen's sketches on it, and its three stamps */
+export function cardBackParts(k: ProbeKey, i: number, T: V2Times) {
+  const p = SHARED.probes[k];
+  const ringX = CARD.w - 0.35 - PATCH_R;
+  const back = cardBack(report(k, i), { seed: i + 1, id: `try/v2/card${i + 1}`, ring: { x: ringX, y: CARD.h / 2, r: PATCH_R - 0.1 }, threads: [EDGE[i], FT.threadNavy] });
+  const stamps = [
+    { cv: cardStamp(p.cost, PRICE.w, PRICE.h, '#C4161C', 20 + i), ...PRICE, t: priceT(T)[i] },
+    { cv: cardStamp(V2.stamp.understood, UNDERSTOOD.w, UNDERSTOOD.h, '#2348A8', 30 + i), ...UNDERSTOOD, t: understoodT(T)[i] },
+    { cv: cardStamp(lostArt(V2.stamp.lost, V2.stamp.dates[k], `try/v2/lost${i + 1}`), LOST.w, LOST.h, '#C4161C', 50 + i), ...LOST, t: T.fell },
+  ];
+  return { back, sketches: probeSketches(k, T), stamps };
+}
 
 // ---------------------------------------------------------------- posing
 /** S5: the antenna turns, the twine follows the card over, the update rides up, the twine slips off */
