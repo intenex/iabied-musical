@@ -28,6 +28,65 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Sections: `sections/intro.ts`, `sections/v1.ts`. Word times (every hit, by text): `sections/a-time.ts` (`introTimes(ctx)`, `v1Times(ctx)`; fallbacks are the take's own seconds). Sets and art: `intro-set.ts` (the sound short's stage: the painted sunburst drape, velvet side drapes, standard lamp, aspidistra, its studio lights), `a-calendar.ts` (the year pad whose leaves fly back), `v1-lab.ts` (Midgley's 1921 lab: door, bench, glassware, the bottle, the pipette and its drop, the test engine that knocks then purrs, the wash stand and basin, the gauge's wall mount, `Smoke`), `v1-art.ts` (every canvas: the door's gilt lettering, the blackboard, the wall calendar, labels, the newspaper's photo, the ETHYL slide's ink and dyes). Words: `copy.ts` › `A_INTRO`, `A_V1` (+ `SHARED.house`, `SHARED.premise`, `SHARED.newsreel`, `SHARED.facts.vacation`, `SHARED.gauge.faces.lead`). Shared heroes owned: `heroes/al-film.ts`, `heroes/al-house.ts`. Used: C's `al-people` (crooner, midgley, official, photographer), B's `al-gauge` (lead face), D's `al-press` (LanternSlide, Newspaper, PrintedCard calendar leaves).
+
+### THE FILM STOCK · `heroes/al-film.ts` (shared hero; full docs in the file header)
+How it works: a camera-locked overlay (two full-frame quads drawn last in your group): a MULTIPLY pass (grain, flicker, hot-spot, gate, dark dust and scratches, the hair, the iris, the burn's char) and an ADD pass (white dust and scratches, the cue dot, the burn's lamp and glowing edges), in HDR before the tone curve. The grade never desaturates: the tint is a gain/lift/gamma after the tone curve, so stencil hues survive. All wear is a pure function of the film frame (24 fps from `sub.frameT`).
+- **`new FilmStock(ctx.group, { seed })`** (one per section); **`film.look(cin, sub, o)`** LAST in update (after `cin.shot`: the gate weave turns the camera a hair). `o`: `tint` 'amber'|'night'|'sepia'|'rose'|'none', `tintAmt`, `tintTo` + `tintMix` (cross-dye), `exposure`, `contrast` [1.34], `halation` [0.6, neutral bloom], `hotspot`, `flicker`, `weave`, `grain`, `grainSize`, `wear` (or `dust`, `scratches`), `hair` 0..1, `gate` (rounded corners), `splices`, `cut` (shot's cut time: frame-line slip for 3 frames), `cueAt` (reel-change time(s): the cue dot in the 6 frames before), `iris { x, y (0..1), r (fraction of the half-diagonal; ≥1 open), soft }`, `burn { p 0..1, x, y, lamp }` (blister, spreading holes with glowing edges, the white lamp; lamp → 0 = dark), `freeze` (the film stops in the gate), `fade`, `on:false` (hide), `grade:false` (overlay only, keep the caller's grade).
+- **`filmGrade(cin, o)`** (the grade part only) · **`filmT(sub, fps = 18)`** undercranked newsreel time · **`filmFrame(t)`**.
+- **Silver:** `silver(tone)`, `silverMat(cin, tone, { rough, metal, env, clearcoat, sheen, emissive, map, side })`, `ortho('#hex')` (the tone a real colour takes on orthochromatic stock). Keep lights white on film.
+- **Stencil colour:** `stencilDye(mesh, 'reading'|'flame', { density, offset, spill })` adds a misregistered transparent dye copy as the mesh's child (steps per film frame). Base mesh a light silver (≈0.7–0.8).
+- **Intertitles:** `new Intertitle(ctx.group)`; `await loadFilmFonts()` in setup; `card.set(cin, spec)` in prepare (redraws only on change); `card.shoot(cin, { push 0..1, fov, brightness })` makes it fill the frame (or place `card.mesh`). `spec { style: 'reel'|'title'|'fact'|'dialogue'|'tiny'|'programme', text, kicker?, sub?, foot?, lines?, reel? (0..3 → SHARED.newsreel.reels), tiny?, reserve? (fraction of the height kept clear at the bottom for the lyric card), id? }`. Art deco: cream on black, a double keyline with stepped corners, fans, the TT monogram; fit.ts layout with a balanced rag. Also `drawCard`, `drawDecoFrame`, `drawMonogram` for your own canvases.
+- **`filmScreenMaterial(map, { intensity })`** → `{ material, uniforms, update(t, { tint, tintAmt, wear, on, map, aspect }) }`: the print as a material (the house's screen). `FILM_GLSL_NOISE`: the noise chunk.
+
+### THE TRANQUIL · `heroes/al-house.ts` (shared hero; full docs in the file header)
+Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.6 at z = −1.2, the apron edge z ≈ 0.75, the screen 8.8 × 6.6 at z = −4.3, the rows from z = 3 to ≈ 23 (+z = the audience), the booth port (0, 9.6, 25.45).
+- **`const house = await House.create(cin)`**; `ctx.group.add(house.group)`; every sub-frame **`house.update(t, state)`**: `house` (house lights), `stars`, `beam` (projector beam, port glow, motes, the projector's light), `haze`, `screen { on, tint, tintAmt, wear, intensity, visible }`, `tabs` (0 closed … 1 open), `fireCurtain` (0 in the flies … 1 down), `follow { level, target, radius }`, `foot`, `pit`, `exit`, `fire { level, flicker }` (warm lights at the proscenium for B's fire).
+- `house.screenMap(texture)` (what the screen shows) · `house.screenMesh` · `house.fireCurtainMap(texture)` / `house.fireCurtainMat` (E's painted curtain) · anchors `house.at` (apron, stage, screen, booth, boxL, boxR, pit, aisle, footY, footZ, fireHem) · `house.size` · `house.mounts` (tabs [L, R], valance, proscenium, boothWall) · `house.frame(cin, 'wideBack'|'aisle'|'screen'|'apron'|'box'|'booth'|'stage'|'pit', { dolly, lift, pan, fov, aperture, focus })` · `houseGrade(cin, { exposure, bloom })` · `Beam` (a volumetric pyramid or cone through haze; the haze fades near the lens).
+
+### Shot table: INTRO (0 → 19.95; constants at the top of `intro.ts`)
+| time (word) | shot | tint | words | constants / where |
+|---|---|---|---|---|
+| 0 | HOUSE: THE TRANQUIL in the dark from the aisle among the hats; the beam strikes with a stutter; the tabs part on the programme card; the crane up and push into the screen, the film taking over | live colour | `SHARED.house.presents` (the screen's card) | `BEAM_ON`, `TABS`, `DRIFT`, `PUSH`, `FILM_IN`, `HOUSE_LIGHTS` |
+| "Folks," 2.94 | SHORT: the crooner before his painted drape; tips the boater on "Folks,", a little wave on "alarmist," | amber | `A_INTRO.drapeBanner`, `drapeSub` (the drape) | `SHORT_LOOK`; `intro-set.ts` › `STAGE` |
+| "the" 7.42 | PREMISE: the fact card, ≈5 s | none | `SHARED.premise.card` | `PREMISE_OUT` |
+| "Oh," −0.24 | PINCH: close on him, finger and thumb pinched on "teeny" | amber | none | |
+| "one!" −0.06 | TINY: the vast frame, the tiniest type | none | `SHARED.premise.teeny` | `TINY` |
+| "Why," +0.36 | PAD: the reel runs backwards: leaves fly back onto the pad, a year earlier each; 1921 slaps down on "ones." | sepia | `A_INTRO.years`, `padHead`, `padFoot` | `PAD_LAND`; `a-calendar.ts` › `PAD` |
+| "history's", "full" | FLASH: a reel card for 4 film frames each | sepia | `SHARED.newsreel.reels[A_INTRO.flashReels]` | `FLASH_FRAMES` |
+| "Maestro!" −0.16 | MAESTRO: the finger snap (a jolt, a splice-jump); the iris closes on his smile; the cue dot before 19.95 | amber | none | `MAESTRO`, `IRIS` |
+
+### Shot table: V1 (19.95 → 41.69; constants at the top of `v1.ts`)
+| time (word) | shot | tint | words | constants / where |
+|---|---|---|---|---|
+| 19.95 | REEL: the REEL 1 card | sepia | `SHARED.newsreel.reels[0]` | |
+| "Thomas" −0.06 | DOOR: the lab door's lettering; it swings open on "Midgley"; the push through to him; the bottle raised on "notion" | sepia | `A_V1.door`, `wallYear`, `board`, `bottle` | `DOOR`, `PUSH`; `v1-lab.ts` › `LAB` |
+| "Put" −0.1 | PIPETTE: the drop falls into the GASOLINE cup on "lead" (a ripple); the knocking engine purrs | sepia | `A_V1.cup` | `PIPETTE_LEAD`, `DROP`, `PURR_AFTER`; `Lab.engine` |
+| "motor" −0.68 | SLIDE: the ETHYL lantern slide (the lantern's own colours) and its small print | lantern | `A_V1.ethyl` | `SLIDE_LEAD`, `SLIDE_FILL`, `SLIDE_UP`; `v1-art.ts` › `ethylInk`, `ethylDye` |
+| "poison" −0.3 | GAUGE: red to POISON on "poison"; a gloved hand turns ALARM, black to NOT PROVEN on "proven" | sepia | `SHARED.gauge.faces.lead` | `GAUGE_LEAD`, `KNOB`; gauge calls in `setup()` |
+| "proven" +0.45 | TOLL: what it cost | none | `A_V1.toll` | `TOLL_AFTER` |
+| "gasoline"(2) +0.22 | BASIN: he rubs his hands in the basin of TETRAETHYL LEAD; the flash pans fire on "press" (flash, smoke) | sepia | `A_V1.basin` | `BASIN_AFTER`; `Smoke` |
+| "safe" −0.28 | SAFE: the black hand to SAFE AS CAN BE; red stays on POISON | sepia | (the gauge) | `SAFE_LEAD` |
+| "be" −0.24 | PAGE: THE EVENING UNDERSTATEMENT spins in | sepia | `A_V1.page` | `PAGE` |
+| "(Then" −0.05 | CAL: the 1923 leaf stamped LEAD POISONING (VACATION) tears off to LATER; AGAIN slams down on "second" | sepia | `SHARED.facts.vacation`, `A_V1.calendar` | `CAL_AT`, `TEAR`, `STAMP` |
+| "time!" end +0.08 | SMILE: his sincere smile; the iris closes | sepia | none | `SMILE_AFTER`, `IRIS` |
+
+### Recipes
+- **A card's words:** `copy.ts` › `A_INTRO` / `A_V1` (or `SHARED`); cards redraw on change. Canvases drawn in setup (the drape, door, blackboard, labels, slide, page, calendar) need a reload.
+- **Move a hit:** the named constant in the table (positive = after the word). Every time is a word's aligned start (`a-time.ts`).
+- **A shot's tint or wear:** the `film.look(...)` call in that shot's branch (`NEWS`, `SHORT_LOOK`).
+- **The gauge's timing:** `gauge.ease`/`knob`/`tremble` in `v1.ts` › setup (keyed to `T.poison`, `T.proven`, `T.safe`).
+- **The house's light levels:** `house.update(...)` in intro's HOUSE branch.
+
+### Commands
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video alarm-3d --at 1.0,4.0,9.0,13.5,17.2,18.4 --out /tmp/a-intro --sheet
+npx tsx render/frames.ts --video alarm-3d --at 22.5,26.5,28.0,31.0,33.6,35.3,36.5,37.4,38.6,39.9,41.2 --out /tmp/a-v1 --sheet
+# add --w 1080 --h 1920 for 9:16
+npx tsx render/qa-fit.ts --video alarm-3d --from 0 --to 41.7 --step 0.5   # and --w 1080 --h 1920
+```
+
 ## B · CH1 + CH2 (builder B)
 
 Sections: `sections/ch1.ts`, `sections/ch2.ts` (in progress). Shared heroes: `src/cinema/heroes/al-gauge.ts` (THE GAUGE), `src/cinema/heroes/al-fire.ts` (THE FIRE). Full APIs in each file's header; summaries below.
