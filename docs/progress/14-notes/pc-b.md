@@ -67,3 +67,7 @@ Next (in order):
 
 Latest review frames (scratchpad of the launching session, may be gone): pc-b/R2 (def+hook 16:9), pc-b/F2 (final 16:9),
 pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
+
+## Director's answers (2026-10-04 00:30)
+1. **Spoken lines over the manual in the `printout` strip theme:** approved. A control room's printout strip suits the engineer's log, and it keeps his words off the page text. Use it only over the manual; the room keeps `ROOM`.
+2. **The AI MIND gauge after OFF:** keep it in the final. The final hook is a general statement (any AI mind), not the state of v3's switch. To avoid reading as a continuity slip, the twin starts **dark** in the final (as v3 left it) and its tubes **strike up fresh** at the pull-back on "But nobody knows the line for an AI mind", then creep. No new caption beyond the existing NO RED LINE callout.
