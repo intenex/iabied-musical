@@ -741,12 +741,14 @@ export function bandLook(cin: Cinema, fig: GdFigure, o: { side?: 'auto' | 'front
   const up = o.up ?? 0.02;
   const margin = 110;
   const maxW = o.maxWidth ?? 0.62;
+  // keep the whole scroll (and its swallowtails) inside the frame, even when the singer is half out of it
+  const place = Math.min(0.9, Math.max(0.12, m.y / H - up));
   if (right) {
-    const x0 = Math.min(m.x + gap, W * 0.6);
+    const x0 = Math.max(margin, Math.min(m.x + gap, W * 0.6));
     const width = Math.max(0.28, Math.min(maxW, (W - margin - x0) / W));
-    return { place: clamp01(m.y / H - up), x: x0 / W, align: 'left', width };
+    return { place, x: x0 / W, align: 'left', width };
   }
-  const x1 = Math.max(m.x - gap, W * 0.4);
+  const x1 = Math.min(W - margin, Math.max(m.x - gap, W * 0.4));
   const width = Math.max(0.28, Math.min(maxW, (x1 - margin) / W));
-  return { place: clamp01(m.y / H - up), x: x1 / W, align: 'right', width };
+  return { place, x: x1 / W, align: 'right', width };
 }

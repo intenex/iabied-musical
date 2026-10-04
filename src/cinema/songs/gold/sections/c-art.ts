@@ -43,13 +43,13 @@ export const LAYOUT = {
     balance: [0.0, -1.0] as P,
     plate: { x0: -9.8, y0: -7.0, x1: 9.8, y1: 14.4 },
     brother: [6.2, -9.8] as P,
-    sister: [6.4, -10.4] as P,
+    sister: [7.4, -11.2] as P,
   },
   principles: {
     card: [-2.0, -4.6] as P,
-    brother: [5.6, -6.4] as P,
+    brother: [8.2, -6.8] as P,
     sister: [6.8, -9.6] as P,
-    noteRecipes: { x: -9.4, y: 5.4, w: 13.8, h: 3.4 },
+    noteRecipes: { x: -9.6, y: -8.8, w: 13.2, h: 3.4 },
     noteBurden: { x: -9.6, y: -11.4, w: 19.2, h: 2.4 },
   },
 };

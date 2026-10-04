@@ -33,8 +33,8 @@ const TURN_PRIN = { at: 84.33, dur: 0.66 };
 /** the elders rise one after another from "elders" */
 const ELDERS_STAGGER = 0.11;
 /** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
-const HEADS_A = [0.55, -0.5, 0.42, -0.62, 0.36];
-const HEADS_B = [-0.45, 0.48, -0.55, 0.4, -0.38];
+const HEADS_A = [0.85, -0.75, 0.6, -0.9, 0.55];
+const HEADS_B = [-0.7, 0.8, -0.85, 0.65, -0.6];
 /** which elders also swivel round on their folds while the heads turn */
 const ELDERS_TURN = [1, 3];
 /** how long a figure takes to fold flat ("stop every alchemist") */
@@ -186,7 +186,7 @@ const section: CinemaSection = {
     sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - 0.3, 'reach', 0.4, 'spring').pose(T.cName, 'point', 0.3, 'spring');
     sung(sister3, T.sisterWords, [T.lines.C]);
     L3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.2, size: 0.6, lines: 3 });
-    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName, t1: T.can, size: 0.7, lines: 1 });
+    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName, t1: T.cName + 1.2, size: 0.7, lines: 1 });
   },
 
   update(ctx, sub) {
@@ -209,8 +209,8 @@ const section: CinemaSection = {
       case 'council': {
         // low at the right page's foot: the sister in front, the elders rising behind their table, the chest
         const k = u(shot.t0, shot.t1);
-        pos = over(R1, -2.4, -16, P ? 12 : 8.8, P ? 17 : 11).lerp(over(R1, -1.2, -16, P ? 11 : 8.2, P ? 14 : 8.4), k);
-        tgt = over(R1, -1.0, 0.5, 3.6).lerp(over(R1, -0.2, 1.5, 3.8), k);
+        pos = over(R1, -2.4, -16, P ? 10.5 : 8.8, P ? 13 : 11).lerp(over(R1, -1.2, -16, P ? 10 : 8.2, P ? 11 : 8.4), k);
+        tgt = over(R1, -1.0, 0.5, P ? 3.0 : 3.6).lerp(over(R1, -0.2, 1.5, P ? 3.2 : 3.8), k);
         focus = over(R1, -2.5, -2, 3.5);
         fov = P ? 56 : 38;
         break;
@@ -218,7 +218,7 @@ const section: CinemaSection = {
       case 'row': {
         // the left page: the row folds flat one by one, revealing the reader's note behind; "you included" in red
         const k = u(shot.t0, shot.t1);
-        pos = over(L1, -0.6, -16, P ? 22 : 15.5, P ? 16 : 9.5).lerp(over(L1, 0.6, -16, P ? 20 : 14, P ? 13 : 7.5), k);
+        pos = over(L1, -0.6, -16, P ? 19 : 15.5, P ? 12 : 9.5).lerp(over(L1, 0.6, -16, P ? 17.5 : 14, P ? 10 : 7.5), k);
         tgt = over(L1, -0.2, -5.4, 1.6).lerp(over(L1, 0.8, -5.8, 1.4), k);
         focus = over(L1, 0.5, -6.0, 1.5);
         fov = P ? 58 : 40;
@@ -227,8 +227,8 @@ const section: CinemaSection = {
       case 'heads': {
         // from beside the brother (left page, by the gutter) across to the elders, their heads turning on the tab
         const k = u(shot.t0, shot.t1 + 0.4);
-        pos = over(L1, 7.2, -16, P ? 11 : 8.4, P ? 12 : 7.5).lerp(over(L1, 8.4, -16, P ? 10 : 7.8, P ? 10 : 5.6), k);
-        tgt = over(R1, -2.2, 3.8, 4.4);
+        pos = over(L1, 7.2, -16, P ? 14 : 12.0, P ? 12 : 7.0).lerp(over(L1, 8.4, -16, P ? 13 : 11.2, P ? 10 : 5.4), k);
+        tgt = over(R1, -2.0, 4.6, 3.6);
         focus = over(R1, -1.0, 5.6, 4.5);
         fov = P ? 56 : 38;
         break;
@@ -237,10 +237,10 @@ const section: CinemaSection = {
         // the page lands; the balance with its two pans; on "Think of all…" in to the town's pan
         const kIn = u(shot.t0, shot.t0 + 1.1);
         const kTown = u(T.wThink - 0.2, T.wEnd);
-        const wide = over(R2, -4.5, -16, P ? 22 : 15, P ? 30 : 20);
-        const mid = over(R2, -2.4, -16, P ? 17 : 11.5, P ? 24 : 15);
+        const wide = over(R2, -4.5, -16, P ? 19 : 15, P ? 25 : 20);
+        const mid = over(R2, -2.0, -16, P ? 16 : 12.5, P ? 21 : 17);
         const town = balance.world('town', new THREE.Vector3());
-        const close = town.clone().add(V(-3.0, P ? 3.5 : 2.6, P ? 17 : 12.5));
+        const close = town.clone().add(V(-3.0, P ? 3.0 : 2.6, P ? 15 : 12.5));
         pos = wide.lerp(mid, kIn).lerp(close, kTown * 0.85);
         tgt = over(R2, -1.0, 0.5, 6.4).lerp(town.clone().add(V(0, 0.8, 0)), kTown);
         focus = tgt;
@@ -255,11 +255,11 @@ const section: CinemaSection = {
         const kIn = u(shot.t0, shot.t0 + 1.2);
         const kCard = u(T.name - 0.2, T.name + 1.6);
         const cardP = card.world(new THREE.Vector3());
-        const a = over(R3, -8.6, -16, P ? 26 : 19, P ? 32 : 24);
-        const b = over(R3, -8.0, -16, P ? 24 : 18, P ? 28 : 21);
-        const c = over(R3, -5.6, -16, P ? 22 : 16.5, P ? 25 : 16.5);
+        const a = over(R3, -8.6, -16, P ? 21 : 19, P ? 25 : 24);
+        const b = over(R3, -8.0, -16, P ? 19.5 : 18, P ? 22 : 21);
+        const c = over(R3, -5.6, -16, P ? 18 : 16.5, P ? 18 : 16.5);
         pos = a.lerp(b, kIn).lerp(c, kCard);
-        tgt = over(R3, -7.4, -5.4, 6.0).lerp(cardP.clone().add(V(-2.2, 0.6, 0)), kCard);
+        tgt = over(R3, P ? -9.6 : -7.4, -5.6, 6.0).lerp(cardP.clone().add(V(P ? -4.2 : -2.2, 0.6, 0)), kCard);
         focus = over(R3, -6.0, -5.2, 4.0);
         fov = P ? 58 : 38;
         break;
@@ -268,14 +268,15 @@ const section: CinemaSection = {
         // the card turned round on him; the sister; the note at her feet
         const k = u(shot.t0, T.cName);
         const cardP = card.world(new THREE.Vector3());
-        pos = over(R3, -0.6, -16, P ? 24 : 17.5, P ? 28 : 18.5).lerp(over(R3, 1.4, -16, P ? 24 : 17.5, P ? 27 : 17.5), k);
-        tgt = cardP.clone().add(V(2.6, 0.8, 0)).lerp(over(R3, 2.4, -6.4, 4.6), k);
+        pos = over(R3, -1.2, -16, P ? 19 : 17.5, P ? 22 : 18.5).lerp(over(R3, 0.6, -16, P ? 19 : 17.5, P ? 21 : 17.5), k);
+        tgt = cardP.clone().add(V(2.2, 0.8, 0)).lerp(over(R3, 1.4, -6.8, 4.2), k);
         focus = over(R3, 2.5, -6.5, 4);
         fov = P ? 58 : 40;
         break;
       }
     }
-    ctx.cin.shot(pos, tgt, { fov, aperture: APERTURE, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
+    const ap = shot.id === 'name' || shot.id === 'turned' ? APERTURE * 0.5 : APERTURE;
+    ctx.cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
     // the left page sits nearest the candle: a touch less exposure keeps its print from burning out

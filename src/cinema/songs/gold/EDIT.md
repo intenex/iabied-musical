@@ -89,6 +89,31 @@ npx tsx render/qa-fit.ts --video gold-3d --from 45.6 --to 71.5 && npx tsx render
   - `bandLook(cin, fig, o?)` → the lyric scroll's place/x/align/width beside the singer's mouth (spread into `lyrics()`).
 - Recipes: a new role or variant = a case in `buildRole()` (costume.ts) built from `body()`, `head()`, `upperArm()`/`forearm()` options; a new pose = an entry in `POSES`; line density = `FIG.freq`; a figure's colour = the wash options in its role case.
 
+### V2 (71.44–97.22): the elders and the burden of proof
+Files: `sections/v2.ts` (shots + tweakables at its top), `c-time.ts` (every hit keyed to a sung word by text), `c-art.ts` (the printed pages; `LAYOUT` = where every figure, prop, note and caption stands, page cm), `c-props.ts` (`Chest`, `Balance`, `PrinciplesCard`; constants `CHEST`, `BALANCE`), `c-figlab.ts` (the figures' look-dev bed, not in the film). Words: `copy.ts` › `GD_V2`.
+
+| time (aligned word) | shot (`shots()` id) | spread · what happens | copy group | constants |
+|---|---|---|---|---|
+| 71.44–74.74 (S "Go…tight!") | `council` | c-council: the leaf lands (`TURN_IN`); the chamber wall rises, the table rises on "elders", the five elders stand up one by one (`ELDERS_STAGGER`); the sister pleads (`plead`), points at the chest on "lock" and the padlock snaps (`Chest.snapAt(T.lock)`) | `GD_V2.council` (heads, chap., text, plate caption, chest, chestCaption) | `TURN_IN`, `ELDERS_STAGGER`, `LAYOUT.council.*`, `CHEST` |
+| 74.74–77.62 (Y "Stop every alchemist…tonight!") | `row` | the left page from above: the town's alchemists fold flat on Stop / every / alchemist / trying, the brother last on "included"; the reader's note writes itself (every → trying); "you included" in red (you → tonight) | `council.rowCaption`, `council.note`, `council.youIncluded` | `FOLD_DOWN`, `ROW_EXPOSURE`, `LAYOUT.council.note/you/rowX` |
+| 77.62–79.5 (E "The elders never agree on a thing!") | `heads` | the brother springs back up (`shrug`); the pull-tab slides and the elders' heads turn every way (`HEADS_A` on "elders", `HEADS_B` on "thing"; `ELDERS_TURN` swivel round) | `council.pull` | `HEADS_A`, `HEADS_B`, `ELDERS_TURN`, `LAYOUT.council.pull` |
+| 79.5–84.33 (E "And think of the cost!" · W "And think of the cost if you're wrong!…lost!") | `scales` | page turn (`TURN_SCALES`) to c-scales: the ledger (left page, and in the cost pan); the town rises in the other pan on "cost"; on "wrong!" the town's side slams down (spring), the desk jolts; on "Think of all…" in to the town's pan | `GD_V2.scales` (ledger rows, sum, pan tags, caption) | `TURN_SCALES`, `BALANCE.tiltCost/tiltTown`, `LAYOUT.scales.*` |
+| 84.33–90.77 (N "Why are you so sure I'll fail? Name the reason that says I can't!") | `name` | page turn (`TURN_PRIN`) to c-principles: the card rises; the brother (hips → point on "Name" → boast on "can't"); the note writes itself after "fail?"; a slow push toward the blank card | `principles.title/front/frontNote/noteRecipes` | `TURN_PRIN`, `LAYOUT.principles.*`, card size in `PrinciplesCard` |
+| 90.77–97.22 (C "Why are you so sure you won't? You can't name the one that says you can!") | `turned` | the card swivels half a turn on "won't": its back, as blank: "which prove that it CAN be done"; the sister points; the burden note writes itself from "name" | `principles.back/backNote/noteBurden` | `card.turn(T.wont − 0.25)` |
+
+Lyrics: the scroll sits in the band above the figures' heads, beside the singer (`bandAbove()` in v2.ts, built on gd-figures' `bandLook`), centred over the page in `row` and `scales`.
+
+Recipes:
+- **Move a figure, prop or note:** change its entry in `c-art.ts` › `LAYOUT` (page cm; the printed ground under a figure follows it).
+- **Change any word:** `copy.ts` › `GD_V2` (the ledger's rows and sum, the card's two faces, the notes, the captions).
+- **Retime a hit:** it keys to a word in `c-time.ts` (`v2Times`); e.g. the padlock is `T.lock`, the fold-downs `[T.stop, T.every, T.alchemist, T.trying, T.included]`, the slam `T.wrong`, the card's turn `T.wont`.
+- **A page turn earlier/later:** `TURN_IN`, `TURN_SCALES`, `TURN_PRIN` at the top of v2.ts (downbeats: 79.50, 84.33).
+- **The elders' heads:** `HEADS_A` / `HEADS_B` (rad per elder), `ELDERS_TURN` (which swivel round).
+- **A figure's pose:** the `.pose(t, name | {armN, elbowN, …}, dur, 'spring')` calls in v2.ts setup (pose names: gd-figures `POSES`).
+- **A camera:** the `case '<shot id>'` blocks in v2.ts update (16:9 and 9:16 values side by side as `P ? portrait : landscape`).
+
+Re-render v2 (Node 22): `npx tsx render/frames.ts --video gold-3d --at 72.2,73.6,75.6,77.4,78.6,81.6,82.4,83.8,85.3,88.4,92.8,95.6 --out <dir> --sheet` and again with `--w 1080 --h 1920`; text QA: `npx tsx render/qa-fit.ts --video gold-3d --from 71.4 --to 97.2` (+ `--w 1080 --h 1920`).
+
 ## D · ALCH + ROCKET (builder D)
 
 The bridge is ONE gd-book shared by both sections. `sections/d-bridge.ts` builds it once, keeps it in `ctx.shared.gdBridge`, and re-parents it into whichever section is on screen. So the page turns, the falling slips and the camera run straight across the alch → rocket cut at 147.49. Everything is a pure function of song time. Hits key to aligned words through `sections/d-time.ts` (`bridgeTimes()`: one object of word times by text, with fallbacks named `FB`). The camera is keyed poses (`d-cam.ts`: `aim(book, side, x, y, size, portrait, { elev, az, lift, ap })` aims at a page point; `key(t, dur, pose, push)` arrives at t after a minJerk move of dur, with 0 meaning a cut). rocket.ts continues alch's keys (`alchKeys`), so the move into rocket four is one move.

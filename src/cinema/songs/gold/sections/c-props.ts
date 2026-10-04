@@ -81,7 +81,7 @@ export class Chest {
     lid.position.y = h;
     wood.add(lid);
     // iron straps round body and lid, corner plates, feet
-    for (const sx of [-w * 0.32, w * 0.32]) {
+    for (const sx of [-w * 0.41, w * 0.41]) {
       const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.34, h + 0.04, d + 0.06));
       s1.position.set(sx, h / 2, 0);
       iron.add(s1);
@@ -129,8 +129,8 @@ export class Chest {
     book.engrave(iron, { lines: 'axis', axis: new THREE.Vector3(1, 0, 0), freq: [22, 30], darken: 0.38, spec: 0.8, keyline: 0.02 });
     book.adopt(this.group);
     // the pasted label on the front
-    const lab = label(book, 2.2, 0.74, GD_V2.council.chest, { caps: true, id: 'gold/v2/chest', border: true });
-    lab.position.set(-1.62, h * 0.42, d / 2 + 0.012);
+    const lab = label(book, 1.6, 0.92, GD_V2.council.chest, { caps: true, id: 'gold/v2/chest', border: true });
+    lab.position.set(-1.12, h * 0.45, d / 2 + 0.012);
     lab.rotation.z = 0.025;
     this.group.add(lab);
     book.adopt(lab);
