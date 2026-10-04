@@ -1,25 +1,38 @@
 # pc-e (builder E) · No. 14 v3 + outro · resumable note
 
 **Sections:** v3 (190.82–235.60 on screen) `src/cinema/songs/pc/sections/v3.ts`; outro (261.66–292.0) `outro.ts`.
-**Copy:** `copy.ts` › `E · V3 + OUTRO (builder E)` (V3, OUTRO). **Edit map:** `EDIT.md` › `## E · V3 + OUTRO (builder E)`.
+**Copy:** `copy.ts` › `E · V3 + OUTRO (builder E)` (V3, OUTRO). **Edit map:** `EDIT.md` › `## E · V3 + OUTRO (builder E)` (complete shot tables, constants, recipes, commands).
 
 ## Files (all mine)
-- `v3.ts` shots S1–S7b, room state, cameras, HUD, lyrics; `v3-time.ts` word times (+ findLine/wordT helpers)
-- `v3-chart.ts` strip-chart paper (Chart) and grease-pencil glass marks (ChartMarks); `v3-race.ts` CRT race
-- `v3-slips.ts` the reactor's typed answer slips; `v3-plans.ts` blueprint machines; `v3-grown.ts` the specimen
-- `v3-hand.ts` the operator's hand (ay-hand) + OFF lever geometry/hook; `e-art.ts` canvases, fonts, plates, handwriting
-- `outro-time.ts` outro words + envelope events (hush 271.35, slam 271.95, gap 273.75, groove 274.25, fade 288.85)
+- `v3.ts` shots S1–S7b, room state (`roomState`), the specimen's state (`specState`), the hand (`poseHand`), cameras, HUD callouts, lyrics, shutter
+- `v3-time.ts` word times (+ findLine/wordT helpers); `outro-time.ts` outro words + envelope events (hush 271.35, slam 271.95, gap 273.75, groove 274.25, fade 288.85)
+- `v3-chart.ts` strip-chart paper (Chart: two pens, fast feed) and grease-pencil glass marks (ChartMarks, MARKS_LAYOUT); `v3-race.ts` CRT race
+- `v3-slips.ts` the reactor's typed answer slips; `v3-plans.ts` blueprint machines (drawn and built alike, pens follow the strokes by IK)
+- `v3-grown.ts` the specimen (No. 03 growth hero on a plinth + museum label); `v3-hand.ts` the operator's hand (ay-hand), OFF lever rebuild, `hookRoot`
+- `outro.ts`, `outro-page.ts` (catalogue page, table, print/anim/end-card canvases), `outro-kettle.ts` (3D kettle in an ink-engraving shader; PAPER_GLSL shared)
+- `e-art.ts` canvases, fonts, plates, handwriting (`handCanvas`, `revealHand`)
 
 ## Built on
-- A's room via B's `hook-set.ts` `buildSet(ctx)` (room + both gauges on the film-wide timeline; B darkens the gauges for v3).
-- A's API used: reactor/ai lamps, worse, extraPhrases, power; specimen slot; chart canvas (setCanvas + texture.dispose, inks, penRows); CRT; OFF; levers.
+- A's room via B's `sections/hook-set.ts` `buildSet(ctx)` (room + both gauges on the film-wide timeline; B keeps the gauges dark through v3 and re-strikes them for the final).
+- A's API used: reactor/ai lamps, worse, extraPhrases, power; specimen slot (real hole since 205619c); chart canvas (setCanvas + texture.dispose, inks, penRows); CRT; OFF (rebuilt in v3-hand.ts from A's documented geometry: desk x = curses, s 0.5, pivot 3 cm, swing 1.2 rad); levers (leverTip anchors).
+- v3's last frame (told to pc-b): lights 0, emergency 1, reactor lamps ≈0.92 and extraPhrases 3, AI all dark, off 1, specimen 1. pc-b keeps off = 1 in the final.
 
-## Status (2026-10-03)
-- v3 first full pass committed (e5d7953). Round 1–6 reviews at 16:9 done for most shots.
-- NEXT: outro (engraved teakettle catalogue page + end card); EDIT.md block; 9:16 review of all v3 shots; qa-fit and qa-contact; polish rounds.
+## Done (2026-10-03/04)
+- v3 full first pass + 6 review rounds at 16:9, one at 9:16 (e5d7953, 9ff9b47). Outro first pass (22b71d7). EDIT.md block (0ad5ba5).
+- Self-scores (current, honest): v3 S1/S2/lamps/chart/plans/specimen ≈4 on most rows; S7 (levers, OFF) ≈3 (composition, sleeve, contact unverified); outro plate and end card ≈4 (Style 4–5: it reads as a real engraved catalogue).
+
+## Next (in order)
+1. **Room changes from pc-a:** (a) `room.adopt(obj, { shadows?, env? })` brings my own heroes into the room's light so they go dark with it: adopt the Specimen group, the Plans group, the Slips group and the PcHand group (then re-check their materials: they currently set envMap = cin.envMap with low intensity by hand). (b) The rod board now defaults to 23 rods in (`ROOM.rodsInDefault`); never pass `rods.out = 0` for every rod (v3 passes no rods state, so it gets the default; keep it that way).
+2. **Fit QA was invalid** (the dev server reloaded and v3 failed to load in that run). Re-run both aspects for v3 (190.8–235.6) and the outro (261.6–292): `npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6` (+ `--w 1080 --h 1920`), same for `--from 261.6 --to 292`. Watch for handwriting glyphs poking out of their canvases.
+3. **Contact QA** for the hand: `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6` (add the window to the script's table if it needs one, or pass --from/--to). S7a must not touch any knob (hover 2.6 cm); S7b fingers may touch the OFF handle ≤ 2 mm. Side view for S7a: `--q "&pcedbg=1"`.
+4. **S7 polish:** S7a reads as "about to pull" but the hand is big and the frame busy; S7b needs the OFF lever + hand in the lower third and the AI twin's lamps clearly going dark above (current S7B_CAM sees mostly the panels' tiles); maybe a tilt up on "down". Shorten the visible sleeve.
+5. **Outro 9:16:** not yet reviewed; render 262.5,266.5,270.9,272.6,276.0,282.5,291.8 at `--w 1080 --h 1920`. Check the testimonial/lyric/kettle layout (portrait page coordinates in outro-page.ts) and the end card size.
+6. **Outro polish:** the kettle's crossing lines still read a little like mesh in the mid-tones (raise the c2 threshold or lower uFreq.y); steam billows could be bolder; the gas flame is barely visible under the base; consider a slow drift on the plate.
+7. **v3 polish:** S1 9:16 framing (lots of empty desk); the chart's AI marks overlap the climb's notes at 212.5 (fast feed helps; check); plans: lyrics overlap the title block at 221.0 (move the far frame); exposure after pc-a's shadow/area-fill change (d59a0d6: room reads darker; re-check every shot).
+8. Then the full review loop in both aspects against `docs/img/bar/` and the style frames; score every rubric row; report to the director (final report format in the brief).
 
 ## Commands (Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`)
-- frames: `npx tsx render/frames.ts --video pc-3d --at 191.8,194.6,... --out <scratch>/pc-e/rN --sheet` (add `--w 1080 --h 1920`)
-- debug side view for the lever hover: add `--q "&pcedbg=1"`
-- fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 190.8 --to 235.6` (and outro 261.6–292; both aspects)
-- contact QA: `npx tsx render/qa-contact.ts --video pc-3d --from 232.4 --to 235.6`
+- v3 review: `npx tsx render/frames.ts --video pc-3d --at 191.8,194.6,196.8,198.8,201.0,202.5,204.7,206.5,208.5,210.5,212.5,215.5,217.8,219.5,222.0,223.8,225.5,228.5,231.0,233.5 --out <scratch>/pc-e/rN --sheet` (add `--w 1080 --h 1920`)
+- outro review: `--at 262.5,264.5,267.0,269.5,272.0,276.0,281.0,286.0,290.0,291.8`
+- commit copy.ts: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "// ============================================================== E · V3 + OUTRO (builder E)" "\Z" <files…>`
+- commit EDIT.md: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## E · V3 + OUTRO (builder E)" "\n## "`
