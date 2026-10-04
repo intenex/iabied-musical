@@ -86,8 +86,9 @@ const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
  *  focus between them reads), `pitch`° above; the close frames hw × hh m round the lamp and label; the label's
  *  centre is `labelDx` m right of the lamp; after the word the camera trucks `truck` m right; focus racks from the
- *  lamp to the label `rackAt` s after the word, over `rackDur` s; a fast lens (aperture m) so the rack shows */
-const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, truck: 0.05, rackAt: 0.3, rackDur: 0.5, aperture: 0.03 };
+ *  lamp to the label `rackAt` s after the word (as the lamp has warmed), over `rackDur` s, so the label holds sharp
+ *  for the rest of the shot (S1 is short: ≈0.25 s); a fast lens (aperture m) so the rack shows */
+const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, truck: 0.05, rackAt: 0.18, rackDur: 0.32, aperture: 0.03 };
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
 /** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
