@@ -115,6 +115,8 @@ export const PC_ROOM = {
   specimenPlate: 'INSPECTION WINDOW',
   /** the rod levers' plate on the desk */
   leversPlate: 'BRAKE RODS · RAISE / LOWER',
+  /** the safety poster on the far wall by the door (the room's deadpan: everyone wanted it safe) */
+  poster: { title: 'SAFETY FIRST', line: 'FOLLOW THE RULES. EVERY TIME.', foot: 'PLANT SAFETY OFFICE · POSTER No. 14' },
 };
 
 /**

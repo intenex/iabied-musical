@@ -123,6 +123,9 @@ const LIGHT = {
   env: 0.55,
 };
 
+/** the one old tube far down the hall that shimmers (index into ROOM.tubes) */
+const TIRED_TUBE = 2;
+
 // ---------------------------------------------------------------- dimensions (m)
 const SEC = 0.9;
 export const ROOM = {
@@ -851,7 +854,9 @@ export class PcRoom {
     for (let i = 0; i < ROOM.tubes.length; i++) {
       const tb = ROOM.tubes[i];
       this.addMesh(fixGeo, M.ceiling, G, tb.x, ROOM.ceilY - 0.03, tb.z);
-      const mat = new THREE.MeshStandardMaterial({ color: '#202020', emissive: '#F2F7FF', emissiveIntensity: 0, roughness: 0.4 });
+      // each tube's phosphor a touch different: cool white, one warmer, one greener
+      const tint = new THREE.Color('#F2F7FF').lerp(new THREE.Color(h2(i, 812) > 0.7 ? '#FFF1DC' : '#EAFBEF'), 0.5 * h2(i, 813));
+      const mat = new THREE.MeshStandardMaterial({ color: '#202020', emissive: tint, emissiveIntensity: 0, roughness: 0.4 });
       this.tubeMats.push(mat);
       for (const dz of [-0.055, 0.055]) {
         const tube = this.addMesh(tubeGeo, mat, G, tb.x, ROOM.ceilY - 0.085, tb.z + dz);
@@ -927,6 +932,7 @@ export class PcRoom {
     // ---- the upper tier (annunciator band, wall clock) and the chairs
     this.buildUpper();
     this.buildChairs();
+    this.buildProps();
 
     this.anchors.set('board', new THREE.Vector3(0, ROOM.faceCY, 0));
     this.anchors.set('desk', this.deskPoint(0, 0.5, 0));
@@ -1082,6 +1088,110 @@ export class PcRoom {
     }
     this.addMesh(new THREE.CircleGeometry(R + 0.005, 48), M.glass, cg, 0, 0, 0.062);
     this.anchors.set('clock', new THREE.Vector3(0, (y0 + y1) / 2, 0.06));
+  }
+
+
+  // ------------------------------------------------------------ the desk's life: a phone, binders, a mug; the safety poster
+  private buildProps() {
+    const M = this.mats;
+    // a black Bakelite desk telephone under the specimen window
+    const ph = this.onDesk(ROOM.at.specimen + 0.05, 0.52, 0);
+    ph.rotation.y = -0.25;
+    this.addMesh(new RoundedBoxGeometry(0.2, 0.07, 0.22, 4, 0.03), M.bakelite, ph, 0, 0.035, 0);
+    const dial = this.addMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 28), M.chrome, ph, 0, 0.068, 0.04);
+    void dial;
+    this.addMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 28), M.bakelite, ph, 0, 0.074, 0.04);
+    const hs = new THREE.Group();
+    hs.position.set(0, 0.1, -0.03);
+    ph.add(hs);
+    this.addMesh(new RoundedBoxGeometry(0.24, 0.035, 0.05, 3, 0.016), M.bakelite, hs, 0, 0, 0);
+    for (const sx of [-1, 1]) this.addMesh(new THREE.CylinderGeometry(0.032, 0.026, 0.04, 18), M.bakelite, hs, sx * 0.1, -0.018, 0);
+    // a coiled cord: a helix from the handset to the body
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 80; k++) {
+      const u = k / 80;
+      pts.push(new THREE.Vector3(-0.12 - 0.04 * u + 0.008 * Math.cos(u * 60), 0.08 - 0.06 * u + 0.008 * Math.sin(u * 60), -0.03 + 0.05 * u));
+    }
+    this.addMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.0025, 6), M.bakelite, ph);
+    // a stack of operating binders at the left end
+    const bd = this.onDesk(-5.55, 0.5, 0);
+    bd.rotation.y = 0.12;
+    const covers = ['#3B4F6B', '#6B2E2A', '#2F4A3A', '#3B4F6B'];
+    for (let k = 0; k < 4; k++) {
+      const cm = new THREE.MeshStandardMaterial({ color: covers[k], roughness: 0.75 });
+      const b = this.addMesh(new RoundedBoxGeometry(0.24, 0.045, 0.31, 2, 0.006), cm, bd, (h2(k, 821) - 0.5) * 0.02, 0.0225 + k * 0.046, (h2(k, 822) - 0.5) * 0.02);
+      b.rotation.y = (h2(k, 823) - 0.5) * 0.12;
+      const pages = new THREE.MeshStandardMaterial({ color: '#E8E1CD', roughness: 0.9 });
+      this.addMesh(new THREE.BoxGeometry(0.225, 0.035, 0.012), pages, b, 0, 0, 0.152);
+    }
+    // a mug of tea gone cold beside the rod levers (white enamel with a chipped rim)
+    const mg = this.onDesk(ROOM.at.rods + 0.78, 0.62, 0);
+    const mugMat = new THREE.MeshPhysicalMaterial({ color: '#E9E6DE', roughness: 0.3, clearcoat: 0.6 });
+    const body = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0), new THREE.Vector2(0.038, 0), new THREE.Vector2(0.04, 0.005), new THREE.Vector2(0.04, 0.09), new THREE.Vector2(0.036, 0.092), new THREE.Vector2(0.036, 0.012)], 32);
+    this.addMesh(body, mugMat, mg);
+    const handle = this.addMesh(new THREE.TorusGeometry(0.022, 0.006, 8, 20, Math.PI), mugMat, mg, 0.04, 0.048, 0);
+    handle.rotation.z = -Math.PI / 2;
+    const tea = new THREE.MeshPhysicalMaterial({ color: '#4A2A12', roughness: 0.05, clearcoat: 1 });
+    this.addMesh(new THREE.CircleGeometry(0.035, 24), tea, mg, 0, 0.075, 0).rotation.x = -Math.PI / 2;
+
+    // the safety poster on the far wall, by the door: an industrial poster in red, black and cream diagonals
+    const W = 0.6, H = 0.84, P = 900;
+    const [cv, c] = mkCanvas(W * P, H * P);
+    const w = cv.width, h = cv.height;
+    c.fillStyle = '#EAE0C8';
+    c.fillRect(0, 0, w, h);
+    // sunburst rays and a big red diagonal
+    c.save();
+    c.translate(w * 0.72, h * 0.3);
+    for (let k = 0; k < 18; k++) {
+      c.rotate((Math.PI * 2) / 18);
+      c.fillStyle = k % 2 ? 'rgba(200,53,43,0.16)' : 'rgba(28,26,23,0.05)';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(w * 1.2, -w * 0.09);
+      c.lineTo(w * 1.2, w * 0.09);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    c.fillStyle = PC.manualRed;
+    c.beginPath();
+    c.moveTo(0, h * 0.62);
+    c.lineTo(w, h * 0.42);
+    c.lineTo(w, h * 0.58);
+    c.lineTo(0, h * 0.78);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#1C1A17';
+    c.beginPath();
+    c.arc(w * 0.72, h * 0.3, w * 0.16, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#EAE0C8';
+    c.beginPath();
+    c.arc(w * 0.72, h * 0.3, w * 0.07, 0, Math.PI * 2);
+    c.fill();
+    const r1 = fitText(c, PC_ROOM.poster.title, { x: w * 0.06, y: h * 0.05, w: w * 0.5, h: h * 0.34 }, { id: 'pc/room/poster-title', family: 'Big Shoulders Display', weight: 900, maxSize: h * 0.16, minSize: 20, upper: true, align: 'left', valign: 'top', maxLines: 3, lineHeight: 0.95 });
+    c.fillStyle = '#1C1A17';
+    drawFitted(c, r1);
+    c.save();
+    c.translate(w * 0.5, h * 0.6);
+    c.rotate(-Math.atan2(h * 0.2, w));
+    const r2 = fitText(c, PC_ROOM.poster.line, { x: -w * 0.46, y: -h * 0.055, w: w * 0.92, h: h * 0.11 }, { id: 'pc/room/poster-line', family: 'Big Shoulders Display', weight: 800, maxSize: h * 0.08, minSize: 14, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.08 });
+    c.fillStyle = '#EAE0C8';
+    drawFitted(c, r2);
+    c.restore();
+    const r3 = fitText(c, PC_ROOM.poster.foot, { x: w * 0.06, y: h * 0.86, w: w * 0.88, h: h * 0.08 }, { id: 'pc/room/poster-foot', family: 'Martian Mono', weight: 500, maxSize: h * 0.035, minSize: 10, upper: true, align: 'left', valign: 'middle', maxLines: 2 });
+    c.fillStyle = '#1C1A17';
+    drawFitted(c, r3);
+    // halftone grain and a little sun fade
+    for (let k = 0; k < 6000; k++) {
+      c.fillStyle = `rgba(28,26,23,${0.03 + 0.04 * h2(k, 831)})`;
+      c.fillRect(h2(k, 832) * w, h2(k, 833) * h, 2, 2);
+    }
+    const pm = new THREE.MeshStandardMaterial({ map: mkTexture(cv), roughness: 0.85 });
+    const poster = this.addMesh(new THREE.PlaneGeometry(W, H), pm, this.group, -8.48, 1.62, 6.85);
+    poster.rotation.y = Math.PI / 2;
+    poster.rotation.z = 0.012;
   }
 
   // ------------------------------------------------------------ the operators' chairs
@@ -2102,7 +2212,9 @@ export class PcRoom {
       const tb = ROOM.tubes[i];
       const v = s.tubes === undefined ? 1 : typeof s.tubes === 'number' ? s.tubes : typeof s.tubes === 'function' ? s.tubes(i, tb) : (s.tubes[i] ?? 1);
       const lv = clamp01(v) * master;
-      this.tubeMats[i].emissiveIntensity = lv * 2.2;
+      const age = 0.88 + 0.12 * h2(i, 811);
+      const tired = i === TIRED_TUBE ? 0.82 + 0.18 * Math.sin(t * 52 + Math.sin(t * 3.1) * 4) : 1;
+      this.tubeMats[i].emissiveIntensity = lv * 2.2 * age * tired;
       colLevels[tb.col] += lv / 2;
       sum += lv;
     }
