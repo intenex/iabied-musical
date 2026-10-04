@@ -927,8 +927,8 @@ export const LIGHT = {
   candleColor: 0xffcb92,
   /** a physical (inverse-square) falloff: the near page is bright, the far page and fore-edge drop toward shadow,
    *  the desk goes nearly black at the frame's edges */
-  candleIntensity: 22000,
-  candleDecay: 2,
+  candleIntensity: 8600,
+  candleDecay: 1.8,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),
   /** the night's cool fill through the window (a faint directional) */

@@ -54,7 +54,7 @@ export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: n
       const cell = Math.floor(vnoise2(wx * 0.6, wy * 0.6, seed + 2) * 7.3 + vnoise2(wx * 1.7, wy * 1.7, seed + 3) * 2.1);
       const col = cols[((cell % cols.length) + cols.length) % cols.length];
       c.fillStyle = col;
-      c.globalAlpha = 0.62;
+      c.globalAlpha = 0.46;
       c.fillRect(S.x(x), S.y(y + (box.y1 - box.y0) / 160), S.s(dx) + 1, S.s((box.y1 - box.y0) / 160) + 1);
     }
   }

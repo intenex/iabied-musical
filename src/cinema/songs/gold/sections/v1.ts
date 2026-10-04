@@ -64,14 +64,14 @@ function cams(portrait: boolean) {
   const pf = portrait ? 1.45 : 1;
   return {
     start: introEndCam(portrait),
-    spread: { pos: view(P.spread, portrait ? 96 : 72, 62, 0), tgt: P.spread, fov: 34, ap: 0.05 },
-    furnace: { pos: view(P.furnace, portrait ? 46 : 38, 34, -6), tgt: P.furnace, fov: 34 * (portrait ? 1.15 : 1), ap: 0.05 },
+    spread: portrait ? { pos: view(P.wsR, 60, 64, 0), tgt: P.wsR, fov: 40, ap: 0.05 } : { pos: view(P.spread, 72, 62, 0), tgt: P.spread, fov: 34, ap: 0.05 },
+    furnace: portrait ? { pos: view(P.furnaceP, 40, 46, -6), tgt: P.furnaceP, fov: 40, ap: 0.05 } : { pos: view(P.furnace, 38, 34, -6), tgt: P.furnace, fov: 34, ap: 0.05 },
     dial: { pos: view(P.dial, portrait ? 24 : 21, 58, -6), tgt: P.dial, fov: 34 * pf, ap: 0.04 },
     shelf: { pos: view(P.shelf, portrait ? 22 : 19, 40, 6), tgt: P.shelf, fov: 34 * pf, ap: 0.04 },
     decree: { pos: view(P.decree, portrait ? 21 : 17, 46, -4), tgt: P.decree, fov: 34 * pf, ap: 0.04 },
     protons: { pos: view(P.protons, portrait ? 34 : 30, 56, -8), tgt: P.protons, fov: 34 * pf, ap: 0.04 },
     // 9:16 can't hold both singers large: it cuts between them (sisterP, brotherP)
-    pair: { pos: view(P.pair, portrait ? 66 : 44, 30, 0), tgt: P.pair, fov: 34, ap: 0.06 },
+    pair: { pos: view(P.pair, portrait ? 66 : 33, 20, 0), tgt: P.pair, fov: 36, ap: 0.06 },
     sisterP: { pos: view(P.sister, 26, 22, 8), tgt: P.sister, fov: 40, ap: 0.05 },
     brotherP: { pos: view(P.brother, 26, 22, -8), tgt: P.brother, fov: 40, ap: 0.05 },
     town: portrait ? { pos: view(P.townR, 58, 58, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
@@ -219,9 +219,11 @@ const section: CinemaSection = {
     P.protons = ws.right.point(rig.protons.at('caption').x - 0.6, rig.protons.at('caption').y - 0.6);
     P.shelf = ws.left.point(-4.8, WS.shelfY + 1.0);
     P.decree = ws.left.point(5.4, 5.6);
-    P.pair = ws.left.point(4.0, -6.0, 3.0).lerp(ws.right.point(WS.brother.x, WS.brother.y + 1.5, 3.0), 0.5);
+    P.pair = ws.left.point(4.0, -6.0, 4.4).lerp(ws.right.point(WS.brother.x, WS.brother.y + 1.5, 4.4), 0.5);
+    P.furnaceP = ws.right.point(-4.6, -4.8, 2.6);
     P.townMid = new THREE.Vector3(0, 2.5, 1.5);
     P.townR = town.right.point(-1.0, -1.5, 1.0);
+    P.wsR = ws.right.point(-1.0, 0.0, 0.5);
     P.sister = ws.left.point(WS.sister.x + 0.5, WS.sister.y + 4.0, 2.5);
     P.brother = ws.right.point(WS.brother.x + 0.5, WS.brother.y + 4.5, 2.5);
     P.people = town.right.point(fx(F.X), feetY + 1.8, 1.8);
@@ -256,6 +258,8 @@ const section: CinemaSection = {
     ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    // 9:16's close shot of the sister stands on the near page, nearest the candle: trim it
+    if (ctx.cin.portrait && sub.frameT > V.ifYouFail - 0.5 && sub.frameT < V.wont - 0.15) ctx.cin.grade.exposure *= 0.8;
   },
 
   shutter: (_ctx, t) => {
@@ -266,6 +270,8 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const pt = ctx.cin.portrait;
     const band = (f: GdFigure) => ({ ...BOOK, scale: pt ? 0.9 : 0.8, ...bandLook(ctx.cin, f, { maxWidth: pt ? 0.86 : 0.42 }) });
+    // 9:16, the brother at the foot of his furnace: the scroll goes up over the wall, clear of the fire
+    if (pt && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.9, place: 0.12 };
     // over the PROTONS window and its note: the scroll goes up out of their way
     if (t > V.feel - 0.4 && t < V.ifYouFail - 0.3) return { ...BOOK, scale: pt ? 0.9 : 0.8, place: 0.1 };
     if (t < V.ifYouFail - 0.3) return band(brother);

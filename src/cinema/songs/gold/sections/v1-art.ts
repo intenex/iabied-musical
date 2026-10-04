@@ -57,7 +57,7 @@ export function drawRoom(c: CanvasRenderingContext2D, S: Scale) {
   c.clip();
   // the plastered wall: fine horizontal strokes, darker low and toward the corners
   const wall = rectPts(IN.x0, WS.floorY, IN.x1, 10.2);
-  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.07, angle: 0, tone: (x, y) => 0.18 + 0.2 * Math.max(0, (Math.abs(x - 1) - 6) / 3) + 0.18 * Math.max(0, (WS.floorY + 3 - y) / 3), cross: 0.6, jitter: 0.015 });
+  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.065, angle: 0, tone: (x, y) => 0.3 + 0.22 * Math.max(0, (Math.abs(x - 1) - 6) / 3) + 0.2 * Math.max(0, (WS.floorY + 3 - y) / 3), cross: 0.58, jitter: 0.015 });
   // timber posts and a rail
   for (const x of [-4.8, 3.0, 9.6]) {
     const post = rectPts(x - 0.35, WS.floorY, x + 0.35, 10.2);
