@@ -453,21 +453,21 @@ function banderole(cin: Cinema, x: number, align: string, cy: number, textW: num
     const inner = ex - side * 14 * k;
     const outer = ex + side * tailW;
     const notch = ex + side * tailW * 0.62;
-    c.beginPath();
-    c.moveTo(inner, ty);
-    c.lineTo(outer, ty + 2 * k);
-    c.lineTo(notch, ty + bh * 0.5);
-    c.lineTo(outer, ty + bh - 2 * k);
-    c.lineTo(inner, ty + bh);
-    c.closePath();
+    const tail = new Path2D();
+    tail.moveTo(inner, ty);
+    tail.lineTo(outer, ty + 2 * k);
+    tail.lineTo(notch, ty + bh * 0.5);
+    tail.lineTo(outer, ty + bh - 2 * k);
+    tail.lineTo(inner, ty + bh);
+    tail.closePath();
     c.shadowColor = 'rgba(0,0,0,0.30)';
     c.shadowBlur = 14 * k;
     c.shadowOffsetY = 4 * k;
     c.fillStyle = '#D8C495';
-    c.fill();
+    c.fill(tail);
     c.shadowColor = 'rgba(0,0,0,0)';
     c.save();
-    c.clip();
+    c.clip(tail);
     // engraved hatching on the shaded underside
     c.strokeStyle = 'rgba(42,33,26,0.55)';
     c.lineWidth = Math.max(0.7, 0.9 * k);
@@ -480,7 +480,7 @@ function banderole(cin: Cinema, x: number, align: string, cy: number, textW: num
     c.restore();
     c.strokeStyle = ink;
     c.lineWidth = 1.5 * k;
-    c.stroke();
+    c.stroke(tail);
     // the fold where the ribbon turns under
     c.beginPath();
     c.moveTo(ex, y0 + bh + wave(ex));
