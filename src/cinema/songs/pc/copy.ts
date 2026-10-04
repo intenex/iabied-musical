@@ -407,3 +407,130 @@ export const BUILD = {
 };
 
 // ============================================================== E · V3 + OUTRO (builder E)
+
+/**
+ * VERSE 3 · 190.8–235.6 · CHECK THE AI FOR CURSES (sections/v3.ts; edit map: EDIT.md › E).
+ * The dark room after the drop: the REACTOR panel's lamps burn steady and dumb, the AI twin
+ * powers up beside it, and each of the AI's four lamps lights with its WORSE tile on its sung
+ * question. Every curse is then shown with something in the room: the CRT races a spark chain
+ * against a chip, the strip-chart draws apes to the skies, a blueprint draws a bigger machine,
+ * the inspection window holds the grown mind, and a hand goes past the brake-rod levers to OFF.
+ * The lamp names and the tiles are SHARED.curses (A's room draws them). SETUP = drawn into a
+ * texture at load (reload to see edits); the rest is drawn every frame.
+ */
+export const V3 = {
+  /**
+   * S1 DUMB (190.8–198.4: "A reactor can't think…", "It never made itself hotter on purpose,",
+   * "never told the crew that everything was fine."): two typed slips taped into the REACTOR panel's
+   * empty column (where the AI twin has its WORSE tiles), one per line: question, then the answer in
+   * red (src: book, lesson 3: overheating reactors don't redesign themselves or fool their operators
+   * into complacency; the reactor got hotter by physics, curse three, not by a plan). SETUP.
+   */
+  dumb: {
+    hotter: { q: 'HOTTER ON PURPOSE?', a: 'NO. JUST PHYSICS.' },
+    fine: { q: 'TOLD THE CREW "ALL FINE"?', a: 'NO. ITS LAMPS TOLD THE TRUTH.' },
+  },
+  /**
+   * S3 RACE (201.5–204.5: "It runs on chips even faster than a chain reaction."): the CRT, two
+   * traces. Top: the spark chain (v1's), one step a millionth of a second. Bottom: a chip
+   * switching, a billionth of a second a switch (src: book, lesson 1: transistors switch even
+   * faster than neutrons multiply; a chip's clock ticks billions of times a second). Shown
+   * slowed down: one spark step ≈ 0.8 s on screen ≈ a million times slower.
+   */
+  race: {
+    sparks: 'SPARKS',
+    sparkStep: 'ONE STEP: A MILLIONTH OF A SECOND',
+    steps: 'STEPS',
+    chip: 'AI CHIP',
+    chipStep: 'ONE SWITCH: A BILLIONTH OF A SECOND',
+    switches: 'SWITCHES',
+    slowed: 'SHOWN ABOUT A MILLION TIMES SLOWER',
+    verdict: '1,000 SWITCHES FOR EVERY SPARK STEP',
+  },
+  /**
+   * S4 CHART (205.4–216.8: "For millions of years, apes got by." → "Nobody knows where it lies."):
+   * the strip-chart recorder's paper (A's recorder; E draws the paper). Two pens: blue = how smart,
+   * red = what they can do. The printed legend is fixed over the paper; the rest is pencil and pen
+   * notes that ride the paper down (src: book, lesson 2: hominids wandered for millions of years,
+   * then a little smarter set off agriculture → writing → science → spacecraft; the margin between a
+   * profitable office worker and explosive progress is narrow, and nobody knows where it lies).
+   */
+  chart: {
+    legend: { blue: 'BLUE PEN · HOW SMART', red: 'RED PEN · WHAT THEY CAN DO' },
+    scaleLow: 'LESS',
+    scaleHigh: 'MORE',
+    /** pencilled on the paper beside the flat lines, oldest first */
+    years: ['3 MILLION YEARS AGO', '2 MILLION YEARS AGO', '1 MILLION YEARS AGO'],
+    apes: 'APES GET BY',
+    little: 'A LITTLE SMARTER',
+    climb: ['FARMS', 'WRITING', 'SCIENCE', 'SKIES'],
+    /** the grease-pencil marks on the glass: the subject, then the two marks a hair apart (pc-gauge's AI dial
+     *  uses the same words) */
+    ai: 'AI',
+    helper: 'HANDY HELPER',
+    takesOff: 'TAKES OFF ON ITS OWN',
+    step: 'THAT SMALL A STEP',
+    where: 'WHERE?',
+    nobody: 'NOBODY KNOWS',
+  },
+  /**
+   * S5 PLANS (218.6–223.6: "A smart enough AI could build a smarter one, and that one, a smarter
+   * one still."): blueprints the machines draw (cyanotype: white line on Prussian blue). Each sheet
+   * has a stencilled title block (src: book, lesson 3: self-amplification; a smart enough AI could
+   * improve itself, then the improved one again).
+   */
+  plans: {
+    names: ['AI No. 1', 'AI No. 2', 'AI No. 3'],
+    drawnBy: 'DRAWN BY',
+    subject: 'SUBJECT',
+    /** what each sheet's subject line says, per sheet (sheet k is drawn by machine k, of machine k + 1) */
+    subjects: ['A SMARTER ONE', 'A SMARTER ONE STILL'],
+    scale: 'SCALE: N.T.S.',
+    sheet: (k: number) => `SHEET ${k} OF ?`,
+    caption: 'IT DRAWS THE NEXT ONE',
+  },
+  /**
+   * S6 SPECIMEN (224.7–230.4: "Nobody built it piece by piece. It was grown, billions of numbers
+   * nobody can read."): No. 03's grown organism behind the inspection window's glass (A's room),
+   * with the house UNDERSTOOD readout (src: book, lesson 4 and Ch. 2: hundreds of billions of
+   * weights; AI is grown, not crafted; the No. 03 callback is endorsed in the brief).
+   */
+  grown: {
+    /** the typed museum label at the specimen's foot (SETUP): its title, then the wiring line (read on "piece by
+     *  piece"), then the UNDERSTOOD line in red */
+    cardTitle: 'SPECIMEN: AI',
+    plate: 'WIRING DIAGRAM: NONE',
+    understood: 'UNDERSTOOD',
+    value: '0.000%',
+    /** the callout on the organism on "billions of numbers nobody can read" */
+    numbers: 'BILLIONS OF NUMBERS',
+    unread: 'NOBODY CAN READ THEM',
+  },
+  /**
+   * S7 OFF (230.4–235.6: "So when it starts acting strange, don't pull the brake rods out. Shut it
+   * down."): a callout while the grown mind flickers, then the hand passes the levers and throws
+   * OFF (the switch's own plate is SHARED.room.off) (src: book, the extra lesson: shut it down the
+   * moment its behaviour looks strange).
+   */
+  off: {
+    /** the callout on the organism while it stutters, and its answer on "don't" */
+    strange: 'ACTING STRANGE',
+    rule: 'SHUT IT DOWN',
+  },
+};
+
+/**
+ * OUTRO · 261.7–292 · AS SAFE AS A TEAKETTLE (sections/outro.ts; edit map: EDIT.md › E).
+ * A page of a hardware catalogue under a warm kitchen lamp: a steel engraving of a stove-top kettle
+ * that whistles with the geiger clicks, captioned with the boast (SHARED.teakettle: the book's role,
+ * never a name), then the end card printed on the same page (SHARED.endCard), held to the last frame.
+ * SETUP (reload to see edits).
+ */
+export const OUTRO = {
+  /** the catalogue's running head and folio (medium-native: a trade catalogue plate) */
+  head: 'DOMESTIC WARES',
+  folio: 'PLATE 14',
+  /** the engraved figure's caption, and its one-line catalogue blurb (src: storyboard › Outro) */
+  fig: 'FIG. 14. STOVE-TOP KETTLE, WHISTLING.',
+  blurb: 'IT WHISTLES WHEN IT BOILS.',
+};

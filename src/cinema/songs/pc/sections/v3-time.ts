@@ -184,6 +184,7 @@ export function v3Times(ctx: SectionCtx) {
     l20: L.L20?.t0 ?? 232.5,
     dont: wordT(L.L20, "don't", 232.5),
     pull: wordT(L.L20, 'pull', 232.76),
+    brake: wordT(L.L20, 'brake', 233.06),
     rods: wordT(L.L20, 'rods', 233.36),
     out: wordT(L.L20, 'out', 233.76),
     shut: wordT(L.L20, 'Shut', 235.02),

@@ -1,35 +1,577 @@
+import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { ROOM } from '../look.ts';
-import { PcRoom } from '../../../heroes/pc-room.ts';
+import type { Cinema, SubFrame } from '../../../cinema.ts';
+import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
+import { minJerk, springKick } from '../../../kit/motion.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { PcRoom, ROOM as RM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
+import { buildSet, type PcSet } from './hook-set.ts';
+import { ROOM, MANUAL } from '../look.ts';
+import { V3 } from '../copy.ts';
+import { PC } from '../palette.ts';
+import { v3Times, type V3Times } from './v3-time.ts';
+import { Chart, ChartMarks, CHART } from './v3-chart.ts';
+import { drawRace } from './v3-race.ts';
+import { fontsReady } from './e-art.ts';
+import { Specimen } from './v3-grown.ts';
+import { Slips } from './v3-slips.ts';
+import { Plans } from './v3-plans.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, hookRoot, HOOK_BASIS, OFF_LEVER } from './v3-hand.ts';
+import { contactCheck, boxOf, type Box } from '../../../kit/contact.ts';
 
-/** WORK IN PROGRESS (builder E): a test stage on A's room. */
+/**
+ * VERSE 3 · 190.8–235.6 · CHECK THE AI FOR CURSES (builder E).
+ * Storyboard: docs/storyboard-14.md › V3. Brief: docs/book/14-prompt-critical.md. Book: Ch. 10, NUCLEAR REACTORS,
+ * the four lessons (transistors switch faster than neutrons multiply; the hominid margin; reactors don't redesign
+ * themselves or fool their operators; hundreds of billions of weights) and the extra lesson (shut it down the moment
+ * it acts strange). All in A's control room (heroes/pc-room.ts), dark after the drop: only the amber bulkhead lamps,
+ * the instruments' own light and the AI's blue.
+ *
+ * Shots (chosen by the FRAME's time; each cut keyed to its line's first word):
+ *   S1 DUMB      "A reactor can't think…" → "…everything was fine."   the REACTOR curse panel, its four lamps steady and
+ *                dumb; its tile's three phrases light on think / plan / lie; two callouts (V3.dumb) on L2 and L3
+ *   S2 POWER     "An AI could do both. So check it for curses."         across to the AI twin: it powers up in AI blue;
+ *                its tile (CAN THINK · CAN PLAN · CAN LIE) lights on "could do both"; its four lamps wait, dark
+ *   S3a SPEED?   "Speed?"            the AI's SPEED lamp lights, its WORSE tile clunks on
+ *   S3b RACE     "It runs on chips…" the CRT: the spark chain against a chip (v3-race.ts)
+ *   S4a MARGINS? "Margins?"          the AI's NARROW MARGINS lamp + WORSE
+ *   S4b CHART    "For millions of years…" → "…where it lies."   the strip-chart (v3-chart.ts): apes flat for ages, a
+ *                hair smarter, then farms · writing · science · skies; grease-pencil marks on the glass: HANDY HELPER /
+ *                TAKES OFF ON ITS OWN a hair apart, WHERE? NOBODY KNOWS
+ *   S5a FEEDS?   "Feeds itself?"     the AI's FEEDS ITSELF lamp + WORSE
+ *   S5b PLANS    "A smart enough AI could build a smarter one…"   blueprints on the desk (v3-plans.ts)
+ *   S6a COMPL.?  "Complications?"    the AI's COMPLICATIONS lamp + WORSE
+ *   S6b SPECIMEN "Nobody built it piece by piece. It was grown, billions of numbers nobody can read."   the inspection
+ *                window's shutter rises on No. 03's grown organism (v3-grown.ts); UNDERSTOOD 0.000%
+ *   S6c STRANGE  "So when it starts acting strange,"   the AI panel and the window: the lamps stutter, the mind twitches
+ *   S7a LEVERS   "don't pull the brake rods out."   the hand over the brake-rod levers; it lets them be
+ *   S7b OFF      "Shut it down."     the hand throws OFF under the AI panel; the AI goes dark
+ * Words: copy.ts V3 (+ SHARED.curses, SHARED.room.off). Word times: v3-time.ts. Edit map: ../EDIT.md (E · V3).
+ */
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** debug views (?pcedbg=1): side-on cameras for contact checks */
+const DBG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('pcedbg');
+
+// ---------------------------------------------------------------- tweakables (seconds, metres; room = world)
+/** the emergency lamps strike this long after the section starts (black before: the drop ended in the dark) */
+const EMERGENCY_AT = 0.12;
+/** each AI lamp lights this long after its curse word; its WORSE tile this long after the lamp */
+const LAMP_LAG = 0.02;
+const WORSE_LAG = 0.32;
+/** how long a lamp takes to come up (a filament warming) */
+const LAMP_RISE = 0.09;
+/** the reactor's tile: each phrase fades in over this */
+const PHRASE_RISE = 0.14;
+/** the AI's power-up: from the line's start, how long the panel takes to come up (with a flutter) */
+const POWER_RISE = 0.55;
+/** S1: the reactor panel push (metres closer over the shot) and the drift right */
+const S1_PUSH = 0.28;
+/** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
+const CHART_NEAR = 0.36;
+const CHART_FAR_PAD = 1.12;
+/** depth of field: aperture radius (m) for macros and for the room */
+const AP_MACRO = 0.0022;
+const AP_ROOM = 0.006;
+/** the reactor's typed slips land this long after their lines start ("It never…", "never told…") */
+const SLIP_LAG = 0.08;
+/** the AI's lamps' level (AI blue reads as blue, not white, below about 0.6) */
+const AI_LAMP = 0.5;
+/** where the blueprints sit on the desk (x; under the AI twin, right of OFF) */
+const PLANS_AT = 2.45;
+/** S7a: which brake-rod lever the hand reaches for, how high over its knob it hovers (m) */
+const LEVER_K = 4;
+const HOVER = 0.026;
+/** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect */
+const S7A_CAM = {
+  l: { pos: V(-0.4, 0.13, 0.17), aim: V(0.04, 0.035, 0.0), fov: 38 },
+  p: { pos: V(-0.34, 0.15, 0.2), aim: V(0.03, 0.06, 0.0), fov: 50 },
+};
+const S7B_CAM = {
+  l: { pos: V(0.78, 0.24, 1.25), aim: V(0.3, 0.3, -0.15), fov: 38 },
+  p: { pos: V(0.56, 0.3, 1.42), aim: V(0.24, 0.44, -0.15), fov: 52 },
+};
+/** S7b: the hand arrives on the OFF handle this long before "Shut"; the throw runs "Shut" → "down" (see roomState) */
+const HOOK_ARRIVE = 0.06;
+/** the organism surges to full over this after "grown" */
+const GROW_DUR = 0.95;
+/** the AI lamp close-ups (S3a, S4a, S5a, S6a): the camera's offset from the lamp (m), where it aims along the row
+ *  (0 = the lamp, 1 = the WORSE tile), how far below the row it aims (room for the lyric), and the lens; per aspect */
+const LAMP_SHOT = {
+  l: { back: V(-0.3, -0.035, 0.4), aim: 0.6, drop: -0.03, fov: 30 },
+  p: { back: V(-0.26, -0.06, 0.44), aim: 0.5, drop: -0.05, fov: 40 },
+};
+/** the strip-chart's own lamp (A's state.chart.light) */
+const CHART_LIGHT = 0.5;
+/** the grade: the dark room's exposure and the emergency amber's weight */
+const EXPOSURE = 1.25;
+
 interface St {
+  T: V3Times;
+  /** B's set: A's room with THE GAUGE and the AI MIND twin in their slots, on the film-wide gauge timeline */
+  set: PcSet;
   room: PcRoom;
+  chart: Chart;
+  marks: ChartMarks;
+  spec: Specimen;
+  slips: Slips;
+  plans: Plans;
+  hand: PcHand;
+  /** the hook's wrist position in the OFF lever's frame (solved once) */
+  hook: THREE.Vector3;
+  /** helpers for the contact QA: the OFF handle's frame */
+  handleObj: THREE.Object3D;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
+type ShotId = 'S1' | 'S2' | 'S3a' | 'S3b' | 'S4a' | 'S4b' | 'S5a' | 'S5b' | 'S6a' | 'S6b' | 'S6c' | 'S7a' | 'S7b';
+function shotAt(T: V3Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S1', -1e9],
+    ['S2', T.l4 - 0.06],
+    ['S3a', T.speed - 0.08],
+    ['S3b', T.l6 - 0.05],
+    ['S4a', T.margins - 0.08],
+    ['S4b', T.l8 - 0.1],
+    ['S5a', T.feeds - 0.08],
+    ['S5b', T.l14 - 0.06],
+    ['S6a', T.complications - 0.08],
+    ['S6b', T.l17 - 0.06],
+    ['S6c', T.l19 - 0.06],
+    ['S7a', T.l20 - 0.06],
+    ['S7b', T.out + 0.42],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: i === 0 ? T.start : cuts[i][1], b: cuts[i + 1]?.[1] ?? T.l20End + 0.3 };
+}
+
+/** the AI lamp index for each curse word, and its time */
+const curseTimes = (T: V3Times) => [T.speed, T.margins, T.feeds, T.complications];
+
+// ---------------------------------------------------------------- the room's state (pure in t)
+function roomState(t: number, T: V3Times, ft: number): RoomState {
+  const em = flickerOn(t, T.start + EMERGENCY_AT, 7);
+  const lampUp = (t0: number) => clamp01((t - t0) / LAMP_RISE);
+  // strange: the AI's lamps stutter (deterministic), from "acting" until OFF
+  const strange = seg(t, T.acting - 0.1, T.acting + 0.2) * (t < T.shut ? 1 : 0);
+  const stutter = (k: number) => {
+    const n = hash(Math.floor(t * 14) * 3.1 + k * 7.7);
+    return 1 - strange * (n > 0.72 ? 0.85 : n > 0.5 ? 0.35 : 0);
+  };
+  // OFF: the lever goes down between "Shut" and "down"; the AI dies as it passes halfway
+  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
+  const dead = 1 - seg(offP, 0.45, 0.7);
+  const cur = curseTimes(T);
+  const aiPow = (t < T.l4 ? 0 : clamp01((t - T.l4) / POWER_RISE) * (0.75 + 0.25 * flickerOn(t, T.l4, 3))) * dead;
+  return {
+    lights: 0,
+    tubes: 0,
+    emergency: em,
+    alarm: 0,
+    needles: 0,
+    lamps: 0,
+    reactor: {
+      lamps: [0, 1, 2, 3].map(() => em * (0.92 + 0.02 * Math.sin(t * 0.7))),
+      extraPhrases: 3 * 0 + clamp01((t - T.think) / PHRASE_RISE) + clamp01((t - T.plan) / PHRASE_RISE) + clamp01((t - T.lie) / PHRASE_RISE),
+      power: em,
+    },
+    ai: {
+      slide: 1,
+      power: aiPow,
+      lamps: cur.map((tc, k) => AI_LAMP * lampUp(tc + LAMP_LAG) * stutter(k) * dead),
+      worse: cur.map((tc, k) => clamp01((t - (tc + WORSE_LAG)) / 0.06) * (0.8 + 0.2 * stutter(k + 4)) * dead),
+      extraPhrases: (clamp01((t - T.ai) / PHRASE_RISE) + clamp01((t - (T.ai + 0.36)) / PHRASE_RISE) + clamp01((t - T.both) / PHRASE_RISE)) * dead,
+      stamp: 0,
+    },
+    levers: 0,
+    off: offP,
+    crt: { power: ft >= T.l6 - 0.5 && ft < T.margins ? 1 : 0.0, gain: 1.7 },
+    chart: { light: CHART_LIGHT },
+    specimen: minJerk(seg(t, T.l17 - 0.2, T.built + 0.25)),
+    gaugeLight: 0,
+  } as RoomState;
+}
+
+/** the grown mind in the window (pure in t): small when the shutter rises, it surges on "grown"; it stutters from
+ *  "acting"; it dies when OFF passes halfway */
+function specState(t: number, T: V3Times) {
+  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
+  return {
+    grow: 0.2 + 0.22 * seg(t, T.l17, T.grown) + 0.58 * minJerk(seg(t, T.grown - 0.12, T.grown + GROW_DUR)),
+    glow: seg(t, T.l17 - 0.25, T.l17 + 0.35),
+    strange: seg(t, T.acting - 0.12, T.acting + 0.12) * (t < T.shut ? 1 : 0),
+    dead: seg(offP, 0.45, 0.7),
+  };
+}
+
+// ---------------------------------------------------------------- the hand (S7a levers, S7b OFF)
+function poseHand(st: St, t: number, sh: ShotId) {
+  const { room, T, hand } = st;
+  if (sh !== 'S7a' && sh !== 'S7b') {
+    hand.hide();
+    return;
+  }
+  const n = room.deskNormal();
+  if (sh === 'S7a') {
+    // over brake-rod lever LEVER_K: fingers up the slope (toward the panel), palm down; in, hover, then away
+    const knob = room.anchor(`leverTip${LEVER_K}`);
+    const R = new THREE.Matrix4().makeBasis(V(0, 0, 0).copy(V(0, n.z, -n.y)).normalize(), n.clone(), V(1, 0, 0));
+    const q = new THREE.Quaternion().setFromRotationMatrix(R);
+    const inU = minJerk(seg(t, T.l20 - 0.05, T.brake - 0.05));
+    const outU = minJerk(seg(t, T.out - 0.05, T.out + 0.45));
+    const curl = seg(t, T.brake - 0.1, T.rods + 0.15) * (1 - seg(t, T.out - 0.08, T.out + 0.1));
+    const P = mixPose(mixPose(POSES.open, POSES.hover, inU), POSES.hook, curl * 0.35);
+    hand.pose(P, new THREE.Matrix4());
+    const tip = hand.tipLocal(1).applyQuaternion(q);
+    // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator, leaving up
+    const goal = knob.clone().add(V(0, HOVER, 0.004));
+    const from = goal.clone().add(V(0.05, 0.05, 0.32));
+    const away = goal.clone().addScaledVector(n, 0.14).add(V(0.04, 0, 0.2));
+    const p = from.clone().lerp(goal, inU).lerp(away, outU).sub(tip);
+    const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
+    hand.pose(P, M);
+    contactCheck('v3 levers', t, () => hand.spheres(), () => leverBoxes(room), { tol: 0.0005 });
+    return;
+  }
+  // S7b: the hook on OFF, riding the lever as it is thrown
+  const offP = minJerk(seg(t, T.shut + 0.05, T.down + 0.08));
+  const deskPt = room.deskPoint(RM.at.curses, 0.5, 0);
+  const L = leverMatrix(deskPt, n, offP);
+  const arrive = T.shut - HOOK_ARRIVE;
+  const u = minJerk(seg(t, T.out + 0.45, arrive));
+  // approach (lever frame): from up and back toward the operator, settling onto the handle
+  const off3 = st.hook.clone().add(V(0.02, 0.1, 0.22).multiplyScalar(1 - u));
+  const P = mixPose(POSES.open, POSES.hook, minJerk(seg(t, arrive - 0.22, arrive)));
+  const M = L.clone().multiply(new THREE.Matrix4().makeTranslation(off3.x, off3.y, off3.z)).multiply(HOOK_BASIS);
+  hand.pose(P, M);
+  st.handleObj.matrix.copy(L);
+  st.handleObj.matrixWorldNeedsUpdate = true;
+  const H = OFF_LEVER.handle;
+  contactCheck('v3 off', t, () => hand.spheres(), (): Box[] => [boxOf(st.handleObj, { x: H.w, y: H.h, z: H.d }, 'off-handle', { x: 0, y: H.y, z: 0 })], {
+    tol: 0.0005,
+    allow: [{ box: 'off-handle', parts: ['index.', 'middle.', 'ring.', 'pinky.'], depth: 0.002 }],
+  });
+}
+
+/** the brake-rod levers' knobs as boxes (contact QA: the hovering hand must not touch them) */
+function leverBoxes(room: PcRoom): Box[] {
+  const out: Box[] = [];
+  for (let k = 0; k < 8; k++) {
+    const c = room.anchor(`leverTip${k}`);
+    out.push({ name: `lever${k}`, center: c, axes: [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], half: V(0.016, 0.016, 0.016) });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- cameras
+interface View {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  fov: number;
+  aperture: number;
+  focus?: number;
+}
+function mixV(a: View, b: View, u: number): View {
+  return { pos: a.pos.clone().lerp(b.pos, u), target: a.target.clone().lerp(b.target, u), fov: a.fov + (b.fov - a.fov) * u, aperture: a.aperture + (b.aperture - a.aperture) * u };
+}
+function handheld(v: View, t: number, amp: number, seed = 0): View {
+  const s = V(noise1(t * 0.6, seed) + 0.4 * noise1(t * 1.9, seed + 1), noise1(t * 0.55, seed + 2) + 0.4 * noise1(t * 1.7, seed + 3), 0).multiplyScalar(amp);
+  return { ...v, pos: v.pos.clone().add(s), target: v.target.clone().addScaledVector(s, 0.6) };
+}
+/** a framing from A's room, as a View */
+function fr(room: PcRoom, cin: Cinema, name: string, ap = AP_ROOM): View {
+  const f = room.framing(name, cin.W / cin.H);
+  return { pos: f.pos, target: f.target, fov: f.fov, aperture: ap };
+}
+/** frame a w × h region centred at c (on the face plane, seen from dir), leaving `low` of the frame for the lyrics */
+function frameAt(cin: Cinema, c: THREE.Vector3, w: number, h: number, dir: THREE.Vector3, fov: number, low = 0.18, ap = AP_ROOM): View {
+  const aspect = cin.W / cin.H;
+  const tv = Math.tan((fov * Math.PI) / 360);
+  const d = Math.max(h / 2 / (tv * (1 - low)), w / 2 / (tv * aspect));
+  const D = dir.clone().normalize();
+  const target = c.clone().add(V(0, -low * d * tv, 0));
+  return { pos: target.clone().addScaledVector(D, d), target, fov, aperture: ap };
+}
+
+function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
+  const { cin } = ctx;
+  const { room, T } = st;
+  const t = sub.t;
+  const P = cin.portrait;
+  const sh = shotAt(T, sub.frameT);
+  const u = seg(t, sh.a, sh.b);
+  const front = V(0, 0.05, 1);
+  switch (sh.s) {
+    case 'S1': {
+      // L1: the whole REACTOR panel (its tile lights phrase by phrase at the foot); L2–L3: in to the two lower rows,
+      // where the typed slips land in the empty column beside FEEDS ITSELF and COMPLICATIONS
+      const c = room.anchor('curses');
+      const r2 = room.anchor('curseLamp2'), r3 = room.anchor('curseLamp3');
+      const whole = frameAt(cin, c.clone().add(V(0.0, -0.04, 0)), 1.05, 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, 0.17);
+      const rows = frameAt(cin, V(c.x + (P ? 0.12 : 0.04), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.56 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
+      const k = minJerk(seg(t, T.l1End - 0.2, T.l2 + 0.9));
+      const v = mixV(whole, rows, k);
+      v.pos.addScaledVector(v.target.clone().sub(v.pos).normalize(), 0.05 * seg(t, T.start, T.l1End) + 0.04 * seg(t, T.l2 + 0.9, T.l4));
+      return handheld(v, t, 0.0015, 1);
+    }
+    case 'S2': {
+      // across to the AI twin while it powers up
+      const a = frameAt(cin, room.anchor('cursesBoth'), 2.1, 1.25, V(0.15, 0.05, 1), P ? 44 : 32, 0.18);
+      const b = frameAt(cin, room.anchor('cursesAI').add(V(0, -0.02, 0)), 1.05, 1.15, V(0.08, 0.04, 1), P ? 40 : 30, 0.18);
+      return handheld(mixV(a, b, minJerk(seg(t, T.l4, T.check))), t, 0.002, 2);
+    }
+    case 'S3a':
+    case 'S4a':
+    case 'S5a':
+    case 'S6a': {
+      // one row of the AI twin seen along its length from the left: the lamp big in front, its engraved name, the
+      // WORSE tile at the back; focus racks from the lamp (on the word) to the tile (when it clunks on)
+      const k = { S3a: 0, S4a: 1, S5a: 2, S6a: 3 }[sh.s];
+      const tc = curseTimes(T)[k];
+      const lamp = room.anchor(`aiLamp${k}`);
+      const worse = room.anchor(`aiWorse${k}`);
+      const D = LAMP_SHOT[P ? 'p' : 'l'];
+      const drift = minJerk(seg(t, sh.a, sh.b));
+      const pos = lamp.clone().add(V(D.back.x - 0.03 * drift, D.back.y + 0.012 * drift, D.back.z - 0.05 * drift));
+      const target = lamp.clone().lerp(worse, D.aim).add(V(0, D.drop, -0.03));
+      const fLamp = pos.distanceTo(lamp), fWorse = pos.distanceTo(worse);
+      const rack = minJerk(seg(t, tc + WORSE_LAG - 0.12, tc + WORSE_LAG + 0.18));
+      const kick = springKick(t, tc + WORSE_LAG, 7, 0.35) * 0.003;
+      pos.y += kick;
+      return { pos, target, fov: D.fov, aperture: AP_MACRO * 1.2, focus: fLamp + (fWorse - fLamp) * rack };
+    }
+    case 'S3b': {
+      const v = frameAt(cin, room.anchor('crt'), 0.74, 0.58, V(0.1, 0.02, 1), P ? 40 : 30, P ? 0.24 : 0.16, AP_MACRO * 2);
+      v.pos.addScaledVector(v.target.clone().sub(v.pos).normalize(), 0.08 * minJerk(u));
+      return v;
+    }
+    case 'S4b': {
+      // the chart: tilt up the long flat line from the bottom of the window to the pens, hold through the climb,
+      // then pull back to the whole window for the grease-pencil marks
+      const c = room.anchor('chart');
+      const C = RM.chart;
+      const penY = c.y + C.h / 2 - C.h * C.penRow;
+      const fov = P ? 40 : 30;
+      const dir = V(0.08, 0.04, 1);
+      const bottom = frameAt(cin, V(c.x - 0.02, c.y - C.h * 0.32, 0.03), 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
+      const pens = frameAt(cin, V(c.x - 0.03, penY - 0.06, 0.03), P ? 0.26 : 0.36, 0.26, dir, fov, 0.22, AP_MACRO);
+      const climb = frameAt(cin, V(c.x + 0.03, penY - 0.05, 0.03), P ? 0.34 : 0.44, 0.3, dir, fov, 0.22, AP_MACRO);
+      const whole = frameAt(cin, V(c.x, c.y + C.h * 0.2, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, P ? 0.22 : 0.18, AP_MACRO);
+      void CHART_NEAR;
+      if (t < T.by + 0.1) return mixV(bottom, pens, minJerk(seg(t, T.l8 - 0.1, T.by + 0.1)));
+      if (t < T.l11) return mixV(pens, climb, minJerk(seg(t, T.farms - 0.2, T.skies + 0.2)));
+      return mixV(climb, whole, minJerk(seg(t, T.l11 - 0.05, T.mind + 0.1)));
+    }
+    case 'S5b': {
+      // the blueprints on the desk, from the operator's side: close on AI No. 1 drawing; on "and that one" pull
+      // back and across to AI No. 2 (twice the size) drawing on its bigger sheet
+      const s1 = st.plans.anchor('sheet1'), s2 = st.plans.anchor('sheet2');
+      const n = room.deskNormal();
+      const up = n.clone().multiplyScalar(P ? 0.62 : 0.5).add(V(0, 0.08, P ? 0.36 : 0.3));
+      const near = { pos: s1.clone().add(up.clone().multiplyScalar(0.72)).add(V(-0.04, 0, 0.02)), target: s1.clone().add(V(0.0, 0.0, -0.02)), fov: P ? 46 : 34, aperture: AP_MACRO };
+      const mid = s1.clone().lerp(s2, 0.55);
+      const far = { pos: mid.clone().add(up.clone().multiplyScalar(1.45)).add(V(0, 0.05, 0.05)), target: mid.clone().add(V(0, 0.06, -0.08)), fov: P ? 50 : 36, aperture: AP_MACRO };
+      return mixV(near, far, minJerk(seg(t, T.l15 - 0.15, T.smarter15 + 0.2)));
+    }
+    case 'S6b': {
+      // the window: the shutter rises; in to the museum label on "piece by piece" (WIRING DIAGRAM: NONE); up the
+      // organism as it surges on "grown"; then the whole specimen, label and all, for "billions of numbers"
+      const c = room.anchor('specimen');
+      const card = st.spec.world('card');
+      const crown = st.spec.world('crown');
+      const fov = P ? 40 : 30;
+      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), 0.95, 0.8, V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
+      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.24 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
+      const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
+      if (t < T.piece2 + 0.3) return mixV(win, lab, minJerk(seg(t, T.built - 0.1, T.piece1 + 0.15)));
+      if (t < T.l18 - 0.1) return mixV(lab, tall, minJerk(seg(t, T.grown - 0.25, T.grown + 0.6)));
+      return mixV(tall, all, minJerk(seg(t, T.l18 - 0.1, T.numbers + 0.3)));
+    }
+    case 'S6c': {
+      const c = room.anchor('cursesAI').lerp(room.anchor('specimen'), 0.5);
+      const v = frameAt(cin, c, 2.0, 1.1, V(0.25, 0.05, 1), P ? 44 : 32, 0.18);
+      return handheld(v, t, 0.004 * seg(t, T.acting, T.strange), 3);
+    }
+    case 'S7a': {
+      // along the row of brake-rod levers from the left: the hand comes in from the operator's side, hovers over one
+      // knob as if to pull it, and goes away
+      const k = room.anchor(`leverTip${LEVER_K}`);
+      const D = S7A_CAM[P ? 'p' : 'l'];
+      const drift = minJerk(seg(t, sh.a, sh.b));
+      return { pos: k.clone().add(D.pos).add(V(0.03 * drift, 0, 0)), target: k.clone().add(D.aim), fov: D.fov, aperture: AP_MACRO * 1.5 };
+    }
+    case 'S7b': {
+      // OFF from the left along the desk: the lever in front, the REACTOR panel above it, the AI twin's blue beyond;
+      // the hand hooks the lever and pulls; the blue goes out
+      const off = room.anchor('offAxis');
+      const D = S7B_CAM[P ? 'p' : 'l'];
+      const v = { pos: off.clone().add(D.pos), target: off.clone().add(D.aim), fov: D.fov, aperture: AP_MACRO * 1.2 };
+      return handheld(v, t, 0.0015 + 0.004 * springKick(t, T.down, 5, 0.4), 6);
+    }
+  }
+  return fr(room, cin, 'wide');
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
   async setup(ctx) {
-    const room = await PcRoom.create(ctx.cin);
-    ctx.group.add(room.group);
-    ST.set(ctx, { room });
+    await fontsReady();
+    const T = v3Times(ctx);
+    const set = await buildSet(ctx);
+    const room = set.room;
+    const chart = new Chart();
+    room.chart.setCanvas(chart.canvas);
+    // a bigger canvas than A's: drop the texture's GPU storage so it re-uploads at the new size
+    room.chart.texture.dispose();
+    const marks = new ChartMarks();
+    const ca = room.anchor('chart');
+    marks.mesh.position.set(ca.x, ca.y, 0.0395);
+    ctx.group.add(marks.mesh);
+    const spec = new Specimen(ctx.cin);
+    room.slots.specimen.add(spec.group);
+    const slips = new Slips(ctx.cin, { curses: room.anchor('curses'), rows: [room.anchor('curseLamp2'), room.anchor('curseLamp3')] });
+    ctx.group.add(slips.group);
+    const plans = new Plans(ctx.cin);
+    const dn = room.deskNormal();
+    plans.group.position.copy(room.deskPoint(PLANS_AT, 0.5, 0));
+    plans.group.quaternion.setFromRotationMatrix(deskBasis(dn));
+    ctx.group.add(plans.group);
+    const hand = await PcHand.create(ctx.cin);
+    ctx.group.add(hand.group);
+    const handleObj = new THREE.Object3D();
+    handleObj.matrixAutoUpdate = false;
+    ctx.group.add(handleObj);
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hookRoot(POSES.hook), handleObj });
+  },
+  prepare(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T, room } = st;
+    const sh = shotAt(T, t).s;
+    if (sh === 'S3b') room.crt.draw((c, w, h) => drawRace(c, w, h, t, T));
+    if (sh === 'S5b') st.plans.draw(t, T);
+    if (sh === 'S4b') {
+      st.chart.draw(t, T);
+      room.chart.refresh();
+      st.marks.draw(t, T);
+    }
+    st.marks.mesh.visible = sh === 'S4b';
   },
   update(ctx, sub) {
     const st = ST.get(ctx)!;
+    const { cin } = ctx;
+    const { T, room } = st;
     const t = sub.t;
-    const ft = sub.frameT;
-    st.room.update(t, {
-      lights: 0.15,
-      emergency: 1,
-      reactor: { lamps: [1, 1, 1, 1], extra: 1 },
-      ai: { slide: 1, power: ft > 199 ? 1 : 0, lamps: ft > 201 ? [1, 0, 0, 0] : 0, worse: ft > 201 ? [1, 0, 0, 0] : 0, extra: ft > 199 ? 1 : 0 },
-      specimen: ft > 224 ? 1 : 0,
-    });
-    const names = ['wide', 'curses', 'cursesBoth', 'crt', 'chart', 'specimen', 'off', 'levers'];
-    const i = Math.min(names.length - 1, Math.floor((ft - 190.8) / 5.5));
-    const f = st.room.framing(names[i], ctx.cin.W / ctx.cin.H);
-    ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.004 });
+    const s = roomState(t, T, sub.frameT);
+    const sh = shotAt(T, sub.frameT).s;
+    if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_LIGHT, inks: [CHART.inkBlue, CHART.inkRed] };
+    st.set.update(t, s);
+    st.spec.update(t, specState(t, T));
+    st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);
+    st.plans.group.visible = sh === 'S5b' || sh === 'S5a' || sh === 'S6a';
+    if (st.plans.group.visible) st.plans.update(t, T);
+    poseHand(st, t, sh);
+    const v = camera(ctx, st, sub);
+    cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
+    cin.scene.background = new THREE.Color(PC.night);
+    const g = cin.grade;
+    g.exposure = EXPOSURE * (0.15 + 0.85 * seg(t, T.start, T.start + 0.4));
+    g.bloom = 0.42;
+    g.halation = 0.3;
+    g.vignette = 0.45;
+    g.grain = 0.07;
+    g.lift = [0.006, 0.006, 0.008];
   },
-  lyrics: () => ({ ...ROOM }),
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { cin } = ctx;
+    const { T } = st;
+    const sh = shotAt(T, t).s;
+    if (sh === 'S6b') {
+      const P = cin.portrait;
+      const a = seg(t, T.l18, T.l18 + 0.25);
+      callout(cin, st.spec.world('crown').add(V(0.08, 0.06, 0)), V3.grown.numbers, V3.grown.unread, P ? { x: 0.5, y: 0.1 } : { x: 0.8, y: 0.16 }, a, 'pc/v3/grown-numbers');
+    }
+    if (sh === 'S6c') {
+      const P = cin.portrait;
+      const n = hash(Math.floor(t * 12) * 1.3);
+      const a = seg(t, T.acting - 0.05, T.acting + 0.2) * (n > 0.8 ? 0.35 : 1);
+      callout(cin, st.spec.world('crown'), V3.off.strange, '', P ? { x: 0.5, y: 0.1 } : { x: 0.78, y: 0.14 }, a, 'pc/v3/strange');
+    }
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    const sh = st ? shotAt(st.T, t).s : 'S1';
+    // the drafting arms and the hand move fast: a shorter shutter keeps them from smearing
+    return sh === 'S5b' || sh === 'S7a' || sh === 'S7b' ? 0.3 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const sh = st ? shotAt(st.T, t).s : 'S1';
+    const P = ctx.cin.portrait;
+    if (sh === 'S4b') return { ...MANUAL, place: P ? 0.86 : 'low' };
+    return { ...ROOM, place: P ? 0.84 : 'low' };
+  },
 };
 export default section;
+
+// ---------------------------------------------------------------- HUD: a film-UI callout (question / answer)
+/**
+ * A ring on a world point (or a bracket from p0 to p1), a leader to a box at `box` (fractions of the frame), the
+ * question in bone and the answer in amber, both fitted into the box.
+ */
+function callout(cin: Cinema, p: THREE.Vector3, q: string, a: string, box: { x: number; y: number }, alpha: number, id: string, p0?: THREE.Vector3, p1?: THREE.Vector3) {
+  if (alpha <= 0.01) return;
+  const c = cin.hud;
+  const P = cin.portrait;
+  const w = P ? 720 : 560, h = P ? 150 : 132;
+  const bx = Math.min(Math.max(cin.W * box.x - w / 2, 70), cin.W - 70 - w), by = cin.H * box.y;
+  const s = cin.project(p);
+  c.save();
+  c.globalAlpha = alpha;
+  c.strokeStyle = PC.amber;
+  c.lineWidth = 2;
+  if (p0 && p1) {
+    // a bracket beside the column (left side)
+    const s0 = cin.project(p0), s1 = cin.project(p1);
+    const x = Math.min(s0.x, s1.x) - 46;
+    c.beginPath();
+    c.moveTo(x + 16, s0.y - 30);
+    c.lineTo(x, s0.y - 30);
+    c.lineTo(x, s1.y + 30);
+    c.lineTo(x + 16, s1.y + 30);
+    c.stroke();
+    s.x = x;
+  } else {
+    c.beginPath();
+    c.arc(s.x, s.y, 40, 0, Math.PI * 2);
+    c.stroke();
+    for (let k = 0; k < 4; k++) {
+      const th = (k * Math.PI) / 2 + Math.PI / 4;
+      c.beginPath();
+      c.moveTo(s.x + Math.cos(th) * 40, s.y + Math.sin(th) * 40);
+      c.lineTo(s.x + Math.cos(th) * 50, s.y + Math.sin(th) * 50);
+      c.stroke();
+    }
+  }
+  // the leader: from the ring (or bracket) to the box's nearest edge
+  const ex = s.x > bx + w ? bx + w : s.x < bx ? bx : s.x;
+  const ey = s.y > by + h ? by + h : s.y < by ? by : by + h / 2;
+  const sx = s.x + (p0 ? 0 : Math.sign(ex - s.x) * 40 * 0.72);
+  const sy = s.y + (p0 ? 0 : Math.sign(ey - s.y) * 40 * 0.72);
+  c.beginPath();
+  c.moveTo(sx, sy);
+  c.lineTo(ex, ey);
+  c.stroke();
+  c.fillStyle = 'rgba(5,7,11,0.78)';
+  c.fillRect(bx, by, w, h);
+  c.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
+  c.fillStyle = PC.label;
+  drawFitted(c, fitText(c, q, { x: bx + 20, y: by + 10, w: w - 40, h: h * 0.46 }, { id: `${id}-q`, family: 'Martian Mono', weight: 500, maxSize: 34, upper: true, align: 'left', maxLines: 1, padding: 2 }));
+  c.fillStyle = PC.amber;
+  drawFitted(c, fitText(c, a, { x: bx + 20, y: by + h * 0.5, w: w - 40, h: h * 0.42 }, { id: `${id}-a`, family: 'Martian Mono', weight: 700, maxSize: 34, upper: true, align: 'left', maxLines: 1, padding: 2 }));
+  c.restore();
+}

@@ -242,3 +242,114 @@ export function glowTexture() {
   glowTex = mkTexture(cv, false);
   return glowTex;
 }
+
+// ---------------------------------------------------------------- handwriting (ballpoint / pencil / grease pencil)
+export interface HandOpts {
+  id: string;
+  /** the box the note must fit (canvas px of the target; the note is laid out with kit/fit, then drawn glyph by glyph) */
+  w: number;
+  h: number;
+  maxSize?: number;
+  maxLines?: number;
+  align?: 'left' | 'center' | 'right';
+  /** ink colour */
+  ink?: string;
+  /** 'pen' = ballpoint (even, crisp), 'pencil' = graphite (grainy, lighter), 'wax' = grease pencil (thick, waxy, broken) */
+  kind?: 'pen' | 'pencil' | 'wax';
+  seed?: number;
+  /** jitter scale (1 = a steady hand) */
+  shake?: number;
+}
+
+/**
+ * A handwritten note in block capitals (an operator's annotation), as its own canvas: the text is fitted into
+ * (w × h) with kit/fit.ts, then each glyph is set with a little rotation, baseline wander and size wobble, and the
+ * strokes get the tool's texture. Returns the canvas (w × h, transparent) and the glyph boxes in order (for a
+ * write-on reveal: reveal glyph by glyph with `revealHand`).
+ */
+export function handCanvas(text: string, o: HandOpts) {
+  const [cv, c] = mkCanvas(o.w, o.h);
+  const kind = o.kind ?? 'pen';
+  const fr = fitText(c, text, { x: 0, y: 0, w: o.w, h: o.h }, {
+    id: o.id,
+    family: 'Inter Tight',
+    weight: kind === 'wax' ? 800 : kind === 'pencil' ? 600 : 600,
+    maxSize: o.maxSize ?? o.h * 0.8,
+    minSize: 8,
+    upper: true,
+    tracking: 0.04,
+    align: o.align ?? 'left',
+    valign: 'middle',
+    maxLines: o.maxLines ?? 1,
+    padding: Math.min(o.w, o.h) * 0.06,
+  });
+  const seed = o.seed ?? 1;
+  const shake = o.shake ?? 1;
+  const ink = o.ink ?? '#1d1c22';
+  const boxes: { x0: number; x1: number }[] = [];
+  c.fillStyle = ink;
+  c.textBaseline = 'alphabetic';
+  let gi = 0;
+  for (const L of fr.lines) {
+    c.font = fr.font;
+    let x = L.x;
+    for (const ch of L.text) {
+      const wch = c.measureText(ch).width + fr.tracking;
+      const r = (h2(seed + gi * 1.3, 2.1) - 0.5) * 0.09 * shake;
+      const dy = (h2(seed + gi * 0.7, 5.3) - 0.5) * fr.size * 0.07 * shake + Math.sin(gi * 0.45 + seed) * fr.size * 0.03 * shake;
+      const sc = 1 + (h2(seed + gi, 8.8) - 0.5) * 0.08 * shake;
+      c.save();
+      c.translate(x + wch / 2, L.y + dy);
+      c.rotate(r);
+      c.scale(sc, sc);
+      c.fillText(ch, -wch / 2 + fr.tracking / 2, 0);
+      if (kind === 'wax') {
+        // the waxy double pass
+        c.globalAlpha = 0.5;
+        c.fillText(ch, -wch / 2 + fr.tracking / 2 + fr.size * 0.02, fr.size * 0.015);
+        c.globalAlpha = 1;
+      }
+      c.restore();
+      boxes.push({ x0: x, x1: x + wch });
+      x += wch;
+      gi++;
+    }
+  }
+  // tool texture: knock holes in the strokes (pencil grain / broken wax)
+  if (kind !== 'pen') {
+    const img = c.getImageData(0, 0, cv.width, cv.height);
+    const d = img.data;
+    for (let y = 0; y < cv.height; y++)
+      for (let x = 0; x < cv.width; x++) {
+        const i = (y * cv.width + x) * 4 + 3;
+        if (!d[i]) continue;
+        const n = kind === 'pencil' ? 0.55 + 0.45 * vnoise2(x * 0.9, y * 0.25) : 0.35 + 0.65 * vnoise2(x * 0.35, y * 0.6);
+        const g = h2(x, y);
+        d[i] = Math.round(d[i] * Math.min(1, n * (kind === 'pencil' ? 1.05 : 1.25)) * (g > (kind === 'pencil' ? 0.18 : 0.1) ? 1 : 0.35));
+      }
+    c.putImageData(img, 0, 0);
+  }
+  return { canvas: cv, boxes, size: fr.size, lines: fr.lines };
+}
+
+/** draw a handwritten note at (x, y) (top-left, canvas px), revealed glyph by glyph: `u` 0..1 of the way through */
+export function revealHand(c: CanvasRenderingContext2D, note: ReturnType<typeof handCanvas>, x: number, y: number, u: number, alpha = 1) {
+  if (u <= 0) return;
+  const n = note.boxes.length;
+  const k = Math.min(n, u * n);
+  const whole = Math.floor(k);
+  const cv = note.canvas;
+  c.save();
+  c.globalAlpha *= alpha;
+  if (whole >= n) c.drawImage(cv, x, y);
+  else {
+    // single-line notes reveal left to right; multi-line ones fade in (rare)
+    const b = note.boxes[whole];
+    const edge = b ? b.x0 + (b.x1 - b.x0) * (k - whole) : cv.width;
+    if (note.lines.length > 1) {
+      c.globalAlpha *= u;
+      c.drawImage(cv, x, y);
+    } else c.drawImage(cv, 0, 0, edge, cv.height, x, y, edge, cv.height);
+  }
+  c.restore();
+}
