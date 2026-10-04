@@ -6,10 +6,10 @@ Resume: read this, my EDIT.md block (`## E · FINAL + OUTRO`), and `git log -- s
 - v0 (31526c4): the whole final and outro, built on A's house, B's fire and gauges, C's crooner and quartet (all live mode). Files: `sections/final.ts`, `outro.ts`, `e-stage.ts` (the shared live world), `e-cam.ts` (one shot list for both), `e-time.ts`, `e-easel.ts`, `e-curtain.ts` + `e-curtain-art.ts` (the painted fire curtain), `e-bill.ts` (pasted bills: the notice, the snipe, the end card), `e-screen.ts` (the burned screen), `e-embers.ts`, `e-art.ts` (canvas toolkit). Copy block `E_FINAL`, `E_CURTAIN`, `E_END`.
 - Rounds 1–5 (look-dev): camera keys stop by default (an auto tangent overshot the holds); haze per shot; exposure, bloom and halation down; the row is now five low gauges at the footlights plus his barometer on a tall stand at his left hand (the knob was out of reach); the burned screen's hole frames his head in F0; the end bill covers the notice.
 
+- Rounds 9–19: al-b's sheet fire (one field per curtain) on the tabs + scorch, plus the valance and a low wall of flame on the stage floor (sheets); the flare on his first "I"; the sculpted cast (C); A's house v1 (boxes, courtyard walls; the quartet on `house.at.boxR`); his hand grips and turns the ALARM knob with no interpenetration (qa-contact clean, 177.2–180.4); craquelure as a real crazing network; the ETHYL pump redrawn; the kettle ad on two lines; portrait reframes; qa-fit clean in both aspects (173.9–234.3).
+
 ## Next
-- Round 6+: check F0's halo framing, the hole label, the end card; portrait (9:16) pass for every shot; qa-fit in both aspects; motion strips (the flips, the drop, the pastes, the glide); performance (≈1.8 s per frame on the busiest shots; budget 1.2 s).
-- Integrate al-b's reworked sheet fire when it lands (my note: the tongues read as scattered candle flames).
-- Optional: the quartet's lyric echo placement; the crooner's walk-off.
+- Director's notes. Possible polish: the icebox could breathe more visible cold puffs; the hole's torn ozone ring could tear more visibly; the widest frame's bow is tiny (by design); performance is 0.4–1.0 s per frame (first frame of a section ~3 s warm-up).
 
 ## How I render (stable snapshot, immune to other builders' half-saved files)
 ```bash
