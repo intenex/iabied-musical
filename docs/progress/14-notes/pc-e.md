@@ -73,8 +73,13 @@
 - QA: contact passes (levers 4.0 mm, OFF seated). qa-fit: outro passes both aspects; v3 re-run after the handCanvas fix
   (fit2-v3-*.log in the scratchpad).
 - Snapshot for QA: `npx vite build --outDir <scratch>/pc-e/dist --emptyOutDir` + `npx vite preview --outDir … --port 5196`.
-- NEXT: v3 polish (S1 9:16 framing; chart 212.5 overlaps; exposure check), then the full review round in both aspects,
-  score every row, final report.
+- DONE after that: chart fast feed doubled (FARMS…SKIES roll out before "From handy helper"); 9:16 chart pull-back
+  closer on the AI marks (CHART_FAR_P); slips on two lines (answers twice as big); specimen label held still on
+  "piece by piece"; S1 16:9 rows framing shows both slips whole; outro steam/whistle clipped to the plate's frame
+  (STEAM_CEIL). S1 9:16 framing checked (fine). Exposure across v3 checked after pc-a's room changes (fine).
+- FINAL frames: scratchpad pc-e/final/{v3-l,v3-p,outro-l,outro-p} (+ sheet.jpg in each).
+- Self-scores (final round, both aspects): v3 4–5 on every row (S7 now 4); outro 4–5 (Style 5).
+- Open: qa-fit is flaky on this machine ("execution context destroyed" at the first grab): re-run until it completes.
 
 ## Next (in order)
 1. **Room changes from pc-a:** (a) `room.adopt(obj, { shadows?, env? })` brings my own heroes into the room's light so they go dark with it: adopt the Specimen group, the Plans group, the Slips group and the PcHand group (then re-check their materials: they currently set envMap = cin.envMap with low intensity by hand). (b) The rod board now defaults to 23 rods in (`ROOM.rodsInDefault`); never pass `rods.out = 0` for every rod (v3 passes no rods state, so it gets the default; keep it that way).
