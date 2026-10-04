@@ -220,9 +220,10 @@ export const A_V1 = {
     deck: 'Mr. Midgley rinses his hands in the new fuel before the press to show there is nothing to fear.',
     caption: 'THE INVENTOR AT THE BASIN, ALL SMILES.',
   },
-  /** S9 (38.15–40.5) the desk calendar: SHARED.facts.vacation[0] already stamped, [1] (AGAIN) on "second"
+  /** S9 the desk calendar: the 1923 leaf already stamped SHARED.facts.vacation[0]; it tears off to the next leaf,
+   *  undated (LATER: the book doesn't date the second poisoning), and [1] (AGAIN) slams down on "second"
    *  (src: book: a long vacation in 1923 to recover from lead poisoning; the stunts; poisoned again) */
-  calendar: { year: '1923', month: 'LEAD POISONING', note: 'LONG VACATION TO RECOVER' },
+  calendar: { year: '1923', later: 'LATER' },
 };
 
 // ============================================================== B · CH1 + CH2 (builder B)
