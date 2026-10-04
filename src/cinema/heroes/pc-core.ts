@@ -1225,6 +1225,8 @@ export class PcCore {
       m.abs.position.y = r.absBottom;
       m.hanger.position.y = r.absTop;
       m.hanger.scale.y = Math.max(0.01, CORE.gantry + 2 - r.absTop + s.plate.lift);
+      // the hangers run up to the drive gantry: with the gantry gone (frame 0), so are they
+      m.hanger.visible = s.frame > 0.5;
     }
     // back-row rods: poke up above the plate as much as they're withdrawn
     let mean = 0;
