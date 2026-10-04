@@ -8,10 +8,14 @@ Resume: read this, my EDIT.md block (`## A · INTRO + V1 (builder A)`), and `git
 - INTRO (0–18.09) first full pass + 2 polish rounds: cover opens → engraved title page, the King rises on "King" with a purse on "promise" → turn → parable in type + the broadside on the gate (woodcut arms, prize, rule in red, woodcut border of townsfolk), seal on "frauds" → turn on "whole hometown" to the pop-up town with its people → the reader's note under it → glide to the workshop (`introEndCam`). Director approved the town-on-"whole hometown" change.
 - `a-time.ts`: introTimes / v1Times (word-keyed).
 
+## Status (after review round 4)
+- INTRO and V1 complete end to end in both aspects; qa-fit passes for A's ids (0–45.6, both aspects); EDIT.md block in (6f763dc).
+- gd-book: candle is inverse-square-ish (decay 1.8) area light; bookGrade richer; washes stronger; morning = a window shaft; leaf glows mid-turn; mounts hide under/over a turning leaf; notes written into the paper.
+- Director has been asked to review (frames: scratchpad gd-a/R4L, R4P).
+
 ## Next
-- V1 (18.09–45.64): workshop spread with gd-b's GdCrucible (page-based API: `GdCrucible.create({ book, page, x, y, kind, layout })`, `rig.prepare(t)` once per frame then `update(sub.t)`; dial.turn on brassy 21.22 / yellow 23.76 / close 28.48), jars, the decree on the wall + purse (25.14), the PROTONS note (SHARED.protons.note) ≈30, sister/brother (C's figures, `bandLook`) 31.94 / 33.28, turn back to the town at 34.12, flap lifts at 38.88 on the people named as sung (SHARED.town + A_V1.you).
-- Intro polish still open: town foreground (meadow, flap face) is bare; 9:16 check; qa-fit.
-- EDIT.md block.
+- Polish: town foreground (the flap face / meadow), names under the flap legible (washing-woman label), the broadside's border in its 9:16 shots, the people's faces at 40–43.
+- Rubric scores into the final report; final full-size frames both aspects.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
