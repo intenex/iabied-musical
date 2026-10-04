@@ -21,16 +21,16 @@
   117.3,118.2,119.5,121.8,124.0,126.2,128.1,129.0,130.5,133.0,135.5,139.0,142.2,144.6.
 
 ## Next
-1. **Adopt the room's light** (pc-a's new API): in v2's setup call `room.adopt(core.group, { shadows: true, env: true })`
-   (and for the manual binder) so the core's envMap scales with the tubes and it goes dark with the room instead of
-   glowing milky. Check that pc-core's own `envLevel()` / case light don't fight it (pc-core sets each material's
-   envMap explicitly in `takeEnv`; adopt may replace it — re-render S2 and S6 and compare). Tell pc-d the same.
-2. **The rod board now defaults to 23 rods in** (`ROOM.rodsInDefault`): v2 doesn't pass `rods` to the room, so it
-   gets the default; never pass `rods.out = 0` for every rod.
-3. Polish ideas if time allows: S1/S4 lamp shots are simple pushes (could add the lamp's light spill); S8 could
-   kick harder on "slam"; the steam could catch the core's orange glow; S7 16:9 can't isolate one panel of a tall
-   page (it leans in instead).
-4. Final report to the director (what was built, files, the pc-core API summary, rubric scores, shared-file needs).
+- (done 355ce8a, round 4) Director's round-1 notes: S1/S4 lamp shots now come at the panel from the left at 38°,
+  ratchet in one eased step per beat (`ratchet()`, `RATCHET_STEP`, the take's beat grid), land on the word, then
+  rack focus lamp → label (`LAMP_SHOT`: aperture 0.03, rackAt 0.3, rackDur 0.5) and truck 5 cm right. Reviewed full
+  size in both aspects (scratchpad pc-c/r15, r15p). Self-score now Depth 4, Camera 4 in both aspects.
+- (done 355ce8a) `room.adopt(core.group)` and `room.adopt(manual.group)` in v2's setup; chrome's env share 0.98 so
+  adopt keeps it (adopt treats exactly 1 as "unset"). Told pc-d to adopt the core in build.ts too.
+- The rod board defaults to 23 rods in (`ROOM.rodsInDefault`); v2 doesn't pass rods to the room. Never pass
+  rods.out = 0 for every rod.
+- Polish if time allows: S8 harder kick on "slam"; steam catching the core's orange glow.
+- Final report to the director.
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
 - typecheck: `npx tsc --noEmit -p .`
