@@ -47,7 +47,8 @@
   RE-RUN PASSES: "OK: no interpenetration in pc-3d (39 frames at 12 fps)"; levers min clearance 4.0 mm at 233.15,
   OFF 7.1 mm at 235.24. Not yet LOOKED at in frames: check that the solved hook still reads as a grip (fingers
   wrapped round the handle, not floating) in both aspects.
-- OPEN, the exact next step (after the reset): render S7a/S7b in both aspects and look at the grip; then the
+- LOOKED (a25cf97, frames scratchpad pc-e/h3, h3p, h4p): the grip reads (fingers over and round the OFF handle), the hover reads; the OFF shot reframed close on lever and hand with the AI twin going dark beside it (both aspects). Still weak: in 9:16 the read-along overlaps the lever's base and the hand is at the left edge; the sleeve is large; the skin runs orange in the emergency light (composition rework).
+- (done) render S7a/S7b in both aspects and look at the grip; then the
   hand-shot composition rework (director note 1), qa-fit both aspects (note 2), then the Next list below.
 - (superseded) fix the two contacts above (v3.ts poseHand S7a, v3-hand.ts hookRoot), re-run the
   contact QA; then the hand-shot composition rework (director note 1). Previously: run the contact QA with a longer timeout (it takes > 10 min at 24 fps; use the
