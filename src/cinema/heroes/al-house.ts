@@ -6,6 +6,7 @@ import { hash } from '../kit/anim.ts';
 import { AL } from '../songs/alarm/palette.ts';
 import { SHARED } from '../songs/alarm/copy.ts';
 import { filmScreenMaterial, FILM_GLSL_NOISE, type Tint } from './al-film.ts';
+import { giltPatina, glowPlaster, runAlong, openingPath, flutedColumn, Facade, cypress, urn, houseGlow, theatreBox } from './al-house-ornament.ts';
 
 /**
  * THE TRANQUIL (No. 16 "I Don't Want to Be Alarmist", builder A; docs/storyboard-16.md › The look: THE HOUSE).
@@ -49,8 +50,9 @@ import { filmScreenMaterial, FILM_GLSL_NOISE, type Tint } from './al-film.ts';
  * house.size: the proscenium opening { w, h, y0, z }, the screen { w, h, z }.
  * house.mounts: for B's fire: { tabs: [left, right], valance, proscenium (mesh), boothWall }.
  * house.fireCurtainMap(texture): the fire curtain's painting (al-e); house.fireCurtainMat to tune it.
- * house.frame(cin, name, o): named framings 'wideBack' | 'aisle' | 'screen' | 'apron' | 'box' | 'booth' |
- *   'stage' (from the stage into the house) | 'pit'; o: { dolly (m toward the target), lift, pan (m sideways),
+ * house.frame(cin, name, o): named framings 'wideBack' | 'aisle' | 'screen' | 'apron' | 'box' (the right box,
+ *   seen from the stalls) | 'fromBox' (the stage from the right box) | 'booth' | 'stage' (from the stage into the
+ *   house) | 'pit'; o: { dolly (m toward the target), lift, pan (m sideways),
  *   fov, aperture, focus } and portrait-aware.
  */
 
@@ -68,6 +70,15 @@ export const HOUSE = {
   fireZ: -1.4,
 };
 const H = HOUSE;
+/** the courtyard's house fronts along each side wall (z centre, width, windows) and the cypresses between them */
+const FACADES = [
+  { z: 7.0, w: 5.6, windows: 2 },
+  { z: 13.3, w: 6.0, windows: 2 },
+  { z: 19.6, w: 5.4, windows: 1 },
+];
+const CYPRESS_Z = [4.45, 10.15, 16.45, 22.7];
+/** the boxes: centre z and the floor's top (m) */
+const BOX = { z: 2.2, floorY: 4.2 };
 const floorY = (z: number) => (z < H.rows.z0 ? 0 : Math.min(H.rows.n, Math.floor((z - H.rows.z0) / H.rows.dz + 0.5)) * H.rows.rise);
 
 export interface HouseState {
@@ -85,7 +96,7 @@ export interface HouseState {
   fire?: { level: number; flicker?: number };
 }
 
-export type Framing = 'wideBack' | 'aisle' | 'screen' | 'apron' | 'box' | 'booth' | 'stage' | 'pit';
+export type Framing = 'wideBack' | 'aisle' | 'screen' | 'apron' | 'box' | 'fromBox' | 'booth' | 'stage' | 'pit';
 
 // ---------------------------------------------------------------- materials
 function velvet(cin: Cinema, hex: string = AL.velvet, o: { sheen?: number } = {}) {
@@ -253,6 +264,8 @@ const SKY_FRAG = /* glsl */ `
     float cl = alFbm(vec2(p.x * 0.12 + uTime * 0.035, p.y * 0.2 + uTime * 0.01));
     sky += vec3(0.020, 0.022, 0.030) * smoothstep(0.48, 0.8, cl);
     vec3 col = sky * (0.4 + 2.5 * uHouse) * (0.35 + 0.65 * uStars);
+    // the cove lights hidden behind the courtyard's eaves wash the sky's edge (a horizon glow)
+    col += vec3(0.05, 0.03, 0.022) * smoothstep(7.0, 11.4, abs(p.x)) * (0.25 + 2.0 * uHouse);
     // star bulbs: tiny, twinkling, on a jittered grid
     vec2 g = p * 1.15;
     vec2 cell = floor(g);
@@ -351,8 +364,9 @@ export class House {
     stage: new THREE.Vector3(0, H.stageY, -2.4),
     screen: new THREE.Vector3(0, H.screen.cy, H.screen.z),
     booth: H.booth.clone(),
-    boxL: new THREE.Vector3(-10.1, 4.6 + 0.0, 2.2),
-    boxR: new THREE.Vector3(10.1, 4.6 + 0.0, 2.2),
+    /** the floor of each box where someone stands (feet), a little behind its rail */
+    boxL: new THREE.Vector3(-(11.6 - 0.4 - 0.75), 4.2, 2.2),
+    boxR: new THREE.Vector3(11.6 - 0.4 - 0.75, 4.2, 2.2),
     pit: new THREE.Vector3(0, H.pit.y, 1.6),
     aisle: new THREE.Vector3(0, floorY(13) + 1.15, 13),
     footY: H.stageY + 0.12,
@@ -374,6 +388,7 @@ export class House {
   private foot: THREE.SpotLight[] = [];
   private footBulbs!: THREE.InstancedMesh;
   private sconces: THREE.PointLight[] = [];
+  private facades: Facade[] = [];
   private sconceMat!: THREE.MeshStandardMaterial;
   private fireLights: THREE.PointLight[] = [];
   private pitLights: THREE.PointLight[] = [];
@@ -688,12 +703,23 @@ export class House {
       this.mounts.proscenium.add(m.clone());
       return m;
     };
-    const g1 = gilt(cin, { rough: 0.38 });
-    const g2 = gilt(cin, { rough: 0.24 });
-    const gd = gilt(cin, { rough: 0.5, dark: true });
+    const g1 = giltPatina(cin, { rough: 0.38 });
+    const g2 = giltPatina(cin, { rough: 0.24, env: 0.26 });
+    const gd = giltPatina(cin, { rough: 0.5, dark: true });
     frame(P.w + P.band * 2, P.h + P.band, P.w + P.band * 1.1, P.h + P.band * 0.55, 1.6, 1.25, 0.12, 0.08, g1, P.z + 0.02);
     frame(P.w + P.band * 1.1, P.h + P.band * 0.55, P.w + P.band * 0.7, P.h + P.band * 0.35, 1.25, 1.05, 0.06, 0.04, gd, P.z + 0.0);
     frame(P.w + P.band * 0.7, P.h + P.band * 0.35, P.w + 0.2, P.h + 0.1, 1.05, 0.8, 0.16, 0.07, g2, P.z + 0.05);
+    // running ornament: bead-and-reel round the opening's lip, egg-and-dart in the dark middle band, dentils
+    // along the outer band's inner edge (relief that catches the light)
+    const runs = [
+      ...runAlong(openingPath(P.w + 0.2 + 0.18, P.h + 0.1 + 0.09, 0.86), 'bead', g2, { z: P.z + 0.05 + 0.16 + 0.07 + 0.02, size: 0.035 }),
+      ...runAlong(openingPath(P.w + P.band * 0.9, P.h + P.band * 0.45, 1.15), 'egg', g2, { z: P.z + 0.06 + 0.04 + 0.03, size: 0.075 }),
+      ...runAlong(openingPath(P.w + P.band * 1.1 + 0.16, P.h + P.band * 0.55 + 0.08, 1.27), 'dentil', g1, { z: P.z + 0.02 + 0.12 + 0.08 + 0.02, size: 0.07 }),
+    ];
+    for (const r of runs) {
+      r.position.y = H.stageY;
+      this.group.add(r);
+    }
     // rosettes along the broad band
     const ros = new THREE.SphereGeometry(0.14, 16, 10);
     ros.scale(1, 1, 0.45);
@@ -728,8 +754,8 @@ export class House {
     }
     // side columns (fluted, gilt capitals) flanking the arch
     for (const sx of [-1, 1]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, P.h - 0.4, 24), plaster(cin, AL.plaster, 0.42));
-      col.position.set(sx * (P.w / 2 + P.band + 0.55), H.stageY + (P.h - 0.4) / 2, P.z + 0.35);
+      const col = new THREE.Mesh(flutedColumn(0.33, P.h - 0.75, 20), giltPatina(cin, { rough: 0.42 }));
+      col.position.set(sx * (P.w / 2 + P.band + 0.55), H.stageY + 0.35, P.z + 0.35);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.4, 0.95), g1);
       cap.position.set(col.position.x, H.stageY + P.h - 0.2, P.z + 0.35);
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), gd);
@@ -801,34 +827,39 @@ export class House {
   private buildWalls() {
     const cin = this.cin;
     const W = H.walls;
-    const wallMat = plaster(cin, '#8a7a62', 0.35);
+    const wallMat = glowPlaster(cin, '#8a7a62', 0.35);
     for (const sx of [-1, 1]) {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(W.back - H.pros.z, W.ceil + 2), wallMat);
       wall.rotation.y = -sx * Math.PI / 2;
       wall.position.set(sx * W.x, W.ceil / 2 - 1, (W.back + H.pros.z) / 2);
       this.group.add(wall);
-      // pilasters and arched niches (the atmospheric house's garden walls)
-      for (let z = 5; z < W.back - 1; z += 4) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.3, W.ceil, 0.7), plaster(cin, AL.plaster, 0.42));
-        pil.position.set(sx * (W.x - 0.15), W.ceil / 2 - 0.5, z);
-        const capi = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.95), gilt(cin, { rough: 0.45 }));
-        capi.position.set(sx * (W.x - 0.2), W.ceil - 1.2, z);
-        this.group.add(pil, capi);
-        const niche = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.2), new THREE.MeshStandardMaterial({ color: new THREE.Color('#050404'), roughness: 1 }));
-        niche.rotation.y = -sx * Math.PI / 2;
-        niche.position.set(sx * (W.x - 0.02), 5.5 + floorY(z + 2), z + 2);
-        this.group.add(niche);
+      // the atmospheric courtyard: house fronts with lit windows and tiled eaves, cypresses and urns between them,
+      // against the painted sky (al-house-ornament.ts)
+      FACADES.forEach((f, i) => {
+        const fa = new Facade(cin, { w: f.w, windows: f.windows, seed: i * 3 + (sx > 0 ? 11 : 0) });
+        fa.group.rotation.y = -sx * Math.PI / 2;
+        fa.group.position.set(sx * W.x, 0, f.z);
+        this.group.add(fa.group);
+        this.facades.push(fa);
+      });
+      for (const [i, z] of CYPRESS_Z.entries()) {
+        const planter = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), glowPlaster(cin, '#E3CFA8', 0.42));
+        planter.position.set(sx * (W.x - 0.55), 5.2, z);
+        const tree = cypress(cin, 7.6 + 1.2 * hash(i * 3.1 + sx), i + (sx > 0 ? 7 : 0));
+        tree.position.set(sx * (W.x - 0.55), 5.45, z);
+        this.group.add(planter, tree);
+        const u = urn(cin);
+        u.position.set(sx * (W.x - 0.5), 12.85, z + (i % 2 ? 0.0 : 0.0));
+        if (i % 2 === 1) this.group.add(u);
       }
-      // the boxes: a gilt balcony front with a velvet drape, near the stage
-      const box = new THREE.Group();
-      const front = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.2, 1.0, 24, 1, true, sx < 0 ? 0 : Math.PI, Math.PI), gilt(cin, { rough: 0.4 }));
-      front.position.set(sx * (W.x - 0.4), 4.6, 2.2);
-      const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.15, 24, 1, false, sx < 0 ? 0 : Math.PI, Math.PI), plaster(cin, AL.plaster, 0.3));
-      floor.position.set(sx * (W.x - 0.4), 4.1, 2.2);
-      const drape = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.4, 1, 1), velvet(cin));
-      drape.rotation.y = -sx * Math.PI / 2;
-      drape.position.set(sx * (W.x - 0.06), 6.0, 2.2);
-      box.add(front, floor, drape);
+      // a balustraded parapet along the foot of the courtyard (the garden wall)
+      const par = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, W.back - 3.5), glowPlaster(cin, '#E3CFA8', 0.5));
+      par.position.set(sx * (W.x - 0.25), 5.36, (W.back + 3.5) / 2);
+      this.group.add(par);
+      // the box near the stage (al-house-ornament.ts › theatreBox): the quartet's box on the right
+      const box = theatreBox(cin, { floorY: BOX.floorY, velvet: velvet(cin) });
+      box.rotation.y = -sx * Math.PI / 2;
+      box.position.set(sx * (W.x - 0.4), 0, BOX.z);
       this.group.add(box);
       // sconces: fan-shaped glass shades on the walls
       for (const z of [7, 13, 19]) {
@@ -997,6 +1028,8 @@ export class House {
     this.pitLights.forEach((l) => (l.intensity = pit * 1.4));
     // house lights
     this.sconces.forEach((l) => (l.intensity = house * 22));
+    houseGlow.uGlow.value = 0.03 + house * 0.45;
+    this.facades.forEach((f) => f.glow(0.55 + house * 1.6));
     this.sconceMat.emissiveIntensity = 0.3 + house * 6;
     this.skyU.uHouse.value = house;
     this.skyU.uStars.value = s.stars ?? 1;
@@ -1021,7 +1054,8 @@ export class House {
       aisle: { pos: new THREE.Vector3(0.0, floorY(14) + 1.3, 14), tgt: new THREE.Vector3(0, 4.9, -3), fov: 40, pfov: 70, ap: 0.04 },
       screen: { pos: new THREE.Vector3(0, H.screen.cy, 7.5), tgt: new THREE.Vector3(0, H.screen.cy, H.screen.z), fov: 42, pfov: 70, ap: 0.0 },
       apron: { pos: new THREE.Vector3(0, H.stageY + 1.5, 6.5), tgt: new THREE.Vector3(0, H.stageY + 1.4, -0.2), fov: 34, pfov: 52, ap: 0.05 },
-      box: { pos: new THREE.Vector3(9.4, 5.9, 2.6), tgt: new THREE.Vector3(0, 3.6, -1.5), fov: 44, pfov: 70, ap: 0.03 },
+      box: { pos: new THREE.Vector3(3.2, 2.4, 9.5), tgt: new THREE.Vector3(9.9, 5.6, 2.2), fov: 36, pfov: 58, ap: 0.03 },
+      fromBox: { pos: new THREE.Vector3(9.6, 5.85, 2.4), tgt: new THREE.Vector3(0, 3.4, -1.8), fov: 44, pfov: 70, ap: 0.03 },
       booth: { pos: new THREE.Vector3(0.35, H.booth.y + 0.15, H.booth.z - 0.6), tgt: new THREE.Vector3(0, H.screen.cy, H.screen.z), fov: 38, pfov: 64, ap: 0.03 },
       stage: { pos: new THREE.Vector3(0, H.stageY + 1.8, -0.8), tgt: new THREE.Vector3(0, 3.2, 18), fov: 52, pfov: 80, ap: 0.03 },
       pit: { pos: new THREE.Vector3(-1.2, 0.9, 4.2), tgt: new THREE.Vector3(0.5, 0.2, 0.8), fov: 40, pfov: 64, ap: 0.06 },

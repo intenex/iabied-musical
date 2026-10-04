@@ -70,6 +70,9 @@ let crooner: AlPerson;
 let T: IntroTimes;
 let screenTex: THREE.CanvasTexture;
 const STAGE_AT = new THREE.Vector3(0, 0, -60);
+/** look-dev: `?alhouse=<framing>&alhl=<house lights>&alfire=<0..1>` shows the house from a named framing (al-house) during 0–2.9 s */
+const DBG = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+const DBG_HOUSE = DBG?.get('alhouse') as Parameters<House['frame']>[1] | null;
 const PAD_AT = new THREE.Vector3(0, 0, -120);
 
 type Shot = 'house' | 'short' | 'premise' | 'pinch' | 'tiny' | 'pad' | 'maestro';
@@ -149,6 +152,15 @@ const section: CinemaSection = {
       const k = Math.floor(ft * 24);
       const strike = ft < BEAM_ON ? 0 : ft < BEAM_ON + 3 / 24 ? (k % 2 ? 0.25 : 1) : 1;
       const tabs = minJerk(seg(ft, TABS.t0, TABS.t1));
+      if (DBG_HOUSE) {
+        const hl = Number(DBG?.get('alhl') ?? 0.3);
+        const fire = Number(DBG?.get('alfire') ?? 0);
+        house.update(t, { house: hl, beam: 1, screen: { on: 1 }, tabs: 1, pit: 0.85, foot: 0.5, fire: fire ? { level: fire, flicker: 0.5 } : undefined });
+        house.frame(cin, DBG_HOUSE);
+        houseGrade(cin);
+        film.look(cin, sub, { on: false });
+        return;
+      }
       house.update(t, { house: HOUSE_LIGHTS, beam: strike, screen: { on: strike, wear: 0.9, intensity: 2.2 }, tabs, pit: 0.85, exit: 1, foot: 0.12 * (1 - tabs * 0.6) });
       const portrait = cin.portrait;
       const fov = portrait ? 66 : 42;
