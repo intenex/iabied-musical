@@ -1,20 +1,42 @@
 # pc-c (builder C: v2 + the core) · resumable note
 
-**Owns:** `src/cinema/heroes/pc-core.ts` (SHARED hero: the core cutaway), `src/cinema/songs/pc/sections/v2.ts` (+ `v2-*.ts`),
-copy.ts block `C · V2 (builder C)` (PC_CORE, V2), EDIT.md block `## C · V2 (builder C)`.
+**Owns:** `src/cinema/heroes/pc-core.ts` (SHARED hero: the core cutaway; pc-d builds the night and the drop on it),
+`src/cinema/songs/pc/sections/v2.ts` + `v2-time.ts`, `v2-art.ts`, `v2-manual.ts`, copy.ts block `C · V2 (builder C)`
+(PC_CORE, V2), EDIT.md block `## C · V2 (builder C)`.
 
-## Done
-- 2026-10-03: pc-core API committed (86a95d5), relayed to main and pc-d.
-- 100ea27: CORE_AT (agreed with pc-d: x 4.4, z 1.8, scale 0.01, stand 60); rods as the book tells it (out = tip in the
-  top of the core); v2's eight shots (S1 lamp, S2 water, S3 manual fire, S4 lamp, S5 rods, S6 tip, S7 manual FIG. 7,
-  S8 slam), tags (v2-art.ts), the manual binder (v2-manual.ts), V2 copy.
-- 5064e38: EDIT.md block. f8d6bf3: pc-d's asks (felt xenon, pooled embers, frame param, white-hot structure), water
-  resin + case light; v2 lyrics low throughout, shots composed above the band.
+## Done (all committed and pushed; last code commit 6b01a9c, EDIT.md 9ee1804)
+- pc-core API (86a95d5, only grown since): `PcCore.create(cin, { stand })`, `pose(t, state)` (power, bias, glow,
+  whiteHot, water, boil, rods, rodsBack, flare, xenon, plate, pop, steam, shake, sparks, glass, lit, frame),
+  `anchor`, `tip`, `rodY`, `reaction`, `view`, `shadows`, `envLevel`. `CORE_AT` = { x 4.4, y 0, z 1.8, scale 0.01,
+  stand 60 } (agreed with pc-d). Rods as the book tells it: 0 = OUT (brake above, red tip IN the top of the core),
+  ≈0.7 tip in the bottom, 1 = IN. 11 channels, 5 rods, 6 fuel channels. Felt xenon on top, pooled embers with
+  bias −1, white-hot keeps joint structure, `frame` hides the gantry, case light, resin water, wispy steam,
+  sparks caught in water with a blue pop, slow sparks hang then fly, shadows on.
+- v2: eight shots (S1 FEEDS ITSELF lamp, S2 water as a brake boiling away, S3 the manual's FIG. 3 fire that
+  turns off its own sprinklers, S4 COMPLICATIONS lamp, S5 rods going dark, S6 the speed-up tip close, S7 FIG. 7
+  APPROVED ON PAPER, S8 the slam), engraved museum tags, lyrics low throughout with shots composed above the band.
+  Three+ review rounds at full size in both aspects. Fit QA (both aspects): no v2/core overflows (the 5 reported
+  overflows are setup-time digit canvases 256x128 and 1280x256 from build-art.ts — pc-d's, not mine).
+- Final review frames: scratchpad `pc-c/final-l/` (16:9) and `pc-c/final-p/` (9:16), times
+  117.3,118.2,119.5,121.8,124.0,126.2,128.1,129.0,130.5,133.0,135.5,139.0,142.2,144.6.
 
 ## Next
-- Round 3 review at full size, both aspects; rubric scores; fit QA both aspects; final report.
+1. **Adopt the room's light** (pc-a's new API): in v2's setup call `room.adopt(core.group, { shadows: true, env: true })`
+   (and for the manual binder) so the core's envMap scales with the tubes and it goes dark with the room instead of
+   glowing milky. Check that pc-core's own `envLevel()` / case light don't fight it (pc-core sets each material's
+   envMap explicitly in `takeEnv`; adopt may replace it — re-render S2 and S6 and compare). Tell pc-d the same.
+2. **The rod board now defaults to 23 rods in** (`ROOM.rodsInDefault`): v2 doesn't pass `rods` to the room, so it
+   gets the default; never pass `rods.out = 0` for every rod.
+3. Polish ideas if time allows: S1/S4 lamp shots are simple pushes (could add the lamp's light spill); S8 could
+   kick harder on "slam"; the steam could catch the core's orange glow; S7 16:9 can't isolate one panel of a tall
+   page (it leans in instead).
+4. Final report to the director (what was built, files, the pc-core API summary, rubric scores, shared-file needs).
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
+- typecheck: `npx tsc --noEmit -p .`
 - frames: `npx tsx render/frames.ts --video pc-3d --at 117.3,118.2,119.5,121.8,124.0,126.2,128.1,129.0,130.5,133.0,135.5,139.0,142.2,144.6 --out <scratch>/pc-c/rN --sheet` (+ `--w 1080 --h 1920`)
-- fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 115.7 --to 145.3` (+ portrait)
-- commit: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "C · V2 (builder C)" "\n// =+ D · " <files>`
+- fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 115.7 --to 146.3` (+ `--w 1080 --h 1920`)
+- commit code: `git commit -m "..." -- src/cinema/heroes/pc-core.ts src/cinema/songs/pc/sections/v2*.ts`
+- commit copy block: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "C · V2 (builder C)" "\n// =+ D · " <files>`
+- commit EDIT.md block: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## C · V2 (builder C)" "\n## D · "`
+- push: `git push origin main` (if rejected: `git pull --rebase origin main`, then push)
