@@ -51,12 +51,16 @@ const CREEP_LEAD = 1.4;
 const CREEP_LAND = 0.35;
 /** the sill fire: the wisp's smoke from the top; the lick of flame on "fire" */
 const WISP = 0.12;
-const LICK = 0.32;
+const LICK = 0.5;
 /** the megaphone: held at his chest (0 hip … 1 at his lips); raised on the first line only */
 const MEGA_REST = 0.3;
 const MEGA_UP = 0.9;
+/** the quartet's spacing behind the rail (m) */
+const QUARTET_SPREAD = 0.3;
 /** the lantern's brightness on the screen */
 const GAIN = 1.0;
+/** how much of the frame's height the projected slide fills (16:9) */
+const SLIDE_FILL = 0.84;
 /** the slide carrier's push (s) */
 const PUSH = 0.32;
 /** the dissolving view on "kills" (s) */
@@ -67,7 +71,7 @@ const GAUGE_D1 = 0.5;
 
 let K: Chorus;
 let T: ChorusTimes;
-type ShotId = 'est' | 'no1' | 'knob' | 'no2' | 'slides' | 'mcu' | 'gauge' | 'whisper' | 'calm';
+type ShotId = 'est' | 'no1' | 'knob' | 'no2' | 'slides' | 'mcu' | 'no3' | 'gauge' | 'whisper' | 'calm';
 let SHOTS: { id: ShotId; t0: number; t1: number }[] = [];
 
 function shotAt(ft: number) {
@@ -88,8 +92,9 @@ const section: CinemaSection = {
       { id: 'knob', t0: T.wouldnt + 0.15, t1: T.no2 - 0.15 },
       { id: 'no2', t0: T.no2 - 0.15, t1: T.just - 0.1 },
       { id: 'slides', t0: T.just - 0.1, t1: T.alarmist2 - 0.25 },
-      { id: 'mcu', t0: T.alarmist2 - 0.25, t1: T.wouldnt2 - 0.1 },
-      { id: 'gauge', t0: T.wouldnt2 - 0.1, t1: T.so - 0.4 },
+      { id: 'mcu', t0: T.alarmist2 - 0.25, t1: T.no3 - 0.12 },
+      { id: 'no3', t0: T.no3 - 0.12, t1: T.wouldnt2 + 0.1 },
+      { id: 'gauge', t0: T.wouldnt2 + 0.1, t1: T.so - 0.4 },
       { id: 'whisper', t0: T.so - 0.4, t1: T.in - 0.12 },
       { id: 'calm', t0: T.in - 0.12, t1: end + 5 },
     ];
@@ -156,7 +161,7 @@ const section: CinemaSection = {
       [T.no2 - 0.25, T.no2End + 0.1],
       [T.no3 - 0.25, T.no3End + 0.1],
     ]);
-    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: 0.36, lookAt: V(0, 1.6, 2) });
+    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2) });
     // ---- slides off unless on
     for (const s of Object.values(K.slides)) s.projected.visible = false;
     // ---- the shot
@@ -171,23 +176,26 @@ const section: CinemaSection = {
         break;
       }
       case 'no1':
-      case 'no2': {
-        const close = shot.id === 'no2';
-        const c = V(ARCH.x, 1.35, ROOM.wallZ);
-        const p = close ? V(ARCH.x + 0.55, 1.3, ROOM.wallZ + 1.55) : V(ARCH.x + 0.15, 1.38, ROOM.wallZ + 2.3);
-        if (cin.portrait) p.z += 0.6;
+      case 'no2':
+      case 'no3': {
+        // three angles on the archway: square on, closer from the right, low from the left
+        const k = shot.id === 'no1' ? 0 : shot.id === 'no2' ? 1 : 2;
+        const c = V(ARCH.x, k === 2 ? 1.5 : 1.42, ROOM.wallZ - 0.3);
+        const p = [V(ARCH.x + 0.1, 1.42, ROOM.wallZ + 2.4), V(ARCH.x + 0.75, 1.35, ROOM.wallZ + 1.6), V(ARCH.x - 0.35, 1.0, ROOM.wallZ + 1.9)][k];
+        if (cin.portrait) p.z += 0.5;
         const u = seg(t, shot.t0, shot.t1);
-        p.x += (close ? -0.08 : 0.06) * u;
-        cin.shot(p, c, { fov: cin.portrait ? 46 : 38, aperture: 0.01 });
+        p.x += [0.06, -0.08, 0.05][k] * u;
+        cin.shot(p, c, { fov: cin.portrait ? 46 : 36, aperture: 0.01 });
         break;
       }
       case 'knob': {
         // a two-shot: his blissful face and the barometer at his shoulder, the hand reaching back for ALARM
         const u = minJerk(seg(t, shot.t0, shot.t1));
         const dial = BAROMETER.clone().add(V(0, 0.0, 0.08));
-        const p = cin.portrait ? V(0.78, 1.5, 0.55 - 0.08 * u) : V(1.0, 1.56, 0.3 - 0.1 * u);
-        const tg = cin.portrait ? V(0.42, 1.48, -1.35) : V(0.36, 1.52, -1.32);
-        cin.shot(p, tg, { fov: cin.portrait ? 46 : 31, aperture: 0.006, focus: p.distanceTo(dial) });
+        const head = V(CROONER.x, 1.62, CROONER.z);
+        const tg = head.clone().lerp(dial, 0.5).add(V(0, -0.06, 0));
+        const p = tg.clone().add(cin.portrait ? V(0.1, 0.0, 1.95 - 0.08 * u) : V(0.2, 0.05, 1.5 - 0.08 * u));
+        cin.shot(p, tg, { fov: cin.portrait ? 48 : 34, aperture: 0.005, focus: p.distanceTo(dial) });
         break;
       }
       case 'slides': {
@@ -214,14 +222,15 @@ const section: CinemaSection = {
           setAdd(S.estimates.projected, false);
           S.estimates.project({ gain: GAIN, push: 0, next: null, flicker: 0.02 });
         }
-        shootSlides(cin, { push: seg(t, shot.t0, shot.t1) });
+        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: cin.portrait ? 0.94 : SLIDE_FILL });
         break;
       }
       case 'mcu': {
+        // his medium close-up from the right, the window soft behind him
         const u = minJerk(seg(t, shot.t0, shot.t1));
         const head = V(CROONER.x, 1.6, CROONER.z);
-        const p = cin.portrait ? V(0.25, 1.62, CROONER.z + 1.45 - 0.08 * u) : V(0.55, 1.6, CROONER.z + 1.75 - 0.1 * u);
-        const tg = cin.portrait ? V(-0.1, 1.55, CROONER.z) : V(-0.55, 1.5, CROONER.z);
+        const p = head.clone().add(cin.portrait ? V(0.25, 0.02, 1.45 - 0.08 * u) : V(0.6, 0.02, 1.6 - 0.1 * u));
+        const tg = head.clone().add(cin.portrait ? V(-0.05, -0.12, 0) : V(-0.38, -0.1, 0));
         cin.shot(p, tg, { fov: cin.portrait ? 40 : 30, aperture: 0.018, focus: p.distanceTo(head) });
         break;
       }
@@ -245,10 +254,10 @@ const section: CinemaSection = {
         const head = V(CROONER.x, 1.62, CROONER.z);
         const sill = V(WINDOW.x + 0.1, WINDOW.sill + 0.28, ROOM.wallZ);
         const p0 = cin.portrait ? V(0.1, 1.6, CROONER.z + 1.3) : V(0.2, 1.6, CROONER.z + 1.4);
-        const p1 = cin.portrait ? V(0.55, 1.72, CROONER.z + 2.45) : V(0.95, 1.7, CROONER.z + 2.55);
+        const p1 = cin.portrait ? V(0.45, 1.55, CROONER.z + 2.3) : V(0.75, 1.55, CROONER.z + 2.4);
         const p = p0.clone().lerp(p1, u);
         const t0 = cin.portrait ? V(CROONER.x, 1.55, CROONER.z) : V(CROONER.x - 0.1, 1.52, CROONER.z);
-        const t1 = cin.portrait ? V(-0.25, 1.4, ROOM.wallZ) : V(-0.32, 1.38, ROOM.wallZ);
+        const t1 = cin.portrait ? V(-0.3, 1.3, ROOM.wallZ) : V(-0.4, 1.3, ROOM.wallZ);
         const tg = t0.clone().lerp(t1, smooth(u));
         const focus = p.distanceTo(head) + (p.distanceTo(sill) - p.distanceTo(head)) * smooth(seg(u, 0.35, 0.9));
         cin.shot(p, tg, { fov: cin.portrait ? 44 : 33, aperture: 0.014, focus });
@@ -266,8 +275,9 @@ const section: CinemaSection = {
       tint,
       tintAmt,
       cut: shot.t0,
-      cueAt: T.wordsEnd + 0.25,
+      cueAt: T.reelChange,
       hair: shot.id === 'gauge' ? 0.4 : 0,
+      halation: shot.id === 'slides' ? 0.25 : undefined,
     });
   },
 
@@ -278,7 +288,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     switch (s?.id) {
       case 'knob':
-        return { ...REEL, place: P ? 0.86 : 0.86, x: P ? 0.5 : 0.36 };
+        return { ...REEL, place: 0.88, x: P ? 0.5 : 0.4 };
       case 'gauge':
         return { ...REEL, place: 0.88 };
       case 'slides':

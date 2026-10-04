@@ -110,6 +110,15 @@ export function chorusTimes(ctx: SectionCtx, id: 'ch1' | 'ch2') {
     little: wordT(l8, 'little', F(69.6, 114.74)),
     words: wordT(l8, 'words', F(70.3, 115.42)),
     wordsEnd: wordEnd(l8, 'words', F(70.86, 116.1)),
+    /** when the next reel's card takes the screen (video.ts sectionAt: the last line's end + 0.25, capped at the
+     *  next section's first word − 0.12): the projectionist's cue dot flashes in the film frames before it */
+    reelChange: (() => {
+      const mine = ctx.clock.linesIn(id);
+      const next = ctx.clock.linesIn(two ? 'v3' : 'v2')[0];
+      const last = mine[mine.length - 1];
+      const a = last ? last.t1 + 0.25 : F(71.11, 116.35);
+      return next ? Math.min(a, next.t0 - 0.12) : a;
+    })(),
     /** the backing lines (for the quartet's mouths and tilts) */
     backing: ctx.clock.linesIn(id).filter((l) => l.voice === 'backing'),
     /** the crooner's lines (for his mouth) */

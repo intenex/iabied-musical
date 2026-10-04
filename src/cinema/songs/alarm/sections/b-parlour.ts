@@ -40,16 +40,18 @@ export const ROOM = {
   picture: 2.42,
 };
 /** the window in the back wall: x centre, width, sill and head heights */
-export const WINDOW = { x: -0.45, w: 1.1, sill: 0.95, head: 2.4 };
+export const WINDOW = { x: -0.35, w: 1.1, sill: 0.95, head: 2.4 };
 /** the archway to the hall (screen left): centre x, width, height; the half-wall the quartet ducks behind */
-export const ARCH = { x: -1.85, w: 1.55, h: 2.1, rail: 1.12, hallFloor: -0.18 };
+export const ARCH = { x: -1.98, w: 1.3, h: 2.1, rail: 1.12, hallFloor: -0.18 };
 /** the parlour barometer's mount (the case's back centre on the wall) */
-export const BAROMETER = new THREE.Vector3(0.64, 1.46, ROOM.wallZ);
+export const BAROMETER = new THREE.Vector3(0.66, 1.46, ROOM.wallZ);
 /** where the crooner stands (feet) */
-export const CROONER = new THREE.Vector3(0.08, 0, -1.1);
+export const CROONER = new THREE.Vector3(0.24, 0, -1.12);
+/** the sill fire's extent along the sill (window-local x): the left of the window, clear of him */
+export const SILL_FIRE: [number, number] = [-0.48, 0.0];
 /** the standard lamp (foot) and the gramophone's table */
-export const LAMP = new THREE.Vector3(1.55, 0, -1.2);
-export const GRAMOPHONE = new THREE.Vector3(-1.32, 0, -1.22);
+export const LAMP = new THREE.Vector3(1.85, 0, -1.2);
+export const GRAMOPHONE = new THREE.Vector3(1.2, 0, -1.28);
 
 // ---------------------------------------------------------------- deterministic helpers
 const h2 = (x: number, y: number, s = 0) => {
@@ -366,6 +368,8 @@ export class Parlour {
   readonly laceMat: THREE.MeshStandardMaterial;
   /** the wallpaper's material (blisters and chars round the window) */
   readonly paperMat: THREE.MeshStandardMaterial;
+  /** the drapes', pelmet's and chair's velvet (the drapes singe as the lace burns) */
+  readonly velvetMat: THREE.MeshStandardMaterial;
   /** the lights: key (the arc lamp), back (the halo), fill, the standard lamp's bulb */
   readonly lights: { key: THREE.SpotLight; back: THREE.SpotLight; fill: THREE.HemisphereLight; lamp: THREE.PointLight; window: THREE.RectAreaLight | THREE.PointLight };
   /** named points (world = group-local, the group sits at the origin) */
@@ -394,6 +398,7 @@ export class Parlour {
     const plaster = silverMat(cin, 0.78, { rough: 0.9 });
     const brass = silverMat(cin, 0.8, { rough: 0.3, metal: 1, env: 0.6 });
     const velvet = silverMat(cin, 0.22, { rough: 0.95, sheen: 1 });
+    this.velvetMat = velvet;
     // ---- floor, rug, ceiling
     const boards = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.right - ROOM.left, 8), silverMat(cin, 1, { rough: 0.55, clearcoat: 0.3, map: boardsTex() }));
     boards.rotation.x = -Math.PI / 2;
@@ -437,19 +442,22 @@ export class Parlour {
     this.buildGramophone(cin, wood, woodDark, brass);
     this.buildChair(cin, wood, velvet);
     const sampler = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.306), silverMat(cin, 1, { rough: 0.9, map: samplerTex(B_PARLOUR.sampler) }));
-    sampler.position.set(1.55, 1.78, ROOM.wallZ + 0.03);
+    sampler.position.set(1.62, 1.78, ROOM.wallZ + 0.03);
     G.add(sampler);
     const frame = new THREE.Mesh(this.frameGeo(0.42, 0.306, 0.04, 0.025), silverMat(cin, 0.55, { rough: 0.35, metal: 1, env: 0.5 }));
-    frame.position.set(1.55, 1.78, ROOM.wallZ + 0.005);
+    frame.position.set(1.62, 1.78, ROOM.wallZ + 0.005);
     G.add(frame);
     // ---- fire: the sill (a line just inside the glass), the lace (a sheet over both curtains)
-    this.sill = AlFire.create(cin, { mode, region: { kind: 'line', a: [-WINDOW.w / 2 + 0.08, 0, 0], b: [WINDOW.w / 2 - 0.08, 0, 0], h: 0.38 }, ceiling: ROOM.ceil - WINDOW.sill - 0.05, seed: 3, lightPower: 0.8 });
+    this.sill = AlFire.create(cin, { mode, region: { kind: 'line', a: [SILL_FIRE[0], 0, 0], b: [SILL_FIRE[1], 0, 0], h: 0.55 }, ceiling: ROOM.ceil - WINDOW.sill - 0.05, seed: 3, lightPower: 0.8 });
     this.sill.group.position.set(WINDOW.x, WINDOW.sill + 0.03, ROOM.wallZ + 0.1);
     G.add(this.sill.group);
     this.lace = AlFire.create(cin, { mode, region: { kind: 'sheet', w: WINDOW.w + 0.1, h: WINDOW.head - WINDOW.sill + 0.05, d: 0.06 }, ceiling: ROOM.ceil - WINDOW.sill - 0.05, seed: 7, lightPower: 1.6 });
     this.lace.group.position.set(WINDOW.x, WINDOW.sill + 0.02, ROOM.wallZ + 0.11);
     G.add(this.lace.group);
-    this.lace.scorch(this.laceMat, { holes: true, edge: 0.06 });
+    this.lace.scorch(this.laceMat, { holes: true, edge: 0.06, spread: 0.05, holeDepth: 0.45, glow: 0.3 });
+    // the paper round the window chars behind the climbing fire and blisters ahead of it; the drapes and pelmet singe
+    this.lace.scorch(this.paperMat, { edge: 0.08, spread: 0.38, blister: 0.14 });
+    this.lace.scorch(this.velvetMat, { edge: 0.06, spread: 0.3 });
     this.sill.scorch(this.paperMat, { edge: 0.1 });
     // ---- lights (white on film: the tint dyes the frame)
     const key = new THREE.SpotLight('#ffffff', 70, 14, 0.42, 0.55, 1.6);
@@ -675,7 +683,7 @@ export class Parlour {
     G.add(rod);
     // velvet drapes either side (heavy folds), and the pelmet
     for (const sx of [-1, 1]) {
-      const dw = 0.26, dh = head - 0.02 + 0.22;
+      const dw = 0.2, dh = head - 0.02 + 0.22;
       const geo = new THREE.PlaneGeometry(dw, dh, 40, 10);
       const p = geo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
@@ -687,10 +695,10 @@ export class Parlour {
       }
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, velvet);
-      m.position.set(x + sx * (w / 2 + 0.15), dh / 2, z + 0.13);
+      m.position.set(x + sx * (w / 2 + 0.12), dh / 2, z + 0.13);
       G.add(m);
       const tie = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 20), brass);
-      tie.position.set(x + sx * (w / 2 + 0.15), 1.0, z + 0.19);
+      tie.position.set(x + sx * (w / 2 + 0.12), 1.0, z + 0.19);
       G.add(tie);
     }
     const pelmet = new THREE.Mesh(new RoundedBoxGeometry(w + 0.62, 0.24, 0.14, 2, 0.02), velvet);
@@ -863,7 +871,7 @@ export class Parlour {
     const skirt = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.12, 0.68, 2, 0.02), velvet);
     skirt.position.set(0, 0.3, 0);
     c.add(seat, back, skirt);
-    c.position.set(1.25, 0, -0.35);
+    c.position.set(1.45, 0, -0.25);
     c.rotation.y = -0.6;
     G.add(c);
     void cin;

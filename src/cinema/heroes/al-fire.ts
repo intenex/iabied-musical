@@ -30,23 +30,32 @@ import { AL } from '../songs/alarm/palette.ts';
  *                       { kind: 'box', w, d, h }                       a bed of fire (x ±w/2, z ±d/2, base y = 0)
  *                       { kind: 'sheet', w, h, d? }                    a hanging surface in the xy plane (a curtain,
  *                                                                     a wall, the proscenium): x ±w/2, y 0..h; the fire
- *                                                                     climbs from the bottom as its FRONT rises
+ *                                                                     burns in broad merged bands along a ragged FRONT
+ *                                                                     that climbs from the bottom (a few strays lick
+ *                                                                     above it); smoke and embers rise off the front.
+ *                                                                     Pair it with scorch(mat, { glow }) so the cloth
+ *                                                                     below glows and chars
  *     opts.tongues    flame count (default from the region's size); opts.seed (default 1)
  *     opts.ceiling    local y under which the smoke rolls out flat (default: none, it rises and thins)
  *     opts.embers     ember count (default 60 × size), opts.puffs smoke puff count (default 40 × size)
  *     opts.light      a flickering PointLight (default true): f.light (local, above the fire's centre)
  *     opts.lightPower the light's intensity at level 1 (default 1.2 film, 3 live; it sits 0.3 m in front of the fire), opts.lightRange (default 6 m)
  *     opts.scale      size multiplier for the tongues (default 1)
+ *     opts.band       (sheet) how deep the burning band reaches below the front (fraction of h, default 0.4)
+ *     opts.intensity  the flames' brightness multiplier (default 1)
  *   f.level(keys | (t0, t1, from, to))   the fire's size 0..1 (0 out, 0.1 a wisp, 0.3 a lick, 1 ablaze, up to 1.5)
  *   f.smoke(keys | (t0, t1, from, to))   smoke density 0..1 (default: follows the level, with a lead)
  *   f.front(keys | (t0, t1, from, to))   (sheet) how far up the fire has climbed 0..1 (default: the level)
  *   f.levelAt(t), f.smokeAt(t), f.frontAt(t)
  *   f.flicker(t) → ~0.7..1.3   the light's flicker (to drive rim lights elsewhere, e.g. the crooner's back light)
  *   f.glowAt(t) → number       level × flicker: what the fire's light contributes at t (0 when out)
- *   f.scorch(mat, { holes = false, edge = 0.05 })   char a Standard/Physical material where the fire has passed
- *                      (below the front, near the flames), with a glowing ember edge; holes = true burns cloth
- *                      away behind the edge (lace, a curtain). The material's mesh must sit in the same world as the
- *                      fire; call before the first render.
+ *   f.scorch(mat, { holes = false, edge = 0.05, spread = 0.25, blister = 0, glow = 0, holeDepth = edge × 1.2 })   char a Standard/Physical
+ *                      material where the fire has passed (below the front, near the flames), with a glowing ember
+ *                      edge; holes = true burns cloth away behind the edge (lace, a curtain); spread = how far past
+ *                      a sheet's sides the char reaches; blister = a band (m) ahead of the front where the surface
+ *                      bubbles and browns (wallpaper); glow = a band (m) behind the front where the burnt cloth
+ *                      still glows with winking embers (a stage curtain). Several fires may scorch one material.
+ *                      Call before the first render.
  *   f.update(t)        call every sub-frame
  *
  * Every call takes values or times from the caller. Pure function of time. Owner: builder B. Stable API; it
@@ -69,6 +78,10 @@ export interface AlFireOpts {
   lightPower?: number;
   lightRange?: number;
   scale?: number;
+  /** (sheet) how deep the burning band reaches below the front, as a fraction of the sheet's height (default 0.4) */
+  band?: number;
+  /** the flames' brightness multiplier (default 1; lower it for a hot-exposed live shot) */
+  intensity?: number;
 }
 
 const hash = (n: number) => {
@@ -77,6 +90,10 @@ const hash = (n: number) => {
 };
 
 let fireCount = 0;
+
+/** the burning front's ragged line on a sheet (GLSL; x and H in metres, t seconds): flames, smoke and scorch agree */
+const RAG = (x: string, t: string, H: string) =>
+  `((vnoise(vec3(${x} * 2.2, 0.5, 7.0)) - 0.5) * 0.12 * ${H} + (vnoise(vec3(${x} * 6.0, ${t} * 0.35, 3.0)) - 0.5) * 0.04 * ${H})`;
 type Track = Key[] | null;
 const evalTrack = (k: Track, t: number, fb: number) => (k && k.length ? curve(t, k) : fb);
 const toKeys = (a: Key[] | number, t1?: number, from?: number, to?: number): Key[] =>
@@ -86,54 +103,71 @@ const toKeys = (a: Key[] | number, t1?: number, from?: number, to?: number): Key
 /** a tongue of flame: a quad billboarded about the vertical, its shape from layered noise rising through it */
 const FLAME_VERT = /* glsl */ `
   attribute vec3 aBase; attribute vec4 aP; // aP: width, height, seed, phase
-  uniform float uTime, uLevel, uFront, uSheet, uSheetH, uScale;
-  varying vec2 vUv; varying float vSeed; varying float vLife; varying float vH;
+  uniform float uTime, uLevel, uFront, uSheet, uSheetH, uScale, uBand;
+  varying vec2 vUv; varying float vSeed; varying float vLife; varying float vH; varying float vRowI;
   float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+  ${NOISE}
   void main(){
     vUv = uv; vSeed = aP.z;
     // which tongues burn at this level: a few at a lick, all at a blaze
     float rank = h1(aP.z * 3.1);
     float on = smoothstep(rank - 0.08, rank + 0.02, uLevel * 1.15);
-    // on a sheet the fire climbs: a tongue lights when the front passes its base
-    float yb = aBase.y;
-    if (uSheet > 0.5) on *= smoothstep(yb - 0.08 * uSheetH, yb, uFront * uSheetH);
-    // each tongue breathes: its height surges and sags on its own beat
     float t = uTime;
+    vec3 base = aBase;
+    vRowI = 1.0;
+    if (uSheet > 0.5) {
+      // a SHEET burns in bands along its FRONT: a ragged line that climbs; aBase.y is the tongue's depth below
+      // the front as a fraction of the band (rows 0 … 1), negative for the few strays licking above it
+      on = mix(on, 1.0, 0.75);
+      float rag = ${RAG('aBase.x', 't', 'uSheetH')};
+      float front = uFront * uSheetH + rag;
+      float yb = front - aBase.y * uBand;
+      on *= step(0.0015, uFront) * smoothstep(-0.06 * uSheetH, 0.0, yb);
+      if (aBase.y < 0.0) on *= smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(t * (2.0 + 2.0 * h1(aP.z * 5.3)) + aP.w * 3.0));
+      base.y = clamp(yb, 0.0, uSheetH * 1.02);
+      vRowI = aBase.y < 0.0 ? 0.75 : 1.0 - 0.4 * clamp(aBase.y, 0.0, 1.0);
+    }
+    // each tongue breathes: its height surges and sags on its own beat
     float breath = 0.72 + 0.28 * sin(t * (5.3 + 3.0 * h1(aP.z)) + aP.w) * sin(t * (2.1 + 1.7 * h1(aP.z * 1.7)) + aP.w * 2.0);
     float lv = clamp(uLevel, 0.0, 1.5);
     float H = aP.y * uScale * (0.35 + 0.65 * lv) * breath * on;
     float W = aP.x * uScale * (0.6 + 0.4 * lv) * (0.8 + 0.2 * on);
     vLife = on; vH = H;
-    vec3 c = (modelMatrix * vec4(aBase, 1.0)).xyz;
+    vec3 c = (modelMatrix * vec4(base, 1.0)).xyz;
     vec3 toCam = cameraPosition - c; toCam.y = 0.0;
     vec3 fwd = normalize(toCam + vec3(1e-4));
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
     // lean with the draught (sways along the region)
     float lean = 0.18 * sin(t * 1.3 + aP.w) + 0.08 * sin(t * 3.7 + aP.z);
-    vec3 wp = c + right * (position.x * W + lean * position.y * H) + vec3(0.0, position.y * H, 0.0);
+    // a sheet's tongues start a little below their base, so the rows merge into one burning band
+    float drop = uSheet > 0.5 ? 0.22 * H : 0.0;
+    vec3 wp = c + right * (position.x * W + lean * position.y * H) + vec3(0.0, position.y * H - drop, 0.0);
     gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   }`;
 
 const FLAME_FRAG = /* glsl */ `
-  uniform float uTime, uFilm, uI, uStep;
+  uniform float uTime, uFilm, uI, uStep, uSheet;
   uniform vec3 uHot, uMid, uEdge, uDye;
-  varying vec2 vUv; varying float vSeed; varying float vLife; varying float vH;
+  varying vec2 vUv; varying float vSeed; varying float vLife; varying float vH; varying float vRowI;
   ${NOISE}
   float fbm2(vec2 p, float s){ float a = 0.5, r = 0.0; for(int i = 0; i < 4; i++){ r += a * vnoise(vec3(p, s)); p = p * 2.07 + 13.1; a *= 0.5; } return r; }
-  // the flame's body (0..1) at uv
+  // the flame's body (0..1) at uv: a tongue that licks (sways along its height), tears at its tip and keeps a crisp edge
   float body(vec2 uv, out float core){
     float y = uv.y; float x = (uv.x - 0.5) * 2.0; float t = uTime;
-    float n = fbm2(vec2(x * 1.6, y * 2.4 - t * 2.4), vSeed);
-    float m = fbm2(vec2(x * 3.4 + 7.0, y * 5.2 - t * 4.3), vSeed + 3.0);
-    float w = mix(0.95, 0.1, pow(clamp(y, 0.0, 1.0), 0.8)) * smoothstep(-0.04, 0.14, y);
-    float xd = x + (n - 0.5) * 1.1 * y;
+    float n = fbm2(vec2(x * 1.4, y * 2.0 - t * 2.8), vSeed);
+    float m = fbm2(vec2(x * 3.0 + 7.0, y * 4.6 - t * 4.6), vSeed + 3.0);
+    // a lone tongue pinches at its root; a sheet's tongues keep a broad base that melts into the band below
+    float w = mix(0.92, 0.06, pow(clamp(y, 0.0, 1.0), 0.7)) * (uSheet > 0.5 ? 1.0 : smoothstep(-0.04, 0.14, y));
+    float xd = x + (n - 0.5) * 1.3 * y + sin(y * 5.0 - t * 6.0 + vSeed) * 0.12 * y;
     float d = abs(xd) / max(w, 1e-3);
-    float b = 1.0 - smoothstep(0.4, 1.0, d + (m - 0.5) * 0.8 * y + y * y * 0.3);
-    // ragged tips: wisps that break off and rise
-    b *= smoothstep(1.0, 0.5, y + (n - 0.5) * 0.6);
-    float brk = smoothstep(0.55, 0.75, y) * step(0.62, fbm2(vec2(x * 2.0, y * 6.0 - t * 6.0), vSeed + 9.0));
-    b *= 1.0 - brk;
-    core = (1.0 - smoothstep(0.0, 0.5, d)) * (1.0 - smoothstep(0.05, 0.6, y));
+    float shape = d + (m - 0.5) * 0.9 * y + y * y * 0.25;
+    float b = 1.0 - smoothstep(0.62, 1.0, shape);
+    // the tip tears into licks that break off and rise
+    float tear = fbm2(vec2(x * 2.2, y * 5.0 - t * 5.5), vSeed + 9.0);
+    b *= 1.0 - smoothstep(0.47, 0.66, tear) * smoothstep(0.35, 0.8, y);
+    b *= smoothstep(1.0, 0.68, y + (n - 0.5) * 0.5);
+    core = (1.0 - smoothstep(0.0, 0.55, d)) * (1.0 - smoothstep(0.0, 0.5, y));
+    if (uSheet > 0.5) b *= smoothstep(0.0, 0.16, y);
     return clamp(b, 0.0, 1.0);
   }
   void main(){
@@ -145,17 +179,84 @@ const FLAME_FRAG = /* glsl */ `
       // larger and a hair off register (the offset steps per film frame, as a hand-cut stencil would)
       float c2;
       vec2 off = vec2(0.03 * sin(uStep * 1.7 + vSeed), -0.02 + 0.015 * cos(uStep * 2.3 + vSeed));
-      vec2 duv = (vUv - vec2(0.5, 0.0)) * vec2(0.86, 0.9) + vec2(0.5, 0.0) + off;
-      float dye = smoothstep(0.05, 0.35, body(duv, c2));
+      vec2 duv = (vUv - vec2(0.5, 0.0)) * vec2(0.8, 0.88) + vec2(0.5, 0.0) + off;
+      float dye = smoothstep(0.0, 0.18, body(duv, c2));
       if (b <= 0.002 && dye <= 0.002) discard;
       vec3 lum = vec3(1.0) * (0.5 * b + 0.9 * core * b);
-      vec3 col = lum * mix(vec3(1.0), uDye * 1.15, dye * 0.85) + uDye * dye * 0.22;
-      gl_FragColor = vec4(col * uI * vLife, 1.0);
+      vec3 col = lum * mix(vec3(1.0), uDye * 1.15, dye * 0.9) + uDye * dye * 0.28;
+      gl_FragColor = vec4(col * uI * vLife * vRowI, 1.0);
     } else {
       if (b <= 0.002) discard;
-      vec3 col = mix(uEdge, uMid, smoothstep(0.0, 0.55, b));
+      vec3 col = mix(uEdge, uMid, smoothstep(0.0, 0.6, b));
       col = mix(col, uHot, core);
-      gl_FragColor = vec4(col * b * uI * vLife, 1.0);
+      col = mix(col, uEdge * 0.8, smoothstep(0.55, 0.95, vUv.y) * (1.0 - core));
+      gl_FragColor = vec4(col * b * uI * vLife * vRowI, 1.0);
+    }
+  }`;
+
+/**
+ * A SHEET's fire as one continuous field on the cloth (a plane just in front of it): fbm noise advected upward,
+ * cut by a height profile (full at the ragged front, licking up above it in tongues that thin and tear, burning on
+ * patchily through the band below it, out below that), coloured by temperature (live) or as silver light with the
+ * flame stencil a hair larger (film).
+ */
+const SHEET_VERT = /* glsl */ `
+  varying vec2 vP;
+  uniform float uW, uTop;
+  void main(){
+    vP = vec2((uv.x - 0.5) * uW, uv.y * uTop);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const SHEET_FRAG = /* glsl */ `
+  uniform float uTime, uLevel, uFront, uH, uBand, uTongue, uFilm, uI, uStep;
+  uniform vec3 uHot, uMid, uEdge, uDye;
+  varying vec2 vP;
+  ${NOISE}
+  float field(vec2 p, float t){
+    float k = 1.0 / uTongue;
+    // the licks curl: warp x by a slow noise that grows with height
+    float wv = fbm3(vec3(p.x * k * 0.8, p.y * k * 0.6 - t * 0.9, t * 0.2 + 9.0)) - 0.5;
+    p.x += wv * uTongue * 0.45;
+    float n = fbm3(vec3(p.x * k * 3.0, p.y * k * 0.85 - t * 1.7, t * 0.22));
+    float m = fbm3(vec3(p.x * k * 6.5 + 3.1, p.y * k * 2.0 - t * 3.1, t * 0.4 + 2.0));
+    return n * 0.65 + m * 0.35;
+  }
+  // how much fire at p (0..1) and how hot
+  float fire(vec2 p, float t, out float temp){
+    float front = uFront * uH + ${RAG('p.x', 't', 'uH')};
+    float lv = clamp(uLevel, 0.0, 1.5);
+    float tongue = uTongue * (0.55 + 0.6 * lv);
+    // flames rise from the burning band (its foot is where the cloth has burnt through) and lick up past the
+    // front, thinning as they rise: dense at the foot, torn tongues at the tips
+    float foot = front - uBand + (vnoise(vec3(p.x * 4.0 / uTongue, 1.3, 2.0)) - 0.5) * uBand * 0.35 + (vnoise(vec3(p.x * 14.0 / uTongue, 2.7, t * 0.5)) - 0.5) * uTongue * 0.18;
+    float rise = p.y - foot;
+    float prof = rise < 0.0 ? 0.0 : 1.0 - rise / (uBand + tongue);
+    prof *= smoothstep(0.0, 0.08 * uTongue, rise);
+    prof *= step(0.0015, uFront) * smoothstep(-0.02, 0.06, p.y + 0.02);
+    // fbm sits in a narrow band round 0.5: stretch it to 0..1 so the profile's threshold carves real tongues
+    float f = clamp((field(p, t) - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+    float v = f + prof - 1.0;
+    temp = clamp(prof * 0.75 + (f - 0.5) * 0.7, 0.0, 1.0);
+    return smoothstep(0.0, 0.12, v) * smoothstep(0.0, 0.15, lv);
+  }
+  void main(){
+    float t = uTime;
+    float temp;
+    float a = fire(vP, t, temp);
+    if (uFilm > 0.5) {
+      // the stencil: the same fire cut a little larger and a hair off register, stepping per film frame
+      vec2 off = vec2(0.02 * sin(uStep * 1.7), -0.015 + 0.01 * cos(uStep * 2.3)) * uTongue;
+      float tmp2;
+      float dyeA = smoothstep(0.0, 0.5, fire(vP * vec2(0.97, 0.97) + off, t, tmp2) * 1.6);
+      if (a < 0.002 && dyeA < 0.002) discard;
+      vec3 lum = vec3(1.0) * a * (0.3 + 1.0 * temp * temp);
+      vec3 col = lum * mix(vec3(1.0), uDye * 1.15, dyeA * 0.9) + uDye * dyeA * 0.25;
+      gl_FragColor = vec4(col * uI, 1.0);
+    } else {
+      if (a < 0.002) discard;
+      vec3 col = mix(uEdge * 0.6, uMid, smoothstep(0.1, 0.6, temp));
+      col = mix(col, uHot, smoothstep(0.72, 1.0, temp));
+      gl_FragColor = vec4(col * a * uI * (0.45 + 0.75 * temp), 1.0);
     }
   }`;
 
@@ -173,7 +274,8 @@ const SMOKE_VERT = /* glsl */ `
     float gen = floor(cyc);
     float s = aS.y + gen * 7.31;
     vec3 base = mix(uA, uB, fract(aS.z + h1(s) * 0.5));
-    if (uSheet > 0.5) base.y = min(base.y, uFrontY);
+    // on a sheet the smoke rises off the burning front
+    if (uSheet > 0.5) base.y = uFrontY + base.y * 0.6;
     // rise, slow down, drift; under a ceiling, roll out flat along it
     float y = uRise * (1.0 - pow(1.0 - age, 1.6));
     vec3 p = base + vec3((h1(s * 2.1) - 0.5) * 0.3 * age, y, (h1(s * 3.3) - 0.5) * 0.25 * age + aS.w * 0.1);
@@ -224,7 +326,7 @@ const SMOKE_FRAG = /* glsl */ `
 /** embers: sparks that rise on the draught, wander and wink out (defocus themselves) */
 const EMBER_VERT = /* glsl */ `
   attribute vec4 aE; // birth offset, seed, x along region, speed
-  uniform float uTime, uLevel, uLife, uRise; uniform vec3 uA, uB;
+  uniform float uTime, uLevel, uLife, uRise; uniform vec3 uA, uB; uniform float uSheet, uFrontY;
   uniform float uFocus, uCoC, uPxH; uniform mat4 uBaseView, uBaseProj;
   varying float vA; varying float vSoft; varying float vHeat;
   float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -233,6 +335,7 @@ const EMBER_VERT = /* glsl */ `
     float age = fract(cyc);
     float s = aE.y + floor(cyc) * 5.17;
     vec3 base = mix(uA, uB, fract(aE.z + h1(s) * 0.7));
+    if (uSheet > 0.5) base.y = uFrontY + base.y * 0.5;
     float rise = uRise * age * (0.5 + aE.w);
     vec3 p = base + vec3(sin(age * 9.0 + s) * 0.06 + (h1(s * 2.0) - 0.5) * 0.4 * age, rise, cos(age * 7.0 + s) * 0.05);
     vec4 mv = uBaseView * modelMatrix * vec4(p, 1.0);
@@ -264,6 +367,8 @@ export class AlFire {
   readonly region: FireRegion;
   readonly light?: THREE.PointLight;
   private flames: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  /** a sheet's continuous fire field */
+  private sheetMesh?: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private smokeMesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private embers: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private levelK: Track = null;
@@ -309,7 +414,7 @@ export class AlFire {
     const sc = o.scale ?? 1;
     // ---- flames
     const sheet = R.kind === 'sheet';
-    const nT = o.tongues ?? Math.max(6, Math.round((sheet ? (len * h) / 0.03 : len / 0.05) * Math.min(1.6, 0.5 + depth * 4)));
+    const nT = o.tongues ?? Math.max(6, Math.round(sheet ? (2.2 * len * Math.max(0.3, (o.band ?? 0.4) * h + Math.min(h * 0.3, 0.7) * 0.5)) / (Math.min(h * 0.3, 0.7) ** 2 * 0.45) : (len / 0.05) * Math.min(1.6, 0.5 + depth * 4)));
     const quad = new THREE.PlaneGeometry(1, 1, 1, 1);
     quad.translate(0, 0.5, 0);
     const fg = new THREE.InstancedBufferGeometry();
@@ -318,17 +423,32 @@ export class AlFire {
     fg.setAttribute('uv', quad.attributes.uv);
     const base = new Float32Array(nT * 3);
     const P = new Float32Array(nT * 4);
-    const tongueH = sheet ? Math.min(h * 0.35, 0.6) : h;
+    const tongueH = sheet ? Math.min(h * 0.3, 0.7) : h;
+    // a sheet's band: how deep below the front its tongues reach (the whole burning breadth of the cloth)
+    const band = sheet ? (o.band ?? 0.4) * h : 0;
     for (let i = 0; i < nT; i++) {
       const s = this.seed * 13.7 + i * 1.618;
+      const big = hash(s * 5.7);
+      if (sheet) {
+        // most tongues sit in the band, thickest at the front; one in eight is a stray licking above it
+        const stray = i % 12 === 11;
+        const u = (Math.floor(i * 0.618 * nT) % nT + 0.5 + (hash(s) - 0.5) * 0.9) / nT;
+        const x = a.x + (b.x - a.x) * Math.min(1, Math.max(0, (i + 0.5 + (hash(s) - 0.5) * 2.2) / nT));
+        const depthF = stray ? -0.08 - hash(s * 2.3) * 0.25 : Math.pow(hash(s * 2.3), 1.6);
+        const z = (hash(s * 3.1) - 0.5) * depth;
+        base.set([x, depthF, z], i * 3);
+        void u;
+        const wT = tongueH * (stray ? 0.16 + 0.1 * big : 0.32 + 0.2 * big);
+        const hT = tongueH * (stray ? 0.3 + 0.25 * big : (0.8 + 0.7 * big) * (1 - 0.4 * depthF));
+        P.set([wT, hT, s % 97, hash(s * 7.9) * 6.283], i * 4);
+        continue;
+      }
       const u = (i + 0.5 + (hash(s) - 0.5) * 0.8) / nT;
       const p = a.clone().lerp(b, Math.min(1, Math.max(0, u)));
-      if (sheet) p.y = hash(s * 2.3) * h * 0.95;
       p.z += (hash(s * 3.1) - 0.5) * depth;
       base.set([p.x, p.y, p.z], i * 3);
       // big central tongues and small licking ones
-      const big = hash(s * 5.7);
-      const wT = (sheet ? 0.1 : Math.max(0.05, Math.min(0.24, len / nT * 2.6))) * (0.6 + 0.8 * big);
+      const wT = Math.max(0.05, Math.min(0.24, (len / nT) * 2.6)) * (0.6 + 0.8 * big);
       const hT = tongueH * (0.45 + 0.75 * big);
       P.set([wT, hT, s % 97, hash(s * 7.9) * 6.283], i * 4);
     }
@@ -337,16 +457,20 @@ export class AlFire {
     fg.instanceCount = nT;
     // tongues overlap along the region: normalise so a blaze isn't a blown-out sheet
     let wSum = 0;
-    for (let i = 0; i < nT; i++) wSum += P[i * 4];
-    const overlap = Math.max(1, sheet ? wSum / Math.max(0.05, len) / Math.max(1, h / tongueH) : wSum / Math.max(0.05, len));
+    let aSum = 0;
+    for (let i = 0; i < nT; i++) {
+      wSum += P[i * 4];
+      aSum += P[i * 4] * P[i * 4 + 1] * 0.55;
+    }
+    const overlap = Math.max(1, sheet ? aSum / Math.max(0.05, len * (band + tongueH * 0.6)) : wSum / Math.max(0.05, len));
     const dye = new THREE.Color(AL.flame);
     this.flames = new THREE.Mesh(
       fg,
       new THREE.ShaderMaterial({
         uniforms: {
-          uTime: { value: 0 }, uLevel: { value: 0 }, uFront: { value: 0 }, uSheet: { value: sheet ? 1 : 0 }, uSheetH: { value: h }, uScale: { value: sc },
-          uFilm: { value: film ? 1 : 0 }, uI: { value: (film ? 2.4 : 1.1) / Math.sqrt(overlap) }, uStep: { value: 0 },
-          uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(4) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(2.0) }, uEdge: { value: new THREE.Color('#B8301A').multiplyScalar(1.0) },
+          uTime: { value: 0 }, uLevel: { value: 0 }, uFront: { value: 0 }, uSheet: { value: sheet ? 1 : 0 }, uSheetH: { value: h }, uScale: { value: sc }, uBand: { value: band },
+          uFilm: { value: film ? 1 : 0 }, uI: { value: ((film ? 2.4 : 1.2) / Math.pow(overlap, 0.7)) * (o.intensity ?? 1) }, uStep: { value: 0 },
+          uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(2.6) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(1.8) }, uEdge: { value: new THREE.Color('#B8301A').multiplyScalar(1.0) },
           uDye: { value: dye },
         },
         vertexShader: FLAME_VERT,
@@ -360,6 +484,34 @@ export class AlFire {
     this.flames.frustumCulled = false;
     this.flames.renderOrder = 8;
     this.flames.userData.stencil = 'flame';
+    if (sheet) {
+      // a sheet burns as one continuous field on the cloth; the instanced tongues stay for line and box regions
+      this.flames.visible = false;
+      const top = h + tongueH * sc * 1.6;
+      const pg = new THREE.PlaneGeometry(len, top, 1, 1);
+      pg.translate(0, top / 2, 0);
+      this.sheetMesh = new THREE.Mesh(
+        pg,
+        new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 }, uLevel: { value: 0 }, uFront: { value: 0 }, uH: { value: h }, uBand: { value: band }, uTongue: { value: tongueH * sc },
+            uW: { value: len }, uTop: { value: top }, uFilm: { value: film ? 1 : 0 }, uI: { value: (film ? 1.6 : 1.0) * (o.intensity ?? 1) }, uStep: { value: 0 },
+            uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(3.2) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(2.0) }, uEdge: { value: new THREE.Color('#A8281A').multiplyScalar(1.1) },
+            uDye: { value: dye },
+          },
+          vertexShader: SHEET_VERT,
+          fragmentShader: SHEET_FRAG,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        }),
+      );
+      this.sheetMesh.position.set((a.x + b.x) / 2, 0, (R as { d?: number }).d ? ((R as { d?: number }).d as number) * 0.5 : 0.02);
+      this.sheetMesh.renderOrder = 8;
+      this.sheetMesh.frustumCulled = false;
+      this.sheetMesh.userData.stencil = 'flame';
+    }
     // ---- smoke
     const nS = o.puffs ?? Math.max(16, Math.round(40 * Math.max(0.5, len + h)));
     const sg = new THREE.InstancedBufferGeometry();
@@ -381,7 +533,7 @@ export class AlFire {
           uA: { value: a.clone().setY(a.y + tongueH * 0.6) }, uB: { value: b.clone().setY(b.y + tongueH * 0.6) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uGlow: { value: 0 },
           uSmoke: { value: new THREE.Color(film ? '#4A4844' : AL.smoke) },
-          uLit: { value: film ? new THREE.Color('#D8D4CC') : new THREE.Color(AL.flame).multiplyScalar(1.6) },
+          uLit: { value: film ? new THREE.Color('#7A7670') : new THREE.Color(AL.flame).multiplyScalar(1.3) },
         },
         vertexShader: SMOKE_VERT,
         fragmentShader: SMOKE_FRAG,
@@ -406,7 +558,7 @@ export class AlFire {
         uniforms: {
           ...cin.lensUniforms,
           uTime: { value: 0 }, uLevel: { value: 0 }, uLife: { value: 2.4 }, uRise: { value: Math.max(0.8, h * 3.5) },
-          uA: { value: a.clone().setY(a.y + tongueH * 0.3) }, uB: { value: b.clone().setY(b.y + tongueH * 0.3) },
+          uA: { value: a.clone().setY(a.y + tongueH * 0.3) }, uB: { value: b.clone().setY(b.y + tongueH * 0.3) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uFilm: { value: film ? 1 : 0 }, uDye: { value: dye },
         },
         vertexShader: EMBER_VERT,
@@ -419,6 +571,7 @@ export class AlFire {
     this.embers.frustumCulled = false;
     this.embers.renderOrder = 9;
     this.group.add(this.smokeMesh, this.flames, this.embers);
+    if (this.sheetMesh) this.group.add(this.sheetMesh);
     // ---- the light it throws
     this.power = o.lightPower ?? (film ? 1.2 : 3);
     if (o.light !== false) {
@@ -464,10 +617,18 @@ export class AlFire {
   }
 
   /** char a Standard/Physical material where the fire has passed (see the header) */
-  scorch(mat: THREE.MeshStandardMaterial, o: { holes?: boolean; edge?: number } = {}) {
+  scorch(mat: THREE.MeshStandardMaterial, o: { holes?: boolean; edge?: number; spread?: number; blister?: number; glow?: number; holeDepth?: number } = {}) {
     const U = this.scorchU;
     const holes = !!o.holes;
     const edge = o.edge ?? 0.05;
+    /** (sheet) how far past the sheet's sides the char reaches (m) */
+    const spread = o.spread ?? 0.25;
+    /** the band ahead of the front where the surface blisters (m; 0 = none) */
+    const blister = o.blister ?? 0;
+    /** how far behind the front the cloth has burnt through (m; holes only) */
+    const holeDepth = o.holeDepth ?? edge * 1.2;
+    /** the band behind the front where the burnt cloth still glows with embers (m; 0 = none) */
+    const glow = o.glow ?? 0;
     const H = this.ext.h;
     const sheet = this.region.kind === 'sheet';
     // every fire's names are its own, so several fires can scorch one material
@@ -495,24 +656,33 @@ export class AlFire {
             vec3 P = vFireP${n};
             // the burn front: how high the fire has climbed here (ragged), and how far behind it this point is
             float fn = vnoise(vec3(P.x * 9.0, P.y * 3.0, 1.7)) * 0.6 + vnoise(vec3(P.x * 31.0, P.y * 11.0, 4.1)) * 0.4;
-            float frontY = ${sheet ? `uFront${n} * ${f(H)}` : `uFireLevel${n} * ${f(H)} * 1.2`} + (fn - 0.5) * ${f(H * 0.18)};
+            float frontY = ${sheet ? `uFront${n} * ${f(H)} + ${RAG('P.x', `uFireTime${n}`, f(H))} + (fn - 0.5) * ${f(H * 0.03)}` : `uFireLevel${n} * ${f(H)} * 1.2 + (fn - 0.5) * ${f(H * 0.18)}`};
             float behind = frontY - P.y;
             // off a sheet, only what stands near the fire's base line chars (the wall over the sill, not the room)
             vec2 sa = vec2(${f(this.ext.a.x)}, ${f(this.ext.a.z)}), sb = vec2(${f(this.ext.b.x)}, ${f(this.ext.b.z)});
             vec2 sp = P.xz - sa; vec2 sd = sb - sa;
             float sdist = length(sp - sd * clamp(dot(sp, sd) / max(dot(sd, sd), 1e-6), 0.0, 1.0));
-            float near = ${sheet ? `1.0 - step(${f(this.ext.w / 2 + 0.02)}, abs(P.x)) * 0.0` : `1.0 - smoothstep(${f(H * 0.15)}, ${f(H * 0.8)}, sdist + (fn - 0.5) * ${f(H * 0.3)})`};
+            // a sheet chars its own breadth and a little round it (the char spreads past the cloth onto the wall)
+            float near = ${sheet ? `1.0 - smoothstep(${f(this.ext.w / 2)}, ${f(this.ext.w / 2 + spread)}, abs(P.x) + (fn - 0.5) * ${f(spread * 0.6)})` : `1.0 - smoothstep(${f(H * 0.15)}, ${f(H * 0.8)}, sdist + (fn - 0.5) * ${f(H * 0.3)})`};
             near *= step(-0.02, P.y + 0.02) * step(0.0005, uFireLevel${n} + uFront${n});
             float burnt = smoothstep(0.0, ${f(edge)}, behind) * near;
             float glowEdge = (1.0 - smoothstep(0.0, ${f(edge * 0.7)}, abs(behind))) * near * step(0.001, uFireLevel${n});
-            ${holes ? `if (behind > ${f(edge * 1.2)} + (fn - 0.5) * ${f(edge * 0.8)} && near > 0.5) discard;` : ''}
+            ${holes ? `if (behind > ${f(holeDepth)} + (fn - 0.5) * ${f(Math.max(edge * 0.8, holeDepth * 0.5))} && near > 0.5) discard;` : ''}
             diffuseColor.rgb *= mix(1.0, 0.08, burnt);
+            ${blister > 0 ? `// blisters ahead of the char: the paper bubbles and browns in spots
+            float bl = smoothstep(0.0, -${f(blister)}, behind) * (1.0 - smoothstep(-${f(blister)}, -${f(blister * 2.5)}, behind));
+            float spots = smoothstep(0.55, 0.8, vnoise(vec3(P.x * 60.0, P.y * 60.0, 3.3)));
+            diffuseColor.rgb *= 1.0 - bl * near * step(0.001, uFireLevel${n}) * (0.25 + 0.55 * spots);` : ''}
             fireEdgeGlow${n} = vec3(${this.mode === 'film' ? '1.6, 1.5, 1.4' : '3.0, 1.1, 0.25'}) * glowEdge * (0.7 + 0.3 * sin(uFireTime${n} * 13.0 + P.x * 40.0));
+            ${glow > 0 ? `// the burnt cloth behind the front: embers that glow and wink in the char
+            float gb = smoothstep(0.0, ${f(edge)}, behind) * (1.0 - smoothstep(${f(glow * 0.4)}, ${f(glow)}, behind)) * near;
+            float em = smoothstep(0.5, 0.85, vnoise(vec3(P.x * 38.0, P.y * 38.0 + uFireTime${n} * 0.6, uFireTime${n} * 0.8)));
+            fireEdgeGlow${n} += vec3(${this.mode === 'film' ? '1.2, 1.1, 1.0' : '2.4, 0.7, 0.12'}) * gb * (0.25 + 0.75 * em) * step(0.001, uFireLevel${n});` : ''}
           }`,
         )
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += fireEdgeGlow${n};`);
     };
-    mat.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|al-fire-scorch-${n}-${holes}-${edge}-${sheet}-${this.mode}-${H}`;
+    mat.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|al-fire-scorch-${n}-${holes}-${holeDepth}-${edge}-${spread}-${blister}-${glow}-${sheet}-${this.mode}-${H}`;
     mat.needsUpdate = true;
     return this;
   }
@@ -524,8 +694,17 @@ export class AlFire {
     fm.uTime.value = t;
     fm.uLevel.value = lv;
     fm.uFront.value = this.frontAt(t);
+    fm.uSheet.value = this.region.kind === 'sheet' ? 1 : 0;
     fm.uStep.value = Math.floor(t * 18);
-    this.flames.visible = lv > 0.002;
+    this.flames.visible = lv > 0.002 && !this.sheetMesh;
+    if (this.sheetMesh) {
+      const u = this.sheetMesh.material.uniforms;
+      u.uTime.value = t;
+      u.uLevel.value = lv;
+      u.uFront.value = this.frontAt(t);
+      u.uStep.value = Math.floor(t * 18);
+      this.sheetMesh.visible = lv > 0.002;
+    }
     const sm = this.smokeMesh.material.uniforms;
     const sd = this.smokeAt(t);
     sm.uTime.value = t;
@@ -536,6 +715,7 @@ export class AlFire {
     const em = this.embers.material.uniforms;
     em.uTime.value = t;
     em.uLevel.value = Math.min(1, lv * 1.2);
+    em.uFrontY.value = this.frontAt(t) * this.ext.h;
     this.embers.visible = lv > 0.05;
     if (this.light) this.light.intensity = this.power * lv * fl;
     // scorch uniforms: the fire's frame (world → local) and the front

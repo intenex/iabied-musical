@@ -1,16 +1,303 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
+import { SHARED, B_CH2 } from '../copy.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
+import { minJerk, hold, curve } from '../../../kit/motion.ts';
+import { AlFire } from '../../../heroes/al-fire.ts';
+import { chorusTimes, type ChorusTimes } from './b-time.ts';
+import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
+import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-16.md). */
+/**
+ * CH2 (86.87 → 116.35; builder B): the parlour again, later in the fire: the lace curtains alight behind him,
+ * the wallpaper blistering round the window, smoke rolling along the ceiling, the rose tint creeping in. The
+ * red needle climbs to ALARMING. No frame repeats ch1. Shots (chosen from sub.frameT):
+ *   low      86.87 → (no, no)    "I don't want to be alarmist": a low angle past the barometer (foreground), him
+ *                                beyond, the lace burning at his back, smoke along the ceiling
+ *   no1      89.66 → 90.79       "(no, no)": the quartet seen through drifting smoke
+ *   knob     90.79 → 93.21       "Wouldn't want to make a scene": high over the barometer: the black hand had
+ *                                crept up in the heat; he turns ALARM and it settles back on TEENY on "scene"
+ *   no2      93.21 → 94.14       "(no, no)": the quartet through thicker smoke, lower and closer
+ *   silo     94.14 → 98.18       "Just a teeny chance the AI kills us, dears": the wide frontal, his calm
+ *                                silhouette against the burning window; the fire flares on "kills"
+ *   slides   98.18 → 103.60      the sober slides: "Say ten percent" (FOR SCALE: a rocket that carries people
+ *                                blows up about 1 time in 100), pushed on to WOULD YOU BOARD ONE AT 10 IN 100? (ten
+ *                                rockets, one a starburst) as "between" lands, held into "I don't want…"
+ *   no3      103.60 → 105.16     "(no, no)": the quartet through the thickest smoke, from the right and low
+ *   gauge    105.16 → 108.26     "Wouldn't want to sound absurd": the barometer from below, firelight in its glass;
+ *                                the red needle climbs to ALARMING on "absurd"
+ *   whisper  108.26 → 113.14     "So I'll whisper that the house is on fire": his close-up, the megaphone turned
+ *                                round on "whisper"; the camera pulls back as the fire climbs the curtains and
+ *                                catches the pelmet on "fire"
+ *   calm     113.14 → 116.35     "In the calmest little words": the tiny card again, and the camera pushes into its
+ *                                tiny type to find, tinier still, his apology (B_CH2.calmFoot); the cue dot before REEL 3
+ * Words: copy.ts › B_CH2 and SHARED (estimates.scale/board, calm). Hits: b-time.ts (keyed to words).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the dye bath: amber, crossing to rose as the fire grows (tintMix from → to over the chorus) */
+const ROSE_FROM = 0.25;
+const ROSE_TO = 0.75;
+const TINT_SLIDE = 0.35;
+/** the hands at the top of ch2: the red where ch1 left it (WORRYING), the black crept up in the heat */
+const RED_START = 0.5;
+const BLACK_CREPT = 0.42;
+/** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
+const REACH_LEAD = 0.55;
+const REACH_HOLD = 0.5;
+/** the red needle's climb to ALARMING (s before / after "absurd") */
+const CLIMB_LEAD = 1.0;
+const CLIMB_LAND = 0.3;
+/** the lace fire: level and front (0..1 up the curtains) at the top, at the flare on "kills", at "fire" */
+const LACE_LEVEL = [0.45, 0.8, 1.15];
+const LACE_FRONT = [0.3, 0.45, 0.72];
+/** the megaphone: at his chest (0 hip … 1 lips) */
+const MEGA_REST = 0.3;
+/** the quartet's spacing; the lantern's gain; the slide fill (16:9) and carrier push (s) */
+const QUARTET_SPREAD = 0.3;
+const GAIN = 1.0;
+const SLIDE_FILL = 0.84;
+const PUSH = 0.32;
+/** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle) */
+const CALM_ZOOM = 7.5;
+
+let K: Chorus;
+let T: ChorusTimes;
+let haze: AlFire;
+type ShotId = 'low' | 'no1' | 'knob' | 'no2' | 'silo' | 'slides' | 'no3' | 'gauge' | 'whisper' | 'calm';
+let SHOTS: { id: ShotId; t0: number; t1: number }[] = [];
+const shotAt = (ft: number) => SHOTS.find((s) => ft < s.t1) ?? SHOTS[SHOTS.length - 1];
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D8322A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    T = chorusTimes(ctx, 'ch2');
+    K = await buildChorus(ctx, T, 'ch2');
+    const tRocket = T.say - 0.12;
+    const tBoard = T.between + 0.15;
+    SHOTS = [
+      { id: 'low', t0: 86.0, t1: T.no1 - 0.12 },
+      { id: 'no1', t0: T.no1 - 0.12, t1: T.wouldnt + 0.15 },
+      { id: 'knob', t0: T.wouldnt + 0.15, t1: T.no2 - 0.15 },
+      { id: 'no2', t0: T.no2 - 0.15, t1: T.just - 0.1 },
+      { id: 'silo', t0: T.just - 0.1, t1: tRocket },
+      { id: 'slides', t0: tRocket, t1: T.alarmist2End + 0.02 },
+      { id: 'no3', t0: T.alarmist2End + 0.02, t1: T.wouldnt2 + 0.1 },
+      { id: 'gauge', t0: T.wouldnt2 + 0.1, t1: T.so - 0.4 },
+      { id: 'whisper', t0: T.so - 0.4, t1: T.in - 0.12 },
+      { id: 'calm', t0: T.in - 0.12, t1: T.reelChange + 5 },
+    ];
+    void tBoard;
+    // ---- THE GAUGE: red at WORRYING (ch1), the black crept up in the heat; ALARM down to TEENY; red to ALARMING
+    const g = K.P.gauge;
+    g.set('red', -1, RED_START).set('black', -1, BLACK_CREPT);
+    g.knob(T.make - 0.1, T.scene + 0.05, 'TEENY', { lag: 0.06, over: 0.04 });
+    g.ease('red', T.absurd - CLIMB_LEAD, T.absurd + CLIMB_LAND, 'ALARMING', { over: 0.03, settle: 0.5 });
+    g.tremble('red', -1, 999, 0.006);
+    // ---- THE FIRE: the lace alight and climbing; a flare on "kills"; the pelmet on "fire"
+    K.P.lace.level([
+      { t: 86, v: LACE_LEVEL[0] },
+      { t: T.kills - 0.1, v: LACE_LEVEL[0] * 1.15 },
+      { t: T.kills + 0.15, v: LACE_LEVEL[1], d: 0 },
+      { t: T.kills + 1.4, v: LACE_LEVEL[1] * 0.85 },
+      { t: T.fire - 0.1, v: LACE_LEVEL[1] },
+      { t: T.fire + 0.25, v: LACE_LEVEL[2], d: 0 },
+      { t: T.wordsEnd + 1, v: LACE_LEVEL[2] },
+    ]);
+    K.P.lace.front([
+      { t: 86, v: LACE_FRONT[0] },
+      { t: T.kills + 0.3, v: LACE_FRONT[1] },
+      { t: T.fire + 0.4, v: LACE_FRONT[2] },
+      { t: T.wordsEnd + 1, v: 1 },
+    ]);
+    K.P.lace.smoke([{ t: 86, v: 0.75 }, { t: T.fire, v: 1 }]);
+    K.P.sill.level([{ t: 86, v: 0.55 }, { t: T.fire, v: 0.75 }]);
+    K.P.sill.smoke([{ t: 86, v: 0.5 }]);
+    // ---- the haze drifting in front of the archway (the quartet sings through it)
+    haze = AlFire.create(ctx.cin, { mode: 'film', region: { kind: 'box', w: 1.6, d: 0.7, h: 0.2 }, ceiling: 0.45, light: false, puffs: 46, embers: 0, seed: 31 });
+    haze.group.position.set(ARCH.x + 0.1, 1.15, ROOM.wallZ + 0.55);
+    haze.level([{ t: 0, v: 0 }]);
+    haze.smoke([{ t: 86, v: 0.45 }, { t: T.no2, v: 0.6 }, { t: T.no3, v: 0.8 }]);
+    ctx.group.add(haze.group);
   },
-  lyrics: () => ({ ...REEL }),
+
+  prepare(ctx) {
+    K.card.set(ctx.cin, SHARED.calm, B_CH2.calmFoot);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const cin = ctx.cin;
+    const t = sub.t;
+    const shot = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color(0x050404);
+    K.P.update(t);
+    haze.update(t);
+    K.card.mesh.visible = false;
+    // ---- the room's light: the arc key a little lower as the fire takes over; the fire rims him
+    const glow = K.P.lace.glowAt(t);
+    const L = K.P.lights;
+    L.key.intensity = shot.id === 'silo' ? 18 : 55;
+    L.back.intensity = 14 + 12 * glow;
+    // ---- the crooner: the same calm performance (he never turns round)
+    const g = K.P.gauge;
+    const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - 0.35, T.sceneEnd + REACH_HOLD);
+    const grip = g.knobGrip(t);
+    const ka = g.knobAngle(t);
+    const fing = V(0.15, -0.25, -1).normalize();
+    const palm = V(Math.cos(ka), Math.sin(-ka), 0.2).normalize().multiplyScalar(-1);
+    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', grip.pos, fing, palm) : undefined;
+    const megaRev = hold(t, T.whisper - 0.45, T.whisper, T.fireEnd + 0.3, T.fireEnd + 0.8);
+    const mega = Math.max(MEGA_REST, megaRev, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
+    K.crooner.update(t, {
+      pos: CROONER,
+      yaw: 0,
+      arms: armsFor(t),
+      ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
+      mega,
+      megaRev,
+      sway: Math.sin(t * Math.PI * 2 * (132.9 / 60 / 2)) * 0.025,
+      nod: 0.04 + Math.sin(t * Math.PI * 2 * (132.9 / 60)) * 0.015,
+      twist: reach * 0.18,
+    });
+    const pop = K.quartet.popAt(t, [
+      [T.no1 - 0.25, T.no1End + 0.1],
+      [T.no2 - 0.25, T.no2End + 0.1],
+      [T.no3 - 0.25, T.no3End + 0.1],
+    ]);
+    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2) });
+    for (const s of Object.values(K.slides)) s.projected.visible = false;
+    // ---- the shot
+    const rose = ROSE_FROM + (ROSE_TO - ROSE_FROM) * smooth(seg(t, 86.9, T.wordsEnd));
+    let tintAmt = 0.85;
+    let tintTo: 'rose' | undefined = 'rose';
+    let tintMix = rose;
+    let halation: number | undefined;
+    switch (shot.id) {
+      case 'low': {
+        // low, past the barometer in the foreground, up at him; the burning lace at his back
+        const u = minJerk(seg(t, shot.t0, shot.t1));
+        const p = cin.portrait ? V(0.85, 0.95, -0.55 + 0.05 * u) : V(1.05, 0.9, -0.5 + 0.08 * u);
+        const tg = cin.portrait ? V(0.1, 1.62, -1.25) : V(-0.05, 1.62, -1.3);
+        cin.shot(p, tg, { fov: cin.portrait ? 54 : 44, aperture: 0.01, focus: p.distanceTo(V(CROONER.x, 1.5, CROONER.z)) });
+        break;
+      }
+      case 'no1':
+      case 'no2':
+      case 'no3': {
+        const k = shot.id === 'no1' ? 0 : shot.id === 'no2' ? 1 : 2;
+        const c = V(ARCH.x, 1.45, ROOM.wallZ - 0.3);
+        const p = [V(ARCH.x + 0.55, 1.55, ROOM.wallZ + 2.2), V(ARCH.x - 0.1, 1.2, ROOM.wallZ + 1.45), V(ARCH.x + 0.9, 1.1, ROOM.wallZ + 1.9)][k];
+        if (cin.portrait) p.z += 0.5;
+        p.x += [-0.06, 0.05, -0.05][k] * seg(t, shot.t0, shot.t1);
+        cin.shot(p, c, { fov: cin.portrait ? 46 : 36, aperture: 0.01 });
+        break;
+      }
+      case 'knob': {
+        // high over the barometer: the hand turning ALARM, the hands of the dial below it
+        const u = minJerk(seg(t, shot.t0, shot.t1));
+        const dial = BAROMETER.clone().add(V(0, -0.05, 0.08));
+        const p = dial.clone().add(cin.portrait ? V(0.1, 0.5, 0.95 - 0.05 * u) : V(0.32, 0.55, 0.8 - 0.06 * u));
+        const tg = dial.clone().add(V(-0.12, -0.02, 0));
+        cin.shot(p, tg, { fov: cin.portrait ? 50 : 38, aperture: 0.005, focus: p.distanceTo(dial) });
+        break;
+      }
+      case 'silo': {
+        // wide and low, square on: his calm silhouette against the burning window
+        const u = minJerk(seg(t, shot.t0, shot.t1));
+        const p = cin.portrait ? V(CROONER.x - 0.15, 1.15, 1.9 - 0.25 * u) : V(CROONER.x - 0.3, 1.1, 2.3 - 0.3 * u);
+        const tg = V(WINDOW.x * 0.45 + CROONER.x * 0.55, 1.62, ROOM.wallZ);
+        cin.shot(p, tg, { fov: cin.portrait ? 50 : 40, aperture: 0.012, focus: p.distanceTo(V(CROONER.x, 1.5, CROONER.z)) });
+        break;
+      }
+      case 'slides': {
+        tintTo = undefined;
+        tintAmt = TINT_SLIDE;
+        tintMix = 0;
+        halation = 0.25;
+        const S = K.slides;
+        const tBoard = T.between + 0.15;
+        if (t < tBoard) {
+          S.rocket.projected.visible = true;
+          S.rocket.project({ gain: GAIN, push: seg(t, tBoard - PUSH, tBoard), next: S.board, flicker: 0.025 });
+        } else {
+          S.board.projected.visible = true;
+          S.board.project({ gain: GAIN, push: 0, next: null, flicker: 0.025 });
+        }
+        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: cin.portrait ? 0.94 : SLIDE_FILL });
+        break;
+      }
+      case 'gauge': {
+        // from below and to the left: firelight in the glass; a slow push as the red climbs
+        const u = minJerk(seg(t, shot.t0, shot.t1));
+        const dial = BAROMETER.clone().add(V(0, 0.06, 0.08));
+        const d = 0.62 - 0.14 * u;
+        const p = dial.clone().add(cin.portrait ? V(-0.1, -0.16, d * 1.3) : V(-0.2, -0.14, d));
+        cin.shot(p, dial.clone().add(V(0.0, -0.02, 0)), { fov: cin.portrait ? 42 : 34, aperture: 0.003 });
+        break;
+      }
+      case 'whisper': {
+        // his close-up, the fire behind; on "house" the camera pulls back and up as it climbs the curtains
+        const u = curve(t, [
+          { t: shot.t0, v: 0 },
+          { t: T.house - 0.2, v: 0.04 },
+          { t: T.fire + 0.6, v: 1, d: 0 },
+        ]);
+        const head = V(CROONER.x, 1.6, CROONER.z);
+        const p0 = head.clone().add(cin.portrait ? V(-0.1, 0.0, 1.1) : V(-0.2, 0.0, 1.15));
+        const p1 = cin.portrait ? V(CROONER.x - 0.3, 1.75, 2.2) : V(CROONER.x - 0.45, 1.8, 2.5);
+        const p = p0.clone().lerp(p1, u);
+        const tg = head.clone().add(V(-0.1, -0.05, 0)).lerp(V(WINDOW.x * 0.5 + CROONER.x * 0.5, 1.75, ROOM.wallZ), smooth(u));
+        cin.shot(p, tg, { fov: cin.portrait ? 44 : 34, aperture: 0.014, focus: p.distanceTo(head) });
+        break;
+      }
+      case 'calm': {
+        tintAmt = 0.5;
+        tintMix = rose;
+        K.card.mesh.visible = true;
+        // push into the tiny type until the apology under it fills the middle of the frame
+        const z = 1 + (CALM_ZOOM - 1) * Math.pow(smooth(seg(t, T.calmest, T.words + 0.1)), 1.6);
+        K.card.shoot(cin, { zoom: z, cx: 0.5, cy: 0.5 + 0.036 * smooth(seg(z, 1.5, CALM_ZOOM)) });
+        break;
+      }
+    }
+    K.film.look(cin, sub, {
+      tint: 'amber',
+      tintAmt,
+      tintTo,
+      tintMix,
+      cut: shot.t0,
+      cueAt: T.reelChange,
+      halation,
+    });
+  },
+
+  hud() {},
+
+  lyrics(ctx, t) {
+    const s = shotAt(t);
+    const P = ctx.cin.portrait;
+    switch (s?.id) {
+      case 'knob':
+        return { ...REEL, place: 0.88, x: P ? 0.5 : 0.42 };
+      case 'slides':
+        return { ...REEL, place: P ? 0.82 : 0.9 };
+      case 'calm':
+        return { ...REEL, place: 0.82 };
+      default:
+        return { ...REEL, place: 0.86 };
+    }
+  },
 };
+
+/** his arms through ch2, keyed to words */
+function armsFor(t: number) {
+  if (t < T.wouldnt) return t < T.i1 ? { rest: 1 } : { sing: 0.8, rest: 0.2 };
+  if (t < T.sceneEnd + 0.4) return { rest: 1 };
+  if (t < T.say) return { sing: 0.6, heart: 0.2, rest: 0.2 };
+  if (t < T.so) return { heart: 0.6, rest: 0.4 };
+  return { sing: 0.6, rest: 0.4 };
+}
+
 export default section;
