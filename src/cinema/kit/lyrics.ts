@@ -24,11 +24,13 @@ import { withoutTextAudit } from './fit.ts';
 
 /**
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
- * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
+ * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES);
+ * 'intertitle' = cream words on a silent film's black art-deco title card (No. 16's crooner, spoken);
+ * 'singalong' = cream words on a glass lantern slide with the bouncing ball (No. 16's crooner, sung)
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
-  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print';
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman';
 
 export interface LyricLook {
@@ -111,6 +113,11 @@ const PAL: Record<LyricTheme, Palette> = {
   bandGold: { hot: '#E2BC52', deep: 'rgba(60,40,10,0.16)', lit: '#7E5A10', dim: 'rgba(126,90,16,0.34)', accent: '#B8901E', glow: '#E2BC52', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#7E5A10' },
   // the book's own letterpress on a pasted slip of laid paper (No. 15's storyteller), rubric red at the sweep
   print: { hot: '#A62A16', deep: 'rgba(30,26,22,0.12)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#A62A16', glow: '#6B5A44', scrim: 'rgba(239,228,200,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  // a 1920s picture palace (No. 16): light on a black card, printed on film: no fringes, no bloom.
+  // The spoken crooner: cream on a black art-deco intertitle card, the sweep a warm white
+  intertitle: { hot: '#FFF7E6', deep: 'rgba(0,0,0,0.30)', lit: '#EDE3C8', dim: 'rgba(237,227,200,0.30)', accent: '#E9DFC4', glow: '#EDE3C8', scrim: 'rgba(20,16,13,1)', fringeA: '#EDE3C8', fringeB: '#EDE3C8' },
+  // the sung crooner: cream on a glass lantern slide (the sing-along), the bouncing ball tinted lemon at its rim
+  singalong: { hot: '#FFF8EA', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6CF', dim: 'rgba(239,230,207,0.30)', accent: '#F1E4B8', glow: '#EAD27A', scrim: 'rgba(11,10,9,1)', fringeA: '#EFE6CF', fringeB: '#EFE6CF' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -211,9 +218,10 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     cur.width = x + ww;
   });
   if (cur.words.length) rows.push(cur);
-  const lh = size * (fontKey === 'display' ? 1.02 : 1.18);
-  rows.forEach((r, j) => (r.y = j * lh));
   const theme = look.theme ?? defaultTheme(line);
+  // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
+  const lh = size * (fontKey === 'display' ? 1.02 : theme === 'singalong' ? 1.5 : 1.18);
+  rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet };
 }
 
@@ -329,7 +337,13 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
-    if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
+    // No. 16's cards sit centred on the words in either placement: the 'high' box above runs low by
+    // size - 30, and the low one counts the backing echo above the lead though it's drawn below it
+    const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
+    const cyCard = look.place === 'high' ? cy - (size0 - 30) : cy + backH;
+    if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t);
+    else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
+    else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
     else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
@@ -352,6 +366,122 @@ const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === 
 
 const inky = (p: Palette) =>
   p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
+
+/**
+ * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
+ * composited like ink (no additive fringes, no drop shadow, nothing in the
+ * bloom overlay) but light-on-dark: the words, the sweep and the cursor are
+ * cream and warm white on the hud alone
+ */
+const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong;
+
+/** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
+const ihash = (n: number) => {
+  let x = n | 0;
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+};
+
+/** a deterministic tile of film-grain specks, built once (the same in every worker) */
+let grainTile: HTMLCanvasElement | null = null;
+const GRAIN_N = 128;
+function grainCanvas() {
+  if (grainTile) return grainTile;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = GRAIN_N;
+  const g = cv.getContext('2d')!;
+  const img = g.createImageData(GRAIN_N, GRAIN_N);
+  for (let i = 0; i < GRAIN_N * GRAIN_N; i++) {
+    const v = ihash(i * 2654435761 + 977);
+    // a low mottle of silver, and now and then a brighter speck
+    const a = v * v * v * 0.08 + (ihash(i * 40503 + 13) > 0.996 ? 0.22 : 0);
+    img.data[i * 4] = 255;
+    img.data[i * 4 + 1] = 242;
+    img.data[i * 4 + 2] = 218;
+    img.data[i * 4 + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  grainTile = cv;
+  return cv;
+}
+
+/** the grain over a card: it changes every film frame (24 a second), like the print's own grain */
+function filmTooth(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, t: number, a: number) {
+  const pat = c.createPattern(grainCanvas(), 'repeat');
+  if (!pat) return;
+  const f = Math.floor(t * 24);
+  // scaled up a little so the smoothing clumps the specks like silver grain
+  pat.setTransform(new DOMMatrix().translate(Math.floor(ihash(f * 7919 + 1) * GRAIN_N), Math.floor(ihash(f * 104729 + 3) * GRAIN_N)).scale(1.6));
+  c.save();
+  c.globalAlpha *= a;
+  c.fillStyle = pat;
+  c.fillRect(x0, y0, w, h);
+  c.restore();
+}
+
+/** a rectangle path with stepped (ziggurat) corners: two steps of n/2 cut into each corner */
+function steppedRect(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, n: number) {
+  const s = n / 2;
+  c.beginPath();
+  c.moveTo(x0 + n, y0);
+  c.lineTo(x1 - n, y0);
+  c.lineTo(x1 - n, y0 + s);
+  c.lineTo(x1 - s, y0 + s);
+  c.lineTo(x1 - s, y0 + n);
+  c.lineTo(x1, y0 + n);
+  c.lineTo(x1, y1 - n);
+  c.lineTo(x1 - s, y1 - n);
+  c.lineTo(x1 - s, y1 - s);
+  c.lineTo(x1 - n, y1 - s);
+  c.lineTo(x1 - n, y1);
+  c.lineTo(x0 + n, y1);
+  c.lineTo(x0 + n, y1 - s);
+  c.lineTo(x0 + s, y1 - s);
+  c.lineTo(x0 + s, y1 - n);
+  c.lineTo(x0, y1 - n);
+  c.lineTo(x0, y0 + n);
+  c.lineTo(x0 + s, y0 + n);
+  c.lineTo(x0 + s, y0 + s);
+  c.lineTo(x0 + n, y0 + s);
+  c.closePath();
+}
+
+/**
+ * an art-deco fan (a half sunburst): tapered rays from a hub half-disc out to
+ * radius r, inside a double arc. Pivots on (px, py) and opens down (dir 1) or
+ * up (dir -1).
+ */
+function decoFan(c: CanvasRenderingContext2D, px: number, py: number, r: number, dir: 1 | -1, col: string, k: number) {
+  const base = dir > 0 ? 0 : Math.PI;
+  const N = 9;
+  const r0 = r * 0.36;
+  const hw = (Math.PI / N) * 0.3;
+  const at = (a: number, rr: number): [number, number] => [px + Math.cos(a) * rr, py + Math.sin(a) * rr];
+  c.fillStyle = col;
+  for (let i = 0; i < N; i++) {
+    const am = base + (Math.PI * (i + 0.5)) / N;
+    c.beginPath();
+    c.moveTo(...at(am - hw * 0.3, r0 + 1.5 * k));
+    c.lineTo(...at(am - hw, r));
+    c.arc(px, py, r, am - hw, am + hw);
+    c.lineTo(...at(am + hw * 0.3, r0 + 1.5 * k));
+    c.closePath();
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(px, py, r0, base, base + Math.PI);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = col;
+  c.lineWidth = 1 * k;
+  for (const rr of [r + 2.5 * k, r + 5 * k]) {
+    c.beginPath();
+    c.arc(px, py, rr, base, base + Math.PI);
+    c.stroke();
+  }
+}
 
 /**
  * The printout theme's ground: a torn-off strip of continuous green-bar paper
@@ -602,6 +732,212 @@ function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: num
   c.restore();
 }
 
+/**
+ * The intertitle theme's ground (No. 16's crooner, spoken): a silent film's
+ * dialogue title card. A very slightly warm black card with the projector's hot
+ * spot and a faint film-grain tooth, a cream double keyline inset with stepped
+ * (ziggurat) corners, a small art-deco fan hung from the top rule and standing
+ * on the bottom rule (each breaks the inner rule), and a soft shadow on the
+ * scene. Holds still while the words sweep; only the grain moves.
+ */
+const CARD = {
+  /** the card's margin round the words */
+  padX: 50,
+  padY: 44,
+  /** the keylines' insets from the card's edge, and their corner steps */
+  outer: 9,
+  inner: 14.5,
+  notch: 14,
+  /** the fans' radius */
+  fan: 18,
+  cream: 'rgba(233,223,196,0.92)',
+};
+
+function intertitleCard(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number) {
+  const c = cin.hud;
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * CARD.padX * k;
+  const ph = h + 2 * CARD.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const x1 = x0 + pw;
+  const y1 = y0 + ph;
+  c.save();
+  c.globalAlpha = a;
+  c.shadowColor = 'rgba(0,0,0,0.55)';
+  c.shadowBlur = 30 * k;
+  c.shadowOffsetY = 8 * k;
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, '#110E0B');
+  g.addColorStop(1, '#0A0807');
+  c.fillStyle = g;
+  c.fillRect(x0, y0, pw, ph);
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.beginPath();
+  c.rect(x0, y0, pw, ph);
+  c.clip();
+  // the projector's hot spot: the middle of the card a touch less black
+  c.save();
+  c.translate(cx, cy);
+  c.scale(1, ph / pw);
+  const hs = c.createRadialGradient(0, 0, 0, 0, 0, pw * 0.62);
+  hs.addColorStop(0, 'rgba(255,236,204,0.05)');
+  hs.addColorStop(1, 'rgba(255,236,204,0)');
+  c.fillStyle = hs;
+  c.fillRect(-pw, -pw, pw * 2, pw * 2);
+  c.restore();
+  // the double keyline; the inner rule breaks where the fans sit on it
+  const o = CARD.outer * k;
+  const i = CARD.inner * k;
+  const n = CARD.notch * k;
+  const R = CARD.fan * k;
+  c.strokeStyle = CARD.cream;
+  c.lineWidth = 2.2 * k;
+  steppedRect(c, x0 + o, y0 + o, x1 - o, y1 - o, n);
+  c.stroke();
+  c.save();
+  c.beginPath();
+  c.rect(x0, y0, pw, ph);
+  const gap = R + 8 * k;
+  c.rect(cx - gap, y0, gap * 2, i + 3 * k);
+  c.rect(cx - gap, y1 - i - 3 * k, gap * 2, i + 3 * k);
+  c.clip('evenodd');
+  c.lineWidth = 1 * k;
+  steppedRect(c, x0 + i, y0 + i, x1 - i, y1 - i, n);
+  c.stroke();
+  c.restore();
+  // the fans, centred on the outer rule top and bottom, opening into the card
+  decoFan(c, cx, y0 + o, R, 1, CARD.cream, k);
+  decoFan(c, cx, y1 - o, R, -1, CARD.cream, k);
+  // a dot in each corner's step
+  c.fillStyle = CARD.cream;
+  for (const [px, py] of [[x0 + o + n * 0.5, y0 + o + n * 0.5], [x1 - o - n * 0.5, y0 + o + n * 0.5], [x0 + o + n * 0.5, y1 - o - n * 0.5], [x1 - o - n * 0.5, y1 - o - n * 0.5]]) {
+    c.beginPath();
+    c.arc(px, py, 1.6 * k, 0, Math.PI * 2);
+    c.fill();
+  }
+  filmTooth(c, x0, y0, pw, ph, t, 1);
+  c.restore();
+  c.restore();
+}
+
+/**
+ * The singalong theme's ground (No. 16's crooner, sung): a glass lantern slide
+ * from the 1920s sing-along. A plate of black glass bound in black paper tape,
+ * slightly rounded corners and a soft shadow; a faint sheen across the glass
+ * and a little dust on it; a thin cream keyline with small deco corner arcs,
+ * hand-tinted (the lemon dye strays a hair off the line, as real tints did);
+ * the white thumb-spot on the binding at the lower left (it told the
+ * projectionist which way up the slide goes). It leaves headroom over the
+ * words for the bouncing ball's hops.
+ */
+const SLIDE = {
+  padX: 50,
+  /** headroom over the words for the ball, as a fraction of the type size, plus a margin */
+  headroom: 0.66,
+  padTop: 22,
+  padBottom: 24,
+  /** the binding tape's width, the keyline's inset, the corner radius */
+  tape: 5,
+  keyline: 12,
+  radius: 12,
+  cream: 'rgba(236,226,198,0.82)',
+  dye: 'rgba(234,210,122,0.30)',
+};
+
+function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number) {
+  const c = cin.hud;
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const top = size * SLIDE.headroom + SLIDE.padTop * k;
+  const pw = textW + 2 * SLIDE.padX * k;
+  const ph = h + top + SLIDE.padBottom * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - h / 2 - top;
+  const r = SLIDE.radius * k;
+  const tp = SLIDE.tape * k;
+  const seed = Math.round(pw * 3 + ph * 17);
+  c.save();
+  c.globalAlpha = a;
+  // the bound plate
+  c.shadowColor = 'rgba(0,0,0,0.55)';
+  c.shadowBlur = 26 * k;
+  c.shadowOffsetY = 7 * k;
+  c.beginPath();
+  c.roundRect(x0, y0, pw, ph, r);
+  c.fillStyle = '#1C1914';
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  // the glass inside the binding
+  c.beginPath();
+  c.roundRect(x0 + tp, y0 + tp, pw - 2 * tp, ph - 2 * tp, r - tp * 0.6);
+  const gl = c.createLinearGradient(x0, y0, x0 + pw * 0.4, y0 + ph);
+  gl.addColorStop(0, '#0E0D0C');
+  gl.addColorStop(1, '#070706');
+  c.fillStyle = gl;
+  c.fill();
+  c.save();
+  c.clip();
+  // the sheen: two slanted glints of reflected light near the left end of the glass
+  c.save();
+  c.translate(x0 + Math.min(pw * 0.14, 150 * k), y0 + ph / 2);
+  c.rotate(0.42);
+  for (const [bx0, bw, ba] of [[0, 30, 0.04], [40, 9, 0.035]] as const) {
+    const sh = c.createLinearGradient(bx0 * k, 0, (bx0 + bw) * k, 0);
+    sh.addColorStop(0, 'rgba(255,248,232,0)');
+    sh.addColorStop(0.5, `rgba(255,248,232,${ba})`);
+    sh.addColorStop(1, 'rgba(255,248,232,0)');
+    c.fillStyle = sh;
+    c.fillRect(bx0 * k, -ph, bw * k, ph * 2);
+  }
+  c.restore();
+  // a little dust on the glass, seeded by the slide's size so it holds still
+  const nd = Math.round((pw * ph) / (5200 * k * k));
+  for (let j = 0; j < nd; j++) {
+    c.fillStyle = `rgba(240,232,212,${(0.08 + 0.18 * ihash(seed + j * 3 + 2)).toFixed(3)})`;
+    c.beginPath();
+    c.arc(x0 + ihash(seed + j * 3) * pw, y0 + ihash(seed + j * 3 + 1) * ph, (0.5 + 1.1 * ihash(seed + j * 7)) * k, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+  // the keyline, then its hand-tint a hair off register
+  const ki = SLIDE.keyline * k;
+  const kr = 7 * k;
+  c.strokeStyle = SLIDE.dye;
+  c.lineWidth = 3.4 * k;
+  c.beginPath();
+  c.roundRect(x0 + ki + 0.9 * k, y0 + ki + 0.7 * k, pw - 2 * ki, ph - 2 * ki, kr);
+  c.stroke();
+  c.strokeStyle = SLIDE.cream;
+  c.lineWidth = 1.3 * k;
+  c.beginPath();
+  c.roundRect(x0 + ki, y0 + ki, pw - 2 * ki, ph - 2 * ki, kr);
+  c.stroke();
+  // deco corner arcs: two quarter circles nested in each corner of the keyline
+  c.lineWidth = 1 * k;
+  const corners: [number, number, number][] = [
+    [x0 + ki, y0 + ki, 0],
+    [x0 + pw - ki, y0 + ki, Math.PI / 2],
+    [x0 + pw - ki, y0 + ph - ki, Math.PI],
+    [x0 + ki, y0 + ph - ki, (3 * Math.PI) / 2],
+  ];
+  for (const [px, py, rot] of corners) {
+    for (const rr of [9 * k, 14 * k]) {
+      c.beginPath();
+      c.arc(px, py, rr, rot, rot + Math.PI / 2);
+      c.stroke();
+    }
+  }
+  // the thumb-spot on the binding, lower left
+  c.fillStyle = '#F2EEE2';
+  c.beginPath();
+  c.arc(x0 + tp * 1.6, y0 + ph - tp * 1.6, 2.4 * k, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
 function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean) {
   const c = cin.hud;
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
@@ -685,9 +1021,9 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   c.textBaseline = 'alphabetic';
   g.textBaseline = 'alphabetic';
   const rise = (1 - inP) * size * 0.45 - outP * size * 0.5;
-  // entrance: a thin light line sweeps across the line as it arrives
+  // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet) {
+  if (sw > 0 && sw < 1 && !quiet && !cardInk(pal)) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -706,6 +1042,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       ctx.restore();
     }
   }
+  // the sing-along's bouncing ball, drawn under the words so a hop never covers a letter
+  if (pal === PAL.singalong && !quiet) bouncingBall(c, t, lay, ax, ay + rise, align, 1 - outP);
   let cursor: { x: number; y: number; w: number; a: number } | null = null;
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
@@ -727,13 +1065,14 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
-      const sc = 1 + pop * (quiet ? 0.06 : 0.14);
+      // (the sing-along's words pop less: the ball rests just above them)
+      const sc = 1 + pop * (quiet ? 0.06 : pal === PAL.singalong ? 0.08 : 0.14);
       const cx0 = x + rw.w / 2;
       c.translate(cx0, ry);
       c.scale(sc, sc);
       c.translate(-cx0, -ry);
       // chromatic split converging on the onset
-      if (pop > 0.05 && !quiet) {
+      if (pop > 0.05 && !quiet && !cardInk(pal)) {
         const d = pop * size * 0.09;
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
@@ -764,7 +1103,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.rect(x - size, ry - size * 1.3, fw + size, size * 1.9);
         c.clip();
         if (!deep) {
-          c.shadowColor = inky(pal) ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.6)';
+          c.shadowColor = inky(pal) || cardInk(pal) ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.6)';
           c.shadowBlur = size * 0.22;
           c.shadowOffsetY = size * 0.04;
         }
@@ -781,7 +1120,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
           const bx = x + fw;
           const bg = c.createLinearGradient(0, ry - size * 0.95, 0, ry + size * 0.2);
           bg.addColorStop(0, 'rgba(255,255,255,0)');
-          bg.addColorStop(0.5, inky(pal) ? pal.accent : '#FFFFFF');
+          bg.addColorStop(0.5, inky(pal) ? pal.accent : cardInk(pal) ? pal.hot : '#FFFFFF');
           bg.addColorStop(1, 'rgba(255,255,255,0)');
           c.fillStyle = bg;
           c.globalAlpha = alphaIn * 0.9;
@@ -790,8 +1129,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         }
       }
       c.restore();
-      // bloom: the word being sung glows in the HDR overlay
-      if (fill > 0 && (isCur || pop > 0.02)) {
+      // bloom: the word being sung glows in the HDR overlay (not on No. 16's cards: they're printed on film)
+      if (fill > 0 && (isCur || pop > 0.02) && !cardInk(pal)) {
         const glowA = (isCur ? 0.32 + 0.3 * pulse : 0) + pop * 0.7;
         g.save();
         g.globalAlpha = Math.min(1, glowA) * alphaIn * (quiet ? 0.5 : 1);
@@ -842,8 +1181,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       if (isCur) cursor = { x, y: ry, w: rw.w, a: alphaIn };
     });
   });
-  // the singing cursor: a light bar gliding under the current word
-  if (cursor && !quiet) {
+  // the singing cursor: a light bar gliding under the current word (the sing-along has its ball instead)
+  if (cursor && !quiet && pal !== PAL.singalong) {
     const cr = cursor as { x: number; y: number; w: number; a: number };
     const w = words[cur];
     const into = seg(t, w.t0 - 0.03, w.t0 + 0.09);
@@ -858,14 +1197,143 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     c.save();
     c.globalAlpha = cr.a * 0.95;
     c.fillStyle = pal.accent;
-    c.fillRect(bx, by, bw, Math.max(2, size * 0.05));
+    c.fillRect(bx, by, bw, Math.max(2, cardInk(pal) ? size * 0.03 : size * 0.05));
     c.restore();
-    g.save();
-    g.globalAlpha = cr.a * 0.55;
-    g.fillStyle = pal.glow;
-    g.fillRect(bx, by, bw, Math.max(3, size * 0.06));
-    g.restore();
+    if (!cardInk(pal)) {
+      g.save();
+      g.globalAlpha = cr.a * 0.55;
+      g.fillStyle = pal.glow;
+      g.fillRect(bx, by, bw, Math.max(3, size * 0.06));
+      g.restore();
+    }
   }
+}
+
+/**
+ * The sing-along's bouncing ball (No. 16; the 1920s "follow the bouncing ball"):
+ * a small bright ball that hops onto each word exactly at the word's start
+ * time, arcing from the previous word's centre to the next word's centre,
+ * squashing a little as it lands, and resting on top of the word between hops.
+ * It rides above the tallest letters (and the rows of a sing-along line are set
+ * wider apart to make room), hops in from the left onto the first word, and
+ * fades out once the last word is sung. At a row break it never flies back
+ * across the letters: it hops off the end of the row, fading, and hops in from
+ * the left onto the next row's first word, low, in the gap between the rows.
+ * A pure function of t: frames render in parallel workers, so there is no
+ * per-frame state.
+ */
+const BALL = {
+  /** radius, as a fraction of the type size */
+  r: 0.125,
+  /** the gap between the tallest letter and the resting ball, as a fraction of the type size */
+  gap: 0.1,
+  /** a hop's length in seconds: this fraction of the time between the two words' starts, within [min, max] */
+  hopShare: 0.62,
+  hopMin: 0.1,
+  hopMax: 0.36,
+  /** a hop's height in type sizes: base + distance / (size * per), at most max */
+  hBase: 0.26,
+  hPer: 10,
+  hMax: 0.46,
+  /** a row break's hop off the row and onto the next (type sizes across, and high) */
+  breakAcross: 0.9,
+  breakHigh: 0.14,
+  /** the hop in onto the first word (seconds) and the fade after the last word */
+  hopIn: 0.3,
+  fadeOut: 0.2,
+};
+
+function bouncingBall(c: CanvasRenderingContext2D, t: number, lay: Laid, ax: number, ay: number, align: string, fade: number) {
+  const { line, rows, size } = lay;
+  const words = line.words;
+  const n = words.length;
+  if (!n || fade <= 0) return;
+  const first = words[0].t0;
+  const lw = words[n - 1];
+  const end = Math.max(lw.t1 ?? lw.t0 + 0.3, lw.t0 + 0.25);
+  if (t < first - BALL.hopIn || t > end + BALL.fadeOut) return;
+  const R = size * BALL.r;
+  // the floor: above the tallest letter of the face (the font is already set by drawLine)
+  const floor = c.measureText('dhklbfI').actualBoundingBoxAscent + size * BALL.gap;
+  // where the ball lands on each word: its centre, on top of its row (y is the ball's bottom)
+  const spot: { x: number; y: number; row: number }[] = [];
+  rows.forEach((row, j) => {
+    const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
+    for (const rw of row.words) spot[rw.i] = { x: rx + rw.x + rw.w / 2, y: ay + row.y - floor, row: j };
+  });
+  const from = (i: number) => (i > 0 ? spot[i - 1] : { x: spot[0].x - size * 1.3, y: spot[0].y, row: 0 });
+  const arc = (A: { x: number; y: number }, B: { x: number; y: number }, p: number, hop: number) => {
+    const y = A.y + (B.y - A.y) * p - hop * 4 * p * (1 - p);
+    const vy = Math.abs(B.y - A.y - hop * 4 * (1 - 2 * p)) / (hop * 4 + Math.abs(B.y - A.y));
+    return { x: A.x + (B.x - A.x) * p, y, s: 1 + 0.22 * vy * vy };
+  };
+  const hopLen = (i: number) => {
+    if (i === 0) return BALL.hopIn;
+    const gap = words[i].t0 - words[i - 1].t0;
+    return Math.min(gap, Math.max(BALL.hopMin, Math.min(BALL.hopMax, gap * BALL.hopShare)));
+  };
+  let cur = -1;
+  for (let i = 0; i < n; i++) if (t >= words[i].t0) cur = i;
+  let bx: number;
+  let by: number;
+  let sx = 1;
+  let sy = 1;
+  let blink = 1;
+  const next = cur + 1;
+  if (next < n && t >= words[next].t0 - hopLen(next)) {
+    // in flight to the next word: level speed across, a parabola up and down, stretched as it falls
+    const A = from(next);
+    const B = spot[next];
+    const H = hopLen(next);
+    const p = clamp01((t - (words[next].t0 - H)) / H);
+    let f: ReturnType<typeof arc>;
+    if (next > 0 && B.row !== A.row) {
+      // a row break: off the end of this row (fading), then in from the left onto the next row, low
+      const off = { x: A.x + size * BALL.breakAcross, y: A.y };
+      const on = { x: B.x - size * BALL.breakAcross, y: B.y };
+      f = p < 0.5 ? arc(A, off, p * 2, size * BALL.hBase) : arc(on, B, p * 2 - 1, size * BALL.breakHigh);
+      blink = p < 0.5 ? 1 - seg(p, 0.2, 0.5) : seg(p, 0.5, 0.75);
+    } else {
+      f = arc(A, B, p, size * Math.min(BALL.hMax, BALL.hBase + Math.abs(B.x - A.x) / (size * BALL.hPer)));
+    }
+    bx = f.x;
+    by = f.y;
+    sy = f.s;
+    sx = 1 / sy;
+  } else {
+    // resting on the current word: a squash on landing, then a small settle if there's time before the next hop
+    const S = spot[cur];
+    const age = t - words[cur].t0;
+    const sq = Math.exp(-age / 0.045);
+    sx = 1 + 0.42 * sq;
+    sy = 1 - 0.34 * sq;
+    bx = S.x;
+    by = S.y;
+    const rest = next < n ? words[next].t0 - hopLen(next) - words[cur].t0 : Infinity;
+    if (rest > 0.34) by -= size * 0.07 * Math.sin(Math.PI * seg(age, 0.07, 0.25));
+  }
+  const alpha = blink * fade * seg(t, first - BALL.hopIn, first - BALL.hopIn + 0.12) * (1 - seg(t, end, end + BALL.fadeOut));
+  if (alpha <= 0) return;
+  const cy = by - R * sy;
+  c.save();
+  c.globalAlpha = alpha;
+  // a soft halo of its own light on the black glass (drawn on the hud: no bloom)
+  const hg = c.createRadialGradient(bx, cy, R * 0.6, bx, cy, R * 2.6);
+  hg.addColorStop(0, 'rgba(255,240,205,0.22)');
+  hg.addColorStop(1, 'rgba(255,240,205,0)');
+  c.fillStyle = hg;
+  c.fillRect(bx - R * 2.6, cy - R * 2.6, R * 5.2, R * 5.2);
+  c.translate(bx, cy);
+  c.scale(sx, sy);
+  const bg = c.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.08, 0, 0, R);
+  bg.addColorStop(0, '#FFFFFF');
+  bg.addColorStop(0.55, '#FFF4D8');
+  bg.addColorStop(1, '#E6CC84');
+  c.fillStyle = bg;
+  c.beginPath();
+  c.arc(0, 0, R, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
 }
 
 function findWord(rows: Laid['rows'], i: number, ax: number, ay: number, align: string) {
