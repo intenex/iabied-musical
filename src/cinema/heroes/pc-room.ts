@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../cinema.ts';
-import { fitText, drawFitted, type FitOptions } from '../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { PC } from '../songs/pc/palette.ts';
 import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
@@ -1767,29 +1767,39 @@ export class PcRoom {
       c.fillRect(0, 0, w, h);
       const digits = 3;
       const dw = w / digits;
+      const pitch = h * 0.8;
       for (let d = 0; d < digits; d++) {
         const place = Math.pow(10, digits - 1 - d);
-        // fractional rolling: the wheel's value at this place
-        const wheel = (v / place) % 10;
+        // an odometer: a wheel turns only while the wheel to its right rolls from 9 to 0
         const lower = v % place;
-        const frac = place === 1 ? wheel - Math.floor(wheel) : lower > place - 1 ? lower - (place - 1) : 0;
-        const base = Math.floor(wheel);
+        const frac = place === 1 ? v - Math.floor(v) : lower > place - 1 ? lower - (place - 1) : 0;
+        const base = Math.floor(v / place) % 10;
+        const x0 = d * dw + 4, y0 = 6, ww = dw - 8, hh = h - 12;
         c.save();
         c.beginPath();
-        c.rect(d * dw + 4, 6, dw - 8, h - 12);
+        c.rect(x0, y0, ww, hh);
         c.clip();
-        c.fillStyle = '#18181a';
-        c.fillRect(d * dw + 4, 6, dw - 8, h - 12);
+        // the wheel: a drum, darker toward its top and bottom
+        const g = c.createLinearGradient(0, y0, 0, y0 + hh);
+        g.addColorStop(0, '#060607');
+        g.addColorStop(0.5, '#1d1d20');
+        g.addColorStop(1, '#060607');
+        c.fillStyle = g;
+        c.fillRect(x0, y0, ww, hh);
         c.fillStyle = '#F4F1E8';
-        c.font = `700 ${Math.round(h * 0.78)}px "Big Shoulders Display"`;
+        c.font = `700 ${Math.round(h * 0.7)}px "Big Shoulders Display"`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        for (let k = -1; k <= 1; k++) {
-          const num = (((base + k) % 10) + 10) % 10;
-          const hide = v < place && d < digits - 1 && num === 0 && k === 0 && frac === 0;
-          if (hide) continue;
-          c.fillText(String(num), d * dw + dw / 2, h / 2 + (frac - k) * h * 0.8 * -1 * -1 - frac * h * 0.8 * 0 );
-        }
+        withoutTextAudit(() => {
+          for (let k = 0; k <= 1; k++) {
+            const y = h / 2 + (frac - k) * pitch;
+            if (y < -pitch / 2 || y > h + pitch / 2) continue;
+            const num = (base + k) % 10;
+            // no leading zeros on the left wheels
+            if (d < digits - 1 && v < place && num === 0 && frac === 0) continue;
+            c.fillText(String(num), d * dw + dw / 2, y);
+          }
+        });
         c.restore();
       }
     });
