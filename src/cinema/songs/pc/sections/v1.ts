@@ -170,11 +170,12 @@ const section: CinemaSection = {
         // the curse's name card: the SPEED lamp fills the frame, soft, behind the big words; it strikes on "Speed."
         const lamp = room.anchor('curseLamp0');
         const k = minJerk(Math.min(1, Math.max(0, (t - shot.t0) / (shot.t1 - shot.t0))));
-        target = lamp.clone().add(new THREE.Vector3(0.012, 0, 0));
+        target = lamp.clone();
         // nearly still: a slow push of a centimetre (any faster smears the lamp's highlight across the shutter)
         pos = target.clone().add(new THREE.Vector3(0, 0.01, (portrait ? NAME_DIST * 1.25 : NAME_DIST) - 0.012 * k));
         fov = 30;
-        aperture = NAME_APERTURE;
+        // portrait sits farther back: a smaller aperture keeps the same softness without stepped bokeh rings
+        aperture = portrait ? NAME_APERTURE * 0.6 : NAME_APERTURE;
         focus = 0.17;
         break;
       }

@@ -31,6 +31,9 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
   OPEN: in the last render (scratch pc-a/n3, 41.2) the lamp sat left of centre; it may have been a stale hot reload
   (the camera now targets the lamp +1.2 cm in x). Re-render 41.2, 42.7, 43.3 in both aspects and check the lamp is
   centred behind the word; nudge `target` in v1.ts › case 'name' if not.
+- Note 1 VERIFIED (re-rendered 41.2 / 42.7 / 43.3 both aspects, then fixed): the camera now targets the lamp itself, so
+  the SPEED lamp sits centred behind the word in 16:9 and 9:16; portrait uses 0.6 × NAME_APERTURE (no stepped bokeh).
+  Frames: scratch pc-a/n4, n4p (before), n5, n5p (after, 42.7).
 - Note 2 DONE: the CRT's SPARK DISPLAY plate moved ABOVE the tube (pc-room.ts buildCrt), and v1's CRT framing is
   CRT_FILL 0.70 / CRT_DROP 0.05, so the lyric band under the CRT sits on bare enamel (verified at 74.5 and 76.5, 16:9).
   OPEN: check 9:16 at 49.5, 62.5, 74.5 (portrait aims at crt −0.07).
