@@ -102,6 +102,19 @@ export const SHARED = {
 
 // ============================================================== B · CHORUSES + DEATH (builder B)
 
+/**
+ * The crucible's words beyond SHARED.dial / SHARED.protons (heroes/gd-crucible.ts; SETUP). The AI bosses' twin
+ * dial HOW SAFE IT LOOKS reads like the gold one: it measures the surface (how the AI talks), never the inside
+ * (what it wants), as the gold dial measures colour, never gold (src: book, Ch. 11's folk theories; the brief's
+ * "What a great video does"). Director: move these to SHARED if D and E should share them.
+ */
+export const GD_CRUCIBLE = {
+  /** the twin dial's stops, in order (the same five places as the gold dial's) */
+  safeStops: ['RUDE', 'POLITE', 'SAYS IT LOVES US', 'CLOSE!', 'SO CLOSE'],
+  /** the twin dial's back, turned over in the outro: the same loose thread */
+  safeBack: 'THIS DIAL MEASURES MANNERS, NOT MINDS.',
+};
+
 // ============================================================== C · V2 (builder C)
 
 // ============================================================== D · ALCH + ROCKET (builder D)
