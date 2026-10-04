@@ -38,7 +38,11 @@ Builder D: sections **alch** (123.10–147.49) and **rocket** (147.49–173.55).
 - qa-fit, both aspects: none of mine (the remaining overflows are other builders' pages and notes).
 
 ## Next
-- Portrait review of round 3; any last polish from the director's notes; the final report.
+- The 9:16 pass is done (b657361). Final review frames are in the session scratchpad `gd-d/final-16x9` and `gd-d/final-9x16`, at the brief's review times.
+- Waiting on the director's notes. Ideas still open:
+  - give the GOLD flap's back and the hull door's back more tone;
+  - a slower settle as the slips sink into the well;
+  - the morning light is subtle: a visible shaft from the window across the CHAP. II spread.
 - If the dev server keeps reloading, render from the snapshot: `npx vite build --outDir <scratch>/gd-d/dist --emptyOutDir`, serve it with `npx vite preview --outDir <scratch>/gd-d/dist --port 5204 --strictPort --host 127.0.0.1 &`, and pass `--base http://127.0.0.1:5204`.
 
 ## Commands
