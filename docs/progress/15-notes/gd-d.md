@@ -24,20 +24,22 @@ Builder D: sections **alch** (123.10–147.49) and **rocket** (147.49–173.55).
 - copy.ts block: `D · ALCH + ROCKET (builder D)` (D_ALCH, D_ROCKET).
 
 ## Done
-- First pass of both sections: every line has its shot (commits 47de0cb and eb9318f).
+- First pass of both sections (47de0cb, eb9318f). Round 2 (e3b3670), EDIT.md block (36c39f9), round 3 (c20ccf1).
 - `bandBlue` for the slogans (director, c55811b).
-- Reported the kit/lyrics banderole stray-line bug to the director: the tail's `c.stroke()` after the hatch loop.
+- Reported a kit/lyrics banderole stray-line bug; the director fixed it (5d84594).
+- Round 2:
+  - morning capped, firmer grade;
+  - every gd-print line densified (a two-point burin vanishes; see `burinD`);
+  - keynote wings, floor, banner; emblem rebuilt; blueprint wash; well cut; table strips; faces; R1 two-shot.
+- Round 3:
+  - the slogan framings show the whole dial;
+  - the hull door is rigid and carries the porthole; R8 pushes in to the crowd;
+  - the cap sits in the margin; the flap shows through; the slips are layered.
+- qa-fit, both aspects: none of mine (the remaining overflows are other builders' pages and notes).
 
-## Next (round 2)
-1. The light is flat grey in the morning: less morning, more candle, more contrast.
-2. The stage: drop the proscenium's top band (it hides the dial); a higher camera so the dial clears the heads.
-3. Stronger washes: the blueprint's azurite is invisible; the lab's racks.
-4. The emblem: bigger, bolder line work; the arm's rectangular shadow needs alphaMap in its depth material.
-5. The well's back fold: cut the gap between the posts.
-6. The brain's folds: denser.
-7. The table: grids of 20 × 5 with bolder bursts.
-8. The children's faces; R1 over the mother's shoulder toward the rocket; the crowd's contrast.
-9. EDIT.md block; qa-fit in both aspects; portrait review.
+## Next
+- Portrait review of round 3; any last polish from the director's notes; the final report.
+- If the dev server keeps reloading, render from the snapshot: `npx vite build --outDir <scratch>/gd-d/dist --emptyOutDir`, serve it with `npx vite preview --outDir <scratch>/gd-d/dist --port 5204 --strictPort --host 127.0.0.1 &`, and pass `--base http://127.0.0.1:5204`.
 
 ## Commands
 ```
