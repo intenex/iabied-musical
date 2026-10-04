@@ -353,7 +353,10 @@ const PAPER_FRAG_MAP = /* glsl */ `
       vec3 pig = clamp(w.rgb / a, 0.0, 1.0);
       float pool = clamp((a - wb.a) * 3.2, 0.0, 1.0);
       float gran = vnoise(vec3(gdP * 42.0, 3.0)) * 0.6 + vnoise(vec3(gdP * 9.0, 5.0)) * 0.4;
-      float dens = clamp(a * uGdWashK * (0.78 + 0.34 * gran + 0.75 * pool), 0.0, 1.0);
+      float dens = clamp(a * uGdWashK * (0.95 + 0.34 * gran + 0.8 * pool), 0.0, 1.0);
+      // a little richer than the pigment's own swatch: real hand-colour reads saturated against the paper
+      float pl = dot(pig, vec3(0.299, 0.587, 0.114));
+      pig = clamp(mix(vec3(pl), pig, 1.3), 0.0, 1.0);
       gdCol *= mix(vec3(1.0), pig, dens);
       gdWashA = dens;
     }
@@ -920,15 +923,28 @@ function sampleProf(P: Profile, s: number) {
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
   /** the candle's flame (world cm) */
-  candleAt: new THREE.Vector3(-46, 21, 14),
-  candleColor: 0xffc27e,
-  candleIntensity: 820,
-  candleDecay: 1.2,
+  candleAt: new THREE.Vector3(-50, 27, 16),
+  candleColor: 0xffcb92,
+  /** a physical (inverse-square) falloff: the near page is bright, the far page and fore-edge drop toward shadow,
+   *  the desk goes nearly black at the frame's edges */
+  candleIntensity: 22000,
+  candleDecay: 2,
   windowColor: 0xb8c8e0,
   windowDir: new THREE.Vector3(0.55, 0.75, -0.45),
-  windowIntensity: 0.7,
-  morningIntensity: 2.6,
-  ambient: 0.16,
+  /** the night's cool fill through the window (a faint directional) */
+  windowIntensity: 0.22,
+  ambient: 0.05,
+  /**
+   * the morning (gd-d's bridge, update's o.morning): a shaft of daylight through a leaded window falls across the
+   * book from the upper right (a spot projecting the window's panes and mullions), growing with o.morning
+   */
+  shaftAt: new THREE.Vector3(70, 92, -58),
+  shaftTarget: new THREE.Vector3(4, 0, 1),
+  shaftColor: 0xfff1dc,
+  shaftIntensity: 52000,
+  shaftAngle: 0.25,
+  /** how much the morning lifts the room's fill (and the env reflections) */
+  morningFill: 1.4,
   /**
    * the flame's size (cm): the light is jittered across a disc this wide, one point per sub-frame (stratified by the
    * sub-frame's phase in the shutter), so the averaged shadows get a real penumbra: a paper sliver seen edge-on casts
@@ -940,16 +956,17 @@ export const LIGHT = {
 /** the warm book grade (k = 1 full) */
 export function bookGrade(g: Cinema['grade'], k = 1) {
   g.exposure *= 1 + 0.05 * k;
-  g.bloom = 0.22;
+  g.bloom = 0.24;
   g.bloomRadius = 0.7;
-  g.halation = 0.18;
-  g.vignette = 0.42;
+  g.halation = 0.2;
+  g.vignette = 0.55;
   g.aberration = 0.25;
   g.grain = 0.05;
-  g.saturation = 1 - 0.04 * k;
-  g.contrast = 1.04;
-  g.lift = [0.012 * k, 0.008 * k, 0.004 * k];
-  g.gain = [1 + 0.02 * k, 1, 1 - 0.04 * k];
+  g.saturation = 1 + 0.06 * k;
+  // a deeper, warm black and more range; the ink lines keep their detail (the lift stays ≥ 0)
+  g.contrast = 1.04 + 0.12 * k;
+  g.lift = [0.004 * k, 0.002 * k, 0.0];
+  g.gain = [1 + 0.03 * k, 1, 1 - 0.05 * k];
 }
 
 /** a candle snuffed at t0: 1 → 0 over ~0.7 s (the flame gutters first) */
@@ -986,7 +1003,7 @@ export class GdBook {
   readonly group = new THREE.Group();
   /** mounted parts live here (world-placed each update) */
   readonly mountRoot = new THREE.Group();
-  readonly light: { candle: THREE.SpotLight; window: THREE.DirectionalLight; ambient: THREE.HemisphereLight; flame: THREE.Group };
+  readonly light: { candle: THREE.SpotLight; window: THREE.DirectionalLight; shaft: THREE.SpotLight; ambient: THREE.HemisphereLight; flame: THREE.Group };
   readonly spreads = new Map<string, Spread>();
   private order: Spread[] = [];
   private steps: Step[] = [];
@@ -1022,7 +1039,8 @@ export class GdBook {
     const candle = new THREE.SpotLight(LIGHT.candleColor, LIGHT.candleIntensity, 0, 1.38, 0.55, LIGHT.candleDecay);
     const win = new THREE.DirectionalLight(LIGHT.windowColor, LIGHT.windowIntensity);
     const amb = new THREE.HemisphereLight(0x5a6478, 0x24170c, LIGHT.ambient);
-    this.light = { candle, window: win, ambient: amb, flame: new THREE.Group() };
+    const shaft = new THREE.SpotLight(LIGHT.shaftColor, 0, 0, LIGHT.shaftAngle, 0.35, 2);
+    this.light = { candle, window: win, shaft, ambient: amb, flame: new THREE.Group() };
   }
 
   static async create(cin: Cinema, opts: BookOpts = {}) {
@@ -1467,7 +1485,19 @@ export class GdBook {
     L.window.shadow.bias = -0.0003;
     L.window.shadow.normalBias = 0.03;
     L.window.shadow.radius = 6;
-    this.group.add(L.candle, L.candle.target, L.window, L.window.target, L.ambient);
+    // the morning shaft: a spot through a leaded window (its panes projected onto the book; three needs its shadow on)
+    L.shaft.position.copy(LIGHT.shaftAt);
+    L.shaft.target.position.copy(LIGHT.shaftTarget);
+    L.shaft.castShadow = true;
+    L.shaft.shadow.mapSize.set(1024, 1024);
+    L.shaft.shadow.camera.near = 40;
+    L.shaft.shadow.camera.far = 260;
+    L.shaft.shadow.bias = -0.0003;
+    L.shaft.shadow.normalBias = 0.04;
+    L.shaft.shadow.radius = 4;
+    L.shaft.map = windowGobo();
+    L.shaft.visible = false;
+    this.group.add(L.candle, L.candle.target, L.window, L.window.target, L.shaft, L.shaft.target, L.ambient);
   }
 
   // -------------------------------------------------------------- spreads and turns
@@ -1615,10 +1645,12 @@ export class GdBook {
     const wax = (L.flame.userData as { wax: THREE.MeshStandardMaterial }).wax;
     wax.emissiveIntensity = 0.12 * lev;
     const mo = clamp01(o.morning ?? 0);
-    L.window.intensity = LIGHT.windowIntensity + (LIGHT.morningIntensity - LIGHT.windowIntensity) * mo;
+    L.window.intensity = LIGHT.windowIntensity * (1 + 2 * mo);
     L.window.color.set(LIGHT.windowColor).lerp(new THREE.Color(0xf2efe6), mo * 0.7);
-    L.ambient.intensity = LIGHT.ambient * (1 + 2.5 * mo);
-    for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ??= m.envMapIntensity) * (1 + 3 * mo);
+    L.shaft.visible = mo > 0.001;
+    L.shaft.intensity = LIGHT.shaftIntensity * mo;
+    L.ambient.intensity = LIGHT.ambient * (1 + LIGHT.morningFill * 2 * mo);
+    for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ??= m.envMapIntensity) * (1 + LIGHT.morningFill * mo);
   }
 
   // -------------------------------------------------------------- framings and anchors
@@ -2166,4 +2198,37 @@ export function drawManicule(c: CanvasRenderingContext2D, x: number, y: number, 
     c.stroke();
   }
   c.restore();
+}
+
+// ---------------------------------------------------------------- the morning's window (a gobo for the shaft)
+let goboT: THREE.CanvasTexture | null = null;
+/** a leaded window seen by the light: four tall panes in diamond quarries, soft-edged (projected by the shaft) */
+function windowGobo() {
+  if (goboT) return goboT;
+  const N = 512;
+  const [cv, c] = mkCanvas(N, N);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  c.save();
+  c.filter = 'blur(6px)';
+  c.fillStyle = '#fff';
+  const panes = [[0.2, 0.14, 0.27, 0.34], [0.53, 0.14, 0.27, 0.34], [0.2, 0.53, 0.27, 0.34], [0.53, 0.53, 0.27, 0.34]];
+  for (const [x, y, w, h] of panes) c.fillRect(x * N, y * N, w * N, h * N);
+  c.restore();
+  // the lead quarries: thin diagonal shadows across the panes
+  c.save();
+  c.filter = 'blur(2px)';
+  c.strokeStyle = 'rgba(0,0,0,0.55)';
+  c.lineWidth = 3;
+  for (let k = -12; k <= 12; k++) {
+    c.beginPath();
+    c.moveTo((0.5 + k * 0.06) * N - N, 0);
+    c.lineTo((0.5 + k * 0.06) * N + N, 2 * N);
+    c.moveTo((0.5 + k * 0.06) * N + N, 0);
+    c.lineTo((0.5 + k * 0.06) * N - N, 2 * N);
+    c.stroke();
+  }
+  c.restore();
+  goboT = mkTexture(cv, true);
+  return goboT;
 }

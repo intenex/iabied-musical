@@ -70,11 +70,14 @@ function cams(portrait: boolean) {
     shelf: { pos: view(P.shelf, portrait ? 22 : 19, 40, 6), tgt: P.shelf, fov: 34 * pf, ap: 0.04 },
     decree: { pos: view(P.decree, portrait ? 21 : 17, 46, -4), tgt: P.decree, fov: 34 * pf, ap: 0.04 },
     protons: { pos: view(P.protons, portrait ? 34 : 30, 56, -8), tgt: P.protons, fov: 34 * pf, ap: 0.04 },
+    // 9:16 can't hold both singers large: it cuts between them (sisterP, brotherP)
     pair: { pos: view(P.pair, portrait ? 66 : 44, 30, 0), tgt: P.pair, fov: 34, ap: 0.06 },
-    town: { pos: view(P.townMid, portrait ? 92 : 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
-    townPush: { pos: view(P.townMid, portrait ? 80 : 56, 50, 2), tgt: P.townMid, fov: 34, ap: 0.05 },
+    sisterP: { pos: view(P.sister, 26, 22, 8), tgt: P.sister, fov: 40, ap: 0.05 },
+    brotherP: { pos: view(P.brother, 26, 22, -8), tgt: P.brother, fov: 40, ap: 0.05 },
+    town: portrait ? { pos: view(P.townR, 58, 58, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
+    townPush: portrait ? { pos: view(P.townR, 50, 50, 2), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 56, 50, 2), tgt: P.townMid, fov: 34, ap: 0.05 },
     people: { pos: view(P.people, portrait ? 34 : 28, 24, 0), tgt: P.people, fov: 34 * (portrait ? 1.3 : 1), ap: 0.05 },
-    end: { pos: view(P.townEnd, portrait ? 92 : 64, 46, 0), tgt: P.townEnd, fov: 34, ap: 0.05 },
+    end: portrait ? { pos: view(P.townR, 56, 44, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townEnd, 64, 46, 0), tgt: P.townEnd, fov: 34, ap: 0.05 },
   } satisfies Record<string, Cam>;
 }
 
@@ -91,6 +94,11 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   if (ft < V.imClose - 0.2) return lerpCam(C.dial, C.decree, seg(V.theKing - 0.1, V.fortune));
   if (ft < V.feel - 0.3) return lerpCam(C.decree, C.dial, seg(V.imClose - 0.2, V.close));
   if (ft < V.ifYouFail - 0.5) return lerpCam(C.dial, C.protons, seg(V.feel - 0.3, V.feel + 0.4));
+  if (ctx.cin.portrait) {
+    if (ft < V.wont - 0.15) return lerpCam(C.protons, C.sisterP, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.1));
+    if (ft < back) return lerpCam(C.sisterP, C.brotherP, seg(V.wont - 0.15, V.wont + 0.15));
+    if (ft < back + TURN_T.dur) return lerpCam(C.brotherP, C.town, seg(back - 0.1, back + TURN_T.dur));
+  }
   if (ft < back) return lerpCam(C.protons, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
   if (ft < back + TURN_T.dur) return lerpCam(C.pair, C.town, seg(back - 0.1, back + TURN_T.dur));
   if (ft < V.me - FLAP.lead - 0.4) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.town + 0.4));
@@ -213,6 +221,9 @@ const section: CinemaSection = {
     P.decree = ws.left.point(5.4, 5.6);
     P.pair = ws.left.point(4.0, -6.0, 3.0).lerp(ws.right.point(WS.brother.x, WS.brother.y + 1.5, 3.0), 0.5);
     P.townMid = new THREE.Vector3(0, 2.5, 1.5);
+    P.townR = town.right.point(-1.0, -1.5, 1.0);
+    P.sister = ws.left.point(WS.sister.x + 0.5, WS.sister.y + 4.0, 2.5);
+    P.brother = ws.right.point(WS.brother.x + 0.5, WS.brother.y + 4.5, 2.5);
     P.people = town.right.point(fx(F.X), feetY + 1.8, 1.8);
     P.townEnd = new THREE.Vector3(1.5, 2.5, 2.0);
   },

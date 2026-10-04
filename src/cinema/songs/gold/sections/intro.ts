@@ -85,7 +85,7 @@ function cams(portrait: boolean) {
     ruleEnd: { pos: view(P.bsRule, portrait ? 26 : 22, 64, -4), tgt: off(P.bsRule), fov: 30 * pf, ap: 0.05 },
     full: { pos: view(P.bsFull, portrait ? 46 : 40, 66, 0), tgt: off(P.bsFull), fov: 34 * pf, ap: 0.04 },
     turn2: { pos: view(P.spread, portrait ? 100 : 74, 60, 0), tgt: P.spread, fov: 34, ap: 0.05 },
-    town: { pos: view(P.townMid, portrait ? 92 : 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
+    town: portrait ? { pos: view(P.townR, 58, 56, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
     note: { pos: view(P.noteTgt, portrait ? 40 : 30, 62, -4), tgt: P.noteTgt.clone().add(new THREE.Vector3(portrait ? 0 : 3.0, 0, -2.6)), fov: 34, ap: 0.04 },
     workshop: { pos: view(P.workshop, portrait ? 32 : 26, 30, -14), tgt: P.workshop, fov: 34, ap: 0.08 },
   } satisfies Record<string, Cam>;
@@ -209,6 +209,7 @@ const section: CinemaSection = {
     P.bsFull = R(0, bsy);
     P.noteTgt = R(0.0, -12.6);
     P.townMid = new THREE.Vector3(0, 2.5, 1.5);
+    P.townR = town.right.point(-1.0, -1.5, 1.0);
     P.workshop = town.point('workshop', 0.5);
   },
 

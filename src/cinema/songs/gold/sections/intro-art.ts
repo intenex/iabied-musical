@@ -41,18 +41,20 @@ export function saturnSign(c: CanvasRenderingContext2D, S: Scale, x: number, y: 
 
 /** a marbled paper (the pastedown inside a cover): combed bands of red, blue and ochre with black veins (the wash) */
 export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
-  const cols = ['#B5452D', '#3D6FB0', '#D6A940', '#2E5F8A', '#C9765A', '#E1C27A'];
+  // a stone marble (the period's commonest pastedown): muted red, slate blue, ochre and grey, in irregular veined cells
+  const cols = ['#9C4A36', '#5B7290', '#C2A060', '#4E5E6E', '#A8806A', '#D8C59A'];
   const N = 220;
   const dx = (box.x1 - box.x0) / N;
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < 160; j++) {
       const x = box.x0 + i * dx, y = box.y0 + (j / 160) * (box.y1 - box.y0);
       // a nonpareil comb: stripes along y, dragged by a wave and a slow turbulence
-      const warp = 0.9 * Math.sin(y * 1.6 + vnoise2(x * 0.2, y * 0.2, seed) * 4) + 1.4 * vnoise2(x * 0.15, y * 0.35, seed + 3);
-      const band = Math.floor((x + warp) / 0.55);
-      const col = cols[((band % cols.length) + cols.length) % cols.length];
+      const wx = x + 2.2 * vnoise2(x * 0.35, y * 0.35, seed) + 0.8 * vnoise2(x * 1.1, y * 1.1, seed + 5);
+      const wy = y + 2.2 * vnoise2(x * 0.35 + 9, y * 0.35, seed + 1);
+      const cell = Math.floor(vnoise2(wx * 0.6, wy * 0.6, seed + 2) * 7.3 + vnoise2(wx * 1.7, wy * 1.7, seed + 3) * 2.1);
+      const col = cols[((cell % cols.length) + cols.length) % cols.length];
       c.fillStyle = col;
-      c.globalAlpha = 0.8;
+      c.globalAlpha = 0.62;
       c.fillRect(S.x(x), S.y(y + (box.y1 - box.y0) / 160), S.s(dx) + 1, S.s((box.y1 - box.y0) / 160) + 1);
     }
   }
@@ -60,15 +62,20 @@ export function paintMarbled(c: CanvasRenderingContext2D, S: Scale, box: { x0: n
 }
 /** the marbling's dark veins (ink) */
 export function drawMarbledVeins(c: CanvasRenderingContext2D, S: Scale, box: { x0: number; y0: number; x1: number; y1: number }, seed = 0) {
-  for (let k = 0; k < 60; k++) {
-    const pts: P[] = [];
-    const x0 = box.x0 + ((k + 0.5) / 60) * (box.x1 - box.x0);
-    for (let y = box.y0; y <= box.y1; y += 0.15) {
-      const warp = 0.9 * Math.sin(y * 1.6 + vnoise2(x0 * 0.2, y * 0.2, seed) * 4) + 1.4 * vnoise2(x0 * 0.15, y * 0.35, seed + 3);
-      pts.push([x0 - warp * 0.3, y]);
+  // dark veins where the colour cells meet (the field's level steps), a fine broken line
+  const N = 160, M = 230;
+  const dx = (box.x1 - box.x0) / N, dy = (box.y1 - box.y0) / M;
+  const lev = (x: number, y: number) => {
+    const wx = x + 2.2 * vnoise2(x * 0.35, y * 0.35, seed) + 0.8 * vnoise2(x * 1.1, y * 1.1, seed + 5);
+    const wy = y + 2.2 * vnoise2(x * 0.35 + 9, y * 0.35, seed + 1);
+    return Math.floor(vnoise2(wx * 0.6, wy * 0.6, seed + 2) * 7.3 + vnoise2(wx * 1.7, wy * 1.7, seed + 3) * 2.1);
+  };
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < M; j++) {
+      const x = box.x0 + i * dx, y = box.y0 + j * dy;
+      const a = lev(x, y);
+      if (a !== lev(x + dx, y) || a !== lev(x, y + dy)) c.fillRect(S.x(x), S.y(y + dy), S.s(dx) * 1.2, S.s(dy) * 1.2);
     }
-    burin(c, S, pts, 0.018 + 0.015 * h2(k, 1), { taper: 0.02 });
-  }
   c.save();
   c.globalCompositeOperation = 'source-over';
   c.strokeStyle = '#000';

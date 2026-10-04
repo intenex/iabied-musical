@@ -83,6 +83,14 @@ function wallPts(): P[] {
 const riverY = (x: number) => -6.9 + 0.35 * Math.sin(x * 0.21 + 0.6) + 0.18 * Math.sin(x * 0.53);
 
 /** the whole plate in spread coordinates (ink); `wash` paints the hand-colour (call once per page with its Scales) */
+/** the page being drawn (−1 left, 1 right): type is set only on the page its box lies on (each page has its own
+ *  canvas; a label set on both would hang off the other page's canvas and trip qa-fit) */
+let PAGE_SIDE: -1 | 1 = 1;
+const onPage = (x: number, w = 0) => (x + w / 2 < 0 ? -1 : 1) === PAGE_SIDE;
+function typeOn(c: CanvasRenderingContext2D, S: Scale, text: string, box: { x: number; y: number; w: number; h: number }, o: Parameters<typeof setType>[4]) {
+  if (onPage(box.x, box.w)) setType(c, S, text, box, o);
+}
+
 function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingContext2D, SW: Scale) {
   const P0 = PLATE;
   borderRules(c, S, { x0: P0.x0, y0: P0.y0, x1: P0.x1, y1: P0.y1 }, { w: 0.07, gap: 0.2 });
@@ -163,7 +171,7 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
     hatch(c, S, pathCm(S, well), { box: bboxOf(well), gap: 0.04, angle: 0, tone: () => 0.85, cross: 0.4 });
     outline(c, S, well, 0.03);
     washPath(w, SW, sq, PIG.stone, { alpha: 0.3 });
-    setType(c, S, '3', { x: 7.9, y: 0.4, w: 0.7, h: 0.6 }, { id: 'gold/town/num-3', weight: 700, size: 0.45 });
+    typeOn(c, S, '3', { x: 7.9, y: 0.4, w: 0.7, h: 0.6 }, { id: 'gold/town/num-3', weight: 700, size: 0.45 });
   }
   // the washing-woman's yard: a line of linen between two posts (it stands beside her cottage)
   {
@@ -213,32 +221,32 @@ function drawPlate(c: CanvasRenderingContext2D, S: Scale, w: CanvasRenderingCont
   c.restore();
   w.restore();
   // the banner in the sky and the compass
-  banner(c, S, -10, 11.1, 8.6, 1.3, A_TOWN.banner, 'gold/town/banner');
-  compass(c, S, 16.4, 10.6, 1.1);
+  if (onPage(-10)) banner(c, S, -10, 11.1, 8.6, 1.3, A_TOWN.banner, 'gold/town/banner');
+  if (onPage(16.4)) compass(c, S, 16.4, 10.6, 1.1);
 }
 
 /** the key and the plate's furniture in the bottom margin (left page: the key; right: signature, catchword) */
 function drawMargins(c: CanvasRenderingContext2D, S: Scale) {
   // the key, left page (spread X −19.6 … −2.4)
-  setType(c, S, A_TOWN.keyHead, { x: -19.4, y: -12.0, w: 4, h: 0.6 }, { id: 'gold/town/key-head', caps: true, weight: 640, size: 0.38, align: 'left' });
+  typeOn(c, S, A_TOWN.keyHead, { x: -19.4, y: -12.0, w: 4, h: 0.6 }, { id: 'gold/town/key-head', caps: true, weight: 640, size: 0.38, align: 'left' });
   A_TOWN.key.forEach(([n, name], i) => {
     const col = i < 3 ? 0 : 1;
     const row = i < 3 ? i : i - 3;
-    setType(c, S, `${n}  ${name}`, { x: -19.4 + col * 8.6, y: -12.8 - row * 0.72, w: 8.2, h: 0.62 }, { id: `gold/town/key-${n}`, italic: true, size: 0.4, align: 'left' });
+    typeOn(c, S, `${n}  ${name}`, { x: -19.4 + col * 8.6, y: -12.8 - row * 0.72, w: 8.2, h: 0.62 }, { id: `gold/town/key-${n}`, italic: true, size: 0.4, align: 'left' });
   });
-  setType(c, S, A_TOWN.plate, { x: -6, y: -12.0, w: 3.6, h: 0.6 }, { id: 'gold/town/plate', caps: true, weight: 600, size: 0.34, align: 'right' });
+  typeOn(c, S, A_TOWN.plate, { x: -6, y: -12.0, w: 3.6, h: 0.6 }, { id: 'gold/town/plate', caps: true, weight: 600, size: 0.34, align: 'right' });
   fleuron(c, S, -12.6, -12.3, 0.45);
   // right page: the running head's twin is above; at the foot, a signature and a catchword
-  setType(c, S, 'C2', { x: 2, y: -14.6, w: 3, h: 0.6 }, { id: 'gold/town/sig', size: 0.34, align: 'left' });
-  setType(c, S, 'The', { x: 15.5, y: -14.6, w: 3, h: 0.6 }, { id: 'gold/town/catch', size: 0.34, align: 'right' });
+  typeOn(c, S, 'C2', { x: 2, y: -14.6, w: 3, h: 0.6 }, { id: 'gold/town/sig', size: 0.34, align: 'left' });
+  typeOn(c, S, 'The', { x: 15.5, y: -14.6, w: 3, h: 0.6 }, { id: 'gold/town/catch', size: 0.34, align: 'right' });
 }
 
 /** the running heads over both pages */
 function drawHeads(c: CanvasRenderingContext2D, S: Scale) {
-  setType(c, S, A_BOOK.runningHead[0], { x: -19.6, y: 14.6, w: 12, h: 0.7 }, { id: 'gold/town/rh-l', caps: true, weight: 560, size: 0.34, align: 'left', tracking: 0.2 });
-  setType(c, S, A_BOOK.runningHead[1], { x: 7.6, y: 14.6, w: 12, h: 0.7 }, { id: 'gold/town/rh-r', caps: true, weight: 560, size: 0.34, align: 'right', tracking: 0.2 });
-  setType(c, S, '34', { x: -21, y: 14.6, w: 1.2, h: 0.7 }, { id: 'gold/town/folio-l', size: 0.34, align: 'left' });
-  setType(c, S, '35', { x: 19.8, y: 14.6, w: 1.2, h: 0.7 }, { id: 'gold/town/folio-r', size: 0.34, align: 'right' });
+  typeOn(c, S, A_BOOK.runningHead[0], { x: -19.6, y: 14.6, w: 12, h: 0.7 }, { id: 'gold/town/rh-l', caps: true, weight: 560, size: 0.34, align: 'left', tracking: 0.2 });
+  typeOn(c, S, A_BOOK.runningHead[1], { x: 7.6, y: 14.6, w: 12, h: 0.7 }, { id: 'gold/town/rh-r', caps: true, weight: 560, size: 0.34, align: 'right', tracking: 0.2 });
+  typeOn(c, S, '34', { x: -21, y: 14.6, w: 1.2, h: 0.7 }, { id: 'gold/town/folio-l', size: 0.34, align: 'left' });
+  typeOn(c, S, '35', { x: 19.8, y: 14.6, w: 1.2, h: 0.7 }, { id: 'gold/town/folio-r', size: 0.34, align: 'right' });
 }
 
 /** a small flat engraved view of the town into any drawing (box in that drawing's cm): rooftops, church, wall */
@@ -295,6 +303,7 @@ export class TownPlate {
     for (const page of [t.left, t.right]) {
       const side = page.side;
       page.draw((c, S) => {
+        PAGE_SIDE = side;
         const SS = spreadScale(S, side);
         page.paint((w, SW) => drawPlate(c, SS, w, spreadScale(SW, side)));
         drawMargins(c, SS);
