@@ -19,12 +19,12 @@ The user sent the take on 2026-10-04 (~07:50 PDT): "Once done with 14 please con
 
 - [x] Take saved, stamps read (`songs/15-lead-into-gold/work/stamps.srt`, gitignored work dir)
 - [x] Score from the stamps
-- [ ] Aligned and QA'd (`~/.venvs/iabied-align/bin/python tools/align/analyze.py --song lead-into-gold --audio songs/15-lead-into-gold/audio/take1.wav --asr-prompt --bpm 148.9`), published to `public/timing/lead-into-gold.json` and `public/audio/lead-into-gold.m4a`
-- [ ] Book brief and Ch. 11 re-read; `docs/storyboard-15.md`
-- [ ] Scaffold `src/cinema/songs/gold/` (video `gold-3d`), registered in `src/videos/index.ts`
-- [ ] Builder briefs `docs/progress/15-lead-into-gold-briefs.md`
+- [x] Aligned and QA'd (8d94f80: 517/517 words from the audio; ten line starts anchored on the vocal stem in `songs/15-lead-into-gold/anchors.json`; sections land on whole bars at 148.9; `check-timing` ok) (`~/.venvs/iabied-align/bin/python tools/align/analyze.py --song lead-into-gold --audio songs/15-lead-into-gold/audio/take1.wav --asr-prompt --bpm 148.9`), published to `public/timing/lead-into-gold.json` and `public/audio/lead-into-gold.m4a`
+- [x] Book brief and Ch. 11 + endnotes read in full; `docs/storyboard-15.md` (8f3bd10): a hand-coloured engraved alchemy book of about 1617 with movable paper parts on a candlelit desk
+- [x] Scaffold `src/cinema/songs/gold/` (video `gold-3d`), registered in `src/videos/index.ts` (8d2d511), plus the kit's banderole and print lyric themes and the roman font
+- [x] Builder briefs `docs/progress/15-lead-into-gold-briefs.md`
 - [ ] Builders (after No. 14's finish), director reviews in both aspects, seams, release r1, phone cuts
 
 ## Next step
 
-Alignment is running. Then: QA the sync sheet, publish, read the book brief and Ch. 11 in full, write the storyboard.
+Prep is done. **Launch gd-a … gd-e** (background agents named gd-a … gd-e, the prompt in the first paragraph of `15-lead-into-gold-briefs.md`, with this session's scratchpad) **once No. 14 has shipped** (the user: "Once done with 14 please continue with 15"). gd-a (the book), gd-b (the crucible) and gd-c (the figures) are the critical path; relay their APIs to the others as they land. Then director reviews in both aspects, seams, release r1, phone cuts (the playbook in `docs/13-handoff.md`).
