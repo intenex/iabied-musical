@@ -5,6 +5,7 @@ import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { PC } from '../songs/pc/palette.ts';
+import { hash } from '../kit/anim.ts';
 import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
 
 /**
@@ -50,7 +51,8 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *                 default 0), lamps: per-lamp 0..1+ (AI blue), worse: per-lamp 0..1 (the WORSE tile beside each
  *                 lamp lit red), extra: 0..1 (the tile SHARED.curses.aiExtra), extraPhrases: 0..3 (as above), power: 0..1 (back-light and pilot
  *                 warming up in AI blue; default 0), stamp: 0..1 (the red WORSE stamp on its name plate) }
- *   rods        { out: per-rod 0..1 (0 = fully IN, 1 = fully OUT; default all IN), counter?: number (the RODS IN
+ *   rods        { out: per-rod 0..1 (0 = fully IN, 1 = fully OUT; default: ROOM.rodsInDefault = 23 in, the rest out,
+ *                 never all in: the brief allows no total rod count on screen), counter?: number (the RODS IN
  *                 counter; fractional values roll the wheels; default = rods with out < 0.5), rule?: 0..1
  *                 (the plate SHARED.night.rule shown; default 0), ruleGlow?: 0..1 (the plate lit red) }
  *   levers      per-lever 0..1 (the 8 rod levers on the desk: 0 = rest, 1 = pulled toward the operator)
@@ -151,6 +153,8 @@ export const ROOM = {
   /** penRow: where pen 0 writes (fraction of the paper's height from the top); pen 1 writes PEN_OFFSET m higher, at penRows[1] */
   chart: { w: 0.42, h: 0.56, penRow: 0.32, penRows: [0.32, 0.32 - 0.009 / 0.56] as [number, number] },
   rodBoard: { r: 0.5, rings: 7 },
+  /** rods in when nobody drives the board (state.rods.out omitted): builder D's night starts from the same 23 */
+  rodsInDefault: 23,
   tubes: (() => {
     const out: { x: number; z: number; row: number; col: number }[] = [];
     for (let row = 0; row < 2; row++) for (let col = 0; col < 10; col++) out.push({ x: -7.2 + col * 1.6, z: row ? 2.6 : 0.9, row, col });
@@ -673,6 +677,8 @@ export class PcRoom {
   private rodNeedles!: THREE.InstancedMesh;
   private rodLamps!: THREE.InstancedMesh;
   private rodPos: THREE.Vector2[] = [];
+  /** the default rod pattern: ROOM.rodsInDefault rods in (the same ones builder D starts the night from), the rest out */
+  private rodDefault: number[] = [];
   private counter = new CanvasPiece(256, 128, true);
   private counterShown = NaN;
   private rulePlate!: THREE.Mesh;
@@ -1783,6 +1789,12 @@ export class PcRoom {
     const plate = this.plateMesh(PC_ROOM.rodsPlate, 0.42, 0.05, 'pc/room/rods-plate');
     plate.position.set(0, -R.r - 0.065, 0.012);
     g.add(plate);
+    {
+      // the default: RODS_IN_DEFAULT in, never all of them (the brief: no total rod count on screen)
+      const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => hash(a * 7.13 + 1) - hash(b * 7.13 + 1));
+      const inSet = new Set(idx.slice(0, ROOM.rodsInDefault));
+      this.rodDefault = Array.from({ length: n }, (_, i) => (inSet.has(i) ? 0 : 1));
+    }
     this.anchors.set('rods', new THREE.Vector3(cx, cy, 0.03));
     this.anchors.set('rodsCounter', new THREE.Vector3(cx + kx, cy + 0.06, 0.03));
     this.anchors.set('rodsRule', new THREE.Vector3(cx + kx, cy - 0.08, 0.02));
@@ -2324,7 +2336,7 @@ export class PcRoom {
     const one = new THREE.Vector3(1, 1, 1);
     const col = new THREE.Color();
     for (let i = 0; i < n; i++) {
-      const out = clamp01(per(s.rods?.out, i, 0));
+      const out = clamp01(per(s.rods?.out, i, this.rodDefault[i] ?? 0));
       if (out < 0.5) nIn++;
       const p = this.rodPos[i];
       // needle: IN points down (6 o'clock), OUT points up (12 o'clock), sweeping through 9 o'clock

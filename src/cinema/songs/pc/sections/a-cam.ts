@@ -19,3 +19,17 @@ export async function mountDarkGauge(cin: Cinema, room: PcRoom) {
   if (g.light) g.light.intensity = 0;
   return g;
 }
+
+import { hash } from '../../../kit/anim.ts';
+
+/** how many brake rods are in before the night (matches builder D's RODS_FROM in build.ts, so the rod board and
+ *  RODS IN read the same in the intro and v1 as when the night starts; never the board's total, per the brief) */
+export const RODS_IN_BEFORE = 23;
+
+/** per-rod OUT positions for the rod board before the night: the same rods in as builder D's (same hash order) */
+export function rodsBefore(room: PcRoom) {
+  const n = room.rodCount;
+  const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => hash(a * 7.13 + 1) - hash(b * 7.13 + 1));
+  const inSet = new Set(idx.slice(0, RODS_IN_BEFORE));
+  return (i: number) => (inSet.has(i) ? 0 : 1);
+}

@@ -8,7 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { drawV1Crt } from './a-crt.ts';
-import { fitDist, mountDarkGauge } from './a-cam.ts';
+import { fitDist, mountDarkGauge, rodsBefore } from './a-cam.ts';
 
 /**
  * V1 · 35.7–79.1 s · builder A (docs/storyboard-14.md › V1): curse one, speed; the sparks, counted.
@@ -52,6 +52,7 @@ interface Shot {
 }
 
 let room: PcRoom;
+let rodOut: (i: number) => number = () => 0;
 let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let hand: FtHand;
 let V: V1Times;
@@ -70,6 +71,7 @@ function state(t: number): RoomState {
     reactor: { lamps: [speed, 0, 0, 0] },
     ai: { slide: 1, stamp: 1 },
     crt: { power: 1, gain: 1.7 + 3 * blink },
+    rods: { out: rodOut },
   };
 }
 
@@ -79,6 +81,7 @@ const section: CinemaSection = {
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
     gauge = await mountDarkGauge(ctx.cin, room);
+    rodOut = rodsBefore(room);
     hand = await FtHand.create(ctx.cin, { scale: 1 });
     ctx.group.add(hand.group);
     room.adopt(hand.group, { env: 0.25 });
@@ -136,7 +139,7 @@ const section: CinemaSection = {
     let pos: THREE.Vector3, target: THREE.Vector3, fov = 32, aperture = 0.02, focus: number | undefined;
     const crt = room.anchor('crt');
     // the CRT sits high in frame so the lyric has the bezel and panel below it (its own captions stay inside it)
-    const crtAim = crt.clone().add(new THREE.Vector3(0, portrait ? -0.12 : -CRT_DROP, 0));
+    const crtAim = crt.clone().add(new THREE.Vector3(0, portrait ? -0.07 : -CRT_DROP, 0));
     const crtShot = (dist: number, side: number, up: number, fv = 32) => {
       const d = portrait ? Math.max(dist, fitDist(ROOM.crt.w + 0.12, ROOM.crt.h, fv, aspect)) : Math.max(dist, fitDist(0.7, (ROOM.crt.h + 0.16) / CRT_FILL, fv, aspect));
       const p = crtAim.clone().add(new THREE.Vector3(side, up, d));
@@ -240,7 +243,7 @@ const section: CinemaSection = {
       case 'steer':
         return { ...LOOK, place: portrait ? 0.86 : 'low' };
       default:
-        return { ...LOOK, place: portrait ? 0.8 : 'low' };
+        return { ...LOOK, place: portrait ? 0.76 : 'low' };
     }
   },
 };
