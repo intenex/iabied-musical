@@ -47,6 +47,8 @@ const BLACK_START = 0.38;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
 const REACH_LEAD = 0.55;
 const REACH_HOLD = 0.55;
+/** the establishing shot's push in toward him (m) */
+const EST_PUSH = 1.0;
 /** the opening iris: it starts opening this long before his first word and is open this long after */
 const IRIS_LEAD = 0.55;
 const IRIS_OPEN = 0.25;
@@ -182,10 +184,11 @@ const section: CinemaSection = {
     let tintAmt = TINT_SET;
     switch (shot.id) {
       case 'est': {
-        const u = smooth(seg(t, shot.t0, shot.t1));
-        const p = cin.portrait ? V(0.12, 1.5, 2.5 - 0.35 * u) : V(0.35, 1.48, 3.3 - 0.4 * u);
-        const tg = cin.portrait ? V(0.1, 1.42, -1.2) : V(-0.15, 1.36, -1.25);
-        cin.shot(p, tg, { fov: cin.portrait ? 44 : 36, aperture: 0.012, focus: p.distanceTo(V(0, 1.5, CROONER.z)) });
+        // the parlour, then in toward him through the first line (the iris opens on him)
+        const u = minJerk(seg(t, shot.t0, shot.t1 + 0.4));
+        const p = cin.portrait ? V(0.2, 1.5, 2.6 - EST_PUSH * 0.8 * u) : V(0.4, 1.5, 3.3 - EST_PUSH * u);
+        const tg = (cin.portrait ? V(0.18, 1.45, -1.2) : V(-0.1, 1.4, -1.25)).lerp(V(CROONER.x, 1.5, CROONER.z), 0.5 * u);
+        cin.shot(p, tg, { fov: cin.portrait ? 44 : 36, aperture: 0.012, focus: p.distanceTo(V(CROONER.x, 1.5, CROONER.z)) });
         break;
       }
       case 'no1':
