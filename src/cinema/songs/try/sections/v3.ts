@@ -92,6 +92,8 @@ const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
 const SLIP6 = { x: 7.7, y: -11.5, w: 13.4, h: 2.4, rot: -0.008, inset: 0.08 };
 /** S6c (looking → Twenty), 16:9: the framed region's centre y and height (page cm) and the lyric band's share (both aspects) */
 const S6C_Y = -3.4;
+/** S6a (tray 1 on "smarter"): how far down the page the camera looks past the tray (cm) */
+const S6A_DY = -1.8;
 const S6C_H = 15.4;
 const S6C_LOW = 0.34;
 /** S6c in 9:16: the region's centre y and height */
@@ -127,6 +129,8 @@ const POOL = { size: 15, gain: 0.95 };
 const TRAIL = 8;
 /** the AI's glow over the rule trays */
 const AI_GLOW = new THREE.Vector3(7.25, 0.4, 6.5);
+/** its haze while the camera is close on one tray (S6a/b), as a share of full */
+const AI_GLOW_NEAR = 0.55;
 /** the blued steel the AI's sorts are cast in (instance tint on the type metal) */
 const BLUED = [0.42, 0.55, 1.15];
 /** where the left TRIES counter was when ch2 ended (ch1 started it at 4,012 and ch2 counted on every beat) */
@@ -623,8 +627,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     return { v: drift(a, b, T.l5 - 0.06, T.login), ap: 0.07 };
   }
   if (sh === 'S6') {
-    const close = (r: { x: number; y: number }, k: number) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
-    if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0), close(RULES[0], 0.6), T.l6, T.wait), ap: 0.09 };
+    const close = (r: { x: number; y: number }, k: number, dy = 0) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3 + dy, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
+    // S6a looks a little lower on the page, so the lyric lies over tray 3's empty slots, not its card
+    if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0, S6A_DY), close(RULES[0], 0.6, S6A_DY), T.l6, T.wait), ap: 0.09 };
     if (ft < T.looking - 0.04) return { v: drift(close(RULES[2], 0), close(RULES[2], 0.6), T.wait, T.looking), ap: 0.09 };
     // (16:9: the slip is inside the framed region and the band is deeper, for the two-line lyric and the next line's preview)
     const a = P ? frame(cin, [7.0, S6C_YP, 0.5], 15.6, S6C_HP, [0.0, -0.6, 0.8], { fovP: 50, low: S6C_LOW }) : frame(cin, [7.2, S6C_Y, 0.5], 15.8, S6C_H, [0.0, -0.74, 0.67], { fovL: 32, low: S6C_LOW });
@@ -655,15 +660,16 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
     const pb = frame(cin, [-1.0, -2.4, 0.5], 26.5, 33, [0.02, -0.5, 0.87], { fovP: 52, low: 0.12 });
     return { v: drift(pa, pb, T.outsideEnd + 0.15, T.end), ap: 0.05 };
   }
-  const a = frame(cin, [-6.0, -3.2, 0.5], 33, 24, [0.04, -0.55, 0.84], { fovL: 34, low: L });
-  const b = frame(cin, [-6.5, -2.8, 0.5], 37, 27, [0.04, -0.55, 0.84], { fovL: 34, low: L });
+  // (no lyric is sung here, so the page takes the whole frame: the line near the middle, the odometer at the left edge)
+  const a = frame(cin, [-2.5, -3.0, 0.5], 36, 26, [0.04, -0.55, 0.84], { fovL: 34, low: 0.1 });
+  const b = frame(cin, [-2.8, -2.8, 0.5], 40, 28.5, [0.04, -0.55, 0.84], { fovL: 34, low: 0.1 });
   return { v: drift(a, b, T.outsideEnd + 0.15, T.end), ap: 0.05 };
 }
 
-/** the shots over the dark desk (the odometer, the wide crossing; in 9:16 all of S4) take light lyrics; the page shots take ink */
+/** the shots whose lyric band lies on the dark desk (the odometer, the wide crossing, the clipping; in 9:16 all of S4) take light lyrics; the page shots take ink */
 function darkAt(T: V3Times, ft: number, portrait = false) {
   const sh = shotAt(T, ft).s;
-  if (sh === 'S3') return true;
+  if (sh === 'S3' || sh === 'S7') return true; // (S7: the clipping sits at the page's foot, so its line lies on the desk)
   if (sh === 'S4') return portrait || ft >= T.searching - 0.04;
   return false;
 }
@@ -972,7 +978,9 @@ function poseAI(s: St, t: number) {
   // the glow over the rules
   const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
   aiGlow.visible = g > 0.001;
-  aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
+  // (thinner while the camera is close on the trays, so the haze doesn't fog the type)
+  const near = t > T.l6 - 0.1 && t < T.looking - 0.05 ? AI_GLOW_NEAR : 1;
+  aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = near * g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
   aiLight.intensity = 95 * g;
   // the AIs in the sealed box: a blue point; the search along the walls; the skip; the way out
   const shown = t > T.ais - 0.1;
