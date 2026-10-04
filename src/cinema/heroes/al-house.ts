@@ -388,6 +388,7 @@ export class House {
   private foot: THREE.SpotLight[] = [];
   private footBulbs!: THREE.InstancedMesh;
   private sconces: THREE.PointLight[] = [];
+  private stalls: THREE.PointLight[] = [];
   private facades: Facade[] = [];
   private sconceMat!: THREE.MeshStandardMaterial;
   private fireLights: THREE.PointLight[] = [];
@@ -567,6 +568,13 @@ export class House {
     this.follow.position.copy(H.booth).add(new THREE.Vector3(1.2, -0.2, -0.2));
     G.add(this.follow, this.follow.target);
     this.buildMotes();
+    // ---- the house lights over the stalls (concealed in the ceiling's cove; they go down for the picture)
+    for (const p of [new THREE.Vector3(-5, 12.5, 9), new THREE.Vector3(5, 12.5, 9), new THREE.Vector3(0, 12.5, 18)]) {
+      const l = new THREE.PointLight(new THREE.Color('#ffc890'), 0, 30, 1.5);
+      l.position.copy(p);
+      G.add(l);
+      this.stalls.push(l);
+    }
     // ---- fire lights (B's fire drives them through update({ fire }))
     for (const p of [new THREE.Vector3(-H.pros.w / 2, H.stageY + 3, H.pros.z + 0.6), new THREE.Vector3(H.pros.w / 2, H.stageY + 3, H.pros.z + 0.6), new THREE.Vector3(0, H.stageY + H.pros.h - 0.5, H.pros.z + 0.6)]) {
       const l = new THREE.PointLight(new THREE.Color(AL.flame), 0, 30, 1.6);
@@ -686,9 +694,28 @@ export class House {
     wallShape.lineTo(-W.x, W.ceil - H.stageY + 0.5);
     wallShape.closePath();
     wallShape.holes.push(opening(P.w + P.band * 2, P.h + P.band, 1.6));
-    const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: 0.4, bevelEnabled: false }), plaster(cin, AL.plaster, 0.35));
+    const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: 0.4, bevelEnabled: false }), glowPlaster(cin, '#9C7F5C', 0.45));
     wall.position.set(0, H.stageY, P.z - 0.4);
     this.group.add(wall);
+    // the courtyard continues across the proscenium wall: a narrow house front either side (a lit window, tiled
+    // eaves) and a corbelled cornice across the top, so the stage sits in the village square
+    for (const sx of [-1, 1]) {
+      const fa = new Facade(cin, { w: 2.7, windows: 1, y0: 5.6, y1: 12.9, seed: 40 + sx });
+      fa.group.position.set(sx * 10.2, 0, P.z);
+      this.group.add(fa.group);
+      this.facades.push(fa);
+    }
+    const corn = new THREE.Mesh(new THREE.BoxGeometry(2 * (P.w / 2 + P.band + 1.3), 0.3, 0.7), glowPlaster(cin, '#E3CFA8', 0.5));
+    corn.position.set(0, 13.35, P.z + 0.35);
+    this.group.add(corn);
+    const nC = 30;
+    const cb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.34, 0.5), glowPlaster(cin, '#E3CFA8', 0.48), nC);
+    const mC = new THREE.Matrix4();
+    for (let i = 0; i < nC; i++) {
+      mC.makeTranslation(-(P.w / 2 + P.band + 1.1) + (i / (nC - 1)) * 2 * (P.w / 2 + P.band + 1.1), 13.03, P.z + 0.25);
+      cb.setMatrixAt(i, mC);
+    }
+    this.group.add(cb);
     // the gilt mouldings: nested frames with bevelled profiles
     const frame = (outW: number, outH: number, inW: number, inH: number, rOut: number, rIn: number, depth: number, bevel: number, mat: THREE.Material, z: number) => {
       const s = new THREE.Shape();
@@ -1028,6 +1055,7 @@ export class House {
     this.pitLights.forEach((l) => (l.intensity = pit * 1.4));
     // house lights
     this.sconces.forEach((l) => (l.intensity = house * 22));
+    this.stalls.forEach((l) => (l.intensity = house * 140));
     houseGlow.uGlow.value = 0.03 + house * 0.45;
     this.facades.forEach((f) => f.glow(0.55 + house * 1.6));
     this.sconceMat.emissiveIntensity = 0.3 + house * 6;

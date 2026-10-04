@@ -290,7 +290,7 @@ export class SoundStage {
     palm.position.set(1.7, 0, -1.0);
     G.add(palm);
     // lights: period studio light (an arc key high front-left, a strong back light that haloes him)
-    const key = new THREE.SpotLight(0xffffff, 120, 20, 0.42, 0.55, 1.4);
+    const key = new THREE.SpotLight(0xffffff, 75, 20, 0.42, 0.55, 1.4);
     key.position.set(-2.6, 4.2, 3.2);
     key.target.position.set(0, 1.3, 0);
     const back2 = new THREE.SpotLight(0xffffff, 90, 15, 0.35, 0.5, 1.4);
@@ -310,7 +310,7 @@ export class SoundStage {
     const lamp = s.lamp ?? 1;
     (this.bulb.material as THREE.MeshBasicMaterial).color.copy(silver(1)).multiplyScalar(0.3 + 6 * lamp);
     this.lights.lamp.intensity = 1.2 * lamp;
-    this.lights.key.intensity = 120 * (s.key ?? 1);
+    this.lights.key.intensity = 75 * (s.key ?? 1);
     this.lights.back.intensity = 90 * (s.back ?? 1);
   }
 }

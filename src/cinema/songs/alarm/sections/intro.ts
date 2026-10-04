@@ -14,10 +14,12 @@ import { YearPad } from './a-calendar.ts';
 
 /**
  * INTRO (0 → 19.95; builder A). THE TRANQUIL, then the crooner's sound short on nitrate (spoken).
- *   H   0 → "Folks," (2.94)   the house in the dark from the aisle among the hats; the beam snaps on (BEAM_ON),
- *                              the screen lights behind the tabs, the tabs part (TABS) on the programme card
- *                              (SHARED.house.presents); the camera cranes up and pushes into the screen (PUSH)
- *                              while the film's grain, weave and gate take over (FILM_IN)
+ *   H1  0 → 1.62              THE TRANQUIL in the dark from the back rows (WIDE): hats in silhouette, the courtyard
+ *                              walls under the painted sky; the beam strikes overhead from the booth (BEAM_ON), the
+ *                              screen lights behind the tabs, the tabs part (TABS) on the programme card
+ *                              (SHARED.house.presents)
+ *   H2  1.62 → "Folks," 2.94  from the aisle, the push into the screen while the film's grain, weave and gate take
+ *                              over (FILM_IN)
  *   F1  "Folks," → "the"      the sound short: the crooner before a painted drape (intro-set.ts), amber tint;
  *                              he tips his boater on "Folks," and gives a deprecating little wave on "alarmist,"
  *   F2  "the" → "Oh,"         THE PREMISE CARD (SHARED.premise.card), held ≥ 2.5 s (it's ≈ 5 s)
@@ -37,13 +39,14 @@ import { YearPad } from './a-calendar.ts';
 const BEAM_ON = 0.42;
 /** the tab curtains part (s) */
 const TABS = { t0: 0.6, t1: 1.8 };
-/** the drift down the aisle (m, z), then the crane up and push into the screen from PUSH.t0 to "Folks," */
-const DRIFT = { z0: 15.6, z1: 14.4 };
-const PUSH = { t0: 1.55 };
+/** H1, the wide from the back rows (until the cut, s), and H2: from the aisle (z, m), the push into the screen
+ *  from the cut to "Folks," */
+const WIDE = { cut: 1.62, pos: new THREE.Vector3(0.7, 4.6, 21.6), tgt: new THREE.Vector3(0, 4.4, -2), ptgt: new THREE.Vector3(0, 3.2, -2), drift: 1.1, fov: 52, pfov: 74 };
+const DRIFT = { z0: 13.6 };
 /** the film's grain and weave fade in over the push's last stretch (s before "Folks,") */
 const FILM_IN = 0.75;
-/** the house's light levels */
-const HOUSE_LIGHTS = 0.05;
+/** the house lights: up at the start, down (dim) as the projector strikes */
+const HOUSE_LIGHTS = { up: 0.32, dim: 0.05 };
 /** the premise card holds from "the" until this long before "Oh," (s) */
 const PREMISE_OUT = 0.24;
 /** the tiny card: in this long before "one!", out this long after "Why," (s) */
@@ -57,7 +60,7 @@ const MAESTRO = { lead: 0.16, snap: 0.12 };
 /** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
 const IRIS = { t0: 0.12, t1: 0.95 };
 /** the sound short's film look */
-const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.9 };
+const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.75, exposure: 0.86 };
 
 // ---------------------------------------------------------------- state
 let film: FilmStock;
@@ -161,25 +164,35 @@ const section: CinemaSection = {
         film.look(cin, sub, { on: false });
         return;
       }
-      house.update(t, { house: HOUSE_LIGHTS, beam: strike, screen: { on: strike, wear: 0.9, intensity: 2.2 }, tabs, pit: 0.85, exit: 1, foot: 0.12 * (1 - tabs * 0.6) });
+      // the house lights go down as the projector strikes
+      const hl = HOUSE_LIGHTS.dim + (HOUSE_LIGHTS.up - HOUSE_LIGHTS.dim) * (1 - minJerk(seg(ft, 0, BEAM_ON + 0.15)));
+      house.update(t, { house: hl, beam: strike, haze: ft < WIDE.cut ? 2.4 : 1, screen: { on: strike, wear: 0.9, intensity: 2.2 }, tabs, pit: 0.85, exit: 1, foot: 0.12 * (1 - tabs * 0.6) });
       const portrait = cin.portrait;
-      const fov = portrait ? 66 : 42;
-      const aisleY = 1.25 + HOUSE.rows.rise * Math.round((DRIFT.z0 - HOUSE.rows.z0) / HOUSE.rows.dz);
-      const drift = minJerk(seg(t, 0, PUSH.t0 + 0.6));
-      const p0 = new THREE.Vector3(0.05, aisleY, DRIFT.z0 + (DRIFT.z1 - DRIFT.z0) * drift);
-      const tg0 = new THREE.Vector3(0, HOUSE.screen.cy - 0.6, HOUSE.screen.z);
-      // where the screen fills the frame (16:9: its width; 9:16: its height)
-      const half = (fov * Math.PI) / 360;
-      const dFill = portrait ? HOUSE.screen.h / 2 / Math.tan(half) : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
-      const p1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z + dFill * 0.94);
-      const tg1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z);
-      // the push accelerates into the screen (an ease-in: we fly into the picture)
-      const u = clamp01((t - PUSH.t0) / (T.folks - PUSH.t0));
-      const e = u * u * (1.6 - 0.6 * u);
-      const pos = p0.clone().lerp(p1, e);
-      pos.y += Math.sin(e * Math.PI) * 0.6;
-      const tgt = tg0.clone().lerp(tg1, minJerk(u));
-      cin.shot(pos, tgt, { fov, aperture: 0.035 * (1 - e), focus: pos.distanceTo(tg1) });
+      if (ft < WIDE.cut) {
+        // H1: THE TRANQUIL from the back rows: the hats in silhouette, the courtyard walls and the painted sky, the
+        // beam striking overhead from the booth, the tabs parting; a slow drift forward
+        const u = minJerk(seg(t, 0, WIDE.cut + 0.4));
+        const pos = WIDE.pos.clone().add(new THREE.Vector3(0, -0.15 * u, -WIDE.drift * u));
+        cin.shot(pos, portrait ? WIDE.ptgt : WIDE.tgt, { fov: portrait ? WIDE.pfov : WIDE.fov, aperture: 0.03, focus: pos.distanceTo(new THREE.Vector3(0, 5, -1.2)) });
+      } else {
+        // H2: from the aisle mid-house, the push into the screen as the film takes over
+        const fov = portrait ? 66 : 42;
+        const aisleY = 1.25 + HOUSE.rows.rise * Math.round((DRIFT.z0 - HOUSE.rows.z0) / HOUSE.rows.dz);
+        const p0 = new THREE.Vector3(0.05, aisleY, DRIFT.z0);
+        const tg0 = new THREE.Vector3(0, HOUSE.screen.cy - 0.6, HOUSE.screen.z);
+        // where the screen fills the frame (16:9: its width; 9:16: its height)
+        const half = (fov * Math.PI) / 360;
+        const dFill = portrait ? HOUSE.screen.h / 2 / Math.tan(half) : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
+        const p1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z + dFill * 0.94);
+        const tg1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z);
+        // the push accelerates into the screen (an ease-in: we fly into the picture)
+        const u = clamp01((t - WIDE.cut) / (T.folks - WIDE.cut));
+        const e = u * u * (1.6 - 0.6 * u);
+        const pos = p0.clone().lerp(p1, e);
+        pos.y += Math.sin(e * Math.PI) * 0.6;
+        const tgt = tg0.clone().lerp(tg1, minJerk(u));
+        cin.shot(pos, tgt, { fov, aperture: 0.035 * (1 - e), focus: pos.distanceTo(tg1) });
+      }
       houseGrade(cin, { exposure: 1.05, bloom: 0.5 });
       // the film takes over as the screen fills the frame
       const kf = seg(ft, T.folks - FILM_IN, T.folks);
