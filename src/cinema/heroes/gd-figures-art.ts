@@ -149,7 +149,7 @@ export function cyl(a: Pt, b: Pt, r: number, base = 0.15, o: { k?: number; ring?
   const ux = ax / L, uy = ay / L;
   const px = -uy, py = ux; // across
   const ring = o.ring ?? 0.35;
-  const k = o.k ?? 0.8;
+  const k = o.k ?? 0.86;
   return {
     tone: (x, y) => {
       const dx = x - a[0], dy = y - a[1];
@@ -192,7 +192,7 @@ export function drape(o: { xL: number; xR: number; yTop: number; yBot: number; f
   const base = o.base ?? 0.18;
   const depth = o.depth ?? 0.45;
   const fan = o.fan ?? 0.35;
-  const k = o.k ?? 0.7;
+  const k = o.k ?? 0.8;
   const seed = o.seed ?? 1;
   const W = o.xR - o.xL;
   const cx = (o.xL + o.xR) / 2;
@@ -323,12 +323,12 @@ export class PartArt {
     return this;
   }
   /** the outline as a keyline (swelling on the shadow side) */
-  keyline(w = 0.0034) {
+  keyline(w = 0.004) {
     return this.stroke(this.outlinePts, w, { closed: true, swell: 0.9, taper: 0 });
   }
 
   build(): PartBuild {
-    const cut = offsetOut(this.outlinePts, MARGIN);
+    const cut = traceCut(this.outlinePts, MARGIN);
     const bb = bbox(cut);
     const pad = 0.002;
     const x0 = bb.x0 - pad, y0 = bb.y0 - pad;
@@ -453,6 +453,103 @@ export class PartArt {
   }
 }
 
+/**
+ * The scissors: the outline filled and dilated by `margin` (a round-jointed stroke round it) into a mask, its
+ * outer boundary traced (Moore neighbourhood), smoothed and simplified. Always a simple polygon, whatever the
+ * outline does (self-crossings, unions of shapes), so the card triangulates cleanly.
+ */
+export function traceCut(outline: Pt[], margin: number, ppu = 1400): Pt[] {
+  const bb = bbox(outline);
+  const pad = margin * 2 + 4 / ppu;
+  const x0 = bb.x0 - pad, y1 = bb.y1 + pad;
+  const W = Math.ceil((bb.x1 - bb.x0 + 2 * pad) * ppu), H = Math.ceil((bb.y1 - bb.y0 + 2 * pad) * ppu);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.setTransform(ppu, 0, 0, -ppu, -x0 * ppu, y1 * ppu);
+  const p = path2(outline);
+  c.fillStyle = '#fff';
+  c.strokeStyle = '#fff';
+  c.lineJoin = 'round';
+  c.lineWidth = margin * 2;
+  c.fill(p);
+  c.stroke(p);
+  const a = c.getImageData(0, 0, W, H).data;
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] >= 128;
+  let sx = -1, sy = -1;
+  outer: for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inside(x, y)) {
+    sx = x;
+    sy = y;
+    break outer;
+  }
+  if (sx < 0) return offsetOut(outline, margin);
+  // clockwise in image space (y down): E, SE, S, SW, W, NW, N, NE
+  const D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  const px: Pt[] = [[sx, sy]];
+  let cx = sx, cy = sy, d = 0;
+  for (let step = 0; step < W * H * 4; step++) {
+    const s0 = (d + 6) % 8;
+    let moved = false;
+    for (let k = 0; k < 8; k++) {
+      const dd = (s0 + k) % 8;
+      const nx = cx + D[dd][0], ny = cy + D[dd][1];
+      if (inside(nx, ny)) {
+        cx = nx;
+        cy = ny;
+        d = dd;
+        moved = true;
+        break;
+      }
+    }
+    if (!moved || (cx === sx && cy === sy)) break;
+    px.push([cx, cy]);
+  }
+  // to figure units, smoothed (the pixel staircase), then simplified
+  let pts: Pt[] = px.map(([x, y]) => [x0 + (x + 0.5) / ppu, y1 - (y + 0.5) / ppu]);
+  for (let pass = 0; pass < 3; pass++) {
+    const n = pts.length;
+    pts = pts.map((_, i) => {
+      const q0 = pts[(i - 1 + n) % n], q1 = pts[i], q2 = pts[(i + 1) % n];
+      return [(q0[0] + 2 * q1[0] + q2[0]) / 4, (q0[1] + 2 * q1[1] + q2[1]) / 4] as Pt;
+    });
+  }
+  const simp = rdpClosed(pts, 0.5 / ppu);
+  return ccw(simp);
+}
+
+/** Ramer–Douglas–Peucker on a closed loop */
+function rdpClosed(pts: Pt[], eps: number): Pt[] {
+  if (pts.length < 8) return pts;
+  // split at the point farthest from the first
+  let far = 0, fd = -1;
+  for (let i = 1; i < pts.length; i++) {
+    const dd = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
+    if (dd > fd) {
+      fd = dd;
+      far = i;
+    }
+  }
+  const a = rdp(pts.slice(0, far + 1), eps), b = rdp([...pts.slice(far), pts[0]], eps);
+  return [...a.slice(0, -1), ...b.slice(0, -1)];
+}
+function rdp(pts: Pt[], eps: number): Pt[] {
+  if (pts.length < 3) return pts;
+  const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+  const L = Math.hypot(bx - ax, by - ay) || 1e-9;
+  let idx = 0, dmax = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const dd = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L;
+    if (dd > dmax) {
+      dmax = dd;
+      idx = i;
+    }
+  }
+  if (dmax <= eps) return [pts[0], pts[pts.length - 1]];
+  const l = rdp(pts.slice(0, idx + 1), eps), r = rdp(pts.slice(idx), eps);
+  return [...l.slice(0, -1), ...r];
+}
+
 function dataTex(data: Uint8Array, w: number, h: number, mips: boolean) {
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   t.generateMipmaps = mips;
@@ -464,8 +561,12 @@ function dataTex(data: Uint8Array, w: number, h: number, mips: boolean) {
   return t;
 }
 
+/** every hand-cut stroke's weight multiplier (keylines, folds, features) */
+export const INK_W = 1.4;
+
 /** a burin line: a filled ribbon whose width swells where its normal faces away from the light and tapers at the ends */
-function ribbon(c: CanvasRenderingContext2D, pts: Pt[], w: number, swell: number, taper: number, closed: boolean, alpha: number) {
+function ribbon(c: CanvasRenderingContext2D, pts: Pt[], w0: number, swell: number, taper: number, closed: boolean, alpha: number) {
+  const w = w0 * INK_W;
   const n = pts.length;
   if (n < 2) return;
   // arc length

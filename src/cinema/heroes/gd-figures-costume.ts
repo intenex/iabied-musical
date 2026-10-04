@@ -1,6 +1,6 @@
 import { GD } from '../songs/gold/palette.ts';
 import {
-  PartArt, RES_BODY, RES_HEAD, blob, curve, ellipse, cyl, ball, drape, flat, h1, tr,
+  PartArt, RES_BODY, RES_HEAD, blob, curve, ellipse, cyl, ball, drape, flat, h1, tr, cr,
   type Pt, type PartBuild, type Field,
 } from './gd-figures-art.ts';
 
@@ -63,6 +63,8 @@ const C = {
   grey: '#A8A196',
   umber: '#7A5A3A',
   white: '#F4EEDF',
+  /** rose madder lake: the King's robe (no one else wears it) */
+  madder: '#9A4E66',
 };
 
 /** the standard joints (man, stature 1) */
@@ -117,15 +119,15 @@ function head(o: HeadOpts): PartBuild {
   let hatBand: Pt[] | null = null;
   switch (o.hat) {
     case 'cap': // a soft flat cap, cocked over the brow
-      top = [[0.05, 0.958], [0.064, 0.972], [0.052, 0.99], [0.02, 1.004], [-0.025, 1.002], [-0.058, 0.985], [-0.058, 0.955], [-0.048, 0.912], [-0.03, 0.876]];
-      hatPts = blob([[0.064, 0.972], [0.05, 0.992], [0.015, 1.006], [-0.03, 1.003], [-0.06, 0.985], [-0.058, 0.957], [-0.02, 0.96], [0.03, 0.962]]);
-      hatField = cyl([-0.06, 0.975], [0.065, 0.975], 0.02, 0.3, { ring: 0.2 });
+      top = [[0.05, 0.958], [0.078, 0.968], [0.07, 0.982], [0.05, 1.004], [0.0, 1.022], [-0.03, 1.026], [-0.066, 1.038], [-0.097, 1.03], [-0.106, 1.01], [-0.088, 1.0], [-0.078, 0.994], [-0.07, 0.97], [-0.052, 0.94], [-0.046, 0.905], [-0.03, 0.876]];
+      hatPts = blob([[0.078, 0.968], [0.07, 0.982], [0.05, 1.004], [0.0, 1.022], [-0.05, 1.016], [-0.078, 0.994], [-0.07, 0.97], [-0.03, 0.968], [0.02, 0.962]], 8);
+      hatField = ball([-0.004, 0.99], 0.07, 0.03, 0.34, 0, 0.6);
       break;
     case 'coif': // a linen coif framing the face, tied under the chin
     case 'kerchief':
       top = [[0.044, 0.968], [0.03, 0.992], [-0.006, 1.002], [-0.042, 0.988], [-0.058, 0.952], [-0.056, 0.905], [-0.04, 0.87], [-0.025, 0.85]];
       hatPts = blob([[0.044, 0.968], [0.03, 0.992], [-0.006, 1.002], [-0.042, 0.988], [-0.058, 0.952], [-0.056, 0.905], [-0.04, 0.87], [-0.012, 0.88], [-0.012, 0.93], [0.012, 0.958], [0.04, 0.958]], 8);
-      hatField = ball([-0.01, 0.95], 0.055, 0.06, 0.04, 0, 0.55);
+      hatField = { ...ball([-0.012, 0.95], 0.055, 0.06, 0.0, 0, 0.5), ph: (x: number, y: number) => [(x + 0.012) * 0.9 + 0.002 * Math.sin(y * 220), y * 0.6 + x * 0.4] as [number, number] };
       break;
     case 'crown':
       top = [[0.047, 0.962], [0.05, 0.99], [0.044, 1.06], [0.02, 1.04], [0.0, 1.075], [-0.02, 1.04], [-0.044, 1.062], [-0.052, 0.99], [-0.05, 0.945], [-0.046, 0.905], [-0.03, 0.876]];
@@ -179,25 +181,38 @@ function head(o: HeadOpts): PartBuild {
         : o.hair === 'tied' ? blob([[0.042, 0.97], [0.028, 0.988], [-0.005, 0.995], [-0.045, 0.99], [-0.075, 0.975], [-0.072, 0.945], [-0.05, 0.93], [-0.03, 0.915], [-0.02, 0.945], [0.01, 0.962]], 8)
           : blob([[0.044, 0.966], [0.03, 0.988], [-0.005, 0.996], [-0.04, 0.983], [-0.054, 0.945], [-0.048, 0.905], [-0.03, 0.9], [-0.026, 0.935], [-0.004, 0.955], [0.03, 0.958]], 8);
   if (hairPts.length && o.hat !== 'coif' && o.hat !== 'kerchief' && o.hat !== 'hood') {
-    // hair: lines that flow from the crown, a little curl
+    // hair, engraved in locks: lines sweep back from the brow round the skull, gathered into clumps (darker
+    // between locks, a highlight band where the candle catches the crown); curly hair breaks into tight curls
+    const curly = o.hair === 'curly';
+    const hc: Pt = [0.004, 0.938];
     A.region(hairPts, {
-      tone: (x, y) => 0.42 + 0.25 * Math.max(0, -(x + 0.01) * 8) + 0.1 * Math.sin(x * 300 + y * 200),
+      tone: (x, y) => {
+        const a = Math.atan2(y - hc[1], x - hc[0]);
+        const r = Math.hypot(x - hc[0], y - hc[1]);
+        const lock = 0.5 + 0.5 * Math.sin(a * (curly ? 22 : 13) + r * 90 + o.seed);
+        const shade = Math.max(0, -(x - hc[0]) * 9) + Math.max(0, (0.05 - r) * 4);
+        const hi = Math.exp(-Math.pow((a - 1.25) / 0.35, 2)) * 0.35;
+        return 0.16 + 0.3 * lock + 0.22 * shade - hi;
+      },
       ph: (x, y) => {
-        const a = Math.atan2(y - 0.94, x - 0.0);
-        const r = Math.hypot(x, y - 0.94);
-        return [a * 0.03 + (o.hair === 'curly' ? 0.004 * Math.sin(r * 400) : 0), r * 0.8];
+        const a = Math.atan2(y - hc[1], x - hc[0]);
+        const r = Math.hypot(x - hc[0], y - hc[1]);
+        // strands: iso-lines of a swirled angle (they run outward from the crown, curving back)
+        return [(a + r * 9) * 0.052 + (curly ? 0.0035 * Math.sin(r * 520 + a * 7) : 0.0012 * Math.sin(r * 160)), r * 0.7];
       },
     });
-    A.wash(hairPts, o.hairWash ?? C.hair, 0.35);
-    // locks: a few long strokes
-    for (let i = 0; i < 9; i++) {
-      const a0 = 0.25 + i * 0.28;
-      const r0 = 0.03 + 0.02 * h1(o.seed + i);
-      const p0: Pt = [Math.cos(a0) * 0.012, 0.975 + Math.sin(a0) * 0.012];
-      const p1: Pt = [Math.cos(a0) * (r0 + 0.02) * 1.1, 0.94 + Math.sin(a0) * (r0 + 0.02)];
-      const pm: Pt = [(p0[0] + p1[0]) / 2 + (o.hair === 'curly' ? 0.008 * Math.sin(i * 2.3) : 0.003), (p0[1] + p1[1]) / 2];
-      if (p1[0] > 0.035 && p1[1] < 0.96) continue;
-      A.stroke(curve([p0, pm, p1], 6), 0.0016, { swell: 0.3, taper: 0.4 });
+    A.wash(hairPts, o.hairWash ?? C.hair, 0.42);
+    // the locks' edges: a few long swelling strokes (curls for curly hair)
+    for (let i = 0; i < 10; i++) {
+      const a0 = 0.15 + i * 0.27 + (h1(o.seed + i) - 0.5) * 0.12;
+      const r0 = 0.016, r1 = 0.044 + 0.012 * h1(o.seed + i * 3);
+      const p0: Pt = [hc[0] + Math.cos(a0) * r0, hc[1] + Math.sin(a0) * r0];
+      const a1 = a0 + 0.35;
+      const p1: Pt = [hc[0] + Math.cos(a1) * r1, hc[1] + Math.sin(a1) * r1 * 1.15];
+      if (p1[0] > 0.036 && p1[1] < 0.962) continue;
+      const pm: Pt = [(p0[0] + p1[0]) / 2 + Math.cos(a0 + 1.6) * 0.004, (p0[1] + p1[1]) / 2 + Math.sin(a0 + 1.6) * 0.004];
+      A.stroke(curve([p0, pm, p1], 6), 0.0014, { swell: 0.4, taper: 0.45 });
+      if (curly) A.stroke(curve([p1, [p1[0] + Math.cos(a1 + 1.4) * 0.006, p1[1] + Math.sin(a1 + 1.4) * 0.006], [p1[0] + Math.cos(a1 + 2.6) * 0.004, p1[1] + Math.sin(a1 + 2.6) * 0.008]], 5), 0.0012, { swell: 0.3, taper: 0.4 });
     }
   }
   if (o.hair === 'tied' || o.hat === 'bun') {
@@ -237,10 +252,9 @@ function head(o: HeadOpts): PartBuild {
       for (let i = 0; i < 5; i++) A.dot([-0.04 + i * 0.02, 0.987], 0.0028);
       A.stroke(hatPts, 0.0022, { closed: true, swell: 0.8 });
     } else {
-      if (hw) A.wash(hatPts, hw, o.hat === 'coif' || o.hat === 'kerchief' ? 0.18 : 0.55);
+      if (hw && o.hat !== 'coif' && o.hat !== 'kerchief') A.wash(hatPts, hw, 0.6);
       A.stroke(hatPts, 0.0024, { closed: true, swell: 0.9 });
     }
-    if (o.hat === 'cap') A.stroke(curve([[-0.058, 0.957], [-0.01, 0.962], [0.05, 0.96]], 6), 0.0022, { taper: 0.2 });
     if (o.hat === 'tall' || o.hat === 'brimmed') A.stroke(curve([[-0.062, 0.976], [0.0, 0.968], [0.06, 0.975]], 6), 0.0026, { taper: 0.15 });
     if (o.hat === 'mortar') {
       A.stroke(curve([[0.0, 1.0], [-0.012, 0.985], [-0.02, 0.955], [-0.016, 0.94]], 6), 0.0016, { taper: 0.3 }); // tassel cord
@@ -248,9 +262,30 @@ function head(o: HeadOpts): PartBuild {
       A.stroke(curve([[0.045, 0.965], [0.0, 0.958], [-0.04, 0.962]], 5), 0.002, { taper: 0.1 });
     }
     if (o.hat === 'coif' || o.hat === 'kerchief') {
-      // the coif's folds, and its tie under the chin
-      for (let i = 0; i < 4; i++) A.stroke(curve([[-0.05 + i * 0.012, 0.985 - i * 0.004], [-0.045 + i * 0.012, 0.94], [-0.035 + i * 0.008, 0.89]], 6), 0.0012, { taper: 0.4, swell: 0.3 });
-      A.stroke(curve([[0.03, 0.872], [0.012, 0.858], [-0.012, 0.86]], 5), 0.0016, { taper: 0.3 });
+      // the coif's turned-back band framing the face, its gathers, the tie under the chin, a fringe of hair
+      A.stroke(curve([[0.042, 0.962], [0.016, 0.958], [-0.008, 0.94], [-0.014, 0.905], [-0.012, 0.878]], 8), 0.0042, { taper: 0.12, swell: 0.6 });
+      A.stroke(curve([[0.04, 0.968], [0.012, 0.966], [-0.014, 0.948], [-0.022, 0.91], [-0.02, 0.872]], 8), 0.0012, { taper: 0.2 });
+      for (let i = 0; i < 5; i++) A.stroke(curve([[-0.054 + i * 0.008, 0.982 - i * 0.003], [-0.05 + i * 0.008, 0.94], [-0.044 + i * 0.006, 0.89]], 6), 0.0012, { taper: 0.4, swell: 0.3 });
+      for (let i = 0; i < 4; i++) A.stroke(curve([[-0.03 + i * 0.016, 0.998 - Math.abs(i - 1.5) * 0.002], [-0.026 + i * 0.016, 0.984], [-0.02 + i * 0.014, 0.972]], 4), 0.001, { taper: 0.4 });
+      A.stroke(curve([[0.034, 0.874], [0.016, 0.86], [-0.012, 0.862], [-0.016, 0.85]], 5), 0.0018, { taper: 0.3 });
+      for (let i = 0; i < 5; i++) A.stroke(curve([[0.036 - i * 0.006, 0.96], [0.034 - i * 0.006, 0.953 - (i % 2) * 0.002]], 2), 0.0012, { taper: 0.5 });
+      if (o.hat === 'kerchief' && o.hatWash) A.wash(hatPts!, o.hatWash, 0.4);
+    }
+    if (o.hat === 'cap') {
+      // the bonnet's pleats, its brim and a feather
+      for (let i = 0; i < 6; i++) A.stroke(curve([[-0.06 + i * 0.022, 0.975], [-0.05 + i * 0.02, 0.996], [-0.035 + i * 0.016, 1.014]], 5), 0.0013, { taper: 0.4 });
+      A.stroke(curve([[-0.072, 0.968], [0.0, 0.962], [0.076, 0.968]], 6), 0.0034, { taper: 0.08 });
+      // an ostrich plume laid back along the crown, its barbs combed down
+      const fe = curve([[-0.01, 1.018], [-0.045, 1.03], [-0.075, 1.029], [-0.097, 1.012]], 10);
+      const plume = blob([[-0.012, 1.022], [-0.045, 1.035], [-0.077, 1.034], [-0.1, 1.014], [-0.088, 1.004], [-0.06, 1.016], [-0.03, 1.016]], 6);
+      A.region(plume, { tone: (x, y) => 0.12 + 0.25 * Math.max(0, 1.02 - y) * 40, ph: (x, y) => [x * 0.7 + y * 0.7, y] });
+      A.wash(plume, C.vermLight, 0.5);
+      A.stroke(fe, 0.0016, { taper: 0.3 });
+      for (let i = 1; i < 12; i++) {
+        const q = fe[Math.min(fe.length - 1, Math.round((i / 12) * (fe.length - 1)))];
+        A.stroke([[q[0], q[1]], [q[0] - 0.007, q[1] + 0.006]], 0.0008, { taper: 0.5 });
+        A.stroke([[q[0], q[1]], [q[0] - 0.004, q[1] - 0.008]], 0.0008, { taper: 0.5 });
+      }
     }
   }
   // face washes: a light flesh tint, a blush on the cheek
@@ -287,7 +322,7 @@ function head(o: HeadOpts): PartBuild {
   A.ink(blob([[0.036, 0.894], [0.043, 0.8965], [0.05, 0.8948], [0.0485, 0.887], [0.043, 0.884], [0.0375, 0.888]], 5), { ch: 'b' });
   A.stroke(curve([[0.04, 0.8825], [0.045, 0.881], [0.049, 0.883]], 4), 0.0009, { taper: 0.4, ch: 'b' });
   // keyline
-  A.keyline(0.0026);
+  A.keyline(0.0034);
   return A.build();
 }
 
@@ -392,14 +427,14 @@ function body(o: BodyOpts): PartBuild {
       A.wash(ap, C.leather, 0.5);
       A.stroke(ap, 0.002, { closed: true });
     }
-    A.keyline(0.0032);
+    A.keyline(0.0042);
     return A.build();
   }
   // ---- long garments: gown (elders, alchemists, bosses), the King's robe, a woman's dress
   const dress = o.kind === 'dress';
   const king = o.kind === 'kingrobe';
   const hem = o.hem ?? (dress ? 0.03 : 0.04);
-  const flare = dress ? 0.13 : king ? 0.15 : 0.11;
+  const flare = dress ? 0.17 : king ? 0.17 : 0.13;
   const waistY = dress ? 0.6 : 0.58;
   const outline = blob([
     [X(0.02), 0.862], [X(0.045), 0.83], [X(dress ? 0.07 : 0.08), 0.765], [X(dress ? 0.074 : 0.084), 0.69], [X(dress ? 0.05 : 0.07), waistY],
@@ -441,11 +476,14 @@ function body(o: BodyOpts): PartBuild {
     }
     A.stroke(curve([[X(0.07), waistY + 0.002], [X(0.0), waistY - 0.008], [X(-0.058), waistY + 0.002]], 5), 0.0035, { taper: 0.05 });
     if (o.apron) {
-      const ap = blob([[X(0.06), waistY - 0.004], [X(0.1), 0.35], [X(0.105), 0.1], [X(0.03), 0.085], [X(-0.02), 0.2], [X(-0.01), waistY - 0.006]], 6);
-      A.region(ap, drape({ xL: X(-0.02), xR: X(0.105), yTop: waistY, yBot: 0.085, folds: 3, base: 0.04, depth: 0.35, fan: 0.4, seed: o.seed + 3 }));
-      A.wash(ap, C.white, 0.0);
-      A.stroke(ap, 0.0022, { closed: true });
-      for (let i = 0; i < 3; i++) A.stroke(curve([[X(0.01 + i * 0.03), waistY - 0.02], [X(0.015 + i * 0.035), 0.3], [X(0.02 + i * 0.04), 0.1]], 6), 0.0014, { taper: 0.4 });
+      // a white linen apron over the front of the skirt, tied at the waist (gathered at the top, falling in folds)
+      const ap = blob([[X(0.058), waistY - 0.002], [X(0.11), 0.4], [X(0.14), 0.12], [X(0.125), 0.07], [X(0.04), 0.06], [X(-0.035), 0.08], [X(-0.03), 0.3], [X(-0.012), waistY - 0.004]], 6);
+      A.region(ap, drape({ xL: X(-0.035), xR: X(0.14), yTop: waistY, yBot: 0.06, folds: 4, base: 0.0, depth: 0.4, fan: 0.5, seed: o.seed + 3, k: 0.5 }));
+      A.stroke(ap, 0.0028, { closed: true, swell: 0.9 });
+      for (let i = 0; i < 4; i++) A.stroke(curve([[X(-0.004 + i * 0.016), waistY - 0.012], [X(0.0 + i * 0.03), 0.33], [X(-0.012 + i * 0.042), 0.075]], 6), 0.0014, { taper: 0.45 });
+      // the apron's strings tied at the waist
+      A.stroke(curve([[X(-0.012), waistY - 0.004], [X(-0.03), waistY - 0.03], [X(-0.022), waistY - 0.06]], 5), 0.0016, { taper: 0.3 });
+      A.stroke(curve([[X(-0.012), waistY - 0.004], [X(-0.04), waistY - 0.018], [X(-0.05), waistY - 0.045]], 5), 0.0016, { taper: 0.3 });
     }
     const collar = blob([[X(0.045), 0.835], [X(0.072), 0.79], [X(0.03), 0.775], [X(-0.04), 0.785], [X(-0.06), 0.82], [X(-0.01), 0.842]], 6);
     A.region(collar, flat(0.06, 0.5));
@@ -484,7 +522,7 @@ function body(o: BodyOpts): PartBuild {
       }
     }
   }
-  A.keyline(0.0032);
+  A.keyline(0.0042);
   return A.build();
 }
 
@@ -503,98 +541,164 @@ interface ArmOpts {
   seed: number;
 }
 
+/** an arm's own frame: u along the limb (from its pin, toward the hand), v across it (+ = the front, the thumb side) */
+function limb(o: Pt, to: Pt) {
+  const ax = to[0] - o[0], ay = to[1] - o[1];
+  const L = Math.hypot(ax, ay) || 1;
+  const a: Pt = [ax / L, ay / L];
+  const p: Pt = [-a[1], a[0]];
+  // p must point to the front (+x) for a hanging arm
+  const s = p[0] >= 0 ? 1 : -1;
+  const P = (u: number, v: number): Pt => [o[0] + a[0] * u + p[0] * v * s, o[1] + a[1] * u + p[1] * v * s];
+  return { L, P, map: (uv: Pt[]) => uv.map(([u, v]) => P(u, v)) };
+}
+
 /** the upper arm: from the shoulder pin to the elbow (rest pose: hanging) */
 function upperArm(o: ArmOpts, sh: Pt, el: Pt): PartBuild {
   const A = new PartArt(o.far ? 'armF' : 'armN', RES_BODY, o.seed);
   const wide = o.sleeve === 'wide' || o.sleeve === 'gown';
   const puff = o.sleeve === 'puffed';
-  const r0 = wide ? 0.04 : puff ? 0.042 : 0.034, r1 = wide ? 0.045 : puff ? 0.026 : 0.028;
-  const dx = el[0] - sh[0];
-  const outline = blob([
-    [sh[0] - r0 * 0.9, sh[1] + 0.012], [sh[0], sh[1] + r0 * 0.75], [sh[0] + r0 * 0.95, sh[1] + 0.008],
-    [sh[0] + dx * 0.5 + r0 * (puff ? 1.05 : 0.95), sh[1] - 0.07], [el[0] + r1, el[1] + 0.012], [el[0] + r1 * 0.8, el[1] - 0.018], [el[0], el[1] - r1 * 0.95],
-    [el[0] - r1 * 0.85, el[1] - 0.016], [el[0] - r1, el[1] + 0.014], [sh[0] + dx * 0.5 - r0 * 0.9, sh[1] - 0.07],
-  ], 6);
+  const F = limb(sh, el);
+  const L = F.L;
+  // half-widths down the sleeve: shoulder cap, upper, mid, above the elbow, the elbow's round end
+  const w = wide ? [0.03, 0.034, 0.036, 0.038, 0.034] : puff ? [0.03, 0.042, 0.036, 0.024, 0.021] : [0.027, 0.029, 0.027, 0.024, 0.021];
+  const uv: Pt[] = [
+    [-0.03, 0.0], [-0.026, w[0] * 0.75], [0.0, w[0]], [L * 0.28, w[1]], [L * 0.6, w[2]], [L * 0.88, w[3]],
+    [L + w[4] * 0.55, w[4] * 0.8], [L + w[4], 0.0], [L + w[4] * 0.55, -w[4] * 0.8],
+    [L * 0.88, -w[3]], [L * 0.6, -w[2]], [L * 0.28, -w[1]], [0.0, -w[0]], [-0.026, -w[0] * 0.75],
+  ];
+  const outline = blob(F.map(uv), 6);
   A.outline(outline);
-  A.region(outline, cyl(sh, el, (r0 + r1) * 0.5, o.far ? 0.3 : 0.1, { ring: 0.6 }));
-  A.wash(outline, o.wash, o.washA ?? 0.6);
-  if (puff) for (let i = 0; i < 4; i++) A.stroke(curve([[sh[0] - 0.03 + i * 0.02, sh[1] + 0.01], [sh[0] - 0.026 + i * 0.019, sh[1] - 0.05], [sh[0] - 0.015 + i * 0.012, sh[1] - 0.1]], 6), 0.0016, { taper: 0.3 });
-  else for (let i = 0; i < 3; i++) A.stroke(curve([[sh[0] + 0.02 - i * 0.012, sh[1] - 0.04 - i * 0.03], [sh[0] + 0.0 - i * 0.01, sh[1] - 0.045 - i * 0.03], [sh[0] - 0.02 - i * 0.008, sh[1] - 0.043 - i * 0.03]], 5), 0.0013, { taper: 0.4 });
-  // a shoulder roll on doublets
-  if (o.sleeve === 'fitted') A.stroke(curve([[sh[0] - 0.03, sh[1] - 0.012], [sh[0], sh[1] - 0.022], [sh[0] + 0.032, sh[1] - 0.01]], 5), 0.0024, { taper: 0.1 });
-  A.keyline(0.003);
+  A.region(outline, cyl(sh, el, (w[1] + w[3]) * 0.5, o.far ? 0.26 : 0.06, { ring: 0.55, k: 0.62 }));
+  A.wash(outline, o.wash, o.washA ?? 0.72);
+  if (puff) {
+    // the puff's gathers: long curved strokes from the shoulder seam, and the band that pulls it in
+    for (let i = 0; i < 5; i++) {
+      const v0 = -0.022 + i * 0.011;
+      A.stroke(curve(F.map([[0.004, v0 * 0.8], [L * 0.28, v0 * 1.35], [L * 0.52, v0 * 0.9]]), 6), 0.0014, { taper: 0.35 });
+    }
+    A.stroke(curve(F.map([[L * 0.56, -0.03], [L * 0.6, 0.0], [L * 0.56, 0.032]]), 5), 0.0022, { taper: 0.1 });
+  } else {
+    // the crease where the sleeve bends, and the shoulder seam
+    for (let i = 0; i < 3; i++) A.stroke(curve(F.map([[L * (0.66 + i * 0.07), w[3] * 0.9], [L * (0.7 + i * 0.07), 0.0], [L * (0.67 + i * 0.07), -w[3] * 0.8]]), 5), 0.0011, { taper: 0.45 });
+    A.stroke(curve(F.map([[0.006, -w[0] * 0.95], [0.012, 0.0], [0.006, w[0] * 0.95]]), 5), wide ? 0.0016 : 0.0024, { taper: 0.12 });
+  }
+  if (wide) for (let i = 0; i < 3; i++) A.stroke(curve(F.map([[0.02, -0.02 + i * 0.018], [L * 0.5, -0.024 + i * 0.022], [L * 0.95, -0.026 + i * 0.024]]), 6), 0.0013, { taper: 0.4 });
+  A.keyline(0.0038);
   return A.build();
+}
+
+type HandShape = { outline: Pt[]; lines: Pt[][]; nails?: Pt[] };
+
+/** a hand in the forearm's (u, v) frame, its wrist at u = U (rest pose: hanging, thumb to the front) */
+function handShape(kind: Hand, U: number): HandShape {
+  const S = (pts: Pt[]) => pts.map(([u, v]) => [U + u, v] as Pt);
+  switch (kind) {
+    case 'fist':
+    case 'hold':
+      return {
+        outline: S([[0.0, 0.016], [0.014, 0.021], [0.036, 0.022], [0.052, 0.014], [0.058, 0.0], [0.052, -0.014], [0.034, -0.019], [0.0, -0.016]]),
+        lines: [
+          S([[0.016, 0.02], [0.034, 0.014], [0.044, 0.004]]), // the thumb across the knuckles
+          S([[0.04, -0.017], [0.046, -0.008], [0.05, 0.002]]),
+          S([[0.03, -0.018], [0.038, -0.009], [0.042, 0.0]]),
+          S([[0.02, -0.017], [0.026, -0.008]]),
+        ],
+      };
+    case 'point':
+      return {
+        outline: S([[0.0, 0.016], [0.014, 0.021], [0.034, 0.02], [0.05, 0.016], [0.088, 0.012], [0.094, 0.007], [0.09, 0.003], [0.054, 0.003], [0.056, -0.006], [0.05, -0.016], [0.032, -0.019], [0.0, -0.016]]),
+        lines: [
+          S([[0.05, 0.009], [0.07, 0.008], [0.086, 0.007]]),
+          S([[0.016, 0.02], [0.032, 0.012], [0.044, 0.008]]),
+          S([[0.036, -0.018], [0.046, -0.01], [0.05, -0.002]]),
+        ],
+      };
+    case 'wave':
+      return {
+        outline: S([[0.0, 0.016], [0.012, 0.024], [0.026, 0.036], [0.032, 0.033], [0.026, 0.019], [0.06, 0.024], [0.08, 0.026], [0.082, 0.02], [0.062, 0.012], [0.09, 0.012], [0.092, 0.005], [0.066, 0.002], [0.086, -0.006], [0.084, -0.012], [0.062, -0.01], [0.074, -0.019], [0.07, -0.024], [0.046, -0.02], [0.028, -0.02], [0.0, -0.016]]),
+        lines: [S([[0.03, 0.006], [0.044, 0.008]]), S([[0.034, -0.006], [0.046, -0.006]])],
+      };
+    case 'none':
+      return { outline: [], lines: [] };
+    case 'open':
+    default:
+      return {
+        outline: S([[0.0, 0.016], [0.012, 0.022], [0.03, 0.027], [0.044, 0.025], [0.046, 0.019], [0.03, 0.015], [0.05, 0.016], [0.074, 0.012], [0.084, 0.004], [0.082, -0.006], [0.07, -0.014], [0.048, -0.019], [0.026, -0.019], [0.0, -0.016]]),
+        lines: [
+          S([[0.046, 0.009], [0.064, 0.007], [0.078, 0.004]]),
+          S([[0.046, 0.0], [0.064, -0.002], [0.078, -0.004]]),
+          S([[0.044, -0.009], [0.06, -0.011], [0.07, -0.012]]),
+          S([[0.036, 0.016], [0.04, 0.008], [0.044, 0.004]]), // knuckle line
+        ],
+      };
+  }
 }
 
 /** the forearm and hand: from the elbow pin down (rest pose: hanging, thumb forward) */
 function forearm(o: ArmOpts, el: Pt, hand: Pt): PartBuild {
   const A = new PartArt(o.far ? 'foreF' : 'foreN', RES_BODY, o.seed + 1);
   const wide = o.sleeve === 'wide' || o.sleeve === 'gown';
-  const wr: Pt = [hand[0] - 0.002, hand[1] + 0.06]; // wrist
-  const rE = wide ? 0.045 : 0.027, rW = wide ? 0.06 : 0.02;
   const bare = o.sleeve === 'rolled';
-  // sleeve
-  const sleeveEnd = bare ? el[1] - 0.05 : wr[1];
-  const sleeve = wide
-    ? blob([[el[0] - rE, el[1] + 0.014], [el[0], el[1] + rE * 0.7], [el[0] + rE * 0.95, el[1] + 0.01], [wr[0] + rW * 0.9, wr[1] + 0.03], [wr[0] + rW * 1.05, wr[1] - 0.01], [wr[0] + 0.01, wr[1] - 0.004], [wr[0] - rW * 1.1, wr[1] - 0.012], [wr[0] - rW * 0.9, wr[1] + 0.04]], 6)
-    : blob([[el[0] - rE, el[1] + 0.014], [el[0], el[1] + rE * 0.8], [el[0] + rE, el[1] + 0.01], [wr[0] + rW * 1.25, sleeveEnd + 0.004], [wr[0] - rW * 1.2, sleeveEnd + 0.002]], 6);
-  // the bare forearm (rolled sleeves) and the wrist
-  const arm = blob([[el[0] - rE * 0.8, el[1] - 0.03], [el[0] + rE * 0.85, el[1] - 0.03], [wr[0] + 0.017, wr[1] + 0.004], [wr[0] - 0.017, wr[1] + 0.004]], 6);
-  // the hand, by kind (rest pose: hanging, palm to the body, thumb toward +x)
-  const hx = hand[0], hy = hand[1];
-  let handPts: Pt[] = [];
-  const fingers: Pt[][] = [];
-  switch (o.hand) {
-    case 'fist':
-    case 'hold':
-      handPts = blob([[hx - 0.017, hy + 0.06], [hx + 0.018, hy + 0.058], [hx + 0.024, hy + 0.03], [hx + 0.02, hy + 0.004], [hx - 0.004, hy - 0.004], [hx - 0.02, hy + 0.012], [hx - 0.022, hy + 0.04]], 6);
-      for (let i = 0; i < 3; i++) fingers.push(curve([[hx - 0.012 + i * 0.002, hy + 0.035 - i * 0.012], [hx + 0.006, hy + 0.033 - i * 0.012], [hx + 0.014, hy + 0.028 - i * 0.011]], 4));
-      fingers.push(curve([[hx + 0.016, hy + 0.05], [hx + 0.022, hy + 0.034], [hx + 0.016, hy + 0.024]], 4)); // thumb
-      break;
-    case 'point':
-      handPts = blob([[hx - 0.017, hy + 0.06], [hx + 0.018, hy + 0.058], [hx + 0.02, hy + 0.03], [hx + 0.012, hy + 0.0], [hx + 0.01, hy - 0.035], [hx + 0.002, hy - 0.036], [hx - 0.002, hy + 0.006], [hx - 0.018, hy + 0.014], [hx - 0.022, hy + 0.04]], 6);
-      fingers.push(curve([[hx + 0.004, hy + 0.01], [hx + 0.006, hy - 0.012], [hx + 0.006, hy - 0.03]], 4));
-      for (let i = 0; i < 2; i++) fingers.push(curve([[hx - 0.014, hy + 0.03 - i * 0.012], [hx - 0.004, hy + 0.028 - i * 0.012]], 3));
-      break;
-    case 'wave':
-    case 'open':
-    default:
-      handPts = blob([[hx - 0.017, hy + 0.06], [hx + 0.019, hy + 0.058], [hx + 0.028, hy + 0.035], [hx + 0.022, hy + 0.03], [hx + 0.014, hy + 0.0], [hx + 0.008, hy - 0.02], [hx - 0.004, hy - 0.024], [hx - 0.012, hy - 0.01], [hx - 0.02, hy + 0.02], [hx - 0.021, hy + 0.045]], 6);
-      for (let i = 0; i < 3; i++) fingers.push(curve([[hx - 0.012 + i * 0.008, hy + 0.02], [hx - 0.01 + i * 0.008, hy + 0.0], [hx - 0.008 + i * 0.007, hy - 0.016]], 4));
-      fingers.push(curve([[hx + 0.016, hy + 0.05], [hx + 0.026, hy + 0.036], [hx + 0.02, hy + 0.032]], 4));
-      break;
-  }
+  // the wrist sits 0.045 above the hold point (the palm's centre)
+  const F = limb(el, hand);
+  const U = F.L - 0.045;
+  const H = handShape(o.hand, U);
   const noHand = o.hand === 'none';
-  const parts = noHand ? [sleeve] : [sleeve, handPts];
-  // outline: the union of sleeve, (bare arm) and hand, approximated by a hull of their control shapes
-  const all = [...sleeve, ...(bare ? arm : []), ...(noHand ? [] : handPts)];
-  const outline = hullSmooth(all);
-  A.outline(outline);
+  // the sleeve's half-widths: round elbow end, mid, wrist (a bell for gowns)
+  const wE = wide ? 0.033 : 0.021, wM = wide ? 0.042 : 0.022, wW = wide ? 0.056 : bare ? 0.015 : 0.019;
+  const cuffU = bare ? 0.045 : U;
+  // outline: the elbow's round end, down the front, (the bell's mouth), the hand, back up
+  const front: Pt[] = [[-wE * 0.55, wE * 0.82], [0.0, wE], [U * 0.45, wM], [U * 0.92, wW]];
+  const back: Pt[] = [[U * 0.92, -wW], [U * 0.45, -wM], [0.0, -wE], [-wE * 0.55, -wE * 0.82], [-wE, 0.0]];
+  let uv: Pt[];
+  if (wide) uv = [...front, [U + 0.004, wW * 1.05], [U - 0.004, 0.017], ...(noHand ? [] : H.outline.slice(1, -1)), [U - 0.004, -0.017], [U + 0.004, -wW * 1.05], ...back];
+  else uv = [...front, [U, wW], ...(noHand ? [[U + 0.01, 0.0] as Pt] : H.outline.slice(1, -1)), [U, -wW], ...back];
+  // bare forearms taper from the rolled cuff to the wrist
   if (bare) {
-    A.region(arm, { ...cyl(el, wr, 0.02, 0.02, { ring: 0.3 }), stip: 1 });
-    A.wash(arm, C.flesh, 0.26, { pool: 0.25 });
+    uv = [[-wE * 0.55, wE * 0.82], [0.0, wE], [cuffU, 0.022], [cuffU + 0.004, 0.018], [U * 0.6, 0.019], [U, 0.016], ...H.outline.slice(1, -1), [U, -0.016], [U * 0.6, -0.019], [cuffU + 0.004, -0.018], [cuffU, -0.022], [0.0, -wE], [-wE * 0.55, -wE * 0.82], [-wE, 0.0]];
   }
-  A.region(sleeve, cyl(el, wr, (rE + rW) * 0.5, o.far ? 0.3 : 0.12, { ring: 0.5 }));
-  A.wash(sleeve, o.wash, o.washA ?? 0.6);
+  const outline = cr(F.map(uv), true, 4);
+  A.outline(outline);
+  // regions: the sleeve, the bare forearm, the hand
+  const sleeveUV: Pt[] = bare
+    ? [[-wE, 0.0], [-wE * 0.55, wE * 0.82], [0.0, wE], [cuffU, 0.023], [cuffU, -0.023], [0.0, -wE], [-wE * 0.55, -wE * 0.82]]
+    : [...front, [U + (wide ? 0.004 : 0.002), wW * (wide ? 1.05 : 1.0)], [U + (wide ? 0.004 : 0.002), -wW * (wide ? 1.05 : 1.0)], ...back];
+  const sleeve = blob(F.map(sleeveUV), 5);
+  if (bare) {
+    const arm = blob(F.map([[cuffU - 0.004, 0.02], [U * 0.6, 0.0195], [U + 0.004, 0.0165], [U + 0.004, -0.0165], [U * 0.6, -0.0195], [cuffU - 0.004, -0.02]]), 5);
+    A.region(arm, { ...cyl(F.P(cuffU, 0), F.P(U, 0), 0.019, 0.02, { ring: 0.3, k: 0.6 }), stip: 1 });
+    A.wash(arm, C.flesh, 0.3, { pool: 0.25 });
+  }
   if (!noHand) {
-    A.region(handPts, { ...ball([hx, hy + 0.025], 0.022, 0.04, 0.03, 1, 0.55) });
-    A.wash(handPts, C.flesh, 0.26, { pool: 0.25 });
-    for (const f of fingers) A.stroke(f, 0.0012, { taper: 0.35 });
-    A.stroke(handPts, 0.0018, { closed: true, swell: 0.7 });
+    const hp = blob(F.map(H.outline), 4);
+    const hc = F.P(U + 0.035, 0.0);
+    A.region(hp, ball(hc, 0.03, 0.03, 0.02, 1, 0.55));
+    A.wash(hp, C.flesh, 0.3, { pool: 0.25 });
+    for (const l of H.lines) A.stroke(curve(F.map(l), 4), 0.0011, { taper: 0.35, swell: 0.4 });
+    A.stroke(cr(F.map(H.outline), true, 4), 0.0016, { closed: true, swell: 0.8 });
   }
-  // the cuff: a white linen band at the wrist
-  if (!bare && !wide) {
-    const cuff = blob([[wr[0] - rW * 1.25, wr[1] + 0.008], [wr[0] + rW * 1.3, wr[1] + 0.01], [wr[0] + rW * 1.3, wr[1] - 0.004], [wr[0] - rW * 1.25, wr[1] - 0.006]], 4);
-    A.region(cuff, flat(0.06, 0.2));
-    A.stroke(cuff, 0.0016, { closed: true });
+  A.region(sleeve, cyl(el, F.P(U, 0), (wE + wW) * 0.5, o.far ? 0.26 : 0.06, { ring: 0.5, k: 0.62 }));
+  A.wash(sleeve, o.wash, o.washA ?? 0.72);
+  // the cuff: a white linen band at the wrist (or the rolled sleeve's band)
+  if (!wide) {
+    const c0 = bare ? cuffU - 0.014 : U - 0.012;
+    const cw = bare ? 0.024 : wW + 0.0025;
+    const cuff = blob(F.map([[c0, cw], [c0 + 0.014, cw + 0.001], [c0 + 0.014, -cw - 0.001], [c0, -cw]]), 3);
+    A.region(cuff, flat(0.05, 0.2));
+    A.wash(cuff, C.white, 0.0);
+    A.stroke(cuff, 0.0015, { closed: true, swell: 0.6 });
+    for (let i = 1; i < 4; i++) A.stroke(curve(F.map([[c0 + 0.0035 * i, cw * 0.8], [c0 + 0.0035 * i, -cw * 0.8]]), 2), 0.0007, { taper: 0.3 });
+  } else {
+    // the bell's lining shows at its mouth; folds run down it
+    A.stroke(curve(F.map([[U - 0.002, wW * 1.0], [U + 0.006, 0.0], [U - 0.002, -wW * 1.0]]), 5), 0.002, { taper: 0.1 });
+    for (let i = 0; i < 4; i++) A.stroke(curve(F.map([[0.01, -0.024 + i * 0.016], [U * 0.5, -0.03 + i * 0.02], [U * 0.95, -0.044 + i * 0.03]]), 6), 0.0013, { taper: 0.4 });
   }
-  if (bare) A.stroke(curve([[el[0] - rE, el[1] - 0.048], [el[0], el[1] - 0.055], [el[0] + rE, el[1] - 0.05]], 5), 0.0022, { taper: 0.1 });
-  A.stroke(sleeve, 0.002, { closed: true, swell: 0.8 });
-  for (let i = 0; i < 2; i++) A.stroke(curve([[el[0] + 0.014 - i * 0.008, el[1] - 0.03 - i * 0.04], [el[0] - 0.002 - i * 0.006, el[1] - 0.034 - i * 0.04], [el[0] - 0.016, el[1] - 0.03 - i * 0.04]], 4), 0.0012, { taper: 0.4 });
+  if (!wide && !bare) for (let i = 0; i < 2; i++) A.stroke(curve(F.map([[0.02 + i * 0.03, wE * 0.8], [0.026 + i * 0.03, 0.0], [0.02 + i * 0.03, -wE * 0.7]]), 4), 0.0011, { taper: 0.45 });
+  A.stroke(sleeve, 0.0018, { closed: true, swell: 0.8 });
   // props in the hand
   drawProp(A, o.prop ?? 'none', hand);
-  void parts;
-  A.keyline(0.003);
+  A.keyline(0.0038);
   return A.build();
 }
 
@@ -693,18 +797,23 @@ function drawProp(A: PartArt, prop: NonNullable<ArmOpts['prop']>, hand: Pt) {
 function baby(seed: number, at: Pt): PartBuild {
   const A = new PartArt('baby', RES_HEAD, seed);
   const [x, y] = at;
-  const wrap = blob([[x - 0.055, y + 0.01], [x - 0.03, y + 0.035], [x + 0.02, y + 0.03], [x + 0.05, y + 0.012], [x + 0.045, y - 0.012], [x - 0.02, y - 0.03], [x - 0.06, y - 0.015]], 6);
-  const face = ellipse([x + 0.034, y + 0.012], 0.017, 0.016, 24);
+  const K = 1.45;
+  const B = (pts: Pt[]) => pts.map(([px, py]) => [x + (px - x) * K, y + (py - y) * K] as Pt);
+  const wrap = B(blob([[x - 0.055, y + 0.01], [x - 0.03, y + 0.035], [x + 0.02, y + 0.03], [x + 0.05, y + 0.012], [x + 0.045, y - 0.012], [x - 0.02, y - 0.03], [x - 0.06, y - 0.015]], 6));
+  const face = B(ellipse([x + 0.034, y + 0.012], 0.017, 0.016, 24));
   A.outline(hullSmooth([...wrap, ...face]));
-  A.region(wrap, drape({ xL: x - 0.06, xR: x + 0.05, yTop: y + 0.035, yBot: y - 0.03, folds: 3, base: 0.05, depth: 0.4 }));
+  A.region(wrap, drape({ xL: x - 0.09, xR: x + 0.075, yTop: y + 0.05, yBot: y - 0.045, folds: 3, base: 0.05, depth: 0.4 }));
   A.wash(wrap, C.white, 0.0);
-  for (let i = 0; i < 4; i++) A.stroke(curve([[x - 0.05 + i * 0.022, y + 0.02], [x - 0.04 + i * 0.022, y], [x - 0.045 + i * 0.022, y - 0.02]], 5), 0.0012, { taper: 0.3 });
-  A.region(face, ball([x + 0.034, y + 0.012], 0.017, 0.016, 0.0, 1, 0.5));
+  for (let i = 0; i < 4; i++) A.stroke(B(curve([[x - 0.05 + i * 0.022, y + 0.02], [x - 0.04 + i * 0.022, y], [x - 0.045 + i * 0.022, y - 0.02]], 5)), 0.0012, { taper: 0.3 });
+  A.region(face, ball([x + 0.034 * K, y + 0.012 * K], 0.017 * K, 0.016 * K, 0.0, 1, 0.5));
   A.wash(face, C.flesh, 0.3);
-  A.stroke(ellipse([x + 0.034, y + 0.012], 0.017, 0.016, 24), 0.0014, { closed: true });
-  A.stroke(curve([[x + 0.03, y + 0.016], [x + 0.034, y + 0.018], [x + 0.038, y + 0.016]], 3), 0.0009, { taper: 0.3 }); // sleeping eye
-  A.stroke(curve([[x + 0.042, y + 0.017], [x + 0.045, y + 0.018], [x + 0.047, y + 0.016]], 3), 0.0009, { taper: 0.3 });
-  A.stroke(curve([[x + 0.036, y + 0.005], [x + 0.04, y + 0.004]], 2), 0.0009, { taper: 0.3 });
+  A.stroke(face, 0.0014, { closed: true });
+  A.stroke(B(curve([[x + 0.03, y + 0.016], [x + 0.034, y + 0.018], [x + 0.038, y + 0.016]], 3)), 0.0009, { taper: 0.3 }); // sleeping eye
+  A.stroke(B(curve([[x + 0.042, y + 0.017], [x + 0.045, y + 0.018], [x + 0.047, y + 0.016]], 3)), 0.0009, { taper: 0.3 });
+  A.stroke(B(curve([[x + 0.036, y + 0.005], [x + 0.04, y + 0.004]], 2)), 0.0009, { taper: 0.3 });
+  // a wisp of hair, a tiny fist at the blanket's edge
+  A.stroke(B(curve([[x + 0.026, y + 0.026], [x + 0.032, y + 0.03], [x + 0.038, y + 0.028]], 3)), 0.0009, { taper: 0.3 });
+  A.stroke(B(ellipse([x + 0.012, y + 0.016], 0.005, 0.004, 12)), 0.0009, { closed: true });
   A.keyline(0.0024);
   return A.build();
 }
@@ -724,7 +833,7 @@ function satchel(seed: number): PartBuild {
   A.stroke(flap, 0.002, { closed: true });
   A.dot([0.025, 0.522], 0.004);
   A.stroke(strap, 0.0018, { closed: true });
-  A.keyline(0.0028);
+  A.keyline(0.0038);
   return A.build();
 }
 
@@ -742,7 +851,7 @@ function lectern(seed: number): PartBuild {
     A.wash(p, GD.azurite, 0.45);
     A.stroke(p, 0.0022, { closed: true });
   }
-  A.keyline(0.0028);
+  A.keyline(0.0038);
   return A.build();
 }
 
@@ -763,9 +872,9 @@ export function buildRole(role: Role, variant = 0): RoleArt {
     case 'brother': {
       // a young journeyman alchemist: vermilion doublet, paned breeches, flat cap, a belt pouch
       const parts: RoleArt['parts'] = {
-        body: body({ kind: 'doublet', main: C.vermilion, mainA: 0.66, second: C.vermLight, secondA: 0.5, belt: true, seed }),
+        body: body({ kind: 'doublet', main: C.vermilion, mainA: 0.82, second: C.vermLight, secondA: 0.68, belt: true, seed }),
         head: head({ hat: 'cap', beard: 'none', hair: 'curly', age: 'young', hatWash: '#4A3A30', hairWash: C.hair, seed }),
-        ...arms({ sleeve: 'fitted', wash: C.vermilion, washA: 0.62, seed }, 'open', 'open'),
+        ...arms({ sleeve: 'fitted', wash: C.vermilion, washA: 0.8, seed }, 'open', 'open'),
       };
       if (v === 1) parts.satchel = satchel(seed);
       return mk(1.0, parts);
@@ -773,58 +882,58 @@ export function buildRole(role: Role, variant = 0): RoleArt {
     case 'sister': {
       // verdigris bodice and skirt, white apron, linen coif
       return mk(0.95, {
-        body: body({ kind: 'dress', main: C.verdigris, mainA: 0.62, second: C.verdigris, secondA: 0.5, apron: true, seed }),
+        body: body({ kind: 'dress', main: C.verdigris, mainA: 0.8, second: C.verdigris, secondA: 0.68, apron: true, seed }),
         head: head({ hat: 'coif', beard: 'none', hair: 'tied', age: 'young', female: true, hatWash: C.white, seed }),
-        ...arms({ sleeve: 'puffed', wash: C.verdigris, washA: 0.6, seed }, 'open', 'open'),
+        ...arms({ sleeve: 'puffed', wash: C.verdigris, washA: 0.78, seed }, 'open', 'open'),
       });
     }
     case 'king': {
       // the King: no one real. Ink robe, ermine facing, crown and sceptre in gold leaf
       return mk(1.02, {
-        body: body({ kind: 'kingrobe', main: '#B9A68A', mainA: 0.25, second: '#B9A68A', secondA: 0.2, trim: 'ermine', seed }),
+        body: body({ kind: 'kingrobe', main: C.madder, mainA: 0.6, second: C.madder, secondA: 0.45, trim: 'ermine', seed }),
         head: head({ hat: 'crown', beard: 'short', hair: 'short', age: 'mid', seed }),
-        ...arms({ sleeve: 'gown', wash: '#B9A68A', washA: 0.25, seed }, 'hold', 'open', 'sceptre'),
+        ...arms({ sleeve: 'gown', wash: C.madder, washA: 0.6, seed }, 'hold', 'open', 'sceptre'),
       });
     }
     case 'washer': {
       // the washing-woman: kerchief, rolled sleeves, ochre skirt, her baby pinned at her breast
       const s = 0.94;
       return mk(s, {
-        body: body({ kind: 'dress', main: C.ochre, mainA: 0.38, second: C.ochre, secondA: 0.45, apron: true, seed }),
+        body: body({ kind: 'dress', main: C.ochre, mainA: 0.62, second: C.umber, secondA: 0.45, apron: true, seed }),
         head: head({ hat: 'kerchief', beard: 'none', hair: 'tied', age: 'mid', female: true, hatWash: C.verdLight, seed }),
-        ...arms({ sleeve: 'rolled', wash: C.ochre, washA: 0.4, seed }, 'open', 'open'),
-        baby: baby(seed, [0.03, 0.66]),
+        ...arms({ sleeve: 'rolled', wash: C.ochre, washA: 0.62, seed }, 'open', 'open'),
+        baby: baby(seed, [0.035, 0.7]),
       });
     }
     case 'townsman': {
       const hats: Hat[] = ['brimmed', 'cap', 'hood', 'none'];
       const washes = [C.verdigris, C.ochre, C.umber, C.azLight];
       return mk(0.98 + 0.03 * h1(v), {
-        body: body({ kind: 'doublet', main: washes[v % 4], mainA: 0.42, second: C.grey, secondA: 0.3, apron: v % 2 === 1, belt: v % 2 === 0, width: 1 + 0.12 * (v % 3) - 0.06, seed }),
+        body: body({ kind: 'doublet', main: washes[v % 4], mainA: 0.62, second: C.grey, secondA: 0.45, apron: v % 2 === 1, belt: v % 2 === 0, width: 1 + 0.12 * (v % 3) - 0.06, seed }),
         head: head({ hat: hats[v % 4], beard: v % 3 === 0 ? 'short' : v % 3 === 1 ? 'stubble' : 'none', hair: v % 2 ? 'short' : 'curly', age: v % 4 === 2 ? 'old' : 'mid', hatWash: C.umber, seed }),
-        ...arms({ sleeve: v % 2 ? 'rolled' : 'fitted', wash: washes[v % 4], washA: 0.42, seed }, 'open', v === 2 ? 'hold' : 'open', 'none', v === 2 ? 'stick' : 'none'),
+        ...arms({ sleeve: v % 2 ? 'rolled' : 'fitted', wash: washes[v % 4], washA: 0.62, seed }, 'open', v === 2 ? 'hold' : 'open', 'none', v === 2 ? 'stick' : 'none'),
       });
     }
     case 'townswoman': {
       const washes = [C.vermLight, C.azLight, C.ochre, C.verdLight];
       return mk(0.93 + 0.03 * h1(v + 2), {
-        body: body({ kind: 'dress', main: washes[v % 4], mainA: 0.45, second: washes[(v + 1) % 4], secondA: 0.38, apron: v % 2 === 0, seed }),
+        body: body({ kind: 'dress', main: washes[v % 4], mainA: 0.66, second: washes[(v + 1) % 4], secondA: 0.55, apron: v % 2 === 0, seed }),
         head: head({ hat: v % 2 ? 'kerchief' : 'coif', beard: 'none', hair: 'tied', age: v === 3 ? 'old' : 'mid', female: true, hatWash: C.white, seed }),
-        ...arms({ sleeve: 'puffed', wash: washes[v % 4], washA: 0.45, seed }, v === 1 ? 'hold' : 'open', 'open', v === 1 ? 'basket' : 'none'),
+        ...arms({ sleeve: 'puffed', wash: washes[v % 4], washA: 0.66, seed }, v === 1 ? 'hold' : 'open', 'open', v === 1 ? 'basket' : 'none'),
       });
     }
     case 'child': {
       const girl = v % 2 === 1;
       const parts = girl
         ? {
-          body: body({ kind: 'dress', main: C.vermLight, mainA: 0.4, second: C.ochre, secondA: 0.35, apron: true, seed }),
+          body: body({ kind: 'dress', main: C.vermLight, mainA: 0.62, second: C.ochre, secondA: 0.5, apron: true, seed }),
           head: head({ hat: 'coif', beard: 'none', hair: 'tied', age: 'child', female: true, hatWash: C.white, seed }),
-          ...arms({ sleeve: 'puffed', wash: C.vermLight, washA: 0.4, seed }, 'open', 'open'),
+          ...arms({ sleeve: 'puffed', wash: C.vermLight, washA: 0.62, seed }, 'open', 'open'),
         }
         : {
-          body: body({ kind: 'doublet', main: C.azLight, mainA: 0.45, second: C.grey, belt: false, seed }),
+          body: body({ kind: 'doublet', main: C.azLight, mainA: 0.66, second: C.grey, belt: false, seed }),
           head: head({ hat: 'none', beard: 'none', hair: 'curly', age: 'child', seed }),
-          ...arms({ sleeve: 'fitted', wash: C.azLight, washA: 0.45, seed }, 'open', 'open'),
+          ...arms({ sleeve: 'fitted', wash: C.azLight, washA: 0.66, seed }, 'open', 'open'),
         };
       return mk(0.62, parts);
     }
@@ -834,40 +943,40 @@ export function buildRole(role: Role, variant = 0): RoleArt {
       const beards: Beard[] = ['long', 'forked', 'short', 'long', 'short'];
       const washes = [C.umber, C.verdigris, C.vermilion, C.ochre, C.azLight];
       return mk(0.97 + 0.02 * h1(v * 3), {
-        body: body({ kind: 'gown', main: washes[v % 5], mainA: 0.32, second: washes[v % 5], secondA: 0.28, trim: 'fur', width: 1.05 + 0.1 * h1(v + 9), seed }),
+        body: body({ kind: 'gown', main: washes[v % 5], mainA: 0.6, second: washes[v % 5], secondA: 0.5, trim: 'fur', width: 1.05 + 0.1 * h1(v + 9), seed }),
         head: head({ hat: hats[v % 5], beard: beards[v % 5], hair: 'short', age: 'old', hatWash: '#3E3026', seed }),
-        ...arms({ sleeve: 'gown', wash: washes[v % 5], washA: 0.32, seed }, v % 2 ? 'hold' : 'open', 'open', v % 2 ? 'staff' : 'none'),
+        ...arms({ sleeve: 'gown', wash: washes[v % 5], washA: 0.6, seed }, v % 2 ? 'hold' : 'open', 'open', v % 2 ? 'staff' : 'none'),
       });
     }
     case 'alchemist': {
       // rival alchemists, shabbier with each variant (human, never animals), each with his crucible
       return mk(0.96 - 0.02 * v, {
-        body: body({ kind: 'gown', main: v > 1 ? C.grey : C.umber, mainA: 0.3, patched: v >= 1, seed }),
+        body: body({ kind: 'gown', main: v > 1 ? C.grey : C.umber, mainA: 0.55, patched: v >= 1, seed }),
         head: head({ hat: v % 2 ? 'brimmed' : 'hood', beard: v === 0 ? 'short' : v === 1 ? 'stubble' : 'long', hair: 'long', age: v > 1 ? 'old' : 'mid', hatWash: '#5A4A3A', seed }),
-        ...arms({ sleeve: 'gown', wash: v > 1 ? C.grey : C.umber, washA: 0.3, seed }, 'hold', 'open', 'crucible'),
+        ...arms({ sleeve: 'gown', wash: v > 1 ? C.grey : C.umber, washA: 0.55, seed }, 'hold', 'open', 'crucible'),
       });
     }
     case 'boss': {
       // today's AI bosses: anonymous figures in academic gowns and caps (no one real), azurite, at a lectern
       return mk(0.99 + 0.02 * h1(v * 7), {
-        body: body({ kind: 'gown', main: C.azurite, mainA: 0.5, second: C.azurite, secondA: 0.4, trim: 'none', seed }),
+        body: body({ kind: 'gown', main: C.azurite, mainA: 0.78, second: C.azurite, secondA: 0.66, trim: 'none', seed }),
         head: head({ hat: 'mortar', beard: 'none', hair: 'short', age: v % 2 ? 'mid' : 'young', hatWash: '#24324A', smile: 0.6, seed }),
-        ...arms({ sleeve: 'gown', wash: C.azurite, washA: 0.5, seed }, v % 2 ? 'point' : 'open', 'open'),
+        ...arms({ sleeve: 'gown', wash: C.azurite, washA: 0.78, seed }, v % 2 ? 'point' : 'open', 'open'),
         lectern: lectern(seed),
       });
     }
     case 'mother': {
       // the mother: an engineer herself, a slide rule and her list of questions (sung by the sister: verdigris)
       return mk(0.94, {
-        body: body({ kind: 'dress', main: C.verdigris, mainA: 0.5, second: C.azLight, secondA: 0.3, hem: 0.16, seed }),
+        body: body({ kind: 'dress', main: C.verdigris, mainA: 0.74, second: C.azLight, secondA: 0.5, hem: 0.16, seed }),
         head: head({ hat: 'bun', beard: 'none', hair: 'tied', age: 'mid', female: true, hairWash: C.hair, seed }),
-        ...arms({ sleeve: 'shirt', wash: C.verdigris, washA: 0.45, seed }, 'hold', 'hold', 'sliderule', 'list'),
+        ...arms({ sleeve: 'shirt', wash: C.verdigris, washA: 0.7, seed }, 'hold', 'hold', 'sliderule', 'list'),
       });
     }
     case 'engineer': {
       // the breezy engineer: shirt sleeves, waistcoat, a smile and a wave (azurite: the second chapter)
       return mk(1.0, {
-        body: body({ kind: 'modern', main: C.azurite, mainA: 0.5, second: C.grey, secondA: 0.35, seed }),
+        body: body({ kind: 'modern', main: C.azurite, mainA: 0.78, second: C.grey, secondA: 0.55, seed }),
         head: head({ hat: 'none', beard: 'none', hair: 'short', age: 'young', smile: 1, seed }),
         ...arms({ sleeve: 'rolled', wash: C.white, washA: 0.0, seed }, 'wave', 'open', 'none', 'pen'),
       });

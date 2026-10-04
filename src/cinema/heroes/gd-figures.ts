@@ -49,7 +49,7 @@ export { ROLES } from './gd-figures-costume.ts';
  *                     FIG.height = 7.6; women and children are shorter by their stature); scale?: number (world
  *                     units per cm, default 1); facing?: 1 | -1 (1 = faces +x, the reader's right; −1 mirrors);
  *                     raised?: number (0 flat … 1 standing, the value before any raise/lower; default 1);
- *                     stand?: boolean (the fold's foot-tab and strut, default true); back?: 'print' (default: printed
+ *                     stand?: 'tab' (default: the fold's glued foot-tab) | 'strut' (+ a sliding strut behind) | 'none'; back?: 'print' (default: printed
  *                     both sides) | 'plain'; env?: THREE.Texture (cin.envMap; or call book.adopt); seed?: number }
  *   fig.group               the figure (see the frame above); fig.role, fig.variant
  *   fig.parts               { body, head, armN, foreN, armF, foreF, baby?, satchel?, lectern? } THREE.Group per part,
@@ -101,8 +101,8 @@ export const FIG = {
   /** the foot-tab glued to the page in front of the feet (figure units) */
   tab: 0.06,
   /** the strut: where it meets the figure's back (fraction of its height) and its length (× that height) */
-  strutAt: 0.42,
-  strutLen: 1.3,
+  strutAt: 0.5,
+  strutLen: 1.12,
 };
 
 export interface FigPose {
@@ -194,10 +194,10 @@ const FIG_FRAG_PARS = /* glsl */ `
   // the burin's work at p (figure units): hatching along the phase field, its width the tone; a crossing family
   // in the darks; stipple where the engraver dotted (faces, hands)
   float figEngrave(vec2 p, float tone, vec2 ph, float stip){
-    if (tone < 0.008) return 0.0;
+    if (tone < 0.008 && stip < 0.004) return 0.0;
     float wob = 0.07 * sin(p.x * 31.0 + p.y * 13.0) + 0.05 * (vnoise(vec3(p * 70.0, 2.0)) - 0.5);
     float f1 = ph.x * uFigFreq + wob;
-    float L = figCov(f1, clamp(tone * 1.08, 0.0, 0.9));
+    float L = figCov(f1, clamp((tone - 0.07) * 1.18, 0.0, 0.9));
     float w2 = clamp((tone - 0.48) * 1.55, 0.0, 0.8);
     if (w2 > 0.0) L = max(L, figCov(ph.y * uFigFreq * 0.92 + wob * 0.6 + 0.3, w2));
     float w3 = clamp((tone - 0.78) * 2.0, 0.0, 0.7);
@@ -247,7 +247,7 @@ const FIG_FRAG_MAP = /* glsl */ `
     // hand-colour: transparent pigment, granulating, a little denser at its pooled edges (baked in the map)
     vec4 w = texture2D(tFigWash, vFigUv + (vec2(vnoise(vec3(figP * 1.4, 21.0)), vnoise(vec3(figP * 1.4, 37.0))) - 0.5) * 0.004);
     float gran = vnoise(vec3(figP * 40.0, 3.0)) * 0.6 + vnoise(vec3(figP * 8.0, 5.0)) * 0.4;
-    vec3 pig = mix(vec3(1.0), w.rgb, clamp(uFigWashK * (0.78 + 0.42 * gran), 0.0, 1.25));
+    vec3 pig = mix(vec3(1.0), w.rgb, clamp(uFigWashK * (0.86 + 0.46 * gran), 0.0, 1.35));
     figCol *= pig;
     figGold = w.a;
     figCol = mix(figCol, vec3(${GOLD_RGB}), figGold);
@@ -258,7 +258,7 @@ const FIG_FRAG_MAP = /* glsl */ `
 const FIG_FRAG_ROUGH = /* glsl */ `
   #include <metalnessmap_fragment>
   metalnessFactor = mix(metalnessFactor, 1.0, figGold);
-  roughnessFactor = mix(roughnessFactor, 0.34, figGold);
+  roughnessFactor = mix(roughnessFactor, 0.46, figGold);
   roughnessFactor = mix(roughnessFactor, 0.62, figInk * 0.8);
 `;
 const FIG_FRAG_NORMAL = /* glsl */ `
@@ -415,7 +415,7 @@ export interface FigOpts {
   scale?: number;
   facing?: 1 | -1;
   raised?: number;
-  stand?: boolean;
+  stand?: boolean | 'tab' | 'strut' | 'none';
   back?: 'print' | 'plain';
   env?: THREE.Texture;
   seed?: number;
@@ -425,6 +425,16 @@ type PoseKey = { t0: number; dur: number; p: FigPose; ease: 'smooth' | 'spring' 
 type Anchor = 'mouth' | 'head' | 'top' | 'chest' | 'feet' | 'handN' | 'handF' | 'band';
 
 const POSE_KEYS: (keyof FullPose)[] = ['armN', 'elbowN', 'armF', 'elbowF', 'head', 'lean', 'bob', 'baby'];
+
+/** each role's own resting pose ('rest' means this for that role): the washer cradles her baby, the King holds his sceptre … */
+export const ROLE_REST: Partial<Record<Role, FigPose>> = {
+  washer: { armN: 0.3, elbowN: 1.8, armF: 0.25, elbowF: 1.7, head: -0.14 },
+  king: { armN: 0.25, elbowN: 1.15, armF: 0.0, elbowF: 0.3, head: 0.06 },
+  alchemist: { armN: 0.45, elbowN: 1.05, armF: 0.0, elbowF: 0.25 },
+  boss: { armN: 0.55, elbowN: 0.95, armF: 0.45, elbowF: 0.95, head: 0.04 },
+  mother: { armN: 0.45, elbowN: 1.35, armF: 0.35, elbowF: 0.9 },
+  elder: { armN: 0.2, elbowN: 0.55, armF: 0.0, elbowF: 0.35, head: -0.04 },
+};
 
 export class GdFigure {
   readonly group = new THREE.Group();
@@ -451,11 +461,14 @@ export class GdFigure {
   private facing: 1 | -1;
   private J: RoleArt['joints'];
   private pivots: Record<string, Pt> = {};
+  /** this role's resting pose */
+  readonly rest: FullPose;
 
   constructor(o: FigOpts) {
     this.role = o.role;
     this.variant = o.variant ?? 0;
     this.kit = kitFor(o.role, this.variant);
+    this.rest = { ...REST, ...(ROLE_REST[o.role] ?? {}) };
     const art = this.kit.art;
     this.J = art.joints;
     this.facing = o.facing ?? 1;
@@ -478,12 +491,12 @@ export class GdFigure {
     const layout: Partial<Record<PartName, [Pt, PartName | null, number]>> = {
       body: [[0, 0], null, 0],
       armF: [J.shF, 'body', -2 * dz],
-      foreF: [J.elF, 'armF', -dz],
+      foreF: [J.elF, 'armF', -dz * 0.6],
       head: [J.neck, 'body', -dz],
       satchel: [[0.02, 0.6], 'body', dz],
-      baby: [[0.03, 0.66], 'body', dz],
+      baby: [[0.035, 0.7], 'body', dz],
       armN: [J.shN, 'body', 2 * dz],
-      foreN: [J.elN, 'armN', dz],
+      foreN: [J.elN, 'armN', -dz * 0.6],
       lectern: [[0.12, 0.0], null, 4 * dz],
     };
     for (const name of ['body', 'armF', 'foreF', 'head', 'satchel', 'baby', 'armN', 'foreN', 'lectern'] as PartName[]) {
@@ -520,16 +533,18 @@ export class GdFigure {
       }
     }
     // the fold: a foot-tab glued in front of the feet, a strut behind
-    if (o.stand !== false) {
+    if (o.stand !== false && o.stand !== 'none') {
       const paperFlat = new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.92 });
       const tabW = 0.16 * cmPerUnit, tabD = FIG.tab * cmPerUnit;
       this.tab = new THREE.Mesh(new THREE.BoxGeometry(tabW, tabD, FIG.thick), paperFlat);
       this.tab.position.set(0, -tabD / 2, FIG.thick / 2 + 0.002);
       this.tab.receiveShadow = this.tab.castShadow = true;
       this.group.add(this.tab);
-      this.strut = new THREE.Mesh(new THREE.BoxGeometry(0.05 * cmPerUnit, 1, FIG.thick), paperFlat);
-      this.strut.castShadow = this.strut.receiveShadow = true;
-      this.group.add(this.strut);
+      if (o.stand === 'strut') {
+        this.strut = new THREE.Mesh(new THREE.BoxGeometry(0.032 * cmPerUnit, 1, FIG.thick), paperFlat);
+        this.strut.castShadow = this.strut.receiveShadow = true;
+        this.group.add(this.strut);
+      }
     }
     if (o.env) {
       this.group.traverse((n) => {
@@ -551,7 +566,7 @@ export class GdFigure {
 
   // ---------------------------------------------------------------- schedule
   pose(t0: number, p: FigPose | string, dur = 0.4, ease: 'smooth' | 'spring' = 'smooth') {
-    const pp = typeof p === 'string' ? POSES[p] : p;
+    const pp = p === 'rest' ? this.rest : typeof p === 'string' ? POSES[p] : p;
     if (!pp) throw new Error(`gd-figures: no pose '${p}'`);
     this.poses.push({ t0, dur, p: pp, ease });
     this.poses.sort((a, b) => a.t0 - b.t0);
@@ -588,7 +603,7 @@ export class GdFigure {
   // ---------------------------------------------------------------- state at t
   /** the pose at t (eased between keys; 'spring' keys overshoot and settle on their pins) */
   poseAt(t: number): FullPose {
-    const cur: FullPose = { ...REST };
+    const cur: FullPose = { ...this.rest };
     for (const k of this.poses) {
       if (t <= k.t0) break;
       const u = k.ease === 'spring' ? springStep(t, k.t0, 1.6 / Math.max(0.15, k.dur), 0.42) : minJerk(seg(t, k.t0, k.t0 + k.dur));
