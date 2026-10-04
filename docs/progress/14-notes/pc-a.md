@@ -37,6 +37,9 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
 - Note 2 DONE: the CRT's SPARK DISPLAY plate moved ABOVE the tube (pc-room.ts buildCrt), and v1's CRT framing is
   CRT_FILL 0.70 / CRT_DROP 0.05, so the lyric band under the CRT sits on bare enamel (verified at 74.5 and 76.5, 16:9).
   OPEN: check 9:16 at 49.5, 62.5, 74.5 (portrait aims at crt −0.07).
+- Note 4 CHECKED (10.5, 19.8, 28.0, 35.4, both aspects; scratch pc-a/p4, p4p): the printout strips all sit on clear
+  enamel or paper; the one clear problem, the 9:16 log shot cutting off OPERATOR'S LOG, is fixed (portrait aims
+  1.2 cm up the slope instead of 3 cm down; not re-rendered). Minor, left: the 9:16 28.0 strip crosses the OFF lever's top.
 - Note 3 (Light/Style) OPEN: see item 1 below.
 - Note 4 (spoken lines on the printout strip) OPEN: re-check the intro's spoken placements in both aspects at
   10.5, 15.5, 19.8, 22.0, 24.5, 28.0, 32.0, 35.4 (the log shot's lyric sits right of the clipboard in 16:9, at 0.86
