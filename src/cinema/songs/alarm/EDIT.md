@@ -151,6 +151,58 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 41.7 --to 116.4
 
 ## C · V2 (builder C)
 
+Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and word text), `c-ship.ts` (the liner at night, true scale), `c-deck.ts` (the boat deck at human scale: deck, lit deckhouse wall, rail with an opening, davits, falls and lifeboat, chairs, lifebuoys, the gauge's post). Words: `copy.ts` › `V2` and `SHARED` (newsreel reels[1], facts.sank, gauge.faces.ship). Shared heroes used: `al-film` (FilmStock, Intertitle, filmT), `al-gauge` (ship face), `al-press` (PrintedCard 'pass'), `al-people` (millionaire, friend, lady, sailors, the strolling couple). Shots are chosen from `sub.frameT` in the `shots` table built in `setup` from word times; newsreel subjects move on `filmT(sub, 18)`.
+
+### V2 shot table (≈71.11 → 87.08; night-blue; the split is amber | blue)
+| time (≈) | shot id | what | words / keys | constants |
+|---|---|---|---|---|
+| 71.11–72.30 | `reel` | the reel card REEL 2 · 1912 · THE UNSINKABLE SHIP, a slow push | Titanic's | `REEL_HOLD` |
+| 72.30–73.90 | `ship` | the liner ablaze with light on a black mirror sea, a tripod pan aft → bow; she lists more on "taking water" | taking, water | `SHIP_CAM`, `SHIP_LIST`, `SHIP_SCALE`; c-ship `SHIP`, `TONES`, `LIST` |
+| 73.90–75.14 | `lower` | No. 6 lowered down her side in jerks, the falls running, sailors at the davits | lowering | `LOWER_CAM`, `LOWER_DROP` |
+| 75.14–78.74 | `split` | the period split-screen: amber THE LIGHTED DECK (lit windows, chairs, a strolling couple) \| blue A DINGHY (a lamp on black water); the dinghy bobs on "dinghy", rocks on "might float?" | deck, dinghy, might | `SPLIT` (camera, deck placement, dinghy per aspect), `DINGHY_FLOAT`; the dye: `dyeQuad()` |
+| 78.74–79.80 | `safer` | the millionaire's dialogue title | We're | `V2.safer` |
+| 79.80–80.84 | `rail` | the millionaire at the rail, facing us from outboard; THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM`; `gauge.ease(...)` in setup |
+| 80.84–82.88 | `board` | the lady steps through the rail's opening down into No. 8; her friend waves his handkerchief from "friend" | and, friend, glee | `BOARD_CAM`, `RAIL_GAP`, `BOARD_DROP` |
+| 82.88–84.98 | `pass` | the friend's printed pass RE-ADMIT ONE; TOMORROW MORNING stamped on "tomorrow" | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
+| 84.98–85.94 | `down` | No. 8 lowered into the dark from the rail | wait, see | `DOWN_CAM`, `DOWN_DROP`, `DOWN_HOLD` |
+| 85.94–87.08 | `sank` | THE GAUGE close: red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it | (after "see!") | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
+
+### Recipes (v2)
+- **Change a caption, the pass, the dialogue title:** `copy.ts` › `V2` (reload: canvases are drawn at setup). The reel card's words are `SHARED.newsreel.reels[1]`; the last card is `SHARED.facts.sank`.
+- **Move a cut:** the `shots` table in `setup` (each cut is a word time minus `LEAD`); the reel card's length is `REEL_HOLD`.
+- **The gauge's needles:** the `gauge.set / ease / tremble` calls in `setup` (stops by label from `SHARED.gauge.faces.ship`).
+- **The ship:** dimensions, tones and the list in `c-ship.ts` (`SHIP`, `TONES`, `LIST`); the wide shot's framing `SHIP_CAM` (ship units, filmed at `SHIP_SCALE`).
+- **The deck set:** `c-deck.ts` (`DECK`); the rail's opening is `RAIL_GAP`.
+
+### Re-render (v2)
+```bash
+npx tsx render/frames.ts --video alarm-3d --at 71.5,72.8,74.4,76.5,78.5,79.3,80.4,81.6,83.4,84.6,85.4,86.4 --out /tmp/v2 --sheet
+npx tsx render/frames.ts --video alarm-3d --at 71.5,72.8,74.4,76.5,78.5,79.3,80.4,81.6,83.4,84.6,85.4,86.4 --w 1080 --h 1920 --out /tmp/v2p --sheet
+npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
+```
+
+### THE PEOPLE (`heroes/al-people.ts`, owner C): API summary
+- **Build in setup:** `const p = new AlPerson(role, { mode: 'film' | 'live', variant?, env: cin.envMap, detail?: 'hero' | 'crowd' }); group.add(p.group); await p.ready; p.speak(clock.linesIn(id))` (mouths from the aligned words).
+- **Roles:** crooner (hero detail by default), barber 0–3, midgley, photographer 0–2, millionaire, friend, lady, sailor 0–2, groom, bride, technician, official. There is no role for the radio microphone.
+- **Pose per sub-frame:** `p.update(sub.t, pose)`.
+  - `pos`, `yaw`, `scale`; `film: true` with `frameT` undercranks a newsreel subject.
+  - `look`, `lean`, `sway`, `twist`, `nod`, `tilt`, `turn`.
+  - `arms`: a pose name or a mix (rest, sing, heart, wave, waveBig, tip, snap, pinch, present, shrug, point, hips, rail, hold, flash, wash, stamp, sweep, bow); `armsAt(t, keys)` for a performed timeline.
+  - `ik` world wrist targets, with `wristFor(side, 'palm'|'grip'|'pinch'|'tip', point, fing, palm)`.
+  - `hands` shapes (relaxed, open, flat, fist, grip, point, pinch, snap).
+  - `smile`, `mouth`, `talk`, `eyes`, `brow`.
+  - `hat` 0..1 tips the hat with the left hand.
+  - The crooner's megaphone: `mega` 0..1 lifts it to his lips; `megaRev` turns it round.
+  - `sit`, `walk`, `visible`.
+- **Queries:** `anchor('head'|'mouth'|'eyes'|'chest'|'top'|'handL'|'handR'|'tipL'|'tipR'|'feet'|'hat'|'bell'|'lyric')`, `spheres()`. `lyricBeside(cin, p)` places a lyric beside the mouth.
+- **The quartet:** `new AlQuartet({ mode, env })`; `asides(backingLines)` (mouths, and a "no, no" tilt on every "no"); `update(t, { pos, yaw, pop: q.popAt(t, [[up, down]]), spread, lookAt, ...pose })`; `q.men[0..3]`.
+- **Files:**
+  - `al-people-parts.ts`: the rig, WARDROBE (live colour and film silver per surface), each role's look, props, the worker pool and cache.
+  - `al-people-sculpt.ts`: the SDF sculpts (`specFor` per role: tailoring and face; `MOUTHS`; `FACE`; cell sizes).
+  - `al-people-mat.ts`: region materials, cloth media.
+  - `al-people-cache.ts` plus `tools/people/bake.ts`: the baked meshes.
+- **After editing a sculpt,** re-bake: `npx tsx tools/people/bake.ts` (writes gitignored `public/.cache/al-people/<hash>/`; the hash of the sculpt sources invalidates old bakes automatically; pages mesh live, slower, when a bake is missing).
+
 ## D · V3 + TODAY + BRIDGE (builder D)
 
 Sections: `sections/v3.ts`, `sections/today.ts`, `sections/bridge.ts`. Word times (every hit, by text): `sections/d-time.ts` (`dTimes(ctx)`, fallbacks in `FB`). Sets: `d-pripyat.ts` (the town, the wedding window), `d-desk.ts` (the dosimetrist's desk), `d-radio.ts` (the studio, the radio), `d-today.ts` (the calendar, the 2026 page and its photo, the tea table and the ribbon), `d-cartoon.ts` (the cartoon's drawings and renderer), `d-darkhouse.ts` (the dark house after the burn), `d-cards.ts` (`shootCard`: A's intertitles framed high so the read-along slide sits below them). Words: `copy.ts` › `PRESS`, `D_V3`, `D_TODAY`, `D_BRIDGE` (+ `SHARED.facts`, `SHARED.newsreel.reels`, `SHARED.gauge.faces`). Shared hero: `src/cinema/heroes/al-press.ts`.
