@@ -17,8 +17,12 @@ Downbeats: ch1 45.64 47.26 48.87 50.49 52.10 53.71 55.33 56.94 · death1 58.55 6
 - CH2: `road` (a route map: roads from every town to the capital, the brother's figure on a pull-tab, rivals on the other roads; a cloud-bordered vision flap for "feed the hungry"; the dial creeping to SO CLOSE on the facing page).
 - DEATH2: `dance2` (night woodcut across the spread: the chain dance now carries the whole town: washing-woman and baby, the sister, neighbours); 117.10 the dial at SO CLOSE beside PROTONS 82 ("Hope moved the dial. Nothing moved the 82."); 120.31 the last of the town into the grave.
 
-## Next
-- Review rounds 3+ in both aspects (frames at the brief's review times on the 5202 snapshot): ch2 map richness, the walkers' engraving weight, 9:16 framings of ch2/death2, the death2 dial page exposure; score the rubric; then the final report.
+- f030b1e / (ch1 crane) / d2c883e: rounds 3–5 against gd-a's new light (inverse-square candle, deeper grade): props moved off the hot spot, per-page exposure, slower crane + short shutter, emblem cloud/hand inside the medallion, notebook/dial notes framed and clear of the read-along in both aspects. Final review frames: scratchpad gd-b/final-16x9 and final-9x16 (29 times each, sheets).
+
+## Next (if more time)
+- ch2: the map could carry more medium-native detail (a sea with ships or a sea monster, a compass rose flourish, more hand-colour in the towns); the walkers on the map are small in 16:9 M1.
+- death1/death2: the woodcut's sky and ground hatching could take a little woodgrain/printing irregularity (uneven inking) for even more 'real woodcut'.
+- ch1: the dream shot's left page is empty in 16:9 apart from the note; a hand-coloured border of flowers or a printed verse could fill it.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
