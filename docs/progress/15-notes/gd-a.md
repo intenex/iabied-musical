@@ -8,14 +8,15 @@ Resume: read this, my EDIT.md block (`## A · INTRO + V1 (builder A)`), and `git
 - INTRO (0–18.09) first full pass + 2 polish rounds: cover opens → engraved title page, the King rises on "King" with a purse on "promise" → turn → parable in type + the broadside on the gate (woodcut arms, prize, rule in red, woodcut border of townsfolk), seal on "frauds" → turn on "whole hometown" to the pop-up town with its people → the reader's note under it → glide to the workshop (`introEndCam`). Director approved the town-on-"whole hometown" change.
 - `a-time.ts`: introTimes / v1Times (word-keyed).
 
-## Status (after review round 4)
-- INTRO and V1 complete end to end in both aspects; qa-fit passes for A's ids (0–45.6, both aspects); EDIT.md block in (6f763dc).
-- gd-book: candle is inverse-square-ish (decay 1.8) area light; bookGrade richer; washes stronger; morning = a window shaft; leaf glows mid-turn; mounts hide under/over a turning leaf; notes written into the paper.
-- Director has been asked to review (frames: scratchpad gd-a/R4L, R4P).
+## Status (final, builder A's run)
+- INTRO and V1 complete in both aspects, director notes on v1 (exposure/haze, scrolls in frame, dial + PROTONS together, denser jars) done (33b60c5, 71d7e1b); names under the flap staggered (2a58836); establishing shot with the candle (3373da9, 5ec2c20); town foreground life (5ec2c20).
+- qa-fit passes for A's ids (0–45.6, both aspects). EDIT.md block in (6f763dc).
+- Final review frames: scratchpad gd-a/FINAL-L (16:9) and FINAL-P (9:16), the brief's review times.
 
-## Next
-- Polish: town foreground (the flap face / meadow), names under the flap legible (washing-woman label), the broadside's border in its 9:16 shots, the people's faces at 40–43.
-- Rubric scores into the final report; final full-size frames both aspects.
+## Would still improve
+- 9:16 two-shot (32.3/33.6): the banderoles touch the figures' heads; nudge bandLook's `up`.
+- The brother's figure at the furnace is small in the 16:9 furnace shot; a closer cut on "calamine".
+- The workshop's left page (the room) could carry more tone in the 9:16 shelf shot.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
