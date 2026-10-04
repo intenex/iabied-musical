@@ -22,6 +22,7 @@ Cheerful 1920s ragtime swing, 132 BPM, bouncy honky-tonk piano, muted trumpet wi
 ```
 
 **Exclude Styles**
+
 ```
 modern pop, EDM, rap, trap, metal, dark ambient
 ```
@@ -36,7 +37,7 @@ modern pop, EDM, rap, trap, metal, dark ambient
 Folks, I don't want to be alarmist, but... the very people building A.I. say there's a chance it kills us all. Oh, just a teeny one! Why, history's full of teeny ones. Maestro!
 
 [Verse 1: Male Vocal, THE CROONER]
-Thomas Midgley had a notion back in nineteen twenty-one
+Thomas Midgeley had a notion back in nineteen twenty-one
 Put a little led in gasoline to make the motor hum
 Well, they knew that led was poison, but it wasn't proven, see?
 So he washed his hands in gasoline for all the press, "It's safe as can be!"
@@ -70,7 +71,7 @@ In the calmest little words
 
 [Verse 3: Male Vocal, THE CROONER]
 When Chernobyl blew, the town held weddings while the fallout fell outside
-Who read the radiation right? "Highly emotional!" Brushed aside
+Who red the radiation right? "Highly emotional!" Brushed aside
 And the godfather of A.I. says "at least ten percent" on air
 But his honest guess is more than half, he's said so, fair and square
 (He rounds it down 'cause others say it's less!)
@@ -100,7 +101,7 @@ In the calmest little words
 
 [Outro]
 [Spoken Word: Male Vocal, THE CROONER, cheerily]
-Oh, and Midgley? He invented Freon, too! The stuff that tore a hole in the ozone. Took the whole world banning it to fix that one. Imagine that!
+Oh, and Midgeley? He invented Freon, too! The stuff that tore a hole in the ozone. Took the whole world banning it to fix that one. Imagine that!
 [Button]
 [End]
 ```
