@@ -336,8 +336,14 @@ export const SONGS: Song[] = [
     claim: 'The field is in its alchemy phase, and wishes are not blueprints.',
     logline: '"I feel close!" There is no winner but Death.',
     hook: 'There is no winner but Death.',
-    genre: 'Broadway duet', engines: ['INK'], minutes: 3.7,
-    claims: ['C12'], dependsOn: ['prompt-critical'],
+    genre: 'Broadway duet', engines: ['INK'], minutes: 3.8,
+    claims: ['C12'], dependsOn: ['prompt-critical'], video: 'gold-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/lead-into-gold/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/lead-into-gold/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/lead-into-gold-720p.mp4', portrait: '/films/lead-into-gold-720x1280.mp4' },
+      score: 'gold-3d',
+    },
     exits: [
       { label: 'Some of the labs really do care about safety.', to: 'i-dont-want-to-be-alarmist' },
       { label: 'If we don’t build it, someone worse will.', to: 'ladder-in-the-dark' },
