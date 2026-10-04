@@ -129,7 +129,8 @@ const section: CinemaSection = {
     // over the night sky; over the facing page's chapter text by the dial (its names are at its top: lyric low
     // under it); beside Death's skull at the end
     if (t >= st.n3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
-    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.86 : 'low' };
+    // (16:9: over the chapter's text, so the note under the dial stays clear)
+    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.86 : 'high' };
     return { ...BOOK, place: P ? 0.16 : 'high' };
   },
 };

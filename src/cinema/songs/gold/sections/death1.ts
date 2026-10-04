@@ -41,7 +41,7 @@ const GLIDE = 0.65;
 /** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
 const W1_A = { x: -0.2, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const W1_B = { x: 1.2, y: -2.6, w: 23, wP: 15, tilt: 0.36 };
-const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 1.6, w: 25, wP: 18.5, tilt: 0.3 };
+const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 2.0, w: 25, wP: 14, tilt: 0.3, xP: NOTEBOOK.x - 0.6, yP: NOTEBOOK.y + 1.4 };
 const W3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
 const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
 const FOV = 24;
@@ -77,8 +77,8 @@ const section: CinemaSection = {
     d.right.note(DEATH1.noteRace, { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: 0.5, lines: 2 });
     // the brother's title, written long ago at the head of his notebook's first leaf
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
-    d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y - 1.4, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
-    d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 2.6, w: 16.8, h: 1.5 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
+    d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
+    d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 1.8, w: 16.8, h: 1.5 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
     ST.set(ctx, { T, book, d, p, turn, w2: T.you - 0.35, w3: T.there3 - 0.35 });
   },
   prepare(ctx, t) {
@@ -99,7 +99,7 @@ const section: CinemaSection = {
     // ---- camera
     const P = cin.portrait;
     const aspect = cin.W / cin.H;
-    const shot = (page: typeof d.right, s: { x: number; y: number; w: number; wP: number; tilt: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect });
+    const shot = (page: typeof d.right, s: { x: number; y: number; xP?: number; yP?: number; w: number; wP: number; tilt: number }) => pageShot(page, P ? s.xP ?? s.x : s.x, P ? s.yP ?? s.y : s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect });
     // out of the turn: from the spread (the leaf landing) down onto the woodcut
     const w1 = mixShot(mixShot(turnShot(book, P), shot(d.right, W1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, st.turn + TURN_DUR + 1.0))), shot(d.right, W1_B), minJerk(seg(t, st.turn + TURN_DUR + 1.0, st.w2)));
     const w2 = shot(d.left, W2);
