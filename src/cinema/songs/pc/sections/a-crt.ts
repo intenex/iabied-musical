@@ -71,20 +71,20 @@ function text(c: CanvasRenderingContext2D, s: string, box: { x: number; y: numbe
 }
 
 function banner(c: CanvasRenderingContext2D, w: number, t: number) {
-  text(c, PC_V1.banner, { x: SAFE, y: 34, w: w * 0.46, h: 34 }, { id: 'pc/v1/crt-banner', size: 24, alpha: 0.75 });
+  text(c, PC_V1.banner, { x: SAFE + 44, y: 44, w: w * 0.42, h: 32 }, { id: 'pc/v1/crt-banner', size: 24, alpha: 0.75 });
   // the cursor blinks at the end of the banner line (a real character cell)
   if (Math.floor(t * 2) % 2 === 0) {
     c.fillStyle = CRT_INK.fast;
     c.globalAlpha = 0.7;
-    c.fillRect(SAFE + w * 0.46 + 6, 38, 14, 24);
+    c.fillRect(SAFE + 44 + w * 0.42 + 6, 48, 14, 22);
     c.globalAlpha = 1;
   }
   c.strokeStyle = CRT_INK.fast;
   c.globalAlpha = 0.35;
   c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(SAFE, 74);
-  c.lineTo(w - SAFE, 74);
+  c.moveTo(SAFE + 20, 84);
+  c.lineTo(w - SAFE - 20, 84);
   c.stroke();
   c.globalAlpha = 1;
 }
@@ -163,7 +163,7 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   if (t >= V.millionth - 0.25) {
     const n = Math.max(1, Math.floor(gen));
     const a = seg(t, V.millionth - 0.25, V.millionth);
-    text(c, PC_V1.chain.step(n), { x: w - SAFE - 200, y: 34, w: 200, h: 34 }, { id: 'pc/v1/crt-step', size: 26, align: 'right', alpha: a });
+    text(c, PC_V1.chain.step(n), { x: w - SAFE - 244, y: 44, w: 200, h: 32 }, { id: 'pc/v1/crt-step', size: 26, align: 'right', alpha: a });
     text(c, PC_V1.chain.elapsed(n), { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-elapsed', size: 40, alpha: a, align: 'center' });
   }
 }
