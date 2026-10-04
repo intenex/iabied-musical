@@ -33,6 +33,10 @@ const SPIN = 0.75;
 const READ_DOWN = { lead: 0.25, dur: 1.1 };
 /** the tea table from this long before "And its makers" */
 const TEA_LEAD = 0.1;
+/** the calendar's framing: the look-at height and the camera's distance per aspect (m) */
+const CAL_SHOT = { y: 0.1, land: 0.52, port: 0.66 };
+/** the calendar shot's shutter (fraction of a frame) */
+const CAL_SHUTTER = 0.22;
 /** how much of the frame the page's region fills */
 const PAGE_FILL = 0.94;
 
@@ -99,9 +103,9 @@ const section: CinemaSection = {
         break;
       case 'calendar': {
         cal.update(t, s.t0 + 0.05, T.today - 0.14);
-        const at = new THREE.Vector3(0, 0.085, 0).add(CAL_AT);
-        const d = P ? 0.42 : 0.36;
-        const pos = at.clone().add(new THREE.Vector3(0.02, 0.05, d * (1 - 0.06 * u)));
+        const at = new THREE.Vector3(0, CAL_SHOT.y, 0).add(CAL_AT);
+        const d = P ? CAL_SHOT.port : CAL_SHOT.land;
+        const pos = at.clone().add(new THREE.Vector3(0.02, 0.03, d * (1 - 0.05 * u)));
         cin.shot(pos, at, { fov: 34, focus: pos.distanceTo(at), aperture: 0.002 });
         look.tint = 'amber';
         break;
@@ -152,6 +156,9 @@ const section: CinemaSection = {
     }
     film.look(cin, sub, look);
   },
+
+  // the flying calendar leaves on a short shutter, so each year is legible as it passes
+  shutter: (_ctx, t) => (cuts.length && shotAt(t).id === 'calendar' ? CAL_SHUTTER : 0.5),
 
   lyrics(ctx, t) {
     const s = cuts.length ? shotAt(t) : { id: 'respect' as Shot };
