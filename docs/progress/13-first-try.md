@@ -21,9 +21,11 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 - [x] Storyboard (5c5047e): one red line sorts the song (BEFORE | AFTER on an engineer's notebook page; the TRIES counters), photocopied into a punk zine in the choruses; patches and failure cards, letterpress, an odometer, a woodcut alchemist, a constructivist break. The 2026 verse-3 lines are the real event No. 04 tells (lyrics.md › Facts added, with sources)
 - [x] Scaffold (769e0dc): video `try-3d`, palette `FT`, looks `VOICES`/`SPACE`/`CHORUS`, copy.ts SHARED (the gap, the counters, the header, the copier, the four probes' checked facts, the overflow numbers, the rules, the poster, end card), EDIT.md
 - [x] Builder briefs: [13-first-try-briefs.md](13-first-try-briefs.md) (ft-a … ft-e)
-- [x] Builders (five), director reviews in both aspects, seams; r1 rendering 2026-10-03 22:25
+- [x] Builders (five), director reviews in both aspects, seams, **released r1** 2026-10-03 22:35, phone cuts sent
 
 ## Next step
+
+**Released (r1)** 2026-10-03 22:35 from the worktree at 7d97a15: HLS at `iabied-films.pages.dev/first-try/r1` (both playlists 200), 720p fallbacks, catalog `film` entry (f207c01), Vercel production (bundle main-0rT822Px.js); verified playing live (180.0 s from r1). Phone cuts sent (21.6 MB each, highlight from 35.7). Open for r2: `src/cinema/songs/try/EDIT.md` › Open for r2.
 
 **2026-10-03 22:25 (main director):** all five builders done (ft-c: v2PageArt, the choruses scan the real pages, v2 round 2; ft-d: v3 to 4+; ft-e: br + final to 4+). Director review in both aspects (55 frames each) and seams (16 frames around 8 cuts) signed off; small items to EDIT.md › Open for r2. **r1 rendering** from the worktree at 7d97a15 (scratchpad `release-try.sh`; Node 22). Then wrangler, catalog, Vercel, verify, phone cuts (highlight 35.7).
 

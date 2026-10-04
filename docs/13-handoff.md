@@ -62,7 +62,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 10 | sixteen-hours | `sixteen-3d` | **released r1** 2026-10-03 (HLS `sixteen-hours/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/10-sixteen-hours.md`](progress/10-sixteen-hours.md) |
 | 11 | sable-mini | `mini-3d` | **released r1** 2026-10-03 (HLS `sable-mini/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/11-sable-mini.md`](progress/11-sable-mini.md) |
 | 12 | the-world-doesnt-end-when-you-die | `world-3d` | **Released r1** 2026-10-03 17:00 (HLS `iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/world/EDIT.md` › Open for r2 |
-| 13 | first-try | `try-3d` | In build: A and B done; C (v2), D (v3), E (br + final) wrapped with notes at the usage limit. Beat grid fixed. See [`docs/progress/13-first-try.md`](progress/13-first-try.md) |
+| 13 | first-try | `try-3d` | **Released r1** 2026-10-03 22:35 (HLS `iabied-films.pages.dev/first-try/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/try/EDIT.md` › Open for r2. Renders need Node 22 (the shell defaults to 16) |
 | 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
 
