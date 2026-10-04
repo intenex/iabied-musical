@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { INKC } from '../../../heroes/gd-book.ts';
 import * as G from '../../../heroes/gd-print.ts';
-import { GdFigure } from '../../../heroes/gd-figures.ts';
+import { GdFigure, preloadRoles, type Role } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
-import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
+import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, cabinPaint, CABIN, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
 import { burinD, type C2 } from './d-engrave.ts';
 
 /**
@@ -25,6 +25,29 @@ import { burinD, type C2 } from './d-engrave.ts';
  *   buildRocket(book, left, right) → RocketSpread   .schedule(times) · .prepare(t) · .update(t)
  * Words: copy.ts › D_ROCKET, SHARED.rocket, SHARED.town.everyone.
  */
+
+/** the hull door stands this far off the rocket's face (cm), so the cut-out people fit behind it */
+const DOOR_Z = 0.17;
+/** how deep the cut-out people may stand off the cabin wall (cm): less than the door's offset */
+const CREW_DEPTH = 0.09;
+/**
+ * EVERYONE ABOARD (R8): the people standing on the cabin's three decks, cut-out figures (gd-c's roles, flat, pasted on
+ * the rocket's face): the town and today, deck by deck from the top. x = cabin cm from its centre; h = height (cm)
+ */
+export const CREW: { deck: number; role: Role; variant?: number; x: number; facing: 1 | -1; h: number; pose?: string; turn?: number }[] = [
+  { deck: 2, role: 'child', variant: 0, x: -1.75, facing: 1, h: 1.55, pose: 'reach' },
+  { deck: 2, role: 'sister', x: -0.75, facing: 1, h: 2.25, pose: 'plead' },
+  { deck: 2, role: 'brother', x: 0.35, facing: -1, h: 2.4 },
+  { deck: 2, role: 'child', variant: 1, x: 1.4, facing: -1, h: 1.5, pose: 'wave' },
+  { deck: 1, role: 'washer', x: -1.55, facing: 1, h: 2.3, pose: 'cradle' },
+  { deck: 1, role: 'elder', variant: 2, x: -0.45, facing: 1, h: 2.45 },
+  { deck: 1, role: 'townswoman', variant: 1, x: 0.6, facing: -1, h: 2.2 },
+  { deck: 1, role: 'townsman', variant: 2, x: 1.6, facing: -1, h: 2.35, pose: 'point' },
+  { deck: 0, role: 'townsman', variant: 0, x: -1.65, facing: 1, h: 2.35 },
+  { deck: 0, role: 'mother', x: -0.6, facing: 1, h: 2.25 },
+  { deck: 0, role: 'boss', x: 0.5, facing: -1, h: 2.4 },
+  { deck: 0, role: 'townswoman', variant: 2, x: 1.6, facing: -1, h: 2.2, pose: 'gesture' },
+];
 
 export const RS = {
   mother: { x: -5.2, y: 5.4, h: 7.2 },
@@ -154,8 +177,8 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
     px: 90,
     draw: skyDraw,
     paint: (c, S) => {
-      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2 + 2.2, SK.w / 2, SK.h / 2), '#9DB7D6', { alpha: 0.5, stray: 0.15, seed: 131 });
-      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2, SK.w / 2, -SK.h / 2 + 3.2), GD.verdigris, { alpha: 0.45, stray: 0.12, seed: 132 });
+      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2 + 2.2, SK.w / 2, SK.h / 2), '#6F95C9', { alpha: 0.64, stray: 0.15, seed: 131 });
+      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2, SK.w / 2, -SK.h / 2 + 3.2), GD.verdigris, { alpha: 0.66, stray: 0.12, seed: 132 });
     },
   });
   const R = RK.rocket;
@@ -172,11 +195,15 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
     },
     paint: (c, S) => {
       const b = -R.h / 2;
-      G.washPath(c, S, G.rectPts(-2.35, b + 2.4, 2.35, b + 17.5), GD.azurite, { alpha: 0.4, stray: 0.1, seed: 133 });
-      G.washPath(c, S, [[-2.35, b + 17.5], [2.35, b + 17.5], [0, b + 22.7]], GD.vermilion, { alpha: 0.55, stray: 0.08, seed: 134 });
-      G.washPath(c, S, G.rectPts(2.35 + 0.6, b, 2.35 + 2.7, b + 19), '#9C7A50', { alpha: 0.45, stray: 0.08, seed: 135 });
-      // the people inside: a warm wash (they're alive, lit by the cabin's lamps)
-      G.washPath(c, S, G.rectPts(RK.hull.x - RK.hull.w / 2, RK.hull.y - RK.hull.h / 2, RK.hull.x + RK.hull.w / 2, RK.hull.y + RK.hull.h / 2), '#E3B87A', { alpha: 0.45, stray: 0.05, seed: 136 });
+      G.washPath(c, S, G.rectPts(-2.35, b + 2.4, 2.35, b + 17.5), GD.azurite, { alpha: 0.7, stray: 0.1, seed: 133 });
+      // the iron bands in ochre (brass), the fins and nozzle in vermilion
+      for (const by of [b + 2.4, b + 7.6, b + 12.6, b + 17.5]) G.washPath(c, S, G.rectPts(-2.45, by - 0.3, 2.45, by + 0.3), GD.ochre, { alpha: 0.74, stray: 0.05, seed: 150 + by });
+      G.washPath(c, S, [[-2.35, b + 6.4], [-2.35, b + 2.4], [-4.35, b + 0.2], [-4.35, b + 2.0]], GD.vermilion, { alpha: 0.66, stray: 0.06, seed: 155 });
+      G.washPath(c, S, [[2.35, b + 6.4], [2.35, b + 2.4], [4.35, b + 0.2], [4.35, b + 2.0]], GD.vermilion, { alpha: 0.66, stray: 0.06, seed: 156 });
+      G.washPath(c, S, [[-2.35, b + 17.5], [2.35, b + 17.5], [0, b + 22.7]], GD.vermilion, { alpha: 0.74, stray: 0.08, seed: 134 });
+      G.washPath(c, S, G.rectPts(2.35 + 0.6, b, 2.35 + 2.7, b + 19), GD.azurite, { alpha: 0.6, stray: 0.08, seed: 135 });
+      // the cabin: lamplight
+      cabinPaint(c, S, RK.hull.x, RK.hull.y);
     },
     cut: rocketCut,
   });
@@ -185,7 +212,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   const hull = miniFlap(book, rocket.hinge, {
     x: H.x,
     y: H.y + R.h / 2,
-    z: 0.035,
+    z: DOOR_Z,
     w: H.w,
     h: H.h,
     hinge: 'left',
@@ -195,7 +222,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       childrenDraw(c, S);
     },
     back: hullBack,
-    paint: (c, S) => G.washPath(c, S, G.rectPts(-H.w / 2, -H.h / 2, H.w / 2, H.h / 2), GD.azurite, { alpha: 0.4, stray: 0.06, seed: 137 }),
+    paint: (c, S) => G.washPath(c, S, G.rectPts(-H.w / 2, -H.h / 2, H.w / 2, H.h / 2), GD.azurite, { alpha: 0.7, stray: 0.06, seed: 137 }),
   });
   const P = RK.port;
   const port = miniFlap(book, hull.carrier, {
@@ -213,8 +240,29 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       G.outline(c, S, d, 0.05);
       burinD(c, S, [[P.r * 0.6, -0.25], [P.r * 0.6, 0.25]], 0.1, { taper: 0.1 });
     },
-    paint: (c, S) => G.washPath(c, S, G.ellipsePts(0, 0, P.r, P.r, 30), GD.ochre, { alpha: 0.55, stray: 0.04, seed: 138 }),
+    paint: (c, S) => G.washPath(c, S, G.ellipsePts(0, 0, P.r, P.r, 30), GD.ochre, { alpha: 0.74, stray: 0.04, seed: 138 }),
     cut: (c, S) => c.fill(G.pathCm(S, G.ellipsePts(0, 0, P.r * 1.04, P.r * 1.04, 36))),
+  });
+
+  // ---- everyone aboard: cut-out figures pasted on the cabin's decks, behind the door
+  preloadRoles(CREW.map((c) => [c.role, c.variant ?? 0] as [Role, number]));
+  const crew = CREW.map((m) => {
+    const f = new GdFigure({ role: m.role, variant: m.variant ?? 0, height: m.h, facing: m.facing, raised: 0, stand: 'none' });
+    const floorY = RK.hull.y + R.h / 2 - H.h / 2 + (m.deck * H.h) / CABIN.decks + CABIN.floor;
+    f.group.position.set(RK.hull.x + m.x, floorY, 0.02 + 0.012 * ((CREW.indexOf(m) % 3) + 1));
+    if (f.parts.lectern) f.parts.lectern.visible = false;
+    f.pose(-1e9, m.pose ?? 'rest', 0);
+    rocket.hinge.add(f.group);
+    book.adopt(f.group);
+    // flatten the jointed figure's stack of parts so the whole crowd lies between the cabin wall and the closed door
+    f.update(0);
+    f.group.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(f.group);
+    const inv = new THREE.Matrix4().copy(rocket.hinge.matrixWorld).invert();
+    bb.applyMatrix4(inv);
+    const depth = Math.max(1e-3, bb.max.z - f.group.position.z);
+    if (depth > CREW_DEPTH) f.group.scale.z = CREW_DEPTH / depth;
+    return f;
   });
 
   // ---- the pull-tab under the rocket (never pulled: it twitches on "launch")
@@ -232,7 +280,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       // a pointing hand at the tab's end
       G.manicule(c, S, PL.len / 2 - 0.95, 0.3, 0.75);
     },
-    paint: (c, S) => G.washPath(c, S, G.rectPts(-PL.len / 2, -PL.w / 2, PL.len / 2, PL.w / 2), GD.vermilion, { alpha: 0.35, stray: 0.05, seed: 139 }),
+    paint: (c, S) => G.washPath(c, S, G.rectPts(-PL.len / 2, -PL.w / 2, PL.len / 2, PL.w / 2), GD.vermilion, { alpha: 0.61, stray: 0.05, seed: 139 }),
   });
 
   // ---- the people: the mother (left), the engineer and, folded flat behind him, an AI maker (right)
@@ -372,6 +420,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       mother.update(t);
       engineer.update(t);
       boss.update(t);
+      for (const f of crew) f.update(t);
       // the stamp: comes down from out of frame, presses on "twenty", lifts away before her cry
       const c0 = stampContact(T);
       const down = minJerk(seg(t, c0 - 0.5, c0));

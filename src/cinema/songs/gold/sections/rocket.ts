@@ -2,10 +2,9 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
-import { bandLook } from '../../../heroes/gd-figures.ts';
 import { BOOK } from '../look.ts';
 import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
-import { aim, key, camAt, type CamKey } from './d-cam.ts';
+import { aim, key, camAt, bandClear, type CamKey } from './d-cam.ts';
 import { alchKeys } from './alch.ts';
 import { RK } from './rocket-art.ts';
 import { RS, stampContact } from './rocket-spread.ts';
@@ -59,8 +58,17 @@ const NOTE_SHIFT = 1.6;
 /** R8 the whole rocket */
 const ALL_SIZE = 25;
 const ALL_ELEV = 17;
-/** R8 the push in through the open door to everyone aboard (cm across) */
-const CROWD_SIZE = 11.5;
+/** R8 the push in through the open door to everyone aboard (cm across the short side; 16:9 leaves room at the right
+ * of the hull for the spoken slip) */
+const CROWD_SIZE = 9.6;
+const CROWD_SIZE_P = 6.4;
+const CROWD_SHIFT = 2.2;
+/** "Tell me why…": the mother from her left, low, her questions behind her and the rocket across the gutter */
+const TELL = { at: [5.0, 4.6] as [number, number], size: 27, sizeP: 17, elev: 17, lift: 3.6, az: -26 };
+/** 9:16: a row of the table close (its x centre, cm across) */
+const ROW_P = { x: -2.7, size: 13.5 };
+/** R4 the engineer's shrug: framed high, so the low scroll sits on the grass under his feet */
+const SHRUG = { at: [3.6, -11.2] as [number, number], size: 18, sizeP: 13.5, elev: 26, lift: 2.2 };
 
 interface St {
   B: Bridge;
@@ -79,14 +87,19 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // then in to the porthole
   k.push(key(T.my + 0.35, 0.75, aim(book, 1, P ? rocketH.x - 4 : -9.5, rocketH.y + 1.5, P ? 22 : TWO_SIZE, P, { elev: R1_ELEV, az: TWO_AZ, lift: 7.5, ap: APERTURE * 0.7 })));
   k.push(key(T.rocket + PORT_LAND, PORT_MOVE, aim(book, 1, porthole.x, rocketH.y, P ? PORT_SIZE * 0.85 : PORT_SIZE, P, { elev: 12, lift: porthole.lift, ap: APERTURE * 0.6 }), 0.01));
-  // "Tell me why it won't explode!": a cut to the mother, pointing
-  k.push(key(T.tell, 0, aim(book, -1, RS.mother.x + 1.2, RS.mother.y, P ? 12 : FIG_SIZE, P, { elev: FIG_ELEV, lift: FIG_LIFT, az: 12, ap: APERTURE }), 0.02));
+  // "Tell me why it won't explode!": a cut to the mother from her left, low: her questions printed behind her, the
+  // rocket she points at across the gutter
+  k.push(key(T.tell, 0, aim(book, -1, TELL.at[0], TELL.at[1], P ? TELL.sizeP : TELL.size, P, { elev: TELL.elev, lift: TELL.lift, az: TELL.az, ap: APERTURE * 0.8 }), 0.015));
   // R2 the engineer at the rocket's foot
   k.push(key(T.relax + 0.2, 0.6, aim(book, 1, RS.engineer.x - 1.5, RS.engineer.y + 0.5, P ? 12 : FIG_SIZE + 1, P, { elev: FIG_ELEV, lift: FIG_LIFT + 0.5, az: -10, ap: APERTURE }), 0.012));
   // R3 the table, row by row
   // (9:16: the table's full width is the frame's width, so one framing holds every row)
-  if (P) k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, 0, rowY(1), TABLE_P, P, { elev: TABLE_ELEV + 6, ap: APERTURE * 0.6 }), 0.01));
-  else {
+  // (9:16: each row close, its number large and the first half of its strip of 100)
+  if (P) {
+    k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, ROW_P.x, rowY(0), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+  } else {
     k.push(key(T.rockets + 0.3, 0.65, aim(book, -1, 0, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
     k.push(key(T.time + 0.35, 0.6, aim(book, -1, 0, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
     k.push(key(T.wants + 0.3, 0.6, aim(book, -1, 0, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
@@ -94,12 +107,12 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // "Show me how you know!": back to see her with the table
   k.push(key(T.show + 0.35, 0.6, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
   // R4 the shrug and the pull-tab; then the reader's note; then the stamp's row
-  k.push(key(T.cant + 0.35, 0.6, aim(book, 1, 2.8, -10, P ? 13 : 17, P, { elev: 28, lift: 3, az: -6, ap: APERTURE })));
+  k.push(key(T.cant + 0.35, 0.6, aim(book, 1, SHRUG.at[0], SHRUG.at[1], P ? SHRUG.sizeP : SHRUG.size, P, { elev: SHRUG.elev, lift: SHRUG.lift, az: -6, ap: APERTURE })));
   const noteX = RS.expertsNote.x + RS.expertsNote.w / 2 - NOTE_SHIFT * (P ? 1.6 : 1);
   k.push(key(T.experts + 0.25, 0.55, aim(book, -1, noteX, RS.expertsNote.y - 1.3, P ? 12.5 : 12, P, { elev: 55, ap: APERTURE * 0.8 })));
-  k.push(key(stampContact(B.rocket.times!) - 0.15, 0.6, aim(book, -1, 0, rowY(3) + 0.3, P ? TABLE_P : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
+  k.push(key(stampContact(B.rocket.times!) - 0.15, 0.6, aim(book, -1, P ? ROW_P.x : 0, rowY(3) + 0.3, P ? ROW_P.size : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
   // R5 the two rows close
-  k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, 0, (rowY(2) + rowY(3)) / 2, P ? TABLE_P - 0.5 : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
+  k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2, P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
   k.push(key(T.crazy - 0.15, 0.4, aim(book, -1, noteX, RS.expertsNote.y - 1.2, P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer folds down: behind him the AI maker
@@ -108,7 +121,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.and + 0.35, 0.9, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 })));
   // then in through the open door to the people aboard, from "all" to the section's end
   const door = { x: rocketH.x + RK.hull.x, lift: RK.hull.y + rocketH.h / 2 };
-  k.push(key(T.usEnd + 0.4, T.usEnd + 0.4 - (T.all - 0.2), aim(book, 1, door.x, rocketH.y, P ? CROWD_SIZE * 0.9 : CROWD_SIZE, P, { elev: 12, az: -6, lift: door.lift, ap: APERTURE * 0.6 }), 0.012));
+  k.push(key(T.usEnd + 0.4, T.usEnd + 0.4 - (T.all - 0.35), aim(book, 1, door.x + (P ? 0 : CROWD_SHIFT), rocketH.y, P ? CROWD_SIZE_P : CROWD_SIZE, P, { elev: 10, az: -4, lift: door.lift - (P ? 0.9 : 0), ap: APERTURE * 0.5 }), 0.012));
   return k;
 }
 
@@ -135,23 +148,17 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
-    const low: LyricLook = { ...BOOK, place: P ? 0.85 : 0.87 };
+    const low: LyricLook = { ...BOOK, place: P ? 0.86 : 0.87 };
     if (!st) return low;
     const { T, rocket } = st.B;
-    // the singers' banderoles beside them when they're in the shot; low when the table fills it
-    const onTable = t >= T.rockets && t < T.show + 0.2;
-    if (onTable) return low;
-    if (t < T.relax - 0.4 || (t >= T.rockets - 0.4 && t < T.cant - 0.4) || (t >= T.ten2 - 0.4 && t < T.only - 0.4)) {
-      if (t >= T.ten2 - 0.4) return low;
-      // the two-shot: keep the scroll low under her, off the rocket's porthole
-      if (t < T.rocket + PORT_LAND - PORT_MOVE) return P ? low : { ...BOOK, place: 0.86, x: 0.36, align: 'center', width: 0.5 };
-      return { ...BOOK, ...bandLook(ctx.cin, rocket.mother, { up: 0.04 }) };
-    }
-    if (t < T.thats - 0.4) {
-      if (t >= T.experts - 0.3) return low;
-      return { ...BOOK, ...bandLook(ctx.cin, rocket.engineer, { up: 0.04 }) };
-    }
-    return { ...BOOK, place: P ? 0.86 : 'low' };
+    // each line's scroll sits beside its singer when the singer is in the shot (never over the figure: bandClear),
+    // low on clear paper when the shot is the table, the porthole, a note or the rocket
+    if (t < T.rocket + PORT_LAND - PORT_MOVE) return P ? low : { ...BOOK, place: 0.86, x: 0.36, align: 'center', width: 0.5 };
+    if (t < T.tell - 0.05) return low;
+    if (t < T.relax - 0.45) return { ...BOOK, ...bandClear(ctx.cin, rocket.mother, { side: P ? undefined : 'left', maxW: 0.36 }) };
+    if (t < T.rockets - 0.45) return { ...BOOK, ...bandClear(ctx.cin, rocket.engineer) };
+    if (t >= T.and - 0.45 && !P) return { ...BOOK, place: 0.5, x: 0.8, align: 'center', width: 0.3 };
+    return low;
   },
 };
 export default section;

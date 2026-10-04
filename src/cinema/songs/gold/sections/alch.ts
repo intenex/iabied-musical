@@ -44,9 +44,11 @@ const STAGE_ELEV = 30;
 const STAGE_LIFT = 7.0;
 const STAGE_SIZE = 28;
 /** S2–S4 on each boss */
-const BOSS_SIZE = 19.5;
-const BOSS_ELEV = 17;
-const BOSS_LIFT = 8.6;
+const BOSS_SIZE = 23;
+const BOSS_ELEV = 21;
+const BOSS_LIFT = 7.4;
+/** the slogan framings aim this far in front of the bosses (page cm) so the stage floor under their feet carries the scroll */
+const BOSS_FRONT = -1.6;
 /** how far toward the speaking boss the slogan framing leans (fraction of his x) */
 const BOSS_LEAN = 0.45;
 /** S5 the emblem framing, and when the camera leaves the stage for it (after "AI") */
@@ -85,7 +87,7 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.listen + 0.2, 1.2, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
   // S2–S4 each boss in turn (and the dial above)
   // each slogan: the speaker a little off centre, the whole dial above the three bosses, the scroll on the floor below
-  const bossAt = (x: number) => aim(book, 1, x * BOSS_LEAN, 3, P ? 13.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.0, ap: APERTURE });
+  const bossAt = (x: number) => aim(book, 1, x * BOSS_LEAN, BOSS_FRONT, P ? 14.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.0, ap: APERTURE });
   k.push(key(T.s1 + 0.1, 0.7, bossAt(STAGE.bosses[0][0]), 0.008));
   k.push(key(T.s2 + 0.15, 0.6, bossAt(STAGE.bosses[1][0]), 0.008));
   k.push(key(T.s3 + 0.1, 0.5, bossAt(STAGE.bosses[2][0]), 0.008));
@@ -142,7 +144,7 @@ const section: CinemaSection = {
         if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BLUE, place: P ? 0.83 : 0.86 } as LyricLook;
         const who = [0, 1, 2, 1][i];
         const m = ctx.cin.project(stage.bosses[who].world('mouth'));
-        return { ...BLUE, place: P ? 0.84 : 0.87, x: P ? 0.5 : Math.min(0.66, Math.max(0.34, m.x / ctx.cin.W)), align: 'center' };
+        return { ...BLUE, place: P ? 0.88 : 0.9, x: P ? 0.5 : Math.min(0.66, Math.max(0.34, m.x / ctx.cin.W)), align: 'center' };
       }
     }
     return { ...BOOK, place: P ? 0.86 : 'low' };

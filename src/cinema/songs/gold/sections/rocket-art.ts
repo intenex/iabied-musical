@@ -106,15 +106,15 @@ export function drawRocketLeft(page: GdPage) {
     G.ruleOrn(c, S, T.x0 + 1.0, T.x1 - 1.0, tb - 1.3);
     SHARED.rocket.rows.forEach((r, i) => {
       const y1 = tb - 1.55 - i * RK.rowH;
-      G.setType(c, S, r.what, { x: T.x0 + 0.5, y: y1 - 0.15, w: 6.6, h: 1.0 }, { italic: true, size: 0.46, lines: 1, align: 'left', id: `gold/rocket/row-${i}-what` });
-      G.setType(c, S, r.n, { x: T.x0 + 0.5, y: y1 - 1.15, w: 6.6, h: 1.0 }, { caps: true, size: 0.44, weight: 720, lines: 1, align: 'left', tracking: 0.06, id: `gold/rocket/row-${i}-n` });
+      G.setType(c, S, r.what, { x: T.x0 + 0.5, y: y1 - 0.1, w: 7.6, h: 0.95 }, { italic: true, size: 0.46, lines: 1, align: 'left', id: `gold/rocket/row-${i}-what` });
+      G.setType(c, S, r.n, { x: T.x0 + 0.5, y: y1 - 1.0, w: 7.7, h: 1.3 }, { caps: true, size: 0.62, weight: 760, lines: 1, align: 'left', tracking: 0.04, id: `gold/rocket/row-${i}-n` });
       const counts = [30, 7, 1];
       hundred(c, S, T.x1 - 0.45 - STRIP_W, y1 - 0.15, STRIP_W, counts[i], 0, i + 1);
       if (i < 2) burinD(c, S, [[T.x0 + 0.4, y1 - RK.rowH + 0.12], [T.x1 - 0.4, y1 - RK.rowH + 0.12]], 0.02, { taper: 0.05 });
     });
   });
   page.paint((c, S) => {
-    G.washPath(c, S, G.rectPts(T.x0 + 0.2, T.y0 + 0.2, T.x1 - 0.2, T.y1 - 0.2), '#E6D3A6', { alpha: 0.5, stray: 0.12, seed: 101 });
+    G.washPath(c, S, G.rectPts(T.x0 + 0.2, T.y0 + 0.2, T.x1 - 0.2, T.y1 - 0.2), '#E2C27E', { alpha: 0.61, stray: 0.12, seed: 101 });
   });
 }
 
@@ -183,8 +183,8 @@ export function drawRocketGround(page: GdPage) {
     }
   });
   page.paint((c, S) => {
-    G.washPath(c, S, G.rectPts(-10, -14, 10, 13.5), GD.verdigris, { alpha: 0.3, stray: 0.2, seed: 111 });
-    G.washPath(c, S, G.ellipsePts(RK.rocket.x, RK.rocket.y, 5.6, 5.0, 60), '#B5A890', { alpha: 0.5, stray: 0.1, seed: 112 });
+    G.washPath(c, S, G.rectPts(-10, -14, 10, 13.5), GD.verdigris, { alpha: 0.65, stray: 0.2, seed: 111 });
+    G.washPath(c, S, G.ellipsePts(RK.rocket.x, RK.rocket.y, 5.6, 5.0, 60), '#A89878', { alpha: 0.61, stray: 0.1, seed: 112 });
   });
 }
 
@@ -485,7 +485,9 @@ export function face(c: CanvasRenderingContext2D, S: Scale, x: number, y: number
   }
 }
 
-/** the cutaway behind the hull door: everyone aboard, deck above deck (the town and today's people) */
+/** the cabin behind the hull door (decks, a lamp on each, a panelled back wall): everyone aboard stands on these decks
+ * (rocket-spread.ts mounts the people, cut-out figures, on the rocket's fold) */
+export const CABIN = { decks: 3, floor: 0.2 };
 export function crowdDraw(c: CanvasRenderingContext2D, S: Scale, cx: number, cy: number) {
   const { w, h } = RK.hull;
   const x0 = cx - w / 2, y0 = cy - h / 2;
@@ -497,28 +499,39 @@ export function crowdDraw(c: CanvasRenderingContext2D, S: Scale, cx: number, cy:
   c.restore();
   c.save();
   c.clip(G.pathCm(S, box));
-  // the cabin's back wall (dark), the decks
-  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.05, angle: 0, tone: () => 0.62, cross: 0.55 });
-  const decks = 4;
-  for (let d = 0; d < decks; d++) {
-    const dy = y0 + (d * h) / decks;
-    const fl: C2[] = G.rectPts(x0, dy, x0 + w, dy + 0.22);
+  const n = CABIN.decks;
+  for (let d = 0; d < n; d++) {
+    const dy = y0 + (d * h) / n, top = dy + h / n;
+    // the back wall: panelled, lit by the deck's lamp (bare paper round it, closer hatching away from it)
+    const wall: C2[] = G.rectPts(x0, dy, x0 + w, top);
+    const lx = cx + (d % 2 ? 0.9 : -0.9), ly = top - 0.45;
+    G.hatch(c, S, G.pathCm(S, wall), { box: G.bboxOf(wall), gap: 0.05, angle: 0, tone: (x, y) => 0.2 + 0.55 * clamp01(Math.hypot((x - lx) / 2.4, (y - ly) / 1.8)), cross: 0.65 });
+    for (let k = 1; k < 4; k++) burinD(c, S, [[x0 + (k * w) / 4, dy + 0.2], [x0 + (k * w) / 4, top - 0.1]], 0.025, { taper: 0.05 });
+    // the lamp: a hanging lantern
+    burinD(c, S, [[lx, top], [lx, ly + 0.18]], 0.025, { taper: 0 });
+    G.outline(c, S, G.ellipsePts(lx, ly, 0.12, 0.17, 12), 0.03);
+    // the deck: a plank floor with its edge
+    const fl: C2[] = G.rectPts(x0, dy, x0 + w, dy + CABIN.floor);
     c.save();
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000';
     c.fill(G.pathCm(S, fl));
     c.restore();
+    G.hatch(c, S, G.pathCm(S, fl), { box: G.bboxOf(fl), gap: 0.04, angle: 0, tone: () => 0.6, cross: 2 });
     G.outline(c, S, fl, 0.03);
-    // a row of people on the deck: period townsfolk and today's people, the same engraving
-    const n = 5;
-    for (let i = 0; i < n; i++) {
-      const fx = x0 + 0.5 + (i / (n - 1)) * (w - 1.0) + (h1(d * 7 + i) - 0.5) * 0.15;
-      const r = 0.24 + 0.05 * h1(d * 3 + i * 5);
-      face(c, S, fx, dy + 0.22 + r * 3.1, r, d * 5 + i, d === 3 && i < 2);
-    }
   }
   c.restore();
   G.outline(c, S, box, 0.06);
+}
+/** the cabin's hand-colour: warm lamplight on the walls, ochre round each lamp */
+export function cabinPaint(c: CanvasRenderingContext2D, S: Scale, cx: number, cy: number) {
+  const { w, h } = RK.hull;
+  const x0 = cx - w / 2, y0 = cy - h / 2;
+  G.washPath(c, S, G.rectPts(x0, y0, x0 + w, y0 + h), '#D9A35E', { alpha: 0.55, stray: 0.04, seed: 136 });
+  for (let d = 0; d < CABIN.decks; d++) {
+    const top = y0 + ((d + 1) * h) / CABIN.decks;
+    G.washPath(c, S, G.ellipsePts(cx + (d % 2 ? 0.9 : -0.9), top - 0.45, 0.6, 0.5, 20), GD.ochre, { alpha: 0.61, stray: 0.05, seed: 140 + d });
+  }
 }
 
 // ---------------------------------------------------------------- the fool's cap (a cut paper piece)

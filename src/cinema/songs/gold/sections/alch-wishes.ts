@@ -186,7 +186,7 @@ function drawBlueprint(page: GdPage) {
   });
   page.paint((c, S) => {
     // the colourist's blue: a flat azurite wash over the whole plate (a blue print)
-    G.washPath(c, S, G.rectPts(box.x0 + 0.1, box.y0 + 0.1, box.x1 - 0.1, box.y1 - 0.1), GD.azurite, { alpha: 0.88, stray: 0.12, seed: 91 });
+    G.washPath(c, S, G.rectPts(box.x0 + 0.1, box.y0 + 0.1, box.x1 - 0.1, box.y1 - 0.1), GD.azurite, { alpha: 0.72, stray: 0.12, seed: 91 });
   });
 }
 
@@ -370,8 +370,8 @@ function drawWellPage(page: GdPage) {
     }
   });
   page.paint((c, S) => {
-    G.washPath(c, S, G.rectPts(-10, -12, 10, 11), GD.verdigris, { alpha: 0.22, stray: 0.2, seed: 95 });
-    G.washPath(c, S, G.ellipsePts(WELL.x, WELL.y, WELL.r + 0.8, WELL.r + 0.8, 60), '#B9AE9A', { alpha: 0.35, stray: 0.1, seed: 96 });
+    G.washPath(c, S, G.rectPts(-10, -12, 10, 11), GD.verdigris, { alpha: 0.6, stray: 0.2, seed: 95 });
+    G.washPath(c, S, G.ellipsePts(WELL.x, WELL.y, WELL.r + 0.8, WELL.r + 0.8, 60), '#A2967E', { alpha: 0.57, stray: 0.1, seed: 96 });
   });
 }
 
@@ -388,8 +388,8 @@ export function buildWishes(book: GdBook, left: GdPage, right: GdPage) {
     draw: backDraw,
     cut: backCut,
     paint: (c, S) => {
-      G.washPath(c, S, [[-B.w / 2, B.h / 2 - 3.4], [B.w / 2, B.h / 2 - 3.4], [0, B.h / 2]], GD.vermilion, { alpha: 0.4, stray: 0.08, seed: 97 });
-      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, -B.h / 2 + 3.4), '#9E9484', { alpha: 0.35, stray: 0.08, seed: 98 });
+      G.washPath(c, S, [[-B.w / 2, B.h / 2 - 3.4], [B.w / 2, B.h / 2 - 3.4], [0, B.h / 2]], GD.vermilion, { alpha: 0.7, stray: 0.08, seed: 97 });
+      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, -B.h / 2 + 3.4), '#8F8470', { alpha: 0.57, stray: 0.08, seed: 98 });
     },
   });
   const front = book.fold(right, {
@@ -400,7 +400,7 @@ export function buildWishes(book: GdBook, left: GdPage, right: GdPage) {
     px: 110,
     draw: frontDraw,
     cut: frontCut,
-    paint: (c, S) => G.washPath(c, S, G.rectPts(-F.w / 2, -F.h / 2, F.w / 2, F.h / 2), '#A89C88', { alpha: 0.35, stray: 0.08, seed: 99 }),
+    paint: (c, S) => G.washPath(c, S, G.rectPts(-F.w / 2, -F.h / 2, F.w / 2, F.h / 2), '#9C8E74', { alpha: 0.61, stray: 0.08, seed: 99 }),
   });
   return {
     back,

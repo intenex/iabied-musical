@@ -367,16 +367,16 @@ export function drawLab(book: GdBook, page: GdPage) {
     // the computers' lamps: azurite (the machine blue as a period pigment), a little past the lines
     for (const s of [-1, 1]) {
       const x0 = Math.min(s * K.x0, s * K.x1), x1 = Math.max(s * K.x0, s * K.x1);
-      G.washPath(c, S, G.rectPts(x0 - 0.05, K.y0, x1 + 0.05, K.y1), GD.azurite, { alpha: 0.55, stray: 0.1, seed: 3 + s });
+      G.washPath(c, S, G.rectPts(x0 - 0.05, K.y0, x1 + 0.05, K.y1), GD.azurite, { alpha: 0.7, stray: 0.1, seed: 3 + s });
     }
-    G.washPath(c, S, G.ellipsePts(B.x, B.y, B.r, B.r, 60), GD.azurite, { alpha: 0.6, stray: 0.1, seed: 11 });
+    G.washPath(c, S, G.ellipsePts(B.x, B.y, B.r, B.r, 60), GD.azurite, { alpha: 0.7, stray: 0.1, seed: 11 });
     G.washPath(c, S, G.ellipsePts(0, -1.5, 1.5, 1.2, 40), '#7FA6D8', { alpha: 0.35, stray: 0.06, seed: 12 });
     // the window's morning, the fire, the floor's beam
-    G.washPath(c, S, win, '#F2D9A2', { alpha: 0.55, stray: 0.08, seed: 13 });
-    G.washPath(c, S, door, GD.vermilion, { alpha: 0.6, stray: 0.05, seed: 14 });
-    G.washPath(c, S, [[-1.2, -5.2], [1.2, -5.2], [3.6, F.y0], [-3.6, F.y0]], '#EAD3A0', { alpha: 0.35, stray: 0.2, seed: 15 });
+    G.washPath(c, S, win, '#F0CC7E', { alpha: 0.7, stray: 0.08, seed: 13 });
+    G.washPath(c, S, door, GD.vermilion, { alpha: 0.74, stray: 0.05, seed: 14 });
+    G.washPath(c, S, [[-1.2, -5.2], [1.2, -5.2], [3.6, F.y0], [-3.6, F.y0]], '#EBC778', { alpha: 0.6, stray: 0.2, seed: 15 });
     // the vault's stone: a warm grey
-    G.washPath(c, S, vault, '#B8AE9C', { alpha: 0.25, stray: 0.15, seed: 16 });
+    G.washPath(c, S, vault, '#A99A80', { alpha: 0.6, stray: 0.15, seed: 16 });
   });
 
   // ---------------------------------------------------------------- the flap: the old crucible, GOLD, under a cobweb
@@ -410,7 +410,7 @@ export function drawLab(book: GdBook, page: GdPage) {
     paint: (c, S) => {
       G.washPath(c, S, G.rectPts(-FL.w / 2, -FL.h / 2, FL.w / 2, FL.h / 2).map(([x, y]) => [x * 0.98, y * 0.98] as C2), '#C9BCA4', { alpha: 0.18, stray: 0.05, seed: 21 });
       // the crucible's clay: a dull grey-ochre (no gold: it never made any)
-      G.washPath(c, S, G.ellipsePts(0, -0.4, 1.5, 1.6, 30), '#A99E86', { alpha: 0.4, stray: 0.06, seed: 22 });
+      G.washPath(c, S, G.ellipsePts(0, -0.4, 1.5, 1.6, 30), '#8F8670', { alpha: 0.61, stray: 0.06, seed: 22 });
     },
   });
   return { flap };

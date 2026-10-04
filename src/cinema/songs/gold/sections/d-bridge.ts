@@ -43,10 +43,10 @@ export const TURN_ROCKET_DUR = 0.85;
 /** the morning grows (gd-book's window light) from "Five" to "minds" */
 export const MORNING_FROM = 'five';
 export const MORNING_TO = 'minds';
-/** the candle stays lit in the morning (a little dimmer), and how far the morning grows (gd-book's morning 0..1):
- * full morning floods the paper flat, so the bridge stops at a bright early morning */
-export const CANDLE_MORNING = 0.92;
-export const MORNING_MAX = 0.6;
+/** the candle stays lit in the morning (a little dimmer), and how far the morning grows (gd-book's morning 0..1:
+ * a shaft of daylight through a leaded window falling across the book) */
+export const CANDLE_MORNING = 0.9;
+export const MORNING_MAX = 1.0;
 /** the GOLD flap swings open: starts this long before "minds", takes this long, and opens this far (0..1: ~0.6 = upright) */
 export const FLAP_LEAD = 0.42;
 export const FLAP_DUR = 0.55;
@@ -262,7 +262,7 @@ export class Bridge {
 
 /** the bridge's grade over gd-book's book grade: deeper ink, a firmer paper (GRADE_* at the top) */
 export const GRADE_CONTRAST = 1.16;
-export const GRADE_EXPOSURE = 0.88;
+export const GRADE_EXPOSURE = 1.0;
 export const GRADE_BLOOM = 0.12;
 export const GRADE_HALATION = 0.09;
 export function gradeBridge(g: { contrast: number; exposure: number; bloom: number; halation: number; lift: [number, number, number] }) {

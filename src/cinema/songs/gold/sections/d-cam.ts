@@ -93,3 +93,38 @@ function pushed(k: CamKey, t: number): Pose {
   const pos = k.target.clone().add(k.pos.clone().sub(k.target).multiplyScalar(f));
   return { pos, target: k.target, fov: k.fov, ap: k.ap };
 }
+
+/**
+ * A lyric scroll placed BESIDE a singer, never over the figure (director, round 2): the figure's projected extent
+ * (head, hands, chest, feet) is kept clear by `gap` design px plus the scroll's swallowtails (`tails`), on the side
+ * with more room (or o.side). The scroll's last row sits at mouth height. When neither side has room for a
+ * scroll at least `minW` of the frame wide (9:16 usually), it goes above the head if the head is low enough, else
+ * low in the frame under the figure.
+ */
+export function bandClear(
+  cin: { W: number; H: number; portrait: boolean; project(p: THREE.Vector3Like): { x: number; y: number } },
+  fig: { world(name: 'mouth' | 'head' | 'top' | 'chest' | 'feet' | 'handN' | 'handF' | 'band', out?: THREE.Vector3): THREE.Vector3 },
+  o: { side?: 'left' | 'right'; gap?: number; tails?: number; minW?: number; maxW?: number; low?: number } = {},
+): { place: number; x: number; align: 'left' | 'right' | 'center'; width: number } {
+  const W = cin.W, H = cin.H;
+  const names = ['top', 'head', 'mouth', 'chest', 'handN', 'handF', 'feet'] as const;
+  const pts = names.map((n) => cin.project(fig.world(n)));
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  // the figure's own width round its spine (the drapery and arms are wider than the anchor points)
+  const pad = 0.35 * Math.abs(ys[6] - ys[0]) * 0.35;
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad;
+  const top = Math.min(...ys), mouth = pts[2];
+  const gap = o.gap ?? 50, tails = o.tails ?? 110, minW = o.minW ?? (cin.portrait ? 0.5 : 0.3), maxW = o.maxW ?? 0.5;
+  const roomL = (x0 - gap - tails) / W, roomR = (W - tails - (x1 + gap)) / W;
+  const place = Math.min(0.9, Math.max(0.3, (mouth.y + 0.035 * H) / H));
+  let side = o.side ?? (roomL > roomR ? 'left' : 'right');
+  if ((side === 'left' ? roomL : roomR) < minW) side = side === 'left' ? 'right' : 'left';
+  const room = side === 'left' ? roomL : roomR;
+  if (room >= minW) {
+    if (side === 'left') return { place, x: (x0 - gap) / W, align: 'right', width: Math.min(maxW, room) };
+    return { place, x: (x1 + gap) / W, align: 'left', width: Math.min(maxW, room) };
+  }
+  // above the head, if there is room for two rows there
+  if (top > 0.3 * H) return { place: (top - 80) / H, x: 0.5, align: 'center', width: cin.portrait ? 0.84 : 0.6 };
+  return { place: o.low ?? (cin.portrait ? 0.88 : 0.88), x: 0.5, align: 'center', width: cin.portrait ? 0.84 : 0.6 };
+}

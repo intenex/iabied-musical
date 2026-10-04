@@ -135,9 +135,9 @@ function printFloor(page: GdPage) {
   page.text(D_ALCH.stage.plate + ' ' + D_ALCH.stage.caption, { x: -9, y: -13.9, w: 18, h: 0.8 }, { italic: true, size: 0.4, lines: 1, id: 'gold/alch/stage-caption' });
   page.text(D_ALCH.stage.head, { x: -6, y: 15.1, w: 12, h: 0.7 }, { italic: true, size: 0.36, lines: 1, id: 'gold/alch/stage-head' });
   page.paint((c, S) => {
-    G.washPath(c, S, G.rectPts(X0, Y0, X1, Y1), '#A8784A', { alpha: 0.6, stray: 0.15, seed: 31 });
-    G.washPath(c, S, G.rectPts(X0, Y0 - 0.85, X1, Y0), GD.verdigris, { alpha: 0.5, stray: 0.08, seed: 32 });
-    for (let i = 0; i < 9; i++) G.washPath(c, S, G.ellipsePts(-8 + i * 2, -4.9, 0.18, 0.28, 10), GD.ochre, { alpha: 0.85, stray: 0.04, seed: 33 + i });
+    G.washPath(c, S, G.rectPts(X0, Y0, X1, Y1), '#A8784A', { alpha: 0.66, stray: 0.15, seed: 31 });
+    G.washPath(c, S, G.rectPts(X0, Y0 - 0.85, X1, Y0), GD.verdigris, { alpha: 0.66, stray: 0.08, seed: 32 });
+    for (let i = 0; i < 9; i++) G.washPath(c, S, G.ellipsePts(-8 + i * 2, -4.9, 0.18, 0.28, 10), GD.ochre, { alpha: 0.7, stray: 0.04, seed: 33 + i });
   });
 }
 
@@ -347,11 +347,11 @@ function proscPaint(c: CanvasRenderingContext2D, S: Scale) {
   const b = -P.h / 2, t = P.h / 2;
   for (const sx of [-1, 1]) {
     const px0 = sx < 0 ? -P.w / 2 : P.openW / 2, px1 = sx < 0 ? -P.openW / 2 : P.w / 2;
-    G.washPath(c, S, G.rectPts(px0, b, px1, t), GD.verdigris, { alpha: 0.55, stray: 0.08, seed: 63 + sx });
+    G.washPath(c, S, G.rectPts(px0, b, px1, t), GD.verdigris, { alpha: 0.7, stray: 0.08, seed: 63 + sx });
     const cx = (px0 + px1) / 2;
-    G.washPath(c, S, G.rectPts(cx - 1.0, b + 0.9, cx + 1.0, t - 1.6), '#D9CBAE', { alpha: 0.5, stray: 0.06, seed: 65 + sx });
+    G.washPath(c, S, G.rectPts(cx - 1.0, b + 0.9, cx + 1.0, t - 1.6), GD.ochre, { alpha: 0.6, stray: 0.06, seed: 65 + sx });
     const ox = sx * (P.openW / 2);
-    G.washPath(c, S, G.rectPts(Math.min(ox, ox - sx * 2.4), b, Math.max(ox, ox - sx * 2.4), t), GD.vermilion, { alpha: 0.8, stray: 0.1, seed: 67 + sx });
+    G.washPath(c, S, G.rectPts(Math.min(ox, ox - sx * 2.4), b, Math.max(ox, ox - sx * 2.4), t), GD.vermilion, { alpha: 0.78, stray: 0.1, seed: 67 + sx });
   }
 }
 
@@ -501,10 +501,10 @@ function drawEmblem(page: GdPage) {
   page.paint((c, S) => {
     const B = EMB.big;
     const k = B.h / 5.4;
-    G.washPath(c, S, G.ellipsePts(B.x, B.y + 1.6 * k, 1.35 * k, 1.5 * k, 30), GD.azurite, { alpha: 0.62, stray: 0.12, seed: 51 });
-    G.washPath(c, S, G.ellipsePts(B.x, B.y + 3.85 * k, 0.85 * k, 0.8 * k, 24), GD.azurite, { alpha: 0.5, stray: 0.1, seed: 52 });
+    G.washPath(c, S, G.ellipsePts(B.x, B.y + 1.6 * k, 1.35 * k, 1.5 * k, 30), GD.azurite, { alpha: 0.7, stray: 0.12, seed: 51 });
+    G.washPath(c, S, G.ellipsePts(B.x, B.y + 3.85 * k, 0.85 * k, 0.8 * k, 24), GD.azurite, { alpha: 0.66, stray: 0.1, seed: 52 });
     G.washPath(c, S, G.rectPts(EMB.sheet.x0, EMB.sheet.y0, EMB.sheet.x1, EMB.sheet.y1), '#F2E6C4', { alpha: 0.5, stray: 0.1, seed: 53 });
-    G.washPath(c, S, G.ellipsePts(EMB.oval.cx, EMB.oval.cy, EMB.oval.rx, EMB.oval.ry, 60), '#B9A684', { alpha: 0.3, stray: 0.15, seed: 54 });
+    G.washPath(c, S, G.ellipsePts(EMB.oval.cx, EMB.oval.cy, EMB.oval.rx, EMB.oval.ry, 60), '#C9A46A', { alpha: 0.55, stray: 0.15, seed: 54 });
   });
 }
 
@@ -669,9 +669,13 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     px: 95,
     draw: backdropDraw,
     paint: (c, S) => {
-      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, B.h / 2 - 1.6), GD.vermilion, { alpha: 0.32, stray: 0.1, seed: 61 });
+      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, B.h / 2 - 1.6), GD.azurite, { alpha: 0.66, stray: 0.1, seed: 61 });
       const r = 5.2 * STAGE.dial.scale + 0.5;
       G.washPath(c, S, G.ellipsePts(STAGE.dial.x, STAGE.dial.y - B.h / 2, r, r, 48), '#E9DFC6', { alpha: 0.3, stray: 0.08, seed: 62 });
+      // the swags along the top in ochre, the banner's ribbon in vermilion
+      G.washPath(c, S, G.rectPts(-B.w / 2, B.h / 2 - 2.6, B.w / 2, B.h / 2), GD.ochre, { alpha: 0.61, stray: 0.1, seed: 64 });
+      const BN = STAGE.banner;
+      G.washPath(c, S, G.rectPts(-BN.w / 2, BN.y - B.h / 2 - BN.h / 2, BN.w / 2, BN.y - B.h / 2 + BN.h / 2), GD.vermilion, { alpha: 0.55, stray: 0.06, seed: 66 });
     },
     cut: (c, S) => {
       const top = B.h / 2;
@@ -705,7 +709,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
       for (let i = 0; i < 13; i++) {
         const x = -AU.w / 2 + 0.9 + (i / 12) * (AU.w - 1.8);
         const col = [GD.verdigris, GD.vermilion, GD.ochre, '#7A6A55'][i % 4];
-        G.washPath(c, S, G.rectPts(x - 1.2, -AU.h / 2, x + 1.2, -AU.h / 2 + 1.0), col, { alpha: 0.35, stray: 0.1, seed: 70 + i });
+        G.washPath(c, S, G.rectPts(x - 1.2, -AU.h / 2, x + 1.2, -AU.h / 2 + 1.0), col, { alpha: 0.57, stray: 0.1, seed: 70 + i });
       }
     },
     cut: (c, S) => audienceDraw(c, S, true),
@@ -733,7 +737,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     const pc = book.piece(SL.w, SL.h, {
       px: 120,
       draw: slipDraw(text, k),
-      paint: (c, S) => G.washPath(c, S, slipShape(SL.w, SL.h), GD.azurite, { alpha: 0.42, stray: 0.08, seed: 80 + k }),
+      paint: (c, S) => G.washPath(c, S, slipShape(SL.w, SL.h), GD.azurite, { alpha: 0.57, stray: 0.08, seed: 80 + k }),
       cut: (c, S) => c.fill(G.pathCm(S, slipShape(SL.w, SL.h))),
       seed: k,
     });
