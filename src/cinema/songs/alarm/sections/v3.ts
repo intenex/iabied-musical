@@ -200,7 +200,7 @@ const section: CinemaSection = {
         const pos = dial.clone().add(wide.p.clone().lerp(close.p, k));
         const at = dial.clone().add(wide.l.clone().lerp(close.l, k));
         cin.shot(pos, at, { fov: lerp(wide.fov, close.fov, k), focus: pos.distanceTo(dial), aperture: 0.004 });
-        radio.update(t);
+        radio.update(t, cin.portrait);
         look.tint = TINT.radio;
         break;
       }

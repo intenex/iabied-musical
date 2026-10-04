@@ -180,11 +180,11 @@ function drawCartoon(t: number, portrait: boolean) {
   if (t >= T.we8 - TO_SEA) {
     const waves = sea(seaY, E.x0 - 0.1, E.x1 + 0.1, t * 0.6);
     const sinkK = minJerk(seg(t, T.sinking, T.sinking + SINK));
-    const titanic = liner(portrait ? 0.0 : -0.1, seaY - sinkK * 0.62, portrait ? 0.62 : 1.15, -sinkK * 0.32);
+    const titanic = liner(portrait ? 0.0 : -0.1, seaY - sinkK * 0.62, portrait ? 0.84 : 1.15, -sinkK * 0.32);
     const seaK = toSea;
     const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
     const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
-    const shipS = portrait ? 0.62 : 1.15;
+    const shipS = portrait ? 0.84 : 1.15;
     const drift = (t - T.build) * 0.02;
     const shipX = lerp(E.x0 - 1.0, portrait ? 0.0 : 0.05, sail) + Math.max(0, drift) * (1 - toOne);
     const second = liner(shipX, seaY, shipS);

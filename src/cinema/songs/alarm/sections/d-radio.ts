@@ -30,7 +30,7 @@ export const RADIO_AT = new THREE.Vector3(0, 0, -600);
 
 export const STUDIO_CAM = {
   land: { pos: new THREE.Vector3(0.3, 1.42, 2.05), look: new THREE.Vector3(0.12, 1.22, -0.6), fov: 42, push: 0.35 },
-  port: { pos: new THREE.Vector3(0.1, 1.55, 2.5), look: new THREE.Vector3(0.05, 1.62, -0.6), fov: 58, push: 0.4 },
+  port: { pos: new THREE.Vector3(-0.2, 1.5, 2.9), look: new THREE.Vector3(-0.16, 1.38, -0.6), fov: 62, push: 0.4 },
 };
 export const RADIO_CAM = {
   land: { pos: new THREE.Vector3(0.18, 1.08, 1.25), look: new THREE.Vector3(0.12, 0.98, 0), fov: 34, push: 0.12 },
@@ -341,14 +341,15 @@ export class Radio {
     return this.gauge.group.localToWorld(this.gauge.anchor('face'));
   }
 
-  update(t: number) {
+  update(t: number, portrait = false) {
     this.gauge.update(t);
     // the transcript card slides in from the right on "said" and lands propped against the radio's foot
     const u = move(t, this.T.said - 0.1, this.T.said + 0.35, { over: 0.04, settle: 0.3 });
     const k = clamp01(u);
-    const x = 0.24 + (1 - k) * 0.7 + (u - k) * 0.4;
-    this.card.group.position.set(x, 0.72 + 0.127 / 2 * Math.cos(0.42) + 0.002, 0.16);
-    this.card.group.rotation.set(-0.42, -0.18 + (1 - k) * 0.3, 0.02);
+    // 16:9: beside the radio's foot; 9:16: propped in front of it, below the dial
+    const x = (portrait ? -0.06 : 0.24) + (1 - k) * 0.7 + (u - k) * 0.4;
+    this.card.group.position.set(x, 0.72 + 0.127 / 2 * Math.cos(portrait ? 0.7 : 0.42) + 0.002, portrait ? 0.34 : 0.16);
+    this.card.group.rotation.set(portrait ? -0.7 : -0.42, -0.18 + (1 - k) * 0.3, 0.02);
     this.card.group.visible = t > this.T.said - 0.12;
   }
 }
