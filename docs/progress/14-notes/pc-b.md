@@ -100,3 +100,5 @@ pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
 - Bounded check after adopt() (2026-10-04): the lit hook (95.5, 97.3, 99.5, 102.9, 106.0, 110.8, 16:9) is NOT too dark: the
   gauge reads clean and less milky, the nixies and lamps carry it; no change made. Portrait 256.4 is mid-move (both gauges in,
   the twin's right edge clipped ~10% for a beat as the camera continues to it): acceptable; revisit only if the director flags it.
+- 9:16 text-fit check (2026-10-04): `qa-fit --w 1080 --h 1920 --step 2` passes with 0 overflows for 80–116 and 235–261
+  ("OK: no text overflow"); nothing to fix. (16:9 earlier: 0 of mine; the listed setup overflows are pc-room's.)
