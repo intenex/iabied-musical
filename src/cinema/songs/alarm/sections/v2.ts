@@ -52,7 +52,7 @@ const DOWN_HOLD = 0.06;
 /** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water" */
 const SHIP_LIST: [number, number] = [0.32, 0.62];
 /** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
-const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 50 };
+const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 46, posP: new THREE.Vector3(-30, 2, 300), fromP: new THREE.Vector3(-70, 2, 0), toP: new THREE.Vector3(40, 0, 0) };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
 const SHIP_SCALE = 0.25;
 /** the lowering shot: from outboard, below the deck, looking up at the ship's side (deck frame) */
@@ -65,6 +65,8 @@ const DOWN_DROP = 6.5;
 /** the split: the deck turned to recede from the lens, its rail on the frame's centre line (the matte line);
  *  past the rail, the dinghy on black water (x per aspect) */
 const SPLIT = { cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
+/** 9:16 has no room for a side-by-side split: the deck (amber), then a cut on "for" to the dinghy (blue) */
+const SPLIT_P = { deckCam: new THREE.Vector3(-0.9, 1.6, 1.6), deckAt: new THREE.Vector3(-3.4, 1.25, -6.5), dinghyCam: new THREE.Vector3(3.4, 1.15, 0.8), dinghy: new THREE.Vector3(5.0, 0, -13), fov: 52 };
 /** the dinghy's freeboard (how high its gunwale rides above the water, m) */
 const DINGHY_FLOAT = 0.34;
 /** the rail shot: from outboard, the millionaire at the rail facing us, THE GAUGE on its post behind him */
@@ -323,7 +325,9 @@ const section: CinemaSection = {
     passStage.visible = shot.id === 'pass';
     reelCard.mesh.visible = shot.id === 'reel';
     saferCard.mesh.visible = shot.id === 'safer';
-    dye.visible = shot.id === 'split';
+    // in 9:16 the split plays as a cut on "for": the deck, then the dinghy
+    const splitHalf: 'both' | 'deck' | 'dinghy' = !P ? 'both' : sub.frameT < T.forT - LEAD ? 'deck' : 'dinghy';
+    dye.visible = shot.id === 'split' && splitHalf === 'both';
     sankPanel.visible = shot.id === 'sank';
     const u = seg(t, shot.t0, shot.t1);
 
@@ -383,14 +387,14 @@ const section: CinemaSection = {
       const sm = Math.max(0, tf - T.might);
       const bob = 0.05 * Math.sin(tf * 2.2) + (tf > T.dinghy ? 0.12 * Math.exp(-sd * 3) * Math.sin(sd * 9) : 0);
       const rock = 0.04 * Math.sin(tf * 1.7) + (tf > T.might ? 0.16 * Math.sin(sm * 7) * Math.exp(-sm * 1.6) : 0);
-      const dp = P ? SPLIT.dinghyP : SPLIT.dinghy;
+      const dp = P ? SPLIT_P.dinghy : SPLIT.dinghy;
       dinghy.position.set(dp.x, DINGHY_FLOAT + bob, dp.z);
       dinghy.rotation.set(rock, 0.18, rock * 0.4);
     }
     pass.stamp(passStamp, tf >= T.tomorrow ? 1 : 0);
 
     // ---- the camera and the shot's print
-    let tint: 'night' | 'none' = 'night';
+    let tint: 'night' | 'none' | 'amber' = 'night';
     switch (shot.id) {
       case 'reel':
         reelCard.shoot(cin, { push: u });
@@ -399,8 +403,9 @@ const section: CinemaSection = {
         saferCard.shoot(cin, { push: u * 0.6 });
         break;
       case 'ship': {
-        const at = new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, move(t, shot.t0 - 0.4, shot.t1 + 0.6));
-        cin.shot(ship.group.localToWorld(SHIP_CAM.pos.clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 420 * SHIP_SCALE, aperture: 0 });
+        const k = move(t, shot.t0 - 0.4, shot.t1 + 0.6);
+        const at = P ? new THREE.Vector3().lerpVectors(SHIP_CAM.fromP, SHIP_CAM.toP, k) : new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, k);
+        cin.shot(ship.group.localToWorld((P ? SHIP_CAM.posP : SHIP_CAM.pos).clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 420 * SHIP_SCALE, aperture: 0 });
         break;
       }
       case 'lower': {
@@ -409,13 +414,37 @@ const section: CinemaSection = {
         break;
       }
       case 'split': {
+        if (splitHalf !== 'both') {
+          // 9:16: one half at a time, each under its own caption
+          const deckHalf = splitHalf === 'deck';
+          tint = deckHalf ? 'amber' : 'night';
+          const cam = deckHalf ? SPLIT_P.deckCam : SPLIT_P.dinghyCam;
+          const at = deckHalf ? SPLIT_P.deckAt : SPLIT_P.dinghy.clone().add(new THREE.Vector3(0, 0.9, 0));
+          cin.shot(splitStage.localToWorld(cam.clone()), splitStage.localToWorld(at.clone()), { fov: SPLIT_P.fov, focus: deckHalf ? 4.5 : 13, aperture: 0.004 });
+          divider.visible = false;
+          const cap = deckHalf ? splitCaps.deck : splitCaps.dinghy;
+          splitCaps.deck.visible = deckHalf;
+          splitCaps.dinghy.visible = !deckHalf;
+          const dir = at.clone().sub(cam).normalize();
+          const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+          const up = new THREE.Vector3().crossVectors(right, dir);
+          cap.position.copy(cam).addScaledVector(dir, 2).addScaledVector(up, 0.66);
+          cap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, dir.clone().negate()));
+          cap.scale.setScalar(0.42);
+          break;
+        }
+        divider.visible = true;
+        splitCaps.deck.visible = true;
+        splitCaps.dinghy.visible = true;
+        splitCaps.deck.quaternion.identity();
+        splitCaps.dinghy.quaternion.identity();
         tint = 'none';
-        cin.shot(splitStage.localToWorld(SPLIT.cam.clone()), splitStage.localToWorld(SPLIT.look.clone()), { fov: P ? SPLIT.fovP : SPLIT.fov, focus: 5, aperture: 0.004 });
+        cin.shot(splitStage.localToWorld(SPLIT.cam.clone()), splitStage.localToWorld(SPLIT.look.clone()), { fov: SPLIT.fov, focus: 5, aperture: 0.004 });
         // the matte line just in front of the lens; a caption over each half
         divider.position.copy(SPLIT.cam).add(new THREE.Vector3(0, 0, -0.32));
-        const capY = P ? 0.66 : 0.42;
-        const capX = P ? 0.2 : 0.36;
-        const capS = P ? 0.25 : 0.4;
+        const capY = 0.42;
+        const capX = 0.36;
+        const capS = 0.4;
         splitCaps.deck.position.copy(SPLIT.cam).add(new THREE.Vector3(-capX, capY, -2));
         splitCaps.dinghy.position.copy(SPLIT.cam).add(new THREE.Vector3(capX, capY, -2));
         splitCaps.deck.scale.setScalar(capS);

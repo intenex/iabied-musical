@@ -71,6 +71,7 @@ export function v2Times(ctx: SectionCtx) {
     lovely: wordT(L2, 'lovely', 75.98),
     lighted: wordT(L2, 'lighted', 76.36),
     deck: wordT(L2, 'deck', 76.74),
+    forT: wordT(L2, 'for', 77.1),
     dinghy: wordT(L2, 'dinghy', 77.56),
     might: wordT(L2, 'might', 78.12),
     float: wordT(L2, 'float', 78.4),
