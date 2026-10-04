@@ -31,13 +31,50 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · CHORUSES + DEATH (builder B)
 
+Four sections, one book each (every section builds its own `GdBook`): ch1 45.64–58.95 (held to "still!"), death1 –71.44, ch2 97.22–110.55 (held), death2 –123.10. Hits key to words through `sections/b-time.ts` (`chorusTimes(ctx, 'ch1'|'ch2')`, `deathTimes(ctx, 'death1'|'death2')`). Every on-screen word: `copy.ts` › `CH1`, `DEATH1`, `CH2`, `DEATH2`, `GD_CRUCIBLE`. Camera: `sections/b-cam.ts` › `pageShot(page, x, y, { w, tilt, yaw, fov, aspect, lift })` (w = cm of page across the frame's width; tilt = rad from straight down toward the reader). Leaves turn on downbeats (`book.schedule`); the section on either side of a turn builds both spreads so the hand-off is seamless (`b-dance.ts` › `turnTime`, `turnTime2`, `turnShot`, `TURN_DUR`).
+
+### Shot table
+| time | shot | file | copy | constants |
+|---|---|---|---|---|
+| 45.64–≈47.2 | R1 the brother in the town's meadow, low ("If I don't go") | `ch1.ts` | — | `R_A`, `BROTHER_AT`, `BROTHER_H` |
+| ≈47.2–≈51.9 | R2 across the pop-up town: rival alchemists rise on someone / will / Somebody / worse / half; R3 down to the brother and the note | `ch1.ts` (gd-a's `a-town.ts` TownPlate, gd-c figures) | `CH1.noteRivals` | `RIVALS`, `RIVAL_H`, `R_B0`, `R_B1`, `R_C`, `R_CP` |
+| ≈51.9–≈55.1 | D the emblem: hand, horn of plenty, the town; washes bloom on "feed", "cure"; the note | `ch1.ts`, `b-dream.ts` | `CH1.dreamMotto`, `dreamVerse`, `noteDream` | `D_A`, `D_B`, `BLOOM`, `DREAM`, `TURN1_LEAD` |
+| ≈55.1–58.95 | P the brother beside his furnace; the dial creeps past CLOSE! on "first", "still"; the leaf turns to the woodcut | `ch1.ts`, `b-pack.ts` | `CH1.packChapter`, `packPlate` | `P_A`, `P_B`, `PACK` (brother, rig, dialFirst/Still), `TURN2_LEAD` |
+| 58.95–≈65.2 | W1 THE DAUNCE OF DEATH woodcut: the line steps into the grave on each "Death"; the note on the 2nd | `death1.ts`, `b-dance.ts` | `DEATH1.head`, `plate`, `sign`, `noteRace` | `W1_A`, `W1_B`, `WOOD`, `DEATH1_WALKERS`, `STEP_LEAD`, `STEP_DUR`, `BECKON` |
+| ≈65.2–≈68.45 | W2 the brother's notebook: its cover lifts on "how", "hope" writes itself; the note on "only" | `death1.ts`, `b-dance.ts` | `DEATH1.bookTitle`, `bookTitleHand`, `bookHope`, `noteHope`, `chapter`, `text` | `W2`, `NOTEBOOK`, `FLAP_OPEN`, `EXPOSURE_LEFT` |
+| ≈68.45–71.44 | W3 Death at the grave; the brother goes in on "Death" | `death1.ts` | — | `W3_A`, `W3_B` |
+| 97.22–≈100.3 | M1 walking with the brother out of "our Towne" on the map | `ch2.ts`, `b-road.ts` | `CH2.mapTitle`, `mapSub`, `home`, `capital`, `scale` | `FOLLOW`, `WALK` |
+| ≈100.3–≈103.4 | M2 the other towns' alchemists on their roads; the note on "worse" | `ch2.ts` | `CH2.noteRoads` | `M2`, `ROAD.note` |
+| ≈103.4–≈106.5 | M3 "his Dreame": the cloud slip lifts on "feed" (the emblem in miniature) | `ch2.ts`, `b-road.ts` | `CH2.vision` | `M3`, `VISION_OPEN`, `ROAD.vision` |
+| ≈106.5–110.55 | M4 the dial in the map's corner to SO CLOSE ("first") and past ("still"), PROTONS 82; the leaf turns | `ch2.ts` | — | `M4`, `M4P`, `DIAL` |
+| 110.55–≈116.8 | N1 the night woodcut: the whole town in the chain dance; the note on the 2nd "Death" | `death2.ts`, `b-dance.ts` | `DEATH2.noteTown` | `N1_A`, `N1_B`, `N1_C`, `DEATH2_WALKERS`, `scheduleDeath2` |
+| ≈116.8–≈119.9 | N2 the dial at SO CLOSE beside PROTONS 82 ("you only hope"); the note on "only" | `death2.ts`, `b-dance.ts` (`DANCE2_LEFT`) | `DEATH2.chapter`, `text`, `noteHope` | `N2`, `N2P`, `EXPOSURE_LEFT` |
+| ≈119.9–123.10 | N3 Death at the grave, the last of the town going in | `death2.ts` | — | `N3_A`, `N3_B` |
+
+### Recipes
+- **Move a hit** (a rival rising, the line stepping, the dial creeping): change the word it keys to (`RIVALS[i].word`, `scheduleDeath1/2`, `schedulePack`, `ch2.ts` creeps) or the lead constants (`STEP_LEAD`, `TURN1_LEAD`, …). Times are word t0s from `b-time.ts`.
+- **Change who walks into the grave**: `DEATH1_WALKERS` / `DEATH2_WALKERS` in `b-dance.ts` (kinds: alchemist 0–3, brother, washer, sister, woman, man, child, elder; pose 'run' | 'chain'); the woodcut drawings are in `heroes/gd-b-woodcut.ts`.
+- **A note in the wrong place or unreadable**: its box is in the section's setup (page cm, top-left); 9:16 may use its own box (`ch1.ts` dream note).
+- **Reframe a shot**: the shot constants at the top of each section (x, y page cm; w / wP cm across the frame in 16:9 / 9:16; tilt rad). Keep the read-along (`lyrics()` per shot) off the plate's key detail.
+- **Woodcut look** (line weights, hatching): `b-dance.ts` › `drawDanceWoodcut`; Death and the walkers: `gd-b-woodcut.ts`.
+
+### Re-render and QA
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video gold-3d --at 46.2,49.5,53.6,56.6,61.0,66.8,70.6,99.5,103.0,105.8,108.5,113.0,118.4,121.6 --out /tmp/gd-b
+npx tsx render/frames.ts --video gold-3d --w 1080 --h 1920 --at 46.2,49.5,53.6,56.6,61.0,66.8,70.6,99.5,103.0,105.8,108.5,113.0,118.4,121.6 --out /tmp/gd-b-p
+npx tsx render/qa-fit.ts --video gold-3d --from 45.6 --to 71.5 && npx tsx render/qa-fit.ts --video gold-3d --from 97.2 --to 123.1
+```
+
 ### Shared heroes (B owns; full API in each file's header)
 - **`heroes/gd-crucible.ts`**, the crucible and its two readouts, made ON A PAGE of gd-book: `{ book, page, x, y }` (page cm; the book's frame: +x right, +y up the page, +z out of the paper). Each part PRINTS its static ink and washes into that page (make it after drawing what lies behind it) and mounts its movable parts with `page.mount`. Without `page`, the printed parts become pasted slips in `part.group`.
   - `GdCrucible.create({ book, page, x, y, kind: 'gold'|'safe', link, layout: 'plate'|'tall' })` → `rig.dial`, `rig.protons`, `rig.furnace`, `rig.prepare(t)` (once per frame: the fire and the fumes), `rig.update(t)`, `rig.at(name)` (page cm) / `rig.point(name)` (world): 'dial' | 'pointer' | 'protons' | 'window' | 'crucible' | 'mouth' | 'fire' | 'center'; `rig.box` (page cm). The melt's ochre wash follows the dial (never gold).
-  - `GdDial.create({ book, page, x, y, kind: 'gold'|'safe', title?, stops?, back? })`: the HOW GOLD IT LOOKS volvelle (or the azurite twin HOW SAFE IT LOOKS). `set(t, v)`, `turn(t0, t1, to)`, `creep(t0, t1, to)` (v in stops: 0 GREY … 4 SO CLOSE), `flip(t0, t1)` / `unflip` (the disc lifts on its thread, rights itself and turns over: the back's caption, its thread hanging loose, tied to nothing), `reading(t)`, `at(name)` (page cm: 'center' | 'pointer' | 'title' | 'stop0..4'), `update(t)`.
-  - `GdProtons.create({ book, page, x, y, size? })`: the PROTONS wheel in the window of a pasted slip (82; an engraved nucleus of 82 balls). `set(t, n)`, `click(t0, to = 79, step = 0.32)` (one number per click, a paper detent's snap), `value(t)`, `at('window'|'label'|'caption'|'rim')`, `update(t)`.
+  - `GdDial.create({ book, page, x, y, kind: 'gold'|'safe', title?, stops?, back? })`: the HOW GOLD IT LOOKS volvelle (or the azurite twin HOW SAFE IT LOOKS). `set(t, v)`, `turn(t0, t1, to)`, `creep(t0, t1, to)` (v in stops: 0 GREY … 4 SO CLOSE), `flip(t0, t1, { lift?, rest? })` / `unflip` (the disc lifts on its thread, rights itself and turns over: the back's caption, its thread loose, tied to nothing; `rest: true` lays it back down face down with the thread trailing across the page), `reading(t)`, `at(name)` (page cm: 'center' | 'pointer' | 'title' | 'stop0..4'), `update(t)`.
+  - `GdProtons.create({ book, page, x, y, size?, nucleus? })`: the PROTONS wheel in the window of a pasted slip (82; an engraved nucleus of 82 balls unless `nucleus: false`). `set(t, n)`, `click(t0, to = 79, step = 0.32)` (one number per click, a paper detent's snap), `value(t)`, `at('window'|'label'|'caption'|'rim')`, `update(t)`.
   - `GdFurnace.create({ book, page, x, y })` (x, y = its foot): the athanor and the Hessian crucible, modelled in 3D and printed as an engraving (offscreen burin render with brick coursing); its fire, fumes and melt sheen are animated layers. `fire(t0, level, dur)`, `sheen(t0, t1, from, to)`, `fumes(t0, t1)`, `at('mouth'|'crucible'|'fire'|'top')`, `prepare(t)`, `update(t)`.
-- **`heroes/gd-death.ts`**, Death: a jointed woodcut skeleton cut out of the book's paper, pinned with knotted thread. `GdDeath.create({ book, page, x, y, prop: 'hourglass'|'none', facing: 1|-1 })` → `group` (page.mount at its feet, ≈ 7.2 cm tall), `parts`, `pose(t0, { armL, armR, legL, legR, head, lean, bob }, dur)`, `dance(t0, t1, { step, amp })`, `update(t)`, `anchor('head'|'mouth'|'hand'|'feet'|'top')`.
+- **`heroes/gd-death.ts`**, Death and his procession, cut in wood (drawings in `heroes/gd-b-woodcut.ts`).
+  - `GdDeath.create({ book, page, x, y, prop: 'hourglass'|'none', facing: 1|-1 })` → `group` (page.mount at his feet, ≈ 7.6 cm tall: the victor's laurel, the hourglass hanging upright from his near hand), `parts`, `pose(t0, { armN, armF, legN, legF, head, lean, bob }, dur)`, `dance(t0, t1, { step, amp })` (a paper puppet's step: a quick move, a hold), `update(t)`, `anchor('head'|'mouth'|'hand'|'feet'|'top')`.
+  - `GdProcession.create({ book, page, ground, entry, grave, walkers, spacing?, start?, depth?, floor? })`: woodcut walkers on a slot, `step(t0, dur)` (one place; the front one steps down into the grave), `march(t0, t1, places)`, `at(i, t)`, `update(t)`. Uses clipping planes (`renderer.localClippingEnabled`).
 - B's bridge to the book: `heroes/gd-b-paper.ts` (alpha-ink canvases → the book's ink; cut paper parts; animated ink and wash layers; the offscreen engraver). Canvas helpers: `heroes/gd-b-art.ts`.
 - Words: `copy.ts` › `SHARED.dial`, `SHARED.protons`; the twin's stops and back and the nucleus caption in `GD_CRUCIBLE` (B's block).
 
