@@ -118,6 +118,41 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 
 ## C · V2 (builder C)
 
+**Files.** `sections/v2.ts` is the section: shots chosen by frame time in `shotAt()`, every tweakable named at the top, the cameras `rowCam` / `endCam` / `spaceShot`, the posing `poseViking` / `poseEnd`, and the page's parts (`v2Counters`, `v2PageMarks`, `v2Bolt`, `cardBackParts`, shared with `v2-pages.ts`). Helpers: `v2-time.ts` (every word time, by line text), `v2-cam.ts` (page framing `frame` / `blend` / `handheld`), `v2-art.ts` (card faces, typewriter ink, the pen's sketches, slips, the LOST art), `v2-card.ts` (`ProbeCard`: the hinged card, its flip, its stamps; the wooden stamp tool), `v2-patch.ts` (the embroidery: twill, satin, tatami, radial letters, merrowed edge; the four generic designs and the `orbiter()` motif), `v2-sketch.ts` (the pen sketch per probe, keyed to words), `v2-cord.ts` (Viking's twine, its tags, the paper antenna), `v2-meter.ts` (the UNDERSTOOD meter; `meterArt` flat), `v2-grown.ts` (the tangle, heroes/growth.ts), `v2-space.ts` (stars, Earth, the red line in space, the probe, the wrench's space light), `v2-pages.ts` (`v2PageArt`).
+
+**Words.** `copy.ts` › `V2` (the space caption and callouts, the card fronts and the typed reports' labels, the stamps and dates, Viking's tags, the meter's dial, the bolt drawing, the tangle's label, the closing slip). The probes' names, years, causes and prices are `SHARED.probes`.
+
+**v2PageArt** (`sections/v2-pages.ts`; used by ch2's scan): `await v2PageArt(ctx, { px?, t?, tangle?, skip? })` returns v2's page as it ends, as a 30 × 38 canvas (default px 40 = 1200 × 1520). It shows the four cards face down on the right (report, sketch, price, UNDERSTOOD 100%, LOST), Viking's turned antenna and the slack twine with LINE HOME, then on the left Earth, the meter at 0, the 0.000% stamp and the slip (pasted over the bolt drawing), the counters and a thin trace of the tangle. `skip` takes 'counters' | 'cards' | 'line' | 'meter' | 'tangle'; `tangle` is 0..1.
+
+| time | shot | what | copy | constants (v2.ts) |
+|---|---|---|---|---|
+| 56.4 → "Mars" | S1 SPACE | the red line in space, Earth left of it; the probe crosses on "launched" and is gone; the wrench tumbles in on "Nobody's" and settles right of the line | `V2.spaceCap`, `V2.space` | `S1_CAM`, `S1_APERTURE`, `WRENCH` (frame-relative `sx`/`sy`/`d` per aspect) |
+| "Mars" → "Climate" | S2 OBSERVER | patch close; the card flips over the line on "eight"; price on "million"; the valve leaks; RUPTURE on "boom" | `SHARED.probes.observer`, `V2.report` | `ROWS[0]`, `flipT`, `priceT`, `PRICE` |
+| "Climate" → "Polar" | S3 CLIMATE | flip on "pounds"; red and blue paths diverge; BURNED UP? / SKIPPED OFF? | `SHARED.probes.climate` | `ROWS[1]` |
+| "Polar" → "Viking" | S4 POLAR | flip on "legs"; LANDED! in midair, ENGINE OFF, falls on "ground" | `SHARED.probes.polar` | `ROWS[2]` |
+| "Viking" → "Crafted" | S5 VIKING | flip on "got": the twine pulls taut from Earth (LINE HOME); the update rides it (portrait: the camera rides with it); the antenna turns on "turned"; the gang's line: the twine slips and falls slack | `V2.viking` | `EARTH`, `DISH_TURN`, `VIKING_RIDE`, `PORTRAIT_AIM` |
+| "Crafted" → "And" | S6 CRAFTED | the meter drops and swings to 100; the pen draws one bolt with every size; a blue UNDERSTOOD stamp per card on "best", "had", "knew", "bolt" | `V2.meter`, `V2.bolt`, `V2.stamp.understood` | `METER`, `METER_UP`, `BOLT`, `UNDERSTOOD`, `understoodT` |
+| "And" → "AI" | S7 FELL | four wooden stamps at once on "fell": LOST + date; a red flash | `V2.stamp.lost/dates` | `LOST` |
+| "AI" → 82.2 | S8 GROWN | the tangle grows over AFTER on "grown"; the meter swings to 0; 0.000% on "knows"; the slip pasted over the bolt on "single" | `V2.tangle`, `V2.stamp.grown`, `V2.grownCap` | `TANGLE`, `GROW_TAIL`, `TANGLE_DIM`, `TANGLE_BLOOM`, `ZERO`, `SLIP`, `TANGLE_LABEL` |
+
+**Recipes.**
+- Change a word on a card, tag, stamp, the dial or the slip: `copy.ts` › `V2` (facts: `SHARED.probes`, the director's block).
+- Move when a card flips or a stamp lands: `flipT` / `priceT` / `understoodT` at the top of v2.ts (keyed to words in `v2-time.ts`; add `+ 0.1` for a later hit).
+- A card's row on the page: `ROWS`. A stamp's place on a card: `PRICE`, `UNDERSTOOD`, `LOST` (card cm from the hinge, y down).
+- The wrench: `WRENCH.l` / `.p` (`from` → `to` place in the frame: sx, sy in −1..1 of the half-frame, d metres from the lens), `.spin`; its shine: `envMapIntensity` and the env in `v2-space.ts` › `spaceEnv`.
+- A patch: `DESIGNS` in `v2-patch.ts` (regions: shape, thread colour, stitch); the orbiter motif is `orbiter(x, y, rot, scale, wing)`.
+- The tangle's glow: `v2-grown.ts` (`uEmit`, `uCher`, the point light) and `TANGLE_DIM` / `TANGLE_BLOOM` in v2.ts. Its shape: `TANGLE` (the mound) and the colonize call.
+- The bolt drawing: `v2Bolt()` in v2.ts (strokes in cm from `BOLT`, word-keyed); keep it inside `SLIP` so the slip covers it in S8.
+- A camera: `rowCam` (S2–S5: patch → wide over the flip → the report; portrait aims `PORTRAIT_AIM` up), `endCam` (S6–S8), `S1_CAM` (space).
+
+**Re-render** (dev server at 127.0.0.1:5178; Node 20+):
+```bash
+npx tsx render/frames.ts --video try-3d --at 56.8,58.3,59.2,60.2,61.8,63.5,65.2,67.3,68.8,70.2,71.8,73.3,74.7,76.2,77.4,78.5,80.0,81.5 --out /tmp/v2 --sheet
+npx tsx render/frames.ts --video try-3d --at 56.8,58.3,59.2,60.2,61.8,63.5,65.2,67.3,68.8,70.2,71.8,73.3,74.7,76.2,77.4,78.5,80.0,81.5 --out /tmp/v2p --w 1080 --h 1920 --sheet
+npx tsx render/qa-fit.ts --video try-3d --from 56.4 --to 82.2            # and --w 1080 --h 1920
+```
+
+
 ## D · V3 (builder D)
 
 **Files.** `sections/v3.ts` (the section: setup, posing, `cameraAt()` with every framing, the lyric looks), `v3-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `v3-type.ts` (letterpress: the glyph atlas of REVERSED letters, `TypeTray` beech cases with a brass card holder, instanced `Sorts` with inked relief faces, `dropPose` / `tumblePose`, `cardCanvas`), `v3-odometer.ts` (the brass odometer: 20 ivory wheels, engraved plaque and strip), `v3-art.ts` (the 2026 clipping, the blue wash, pen strokes, the sealed box with its skip, the search and exit paths). Words: `copy.ts` › `V3` (+ `SHARED.overflow`, `SHARED.rules`). Built on A's `FtPage` / `FtGap` (page cm; THE GAP is x = 0) and A's typed slips and glow sprites (`a-art.ts` `slipDraw`, `glowSprite`, `glowMaterial`).
