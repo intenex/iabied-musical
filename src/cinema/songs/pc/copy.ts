@@ -117,6 +117,56 @@ export const PC_ROOM = {
   leversPlate: 'BRAKE RODS · RAISE / LOWER',
 };
 
+/**
+ * INTRO (0–35.7 s): the hall wakes; the date; UNIT 4; everybody wanted it safe; it blew up anyway; the four
+ * curse lamps; the AI twin slides in; WORSE. (The curse lamps, the sign and the stamp read SHARED.curses.)
+ */
+export const PC_INTRO = {
+  /** S1–S2 (0–14.4): the tear-off calendar on the far wall; page 25 tears away on "twenty-sixth" (src: brief, 26 April 1986; 26 April 1986 was a Saturday) */
+  calendar: { month: 'APRIL', day: '26', prevDay: '25', year: '1986', weekday: 'SATURDAY', prevWeekday: 'FRIDAY' },
+  /** S4 (19.0–21.4): the operator's log on the clipboard: who wanted it safe, typed on as he says it (src: book, Ch. 10; SHARED.room.wantedSafe are the typed lines) */
+  log: {
+    header: "OPERATOR'S LOG",
+    unit: 'UNIT 4 · 26 APRIL 1986',
+    who: ['LEADERS', 'ENGINEERS', 'CREW'],
+  },
+};
+
+/**
+ * V1 (35.7–79.1 s): curse one, speed. Everything typed here is the CRT's own phosphor text (Martian Mono on the
+ * tube) unless a comment says otherwise. Numbers are whole sparks (SHARED.sparks), never percentages.
+ */
+export const PC_V1 = {
+  /** the CRT's banner line, top left of every screen */
+  banner: 'SPARK MONITOR · UNIT 4',
+  /** S2 (43.5–53.3): one atom splits; its sparks split more (src: book, the curse of speed) */
+  chain: {
+    atom: 'AN ATOM SPLITS',
+    sparks: 'SPARKS',
+    each: 'EACH SPARK SPLITS ANOTHER ATOM',
+    /** the step counter: one generation of sparks takes about a millionth of a second (src: brief, microseconds) */
+    step: (n: number) => `STEP ${n}`,
+    elapsed: (n: number) => `${n} MILLIONTH${n === 1 ? '' : 'S'} OF A SECOND`,
+  },
+  /** S4 (55.3–59.1): the ledger, 100 × 100 sparks; 65 of them slow (src: book, 0.65% delayed) */
+  ledger: { title: (n: string) => `${n} SPARKS` },
+  /** S5 (59.1–63.8): fast fly at once, slow hang for seconds (src: book, delayed neutrons) */
+  burst: { wait: 'THAT WAIT IS OUR TIME TO STEER' },
+  /** S6–S8 (63.8–77.5): this round's sparks make the next round's (src: brief, our arithmetic matching the book) */
+  rounds: {
+    now: 'THIS ROUND',
+    next: 'NEXT ROUND',
+    holds: 'IT HOLDS',
+    creeps: 'CREEPS UP SLOWLY',
+    without: 'WITHOUT THE 65 SLOW ONES',
+    dies: 'IT DIES OUT',
+    keeps: 'IT KEEPS GOING',
+    back: 'WITH THEM BACK',
+  },
+  /** S9 (77.5–80.1): it doubles faster than a blink (src: book, doubling in milliseconds) */
+  blink: 'FASTER THAN A BLINK',
+};
+
 // ============================================================== B · DEF + HOOK + FINAL (builder B)
 
 /**

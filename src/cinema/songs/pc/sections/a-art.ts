@@ -1,0 +1,213 @@
+import * as THREE from 'three';
+import { fitText, type FitResult } from '../../../kit/fit.ts';
+import { mkCanvas, mkTexture, drawClipboardPaper } from '../../../heroes/pc-room.ts';
+import { PC } from '../palette.ts';
+import { SHARED, PC_INTRO } from '../copy.ts';
+
+/**
+ * Builder A's props and paper art for the intro: the tear-off wall calendar (S1–S2) and the operator's log typed
+ * on the clipboard (S4). Pure functions of time: nothing is remembered between frames.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** where the calendar hangs: on the far (left) end wall, right of the door (m; it faces +x) */
+export const CAL_POS = new THREE.Vector3(-8.47, 1.56, 5.95);
+/** seconds the torn page takes to flip up and fall away */
+const TEAR_DUR = 0.9;
+/** seconds per typed character on the log (a fast typist) */
+export const TYPE_CPS = 0.016;
+
+const h1 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+// ---------------------------------------------------------------- the calendar
+function pageCanvas(day: string, weekday: string, seed: number) {
+  const W = 512, H = 560;
+  const [cv, c] = mkCanvas(W, H);
+  // newsprint-white paper with a faint tooth
+  c.fillStyle = '#F1ECDD';
+  c.fillRect(0, 0, W, H);
+  for (let k = 0; k < 2500; k++) {
+    c.fillStyle = `rgba(90,80,60,${0.03 + 0.05 * h1(k + seed)})`;
+    c.fillRect(h1(k * 3.1 + seed) * W, h1(k * 7.3 + seed) * H, 1, 1);
+  }
+  // the perforation at the top
+  for (let x = 12; x < W; x += 16) {
+    c.fillStyle = 'rgba(40,30,20,0.35)';
+    c.beginPath();
+    c.arc(x, 10, 3, 0, Math.PI * 2);
+    c.fill();
+  }
+  const box = (y: number, h: number, txt: string, o: { size: number; weight: number; color: string; id: string; track?: number }) => {
+    const r = fitText(c, txt, { x: 30, y, w: W - 60, h }, { id: o.id, family: 'Big Shoulders Display', weight: o.weight, maxSize: o.size, minSize: 12, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: o.track ?? 0.04 });
+    // letterpress: a slight ink spread and uneven density
+    c.fillStyle = o.color;
+    for (const l of r.lines) {
+      c.font = r.font;
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${r.tracking}px`;
+      c.globalAlpha = 0.92;
+      c.fillText(l.text, l.x, l.y);
+      c.globalAlpha = 0.25;
+      c.fillText(l.text, l.x + 1, l.y + 1);
+    }
+    c.globalAlpha = 1;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+  };
+  box(30, 70, PC_INTRO.calendar.month, { size: 64, weight: 800, color: PC.manualRed, id: 'pc/intro/cal-month', track: 0.2 });
+  box(100, 330, day, { size: 330, weight: 900, color: '#16130F', id: 'pc/intro/cal-day' });
+  box(430, 50, PC_INTRO.calendar.year, { size: 46, weight: 700, color: '#16130F', id: 'pc/intro/cal-year', track: 0.3 });
+  box(484, 56, weekday, { size: 44, weight: 800, color: PC.manualRed, id: 'pc/intro/cal-weekday', track: 0.15 });
+  return cv;
+}
+
+export class Calendar {
+  readonly group = new THREE.Group();
+  private torn: THREE.Group;
+  private tornMesh: THREE.Mesh;
+  constructor(envMap: THREE.Texture) {
+    const G = this.group;
+    G.position.copy(CAL_POS);
+    G.rotation.y = Math.PI / 2;
+    const env = { envMap, envMapIntensity: 0.15 };
+    // the card backing with a printed red header band and a hanging cord
+    const [bcv, bc] = mkCanvas(256, 384);
+    bc.fillStyle = '#E4DCC6';
+    bc.fillRect(0, 0, 256, 384);
+    bc.fillStyle = PC.manualRed;
+    bc.fillRect(0, 0, 256, 92);
+    bc.fillStyle = '#1C1A17';
+    bc.fillRect(0, 92, 256, 6);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.37, 0.004), new THREE.MeshStandardMaterial({ map: mkTexture(bcv), roughness: 0.9, ...env }));
+    back.position.set(0, 0, 0.002);
+    G.add(back);
+    // the pad: many pages thick, today's page on top
+    const top = new THREE.MeshStandardMaterial({ map: mkTexture(pageCanvas(PC_INTRO.calendar.day, PC_INTRO.calendar.weekday, 1)), roughness: 0.92, ...env });
+    const edge = new THREE.MeshStandardMaterial({ color: '#DCD5C2', roughness: 0.95, ...env });
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.23, 0.022), [edge, edge, edge, edge, top, edge]);
+    pad.position.set(0, -0.055, 0.015);
+    G.add(pad);
+    // the metal binding strip across the top of the pad
+    const bind = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.012, 0.026), new THREE.MeshStandardMaterial({ color: '#8f9294', metalness: 1, roughness: 0.35, ...env }));
+    bind.position.set(0, 0.062, 0.016);
+    G.add(bind);
+    // yesterday's page, still attached until it's torn off (hinged at the binding)
+    this.torn = new THREE.Group();
+    this.torn.position.set(0, 0.06, 0.0265);
+    G.add(this.torn);
+    const geo = new THREE.PlaneGeometry(0.21, 0.23, 1, 12).translate(0, -0.115, 0);
+    const tm = new THREE.MeshStandardMaterial({ map: mkTexture(pageCanvas(PC_INTRO.calendar.prevDay, PC_INTRO.calendar.prevWeekday, 2)), roughness: 0.92, side: THREE.DoubleSide, ...env });
+    this.tornMesh = new THREE.Mesh(geo, tm);
+    this.torn.add(this.tornMesh);
+    this.baseZ = (geo.attributes.position as THREE.BufferAttribute).array.slice() as Float32Array;
+  }
+  private baseZ: Float32Array;
+
+  /** the day page tears off at tTear: it curls up, lifts away from the binding and drops out of frame */
+  update(t: number, tTear: number) {
+    const u = (t - tTear) / TEAR_DUR;
+    const T = this.torn;
+    if (u <= 0) {
+      T.visible = true;
+      T.rotation.set(0, 0, 0);
+      T.position.set(0, 0.06, 0.0265);
+      this.curl(0);
+      return;
+    }
+    if (u > 1.6) {
+      T.visible = false;
+      return;
+    }
+    T.visible = true;
+    const lift = clamp01(u * 1.8);
+    this.curl(Math.sin(Math.min(1, u) * Math.PI) * 0.9 + lift * 0.3);
+    // flips up about the binding, then lets go and falls, turning
+    const fall = Math.max(0, u - 0.45);
+    T.rotation.set(-lift * 1.9 - fall * 2.2, fall * 1.1, (h1(3) - 0.5) * 0.4 * fall);
+    T.position.set(fall * 0.08, 0.06 + lift * 0.02 - fall * fall * 1.6, 0.0265 + lift * 0.05 + fall * 0.35);
+  }
+  private curl(k: number) {
+    const pos = this.tornMesh.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const y = this.baseZ[i * 3 + 1];
+      const d = -y / 0.23; // 0 at the binding … 1 at the bottom edge
+      pos.setZ(i, k * 0.06 * d * d);
+    }
+    pos.needsUpdate = true;
+  }
+  /** the page's centre (world) for framing */
+  centre() {
+    return CAL_POS.clone().add(new THREE.Vector3(0.03, -0.055, 0));
+  }
+}
+
+// ---------------------------------------------------------------- the operator's log (clipboard canvas)
+interface Laid {
+  who: FitResult;
+  text: FitResult;
+  t0: number;
+}
+let layout: { key: string; entries: Laid[]; head: FitResult; sub: FitResult } | null = null;
+
+/**
+ * Draw the operator's log at time t: the printed header, then the three entries typed on, one per spoken
+ * word (`starts`: when each entry starts typing). Lines come from SHARED.room.wantedSafe.
+ */
+export function drawLog(c: CanvasRenderingContext2D, w: number, h: number, t: number, starts: number[]) {
+  drawClipboardPaper(c, w, h);
+  const key = `${w}x${h}|${starts.join(',')}`;
+  if (!layout || layout.key !== key) {
+    const head = fitText(c, PC_INTRO.log.header, { x: w * 0.18, y: h * 0.03, w: w * 0.76, h: h * 0.06 }, { id: 'pc/intro/log-head', family: 'Big Shoulders Display', weight: 800, maxSize: 90, minSize: 20, upper: true, align: 'left', valign: 'middle', maxLines: 1, tracking: 0.08 });
+    const sub = fitText(c, PC_INTRO.log.unit, { x: w * 0.18, y: h * 0.09, w: w * 0.76, h: h * 0.035 }, { id: 'pc/intro/log-sub', family: 'Martian Mono', weight: 500, maxSize: 40, minSize: 14, upper: true, align: 'left', valign: 'middle', maxLines: 1 });
+    const entries: Laid[] = [];
+    for (let k = 0; k < 3; k++) {
+      const y = h * (0.18 + k * 0.215);
+      const who = fitText(c, PC_INTRO.log.who[k], { x: w * 0.18, y, w: w * 0.7, h: h * 0.045 }, { id: `pc/intro/log-who-${k}`, family: 'Martian Mono', weight: 600, maxSize: 40, minSize: 14, upper: true, align: 'left', valign: 'middle', maxLines: 1 });
+      const text = fitText(c, SHARED.room.wantedSafe[k], { x: w * 0.18, y: y + h * 0.05, w: w * 0.78, h: h * 0.14 }, { id: `pc/intro/log-line-${k}`, family: 'Martian Mono', weight: 500, maxSize: 62, minSize: 18, upper: true, align: 'left', valign: 'top', maxLines: 2, lineHeight: 1.22 });
+      entries.push({ who, text, t0: starts[k] });
+    }
+    layout = { key, entries, head, sub };
+  }
+  // printed header (offset litho, slightly faded)
+  c.fillStyle = 'rgba(28,26,23,0.9)';
+  c.font = layout.head.font;
+  for (const l of layout.head.lines) c.fillText(l.text, l.x, l.y);
+  c.fillStyle = 'rgba(28,26,23,0.75)';
+  c.font = layout.sub.font;
+  for (const l of layout.sub.lines) c.fillText(l.text, l.x, l.y);
+  c.fillStyle = PC.manualRed;
+  c.fillRect(w * 0.18, h * 0.135, w * 0.76, 4);
+  // typed entries: ribbon ink with uneven strike, each glyph a touch off the line
+  for (let k = 0; k < layout.entries.length; k++) {
+    const e = layout.entries[k];
+    if (t < e.t0) continue;
+    typeRuns(c, e.who, t - e.t0, PC.manualRed, k * 100);
+    const whoLen = e.who.lines.reduce((a, l) => a + l.text.length, 0);
+    typeRuns(c, e.text, t - e.t0 - whoLen * TYPE_CPS * 0.5, '#1d1b19', k * 100 + 50);
+  }
+}
+
+function typeRuns(c: CanvasRenderingContext2D, r: FitResult, dt: number, ink: string, seed: number) {
+  let shown = Math.floor(dt / TYPE_CPS);
+  if (shown <= 0) return;
+  c.font = r.font;
+  let n = 0;
+  for (const l of r.lines) {
+    let x = l.x;
+    for (const ch of l.text) {
+      if (shown <= 0) return;
+      const adv = c.measureText(ch).width;
+      const k = seed + n;
+      // a fresh strike is darkest; every glyph sits a hair off the baseline
+      c.globalAlpha = 0.72 + 0.28 * h1(k * 1.7);
+      c.fillStyle = ink;
+      c.fillText(ch, x + (h1(k * 2.3) - 0.5) * 1.2, l.y + (h1(k * 3.1) - 0.5) * 2.2);
+      x += adv;
+      shown--;
+      n++;
+    }
+  }
+  c.globalAlpha = 1;
+}

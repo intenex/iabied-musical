@@ -1,28 +1,291 @@
-import type { CinemaSection } from '../../../song.ts';
-import { ROOM as ROOM_LOOK } from '../look.ts';
-import { PcRoom } from '../../../heroes/pc-room.ts';
-import { drawChain, CRT_INK } from '../../../heroes/pc-sparks.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { ROOM as LOOK } from '../look.ts';
+import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
+import { minJerk, springKick } from '../../../kit/motion.ts';
+import { shake } from '../../../kit/anim.ts';
+import { introTimes, type IntroTimes } from './a-time.ts';
+import { Calendar, drawLog } from './a-art.ts';
 
-/** WORK IN PROGRESS (builder A): the room test stage; the intro's shots land here next. */
+/**
+ * INTRO · 0–35.7 s · builder A (docs/storyboard-14.md › INTRO). The engineer speaks; the room wakes.
+ *
+ *   S1 HALL     0 → "April"          dark hall; the fluorescent tubes strike one by one down the hall, the board's
+ *                                    lamps and needles come alive; a slow dolly along the benchboard
+ *   S2 DATE     "April" → "Chernobyl"  the tear-off calendar on the far wall: page 25 tears away on "twenty-sixth"
+ *                                    (APRIL 26 1986 SATURDAY)
+ *   S3 UNIT 4   "Chernobyl" → "Everybody"  a crane up the middle of the board to the header plate UNIT 4
+ *   S4 LOG      "Everybody" → "It"   the operator's log on the clipboard: LEADERS / ENGINEERS / CREW typed on, one
+ *                                    per word ("Everybody", "wanted", "safe")
+ *   S5 NEEDLES  "It" → "Four curses" a bank of meters: every needle in the room drops to zero on "blew"; lamps die
+ *   S6 CURSES   "Four curses" → "AI"  the REACTOR curse panel: lamp test on "Four"; the sign FOUR THINGS THAT MAKE A
+ *                                    MACHINE HARD TO CONTROL lights on "Four things"
+ *   S7 AI       "AI" → "Worse"       the AI twin slides in on its rail, dark, arriving on "four"
+ *   S8 WORSE    "Worse" → end        the red WORSE stamp slams onto the AI panel's name plate
+ * Lyrics: the engineer's spoken lines as typewritten slips (look.ts ROOM), placed per shot (lyrics()).
+ * Words: SHARED.room / SHARED.curses (the room's plates), PC_INTRO (calendar, log). Edit map: ../EDIT.md › A.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** S1: when the first tube strikes, and the gap between tubes down the hall (s) */
+const TUBE_START = 1.2;
+const TUBE_STEP = 0.62;
+/** S1: when the board's needles rise from zero to their readings (s, and how long it takes) */
+const BOARD_ON = 6.2;
+const BOARD_RISE = 2.2;
+/** lead of each cut before its word (s) */
+const CUT_LEAD = 0.35;
+/** S2: the page starts to tear this long before "twenty-sixth" (so the 26 shows as he says it) */
+const TEAR_LEAD = 0.25;
+/** S5: the needles fall over this long after "blew" (s) */
+const NEEDLE_FALL = 0.28;
+/** S6: lamp-test step between the four lamps (s) */
+const LAMP_TEST_STEP = 0.16;
+/** S7: the AI twin runs in along the rail (out of shot) for this long before "AI", reaching x = AI_ENTER_X (just
+ *  inside the frame's right edge) on "AI"; then it brakes into place by "four" */
+const AI_RUN_IN = 0.5;
+const AI_ENTER_X = 3.7;
+/** S8: the camera kick on the stamp */
+const STAMP_KICK = 0.012;
+
+interface Shot {
+  id: 'hall' | 'date' | 'unit' | 'log' | 'needles' | 'curses' | 'ai' | 'worse';
+  t0: number;
+  t1: number;
+}
+
 let room: PcRoom;
+let cal: Calendar;
+let T: IntroTimes;
+let shots: Shot[] = [];
+
+/** camera distance that fits a w × h subject (m) in frame with vertical fov (deg) at this aspect */
+export function fitDist(w: number, h: number, fov: number, aspect: number) {
+  const tv = Math.tan((fov * Math.PI) / 360);
+  return Math.max(h / 2 / tv, w / 2 / (tv * aspect));
+}
+
+function shotAt(t: number): Shot {
+  for (const s of shots) if (t < s.t1) return s;
+  return shots[shots.length - 1];
+}
+
+/** the hall's lights for time t (pure): dark, then the tubes strike from the camera's end down the hall */
+function tubes(t: number) {
+  return (i: number, tb: (typeof ROOM.tubes)[number]) => {
+    const order = 9 - tb.col; // nearest the right end first
+    return flickerOn(t, TUBE_START + order * TUBE_STEP + tb.row * 0.21, i);
+  };
+}
+
+/** the room's state at t (shared by every shot so the room is continuous across cuts) */
+function state(t: number): RoomState {
+  const boardOn = minJerk(Math.min(1, Math.max(0, (t - BOARD_ON) / BOARD_RISE)));
+  // "It blew up anyway": every needle drops, lamps die, the tubes stutter once
+  const drop = t < T.blew ? 0 : Math.min(1, (t - T.blew) / NEEDLE_FALL);
+  const dip = t > T.blew && t < T.blew + 0.5 ? 0.55 + 0.45 * Math.cos((t - T.blew) * 40) : 1;
+  const testK = (k: number) => {
+    const u = t - (T.curses4 + k * LAMP_TEST_STEP);
+    return u > 0 && u < LAMP_TEST_STEP * 1.6 ? 1.2 : 0;
+  };
+  // the twin rolls fast along the rail out of shot, enters frame on "AI" and brakes into place by "four"
+  const offX = ROOM.aiOffX, restX = ROOM.at.cursesAI;
+  let ax: number;
+  if (t < T.ai - AI_RUN_IN) ax = offX;
+  else if (t < T.ai) ax = offX + (AI_ENTER_X - offX) * ((t - (T.ai - AI_RUN_IN)) / AI_RUN_IN);
+  else {
+    const u = Math.min(1, (t - T.ai) / Math.max(0.4, T.all4 - T.ai));
+    ax = AI_ENTER_X + (restX - AI_ENTER_X) * (1 - (1 - u) * (1 - u));
+  }
+  const slide = t >= T.all4 ? 1 + springKick(t, T.all4, 4, 0.35) * 0.012 : (offX - ax) / (offX - restX);
+  const stamp = t < T.worse ? 0 : Math.min(1, (t - T.worse) / 0.12);
+  const tubesFn = tubes(t);
+  return {
+    tubes: (i, tb) => tubesFn(i, tb) * dip,
+    needleGain: boardOn * (1 - minJerk(drop)),
+    lampGain: t < T.blew ? 0.3 + 0.7 * boardOn : 0.15 * (1 - drop),
+    reactor: { lamps: [0, 1, 2, 3].map(testK), power: t < T.blew ? 1 : 0.5 },
+    ai: { slide, stamp },
+    curseSign: t > T.things4 ? Math.min(1, (t - T.things4) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
+    crt: { power: 0.6 + 0.4 * boardOn },
+  };
+}
+
 const section: CinemaSection = {
-  async setup(ctx) {
+  async setup(ctx: SectionCtx) {
+    T = introTimes(ctx);
     room = await PcRoom.create(ctx.cin);
     ctx.group.add(room.group);
+    cal = new Calendar(ctx.cin.envMap);
+    ctx.group.add(cal.group);
+    shots = [
+      { id: 'hall', t0: 0, t1: T.april - CUT_LEAD },
+      { id: 'date', t0: T.april - CUT_LEAD, t1: T.chernobyl - CUT_LEAD },
+      { id: 'unit', t0: T.chernobyl - CUT_LEAD, t1: T.everybody - CUT_LEAD },
+      { id: 'log', t0: T.everybody - CUT_LEAD, t1: T.it - 0.12 },
+      { id: 'needles', t0: T.it - 0.12, t1: T.curses4 - CUT_LEAD },
+      { id: 'curses', t0: T.curses4 - CUT_LEAD, t1: T.ai - 0.25 },
+      { id: 'ai', t0: T.ai - 0.25, t1: T.worse - 0.3 },
+      { id: 'worse', t0: T.worse - 0.3, t1: Infinity },
+    ];
   },
   prepare(_ctx, t) {
+    const s = shotAt(t);
+    if (s.id === 'log' || s.id === 'unit' || s.id === 'needles') {
+      room.clipboard.draw((c, w, h) => drawLog(c, w, h, t, [T.everybody, T.wanted, T.safe]));
+    }
     room.crt.draw((c, w, h) => {
       c.fillStyle = '#000';
       c.fillRect(0, 0, w, h);
-      drawChain(c, { x: w / 2, y: h / 2, r: h * 0.45, gen: (t % 8) * 1.6, ink: CRT_INK });
     });
   },
-  update(ctx, sub) {
-    room.update(sub.t, { ai: { slide: Math.min(1, sub.t / 10) }, reactor: { lamps: [1, 0, 0, 0] } });
-    const shots = ['wide', 'hall', 'crt', 'rods', 'cursesBoth', 'estop', 'gauges', 'chart'];
-    const f = room.framing(shots[Math.floor(sub.frameT / 4) % shots.length], ctx.cin.camera.aspect);
-    ctx.cin.shot(f.pos, f.target, { fov: f.fov });
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const shot = shotAt(sub.frameT);
+    const u = (t - shot.t0) / Math.max(0.01, Math.min(shot.t1, 40) - shot.t0);
+    room.update(t, state(t));
+    cal.update(t, T.sixth - TEAR_LEAD);
+    const aspect = cin.camera.aspect;
+    const portrait = aspect < 1;
+    const g = cin.grade;
+    g.vignette = 0.55;
+    g.grain = 0.07;
+    g.lift = [0.004, 0.008, 0.008];
+    g.gain = [0.97, 1.02, 1.0];
+    g.saturation = 0.9;
+    g.contrast = 1.16;
+    g.exposure = 0.92;
+    let pos: THREE.Vector3, target: THREE.Vector3, fov: number, aperture = 0.02, focus: number | undefined;
+    switch (shot.id) {
+      case 'hall': {
+        // a slow dolly along the benchboard as the tubes strike down the hall
+        const k = minJerk(Math.min(1, t / (shot.t1 + 0.5)));
+        pos = new THREE.Vector3(7.5 - 2.6 * k, 1.58 + 0.05 * k, portrait ? 3.9 : 3.5);
+        target = new THREE.Vector3(-5, 1.72, 0.6);
+        fov = portrait ? 64 : 46;
+        aperture = 0.015;
+        const dark = 1 - Math.min(1, Math.max(0, (t - TUBE_START) / 3));
+        g.exposure = 1.0 + 0.4 * dark;
+        break;
+      }
+      case 'date': {
+        // the whole calendar in the upper part of frame (the lyric sits under it), a slow push in
+        const c = cal.centre();
+        const k = minJerk(Math.min(1, u * 1.1));
+        const d = (portrait ? 1.0 : 0.82) - 0.14 * k;
+        pos = c.clone().add(new THREE.Vector3(d, -0.02, -0.05 + 0.04 * k));
+        target = c.clone().add(new THREE.Vector3(0, portrait ? -0.07 : -0.02, 0));
+        fov = 32;
+        aperture = 0.035;
+        focus = d;
+        break;
+      }
+      case 'unit': {
+        // a crane from the gauges up to the header plate
+        const k = minJerk(Math.min(1, u * 1.15));
+        const a = room.anchor('unit4');
+        const top = (a.y + room.anchor('clock').y) / 2;
+        pos = new THREE.Vector3(0.3 - 0.3 * k, 1.3 + (top - 0.15 - 1.3) * k, (portrait ? 3.6 : 2.8) - 0.5 * k);
+        target = new THREE.Vector3(0, 1.75 + (top - 1.75) * k, 0);
+        fov = portrait ? 44 : 34;
+        aperture = 0.02;
+        break;
+      }
+      case 'log': {
+        // square on to the sheet, filling the frame (the lyric sits over the board above it)
+        const c = room.anchor('clipboard');
+        const n = room.deskNormal();
+        const k = minJerk(Math.min(1, u));
+        const d = (portrait ? 0.5 : 0.46) - 0.04 * k;
+        const up = new THREE.Vector3(0, n.z, -n.y); // up the slope
+        target = c.clone().addScaledVector(up, portrait ? -0.03 : 0.022).add(new THREE.Vector3(portrait ? 0 : 0.105, 0, 0));
+        pos = target.clone().addScaledVector(n, d).addScaledVector(up, -0.02);
+        fov = 34;
+        aperture = 0.02;
+        focus = d;
+        break;
+      }
+      case 'needles': {
+        // the meters on the two left-hand cabinets, then the drop
+        const c = new THREE.Vector3(-5.4, 1.95, 0);
+        const d = portrait ? 2.6 : 1.55;
+        const k = minJerk(Math.min(1, u));
+        pos = c.clone().add(new THREE.Vector3(0.18 - 0.1 * k, -0.08, d - 0.1 * k));
+        target = c;
+        fov = 34;
+        aperture = 0.02;
+        const kick = t > T.blew ? Math.exp(-(t - T.blew) * 6) : 0;
+        pos.add(shake(t * 9, 0.006 * kick, 1));
+        break;
+      }
+      case 'curses': {
+        // straight on to the REACTOR panel, then up to take in the sign as it lights
+        const cp = room.anchor('curses');
+        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + 0.2) / 1.4)));
+        const t1 = cp.clone().add(new THREE.Vector3(portrait ? 0 : 0.42, portrait ? -0.25 : 0, 0));
+        const p1 = t1.clone().add(new THREE.Vector3(0, 0.02, portrait ? 2.6 : 1.85));
+        const mid = new THREE.Vector3().lerpVectors(cp, room.anchor('curseSign'), 0.45);
+        const sign = room.anchor('curseSign');
+        const t2 = portrait ? new THREE.Vector3(sign.x, mid.y - 0.25, mid.z) : new THREE.Vector3(mid.x + 0.45, mid.y, mid.z);
+        const p2 = t2.clone().add(new THREE.Vector3(0, -0.05, portrait ? fitDist(1.95, 1.2, 50, aspect) : 2.15));
+        pos = p1.lerp(p2, up);
+        target = t1.lerp(t2, up);
+        fov = portrait ? 32 + 18 * up : 32;
+        aperture = 0.02;
+        break;
+      }
+      case 'ai': {
+        // the camera trucks with the twin as it arrives, ending on both panels
+        // the camera pans with the twin as it rolls in, settling on both panels
+        const f = room.framing('cursesBoth', aspect);
+        f.pos.addScaledVector(f.pos.clone().sub(f.target).normalize(), portrait ? 0.3 : 0.35);
+        f.pos.y -= 0.12;
+        f.target.y -= 0.12;
+        const ax = room.anchor('cursesAI').x;
+        const follow = Math.max(0, Math.min(1.6, ax - ROOM.at.cursesAI - 0.2)) * 0.55;
+        pos = f.pos.clone().add(new THREE.Vector3(follow, 0, 0.1 * follow));
+        target = f.target.clone().add(new THREE.Vector3(follow, 0, 0));
+        fov = f.fov;
+        aperture = 0.02;
+        break;
+      }
+      case 'worse':
+      default: {
+        const p = room.anchor('aiPlate').add(new THREE.Vector3(portrait ? 0.12 : 0.04, 0, 0));
+        const d = portrait ? fitDist(0.82, 0.5, 50, aspect) : 0.95;
+        const k = minJerk(Math.min(1, Math.max(0, (t - shot.t0) / 1.2)));
+        const dy = portrait ? -0.53 : -0.2;
+        pos = p.clone().add(new THREE.Vector3(-0.05, dy - 0.02 + 0.04 * k, d - 0.08 * k));
+        target = p.clone().add(new THREE.Vector3(0, dy, 0));
+        fov = portrait ? 50 : 30;
+        aperture = 0.025;
+        const kick = t > T.worse ? Math.exp(-(t - T.worse) * 9) : 0;
+        pos.z += STAMP_KICK * kick * 2;
+        pos.add(shake(t * 11, STAMP_KICK * kick, 3));
+        break;
+      }
+    }
+    cin.shot(pos, target, { fov, aperture, focus });
   },
-  lyrics: () => ({ ...ROOM_LOOK }),
+  lyrics(ctx, t) {
+    const s = shotAt(t);
+    const portrait = ctx.cin.camera.aspect < 1;
+    switch (s.id) {
+      case 'date':
+        return { ...LOOK, place: portrait ? 0.8 : 'low', x: portrait ? 0.5 : 0.5 };
+      case 'log':
+        return portrait ? { ...LOOK, place: 0.86 } : { ...LOOK, place: 0.5, x: 0.76, width: 0.36 };
+      case 'curses':
+        return portrait ? { ...LOOK, place: 0.86 } : { ...LOOK, place: 0.52, x: 0.73, width: 0.4 };
+      case 'ai':
+        return { ...LOOK, place: portrait ? 0.84 : 0.9 };
+      case 'worse':
+        return { ...LOOK, place: portrait ? 0.84 : 'low' };
+      default:
+        return { ...LOOK, place: 'low' };
+    }
+  },
 };
 export default section;
