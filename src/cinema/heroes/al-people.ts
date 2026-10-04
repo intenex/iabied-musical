@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import type { LyricLook } from '../kit/lyrics.ts';
 import { move } from '../kit/motion.ts';
-import { buildFigure, RIG, LID, type FigureParts, type Role, type Mode, type V3 } from './al-people-parts.ts';
+import { NEWSREEL_FPS } from './al-film.ts';
+import { boneOf, ANATOMY } from './ay-hand.ts';
+import { buildFigure, RIG, LID, HAND_SHAPES, type FigureParts, type Role, type Mode, type V3, type HandShape, type HandShapeName, type MouthName, type Detail } from './al-people-parts.ts';
 
-export type { Role, Mode } from './al-people-parts.ts';
-export { ROLES, WARDROBE, STATURE } from './al-people-parts.ts';
+export type { Role, Mode, HandShape, HandShapeName, Detail } from './al-people-parts.ts';
+export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from './al-people-parts.ts';
 
 /**
  * THE PEOPLE (No. 16 "I Don't Want to Be Alarmist", builder C; used by every
@@ -190,28 +192,15 @@ export interface SpokenLine {
 }
 
 /** newsreel undercranking: subjects move at about this many frames a second (A's filmT may override) */
-export const FILM_FPS = 18;
+export const FILM_FPS = NEWSREEL_FPS;
 
-// ====================================================================== hand shapes
-/** per finger [knuckle, middle] curl (rad, + toward the palm): index, middle, ring, little, thumb */
-export const HAND_SHAPES = {
-  relaxed: [[0.3, 0.4], [0.35, 0.45], [0.4, 0.5], [0.45, 0.55], [0.15, 0.2]],
-  open: [[0.04, 0.05], [0.03, 0.04], [0.05, 0.05], [0.08, 0.06], [-0.25, 0.0]],
-  flat: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
-  fist: [[1.5, 1.7], [1.55, 1.7], [1.55, 1.7], [1.5, 1.6], [0.7, 0.8]],
-  grip: [[1.15, 1.35], [1.2, 1.35], [1.25, 1.35], [1.25, 1.3], [0.55, 0.5]],
-  point: [[0.02, 0.04], [1.5, 1.7], [1.55, 1.7], [1.5, 1.6], [0.6, 0.7]],
-  pinch: [[0.65, 0.75], [0.35, 0.45], [0.4, 0.5], [0.45, 0.55], [0.55, 0.4]],
-  snap: [[0.25, 0.3], [0.5, 0.6], [1.3, 1.5], [1.3, 1.5], [0.7, 0.35]],
-} satisfies Record<string, number[][]>;
-export type HandShapeName = keyof typeof HAND_SHAPES;
-
+// ====================================================================== hand shapes (HAND_SHAPES: relaxed, open, flat, fist, grip, point, pinch, snap; al-people-parts.ts)
 /** hand-local points (left hand; the right mirrors x): the palm centre, a held handle, the pinch, the index tip */
 const HAND_PTS: Record<HandPoint, V3> = {
-  palm: [0, -0.05, 0.018],
-  grip: [0, -0.075, 0.03],
-  pinch: [0.02, -0.115, 0.03],
-  tip: [0.026, -0.18, 0.0],
+  palm: [0, -0.052, 0.02],
+  grip: [0.004, -0.078, 0.032],
+  pinch: [0.028, -0.112, 0.034],
+  tip: [0.022, -0.185, 0.004],
 };
 
 // ====================================================================== arm poses
@@ -298,18 +287,9 @@ export function mixArms(a: ArmMix, b: ArmMix, k: number): ArmMix {
   return out;
 }
 
-// ====================================================================== the mouth track
+// ====================================================================== the mouth track (replacement mouths)
 /** viseme rules (from No. 09's puppets): how a syllable chooses the mouth */
-export const VISEME = { closeOnset: /^[mbp]/, closeDur: 0.055, fOnset: /^(f|v|ph)/, fDur: 0.06, gap: 0.11, blend: 0.055 };
-/** mouth parameters per shape: open 0..1, width ×, round 0..1, smile, teeth */
-export const MOUTH_P: Record<MouthShape, [number, number, number, number, number]> = {
-  closed: [0, 1, 0, 0, 0],
-  A: [1, 0.92, 0, 0, 0.8],
-  E: [0.5, 1.12, 0, 0.3, 1],
-  O: [0.72, 0.62, 1, 0, 0.4],
-  F: [0.12, 1.02, 0, 0.1, 1],
-  smile: [0.28, 1.12, 0, 1, 1],
-};
+export const VISEME = { closeOnset: /^[mbp]/, closeDur: 0.055, fOnset: /^(f|v|ph)/, fDur: 0.06, gap: 0.11 };
 
 interface MouthKey {
   t: number;
@@ -387,7 +367,6 @@ export function autoBlink(t: number, seed: number) {
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
-const _q2 = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const vec = (a: V3 | THREE.Vector3Like) => (Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : new THREE.Vector3(a.x, a.y, a.z));
 const sstep = (a: number, b: number, x: number) => {
@@ -396,13 +375,19 @@ const sstep = (a: number, b: number, x: number) => {
 };
 /** a rotation from basis columns X, Y, Z */
 const basisQ = (X: THREE.Vector3, Y: THREE.Vector3, Z: THREE.Vector3, out: THREE.Quaternion) => out.setFromRotationMatrix(_m.makeBasis(X, Y, Z));
+const mixShape = (a: HandShape, b: HandShape, k: number): HandShape => ({
+  curl: a.curl.map((x, i) => x + (b.curl[i] - x) * k) as HandShape['curl'],
+  thumb: a.thumb + (b.thumb - a.thumb) * k,
+  spread: a.spread + (b.spread - a.spread) * k,
+  thumbIn: a.thumbIn + (b.thumbIn - a.thumbIn) * k,
+});
 
 interface ArmSolved {
   w: THREE.Vector3;
   fing: THREE.Vector3;
   palm: THREE.Vector3;
   pole: THREE.Vector3;
-  curls: number[][];
+  hand: HandShape;
   shrug: number;
 }
 
@@ -415,40 +400,38 @@ export class AlPerson {
   readonly variant: number;
   readonly ready: Promise<void>;
   height = 1.78;
-  private P!: FigureParts;
+  private P: FigureParts | null = null;
   private keys: MouthKey[] = [];
+  private lines: SpokenLine[] = [];
   private seed: number;
 
-  constructor(role: Role, o: { mode?: Mode; variant?: number; env?: THREE.Texture } = {}) {
+  constructor(role: Role, o: { mode?: Mode; variant?: number; env?: THREE.Texture; detail?: Detail } = {}) {
     this.role = role;
     this.mode = o.mode ?? 'film';
     this.variant = o.variant ?? 0;
     this.seed = 3.7 + seedN++ * 1.91 + this.variant * 0.37;
     this.group.name = `al-person-${role}-${this.variant}`;
-    this.P = buildFigure(role, this.variant, this.mode, o.env);
-    this.group.add(this.P.root);
-    this.height = RIG.crown * this.P.k;
-    if (this.P.hat) this.P.head.add(this.P.hat);
-    if (this.P.megaphone) this.P.hand.R.root.add(this.P.megaphone);
-    if (this.P.propR) this.P.hand.R.root.add(this.P.propR);
-    this.ready = Promise.resolve();
+    this.ready = buildFigure(role, this.variant, this.mode, o.env, o.detail).then((P) => {
+      this.P = P;
+      this.group.add(P.root);
+      this.height = RIG.crown * P.k;
+    });
   }
 
-  /** the figure's parts (joints, props) for advanced use; prefer the pose API */
+  /** the figure's parts (bones, props) for advanced use; null until ready */
   get parts() {
     return this.P;
   }
 
-  /** add lines this figure sings or speaks (their words drive the mouth) */
+  /** add lines this figure sings or speaks (their words drive the replacement mouths) */
   speak(lines: SpokenLine[] | SpokenLine) {
     const arr = Array.isArray(lines) ? lines : [lines];
     this.lines.push(...arr);
     this.keys = mouthKeys(this.lines);
   }
-  private lines: SpokenLine[] = [];
 
-  /** the mouth parameters the speak() track gives at t (null outside any word) */
-  private mouthAt(t: number): [number, number, number, number, number] | null {
+  /** the mouth the speak() track shows at t (null outside any word) */
+  mouthAt(t: number): MouthShape | null {
     const K = this.keys;
     if (!K.length || t < K[0].t - 0.001) return null;
     let lo = 0;
@@ -460,11 +443,7 @@ export class AlPerson {
     }
     const k = K[lo];
     if (k.m === 'closed' && t > k.t + 0.3) return null;
-    const prev = lo > 0 ? K[lo - 1].m : 'closed';
-    const u = sstep(0, VISEME.blend, t - k.t);
-    const a = MOUTH_P[prev];
-    const b = MOUTH_P[k.m];
-    return a.map((x, i) => x + (b[i] - x) * u) as [number, number, number, number, number];
+    return k.m;
   }
 
   /** pose everything for time t (pure) */
@@ -472,9 +451,10 @@ export class AlPerson {
     const P = this.P;
     const g = this.group;
     g.visible = pose.visible !== false;
-    if (!g.visible) return;
-    // undercranked newsreel motion: step the pose clock on whole film frames
-    const t = pose.film ? Math.floor((pose.frameT ?? tIn) * FILM_FPS + 1e-6) / FILM_FPS + (tIn - (pose.frameT ?? tIn)) * 0 : tIn;
+    if (!P || !g.visible) return;
+    // undercranked newsreel motion: the pose clock steps on whole film frames (the shutter offset kept)
+    const fT = pose.frameT ?? tIn;
+    const t = pose.film ? Math.floor(fT * FILM_FPS + 1e-6) / FILM_FPS + (tIn - fT) : tIn;
     if (pose.pos) g.position.set(pose.pos.x, pose.pos.y, pose.pos.z);
     g.rotation.set(0, pose.yaw ?? 0, 0);
     g.scale.setScalar(pose.scale ?? 1);
@@ -489,12 +469,11 @@ export class AlPerson {
     const lean = pose.lean ?? 0;
     P.spine.rotation.set(lean * 0.65 + breath * 0.004, (pose.twist ?? 0) * 0.4, (pose.sway ?? 0) * 0.35);
     P.chest.rotation.set(lean * 0.35 - breath * 0.01, (pose.twist ?? 0) * 0.6, (pose.sway ?? 0) * 0.25);
-    P.chest.scale.set(1 + breath * 0.006, 1, 1 + breath * 0.012);
     // legs: sit and walk
     const wk = pose.walk;
     for (const s of ['L', 'R'] as const) {
       const ph = wk !== undefined ? Math.sin((wk + (s === 'L' ? 0 : 0.5)) * Math.PI) : 0;
-      P.thigh[s].rotation.set(-sit * 1.5 - ph * 0.32, 0, (s === 'L' ? 1 : -1) * 0.02);
+      P.thigh[s].rotation.set(-sit * 1.5 - ph * 0.32, 0, (s === 'L' ? 1 : -1) * 0.015);
       P.shin[s].rotation.set(sit * 1.5 + Math.max(0, -Math.cos((wk ?? 0) * Math.PI + (s === 'L' ? 0 : Math.PI))) * (wk !== undefined ? 0.45 : 0), 0, 0);
     }
 
@@ -514,45 +493,43 @@ export class AlPerson {
     P.neck.rotation.set(pitch * 0.35, yaw * 0.35, (pose.tilt ?? 0) * 0.3);
     P.head.rotation.set(pitch * 0.65, yaw * 0.65, (pose.tilt ?? 0) * 0.7, 'YXZ');
 
-    // ---- face
-    const smile = pose.smile ?? (isCrooner ? 1 : 0.25);
-    let mp = pose.mouth ? MOUTH_P[pose.mouth] : this.mouthAt(t);
-    const talk = pose.talk ?? 1;
-    const rest = MOUTH_P.closed;
-    if (!mp) mp = rest;
-    else if (!pose.mouth && talk < 1) mp = mp.map((x, i) => rest[i] + (x - rest[i]) * talk) as typeof mp;
-    P.mouth.set(mp[0], mp[1], mp[2], Math.max(mp[3], smile), mp[4]);
+    // ---- face: the replacement mouth (swapped on whole film frames), lids, brows
+    const smile = pose.smile ?? (isCrooner ? 0.5 : 0.25);
+    const restMouth: MouthShape = smile >= 0.75 ? 'smile' : 'closed';
+    const said = (pose.talk ?? 1) >= 0.5 ? this.mouthAt(pose.frameT !== undefined ? Math.floor(pose.frameT * 24 + 1e-6) / 24 + 0.5 / 24 : t) : null;
+    const shown: MouthName = pose.mouth ?? said ?? restMouth;
+    for (const [n, o] of Object.entries(P.mouths) as [MouthName, THREE.Object3D][]) o.visible = n === shown;
     const open = pose.eyes ?? (P.eyesOpen ? 1 : 0);
     const blink = P.eyesOpen ? autoBlink(t, this.seed) : 0;
     const closure = Math.max(1 - open, blink);
     for (const lid of P.lids) lid.rotation.x = LID.open + (LID.closed - LID.open) * closure;
-    const brow = pose.brow ?? (isCrooner ? 0.4 : 0);
+    const brow = pose.brow ?? (isCrooner ? 0.5 : 0);
     P.brows.forEach((b, i) => {
-      b.position.y = RIG.eye[1] + 0.024 + brow * 0.006;
-      b.rotation.z = (i === 0 ? 1 : -1) * brow * 0.08;
+      b.position.y = BROW_Y + brow * 0.0045;
+      b.rotation.z = (i === 0 ? 1 : -1) * brow * 0.07;
     });
 
     // ---- arms
     g.updateMatrixWorld(true);
     const mix: ArmMix = typeof pose.arms === 'string' ? { [pose.arms]: 1 } : (pose.arms ?? { rest: 1 });
     const solved = { L: this.blendArm('L', mix), R: this.blendArm('R', mix) };
-    if (pose.hands?.L) solved.L.curls = HAND_SHAPES[pose.hands.L].map((c) => [...c]);
-    if (pose.hands?.R) solved.R.curls = HAND_SHAPES[pose.hands.R].map((c) => [...c]);
-    // the megaphone to his mouth (right hand), or turned round
+    if (pose.hands?.L) solved.L.hand = { ...HAND_SHAPES[pose.hands.L] };
+    if (pose.hands?.R) solved.R.hand = { ...HAND_SHAPES[pose.hands.R] };
+    // the megaphone (right hand): to his mouth, or turned round
     const megaOn = pose.megaOn !== false && !!P.megaphone;
     if (P.megaphone) P.megaphone.visible = megaOn;
     const mega = megaOn ? (pose.mega ?? 0) : 0;
     const megaRev = pose.megaRev ?? 0;
     if (P.megaphone && P.megaGrip) {
-      // the hand frame the megaphone hangs from: it is parented to the right hand's grip
       this.placeMegaInHand();
+      solved.R.hand = mixShape(solved.R.hand, HAND_SHAPES.grip, 1);
       if (mega > 0) {
         const hf = this.handFrameForMega(megaRev);
         const k = sstep(0, 1, mega);
         solved.R.w.lerp(hf.w, k);
         solved.R.fing.lerp(hf.fing, k).normalize();
         solved.R.palm.lerp(hf.palm, k).normalize();
-        solved.R.curls = solved.R.curls.map((c, i) => c.map((x, j) => x + (HAND_SHAPES.grip[i][j] - x) * k));
+        solved.R.pole.lerp(new THREE.Vector3(-0.85, -0.45, -0.25), k).normalize();
       }
     }
     // the hat: the left hand to the brim, then lift and tilt
@@ -575,7 +552,7 @@ export class AlPerson {
         solved.L.w.lerp(wW.applyMatrix4(toChest), reach);
         solved.L.fing.lerp(this.dirToChest(fingW), reach).normalize();
         solved.L.palm.lerp(this.dirToChest(palmW), reach).normalize();
-        solved.L.curls = solved.L.curls.map((c, i) => c.map((x, j) => x + (HAND_SHAPES.pinch[i][j] - x) * reach));
+        solved.L.hand = mixShape(solved.L.hand, HAND_SHAPES.pinch, reach);
       }
     }
     // world IK targets
@@ -585,31 +562,23 @@ export class AlPerson {
         const tgt = ik[s];
         const wgt = s === 'L' ? (ik.wL ?? 1) : (ik.wR ?? 1);
         if (!tgt || wgt <= 0) continue;
-        const toChest = this.chestInv();
-        solved[s].w.lerp(vec(tgt).applyMatrix4(toChest), wgt);
+        solved[s].w.lerp(vec(tgt).applyMatrix4(this.chestInv()), wgt);
         const fg = s === 'L' ? ik.fingL : ik.fingR;
         const pm = s === 'L' ? ik.palmL : ik.palmR;
         if (fg) solved[s].fing.lerp(this.dirToChest(vec(fg)), wgt).normalize();
         if (pm) solved[s].palm.lerp(this.dirToChest(vec(pm)), wgt).normalize();
       }
     }
-    // the wave's waggle
-    const wv = mix.wave ?? 0;
-    for (const s of ['L', 'R'] as const) {
-      const a = this.solveArm(s, solved[s]);
-      void a;
-    }
-    if (wv > 0.01) {
-      const wag = Math.sin(t * Math.PI * 2 * 2.4) * 0.32 * Math.min(1, wv);
-      P.hand.L.root.rotateZ(wag);
-    }
-    const wb = mix.waveBig ?? 0;
-    if (wb > 0.01) P.hand.R.root.rotateZ(Math.sin(t * Math.PI * 2 * 1.8) * 0.45 * Math.min(1, wb));
+    // the waves' waggle (about the forearm's axis, at the wrist)
+    const wag = (mix.wave ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, mix.wave ?? 0) : 0;
+    const wagR = (mix.waveBig ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 1.8) * 0.42 * Math.min(1, mix.waveBig ?? 0) : 0;
+    this.solveArm('L', solved.L, wag);
+    this.solveArm('R', solved.R, wagR);
   }
 
   // ---------------------------------------------------------------- arms
   private blendArm(s: Side, mix: ArmMix): ArmSolved {
-    const out: ArmSolved = { w: new THREE.Vector3(), fing: new THREE.Vector3(), palm: new THREE.Vector3(), pole: new THREE.Vector3(), curls: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], shrug: 0 };
+    const out: ArmSolved = { w: new THREE.Vector3(), fing: new THREE.Vector3(), palm: new THREE.Vector3(), pole: new THREE.Vector3(), hand: { curl: [0, 0, 0, 0], thumb: 0, spread: 0, thumbIn: 0 }, shrug: 0 };
     let tot = 0;
     for (const [name, w0] of Object.entries(mix) as [ArmPose, number][]) {
       const w = Math.max(0, w0);
@@ -623,7 +592,11 @@ export class AlPerson {
       out.palm.addScaledVector(vec(def.palm).normalize(), w);
       out.pole.addScaledVector(vec(def.pole).normalize(), w);
       out.shrug += (def.shrug ?? 0) * w;
-      HAND_SHAPES[def.hand].forEach((c, i) => c.forEach((x, j) => (out.curls[i][j] += x * w)));
+      const h = HAND_SHAPES[def.hand];
+      h.curl.forEach((x, i) => (out.hand.curl[i] += x * w));
+      out.hand.thumb += h.thumb * w;
+      out.hand.spread += h.spread * w;
+      out.hand.thumbIn += h.thumbIn * w;
     }
     if (tot <= 0) return this.blendArm(s, { rest: 1 });
     out.w.multiplyScalar(1 / tot);
@@ -631,17 +604,19 @@ export class AlPerson {
     out.palm.normalize();
     out.pole.normalize();
     out.shrug /= tot;
-    out.curls = out.curls.map((c) => c.map((x) => x / tot));
+    out.hand.curl = out.hand.curl.map((x) => x / tot) as HandShape['curl'];
+    out.hand.thumb /= tot;
+    out.hand.spread /= tot;
+    out.hand.thumbIn /= tot;
     return out;
   }
 
-  /** two-bone IK in chest space, then the hand's orientation and finger curls */
-  private solveArm(s: Side, a: ArmSolved) {
-    const P = this.P;
+  /** two-bone IK in chest space, then the hand's orientation and fingers */
+  private solveArm(s: Side, a: ArmSolved, wag = 0) {
+    const P = this.P!;
     const sh = P.shoulder[s];
-    const S = sh.position.clone();
-    S.y += a.shrug;
     sh.position.y = RIG.shoulder[1] + a.shrug;
+    const S = sh.position.clone();
     const ua = RIG.upper;
     const fa = RIG.fore;
     const d = a.w.clone().sub(S);
@@ -656,7 +631,8 @@ export class AlPerson {
     const W = S.clone().addScaledVector(u, len);
     const dU = E.clone().sub(S).normalize();
     const dF = W.clone().sub(E).normalize();
-    const n = new THREE.Vector3().crossVectors(dU, dF);
+    // the elbow's hinge: +x for an arm hanging with the elbow back (the bind pose), so the shoulder never twists
+    const n = new THREE.Vector3().crossVectors(dF, dU);
     if (n.lengthSq() < 1e-6) n.crossVectors(u, p);
     n.normalize();
     const qU = basisQ(n, dU.clone().negate(), new THREE.Vector3().crossVectors(n, dU.clone().negate()), new THREE.Quaternion());
@@ -670,77 +646,59 @@ export class AlPerson {
     Z.normalize();
     const X = new THREE.Vector3().crossVectors(Y, Z);
     const qH = basisQ(X, Y, Z, new THREE.Quaternion());
-    P.hand[s].root.quaternion.copy(qF.clone().invert().multiply(qH));
-    // fingers
-    P.hand[s].fingers.forEach((f, i) => {
-      const c = a.curls[i];
-      if (i < 4) {
-        f.base.rotation.set(-c[0], 0, 0);
-        f.mid.rotation.set(-c[1], 0, 0);
-      } else {
-        const sx = s === 'L' ? 1 : -1;
-        f.base.rotation.set(0.35 - c[0] * 0.5, -sx * c[0] * 0.6, sx * (0.62 - c[0] * 0.4));
-        f.mid.rotation.set(-c[1], 0, 0);
-      }
-    });
-    return { E, W };
+    if (wag) qH.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), wag));
+    const wrist = qF.clone().invert().multiply(qH);
+    P.hand[s].quaternion.copy(wrist);
+    P.handRig[s].set(a.hand, wrist);
   }
 
   /** world → chest-space matrix (after updateMatrixWorld) */
   private chestInv() {
-    return new THREE.Matrix4().copy(this.P.chest.matrixWorld).invert();
+    return new THREE.Matrix4().copy(this.P!.chest.matrixWorld).invert();
   }
   /** a world direction in chest space */
   private dirToChest(d: THREE.Vector3) {
-    const q = this.P.chest.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const q = this.P!.chest.getWorldQuaternion(new THREE.Quaternion()).invert();
     return d.clone().applyQuaternion(q).normalize();
   }
 
   // ---------------------------------------------------------------- the megaphone
-  /** the megaphone hangs in the right hand: its handle at the grip, its axis along the thumb, the cone on the palm side */
+  /** the megaphone hangs in the right hand: its handle in the grip, its axis along the thumb, the cone over the palm */
   private placeMegaInHand() {
-    const P = this.P;
+    const P = this.P!;
     const M = P.megaphone!;
-    // hand-local basis of the megaphone (right hand): Z_m = −X_h, Y_m = +Z_h, X_m = −Y_h
-    const Xm = new THREE.Vector3(0, -1, 0);
-    const Ym = new THREE.Vector3(0, 0, 1);
-    const Zm = new THREE.Vector3(-1, 0, 0);
-    basisQ(Xm, Ym, Zm, M.quaternion);
+    basisQ(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), M.quaternion);
     const G = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]);
     M.position.copy(G).sub(P.megaGrip!.clone().applyQuaternion(M.quaternion));
   }
   /** the right hand's chest-space wrist and directions that put the megaphone at his mouth (rev 1 = turned round) */
   private handFrameForMega(rev: number) {
-    const P = this.P;
-    // the megaphone's frame in head space
+    const P = this.P!;
     const A = MEGA_AT_MOUTH;
     const mouth = new THREE.Vector3(...RIG.mouth);
     const qm = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.droop, A.swing, 0, 'YXZ'));
     const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(qm);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(qm);
     const L = 0.364;
-    // forward: the mouthpiece at the lips; reversed: the bell rim at the lips, the axis pointing back at him
     const flip = rev > 0.5;
-    const origin = flip ? mouth.clone().addScaledVector(ax, L + A.ahead + 0.01) : mouth.clone().addScaledVector(ax, A.ahead);
+    const origin = flip ? mouth.clone().addScaledVector(ax, L + A.ahead + 0.012) : mouth.clone().addScaledVector(ax, A.ahead);
     const Zm = flip ? ax.clone().negate() : ax.clone();
     const Ym = up.clone();
     const Xm = new THREE.Vector3().crossVectors(Ym, Zm);
-    // head space → world
     P.head.updateMatrixWorld(true);
     const hq = P.head.getWorldQuaternion(new THREE.Quaternion());
     const oW = P.head.localToWorld(origin.clone());
     const XmW = Xm.applyQuaternion(hq);
     const YmW = Ym.applyQuaternion(hq);
     const ZmW = Zm.applyQuaternion(hq);
-    // the hand from the megaphone (right hand): X_h = −Z_m, Y_h = −X_m, Z_h = Y_m
     const Xh = ZmW.clone().negate();
     const Yh = XmW.clone().negate();
     const Zh = YmW.clone();
-    const gripW = oW.clone().addScaledVector(XmW, P.megaGrip!.x).addScaledVector(YmW, P.megaGrip!.y).addScaledVector(ZmW, P.megaGrip!.z);
-    const G = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]);
+    const k = P.k * this.group.scale.x;
+    const gripW = oW.clone().addScaledVector(XmW, P.megaGrip!.x * k).addScaledVector(YmW, P.megaGrip!.y * k).addScaledVector(ZmW, P.megaGrip!.z * k);
+    const G = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]).multiplyScalar(k);
     const wristW = gripW.clone().addScaledVector(Xh, -G.x).addScaledVector(Yh, -G.y).addScaledVector(Zh, -G.z);
-    const toChest = this.chestInv();
-    return { w: wristW.applyMatrix4(toChest), fing: this.dirToChest(Yh.clone().negate()), palm: this.dirToChest(Zh) };
+    return { w: wristW.applyMatrix4(this.chestInv()), fing: this.dirToChest(Yh.clone().negate()), palm: this.dirToChest(Zh) };
   }
 
   // ---------------------------------------------------------------- queries
@@ -752,7 +710,7 @@ export class AlPerson {
     const X = new THREE.Vector3().crossVectors(Y, Z);
     const hp = HAND_PTS[point];
     const sx = side === 'L' ? 1 : -1;
-    const k = this.P.k * this.group.scale.x;
+    const k = (this.P?.k ?? 1) * this.group.scale.x;
     return vec(at)
       .addScaledVector(X, -sx * hp[0] * k)
       .addScaledVector(Y, -hp[1] * k)
@@ -763,13 +721,14 @@ export class AlPerson {
   anchor(name: 'head' | 'mouth' | 'eyes' | 'chest' | 'top' | 'handL' | 'handR' | 'tipL' | 'tipR' | 'feet' | 'hat' | 'bell' | 'lyric', out = new THREE.Vector3()) {
     const P = this.P;
     this.group.updateMatrixWorld(true);
+    if (!P) return this.group.getWorldPosition(out);
     switch (name) {
       case 'head':
         return P.head.localToWorld(out.set(0, 0.09, 0.03));
       case 'mouth':
         return P.head.localToWorld(out.set(...RIG.mouth));
       case 'eyes':
-        return P.head.localToWorld(out.set(0, RIG.eye[1], RIG.eye[2]));
+        return P.head.localToWorld(out.set(0, RIG.eye[1], RIG.eye[2] + 0.012));
       case 'chest':
         return P.chest.localToWorld(out.set(0, 0.05, 0.1));
       case 'top':
@@ -782,19 +741,19 @@ export class AlPerson {
       case 'handR': {
         const s = name === 'handL' ? 'L' : 'R';
         const hp = HAND_PTS.palm;
-        return P.hand[s].root.localToWorld(out.set(s === 'L' ? hp[0] : -hp[0], hp[1], hp[2]));
+        return P.hand[s].localToWorld(out.set(s === 'L' ? hp[0] : -hp[0], hp[1], hp[2]));
       }
       case 'tipL':
       case 'tipR': {
         const s = name === 'tipL' ? 'L' : 'R';
-        return P.hand[s].fingers[0].tip.getWorldPosition(out);
+        return P.handRig[s].pt(boneOf(0, 2), ANATOMY.digits[0].len[2], 0, 0, out);
       }
       case 'feet':
         return this.group.getWorldPosition(out);
       case 'hat':
         return P.hat ? P.hat.getWorldPosition(out) : P.head.localToWorld(out.set(...RIG.hatSeat));
       case 'bell':
-        return P.megaphone ? P.megaphone.localToWorld(out.set(0, 0, 0.36)) : P.hand.R.root.getWorldPosition(out);
+        return P.megaphone ? P.megaphone.localToWorld(out.set(0, 0, 0.36)) : P.hand.R.getWorldPosition(out);
       case 'lyric':
         return P.head.localToWorld(out.set(0, 0.06, 0.2));
     }
@@ -802,16 +761,14 @@ export class AlPerson {
 
   /** the hands' collision spheres (world) for kit/contact.ts probes */
   spheres() {
-    const out: { c: THREE.Vector3; r: number; name: string }[] = [];
-    const k = this.P.k * this.group.scale.x;
-    for (const s of ['L', 'R'] as const) {
-      const h = this.P.hand[s];
-      out.push({ c: h.root.localToWorld(new THREE.Vector3(0, -0.045, 0)), r: 0.03 * k, name: `palm${s}` });
-      h.fingers.forEach((f, i) => out.push({ c: f.tip.getWorldPosition(new THREE.Vector3()), r: 0.007 * k, name: `${['index', 'middle', 'ring', 'little', 'thumb'][i]}${s}` }));
-    }
-    return out;
+    const P = this.P;
+    if (!P) return [];
+    return [...P.handRig.L.spheres('L'), ...P.handRig.R.spheres('R')];
   }
 }
+
+/** where the brows sit (head space y) */
+const BROW_Y = 0.1215;
 
 // ====================================================================== the quartet
 /** the quartet's pop: how far below they duck (m), the spring of the rise */

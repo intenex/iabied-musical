@@ -1,59 +1,65 @@
 import * as THREE from 'three';
+import { boneFrames, restPose, ANATOMY, NBONES, boneOf, type HandPose } from './ay-hand.ts';
+import { BONES, J, FACE, shoulderX, specFor, PIECES, SCULPT_KEY, MOUTH_SHAPES, pieceVariant, type Role, type MouthName, type GeoData, type Spec, type Detail } from './al-people-sculpt.ts';
+import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
+import { sourceHash, cacheFile, decodeGeo, CACHE_DIR } from './al-people-cache.ts';
+import srcSculpt from './al-people-sculpt.ts?raw';
+import srcMesh from './qz-puppets-mesh.ts?raw';
+import srcPieces from './pieces-sculpt.ts?raw';
+
+export type { Role, MouthName, Detail } from './al-people-sculpt.ts';
+export { specFor, MOUTH_SHAPES } from './al-people-sculpt.ts';
 
 /**
- * THE PEOPLE'S PARTS (internal to heroes/al-people.ts, builder C, No. 16): the
- * rig (joints in metres), every role's costume, the face (mouth, lids, brows),
- * the props (boater, megaphone, top hat, flash pan …) and the materials in both
- * modes. al-people.ts poses what this file builds.
+ * THE PEOPLE'S PARTS (internal to heroes/al-people.ts, builder C, No. 16): the rig (bones in metres), the
+ * cast's wardrobe in both modes, the sculpted pieces (meshed once per page in Web Workers and shared), the
+ * replacement mouths, the anatomical hands, and the props (boater, megaphone, hats, flash pan …).
+ * al-people.ts poses what this file builds.
  *
  * ── Frame ────────────────────────────────────────────────────────────────
- *   Metres; feet at y = 0, facing +Z, +X = the figure's own LEFT. Built for a
- *   standard man (1.78 m to the crown) and scaled by the role's stature.
+ *   Metres; feet at y = 0, facing +Z, +X = the figure's own LEFT. Built for a standard man (1.78 m to the
+ *   crown) and scaled by the role's stature (STATURE).
  *
  * ── Two modes, one wardrobe ──────────────────────────────────────────────
- *   Every surface has a `live` colour (sRGB, the burning theatre in colour) and
- *   a `film` silver (sRGB grey, authored for an ORTHOCHROMATIC print: reds and
- *   lips go dark, blue goes pale, skin a little grey, the way 1920s stock saw
- *   them). Film materials carry no hue at all: A's film stock tints the print.
- *   Edit both in WARDROBE below.
+ *   Every surface has a `live` colour (sRGB, the burning theatre in colour) and a `film` silver tone (0..1,
+ *   authored for an ORTHOCHROMATIC print: reds and lips go dark, blues pale, skin a powdered grey, as 1920s
+ *   stock saw them). Film materials carry no hue at all: A's film stock tints the print. Edit WARDROBE and
+ *   LOOKS below.
  */
 
-export type Role = 'crooner' | 'barber' | 'midgley' | 'photographer' | 'millionaire' | 'friend' | 'lady' | 'sailor' | 'groom' | 'bride' | 'technician' | 'official';
-export const ROLES: Role[] = ['crooner', 'barber', 'midgley', 'photographer', 'millionaire', 'friend', 'lady', 'sailor', 'groom', 'bride', 'technician', 'official'];
 export type Mode = 'film' | 'live';
 export type V3 = [number, number, number];
+export const ROLES: Role[] = ['crooner', 'barber', 'midgley', 'photographer', 'millionaire', 'friend', 'lady', 'sailor', 'groom', 'bride', 'technician', 'official'];
 
-// ====================================================================== the rig (standard man, metres)
-/** joint offsets for a standard man 1.78 m tall (each relative to its parent joint) */
+// ====================================================================== the rig (standard man)
+/** chest-local and head-local constants the poser uses (see al-people-sculpt.ts J and FACE) */
 export const RIG = {
-  hips: 0.98,
-  spine: 0.12,
-  chest: 0.2,
-  neck: 0.2,
-  head: 0.085,
-  /** shoulder joint, chest-local, the LEFT one (+x); the right mirrors */
-  shoulder: [0.185, 0.165, -0.015] as V3,
-  upper: 0.3,
-  fore: 0.265,
-  /** hip joint, hips-local, the left one */
-  hip: [0.092, -0.045, 0] as V3,
-  thigh: 0.45,
-  shin: 0.445,
-  /** the face, head-local: the mouth's centre (its surface point), the eyes' centres (left), the brow */
-  mouth: [0, 0.046, 0.094] as V3,
-  eye: [0.033, 0.098, 0.079] as V3,
-  /** where a hat sits (head-local): the crown band's centre */
-  hatSeat: [0, 0.17, 0.0] as V3,
+  hips: J.hips,
+  spine: J.spine - J.hips,
+  chest: J.chest - J.spine,
+  neck: J.neck - J.chest,
+  head: J.head - J.neck,
+  /** the left shoulder, chest-local (x depends on girth: see shoulderX) */
+  shoulder: [J.shoulder[0], J.shoulder[1] - J.chest, J.shoulder[2]] as V3,
+  upper: J.upper,
+  fore: J.fore,
+  hip: [J.hip[0], J.hip[1] - J.hips, J.hip[2]] as V3,
+  thigh: J.thigh,
+  shin: J.shin,
+  /** the face (head-local): the mouth's front, the left eye's centre, where a hat sits */
+  mouth: [0, FACE.my, FACE.mz] as V3,
+  eye: FACE.eye,
+  hatSeat: [0, 0.172, -0.008] as V3,
   crown: 1.78,
 };
 
-/** stature (m to the crown) and build per role and variant */
+/** stature (m to the crown) per role and variant */
 export const STATURE: Record<Role, number[]> = {
   crooner: [1.78],
   barber: [1.7, 1.83, 1.68, 1.75],
   midgley: [1.8],
   photographer: [1.74, 1.7, 1.77],
-  millionaire: [1.8],
+  millionaire: [1.79],
   friend: [1.76],
   lady: [1.64],
   sailor: [1.75, 1.72, 1.8],
@@ -62,152 +68,448 @@ export const STATURE: Record<Role, number[]> = {
   technician: [1.76],
   official: [1.8],
 };
-/** girth multipliers (1 = slim standard); a stout barber, a portly millionaire */
-export const GIRTH: Record<Role, number[]> = {
-  crooner: [1],
-  barber: [1.0, 0.94, 1.22, 1.06],
-  midgley: [1.02],
-  photographer: [1.04, 1.0, 1.08],
-  millionaire: [1.24],
-  friend: [1.05],
-  lady: [0.9],
-  sailor: [1.04, 1.0, 1.08],
-  groom: [0.98],
-  bride: [0.88],
-  technician: [1.02],
-  official: [1.12],
-};
 
 // ====================================================================== the wardrobe (both modes)
-interface Surf {
-  live: number;
-  film: number;
-  rough: number;
-  metal?: number;
-  coat?: number;
-  sheen?: number;
-}
-const S = (live: number, film: number, rough: number, o: Partial<Surf> = {}): Surf => ({ live, film, rough, ...o });
-/** every surface the people wear: live colour, film silver (ortho), roughness, extras */
+const L = (live: number, film: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film, rough, medium, ...o });
+/** every surface the people wear: live colour (sRGB), film silver tone (0..1), roughness, medium */
 export const WARDROBE = {
-  skin: S(0xe8c2a4, 0xb4aca2, 0.52, { sheen: 0.2 }),
-  skinOld: S(0xdcb294, 0xa69e94, 0.56, { sheen: 0.15 }),
-  lips: S(0xb4555a, 0x5a5452, 0.4, { coat: 0.3 }),
-  cavity: S(0x2a0e0c, 0x0c0b0a, 0.9),
-  teeth: S(0xf4efe2, 0xe2ddd2, 0.3, { coat: 0.4 }),
-  sclera: S(0xf2eee6, 0xdcd8d0, 0.2, { coat: 0.8 }),
-  iris: S(0x3a4e6a, 0x8a8682, 0.2, { coat: 0.8 }),
-  lash: S(0x1a1410, 0x141210, 0.6),
-  hairBlack: S(0x15100c, 0x121110, 0.22, { coat: 0.9, sheen: 0.5 }),
-  hairBrown: S(0x4a3020, 0x2a2724, 0.35, { coat: 0.5, sheen: 0.4 }),
-  hairGrey: S(0x9a948a, 0x9a968e, 0.45, { sheen: 0.3 }),
-  hairFair: S(0xb08a50, 0x6e6a64, 0.4, { sheen: 0.4 }),
-  dinner: S(0x0d0d10, 0x101010, 0.62, { sheen: 0.4 }),
-  satin: S(0x08080a, 0x0c0c0c, 0.18, { coat: 0.6, sheen: 0.8 }),
-  shirt: S(0xf4f1ea, 0xe8e4dc, 0.48, { sheen: 0.2 }),
-  tie: S(0x0a0a0c, 0x0e0e0e, 0.3, { sheen: 0.6 }),
-  carnation: S(0xc81e2a, 0x3a3634, 0.7),
-  carnationWhite: S(0xf6f2ea, 0xe6e2da, 0.7),
-  straw: S(0xd9bf7a, 0xc0b8a4, 0.75),
-  band: S(0x1a1a20, 0x1a1918, 0.5, { sheen: 0.4 }),
-  megaphone: S(0xe9e2cf, 0xd0cabc, 0.5, { coat: 0.4 }),
-  megaBand: S(0x7a1a1a, 0x2e2a28, 0.5, { coat: 0.4 }),
-  brass: S(0xc89a48, 0x9a948a, 0.28, { metal: 1 }),
-  waistcoat: S(0x3e3a34, 0x4a4640, 0.7, { sheen: 0.3 }),
-  trousers: S(0x24221e, 0x2a2826, 0.72, { sheen: 0.3 }),
-  tweed: S(0x5e5040, 0x5a5650, 0.85),
-  overcoat: S(0x1e1c1a, 0x222120, 0.78, { sheen: 0.25 }),
-  fur: S(0x3a2c22, 0x2e2c2a, 0.95),
-  silk: S(0x0a0a0a, 0x0e0e0e, 0.15, { coat: 1 }),
-  serge: S(0x1c2433, 0x5a5c62, 0.8),
-  jersey: S(0x1e2638, 0x56585e, 0.9),
-  coatGown: S(0x6a6e78, 0x9a9890, 0.7, { sheen: 0.4 }),
-  lace: S(0xf2ede2, 0xe4e0d8, 0.6, { sheen: 0.5 }),
-  white: S(0xf4f2ee, 0xe8e6e2, 0.55),
-  labcoat: S(0xeeeee8, 0xdedcd6, 0.65),
-  suitGrey: S(0x4a4c52, 0x6a6a6a, 0.72, { sheen: 0.25 }),
-  shoe: S(0x0c0a08, 0x0e0d0c, 0.2, { coat: 1 }),
-  boot: S(0x1a1410, 0x161412, 0.4, { coat: 0.6 }),
-  feather: S(0xece6da, 0xdcd8d0, 0.8, { sheen: 0.6 }),
-  hatFelt: S(0x2a2420, 0x2a2826, 0.85, { sheen: 0.3 }),
-  wood: S(0x6a4428, 0x4a4642, 0.6),
-  black: S(0x0a0a0a, 0x0c0c0c, 0.5),
-  metal: S(0x9a9a9a, 0xb0b0b0, 0.3, { metal: 1 }),
-  stripeRed: S(0xb02a2a, 0x3c3836, 0.7, { sheen: 0.3 }),
-  stripeGreen: S(0x2a6a3a, 0x6a6862, 0.7, { sheen: 0.3 }),
-  stripeBlue: S(0x2a3e8a, 0x8a8a8a, 0.7, { sheen: 0.3 }),
-  stripeGold: S(0xc89a2a, 0x8e8a80, 0.7, { sheen: 0.3 }),
+  skin: L(0xe2b898, 0.7, 0.55, 'skin', { sheen: 0.25, cav: 0.35 }),
+  skinOld: L(0xd6a888, 0.64, 0.6, 'skin', { sheen: 0.2, cav: 0.4 }),
+  skinWoman: L(0xecc6aa, 0.76, 0.5, 'skin', { sheen: 0.3, cav: 0.3 }),
+  lips: L(0xa8484c, 0.34, 0.38, 'gloss', { coat: 0.3 }),
+  lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
+  inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
+  teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),
+  lash: L(0x1a120e, 0.06, 0.6, 'gloss'),
+  sclera: L(0xf0ebe2, 0.84, 0.2, 'gloss', { coat: 1 }),
+  iris: L(0x4a6688, 0.62, 0.2, 'gloss', { coat: 1 }),
+  irisBrown: L(0x4a3020, 0.18, 0.2, 'gloss', { coat: 1 }),
+  hairBlack: L(0x120e0b, 0.05, 0.22, 'hair', { coat: 1, sheen: 0.5 }),
+  hairBrown: L(0x3e2818, 0.12, 0.32, 'hair', { coat: 0.6, sheen: 0.4 }),
+  hairGrey: L(0x9a948a, 0.58, 0.42, 'hair', { coat: 0.3, sheen: 0.3 }),
+  hairFair: L(0xb89458, 0.42, 0.38, 'hair', { coat: 0.4, sheen: 0.4 }),
+  dinner: L(0x0c0c10, 0.07, 0.62, 'wool', { sheen: 0.45 }),
+  satin: L(0x060608, 0.05, 0.16, 'satin', { coat: 0.7, sheen: 0.8 }),
+  shirt: L(0xf4f1ea, 0.92, 0.48, 'poplin', { sheen: 0.2, cav: 0.4 }),
+  tieBlack: L(0x0a0a0c, 0.05, 0.26, 'satin', { coat: 0.4, sheen: 0.7 }),
+  tieDark: L(0x2a2438, 0.2, 0.4, 'satin', { sheen: 0.5 }),
+  tieStripe: L(0x7a2020, 0.18, 0.4, 'satin', { sheen: 0.5 }),
+  tieWhite: L(0xf2f0ea, 0.9, 0.3, 'satin', { sheen: 0.6 }),
+  studs: L(0x101010, 0.05, 0.12, 'patent', { coat: 1 }),
+  blazer: L(0xf2ece0, 0.9, 0.7, 'stripes', { sheen: 0.3 }),
+  flannel: L(0xece6da, 0.86, 0.75, 'wool', { sheen: 0.3 }),
+  waistcoat: L(0x3e3a34, 0.32, 0.7, 'tweed', { sheen: 0.25 }),
+  trousers: L(0x24221e, 0.16, 0.72, 'wool', { sheen: 0.3 }),
+  tweed: L(0x5e5040, 0.36, 0.85, 'tweed'),
+  overcoat: L(0x1c1a18, 0.1, 0.78, 'wool', { sheen: 0.3 }),
+  fur: L(0x3a2c22, 0.14, 0.95, 'fur'),
+  serge: L(0x1a2232, 0.42, 0.8, 'wool'),
+  jersey: L(0x1e2638, 0.46, 0.9, 'knit'),
+  coatGown: L(0x6a6e80, 0.68, 0.7, 'wool', { sheen: 0.4 }),
+  lace: L(0xf4efe4, 0.9, 0.62, 'lace', { sheen: 0.5 }),
+  labcoat: L(0xeeeee8, 0.88, 0.66, 'poplin', { cav: 0.45 }),
+  suitGrey: L(0x4a4c52, 0.42, 0.72, 'wool', { sheen: 0.25 }),
+  suitDark: L(0x26282e, 0.2, 0.7, 'wool', { sheen: 0.3 }),
+  patent: L(0x0c0a08, 0.04, 0.12, 'patent', { coat: 1 }),
+  boot: L(0x1a1410, 0.08, 0.38, 'patent', { coat: 0.6 }),
+  button: L(0x1a1410, 0.08, 0.2, 'patent', { coat: 0.8 }),
+  brassBtn: L(0xb08a40, 0.5, 0.3, 'patent', { metal: 1 }),
+  glove: L(0xf2eee6, 0.88, 0.6, 'skin', { sheen: 0.3 }),
+  // props
+  straw: L(0xd8be7c, 0.76, 0.75, 'wool'),
+  band: L(0x15151a, 0.06, 0.45, 'satin', { sheen: 0.5 }),
+  bandStripe: L(0x8a1c1c, 0.16, 0.45, 'satin', { sheen: 0.5 }),
+  silk: L(0x0a0a0a, 0.05, 0.14, 'satin', { coat: 1 }),
+  felt: L(0x2a2420, 0.16, 0.85, 'wool', { sheen: 0.3 }),
+  feltLight: L(0x7a6e60, 0.5, 0.85, 'wool', { sheen: 0.3 }),
+  feather: L(0xece6da, 0.88, 0.8, 'fur', { sheen: 0.6 }),
+  megaphone: L(0xe8e0cc, 0.84, 0.45, 'gloss', { coat: 0.5 }),
+  megaBand: L(0x7a1a1a, 0.2, 0.45, 'gloss', { coat: 0.5 }),
+  wood: L(0x6a4428, 0.3, 0.55, 'wool'),
+  metal: L(0x9a9a9a, 0.62, 0.3, 'gloss', { metal: 1 }),
+  carnation: L(0xc8202c, 0.22, 0.7, 'gloss'),
+  carnationWhite: L(0xf6f2ea, 0.92, 0.7, 'gloss'),
 };
 export type SurfName = keyof typeof WARDROBE;
 
-const _hex = (h: number) => new THREE.Color().setHex(h, THREE.SRGBColorSpace);
-
-/** a material for a surface in a mode (cached per mode+name+env) */
-export function surfMat(name: SurfName, mode: Mode, env?: THREE.Texture, map?: THREE.Texture | null, extra: THREE.MeshPhysicalMaterialParameters = {}) {
-  const s = WARDROBE[name];
-  const m = new THREE.MeshPhysicalMaterial({
-    color: _hex(mode === 'film' ? s.film : s.live),
-    roughness: s.rough,
-    metalness: s.metal ?? 0,
-    clearcoat: s.coat ?? 0,
-    clearcoatRoughness: 0.25,
-    sheen: s.sheen ?? 0,
-    sheenRoughness: 0.5,
-    sheenColor: _hex(mode === 'film' ? 0xffffff : s.live).lerp(new THREE.Color(1, 1, 1), 0.5),
-    ...extra,
-  });
-  if (map) m.map = map;
-  if (env) {
-    m.envMap = env;
-    m.envMapIntensity = 0.35;
+/** each role's region palette: body [skin, jacket, trim, shirt, tie, trousers, shoes, extra] and face details */
+interface Look {
+  body: SurfName[];
+  skin: SurfName;
+  lips: SurfName;
+  iris: SurfName;
+  hair: SurfName;
+  hands: SurfName;
+  hat: 'boater' | 'topHat' | 'bowler' | 'cap' | 'sailorCap' | 'ladyHat' | 'veil' | 'none';
+  carnation?: SurfName;
+  megaphone?: boolean;
+  prop?: 'flash' | 'hanky';
+  pleats?: number;
+}
+export function lookFor(role: Role, variant: number): Look {
+  const v = variant;
+  const base = (body: SurfName[], o: Partial<Look> = {}): Look => ({ body, skin: 'skin', lips: 'lips', iris: 'irisBrown', hair: 'hairBrown', hands: 'skin', hat: 'none', ...o });
+  switch (role) {
+    case 'crooner':
+      return base(['skin', 'dinner', 'satin', 'shirt', 'tieBlack', 'dinner', 'patent', 'satin'], { hair: 'hairBlack', hat: 'boater', carnation: 'carnationWhite', megaphone: true, pleats: 0.05 });
+    case 'barber': {
+      const hair: SurfName[] = ['hairBrown', 'hairBlack', 'hairGrey', 'hairFair'];
+      const blz = [
+        { live2: 0xb02a2a, film2: 0.2 },
+        { live2: 0x2a6a3a, film2: 0.36 },
+        { live2: 0x2a3e8a, film2: 0.52 },
+        { live2: 0xc89a2a, film2: 0.42 },
+      ][v % 4];
+      const lk = base(['skin', 'blazer', 'blazer', 'shirt', 'tieBlack', 'flannel', 'patent', 'button'], { hair: hair[v % 4], iris: v % 2 ? 'iris' : 'irisBrown', hat: 'boater' });
+      (lk as Look & { blazer?: typeof blz }).blazer = blz;
+      return lk;
+    }
+    case 'midgley':
+      return base(['skin', 'waistcoat', 'waistcoat', 'shirt', 'tieStripe', 'trousers', 'boot', 'waistcoat'], { hair: 'hairBrown', iris: 'iris' });
+    case 'photographer':
+      return base(['skin', 'tweed', 'tweed', 'shirt', 'tieDark', 'tweed', 'boot', 'button'], { hat: v === 1 ? 'bowler' : 'cap', prop: 'flash' });
+    case 'millionaire':
+      return base(['skinOld', 'overcoat', 'overcoat', 'shirt', 'tieWhite', 'dinner', 'patent', 'fur'], { skin: 'skinOld', hair: 'hairGrey', hat: 'topHat', hands: 'glove' });
+    case 'friend':
+      return base(['skin', 'overcoat', 'overcoat', 'shirt', 'tieBlack', 'dinner', 'patent', 'button'], { hat: 'bowler', prop: 'hanky', iris: 'iris' });
+    case 'lady':
+      return base(['skinWoman', 'coatGown', 'coatGown', 'lace', 'coatGown', 'coatGown', 'patent', 'fur'], { skin: 'skinWoman', lips: 'lipsWoman', hair: 'hairBrown', hat: 'ladyHat', hands: 'glove' });
+    case 'sailor':
+      return base(['skin', 'jersey', 'jersey', 'shirt', 'tieBlack', 'serge', 'boot', 'brassBtn'], { hat: 'sailorCap', iris: v === 1 ? 'iris' : 'irisBrown' });
+    case 'groom':
+      return base(['skin', 'suitDark', 'suitDark', 'shirt', 'tieDark', 'suitDark', 'patent', 'button'], { carnation: 'carnationWhite' });
+    case 'bride':
+      return base(['skinWoman', 'lace', 'lace', 'lace', 'lace', 'lace', 'patent', 'lace'], { skin: 'skinWoman', lips: 'lipsWoman', hair: 'hairFair', hat: 'veil', iris: 'iris' });
+    case 'technician':
+      return base(['skin', 'labcoat', 'labcoat', 'shirt', 'tieDark', 'suitGrey', 'boot', 'button'], { hat: 'cap' });
+    case 'official':
+      return base(['skinOld', 'suitDark', 'suitDark', 'shirt', 'tieDark', 'suitDark', 'patent', 'button'], { skin: 'skinOld', hair: 'hairGrey' });
   }
-  m.name = `al-people:${name}:${mode}`;
-  return m;
 }
 
-/** vertical stripes (the barbershop blazers), as a texture: ground / stripe in the mode's tones */
-function stripeTexture(a: SurfName, b: SurfName, mode: Mode, n = 18) {
+// ====================================================================== meshing: a worker pool, a page-wide cache
+interface Job {
+  role: Role | 'hand';
+  variant: number;
+  piece: string;
+  detail: Detail;
+  resolve: (d: GeoData) => void;
+  reject: (e: unknown) => void;
+}
+const queue: Job[] = [];
+const idle: Worker[] = [];
+let alive = 0;
+let nextId = 1;
+let workersBroken = false;
+const pending = new Map<number, Job>();
+let reapTimer: ReturnType<typeof setTimeout> | null = null;
+const poolSize = () => Math.max(2, Math.min(8, (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4) - 2));
+
+function spawn(): Worker | null {
+  if (workersBroken || typeof Worker === 'undefined') return null;
+  try {
+    const w = new Worker(new URL('./al-people-worker.ts', import.meta.url), { type: 'module' });
+    alive++;
+    w.onmessage = (e: MessageEvent<{ id: number; data?: GeoData; error?: string }>) => {
+      const jb = pending.get(e.data.id);
+      pending.delete(e.data.id);
+      if (jb) {
+        if (e.data.data) jb.resolve(e.data.data);
+        else jb.reject(new Error(e.data.error));
+      }
+      idle.push(w);
+      pump();
+    };
+    w.onerror = (e) => {
+      console.warn('[al-people] worker failed, meshing on the main thread', e.message);
+      workersBroken = true;
+      for (const [id, jb] of pending) {
+        pending.delete(id);
+        queue.unshift(jb);
+      }
+      pump();
+    };
+    return w;
+  } catch {
+    workersBroken = true;
+    return null;
+  }
+}
+async function runLocal(jb: Job) {
+  try {
+    if (jb.role === 'hand') {
+      const ay = await import('./ay-hand.ts');
+      const P = ay.restPose();
+      const g = ay.buildHandGeometry(P, ay.handField(P), { cell: Number(jb.piece) });
+      const attrs: GeoData['attrs'] = {};
+      for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'aAO']) attrs[k === 'aAO' ? 'ao' : k] = { array: g.getAttribute(k).array as Float32Array, itemSize: g.getAttribute(k).itemSize };
+      jb.resolve({ attrs, index: g.getIndex()!.array as Uint32Array, ms: 0 });
+    } else {
+      const { buildPiece } = await import('./al-people-sculpt.ts');
+      jb.resolve(buildPiece(jb.role, jb.variant, jb.piece, jb.detail));
+    }
+  } catch (e) {
+    jb.reject(e);
+  }
+}
+function pump() {
+  while (queue.length) {
+    if (workersBroken) {
+      void runLocal(queue.shift()!);
+      continue;
+    }
+    let w = idle.pop();
+    if (!w && alive < poolSize()) w = spawn() ?? undefined;
+    if (!w) {
+      if (workersBroken) continue;
+      break;
+    }
+    const jb = queue.shift()!;
+    const id = nextId++;
+    pending.set(id, jb);
+    w.postMessage({ id, role: jb.role, variant: jb.variant, piece: jb.piece, detail: jb.detail });
+  }
+  if (!queue.length && !pending.size) {
+    if (reapTimer) clearTimeout(reapTimer);
+    reapTimer = setTimeout(() => {
+      if (queue.length || pending.size) return;
+      for (const w of idle) w.terminate();
+      alive -= idle.length;
+      idle.length = 0;
+    }, 3000);
+  }
+}
+const COST: Record<string, number> = { body: 10, head: 9, arms: 5, hair: 6, hand: 4 };
+const cost = (piece: string) => COST[piece] ?? (piece.startsWith('mouth:') ? 3 : 1);
+function job(role: Role | 'hand', variant: number, piece: string, detail: Detail = 'crowd') {
+  return new Promise<GeoData>((resolve, reject) => {
+    queue.push({ role, variant, piece, detail, resolve, reject });
+    queue.sort((a, b) => cost(b.piece) - cost(a.piece));
+    queueMicrotask(pump);
+  });
+}
+function toGeometry(d: GeoData) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(d.attrs)) g.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize));
+  g.setIndex(new THREE.BufferAttribute(d.index, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+interface PageCache {
+  piece: Map<string, Promise<THREE.BufferGeometry>>;
+  hand?: Promise<THREE.BufferGeometry>;
+}
+const PAGE: PageCache = ((globalThis as unknown as { __alPeople2?: PageCache }).__alPeople2 ??= { piece: new Map() });
+/** one sculpted piece (meshed once per page; shared by every figure that uses it) */
+const HASH = sourceHash([srcSculpt, srcMesh, srcPieces]);
+/** the baked file for a piece (tools/people/bake.ts), or null when it isn't there */
+async function baked(name: string): Promise<GeoData | null> {
+  try {
+    const r = await fetch(`/${CACHE_DIR}/${HASH}/${name}`);
+    if (!r.ok || !(r.headers.get('content-type') ?? '').match(/octet|binary|bin/)) return null;
+    return decodeGeo(await r.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+function pieceGeometry(role: Role, variant: number, piece: string, detail: Detail) {
+  const pv = pieceVariant(role, variant, piece);
+  const key = `${role}|${pv}|${piece}|${detail}|${SCULPT_KEY}`;
+  let p = PAGE.piece.get(key);
+  if (!p) {
+    p = baked(cacheFile(role, pv, piece, detail)).then((d) => (d ? toGeometry(d) : job(role, pv, piece, detail).then(toGeometry)));
+    PAGE.piece.set(key, p);
+  }
+  return p;
+}
+/** every sculpted piece of a role's figure */
+export async function figureGeometry(role: Role, variant: number, detail: Detail = 'crowd') {
+  const t0 = performance.now();
+  const names = PIECES(specFor(role, variant));
+  const geos = await Promise.all(names.map((n) => pieceGeometry(role, variant, n, detail)));
+  const out: Record<string, THREE.BufferGeometry> = {};
+  names.forEach((n, i) => (out[n] = geos[i]));
+  const nv = geos.reduce((a, g) => a + g.getAttribute('position').count, 0);
+  console.warn(`[al-people] ${role}/${variant} (${detail}): ${names.length} pieces, ${nv} vertices, ready after ${(performance.now() - t0).toFixed(0)} ms`);
+  return out;
+}
+const HAND_CELL = 0.0016;
+export function handGeometry() {
+  if (!PAGE.hand) PAGE.hand = baked('hand.bin').then((d) => (d ? toGeometry(d) : job('hand', 0, String(HAND_CELL), 'crowd').then(toGeometry)));
+  return PAGE.hand;
+}
+/** start meshing these roles now (call early in setup; figures built later reuse the work) */
+export function preloadPeople(roles: [Role, number?, Detail?][]) {
+  void handGeometry();
+  for (const [r, v, d] of roles) void figureGeometry(r, v ?? 0, d ?? (r === 'crooner' ? 'hero' : 'crowd'));
+}
+
+// ====================================================================== hands (No. 02's anatomical hand, skinned)
+/** a hand shape: curls index..pinky 0 straight … 1 fist; thumb flex; finger fan; thumb across the palm */
+export interface HandShape {
+  curl: [number, number, number, number];
+  thumb: number;
+  spread: number;
+  thumbIn: number;
+}
+export const HAND_SHAPES = {
+  relaxed: { curl: [0.22, 0.28, 0.34, 0.4], thumb: 0.2, spread: 0.2, thumbIn: 0.15 },
+  open: { curl: [0.05, 0.06, 0.08, 0.1], thumb: 0.05, spread: 0.45, thumbIn: -0.1 },
+  flat: { curl: [0.02, 0.02, 0.03, 0.04], thumb: 0.05, spread: 0.12, thumbIn: -0.6 },
+  fist: { curl: [0.95, 0.97, 0.98, 1.0], thumb: 0.8, spread: 0.0, thumbIn: 0.9 },
+  grip: { curl: [0.78, 0.82, 0.85, 0.88], thumb: 0.55, spread: 0.0, thumbIn: 0.85 },
+  point: { curl: [0.0, 0.92, 0.96, 0.98], thumb: 0.6, spread: 0.0, thumbIn: 0.9 },
+  pinch: { curl: [0.5, 0.42, 0.5, 0.58], thumb: 0.45, spread: 0.05, thumbIn: 0.75 },
+  snap: { curl: [0.25, 0.42, 0.92, 0.95], thumb: 0.5, spread: 0.05, thumbIn: 0.95 },
+} satisfies Record<string, HandShape>;
+export type HandShapeName = keyof typeof HAND_SHAPES;
+
+function ayPose(h: HandShape): HandPose {
+  const base = restPose();
+  const fan = [0.1, 0.02, -0.06, -0.15];
+  base.fingers.forEach((f, i) => {
+    const c = h.curl[i];
+    f.yaw = fan[i] * (0.4 + h.spread * 1.2) * (1 - c * 0.6);
+    f.flex = [0.05 + c * 1.35, 0.08 + c * 1.6, 0.04 + c * 1.05];
+  });
+  const ti = h.thumbIn;
+  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45, roll: ti * 0.35, flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
+  return base;
+}
+
+export interface HandRig {
+  /** my hand frame: the wrist at the origin, fingers −Y, palm +Z, thumb +X (left) / −X (right) */
+  root: THREE.Object3D;
+  set(h: HandShape, wrist?: THREE.Quaternion): void;
+  /** a point on a hand bone (bone-local metres), world */
+  pt(bone: number, x: number, y: number, z: number, out?: THREE.Vector3): THREE.Vector3;
+  spheres(side: 'L' | 'R'): { c: THREE.Vector3; r: number; name: string }[];
+}
+const S_Z = new THREE.Matrix4().makeScale(1, 1, -1);
+/** after No. 09's buildHandRig: ay-hand's frame (fingers +X, back +Y, thumb −Z: a right hand) → ours */
+function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: 'L' | 'R'): HandRig {
+  const mirror = side === 'L';
+  const root = new THREE.Object3D();
+  const inner = new THREE.Group();
+  // No. 09's frame (fingers −Y, back +X on the left hand / −X on the right, thumb +Z) …
+  const M = new THREE.Matrix4();
+  if (mirror) M.makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1));
+  else M.makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1));
+  inner.quaternion.setFromRotationMatrix(M);
+  // … turned a quarter about Y to ours (palm +Z)
+  const turn = new THREE.Object3D();
+  turn.rotation.y = mirror ? Math.PI / 2 : -Math.PI / 2;
+  turn.add(inner);
+  root.add(turn);
+  const g = mirror ? mirrorGeoZ(geo) : geo;
+  const bones = Array.from({ length: NBONES }, () => {
+    const b = new THREE.Bone();
+    b.matrixAutoUpdate = false;
+    inner.add(b);
+    return b;
+  });
+  const fix = (m: THREE.Matrix4) => (mirror ? S_Z.clone().multiply(m).multiply(S_Z) : m.clone());
+  const bind = boneFrames(restPose());
+  bones.forEach((b, i) => b.matrix.copy(fix(bind[i])));
+  const mesh = new THREE.SkinnedMesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  inner.add(mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+  const C = new THREE.Quaternion().copy(turn.quaternion).multiply(inner.quaternion);
+  const tmp = new THREE.Vector3();
+  const rig: HandRig = {
+    root,
+    set(h, wrist) {
+      const F = boneFrames(ayPose(h));
+      bones.forEach((b, i) => {
+        b.matrix.copy(fix(F[i]));
+        b.matrixWorldNeedsUpdate = true;
+      });
+      // the forearm stub (bone 0) stays along the forearm whatever the wrist does
+      if (wrist) {
+        const Rq = C.clone().invert().multiply(wrist.clone().invert()).multiply(C);
+        bones[0].matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(Rq));
+      }
+    },
+    pt(b, x, y, z, out = new THREE.Vector3()) {
+      return out.set(x, y, mirror ? -z : z).applyMatrix4(bones[b].matrixWorld);
+    },
+    spheres(sd) {
+      const out: { c: THREE.Vector3; r: number; name: string }[] = [];
+      const ws = root.getWorldScale(tmp).x;
+      for (let d = 0; d < 5; d++) {
+        const D = ANATOMY.digits[d];
+        for (let k = 0; k < 3; k++) {
+          const b = boneOf(d, k);
+          for (const u of [0.3, 0.75]) out.push({ c: rig.pt(b, D.len[k] * u, 0, 0), r: D.r[k] * 0.85 * ws, name: `${sd}.${['index', 'middle', 'ring', 'pinky', 'thumb'][d]}.${k}` });
+        }
+      }
+      for (const [x, z] of [
+        [0.04, -0.01],
+        [0.065, 0.01],
+      ])
+        out.push({ c: rig.pt(1, x, 0, z), r: 0.016 * ws, name: `${sd}.palm` });
+      return out;
+    },
+  };
+  return rig;
+}
+function mirrorGeoZ(g0: THREE.BufferGeometry) {
+  const g = g0.clone();
+  for (const name of ['position', 'normal']) {
+    const a = g.getAttribute(name);
+    for (let i = 0; i < a.count; i++) a.setZ(i, -a.getZ(i));
+  }
+  const idx = g.getIndex()!;
+  for (let i = 0; i < idx.count; i += 3) {
+    const b = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, b);
+  }
+  g.computeBoundingSphere();
+  return g;
+}
+
+// ====================================================================== props (lathes; a few textures)
+function strawTexture() {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 8;
+  c.width = 64;
+  c.height = 512;
   const g = c.getContext('2d')!;
-  const col = (s: SurfName) => '#' + (mode === 'film' ? WARDROBE[s].film : WARDROBE[s].live).toString(16).padStart(6, '0');
-  g.fillStyle = col(a);
-  g.fillRect(0, 0, 256, 8);
-  g.fillStyle = col(b);
-  const w = 256 / n;
-  for (let i = 0; i < n; i++) g.fillRect(i * w, 0, w * 0.45, 8);
+  g.fillStyle = '#c8c0ac';
+  g.fillRect(0, 0, 64, 512);
+  // concentric plaits of straw: each band a herringbone of little diagonal strokes
+  for (let b = 0; b < 64; b++) {
+    const y = b * 8;
+    g.fillStyle = b % 2 ? '#d6cfbc' : '#bab29c';
+    g.fillRect(0, y, 64, 8);
+    g.strokeStyle = 'rgba(70,60,40,0.35)';
+    g.lineWidth = 1;
+    for (let x = 0; x < 64; x += 4) {
+      g.beginPath();
+      g.moveTo(x, y + (b % 2 ? 0 : 8));
+      g.lineTo(x + 4, y + 4);
+      g.lineTo(x, y + (b % 2 ? 8 : 0));
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(40,30,20,0.4)';
+    g.fillRect(0, y + 7, 64, 1);
+  }
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(12, 1);
   t.anisotropy = 8;
   return t;
 }
+let STRAW: THREE.Texture | null = null;
 
-// ====================================================================== geometry helpers
-/** a capsule hanging from a joint along −Y: radius r, length len (centre to centre), top at y = 0 */
-function capDown(r: number, len: number, r2 = r) {
-  if (Math.abs(r2 - r) < 1e-4) {
-    const g = new THREE.CapsuleGeometry(r, Math.max(1e-3, len), 6, 16);
-    g.translate(0, -len / 2, 0);
-    return g;
-  }
-  // a tapered capsule: a lathe of two circles joined by tangents
-  const pts: THREE.Vector2[] = [];
-  const N = 10;
-  for (let i = 0; i <= N; i++) {
-    const a = (Math.PI / 2) * (i / N);
-    pts.push(new THREE.Vector2(Math.sin(a) * r2, -len - Math.cos(a) * r2));
-  }
-  for (let i = 0; i <= N; i++) {
-    const a = Math.PI / 2 + (Math.PI / 2) * (i / N);
-    pts.push(new THREE.Vector2(Math.sin(a) * r, -Math.cos(a) * r));
-  }
-  return new THREE.LatheGeometry(pts, 18);
-}
+const W = (n: SurfName, mode: Mode, env?: THREE.Texture, extra: THREE.MeshPhysicalMaterialParameters = {}) => plainMaterial(WARDROBE[n], mode, env, extra);
 
-/** a lathe from (radius, y) pairs, squashed front-to-back by `depth` */
-function lathe(profile: [number, number][], depth = 1, seg = 28) {
+function latheGeo(profile: [number, number][], depth = 1, seg = 40) {
   const g = new THREE.LatheGeometry(
     profile.map(([r, y]) => new THREE.Vector2(Math.max(1e-4, r), y)),
     seg,
@@ -216,13 +518,6 @@ function lathe(profile: [number, number][], depth = 1, seg = 28) {
   g.computeVertexNormals();
   return g;
 }
-
-const ell = (rx: number, ry: number, rz: number, seg = 24) => {
-  const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
-  g.scale(rx, ry, rz);
-  return g;
-};
-
 function mesh(g: THREE.BufferGeometry, m: THREE.Material, at?: V3, rot?: V3) {
   const o = new THREE.Mesh(g, m);
   if (at) o.position.set(...at);
@@ -232,561 +527,283 @@ function mesh(g: THREE.BufferGeometry, m: THREE.Material, at?: V3, rot?: V3) {
   return o;
 }
 
-// ====================================================================== the parts
-export interface Finger {
-  /** the knuckle (MCP) and middle (PIP) joints; curl rotates both about local X */
-  base: THREE.Object3D;
-  mid: THREE.Object3D;
-  tip: THREE.Object3D;
-}
-export interface HandParts {
-  root: THREE.Object3D;
-  /** index, middle, ring, little, thumb */
-  fingers: Finger[];
-}
-export interface MouthMesh {
-  group: THREE.Object3D;
-  /** reshape: open 0..1, width ×, round 0..1, smile −1..1, teeth 0..1 */
-  set(open: number, w: number, round: number, smile: number, teeth: number): void;
-}
-export interface FigureParts {
-  root: THREE.Group;
-  body: THREE.Object3D;
-  hips: THREE.Object3D;
-  spine: THREE.Object3D;
-  chest: THREE.Object3D;
-  neck: THREE.Object3D;
-  head: THREE.Object3D;
-  shoulder: { L: THREE.Object3D; R: THREE.Object3D };
-  upper: { L: THREE.Object3D; R: THREE.Object3D };
-  fore: { L: THREE.Object3D; R: THREE.Object3D };
-  hand: { L: HandParts; R: HandParts };
-  thigh: { L: THREE.Object3D; R: THREE.Object3D };
-  shin: { L: THREE.Object3D; R: THREE.Object3D };
-  /** the skirt hides the legs (lady, bride): legs then don't walk */
-  skirt: boolean;
-  mouth: MouthMesh;
-  /** the lids, eye-local: rotation.x from LID.open (open) to LID.closed (shut) */
-  lids: THREE.Object3D[];
-  brows: THREE.Object3D[];
-  /** props (any may be missing): the hat (its origin = the seat, head-local when worn), the megaphone (origin = mouthpiece, +Z = out of the bell) */
-  hat?: THREE.Object3D;
-  /** the hat brim's front-left point, hat-local (where a hand tips it) */
-  hatGrip?: THREE.Vector3;
-  megaphone?: THREE.Object3D;
-  /** the megaphone's handle, megaphone-local (where the hand grips it) */
-  megaGrip?: THREE.Vector3;
-  /** a hand prop (photographer's flash pan, the friend's handkerchief …), parented to the right hand */
-  propR?: THREE.Object3D;
-  propL?: THREE.Object3D;
-  /** stature scale (1 = the standard man) and limb lengths (figure units, unscaled) */
-  k: number;
-  girth: number;
-  /** does this face have open eyes by default */
-  eyesOpen: boolean;
-}
-
-/** lid rotations (rad about the eye's X): open, closed */
-export const LID = { open: -1.25, closed: 1.45 };
-
-/** an articulated hand, fingers along −Y, palm facing +Z; the thumb on +X (left hand) or −X (right) */
-function buildHand(side: 'L' | 'R', mat: THREE.Material, glove = false): HandParts {
-  const sx = side === 'L' ? 1 : -1;
-  const root = new THREE.Object3D();
-  const palm = mesh(ell(0.042, 0.05, 0.016, 16), mat, [0, -0.045, 0]);
-  root.add(palm);
-  // wrist
-  root.add(mesh(capDown(glove ? 0.03 : 0.024, 0.04), mat, [0, 0.01, 0]));
-  const fingers: Finger[] = [];
-  const fx = [0.026, 0.009, -0.008, -0.024];
-  const fl = [0.044, 0.049, 0.046, 0.037];
-  const fr = [0.0088, 0.0092, 0.0086, 0.0076];
-  for (let i = 0; i < 4; i++) {
-    const base = new THREE.Object3D();
-    base.position.set(sx * fx[i], -0.088, 0.002);
-    const L1 = fl[i] * 0.55;
-    const L2 = fl[i] * 0.45;
-    base.add(mesh(capDown(fr[i], L1), mat));
-    const mid = new THREE.Object3D();
-    mid.position.set(0, -L1, 0);
-    mid.add(mesh(capDown(fr[i] * 0.92, L2), mat));
-    const tip = new THREE.Object3D();
-    tip.position.set(0, -L2 - fr[i], 0);
-    mid.add(tip);
-    base.add(mid);
-    root.add(base);
-    fingers.push({ base, mid, tip });
-  }
-  // the thumb: from the palm's root, outward and forward
-  const base = new THREE.Object3D();
-  base.position.set(sx * 0.03, -0.022, 0.012);
-  base.rotation.set(0.35, 0, sx * 0.62);
-  base.add(mesh(capDown(0.011, 0.03), mat));
-  const mid = new THREE.Object3D();
-  mid.position.set(0, -0.03, 0);
-  mid.add(mesh(capDown(0.0098, 0.026), mat));
-  const tip = new THREE.Object3D();
-  tip.position.set(0, -0.036, 0);
-  mid.add(tip);
-  base.add(mid);
-  root.add(base);
-  fingers.push({ base, mid, tip });
-  return { root, fingers };
-}
-
-/** the mouth: a dark cavity with teeth, ringed by lips; reshaped per frame (fixed topology) */
-function buildMouth(lipMat: THREE.Material, cavMat: THREE.Material, teethMat: THREE.Material, scale = 1): MouthMesh {
-  const N = 20;
-  const group = new THREE.Object3D();
-  const cav = new THREE.BufferGeometry();
-  const cavPos = new Float32Array((N + 1) * 3);
-  const cavIdx: number[] = [];
-  for (let i = 0; i < N; i++) cavIdx.push(N, i, (i + 1) % N);
-  cav.setAttribute('position', new THREE.BufferAttribute(cavPos, 3));
-  cav.setIndex(cavIdx);
-  const lip = new THREE.BufferGeometry();
-  const lipPos = new Float32Array(N * 2 * 3);
-  const lipIdx: number[] = [];
-  for (let i = 0; i < N; i++) {
-    const a = i;
-    const b = (i + 1) % N;
-    lipIdx.push(a, b, N + b, a, N + b, N + a);
-  }
-  lip.setAttribute('position', new THREE.BufferAttribute(lipPos, 3));
-  lip.setIndex(lipIdx);
-  const cavMesh = new THREE.Mesh(cav, cavMat);
-  const lipMesh = new THREE.Mesh(lip, lipMat);
-  const teeth = mesh(ell(0.017, 0.004, 0.006, 12), teethMat, [0, 0.003, -0.004]);
-  group.add(cavMesh, lipMesh, teeth);
-  group.scale.setScalar(scale);
-  const set = (open: number, w: number, round: number, smile: number, teethAmt: number) => {
-    const hw = 0.023 * w * (1 - round * 0.35);
-    const up = 0.002 + open * 0.006 + round * 0.004;
-    const dn = 0.002 + open * 0.016 + round * 0.004;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      const x = c * hw;
-      // corners lift with the smile; the upper lip's cupid's bow; the curve wraps round the face
-      const corner = Math.pow(Math.abs(c), 3) * smile * 0.006;
-      const y = (s > 0 ? s * up : s * dn) * (round > 0.5 ? 1 : 1 - 0.25 * Math.pow(Math.abs(c), 4)) + corner - (1 - Math.abs(c)) * smile * 0.002 * (s < 0 ? 1 : 0);
-      const z = -x * x * 9;
-      cavPos.set([x, y, z - 0.0008], i * 3);
-      // lips: the outer ring (thicker lower lip)
-      const th = s > 0 ? 0.0045 : 0.0065;
-      lipPos.set([x, y, z], i * 3);
-      lipPos.set([x * (1 + th / Math.max(hw, 0.01)), y + (s > 0 ? th : -th) * (0.4 + 0.6 * Math.abs(s)), z - 0.002 * c * c], (N + i) * 3);
-    }
-    cavPos.set([0, 0, -0.004], N * 3);
-    cav.attributes.position.needsUpdate = true;
-    lip.attributes.position.needsUpdate = true;
-    lip.computeVertexNormals();
-    cav.computeBoundingSphere();
-    lip.computeBoundingSphere();
-    teeth.visible = open > 0.12 && teethAmt > 0.2;
-    teeth.position.y = up * 0.4;
-    teeth.scale.set(w * (1 - round * 0.3), 1, 1);
-  };
-  set(0, 1, 0, 0, 0);
-  return { group, set };
-}
-
-// ====================================================================== costumes per role
-interface Costume {
-  skin: SurfName;
-  hair: SurfName;
-  hairStyle: 'slick' | 'side' | 'short' | 'bun' | 'none';
-  jacket: SurfName;
-  /** jacket texture: stripes (blazer) */
-  stripes?: [SurfName, SurfName];
-  sleeve?: SurfName;
-  /** bare forearms (rolled sleeves) */
-  rolled?: boolean;
-  shirt: SurfName;
-  tie: 'bow' | 'long' | 'none';
-  tieMat: SurfName;
-  lapels?: SurfName;
-  trousers: SurfName;
-  shoes: SurfName;
-  /** a skirt to the floor (and its material) */
-  skirt?: SurfName;
-  /** a coat to the knees */
-  longCoat?: SurfName;
-  hat?: 'boater' | 'topHat' | 'bowler' | 'cap' | 'sailorCap' | 'ladyHat' | 'veil' | 'none';
-  moustache?: 'handlebar' | 'walrus' | 'clipped' | 'none';
-  carnation?: SurfName;
-  megaphone?: boolean;
-  gloves?: SurfName;
-  eyesOpen: boolean;
-  waistcoat?: SurfName;
-  furCollar?: boolean;
-  prop?: 'flash' | 'hanky' | 'none';
-}
-
-export function costume(role: Role, variant: number): Costume {
-  const base: Costume = { skin: 'skin', hair: 'hairBrown', hairStyle: 'side', jacket: 'suitGrey', shirt: 'shirt', tie: 'long', tieMat: 'tie', trousers: 'trousers', shoes: 'shoe', eyesOpen: true, hat: 'none', moustache: 'none' };
-  switch (role) {
-    case 'crooner':
-      return { ...base, hair: 'hairBlack', hairStyle: 'slick', jacket: 'dinner', lapels: 'satin', tie: 'bow', carnation: 'carnationWhite', trousers: 'dinner', hat: 'boater', megaphone: true, eyesOpen: false };
-    case 'barber': {
-      const st: [SurfName, SurfName][] = [
-        ['white', 'stripeRed'],
-        ['white', 'stripeGreen'],
-        ['white', 'stripeBlue'],
-        ['white', 'stripeGold'],
-      ];
-      const ms: Costume['moustache'][] = ['handlebar', 'walrus', 'handlebar', 'clipped'];
-      const hr: SurfName[] = ['hairBrown', 'hairBlack', 'hairGrey', 'hairFair'];
-      return { ...base, hair: hr[variant % 4], hairStyle: 'side', jacket: 'white', stripes: st[variant % 4], tie: 'bow', tieMat: 'tie', trousers: 'white', hat: 'boater', moustache: ms[variant % 4], shoes: 'shoe' };
-    }
-    case 'midgley':
-      return { ...base, hair: 'hairBrown', hairStyle: 'side', jacket: 'waistcoat', waistcoat: 'waistcoat', sleeve: 'shirt', rolled: true, tie: 'long', tieMat: 'tie', trousers: 'trousers' };
-    case 'photographer':
-      return { ...base, hair: 'hairBrown', jacket: 'tweed', tie: 'long', trousers: 'tweed', hat: variant === 1 ? 'bowler' : 'cap', moustache: variant === 2 ? 'clipped' : 'none', prop: 'flash' };
-    case 'millionaire':
-      return { ...base, skin: 'skinOld', hair: 'hairGrey', jacket: 'overcoat', longCoat: 'overcoat', furCollar: true, tie: 'bow', tieMat: 'white', trousers: 'dinner', hat: 'topHat', moustache: 'walrus', gloves: 'white' };
-    case 'friend':
-      return { ...base, hair: 'hairBrown', jacket: 'overcoat', longCoat: 'overcoat', tie: 'bow', tieMat: 'tie', trousers: 'dinner', hat: 'bowler', moustache: 'clipped', prop: 'hanky' };
-    case 'lady':
-      return { ...base, hair: 'hairBrown', hairStyle: 'bun', jacket: 'coatGown', longCoat: 'coatGown', skirt: 'coatGown', tie: 'none', hat: 'ladyHat', gloves: 'white', furCollar: true };
-    case 'sailor':
-      return { ...base, hair: 'hairBrown', hairStyle: 'short', jacket: 'jersey', tie: 'none', trousers: 'serge', shoes: 'boot', hat: 'sailorCap', moustache: variant === 1 ? 'walrus' : 'none' };
-    case 'groom':
-      return { ...base, hair: 'hairBrown', hairStyle: 'side', jacket: 'suitGrey', tie: 'long', tieMat: 'tie', trousers: 'suitGrey', carnation: 'carnationWhite' };
-    case 'bride':
-      return { ...base, hair: 'hairFair', hairStyle: 'bun', jacket: 'lace', skirt: 'lace', tie: 'none', hat: 'veil' };
-    case 'technician':
-      return { ...base, hair: 'hairBrown', hairStyle: 'short', jacket: 'labcoat', longCoat: 'labcoat', tie: 'long', tieMat: 'tie', trousers: 'suitGrey', hat: 'cap' };
-    case 'official':
-      return { ...base, skin: 'skinOld', hair: 'hairGrey', hairStyle: 'side', jacket: 'suitGrey', tie: 'long', tieMat: 'tie', trousers: 'suitGrey' };
-  }
-}
-
-// ====================================================================== props
-/** the crooner's boater: flat crown, a stiff brim, a black band; origin at the seat */
-function boater(mode: Mode, env?: THREE.Texture) {
+/** the boater: a flat crown, a stiff brim, a ribbon band; origin at the seat */
+function boater(mode: Mode, env?: THREE.Texture, stripe = false) {
+  STRAW ??= strawTexture();
   const g = new THREE.Group();
-  const straw = surfMat('straw', mode, env);
-  const band = surfMat('band', mode, env);
-  g.add(mesh(lathe([[0.0, 0.07], [0.088, 0.07], [0.094, 0.066], [0.096, 0.0], [0.17, 0.0], [0.172, -0.006], [0.165, -0.008], [0.094, -0.004], [0.09, 0.06], [0.0, 0.062]], 0.86, 40), straw));
-  g.add(mesh(lathe([[0.0975, 0.0], [0.0985, 0.03], [0.0975, 0.031]], 0.86, 40), band));
+  const straw = W('straw', mode, env, { map: STRAW, color: mode === 'film' ? 0xffffff : 0xffe8b0 });
+  if (mode === 'film') straw.color.setScalar(0.95);
+  g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [0.168, 0.002], [0.171, -0.004], [0.165, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], 0.88, 48), straw));
+  g.add(mesh(latheGeo([[0.0938, 0.003], [0.095, 0.034], [0.0935, 0.035]], 0.88, 48), W(stripe ? 'bandStripe' : 'band', mode, env)));
   return g;
 }
 function topHat(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const silk = surfMat('silk', mode, env);
-  g.add(mesh(lathe([[0.0, 0.17], [0.092, 0.17], [0.096, 0.16], [0.088, 0.02], [0.092, 0.0], [0.145, 0.004], [0.152, 0.018], [0.155, 0.012], [0.14, -0.006], [0.088, -0.004], [0.084, 0.16], [0.0, 0.165]], 0.84, 40), silk));
-  g.add(mesh(lathe([[0.0935, 0.008], [0.093, 0.04], [0.092, 0.041]], 0.84, 40), surfMat('band', mode, env)));
+  g.add(mesh(latheGeo([[0.0, 0.17], [0.09, 0.17], [0.094, 0.162], [0.086, 0.02], [0.09, 0.0], [0.142, 0.006], [0.15, 0.02], [0.153, 0.014], [0.138, -0.006], [0.088, -0.004], [0.082, 0.16], [0.0, 0.165]], 0.84, 48), W('silk', mode, env)));
+  g.add(mesh(latheGeo([[0.0915, 0.008], [0.091, 0.04], [0.09, 0.041]], 0.84, 48), W('band', mode, env)));
   return g;
 }
 function bowler(mode: Mode, env?: THREE.Texture) {
-  const g = new THREE.Group();
-  const felt = surfMat('hatFelt', mode, env);
   const prof: [number, number][] = [];
-  for (let i = 0; i <= 10; i++) {
-    const a = (Math.PI / 2) * (i / 10);
-    prof.push([Math.sin(a) * 0.098, 0.005 + Math.cos(a) * 0.105]);
+  for (let i = 0; i <= 12; i++) {
+    const a = (Math.PI / 2) * (i / 12);
+    prof.push([Math.sin(a) * 0.096, 0.005 + Math.cos(a) * 0.103]);
   }
-  prof.push([0.13, 0.0], [0.138, 0.014], [0.132, -0.004], [0.096, -0.004], [0.0, 0.08]);
-  g.add(mesh(lathe(prof, 0.86, 36), felt));
+  prof.push([0.13, 0.0], [0.138, 0.014], [0.132, -0.004], [0.094, -0.004], [0.0, 0.08]);
+  const g = new THREE.Group();
+  g.add(mesh(latheGeo(prof, 0.86, 40), W('felt', mode, env)));
+  g.add(mesh(latheGeo([[0.0965, 0.004], [0.0965, 0.026], [0.095, 0.027]], 0.86, 40), W('band', mode, env)));
   return g;
 }
 function flatCap(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const tw = surfMat('tweed', mode, env);
-  const c = mesh(ell(0.108, 0.05, 0.115, 24), tw, [0, 0.01, 0.012]);
-  g.add(c);
-  const peak = mesh(ell(0.08, 0.008, 0.06, 16), tw, [0, -0.012, 0.1], [0.2, 0, 0]);
-  g.add(peak);
+  const tw = W('tweed', mode, env);
+  const c = new THREE.SphereGeometry(1, 32, 16);
+  c.scale(0.105, 0.048, 0.118);
+  g.add(mesh(c, tw, [0, 0.012, 0.016]));
+  const peak = new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  peak.scale(0.085, 0.012, 0.065);
+  g.add(mesh(peak, tw, [0, -0.012, 0.1], [0.12, 0, 0]));
   return g;
 }
 function sailorCap(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  g.add(mesh(lathe([[0.0, 0.05], [0.115, 0.055], [0.118, 0.045], [0.096, 0.0], [0.094, -0.01], [0.0, 0.0]], 0.9, 32), surfMat('serge', mode, env)));
-  g.add(mesh(ell(0.075, 0.006, 0.05, 16), surfMat('silk', mode, env), [0, -0.008, 0.098], [0.25, 0, 0]));
+  g.add(mesh(latheGeo([[0.0, 0.05], [0.112, 0.056], [0.116, 0.046], [0.094, 0.0], [0.092, -0.01], [0.0, 0.0]], 0.9, 40), W('serge', mode, env)));
+  const peak = new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  peak.scale(0.08, 0.01, 0.055);
+  g.add(mesh(peak, W('silk', mode, env), [0, -0.01, 0.094], [0.2, 0, 0]));
   return g;
 }
 function ladyHat(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const felt = surfMat('hatFelt', mode, env);
-  g.add(mesh(lathe([[0.0, 0.09], [0.08, 0.085], [0.095, 0.03], [0.24, 0.0], [0.25, -0.014], [0.235, -0.01], [0.095, 0.0], [0.0, 0.04]], 0.92, 48), felt));
-  // the plume
+  g.add(mesh(latheGeo([[0.0, 0.09], [0.08, 0.085], [0.095, 0.03], [0.24, 0.0], [0.25, -0.014], [0.235, -0.01], [0.095, 0.0], [0.0, 0.04]], 0.92, 56), W('feltLight', mode, env)));
+  g.add(mesh(latheGeo([[0.098, 0.004], [0.094, 0.035], [0.092, 0.036]], 0.92, 48), W('band', mode, env)));
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 0.07, -0.02), new THREE.Vector3(0.14, 0.13, -0.06), new THREE.Vector3(0.24, 0.12, -0.12), new THREE.Vector3(0.29, 0.05, -0.16)]);
-  g.add(mesh(new THREE.TubeGeometry(curve, 24, 0.022, 8), surfMat('feather', mode, env)));
+  g.add(mesh(new THREE.TubeGeometry(curve, 32, 0.022, 10), W('feather', mode, env)));
   return g;
 }
 function veil(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const m = surfMat('lace', mode, env, null, { transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-  g.add(mesh(lathe([[0.0, 0.02], [0.07, 0.015], [0.1, -0.05], [0.13, -0.2], [0.17, -0.42]], 0.8, 32).translate(0, 0, -0.03), m));
-  g.add(mesh(new THREE.TorusGeometry(0.085, 0.012, 8, 24).rotateX(Math.PI / 2), surfMat('feather', mode, env), [0, 0.01, 0]));
+  g.add(mesh(latheGeo([[0.0, 0.02], [0.07, 0.015], [0.1, -0.05], [0.13, -0.2], [0.17, -0.44]], 0.8, 40).translate(0, 0, -0.035), W('lace', mode, env, { transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })));
+  g.add(mesh(new THREE.TorusGeometry(0.084, 0.011, 10, 32).rotateX(Math.PI / 2), W('feather', mode, env), [0, 0.01, 0]));
   return g;
 }
-/** the cheerleader's megaphone: mouthpiece at the origin, +Z out of the bell; a handle on its side */
+/** the cheerleader's megaphone: mouthpiece at the origin, +Z out of the bell; a wooden handle underneath */
+export const MEGA = { length: 0.36, bell: 0.085, grip: new THREE.Vector3(0, -0.078, 0.13) };
 function megaphone(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const L = 0.36;
-  const shell = surfMat('megaphone', mode, env, null, { side: THREE.DoubleSide });
-  const prof: [number, number][] = [[0.021, 0.0], [0.024, 0.006], [0.028, 0.03]];
-  for (let i = 1; i <= 12; i++) {
-    const u = i / 12;
-    prof.push([0.028 + (0.085 - 0.028) * Math.pow(u, 1.15), 0.03 + (L - 0.03) * u]);
+  const L0 = MEGA.length;
+  const shell = W('megaphone', mode, env, { side: THREE.DoubleSide });
+  const prof: [number, number][] = [[0.019, -0.004], [0.022, 0.0], [0.024, 0.006], [0.027, 0.03]];
+  for (let i = 1; i <= 14; i++) {
+    const u = i / 14;
+    prof.push([0.027 + (MEGA.bell - 0.027) * Math.pow(u, 1.15), 0.03 + (L0 - 0.03) * u]);
   }
-  prof.push([0.091, L + 0.004], [0.089, L + 0.008]);
-  const geo = lathe(prof, 1, 36);
+  prof.push([MEGA.bell + 0.006, L0 + 0.004], [MEGA.bell + 0.004, L0 + 0.009], [MEGA.bell - 0.001, L0 + 0.006]);
+  const geo = latheGeo(prof, 1, 48);
   geo.rotateX(Math.PI / 2);
   g.add(mesh(geo, shell));
-  // a painted band near the bell
-  const band = lathe([[0.0755, L - 0.07], [0.0805, L - 0.03], [0.0802, L - 0.03], [0.0752, L - 0.07]], 1, 36);
-  band.rotateX(Math.PI / 2);
-  g.add(mesh(band, surfMat('megaBand', mode, env)));
-  // the handle (a wooden loop on the underside)
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.032, 0.07), new THREE.Vector3(0, -0.075, 0.1), new THREE.Vector3(0, -0.08, 0.15), new THREE.Vector3(0, -0.052, 0.19)]);
-  g.add(mesh(new THREE.TubeGeometry(curve, 16, 0.009, 8), surfMat('wood', mode, env)));
+  // a painted band near the bell and a thin one by the mouthpiece
+  for (const [a, b] of [
+    [L0 - 0.075, L0 - 0.035],
+    [0.05, 0.062],
+  ]) {
+    const ra = 0.027 + (MEGA.bell - 0.027) * Math.pow((a - 0.03) / (L0 - 0.03), 1.15) + 0.0012;
+    const rb = 0.027 + (MEGA.bell - 0.027) * Math.pow((b - 0.03) / (L0 - 0.03), 1.15) + 0.0012;
+    const band = latheGeo([[ra, a], [rb, b]], 1, 48);
+    band.rotateX(Math.PI / 2);
+    g.add(mesh(band, W('megaBand', mode, env, { side: THREE.DoubleSide })));
+  }
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.03, 0.07), new THREE.Vector3(0, -0.074, 0.095), new THREE.Vector3(0, -0.082, 0.15), new THREE.Vector3(0, -0.055, 0.19)]);
+  g.add(mesh(new THREE.TubeGeometry(curve, 20, 0.0095, 10), W('wood', mode, env)));
   return g;
 }
-/** the photographer's flash pan on its T-handle (origin = the grip) */
 function flashPan(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const met = surfMat('metal', mode, env);
-  g.add(mesh(capDown(0.009, 0.12), met, [0, 0.06, 0]).rotateX(Math.PI));
-  const tray = mesh(new THREE.BoxGeometry(0.2, 0.012, 0.06), met, [0, 0.13, 0.0]);
-  g.add(tray);
+  const met = W('metal', mode, env);
+  g.add(mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 10), met, [0, 0.06, 0]));
+  g.add(mesh(new THREE.BoxGeometry(0.22, 0.014, 0.06), met, [0, 0.145, 0.0]));
+  g.add(mesh(new THREE.BoxGeometry(0.21, 0.01, 0.05), W('band', mode, env), [0, 0.153, 0.0]));
   return g;
 }
 function hanky(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(0.16, 0.2, 6, 6);
+  const geo = new THREE.PlaneGeometry(0.16, 0.2, 8, 8);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 30 + p.getX(i) * 12) * 0.01);
   geo.computeVertexNormals();
   geo.translate(0, -0.1, 0);
-  g.add(mesh(geo, surfMat('white', mode, env, null, { side: THREE.DoubleSide })));
+  g.add(mesh(geo, W('shirt', mode, env, { side: THREE.DoubleSide })));
+  return g;
+}
+/** a carnation: a frilly ball of petals and a green-black calyx, pinned to the left lapel */
+function carnation(surf: SurfName, mode: Mode, env?: THREE.Texture) {
+  const g = new THREE.Group();
+  const m = W(surf, mode, env, { side: THREE.DoubleSide });
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.39996;
+    const r = 0.004 + 0.009 * Math.sqrt(i / 22);
+    const p = new THREE.CircleGeometry(0.0072, 7);
+    const pos = p.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k);
+      pos.setZ(k, 0.0015 * Math.sin(Math.atan2(y, x) * 7));
+    }
+    const pm = mesh(p, m, [Math.cos(a) * r, Math.sin(a) * r, 0.012 - r * 0.6], [Math.sin(a) * 0.8, -Math.cos(a) * 0.8, a]);
+    g.add(pm);
+  }
   return g;
 }
 
-// ====================================================================== build a figure
-export function buildFigure(role: Role, variant: number, mode: Mode, env?: THREE.Texture): FigureParts {
-  const C = costume(role, variant);
+// ====================================================================== the parts
+export interface FigureParts {
+  root: THREE.Group;
+  body: THREE.Object3D;
+  hips: THREE.Bone;
+  spine: THREE.Bone;
+  chest: THREE.Bone;
+  neck: THREE.Bone;
+  head: THREE.Bone;
+  shoulder: { L: THREE.Bone; R: THREE.Bone };
+  upper: { L: THREE.Bone; R: THREE.Bone };
+  fore: { L: THREE.Bone; R: THREE.Bone };
+  /** the hand holders (my hand frame: wrist at the origin, fingers −Y, palm +Z) and their rigs */
+  hand: { L: THREE.Object3D; R: THREE.Object3D };
+  handRig: { L: HandRig; R: HandRig };
+  thigh: { L: THREE.Bone; R: THREE.Bone };
+  shin: { L: THREE.Bone; R: THREE.Bone };
+  skirt: boolean;
+  /** show one replacement mouth */
+  mouths: Record<MouthName, THREE.Object3D>;
+  /** the lids (eye-local holders; rotation.x from LID.open to LID.closed); empty when the eyes are sculpted shut */
+  lids: THREE.Object3D[];
+  brows: THREE.Object3D[];
+  hat?: THREE.Object3D;
+  hatGrip?: THREE.Vector3;
+  megaphone?: THREE.Object3D;
+  megaGrip?: THREE.Vector3;
+  propR?: THREE.Object3D;
+  k: number;
+  girth: number;
+  eyesOpen: boolean;
+  spec: Spec;
+}
+/** lid rotations (rad about the eye's X): open, closed */
+export const LID = { open: -0.55, closed: 1.32 };
+
+function bone(name: string, at: V3, parent: THREE.Object3D) {
+  const b = new THREE.Bone();
+  b.name = name;
+  b.position.set(...at);
+  parent.add(b);
+  return b;
+}
+
+/** build a figure (awaits its meshing: once per role and variant per page) */
+export async function buildFigure(role: Role, variant: number, mode: Mode, env?: THREE.Texture, detail: Detail = role === 'crooner' ? 'hero' : 'crowd'): Promise<FigureParts> {
+  const spec = specFor(role, variant);
+  const look = lookFor(role, variant);
+  const [geo, handGeo] = await Promise.all([figureGeometry(role, variant, detail), handGeometry()]);
   const k = (STATURE[role][variant % STATURE[role].length] ?? 1.78) / RIG.crown;
-  const gi = GIRTH[role][variant % GIRTH[role].length] ?? 1;
-  const M = (n: SurfName) => surfMat(n, mode, env);
-  const skin = M(C.skin);
-  const jacketMap = C.stripes ? stripeTexture(C.stripes[0], C.stripes[1], mode) : null;
-  const jacket = jacketMap ? surfMat(C.jacket, mode, env, jacketMap, { color: 0xffffff }) : M(C.jacket);
-  const sleeveMat = C.sleeve ? M(C.sleeve) : jacket;
-  const handMat = C.gloves ? M(C.gloves) : skin;
+  const gi = spec.body.girth;
 
   const root = new THREE.Group();
   root.scale.setScalar(k);
   const body = new THREE.Object3D();
   root.add(body);
-  const hips = new THREE.Object3D();
-  hips.position.y = RIG.hips;
-  body.add(hips);
-  const spine = new THREE.Object3D();
-  spine.position.y = RIG.spine;
-  hips.add(spine);
-  const chest = new THREE.Object3D();
-  chest.position.y = RIG.chest;
-  spine.add(chest);
-  const neck = new THREE.Object3D();
-  neck.position.y = RIG.neck;
-  chest.add(neck);
-  const head = new THREE.Object3D();
-  head.position.y = RIG.head;
-  neck.add(head);
+  const hips = bone('hips', [0, J.hips, 0], body);
+  const spine = bone('spine', [0, J.spine - J.hips, 0], hips);
+  const chest = bone('chest', [0, J.chest - J.spine, 0], spine);
+  const neck = bone('neck', [0, J.neck - J.chest, 0], chest);
+  const head = bone('head', [0, J.head - J.neck, 0], neck);
+  const sx = shoulderX(gi);
+  const shoulder = { L: bone('shoulderL', [sx, J.shoulder[1] - J.chest, J.shoulder[2]], chest), R: bone('shoulderR', [-sx, J.shoulder[1] - J.chest, J.shoulder[2]], chest) };
+  const upper = { L: bone('upperL', [0, 0, 0], shoulder.L), R: bone('upperR', [0, 0, 0], shoulder.R) };
+  const fore = { L: bone('foreL', [0, -J.upper, 0], upper.L), R: bone('foreR', [0, -J.upper, 0], upper.R) };
+  const hx = J.hip[0] * gi;
+  const thigh = { L: bone('thighL', [hx, J.hip[1] - J.hips, 0], hips), R: bone('thighR', [-hx, J.hip[1] - J.hips, 0], hips) };
+  const shin = { L: bone('shinL', [0, -J.thigh, 0], thigh.L), R: bone('shinR', [0, -J.thigh, 0], thigh.R) };
+  const byName: Record<string, THREE.Bone> = { hips, spine, chest, neck, head, upperL: upper.L, foreL: fore.L, upperR: upper.R, foreR: fore.R, thighL: thigh.L, shinL: shin.L, thighR: thigh.R, shinR: shin.R };
+  const skelBones = BONES.map((n) => byName[n]);
 
-  // ---- torso: the pelvis (trousers + jacket hem) on the hips, the jacket on the spine
-  const W = gi;
-  const trousers = M(C.trousers);
-  hips.add(mesh(lathe([[0.0, -0.13], [0.15 * W, -0.12], [0.165 * W, -0.04], [0.155 * W, 0.06], [0.0, 0.08]], 0.66), trousers));
-  const jProf: [number, number][] = [
-    [0.0, -0.2],
-    [0.168 * W, -0.19],
-    [0.165 * W, -0.06],
-    [0.152 * W, 0.04],
-    [0.158 * W, 0.18],
-    [0.178 * W, 0.3],
-    [0.19 * W, 0.37],
-    [0.16 * W, 0.41],
-    [0.07, 0.43],
-    [0.0, 0.435],
-  ];
-  if (C.longCoat) jProf[0] = [0.0, -0.62], jProf.splice(1, 0, [0.24 * W, -0.62], [0.2 * W, -0.35]);
-  spine.add(mesh(lathe(jProf, 0.64), jacket));
-  // the shirt front, bow tie, lapels, carnation (on the chest's front surface)
-  const frontZ = (y: number) => 0.155 * W * 0.64 + (y > 0.2 ? -0.02 * (y - 0.2) / 0.2 : 0);
-  if (C.shirt && (C.lapels || C.tie !== 'none') && !C.longCoat) {
-    const v = new THREE.Shape();
-    v.moveTo(-0.06, 0.4);
-    v.lineTo(0.06, 0.4);
-    v.lineTo(0.012, 0.12);
-    v.lineTo(-0.012, 0.12);
-    v.closePath();
-    const sg = new THREE.ShapeGeometry(v, 4);
-    spine.add(mesh(sg, M(C.shirt), [0, -0.0, frontZ(0.3) + 0.004]));
-  }
-  if (C.lapels) {
-    for (const sx of [-1, 1]) {
-      const l = new THREE.Shape();
-      l.moveTo(sx * 0.06, 0.405);
-      l.lineTo(sx * 0.1, 0.33);
-      l.lineTo(sx * 0.06, 0.3);
-      l.lineTo(sx * 0.016, 0.12);
-      l.lineTo(sx * 0.008, 0.12);
-      l.closePath();
-      const lg = new THREE.ExtrudeGeometry(l, { depth: 0.004, bevelEnabled: false });
-      spine.add(mesh(lg, M(C.lapels), [0, 0, frontZ(0.3) + 0.003]));
-    }
-  }
-  if (C.waistcoat) {
-    spine.add(mesh(lathe([[0.0, -0.06], [0.158 * W, -0.06], [0.154 * W, 0.06], [0.16 * W, 0.2], [0.0, 0.21]], 0.66), M(C.waistcoat)));
-  }
-  if (C.tie === 'bow') {
-    const bt = M(C.tieMat);
-    const tieY = 0.405;
-    for (const sx of [-1, 1]) {
-      const wing = mesh(new THREE.ConeGeometry(0.018, 0.04, 12), bt, [sx * 0.02, tieY, frontZ(0.4) + 0.012], [0, 0, sx * -Math.PI / 2]);
-      wing.scale.set(1, 1, 0.6);
-      spine.add(wing);
-    }
-    spine.add(mesh(ell(0.008, 0.01, 0.008), bt, [0, tieY, frontZ(0.4) + 0.014]));
-  } else if (C.tie === 'long') {
-    spine.add(mesh(new THREE.BoxGeometry(0.035, 0.26, 0.006), M(C.tieMat), [0, 0.28, frontZ(0.28) + 0.006], [0.0, 0, 0]));
-  }
-  if (C.carnation) {
-    const cm = M(C.carnation);
-    const cg = new THREE.Group();
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      cg.add(mesh(ell(0.011, 0.011, 0.008, 10), cm, [Math.cos(a) * 0.009, Math.sin(a) * 0.009, 0.004]));
-    }
-    cg.add(mesh(ell(0.012, 0.012, 0.01, 12), cm, [0, 0, 0.008]));
-    cg.position.set(0.085, 0.32, frontZ(0.32) + 0.012);
-    spine.add(cg);
-  }
-  if (C.furCollar) {
-    spine.add(mesh(new THREE.TorusGeometry(0.13 * W, 0.035, 10, 28).rotateX(Math.PI / 2).scale(1, 1, 0.75), M('fur'), [0, 0.39, 0]));
-  }
-  if (C.skirt) {
-    hips.add(mesh(lathe([[0.0, 0.06], [0.15 * W, 0.06], [0.2 * W, -0.25], [0.3 * W, -0.7], [0.36 * W, -0.97], [0.0, -0.98]], 0.86, 36), M(C.skirt)));
-  }
+  // ---- materials
+  const blz = (look as Look & { blazer?: { live2: number; film2: number } }).blazer;
+  const bodyRegions: RegionLook[] = look.body.map((n, i) => (blz && (i === 1 || i === 2) ? { ...WARDROBE[n], ...blz } : WARDROBE[n]));
+  const bodyMat = peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0 });
+  const headMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], WARDROBE[look.skin]], mode, env });
+  const hairMat = peopleMaterial({ regions: [WARDROBE[look.hair]], mode, env, part: spec.face.part });
+  const lidMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE.lash], mode, env });
 
-  // ---- neck and head
-  neck.add(mesh(capDown(0.052, 0.07).translate(0, 0.09, 0), skin));
-  // the collar (stand collar on the neck's base)
-  neck.add(mesh(lathe([[0.058, -0.01], [0.06, 0.035], [0.058, 0.036]], 0.92, 24), M(C.shirt)));
-  const face = new THREE.Object3D();
-  head.add(face);
-  face.add(mesh(ell(0.08, 0.108, 0.096, 32), skin, [0, 0.1, 0.0]));
-  // jaw and chin
-  face.add(mesh(ell(0.064, 0.052, 0.075, 24), skin, [0, 0.045, 0.02]));
-  // nose
-  face.add(mesh(ell(0.013, 0.026, 0.016, 12), skin, [0, 0.082, 0.096], [-0.25, 0, 0]));
-  // ears
-  for (const sx of [-1, 1]) face.add(mesh(ell(0.01, 0.026, 0.018, 12), skin, [sx * 0.08, 0.09, -0.005]));
-  // cheeks (the crooner's smile lifts them)
-  for (const sx of [-1, 1]) face.add(mesh(ell(0.028, 0.022, 0.02, 14), skin, [sx * 0.04, 0.068, 0.08]));
-  // hair
-  const hair = M(C.hair);
-  if (C.hairStyle !== 'none') {
-    const cap = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, C.hairStyle === 'slick' ? 1.25 : 1.15);
-    cap.scale(0.086, 0.114, 0.101);
-    face.add(mesh(cap, hair, [0, 0.106, -0.008], [-0.22, 0, 0]));
-    if (C.hairStyle === 'bun') face.add(mesh(ell(0.05, 0.045, 0.04), hair, [0, 0.14, -0.09]));
-    if (C.hairStyle === 'slick') {
-      // the centre parting: a dark groove
-      face.add(mesh(new THREE.BoxGeometry(0.004, 0.003, 0.14), M('lash'), [0, 0.214, 0.0], [-0.12, 0, 0]));
-    }
+  // ---- the skinned body and arms
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(skelBones);
+  for (const name of ['body', 'arms']) {
+    const m = new THREE.SkinnedMesh(geo[name], bodyMat);
+    m.frustumCulled = false;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    root.add(m);
+    m.updateMatrixWorld(true);
+    m.bind(skeleton, m.matrixWorld);
   }
-  // eyes and lids
-  const lids: THREE.Object3D[] = [];
+  // ---- the head, its replacement mouths, the hair, brows, lids (rigid on the head bone)
+  const headG = new THREE.Object3D();
+  head.add(headG);
+  const rigid = (g: THREE.BufferGeometry, m: THREE.Material) => {
+    const o = new THREE.Mesh(g, m);
+    o.castShadow = true;
+    o.receiveShadow = true;
+    return o;
+  };
+  headG.add(rigid(geo.head, headMat));
+  const mouths = {} as Record<MouthName, THREE.Object3D>;
+  for (const mn of MOUTH_SHAPES) {
+    const o = rigid(geo[`mouth:${mn}`], headMat);
+    o.visible = mn === 'closed';
+    headG.add(o);
+    mouths[mn] = o;
+  }
+  if (geo.hair) headG.add(rigid(geo.hair, hairMat));
+  const browMat = peopleMaterial({ regions: [{ ...WARDROBE[look.hair], medium: 'fur', coat: 0, rough: 0.8, sheen: 0.2 }], mode, env });
   const brows: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Object3D();
-    eye.position.set(sx * RIG.eye[0], RIG.eye[1], RIG.eye[2]);
-    face.add(eye);
-    eye.add(mesh(ell(0.014, 0.012, 0.01, 14), M('sclera')));
-    eye.add(mesh(ell(0.0065, 0.0065, 0.003, 12), M('iris'), [0, 0, 0.0085]));
-    const lid = new THREE.Object3D();
-    const lg = new THREE.SphereGeometry(0.0158, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    lg.scale(1, 0.95, 0.85);
-    lid.add(mesh(lg, skin));
-    // the lash line along the lid's edge
-    lid.add(mesh(new THREE.TorusGeometry(0.0145, 0.0013, 6, 20, Math.PI).rotateX(Math.PI / 2).scale(1, 1, 0.85), M('lash')));
-    eye.add(lid);
-    lids.push(lid);
-    const brow = mesh(capDown(0.0035, 0.034).rotateZ(Math.PI / 2).translate(0.017, 0, 0), hair, [sx * 0.033 - 0.017, RIG.eye[1] + 0.024, RIG.eye[2] + 0.012]);
-    face.add(brow);
-    brows.push(brow);
+  for (const s of [1, -1]) {
+    const b = rigid(geo.brow, browMat);
+    b.position.set(s * FACE.brow[0], FACE.brow[1], FACE.brow[2]);
+    b.scale.x = s;
+    headG.add(b);
+    brows.push(b);
   }
-  // moustache
-  if (C.moustache && C.moustache !== 'none') {
-    const mm = M(C.hair);
-    const big = C.moustache === 'walrus' ? 1.3 : C.moustache === 'clipped' ? 0.6 : 1;
-    for (const sx of [-1, 1]) {
-      const pts = C.moustache === 'handlebar'
-        ? [new THREE.Vector3(0, 0.064, 0.1), new THREE.Vector3(sx * 0.02, 0.06, 0.098), new THREE.Vector3(sx * 0.04, 0.056, 0.086), new THREE.Vector3(sx * 0.052, 0.068, 0.072)]
-        : [new THREE.Vector3(0, 0.064, 0.1), new THREE.Vector3(sx * 0.018 * big, 0.06, 0.098), new THREE.Vector3(sx * 0.03 * big, 0.052, 0.09)];
-      face.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0065 * big, 8), mm));
+  const lids: THREE.Object3D[] = [];
+  if (geo.lid) {
+    for (const s of [1, -1]) {
+      const holder = new THREE.Object3D();
+      holder.position.set(s * FACE.eye[0], FACE.eye[1], FACE.eye[2] - 0.001);
+      const l = rigid(geo.lid, lidMat);
+      l.scale.x = s;
+      holder.add(l);
+      headG.add(holder);
+      lids.push(holder);
     }
   }
-  const mouth = buildMouth(M('lips'), M('cavity'), M('teeth'));
-  mouth.group.position.set(...RIG.mouth);
-  face.add(mouth.group);
 
-  // ---- arms (sleeve capsules), hands
-  const shoulder = { L: new THREE.Object3D(), R: new THREE.Object3D() };
-  const upper = { L: new THREE.Object3D(), R: new THREE.Object3D() };
-  const fore = { L: new THREE.Object3D(), R: new THREE.Object3D() };
-  const handP = { L: buildHand('L', handMat, !!C.gloves), R: buildHand('R', handMat, !!C.gloves) };
+  // ---- hands
+  const handMat = W(look.hands, mode, env);
+  const handObj = { L: new THREE.Object3D(), R: new THREE.Object3D() };
+  const handRig = { L: buildHandRig(handGeo, handMat, 'L'), R: buildHandRig(handGeo, handMat, 'R') };
   for (const s of ['L', 'R'] as const) {
-    const sx = s === 'L' ? 1 : -1;
-    shoulder[s].position.set(sx * RIG.shoulder[0] * (0.9 + 0.1 * W), RIG.shoulder[1], RIG.shoulder[2]);
-    chest.add(shoulder[s]);
-    shoulder[s].add(upper[s]);
-    upper[s].add(mesh(ell(0.06 * W, 0.055, 0.058 * W), jacket));
-    upper[s].add(mesh(capDown(0.05 * W, RIG.upper, 0.044 * W), sleeveMat));
-    fore[s].position.y = -RIG.upper;
-    upper[s].add(fore[s]);
-    if (C.rolled) {
-      fore[s].add(mesh(capDown(0.047 * W, 0.06, 0.046 * W), sleeveMat));
-      fore[s].add(mesh(capDown(0.036, RIG.fore - 0.02, 0.028), skin));
-    } else {
-      fore[s].add(mesh(capDown(0.044 * W, RIG.fore - 0.03, 0.038 * W), sleeveMat));
-      // the cuff
-      fore[s].add(mesh(capDown(0.034, 0.02).translate(0, -(RIG.fore - 0.035), 0), C.gloves ? handMat : M(C.shirt)));
-    }
-    handP[s].root.position.y = -RIG.fore;
-    fore[s].add(handP[s].root);
-  }
-  // ---- legs
-  const thigh = { L: new THREE.Object3D(), R: new THREE.Object3D() };
-  const shin = { L: new THREE.Object3D(), R: new THREE.Object3D() };
-  for (const s of ['L', 'R'] as const) {
-    const sx = s === 'L' ? 1 : -1;
-    thigh[s].position.set(sx * RIG.hip[0] * W, RIG.hip[1], RIG.hip[2]);
-    hips.add(thigh[s]);
-    shin[s].position.y = -RIG.thigh;
-    thigh[s].add(shin[s]);
-    if (!C.skirt) {
-      thigh[s].add(mesh(capDown(0.075 * W, RIG.thigh, 0.058 * W), trousers));
-      shin[s].add(mesh(capDown(0.056 * W, RIG.shin - 0.02, 0.05 * W), trousers));
-    }
-    // the shoe
-    const shoe = mesh(ell(0.048, 0.04, 0.13, 16), M(C.shoes), [0, -RIG.shin - 0.0, 0.05]);
-    shin[s].add(shoe);
+    handObj[s].position.y = -J.fore;
+    fore[s].add(handObj[s]);
+    handObj[s].add(handRig[s].root);
+    handRig[s].set(HAND_SHAPES.relaxed);
   }
 
   // ---- props
   let hat: THREE.Object3D | undefined;
   let hatGrip: THREE.Vector3 | undefined;
-  switch (C.hat) {
+  switch (look.hat) {
     case 'boater':
-      hat = boater(mode, env);
-      hatGrip = new THREE.Vector3(0.11, 0.0, 0.12);
+      hat = boater(mode, env, role === 'barber');
+      hatGrip = new THREE.Vector3(0.105, 0.0, 0.118);
       break;
     case 'topHat':
       hat = topHat(mode, env);
@@ -794,7 +811,7 @@ export function buildFigure(role: Role, variant: number, mode: Mode, env?: THREE
       break;
     case 'bowler':
       hat = bowler(mode, env);
-      hatGrip = new THREE.Vector3(0.0, 0.11, 0.0);
+      hatGrip = new THREE.Vector3(0.0, 0.108, 0.0);
       break;
     case 'cap':
       hat = flatCap(mode, env);
@@ -812,19 +829,52 @@ export function buildFigure(role: Role, variant: number, mode: Mode, env?: THREE
       hat = veil(mode, env);
       break;
   }
+  if (hat) {
+    hat.position.set(...RIG.hatSeat);
+    head.add(hat);
+  }
   let mega: THREE.Object3D | undefined;
-  let megaGrip: THREE.Vector3 | undefined;
-  if (C.megaphone) {
+  if (look.megaphone) {
     mega = megaphone(mode, env);
-    megaGrip = new THREE.Vector3(0, -0.078, 0.13);
+    handObj.R.add(mega);
   }
   let propR: THREE.Object3D | undefined;
-  if (C.prop === 'flash') propR = flashPan(mode, env);
-  if (C.prop === 'hanky') propR = hanky(mode, env);
-
-  root.traverse((o) => {
-    o.castShadow = true;
-    o.receiveShadow = true;
-  });
-  return { root, body, hips, spine, chest, neck, head, shoulder, upper, fore, hand: handP, thigh, shin, skirt: !!C.skirt, mouth, lids, brows, hat, hatGrip, megaphone: mega, megaGrip, propR, k, girth: gi, eyesOpen: C.eyesOpen };
+  if (look.prop === 'flash') propR = flashPan(mode, env);
+  if (look.prop === 'hanky') propR = hanky(mode, env);
+  if (propR) handObj.R.add(propR);
+  if (look.carnation) {
+    const c = carnation(look.carnation, mode, env);
+    c.position.set(0.098 * gi, J.shoulder[1] - 0.105 - J.chest, 0.118 * gi);
+    c.rotation.set(-0.25, 0.35, 0);
+    chest.add(c);
+  }
+  return {
+    root,
+    body,
+    hips,
+    spine,
+    chest,
+    neck,
+    head,
+    shoulder,
+    upper,
+    fore,
+    hand: handObj,
+    handRig,
+    thigh,
+    shin,
+    skirt: spec.body.skirt,
+    mouths,
+    lids,
+    brows,
+    hat,
+    hatGrip,
+    megaphone: mega,
+    megaGrip: mega ? MEGA.grip.clone() : undefined,
+    propR,
+    k,
+    girth: gi,
+    eyesOpen: !spec.face.eyesClosed,
+    spec,
+  };
 }
