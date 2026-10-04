@@ -60,6 +60,8 @@ const SLAM_A = 0.32;
 const SLAM_B = 0.68;
 /** S8: how hard the tips speed things up round them (CoreState.flare) */
 const SLAM_FLARE = 2.2;
+/** S8: the camera on "slam": a jolt (m) and a punch in (fraction of the distance), both decaying */
+const SLAM_KICK = { jolt: 0.01, punch: 0.06 };
 /** the manual lies open on the desk here (room x, m; s 0..1 from the board's face to the desk's front edge) */
 const MANUAL_AT = { x: 2.85, s: 0.52 };
 /** S3/S7: page regions the camera frames (u, v, w, h fractions of the page; regions may run off the page, which
@@ -264,10 +266,11 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, 16, 7, 30, asp);
       const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp, 0.16);
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
-      // the slam's kick: a short jolt on the camera
-      const j = kick(t, T.slam, 0.006, 5);
+      // the slam's kick: a short jolt on the camera and a punch in toward the core that springs back
+      const j = kick(t, T.slam, SLAM_KICK.jolt, 5);
       f.pos.x += j * Math.sin(t * 71);
       f.pos.y += j * Math.sin(t * 53 + 1.7);
+      f.pos.lerp(f.target, kick(t, T.slam, SLAM_KICK.punch, 6) * Math.min(1, (t - T.slam) * 30));
       return { f, ap: APERTURE.core };
     }
     case 'S3': {
