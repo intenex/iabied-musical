@@ -304,13 +304,21 @@ export class SheetArt {
       print(c, String(i + 1), { x: M, y: rowY[i] + 22, w: colX - M, h: rowH - 44 }, { id: `pc/build/sheet-n${i}`, ink, weight: 900, align: 'center' });
     }
     BUILD.sheet.attempts.forEach((s, i) => typeLine(c, s, colX + 40, rowY[i] + rowH * 0.64, 44, { seed: 23 + i, maxW: W - M - colX - 70 }));
-    // rules box: the rule pre-printed in red
-    const ry = 1330;
-    print(c, BUILD.sheet.rulesLabel, { x: M, y: ry, w: 400, h: 34 }, { id: 'pc/build/sheet-rodl', ink, tracking: 0.1 });
-    c.strokeStyle = PC.manualRed;
-    c.lineWidth = 4;
-    c.strokeRect(M, ry + 50, W - M * 2, 150);
-    print(c, SHARED.night.rule, { x: M + 30, y: ry + 74, w: W - M * 2 - 60, h: 104 }, { id: 'pc/build/sheet-rule', ink: PC.manualRed, weight: 900, align: 'center', tracking: 0.03 });
+    // a remarks box: printed rules, left blank (the rods' rule lives on the rod board, not on this sheet)
+    const ry = 1300;
+    print(c, BUILD.sheet.remarksLabel, { x: M, y: ry, w: 400, h: 34 }, { id: 'pc/build/sheet-rem', ink, tracking: 0.1 });
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.strokeRect(M, ry + 50, W - M * 2, 260);
+    c.lineWidth = 1.5;
+    c.globalAlpha = 0.5;
+    for (let y = ry + 50 + 65; y < ry + 50 + 260; y += 65) {
+      c.beginPath();
+      c.moveTo(M + 16, y);
+      c.lineTo(W - M - 16, y);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
     // a coffee ring and a fold line: it has been on the desk all night
     c.save();
     c.globalAlpha = 0.08;

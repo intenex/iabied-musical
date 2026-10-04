@@ -99,7 +99,12 @@ const CORE_RAISE_L = 0.08;
 const STALL_GLOW = 1.6;
 const STALL_FLARE = 0.3;
 /** the hall's supply sagging after the drop hits (the master level it settles to; it dips on every kick) */
-const LIGHTS_DROP = 0.25;
+const LIGHTS_DROP = 0.08;
+/** …and in the hall shot (D4) before the tubes fail one by one */
+const LIGHTS_HALL = 0.32;
+/** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
+const CORE_KEY = 26;
+const UP_KEY = 14;
 /** S7: the hall seen from its left end (the room's own 'hall' framing looks from the right, past the core) */
 const HALL_LEFT = { pos: [-7.2, 1.6, 3.3], target: [1.5, 1.85, 0.3] };
 /** shutter for the whips (S6, S7) and the drop's hit */
@@ -119,6 +124,7 @@ interface St {
   plateTex: THREE.CanvasTexture;
   page: THREE.Mesh;
   coreLight: THREE.PointLight;
+  upLight: THREE.PointLight;
   hand: OperatorHand;
   plates: Record<string, HTMLCanvasElement>;
   rodIn: number[];
@@ -256,23 +262,20 @@ const section: CinemaSection = {
     core.group.position.set(CORE_AT.x, CORE_AT.y, CORE_AT.z);
     core.group.scale.setScalar(CORE_AT.scale);
     ctx.group.add(core.group);
-    const coreLight = new THREE.PointLight(PC.heat, 0, 8, 1.6);
-    ctx.group.add(coreLight);
+    room.adopt(core.group);
+    // the core's own light on the room (its heat; white-hot in the drop) and an uplight from the open core onto the
+    // lid as it lifts and turns over
+    const coreLight = new THREE.PointLight(PC.heat, 0, 9, 1.4);
+    const upLight = new THREE.PointLight(PC.heatWhite, 0, 4, 1.6);
+    ctx.group.add(coreLight, upLight);
     // the operator's hand for the emergency stop
     const hand = await OperatorHand.create(cin);
     ctx.group.add(hand.group);
     // the split timer in its slot
     const timer = new SplitTimer(cin.envMap, room.materials);
     room.slots.timer.add(timer.group);
-    timer.group.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    hand.group.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = true;
-    });
+    room.adopt(timer.group);
+    room.adopt(hand.group, { shadows: true });
     // the test sheet, and the manual's fold-out plate lying loose on the desk
     const sheet = new SheetArt();
     const plate = new PlateArt();
@@ -295,8 +298,8 @@ const section: CinemaSection = {
     const m = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upSlope, deskN).normalize(), upSlope, deskN);
     page.quaternion.setFromRotationMatrix(m);
     page.rotateZ(PLATE_ON_DESK.rot);
-    page.receiveShadow = true;
     ctx.group.add(page);
+    room.adopt(page);
     // museum placards (HUD, on leader lines to the core)
     const plates: Record<string, HTMLCanvasElement> = {
       xenon: placard(BUILD.stall.xenon, { id: 'pc/build/pl-xenon', num: '1', w: 1100, h: 150 }),
@@ -324,7 +327,7 @@ const section: CinemaSection = {
       }
       rodOutT.set(r, lo);
     });
-    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, hand, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
+    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hand, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
   },
 
   prepare(ctx, t) {
@@ -392,7 +395,10 @@ const section: CinemaSection = {
       return dx < 1.0 ? POOL.near : dx < 2.4 ? POOL.mid : POOL.far;
     };
     const tubes = (i: number) => (t > D3 ? tubeFail(i) * pool(i) : pool(i));
-    const brown = t > T.drop ? (LIGHTS_DROP + (1 - LIGHTS_DROP) * Math.exp(-(t - T.drop) / 0.8)) * (1 - 0.45 * kickP) : 1;
+    // after the hit the supply browns out: the tubes sag (deepest while the core is the key, D1–D3), dipping on the
+    // kicks; in D4 what's left of them comes back up a little and then fails tube by tube
+    const sag = t > D3 ? LIGHTS_HALL : LIGHTS_DROP;
+    const brown = t > T.drop ? (sag + (1 - sag) * Math.exp(-(t - T.drop) / 0.5)) * (1 - 0.5 * kickP) : 1;
     const lights = t >= D5 ? 0 : (LIGHTS_NIGHT + (LIGHTS_ALARM - LIGHTS_NIGHT) * alarmOn) * brown;
     const dead = (i: number) => (t > D3 ? (tubeFail(i % ROOM.tubes.length) > 0.5 ? 1 : 0) : 1);
     const needles = (i: number) => {
@@ -477,10 +483,14 @@ const section: CinemaSection = {
     cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.2, 0.6));
     const hot = cs.whiteHot ?? 0;
     cl.color.set(PC.heat).lerp(new THREE.Color(PC.heatWhite), hot);
-    cl.intensity = t >= D5 ? 0 : (0.25 * Math.min(3, power) + 9 * hot) * (1 + 0.35 * kickP * hot);
+    // after the hit the core is the room's key light (the tubes have browned out): warm white, throbbing on the kicks
+    const fade = t >= D5 ? 0 : t > D3 ? 1 - 0.75 * seg(t, D3, D5) : 1;
+    cl.intensity = fade * (0.25 * Math.min(3, power) + CORE_KEY * hot) * (1 + 0.35 * kickP * hot);
+    const ul = st.upLight;
+    ul.position.copy(core.group.localToWorld(core.anchor('top').clone())).add(V(0, 0.12, 0.15));
+    ul.intensity = fade * UP_KEY * hot * seg(t, D1 - 0.3, D1 + 0.5) * (1 + 0.3 * kickP);
 
     timer.pose(t - T.stop);
-    timer.setEnv(lights * (t > D3 ? 0.5 : 1));
 
     // ---- camera
     const A = cin.aspect;

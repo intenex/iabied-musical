@@ -361,8 +361,8 @@ export const BUILD = {
     attempts: ['ATTEMPT 1 ........ CALLED OFF', 'ATTEMPT 2 ........ CALLED OFF', 'ATTEMPT 3 ........ CALLED OFF'],
     /** the red rubber stamp on "fourth" is SHARED.night.attempt; the line it lands on */
     attempt4: 'ATTEMPT 4 ........',
-    /** the rules box at the foot of the sheet (the rule itself is SHARED.night.rule) */
-    rulesLabel: 'BRAKE RODS',
+    /** the blank remarks box at the foot of the sheet (the rods' rule is on the rod board, SHARED.night.rule) */
+    remarksLabel: 'REMARKS',
   },
   /** S2 CORE ("The reactor's stalling."): the cutaway's placards (src: book: xenon, a by-product that swallows neutrons, piled at the TOP; the reaction ran hotter at the bottom; endnote 12) */
   stall: {
