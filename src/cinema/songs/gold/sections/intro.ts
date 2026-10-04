@@ -28,6 +28,8 @@ import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, d
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the establishing shot holds still until this time (s), then moves in to the opening book */
+const DESK_HOLD = 0.5;
 /** the cover swings open over [COVER.t0, COVER.t1] (s) */
 const COVER = { t0: 0.28, t1: 1.22 };
 /** page turns: TURN1 starts this long before "Whoever" (4.56), TURN2 this long before "whole" (14.28); durations (s) */
@@ -76,7 +78,8 @@ function cams(portrait: boolean) {
   // in 16:9 the broadside sits left of centre so the spoken slip can sit on the page margin to its right
   const off = (v: THREE.Vector3) => v.clone().add(new THREE.Vector3(portrait ? 0 : 3.6, 0, 0));
   return {
-    desk: { pos: view(P.deskTgt, portrait ? 120 : 92, 40, 8), tgt: P.deskTgt, fov: 32, ap: 0.08 },
+    // 9:16 can't hold the candle and the book side by side: it frames the closed book in the candle's pool
+    desk: portrait ? { pos: view(P.bookClosed, 74, 30, 4), tgt: P.bookClosed, fov: 40, ap: 0.05 } : { pos: view(P.deskTgt, 84, 24, 2), tgt: P.deskTgt, fov: 34, ap: 0.05 },
     cover: { pos: view(P.titleMid, portrait ? 66 : 50, 52, 6), tgt: P.titleMid, fov: 34, ap: 0.08 },
     title: { pos: view(P.titleMid, portrait ? 58 : 42, 64, 2), tgt: P.titleMid, fov: 36, ap: 0.05 },
     king: { pos: view(P.titleKing, portrait ? 22 : 16, 30, 6), tgt: P.titleKing, fov: 34, ap: 0.05 },
@@ -106,7 +109,8 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   const turn1 = T.whoever - TURN1.lead;
   const turn2 = T.whole - TURN2.lead;
   const v1 = ctx.clock.T(ctx.clock.sec('v1').bar);
-  if (ft < T.long) return lerpCam(C.desk, C.cover, seg(0, T.long));
+  // the establishing shot holds the candle and the closed book while the cover swings open, then moves in
+  if (ft < T.long) return lerpCam(C.desk, C.cover, seg(DESK_HOLD, T.long + 0.15));
   if (ft < T.king - 0.3) return lerpCam(C.cover, C.title, seg(T.long - 0.4, T.king - 0.3));
   // a hard cut to the spread after "promise" (a pull-back that fast would smear), so the leaf turns in the wide
   if (ft < T.promiseEnd + CUT1) return lerpCam(C.title, C.king, seg(T.king - 0.3, T.promise + 0.2));
@@ -202,7 +206,9 @@ const section: CinemaSection = {
     // camera targets (world)
     book.group.updateMatrixWorld(true);
     const R = (x: number, y: number, z = 0) => title.right.point(x, y, z);
-    P.deskTgt = new THREE.Vector3(-6, 2, 0);
+    // the establishing shot holds the candle in its brass chamberstick at the left of the closed book
+    P.deskTgt = new THREE.Vector3(-20, 11, 5);
+    P.bookClosed = new THREE.Vector3(10, 4, 1);
     P.titleMid = R(0, 0.5);
     P.titleKing = R(0, 11.0, 2.2);
     P.spread = new THREE.Vector3(0, 2.2, -0.5);
@@ -245,7 +251,7 @@ const section: CinemaSection = {
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
     // the first moments come out of the dark
-    ctx.cin.grade.exposure *= 0.55 + 0.45 * minJerk(clamp01(t / 0.6));
+    ctx.cin.grade.exposure *= 0.78 + 0.22 * minJerk(clamp01(t / 0.6));
   },
 
   // the turns are fast: a shorter shutter keeps the leaf from smearing
