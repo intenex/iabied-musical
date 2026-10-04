@@ -279,8 +279,14 @@ export const SONGS: Song[] = [
     claim: 'Superintelligence, then nanotech, then the Earth consumed, then the stars.',
     logline: 'The birds keep singing. The factories keep running. For a while.',
     hook: "The world doesn't end when you die, but it doesn't last much longer anyway.",
-    genre: 'Post-rock orchestral ballad', engines: ['GLOW', 'LATTICE'], minutes: 4.2,
-    claims: ['C9'], dependsOn: ['sable-mini'],
+    genre: 'Post-rock orchestral ballad', engines: ['GLOW', 'LATTICE'], minutes: 5.1,
+    claims: ['C9'], dependsOn: ['sable-mini'], video: 'world-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/the-world-doesnt-end-when-you-die-720p.mp4', portrait: '/films/the-world-doesnt-end-when-you-die-720x1280.mp4' },
+      score: 'world-3d',
+    },
     exits: [
       { label: 'Can this actually be stopped?', to: 'shut-it-down' },
       { label: 'Surely the people building it are preventing this.', to: 'lead-into-gold' },
