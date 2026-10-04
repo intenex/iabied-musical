@@ -32,6 +32,9 @@ const INK = '#ffffff';
 /** the steam puffs (kettle units × scale): life (s), start and growth radius, drift right and rise over the life */
 /** the gas flame's tongues: per side, from x0 to x1 (kettle units, out from the base's centre), height and flicker */
 export const FLAME = { n: 5, x0: 0.8, x1: 1.16, h: 0.17, hv: 0.08 };
+/** the steam's ceiling: the plate's inner frame line, this far below region A's top (page units; see drawPrint):
+ *  the steam may break over the running head (a catalogue cut's licence) but never out of the plate */
+const STEAM_CEIL = 0.046;
 export const STEAM = { life: 2.4, r0: 0.1, r1: 0.42, drift: 0.12, rise: 1.7, line: 0.0034 };
 
 const PAGE_FRAG = /* glsl */ `
@@ -413,6 +416,12 @@ export class Page {
           }
         }
     }
+    // ---- steam and the whistle stay inside the plate's frame (the billows thin out as they reach it)
+    const ruleY = STEAM_CEIL * u;
+    c.save();
+    c.beginPath();
+    c.rect(0, ruleY, W, H - ruleY);
+    c.clip();
     // ---- steam puffs: billows of engraved curls rising from the spout
     const [sx, sy] = this.A(o.spout.x, o.spout.y);
     for (let i = 0; i < o.puffs.length; i++) {
@@ -423,7 +432,8 @@ export class Page {
       const r = (STEAM.r0 + STEAM.r1 * Math.sqrt(k)) * s * u;
       const px = sx + (0.1 + STEAM.drift * k + 0.1 * Math.sin(seed)) * s * u;
       const py = sy - (0.12 + STEAM.rise * k) * s * u;
-      c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - k, 0.7) * (1 - o.hush);
+      const under = clamp01((py - r * 0.5 - ruleY) / (0.05 * u));
+      c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - k, 0.7) * (1 - o.hush) * under;
       billow(c, px, py, r, seed, Math.max(2.4, u * STEAM.line));
     }
     c.globalAlpha = 1;
@@ -454,6 +464,7 @@ export class Page {
       }
       c.globalAlpha = 1;
     }
+    c.restore();
     this.animTex.needsUpdate = true;
   }
 }
