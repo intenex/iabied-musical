@@ -185,6 +185,11 @@ export const CORE_DEFAULT: CoreState = {
 const CASE_LIGHT = 3.2;
 /** the heat map's level for a given reaction (1 = running normally shows a dull ember red) */
 const HEAT_SHOWN = 0.62;
+/** white-hot (the drop): the heat the white front carries (above the usual 4: only the joints and grooves darken
+ *  against the faces, so the blocks keep their form; brightness and colour stay as at 4) */
+const HEAT_WHITE = 5.6;
+/** …and how bright the joints and grooves stay against the faces there (× their glow) */
+const HEAT_SEAM = 0.15;
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
 const WATER_BRAKE = 0.42;
 /** how hard an inserted absorber swallows sparks next to it (0..1) */
@@ -428,7 +433,9 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         {
-          float hh = texture2D(uHeat, clamp(vHeatUV, 0.0, 1.0)).r * 4.0;
+          // the heat (0..4; white-hot regions carry headroom above 4 that only darkens the joints, below)
+          float hhRaw = texture2D(uHeat, clamp(vHeatUV, 0.0, 1.0)).r;
+          float hh = min(hhRaw, 4.0);
           // the cut face shows a little; grooves and block joints (faces not looking out) glow more
           vec3 on = normalize(vObjN);
           // the cut face shows a little; the grooves (and the joints between blocks, top and bottom) more; the
@@ -437,9 +444,11 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           float hf = smoothstep(1.8, 3.6, hh);
           // white-hot: the joints and grooves stay a shade darker than the face, so the blocks keep their form
           float hw = smoothstep(3.4, 5.0, hh);
+          // above 4 (only ever white-hot, the drop) the joints and grooves go dark against the faces: seams
+          float seam = mix(1.0, ${HEAT_SEAM.toFixed(3)}, smoothstep(4.0, ${HEAT_WHITE.toFixed(2)}, hhRaw));
           // the reaction pooled low (bias < 0): the face itself shows a dim ember glow where it's pooled
           float ember = uEmber * smoothstep(0.05, 0.6, hh);
-          float w = abs(on.z) > 0.9 ? 0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw : abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw);
+          float w = abs(on.z) > 0.9 ? 0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw : (abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw)) * seam;
           // ember red → orange → amber; white only when it's really running away (above ~3.5)
           vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.3, 0.07), c3 = vec3(1.0, 0.6, 0.18), c4 = vec3(1.0, 0.95, 0.82);
           vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.2 ? mix(c2, c3, (hh - 2.0) / 1.2) : mix(c3, c4, clamp((hh - 3.2) / 1.3, 0.0, 1.0));
@@ -753,7 +762,9 @@ export class PcCore {
   /** the glass case */
   readonly glassCase = new THREE.Group();
   private heat: THREE.DataTexture;
-  private heatData: Uint8Array;
+  /** the shown heat per texel (CPU copy, 0..4, up to HEAT_WHITE where white-hot) and its half-float texture data */
+  private heatHH: Float32Array;
+  private heatData: Uint16Array;
   private glowU = { uGlow: { value: 1 }, uEmber: { value: 0 } };
   private sparks = new SparkSprites(SPARKS_N);
   private rodMeshes: { abs: THREE.Mesh; tip: THREE.Mesh; cup: THREE.Mesh; hanger: THREE.Mesh }[] = [];
@@ -825,8 +836,9 @@ export class PcCore {
   /** the model's own frame inside group (raised by the stand) */
   readonly lift = new THREE.Group();
   private constructor(readonly stand: number) {
-    this.heatData = new Uint8Array(HEAT_W * HEAT_H * 4);
-    this.heat = new THREE.DataTexture(this.heatData, HEAT_W, HEAT_H, THREE.RGBAFormat);
+    this.heatHH = new Float32Array(HEAT_W * HEAT_H);
+    this.heatData = new Uint16Array(HEAT_W * HEAT_H);
+    this.heat = new THREE.DataTexture(this.heatData, HEAT_W, HEAT_H, THREE.RedFormat, THREE.HalfFloatType);
     this.heat.magFilter = THREE.LinearFilter;
     this.heat.minFilter = THREE.LinearFilter;
     this.heat.needsUpdate = true;
@@ -1424,7 +1436,7 @@ export class PcCore {
     let top = 0, all = 0, nt = 0, na = 0;
     for (let j = 0; j < HEAT_H; j++)
       for (let i = 0; i < HEAT_W; i += 2) {
-        const hh = (this.heatData[(j * HEAT_W + i) * 4] / 255) * 4;
+        const hh = Math.min(4, this.heatHH[j * HEAT_W + i]);
         all += hh;
         na++;
         if (j >= HEAT_H * 0.75) {
@@ -1474,14 +1486,23 @@ export class PcCore {
     const lowBoost = 1 + 1.6 * clamp01(-s.bias) * clamp01(1 - s.power);
     this.glowU.uGlow.value = gl;
     this.glowU.uEmber.value = clamp01(-s.bias);
+    // white-hot (the drop): the front carries heat above the usual cap of 4, which only darkens the block joints and
+    // grooves against the faces (heatPatch's hw), so the white core keeps its blocks; colour and brightness stay capped
+    const wh = clamp01(s.whiteHot);
     for (let j = 0; j < HEAT_H; j++) {
       const v = (j + 0.5) / HEAT_H;
+      const front = wh > 0 ? HEAT_WHITE * 63.75 * smoothstep(wh * 1.15, wh * 1.15 - 0.15, v) : 0;
       for (let i = 0; i < HEAT_W; i++) {
         const x = -R + ((i + 0.5) / HEAT_W) * 2 * R;
         const a = this.reaction(x, v);
-        const o = (j * HEAT_W + i) * 4;
-        // shown heat: a little below 1 at normal running (a dull red-orange), white from ~3
-        this.heatData[o] = Math.min(255, Math.round(a * HEAT_SHOWN * lowBoost * 64));
+        const o = j * HEAT_W + i;
+        // shown heat: a little below 1 at normal running (a dull red-orange), white from ~3 (in 1/63.75 steps, as an
+        // 8-bit map up to 4 always was)
+        // (the headroom only where the map was already at its cap, so nothing gets brighter than it was)
+        const b = Math.round(a * HEAT_SHOWN * lowBoost * 64);
+        const q = b < 255 || wh <= 0 ? Math.min(255, b) : Math.min(HEAT_WHITE * 63.75, Math.max(b, front));
+        this.heatHH[o] = q / 63.75;
+        this.heatData[o] = THREE.DataUtils.toHalfFloat(q / 63.75);
       }
     }
     this.heat.needsUpdate = true;
