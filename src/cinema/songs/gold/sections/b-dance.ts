@@ -43,7 +43,7 @@ export const WOOD = {
   spacing: 2.75,
 };
 /** the brother's notebook on the left page (centre, size); its cover opens to the left */
-export const NOTEBOOK = { x: 3.0, y: -3.4, w: 8.2, h: 10.4 };
+export const NOTEBOOK = { x: 3.0, y: -0.6, w: 8.2, h: 10.4 };
 
 const K = INKC.black;
 const B = (pts: P[]) => {
@@ -331,7 +331,7 @@ export interface Dance {
   protons?: GdProtons;
 }
 /** death2's left page: the chapter head and its text, then the dial and the slip (page cm) */
-export const DANCE2_LEFT = { dial: [-1.6, -3.4] as P, protons: [6.6, -4.4] as P };
+export const DANCE2_LEFT = { dial: [-1.8, 3.4] as P, protons: [6.6, 2.4] as P };
 
 /** build the spread `name` in this book: the woodcut, Death, the procession; the left page for death1 (notebook) */
 export async function buildDance(book: GdBook, name: string, o: { walkers: WalkerSpec[]; night?: boolean; notebook?: boolean; start?: number; spacing?: number }) {
@@ -388,14 +388,16 @@ export const STEP_DUR = 0.65;
 /** Death's dance (steps per beat) and his beckon with the hourglass on each "Death" */
 export const DANCE_STEP_BEATS = 2;
 export const BECKON = { armN: 1.55, head: -0.18 };
+/** how long he takes to raise the hourglass (slow enough not to smear under the shutter) */
+export const BECKON_DUR = 0.6;
 
 /** death1's schedule for the dance spread (used by death1, and by ch1 for the turn into it) */
 export function scheduleDeath1(d: Dance, T: DeathTimes, beat: number) {
   for (const td of [T.death1, T.death2, T.death3]) d.proc.step(td - STEP_LEAD, STEP_DUR);
-  d.death.dance(T.there1 - 0.5, T.death3End + 1.0, { step: beat * DANCE_STEP_BEATS, amp: 0.8 });
+  d.death.dance(T.there1 - 0.5, T.there3 - 0.2, { step: beat * DANCE_STEP_BEATS, amp: 0.8 });
   for (const td of [T.death1, T.death2, T.death3]) {
-    d.death.pose(td - 0.25, BECKON, 0.35);
-    d.death.pose(td + 0.9, { armN: 0.3, head: 0 }, 0.5);
+    d.death.pose(td - 0.45, BECKON, BECKON_DUR);
+    d.death.pose(td + 0.9, { armN: 0.3, head: 0 }, 0.6);
   }
 }
 
@@ -435,10 +437,10 @@ export function scheduleDeath2(d: Dance, T: DeathTimes, beat: number) {
   d.proc.step(T.death2 - STEP_LEAD, STEP_DUR);
   d.proc.march(T.there3 - 0.3, T.death3 - 0.2, 0.6);
   d.proc.step(T.death3 - STEP_LEAD, STEP_DUR);
-  d.death.dance(T.there1 - 0.5, T.death3End + 1.2, { step: beat * DANCE_STEP_BEATS, amp: 0.85 });
+  d.death.dance(T.there1 - 0.5, T.there3 - 0.2, { step: beat * DANCE_STEP_BEATS, amp: 0.85 });
   for (const td of [T.death1, T.death2, T.death3]) {
-    d.death.pose(td - 0.25, BECKON, 0.35);
-    d.death.pose(td + 0.9, { armN: 0.3, head: 0 }, 0.5);
+    d.death.pose(td - 0.45, BECKON, BECKON_DUR);
+    d.death.pose(td + 0.9, { armN: 0.3, head: 0 }, 0.6);
   }
   // the dial already at SO CLOSE, a hair further as she sings "hope"; the slip stays at 82
   d.dial?.set(-1e9, 4.0);

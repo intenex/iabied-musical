@@ -197,7 +197,7 @@ const section: CinemaSection = {
     if (t < st.T.go + 0.6) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
     if (t < st.turn1 + TURN_D) return { ...BOOK, place: P ? 0.12 : 'high' };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
-    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.36, width: P ? undefined : 0.6 };
+    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
     return { ...BOOK, place: P ? 0.1 : 'high' };
   },
 };

@@ -38,8 +38,8 @@ const N1_A = { x: -0.4, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const N1_B = { x: -5.6, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
 const N1_C = { x: 1.0, y: -2.6, w: 22, wP: 14, tilt: 0.42, lift: 1.2 };
 /** N2: the dial and the slip on the left page */
-const N2 = { x: (DANCE2_LEFT.dial[0] + DANCE2_LEFT.protons[0]) / 2 - 0.6, y: DANCE2_LEFT.dial[1] - 0.4, w: 27, wP: 14.5, tilt: 0.4 };
-const N2P = { x: DANCE2_LEFT.dial[0] + 1.6, y: DANCE2_LEFT.dial[1] - 2.0 };
+const N2 = { x: (DANCE2_LEFT.dial[0] + DANCE2_LEFT.protons[0]) / 2 - 0.6, y: DANCE2_LEFT.dial[1] - 1.2, w: 27, wP: 17.5, tilt: 0.4 };
+const N2P = { x: 2.2, y: DANCE2_LEFT.dial[1] - 3.0 };
 /** N3: Death at the grave */
 const N3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
 const N3_B = { x: 5.6, y: -0.6, w: 13.5, wP: 10, tilt: 0.42 };
@@ -48,7 +48,7 @@ const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
 const EXPOSURE = 1.04;
-const EXPOSURE_LEFT = 0.72;
+const EXPOSURE_LEFT = 0.8;
 
 interface St {
   T: DeathTimes;
@@ -120,7 +120,7 @@ const section: CinemaSection = {
   },
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
-    return st && t < st.turn + TURN_DUR + 0.9 ? 0.25 : 0.5;
+    return st && (t < st.turn + TURN_DUR + 0.9 || t > st.n3) ? 0.25 : 0.5;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -129,7 +129,7 @@ const section: CinemaSection = {
     // over the night sky; over the facing page's chapter text by the dial (its names are at its top: lyric low
     // under it); beside Death's skull at the end
     if (t >= st.n3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
-    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.12 : 'high' };
+    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.86 : 'low' };
     return { ...BOOK, place: P ? 0.16 : 'high' };
   },
 };

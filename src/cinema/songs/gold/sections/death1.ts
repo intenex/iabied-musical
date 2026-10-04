@@ -48,7 +48,7 @@ const FOV = 24;
 const APERTURE = 0.035;
 /** exposure: the woodcut, and the notebook on the brighter left page (nearer the candle) */
 const EXPOSURE = 1.0;
-const EXPOSURE_LEFT = 0.86;
+const EXPOSURE_LEFT = 0.78;
 
 interface St {
   T: DeathTimes;
@@ -78,7 +78,7 @@ const section: CinemaSection = {
     // the brother's title, written long ago at the head of his notebook's first leaf
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y - 1.4, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
-    d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 2.2, w: 16.8, h: 1.4 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
+    d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 2.6, w: 16.8, h: 1.5 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
     ST.set(ctx, { T, book, d, p, turn, w2: T.you - 0.35, w3: T.there3 - 0.35 });
   },
   prepare(ctx, t) {
@@ -122,7 +122,8 @@ const section: CinemaSection = {
   // a short shutter while the leaf turns and the camera comes down onto the woodcut (no smear)
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
-    return st && t < st.turn + TURN_DUR + 1.0 ? 0.25 : 0.5;
+    // short through the turn and on the close shot of the dancing Death (his snaps would smear)
+    return st && (t < st.turn + TURN_DUR + 1.0 || t > st.w3) ? 0.25 : 0.5;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
