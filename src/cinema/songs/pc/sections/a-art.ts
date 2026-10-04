@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { fitText, type FitResult } from '../../../kit/fit.ts';
+import { fitText, drawFitted, type FitResult } from '../../../kit/fit.ts';
 import { mkCanvas, mkTexture, drawClipboardPaper } from '../../../heroes/pc-room.ts';
 import { PC } from '../palette.ts';
 import { SHARED, PC_INTRO } from '../copy.ts';
 
 /**
- * Builder A's props and paper art for the intro: the tear-off wall calendar (S1–S2) and the operator's log typed
- * on the clipboard (S4). Pure functions of time: nothing is remembered between frames.
+ * Builder A's props and paper art: the tear-off wall calendar (intro S1–S2), the operator's log typed on the
+ * clipboard and the pencil beside it (intro S4), the hall's dust (intro S1) and the stopwatch by the CRT (v1 S5a).
+ * Pure functions of time: nothing is remembered between frames.
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -320,4 +321,142 @@ export class Pencil {
     this.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
     this.group.rotateY(angle);
   }
+}
+
+// ---------------------------------------------------------------- the stopwatch
+/**
+ * A mechanical stopwatch hanging by its ring from a hook on the panel beside the CRT (v1 S5a, "They hang back for
+ * SECONDS"): a chrome case, a domed crystal, a white enamel dial with fifth-second ticks and 5…60 numerals, a red
+ * sweep hand that jumps in fifths of a second. Built in metres facing +z; `hang(hook)` puts its ring on the hook.
+ * `update(t, tStart)` sets the sweep: 0 until tStart, then the seconds since.
+ */
+export class Stopwatch {
+  readonly group = new THREE.Group();
+  /** the dial's centre (world, after hang) */
+  readonly centre = new THREE.Vector3();
+  private hand = new THREE.Group();
+  private static R = 0.029;
+  constructor(envMap: THREE.Texture) {
+    const R = Stopwatch.R, T = 0.013;
+    const chrome = new THREE.MeshStandardMaterial({ color: '#D8D8D4', roughness: 0.18, metalness: 1, envMap, envMapIntensity: 1 });
+    const brass = new THREE.MeshStandardMaterial({ color: PC.brass, roughness: 0.35, metalness: 1, envMap, envMapIntensity: 0.8 });
+    // the case: a drum with a rolled bezel
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.97, T, 48), chrome);
+    body.rotation.x = Math.PI / 2;
+    this.group.add(body);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 0.97, 0.0022, 10, 48), chrome);
+    bezel.position.z = T / 2;
+    this.group.add(bezel);
+    // the dial
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(R * 0.94, 64), new THREE.MeshStandardMaterial({ map: mkTexture(dialCanvas()), roughness: 0.4, envMap, envMapIntensity: 0.3 }));
+    dial.position.z = T / 2 + 0.0004;
+    this.group.add(dial);
+    // the sweep hand (red, with a counterweight tail) and the centre cap
+    const red = new THREE.MeshStandardMaterial({ color: '#C0281F', roughness: 0.45, envMap, envMapIntensity: 0.3 });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.0009, R * 0.86, 0.0004), red);
+    blade.position.y = R * 0.32;
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0005, 16), red);
+    tail.rotation.x = Math.PI / 2;
+    tail.position.y = -R * 0.16;
+    this.hand.add(blade, tail);
+    this.hand.position.z = T / 2 + 0.0016;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0012, 16), chrome);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.z = T / 2 + 0.0022;
+    this.group.add(this.hand, cap);
+    // the crystal: a shallow dome of glass
+    const crystal = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 2.4, 48, 8, 0, Math.PI * 2, 0, Math.asin(0.94 / 2.4)),
+      new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.03, transparent: true, opacity: 0.08, envMap, envMapIntensity: 1.2, depthWrite: false }),
+    );
+    crystal.rotation.x = Math.PI / 2;
+    crystal.position.z = T / 2 - R * 2.4 * Math.cos(Math.asin(0.94 / 2.4)) + 0.0026;
+    this.group.add(crystal);
+    // the stem, the knurled crown (the start button) and the ring it hangs by
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.007, 16), chrome);
+    stem.position.y = R + 0.003;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.006, 24), chrome);
+    crown.position.y = R + 0.009;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0016, 10, 32), chrome);
+    ring.position.y = R + 0.0205;
+    // the side pusher (the reset)
+    const push = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.005, 12), chrome);
+    push.position.set(Math.sin(0.75) * (R + 0.002), Math.cos(0.75) * (R + 0.002), 0);
+    push.rotation.z = -0.75;
+    this.group.add(stem, crown, ring, push);
+    // the hook it hangs from: a brass screw-hook in the panel
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.0045, 0.0013, 8, 16, Math.PI * 1.3), brass);
+    hook.position.set(0, R + 0.026, -T / 2 + 0.003);
+    hook.rotation.z = Math.PI * 0.85;
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.009, 8), brass);
+    screw.rotation.x = Math.PI / 2;
+    screw.position.set(0, R + 0.0305, -T / 2 - 0.0005);
+    this.group.add(hook, screw);
+  }
+  /** hang on the panel: `hook` is where the hook enters the face (z = the face) */
+  hang(hook: THREE.Vector3) {
+    const R = Stopwatch.R, T = 0.013;
+    this.group.position.set(hook.x, hook.y - (R + 0.0305), hook.z + T / 2 + 0.0015);
+    // hanging free, it turns a few degrees off true
+    this.group.rotation.set(0, 0, 0.05);
+    this.group.updateMatrixWorld(true);
+    this.centre.set(0, 0, T / 2).applyMatrix4(this.group.matrixWorld);
+  }
+  update(t: number, tStart: number) {
+    const s = Math.max(0, t - tStart);
+    const fifth = Math.floor(s * 5) / 5;
+    this.hand.rotation.z = -(fifth / 60) * Math.PI * 2;
+  }
+}
+
+function dialCanvas() {
+  const P = 1024, cx = P / 2, R = P / 2;
+  const [cv, c] = mkCanvas(P, P);
+  // white enamel with a faint warm age
+  const g = c.createRadialGradient(cx, cx, 0, cx, cx, R);
+  g.addColorStop(0, '#F4F1E8');
+  g.addColorStop(1, '#E6E0D0');
+  c.fillStyle = g;
+  c.fillRect(0, 0, P, P);
+  // the fifth-second track, second ticks, five-second bars
+  c.strokeStyle = '#1a1714';
+  for (let k = 0; k < 300; k++) {
+    const a = (k / 300) * Math.PI * 2;
+    const major = k % 25 === 0, sec = k % 5 === 0;
+    const r1 = R * 0.95, r0 = R * (major ? 0.8 : sec ? 0.86 : 0.905);
+    c.lineWidth = major ? 7 : sec ? 3.2 : 1.6;
+    c.beginPath();
+    c.moveTo(cx + Math.sin(a) * r0, cx - Math.cos(a) * r0);
+    c.lineTo(cx + Math.sin(a) * r1, cx - Math.cos(a) * r1);
+    c.stroke();
+  }
+  // 5 … 60, each in its own little box on a ring
+  for (let n = 1; n <= 12; n++) {
+    const a = (n / 12) * Math.PI * 2;
+    const rr = R * 0.66;
+    const bx = cx + Math.sin(a) * rr, by = cx - Math.cos(a) * rr;
+    const r = fitText(c, String(n * 5), { x: bx - 62, y: by - 44, w: 124, h: 88 }, { id: `pc/v1/stopwatch-${n}`, family: 'Big Shoulders Display', weight: 800, maxSize: 84, minSize: 20, align: 'center', valign: 'middle', maxLines: 1 });
+    c.fillStyle = n === 12 ? '#B4231B' : '#1a1714';
+    drawFitted(c, r);
+  }
+  // the minute register at the bottom (30 minutes) and its own small hand at rest
+  const sx = cx, sy = cx + R * 0.32, sr = R * 0.17;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(sx, sy, sr, 0, Math.PI * 2);
+  c.stroke();
+  for (let k = 0; k < 30; k++) {
+    const a = (k / 30) * Math.PI * 2;
+    c.lineWidth = k % 5 === 0 ? 3 : 1.4;
+    c.beginPath();
+    c.moveTo(sx + Math.sin(a) * sr * (k % 5 === 0 ? 0.7 : 0.82), sy - Math.cos(a) * sr * (k % 5 === 0 ? 0.7 : 0.82));
+    c.lineTo(sx + Math.sin(a) * sr * 0.95, sy - Math.cos(a) * sr * 0.95);
+    c.stroke();
+  }
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(sx, sy);
+  c.lineTo(sx, sy - sr * 0.8);
+  c.stroke();
+  return cv;
 }

@@ -27,6 +27,9 @@ import { PC } from '../songs/pc/palette.ts';
  *       past it the screen just fills: o.gen ≥ maxGen + 1 → `whiteout` 0..1 returned), o.seed, o.ink (CRT_INK),
  *       o.dot (spark radius px, default r/90), o.slowEvery (every Nth child is a slow blue one that hangs; 0 = none),
  *       o.layout 'radial' | 'down' ('down': a family tree from (x, y) downward in an o.w × o.h box, 1 → 2 → 4 → 8).
+ *       treeRowY(g, h, maxGen) gives the 'down' layout's row for generation g (to choose a yScale).
+ *       o.yScale (default 1) stretches the tree's rows downward at draw time (dots stay round): pass more than 1 while
+ *       only the first generations are out, so a young tree fills the screen's height and the rows close up as it grows.
  *   drawGrid(c, o) → { count }   THE LEDGER: a 100×100 grid of sparks (10,000) in the square (o.x, o.y, o.size).
  *       o.fill 0..1 the grid counting up (row by row, default 1) · o.blue 0..1 the 65 slow ones turning blue
  *       (staggered) · o.lift 0..1 the 65 blue lifted out (they rise and fade, leaving holes) · o.extra n extra
@@ -142,6 +145,8 @@ export interface ChainOpts {
   /** 'radial' (default: from the centre out to radius r) or 'down' (a family tree: the first spark at (x, y), each
    *  generation one row lower, filling a w × h box below it; 1 → 2 → 4 → 8 reads at a glance) */
   layout?: 'radial' | 'down';
+  /** stretch the rows downward at draw time (default 1; the layout itself is unchanged, dots stay round) */
+  yScale?: number;
   /** the 'down' layout's box (px; default 2r × 1.6r) */
   w?: number;
   h?: number;
@@ -156,6 +161,11 @@ interface Node {
   slow: boolean;
 }
 const chainCache = new Map<string, Node[]>();
+/** the 'down' layout's row height for generation g (fractional ok) in a box h tall: rows generous at the top
+ *  (1, 2, 4 read clearly), tighter as they multiply. Use it to pick drawChain's yScale. */
+export function treeRowY(g: number, h: number, maxGen = 11) {
+  return h * Math.pow(Math.max(0, g) / maxGen, 0.8);
+}
 function treeNodes(w: number, h: number, branch: number, maxGen: number, seed: number, slowEvery: number): Node[] {
   const key = `down|${w}|${h}|${branch}|${maxGen}|${seed}|${slowEvery}`;
   const hit = chainCache.get(key);
@@ -166,7 +176,7 @@ function treeNodes(w: number, h: number, branch: number, maxGen: number, seed: n
   for (let g = 1; g <= maxGen; g++) {
     const next: number[] = [];
     // rows: generous at the top (1, 2, 4 read clearly), tighter as they multiply
-    const y = h * Math.pow(g / maxGen, 0.8);
+    const y = treeRowY(g, h, maxGen);
     for (const pi of level) {
       const [a, b] = span[pi];
       for (let k = 0; k < branch; k++) {
@@ -230,6 +240,7 @@ export function drawChain(c: CanvasRenderingContext2D, o: ChainOpts) {
     ? treeNodes(o.w ?? o.r * 2, o.h ?? o.r * 1.6, branch, maxGen, seed, o.slowEvery ?? 0)
     : chainNodes(o.r, branch, maxGen, seed, o.slowEvery ?? 0);
   const G = Math.max(0, o.gen);
+  const ys = o.yScale ?? 1;
   c.save();
   c.translate(o.x, o.y);
   c.lineCap = 'round';
@@ -245,14 +256,16 @@ export function drawChain(c: CanvasRenderingContext2D, o: ChainOpts) {
     const age = G - born; // generations since it arrived
     const fade = age > 0 ? Math.exp(-age / persist) : 1;
     const col = n.slow ? ink.slow : ink.fast;
+    const ny = n.y * ys;
     if (n.parent >= 0) {
       const p = nodes[n.parent];
-      const x1 = p.x + (n.x - p.x) * u, y1 = p.y + (n.y - p.y) * u;
+      const py = p.y * ys;
+      const x1 = p.x + (n.x - p.x) * u, y1 = py + (ny - py) * u;
       c.globalAlpha = A * fade * (n.slow ? 0.45 : 0.6);
       c.strokeStyle = col;
       c.lineWidth = Math.max(0.6, R * (n.g < 4 ? 0.9 : 0.55));
       c.beginPath();
-      c.moveTo(p.x, p.y);
+      c.moveTo(p.x, py);
       c.lineTo(x1, y1);
       c.stroke();
       if (u < 1) {
@@ -265,12 +278,12 @@ export function drawChain(c: CanvasRenderingContext2D, o: ChainOpts) {
       if (age < 1) newest++;
       // the split: a flash when the spark hits the atom, then an afterglow dot
       const flash = Math.exp(-Math.max(0, age) * 5);
-      glowDot(c, n.x, n.y, R * (1 + 1.6 * flash), col, A * Math.max(fade, 0.15 * fade + flash));
+      glowDot(c, n.x, ny, R * (1 + 1.6 * flash), col, A * Math.max(fade, 0.15 * fade + flash));
     }
   }
   // past maxGen the tree can't be drawn any more: it fills the screen
   const whiteout = smooth((G - maxGen) / 1.2);
-  if (whiteout > 0 && o.layout === 'down') c.translate(0, (o.h ?? o.r * 1.6) / 2);
+  if (whiteout > 0 && o.layout === 'down') c.translate(0, ((o.h ?? o.r * 1.6) * ys) / 2);
   if (whiteout > 0) {
     const g = c.createRadialGradient(0, 0, 0, 0, 0, o.r * 1.4);
     g.addColorStop(0, ink.glow ?? '#FFFFFF');

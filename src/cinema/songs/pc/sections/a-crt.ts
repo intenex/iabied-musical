@@ -1,4 +1,4 @@
-import { drawChain, drawGrid, drawBurst, gridCount, fmt, CRT_INK, SPARKS } from '../../../heroes/pc-sparks.ts';
+import { drawChain, drawGrid, drawBurst, gridCount, fmt, treeRowY, CRT_INK, SPARKS, SLOW_CELLS } from '../../../heroes/pc-sparks.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { SHARED, PC_V1 } from '../copy.ts';
 import type { V1Times } from './a-time.ts';
@@ -27,6 +27,11 @@ const LIFT_DUR = 0.55;
 const REFILL_DUR = 0.9;
 /** after "ones" the slow ones come back this much later (s) */
 const BACK_LAG = 0.15;
+/** the chain: the young tree is stretched to fill the screen's height, up to this much (the rows close up as it grows) */
+const CHAIN_STRETCH = 2.6;
+/** the ledger's macro (v1 S4b, "sixty-five are slow"): the window of the 100 × 100 grid the camera fills, in cells
+ *  (16:9 and 9:16), and the callout's type size (canvas px) */
+export const MACRO = { cols: 26, rows: 15, colsP: 12, rowsP: 21, label: 7, band: 0.38 };
 
 const MONO = 'Martian Mono';
 /** the tube's curved face and bezel crop the canvas edges: keep text inside this margin (px) */
@@ -90,7 +95,7 @@ function banner(c: CanvasRenderingContext2D, w: number, t: number) {
 }
 
 /** draw the whole V1 screen at t */
-export function drawV1Crt(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times) {
+export function drawV1Crt(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times, o: { portrait?: boolean; macroFrom?: number } = {}) {
   c.fillStyle = '#000';
   c.fillRect(0, 0, w, h);
   const scr = screenAt(t, V);
@@ -99,7 +104,7 @@ export function drawV1Crt(c: CanvasRenderingContext2D, w: number, h: number, t: 
     case 'chain':
       return chainScreen(c, w, h, t, V);
     case 'ledger':
-      return ledgerScreen(c, w, h, t, V);
+      return ledgerScreen(c, w, h, t, V, o);
     case 'burst':
       return burstScreen(c, w, h, t, V);
     case 'rounds':
@@ -134,6 +139,9 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
   // a family tree: the first atom near the top, each generation of sparks one row down
   const cx = w / 2, cy = h * 0.17, R = h * 0.36;
   const gen = t < V.split ? -1 : chainGen(t, V);
+  // the young tree fills the height down to the caption: rows stretched until the newest generations need the room
+  const treeH = h * 0.6, room = h - 150 - cy;
+  const ys = Math.min(CHAIN_STRETCH, Math.max(1, room / Math.max(1, treeRowY(Math.min(CHAIN_MAX, Math.max(1, gen + 1)), treeH, CHAIN_MAX))));
   if (gen < 0) {
     // the atom, waiting
     c.fillStyle = CRT_INK.fast;
@@ -142,7 +150,7 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
     c.arc(cx, cy, 7, 0, Math.PI * 2);
     c.fill();
     c.globalAlpha = 1;
-  } else drawChain(c, { x: cx, y: cy, r: R, gen, maxGen: CHAIN_MAX, seed: 3, dot: 4.5, persist: 5, layout: 'down', w: w * 0.86, h: h * 0.6 });
+  } else drawChain(c, { x: cx, y: cy, r: R, gen, maxGen: CHAIN_MAX, seed: 3, dot: 4.5, persist: 5, layout: 'down', w: w * 0.86, h: treeH, yScale: ys });
   // labels: the atom, its sparks, then the rule and the step counter
   const atomA = seg(t, V.split - 0.3, V.split) * (1 - seg(t, V.every - 0.2, V.every + 0.1));
   if (atomA > 0) {
@@ -157,7 +165,8 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
     text(c, PC_V1.chain.atom, { x: cx + 88, y: cy - 20, w: 360, h: 48 }, { id: 'pc/v1/crt-atom', size: 38, alpha: atomA });
   }
   const sparkA = seg(t, V.sparks - 0.1, V.sparks + 0.15) * (1 - seg(t, V.every - 0.2, V.every + 0.1));
-  if (sparkA > 0) text(c, PC_V1.chain.sparks, { x: cx - 120, y: cy + 150, w: 240, h: 48 }, { id: 'pc/v1/crt-sparks', size: 38, alpha: sparkA, align: 'center' });
+  // under the first two sparks (row 1 of the tree, wherever the stretch puts it)
+  if (sparkA > 0) text(c, PC_V1.chain.sparks, { x: cx - 120, y: cy + treeRowY(1, treeH, CHAIN_MAX) * ys + 26, w: 240, h: 48 }, { id: 'pc/v1/crt-sparks', size: 38, alpha: sparkA, align: 'center' });
   const eachA = seg(t, V.every - 0.1, V.every + 0.2) * (1 - seg(t, V.millionth - 0.25, V.millionth));
   if (eachA > 0) text(c, PC_V1.chain.each, { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-each', size: 40, alpha: eachA, align: 'center' });
   if (t >= V.millionth - 0.25) {
@@ -169,9 +178,57 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
 }
 
 // ---------------------------------------------------------------- ledger
-function ledgerScreen(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times) {
+/** the ledger's 100 × 100 grid on the 1024 × 768 screen (canvas px) */
+export function ledgerGeom(w = 1024, h = 768) {
   const size = h * 0.66;
-  const x = (w - size) / 2, y = h * 0.16;
+  return { x: (w - size) / 2, y: h * 0.16, size, cell: size / 100 };
+}
+
+/** the macro's window of the grid: the one (of its size) holding the most slow cells in its open part (above the
+ *  readout band, clear of the edges), and the slow cell nearest that part's centre (the one the callout rings). Pure. */
+const macroCache = new Map<string, { c0: number; r0: number; cols: number; rows: number; focus: number }>();
+export function macroWindow(portrait: boolean) {
+  const cols = portrait ? MACRO.colsP : MACRO.cols, rows = portrait ? MACRO.rowsP : MACRO.rows;
+  const key = `${cols}x${rows}`;
+  const hit = macroCache.get(key);
+  if (hit) return hit;
+  const open = Math.floor(rows * (1 - MACRO.band));
+  let best = { c0: 0, r0: 0, n: -1, d: 1e9 };
+  for (let r0 = 4; r0 + rows <= 96; r0++) {
+    for (let c0 = 4; c0 + cols <= 96; c0++) {
+      let n = 0;
+      for (const i of SLOW_CELLS) {
+        const r = Math.floor(i / 100), cc = i % 100;
+        if (r >= r0 + 1 && r < r0 + open - 1 && cc >= c0 + 1 && cc < c0 + cols - 1) n++;
+      }
+      // prefer the window nearest the grid's centre among the richest
+      const d = Math.hypot(c0 + cols / 2 - 50, r0 + rows / 2 - 50);
+      if (n > best.n || (n === best.n && d < best.d)) best = { c0, r0, n, d };
+    }
+  }
+  let focus = -1, fd = 1e9;
+  for (const i of SLOW_CELLS) {
+    const r = Math.floor(i / 100), cc = i % 100;
+    if (r < best.r0 + 1 || r >= best.r0 + open - 1 || cc < best.c0 + 1 || cc >= best.c0 + cols - 1) continue;
+    const d = Math.hypot(cc - (best.c0 + cols / 2), (r - (best.r0 + open / 2)) * 1.3);
+    if (d < fd) {
+      fd = d;
+      focus = i;
+    }
+  }
+  const out = { c0: best.c0, r0: best.r0, cols, rows, focus };
+  macroCache.set(key, out);
+  return out;
+}
+
+/** the macro window as a canvas rect (px) */
+export function macroRect(portrait: boolean, w = 1024, h = 768) {
+  const g = ledgerGeom(w, h), m = macroWindow(portrait);
+  return { x0: g.x + m.c0 * g.cell, y0: g.y + m.r0 * g.cell, x1: g.x + (m.c0 + m.cols) * g.cell, y1: g.y + (m.r0 + m.rows) * g.cell };
+}
+
+function ledgerScreen(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times, o: { portrait?: boolean; macroFrom?: number }) {
+  const { size, x, y } = ledgerGeom(w, h);
   const fill = ease(seg(t, V.out, V.tenSparks + 0.2));
   const blue = seg(t, V.sixtyFive, V.sixtyFive + BLUE_DUR);
   drawGrid(c, { x, y, size, fill, blue, t });
@@ -179,6 +236,45 @@ function ledgerScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numb
   text(c, PC_V1.ledger.title(fmt(n)), { x: SAFE, y: 80, w: w - 2 * SAFE, h: 48 }, { id: 'pc/v1/crt-ledger', size: 40, align: 'center' });
   const sA = seg(t, V.sixtyFive - 0.1, V.sixtyFive + 0.3);
   if (sA > 0) text(c, SHARED.sparks.slowLabel, { x: SAFE, y: h - 98, w: w - 2 * SAFE, h: 52 }, { id: 'pc/v1/crt-slow', size: 42, align: 'center', color: CRT_INK.slow, alpha: sA });
+  // the macro's callout (only once the camera is in close): a reticle on one slow spark; a black readout band across
+  // the window's foot with the label (the lyric sits on the band, under the label)
+  if (o.macroFrom !== undefined && t >= o.macroFrom) {
+    const a = seg(t, o.macroFrom, o.macroFrom + 0.25);
+    const m = macroWindow(!!o.portrait), r = macroRect(!!o.portrait, w, h);
+    const g = ledgerGeom(w, h);
+    const fx = g.x + ((m.focus % 100) + 0.5) * g.cell, fy = g.y + (Math.floor(m.focus / 100) + 0.5) * g.cell;
+    // corner brackets round the slow one
+    const k = g.cell * 1.5, l = g.cell * 0.6;
+    c.strokeStyle = CRT_INK.slow;
+    c.lineWidth = 1.3;
+    c.globalAlpha = a;
+    c.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      c.moveTo(fx + sx * k, fy + sy * (k - l));
+      c.lineTo(fx + sx * k, fy + sy * k);
+      c.lineTo(fx + sx * (k - l), fy + sy * k);
+    }
+    c.stroke();
+    const by = r.y0 + (r.y1 - r.y0) * (1 - MACRO.band);
+    c.fillStyle = '#000';
+    c.globalAlpha = a;
+    c.fillRect(r.x0 - 3 * g.cell, by, r.x1 - r.x0 + 6 * g.cell, r.y1 - by + 3 * g.cell);
+    c.strokeStyle = CRT_INK.slow;
+    c.globalAlpha = a * 0.6;
+    c.lineWidth = 0.5;
+    c.beginPath();
+    c.moveTo(r.x0 - 3 * g.cell, by + 0.4);
+    c.lineTo(r.x1 + 3 * g.cell, by + 0.4);
+    c.stroke();
+    c.globalAlpha = 1;
+    const pad = g.cell * 0.7;
+    const box = { x: r.x0 + pad, y: by + pad * 0.6, w: r.x1 - r.x0 - 2 * pad, h: (r.y1 - by) * (o.portrait ? 0.42 : 0.36) };
+    const fr = fitText(c, SHARED.sparks.slowLabel, { x: box.x, y: box.y, w: box.w, h: box.h }, { id: `pc/v1/crt-macro-${o.portrait ? 'p' : 'l'}`, family: MONO, weight: 600, maxSize: MACRO.label, minSize: 3, upper: true, align: 'center', valign: 'middle', maxLines: 2, padding: 0.8 });
+    c.globalAlpha = a;
+    c.fillStyle = CRT_INK.slow;
+    drawFitted(c, fr);
+    c.globalAlpha = 1;
+  }
 }
 
 // ---------------------------------------------------------------- burst
