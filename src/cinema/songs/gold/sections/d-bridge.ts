@@ -4,11 +4,12 @@ import { GdBook } from '../../../heroes/gd-book.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01, noise1 } from '../../../kit/anim.ts';
 import { D_ALCH } from '../copy.ts';
-import { bridgeTimes, findLine, ALCH_LINES, type BridgeTimes } from './d-time.ts';
+import { bridgeTimes, findLine, ALCH_LINES, ROCKET_LINES, type BridgeTimes } from './d-time.ts';
 import { drawEndLeft, drawEndRight, drawOpening } from './alch-pages.ts';
 import { drawLab } from './alch-lab.ts';
 import { buildStage, type Stage } from './alch-stage.ts';
 import { buildWishes } from './alch-wishes.ts';
+import { buildRocket, type RocketSpread } from './rocket-spread.ts';
 
 /**
  * THE BRIDGE'S BOOK (builder D): one gd-book shared by alch and rocket (built once, kept in ctx.shared, re-parented
@@ -80,6 +81,7 @@ export class Bridge {
   private labFlap!: { set(open: number): void };
   stage!: Stage;
   wishes!: ReturnType<typeof buildWishes>;
+  rocket!: RocketSpread;
   private flights: Flight[] = [];
   private words: Record<string, { t0: number; t1: number }[]> = {};
 
@@ -96,6 +98,7 @@ export class Bridge {
       rocket: T.wishesEnd + TURN_ROCKET_AFTER,
     };
     for (const k of ['A4', 'A5', 'A6', 'A7'] as const) this.words[k] = findLine(ctx, 'alch', ALCH_LINES[k])?.words.map((w) => ({ t0: w.t0, t1: w.t1 })) ?? [];
+    for (const k of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'] as const) this.words[k] = findLine(ctx, 'rocket', ROCKET_LINES[k])?.words.map((w) => ({ t0: w.t0, t1: w.t1 })) ?? [];
   }
 
   static async create(ctx: SectionCtx) {
@@ -120,7 +123,8 @@ export class Bridge {
     const wi = b.spread('d-wishes', { px: PLATE_PX });
     this.wishes = buildWishes(b, wi.left, wi.right);
     wi.right.note(D_ALCH.wishes.note, { x: -8.4, y: -8.6, w: 16.8, h: 2.2 }, { t0: T.blueprintsEnd + 0.1, t1: T.wishes + 0.2, size: 0.58, lines: 2, align: 'center', id: 'gold/alch/well-note' });
-    b.spread('d-rocket', { px: PLATE_PX });
+    const rk = b.spread('d-rocket', { px: PLATE_PX });
+    this.rocket = buildRocket(b, rk.left, rk.right);
     b.schedule([
       { t: -1e9, show: 'd-end' },
       { t: U.ch2, show: 'd-ch2', dur: TURN_CH2_DUR },
@@ -144,6 +148,36 @@ export class Bridge {
       fix: T.fix,
       youEnd: T.youEnd,
       detach: U.wishes + SLIP_LETGO,
+    });
+    this.rocket.schedule({
+      rise0: U.rocket + TURN_ROCKET_DUR * 0.4,
+      rise1: U.rocket + TURN_ROCKET_DUR + 0.35,
+      my: T.my,
+      children: T.children,
+      tell: T.tell,
+      explodeEnd: T.explodeEnd,
+      relax: T.relax,
+      wont: T.wont,
+      design: T.design2,
+      toEnd: T.toEnd,
+      rockets: T.rockets,
+      show: T.show,
+      knowEnd: T.knowEnd,
+      cant: T.cant,
+      launch: T.launch,
+      experts: T.experts,
+      ten: T.ten,
+      twenty: T.twenty,
+      percentEnd: T.percentEnd,
+      ten2: T.ten2,
+      percent2End: T.percent2End,
+      crazy: T.crazy,
+      moreEnd: T.moreEnd,
+      talk: T.talk2,
+      rocket2: T.rocket2,
+      all: T.all,
+      usEnd: T.usEnd,
+      words: this.words,
     });
     // the slips' flights: where each is (on the lifting leaf) as it lets go, and where the well's mouth lies
     const td = U.wishes + SLIP_LETGO;
@@ -184,6 +218,12 @@ export class Bridge {
     const wr = minJerk(seg(t, U.wishes + TURN_WISHES_DUR * 0.5, U.wishes + TURN_WISHES_DUR + 0.3)) * (1 - minJerk(seg(t, U.rocket, U.rocket + TURN_ROCKET_DUR * 0.45)));
     this.wishes.set(wr);
     this.flySlips(t);
+    this.rocket.update(t);
+  }
+
+  /** once per output frame (redraws that change a page's ink: the stamp's impression) */
+  prepare(t: number) {
+    this.rocket.prepare(t);
   }
 
   /** the loose slips float from the lifting leaf down into the well (a slow paper fall: drift, rock, sink) */

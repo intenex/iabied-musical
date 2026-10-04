@@ -1,0 +1,519 @@
+import type { GdPage, Scale } from '../../../heroes/gd-book.ts';
+import { INKC } from '../../../heroes/gd-book.ts';
+import * as G from '../../../heroes/gd-print.ts';
+import { clamp01 } from '../../../kit/anim.ts';
+import { GD } from '../palette.ts';
+import { SHARED, D_ROCKET } from '../copy.ts';
+import { h1 } from './d-art.ts';
+import type { C2 } from './d-engrave.ts';
+
+/**
+ * ROCKET FOUR's drawings (builder D, rocket R1–R8): everything printed or cut for the rocket spread.
+ *   LEFT page  drawRocketLeft: the running head, the mother's printed list of questions, and the table HOW OFTEN
+ *              ROCKETS BLOW UP (SHARED.rocket.rows): each row a figure and a block of 100 tiny engraved rockets with
+ *              that many burst in rubric red, so the odds are seen, not just read; a blank fourth row waits for the
+ *              engineer's stamp (stampImpression: 10–20 IN 100, its block with 10 burst and 10 more hatched "maybe")
+ *   RIGHT page drawRocketGround: the launch field seen from above (a flagged pad, grass, the pull-tab's legend)
+ *   folds      skyDraw (the backdrop: a sky of engraved clouds, the town on the horizon), rocketDraw (a 17th-century
+ *              multi-stage rocket, as the period's gunners drew them: stages bound with iron bands, fins, a finial,
+ *              ROCKET FOUR on its band, its launch tower), hullDraw / hullBack (the hull door with its portholes;
+ *              the children in the one that opens), crowdDraw (the cutaway behind the door: everyone aboard, the
+ *              town and today's people, deck above deck), capDraw (a fool's cap with bells)
+ * Fold drawers use the fold's own centred cm (x right, y up; the fold's base is y = −h/2).
+ */
+
+const RED = INKC.red;
+const BLK = INKC.black;
+
+export const RK = {
+  /** the table on the left page (page cm) */
+  table: { x0: -9.2, x1: 9.2, y0: -13.4, y1: -0.6 },
+  rowH: 2.55,
+  /** the rocket fold (right page) and its size; the hull door on it (fold cm, centred); the children's porthole */
+  rocket: { x: 0.6, y: -1.4, w: 10.0, h: 24.0 },
+  hull: { x: -0.35, y: -1.2, w: 4.6, h: 8.4 },
+  port: { x: 0.0, y: 2.0, r: 0.95 },
+  /** the sky backdrop behind it */
+  sky: { y: 7.2, w: 21.0, h: 21.0 },
+};
+
+// ---------------------------------------------------------------- the 100-rocket blocks
+/** a block of 100 tiny rockets (10 × 10) in a box (cm); `burst` of them burst in red, `maybe` more hatched */
+export function hundred(c: CanvasRenderingContext2D, S: Scale, x0: number, y1: number, size: number, burst: number, maybe = 0, seed = 1, inkAll?: string) {
+  const cell = size / 10;
+  // which cells burst: scattered, deterministic
+  const order = Array.from({ length: 100 }, (_, i) => i).sort((a, b) => h1(a * 3.7 + seed) - h1(b * 3.7 + seed));
+  const bursts = new Set(order.slice(0, burst));
+  const maybes = new Set(order.slice(burst, burst + maybe));
+  for (let i = 0; i < 100; i++) {
+    const cx = x0 + (i % 10 + 0.5) * cell, cy = y1 - (Math.floor(i / 10) + 0.5) * cell;
+    if (bursts.has(i) || maybes.has(i)) {
+      // a burst: an eight-pointed star of strokes
+      const r = cell * 0.46;
+      const ink = inkAll ?? RED;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + 0.2;
+        const rr = k % 2 ? r * 0.6 : r;
+        G.burin(c, S, [[cx, cy], [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]], cell * (maybes.has(i) ? 0.07 : 0.12), { taper: 0.3, ink });
+      }
+      if (maybes.has(i)) G.outline(c, S, G.ellipsePts(cx, cy, r * 0.95, r * 0.95, 12), cell * 0.04, { ink });
+      continue;
+    }
+    // a tiny rocket: a slim body, a pointed nose, two fins
+    const w = cell * 0.2, hgt = cell * 0.66;
+    const ink = inkAll ?? BLK;
+    c.save();
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(S.x(cx), S.y(cy + hgt / 2 + cell * 0.12));
+    c.lineTo(S.x(cx + w / 2), S.y(cy + hgt / 2 - cell * 0.06));
+    c.lineTo(S.x(cx + w / 2), S.y(cy - hgt / 2));
+    c.lineTo(S.x(cx + w), S.y(cy - hgt / 2 - cell * 0.1));
+    c.lineTo(S.x(cx - w), S.y(cy - hgt / 2 - cell * 0.1));
+    c.lineTo(S.x(cx - w / 2), S.y(cy - hgt / 2));
+    c.lineTo(S.x(cx - w / 2), S.y(cy + hgt / 2 - cell * 0.06));
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+}
+
+// ---------------------------------------------------------------- the left page
+export function drawRocketLeft(page: GdPage) {
+  const L = D_ROCKET.left;
+  page.text(L.head, { x: -6, y: 15.1, w: 12, h: 0.7 }, { italic: true, size: 0.36, lines: 1, id: 'gold/rocket/left-head' });
+  page.text('53', { x: -9.6, y: 15.1, w: 2, h: 0.7 }, { size: 0.34, align: 'left', lines: 1, id: 'gold/rocket/left-folio' });
+  // her questions, printed beside where she stands
+  page.text(L.questionsHead, { x: 0.4, y: 12.6, w: 8.6, h: 0.8 }, { caps: true, size: 0.36, weight: 650, lines: 1, align: 'left', id: 'gold/rocket/q-head' });
+  L.questions.forEach((q, i) => page.text(`${i + 1}. ${q}`, { x: 0.4, y: 11.5 - i * 1.2, w: 8.6, h: 1.0 }, { italic: true, size: 0.42, lines: 1, align: 'left', id: `gold/rocket/q-${i}` }));
+  page.text(L.mother, { x: -9.2, y: 2.0, w: 9.2, h: 0.9 }, { italic: true, size: 0.38, lines: 1, id: 'gold/rocket/mother-cap' });
+  // the table
+  const T = RK.table;
+  page.draw((c, S) => {
+    G.borderRules(c, S, { x0: T.x0, y0: T.y0, x1: T.x1, y1: T.y1 }, { w: 0.07, gap: 0.18 });
+    // the title band
+    const tb = T.y1 - 0.35;
+    G.setType(c, S, SHARED.rocket.tableHead, { x: T.x0 + 0.4, y: tb, w: T.x1 - T.x0 - 0.8, h: 1.1 }, { caps: true, size: 0.52, weight: 700, lines: 1, id: 'gold/rocket/table-head' });
+    G.ruleOrn(c, S, T.x0 + 1.0, T.x1 - 1.0, tb - 1.3);
+    SHARED.rocket.rows.forEach((r, i) => {
+      const y1 = tb - 1.55 - i * RK.rowH;
+      G.setType(c, S, r.what, { x: T.x0 + 0.5, y: y1 - 0.15, w: 6.6, h: 1.0 }, { italic: true, size: 0.46, lines: 1, align: 'left', id: `gold/rocket/row-${i}-what` });
+      G.setType(c, S, r.n, { x: T.x0 + 0.5, y: y1 - 1.15, w: 6.6, h: 1.0 }, { caps: true, size: 0.44, weight: 720, lines: 1, align: 'left', tracking: 0.06, id: `gold/rocket/row-${i}-n` });
+      const counts = [30, 7, 1];
+      hundred(c, S, T.x1 - 0.5 - 2.25, y1, 2.25, counts[i], 0, i + 1);
+      if (i < 2) G.burin(c, S, [[T.x0 + 0.4, y1 - RK.rowH + 0.12], [T.x1 - 0.4, y1 - RK.rowH + 0.12]], 0.02, { taper: 0.05 });
+    });
+  });
+  page.paint((c, S) => {
+    G.washPath(c, S, G.rectPts(T.x0 + 0.2, T.y0 + 0.2, T.x1 - 0.2, T.y1 - 0.2), '#E6D3A6', { alpha: 0.5, stray: 0.12, seed: 101 });
+  });
+}
+
+/** the engineer's stamp, printed into the table's fourth row (red ink): drawn into the page's ink when it lands */
+export function stampImpression(c: CanvasRenderingContext2D, S: Scale, k: number) {
+  const T = RK.table;
+  const tb = T.y1 - 0.35;
+  const y1 = tb - 1.55 - 3 * RK.rowH + 0.1;
+  c.save();
+  c.globalAlpha = k;
+  // a stamp's frame (a little skewed, as a hand-stamp lands), its claim, whose number it is, and its block of 100
+  const cx = 0, cy = y1 - 1.15;
+  c.translate(S.x(cx), S.y(cy));
+  c.rotate(-0.045);
+  c.translate(-S.x(cx), -S.y(cy));
+  c.fillStyle = RED;
+  c.strokeStyle = RED;
+  G.outline(c, S, G.rectPts(T.x0 + 0.3, y1 - 2.3, T.x1 - 0.3, y1 + 0.05), 0.07, { ink: RED });
+  G.setType(c, S, SHARED.rocket.claim, { x: T.x0 + 0.5, y: y1 - 0.08, w: 7.6, h: 1.45 }, { caps: true, size: 0.95, weight: 800, lines: 1, align: 'left', tracking: 0.04, ink: RED, id: 'gold/rocket/stamp-claim' });
+  G.setType(c, S, D_ROCKET.left.claimBy, { x: T.x0 + 0.5, y: y1 - 1.5, w: 7.6, h: 0.7 }, { italic: true, size: 0.4, lines: 1, align: 'left', ink: RED, id: 'gold/rocket/stamp-by' });
+  hundred(c, S, T.x1 - 0.5 - 2.25, y1 + 0.02, 2.25, 10, 10, 7, RED);
+  // the stamp's uneven inking: knock a few specks out
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  for (let i = 0; i < 260; i++) {
+    const x = T.x0 + 0.3 + (T.x1 - T.x0 - 0.6) * h1(i * 1.73), y = y1 - 2.3 + 2.35 * h1(i * 2.91 + 3);
+    c.globalAlpha = 0.5 * k;
+    c.beginPath();
+    c.arc(S.x(x), S.y(y), S.s(0.02 + 0.04 * h1(i * 7.7)), 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the right page: the launch field from above
+export function drawRocketGround(page: GdPage) {
+  page.text(D_ROCKET.right.plate + ' ' + SHARED.rocket.name, { x: -6, y: 15.1, w: 12, h: 0.7 }, { caps: true, size: 0.32, lines: 1, id: 'gold/rocket/right-head' });
+  page.text('54', { x: 7.6, y: 15.1, w: 2, h: 0.7 }, { size: 0.34, align: 'right', lines: 1, id: 'gold/rocket/right-folio' });
+  page.draw((c, S) => {
+    // the pad: a ring of flagstones round where the rocket stands, scorched
+    const R = RK.rocket;
+    for (let ring = 0; ring < 3; ring++)
+      for (let k = 0; k < 14 + ring * 6; k++) {
+        const n = 14 + ring * 6;
+        const a0 = (k / n) * Math.PI * 2, a1 = ((k + 0.9) / n) * Math.PI * 2;
+        const r0 = 1.4 + ring * 1.35, r1 = r0 + 1.25;
+        const st: C2[] = [...Array.from({ length: 5 }, (_, i) => {
+          const a = a0 + (a1 - a0) * (i / 4);
+          return [R.x + Math.cos(a) * r0, R.y + Math.sin(a) * r0 * 0.9] as C2;
+        }), ...Array.from({ length: 5 }, (_, i) => {
+          const a = a1 - (a1 - a0) * (i / 4);
+          return [R.x + Math.cos(a) * r1, R.y + Math.sin(a) * r1 * 0.9] as C2;
+        })];
+        G.hatch(c, S, G.pathCm(S, st), { box: G.bboxOf(st), gap: 0.07, angle: a0 + 1, tone: () => 0.2 + 0.35 * (1 - ring / 3) * h1(k + ring * 31), cross: 2, third: 2 });
+        G.outline(c, S, st, 0.03);
+      }
+    // grass beyond the pad
+    for (let k = 0; k < 170; k++) {
+      const x = -9.8 + 19.6 * h1(k * 1.31 + 9), y = -13 + 26 * h1(k * 2.17 + 7);
+      if (Math.hypot(x - R.x, (y - R.y) / 0.9) < 6.1) continue;
+      const n = 3 + Math.floor(h1(k * 5.3) * 4);
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI / 2 + (i / Math.max(1, n - 1) - 0.5) * 1.1;
+        G.burin(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.4]], 0.028, { taper: 0.3 });
+      }
+    }
+  });
+  page.paint((c, S) => {
+    G.washPath(c, S, G.rectPts(-10, -14, 10, 13.5), GD.verdigris, { alpha: 0.3, stray: 0.2, seed: 111 });
+    G.washPath(c, S, G.ellipsePts(RK.rocket.x, RK.rocket.y, 5.6, 5.0, 60), '#B5A890', { alpha: 0.5, stray: 0.1, seed: 112 });
+  });
+}
+
+// ---------------------------------------------------------------- the sky backdrop (a standing fold)
+export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const { w, h } = RK.sky;
+  const b = -h / 2, t = h / 2;
+  const box: C2[] = G.rectPts(-w / 2, b, w / 2, t);
+  // the sky: horizontal engraved lines, closer and heavier toward the top (the engraver's sky)
+  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.085, angle: 0, tone: (_x, y) => 0.08 + 0.55 * clamp01((y - b - 3) / (h - 3)), cross: 2, third: 2 });
+  // clouds: billows spared from the sky, outlined, shaded underneath
+  const clouds: [number, number, number][] = [[-6.5, 6.5, 2.4], [5.8, 4.2, 2.0], [-1.0, 8.6, 1.6], [7.4, 8.4, 1.3]];
+  for (const [cx, cy, s] of clouds) {
+    const lobes = 6;
+    const pts: C2[] = [];
+    for (let k = 0; k <= 72; k++) {
+      const a = (k / 72) * Math.PI * 2;
+      const r = s * (0.85 + 0.25 * Math.abs(Math.sin(a * lobes * 0.5 + cx)));
+      pts.push([cx + Math.cos(a) * r * 1.6, cy + Math.sin(a) * r * (a > Math.PI ? 0.45 : 0.85)]);
+    }
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, pts));
+    c.restore();
+    G.hatch(c, S, G.pathCm(S, pts), { box: G.bboxOf(pts), gap: 0.06, kind: 'bend', bend: 0.3, angle: 0, tone: (_x, y) => clamp01((cy - y) / (s * 0.6)) * 0.55, cross: 2, third: 2 });
+    G.outline(c, S, pts, 0.04);
+  }
+  // the horizon: hills, and the town on them (towers, roofs, a church): the people the rocket would carry
+  const hz = b + 2.6;
+  const hill = (x: number) => hz + 0.5 * Math.sin(x * 0.45 + 1.2) + 0.3 * Math.sin(x * 1.3);
+  const hl: C2[] = [...Array.from({ length: 61 }, (_, i) => {
+    const x = -w / 2 + (i / 60) * w;
+    return [x, hill(x)] as C2;
+  }), [w / 2, b], [-w / 2, b]];
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, hl));
+  c.restore();
+  G.hatch(c, S, G.pathCm(S, hl), { box: G.bboxOf(hl), gap: 0.06, angle: 0.15, tone: () => 0.5, cross: 0.7 });
+  G.burin(c, S, hl.slice(0, 61), 0.04, { taper: 0.05 });
+  for (let i = 0; i < 16; i++) {
+    const x = -8.5 + i * 1.1 + 0.3 * h1(i);
+    if (Math.abs(x) < 3.2) continue;
+    const y = hill(x) - 0.1;
+    const hh = 0.5 + 0.6 * h1(i * 3.1);
+    const house: C2[] = [[x - 0.35, y], [x + 0.35, y], [x + 0.35, y + hh], [x, y + hh + 0.4], [x - 0.35, y + hh]];
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, house));
+    c.restore();
+    G.hatch(c, S, G.pathCm(S, house), { box: G.bboxOf(house), gap: 0.045, angle: Math.PI / 2, tone: () => 0.35, cross: 2, third: 2 });
+    G.outline(c, S, house, 0.03);
+    if (i % 5 === 2) {
+      // a spire
+      G.burin(c, S, [[x, y + hh + 0.4], [x, y + hh + 1.4]], 0.06, { taper: 0.4 });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the rocket (a standing fold)
+/** the rocket's outline (fold cm): base at y = −h/2 */
+function rocketShape(): { body: C2[]; finL: C2[]; finR: C2[]; nose: C2[] } {
+  const { h } = RK.rocket;
+  const b = -h / 2;
+  const R = 2.35;
+  const top = b + 17.5;
+  const body: C2[] = [[-R, b + 2.4], [R, b + 2.4], [R, top], [-R, top]];
+  const nose: C2[] = [[-R, top], [R, top], ...Array.from({ length: 21 }, (_, i) => {
+    const u = i / 20;
+    const y = top + u * 5.2;
+    const r = R * Math.pow(1 - u, 0.75);
+    return [r, y] as C2;
+  }), ...Array.from({ length: 21 }, (_, i) => {
+    const u = 1 - i / 20;
+    const y = top + u * 5.2;
+    const r = -R * Math.pow(1 - u, 0.75);
+    return [r, y] as C2;
+  })];
+  const finL: C2[] = [[-R, b + 6.4], [-R, b + 2.4], [-R - 2.0, b + 0.2], [-R - 2.0, b + 2.0]];
+  const finR: C2[] = finL.map(([x, y]) => [-x, y] as C2);
+  return { body, finL, finR, nose };
+}
+export function rocketDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const { h } = RK.rocket;
+  const b = -h / 2;
+  const R = 2.35;
+  const { body, finL, finR, nose } = rocketShape();
+  const blk = (pts: C2[]) => {
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, pts));
+    c.restore();
+  };
+  // the launch tower behind, at the right: a timber scaffold with a ladder (only its front posts on this fold)
+  for (const x of [R + 0.9, R + 2.4]) {
+    const post: C2[] = G.rectPts(x - 0.16, b, x + 0.16, b + 19);
+    blk(post);
+    G.hatch(c, S, G.pathCm(S, post), { box: G.bboxOf(post), gap: 0.05, angle: Math.PI / 2, tone: () => 0.55, cross: 2 });
+    G.outline(c, S, post, 0.035);
+  }
+  for (let k = 0; k < 13; k++) {
+    const y = b + 0.8 + k * 1.4;
+    G.burin(c, S, [[R + 0.9, y], [R + 2.4, y]], 0.07, { taper: 0.02 });
+    if (k % 3 === 1) G.burin(c, S, [[R + 0.9, y], [R + 2.4, y + 1.4]], 0.05, { taper: 0.02 });
+  }
+  // fins: flat plates, hatched, riveted
+  for (const fin of [finL, finR]) {
+    blk(fin);
+    G.hatch(c, S, G.pathCm(S, fin), { box: G.bboxOf(fin), gap: 0.06, angle: 0.6, tone: () => (fin === finL ? 0.4 : 0.75), cross: 0.65 });
+    G.outline(c, S, fin, 0.05);
+  }
+  // the body: lines that run round the cylinder (bend hatching), shaded toward the right
+  blk(body);
+  const bb = G.bboxOf(body);
+  G.hatch(c, S, G.pathCm(S, body), { box: bb, gap: 0.065, kind: 'bend', bend: -0.32, angle: 0, tone: (x) => 0.1 + 0.85 * clamp01(0.5 - 0.5 * Math.cos(((x + R) / (2 * R)) * Math.PI) - 0.15) + 0.0, cross: 0.62 });
+  // the stages: three, divided by iron bands with rivets; the nozzle at the foot
+  const bands = [b + 2.4, b + 7.6, b + 12.6, b + 17.5];
+  for (const y of bands) {
+    const band: C2[] = [[-R - 0.08, y - 0.28], [R + 0.08, y - 0.28], [R + 0.08, y + 0.28], [-R - 0.08, y + 0.28]];
+    blk(band);
+    G.hatch(c, S, G.pathCm(S, band), { box: G.bboxOf(band), gap: 0.05, kind: 'bend', bend: -0.32, angle: 0, tone: (x) => 0.35 + 0.55 * clamp01((x + R) / (2 * R)), cross: 0.7 });
+    G.outline(c, S, band, 0.04);
+    for (let k = 0; k < 9; k++) {
+      const u = (k + 0.5) / 9;
+      const x = -R + 2 * R * (0.5 - 0.5 * Math.cos(u * Math.PI));
+      G.outline(c, S, G.ellipsePts(x, y, 0.06, 0.06, 8), 0.025);
+    }
+  }
+  // the nose: a cone (lines round it), a finial and a pennant
+  blk(nose);
+  G.hatch(c, S, G.pathCm(S, nose), { box: G.bboxOf(nose), gap: 0.065, kind: 'bend', bend: -0.18, angle: 0, tone: (x, y) => 0.12 + 0.75 * clamp01((x / (R * Math.max(0.1, 1 - (y - bands[3]) / 5.2)) + 1) / 2 - 0.15), cross: 0.65 });
+  G.outline(c, S, nose, 0.05);
+  const tip = bands[3] + 5.2;
+  G.burin(c, S, [[0, tip], [0, tip + 1.0]], 0.07, { taper: 0.2 });
+  G.outline(c, S, G.ellipsePts(0, tip + 1.05, 0.14, 0.14, 12), 0.04);
+  const pen: C2[] = [[0.02, tip + 0.95], [1.5, tip + 0.8], [1.2, tip + 0.6], [1.5, tip + 0.4], [0.02, tip + 0.45]];
+  blk(pen);
+  G.hatch(c, S, G.pathCm(S, pen), { box: G.bboxOf(pen), gap: 0.05, angle: 0.2, tone: () => 0.4, cross: 2 });
+  G.outline(c, S, pen, 0.03);
+  // the nozzle
+  const noz: C2[] = [[-1.0, b + 2.4], [1.0, b + 2.4], [1.45, b + 0.9], [-1.45, b + 0.9]];
+  blk(noz);
+  G.hatch(c, S, G.pathCm(S, noz), { box: G.bboxOf(noz), gap: 0.055, kind: 'bend', bend: -0.2, angle: 0, tone: (x) => 0.45 + 0.4 * clamp01((x + 1.4) / 2.8), cross: 0.6 });
+  G.outline(c, S, noz, 0.05);
+  // the stage above and below the door: two more portholes each (glass dark, a rim)
+  for (const [px, py] of [[-1.0, b + 15.0], [1.0, b + 15.0], [-1.0, b + 4.9], [1.0, b + 4.9]] as C2[]) port(c, S, px, py, 0.62);
+  // the name on its band, on the upper stage (between the door and the nose)
+  const nb: C2[] = G.rectPts(-R + 0.25, bands[2] + 0.6, R - 0.25, bands[2] + 1.55);
+  blk(nb);
+  G.outline(c, S, nb, 0.04);
+  G.setType(c, S, SHARED.rocket.name, { x: -R + 0.4, y: bands[2] + 1.45, w: 2 * R - 0.8, h: 0.8 }, { caps: true, size: 0.46, weight: 760, lines: 1, id: 'gold/rocket/name' });
+  G.outline(c, S, body, 0.06);
+}
+export function rocketCut(c: CanvasRenderingContext2D, S: Scale) {
+  const { h } = RK.rocket;
+  const b = -h / 2;
+  const R = 2.35;
+  const { body, finL, finR, nose } = rocketShape();
+  for (const p of [body, finL, finR, nose]) c.fill(G.pathCm(S, p.map(([x, y]) => [x * 1.02, y] as C2)));
+  c.fill(G.pathCm(S, [[-1.5, b + 2.5], [1.5, b + 2.5], [1.55, b + 0.85], [-1.55, b + 0.85]]));
+  c.fill(G.pathCm(S, G.rectPts(R + 0.6, b, R + 2.7, b + 19.2)));
+  const tip = b + 17.5 + 5.2;
+  c.fill(G.pathCm(S, G.rectPts(-0.12, tip - 0.2, 1.6, tip + 1.25)));
+}
+
+/** a porthole: a riveted ring round dark glass with a window's reflection spared */
+export function port(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, r: number) {
+  const ring = G.ellipsePts(x, y, r * 1.28, r * 1.28, 40);
+  const glass = G.ellipsePts(x, y, r, r, 40);
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, ring));
+  c.restore();
+  G.hatch(c, S, G.pathCm(S, ring), { box: G.bboxOf(ring), gap: 0.05, kind: 'rings', center: [x, y], tone: () => 0.3, cross: 2, third: 2 });
+  G.hatch(c, S, G.pathCm(S, glass), { box: G.bboxOf(glass), gap: 0.045, angle: 0.8, tone: (px, py) => 0.85 - 0.5 * clamp01(1 - Math.hypot(px - x + r * 0.35, py - y - r * 0.35) / (r * 0.5)), cross: 0.5, third: 0.7 });
+  G.outline(c, S, ring, 0.04);
+  G.outline(c, S, glass, 0.04);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    G.outline(c, S, G.ellipsePts(x + Math.cos(a) * r * 1.14, y + Math.sin(a) * r * 1.14, r * 0.06, r * 0.06, 6), 0.02);
+  }
+}
+
+// ---------------------------------------------------------------- the hull door (a flap on the rocket) and the porthole's children
+export function hullDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const { w, h } = RK.hull;
+  const box: C2[] = G.rectPts(-w / 2, -h / 2, w / 2, h / 2);
+  // riveted plates: the same round-the-cylinder hatching as the body, so the door sits in it
+  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.065, kind: 'bend', bend: -0.3, angle: 0, tone: (x) => 0.12 + 0.75 * clamp01(0.5 - 0.5 * Math.cos(((x + w / 2 + 0.3) / (w + 0.6)) * Math.PI) - 0.12), cross: 0.62 });
+  for (const y of [-h / 2 + 2.6, h / 2 - 2.6]) G.burin(c, S, [[-w / 2, y], [w / 2, y]], 0.035, { taper: 0.02 });
+  for (const sx of [-1, 1]) for (let k = 0; k < 14; k++) G.outline(c, S, G.ellipsePts(sx * (w / 2 - 0.2), -h / 2 + 0.3 + k * ((h - 0.6) / 13), 0.05, 0.05, 6), 0.02);
+  // the door's portholes: the children's (it opens) and two more (closed)
+  const P = RK.port;
+  port(c, S, P.x, P.y, P.r);
+  port(c, S, -0.9, -2.0, 0.62);
+  port(c, S, 0.9, -2.0, 0.62);
+  // a handle and hinges
+  G.burin(c, S, [[w / 2 - 0.5, -0.5], [w / 2 - 0.5, 0.5]], 0.14, { taper: 0.1 });
+  for (const y of [-h / 2 + 1.0, h / 2 - 1.0]) G.outline(c, S, G.rectPts(-w / 2 - 0.05, y - 0.3, -w / 2 + 0.5, y + 0.3), 0.03);
+  G.outline(c, S, box, 0.06);
+}
+/** behind the children's porthole cover (printed on the hull door): her two children at the glass */
+export function childrenDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const P = RK.port;
+  const glass = G.ellipsePts(P.x, P.y, P.r, P.r, 40);
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, glass));
+  c.restore();
+  c.save();
+  c.clip(G.pathCm(S, glass));
+  // the dark cabin behind them
+  G.hatch(c, S, G.pathCm(S, glass), { box: G.bboxOf(glass), gap: 0.04, angle: 0.8, tone: () => 0.75, cross: 0.5 });
+  face(c, S, P.x - 0.38, P.y - 0.08, 0.36, 0, true);
+  face(c, S, P.x + 0.36, P.y - 0.18, 0.3, 1, true);
+  c.restore();
+  G.outline(c, S, glass, 0.05);
+}
+
+/** a small engraved face and shoulders (stipple face, hatched hair and clothes); kind varies hair and hats */
+export function face(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, r: number, kind: number, child = false) {
+  const blk = (pts: C2[]) => {
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, pts));
+    c.restore();
+  };
+  // shoulders
+  const sh: C2[] = G.smooth([[x - r * 1.9, y - r * 2.6], [x - r * 1.6, y - r * 1.2], [x - r * 0.6, y - r * 0.9], [x + r * 0.6, y - r * 0.9], [x + r * 1.6, y - r * 1.2], [x + r * 1.9, y - r * 2.6]], false, 6) as C2[];
+  const shp: C2[] = [...sh, [x + r * 1.9, y - r * 3.2], [x - r * 1.9, y - r * 3.2]];
+  blk(shp);
+  const cloth = [0.55, 0.3, 0.75, 0.45, 0.2, 0.65][kind % 6];
+  G.hatch(c, S, G.pathCm(S, shp), { box: G.bboxOf(shp), gap: Math.max(0.03, r * 0.13), angle: 1.0 + 0.2 * (kind % 3), tone: (px) => cloth + 0.25 * clamp01((px - x) / (r * 2)), cross: 0.6 });
+  G.outline(c, S, sh, Math.max(0.012, r * 0.08), { closed: false });
+  // the face: an oval, stippled toward the shadow side, eyes and mouth as small strokes
+  const hd = G.ellipsePts(x, y, r * 0.78, r, 28);
+  blk(hd);
+  G.stipple(c, S, G.pathCm(S, hd), { box: G.bboxOf(hd), gap: Math.max(0.018, r * 0.09), r: Math.max(0.006, r * 0.025), tone: (px, py) => 0.08 + 0.55 * clamp01((px - x) / (r * 0.8) * 0.6 + 0.3) + 0.25 * clamp01((y - r * 0.5 - py) / r) * 0, seed: kind + x });
+  G.outline(c, S, hd, Math.max(0.012, r * 0.07));
+  for (const ex of [-0.3, 0.3]) G.burin(c, S, [[x + ex * r - r * 0.1, y + r * 0.12], [x + ex * r + r * 0.1, y + r * 0.12]], Math.max(0.01, r * 0.08), { taper: 0.3 });
+  G.burin(c, S, [[x - r * 0.18, y - r * 0.42], [x, y - r * 0.47], [x + r * 0.18, y - r * 0.42]], Math.max(0.01, r * 0.06), { taper: 0.3 });
+  // hair or hat
+  const hk = (kind + (child ? 3 : 0)) % 6;
+  let top: C2[];
+  if (hk === 0) top = G.smooth([[x - r * 0.85, y + r * 0.1], [x - r * 0.7, y + r * 0.9], [x, y + r * 1.15], [x + r * 0.7, y + r * 0.9], [x + r * 0.85, y + r * 0.1], [x + r * 0.6, y + r * 0.55], [x - r * 0.6, y + r * 0.55]], true, 6) as C2[];
+  else if (hk === 1) top = [...G.ellipsePts(x, y + r * 0.85, r * 1.25, r * 0.22, 20)];
+  else if (hk === 2) top = G.ellipsePts(x, y + r * 0.3, r * 0.95, r * 1.0, 24).filter(([, py]) => py > y + r * 0.2);
+  else if (hk === 3) top = G.smooth([[x - r * 0.95, y - r * 0.6], [x - r * 0.9, y + r * 0.7], [x, y + r * 1.2], [x + r * 0.9, y + r * 0.7], [x + r * 0.95, y - r * 0.6], [x + r * 0.7, y + r * 0.4], [x - r * 0.7, y + r * 0.4]], true, 6) as C2[];
+  else if (hk === 4) top = G.smooth([[x - r * 0.8, y + r * 0.35], [x - r * 0.75, y + r * 0.95], [x, y + r * 1.1], [x + r * 0.75, y + r * 0.95], [x + r * 0.8, y + r * 0.35], [x, y + r * 0.7]], true, 6) as C2[];
+  else top = G.ellipsePts(x, y + r * 0.95, r * 0.7, r * 0.42, 20);
+  if (top.length > 2) {
+    blk(top);
+    G.hatch(c, S, G.pathCm(S, top), { box: G.bboxOf(top), gap: Math.max(0.025, r * 0.1), angle: hk === 1 ? 0 : Math.PI / 2 + 0.3, tone: () => (hk === 2 || hk === 5 ? 0.7 : 0.5), cross: hk === 1 ? 0.5 : 0.8 });
+    G.outline(c, S, top, Math.max(0.01, r * 0.06));
+  }
+  if (hk === 1) {
+    const crown = G.ellipsePts(x, y + r * 1.2, r * 0.7, r * 0.42, 20);
+    blk(crown);
+    G.hatch(c, S, G.pathCm(S, crown), { box: G.bboxOf(crown), gap: Math.max(0.025, r * 0.1), angle: Math.PI / 2, tone: () => 0.8, cross: 0.6 });
+    G.outline(c, S, crown, Math.max(0.01, r * 0.06));
+  }
+}
+
+/** the cutaway behind the hull door: everyone aboard, deck above deck (the town and today's people) */
+export function crowdDraw(c: CanvasRenderingContext2D, S: Scale, cx: number, cy: number) {
+  const { w, h } = RK.hull;
+  const x0 = cx - w / 2, y0 = cy - h / 2;
+  const box: C2[] = G.rectPts(x0, y0, x0 + w, y0 + h);
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, box));
+  c.restore();
+  c.save();
+  c.clip(G.pathCm(S, box));
+  // the cabin's back wall (dark), the decks
+  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.05, angle: 0, tone: () => 0.62, cross: 0.55 });
+  const decks = 4;
+  for (let d = 0; d < decks; d++) {
+    const dy = y0 + (d * h) / decks;
+    const fl: C2[] = G.rectPts(x0, dy, x0 + w, dy + 0.22);
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, fl));
+    c.restore();
+    G.outline(c, S, fl, 0.03);
+    // a row of people on the deck: period townsfolk and today's people, the same engraving
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const fx = x0 + 0.5 + (i / (n - 1)) * (w - 1.0) + (h1(d * 7 + i) - 0.5) * 0.15;
+      const r = 0.24 + 0.05 * h1(d * 3 + i * 5);
+      face(c, S, fx, dy + 0.22 + r * 3.1, r, d * 5 + i, d === 3 && i < 2);
+    }
+  }
+  c.restore();
+  G.outline(c, S, box, 0.06);
+}
+
+// ---------------------------------------------------------------- the fool's cap (a cut paper piece)
+export function capShape(): C2[] {
+  // a three-pointed jester's cap: a band at the foot, three drooping horns with bells
+  return G.smooth([[-1.4, -0.9], [1.4, -0.9], [1.35, -0.3], [2.2, 0.5], [1.7, 0.4], [0.7, 0.2], [0.35, 1.3], [0.0, 0.3], [-0.35, 1.3], [-0.7, 0.2], [-1.7, 0.4], [-2.2, 0.5], [-1.35, -0.3]], true, 6) as C2[];
+}
+export function capDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const sh = capShape();
+  G.hatch(c, S, G.pathCm(S, sh), { box: G.bboxOf(sh), gap: 0.055, kind: 'bend', bend: 0.25, angle: 0, tone: (x, y) => 0.25 + 0.4 * clamp01((x + 2) / 4) + 0.2 * clamp01(-y), cross: 0.7 });
+  // the band: chequered
+  const band: C2[] = G.rectPts(-1.4, -0.9, 1.4, -0.35);
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, band));
+  c.restore();
+  for (let i = 0; i < 7; i++) if (i % 2 === 0) G.hatch(c, S, G.pathCm(S, G.rectPts(-1.4 + i * 0.4, -0.9, -1.0 + i * 0.4, -0.35)), { box: { x0: -1.4 + i * 0.4, y0: -0.9, x1: -1.0 + i * 0.4, y1: -0.35 }, gap: 0.04, angle: 0.8, tone: () => 0.9, cross: 0.5 });
+  G.outline(c, S, band, 0.035);
+  G.outline(c, S, sh, 0.05);
+  // the bells on the horns' tips
+  for (const [x, y] of [[2.2, 0.45], [0.35, 1.3], [-0.35, 1.3], [-2.2, 0.45]] as C2[]) {
+    const bell = G.ellipsePts(x, y + 0.12, 0.17, 0.17, 12);
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, bell));
+    c.restore();
+    G.hatch(c, S, G.pathCm(S, bell), { box: G.bboxOf(bell), gap: 0.035, kind: 'rings', center: [x - 0.05, y + 0.17], tone: (px, py) => clamp01(Math.hypot(px - x + 0.05, py - y - 0.17) / 0.2), cross: 2 });
+    G.outline(c, S, bell, 0.03);
+  }
+}
+export const capPaint = (c: CanvasRenderingContext2D, S: Scale) => {
+  const sh = capShape();
+  G.washPath(c, S, sh.filter(([x]) => x < 0.1), GD.vermilion, { alpha: 0.65, stray: 0.06, seed: 121 });
+  G.washPath(c, S, sh.filter(([x]) => x > -0.1), GD.ochre, { alpha: 0.65, stray: 0.06, seed: 122 });
+};

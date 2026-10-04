@@ -1,0 +1,390 @@
+import * as THREE from 'three';
+import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
+import { INKC } from '../../../heroes/gd-book.ts';
+import * as G from '../../../heroes/gd-print.ts';
+import { GdFigure } from '../../../heroes/gd-figures.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { seg, clamp01 } from '../../../kit/anim.ts';
+import { GD } from '../palette.ts';
+import { SHARED, D_ROCKET } from '../copy.ts';
+import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, childrenDraw, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
+import type { C2 } from './d-engrave.ts';
+
+/**
+ * ROCKET FOUR's spread (builder D, rocket R1–R8), built into the bridge's book (d-bridge.ts).
+ *   LEFT  the mother (gd-c's 'mother', an engineer herself, slide rule and list) facing the rocket; her questions;
+ *         the table of real rocket numbers; the engineer's stamp lands on "twenty" and prints 10–20 IN 100 into the
+ *         table's empty fourth row (right under "about 1 in 100"); the reader writes "one of those experts thinks
+ *         it's more than half" on "experts"; a fool's cap drops onto that note on "crazy"
+ *   RIGHT a pop-up launch field: the sky backdrop with the town on its horizon, ROCKET FOUR standing on its fold (a
+ *         hull door with portholes; the children's porthole opens on "children"; on "rocket" in "And the rocket is
+ *         all of us" the door swings open on everyone aboard), the engineer (gd-c's 'engineer') waving at its foot,
+ *         an AI maker (a 'boss') folded flat behind him who stands up as the engineer folds down on "That's how they
+ *         talk about the AI"; a pull-tab PULL TO LAUNCH that twitches on "launch"; the reader's "Today the town is
+ *         everyone."
+ *   buildRocket(book, left, right) → RocketSpread   .schedule(times) · .prepare(t) · .update(t)
+ * Words: copy.ts › D_ROCKET, SHARED.rocket, SHARED.town.everyone.
+ */
+
+export const RS = {
+  mother: { x: -5.2, y: 5.4, h: 7.2 },
+  engineer: { x: 6.2, y: -8.6 },
+  boss: { x: 6.7, y: -7.3 },
+  /** the reader's notes (page cm boxes: x, y = top-left) */
+  expertsNote: { x: 0.2, y: 7.7, w: 9.2, h: 2.6 },
+  townNote: { x: -8.4, y: -11.3, w: 16.8, h: 2.0 },
+  /** the stamp: its block (cm) and where it lands (page cm, the table's fourth row) */
+  stamp: { w: 9.6, d: 2.9, h: 1.1 },
+  cap: { x: 1.15, y: 6.9, rot: 0.35 },
+  pull: { x: -3.6, y: -13.0, w: 1.3, len: 5.6, travel: 1.4 },
+};
+
+export interface RocketTimes {
+  rise0: number;
+  rise1: number;
+  my: number;
+  children: number;
+  tell: number;
+  explodeEnd: number;
+  relax: number;
+  wont: number;
+  design: number;
+  toEnd: number;
+  rockets: number;
+  show: number;
+  knowEnd: number;
+  cant: number;
+  launch: number;
+  experts: number;
+  ten: number;
+  twenty: number;
+  percentEnd: number;
+  ten2: number;
+  percent2End: number;
+  crazy: number;
+  moreEnd: number;
+  talk: number;
+  rocket2: number;
+  all: number;
+  usEnd: number;
+  words: Record<string, { t0: number; t1: number }[]>;
+}
+
+/** a paper flap riding any group (the rocket fold's face): hinged on one edge, lifting with a curl (as gd-book's flap) */
+function miniFlap(book: GdBook, parent: THREE.Object3D, o: { x: number; y: number; z?: number; w: number; h: number; hinge: 'left' | 'top'; draw: (c: CanvasRenderingContext2D, S: Scale) => void; paint?: (c: CanvasRenderingContext2D, S: Scale) => void; back?: (c: CanvasRenderingContext2D, S: Scale) => void; cut?: (c: CanvasRenderingContext2D, S: Scale) => void; px?: number }) {
+  const root = new THREE.Group();
+  root.position.set(o.x, o.y, o.z ?? 0.03);
+  parent.add(root);
+  const p = book.piece(o.w, o.h, { px: o.px ?? 110, draw: o.draw, paint: o.paint, back: o.back, cut: o.cut });
+  const geo = new THREE.PlaneGeometry(o.w, o.h, 20, 20);
+  const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
+  for (const mat of [p.front, p.back]) {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = m.receiveShadow = true;
+    if (p.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: p.cutT, alphaTest: 0.5 });
+    root.add(m);
+  }
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const set = (open: number) => {
+    const a = clamp01(open) * Math.PI * 0.92;
+    const curl = Math.sin(clamp01(open) * Math.PI) * 0.3;
+    const L = o.hinge === 'top' ? o.h : o.w;
+    const k = curl / L;
+    for (let i = 0; i < pos.count; i++) {
+      const x = base.getX(i), y = base.getY(i);
+      const d = o.hinge === 'top' ? o.h / 2 - y : x + o.w / 2;
+      const along = Math.abs(k) < 1e-5 ? d * Math.cos(a) : (Math.sin(a + k * d) - Math.sin(a)) / k;
+      const up = Math.abs(k) < 1e-5 ? d * Math.sin(a) : (Math.cos(a) - Math.cos(a + k * d)) / k;
+      if (o.hinge === 'top') pos.setXYZ(i, x, o.h / 2 - along, up);
+      else pos.setXYZ(i, -o.w / 2 + along, y, up);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
+  set(0);
+  return { group: root, set };
+}
+
+export interface RocketSpread {
+  mother: GdFigure;
+  engineer: GdFigure;
+  boss: GdFigure;
+  rocket: { hinge: THREE.Group; set(r: number): void };
+  sky: { set(r: number): void };
+  hull: { set(o: number): void };
+  port: { set(o: number): void };
+  pull: { set(u: number): void };
+  stamp: THREE.Group;
+  cap: THREE.Group;
+  times: RocketTimes | null;
+  /** page-local anchors (for the camera) */
+  left: GdPage;
+  right: GdPage;
+  schedule(T: RocketTimes): void;
+  prepare(t: number): void;
+  update(t: number): void;
+}
+
+export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSpread {
+  drawRocketLeft(left);
+  drawRocketGround(right);
+  // the left page's ink before the stamp lands (the stamp's impression is drawn over a copy of it)
+  const base = document.createElement('canvas');
+  base.width = left.ink.width;
+  base.height = left.ink.height;
+  base.getContext('2d')!.drawImage(left.ink, 0, 0);
+  let stamped = -1;
+
+  // ---- the pop-up launch field
+  const SK = RK.sky;
+  const sky = book.fold(right, {
+    x: 0,
+    y: SK.y,
+    w: SK.w,
+    h: SK.h,
+    px: 90,
+    draw: skyDraw,
+    paint: (c, S) => {
+      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2 + 2.2, SK.w / 2, SK.h / 2), '#9DB7D6', { alpha: 0.5, stray: 0.15, seed: 131 });
+      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2, SK.w / 2, -SK.h / 2 + 3.2), GD.verdigris, { alpha: 0.45, stray: 0.12, seed: 132 });
+    },
+  });
+  const R = RK.rocket;
+  const rocket = book.fold(right, {
+    x: R.x,
+    y: R.y,
+    w: R.w,
+    h: R.h,
+    px: 105,
+    draw: (c, S) => {
+      rocketDraw(c, S);
+      // the cutaway behind the hull door: everyone aboard (hidden until the door opens)
+      crowdDraw(c, S, RK.hull.x, RK.hull.y);
+    },
+    paint: (c, S) => {
+      const b = -R.h / 2;
+      G.washPath(c, S, G.rectPts(-2.35, b + 2.4, 2.35, b + 17.5), GD.azurite, { alpha: 0.4, stray: 0.1, seed: 133 });
+      G.washPath(c, S, [[-2.35, b + 17.5], [2.35, b + 17.5], [0, b + 22.7]], GD.vermilion, { alpha: 0.55, stray: 0.08, seed: 134 });
+      G.washPath(c, S, G.rectPts(2.35 + 0.6, b, 2.35 + 2.7, b + 19), '#9C7A50', { alpha: 0.45, stray: 0.08, seed: 135 });
+      // the people inside: a warm wash (they're alive, lit by the cabin's lamps)
+      G.washPath(c, S, G.rectPts(RK.hull.x - RK.hull.w / 2, RK.hull.y - RK.hull.h / 2, RK.hull.x + RK.hull.w / 2, RK.hull.y + RK.hull.h / 2), '#E3B87A', { alpha: 0.45, stray: 0.05, seed: 136 });
+    },
+    cut: rocketCut,
+  });
+  // the hull door on the rocket's face (hinged left) and the children's porthole cover on the door (hinged left)
+  const H = RK.hull;
+  const hull = miniFlap(book, rocket.hinge, {
+    x: H.x,
+    y: H.y + R.h / 2,
+    z: 0.035,
+    w: H.w,
+    h: H.h,
+    hinge: 'left',
+    px: 130,
+    draw: (c, S) => {
+      hullDraw(c, S);
+      childrenDraw(c, S);
+    },
+    paint: (c, S) => G.washPath(c, S, G.rectPts(-H.w / 2, -H.h / 2, H.w / 2, H.h / 2), GD.azurite, { alpha: 0.4, stray: 0.06, seed: 137 }),
+  });
+  const P = RK.port;
+  const port = miniFlap(book, hull.group, {
+    x: P.x,
+    y: P.y,
+    z: 0.03,
+    w: P.r * 2.1,
+    h: P.r * 2.1,
+    hinge: 'left',
+    px: 160,
+    draw: (c, S) => {
+      // the porthole's brass cover: a disc with rivets and a small handle
+      const d = G.ellipsePts(0, 0, P.r * 1.02, P.r * 1.02, 36);
+      G.hatch(c, S, G.pathCm(S, d), { box: G.bboxOf(d), gap: 0.045, kind: 'rings', center: [-0.2, 0.2], tone: (x, y) => 0.25 + 0.5 * clamp01(Math.hypot(x + 0.2, y - 0.2) / P.r), cross: 0.75 });
+      G.outline(c, S, d, 0.05);
+      G.burin(c, S, [[P.r * 0.6, -0.25], [P.r * 0.6, 0.25]], 0.1, { taper: 0.1 });
+    },
+    paint: (c, S) => G.washPath(c, S, G.ellipsePts(0, 0, P.r, P.r, 30), GD.ochre, { alpha: 0.55, stray: 0.04, seed: 138 }),
+    cut: (c, S) => c.fill(G.pathCm(S, G.ellipsePts(0, 0, P.r * 1.04, P.r * 1.04, 36))),
+  });
+
+  // ---- the pull-tab under the rocket (never pulled: it twitches on "launch")
+  const PL = RS.pull;
+  const pull = book.pullTab(right, {
+    x: PL.x,
+    y: PL.y,
+    w: PL.w,
+    len: PL.len,
+    dir: [1, 0],
+    travel: PL.travel,
+    draw: (c, S) => {
+      G.outline(c, S, G.rectPts(-PL.len / 2 + 0.1, -PL.w / 2 + 0.1, PL.len / 2 - 0.1, PL.w / 2 - 0.1), 0.03);
+      G.setType(c, S, D_ROCKET.right.pull, { x: -PL.len / 2 + 0.4, y: PL.w / 2 - 0.2, w: PL.len - 1.2, h: PL.w - 0.4 }, { caps: true, size: 0.36, weight: 680, lines: 1, id: 'gold/rocket/pull' });
+      // a pointing hand at the tab's end
+      G.manicule(c, S, PL.len / 2 - 0.95, 0.3, 0.75);
+    },
+    paint: (c, S) => G.washPath(c, S, G.rectPts(-PL.len / 2, -PL.w / 2, PL.len / 2, PL.w / 2), GD.vermilion, { alpha: 0.35, stray: 0.05, seed: 139 }),
+  });
+
+  // ---- the people: the mother (left), the engineer and, folded flat behind him, an AI maker (right)
+  const mother = new GdFigure({ role: 'mother', facing: 1, raised: 0, height: RS.mother.h });
+  left.mount(RS.mother.x, RS.mother.y).add(mother.group);
+  mother.group.rotation.z = 0.35;
+  book.adopt(mother.group);
+  const engineer = new GdFigure({ role: 'engineer', facing: -1, raised: 0 });
+  right.mount(RS.engineer.x, RS.engineer.y).add(engineer.group);
+  engineer.group.rotation.z = -0.3;
+  book.adopt(engineer.group);
+  const boss = new GdFigure({ role: 'boss', variant: 3, facing: -1, raised: 0 });
+  right.mount(RS.boss.x, RS.boss.y).add(boss.group);
+  boss.group.rotation.z = -0.3;
+  book.adopt(boss.group);
+
+  // ---- the engineer's stamp: a wooden hand-stamp, its face inked red (it rides the left page)
+  const ST = RS.stamp;
+  const T4 = RK.table;
+  const rowY = T4.y1 - 0.35 - 1.55 - 3 * RK.rowH + 0.1 - 1.15;
+  const stampRoot = left.mount(0, rowY, 0);
+  const stamp = new THREE.Group();
+  stampRoot.add(stamp);
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6a4527, roughness: 0.55, metalness: 0 });
+  const face = new THREE.MeshStandardMaterial({ color: 0x7a1a0e, roughness: 0.7 });
+  const block = new THREE.Mesh(new THREE.BoxGeometry(ST.w, ST.d, ST.h), wood);
+  block.position.z = ST.h / 2 + 0.25;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(ST.w - 0.3, ST.d - 0.3, 0.25), face);
+  pad.position.z = 0.125;
+  const knob = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.75, 0], [0.55, 0.4], [0.42, 1.4], [0.6, 2.2], [0.75, 2.8], [0.6, 3.25], [0, 3.4]].map(([r, y]) => new THREE.Vector2(r, y)), 40), wood);
+  knob.rotation.x = Math.PI / 2;
+  knob.position.z = ST.h + 0.25;
+  stamp.add(block, pad, knob);
+  stamp.rotation.z = -0.045;
+  book.adopt(stamp, 0.05);
+
+  // ---- the fool's cap: a cut paper piece that drops onto the reader's note
+  const capP = book.piece(4.6, 2.6, { px: 130, draw: capDraw, paint: capPaint, cut: (c, S) => c.fill(G.pathCm(S, capShape())) });
+  const capRoot = left.mount(RS.cap.x, RS.cap.y, 0);
+  const cap = new THREE.Group();
+  capRoot.add(cap);
+  const capGeo = new THREE.PlaneGeometry(4.6, 2.6, 8, 4);
+  for (const mat of [capP.front, capP.back]) {
+    const m = new THREE.Mesh(capGeo, mat);
+    m.castShadow = m.receiveShadow = true;
+    if (capP.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: capP.cutT, alphaTest: 0.5 });
+    cap.add(m);
+  }
+
+  const RSP: RocketSpread = {
+    mother,
+    engineer,
+    boss,
+    rocket,
+    sky,
+    hull,
+    port,
+    pull,
+    stamp,
+    cap,
+    times: null,
+    left,
+    right,
+    schedule(T: RocketTimes) {
+      this.times = T;
+      // the mother: rises with the spread, points at the rocket, demands, recoils
+      mother.raise(T.rise0 + 0.1, T.rise1 - T.rise0);
+      mother.pose(-1e9, 'rest', 0);
+      mother.pose(T.my - 0.1, 'plead', 0.35, 'spring');
+      mother.pose(T.tell - 0.1, 'point', 0.35, 'spring');
+      mother.pose(T.explodeEnd + 0.2, 'rest', 0.5);
+      mother.pose(T.rockets - 0.1, 'point', 0.3, 'spring');
+      mother.pose(T.show - 0.05, 'stop', 0.3, 'spring');
+      mother.pose(T.knowEnd + 0.3, 'rest', 0.5);
+      mother.pose(T.ten2 - 0.1, 'recoil', 0.3, 'spring');
+      mother.pose(T.percent2End + 0.3, 'think', 0.6);
+      for (const k of ['R1', 'R3', 'R5']) {
+        const w = T.words[k];
+        if (w?.length) {
+          mother.sing(w[0].t0, w[w.length - 1].t1);
+          mother.say(w);
+        }
+      }
+      // the engineer: breezy (a wave, hands on hips, a shrug), folds down on "talk"
+      engineer.raise(T.rise0 + 0.2, T.rise1 - T.rise0);
+      engineer.pose(-1e9, 'rest', 0);
+      engineer.pose(T.relax - 0.1, 'wave', 0.3, 'spring');
+      engineer.pose(T.design - 0.1, 'hips', 0.4);
+      engineer.pose(T.cant - 0.1, 'shrug', 0.35, 'spring');
+      engineer.pose(T.experts - 0.1, 'present', 0.35);
+      engineer.pose(T.crazy - 0.15, 'point', 0.25, 'spring');
+      engineer.pose(T.moreEnd + 0.2, 'hips', 0.4);
+      for (const k of ['R2', 'R4', 'R6']) {
+        const w = T.words[k];
+        if (w?.length) {
+          engineer.sing(w[0].t0, w[w.length - 1].t1);
+          engineer.say(w);
+        }
+      }
+      engineer.lower(T.talk - 0.25, 0.55);
+      // the AI maker behind him: stands up as the engineer folds away (the same breezy pose)
+      boss.raise(T.talk - 0.05, 0.6);
+      boss.pose(-1e9, 'hips', 0);
+      // the reader's notes
+      left.note(SHARED.rocket.note, { x: RS.expertsNote.x, y: RS.expertsNote.y, w: RS.expertsNote.w, h: RS.expertsNote.h }, { t0: T.experts, t1: T.percentEnd - 0.2, size: 0.5, lines: 3, id: 'gold/rocket/note-experts' });
+      right.note(SHARED.town.everyone, { x: RS.townNote.x, y: RS.townNote.y, w: RS.townNote.w, h: RS.townNote.h }, { t0: T.rocket2 + 0.2, t1: T.usEnd, size: 0.62, lines: 1, align: 'center', id: 'gold/rocket/note-town' });
+    },
+    prepare(t: number) {
+      const T = this.times!;
+      // the stamp's impression is in the paper from the moment it presses
+      const k = t >= stampContact(T) ? 1 : 0;
+      if (k !== stamped) {
+        stamped = k;
+        const c = left.ink.getContext('2d')!;
+        c.save();
+        c.globalCompositeOperation = 'source-over';
+        c.drawImage(base, 0, 0);
+        c.restore();
+        if (k) left.draw((cc, S) => stampImpression(cc, S, 1));
+        left.commit();
+      }
+    },
+    update(t: number) {
+      const T = this.times!;
+      const up = minJerk(seg(t, T.rise0, T.rise1));
+      sky.set(up);
+      // the rocket rises a beat behind the sky; on "launch" the pull-tab twitches and the rocket hops on its rail
+      rocket.set(clamp01(up * 1.08 - 0.08));
+      const tw = seg(t, T.launch - 0.05, T.launch + 0.55);
+      const twitch = tw > 0 && tw < 1 ? Math.sin(tw * Math.PI) * (1 - tw * 0.4) : 0;
+      pull.set(0.35 * twitch);
+      rocket.hinge.position.z = 0.6 * twitch;
+      // the doors: the children's porthole on "children"; the hull door on "rocket" ("And the rocket is all of us")
+      port.set(minJerk(seg(t, T.children - 0.15, T.children + 0.4)) * 0.62);
+      hull.set(minJerk(seg(t, T.rocket2 - 0.1, T.rocket2 + 0.75)) * 0.66);
+      mother.update(t);
+      engineer.update(t);
+      boss.update(t);
+      // the stamp: comes down from out of frame, presses on "twenty", lifts away before her cry
+      const c0 = stampContact(T);
+      const down = minJerk(seg(t, c0 - 0.5, c0));
+      const lift = minJerk(seg(t, c0 + 0.28, c0 + 0.75));
+      const zz = 18 * (1 - down) + 18 * lift;
+      const squash = t > c0 && t < c0 + 0.28 ? 0.05 * Math.sin(((t - c0) / 0.28) * Math.PI) : 0;
+      stamp.position.set(0, 0, zz - squash);
+      stamp.visible = t > c0 - 0.55 && t < c0 + 0.8;
+      // the fool's cap drops on "crazy", bounces once and settles on the note, a little askew
+      const tc = T.crazy + 0.05;
+      const fall = minJerk(seg(t, tc - 0.4, tc));
+      const b1 = t > tc ? Math.abs(Math.sin(((t - tc) / 0.3) * Math.PI)) * 0.6 * Math.exp(-(t - tc) / 0.18) : 0;
+      cap.position.set(0, 0, 0.05 + 14 * (1 - fall) + b1);
+      cap.rotation.z = RS.cap.rot + 0.6 * (1 - fall);
+      cap.rotation.x = 0.5 * (1 - fall);
+      cap.visible = t > tc - 0.45;
+    },
+  };
+  return RSP;
+}
+
+/** the moment the stamp presses (a hair after "twenty") */
+export function stampContact(T: RocketTimes) {
+  return T.twenty + 0.12;
+}
+
+export const _rs = { INKC, GD };

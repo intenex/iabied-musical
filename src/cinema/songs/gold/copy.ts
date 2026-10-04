@@ -347,8 +347,6 @@ export const D_ROCKET = {
     questionsHead: 'HER QUESTIONS',
     /** under the stamp SHARED.rocket.claim */
     claimBy: 'the engineer’s number',
-    /** the comparison she sees on "Ten or twenty percent?!" (src: notes 9) */
-    compare: '☞ A rocket that carries people: about 1 in 100. This one: 10 to 20.',
   },
   right: {
     plate: 'PLATE XVIII.',

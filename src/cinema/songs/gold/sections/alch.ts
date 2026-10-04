@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
-import { bandLook } from '../../../heroes/gd-figures.ts';
 import { BOOK } from '../look.ts';
 import { getBridge, type Bridge } from './d-bridge.ts';
 import { aim, key, camAt, type CamKey } from './d-cam.ts';
@@ -61,7 +60,8 @@ interface St {
 }
 const ST = new WeakMap<SectionCtx, St>();
 
-function buildKeys(B: Bridge, P: boolean): CamKey[] {
+/** alch's camera keys (rocket.ts continues from them so the move into rocket four runs across the cut) */
+export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   const { book, T, turns } = B;
   const k: CamKey[] = [];
   const spread = (elev: number, size = A0_SIZE) => aim(book, 1, -11, 0.5, P ? size * 0.75 : size, P, { elev, ap: APERTURE * 0.6 });
@@ -99,11 +99,17 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   return k;
 }
 
+/** the AI bosses' slogans: the brother's voice in azurite ink (the second chapter's colour) */
+const BLUE: LyricLook = { ...BOOK, voices: { ...BOOK.voices, lead: { font: 'serif', theme: 'bandBlue' } } };
+
 const section: CinemaSection = {
   async setup(ctx) {
     const B = await getBridge(ctx);
     B.attach(ctx);
-    ST.set(ctx, { B, keys: buildKeys(B, ctx.cin.portrait) });
+    ST.set(ctx, { B, keys: alchKeys(B, ctx.cin.portrait) });
+  },
+  prepare(ctx, t) {
+    ST.get(ctx)?.B.prepare(t);
   },
   update(ctx, sub) {
     const st = ST.get(ctx)!;
@@ -125,9 +131,10 @@ const section: CinemaSection = {
     const ends = [T.tooEnd, T.wishEnd, T.obeyEnd, T.youEnd];
     for (let i = 0; i < 4; i++) {
       if (t >= s[i] - 0.5 && t < ends[i] + 0.5) {
-        if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BOOK, place: P ? 0.83 : 0.86 } as LyricLook;
+        if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BLUE, place: P ? 0.83 : 0.86 } as LyricLook;
         const who = [0, 1, 2, 1][i];
-        return { ...BOOK, ...bandLook(ctx.cin, stage.bosses[who], { up: 0.06 }) };
+        const m = ctx.cin.project(stage.bosses[who].world('mouth'));
+        return { ...BLUE, place: P ? 0.84 : 0.87, x: Math.min(0.72, Math.max(0.28, m.x / ctx.cin.W)), align: 'center' };
       }
     }
     return { ...BOOK, place: P ? 0.86 : 'low' };
