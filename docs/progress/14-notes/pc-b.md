@@ -97,3 +97,6 @@ pc-b/p2 (portrait), pc-b/r11 (red line). Re-render with the commands above.
 2. Run qa-fit in 9:16 (`--from 80 --to 117 --w 1080 --h 1920 --step 2`, and 235–262).
 3. Polish from earlier: a warmer key on the manual, 12 fps strips of the count ticks (94.4–96.2) and the MATH crane (109.2–110.0).
 4. Final report to the director.
+- Bounded check after adopt() (2026-10-04): the lit hook (95.5, 97.3, 99.5, 102.9, 106.0, 110.8, 16:9) is NOT too dark: the
+  gauge reads clean and less milky, the nixies and lamps carry it; no change made. Portrait 256.4 is mid-move (both gauges in,
+  the twin's right edge clipped ~10% for a beat as the camera continues to it): acceptable; revisit only if the director flags it.
