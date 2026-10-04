@@ -78,6 +78,8 @@ export interface Stage {
 }
 
 const RED = INKC.black;
+/** how far above its pin a slogan's slip appears before it drops on (cm) */
+const SLIP_DROP = 1.3;
 /** the bosses turn a little toward the candle (gd-c: square to the reader they read grey) */
 const BOSS_TURN = -0.32;
 
@@ -814,7 +816,8 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
         if (shown) {
           const drop = 1 - minJerk(clamp01((a + 0.35) / 0.35));
           const swing = a < 0 ? 0.5 : 0.5 * Math.exp(-a / 0.35) * Math.cos(a * 11);
-          S.pinned.children[0].position.y = drop * 2.6;
+          S.pinned.children[0].position.y = drop * SLIP_DROP;
+          S.pinned.position.z = 0.05 + k * 0.02;
           S.pinned.children[0].rotation.z = swing * (k % 2 ? -1 : 1);
         }
       });

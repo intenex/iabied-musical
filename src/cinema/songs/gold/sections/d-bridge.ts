@@ -61,7 +61,7 @@ export const DIAL_STEPS = [2, 2.7, 3.25, 4];
 export const SLIP_LETGO = 0.3;
 export const SLIP_IN_GAP = 0.24;
 /** how high the slips float over the wishes spread (cm above the page) before they sink */
-export const SLIP_FLOAT = 13;
+export const SLIP_FLOAT = 7.5;
 
 export interface Turns {
   ch2: number;
@@ -239,7 +239,7 @@ export class Bridge {
       const u = clamp01((t - td) / (F.tIn - td));
       // a path: up and over with the leaf's draft, drifting over the well, then down into it
       const hover = F.mouth.clone().add(new THREE.Vector3(0, SLIP_FLOAT * (0.55 + 0.12 * k), 0));
-      const lift = F.p0.clone().add(new THREE.Vector3(2.5 - k, 4.5, 3));
+      const lift = F.p0.clone().add(new THREE.Vector3(2.5 - k, 2.0, 4));
       const e = minJerk(u);
       const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2, 0)), e);
       const ab = a.lerp(b, e), bc = b.lerp(c2, e);

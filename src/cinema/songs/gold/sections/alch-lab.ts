@@ -16,6 +16,9 @@ import { h1, vnoise2 as vn } from './d-art.ts';
  * Words: copy.ts › D_ALCH.lab. Layout (page cm) in LAB.
  */
 
+/** how strongly the flap's print shows through on its back (0..1) */
+export const FLAP_SHOW_THROUGH = 0.2;
+
 export const LAB = {
   plate: { x0: -9.7, y0: -9.9, x1: 9.7, y1: 13.6 },
   frame: { x0: -9.0, y0: -9.2, x1: 9.0, y1: 12.9 },
@@ -386,6 +389,24 @@ export function drawLab(book: GdBook, page: GdPage) {
     hinge: 'left',
     px: 130,
     draw: (c, S) => drawCrucibleFlap(c, S, FL.w, FL.h, FL.x, FL.y),
+    // its back: plain paper with the print showing through, mirrored and faint, as thin laid paper does
+    back: (c, S) => {
+      const tmp = document.createElement('canvas');
+      tmp.width = c.canvas.width;
+      tmp.height = c.canvas.height;
+      const t = tmp.getContext('2d')!;
+      t.fillStyle = '#000';
+      t.fillRect(0, 0, tmp.width, tmp.height);
+      t.globalCompositeOperation = 'lighter';
+      t.fillStyle = t.strokeStyle = '#ff0000';
+      drawCrucibleFlap(t, S, FL.w, FL.h, FL.x, FL.y);
+      c.save();
+      c.globalAlpha = FLAP_SHOW_THROUGH;
+      c.translate(tmp.width, 0);
+      c.scale(-1, 1);
+      c.drawImage(tmp, 0, 0);
+      c.restore();
+    },
     paint: (c, S) => {
       G.washPath(c, S, G.rectPts(-FL.w / 2, -FL.h / 2, FL.w / 2, FL.h / 2).map(([x, y]) => [x * 0.98, y * 0.98] as C2), '#C9BCA4', { alpha: 0.18, stray: 0.05, seed: 21 });
       // the crucible's clay: a dull grey-ochre (no gold: it never made any)

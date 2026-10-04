@@ -7,7 +7,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
-import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, childrenDraw, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
+import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
 import { burinD, type C2 } from './d-engrave.ts';
 
 /**
@@ -35,7 +35,8 @@ export const RS = {
   townNote: { x: -8.4, y: -11.3, w: 16.8, h: 2.0 },
   /** the stamp: its block (cm) and where it lands (page cm, the table's fourth row) */
   stamp: { w: 9.6, d: 2.9, h: 1.1 },
-  cap: { x: 1.15, y: 6.9, rot: 0.35 },
+  /** the fool's cap lands in the margin beside the expert's note, pointing at it (not over its words) */
+  cap: { x: -1.85, y: 6.75, rot: 0.3, scale: 0.85 },
   pull: { x: -3.6, y: -13.0, w: 1.3, len: 5.6, travel: 1.4 },
 };
 
@@ -72,37 +73,45 @@ export interface RocketTimes {
 
 /** a paper flap riding any group (the rocket fold's face): hinged on one edge, lifting with a curl (as gd-book's flap) */
 function miniFlap(book: GdBook, parent: THREE.Object3D, o: { x: number; y: number; z?: number; w: number; h: number; hinge: 'left' | 'top'; draw: (c: CanvasRenderingContext2D, S: Scale) => void; paint?: (c: CanvasRenderingContext2D, S: Scale) => void; back?: (c: CanvasRenderingContext2D, S: Scale) => void; cut?: (c: CanvasRenderingContext2D, S: Scale) => void; px?: number }) {
+  // a stiff paper door: it turns on its hinge edge as one piece (with a hair of bow), and anything mounted on it
+  // (`carrier`, flap-centred coordinates) rides with it
   const root = new THREE.Group();
   root.position.set(o.x, o.y, o.z ?? 0.03);
   parent.add(root);
+  const pivot = new THREE.Group();
+  pivot.position.set(o.hinge === 'left' ? -o.w / 2 : 0, o.hinge === 'top' ? o.h / 2 : 0, 0);
+  root.add(pivot);
+  const carrier = new THREE.Group();
+  carrier.position.set(o.hinge === 'left' ? o.w / 2 : 0, o.hinge === 'top' ? -o.h / 2 : 0, 0);
+  pivot.add(carrier);
   const p = book.piece(o.w, o.h, { px: o.px ?? 110, draw: o.draw, paint: o.paint, back: o.back, cut: o.cut });
-  const geo = new THREE.PlaneGeometry(o.w, o.h, 20, 20);
+  const geo = new THREE.PlaneGeometry(o.w, o.h, 12, 12);
   const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
   for (const mat of [p.front, p.back]) {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     if (p.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: p.cutT, alphaTest: 0.5 });
-    root.add(m);
+    carrier.add(m);
   }
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const L = o.hinge === 'top' ? o.h : o.w;
   const set = (open: number) => {
-    const a = clamp01(open) * Math.PI * 0.92;
-    const curl = Math.sin(clamp01(open) * Math.PI) * 0.3;
-    const L = o.hinge === 'top' ? o.h : o.w;
-    const k = curl / L;
+    const u = clamp01(open);
+    const a = u * Math.PI * 0.92;
+    if (o.hinge === 'top') pivot.rotation.x = -a;
+    else pivot.rotation.y = -a;
+    // a little bow while it swings (paper flexes, then settles flat)
+    const bow = Math.sin(u * Math.PI) * 0.06 * L;
     for (let i = 0; i < pos.count; i++) {
       const x = base.getX(i), y = base.getY(i);
-      const d = o.hinge === 'top' ? o.h / 2 - y : x + o.w / 2;
-      const along = Math.abs(k) < 1e-5 ? d * Math.cos(a) : (Math.sin(a + k * d) - Math.sin(a)) / k;
-      const up = Math.abs(k) < 1e-5 ? d * Math.sin(a) : (Math.cos(a) - Math.cos(a + k * d)) / k;
-      if (o.hinge === 'top') pos.setXYZ(i, x, o.h / 2 - along, up);
-      else pos.setXYZ(i, -o.w / 2 + along, y, up);
+      const d = (o.hinge === 'top' ? o.h / 2 - y : x + o.w / 2) / L;
+      pos.setZ(i, bow * d * d);
     }
     pos.needsUpdate = true;
     geo.computeVertexNormals();
   };
   set(0);
-  return { group: root, set };
+  return { group: root, carrier, set };
 }
 
 export interface RocketSpread {
@@ -185,10 +194,11 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       hullDraw(c, S);
       childrenDraw(c, S);
     },
+    back: hullBack,
     paint: (c, S) => G.washPath(c, S, G.rectPts(-H.w / 2, -H.h / 2, H.w / 2, H.h / 2), GD.azurite, { alpha: 0.4, stray: 0.06, seed: 137 }),
   });
   const P = RK.port;
-  const port = miniFlap(book, hull.group, {
+  const port = miniFlap(book, hull.carrier, {
     x: P.x,
     y: P.y,
     z: 0.03,
@@ -263,6 +273,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   const capP = book.piece(4.6, 2.6, { px: 130, draw: capDraw, paint: capPaint, cut: (c, S) => c.fill(G.pathCm(S, capShape())) });
   const capRoot = left.mount(RS.cap.x, RS.cap.y, 0);
   const cap = new THREE.Group();
+  cap.scale.setScalar(RS.cap.scale);
   capRoot.add(cap);
   const capGeo = new THREE.PlaneGeometry(4.6, 2.6, 8, 4);
   for (const mat of [capP.front, capP.back]) {

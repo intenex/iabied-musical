@@ -5,6 +5,7 @@ import { bookGrade } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
 import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
 import { aim, key, camAt, type CamKey } from './d-cam.ts';
+import { STAGE } from './alch-stage.ts';
 
 /**
  * ALCH · 123.1–147.5 · THE NEW ALCHEMISTS (builder D). Storyboard: docs/storyboard-15.md › ALCH. Brief:
@@ -43,9 +44,11 @@ const STAGE_ELEV = 30;
 const STAGE_LIFT = 7.0;
 const STAGE_SIZE = 28;
 /** S2–S4 on each boss */
-const BOSS_SIZE = 15.5;
-const BOSS_ELEV = 25;
-const BOSS_LIFT = 8.0;
+const BOSS_SIZE = 19.5;
+const BOSS_ELEV = 17;
+const BOSS_LIFT = 8.6;
+/** how far toward the speaking boss the slogan framing leans (fraction of his x) */
+const BOSS_LEAN = 0.45;
 /** S5 the emblem framing, and when the camera leaves the stage for it (after "AI") */
 const EMBLEM_SIZE = 22;
 const EMBLEM_Y = -2.4;
@@ -81,10 +84,11 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   // S1 down to the keynote, low
   k.push(key(T.listen + 0.2, 1.2, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
   // S2–S4 each boss in turn (and the dial above)
-  const bossAt = (x: number) => aim(book, 1, x, 2, P ? 13.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.2, ap: APERTURE });
-  k.push(key(T.s1 + 0.1, 0.7, bossAt(-3.2), 0.01));
-  k.push(key(T.s2 + 0.15, 0.6, bossAt(0), 0.01));
-  k.push(key(T.s3 + 0.1, 0.5, bossAt(3.2), 0.01));
+  // each slogan: the speaker a little off centre, the whole dial above the three bosses, the scroll on the floor below
+  const bossAt = (x: number) => aim(book, 1, x * BOSS_LEAN, 3, P ? 13.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.0, ap: APERTURE });
+  k.push(key(T.s1 + 0.1, 0.7, bossAt(STAGE.bosses[0][0]), 0.008));
+  k.push(key(T.s2 + 0.15, 0.6, bossAt(STAGE.bosses[1][0]), 0.008));
+  k.push(key(T.s3 + 0.1, 0.5, bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
   k.push(key(T.s4 + 0.3, 0.5, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE })));
   k.push(key(T.ai + EMBLEM_AFTER + 0.85, 0.85, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
@@ -131,8 +135,10 @@ const section: CinemaSection = {
     // the slogans: the banderole beside the boss who speaks
     const s = [T.s1, T.s2, T.s3, T.s4];
     const ends = [T.tooEnd, T.wishEnd, T.obeyEnd, T.youEnd];
+    // (each slogan wears the azurite look from just before it until the next line arrives, so it never turns red as it leaves)
+    const until = [T.s2 - 0.45, T.s3 - 0.45, T.s4 - 0.45, T.those - 0.45];
     for (let i = 0; i < 4; i++) {
-      if (t >= s[i] - 0.5 && t < ends[i] + 0.5) {
+      if (t >= s[i] - 0.5 && t < Math.max(ends[i] + 0.5, until[i])) {
         if (i === 3 && t > T.ai + EMBLEM_AFTER) return { ...BLUE, place: P ? 0.83 : 0.86 } as LyricLook;
         const who = [0, 1, 2, 1][i];
         const m = ctx.cin.project(stage.bosses[who].world('mouth'));

@@ -391,6 +391,24 @@ export function hullDraw(c: CanvasRenderingContext2D, S: Scale) {
   for (const y of [-h / 2 + 1.0, h / 2 - 1.0]) G.outline(c, S, G.rectPts(-w / 2 - 0.05, y - 0.3, -w / 2 + 0.5, y + 0.3), 0.03);
   G.outline(c, S, box, 0.06);
 }
+/** the door's inside: riveted plates, a locking bar, a stencilled notice (it faces away once the door is open) */
+export function hullBack(c: CanvasRenderingContext2D, S: Scale) {
+  const { w, h } = RK.hull;
+  const box: C2[] = G.rectPts(-w / 2, -h / 2, w / 2, h / 2);
+  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.06, angle: 0, tone: (_x, y) => 0.45 + 0.2 * clamp01((y + h / 2) / h), cross: 0.6 });
+  for (const y of [-h / 2 + 2.6, h / 2 - 2.6]) burinD(c, S, [[-w / 2, y], [w / 2, y]], 0.05, { taper: 0.02 });
+  for (const sx of [-1, 1]) for (let k = 0; k < 12; k++) G.outline(c, S, G.ellipsePts(sx * (w / 2 - 0.25), -h / 2 + 0.4 + k * ((h - 0.8) / 11), 0.06, 0.06, 6), 0.025);
+  const bar: C2[] = G.rectPts(-w / 2 + 0.5, -0.25, w / 2 - 0.5, 0.25);
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, bar));
+  c.restore();
+  G.hatch(c, S, G.pathCm(S, bar), { box: G.bboxOf(bar), gap: 0.04, angle: 0, kind: 'bend', bend: 0, tone: (_x, y) => 0.25 + 0.6 * clamp01((0.25 - y) / 0.5), cross: 2 });
+  G.outline(c, S, bar, 0.04);
+  G.outline(c, S, box, 0.06);
+}
+
 /** behind the children's porthole cover (printed on the hull door): her two children at the glass */
 export function childrenDraw(c: CanvasRenderingContext2D, S: Scale) {
   const P = RK.port;

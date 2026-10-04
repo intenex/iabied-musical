@@ -55,6 +55,8 @@ const STAMP_SIZE = 11;
 /** R8 the whole rocket */
 const ALL_SIZE = 25;
 const ALL_ELEV = 17;
+/** R8 the push in through the open door to everyone aboard (cm across) */
+const CROWD_SIZE = 11.5;
 
 interface St {
   B: Bridge;
@@ -94,7 +96,10 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // R7 the engineer folds down: behind him the AI maker
   k.push(key(T.thats + 0.3, 0.6, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone
-  k.push(key(T.and + 0.35, 0.9, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 }), 0.012));
+  k.push(key(T.and + 0.35, 0.9, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 })));
+  // then in through the open door to the people aboard, from "all" to the section's end
+  const door = { x: rocketH.x + RK.hull.x, lift: RK.hull.y + rocketH.h / 2 };
+  k.push(key(T.usEnd + 0.4, T.usEnd + 0.4 - (T.all - 0.2), aim(book, 1, door.x, rocketH.y, P ? CROWD_SIZE * 0.9 : CROWD_SIZE, P, { elev: 12, az: -6, lift: door.lift, ap: APERTURE * 0.6 }), 0.012));
   return k;
 }
 
