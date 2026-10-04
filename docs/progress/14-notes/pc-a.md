@@ -40,7 +40,12 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
 - Note 4 CHECKED (10.5, 19.8, 28.0, 35.4, both aspects; scratch pc-a/p4, p4p): the printout strips all sit on clear
   enamel or paper; the one clear problem, the 9:16 log shot cutting off OPERATOR'S LOG, is fixed (portrait aims
   1.2 cm up the slope instead of 3 cm down; not re-rendered). Minor, left: the 9:16 28.0 strip crosses the OFF lever's top.
-- Note 3 (Light/Style) OPEN: see item 1 below.
+- Note 3 first slice DONE on the intro hall shot only (scratch pc-a/h2, 6.0): pc-room state.pools (spotlights per
+  fixture column) and state.fill (scales the area fill, sky, half the env and part of the overhead key; defaults
+  0 / 1 so nobody else changes); intro sets HALL_POOLS 1, HALL_FILL 0.45, HALL_CONTRAST 1.26 and HallDust (a-art.ts).
+  The floor now pools and falls off; the dust is faint. Next slice: stronger pools (LIGHT.pool) and dust (HALL_DUST)
+  if the director wants more, then the same treatment on other room shots. 9:16 log header fix CONFIRMED (pc-a/h1p).
+- Note 3 (Light/Style) rest OPEN: see item 1 below.
 - Note 4 (spoken lines on the printout strip) OPEN: re-check the intro's spoken placements in both aspects at
   10.5, 15.5, 19.8, 22.0, 24.5, 28.0, 32.0, 35.4 (the log shot's lyric sits right of the clipboard in 16:9, at 0.86
   in 9:16; the curses shot at x 0.73).

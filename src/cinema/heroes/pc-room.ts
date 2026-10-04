@@ -69,7 +69,8 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   clock       hours  the wall clock above UNIT 4 (default 01:20:55 + t, so it reads 01:23:40 at t = 165)
  *   chairs      0..1   the three operators' chairs in front of the board (default 1; 0 hides them)
  *   pools       0..1+  pools of light under the fixtures (spotlights per column; default 0)
- *   fill        ≥ 0    the even fill (area lights, sky fill, half the env) × this (default 1); with pools for contrast
+ *   fill        ≥ 0    the even fill (area lights, sky fill, half the env, part of the overhead key) × this (default 1);
+ *                      with pools for contrast
  *   curseSign   0..1   the illuminated sign FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL over the curse panels lit
  *
  * Pieces you draw on (each holds a canvas; draw in prepare(), then call .refresh()):
@@ -123,7 +124,7 @@ const LIGHT = {
   /** hemisphere fill at full tubes */
   hemi: 0.12,
   /** each pool spotlight under a fixture column at full tubes (× state.pools) */
-  pool: 9,
+  pool: 34,
   /** the overhead shadow-casting key at full tubes, and its shadow map size */
   key: 3.2,
   shadowMap: 2048,
@@ -2294,7 +2295,7 @@ export class PcRoom {
     for (let col = 0; col < this.poolLights.length; col++) this.poolLights[col].intensity = colLevels[col] * LIGHT.pool * pools;
     {
       const lit = sum / ROOM.tubes.length;
-      this.key.intensity = lit * LIGHT.key;
+      this.key.intensity = lit * LIGHT.key * (0.35 + 0.65 * Math.min(1, s.fill ?? 1));
       // a small disc of positions across the shutter: soft penumbrae from a big source
       const a = h2(Math.floor(t * 2400), 7) * Math.PI * 2, r = 0.35 * Math.sqrt(h2(Math.floor(t * 2400), 8));
       this.key.position.set(0.4 + Math.cos(a) * r, 3.25, 2.9 + Math.sin(a) * r);

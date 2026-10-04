@@ -250,7 +250,7 @@ export class HallDust {
           vec4 mv = uBaseView * wp;
           gl_Position = uBaseProj * mv;
           float z = max(0.05, -mv.z);
-          float core = (0.5 + 1.2*seed) * uPxH * 0.0008 / z;
+          float core = (0.6 + 1.4*seed) * uPxH * 0.0022 / z;
           float coc = uCoC * abs(1.0/z - 1.0/uFocus);
           float size = max(core, coc);
           gl_PointSize = clamp(size, 1.0, 80.0);
@@ -264,7 +264,7 @@ export class HallDust {
         void main(){
           vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if (r > 1.0) discard;
           float fall = mix(1.0 - r*r, 0.85, vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
-          gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * vA * uAmt * fall * 2.2, 1.0);
+          gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * vA * uAmt * fall * 3.5, 1.0);
         }`,
       transparent: true,
       depthWrite: false,
