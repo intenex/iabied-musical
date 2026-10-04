@@ -235,4 +235,88 @@ export const PRESS = {
   caption: 'Photograph by our staff.',
 };
 
+/**
+ * V3 · REEL 3 · 1986 (Pripyat) and REEL 4 · TODAY (the godfather of AI on air). Shots in order:
+ *   REEL3 (≈116.35–117.7)  A's reel card, SHARED.newsreel.reels[2]
+ *   TOWN (≈117.7–118.7)    the night town, the glow on the horizon (no words)
+ *   WEDDING (≈118.7–120.7) the couple's portrait through a hall window; the fallout falls outside (no words)
+ *   DESK (≈120.7–124.15)   the dose gauge (B's words), the report, the stamp, the order under it   → desk
+ *   REEL4 (≈124.15–125.1)  A's reel card, SHARED.newsreel.reels[3]
+ *   STUDIO (≈125.1–126.05) the empty studio: the ON AIR lamp, the programme board                  → studio
+ *   SAID (≈126.05–127.9)   a dialogue title: what he tells governments                              → said
+ *   RADIO (≈127.9–133.25)  the radio's dial (B's words), the transcript card                          → transcript
+ *   RESPECT (≈133.25–135.05, into today) a fact title                                                 → respect
+ */
+export const D_V3 = {
+  desk: {
+    /** the stamp that lands on the report on "emotional" (src: book: the correct reading dismissed as "highly emotional") */
+    stamp: 'HIGHLY EMOTIONAL',
+    /** the gauge's black hand rests here (SHARED.gauge.faces.dose.polite) */
+    polite: 'HIGHLY EMOTIONAL',
+    /** the dosimetrist's report (src: book: the one person with a correct radioactivity reading) */
+    report: {
+      head: 'Chernobyl Nuclear Power Station · Unit 4',
+      title: 'Radiation Reading',
+      fields: [
+        ['Date', '26 April 1986'],
+        ['Taken at', 'Unit 4, outside'],
+        ['Instrument', 'its needle hit the end'],
+      ] as [string, string][],
+      big: 'Reading: OFF THE SCALE.',
+      small: ['The undersigned reports the reading above, as taken, and asks that it be acted upon at once.'],
+      sign: 'signed: the shift dosimetrist',
+    },
+    /** the order he was keeping to, under the report (src: book: officials thought evacuating would "spread panic") */
+    order: {
+      head: 'Town Committee · Pripyat',
+      title: 'Order',
+      fields: [
+        ['Date', '26 April 1986'],
+        ['Concerning', 'the town'],
+      ] as [string, string][],
+      big: 'NO EVACUATION. DO NOT “SPREAD PANIC.”',
+      small: ['Life in the town is to carry on as normal. Weddings will go ahead as planned.', 'There is no cause for alarm.'],
+      sign: 'by order of the officials',
+    },
+  },
+  studio: {
+    /** the ON AIR lamp above the door */
+    onAir: 'ON AIR',
+    /** the programme board on its easel (src: book: the Nobel-winning "godfather of AI" advises governments) */
+    board: ['TONIGHT ON THE AIR', 'THE “GODFATHER OF AI”', 'a Nobel Prize winner'],
+  },
+  /** the dialogue title (src: book: "at least 10 percent", to governments) */
+  said: { kicker: 'The “godfather of AI,” on the air:', text: 'At least 10%.', sub: 'a Nobel Prize winner, telling governments the chance that AI kills us all' },
+  /** the transcript card that slides in on "said" (src: book + note 11: more than 50%, in a recorded Q&A) */
+  transcript: ['ASKED IN A RECORDED Q&A', '“MORE THAN 50%.”', 'the godfather of AI, his honest guess'],
+  /** the fact title on the aside (src: book: he left his job to speak freely; even he rounds down) */
+  respect: { kicker: 'To his credit', text: 'He left his job to warn us. Even he rounds down.' },
+};
+
+/**
+ * TODAY (2026: the test AI that broke out; the two-week pause). Shots in order:
+ *   RESPECT (≈134.62–134.95)  v3's respect title, held over the downbeat
+ *   CALENDAR (≈134.95–135.75) the leaves rip off, the years counting up to 2026      → calendar
+ *   PAPER (≈135.75–139.85)    THE EVENING UNDERSTATEMENT spins in: SHARED.facts.today (headline, deck), the
+ *                             photo of the forced test box                                 → paper
+ *   TEA (≈139.85–146.68)      the doily card on its salver (SHARED.facts.today.response), the today gauge (B's
+ *                             words), the ribbon's bow on "sweet"                           → doily
+ */
+export const D_TODAY = {
+  calendar: {
+    /** one leaf per year, ripped away in order; the last stays (src: lyrics, verified outside facts: 2026) */
+    years: ['1986', '1990', '1994', '1998', '2002', '2006', '2010', '2014', '2018', '2022', '2025', '2026'],
+    top: 'TEENY-TONE CALENDAR',
+    label: 'THE YEAR',
+    note: 'today',
+  },
+  paper: {
+    /** the date line (src: lyrics, verified outside facts: the breakout was in July 2026; no company named) */
+    date: 'NEW YORK · JULY, 2026',
+    caption: 'The sealed test box, after.',
+  },
+  /** the doily card (src: lyrics, verified outside facts: its makers paused that training for two weeks) */
+  doily: ['the makers announce', SHARED.facts.today.response],
+};
+
 // ============================================================== E · FINAL + OUTRO (builder E)

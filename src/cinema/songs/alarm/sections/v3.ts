@@ -1,89 +1,231 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
-import { AL } from '../palette.ts';
-import { SHARED } from '../copy.ts';
-import { seg } from '../../../kit/anim.ts';
-import { Newspaper, LanternSlide, PrintedCard, PAPER, frameDistance } from '../../../heroes/al-press.ts';
+import { D_V3 } from '../copy.ts';
+import { seg, clamp01, lerp } from '../../../kit/anim.ts';
+import { springKick, minJerk } from '../../../kit/motion.ts';
+import { FilmStock, Intertitle, loadFilmFonts, type FilmLook } from '../../../heroes/al-film.ts';
+import { pressReady } from '../../../heroes/al-press.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import { shootCard, RESPECT_CARD } from './d-cards.ts';
+import { Town, Wedding, TOWN_CAM, WED_CAM, WEDDING_AT } from './d-pripyat.ts';
+import { Desk, DESK_CAM, DESK_AT } from './d-desk.ts';
+import { Studio, Radio, STUDIO_CAM, STUDIO_AT } from './d-radio.ts';
 
-/** WORK IN PROGRESS (builder D): a look-dev harness for the press hero; the real v3 replaces it. */
-let page: Newspaper;
-let slide: LanternSlide;
-let card: PrintedCard;
-let stampI = 0;
+/**
+ * V3 (builder D): REEL 3 · 1986 (Pripyat) and REEL 4 · TODAY (the godfather of AI on the air).
+ * docs/storyboard-16.md › V3; words in copy.ts › D_V3; word times in d-time.ts; sets in d-pripyat.ts, d-desk.ts,
+ * d-radio.ts. Every shot is chosen from sub.frameT and moves on sub.t; every cut keys to a sung word.
+ *
+ *   REEL3    v3On → TOWN_IN       A's reel card: TEENY-TONE NEWS · REEL 3 · 1986 · THE REACTOR THAT COULDN'T EXPLODE
+ *   TOWN     "Chernobyl" → "weddings"   the night town, the glow on the horizon flaring on "blew"
+ *   WEDDING  "weddings" → "Who"    the couple's portrait through the hall window, the flash on "weddings",
+ *                                    the fallout's specks drifting down outside on "fallout"
+ *   DESK     "Who" → "aside" end   the dose gauge pins OFF THE SCALE on "radiation"; HIGHLY EMOTIONAL stamped on
+ *                                    "emotional"; the report swept off on "Brushed", the ORDER beneath it
+ *   REEL4    → "AI"                A's reel card: REEL 4 · TODAY (the cue dot flashes before it)
+ *   STUDIO   "AI" → "at"           the empty studio; the ON AIR lamp strikes on "AI"
+ *   SAID     "at" → "But"          the dialogue title: what he tells governments, AT LEAST 10%
+ *   RADIO    "But" → "others"      the radio's dial: red to MORE THAN 50% on "more"; black up to meet it and the
+ *                                    transcript on "said"; the knob turns itself down on "down" (the aside, closer)
+ *   RESPECT  "others" → today      a fact title: he left his job to warn us; even he rounds down (held into today)
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the town shot starts this long after "Chernobyl" (the reel card holds before it) */
+const TOWN_AFTER_CHERNOBYL = 0.42;
+/** cut to the wedding window this long before "weddings" */
+const WED_LEAD = 0.14;
+/** cut to the desk this long before "Who" */
+const DESK_LEAD = 0.16;
+/** cut to REEL 4 this long after "aside" ends */
+const REEL4_AFTER_ASIDE = 0.0;
+/** cut to the studio this long before "AI" */
+const STUDIO_LEAD = 0.34;
+/** the ON AIR lamp strikes this long after "AI" */
+const LAMP_AFTER_AI = 0.0;
+/** the dialogue title from this long before "at" */
+const SAID_LEAD = 0.05;
+/** the radio from this long before "But" */
+const RADIO_LEAD = 0.16;
+/** the aside's closer framing on the dial from this long before "rounds" */
+const DIAL_LEAD = 0.25;
+/** the respect title from this long before "others" */
+const RESPECT_LEAD = 0.18;
+/** tints by shot (the period's dye-bath code) */
+const TINT = { reel: 'none', town: 'night', wedding: 'night', desk: 'amber', studio: 'amber', radio: 'amber', title: 'none' } as const;
+
+type Shot = 'reel3' | 'town' | 'wedding' | 'desk' | 'reel4' | 'studio' | 'said' | 'radio' | 'respect';
+
+let T: DTimes;
+let film: FilmStock;
+let card: Intertitle;
+let town: Town;
+let wed: Wedding;
+let desk: Desk;
+let studio: Studio;
+let radio: Radio;
+let cuts: { id: Shot; t0: number }[] = [];
+
+function shotAt(ft: number) {
+  let s = cuts[0];
+  for (const c of cuts) if (ft >= c.t0) s = c;
+  const i = cuts.indexOf(s);
+  return { id: s.id, t0: s.t0, t1: cuts[i + 1]?.t0 ?? T.todayOn };
+}
+
+
+function framing(ctx: SectionCtx, c: { land: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }; port: { pos: THREE.Vector3; look: THREE.Vector3; fov: number } }) {
+  return ctx.cin.portrait ? c.port : c.land;
+}
 
 const section: CinemaSection = {
   async setup(ctx) {
+    await Promise.all([loadFilmFonts(), pressReady()]);
+    T = dTimes(ctx);
     const g = ctx.group;
-    page = await Newspaper.create(ctx.cin, {
-      id: 'alarm/v3/test-page',
-      date: 'NEW YORK, TUESDAY, MARCH 3, 2026',
-      headline: SHARED.facts.today.headline,
-      deck: SHARED.facts.today.deck,
-      photo: (c, w, h) => {
-        const gr = c.createLinearGradient(0, 0, w, h);
-        gr.addColorStop(0, '#222');
-        gr.addColorStop(1, '#eee');
-        c.fillStyle = gr;
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = '#111';
-        c.fillRect(w * 0.3, h * 0.25, w * 0.4, h * 0.55);
-        c.fillStyle = '#888';
-        c.beginPath();
-        c.arc(w * 0.5, h * 0.5, h * 0.15, 0, Math.PI * 2);
-        c.fill();
-      },
-      caption: 'The sealed test box, after.',
-    });
-    g.add(page.group);
-    slide = await LanternSlide.create(ctx.cin, {
-      id: 'alarm/v3/test-slide',
-      dye: (k) => {
-        k.c.fillStyle = AL.slideLemon;
-        k.c.fillRect(k.win.x, k.win.y, k.win.w, k.win.h * 0.5);
-        k.c.fillStyle = AL.slideRose;
-        k.c.fillRect(k.win.x + k.win.w * 0.1, k.win.y + k.win.h * 0.55, k.win.w * 0.8, k.win.h * 0.35);
-      },
-      ink: (k) => {
-        k.title('ETHYL', { x: k.win.x, y: k.win.y + k.win.h * 0.05, w: k.win.w, h: k.win.h * 0.45 });
-        k.text('THE KNOCK-OUT FUEL!', { x: k.win.x + k.win.w * 0.1, y: k.win.y + k.win.h * 0.58, w: k.win.w * 0.8, h: k.win.h * 0.3 }, { italic: true });
-      },
-    });
-    g.add(slide.projected);
-    card = await PrintedCard.create(ctx.cin, { id: 'alarm/v3/test-doily', kind: 'doily', lines: ['the makers announce', SHARED.facts.today.response] });
-    stampI = card.addStamp({ text: 'HIGHLY EMOTIONAL', x: 0.5, y: 0.62, rot: -0.15, size: 0.55 });
-    g.add(card.group);
-    const key = new THREE.DirectionalLight(0xffffff, 2.6);
-    key.position.set(-1, 1.5, 2);
-    g.add(key, new THREE.AmbientLight(0xffffff, 0.5));
+    film = new FilmStock(g, { seed: 31 });
+    card = new Intertitle(g);
+    town = new Town(ctx.cin);
+    wed = new Wedding(ctx.cin);
+    desk = new Desk(ctx.cin);
+    studio = new Studio(ctx.cin);
+    radio = new Radio(ctx.cin);
+    g.add(town.group, wed.group, desk.group, studio.group, radio.group);
+    await Promise.all([wed.ready, desk.ready, studio.ready, radio.ready]);
+    desk.setTimeline({ start: T.who - 0.2, pinAt: T.radiation });
+    radio.setTimeline({ start: T.but4, ten: T.ten, more: T.more, said: T.said, down: T.down, downEnd: T.down + 0.3 });
+    cuts = [
+      { id: 'reel3', t0: T.v3On - 1 },
+      { id: 'town', t0: T.chernobyl + TOWN_AFTER_CHERNOBYL },
+      { id: 'wedding', t0: T.weddings - WED_LEAD },
+      { id: 'desk', t0: T.who - DESK_LEAD },
+      { id: 'reel4', t0: T.asideEnd + REEL4_AFTER_ASIDE },
+      { id: 'studio', t0: T.ai3 - STUDIO_LEAD },
+      { id: 'said', t0: T.at - SAID_LEAD },
+      { id: 'radio', t0: T.but4 - RADIO_LEAD },
+      { id: 'respect', t0: T.others - RESPECT_LEAD },
+    ];
   },
+
+  prepare(ctx, t) {
+    const s = shotAt(t);
+    if (s.id === 'reel3') card.set(ctx.cin, { style: 'reel', reel: 2, id: 'alarm/v3/reel3' });
+    else if (s.id === 'reel4') card.set(ctx.cin, { style: 'reel', reel: 3, id: 'alarm/v3/reel4' });
+    else if (s.id === 'said') card.set(ctx.cin, { style: 'dialogue', kicker: D_V3.said.kicker, text: D_V3.said.text, sub: D_V3.said.sub, id: 'alarm/v3/said' });
+    else if (s.id === 'respect') card.set(ctx.cin, RESPECT_CARD);
+  },
+
   update(ctx, sub) {
     const cin = ctx.cin;
     const t = sub.t;
-    cin.scene.background = new THREE.Color(0x0a0a0a);
-    const ft = sub.frameT;
-    const which = ft < 121 ? 0 : ft < 126 ? 1 : 2;
-    page.group.visible = which === 0;
-    slide.projected.visible = which === 1;
-    card.group.visible = which === 2;
-    const asp = cin.W / cin.H;
-    if (which === 0) {
-      page.spinIn(seg(t, 116.5, 117.4));
-      const d = frameDistance(30, asp, PAPER.w, PAPER.h * (ft > 119 ? 0.5 : 1), 0.95);
-      const look = ft > 119 ? page.local('headline') : new THREE.Vector3();
-      cin.shot(new THREE.Vector3(look.x, look.y, d), look, { fov: 30, focus: d, aperture: 0.002 });
-    } else if (which === 1) {
-      slide.project({ gain: 1.3 });
-      const d = frameDistance(30, asp, SLIDE.aspect, 1, 0.98);
-      cin.shot(new THREE.Vector3(0, 0, d), new THREE.Vector3(), { fov: 30, focus: d, aperture: 0 });
-    } else {
-      card.stamp(stampI, t > 128 ? 1 : 0);
-      const d = frameDistance(30, asp, 0.24, 0.24, 0.9);
-      cin.shot(new THREE.Vector3(0, -0.02, d), new THREE.Vector3(), { fov: 30, focus: d, aperture: 0.001 });
+    const s = shotAt(sub.frameT);
+    const u = seg(t, s.t0, s.t1);
+    town.group.visible = s.id === 'town';
+    wed.group.visible = s.id === 'wedding';
+    desk.group.visible = s.id === 'desk';
+    studio.group.visible = s.id === 'studio';
+    radio.group.visible = s.id === 'radio';
+    card.mesh.visible = false;
+    cin.scene.background = new THREE.Color(0x020202);
+    const look: FilmLook = { cut: s.t0, tint: 'none', grain: 1, wear: 1 };
+    switch (s.id) {
+      case 'reel3':
+      case 'reel4':
+      case 'said':
+      case 'respect': {
+        shootCard(cin, card, u);
+        look.tint = TINT.title;
+        if (s.id === 'reel4') look.cueAt = undefined;
+        break;
+      }
+      case 'town': {
+        const f = framing(ctx, TOWN_CAM);
+        const pan = (u - 0.5) * TOWN_CAM.pan;
+        const dir = f.look.clone().sub(f.pos);
+        dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), -pan);
+        cin.shot(f.pos, f.pos.clone().add(dir), { fov: f.fov, focus: 200, aperture: 0 });
+        town.update(t, { flare: springKick(t, T.blew + 0.05, 1.2, 0.5) + 0.6 * clamp01(seg(t, T.blew, T.blew + 0.2)), cam: cin.camera });
+        look.tint = TINT.town;
+        look.exposure = 1.15;
+        break;
+      }
+      case 'wedding': {
+        const f = framing(ctx, WED_CAM);
+        const push = minJerk(u) * 0.35;
+        const pos = f.pos.clone().add(WEDDING_AT).add(new THREE.Vector3(0, 0, -push));
+        const at = f.look.clone().add(WEDDING_AT);
+        cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(at.clone().setZ(WEDDING_AT.z - 2.6)), aperture: 0.012 });
+        wed.update(t, sub.frameT, { flash: t - T.weddings, fallout: clamp01(seg(t, T.fallout - 0.6, T.fallout + 0.2)), cam: cin.camera });
+        look.tint = TINT.wedding;
+        // the flash powder: a white frame on the print
+        cin.grade.flash = 0;
+        look.exposure = 1 + 1.6 * Wedding.flashFrame(t - T.weddings);
+        break;
+      }
+      case 'desk': {
+        const f = cin.portrait ? DESK_CAM.port : DESK_CAM.land;
+        const push = minJerk(u) * f.push;
+        const pos = f.pos.clone().add(DESK_AT);
+        const at = f.look.clone().add(DESK_AT);
+        pos.lerp(at, push);
+        // the stamp's blow jolts the camera a hair
+        const jolt = springKick(t, T.emotional, 9, 0.3) * 0.004;
+        pos.y += jolt;
+        cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(at), aperture: 0.004 });
+        desk.update(t, sub.frameT, { pinAt: T.radiation, stampAt: T.emotional, sweepAt: T.brushed, sweepEnd: T.asideEnd });
+        look.tint = TINT.desk;
+        look.cueAt = T.asideEnd + REEL4_AFTER_ASIDE;
+        break;
+      }
+      case 'studio': {
+        const f = cin.portrait ? STUDIO_CAM.port : STUDIO_CAM.land;
+        const pos = f.pos.clone().add(STUDIO_AT);
+        const at = f.look.clone().add(STUDIO_AT);
+        pos.lerp(at, minJerk(u) * 0.12);
+        cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(at), aperture: 0.01 });
+        studio.update(t, { lampOn: t - (T.ai3 + LAMP_AFTER_AI) });
+        look.tint = TINT.studio;
+        break;
+      }
+      case 'radio': {
+        const P = cin.portrait;
+        const dial = radio.dialWorld();
+        const wide = P ? { p: new THREE.Vector3(0.06, 0.08, 1.3), l: new THREE.Vector3(0.06, -0.06, 0), fov: 44 } : { p: new THREE.Vector3(0.3, 0.1, 0.92), l: new THREE.Vector3(0.14, 0.0, 0), fov: 32 };
+        const close = P ? { p: new THREE.Vector3(0.02, 0.03, 0.62), l: new THREE.Vector3(0.0, -0.01, 0), fov: 40 } : { p: new THREE.Vector3(0.02, 0.03, 0.46), l: new THREE.Vector3(0.0, 0.0, 0), fov: 32 };
+        // the aside moves in on the dial (a slow tripod creep, eased)
+        const k = minJerk(seg(t, T.rounds - DIAL_LEAD - 0.6, T.rounds - DIAL_LEAD + 0.3));
+        const pos = dial.clone().add(wide.p.clone().lerp(close.p, k));
+        const at = dial.clone().add(wide.l.clone().lerp(close.l, k));
+        cin.shot(pos, at, { fov: lerp(wide.fov, close.fov, k), focus: pos.distanceTo(dial), aperture: 0.004 });
+        radio.update(t);
+        look.tint = TINT.radio;
+        break;
+      }
     }
-    cin.grade.saturation = which === 1 ? 1 : 0.15;
+    film.look(cin, sub, look);
   },
-  lyrics: () => ({ ...REEL }),
+
+  lyrics(ctx, t) {
+    const s = cuts.length ? shotAt(t) : { id: 'reel3' as Shot };
+    const P = ctx.cin.portrait;
+    // one wide line in 16:9 (the slide stays a slim band), three short ones in 9:16
+    const L = { ...REEL, width: P ? 0.9 : 0.92, scale: P ? 1 : 0.86 };
+    switch (s.id) {
+      case 'town':
+      case 'wedding':
+      case 'studio':
+        return { ...L, place: P ? 0.84 : 0.9 };
+      case 'desk':
+        return { ...L, place: P ? 0.88 : 0.91 };
+      case 'radio':
+        return { ...L, place: P ? 0.12 : 0.1 };
+      default:
+        return { ...L, place: P ? 0.9 : 0.91 };
+    }
+  },
 };
-const SLIDE = { aspect: 4 / 3.25 };
 export default section;
+export { shotAt };
+export type { SubFrame };
