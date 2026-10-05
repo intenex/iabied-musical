@@ -1,0 +1,406 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Cinema } from '../cinema.ts';
+import { fitText, drawFitted, type FitOptions } from '../kit/fit.ts';
+import { WL } from '../songs/life/palette.ts';
+import { SHARED, LABEL_KIT, type Label } from '../songs/life/copy.ts';
+
+/**
+ * THE MUSEUM LABELS (No. 19 "Where There's Life", builder D; SHARED hero, used
+ * by every builder). The gallery's own voice: a printed card on the lime-wash
+ * under each panel, the deadpan curator who explains to a layperson what the
+ * panel shows, when, and (its last line, set apart) how it maps to AI.
+ * Also the museum's TITLE BOARD at the west end (SHARED.title; A's intro).
+ *
+ * The object: a matte off-white board (WL.label), 5 mm thick with a slightly
+ * rounded, bevelled edge, stood 6 mm off the wall on a hidden cleat, so it throws
+ * a soft contact shadow on the lime-wash. The type is printed: the heading
+ * (panel and year) in tracked Fraunces capitals, the object line in italic, a
+ * hairline rule, the paragraphs in Fraunces roman, then a short rule and the AI
+ * line in Fraunces italic in a madder accent. Every block is laid out with
+ * kit/fit.ts at ONE type size per card (museum labels share a size; the card's
+ * height follows the text unless you fix it, and then the type shrinks to fit,
+ * reporting an overflow to qa-fit if it can't). Lit by the scene's lights (A's
+ * dawn) like any matte board: a MeshStandardMaterial with the env fill under
+ * your control (`fill`). Casts and receives shadow maps if the section enables
+ * them (the window bars fall across it).
+ *
+ * Stable API (it only grows):
+ *
+ *   import { WlLabel, titleBoard, LABEL } from '../../../heroes/wl-label.ts';
+ *
+ *   const lab = await WlLabel.create(cin, {
+ *     label: SHARED.panels.fall.label,  // a Label from copy.ts (head, lines, ai)
+ *     id: 'life/v1/label',              // fit QA id
+ *     width?: 0.30,                     // card width, m (LABEL.w)
+ *     height?: number,                  // m; omit = the card grows to fit its text
+ *     body?: 0.0085,                    // body type size, m (LABEL.body): the heading,
+ *                                       //   object line and AI line scale with it
+ *     medium?: string | null,           // the object line under the heading
+ *                                       //   (default LABEL_KIT.medium; null = none)
+ *     res?: 6000,                       // texture px per metre
+ *   });
+ *   ctx.group.add(lab.group);
+ *   lab.set({ pos, yaw?, pitch?, roll?, scale?, fill?, shadow? });
+ *     pos   = the point ON THE WALL behind the card's centre (world, m)
+ *     yaw   = rotation about +y (0: the card faces +z); pitch, roll in radians
+ *     fill  = the env-map fill on the board (default 0.06; 0 = only scene lights)
+ *     shadow= the contact shadow's strength on the wall (0..1, default 0.55)
+ *   lab.w, lab.h                       // the card's size (m)
+ *   lab.face(u?, v?, out?)             // world point on the printed face (u 0 left → 1
+ *                                      //   right, v 0 bottom → 1 top; default the centre)
+ *   lab.normal(out?)                   // world normal of the face
+ *   lab.frameOn({ fov, aspect, fill?, offset? }) → { pos, target, focus, fov }
+ *                                      // a FIXED camera pose that shows the whole card
+ *                                      //   square-on at `fill` of the frame (default 0.8);
+ *                                      //   offset = [x, y] m shift of the eye (a slight angle)
+ *   lab.blockAt(k)                     // { u0, v0, u1, v1 } of block k on the face
+ *                                      //   (0 head, 1 object line, 2.. paragraphs, last = AI
+ *                                      //   line): frame one paragraph at a time in 9:16
+ *
+ *   const board = await titleBoard(cin, { width?: 1.0, res?: 2600 });   // SHARED.title
+ *     → a WlLabel (same set/face/frameOn), 1.0 × 0.70 m, 18 mm thick, on the wall
+ *       at the west end: the name in large tracked capitals, `An embroidery` in
+ *       italic, the three lines, and the gallery's foot line (LABEL_KIT.titleFoot).
+ *
+ *   LABEL = { w: 0.30, body: 0.0085, thick: 0.005, standoff: 0.006, sill: 0.95 }
+ *     sill = the height of a label's top above the floor in the hall (m): a
+ *     suggestion so every builder's labels hang in one line under the hanging.
+ *
+ * Every word is from copy.ts (SHARED.panels.*.label, SHARED.title, LABEL_KIT).
+ */
+
+export const LABEL = {
+  /** card width, m */
+  w: 0.3,
+  /** body type size, m (cap height ≈ 0.65 of it) */
+  body: 0.0085,
+  /** board thickness, m */
+  thick: 0.005,
+  /** gap between the board's back and the wall, m (the hidden cleat) */
+  standoff: 0.006,
+  /** suggested height of a label's top above the hall floor, m */
+  sill: 0.95,
+} as const;
+
+/** the house ink and the accent (the AI line) */
+const INK = WL.labelInk;
+const ACCENT = '#6E2A1F';
+const CARD = WL.label;
+
+export interface WlLabelOpts {
+  label: Label;
+  id: string;
+  width?: number;
+  height?: number;
+  body?: number;
+  medium?: string | null;
+  res?: number;
+  thick?: number;
+  standoff?: number;
+}
+
+export interface LabelSet {
+  pos?: THREE.Vector3Like;
+  yaw?: number;
+  pitch?: number;
+  roll?: number;
+  scale?: number;
+  fill?: number;
+  shadow?: number;
+}
+
+interface Block {
+  text: string;
+  o: Omit<FitOptions, 'maxSize' | 'id'>;
+  /** size as a multiple of the body size */
+  k: number;
+  ink: string;
+  /** space above this block, in body sizes */
+  before: number;
+  /** a rule above this block: its length as a fraction of the measure (0 = none) */
+  rule?: number;
+}
+
+interface Laid {
+  blocks: { b: Block; y: number; h: number; size: number }[];
+  total: number;
+}
+
+const BODY: Omit<FitOptions, 'maxSize' | 'id'> = { family: 'Fraunces', weight: 380, align: 'left', valign: 'top', padding: 0, lineHeight: 1.34 };
+
+function labelBlocks(label: Label, medium: string | null): Block[] {
+  const out: Block[] = [];
+  out.push({ text: label.head, o: { family: 'Fraunces', weight: 620, upper: true, tracking: 0.13, align: 'left', valign: 'top', padding: 0, lineHeight: 1.2 }, k: 0.92, ink: INK, before: 0 });
+  if (medium) out.push({ text: medium, o: { family: 'Fraunces', weight: 380, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: 1.25 }, k: 0.86, ink: INK, before: 0.42 });
+  label.lines.forEach((l, i) => out.push({ text: l, o: BODY, k: 1, ink: INK, before: i === 0 ? 1.15 : 0.62, rule: i === 0 ? 1 : 0 }));
+  if (label.ai) out.push({ text: label.ai, o: { family: 'Fraunces', weight: 430, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: 1.3 }, k: 1, ink: ACCENT, before: 1.25, rule: 0.12 });
+  return out;
+}
+
+/** measure the blocks at body size `size` (px) inside measure `mw` */
+function measure(c: CanvasRenderingContext2D, blocks: Block[], mw: number, size: number, id: string): Laid {
+  let y = 0;
+  const laid: Laid['blocks'] = [];
+  blocks.forEach((b, i) => {
+    y += b.before * size;
+    const s = Math.max(6, Math.round(b.k * size));
+    const r = fitText(c, b.text, { x: 0, y: 0, w: mw, h: 1e6 }, { ...b.o, id: `${id}/measure${i}`, maxSize: s, minSize: s });
+    const lh = b.o.lineHeight ?? 1.15;
+    const h = s * (1 + (r.lines.length - 1) * lh) + s * 0.28; // + descender room
+    laid.push({ b, y, h, size: s });
+    y += h;
+  });
+  return { blocks: laid, total: y };
+}
+
+function cardCanvas(w: number, h: number, seed: number, base: string = CARD) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = base;
+  c.fillRect(0, 0, w, h);
+  // the board's coating: a very faint mottle and a few specks (matte card, not paper)
+  let a = seed >>> 0;
+  const R = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < 40; i++) {
+    const x = R() * w;
+    const y = R() * h;
+    const r = (0.08 + R() * 0.3) * Math.max(w, h);
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, R() < 0.5 ? 'rgba(120,104,80,0.025)' : 'rgba(255,255,250,0.03)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < (w * h) / 9000; i++) {
+    c.fillStyle = `rgba(90,80,64,${0.05 + R() * 0.12})`;
+    c.fillRect(R() * w, R() * h, 1, 1);
+  }
+  return { cv, c };
+}
+
+/** the soft contact shadow the card throws on the wall (an alpha texture, blurred rounded rect) */
+let SHADOW_TEX: THREE.Texture | null = null;
+function shadowTex() {
+  if (SHADOW_TEX) return SHADOW_TEX;
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = N;
+  cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  c.filter = 'blur(18px)';
+  c.fillStyle = '#fff';
+  c.fillRect(N * 0.2, N * 0.2, N * 0.6, N * 0.6);
+  c.filter = 'none';
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.NoColorSpace;
+  SHADOW_TEX = t;
+  return t;
+}
+
+type Draw = (c: CanvasRenderingContext2D, W: number, H: number) => void;
+
+export class WlLabel {
+  readonly group = new THREE.Group();
+  readonly card: THREE.Mesh<RoundedBoxGeometry, THREE.MeshStandardMaterial>;
+  readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private blocks: { u0: number; v0: number; u1: number; v1: number }[] = [];
+  private zFace: number;
+
+  private constructor(
+    readonly w: number,
+    readonly h: number,
+    envMap: THREE.Texture,
+    tex: THREE.Texture,
+    thick: number,
+    standoff: number,
+    blocks: { u0: number; v0: number; u1: number; v1: number }[],
+  ) {
+    this.blocks = blocks;
+    const geo = new RoundedBoxGeometry(w, h, thick, 2, Math.min(thick * 0.45, 0.0022));
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, color: 0xffffff, envMap, envMapIntensity: 0.06 });
+    this.card = new THREE.Mesh(geo, mat);
+    this.card.position.z = standoff + thick / 2;
+    this.card.castShadow = true;
+    this.card.receiveShadow = true;
+    this.zFace = standoff + thick;
+    // the alpha texture's bright rect spans its middle 60%: size the plane so it covers the card and a little more
+    const sh = new THREE.Mesh(
+      new THREE.PlaneGeometry((w + 0.012) / 0.6, (h + 0.012) / 0.6),
+      new THREE.MeshBasicMaterial({ color: 0x1a120c, alphaMap: shadowTex(), transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    sh.position.set(0.002, -0.004, 0.0006);
+    sh.renderOrder = -1;
+    this.shadow = sh;
+    this.group.add(sh, this.card);
+  }
+
+  /** a museum label from a copy.ts Label */
+  static async create(cin: Cinema, o: WlLabelOpts): Promise<WlLabel> {
+    await document.fonts.ready;
+    const W = o.width ?? LABEL.w;
+    const res = o.res ?? 6000;
+    const margin = 0.075 * W;
+    const pxW = Math.round(W * res);
+    const mw = Math.round((W - margin * 2) * res);
+    const blocks = labelBlocks(o.label, o.medium === undefined ? LABEL_KIT.medium : o.medium);
+    const probe = document.createElement('canvas').getContext('2d')!;
+    let size = Math.round((o.body ?? LABEL.body) * res);
+    let laid = measure(probe, blocks, mw, size, o.id);
+    let H: number;
+    if (o.height) {
+      H = o.height;
+      const avail = Math.round((H - margin * 2) * res);
+      while (laid.total > avail && size > 8) {
+        size = Math.round(size * 0.96);
+        laid = measure(probe, blocks, mw, size, o.id);
+      }
+    } else {
+      H = laid.total / res + margin * 2 * 0.92;
+    }
+    const pxH = Math.round(H * res);
+    const mx = Math.round(margin * res);
+    const my = Math.round((H * res - laid.total) / 2);
+    const draw: Draw = (c) => {
+      laid.blocks.forEach(({ b, y, h, size: s }, i) => {
+        const top = my + y;
+        if (b.rule) {
+          c.fillStyle = b.ink === ACCENT ? ACCENT : INK;
+          c.globalAlpha = 0.55;
+          const ry = top - b.before * size * 0.5;
+          c.fillRect(mx, Math.round(ry), Math.round(mw * b.rule), Math.max(1, Math.round(size * 0.07)));
+          c.globalAlpha = 1;
+        }
+        const r = fitText(c, b.text, { x: mx, y: top, w: mw, h: h + 1 }, { ...b.o, id: `${o.id}/${i}`, maxSize: s, minSize: s });
+        c.fillStyle = b.ink;
+        drawFitted(c, r);
+      });
+    };
+    const tex = await bake(cin, pxW, pxH, draw, 1);
+    const uv = laid.blocks.map(({ y, h }) => ({ u0: margin / W, u1: 1 - margin / W, v1: 1 - (my + y) / pxH, v0: 1 - (my + y + h) / pxH }));
+    return new WlLabel(W, H, cin.envMap, tex, o.thick ?? LABEL.thick, o.standoff ?? LABEL.standoff, uv);
+  }
+
+  /** a board with your own drawing (the title board uses it) */
+  static async custom(cin: Cinema, o: { width: number; height: number; res: number; thick?: number; standoff?: number; seed?: number; base?: string }, draw: Draw) {
+    const pxW = Math.round(o.width * o.res);
+    const pxH = Math.round(o.height * o.res);
+    const tex = await bake(cin, pxW, pxH, draw, o.seed ?? 3, o.base);
+    return new WlLabel(o.width, o.height, cin.envMap, tex, o.thick ?? 0.018, o.standoff ?? 0.008, []);
+  }
+
+  set(o: LabelSet) {
+    if (o.pos) this.group.position.set(o.pos.x, o.pos.y, o.pos.z);
+    this.group.rotation.set(o.pitch ?? 0, o.yaw ?? 0, o.roll ?? 0, 'YXZ');
+    this.group.scale.setScalar(o.scale ?? 1);
+    this.card.material.envMapIntensity = o.fill ?? 0.06;
+    this.shadow.material.opacity = o.shadow ?? 0.55;
+    this.group.updateMatrixWorld(true);
+    return this;
+  }
+
+  /** world point on the printed face (u 0 left → 1 right, v 0 bottom → 1 top) */
+  face(u = 0.5, v = 0.5, out = new THREE.Vector3()) {
+    this.group.updateMatrixWorld(true);
+    return out.set((u - 0.5) * this.w, (v - 0.5) * this.h, this.zFace).applyMatrix4(this.group.matrixWorld);
+  }
+
+  normal(out = new THREE.Vector3()) {
+    this.group.updateMatrixWorld(true);
+    return out.set(0, 0, 1).transformDirection(this.group.matrixWorld);
+  }
+
+  /** the uv box of block k (0 head, 1 object line, then paragraphs; the last is the AI line) */
+  blockAt(k: number) {
+    return this.blocks[Math.max(0, Math.min(this.blocks.length - 1, k))] ?? { u0: 0, v0: 0, u1: 1, v1: 1 };
+  }
+  get blockCount() {
+    return this.blocks.length;
+  }
+
+  /**
+   * A fixed camera pose showing the card (or a uv box of it) square-on.
+   * fov: vertical, degrees; aspect: W/H of the frame; fill: fraction of the
+   * frame the box fills (whichever side binds); offset: [x, y] m eye shift in
+   * the card's plane (a slight angle), kept at the same distance.
+   */
+  frameOn(o: { fov: number; aspect: number; fill?: number; offset?: [number, number]; box?: { u0: number; v0: number; u1: number; v1: number } }) {
+    const b = o.box ?? { u0: 0, v0: 0, u1: 1, v1: 1 };
+    const target = this.face((b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2);
+    const bw = (b.u1 - b.u0) * this.w * this.group.scale.x;
+    const bh = (b.v1 - b.v0) * this.h * this.group.scale.x;
+    const fill = o.fill ?? 0.8;
+    const th = Math.tan(THREE.MathUtils.degToRad(o.fov) / 2);
+    const d = Math.max(bh / fill / (2 * th), bw / fill / (2 * th * o.aspect));
+    const n = this.normal();
+    const pos = target.clone().addScaledVector(n, d);
+    if (o.offset) {
+      const right = new THREE.Vector3(1, 0, 0).transformDirection(this.group.matrixWorld);
+      const up = new THREE.Vector3(0, 1, 0).transformDirection(this.group.matrixWorld);
+      pos.addScaledVector(right, o.offset[0]).addScaledVector(up, o.offset[1]);
+    }
+    return { pos, target, focus: pos.distanceTo(target), fov: o.fov };
+  }
+}
+
+async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: number, base?: string) {
+  const { cv, c } = cardCanvas(pxW, pxH, seed, base);
+  draw(c, pxW, pxH);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = cin.renderer.capabilities.getMaxAnisotropy();
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * THE TITLE BOARD at the west end of the hall (SHARED.title): a larger board,
+ * 18 mm thick, the name in large tracked capitals, the subtitle in italic, a
+ * rule, the three lines, and the gallery's foot line at the bottom.
+ */
+export async function titleBoard(cin: Cinema, o: { width?: number; height?: number; res?: number } = {}) {
+  await document.fonts.ready;
+  const W = o.width ?? 1.0;
+  const H = o.height ?? 0.7;
+  const res = o.res ?? 2600;
+  const T = SHARED.title;
+  return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19 }, (c, pw, ph) => {
+    const m = Math.round(pw * 0.08);
+    const mw = pw - m * 2;
+    // the name: one line of tracked capitals across the measure
+    const name = fitText(c, T.name, { x: m, y: Math.round(ph * 0.1), w: mw, h: Math.round(ph * 0.17) }, { id: 'life/title/name', family: 'Fraunces', weight: 560, upper: true, tracking: 0.08, maxSize: Math.round(ph * 0.15), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+    c.fillStyle = INK;
+    drawFitted(c, name);
+    const nameBottom = name.lines[0].y + name.size * 0.1;
+    // the subtitle in italic
+    const sub = fitText(c, T.sub, { x: m, y: Math.round(nameBottom + ph * 0.035), w: mw, h: Math.round(ph * 0.08) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+    drawFitted(c, sub);
+    const subBottom = sub.lines[0].y + sub.size * 0.3;
+    // the rule
+    c.globalAlpha = 0.6;
+    c.fillRect(m, Math.round(subBottom + ph * 0.04), Math.round(mw * 0.18), Math.max(2, Math.round(ph * 0.0035)));
+    c.globalAlpha = 1;
+    // the three lines, as paragraphs
+    const top = Math.round(subBottom + ph * 0.085);
+    const foot = Math.round(ph * 0.86);
+    const body = fitText(c, T.lines.join('\n'), { x: m, y: top, w: Math.round(mw * 0.86), h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 380, maxSize: Math.round(ph * 0.042), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
+    drawFitted(c, body);
+    // the foot line, small tracked capitals
+    c.globalAlpha = 0.82;
+    const f = fitText(c, LABEL_KIT.titleFoot, { x: m, y: foot, w: mw, h: Math.round(ph * 0.06) }, { id: 'life/title/foot', family: 'Fraunces', weight: 520, upper: true, tracking: 0.14, maxSize: Math.round(ph * 0.024), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+    drawFitted(c, f);
+    c.globalAlpha = 1;
+  });
+}

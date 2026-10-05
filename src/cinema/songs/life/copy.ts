@@ -343,4 +343,21 @@ export const C_CH2 = {
 
 // ============================================================== D · BRIDGE + PRAYER (builder D)
 
+/**
+ * THE MUSEUM LABELS (heroes/wl-label.ts, D's; every builder hangs one under its
+ * panels). The words of each panel's label are SHARED (panels.*.label); these
+ * are the card's own extra words. SETUP: labels are printed at load (reload to
+ * see edits).
+ */
+export const LABEL_KIT = {
+  /** the object line under a panel label's heading (a museum's "medium" line); WlLabel's default */
+  medium: 'Wool and gilt thread on linen',
+  /** the sampler's object line (prayer) */
+  samplerMedium: 'Wool cross stitch on linen, in a glazed frame',
+  /** the last panel's object line (E's ai and final, if wanted) */
+  lastMedium: 'Wool, gilt thread and iron-gall ink on linen, on its frame',
+  /** the foot of the museum's title board at the west end (A's intro): the gallery's own sign (No. 19, so gallery 19) */
+  titleFoot: 'Gallery 19 · Please do not touch the embroidery',
+};
+
 // ============================================================== E · AI + FINAL + OUTRO (builder E)
