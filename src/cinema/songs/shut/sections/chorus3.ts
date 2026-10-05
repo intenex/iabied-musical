@@ -10,7 +10,7 @@ import { eTimes, type ETimes } from './e-time.ts';
 import { chorusShot, chorusShotStart, type ChorusShot } from './e-shots.ts';
 import { EWorld, type FieldCard } from './e-world.ts';
 import { INK, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
-import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE_TURN } from './e-pics.ts';
+import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
 
 /**
  * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
@@ -46,12 +46,14 @@ export const FLOODS = { half: 0.42, warm: 0.22 };
  *  the seals going up round the bowl, the red lifting off for the breath */
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
-export const WAVES = { lapsPerS: 0.85, width: 0.32, band: 0.08 };
+export const WAVES = { lapsPerS: 0.7, laps: 0.9, width: 0.32, band: 0.09 };
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
 export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.05 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
  *  their start from the centre spot out (s per m) */
 export const FIELD_SKY = { dur: 0.7, perM: 0.008, lead: 0.15 };
+/** the air round the globe on the field: its width breathes from min to max (m) and back over `beats` beats */
+export const AIR = { min: 1.2, max: 7.5, beats: 8 };
 /** the grade: a cappella (cool, dim) and with the band (hot) */
 export const GRADE = {
   acapella: { exposure: 0.95, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.08, vignette: 0.5 },
@@ -103,21 +105,24 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       return { p: V(a.x - 1.5, a.y - 1.2, a.z), tg: V(v.target.x + 3.2, v.target.y, v.target.z), fov: P ? 40 : 30, ap: 0.04 };
     }
     case 'nations': {
-      // aerial over the bowl from the south: every section's seal round the bowl at once
-      const e = smooth(seg(t, t0, T.not1));
-      const v = VIEWS.aerial({ height: 220 + 15 * e, tilt: 58 + 4 * e, yaw: 0, target: V(0, 6, -8), portrait: P });
-      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.003, near: 1 };
+      // from the south-west pylon's platform across the bowl: the seals of the east stand and the north end, the
+      // scoreboard's UNWATCHED 0 over them; a slow pan along the stands
+      const e = smooth(seg(t, t0, T.not1 + 0.2));
+      const v = VIEWS.pylon(2, { target: V(40 - 10 * e, 14, -40 - 25 * e), portrait: P, fov: P ? 60 : 44 });
+      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.003, near: v.near };
     }
     case 'band': {
       // low on the field under the north-east pylon, the marchers' cards black against its lamps: the slam
       const e = smooth(seg(t, t0, T.promise));
       const head = PYLONS[0].head;
-      return { p: V(26, 3.0, -64), tg: V(head.x, head.y - 8 - 10 * e, head.z), fov: P ? 64 : 50, ap: 0.02, focus: 110 };
+      return { p: V(24, 2.7, -60), tg: V(head.x * 0.9, head.y * 0.62 - 6 * e, head.z * 0.9), fov: P ? 66 : 52, ap: 0.02, focus: 120 };
     }
     case 'waves': {
-      // from over the marchers, a crane up through the three waves to a high wide
-      const e = easeInOutCubic(seg(t, t0, T.and + 0.3));
-      return { p: V(-25 - 55 * e, 3.3 + 150 * e, 20 + 150 * e), tg: V(10 - 10 * e, 5 - 2 * e, -10 + 10 * e), fov: P ? 62 : 48, ap: 0.006 };
+      // from high over the south-west, the whole bowl: three red waves run round it and across the marchers; the
+      // camera climbs toward the breathe aerial
+      const e = easeInOutCubic(seg(t, t0, T.and + 0.4));
+      const v = VIEWS.aerial({ height: 150 + 70 * e, tilt: 40 + 10 * e, yaw: (P ? 0 : 90) * e + 30 * (1 - e), target: V(0, 0, 0), portrait: P });
+      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.002, near: 1 };
     }
     case 'breathe': {
       // the slow aerial: from a high oblique to nearly straight down, north up the frame, turning a little
@@ -164,7 +169,7 @@ function cardFrame(ft: number): CardFrame {
     { t0: T.and, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.lift, both: true } },
   ];
   const waves: Wave[] = [];
-  for (const w of T.waves) if (ft >= w - 0.1 && ft < w + 1 / WAVES.lapsPerS + 0.4) waves.push(W.cards.wave(w, WAVES.lapsPerS, { laps: 1, startU: FAR_U.uc, width: WAVES.width, ink: INK.red, band: WAVES.band }));
+  for (const w of T.waves) if (ft >= w - 0.1 && ft < w + WAVES.laps / WAVES.lapsPerS + 0.3) waves.push(W.cards.wave(w, WAVES.lapsPerS, { laps: WAVES.laps, startU: FAR_U.uc, width: WAVES.width, ink: INK.red, band: WAVES.band }));
   if (ft >= T.breathe - 0.1) waves.push(W.cards.wave(T.breathe, BREATH.lapsPerS, { laps: BREATH.laps, startU: FAR_U.uc, width: BREATH.width, ink: INK.sea, band: BREATH.band }));
   return { base: INK.white, layers, waves: waves.slice(-2), lights: { level: 1 } };
 }
@@ -181,7 +186,15 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
     const lon = globeLon(ft, T.breathe, GLOBE_TURN.lon0, GLOBE_TURN.step, T.beats);
     const k = smooth(seg(ft, tSky - FIELD_SKY.dur, tSky));
     f.sky = k;
-    f.front = k > 0.5 ? fieldEarth(x, z, lon, northFor(P)) : 'red';
+    f.back = 'white';
+    if (k <= 0.5) return;
+    f.front = fieldEarth(x, z, lon, northFor(P));
+    // the air round the world: a ring of sky-blue cards just outside the globe that breathes in and out, a flip
+    // frame per beat (the marchers just outside the globe swap white for ice as it swells)
+    if (f.front === 'white' && ft >= T.breathe) {
+      const r = Math.hypot(x - GLOBE.cx, z - GLOBE.cz) - GLOBE.ax;
+      if (r > 0 && r < airAt(ft)) f.front = 'ice';
+    }
     return;
   }
   // E8: the waves cross the field from the far (east) side: each one a red card thrown up and lowered
@@ -194,6 +207,14 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
     f.up = up;
     return;
   }
+}
+
+/** the breathing air's width (m) round the globe at frame time ft: in and out over AIR.beats beats, stepped per beat */
+function airAt(ft: number) {
+  let n = 0;
+  for (const b of T.beats) if (b > T.breathe + 1e-3 && b <= ft + 1e-3) n++;
+  const ph = (n / AIR.beats) * Math.PI * 2;
+  return AIR.min + (AIR.max - AIR.min) * (0.5 - 0.5 * Math.cos(ph));
 }
 
 /** each floodlight bank at time t: at half through the a cappella, every bank slammed on at once with the band */

@@ -41,6 +41,54 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## E · CHORUS3 + OUTRO (builder E)
 
+Files: `sections/chorus3.ts`, `sections/outro.ts`, and E's helpers `sections/e-*.ts` (below). Words: copy.ts › `E_CHORUS3`, `E_OUTRO` + `SHARED` (chant, count, treaty, notThese, asks, endCard) and `C_SEATCARD` (the slip C prints). Every hit keys to a sung or spoken word by text in `e-time.ts` (`eTimes(ctx)`: line text → word text, the k-th repeat; FB fallbacks are the take's own seconds); every cut is a word plus a named lead in `e-shots.ts › CUT`.
+
+### Chorus 3 · ≈157.59–182.07 (`chorus3.ts`): UNWATCHED 0; the whole world breathes
+A cappella from 158.36 (the floodlights at half: `FLOODS.half`); the band and every bank slam back on the downbeat under "pause" (`T.band`, 166.27; `FLOODS.warm`, `KICK.slam`, `g.flash`).
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| E1 voices | 157.59 → "(Shut" 158.67 | Over the marchers' heads on the field, looking at the far (east) stand: SHUT IT DOWN! flips in from the centre out on "Shut", by voice alone. | `camera('voices')`, `SPREAD.far` |
+| E2 echo | → "Every" 160.10 | The crowd's echo runs round the rest of the bowl from the far side; a crane up and back over the marchers. | `camera('echo')`, `SPREAD.echo` |
+| E3 map | → "Shut" 162.30 | The money shot (A's `VIEWS.opposite`): the map at UNWATCHED 3; the last clusters ringed on "see". | `camera('map')`, `MAP` (stand-in until B's sd-map) |
+| E4 zero | → "nation" 164.24 | The scoreboard close: the operator lifts the 3 on "(Shut" (162.66) and hangs the 0 on "down!)" (163.26); WATCHED 24 follows; the caption `E_CHORUS3.zeroCap`. | `camera('zero')`, `E_CHORUS3.watchedLag` |
+| E5 nations | → "Not" 165.72 | From the south-west pylon across the bowl: every section's seal at once (A's `nationOfSection`, `sealPixels`); on "mean" each is stamped (a round seal on card stock). | `camera('nations')`, `e-pics.ts › SEAL`, `sealInk` |
+| E6 band | → "promise" 167.18 | Low on the field under the north-east pylon at half light: every bank slams on; the first gesture goes face down. | `camera('band')` |
+| E7 gestures | → "Shut" 169.54 | The money shot: the three company gestures (stand-in until B's b-pics) turned face down for good on "pause", "promise", "press"; the board: `SHARED.notThese.instead`. | `camera('gestures')` |
+| E8 waves | → "And" 172.46 | High over the south-west: three red waves run round the bowl (B's `wave` with a red band), the marchers' cards thrown up as each crosses the field; the bowl red after the third "down!)". | `camera('waves')`, `WAVES` |
+| E9 breathe | → 182.07 | The red lifts off (white stands: the paper shows through); the marchers inside the track lay their cards flat to the sky: the Earth seen from above (`e-earth.ts`), north up the frame, turning a flip frame per beat (`GLOBE_TURN`); a ring of sky-blue air round it breathes in and out (`AIR`); on "breathe" a sea-blue wave runs round the white stands and keeps going (`BREATH`). A slow aerial rising to nearly straight down. | `camera('breathe')`, `AERIAL`, `FIELD_SKY` |
+
+### Outro · 182.07–195.97 (`outro.ts`): after the rally; the lights go off
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| F1 card | 182.07 → "lawfully" 186.64 | Your seat (SEC 37 · ROW 12 · SEAT 9, C's `SeatCard`): your hands hold the card in your lap and the slip turns over on its tape hinge: AFTER THE RALLY; each ask underlined in pencil over its spoken line. | `camera('card')`, `TURN`, `UNDERLINE` |
+| F2 track | → "Talk" 189.46 | The marchers leaving round the track (D's `SdCrowd` on `trackPoint`), loose, cards carried; on "loudly" they lift them overhead. | `camera('track')`, `MARCH` |
+| F3 talk | → 190.62 | Back in your seat: the slip's last line underlined on "Talk"; the focus racks to the row in front (D's `SdPerson`s, `NEIGHBOURS`) turning to each other, talking. | `camera('talk')`, `NEIGHBOURS` |
+| F4 fulltime | → 195.97 | The scoreboard over the north stand: in the silence the operator brings in the end card (`SHARED.endCard`: title on the head board, lines 1–2, the sub and next on the caption row) beside WATCHED 24 · UNWATCHED 0; the great hit (191.96) every card comes up at once; on "Shut" / "it" / "down." the floodlights go off pylon by pylon, bank by bank (A's `bankOff`); the board under its own work lamps is the last light, held to the end. | `camera('fulltime')`, `END_CARD_AT`, `LIGHTS_OFF`, `HIT` |
+
+### E's helpers (APIs in each file's header)
+- `e-time.ts › eTimes` every word time; `nextBeat`, `lastBeat`.
+- `e-shots.ts › chorusShot`, `outroShot`, `CUT`: which shot is on screen (by frame time).
+- `e-world.ts › EWorld`: A's stadium (attached), B's card section, D's packed field crowd (`FIELD_SPACING`) and C's scoreboard on A's `boardFrame`, posed together per sub-frame.
+- `e-pics.ts`: the far stand's region (`FAR`, `REST`), the chant picture, the seals in every section (`sealInk`, `SEAL`), the globe on the field (`GLOBE`, `GLOBE_TURN`, `fieldEarth`).
+- `e-earth.ts`: the orthographic globe seen from above on the ground (No. 01's coastlines from `heroes/planet.ts`).
+- `e-inks.ts`: card colours by name (B's `INK`), for the marchers' cards.
+
+### Recipes
+- **Move a cut:** `e-shots.ts › CUT` (lead in seconds before/after its word).
+- **The 0 lands earlier/later:** it hangs on the crowd's "down!)" (`T.zero`); the lift-off is pinned to "(Shut" (`T.echoShut2`). Both in `chorus3.ts › setup`.
+- **The globe:** its size and tilt `e-pics.ts › GLOBE`, which longitude faces up first and how far it turns per beat `GLOBE_TURN`; the air ring `chorus3.ts › AIR`.
+- **The end card:** words in `SHARED.endCard` (director); when each board lands `outro.ts › END_CARD_AT`; the framing `camera('fulltime')`.
+- **Which lights go off on which word:** `outro.ts › LIGHTS_OFF.groups` (pylons 0 NE · 1 SE · 2 SW · 3 NW), `bankGap`, `fade`.
+
+### Re-render (both aspects)
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video shut-3d --at 158.3,159.6,161.9,163.5,165.4,166.4,168.5,170.3,173.5,178 --out /tmp/e-c3 --sheet
+npx tsx render/frames.ts --video shut-3d --at 182.6,184.8,187.5,189.8,190.4,191.5,192.1,193.7,195.9 --out /tmp/e-out --sheet
+# add --w 1080 --h 1920 for 9:16
+npx tsx render/qa-fit.ts --video shut-3d --from 157.5 --to 196   # and with --w 1080 --h 1920
+```
+
 ## Release (director)
 - Video id `shut-3d`; catalog slug `shut-it-down`; audio `public/audio/shut-it-down.m4a`; timing `public/timing/shut-it-down.json`.
 - Phone highlight start: TBD (suggested: chorus 3's a cappella opening into the band, ≈157.6).
