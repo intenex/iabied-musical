@@ -87,7 +87,7 @@ function runner(c: Ctx, x: number, yFoot: number, s: number, frame: number, dir 
   const hip = { x, y: yFoot - s * 0.5 };
   const sh = { x: x + dir * s * lean, y: yFoot - s * 0.8 };
   const head = { x: sh.x + dir * s * 0.06, y: yFoot - s * 0.92 };
-  const w = Math.max(1.6, s * 0.12);
+  const w = Math.max(2.2, s * 0.16);
   c.lineWidth = w;
   c.beginPath();
   c.moveTo(hip.x, hip.y);
@@ -166,7 +166,7 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
   const step = (W * RACE_FINISH - 4) / 13.5;
   const heads: { x: number; y: number; s: number; dir: number }[] = [];
   for (const b of [1, 0]) {
-    const s = bandH(L, b) * 0.78;
+    const s = bandH(L, b) * 0.9;
     const yFoot = L.band[b][1] - 1.4 * L.aspect;
     for (let r = 0; r < 3; r++) {
       const start = -s * 0.4 - r * W * 0.22 - (b === 0 ? W * 0.08 : 0);
@@ -564,4 +564,14 @@ export function wallWind(p: Picture, L: Layout, o: WallWindOpts) {
         0.55,
       );
   }
+}
+
+/** the chant across the balcony and the lower tier's back band: SHUT IT over DOWN!, white on red (the rest red) */
+export function chantBands(p: Picture, L: Layout, text: string, id: string) {
+  p.fill(INK.red);
+  const words = text.split(' ');
+  const top = words.slice(0, Math.ceil(words.length / 2)).join(' ');
+  const bottom = words.slice(Math.ceil(words.length / 2)).join(' ');
+  bandWords(p, L, 2, top, INK.white, `${id}-top`, { x0: p.w * 0.1, x1: p.w * 0.9, inset: 1.2 });
+  bandWords(p, L, 1, bottom, INK.white, `${id}-bottom`, { x0: p.w * 0.1, x1: p.w * 0.9, inset: 1 });
 }

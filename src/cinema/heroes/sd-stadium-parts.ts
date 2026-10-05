@@ -122,9 +122,11 @@ export function partsConcrete() {
         float big = fbm3(vW * 0.035);
         vec3 alb = uConcrete * (0.6 + 0.42 * big + 0.1 * vnoise(vW * 0.7) + 0.05 * vnoise(vW * 8.0));
         // the yellow nosing: a painted band along the step's front top edge (local box: −0.5..0.5, front = +z)
-        if (vNose > 0.5 && vL.z > 0.5 - 0.09 && vL.y > 0.5 - 0.12) alb = mix(alb, uNosing * (0.7 + 0.4 * vnoise(vW * 3.0)), 0.9);
+        if (vNose > 0.5 && vNose < 1.5 && vL.z > 0.5 - 0.09 && vL.y > 0.5 - 0.12) alb = mix(alb, uNosing * (0.7 + 0.4 * vnoise(vW * 3.0)), 0.9);
         vec3 dif, spec;
         sdlShadeV(vW, n, v, 10.0, vVis, dif, spec);
+        // the facade's ribs (aNose 2): the concourse's lamps from their foot
+        if (vNose > 1.5) dif += vec3(1.0, 0.7, 0.42) * 0.55 * exp(-vW.y / 9.0);
         vec3 col = alb / 3.14159 * dif + spec * 0.02;
         gl_FragColor = vec4(sdlFog(col, vW), 1.0);
       }`,
@@ -543,7 +545,7 @@ export function buildFacade(): THREE.Group {
   }
   const box = new THREE.BoxGeometry(1, 1, 1);
   box.setAttribute('aVis', new THREE.InstancedBufferAttribute(new Float32Array(vis), 4));
-  box.setAttribute('aNose', new THREE.InstancedBufferAttribute(new Float32Array(mats.length), 1));
+  box.setAttribute('aNose', new THREE.InstancedBufferAttribute(new Float32Array(mats.length).fill(2), 1));
   const ribs = new THREE.InstancedMesh(box, partsConcrete(), mats.length);
   mats.forEach((m, i) => ribs.setMatrixAt(i, m));
   ribs.frustumCulled = false;

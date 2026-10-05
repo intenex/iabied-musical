@@ -61,7 +61,7 @@ const Q2_SLIP = 0.22;
 /** S13: the board's map questions land on these words; the cut back to the map comes on "wall" − Q3_BACK */
 const Q3_BACK = 0.12;
 /** the money shot's framing (v aimed up the far stand, leaving sky for the lyric) and lens, per aspect */
-const FARCAM = { v: 0.6, fov: 25, pfov: 52 };
+const FARCAM = { v: 0.68, fov: 25, pfov: 52 };
 /** S7: the horse from lower down (band 0 of the west stand) */
 const HORSECAM = { fromV: 0.16, lift: 1.9, v: 0.58, fov: 25, pfov: 52 };
 /** S4: the ramp from the balcony across (a touch higher) */
@@ -168,7 +168,7 @@ const section: CinemaSection = {
     lay = layoutOf(cards, FAR);
     layMap = layoutOf(cards, FARMAP);
     layNear = layoutOf(cards, NEAR);
-    noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: 2, y: 0, w: p.w - 4, h: p.h }, INK.white, { id: 'v1/no' }));
+    noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: p.w * 0.12, y: 0, w: p.w * 0.76, h: p.h }, INK.white, { id: 'v1/no' }));
     // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,")
     const ifParts = A_V1.thesisIf.split(/(?<=,) /);
     const thenParts = A_V1.thesisThen.split(/(?<=,) /);

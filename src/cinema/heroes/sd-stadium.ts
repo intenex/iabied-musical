@@ -348,6 +348,8 @@ const CONCRETE_FRAG = /* glsl */ `
     }
     vec3 dif, spec;
     sdlShadeV(vW, n, v, mix(8.0, 900.0, wet), vVis, dif, spec);
+    // the outside wall: washed from its foot by the concourse's lamps (warm, fading up the wall, in pools)
+    if (kind == 7) dif += vec3(1.0, 0.7, 0.42) * 0.55 * exp(-vW.y / 9.0) * (0.55 + 0.45 * sin(atan(vW.z, vW.x) * 70.0));
     vec3 col = alb / 3.14159 * dif + spec * mix(0.015, 0.5, wet);
     col = sdlFog(col, vW);
     gl_FragColor = vec4(col, 1.0);
@@ -405,9 +407,9 @@ const FIELD_FRAG = /* glsl */ `
     } else {
       // the apron to the wall: old tarmac, puddles
       alb = uApron * (0.7 + 0.4 * big);
-      float pud = smoothstep(0.55, 0.62, fbm3(vec3(p * 0.09, 5.0))) * uWet;
+      float pud = smoothstep(0.6, 0.66, fbm3(vec3(p * 0.11, 5.0))) * uWet;
       alb *= 1.0 - 0.5 * pud;
-      shin = mix(20.0, 1400.0, pud); specK = mix(0.02, 0.6, pud);
+      shin = mix(20.0, 600.0, pud); specK = mix(0.02, 0.14, pud);
     }
     if (bd > 0.0) alb *= 0.5;
     vec3 dif, spec;
