@@ -158,6 +158,11 @@ const alb = (hex: string) => {
   if (!v) albedoCache.set(hex, (v = wool(hex)));
   return v;
 };
+/** a metal's reflectance: its linear colour (the hue holds in any light; unAgx's display mapping bends gold red) */
+const metalAlb = (hex: string) => {
+  const c = new THREE.Color(hex);
+  return new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(1.3);
+};
 const darker = (hex: string, k = 0.78) => {
   const c = new THREE.Color(hex);
   c.multiplyScalar(k);
@@ -252,6 +257,22 @@ function splitIv(segs: [number, number][], cuts: [number, number, number][]): [n
     }
   }
   return out;
+}
+/**
+ * The spans of a scanline inside a fill: inside its outline (polys[0]) and outside its holes (polys[1..]): a hole
+ * that runs past the outline only cuts, it never adds (even-odd over outline and holes together would fill it)
+ */
+function fillSpans(polys: P2[][], y: number, inset: number): [number, number][] {
+  const X = scan([polys[0]], y);
+  let segs: [number, number][] = [];
+  for (let k = 0; k + 1 < X.length; k += 2) segs.push([X[k] + inset, X[k + 1] - inset]);
+  if (polys.length > 1) {
+    const H = scan(polys.slice(1), y);
+    const holes: [number, number][] = [];
+    for (let k = 0; k + 1 < H.length; k += 2) holes.push([H[k] - inset, H[k + 1] + inset]);
+    segs = subtractIv(segs, holes);
+  }
+  return segs.filter(([a, b]) => b > a);
 }
 /** remove the parts of [a, b] intervals covered by `cut` intervals */
 function subtractIv(segs: [number, number][], cut: [number, number][]): [number, number][] {
@@ -686,14 +707,19 @@ void main(){
     // out of the direct sun gilt still mirrors the warm room: the sunlit floor and walls, the lime-wash
     vec3 roomEnv = uRoomCol * 2.2 + uBounceCol * 2.5 + uEastCol * 0.8 + uSunCol * 0.05;
     vec3 core = vec3(0.55, 0.38, 0.1) * hallIrr(vW, n);
-    vec3 metal = gold * (spec * 1.5 + roomEnv * 0.9 + hallIrr(vW, n) * 0.35);
+    // gold leaf over a yellow core: a deep, saturated metal colour (pale only in its brightest glints)
+    gold *= vec3(1.0, 0.95, 0.8);
+    vec3 metal = gold * (spec * 1.3 + roomEnv * 0.6 + hallIrr(vW, n) * 0.25);
     // keep it gold, not white: compress the brightest glints toward the gold's own hue
     float mk = max(metal.r, max(metal.g, metal.b));
     metal = mix(metal, gold / max(max(gold.r, max(gold.g, gold.b)), 1e-3) * mk, smoothstep(0.8, 3.0, mk) * 0.5);
     col = mix(core * 0.5, metal, mix(wrap, 0.82, lod)) * ao;
     // the metal mirrors the cloth it lies on: when the sun is behind the linen, the gold takes its glow
-    vec3 glow = hallTrans(vW, normalize(vNc)) * vec3(1.0, 0.86, 0.62) * 0.45;
+    vec3 glow = hallTrans(vW, normalize(vNc)) * vec3(1.0, 0.86, 0.62) * 0.2;
     col += gold * glow * (0.35 + 0.65 * max(0.0, -dot(n, normalize(vNc)) + 0.4)) * mix(wrap, 0.8, lod);
+    // metal is opaque: against glowing linen it stays a deep, saturated gold (never a pale wash)
+    float gl = dot(col, vec3(0.3, 0.55, 0.15));
+    col = max(mix(vec3(gl), col, 1.3), 0.0);
   } else {
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
     col = base * detail * ao * irr;
@@ -1261,7 +1287,7 @@ export class StitchWork {
             const nA: P2 = [-A.d[1], A.d[0]];
             const nB: P2 = [-B.d[1], B.d[0]];
             const hide = this.covers.length ? this.coverAt(A.p) : -1;
-            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt, { hide });
+            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, metalAlb(it.color), KIND.gilt, { hide });
           }
         }
         const nt = Math.max(1, Math.round(r.total / STITCH.giltTack));
@@ -1310,9 +1336,7 @@ export class StitchWork {
         const tw = metal ? STITCH.gilt * 1.6 : w;
         // the laid threads, side by side across the shape
         for (let y = y0 + gap * 0.5; y < y1; y += gap) {
-          const X = scan(polys, y);
-          const segs: [number, number][] = [];
-          for (let k = 0; k + 1 < X.length; k += 2) segs.push([X[k] + w * 0.15, X[k + 1] - w * 0.15]);
+          const segs = fillSpans(polys, y, w * 0.15);
           const pieces: [number, number, number][] = cutPolys.length ? splitIv(segs, cutsAt(y)) : segs.map(([a2, b2]) => [a2, b2, -1]);
           for (let pi = 0; pi < pieces.length; pi++) {
             const [xa, xb, hide] = pieces[pi];
@@ -1321,7 +1345,7 @@ export class StitchWork {
             const prev = pieces[pi - 1];
             const next = pieces[pi + 1];
             const dive = (prev && Math.abs(prev[1] - xa) < 1e-9 ? 0 : 1) + (next && Math.abs(next[0] - xb) < 1e-9 ? 0 : 2);
-            this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
+            this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, metal ? metalAlb(it.color) : col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
           }
         }
         if (it.kind === 'laid') {
@@ -1334,9 +1358,7 @@ export class StitchWork {
           for (let x = x0 + off; x < x1; x += sp) {
             // a vertical scan in the rotated frame: swap axes
             const rotPolys = polys.map((p) => p.map((q) => [q[1], q[0]] as P2));
-            const Y = scan(rotPolys, x);
-            const vbase: [number, number][] = [];
-            for (let k = 0; k + 1 < Y.length; k += 2) vbase.push([Y[k] + w * 0.4, Y[k + 1] - w * 0.4]);
+            const vbase = fillSpans(rotPolys, x, w * 0.4);
             const vcuts: [number, number, number][] = [];
             cutPolys.forEach((cp, ci) => {
               const Z = scan(cp.map((p) => p.map((q) => [q[1], q[0]] as P2)), x);
