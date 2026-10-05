@@ -6,6 +6,7 @@ import { CLEAR, DOWN, EMPTY, INK, INK_HEX, Picture, SEAL_INKS, solid, type Ink }
 import { SD } from '../songs/shut/palette.ts';
 import { SDL_U } from './sd-stadium-light.ts';
 import { bowlPoint } from './sd-stadium-map.ts';
+import { seatVisibility } from './sd-stadium-parts.ts';
 
 export { CLEAR, DOWN, EMPTY, INK, INK_HEX, Picture, SEAL_INKS, solid, type Ink };
 export { CARD_W, CARD_H };
@@ -94,6 +95,11 @@ export interface Region {
   secs?: number[];
   /** read straight from this point (the picture is pre-distorted for it); omitted = plain (u, rows) */
   from?: THREE.Vector3Like;
+  /**
+   * false: close the promenade and the balcony (rows by rank: the picture runs on across the gaps, which then
+   * read as seams); default true (the gaps are holes in the picture, as in physical space)
+   */
+  gaps?: boolean;
   /** a name for caching and QA */
   name?: string;
 }
@@ -186,6 +192,13 @@ export interface CardOpts {
   wrong?: number;
 }
 
+/**
+ * The grade for any shot where the cards read (paper under floodlight, nothing glows): little bloom and halation
+ * (a veil of glow over thousands of white cards washes the red to salmon) and a touch more saturation (the filmic
+ * curve desaturates the stunt's spot colours). `Object.assign(cin.grade, CARD_GRADE)` then adjust.
+ */
+export const CARD_GRADE = { exposure: 0.85, bloom: 0.1, halation: 0.04, saturation: 1.3, contrast: 1.08 };
+
 const FLIP_DUR = 0.2;
 const RAISE_DUR = 0.42;
 const HOLD = 0.76;
@@ -239,9 +252,12 @@ export class CardSection {
   private flips: Uint16Array;
   private nearFlag: Uint8Array;
   private near: THREE.Mesh;
+  private chunks: { mid: THREE.Mesh; far: THREE.Mesh; sphere: THREE.Sphere }[] = [];
   private nearGeo: THREE.InstancedBufferGeometry;
   private nearSeat: THREE.InstancedBufferAttribute;
   private nearInfo: THREE.InstancedBufferAttribute;
+  private nearVis!: THREE.InstancedBufferAttribute;
+  private vis!: Uint8Array;
   private maps = new Map<unknown, RegionMap>();
   private lastFrameT = NaN;
   private emptySeat: Uint8Array;
@@ -305,7 +321,11 @@ export class CardSection {
     for (const k of Object.keys(this.uniforms)) if (k !== 'uNearPass') this.nearMat.uniforms[k] = this.uniforms[k];
 
     // far: one draw per section, frustum-culled by its own bounding sphere
-    const far = farGeometry();
+    // mid and far: one draw per section, frustum-culled by its own bounding sphere; a section switches between
+    // its mid (arms, hands, hair) and far (card, body, head) mesh by how big a fan is on screen
+    const geos = { mid: farGeometry('mid'), far: farGeometry('far') };
+    const VIS = seatVisibility();
+    this.vis = VIS;
     const bySec = new Map<number, number[]>();
     for (let i = 0; i < n; i++) {
       const s = seats.sec[i];
@@ -313,23 +333,34 @@ export class CardSection {
       bySec.get(s)!.push(i);
     }
     for (const [, ids] of bySec) {
-      const g = new THREE.InstancedBufferGeometry();
-      g.index = far.index;
-      for (const k of Object.keys(far.attributes)) g.setAttribute(k, far.getAttribute(k));
       const seat = new Float32Array(ids.length * 4);
       const info = new Float32Array(ids.length * 4);
       const box = new THREE.Box3();
       const p = new THREE.Vector3();
       ids.forEach((i, k) => this.fillSeat(i, seat, info, k, box, p));
-      g.setAttribute('aSeat', new THREE.InstancedBufferAttribute(seat, 4));
-      g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 4));
-      g.instanceCount = ids.length;
       box.expandByScalar(2.5);
-      g.boundingBox = box;
-      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      const m = new THREE.Mesh(g, this.farMat);
-      m.frustumCulled = true;
-      this.group.add(m);
+      const vis = new Uint8Array(ids.length * 4);
+      ids.forEach((i, k) => vis.set(VIS.subarray(i * 4, i * 4 + 4), k * 4));
+      const aVis = new THREE.InstancedBufferAttribute(vis, 4, true);
+      const aSeat = new THREE.InstancedBufferAttribute(seat, 4);
+      const aInfo = new THREE.InstancedBufferAttribute(info, 4);
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const mk = (src: THREE.BufferGeometry) => {
+        const g = new THREE.InstancedBufferGeometry();
+        g.index = src.index;
+        for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.getAttribute(k));
+        g.setAttribute('aSeat', aSeat);
+        g.setAttribute('aInfo', aInfo);
+        g.setAttribute('aVis', aVis);
+        g.instanceCount = ids.length;
+        g.boundingBox = box;
+        g.boundingSphere = sphere;
+        const m = new THREE.Mesh(g, this.farMat);
+        m.frustumCulled = true;
+        this.group.add(m);
+        return m;
+      };
+      this.chunks.push({ mid: mk(geos.mid), far: mk(geos.far), sphere });
     }
     // near: up to maxNear seats, chosen per frame round the eye
     const ng = nearGeometry();
@@ -342,6 +373,9 @@ export class CardSection {
     this.nearInfo.setUsage(THREE.DynamicDrawUsage);
     this.nearGeo.setAttribute('aSeat', this.nearSeat);
     this.nearGeo.setAttribute('aInfo', this.nearInfo);
+    this.nearVis = new THREE.InstancedBufferAttribute(new Uint8Array(this.maxNear * 4), 4, true);
+    this.nearVis.setUsage(THREE.DynamicDrawUsage);
+    this.nearGeo.setAttribute('aVis', this.nearVis);
     this.nearGeo.instanceCount = 0;
     this.near = new THREE.Mesh(this.nearGeo, this.nearMat);
     this.near.frustumCulled = false;
@@ -405,7 +439,11 @@ export class CardSection {
       perRow.set(r, (perRow.get(r) ?? 0) + 1);
     }
     const counts = [...perRow.values()].sort((a, b) => a - b);
-    const h = Math.max(1, rmax - rmin + 1);
+    const closed = R.gaps === false;
+    const occupied = [...perRow.keys()].sort((a, b) => b - a);
+    const rankOf = new Map(occupied.map((r, k) => [r, k]));
+    const h = closed ? Math.max(1, occupied.length) : Math.max(1, rmax - rmin + 1);
+    const rowY = (i: number) => (closed ? (rankOf.get(vrow(i))! + 0.5) / h : (rmax - vrow(i) + 0.5) / h);
     const w = Math.max(1, counts[Math.floor(counts.length / 2)] ?? 1);
     let aspect = 1;
     if (!R.from) {
@@ -413,7 +451,7 @@ export class CardSection {
       const span = R.u0 !== undefined && R.u1 !== undefined ? (((R.u1 - R.u0) % 1) + 1) % 1 || 1 : 1;
       ids.forEach((i, k) => {
         px[k] = ((((S.u[i] - u0) % 1) + 1) % 1) / span;
-        py[k] = (rmax - vrow(i) + 0.5) / h;
+        py[k] = rowY(i);
       });
       // a row reads about 1.6 seats tall from the opposite stand (rake and distance)
       aspect = 1.6;
@@ -439,9 +477,9 @@ export class CardSection {
         y0 = Math.min(y0, Y[k]);
         y1 = Math.max(y1, Y[k]);
       });
-      ids.forEach((_, k) => {
+      ids.forEach((i, k) => {
         px[k] = (X[k] - x0) / (x1 - x0 || 1);
-        py[k] = (y1 - Y[k]) / (y1 - y0 || 1);
+        py[k] = closed ? rowY(i) : (y1 - Y[k]) / (y1 - y0 || 1);
       });
       aspect = (y1 - y0) / h / ((x1 - x0) / w);
     }
@@ -638,10 +676,13 @@ export class CardSection {
     }
     const sa = this.nearSeat.array as Float32Array,
       ia = this.nearInfo.array as Float32Array;
+    const va = this.nearVis.array as Uint8Array;
     chosen.forEach((i, k) => {
       this.nearFlag[i] = 1;
       this.fillSeat(i, sa, ia, k);
+      va.set(this.vis.subarray(i * 4, i * 4 + 4), k * 4);
     });
+    this.nearVis.needsUpdate = true;
     this.nearGeo.instanceCount = chosen.length;
     this.nearSeat.needsUpdate = true;
     this.nearInfo.needsUpdate = true;
@@ -680,6 +721,14 @@ export class CardSection {
       const eye = F.eye ? new THREE.Vector3(F.eye.x, F.eye.y, F.eye.z) : cin.camera.position.clone();
       const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cin.camera.quaternion);
       this.computeState(sub.frameT, F, eye, look);
+      // mid or far per section: mid while a fan's arm (≈6 cm) would be wider than about a pixel
+      const tanH = Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2);
+      const midDist = (0.06 * cin.pxH) / (2 * tanH * 1.1);
+      for (const c of this.chunks) {
+        const d = Math.max(0, c.sphere.center.distanceTo(eye) - c.sphere.radius);
+        c.mid.visible = d < midDist;
+        c.far.visible = !c.mid.visible;
+      }
     }
   }
 

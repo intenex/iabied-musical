@@ -14,6 +14,7 @@ attribute vec4 aSeat;   // seat pan centre (world), yaw (forward = (sin yaw, 0, 
 attribute vec4 aInfo;   // seat id, u, v, code (sec*10000 + row*100 + col)
 attribute float aPart;
 attribute vec2 aUV;
+attribute vec4 aVis;   // how much of each pylon's light reaches this seat (A's seatVisibility: the balcony's shadow)
 
 uniform highp sampler2D uState;
 uniform float uStateW;
@@ -38,6 +39,7 @@ flat varying float vFrontField;
 flat varying float vTextFlip;
 flat varying vec4 vCode;
 flat varying float vSpec;
+flat varying vec4 vVis;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -261,6 +263,7 @@ void main() {
   else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
   vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : srgb(alb) * (0.85 + 0.3 * hs(id, 48.0 + part));
   vSpec = spec;
+  vVis = aVis;
 
   vec3 seat = aSeat.xyz;
   mat3 Ry = rotY(aSeat.w);
@@ -294,6 +297,7 @@ flat varying float vFrontField;
 flat varying float vTextFlip;
 flat varying vec4 vCode;
 flat varying float vSpec;
+flat varying vec4 vVis;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -378,14 +382,14 @@ void main() {
   }
   // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
   vec3 dif, spc;
-  sdlShade(vW, N, V, specPow, dif, spc);
+  sdlShadeV(vW, N, V, specPow, vVis, dif, spc);
   vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
   if (!isCard) {
     // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
     for (int i = 0; i < SDL_PYL; i++) {
       vec3 L; vec3 E = sdlE(i, vW, L);
       float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(-V, L), 0.0);
-      col += E * alb * rim * 0.22 * uLight;
+      col += E * alb * rim * 0.22 * uLight * vVis[i];
     }
   }
   // phone torches close by (D's quarter; up to 24 more than the stadium's extra lights)

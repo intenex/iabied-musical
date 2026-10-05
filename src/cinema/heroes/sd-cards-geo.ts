@@ -79,7 +79,8 @@ function tag(g: THREE.BufferGeometry, part: number, uv?: (x: number, y: number, 
 
 /** a unit bone: y 0..1 along it, radius r0 at the root and r1 at the tip (metres), `seg` sides */
 function bone(r0: number, r1: number, seg: number, rings = 1) {
-  const g = new THREE.CylinderGeometry(r1, r0, 1, seg, rings, false);
+  // open-ended: the shoulder, the elbow's partner and the hand close the ends
+  const g = new THREE.CylinderGeometry(r1, r0, 1, seg, rings, true);
   g.translate(0, 0.5, 0);
   return g;
 }
@@ -113,27 +114,33 @@ function cardFaces(nx: number, ny: number, edges: boolean) {
  */
 function hand(mirror: boolean, near: boolean) {
   const parts: THREE.BufferGeometry[] = [];
-  const s = near ? 3 : 1;
   const zf = CARD_T / 2;
-  // palm: outside the edge, wrapping it (its inner face sits just past the edge at x = 0.002)
-  const palm = new RoundedBoxGeometry(0.05, 0.085, 0.05, s, near ? 0.018 : 0.01);
-  palm.translate(0.027, 0, -0.004);
-  parts.push(palm);
-  // fingers on the front face (each a rounded strip lying on the card; tips toward the card's centre)
-  const nf = near ? 4 : 1;
-  for (let k = 0; k < nf; k++) {
-    const h = near ? 0.017 : 0.07;
-    const y = near ? -0.027 + k * 0.018 : 0;
-    const f = new RoundedBoxGeometry(0.058 - (near ? Math.abs(k - 1.5) * 0.006 : 0), h, 0.016, s, near ? 0.0075 : 0.006);
-    f.translate(-0.012 - (near ? Math.abs(k - 1.5) * 0.003 : 0), y, zf + 0.008);
-    parts.push(f);
+  if (near) {
+    // palm: a rounded pad outside the edge, wrapping it (its inner side stays just past the edge, x > 0)
+    const palm = new THREE.SphereGeometry(0.03, 10, 8);
+    palm.scale(0.85, 1.45, 0.85);
+    palm.translate(0.027, 0, -0.004);
+    parts.push(palm);
+    // four fingers lying on the front face (radius 8 mm, resting on z = +T/2), tips toward the card's centre
+    for (let k = 0; k < 4; k++) {
+      const off = Math.abs(k - 1.5);
+      const f = new THREE.CapsuleGeometry(0.0078, 0.046 - off * 0.006, 2, 7);
+      f.rotateZ(Math.PI / 2);
+      f.translate(-0.01 - off * 0.003, -0.027 + k * 0.018, zf + 0.0079);
+      parts.push(f);
+    }
+    // the thumb on the back face, angled up
+    const th = new THREE.CapsuleGeometry(0.0088, 0.034, 2, 7);
+    th.rotateZ(Math.PI / 2 + 0.5);
+    th.translate(-0.004, 0.012, -zf - 0.0089);
+    parts.push(th);
+  } else {
+    parts.push(new THREE.BoxGeometry(0.05, 0.085, 0.05).translate(0.027, 0, -0.004));
+    parts.push(new THREE.BoxGeometry(0.058, 0.07, 0.016).translate(-0.012, 0, zf + 0.008));
+    parts.push(new THREE.BoxGeometry(0.05, 0.02, 0.018).rotateZ(0.5).translate(-0.006, 0.012, -zf - 0.009));
   }
-  // thumb on the back face, angled up
-  const th = new RoundedBoxGeometry(0.05, 0.02, 0.018, s, near ? 0.008 : 0.006);
-  th.rotateZ(0.5);
-  th.translate(-0.006, 0.012, -zf - 0.009);
-  parts.push(th);
-  const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)).map((p) => { p.deleteAttribute('uv'); return p; }))!;
+  for (const g of parts) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  const g = mergeGeometries(parts)!;
   if (mirror) {
     const pos = g.getAttribute('position') as THREE.BufferAttribute;
     const nor = g.getAttribute('normal') as THREE.BufferAttribute;
@@ -141,14 +148,21 @@ function hand(mirror: boolean, near: boolean) {
       pos.setX(i, -pos.getX(i));
       nor.setX(i, -nor.getX(i));
     }
-    // flip winding (non-indexed triangles)
-    for (let i = 0; i < pos.count; i += 3) {
-      for (const a of [pos, nor]) {
-        const x = a.getX(i + 1), y = a.getY(i + 1), z = a.getZ(i + 1);
-        a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2));
-        a.setXYZ(i + 2, x, y, z);
+    // flip the winding
+    const idx = g.index;
+    if (idx)
+      for (let i = 0; i < idx.count; i += 3) {
+        const t = idx.getX(i + 1);
+        idx.setX(i + 1, idx.getX(i + 2));
+        idx.setX(i + 2, t);
       }
-    }
+    else
+      for (let i = 0; i < pos.count; i += 3)
+        for (const a of [pos, nor]) {
+          const x = a.getX(i + 1), y = a.getY(i + 1), z = a.getZ(i + 1);
+          a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2));
+          a.setXYZ(i + 2, x, y, z);
+        }
   }
   return tag(g, mirror ? P.handR : P.handL);
 }
@@ -193,7 +207,7 @@ export function nearGeometry() {
   bea.scale(0.92, 1.18, 1.02);
   bea.translate(0, 0.825, 0.0);
   parts.push(tag(bea, P.beanie));
-  const cuff = new THREE.TorusGeometry(0.104, 0.019, 8, 24);
+  const cuff = new THREE.TorusGeometry(0.104, 0.019, 6, 18);
   cuff.rotateX(Math.PI / 2);
   cuff.scale(0.92, 1, 1.0);
   cuff.translate(0, 0.835, 0.0);
@@ -221,12 +235,12 @@ export function nearGeometry() {
   pon.translate(0, 0.39, 0);
   parts.push(tag(pon, P.poncho));
   // a scarf round the neck
-  const scarf = new THREE.TorusGeometry(0.07, 0.028, 8, 20);
+  const scarf = new THREE.TorusGeometry(0.07, 0.028, 6, 16);
   scarf.rotateX(Math.PI / 2);
   scarf.scale(1, 1, 0.85);
   scarf.translate(0, 0.625, 0.005);
   parts.push(tag(scarf, P.scarf));
-  const tail = new RoundedBoxGeometry(0.06, 0.2, 0.02, 2, 0.008);
+  const tail = new THREE.BoxGeometry(0.06, 0.2, 0.02);
   tail.translate(0.04, 0.53, 0.07);
   parts.push(tag(tail, P.scarf));
   // legs: thighs forward from the hips (the shader stands them up)
@@ -245,26 +259,33 @@ export function nearGeometry() {
   return finish(parts);
 }
 
-/** the fan and the card, far (a few hundred vertices: the card, a body, a head, two arms, two hands) */
-export function farGeometry() {
+/**
+ * The fan and the card at a distance. 'mid' (a few metres to a hundred-odd): the card, a body, a head and its
+ * hair, two arms and two hands (≈200 vertices). 'far' (a fan smaller than a few pixels): the card, a body and a
+ * head only (≈60): at that size an arm is under a pixel, and the gaps between cards still show heads and shoulders.
+ */
+export function farGeometry(level: 'mid' | 'far' = 'mid') {
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(...cardFaces(3, 1, false));
-  const torso = new THREE.CylinderGeometry(0.2, 0.2, 0.5, 6, 1);
+  const mid = level === 'mid';
+  parts.push(...cardFaces(mid ? 3 : 2, 1, false));
+  const torso = new THREE.CylinderGeometry(0.2, 0.2, 0.5, mid ? 6 : 5, 1, !mid);
   torso.scale(1, 1, 0.65);
   torso.translate(0, 0.33, 0);
   parts.push(tag(torso, P.torso));
-  const head = new THREE.SphereGeometry(0.105, 8, 5);
+  const head = new THREE.SphereGeometry(0.105, mid ? 7 : 5, mid ? 5 : 3);
   head.scale(0.9, 1.05, 1);
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
-  const hair = new THREE.SphereGeometry(0.112, 8, 3, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  hair.translate(0, 0.815, -0.004);
-  parts.push(tag(hair, P.hair));
-  parts.push(tag(bone(0.055, 0.045, 4), P.upperL));
-  parts.push(tag(bone(0.045, 0.036, 4), P.foreL));
-  parts.push(tag(bone(0.055, 0.045, 4), P.upperR));
-  parts.push(tag(bone(0.045, 0.036, 4), P.foreR));
-  parts.push(hand(false, false), hand(true, false));
+  if (mid) {
+    const hair = new THREE.SphereGeometry(0.112, 7, 2, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    hair.translate(0, 0.815, -0.004);
+    parts.push(tag(hair, P.hair));
+    parts.push(tag(bone(0.055, 0.045, 4), P.upperL));
+    parts.push(tag(bone(0.045, 0.036, 4), P.foreL));
+    parts.push(tag(bone(0.055, 0.045, 4), P.upperR));
+    parts.push(tag(bone(0.045, 0.036, 4), P.foreR));
+    parts.push(hand(false, false), hand(true, false));
+  }
   return finish(parts);
 }
 
