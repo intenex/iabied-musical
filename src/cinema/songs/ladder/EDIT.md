@@ -28,6 +28,50 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `sections/v1.ts`, `sections/a-time.ts` (every intro and v1 word by text: `introTimes(ctx)`, `v1Times(ctx)`, plus `beatAfter` / `downbeat` from the take's beat map), the shared heroes `src/cinema/heroes/ld-neon.ts` (THE NEON KIT) and `src/cinema/heroes/ld-night.ts` (THE NIGHT). Words: `copy.ts` › `A_INTRO`, `A_V1` (all from SHARED: the companies, the transformer's stencil, the DANGER plate and its rider). Uses B's `Ladder`, C's `Figure`, D's `CompanySign`, `EnamelPlate`, `RegisterSign`.
+
+### Shared hero: THE NEON KIT (`src/cinema/heroes/ld-neon.ts`)
+Full API in the file header (stable; it only grows).
+- `new NeonSign()`: `tube(points | Curve, { gas, radius, closed, bend, paint, frame, mount, standoffs, electrodes, seed, gain, haloW })`, `tube2(frame, [[x, y]…], o)`, `text(str, { id, frame, box: {w, h}, style: 'block' | 'script', align, valign, maxCap, minCap, padding, tracking, lineHeight, maxLines, …tube opts })` (fitted to the box; overflows reported to qa-fit), `backer`, `raceway`, `wire`, `light(ids, { p0, p1, color, power })`, `build()`; per sub-frame `set(ids, level, warm?)`, `strikeAt(ids, t0, t, seed?)`, `electrodes(ids, glow)`, `update(cin, { master })`.
+- The tube: glass with a near-white core and a saturated halo (a soft shell swept along it); clear neon (red), argon (blue, warms up over ~1.6 s), phosphor (gold, white; milky when off); legs back through the backer with electrode sleeves and clear standoffs; block letters bend each disconnected stroke as its own unit; script words are one tube with blacked-out jumpers between non-joining letters.
+- Behaviours (pure, key on `sub.frameT`): `strike`, `unstrike`, `flicker`, `sputter` (the `??`), `chase`, `steps`, `dead`, `warm`.
+- The light: `NIGHT.hook(ctx.group)` once per section; `NIGHT.gain` (4) calibrates the light neon throws on surfaces (lamps unscaled); `LD_U`/`LD_GLSL` (`ldShade`, `ldEnv`, `ldAtmos`, `ldTrans`) for any shader; `ldSurface({ color, rough, f0, wet, metal, env, emissive, vertexColors, side, grit, map })`.
+- `Transformer.create({ label: SHARED.danger.voltage })` with a red pilot lamp (`update({ pilot, master })`).
+- **Tune the look of every sign at once here:** the tube's emission (`TUBE_FRAG`: the column and core gains), the halo (`HALO_*`, `uHaloGain` 0.55, shell radius 7 × tube radius), the light on surfaces (`NIGHT.gain`), the haze glow (`LD_U.ldScatter`).
+
+### Shared hero: THE NIGHT (`src/cinema/heroes/ld-night.ts`)
+- `await Night.create(cin, { layout: 'row' | 'forest' | 'centre' | 'rooftop', seed, roof, reflect, rain, city, towers, carve, towerBuilding, near })`; `night.update(cin, sub.t, { frameT, cloudBase (world y), blackout, windows, rain, haze, glow, lamps, wet, city })` after `cin.shot()`.
+- Towers: `night.towers[i]` / `night.tower(i)` with `ladderFrame` (B's ladder: origin the foot platform, +Y up, face +Z), `footFrame` (D's company sign), `dangerFrame` (ladder-local x −2.4, y 12.0: the enamel DANGER plate above the rung plates). `makeTower()` for sections that place towers themselves.
+- Layout constants: `SET` (the set roof, y 0, x ±34, z −14…18, a real mirror), `ROW` (eight towers 16 m apart at x −56…+56; 2–5 on the set roof at z −6), `CENTRE` (the world tower at (0, 3, −40) across a 13 m street), `STREET` (−36), `TOWER` (sizes).
+- `levelShot(cin, pos, target, o)` = THE CAMERA RULE (a target below the lens is raised to level; only E passes `allowDown`). `windowRnd()` is the JS twin of the windows' GLSL hash.
+
+### INTRO (0–31.57): the row at night; AI CORP.'s ladder (tower 3)
+| shot | frame time | what | constants (intro.ts) |
+|---|---|---|---|
+| S1 roof | 0 → stomp + `OPEN_HOLD` (≈7.5) | a low lens at tower 3's foot: the transformer's red pilot (`A_INTRO.transformer`), AI CORP.'s electrodes warming orange; the sign strikes in front of the lens on the stomp | `OPEN` (from/to, portrait), `PILOT_ON`, `WARM`, `TRANSFORMER_AT`, `OPEN_HOLD` |
+| S2 wide | → "Picture" − `GLIDE_LEAD` | the row: every company sign strikes in a cascade out from tower 3 | `WIDE`, `CASCADE` |
+| S3 glide | → "Every" (13.78) | level glide to AI CORP. (fills the frame on "company"); tilt UP the ladder on "ladder" into cloud by "dark." | `GLIDE` |
+| S4 rungs | → "And" (21.16) | rungs 1–4 strike on the beats from "Every"; SMARTER AI tags on "smarter"; slide left to the PAYOUT column, the `$` crests on "more" | `RUNGS`, `TAG_STEP`, `DOLLAR_STEP` |
+| S5 danger | → "First" (26.64) | crane up the ladder, drift to the enamel DANGER plate: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `A_INTRO.danger` |
+| S6 rung 1 | → 31.57 | rung 1 strikes on "rung:", PAYOUT $10,000,000,000 on "ten", TOP RUNG? on "billion", the `$` on "dollars."; the climber lights on "dollars." and steps on at the drum fill | `S6` (portrait pans PAYOUT → TOP RUNG?) |
+Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go dark at "blows" (out of frame) so rung 1 re-strikes in S6; hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1 and `$` 1 lit.
+
+### V1 (56.52–68.66): the forest of ladders
+| shot | frame time | what | constants (v1.ts) |
+|---|---|---|---|
+| F1 forest | → "see" − `LOOK_LEAD` | the skyline from above the set roof's parapet: `FOREST_N` labs, each climber stepping on its own beat loop | `SKY`, `FOREST_N`, `PLATED`, `STEP_P` |
+| F2 look | → "Hands" | the nearest lab's climber looks left on "see", right after it | `LOOKSHOT`, `LOOK_R`, `NEAR` |
+| F3 hand | → "money" − `REG_LEAD` | frontal macro on rung 4's left end: the hand switches onto it on "Hands" and the rung strikes | `MACRO` |
+| F3b ring | → "Each" | D's RegisterSign on the tower: rings on "ring" | `REGSHOT`, `REGISTER` |
+| F4 step | → "One" | the step onto rung 4 on "step", SMARTER AI on "smarter", ×5 on "five", PAYOUT 4 on "pay" | `STEPSHOT` |
+| F5 up | → 68.66 | looking up the TOP RUNG? column: on "Which" each `??` above strikes in turn into the cloud | `UP`, `QSTEP` |
+
+### Recipes
+- **A hit lands early or late:** the named leads at the top of `intro.ts` / `v1.ts`; words are found by text in `a-time.ts`.
+- **Change the transformer's stencil, the DANGER plate or a company name:** `copy.ts` › SHARED (director); `A_INTRO` / `A_V1` say which shot uses which. Built at load (reload).
+- **Every neon sign too bright/dim, halos too big:** ld-neon (see above); per section, `cin.grade.exposure`.
+- **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 2,5,7.6,9.5,10.9,12,14.2,16,18.9,22.5,24.5,26,28.8,30,31.2 --out /tmp/a --sheet` and with `--w 1080 --h 1920`; v1: `--at 56.8,58.4,60.2,61.9,63.4,64.3,65.8,67.3,68.4`.
+
 ## B · HOOK1 + HOOK2 (builder B)
 
 Files: `sections/hook1.ts`, `sections/hook2.ts`, `sections/b-hook.ts` (the hook's choreography from word times: which rung, plate and arrow lights when, the blackout and the kept `??`), `sections/b-time.ts` (every hook word by text: `hookTimes(ctx, 'hook1'|'hook2'|'hook3')`), the shared hero `src/cinema/heroes/ld-ladder.ts`. Words: `copy.ts` › SHARED.rungs / SHARED.plates (the plates' words), `LADDER_COPY` (the ×5 label), SHARED.companies (the climbers' chest plates: tower i wears companies[i]).
