@@ -657,9 +657,10 @@ export class SeatCard {
     const lift = smooth(clamp01(p.lift ?? 0));
     const lap = smooth(clamp01(p.lap ?? 0));
     const eye = this.camEye;
-    // lying back-up on the pan, its top toward the backrest (the stencil reads from the front)
+    // lying back-up on the pan, its top toward the field (the stencil and the slip read from the seat, as its
+    // owner will see them; picking it up tips it toward you)
     const lieP = new THREE.Vector3(0.01, SEAT.t / 2 - SEAT.dish + CARD.t / 2 + 0.0005, 0.03);
-    const lieQ = new THREE.Quaternion().setFromEuler(_e.set(Math.PI / 2, 0, Math.PI, 'YXZ'));
+    const lieQ = new THREE.Quaternion().setFromEuler(_e.set(Math.PI / 2, 0, 0, 'YXZ'));
     // held at chest: in front of the eye, below it, tilted back toward you
     const chestP = eye.clone().add(new THREE.Vector3(0, -0.3, 0.36));
     const chestQ = new THREE.Quaternion().setFromEuler(_e.set(0.42, 0, 0, 'YXZ'));
@@ -719,6 +720,14 @@ export class SeatCard {
       hand.root.visible = h > 0.001;
     });
     this.group.updateMatrixWorld(true);
+  }
+
+  /** the card's front colour (this seat's ink in the picture), e.g. INK_HEX[cards.inkAt(i)] */
+  setFront(color: string) {
+    if (!this.frontMat) return;
+    this.frontMat.map?.dispose();
+    this.frontMat.map = cardFront(color);
+    this.frontMat.needsUpdate = true;
   }
 
   /** the seated fan's eye (world) */

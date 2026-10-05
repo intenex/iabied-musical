@@ -372,6 +372,30 @@ export const C_SEATCARD = {
   backFoot: SHARED.asks.foot,
 };
 
+/**
+ * PRE1 (≈40.24–52.06; sections/pre1.ts). src: Ch. 13 ("If not now, when?": no moment everyone agrees is the right
+ * one); Ch. 14 (humanity needs only awareness and the will to live; not easy: Ch. 13). Every word is SHARED.pre
+ * or the fixture the intro hung (SHARED.it); the board keeps WATCHED / UNWATCHED at the count before chorus 1.
+ */
+export const C_PRE1 = {
+  /** C1–C2 the clock (every numeral NOW: SHARED.pre.clock, painted on the dial) and the north stand under it */
+  when: SHARED.pre.when,
+  /** C3 the north stand, over a row of the south stand; C4 the row points at themselves and the stand answers */
+  who: SHARED.pre.who,
+  us: SHARED.pre.us,
+  /** the board through pre1: the intro's fixture still up, then the pre-chorus's two lines on "It doesn't take a miracle" */
+  board: {
+    head: SHARED.it.tonight,
+    line1: SHARED.it.race,
+    line2: `${SHARED.it.versus} · ${SHARED.it.everyone}`,
+    watched: SHARED.count.watched,
+    unwatched: SHARED.count.unwatched,
+    /** C5 */
+    miracle: SHARED.pre.miracle,
+    notEasy: SHARED.pre.notEasy,
+  },
+};
+
 // ============================================================== D · BRIDGE + QUARTER (builder D)
 /**
  * THE PEOPLE (heroes/sd-people.ts; every builder's close shots use them). The only words they carry: the
