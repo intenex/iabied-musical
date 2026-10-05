@@ -154,7 +154,7 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 41.7 --to 116.4
 
 Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and word text), `c-ship.ts` (the liner at night, true scale), `c-deck.ts` (the boat deck at human scale: deck, lit deckhouse wall, rail with an opening, davits, falls and lifeboat, chairs, lifebuoys, the gauge's post). Words: `copy.ts` › `V2` and `SHARED` (newsreel reels[1], facts.sank, gauge.faces.ship). Shared heroes used: `al-film` (FilmStock, Intertitle, filmT), `al-gauge` (ship face), `al-press` (PrintedCard 'pass'), `al-people` (millionaire, friend, lady, sailors, the strolling couple). Shots are chosen from `sub.frameT` in the `shots` table built in `setup` from word times; newsreel subjects move on `filmT(sub, 18)`.
 
-### V2 shot table (≈71.11 → 87.08; night-blue; the split is amber | blue)
+### V2 shot table (≈71.11 → 86.80, ch2's downbeat; night-blue; the split is amber | blue, in 9:16 a cut on "for")
 | time (≈) | shot id | what | words / keys | constants |
 |---|---|---|---|---|
 | 71.11–72.30 | `reel` | the reel card REEL 2 · 1912 · THE UNSINKABLE SHIP, a slow push | Titanic's | `REEL_HOLD` |
@@ -164,9 +164,9 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 | 78.74–79.80 | `safer` | the millionaire's dialogue title | We're | `V2.safer` |
 | 79.80–80.84 | `rail` | the millionaire at the rail, facing us from outboard; THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM`; `gauge.ease(...)` in setup |
 | 80.84–82.88 | `board` | the lady steps through the rail's opening down into No. 8; her friend waves his handkerchief from "friend" | and, friend, glee | `BOARD_CAM`, `RAIL_GAP`, `BOARD_DROP` |
-| 82.88–84.98 | `pass` | the friend's printed pass RE-ADMIT ONE; TOMORROW MORNING stamped on "tomorrow" | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
-| 84.98–85.94 | `down` | No. 8 lowered into the dark from the rail | wait, see | `DOWN_CAM`, `DOWN_DROP`, `DOWN_HOLD` |
-| 85.94–87.08 | `sank` | THE GAUGE close: red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it | (after "see!") | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
+| 82.88–84.81 | `pass` | the friend's printed pass RE-ADMIT ONE; TOMORROW MORNING stamped on "tomorrow" | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
+| 84.81–85.60 | `down` | the camera goes down with No. 8 past the black hull; the friend waves at the rail above | wait | `DOWN_CAM` (boat-relative), `DOWN_DROP`, `DOWN_HOLD` |
+| 85.60–86.80 | `sank` | THE GAUGE close (its little lamp): red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it, against "…and see!" | wait + DOWN_HOLD | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
 
 ### Recipes (v2)
 - **Change a caption, the pass, the dialogue title:** `copy.ts` › `V2` (reload: canvases are drawn at setup). The reel card's words are `SHARED.newsreel.reels[1]`; the last card is `SHARED.facts.sank`.
