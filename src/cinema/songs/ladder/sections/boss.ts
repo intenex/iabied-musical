@@ -319,12 +319,13 @@ const section: CinemaSection = {
         // him, the plates outside the frame
         const p0 = portrait ? new THREE.Vector3(bx, chestY - 0.35, face + 4.5) : new THREE.Vector3(bx - 3.0, chestY - 0.35, face + 7.6);
         const t0 = portrait ? new THREE.Vector3(bx, chestY - 0.25, face) : new THREE.Vector3(bx - 3.0, chestY - 0.25, face);
-        // (9:16 can't hold three towers 16 m apart: it eases back and right to him and the right-hand rival)
-        const p1 = portrait ? new THREE.Vector3(bx + 8, chestY + 1.2, face + 24) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
-        const t1 = portrait ? new THREE.Vector3(bx + 8, chestY + 2.6, face) : new THREE.Vector3(bx, chestY + 2.4, face);
+        // (9:16 can't hold three towers 16 m apart side by side: it swings out to his left and looks along the
+        // row, THE BOSS near at the left, the right-hand rival beyond him climbing past)
+        const p1 = portrait ? new THREE.Vector3(bx - 8, chestY + 0.6, face + 6) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
+        const t1 = portrait ? new THREE.Vector3(bx + 10, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + 2.4, face);
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
-        fov = portrait ? 56 + u * 12 : 38 + u * 6;
+        fov = portrait ? 56 + u * 10 : 38 + u * 6;
         void bossChest;
         ap = AP.mid * (1 - u) + AP.wide * u;
         break;
