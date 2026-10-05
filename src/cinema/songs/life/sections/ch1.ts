@@ -53,29 +53,34 @@ const VOICES_LEAD = 1.0; // the living in the border finish their raised hands o
 const SIGN_AT = 0.1, SIGN_DUR = 1.3; // from "Where" (the second)
 const COUNT_AT = 0.4, COUNT_DUR = 1.7;
 const AFTER_DUR = 1.6; // AND THERE WAS NO NUCLEAR WAR, from "life," (the second)
-/** the label under Panel 2 (panel-local x) */
+/** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
 const LABEL_X = 3.5;
+const LABEL_EXPOSURE = 0.82;
 /** camera regions */
-const R_WIDE: Region = { panel: 'p2', x: 1.73, y: 0.255, w: 3.05, h: 0.36 };
-const R_WIDE2: Region = { panel: 'p2', x: 1.73, y: 0.26, w: 2.8, h: 0.34 };
+const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
+const R_WIDE2: Region = { panel: 'p2', x: 1.78, y: 0.28, w: 1.75, h: 0.3 };
 const R_CAP: Region = { panel: 'p2', x: 1.74, y: 0.375, w: 1.15, h: 0.16 };
 const R_CAP2: Region = { panel: 'p2', x: 1.74, y: 0.37, w: 1.0, h: 0.15 };
-const R_SEA: Region = { panel: 'p2', x: 1.73, y: 0.26, w: 2.55, h: 0.33 };
-const R_SEA2: Region = { panel: 'p2', x: 1.73, y: 0.265, w: 2.35, h: 0.31 };
-const R_BORDER: Region = { panel: 'p2', x: 4.95, y: 0.1, w: 1.3, h: 0.2 };
-const R_FIELDS: Region = { panel: 'p2', x: 4.99, y: 0.255, w: 2.9, h: 0.36 };
-const R_FIELDS2: Region = { panel: 'p2', x: 5.0, y: 0.26, w: 2.7, h: 0.34 };
+const R_SEA: Region = { panel: 'p2', x: 1.8, y: 0.26, w: 1.6, h: 0.3 };
+const R_SEA2: Region = { panel: 'p2', x: 1.8, y: 0.265, w: 1.45, h: 0.28 };
+const R_BORDER: Region = { panel: 'p2', x: 4.7, y: 0.075, w: 0.85, h: 0.15 };
+const R_BORDER2: Region = { panel: 'p2', x: 4.95, y: 0.075, w: 0.85, h: 0.15 };
+const R_FIELDS: Region = { panel: 'p2', x: 4.98, y: 0.26, w: 1.45, h: 0.32 };
+const R_FIELDS2: Region = { panel: 'p2', x: 4.98, y: 0.27, w: 1.3, h: 0.3 };
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
-const RISE_TO = { pos: new THREE.Vector3(20.5, 1.32, 7.6), target: new THREE.Vector3(12.4, 1.15, 0.6), fov: 34, pfov: 56 };
+/** the end of the pull back: out in the hall west of Panel 2, looking east along the hanging to the window, the
+ * sun's first gold band across the floor */
+const RISE_TO = { pos: new THREE.Vector3(7.6, 1.38, 3.6), target: new THREE.Vector3(26, 0.95, 3.0), fov: 40, pfov: 64 };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
-const R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.2, h: 0.08 };
-const R_HOLES2: Region = { panel: 'p2', x: 1.66, y: 0.298, w: 0.17, h: 0.07 };
+/** (centred on missile 0's ink ghost, set in setup) */
+let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
+let R_HOLES2: Region = { panel: 'p2', x: 1.66, y: 0.298, w: 0.21, h: 0.08 };
 const SHOT = { fov: 30, pfov: 46 };
 const NEEDLES = 6;
 
 let hall: Hall;
-let w2: StitchWork, w1: StitchWork;
+let w2: StitchWork, w2k: StitchWork, w1: StitchWork;
 let lab: WlLabel;
 let needles: Needle[] = [];
 let T: Ch1Times;
@@ -92,10 +97,13 @@ const section: CinemaSection = {
       ...borderPlan({ band: 'lower', x0: 0, x1: len(id), y0: 0, h: 0.08, seed, specials: BORDER_PANEL[id].lower }).items,
       ...borderPlan({ band: 'upper', x0: 0, x1: len(id), y0: 0.42, h: 0.08, seed: seed + 5, specials: BORDER_PANEL[id].upper }).items,
     ];
-    w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Base().items, ...panel2War().items, ...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
+    // the fate (with the designer's ink under it, which the unpicking reveals) and the work (no ink: it wasn't
+    // drawn in advance) as two works on the same cloth
+    w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Base().items, ...panel2War().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
+    w2k = new StitchWork({ items: [...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0] });
     // Panel 1 too, for the pull back along the wall
     w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
-    ctx.group.add(w2.group, w1.group);
+    ctx.group.add(w2.group, w2k.group, w1.group);
     // THE UNPICKING (the war's threads drawn out; holes and the ink line left)
     w2.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);
     w2.unpick('war.cap.a', T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
@@ -108,16 +116,22 @@ const section: CinemaSection = {
     w2.unpick('war.fallout', T.if + 0.1, T.if + 0.1 + FALLOUT_OUT_DUR);
     w2.unpick('war.tag.fallout', T.where2 - 0.4, T.where2 + 0.3);
     // THE WORK, stitched in its place
-    w2.schedule('work.cap.unwrite', T.unwrite, T.unwrite + UNWRITE_DUR);
-    w2.schedule('work.talk', T.we + TALK_AT, T.we + TALK_AT + TALK_DUR);
-    w2.schedule('work.hotline', T.we + HOTLINE_AT, T.we + HOTLINE_AT + HOTLINE_DUR);
-    w2.schedule('work.cap.hotline', T.we + HOTLINE_AT + HOTLINE_DUR - 0.2, T.if - 0.05);
-    w2.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
-    w2.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
-    w2.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
-    w2.schedule('work.after', T.life2, T.life2 + AFTER_DUR);
-    for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b', 'work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2.bounds(k);
+    w2k.schedule('work.cap.unwrite', T.unwrite, T.unwrite + UNWRITE_DUR);
+    w2k.schedule('work.talk', T.we + TALK_AT, T.we + TALK_AT + TALK_DUR);
+    w2k.schedule('work.hotline', T.we + HOTLINE_AT, T.we + HOTLINE_AT + HOTLINE_DUR);
+    w2k.schedule('work.cap.hotline', T.we + HOTLINE_AT + HOTLINE_DUR - 0.2, T.if - 0.05);
+    w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
+    w2k.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
+    w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
+    w2k.schedule('work.after', T.life2, T.life2 + AFTER_DUR);
+    for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
+    for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
+    // the macro on "And win": missile 0's ink ghost and its trail's holes
+    const m0 = boxes['war.missile.0'];
+    const mx = (m0.x0 + m0.x1) / 2 - PANELS.p2.x0, my = (m0.y0 + m0.y1) / 2;
+    R_HOLES = { panel: 'p2', x: mx - 0.02, y: my, w: 0.26, h: 0.1 };
+    R_HOLES2 = { panel: 'p2', x: mx + 0.01, y: my - 0.002, w: 0.2, h: 0.08 };
     for (let i = 0; i < NEEDLES; i++) {
       const n = new Needle({ thread: WL.walnut });
       needles.push(n);
@@ -133,6 +147,7 @@ const section: CinemaSection = {
     const t = sub.t, ft = sub.frameT;
     hall.update(t, cin);
     w2.update(ft);
+    w2k.update(ft);
     w1.update(ft);
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
@@ -151,7 +166,7 @@ const section: CinemaSection = {
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      shootRegion(cin, R_BORDER, { ...SHOT, top: 0.42 });
+      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4 });
     } else if (k === 4) {
       shootRegion(cin, lerpRegion(R_FIELDS, R_FIELDS2, t, T.where2, T.its), SHOT);
     } else if (k === 5) {
@@ -173,7 +188,7 @@ const section: CinemaSection = {
     } else {
       shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, side: 0.06, aperture: 0.0035 });
     }
-    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
+    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
   },
   lyrics: () => ({ ...LIFE, place: 'low' }),
 };
@@ -195,7 +210,7 @@ function unpickNeedle(i: number, id: string, t: number, u0: number, u1: number) 
 /** a needle at the working edge of a stitching item, its tail of wool back to the cloth */
 function stitchNeedle(i: number, id: string, ft: number, t: number) {
   void t;
-  const e = w2.edge(id, ft);
+  const e = w2k.edge(id, ft);
   if (!e.active) return;
   const nrm = e.normal.clone();
   const tip = e.world.clone().addScaledVector(nrm, -0.002);

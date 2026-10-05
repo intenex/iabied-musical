@@ -49,6 +49,10 @@ const R_ISLAND: Region = { panel: 'p1', x: 2.6, y: 0.27, w: 0.8, h: 0.3 };
 const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge */
 const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
+/** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
+const SETTLE_LEAD = 1.5, SETTLE_DUR = 0.9;
+const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.3, w: 1.75, h: 0.26 };
+const R_CAPTION_P = { w: 0.62, h: 0.24 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
 const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
 const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
@@ -120,9 +124,10 @@ const section: CinemaSection = {
       shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), SHOT);
     } else if (k === 2) {
       // follow the caption's working edge as the prophecy is stitched: city A and its missiles first, then east
-      const ex = capEdge(t);
-      const x = Math.max(R_FOLLOW.x0, ex - R_FOLLOW.lag);
-      shootRegion(cin, { panel: 'p2', x, y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h }, SHOT);
+      const ts = T.war - SETTLE_LEAD;
+      const follow = (tt: number): Region => ({ panel: 'p2', x: Math.max(R_FOLLOW.x0, capEdge(tt) - R_FOLLOW.lag), y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h });
+      const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, y: 0.3, ...R_CAPTION_P } : R_CAPTION;
+      shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), SHOT);
     } else if (k === 3) {
       // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
       const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);

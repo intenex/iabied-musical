@@ -95,6 +95,8 @@ export const P2X = {
   /** the fallout and its cloud over the fields; the dead's stretch of the lower border */
   fallout: { x0: 3.66, x1: 6.3 },
   dead: { x0: 3.66, x1: 6.32 },
+  /** THE DEAD's tag, in the field just above the border (the fallout and the crops keep clear of it) */
+  deadTag: { x: 5.5, y: 0.142, w: 0.66, h: 0.036 },
   /** the work: the table across the sea, its top height; the signing and the counting */
   table: { x0: 1.0, x1: 2.46, base: 0.1, h: 0.072 },
   sign: { x0: 3.66, x1: 4.62 },
@@ -156,7 +158,7 @@ export function panel2Base(): StitchPlan {
   const cityB = town({ w: P2X.cityB.w, h: 0.17, seed: 34, id: 'p2.cityB', land: 0.028, roofs: [WL.woad, WL.sage, WL.ash] });
   const fields: P2[] = [[P2X.fields.x0, g], [P2X.fields.x1, g], [P2X.fields.x1, g + 0.018], [P2X.fields.x0, g + 0.022]];
   const furrows: Stitch[] = [];
-  for (let x = P2X.fields.x0 + 0.03; x < P2X.fields.x1 - 0.02; x += 0.07) furrows.push({ kind: 'split', color: WL.weld, id: 'p2.fields.crop', path: [[x, g + 0.022], [x - 0.006, g + 0.04], [x + 0.004, g + 0.052]] });
+  for (let x = P2X.fields.x0 + 0.03; x < P2X.fields.x1 - 0.02; x += 0.07) if (x < P2X.deadTag.x - 0.02 || x > P2X.deadTag.x + P2X.deadTag.w + 0.02) furrows.push({ kind: 'split', color: WL.weld, id: 'p2.fields.crop', path: [[x, g + 0.022], [x - 0.006, g + 0.04], [x + 0.004, g + 0.052]] });
   return merge(
     place(waves({ w: P2X.sea.x1 - P2X.sea.x0, h: P2X.seaTop - g, rows: 4, id: 'p2.sea', seed: 7 }), { at: [P2X.sea.x0, g] }),
     place(cityA, { at: [P2X.cityA.x0, g - 0.004] }),
@@ -226,7 +228,10 @@ export function panel2War(): StitchPlan {
   for (let gx = 0, i = 0; gx < (F.x1 - F.x0 - 0.06) / 0.034; gx++)
     for (let gy = 0; gy < 8; gy++, i++) {
       if (hh(i * 3.1 + 7) < gy * 0.07) continue;
-      knots.push([F.x0 + 0.03 + (gx + hh(i * 1.7)) * 0.034, 0.24 - (gy + hh(i * 2.3 + 1)) * 0.0185]);
+      const k: P2 = [F.x0 + 0.03 + (gx + hh(i * 1.7)) * 0.034, 0.24 - (gy + hh(i * 2.3 + 1)) * 0.0185];
+      const tb = P2X.deadTag;
+      if (k[0] > tb.x - 0.02 && k[0] < tb.x + tb.w + 0.02 && k[1] > tb.y - 0.012 && k[1] < tb.y + tb.h + 0.012) continue;
+      knots.push(k);
     }
   plans.push({ items: [{ kind: 'knot', color: WL.ash, id: 'war.fallout.knots', at: knots, size: 0.0052 }] });
   plans.push({ items: [text('war.tag.fallout', SHARED.panels.war.right[1], { x: F.x0 + 0.4, y: 0.36, w: 0.9, h: 0.04 }, { maxCap: 0.028 })] });
@@ -235,9 +240,9 @@ export function panel2War(): StitchPlan {
   const n = 14;
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.1, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.03, 0.012], flip: i % 2 === 1 }));
+    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.03, 0.012], flip: i % 2 === 1 }));
   }
-  plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], { x: (D.x0 + D.x1) / 2 + 0.5, y: g + 0.004, w: 0.6, h: 0.03 }, { maxCap: 0.022 })] });
+  plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], P2X.deadTag, { maxCap: 0.026 })] });
   return merge(...plans);
 }
 
