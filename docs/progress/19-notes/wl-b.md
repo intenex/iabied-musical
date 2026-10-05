@@ -27,10 +27,28 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-b. N
   angles on every shot (ANGLE), d77c16a4.
 - qa-fit: v2 1920x1080 OK (others running at the time of writing).
 
-## Next (exact)
-1. Rebuild the snapshot and render the review list again (both aspects) to check the angles and needles.
-2. Score the rubric per section and aspect; write the final report (wl-figures API summary, files, scores, frames).
-3. Optional polish if time: figure liveliness (Bayeux postures), Panel 1's 1945 density.
+- Final pass (a6869868): full review list rendered in both aspects (scratch `wl-b/final`, `wl-b/final_p`);
+  qa-fit OK for 44.6–71.6 and 86.9–121.5 in 1920x1080 and 1080x1920.
+- Also added to wl-figures for D: ballotBox, pillarBox, tub, tennisNet, dartboard (d3d1b5a8).
+
+## Self-scores (final pass; 16:9 / 9:16)
+| row | v2 | ch1 |
+|---|---|---|
+| Form | 4 / 4 | 4 / 4 |
+| Light & material | 4 / 4 (grey pre-dawn by design) | 4 / 4 (the raking sun on "Rise", "And win") |
+| Depth & optics | 4 / 4 | 4 / 4 |
+| Camera | 4 / 4 | 4 / 4 |
+| Type | 4 / 4 | 4 / 4 |
+| Sync | 5 / 5 | 5 / 5 |
+| Idea | 5 / 5 | 5 / 5 |
+| Lyrics | 4 / 4 | 4 / 4 |
+| Clarity | 4 / 4 | 5 / 4 |
+| Style | 4 / 4 | 4 / 4 |
+
+## Next (if resumed: polish only)
+1. Figures livelier (more Bayeux gesture); Panel 1's 1945 scene denser.
+2. The 9:16 border beat (99.6) reads small; the needle under WAR (69.9) is thin at that scale.
+3. Re-check after any wl-stitch / wl-hall change: render the review list (below) in both aspects.
 
 ## Rendering (the machine is loaded: use the snapshot)
 ```
