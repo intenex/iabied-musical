@@ -324,7 +324,10 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   const { chest, belly, f: torso } = torsoField(b);
   T.add(chest, BI.chest, 0.05, JK);
   T.add(belly, BI.spine, 0.07, JK);
-  for (const s of [1, -1]) T.add(cone([0, 1.44, -0.02], [s * 0.16 * W, 1.425, -0.022], 0.05, 0.052), BI.chest, 0.04, JK); // the shoulder line
+  for (const s of [1, -1]) {
+    T.add(cone([0, 1.44, -0.02], [s * 0.16 * W, 1.425, -0.022], 0.05, 0.052), BI.chest, 0.04, JK); // the shoulder line
+    if (b.jacket !== 'jersey' && b.jacket !== 'waistcoat' && !b.skirt) T.add(placed(ellipsoid([0, 0, 0], [0.046 * W, 0.028, 0.06 * W]), [s * (shoulderX(W) - 0.008), J.shoulder[1] - 0.004, J.shoulder[2]], new THREE.Euler(0, 0, s * 0.22)), BI.chest, 0.026, JK); // the padded shoulder
+  }
   if (b.jacket === 'jersey') {
     // a knitted pullover: ribbed hem at the waist, a rolled crew neck
     T.add(cut(ellipsoid([0, 0.96, 0.006], [0.162 * W, 0.12, 0.112 * W]), [0, 0.88, 0], [0, -1, 0], 0.004), BI.hips, 0.05, JK);
@@ -501,8 +504,7 @@ function armsSculpt(T: Tagged, b: BodySpec) {
     const ye = y0 - J.upper;
     const yw = ye - J.fore;
     // the shoulder pad over the top of the arm
-    if (JK === R.jacket) T.add(placed(ellipsoid([0, 0, 0], [0.05 * W, 0.031, 0.058 * W]), [x - s * 0.006, y0 - 0.026, z], new THREE.Euler(0, 0, s * 0.2)), up, 0.026, JK);
-    else T.add(sphere([x, y0 - 0.02, z], 0.058), up, 0.03, JK);
+    T.add(sphere([x, y0 - 0.012, z], 0.05 * W), up, 0.026, JK);
     T.add(cone([x, y0 - 0.02, z], [x, ye, z - 0.002], 0.054 * W, 0.048 * W), up, 0.014, JK);
     T.add(sphere([x, ye, z - 0.004], 0.05 * W), fo, 0.014, JK);
     if (b.rolled) {
