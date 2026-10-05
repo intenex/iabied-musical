@@ -833,8 +833,9 @@ export interface Mask3D {
   /** build the sculpt (called once per page; heavy) */
   sculpt(): MaskSculpt;
   eye: MaskEye;
-  /** the jaw hinge (y, z in the local frame) and the most it opens (radians at laugh 1) */
-  jaw: { hinge: number; z: number; max?: number };
+  /** the jaw hinge (y, z in the local frame) and the most it opens (radians at laugh 1); a head
+   *  turned in its mask (the whale) turns the hinge line by `yaw` about y through (x, hinge, z) */
+  jaw: { hinge: number; z: number; max?: number; x?: number; yaw?: number };
   /** mouth line height and the lips' front (the inner glow deepens behind it) */
   mouth: { y: number; z: number; glow?: number };
   top: number;
@@ -1537,96 +1538,161 @@ export const scorpion3: Mask3D = {
 };
 
 // ---------------------------------------------------------------- 3D whale
-const WHALE_EYE: MaskEye = { x: 0.6, y: -0.15, z: 0.22, r: 0.042, yaw: 0.95, tilt: 0.15, aspect: 0.62, pupil: 0 };
+// A sperm whale (the whale piece and the cards are sperm whales, and the lyric's
+// brag is its brain: the largest of any animal, inside that huge head). Turned
+// three-quarters in its mask, nose toward the table's left, because a whale's
+// eyes are on the sides of its head: the god peers with one eye, as a whale must.
+//   the head   a colossal blunt block (the spermaceti organ), its brow overhanging
+//              the jaw, the S-shaped blowhole at the front on the left
+//   the jaw    narrow and underslung, set well back, a row of conical teeth on
+//              each side and white lips (true of sperm whales); it drops for the laugh
+//   the body   wrinkled like a prune behind the head, a small paddle fin, a low hump
+//   the scars  the rings of giant-squid suckers and pale scratches on the head
+// Slate blue-black skin engraved with pale lines (scrimshaw, as the whale piece).
+/** the whale's turn in its mask (radians about y; negative = nose toward screen-left) */
+const WHALE_YAW = -0.72;
+/** whale-local landmarks (nose along +z): the eye on the whale's left flank, the jaw hinge */
+const WH = {
+  eye: [0.33, -0.17, 0.02] as V3,
+  hinge: [0, -0.29, -0.14] as V3,
+};
+/** a whale-local point in the mask frame */
+const whaleToMask = (p: V3): V3 => {
+  const c = Math.cos(WHALE_YAW);
+  const s = Math.sin(WHALE_YAW);
+  return [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]];
+};
+const WHALE_EYE_M = whaleToMask(WH.eye);
+const WHALE_HINGE_M = whaleToMask(WH.hinge);
+const WHALE_EYE: MaskEye = { x: Math.abs(WHALE_EYE_M[0]), y: WH.eye[1], z: WHALE_EYE_M[2], r: 0.034, yaw: Math.PI / 2 + WHALE_YAW - 0.1, tilt: 0.1, aspect: 0.7, pupil: 0 };
+/** squid-sucker scars on the head: whale-local centre and ring radius */
+const WHALE_SUCKERS: [number, number, number, number][] = [
+  [0.12, 0.2, 0.78, 0.035],
+  [0.2, 0.06, 0.74, 0.028],
+  [0.05, -0.05, 0.8, 0.032],
+  [0.26, 0.24, 0.62, 0.03],
+  [0.31, 0.02, 0.5, 0.026],
+  [0.18, 0.32, 0.7, 0.022],
+  [0.33, 0.14, 0.32, 0.03],
+  [-0.1, 0.16, 0.8, 0.03],
+];
 function whaleSculpt(): MaskSculpt {
   const E = WHALE_EYE;
-  const mouthY = (ax: number) => -0.34 + 0.12 * (ax / 0.7) ** 2;
-  const ZF = 2.4;
-  const finD = (ax: number, y: number, z: number) => {
-    if (ax < 0.45 || y > -0.2) return 1e9;
-    const zs = z * ZF;
-    let d = smin3(cap(ax, y, zs, 0.62, -0.48, 0.0, 0.98, -0.78, 0.08 * ZF, 0.17, 0.11), cap(ax, y, zs, 0.98, -0.78, 0.08 * ZF, 1.3, -1.02, 0.1 * ZF, 0.11, 0.035), 0.05) / ZF;
-    // knobs (tubercles) along the leading edge
-    for (let k = 0; k < 6; k++) {
-      const u = 0.12 + k * 0.16;
-      const kx = 0.62 + (1.28 - 0.62) * u;
-      const ky = -0.48 + (-1.0 + 0.48) * u + 0.12 * (1 - u) + 0.04;
-      d = smin3(d, sph(ax, y, z, kx, ky, 0.03 + 0.06 * u, 0.035 * (1 - 0.5 * u)), 0.02);
-    }
+  const F = frame([0, 0, 0], 0, WHALE_YAW, 0);
+  /** the head block: wider at the jaw line than at the top (a tombstone from the front), the brow bulging */
+  const headD = (bx: number, by: number, bz: number) => {
+    const taper = 1 + 0.16 * ss3(0.45, -0.25, by);
+    let d = rbox(bx / taper, by, bz, 0, 0.06, 0.18, 0.3, 0.38, 0.62, 0.27) * taper;
+    // the brow overhangs the jaw: a bulge high on the front, cut back underneath
+    d = smin3(d, ell3(bx, by, bz, 0, 0.14, 0.62, 0.3, 0.3, 0.2), 0.12);
+    d = smax3(d, -ell3(bx, by, bz, 0, -0.55, 0.78, 0.5, 0.26, 0.3), 0.08);
+    // a flat underside above the jaw
+    d = smax3(d, -(by + 0.3), 0.05);
     return d;
   };
-  const flukeL = frame([0.36, 1.12, -0.3], 0, 0, 0.28);
-  const tailD = (ax: number, y: number, z: number) => {
-    if (y < 0.35) return 1e9;
-    let d = cap(ax, y, z, 0, 0.48, -0.42, 0, 1.02, -0.32, 0.15, 0.085);
-    d = smin3(d, ellF(ax, y, z, flukeL, 0.4, 0.12, 0.055), 0.06);
-    return smax3(d, -sph(ax, y, z, 0, 1.03, -0.3, 0.07), 0.02);
-  };
-  const headD = (ax: number, y: number, z: number) => {
-    let d = ell3(ax, y, z, 0, 0.02, -0.1, 0.76, 0.8, 0.6);
-    d = smin3(d, cap(ax, y, z, 0, 0.6, 0.24, 0, -0.22, 0.52, 0.06, 0.05), 0.12);
-    d = smin3(d, ell3(ax, y, z, 0, 0.58, 0.3, 0.17, 0.08, 0.1), 0.06);
-    // the upper lip overhangs the mouth a little
-    d = smin3(d, ell3(ax, y, z, 0, -0.27, 0.22, 0.7, 0.1, 0.34), 0.1);
-    // a little wrinkled boss round each small eye
-    d = smin3(d, ell3(ax, y, z, E.x - 0.02, E.y + 0.01, E.z - 0.02, 0.09, 0.07, 0.07), 0.05);
+  /** the body behind the head, tapering into the dark, with a low hump */
+  const bodyD = (bx: number, by: number, bz: number) => {
+    if (bz > 0.2) return 1e9;
+    // tapering away behind: wide at the head, narrowing fast (the rest of the whale is lost in the dark)
+    const t = ss3(-0.1, -1.3, bz);
+    let d = ell3(bx / (1 - 0.45 * t), by / (1 - 0.35 * t), bz, 0, -0.04, -0.6, 0.37, 0.41, 0.95) * (1 - 0.4 * t);
+    d = smin3(d, ell3(bx, by, bz, 0, 0.27, -1.0, 0.09, 0.06, 0.2), 0.08);
     return d;
   };
-  const throatD = (ax: number, y: number, z: number) => ell3(ax, y, z, 0, -0.64, 0.06, 0.72, 0.42, 0.52);
-  const pleat = (ax: number, z: number) => {
-    const u = Math.atan2(ax, z + 0.45) * 14;
-    return ss3(0.36, 0.5, Math.abs(u - Math.floor(u) - 0.5));
+  /** the small paddle fin (left; the right one is hidden) */
+  const finF = frame([0.36, -0.3, -0.28], 0.3, -0.5, -0.5);
+  const finD = (bx: number, by: number, bz: number) => {
+    if (bx < 0.2 || by > -0.1) return 1e9;
+    const q = local(finF, Math.abs(bx), by, bz);
+    return ell3(q[0], q[1], q[2], 0, 0, 0, 0.1, 0.03, 0.16);
   };
-  // tubercles on the rostrum (front-projected later)
-  const KNOBS: [number, number][] = [];
-  for (let r = 0; r < 3; r++) for (let c = -2; c <= 2; c++) if (Math.abs(c * 0.13 + (r % 2) * 0.065) < 0.36) KNOBS.push([c * 0.13 + (r % 2) * 0.065, 0.42 - r * 0.13]);
-  const knobP = KNOBS.map(([kx, ky]) => march((x, y, z) => headD(Math.abs(x), y, z), kx, ky, 1.4, 0, 0, -1)).filter((p): p is V3 => !!p);
-  const knobD = (x: number, y: number, z: number) => {
-    let d = 1e9;
-    for (const p of knobP) d = Math.min(d, sph(x, y, z, p[0], p[1], p[2], 0.028));
+  /** the narrow underslung lower jaw */
+  const jawD = (bx: number, by: number, bz: number) => {
+    if (by > -0.2 || bz < -0.3) return 1e9;
+    const w = 0.055 + 0.06 * ss3(0.55, -0.1, bz);
+    let d = smax3(cap(bx, by, bz, 0, -0.37, -0.12, 0, -0.38, 0.58, 0.07, 0.05), Math.abs(bx) - w, 0.03);
+    d = smin3(d, ell3(bx, by, bz, 0, -0.36, -0.12, 0.17, 0.08, 0.14), 0.06);
     return d;
   };
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax) - 0.34, z, 0, -0.34, 0.34, 0.72, 0.02, 0.34), ell3(ax, y, z, 0, -0.38, 0.06, 0.6, 0.11, 0.38));
-  // the baleen: a fringe hanging from the upper jaw inside the mouth (shows when it opens)
-  const baleenD = (ax: number, y: number, z: number) => {
-    if (y > -0.2 || y < -0.5) return 1e9;
-    return rbox(ax, y, z, 0, mouthY(ax) + 0.0, 0.22, 0.56, 0.05, 0.13, 0.02) + 0.006 * Math.abs(Math.sin(ax * 95));
+  /** conical teeth along both sides of the jaw, pointing up into the upper jaw's sockets */
+  const teethD = (bx: number, by: number, bz: number) => {
+    if (by < -0.36 || by > -0.24 || bz < 0.0 || bz > 0.58 || Math.abs(bx) > 0.1) return 1e9;
+    const k = Math.round((bz - 0.04) / 0.052);
+    if (k < 0 || k > 10) return 1e9;
+    const tz = 0.04 + k * 0.052;
+    const w = 0.04 + 0.025 * ss3(0.55, 0.05, tz);
+    const tx = Math.abs(bx) - w;
+    return cap(tx, by, bz, 0, -0.335, tz, 0, -0.302, tz + 0.004, 0.012, 0.003);
   };
+  const blowS = new Stroke([
+    [-0.16, 0.43, 0.74, 0.012],
+    [-0.13, 0.44, 0.77, 0.014],
+    [-0.15, 0.45, 0.8, 0.012],
+    [-0.12, 0.44, 0.83, 0.008],
+  ]);
   const sdf = (x: number, y: number, z: number) => {
-    const ax = Math.abs(x);
-    let d = headD(ax, y, z);
-    let t = throatD(ax, y, z);
-    if (Math.abs(t) < 0.04 && y < mouthY(ax) - 0.04) t += 0.014 * pleat(ax, z) * ss3(-0.05, 0.1, z);
-    d = smin3(d, t, 0.08);
-    d = smin3(d, knobD(x, y, z), 0.025);
-    d = smin3(d, finD(ax, y, z), 0.08);
-    d = smin3(d, tailD(ax, y, z), 0.1);
-    d = smax3(d, -ell3(ax, y, z, 0.055, 0.62, 0.38, 0.035, 0.016, 0.05), 0.01);
-    d = smax3(d, -ell3(ax, y, z, E.x + 0.01, E.y, E.z + 0.03, 0.06, 0.05, 0.07), 0.015);
-    d = smax3(d, -slotD(ax, y, z), 0.012);
-    d = Math.min(d, baleenD(ax, y, z));
-    d = Math.min(d, sph(ax, y, z, E.x, E.y, E.z, E.r));
+    const q = local(F, x, y, z);
+    const bx = q[0];
+    const by = q[1];
+    const bz = q[2];
+    let d = headD(bx, by, bz);
+    d = smin3(d, bodyD(bx, by, bz), 0.2);
+    // prune wrinkles: rings around the body behind the head
+    if (bz < 0.1 && Math.abs(d) < 0.03) {
+      // irregular crinkles, mostly running round the body (the prune skin of a sperm whale)
+      const w = Math.sin(bz * 48 + 5 * vn3(bx * 5, by * 5, bz * 1.5)) * 0.6 + (vn3(bx * 22, by * 22, bz * 9) - 0.5) * 0.8;
+      d += 0.0045 * ss3(0.1, -0.25, bz) * w;
+    }
+    d = smin3(d, finD(bx, by, bz), 0.05);
+    // the jaw is its own piece: a gap all along it (so it drops cleanly), joined only at the corner
+    const jd = jawD(bx, by, bz);
+    const corner = ss3(-0.02, -0.12, bz);
+    d = smax3(d, -(jd - 0.016 * (1 - corner)), 0.006);
+    d = corner > 0.5 ? smin3(d, jd, 0.04) : Math.min(d, jd);
+    d = Math.min(d, teethD(bx, by, bz));
+    // the blowhole (front, left), squid-sucker rings, the eye in its fold
+    d = smax3(d, -blowS.d(bx, by, bz), 0.006);
+    if (Math.abs(d) < 0.02) {
+      for (const [sx, sy, sz, r] of WHALE_SUCKERS) {
+        const dd = Math.abs(len3(bx - sx, by - sy, bz - sz) - r) - 0.004;
+        if (dd < 0.006) d += 0.003 * (1 - dd / 0.006);
+      }
+    }
+    const [ex, ey, ez] = WH.eye;
+    d = smin3(d, ell3(bx, by, bz, ex - 0.03, ey, ez, 0.06, 0.05, 0.07), 0.03);
+    d = smax3(d, -sph(bx, by, bz, ex + 0.005, ey, ez, 0.042), 0.01);
+    d = Math.min(d, sph(bx, by, bz, ex, ey, ez, 0.034));
     return d;
   };
   return {
     sdf,
-    min: [-1.4, -1.12, -0.74],
-    max: [1.4, 1.3, 0.7],
-    cell: 0.012,
+    min: [-1.15, -0.62, -1.15],
+    max: [1.15, 0.62, 1.15],
+    cell: 0.0095,
     paint(x, y, z, _nx, _ny, _nz, o) {
-      const ax = Math.abs(x);
-      o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
-      const below = ss3(mouthY(ax) - 0.03, mouthY(ax) - 0.09, y);
-      const th = throatD(ax, y, z) < 0.03 ? 1 : 0;
-      // the pale pleated throat (a humpback's white belly)
-      o[P_SEC] = th * below * (1 - 0.6 * pleat(ax, z));
-      o[P_INLAY] = inside(baleenD(ax, y, z) - 0.006, 0.01);
-      o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.45 && y < -0.2 && y > -0.55 && o[P_INLAY] < 0.5 ? ss3(0.45, 0.36, z) : 0;
-      o[P_FLOW1] = slice(x, y, z);
-      // along the pleats
-      o[P_FLOW2] = Math.atan2(ax, z + 0.45) * 0.55;
-      o[P_FMIX] = th * below;
-      o[P_JAW] = ss3(mouthY(ax) - 0.004, mouthY(ax) - 0.04, y) * ss3(0.8, 0.64, ax) * ss3(-0.4, -0.15, z) * (y > -1.15 ? 1 : 0) * (finD(ax, y, z) > 0.03 ? 1 : 0.3);
+      const q = local(F, x, y, z);
+      const bx = q[0];
+      const by = q[1];
+      const bz = q[2];
+      const [ex, ey, ez] = WH.eye;
+      o[P_EYE] = inside(sph(bx, by, bz, ex, ey, ez, 0.034) - 0.004, 0.008);
+      o[P_GILT] = inside(teethD(bx, by, bz) - 0.003, 0.006);
+      // white lips and jaw lining, pale squid scars and scratches
+      let pale = inside(jawD(bx, by, bz) - 0.004, 0.01) * ss3(-0.33, -0.31, by);
+      pale = Math.max(pale, ss3(-0.25, -0.31, by) * inside(headD(bx, by, bz) - 0.01, 0.02) * ss3(0.0, 0.1, bz));
+      for (const [sx, sy, sz, r] of WHALE_SUCKERS) pale = Math.max(pale, 0.7 * inside(Math.abs(len3(bx - sx, by - sy, bz - sz) - r) - 0.005, 0.004));
+      const scr = Math.abs(vn3(bx * 3 + 1, by * 9, bz * 3) - 0.5);
+      pale = Math.max(pale, 0.45 * ss3(0.015, 0.0, scr) * ss3(0.1, 0.3, bz) * ss3(0.1, 0.2, by + 0.3));
+      o[P_SEC] = pale * (1 - o[P_GILT]);
+      o[P_INLAY] = inside(blowS.d(bx, by, bz) - 0.004, 0.006);
+      // the roof of the mouth (hidden by the jaw until it drops): it glows with the god's light
+      o[P_MOUTH] = ss3(-0.27, -0.3, by) * ss3(0.14, 0.08, Math.abs(bx)) * ss3(-0.12, 0.0, bz) * ss3(0.6, 0.5, bz) * (jawD(bx, by, bz) > 0.01 ? 1 : 0);
+      // engraving: contour lines running round the head and along the body (scrimshaw)
+      o[P_FLOW1] = bz * 1.0 + 0.02 * Math.sin(by * 8);
+      o[P_FLOW2] = by * 1.0 + 0.012 * (fbm3(bx * 4, by * 4, bz * 4, 2) - 0.5);
+      o[P_FMIX] = ss3(0.15, 0.45, bz);
+      // the jaw (and its teeth) drop for the laugh
+      o[P_JAW] = jawD(bx, by, bz) < 0.02 || teethD(bx, by, bz) < 0.012 ? ss3(-0.29, -0.31, by) : 0;
     },
   };
 }
@@ -1634,11 +1700,11 @@ export const whale3: Mask3D = {
   id: 'whale',
   sculpt: whaleSculpt,
   eye: WHALE_EYE,
-  jaw: { hinge: -0.36, z: -0.4, max: 0.32 },
-  mouth: { y: -0.34, z: 0.5 },
-  top: 1.35,
-  chainX: 0.55,
-  look: { kind: 3, base: 0x0a1230, base2: 0xd6dbe6, inlay: 0x050608, gild: 0xa8bcff, freq: 42, lineK: 0.9, gloss: 0.7, shin: 70, rimK: 0.6, crevK: 0.05, bump: 0 },
+  jaw: { x: WHALE_HINGE_M[0], hinge: WHALE_HINGE_M[1], z: WHALE_HINGE_M[2], yaw: WHALE_YAW, max: 0.5 },
+  mouth: { y: -0.32, z: 0.4 },
+  top: 1.0,
+  chainX: 0.45,
+  look: { kind: 3, keyCol: 0xf0f2ff, base: 0x1c2433, base2: 0xdfe4ea, inlay: 0x05070a, gild: 0xf4ecdc, ink: 0xb8c8ff, ink2: 0x40464e, freq: 70, lineK: 0.75, lineW: 0.32, gloss: 0.75, shin: 60, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0 },
 };
 
 // ---------------------------------------------------------------- 3D bacteria

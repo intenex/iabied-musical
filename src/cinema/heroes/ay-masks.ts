@@ -571,7 +571,7 @@ export const KEY_DIR: V3 = [-0.48, 0.66, 0.58];
 
 const VERT = /* glsl */ `
   attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao; attribute float aSh;
-  uniform float uJaw, uJawY, uJawZ, uJawMax, uWave, uTime;
+  uniform float uJaw, uJawX, uJawY, uJawZ, uJawYaw, uJawMax, uWave, uTime;
   uniform vec3 uKeyL;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
@@ -585,13 +585,18 @@ const VERT = /* glsl */ `
       p += vec3(sin(ph), cos(ph * 0.83 + s), sin(ph * 0.61 + 2.0 * s)) * uWave * u * u;
     }
     // the jaw hinges open (laugh)
+    // (about a hinge line through (uJawX, uJawY, uJawZ) along the mask's x axis turned by uJawYaw about y)
     float a = uJaw * uJawMax * aExtra.x;
     if(a > 0.0){
       float c = cos(a), s = sin(a);
-      vec2 yz = vec2(p.y - uJawY, p.z - uJawZ);
-      yz = vec2(c*yz.x - s*yz.y, s*yz.x + c*yz.y);
-      p.y = yz.x + uJawY; p.z = yz.y + uJawZ;
-      nn = vec3(nn.x, c*nn.y - s*nn.z, s*nn.y + c*nn.z);
+      float cw = cos(uJawYaw), sw = sin(uJawYaw);
+      vec3 q = p - vec3(uJawX, uJawY, uJawZ);
+      q = vec3(cw*q.x - sw*q.z, q.y, sw*q.x + cw*q.z);
+      vec3 m = vec3(cw*nn.x - sw*nn.z, nn.y, sw*nn.x + cw*nn.z);
+      q = vec3(q.x, c*q.y - s*q.z, s*q.y + c*q.z);
+      m = vec3(m.x, c*m.y - s*m.z, s*m.y + c*m.z);
+      p = vec3(cw*q.x + sw*q.z, q.y, -sw*q.x + cw*q.z) + vec3(uJawX, uJawY, uJawZ);
+      nn = vec3(cw*m.x + sw*m.z, m.y, -sw*m.x + cw*m.z);
     }
     vec4 w = modelMatrix * vec4(p, 1.0);
     vW = w.xyz; vN = normalize(mat3(modelMatrix) * nn); vL = position; vLN = normal;
@@ -738,7 +743,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float L = mix(engr(f1, tone, 0.015, uLineW), engr(f2, tone, 0.015, uLineW), fm);
     // a crossing family deepens the half-tones
     float half_ = smoothstep(0.35, 0.6, tone) * (1.0 - smoothstep(0.85, 1.0, tone));
-    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, tone * 0.6, 0.0, 0.4) * half_ * 0.6);
+    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, tone * 0.6, 0.0, 0.4) * half_ * 0.6 * (1.0 - bright));
     L *= mix(uLineK, uLineK2, wSec) * (1.0 - wInlay) * (1.0 - wEye);
     vec3 col = alb * dif * 1.3 * (1.0 - 0.85 * metal);
     col = mix(col, ink * mix(dif * 0.5, dif * 1.6, bright), L);
@@ -857,7 +862,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
 export interface MaskMaterialOpts {
   look: MaskLook;
   eye: MaskEye;
-  jaw: { hinge: number; z: number; max?: number };
+  jaw: { hinge: number; z: number; max?: number; x?: number; yaw?: number };
   mouth: { y: number; z: number; glow?: number };
   col: THREE.Color;
   /** the god table's light rig: uniforms and GLSL chunk (godtable.ts RIG / RIG_GLSL) */
@@ -896,8 +901,10 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uEyeGlow: { value: 0 },
       uEyeOpen: { value: 1 },
       uJaw: { value: 0 },
+      uJawX: { value: o.jaw.x ?? 0 },
       uJawY: { value: o.jaw.hinge },
       uJawZ: { value: o.jaw.z },
+      uJawYaw: { value: o.jaw.yaw ?? 0 },
       uJawMax: { value: o.jaw.max ?? 0.42 },
       uWave: { value: o.wave ?? 0 },
       uDim: { value: 1 },
