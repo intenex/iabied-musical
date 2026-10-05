@@ -8,10 +8,14 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-a.
 - `sections/intro.ts` (S1–S6), `sections/v1.ts` (F1–F5 + F3b), `sections/a-time.ts`, copy.ts `A_INTRO` / `A_V1`, EDIT.md › A.
 - Agreements: tower i wears SHARED.companies[i]; the hero ladder is row tower 3 (AI CORP.); hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1, `$` 1 lit and the climber on rung 1.
 
-## Next
-1. Review rounds at the brief's times in both aspects (intro 2.0 … 31.2, v1 56.8 … 68.4); fix what reads weakly.
-2. qa-fit both aspects: `npx tsx render/qa-fit.ts --video ladder-3d --from 0 --to 31.6` and `--from 56.5 --to 68.7` (+ `--w 1080 --h 1920`); qa-contact on v1's hand (59.8–61): `npx tsx render/qa-contact.ts --video ladder-3d --from 59.8 --to 61`.
-3. Report rubric scores to the director (main).
+## State (2026-10-05): ready for director review
+- QA: qa-fit clean for intro (0–31.6) and v1 (56.5–68.7) in 16:9 and 9:16; qa-contact clean (intro/climber min 35 mm, v1/near-climber min 35 mm, 0 interpenetrations).
+- Director notes done: the 68.66 seam (v1 lyric leaves from the top), 9:16 v1 opening along the three nearest labs, the opening 1–5 s lifted; payoutGlass 4 (no extrapolated numerals as unlit glass); the blocky-squares artifact (ldSurface grit) fixed kit-wide.
+- Final frames: scratchpad `ld-a/final` (16:9) and `ld-a/final-p` (9:16), plus `ld-a/grit` (the fix checks).
+
+## Next (if more rounds)
+- v1 F3's hand macro reads as a neon hook: a more hand-like silhouette would need C's figure (ask ld-c).
+- The forest's far labs are small in 16:9 F1; more towers nearer the lens would densify it.
 
 ## Commands
 - `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
