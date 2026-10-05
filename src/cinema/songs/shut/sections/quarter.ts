@@ -123,6 +123,8 @@ let march: March;
 let walkers: SdPerson[] = [];
 let stranger: SdPerson;
 let moon: THREE.DirectionalLight;
+/** the card program (built once: the shared card section recomputes when the array changes) */
+let LAYERS: Layer[] = [];
 
 type ShotId = 'D' | 'C' | 'L' | 'P' | 'W' | 'O' | 'R' | 'A' | 'K';
 function shotAt(t: number) {
@@ -214,14 +216,14 @@ const section: CinemaSection = {
     preloadSdPeople([...ROW_CAST, ...WALKERS.map(([r, v]) => [r, v] as [SdRole, number]), [STRANGER.role, STRANGER.variant], ['nurse', 3], ['kid', 1]]);
     st = await Stadium.get(cin);
     lap('stadium');
-    cards = new CardSection(SEATS, { env });
-    ctx.group.add(cards.group);
+    cards = CardSection.shared(cin);
     chant = chantPicture(cards);
     live = liveInks(cards);
     lap('cards + pictures');
     westSeat = new Uint8Array(SEATS.count);
     const wm = cards.regionMap(WEST);
     for (let k = 0; k < wm.idx.length; k++) westSeat[wm.idx[k]] = 1;
+    LAYERS = layers();
     // the board: CARDS UP 25% on "quarter", 100% on "too"; the caption on "everyone"
     board = new Scoreboard({ id: 'shut/quarter', env });
     await board.ready();
@@ -289,6 +291,7 @@ const section: CinemaSection = {
     const portrait = cin.portrait;
     const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
     st.attach(ctx.group);
+    cards.attach(ctx.group);
     let near = 0.2;
     let exposure = 1.5;
     const aF = seatFrame(aloneSeat);
@@ -423,7 +426,7 @@ const section: CinemaSection = {
     const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' ? behindHer : [])];
     cards.update(cin, sub, {
       base: INK.red,
-      layers: layers(),
+      layers: LAYERS,
       up: upRamp(sub.frameT),
       stand: standRamp(sub.frameT),
       missing,

@@ -40,7 +40,9 @@ import { PeopleLookdev } from './d-lookdev.ts';
 /** the seam close starts this long after "jobs" ends (s) */
 const SEAM_LAG = 0.85;
 /** the board shot starts this long after "live" (s) */
-const BOARD_LAG = 0.5;
+const BOARD_LAG = 0.78;
+/** the board's caption lands this long after the board shot starts */
+const BOARD_LAND = 0.2;
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -54,7 +56,7 @@ const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
 const MARCH_ROW = 7;
 /** its height over the stair it stands on (m: a crouch, so the front rows rise into frame) and its focus */
-const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012 };
+const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012, aimV: 0.02 };
 /** the seam's row (band 0) and how many seats from the aisle the two neighbours sit */
 const SEAM_ROW = 1;
 /** the fist bump in the seam close (s after the shot starts): reach, hold, back; the laugh; the bump's point
@@ -98,6 +100,8 @@ let seatR = 0;
 let front: { p: SdPerson; seat: number; k: number }[] = [];
 let byLens: number[] = [];
 let look: PeopleLookdev | null = null;
+/** the card program (built once in setup: the shared card section recomputes when the array changes) */
+let LAYERS: Layer[] = [];
 
 type ShotId = 'J' | 'S' | 'R' | 'A' | 'W' | 'O' | 'M';
 interface Shot {
@@ -159,16 +163,16 @@ const section: CinemaSection = {
     setup2(ctx);
     const { cin } = ctx;
     st = await Stadium.get(cin);
-    cards = new CardSection(SEATS, { env: cin.envMap });
-    ctx.group.add(cards.group);
+    cards = CardSection.shared(cin);
     jobs = jobsPictures(cards);
     robots = robotsPictures(cards);
     anyInks = anythingInks(cards);
     live = liveInks(cards);
+    LAYERS = layers();
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
-    board.drop('cap', SHARED.disagree.one, T.live + BOARD_LAG + 0.55, { lines: 1 });
+    board.drop('cap', SHARED.disagree.one, T.live + BOARD_LAG + BOARD_LAND, { lines: 1 });
     // the two neighbours at the seam: either side of the aisle, in its row
     const sL = SEAM_AISLE.secACW;
     const sR = SEAM_AISLE.secCW;
@@ -196,6 +200,7 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     const portrait = cin.portrait;
     st.attach(ctx.group);
+    cards.attach(ctx.group);
     let near = 0.2;
     let exposure = EXPOSURE.wide;
     const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
@@ -250,7 +255,7 @@ const section: CinemaSection = {
         // RATHER LIVE): the people in front rise into frame with their cards on "marching", against the far stand
         const f = seatFrame(seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1));
         const pos = new THREE.Vector3(f.pos.x, SEATS.tread[seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1)] + MARCH_CAM.y, f.pos.z).addScaledVector(f.right, 0.5);
-        const target = bowlPoint(0.25, 0.4, 1);
+        const target = bowlPoint(0.25, MARCH_CAM.aimV, 1);
         pos.add(shake(t, 0.01, 5));
         cin.shot(pos, target, { fov: portrait ? 46 : 30, focus: MARCH_CAM.focus, aperture: MARCH_CAM.aperture });
         exposure = EXPOSURE.march;
@@ -263,7 +268,7 @@ const section: CinemaSection = {
     // the stunt: the bridge's pictures, the front rows standing on "marching"
     cards.update(cin, sub, {
       base: DOWN,
-      layers: layers(),
+      layers: LAYERS,
       stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
       missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
     });

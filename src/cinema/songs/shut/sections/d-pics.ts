@@ -34,16 +34,29 @@ export const SIDE = { a: INK.orange, b: INK.violet };
 
 /** a picture's rows (cells, y down) holding a band's seats */
 export function bandRows(cards: CardSection, R: Region, band: number): [number, number] {
+  const b = bandBox(cards, R, band);
+  return [b.y0, b.y1];
+}
+/**
+ * the cells of a picture that hold a band's seats: rows y0..y1 and, inside them, the columns x0..x1 where that
+ * band's seats actually are (a farther band projects narrower from the viewpoint, so its text must sit in its own
+ * columns or it runs off the seats at both ends)
+ */
+export function bandBox(cards: CardSection, R: Region, band: number) {
   const m = cards.regionMap(R);
+  let x0 = 1e9;
+  let x1 = -1e9;
   let y0 = 1e9;
   let y1 = -1e9;
   for (let k = 0; k < m.idx.length; k++) {
     if (SEATS.band[m.idx[k]] !== band) continue;
+    x0 = Math.min(x0, m.px[k]);
+    x1 = Math.max(x1, m.px[k]);
     y0 = Math.min(y0, m.py[k]);
     y1 = Math.max(y1, m.py[k]);
   }
-  if (y0 > y1) return [0, 0];
-  return [Math.floor(y0 * m.h), Math.ceil(y1 * m.h)];
+  if (y0 > y1) return { x0: 0, x1: 0, y0: 0, y1: 0 };
+  return { x0: Math.ceil(x0 * m.w), x1: Math.floor(x1 * m.w), y0: Math.floor(y0 * m.h), y1: Math.ceil(y1 * m.h) };
 }
 
 /** split a phrase into two lines at the word gap nearest its middle */
@@ -61,12 +74,11 @@ export function halves(s: string): [string, string] {
   return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
 }
 
-/** text inside a band's rows, with side margins (cells) */
-function bandText(p: Picture, rows: [number, number], str: string, ink: Ink, id: string, o: { x0?: number; x1?: number; maxLines?: number } = {}) {
-  const x0 = o.x0 ?? 2;
-  const x1 = o.x1 ?? p.w - 2;
+/** text inside a band's seats (its rows, and the columns its seats project to), with margins (cells) */
+function bandText(p: Picture, box: { x0: number; x1: number; y0: number; y1: number }, str: string, ink: Ink, id: string, o: { maxLines?: number; margin?: number } = {}) {
+  const mx = o.margin ?? 3;
   const pad = 1;
-  p.text(str, { x: x0, y: rows[0] + pad, w: x1 - x0, h: rows[1] - rows[0] - pad * 2 }, ink, { id, maxLines: o.maxLines ?? 1 });
+  p.text(str, { x: box.x0 + mx, y: box.y0 + pad, w: box.x1 - box.x0 - mx * 2, h: box.y1 - box.y0 - pad * 2 }, ink, { id, maxLines: o.maxLines ?? 1 });
 }
 
 /**
@@ -141,10 +153,10 @@ export function jobsPictures(cards: CardSection): [Picture, Picture] {
   ] as const) {
     const p = cards.picture(R).fill(ground);
     const [l1, l2] = halves(str);
-    bandText(p, bandRows(cards, R, 2), l1, INK.white, `bridge/jobs-${mood}-1`);
-    bandText(p, bandRows(cards, R, 1), l2, INK.white, `bridge/jobs-${mood}-2`);
-    const r0 = bandRows(cards, R, 0);
-    workerAndRobot(p, { x: 3, y: r0[0] + 1, w: p.w - 6, h: r0[1] - r0[0] - 2 }, mood, INK.white, INK.gold, INK.black);
+    bandText(p, bandBox(cards, R, 2), l1, INK.white, `bridge/jobs-${mood}-1`);
+    bandText(p, bandBox(cards, R, 1), l2, INK.white, `bridge/jobs-${mood}-2`);
+    const r0 = bandBox(cards, R, 0);
+    workerAndRobot(p, { x: r0.x0 + 3, y: r0.y0 + 1, w: r0.x1 - r0.x0 - 6, h: r0.y1 - r0.y0 - 2 }, mood, INK.white, INK.gold, INK.black);
     out.push(p);
   }
   return [out[0], out[1]];
@@ -154,13 +166,13 @@ export function jobsPictures(cards: CardSection): [Picture, Picture] {
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const [a, b] = SHARED.disagree.robots;
   const top = cards.picture(WEST_TOP).fill(SIDE.b);
-  bandText(top, bandRows(cards, WEST_TOP, 2), a, INK.white, 'bridge/robots-top');
+  bandText(top, bandBox(cards, WEST_TOP, 2), a, INK.white, 'bridge/robots-top');
   const bot = cards.picture(WEST_BOT).fill(SIDE.a);
   // "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE": split at the comma that ends the first clause
   const k = b.indexOf(', ON ');
   const [b1, b2] = k > 0 ? [b.slice(0, k + 1), b.slice(k + 2)] : halves(b);
-  bandText(bot, bandRows(cards, WEST_BOT, 1), b1, INK.white, 'bridge/robots-bot-1');
-  bandText(bot, bandRows(cards, WEST_BOT, 0), b2, INK.white, 'bridge/robots-bot-2');
+  bandText(bot, bandBox(cards, WEST_BOT, 1), b1, INK.white, 'bridge/robots-bot-1');
+  bandText(bot, bandBox(cards, WEST_BOT, 0), b2, INK.white, 'bridge/robots-bot-2');
   return [top, bot];
 }
 
@@ -206,11 +218,12 @@ const anyLines = (s: string) => (s.includes(': ') ? s.replace(': ', ':\n') : s.r
 export function anythingInks(cards: CardSection): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(CLEAR);
   const subj = SHARED.disagree.anything;
-  const put = (R: Region, k: number, maxLines: number) => {
+  const put = (R: Region, k: number, maxLines: number, band = -1) => {
     const [ground, ink] = ANY_LOOK[k];
     const p = cards.picture(R).fill(ground);
     const str = subj[k];
-    p.text(maxLines > 1 ? anyLines(str) : str, { x: 1, y: 1, w: p.w - 2, h: p.h - 2 }, ink, { id: `bridge/any-${R.name}`, maxLines });
+    const b = band >= 0 ? bandBox(cards, R, band) : { x0: 0, x1: p.w, y0: 0, y1: p.h };
+    p.text(maxLines > 1 ? anyLines(str) : str, { x: b.x0 + 1, y: b.y0 + 1, w: b.x1 - b.x0 - 2, h: b.y1 - b.y0 - 2 }, ink, { id: `bridge/any-${R.name}`, maxLines });
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   };
@@ -229,8 +242,8 @@ export function anythingInks(cards: CardSection): Uint8Array {
     const seam = aisleNear(D.band, D.seamU).u;
     const v = bandV(D.band);
     const from = cardsEye(0.75);
-    put({ u0: WEST_U.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l` }, D.pair[0], 2);
-    put({ u0: seam, u1: WEST_U.u1, ...v, from, name: `d-anyw-${D.band}-r` }, D.pair[1], 2);
+    put({ u0: WEST_U.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l` }, D.pair[0], 2, D.band);
+    put({ u0: seam, u1: WEST_U.u1, ...v, from, name: `d-anyw-${D.band}-r` }, D.pair[1], 2, D.band);
   }
   return inks;
 }
@@ -249,8 +262,8 @@ export function liveInks(cards: CardSection): Uint8Array {
   const [l1, l2] = SHARED.disagree.agree.split(' ').length >= 3 ? [SHARED.disagree.agree.split(' ').slice(0, -1).join(' '), SHARED.disagree.agree.split(' ').slice(-1)[0]] : halves(SHARED.disagree.agree);
   STANDS.forEach((R, i) => {
     const p = cards.picture(R).fill(INK.red);
-    bandText(p, bandRows(cards, R, 2), l1, INK.white, `bridge/live-${i}-1`);
-    bandText(p, bandRows(cards, R, 1), l2, INK.white, `bridge/live-${i}-2`);
+    bandText(p, bandBox(cards, R, 2), l1, INK.white, `bridge/live-${i}-1`);
+    bandText(p, bandBox(cards, R, 1), l2, INK.white, `bridge/live-${i}-2`);
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   });
@@ -263,8 +276,8 @@ export function chantPicture(cards: CardSection): Picture {
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');
   const l2 = words.slice(2).join(' ');
-  bandText(p, bandRows(cards, WEST, 2), l1, INK.white, 'quarter/chant-1');
-  bandText(p, bandRows(cards, WEST, 1), l2, INK.white, 'quarter/chant-2');
+  bandText(p, bandBox(cards, WEST, 2), l1, INK.white, 'quarter/chant-1');
+  bandText(p, bandBox(cards, WEST, 1), l2, INK.white, 'quarter/chant-2');
   return p;
 }
 
