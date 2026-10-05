@@ -32,8 +32,11 @@ import {
   type BankState,
 } from './sd-stadium-light.ts';
 
+import { buildAisles, buildVoms, buildRails, buildBanners, buildFacade, buildLadders, aisleMaskTexture, visibility } from './sd-stadium-parts.ts';
+
 export * from './sd-stadium-map.ts';
 export * from './sd-stadium-light.ts';
+export { seatVisibility, solidAt, visibility } from './sd-stadium-parts.ts';
 
 /**
  * THE STADIUM (No. 18 "Shut It Down"; builder A owns it, every section stands in it). A grand old two-tier concrete
@@ -185,8 +188,18 @@ function extrude(prof: ProfPt[], us: number[]): THREE.BufferGeometry {
   const nor: number[] = [];
   const ud: number[] = [];
   const kind: number[] = [];
+  const vis: number[] = [];
   const idx: number[] = [];
   const pts = us.map((u) => prof.map((p) => pathPoint(u, p.d)));
+  const v4 = [1, 1, 1, 1];
+  const vp = new THREE.Vector3();
+  /** the bowl's own shadow at a vertex (only under the upper tier's overhang can the bowl shade itself) */
+  const shade = (x: number, y: number, z: number, d: number, nx: number, ny: number, nz: number) => {
+    if (d > 30 && d < BOWL.backWall.d + 0.5 && y < BOWL.fascia.y0 + 1) {
+      visibility(vp.set(x + nx * 0.06, y + ny * 0.06, z + nz * 0.06), v4);
+      vis.push(...v4);
+    } else vis.push(1, 1, 1, 1);
+  };
   let base = 0;
   for (let j = 0; j < prof.length - 1; j++) {
     const a = prof[j];
@@ -203,6 +216,8 @@ function extrude(prof: ProfPt[], us: number[]): THREE.BufferGeometry {
       const nx = nd * pa.nx;
       const nz = nd * pa.nz;
       nor.push(nx, ny, nz, nx, ny, nz);
+      shade(pa.x, a.y, pa.z, a.d, nx, ny, nz);
+      shade(pb.x, b.y, pb.z, b.d, nx, ny, nz);
       ud.push(us[i], a.d, us[i], b.d);
       kind.push(a.k, a.k);
       if (i < us.length - 1) {
@@ -218,6 +233,7 @@ function extrude(prof: ProfPt[], us: number[]): THREE.BufferGeometry {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('aUD', new THREE.Float32BufferAttribute(ud, 2));
   g.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
+  g.setAttribute('aVis', new THREE.Float32BufferAttribute(vis, 4));
   g.setIndex(idx);
   return g;
 }
@@ -279,19 +295,21 @@ function upperProfile(): ProfPt[] {
 
 // ---------------------------------------------------------------- shaders
 const CONCRETE_VERT = /* glsl */ `
-  attribute vec2 aUD; attribute float aKind;
-  varying vec3 vW; varying vec3 vN; varying vec2 vUD; varying float vKind;
+  attribute vec2 aUD; attribute float aKind; attribute vec4 aVis;
+  varying vec3 vW; varying vec3 vN; varying vec2 vUD; varying float vKind; varying vec4 vVis;
   void main(){
     vec4 w = modelMatrix * vec4(position, 1.0);
-    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUD = aUD; vKind = aKind;
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUD = aUD; vKind = aKind; vVis = aVis;
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 const CONCRETE_FRAG = /* glsl */ `
   ${NOISE}
   ${SDL_GLSL}
-  uniform vec3 uConcrete, uDark, uSeatPaint;
-  uniform float uWet;
-  varying vec3 vW; varying vec3 vN; varying vec2 vUD; varying float vKind;
+  uniform vec3 uConcrete, uDark, uSeatPaint, uNosing;
+  uniform float uWet, uUpper;
+  uniform sampler2D uAisle;
+  uniform vec4 uBandA, uBandB, uBandC;   // per band: dF, tread, d end, unused
+  varying vec3 vW; varying vec3 vN; varying vec2 vUD; varying float vKind; varying vec4 vVis;
   void main(){
     vec3 n = normalize(vN);
     vec3 v = normalize(cameraPosition - vW);
@@ -316,8 +334,20 @@ const CONCRETE_FRAG = /* glsl */ `
       // water pools at the back of each tread (against the riser)
       alb *= 1.0 - 0.45 * wet;
     }
+    // the aisles: a yellow nosing painted along every step's front edge (treads and the riser's lip)
+    if (kind == 0 || kind == 1) {
+      float d = vUD.y;
+      vec4 B = uUpper > 0.5 ? uBandC : (d < uBandB.x - 0.5 ? uBandA : uBandB);
+      float ch = uUpper > 0.5 ? 2.0 : (d < uBandB.x - 0.5 ? 0.0 : 1.0);
+      vec4 m = texture2D(uAisle, vec2(vUD.x, 0.5));
+      float inAisle = ch < 0.5 ? m.r : ch < 1.5 ? m.g : m.b;
+      float f = fract((d - B.x) / B.y);
+      // the tread's front 6 cm, or the riser's top 6 cm (its lip)
+      float edge = kind == 0 ? step(f, 0.075) : step(B.w - 0.06, mod(vW.y - B.z, B.w));
+      alb = mix(alb, uNosing * (0.75 + 0.35 * vnoise(vW * 4.0)), clamp(inAisle * edge, 0.0, 1.0) * 0.92);
+    }
     vec3 dif, spec;
-    sdlShade(vW, n, v, mix(8.0, 900.0, wet), dif, spec);
+    sdlShadeV(vW, n, v, mix(8.0, 900.0, wet), vVis, dif, spec);
     vec3 col = alb / 3.14159 * dif + spec * mix(0.015, 0.5, wet);
     col = sdlFog(col, vW);
     gl_FragColor = vec4(col, 1.0);
@@ -427,9 +457,9 @@ const CITY_FRAG = /* glsl */ `
       vec2 cell = vec2(along / 3.2, vW.y / 3.4);
       vec2 f = fract(cell);
       float win = step(0.18, f.x) * step(f.x, 0.82) * step(0.25, f.y) * step(f.y, 0.78);
-      float lit = step(0.72, hash13(vec3(floor(cell), vSeed.x * 91.0)));
+      float lit = step(0.8, hash13(vec3(floor(cell), vSeed.x * 91.0)));
       vec3 wc = mix(vec3(1.0, 0.72, 0.42), vec3(0.75, 0.85, 1.0), step(0.6, hash13(vec3(floor(cell) + 3.0, vSeed.y))));
-      col += wc * win * lit * 0.55 * uCity * (0.6 + 0.4 * hash13(vec3(floor(cell), 7.0)));
+      col += wc * win * lit * 0.32 * uCity * (0.5 + 0.5 * hash13(vec3(floor(cell), 7.0)));
     }
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -557,6 +587,7 @@ export class Stadium {
   readonly levels = new Float32Array(PYLON_COUNT * BANKS);
   flood = 1;
   private concreteMat: THREE.ShaderMaterial;
+  private concreteUpper: THREE.ShaderMaterial;
   private fieldMat: THREE.ShaderMaterial;
   private skyMat: THREE.ShaderMaterial;
   private cityMat: THREE.ShaderMaterial;
@@ -585,13 +616,22 @@ export class Stadium {
         uConcrete: { value: lin(SD.concrete) },
         uDark: { value: lin(SD.concreteDark) },
         uSeatPaint: { value: lin(SD.seat) },
+        uNosing: { value: lin(SD.cardGold).multiplyScalar(0.8) },
         uWet: { value: 1 },
+        uUpper: { value: 0 },
+        uAisle: { value: aisleMaskTexture() },
+        // per band: front-row depth, tread, the first tread's y, the riser
+        uBandA: { value: new THREE.Vector4(BOWL.bands[0].dF, BOWL.tread, BOWL.bands[0].yF, BOWL.bands[0].riser) },
+        uBandB: { value: new THREE.Vector4(BOWL.bands[1].dF, BOWL.tread, BOWL.bands[1].yF, BOWL.bands[1].riser) },
+        uBandC: { value: new THREE.Vector4(BOWL.bands[2].dF, BOWL.tread, BOWL.bands[2].yF, BOWL.bands[2].riser) },
       },
       vertexShader: CONCRETE_VERT,
       fragmentShader: CONCRETE_FRAG,
     });
+    this.concreteUpper = this.concreteMat.clone();
+    this.concreteUpper.uniforms = { ...this.concreteMat.uniforms, uUpper: { value: 1 } };
     const lower = new THREE.Mesh(extrude(lowerProfile(), us), this.concreteMat);
-    const upper = new THREE.Mesh(extrude(upperProfile(), us), this.concreteMat);
+    const upper = new THREE.Mesh(extrude(upperProfile(), us), this.concreteUpper);
     for (const m of [lower, upper]) {
       m.frustumCulled = false;
       this.root.add(m);
@@ -658,6 +698,9 @@ export class Stadium {
       this.seats.frustumCulled = false;
       this.root.add(this.seats);
     }
+
+    // the aisle stairs, the tunnel mouths, the railings, the nations' banners, the facade, the pylons' ladders
+    this.root.add(buildAisles(cin.envMap), buildVoms(cin.envMap), buildRails(cin.envMap), buildBanners(), buildFacade(), buildLadders(cin.envMap));
 
     // the pylons: lattice towers, the lamp heads, the lamps, their beams and lights
     {
@@ -752,7 +795,7 @@ export class Stadium {
           uZenith: { value: lin(SD.night).multiplyScalar(0.25) },
           uHorizon: { value: lin(SD.skyGlow).multiplyScalar(0.55) },
           uCity: { value: new THREE.Color(0.016, 0.009, 0.004) },
-          uDome: { value: new THREE.Color(0.012, 0.014, 0.02) },
+          uDome: { value: new THREE.Color(0.006, 0.0075, 0.011) },
           uSky: { value: 1 },
           uFlood: { value: 1 },
           uHaze: { value: 1 },
@@ -772,9 +815,9 @@ export class Stadium {
       const blocks: THREE.Matrix4[] = [];
       const seeds: number[] = [];
       let n = 0;
-      for (let ring = 0; ring < 9; ring++) {
-        const r = 380 + ring * 150;
-        const count = Math.floor((2 * Math.PI * r) / 46);
+      for (let ring = 0; ring < 14; ring++) {
+        const r = 720 + ring * 170;
+        const count = Math.floor((2 * Math.PI * r) / 40);
         for (let k = 0; k < count; k++) {
           const h1 = Math.sin((n++ + 1) * 12.9898) * 43758.5453;
           const rnd = h1 - Math.floor(h1);
@@ -785,7 +828,7 @@ export class Stadium {
           const rr = r + (rnd2 - 0.5) * 60;
           const w = 18 + rnd * 26;
           const d = 16 + rnd2 * 22;
-          const h = 9 + Math.pow(rnd * rnd2, 1.6) * 90 + ring * 2.5;
+          const h = 8 + Math.pow(rnd * rnd2, 2.2) * 110 + ring * 1.5;
           const m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rr, h / 2, Math.sin(a) * rr * 1.15), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(w, h, d));
           blocks.push(m);
           seeds.push(rnd, rnd2, ring);
@@ -903,6 +946,7 @@ export class Stadium {
     cin.scene.fog = this.fog;
     cin.scene.background = new THREE.Color(0, 0, 0);
     this.concreteMat.uniforms.uWet.value = o.wet ?? 1;
+    this.concreteUpper.uniforms.uWet.value = o.wet ?? 1;
     this.fieldMat.uniforms.uWet.value = o.wet ?? 1;
     const su = this.skyMat.uniforms;
     su.uSky.value = o.sky ?? 1;

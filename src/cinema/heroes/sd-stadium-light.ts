@@ -26,6 +26,8 @@ import { BOWL } from './sd-stadium-map.ts';
  *   uniforms: { ...SDL_U, ...yours },  and in GLSL:  ${SDL_GLSL}
  *     void sdlShade(vec3 p, vec3 n, vec3 v, float shin, out vec3 dif, out vec3 spec)
  *           dif = irradiance (multiply by albedo / PI, like three.js), spec = a Blinn lobe (multiply by your F0)
+ *     void sdlShadeV(p, n, v, shin, vec4 vis, out dif, out spec)   the same with each pylon's light × vis (the
+ *           bowl's own shadows: per seat from seatVisibility() in sd-stadium.ts, as an instance attribute)
  *     vec3 sdlFog(vec3 col, vec3 p)      the bowl's haze toward the camera (lit by the floods; black when they're off)
  *     vec3 sdlAmbient                    the night sky's fill (already in dif)
  *   The extra lights (D's phone torches, C's work lamps) go in with setExtraLights([...]) each sub-frame, before
@@ -173,6 +175,20 @@ export const SDL_GLSL = /* glsl */ `
     for(int i = 0; i < SDL_N; i++){
       if(sdlC[i].x + sdlC[i].y + sdlC[i].z <= 0.0) continue;
       vec3 L; vec3 E = sdlE(i, p, L);
+      float nl = max(dot(n, L), 0.0);
+      dif += E * nl;
+      vec3 h = normalize(L + v);
+      spec += E * pow(max(dot(n, h), 0.0), shin) * (shin + 8.0) * 0.0398 * nl;
+    }
+  }
+  // the same, with each pylon's light scaled by vis (x NE, y SE, z SW, w NW: 0 = in the bowl's shadow); the
+  // stadium bakes it per seat (seatVisibility()) and per vertex of its concrete
+  void sdlShadeV(vec3 p, vec3 n, vec3 v, float shin, vec4 vis, out vec3 dif, out vec3 spec){
+    dif = sdlAmb * (0.6 + 0.4 * n.y); spec = vec3(0.0);
+    for(int i = 0; i < SDL_N; i++){
+      if(sdlC[i].x + sdlC[i].y + sdlC[i].z <= 0.0) continue;
+      vec3 L; vec3 E = sdlE(i, p, L);
+      if (i < 4) E *= (i == 0 ? vis.x : i == 1 ? vis.y : i == 2 ? vis.z : vis.w);
       float nl = max(dot(n, L), 0.0);
       dif += E * nl;
       vec3 h = normalize(L + v);
