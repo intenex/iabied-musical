@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
-import { Hall, initDawn, hallGrade, panelSurface, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelSurface, PANELS } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
@@ -120,6 +120,7 @@ const section: CinemaSection = {
       workNeedles.push(n);
       ctx.group.add(n.group);
     }
+    await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
@@ -160,6 +161,10 @@ const section: CinemaSection = {
       shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5, portraitW: 1.15 });
       poseNeedle(t);
     }
+    // detail levels from the camera (A's kit: full fibre up close, cheaper far)
+    w1.autoDetail(cin.camera.position);
+    w2.autoDetail(cin.camera.position);
+    hall.lod(cin.camera.position);
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
   },
   lyrics: (ctx, t) => {

@@ -4,10 +4,10 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
 import { SHARED } from '../copy.ts';
-import { Hall, initDawn, hallGrade, panelSurface, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
-import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, type Region } from './b-shot.ts';
@@ -46,12 +46,12 @@ const FIRE_OUT_DUR = 1.6;
 const DEAD_OUT_DUR = 1.1; // from "If"
 const FALLOUT_OUT_DUR = 1.4; // from "If"
 /** stitching windows */
-const UNWRITE_DUR = 2.1; // the un-write caption, from "un-write"
+const UNWRITE_DUR = 1.6; // the un-write caption, from "un-write"
 const TALK_AT = 0.7, TALK_DUR = 2.5; // the table and its negotiators, from "We" + TALK_AT
 const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
 const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
-const COUNT_AT = -0.8, COUNT_DUR = 2.0;
+const COUNT_AT = -1.2, COUNT_DUR = 2.0; // begun under "voice": 9:16 cuts to it at voice + P_VOICE_HOLD
 const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
@@ -69,11 +69,10 @@ const R_SEA2: Region = { panel: 'p2', x: 1.8, y: 0.265, w: 1.45, h: 0.28 };
 const R_BORDER: Region = { panel: 'p2', x: 4.42, y: 0.05, w: 0.42, h: 0.09 };
 const R_BORDER2: Region = { panel: 'p2', x: 4.62, y: 0.05, w: 0.42, h: 0.09 };
 /** L5 trucks from the signing to the counting and the gold caption over it */
-const R_SIGN: Region = { panel: 'p2', x: 4.3, y: 0.25, w: 0.9, h: 0.28 };
+/** 16:9 L5: one slow push from the signing to the gold caption, the counting beside it (no truck: no smear) */
+const R_SIGN: Region = { panel: 'p2', x: 4.98, y: 0.27, w: 1.72, h: 0.3 };
 /** …and settles on the gold caption whole, the counting under it, before it's stitched; held to the label */
 const R_AFTER: Region = { panel: 'p2', x: 5.17, y: 0.29, w: 1.3, h: 0.3 };
-/** 9:16 holds the two-line caption whole and larger: its centre x and width share */
-const R_AFTER_PX = 5.22, R_AFTER_PW = 0.75;
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
 /** the end of the pull back: out in the hall east of Panel 2, looking west along the north wall: the hanging
@@ -86,6 +85,22 @@ const RISE_TO_P = { pos: new THREE.Vector3(16.4, 1.5, 1.35), target: new THREE.V
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
 let R_HOLES2: Region = { panel: 'p2', x: 1.66, y: 0.298, w: 0.21, h: 0.08 };
 const SHOT = { fov: 30, pfov: 46 };
+/**
+ * 9:16: ONE BEAT PER FRAME (the cloth across the middle, filling the width, the lyric tape under its hem). Regions
+ * framed with portraitW 1 (the region's own width fills the frame):
+ *   L3  the un-write caption alone while it's stitched, cut at UNWRITE_DUR + P_CUT to the table, trucking along it;
+ *   L4  the living in the border until just after "voice", then cut to the inspectors counting (P_COUNT);
+ *   L5  the counting until the gold caption starts, then cut to AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER),
+ *       for its whole stitch and hold.
+ */
+const P_CUT = 0.25;
+const P_UNWRITE: Region = { panel: 'p2', x: 1.8, y: 0.37, w: 0.78, h: 0.13 };
+const P_TABLE_A: Region = { panel: 'p2', x: 1.42, y: 0.2, w: 0.66, h: 0.2 };
+const P_TABLE_B: Region = { panel: 'p2', x: 2.06, y: 0.2, w: 0.66, h: 0.2 };
+const P_VOICE_HOLD = 0.45;
+const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
+const P_AFTER: Region = { panel: 'p2', x: 4.96, y: 0.37, w: 0.54, h: 0.11 };
+const PFULL = { portraitW: 1, top: 0.44 };
 /** each beat's oblique angle (the eye this fraction of its distance along the cloth; + from the east) */
 const ANGLE = { l1: -0.18, l2: 0.12, l3: -0.14, l4: 0.22, l5: 0.16, l8: 0.3 };
 const NEEDLES = 6;
@@ -153,6 +168,7 @@ const section: CinemaSection = {
     lab = await WlLabel.create(ctx.cin, { label: SHARED.panels.war.label, id: 'life/ch1/label' });
     ctx.group.add(lab.group);
     hall.hangLabel(lab, 'p2', LABEL_X);
+    await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
@@ -173,16 +189,20 @@ const section: CinemaSection = {
       unpickNeedle(1, 'war.cap.a', t, T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
       unpickNeedle(2, 'war.cap.b', t, T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     } else if (k === 2) {
-      shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
+      const tc = T.unwrite + UNWRITE_DUR + P_CUT;
+      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
+      else if (ft < tc) shootRegion(cin, P_UNWRITE, { ...SHOT, ...PFULL, sideK: ANGLE.l3 * 0.5 });
+      else shootRegion(cin, lerpRegion(P_TABLE_A, P_TABLE_B, t, tc, T.if), { ...SHOT, ...PFULL, sideK: ANGLE.l3 });
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.62 });
+      if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
+      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.62 });
     } else if (k === 4) {
-      const pw = Math.min(1, Math.max(0, (t - T.where2) / (AFTER_AT + 0.2)));
-      const after = cin.portrait ? { ...R_AFTER, x: R_AFTER_PX } : R_AFTER;
-      shootRegion(cin, lerpRegion(R_SIGN, after, t, T.where2 - 0.1, T.where2 + AFTER_AT + 0.2), { ...SHOT, sideK: ANGLE.l5, portraitW: 0.5 + (R_AFTER_PW - 0.5) * pw });
+      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
+      else if (ft < T.where2 + AFTER_AT - 0.05) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
+      else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
       // keep the card above the lyric tape: aim a little below the card's centre
@@ -203,7 +223,10 @@ const section: CinemaSection = {
     } else {
       shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, sideK: ANGLE.l8, aperture: 0.004, portraitW: 0.75 });
     }
+    for (const w of [w1, w2, w2k]) w.autoDetail(cin.camera.position);
+    hall.lod(cin.camera.position);
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
+    if (k === 5) labelGrade(cin); // the label is read: no bloom or halation on its near-black print
   },
   lyrics: () => ({ ...LIFE, place: 'low' }),
 };

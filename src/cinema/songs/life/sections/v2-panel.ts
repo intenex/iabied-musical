@@ -92,6 +92,8 @@ export const P2X = {
    * area (line 1 above line 2), the letter height all its pieces share */
   cap: { cx: 1.8, y1: 0.374, y2: 0.322, h: 0.046 },
   capCap: 0.038,
+  /** HERE THEY UN-WRITE …'s box width (it wraps onto two lines) */
+  unwriteW: 0.8,
   /** the fallout and its cloud over the fields; the dead's stretch of the lower border */
   fallout: { x0: 3.66, x1: 6.3 },
   dead: { x0: 3.66, x1: 6.32 },
@@ -106,8 +108,8 @@ export const P2X = {
   /** the gold caption's band (over the fields, where the fallout's tag was) */
   /** two lines (AND THERE WAS NO / NUCLEAR WAR), so it frames whole in 9:16 too */
   after: { x: 4.72, y: 0.332, w: 0.55, h: 0.088 },
-  /** HERE THEY COUNT EACH OTHER'S MISSILES, between the inspectors, under the gold caption */
-  countCap: { x: 4.86, y: 0.296, w: 0.9, h: 0.032 },
+  /** HERE THEY COUNT EACH OTHER'S MISSILES on two lines, beside the near inspector, under the gold caption */
+  countCap: { x: 5.3, y: 0.262, w: 0.56, h: 0.068 },
   /** THE FALLOUT's tag (the gold caption keeps clear of it) */
   falloutTag: { x: 3.72, y: 0.36, w: 0.72, h: 0.04 },
   /** the hotline thread's height on the towers and its sag (m) */
@@ -263,7 +265,8 @@ export function panel2Work(): StitchPlan {
   const plans: StitchPlan[] = [];
   // HERE THEY UN-WRITE A FATE ALREADY WRITTEN, in the war caption's place
   const C = P2X.cap;
-  plans.push({ items: [text('work.cap.unwrite', SHARED.panels.war.unwritten, { x: C.cx - 0.62, y: C.y2, w: 1.24, h: C.y1 + C.h - C.y2 }, { maxCap: P2X.capCap })] });
+  // two lines (HERE THEY UN-WRITE A FATE / ALREADY WRITTEN) in the war caption's place, so 9:16 can frame it alone
+  plans.push({ items: [text('work.cap.unwrite', SHARED.panels.war.unwritten, { x: C.cx - P2X.unwriteW / 2, y: C.y2, w: P2X.unwriteW, h: C.y1 + C.h - C.y2 }, { maxCap: P2X.capCap })] });
   // the long table bridging the sea; negotiators of both coasts along it, meeting in the middle
   const T = P2X.table;
   const tb = longTable({ len: T.x1 - T.x0, h: T.h, id: 'work.talk.table', cloth: WL.buff, drop: P2X.tableDrop });
@@ -299,6 +302,15 @@ export function panel2Work(): StitchPlan {
   plans.push({ items: [text('work.sign.cap', SHARED.panels.war.work[1], { x: S.x0, y: 0.3, w: S.x1 - S.x0, h: 0.034 }, { maxCap: 0.022 })] });
   // HERE THEY COUNT EACH OTHER'S MISSILES: the missiles laid in rows on the ground, an inspector from each side
   const Q = P2X.count;
+  // its caption first (stitched before the counting, so a close shot reads it while the rows are laid down)
+  const [c1, c2] = B_PANELS.countSplit;
+  const cc = P2X.countCap, ch = cc.h / 2;
+  plans.push({
+    items: [
+      text('work.count.cap.a', c1, { x: cc.x, y: cc.y + ch, w: cc.w, h: ch }, { maxCap: 0.023, minCap: 0.023 }),
+      text('work.count.cap.b', c2, { x: cc.x, y: cc.y, w: cc.w, h: ch }, { maxCap: 0.023, minCap: 0.023 }),
+    ],
+  });
   for (let r = 0; r < 3; r++)
     for (let i = 0; i < 7; i++) plans.push(place(torpedo({ len: 0.12, id: `work.count.missile.${r}.${i}`, body: WL.linenDeep, warhead: WL.ash }), { at: [Q.x0 + 0.36 + i * 0.14 + (r % 2) * 0.05, g + 0.02 + r * 0.032] }));
   plans.push(place(figure({ role: 'inspector', pose: 'point', id: 'work.count.a', seed: 170, hold: 'clipboard' }), { at: [Q.x0 + 0.16, g] }));
@@ -311,7 +323,6 @@ export function panel2Work(): StitchPlan {
     tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 - 0.006, 0.199], [x0 + 0.04, 0.221]] });
   }
   plans.push({ items: tal });
-  plans.push({ items: [text('work.count.cap', SHARED.panels.war.work[2], P2X.countCap, { maxCap: 0.022 })] });
   // AND THERE WAS NO NUCLEAR WAR, in couched gold
   plans.push({ items: [text('work.after', SHARED.panels.war.after, P2X.after, { style: 'gilt', color: WL.gold, maxCap: 0.034, minCap: 0.03, align: 'left' })] });
   return merge(...plans);

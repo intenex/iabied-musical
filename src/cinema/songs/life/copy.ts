@@ -328,6 +328,13 @@ export const A_INTRO = {
  * B's words (v2: Panels 1 and 2; ch1: the unpicking). Nearly all of them are SHARED (the panels' captions, tags,
  * labels: SHARED.panels.bombs and .war); these are the pieces B's files need beyond them.
  */
+/** a caption broken onto two lines before `word` (or at the middle word) */
+function splitAt(text: string, word: string): [string, string] {
+  const w = text.split(' ');
+  let i = w.indexOf(word);
+  if (i <= 0) i = Math.ceil(w.length / 2);
+  return [w.slice(0, i).join(' '), w.slice(i).join(' ')];
+}
 const FATE = SHARED.panels.war.fate;
 const FATE_CUT = FATE.indexOf(' WAR');
 export const B_PANELS = {
@@ -339,6 +346,9 @@ export const B_PANELS = {
    */
   warWord: 'WAR',
   warCaptionSplit: [FATE.slice(0, FATE_CUT), FATE.slice(FATE_CUT + 4).trim().replace(/^·\s*/, '')] as [string, string],
+  /** HERE THEY COUNT EACH OTHER'S MISSILES (SHARED.panels.war.work[2]) on two lines, broken before EACH (falls back to
+   * the middle word if the wording changes) */
+  countSplit: splitAt(SHARED.panels.war.work[2], 'EACH'),
 };
 
 // ============================================================== C · V3 + ALONE + CH2 (builder C)
