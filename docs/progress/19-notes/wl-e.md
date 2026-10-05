@@ -1,0 +1,44 @@
+# wl-e (No. 19, builder E: ai + final + outro, the last panel on its frame): note
+
+Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-e. Port 5255. Scratch renders: the session scratchpad `/wl-e/rN`.
+
+## Done
+- a3d69a90 `heroes/wl-frame.ts` (first cut, API in the header) + `heroes/wl-frame-art.ts` (the panel's design in cm): the slate frame, the trestles, the shelf and its tools, the linen with the self-drawing ink (groups race, it, thesis, caption), the parked needle and its gold tail, the pierce and pull states, anchors, framings and sunLine. `sections/e-time.ts` (word times for ai, final and outro, by text). `sections/e-standin.ts`: a stand-in east end until wl-hall lands. `sections/ai.ts`: first shot list (east → race → it → thesis → macro → label → needle).
+
+- d49fe842: the frame now uses A's kit: a ClothSurface in the slate plane, Linen, and a StitchWork from `lastPlan()` in `heroes/wl-frame-plan.ts` (the kit's schema in cloth metres; ids are listed in its header). The state's progress values drive the kit's schedules. The sun seen through the cloth is an additive bloom film. The kit's gilt Needle (parked under a bite of linen, `work` at an edge, `pierce`/`pull`), the label stand, HALL_U/HALL_GLSL everywhere. ai.ts runs on the real Hall with D's WlLabel. e-standin.ts is gone.
+- WARNING learned: never `git rm --cached` or stage anything in the shared index (a staged deletion got swept into another commit and broke HEAD). Path-limited commits only.
+
+## Fast renders (the shared dev server reloads constantly, and the page sets up all 12 sections)
+A scratch dev tree runs on port 5255 where only ai, final and outro set up; the other sections load `e-stub.ts`:
+- `<scratch>/wl-e/dev` is a git worktree of HEAD with node_modules symlinked.
+- `<scratch>/wl-e/sync.sh` copies my files in and patches video.ts. Run it after every edit; vite in that tree hot-reloads.
+- Start the server: `cd <scratch>/wl-e/dev && npx vite --port 5255 --strictPort --host 127.0.0.1 &`
+- Render: `npx tsx render/frames.ts --video life-3d --base http://127.0.0.1:5255 --at ... --out <scratch>/wl-e/rN`
+- If the session changes, recreate it: `git worktree add --detach <dir> HEAD`, symlink node_modules, then rewrite sync.sh (it's simple).
+
+## Agreed with others
+- wl-a: HANGING 0.50 m tall with a 0.08 m border. HALL.frame is at (46.4, 0, 5.5) facing west, so local +z maps to world −x and local +x (the visitor's right) to SOUTH (+z). dawn(t), HALL_U and HALL_GLSL (hallIrr, hallIrrSoft, hallSpec, hallTrans, sunMask, hallAir). My dawn steps: final "Rise" (dur 7 s) and outro "And win." (dur 5 s).
+- wl-d: the last panel's label uses `medium: LABEL_KIT.lastMedium`.
+- wl-b: the racers are `rider()` / `figure({ role: 'racer', pose: 'ride', outlineOnly | ink })` (rider() isn't committed yet).
+
+## Next
+1. Look at the ai frames on the kit (r1). Fix the needle pose, the label placement, the lyric placement and the IT drawing's legibility. Then do 3+ review rounds in both aspects.
+2. The ai section: a label stand (WlLabel with lastMedium), better ink capitals for the designer's hand, the needle pose, lyric placement.
+3. final.ts and outro.ts. The shot plan:
+   - 240.10 hall wide in full sun (the panels need the owners' plans via hall.addWork; check what each sections/*-panel.ts exports);
+   - 244.92 the IF couched in time-lapse, needle 'work' at 'if';
+   - 249.06 the 1952 needle holes (B's Panel 2, unpicked), then the inked race;
+   - 252.50 a truck along the hanging, hands raised panel after panel;
+   - 255.24 the upper border's callbacks lit in the sun;
+   - 258.58 the thesis stitched letter by letter, IT still ink;
+   - 262.72 "Rise": the camera on `frame.sunLine(dawn(t).sunDir, d)`, following the sun down as it rises, so the stitched sun stays on the real one; the bloom; the IF finished;
+   - 272.40 "And win!": THE REST IS NOT STITCHED YET stitches on "win!", then the camera rises off the frame;
+   - outro: the needle in the linen with its gold tail, the sun clearing the sill, and the end card (SHARED.endCard) ≥ 4.5 s to 291.57. Idea: a printed museum card on the label stand, or a typographic end title over the sky.
+4. copy.ts E block and EDIT.md E block.
+
+## Commands
+```
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video life-3d --at 72.1,72.9,74.2,76.2,77.9,81.0,82.0,84.2,86.6 --out <scratch>/wl-e/rN
+npx tsx render/frames.ts --video life-3d --at ... --w 1080 --h 1920 --out <scratch>/wl-e/rN-p
+```
