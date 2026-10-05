@@ -20,9 +20,12 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-c.
   (f1/f1p), the badge's red back fully lit on "five," (BACK_LEAD, f42b11f6), S1's 9:16 pull-back along the row
   (f736d738). qa-fit clean in both aspects for 68.6–87.9 and 112.8–124.8 (step 0.5).
 
+- qa-contact clean: boss 68.7–87.8 (77 frames at 4 fps) and v2 112.9–124.7 (48 frames), no interpenetration,
+  min clearance 35 mm (the figure sign's plane in front of the rung tubes).
+- Reported to the director with rubric scores (all rows 4+, both aspects).
+
 ## Next
-1. qa-contact results (boss 68.7–87.8, v2 112.9–124.7); report to the director with rubric scores.
-2. Then the director's round-2 notes.
+1. The director's round-2 notes.
 
 ## Commands
 - snapshot + frames (my port 5233; the scratchpad is wiped by a reboot, so by hand):
