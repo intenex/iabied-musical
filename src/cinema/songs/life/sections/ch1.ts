@@ -93,6 +93,9 @@ const SHOT = { fov: 30, pfov: 46 };
  *   L5  the counting until the gold caption starts, then cut to AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER),
  *       for its whole stitch and hold.
  */
+/** the sunlit air per shot (A's shafts): a hero shaft on the pull back after "Rise", thin elsewhere so the stitched
+ * captions stay crisp, none on the label or the macro */
+const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
 const P_UNWRITE: Region = { panel: 'p2', x: 1.8, y: 0.37, w: 0.78, h: 0.13 };
 const P_TABLE_A: Region = { panel: 'p2', x: 1.42, y: 0.2, w: 0.66, h: 0.2 };
@@ -180,6 +183,7 @@ const section: CinemaSection = {
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
     const k = shotAt(starts, ft);
+    let riseAir = AIR.base;
     if (k === 0) {
       shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), { ...SHOT, sideK: ANGLE.l1 });
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
@@ -213,6 +217,8 @@ const section: CinemaSection = {
     } else if (k === 6) {
       const a = regionPose(cin, RISE_FROM, SHOT);
       const u = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - 0.3))));
+      // the shaft grows as the hall opens up (thin while the captions are still in frame)
+      riseAir = AIR.base + (AIR.rise - AIR.base) * u * u;
       const end = cin.portrait ? RISE_TO_P : RISE_TO;
       const pos = a.pos.clone().lerp(end.pos, u);
       const target = a.target.clone().lerp(end.target, u);
@@ -225,6 +231,7 @@ const section: CinemaSection = {
     }
     for (const w of [w1, w2, w2k]) w.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
+    hall.air = k === 6 ? riseAir : k === 7 ? AIR.macro : k === 5 ? AIR.label : AIR.base;
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
     if (k === 5) labelGrade(cin); // the label is read: no bloom or halation on its near-black print
   },
