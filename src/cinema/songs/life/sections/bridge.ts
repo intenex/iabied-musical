@@ -44,8 +44,8 @@ const VIEW: Record<Vignette, { x: number; w16: number; w9: number }> = {
   tennis: { x: 2.74, w16: 1.22, w9: 0.7 },
   teach: { x: 3.28, w16: 1.22, w9: 0.58 },
   sing: { x: 3.72, w16: 1.22, w9: 0.58 },
-  pub: { x: 4.44, w16: 1.32, w9: 0.8 },
-  finds: { x: 5.46, w16: 1.32, w9: 0.82 },
+  pub: { x: 4.44, w16: 1.32, w9: 0.98 },
+  finds: { x: 5.46, w16: 1.32, w9: 1.04 },
 };
 /** the frame's top sits this far above the cloth's top edge (m): 16:9 keeps the wall strip below for the lyric */
 const TOP16 = -0.035;
