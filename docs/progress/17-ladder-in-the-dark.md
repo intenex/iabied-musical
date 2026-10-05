@@ -60,15 +60,12 @@ Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the
 - 2026-10-05 ≈06:20: ld-b reported done (9062b166) and its fixes were **accepted**: hook 1's S4 now has the `??` column fading into the cloud, and hook 2's 9:16 opening is closer. One release blocker in ld-a's kit went to ld-a: a field of blocky red squares around hook 2's close `??` in 9:16 (≈109.6–110.2). The suspect is ld-night's low-res wet-roof mirror. Waiting on ld-a's final report.
 - 2026-10-05 ≈05:40: ld-a reported done (0d954fca; the grit fix f29f6ae3 smooths the blocky glow). **Final full-film pass at 30d10550**, 92 frames per aspect: every builder's fix and every seam holds in both aspects (the brighter opening, hook 1's `??` column, the 68.66 and 124.8 hand-offs, the hanging fix at 143, the 142 ladder, the coda silhouettes, the end card). **Director sign-off.**
 - 2026-10-05 ≈05:50: **release r1 rendering**: worktree `out/wt17` (detached at 30d10550, node_modules symlink, no caches needed), build `out/dist-rc17` served on 127.0.0.1:5183, `bash out/render-ladder-chunks.sh` (600-frame chunks, 6216 frames, both aspects; log `out/render-ladder.log`; rerun to resume). Phone highlight 68.5 s (the boss into hook 2). No. 18's builders were launched alongside it.
+- 2026-10-05 ≈10:15: **RELEASED r1.**
+  - Render: both aspects 207.2 s / 6216 frames. Chunk joins checked by frame difference: every boundary differs no more than its neighbours, and the largest jump is the rain moving.
+  - Packaging: phone cuts 24.9 / 22.6 MB (16:9) and 24.9 / 22.3 MB (9:16), all sent to the user; HLS r1, 6 variants × 54 files; 720p fallbacks.
+  - Deploy: wrangler ba26b2a3, every playlist and segment 200. Catalog e7330efc. Vercel from a clean worktree at d49fe842 (READY, aliased); the live bundle has `ladder-in-the-dark/r1`.
+  - Verified playing in the browser: r1 landscape master, 1280×720, advancing.
 
 ## Next step
 
-**Release r1 is rendering** (see the last log line). When `out/render-ladder.log` says LADDER-RENDERED:
-1. Check the joins: frame-difference across each chunk boundary in both finals, and spot-check a few frames.
-2. `bash out/pkg-ladder-land.sh` and `bash out/pkg-ladder-port.sh` (phone cuts plus HLS to `out/films-site/ladder-in-the-dark/r1`, plus the 720p fallbacks in `public/films/`).
-3. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force).
-4. Catalog: No. 17 gets `minutes: 3.5`, `video: 'ladder-3d'` and a `film` block (r1 m3u8s, the 720p fallbacks, score 'ladder-3d').
-5. Clean-worktree Vercel deploy (copy `public/films/*.mp4` and `.vercel/project.json`, symlink node_modules; `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes` with the default PATH).
-6. Verify live (playlists 200, the bundle contains `ladder-in-the-dark/r1`, playback in the browser), send the phone cuts, and write EDIT.md › Release and r2.
-
-If the render dies: restart the preview (`cd out/wt17 && npx vite preview --outDir ../dist-rc17 --port 5183 --strictPort --host 127.0.0.1`) and rerun the script; it skips finished chunks.
+**Done: released r1 2026-10-05.** Open items for r2 are in EDIT.md › Open for r2.
