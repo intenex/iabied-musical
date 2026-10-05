@@ -8,7 +8,7 @@ import { SD } from '../palette.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
 import { seatIndex, seatFrame, bankOff, type BankState } from '../../../heroes/sd-stadium.ts';
 import { INK, type CardFrame, type Layer } from '../../../heroes/sd-cards.ts';
-import { SeatCard } from '../../../heroes/sd-seatcard.ts';
+import { SeatCard, SLIP } from '../../../heroes/sd-seatcard.ts';
 import { SdPerson, SdCrowd, trackPoint } from '../../../heroes/sd-people.ts';
 
 type Role = ConstructorParameters<typeof SdPerson>[0];
@@ -40,13 +40,24 @@ import { CARD_HEX } from './e-inks.ts';
 // ---------------------------------------------------------------- tweakables
 /** your seat (the same seat as pre-chorus 1's YOU: C_SEATCARD) */
 const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
-/** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
-export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44], aperture: 0.005 };
+/** F1: how far above the slip's centre the camera aims (m, world up; 16:9 shows the stencil and the bowl over the
+ *  slip, 9:16 centres the slip: its asks in the middle third), the vertical fov, aperture, and the slow push */
+export const CARD_CAM = { lookUp: [0.08, 0.0], fov: [30, 62], aperture: 0.005, push: 0.06 };
+/** the turned slip's centre on the card (card metres: flipped up on its tape hinge, C's SLIP), where E's cameras aim */
+const SLIP_Y = SLIP.hingeY + SLIP.h / 2;
+/** 9:16 only: the eye leans back (m, away from the field) and up, so the whole 40 cm card fits the frame's width */
+export const PORTRAIT_EYE = { back: 0.07, up: 0.03 };
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
-export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.0045 };
+export const TALK_POSE = { lap: 0.25, look: 0.68, aperture: 0.0045, lookP: 0.9, fovP: 62 };
 /** sub-frames per frame in your seat (F1, F3): the far stand is deep out of focus there, and 8 lens samples break
  *  its lines into separate copies; these shots are cheap, so they take more */
 export const SEAT_SAMPLES = 16;
+/** your lap under the card (seat metres: +z to the field, +y up, x across): thighs from the hip to the knee and
+ *  shins down from the knee, in dark denim; the 9:16 reading shots look down past the card onto them */
+export const LAP = {
+  hipX: 0.1, hip: [0.08, -0.06] as [number, number], knee: [0.095, 0.4] as [number, number], thighR: 0.07,
+  foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#2C3A52',
+};
 /** the slip turns over on its hinge from the section's start (s) */
 export const TURN = { lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
@@ -77,7 +88,7 @@ export const GRADE = {
   quiet: { exposure: 1.0, bloom: 0.42, halation: 0.28, saturation: 1.0, contrast: 1.06, vignette: 0.48 },
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
 };
-const KICK = { hit: 0.06, stomp: 0.002, stompTau: 0.12, tau: 0.2 };
+const KICK = { hit: 0.06, tau: 0.2 };
 /** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
  *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
 export const FULL_CAM = {
@@ -94,20 +105,55 @@ let W: EWorld;
 let SC: SeatCard;
 let PEOPLE: { p: SdPerson; n: (typeof NEIGHBOURS)[number] }[] = [];
 let MARCHERS: SdCrowd;
+let LAP_GROUP: THREE.Group;
+
+/** your legs in the seat (seat frame), under the card in your lap */
+function buildLap(env?: THREE.Texture) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: LAP.denim, roughness: 0.92 });
+  if (env) {
+    mat.envMap = env;
+    mat.envMapIntensity = 0.03;
+  }
+  const limb = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+    const len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 16), mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    g.add(m);
+  };
+  for (const sx of [-1, 1]) {
+    const hip = new THREE.Vector3(sx * LAP.hipX, LAP.hip[0], LAP.hip[1]);
+    const knee = new THREE.Vector3(sx * (LAP.hipX + 0.01), LAP.knee[0], LAP.knee[1]);
+    const foot = new THREE.Vector3(sx * (LAP.hipX + 0.02), LAP.foot[0], LAP.foot[1]);
+    limb(hip, knee, LAP.thighR);
+    limb(knee, foot, LAP.shinR);
+  }
+  return g;
+}
 
 type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus: number; near: number };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** your eye in the seat (9:16: leaned back a touch, PORTRAIT_EYE) */
+function seatEye(P: boolean) {
+  const eye = SC.eye();
+  if (!P) return eye;
+  const f = seatFrame(seatIndex(YOU.sec, YOU.row, YOU.seat));
+  return eye.addScaledVector(f.facing, -PORTRAIT_EYE.back).add(V(0, PORTRAIT_EYE.up, 0));
+}
 
 function camera(id: OutroShot, t: number, P: boolean): Cam {
   const t0 = outroShotStart(T, id);
   switch (id) {
     case 'card': {
       // your eye, looking down into your lap at the slip, the bowl beyond it out of focus at the top of the frame;
-      // a slow breath of a push
-      const eye = SC.eye();
-      const slip = SC.cardPoint(0, CARD_CAM.slipY, 0);
+      // a slow breath of a push. 9:16: the eye leans back a touch and the lens widens so the whole card fits the
+      // width with a margin, the slip's asks in the middle third
+      const eye = seatEye(P);
+      const slip = SC.cardPoint(0, SLIP_Y, 0);
       const e = smooth(seg(t, t0, T.march));
-      const p = eye.clone().lerp(slip, 0.08 * e);
+      const p = eye.clone().lerp(slip, CARD_CAM.push * e);
       const tg = slip.clone().add(V(0, CARD_CAM.lookUp[P ? 1 : 0], 0));
       return { p, tg, fov: P ? CARD_CAM.fov[1] : CARD_CAM.fov[0], ap: CARD_CAM.aperture, focus: p.distanceTo(slip), near: 0.03 };
     }
@@ -120,14 +166,15 @@ function camera(id: OutroShot, t: number, P: boolean): Cam {
       return { p, tg, fov: P ? 40 : 26, ap: 0.004, focus: p.distanceTo(tg), near: 0.5 };
     }
     case 'talk': {
-      // your eye again: the slip sharp at the foot of the frame (its last line underlined on "Talk"); beyond it, soft,
-      // the rows in front turning to each other and talking (their faces never sharp). The aim stays put (a moving
-      // aim smears the pitch's lines under the shutter)
-      const eye = SC.eye();
-      const c = SC.cardPoint(0, CARD_CAM.slipY, 0);
+      // your eye again: the slip sharp in the lower half (its last line underlined on "Talk"); beyond it, soft, the
+      // rows in front turning to each other and talking (their faces never sharp). The aim stays put (a moving aim
+      // smears the pitch's lines under the shutter)
+      const eye = seatEye(P);
+      const c = SC.cardPoint(0, SLIP_Y, 0);
       const f = seatFrame(seatIndex(YOU.sec, YOU.row - 1, YOU.seat));
-      const tg = f.eye.clone().addScaledVector(f.facing, 1.5).setY(f.eye.y - 0.25).lerp(c, TALK_POSE.look);
-      return { p: eye.clone().add(V(0, 0.05, 0)), tg, fov: P ? 62 : 50, ap: TALK_POSE.aperture, focus: eye.distanceTo(c), near: 0.03 };
+      const tg = f.eye.clone().addScaledVector(f.facing, 1.5).setY(f.eye.y - 0.25).lerp(c, P ? TALK_POSE.lookP : TALK_POSE.look);
+      const p = P ? eye : eye.clone().add(V(0, 0.05, 0));
+      return { p, tg, fov: P ? TALK_POSE.fovP : 50, ap: TALK_POSE.aperture, focus: p.distanceTo(c), near: 0.03 };
     }
     case 'fulltime': {
       // from the field's north end, looking up at the scoreboard over the north stand's top rows: the face and the
@@ -190,7 +237,12 @@ const section: CinemaSection = {
     SC = new SeatCard({ id: 'shut/outro/seatcard', env: cin.envMap, words: C_SEATCARD, front: SD.cardSea });
     await SC.ready();
     ctx.group.add(SC.group);
-    SC.place(seatFrame(seatIndex(YOU.sec, YOU.row, YOU.seat)));
+    const you = seatFrame(seatIndex(YOU.sec, YOU.row, YOU.seat));
+    SC.place(you);
+    LAP_GROUP = buildLap(cin.envMap);
+    LAP_GROUP.position.copy(you.pos);
+    LAP_GROUP.quaternion.copy(you.quat);
+    ctx.group.add(LAP_GROUP);
     // the row in front
     PEOPLE = [];
     for (const n of NEIGHBOURS) {
@@ -220,12 +272,10 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const P = cin.portrait;
     const id = outroShot(T, ft);
-    // the great hit kicks the camera; the stomp-clap a bar under the spoken asks dips your view a couple of mm
+    // the great hit kicks the camera (the reading shots stay dead still: the slip must read crisp on every frame)
     const k = KICK.hit * hit(t, T.hit, KICK.tau);
-    let dip = 0;
-    if (id === 'card' || id === 'talk') for (const d of T.downbeats) if (d > T.outroStart - 0.05 && d < T.silence) dip += KICK.stomp * hit(t, d, KICK.stompTau);
-    // the slip: turned over at the start, each ask underlined over its spoken line. The camera aims at the card held
-    // still (life 0, this shot's pose), never at the live, trembling card: pose it so first, aim, then pose it live
+    // the slip: turned over at the start, each ask underlined over its spoken line, held dead still (life 0). Pose it
+    // before aiming: the camera aims at this frame's card, never the last one's
     const lines = [
       [T.call, T.o1End],
       [T.vote, T.o2End],
@@ -235,18 +285,19 @@ const section: CinemaSection = {
     const pose = {
       hands: 1,
       pick: 1,
-      lap: id === 'talk' ? TALK_POSE.lap : 1,
+      lap: id === 'talk' && !P ? TALK_POSE.lap : 1,
+      // held dead still while it's read (no breath or tremble against the lens)
+      life: 0,
       turn: smooth(seg(t, T.outroStart + TURN.lead, T.outroStart + TURN.lead + TURN.dur)),
       underline: lines.map(([a, b]) => seg(t, a + UNDERLINE.lead, b)),
     };
-    SC.update(t, { ...pose, life: 0 });
-    const c = camera(id, t, P);
     SC.update(t, pose);
+    const c = camera(id, t, P);
     const pos = c.p.clone().add(shake(t, k, 3));
-    pos.y -= dip;
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
 
     SC.group.visible = id === 'card' || id === 'talk';
+    LAP_GROUP.visible = SC.group.visible;
 
     // the row in front: cards in laps; on "Talk" they turn to each other and talk
     const talk = smooth(seg(t, T.talk, T.talk + 0.6));
