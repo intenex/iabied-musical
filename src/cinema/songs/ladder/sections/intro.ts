@@ -78,7 +78,7 @@ const DOLLAR_STEP = 0.11;
 /** S4: the SMARTER AI tags light one after another upward from "smarter" (s apart) */
 const TAG_STEP = 0.08;
 /** S5: the crane from the ladder up to the DANGER plate arrives by "blows" (it starts at "And") */
-const CRANE = { dist: 4.6, pdist: 6.6, push: 0.45, fov: 38, pfov: 52 };
+const CRANE = { dist: 5.2, pdist: 6.6, push: 0.45, fov: 38, pfov: 52, drop: 0.62, pdrop: 0.15 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
 /** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
@@ -164,7 +164,8 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const rise = easeInOutCubic(seg(t, T.and4, T.blows));
     const push = smooth(seg(t, T.blows, T.first));
     const startY = W(lad.group, 0, RUNGS.y1 + 0.4, 0).y;
-    const endY = pc.y - (P ? 0.15 : 0.32);
+    // ends level with the rider plate, the DANGER plate above it: both clear of the low lyric
+    const endY = pc.y - (P ? CRANE.pdrop : CRANE.drop);
     const y = startY + (endY - startY) * rise;
     const lx = W(lad.group, 0, 0, 0).x;
     const drift = easeInOutCubic(seg(t, T.and4 + 0.35, T.blows));
