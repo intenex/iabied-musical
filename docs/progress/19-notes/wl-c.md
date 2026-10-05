@@ -17,14 +17,17 @@ Resume: read `docs/progress/19-where-theres-life-briefs.md` › Every builder + 
 - 98e12a75 round 2 (other panels in the wide shots via c-hanging.ts, framings, holes so no fill lies under another); d5ff76f4 the one thread as wl-a's backThread + backlit reveal; 1cf6aa53 round 3 framings; 8eda5e6c EDIT.md › C; 2c36b3c7 Panel 3 reworked (madder frame round a bare-linen room, officers under their own scrolls, sail aft, holes clipped to their fills).
 - qa-fit 121.5–190.9 passes in both aspects (2026-10-05 ≈11:00).
 
-## State (2026-10-05 ≈11:15)
-- All three sections render on the real kit; review frames: `<scratch>/wl-c/r3l` (16:9) and `r3p` (9:16), newer checks in `k14`–`k18`.
-- Waiting on wl-a: gilt that reads gold out of direct sun (asked; THEY WERE NOT ALONE reads pale on the backlit front), gilt text `width`.
+## State (2026-10-05 ≈12:00): first full pass done, reported to the director
+- All three sections render on the kit in both aspects; qa-fit 121.5–190.9 OK in both (re-run after the last changes).
+- Final review frames at the brief's times: `<scratch>/wl-c/final-l` (16:9) and `final-p` (9:16), with sheets.
+- Later commits: needleFollow (a needle at the working edge of whatever is being stitched), angled close shots, hallWarm + hall.lod (blank first frames fixed), labelGrade on the label shots, stand-ins deleted.
+- Self-scores (both aspects): v3 Form 4 · Light 3.5 · Depth 3.5 · Camera 4 · Type 4 · Sync 4 · Idea 4.5 · Lyrics 4 · Clarity 4.5 · Style 4; alone 4 · 3.5 · 3.5 · 4 · 4 · 4 · 4.5 · 4 · 4.5 · 4 (the gold reveal 3.5 until wl-a's gilt lands); ch2 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4.
 
-## Next
-1. alone 'round' (141.3–143.2): the swing round the screen's free end is messy (passes close to the beam): widen the arc, keep the cloth's edge in frame, short shutter.
-2. ch2: check the needle at the working edge reads (poseNeedle); 9:16 hall shot; the label's context.
-3. Rubric pass per section and aspect; final review frames at the brief's times in `<scratch>/wl-c/final-l` and `final-p`.
+## Next (if resumed or on the director's notes)
+1. Check THEY WERE NOT ALONE once wl-a's gilt change is committed (gold out of direct sun, `width` as stroke width: `GOLD_W` in alone-panel).
+2. v3's pull back end (`HALL_END`): richer once the hall's light settles; consider a lower, longer lens on the hanging.
+3. alone 'round' (141.3–143.2): a wider, calmer arc round the screen's free end.
+4. ch2 hall (`HALL_WIDE` b): the crane ends wide with the procession small; hold lower if the director wants the walkers read.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
