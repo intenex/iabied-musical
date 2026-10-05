@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { seg, smooth, easeInOutCubic } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
-import { Hall, initDawn, hallGrade, dawn } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-hall.ts';
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { EndCard } from './e-card.ts';
@@ -73,6 +73,7 @@ const section: CinemaSection = {
     card.place(frame);
     ctx.group.add(card.group);
     ST.set(ctx, { T, frame, hall, card });
+    await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx);
@@ -133,6 +134,9 @@ const section: CinemaSection = {
       }
     }
     cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
+    // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
+    frame.work.autoDetail(cin.camera.position);
+    hall.lod(cin.camera.position);
     hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1 });
     cin.grade.contrast = Math.max(cin.grade.contrast, 1.08);
   },

@@ -278,7 +278,7 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
       }`,
     fragmentShader: /* glsl */ `
       ${HALL_GLSL}
-      uniform float uBloom; uniform vec3 uShape;
+      uniform float uBloom; uniform vec3 uShape; uniform mat4 uClothM;
       varying vec3 vW; varying vec2 vQ; varying vec3 vNw;
       void main(){
         vec3 D = normalize(vW - cameraPosition);
@@ -292,16 +292,22 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
         // the weave scatters it: a little grain in the bloom
         vec2 g = abs(fract(vQ * 2000.0) - 0.5);
         float weave = 0.85 + 0.3 * (1.0 - 2.0 * min(g.x, g.y));
-        // the window's bars soften over the halo (the mask averaged over a few cm)
+        // the sun's visibility is one value for the whole bloom: where the eye's line to the sun crosses the cloth
+        // (so the window's bars never cut the disc into a pane; the light patch through the cloth is the linen's own)
+        vec3 cn = normalize(mat3(uClothM) * vec3(0.0, 0.0, 1.0));
+        vec3 co = (uClothM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float dn = dot(uSunDir, cn);
+        float tt = abs(dn) > 1e-4 ? dot(co - cameraPosition, cn) / dn : 0.0;
+        vec3 ps = cameraPosition + uSunDir * max(tt, 0.0);
+        float m = 0.0;
         vec3 tu = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
         vec3 tv = normalize(cross(tu, uSunDir));
-        float m = 0.0;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 5; i++) {
           float a = float(i) * 2.39996;
-          float r = sqrt((float(i) + 0.5) / 7.0) * 0.05;
-          m += sunMask(vW + uSunDir * 0.02 + (tu * cos(a) + tv * sin(a)) * r);
+          float r = sqrt((float(i) + 0.5) / 5.0) * 0.03;
+          m += sunMask(ps + uSunDir * 0.02 + (tu * cos(a) + tv * sin(a)) * r);
         }
-        m /= 7.0;
+        m /= 5.0;
         vec3 L = uSunCol * m * behind * uBloom;
         vec3 col = L * (core * 2.6 * weave + halo * 0.55 + wide * 0.1) * vec3(1.0, 0.88, 0.68);
         gl_FragColor = vec4(col, 1.0);

@@ -5,7 +5,7 @@ import { LIFE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { Hall, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
 import { WlLabel } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 
@@ -84,6 +84,7 @@ const section: CinemaSection = {
     label.set(frame.labelPlace());
     ctx.group.add(label.group);
     ST.set(ctx, { T, frame, hall, label });
+    await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx);
@@ -189,6 +190,9 @@ const section: CinemaSection = {
       }
     }
     cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
+    // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
+    frame.work.autoDetail(cin.camera.position);
+    hall.lod(cin.camera.position);
     hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : 1 });
   },
   lyrics: (ctx, t) => {

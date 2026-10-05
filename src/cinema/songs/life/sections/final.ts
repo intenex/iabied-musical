@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
 import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
-import { Hall, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildHanging, type Hanging } from './e-hanging.ts';
 
@@ -59,8 +59,10 @@ export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [nu
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.95] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
-export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.78, thesis: 0.9, win: 0.9, borders: 0.9, ink: 0.9 };
-export const GRADE = { contrast: 1.08 };
+export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.7, thesis: 0.88, win: 0.9, borders: 0.9, ink: 0.9 };
+export const GRADE = { contrast: 1.13, saturation: 1.1 };
+/** the sun's bloom in the grade on "Rise" (hallGrade's bloom option): the gold and the sun through the cloth flare */
+export const RISE_BLOOM = 3.5;
 
 interface St {
   T: ETimes;
@@ -141,6 +143,7 @@ const section: CinemaSection = {
       holesAt = [(b.x0 + b.x1) / 2 - PANELS.p2.x0, (b.y0 + b.y1) / 2];
     }
     ST.set(ctx, { T, frame, hall, H, holesAt });
+    await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx);
@@ -272,8 +275,12 @@ const section: CinemaSection = {
     if (sh > 0) f.pos.add(new THREE.Vector3(Math.sin(t * 37) * sh, Math.cos(t * 29) * sh, 0));
     void FRAMINGS;
     cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot] ?? 1 });
+    // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
+    frame.work.autoDetail(cin.camera.position);
+    hall.lod(cin.camera.position);
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot] ?? 1, bloom: shot === 'rise' ? RISE_BLOOM : 1 });
     cin.grade.contrast = Math.max(cin.grade.contrast, GRADE.contrast);
+    cin.grade.saturation = Math.max(cin.grade.saturation, GRADE.saturation);
   },
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
