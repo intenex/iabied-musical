@@ -47,11 +47,16 @@ Film seconds per builder (on screen): sd-a 40.2 (+ the stadium and the seals), s
 
 ## Next step
 
-**Release r1 is rendering.** When `out/render-shut.log` says SHUT-RENDERED:
-1. Check the chunk joins in both finals by frame difference.
-2. Run `bash out/pkg-shut-land.sh` and `bash out/pkg-shut-port.sh`.
-3. Deploy with `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`.
-4. Add the catalog entry: No. 18, `video: 'shut-3d'`, `minutes: 3.3`, and the `film` block (as No. 17's).
-5. Deploy Vercel from a clean worktree.
-6. Verify it plays live, send the phone cuts, and mark it released.
-If the render dies, restart the 5184 preview from out/wt18 and rerun the script.
+**Release r1 in progress (2026-10-05 ≈11:55).**
+- 16:9 is rendered and joined (195.9 s). Its packaging is done: phone cuts 23.5 MB and 16.9 MB were sent to the user, and `public/films/shut-it-down-720p.mp4` is written.
+- 9:16 is rendering (`out/render-shut.log`). A background chain runs `bash out/pkg-shut-port.sh` automatically once it finishes (log `out/pkg-shut-port.log`). It makes the 9:16 phone cuts, the HLS for both aspects into `out/films-site/shut-it-down/r1`, and the 720x1280 fallback.
+
+**Remaining** (the resume session does these):
+1. Check `out/pkg-shut-port.log` ends PORT-PACKAGED. If it doesn't, rerun the render script (restart the 5184 preview from out/wt18 first), then the pkg script.
+2. Check every HLS variant has files.
+3. Send the 9:16 phone cuts (`out/shut-3d_final_1080x1920_540p.mp4` and `_highlight.mp4`) with SendUserFile.
+4. Run `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force), then check the playlists return 200.
+5. Catalog: No. 18 entry in `src/content/catalog.ts` gets `minutes: 3.3`, `video: 'shut-3d'`, and a `film` block with the r1 m3u8 URLs, the fallbacks `/films/shut-it-down-720p.mp4` and `-720x1280.mp4`, and `score: 'shut-3d'`. Commit by path.
+6. Deploy Vercel from a clean worktree at HEAD: `git worktree add --detach out/wtsite HEAD`, symlink node_modules, copy `public/films/*.mp4` and `.vercel/project.json`, then `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes` with the default PATH, retrying once on failure.
+7. Verify: the bundle contains `shut-it-down/r1`, and the film plays at `#/song/shut-it-down/show`.
+8. Mark it released here, in PIPELINE.md and in the 13-handoff row.
