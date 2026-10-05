@@ -1,20 +1,45 @@
-import { AISLES, BOWL, bowlPoint, type View } from '../../../heroes/sd-stadium.ts';
+import * as THREE from 'three';
+import { AISLES, bowlPoint, type View } from '../../../heroes/sd-stadium.ts';
 
 /**
  * A's camera helpers (intro + v1).
- *   aisleView(u, v, fov)   9:16's money shot: from an aisle of the opposite stand at a crouching camera's height,
- *                          so the rows in front fill the foot of the tall frame (heads, raised cards' stencilled
- *                          backs, out of focus) and the picture reads across the field above them. It stands a
- *                          little lower than the platform the pictures are drawn for (cardsEye), close enough that
- *                          they still read straight.
+ *
+ *   STAND_U.far / .near [portrait]   the u span of the far (east) and near (west) stands that a picture with words
+ *                                    covers, per aspect: 9:16 sees a narrower slice from across the field, so its
+ *                                    pictures are re-flowed into that slice (the director's rule: a word on the
+ *                                    stands is whole in frame while it's meant to be read)
+ *   aisleView(u, v, fov)            9:16's money shot: from an aisle of the opposite stand at a crouching camera's
+ *                                    height, the rows in front out of focus at the foot of the tall frame
+ *   framed(pos, span, aspect, o)    a view from `pos` that holds the whole span of stand [u0, u1] × [v0, v1] in frame
+ *                                    (with a margin), the picture sitting under the lyric's band at the top; `push`
+ *                                    (0..1) eases from a little wider to the exact fit, so a push never cuts a word
  */
 
 /** where the portrait camera stands: v up the opposite stand, its height above the seat pans */
-export const AISLE_EYE = { v: 0.52, lift: 0.95, aperture: 0.05, aimDrop: 0.22 };
+export const AISLE_EYE = { v: 0.52, lift: 0.95, aperture: 0.05 };
+
+/** the stands' spans for pictures with words, per aspect (u ranges) */
+export const STAND_U = {
+  far: [0.165, 0.335] as [number, number],
+  farP: [0.19, 0.31] as [number, number],
+  near: [0.665, 0.835] as [number, number],
+  nearP: [0.69, 0.81] as [number, number],
+};
+export const farSpan = (portrait: boolean) => (portrait ? STAND_U.farP : STAND_U.far);
+export const nearSpan = (portrait: boolean) => (portrait ? STAND_U.nearP : STAND_U.near);
+
+/** the framing's margins: the share of the frame's half-width the span may fill, and where the span's top may
+ *  reach (fraction of the half-height above the centre; the lyric sits above it) */
+export const FRAME = { side: 0.94, top: 0.5, ptop: 0.42, bottom: 0.94, widen: 1.07 };
 
 export function aisleView(u: number, vAim: number, fov: number): View & { aperture: number } {
+  const pos = aislePos(u);
+  const target = bowlPoint(u, Math.max(0.05, vAim - 0.22), 0.8);
+  return { pos, target, fov, focus: pos.distanceTo(target), near: 0.08, aperture: AISLE_EYE.aperture };
+}
+/** the portrait camera's position: the aisle of band 1 across from u */
+export function aislePos(u: number) {
   const uo = (((u + 0.5) % 1) + 1) % 1;
-  // the aisle of band 1 nearest the opposite point
   let best = AISLES[0];
   let bd = 1e9;
   for (const a of AISLES) {
@@ -25,9 +50,60 @@ export function aisleView(u: number, vAim: number, fov: number): View & { apertu
       best = a;
     }
   }
-  const pos = bowlPoint(best.u, AISLE_EYE.v, AISLE_EYE.lift);
-  // aimed low on the far stand so the rows in front of the lens fill the foot of the frame
-  const target = bowlPoint(u, Math.max(0.05, vAim - AISLE_EYE.aimDrop), 0.8);
-  void BOWL;
-  return { pos, target, fov, focus: pos.distanceTo(target), near: 0.08, aperture: AISLE_EYE.aperture };
+  return bowlPoint(best.u, AISLE_EYE.v, AISLE_EYE.lift);
+}
+
+/** the region's boundary at held-card height */
+function spanPoints(u0: number, u1: number, v0: number, v1: number): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  const N = 12;
+  for (let i = 0; i <= N; i++) {
+    const u = u0 + ((u1 - u0) * i) / N;
+    out.push(bowlPoint(u, v0, 0.5), bowlPoint(u, v1, 1.1));
+  }
+  for (let j = 1; j < 6; j++) {
+    const v = v0 + ((v1 - v0) * j) / 6;
+    out.push(bowlPoint(u0, v, 0.8), bowlPoint(u1, v, 0.8));
+  }
+  return out;
+}
+
+export function framed(
+  pos: THREE.Vector3,
+  span: [number, number],
+  aspect: number,
+  o: { v0?: number; v1?: number; push?: number; top?: number; aperture?: number; near?: number } = {},
+): View & { aperture: number } {
+  const pts = spanPoints(span[0], span[1], o.v0 ?? 0, o.v1 ?? 1);
+  const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+  const f = c.clone().sub(pos).normalize();
+  const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(r, f);
+  let x0 = 1e9,
+    x1 = -1e9,
+    y0 = 1e9,
+    y1 = -1e9;
+  const d = new THREE.Vector3();
+  for (const p of pts) {
+    d.copy(p).sub(pos);
+    const z = d.dot(f);
+    x0 = Math.min(x0, d.dot(r) / z);
+    x1 = Math.max(x1, d.dot(r) / z);
+    y0 = Math.min(y0, d.dot(up) / z);
+    y1 = Math.max(y1, d.dot(up) / z);
+  }
+  const top = o.top ?? (aspect < 1 ? FRAME.ptop : FRAME.top);
+  // the half-height (tangent units) that holds the span: its width at the side margin, its height between the
+  // bottom margin and the lyric's band
+  const tanW = (x1 - x0) / 2 / FRAME.side / aspect;
+  const tanH = (y1 - y0) / (top + FRAME.bottom);
+  const tanV = Math.max(tanW, tanH) * (1 + (FRAME.widen - 1) * (1 - (o.push ?? 1)));
+  // centre: the span centred across, its top at `top` of the half-height (the lyric's band above it)
+  const cx = (x0 + x1) / 2;
+  const cy = y1 - top * tanV;
+  const dir = f.clone().addScaledVector(r, cx).addScaledVector(up, cy).normalize();
+  const dist = c.distanceTo(pos);
+  const target = pos.clone().addScaledVector(dir, dist);
+  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanV));
+  return { pos: pos.clone(), target, fov, focus: dist, near: o.near ?? 0.2, aperture: o.aperture ?? 0 };
 }

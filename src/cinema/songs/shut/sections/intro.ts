@@ -8,7 +8,7 @@ import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type 
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { aisleView } from './a-cams.ts';
+import { aislePos, framed, farSpan } from './a-cams.ts';
 import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
 
 /**
@@ -36,8 +36,6 @@ import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** the far stand: the race and the chant (u range), read straight from the opposite stand's camera platform */
-const FAR_U: [number, number] = [0.165, 0.335];
 /** the pylons in the order they clank on (SW beside the rising camera, then NW, NE, SE), and the gap between a
  *  head's four banks (s) */
 const PYLON_ORDER = [2, 3, 0, 1];
@@ -61,13 +59,12 @@ const RISE = {
 };
 /** S1's exposure lift in the dark before the first bank (the bowl reads by the city's glow) */
 const DARK_EXPOSURE = 2.2;
-/** S2: the money shot's push (fov from → to), its portrait fov, the aim (v up the far stand: high enough to leave
- *  the night sky above the rim for the spoken line) */
-const S2 = { fov0: 25, fov1: 23, pfov0: 52, pfov1: 48, v: 0.7 };
+/** S2 and S4: the money shot frames the whole picture (a-cams › framed, FRAME) from the opposite stand's camera
+ *  platform (S4 from lower down: band 0's v and the camera's lift), pushing in to the exact fit */
 /** S3: the board's push (fov from → to), both aspects */
 const S3 = { fov0: 31, fov1: 27.5, pfov0: 31, pfov1: 28 };
 /** S4: the far stand from lower down (band 0 of the west stand), slow push */
-const S4 = { fromV: 0.18, lift: 1.9, fov0: 23, fov1: 21.5, pfov0: 50, pfov1: 47 };
+const S4 = { fromV: 0.18, lift: 1.9 };
 /** S4 holds this long after "down!" before the cut inside the stand */
 const S4_HOLD = 0.62;
 /** S5: inside the far stand: the section (band 1 at this u), the camera on its front wall walk, the look up */
@@ -87,30 +84,50 @@ const DOWN_DUR = 1.25;
 let st: Stadium;
 let cards: CardSection;
 let board: Scoreboard;
-let FAR: Region;
-let lay: Layout;
 let T: IntroTimes;
-const raceCache = new Map<string, Picture>();
-let chant: Picture;
-let LAYERS: Layer[] = [];
 
-const inFar = (i: number) => {
-  const u = SEATS.u[i];
-  return u >= FAR_U[0] && u <= FAR_U[1];
-};
-
-function racePicture(t: number): Picture {
-  let k = 0;
-  for (const b of T.raceBeats) if (t >= b) k++;
-  const visors = t >= T.ai;
-  const banner = t >= T.smarter;
-  const key = `${k}|${visors}|${banner}`;
-  let p = raceCache.get(key);
-  if (!p) {
-    p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: A_INTRO.finish }));
-    raceCache.set(key, p);
-  }
-  return p;
+/** the stunt program per aspect (9:16's pictures are re-flowed into the narrower slice it sees): built on first use */
+interface Stunt {
+  FAR: Region;
+  span: [number, number];
+  lay: Layout;
+  race: Map<string, Picture>;
+  chant: Picture;
+  layers: Layer[];
+}
+const stunts = new Map<boolean, Stunt>();
+function stunt(portrait: boolean): Stunt {
+  let S = stunts.get(portrait);
+  if (S) return S;
+  const span = farSpan(portrait);
+  const FAR: Region = { u0: span[0], u1: span[1], from: cardsEye(0.25), name: `intro-far-${portrait ? 'p' : 'l'}` };
+  const lay = layoutOf(cards, FAR);
+  const chant = cards.picture(FAR, (p) => chantBands(p, lay, A_INTRO.chant, 'intro/chant'));
+  const raceCache = new Map<string, Picture>();
+  const racePicture = (t: number): Picture => {
+    let k = 0;
+    for (const b of T.raceBeats) if (t >= b) k++;
+    const visors = t >= T.ai;
+    const banner = t >= T.smarter;
+    const key = `${k}|${visors}|${banner}`;
+    let p = raceCache.get(key);
+    if (!p) raceCache.set(key, (p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: A_INTRO.finish }))));
+    return p;
+  };
+  const inFar = (i: number) => SEATS.u[i] >= span[0] && SEATS.u[i] <= span[1];
+  const layers: Layer[] = [
+    // S2: the race flips in from the left, then advances a frame per beat
+    { t0: T.the, region: FAR, picture: racePicture, flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
+    // S4: "Shut": red from the centre out, SHUT IT / DOWN! by "down!"
+    { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
+    // S6: the rest of the bowl answers, round from the far side both ways
+    { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
+    // the silence: the cards come down, a few late
+    { t0: T.hush, ink: DOWN, flip: { kind: 'ripple', at: [0.5, 0.5], dur: DOWN_DUR } },
+  ];
+  S = { FAR, span, lay, race: raceCache, chant, layers };
+  stunts.set(portrait, S);
+  return S;
 }
 
 /** the floodlight banks: off until their pylon's stomp, then each head's four banks a beat apart */
@@ -136,9 +153,6 @@ const section: CinemaSection = {
     T = introTimes(ctx);
     st = await Stadium.get(ctx.cin);
     cards = CardSection.shared(ctx.cin);
-    FAR = { u0: FAR_U[0], u1: FAR_U[1], from: cardsEye(0.25), name: 'a-intro-far' };
-    lay = layoutOf(cards, FAR);
-    chant = cards.picture(FAR, (p) => chantBands(p, lay, A_INTRO.chant, 'intro/chant'));
     // the scoreboard's fixture, word by word as it's spoken
     board = new Scoreboard({ id: 'shut/intro', env: ctx.cin.envMap });
     await board.ready();
@@ -146,17 +160,7 @@ const section: CinemaSection = {
     board.drop('head', A_INTRO.fixture.head, T.the + 0.1);
     board.drop('line1', A_INTRO.fixture.race, T.alive - 0.12, { stagger: 0.41 });
     board.drop('line2', A_INTRO.fixture.versus, T.alive + 0.3, { stagger: 0.16 });
-    // the stunt program (built once: the shared card section recomputes when this array changes)
-    LAYERS = [
-        // S2: the race flips in from the left, then advances a frame per beat
-        { t0: T.the, region: FAR, picture: (tt) => racePicture(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
-        // S4: "Shut": red from the centre out, SHUT IT DOWN! by "down!"
-        { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
-        // S6: the rest of the bowl answers, round from the far side both ways
-        { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
-        // the silence: the cards come down, a few late
-        { t0: T.hush, ink: DOWN, flip: { kind: 'ripple', at: [0.5, 0.5], dur: DOWN_DUR } },
-      ];
+    stunt(ctx.cin.portrait);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -186,13 +190,9 @@ const section: CinemaSection = {
       bloom = 0.16;
     } else if (shot === 2) {
       const k = easeInOutCubic(seg(t, T.the, T.than));
-      if (portrait) {
-        const v = aisleView(0.25, S2.v, lerp(S2.pfov0, S2.pfov1, k));
-        cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
-      } else {
-        const v = VIEWS.opposite({ u: 0.25, v: S2.v, portrait, fov: lerp(S2.fov0, S2.fov1, k) });
-        cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
-      }
+      const pos = portrait ? aislePos(0.25) : VIEWS.opposite({ u: 0.25 }).pos;
+      const v = framed(pos, farSpan(portrait), cin.aspect, { push: k, aperture: portrait ? 0.05 : 0 });
+      cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 3) {
       const k = easeInOutCubic(seg(t, T.than, T.roar));
       const v = board.view('face', portrait, portrait ? lerp(S3.pfov0, S3.pfov1, k) : lerp(S3.fov0, S3.fov1, k));
@@ -200,7 +200,8 @@ const section: CinemaSection = {
       exposure = 0.9;
     } else if (shot === 4) {
       const k = easeInOutCubic(seg(t, T.roar, T.down1 + S4_HOLD));
-      const v = portrait ? aisleView(0.25, 0.55, lerp(S4.pfov0, S4.pfov1, k)) : { ...VIEWS.opposite({ u: 0.25, v: 0.46, portrait, from: { v: S4.fromV, lift: S4.lift }, fov: lerp(S4.fov0, S4.fov1, k) }), aperture: 0 };
+      const from = portrait ? aislePos(0.25) : VIEWS.opposite({ u: 0.25, from: { v: S4.fromV, lift: S4.lift } }).pos;
+      const v = framed(from, farSpan(portrait), cin.aspect, { push: k, aperture: portrait ? 0.05 : 0 });
       const pos = v.pos.clone().add(shake(t, 0.12 * hit(t, T.down1, 0.3), 5));
       cin.shot(pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 5) {
@@ -233,7 +234,7 @@ const section: CinemaSection = {
 
     st.pose(cin, t, { banks: banks(t), near: shot === 5 ? 0.05 : 0.2 });
 
-    cards.update(cin, sub, { base: DOWN, layers: LAYERS });
+    cards.update(cin, sub, { base: DOWN, layers: stunt(portrait).layers });
 
     board.update(t, { floods: shot === 1 ? smooth(seg(t, T.stomps[2], T.stomps[2] + 0.5)) : 1, windows: [0, 0] });
 

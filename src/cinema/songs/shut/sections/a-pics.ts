@@ -1,4 +1,5 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
+import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
 /**
@@ -27,6 +28,9 @@ export interface Layout {
   H: number;
   /** each band's apparent y range [top, bottom] in the picture (band 0 = the lower tier's front … 2 = the balcony) */
   band: [number, number][];
+  /** each band's x range in cells where every one of its rows has seats (the bowl curves away, so the balcony's span
+   *  in the picture is narrower than the front's): words in a band stay inside it */
+  bx: [number, number][];
 }
 
 /** where the bands fall in a region's picture (apparent units) */
@@ -49,7 +53,27 @@ export function layoutOf(cards: CardSection, R: Region): Layout {
     r[0] -= half;
     r[1] += half;
   }
-  return { w: m.w, h: m.h, aspect: m.aspect, H: m.h * m.aspect, band };
+  // per row: the x extent of its seats; per band: the intersection of its rows' extents
+  const rows = new Map<number, [number, number, number]>();
+  for (let k = 0; k < m.idx.length; k++) {
+    const row = Math.round(m.py[k] * m.h);
+    const x = m.px[k] * m.w;
+    const r = rows.get(row) ?? [1e9, -1e9, SEATS.band[m.idx[k]]];
+    r[0] = Math.min(r[0], x);
+    r[1] = Math.max(r[1], x);
+    rows.set(row, r);
+  }
+  const bx: [number, number][] = [
+    [-1e9, 1e9],
+    [-1e9, 1e9],
+    [-1e9, 1e9],
+  ];
+  for (const [a, b, bnd] of rows.values()) {
+    bx[bnd][0] = Math.max(bx[bnd][0], a);
+    bx[bnd][1] = Math.min(bx[bnd][1], b + 1);
+  }
+  for (const r of bx) if (r[0] < -1e8) r.splice(0, 2, 0, m.w);
+  return { w: m.w, h: m.h, aspect: m.aspect, H: m.h * m.aspect, band, bx };
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -76,13 +100,16 @@ export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: I
   const inset = o.inset ?? 1;
   const y0 = L.band[b][0] / L.aspect + inset;
   const y1 = L.band[b][1] / L.aspect - inset;
-  const x0 = o.x0 ?? 2;
-  const x1 = o.x1 ?? p.w - 2;
+  // inside the band's own span (the balcony is narrower in the picture than the front)
+  const x0 = Math.max(o.x0 ?? 0, L.bx[b][0]) + 2;
+  const x1 = Math.min(o.x1 ?? p.w, L.bx[b][1]) - 2;
   p.text(text, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, { id, maxLines: o.lines ?? 1 });
 }
 
 /** a banner's words in two lines across the balcony band (each line half the band: the letters stay big enough) */
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
+  x0 = Math.max(x0, L.bx[2][0] + 2);
+  x1 = Math.min(x1, L.bx[2][1] - 2);
   const w = text.split(' ');
   const half = Math.ceil(w.length / 2);
   const lines = [w.slice(0, half).join(' '), w.slice(half).join(' ')];
@@ -196,8 +223,9 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
     });
   // the finish banner in the balcony band: chip blue (where the race is going: a mind smarter than every human)
   if (o.banner) {
-    ap(p, INK.chip, (c) => c.fillRect(W * 0.06, L.band[2][0] + 0.6 * L.aspect, W * 0.88, bandH(L, 2) - 1.2 * L.aspect));
-    bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', W * 0.1, W * 0.9);
+    const [b0, b1] = L.bx[2];
+    ap(p, INK.chip, (c) => c.fillRect(b0 + 1, L.band[2][0] + 0.6 * L.aspect, b1 - b0 - 2, bandH(L, 2) - 1.2 * L.aspect));
+    bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', b0 + 3, b1 - 3);
   }
 }
 
@@ -354,8 +382,9 @@ export function ramp(p: Picture, L: Layout, o: RampOpts) {
     c.fill();
   });
   // the summit: the same banner they all race for
-  ap(p, INK.chip, (c) => c.fillRect(W * 0.12, L.band[2][0] + 0.6 * L.aspect, W * 0.76, bandH(L, 2) - 1.2 * L.aspect));
-  bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', W * 0.16, W * 0.84);
+  const [bb0, bb1] = L.bx[2];
+  ap(p, INK.chip, (c) => c.fillRect(bb0 + (bb1 - bb0) * 0.1, L.band[2][0] + 0.6 * L.aspect, (bb1 - bb0) * 0.8, bandH(L, 2) - 1.2 * L.aspect));
+  bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', bb0 + (bb1 - bb0) * 0.13, bb1 - (bb1 - bb0) * 0.13);
   // the climbers: two up each slope, a stride per beat (never reaching it in the shot)
   const s = bandH(L, 1) * 0.92;
   for (const side of [-1, 1]) {
@@ -502,27 +531,19 @@ export interface WallWindOpts {
   wall: number;
   /** the wind's flip frame (−1 = no wind yet) */
   wind: number;
+  /** the map's window of the world (B's paintWorld options: lon0, lon1, lat0, lat1) */
+  win?: WorldOpts;
 }
 /** the walled country: an irregular border round a patch of inland Asia (no real country's outline), as
  *  (lon, lat) on B's map */
 const WALL_LL: [number, number][] = [
   [53, 47.5], [58, 50.5], [64, 51], [69, 49.5], [75, 50.5], [79, 47], [77.5, 42.5], [72, 39.5], [66, 38], [60, 39.5], [55, 41.5], [52.5, 44.5],
 ];
-/** B's map projection (Miller over lon −180..180, lat 76 N .. 55 S), as fractions of the picture */
-function miller(lat: number) {
-  return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * ((lat * Math.PI) / 180)));
-}
-export function mapXY(lon: number, lat: number): [number, number] {
-  const y0 = miller(76);
-  const y1 = miller(-55);
-  return [(lon + 180) / 360, (y0 - miller(lat)) / (y0 - y1)];
-}
-/** the wall's centre (fractions of the picture) */
-export const WALL_CENTRE = mapXY(66, 45);
 export function wallWind(p: Picture, L: Layout, o: WallWindOpts) {
   const W = p.w;
   const H = L.H;
-  const pts = WALL_LL.map(([lon, lat]) => mapXY(lon, lat)).map(([x, y]) => [x * W, y * H] as [number, number]);
+  // B's projection over the picture (cells), then into apparent space
+  const pts = WALL_LL.map(([lon, lat]) => project(lon, lat, { x: 0, y: 0, w: p.w, h: p.h }, o.win ?? {})).map(([x, y]) => [x, y * L.aspect] as [number, number]);
   // the wind first (under the wall): white streamlines west to east across every border, dashes marching a step a frame
   if (o.wind >= 0)
     ap(p, INK.white, (c) => {
@@ -586,6 +607,6 @@ export function chantBands(p: Picture, L: Layout, text: string, id: string) {
   const words = text.split(' ');
   const top = words.slice(0, Math.ceil(words.length / 2)).join(' ');
   const bottom = words.slice(Math.ceil(words.length / 2)).join(' ');
-  bandWords(p, L, 2, top, INK.white, `${id}-top`, { x0: p.w * 0.1, x1: p.w * 0.9, inset: 1.2 });
-  bandWords(p, L, 1, bottom, INK.white, `${id}-bottom`, { x0: p.w * 0.1, x1: p.w * 0.9, inset: 1 });
+  bandWords(p, L, 2, top, INK.white, `${id}-top`, { inset: 1.2 });
+  bandWords(p, L, 1, bottom, INK.white, `${id}-bottom`, { inset: 1 });
 }
