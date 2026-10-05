@@ -218,6 +218,14 @@ function cardFrame(ft: number): CardFrame {
   return { base: INK.white, layers, waves: waves.slice(-4), lights: { level: 1 } };
 }
 
+/** the card frame is the same for every sub-frame of an output frame: build it once (B's card section recomputes
+ *  the seats whenever the frame time or the layers array changes) */
+let cardsCache: { ft: number; f: CardFrame } | null = null;
+function frameCards(ft: number) {
+  if (!cardsCache || cardsCache.ft !== ft) cardsCache = { ft, f: cardFrame(ft) };
+  return cardsCache.f;
+}
+
 /** the field marcher i's card at frame time ft (the marchers hold the chant's red up until the breath) */
 function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: FieldCard, lens: THREE.Vector3, clear: number) {
   const sd = hash(i * 0.917);
@@ -323,7 +331,7 @@ const section: CinemaSection = {
     W.update(cin, ctx, sub, {
       banks: () => bank(t),
       stadium: { near: c.near ?? 0.2 },
-      cards: cardFrame(ft),
+      cards: frameCards(ft),
       field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f, c.p, id === 'voices' ? VOICES_CLEAR : 0),
       fieldKey: `${ft}/${id}`,
       board: { level: 1 },

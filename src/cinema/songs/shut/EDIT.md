@@ -169,7 +169,7 @@ A cappella from 158.36 (the floodlights at half: `FLOODS.half`); the band and ev
 ### E's helpers (APIs in each file's header)
 - `e-time.ts › eTimes` every word time; `nextBeat`, `lastBeat`.
 - `e-shots.ts › chorusShot`, `outroShot`, `CUT`: which shot is on screen (by frame time).
-- `e-world.ts › EWorld`: A's stadium (attached), B's card section (one shared by chorus 3 and the outro through `ctx.shared`, re-parented into the section on screen), D's packed field crowd (`FIELD_SPACING`; chorus 3 only, posed once per frame through `fieldKey`) and C's scoreboard on A's `boardFrame`, posed together per sub-frame.
+- `e-world.ts › EWorld`: A's stadium (attached), B's card section (the film's one shared `CardSection.shared(cin)`, attached to the section on screen), D's packed field crowd (`FIELD_SPACING`; chorus 3 only, posed once per frame through `fieldKey`) and C's scoreboard on A's `boardFrame`, posed together per sub-frame.
 - `e-pics.ts`: the far stand's region (`FAR`, `REST`), the chant picture, the seals in every section (`sealInk`, `SEAL`), the globe on the field (`GLOBE`, `GLOBE_TURN`, `fieldEarth`).
 - `e-earth.ts`: the orthographic globe seen from above on the ground (No. 01's coastlines from `heroes/planet.ts`).
 - `e-inks.ts`: card colours by name (B's `INK`), for the marchers' cards.

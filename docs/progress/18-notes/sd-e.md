@@ -43,14 +43,18 @@ the lights off bank by bank, the board the last light).
   lights going off are seen round it (the north stand's top rows below the board, the haze).
 
 ## Waiting on
-- B: b-pics.ts committed (chantPic, pausePic/promisePic/releasePic, treatyPic, sealsPic) — chorus3.ts still uses my
-  stand-in chant and gesture pictures (`chantPicture`, `gesturesStandin`). Switch: chant → chantPic on a FAR region
-  WITH gaps; the gestures a third of the far stand each; at "release" the treaty page + stamped seals.
-- C's operator hands in the plate window (for E4).
+- C's operator hands in the plate window (E4 reads without them: the plates lift, drop, swing and settle).
+
+## QA so far
+- qa-fit 157.5–195.9 both aspects (snapshot): my text clean; the only overflows were D's card stencils at setup
+  (fixed by D in 1acaed0b). Motion strips at 12 fps checked: the 0's hang (162.55–163.9), the slam (166.05–166.9),
+  the lights going off (193.3–194.3).
+- Gotcha: in zsh, `B="--base http://…"; npx … $B` does NOT split into two args (it silently renders on the dev
+  server). Write `--base http://127.0.0.1:5245` inline.
 
 ## Open polish
 - F3's people are No. 16 sculpts; kept soft beyond the sharp slip. The march (F2) is SdCrowd 'near' at a distance.
-- qa-fit / qa-contact not yet run.
+- C's seat card exposes no contact boxes, so qa-contact can't probe your hands; D's neighbours hold their own cards.
 
 ## How I render
 ```bash

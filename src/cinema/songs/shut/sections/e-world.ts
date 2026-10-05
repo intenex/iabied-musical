@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { Stadium, boardFrame, TRACK, SEATS, type BankState, type PoseOpts } from '../../../heroes/sd-stadium.ts';
+import { Stadium, boardFrame, TRACK, type BankState, type PoseOpts } from '../../../heroes/sd-stadium.ts';
 import { CardSection, type CardFrame } from '../../../heroes/sd-cards.ts';
 import { CARD_HEX, type CardKey } from './e-inks.ts';
 import { SdCrowd, type Marcher } from '../../../heroes/sd-people.ts';
@@ -11,7 +11,7 @@ import { hash } from '../../../kit/anim.ts';
 /**
  * E's WORLD (builder E): the night stadium as chorus 3 and the outro use it, assembled from the owners' heroes:
  *   - THE STADIUM (A's sd-stadium.ts: the bowl, the floodlight banks, the seat map; one per film, attached here)
- *   - THE CARD SECTION (B's sd-cards.ts: a card in every seat, held by its fan; one per section)
+ *   - THE CARD SECTION (B's sd-cards.ts: a card in every seat, held by its fan; the film's one shared section)
  *   - THE FIELD CROWD (D's sd-people.ts SdCrowd: the marchers packed on the field inside the track)
  *   - THE SCOREBOARD (C's sd-board.ts)                                                      [the real hero]
  * One per section (chorus3, outro); the section poses it every sub-frame with update().
@@ -73,10 +73,10 @@ export class EWorld {
     await w.board.ready();
     w.board.place(boardFrame);
     ctx.group.add(w.board.group);
-    // ---- B's card section over A's seat map: one shared by chorus 3 and the outro (100,000 cards is a lot of
-    // memory to hold twice), moved into whichever section is on screen, like A's stadium
-    w.cards = (ctx.shared[SHARED_CARDS] ??= new CardSection(SEATS, { env: cin.envMap })) as CardSection;
-    ctx.group.add(w.cards.group);
+    // ---- B's card section over A's seat map: the film's one shared section (CardSection.shared), moved into
+    // whichever section is on screen, like A's stadium
+    w.cards = CardSection.shared(cin);
+    w.cards.attach(ctx.group);
     w.hasField = o.field !== false;
     if (w.hasField) {
       const spots = fieldSpots(FIELD_SPACING);
@@ -94,7 +94,7 @@ export class EWorld {
     const t = sub.t;
     this.stadium.attach(ctx.group);
     this.stadium.pose(cin, t, { ...s.stadium, banks: s.banks });
-    if (this.cards.group.parent !== ctx.group) ctx.group.add(this.cards.group);
+    this.cards.attach(ctx.group);
     this.cards.update(cin, sub, s.cards);
     const f = this.fc;
     if (!this.hasField || (s.fieldKey !== undefined && s.fieldKey === this.lastFieldKey)) {
@@ -124,9 +124,6 @@ export class EWorld {
     this.board.update(t, s.board ?? {});
   }
 }
-
-/** the key under which E's sections share one card section (ctx.shared) */
-const SHARED_CARDS = 'sd-e/cards';
 
 /** the field crowd's spacing (m): packed, so the cards read as one picture from the air */
 export const FIELD_SPACING = 0.78;

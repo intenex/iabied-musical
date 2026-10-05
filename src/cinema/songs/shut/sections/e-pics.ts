@@ -13,16 +13,16 @@ import { globeAbove, earthKeyAt, globeLon, type GlobeSpec, type GlobeFrame } fro
 // ---------------------------------------------------------------- the far stand (the money shot's)
 /** the east stand, where chorus 3's far-stand pictures are drawn, read straight from the west stand's platform */
 export const FAR_U = { u0: 0.16, u1: 0.34, uc: 0.25 };
-export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), gaps: false, name: 'e/far' };
+export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), gaps: false, name: 'chorus3/far-map' };
 /** the far stand for B's pictures, which lay their content out band by band (the promenade and balcony as gaps) */
-export const FAR_PIC: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), name: 'e/far-pic' };
+export const FAR_PIC: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), name: 'chorus3/far' };
 /** a third of the far stand (k = 0, 1, 2 left to right as the money shot sees it), read from the same eye */
 export function farThird(k: number): Region {
   const w = (FAR_U.u1 - FAR_U.u0) / 3;
-  return { u0: FAR_U.u0 + w * k, u1: FAR_U.u0 + w * (k + 1), from: cardsEye(FAR_U.uc), name: `e/far-third${k}` };
+  return { u0: FAR_U.u0 + w * k, u1: FAR_U.u0 + w * (k + 1), from: cardsEye(FAR_U.uc), name: `chorus3/far-third${k}` };
 }
 /** the rest of the bowl (everything but the far stand; u wraps) */
-export const REST: Region = { u0: FAR_U.u1, u1: FAR_U.u0, name: 'e/rest' };
+export const REST: Region = { u0: FAR_U.u1, u1: FAR_U.u0, name: 'chorus3/rest' };
 
 /** the chant on the far stand: white card-stunt capitals on red */
 export function chantPicture(cards: CardSection, text: string, id: string): Picture {

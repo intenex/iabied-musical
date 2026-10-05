@@ -161,6 +161,14 @@ function cardFrame(ft: number, missing: number[]): CardFrame {
   };
 }
 
+/** the card frame is the same for every sub-frame of an output frame: build it once (B's card section recomputes
+ *  the seats whenever the frame time or the layers array changes) */
+let cardsCache: { ft: number; f: CardFrame } | null = null;
+function frameCards(ft: number, missing: number[]) {
+  if (!cardsCache || cardsCache.ft !== ft) cardsCache = { ft, f: cardFrame(ft, missing) };
+  return cardsCache.f;
+}
+
 const RED = new THREE.Color(SD.cardRed);
 const lin = (hex: string): [number, number, number] => {
   const c = new THREE.Color(hex);
@@ -266,7 +274,7 @@ const section: CinemaSection = {
     W.update(cin, ctx, sub, {
       banks: (p, b) => bank(t, p, b),
       stadium: { near: c.near },
-      cards: cardFrame(ft, missing),
+      cards: frameCards(ft, missing),
       field: () => {},
       board: { level: 1 },
     });
