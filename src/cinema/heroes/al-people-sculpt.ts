@@ -429,8 +429,8 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   // ---- the shirt collar
   if (b.jacket !== 'jersey') {
     // a stand collar round the neck, higher at the back
-    T.add(placed(torus([0, 0, 0], 0.057, 0.0105), [0, vTop - 0.004, -0.014], new THREE.Euler(0.42, 0, 0)), BI.neck, 0.004, R.shirt);
-    T.add(placed(cone([0, 0, 0], [0, 0.038, 0], 0.0585, 0.0562), [0, vTop - 0.016, -0.016], new THREE.Euler(0.42, 0, 0)), BI.neck, 0.004, R.shirt);
+    T.add(placed(torus([0, 0, 0], 0.057, 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
+    T.add(placed(cone([0, 0, 0], [0, 0.042, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
   }
   // ---- the tie
   if (b.tie === 'bow') {

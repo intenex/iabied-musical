@@ -688,6 +688,8 @@ export interface FigureParts {
   eyesOpen: boolean;
   spec: Spec;
 }
+/** the head's scale over life size (everything on the head bone: face, hair, hat, the megaphone at the lips) */
+export const HEAD_SCALE = 1.08;
 /** lid rotations (rad about the eye's X): open, closed */
 export const LID = { open: -0.32, closed: 1.32 };
 
@@ -716,6 +718,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const chest = bone('chest', [0, J.chest - J.spine, 0], spine);
   const neck = bone('neck', [0, J.neck - J.chest, 0], chest);
   const head = bone('head', [0, J.head - J.neck, 0], neck);
+  // a touch more head than life (period screen figures read better, and the collar sits closer under the chin)
+  head.scale.setScalar(HEAD_SCALE);
   const sx = shoulderX(gi);
   const shoulder = { L: bone('shoulderL', [sx, J.shoulder[1] - J.chest, J.shoulder[2]], chest), R: bone('shoulderR', [-sx, J.shoulder[1] - J.chest, J.shoulder[2]], chest) };
   const upper = { L: bone('upperL', [0, 0, 0], shoulder.L), R: bone('upperR', [0, 0, 0], shoulder.R) };
