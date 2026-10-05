@@ -268,7 +268,8 @@ const section: CinemaSection = {
     const sh = shotAt(t);
     // low over the field and track: the board (its plates and captions) and the north end's pictures fill the top
     const por = ctx.cin.portrait;
-    if (sh.id === 'meter' || sh.id === 'gestures') return { ...RALLY, place: por ? 'high' : NORTH_LYRICS };
+    // (9:16: low over the pitch: the board's caption names the picture at the top of the frame)
+    if (sh.id === 'meter' || sh.id === 'gestures') return { ...RALLY, place: por ? 'low' : NORTH_LYRICS };
     if (sh.id === 'board' || sh.id === 'hang') return { ...RALLY, place: 'low' };
     if (!por && ['breathe', 'island', 'rings'].includes(sh.id)) return { ...RALLY, place: 'low' };
     return { ...RALLY, place: 'high' };
