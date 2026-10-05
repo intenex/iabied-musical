@@ -37,7 +37,7 @@ The masks go LIVE: finish the sculpt polish, three film rounds in both aspects w
 - `?maskclay=1` renders plain clay (judge the form alone).
 
 ## Next step
-Tiger resculpt done (round 1; polish later in the film rounds: forehead stripes more calligraphic, ruff locks fuller, the open mouth still reads boxy). Next: the scorpion (`scorpionSculpt`): a real scorpion from the front (flat carapace + median eye tubercle, big chelae framing, tail arching over with the sting, segmented tergites), black chitin with UV-green fluorescent edges; clay first (`look.sh clayN 3,9,21,15 '&maskclay=1'` in the scratchpad), then colour; commit; then whale (sperm), redwood, smallpox, bacteria, human.
+Tiger and scorpion resculpted (round 1; polish in the film rounds). Scorpion: threat display, body pitched nose-up (`SCORP_PITCH`), carapace + ocular mound + lateral eyes, chelicerae = jaw, palps out at 40° with open pincers (`PALP`, `handF`, `FIXED`/`MOVABLE`), three leg pairs (`LEGS`), tail rising behind and arching over (`SCORP_TAIL`, `SCORP_BULB`, `SCORP_STING`); dark green chitin, thin bright lines (`lineW` 0.16), keels fluoresce (aux, KIND 2). Next: the WHALE as a sperm whale (`whaleSculpt`): the huge blunt block head (spermaceti organ: the biggest brain, the lyric's gag), the narrow underslung lower jaw with conical teeth (jaw = laugh), the small eye near the mouth corner, the S-shaped blowhole on the front-left, wrinkled skin behind the head; slate blue-grey with pale scar lines; clay first (`look.sh clayN 4,10,22,16 '&maskclay=1'`), then colour; commit; then redwood, smallpox, bacteria, human.
 
 ## When signed off
 Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
@@ -47,3 +47,4 @@ Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (
 - 203607d: the look-dev lab (`labs/masks-lab.ts`).
 - b578313: material WIP: per-mask key lamp + baked soft shadow, metal/chase/hall reflections; tiger markings drawn as a 2D design (`Marks2`); look colours darkened.
 - (this commit) the tiger resculpted (true profile, bridge, pads, layered ruff + back fringe, fang groove, tongue); the region/ink material; `?maskclay=1`.
+- (this commit) the scorpion resculpted (threat display); `lineW` (widest line) in the material.

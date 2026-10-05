@@ -800,6 +800,7 @@ import {
   ell as ell3,
   sph,
   cap,
+  segT,
   rbox,
   torusZ,
   smin as smin3,
@@ -1275,135 +1276,252 @@ export const redwood3: Mask3D = {
 };
 
 // ---------------------------------------------------------------- 3D scorpion
-const SCORPION_EYE: MaskEye = { x: 0.13, y: 0.33, z: 0.41, r: 0.072, yaw: 0.18, tilt: 0.25, aspect: 0.82, pupil: 2 };
+// A scorpion rearing in its threat display, seen from the front: the body tilted
+// nose-up so its carapace faces us like a helmet, the median eye pair on the
+// ocular mound at its centre and three lateral eyes at each front corner; the
+// chelicerae (the small mouth pincers) under the front edge are the jaw; the
+// pedipalps raised on both sides with their pincers open; three pairs of
+// walking legs splayed below; the tail arching up from behind and over the head,
+// the venom bulb and the curved sting hanging over us. Black chitin, glossy, its
+// carinae (keels) and plate edges fluorescing green (real scorpions glow under
+// ultraviolet light).
+const SCORPION_EYE: MaskEye = { x: 0.068, y: 0.235, z: 0.36, r: 0.052, yaw: 0.22, tilt: 0.1, aspect: 0.9, pupil: 2 };
+/** the body's nose-up tilt (radians) */
+const SCORP_PITCH = -0.45;
+/** the tail: [x, y, z, radius] from the base (behind the body) to the telson */
+const SCORP_TAIL: [number, number, number, number][] = [
+  [0.05, -0.12, -0.66, 0.15],
+  [0.16, 0.22, -0.76, 0.145],
+  [0.2, 0.58, -0.66, 0.14],
+  [0.16, 0.9, -0.42, 0.135],
+  [0.06, 1.08, -0.12, 0.13],
+  [-0.06, 1.1, 0.14, 0.12],
+];
+/** the telson: the venom bulb and the sting's tip */
+const SCORP_BULB: V3 = [-0.18, 1.0, 0.3];
+const SCORP_STING: V3 = [-0.13, 0.76, 0.46];
 function scorpionSculpt(): MaskSculpt {
   const E = SCORPION_EYE;
-  const mouthY = -0.5;
-  const carapace = (ax: number, y: number, z: number) => {
-    let d = ell3(ax, y, z, 0, 0.04, -0.02, 0.56, 0.72, 0.42);
-    d = smin3(d, ell3(ax, y, z, 0, -0.3, 0.1, 0.5, 0.3, 0.3), 0.14);
-    d = smin3(d, ell3(ax, y, z, 0, 0.3, 0.32, 0.24, 0.13, 0.12), 0.08);
-    d = smin3(d, cap(ax, y, z, 0, 0.72, 0.14, 0, 0.44, 0.37, 0.025, 0.03), 0.04);
-    d = smin3(d, cap(ax, y, z, 0, 0.16, 0.42, 0, -0.42, 0.37, 0.03, 0.022), 0.04);
+  const body = frame([0, -0.04, 0], SCORP_PITCH, 0, 0);
+  /** the carapace (prosoma) in the body frame: a low shield, wider behind, with a notched front edge */
+  const carapaceL = (bx: number, by: number, bz: number) => {
+    // the shield: wider toward the back
+    const w = 0.5 + 0.1 * ss3(0.35, -0.4, bz);
+    let d = ell3(bx, by, bz, 0, -0.02, -0.04, w, 0.22, 0.56);
+    // flat underside
+    d = smax3(d, -by - 0.1, 0.04);
+    // the front notch where the chelicerae come out
+    d = smax3(d, -ell3(bx, by, bz, 0, -0.06, 0.5, 0.11, 0.12, 0.1), 0.03);
+    // the ocular mound with the median eyes
+    d = smin3(d, ell3(bx, by, bz, 0, 0.17, 0.05, 0.12, 0.07, 0.15), 0.06);
+    // the lateral rims at the front corners (where the lateral eyes sit)
+    d = smin3(d, ell3(bx, by, bz, 0.32, 0.02, 0.32, 0.08, 0.035, 0.09), 0.05);
     return d;
   };
-  const plateF = (y: number) => {
-    const pb = (y + 0.78) / 0.2;
-    return pb - Math.floor(pb);
-  };
-  // the pedipalps: arm segments and the open chela (right; mirrored)
-  const handF = frame([0.98, 0.3, 0.18], 0, 0, -0.15);
-  const palpD = (ax: number, y: number, z: number) => {
-    if (ax < 0.25) return 1e9;
-    let d = cap(ax, y, z, 0.4, -0.42, 0.06, 0.78, -0.36, 0.12, 0.1, 0.09);
-    d = smin3(d, cap(ax, y, z, 0.78, -0.36, 0.12, 0.96, -0.02, 0.16, 0.09, 0.085), 0.03);
-    d = smin3(d, ellF(ax, y, z, handF, 0.15, 0.24, 0.13), 0.06);
-    return d;
-  };
-  const fingerD = (ax: number, y: number, z: number) => {
-    if (ax < 0.6 || y < 0.35) return 1e9;
-    const fixed = Math.min(cap(ax, y, z, 0.9, 0.48, 0.2, 0.86, 0.68, 0.22, 0.06, 0.036), cap(ax, y, z, 0.86, 0.68, 0.22, 0.79, 0.86, 0.22, 0.036, 0.008));
-    const mov = Math.min(cap(ax, y, z, 1.06, 0.48, 0.17, 1.08, 0.7, 0.18, 0.055, 0.03), cap(ax, y, z, 1.08, 0.7, 0.18, 1.0, 0.88, 0.18, 0.03, 0.007));
-    return Math.min(fixed, mov);
-  };
-  // the tail (metasoma): five segments and the telson, rising behind the right shoulder and over
-  const TAIL: [number, number, number, number][] = [
-    [0.3, 0.42, -0.42, 0.13],
-    [0.5, 0.8, -0.42, 0.125],
-    [0.44, 1.15, -0.28, 0.118],
-    [0.18, 1.36, -0.08, 0.108],
-    [-0.12, 1.37, 0.12, 0.1],
-    [-0.3, 1.2, 0.27, 0.0],
-  ];
-  const tailD = (x: number, y: number, z: number) => {
-    if (y < 0.2) return 1e9;
+  /** the abdomen's plates (tergites) behind the carapace, each a little lower and overlapping */
+  const tergD = (bx: number, by: number, bz: number) => {
+    if (bz > -0.3) return 1e9;
     let d = 1e9;
-    for (let i = 0; i < TAIL.length - 2; i++) {
-      const [ax0, ay0, az0, r] = TAIL[i];
-      const [bx, by, bz] = TAIL[i + 1];
-      // each segment: a capsule a little shorter than the gap, so the joints pinch
-      const sx = ax0 + (bx - ax0) * 0.14;
-      const sy = ay0 + (by - ay0) * 0.14;
-      const sz = az0 + (bz - az0) * 0.14;
-      const ex = ax0 + (bx - ax0) * 0.86;
-      const ey = ay0 + (by - ay0) * 0.86;
-      const ez = az0 + (bz - az0) * 0.86;
-      d = Math.min(d, cap(x, y, z, sx, sy, sz, ex, ey, ez, r, r * 0.92));
-      d = Math.min(d, cap(x, y, z, ax0, ay0, az0, ex, ey, ez, r * 0.62, r * 0.62));
+    for (let i = 0; i < 3; i++) {
+      const z0 = -0.5 - i * 0.16;
+      const w = 0.5 - 0.02 * i;
+      d = Math.min(d, smax3(ell3(bx, by, bz, 0, -0.06 + 0.012 * i, z0, w, 0.17, 0.14), -by - 0.12, 0.03));
     }
-    // the telson: the venom bulb and the curved aculeus (stinger)
-    const [tx, ty, tz] = TAIL[4];
-    const [vx, vy, vz] = TAIL[5];
-    d = Math.min(d, cap(x, y, z, tx, ty, tz, vx, vy, vz, 0.06, 0.06));
-    d = smin3(d, ell3(x, y, z, vx, vy, vz, 0.12, 0.1, 0.1), 0.04);
     return d;
   };
-  const stingD = (x: number, y: number, z: number) => Math.min(cap(x, y, z, -0.36, 1.12, 0.34, -0.36, 1.0, 0.44, 0.05, 0.03), cap(x, y, z, -0.36, 1.0, 0.44, -0.27, 0.9, 0.5, 0.03, 0.005));
-  const cheliD = (ax: number, y: number, z: number) => {
-    if (y > -0.4) return 1e9;
-    return smin3(ell3(ax, y, z, 0.08, -0.6, 0.3, 0.08, 0.1, 0.1), Math.min(cap(ax, y, z, 0.1, -0.66, 0.34, 0.05, -0.8, 0.37, 0.04, 0.012), cap(ax, y, z, 0.14, -0.64, 0.33, 0.13, -0.78, 0.36, 0.03, 0.01)), 0.03);
+  // the pedipalps (right; mirrored): femur, patella, the swollen hand and the open pincer
+  const PALP: V3[] = [
+    [0.3, -0.16, 0.25],
+    [0.6, -0.1, 0.4],
+    [0.8, -0.02, 0.46],
+  ];
+  // the hand points up and out at about 40 degrees
+  const handF = frame([0.95, 0.2, 0.48], 0.1, 0.1, -0.62);
+  const palpD = (ax: number, y: number, z: number) => {
+    if (ax < 0.2 || y > 0.5) return 1e9;
+    let d = cap(ax, y, z, ...PALP[0], ...PALP[1], 0.072, 0.07);
+    d = smin3(d, cap(ax, y, z, ...PALP[1], ...PALP[2], 0.072, 0.09), 0.035);
+    // the hand (manus): a swollen, keeled bulb, the pincer's base
+    const q = local(handF, ax, y, z);
+    let h = ell3(q[0], q[1], q[2], 0, 0, 0, 0.155 - 0.03 * ss3(-0.1, 0.24, q[1]), 0.27, 0.1);
+    // granules and two keels along the hand
+    if (h < 0.02) h += 0.005 * (vn3(q[0] * 60, q[1] * 60, q[2] * 60) - 0.5) - 0.008 * ss3(0.015, 0.0, Math.abs(Math.abs(q[0]) - 0.07)) * ss3(0.0, 0.05, q[2]);
+    d = smin3(d, h, 0.05);
+    return d;
   };
+  /** a pincer finger: a tapering curve from the hand's top, with a toothed inner edge */
+  const FIXED: number[][] = [
+    [1.16, 0.36, 0.5, 0.068],
+    [1.25, 0.49, 0.51, 0.05],
+    [1.27, 0.63, 0.51, 0.032],
+    [1.21, 0.74, 0.5, 0.007],
+  ];
+  const MOVABLE: number[][] = [
+    [1.05, 0.43, 0.5, 0.06],
+    [1.06, 0.56, 0.5, 0.044],
+    [1.1, 0.68, 0.5, 0.028],
+    [1.17, 0.75, 0.5, 0.006],
+  ];
+  const fixedS = new Stroke(FIXED);
+  const movS = new Stroke(MOVABLE);
+  const fingerD = (ax: number, y: number, z: number) => {
+    if (ax < 0.95 || y < 0.28) return 1e9;
+    let d = Math.min(fixedS.d(ax, y, z), movS.d(ax, y, z));
+    // teeth along the inner edges: a row of small bumps
+    if (d < 0.02 && y > 0.45 && y < 0.72) {
+      const k = Math.abs(Math.sin(y * 140));
+      d -= 0.006 * k * ss3(0.03, 0.0, Math.abs(ax - 1.16 - (y - 0.45) * 0.1));
+    }
+    return d;
+  };
+  // the walking legs (right; mirrored): hip under the carapace, the knee high, the foot low
+  const LEGS: [V3, V3, V3, V3][] = [
+    [[0.36, -0.28, 0.12], [0.66, -0.12, 0.2], [0.86, -0.36, 0.22], [0.98, -0.74, 0.2]],
+    [[0.38, -0.32, 0.0], [0.7, -0.18, 0.02], [0.93, -0.42, 0.0], [1.06, -0.8, -0.04]],
+    [[0.36, -0.36, -0.14], [0.66, -0.24, -0.18], [0.88, -0.5, -0.24], [0.98, -0.88, -0.3]],
+  ];
+  const legD = (ax: number, y: number, z: number) => {
+    if (ax < 0.25 || y > 0.0) return 1e9;
+    let d = 1e9;
+    for (const [a, b, c, e] of LEGS) {
+      d = Math.min(d, cap(ax, y, z, ...a, ...b, 0.045, 0.04));
+      d = Math.min(d, cap(ax, y, z, ...b, ...c, 0.04, 0.034));
+      d = Math.min(d, cap(ax, y, z, ...c, ...e, 0.032, 0.014));
+      // the knee and ankle joints
+      d = smin3(d, sph(ax, y, z, ...b, 0.05), 0.02);
+      d = smin3(d, sph(ax, y, z, ...c, 0.04), 0.02);
+    }
+    return d;
+  };
+  /** the tail: boxy segments with pinched joints and keels, rising behind and arching over */
+  const tailD = (x: number, y: number, z: number) => {
+    if (y < -0.5 || z > 0.65) return 1e9;
+    let d = 1e9;
+    for (let i = 0; i < SCORP_TAIL.length - 1; i++) {
+      const [ax0, ay0, az0, r] = SCORP_TAIL[i];
+      const [bx, by, bz] = SCORP_TAIL[i + 1];
+      const sx = ax0 + (bx - ax0) * 0.1;
+      const sy = ay0 + (by - ay0) * 0.1;
+      const sz = az0 + (bz - az0) * 0.1;
+      const ex = ax0 + (bx - ax0) * 0.9;
+      const ey = ay0 + (by - ay0) * 0.9;
+      const ez = az0 + (bz - az0) * 0.9;
+      // each segment swells in its middle and pinches at both ends
+      const h = segT(x, y, z, sx, sy, sz, ex, ey, ez);
+      const rr = r * (0.82 + 0.18 * Math.sin(h * Math.PI));
+      const c = cap(x, y, z, sx, sy, sz, ex, ey, ez, rr, rr);
+      d = Math.min(d, c);
+      d = Math.min(d, cap(x, y, z, ax0, ay0, az0, bx, by, bz, r * 0.55, r * 0.55));
+    }
+    // the telson: the venom bulb and the curved sting
+    const [tx, ty, tz] = SCORP_TAIL[SCORP_TAIL.length - 1];
+    d = smin3(d, cap(x, y, z, tx, ty, tz, SCORP_BULB[0], SCORP_BULB[1], SCORP_BULB[2], 0.07, 0.08), 0.03);
+    d = smin3(d, ell3(x, y, z, SCORP_BULB[0], SCORP_BULB[1], SCORP_BULB[2], 0.11, 0.1, 0.13), 0.04);
+    return d;
+  };
+  const stingS = new Stroke([
+    [SCORP_BULB[0], SCORP_BULB[1] - 0.04, SCORP_BULB[2] + 0.08, 0.05],
+    [-0.19, 0.92, 0.43, 0.032],
+    [-0.17, 0.83, 0.47, 0.018],
+    [...SCORP_STING, 0.004],
+  ]);
+  const stingD = (x: number, y: number, z: number) => stingS.d(x, y, z);
+  /** the chelicerae: two small pincers under the carapace's front edge (the jaw) */
+  const cheliD = (ax: number, y: number, z: number) => {
+    if (ax > 0.2 || y > 0.0 || z < 0.2) return 1e9;
+    const base = ell3(ax, y, z, 0.065, -0.14, 0.38, 0.055, 0.05, 0.08);
+    const claw = Math.min(cap(ax, y, z, 0.07, -0.17, 0.44, 0.045, -0.22, 0.5, 0.026, 0.008), cap(ax, y, z, 0.09, -0.16, 0.44, 0.085, -0.22, 0.5, 0.02, 0.006));
+    return smin3(base, claw, 0.02);
+  };
+  /** the lateral eyes: three beads at each front corner */
   const LAT: V3[] = [
-    [0.37, 0.15, 0.3],
-    [0.41, 0.09, 0.27],
-    [0.35, 0.07, 0.32],
+    [0.36, 0.0, 0.43],
+    [0.39, -0.02, 0.4],
+    [0.34, -0.03, 0.45],
   ];
   const latD = (ax: number, y: number, z: number) => {
     let d = 1e9;
-    for (const p of LAT) d = Math.min(d, sph(ax, y, z, p[0], p[1], p[2], 0.028));
+    for (const p of LAT) d = Math.min(d, sph(ax, y, z, p[0], p[1], p[2], 0.02));
     return d;
   };
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y, z, 0, mouthY, 0.34, 0.22, 0.02, 0.2), ell3(ax, y, z, 0, mouthY - 0.02, 0.14, 0.18, 0.09, 0.16));
+  const mouthY = -0.12;
+  const slotD = (ax: number, y: number, z: number) => ell3(ax, y, z, 0, mouthY - 0.04, 0.3, 0.12, 0.06, 0.16);
   const sdf = (x: number, y: number, z: number) => {
     const ax = Math.abs(x);
-    let d = carapace(ax, y, z);
-    // shingled plates over the carapace: each band rises to a crisp step
-    if (Math.abs(d) < 0.05 && ell3(ax, y, z, 0, 0.3, 0.32, 0.27, 0.16, 0.16) > 0) {
-      const fp = plateF(y);
-      d -= 0.022 * fp * (1 - ss3(0.9, 1.0, fp)) * ss3(-0.65, -0.55, y);
+    const q = local(body, ax, y, z);
+    const bx = q[0];
+    const by = q[1];
+    const bz = q[2];
+    let d = carapaceL(bx, by, bz);
+    // granules over the shield, and the median furrow
+    if (Math.abs(d) < 0.02) {
+      d += 0.004 * (vn3(bx * 70, by * 70, bz * 70) - 0.5);
+      d += 0.006 * ss3(0.012, 0.0, Math.abs(bx)) * ss3(0.25, 0.0, bz);
     }
-    d = smin3(d, palpD(ax, y, z), 0.06);
+    d = smin3(d, tergD(bx, by, bz), 0.03);
+    d = smin3(d, palpD(ax, y, z), 0.05);
     d = Math.min(d, fingerD(ax, y, z));
-    d = smin3(d, tailD(x, y, z), 0.05);
+    d = smin3(d, legD(ax, y, z), 0.04);
+    d = smin3(d, tailD(x, y, z), 0.06);
     d = Math.min(d, stingD(x, y, z));
-    d = smin3(d, cheliD(ax, y, z), 0.03);
-    d = smax3(d, -ell3(ax, y, z, E.x, E.y, E.z + 0.05, 0.1, 0.09, 0.1), 0.02);
-    d = smax3(d, -slotD(ax, y, z), 0.012);
+    d = smax3(d, -slotD(ax, y, z), 0.01);
+    d = smin3(d, cheliD(ax, y, z), 0.02);
+    // the median eyes: big glossy domes set into the mound
+    d = smax3(d, -sph(ax, y, z, E.x, E.y, E.z - 0.005, E.r + 0.012), 0.012);
     d = Math.min(d, sph(ax, y, z, E.x, E.y, E.z, E.r));
     d = Math.min(d, latD(ax, y, z));
     return d;
   };
+  /** keels and plate edges: where the chitin fluoresces (0..1) */
+  const keel = (x: number, y: number, z: number, ax: number) => {
+    let k = 0;
+    // the tail's keels: four ridges along each segment
+    if (tailD(x, y, z) < 0.02) {
+      let best = 1e9;
+      let tv = 0;
+      for (let i = 0; i < SCORP_TAIL.length - 1; i++) {
+        const [a0, a1, a2] = SCORP_TAIL[i];
+        const [b0, b1, b2] = SCORP_TAIL[i + 1];
+        const h = segT(x, y, z, a0, a1, a2, b0, b1, b2);
+        const cx = a0 + (b0 - a0) * h;
+        const cy = a1 + (b1 - a1) * h;
+        const cz = a2 + (b2 - a2) * h;
+        const dd = len3(x - cx, y - cy, z - cz);
+        if (dd < best) {
+          best = dd;
+          tv = Math.min(h, 1 - h);
+        }
+      }
+      k = Math.max(k, ss3(0.06, 0.0, tv));
+    }
+    // the carapace's rim and the furrows
+    const q = local(body, ax, y, z);
+    if (carapaceL(q[0], q[1], q[2]) < 0.02) k = Math.max(k, ss3(0.06, 0.0, q[1] + 0.07) * 0.8);
+    return k;
+  };
   return {
     sdf,
-    min: [-1.22, -0.92, -0.62],
-    max: [1.22, 1.56, 0.64],
-    cell: 0.0115,
+    min: [-1.36, -1.02, -1.0],
+    max: [1.36, 1.3, 0.72],
+    cell: 0.0105,
     paint(x, y, z, _nx, _ny, _nz, o) {
       const ax = Math.abs(x);
       o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
-      const onCar = carapace(ax, y, z) < 0.03 && palpD(ax, y, z) > 0.02 ? 1 : 0;
-      const fp = plateF(y);
-      // gilt plate edges, claw tips and the stinger
-      let g = onCar * ss3(0.86, 0.97, fp) * ss3(-0.65, -0.55, y);
-      g = Math.max(g, inside(fingerD(ax, y, z) - 0.004, 0.01) * ss3(0.6, 0.8, y));
-      g = Math.max(g, inside(stingD(x, y, z) - 0.004, 0.01));
+      // gilt: the pincer fingers' tips and the sting (polished)
+      let g = inside(fingerD(ax, y, z) - 0.004, 0.01) * ss3(0.6, 0.72, y);
+      g = Math.max(g, inside(stingD(x, y, z) - 0.004, 0.01) * ss3(0.9, 0.82, y));
       o[P_GILT] = g * (1 - o[P_EYE]);
-      // dark joints between the tail segments and at the claw's knuckle
-      let jn = 0;
-      for (let i = 1; i < 5; i++) {
-        const [px, py, pz, r] = TAIL[i];
-        jn = Math.max(jn, inside(sph(x, y, z, px, py, pz, r * 0.9) - 0.0, 0.03));
-      }
-      o[P_INLAY] = jn * (1 - g);
-      // the venom bulb
-      o[P_SEC] = inside(ell3(x, y, z, TAIL[5][0], TAIL[5][1], TAIL[5][2], 0.12, 0.1, 0.1) - 0.01, 0.03);
-      o[P_AUX] = inside(latD(ax, y, z) - 0.004, 0.008);
-      o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.3 && y < -0.42 && y > -0.62 ? ss3(0.3, 0.22, z) : 0;
-      o[P_FLOW1] = slice(x, y, z);
-      // along the plates: lines parallel to each band
-      o[P_FLOW2] = y * 1.0 + 0.05 * x * x;
-      o[P_FMIX] = onCar;
-      o[P_JAW] = ss3(mouthY - 0.004, mouthY - 0.035, y) * ss3(0.28, 0.18, ax) * ss3(0.0, 0.12, z);
+      // the venom bulb: amber, translucent (pale ground)
+      o[P_SEC] = inside(ell3(x, y, z, SCORP_BULB[0], SCORP_BULB[1], SCORP_BULB[2], 0.11, 0.1, 0.13) - 0.012, 0.03);
+      // the lateral eyes glow (aux)
+      o[P_AUX] = Math.max(inside(latD(ax, y, z) - 0.004, 0.008), 0.6 * keel(x, y, z, ax));
+      o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.01 && z < 0.36 ? 1 : 0;
+      // engraving: contour lines across the body; along each tail segment, rings
+      const q = local(body, ax, y, z);
+      o[P_FLOW1] = q[2] * 1.0 + 0.03 * Math.sin(q[0] * 9);
+      o[P_FLOW2] = slice(x, y, z);
+      o[P_FMIX] = carapaceL(q[0], q[1], q[2]) < 0.03 || tergD(q[0], q[1], q[2]) < 0.03 ? 0 : 1;
+      o[P_JAW] = cheliD(ax, y, z) < 0.03 && y < -0.1 ? 1 : 0;
     },
   };
 }
@@ -1411,11 +1529,11 @@ export const scorpion3: Mask3D = {
   id: 'scorpion',
   sculpt: scorpionSculpt,
   eye: SCORPION_EYE,
-  jaw: { hinge: -0.46, z: 0.0, max: 0.45 },
-  mouth: { y: -0.5, z: 0.36 },
-  top: 1.5,
-  chainX: 0.55,
-  look: { kind: 2, base: 0x040705, base2: 0x6cff5a, inlay: 0x010201, gild: 0xa8ff78, freq: 44, lineK: 0.85, gloss: 1.0, shin: 120, rimK: 0.6, crevK: 0.05, bump: 0 },
+  jaw: { hinge: -0.1, z: 0.32, max: 0.5 },
+  mouth: { y: -0.16, z: 0.42 },
+  top: 1.35,
+  chainX: 0.5,
+  look: { kind: 2, keyCol: 0xf2f4ff, base: 0x07100a, base2: 0xc87a18, inlay: 0x010201, gild: 0xd8ffc8, ink: 0x9dffb4, freq: 90, lineK: 0.7, lineW: 0.16, gloss: 1.0, shin: 140, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.1 },
 };
 
 // ---------------------------------------------------------------- 3D whale

@@ -549,6 +549,8 @@ export interface MaskLook {
    *  a line brighter than its ground swells in the light, a darker one in the shadow */
   ink?: number;
   ink2?: number;
+  /** the widest a line gets (fraction of its spacing; default 0.66) */
+  lineW?: number;
 }
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
@@ -604,7 +606,7 @@ const VERT = /* glsl */ `
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2;
-  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
+  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
@@ -733,7 +735,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 ink = mix(uInk, uInk2, wSec);
     float bright = step(dot(alb, vec3(0.3, 0.55, 0.15)), dot(ink, vec3(0.3, 0.55, 0.15)));
     float tone = mix(1.0 - lit, lit, bright);
-    float L = mix(engr(f1, tone, 0.015, 0.66), engr(f2, tone, 0.015, 0.66), fm);
+    float L = mix(engr(f1, tone, 0.015, uLineW), engr(f2, tone, 0.015, uLineW), fm);
     // a crossing family deepens the half-tones
     float half_ = smoothstep(0.35, 0.6, tone) * (1.0 - smoothstep(0.85, 1.0, tone));
     L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, tone * 0.6, 0.0, 0.4) * half_ * 0.6);
@@ -756,6 +758,10 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float moss = clamp(vExtra.w, 0.0, 1.0) * (0.6 + 0.4 * vnoise(vL * 45.0));
     vec3 mossCol = vec3(0.07, 0.16, 0.03) * dif * 1.8 * (0.75 + 0.5 * vnoise(vL * 160.0));
     col = mix(col, mossCol, moss);
+  #endif
+  #if KIND == 2
+    // ultraviolet fluorescence: the keels, plate rims and lateral eyes glow green in the god's light
+    col += uInk * uLight * clamp(vExtra.w, 0.0, 1.0) * 0.35 * (0.6 + 0.4 * vAO);
   #endif
   #if KIND == 4
     // translucent membrane: the cell's insides glow through, the membrane shows at grazing angles
@@ -884,6 +890,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uMetal2: { value: L.metal2 ?? 0 },
       uChase: { value: L.chase ?? 0 },
       uLineK2: { value: L.lineK2 ?? L.lineK },
+      uLineW: { value: L.lineW ?? 0.66 },
       uKeyCol: { value: C(L.keyCol ?? 0xffe2c0) },
       uLight: { value: 0 },
       uEyeGlow: { value: 0 },
