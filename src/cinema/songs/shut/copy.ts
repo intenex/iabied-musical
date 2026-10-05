@@ -1,0 +1,242 @@
+/**
+ * EVERY WORD ON SCREEN in No. 18 "Shut It Down" (Cinema, video id `shut-3d`),
+ * grouped by builder, then section, then shot. Change any visible word here;
+ * the section files and the film's heroes import from this module and only
+ * draw. The edit map is EDIT.md (same folder).
+ *
+ * Not here: the read-along lyrics (src/videos/shut-it-down/score.ts and
+ * public/timing/shut-it-down.json), debug strings, shader code, colours.
+ * No credits appear in this film (CLAUDE.md directive 5).
+ *
+ * Conventions (as Nos. 10–17): functions are templates; SETUP = built at load
+ * (reload to see edits); facts carry `src:` ("brief" = docs/book/18-shut-it-down.md
+ * and its checked Facts, "storyboard" = docs/storyboard-18.md, "Ch. 13" = "Shut
+ * It Down", "Ch. 14" = "Where There's Life, There's Hope", "notes" = their
+ * endnotes). The film's own type, by medium: the card stunt's pictures and
+ * words are drawn in the seat grid (blocky card-stunt capitals, one card per
+ * pixel); the scoreboard's plates are sign-painted condensed caps (Big
+ * Shoulders) on painted steel; the instruction card under each seat is plain
+ * printed type (a typewriter mono and a condensed sans are both native to a
+ * printed sheet). Every number on screen is the book's or labelled as our
+ * arithmetic on the book's figures. No real person, party, bill, company, logo
+ * or flag; nations are fictional emblems, always several at once.
+ *
+ * One block per builder (so each can commit its own block with
+ * tools/dev/commit-block.py), in this order: A (intro, v1, the stadium), B
+ * (chorus1, chorus2, the card section, the map), C (pre1, v2, rules, pre2, the
+ * scoreboard, the seat card), D (bridge, quarter, the people), E (chorus3,
+ * outro). Inside a block, one export per section or hero in film order, with a
+ * comment per shot saying when it's on screen.
+ */
+
+// ============================================================== SHARED (director)
+export const SHARED = {
+  /** top-left slate */
+  slate: 'No. 18 · SHUT IT DOWN',
+  /**
+   * What "it" is (intro; the scoreboard's fixture board, the stunt's first
+   * picture). src: lyric; Ch. 13: AI escalation to superintelligence. Never the
+   * internet, phones or every AI app (brief › Don'ts).
+   */
+  it: {
+    tonight: 'TONIGHT',
+    race: 'THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE',
+    /** the finish banner in the race picture */
+    finish: 'SMARTER THAN EVERY HUMAN',
+    /** the fixture's other side: the crowd */
+    versus: 'VS',
+    everyone: 'EVERYONE ALIVE',
+  },
+  /** the crowd's chant as the stunt spells it (intro, every chorus, outro) */
+  chant: 'SHUT IT DOWN!',
+  chantQuiet: 'SHUT IT DOWN.',
+  /**
+   * Verse 1's sort: three easy answers, each flipped to NO by the whole bowl.
+   * src: Ch. 13: not one reckless company; not the most virtuous company or
+   * country racing ahead (a superintelligence won't just do what its makers
+   * want); not your own country banning it at home (not a regional problem).
+   */
+  sort: {
+    /** the scoreboard's header over the three questions, so each NO answers "is this the fix?" */
+    head: 'THE FIX?',
+    lab: 'CLOSE ONE RECKLESS LAB?',
+    goodGuys: 'LET THE GOOD GUYS WIN THE RACE?',
+    home: 'BAN IT AT HOME?',
+    no: 'NO',
+    /** "no reins" (src: Ch. 13: a machine superintelligence won't just do whatever its makers wanted) */
+    reins: 'NOBODY CAN HOLD THE REINS',
+    reinsWhy: 'A MIND THAT SMART WON’T JUST DO WHAT ITS MAKERS WANT',
+    /** "you can't wall off the air" (src: Ch. 13: if it stays legal anywhere, someone does it there) */
+    air: 'IF IT’S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE',
+  },
+  /**
+   * The thesis, in No. 01's type (v1; "DIES" is the stadium flipping to black).
+   * src: Ch. 13: "If anyone anywhere builds superintelligence, everyone everywhere dies."
+   */
+  thesis: {
+    if: 'IF ANYONE, ANYWHERE, BUILDS IT,',
+    then: 'EVERYONE, EVERYWHERE,',
+    dies: 'DIES.',
+  },
+  /** the pre-chorus (src: Ch. 13: "If not now, when?"; Ch. 14: humanity needs only awareness and the will to live) */
+  pre: {
+    /** the scoreboard clock whose every numeral reads NOW */
+    clock: 'NOW',
+    when: 'WHEN?',
+    who: 'WHO?',
+    us: 'US',
+    /** "it doesn't take a miracle" (src: Ch. 14), never "it's easy" (Ch. 13: not easy, not cheap) */
+    miracle: 'NO MIRACLE NEEDED',
+    notEasy: 'NOT EASY. JUST EVERYONE.',
+    /** "and that means you": the one empty seat whose card is still on it */
+    you: 'YOU',
+  },
+  /**
+   * THE COUNT (B's map, C's scoreboard; brief › What a great video does).
+   * The map's glowing clusters are AI chips that could train or run a smarter
+   * AI; each chorus slides some into known sites ringed by observers from
+   * several nations, and the scoreboard's UNWATCHED drops. The numbers count
+   * the clusters drawn on this map, not real datacenters. src: Ch. 13: all
+   * computing power that could train or run more powerful AIs consolidated
+   * where observers from multiple treaty powers can monitor it.
+   */
+  count: {
+    map: 'EVERY AI CHIP THAT COULD BUILD A SMARTER AI',
+    watched: 'WATCHED',
+    unwatched: 'UNWATCHED',
+    /** UNWATCHED before chorus 1, after chorus 1, after chorus 2, after chorus 3 */
+    steps: [24, 12, 3, 0],
+    /** the rings' caption */
+    observers: 'COUNTED BY WATCHERS FROM MANY NATIONS',
+    /** chorus 2: a hidden datacenter spotted by its power draw (src: Ch. 13: a "somberly written letter" from several nuclear powers) */
+    power: 'UNEXPLAINED POWER DRAW',
+    letter: 'A SOMBERLY WRITTEN LETTER',
+  },
+  /** "Every nation, sign it, mean it" (src: Ch. 13: a treaty, holdouts offered equal terms; endnote 2: the nuclear Non-Proliferation Treaty as precedent) */
+  treaty: {
+    title: 'THE TREATY',
+    line: 'EVERY NATION · EQUAL TERMS',
+    signed: 'SIGNED',
+    meant: 'AND MEANT: CHECKED BY INSPECTORS',
+  },
+  /**
+   * "Not a pause, not a promise, not a press release": three voluntary,
+   * temporary company gestures, each flipped over to the real thing. Never a
+   * dig at pause or moratorium campaigns (the book cites them as exceptions,
+   * notes › Ch. 13 n. 6). No real company, release or logo.
+   */
+  notThese: {
+    pause: 'PAUSED · BACK SOON',
+    promise: 'WE PROMISE TO BE CAREFUL',
+    release: 'FOR IMMEDIATE RELEASE',
+    instead: 'A LAW IN EVERY NATION, CHECKED BY INSPECTORS',
+  },
+  /** "And let the whole world breathe": the map exhales, the wave goes round */
+  breathe: 'BREATHE',
+  /**
+   * Verse 2's numbers (src: Ch. 13: the Allies mobilized about 60–80 million
+   * personnel and deployed 600,000 aircraft; WWII cost about $341 billion in
+   * 1942 dollars, around $6 trillion today; Ch. 14: stopping wouldn't cost even
+   * 1 percent of fighting and winning it). The stadium arithmetic is ours on the
+   * book's figures, labelled so.
+   */
+  ww2: {
+    title: 'WORLD WAR II',
+    mobilized: '60–80 MILLION MOBILIZED',
+    planes: '600,000 AIRCRAFT',
+    cost: 'COST ≈ $6 TRILLION IN TODAY’S DOLLARS',
+    /** the bowl holds 100,000; a card per plane */
+    stadiums: '600,000 PLANES = THIS STADIUM FULL, SIX TIMES OVER',
+    arithmetic: 'OUR ARITHMETIC ON THE BOOK’S FIGURES',
+    /** the bowl's 100 sections: the whole bowl is WWII, one section is 1% */
+    whole: 'THE WHOLE STADIUM = WORLD WAR II',
+    onePercent: 'ONE SECTION = 1%',
+    stop: 'STOPPING THE RACE: LESS THAN 1%',
+  },
+  /**
+   * Verse 2's rules (src: Ch. 13). The threshold is eight of the most advanced
+   * AI chips of 2024 (datacenter chips, not gaming cards); nine unmonitored is
+   * illegal; nobody knows the fatal number, so the line is set low; publishing
+   * research into more efficient and powerful AI techniques must be illegal.
+   */
+  rules: {
+    racks: 'EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS',
+    fine: 'FINE',
+    eight: '8 TOP AI CHIPS (2024’S BEST)',
+    nine: 'NINE, UNWATCHED: ILLEGAL',
+    whyLow: 'NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW',
+    recipe: 'RECIPE: A SMARTER AI',
+    stamp: 'DO NOT PUBLISH',
+  },
+  /**
+   * The bridge's disagreements, as neutral two-sided pictures (src: Ch. 13: some
+   * oppose AI taking jobs while others expect it to make everyone richer; some
+   * oppose killer robots while others want human soldiers off the front line).
+   * Equal halves, no winner, no parties; then every section flips to one ask.
+   */
+  disagree: {
+    jobs: ['AI TAKES OUR JOBS', 'AI MAKES US RICHER'],
+    robots: ['NO KILLER ROBOTS', 'ROBOTS, NOT PEOPLE, ON THE FRONT LINE'],
+    /** "anything": harmless everyday disputes, one per section */
+    anything: ['CATS', 'DOGS', 'PINEAPPLE ON PIZZA: YES', 'PINEAPPLE ON PIZZA: NO', 'TEA', 'COFFEE', 'EARLY BIRD', 'NIGHT OWL'],
+    /** the one thing nearly everyone agrees on (src: Ch. 13: humanity shouldn't go extinct; keep the coalition broad, bundled with nothing) */
+    agree: 'WE’D RATHER LIVE',
+    one: 'ONE ASK. NOTHING ELSE BUNDLED.',
+  },
+  /**
+   * The quarter (src: Ch. 14: if everyone believed a quarter of what the
+   * authors believe, and everyone knew everyone else believed it, they'd walk
+   * out into the street, soldiers and police beside moms and dads).
+   */
+  quarter: {
+    believe: 'CARDS UP: 25%',
+    knew: 'AND EVERYONE CAN SEE EVERYONE ELSE’S',
+    all: 'CARDS UP: 100%',
+  },
+  /** the outro: the instruction card's back (src: Ch. 14: write to representatives, vote in primaries, march large and lawful, talk about it; no violence) */
+  asks: {
+    head: 'AFTER THE RALLY',
+    items: ['CALL YOUR REPRESENTATIVES', 'VOTE IN THE PRIMARIES', 'MARCH, LAWFULLY AND LOUDLY', 'TALK ABOUT IT'],
+    foot: 'PLEASE TAKE YOUR CARD HOME',
+  },
+  /**
+   * The nations (fictional emblems, at least twelve: a disc, a chevron, a star
+   * of five dots, two bars, a ring, a diamond, a sun, a wave, a cross of four
+   * squares, a crescent, a triangle, a key; colours from the seal set). Never a
+   * real flag or arrangement; always several at once.
+   */
+  nations: 12,
+  /**
+   * Checked facts the plates may use (src noted on each). Builders word their
+   * own captions in their blocks, but a fact says exactly this much and no more.
+   */
+  facts: {
+    /** src: Ch. 13 */
+    thesis: 'IF ANYONE ANYWHERE BUILDS SUPERINTELLIGENCE, EVERYONE EVERYWHERE DIES.',
+    /** src: Ch. 13 footnote vi: the book asks for nothing except that AI capabilities not be escalated further */
+    ask: 'THE ONLY ASK: STOP BUILDING SMARTER AI.',
+    /** src: Ch. 14: the authors don't ask anyone to give up AI tools */
+    tools: 'NOBODY HAS TO GIVE UP THEIR AI APPS.',
+    /** src: Ch. 13: chips are watched so they aren't used to train or run more powerful AIs; never smashed */
+    watched: 'THE CHIPS AREN’T SMASHED. THEY’RE WATCHED.',
+    /** src: Ch. 14 (polls; optional): 2025: 60% of surveyed U.K. voters back laws against creating superintelligence */
+    poll: '2025 POLL: 60% OF U.K. VOTERS BACK A LAW AGAINST SUPERINTELLIGENCE',
+  },
+  endCard: {
+    line1: 'EVERY AI CHIP WATCHED. EVERY NATION SIGNED.',
+    line2: 'IT ONLY WORKS IF EVERYONE HOLDS UP THEIR CARD.',
+    next: 'continued in No. 19 · WHERE THERE’S LIFE',
+    title: 'SHUT IT DOWN · No. 18',
+    sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+  },
+};
+
+// ============================================================== A · INTRO + V1 (builder A)
+
+// ============================================================== B · CHORUS1 + CHORUS2 (builder B)
+
+// ============================================================== C · PRE1 + V2 + RULES + PRE2 (builder C)
+
+// ============================================================== D · BRIDGE + QUARTER (builder D)
+
+// ============================================================== E · CHORUS3 + OUTRO (builder E)
