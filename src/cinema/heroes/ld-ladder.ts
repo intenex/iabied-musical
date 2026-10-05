@@ -493,17 +493,17 @@ export class Ladder {
       neon.light([...ts.tubes], { p0: { x: tx - 0.7, y: y + 0.2, z: 0.3 }, p1: { x: tx + 0.7, y: y + 0.2, z: 0.3 }, power: 0.7 });
       // SMARTER AI tag hanging under the rung
       if (this.o.tags !== false) {
-        const ty = this.rungY(i) - 0.33;
-        box(0.96, 0.2, 0.03, 0, ty, 0.02);
-        cyl(0.004, 0.13, 'y', -0.4, ty + 0.16, 0.03, steel, 4);
-        cyl(0.004, 0.13, 'y', 0.4, ty + 0.16, 0.03, steel, 4);
+        const ty = this.rungY(i) - 0.36;
+        box(1.06, 0.24, 0.03, 0, ty, 0.02);
+        cyl(0.004, 0.11, 'y', -0.42, ty + 0.17, 0.03, steel, 4);
+        cyl(0.004, 0.11, 'y', 0.42, ty + 0.17, 0.03, steel, 4);
         const tg = neon.text(SHARED.plates.smarter, {
           id: `ladder/smarter-${i}`,
           frame: neonFrame({ x: 0, y: ty, z: 0.035 }),
-          box: { w: 0.86, h: 0.16 },
-          padding: 0.005,
+          box: { w: 0.98, h: 0.2 },
+          padding: 0.006,
           gas: 'rung',
-          radius: 0.0045,
+          radius: 0.0058,
           mount: 0.03,
         });
         ids.tag = tg.tubes;
@@ -748,7 +748,7 @@ export const framings = {
     const y = l.rungY(i);
     return portrait
       ? shotLocal(l, [-2.5 + u * 0.15, y - 1.2, 11.6 - u * 0.6], [-2.4, y + 1.3, 0], 54)
-      : shotLocal(l, [-3.6 + u * 0.25, y - 0.8, 5.8 - u * 0.45], [-0.9, y + 1.1, 0], 46);
+      : shotLocal(l, [-4.3 + u * 0.25, y - 0.85, 6.6 - u * 0.45], [-2.0, y + 1.05, 0], 46);
   },
 };
 

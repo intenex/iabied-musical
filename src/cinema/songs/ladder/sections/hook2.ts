@@ -32,7 +32,8 @@ import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
  *   R5 tunnel    → "In"                inside tower 3's cage above the climber, looking up the hoops into the cloud.
  *   R6 darkrow   → "Every"             the whole row front-on from far off: eight lit columns, the cloud a notch
  *                                      lower on each of the four "dark"s.
- *   R7 race      → "And"               along the row from its right end: eight ×5 chasers climbing a word at a time.
+ *   R7 race      → "And"               tower 3's ×5 arrows chasing up its PAYOUT column a word at a time, tower 2's
+ *                                      racing beyond it, the camera climbing with the chaser.
  *   R8 tops      → "(boom)"            low under the row, looking up its eight dark tops into the cloud.
  *   R9 redline   → "Nobody"            black on one frame; the eight top `??`s sputter one by one, a red line in the dark.
  *   R10 qrow     → 112.83              the lights come back; dolly along the row of TOP RUNG? signs, every one `??`.
@@ -118,9 +119,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'row': {
       // from the front left of the row, rung-2 height: the file of towers, eight rungs striking together on "Climb"
       const e = easeInOutCubic(seg(t, 87.7, T.fifty));
+      // (aimed 28° off the row line from tower 2's front left: towers 2…6 receding to the right)
       return portrait
         ? { pos: L(2, [-6 + 1.5 * e, 1.8 + 0.3 * e, 14]), tg: L(3, [-3, 2.9, 0]), fov: 46, ap: AP.wide }
-        : { pos: L(1, [-6 + 2.5 * e, 1.8 + 0.3 * e, 11]), tg: L(4, [0, 2.4, 0]), fov: 36, ap: AP.wide };
+        : { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 8.83, 2.5 + 0.3 * e, 8 - 4.69]), fov: 38, ap: AP.wide };
     }
     case 'fifty': {
       // close and three-quarter on tower 2's PAYOUT 2, towers 3's and 4's the same number receding behind it
@@ -168,13 +170,13 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       return { pos, tg, fov: portrait ? 60 : 46, ap: 0.02, focus: pos.distanceTo(tg) };
     }
     case 'race': {
-      // along the row from its right end: the ×5 arrows chasing up eight PAYOUT columns, climbing with them
+      // from tower 3's right front: its ×5 arrows chasing up its PAYOUT column (tower 2's racing beyond), climbing
       let head = 0;
       for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
       const y = 1.6 + head * 0.85;
       return portrait
-        ? { pos: L(5, [5.5, y - 0.2, 8.5]), tg: L(4, [-1.2, y + 0.7, 0]), fov: 46, ap: AP.mid }
-        : { pos: L(7, [7.5, y - 0.3, 10]), tg: L(3, [-1.0, y + 0.5, 0]), fov: 30, ap: AP.mid };
+        ? { pos: L(HERO, [1.6, y - 0.3, 6.4]), tg: L(HERO, [-2.4, y + 0.5, 0]), fov: 50, ap: AP.mid }
+        : { pos: L(HERO, [2.4, y - 0.3, 4.6]), tg: L(HERO, [-2.6, y + 0.4, 0]), fov: 44, ap: AP.mid };
     }
     case 'tops': {
       // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
@@ -222,7 +224,7 @@ function focusPoint(id: string, ft: number): THREE.Vector3 {
     case 'darkrow':
       return L(3, [8, 6, 0]);
     case 'race':
-      return pay(5, 4);
+      return L(HERO, [-1.05, 1.6 + 2.5, 0]);
     case 'tops':
       return L(HERO, [8, 6, -2]);
     case 'redline':
