@@ -8,6 +8,7 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { sputter } from '../../../heroes/ld-neon.ts';
+import { contactCheck } from '../../../kit/contact.ts';
 import { hit, shake, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
@@ -288,6 +289,7 @@ const section: CinemaSection = {
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
       climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: s.boom });
+      if (i === HERO) contactCheck('hook2/climber', t, () => climbers[i].spheres(), () => ladders[i].contactBoxes(cl.rung - 1, cl.rung + 3));
     }
     enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: st.boom });
 

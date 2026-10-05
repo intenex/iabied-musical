@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Cinema } from '../cinema.ts';
 import { hash } from '../kit/anim.ts';
+import type { Box } from '../kit/contact.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { SHARED, LADDER_COPY } from '../songs/ladder/copy.ts';
 import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_GLSL } from './ld-neon.ts';
@@ -58,6 +59,7 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *   ladder.payoutSpan(i) → { inner, corner, outer, center, wrapped, h }  (world; a PAYOUT plate's whole extent,
  *                                            //   the side panel included when its number wraps: frame a number exactly)
  *   ladder.rails (local x of every rail), ladder.width, ladder.world
+ *   ladder.contactBoxes(from, to) → Box[] (world; rungs from..to and the rails, for kit/contact.ts contactCheck)
  *   ladder.ringFrame() → { pos, quat, radius }               (world; the world lab's ring at the foot: D)
  *   ladder.local(x, y, z) → Vector3                          (world point from ladder-local metres)
  *   ladder.topLit(state, t) → the highest lit rung (0 = none)
@@ -682,6 +684,24 @@ export class Ladder {
       return { center: this.local(-(hw + LADDER.plateGap) - W / 2, y, 0.12), w: W * k, h: LADDER.plateH * k };
     }
     return { center: this.local(hw + LADDER.plateGap + LADDER.topW / 2, y, 0.12), w: LADDER.topW * k, h: LADDER.plateH * k };
+  }
+  /**
+   * The rung tubes from..to and the rail tubes beside them as boxes (WORLD), for kit/contact.ts:
+   * contactCheck(label, t, () => figure.spheres(), () => ladder.contactBoxes(rung - 1, rung + 3)).
+   */
+  contactBoxes(from: number, to: number): Box[] {
+    this.group.updateWorldMatrix(true, false);
+    const q = this.worldQuat();
+    const k = this.worldScale();
+    const axes: [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(1, 0, 0).applyQuaternion(q), new THREE.Vector3(0, 1, 0).applyQuaternion(q), new THREE.Vector3(0, 0, 1).applyQuaternion(q)];
+    const out: Box[] = [];
+    for (let i = Math.max(1, from); i <= Math.min(this.nRungs, to); i++)
+      out.push({ name: `rung ${i}`, center: this.local(0, this.rungY(i), LADDER.rungZ), axes, half: new THREE.Vector3((this.width / 2) * k, LADDER.rungRadius * k, LADDER.rungRadius * k) });
+    const y0 = this.rungY(Math.max(0, from));
+    const y1 = this.rungY(Math.min(this.nRungs, to));
+    for (const x of this.rails)
+      out.push({ name: `rail ${x.toFixed(2)}`, center: this.local(x, (y0 + y1) / 2, LADDER.railZ), axes, half: new THREE.Vector3(LADDER.railRadius * k, ((y1 - y0) / 2) * k, LADDER.railRadius * k) });
+    return out;
   }
   /**
    * PAYOUT plate i's extent (WORLD): `inner` = its end by the ladder, `corner` = its outer front corner, `outer` = the

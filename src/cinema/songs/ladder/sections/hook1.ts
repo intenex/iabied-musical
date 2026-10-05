@@ -5,6 +5,7 @@ import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { Ladder, LADDER, darkShot } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { contactCheck } from '../../../kit/contact.ts';
 import { hit, shake, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, type HookPlan } from './b-hook.ts';
@@ -259,6 +260,7 @@ const section: CinemaSection = {
     // the climbers: one step per "Climb" (the echo climber on each "(climb)")
     const cl = climbAt(ft, hookSteps(T, P), { from: P.from, settle: 0.7 });
     climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung, master: st.boom });
+    contactCheck('hook1/climber', t, () => climber.spheres(), () => hero.contactBoxes(cl.rung - 1, cl.rung + 3));
     const ec = climbAt(ft, es, { from: 1, settle: 0.7 });
     echoClimber.update(cin, t, { ft, pose: ec.pose, ladder: echo, rung: ec.rung, master: st.boom });
 
