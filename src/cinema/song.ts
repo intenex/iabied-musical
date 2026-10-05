@@ -17,6 +17,12 @@ import type { TimedLine } from '../score/timemap.ts';
 
 /** how long one section's setup may take before it renders as an error card (ms) */
 const SETUP_TIMEOUT = 90_000;
+/**
+ * Render-time sub-frame multiplier: `?spp=2` doubles every section's samples (capped at 64).
+ * Release renders of films with deep defocus or fast moves use it, so 8–12 lens and shutter samples
+ * never show as separate stepped copies; previews stay at the sections' own counts.
+ */
+const SPP_SCALE = typeof location !== 'undefined' ? Math.max(1, Number(new URLSearchParams(location.search).get('spp')) || 1) : 1;
 export interface SectionCtx {
   cin: Cinema;
   clock: Clock;
@@ -130,7 +136,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     clock.at(t);
     cin.begin();
     const spp = m?.sec.samples;
-    cin.samples = (typeof spp === 'function' ? spp(m!.ctx, t) : spp) ?? def.samples ?? 8;
+    cin.samples = Math.min(64, Math.round(((typeof spp === 'function' ? spp(m!.ctx, t) : spp) ?? def.samples ?? 8) * SPP_SCALE));
     const sh = m?.sec.shutter;
     cin.shutter = (typeof sh === 'function' ? sh(m!.ctx, t) : sh) ?? 0.5;
     cin.frame(

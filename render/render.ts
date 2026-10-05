@@ -29,7 +29,8 @@ const fps = Number(args.get('fps') ?? 30);
 const workers = Number(args.get('workers') ?? 4);
 const base = args.get('base') ?? 'http://127.0.0.1:5178';
 const crf = args.get('crf') ?? '23';
-const extra = `&grain=${args.get('grain') ?? '0.6'}`;
+// --q '&spp=2' etc.: extra page params (spp doubles every section's sub-frames for a release)
+const extra = `&grain=${args.get('grain') ?? '0.6'}` + (args.get('q') ?? '');
 const maxrate = args.get('maxrate');
 const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
 // the real take once there is one, else the scratch track
