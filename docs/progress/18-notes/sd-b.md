@@ -9,14 +9,11 @@ Brief: `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-b. Env: 
 - `chorus1.ts` (10 shots) and `chorus2.ts` (12 shots), round 2 in 16:9 and 9:16; qa-fit OK both aspects both choruses (snapshot on 5242).
 - copy.ts › `B_CARDS`, `B_CHORUS`; EDIT.md › B block (APIs, shot tables, recipes).
 
-## Status (ready for director review)
-- Both choruses through 3+ review rounds in 16:9 and 9:16; qa-fit OK (both choruses, both aspects); ≈0.4–0.75 s/frame on the snapshot.
-- Final review frames: `<scratch>/sd-b/final-16x9-C1`, `final-9x16-C1`, `final-16x9-C2`, `final-9x16-C2` (+ `c2o` for the redrawn meter).
-
-## Would still improve
-1. Near fans at 0.5–2 m read as toys (use D's SdPerson there + `missing`); depth (defocused near-row heads) in the money shots; breath steam on "breathe".
-2. Chorus 2 9:16: the island and rings shots are cramped (long lens on a narrow frame); the board shots small.
-3. The promise pictogram (crossed fingers) reads only as a gold fist from across the field.
+## Status: director's round-2 notes (in progress, fe395d56)
+Notes: (1) 9:16 framing: the stunt from just under the lyric to ~75% of the height; (2) the letter's label garbled;
+(3) chorus 2's board shot skewed and its caption cropped; (4) depth: soft near-row heads and raised cards in 16:9's money shots.
+- Done: per-aspect stunt programs (`planFor(portrait)` in chorus1/2). 9:16 pictures are laid out in the frame of the shot that reads them (sd-cards `Region.view`), so every band spans the frame. The 9:16 money shot comes from the balcony aisle (A's a-cams `framed`). 16:9 map, treaty and letter are shot from inside the crowd (`crowdShot`, `CardFrame.down`). The far stand is recentred (FAR_C 0.279) so the words sit between tunnel mouths. The letter's label is on two bands. Chorus 2's board is square-on.
+- Next: verify the 9:16 frames (53.4, 55.0, 59.9, 60.9, 61.9, 62.9, 111.4, 113.0, 114.9, 117.5) and the 16:9 frames (55.0, 59.9, 114.9); re-run qa-fit in both aspects; commit; report to the director.
 
 ## Commands
 - frames: `npx tsx render/frames.ts --video shut-3d --at 52.3,54.8 --out <scratch>/sd-b/rN --sheet` (+ `--w 1080 --h 1920`)
