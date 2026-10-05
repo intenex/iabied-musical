@@ -31,6 +31,9 @@ import { boardFrame } from './sd-stadium.ts';
  *     nameL [numL]  nameR [numR] the score row: two name boards, each with a number window
  *                               (WATCHED [n]   UNWATCHED [n]; CARDS UP [25%])
  *     cap                       the caption row at the bottom, up to two lines (names the picture)
+ *     next                      NEXT FIXTURE: a smaller panel hung on chains under the face (one line)
+ *   Text: one word board per word; ' · ' is a small board with a painted dot; '\n' forces the break in a
+ *   two-line slot.
  *
  * API (all a pure function of time; schedule in setup, pose in update):
  *     const board = new Scoreboard({ id: 'shut/pre1', env: cin.envMap });
@@ -55,7 +58,7 @@ import { boardFrame } from './sd-stadium.ts';
  */
 
 // ---------------------------------------------------------------- dimensions
-export type SlotId = 'head' | 'line1' | 'line2' | 'nameL' | 'numL' | 'nameR' | 'numR' | 'cap';
+export type SlotId = 'head' | 'line1' | 'line2' | 'nameL' | 'numL' | 'nameR' | 'numR' | 'cap' | 'next';
 interface SlotDef {
   x: number;
   y: number;
@@ -86,7 +89,11 @@ export const BOARD = {
     nameR: { x: 4.85, y: 5.2, w: 8.5, h: 1.7, lines: 1 },
     numR: { x: 11.55, y: 5.2, w: 4.3, h: 3.4, lines: 1, plate: true },
     cap: { x: 0, y: 2.0, w: 27.4, h: 2.2, lines: 2 },
+    /** NEXT FIXTURE: a smaller panel hung on chains under the face (E's end card: what comes next) */
+    next: { x: 0, y: -2.35, w: 17, h: 1.35, lines: 1 },
   } as Record<SlotId, SlotDef>,
+  /** the hanging NEXT panel (board coords): its size, its bottom edge, the chains' drop from the face's frame */
+  nextPanel: { w: 18.4, h: 2.15, y0: -3.43, chains: [-7.6, 7.6] },
 };
 /** where the board stands by default: A's mount over the north rim (sd-stadium.ts › boardFrame; facing +z, the field) */
 export const BOARD_STANDIN = boardFrame;
@@ -152,21 +159,34 @@ interface Painted {
   color: THREE.CanvasTexture;
   data: THREE.CanvasTexture;
 }
-let steelCache: Painted | null = null;
+const steelCache = new Map<string, Painted>();
+/** a steel panel to paint: its size, its bottom edge (board y), the slots cut in it, the panel seams, a seed */
+interface PanelSpec {
+  key: string;
+  w: number;
+  h: number;
+  y0: number;
+  slots: [SlotId, SlotDef][];
+  seamsY: number[];
+  seed: number;
+  /** canvas width (px) */
+  px: number;
+}
 
 /** the face's paint: dark-green enamel on riveted steel panels, worn, chipped and rusting at the bolts */
-function paintFace(): Painted {
-  if (steelCache) return steelCache;
-  const W = 4096;
-  const H = Math.round((W * BOARD.h) / BOARD.w);
-  const ppm = W / BOARD.w;
+function paintFace(P: PanelSpec): Painted {
+  const hitP = steelCache.get(P.key);
+  if (hitP) return hitP;
+  const W = P.px;
+  const H = Math.round((W * P.h) / P.w);
+  const ppm = W / P.w;
   const col = canvas(W, H);
   const c = col.getContext('2d')!;
   const dat = canvas(W, H);
   const d = dat.getContext('2d')!;
-  const R = rng(18.3);
-  const X = (x: number) => (x + BOARD.w / 2) * ppm;
-  const Y = (y: number) => (BOARD.h - y) * ppm;
+  const R = rng(P.seed);
+  const X = (x: number) => (x + P.w / 2) * ppm;
+  const Y = (y: number) => (P.y0 + P.h - y) * ppm;
 
   // base paint, sun-faded toward the top, grimier at the foot
   c.fillStyle = SD.board;
@@ -205,8 +225,8 @@ function paintFace(): Painted {
 
   // panel seams (vertical every 2.5 m, horizontal at 4.9 and 9.8 m) with rivet rows
   const seamsX: number[] = [];
-  for (let x = -BOARD.w / 2 + 2.5; x < BOARD.w / 2 - 0.1; x += 2.5) seamsX.push(x);
-  const seamsY = [4.85 - 1.5, 9.25 - 0.15];
+  for (let x = -P.w / 2 + 2.5; x < P.w / 2 - 0.1; x += 2.5) seamsX.push(x);
+  const seamsY = P.seamsY;
   const seam = (x0: number, y0: number, x1: number, y1: number) => {
     c.strokeStyle = 'rgba(4,10,7,0.75)';
     c.lineWidth = 3;
@@ -247,19 +267,19 @@ function paintFace(): Painted {
     d.fill();
   };
   for (const x of seamsX) {
-    seam(x, 0, x, BOARD.h);
-    for (let y = 0.2; y < BOARD.h; y += 0.32) rivet(x - 0.09, y), rivet(x + 0.09, y);
+    seam(x, P.y0, x, P.y0 + P.h);
+    for (let y = P.y0 + 0.2; y < P.y0 + P.h; y += 0.32) rivet(x - 0.09, y), rivet(x + 0.09, y);
   }
   for (const y of seamsY) {
-    seam(-BOARD.w / 2, y, BOARD.w / 2, y);
-    for (let x = -BOARD.w / 2 + 0.2; x < BOARD.w / 2; x += 0.32) rivet(x, y + 0.08), rivet(x, y - 0.08);
+    seam(-P.w / 2, y, P.w / 2, y);
+    for (let x = -P.w / 2 + 0.2; x < P.w / 2; x += 0.32) rivet(x, y + 0.08), rivet(x, y - 0.08);
   }
   // the border: a rolled steel frame line inside the edge
   c.strokeStyle = 'rgba(4,10,7,0.7)';
   c.lineWidth = 5;
-  c.strokeRect(X(-BOARD.w / 2 + 0.35), Y(BOARD.h - 0.35), (BOARD.w - 0.7) * ppm, (BOARD.h - 0.7) * ppm);
-  for (let x = -BOARD.w / 2 + 0.2; x < BOARD.w / 2; x += 0.4) rivet(x, 0.18, true), rivet(x, BOARD.h - 0.18, true);
-  for (let y = 0.6; y < BOARD.h - 0.3; y += 0.4) rivet(-BOARD.w / 2 + 0.18, y, true), rivet(BOARD.w / 2 - 0.18, y, true);
+  c.strokeRect(X(-P.w / 2 + 0.35), Y(P.y0 + P.h - 0.35), (P.w - 0.7) * ppm, (P.h - 0.7) * ppm);
+  for (let x = -P.w / 2 + 0.2; x < P.w / 2; x += 0.4) rivet(x, P.y0 + 0.18, true), rivet(x, P.y0 + P.h - 0.18, true);
+  for (let y = P.y0 + 0.6; y < P.y0 + P.h - 0.3; y += 0.4) rivet(-P.w / 2 + 0.18, y, true), rivet(P.w / 2 - 0.18, y, true);
 
   // chips and rust: round bolts at the slot corners and along the foot
   const chip = (x: number, y: number, r: number, k: number) => {
@@ -320,7 +340,7 @@ function paintFace(): Painted {
   };
 
   // each slot: a painted yellow keyline round the opening, bolts at its corners
-  for (const [id, s] of Object.entries(BOARD.slots) as [SlotId, SlotDef][]) {
+  for (const [id, s] of P.slots) {
     const o = 0.16;
     c.strokeStyle = SD.boardYellow;
     c.globalAlpha = 0.85;
@@ -358,8 +378,8 @@ function paintFace(): Painted {
     }
   }
   // the foot: weathered most (splash from the stand's roof drip)
-  for (let i = 0; i < 40; i++) chip(-BOARD.w / 2 + R() * BOARD.w, 0.1 + R() * 0.8 * R(), 0.03 + R() * 0.1, 0.5 + R());
-  for (let i = 0; i < 26; i++) chip(-BOARD.w / 2 + R() * BOARD.w, R() * BOARD.h, 0.02 + R() * 0.06, 0.4 + R());
+  for (let i = 0; i < 40; i++) chip(-P.w / 2 + R() * P.w, P.y0 + 0.1 + R() * 0.8 * R(), 0.03 + R() * 0.1, 0.5 + R());
+  for (let i = 0; i < 26; i++) chip(-P.w / 2 + R() * P.w, P.y0 + R() * P.h, 0.02 + R() * 0.06, 0.4 + R());
   // grime streaks down from the top edge (rain off the cornice)
   for (let i = 0; i < 160; i++) {
     const x = R() * W;
@@ -373,8 +393,9 @@ function paintFace(): Painted {
 
   const color = tex(col);
   const data = tex(dat, false);
-  steelCache = { color, data };
-  return steelCache;
+  const out = { color, data };
+  steelCache.set(P.key, out);
+  return out;
 }
 
 /** a small tiling paint texture for the body, frame and channels */
@@ -457,9 +478,22 @@ const rowCache = new Map<string, RowArt>();
 const plateCache = new Map<string, THREE.MeshStandardMaterial>();
 
 /** a row's words, one board each ('·' separators become gaps) */
-export const splitWords = (text: string) => text.toUpperCase().replace(/\s*·\s*/g, ' ').split(/ +/).filter(Boolean);
+export const splitWords = (text: string) =>
+  text
+    .toUpperCase()
+    .replace(/\s*·\s*/g, ' · ')
+    .replace(/\s*\n\s*/g, ' \n ')
+    .split(/ +/)
+    .filter((w) => w && w !== '\n');
+/** the forced lines of a text ('\n' breaks), each a word list */
+const forcedLines = (text: string) => text.split('\n').map((l) => splitWords(l)).filter((l) => l.length);
+const DOT = '·';
 
-const toneCol = (t: Tone) => (t === 'yellow' ? SD.boardYellow : SD.plate);
+/** the boards' paint under A's floods: SD.plate dulled by weather and grime (white paint ≈ 0.7 albedo, so a white
+ *  board under the floods and the work lamps stays below clipping and its black letters keep their bite) */
+const BOARD_WHITE = '#DAD5C8';
+const BOARD_YELLOW = '#D9AE2E';
+const toneCol = (t: Tone) => (t === 'yellow' ? BOARD_YELLOW : BOARD_WHITE);
 const inkCol = (k: Ink) => (k === 'red' ? SD.cardRed : SD.ink);
 
 /** paint a sign-painter's board (background, wear) into rect (x,y,w,h) of c and its data into d */
@@ -481,7 +515,7 @@ function paintBoardGround(c: CanvasRenderingContext2D, d: CanvasRenderingContext
   c.strokeStyle = 'rgba(70,64,52,0.45)';
   c.lineWidth = e;
   c.strokeRect(x + e / 2, y + e / 2, w - e, h - e);
-  d.fillStyle = 'rgb(128,120,0)';
+  d.fillStyle = 'rgb(128,205,0)';
   d.fillRect(x, y, w, h);
 }
 
@@ -532,8 +566,9 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
   const dat = canvas(CW, CH);
   const d = dat.getContext('2d')!;
   const R = rng(text.length * 13.1 + text.charCodeAt(0) * 0.37 + slotId.length);
-  // a '·' between words is a wider gap between boards, not a board of its own
+  // every word its own board; a '·' is a small board with a painted dot; a '\n' forces the break
   const words = splitWords(text);
+  const forced = text.includes('\n') ? forcedLines(text) : null;
   const fam = slotId === 'head' || s.plate ? FAM9 : FAM7;
   const weight = fam === FAM9 ? 900 : 700;
   const gapY = 0.12 * ppm;
@@ -545,7 +580,7 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
     return Math.max(m.width, (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? m.width));
   };
   // a board's margins: side margin 0.32 of the size, top/bottom set by the board height
-  const boardW = (wd: string, size: number) => inkW(wd, size) + size * 0.64;
+  const boardW = (wd: string, size: number) => (wd === DOT ? size * 0.5 : inkW(wd, size) + size * 0.64);
   let best: { size: number; lines: string[][]; bh: number } | null = null;
   for (let L = 1; L <= maxLines; L++) {
     const bh = (CH - (L - 1) * gapY) / L;
@@ -554,7 +589,9 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
       // break into L lines: greedy for 1, balanced for 2
       let lines: string[][] | null = null;
       const lineW = (ws: string[]) => ws.reduce((a, wd) => a + boardW(wd, size), 0) + gapX * (ws.length - 1);
-      if (L === 1) {
+      if (forced) {
+        if (forced.length === L && forced.every((ws) => lineW(ws) <= CW)) lines = forced;
+      } else if (L === 1) {
         if (lineW(words) <= CW) lines = [words];
       } else {
         let sc = Infinity;
@@ -577,7 +614,7 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
       }
     }
   }
-  if (!best) best = { size: 8, lines: [words], bh: CH };
+  if (!best) best = { size: 8, lines: forced ?? [words], bh: (CH - ((forced?.length ?? 1) - 1) * gapY) / (forced?.length ?? 1) };
   const boards: WordBoard[] = [];
   const nL = best.lines.length;
   const blockH = nL * best.bh + (nL - 1) * gapY;
@@ -590,6 +627,21 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
       const w = widths[i];
       paintBoardGround(c, d, x, y, w, best!.bh, tone, R);
       c.fillStyle = inkCol(ink);
+      if (wd === DOT) {
+        // the separator: a round painted dot at mid cap height
+        const r0 = best!.size * 0.11;
+        c.beginPath();
+        c.arc(x + w / 2, y + best!.bh / 2, r0, 0, Math.PI * 2);
+        c.fill();
+        d.fillStyle = 'rgb(150,170,0)';
+        d.beginPath();
+        d.arc(x + w / 2, y + best!.bh / 2, r0, 0, Math.PI * 2);
+        d.fill();
+        paintBoardWear(c, d, x, y, w, best!.bh, R);
+        boards.push({ word: wd, x: (x + w / 2) / ppm - s.w / 2, y: s.h / 2 - (y + best!.bh / 2) / ppm, w: w / ppm, h: best!.bh / ppm, u0: x / CW, u1: (x + w) / CW, v0: 1 - (y + best!.bh) / CH, v1: 1 - y / CH });
+        x += w + gapX;
+        return;
+      }
       const r = fitText(c, wd, { x, y, w, h: best!.bh }, {
         id: `${idBase}/${slotId}/${wd}`,
         family: fam,
@@ -604,7 +656,7 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
       });
       drawFitted(c, r);
       // the letters are paint: a touch glossier and raised
-      d.fillStyle = 'rgb(150,95,0)';
+      d.fillStyle = 'rgb(150,170,0)';
       drawFitted(d, r);
       paintBoardWear(c, d, x, y, w, best!.bh, R);
       boards.push({
@@ -677,7 +729,7 @@ function plateMaterial(text: string, ink: Ink, idBase: string, slotId: SlotId) {
     padding: Math.round(CW * 0.07),
   });
   drawFitted(c, r);
-  d.fillStyle = 'rgb(150,95,0)';
+  d.fillStyle = 'rgb(150,170,0)';
   drawFitted(d, r);
   paintBoardWear(c, d, 0, 0, CW, CH, R);
   const m = new THREE.MeshStandardMaterial({ map: tex(col), roughnessMap: tex(dat, false), roughness: 1, metalness: 0 });
@@ -782,7 +834,7 @@ export interface BoardOpts {
   envIntensity?: number;
   /** steel legs below the face (m; default 0) */
   legs?: number;
-  /** work lamps' light (candela at full; default 260) */
+  /** work lamps' light (candela at full; default 30: a pool on the face under A's floods, the board's only light with them off) */
   lampPower?: number;
 }
 export interface BoardLight {
@@ -908,7 +960,18 @@ export class Scoreboard {
     const B = this.body;
     const env = this.o.env;
     const ei = this.o.envIntensity ?? 0.04;
-    const face = paintFace();
+    const NP = BOARD.nextPanel;
+    const mainSpec: PanelSpec = {
+      key: 'main',
+      w: BOARD.w,
+      h: BOARD.h,
+      y0: 0,
+      slots: (Object.entries(BOARD.slots) as [SlotId, SlotDef][]).filter(([id]) => id !== 'next'),
+      seamsY: [3.35, 9.1],
+      seed: 18.3,
+      px: 4096,
+    };
+    const nextSpec: PanelSpec = { key: 'next', w: NP.w, h: NP.h, y0: NP.y0, slots: [['next', BOARD.slots.next]], seamsY: [], seed: 7.7, px: 2048 };
     const plain = paintPlain();
     const envd = <T extends THREE.MeshStandardMaterial>(m: T) => {
       if (env) {
@@ -917,13 +980,33 @@ export class Scoreboard {
       }
       return m;
     };
-    const steel = envd(
-      new THREE.MeshStandardMaterial({ map: face.color, roughnessMap: face.data, bumpMap: face.data, bumpScale: 1.2, roughness: 1, metalness: 0 }),
-    );
-    face.color.repeat.set(1 / BOARD.w, 1 / BOARD.h);
-    face.color.offset.set(0.5, 0);
-    face.data.repeat.copy(face.color.repeat);
-    face.data.offset.copy(face.color.offset);
+    /** a steel panel (face) with its slots cut through, painted (PanelSpec) */
+    const panelMesh = (P: PanelSpec) => {
+      const face = paintFace(P);
+      for (const t of [face.color, face.data]) {
+        t.repeat.set(1 / P.w, 1 / P.h);
+        t.offset.set(0.5, -P.y0 / P.h);
+      }
+      const steel = envd(new THREE.MeshStandardMaterial({ map: face.color, roughnessMap: face.data, bumpMap: face.data, bumpScale: 1.2, roughness: 1, metalness: 0 }));
+      const shape = new THREE.Shape();
+      shape.moveTo(-P.w / 2, P.y0);
+      shape.lineTo(P.w / 2, P.y0);
+      shape.lineTo(P.w / 2, P.y0 + P.h);
+      shape.lineTo(-P.w / 2, P.y0 + P.h);
+      shape.closePath();
+      for (const [, s] of P.slots) {
+        const h = new THREE.Path();
+        h.moveTo(s.x - s.w / 2, s.y - s.h / 2);
+        h.lineTo(s.x - s.w / 2, s.y + s.h / 2);
+        h.lineTo(s.x + s.w / 2, s.y + s.h / 2);
+        h.lineTo(s.x + s.w / 2, s.y - s.h / 2);
+        h.closePath();
+        shape.holes.push(h);
+      }
+      const fg = new THREE.ExtrudeGeometry(shape, { depth: BOARD.faceT, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 1 });
+      fg.translate(0, 0, -BOARD.faceT);
+      return new THREE.Mesh(fg, steel);
+    };
     const greenPlain = (col: string, rough = 0.62) => {
       const m = envd(new THREE.MeshStandardMaterial({ color: col, map: plain.color, roughnessMap: plain.data, roughness: rough / 0.6, metalness: 0 }));
       return m;
@@ -933,25 +1016,43 @@ export class Scoreboard {
     const channelMat = greenPlain('#16261d', 0.75);
 
     // the face: one plate with a hole per slot
-    const shape = new THREE.Shape();
-    shape.moveTo(-BOARD.w / 2, 0);
-    shape.lineTo(BOARD.w / 2, 0);
-    shape.lineTo(BOARD.w / 2, BOARD.h);
-    shape.lineTo(-BOARD.w / 2, BOARD.h);
-    shape.closePath();
-    for (const s of Object.values(BOARD.slots)) {
-      const h = new THREE.Path();
-      h.moveTo(s.x - s.w / 2, s.y - s.h / 2);
-      h.lineTo(s.x - s.w / 2, s.y + s.h / 2);
-      h.lineTo(s.x + s.w / 2, s.y + s.h / 2);
-      h.lineTo(s.x + s.w / 2, s.y - s.h / 2);
-      h.closePath();
-      shape.holes.push(h);
+    B.add(panelMesh(mainSpec));
+    // the NEXT panel hung on two chains under the face's bottom frame: its own little face, body and frame
+    {
+      B.add(panelMesh(nextSpec));
+      const back = new THREE.Mesh(new THREE.BoxGeometry(NP.w, NP.h, 0.5), bodyMat);
+      back.position.set(0, NP.y0 + NP.h / 2, BOARD.backZ - 0.25);
+      B.add(back);
+      const ft = 0.16;
+      for (const [x, y, w, h] of [
+        [0, NP.y0 - ft / 2, NP.w + ft * 2, ft],
+        [0, NP.y0 + NP.h + ft / 2, NP.w + ft * 2, ft],
+        [-NP.w / 2 - ft / 2, NP.y0 + NP.h / 2, ft, NP.h],
+        [NP.w / 2 + ft / 2, NP.y0 + NP.h / 2, ft, NP.h],
+      ] as [number, number, number, number][]) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), bodyMat);
+        m.position.set(x, y, -0.4);
+        B.add(m);
+      }
+      // the chains: oval links, alternately turned, from the face's bottom frame to the panel's top
+      const linkG = new THREE.TorusGeometry(0.075, 0.018, 6, 12);
+      linkG.scale(1, 1.6, 1);
+      const chainMat = envd(new THREE.MeshStandardMaterial({ color: '#3b3a36', roughness: 0.55, metalness: 0.8 }));
+      const top = -0.45;
+      const bot = NP.y0 + NP.h + 0.16;
+      const n = Math.max(2, Math.round((top - bot) / 0.2));
+      const links = new THREE.InstancedMesh(linkG, chainMat, n * NP.chains.length);
+      const m4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      let k = 0;
+      for (const cx of NP.chains)
+        for (let i = 0; i < n; i++) {
+          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i % 2 ? Math.PI / 2 : 0);
+          m4.compose(new THREE.Vector3(cx, top - ((i + 0.5) * (top - bot)) / n, -0.3), q, new THREE.Vector3(1, 1, 1));
+          links.setMatrixAt(k++, m4);
+        }
+      B.add(links);
     }
-    const fg = new THREE.ExtrudeGeometry(shape, { depth: BOARD.faceT, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 1 });
-    fg.translate(0, 0, -BOARD.faceT);
-    const faceMesh = new THREE.Mesh(fg, steel);
-    B.add(faceMesh);
 
     // the body behind the face (the operator's room) and the recess floors
     // (the room is open behind the face: its back wall here, its sides are the frame below)
@@ -1045,7 +1146,7 @@ export class Scoreboard {
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(C.r + 0.12, 0.16, 12, 96), darkMat);
     bezel.position.set(C.x, C.y, C.z);
     B.add(bezel);
-    this.dialMat = envd(new THREE.MeshStandardMaterial({ map: dialTexture(), emissiveMap: dialTexture(), emissive: new THREE.Color('#FFE6B8'), emissiveIntensity: 0.5, roughness: 0.35, metalness: 0 }));
+    this.dialMat = envd(new THREE.MeshStandardMaterial({ map: dialTexture(), emissiveMap: dialTexture(), emissive: new THREE.Color('#FFE6B8'), emissiveIntensity: 0.1, roughness: 0.6, metalness: 0, color: '#d8d2c2' }));
     const dial = new THREE.Mesh(new THREE.CircleGeometry(C.r, 96), this.dialMat);
     dial.position.set(C.x, C.y, C.z - 0.03);
     B.add(dial);
@@ -1078,7 +1179,7 @@ export class Scoreboard {
     const shadeMat = darkMat;
     const bulbFace = envd(new THREE.MeshStandardMaterial({ color: '#222', emissive: new THREE.Color(SD.floodWarm), emissiveIntensity: 0 }));
     this.bulbs.push(...[]);
-    const power = this.o.lampPower ?? 260;
+    const power = this.o.lampPower ?? 30;
     for (const x of lampXs) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(x, BOARD.h + frameT + 0.4, -0.6),
@@ -1098,7 +1199,7 @@ export class Scoreboard {
       B.add(bulb);
       const sp = new THREE.SpotLight(SD.floodWarm, power, 0, 1.05, 0.8, 2);
       sp.position.set(x, BOARD.h + 0.7, 2.3);
-      sp.target.position.set(x * 0.95, BOARD.h * 0.3, 0);
+      sp.target.position.set(x * 0.95, BOARD.h * 0.18, 0);
       B.add(sp, sp.target);
       this.floods.push(sp);
     }
@@ -1167,14 +1268,14 @@ export class Scoreboard {
     if (!this.built) return;
     const lvl = light.level ?? 1;
     const fl = (light.floods ?? 1) * lvl;
-    const power = this.o.lampPower ?? 260;
+    const power = this.o.lampPower ?? 30;
     for (const sp of this.floods) sp.intensity = power * fl;
     this.lampBulbMat.emissiveIntensity = 6 * fl;
     const win = light.windows ?? [1, 1];
     this.winLights.forEach((pl, i) => (pl.intensity = 18 * win[i] * lvl));
     this.winGlow.forEach((m, i) => (m.emissiveIntensity = 0.22 * win[i] * lvl));
     if (this.bulbMat) this.bulbMat.emissiveIntensity = 5 * Math.max(win[0], win[1]) * lvl;
-    this.dialMat.emissiveIntensity = 0.55 * (light.clock ?? 1) * lvl;
+    this.dialMat.emissiveIntensity = 0.1 * (light.clock ?? 1) * lvl;
 
     for (const r of this.rows.values()) r.group.visible = false;
     for (const p of this.plates.values()) p.visible = false;
@@ -1272,7 +1373,7 @@ export class Scoreboard {
   }
   private slideRow(inst: RowInstance, dx: number, s: SlotDef) {
     inst.group.visible = true;
-    const lim = s.w / 2 + 1.0; // the channel runs on behind the face this far each side; past it a board is gone
+    const lim = s.w / 2 + (s === BOARD.slots.next ? 0.55 : 1.0); // the channel runs on behind the face this far each side; past it a board is gone
     inst.meshes.forEach((m, i) => {
       const b = inst.art.boards[i];
       const x = b.x + dx;
