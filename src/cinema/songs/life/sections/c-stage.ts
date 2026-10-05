@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import type { SectionCtx } from '../../../song.ts';
-import { Hall, PANELS, initDawn, hallGrade, panelFrame as hallPanelFrame, wlLit } from '../../../heroes/wl-hall.ts';
+import { Hall, PANELS, initDawn, hallGrade, hallWarm, panelFrame as hallPanelFrame, wlLit } from '../../../heroes/wl-hall.ts';
 import type { StitchWork } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WL } from '../palette.ts';
@@ -110,6 +110,11 @@ export class CStage {
     }
   }
 
+  /** compile every shader up front (the LAST line of a section's setup), so a heavy first frame isn't blank */
+  async warm(ctx: SectionCtx) {
+    await hallWarm(ctx);
+  }
+
   /** the sun through a panel's cloth (its run's linen) and its back threads' shadows through it (0..1, ramp it) */
   backlit(id: string, k: number, threads = k) {
     this.hall.linenOf(PANELS[id].run).backlit = k;
@@ -119,6 +124,8 @@ export class CStage {
 
   /** every sub-frame: the dawn, the motes, the stitching (stepped per output frame), the grade */
   update(cin: Cinema, sub: SubFrame, grade?: Parameters<typeof hallGrade>[2]) {
+    // the stitch works' detail for this camera (call after cin.shot)
+    this.hall.lod(cin.camera.position);
     this.hall.update(sub.t, cin);
     for (const w of this.stepped) w.update(sub.frameT);
     return hallGrade(cin, sub.t, grade);

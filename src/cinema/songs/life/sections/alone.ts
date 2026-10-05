@@ -211,6 +211,8 @@ const section: CinemaSection = {
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', width: 0.3 });
     label.set({ pos: lec.labelPos, yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);
+    // last: compile the shaders up front (wl-a: a heavy first frame can otherwise come back blank)
+    await stage.warm(ctx);
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);

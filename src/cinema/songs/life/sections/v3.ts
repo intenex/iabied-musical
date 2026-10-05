@@ -180,6 +180,8 @@ const section: CinemaSection = {
     ctx.group.add(needle.group);
     // the pull back up the hall sees every later panel
     await addOtherPanels(ctx, stage, ['p3']);
+    // last: compile the shaders up front (wl-a: a heavy first frame can otherwise come back blank)
+    await stage.warm(ctx);
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
