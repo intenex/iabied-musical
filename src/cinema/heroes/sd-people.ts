@@ -1148,39 +1148,70 @@ export interface Marcher {
   visible: boolean;
 }
 
-const CROWD_GLSL = /* glsl */ `
+const crowdGlsl = () => /* glsl */ `
 attribute vec4 aAnim;   // walk phase, walk amount, card up, height scale
-attribute float aPart;  // 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm
+attribute float aPart;  // 0 body, 1 left leg, 2 right leg, 3 left upper arm, 4 right upper arm, 5 left forearm, 6 right forearm
 vec3 crowdRot(vec3 p, vec3 pivot, float ax){ vec3 q = p - pivot; float c = cos(ax), s = sin(ax); return pivot + vec3(q.x, c*q.y - s*q.z, s*q.y + c*q.z); }
 vec3 crowdRotZ(vec3 p, vec3 pivot, float az){ vec3 q = p - pivot; float c = cos(az), s = sin(az); return pivot + vec3(c*q.x - s*q.y, s*q.x + c*q.y, q.z); }
-vec3 crowdPose(vec3 p){
+vec3 crowdArm(vec3 p, float sgn, float isFore, bool dir){
   float ph = aAnim.x * 3.14159265, amt = aAnim.y, up = aAnim.z;
+  vec3 sh = dir ? vec3(0.0) : vec3(sgn * ${CROWD.shoulderX.toFixed(3)}, ${CROWD.shoulderY.toFixed(3)}, 0.0);
+  vec3 el = dir ? vec3(0.0) : vec3(sgn * ${CROWD.shoulderX.toFixed(3)}, ${CROWD.elbowY.toFixed(3)}, 0.0);
+  // the forearm bends at the elbow (a little always, more with the card up), then the whole arm swings or rises
+  if (isFore > 0.5) p = crowdRot(p, el, -(${CROWD.bend0.toFixed(3)} + up * ${CROWD.bendUp.toFixed(3)}));
+  float swing = sin(ph) * 0.3 * amt * sgn * (1.0 - up);
+  p = crowdRot(p, sh, swing - up * ${CROWD.raise.toFixed(3)});
+  p = crowdRotZ(p, sh, sgn * up * 0.06);
+  return p;
+}
+vec3 crowdPose(vec3 p){
+  float ph = aAnim.x * 3.14159265, amt = aAnim.y;
   if (aPart > 0.5 && aPart < 2.5) {
     float sgn = aPart < 1.5 ? 1.0 : -1.0;
     p = crowdRot(p, vec3(0.0, 0.9, 0.0), -sin(ph) * 0.42 * amt * sgn);
   } else if (aPart > 2.5) {
-    float sgn = aPart < 3.5 ? 1.0 : -1.0;
-    // arms swing when down, raise forward and up to hold the card overhead
-    float swing = sin(ph) * 0.3 * amt * sgn * (1.0 - up);
-    p = crowdRot(p, vec3(sgn * 0.19, 1.43, 0.0), swing - up * 2.75);
-    p = crowdRotZ(p, vec3(sgn * 0.19, 1.43, 0.0), sgn * up * 0.06);
+    float sgn = (aPart < 3.5 || (aPart > 4.5 && aPart < 5.5)) ? 1.0 : -1.0;
+    p = crowdArm(p, sgn, aPart > 4.5 ? 1.0 : 0.0, false);
   }
   return p;
 }
 vec3 crowdNormal(vec3 n){
-  float ph = aAnim.x * 3.14159265, amt = aAnim.y, up = aAnim.z;
+  float ph = aAnim.x * 3.14159265, amt = aAnim.y;
   if (aPart > 0.5 && aPart < 2.5) {
     float sgn = aPart < 1.5 ? 1.0 : -1.0;
     n = crowdRot(n, vec3(0.0), -sin(ph) * 0.42 * amt * sgn);
   } else if (aPart > 2.5) {
-    float sgn = aPart < 3.5 ? 1.0 : -1.0;
-    float swing = sin(ph) * 0.3 * amt * sgn * (1.0 - up);
-    n = crowdRot(n, vec3(0.0), swing - up * 2.75);
-    n = crowdRotZ(n, vec3(0.0), sgn * up * 0.06);
+    float sgn = (aPart < 3.5 || (aPart > 4.5 && aPart < 5.5)) ? 1.0 : -1.0;
+    n = crowdArm(n, sgn, aPart > 4.5 ? 1.0 : 0.0, true);
   }
   return n;
 }
 `;
+
+/** the crowd figure's joints (m, a 1.75 m figure) and how its arms hold a card up (rad) */
+export const CROWD = { shoulderX: 0.2, shoulderY: 1.43, elbowY: 1.15, wristY: 0.9, bend0: 0.12, bendUp: 1.15, raise: 2.55 };
+
+/** where the crowd figure's hand is (figure space) for an arm pose: the same rotations as the vertex shader */
+function crowdHand(sgn: number, up: number, swing: number, out: THREE.Vector3) {
+  const rotX = (p: THREE.Vector3, pv: THREE.Vector3, a: number) => {
+    const qy = p.y - pv.y;
+    const qz = p.z - pv.z;
+    const c = Math.cos(a);
+    const s2 = Math.sin(a);
+    p.set(p.x, pv.y + c * qy - s2 * qz, pv.z + s2 * qy + c * qz);
+  };
+  const sh = new THREE.Vector3(sgn * CROWD.shoulderX, CROWD.shoulderY, 0);
+  const el = new THREE.Vector3(sgn * CROWD.shoulderX, CROWD.elbowY, 0);
+  out.set(sgn * CROWD.shoulderX, CROWD.wristY - 0.05, 0.01);
+  rotX(out, el, -(CROWD.bend0 + up * CROWD.bendUp));
+  rotX(out, sh, swing - up * CROWD.raise);
+  // the small inward roll about z
+  const a = sgn * up * 0.06;
+  const qx = out.x - sh.x;
+  const qy = out.y - sh.y;
+  out.set(sh.x + Math.cos(a) * qx - Math.sin(a) * qy, sh.y + Math.sin(a) * qx + Math.cos(a) * qy, out.z);
+  return out;
+}
 
 function crowdMaterial(env: THREE.Texture | undefined, o: THREE.MeshStandardMaterialParameters) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
@@ -1190,7 +1221,7 @@ function crowdMaterial(env: THREE.Texture | undefined, o: THREE.MeshStandardMate
   }
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + CROWD_GLSL)
+      .replace('#include <common>', '#include <common>\n' + crowdGlsl())
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = crowdNormal(vec3(normal));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
       .replace('#include <begin_vertex>', 'vec3 transformed = crowdPose(vec3(position));');
   };
@@ -1228,42 +1259,63 @@ function merge(gs: THREE.BufferGeometry[]) {
 /** a simple crowd figure 1.75 m tall: clothes (torso, legs, sleeves), skin (head, hands), hair or hat */
 function crowdGeometry(far = false) {
   // 'far' (aerials, the far stand): fewer segments; from 100 m a figure is a few pixels
-  const sg = (a: number) => (far ? Math.max(4, Math.round(a / 2)) : a);
+  const sg = (a: number) => (far ? Math.max(5, Math.round(a / 2)) : a);
   const T = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(x, y, z);
-  // clothes
-  const torso = new THREE.CylinderGeometry(0.17, 0.155, 0.56, sg(14), 1);
-  torso.scale(1, 1, 0.62);
-  const shoulders = new THREE.SphereGeometry(1, sg(14), sg(8));
-  shoulders.scale(0.2, 0.08, 0.13);
-  const clothes = [part(T(torso, 0, 1.18, 0), 0), part(T(shoulders, 0, 1.43, 0), 0)];
-  for (const [s, id] of [
+  const C = CROWD;
+  // clothes: a jacket lathed from the hem to the collar (hips, waist, chest, sloping shoulders), flattened front to back
+  const prof: [number, number][] = [
+    [0.172, 0.84],
+    [0.165, 0.92],
+    [0.152, 1.04],
+    [0.168, 1.2],
+    [0.186, 1.33],
+    [0.19, 1.4],
+    [0.15, 1.46],
+    [0.07, 1.5],
+    [0.055, 1.52],
+  ];
+  const torso = new THREE.LatheGeometry(
+    prof.map(([r, y]) => new THREE.Vector2(r, y)),
+    sg(18),
+  );
+  torso.scale(1, 1, 0.64);
+  const clothes = [part(torso, 0)];
+  for (const [sx, id] of [
     [1, 1],
     [-1, 2],
   ] as const) {
-    const leg = new THREE.CylinderGeometry(0.075, 0.06, 0.86, sg(10), 1);
-    clothes.push(part(T(leg, s * 0.09, 0.47, 0), id));
-    const shoe = new THREE.BoxGeometry(0.1, 0.07, 0.24);
-    clothes.push(part(T(shoe, s * 0.09, 0.035, 0.04), id));
+    const leg = new THREE.CylinderGeometry(0.08, 0.055, 0.84, sg(10), 2);
+    clothes.push(part(T(leg, sx * 0.088, 0.47, 0), id));
+    const shoe = new THREE.CapsuleGeometry(0.045, 0.14, 3, sg(8));
+    shoe.rotateX(Math.PI / 2);
+    shoe.scale(1.1, 0.75, 1);
+    clothes.push(part(T(shoe, sx * 0.09, 0.04, 0.045), id));
   }
-  for (const [s, id] of [
-    [1, 3],
-    [-1, 4],
+  for (const [sx, idU, idF] of [
+    [1, 3, 5],
+    [-1, 4, 6],
   ] as const) {
-    const arm = new THREE.CylinderGeometry(0.05, 0.042, 0.58, sg(8), 1);
-    clothes.push(part(T(arm, s * 0.215, 1.15, 0), id));
+    const upper = new THREE.CylinderGeometry(0.056, 0.048, C.shoulderY - C.elbowY + 0.04, sg(8), 1);
+    clothes.push(part(T(upper, sx * C.shoulderX, (C.shoulderY + C.elbowY) / 2, 0), idU));
+    const fore = new THREE.CylinderGeometry(0.047, 0.04, C.elbowY - C.wristY + 0.03, sg(8), 1);
+    clothes.push(part(T(fore, sx * C.shoulderX, (C.elbowY + C.wristY) / 2, 0), idF));
   }
-  // skin: head, neck, hands
+  // skin: head (with a jaw), neck, hands
   const head = new THREE.SphereGeometry(0.1, sg(16), sg(12));
-  head.scale(0.88, 1.08, 0.98);
-  const skin = [part(T(head, 0, 1.62, 0.01), 0), part(T(new THREE.CylinderGeometry(0.05, 0.055, 0.1, sg(8)), 0, 1.5, 0), 0)];
-  for (const [s, id] of [
-    [1, 3],
-    [-1, 4],
-  ] as const) skin.push(part(T(new THREE.SphereGeometry(0.045, sg(8), sg(6)), s * 0.215, 0.83, 0.01), id));
-  // hair: a cap over the back and top of the head
-  const hair = new THREE.SphereGeometry(0.106, sg(16), sg(10), 0, Math.PI * 2, 0, Math.PI * 0.62);
-  hair.scale(0.9, 1.06, 1.0);
-  const hairG = [part(T(hair, 0, 1.635, -0.004), 0)];
+  head.scale(0.86, 1.1, 0.98);
+  const skin = [part(T(head, 0, 1.64, 0.012), 0), part(T(new THREE.CylinderGeometry(0.045, 0.05, 0.12, sg(8)), 0, 1.53, 0), 0)];
+  for (const [sx, id] of [
+    [1, 5],
+    [-1, 6],
+  ] as const) {
+    const hand = new THREE.SphereGeometry(0.045, sg(8), sg(6));
+    hand.scale(0.8, 1.2, 0.6);
+    skin.push(part(T(hand, sx * C.shoulderX, C.wristY - 0.05, 0.01), id));
+  }
+  // hair: a cap over the back and top of the head, fuller at the back
+  const hair = new THREE.SphereGeometry(0.108, sg(16), sg(10), 0, Math.PI * 2, 0, Math.PI * 0.62);
+  hair.scale(0.9, 1.06, 1.04);
+  const hairG = [part(T(hair, 0, 1.655, -0.008), 0)];
   return { clothes: merge(clothes), skin: merge(skin), hair: merge(hairG) };
 }
 
@@ -1287,6 +1339,9 @@ export class SdCrowd {
   private st: Marcher = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, walkAmt: 0, up: 0, sky: 0, flip: 0, color: [0.7, 0.05, 0.05], back: [0.85, 0.83, 0.78], visible: true };
   private qf = new THREE.Quaternion();
   private ax = new THREE.Vector3(1, 0, 0);
+  private hl = new THREE.Vector3();
+  private hr = new THREE.Vector3();
+  private hm = new THREE.Vector3();
   private m4 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
@@ -1389,11 +1444,15 @@ export class SdCrowd {
       A[i * 4 + 1] = m.walkAmt;
       A[i * 4 + 2] = m.up;
       A[i * 4 + 3] = hs;
-      // the card between the hands: at the hip (carried, edge-on at the side) → overhead (face out)
+      // the card between the hands: at the hip (carried, edge-on at the side) → held up (face out), from the
+      // same arm pose as the vertex shader (crowdHand), so the hands are on its side edges
       const up = m.up;
-      const bob = Math.sin(m.walk * Math.PI * 2) * 0.02 * m.walkAmt;
-      const cy = (0.86 + up * 1.2 + bob) * hs;
-      const cz = (0.14 + up * 0.12) * hs;
+      const swing = Math.sin(m.walk * Math.PI) * 0.3 * m.walkAmt * (1 - up);
+      const hl = crowdHand(1, up, swing, this.hl);
+      const hr = crowdHand(-1, up, -swing, this.hr);
+      const mid = this.hm.copy(hl).add(hr).multiplyScalar(0.5);
+      const cy = (mid.y + 0.1 * up) * hs;
+      const cz = (mid.z + 0.03) * hs;
       const cx = (1 - up) * 0.24 * hs;
       const lx = cx * Math.cos(m.yaw) + cz * Math.sin(m.yaw);
       const lz = -cx * Math.sin(m.yaw) + cz * Math.cos(m.yaw);
