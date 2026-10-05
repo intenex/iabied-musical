@@ -1,16 +1,235 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { SHARED, LABEL_KIT } from '../copy.ts';
+import { Hall, initDawn, hallGrade, hallPlace, HALL_U, wlLit, dawn } from '../../../heroes/wl-hall.ts';
+import { Needle } from '../../../heroes/wl-stitch.ts';
+import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlFrame } from '../../../heroes/wl-frame.ts';
+import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
+/** smoothstep of x across [a, b] */
+const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
+import { SamplerFrame } from './prayer-frame.ts';
+import { SC } from './prayer-sampler.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import { LabelShot } from './d-label-shot.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-19.md). */
+/**
+ * PRAYER (builder D) · 216.72–240.10 · the choir a cappella, then the narrator spoken over a held chord; the key
+ * change's full-band hit lands inside it (239.26). docs/storyboard-19.md › PRAYER.
+ *
+ * Shots (chosen on sub.frameT, moving on sub.t):
+ *   P0  prayerOn → may − CUT_LEAD   the bridge's last shot held: Panel 7's museum label (Lewis), read to the end
+ *                                   (d-label-shot.ts: the same camera in both sections, so the cut is seamless)
+ *   P1  → fade                      THE SAMPLER on the south wall between two bright windows, in the shade:
+ *                                   stillness; the verse cross-stitched word by word as it's sung ("May we be
+ *                                   wrong, / all of us who warned / and shamed for how wrong we were"), the needle
+ *                                   at the working cell; a slow push in to the verse
+ *   P2  fade → andM − 0.1           "Fade away, forgotten": line 4 goes in, then YEARS PASS in a locked-off
+ *                                   time-lapse: the morning sun's patch through the east window slides across it
+ *                                   day after day, the needle races through the rest (lines 5–6, the house,
+ *                                   WROUGHT BY…), the colours bleach, dust gathers on the glass
+ *   P3  andM → LABEL_AT             "And may humanity live happily ever after": a slow tilt down the faded verse to
+ *                                   the little house with the family, their dog and the apple trees, and WROUGHT BY
+ *                                   ALL OF US WHO WARNED
+ *   P4  LABEL_AT → but − 0.02       the sampler's museum label beside the frame ("Its colours have faded in the sun,
+ *                                   as its makers hoped" · "But they will not put their last hope in doing nothing.")
+ *   P5  but → 240.10                SNAP BACK TO NOW: macro on the last panel's linen (E's frame); on "not" the
+ *                                   gold-threaded needle pierces the linen at the IF's first stitch; on "nothing."
+ *                                   the thread is drawn through, snapping taut on the key change's hit (239.26) as
+ *                                   the light floods (A's dawn step 5); E's final cuts in on its downbeat
+ * Lyrics: the choir's lines as cross stitch on tape (`sampler`), mode 'quiet' while the sampler shows the same words;
+ * the spoken line on the printed slip (`spoken`), low, clear of the needle.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the sampler shot starts this long before the choir's "May" (a cut in the silence) */
+const CUT_LEAD = 0.34;
+/** a word's crosses are worked over its sung length, within these bounds (s) */
+const WORD_MIN = 0.28;
+const WORD_MAX = 0.9;
+/** "Fade away, forgotten": the time-lapse runs from "forgotten" for this long (s); the needle finishes the rest in RUSH s */
+const LAPSE_LEAD = 0.15;
+const RUSH = 0.85;
+/** how many days pass in the time-lapse, and how faded and dusty it ends (0..1) */
+const DAYS = 6;
+const FADE_END = 0.78;
+const DUST_END = 0.85;
+/** the sun through the east window during the time-lapse: azimuth sweep (deg, north of east = negative), altitude */
+const LAPSE_AZ: [number, number] = [-38, -18];
+const LAPSE_ALT = 9;
+/** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
+const LABEL_LEAD = 2.75;
+/** P5: the needle's pierce takes this long from "not"; the pull runs from "nothing." to the hit */
+const PIERCE_DUR = 0.42;
+/** the camera kick on the hit (m) */
+const HIT_KICK = 0.0022;
+
+// ---------------------------------------------------------------- state
+let hall: Hall;
+let sampler: SamplerFrame;
+let needle: Needle;
+let lab: WlLabel;
+let frame: WlFrame;
+let labelShot: LabelShot;
+let T: DTimes;
+const v = new THREE.Vector3();
+
+/** the sampler's view: a target box (world centre, w, h) filling `fill` of the frame square-on */
+function frameBox(cin: SectionCtx['cin'], c: THREE.Vector3, w: number, h: number, fill: number, fov: number) {
+  const th = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const d = Math.max(h / fill / (2 * th), w / fill / (2 * th * cin.aspect));
+  return { pos: c.clone().addScaledVector(sampler.normal, d), target: c.clone(), d };
+}
+
+function shotAt(t: number) {
+  if (t < T.may - CUT_LEAD) return 'P0';
+  if (t < T.fade) return 'P1';
+  if (t < T.andM - 0.1) return 'P2';
+  if (t < T.but - LABEL_LEAD) return 'P3';
+  if (t < T.but - 0.02) return 'P4';
+  return 'P5';
+}
+
+/** the time-lapse's day clock: 0..DAYS across [lapse0, lapse1] */
+function lapse(t: number) {
+  const a = T.forgotten - LAPSE_LEAD;
+  const b = T.andM - 0.25;
+  return { k: clamp01((t - a) / (b - a)), a, b };
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#A8472F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const { cin, clock, group } = ctx;
+    initDawn(clock);
+    T = dTimes(ctx);
+    hall = new Hall({ motes: { n: 1800 } });
+    group.add(hall.group);
+    const sp = hallPlace('sampler');
+    sampler = new SamplerFrame({ pos: sp.pos, normal: sp.normal });
+    group.add(sampler.group);
+    // the verse: each word worked as it's sung; the dot after "away" with it
+    T.verseWords.forEach((w, k) => {
+      if (k > 18) return;
+      const t0 = w.t0;
+      const t1 = t0 + Math.max(WORD_MIN, Math.min(WORD_MAX, w.t1 - w.t0));
+      sampler.work.schedule(`sampler.w.${String(k).padStart(2, '0')}`, t0, t1);
+      if (k === 17) sampler.work.schedule('sampler.dot.3', t1, t1 + 0.12);
+    });
+    // the rest is finished in the time-lapse's first days
+    const r0 = T.forgotten + 0.25;
+    sampler.work.schedule('sampler.w.19', r0, r0 + RUSH * 0.32);
+    sampler.work.schedule('sampler.w.2', r0 + RUSH * 0.32, r0 + RUSH * 0.55);
+    sampler.work.schedule('sampler.house', r0 + RUSH * 0.55, r0 + RUSH * 0.88);
+    sampler.work.schedule('sampler.wrought', r0 + RUSH * 0.88, r0 + RUSH);
+    // the needle at the working cell
+    needle = new Needle({ thread: SC.blue, len: 0.04 });
+    group.add(needle.group);
+    // the sampler's museum label, beside the frame on the visitor's right
+    lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium });
+    wlLit(lab.card.material);
+    const lp = sp.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
+    lp.y = sp.pos.y - 0.12;
+    lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });
+    group.add(lab.group);
+    // E's last panel, for the needle on the spoken line
+    frame = await WlFrame.create(cin);
+    group.add(frame.group);
+    // the bridge's last shot, held across the cut (Panel 7's label)
+    labelShot = await LabelShot.create(cin, group);
   },
-  lyrics: () => ({ ...LIFE }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const shot = shotAt(ft);
+    const P = cin.portrait;
+    const d = hall.update(t, cin);
+    sampler.work.update(ft);
+    frame.update(t, {
+      needle: shot === 'P5' ? { mode: 'pierce', pierce: ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
+    });
+    // the time-lapse: years of sun and dust (pure functions of the frame time, so the stepped look of a real lapse)
+    const L = lapse(ft);
+    const fadeK = FADE_END * ss(0.05, 0.95, L.k);
+    sampler.set({ dust: DUST_END * ss(0.0, 1.0, L.k), fade: fadeK });
+    if (shot === 'P2' && L.k > 0 && L.k < 1) {
+      // a day: the sun comes round, its patch through the east window slides west across the sampler, then goes
+      const day = L.k * DAYS;
+      const ph = day - Math.floor(day);
+      const az = THREE.MathUtils.degToRad(LAPSE_AZ[0] + (LAPSE_AZ[1] - LAPSE_AZ[0]) * ph);
+      const alt = THREE.MathUtils.degToRad(LAPSE_ALT);
+      HALL_U.uSunDir.value.set(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
+      const up = Math.sin(Math.PI * ph);
+      HALL_U.uSunCol.value.setRGB(4.2, 3.4, 2.4).multiplyScalar(0.25 + 0.75 * up);
+    }
+    // the needle at the sampler's working cell
+    const e = sampler.work.edge('sampler', ft);
+    if (e.active && (shot === 'P1' || shot === 'P2')) {
+      const tip = e.world.clone().addScaledVector(sampler.normal, 0.0012);
+      const eyeDir = sampler.normal.clone().multiplyScalar(0.55).addScaledVector(sampler.up, 0.65).addScaledVector(sampler.right, 0.5).normalize();
+      const tail = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
+      const drop = tail.clone().addScaledVector(sampler.up, -0.05).addScaledVector(sampler.right, 0.02).addScaledVector(sampler.normal, 0.01);
+      needle.pose({ tip, eyeDir, threadTo: [tail.clone().addScaledVector(eyeDir, 0.012), drop, e.world.clone().addScaledVector(sampler.normal, 0.001)], visible: true });
+    } else needle.pose({ tip: v.set(0, -10, 0), eyeDir: v, visible: false });
+
+    // ---------------------------------------------------------------- camera
+    const fov = P ? 40 : 30;
+    if (shot === 'P0') {
+      labelShot.camera(cin, t, ft);
+    } else if (shot === 'P1') {
+      // from the frame between its windows to the verse, slowly
+      const k = easeInOutCubic(clamp01((t - (T.may - CUT_LEAD)) / (T.fade - (T.may - CUT_LEAD))));
+      const all = sampler.box('all');
+      const verse = sampler.lines(0, 2);
+      const a = frameBox(cin, all.centre, all.w * (P ? 1.25 : 2.4), all.h * 1.45, 1, fov);
+      const b = frameBox(cin, verse.centre.clone().addScaledVector(sampler.up, P ? -0.02 : -0.035), verse.w, verse.h, P ? 0.92 : 0.72, fov);
+      const pos = a.pos.clone().lerp(b.pos, k).addScaledVector(sampler.right, 0.05 * (1 - k)).addScaledVector(sampler.up, 0.02 * (1 - k));
+      const tgt = a.target.clone().lerp(b.target, k);
+      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004 });
+    } else if (shot === 'P2') {
+      // the time-lapse: locked off on the whole sampler (a real lapse never moves)
+      const all = sampler.box('all');
+      const f = frameBox(cin, all.centre.clone().addScaledVector(sampler.up, P ? -0.01 : -0.012), all.w, all.h, P ? 0.9 : 0.86, fov);
+      cin.shot(f.pos, f.target, { fov, focus: f.d, aperture: 0.002 });
+    } else if (shot === 'P3') {
+      // down the faded verse to the house and the WROUGHT BY line
+      const k = easeInOutCubic(clamp01((t - T.andM) / (T.but - LABEL_LEAD - T.andM - 0.3)));
+      const top = sampler.lines(4, 5);
+      const house = sampler.box('house');
+      const wr = sampler.box('wrought');
+      const hc = house.centre.clone().lerp(wr.centre, 0.32);
+      const a = frameBox(cin, top.centre, top.w, top.h * 1.6, P ? 0.9 : 0.62, fov);
+      const b = frameBox(cin, hc, house.w, house.h + wr.h + 0.03, P ? 0.94 : 0.8, fov);
+      const pos = a.pos.clone().lerp(b.pos, k);
+      const tgt = a.target.clone().lerp(b.target, k);
+      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.003 });
+    } else if (shot === 'P4') {
+      const f = lab.frameOn({ fov, aspect: cin.aspect, fill: P ? 0.9 : 0.74, offset: [0.03, 0.01] });
+      const k = ss(T.but - LABEL_LEAD, T.but, t);
+      const pos = f.pos.clone().addScaledVector(sampler.normal, -0.025 * k);
+      cin.shot(pos, f.target, { fov, focus: pos.distanceTo(f.target), aperture: 0.003 });
+    } else {
+      // macro on the last panel: the needle at the IF's first stitch; a kick on the hit; the light floods
+      const f = frame.framing('needle', P);
+      const k = ss(T.but, T.hit + 0.8, t);
+      const kick = Math.exp(-Math.max(0, t - T.hit) * 9) * (t >= T.hit ? 1 : 0);
+      const pos = f.pos.clone().lerp(f.target, 0.08 * k).add(v.set(0, kick * HIT_KICK, kick * HIT_KICK * 0.5));
+      cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: 0.006 });
+    }
+    hallGrade(cin, t, { exposure: shot === 'P2' ? 1.0 : 1.0 });
+    void d;
+    void dawn;
+  },
+
+  lyrics(ctx, t) {
+    const shot = T ? shotAt(t) : 'P1';
+    if (shot === 'P5') return { ...LIFE, place: 'low' };
+    // the choir's prayer as cross stitch on tape; quiet while the sampler shows the same words
+    const quiet = shot === 'P1' || shot === 'P2' || shot === 'P3';
+    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'wool', theme: 'sampler' } }, place: 'low', mode: quiet ? 'quiet' : undefined };
+  },
 };
 export default section;
