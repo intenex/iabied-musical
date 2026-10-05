@@ -191,6 +191,69 @@ export const LADDER_COPY = {
 
 // ============================================================== C · BOSS + V2 (builder C)
 
+/** split "80% SURE I CAN TAME IT" → big "80%", small "SURE I CAN TAME IT"; "1 IN 5: IT KILLS EVERYONE" → "1 IN 5" / "IT KILLS EVERYONE" */
+const badgeFace = (s: string) => {
+  const i = s.indexOf(':');
+  if (i > 0) return { big: s.slice(0, i).trim(), small: s.slice(i + 1).trim() };
+  const [big, ...rest] = s.split(' ');
+  return { big, small: rest.join(' ') };
+};
+const [nixieBefore, nixieAfter] = SHARED.nixie.plate.split('___').map((x) => x.trim());
+
+/**
+ * THE CLIMBERS (heroes/ld-figures.ts) draw no words of their own: every caller passes its chest plates, bubbles
+ * and badge faces. These are the defaults the hero's look-dev uses.
+ */
+export const C_FIGURES = {
+  /** a climber's chest plate when the caller gives none */
+  plate: SHARED.companies[0].name,
+};
+
+/**
+ * BOSS (68.66–87.89). Every boss on every tower is a figure sign in a tie and lapels with his company's name on
+ * his chest plate (SHARED.companies; generic, fictional). Shots are listed in EDIT.md › C.
+ */
+export const BOSS = {
+  /**
+   * every tower's company, by A's row index (tower i wears SHARED.companies[i], as the intro lit them): THE BOSS
+   * is tower 3's (AI CORP.); his rivals beside him are towers 2 and 4; the chest plates and the signs at the feet
+   */
+  towers: SHARED.companies.map((c) => c.name),
+  /** the small sign under a company's name, where it has one (tower 1: OPEN 24 HRS) */
+  towerSubs: SHARED.companies.map((c) => ('sub' in c ? c.sub : undefined) as string | undefined),
+  /** S2 (71.90–75.20) the thought bubble over every boss at once (src: book's footnote, the "least bad project"; Intro: the "wrong people") */
+  bubble: SHARED.boss.bubble,
+  /** S3 (75.26–) the badge's front, struck gold on "eighty" (src: book: "80 percent, say", the book's hypothetical) */
+  badgeFront: badgeFace(SHARED.boss.badgeFront),
+  /** S5 (81.96–) the badge's back, round on "Flip", fully lit on "five" (the arithmetic: 80% sure leaves 1 in 5) */
+  badgeBack: badgeFace(SHARED.boss.badgeBack),
+  /** S6 (84.24–87.89) the red speech bubbles over the other bosses (src: book + note 17: AI company executives; roles only) */
+  quote: SHARED.boss.quote,
+  /** S6 the enamel caption under them (D's EnamelPlate, caption style) */
+  caption: SHARED.boss.quoteCaption,
+};
+
+/**
+ * V2 (112.83–124.80). The towers' company signs turn on their mounts into stylized fictional flags (D's
+ * NeonFlag), the climbers into leaders (a sash and a medal); then the scientist at the Nixie calculator.
+ */
+export const V2 = {
+  /** S1 (112.84–115.79) the companies' signs before they turn (SHARED.companies) */
+  companies: [SHARED.companies[3].name, SHARED.companies[1].name, SHARED.companies[2].name, SHARED.companies[6].name],
+  /** S1 the stencilled neon over the towers on "national security" (src: book: another rung may be vital for national security) */
+  security: SHARED.leaders.security,
+  /** S2 (115.80–118.81) the two arrow signs pointing at each other, the same words both ways (src: book; Ch. 13) */
+  theyWill: SHARED.leaders.theyWill,
+  /** S3 (118.82–) the calculator's neon title (src: book: nobody can do that calculation for AI) */
+  calcTitle: SHARED.nixie.title,
+  /** S3–S4 the enamel plate round the Nixie row: "DANGER ABOVE" [the Nixies fill the blank] "AI CHIPS?" */
+  plateBefore: nixieBefore,
+  plateAfter: nixieAfter,
+  /** S4 (121.40–124.80) what the Nixies show, in order: 257,000 on "two-fifty-seven"; the digits it can't hold; then the ? cathode (src: book's made-up "exactly 257,000 GPUs"; Ch. 13: nothing magic about 100,000, nobody knows 99,999 is okay, the safe bet is low, at eight) */
+  tries: SHARED.nixie.tries,
+};
+
+
 // ============================================================== D · LOOP + BRIDGE (builder D)
 
 // ============================================================== E · HOOK3 + OUTRO (builder E)
