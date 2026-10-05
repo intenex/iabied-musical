@@ -59,7 +59,8 @@ the lights off bank by bank, the board the last light).
 ## Open polish
 - F3's people are No. 16 sculpts; kept soft beyond the sharp slip. The march (F2) is SdCrowd 'near' at a distance.
 - The field crowd's cards are D's flat SdCrowd boxes: from the mast (E1) the nearest read as plain red rectangles.
-- E5 seals: SEAL.size 23 (bigger emblems), not yet re-rendered.
+- E5 seals: SEAL.size 23 (bigger emblems), checked at 165.0.
+- F1/F3 take 16 sub-frames (SEAT_SAMPLES) so the deep-defocus far stand doesn't split into 8 lens copies.
 - C's seat card exposes no contact boxes, so qa-contact can't probe your hands; D's neighbours hold their own cards.
 
 ## How I render
