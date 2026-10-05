@@ -25,6 +25,8 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-e. P
   - labelGrade is on the label and card shots.
 - The full review sets are in `<scratch>/wl-e/R1`, `R1p` (26 times each) and `R2`, `R2p` (the director's 6 times).
 
+- e98da216 (final state of this run): 9:16 polish (the race on the leading horseman riding into IT; voices; callbacks); the ai opening holds the whole frame in 9:16. qa-fit OK in both aspects for 71.7–86.9 and 240.1–291.5. Final review frames: `<scratch>/wl-e/FINAL` and `FINALp` (26 times each; sheet.png in each).
+
 ## Fast renders (the shared dev server reloads constantly, and the page sets up all 12 sections)
 A scratch dev tree runs on port 5255 where only ai, final and outro set up; the other sections load `e-stub.ts`:
 - `<scratch>/wl-e/dev` is a git worktree of HEAD with node_modules symlinked.
