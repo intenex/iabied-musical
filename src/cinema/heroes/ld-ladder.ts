@@ -22,7 +22,12 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *
  *   const ladder = new Ladder({ env: cin.envMap, rungs?: 14, plates?: 7, cage?: true, lights?: true,
  *                               tags?: true, dollars?: true, x5?: true, seed?: 0, scale?: 1, world?: false,
- *                               payouts?: string[] (PAYOUT numerals by rung; default SHARED.rungs; longer = more plates) });
+ *                               payouts?: string[] (PAYOUT numerals by rung; default SHARED.rungs; longer = more plates),
+ *                               width?: 1.4 (rail to rail), wrapAt?: 6.0, wrapFrom?: 5 });
+ *   THE WORLD LADDER (D's bridge, E's hook 3): new Ladder({ world: true, width: 7.5, … }): the same 1.0 m pitch, a
+ *     mid-rail every ~2.5 m (one rung tube per bay), no cage; from rung `wrapFrom` (5) up, each PAYOUT number wraps
+ *     round its plate's outer corner: the last three groups (000,000,000) on the front, the first digits on a side
+ *     panel facing −x, read toward the corner (an arc round the corner reveals "$156,250,").
  *   tower.ladderFrame.add(ladder.group)      // or position ladder.group yourself. LOCAL FRAME (A's ladderFrame):
  *                                            //   origin = the foot platform's centre, +Y up the ladder, the
  *                                            //   climbing face toward +Z (the camera and the plates are on +Z), m.
@@ -37,15 +42,20 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *     dollars?: n | times,                   // the `$` crest on each PAYOUT plate (A's intro "more money")
  *     x5?:     n | times,                    // ×5 arrow k (PAYOUT k → k+1) lights and chases upward
  *     boom?:   0..1,                         // the blackout envelope (use boom()): multiplies every light
- *     keep?:   rung,                         // that rung's `??` keeps sputtering through the blackout
+ *     keep?:   rung | rung[] | 'all',        // those rungs' `??` keep sputtering through the blackout
  *     glass?:  1, gain?: 1, chaseRate?: 7,   // unlit-glass visibility, overall gain, bulb chase speed
  *     lightGain?: 1,                         // the light the ladder throws on steel and rain
  *   });
- *   ladder.rungFrame(i)  → { pos, quat }     // WORLD: pos = centre of rung i's TUBE; quat: x along the rung, y up,
- *                                            //   z out of the front. i may be fractional. Rung 1 = $10B at y = 2.0.
+ *   ladder.rungFrame(i, x?) → { pos, quat }  // WORLD: pos = centre of rung i's TUBE (x = offset along the rung, for
+ *                                            //   several climbers abreast); quat: x along the rung, y up, z out of the
+ *                                            //   front. i may be fractional. Rung 1 = $10B at y = 1.0.
  *   ladder.rungY(i), ladder.spacing (2.0), ladder.width (1.4, rail to rail), ladder.rungRadius, ladder.rungZ
  *   ladder.plateFrame(i, 'payout' | 'top') → { center, w, h }  (world centre of the plate's face; size in m ×scale)
- *   ladder.flagFrame(i, 'left' | 'right') → { pos, quat }   (world; a flag slot on the stile at rung i: D's flags)
+ *   ladder.flagFrame(i, 'left' | 'right', k?) → { pos, quat } (world; a flag slot on the k-th rail from that side
+ *                                            //   at rung i: k = 0 the stile, 1.. a world ladder's mid-rails: D's flags)
+ *   ladder.payoutSpan(i) → { inner, corner, outer, center, wrapped, h }  (world; a PAYOUT plate's whole extent,
+ *                                            //   the side panel included when its number wraps: frame a number exactly)
+ *   ladder.rails (local x of every rail), ladder.width, ladder.world
  *   ladder.ringFrame() → { pos, quat, radius }               (world; the world lab's ring at the foot: D)
  *   ladder.local(x, y, z) → Vector3                          (world point from ladder-local metres)
  *   ladder.topLit(state, t) → the highest lit rung (0 = none)
@@ -115,7 +125,15 @@ export interface LadderOpts {
   x5?: boolean;
   seed?: number;
   scale?: number;
+  /** THE WORLD LADDER (D's bridge, E's hook 3): wide (default 7.5 m between the outer rails, a mid-rail every
+   *  ~2.5 m), no cage, long PAYOUT numerals wrapping round the plate's outer corner onto a side panel */
   world?: boolean;
+  /** rail-to-rail width (m): default 1.4, or 7.5 for the world ladder */
+  width?: number;
+  /** world ladder: a PAYOUT plate's front panel may be at most this wide (m) before its number wraps the corner */
+  wrapAt?: number;
+  /** world ladder: from this rung up every PAYOUT number wraps the corner (its last three groups on the front); default 5 */
+  wrapFrom?: number;
 }
 
 export interface LadderState {
@@ -127,7 +145,8 @@ export interface LadderState {
   dollars?: number | number[];
   x5?: number | number[];
   boom?: number;
-  keep?: number;
+  /** the rung(s) whose `??` keep sputtering through the blackout: a rung, a list, or 'all' (E's red column) */
+  keep?: number | number[] | 'all';
   glass?: number;
   gain?: number;
   chaseRate?: number;
@@ -184,13 +203,25 @@ interface PlateIds {
   x5Text: number[];
 }
 
+/** an estimate of a block-caps numeral string's width (m) at the PAYOUT cap height (commas are narrow) */
+function estWidth(str: string) {
+  let u = 0;
+  for (const ch of str) u += ch === ',' || ch === '.' ? 2.6 : 5.4;
+  return (u - 1.4) * (LADDER.numeralCap / 6);
+}
+
 /** the colours of the painted steel (wet black), the PAYOUT can (a dark casino maroon) and the TOP RUNG? can */
 const PAINT = { steel: LD.steel, payout: '#1C1215', top: '#121418' };
 
 export class Ladder {
   readonly group = new THREE.Group();
   readonly spacing = LADDER.spacing;
-  readonly width = LADDER.width;
+  readonly width: number;
+  readonly world: boolean;
+  /** the rails' x (local m), left to right: the two stiles, and the mid-rails of a world ladder */
+  readonly rails: number[] = [];
+  /** PAYOUT side panels' widths (m, local; 0 = no wrap) by rung */
+  readonly payoutWrap: number[] = [];
   readonly rungRadius = LADDER.rungRadius;
   readonly rungZ = LADDER.rungZ;
   readonly nRungs: number;
@@ -212,6 +243,10 @@ export class Ladder {
     this.payouts = o.payouts ?? SHARED.rungs.map((r) => r.payout);
     this.nPlates = Math.min(o.plates ?? this.payouts.length, this.payouts.length, this.nRungs, 16);
     this.seed = o.seed ?? 0;
+    this.world = !!o.world;
+    this.width = o.width ?? (this.world ? 7.5 : LADDER.width);
+    const nb = Math.max(1, Math.round(this.width / 2.5));
+    for (let k = 0; k <= nb; k++) this.rails.push(-this.width / 2 + (k / nb) * this.width);
     this.group.scale.setScalar(o.scale ?? 1);
     this.neon = new NeonSign({ minPx: 1.2 });
     this.build();
@@ -223,7 +258,8 @@ export class Ladder {
 
   private build() {
     const L = LADDER;
-    const hw = L.width / 2;
+    const hw = this.width / 2;
+    const rails = this.rails;
     const neon = this.neon;
     const steel: THREE.BufferGeometry[] = [];
     const pay: THREE.BufferGeometry[] = [];
@@ -241,28 +277,26 @@ export class Ladder {
       list.push(g);
     };
     const top = this.rungY(this.nRungs) + 1.2;
-    // the stiles (wet black steel channel) and the rung bars the tubes stand off
-    box(0.1, top + 0.4, 0.06, -hw, (top - 0.4) / 2, 0);
-    box(0.1, top + 0.4, 0.06, hw, (top - 0.4) / 2, 0);
+    // the stiles and mid-rails (wet black steel channel) and the rung bars the tubes stand off
+    for (const x of rails) box(0.1, top + 0.4, 0.06, x, (top - 0.4) / 2, 0);
     for (let i = 1; i <= this.nRungs; i++) {
       const y = this.rungY(i);
-      box(L.width, 0.045, 0.045, 0, y, 0);
-      // the rung's tube (argon blue), on standoffs off the bar, its legs back through it to the electrodes
+      box(this.width, 0.045, 0.045, 0, y, 0);
+      // the rung's tube (argon blue; one per bay), on standoffs off the bar, its legs back through it to the electrodes
       const fr = neonFrame({ x: 0, y, z: 0.0225 });
-      const r = neon.tube2(fr, [[-hw + 0.11, 0], [hw - 0.11, 0]], { gas: 'rung', radius: L.rungRadius, mount: L.rungZ - 0.0225, standoffs: 0.5, seed: this.seed * 97 + i });
-      // the rail segments below it (both stiles), lit with the rung
+      const ids: number[] = [];
+      for (let b = 0; b < rails.length - 1; b++)
+        ids.push(neon.tube2(fr, [[rails[b] + 0.11, 0], [rails[b + 1] - 0.11, 0]], { gas: 'rung', radius: L.rungRadius, mount: L.rungZ - 0.0225, standoffs: 0.5, seed: this.seed * 97 + i * 5 + b }));
+      // the rail segments below it (every rail), lit with the rung
       const y0 = this.rungY(i - 1) + 0.13;
       const y1 = y - 0.13;
-      const fl = neonFrame({ x: -hw, y: 0, z: 0.03 });
-      const frr = neonFrame({ x: hw, y: 0, z: 0.03 });
-      const ra = neon.tube2(fl, [[0, y0], [0, y1]], { gas: 'rung', radius: L.railRadius, mount: L.railZ - 0.03, standoffs: 0.4 });
-      const rb = neon.tube2(frr, [[0, y0], [0, y1]], { gas: 'rung', radius: L.railRadius, mount: L.railZ - 0.03, standoffs: 0.4 });
-      this.rungIds.push([r, ra, rb]);
+      for (const x of rails) ids.push(neon.tube2(neonFrame({ x, y: 0, z: 0.03 }), [[0, y0], [0, y1]], { gas: 'rung', radius: L.railRadius, mount: L.railZ - 0.03, standoffs: 0.4 }));
+      this.rungIds.push(ids);
       // the light the rung (and its rails) throws: a line across the rung
-      neon.light([r, ra, rb], { p0: { x: -hw, y, z: 0.16 }, p1: { x: hw, y, z: 0.16 }, power: 1.3 });
+      neon.light(ids, { p0: { x: -hw, y, z: 0.16 }, p1: { x: hw, y, z: 0.16 }, power: 1.3 * Math.sqrt(this.width / L.width) });
     }
-    // cage hoops (flat-bar steel) and their vertical bars
-    if (this.o.cage !== false) {
+    // cage hoops (flat-bar steel) and their vertical bars (not on the world ladder)
+    if (this.o.cage !== false && !this.world) {
       const hoopPts: THREE.Vector3[] = [];
       const R = L.hoopR;
       hoopPts.push(new THREE.Vector3(-hw - 0.02, 0, 0.0), new THREE.Vector3(-hw - 0.05, 0, L.hoopZc * 0.6));
@@ -301,10 +335,32 @@ export class Ladder {
       const payout = this.payouts[i - 1];
       const xR = -(hw + L.plateGap);
       const ids: PlateIds = { pScript: [], pChars: [], tScript: [], q: [], tag: [], dollars: [], x5: [], x5Text: [] };
-      // PAYOUT: the numerals first (right-aligned to the plate's inner end), then the can grows to hold them
+      // PAYOUT: the numerals first (right-aligned to the plate's inner end), then the can grows to hold them. On the
+      // world ladder a number too long for the front panel wraps round its outer corner: its first digits go on a
+      // side panel facing out (−x), read from the back toward the corner, the rest on the front.
       const numRight = xR - 0.26;
-      const pn = neon.text(payout, {
-        id: `ladder/payout-${i}`,
+      const limit = this.world ? (this.o.wrapAt ?? 6.0) : Infinity;
+      let front = payout;
+      let side = '';
+      if (this.world && i >= (this.o.wrapFrom ?? 5)) {
+        // from rung 5 up the number turns the corner: its last three groups on the front, the rest round the side
+        const k = payout.length - 12;
+        if (k > 0 && payout[k] === ',') {
+          side = payout.slice(0, k + 1);
+          front = payout.slice(k + 1);
+        }
+      } else if (estWidth(payout) + 0.55 > limit) {
+        for (let k = 0; k < payout.length; k++) {
+          if (payout[k] !== ',') continue;
+          if (estWidth(payout.slice(k + 1)) + 0.55 <= limit) {
+            side = payout.slice(0, k + 1);
+            front = payout.slice(k + 1);
+            break;
+          }
+        }
+      }
+      const pn = neon.text(front, {
+        id: `ladder/payout-${i}${side ? '-front' : ''}`,
         frame: neonFrame({ x: numRight - BIG / 2, y: y - 0.14, z: face }),
         box: { w: BIG, h: L.numeralCap * 1.3 },
         align: 'right',
@@ -314,14 +370,45 @@ export class Ladder {
         radius: 0.0085,
         mount: 0.045,
       });
-      ids.pChars = pn.glyphs;
       const inkLeft = numRight - BIG / 2 + pn.ink.x0;
-      const W = Math.max(2.6, xR - inkLeft + 0.26);
+      const W = Math.max(2.6, xR - inkLeft + (side ? 0.12 : 0.26));
       this.payoutW.push(W);
       const cx = xR - W / 2;
       can(cx, y, W, H, pay);
       box(L.plateGap + 0.3, 0.06, 0.06, xR + L.plateGap / 2 - 0.1, y + H / 2 - 0.12, -0.07);
       box(L.plateGap + 0.3, 0.06, 0.06, xR + L.plateGap / 2 - 0.1, y - H / 2 + 0.12, -0.07);
+      let sideGlyphs: number[][] = [];
+      let Ws = 0;
+      if (side) {
+        // the side panel: plane x = xc (the front can's outer end), facing −x, running back from the corner
+        const xc = cx - W / 2;
+        const sf = neonFrame({ x: xc - 0.04, y: y - 0.14, z: -0.26 - BIG / 2 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 });
+        const sn = neon.text(side, {
+          id: `ladder/payout-${i}-side`,
+          frame: sf,
+          box: { w: BIG, h: L.numeralCap * 1.3 },
+          align: 'right',
+          maxCap: L.numeralCap,
+          padding: 0,
+          gas: 'gold',
+          radius: 0.0085,
+          mount: 0.045,
+        });
+        sideGlyphs = sn.glyphs;
+        Ws = 0.26 + (sn.ink.x1 - sn.ink.x0) + 0.3;
+        box(0.08, H, Ws, xc, y, 0.04 - Ws / 2, pay);
+        box(0.1, 0.045, Ws + 0.03, xc - 0.01, y + H / 2, 0.04 - Ws / 2);
+        box(0.1, 0.045, Ws + 0.03, xc - 0.01, y - H / 2, 0.04 - Ws / 2);
+        box(0.1, H, 0.045, xc - 0.01, y, 0.04 - Ws);
+        neon.light(sn.tubes, { p0: { x: xc - 0.3, y, z: -0.2 }, p1: { x: xc - 0.3, y, z: -Ws + 0.3 }, power: 1.2 });
+        for (let k = 0; k < Math.round(Ws / 0.125); k++) {
+          const bz = 0.04 - k * 0.125;
+          bulbList.push({ plate: i - 1, idx: 1000 - k, m: new THREE.Matrix4().makeTranslation(xc - 0.075, y + H / 2, bz) });
+          bulbList.push({ plate: i - 1, idx: 2000 + k, m: new THREE.Matrix4().makeTranslation(xc - 0.075, y - H / 2, bz) });
+        }
+      }
+      this.payoutWrap.push(Ws);
+      ids.pChars = [...sideGlyphs, ...pn.glyphs];
       // top line: the script at the left, the `$` crest at the right (rung i has i of them: more money higher up)
       const ps = neon.text(SHARED.plates.payout, {
         id: `ladder/payout-script-${i}`,
@@ -524,7 +611,7 @@ export class Ladder {
       on[i - 1] = strike(ft, tp + 0.12 + nc * fill, sd + i * 5.9) * B;
       const tt = at(s.top, i);
       neon.set(ids.tScript, strike(ft, tt, sd + i * 2.9) * B);
-      const keep = s.keep === i;
+      const keep = s.keep === 'all' || s.keep === i || (Array.isArray(s.keep) && s.keep.includes(i));
       ids.q.forEach((g, k) => {
         const sp = ft >= tt ? sputter(ft, sd + i * 7.31 + k * 19.7) : 0;
         neon.set(g, keep ? sp : sp * B);
@@ -569,11 +656,12 @@ export class Ladder {
     this.group.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
     return s.x;
   }
-  rungFrame(i: number) {
-    return { pos: this.local(0, this.rungY(i), LADDER.rungZ), quat: this.worldQuat() };
+  /** WORLD: pos = centre of rung i's tube (x = an offset along the rung from its centre, for several climbers abreast) */
+  rungFrame(i: number, x = 0) {
+    return { pos: this.local(x, this.rungY(i), LADDER.rungZ), quat: this.worldQuat() };
   }
   plateFrame(i: number, which: 'payout' | 'top') {
-    const hw = LADDER.width / 2;
+    const hw = this.width / 2;
     const k = this.worldScale();
     const y = this.rungY(i) + LADDER.plateLift;
     if (which === 'payout') {
@@ -582,12 +670,36 @@ export class Ladder {
     }
     return { center: this.local(hw + LADDER.plateGap + LADDER.topW / 2, y, 0.12), w: LADDER.topW * k, h: LADDER.plateH * k };
   }
-  flagFrame(i: number, side: 'left' | 'right' = 'left') {
-    const x = (side === 'left' ? -1 : 1) * (LADDER.width / 2 + 0.12);
-    return { pos: this.local(x, this.rungY(i) + 0.9, 0.06), quat: this.worldQuat() };
+  /**
+   * PAYOUT plate i's extent (WORLD): `inner` = its end by the ladder, `corner` = its outer front corner, `outer` = the
+   * far end (the back of the side panel when the number wraps, else = corner), `center` = the middle of the front
+   * face, and `wrapped` (m of side panel; 0 = none). For framing a whole number.
+   */
+  payoutSpan(i: number) {
+    const k = Math.max(0, Math.min(this.payoutW.length - 1, i - 1));
+    const xR = -(this.width / 2 + LADDER.plateGap);
+    const W = this.payoutW[k];
+    const Ws = this.payoutWrap[k] ?? 0;
+    const y = this.rungY(i) + LADDER.plateLift;
+    return {
+      inner: this.local(xR, y, 0.12),
+      corner: this.local(xR - W, y, 0.12),
+      outer: this.local(xR - W - (Ws ? 0.12 : 0), y, Ws ? 0.04 - Ws : 0.12),
+      center: this.local(xR - W / 2, y, 0.12),
+      wrapped: Ws * this.worldScale(),
+      h: LADDER.plateH * this.worldScale(),
+    };
+  }
+  /** a flag slot at rung i on the k-th rail from that side (k = 0 the stile; a world ladder's mid-rails k = 1, 2) */
+  flagFrame(i: number, side: 'left' | 'right' = 'left', k = 0) {
+    const n = this.rails.length;
+    const kk = Math.max(0, Math.min(n - 1, k));
+    const rx = side === 'left' ? this.rails[kk] : this.rails[n - 1 - kk];
+    const x = rx + (side === 'left' ? -0.12 : 0.12) * (kk === 0 ? 1 : 0);
+    return { pos: this.local(x, this.rungY(i) + 0.5, 0.06), quat: this.worldQuat() };
   }
   ringFrame() {
-    return { pos: this.local(0, 0, 0.6), quat: this.worldQuat(), radius: 6 * this.worldScale() };
+    return { pos: this.local(0, 0, 0.6), quat: this.worldQuat(), radius: (this.world ? this.width : 6) * this.worldScale() };
   }
 }
 
