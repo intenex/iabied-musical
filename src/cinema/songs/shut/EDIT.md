@@ -33,6 +33,50 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `sections/v1.ts`, and A's helpers `sections/a-time.ts` (every hit by line text → word text, the k-th repeat; stomps from the take's kick onsets via `kickNear`; FB fallbacks are the take's own seconds) and `sections/a-pics.ts` (the stunt pictures, drawn with B's card helpers in apparent space: `race`, `labs`, `ramp`, `horse`, `bandWords`, `wallWind`; `layoutOf` says where the three bands fall in a picture). Words: copy.ts › `A_INTRO`, `A_V1` (both built from `SHARED`: it, chant, sort, thesis). Shot choice keys on `sub.frameT` (`shotAt`); every cut is a word plus a named constant at the top of the file. Pictures are black on white paper on purpose: dark grounds read as the crowd between the cards from across the field.
+
+### Intro · 0–≈20.26 (`intro.ts`): the bowl wakes; the race; the first chants
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| S1 wakes | 0 → "The" 3.58 | Outside, in the gap between the facade and the SW pylon: the camera rises up the pylon's caged ladder to its lamp head and over the rim into the bowl; the floodlights clank on pylon by pylon on the stomps (SW, NW, NE, SE; each head's banks a beat apart), haze blooming. | `RISE` (path, looks, lens), `PYLON_ORDER`, `BANK_GAP`, `DARK_EXPOSURE`; stomps `a-time › introTimes.stomps` |
+| S2 race | → "than" 6.94 | The money shot (`VIEWS.opposite`, u 0.25): THE RACE wipes in on the far stand; racers a stride per beat (`raceBeats`), visors chip blue on "AI", the finish banner `A_INTRO.finish` up on "smarter". | `S2` (aim, lens), `FAR_U`; `a-pics › race`, `RACE_FINISH` |
+| S3 fixture | → 10.57 (downbeat) | C's board square on: TONIGHT; THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE landing word by word as spoken (last word just before "alive?"), VS · EVERYONE ALIVE on "alive?"; held ≥ 2.5 s. | `S3` (lens), `board.drop(...)` in setup |
+| S4 chant | → "down!" 12.48 + `S4_HOLD` | The far stand from lower down: on "Shut" the race flips to red from the centre out, SHUT IT DOWN! by "down!". | `S4`, `S4_HOLD` |
+| S5 cards | → "Shut"(2) − `S6_LEAD` | Up close from the front of the far stand: the wall of red and white cards in hands and sleeves (B's near fans). | `S5` (section u, camera, focus row) |
+| S6 bowl | → v1 | High over the near stand: on "Shut" the rest of the bowl flips red round from the far side; in the silence the cards come down (ripple, a few late). | `S6` (crane), `DOWN_DUR` |
+
+### V1 · ≈20.26–≈40.24 (`v1.ts`): the sort; the thesis; DIES; the map
+Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars are the scoreboard's (`T.bare`); the bowl's NOs land on the next stomps (`T.noLab`, `T.noGood`).
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| S1 labs | → 22.68 | Money shot: a skyline of AI labs (a chip-blue chip on each) wipes in; "reckless" flares; "company" a red padlock on the middle one; the others keep building (cranes, floors a beat). | `FARCAM`; `a-pics › labs`, `LABS` |
+| S2 board | → "lab" + `Q1_OUT` | THE FIX? / CLOSE ONE RECKLESS LAB? landing on "lab". | `BOARDCAM` (lens, drop so the lyric sits under the board) |
+| S3 NO | → "flag" − `RAMP_LEAD` | From high over the near rim: the far stand's white NO on red on the stomp, the rest of the bowl red. | `NOCAM_HIGH` |
+| S4 ramp | → 26.71 + `Q2_SLIP` | White hats and black hats racing up one black ramp from both ends to the same banner; the white hats flash on "good". | `RAMPCAM`; `a-pics › ramp`, `LEFT_JERSEYS`, `RIGHT_JERSEYS` |
+| S5 board | → "bad" + `Q2_OUT` | LET THE GOOD GUYS WIN THE RACE? landing on "bad". | `BOARDCAM` |
+| S6 NO | → "no" − `HORSE_IN` | From the track below the near stand: NO again on the stomp. | `NOCAM_LOW` |
+| S7 horse | → 30.74 | Muybridge's horse (black on white, four frames, two a beat), its blanket chip blue `A_V1.horse`, red reins loose; on "reins" both hats reach and miss. | `HORSECAM`; `a-pics › horse`, `GALLOP` |
+| S8 board | → "If" | NOBODY CAN HOLD THE REINS (slid in on "anyone"), the caption A MIND THAT SMART WON'T JUST DO WHAT ITS MAKERS WANT landing on "grab". | `BOARDCAM` |
+| S9 thesis | → "everyone" − 0.3 | The far stand turns white; IF ANYONE, (balcony) on "anyone", ANYWHERE, (back) on "anywhere", BUILDS IT, (front) on "builds". | `FARCAM`; the phrases split from `A_V1.thesisIf` at its commas |
+| S10 DIES | → "It" 36.20 | The reverse: the near stand, EVERYONE, on "everyone", EVERYWHERE, on "everywhere"; the camera cranes up and back over the far rim; on the crowd's "DIES!" every card in the stadium black on one frame (tight), held. | `DIESCAM` (crane end) |
+| S12 map | → "problem" − 0.35 | B's world map (`paintWorld`) flips in on the far stand (gaps closed), one country walled in red. | `a-pics › wallWind`, `WALL_LL` |
+| S13 board | → "wall" − `Q3_BACK` | THE FIX? / BAN IT AT HOME? on "problem", the caption IF IT'S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE. | `BOARDCAM` |
+| S14 wind | → pre1 | The map: the wall rises on "wall"; the wind's white streamlines cross every border and the wall from "off", a step a beat. | `wallWind` |
+
+### Shared heroes (A): THE STADIUM and THE NATIONS
+`heroes/sd-stadium.ts` (re-exports `sd-stadium-map.ts`, `sd-stadium-light.ts`; parts in `sd-stadium-parts.ts`) and `heroes/sd-seals.ts`; their full API is in each file's header.
+- Bowl: metres, y up, field centre = origin, north (scoreboard) = −z. 100 sections × 25 rows × 40 seats in three bands (band 0 lower front 1–27, band 1 lower back 28–61, band 2 upper 62–100). `SEATS` (pos, yaw, sec, row, col, tier, band, u, v, tread), `seatIndex`, `seatFrame`, `bowlPoint(u, v)`, `SECTIONS`, `AISLES`, `TUNNELS`, `GATES` (band 0's aisle feet: steps down the front wall), `TRACK`, `FIELD`, `BOWL`.
+- `Stadium.get(cin)` once; every update `st.attach(ctx.group)` then `st.pose(cin, sub.t, { banks, haze, beams, sky, city, near, wet })`. Banks: `bankOn`, `bankOff`, `bankLevel`; pylons NE, SE, SW, NW, four banks each. Shared light for custom shaders: `SDL_U` + `SDL_GLSL` (`sdlShade`, `sdlShadeV` with `seatVisibility()`, `sdlFog`), `setExtraLights`.
+- `boardFrame` (C's board), `VIEWS` (opposite, aerial, pylon, pitchside, rowLevel, seatPOV, board).
+- Nations: `NATIONS`, `nationOfSection`, `NATIONS_SPREAD`, `sealColors`, `sealPixels`, `drawEmblem`, `drawBanner`, `drawWaxSeal`, `drawBadge`.
+
+### Recipes (A)
+- **Move a hit:** the word lookups are in `a-time.ts`; the shot edges are the constants at the top of `intro.ts`/`v1.ts` (e.g. `Q1_OUT`, `S4_HOLD`).
+- **Change a question, the thesis, the banner:** copy.ts › `A_V1`/`A_INTRO` (they read `SHARED`; the thesis splits at its commas into one phrase per band).
+- **A picture reads wrong:** its painter is in `a-pics.ts`; keep a line of text inside one band (`bandWords`), and prefer black marks on white paper.
+- **Floodlights:** `intro.ts › banks()` and `PYLON_ORDER`; a bank is `bankOn(t, tOn)`; all banks 0 leaves only the sky's glow.
+- **Re-render A's moments:** `npx tsx render/frames.ts --video shut-3d --at 1.5,3.0,6.5,9.8,12.5,13.5,16.6 --out /tmp/a` and `--at 21.7,23.7,24.9,26.5,29.9,31.6,33.4,35.5,39.6`; add `--w 1080 --h 1920`. Long runs: build a snapshot (`npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5241 --strictPort --host 127.0.0.1`) and pass `--base http://127.0.0.1:5241`.
+
 ## B · CHORUS1 + CHORUS2 (builder B)
 
 ## C · PRE1 + V2 + RULES + PRE2 (builder C)
