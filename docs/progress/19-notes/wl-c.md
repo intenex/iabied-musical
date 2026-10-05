@@ -4,8 +4,8 @@ Resume: read `docs/progress/19-where-theres-life-briefs.md` › Every builder + 
 
 ## Files (all mine)
 - `sections/c-time.ts`: word times for v3, alone, ch2 (by line text + word text; ch2's repeated line by `nth`), on-screen windows as video.ts's sectionAt.
-- `sections/c-plan.ts`: the stitch-plan schema (wl-a's, mirrored), geometry helpers (spline, wave, ellipse, rect, partial), `Sched` = [prefix, t0, t1][], `progress/windows`, and an old flat stand-in rasterizer (`drawStandIn`, no longer used by the sections; delete when sure).
-- `sections/c-motifs.ts`: my early prop stand-ins (destroyer, barrel, burst, submarine, house, standInFigure, standInBanderole). No longer used (B's wl-figures has them); delete later.
+- `sections/c-plan.ts`: the kit's schema types, `Sched` = [prefix, t0, t1][], geometry (spline, wave, ellipse, rect, xf), and the no-stacking helpers (convexHull, silhouette, clipConvex, cutHoles (holes clipped to their fill: the kit fills even-odd), houseHoles, textHole, relay, recouch, clipPathsOutside).
+- `sections/c-hanging.ts`: the other builders' panels on C's halls for the wide shots (by name; C's own on their schedules).
 - `sections/c-stage.ts`: `CStage` (wl-a's Hall + `addPanel(id, plan, sched, {back, backThreads})` + D's borders per panel + `update(cin, sub)` = hall.update(sub.t) + work.update(sub.frameT) + hallGrade), `frameRect` (a panel-local rectangle → fixed camera pose, with `room` kept clear at the bottom for the lyric), `backPose` (mirror a pose through the cloth), `P`, `lectern` (an oak museum lectern for a label).
 - `sections/v3-panel.ts` (Panel 3, 4.5 m, `panel3()`, `panel3Sched(T)`, `P3` points), `sections/v3.ts` (6 shots, FRAMES table at the top).
 - `sections/alone-panel.ts` (Panel 5 on the crossing screen: 10 houses + IS IT ONLY ME?, the letter, 1040 signatures in rings out from the letter, THEY WERE NOT ALONE in gold over the roofs, `panel5Back()` the one thread), `sections/alone.ts` (6 shots: row, round, back, sign, label (lectern), reveal).
