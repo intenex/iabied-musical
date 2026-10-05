@@ -75,6 +75,8 @@ const MACRO_AP = 0.0014;
 const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8 };
 /** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
 const PIERCE_MAX = 0.62;
+/** the gold IF's first couched stitch as the thread snaps taut (wl-e's final.ts › IF_COUCH.first starts from it) */
+const IF_FIRST = 0.03;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -158,6 +160,8 @@ const section: CinemaSection = {
     const d = hall.update(t, cin);
     sampler.work.update(ft);
     frame.update(t, {
+      // the gold IF's first couched stitch lands with the drawn-taut thread (E's final starts from IF_FIRST)
+      stitch: { if: shot === 'P5' ? IF_FIRST * ss(T.hit - 0.12, T.hit + 0.02, t) : 0 },
       needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
     // the time-lapse: years of sun and dust (pure functions of the frame time, so the stepped look of a real lapse)
