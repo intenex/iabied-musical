@@ -16,15 +16,16 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-c.
   onto the bubble's plane, LIAR? tags), S1 opens with the whole $10B plate, flip square-on by 82.5, S6 caption
   whole (lyric high), W1 = level on the foot sign turning into its flag, then crane up to the leader with his
   pennant; the calculator in the dark gap (16:9) and stacked large (9:16); the scientist's head and shoulders.
-- EDIT.md › C block written (766f1529); qa-fit clean 16:9 for both sections; contact QA hooks (checkClimber).
+- EDIT.md › C block written (766f1529, 4d81847d). Round 5 after the crash (2026-10-05): full both-aspect review
+  (f1/f1p), the badge's red back fully lit on "five," (BACK_LEAD, f42b11f6), S1's 9:16 pull-back along the row
+  (f736d738). qa-fit clean in both aspects for 68.6–87.9 and 112.8–124.8 (step 0.5).
 
 ## Next
-1. qa-fit 9:16; qa-contact both windows.
-2. More full-size rounds; rubric scores; final report to the director.
+1. qa-contact results (boss 68.7–87.8, v2 112.9–124.7); report to the director with rubric scores.
+2. Then the director's round-2 notes.
 
 ## Commands
-- snapshot + frames (my port 5233): `scratchpad/ld-c/rr.sh <out> <times> [p]` (builds dist, starts
-  `vite preview --port 5233`, renders with `--base http://127.0.0.1:5233`); or by hand:
+- snapshot + frames (my port 5233; the scratchpad is wiped by a reboot, so by hand):
   `npx vite build --outDir <scratch>/ld-c/dist --emptyOutDir` then
   `npx vite preview --outDir <scratch>/ld-c/dist --port 5233 --strictPort --host 127.0.0.1 &` then
   `npx tsx render/frames.ts --video ladder-3d --base http://127.0.0.1:5233 --at 69.9,76.9 --out <scratch>/ld-c/rN --sheet` (+ `--w 1080 --h 1920`)
