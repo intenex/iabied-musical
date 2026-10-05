@@ -35,7 +35,7 @@ export const INK_DUR = { caption: 1.25, it: 1.6, thesis: 1.7 };
 /** cuts: lead (s) before the keyed word */
 export const CUT = { race: 0.28, it: 0.35, thesis: 0.32, macro: 0.3, label: 0.3, needle: -0.06 };
 /** the opening shot: camera distance from the panel (16:9, 9:16), push over the shot (m), sideways offset (× dist) */
-export const EAST = { dist: [2.6, 3.4] as [number, number], push: 0.3, side: 0.14 };
+export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.14, 0.03] as [number, number] };
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
@@ -123,7 +123,7 @@ const section: CinemaSection = {
         const tg = frame.anchor('panel').add(new THREE.Vector3(0, P ? 0.28 : 0.2, 0));
         const d0 = P ? EAST.dist[1] : EAST.dist[0];
         const d = d0 - EAST.push * smooth(seg(u, 0, 1.6));
-        const pos = tg.clone().addScaledVector(nrm, d).addScaledVector(right, -EAST.side * d).add(new THREE.Vector3(0, -0.1, 0));
+        const pos = tg.clone().addScaledVector(nrm, d).addScaledVector(right, -(P ? EAST.side[1] : EAST.side[0]) * d).add(new THREE.Vector3(0, -0.1, 0));
         f = { pos, target: tg, fov: P ? 44 : 34, focus: pos.distanceTo(frame.anchor('panel')) };
         ap = 0.012;
         break;
