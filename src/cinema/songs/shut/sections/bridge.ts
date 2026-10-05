@@ -45,6 +45,8 @@ const SEAM_LAG = 0.85;
 /** 9:16 lenses on the far stand: wide enough for the whole straight (the jobs halves, the robot tiers), or for the
  *  portrait slice the disputes are painted into */
 const FOV_P = { whole: 74, slice: 50 };
+/** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
+const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
@@ -234,7 +236,7 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: { u: 0.36, v: 0.95, lift: 6 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         // portrait: read the upper tier left to right from "agree", then down to the lower tier's two lines from "robot"
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
