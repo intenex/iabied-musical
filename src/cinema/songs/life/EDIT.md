@@ -126,7 +126,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 ### Bridge · 190.88–216.72 (Panel 7, p7 = x 36.5–42.5 on the north wall)
 | time (word) | shot | on screen | constants |
 |---|---|---|---|
-| 190.88 → "Live" −0.3 | B0 | HERE THEY SPEAK UP, WRITE AND VOTE: letter, ballot, two talking; stitched in time-lapse, last stitch on "done" (192.38) | `VIEW.speak` |
+| 190.88 → "Live" −0.3 | B0 | HERE THEY SPEAK UP, WRITE AND VOTE: two talking, a letter posted, a ballot cast (the caption's order); the talkers by "up", the letter and ballot by "done" (192.38); 9:16 whips from the talkers to the letter and ballot after "up", each under its half of the caption | `VIEW.speak/speakB` |
 | "Live" (194.90) | B1 | whip to AND THEN THEY LIVE WELL, couched in gold to "well!" +0.4 | `WHIP`, `VIEW.well` |
 | "Bathe" 196.56 · "read" 198.24 · "play" 199.82 · "teach" 201.14 · "sing" 201.96 | B2 | a whip onto each vignette, arriving on its word; each stitched as it's sung (the tennis ball's flight to "tennis") | `VIEW.*`, `steps()` |
 | "Laugh" 203.22 → "darts" 208.66 | B3 | the pub; the lens leans to the board from "pint"; the dart's flight from "game"; the dart and a kick on "darts" | `DART_KICK` |
@@ -141,7 +141,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 | "Fade" → "And" 229.58 | P2 | locked-off time-lapse: line 4 on its words, then from "forgotten" the days: the east window's patch slides across (`LAPSE_AZ`, `LAPSE_ALT`, `LAPSE_SUN`), the rest is finished (`RUSH`), the colours fade (the kit's `w.fade`, to `FADE_END`), dust on the glass (`DUST_END`); exposure × `LAPSE_EXPOSURE` | `DAYS` |
 | "And" 229.58 → "But" −2.75 | P3 | tilt down the faded verse to the house, the family, their dog, the apple trees, WROUGHT BY ALL OF US WHO WARNED | `LABEL_LEAD` |
 | → "But" 236.36 | P4 | the sampler's label ("Its colours have faded in the sun, as its makers hoped") | |
-| "But" → 240.10 | P5 | E's frame, macro on the IF's first stitch (`anchor('ifStart')`): `pierce` 0→`PIERCE_MAX` from "not" (236.80) over `PIERCE_DUR`, `pull` 0→1 from "nothing." to the key change's hit (239.26, the first band onset after "nothing."), a kick on the hit, then the lens pulls back to the whole IF over `MACRO.revealDur` as the dawn floods (A's step 5); E's final cuts in at 240.10 | `MACRO`, `MACRO_AP`, `HIT_KICK` |
+| "But" → 240.10 | P5 | E's frame, macro on the IF's first stitch (`anchor('ifStart')`): `pierce` 0→`PIERCE_MAX` from "not" (236.80) over `PIERCE_DUR`, `pull` 0→1 from "nothing." to the key change's hit (239.26, the first band onset after "nothing."), a kick on the hit, the gold I is couched as the thread is drawn and is whole on the hit (`stitch.if` → `FRAME.ifSplit` from `I_FROM_PULL` of the pull; E's final starts from the same constant), then the lens pulls back to the whole IF over `MACRO.revealDur` as the dawn floods (A's step 5); E's final cuts in at 240.10 | `MACRO`, `MACRO_AP`, `HIT_KICK` |
 
 ### wl-label (the museum labels; everyone uses it)
 - `await WlLabel.create(cin, { label, id, width?: 0.30, height?, body?: 0.0085, medium?, res? })` → `lab.set({ pos (wall point behind the card), yaw?, … })`; `lab.w/h`, `lab.face(u, v)`, `lab.normal()`, `lab.frameOn({ fov, aspect, fill?, offset?, box? })`, `lab.blockAt(k)` (0 heading, 1 object line, paragraphs, last = the AI line).
@@ -153,6 +153,11 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 - `borderPlan({ band: 'lower'|'upper', x0, x1, y0, h, specials?, goldThread?, edge?, seed? })` → a StitchPlan (wl-stitch schema; ids `border.<band>.<k>.<motif>.*`). Bars anchored at x = 0, so stretches tile.
 - `BORDER_PANEL[panelId] = { lower, upper }`: the specials per panel (panel-local x): p2 a 'blank' span for B's dead, p4 'dogLion', p7 'sheep', one callback per panel up top ('ice', 'nest', 'wire', 'reactor', 'ladder', 'chip').
 - `motifPlan(id, { x, y0, h, flip?, phase? })` one motif; `drawPlan(c, plan, view)` a Canvas2D preview.
+
+### 9:16 (director round 2)
+- One vignette at a time fills the tall frame's width: `VIEW[*].x9/w9` in bridge.ts; the cloth's hem at `HEM9` of the frame, the lyric tape just under it.
+- Captions wrap narrow over their own vignette in 9:16: `CAP9` in bridge-panel.ts (centre, width). The first, the pub's and the last captions are stitched in two halves there, split after `BRIDGE_COPY.speakSplitAfter / pubSplitAfter / findsSplitAfter` (copy.ts, D block; no new words), ids `life.speak.vote.cap`, `life.pub.game.cap`, `life.finds.human.cap`. `panel7(portrait)` builds the plan per aspect.
+- Labels are printed narrower in 9:16 (`LABEL_W` in d-label-shot.ts) and read a group of blocks at a time (`readBlocks`: the heading and the paragraph, then the gloss and the AI line; `READ9_SECOND` in d-label-shot.ts and prayer.ts sets the step), the group's top at `TOP_FRAC` of the frame so the lyric keeps the bottom.
 
 ### Recipes
 - **Move a hit:** every hit is a word in `d-time.ts` (`dTimes(ctx)`, fallbacks in `FB`); the lead/lag constants are at the top of `bridge.ts` / `prayer.ts`.
