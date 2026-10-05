@@ -24,6 +24,27 @@ import { bendTube, strike, type BentTube } from './ld-signs-tube.ts';
 
 const STACK = ['1', '6', '2', '7', '5', '0', '4', '9', '8', '3', '?'];
 
+/** a Nixie's numerals are wire bent round: an oval zero (never slashed), every other stroke rounded */
+function chaikin(p: [number, number][], n: number): [number, number][] {
+  let q = p;
+  for (let k = 0; k < n; k++) {
+    if (q.length < 3) return q;
+    const r: [number, number][] = [q[0]];
+    for (let i = 0; i < q.length - 1; i++) {
+      const [ax, ay] = q[i];
+      const [bx, by] = q[i + 1];
+      r.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    r.push(q[q.length - 1]);
+    q = r;
+  }
+  return q;
+}
+function nixieStrokes(ch: string): [number, number][][] {
+  if (ch === '0') return [Array.from({ length: 41 }, (_, i) => [2 + 2 * Math.sin((i / 40) * Math.PI * 2), 3 + 3 * Math.cos((i / 40) * Math.PI * 2)] as [number, number])];
+  return STROKE_FONT[ch].map((s) => (s.length > 2 ? chaikin(s, 3) : s));
+}
+
 export interface NixieOpts {
   count: number;
   /** envelope height (m), default 0.5 */
@@ -106,6 +127,7 @@ class NixieTube {
   readonly group = new THREE.Group();
   private cath = new Map<string, BentTube>();
   private dp: BentTube;
+  private cm: BentTube;
   private glass: THREE.ShaderMaterial;
   constructor(H: number, env?: THREE.Texture) {
     const r = H * 0.19;
@@ -152,7 +174,7 @@ class NixieTube {
     const sc = dh / 6; // STROKE_FONT cap = 6
     const cr = H * 0.0045;
     STACK.forEach((ch, i) => {
-      const strokes = STROKE_FONT[ch];
+      const strokes = nixieStrokes(ch);
       const z = r * 0.32 - (i / (STACK.length - 1)) * r * 0.55;
       const cat = new THREE.Group();
       const tubes: BentTube[] = [];
@@ -173,10 +195,15 @@ class NixieTube {
       });
     });
     // decimal point: bottom right, in front
-    const dpPts = [new THREE.Vector3(2.9 * sc, y0 + 0.05 * sc, r * 0.4), new THREE.Vector3(3.2 * sc, y0 + 0.05 * sc, r * 0.4)];
+    const dpPts = [new THREE.Vector3(2.85 * sc, y0 + 0.05 * sc, r * 0.4), new THREE.Vector3(3.15 * sc, y0 + 0.05 * sc, r * 0.4)];
     this.dp = bendTube(dpPts, { color: LD.nixie, core: LD.nixieCore, phosphor: true, intensity: 7, halo: 1.4 }, { radius: cr * 1.6, radial: 6 });
-    this.dp.mat.uniforms.uGlass.value = new THREE.Color('#7a6a5c');
+    this.dp.mat.uniforms.uGlass.value = new THREE.Color('#3a332c');
     this.group.add(this.dp.group);
+    // the comma cathode: a dot with a tail (a thousands separator reads as one, never as a decimal point)
+    const cmPts = [new THREE.Vector3(3.05 * sc, y0 + 0.15 * sc, r * 0.42), new THREE.Vector3(3.1 * sc, y0 - 0.25 * sc, r * 0.42), new THREE.Vector3(2.75 * sc, y0 - 0.85 * sc, r * 0.42)];
+    this.cm = bendTube(cmPts, { color: LD.nixie, core: LD.nixieCore, phosphor: true, intensity: 7, halo: 1.4 }, { radius: cr * 1.4, bend: cr * 4, radial: 6 });
+    this.cm.mat.uniforms.uGlass.value = new THREE.Color('#3a332c');
+    this.group.add(this.cm.group);
     // the anode: a fine hex mesh in front, and a dark plate behind
     const meshMat = new THREE.MeshStandardMaterial({ color: '#4a4440', roughness: 0.5, metalness: 0.8, alphaMap: hexMeshTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
     if (env) {
@@ -200,14 +227,16 @@ class NixieTube {
     this.group.add(anode, backPlate);
   }
   /** light one cathode (or none) and the point */
-  set(ch: string | null, dp: boolean, level: number) {
+  set(ch: string | null, dp: false | '.' | ',', level: number) {
+    const warm = ch ? level : 0;
     for (const [k, c] of this.cath) {
       const on = k === ch;
       c.setLevel(on ? level : 0);
-      // unlit cathodes warmed by the lit one's glow
-      c.mat.uniforms.uGlass.value.setRGB(0.48 + 0.9 * level * (ch ? 1 : 0), 0.4 + 0.35 * level * (ch ? 1 : 0), 0.34);
+      // unlit cathodes: dark wire, warmed a little by the lit one's glow
+      c.mat.uniforms.uGlass.value.setRGB(0.16 + 0.55 * warm, 0.13 + 0.2 * warm, 0.11 + 0.05 * warm);
     }
-    this.dp.setLevel(dp ? level : 0);
+    this.dp.setLevel(dp === '.' ? level : 0);
+    this.cm.setLevel(dp === ',' ? level : 0);
     this.glass.uniforms.uLevel.value = ch ? level : 0;
   }
 }
@@ -236,13 +265,13 @@ export class NixieRow {
   }
   /** parse a string into per-tube { ch, dp }, right-aligned */
   layout(s: string) {
-    const cells: { ch: string | null; dp: boolean }[] = [];
+    const cells: { ch: string | null; dp: false | '.' | ',' }[] = [];
     for (const ch of s) {
-      if ((ch === ',' || ch === '.') && cells.length) cells[cells.length - 1].dp = true;
+      if ((ch === ',' || ch === '.') && cells.length) cells[cells.length - 1].dp = ch;
       else cells.push({ ch: ch === ' ' ? null : ch, dp: false });
     }
     const n = this.tubes.length;
-    const out: { ch: string | null; dp: boolean }[] = [];
+    const out: { ch: string | null; dp: false | '.' | ',' }[] = [];
     for (let i = 0; i < n; i++) out.push(cells[cells.length - n + i] ?? { ch: null, dp: false });
     return out;
   }

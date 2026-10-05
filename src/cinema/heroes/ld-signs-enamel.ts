@@ -173,25 +173,81 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
   c.lineWidth = klW;
   c.strokeRect(kl - klW * 1.6, kl - klW * 1.6, W - (kl - klW * 1.6) * 2, H - (kl - klW * 1.6) * 2);
 
-  // body lines: one band each, one common size (the smallest that fits all)
-  const bx = kl + klW * 2;
+  // body lines: one common size, the largest at which every line fits the body's width (wrapping up to
+  // maxLines) and all of them together fit its height; then each line is laid out with kit/fit.ts in its own box
+  const bx = kl + klW * 2.5;
   const by = kl + bandH + klW * 2;
   const bw = W - bx * 2;
   const bh = H - by - kl - klW * 2;
   const n = Math.max(1, o.lines.length);
-  const gap = bh * 0.06;
-  const lineH = (bh - gap * (n - 1)) / n;
-  const boxes = o.lines.map((_, i) => ({ x: bx, y: by + i * (lineH + gap), w: bw, h: lineH }));
-  const base = { family: FAM, weight: 700, minSize: 10, upper: true, align: 'center' as const, tracking: 0.02, maxLines: o.maxLines, lineHeight: 0.98 };
-  let common = Infinity;
-  for (let i = 0; i < n; i++) {
-    const r = fitText(c, o.lines[i], boxes[i], { ...base, id: `${o.id}/line${i}`, maxSize: lineH * 0.78 });
-    common = Math.min(common, r.size);
+  const LH = 1.0;
+  const TR = 0.02;
+  const pad = 4;
+  const setF = (size: number) => {
+    c.font = `700 ${size}px "${FAM}"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${TR * size}px`;
+  };
+  const inkW = (t: string) => {
+    const m = c.measureText(t);
+    return Math.max(m.width, (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? m.width));
+  };
+  const count = (text: string, size: number) => {
+    setF(size);
+    const words = text.toUpperCase().split(/ +/);
+    let lines = 1;
+    let cur = '';
+    for (const w of words) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (!cur || inkW(next) <= bw - pad * 2 - 2) cur = next;
+      else {
+        lines++;
+        cur = w;
+      }
+      if (inkW(w) > bw - pad * 2 - 2) return 99;
+    }
+    return lines;
+  };
+  let size = Math.floor(bh * 0.4);
+  let counts: number[] = [];
+  for (; size > 10; size -= 2) {
+    counts = o.lines.map((t) => count(t, size));
+    const gap = size * 0.55;
+    const total = counts.reduce((a, k) => a + size * (1 + (k - 1) * LH) + pad * 2, 0) + gap * (n - 1);
+    if (counts.every((k) => k <= o.maxLines) && total <= bh) break;
   }
-  const fits: FitResult[] = o.lines.map((s, i) => fitText(c, s, boxes[i], { ...base, id: `${o.id}/line${i}`, maxSize: common }));
-  fits.forEach((r, i) => {
+  const gap = size * 0.55;
+  const total = counts.reduce((a, k) => a + size * (1 + (k - 1) * LH) + pad * 2, 0) + gap * (n - 1);
+  /** a two-line wrap split where the halves are most even (a sign painter's break), after punctuation if it can */
+  const balance = (text: string, k: number) => {
+    if (k !== 2) return text;
+    setF(size);
+    const words = text.toUpperCase().split(/ +/);
+    let best = text;
+    let score = Infinity;
+    for (let j = 1; j < words.length; j++) {
+      const a = words.slice(0, j).join(' ');
+      const b = words.slice(j).join(' ');
+      const wa = inkW(a), wb = inkW(b);
+      if (Math.max(wa, wb) > bw - pad * 2 - 2) continue;
+      const sc = Math.abs(wa - wb) - (/[?:,.;]$/.test(a) ? bw * 0.25 : 0);
+      if (sc < score) {
+        score = sc;
+        best = `${a}\n${b}`;
+      }
+    }
+    return best;
+  };
+  let y = by + (bh - total) / 2;
+  o.lines.forEach((raw, i) => {
+    const text = balance(raw, counts[i]);
+    const h = size * (1 + (counts[i] - 1) * LH) + pad * 2;
+    const r: FitResult = fitText(c, text, { x: bx, y, w: bw, h: h + 2 }, {
+      id: `${o.id}/line${i}`, family: FAM, weight: 700, maxSize: size, minSize: Math.max(10, Math.floor(size * 0.9)),
+      upper: true, align: 'center', tracking: TR, maxLines: o.maxLines, lineHeight: LH, padding: pad,
+    });
     c.fillStyle = o.redLines?.includes(i) ? red : ink;
     drawFitted(c, r);
+    y += h + gap;
   });
 
   // ---- bolt holes (corners; and the long sides' middles on a long plate)
@@ -368,7 +424,7 @@ export class WorkLamp {
     this.light = new THREE.SpotLight(LD.workLamp, 0, 6 * s, 0.9, 0.55, 2);
     this.light.position.set(0, 0, 0);
     this.group.add(this.light, this.light.target);
-    this.power = o.power ?? 6;
+    this.power = o.power ?? 2.2;
   }
   power: number;
   /** aim (lamp-local point) */
@@ -463,7 +519,7 @@ export class EnamelPlate {
       this.group.add(ws, hd);
     });
     if (o.lamp !== false) {
-      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? 6, env: o.env, scale: Math.max(0.6, Math.min(2.2, w / 1.2)) }));
+      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? 2.2, env: o.env, scale: Math.max(0.6, Math.min(2.2, w / 1.2)) }));
       lamp.group.position.set(0, h / 2 + 0.2 * Math.max(0.6, Math.min(2.2, w / 1.2)), 0.34 * Math.max(0.6, Math.min(2.2, w / 1.2)));
       lamp.aim(new THREE.Vector3(0, -h / 2 - 0.25, -lamp.group.position.z * 1.2));
       this.group.add(lamp.group);

@@ -62,8 +62,8 @@ void main(){
   float f = clamp(abs(dot(n, v)), 0.0, 1.0);
   // lit: gas glows through the whole bore; the path through the middle is longest (a hot core),
   // the edges are thin and carry the saturated colour
-  float core = smoothstep(0.35, 0.97, f);
-  vec3 lit = mix(uColor * 0.9, uCore, core * 0.9) * uIntensity * (0.30 + 0.70 * f);
+  float core = smoothstep(0.55, 0.99, f);
+  vec3 lit = mix(uColor, uCore, core * 0.45) * uIntensity * (0.30 + 0.70 * f);
   // unlit: clear glass is a dark line with a bright fresnel rim; phosphor glass is milky
   float fres = pow(1.0 - f, 3.0);
   vec3 glass = mix(uGlass * (0.010 + 0.16 * fres) + vec3(0.02) * pow(f, 40.0),
@@ -94,7 +94,7 @@ export function tubeMaterial(look: TubeLook) {
       uCore: { value: col(look.core) },
       uGlass: { value: look.phosphor ? col('#DCDAD4') : col('#8E97A6') },
       uLevel: { value: 0 },
-      uIntensity: { value: look.intensity ?? 6 },
+      uIntensity: { value: look.intensity ?? 4 },
       uPhos: { value: look.phosphor ? 1 : 0 },
     },
   });
@@ -104,7 +104,7 @@ function haloMaterial(look: TubeLook) {
   return new THREE.ShaderMaterial({
     vertexShader: TUBE_VERT,
     fragmentShader: HALO_FRAG,
-    uniforms: { uColor: { value: col(look.color) }, uLevel: { value: 0 }, uHalo: { value: 0.55 * (look.halo ?? 1) } },
+    uniforms: { uColor: { value: col(look.color) }, uLevel: { value: 0 }, uHalo: { value: 0.22 * (look.halo ?? 1) } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,

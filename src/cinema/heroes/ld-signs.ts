@@ -117,7 +117,7 @@ export function blockLetters(str: string, tracking = 0.9) {
   return { letters: out, width };
 }
 
-const WHITE: TubeLook = { color: '#DDE4FF', core: '#FFFFFF', phosphor: true, intensity: 6 };
+const WHITE: TubeLook = { color: '#DDE4FF', core: '#FFFFFF', phosphor: true, intensity: 3.6 };
 
 let STEEL: THREE.MeshStandardMaterial | null = null;
 function wetSteel(env?: THREE.Texture) {
@@ -127,6 +127,71 @@ function wetSteel(env?: THREE.Texture) {
     STEEL.envMapIntensity = 0.06;
   }
   return STEEL;
+}
+
+
+/**
+ * The light a sign's tubes throw on its own painted backer: the strokes drawn soft into a canvas that maps
+ * the rectangle `b` (local x, y) onto 0..1; use it as the backer face's emissiveMap (× the tubes' level).
+ */
+function spillTexture(strokes: [number, number][][], b: { x0: number; y0: number; x1: number; y1: number }, blurM: number, widthM: number, paint = false) {
+  const W = 512;
+  const sx = b.x1 - b.x0, sy = b.y1 - b.y0;
+  const H = Math.max(64, Math.round((W * sy) / sx));
+  const k = W / sx;
+  const mk = (draw: (c: CanvasRenderingContext2D) => void) => {
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const c = cv.getContext('2d')!;
+    draw(c);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.repeat.set(1 / sx, 1 / sy);
+    t.offset.set(-b.x0 / sx, -b.y0 / sy);
+    return t;
+  };
+  const spill = mk((c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#fff';
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (const [blur, wid, a] of [
+      [blurM * 2.2, widthM * 3, 0.35],
+      [blurM, widthM, 0.8],
+    ] as const) {
+      c.filter = `blur(${Math.max(1, blur * k)}px)`;
+      c.globalAlpha = a;
+      c.lineWidth = Math.max(1, wid * k);
+      for (const st of strokes) {
+        c.beginPath();
+        st.forEach(([x, y], i) => (i ? c.lineTo((x - b.x0) * k, H - (y - b.y0) * k) : c.moveTo((x - b.x0) * k, H - (y - b.y0) * k)));
+        c.stroke();
+      }
+    }
+    c.filter = 'none';
+    c.globalAlpha = 1;
+  });
+  const face = paint
+    ? mk((c) => {
+        c.fillStyle = '#1a1d23';
+        c.fillRect(0, 0, W, H);
+        // weathered sign paint: faint mottling and a grime gradient toward the bottom
+        for (let i = 0; i < 400; i++) {
+          c.fillStyle = `rgba(${hash(i) < 0.5 ? '0,0,0' : '60,66,76'},${0.05 + 0.08 * hash(i * 3.1)})`;
+          c.beginPath();
+          c.arc(hash(i * 1.7) * W, hash(i * 2.3) * H, 2 + 10 * hash(i * 4.1), 0, Math.PI * 2);
+          c.fill();
+        }
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,0.35)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, W, H);
+      })
+    : null;
+  return { spill, face };
 }
 
 // ---------------------------------------------------------------- 2. company signs
@@ -155,6 +220,7 @@ export class CompanySign {
   private seed: number;
   private dead: number;
   private light?: THREE.PointLight;
+  private faceMat!: THREE.MeshStandardMaterial;
   constructor(o: CompanySignOpts) {
     const cap = o.cap ?? 0.5;
     const sc = cap / 6;
@@ -177,9 +243,10 @@ export class CompanySign {
           ? [[-w / 2 - hName * 0.25, 0], [w / 2 + hName * 0.25, 0], [w / 2, hName / 2], [w / 2 + hName * 0.25, hName], [-w / 2 - hName * 0.25, hName], [-w / 2, hName / 2]]
           : [[-w / 2, 0], [w / 2, 0], [w / 2, hName], [-w / 2, hName]];
     const s = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
-    const box = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: cap * 0.02, bevelSize: cap * 0.02, bevelSegments: 2 }), steel);
+    const box = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: cap * 0.02, bevelSize: cap * 0.02, bevelSegments: 2 }), [steel, steel]);
     box.position.z = -depth;
     this.group.add(box);
+    const spillStrokes: [number, number][][] = [];
     // a border tube round the backer's face
     const inset = cap * 0.14;
     const cen = outline.reduce((a, [x, y]) => [a[0] + x / outline.length, a[1] + y / outline.length], [0, 0]);
@@ -192,6 +259,7 @@ export class CompanySign {
     const b0 = bendTube(bpts, { ...WHITE, intensity: 4 }, { radius: r * 0.8, backBend: lift, standoffs: cap * 0.6, env: o.env });
     this.border.push(b0);
     this.group.add(b0.group);
+    spillStrokes.push(bpts.map((p) => [p.x, p.y] as [number, number]));
     // the letters on standoffs
     const x0 = -L.width * sc / 2;
     const y0 = pad * 0.8;
@@ -200,11 +268,24 @@ export class CompanySign {
       for (const st of g.strokes) {
         const pts = st.map(([x, y]) => new THREE.Vector3(x0 + x * sc, y0 + y * sc, lift));
         if (pts.length === 2 && pts[0].distanceTo(pts[1]) < sc * 0.5) pts[1].x += sc * 0.3;
+        spillStrokes.push(pts.map((p) => [p.x, p.y] as [number, number]));
         const t = bendTube(pts, WHITE, { radius: r, backBend: lift, standoffs: cap * 0.5, env: o.env });
         this.group.add(t.group);
         tubes.push(t);
       }
       this.letters.push(tubes);
+    }
+    // the backer's face: weathered paint, lit by its own tubes (the spill), so the sign reads as a sign
+    {
+      const xs = outline.map((p) => p[0]);
+      const bnd = { x0: Math.min(...xs) - cap * 0.05, y0: -cap * 0.05, x1: Math.max(...xs) + cap * 0.05, y1: hName + cap * 0.05 };
+      const sp = spillTexture(spillStrokes, bnd, cap * 0.12, cap * 0.08, true);
+      this.faceMat = new THREE.MeshStandardMaterial({ map: sp.face, emissiveMap: sp.spill, emissive: new THREE.Color('#C9D2FF'), emissiveIntensity: 0, roughness: 0.55, metalness: 0.25 });
+      if (o.env) {
+        this.faceMat.envMap = o.env;
+        this.faceMat.envMapIntensity = 0.05;
+      }
+      (box.material as THREE.Material[])[0] = this.faceMat;
     }
     let h = hName;
     // the sub sign hangs below on two rods
@@ -244,8 +325,8 @@ export class CompanySign {
     this.group.add(pilot);
     hardwareMats(o.env);
     if (o.light !== false) {
-      this.light = new THREE.PointLight('#E8ECFF', 0, cap * 14, 2);
-      this.light.position.set(0, hName * 0.5, cap * 1.2);
+      this.light = new THREE.PointLight('#E8ECFF', 0, cap * 16, 2);
+      this.light.position.set(0, hName * 0.6, cap * 3.0);
       this.group.add(this.light);
     }
   }
@@ -265,7 +346,9 @@ export class CompanySign {
     this.border.forEach((b) => b.setLevel(lb));
     const ls = (Number.isFinite(on) ? strike(t, on + 0.45, this.seed * 5 + 41) : 1) * lv;
     this.subTubes.forEach((b) => b.setLevel(ls));
-    if (this.light) this.light.intensity = 2.2 * (sum / Math.max(1, this.letters.length)) * (this.width / 2);
+    const avg = sum / Math.max(1, this.letters.length);
+    if (this.light) this.light.intensity = 2.2 * avg * (this.width / 2);
+    this.faceMat.emissiveIntensity = 0.55 * (0.7 * avg + 0.3 * lb);
   }
 }
 
@@ -306,9 +389,9 @@ const FLAG_DEFS: { id: string; name: string; strokes: FlagStroke[] }[] = [
 export const FLAGS = FLAG_DEFS.map(({ id, name }) => ({ id, name }));
 
 const FLAG_LOOK: Record<FlagCol, TubeLook> = {
-  v: { color: LD.flagViolet, core: '#F3EAFF', intensity: 5.5 },
-  g: { color: LD.flagGreen, core: '#E8FFF2', intensity: 5.5 },
-  w: { color: '#D8DEFF', core: '#FFFFFF', phosphor: true, intensity: 4.5 },
+  v: { color: LD.flagViolet, core: '#F3EAFF', intensity: 2.4 },
+  g: { color: LD.flagGreen, core: '#E8FFF2', intensity: 2.4 },
+  w: { color: '#D8DEFF', core: '#FFFFFF', phosphor: true, intensity: 3.0 },
 };
 const FLAG_PAINT: Record<FlagCol, string> = { v: '#3a2a55', g: '#1f4a34', w: '#4a4d58' };
 
@@ -328,6 +411,7 @@ export class NeonFlag {
   readonly width: number;
   readonly height: number;
   readonly design: number;
+  private mat!: THREE.MeshStandardMaterial;
   private tubes: BentTube[] = [];
   private seed: number;
   private light?: THREE.PointLight;
@@ -383,7 +467,39 @@ export class NeonFlag {
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) / k + 0.75) / 1.5, pos.getY(i) / k + 0.5);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.3 });
+    // the tubes' light on the painted steel (each colour its own soft glow)
+    const sp = document.createElement('canvas');
+    sp.width = 384;
+    sp.height = 256;
+    const q = sp.getContext('2d')!;
+    q.fillStyle = '#000';
+    q.fillRect(0, 0, 384, 256);
+    q.lineCap = 'round';
+    q.lineJoin = 'round';
+    const toSp = ([x, y]: [number, number]) => [(x + 0.75) / 1.5 * 384, (0.5 - y) * 256];
+    for (const [blur, wid, a] of [
+      [22, 40, 0.4],
+      [8, 12, 0.8],
+    ] as const) {
+      q.filter = `blur(${blur}px)`;
+      q.globalAlpha = a;
+      q.lineWidth = wid;
+      for (const st of [{ c: def.strokes[0].c, p: [[-0.68, 0.43], [0.68, 0.43], [0.68, -0.43], [-0.68, -0.43], [-0.68, 0.43]] as [number, number][] }, ...def.strokes]) {
+        q.strokeStyle = FLAG_LOOK[st.c].color;
+        q.beginPath();
+        st.p.forEach((pt, i) => {
+          const [px, py] = toSp(pt);
+          if (i) q.lineTo(px, py);
+          else q.moveTo(px, py);
+        });
+        q.stroke();
+      }
+    }
+    q.filter = 'none';
+    q.globalAlpha = 1;
+    const spill = new THREE.CanvasTexture(sp);
+    spill.colorSpace = THREE.SRGBColorSpace;
+    const mat = (this.mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: spill, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide }));
     if (o.env) {
       mat.envMap = o.env;
       mat.envMapIntensity = 0.05;
@@ -424,6 +540,8 @@ export class NeonFlag {
       tb.setLevel(l * lv);
     });
     if (this.light) this.light.intensity = 1.6 * lv * this.width;
+    const l0 = u.on != null ? strike(t, u.on, this.seed * 11) : 1;
+    this.mat.emissiveIntensity = 0.5 * l0 * lv;
   }
 }
 

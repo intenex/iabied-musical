@@ -38,10 +38,19 @@ const section: CinemaSection = {
     sign.update(t, { on: 125.0 });
     f1.update(t);
     f2.update(t);
-    mount.update(sub.t, [spin(126.0, 0.9), spin(128.0, 0.9)]);
+    mount.update(sub.t, [spin(129.0, 0.9)]);
     nx.update(t, { show: SHARED.nixie.tries[0], roll: { t0: 125.0, dur: 0.6 } });
     chaser.update(t);
-    ctx.cin.shot(new THREE.Vector3(0, 1.4, 6.2), new THREE.Vector3(0, 1.1, 0), { fov: 40, aperture: 0.01 });
+    // look-dev views: 125 plate, 126 sign, 127 flags, 128 nixie, else the bench
+    const v = Math.floor(t) - 125;
+    const views: [number[], number[], number][] = [
+      [[-2.0, 1.75, 1.9], [-2.2, 1.6, 0], 40],
+      [[0.6, 0.6, 2.8], [0.3, 0.45, 0], 40],
+      [[2.5, 1.9, 2.0], [2.6, 1.9, 0], 40],
+      [[0.5, 1.9, 1.2], [0.3, 1.85, 0], 40],
+    ];
+    const vw = views[v] ?? [[0, 1.4, 6.2], [0, 1.1, 0], 40];
+    ctx.cin.shot(new THREE.Vector3(...vw[0]), new THREE.Vector3(...vw[1]), { fov: vw[2], aperture: 0.004 });
     ctx.cin.grade.bloom = 0.5;
   },
   lyrics: () => ({ ...CLIMB, place: 'low' }),
