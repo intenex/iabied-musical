@@ -25,7 +25,8 @@ import { Night } from '../../../heroes/ld-night.ts';
  *   S3 trillion  → 4th "Climb"         front-on PAYOUT 4: $1,250,000,000,000 on "trillion"; pull back on "and a
  *                                      quarter" until the ladder comes in at the right: the sign is wider than it.
  *   S4 into      → "In"                rung 5 strikes, its PAYOUT stays dark (the book stops at rung 4); the camera
- *                                      cranes up past dark glass rungs into the cloud; "ends" = rain and black.
+ *                                      cranes up the dark rungs as a TOP RUNG? `??` sputters on beside each one ("nobody",
+ *                                      "knows", "where": rungs 6–8), up to where the ladder vanishes into the cloud.
  *   S5 dark      → "Every"             THE "IN THE DARK" FRAME (ld-ladder darkShot, rung 5; D's loop repeats it): the
  *                                      climber alone in its own light; the cloud closes a notch on each "dark".
  *   S6 x5        → "And"               the ×5 arrows light one per word up the PAYOUT column, the camera climbing
@@ -60,6 +61,11 @@ const KICK_TAU = 0.16;
 /** grade: hook 1 is the coolest of the three hooks (the grade gets hotter each time) */
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08 };
 /** apertures (world m) */
+/** "nobody knows where the ladder ends": the TOP RUNG? `??`s that sputter on up the dark rungs above rung 5, one per
+ *  word (rungs 6, 7, 8: the last at the cloud's edge), the cloud's base there (ladder-local y), and the shot's exposure */
+const INTO_TOPS = ['nobody', 'knows', 'where'] as const;
+const INTO_CLOUD = 8.75;
+const INTO_EXPOSURE = 1.5;
 /** the book's priced rungs: PAYOUT numerals above them (our arithmetic) stay hidden until struck (none are in hook 1) */
 const BOOK = 4;
 /** the shutter (fraction of a frame) for the fast crane into the cloud */
@@ -133,12 +139,13 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
         : { p: [plate4x + 0.6 + 1.6 * e, 4.04, 4.9 + 3.6 * e], tg: [plate4x + 0.6 + 1.6 * e, 4.1, 0], fov: 38, ap: AP.mid };
     }
     case 'into': {
-      // hold on the step to rung 5, then crane up past dark glass into the cloud by "ends"
+      // hold on the step to rung 5, then crane up the dark rungs (their electrodes glowing) as a TOP RUNG? `??`
+      // sputters on at each one, to where the ladder vanishes into the cloud on "ends"
       const e = easeInOutCubic(seg(t, T.nobody - 0.2, T.ends));
-      const y = 5.2 + 7.5 * e;
+      const y = 5.0 + 2.6 * e;
       return portrait
-        ? { p: [-0.9, y, 9.0 - 1.0 * e], tg: [-0.7, y + 1.3 + 0.6 * e, 0], fov: 52, ap: AP.wide }
-        : { p: [-0.8, y, 7.6 - 0.8 * e], tg: [-0.6, y + 1.0 + 0.6 * e, 0], fov: 38, ap: AP.wide };
+        ? { p: [1.2, y, 9.6 - 0.8 * e], tg: [1.0, y + 1.6 + 0.8 * e, 0], fov: 52, ap: AP.wide }
+        : { p: [0.9, y, 7.4 - 0.6 * e], tg: [0.7, y + 1.1 + 0.8 * e, 0], fov: 40, ap: AP.wide };
     }
     case 'x5': {
       // climb with the chaser's head: arrow k sits between plate k and k+1
@@ -192,7 +199,7 @@ function focusPoint(id: string, ft: number): THREE.Vector3 {
     case 'trillion':
       return pay(4);
     case 'into':
-      return hero.rungFrame(7).pos;
+      return hero.plateFrame(INTO_TOPS.length + 5, 'top').center;
     case 'x5':
       return hero.local(-1.05, 3, 0);
     case 'top':
@@ -239,7 +246,9 @@ const section: CinemaSection = {
 
     // the ladders
     const st = hookLadder(T, P, ft, 1);
-    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6, standby: STANDBY, payoutGlass: BOOK });
+    // the TOP RUNG? plates above the climb sputter on, one per word, up to the cloud ("where the ladder ends")
+    const tops = [...(st.top as number[]), ...INTO_TOPS.map((w) => T[w] as number)];
+    hero.update(cin, t, { ...st, top: tops, frameT: ft, keepGain: 1.6, standby: STANDBY, payoutGlass: BOOK });
     const es = T.echo;
     echo.update(cin, t, {
       frameT: ft,
@@ -261,12 +270,13 @@ const section: CinemaSection = {
     // the night: the cloud sits a few rungs above the top lit rung; it closes a notch per "dark" in S5
     let cloudLocal = 5 + 3.2;
     if (id === 'dark') cloudLocal = dk.cloudLocal;
+    else if (id === 'into') cloudLocal = INTO_CLOUD;
     else if (ft < T.climb[3]) cloudLocal = hero.topLit({ rungs: st.rungs }, ft) + 3.6;
     night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - st.boom, haze: HAZE });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see
-    g.exposure = GRADE.exposure * (id === 'black' ? BLACK_EXPOSURE : 1);
+    g.exposure = GRADE.exposure * (id === 'black' ? BLACK_EXPOSURE : id === 'into' ? INTO_EXPOSURE : 1);
     g.bloom = GRADE.bloom;
     g.bloomRadius = GRADE.bloomRadius;
     g.halation = GRADE.halation;

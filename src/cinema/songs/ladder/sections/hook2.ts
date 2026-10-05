@@ -124,7 +124,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const e = easeInOutCubic(seg(t, 87.7, T.fifty));
       // (aimed 28° off the row line from tower 2's front left: towers 2…6 receding to the right)
       return portrait
-        ? { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 9.4, 2.55 + 0.3 * e, 8 - 3.42]), fov: 56, ap: AP.wide }
+        ? { pos: L(2, [-5.6 + 0.6 * e, 1.6 + 0.3 * e, 6.2]), tg: L(2, [1.4 + 0.6 * e, 2.9 + 0.3 * e, -2.4]), fov: 54, ap: AP.wide }
         : { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 8.83, 2.5 + 0.3 * e, 8 - 4.69]), fov: 38, ap: AP.wide };
     }
     case 'fifty': {
@@ -193,8 +193,8 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
       const pos = L(2, [topX - 8, 5.6, 7]);
       const tg = L(2, [topX - 8 + 9.14, 6.0, 7 - 4.07]);
-      // (9:16: from 20 m back along the row, 16° off it, so all eight fit the narrow frame as a receding line)
-      return portrait ? { pos: L(2, [topX - 20, 5.7, 9]), tg: L(2, [topX - 20 + 9.61, 6.0, 9 - 2.76]), fov: 58, ap: 0.02 } : { pos, tg, fov: 32, ap: 0.025 };
+      // (9:16: close to tower 2's plate, 26° off the row: its `??` big at the left, the others receding to the right)
+      return portrait ? { pos: L(2, [topX - 1.4, 5.5, 3.0]), tg: L(2, [topX - 1.4 + 9.0, 6.05, 3.0 - 4.4]), fov: 56, ap: 0.02 } : { pos, tg, fov: 32, ap: 0.025 };
     }
     case 'qrow': {
       // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
@@ -322,7 +322,8 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (T && (shotId(t) === 'tunnel' || shotId(t) === 'race') ? FAST_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'row';
-    return { ...CLIMB, place: id === 'redline' ? 'mid' : 'high' };
+    // in the black the line sits mid in 16:9, high in 9:16 (clear of the red line of `??`s)
+    return { ...CLIMB, place: id === 'redline' && !_ctx.cin.portrait ? 'mid' : 'high' };
   },
 };
 export default section;
