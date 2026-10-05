@@ -344,3 +344,68 @@ export function drawStandIn(c: CanvasRenderingContext2D, plan: StitchPlan, sched
     }
   }
 }
+
+// ------------------------------------------------------------------ fills that don't stack
+/**
+ * Real embroidery never lays one fill over another: the ground fill stops short of a motif, leaving a little bare
+ * linen round it. With the kit's relief, stacked fills fight each other. These helpers cut holes in a fill for the
+ * motifs that sit on it, and re-lay big fills across their short side.
+ */
+
+/** the convex hull of a point set (Andrew's monotone chain) */
+export function convexHull(pts: P2[]): P2[] {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: P2[] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: P2[] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+    up.push(q);
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/** grow a convex polygon outward from its centroid by `d` metres */
+export function grow(poly: P2[], d: number): P2[] {
+  const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+  const cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  return poly.map(([x, y]) => {
+    const dx = x - cx, dy = y - cy;
+    const L = Math.hypot(dx, dy) || 1;
+    return [x + (dx / L) * d, y + (dy / L) * d] as P2;
+  });
+}
+
+/** every point an item lays thread on (for silhouettes) */
+export function itemPoints(it: Stitch): P2[] {
+  if ('poly' in it) return it.poly;
+  if ('at' in it) return it.at;
+  if ('cells' in it) return it.cells;
+  if ('box' in it) return [[it.box.x, it.box.y], [it.box.x + it.box.w, it.box.y], [it.box.x + it.box.w, it.box.y + it.box.h], [it.box.x, it.box.y + it.box.h]];
+  return it.path;
+}
+
+/** the silhouette (grown convex hull) of the items under a prefix */
+export function silhouette(plan: StitchPlan, prefix: string, margin = 0.002): P2[] {
+  const pts = plan.items.filter((it) => (it.id ?? '').startsWith(prefix)).flatMap(itemPoints);
+  return pts.length >= 3 ? grow(convexHull(pts), margin) : [];
+}
+
+/** add holes to the fills under `fillPrefix` (laid or satin) */
+export function cutHoles(plan: StitchPlan, fillPrefix: string, holes: P2[][]): StitchPlan {
+  const hs = holes.filter((h) => h.length >= 3);
+  return {
+    items: plan.items.map((it) => ((it.kind === 'laid' || it.kind === 'satin') && (it.id ?? '').startsWith(fillPrefix) ? { ...it, holes: [...(it.holes ?? []), ...hs] } : it)),
+  };
+}
+
+/** re-lay the fills under a prefix in a new direction (big shapes are laid across their short side) */
+export function relay(plan: StitchPlan, fillPrefix: string, angle: number): StitchPlan {
+  return { items: plan.items.map((it) => ((it.kind === 'laid' || it.kind === 'satin') && (it.id ?? '').startsWith(fillPrefix) ? { ...it, angle } : it)) };
+}

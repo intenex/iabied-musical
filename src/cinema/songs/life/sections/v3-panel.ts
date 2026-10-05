@@ -2,7 +2,7 @@ import { WL } from '../palette.ts';
 import { SHARED, C_V3 } from '../copy.ts';
 import { figure, banderole, place, destroyer, depthCharge, submarine, torpedo } from '../../../heroes/wl-figures.ts';
 import type { V3Times } from './c-time.ts';
-import { h1, lerp, merge, wave, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
+import { cutHoles, h1, lerp, merge, relay, silhouette, wave, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
 /**
  * PANEL 3 · 27 OCTOBER 1962 · B-59 (builder C; the panel's design, imported by any builder's wide shot).
@@ -177,7 +177,24 @@ export function panel3(): StitchPlan {
   const sub2 = place(submarine({ len: 0.42, h: 0.05, id: 'p3.after.sub', cutaway: false }), { at: [A, S - 0.032] });
   add(squashAbove(sub2, 'p3.after.sub.scope', S + 0.02, S + 0.05));
   add(place(figure({ role: 'sailor', pose: 'wonder', id: 'p3.after.sailor', height: 0.05, facing: 1, detail: 'simple' }), { at: [A + 0.01, S + 0.04] }));
-  return merge({ items });
+  return groundsStopShort(merge({ items }));
+}
+
+/**
+ * Grounds stop short of their motifs (as real laid work does, with a little bare linen round each motif): the sub's
+ * hull fill round its cut-away inside and its sail, the inside round the officers and the torpedo, the sea band
+ * round the hulls; big fills laid across their short side (vertical threads, couched across).
+ */
+function groundsStopShort(plan: StitchPlan): StitchPlan {
+  const poly = (id: string) => {
+    const it = plan.items.find((i) => i.id === id);
+    return it && 'poly' in it ? it.poly : [];
+  };
+  plan = cutHoles(plan, 'p3.sub.hull.fill', [poly('p3.sub.inside.fill'), silhouette(plan, 'p3.sub.sail')]);
+  plan = cutHoles(plan, 'p3.sub.inside.fill', [silhouette(plan, 'p3.officer1.', 0.003), silhouette(plan, 'p3.officer2.', 0.003), silhouette(plan, 'p3.officer3.', 0.003), silhouette(plan, 'p3.sub.torpedo.', 0.003)]);
+  plan = cutHoles(plan, 'p3.sea.band.fill', [silhouette(plan, 'p3.ship.hull', 0.002), silhouette(plan, 'p3.sub.hull', 0.002), silhouette(plan, 'p3.sub.sail', 0.002), silhouette(plan, 'p3.after.ship.hull', 0.002), silhouette(plan, 'p3.after.sub.hull', 0.002)]);
+  for (const f of ['p3.sub.hull.fill', 'p3.sub.inside.fill', 'p3.sea.band.fill', 'p3.ship.hull.fill', 'p3.after.']) plan = relay(plan, f, Math.PI / 2);
+  return plan;
 }
 
 /** when Panel 3's parts are worked (song seconds, keyed to the sung words): [id prefix, t0, t1] */
