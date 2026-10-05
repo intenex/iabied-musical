@@ -172,7 +172,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const x = lx + (pc.x + 0.35 - lx) * drift;
     const pos = new THREE.Vector3(x, y, pc.z + d + 3 * (1 - rise) - CRANE.push * push);
     // looking up at the dark plate all the way (the camera rule: up or level), so the lamp's click is a reveal
-    const tgt = new THREE.Vector3(lx + (pc.x - lx) * (0.55 + 0.45 * drift), Math.max(y, pc.y + 0.25 * (1 - rise)), pc.z);
+    const tgt = new THREE.Vector3(lx + (pc.x - lx) * (0.55 + 0.45 * drift), Math.max(y, y + (pc.y + 0.25 - y) * (1 - rise)), pc.z);
     levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
     return;
   }

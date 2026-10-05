@@ -706,7 +706,11 @@ const ROOF_SHADER = {
       float pud = smoothstep(0.44, 0.52, fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0)));
       float grit = vnoise(vec3(q * 40.0, 0.0));
       vec2 rip = ripples(q, uFrameT) * pud;
-      vec3 N = normalize(vec3(rip.x + (1.0 - pud) * (grit - 0.5) * 0.12, 1.0, rip.y + (1.0 - pud) * (vnoise(vec3(q * 37.0, 4.0)) - 0.5) * 0.12));
+      // the tar's grain as a smooth bump: the gradient of two octaves of noise (raw noise values read as blocks)
+      float e = 0.006;
+      #define TARH(x) (vnoise(vec3((x) * 34.0, 1.0)) + 0.5 * vnoise(vec3((x) * 71.0 + 3.1, 2.0)))
+      vec2 tg = vec2(TARH(q + vec2(e, 0.0)) - TARH(q - vec2(e, 0.0)), TARH(q + vec2(0.0, e)) - TARH(q - vec2(0.0, e))) / (2.0 * e);
+      vec3 N = normalize(vec3(rip.x - (1.0 - pud) * tg.x * 0.0016, 1.0, rip.y - (1.0 - pud) * tg.y * 0.0016));
       vec3 V = normalize(cameraPosition - vW);
       float rough = mix(0.32, 0.02, pud);
       vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
@@ -714,11 +718,14 @@ const ROOF_SHADER = {
       // the mirror: pushed around by the ripples and the grit, and smeared vertically on the rough tar
       vec4 pu = vUv;
       pu.xy += N.xz * pu.w * 0.25;
-      float sm = mix(9.0, 0.6, pud);
+      // close up the half-res mirror is magnified: blur it more so its texels never read as squares
+      float dcam = length(cameraPosition - vW);
+      float sm = mix(9.0, 0.6, pud) + 2.5 / max(dcam, 0.5);
       vec3 r = vec3(0.0); float ws = 0.0;
+      float smx = 2.0 / max(dcam, 0.5);
       for(int k = -4; k <= 4; k++){
         float w = exp(-float(k * k) * 0.14);
-        vec2 o = vec2(0.0, float(k) * uTexel.y * sm) * pu.w;
+        vec2 o = vec2((mod(float(k), 2.0) - 0.5) * uTexel.x * smx, float(k) * uTexel.y * sm) * pu.w;
         r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
         ws += w;
       }

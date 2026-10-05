@@ -458,9 +458,16 @@ export function ldSurface(o: SurfaceOpts = {}) {
         vec3 N = normalize(vN);
         if(!gl_FrontFacing) N = -N;
         if(uGrit > 0.0){
+          // a smooth bump (paint's orange peel, brick's grain): the normal tilts with the gradient of two octaves of
+          // noise (never the raw noise value, whose cells read as blocks under a close light)
           vec3 q = vW * uGrit;
-          vec3 g = vec3(vnoise(q), vnoise(q + 7.1), vnoise(q + 13.7)) - 0.5;
-          N = normalize(N + g * 0.25);
+          float e = 0.35;
+          #define LDH(x) (vnoise(x) + 0.45 * vnoise((x) * 2.13 + 5.1))
+          vec3 gr = vec3(LDH(q + vec3(e, 0.0, 0.0)) - LDH(q - vec3(e, 0.0, 0.0)),
+                         LDH(q + vec3(0.0, e, 0.0)) - LDH(q - vec3(0.0, e, 0.0)),
+                         LDH(q + vec3(0.0, 0.0, e)) - LDH(q - vec3(0.0, 0.0, e))) / (2.0 * e);
+          gr -= N * dot(gr, N);
+          N = normalize(N - gr * 0.06);
         }
         vec3 V = normalize(cameraPosition - vW);
         vec3 alb = uColor * vCol * (1.0 - 0.45 * uWet);
