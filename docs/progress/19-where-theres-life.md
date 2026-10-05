@@ -37,4 +37,8 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 
 ## Next step
 
-**Prep is done; the builders wait for Nos. 17 and 18 to ship.** Then the director launches wl-a … wl-e in one message as background agents, each with the prompt "You are builder X on No. 19 'Where There's Life'. Your brief is `docs/progress/19-where-theres-life-briefs.md`: read **Every builder** and **wl-x** in full, then follow them." Relay each hero API as it lands (the critical path: wl-a's `wl-stitch` and `wl-hall`, wl-b's `wl-figures`, wl-d's `wl-label`, wl-e's `wl-frame`). Open for the director: the lyric grounds `stitch` / `goldwork` / `sampler` / `label` (kit, optional; `look.ts` stands in on banderoles today). If this session ends, the next one starts from this file and the briefs.
+**Builders running** (launched 2026-10-05 ≈09:20 PDT, as background agents named wl-a … wl-e, alongside No. 18's builders). The user said to finish No. 19 straight through, even past the weekly usage limit. The needlework lyric grounds are in the kit (30d10550, 8b56698a) and look.ts uses them.
+
+Director: relay each hero API as it lands (critical path: wl-a's `wl-stitch` and `wl-hall`, then wl-b's `wl-figures`, wl-d's `wl-label`, wl-e's `wl-frame`); review in both aspects; seams; release r1 with a chunked render (as No. 17: `out/render-ladder-chunks.sh` adapted, id `life-3d`, slug `where-theres-life`, 291.6 s); phone cuts; catalog; deploy.
+
+If this session ends: relaunch the builders from `docs/progress/19-where-theres-life-briefs.md`, adding the resume line and their notes in `docs/progress/19-notes/`.
