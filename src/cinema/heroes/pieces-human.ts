@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, xform, smin, smax, type SDF, type V3 } from './pieces-sculpt.ts';
+import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF, type V3 } from './pieces-sculpt.ts';
 import { pieceMaterial, cached, makeRig, resetRig, boneMarker, type Built, type PieceMat, type AnchorName, type PieceParams, type Rig } from './pieces.ts';
 
 /**
@@ -71,17 +71,19 @@ interface Look {
   inkAmt?: number;
   /** depth of the region's carved pattern (× the base depth) */
   depth?: number;
+  /** how much of the piece's glow rim the region takes (default 1): low on dark cloth, or the rim reads as gold trim */
+  glow?: number;
 }
 /** colours and finishes per region: the human's whole palette */
 export const HUMAN_LOOK: Record<Region, Look> = {
   skin: { color: 0xf0dcc0, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x8a5a3a, cavityAmt: 0.5 },
   shirt: { color: 0xf6f2ea, rough: 0.44, coat: 0.4, sheen: 0.45, cavity: 0x6a6056, cavityAmt: 0.45, depth: 0.6 },
-  trousers: { color: 0x1d2333, rough: 0.46, coat: 0.3, sheen: 0.55, cavity: 0x04060b, cavityAmt: 0.55, ink: 0xa9b0c0, inkAmt: 0.32, depth: 0.7 },
-  hair: { color: 0x2c1d13, rough: 0.38, coat: 0.35, sheen: 0.6, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.45, depth: 1.4 },
-  shoe: { color: 0x17100b, rough: 0.16, coat: 1.0, cavity: 0x000000, cavityAmt: 0.5 },
-  belt: { color: 0x3b2416, rough: 0.34, coat: 0.6, cavity: 0x0a0604, cavityAmt: 0.5 },
+  trousers: { color: 0x1d2333, rough: 0.46, coat: 0.3, sheen: 0.55, cavity: 0x04060b, cavityAmt: 0.55, ink: 0xa9b0c0, inkAmt: 0.32, depth: 0.7, glow: 0.25 },
+  hair: { color: 0x2c1d13, rough: 0.38, coat: 0.35, sheen: 0.6, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.45, depth: 1.4, glow: 0.4 },
+  shoe: { color: 0x17100b, rough: 0.16, coat: 1.0, cavity: 0x000000, cavityAmt: 0.5, glow: 0.25 },
+  belt: { color: 0x3b2416, rough: 0.34, coat: 0.6, cavity: 0x0a0604, cavityAmt: 0.5, glow: 0.3 },
   gold: { color: 0xd9a84e, rough: 0.22, metal: 1, cavity: 0x2a1c08, cavityAmt: 0.6 },
-  sole: { color: 0x0c0907, rough: 0.5, coat: 0.25, cavity: 0x000000, cavityAmt: 0.3 },
+  sole: { color: 0x0c0907, rough: 0.5, coat: 0.25, cavity: 0x000000, cavityAmt: 0.3, glow: 0.25 },
 };
 
 // ====================================================================== the rig
@@ -241,17 +243,17 @@ export function bodySculpt() {
   }
 
   // ---- the shirt: waist, ribcage, chest, back, shoulders (tucked in, bloused a little over the belt)
-  const waist = T.add(ellipsoid([0, 0.282, 0.0015], [0.0322, 0.028, 0.0212]), 1, 0.014, 'shirt');
-  const blouse = T.add(ellipsoid([0, 0.2718, 0.0015], [0.0322, 0.0082, 0.0222]), 1, 0.006, 'shirt');
-  const ribs = T.add(ellipsoid([0, 0.331, -0.0005], [0.0372, 0.039, 0.0236]), 2, 0.016, 'shirt');
-  const chest = T.add(ellipsoid([0, 0.347, 0.0055], [0.0325, 0.018, 0.0148]), 2, 0.018, 'shirt');
+  const waist = T.add(ellipsoid([0, 0.282, 0.0015], [0.0332, 0.028, 0.0212]), 1, 0.014, 'shirt');
+  const blouse = T.add(ellipsoid([0, 0.2718, 0.0015], [0.0334, 0.0082, 0.0222]), 1, 0.006, 'shirt');
+  const ribs = T.add(ellipsoid([0, 0.331, -0.0012], [0.0372, 0.039, 0.0218]), 2, 0.016, 'shirt'); // a flatter front: a man's chest, not a barrel
+  const chest = T.add(ellipsoid([0, 0.348, 0.0042], [0.0338, 0.017, 0.0145]), 2, 0.018, 'shirt');
   const back = T.add(ellipsoid([0, 0.348, -0.009], [0.0365, 0.026, 0.016]), 2, 0.016, 'shirt');
   const yoke = T.add(cone([-0.0445, 0.3742, -0.0035], [0.0445, 0.3742, -0.0035], 0.0118, 0.0118), 2, 0.012, 'shirt');
   const shirt: Part[] = [waist, blouse, ribs, chest, back, yoke];
   for (const s of [1, -1]) {
     shirt.push(T.add(cone([0, 0.386, -0.006], [s * 0.0415, 0.3768, -0.004], 0.0108, 0.0082), 2, 0.008, 'shirt')); // trapezius
     const ua = s > 0 ? 5 : 8;
-    T.add(sphere([s * 0.0485, 0.3695, -0.0025], 0.0121), ua, 0.01, 'shirt'); // deltoid
+    T.add(sphere([s * 0.0482, 0.3685, -0.0025], 0.0115), ua, 0.01, 'shirt'); // deltoid
     // sleeves: long, a little roomy, buttoned cuffs at the wrist (cut square where the hand comes out)
     const shoulder = HUMAN_J[ua];
     const elbow = HUMAN_J[ua + 1];
@@ -263,18 +265,9 @@ export function bodySculpt() {
     T.add(sphere([elbow[0], elbow[1], elbow[2] - 0.0005], 0.0098), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(elbow, along(0.9), 0.0097, 0.0081), cuffEnd, dir, 0.0005), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(along(0.78, -0.0004), along(0.94), 0.0087, 0.0087), cuffEnd, dir, 0.0005), ua + 1, 0.0008, 'shirt'); // the cuff
-    // the armhole seam
-    T.sub(xform(torus([0, 0, 0], 0.0122, 0.00045), new THREE.Matrix4().makeTranslation(s * 0.0472, 0.3655, -0.0025).multiply(new THREE.Matrix4().makeRotationZ(s * (Math.PI / 2 - 0.35)))), 0.0006);
   }
-  // the collar: a stand around the neck (lower in front) with its two points lying on the chest
-  const collarM = new THREE.Matrix4().makeTranslation(0, 0.3888, -0.0034).multiply(new THREE.Matrix4().makeRotationX(0.5));
-  T.sub(xform(cylinderY(0.0113, 0.009), new THREE.Matrix4().makeTranslation(0, 0.386, -0.0038).multiply(new THREE.Matrix4().makeRotationX(0.1))), 0.0008); // the neck hole
-  T.add(xform(torus([0, 0, 0], 0.0136, 0.0026), collarM), 2, 0.0012, 'shirt');
-  for (const s of [1, -1]) {
-    const tipY = 0.3738;
-    const tipX = s * 0.0108;
-    T.add(cone([s * 0.0038, 0.3838, 0.0118], [tipX, tipY, frontZ(shirt, tipX, tipY) + 0.0009], 0.0018, 0.0007), 2, 0.0009, 'shirt');
-  }
+  // the neck hole (the collar itself is carved with the head, finer: collarSculpt)
+  T.sub(xform(cylinderY(0.0113, 0.009), new THREE.Matrix4().makeTranslation(0, 0.386, -0.0038).multiply(new THREE.Matrix4().makeRotationX(0.1))), 0.0008);
   // the placket and its buttons, down the middle of the front
   const placket: V3[] = [];
   for (let i = 0; i <= 12; i++) {
@@ -295,7 +288,95 @@ export function bodySculpt() {
   const PROUD = 0.0009;
   T.add(slab([0, BELT_Y, (fz + bz) / 2], bx + PROUD, (fz - bz) / 2 + PROUD, 0.0043, 0.0011), 1, 0.0008, 'belt');
   T.add(box([0, BELT_Y, fz + PROUD + 0.0009], [0.0041, 0.0041, 0.0011], 0.0006), 1, 0.0004, 'gold');
-  return T;
+  // the shirt's surface (the collar's leaves are laid onto it)
+  return Object.assign(T, { shirt: field(shirt) });
+}
+
+// ====================================================================== the collar
+
+/** the collar band: a stand round the neck, tilted (low in front, high at the back), open a little at the front.
+ *  y, z: its centre; rx, rz: its radii (deeper than wide, like the neck: it must clear the throat and the nape);
+ *  wall: its thickness; h: its height; tilt (radians); open: half the front gap (radians) */
+const COLLAR = { y: 0.393, z: -0.0028, rx: 0.0136, rz: 0.0158, wall: 0.0013, h: 0.0072, tilt: 0.47, open: 0.2 };
+/** the collar's two leaves (left; mirrored): folded over the band at its top edge (angles round the band from the front),
+ *  their points lying on the chest at tip; off/half: how far the leaf floats over the shirt and half its thickness */
+const LEAF = { from: 0.24, to: 1.05, tip: [0.0117, 0.3728] as [number, number], off: 0.0009, half: 0.00075 };
+
+function collarBand(): SDF {
+  const C = COLLAR;
+  const ct = Math.cos(C.tilt);
+  const st = Math.sin(C.tilt);
+  const R = C.rz + C.wall;
+  const k = C.rx / C.rz;
+  return sdf(
+    (x, y, z) => {
+      // into the band's own frame (undo the tilt about X), the ellipse squashed to a circle
+      const py = y - C.y;
+      const pz = z - C.z;
+      const ly = py * ct + pz * st;
+      const lz = (-py * st + pz * ct) * k;
+      const rr = Math.hypot(x, lz);
+      const round = 0.0004;
+      const dr = Math.abs(rr - C.rx) - C.wall / 2 + round;
+      const dy = Math.abs(ly) - C.h / 2 + round;
+      const d = Math.min(Math.max(dr, dy), 0) + Math.hypot(Math.max(dr, 0), Math.max(dy, 0)) - round;
+      // the opening at the front
+      const gap = (C.open - Math.atan2(Math.abs(x), lz)) * rr;
+      return Math.max(d, gap);
+    },
+    [
+      [-R, C.y - 0.0105, C.z - R - 0.002],
+      [R, C.y + 0.0105, C.z + R + 0.002],
+    ],
+  );
+}
+/** a point on the band's top outer edge, at angle a round it from the front (+ = the figure's left) */
+function bandTop(a: number): [number, number, number] {
+  const C = COLLAR;
+  const ct = Math.cos(C.tilt);
+  const st = Math.sin(C.tilt);
+  const lx = (C.rx + C.wall / 2) * Math.sin(a);
+  const ly = C.h / 2;
+  const lz = (C.rz + C.wall / 2) * Math.cos(a);
+  return [lx, C.y + ly * ct - lz * st, C.z + ly * st + lz * ct];
+}
+/** signed distance to a 2D triangle */
+function sdTri2(px: number, py: number, a: [number, number], b: [number, number], c: [number, number]) {
+  const P = [a, b, c];
+  let best = 1e9;
+  const e = (i: number) => [P[(i + 1) % 3][0] - P[i][0], P[(i + 1) % 3][1] - P[i][1]];
+  const s0 = Math.sign(e(0)[0] * e(2)[1] - e(0)[1] * e(2)[0]);
+  let inside = true;
+  for (let i = 0; i < 3; i++) {
+    const [ex, ey] = e(i);
+    const vx = px - P[i][0];
+    const vy = py - P[i][1];
+    const h = Math.max(0, Math.min(1, (vx * ex + vy * ey) / (ex * ex + ey * ey)));
+    const qx = vx - ex * h;
+    const qy = vy - ey * h;
+    best = Math.min(best, qx * qx + qy * qy);
+    if (s0 * (vx * ey - vy * ex) > 0) inside = false;
+  }
+  return (inside ? -1 : 1) * Math.sqrt(best);
+}
+/** one collar leaf (s = +1 the figure's left): a flap of cloth laid over the band and the chest, its point on the chest */
+function collarLeaf(s: number, shirt: (x: number, y: number, z: number) => number, band: SDF): SDF {
+  const A = bandTop(s * LEAF.from);
+  const B = bandTop(s * LEAF.to);
+  const T2: [number, number] = [s * LEAF.tip[0], LEAF.tip[1]];
+  const zMin = COLLAR.z + 0.002;
+  return sdf(
+    (x, y, z) => {
+      const tri = sdTri2(x, y, [A[0], A[1]], [B[0], B[1]], T2);
+      if (tri > 0.004 || z < zMin - 0.004) return Math.max(tri, zMin - z, 0.001);
+      const under = smin(shirt(x, y, z), band(x, y, z), 0.0012);
+      return Math.max(Math.abs(under - LEAF.off) - LEAF.half, tri, zMin - z);
+    },
+    [
+      [Math.min(A[0], B[0], T2[0]) - 0.003, T2[1] - 0.003, zMin - 0.001],
+      [Math.max(A[0], B[0], T2[0]) + 0.003, Math.max(A[1], B[1]) + 0.004, 0.03],
+    ],
+  );
 }
 /** a vertical capped cylinder at the origin (for carving) */
 function cylinderY(r: number, h: number): SDF {
@@ -319,37 +400,43 @@ const BRAIN_GLOW = { c: [0, 0.458, -0.008] as V3, r: [0.018, 0.015, 0.02] as V3,
 const EYE = { x: 0.0067, y: 0.4342, z: 0.016, r: 0.004, iris: 0.0017 };
 /** the eyes' colours (sRGB): the white, the iris, the pupil */
 const EYE_LOOK = { white: 0xf7f1e6, iris: 0x5a3820, pupil: 0x140c08 };
-/** the eyebrows (left side; mirrored): [x, y, thickness] from the inner end to the tail */
+/** the eyebrows, painted on the brow ridge (left side; mirrored): [x, y, half-thickness] from the inner end to the tail, and their colour (sRGB) and strength */
 const BROW: [number, number, number][] = [
-  [0.0027, 0.4388, 0.00052],
-  [0.0058, 0.4399, 0.0005],
-  [0.0091, 0.4404, 0.00042],
-  [0.0122, 0.4391, 0.0003],
+  [0.0028, 0.4398, 0.00055],
+  [0.0058, 0.441, 0.0005],
+  [0.009, 0.4415, 0.0004],
+  [0.0121, 0.4402, 0.00022],
 ];
+const BROW_LOOK = { color: 0x3a2618, amt: 0.85 };
 /** the hairline: a plane from the front hairline (high) to the nape (low) */
 const HAIRLINE = { frontY: 0.4548, frontZ: 0.0185, slope: 0.76 };
 
-export function headSculpt() {
-  const T = new Tagged([-0.026, 0.374, -0.034], [0.026, 0.474, 0.032]);
+export function headSculpt(shirt?: (x: number, y: number, z: number) => number) {
+  const T = new Tagged([-0.026, 0.366, -0.034], [0.026, 0.474, 0.032]);
+  // ---- the shirt collar (on the chest bone): the band round the neck, its two leaves folded down onto the chest
+  if (shirt) {
+    const band = collarBand();
+    T.add(band, 2, 0.0004, 'shirt');
+    for (const s of [1, -1]) T.add(collarLeaf(s, shirt, band), 2, 0.0005, 'shirt');
+  }
   // ---- the neck: long and upright, the two neck muscles framing the throat; it runs down inside the collar
-  T.add(cone([0, 0.377, -0.0045], [0, 0.413, -0.001], 0.011, 0.0102), 3, 0.004, 'skin');
+  T.add(cone([0, 0.377, -0.0045], [0, 0.413, -0.001], 0.0116, 0.0107), 3, 0.004, 'skin');
   T.add(ellipsoid([0, 0.404, -0.0078], [0.0092, 0.012, 0.0058]), 3, 0.004, 'skin'); // nape
   T.add(ellipsoid([0, 0.4005, 0.0038], [0.0071, 0.011, 0.006]), 3, 0.004, 'skin'); // throat
   for (const s of [1, -1]) T.add(cone([s * 0.0112, 0.4225, -0.0048], [s * 0.0032, 0.3885, 0.0072], 0.0026, 0.0025), 3, 0.005, 'skin'); // the neck muscles
   // ---- the skull: a high, rounded cranium and a flat, high forehead
-  const face: Part[] = [];
   T.add(ellipsoid([0, 0.445, -0.0045], [0.0195, 0.0212, 0.0232]), 4, 0.006, 'skin');
   T.add(sphere([0, 0.442, -0.013], 0.0158), 4, 0.006, 'skin'); // the back of the head
-  face.push(T.add(ellipsoid([0, 0.4475, 0.0075], [0.0168, 0.0125, 0.0118]), 4, 0.006, 'skin')); // forehead
+  T.add(ellipsoid([0, 0.4475, 0.0075], [0.0168, 0.0125, 0.0118]), 4, 0.006, 'skin'); // forehead
   // ---- the face: a calm oval (the face in equal thirds: hairline–brow, brow–nose, nose–chin), full cheeks, a small jaw and a firm chin
-  face.push(T.add(ellipsoid([0, 0.4295, 0.0072], [0.0159, 0.0162, 0.0146]), 4, 0.006, 'skin'));
+  T.add(ellipsoid([0, 0.4295, 0.0072], [0.0159, 0.0162, 0.0146]), 4, 0.006, 'skin');
   for (const s of [1, -1]) {
-    face.push(T.add(sphere([s * 0.0112, 0.4318, 0.0102], 0.0056), 4, 0.005, 'skin')); // cheekbones
-    face.push(T.add(sphere([s * 0.0096, 0.4235, 0.0108], 0.0066), 4, 0.007, 'skin')); // cheeks
+    T.add(sphere([s * 0.0112, 0.4318, 0.0102], 0.0056), 4, 0.005, 'skin'); // cheekbones
+    T.add(sphere([s * 0.0096, 0.4235, 0.0108], 0.0066), 4, 0.007, 'skin'); // cheeks
     T.add(cone([s * 0.0127, 0.4245, -0.003], [s * 0.005, 0.411, 0.0128], 0.0041, 0.0041), 4, 0.005, 'skin'); // the jawline
   }
   T.add(ellipsoid([0, 0.4116, 0.0153], [0.0064, 0.0049, 0.0045]), 4, 0.004, 'skin'); // chin
-  face.push(T.add(ellipsoid([0, 0.4388, 0.017], [0.0132, 0.0024, 0.0032]), 4, 0.003, 'skin')); // brow
+  T.add(ellipsoid([0, 0.4388, 0.017], [0.0132, 0.0024, 0.0032]), 4, 0.003, 'skin'); // brow ridge
   // ---- the eyes: shallow sockets, eyeballs, lids (the iris and pupil are inlaid in the shader)
   for (const s of [1, -1]) {
     const ex = s * EYE.x;
@@ -376,11 +463,7 @@ export function headSculpt() {
     T.add(ellipsoid([s * 0.0196, 0.433, -0.003], [0.0024, 0.0072, 0.0043]), 4, 0.0015, 'skin');
     T.sub(sphere([s * 0.0218, 0.432, -0.002], 0.0022), 0.001);
   }
-  // ---- the eyebrows: thin, calm arches lying on the brow ridge (dark, like the hair); the peak two-thirds out
-  for (const s of [1, -1]) {
-    const pts: V3[] = BROW.map(([x, y]) => [s * x, y, frontZ(face, s * x, y) - 0.0002]);
-    T.add(chain(pts, BROW.map(([, , r]) => r), 0.0006), 4, 0.0005, 'hair');
-  }
+  // (the eyebrows are painted on the brow ridge in the shader: BROW)
   // ---- the hair: short, a little volume on top, a side part, tapered round the ears, sideburns
   T.add(hairSDF(), 4, 0.0009, 'hair');
   return T;
@@ -520,7 +603,7 @@ export function humanGeometry(): HumanGeo {
   if (geoCache) return geoCache;
   const t0 = performance.now();
   const body = bodySculpt();
-  const head = headSculpt();
+  const head = headSculpt(body.shirt);
   const hand = handSculpt();
   const nb = HUMAN_J.length;
   const gB = meshSculpt(body.S, 0.0012, nb, { aoScale: 0.003, boneSoft: 0.005 }).geometry;
@@ -621,9 +704,15 @@ const float HSHEEN[8] = float[8](${arr((l) => f1(l.sheen ?? 0))});
 const float HCAVA[8] = float[8](${arr((l) => f1(l.cavityAmt))});
 const float HINKA[8] = float[8](${arr((l) => f1(l.inkAmt ?? 0))});
 const float HDEPTH[8] = float[8](${arr((l) => f1(l.depth ?? 1))});
+const float HGLOW[8] = float[8](${arr((l) => f1(l.glow ?? 1))});
 float hw[8];
 vec3 hCol, hCav, hInk;
-float hRough, hMetal, hCoat, hSheen, hCavA, hInkA, hDepth;
+float hRough, hMetal, hCoat, hSheen, hCavA, hInkA, hDepth, hGlow;
+float browSeg(vec2 p, vec3 a, vec3 b){
+  vec2 pa = p - a.xy, ba = b.xy - a.xy;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - mix(a.z, b.z, h);
+}
 void humanRegions(){
   vec4 wa = clamp(0.5 - vRegA / max(fwidth(vRegA), vec4(1e-6)), 0.0, 1.0);
   vec4 wb = clamp(0.5 - vRegB / max(fwidth(vRegB), vec4(1e-6)), 0.0, 1.0);
@@ -632,12 +721,21 @@ void humanRegions(){
   wa /= s; wb /= s;
   hw[0] = wa.x; hw[1] = wa.y; hw[2] = wa.z; hw[3] = wa.w; hw[4] = wb.x; hw[5] = wb.y; hw[6] = wb.z; hw[7] = wb.w;
   hCol = vec3(0.0); hCav = vec3(0.0); hInk = vec3(0.0);
-  hRough = 0.0; hMetal = 0.0; hCoat = 0.0; hSheen = 0.0; hCavA = 0.0; hInkA = 0.0; hDepth = 0.0;
+  hRough = 0.0; hMetal = 0.0; hCoat = 0.0; hSheen = 0.0; hCavA = 0.0; hInkA = 0.0; hDepth = 0.0; hGlow = 0.0;
   for (int i = 0; i < 8; i++) {
     float w = hw[i];
     hCol += w * HCOL[i]; hCav += w * HCAV[i]; hInk += w * HINK[i];
     hRough += w * HROUGH[i]; hMetal += w * HMETAL[i]; hCoat += w * HCOAT[i]; hSheen += w * HSHEEN[i];
-    hCavA += w * HCAVA[i]; hInkA += w * HINKA[i]; hDepth += w * HDEPTH[i];
+    hCavA += w * HCAVA[i]; hInkA += w * HINKA[i]; hDepth += w * HDEPTH[i]; hGlow += w * HGLOW[i];
+  }
+  // the eyebrows: thin arches painted on the brow ridge, feathered along their upper edge
+  {
+    vec2 q = vec2(abs(vObj.x), vObj.y);
+    float d = min(min(browSeg(q, ${BROW.map(v3c).slice(0, 2).join(', ')}), browSeg(q, ${BROW.map(v3c).slice(1, 3).join(', ')})), browSeg(q, ${BROW.map(v3c).slice(2, 4).join(', ')}));
+    float aa = max(fwidth(d), 1e-6);
+    float brow = (1.0 - smoothstep(-aa, aa + 0.00012, d)) * smoothstep(0.014, 0.017, vObj.z) * hw[0];
+    hCol = mix(hCol, ${v3(lin(BROW_LOOK.color))}, ${f1(BROW_LOOK.amt)} * brow);
+    hCoat = mix(hCoat, 0.1, brow);
   }
   // the eyes: the white of the eye a shade paler than the skin, a warm brown iris inlaid on it, a darker pupil
   for (int k = 0; k < 2; k++) {
@@ -719,6 +817,7 @@ vec2 humanPattern(vec3 p){
             totalEmissiveRadiance += uBrainCol * uBrainAmt * hs * (${f1(BRAIN_GLOW.base)} + ${f1(BRAIN_GLOW.wire)} * w2);
           }`,
     );
+    sh.fragmentShader = need(sh.fragmentShader, 'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02);', 'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02) * hGlow;');
     sh.fragmentShader = need(sh.fragmentShader, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = hRough;');
     sh.fragmentShader = need(sh.fragmentShader, '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = hMetal;');
     sh.fragmentShader = need(

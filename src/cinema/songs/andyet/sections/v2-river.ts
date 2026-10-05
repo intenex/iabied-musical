@@ -32,7 +32,7 @@ const RD = 1.4;
 const DAM_H = 0.55;
 const RIVER_W = 0.42;
 /** how brightly the human's brain lights while it works out the dam (× the sketch's progress; low, so the hair still reads as hair) */
-const HUMAN_THINK = 0.45;
+const HUMAN_THINK = 0.3;
 
 export interface RiverPose {
   t: number;

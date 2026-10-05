@@ -19,21 +19,29 @@
 - The swap in ch1 is now timed by ch-one's `HUMAN_SWAP_T` (from "done" + 0.04 to the Moon landing − 0.02 = 76.86–77.62) via the new `PieceParams.human` (0..1, overrides evolve's swap). The seam climbs over ~0.75 s instead of 0.23 s. Other callers still use `evolve` (HUMAN_SWAP).
 - Renders this session: scratchpad `c5056e79-…/scratchpad/ay3-human/r5` (before these fixes), `r6`.
 
+## Round 7–10 (2026-10-05, resumed; committed in the round-11 commit)
+- Collar carved with the head at 0.6 mm (`COLLAR` band: a tilted stand round the neck, open at the front; `LEAF`: two leaves laid onto the shirt's surface, `collarLeaf`). The body only cuts the neck hole.
+- Eyebrows painted in the shader on the brow ridge (`BROW`, `BROW_LOOK`), not sculpted (sculpted ones read as a slash).
+- Per-region glow rim (`Look.glow`): low on trousers/shoes/belt/hair, so the gold rim doesn't read as a wireframe on dark cloth (v2-power 111.8).
+- Flatter chest, slightly wider waist, smaller deltoids, thicker neck. v2-river `HUMAN_THINK` 0.3.
+
 ## In progress / next (in order)
-1. LOOK at the round-4 renders (not yet reviewed): `/private/tmp/claude-501/-Users-intenex-Dropbox-code/2c15b3d9-b642-4358-b4d8-a7d4457c6133/scratchpad/ay3-human/r4/` — 88.3 (face close-up, new mouth mound + bigger iris), 96.5 (v2 full figure), 77.2–77.62 (the swap). Check the swap reads and has no holes/ghosts at 12 fps.
-2. Face at the ch1 tail close-up (88.3) is still the weakest: round 3 read cartoonish (muzzle/mustache shadow, dot eyes). Round 4 added a muzzle mound and quieter lips. If still weak, consider ending the tail push a little wider / more 3/4 (camera in ch-one 'tail' branch: `near = head + (0.05, 0.03, 0.14)`), so the glowing crown leads and the face is smaller.
+1. (round 11) The collar's leaves read as a pale bib / jabot at v2's size (96.5): make it an open-neck shirt (a V of skin at the throat, the leaves as its two sides).
+2. Face at 88.3: reads as a person now; still a little doll-like (thin line mouth, flat orange). Lips and a little warmth/cool variation.
 3. Portrait pass (`--w 1080 --h 1920`) at 77.4, 81.6, 85.5, 88.3, 96.5, 111.8.
-4. Check other evolve:1 shots: ch2 123.6 (yaw π, may face away), bridge 126.5 and statues 143.0 (marble skin over the human; book for 'tools'), ch3 170, outro 188.
-5. v2-power 111.8: the glow rim (gold) over dark trousers reads as a gold wireframe; consider lowering `glow` there or accept.
-6. v2-river shadow: confirm it actually shows (key light frustum `aimKey` half 0.9).
-7. Update `src/cinema/songs/andyet/EDIT.md` (v2 line still says "the human = ape piece at evolve: 1"; add a recipe: "change the human's look → pieces-human.ts HUMAN_LOOK / sculpt").
-8. Before/after frames: before = `.../scratchpad/ay3-human/before/` (+ `before/p/` portrait).
+4. Other evolve:1 shots: ch2 123.6, bridge 126.5 and statues 143.0, ch3 170, outro 188.
+5. v2-river shadow: confirm it shows.
+6. EDIT.md is shared: send the director the rows/recipe (v2 line "the human = ape piece at evolve: 1" → the modern human; recipe "change the human's look → pieces-human.ts HUMAN_LOOK / sculpt / COLLAR / BROW / EYE").
+7. Before/after frames: before = old session `.../c5056e79-…/scratchpad/ay3-human/` has no 'before' dir; use the user's screenshots 05/06 as the before.
 
 ## Review commands
 ```
-npx tsx render/frames.ts --video andyet-3d --at 77.3,77.36,77.42,81.6,85.5,88.3,96.5,111.8 --out <dir>
-npx tsx render/frames.ts --video andyet-3d --at 77.4,81.6,88.3,96.5,111.8 --w 1080 --h 1920 --out <dir>
+# own snapshot (other builders hot-reload the shared 5178):
+npx vite build --outDir $S/dist && npx vite preview --outDir $S/dist --port 5262 --strictPort --host 127.0.0.1
+npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.3,77.36,77.42,81.6,85.5,88.3,96.5,111.8 --out <dir>
+npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.4,81.6,88.3,96.5,111.8 --w 1080 --h 1920 --out <dir>
 ```
+Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state.
 Key times: ch1 run 73.2–77.68 (swap ~77.24–77.47), recoil wide 81.35–81.92, tail push 82.74–89.26, v2 human 95.28–97.84, power 110.65–113.2, ch2 NOW 123.3, bridge S1 124–128.6, statues 141.9–144, ch3 154–173, outro 184–194.
 
 ## Known issues
