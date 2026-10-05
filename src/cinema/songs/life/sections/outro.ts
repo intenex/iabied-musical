@@ -8,6 +8,7 @@ import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-ha
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { EndCard } from './e-card.ts';
+import { labelGrade } from '../../../heroes/wl-label.ts';
 
 /**
  * OUTRO · 280.75–291.57 · THE SUN OVER THE SILL (builder E). Storyboard: docs/storyboard-19.md › OUTRO. Brief:
@@ -37,7 +38,7 @@ export const CARD_HOLD = 5.2;
 export const SILL = { dist: [4.4, 5.6] as [number, number], over: 0.05, lift: 0.0, fov: [17, 28] as [number, number] };
 /** exposure per shot (× the metered one): the sill is exposed for the window, so the sun and the warm sky read and the
  *  frame stands against them with its linen glowing */
-export const EXPOSURE = { sill: 0.2, needle: 0.9, card: 0.62 };
+export const EXPOSURE = { sill: 0.2, needle: 0.9, card: 0.8 };
 /** how much bloom the sun throws in the sill shot (hallGrade's bloom option) */
 export const SILL_BLOOM = 4;
 /** O3: the camera's distance from the card (m), its height above the card's centre, and the fov */
@@ -139,6 +140,8 @@ const section: CinemaSection = {
     hall.lod(cin.camera.position);
     hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1 });
     cin.grade.contrast = Math.max(cin.grade.contrast, 1.08);
+    // the card is read: no bloom veil over its ink
+    if (shot === 'card') labelGrade(cin);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);

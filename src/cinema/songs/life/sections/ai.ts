@@ -6,7 +6,7 @@ import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { Hall, hallWarm, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
-import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 
 /**
@@ -39,7 +39,7 @@ export const EAST = { dist: [2.6, 3.4] as [number, number], push: 0.3, side: 0.1
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
-export const LABEL_EXPOSURE = 0.45;
+export const LABEL_EXPOSURE = 0.9;
 /** in 9:16 the label is framed on its last paragraph and its AI line (the card is too small whole) */
 const LABEL_BOX = (lab: WlLabel) => {
   const a = lab.blockAt(3);
@@ -116,7 +116,7 @@ const section: CinemaSection = {
     const up = new THREE.Vector3(0, 1, 0);
     // the viewer's right, facing the panel
     const right = new THREE.Vector3().crossVectors(up, nrm).normalize();
-    let meter: { p: THREE.Vector3; n: THREE.Vector3 } | undefined = { p: frame.anchor('panel'), n: nrm };
+    let meter: { p: THREE.Vector3; n: THREE.Vector3; k?: number } | undefined = { p: frame.anchor('panel'), n: nrm };
     switch (shot) {
       case 'east': {
         // the frame before the great east window, from a little way down the hall: a slow push
@@ -177,7 +177,7 @@ const section: CinemaSection = {
         const pos = v.pos.clone().addScaledVector(camUp, -shift).addScaledVector(drop, 0.012 * smooth(seg(u, 0, 2.4)));
         f = { pos, target, fov: v.fov, focus: v.focus };
         ap = 0.003;
-        meter = { p: label.face(), n: label.normal() };
+        meter = { p: label.face(), n: label.normal(), k: 1 } as typeof meter;
         break;
       }
       case 'needle': {
@@ -194,6 +194,7 @@ const section: CinemaSection = {
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
     hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : 1 });
+    if (shot === 'label') labelGrade(cin);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
