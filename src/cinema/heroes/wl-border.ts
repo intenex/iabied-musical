@@ -129,7 +129,7 @@ export const BORDER_PANEL: Record<string, { lower: Special[]; upper: Special[] }
   p1: { lower: [], upper: [{ motif: 'nest', x: 2.2 }] },
   p2: { lower: [{ motif: 'blank', x: 4.99, span: 2.86 }], upper: [{ motif: 'wire', x: 1.6 }] },
   p3: { lower: [], upper: [{ motif: 'reactor', x: 2.4 }] },
-  p4: { lower: [{ motif: 'dogLion', x: 2.5 }], upper: [] },
+  p4: { lower: [{ motif: 'dogLion', x: 3.95 }], upper: [] },
   p5: { lower: [], upper: [] },
   p6: { lower: [], upper: [{ motif: 'ladder', x: 2.75 }] },
   p7: { lower: [{ motif: 'sheep', x: 5.0 }], upper: [{ motif: 'chip', x: 0.9 }] },
