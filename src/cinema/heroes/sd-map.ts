@@ -19,9 +19,9 @@ import { NATIONS, NATIONS_SPREAD, NATION_COUNT } from './sd-seals.ts';
  *   paintWorld(p, rect?, o?)             sea, land and ice into a picture (rect in cells; default the whole picture);
  *                                        o: { lon0, lon1, lat0, lat1 } the window, { sea, land, ice } inks
  *   paintCount(p, t, T, o?)              world + clusters (sliding in on each "see") + rings (closing) + the hidden
- *                                        island's pulse and its red circle; o: { rect, red? (paint the unwatched
- *                                        clusters' halos red), only?: 1|2|3 (stop the story after that chorus),
- *                                        earth? (no chips, no rings: the world breathing) }
+ *                                        island's pulse and its red circle; o: { rect, redUntil? (the unwatched
+ *                                        clusters' halos red until then), only?: 1|2|3 (stop the story after that
+ *                                        chorus), earth? (no chips, no rings), flash? (clusters flash white) }
  *   mapLayer(region, picture)            convenience for cards.update layers: (t) => Picture, with a per-frame cache
  *   CLUSTERS, SITES, WORLD               the data (lon/lat), siteOf(cluster), chorusOf(cluster)
  *   ringInks(site)                       the nations' inks round a site's ring (≥ 4, all different)
@@ -234,14 +234,16 @@ export function paintWorld(p: Picture, rect?: Rect, o: WorldOpts = {}) {
     p.shape(
       (c, _W, _H, kx, ky) => {
         c.beginPath();
-        for (const poly of polys) {
-          poly.forEach(([lon, lat], i) => {
-            const [x, y] = project(lon, lat, r, o);
-            if (i) c.lineTo(x * kx, y * ky);
-            else c.moveTo(x * kx, y * ky);
-          });
-          c.closePath();
-        }
+        // a window past ±180 (the Earth round the whole bowl) wraps: draw the world again either side
+        for (const off of [-360, 0, 360])
+          for (const poly of polys) {
+            poly.forEach(([lon, lat], i) => {
+              const [x, y] = project(lon + off, lat, r, o);
+              if (i) c.lineTo(x * kx, y * ky);
+              else c.moveTo(x * kx, y * ky);
+            });
+            c.closePath();
+          }
         c.fill();
       },
       ink,
@@ -263,9 +265,13 @@ export interface CountOpts {
   only?: 0 | 1 | 2 | 3;
   /** the Earth breathing: no chips, no rings */
   earth?: boolean;
-  /** the unwatched clusters glow red round their edges (the stop colour: "these are the ones to watch") */
-  red?: boolean;
+  /** the unwatched clusters glow red round their edges (the stop colour: "these are the ones to watch") until this
+   *  time ("And let the whole world breathe": the red flips off the map) */
+  redUntil?: number;
+  /** the clusters flash white from this time for FLASH s (chorus "chip": every AI chip on the map) */
+  flash?: number;
 }
+export const FLASH = 0.32;
 
 /** the slide into a site (s after "see") and the ring's closing */
 export const SLIDE = { lead: -0.05, dur: 0.55, ringAt: 0.35, ringDur: 0.7 };
@@ -281,12 +287,11 @@ function chip(p: Picture, x: number, y: number, sc: number, big = false) {
     h = Math.max(2, Math.round((big ? 4 : 3) * sc));
   const x0 = Math.round(x - w / 2),
     y0 = Math.round(y - h / 2);
+  // a white frame (the package round the die; its corners left off), then the chip-blue die: it reads apart from the sea
+  const under = [p.get(x0 - 1, y0 - 1), p.get(x0 + w, y0 - 1), p.get(x0 - 1, y0 + h), p.get(x0 + w, y0 + h)];
+  p.rect(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, INK.white);
+  p.set(x0 - 1, y0 - 1, under[0]).set(x0 + w, y0 - 1, under[1]).set(x0 - 1, y0 + h, under[2]).set(x0 + w, y0 + h, under[3]);
   p.rect(x0, y0, x0 + w, y0 + h, INK.chip);
-  // pins: every other card along the top and bottom edges, white
-  for (let i = 0; i < w; i += 2) {
-    p.set(x0 + i, y0 - 1, INK.white);
-    p.set(x0 + i, y0 + h, INK.white);
-  }
 }
 
 /** the whole COUNT at time t into a picture */
@@ -309,8 +314,9 @@ export function paintCount(p: Picture, t: number, T: CountTimes, o: CountOpts = 
       y = y0 + (y1 - y0) * k;
     if (k >= 1) sites.set(c.site, Math.max(sites.get(c.site) ?? 0, see + SLIDE.dur));
     else {
-      if (o.red) p.ring(x, y, 3.2 * sc, 4.3 * sc, () => INK.red);
+      if (o.redUntil !== undefined && t < o.redUntil) p.ring(x, y, 3.2 * sc, 4.3 * sc, () => INK.red);
       chip(p, x, y, sc);
+      if (o.flash !== undefined && t >= o.flash && t < o.flash + FLASH) p.swap(INK.chip, INK.white);
       // the hidden island: its power draw pulses (one beat on, one off) from the pulse
       if (i === HIDDEN && t >= T.pulse && !(only < 2)) {
         const on = Math.floor((t - T.pulse) * 2) % 2 === 0;

@@ -18,7 +18,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
  */
 
 export const CARD_W = 0.4;
-export const CARD_H = 0.3;
+/** a touch taller than the storyboard's 30 cm so the rows cover each other from across the field (the raked rows
+ * rise 0.35–0.55 m; a 30 cm card left half of every row's height to the crowd behind it) */
+export const CARD_H = 0.34;
 export const CARD_T = 0.0035;
 
 /** piece ids (aPart); the shader switches on them */

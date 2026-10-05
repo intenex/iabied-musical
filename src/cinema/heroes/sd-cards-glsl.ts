@@ -20,8 +20,8 @@ uniform highp sampler2D uState;
 uniform float uStateW;
 uniform float uTime, uFrameT;
 uniform float uFlipDur, uRaiseDur;
-uniform vec4 uWave[2];       // t0, speed (laps per second), startU, laps
-uniform vec4 uWaveShape[2];  // amplitude, width (s), direction (+1 clockwise / -1), 0
+uniform vec4 uWave[4];       // t0, speed (laps per second), startU, laps
+uniform vec4 uWaveShape[4];  // amplitude, width (s), direction (+1 clockwise / -1), span (fraction of a lap it runs)
 uniform vec4 uStand;         // fraction standing: from, to, t0, dur
 uniform float uNearPass;
 uniform float uBob;
@@ -40,6 +40,8 @@ flat varying float vTextFlip;
 flat varying vec4 vCode;
 flat varying float vSpec;
 flat varying vec4 vVis;
+varying float vShade;
+flat varying vec3 vFwd;
 
 const float PI = 3.14159265;
 const float DOWN = 254.0;
@@ -79,6 +81,7 @@ float waveAt(int i, float u) {
   vec4 w = uWave[i]; vec4 sh = uWaveShape[i];
   if (sh.x <= 0.0 || w.y <= 0.0) return 0.0;
   float d = fract((u - w.z) * sh.z);
+  if (d > sh.w) return 0.0;
   float k = floor((uTime - w.x) * w.y - d + 0.5);
   float best = 0.0;
   for (int j = -1; j <= 1; j++) {
@@ -151,7 +154,7 @@ void main() {
   vCode = vec4(floor(aInfo.w / 10000.0), mod(floor(aInfo.w / 100.0), 100.0), mod(aInfo.w, 100.0), id);
 
   // ---- the body: standing, the wave, a little life
-  float wv = max(waveAt(0, aInfo.y), waveAt(1, aInfo.y));
+  float wv = max(max(waveAt(0, aInfo.y), waveAt(1, aInfo.y)), max(waveAt(2, aInfo.y), waveAt(3, aInfo.y)));
   float standL = max(standAt(hs(id, 21.0)), wv * 0.95);
   float up = standL * 0.42 * sc;
   float t = uTime;
@@ -264,6 +267,9 @@ void main() {
   vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : srgb(alb) * (0.85 + 0.3 * hs(id, 48.0 + part));
   vSpec = spec;
   vVis = aVis;
+  // a fan holding the card up is in its shadow (and the row in front's): the grout between the cards reads dark
+  vShade = part < 2.5 || (part > 9.5 && part < 11.5) ? 0.0 : raise;
+  vFwd = vec3(sin(aSeat.w), 0.0, cos(aSeat.w));
 
   vec3 seat = aSeat.xyz;
   mat3 Ry = rotY(aSeat.w);
@@ -298,6 +304,8 @@ flat varying float vTextFlip;
 flat varying vec4 vCode;
 flat varying float vSpec;
 flat varying vec4 vVis;
+varying float vShade;
+flat varying vec3 vFwd;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
@@ -384,6 +392,9 @@ void main() {
   vec3 dif, spc;
   sdlShadeV(vW, N, V, specPow, vVis, dif, spc);
   vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
+  // the card held up shades its holder's face and chest, and the row in front shades the lap: from across the field
+  // the gaps between the cards are dark grout, so a black or sea-blue picture reads as cards, not as the crowd
+  if (!isCard) col *= 1.0 - vShade * (0.45 + 0.4 * smoothstep(-0.3, 0.5, dot(N, vFwd)));
   if (!isCard) {
     // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
     for (int i = 0; i < SDL_PYL; i++) {

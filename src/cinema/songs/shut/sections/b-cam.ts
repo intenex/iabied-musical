@@ -1,0 +1,38 @@
+import * as THREE from 'three';
+
+/** small camera helpers for B's chorus shots (eased moves; pure functions) */
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** ease in-out (smootherstep) on 0..1 */
+export const ease = (x: number) => {
+  const u = clamp01(x);
+  return u * u * u * (u * (u * 6 - 15) + 10);
+};
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+export const lerp3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
+
+/**
+ * The money shot with headroom: A's VIEWS.opposite (a long lens from the opposite stand's camera platform), its target
+ * raised by `headroom` of the frame's height so the far stand sits lower and the dark sky above the rim is free for
+ * the lyrics (never over the stunt's picture).
+ */
+export function withHeadroom(v: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }, headroom: number) {
+  const d = v.pos.distanceTo(v.target);
+  const H = 2 * d * Math.tan(THREE.MathUtils.degToRad(v.fov) / 2);
+  return { pos: v.pos, target: v.target.clone().add(new THREE.Vector3(0, headroom * H, 0)), fov: v.fov };
+}
+/** rotate a point about the bowl's vertical axis (degrees) */
+export function aboutAxis(p: THREE.Vector3, deg: number) {
+  return p.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(deg));
+}
+
+/**
+ * THE MONEY SHOT for B's choruses: A's VIEWS.opposite at the far stand, with headroom for the lyrics. In 9:16 the
+ * camera climbs to the opposite stand's upper rows and widens, so the far stand's picture (laid out over the middle
+ * 80% of the straight) still fits across the narrow frame: the stand a band across the middle, the sky above it.
+ */
+export function moneyShot(VIEWS: { opposite: (o: { u?: number; v?: number; portrait?: boolean; fov?: number; from?: { u?: number; v?: number; lift?: number } }) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number } }, o: { u: number; portrait: boolean; fov?: number; fovP?: number; from?: { u?: number; v?: number; lift?: number }; headroom?: number }) {
+  const v = o.portrait
+    ? VIEWS.opposite({ u: o.u, portrait: true, fov: o.fovP ?? 50, from: { u: o.from?.u, v: 0.84, lift: 3 } })
+    : VIEWS.opposite({ u: o.u, portrait: false, fov: o.fov, from: o.from });
+  return withHeadroom(v, o.headroom ?? (o.portrait ? 0.06 : 0.085));
+}

@@ -292,6 +292,56 @@ export const A_V1 = {
 };
 
 // ============================================================== B · CHORUS1 + CHORUS2 (builder B)
+/**
+ * B's words. The card section (heroes/sd-cards.ts) stencils the seat on every card's back; the choruses' pictures
+ * (sections/b-pics.ts) are card-stunt capitals in the seat grid, one line per band of the stand (the stands' three
+ * bands are the stunt's three lines); the scoreboard captions (sections/b-chorus.ts) are C's sign-painted boards.
+ */
+export const B_CARDS = {
+  /**
+   * stencilled on the back of every card, as `SEC 37` over `ROW 12 · SEAT 9` (the shader's glyph atlas holds just
+   * these letters, the digits and the dot: S E C R O W A T ·; change the atlas in sd-cards.ts with them)
+   */
+  stencil: { sec: 'SEC', row: 'ROW', seat: 'SEAT' },
+};
+export const B_CHORUS = {
+  /** the chant on the far stand, one word per band, top to bottom (src: the title; SHARED.chant) */
+  chant: ['SHUT', 'IT', 'DOWN!'],
+  /**
+   * "Every nation, sign it, mean it" (src: Ch. 13: a treaty, holdouts offered equal terms; SHARED.treaty): the far
+   * stand is the treaty's page: its title, its terms, the signature line signed on "sign", the nations' seals
+   * stamped on "mean", and the inspector's tick
+   */
+  treaty: { title: SHARED.treaty.title, line: SHARED.treaty.line },
+  /**
+   * "Not a pause, not a promise, not a press release": three companies' own voluntary gestures (SHARED.notThese),
+   * each flipped up on its word and turned face down on the next stomp. The pause is a sign hung on a lab's door, the
+   * promise has its fingers crossed behind its back, the release is a sheet headed FOR IMMEDIATE RELEASE.
+   */
+  pause: { sign: 'PAUSED', sub: 'BACK SOON' },
+  promise: ['WE PROMISE', 'TO BE CAREFUL'],
+  release: SHARED.notThese.release,
+  /** the scoreboard, chorus 1 (C's board names every picture as it forms) */
+  board1: {
+    /** on "Every AI chip": the map's name, then the rings' */
+    map: SHARED.count.map,
+    rings: SHARED.count.observers,
+    watched: SHARED.count.watched,
+    unwatched: SHARED.count.unwatched,
+    /** on "Every nation", then "mean it" */
+    treaty: SHARED.treaty.title,
+    treatyLine: SHARED.treaty.line,
+    meant: SHARED.treaty.meant,
+    /** under the three gestures: the real thing */
+    instead: SHARED.notThese.instead,
+  },
+  /** chorus 2: the hidden island (SHARED.count: found by its power draw; the letter) */
+  board2: {
+    power: SHARED.count.power,
+    letter: SHARED.count.letter,
+  },
+};
+
 
 // ============================================================== C · PRE1 + V2 + RULES + PRE2 (builder C)
 /**

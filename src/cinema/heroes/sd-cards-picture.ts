@@ -84,6 +84,11 @@ export interface StuntTextOpts {
   maxRows?: number;
   /** padding in cells (default 0.6) */
   pad?: number;
+  /**
+   * widen the letters to fill the box's width, up to this factor (default 2.2; 1 = the font's own proportions).
+   * Card-stunt capitals are blocky and wide: a stand is far wider than it is tall, and a word should fill its band.
+   */
+  stretch?: number;
 }
 
 /** supersampling of the apparent-space canvas per cell */
@@ -236,7 +241,18 @@ export class Picture {
       padding: pad,
     });
     c.fillStyle = '#fff';
-    drawFitted(c, r);
+    // widen to the box (about its centre) when the words are height-bound
+    const widest = Math.max(1, ...r.lines.map((l) => l.w));
+    const sx = Math.max(1, Math.min(o.stretch ?? 2.2, (B.w - 2 * pad) / widest));
+    if (sx > 1.001) {
+      const cx = B.x + B.w / 2;
+      c.save();
+      c.translate(cx, 0);
+      c.scale(sx, 1);
+      c.translate(-cx, 0);
+      drawFitted(c, r);
+      c.restore();
+    } else drawFitted(c, r);
     this.threshold(c, W, H, kx, ky, ink, o.threshold ?? 0.42);
     return r;
   }

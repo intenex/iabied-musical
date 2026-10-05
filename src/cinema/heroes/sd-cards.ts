@@ -42,7 +42,7 @@ export { CARD_W, CARD_H };
  *       { t0: T.x, fn: (seat) => myInk(seat) },                     // per-seat ink function (CLEAR = keep below)
  *       { t0: T.y, region: R, picture: (t) => frames[...] },        // animated pictures (only changed cards flip)
  *     ],
- *     waves: [cards.wave(t0, 0.25, { laps: 3, ink: INK.sea, band: 0.04 })],   // the stadium wave (and its ink band)
+ *     waves: [cards.wave(t0, 0.25, { laps: 3, ink: INK.sea, band: 0.04 })],   // the stadium wave (up to 4 at once)
  *     up: cards.holdersUp(0.25, t0, dur),                           // a fraction of the seats with cards up (D)
  *     stand: cards.standing(1, t0, 1.2),                            // a fraction of the fans standing
  *     missing: [seatIndex(37, 12, 9)],                              // nobody in these seats (C's one empty seat)
@@ -142,6 +142,8 @@ export interface Wave {
   width: number;
   /** +1 clockwise (u increasing), −1 back */
   dir: number;
+  /** how far round it runs (fraction of a lap from startU; default 1: the whole way) */
+  span: number;
   /** cards in the passing band flip to this ink and back (optional) */
   ink?: Ink;
   /** the ink band's width (u) */
@@ -300,8 +302,8 @@ export class CardSection {
       uFrameT: { value: 0 },
       uFlipDur: { value: FLIP_DUR },
       uRaiseDur: { value: RAISE_DUR },
-      uWave: { value: [new THREE.Vector4(), new THREE.Vector4()] },
-      uWaveShape: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+      uWave: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+      uWaveShape: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
       uStand: { value: new THREE.Vector4(0, 0, 0, 1) },
       uNearPass: { value: 0 },
       uBob: { value: 1 },
@@ -500,9 +502,25 @@ export class CardSection {
     return out.copy(this.regionMap(R).centre);
   }
 
+  /** the world point (a held card's height) of the seat that shows picture point (px, py) of a region (0..1, y down) */
+  picturePoint(R: Region, px: number, py: number, out = new THREE.Vector3()) {
+    const m = this.regionMap(R);
+    let best = 0,
+      bd = 1e9;
+    for (let k = 0; k < m.idx.length; k++) {
+      const d = (m.px[k] - px) ** 2 + ((m.py[k] - py) * (m.h / m.w)) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = m.idx[k];
+      }
+    }
+    const S = this.seats;
+    return out.set(S.pos[best * 3], S.pos[best * 3 + 1] + HOLD, S.pos[best * 3 + 2]);
+  }
+
   // ------------------------------------------------------------------ waves, ramps
   wave(t0: number, speed: number, o: Partial<Omit<Wave, 't0' | 'speed'>> = {}): Wave {
-    return { t0, speed, startU: o.startU ?? 0, laps: o.laps ?? 1, amp: o.amp ?? 1, width: o.width ?? 0.45, dir: o.dir ?? 1, ink: o.ink, band: o.band ?? 0.03 };
+    return { t0, speed, startU: o.startU ?? 0, laps: o.laps ?? 1, amp: o.amp ?? 1, width: o.width ?? 0.45, dir: o.dir ?? 1, span: o.span ?? 1, ink: o.ink, band: o.band ?? 0.03 };
   }
   /** a fraction of the seats holding their cards up (the rest down on their laps), ramping from `from` to it */
   holdersUp(fraction: number, t0 = -1e9, dur = 0.001, from = fraction): Ramp {
@@ -610,6 +628,7 @@ export class CardSection {
       for (let i = 0; i < n; i++) {
         if (cur[i] === DOWN) continue;
         const d = (((S.u[i] - w.startU) * w.dir) % 1 + 1) % 1;
+        if (d > w.span) continue;
         const kNow = Math.floor((t - w.t0) * w.speed - d);
         if (kNow < 0) continue;
         const k = Math.min(kNow, w.laps - 1);
@@ -704,13 +723,13 @@ export class CardSection {
     u.uFrameT.value = sub.frameT;
     u.uBob.value = F.life ?? 1;
     const waves = F.waves ?? [];
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 4; k++) {
       const w = waves[k];
       const a = u.uWave.value[k] as THREE.Vector4,
         b = u.uWaveShape.value[k] as THREE.Vector4;
       if (w) {
         a.set(w.t0, w.speed, w.startU, w.laps);
-        b.set(w.amp, w.width, w.dir, 0);
+        b.set(w.amp, w.width, w.dir, w.span);
       } else b.set(0, 1, 1, 0);
     }
     const st = F.stand ?? { from: 0, to: 0, t0: 0, dur: 1 };
