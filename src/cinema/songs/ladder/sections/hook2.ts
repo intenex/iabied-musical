@@ -66,6 +66,8 @@ const FIFTY_LEAD = 0.14;
 const REDLINE_STEP = 0.22;
 /** grade: hotter than hook 1 (the chant climbs in pitch) */
 const GRADE = { exposure: 1.04, bloom: 0.56, bloomRadius: 0.88, halation: 0.36, saturation: 1.08, contrast: 1.09 };
+/** the book's priced rungs: PAYOUT numerals above them (our arithmetic) appear only as they strike */
+const BOOK = 4;
 /** the shutter (fraction of a frame) for the fast rise up the cage */
 const FAST_SHUTTER = 0.25;
 /** the dark rungs' electrode embers (ld-ladder standby): every ladder visibly going on up into the cloud */
@@ -191,7 +193,8 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
       const pos = L(2, [topX - 8, 5.6, 7]);
       const tg = L(2, [topX - 8 + 9.14, 6.0, 7 - 4.07]);
-      return portrait ? { pos: L(2, [topX - 2.4, 5.65, 4.8]), tg: L(2, [topX + 1.2, 6.0, 0]), fov: 50, ap: 0.025 } : { pos, tg, fov: 32, ap: 0.025 };
+      // (9:16: from 20 m back along the row, 16° off it, so all eight fit the narrow frame as a receding line)
+      return portrait ? { pos: L(2, [topX - 20, 5.7, 9]), tg: L(2, [topX - 20 + 9.61, 6.0, 9 - 2.76]), fov: 58, ap: 0.02 } : { pos, tg, fov: 32, ap: 0.025 };
     }
     case 'qrow': {
       // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
@@ -285,7 +288,7 @@ const section: CinemaSection = {
     const topRung = P.from + steps.length;
     for (let i = 0; i < N; i++) {
       const keepAt = st.keepAt + ((i - 2 + N) % N) * REDLINE_STEP; // from tower 2 (the nearest in R9) rightward
-      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
+      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
       climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: s.boom });

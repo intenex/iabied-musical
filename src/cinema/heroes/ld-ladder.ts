@@ -46,7 +46,8 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *     keep?:   rung | rung[] | 'all',        // those rungs' `??` keep sputtering through the blackout
  *     keepGain?: 1,                          // …this much brighter while it's black (the red has to read)
  *     standby?: 0,                           // 0..1 the dark rungs' electrodes glow dull orange: the ladder going on up
- *     glass?:  1, gain?: 1, chaseRate?: 7,   // unlit-glass visibility, overall gain, bulb chase speed
+ *     payoutGlass?: rung,                    // PAYOUT numerals above this rung are hidden (no unlit glass) until struck
+ *     gain?: 1, chaseRate?: 7,               // overall gain, bulb chase speed (`glass` is accepted and ignored)
  *     lightGain?: 1,                         // the light the ladder throws on steel and rain
  *   });
  *   ladder.rungFrame(i, x?) → { pos, quat }  // WORLD: pos = centre of rung i's TUBE (x = offset along the rung, for
@@ -156,8 +157,14 @@ export interface LadderState {
    * gas hasn't struck): a faint ladder of paired embers climbing into the cloud. 0 = plain dark glass (default)
    */
   standby?: number;
+  /**
+   * PAYOUT plates above this rung hide their numerals' unlit glass until the number strikes (the cans, script and
+   * `$` stay): rungs 5+ are our arithmetic and show only when lit beside the enamel plate. Default: all visible
+   */
+  payoutGlass?: number;
   /** the kept `??`s' brightness in the black (a sputter never fully lights; this lifts it so the red reads) */
   keepGain?: number;
+  /** ignored (kept so older callers still type-check) */
   glass?: number;
   gain?: number;
   chaseRate?: number;
@@ -204,6 +211,8 @@ const BULB_FRAG = /* glsl */ `
   }`;
 
 interface PlateIds {
+  /** the sign the PAYOUT numerals are bent into (the ladder's own, or their own for rungs past the book's four) */
+  pSign: NeonSign;
   pScript: number[];
   pChars: number[][];
   tScript: number[];
@@ -213,6 +222,9 @@ interface PlateIds {
   x5: number[][];
   x5Text: number[];
 }
+
+/** the book's own rungs ($10B … $1.25T); past them the payouts are our arithmetic */
+const BOOK_RUNGS = 4;
 
 /** an estimate of a block-caps numeral string's width (m) at the PAYOUT cap height (commas are narrow) */
 function estWidth(str: string) {
@@ -249,6 +261,7 @@ export class Ladder {
   private bulbRuns: { plate: number; p0: THREE.Vector3; p1: THREE.Vector3 }[] = [];
   private seed: number;
   private lightGain = 1;
+  private extraSigns: NeonSign[] = [];
   constructor(readonly o: LadderOpts = {}) {
     this.nRungs = o.rungs ?? 14;
     this.payouts = o.payouts ?? SHARED.rungs.map((r) => r.payout);
@@ -345,7 +358,10 @@ export class Ladder {
       const H = L.plateH;
       const payout = this.payouts[i - 1];
       const xR = -(hw + L.plateGap);
-      const ids: PlateIds = { pScript: [], pChars: [], tScript: [], q: [], tag: [], dollars: [], x5: [], x5Text: [] };
+      // rungs past the book's four get their numerals as a sign of their own, so a caller can hide the unlit glass
+      // of an extrapolated number until it strikes (payoutGlass)
+      const ns = i > BOOK_RUNGS ? new NeonSign({ minPx: 1.2 }) : neon;
+      const ids: PlateIds = { pSign: ns, pScript: [], pChars: [], tScript: [], q: [], tag: [], dollars: [], x5: [], x5Text: [] };
       // PAYOUT: the numerals first (right-aligned to the plate's inner end), then the can grows to hold them. On the
       // world ladder a number too long for the front panel wraps round its outer corner: its first digits go on a
       // side panel facing out (−x), read from the back toward the corner, the rest on the front.
@@ -370,7 +386,7 @@ export class Ladder {
           }
         }
       }
-      const pn = neon.text(front, {
+      const pn = ns.text(front, {
         id: `ladder/payout-${i}${side ? '-front' : ''}`,
         frame: neonFrame({ x: numRight - BIG / 2, y: y - 0.14, z: face }),
         box: { w: BIG, h: L.numeralCap * 1.3 },
@@ -394,7 +410,7 @@ export class Ladder {
         // the side panel: plane x = xc (the front can's outer end), facing −x, running back from the corner
         const xc = cx - W / 2;
         const sf = neonFrame({ x: xc - 0.04, y: y - 0.14, z: -0.26 - BIG / 2 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 });
-        const sn = neon.text(side, {
+        const sn = ns.text(side, {
           id: `ladder/payout-${i}-side`,
           frame: sf,
           box: { w: BIG, h: L.numeralCap * 1.3 },
@@ -411,7 +427,7 @@ export class Ladder {
         box(0.1, 0.045, Ws + 0.03, xc - 0.01, y + H / 2, 0.04 - Ws / 2);
         box(0.1, 0.045, Ws + 0.03, xc - 0.01, y - H / 2, 0.04 - Ws / 2);
         box(0.1, H, 0.045, xc - 0.01, y, 0.04 - Ws);
-        neon.light(sn.tubes, { p0: { x: xc - 0.3, y, z: -0.2 }, p1: { x: xc - 0.3, y, z: -Ws + 0.3 }, power: 1.2 });
+        ns.light(sn.tubes, { p0: { x: xc - 0.3, y, z: -0.2 }, p1: { x: xc - 0.3, y, z: -Ws + 0.3 }, power: 1.2 });
         for (let k = 0; k < Math.round(Ws / 0.125); k++) {
           const bz = 0.04 - k * 0.125;
           bulbList.push({ plate: i - 1, idx: 1000 - k, m: new THREE.Matrix4().makeTranslation(xc - 0.075, y + H / 2, bz) });
@@ -448,7 +464,13 @@ export class Ladder {
           ids.dollars.push(d.tubes);
         }
       }
-      neon.light([...pn.tubes, ...ps.tubes], { p0: { x: cx - W / 2 + 0.3, y, z: 0.3 }, p1: { x: cx + W / 2 - 0.3, y, z: 0.3 }, power: 1.1 });
+      ns.light(pn.tubes, { p0: { x: cx - W / 2 + 0.3, y, z: 0.3 }, p1: { x: cx + W / 2 - 0.3, y, z: 0.3 }, power: 0.85 });
+      neon.light(ps.tubes, { p0: { x: cx - W / 2 + 0.3, y: y + 0.2, z: 0.3 }, p1: { x: cx - W / 2 + 1.6, y: y + 0.2, z: 0.3 }, power: 0.4 });
+      if (ns !== neon) {
+        ns.build();
+        this.group.add(ns.group);
+        this.extraSigns.push(ns);
+      }
       // the bulb border along the rim (runs for the light the bulbs throw: top and bottom edges)
       const per = 2 * (W + H);
       const nb = Math.round(per / 0.125);
@@ -622,7 +644,9 @@ export class Ladder {
       neon.set(ids.pScript, strike(ft, tp, sd + i * 3.3) * B);
       const nc = ids.pChars.length;
       const fill = Math.min(0.045, 0.42 / Math.max(1, nc));
-      ids.pChars.forEach((g, k) => neon.set(g, strike(ft, tp + 0.08 + k * fill, sd + i * 11 + k * 1.7) * B));
+      ids.pChars.forEach((g, k) => ids.pSign.set(g, strike(ft, tp + 0.08 + k * fill, sd + i * 11 + k * 1.7) * B));
+      // an extrapolated number's unlit glass stays hidden until it strikes, above `payoutGlass`
+      if (ids.pSign !== neon) ids.pSign.group.visible = i <= (s.payoutGlass ?? Infinity) || ft >= tp;
       on[i - 1] = strike(ft, tp + 0.12 + nc * fill, sd + i * 5.9) * B;
       const tt = at(s.top, i);
       neon.set(ids.tScript, strike(ft, tt, sd + i * 2.9) * B);
@@ -644,6 +668,10 @@ export class Ladder {
       }
     }
     neon.update(cin, {});
+    for (const x of this.extraSigns) {
+      x.update(cin, {});
+      (x.tubeMat.uniforms.uGain as { value: number }).value = s.gain ?? 1;
+    }
     (neon.tubeMat.uniforms.uGain as { value: number }).value = s.gain ?? 1;
     this.lightGain = s.lightGain ?? 1;
     if (this.bulbMat) {

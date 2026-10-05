@@ -60,6 +60,8 @@ const KICK_TAU = 0.16;
 /** grade: hook 1 is the coolest of the three hooks (the grade gets hotter each time) */
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08 };
 /** apertures (world m) */
+/** the book's priced rungs: PAYOUT numerals above them (our arithmetic) stay hidden until struck (none are in hook 1) */
+const BOOK = 4;
 /** the shutter (fraction of a frame) for the fast crane into the cloud */
 const FAST_SHUTTER = 0.22;
 /** the dark rungs' electrode embers (ld-ladder standby): the ladder visibly going on up into the cloud */
@@ -159,8 +161,8 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       const e = smooth(seg(t, T.boom, T.nobody2));
       const y = 5.04;
       return portrait
-        ? { p: [topX + 1.6, y - 0.7, 4.4 - 0.5 * e], tg: [topX - 0.2, y - 0.1, 0], fov: 46, ap: AP.mid }
-        : { p: [topX + 2.4, y - 0.8, 3.9 - 0.5 * e], tg: [topX - 0.3, y - 0.15, 0], fov: 40, ap: AP.mid };
+        ? { p: [topX + 0.7, y - 0.5, 2.6 - 0.3 * e], tg: [topX - 0.1, y - 0.12, 0], fov: 44, ap: AP.mid }
+        : { p: [topX + 1.0, y - 0.45, 2.2 - 0.3 * e], tg: [topX - 0.15, y - 0.13, 0], fov: 36, ap: AP.mid };
     }
     case 'rack': {
       // along the TOP RUNG? column from its outer side, looking up it; focus racks rung to rung, landing on 5 on "top"
@@ -237,7 +239,7 @@ const section: CinemaSection = {
 
     // the ladders
     const st = hookLadder(T, P, ft, 1);
-    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6, standby: STANDBY });
+    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6, standby: STANDBY, payoutGlass: BOOK });
     const es = T.echo;
     echo.update(cin, t, {
       frameT: ft,
@@ -247,6 +249,7 @@ const section: CinemaSection = {
       tags: [-1e9, ...es.map((s) => s + 0.12)],
       dollars: [-1e9, ...es.slice(0, 3).map((s) => s + 1.2)],
       boom: st.boom,
+      payoutGlass: BOOK,
     });
     // the climbers: one step per "Climb" (the echo climber on each "(climb)")
     const cl = climbAt(ft, hookSteps(T, P), { from: P.from, settle: 0.7 });
