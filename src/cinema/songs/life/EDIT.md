@@ -102,6 +102,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 - **Change a caption:** `copy.ts` › `SHARED.panels.bombs` / `.war`; the war caption's split follows `SHARED.panels.war.fate` automatically.
 - **Move or redraw a motif:** `v2-panel.ts` (`P1`, `P2X` hold every position, panel-local metres). Ids say what is scheduled or unpicked: `war.*` (the fate), `work.*` (the work), `p1.*`, `p2.*`.
 - **Re-frame a shot:** the `R_*` regions (panel-local centre and the size that must fit above the lyric tape); `b-shot.ts › regionPose` handles both aspects.
+- **9:16 is one beat per frame** in ch1's L3–L5: the `P_*` regions and `P_CUT` / `P_VOICE_HOLD` at the top of `ch1.ts` (un-write caption alone → the table; the voices → the counting; the counting → the gold caption alone).
 - **Change a shot's angle:** `ANGLE` at the top of `v2.ts` / `ch1.ts` (the eye's offset along the cloth as a fraction of its distance; + from the east). In 9:16 a region keeps half its width (`portraitW`).
 - **The ink under the unpicked war:** `GHOST_INK` in `ch1.ts` (the un-write caption is stitched over it).
 - **Look at a plan without the browser:** import it in a scratch tsx script, `planToSVG(plan)`, `rsvg-convert`.
