@@ -11,13 +11,16 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-c.
 - `sections/boss.ts` v1 (six shots S1–S6), `sections/v2.ts` v1 (W1–W4), helpers `c-time.ts` (word times by
   text), `c-row.ts` (A's row towers + B's ladders + figures + D's company signs; rungs lit as reached),
   `c-signs.ts` (stencil neon NATIONAL SECURITY, THEY WILL! arrow signs). copy.ts › C block (BOSS, V2, C_FIGURES).
-- Review rounds: boss r2–r5, v2 v1–v4 (landscape), portrait first pass.
+- Review rounds: boss r2–r9, v2 v1–v4, r7–r9 (both aspects). Director's first notes (6cb19e29 log) addressed in
+  round 3 (52dedbb5) and round 4: S2 redesigned (big upright bubble, arrows landing on the rival via a projection
+  onto the bubble's plane, LIAR? tags), S1 opens with the whole $10B plate, flip square-on by 82.5, S6 caption
+  whole (lyric high), W1 = level on the foot sign turning into its flag, then crane up to the leader with his
+  pennant; the calculator in the dark gap (16:9) and stacked large (9:16); the scientist's head and shoulders.
+- EDIT.md › C block written (766f1529); qa-fit clean 16:9 for both sections; contact QA hooks (checkClimber).
 
 ## Next
-1. Portrait pass on every shot (boss S1–S6, v2 W1–W4); fix framings.
-2. Polish: S1's pull-back, S2's near boss under the lyric, S6 framing; W1 cascade framing.
-3. EDIT.md › C block (shot table, constants, recipes, hero API summary); qa-fit both aspects; qa-contact.
-4. Three+ full rounds per shot vs docs/img/bar and ref/styles/03-neon; rubric scores.
+1. qa-fit 9:16; qa-contact both windows.
+2. More full-size rounds; rubric scores; final report to the director.
 
 ## Commands
 - snapshot + frames (my port 5233): `scratchpad/ld-c/rr.sh <out> <times> [p]` (builds dist, starts

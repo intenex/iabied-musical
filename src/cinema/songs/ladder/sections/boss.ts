@@ -62,7 +62,9 @@ const BUBBLE = { w: 3.0, h: 1.5, up: 1.25, out: 1.25 };
 /** S2's two near bubbles (THE BOSS's and the right rival's) point their arrows at each other; arrow length (m) */
 const ARROW_LEN = 1.7;
 /** THE BOSS's own arrow reaches further across the gap toward the rival (m) */
-const ARROW_NEAR = 4.2;
+const ARROW_NEAR = 12;
+/** how far short of the rival's head THE BOSS's arrow stops (m, in the bubble's plane) */
+const ARROW_SHORT = 0.9;
 /** the LIAR? tags on "liar": size (m) and their offset from each one's head (figure frame: x toward the other, y, z) */
 const LIAR = { w: 1.15, h: 0.5, off: new THREE.Vector3(1.05, 0.15, 0.6) };
 /** the speech bubbles (S6) */
@@ -131,7 +133,7 @@ function rivalPose(ft: number, side: 'L' | 'R'): PoseName {
 function s2Cam(bx: number, face: number, bubbleY: number, portrait: boolean, u: number) {
   return portrait
     ? { pos: new THREE.Vector3(bx - 6.4 + u * 0.4, bubbleY - 1.0, face + 7.2), tgt: new THREE.Vector3(bx + 10.5, bubbleY - 0.4, face - 4), fov: 76 }
-    : { pos: new THREE.Vector3(bx - 1.6 + u * 0.4, bubbleY - 1.1, face + 8.2), tgt: new THREE.Vector3(bx + 7.5, bubbleY - 0.5, face - 3), fov: 46 };
+    : { pos: new THREE.Vector3(bx - 2.3 + u * 0.4, bubbleY - 1.1, face + 8.4), tgt: new THREE.Vector3(bx + 7.0, bubbleY - 0.5, face - 3), fov: 46 };
 }
 /** a yaw (about world y) that turns a sign at p to face the point c */
 const yawTo = (p: THREE.Vector3, c: THREE.Vector3) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(c.x - p.x, c.z - p.z));
@@ -167,19 +169,27 @@ const section: CinemaSection = {
     const headAt = (r: RowTower, rung: number) => standOn(r.ladder, rung).pos.add(new THREE.Vector3(0, H * 0.93, 0));
     const face0 = boss.ladder.rungFrame(0).pos.z;
     const bossBubble = bubbleAt(boss, BOSS_FIRST);
-    const camMid = s2Cam(bossBubble.x, face0, bossBubble.y, false, 0.5).pos;
-    const arrowTo = (from: THREE.Vector3, to: THREE.Vector3): [number, number] => {
+    const camMid = s2Cam(bossBubble.x, face0, bossBubble.y, ctx.cin.portrait, 0.5).pos;
+    // an arrow drawn in a bubble's plane whose tip lands, as the S2 camera sees it, on `to` (shortened a little;
+    // never longer than `max`)
+    const arrowTo = (from: THREE.Vector3, to: THREE.Vector3, max: number): [number, number] => {
       const q = yawTo(from, camMid);
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-      const d = to.clone().sub(from);
-      const v = new THREE.Vector2(d.dot(right), d.y).normalize().multiplyScalar(ARROW_LEN);
+      const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const ray = to.clone().sub(camMid);
+      const k = from.clone().sub(camMid).dot(nrm) / ray.dot(nrm);
+      const hit = camMid.clone().addScaledVector(ray, k);
+      const d = hit.sub(from);
+      const v = new THREE.Vector2(d.dot(right), d.y);
+      const L = Math.min(max, Math.max(0.5, v.length() - BUBBLE.w / 2 - ARROW_SHORT));
+      v.normalize().multiplyScalar(L);
       return [v.x, v.y];
     };
     thoughts = row.map((r, k) => {
       const dir = r.i <= T_BOSS ? 1 : -1;
       let arrow: [number, number] = [1.5 * dir, -0.25];
-      if (r === boss) arrow = arrowTo(bossBubble, headAt(row[2], RIVAL_TOP)).map((x) => (x * ARROW_NEAR) / ARROW_LEN) as [number, number];
-      if (r === row[2]) arrow = arrowTo(bubbleAt(row[2], RIVAL_TOP), headAt(boss, BOSS_FIRST));
+      if (r === boss) arrow = arrowTo(bossBubble, headAt(row[2], RIVAL_TOP), ARROW_NEAR);
+      if (r === row[2]) arrow = arrowTo(bubbleAt(row[2], RIVAL_TOP), headAt(boss, BOSS_FIRST), ARROW_LEN);
       const b = new Bubble({ kind: 'thought', text: BOSS.bubble, id: `ladder/boss/bubble-${k}`, w: BUBBLE.w, h: BUBBLE.h, tail: [-0.35 * dir, -BUBBLE.h * 0.95], arrow, seed: 40 + k });
       ctx.group.add(b.group);
       return b;

@@ -40,14 +40,19 @@ import { stencilText, arrowSign } from './c-signs.ts';
 const T_A = 3;
 const T_B = 4;
 const T_OTHERS = [2, 5];
-/** each tower's flag (FLAGS index): towers 2, 3, 4, 5 */
-const FLAG_OF: Record<number, number> = { 2: 2, 3: 0, 4: 1, 5: 3 };
+/** each tower's flag (FLAGS index: designs with a strong emblem, chevron, ring, diamond, two rings): towers 2, 3, 4, 5 */
+const FLAG_OF: Record<number, number> = { 2: 7, 3: 1, 4: 2, 5: 10 };
 /** the rung every leader stands on at the start, and the two lockstep steps of W2 */
 const FIRST_RUNG = 1;
-/** the turn of the foot signs: duration (s) and the stagger from tower to tower (s) */
-const TURN = { dur: 0.75, stagger: 0.16 };
+/** the turn of the foot signs: duration (s), how far ahead of "World" tower 3's starts, and the stagger from tower to tower (s) */
+const TURN = { dur: 0.5, lead: 0.1, stagger: 0.16 };
 /** the climber → leader switch: the climber's tubes go out, the leader's strike this much later (s) */
 const SWAP_GAP = 0.06;
+/** W1's push and crane up to the leader: it starts this long after "leaders" and takes this long (s) */
+const W1_PUSH_LAG = 0.05;
+const W1_PUSH = 0.8;
+/** the shutter during that move (a shorter one keeps the plates from smearing) */
+const W1_SHUTTER = 0.25;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
 const MOUNT_H = 2.3;
 const FLAG_W = 2.6;
@@ -62,7 +67,7 @@ const CALC_STACK = { x: -1.4, z: 2.2, w: 1.75, h: 1.0, d: 0.7, nixieH: 0.44 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
 /** the leaders' pennants: width (m) and the pole's foot over the right shoulder (figure frame, m) */
-const PENNANT = { w: 0.62, at: new THREE.Vector3(0.12, 0.42, 0.06) };
+const PENNANT = { w: 0.95, at: new THREE.Vector3(0.36, 0.48, 0.06) };
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
 const TRY_99999 = 0.27;
 /** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
@@ -166,7 +171,7 @@ const section: CinemaSection = {
       r.sign = sign;
       flags.push(flag);
       // the turn cascades away from the camera (W1 looks along the row from tower 3's left: 3, then 4, then 5)
-      mounts.push({ m, t0: T.world + Math.max(0, r.i - T_A) * TURN.stagger });
+      mounts.push({ m, t0: T.world - TURN.lead + Math.max(0, r.i - T_A) * TURN.stagger });
     });
     // NATIONAL SECURITY across the gap between the flag towers, high in the dark
     const a = night.tower(T_A).base;
@@ -206,8 +211,8 @@ const section: CinemaSection = {
     const plateW = stack ? L.w * 0.86 : (L.w - nixie.width) / 2 - 0.1;
     const plateH = stack ? L.nixieH * 1.3 : L.nixieH * 1.25;
     plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: 1.2 });
-    // (stacked, the lower plate's lamp would hang in front of the Nixies: it takes their glow instead)
-    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: 1.2 });
+    // (stacked, the lower plate's lamp hangs under it, clear of the Nixies)
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2, lampSide: stack ? 'bottom' : undefined });
     let top: number;
     if (stack) {
       // DANGER ABOVE on a bracket over the Nixies; AI CHIPS? on the cabinet's face under them
@@ -318,14 +323,23 @@ const section: CinemaSection = {
     let close = false;
     switch (shot) {
       case 'W1': {
-        // frontal on tower 3: AI CORP.'s foot sign turns into its flag on "World" (bottom), the climber above becomes
-        // a leader with his pennant on "leaders" and climbs on "climbing,"; 16:9 keeps his PAYOUT plates whole
-        const u = minJerk(seg(t, T.start, T.national));
+        // on tower 3, level: wide enough for both its foot sign, turning into the flag on "World", and the climber
+        // sign above it, who becomes a leader on "leaders"; then a push and crane up (level, never down) to a
+        // medium on the leader with his flag as a pennant, climbing on "climbing,"
         const n = row[1].tower.footFrame.getWorldPosition(new THREE.Vector3());
-        pos = portrait ? new THREE.Vector3(n.x, 4.1 + u * 0.3, n.z + 7.4 - u * 0.4) : new THREE.Vector3(n.x - 1.5, 4.4 + u * 0.3, n.z + 11.4 - u * 0.5);
-        tgt = portrait ? new THREE.Vector3(n.x, 4.15 + u * 0.3, n.z) : new THREE.Vector3(n.x - 1.5, 4.45 + u * 0.3, n.z);
-        fov = portrait ? 64 : 42;
-        ap = portrait ? 0.03 : AP.mid;
+        const signY = n.y + MOUNT_H / 2;
+        // (a fixed point: his chest once he has stepped up on "climbing,", so the move never jumps with the step)
+        const chest = { y: row[1].ladder.rungFrame(FIRST_RUNG + 1).pos.y + 1.2 };
+        const u = minJerk(seg(t, T.leaders + W1_PUSH_LAG, T.leaders + W1_PUSH_LAG + W1_PUSH));
+        const off = portrait ? 0.2 : -1.0;
+        const yA = (signY + chest.y) / 2 - 0.45;
+        const yB = chest.y + 0.3;
+        const pA = new THREE.Vector3(n.x + off, yA, n.z + (portrait ? 7.8 : 9.6));
+        const pB = new THREE.Vector3(n.x + off * 0.6, yB, n.z + (portrait ? 5.0 : 5.4));
+        pos = pA.lerp(pB, u);
+        tgt = new THREE.Vector3(n.x + off * (1 - 0.4 * u), pos.y + 0.02, n.z);
+        fov = portrait ? 64 - u * 6 : 44 - u * 4;
+        ap = 0.022;
         break;
       }
       case 'W2': {
@@ -373,6 +387,8 @@ const section: CinemaSection = {
     cin.grade.bloomRadius = 0.8;
     cin.grade.halation = 0.3;
   },
+
+  shutter: (ctx, t) => (T && t >= T.leaders + W1_PUSH_LAG && t < T.leaders + W1_PUSH_LAG + W1_PUSH ? W1_SHUTTER : 0.5),
 
   // the rap high in the black over the towers and the roof; low under the arrows in W2
   lyrics: (ctx, t) => {
