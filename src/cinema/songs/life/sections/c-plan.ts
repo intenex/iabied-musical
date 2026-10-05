@@ -1,0 +1,321 @@
+import { strokeText } from '../../../heroes/sh-trails.ts';
+
+/**
+ * C's PANEL PLANS (builder C: Panels 3, 5 and 6): the stitch-plan schema (A's, wl-stitch.ts; the same shapes
+ * wl-figures uses), geometry helpers, schedules, and a flat STAND-IN rasterizer for blocking shots until the kit
+ * renders the medium.
+ *
+ * A plan is what the embroiderer drew on the linen before stitching, and what was stitched over it: paths
+ * (outlines, lettering), fills with a lay direction, knots, text in a box. Every item has a dotted id
+ * ('p3.officer3.arm'), so a section SCHEDULES its time-lapse by id prefix ([prefix, t0, t1]: the items under it
+ * are worked in array order between t0 and t1) and the plan itself stays timeless.
+ *
+ * Coordinates are PANEL-LOCAL METRES as wl-hall's panel map gives them: x along the cloth from the panel's start
+ * (reading left to right), y up from the bottom hem. The hanging is 0.50 m tall: the lower border 0–0.08 and
+ * the upper 0.42–0.50 are D's (wl-border); the main register, 0.08–0.42, is C's to draw. A standing adult
+ * (wl-figures) is 0.20 m.
+ */
+
+// ------------------------------------------------------------------ the schema (A's; declared here until wl-stitch lands)
+export type P2 = [number, number];
+export interface StitchBase {
+  /** a WL colour (hex) */
+  color: string;
+  /** dotted motif id: schedule / unpick by prefix */
+  id?: string;
+  /** stitching order for the time-lapse (default: array order) */
+  seq?: number;
+}
+export type Stitch =
+  | (StitchBase & { kind: 'stem' | 'split' | 'gilt' | 'running'; path: P2[]; closed?: boolean; width?: number })
+  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string })
+  | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
+  | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
+  | (StitchBase & { kind: 'ink'; path: P2[]; width?: number })
+  | (StitchBase & {
+      kind: 'text';
+      text: string;
+      box: { x: number; y: number; w: number; h: number };
+      style: 'stem' | 'gilt' | 'cross' | 'ink';
+      align?: 'left' | 'center' | 'right';
+      valign?: 'top' | 'middle' | 'bottom';
+      maxCap?: number;
+      minCap?: number;
+    });
+export interface StitchPlan {
+  items: Stitch[];
+}
+
+/** a time-lapse window for every item whose id starts with `prefix` (song seconds) */
+export type Sched = [prefix: string, t0: number, t1: number][];
+
+/** the hanging's bands (panel-local y, m; wl-a's HANGING): the main register is REG.y0..REG.y1 */
+export const REG = { y0: 0.08, y1: 0.42, h: 0.5 } as const;
+
+// ------------------------------------------------------------------ geometry
+
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/** deterministic hash 0..1 */
+export function h1(n: number) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+export const merge = (...plans: (StitchPlan | undefined | null | false)[]): StitchPlan => ({ items: plans.flatMap((p) => (p ? p.items : [])) });
+
+/** Catmull-Rom through the points, `n` samples per span */
+export function spline(p: P2[], n = 8, closed = false): P2[] {
+  if (p.length < 3) return p.slice();
+  const q: P2[] = [];
+  const N = p.length;
+  const at = (i: number) => (closed ? p[(i + N) % N] : p[Math.max(0, Math.min(N - 1, i))]);
+  const spans = closed ? N : N - 1;
+  for (let i = 0; i < spans; i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      q.push([
+        0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+      ]);
+    }
+  }
+  if (!closed) q.push(p[N - 1]);
+  return q;
+}
+
+export function pathLen(p: P2[]) {
+  let L = 0;
+  for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+  return L;
+}
+
+/** the first fraction k (0..1) of a path, by length */
+export function partial(p: P2[], k: number): P2[] {
+  if (k >= 1) return p;
+  if (k <= 0 || p.length < 2) return [];
+  const L = pathLen(p) * k;
+  const q: P2[] = [p[0]];
+  let acc = 0;
+  for (let i = 1; i < p.length; i++) {
+    const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    if (acc + d >= L) {
+      const f = (L - acc) / (d || 1);
+      q.push([lerp(p[i - 1][0], p[i][0], f), lerp(p[i - 1][1], p[i][1], f)]);
+      return q;
+    }
+    acc += d;
+    q.push(p[i]);
+  }
+  return q;
+}
+
+/** move, scale, mirror, turn a point list */
+export function xf(p: P2[], o: { x?: number; y?: number; s?: number; sx?: number; sy?: number; flip?: boolean; rot?: number }): P2[] {
+  const sx = (o.sx ?? o.s ?? 1) * (o.flip ? -1 : 1);
+  const sy = o.sy ?? o.s ?? 1;
+  const c = Math.cos(o.rot ?? 0), s = Math.sin(o.rot ?? 0);
+  return p.map(([x, y]) => {
+    const a = x * sx, b = y * sy;
+    return [(o.x ?? 0) + a * c - b * s, (o.y ?? 0) + a * s + b * c];
+  });
+}
+
+/** an ellipse polygon (or arc from a0 to a1) */
+export function ellipse(cx: number, cy: number, rx: number, ry: number, n = 24, a0 = 0, a1 = Math.PI * 2): P2[] {
+  const q: P2[] = [];
+  const full = Math.abs(a1 - a0 - Math.PI * 2) < 1e-6;
+  const m = full ? n : n + 1;
+  for (let i = 0; i < m; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    q.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return q;
+}
+
+export function rect(x0: number, y0: number, x1: number, y1: number): P2[] {
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+
+/** a wavy line from x0 to x1 at height y (the Bayeux sea's crests: a rounded rise, a sharper fall) */
+export function wave(x0: number, x1: number, y: number, amp: number, period: number, seed = 0, step = 0.01): P2[] {
+  const q: P2[] = [];
+  for (let x = x0; x <= x1 + 1e-9; x += step) {
+    const ph = ((x - x0) / period) * Math.PI * 2 + seed * 7.1;
+    const s = Math.sin(ph) + 0.28 * Math.sin(2 * ph + 0.6);
+    q.push([x, y + amp * s * 0.8]);
+  }
+  return q;
+}
+
+/** an item's bounding box */
+export function itemBounds(it: Stitch) {
+  const pts: P2[] =
+    'poly' in it ? it.poly : 'at' in it ? it.at : 'cells' in it ? it.cells : 'box' in it ? [[it.box.x, it.box.y], [it.box.x + it.box.w, it.box.y + it.box.h]] : it.path;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  return { x0, y0, x1, y1 };
+}
+
+export function planBounds(plan: StitchPlan, prefix = '') {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const it of plan.items) {
+    if (prefix && !(it.id ?? '').startsWith(prefix)) continue;
+    const b = itemBounds(it);
+    (x0 = Math.min(x0, b.x0)), (x1 = Math.max(x1, b.x1)), (y0 = Math.min(y0, b.y0)), (y1 = Math.max(y1, b.y1));
+  }
+  return { x0, y0, x1, y1 };
+}
+
+// ------------------------------------------------------------------ schedules
+
+/**
+ * Each item's worked fraction at t (0 not begun … 1 done): the LAST matching prefix in `sched` wins (so a
+ * broad window can be overridden by a narrower one listed after it); items under a prefix are worked one after
+ * another in array order (by path length) between its t0 and t1. Items no prefix matches are done.
+ */
+export function progress(plan: StitchPlan, sched: Sched, t: number): Float32Array {
+  const out = new Float32Array(plan.items.length).fill(1);
+  const owner = plan.items.map((it) => {
+    let k = -1;
+    sched.forEach(([p], j) => {
+      if ((it.id ?? '').startsWith(p)) k = j;
+    });
+    return k;
+  });
+  sched.forEach(([, t0, t1], j) => {
+    const idx = owner.flatMap((o, i) => (o === j ? [i] : []));
+    if (!idx.length) return;
+    const w = idx.map((i) => weight(plan.items[i]));
+    const tot = w.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0;
+    idx.forEach((i, n) => {
+      const a = lerp(t0, t1, acc / tot);
+      acc += w[n];
+      const b = lerp(t0, t1, acc / tot);
+      out[i] = b <= a ? (t >= a ? 1 : 0) : clamp01((t - a) / (b - a));
+    });
+  });
+  return out;
+}
+
+function weight(it: Stitch) {
+  if (it.kind === 'text') return it.text.length * it.box.h * 0.6;
+  if (it.kind === 'knot') return it.at.length * 0.004;
+  if (it.kind === 'cross') return it.cells.length * 0.003;
+  if ('poly' in it) {
+    const b = itemBounds(it);
+    return (b.x1 - b.x0 + b.y1 - b.y0) * 0.6;
+  }
+  return pathLen(it.path);
+}
+
+// ------------------------------------------------------------------ lettering for the stand-in
+
+/** stroke-font centre lines for a text item fitted in its box (the kit fits its own with fit.ts) */
+export function textStrokes(it: Extract<Stitch, { kind: 'text' }>): { strokes: P2[][]; cap: number } {
+  const clean = it.text.replace(/[’‘]/g, "'").replace(/·/g, '.');
+  const st = strokeText(clean, { tracking: 0.6 });
+  const capByW = (it.box.w / Math.max(st.width, 1)) * 6;
+  const capByH = (it.box.h / 7.2) * 6;
+  const cap = Math.min(capByW, capByH, it.maxCap ?? Infinity);
+  const k = cap / 6;
+  const width = st.width * k;
+  const x0 = it.align === 'left' ? it.box.x : it.align === 'right' ? it.box.x + it.box.w - width : it.box.x + (it.box.w - width) / 2;
+  const y0 = it.box.y + (it.box.h - cap * 1.2) / 2 + cap * 0.16;
+  return { strokes: st.strokes.map((s) => s.map(([x, y]) => [x0 + x * k, y0 + y * k] as P2)), cap };
+}
+
+// ------------------------------------------------------------------ the stand-in rasterizer (until wl-stitch lands)
+
+/**
+ * STAND-IN: draws a plan flat on a 2D canvas at time t (scheduled items partly worked), `ppm` pixels per metre,
+ * the plan's (0, h) at the canvas's top-left. Only for blocking shots before A's kit lands: none of the medium's
+ * relief or fibre. `back` mirrors it (the back of the cloth) and draws `backThreads` over it.
+ */
+export function drawStandIn(c: CanvasRenderingContext2D, plan: StitchPlan, sched: Sched, t: number, ppm: number, w: number, h: number, mirror = false, backThreads: Stitch[] = [], backFace = false) {
+  const back = backFace;
+  const X = (x: number) => (mirror ? w - x : x) * ppm;
+  const Y = (y: number) => (h - y) * ppm;
+  const prog = progress(plan, sched, t);
+  const line = (p: P2[], closed = false) => {
+    c.beginPath();
+    p.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+    if (closed) c.closePath();
+  };
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  plan.items.forEach((it, i) => {
+    const k = prog[i];
+    if (k <= 0) return;
+    c.globalAlpha = back ? 0.5 : 1;
+    c.strokeStyle = it.color;
+    c.fillStyle = it.color;
+    switch (it.kind) {
+      case 'laid':
+      case 'satin': {
+        c.save();
+        line(it.poly, true);
+        c.clip();
+        const b = itemBounds(it);
+        c.fillRect(X(mirror ? b.x1 : b.x0), Y(b.y1), (b.x1 - b.x0) * ppm, (b.y1 - b.y0) * ppm * k);
+        c.globalAlpha *= 0.18;
+        c.strokeStyle = '#000';
+        c.lineWidth = Math.max(1, ppm * 0.0006);
+        const step = 0.006 * ppm;
+        for (let yy = 0; yy < (b.y1 - b.y0) * ppm * k; yy += step) {
+          c.beginPath();
+          c.moveTo(X(b.x0), Y(b.y1) + yy);
+          c.lineTo(X(b.x1), Y(b.y1) + yy);
+          c.stroke();
+        }
+        c.restore();
+        return;
+      }
+      case 'knot': {
+        const n = Math.ceil(it.at.length * k);
+        for (let j = 0; j < n; j++) {
+          c.beginPath();
+          c.arc(X(it.at[j][0]), Y(it.at[j][1]), Math.max(1, (it.size ?? 0.003) * ppm * 0.5), 0, Math.PI * 2);
+          c.fill();
+        }
+        return;
+      }
+      case 'cross':
+        return;
+      case 'text': {
+        const { strokes, cap } = textStrokes(it);
+        const tot = strokes.length;
+        const n = k * tot;
+        c.lineWidth = Math.max(1, cap * 0.12 * ppm);
+        if (it.style === 'gilt') c.strokeStyle = '#D6A440';
+        strokes.forEach((s, j) => {
+          if (j >= n) return;
+          line(partial(s, Math.min(1, n - j)));
+          c.stroke();
+        });
+        return;
+      }
+      default: {
+        const p = partial(it.path, k);
+        if (p.length < 2) return;
+        c.lineWidth = Math.max(1, (it.kind === 'ink' ? 0.0008 : it.kind === 'gilt' ? 0.0035 : (it as { width?: number }).width ?? 0.0028) * ppm);
+        if (it.kind === 'ink') c.globalAlpha *= 0.75;
+        line(p, (it as { closed?: boolean }).closed && k >= 1);
+        c.stroke();
+      }
+    }
+  });
+  c.globalAlpha = 1;
+  if (back) {
+    for (const it of backThreads) {
+      if (it.kind !== 'stem' && it.kind !== 'running') continue;
+      c.strokeStyle = it.color;
+      c.lineWidth = Math.max(1, 0.0025 * ppm);
+      line(it.path);
+      c.stroke();
+    }
+  }
+}

@@ -319,6 +319,8 @@ export const C_V3 = {
   boat: 'B-59',
   /** stitched small beside the destroyer (src: brief: "a U.S. ship"; no ship's name) */
   ship: 'A U.S. SHIP',
+  /** stitched under the bow tube on "nuke:" (124.88; src: book: B-59 was armed with a nuclear torpedo) */
+  torpedo: 'A NUCLEAR TORPEDO',
 };
 
 /** alone · Panel 5 (src: lyrics › outside, verified: the 28 July 2026 public letter; signatures are illegible scribbles, never names) */
