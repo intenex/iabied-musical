@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { easeInOutCubic, seg, smooth } from '../../../kit/anim.ts';
+import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { WlLabel } from '../../../heroes/wl-label.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { SHARED } from '../copy.ts';
@@ -9,6 +9,7 @@ import { LIFE } from '../look.ts';
 import { ch2Times, type Ch2Times } from './c-time.ts';
 import { panel6, panel6Sched } from './ch2-panel.ts';
 import { CStage, frameRect, lerpPose, panelFrame, poseNeedle, type Pose } from './c-stage.ts';
+import { addOtherPanels } from './c-hanging.ts';
 
 /**
  * CH2 · 163.04–190.88 · builder C · PANEL 6, NOW: THE PROCESSION. Every voice.
@@ -45,14 +46,18 @@ const KICK_TAU = 0.16;
 /** lens */
 const FOV = 30;
 const APERTURE = 0.005;
-/** S7: the hall wide (world): from the south-west, high, looking at Panels 6–7 past the crossing screen */
+/** S7: low along the procession (a: the near walkers big, the rest receding east), craning up and back on the held "humanity" to the hall in sun (b) */
 const HALL_WIDE = {
-  a: { pos: new THREE.Vector3(26.2, 2.3, 8.6), target: new THREE.Vector3(34.2, 1.45, 0.4), fov: 38 },
-  b: { pos: new THREE.Vector3(26.6, 3.6, 9.2), target: new THREE.Vector3(34.6, 1.4, 0.4), fov: 40 },
+  a: { pos: new THREE.Vector3(30.75, 1.5, 0.95), target: new THREE.Vector3(36.0, 1.56, 0.1), fov: 30 },
+  b: { pos: new THREE.Vector3(30.2, 2.6, 4.6), target: new THREE.Vector3(36.0, 1.5, 0.2), fov: 36 },
+  /** the low shot focuses on the walkers a couple of metres off */
+  focusA: 2.2,
   pfov: 62,
 };
-/** the label under the panel (panel-local x of its centre) */
-const LABEL_X = 4.3;
+/** the label shot's exposure (× the metered one) */
+const LABEL_EXPOSURE = 0.85;
+/** the label under the panel (panel-local x of its centre): in the shade west of the sun patch (sunAt ≈ 0 at 177 s) */
+const LABEL_X = 1.6;
 
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 /** framings on Panel 6 (panel-local m: centre x, y, width, height, eye yaw and pitch), start a / end b */
@@ -60,15 +65,15 @@ const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { l
   // the houses and the people stepping out, a slow drift east
   houses: { land: { a: [0.6, 0.255, 1.25, 0.33, -6], b: [0.72, 0.255, 1.18, 0.33, -4] }, por: { a: [0.4, 0.25, 0.6, 0.33, -6], b: [0.85, 0.25, 0.6, 0.33, -4] } },
   // the procession forming (the needle crossing from the tail toward the middle)
-  forms: { land: { a: [1.7, 0.25, 1.5, 0.33, -8], b: [2.05, 0.25, 1.45, 0.33, -6] }, por: { a: [1.45, 0.25, 0.62, 0.33, -8], b: [2.35, 0.25, 0.62, 0.33, -6] } },
+  forms: { land: { a: [1.75, 0.25, 1.55, 0.33, -8], b: [2.35, 0.25, 1.55, 0.33, -6] }, por: { a: [1.45, 0.25, 0.62, 0.33, -8], b: [2.6, 0.25, 0.62, 0.33, -6] } },
   // the middle: HERE THEY FIND EACH OTHER and the groups' names
-  find: { land: { a: [3.05, 0.26, 1.55, 0.34, -6], b: [3.3, 0.26, 1.5, 0.34, -4] }, por: { a: [2.7, 0.26, 0.66, 0.34, -6], b: [3.6, 0.26, 0.66, 0.34, -4] } },
+  find: { land: { a: [3.0, 0.26, 1.6, 0.34, -6], b: [3.25, 0.26, 1.6, 0.34, -4] }, por: { a: [2.85, 0.26, 0.7, 0.34, -6], b: [3.45, 0.26, 0.7, 0.34, -4] } },
   // the head: the banners rise; the caption over them
-  voice: { land: { a: [4.3, 0.29, 1.25, 0.28], b: [4.32, 0.29, 1.12, 0.27] }, por: { a: [4.42, 0.3, 0.6, 0.26], b: [4.42, 0.3, 0.56, 0.25] } },
+  voice: { land: { a: [4.68, 0.29, 1.32, 0.28], b: [4.7, 0.29, 1.2, 0.27] }, por: { a: [4.78, 0.3, 0.66, 0.26], b: [4.78, 0.3, 0.62, 0.25] } },
   // the working edge beyond the head: the ink walkers, the needle on the next one
-  edge: { land: { a: [4.85, 0.22, 0.75, 0.25, -10], b: [4.9, 0.22, 0.6, 0.22, -6] }, por: { a: [4.82, 0.22, 0.42, 0.24, -8], b: [4.86, 0.22, 0.36, 0.22, -5] } },
+  edge: { land: { a: [5.1, 0.22, 0.75, 0.25, -10], b: [5.15, 0.22, 0.6, 0.22, -6] }, por: { a: [5.12, 0.22, 0.42, 0.24, -8], b: [5.16, 0.22, 0.36, 0.22, -5] } },
   // "win": the banners in full sun
-  win: { land: { a: [4.42, 0.31, 0.75, 0.16, -8], b: [4.42, 0.31, 0.7, 0.15, -6] }, por: { a: [4.42, 0.31, 0.45, 0.2, -6], b: [4.42, 0.31, 0.42, 0.19, -5] } },
+  win: { land: { a: [4.78, 0.31, 0.8, 0.16, -8], b: [4.78, 0.31, 0.75, 0.15, -6] }, por: { a: [4.78, 0.31, 0.5, 0.2, -6], b: [4.78, 0.31, 0.46, 0.19, -5] } },
 };
 
 type ShotId = 'houses' | 'forms' | 'find' | 'voice' | 'label' | 'edge' | 'hall' | 'win';
@@ -107,7 +112,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const cin = ctx.cin;
   const por = cin.portrait;
   const u = seg(t, sh.t0, sh.t1);
-  const F = (r: Rect) => frameRect('p6', r[0], r[1], r[2], r[3], cin.aspect, { fov: FOV, room: por ? 0.24 : 0.2, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
+  const F = (r: Rect) => frameRect('p6', r[0], r[1], r[2], r[3], cin.aspect, { fov: FOV, room: por ? 0.24 : 0.26, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
   const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
   let pose: Pose;
   let aperture = APERTURE;
@@ -140,11 +145,14 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       break;
     }
     case 'hall': {
-      const k = easeInOutCubic(u);
-      const a = { ...HALL_WIDE.a, focus: HALL_WIDE.a.pos.distanceTo(HALL_WIDE.a.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.a.fov };
-      const b = { ...HALL_WIDE.b, focus: HALL_WIDE.b.pos.distanceTo(HALL_WIDE.b.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.b.fov };
+      // hold low along the procession through "Rise to the occasion,", crane up and back on the held "humanity"
+      const k = easeInOutCubic(seg(t, T.humanity - 0.2, T.win - 0.35));
+      const a = { pos: HALL_WIDE.a.pos.clone(), target: HALL_WIDE.a.target.clone(), focus: HALL_WIDE.focusA, fov: por ? HALL_WIDE.pfov : HALL_WIDE.a.fov };
+      const b = { pos: HALL_WIDE.b.pos.clone(), target: HALL_WIDE.b.target.clone(), focus: HALL_WIDE.b.pos.distanceTo(HALL_WIDE.b.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.b.fov };
+      // a slow drift east along the walkers while it holds
+      a.pos.x += 0.25 * smooth(seg(t, sh.t0, T.humanity));
       pose = lerpPose(a, b, k);
-      aperture = 0.01;
+      aperture = lerp(0.004, 0.008, k);
       break;
     }
   }
@@ -161,6 +169,8 @@ const section: CinemaSection = {
     SHOTS = shots(T);
     stage = new CStage(ctx);
     work = stage.addPanel('p6', panel6(), panel6Sched(T), { inkUnder: true });
+    // the hall wide sees the rest of the hanging
+    await addOtherPanels(ctx, stage, ['p6']);
     // the needle's wool: the walnut of the walkers' outlines
     needle = new Needle({ thread: WL.walnut });
     ctx.group.add(needle.group);
@@ -171,7 +181,8 @@ const section: CinemaSection = {
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
-    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    // the label is printed card: metered on its face it reads as paper, not as a lamp
+    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, exposure: sh.id === 'label' ? LABEL_EXPOSURE : 1 });
     // the needle at the procession's working edge while it's worked; then on the next walker over its ink
     const prefix = sub.frameT < T.its ? 'p6.walk.' : 'p6.next.';
     poseNeedle(needle, work, prefix, sub.frameT, { park: sub.frameT > T.its });

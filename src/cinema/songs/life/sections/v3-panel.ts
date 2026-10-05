@@ -35,49 +35,49 @@ export const P3 = {
   /** the destroyer (centre x, length) */
   ship: { x: 0.42, len: 0.6 },
   /** the submarine in cutaway: keel midships, length, hull height; the sail and periscopes squashed to fit under the captions */
-  sub: { x: 2.3, y: 0.083, len: 2.3, h: 0.25, sailTop: 0.368, scopeTop: 0.372 },
+  sub: { x: 2.45, y: 0.09, len: 1.7, h: 0.225, sailTop: 0.368, scopeTop: 0.372 },
   /** the three officers' feet x (the third faces the other two) and standing height */
-  officers: [2.44, 2.6, 2.8] as const,
-  offH: 0.152,
+  officers: [2.33, 2.49, 2.71] as const,
+  offH: 0.148,
   /** the banderoles in the sky band: centre x, centre y, width */
   scrolls: [
-    [2.7, 0.352, 0.15],
-    [2.89, 0.356, 0.15],
-    [3.07, 0.352, 0.1],
+    [2.83, 0.352, 0.15],
+    [3.0, 0.357, 0.15],
+    [3.16, 0.352, 0.1],
   ] as const,
   scrollH: 0.03,
   /** AND NOBODY FIRED, in the sky beside NO */
-  nobody: { x: 3.15, y: 0.338, w: 0.62, h: 0.03 },
+  nobody: { x: 3.25, y: 0.338, w: 0.62, h: 0.03 },
   /** the first caption over the falling charges, the second over the sub */
   cap1: { x: 0.78, w: 1.36 },
-  cap2: { x: 2.2, w: 1.7 },
+  cap2: { x: 2.22, w: 1.7 },
   /** the surfaced sub and the ship at the east end */
   after: { x: 3.95 },
   /** points of interest (cameras; panel-local m) */
   poi: {
     ship: [0.45, 0.36] as P2,
     charges: [0.85, 0.25] as P2,
-    sub: [2.3, 0.21] as P2,
-    torpedo: [3.15, 0.19] as P2,
-    officers: [2.62, 0.2] as P2,
-    hand: [2.75, 0.27] as P2,
-    no: [3.07, 0.352] as P2,
-    nobody: [3.46, 0.353] as P2,
+    sub: [2.45, 0.2] as P2,
+    torpedo: [3.1, 0.18] as P2,
+    officers: [2.52, 0.2] as P2,
+    hand: [2.65, 0.27] as P2,
+    no: [3.16, 0.352] as P2,
+    nobody: [3.45, 0.353] as P2,
   },
 };
 
 /** the four depth charges' sinking positions (west to east, each deeper): the flipbook of the fall */
 const FALL: P2[] = [
-  [0.27, 0.3],
-  [0.5, 0.262],
-  [0.75, 0.222],
-  [1.0, 0.185],
+  [0.3, 0.3],
+  [0.56, 0.262],
+  [0.84, 0.224],
+  [1.12, 0.188],
 ];
 /** the bursts round the sub's stern: x, y, drum radius */
 const BURSTS: [number, number, number][] = [
-  [1.2, 0.23, 0.014],
-  [1.05, 0.13, 0.012],
-  [1.36, 0.31, 0.011],
+  [1.38, 0.23, 0.014],
+  [1.22, 0.14, 0.012],
+  [1.5, 0.31, 0.011],
 ];
 
 /** squash a plan's points above a pivot height (the sail and periscopes under the caption band) */
@@ -139,7 +139,8 @@ export function panel3(): StitchPlan {
   // ---- THE SUBMARINE (B's, in cutaway), its sail squashed under the captions; its name; the torpedo in the tube
   const sb = P3.sub;
   const sub = submarine({ len: sb.len, h: sb.h, id: 'p3.sub', cutaway: true });
-  let subPlan = place(sub, { at: [sb.x, sb.y] });
+  // one long control room: no bulkheads between the three officers
+  let subPlan = place({ items: sub.items.filter((it) => !(it.id ?? '').startsWith('p3.sub.bulkhead')) }, { at: [sb.x, sb.y] });
   subPlan = squashAbove(subPlan, 'p3.sub.sail', sb.y + sb.h * 0.9, sb.sailTop);
   subPlan = squashAbove(subPlan, 'p3.sub.scope', sb.y + sb.h * 0.9, sb.scopeTop);
   add(subPlan);
@@ -166,7 +167,7 @@ export function panel3(): StitchPlan {
   const mouths = [mouth(o1, x1), mouth(o2, x2), mouth(o3, x3)];
   SHARED.panels.b59.votes.forEach((word, i) => {
     const [cx, cy, w] = P3.scrolls[i];
-    add(banderole({ text: word, from: mouths[i], at: [cx, cy], w, h: P3.scrollH, id: `p3.vote${i}`, ink: i === 2 ? WL.madderDeep : WL.walnut, curl: 0.7, fill: WL.linen }));
+    add(banderole({ text: word, from: mouths[i], at: [cx, cy], w, h: P3.scrollH, id: `p3.vote${i}`, ink: i === 2 ? WL.madderDeep : WL.walnut, curl: 0.7 }));
   });
 
   // ---- AFTER: AND NOBODY FIRED in the sky beside NO; the sub on the surface beside the ship at the east end

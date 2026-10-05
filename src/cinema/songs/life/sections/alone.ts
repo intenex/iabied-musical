@@ -107,7 +107,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const cin = ctx.cin;
   const por = cin.portrait;
   const u = seg(t, sh.t0, sh.t1);
-  const F = (r: Rect) => frameRect('p5', r[0], r[1], r[2], r[3], cin.aspect, { fov: FOV, room: por ? 0.24 : 0.2, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
+  const F = (r: Rect) => frameRect('p5', r[0], r[1], r[2], r[3], cin.aspect, { fov: FOV, room: por ? 0.24 : 0.26, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
   const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
   let pose: Pose;
   switch (sh.id) {

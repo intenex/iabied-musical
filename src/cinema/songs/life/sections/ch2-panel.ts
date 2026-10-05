@@ -2,7 +2,7 @@ import { WL } from '../palette.ts';
 import { SHARED, C_CH2 } from '../copy.ts';
 import { citizen, figure, house, place, poleBanner, type Figure } from '../../../heroes/wl-figures.ts';
 import type { Ch2Times } from './c-time.ts';
-import { h1, lerp, merge, spline, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
+import { cutHoles, h1, houseHoles, lerp, merge, spline, textHole, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
 /**
  * PANEL 6 · NOW · THE PROCESSION (builder C; the panel's design, imported by any builder's wide shot). On the
@@ -43,27 +43,28 @@ export const P6 = {
   nameY1: 0.338,
   capY0: 0.376,
   capY1: 0.415,
-  /** how far the banner poles rise on "voice" (m) and the banners' size */
-  poleRise: 0.07,
-  banner: { w: 0.2, h: 0.058 },
+  /** how far each banner pole rises on "voice" (m; staggered), and the banners' size */
+  poleRise: [0.075, 0.04, 0.075],
+  banner: { w: 0.19, h: 0.062 },
   /** ink walkers beyond the head */
-  inkN: 4,
+  inkN: 3,
 };
 
-type Group = { name?: string; roles: string[] };
-/** the procession west → east (the head last): group names from copy.ts › C_CH2.groups (west → east) */
+type Group = { name?: string; roles: string[]; spacing?: number };
+/** the procession west → east (the tail first, the head last); names from copy.ts › C_CH2.groups */
 function groups(): Group[] {
   const g = C_CH2.groups;
   return [
     { roles: ['citizen', 'citizen', 'child', 'citizen'] },
-    { name: g[0], roles: ['signer', 'signer', 'signer'] },
-    { name: g[1], roles: ['elder', 'elder'] },
-    { name: g[2], roles: ['scholar', 'scholar'] },
-    { name: g[3], roles: ['child', 'child', 'child'] },
-    { name: g[4], roles: ['police', 'police'] },
-    { name: g[5], roles: ['soldier', 'soldier'] },
-    { name: g[6], roles: ['mom', 'child', 'dad', 'mom', 'dad'] },
-    { roles: ['citizen', 'citizen', 'citizen'] },
+    { name: g.builders, roles: ['signer', 'signer', 'signer'] },
+    { name: g.elders, roles: ['elder', 'elder', 'elder'] },
+    { name: g.teachers, roles: ['scholar', 'scholar'] },
+    { name: g.children, roles: ['child', 'child', 'child', 'child'] },
+    { name: g.police, roles: ['police', 'police', 'police'] },
+    { name: g.soldiers, roles: ['soldier', 'soldier', 'soldier'] },
+    { name: g.parents, roles: ['mom', 'child', 'dad', 'mom', 'dad'] },
+    // the head: three walkers with banner poles, spaced so their banners don't overlap
+    { roles: ['citizen', 'citizen', 'citizen'], spacing: 0.215 },
   ];
 }
 
@@ -94,10 +95,10 @@ export function walkers(): { list: Walker[]; spans: { name?: string; x0: number;
       const phase = (i * 0.165) % 1;
       const fig = figure({ role: style, pose: carries >= 0 ? 'hold' : role === 'elder' ? 'limp' : 'walk', phase, id: `p6.walk.${i}`, seed: 300 + i, height: P6.walkerH, hold: carries >= 0 ? 'pole' : role === 'elder' ? 'stick' : 'none', facing: 1 });
       list.push({ i, x, role, group: gi, carries, fig });
-      x += child ? P6.spacing * 0.78 : P6.spacing;
+      x += (g.spacing ?? P6.spacing) * (child ? 0.78 : 1);
       i++;
     });
-    spans.push({ name: g.name, x0: sx - P6.spacing * 0.35, x1: x - P6.spacing * 0.65 });
+    spans.push({ name: g.name, x0: sx - P6.spacing * 0.45, x1: x - P6.spacing * 0.55 });
     x += P6.groupGap;
   });
   return { list, spans, head: list[list.length - 1].x };
@@ -139,7 +140,7 @@ export function panel6(): StitchPlan {
   for (const w of W.list) {
     if (w.carries < 0 || !w.fig.anchors.holdTip) continue;
     const tip: P2 = [w.x + w.fig.anchors.holdTip[0], gy + w.fig.anchors.holdTip[1]];
-    const top: P2 = [tip[0], tip[1] + P6.poleRise];
+    const top: P2 = [tip[0], tip[1] + P6.poleRise[w.carries % P6.poleRise.length]];
     // the pole raised (its extension) and the banner on it, worked on "voice"
     items.push({ kind: 'satin', color: WL.oak, id: `p6.banner.${w.carries}.pole`, poly: [[tip[0] - 0.0016, tip[1] - 0.004], [tip[0] + 0.0016, tip[1] - 0.004], [top[0] + 0.0016, top[1]], [top[0] - 0.0016, top[1]]], angle: Math.PI / 2 });
     add(poleBanner({ text: SHARED.panels.voices.banners[w.carries], top, w: P6.banner.w, h: P6.banner.h, id: `p6.banner.${w.carries}`, cloth: [WL.buff, WL.weld, WL.woadPale][w.carries % 3] }));
@@ -156,7 +157,11 @@ export function panel6(): StitchPlan {
     add(place(figure({ ...opts, id: `p6.ink.${k}`, ink: true }), { at: [x, gy] }));
     if (k === 0) add(place(figure({ ...opts, id: 'p6.next.0' }), { at: [x, gy] }));
   }
-  return merge({ items });
+  // no fill under another: the houses' walls round their windows and doors, the banners' cloth round their words
+  let plan = merge({ items });
+  for (let i = 0; i < H.n; i++) plan = houseHoles(plan, `p6.house.${i}`);
+  for (let k = 0; k < 3; k++) plan = cutHoles(plan, `p6.banner.${k}.cloth.fill`, [textHole(plan, `p6.banner.${k}.text`, 0.003)]);
+  return plan;
 }
 
 /** the needle's walk along the procession: walker i is worked from needleT(i) (song s) */

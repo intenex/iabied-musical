@@ -5,6 +5,7 @@ import { LIFE } from '../look.ts';
 import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
 import { CStage, frameRect, panelFrame } from './c-stage.ts';
+import { addOtherPanels } from './c-hanging.ts';
 
 /**
  * V3 · 121.54–135.12 · builder C · PANEL 3, 27 OCTOBER 1962: B-59. One "no".
@@ -48,8 +49,8 @@ const KICK_TAU = 0.35;
 const FOV = 30;
 const APERTURE_CLOSE = 0.004;
 const APERTURE_WIDE = 0.012;
-/** S6: the high vantage at the end of the pull back (world m) and what it looks at */
-const HALL_END = { pos: new THREE.Vector3(18.6, 4.9, 8.6), target: new THREE.Vector3(37.5, 1.5, 1.2), fov: 44 };
+/** S6: where the pull back lands (world m): off the wall, looking east along the hanging to the crossing screen */
+const HALL_END = { pos: new THREE.Vector3(16.2, 1.9, 1.95), target: new THREE.Vector3(28.6, 1.5, 0.2), fov: 32 };
 
 /**
  * Each shot's framing: a rectangle on Panel 3 (panel-local m: centre x, centre y, width, height, then the eye's
@@ -61,13 +62,13 @@ const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rec
   // the ship, the sinking charges, the first caption; a slow push in and drift east
   ship: { land: { a: [1.0, 0.3, 2.3, 0.3, -8, 3], b: [1.1, 0.29, 2.05, 0.28, -5, 2] }, por: { a: [0.62, 0.3, 0.72, 0.3, -6], b: [0.9, 0.28, 0.62, 0.3, -4] } },
   // down and along the hull from the sail to the bow tube
-  sub: { land: { a: [2.2, 0.22, 1.2, 0.3, 12], b: [3.0, 0.21, 1.0, 0.28, 8] }, por: { a: [2.3, 0.22, 0.46, 0.3, 10], b: [3.2, 0.2, 0.42, 0.26, 6] } },
+  sub: { land: { a: [2.15, 0.22, 1.1, 0.3, 12], b: [2.85, 0.21, 0.95, 0.28, 8] }, por: { a: [2.2, 0.22, 0.46, 0.3, 10], b: [3.05, 0.2, 0.42, 0.26, 6] } },
   // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
-  rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.53, 0.27, 0.7, 0.3], b: [3.2, 0.27, 0.7, 0.3] } },
+  rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.55, 0.27, 0.7, 0.3], b: [3.22, 0.27, 0.7, 0.3] } },
   // LAUNCH, LAUNCH: the two officers and their banderoles
-  launch: { land: { a: [2.76, 0.255, 0.95, 0.27], b: [2.78, 0.258, 0.9, 0.26] }, por: { a: [2.62, 0.26, 0.5, 0.3], b: [2.66, 0.262, 0.48, 0.29] } },
+  launch: { land: { a: [2.72, 0.255, 1.0, 0.27], b: [2.74, 0.258, 0.95, 0.26] }, por: { a: [2.6, 0.26, 0.56, 0.3], b: [2.68, 0.262, 0.54, 0.29] } },
   // the third officer's hand and NO (a), then AND NOBODY FIRED beside it (b)
-  no: { land: { a: [2.92, 0.29, 0.58, 0.19, -4], b: [3.22, 0.3, 1.15, 0.2, -3] }, por: { a: [2.92, 0.29, 0.42, 0.2], b: [3.42, 0.33, 0.66, 0.16] } },
+  no: { land: { a: [2.88, 0.29, 0.66, 0.19, -4], b: [3.25, 0.3, 1.2, 0.2, -3] }, por: { a: [2.86, 0.29, 0.6, 0.2], b: [3.45, 0.33, 0.66, 0.16] } },
 };
 type ShotId = 'ship' | 'sub' | 'rule' | 'launch' | 'no' | 'hall';
 
@@ -105,7 +106,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const asp = cin.aspect;
   const por = cin.portrait;
   const u = seg(t, sh.t0, sh.t1);
-  const F = (r: Rect) => frameRect('p3', r[0], r[1], r[2], r[3], asp, { fov: FOV, room: por ? 0.24 : 0.2, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
+  const F = (r: Rect) => frameRect('p3', r[0], r[1], r[2], r[3], asp, { fov: FOV, room: por ? 0.24 : 0.26, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
   const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
   let pose: { pos: THREE.Vector3; target: THREE.Vector3; focus: number; fov: number };
   let aperture = APERTURE_CLOSE;
@@ -163,6 +164,8 @@ const section: CinemaSection = {
     SHOTS = shots(T);
     stage = new CStage(ctx);
     stage.addPanel('p3', panel3(), panel3Sched(T));
+    // the pull back up the hall sees every later panel
+    await addOtherPanels(ctx, stage, ['p3']);
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);

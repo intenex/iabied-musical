@@ -16,35 +16,9 @@ import { strokeText } from '../../../heroes/sh-trails.ts';
  * (wl-figures) is 0.20 m.
  */
 
-// ------------------------------------------------------------------ the schema (A's; declared here until wl-stitch lands)
-export type P2 = [number, number];
-export interface StitchBase {
-  /** a WL colour (hex) */
-  color: string;
-  /** dotted motif id: schedule / unpick by prefix */
-  id?: string;
-  /** stitching order for the time-lapse (default: array order) */
-  seq?: number;
-}
-export type Stitch =
-  | (StitchBase & { kind: 'stem' | 'split' | 'gilt' | 'running'; path: P2[]; closed?: boolean; width?: number })
-  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string })
-  | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
-  | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
-  | (StitchBase & { kind: 'ink'; path: P2[]; width?: number })
-  | (StitchBase & {
-      kind: 'text';
-      text: string;
-      box: { x: number; y: number; w: number; h: number };
-      style: 'stem' | 'gilt' | 'cross' | 'ink';
-      align?: 'left' | 'center' | 'right';
-      valign?: 'top' | 'middle' | 'bottom';
-      maxCap?: number;
-      minCap?: number;
-    });
-export interface StitchPlan {
-  items: Stitch[];
-}
+// ------------------------------------------------------------------ the schema (wl-a's, from the kit)
+import type { P2, Stitch, StitchPlan } from '../../../heroes/wl-stitch.ts';
+export type { P2, Stitch, StitchPlan };
 
 /** a time-lapse window for every item whose id starts with `prefix` (song seconds) */
 export type Sched = [prefix: string, t0: number, t1: number][];
@@ -408,4 +382,29 @@ export function cutHoles(plan: StitchPlan, fillPrefix: string, holes: P2[][]): S
 /** re-lay the fills under a prefix in a new direction (big shapes are laid across their short side) */
 export function relay(plan: StitchPlan, fillPrefix: string, angle: number): StitchPlan {
   return { items: plan.items.map((it) => ((it.kind === 'laid' || it.kind === 'satin') && (it.id ?? '').startsWith(fillPrefix) ? { ...it, angle } : it)) };
+}
+
+/** the polygon of the first fill under an exact id (or []) */
+export function fillPoly(plan: StitchPlan, id: string): P2[] {
+  const it = plan.items.find((i) => i.id === id);
+  return it && 'poly' in it ? it.poly : [];
+}
+
+/** the box of the first text item under a prefix, grown by `m`, as a polygon (or []) */
+export function textHole(plan: StitchPlan, prefix: string, m = 0.003): P2[] {
+  const it = plan.items.find((i) => i.kind === 'text' && (i.id ?? '').startsWith(prefix));
+  if (!it || !('box' in it)) return [];
+  const b = it.box;
+  return [[b.x - m, b.y - m], [b.x + b.w + m, b.y - m], [b.x + b.w + m, b.y + b.h + m], [b.x - m, b.y + b.h + m]];
+}
+
+/**
+ * wl-figures' little house (ids `${id}.wall|window|door|roof|chimney|person`): its wall fill stops round the window
+ * and the door, the window's fill round the person in it (no fill under another).
+ */
+export function houseHoles(plan: StitchPlan, id: string): StitchPlan {
+  plan = cutHoles(plan, `${id}.wall.fill`, [fillPoly(plan, `${id}.window.fill`), fillPoly(plan, `${id}.door.fill`)]);
+  const person = silhouette(plan, `${id}.person.`, 0.0015);
+  if (person.length) plan = cutHoles(plan, `${id}.window.fill`, [person]);
+  return plan;
 }

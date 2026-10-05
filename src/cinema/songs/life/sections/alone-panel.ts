@@ -2,7 +2,7 @@ import { WL } from '../palette.ts';
 import { SHARED, C_ALONE } from '../copy.ts';
 import { banderole, house, place } from '../../../heroes/wl-figures.ts';
 import type { AloneTimes } from './c-time.ts';
-import { h1, lerp, merge, spline, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
+import { h1, houseHoles, lerp, merge, spline, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
 /**
  * PANEL 5 · 2023–2026 · NOT ALONE (builder C; the panel's design, imported by any builder's wide shot). It hangs
@@ -27,6 +27,9 @@ import { h1, lerp, merge, spline, type P2, type Sched, type Stitch, type StitchP
  * from the bottom hem; the main register is 0.08–0.42. `panel5()` is the timeless plan (ids 'p5.*'),
  * `panel5Sched(T)` when its parts are worked, `panel5Back()` the travelling thread. P5 has the cameras' points.
  */
+
+/** the gold's couched thread width (m): bold, so THEY WERE NOT ALONE reads across the hall */
+export const GOLD_W = 0.0045;
 
 /** the panel's length (m): the crossing screen's cloth (wl-hall) */
 export const P5_LEN = 5.0;
@@ -158,13 +161,14 @@ export function panel5(): StitchPlan {
   items.push({ kind: 'text', color: WL.walnut, id: 'p5.cap1', text: SHARED.panels.alone.caption, box: { x: 0.12, y: P5.capY0, w: 2.3, h: P5.capY1 - P5.capY0 }, style: 'stem', align: 'left' });
   // the gold over the roofs, couched on "alone!"
   const G = P5.gold;
-  items.push({ kind: 'text', color: WL.gold, id: 'p5.reveal', text: SHARED.panels.alone.reveal, box: { x: G.x, y: G.y, w: G.w, h: G.h }, style: 'gilt', align: 'center' });
+  items.push({ kind: 'text', color: WL.gold, id: 'p5.reveal', text: SHARED.panels.alone.reveal, box: { x: G.x, y: G.y, w: G.w, h: G.h }, style: 'gilt', align: 'center', width: GOLD_W });
 
   // ---- THE LETTER: a sheet in laid buff, its head and its one legible line, then scribbled lines
   const L = P5.letter;
   const sheet: P2[] = [[L.x, L.y], [L.x + L.w, L.y + 0.004], [L.x + L.w - 0.004, L.y + L.h], [L.x + 0.003, L.y + L.h - 0.003]];
-  items.push({ kind: 'laid', color: WL.label, id: 'p5.letter.sheet.fill', poly: sheet, angle: 0, couch: WL.buff });
+  // the sheet is bare linen inside a stem outline (a fill under the words would bury them), a fold line across it
   items.push({ kind: 'stem', color: WL.walnut, id: 'p5.letter.sheet', path: sheet, closed: true });
+  items.push({ kind: 'split', color: WL.buff, id: 'p5.letter.sheet.fold', path: [[L.x + 0.01, L.y + L.h * 0.52], [L.x + L.w - 0.01, L.y + L.h * 0.53]] });
   items.push({ kind: 'text', color: WL.walnut, id: 'p5.letter.head', text: C_ALONE.letterHead, box: { x: L.x + 0.03, y: L.y + L.h - 0.04, w: L.w - 0.06, h: 0.026 }, style: 'stem', align: 'center' });
   items.push({ kind: 'text', color: WL.madderDeep, id: 'p5.letter.ask', text: C_ALONE.letterAsk, box: { x: L.x + 0.03, y: L.y + L.h - 0.072, w: L.w - 0.06, h: 0.024 }, style: 'stem', align: 'center' });
   for (let k = 0; k < 6; k++) {
@@ -181,7 +185,10 @@ export function panel5(): StitchPlan {
     items.push({ kind: 'stem', color: SIG_WOOLS[Math.floor(h1(n * 5.3 + 7) * SIG_WOOLS.length)], id: `p5.sig.${n}.line`, path: pts, width: 0.0016 });
   });
   items.push({ kind: 'text', color: WL.walnut, id: 'p5.cap2', text: SHARED.panels.alone.signed, box: { x: 2.66, y: P5.capY0, w: 2.26, h: P5.capY1 - P5.capY0 }, style: 'stem', align: 'left' });
-  return merge({ items });
+  // no fill under another: each house's wall round its window and door, the window round the person in it
+  let plan = merge({ items });
+  for (let i = 0; i < P5.houses.n; i++) plan = houseHoles(plan, `p5.house.${i}`);
+  return plan;
 }
 
 /** the signing curve: signature n of N is signed at tA + (tB − tA)·(n/N)^(1/SIGN_POW): faster and faster */

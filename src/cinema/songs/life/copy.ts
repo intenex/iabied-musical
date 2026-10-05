@@ -355,8 +355,16 @@ export const C_ALONE = {
 export const C_CH2 = {
   /** over the open doors at the west end, on "Where there's life" (163.16) */
   leave: 'HERE THEY COME OUT OF THEIR HOUSES',
-  /** the groups' names, west to east (the procession's order) */
-  groups: ['MOTHERS AND FATHERS', 'CHILDREN', 'SOLDIERS', 'POLICE OFFICERS', 'GRANDPARENTS', 'TEACHERS', 'PEOPLE WHO BUILD AI'],
+  /** the groups' names, stitched over their heads (ch2-panel.ts sets the procession's order) */
+  groups: {
+    builders: 'PEOPLE WHO BUILD AI',
+    elders: 'GRANDPARENTS',
+    teachers: 'TEACHERS',
+    children: 'CHILDREN',
+    police: 'POLICE OFFICERS',
+    soldiers: 'SOLDIERS',
+    parents: 'MOTHERS AND FATHERS',
+  },
 };
 
 // ============================================================== D · BRIDGE + PRAYER (builder D)
