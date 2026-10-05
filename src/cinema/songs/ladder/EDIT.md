@@ -65,7 +65,7 @@ Full API in the file header (stable; it only grows).
 | R4 past | → "ends" − `TUNNEL_LEAD` (99.74) | plates 5–6 front-on with the enamel plate (SHARED.plates.extrapolation; lamp on at "nobody"); rung 5 on "Climb", $6,250,000,000,000 on "nobody", rung 6 on "where", $31,250,000,000,000 on "ladder"; 9:16 holds on the enamel and the numbers' leading digits | `camera('past')`, `ENAMEL` (centre, size), `plan()` |
 | R5 tunnel | → "In" (100.73) | inside tower 3's cage above the climber, looking up the hoops into the cloud by "ends" | `camera('tunnel')`, `TUNNEL_LEAD` |
 | R6 darkrow | → "Every" (103.90) | the whole row front-on from far: the cloud down a notch on each of the four "dark"s | `camera('darkrow')`, the cloud in `update()` |
-| R7 race | → "And" (106.25) | along the row from its right end: eight ×5 chasers climbing a word at a time | `camera('race')`, `CHASE(i)` (bulb chase speeds) |
+| R7 race | → "And" (106.25) | tower 3's ×5 arrows chasing up its PAYOUT column a word at a time (tower 2's racing beyond), the camera climbing with them | `camera('race')`, `CHASE(i)` (bulb chase speeds) |
 | R8 tops | → "(boom)" (107.32) | low under the row, looking up its tops into the cloud | `camera('tops')` |
 | R9 redline | → "Nobody" (110.48) | black; the eight top `??`s sputter one by one from tower 2 rightward, a receding red line | `camera('redline')`, `REDLINE_STEP`, `KEEP_GAIN`, `BLACK_EXPOSURE` |
 | R10 qrow | → 112.83 | the lights back; dolly along the row of TOP RUNG? signs, every one `??` | `camera('qrow')` |
