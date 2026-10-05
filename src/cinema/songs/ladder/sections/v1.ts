@@ -1,16 +1,230 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
+import { A_V1 } from '../copy.ts';
+import { Night, levelShot } from '../../../heroes/ld-night.ts';
+import { Ladder } from '../../../heroes/ld-ladder.ts';
+import { RegisterSign } from '../../../heroes/ld-signs.ts';
+import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import type { PoseName } from '../../../heroes/ld-figures-shape.ts';
+import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { v1Times, beatAfter, type V1Times } from './a-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-17.md). */
+/**
+ * V1 (≈56.52 → ≈68.66; builder A). THE NARRATOR, rapped. THE FOREST OF LADDERS: dozens of AI labs' sign towers
+ * across the skyline (ld-night 'forest'), each climber in its own small pool of light, the same black above each.
+ *   F1  "Every" → "see" − LOOK_LEAD   "Every AI lab is climbing, can't see a thing": the skyline from above the set
+ *                                    roof's parapet: every tower's lit rungs and climber (C's Figure) climbing on
+ *                                    the beat, cloud and black above all of them
+ *   F2  "see" → "Hands" − 0.1        the nearest lab's climber halts and looks left on "see", right after it (lookL,
+ *                                    lookR): can't see a thing; nothing above but dark glass and cloud
+ *   F3  "Hands" → "money" − 0.12     "Hands on the rungs,": MACRO: the climber's raised neon hand closes on the dark rung
+ *                                    above and the rung strikes under it (the hand in front of the rung, never through it)
+ *   F3b "money" − 0.12 → "Each" − 0.1 "hear the money ring": the gold `$` register sign on the tower (D's RegisterSign),
+ *                                    the climber soft behind; it rings on "ring": the `$` flashes, coins chase down its chute
+ *   F4  "Each" → "One" − 0.1         "Each step up, a smarter machine, five times the pay": the climber steps up onto
+ *                                    rung 4 on "step"; its SMARTER AI tag strikes on "smarter"; the ×5 arrow from
+ *                                    PAYOUT 3 to 4 on "five"; PAYOUT 4 ($1,250,000,000,000) strikes on "pay"
+ *   F5  "One" → 68.66                "One step's the last step. Which one? Can't say.": low on rung 4 looking UP the
+ *                                    ladder: identical dark rungs; on "Which" the TOP RUNG? signs above strike one
+ *                                    after another up into the cloud, every `??` sputtering, none lit; hold on "say."
+ * Words: SHARED via A_V1 (copy.ts); the plates' words are B's (SHARED.rungs, SHARED.plates). Times: a-time.ts › v1Times.
+ * The camera rule: every target is level with the lens or above it.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the nearest lab's tower (ld-night 'forest' near spot, world) */
+const NEAR = { x: -6, y: 1.5, z: -42 };
+/** how many labs stand across the skyline (besides the near one) */
+const FOREST_N = 64;
+/** forest towers within this distance (m) of the set roof carry rung plates */
+const PLATED = 140;
+/** F1: the skyline from above the parapet (world) */
+const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(0, 9.5, -6), pfov: 70 };
+/** the forest climbers step on beats where hash < STEP_P (an animated sign's loop, each lab on its own phase) */
+const STEP_P = 0.4;
+/** F2: the nearest climber's look: lookL from "see", lookR LOOK_R s later, back to 'stop' at "thing" end */
+const LOOK_LEAD = 0.18;
+const LOOK_R = 0.42;
+/** F2 camera (ladder-local): level with the climber's head, a little right of the ladder */
+const LOOKSHOT = { x: 0.9, z: 4.4, pz: 6.2, fov: 40, pfov: 58 };
+/** F3: the macro on the left hand closing on rung 4: the camera sits this far from the hand (m, ladder axes), looking past it */
+const MACRO = { grip: new THREE.Vector3(-0.38, 1.0, 0.05), off: new THREE.Vector3(-0.16, 0.06, 1.2), poff: new THREE.Vector3(-0.1, 0.06, 1.45), fov: 30, pfov: 44, push: 0.15 };
+/** F3b: the register shot starts this long before "money"; the camera in front of the roundel (m) */
+const REG_LEAD = 0.12;
+const REGSHOT = { dist: 2.6, pdist: 3.4, x: -0.55, fov: 40, pfov: 56 };
+/** the register sign on the near tower (ladder-local back centre) */
+const REGISTER = { at: new THREE.Vector3(4.4, 4.6, 0.05), size: 1.25 };
+/** F4: the 'climb' framing on rung 3.5 (ladder-local) */
+const STEPSHOT = { x: -1.3, y: 4.9, z: 7.6, pz: 10.5, fov: 42, pfov: 60, push: 0.6 };
+/** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
+const UP = { cam: new THREE.Vector3(3.6, 4.6, 6.8), pcam: new THREE.Vector3(3.2, 4.6, 8.0), top: 12.0, fov: 46, pfov: 62 };
+/** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
+const QSTEP = 0.11;
+/** cloud base (world y) per shot, and the city's glow */
+const CLOUD = { f1: 30, near: 14.5 };
+const GLOW = { f1: 1.5, near: 1.2 };
+
+// ---------------------------------------------------------------- state
+let night: Night;
+const ladders: Ladder[] = [];
+const climbers: Figure[] = [];
+const from: number[] = [];
+const steps: number[][] = [];
+let register: RegisterSign;
+let T: V1Times;
+let beats: number[] = [];
+/** where the near climber's left hand closes on rung 4 (world; measured once in setup from its climbL frame) */
+const HAND_AT = new THREE.Vector3();
+/** the rung that hand grips (it strikes on "Hands") */
+let handRung = 5;
+
+function shotAt(ft: number) {
+  if (ft < T.see - LOOK_LEAD) return 1;
+  if (ft < T.hands - 0.1) return 2;
+  if (ft < T.money - REG_LEAD) return 3;
+  if (ft < T.each - 0.1) return 6;
+  if (ft < T.one - 0.1) return 4;
+  return 5;
+}
+
+const W = (o: THREE.Object3D, x = 0, y = 0, z = 0) => o.localToWorld(new THREE.Vector3(x, y, z));
+
+function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const t = sub.t;
+  const lad = ladders[0];
+  if (shot === 1) {
+    const u = smooth(seg(t, T.every - 0.3, T.see));
+    const pos = (P ? SKY.ppos : SKY.pos).clone().add(new THREE.Vector3(-SKY.drift * u, 0.4 * u, 0));
+    levelShot(cin, pos, SKY.target.clone().add(new THREE.Vector3(-SKY.drift * u, 0, 0)), { fov: P ? SKY.pfov : SKY.fov, aperture: 0.0 });
+    return;
+  }
+  if (shot === 2) {
+    const u = smooth(seg(t, T.see - LOOK_LEAD, T.hands));
+    const head = W(lad.group, 0, from[0] + 1.75, 0);
+    const pos = W(lad.group, LOOKSHOT.x, from[0] + 1.75, (P ? LOOKSHOT.pz : LOOKSHOT.z) - 0.5 * u);
+    levelShot(cin, pos, head.clone().add(new THREE.Vector3(0, 0.15, 0)), { fov: P ? LOOKSHOT.pfov : LOOKSHOT.fov, aperture: 0.025 });
+    return;
+  }
+  if (shot === 3) {
+    // frontal and tight on the hand on rung 4: before "Hands" on where it will close (its slot in the climbL frame)
+    const grip = HAND_AT.clone();
+    const drift = smooth(seg(t, T.hands - 0.1, T.money));
+    const off = (P ? MACRO.poff : MACRO.off).clone().multiplyScalar(1 - MACRO.push * drift);
+    const cam = grip.clone().add(off);
+    levelShot(cin, cam, grip, { fov: P ? MACRO.pfov : MACRO.fov, aperture: 0.005, focus: cam.distanceTo(grip) });
+    return;
+  }
+  if (shot === 6) {
+    const reg = W(register.group, 0, 0, 0.1);
+    const ring = hit(t, T.ring, 0.14);
+    const u = smooth(seg(t, T.money - REG_LEAD, T.each));
+    const cam = reg.clone().add(new THREE.Vector3(REGSHOT.x - 0.2 * u, 0, (P ? REGSHOT.pdist : REGSHOT.dist) - 0.3 * u)).add(shake(t * 4, 0.02 * ring, 7));
+    levelShot(cin, cam, reg.clone().add(new THREE.Vector3(-0.35, 0.05, 0)), { fov: P ? REGSHOT.pfov : REGSHOT.fov, aperture: 0.04, focus: cam.distanceTo(reg) });
+    return;
+  }
+  if (shot === 4) {
+    const u = smooth(seg(t, T.each - 0.1, T.one));
+    const pos = W(lad.group, STEPSHOT.x, STEPSHOT.y + 0.4 * u, (P ? STEPSHOT.pz : STEPSHOT.z) - STEPSHOT.push * u);
+    const tgt = W(lad.group, STEPSHOT.x, STEPSHOT.y + 0.4 * u + 0.25, 0);
+    levelShot(cin, pos, tgt, { fov: P ? STEPSHOT.pfov : STEPSHOT.fov, aperture: 0.02 });
+    return;
+  }
+  // F5: look up the ladder; tilt up the ?? column on "Which"
+  const tilt = easeInOutCubic(seg(t, T.which - 0.15, T.say + 0.2));
+  const cam = W(lad.group, (P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
+  const tgt = W(lad.group, 1.2, UP.cam.y + 0.9 + (UP.top - UP.cam.y) * tilt, 0);
+  levelShot(cin, cam, tgt, { fov: P ? UP.pfov : UP.fov, aperture: 0.015 });
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#FF3B2F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = v1Times(ctx);
+    night = await Night.create(ctx.cin, { layout: 'forest', near: [NEAR], towers: FOREST_N });
+    ctx.group.add(night.group);
+    const camHome = new THREE.Vector3(0, 0, 0);
+    // every beat in the verse (the forest climbers step on some of them)
+    beats = [];
+    for (let k = -2; k < 20; k++) beats.push(beatAfter(ctx, T.every, k));
+    night.towers.forEach((tw, i) => {
+      const near = i === 0;
+      const plated = near || tw.base.distanceTo(camHome) < PLATED;
+      const l = new Ladder(near ? { env: ctx.cin.envMap, seed: 40 + i } : { env: ctx.cin.envMap, seed: 40 + i, plates: plated ? 6 : 0, tags: plated, dollars: false, x5: false, cage: plated, rungs: 12 });
+      tw.ladderFrame.add(l.group);
+      ladders.push(l);
+      const c = A_V1.companies[i % A_V1.companies.length];
+      const poses: PoseName[] = near ? ['stop', 'climbL', 'climbR', 'lookL', 'lookR'] : ['stop', 'climbL', 'climbR'];
+      const f = new Figure({ role: 'climber', name: c.name, ladder: l, seed: 40 + i, poses });
+      ctx.group.add(f.group);
+      climbers.push(f);
+      from.push(near ? 3 : 1 + Math.floor(hash(i * 7.31) * 4));
+      steps.push(near ? [] : beats.filter((b, k) => hash(i * 13.7 + k * 1.93) < STEP_P));
+    });
+    // measure the hand once: the climbL frame on rung 4's climb (a fixed point for the macro, not the live figure)
+    ctx.cin.scene.updateMatrixWorld(true);
+    climbers[0].update(ctx.cin, 0, { ft: 0, pose: 'climbL', ladder: ladders[0], rung: from[0] });
+    climbers[0].group.updateMatrixWorld(true);
+    HAND_AT.copy(climbers[0].slot('handL', 'climbL'));
+    handRung = Math.max(from[0] + 1, Math.round(ladders[0].group.worldToLocal(HAND_AT.clone()).y));
+    register = new RegisterSign({ size: REGISTER.size });
+    register.group.position.copy(REGISTER.at);
+    night.tower(0).ladderFrame.add(register.group);
   },
-  lyrics: () => ({ ...CLIMB }),
+
+  update(ctx, sub) {
+    const ft = sub.frameT;
+    const shot = shotAt(ft);
+    const far = shot === 1;
+    // the forest: each climber on its own beat loop; its rungs lit to the one it holds
+    night.towers.forEach((_, i) => {
+      const l = ladders[i];
+      const f = climbers[i];
+      if (i === 0) return;
+      const c = climbAt(ft, steps[i], { from: from[i], settle: Infinity, rest: 'stop' });
+      const lit = Array.from({ length: from[i] + 1 }, () => 0).concat(steps[i]);
+      l.update(ctx.cin, sub.t, { frameT: ft, rungs: lit, payout: from[i], top: from[i], tags: from[i] });
+      f.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: l, rung: c.rung });
+    });
+    // the nearest lab: the climber on rung 3; PAYOUT 4, its tag and the ×5 come with the step onto rung 4
+    const l0 = ladders[0];
+    const top = [0, 0, 0, T.pay + 0.12].concat([5, 6, 7, 8, 9, 10].map((k) => T.which + (k - 5) * QSTEP));
+    // rungs to the one its hands hold are lit; the rung its raised hand closes on strikes on "Hands"
+    const rungs = Array.from({ length: handRung }, (_, k) => (k + 1 === handRung ? T.hands + 0.04 : 0));
+    l0.update(ctx.cin, sub.t, { frameT: ft, rungs, payout: [0, 0, 0, T.pay], top, tags: [0, 0, 0, T.smarter], x5: [0, 0, T.five] });
+    let pose: PoseName = 'stop';
+    let rung = from[0];
+    if (ft >= T.see && ft < T.see + LOOK_R) pose = 'lookL';
+    else if (ft >= T.see + LOOK_R && ft < T.thingEnd + 0.2) pose = 'lookR';
+    else if (ft >= T.thingEnd + 0.2 && ft < T.hands) pose = 'climbR';
+    else if (ft >= T.hands && ft < T.step) pose = 'climbL';
+    else if (ft >= T.step) {
+      const c = climbAt(ft, [T.step], { from: from[0], first: 'R', settle: 0.7, rest: 'stop' });
+      pose = c.pose;
+      rung = c.rung;
+    }
+    climbers[0].update(ctx.cin, sub.t, { ft, pose, ladder: l0, rung });
+    register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
+    // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
+    camera(ctx, sub, shot);
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near });
+    const g = ctx.cin.grade;
+    g.bloom = 0.42;
+    g.bloomRadius = 0.85;
+    g.halation = 0.3;
+    g.vignette = 0.42;
+    g.grain = 0.055;
+    g.contrast = 1.08;
+    g.flash = 0.05 * hit(ft, T.ring, 0.1);
+    g.flashColor = [1, 0.85, 0.5];
+  },
+
+  lyrics(ctx, t) {
+    const s = T ? shotAt(t) : 1;
+    if (s === 5) return { ...CLIMB, place: 'low', x: 0.4 };
+    return { ...CLIMB, place: 'high' };
+  },
 };
 export default section;

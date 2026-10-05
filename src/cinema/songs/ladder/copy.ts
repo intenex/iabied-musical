@@ -199,6 +199,16 @@ export const A_INTRO = {
   },
 };
 
+/**
+ * V1 (56.52–68.66). The forest of ladders: every lab's tower wears a company sign name from SHARED.companies (cycled)
+ * on its climber's chest plate. The plates' words (Payout, the payouts, Top rung?, ??, SMARTER AI, ×5) are B's
+ * ladder; the gold `$` register sign is D's (RegisterSign, no words). SETUP (reload to see edits).
+ */
+export const A_V1 = {
+  /** F1–F5 the labs' names on their climbers' chest plates (tower i wears companies[i mod 8]; the nearest lab is i = 0) */
+  companies: SHARED.companies,
+};
+
 // ============================================================== B · HOOK1 + HOOK2 (builder B)
 
 /**

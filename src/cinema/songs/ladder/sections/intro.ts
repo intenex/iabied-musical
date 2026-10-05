@@ -52,11 +52,13 @@ const PILOT_ON = 0.35;
 /** AI CORP.'s electrodes warm from WARM.t0 to the strike (0..1 ramp) */
 const WARM = { t0: 1.4, peak: 0.85 };
 /** S1: the low push at the tower's foot (tower-local camera positions, lens height) */
-const OPEN = { from: new THREE.Vector3(4.6, 0.55, 5.2), to: new THREE.Vector3(2.9, 0.55, 3.1), lookY: 0.95, fov: 36, pfov: 54 };
-/** S2: the company signs strike in a cascade out from the hero (s per tower away) */
-const CASCADE = 0.055;
+const OPEN = { from: new THREE.Vector3(4.9, 0.72, 5.8), to: new THREE.Vector3(3.7, 0.72, 4.1), lookY: 1.05, fov: 38, pfrom: new THREE.Vector3(2.7, 0.7, 5.6), pto: new THREE.Vector3(2.15, 0.7, 4.0), plook: new THREE.Vector3(1.2, 1.55, 0.95), pfov: 62 };
+/** S1 holds this long past the stomp: AI CORP. strikes in front of the low lens before the cut to the wide (s) */
+const OPEN_HOLD = 0.72;
+/** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */
+const CASCADE = 0.17;
 /** S2: the wide of the row (world) and its push */
-const WIDE = { pos: new THREE.Vector3(0, 1.45, 12.5), push: 1.6, target: new THREE.Vector3(0, 3.0, ROW.z), fov: 52, pfov: 70, pback: 6 };
+const WIDE = { pos: new THREE.Vector3(-4, 3.0, 17.5), push: 2.0, target: new THREE.Vector3(-4, 7.6, ROW.z), fov: 64, ppos: new THREE.Vector3(-8, 2.2, 14), ptarget: new THREE.Vector3(-8, 9.5, ROW.z), pfov: 74 };
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
@@ -66,7 +68,7 @@ const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
 const GLOW = { s1: 1.6, s2: 1.8, s3: 2.2, s4: 1.4, s5: 1.2, s6: 1.2 };
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
-const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, slideZ: 5.8, fov: 42, pfov: 62 };
+const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
 /** S4: the `$` crests light one after another upward from "more" (s apart) */
 const DOLLAR_STEP = 0.11;
 /** S4: the SMARTER AI tags light one after another upward from "smarter" (s apart) */
@@ -76,7 +78,7 @@ const CRANE = { dist: 4.6, pdist: 6.6, push: 0.45, fov: 38, pfov: 52 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
 /** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
-const S6 = { x: -1.7, y: 1.3, dist: 7.2, pdist: 10.5, pxPay: -2.4, pxTop: 1.0, push: 0.5, fov: 40, pfov: 58 };
+const S6 = { x: -1.35, y: 1.3, dist: 7.9, pdist: 10.5, pxPay: -2.4, pxTop: 1.0, push: 0.5, fov: 40, pfov: 58 };
 /** the DANGER plates' size (m) */
 const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
 
@@ -92,7 +94,7 @@ let T: IntroTimes;
 
 /** which shot is on screen at the frame's time */
 function shotAt(ft: number) {
-  if (ft < T.stomp) return 1;
+  if (ft < T.stomp + OPEN_HOLD) return 1;
   if (ft < T.picture - GLIDE_LEAD) return 2;
   if (ft < T.every2 - 0.12) return 3;
   if (ft < T.and4 - 0.05) return 4;
@@ -110,17 +112,18 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   const lad = ladders[HERO];
   if (shot === 1) {
     const u = easeInOutCubic(seg(t, 0, T.stomp));
-    const pl = OPEN.from.clone().lerp(OPEN.to, u);
-    const pos = W(tw.group, pl.x + (P ? 1.2 : 0), pl.y, pl.z + (P ? 1.6 : 0));
-    const tgt = W(tw.group, TRANSFORMER_AT.x - 0.2, OPEN.lookY, TRANSFORMER_AT.z);
+    const pl = (P ? OPEN.pfrom : OPEN.from).clone().lerp(P ? OPEN.pto : OPEN.to, u);
+    // the breaker: a jolt as the stomp lands and the sign strikes
+    pl.add(shake(t * 3, 0.035 * hit(t, T.stomp, 0.2), 2));
+    const pos = W(tw.group, pl.x, pl.y, pl.z);
+    const tgt = P ? W(tw.group, OPEN.plook.x, OPEN.plook.y, OPEN.plook.z) : W(tw.group, TRANSFORMER_AT.x - 0.2, OPEN.lookY, TRANSFORMER_AT.z);
     levelShot(cin, pos, tgt, { fov: P ? OPEN.pfov : OPEN.fov, aperture: 0.012 });
     return;
   }
   if (shot === 2) {
-    const u = easeInOutCubic(seg(t, T.stomp, T.picture));
-    const kick = hit(t, T.stomp, 0.18);
-    const pos = WIDE.pos.clone().add(new THREE.Vector3(0, 0, (P ? WIDE.pback : 0) - WIDE.push * u)).add(shake(t * 3, 0.06 * kick, 3));
-    levelShot(cin, pos, WIDE.target, { fov: P ? WIDE.pfov : WIDE.fov, aperture: 0.03 });
+    const u = easeInOutCubic(seg(t, T.stomp + OPEN_HOLD, T.picture));
+    const pos = (P ? WIDE.ppos : WIDE.pos).clone().add(new THREE.Vector3(0, 0, -WIDE.push * u));
+    levelShot(cin, pos, P ? WIDE.ptarget : WIDE.target, { fov: P ? WIDE.pfov : WIDE.fov, aperture: 0.03 });
     return;
   }
   if (shot === 3) {
@@ -143,8 +146,9 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const climb = smooth(seg(t, T.every2, T.every3 + 0.4));
     const slide = easeInOutCubic(seg(t, T.every3 - 0.2, T.money + 0.3));
     const ly = RUNGS.y0 + (RUNGS.y1 - RUNGS.y0) * climb;
-    const pos = W(lad.group, RUNGS.slideX * slide * 0.85, ly, RUNGS.z + (RUNGS.slideZ - RUNGS.z) * slide + (P ? 5 : 0));
-    const tgt = W(lad.group, RUNGS.slideX * slide, ly + 0.9, 0);
+    const sx = P ? RUNGS.pslideX : RUNGS.slideX;
+    const pos = W(lad.group, sx * slide * 0.85, ly, RUNGS.z + (RUNGS.slideZ - RUNGS.z) * slide + (P ? 5 : 0));
+    const tgt = W(lad.group, sx * slide, ly + 0.9, 0);
     const kick = hit(t, T.stomp2, 0.16);
     pos.add(shake(t * 3, 0.03 * kick, 5));
     levelShot(cin, pos, tgt, { fov: P ? RUNGS.pfov : RUNGS.fov, aperture: 0.02 });
@@ -158,8 +162,11 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const startY = W(lad.group, 0, RUNGS.y1 + 0.4, 0).y;
     const endY = pc.y - (P ? 0.15 : 0.32);
     const y = startY + (endY - startY) * rise;
-    const pos = new THREE.Vector3(pc.x + 0.35 + (RUNGS.slideX * 0.3) * (1 - rise), y, pc.z + d + 4 * (1 - rise) - CRANE.push * push);
-    const tgt = new THREE.Vector3(pc.x, y + 0.6 * (1 - rise), pc.z);
+    const lx = W(lad.group, 0, 0, 0).x;
+    const drift = easeInOutCubic(seg(t, T.and4 + 0.35, T.blows));
+    const x = lx + (pc.x + 0.35 - lx) * drift;
+    const pos = new THREE.Vector3(x, y, pc.z + d + 3 * (1 - rise) - CRANE.push * push);
+    const tgt = new THREE.Vector3(lx + (pc.x - lx) * drift, y + 0.8 * (1 - rise), pc.z);
     levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
     return;
   }
