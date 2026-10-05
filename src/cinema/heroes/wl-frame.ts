@@ -3,6 +3,7 @@ import type { Cinema } from '../cinema.ts';
 import { WL } from '../songs/life/palette.ts';
 import { HALL_U, HALL_GLSL } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, Needle, Strand, STITCH } from './wl-stitch.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LAST, layout, itDrawing, type Layout } from './wl-frame-art.ts';
 import { lastPlan, type LastWords, type LastPlan } from './wl-frame-plan.ts';
 
@@ -141,7 +142,7 @@ void main(){
 }`;
 
 /** a lit surface for the frame's wood, metal and props (the hall's light; procedural grain per kind) */
-export function surface(o: { color: string; rough?: number; metal?: number; kind?: 'oak' | 'steel' | 'gold' | 'brass' | 'wool' | 'velvet' | 'twine' | 'wicker' | 'plain'; grain?: number; side?: THREE.Side }) {
+export function surface(o: { color: string; rough?: number; metal?: number; kind?: 'oak' | 'steel' | 'gold' | 'brass' | 'wool' | 'velvet' | 'twine' | 'wicker' | 'plain'; grain?: number; side?: THREE.Side; axis?: [number, number, number] }) {
   const kind = { plain: 0, oak: 1, steel: 2, gold: 3, brass: 4, wool: 5, velvet: 6, twine: 7, wicker: 8 }[o.kind ?? 'plain'];
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -152,11 +153,12 @@ export function surface(o: { color: string; rough?: number; metal?: number; kind
       uKind: { value: kind },
       uGrain: { value: o.grain ?? 1 },
       uGlint: { value: 0 },
+      uAxis: { value: new THREE.Vector3(...(o.axis ?? [0, 1, 0])) },
     },
     vertexShader: SURF_VERT,
     fragmentShader: /* glsl */ `
       ${HALL_GLSL}
-      uniform vec3 uAlb; uniform float uRough, uMetal, uKind, uGrain, uGlint;
+      uniform vec3 uAlb; uniform float uRough, uMetal, uKind, uGrain, uGlint; uniform vec3 uAxis;
       varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vO;
       void main(){
         float ln = length(vN);
@@ -166,12 +168,22 @@ export function surface(o: { color: string; rough?: number; metal?: number; kind
         vec3 alb = uAlb;
         float rough = uRough;
         if (uKind == 1.0) {
-          // oak: long grain along the piece, medullary rays, a waxed finish
-          float g = fbm3(vec3(vO.x * 9.0, vO.y * 220.0 * uGrain, vO.z * 9.0) * vec3(1.0, 0.04, 1.0) + vec3(0.0, vO.y * 2.0, 0.0));
-          float lines = sin((vO.x + vO.z) * 260.0 + g * 9.0) * 0.5 + 0.5;
-          float ray = smoothstep(0.92, 1.0, vnoise(vec3(vO.x * 40.0, vO.y * 6.0, vO.z * 40.0)));
-          alb *= 0.78 + 0.28 * g + 0.12 * lines - 0.1 * ray;
-          rough = clamp(uRough - 0.15 * lines, 0.2, 1.0);
+          // oak: the grain runs along the piece (uAxis): annual rings as long wavering stripes, open pores as fine
+          // dark streaks, the silver flecks of medullary rays, colour drifting along the board, a worn waxed sheen
+          vec3 ax = normalize(uAxis);
+          vec3 b1 = normalize(abs(ax.y) > 0.9 ? cross(ax, vec3(1.0, 0.0, 0.0)) : cross(ax, vec3(0.0, 1.0, 0.0)));
+          vec3 b2 = cross(ax, b1);
+          float along = dot(vO, ax) * uGrain;
+          float c1 = dot(vO, b1), c2 = dot(vO, b2);
+          float wob = fbm3(vec3(along * 3.0, c1 * 20.0, c2 * 20.0));
+          float ring = sin((c1 * 0.8 + c2 * 0.55) * 900.0 + wob * 14.0 + along * 1.5);
+          float rings = smoothstep(-0.2, 0.9, ring);
+          float pore = smoothstep(0.78, 0.95, vnoise(vec3(along * 260.0, c1 * 2600.0, c2 * 2600.0)));
+          float ray = smoothstep(0.9, 1.0, vnoise(vec3(along * 30.0, c1 * 300.0, c2 * 300.0)));
+          float drift = fbm3(vec3(along * 1.2, c1 * 4.0, 7.0));
+          alb *= (0.74 + 0.3 * drift) * (0.84 + 0.2 * rings) * (1.0 - 0.28 * pore) + 0.06 * ray;
+          rough = clamp(uRough - 0.18 * rings + 0.15 * pore, 0.22, 1.0);
+          n = normalize(n + (b1 * (rings - 0.5) * 0.04 - b1 * pore * 0.08));
         } else if (uKind == 5.0 || uKind == 6.0) {
           float f = vnoise(vP * 900.0) * 0.5 + vnoise(vP * 2600.0) * 0.5;
           alb *= 0.85 + 0.3 * f;
@@ -299,10 +311,24 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
     depthWrite: false,
   });
 }
+/** an oak material per grain direction (x, y, z); the y one is the default (rollers, legs, posts), box() picks */
+function oakSet(color: string, rough: number) {
+  const mk = (axis: [number, number, number]) => surface({ color, rough, kind: 'oak', axis });
+  const y = mk([0, 1, 0]);
+  y.userData.oakAxes = { x: mk([1, 0, 0]), y, z: mk([0, 0, 1]) };
+  return y;
+}
+
 // ---------------------------------------------------------------- geometry helpers
 
+/** an oak (or any) block with softly rounded arrises; an oak material is swapped for the one whose grain runs along
+ *  the block's longest side */
 function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const r = Math.min(w, h, d) * 0.14;
+  const g = new RoundedBoxGeometry(w, h, d, 2, Math.max(0.0005, r));
+  const axes = (mat.userData as { oakAxes?: Record<'x' | 'y' | 'z', THREE.Material> }).oakAxes;
+  const axis = w >= h && w >= d ? 'x' : h >= d ? 'y' : 'z';
+  const m = new THREE.Mesh(g, axes ? axes[axis] : mat);
   m.position.set(x, y, z);
   return m;
 }
@@ -519,8 +545,8 @@ export class WlFrame {
     this.group.updateMatrixWorld(true);
 
     const mats = {
-      oak: surface({ color: WL.oak, rough: 0.55, kind: 'oak' }),
-      oakDark: surface({ color: '#5E4430', rough: 0.6, kind: 'oak' }),
+      oak: oakSet(WL.oak, 0.5),
+      oakDark: oakSet('#5E4430', 0.58),
       steel: surface({ color: '#B9BCC0', rough: 0.22, metal: 1, kind: 'steel' }),
       gold: surface({ color: WL.gold, rough: 0.28, metal: 1, kind: 'gold' }),
       goldThread: surface({ color: WL.gold, rough: 0.34, metal: 1, kind: 'gold' }),

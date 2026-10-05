@@ -51,9 +51,9 @@ export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
 /** the rise off the frame after the caption has been read: start (s after "win!") and length */
 export const RISE_OFF = { after: 3.4, dur: 4.0 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
-export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.75, x1: 4.55 };
+export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
 /** the hall wide on the key change: crane from → to, looking at target (world m); fov 16:9, 9:16 */
-export const HALL_WIDE = { from: new THREE.Vector3(26.2, 1.42, 1.05), to: new THREE.Vector3(24.4, 1.6, 0.95), target: new THREE.Vector3(10.0, 1.52, 0.12), fov: [30, 50] as [number, number] };
+export const HALL_WIDE = { from: new THREE.Vector3(47.4, 2.5, 8.4), to: new THREE.Vector3(46.9, 2.2, 8.0), target: new THREE.Vector3(31.0, 1.35, 1.6), fov: [40, 62] as [number, number] };
 /** the needle holes of 1952 (Panel 2, panel-x/y m), the drift, the camera distance (16:9, 9:16) */
 export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [number, number], missile: 'war.missile.2' };
 /** the upper border's drift (cloth x m) and distance */
@@ -169,8 +169,9 @@ const section: CinemaSection = {
     let meter: { p: THREE.Vector3; n: THREE.Vector3 } | undefined = { p: frame.anchor('if'), n: nrm };
     switch (shot) {
       case 'hall': {
-        // along the north wall from the crossing screen, looking west: the whole chronicle receding in the low sun
-        // through the south windows, every panel lit in raking patches, the gold dawn thread along its foot
+        // from the east end beside the great window, looking back west down the hall with the sun: the frame dark in
+        // the near corner, the morning flooding past it onto the panels of the north wall and the back of the
+        // crossing screen, every panel lit, the gold dawn thread along their foot
         const k = easeInOutCubic(seg(u, 0, 5.0));
         const a = F(HALL_WIDE.from.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
         const b = F(HALL_WIDE.to.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
