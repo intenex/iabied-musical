@@ -76,7 +76,7 @@ export const OPP_AIM_DOWN = 7;
 export const ZERO_CAM = {
   /** board coords the camera aims at (the score row's right half and the caption under it), how far out it stands,
    *  how far it pushes in before the 0 lands, and its offset left and below (a slight look up) */
-  land: { x: 0, y: 3.7, dist: 33, push: 4.0, side: 1.2, below: 1.4 },
+  land: { x: 0, y: 3.7, dist: 37, push: 3.0, side: 1.2, below: 1.4 },
   port: { x: 0, y: 5.6, dist: 82, push: 6, side: 0.6, below: 2.5 },
 };
 /** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
