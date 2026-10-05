@@ -50,7 +50,13 @@ Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the
   4. 147.6 looks like a downward angle (the camera rule).
   5. The crane into the black needs the sputtering `??` above.
 - 2026-10-04 ≈20:40: github.com stopped resolving in DNS. Builders commit locally; the background watcher pushes main when it's back.
+- 2026-10-05 ≈04:00, after the crash: every agent resumed. ld-c (boss, v2) and ld-d (loop, bridge) reported done; reviewed their final frames full size in both aspects and **accepted**.
+- 2026-10-05 ≈04:30, full-film pass (snapshot 5fcd3dc3, 87 frames per aspect, every 3 s plus every seam). ld-e reported done. Fixed the seam at 124.8 myself (af99c832: v2's lyrics() goes 'high' after its end, so V4 rises out above the loop's line). Notes sent:
+  - ld-a: the same seam fix at 68.66 in v1.ts; v1's 9:16 opening wide is a thin strip; lift the 1–5 s opening a little.
+  - ld-b: hook 1's "nobody knows where the ladder ends" (≈43) is murky (needs the rungs fading into cloud with a `??`); hook 2's 9:16 opening (88) is mostly black.
+  - ld-d: "still the dark" (≈142) is nearly black in both aspects.
+  - ld-e: the coda's people read as mannequins; make them lamplit silhouettes, with diffusion.
 
 ## Next step
 
-**Builders running** (ld-a … ld-e, launched ≈19:15 PDT). Director: relay each hero API as it lands (critical path: ld-a's `ld-neon` and `ld-night`, ld-b's `ld-ladder`, ld-d's `ld-signs`, ld-c's `ld-figures`); then reviews in both aspects (round-2 notes in the 14-builder-brief format), the seams pass, release r1 with chunked renders (as Nos. 14–16), phone cuts. If this session ends: relaunch each builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/17-notes/ld-x.md`, your EDIT.md block and `git log -- <your files>` for what is already done."
+**Round-2 notes out (2026-10-05 ≈04:30)**: waiting on ld-a's and ld-b's final reports and on ld-d's and ld-e's one-item fixes; then a quick re-check of those frames, a full-film re-pass, and release r1 (script `out/render-ladder-chunks.sh`, worktree `out/wt17`). Earlier: Director: relay each hero API as it lands (critical path: ld-a's `ld-neon` and `ld-night`, ld-b's `ld-ladder`, ld-d's `ld-signs`, ld-c's `ld-figures`); then reviews in both aspects (round-2 notes in the 14-builder-brief format), the seams pass, release r1 with chunked renders (as Nos. 14–16), phone cuts. If this session ends: relaunch each builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/17-notes/ld-x.md`, your EDIT.md block and `git log -- <your files>` for what is already done."
