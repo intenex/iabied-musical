@@ -1727,7 +1727,7 @@ export class Transformer {
         if (self.pilot <= 0.001) return;
         self.group.updateWorldMatrix(true, false);
         const p = self.pilotAt.clone().add(new THREE.Vector3(0, 0, 0.03)).applyMatrix4(self.group.matrixWorld);
-        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.danger).multiplyScalar(0.35 * self.pilot) });
+        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.danger).multiplyScalar(0.9 * self.pilot) });
       },
     };
     NIGHT.add(this.src);

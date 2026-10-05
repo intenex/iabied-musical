@@ -36,12 +36,14 @@ import { v1Times, beatAfter, checkClimber, type V1Times } from './a-time.ts';
 // ---------------------------------------------------------------- tweakables
 /** the nearest lab's tower (ld-night 'forest' near spot, world) */
 const NEAR = { x: -6, y: 1.5, z: -42 };
+/** PAYOUT numerals above this rung are hidden until they strike (rungs past 4 are our arithmetic: B's ladder) */
+const PAYOUT_GLASS = 4;
 /** how many labs stand across the skyline (besides the near one) */
 const FOREST_N = 64;
 /** forest towers within this distance (m) of the set roof carry rung plates */
 const PLATED = 140;
 /** F1: the skyline from above the parapet (world) */
-const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(-1, 8.5, -17), ptarget: new THREE.Vector3(-7, 10, -140), pfov: 64 };
+const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(-15, 4.6, -27), ptarget: new THREE.Vector3(9, 7.2, -63), pdrift: 1.2, pfov: 60 };
 /** the forest climbers step on beats where hash < STEP_P (an animated sign's loop, each lab on its own phase) */
 const STEP_P = 0.4;
 /** F2: the nearest climber's look: lookL from "see", lookR LOOK_R s later, back to 'stop' at "thing" end */
@@ -100,8 +102,10 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   const lad = ladders[0];
   if (shot === 1) {
     const u = smooth(seg(t, T.every - 0.3, T.see));
-    const pos = (P ? SKY.ppos : SKY.pos).clone().add(new THREE.Vector3(-SKY.drift * u, 0.4 * u, 0));
-    levelShot(cin, pos, (P ? SKY.ptarget : SKY.target).clone().add(new THREE.Vector3(-SKY.drift * u, 0, 0)), { fov: P ? SKY.pfov : SKY.fov, aperture: 0.0 });
+    // 9:16: along the line of the nearest three labs (the near one 14 m off), each with its lit plates, craning up
+    const dr = P ? SKY.pdrift : SKY.drift;
+    const pos = (P ? SKY.ppos : SKY.pos).clone().add(new THREE.Vector3(-dr * u, (P ? 1.2 : 0.4) * u, 0));
+    levelShot(cin, pos, (P ? SKY.ptarget : SKY.target).clone().add(new THREE.Vector3(-dr * u, 0, 0)), { fov: P ? SKY.pfov : SKY.fov, aperture: P ? 0.02 : 0.0, focus: P ? 15 : undefined });
     return;
   }
   if (shot === 2) {
@@ -188,7 +192,7 @@ const section: CinemaSection = {
       if (i === 0) return;
       const c = climbAt(ft, steps[i], { from: from[i], settle: Infinity, rest: 'stop' });
       const lit = Array.from({ length: from[i] + 1 }, () => 0).concat(steps[i]);
-      l.update(ctx.cin, sub.t, { frameT: ft, rungs: lit, payout: from[i], top: from[i], tags: from[i] });
+      l.update(ctx.cin, sub.t, { frameT: ft, rungs: lit, payout: from[i], top: from[i], tags: from[i], payoutGlass: PAYOUT_GLASS });
       f.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: l, rung: c.rung });
     });
     // the nearest lab: the climber on rung 3; PAYOUT 4, its tag and the ×5 come with the step onto rung 4
@@ -196,7 +200,7 @@ const section: CinemaSection = {
     const top = [0, 0, 0, T.pay + 0.12].concat([5, 6, 7, 8, 9, 10].map((k) => T.which + (k - 5) * QSTEP));
     // rungs to the one its hands hold are lit; the rung its raised hand closes on strikes on "Hands"
     const rungs = Array.from({ length: handRung }, (_, k) => (k + 1 === handRung ? T.hands + 0.04 : 0));
-    l0.update(ctx.cin, sub.t, { frameT: ft, rungs, payout: [0, 0, 0, T.pay], top, tags: [0, 0, 0, T.smarter], x5: [0, 0, T.five] });
+    l0.update(ctx.cin, sub.t, { frameT: ft, rungs, payout: [0, 0, 0, T.pay], top, tags: [0, 0, 0, T.smarter], x5: [0, 0, T.five], payoutGlass: PAYOUT_GLASS });
     let pose: PoseName = 'stop';
     let rung = from[0];
     if (ft >= T.see && ft < T.see + LOOK_R) pose = 'lookL';
@@ -229,6 +233,9 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (T && shotAt(t) === 5 ? F5_SHUTTER : 0.5),
 
   lyrics(ctx, t) {
+    // after the cut to the boss, V4's last words leave from the top (the boss's line hangs there), so they rise out
+    // of its way instead of hanging over THE BOSS (the 68.66 seam)
+    if (T && t >= T.end) return { ...CLIMB, place: 'high' };
     const s = T ? shotAt(t) : 1;
     if (s === 5) return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.4 };
     return { ...CLIMB, place: 'high' };

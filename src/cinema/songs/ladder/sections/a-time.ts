@@ -156,6 +156,8 @@ export function v1Times(ctx: SectionCtx) {
     cant: wordT(L.V4, 'cant', 67.98),
     say: wordT(L.V4, 'say', 68.36),
     sayEnd: L.V4?.t1 ?? 68.77,
+    /** v1 leaves the screen here: the boss's first word − 0.12 (video.ts sectionAt's LEAD) */
+    end: (ctx.clock.linesIn('boss')[0]?.t0 ?? 68.78) - 0.12,
   };
 }
 export type V1Times = ReturnType<typeof v1Times>;

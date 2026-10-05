@@ -43,6 +43,8 @@ import { introTimes, checkClimber, type IntroTimes } from './a-time.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** PAYOUT numerals above this rung are hidden until they strike (rungs past 4 are our arithmetic: B's ladder) */
+const PAYOUT_GLASS = 4;
 /** the hero tower (row index) */
 const HERO = 3;
 /** the transformer at tower 3's foot (tower-local: right of the sign, on the dunnage) */
@@ -52,7 +54,7 @@ const PILOT_ON = 0.35;
 /** AI CORP.'s electrodes warm from WARM.t0 to the strike (0..1 ramp) */
 const WARM = { t0: 1.4, peak: 0.85 };
 /** S1: the low push at the tower's foot (tower-local camera positions, lens height) */
-const OPEN = { from: new THREE.Vector3(4.9, 0.72, 5.8), to: new THREE.Vector3(3.7, 0.72, 4.1), lookY: 1.05, fov: 38, pfrom: new THREE.Vector3(2.7, 0.7, 5.6), pto: new THREE.Vector3(2.15, 0.7, 4.0), plook: new THREE.Vector3(1.2, 1.55, 0.95), pfov: 62 };
+const OPEN = { from: new THREE.Vector3(4.9, 0.72, 5.8), to: new THREE.Vector3(3.7, 0.72, 4.1), lookY: 1.05, fov: 38, exposure: 1.55, pfrom: new THREE.Vector3(2.7, 0.7, 5.6), pto: new THREE.Vector3(2.15, 0.7, 4.0), plook: new THREE.Vector3(1.2, 1.55, 0.95), pfov: 62 };
 /** S1 holds this long past the stomp: AI CORP. strikes in front of the low lens before the cut to the wide (s) */
 const OPEN_HOLD = 0.72;
 /** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */
@@ -66,7 +68,7 @@ const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, 
 /** cloud base (world y) per shot */
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
-const GLOW = { s1: 1.6, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
+const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
@@ -222,13 +224,14 @@ const section: CinemaSection = {
     const off = T.blows; // the premise's rungs go dark while the camera is up at the DANGER plate
     ladders.forEach((l, i) => {
       if (i !== HERO) {
-        l.update(ctx.cin, sub.t, { frameT: ft, rungs: 0, payout: 0, top: 0, tags: 0, dollars: 0 });
+        l.update(ctx.cin, sub.t, { frameT: ft, rungs: 0, payout: 0, top: 0, tags: 0, dollars: 0, payoutGlass: PAYOUT_GLASS });
         return;
       }
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
         standby: shot === 5 ? S5_STANDBY : 0,
+        payoutGlass: PAYOUT_GLASS,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
         dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],
@@ -253,7 +256,7 @@ const section: CinemaSection = {
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
     const g = ctx.cin.grade;
-    g.exposure = shot === 1 ? 1.15 : shot === 2 ? WIDE.exposure : 1.0;
+    g.exposure = shot === 1 ? OPEN.exposure : shot === 2 ? WIDE.exposure : 1.0;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;
     g.halation = 0.3;
