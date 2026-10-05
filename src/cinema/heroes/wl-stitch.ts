@@ -1429,6 +1429,8 @@ export class StitchWork {
     for (let k = 0; k < n0; k++) {
       const t = this.T[k];
       if (t.side < 0) continue;
+      // couched gold (and its silk tacks) has no back: its ends are plunged and tied off, never carried
+      if (t.kind === KIND.gilt || t.kind === KIND.silk) continue;
       let l = byItem.get(t.item);
       if (!l) byItem.set(t.item, (l = []));
       l.push(t);
