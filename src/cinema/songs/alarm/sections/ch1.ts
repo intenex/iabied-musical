@@ -9,6 +9,7 @@ import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
 import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
 import { GAUGE_LAB, labSetup, labUpdate } from './b-lab.ts';
+import { contactCheck, boxOf } from '../../../kit/contact.ts';
 
 /**
  * CH1 (41.69 → 71.15; builder B): the crooner's sound short, in his parlour, amber tint. The chorus's device:
@@ -56,9 +57,26 @@ const IRIS_LEAD = 0.55;
 const IRIS_OPEN = 0.25;
 /** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.95;
-/** the knob shot leans in on the dial: how far toward it (0 two-shot … 1 the dial) and when it lands (s after "scene") */
-const KNOB_LEAN = 0.32;
+/**
+ * the knob shot: the camera three-quarter from his left at eye level and a touch above (16:9 / 9:16), where it
+ * aims between his face (0) and the dial (1), how far it eases toward the dial and pushes in as he turns ALARM,
+ * and when that lands (s after "scene"); the lens's aperture (his face in focus, the dial still legible)
+ */
+const KNOB_CAM = new THREE.Vector3(1.02, 1.76, -0.1);
+const KNOB_CAM_P = new THREE.Vector3(1.0, 1.76, 0.75);
+const KNOB_AIM = 0.42;
+const KNOB_AIM_P = 0.36;
+const KNOB_LEAN = 0.1;
+const KNOB_PUSH = 0.12;
 const KNOB_LEAN_LAND = 0.3;
+const KNOB_APERTURE = 0.0025;
+/** the knob shot's own key: high three-quarter on his far side (short lighting, so the face models), and its intensity */
+const KNOB_KEY = new THREE.Vector3(-0.9, 2.95, 0.05);
+const KNOB_KEY_I = 10;
+/** his hand on ALARM: the fingers' and palm's directions (world) and how far in front of the knob's rim the pinch sits (m) */
+const KNOB_FING = new THREE.Vector3(0.9, -0.35, -0.2);
+const KNOB_PALM = new THREE.Vector3(0.1, 0.15, -1);
+const KNOB_PINCH_OUT = 0.028;
 /** the red needle's creep to WORRYING: starts this long before "absurd", lands this long after */
 const CREEP_LEAD = 1.4;
 const CREEP_LAND = 0.35;
@@ -150,15 +168,20 @@ const section: CinemaSection = {
     const shot = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color(0x050404);
     K.P.update(t);
+    knobLight(false);
     K.card.mesh.visible = false;
     // ---- the crooner: arms keyed to words; the megaphone; the reach for ALARM
     const g = K.P.gauge;
     const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - 0.35, T.sceneEnd + REACH_HOLD);
     const grip = g.knobGrip(t);
     const ka = g.knobAngle(t);
-    const fing = V(0.15, -0.25, -1).normalize();
-    const palm = V(Math.cos(ka), Math.sin(-ka), 0.2).normalize().multiplyScalar(-1);
-    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', grip.pos, fing, palm) : undefined;
+    // the pinch sits on the knob's front rim: the fingers lie along the wall (pointing right and down), the palm
+    // toward it, so the curled fingers stay in front of the case (qa-contact: ch1/crooner-hand-vs-barometer)
+    const fing = KNOB_FING.clone().normalize();
+    const palm = KNOB_PALM.clone().normalize();
+    void ka;
+    const pinchAt = grip.pos.clone().addScaledVector(grip.normal, KNOB_PINCH_OUT);
+    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm) : undefined;
     const megaRev = hold(t, T.whisper - 0.45, T.whisper, T.fireEnd + 0.3, T.fireEnd + 0.8);
     const mega = Math.max(MEGA_REST, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, megaRev);
     K.crooner.update(t, {
@@ -172,6 +195,11 @@ const section: CinemaSection = {
       nod: 0.04 + Math.sin(t * Math.PI * 2 * (132.9 / 60)) * 0.015,
       twist: reach * 0.18,
     });
+    // his fingers pinch ALARM's rim: never through the barometer's case
+    if (reach > 0.05)
+      contactCheck('ch1/crooner-hand-vs-barometer', t, () => K.crooner.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [
+        boxOf(g.group, { x: g.size.w * 0.5, y: g.size.h * 0.55, z: g.size.d }, 'barometer case', { x: 0, y: -g.size.h * 0.2, z: g.size.d / 2 }),
+      ]);
     // ---- the quartet behind the rail in the archway
     const pop = K.quartet.popAt(t, [
       [T.no1 - 0.25, T.no1End + 0.1],
@@ -207,16 +235,16 @@ const section: CinemaSection = {
         break;
       }
       case 'knob': {
-        // a two-shot: his blissful face and the barometer at his shoulder, the hand reaching back for ALARM; as he
-        // turns it the camera leans in on the dial, so the black hand landing on TEENY ("scene") reads
+        // his face three-quarter from his left (screen right), at eye level and a touch above, the barometer at his
+        // shoulder and his hand on ALARM; a short key from high on his far side models the face, the back light
+        // rims him; focus on his face, the dial just inside the depth of field so TEENY on "scene" reads
         const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
-        const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
         const head = V(CROONER.x, 1.62, CROONER.z);
-        // (9:16 keeps his face in: the head and the dial side by side need the width, so it leans less)
-        const lean = cin.portrait ? KNOB_LEAN * 0.35 : KNOB_LEAN;
-        const tg = head.clone().lerp(dial, (cin.portrait ? 0.42 : 0.5) + lean * u).add(V(0, -0.06 + 0.04 * u, 0));
-        const p = tg.clone().add(cin.portrait ? V(0.12, 0.02, 2.2 - 0.35 * u) : V(0.2, 0.05, 1.5 - 0.45 * u));
-        cin.shot(p, tg, { fov: cin.portrait ? 48 : 34, aperture: 0.005, focus: p.distanceTo(dial) });
+        const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
+        const tg = head.clone().lerp(dial, (cin.portrait ? KNOB_AIM_P : KNOB_AIM) + KNOB_LEAN * u).add(V(0, -0.05, 0));
+        const p = (cin.portrait ? KNOB_CAM_P : KNOB_CAM).clone().add(V(-0.05 * u, 0, -KNOB_PUSH * u));
+        cin.shot(p, tg, { fov: cin.portrait ? 46 : 32, aperture: KNOB_APERTURE, focus: p.distanceTo(head) });
+        knobLight(true);
         break;
       }
       case 'slides': {
@@ -330,6 +358,24 @@ function setAdd(m: THREE.Mesh, add: boolean) {
     mat.needsUpdate = true;
   }
   m.renderOrder = add ? 3 : 0;
+}
+
+/** the room key's own pose (from the parlour), restored on every shot but the knob */
+let roomKey: { pos: THREE.Vector3; tgt: THREE.Vector3; i: number } | null = null;
+/** the knob shot's light: the key moves to a high three-quarter on his far side and softens */
+function knobLight(on: boolean) {
+  const key = K.P.lights.key;
+  roomKey ??= { pos: key.position.clone(), tgt: key.target.position.clone(), i: key.intensity };
+  if (!on) {
+    key.position.copy(roomKey.pos);
+    key.target.position.copy(roomKey.tgt);
+    key.intensity = roomKey.i;
+  } else {
+    key.position.copy(KNOB_KEY);
+    key.target.position.set(CROONER.x, 1.58, CROONER.z);
+    key.intensity = KNOB_KEY_I;
+  }
+  key.target.updateMatrixWorld();
 }
 
 /** the iris opening on his first word: closed until IRIS_LEAD before it, open IRIS_OPEN after */
