@@ -67,7 +67,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 16 | i-dont-want-to-be-alarmist | `alarm-3d` | **Released r1** 2026-10-04 19:45 (HLS `iabied-films.pages.dev/i-dont-want-to-be-alarmist/r1`, 720p fallbacks, catalog `film`, verified live). The cast's baked meshes (`public/.cache/al-people`, gitignored) must be copied into a release worktree. r2 list (the faces first): `src/cinema/songs/alarm/EDIT.md` › Open for r2 |
 | 17 | ladder-in-the-dark | `ladder-3d` | **Released r1** 2026-10-05 (HLS `ladder-in-the-dark/r1`; verified live; phone cuts sent). r2 items are in its EDIT.md. See `docs/progress/17-ladder-in-the-dark.md` |
 | 18 | shut-it-down | `shut-3d` | **Released r1** 2026-10-05 (HLS `shut-it-down/r1`; verified live; phone cuts sent). r2 items are in its EDIT.md. See `docs/progress/18-shut-it-down.md` |
-| 19 | where-theres-life | `life-3d` | prep done 2026-10-05 (aligned 408/408; storyboard: an embroidery in the Bayeux idiom hanging in a hall at dawn; scaffold; briefs wl-a … wl-e, ports 5251–5255); builders launch after Nos. 17 and 18 ship. See `docs/progress/19-where-theres-life.md` |
+| 19 | where-theres-life | `life-3d` | **Released r1** 2026-10-05 (HLS `where-theres-life/r1`; verified live; phone cuts sent). See `docs/progress/19-where-theres-life.md` |
 | 14 | prompt-critical | `pc-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/prompt-critical/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/pc/EDIT.md` › Open for r2 |
 
 Other open threads:

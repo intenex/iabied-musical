@@ -70,21 +70,16 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 
 - 2026-10-05 ≈13:20: **LIFE-RENDERED** (both aspects 291.57 s). **Full-film director pass** on the finals (`out/review19/{l,p}`, every 3 s, contact sheets `out/review19/sheet_*.jpg`): the sections flow, every seam's lyric hands over cleanly, and the dawn rises across the film. Both aspects hold, apart from mid-whip blur frames, which are by design. **Director sign-off; no re-render needed.**
 
+- 2026-10-05 ≈13:45: **RELEASED r1.**
+  - **Phone cuts:** 27.3 / 20.9 MB (16:9) and 27.3 / 20.7 MB (9:16), all sent to the user.
+  - **HLS r1:** 6 variants × 75 files, plus the 720p fallbacks (50.6 MB each).
+  - **Deploy:** wrangler 39937d4b, every playlist and segment 200. Catalog fec8bfc9. Vercel from a clean worktree at fec8bfc9 (READY, aliased); the live bundle has `where-theres-life/r1`.
+  - **Verified** playing in the browser: the r1 landscape master, advancing.
+  - **This completes all 19 films.**
+
 ## Next step
 
-**Release r1 (as of 2026-10-05 ≈12:40).** 16:9 is at chunk 10 of 15; 9:16 follows. A background chain (local only) then:
-1. extracts full-film review frames every 3 s from both finals into `out/review19/l` and `out/review19/p` (named f001.jpg …: frame k is at (k−1)×3 s);
-2. runs `bash out/pkg-life-land.sh` and `bash out/pkg-life-port.sh` (phone cuts, HLS to `out/films-site/where-theres-life/r1`, 720p fallbacks; logs `out/pkg-life-*.log`, ending PORT-PACKAGED).
-
-**Remaining for the resume session:**
-1. ~~Full-film director pass~~ DONE (sign-off above). Was: look at `out/review19/{l,p}` at full size, especially the seams. Section starts: v1 16.73, v2 44.62, ai 71.67, ch1 86.94, v3 121.54, alone 135.12, ch2 163.04, bridge 190.88, prayer 216.72, final 240.10, outro 280.75. If a seam needs a fix:
-   - commit it;
-   - rebuild `out/dist-rc19` from `out/wt19` (check it out at the fix);
-   - delete only the affected `out/life-chunks-*/chunkNN.mp4`;
-   - rerun `out/render-life-chunks.sh` with the 5185 preview up;
-   - then re-package.
-2. Send the phone cuts (`out/life-3d_final_{1920x1080,1080x1920}_{540p,highlight}.mp4`).
-3. Run `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force), then check the playlists return 200.
-4. Add the catalog entry: No. 19 (`id: 'where-theres-life'`) gets `minutes: 4.9`, `video: 'life-3d'`, and a `film` block (the r1 m3u8s; fallbacks `/films/where-theres-life-720p.mp4` and `-720x1280.mp4`; `score: 'life-3d'`). Commit by path.
-5. Deploy Vercel from a clean worktree at HEAD (as No. 18), check the bundle contains `where-theres-life/r1`, and verify playback at `#/song/where-theres-life/show`.
-6. Write the EDIT.md Release block (as No. 18's), and mark the film released here, in PIPELINE.md and in 13-handoff. **This completes all 19 films.**
+**Done: released r1 2026-10-05.** For r2:
+- reconcile Panel 5's "a sixteenth" with No. 18's "a quarter" against the book;
+- the builders' open items are in their notes in `docs/progress/19-notes/`;
+- write EDIT.md › Release from No. 18's (id `life-3d`, slug `where-theres-life`, 291.57 s / 8747 frames, worktree `out/wt19` with node_modules and public/.cache linked, `out/render-life-chunks.sh` on port 5185, `out/pkg-life-{land,port}.sh`, highlight at 247.0 for 44 s).
