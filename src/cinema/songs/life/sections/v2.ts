@@ -49,7 +49,7 @@ const R_ISLAND: Region = { panel: 'p1', x: 2.6, y: 0.27, w: 0.8, h: 0.3 };
 const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
 /** 9:16 trucks along the 1945 caption (S1) and along THESE MEN WONDER as it's stitched (S2): from, to (panel-local x) */
 const R_1945_P = [0.42, 1.18];
-const R_SHIP_P = [3.42, 4.1];
+const R_SHIP_P = [3.62, 4.08];
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge */
 const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
 /** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
@@ -157,7 +157,7 @@ const section: CinemaSection = {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
       const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
       const reg: Region = { panel: 'p2', x: cx + 0.02, y: cy - 0.01, w: R_WORD_A.w + (R_WORD_B.w - R_WORD_A.w) * u, h: R_WORD_A.h + (R_WORD_B.h - R_WORD_A.h) * u };
-      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5 });
+      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5, portraitW: 1.15 });
       poseNeedle(t);
     }
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });

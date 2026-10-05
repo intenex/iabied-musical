@@ -67,7 +67,8 @@ const R_SEA: Region = { panel: 'p2', x: 1.8, y: 0.26, w: 1.6, h: 0.3 };
 const R_SEA2: Region = { panel: 'p2', x: 1.8, y: 0.265, w: 1.45, h: 0.28 };
 const R_BORDER: Region = { panel: 'p2', x: 4.6, y: 0.06, w: 0.62, h: 0.11 };
 const R_BORDER2: Region = { panel: 'p2', x: 4.8, y: 0.06, w: 0.62, h: 0.11 };
-const R_FIELDS: Region = { panel: 'p2', x: 5.3, y: 0.27, w: 1.45, h: 0.3 };
+/** L5 trucks from the signing to the counting and the gold caption over it */
+const R_SIGN: Region = { panel: 'p2', x: 4.45, y: 0.26, w: 1.45, h: 0.3 };
 const R_FIELDS2: Region = { panel: 'p2', x: 5.3, y: 0.28, w: 1.3, h: 0.28 };
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
@@ -163,7 +164,7 @@ const section: CinemaSection = {
       shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), { ...SHOT, sideK: ANGLE.l1 });
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
-      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), { ...SHOT, aperture: 0.003, sideK: ANGLE.l2 });
+      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
       unpickNeedle(1, 'war.cap.a', t, T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
       unpickNeedle(2, 'war.cap.b', t, T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
@@ -173,9 +174,9 @@ const section: CinemaSection = {
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4, sideK: ANGLE.l4, aperture: 0.003 });
+      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.8 });
     } else if (k === 4) {
-      shootRegion(cin, lerpRegion(R_FIELDS, R_FIELDS2, t, T.where2, T.its), { ...SHOT, sideK: ANGLE.l5 });
+      shootRegion(cin, lerpRegion(R_SIGN, R_FIELDS2, t, T.where2, T.life2 + AFTER_DUR), { ...SHOT, sideK: ANGLE.l5 });
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
       // keep the card above the lyric tape: aim a little below the card's centre
@@ -194,7 +195,7 @@ const section: CinemaSection = {
       METER.p.copy(a.subject).lerp(end.target, u);
       METER.n.set(0, 0, 1);
     } else {
-      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, sideK: ANGLE.l8, aperture: 0.004 });
+      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, sideK: ANGLE.l8, aperture: 0.004, portraitW: 0.75 });
     }
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
   },

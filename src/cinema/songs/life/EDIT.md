@@ -58,7 +58,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 | "breath" 90.62 | ch1 · L2 | close on the caption; the rest of it drawn out; holes and ink left | `CAP_OUT_DUR`, `R_CAP` |
 | "We can un-write" 94.26 | ch1 · L3 | missiles drawn out; HERE THEY UN-WRITE …; the long table, HERE THEY TALK FOR FORTY YEARS; the hotline | `MISSILES_OUT_DUR`, `UNWRITE_DUR`, `TALK_AT/DUR`, `HOTLINE_AT/DUR`, `R_SEA` |
 | "If we lift up our voice" 97.64 | ch1 · L4 | the dead drawn out of the border, the living stitched with hands raised by "voice" | `DEAD_OUT_DUR`, `VOICES_LEAD`, `R_BORDER` |
-| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES, AND THERE WAS NO NUCLEAR WAR in gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `AFTER_DUR`, `R_FIELDS` |
+| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES, AND THERE WAS NO NUCLEAR WAR in gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `AFTER_DUR`, `R_SIGN` → `R_FIELDS2` |
 | "It's not over" 103.84 | ch1 · L6 | the museum label under Panel 2, held | `LABEL_X` |
 | "Rise" 107.96 | ch1 · L7 | the pull back along the hall; the dawn's second step | `RISE_FROM`, `RISE_TO` |
 | "And win" 114.18 | ch1 · L8 | macro: city B whole, the holes and ink of the flames that never burned, in the sun's first raking light | `R_HOLES` (set from the fire's bounds) |
