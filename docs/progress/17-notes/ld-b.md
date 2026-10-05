@@ -16,11 +16,16 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-b.
 - Shared-file notes sent: A fixed the cloud's light under NIGHT.gain, moved the DANGER plate above the plates
   (y 12) and cleared props from towers 3–4's plate zone.
 
-## Next
-1. qa-contact (hooks' climbs, both aspects) and qa-fit again after the tag resize; final full-size review frames
-   in both aspects; rubric scores in the report to the director.
-2. Remove hook1's look-dev flag (`?bworld=1`) before sign-off.
-3. Anything ld-d / ld-e still need from the world ladder (they build on `{ world: true, width: 7.5 }`).
+## Status (2026-10-05)
+Hook 1 and hook 2 are ready for the director's review (both aspects). QA: qa-fit OK both hooks both aspects;
+qa-contact OK (hook1/climber, hook2/climber: 0 interpenetrations, min clearance 35 mm; 16:9 and 9:16).
+Director's notes done: hook 1 S4 (TOP RUNG? ?? sputtering up the dark rungs into the cloud, exposure lifted);
+hook 2's 9:16 opening closer. Look-dev flag removed. payoutGlass (A asked), darkShot both aspects (D asked).
+Review frames: out/review-ld-b/ (hook1-16x9, hook2-16x9, hook1-9x16, hook2-9x16, into, p6, p8).
+
+## Next (if more rounds)
+- Kit: the close-up halo of a dim `??` renders blocky (reported to ld-a).
+- hook 2 R6 darkrow is wide and static; R8 tops is mostly steel and cloud.
 
 ## Commands
 - frames: `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3 --out <scratch>/ld-b/rN` (+ `--w 1080 --h 1920`)
