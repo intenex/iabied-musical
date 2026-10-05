@@ -60,9 +60,9 @@ const US_CUT = 0.32;
 const US_AT = 0.3;
 /** C4: the row of D's people (south stand, band 1: sec 45 row 8, the four seats at the aisle end) and the camera
  *  standing in the aisle beside them, a little behind (m: out into the aisle, back, up from their eyes) */
-const ROW = { sec: 45, row: 8, seats: [1, 2, 3, 4], cam: { out: 1.0, back: 0.75, up: 0.32 }, fov: 46, pfov: 62, toNorth: 0.62 };
+const ROW = { sec: 45, row: 8, seats: [1, 2, 3, 4], cam: { out: 1.0, back: 0.75, up: 0.32 }, fov: 46, pfov: 62, toNorth: 0.62, ptoNorth: 0.8 };
 /** C5: the crane over the north end of the field (world) and its lens */
-const CRANE = { pos: new THREE.Vector3(-7, 30, -72), ppos: new THREE.Vector3(-4, 29, -66), fov: 15.5, pfov: 27, push: 3, aimY: 3.0, paimY: 5.0 };
+const CRANE = { pos: new THREE.Vector3(-7, 30, -72), ppos: new THREE.Vector3(-4, 29, -66), fov: 15.5, pfov: 36, push: 3, aimY: 3.0, paimY: 3.5 };
 /** C5: NO MIRACLE NEEDED tips in this long after "It" (s); NOT EASY lands this long before "miracle" (s) */
 const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
@@ -156,7 +156,8 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const north = bowlPoint(0, 0.42, 0.8);
       const dRow = far.clone().sub(p).normalize();
       const dNorth = north.clone().sub(p).normalize();
-      const tg = p.clone().add(dRow.multiplyScalar(1 - ROW.toNorth).add(dNorth.multiplyScalar(ROW.toNorth)).normalize().multiplyScalar(10));
+      const k = P ? ROW.ptoNorth : ROW.toNorth;
+      const tg = p.clone().add(dRow.multiplyScalar(1 - k).add(dNorth.multiplyScalar(k)).normalize().multiplyScalar(10));
       return { p, tg, fov: P ? ROW.pfov : ROW.fov, ap: 0.004, focus: p.distanceTo(seatFrame(rowSeats[1]).eye), near: 0.05 };
     }
     case 'board': {

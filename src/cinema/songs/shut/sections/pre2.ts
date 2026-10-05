@@ -49,7 +49,7 @@ const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, cutIn: 15, pcutIn: 32 };
 /** Q4: US lands this long after "who?" (s) */
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
-const BOARDUP = { pos: new THREE.Vector3(7, 1.7, -88), aimY: 5.5, paimY: 6.5, fov: 20, pfov: 34, push: 4 };
+const BOARDUP = { pos: new THREE.Vector3(7, 1.7, -88), aimY: 5.5, paimY: 6.5, fov: 20, pfov: 44, push: 4 };
 const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
 /** Q6/Q8: the Earth (the Americas), read from high in the west stand's upper tier (u, v, lift) */
