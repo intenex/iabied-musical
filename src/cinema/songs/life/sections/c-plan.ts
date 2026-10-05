@@ -177,27 +177,52 @@ export function planBounds(plan: StitchPlan, prefix = '') {
  * another in array order (by path length) between its t0 and t1. Items no prefix matches are done.
  */
 export function progress(plan: StitchPlan, sched: Sched, t: number): Float32Array {
-  const out = new Float32Array(plan.items.length).fill(1);
-  const owner = plan.items.map((it) => {
-    let k = -1;
-    sched.forEach(([p], j) => {
-      if ((it.id ?? '').startsWith(p)) k = j;
-    });
-    return k;
+  const w = windows(plan, sched);
+  const out = new Float32Array(plan.items.length);
+  for (let i = 0; i < out.length; i++) {
+    const a = w[i * 2], b = w[i * 2 + 1];
+    out[i] = a === -Infinity ? 1 : b <= a ? (t >= a ? 1 : 0) : clamp01((t - a) / (b - a));
+  }
+  return out;
+}
+
+/** each item's [t0, t1] under a schedule (−∞ = done from the start), cached per plan and schedule */
+const winCache = new WeakMap<StitchPlan, WeakMap<Sched, Float64Array>>();
+export function windows(plan: StitchPlan, sched: Sched): Float64Array {
+  let m = winCache.get(plan);
+  if (!m) winCache.set(plan, (m = new WeakMap()));
+  const hit = m.get(sched);
+  if (hit) return hit;
+  const n = plan.items.length;
+  const out = new Float64Array(n * 2).fill(-Infinity);
+  // the last matching prefix wins; prefixes indexed by their first dotted segments for speed
+  const owner = new Int32Array(n).fill(-1);
+  const byHead = new Map<string, number[]>();
+  const head = (id: string) => id.split('.').slice(0, 2).join('.');
+  sched.forEach(([p], j) => {
+    const k = head(p);
+    (byHead.get(k) ?? byHead.set(k, []).get(k)!).push(j);
   });
-  sched.forEach(([, t0, t1], j) => {
-    const idx = owner.flatMap((o, i) => (o === j ? [i] : []));
-    if (!idx.length) return;
-    const w = idx.map((i) => weight(plan.items[i]));
-    const tot = w.reduce((a, b) => a + b, 0) || 1;
+  plan.items.forEach((it, i) => {
+    const id = it.id ?? '';
+    const cand = byHead.get(head(id));
+    if (!cand) return;
+    for (const j of cand) if (id.startsWith(sched[j][0]) && j > owner[i]) owner[i] = j;
+  });
+  const groups = new Map<number, number[]>();
+  owner.forEach((j, i) => j >= 0 && (groups.get(j) ?? groups.set(j, []).get(j)!).push(i));
+  for (const [j, idx] of groups) {
+    const [, t0, t1] = sched[j];
+    const wts = idx.map((i) => weight(plan.items[i]));
+    const tot = wts.reduce((a, b) => a + b, 0) || 1;
     let acc = 0;
-    idx.forEach((i, n) => {
-      const a = lerp(t0, t1, acc / tot);
-      acc += w[n];
-      const b = lerp(t0, t1, acc / tot);
-      out[i] = b <= a ? (t >= a ? 1 : 0) : clamp01((t - a) / (b - a));
+    idx.forEach((i, q) => {
+      out[i * 2] = lerp(t0, t1, acc / tot);
+      acc += wts[q];
+      out[i * 2 + 1] = lerp(t0, t1, acc / tot);
     });
-  });
+  }
+  m.set(sched, out);
   return out;
 }
 
@@ -235,7 +260,7 @@ export function textStrokes(it: Extract<Stitch, { kind: 'text' }>): { strokes: P
  * the plan's (0, h) at the canvas's top-left. Only for blocking shots before A's kit lands: none of the medium's
  * relief or fibre. `back` mirrors it (the back of the cloth) and draws `backThreads` over it.
  */
-export function drawStandIn(c: CanvasRenderingContext2D, plan: StitchPlan, sched: Sched, t: number, ppm: number, w: number, h: number, mirror = false, backThreads: Stitch[] = [], backFace = false) {
+export function drawStandIn(c: CanvasRenderingContext2D, plan: StitchPlan, sched: Sched, t: number, ppm: number, w: number, h: number, mirror = false, backThreads: Stitch[] = [], backFace = false, alpha = 1) {
   const back = backFace;
   const X = (x: number) => (mirror ? w - x : x) * ppm;
   const Y = (y: number) => (h - y) * ppm;
@@ -250,7 +275,7 @@ export function drawStandIn(c: CanvasRenderingContext2D, plan: StitchPlan, sched
   plan.items.forEach((it, i) => {
     const k = prog[i];
     if (k <= 0) return;
-    c.globalAlpha = back ? 0.5 : 1;
+    c.globalAlpha = (back ? 0.5 : 1) * alpha;
     c.strokeStyle = it.color;
     c.fillStyle = it.color;
     switch (it.kind) {

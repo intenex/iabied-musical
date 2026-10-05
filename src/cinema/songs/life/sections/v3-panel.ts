@@ -23,7 +23,7 @@ import { h1, lerp, merge, wave, type P2, type Sched, type Stitch, type StitchPla
  */
 
 /** the panel's length (m): wl-hall's panel map gives the real stretch; the content sits inside it */
-export const P3_LEN = 5.0;
+export const P3_LEN = 4.5;
 
 /** layout constants (panel-local m) */
 export const P3 = {
@@ -52,7 +52,7 @@ export const P3 = {
   cap1: { x: 0.78, w: 1.36 },
   cap2: { x: 2.2, w: 1.7 },
   /** the surfaced sub and the ship at the east end */
-  after: { x: 4.05 },
+  after: { x: 3.95 },
   /** points of interest (cameras; panel-local m) */
   poi: {
     ship: [0.45, 0.36] as P2,
@@ -173,10 +173,10 @@ export function panel3(): StitchPlan {
   const N = P3.nobody;
   items.push({ kind: 'text', color: WL.walnut, id: 'p3.nobody', text: SHARED.panels.b59.after, box: { x: N.x, y: N.y, w: N.w, h: N.h }, style: 'stem', align: 'left' });
   const A = P3.after.x;
-  add(squashAbove(place(destroyer({ len: 0.5, id: 'p3.after.ship' }), { at: [A + 0.55, S] }), 'p3.after.ship.mast', S + 0.07, P3.capY1 - 0.004));
-  const sub2 = place(submarine({ len: 0.55, h: 0.06, id: 'p3.after.sub', cutaway: false }), { at: [A, S - 0.04] });
-  add(squashAbove(sub2, 'p3.after.sub.scope', S + 0.03, S + 0.06));
-  add(place(figure({ role: 'sailor', pose: 'wonder', id: 'p3.after.sailor', height: 0.05, facing: 1, detail: 'simple' }), { at: [A + 0.02, S + 0.052] }));
+  add(squashAbove(place(destroyer({ len: 0.36, id: 'p3.after.ship' }), { at: [A + 0.33, S] }), 'p3.after.ship.mast', S + 0.06, P3.capY1 - 0.004));
+  const sub2 = place(submarine({ len: 0.42, h: 0.05, id: 'p3.after.sub', cutaway: false }), { at: [A, S - 0.032] });
+  add(squashAbove(sub2, 'p3.after.sub.scope', S + 0.02, S + 0.05));
+  add(place(figure({ role: 'sailor', pose: 'wonder', id: 'p3.after.sailor', height: 0.05, facing: 1, detail: 'simple' }), { at: [A + 0.01, S + 0.04] }));
   return merge({ items });
 }
 

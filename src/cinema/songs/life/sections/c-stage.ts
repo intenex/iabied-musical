@@ -24,11 +24,11 @@ export interface PanelFrame {
   len: number;
 }
 
-/** STAND-IN panel map (wl-hall's panelFrame replaces it): panel 3's start is a guess inside R1 */
+/** STAND-IN panel map (wl-hall's RUNS and PANELS, 2026-10-05; wl-hall's panelFrame replaces it) */
 export const STAND_PANELS: Record<PanelId, { origin: [number, number, number]; right: [number, number, number]; normal: [number, number, number]; len: number }> = {
-  p3: { origin: [15.9, 1.3, 0.06], right: [1, 0, 0], normal: [0, 0, 1], len: 5.0 },
+  p3: { origin: [16.5, 1.3, 0.07], right: [1, 0, 0], normal: [0, 0, 1], len: 4.5 },
   p5: { origin: [29.0, 1.3, 0.5], right: [0, 0, 1], normal: [-1, 0, 0], len: 5.0 },
-  p6: { origin: [31.0, 1.3, 0.06], right: [1, 0, 0], normal: [0, 0, 1], len: 5.5 },
+  p6: { origin: [31.0, 1.3, 0.07], right: [1, 0, 0], normal: [0, 0, 1], len: 5.5 },
 };
 
 export function panelFrame(id: PanelId): PanelFrame {
@@ -80,6 +80,8 @@ export class StandInStage {
   readonly fill: THREE.HemisphereLight;
   private cloths = new Map<PanelId, { cv: HTMLCanvasElement; tex: THREE.CanvasTexture; plan: StitchPlan; sched: Sched; len: number; mesh: THREE.Mesh; back: boolean; backThreads: Stitch[]; lastT: number; backCv?: HTMLCanvasElement; backTex?: THREE.CanvasTexture }>();
   static PPM = 900;
+  /** STAND-IN backlit amount 0..1: the back's travelling threads show through the front as soft shadow */
+  backlit = 0;
   static PAD = 0.0;
 
   constructor(cin: Cinema) {
@@ -189,8 +191,9 @@ export class StandInStage {
   /** redraw the stand-in cloths at time t (call from prepare) */
   draw(t: number) {
     for (const [, c] of this.cloths) {
-      if (Math.abs(c.lastT - t) < 1e-4) continue;
-      c.lastT = t;
+      const key = t + this.backlit * 1000;
+      if (Math.abs(c.lastT - key) < 1e-4) continue;
+      c.lastT = key;
       const g = c.cv.getContext('2d')!;
       g.fillStyle = WL.linen;
       g.fillRect(0, 0, c.cv.width, c.cv.height);
@@ -202,6 +205,13 @@ export class StandInStage {
       g.fillRect(0, 0.08 * ppm, c.cv.width, 0.004 * ppm);
       g.globalAlpha = 1;
       drawStandIn(g, c.plan, c.sched, t, ppm, c.len, REG.h);
+      if (this.backlit > 0.01 && c.backThreads.length) {
+        // the sun through the linen: the back's threads as soft shadows on the front
+        g.save();
+        g.filter = `blur(${Math.round(ppm * 0.0015)}px)`;
+        drawStandIn(g, { items: c.backThreads.map((it) => ({ ...it, color: '#3a2a1c' })) }, c.sched, t, ppm, c.len, REG.h, false, [], false, 0.6 * this.backlit);
+        g.restore();
+      }
       c.tex.needsUpdate = true;
       if (c.backCv && c.backTex) {
         const b = c.backCv.getContext('2d')!;
@@ -230,4 +240,38 @@ export class StandInStage {
     this.sun.position.copy(at).addScaledVector(dir, 10);
     this.sun.target.position.copy(at);
   }
+}
+
+/**
+ * A museum lectern (builder C's prop): an oak post on a foot, a sloped top that holds a label tilted up toward the
+ * visitor. `at` is the floor point under its centre, `yaw` the direction its reader stands (0 = +z, −π/2 = −x).
+ * Returns the group and where to put the label (its centre on the sloped top, and the label's yaw and pitch).
+ */
+export function lectern(cin: Cinema, at: THREE.Vector3, yaw: number, o: { top?: number; tilt?: number; w?: number; d?: number } = {}) {
+  const top = o.top ?? 1.02;
+  const tilt = o.tilt ?? 0.62;
+  const w = o.w ?? 0.4;
+  const d = o.d ?? 0.3;
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: WL.oak, roughness: 0.55 });
+  m.envMap = cin.envMap;
+  m.envMapIntensity = 0.08;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.3), m);
+  foot.position.y = 0.02;
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, top - 0.06, 0.07), m);
+  post.position.y = (top - 0.06) / 2 + 0.04;
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, d), m);
+  slab.position.set(0, top, 0);
+  slab.rotation.x = tilt; // the near edge (toward +z, the reader) lower
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, 0.012), m);
+  lip.position.set(0, top - Math.sin(tilt) * d * 0.5 + 0.005, Math.cos(tilt) * d * 0.5);
+  lip.rotation.x = tilt;
+  for (const p of [foot, post, slab, lip]) p.castShadow = p.receiveShadow = true;
+  g.add(foot, post, slab, lip);
+  g.position.copy(at);
+  g.rotation.y = yaw;
+  g.updateMatrixWorld(true);
+  // the label lies on the slab's top face
+  const labelPos = new THREE.Vector3(0, top + 0.0125 * Math.cos(tilt), 0.0125 * Math.sin(tilt)).applyMatrix4(g.matrixWorld);
+  return { group: g, labelPos, labelYaw: yaw, labelPitch: -(Math.PI / 2 - tilt) };
 }
