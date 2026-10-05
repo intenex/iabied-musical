@@ -42,6 +42,20 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 - wl-b (v2 + ch1) is on round 2: the payoff caption AND THERE WAS NO NUCLEAR WAR was cut at the frame edge (102.9), and 99.6 was nearly empty.
 - wl-a (intro + v1), wl-c (v3 + alone + ch2) and wl-e (ai + final + outro) are building; not reviewed yet.
 
+- 2026-10-05 ≈12:05:
+  - **Accepted:**
+    - **wl-a** (intro + v1). The chronicle, the airliner parting, EASY CALL: SHE'LL DIE, SHE LIVED in gold, the limp flipbook, and the dog and lion.
+    - **wl-b** (v2 + ch1) after round 2, with 9:16 showing one beat per frame (d671bfb6, 529f04e9).
+    - **wl-d** (bridge + prayer), with the sampler rehung on the pilaster (943e8638).
+  - **Kit:** the gilt colour-space fix (55b4c925) makes the gold saturated in sun.
+  - **Still open:**
+    - **wl-c:** round 2. The gold reveal THEY WERE NOT ALONE at ≈160 has to read, and ch2 ends too wide (190.5).
+    - **wl-e:** round 2. Glare washes out the final's sun shots (262–275), the whispered "And win." at 281–283 is too far, and the 9:16 IF shots crop the thesis.
+  - **Next, once C and E report:**
+    - the full-film pass in both aspects, then the seams;
+    - release r1 (291.6 s; adapt `out/render-shut-chunks.sh` → `render-life-chunks.sh`, id `life-3d`, slug `where-theres-life`, TOTAL = 8748);
+    - the phone highlight from ≈262 (the final into the IF).
+
 ## Next step
 
 **Builders running** (launched 2026-10-05 ≈09:20 PDT, as background agents named wl-a … wl-e, alongside No. 18's builders). The user said to finish No. 19 straight through, even past the weekly usage limit. The needlework lyric grounds are in the kit (30d10550, 8b56698a) and look.ts uses them.
