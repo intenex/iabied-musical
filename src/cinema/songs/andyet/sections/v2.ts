@@ -475,6 +475,8 @@ function handState(T: Times, t: number) {
     ghosts: smooth(seg(t, w.zillion - 0.1, w.zillion + 0.22)),
     wild: smooth(seg(t, w.zillion - 0.12, w.zillion + 0.12)),
     merge: easeInOutCubic(seg(t, w.right - MERGE_LEAD, w.right + 0.04)),
+    /** the shot's word times: v2-hand keys its own turn (anticipation, overshoot, settle), grip and arm on them */
+    keys: { nerve: w.nerve, hand: w.hand, zillion: w.zillion, right: w.right, one: w.one, understand: w.understand, cut: T.cut.power },
   };
 }
 function poseHand(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {

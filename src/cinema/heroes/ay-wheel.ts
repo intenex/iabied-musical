@@ -429,6 +429,24 @@ function spokeSDF(x: number, y: number, z: number) {
   return d;
 }
 
+/**
+ * signed distance to the whole spinning part (rim, spokes, hub), spin frame:
+ * the obstacle a gripping hand must not pass through
+ */
+export function wheelSDF(x: number, y: number, z: number) {
+  let d = rimSDF(x, y, z);
+  // spokes only matter inside the rim's inner edge and near the dish
+  const r = Math.hypot(x, y);
+  if (r > WHEEL.R + 0.004 || z > 0.03 || z < -WHEEL.DISH - 0.03) return d;
+  for (const a of WHEEL.SPOKES) {
+    const c = Math.cos(-a), s = Math.sin(-a);
+    const lx = c * x - s * y, ly = s * x + c * y;
+    if (lx < 0) continue;
+    d = Math.min(d, spokeSDF(lx, ly, z));
+  }
+  return Math.min(d, hubSDF(x, y, z));
+}
+
 function spokeGeometry() {
   const W = WHEEL;
   return meshSDFBand(spokeSDF, { x: W.HUB_R - 0.006, y: -0.026, z: -W.DISH - 0.012 }, { x: W.R + 0.002, y: 0.026, z: 0.012 }, SPOKE_CELL);

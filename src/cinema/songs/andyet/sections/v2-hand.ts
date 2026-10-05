@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { meshSDF, smin, cone, roundBox, ellipsoid, clamp } from './v2-sdf.ts';
+import { buildWheel, WHEEL, wheelSDF, lathe } from '../../../heroes/ay-wheel.ts';
+import { NBONES, boneFrames, clonePose, restPose, handField, solveGrip, buildHandGeometry, skinMaterial, ANATOMY, type V3 } from '../../../heroes/ay-hand.ts';
 import { KEY_DIR } from './v2-world.ts';
-import { buildWheel, WHEEL } from '../../../heroes/ay-wheel.ts';
+import { move, follow, springKick, minJerk, clamp01, CLOSE_ORDER } from '../../../kit/motion.ts';
 
 /**
  * Shot 8 of verse 2: THE NERVE FAN ("find the nerve for your hand / Zillion
@@ -11,180 +12,113 @@ import { buildWheel, WHEEL } from '../../../heroes/ay-wheel.ts';
  * brain… [is] selecting one-in-a-zillion patterns of nerve impulses that
  * contract your muscles in the right way to turn the steering wheel."
  *
- * One sculpted hand (an SDF polygonised at setup, skinned to 16 bones) grips a
- * steering wheel; its nerves light from the wrist to the fingertips. Then
- * hundreds of ghost copies of it, red-ink sketches, twitch wildly (each finger
- * on its own noise); on "right" they all collapse onto the one hand, which
- * turns the wheel smoothly. Bone matrices for every copy go to the GPU in a
- * float texture each sub-frame (pure function of time: noise seeded per copy).
+ * The driver's right hand (heroes/ay-hand.ts: an anatomical SDF hand, meshed
+ * once in a grip solved against the real rim, so the fingers wrap it with no
+ * interpenetration; skinned to 17 bones; real skin) holds a leather-and-brass
+ * steering wheel (heroes/ay-wheel.ts) in a pale oxford shirt cuff. Its nerves
+ * light from the forearm to the fingertips. Then sixteen ghost copies of it,
+ * red-ink sketches, twitch wildly (each joint on its own noise) all round the
+ * rim; on "right" they slide round and collapse onto the one hand, which
+ * squeezes and turns the wheel: a small wind-up, the turn, an overshoot and a
+ * settle, the forearm following on a spring. Everything is a pure function of
+ * time (kit/motion.ts).
+ *
+ * v2.ts owns the shot's timing, camera, HUD and lyrics (poseHand, handState,
+ * hudDraw); this file owns the hand, the wheel and their motion. The edit map
+ * is ../EDIT.md (Verse 2, shot 8).
  */
 
-const NB = 16;
-type V3 = [number, number, number];
-interface Finger { mcp: V3; len: V3; r: [number, number, number, number]; yaw: number; pitch: number }
-const FINGERS: Finger[] = [
-  { mcp: [0.42, 0.012, -0.112], len: [0.2, 0.12, 0.088], r: [0.044, 0.039, 0.034, 0.028], yaw: 0.07, pitch: 0 },
-  { mcp: [0.44, 0.014, -0.037], len: [0.225, 0.138, 0.098], r: [0.046, 0.04, 0.035, 0.029], yaw: 0.0, pitch: 0 },
-  { mcp: [0.425, 0.01, 0.04], len: [0.21, 0.128, 0.094], r: [0.044, 0.038, 0.033, 0.027], yaw: -0.05, pitch: 0 },
-  { mcp: [0.385, 0.002, 0.112], len: [0.16, 0.1, 0.084], r: [0.038, 0.033, 0.029, 0.024], yaw: -0.13, pitch: 0 },
-  // thumb: from the base of the palm, toward the index side and down
-  { mcp: [0.07, -0.035, -0.105], len: [0.17, 0.12, 0.095], r: [0.058, 0.046, 0.039, 0.031], yaw: 0.42, pitch: -0.55 },
-];
+// ---------------------------------------------------------------- tuning: the grip
+/**
+ * The grip (look-dev: `?v2grip=theta,roll,oblique,elbowX,elbowY,elbowZ` overrides these for a test render).
+ *   theta    where the hand grips the rim (rad from 3 o'clock, counter-clockwise): just above the right spoke (0.377)
+ *   roll     the back of the hand turns toward the driver by this much (rad; 0 = it faces straight out from the wheel)
+ *   oblique  the rim crosses the palm diagonally (rad): from the index knuckle to the heel of the hand
+ *   elbow    where the forearm goes (m from the wheel centre, the table's axes: x right, y up, z toward the driver).
+ *            Low and out to the right, so the sleeve leaves the frame bottom right; with roll and oblique it sets
+ *            the wrist's bend (now about 11° back and 20° toward the little finger, a relaxed power grip)
+ */
+const GRIP_TUNE = { theta: 0.6, roll: 0.3, oblique: 0.68, elbow: new THREE.Vector3(0.45, -0.12, 0.42) };
+/** the hand's size (1 = a man's hand, 19 cm wrist crease to fingertip) */
+const HAND_SCALE = 1.04;
+/** the palm presses into the leather (m) */
+const PALM_PRESS = 0.0015;
+/** the palm-surface point (hand frame, m) that sits on the rim */
+const PALM_POINT: V3 = [0.062, -0.0165, 0.004];
+/** how far the curling pads press into the rim when the grip is solved (m): the flesh flattens by this much */
+const GRIP_PRESS = 0.0012;
+/** the thumb before it closes on the rim's front face: metacarpal flex, swing, roll */
+const THUMB_OPEN = { flex0: -0.2, swing: 0, roll: -0.8 };
+/** the hand's mesh cell (m): smaller is finer, slower setup */
+const HAND_CELL = 0.0008;
+/** skin colour (sRGB) and the environment's share of its light */
+const SKIN = 0xd6a184;
+const SKIN_ENV = 0.35;
 
-/** rest-pose joint chain for each finger: 4 points along its rest direction */
-function restChain(f: Finger) {
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, f.yaw, f.pitch, 'YZX'));
-  const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-  const pts = [new THREE.Vector3(...f.mcp)];
-  for (let k = 0; k < 3; k++) pts.push(pts[k].clone().addScaledVector(dir, f.len[k]));
-  return { pts, q };
-}
-const CHAINS = FINGERS.map(restChain);
+// ---------------------------------------------------------------- tuning: the motion (keyed to v2.ts's word times)
+/** the wheel's turn (rad, negative = clockwise to the driver) */
+const TURN = -0.55;
+/** the turn runs from "right" + TURN_FROM to "understand" + TURN_TO (s) */
+const TURN_FROM = 0.02;
+const TURN_TO = 0.1;
+/** the wind-up before the turn (fraction of the turn, and its length in s) */
+const TURN_ANTIC = 0.05;
+const TURN_ANTIC_DUR = 0.24;
+/** the overshoot past the end (fraction of the turn) and the settle back (s) */
+const TURN_OVER = 0.05;
+const TURN_SETTLE = 0.3;
+/** the driver's small corrections before the turn (rad) */
+const IDLE_TURN = 0.006;
+/** the fingers' breathing on the rim (rad, opening only: never into the leather) */
+const IDLE_FLEX = 0.02;
+/** on "hand" the nerve reaches the fingers and each lifts a little, then re-grips, index first (rad, s apart) */
+const NERVE_LIFT = 0.07;
+const NERVE_STEP = 0.05;
+/** while the wrong patterns twitch, the real fingers loosen this much (rad) … */
+const LOOSEN = 0.08;
+/** … and close again, one after another, ending this long before "right" (s), over SQUEEZE_DUR */
+const SQUEEZE_LEAD = 0.06;
+const SQUEEZE_DUR = 0.3;
+/** the elbow follows this fraction of the wheel's turn, lagging on a spring (the forearm's follow-through) */
+const ELBOW_FOLLOW = 0.6;
+const ARM_SPRING = { freq: 2.0, zeta: 0.55 };
 
-/** the hand's SDF (rest pose, palm down, fingers along +x, wrist at the origin) */
-function handSDF(x: number, y: number, z: number) {
-  let d = roundBox(x, y, z, 0.215, -0.002, 0.0, 0.21, 0.046 - 0.012 * clamp(x / 0.4, 0, 1), 0.152, 0.04);
-  d = smin(d, ellipsoid(x, y, z, 0.13, -0.03, -0.095, 0.13, 0.052, 0.075), 0.05);
-  d = smin(d, cone(x, y, z, -0.52, 0, 0, -0.02, 0, 0, 0.098, 0.074), 0.07);
-  for (let f = 0; f < 5; f++) {
-    const { pts } = CHAINS[f];
-    const r = FINGERS[f].r;
-    let fd = 1e9;
-    for (let k = 0; k < 3; k++) fd = smin(fd, cone(x, y, z, pts[k].x, pts[k].y, pts[k].z, pts[k + 1].x, pts[k + 1].y, pts[k + 1].z, r[k], r[k + 1]), 0.012);
-    d = smin(d, fd, f === 4 ? 0.05 : 0.028);
-  }
-  return d;
-}
+// ---------------------------------------------------------------- tuning: the shirt cuff and sleeve (light: the lyric ink passes over it)
+const SHIRT_SRGB = 0xe4ebf2;
+/** the cuff along the forearm (m from the wrist joint), its half-size (dorsal, lateral) and cloth thickness */
+const CUFF_X0 = 0.052;
+const CUFF_X1 = 0.112;
+const CUFF_R: [number, number] = [0.0315, 0.0405];
+const CUFF_W = 0.0024;
+/** the sleeve runs from the cuff this far toward the elbow (off frame), flaring to SLEEVE_R */
+const SLEEVE_LEN = 0.34;
+const SLEEVE_R: [number, number] = [0.046, 0.054];
 
-/** distance from p to segment ab, and the parameter along it */
-function segParam(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) {
-  const ab = b.clone().sub(a);
-  const t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1);
-  return { d: p.distanceTo(a.clone().addScaledVector(ab, t)), t };
-}
+// ---------------------------------------------------------------- tuning: the ghosts
+const NG = 16;
 
-/** bone index for finger f, segment k (0..2): 1 + f*3 + k; bone 0 is the palm and forearm */
-const BI = (f: number, k: number) => 1 + f * 3 + k;
-
-function buildHandGeometry(res = 150) {
-  const g = meshSDF(handSDF, { x: -0.56, y: -0.14, z: -0.42 }, { x: 0.96, y: 0.12, z: 0.22 }, res);
-  const pos = g.getAttribute('position') as THREE.BufferAttribute;
-  const n = pos.count;
-  const bone = new Float32Array(n * 2);
-  const wt = new Float32Array(n);
-  const p = new THREE.Vector3();
-  for (let i = 0; i < n; i++) {
-    p.fromBufferAttribute(pos, i);
-    let best = 0, bestD = roundBox(p.x, p.y, p.z, 0.215, -0.002, 0.0, 0.21, 0.046, 0.152, 0.04) + 0.012;
-    bestD = Math.min(bestD, cone(p.x, p.y, p.z, -0.52, 0, 0, -0.02, 0, 0, 0.098, 0.074));
-    if (p.x < 0.3) bestD = Math.min(bestD, ellipsoid(p.x, p.y, p.z, 0.13, -0.03, -0.095, 0.13, 0.052, 0.075) + 0.01);
-    let bestT = 0;
-    for (let f = 0; f < 5; f++) {
-      const { pts } = CHAINS[f];
-      for (let k = 0; k < 3; k++) {
-        const sp = segParam(p, pts[k], pts[k + 1]);
-        const d = sp.d - FINGERS[f].r[k] * (1 - sp.t) - FINGERS[f].r[k + 1] * sp.t;
-        if (d < bestD) {
-          bestD = d;
-          best = BI(f, k);
-          bestT = sp.t;
-        }
-      }
-    }
-    let other = best, w = 0;
-    if (best > 0) {
-      const f = Math.floor((best - 1) / 3), k = (best - 1) % 3;
-      if (bestT < 0.3) {
-        other = k === 0 ? 0 : best - 1;
-        w = 0.5 * (1 - bestT / 0.3);
-      } else if (bestT > 0.7 && k < 2) {
-        other = best + 1;
-        w = 0.5 * ((bestT - 0.7) / 0.3);
-      }
-      void f;
-    } else {
-      // palm vertices near a knuckle bend a little with that finger
-      for (let f = 0; f < 5; f++) {
-        const d = p.distanceTo(CHAINS[f].pts[0]);
-        const R = f === 4 ? 0.09 : 0.07;
-        if (d < R) {
-          const ww = 0.5 * (1 - d / R);
-          if (ww > w) {
-            w = ww;
-            other = BI(f, 0);
-          }
-        }
-      }
-    }
-    bone[i * 2] = best;
-    bone[i * 2 + 1] = other;
-    wt[i] = w;
-  }
-  g.setAttribute('aBone', new THREE.BufferAttribute(bone, 2));
-  g.setAttribute('aW', new THREE.BufferAttribute(wt, 1));
-  return g;
-}
-
-/** a hand pose: per finger [flex0, flex1, flex2] and a spread; plus the root transform */
-export interface HandPose {
-  flex: number[][];
-  spread: number[];
-  root: THREE.Matrix4;
-}
-
-const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _r = new THREE.Matrix4();
-/** rest⁻¹ for every finger bone (constant): rest_k = T(joint_k) · R(rest yaw/pitch) */
-const REST_INV = CHAINS.map(({ pts, q }) => [0, 1, 2].map((k) => new THREE.Matrix4().makeRotationFromQuaternion(q).premultiply(new THREE.Matrix4().makeTranslation(pts[k].x, pts[k].y, pts[k].z)).invert()));
-const _q = new THREE.Quaternion();
-const AX_Z = new THREE.Vector3(0, 0, 1), AX_Y = new THREE.Vector3(0, 1, 0);
-// the thumb flexes across the palm, about a tilted axis
-const AX_THUMB = new THREE.Vector3(0.15, 0.25, 0.95).normalize();
-/** write the 16 skinning matrices (pose · rest⁻¹) for one hand into out at row `row` */
-function writeBones(P: HandPose, out: Float32Array, row: number) {
-  const base = row * NB * 16;
-  // bone 0: the root (rest frame = identity)
-  out.set(P.root.elements, base);
-  for (let f = 0; f < 5; f++) {
-    const { pts, q } = CHAINS[f];
-    // the chain's pose frame: root · T(mcp) · R(rest yaw/pitch) · R(spread)
-    _m.copy(P.root).multiply(_t.makeTranslation(pts[0].x, pts[0].y, pts[0].z)).multiply(_r.makeRotationFromQuaternion(q));
-    _m.multiply(_r.makeRotationFromQuaternion(_q.setFromAxisAngle(AX_Y, P.spread[f])));
-    for (let k = 0; k < 3; k++) {
-      const ax = f === 4 ? AX_THUMB : AX_Z;
-      _m.multiply(_r.makeRotationFromQuaternion(_q.setFromAxisAngle(ax, -P.flex[f][k])));
-      // skin matrix = pose_k · rest_k⁻¹
-      const sk = _t.copy(_m).multiply(REST_INV[f][k]);
-      out.set(sk.elements, base + BI(f, k) * 16);
-      // advance to the next joint along the (posed) segment
-      _m.multiply(_r.makeTranslation(FINGERS[f].len[k], 0, 0));
-    }
-  }
-}
-
-const SKIN_VERT = /* glsl */ `
-  uniform highp sampler2D uBones;
-  attribute vec2 aBone; attribute float aW; attribute float aInst;
-  mat4 boneM(int b, int row){
-    return mat4(texelFetch(uBones, ivec2(b*4, row), 0), texelFetch(uBones, ivec2(b*4+1, row), 0), texelFetch(uBones, ivec2(b*4+2, row), 0), texelFetch(uBones, ivec2(b*4+3, row), 0));
-  }
-`;
-const SKIN_MAIN = /* glsl */ `
-  int row = int(aInst + 0.5);
-  mat4 M0 = boneM(int(aBone.x + 0.5), row), M1 = boneM(int(aBone.y + 0.5), row);
-  vec4 sp = mix(M0 * vec4(position, 1.0), M1 * vec4(position, 1.0), aW);
-  vec3 sn = normalize(mix(mat3(M0) * normal, mat3(M1) * normal, aW));
-`;
-
+// ---------------------------------------------------------------- API (v2.ts)
 export interface HandSet {
   root: THREE.Group;
-  /** the wheel turn (radians) and every hand's pose, for time t */
+  /** pose the wheel, the hand and the ghosts for time t */
   pose(p: HandSetPose): void;
-  /** a point on the hand (world) for the HUD: 'wrist' | 'tips' */
+  /** points for the camera and the HUD (root-local) */
   at: { wrist: THREE.Vector3; knuckles: THREE.Vector3; wheel: THREE.Vector3 };
+}
+/** the shot's word times (s), from v2.ts handState */
+export interface HandKeys {
+  nerve: number;
+  hand: number;
+  zillion: number;
+  right: number;
+  one: number;
+  understand: number;
+  /** the cut to the next shot */
+  cut: number;
 }
 export interface HandSetPose {
   t: number;
-  /** the wheel's turn (rad) */
+  /** the wheel's turn (rad); used only when `keys` is missing (this file keys its own turn on the words) */
   turn: number;
   /** nerves: light travels from the wrist to the fingertips 0..1, overall glow 0..1 */
   nerveFront: number;
@@ -193,215 +127,424 @@ export interface HandSetPose {
   ghosts: number;
   wild: number;
   merge: number;
+  keys?: HandKeys;
 }
 
-const HS = 0.34; // hand units → world
-const WHEEL_R = 0.56; // in hand units
-const TUBE = 0.047; // rim section radius in hand units (the new ay-wheel rim: A 0.0152 / B 0.0172 m ÷ HS)
-const NG = 16;
+// ---------------------------------------------------------------- the grip frame
+/**
+ * The hand frame (heroes/ay-hand.ts: wrist at the origin, fingers +X, back of
+ * the hand +Y, thumb -Z) in the wheel's spin frame for a grip at rim angle
+ * theta, scaled by HAND_SCALE. The back of the hand faces out from the wheel,
+ * turned `roll` toward the driver; the rim runs across the palm (pinky
+ * clockwise), `oblique` off square; PALM_POINT rests on the leather.
+ */
+function rootFor(theta: number, out = new THREE.Matrix4()) {
+  const W = WHEEL;
+  const r = new THREE.Vector3(Math.cos(theta), Math.sin(theta), 0);
+  const u = new THREE.Vector3(Math.sin(theta), -Math.cos(theta), 0);
+  const { roll, oblique } = GRIP_TUNE;
+  const y = r.clone().multiplyScalar(Math.cos(roll)).add(new THREE.Vector3(0, 0, Math.sin(roll)));
+  const x0 = new THREE.Vector3().crossVectors(y, u);
+  const cb = Math.cos(oblique), sb = Math.sin(oblique);
+  const x = x0.clone().multiplyScalar(cb).addScaledVector(u, -sb);
+  const z = x0.clone().multiplyScalar(sb).addScaledVector(u, cb);
+  const sr = 1 / Math.hypot(Math.cos(roll) / W.A, Math.sin(roll) / W.B);
+  const S = HAND_SCALE;
+  const [px, py, pz] = PALM_POINT;
+  const o = r.clone().multiplyScalar(W.R).addScaledVector(y, sr - PALM_PRESS).addScaledVector(x, -px * S).addScaledVector(y, -py * S).addScaledVector(z, -pz * S);
+  return out.makeBasis(x.multiplyScalar(S), y.multiplyScalar(S), z.multiplyScalar(S)).setPosition(o);
+}
 
+/** the wheel (rim, spokes, hub) as an SDF in the hand's frame, for a grip matrix M (hand → spin) */
+function wheelInHand(M: THREE.Matrix4) {
+  const e = M.elements;
+  const S = HAND_SCALE;
+  return (x: number, y: number, z: number) => wheelSDF(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]) / S;
+}
+
+/** the elbow in the wheel's tilted (non-spinning) frame */
+function elbowInWheel() {
+  return GRIP_TUNE.elbow.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL.TILT);
+}
+
+/** the grip: the hand opens, then each finger (and the thumb) curls until it meets the wheel */
+export function solveWheelGrip() {
+  const M = rootFor(GRIP_TUNE.theta);
+  const obstacle = wheelInHand(M);
+  const P0 = restPose();
+  P0.fingers.forEach((f) => (f.flex = [0.1, 0.1, 0.05]));
+  P0.thumb = { ...THUMB_OPEN, flex: [0, 0] };
+  const ad = elbowInWheel().applyMatrix4(M.clone().invert()).normalize();
+  P0.armDir = [ad.x, ad.y, ad.z];
+  const pose = solveGrip(P0, obstacle, { press: GRIP_PRESS });
+  return { M, obstacle, pose };
+}
+
+// ---------------------------------------------------------------- the shirt cuff and sleeve (forearm bone frame: X to the elbow, Y the back of the arm)
+function oxfordTextures() {
+  // an oxford weave: pale blue warp, white weft, two warps over one weft (basket); 16 × 16 threads a tile
+  const N = 128, T = 16, P = N / T;
+  const col = new Uint8Array(N * N * 4), bump = new Uint8Array(N * N * 4);
+  const h = (a: number, b: number) => {
+    const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const ti = Math.floor(i / P), tj = Math.floor(j / P);
+      const fi = (i % P) / P, fj = (j % P) / P;
+      const warpUp = (Math.floor(ti / 2) + tj) % 2 === 0;
+      const warpH = Math.sin(Math.PI * fi), weftH = Math.sin(Math.PI * fj);
+      const slub = 0.94 + 0.06 * h(ti, 3) * h(tj, 7);
+      const c = warpUp ? [0.86, 0.9, 0.97] : [0.99, 0.99, 0.98];
+      const shade = (0.82 + 0.18 * (warpUp ? warpH : weftH)) * slub;
+      const o = (j * N + i) * 4;
+      col[o] = 255 * c[0] * shade;
+      col[o + 1] = 255 * c[1] * shade;
+      col[o + 2] = 255 * c[2] * shade;
+      col[o + 3] = 255;
+      const b = 0.5 + 0.45 * (warpUp ? warpH : weftH);
+      bump[o] = bump[o + 1] = bump[o + 2] = 255 * b;
+      bump[o + 3] = 255;
+    }
+  const mk = (d: Uint8Array, srgb: boolean) => {
+    const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: mk(col, true), bump: mk(bump, false) };
+}
+
+/** the cloth: weave tiles every 6 mm */
+const WEAVE_M = 0.006;
+
+function buildSleeve() {
+  const g = new THREE.Group();
+  g.name = 'v2-sleeve';
+  const tex = oxfordTextures();
+  const cloth = new THREE.MeshPhysicalMaterial({
+    color: SHIRT_SRGB,
+    map: tex.map,
+    bumpMap: tex.bump,
+    bumpScale: 0.35,
+    roughness: 0.82,
+    metalness: 0,
+    sheen: 0.55,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(0.9, 0.93, 1.0),
+    envMapIntensity: 0.4,
+    side: THREE.DoubleSide,
+  });
+  // the cuff: a stiff band, a rolled lip at the wrist, topstitched (a lathe about the arm, then made oval)
+  const lipZ = 0.0013;
+  const w = CUFF_W / CUFF_R[1];
+  const prof: [number, number][] = [];
+  prof.push([1, CUFF_X1]);
+  prof.push([1, CUFF_X0 + 0.004]);
+  for (let i = 0; i <= 10; i++) {
+    const a = (-i / 10) * Math.PI;
+    prof.push([1 - w / 2 + (w / 2) * Math.cos(a), CUFF_X0 + lipZ * Math.sin(a)]);
+  }
+  prof.push([1 - w, CUFF_X0 + 0.004]);
+  prof.push([1 - w, CUFF_X1]);
+  const cuffGeo = lathe(prof, 96, 30);
+  const toArm = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, CUFF_R[0], 0), new THREE.Vector3(0, 0, CUFF_R[1]), new THREE.Vector3(1, 0, 0));
+  cuffGeo.applyMatrix4(toArm);
+  // weave uv in metres
+  {
+    const uv = cuffGeo.getAttribute('uv') as THREE.BufferAttribute;
+    const per = (Math.PI * (CUFF_R[0] + CUFF_R[1])) / WEAVE_M;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * per, uv.getY(i) / WEAVE_M);
+  }
+  const cuff = new THREE.Mesh(cuffGeo, cloth);
+  cuff.castShadow = cuff.receiveShadow = true;
+  g.add(cuff);
+  // the sleeve: a tube from inside the cuff, gathered into it (pleats), loose folds toward the elbow
+  const NA = 96, NL = 48;
+  const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= NL; j++) {
+    const s = j / NL;
+    const x = CUFF_X1 - 0.008 + s * SLEEVE_LEN;
+    const flare = minJerk(clamp01(s / 0.35));
+    const ry = CUFF_R[0] * 0.97 + (SLEEVE_R[0] - CUFF_R[0] * 0.97) * flare;
+    const rz = CUFF_R[1] * 0.97 + (SLEEVE_R[1] - CUFF_R[1] * 0.97) * flare;
+    for (let i = 0; i <= NA; i++) {
+      const a = (i / NA) * Math.PI * 2;
+      const gather = 0.07 * Math.pow(Math.abs(Math.sin(4.5 * a + 0.4)), 0.6) * Math.exp(-s / 0.07) * clamp01(s / 0.015);
+      const drape = (0.05 * Math.sin(3 * a + 7 * s + 0.6) + 0.03 * Math.sin(5 * a - 11 * s + 1.7)) * clamp01((s - 0.03) / 0.15);
+      const k = 1 + gather + drape;
+      pos.push(x, ry * k * Math.cos(a), rz * k * Math.sin(a));
+      uvs.push((i / NA) * ((Math.PI * (ry + rz)) / WEAVE_M), (s * SLEEVE_LEN) / WEAVE_M);
+    }
+  }
+  for (let j = 0; j < NL; j++)
+    for (let i = 0; i < NA; i++) {
+      const a = j * (NA + 1) + i, b = a + NA + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  sg.setIndex(idx);
+  sg.computeVertexNormals();
+  const sleeve = new THREE.Mesh(sg, cloth);
+  sleeve.castShadow = sleeve.receiveShadow = true;
+  g.add(sleeve);
+  // the cufflink: a domed brass oval on the cuff's thumb side
+  const link = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshPhysicalMaterial({ color: 0xcfa562, metalness: 1, roughness: 0.22, envMapIntensity: 0.9 }));
+  link.scale.set(0.0052, 0.0038, 0.0016);
+  link.position.set(CUFF_X0 + 0.014, -0.004, CUFF_R[1] + 0.0012);
+  link.castShadow = true;
+  g.add(link);
+  return g;
+}
+
+// ---------------------------------------------------------------- the ghosts' skinning (a bone texture, one row per ghost)
+const GHOST_VERT = /* glsl */ `
+  uniform highp sampler2D uBones;
+  attribute vec4 skinIndex; attribute vec4 skinWeight; attribute vec2 aNerve; attribute float aInst;
+  varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArc;
+  mat4 boneM(float b, int row){
+    int i = int(b + 0.5) * 4;
+    return mat4(texelFetch(uBones, ivec2(i, row), 0), texelFetch(uBones, ivec2(i + 1, row), 0), texelFetch(uBones, ivec2(i + 2, row), 0), texelFetch(uBones, ivec2(i + 3, row), 0));
+  }
+  void main(){
+    int row = int(aInst + 0.5);
+    mat4 S = skinWeight.x * boneM(skinIndex.x, row) + skinWeight.y * boneM(skinIndex.y, row) + skinWeight.z * boneM(skinIndex.z, row) + skinWeight.w * boneM(skinIndex.w, row);
+    vec4 sp = S * vec4(position, 1.0);
+    vN = normalize(mat3(modelMatrix) * (mat3(S) * normal));
+    vSeed = fract(aInst * 0.6180339);
+    vArc = aNerve.x;
+    vec4 w = modelMatrix * sp; vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+// each wrong pattern is the same hand drawn in red ink on pale paper: cross-contours round the fingers, a firm outline
+const GHOST_FRAG = /* glsl */ `
+  uniform float uA; uniform vec3 uKey;
+  varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArc;
+  void main(){
+    vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);
+    float dif = clamp(dot(n, uKey), 0.0, 1.0);
+    float f = vArc * 34.0;
+    float w = mix(0.08, 0.5, dif);
+    float L = 1.0 - smoothstep(w * 0.5 - fwidth(f), w * 0.5 + fwidth(f), abs(fract(f) - 0.5));
+    float e = smoothstep(0.7, 0.97, 1.0 - abs(dot(n, v)));
+    vec3 paper = vec3(0.95, 0.86, 0.82) * (0.75 + 0.25 * dif);
+    vec3 ink = mix(vec3(0.62, 0.09, 0.06), vec3(0.4, 0.05, 0.04), vSeed);
+    vec3 col = mix(paper, ink, max(L * 0.85, e));
+    // the forearm fades out behind the wrist
+    float arm = smoothstep(-0.35, -0.05, vArc);
+    gl_FragColor = vec4(pow(col, vec3(2.2)), uA * arm * (0.45 + 0.5 * max(L, e)));
+  }`;
+
+// ---------------------------------------------------------------- motion helpers
+const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+const hashN = (n: number) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** the wheel's turn at time t: idle corrections, a wind-up, the turn on "right", an overshoot and a settle */
+function turnAt(t: number, K: HandKeys) {
+  const u = move(t, K.right + TURN_FROM, K.understand + TURN_TO, { antic: TURN_ANTIC, anticDur: TURN_ANTIC_DUR, over: TURN_OVER, settle: TURN_SETTLE, pIn: 2, pOut: 2.6 });
+  const idle = IDLE_TURN * (0.6 * Math.sin(t * 1.9 + 0.4) + 0.4 * Math.sin(t * 3.3 + 1.1)) * (1 - clamp01(Math.abs(u)));
+  return TURN * u + idle;
+}
+
+/** how far each finger (index … pinky, thumb) is open from the solved grip at time t (rad, >= 0: never into the rim) */
+function openAt(t: number, K: HandKeys, out: number[]) {
+  const close0 = K.right - SQUEEZE_LEAD - SQUEEZE_DUR;
+  for (let f = 0; f < 5; f++) {
+    const breathe = IDLE_FLEX * (0.5 + 0.5 * Math.sin(t * 2.4 + f * 0.9)) * (1 - seg(t, close0, K.right));
+    const lift = NERVE_LIFT * Math.max(0, springKick(t, K.hand - 0.08 + CLOSE_ORDER[f] * NERVE_STEP + (f === 4 ? 0.1 : 0), 4.5, 0.55)) * (f === 4 ? 0.5 : 1);
+    const c0 = close0 + CLOSE_ORDER[f] * 0.045;
+    const loosen = LOOSEN * minJerk(seg(t, K.zillion - 0.1, K.zillion + 0.35)) * (1 - minJerk(seg(t, c0, c0 + SQUEEZE_DUR - 0.12)));
+    out[f] = breathe + lift + loosen;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the set
 export function buildHand(): HandSet {
   const root = new THREE.Group();
   root.name = 'v2-hand';
-  const geo = buildHandGeometry(150);
-  // bone texture: row 0 the real hand, rows 1..NG the ghosts
-  const rows = NG + 1;
-  const boneData = new Float32Array(rows * NB * 16);
-  const boneTex = new THREE.DataTexture(boneData, NB * 4, rows, THREE.RGBAFormat, THREE.FloatType);
-  boneTex.minFilter = boneTex.magFilter = THREE.NearestFilter;
-  boneTex.needsUpdate = true;
+  const t0 = performance.now();
+  const dev = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2grip') : null;
+  if (dev) {
+    const v = dev.split(',').map(Number);
+    if (Number.isFinite(v[0])) GRIP_TUNE.theta = v[0];
+    if (Number.isFinite(v[1])) GRIP_TUNE.roll = v[1];
+    if (Number.isFinite(v[2])) GRIP_TUNE.oblique = v[2];
+    if (v.length >= 6 && v.slice(3, 6).every(Number.isFinite)) GRIP_TUNE.elbow.set(v[3], v[4], v[5]);
+  }
 
-  // the real hand: engraved obsidian; rings along the hand; nerves glow along each finger's back
-  const handMat = new THREE.ShaderMaterial({
-    uniforms: { uBones: { value: boneTex }, uKey: { value: KEY_DIR.clone() }, uFront: { value: 0 }, uNerve: { value: 0 }, uT: { value: 0 } },
-    vertexShader: /* glsl */ `${SKIN_VERT}
-      varying vec3 vN; varying vec3 vW; varying vec3 vR; varying vec3 vRN;
-      void main(){ ${SKIN_MAIN} vR = position; vRN = normal; vN = normalize(mat3(modelMatrix) * sn); vec4 w = modelMatrix * sp; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uKey; uniform float uFront, uNerve, uT; varying vec3 vN; varying vec3 vW; varying vec3 vR; varying vec3 vRN;
-      float band(float d, float w){ float aa = fwidth(d) * 1.2; return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
-      void main(){
-        vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
-        float dif = clamp(dot(n, uKey), 0.0, 1.0);
-        // engraved rings across the hand (rest-pose x), thicker in the light
-        float f = vR.x * 55.0 + vR.y * 14.0;
-        float w = mix(0.04, 0.42, dif * dif);
-        float L = 1.0 - smoothstep(w * 0.5 - fwidth(f), w * 0.5 + fwidth(f), abs(fract(f) - 0.5));
-        vec3 col = mix(vec3(0.012, 0.012, 0.016), vec3(0.95, 0.9, 0.82) * (0.05 + 1.3 * dif), L * 0.85);
-        col += vec3(0.95, 0.9, 0.8) * pow(clamp(dot(n, normalize(uKey + v)), 0.0, 1.0), 40.0) * 0.5;
-        float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
-        col += vec3(0.3, 0.5, 1.0) * rim * 0.25;
-        // nerves: five lines on the back of the hand that merge toward the wrist
-        float top = smoothstep(0.0, 0.5, vRN.y);
-        float zs[5]; zs[0] = -0.112; zs[1] = -0.037; zs[2] = 0.04; zs[3] = 0.112; zs[4] = -0.17;
-        float nv = 0.0;
-        for (int i = 0; i < 4; i++){
-          float zc = mix(zs[i], 0.0, smoothstep(0.42, -0.25, vR.x));
-          nv = max(nv, band(vR.z - zc, 0.006));
-        }
-        // the thumb's nerve runs along its own length
-        float tz = mix(-0.03, -0.24, clamp((vR.x - 0.06) / 0.34, 0.0, 1.0));
-        nv = max(nv, band(vR.z - tz, 0.007) * step(0.02, vR.x) * step(vR.x, 0.42) * step(vR.z, -0.08));
-        nv *= top;
-        float xn = (vR.x + 0.52) / 1.4;
-        float lit = smoothstep(uFront - 0.06, uFront, xn) ;
-        lit = 1.0 - lit;
-        float pulse = exp(-pow((fract(xn * 2.0 - uT * 1.6) - 0.5) * 7.0, 2.0));
-        col += vec3(0.25, 0.5, 1.2) * nv * lit * uNerve * (1.6 + 2.5 * pulse);
-        gl_FragColor = vec4(col, 1.0);
-      }`,
+  // the steering wheel (heroes/ay-wheel.ts): leather rim, brass spokes and hub, a column on a brass post
+  const wheel = buildWheel();
+  root.add(wheel.root);
+  const spin = wheel.spin;
+  const WHEEL_AT = new THREE.Vector3(0, WHEEL.HEIGHT, 0);
+
+  // the grip, solved against the real wheel, then meshed in that pose (the pads carved flat where they press)
+  const { M: GRIP_M, obstacle, pose: GRIP } = solveWheelGrip();
+  const field = handField(GRIP, { obstacle, carveK: 0.0012 });
+  const geo = buildHandGeometry(GRIP, field, { cell: HAND_CELL, occluder: obstacle });
+  const bind = boneFrames(GRIP);
+  const bindInv = bind.map((m) => m.clone().invert());
+
+  // the real hand: a skinned mesh whose bones live under handRoot (the hand frame in root-local space)
+  const handRoot = new THREE.Group();
+  handRoot.matrixAutoUpdate = false;
+  root.add(handRoot);
+  root.updateMatrixWorld(true);
+  handRoot.matrix.copy(spin.matrixWorld).premultiply(new THREE.Matrix4().copy(root.matrixWorld).invert()).multiply(GRIP_M);
+  handRoot.updateMatrixWorld(true);
+  const skin = skinMaterial({ color: SKIN });
+  skin.envMapIntensity = SKIN_ENV;
+  const bones = Array.from({ length: NBONES }, (_, i) => {
+    const b = new THREE.Bone();
+    b.matrixAutoUpdate = false;
+    b.matrix.copy(bind[i]);
+    handRoot.add(b);
+    return b;
   });
-  const inst0 = new Float32Array([0]);
-  const hg = geo.clone();
-  hg.setAttribute('aInst', new THREE.InstancedBufferAttribute(inst0, 1));
-  const hand = new THREE.InstancedMesh(hg, handMat, 1);
+  const hand = new THREE.SkinnedMesh(geo, skin);
   hand.frustumCulled = false;
-  hand.setMatrixAt(0, new THREE.Matrix4());
-  root.add(hand);
-  // ghosts: red-ink sketches of the same hand (outline from the silhouette), many at once
+  hand.castShadow = hand.receiveShadow = true;
+  handRoot.add(hand);
+  handRoot.updateMatrixWorld(true);
+  hand.bind(new THREE.Skeleton(bones), hand.matrixWorld);
+  // the shirt cuff and sleeve ride the forearm bone
+  bones[0].add(buildSleeve());
+
+  // ghosts: red-ink sketches of the same hand, skinned on the GPU from a bone texture (row g = ghost g)
+  const ghostData = new Float32Array(NG * NBONES * 16);
+  const ghostTex = new THREE.DataTexture(ghostData, NBONES * 4, NG, THREE.RGBAFormat, THREE.FloatType);
+  ghostTex.minFilter = ghostTex.magFilter = THREE.NearestFilter;
+  ghostTex.needsUpdate = true;
   const ghostMat = new THREE.ShaderMaterial({
-    uniforms: { uBones: { value: boneTex }, uA: { value: 0 }, uKey: { value: KEY_DIR.clone() } },
-    vertexShader: /* glsl */ `${SKIN_VERT}
-      varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm; varying vec3 vR;
-      void main(){ ${SKIN_MAIN} vSeed = fract(aInst * 0.6180339); vR = position; vArm = smoothstep(-0.3, -0.04, position.x);
-        vN = normalize(mat3(modelMatrix) * sn); vec4 w = modelMatrix * sp; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    // each wrong pattern is the same engraved hand, in red ink on pale paper: readable as a hand, clearly not the right one
-    fragmentShader: /* glsl */ `uniform float uA; uniform vec3 uKey; varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm; varying vec3 vR;
-      void main(){ vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);
-        float dif = clamp(dot(n, uKey), 0.0, 1.0);
-        float f = vR.x * 55.0 + vR.y * 14.0;
-        float w = mix(0.08, 0.5, dif);
-        float L = 1.0 - smoothstep(w * 0.5 - fwidth(f), w * 0.5 + fwidth(f), abs(fract(f) - 0.5));
-        float e = smoothstep(0.7, 0.97, 1.0 - abs(dot(n, v)));
-        vec3 paper = vec3(0.95, 0.86, 0.82) * (0.75 + 0.25 * dif);
-        vec3 ink = mix(vec3(0.62, 0.09, 0.06), vec3(0.4, 0.05, 0.04), vSeed);
-        vec3 col = mix(paper, ink, max(L * 0.85, e));
-        gl_FragColor = vec4(pow(col, vec3(2.2)), uA * vArm * (0.45 + 0.5 * max(L, e))); }`,
+    uniforms: { uBones: { value: ghostTex }, uA: { value: 0 }, uKey: { value: KEY_DIR.clone() } },
+    vertexShader: GHOST_VERT,
+    fragmentShader: GHOST_FRAG,
     transparent: true,
     depthWrite: false,
   });
-  const gg = geo.clone();
-  const instG = new Float32Array(NG).map((_, i) => i + 1);
-  gg.setAttribute('aInst', new THREE.InstancedBufferAttribute(instG, 1));
+  const gg = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'skinIndex', 'skinWeight', 'aNerve']) gg.setAttribute(name, geo.getAttribute(name));
+  gg.setIndex(geo.getIndex());
+  gg.setAttribute('aInst', new THREE.InstancedBufferAttribute(new Float32Array(NG).map((_, i) => i), 1));
   const ghosts = new THREE.InstancedMesh(gg, ghostMat, NG);
   ghosts.frustumCulled = false;
   for (let i = 0; i < NG; i++) ghosts.setMatrixAt(i, new THREE.Matrix4());
   ghosts.renderOrder = 4;
   root.add(ghosts);
 
-  // the steering wheel (heroes/ay-wheel.ts): leather rim, brass spokes and hub, a real column on a brass post
-  const wheel = buildWheel();
-  root.add(wheel.root);
-  const spin = wheel.spin;
-  const WHEEL_AT = new THREE.Vector3(0, WHEEL.HEIGHT, 0);
+  // the elbow at rest, in the wheel's (non-spinning) frame
+  const ELBOW = elbowInWheel();
+  console.warn(`[v2-hand] grip + mesh ${(performance.now() - t0).toFixed(0)} ms, ${geo.getAttribute('position').count} verts`);
 
-  // where the hand grips: on the rim at "two o'clock", wrapping it
-  const GRIP_ANGLE = 0.42;
-  const gripRest: HandPose = {
-    flex: [[0.95, 1.55, 0.95], [0.95, 1.6, 1.0], [1.0, 1.6, 1.0], [1.05, 1.55, 0.95], [0.35, 0.45, 0.35]],
-    spread: [0.04, 0, -0.04, -0.1, 0.0],
-    root: new THREE.Matrix4(),
-  };
-  /**
-   * The hand's root on the rim at angle a (spinning wheel's frame: rim in XY, +Z toward the driver).
-   * Palm against the rim's outer side (back of the hand outward), fingers reaching across to the
-   * far side and curling round it, pinky side clockwise, the forearm coming from the driver's side.
-   */
-  const rootFor = (a: number, out: THREE.Matrix4) => {
-    const rh = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
-    const zh = new THREE.Vector3(0, 0, 1);
-    const th = new THREE.Vector3().crossVectors(zh, rh);
-    const R = rh.clone().multiplyScalar(WHEEL_R);
-    // the forearm comes from the driver's side, from outside the rim and from below
-    const yh = new THREE.Vector3(0, 1, 0);
-    const fore = zh.clone().multiplyScalar(0.75).addScaledVector(rh, 0.35).addScaledVector(yh, -0.55).normalize();
-    const hx = fore.clone().multiplyScalar(-1);
-    const hy = rh.clone().addScaledVector(zh, 0.1);
-    hy.addScaledVector(hx, -hy.dot(hx)).normalize();
-    const hz = new THREE.Vector3().crossVectors(hx, hy).normalize();
-    hy.crossVectors(hz, hx).normalize();
-    void th;
-    const knuckle = R.clone().addScaledVector(rh, TUBE + 0.05).addScaledVector(zh, -0.035);
-    const origin = knuckle.clone().addScaledVector(hx, -0.43).addScaledVector(hy, -0.03);
-    out.makeBasis(hx, hy, hz);
-    out.setPosition(origin);
-    return out;
-  };
-  const handBase = new THREE.Matrix4();
-  const ghostBase = new THREE.Matrix4();
-  const wheelM = new THREE.Matrix4();
+  const invRoot = new THREE.Matrix4();
+  const handW = new THREE.Matrix4();
+  const handWInv = new THREE.Matrix4();
+  const gM = new THREE.Matrix4();
   const tmpM = new THREE.Matrix4();
-  const hashN = (n: number) => {
-    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  const noise = (x: number, s: number) => {
-    const i = Math.floor(x), f = x - i;
-    const h = (n: number) => {
-      const v = Math.sin(n * 127.1 + s * 311.7) * 43758.5453;
-      return v - Math.floor(v);
-    };
-    const u = f * f * (3 - 2 * f);
-    return (h(i) * (1 - u) + h(i + 1) * u) * 2 - 1;
-  };
-  const gp: HandPose = { flex: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], spread: [0, 0, 0, 0, 0], root: new THREE.Matrix4() };
-  const at = { wrist: new THREE.Vector3(), knuckles: new THREE.Vector3(), wheel: new THREE.Vector3() };
+  const elbowW = new THREE.Vector3();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const open = [0, 0, 0, 0, 0];
+  const at = { wrist: new THREE.Vector3(), knuckles: new THREE.Vector3(), wheel: WHEEL_AT.clone() };
+  const knuckle = new THREE.Vector3(...(ANATOMY.digits[1].base as V3)).add(new THREE.Vector3(0, 0.008, 0));
+  const uni = skin.userData.uniforms;
+
   const pose = (p: HandSetPose) => {
-    spin.rotation.z = p.turn;
+    const t = p.t;
+    const K = p.keys;
+    const turn = K ? turnAt(t, K) : p.turn;
+    spin.rotation.z = turn;
     root.updateMatrixWorld(true);
-    // hand space → the spinning wheel's frame → world (hand units scaled by HS)
-    rootFor(GRIP_ANGLE, handBase);
-    wheelM.copy(spin.matrixWorld).multiply(tmpM.makeScale(HS, HS, HS));
-    const realRoot = new THREE.Matrix4().copy(wheelM).multiply(handBase);
-    // the root matrix is in world space already; the mesh sits at the origin of root (whose own transform we undo)
-    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-    gripRest.root.copy(inv).multiply(realRoot);
-    writeBones(gripRest, boneData, 0);
-    // ghosts: the same grip with each joint thrown by its own fast noise; merged → identical to the real hand
+    invRoot.copy(root.matrixWorld).invert();
+    // the hand rides the rim
+    handW.copy(spin.matrixWorld).multiply(GRIP_M);
+    handRoot.matrix.copy(invRoot).multiply(handW);
+    handWInv.copy(handW).invert();
+    const P = clonePose(GRIP);
+    if (K) openAt(t, K, open);
+    else open.fill(0);
+    for (let f = 0; f < 4; f++) {
+      const fl = P.fingers[f].flex;
+      fl[0] -= open[f] * 0.45;
+      fl[1] -= open[f] * 0.8;
+      fl[2] -= open[f] * 0.6;
+    }
+    P.thumb.flex[0] -= open[4] * 0.6;
+    P.thumb.flex[1] -= open[4] * 0.6;
+    // the forearm reaches back to the elbow, which follows the turn on a spring (the wrist bends as the wheel turns)
+    const ea = K ? follow(t, (s) => ELBOW_FOLLOW * turnAt(s, K), ARM_SPRING) : ELBOW_FOLLOW * turn;
+    elbowW.copy(ELBOW).applyAxisAngle(zAxis, ea).applyMatrix4(wheel.frame.matrixWorld).applyMatrix4(handWInv).normalize();
+    P.armDir = [elbowW.x, elbowW.y, elbowW.z];
+    const F = boneFrames(P);
+    for (let i = 0; i < NBONES; i++) bones[i].matrix.copy(F[i]);
+    handRoot.matrixWorldNeedsUpdate = true;
+    handRoot.updateMatrixWorld(true);
+    // the skin: nerves (the light starts up the forearm, under the cuff), a squeeze on "right"
+    uni.uNerveFront.value = -0.4 + 1.45 * p.nerveFront;
+    uni.uNerve.value = p.nerve;
+    uni.uTime.value = t;
+    uni.uSqueeze.value = K ? minJerk(seg(t, K.right - 0.14, K.right + 0.16)) * (1 - 0.5 * minJerk(seg(t, K.understand + 0.2, K.understand + 0.5))) : 0;
+
+    // ghosts: the same grip with every joint thrown by its own fast noise, each round the rim somewhere else;
+    // on "right" they slide round to the one grip and their joints settle onto it
     const amp = (1 - p.merge) * p.wild;
     const nOut = Math.round(NG * p.ghosts);
     for (let g = 0; g < NG; g++) {
+      const base = g * NBONES * 16;
       if (g >= nOut) {
-        // parked inside the real hand (invisible behind alpha 0 anyway)
-        boneData.copyWithin((g + 1) * NB * 16, 0, NB * 16);
+        for (let b = 0; b < NBONES; b++) ghostData.set(tmpM.copy(invRoot).multiply(handW).multiply(F[b]).multiply(bindInv[b]).elements, base + b * 16);
         continue;
       }
       const s = g * 1.731 + 0.5;
       const rate = 6 + (g % 5) * 1.3;
       // a twitch: hold a random wrong pose, then snap to the next (seizure-like jerks, crisp poses)
       const tw = (k: number) => {
-        const x = p.t * rate + hashN(s + k * 3.7) * 7;
+        const x = t * rate + hashN(s + k * 3.7) * 7;
         const i = Math.floor(x), f = x - i;
         const e = f < 0.7 ? 0 : (f - 0.7) / 0.3;
         const ee = e * e * (3 - 2 * e);
         return (hashN(i * 1.37 + s + k * 11.1) * (1 - ee) + hashN((i + 1) * 1.37 + s + k * 11.1) * ee) * 2 - 1;
       };
-      for (let f = 0; f < 5; f++) {
-        for (let kk = 0; kk < 3; kk++) gp.flex[f][kk] = gripRest.flex[f][kk] + amp * (f === 4 ? 0.9 : 1.35) * tw(f * 3 + kk) - amp * 0.35;
-        gp.spread[f] = gripRest.spread[f] + amp * 0.5 * tw(20 + f);
+      const G = clonePose(GRIP);
+      for (let f = 0; f < 4; f++) {
+        for (let k = 0; k < 3; k++) G.fingers[f].flex[k] += amp * 1.3 * tw(f * 3 + k) - amp * 0.4;
+        G.fingers[f].yaw += amp * 0.35 * tw(20 + f);
       }
-      // the whole hand jerks too: a rotation and a shove off the rim (each ghost its own wrong place)
+      G.thumb.flex0 += amp * 0.5 * tw(12);
+      G.thumb.swing += amp * 0.6 * tw(13);
+      G.thumb.flex[0] += amp * 0.9 * tw(14) - amp * 0.3;
+      G.thumb.flex[1] += amp * 0.9 * tw(15) - amp * 0.3;
+      const FG = boneFrames(G);
+      // the whole hand jerks too: a rotation and a shove off the rim (hand frame)
       const rq = new THREE.Quaternion().setFromEuler(new THREE.Euler(amp * 0.55 * tw(30), amp * 0.7 * tw(31), amp * 0.5 * tw(32)));
-      const shove = new THREE.Vector3(tw(33), tw(34), tw(35)).multiplyScalar(amp * 0.06);
-      tmpM.compose(shove, rq, new THREE.Vector3(1, 1, 1));
-      // each ghost grabs the rim somewhere else ("around the wheel"); on "right" they all slide round to the one grip
+      const shove = new THREE.Vector3(tw(33), tw(34), tw(35)).multiplyScalar(amp * 0.02);
+      const jerk = new THREE.Matrix4().compose(shove, rq, new THREE.Vector3(1, 1, 1));
       const off = -0.3 + ((g + 0.5) / NG - 0.5) * 3.6 + (hashN(s + 77) - 0.5) * 0.08;
-      rootFor(GRIP_ANGLE + off * (1 - p.merge), ghostBase);
-      gp.root.copy(inv).multiply(wheelM).multiply(ghostBase).multiply(tmpM);
-      writeBones(gp, boneData, g + 1);
+      gM.copy(invRoot).multiply(spin.matrixWorld).multiply(rootFor(GRIP_TUNE.theta + off * (1 - p.merge))).multiply(jerk);
+      for (let b = 0; b < NBONES; b++) {
+        // the forearm stays in line with the hand (it fades out anyway)
+        const Fb = b === 0 ? bind[0] : FG[b];
+        ghostData.set(tmpM.copy(gM).multiply(Fb).multiply(bindInv[b]).elements, base + b * 16);
+      }
     }
-    boneTex.needsUpdate = true;
+    ghostTex.needsUpdate = true;
     ghostMat.uniforms.uA.value = p.ghosts > 0 ? 0.7 * (1 - p.merge * 0.7) : 0;
     ghosts.visible = p.ghosts > 0.001 && p.merge < 0.999;
-    handMat.uniforms.uFront.value = p.nerveFront;
-    handMat.uniforms.uNerve.value = p.nerve;
-    handMat.uniforms.uT.value = p.t;
-    // anchors
-    const wr = new THREE.Vector3(0, 0, 0).applyMatrix4(realRoot);
-    const kn = new THREE.Vector3(0.44, 0.06, -0.02).applyMatrix4(realRoot);
-    at.wrist.copy(root.worldToLocal(wr));
-    at.knuckles.copy(root.worldToLocal(kn));
-    at.wheel.copy(WHEEL_AT);
+
+    // anchors (root-local)
+    at.wrist.setFromMatrixPosition(handRoot.matrix);
+    at.knuckles.copy(knuckle).applyMatrix4(F[1]).applyMatrix4(handRoot.matrix);
   };
   return { root, pose, at };
 }
