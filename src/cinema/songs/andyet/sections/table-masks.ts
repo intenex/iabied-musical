@@ -874,76 +874,113 @@ const mirrorTubes = (T: TubeSpec[]) => T.concat(T.map((t) => ({ ...t, pts: t.pts
 const slice = (x: number, y: number, z: number) => y * 0.94 + x * 0.22 + z * 0.3;
 
 // ---------------------------------------------------------------- 3D tiger
-// A Bengal tiger's head, carved: a broad flat brow under a stern ridge, small
-// round ears set wide, the long broad bridge to a big rounded-triangle nose,
-// white whisker pads with rows of whisker spots, cheek ruffs as layered locks.
-// The markings are drawn like a tiger's own face (front view) and inlaid:
-// forehead bars round a broken centre line, white brow spots, black eye rims
-// running back to the temples, cheek stripes sweeping in from the ruff.
-// Fur engraving radiates from the nose. The lower jaw hinges for the laugh.
-const TIGER_EYE: MaskEye = { x: 0.245, y: 0.1, z: 0.475, r: 0.064, yaw: 0.3, tilt: -0.22, aspect: 0.6, pupil: 0 };
-/** the cheek ruff's locks (right side): root, tip, root radius; bent down and forward at the middle */
-const TIGER_LOCKS: [V3, V3, number][] = [
-  // back layer: long locks fanning from the temple round to the jaw
-  [[0.52, 0.16, -0.08], [0.86, 0.1, -0.28], 0.11],
-  [[0.58, 0.0, -0.04], [1.04, -0.1, -0.24], 0.12],
-  [[0.6, -0.16, -0.01], [1.1, -0.36, -0.16], 0.125],
-  [[0.56, -0.32, 0.03], [1.0, -0.62, -0.1], 0.12],
-  [[0.47, -0.45, 0.06], [0.8, -0.82, -0.04], 0.11],
-  [[0.32, -0.55, 0.08], [0.5, -0.92, 0.0], 0.095],
-  // front layer: shorter locks over the roots of the back ones
-  [[0.52, 0.06, 0.07], [0.86, -0.04, -0.07], 0.085],
-  [[0.54, -0.1, 0.1], [0.93, -0.26, -0.02], 0.09],
-  [[0.52, -0.25, 0.12], [0.9, -0.48, 0.02], 0.09],
-  [[0.44, -0.39, 0.14], [0.74, -0.68, 0.06], 0.085],
+// A Bengal tiger's head, carved true to the animal (front and profile):
+//   profile  the skull rises behind a flat brow; a long, broad, straight bridge
+//            runs down to the big nose leather; the whisker pads bulge below it
+//            and hang over a small receding chin.
+//   front    small round ears set wide on the skull; almond eyes under a stern
+//            brow; white cheek ruffs flaring out to the sides in layered locks.
+// The coat is painted (orange ground, black stripes drawn like a tiger's own
+// face, white pads, brow spots, cheeks and ruff) and the stripes are cut a
+// little into the surface. The lower jaw hinges for the laugh and bares the fangs.
+const TIGER_EYE: MaskEye = { x: 0.232, y: 0.115, z: 0.43, r: 0.058, yaw: 0.34, tilt: -0.2, aspect: 0.62, pupil: 0 };
+/** the profile and front landmarks (metres; face centre at the origin, z out of the face) */
+const TG = {
+  /** the nose leather: centre and half-width at its top */
+  nose: [0, -0.075, 0.735] as V3,
+  noseW: 0.115,
+  /** whisker pads (right): centre and radii */
+  pad: [0.118, -0.255, 0.615] as V3,
+  padR: [0.142, 0.112, 0.118] as V3,
+  /** the closed mouth line under the pads */
+  mouthY: -0.385,
+  /** the chin */
+  chin: [0, -0.475, 0.52] as V3,
+};
+/**
+ * The cheek ruff (right side): flattened locks [centre, (yaw, pitch, roll), (length, width, thickness)],
+ * back row first. Each lock is a long ellipsoid lying in the ruff's plane, pointing out and down.
+ */
+const TIGER_LOCKS: [V3, V3, V3][] = [
+  [[0.66, 0.08, -0.22], [0.12, 0.1, -0.12], [0.3, 0.11, 0.07]],
+  [[0.78, -0.08, -0.22], [0.16, 0.08, -0.32], [0.34, 0.12, 0.075]],
+  [[0.8, -0.27, -0.2], [0.18, 0.06, -0.62], [0.35, 0.125, 0.075]],
+  [[0.72, -0.46, -0.16], [0.16, 0.04, -0.92], [0.32, 0.12, 0.07]],
+  [[0.56, -0.6, -0.1], [0.12, 0.02, -1.22], [0.28, 0.11, 0.065]],
+  [[0.36, -0.68, -0.04], [0.08, 0.0, -1.42], [0.22, 0.095, 0.06]],
+  // front row: shorter, over the roots of the back row
+  [[0.6, -0.02, -0.08], [0.2, 0.12, -0.22], [0.24, 0.09, 0.06]],
+  [[0.64, -0.2, -0.06], [0.22, 0.1, -0.48], [0.25, 0.095, 0.06]],
+  [[0.6, -0.38, -0.02], [0.2, 0.08, -0.78], [0.24, 0.095, 0.06]],
+  [[0.47, -0.52, 0.03], [0.16, 0.06, -1.08], [0.21, 0.09, 0.055]],
+  // the fringe behind the jaw and under the ear, sweeping back (the profile)
+  [[0.5, 0.12, -0.34], [0.9, 0.1, -0.3], [0.26, 0.1, 0.07]],
+  [[0.52, -0.12, -0.38], [0.95, 0.06, -0.6], [0.28, 0.11, 0.07]],
+  [[0.46, -0.36, -0.34], [1.0, 0.0, -0.9], [0.27, 0.1, 0.07]],
 ];
 /** the markings, front view (|x|, y, half-width), drawn on the right half and mirrored */
 const TIGER_MARKS_FRONT = [
   // the broken centre line of the forehead
-  [[0.0, 0.64, 0.004], [0.0, 0.57, 0.02], [0.0, 0.49, 0.006]],
-  [[0.0, 0.44, 0.004], [0.0, 0.39, 0.013], [0.0, 0.34, 0.003]],
+  [[0.0, 0.5, 0.0072], [0.0, 0.45, 0.0288], [0.0, 0.39, 0.0072]],
+  [[0.0, 0.35, 0.0054], [0.0, 0.31, 0.0198], [0.0, 0.27, 0.0054]],
   // forehead bars, stacked, dipping toward the centre
-  [[0.055, 0.35, 0.004], [0.12, 0.375, 0.017], [0.2, 0.39, 0.018], [0.27, 0.37, 0.004]],
-  [[0.05, 0.45, 0.004], [0.12, 0.48, 0.019], [0.22, 0.49, 0.018], [0.3, 0.46, 0.004]],
-  [[0.06, 0.55, 0.004], [0.13, 0.58, 0.017], [0.22, 0.59, 0.015], [0.29, 0.57, 0.003]],
-  [[0.08, 0.64, 0.003], [0.14, 0.665, 0.013], [0.21, 0.665, 0.003]],
+  [[0.05, 0.3, 0.0054], [0.11, 0.325, 0.0252], [0.18, 0.34, 0.0252], [0.24, 0.33, 0.0054]],
+  [[0.05, 0.4, 0.0072], [0.11, 0.425, 0.0288], [0.2, 0.435, 0.027], [0.28, 0.41, 0.0054]],
+  [[0.06, 0.5, 0.0072], [0.13, 0.52, 0.0252], [0.22, 0.525, 0.0216], [0.29, 0.5, 0.0054]],
   // temples
-  [[0.33, 0.3, 0.004], [0.39, 0.37, 0.017], [0.45, 0.45, 0.004]],
-  [[0.36, 0.47, 0.003], [0.41, 0.52, 0.014], [0.46, 0.57, 0.003]],
+  [[0.33, 0.27, 0.0072], [0.38, 0.33, 0.027], [0.43, 0.4, 0.0054]],
+  [[0.36, 0.43, 0.0054], [0.4, 0.48, 0.0216], [0.44, 0.52, 0.0054]],
   // the eye's black rim runs back toward the temple
-  [[0.3, 0.115, 0.008], [0.39, 0.15, 0.012], [0.49, 0.2, 0.003]],
-  // cheek stripes sweeping in from the ruff
-  [[0.96, 0.02, 0.004], [0.79, 0.0, 0.03], [0.6, -0.02, 0.023], [0.45, -0.05, 0.004]],
-  [[1.03, -0.22, 0.004], [0.83, -0.2, 0.034], [0.63, -0.17, 0.026], [0.47, -0.18, 0.004]],
-  [[0.97, -0.48, 0.004], [0.79, -0.4, 0.032], [0.61, -0.33, 0.022], [0.48, -0.31, 0.004]],
-  [[0.75, -0.72, 0.004], [0.63, -0.62, 0.026], [0.49, -0.52, 0.004]],
-  [[0.5, -0.88, 0.004], [0.46, -0.75, 0.02], [0.41, -0.63, 0.003]],
+  [[0.28, 0.12, 0.0126], [0.36, 0.15, 0.0198], [0.45, 0.2, 0.0054]],
+  // cheek stripes sweeping in from the ruff (often doubled)
+  [[0.98, -0.02, 0.0072], [0.78, -0.03, 0.0504], [0.58, -0.05, 0.036], [0.44, -0.07, 0.0072]],
+  [[1.05, -0.22, 0.0072], [0.84, -0.2, 0.0576], [0.64, -0.17, 0.0396], [0.48, -0.17, 0.0072]],
+  [[1.0, -0.46, 0.0072], [0.8, -0.39, 0.054], [0.62, -0.31, 0.036], [0.5, -0.28, 0.0072]],
+  [[0.8, -0.66, 0.0072], [0.66, -0.57, 0.0432], [0.52, -0.47, 0.0072]],
+  [[0.54, -0.8, 0.0072], [0.48, -0.7, 0.0324], [0.42, -0.6, 0.0054]],
 ];
 /** the markings on the side of the head (z, y, half-width) */
 const TIGER_MARKS_SIDE = [
-  [[-0.04, 0.48, 0.004], [-0.15, 0.34, 0.03], [-0.25, 0.14, 0.005]],
-  [[-0.3, 0.42, 0.004], [-0.37, 0.2, 0.032], [-0.4, -0.04, 0.005]],
-  [[-0.52, 0.28, 0.004], [-0.55, 0.08, 0.028], [-0.54, -0.14, 0.004]],
+  [[-0.02, 0.44, 0.0072], [-0.12, 0.3, 0.0468], [-0.2, 0.12, 0.0072]],
+  [[-0.27, 0.38, 0.0072], [-0.33, 0.18, 0.0504], [-0.36, -0.04, 0.0072]],
+  [[-0.47, 0.26, 0.0072], [-0.5, 0.06, 0.0432], [-0.48, -0.14, 0.0072]],
 ];
 function tigerSculpt(): MaskSculpt {
   const E = TIGER_EYE;
-  /** the line of the closed mouth (under the whisker pads) */
-  const mouthY = (ax: number) => -0.42 - 0.1 * Math.min(1, (ax / 0.3) ** 2);
-  const locks = TIGER_LOCKS.map(([a, b, r]) => {
-    const m: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.05, (a[2] + b[2]) / 2 + 0.03];
-    const q: V3 = [a[0] + (b[0] - a[0]) * 0.8, a[1] + (b[1] - a[1]) * 0.8 - 0.03, a[2] + (b[2] - a[2]) * 0.8 + 0.01];
-    return new Stroke([
-      [...a, r],
-      [...m, r * 0.62],
-      [...q, r * 0.28],
-      [...b, 0.008],
-    ]);
-  });
+  const [px, py, pz] = TG.pad;
+  const [prx, pry, prz] = TG.padR;
+  /** the line of the closed mouth (under the pads, curving up and back to the corners) */
+  const mouthY = (ax: number) => TG.mouthY - 0.06 * Math.min(1, (ax / 0.26) ** 2) + 0.05 * ss3(0.22, 0.32, ax);
+  const lockF = TIGER_LOCKS.map(([c, r]) => frame(c, r[1], r[0], r[2]));
   const ruffD = (ax: number, y: number, z: number) => {
-    if (ax < 0.25 || y > 0.4) return 1e9;
+    if (ax < 0.25 || y > 0.32 || z > 0.35) return 1e9;
     let d = 1e9;
-    for (const L of locks) d = smin3(d, L.d(ax, y, z, 0.08), 0.045);
+    for (let i = 0; i < lockF.length; i++) {
+      const s = TIGER_LOCKS[i][2];
+      // a lock: an ellipsoid that tapers toward its outer tip (local +x)
+      const q = local(lockF[i], ax, y, z);
+      const tip = ss3(-0.2, 1.0, q[0] / s[0]);
+      const e = ell3(q[0], q[1], q[2], 0, 0, 0, s[0], s[1] * (1 - 0.55 * tip), s[2] * (1 - 0.45 * tip));
+      d = smin3(d, e, 0.05);
+    }
     return d;
+  };
+  /** the nearest ruff lock at a point: [its ellipsoid distance, a coordinate across it (iso-lines run along the lock)] */
+  const LK: [number, number] = [1e9, 0];
+  const nearestLock = (ax: number, y: number, z: number) => {
+    LK[0] = 1e9;
+    LK[1] = 0;
+    if (ax < 0.25 || y > 0.32) return LK;
+    for (let i = 0; i < lockF.length; i++) {
+      const s = TIGER_LOCKS[i][2];
+      const q = local(lockF[i], ax, y, z);
+      const e = ell3(q[0], q[1], q[2], 0, 0, 0, s[0], s[1], s[2]);
+      if (e < LK[0]) {
+        LK[0] = e;
+        LK[1] = q[1] * (1 + 0.6 * ss3(-0.2, 1.0, q[0] / s[0])) + i * 0.37;
+      }
+    }
+    return LK;
   };
   const markF = new Marks2(TIGER_MARKS_FRONT);
   const markS = new Marks2(TIGER_MARKS_SIDE);
@@ -954,87 +991,114 @@ function tigerSculpt(): MaskSculpt {
     if (ax > 0.4 && z < 0.2) d = Math.min(d, markS.d(z, y));
     return d;
   };
-  const earF = frame([0.5, 0.5, -0.16], 0.1, 0.3, -0.55);
+  const earF = frame([0.455, 0.44, -0.13], -0.1, 0.62, -0.5);
   const earD = (ax: number, y: number, z: number) => {
-    if (ax < 0.25 || y < 0.2) return 1e9;
+    if (ax < 0.22 || y < 0.22) return 1e9;
     const q = local(earF, ax, y, z);
-    const outer = ell3(q[0], q[1], q[2], 0, 0, 0, 0.165, 0.175, 0.07);
-    return smax3(outer, -ell3(q[0], q[1] - 0.02, q[2] - 0.066, 0, 0, 0, 0.115, 0.125, 0.06), 0.022);
+    // a rounded cup, flat-backed, its opening facing forward and out
+    const outer = ell3(q[0], q[1], q[2], 0, 0, 0, 0.15, 0.14, 0.05);
+    return smax3(outer, -ell3(q[0], q[1] + 0.025, q[2] - 0.045, 0, 0, 0, 0.105, 0.095, 0.045), 0.018);
   };
-  const padsD = (ax: number, y: number, z: number) => ell3(ax, y, z, 0.12, -0.27, 0.565, 0.16, 0.11, 0.1);
+  const padsD = (ax: number, y: number, z: number) => ell3(ax, y, z, px, py, pz, prx, pry, prz);
   const noseD = (ax: number, y: number, z: number) => {
     // the nose leather: a rounded triangle, wide at the top, pointed down into the philtrum
-    const w = 0.125 - 0.06 * sat3((-0.06 - y) / 0.09);
-    return smax3(ell3(ax, y, z, 0, -0.085, 0.66, Math.max(0.04, w), 0.072, 0.065), -(z - 0.615), 0.02);
+    const [nx, ny, nz] = TG.nose;
+    const w = TG.noseW - 0.075 * sat3((ny + 0.01 - y) / 0.1);
+    return smax3(ell3(ax, y, z, nx, ny, nz, Math.max(0.035, w), 0.07, 0.06), -(z - nz + 0.03), 0.02);
   };
-  const chinD = (ax: number, y: number, z: number) => smin3(ell3(ax, y, z, 0, -0.53, 0.38, 0.17, 0.09, 0.13), ell3(ax, y, z, 0.16, -0.48, 0.22, 0.17, 0.11, 0.22), 0.09);
+  const chinD = (ax: number, y: number, z: number) => {
+    const [cx, cy, cz] = TG.chin;
+    return smin3(ell3(ax, y, z, cx, cy, cz, 0.13, 0.075, 0.1), ell3(ax, y, z, 0.17, cy + 0.06, cz - 0.2, 0.14, 0.09, 0.22), 0.08);
+  };
   const fangD = (ax: number, y: number, z: number) => {
-    if (ax > 0.2 || y > -0.33 || y < -0.62) return 1e9;
-    return smin3(cap(ax, y, z, 0.112, -0.38, 0.54, 0.106, -0.48, 0.552, 0.026, 0.016), cap(ax, y, z, 0.106, -0.48, 0.552, 0.097, -0.565, 0.54, 0.016, 0.003), 0.01);
+    if (ax > 0.2 || y > -0.3 || y < -0.56) return 1e9;
+    // the upper canine: from under the pad, curving down and a little back
+    return smin3(cap(ax, y, z, 0.1, -0.35, 0.6, 0.097, -0.415, 0.606, 0.022, 0.014), cap(ax, y, z, 0.097, -0.415, 0.606, 0.09, -0.465, 0.594, 0.014, 0.003), 0.01);
   };
-  // the head before the markings are carved
+  const lowerFangD = (ax: number, y: number, z: number) => {
+    if (ax > 0.2 || y > -0.36 || y < -0.52) return 1e9;
+    return cap(ax, y, z, 0.075, -0.47, 0.555, 0.079, -0.41, 0.56, 0.017, 0.003);
+  };
+  /** the tongue: a long flattened ellipsoid lying on the jaw's floor, inside the cave */
+  const tongueD = (ax: number, y: number, z: number) => {
+    if (y > TG.mouthY - 0.02 || z < 0.0) return 1e9;
+    return ell3(ax, y, z, 0, TG.mouthY - 0.085, 0.32, 0.14, 0.04, 0.2);
+  };
+  // the head before the markings are cut
   const base = (x: number, y: number, z: number) => {
     const ax = Math.abs(x);
-    // cranium (wider than tall) and the broad, flat forehead
-    let d = ell3(ax, y, z, 0, 0.1, -0.2, 0.64, 0.52, 0.55);
-    d = smin3(d, ell3(ax, y, z, 0, 0.28, 0.16, 0.48, 0.27, 0.31), 0.18);
-    // cheekbones, then the fuller fur of the lower cheeks
-    d = smin3(d, ell3(ax, y, z, 0.4, -0.02, 0.12, 0.31, 0.21, 0.31), 0.15);
-    d = smin3(d, ell3(ax, y, z, 0.47, -0.22, 0.03, 0.3, 0.27, 0.29), 0.14);
-    // brow ridges: a stern ledge over each eye, low at the inner end (the frown)
-    d = smin3(d, cap(ax, y, z, 0.07, 0.205, 0.515, 0.38, 0.24, 0.38, 0.052, 0.034), 0.07);
-    // the long broad bridge (flat on top), the nose, the whisker pads
-    d = smin3(d, smax3(cap(ax, y, z, 0, 0.22, 0.46, 0, -0.04, 0.62, 0.12, 0.13), y * 0.15 - z + 0.69, 0.04), 0.1);
-    d = smin3(d, noseD(ax, y, z), 0.035);
-    d = smin3(d, padsD(ax, y, z), 0.09);
-    // the lower jaw and chin, tucked under the pads
+    // cranium: broad and round behind, the sagittal rise on top
+    let d = ell3(ax, y, z, 0, 0.1, -0.04, 0.54, 0.38, 0.36);
+    // the flat brow plate in front of it
+    d = smin3(d, ell3(ax, y, z, 0, 0.24, 0.17, 0.4, 0.24, 0.28), 0.16);
+    // cheekbones (zygomatic arches) and the full cheeks under them
+    d = smin3(d, ell3(ax, y, z, 0.37, -0.04, 0.12, 0.28, 0.2, 0.3), 0.14);
+    d = smin3(d, ell3(ax, y, z, 0.4, -0.22, 0.04, 0.3, 0.25, 0.3), 0.14);
+    // brow ridges: a stern ledge over each eye, lower at the inner end (the frown)
+    d = smin3(d, cap(ax, y, z, 0.06, 0.205, 0.46, 0.34, 0.24, 0.37, 0.048, 0.032), 0.07);
+    // the bridge: long, broad and flat on top, straight from the brows to the nose
+    {
+      let b = cap(ax, y, z, 0, 0.16, 0.42, 0, -0.04, 0.64, 0.14, 0.125);
+      // flatten its top: a plane along the bridge line
+      b = smax3(b, (y - 0.16) * 0.66 + (z - 0.42) * 0.75 - 0.095, 0.05);
+      d = smin3(d, b, 0.1);
+    }
+    // the muzzle mass that joins the bridge, the pads and the cheeks (no floating blobs)
+    d = smin3(d, ell3(ax, y, z, 0, -0.17, 0.46, 0.3, 0.25, 0.27), 0.12);
+    d = smin3(d, noseD(ax, y, z), 0.03);
+    d = smin3(d, padsD(ax, y, z), 0.07);
+    // the lower jaw and chin, tucked under the pads, and the throat behind
     d = smin3(d, chinD(ax, y, z), 0.06);
-    d = smin3(d, ell3(ax, y, z, 0, -0.5, 0.02, 0.36, 0.2, 0.34), 0.12);
+    d = smin3(d, ell3(ax, y, z, 0, -0.42, 0.05, 0.36, 0.22, 0.36), 0.14);
     // the ruff and the ears
-    d = smin3(d, ruffD(ax, y, z), 0.08);
-    d = smin3(d, earD(ax, y, z), 0.06);
+    d = smin3(d, ruffD(ax, y, z), 0.07);
+    d = smin3(d, earD(ax, y, z), 0.05);
     return d;
   };
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax) - 0.44, z, 0, -0.44, 0.46, 0.33, 0.016, 0.3), ell3(ax, y, z, 0, -0.44, 0.22, 0.25, 0.1, 0.24));
+  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.48, 0.3, 0.014, 0.28), ell3(ax, y, z, 0, TG.mouthY - 0.02, 0.24, 0.24, 0.09, 0.26));
   const sdf = (x: number, y: number, z: number) => {
     const ax = Math.abs(x);
     let d = base(x, y, z);
-    // markings: shallow carved grooves (black lacquer in the shader)
-    if (Math.abs(d) < 0.03) d += 0.006 * inside(markD(ax, y, z), 0.01);
+    // markings: shallow cuts (black lacquer in the shader)
+    if (Math.abs(d) < 0.03) d += 0.0045 * inside(markD(ax, y, z), 0.01);
     // eye sockets (almond, under the brow), the tear line, nostrils, philtrum, lip lines
-    d = smax3(d, -ell3(ax, y, z, E.x + 0.005, E.y - 0.005, E.z + 0.045, 0.105, 0.072, 0.1), 0.03);
-    d = smax3(d, -cap(ax, y, z, 0.17, 0.065, 0.54, 0.14, -0.02, 0.6, 0.008, 0.005), 0.008);
-    d = smax3(d, -ell3(ax, y, z, 0.045, -0.118, 0.71, 0.032, 0.016, 0.03), 0.01);
-    d = smax3(d, -cap(ax, y, z, 0, -0.16, 0.665, 0, -0.27, 0.655, 0.011, 0.011), 0.01);
-    d = smax3(d, -Math.min(cap(ax, y, z, 0, -0.27, 0.655, 0.1, -0.33, 0.635, 0.01, 0.01), cap(ax, y, z, 0.1, -0.33, 0.635, 0.2, -0.36, 0.575, 0.01, 0.008)), 0.01);
+    d = smax3(d, -ell3(ax, y, z, E.x + 0.005, E.y - 0.004, E.z + 0.035, 0.095, 0.064, 0.085), 0.026);
+    d = smax3(d, -cap(ax, y, z, 0.165, 0.075, 0.47, 0.135, -0.02, 0.56, 0.007, 0.004), 0.008);
+    d = smax3(d, -ell3(ax, y, z, 0.042, -0.112, 0.77, 0.03, 0.015, 0.03), 0.01);
+    d = smax3(d, -cap(ax, y, z, 0, -0.15, 0.74, 0, -0.27, 0.715, 0.01, 0.01), 0.01);
+    d = smax3(d, -Math.min(cap(ax, y, z, 0, -0.27, 0.715, 0.09, -0.335, 0.7, 0.009, 0.009), cap(ax, y, z, 0.09, -0.335, 0.7, 0.2, -0.37, 0.62, 0.009, 0.007)), 0.01);
     // the mouth: a slot into a dark cave (it shows when the jaw opens)
     d = smax3(d, -slotD(ax, y, z), 0.012);
+    // a groove in the lower lip where each upper fang rests (so the fang never touches the jaw)
+    if (y < mouthY(ax) + 0.01) d = smax3(d, -(fangD(ax, y + 0.0, z) - 0.022), 0.008);
+    // the tongue on the floor of the mouth, and the lower incisors
+    d = Math.min(d, tongueD(ax, y, z));
     // whisker spots: four rows of small pits on each pad
-    if (Math.abs(d) < 0.02 && ax > 0.03 && ax < 0.28 && y < -0.2 && y > -0.38 && z > 0.48) {
+    if (Math.abs(d) < 0.02 && ax > 0.03 && ax < 0.26 && y < -0.19 && y > -0.36 && z > 0.55) {
       for (let r = 0; r < 4; r++)
         for (let c = 0; c < 4; c++) {
-          const px = 0.075 + c * 0.047 + r * 0.012;
-          const py = -0.232 - r * 0.033 - c * 0.008;
-          const dd = len2(ax - px, y - py);
-          if (dd < 0.012) d += 0.004 * (1 - dd / 0.012);
+          const qx = 0.07 + c * 0.044 + r * 0.011;
+          const qy = -0.205 - r * 0.031 - c * 0.008;
+          const dd = len2(ax - qx, y - qy);
+          if (dd < 0.011) d += 0.0035 * (1 - dd / 0.011);
         }
     }
     d = Math.min(d, sph(ax, y, z, E.x, E.y, E.z, E.r));
-    d = Math.min(d, fangD(ax, y, z));
+    d = Math.min(d, fangD(ax, y, z), lowerFangD(ax, y, z));
     return d;
   };
-  const jawW = (ax: number, y: number, z: number) => ss3(mouthY(ax) - 0.004, mouthY(ax) - 0.035, y) * ss3(0.42, 0.3, ax) * ss3(-0.25, 0.0, z) * (ruffD(ax, y, z) > 0.03 ? 1 : 0.4);
+  const jawW = (ax: number, y: number, z: number) => ss3(mouthY(ax) - 0.004, mouthY(ax) - 0.035, y) * ss3(0.4, 0.28, ax) * ss3(-0.25, 0.0, z) * (ruffD(ax, y, z) > 0.03 ? 1 : 0.4);
   // whiskers from the pads (right side; mirrored): long, fine, sweeping out and down
   const whisk: TubeSpec[] = [];
   for (let k = 0; k < 6; k++) {
-    const y0 = -0.235 - k * 0.026;
-    const root = march(sdf, 0.17 + k * 0.012, y0, 1.2, 0, 0, -1) ?? ([0.17, y0, 0.6] as V3);
+    const y0 = -0.21 - k * 0.025;
+    const root = march(sdf, 0.15 + k * 0.012, y0, 1.2, 0, 0, -1) ?? ([0.15, y0, 0.66] as V3);
     root[2] -= 0.008;
     const sp = 0.03 * k;
     whisk.push({
-      pts: [root, [0.48, y0 - 0.01 - sp * 0.4, root[2] - 0.03], [0.82, y0 - 0.06 - sp, root[2] - 0.16], [1.06, y0 - 0.14 - sp * 1.8, root[2] - 0.34]],
-      r0: 0.006,
-      r1: 0.0012,
+      pts: [root, [0.46, y0 - 0.01 - sp * 0.4, root[2] - 0.04], [0.8, y0 - 0.06 - sp, root[2] - 0.17], [1.04, y0 - 0.14 - sp * 1.8, root[2] - 0.35]],
+      r0: 0.0055,
+      r1: 0.0011,
       paint: paintRow({ [P_SEC]: 1 }),
       wave: k * 0.21,
       flowAlong: true,
@@ -1043,9 +1107,9 @@ function tigerSculpt(): MaskSculpt {
   }
   return {
     sdf,
-    min: [-1.18, -1.0, -0.8],
-    max: [1.18, 0.8, 0.8],
-    cell: 0.0105,
+    min: [-1.2, -1.02, -0.8],
+    max: [1.2, 0.78, 0.86],
+    cell: 0.0095,
     tubes: mirrorTubes(whisk),
     paint(x, y, z, _nx, _ny, nz, o) {
       const ax = Math.abs(x);
@@ -1053,31 +1117,36 @@ function tigerSculpt(): MaskSculpt {
       const ear = earD(ax, y, z);
       const eyeD = sph(ax, y, z, E.x, E.y, E.z, E.r);
       o[P_EYE] = inside(eyeD - 0.004, 0.008);
-      o[P_GILT] = inside(fangD(ax, y, z) - 0.003, 0.008);
+      o[P_GILT] = inside(Math.min(fangD(ax, y, z), lowerFangD(ax, y, z)) - 0.003, 0.008);
       const front = ss3(0.0, 0.2, z);
       // white fur: whisker pads, chin and lower lip, the cheeks under the eyes, the brow spots,
-      // the lower ruff, inside the ears
-      let pale = inside(padsD(ax, y, z) - 0.02, 0.04) * ss3(0.48, 0.54, z);
+      // the ruff, inside the ears
+      let pale = inside(padsD(ax, y, z) - 0.02, 0.04) * ss3(0.46, 0.52, z);
       pale = Math.max(pale, inside(chinD(ax, y, z) - 0.02, 0.05) * ss3(0.15, 0.3, z));
-      pale = Math.max(pale, inside(len2((ax - 0.23) / 0.085, (y - 0.245) / 0.042) - 1, 0.25) * front);
-      pale = Math.max(pale, inside(len2((ax - 0.34) / 0.17, (y + 0.08) / 0.09) - 1, 0.5) * front);
-      pale = Math.max(pale, ss3(-0.05, -0.3, y) * ss3(0.36, 0.5, ax) * (ruffD(ax, y, z) < 0.03 ? 1 : 0) * ss3(-0.3, -0.05, z));
-      pale = Math.max(pale, ear < 0.02 && nz > 0.25 && ell3(ax, y, z, 0.5, 0.52, -0.08, 0.1, 0.11, 0.1) < 0.02 ? 1 : 0);
+      pale = Math.max(pale, inside(len2((ax - 0.22) / 0.08, (y - 0.235) / 0.04) - 1, 0.25) * front);
+      pale = Math.max(pale, inside(len2((ax - 0.32) / 0.16, (y + 0.07) / 0.085) - 1, 0.5) * front);
+      pale = Math.max(pale, ss3(-0.02, -0.25, y) * ss3(0.34, 0.48, ax) * (ruffD(ax, y, z) < 0.03 ? 1 : 0) * ss3(-0.3, -0.05, z));
+      pale = Math.max(pale, ear < 0.02 && nz > 0.25 && ell3(ax, y, z, 0.48, 0.5, -0.06, 0.1, 0.1, 0.1) < 0.02 ? 1 : 0);
       o[P_SEC] = pale * (1 - st);
-      // black: markings, the nose leather, the backs of the ears, the eye rims and tear lines
+      // black: markings, the nose leather's rim, the backs of the ears, the eye rims and tear lines, the lip line
       let blk = st;
-      blk = Math.max(blk, inside(noseD(ax, y, z) - 0.006, 0.01) * 0.85);
+      blk = Math.max(blk, inside(Math.abs(noseD(ax, y, z)) - 0.012, 0.01) * 0.85 * (1 - inside(noseD(ax, y, z) + 0.012, 0.01)));
       blk = Math.max(blk, ear < 0.01 && nz < -0.1 ? 0.95 : 0);
-      blk = Math.max(blk, inside(Math.abs(sph(ax, y, z, E.x, E.y, E.z, E.r + 0.014)) - 0.008, 0.01) * (1 - o[P_EYE]));
-      blk = Math.max(blk, inside(cap(ax, y, z, 0.17, 0.065, 0.54, 0.14, -0.02, 0.6, 0.016, 0.01), 0.01));
-      blk = Math.max(blk, Math.abs(slotD(ax, y, z)) < 0.014 && z > 0.5 ? 1 : 0);
+      blk = Math.max(blk, inside(Math.abs(sph(ax, y, z, E.x, E.y, E.z, E.r + 0.013)) - 0.008, 0.01) * (1 - o[P_EYE]));
+      blk = Math.max(blk, inside(cap(ax, y, z, 0.165, 0.075, 0.47, 0.135, -0.02, 0.56, 0.015, 0.01), 0.01));
+      blk = Math.max(blk, Math.abs(slotD(ax, y, z)) < 0.014 && z > 0.45 ? 1 : 0);
       o[P_INLAY] = blk * (1 - o[P_GILT]);
-      o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.55 && y < -0.36 && y > -0.66 ? ss3(0.55, 0.46, z) : 0;
-      // engraving: fur strokes radiating from the nose (and out along the locks); contours behind
-      o[P_FLOW1] = Math.atan2(y + 0.06, ax) * 0.3;
-      o[P_FLOW2] = slice(x, y, z);
-      o[P_FMIX] = ss3(-0.1, -0.35, z);
-      o[P_JAW] = jawW(ax, y, z);
+      // the nose leather itself: a warm rose-brown (aux = 1)
+      o[P_AUX] = inside(noseD(ax, y, z) - 0.003, 0.008) * (1 - blk);
+      o[P_MOUTH] = Math.max(Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.5 && y < -0.33 && y > -0.62 ? ss3(0.5, 0.42, z) : 0, inside(tongueD(ax, y, z) - 0.006, 0.01));
+      // engraving: contour lines wrapping the head; on the ruff, lines running along each lock
+      // (warped a little by noise, like real fur and the shoggoth's contours)
+      o[P_FLOW1] = slice(x, y, z) + 0.014 * (fbm3(x * 4 + 3.1, y * 4, z * 4, 2) - 0.5);
+      const lk = nearestLock(ax, y, z);
+      o[P_FLOW2] = lk[1];
+      o[P_FMIX] = lk[0] < 0.02 && ax > 0.3 ? 1 : 0;
+      // the upper fangs stay with the skull; the lower ones ride the jaw
+      o[P_JAW] = fangD(ax, y, z) < 0.012 ? 0 : lowerFangD(ax, y, z) < 0.012 || tongueD(ax, y, z) < 0.01 ? 1 : jawW(ax, y, z);
     },
   };
 }
@@ -1085,12 +1154,12 @@ export const tiger3: Mask3D = {
   id: 'tiger',
   sculpt: tigerSculpt,
   eye: TIGER_EYE,
-  jaw: { hinge: -0.42, z: -0.12, max: 0.4 },
-  mouth: { y: -0.46, z: 0.57 },
+  jaw: { hinge: -0.4, z: -0.1, max: 0.32 },
+  mouth: { y: TG.mouthY - 0.03, z: 0.55 },
   top: 1.25,
   chainX: 0.5,
   wave: 0.01,
-  look: { kind: 0, base: 0x2a1206, base2: 0xe6d8bc, inlay: 0x040201, gild: 0xffb458, freq: 46, lineK: 0.95, gloss: 0.6, shin: 70, rimK: 0.35, crevK: 0.04, bump: 0 },
+  look: { kind: 0, keyCol: 0xfff1e2, base: 0xc8864a, base2: 0xece2d0, inlay: 0x050302, gild: 0xffcf7a, ink: 0x1c0b04, ink2: 0x2a2118, freq: 85, lineK: 0.9, gloss: 0.5, shin: 60, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0 },
 };
 
 // ---------------------------------------------------------------- 3D redwood

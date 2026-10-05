@@ -545,6 +545,10 @@ export interface MaskLook {
   chase?: number;
   /** ink-line strength on the pale regions (default lineK) */
   lineK2?: number;
+  /** engraving line colour on the coat (default gild) and on the pale regions (default base2 × 0.1);
+   *  a line brighter than its ground swells in the light, a darker one in the shadow */
+  ink?: number;
+  ink2?: number;
 }
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
@@ -599,7 +603,7 @@ const VERT = /* glsl */ `
   }`;
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
-  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol;
+  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
@@ -715,25 +719,32 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float lum = clamp(dot(dif, vec3(0.45, 0.45, 0.3)) * 1.25, 0.0, 1.0);
     float lit = pow(lum, 0.8);
 
-    // on the dark ground: metal lines that swell in the light and vanish into shadow (as the shoggoth)
-    float L = mix(engr(f1, lit, 0.0, 0.62), engr(f2, lit, 0.0, 0.62), fm);
-    float half_ = smoothstep(0.05, 0.3, lit) * (1.0 - smoothstep(0.45, 0.8, lit));
-    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, 0.35, 0.0, 0.3) * half_ * 0.4);
-    // on the pale ground: ink lines that swell in the shadow (an engraving on ivory)
-    float Li = mix(engr(f1, 1.0 - lit, 0.03, 0.62), engr(f2, 1.0 - lit, 0.03, 0.62), fm);
-
-    // ---- the material: albedo and metalness by region (ground, pale, inlay)
+    // ---- the material: a ground colour by region (coat, pale, inlay) and the engraving over it
     vec3 alb = mix(uBase, uBase2, wSec);
+  #if KIND == 0
+    // the tiger's nose leather (aux)
+    alb = mix(alb, vec3(0.36, 0.17, 0.13), clamp(vExtra.w, 0.0, 1.0));
+  #endif
     alb = mix(alb, uInlay, wInlay);
     float metal = mix(uMetal, uMetal2, wSec) * (1.0 - wInlay);
+    // the line colour by region. A line brighter than its ground swells in the light and
+    // vanishes into shadow (metal on lacquer, as the shoggoth); a darker one swells in the
+    // shadow (ink on a pale ground, as a banknote): either way the engraving does the shading
+    vec3 ink = mix(uInk, uInk2, wSec);
+    float bright = step(dot(alb, vec3(0.3, 0.55, 0.15)), dot(ink, vec3(0.3, 0.55, 0.15)));
+    float tone = mix(1.0 - lit, lit, bright);
+    float L = mix(engr(f1, tone, 0.015, 0.66), engr(f2, tone, 0.015, 0.66), fm);
+    // a crossing family deepens the half-tones
+    float half_ = smoothstep(0.35, 0.6, tone) * (1.0 - smoothstep(0.85, 1.0, tone));
+    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, tone * 0.6, 0.0, 0.4) * half_ * 0.6);
+    L *= mix(uLineK, uLineK2, wSec) * (1.0 - wInlay) * (1.0 - wEye);
     vec3 col = alb * dif * 1.3 * (1.0 - 0.85 * metal);
-    col = mix(col, uGild * dif * 1.7, L * uLineK * (1.0 - wSec) * (1.0 - wInlay));
-    col = mix(col, col * 0.1, Li * uLineK2 * wSec);
+    col = mix(col, ink * mix(dif * 0.5, dif * 1.6, bright), L);
 
     // ---- reflection: the key lamp and the god's rim as broad soft lamps, the candlelit hall
     vec3 r = reflect(-v, n);
     vec3 env = keyC * pow(max(dot(r, vKey), 0.0), max(2.0, uShin * 0.3)) * 1.1 * mix(0.35, 1.0, sh)
-             + uCol * uLight * pow(max(dot(r, vBack), 0.0), max(2.0, uShin * 0.2)) * 0.35
+             + uCol * uLight * pow(max(dot(r, vBack), 0.0), max(2.0, uShin * 0.2)) * 0.15
              + hallEnv(r) * (0.4 + 0.6 * clamp(uLight, 0.0, 1.5));
     env *= mix(0.4, 1.0, vAO);
     vec3 F0 = mix(vec3(0.04), alb, metal);
@@ -753,7 +764,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float memb = clamp(vExtra.w, 0.0, 1.0);
     float fr = pow(1.0 - nv, 2.0);
     vec3 ins = interior(vL, dLoc);
-    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6 + uGild * L * dif * 0.8;
+    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6 + uInk * L * dif * 0.8;
     col = mix(col, body + uBase2 * fr * (0.15 + 0.5 * uLight) + spec * uGloss + env * Fr * 3.0, memb * (1.0 - wEye) * (1.0 - wMouth));
   #endif
 
@@ -762,9 +773,9 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     col = mix(col, giltCol, wGilt);
 
     // ---- heraldic light: god-coloured back rim and crevices (the silhouette at the wide)
-    float fres = pow(1.0 - nv, 2.6);
+    float fres = pow(1.0 - nv, 4.0);
     float back = clamp(dot(n, vBack) * 0.6 + 0.4, 0.0, 1.0);
-    col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (0.7 + 0.6 * L);
+    col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (vExtra.y > 0.0 ? 0.0 : 1.0);
     col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
 
     // ---- eyes: wet, glowing irises; lids close with uEyeOpen
@@ -819,10 +830,20 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     // ---- the mouth: dark inside; the god's light pours out of it when the jaw opens (laugh)
     if(wMouth > 0.01){
       float deep = clamp((uMouth.y - vL.z) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
-      vec3 mc = uBase * dif * 0.15 * (1.0 - deep) + uCol * uLight * uJaw * (0.6 + 1.6 * deep) * uMouth.w;
+      vec3 mc = uBase * dif * 0.12 * (1.0 - deep) + uCol * uLight * uJaw * (0.35 + 1.4 * deep) * uMouth.w;
       col = mix(col, mc, wMouth);
     }
 
+  #if CLAY == 1
+    // look-dev: plain clay under the key lamp (judge the form alone)
+    {
+      float kd = max(dot(n0, vKey), 0.0) * vSh;
+      float fl = 0.5 + 0.5 * dot(n0, vFillDir);
+      col = vec3(0.62, 0.6, 0.57) * (kd * 1.1 + fl * 0.18 + 0.02) * mix(0.25, 1.0, vAO);
+      col += vec3(0.5, 0.6, 0.8) * pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 3.0) * 0.25;
+      col = mix(col, vec3(1.0, 0.8, 0.3) * 2.0, wEye * 0.8);
+    }
+  #endif
     col *= uDim;
     gl_FragColor = vec4(rigFog(col, vW), 1.0);
   }`;
@@ -845,7 +866,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
   const C = (h: number) => new THREE.Color(h).convertSRGBToLinear();
   const k = L.key ?? KEY_DIR;
   return new THREE.ShaderMaterial({
-    defines: { KIND: L.kind },
+    defines: { KIND: L.kind, CLAY: CLAY_DEV ? 1 : 0 },
     uniforms: {
       ...o.rig,
       uCol: { value: o.col.clone() },
@@ -853,6 +874,8 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uBase2: { value: C(L.base2) },
       uInlay: { value: C(L.inlay) },
       uGild: { value: C(L.gild) },
+      uInk: { value: C(L.ink ?? L.gild) },
+      uInk2: { value: L.ink2 !== undefined ? C(L.ink2) : C(L.base2).multiplyScalar(0.1) },
       uFill: { value: new THREE.Vector3() },
       uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
       uKeyK: { value: L.keyK ?? 0.8 },
@@ -889,6 +912,8 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
 }
 
 // =============================================================== look-dev hook
+/** ?maskclay=1: plain clay shading, to judge a sculpt's form alone (works in the lab and with maskdev) */
+const CLAY_DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).get('maskclay') === '1';
 export const MASK_DEV = (() => {
   if (typeof location === 'undefined') return null;
   const q = new URLSearchParams(location.search);

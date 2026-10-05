@@ -30,8 +30,14 @@ The masks go LIVE: finish the sculpt polish, three film rounds in both aspects w
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`.
 - Film check (with the flag): `--at 2.5,5,8,10.5,13,16,24,27,31,36.2,46.8,52,81.6,150.9,154.8,170` and `--w 1080 --h 1920`.
 
+## The material (2026-10-05, applies to every head)
+- Region grounds: `base` (coat), `base2` (pale: white fur, throat, foliage), `inlay` (black: stripes, nose rim, ear backs), `gild` (polished metal: fangs, claws, plate edges). Tiger: `aux` = nose leather.
+- Engraving: `ink` (line colour on the coat, default gild) and `ink2` (on the pale, default base2 × 0.1). A line brighter than its ground swells in the light (metal on lacquer, the shoggoth), a darker one swells in the shadow (ink on ivory, a banknote). So the engraving does the shading either way. Lines follow `P_FLOW1/2` (tiger: noise-warped contour slices on the head, along-the-lock lines on the ruff).
+- Light: the mask's own key lamp (`key`, `keyK`, `keyCol`, with the baked SDF soft shadow) does the modelling; the table rig (`rigK`) must stay tiny (≈0.02) or the god's heraldic wash turns every coat its colour; the god colour lives in a tight back rim (`rimK`, fresnel⁴) and the eyes. Tubes (whiskers, flagella) get no rim.
+- `?maskclay=1` renders plain clay (judge the form alone).
+
 ## Next step
-Resculpt the tiger (`tigerSculpt` in table-masks.ts) for accuracy and a painted orange/black/white pattern with fine engraving; LOOK in the lab at views 1, 7, 19 (+ 1.75 laugh); commit; then the scorpion, whale (sperm), redwood, smallpox, bacteria, human in that order.
+Tiger resculpt done (round 1; polish later in the film rounds: forehead stripes more calligraphic, ruff locks fuller, the open mouth still reads boxy). Next: the scorpion (`scorpionSculpt`): a real scorpion from the front (flat carapace + median eye tubercle, big chelae framing, tail arching over with the sting, segmented tergites), black chitin with UV-green fluorescent edges; clay first (`look.sh clayN 3,9,21,15 '&maskclay=1'` in the scratchpad), then colour; commit; then whale (sperm), redwood, smallpox, bacteria, human.
 
 ## When signed off
 Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
@@ -39,4 +45,5 @@ Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (
 ## Commits
 - 7774a8c: first pass of the 3D heads behind `?masks3d=1`.
 - 203607d: the look-dev lab (`labs/masks-lab.ts`).
-- (this commit) material WIP: per-mask key lamp + baked soft shadow, metal/chase/hall reflections; tiger markings drawn as a 2D design (`Marks2`); look colours darkened.
+- b578313: material WIP: per-mask key lamp + baked soft shadow, metal/chase/hall reflections; tiger markings drawn as a 2D design (`Marks2`); look colours darkened.
+- (this commit) the tiger resculpted (true profile, bridge, pads, layered ruff + back fringe, fang groove, tongue); the region/ink material; `?maskclay=1`.
