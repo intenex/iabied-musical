@@ -396,6 +396,28 @@ export const C_PRE1 = {
   },
 };
 
+/**
+ * V2 (≈72.20–79.94; sections/v2.ts). src: Ch. 13 (the Allies mobilized about 60–80 million personnel and deployed
+ * 600,000 aircraft; endnote 3), Ch. 14 (stopping wouldn't cost even 1 percent of fighting and winning World War
+ * II). The stadium arithmetic is ours on the book's figures, and the board says so (the NEXT panel). Every
+ * fact and label is SHARED.ww2; the lyric's "sixty million served" is the song's, the board says MOBILIZED.
+ */
+export const C_V2 = {
+  /** V1 the north end as a home-front poster (planes, no words); the board's head */
+  title: SHARED.ww2.title,
+  /** V2 on "sixty million", "six hundred thousand" */
+  mobilized: SHARED.ww2.mobilized,
+  planes: SHARED.ww2.planes,
+  /** V3–V4 the whole bowl full of planes: a card is a plane */
+  stadiums: SHARED.ww2.stadiums,
+  arithmetic: SHARED.ww2.arithmetic,
+  /** V4 */
+  whole: SHARED.ww2.whole,
+  /** V5 every section dark but one, the shutdown's little picture inside it */
+  onePercent: SHARED.ww2.onePercent,
+  stop: SHARED.ww2.stop,
+};
+
 // ============================================================== D · BRIDGE + QUARTER (builder D)
 /**
  * THE PEOPLE (heroes/sd-people.ts; every builder's close shots use them). The only words they carry: the

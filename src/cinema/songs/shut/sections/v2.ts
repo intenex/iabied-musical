@@ -1,70 +1,196 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
-import { C_SEATCARD } from '../copy.ts';
-import { SD } from '../palette.ts';
-import { SeatCard } from '../../../heroes/sd-seatcard.ts';
-import { Stadium, seatFrame, seatIndex } from '../../../heroes/sd-stadium.ts';
-import { seg } from '../../../kit/anim.ts';
+import { SHARED, C_V2 } from '../copy.ts';
+import { seg, smooth, easeInOutCubic, hit, shake } from '../../../kit/anim.ts';
+import { BOARD } from '../../../heroes/sd-board.ts';
+import { SECTIONS, VIEWS } from '../../../heroes/sd-stadium.ts';
+import { INK, DOWN, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
+import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
+import { v2Times, type V2Times } from './c-time.ts';
+import { CWorld } from './c-world.ts';
+import { NORTH, NORTH_U, planesPic, planesInk, onePercentPic, onePercentInk } from './c-pics.ts';
 
-/** WORK IN PROGRESS (builder C): a look-dev harness for the seat card and your hands; the real v2 replaces it. */
-let sc: SeatCard;
-let st: Stadium;
+/**
+ * V2 · ≈72.20–79.94 · WORLD WAR II; LESS THAN 1% (builder C). Storyboard: docs/storyboard-18.md › V2. Brief:
+ * docs/book/18-shut-it-down.md (Ch. 13: the Allies mobilized about 60–80 million personnel and deployed 600,000
+ * aircraft; Ch. 14: stopping wouldn't cost even 1 percent of fighting and winning World War II). The stadium
+ * arithmetic (a card per plane: six stadiums of them; the whole bowl = the war, one section = 1%) is ours on the
+ * book's figures, labelled so on the board's NEXT panel.
+ * Shots (chosen on the frame time, moving on sub.t):
+ *   V1 poster   start → "sixty" − 0.05   the south stand's platform on the north end and the board over it: the
+ *                                       north end flips into a home-front poster (white aircraft in formation on a
+ *                                       sea-blue sky) on "World"; the board's head tips in WORLD WAR II on "Two"
+ *   V2 numbers  → "planes" − 0.06        the lens pushes in to the board as the planes fly below it a step a beat:
+ *                                       60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand"
+ *   V3 bowl     → "war." + 0.03          high over the south rim, the whole bowl: on "planes" the formation spreads
+ *                                       round every stand, a card a plane: the stadium full of them
+ *   V4 whole    → "one" − 0.04           the platform again, wide: the board's caption 600,000 PLANES = THIS STADIUM
+ *                                       FULL, SIX TIMES OVER, the NEXT panel OUR ARITHMETIC ON THE BOOK'S FIGURES;
+ *                                       THE WHOLE STADIUM = WORLD WAR II tips in over the full bowl
+ *   V5 one      → end                    on "one percent" every section goes dark but the one under the board,
+ *                                       which holds the shutdown's little picture with seats to spare; the lens
+ *                                       closes on board and section: ONE SECTION = 1% under THE WHOLE STADIUM =
+ *                                       WORLD WAR II, then STOPPING THE RACE: LESS THAN 1% on "same"
+ * Words: copy.ts › C_V2 (all SHARED.ww2). Times: c-time.ts › v2Times. Edit map: ../EDIT.md › C.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** V1–V2: the platform's lens (deg) on the north end and the board, and the push to the board (deg, s) */
+const POSTER = { fov: 23, pfov: 40, tgtY: 34, boardFov: 10.5, pboardFov: 19, boardY: 9.2, pboardY: 8 };
+/** V1: the poster ripples in from the centre on "World" (s) */
+const POSTER_RIPPLE = 0.5;
+/** V3: high over the south rim, looking north over the bowl (VIEWS.aerial: height m, tilt deg), the slow rise */
+const AERIAL = { height: 150, tilt: 34, pheight: 190, ptilt: 44, rise: 18 };
+/** V3: the formation spreads round the bowl from the north end on "planes" (s for the lap) */
+const SPREAD = 0.7;
+/** V4: the wide from the platform (deg) and its aim */
+const WIDE = { fov: 30, pfov: 50, tgtY: 28 };
+/** V5: the one section (north end, upper tier, under the board) and the lens closing on board and section */
+const ONE = { sec: 62, fov: 12, pfov: 22, dur: 0.9 };
+/** board cues: after their words (s) */
+const CUE = { title: 0.08, mobilized: 0.1, planes: 0.1, stadiums: 0.25, arithmetic: 0.55, whole: 0.35, one: 0.12, stop: 0.04 };
+
+// ---------------------------------------------------------------- state
+let T: V2Times;
+let CT: CountTimes;
+let W: CWorld;
+let ONE_PIC: Picture;
+const posterCache = new Map<number, Picture>();
+
+type Shot = 'poster' | 'numbers' | 'bowl' | 'whole' | 'one';
+function shotAt(ft: number): Shot {
+  if (ft < T.sixty - 0.05) return 'poster';
+  if (ft < T.planes - 0.06) return 'numbers';
+  if (ft < T.war2 + 0.03) return 'bowl';
+  if (ft < T.one - 0.04) return 'whole';
+  return 'one';
+}
+
+/** the flip frame (one per beat from "World") */
+function frameAt(t: number) {
+  let n = 0;
+  for (const b of T.beats) if (b > T.world + 1e-3 && b <= t + 1e-3) n++;
+  return n;
+}
+function poster(t: number) {
+  const k = frameAt(t);
+  let p = posterCache.get(k);
+  if (!p) {
+    p = planesPic(W.cards, NORTH, k);
+    posterCache.set(k, p);
+  }
+  return p;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; near?: number };
+
+function camera(id: Shot, t: number, P: boolean): Cam {
+  const south = cardsEye(NORTH_U.uc);
+  const northZ = W.board.world(0, 0, 0).z + 12;
+  switch (id) {
+    case 'poster': {
+      const u = smooth(seg(t, T.start, T.sixty));
+      return { p: south, tg: V(0, POSTER.tgtY + 1.5 * u, northZ), fov: (P ? POSTER.pfov : POSTER.fov) - 1.5 * u, ap: 0, near: 0.5 };
+    }
+    case 'numbers': {
+      const u = easeInOutCubic(seg(t, T.sixty - 0.05, T.million + 0.15));
+      const v = smooth(seg(t, T.million, T.planes));
+      const f0 = (P ? POSTER.pfov : POSTER.fov) - 1.5;
+      const f1 = P ? POSTER.pboardFov : POSTER.boardFov;
+      const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u) * (1 - 0.05 * v);
+      const tg = V(0, POSTER.tgtY + 1.5, northZ).lerp(W.board.world(0, P ? POSTER.pboardY : POSTER.boardY, 0), u);
+      return { p: south, tg, fov, ap: 0, near: 0.5 };
+    }
+    case 'bowl': {
+      const u = smooth(seg(t, T.planes - 0.06, T.war2 + 0.03));
+      const v = VIEWS.aerial({ height: (P ? AERIAL.pheight : AERIAL.height) + AERIAL.rise * u, tilt: P ? AERIAL.ptilt : AERIAL.tilt, yaw: 0, target: V(0, 6, -20), portrait: P });
+      // yaw 0 faces north: the camera is south of the target
+      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0, near: 1 };
+    }
+    case 'whole': {
+      const u = smooth(seg(t, T.war2, T.one));
+      return { p: south, tg: V(0, WIDE.tgtY + 1 * u, northZ), fov: (P ? WIDE.pfov : WIDE.fov) - 2 * u, ap: 0, near: 0.5 };
+    }
+    case 'one': {
+      const u = easeInOutCubic(seg(t, T.one - 0.04, T.one - 0.04 + ONE.dur));
+      const sec = SECTIONS[ONE.sec].centre;
+      const board = W.board.world(0, BOARD.h * 0.45, 0);
+      const both = board.clone().lerp(sec, 0.45);
+      const f0 = (P ? WIDE.pfov : WIDE.fov) - 2;
+      const f1 = P ? ONE.pfov : ONE.fov;
+      const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u);
+      return { p: south, tg: V(0, WIDE.tgtY + 1, northZ).lerp(both, u), fov, ap: 0, near: 0.5 };
+    }
+  }
+}
+
+/** every card in the bowl at frame time ft */
+function cardFrame(ft: number) {
+  const layers: Layer[] = [
+    // V1–V2: the north end's poster, the planes a step a beat
+    { t0: T.world, region: NORTH, picture: (t) => poster(t), flip: { kind: 'ripple', at: [0.5, 0.5], dur: POSTER_RIPPLE }, clean: true },
+    // V3: the formation spreads round the whole bowl from the north end on "planes", flying on a step a beat
+    { t0: T.planes, fn: (i) => planesInk(i, frameAt(ft)), flip: { kind: 'round', from: 0, dur: SPREAD, both: true } },
+    // V5: every section dark but one; the shutdown's little picture inside it
+    { t0: T.one, fn: (i) => onePercentInk(i, ONE.sec, ONE_PIC), flip: { kind: 'round', from: 0.5, dur: 0.35, both: true } },
+  ];
+  return { base: DOWN, layers, lights: { level: 1 } };
+}
+
 const section: CinemaSection = {
-  async setup(ctx) {
-    st = await Stadium.get(ctx.cin);
-    sc = new SeatCard({ id: 'shut/v2-lab', env: ctx.cin.envMap, words: C_SEATCARD, front: SD.cardSea });
-    await sc.ready();
-    ctx.group.add(sc.group);
-    sc.place(seatFrame(seatIndex(37, 12, 9)));
-    const key = new THREE.SpotLight('#fff3e0', 40, 0, 0.6, 0.6, 2);
-    key.position.copy(sc.world(1.5, 3, 2.5));
-    key.target.position.copy(sc.world(0, 0.5, 0.2));
-    ctx.group.add(key, key.target);
+  async setup(ctx: SectionCtx) {
+    T = v2Times(ctx);
+    CT = countTimes(ctx.clock);
+    W = await CWorld.create(ctx, 'v2');
+    ONE_PIC = onePercentPic(ONE.sec);
+    // the board: chorus 1's count up (WATCHED 12 · UNWATCHED 12); the war's numbers, then the stadium arithmetic
+    const B = W.board;
+    B.set('head', SHARED.it.tonight, { tone: 'yellow' }).set('line1', null).set('line2', null).set('cap', null).set('next', null);
+    B.set('nameL', SHARED.count.watched).set('nameR', SHARED.count.unwatched);
+    B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
+    B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
+    B.drop('head', C_V2.title, T.two + CUE.title, { tone: 'yellow' });
+    B.drop('line1', C_V2.mobilized, T.million + CUE.mobilized);
+    B.drop('line2', C_V2.planes, T.thousand + CUE.planes);
+    B.slide('cap', C_V2.stadiums, T.planes + CUE.stadiums);
+    B.drop('next', C_V2.arithmetic, T.planes + CUE.arithmetic);
+    B.drop('line1', C_V2.whole, T.war2 + CUE.whole);
+    B.drop('line2', C_V2.onePercent, T.percent + CUE.one);
+    B.drop('cap', C_V2.stop, T.same + CUE.stop, { ink: 'red' });
   },
-  update(ctx, sub) {
-    const cin = ctx.cin;
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
     const t = sub.t;
     const ft = sub.frameT;
-    st.attach(ctx.group);
-    const k = Math.floor((ft - 72.2) / 1.0);
-    // shots: 0 lying (front view), 1 pick, 2 POV chest, 3 POV up, 4 side view of the grip, 5 lap + turn, 6 close on grip
-    const shot = Math.max(0, Math.min(6, k));
-    const pose =
-      shot === 0
-        ? { hands: 0 }
-        : shot === 1
-          ? { hands: 1, pick: seg(t, 73.2, 74.0) }
-          : shot === 2
-            ? { hands: 1, pick: 1 }
-            : shot === 3
-              ? { hands: 1, pick: 1, lift: 1 }
-              : shot === 4
-                ? { hands: 1, pick: 1 }
-                : shot === 5
-                  ? { hands: 1, lap: 1, turn: seg(t, 77.4, 77.9), underline: [seg(t, 77.9, 78.2), 0, 0, 0] }
-                  : { hands: 1, pick: 1 };
-    sc.update(t, pose);
-    let pos: THREE.Vector3, tgt: THREE.Vector3, fov = 40;
-    if (shot === 0) {
-      pos = sc.world(0.15, 0.75, 0.45);
-      tgt = sc.world(0, 0.02, 0.03);
-    } else if (shot === 1 || shot === 2 || shot === 3 || shot === 5) {
-      pos = sc.eye();
-      tgt = sc.cardCentre();
-      fov = cin.portrait ? 70 : 55;
-    } else if (shot === 4) {
-      pos = sc.cardPoint(-0.45, 0.05, 0.25);
-      tgt = sc.cardPoint(-0.2, -0.02, 0);
-      fov = 30;
-    } else {
-      pos = sc.cardPoint(-0.32, 0.02, -0.2);
-      tgt = sc.cardPoint(-0.19, -0.02, 0);
-      fov = 30;
-    }
-    cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.002 });
-    st.pose(cin, t, { near: 0.03 });
+    const P = cin.portrait;
+    const id = shotAt(ft);
+    const c = camera(id, t, P);
+    const k = id === 'one' ? 0.06 * hit(t, T.one, 0.25) : 0;
+    const pos = c.p.clone().add(shake(t, k, 5));
+    cin.shot(pos, c.tg, { fov: c.fov, focus: pos.distanceTo(c.tg), aperture: c.ap });
+    W.update(cin, ctx, sub, {
+      stadium: { near: c.near ?? 0.2 },
+      cards: cardFrame(ft),
+      board: { level: 1 },
+    });
+    Object.assign(cin.grade, CARD_GRADE);
   },
-  lyrics: () => ({ ...RALLY }),
+  hud(ctx, t) {
+    if (!location.search.includes('cdebug')) return;
+    const c = ctx.cin.hud;
+    c.fillStyle = '#ffcc00';
+    c.font = '600 28px monospace';
+    c.fillText(`C v2 · ${shotAt(t)} · ${t.toFixed(2)}`, 64, 64);
+  },
+  lyrics: (ctx, t): LyricLook => {
+    const id = T ? shotAt(t) : 'poster';
+    const P = ctx.cin.portrait;
+    if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
+    return { ...RALLY, place: P ? 0.88 : 0.9 };
+  },
 };
 export default section;

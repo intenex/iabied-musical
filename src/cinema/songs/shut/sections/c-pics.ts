@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INK, CLEAR, DOWN, Picture, cardsEye, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
-import { WORLD } from '../../../heroes/sd-map.ts';
+import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-map.ts';
+import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 /**
@@ -13,6 +14,11 @@ import { llDir, dirLL } from '../../../heroes/planet.ts';
  *   earthPic(cards, R, o)            THE EARTH: an orthographic globe (B's coastlines, sd-map WORLD) in sea and land
  *                                    on white card stock, an ice-blue rim of air, polar ice; read straight from R.from
  *   cellOf(cards, R, seat)           the picture cell a seat shows (for YOUR seat's ink)
+ *   planesPic(cards, R, k)           v2's home-front poster: formations of white aircraft (seen from below) across
+ *                                    a sea-blue sky, flip frame k (they fly one step per beat)
+ *   planesInk(seat, k)               the same formations over the WHOLE bowl, per seat by (u, v): every card a plane
+ *   onePercentInk(seat, sec, ...)    v2's last picture: every section dark but one, which holds the shutdown's
+ *                                    little picture (a world map with its watched sites ringed) and seats to spare
  */
 
 // ---------------------------------------------------------------- regions
@@ -151,4 +157,136 @@ export function cellOf(cards: CardSection, R: Region, p: Picture, seat: number):
     }
   return null;
 }
+// ---------------------------------------------------------------- v2: the planes
+/** an aircraft seen from below (nose right): fuselage, wings, four engines, tailplane; in cells, centred */
+function drawPlane(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  c.beginPath();
+  // fuselage
+  c.ellipse(0, 0, 7.5, 1.05, 0, 0, Math.PI * 2);
+  // wings: swept a little, tapered
+  c.moveTo(1.6, -0.6);
+  c.lineTo(-0.6, -7.8);
+  c.lineTo(-2.0, -7.8);
+  c.lineTo(-1.6, -0.6);
+  c.closePath();
+  c.moveTo(1.6, 0.6);
+  c.lineTo(-0.6, 7.8);
+  c.lineTo(-2.0, 7.8);
+  c.lineTo(-1.6, 0.6);
+  c.closePath();
+  // tailplane
+  c.moveTo(-5.4, -0.4);
+  c.lineTo(-6.6, -3.0);
+  c.lineTo(-7.4, -3.0);
+  c.lineTo(-7.0, -0.4);
+  c.closePath();
+  c.moveTo(-5.4, 0.4);
+  c.lineTo(-6.6, 3.0);
+  c.lineTo(-7.4, 3.0);
+  c.lineTo(-7.0, 0.4);
+  c.closePath();
+  c.fill();
+  // engines on the wings
+  for (const e of [-5.2, -2.6, 2.6, 5.2]) {
+    c.beginPath();
+    c.ellipse(0.9 - Math.abs(e) * 0.22, e, 1.1, 0.5, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+export const PLANES = {
+  /** a plane's span in apparent cells, the formation's spacing (cells across, apparent cells down), the step per flip frame */
+  size: 1.05,
+  dx: 26,
+  dy: 19,
+  step: 6,
+};
+/** the north end's poster for flip frame k: white aircraft in staggered rows across a sea-blue sky */
+export function planesPic(cards: CardSection, R: Region, k: number) {
+  return cards.picture(R, (p) => {
+    p.fill(INK.sea);
+    p.shape((c, _W, _H, kx) => {
+      c.save();
+      c.scale(kx, kx);
+      const H = p.h * p.aspect;
+      for (let row = 0, y = PLANES.dy * 0.55; y < H + PLANES.dy; y += PLANES.dy, row++) {
+        const off = ((k * PLANES.step + (row % 2) * PLANES.dx * 0.5) % PLANES.dx) - PLANES.dx;
+        for (let x = off; x < p.w + PLANES.dx; x += PLANES.dx) drawPlane(c, x, y + (row % 2) * 1.5, PLANES.size);
+      }
+      c.restore();
+    }, INK.white, 0.4);
+  });
+}
+/** a plane's mask as a small bitmap (cells), for the whole-bowl formation */
+let planeMask: { w: number; h: number; m: Uint8Array } | null = null;
+function mask() {
+  if (planeMask) return planeMask;
+  const w = 18,
+    h = 18,
+    S = 8;
+  const cv = document.createElement('canvas');
+  cv.width = w * S;
+  cv.height = h * S;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.fillStyle = '#fff';
+  c.scale(S, S);
+  drawPlane(c, w / 2, h / 2, 1.05);
+  const d = c.getImageData(0, 0, w * S, h * S).data;
+  const m = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let a = 0;
+      for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) a += d[((y * S + yy) * w * S + x * S + xx) * 4 + 3];
+      m[y * w + x] = a / (S * S * 255) > 0.42 ? 1 : 0;
+    }
+  planeMask = { w, h, m };
+  return planeMask;
+}
+/** every card in the bowl a part of the formation, flip frame k: white planes on sea, flying clockwise round */
+export function planesInk(seat: number, k: number): Ink {
+  const M = mask();
+  // the bowl's cells: u round (≈1,400 seats a lap in the middle band), v-rows up the stands
+  const U = SEATS.u[seat] * 1400 - k * PLANES.step;
+  const Vr = SEATS.v[seat] * 84;
+  const row = Math.floor(Vr / M.h);
+  const x = (((U + (row % 2) * (M.w * 0.75)) % (M.w * 1.5)) + M.w * 1.5) % (M.w * 1.5);
+  const y = Vr - row * M.h;
+  const ix = Math.floor(x);
+  const iy = Math.floor(M.h - 1 - y);
+  if (ix >= M.w || iy < 0 || iy >= M.h) return INK.sea;
+  return M.m[iy * M.w + ix] ? INK.white : INK.sea;
+}
+
+// ---------------------------------------------------------------- v2: one section = 1%
+/** the one section's picture: a little world map (B's coastlines) with three of THE COUNT's sites ringed in many
+ *  nations' colours, centred in the section with seats to spare round it (their cards down) */
+export function onePercentPic(sec: number) {
+  // the section's own grid: col 1..40 across (as the field sees it: col 1 at the fans' right, so mirrored), rows 1..25
+  const p = new Picture(40, 25, 1.6);
+  p.fill(DOWN);
+  const r = { x: 8, y: 5, w: 24, h: 12 };
+  paintWorld(p, r);
+  for (const site of [0, 3, 5]) {
+    const sI = SITES[site] ?? SITES[0];
+    const [x, y] = project(sI.lon, sI.lat, r);
+    p.rect(x - 0.5, y - 0.5, x + 1, y + 1, INK.chip);
+    const inks = ringInks(site);
+    p.ring(x, y, 2.2, 3.2, (a) => inks[Math.floor((a / (Math.PI * 2)) * inks.length) % inks.length]);
+  }
+  void sec;
+  return p;
+}
+/** v2's last picture, per seat: black everywhere but `sec`, which shows `pic` (its own 40 × 25 grid) */
+export function onePercentInk(seat: number, sec: number, pic: Picture): Ink {
+  if (SEATS.sec[seat] !== sec) return INK.black;
+  // col 1 is at the fans' right end of the row: as seen from the field, col 1 is on the LEFT
+  const x = SEATS.col[seat] - 1;
+  const y = 25 - SEATS.row[seat];
+  return pic.get(x, y);
+}
+void SECTIONS;
+
 export { INK, CLEAR, DOWN };

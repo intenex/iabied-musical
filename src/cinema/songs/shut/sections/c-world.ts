@@ -51,8 +51,9 @@ export class CWorld {
     w.board = new Scoreboard({ id: `shut/${id}`, env: cin.envMap });
     await w.board.ready();
     ctx.group.add(w.board.group);
-    w.cards = new CardSection(SEATS, { env: cin.envMap });
-    ctx.group.add(w.cards.group);
+    // B's card section: one shared instance for the film, moved into the section on screen each update
+    w.cards = CardSection.shared(cin);
+    w.cards.attach(ctx.group);
     if (o.seatCard) {
       w.seat = new SeatCard({ id: `shut/${id}`, env: cin.envMap, words: C_SEATCARD, front: o.front ?? SD.cardSea });
       const sc = w.seat;
@@ -89,6 +90,7 @@ export class CWorld {
     this.stadium.attach(ctx.group);
     this.stadium.pose(cin, t, { ...s.stadium, banks: s.banks });
     setExtraLights(s.extra ?? []);
+    this.cards.attach(ctx.group);
     this.cards.update(cin, sub, s.cards);
     this.board.update(t, s.board ?? {});
     if (this.seat?.group.parent) {
