@@ -219,16 +219,16 @@ export const LD_U = {
   /** the city's sodium glow from below (lights faces that look down) */
   ldBelow: { value: new THREE.Vector3(0.006, 0.0042, 0.0028) },
   /** what a glossy surface reflects looking up: the cloud's underside lit by the city */
-  ldSky: { value: new THREE.Vector3(0.014, 0.0105, 0.0085) },
+  ldSky: { value: new THREE.Vector3(0.008, 0.0062, 0.0052) },
   /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
   ldHaze: { value: 0.006 },
-  ldHazeC: { value: new THREE.Vector3(0.0035, 0.0032, 0.0034) },
+  ldHazeC: { value: new THREE.Vector3(0.0017, 0.0016, 0.0018) },
   ldScatter: { value: 0.03 },
   /** the low cloud: its base (m, world y), the soft edge (m), its density per metre and its colour (lit from below) */
   ldCloudBase: { value: 40 },
   ldCloudSoft: { value: 8 },
   ldCloudD: { value: 0.12 },
-  ldCloudC: { value: new THREE.Vector3(0.016, 0.0125, 0.0105) },
+  ldCloudC: { value: new THREE.Vector3(0.0062, 0.005, 0.0044) },
   ldTime: { value: 0 },
 };
 
@@ -298,12 +298,12 @@ export const LD_GLSL = /* glsl */ `
       if(i >= ldN) break;
       vec3 q = ldSegRay(ldL0[i], ldL1[i], o, d);
       vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.09);
-      ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h;
+      ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h * exp(-h * 0.22);
       vec3 qc = ldSeg(ldL0[i], ldL1[i], pe); vec3 dc = pe - qc;
       cl += ldLC[i] / (dot(dc, dc) + 9.0);
     }
     float Th = exp(-odH), Tc = exp(-odC);
-    vec3 cloudCol = ldCloudC + cl * 0.6;
+    vec3 cloudCol = ldCloudC + cl * 0.2;
     return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
   }
 `;

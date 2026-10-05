@@ -1,0 +1,890 @@
+import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import type { Cinema } from '../cinema.ts';
+import { LD } from '../songs/ladder/palette.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
+import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
+
+/**
+ * THE NIGHT (No. 17 "Ladder in the Dark"; builder A owns it, every section stands in it). The flat rooftops of a
+ * dark mid-century city in the rain, at real scale (metres, y up): the set roof under the camera (wet tar that
+ * mirrors every sign, puddles rippling in the rain, a brick parapet with coping, a water tank on its stand,
+ * chimneys, vents, a roof-access bulkhead with a caged work lamp), the city's blocks around it (window grids, a low
+ * lit share, the same integer hash in JS and GLSL so a caller knows which window is lit), the steel SIGN TOWERS
+ * (open lattice painted black, rusting at the joints, a grated foot platform) with the mount frames every builder
+ * hangs things on, the RAIN (streaks that glint only where a sign lights them), HAZE, the LOW CLOUD that swallows
+ * every tower above `cloudBase` (lit from below by the city's sodium glow and by the signs under it), and the
+ * BLACKOUT ("(boom)": every window and the city's glow to black on one frame).
+ * Everything is a pure function of the state you pass (frames render out of order).
+ *
+ * ---------------------------------------------------------------- API (stable; it only grows)
+ *   import { Night, levelShot, TOWER } from '../../../heroes/ld-night.ts';
+ *
+ *   const night = await Night.create(cin, {
+ *     layout?: 'row' | 'forest' | 'centre' | 'rooftop',   // which towers stand where (below)
+ *     seed?: 0, roof?: true (the set roof + its props), reflect?: true (the set roof is a real mirror),
+ *     rain?: true, city?: true, towers?: number (override the layout's count),
+ *   });
+ *   ctx.group.add(night.group);          // (it also hooks NIGHT, the light gatherer, into night.group)
+ *   night.update(cin, sub.t, {           // once per SUB-frame, AFTER cin.shot() (the sky and the rain follow the lens)
+ *     frameT: sub.frameT,                // the rain's streaks key on it (identical across sub-frames: one streak, not dots)
+ *     cloudBase?: 40,                    // world y of the low cloud's base (B's hook 1 closes it a notch per "dark")
+ *     blackout?: 0,                      // 0..1: 1 = every window, the city's glow and the work lamps dark (B's boom)
+ *     windows?: 0.12,                    // the share of the city's windows that are lit (E: up to 1 in the outro)
+ *     rain?: 1, haze?: 1, glow?: 1,      // rain density/brightness, haze density, the city's sodium glow (multipliers)
+ *     lamps?: 1,                         // the caged work lamps on the set roof
+ *     wet?: 1,                           // the set roof's mirror strength
+ *   });
+ *
+ *   night.towers: Tower[]                 each { index, group, roofY, base (world, the roof under the ladder face),
+ *                                         ladderFrame, footFrame, dangerFrame (THREE.Object3D: add your things to them),
+ *                                         height (m above its roof) }
+ *     ladderFrame  origin = the foot platform's centre (TOWER.platform m above the roof), +Y up, the climbing face
+ *                  toward +Z: B's ladder (rung i at y = 1.0·i; plates 6.2 m left, 3.3 m right; hoops to z ≈ 1.05)
+ *     footFrame    origin = the bottom centre of the company sign's backer (TOWER.footSign m above the roof),
+ *                  face +Z: D's CompanySign (up to ~4.4 m wide, 2.6 m tall below the platform)
+ *     dangerFrame  origin = the centre of the enamel DANGER plate's face, beside the ladder (ladder-local
+ *                  x = −1.75, y = TOWER.dangerRung), face +Z: D's EnamelPlate (its work lamp sits above it)
+ *   night.tower(i)                        the same, by index (the row: 0..7 from left to right)
+ *   night.layout                          the layout's name; night.cloudBase (world y) after update
+ *   night.view(name, portrait, i?)        → { pos, target, fov } (world; level or up: the camera rule):
+ *     'rooftop' the set roof at eye height along the parapet · 'row' across the row of towers · 'forest' the
+ *     skyline of towers · 'foot' tower i's company sign · 'danger' tower i's DANGER plate
+ *
+ *   levelShot(cin, pos, target, { fov, focus?, aperture?, roll?, allowDown? })
+ *       THE CAMERA RULE as a helper: until "Climb down." (190.72) a target below the lens is raised to the lens's
+ *       height (level), never lower. Only E's outro passes allowDown: true.
+ *
+ * Coordinates: the set roof is y = 0 around the origin (x −34…34, z −14…18); the street is y = −36 and is never
+ * seen. The row's towers stand on the next roofs north (z ≈ −24), 16 m apart (x = −56 … +56); the centre tower at
+ * (0, ·, −30); the forest scatters dozens across the skyline 60–330 m away. The camera's far plane is 400 m.
+ */
+
+type V3 = THREE.Vector3Like;
+const lin = (c: THREE.ColorRepresentation) => new THREE.Color(c);
+
+/** tower dimensions (m) */
+export const TOWER = {
+  /** lattice width (x) and depth (z, behind the ladder face) */
+  w: 2.2,
+  d: 1.6,
+  /** panel height (girts every …) */
+  panel: 1.5,
+  /** the foot platform's height above the roof (= ladderFrame's origin) */
+  platform: 3.6,
+  /** the company sign's bottom above the roof */
+  footSign: 0.7,
+  /** the DANGER plate's height on the ladder (ladder-local y, m) */
+  dangerRung: 9.6,
+  /** total height above the roof (well into the cloud) */
+  height: 46,
+  /** the ladder face's z in front of the lattice's front legs */
+  face: 0.18,
+};
+
+export interface Tower {
+  index: number;
+  group: THREE.Group;
+  roofY: number;
+  base: THREE.Vector3;
+  ladderFrame: THREE.Object3D;
+  footFrame: THREE.Object3D;
+  dangerFrame: THREE.Object3D;
+  height: number;
+}
+
+export interface NightOpts {
+  layout?: 'row' | 'forest' | 'centre' | 'rooftop';
+  seed?: number;
+  roof?: boolean;
+  reflect?: boolean;
+  rain?: boolean;
+  city?: boolean;
+  towers?: number;
+}
+
+export interface NightUpdate {
+  frameT?: number;
+  cloudBase?: number;
+  blackout?: number;
+  windows?: number;
+  rain?: number;
+  haze?: number;
+  glow?: number;
+  lamps?: number;
+  wet?: number;
+}
+
+/** THE CAMERA RULE: a target below the lens is raised to the lens's height (until "Climb down.") */
+export function levelShot(cin: Cinema, pos: V3, target: V3, o: { fov?: number; focus?: number; aperture?: number; roll?: number; allowDown?: boolean } = {}) {
+  const ty = o.allowDown ? target.y : Math.max(target.y, pos.y);
+  cin.shot(pos, { x: target.x, y: ty, z: target.z }, o);
+}
+
+// ================================================================ integer hash (identical in JS and GLSL)
+function h32(x: number) {
+  x >>>= 0;
+  x ^= x >>> 16;
+  x = Math.imul(x, 0x7feb352d);
+  x ^= x >>> 15;
+  x = Math.imul(x, 0x846ca68b);
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+/** 0..1 for a window: building b, face f (0 +x, 1 −x, 2 +z, 3 −z), floor fl, column col, channel ch */
+export function windowRnd(b: number, f: number, fl: number, col: number, ch = 0) {
+  let k = h32(b * 4 + f);
+  k = h32((k ^ Math.imul(fl + 1, 0x9e3779b9)) >>> 0);
+  k = h32((k ^ Math.imul(col + 1000, 0x85ebca6b)) >>> 0);
+  return (h32((k ^ Math.imul(ch + 1, 0x27d4eb2d)) >>> 0) & 0xffffff) / 16777216;
+}
+const GLSL_HASH = /* glsl */ `
+  uint h32(uint x){ x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+  float windowRnd(int b, int f, int fl, int col, int ch){
+    uint k = h32(uint(b * 4 + f));
+    k = h32(k ^ (uint(fl + 1) * 0x9e3779b9u));
+    k = h32(k ^ (uint(col + 1000) * 0x85ebca6bu));
+    return float(h32(k ^ (uint(ch + 1) * 0x27d4eb2du)) & 0xffffffu) / 16777216.0;
+  }
+`;
+const lh = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+// ================================================================ uniforms owned by the night
+const NU = {
+  uWinLit: { value: 0.12 },
+  uBlack: { value: 0 },
+  uRainK: { value: 1 },
+  uFrameT: { value: 0 },
+  uWet: { value: 1 },
+};
+
+// ================================================================ the city's buildings (window grids)
+const STREET = -36;
+interface Bld {
+  id: number;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  top: number;
+  floorH: number;
+  bay: number;
+  share: number;
+}
+
+const CITY_VERT = /* glsl */ `
+  attribute vec4 aBld;   // id, floor height, bay width, lit share
+  attribute vec3 aMin;   // the building's min corner (x, street y, z)
+  attribute float aTop;  // roof height
+  varying vec3 vW; varying vec3 vN; varying vec4 vBld; varying vec3 vMin; varying float vTop;
+  void main(){
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vBld = aBld; vMin = aMin; vTop = aTop;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const CITY_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  ${NOISE}
+  ${GLSL_HASH}
+  uniform float uWinLit, uBlack;
+  varying vec3 vW; varying vec3 vN; varying vec4 vBld; varying vec3 vMin; varying float vTop;
+  void main(){
+    vec3 N = normalize(vN);
+    vec3 V = normalize(cameraPosition - vW);
+    vec3 dif, spec;
+    vec3 col;
+    if(N.y > 0.5){
+      // a flat roof: wet tar
+      ldShade(vW, N, V, 0.12, dif, spec);
+      vec3 alb = vec3(0.022, 0.021, 0.022) * (0.8 + 0.4 * vnoise(vW * 0.7));
+      col = alb * dif * 0.318 + spec * 0.08 + ldEnv(reflect(-V, N)) * 0.08;
+    } else {
+      int face = abs(N.x) > 0.5 ? (N.x > 0.0 ? 0 : 1) : (N.z > 0.0 ? 2 : 3);
+      vec3 T = vec3(-N.z, 0.0, N.x);
+      float u = dot(vW.xz - vMin.xz, T.xz);
+      float v = vW.y - vMin.y;
+      float fh = vBld.y, bw = vBld.z;
+      int fl = int(floor(v / fh));
+      int cl = int(floor(u / bw));
+      vec2 cell = vec2(fract(u / bw), fract(v / fh));
+      // brick-dark facade with a parapet band at the top and floor lines
+      float band = smoothstep(vTop - 0.9, vTop - 0.85, vW.y);
+      float fl0 = 1.0 - smoothstep(0.0, 0.04, abs(cell.y - 0.02));
+      vec3 alb = vec3(0.05, 0.038, 0.034) * (0.75 + 0.5 * vnoise(vec3(vW.xz * 0.9 + vW.y, vBld.x))) * (1.0 - 0.3 * fl0);
+      alb = mix(alb, vec3(0.06, 0.06, 0.062), band);
+      // the window: inner 56% of the bay, 58% of the floor
+      vec2 wq = abs(cell - vec2(0.5, 0.52)) / vec2(0.28, 0.29);
+      float inWin = (1.0 - band) * step(max(wq.x, wq.y), 1.0) * step(vW.y, vTop - 1.2) * step(1.0, v);
+      ldShade(vW, N, V, mix(0.8, 0.05, inWin), dif, spec);
+      col = alb * dif * 0.318 * (1.0 - inWin) + spec * mix(0.02, 0.6, inWin);
+      if(inWin > 0.5){
+        int b = int(vBld.x + 0.5);
+        float r0 = windowRnd(b, face, fl, cl, 0);
+        float lit = step(r0, uWinLit * vBld.w) * (1.0 - uBlack);
+        float r1 = windowRnd(b, face, fl, cl, 1);
+        float r2 = windowRnd(b, face, fl, cl, 2);
+        // warm tungsten mostly; a few cool fluorescents; a TV's blue flicker
+        vec3 lamp = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.78, 0.5), r1);
+        if(r2 > 0.9) lamp = vec3(0.6, 0.75, 1.0);
+        if(r2 > 0.97) lamp = vec3(0.35, 0.5, 1.0) * (0.6 + 0.4 * fract(sin(floor(ldTime * 9.0 + r1 * 40.0) * 12.9898) * 43758.5));
+        // a room behind the glass: brighter toward the centre and the ceiling; curtains or blinds
+        vec2 wc = (cell - vec2(0.5, 0.52)) / vec2(0.28, 0.29);
+        float room = 0.55 + 0.45 * (1.0 - dot(wc, wc) * 0.5) * (0.7 + 0.3 * wc.y);
+        float blinds = r1 > 0.6 ? 0.75 + 0.25 * step(0.5, fract(wc.y * 7.0)) : 1.0;
+        float curtain = r1 < 0.25 ? smoothstep(0.55, 0.85, abs(wc.x)) * 0.6 : 0.0;
+        col += lamp * lit * room * blinds * (1.0 - curtain) * (0.35 + 0.65 * r2) * 0.55;
+        col += ldEnv(reflect(-V, N)) * 0.25 * (1.0 - lit);
+      }
+    }
+    gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+  }`;
+
+function cityMesh(blds: Bld[]) {
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const bld: number[] = [];
+  const mn: number[] = [];
+  const top: number[] = [];
+  for (const b of blds) {
+    const g = new THREE.BoxGeometry(b.w, b.top - STREET, b.d).toNonIndexed();
+    g.translate(b.x, (b.top + STREET) / 2, b.z);
+    const p = g.getAttribute('position');
+    const n = g.getAttribute('normal');
+    for (let i = 0; i < p.count; i++) {
+      // skip the underside
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      nrm.push(n.getX(i), n.getY(i), n.getZ(i));
+      bld.push(b.id, b.floorH, b.bay, b.share);
+      mn.push(b.x - b.w / 2, STREET, b.z - b.d / 2);
+      top.push(b.top);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aBld', new THREE.Float32BufferAttribute(bld, 4));
+  g.setAttribute('aMin', new THREE.Float32BufferAttribute(mn, 3));
+  g.setAttribute('aTop', new THREE.Float32BufferAttribute(top, 1));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...LD_U, ...NU }, vertexShader: CITY_VERT, fragmentShader: CITY_FRAG }));
+  m.frustumCulled = false;
+  m.name = 'night-city';
+  return m;
+}
+
+// ================================================================ the towers (open steel lattice)
+const TOWER_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  ${NOISE}
+  varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying float vH;
+  void main(){
+    vec3 N = normalize(vN);
+    if(!gl_FrontFacing) N = -N;
+    vec3 V = normalize(cameraPosition - vW);
+    // black paint, wet; rust blooming at the joints (every panel) and bleeding down from them
+    float ph = mod(vH, ${TOWER.panel.toFixed(2)});
+    float below = exp(-(${TOWER.panel.toFixed(2)} - ph) * 3.5) + exp(-ph * 9.0) * 0.6;
+    float n = vnoise(vW * vec3(6.0, 1.6, 6.0));
+    float rust = clamp(below * smoothstep(0.35, 0.75, n + 0.25 * vnoise(vW * 23.0)), 0.0, 1.0) * vCol.r;
+    vec3 alb = mix(vec3(${lin(LD.steel).toArray().map((x) => x.toFixed(4)).join(', ')}) * 0.55, vec3(${lin(LD.rust).toArray().map((x) => x.toFixed(4)).join(', ')}) * 0.5, rust);
+    float rough = mix(0.16, 0.7, rust);
+    vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
+    float nv = max(dot(N, V), 0.0);
+    float F = 0.035 + 0.965 * pow(1.0 - nv, 5.0) * (1.0 - rough);
+    vec3 col = alb * dif * 0.318 + spec * F * (1.0 - 0.7 * rust) + F * ldEnv(reflect(-V, N)) * 0.7;
+    gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+  }`;
+const TOWER_VERT = /* glsl */ `
+  attribute float aH; varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying float vH;
+  void main(){
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vH = aH;
+    #ifdef USE_COLOR
+      vCol = color;
+    #else
+      vCol = vec3(1.0);
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+
+/** a box member from a to b (centre line), cross-section sw × sd (rotated so `sd` faces `side`) */
+function member(a: THREE.Vector3, b: THREE.Vector3, sw: number, sd: number, list: THREE.BufferGeometry[], rustK = 1) {
+  const len = a.distanceTo(b);
+  if (len < 1e-4) return;
+  const g = new THREE.BoxGeometry(sw, len, sd).toNonIndexed();
+  const dir = b.clone().sub(a).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  g.applyQuaternion(q);
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  g.translate(mid.x, mid.y, mid.z);
+  g.deleteAttribute('uv');
+  const n = g.getAttribute('position').count;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(rustK), 3));
+  list.push(g);
+}
+/** an angle-iron leg (L-section) from a to b; `ox`, `oz` = which way the flanges point */
+function angleLeg(a: THREE.Vector3, b: THREE.Vector3, ox: number, oz: number, list: THREE.BufferGeometry[]) {
+  const f = 0.11;
+  const th = 0.012;
+  member(a.clone().add(new THREE.Vector3((ox * f) / 2, 0, 0)), b.clone().add(new THREE.Vector3((ox * f) / 2, 0, 0)), f, th, list);
+  member(a.clone().add(new THREE.Vector3(0, 0, (oz * f) / 2)), b.clone().add(new THREE.Vector3(0, 0, (oz * f) / 2)), th, f, list);
+}
+
+/** the lattice of one tower in its local frame: origin = roof under the ladder face's centre, +z = the ladder side */
+function towerGeometry(height: number) {
+  const L: THREE.BufferGeometry[] = [];
+  const W = TOWER.w / 2;
+  const z0 = 0; // front legs
+  const z1 = -TOWER.d;
+  const P = TOWER.panel;
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // four angle-iron legs, flanges pointing in
+  angleLeg(V(-W, 0, z0), V(-W, height, z0), 1, -1, L);
+  angleLeg(V(W, 0, z0), V(W, height, z0), -1, -1, L);
+  angleLeg(V(-W, 0, z1), V(-W, height, z1), 1, 1, L);
+  angleLeg(V(W, 0, z1), V(W, height, z1), -1, 1, L);
+  const s = 0.06;
+  const th = 0.012;
+  for (let y = P; y <= height; y += P) {
+    // girts on all four faces (flat bar)
+    member(V(-W, y, z0), V(W, y, z0), th * 2, s, L, 1);
+    member(V(-W, y, z1), V(W, y, z1), th * 2, s, L, 1);
+    member(V(-W, y, z0), V(-W, y, z1), s, th * 2, L, 1);
+    member(V(W, y, z0), V(W, y, z1), s, th * 2, L, 1);
+    const y0 = y - P;
+    // X bracing on the sides and the back (the front stays open behind the ladder)
+    member(V(-W, y0, z0), V(-W, y, z1), 0.05, 0.01, L, 0.6);
+    member(V(-W, y0, z1), V(-W, y, z0), 0.05, 0.01, L, 0.6);
+    member(V(W, y0, z0), V(W, y, z1), 0.05, 0.01, L, 0.6);
+    member(V(W, y0, z1), V(W, y, z0), 0.05, 0.01, L, 0.6);
+    member(V(-W, y0, z1), V(W, y, z1), 0.01, 0.05, L, 0.6);
+    member(V(W, y0, z1), V(-W, y, z1), 0.01, 0.05, L, 0.6);
+    // gusset plates at the front joints
+    member(V(-W + 0.06, y - 0.08, z0 + 0.008), V(-W + 0.06, y + 0.08, z0 + 0.008), 0.16, 0.008, L, 1.3);
+    member(V(W - 0.06, y - 0.08, z0 + 0.008), V(W - 0.06, y + 0.08, z0 + 0.008), 0.16, 0.008, L, 1.3);
+  }
+  // dunnage: two steel beams under the tower, across the roof
+  member(V(-W - 1.2, 0.12, z0 + 0.3), V(W + 1.2, 0.12, z0 + 0.3), 0.24, 0.16, L, 1.4);
+  member(V(-W - 1.2, 0.12, z1 - 0.3), V(W + 1.2, 0.12, z1 - 0.3), 0.24, 0.16, L, 1.4);
+  // the foot platform: grating, toe boards, handrails on the sides
+  const py = TOWER.platform;
+  const pf = 1.25;
+  member(V(-W - 1.0, py - 0.03, z1), V(W + 1.0, py - 0.03, z1), 0.06, 0.06, L, 1);
+  for (let x = -W - 1.0; x <= W + 1.0 + 1e-3; x += 0.04) member(V(x, py - 0.02, z1), V(x, py - 0.02, z0 + pf), 0.006, 0.03, L, 0.8);
+  member(V(-W - 1.0, py - 0.03, z0 + pf), V(W + 1.0, py - 0.03, z0 + pf), 0.05, 0.1, L, 1);
+  for (const sx of [-1, 1]) {
+    const x = sx * (W + 1.0);
+    member(V(x, py - 0.03, z1), V(x, py - 0.03, z0 + pf), 0.06, 0.06, L, 1);
+    for (const zz of [z1, z0 + pf]) member(V(x, py, zz), V(x, py + 1.05, zz), 0.04, 0.04, L, 1);
+    member(V(x, py + 1.05, z1), V(x, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
+    member(V(x, py + 0.55, z1), V(x, py + 0.55, z0 + pf), 0.03, 0.03, L, 1);
+    member(V(x, py + 1.05, z0 + pf), V(sx * 0.95, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
+    member(V(sx * 0.95, py, z0 + pf), V(sx * 0.95, py + 1.05, z0 + pf), 0.04, 0.04, L, 1);
+    // brackets under the platform's front
+    member(V(sx * W, py - 0.9, z0), V(sx * W, py - 0.05, z0 + pf), 0.05, 0.05, L, 1);
+  }
+  // the company sign's hangers (two drop rods from the platform to the sign's top)
+  for (const sx of [-1, 1]) member(V(sx * 1.6, TOWER.footSign + 2.7, z0 + 0.35), V(sx * 1.6, py - 0.05, z0 + 0.35), 0.03, 0.03, L, 1);
+  const H: number[] = [];
+  const parts = L.map((g) => {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) H.push(p.getY(i));
+    return g;
+  });
+  const g = mergeNonIndexed(parts);
+  g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1));
+  return g;
+}
+
+function mergeNonIndexed(parts: THREE.BufferGeometry[]) {
+  let n = 0;
+  for (const p of parts) n += p.getAttribute('position').count;
+  const pos = new Float32Array(n * 3);
+  const nrm = new Float32Array(n * 3);
+  const col = new Float32Array(n * 3);
+  let o = 0;
+  for (const p of parts) {
+    const a = p.getAttribute('position');
+    const b = p.getAttribute('normal');
+    const c = p.getAttribute('color');
+    for (let i = 0; i < a.count; i++) {
+      const k = (o + i) * 3;
+      pos[k] = a.getX(i);
+      pos[k + 1] = a.getY(i);
+      pos[k + 2] = a.getZ(i);
+      nrm[k] = b.getX(i);
+      nrm[k + 1] = b.getY(i);
+      nrm[k + 2] = b.getZ(i);
+      col[k] = c ? c.getX(i) : 1;
+      col[k + 1] = c ? c.getY(i) : 1;
+      col[k + 2] = c ? c.getZ(i) : 1;
+    }
+    o += a.count;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+// ================================================================ rain
+const RAIN_N = 14000;
+const RAIN_VERT = /* glsl */ `
+  ${LD_GLSL}
+  attribute vec4 aDrop;   // x, z in the box (0..1), phase, size
+  attribute vec2 aQ;      // quad corner: x across (-1..1), y along (0..1)
+  uniform float uFrameT, uRainK, uLen, uFall;
+  uniform vec3 uBox, uWind;
+  varying float vV; varying vec3 vC; varying float vA;
+  void main(){
+    vec3 cam = cameraPosition;
+    // the drop at the frame's time (identical in every sub-frame: one continuous streak per shutter)
+    vec3 p0 = vec3(aDrop.x * uBox.x, -aDrop.z * uBox.y * 0.0 + aDrop.z * uBox.y, aDrop.y * uBox.z);
+    vec3 off = vec3(0.0, -uFall, 0.0) * uFrameT + uWind * uFrameT;
+    vec3 p = mod(p0 + off - cam + uBox * 0.5, uBox) - uBox * 0.5 + cam;
+    vec3 dir = normalize(vec3(uWind.x, -uFall, uWind.z));
+    vec3 a = p - dir * uLen * 0.5;
+    vec3 b = p + dir * uLen * 0.5;
+    vec3 c = mix(a, b, aQ.y);
+    vec3 V = normalize(cam - c);
+    vec3 side = normalize(cross(dir, V));
+    float dcam = length(c - cam);
+    vec4 cc = projectionMatrix * viewMatrix * vec4(c, 1.0);
+    float pxPerM = 1080.0 * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
+    float wid = 0.0011 * aDrop.w;
+    float grow = max(1.0, 1.1 / max(wid * pxPerM, 1e-4));
+    c += side * aQ.x * wid * grow;
+    vV = aQ.x;
+    // a drop glints where a sign lights it (forward scattering toward the lens is strongest)
+    vec3 L = vec3(0.0);
+    for(int i = 0; i < LDN; i++){
+      if(i >= ldN) break;
+      vec3 q = ldSeg(ldL0[i], ldL1[i], p); vec3 d = q - p; float d2 = dot(d, d) + 0.25;
+      float fw = 0.35 + 1.4 * pow(max(dot(normalize(d), -V), 0.0), 3.0);
+      L += ldLC[i] * fw / d2;
+    }
+    L += ldSky * 2.0 + ldBelow;
+    float near = smoothstep(0.9, 2.2, dcam);
+    vC = L * uRainK * near / grow * 0.42;
+    vA = ldTrans(c);
+    gl_Position = projectionMatrix * viewMatrix * vec4(c, 1.0);
+  }`;
+const RAIN_FRAG = /* glsl */ `
+  varying float vV; varying vec3 vC; varying float vA;
+  void main(){
+    float g = 1.0 - vV * vV;
+    gl_FragColor = vec4(vC * g * vA, 1.0);
+  }`;
+
+function rainMesh() {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('aQ', new THREE.Float32BufferAttribute([-1, 0, 1, 0, -1, 1, 1, 1], 2));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
+  g.setIndex([0, 1, 2, 1, 3, 2]);
+  const d = new Float32Array(RAIN_N * 4);
+  for (let i = 0; i < RAIN_N; i++) d.set([lh(i * 1.3 + 0.1), lh(i * 2.7 + 0.2), lh(i * 3.1 + 0.3), 0.7 + 0.6 * lh(i * 5.3 + 0.4)], i * 4);
+  g.setAttribute('aDrop', new THREE.InstancedBufferAttribute(d, 4));
+  g.instanceCount = RAIN_N;
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        ...LD_U,
+        ...NU,
+        uLen: { value: 0.16 },
+        uFall: { value: 9 },
+        uBox: { value: new THREE.Vector3(36, 26, 36) },
+        uWind: { value: new THREE.Vector3(0.9, 0, 0.3) },
+      },
+      vertexShader: RAIN_VERT,
+      fragmentShader: RAIN_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 30;
+  m.name = 'night-rain';
+  return m;
+}
+
+// ================================================================ the sky: the low cloud lit from below
+const SKY_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  ${NOISE}
+  uniform float uBlack;
+  varying vec3 vW;
+  void main(){
+    vec3 o = cameraPosition;
+    vec3 d = normalize(vW - o);
+    vec3 col = vec3(${lin(LD.night).toArray().map((x) => x.toFixed(5)).join(', ')});
+    // the city's glow low on the horizon, in the haze
+    col += ldHazeC * 1.6 * exp(-max(d.y, 0.0) * 7.0) * (1.0 - uBlack);
+    if(d.y > 0.0 && o.y < ldCloudBase){
+      float s = (ldCloudBase - o.y) / d.y;
+      vec3 pc = o + d * s;
+      float n = fbm3(vec3(pc.xz * 0.012, ldTime * 0.015)) ;
+      float n2 = vnoise(vec3(pc.xz * 0.05, ldTime * 0.05 + 3.0));
+      float bill = smoothstep(0.25, 0.85, n * 0.8 + n2 * 0.35);
+      vec3 cl = vec3(0.0);
+      for(int i = 0; i < LDN; i++){
+        if(i >= ldN) break;
+        vec3 q = ldSeg(ldL0[i], ldL1[i], pc); vec3 dc = pc - q;
+        cl += ldLC[i] / (dot(dc, dc) + 16.0);
+      }
+      vec3 cloud = ldCloudC * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill);
+      float fade = exp(-s * 0.004);
+      col = mix(col + ldHazeC, cloud, (1.0 - exp(-s * 0.02)) * fade + (1.0 - fade) * 0.4);
+    } else if(o.y >= ldCloudBase){
+      col = ldCloudC * 1.2;
+    }
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+function skyMesh() {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(360, 48, 24),
+    new THREE.ShaderMaterial({
+      uniforms: { ...LD_U, ...NU },
+      vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: SKY_FRAG,
+      side: THREE.BackSide,
+      depthWrite: false,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = -1000;
+  m.name = 'night-sky';
+  return m;
+}
+
+// ================================================================ the set roof (a real mirror) and its props
+const ROOF_SHADER = {
+  name: 'LdRoof',
+  uniforms: {
+    color: { value: new THREE.Color(0x000000) },
+    tDiffuse: { value: null as THREE.Texture | null },
+    textureMatrix: { value: new THREE.Matrix4() },
+    uTexel: { value: new THREE.Vector2(1 / 960, 1 / 540) },
+  },
+  vertexShader: /* glsl */ `
+    uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
+    void main(){ vUv = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */ `
+    ${LD_GLSL}
+    ${NOISE}
+    uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uWet, uFrameT;
+    varying vec4 vUv; varying vec3 vW;
+    // rain rings in a puddle: a few drops per cell per second, each ring expanding and fading
+    vec2 ripples(vec2 q, float t){
+      vec2 g = vec2(0.0);
+      for(int k = 0; k < 2; k++){
+        vec2 sq = q * (k == 0 ? 3.0 : 5.3) + float(k) * 7.7;
+        vec2 id = floor(sq); vec2 f = fract(sq) - 0.5;
+        for(int j = 0; j < 2; j++){
+          float h = hash12(id + float(j) * 13.1);
+          float ph = fract(t * (0.8 + 0.6 * h) + h * 7.0);
+          vec2 c = vec2(hash12(id + 3.3 + float(j)), hash12(id + 5.7 + float(j))) - 0.5;
+          vec2 dv = f - c * 0.6;
+          float r = length(dv);
+          float ring = sin((r - ph * 0.45) * 60.0) * exp(-abs(r - ph * 0.45) * 30.0) * (1.0 - ph);
+          g += dv / max(r, 1e-3) * ring;
+        }
+      }
+      return g * 0.08;
+    }
+    void main(){
+      vec2 q = vW.xz;
+      // roll roofing with seams, gravel grit, puddles where the roof sags
+      float seam = 1.0 - smoothstep(0.0, 0.025, abs(fract(q.y / 0.91) - 0.5) * 0.91 - 0.43);
+      float pud = smoothstep(0.5, 0.58, fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0)));
+      float grit = vnoise(vec3(q * 40.0, 0.0));
+      vec2 rip = ripples(q, uFrameT) * pud;
+      vec3 N = normalize(vec3(rip.x + (1.0 - pud) * (grit - 0.5) * 0.12, 1.0, rip.y + (1.0 - pud) * (vnoise(vec3(q * 37.0, 4.0)) - 0.5) * 0.12));
+      vec3 V = normalize(cameraPosition - vW);
+      float rough = mix(0.32, 0.02, pud);
+      vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
+      vec3 alb = vec3(0.02, 0.019, 0.02) * (0.7 + 0.6 * grit) * (1.0 - 0.3 * seam);
+      // the mirror: pushed around by the ripples and the grit, and smeared vertically on the rough tar
+      vec4 pu = vUv;
+      pu.xy += N.xz * pu.w * 0.25;
+      float sm = mix(9.0, 0.6, pud);
+      vec3 r = vec3(0.0); float ws = 0.0;
+      for(int k = -4; k <= 4; k++){
+        float w = exp(-float(k * k) * 0.14);
+        vec2 o = vec2(0.0, float(k) * uTexel.y * sm) * pu.w;
+        r += texture2DProj(tDiffuse, vec4(pu.xy + o, pu.z, pu.w)).rgb * w;
+        ws += w;
+      }
+      r /= ws;
+      float nv = clamp(dot(N, V), 0.0, 1.0);
+      float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+      vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(0.35, 1.0, pud) * mix(0.25, 1.0, F) * uWet;
+      gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+    }`,
+};
+
+function propsGeometry(seed: number) {
+  // brick (parapet, chimneys, bulkhead) and dark steel (tank stand, vents, pipes) and wood (the tank)
+  const brick: THREE.BufferGeometry[] = [];
+  const steel: THREE.BufferGeometry[] = [];
+  const wood: THREE.BufferGeometry[] = [];
+  const box = (list: THREE.BufferGeometry[], w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.rotateY(ry);
+    g.translate(x, y, z);
+    g.deleteAttribute('uv');
+    list.push(g);
+  };
+  const cyl = (list: THREE.BufferGeometry[], r0: number, r1: number, h: number, x: number, y: number, z: number, seg = 18) => {
+    const g = new THREE.CylinderGeometry(r1, r0, h, seg, 1, false).toNonIndexed();
+    g.translate(x, y + h / 2, z);
+    g.deleteAttribute('uv');
+    list.push(g);
+  };
+  // the parapet along the north edge (z = −14) and the sides, with stone coping
+  box(brick, 68, 0.95, 0.4, 0, 0.475, -14);
+  box(steel, 68.2, 0.08, 0.56, 0, 0.99, -14);
+  box(brick, 0.4, 0.95, 32, -34, 0.475, 2);
+  box(brick, 0.4, 0.95, 32, 34, 0.475, 2);
+  // chimneys
+  for (const [x, z, h] of [[-21, -8, 2.6], [14, -9.5, 3.1], [26, 4, 2.2]] as const) {
+    box(brick, 1.1, h, 0.9, x, h / 2, z);
+    box(steel, 1.25, 0.12, 1.05, x, h + 0.06, z);
+    cyl(steel, 0.16, 0.16, 0.6, x + 0.2, h + 0.12, z);
+  }
+  // the roof-access bulkhead with its door
+  box(brick, 3.2, 2.6, 2.6, 17, 1.3, 9);
+  box(steel, 3.5, 0.14, 2.9, 17, 2.67, 9);
+  box(steel, 0.95, 2.05, 0.06, 16.4, 1.03, 7.68);
+  // the water tank: a wooden barrel on a steel stand
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(steel, 0.14, 3.2, 0.14, -15 + sx * 1.3, 1.6, -6 + sz * 1.3);
+  box(steel, 3.2, 0.14, 3.2, -15, 3.25, -6);
+  cyl(wood, 1.75, 1.75, 3.6, -15, 3.32, -6, 28);
+  const cone = new THREE.ConeGeometry(1.95, 1.3, 28, 1, false).toNonIndexed();
+  cone.translate(-15, 3.32 + 3.6 + 0.65, -6);
+  cone.deleteAttribute('uv');
+  wood.push(cone);
+  for (let k = 0; k < 5; k++) {
+    const hoop = new THREE.TorusGeometry(1.78, 0.025, 6, 36).toNonIndexed();
+    hoop.rotateX(Math.PI / 2);
+    hoop.translate(-15, 3.6 + k * 0.75, -6);
+    hoop.deleteAttribute('uv');
+    steel.push(hoop);
+  }
+  // mushroom vents and pipe runs
+  for (let k = 0; k < 7; k++) {
+    const x = -28 + lh(seed + k * 3.1) * 50;
+    const z = -11 + lh(seed + k * 5.7) * 14;
+    cyl(steel, 0.12, 0.12, 0.7, x, 0, z, 12);
+    cyl(steel, 0.32, 0.05, 0.22, x, 0.7, z, 14);
+  }
+  box(steel, 22, 0.14, 0.14, -4, 0.35, -12.6);
+  box(steel, 0.14, 0.14, 9, 7, 0.35, -8);
+  return { brick: mergeNonIndexed(brick), steel: mergeNonIndexed(steel), wood: mergeNonIndexed(wood) };
+}
+
+// ================================================================ the night
+export class Night {
+  readonly group = new THREE.Group();
+  readonly towers: Tower[] = [];
+  layout: NonNullable<NightOpts['layout']> = 'row';
+  cloudBase = 40;
+  private sky: THREE.Mesh;
+  private rain?: THREE.Mesh;
+  private lamps: { pos: THREE.Vector3; color: THREE.Color; power: number }[] = [];
+  private lampMesh?: THREE.Mesh;
+  private reflector?: Reflector;
+  private k = { lamps: 1, black: 0 };
+  private blds: Bld[] = [];
+
+  private constructor() {
+    this.sky = skyMesh();
+  }
+
+  static async create(cin: Cinema, o: NightOpts = {}) {
+    const n = new Night();
+    n.layout = o.layout ?? 'row';
+    const seed = o.seed ?? 0;
+    n.group.name = 'night';
+    n.group.add(n.sky);
+    NIGHT.hook(n.group);
+    NIGHT.add({ root: n.group, collect: (out) => n.collectLamps(out) });
+
+    // ---- tower placements (world: the roof under the ladder face's centre)
+    const spots: { x: number; y: number; z: number; ry: number }[] = [];
+    if (n.layout === 'row') {
+      const ys = [0.6, -0.8, 1.2, 0.0, 2.0, -0.4, 0.8, 1.6];
+      const cnt = o.towers ?? 8;
+      for (let i = 0; i < cnt; i++) spots.push({ x: -56 + i * 16, y: ys[i % ys.length], z: -24 - (i % 2) * 1.5, ry: 0 });
+    } else if (n.layout === 'centre') {
+      spots.push({ x: 0, y: 1.0, z: -30, ry: 0 });
+    } else if (n.layout === 'forest') {
+      const cnt = o.towers ?? 44;
+      for (let i = 0; i < cnt; i++) {
+        const a = lh(seed + i * 1.7);
+        const r = 60 + 270 * Math.pow(lh(seed + i * 2.9), 0.8);
+        const x = (a - 0.5) * 2 * Math.min(r * 1.1, 300);
+        const z = -Math.sqrt(Math.max(r * r - x * x * 0.3, 900));
+        spots.push({ x, y: -2 + 26 * lh(seed + i * 4.1) * Math.min(1, r / 200), z, ry: (lh(seed + i * 6.3) - 0.5) * 0.5 });
+      }
+    }
+    const tGeo = towerGeometry(TOWER.height);
+    const tMat = new THREE.ShaderMaterial({ uniforms: { ...LD_U }, vertexShader: TOWER_VERT, fragmentShader: TOWER_FRAG, vertexColors: true, side: THREE.DoubleSide });
+    spots.forEach((s, i) => {
+      const g = new THREE.Group();
+      g.position.set(s.x, s.y, s.z);
+      g.rotation.y = s.ry;
+      const m = new THREE.Mesh(tGeo, tMat);
+      m.name = `tower-${i}`;
+      g.add(m);
+      const ladderFrame = new THREE.Object3D();
+      ladderFrame.position.set(0, TOWER.platform, TOWER.face);
+      ladderFrame.name = `ladderFrame-${i}`;
+      const footFrame = new THREE.Object3D();
+      footFrame.position.set(0, TOWER.footSign, TOWER.face + 0.42);
+      footFrame.name = `footFrame-${i}`;
+      const dangerFrame = new THREE.Object3D();
+      dangerFrame.position.set(-1.75, TOWER.platform + TOWER.dangerRung, TOWER.face + 0.08);
+      dangerFrame.name = `dangerFrame-${i}`;
+      g.add(ladderFrame, footFrame, dangerFrame);
+      n.group.add(g);
+      n.towers.push({ index: i, group: g, roofY: s.y, base: new THREE.Vector3(s.x, s.y, s.z + TOWER.face), ladderFrame, footFrame, dangerFrame, height: TOWER.height });
+      // the building each tower stands on
+      n.blds.push({ id: 100 + i, x: s.x, z: s.z - 4, w: 15.6, d: 16, top: s.y, floorH: 3.3, bay: 2.7, share: 1 });
+    });
+
+    // ---- the city around (filler blocks; never inside the set roof)
+    if (o.city !== false) {
+      let id = 200;
+      for (let gx = -9; gx <= 9; gx++)
+        for (let gz = -9; gz <= 3; gz++) {
+          const x = gx * 22 + (lh(gx * 3.1 + gz * 7.7 + seed) - 0.5) * 6;
+          const z = gz * 22 + (lh(gx * 5.3 + gz * 1.9 + seed) - 0.5) * 6;
+          if (Math.abs(x) < 40 && z > -16 && z < 24) continue; // the set roof
+          if (n.layout === 'row' && z > -36 && z < -10 && Math.abs(x) < 66) continue; // the row's own buildings
+          if (n.towers.some((t) => Math.abs(t.base.x - x) < 14 && Math.abs(t.base.z - 4 - z) < 14)) continue;
+          const r = Math.hypot(x, z);
+          const tall = lh(gx * 9.1 + gz * 3.7 + seed);
+          const top = -6 + 12 * tall + Math.min(30, r * 0.06) * tall * tall + (tall > 0.93 ? 22 : 0);
+          n.blds.push({ id: id++, x, z, w: 14 + 6 * lh(id * 1.3), d: 14 + 6 * lh(id * 2.3), top, floorH: 3.1 + 0.4 * lh(id * 4.1), bay: 2.4 + 0.6 * lh(id * 5.1), share: 0.5 + lh(id * 6.1) });
+        }
+      n.group.add(cityMesh(n.blds));
+    }
+
+    // ---- the set roof
+    if (o.roof !== false) {
+      const geo = new THREE.PlaneGeometry(68, 32);
+      if (o.reflect !== false) {
+        const tw = Math.round(cin.pxW * 0.5);
+        const th = Math.round(cin.pxH * 0.5);
+        const shader = { ...ROOF_SHADER, uniforms: { ...THREE.UniformsUtils.clone(ROOF_SHADER.uniforms), ...LD_U, ...NU } };
+        const r = new Reflector(geo, { textureWidth: tw, textureHeight: th, clipBias: 0.003, shader: shader as never, multisample: 0, color: 0x000000 });
+        // share the night's uniforms (UniformsUtils.clone inside Reflector copied them): point back at the live ones
+        const u = (r.material as THREE.ShaderMaterial).uniforms;
+        for (const k of Object.keys(LD_U)) u[k] = (LD_U as Record<string, THREE.IUniform>)[k];
+        for (const k of Object.keys(NU)) u[k] = (NU as Record<string, THREE.IUniform>)[k];
+        u.uTexel.value.set(1 / tw, 1 / th);
+        // the mirror render gathers lights for its own camera; restore the lens's set afterwards
+        const inner = r.onBeforeRender;
+        r.onBeforeRender = function (this: Reflector, ...args: Parameters<THREE.Object3D['onBeforeRender']>) {
+          inner.apply(this, args);
+          NIGHT.commit(args[2]);
+        } as THREE.Object3D['onBeforeRender'];
+        n.reflector = r;
+        r.rotation.x = -Math.PI / 2;
+        r.position.set(0, 0, 2);
+        r.name = 'night-roof';
+        n.group.add(r);
+      } else {
+        const m = new THREE.Mesh(geo, ldSurface({ color: LD.roof, rough: 0.3, wet: 0.9 }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(0, 0, 2);
+        n.group.add(m);
+      }
+      const P = propsGeometry(seed);
+      const brick = new THREE.Mesh(P.brick, ldSurface({ color: '#3a2620', rough: 0.75, wet: 0.45, grit: 18 }));
+      const steel = new THREE.Mesh(P.steel, ldSurface({ color: '#15171a', rough: 0.4, wet: 0.6 }));
+      const wood = new THREE.Mesh(P.wood, ldSurface({ color: '#2a2018', rough: 0.7, wet: 0.5, grit: 6 }));
+      n.group.add(brick, steel, wood);
+      // the bulkhead's caged work lamp over the door
+      n.lamps.push({ pos: new THREE.Vector3(16.4, 2.35, 7.5), color: lin(LD.workLamp), power: 1.6 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: lin(LD.workLamp) }));
+      bulb.position.copy(n.lamps[0].pos);
+      n.lampMesh = bulb;
+      n.group.add(bulb);
+    }
+
+    if (o.rain !== false) {
+      n.rain = rainMesh();
+      n.group.add(n.rain);
+    }
+    return n;
+  }
+
+  tower(i: number) {
+    return this.towers[Math.max(0, Math.min(this.towers.length - 1, i))];
+  }
+
+  private collectLamps(out: NightLight[]) {
+    const k = this.k.lamps * (1 - this.k.black);
+    if (k <= 0) return;
+    for (const L of this.lamps) out.push({ p0: L.pos.clone(), p1: L.pos.clone(), c: L.color.clone().multiplyScalar(L.power * k) });
+  }
+
+  /** once per sub-frame, after cin.shot() */
+  update(cin: Cinema, t: number, o: NightUpdate = {}) {
+    const ft = o.frameT ?? t;
+    const black = o.blackout ?? 0;
+    this.k.black = black;
+    this.k.lamps = o.lamps ?? 1;
+    this.cloudBase = o.cloudBase ?? 40;
+    const U = LD_U;
+    U.ldTime.value = ft;
+    U.ldCloudBase.value = this.cloudBase;
+    const glow = (o.glow ?? 1) * (1 - black);
+    U.ldBelow.value.set(0.006, 0.0042, 0.0028).multiplyScalar(glow);
+    U.ldSky.value.set(0.008, 0.0062, 0.0052).multiplyScalar(glow);
+    U.ldCloudC.value.set(0.0062, 0.005, 0.0044).multiplyScalar(0.15 + 0.85 * glow);
+    U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
+    U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
+    U.ldHaze.value = 0.006 * (o.haze ?? 1);
+    NU.uWinLit.value = o.windows ?? 0.12;
+    NU.uBlack.value = black;
+    NU.uRainK.value = o.rain ?? 1;
+    NU.uFrameT.value = ft;
+    NU.uWet.value = o.wet ?? 1;
+    this.sky.position.copy(cin.camera.position);
+    if (this.lampMesh) (this.lampMesh.material as THREE.MeshBasicMaterial).color.set(LD.workLamp).multiplyScalar(4 * this.k.lamps * (1 - black));
+    if (this.rain) {
+      const u = (this.rain.material as THREE.ShaderMaterial).uniforms;
+      u.uLen.value = 9 * (cin.shutter / cin.fps);
+    }
+    cin.scene.background = new THREE.Color(LD.night);
+  }
+
+  /** named framings (world; level or up) */
+  view(name: 'rooftop' | 'row' | 'forest' | 'foot' | 'danger', portrait: boolean, i = 0) {
+    const T = this.tower(i);
+    const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+    switch (name) {
+      case 'rooftop':
+        return { pos: new THREE.Vector3(6, 1.55, 6), target: new THREE.Vector3(-8, 1.7, -12), fov: portrait ? 62 : 42 };
+      case 'row':
+        return { pos: new THREE.Vector3(0, 4.5, portrait ? 30 : 16), target: new THREE.Vector3(0, 9, -24), fov: portrait ? 64 : 50 };
+      case 'forest':
+        return { pos: new THREE.Vector3(0, 16, 30), target: new THREE.Vector3(0, 26, -200), fov: portrait ? 60 : 42 };
+      case 'foot': {
+        const p = T ? wp(T.footFrame) : new THREE.Vector3();
+        return { pos: p.clone().add(new THREE.Vector3(0, 1.3, portrait ? 9 : 6.5)), target: p.clone().add(new THREE.Vector3(0, 1.3, 0)), fov: 42 };
+      }
+      case 'danger': {
+        const p = T ? wp(T.dangerFrame) : new THREE.Vector3();
+        return { pos: p.clone().add(new THREE.Vector3(0.6, 0, portrait ? 4.2 : 3.2)), target: p.clone(), fov: 40 };
+      }
+    }
+  }
+}
