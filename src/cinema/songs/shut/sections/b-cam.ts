@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bowlPoint } from '../../../heroes/sd-stadium.ts';
 
 /** small camera helpers for B's chorus shots (eased moves; pure functions) */
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -31,12 +32,19 @@ export function aboutAxis(p: THREE.Vector3, deg: number) {
  * 80% of the straight) still fits across the narrow frame: the stand a band across the middle, the sky above it.
  */
 export function moneyShot(VIEWS: { opposite: (o: { u?: number; v?: number; portrait?: boolean; fov?: number; from?: { u?: number; v?: number; lift?: number } }) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number } }, o: { u: number; portrait: boolean; fov?: number; fovP?: number; from?: { u?: number; v?: number; lift?: number }; headroom?: number }) {
-  const v = o.portrait
-    ? VIEWS.opposite({ u: o.u, portrait: true, fov: o.fovP ?? 50, from: { u: o.from?.u, v: 0.84, lift: 3 } })
-    : VIEWS.opposite({ u: o.u, portrait: false, fov: o.fov, from: o.from });
-  // 9:16 centres the stand a little low (the lines sit in the sky over it, the field below it)
-  return withHeadroom(v, o.portrait ? -0.03 : o.headroom ?? 0.085);
+  if (!o.portrait) return withHeadroom(VIEWS.opposite({ u: o.u, portrait: false, fov: o.fov, from: o.from }), o.headroom ?? 0.085);
+  // 9:16: from high in the opposite stand, wide enough that the far stand's pictures (the middle of the straight,
+  // b-pics CONTENT) fit across the narrow frame; the stand a band across the middle, the lines in the sky over it
+  const v = VIEWS.opposite({ u: o.u, portrait: true, fov: o.fovP ?? 50, from: { u: o.from?.u, v: 0.84, lift: 3 } });
+  const a = bowlPoint(FAR_STAND[0], 0.46, 0.8),
+    b = bowlPoint(FAR_STAND[1], 0.46, 0.8);
+  const d = v.pos.distanceTo(a.clone().lerp(b, 0.5));
+  const hfov = 2 * Math.atan(a.distanceTo(b) / 2 / d) * 1.08;
+  const vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) * (16 / 9)));
+  return withHeadroom({ ...v, fov: Math.max(o.fovP ?? 50, vfov) }, -0.03);
 }
+/** the far stand's pictures span this u range (FAR_U shrunk to b-pics CONTENT): what a 9:16 money shot must fit */
+const FAR_STAND: [number, number] = [0.16 + 0.18 * 0.1, 0.34 - 0.18 * 0.1];
 
 /**
  * The chant's kick on the camera: a short angular jolt (radians, decaying over `tau` s) on each of the given hits (the
