@@ -42,6 +42,16 @@ Film seconds per builder (on screen): sd-a 40.2 (+ the stadium and the seals), s
 
 - 2026-10-05 ≈11:00: **sd-d accepted** after round 3 (17ac7671). The people are on forked present-day sculpts (`sd-people-sculpt.ts`, `sd-people-cast.ts`), and the row and the walk are backlit against the far stand. **Release note: the worktree needs the baked caches `public/.cache/sd-people/` (`npx tsx tools/people/sd-bake.ts`) and No. 16's `public/.cache/al-people/`; copy or link `public/.cache`.** Waiting only on sd-b's round 2.
 
+- 2026-10-05 ≈10:50: sd-b accepted (round 2: fe395d56, 018c12ba, 47f6cb3c). **Full-film pass** at d5ff76f4 (87 frames per aspect, the dir18 snapshot on :5240): every section and seam holds in both aspects. Two last 9:16 fixes went in: sd-e 85d0bd97 (no hand crosses the card at 189.6–190.5) and sd-c e42dc8eb (the clock shot tilted up, no cropped board row). **Director sign-off.**
+- 2026-10-05 ≈11:01: **release r1 rendering.** Worktree `out/wt18` at e42dc8eb, with node_modules and `public/.cache` linked. Build `out/dist-rc18` is served on 127.0.0.1:5184. Running `bash out/render-shut-chunks.sh` (5879 frames, both aspects; log `out/render-shut.log`; a rerun resumes). The phone highlight starts at 157.6 for 38 s.
+
 ## Next step
 
-**Builders running (launched ≈05:55 PDT 2026-10-05).** Director: relay hero APIs, review in both aspects, seams, release. Launch text as before: Director: when No. 17 has shipped, launch sd-a … sd-e together as background agents named `sd-a` … `sd-e`, each with the prompt "You are builder X on No. 18 'Shut It Down'. Your brief is `docs/progress/18-shut-it-down-briefs.md`: read **Every builder** and **sd-x** in full, then follow them." Relay each hero API as it lands (critical path: sd-a's seat map and bowl, sd-b's card section, sd-c's scoreboard, sd-a's seals, sd-d's people). Director decisions (2026-10-05): (1) the `card` lyric ground is **in the kit** (77f0eabc: themes `cardRed` / `cardBone`, font `card`, `FLIP` constants in `kit/lyrics.ts`), and `look.ts` now uses it for the sung voices, with the spoken narrator on the printed slip (`print`); builders only place their lines; (2) the phone highlight starts at 157.6 (the a cappella final chorus into the band); (3) check before release that prep's added wording (THE FIX? options, NOT EASY. JUST EVERYONE., the pineapple joke, the optional 2025 UK poll in `SHARED.facts`) is right, and drop the poll unless its source is checked. If this session ends: relaunch the builders from the briefs with their notes in `docs/progress/18-notes/`.
+**Release r1 is rendering.** When `out/render-shut.log` says SHUT-RENDERED:
+1. Check the chunk joins in both finals by frame difference.
+2. Run `bash out/pkg-shut-land.sh` and `bash out/pkg-shut-port.sh`.
+3. Deploy with `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`.
+4. Add the catalog entry: No. 18, `video: 'shut-3d'`, `minutes: 3.3`, and the `film` block (as No. 17's).
+5. Deploy Vercel from a clean worktree.
+6. Verify it plays live, send the phone cuts, and mark it released.
+If the render dies, restart the 5184 preview from out/wt18 and rerun the script.
