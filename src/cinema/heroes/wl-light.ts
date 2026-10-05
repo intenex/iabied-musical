@@ -45,7 +45,9 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *                                                    soft window light) and its share of the light (0..1)
  *       float hallAir(vec3 ro, vec3 rd, float tmax, float jitter)  in-scattered sunlight along a ray (shafts)
  *   sunAt(p, t) → 0..1           the same window test in JS (choose framings where the sun falls)
- *   hallGrade(cin, t, o?)        the film's grade at time t (exposure from the dawn, cool → warm), for every shot
+ *   hallGrade(cin, t, o?)        the film's grade at time t (exposure from the dawn, cool → warm), for every shot;
+ *                                o.meter = { p, n } meters the exposure on the shot's subject (recommended)
+ *   irrAt(p, n, t)               the light (luminance) on a surface, in JS
  *   wlLit(material)              patch a MeshStandard/Physical material (a label, a bench) so the hall's sun
  *                                reaches it only through the windows (adds the analytic sunMask to its light)
  *
@@ -170,6 +172,7 @@ export interface Dawn {
   sky: THREE.Color;
   east: THREE.Color;
   bounce: THREE.Color;
+  room: THREE.Color;
   horizon: THREE.Color;
   zenith: THREE.Color;
   glow: number;
@@ -194,6 +197,9 @@ export function dawn(t: number): Dawn {
   const sky = mixC(KC[i].sky, KC[i + 1].sky, f);
   const east = mixC(KC[i].east, KC[i + 1].east, f);
   const bounce = sun.clone().multiplyScalar(lerp(A.bounce, B.bounce) * 0.25);
+  // the room's own fill: the skylight and the sun's patches bounced off white lime-wash (nearly neutral)
+  const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
+  const room = sky.clone().multiplyScalar(0.32).add(new THREE.Color(1, 0.96, 0.9).multiplyScalar(lum(sun) * 0.05));
   let step = 0;
   for (const s of stepT) if (t >= s) step++;
   return {
@@ -206,6 +212,7 @@ export function dawn(t: number): Dawn {
     sky,
     east,
     bounce,
+    room,
     horizon: mixC(KC[i].horizon, KC[i + 1].horizon, f),
     zenith: mixC(KC[i].zenith, KC[i + 1].zenith, f),
     glow: lerp(A.glow, B.glow),
@@ -281,6 +288,8 @@ export const HALL_U = {
   uSkyCol: { value: new THREE.Color(0.2, 0.2, 0.25) },
   uEastCol: { value: new THREE.Color(0, 0, 0) },
   uBounceCol: { value: new THREE.Color(0, 0, 0) },
+  /** light bounced round the white room (the walls are lime-wash): a soft, nearly neutral fill from everywhere */
+  uRoomCol: { value: new THREE.Color(0.05, 0.05, 0.06) },
   uHorizon: { value: new THREE.Color(0.5, 0.45, 0.5) },
   uZenith: { value: new THREE.Color(0.1, 0.1, 0.15) },
   uGlow: { value: 0 },
@@ -299,6 +308,7 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uSkyCol.value.copy(d.sky);
   HALL_U.uEastCol.value.copy(d.east);
   HALL_U.uBounceCol.value.copy(d.bounce);
+  HALL_U.uRoomCol.value.copy(d.room);
   HALL_U.uHorizon.value.copy(d.horizon);
   HALL_U.uZenith.value.copy(d.zenith);
   HALL_U.uGlow.value = d.glow;
@@ -309,7 +319,7 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
 const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
-uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust;
+uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -394,6 +404,7 @@ vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   float ke = (dot(n, wlEastDir(p)) + 0.35) / 1.35;
   irr += uEastCol * wlEastFall(p) * max(ke, 0.0);
   irr += uBounceCol * max(0.0, 0.55 - 0.45 * n.y);
+  irr += uRoomCol * (0.85 + 0.15 * n.y);
   return irr;
 }
 vec3 hallIrr(vec3 p, vec3 n){ return hallIrrSoft(p, n, 0.0); }
@@ -454,8 +465,25 @@ float hallAir(vec3 ro, vec3 rd, float tmax, float j){
 }
 `;
 
+/** the light reaching a surface at p facing n at time t (luminance; the same model as hallIrr) */
+export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): number {
+  const d = dawn(t);
+  const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
+  const N = new THREE.Vector3(n.x, n.y, n.z).normalize();
+  const sky = new THREE.Vector3(0.18, 0.55, 1).normalize();
+  const east = new THREE.Vector3(1, 0.12, 0.42).normalize();
+  let e = lum(d.sun) * sunAt(p, t, false) * Math.max(0, N.dot(d.sunDir));
+  e += lum(d.sky) * (0.78 + 0.22 * Math.min(1, Math.max(0, p.z / HALL.width))) * Math.max(0.04, (N.dot(sky) + 0.75) / 1.75);
+  e += lum(d.east) * (0.35 + 0.65 * Math.exp(-(HALL.len - p.x) / 16)) * Math.max(0, (N.dot(east) + 0.35) / 1.35);
+  e += lum(d.bounce) * Math.max(0, 0.55 - 0.45 * N.y);
+  e += lum(d.room) * (0.85 + 0.15 * N.y);
+  return e;
+}
+
 // ---------------------------------------------------------------- the grade
 export interface HallGradeOpts {
+  /** meter the shot on its subject: exposure follows the light on it (k = how much, 0..1, default 0.75) */
+  meter?: { p: THREE.Vector3Like; n: THREE.Vector3Like; k?: number; key?: number };
   /** add to the dawn's suggested exposure (stops-ish multiplier, 1 = as suggested) */
   exposure?: number;
   /** 0..1 how much bloom the sun may throw (gold glints, the shafts) */
@@ -468,7 +496,13 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   const d = dawn(t);
   const g = cin.grade;
   const warm = Math.min(1, d.m / 4);
-  g.exposure = d.exposure * (o.exposure ?? 1);
+  let ex = d.exposure;
+  if (o.meter) {
+    const k = o.meter.k ?? 0.75;
+    const auto = (o.meter.key ?? 0.9) / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
+    ex = Math.pow(d.exposure, 1 - k) * Math.pow(auto, k);
+  }
+  g.exposure = ex * (o.exposure ?? 1);
   g.bloom = (o.bloom ?? 1) * (0.03 + 0.03 * Math.min(1, d.m / 5));
   g.bloomRadius = 0.85;
   g.halation = 0.02 + 0.03 * warm;

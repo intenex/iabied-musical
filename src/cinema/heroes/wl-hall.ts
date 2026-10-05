@@ -224,7 +224,7 @@ void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
   float w = vnoise(vec3(vW.xy * 7.0 + vW.zy * 7.0, 3.0));
-  float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(n, V)), 5.0);
+  float fres = 0.04 + 0.96 * pow(max(0.0, 1.0 - abs(dot(n, V))), 5.0);
   vec3 c = (uSkyCol * 0.35 + uBounceCol) * fres * (0.6 + 0.8 * w);
   gl_FragColor = vec4(c, 0.08 + fres * 0.6);
 }`;

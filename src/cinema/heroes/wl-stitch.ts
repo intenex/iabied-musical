@@ -337,8 +337,8 @@ float weave(vec2 g, out float warpTop, out vec2 tone){
   // slubs: each thread thickens and thins along its length
   float tw = 0.7 + 0.32 * vnoise(vec3(c.x * 3.17, g.y * 0.045, 1.7)) + 0.16 * step(0.86, vnoise(vec3(c.x * 5.1, g.y * 0.11, 3.3)));
   float tf = 0.7 + 0.32 * vnoise(vec3(g.x * 0.045, c.y * 3.31, 5.9)) + 0.16 * step(0.86, vnoise(vec3(g.x * 0.11, c.y * 4.7, 7.1)));
-  float pw = sqrt(max(0.0, 1.0 - pow(2.0 * f.x / tw, 2.0)));
-  float pf = sqrt(max(0.0, 1.0 - pow(2.0 * f.y / tf, 2.0)));
+  float ax = 2.0 * f.x / tw; float pw = sqrt(max(0.0, 1.0 - ax * ax));
+  float ay = 2.0 * f.y / tf; float pf = sqrt(max(0.0, 1.0 - ay * ay));
   // over/under: the warp crests where the weft dips
   float uw = 0.5 + 0.5 * cos(3.14159265 * (g.y - 0.5 + c.x));
   float uf = 1.0 - uw;
@@ -470,7 +470,7 @@ function threadTemplate() {
       const b = i * NT + ((j + 1) % NT);
       const c = (i + 1) * NT + j;
       const d = (i + 1) * NT + ((j + 1) % NT);
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);
     }
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -570,7 +570,7 @@ void main(){
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
     col = base * detail * ao * irr;
     // sheen: fibres catching the light at grazing angles (silk is glossier)
-    float rim = pow(1.0 - abs(dot(n, V)), silk ? 2.0 : 3.0);
+    float rim = pow(max(0.0, 1.0 - abs(dot(n, V))), silk ? 2.0 : 3.0);
     col += base * irr * rim * (silk ? 0.45 : 0.22);
     if (silk) col += hallSpec(vW, n, V, 0.35) * 0.06 * ply;
     // backlit fibres glow (forward scattering)
@@ -579,10 +579,10 @@ void main(){
   if (uShell > 0.5) {
     // the fuzz halo: loose fibres standing off the thread
     float hair = vnoise(vec3(vU / pitch * 16.0 + vTh * 2.0, vTh * 11.0, vMeta.x * 31.0 + vU * 1500.0));
-    float sil = pow(1.0 - abs(dot(normalize(vN), V)), 1.2);
-    float a = smoothstep(0.55, 0.85, hair) * (0.35 + 0.65 * sil) * uFuzz * (1.0 - lod) * (gilt ? 0.0 : 1.0) * vE;
+    float sil = pow(max(0.0, 1.0 - abs(dot(normalize(vN), V))), 2.0);
+    float a = smoothstep(0.62, 0.9, hair) * sil * uFuzz * (1.0 - lod) * (gilt ? 0.0 : 1.0) * vE;
     if (a < 0.01) discard;
-    gl_FragColor = vec4(col * 1.12, a * 0.55);
+    gl_FragColor = vec4(col * 1.35, a * 0.45);
     return;
   }
   gl_FragColor = vec4(col, 1.0);
@@ -806,12 +806,13 @@ export class StitchWork {
       uniforms: { ...common, uInflate: { value: 0 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 0 } },
       vertexShader: THREAD_VERT,
       fragmentShader: THREAD_FRAG,
+      side: THREE.DoubleSide,
     });
     this.tMat.extensions = { ...(this.tMat.extensions ?? {}), derivatives: true } as never;
     this.threads = new THREE.Mesh(tg, this.tMat);
     this.threads.frustumCulled = false;
     this.fMat = new THREE.ShaderMaterial({
-      uniforms: { ...common, uInflate: { value: 0.55 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 1 } },
+      uniforms: { ...common, uInflate: { value: 0.35 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 1 } },
       vertexShader: THREAD_VERT,
       fragmentShader: THREAD_FRAG,
       transparent: true,
@@ -1512,7 +1513,7 @@ void main(){
   float ply = 0.5 + 0.5 * cos(ph);
   vec3 col;
   if (uGilt > 0.5) col = uCol * (hallSpec(vW, n, V, 0.25) * 1.5 + hallIrr(vW, n) * 0.18) * (0.6 + 0.4 * ply);
-  else col = uCol * hallIrrSoft(vW, n, 0.4) * (0.62 + 0.38 * ply) + uCol * hallIrr(vW, n) * pow(1.0 - abs(dot(n, V)), 3.0) * 0.25;
+  else col = uCol * hallIrrSoft(vW, n, 0.4) * (0.62 + 0.38 * ply) + uCol * hallIrr(vW, n) * pow(max(0.0, 1.0 - abs(dot(n, V))), 3.0) * 0.25;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
