@@ -9,7 +9,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { WEST, chantPicture, liveInks, westAim, sweepU } from './d-pics.ts';
+import { chantPicture, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { March, MARCH } from './d-march.ts';
 import { HOLD_ALLOW } from './d-time.ts';
 import { contactCheck } from '../../../kit/contact.ts';
@@ -139,6 +139,8 @@ let stranger: SdPerson;
 let moon: THREE.DirectionalLight;
 /** the card program (built once: the shared card section recomputes when the array changes) */
 let LAYERS: Layer[] = [];
+/** the far stand's regions for this aspect */
+let V: WestRegions;
 
 type ShotId = 'D' | 'C' | 'L' | 'P' | 'W' | 'O' | 'R' | 'A' | 'K';
 function shotAt(t: number) {
@@ -185,7 +187,7 @@ function layers(): Layer[] {
     { t0: T.quarterOn - 5, fn: (i) => live[i], flip: { kind: 'cut' }, clean: true },
     // in the dark, as the cards come down: the chant on the west stand, red everywhere else
     { t0: T.if + 0.3, fn: (i) => (westSeat[i] ? CLEAR : INK.red), flip: { kind: 'cut' } },
-    { t0: T.if + 0.3, region: WEST, picture: chant, flip: { kind: 'cut' }, clean: true },
+    { t0: T.if + 0.3, region: V.WEST, picture: chant, flip: { kind: 'cut' }, clean: true },
     // the drum build: every card in the bowl turns to its white side, a wave round the bowl (chorus 3 flips it red)
     { t0: T.right, ink: INK.white, flip: { kind: 'round', from: 0.25, dur: WHITE_DUR, both: true } },
   ];
@@ -231,11 +233,12 @@ const section: CinemaSection = {
     st = await Stadium.get(cin);
     lap('stadium');
     cards = CardSection.shared(cin);
-    chant = chantPicture(cards);
-    live = liveInks(cards);
+    V = westRegions(cin.portrait);
+    chant = chantPicture(cards, V);
+    live = liveInks(cards, cin.portrait);
     lap('cards + pictures');
     westSeat = new Uint8Array(SEATS.count);
-    const wm = cards.regionMap(WEST);
+    const wm = cards.regionMap(V.WEST);
     for (let k = 0; k < wm.idx.length; k++) westSeat[wm.idx[k]] = 1;
     LAYERS = layers();
     // the board: CARDS UP 25% on "quarter", 100% on "too"; the caption on "everyone"
@@ -314,7 +317,7 @@ const section: CinemaSection = {
     const camP = trackPoint(camS, WALK.lane);
     switch (s.id) {
       case 'D': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 42 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 52 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.05);
         // as the quarter rise, the lens closes in on the letters (a longer focal length, the far stand fuller)
         const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + 0.3)));
@@ -350,10 +353,10 @@ const section: CinemaSection = {
         break;
       }
       case 'W': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30 });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 50 : 30 });
         const pos = v.pos.clone().lerp(v.target, 0.04 - smooth(u) * 0.04);
         // portrait: read SHUT IT / DOWN! left to right as it fills
-        const target = portrait ? westAim(sweepU(t, s.t0, s.t1, 0.71, 0.79)) : v.target;
+        const target = portrait ? westAim(0.75, 0.5) : v.target;
         cin.shot(pos, target, { fov: v.fov, focus: pos.distanceTo(target), aperture: 0 });
         exposure = EXPOSURE.wide;
         break;

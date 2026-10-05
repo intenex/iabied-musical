@@ -23,11 +23,41 @@ import { SHARED } from '../copy.ts';
 export const SEAM_AISLE = AISLES.filter((a) => a.band === 0).reduce((b, a) => (Math.abs(a.u - 0.75) < Math.abs(b.u - 0.75) ? a : b));
 /** the far stand of the bridge and the quarter (the west straight) and its halves and tiers */
 export const WEST_U = { u0: 0.664, mid: SEAM_AISLE.u, u1: 0.836 };
-export const WEST: Region = { u0: WEST_U.u0, u1: WEST_U.u1, from: cardsEye(0.75), name: 'd-west' };
-export const WEST_L: Region = { u0: WEST_U.u0, u1: WEST_U.mid, from: cardsEye(0.75), name: 'd-west-l' };
-export const WEST_R: Region = { u0: WEST_U.mid, u1: WEST_U.u1, from: cardsEye(0.75), name: 'd-west-r' };
-export const WEST_TOP: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [1], from: cardsEye(0.75), name: 'd-west-top' };
-export const WEST_BOT: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [0], from: cardsEye(0.75), name: 'd-west-bot' };
+/**
+ * In 9:16 the lens sees only a slice of the far stand at a legible size, so every word must sit inside that slice
+ * (the director's rule: every word on the stands whole in frame, in both aspects). The portrait programs paint
+ * the disputes, the chant and WE'D RATHER LIVE into PORTRAIT_U; the jobs halves and the robot tiers keep the whole
+ * straight and the portrait lens widens to hold it (their words are long and the split is the point).
+ */
+export const PORTRAIT_U = { u0: 0.692, u1: 0.808 };
+export interface WestRegions {
+  portrait: boolean;
+  /** the u span the pictures use (the straight in 16:9, the slice in 9:16) */
+  u0: number;
+  u1: number;
+  WEST: Region;
+  WEST_L: Region;
+  WEST_R: Region;
+  WEST_TOP: Region;
+  WEST_BOT: Region;
+}
+export function westRegions(portrait: boolean): WestRegions {
+  const f = cardsEye(0.75);
+  const sx = portrait ? '-p' : '';
+  const [u0, u1] = portrait ? [PORTRAIT_U.u0, PORTRAIT_U.u1] : [WEST_U.u0, WEST_U.u1];
+  return {
+    portrait,
+    u0,
+    u1,
+    WEST: { u0, u1, from: f, name: `d-west${sx}` },
+    WEST_L: { u0: WEST_U.u0, u1: WEST_U.mid, from: f, name: 'd-west-l' },
+    WEST_R: { u0: WEST_U.mid, u1: WEST_U.u1, from: f, name: 'd-west-r' },
+    WEST_TOP: { u0, u1, tiers: [1], from: f, name: `d-west-top${sx}` },
+    WEST_BOT: { u0, u1, tiers: [0], from: f, name: `d-west-bot${sx}` },
+  };
+}
+/** the 16:9 regions (kept for callers that don't vary by aspect) */
+export const { WEST, WEST_L, WEST_R, WEST_TOP, WEST_BOT } = westRegions(false);
 
 /**
  * PORTRAIT reading: a 9:16 frame can't hold the whole far stand at a legible size, so in portrait the wides aim
@@ -271,6 +301,7 @@ export function jobsPictures(cards: CardSection): [Picture, Picture] {
 
 /** the robot-war pictures: [upper tier, lower tier] */
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
+  const { WEST_TOP, WEST_BOT } = westRegions(false);
   const [a, b] = SHARED.disagree.robots;
   const top = cards.picture(WEST_TOP).fill(SIDE.b);
   bandWords(top, cards, WEST_TOP, 2, a, INK.white, 'bridge/robots-top');
@@ -301,10 +332,10 @@ const ANY_LOOK: Record<number, [Ink, Ink]> = {
   7: [INK.violet, INK.gold],
 };
 /** the west stand's disputes: band, the u its seam aisle is nearest, [left subject, right subject] */
-export const ANY_WEST: { band: number; seamU: number; pair: [number, number] }[] = [
-  { band: 2, seamU: 0.79, pair: [0, 1] },
-  { band: 1, seamU: 0.715, pair: [4, 5] },
-  { band: 0, seamU: 0.755, pair: [2, 3] },
+export const ANY_WEST: { band: number; seamU: number; seamP: number; pair: [number, number] }[] = [
+  { band: 2, seamU: 0.79, seamP: 0.75, pair: [0, 1] },
+  { band: 1, seamU: 0.715, seamP: 0.75, pair: [4, 5] },
+  { band: 0, seamU: 0.755, seamP: 0.75, pair: [2, 3] },
 ];
 /** the short disputes round the rest of the bowl (pairs of SHARED.disagree.anything) */
 const ANY_ROUND = [0, 4, 6];
@@ -322,7 +353,7 @@ function aisleNear(band: number, u: number) {
 const anyLines = (s: string) => (s.includes(': ') ? s.replace(': ', ':\n') : s.replace(' ', '\n'));
 
 /** every seat's ink for the patchwork (built once) */
-export function anythingInks(cards: CardSection): Uint8Array {
+export function anythingInks(cards: CardSection, V: WestRegions = westRegions(false)): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(CLEAR);
   const subj = SHARED.disagree.anything;
   const put = (R: Region, k: number, maxLines: number, band = -1) => {
@@ -350,12 +381,13 @@ export function anythingInks(cards: CardSection): Uint8Array {
     }
   }
   // the west stand's three big disputes (over the patchwork there)
+  const sx = V.portrait ? '-p' : '';
   for (const D of ANY_WEST) {
-    const seam = aisleNear(D.band, D.seamU).u;
+    const seam = aisleNear(D.band, V.portrait ? D.seamP : D.seamU).u;
     const v = bandV(D.band);
     const from = cardsEye(0.75);
-    put({ u0: WEST_U.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l` }, D.pair[0], 2, D.band);
-    put({ u0: seam, u1: WEST_U.u1, ...v, from, name: `d-anyw-${D.band}-r` }, D.pair[1], 2, D.band);
+    put({ u0: V.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l${sx}` }, D.pair[0], 2, D.band);
+    put({ u0: seam, u1: V.u1, ...v, from, name: `d-anyw-${D.band}-r${sx}` }, D.pair[1], 2, D.band);
   }
   return inks;
 }
@@ -369,10 +401,13 @@ export const STANDS: Region[] = [
 ];
 
 /** WE'D RATHER LIVE on every stand: the seats' inks (built once) */
-export function liveInks(cards: CardSection): Uint8Array {
+export function liveInks(cards: CardSection, portrait = false): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(INK.red);
   const [l1, l2] = SHARED.disagree.agree.split(' ').length >= 3 ? [SHARED.disagree.agree.split(' ').slice(0, -1).join(' '), SHARED.disagree.agree.split(' ').slice(-1)[0]] : halves(SHARED.disagree.agree);
-  STANDS.forEach((R, i) => {
+  const mids = [0, 0.25, 0.5, 0.75];
+  const half = (PORTRAIT_U.u1 - PORTRAIT_U.u0) / 2;
+  STANDS.forEach((R0, i) => {
+    const R: Region = portrait ? { u0: (mids[i] - half + 1) % 1, u1: (mids[i] + half) % 1, from: R0.from, name: `${R0.name}-p` } : R0;
     const p = cards.picture(R).fill(INK.red);
     bandWords(p, cards, R, 2, l1, INK.white, `bridge/live-${i}-1`);
     bandWords(p, cards, R, 1, l2, INK.white, `bridge/live-${i}-2`);
@@ -383,7 +418,8 @@ export function liveInks(cards: CardSection): Uint8Array {
 }
 
 /** the quarter's chant on the west stand: SHUT IT DOWN! white on red, two lines in the two big bands */
-export function chantPicture(cards: CardSection): Picture {
+export function chantPicture(cards: CardSection, V: WestRegions = westRegions(false)): Picture {
+  const { WEST } = V;
   const p = cards.picture(WEST).fill(INK.red);
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');

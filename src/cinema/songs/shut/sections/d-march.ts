@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AISLES, BOWL, aislePoint, pathPoint, type Aisle } from '../../../heroes/sd-stadium.ts';
+import { AISLES, BOWL, GATES, aislePoint, pathPoint, type Aisle } from '../../../heroes/sd-stadium.ts';
 import { SdCrowd, TRACK, trackPoint, trackLap } from '../../../heroes/sd-people.ts';
 
 /**
@@ -36,7 +36,7 @@ export const MARCH = {
   fromRow: 21,
   /** the walkway's height behind the front wall (m) and the apron's distance out from the wall (m) */
   walkY: 1.5,
-  apronD: -2.2,
+  apronD: -3.6,
   /** the lanes the column spreads over once on the track (0 = inside), and how far it takes to spread (m) */
   laneMin: 0.3,
   laneMax: 7.4,
@@ -96,12 +96,12 @@ export class March {
     this.paths = aisles.map((a) => {
       const pts: THREE.Vector3[] = [];
       for (let r = MARCH.fromRow; r >= 0; r -= 0.5) pts.push(aislePoint(0, a.k, r));
-      // the walkway, the gate's steps, the apron
-      const w = pathPoint(a.u, 1.1);
-      const g0 = pathPoint(a.u, 0.35);
-      const g1 = pathPoint(a.u, -0.9);
+      // the walkway to A's gate at the aisle's foot, down its steps on the front wall's face, onto the apron
+      const G = GATES.find((g) => g.k === a.k);
+      const edge = pathPoint(a.u, 0.02);
       const ap = pathPoint(a.u, MARCH.apronD);
-      pts.push(new THREE.Vector3(w.x, MARCH.walkY, w.z), new THREE.Vector3(g0.x, MARCH.walkY, g0.z), new THREE.Vector3(g1.x, 0.1, g1.z), new THREE.Vector3(ap.x, 0, ap.z));
+      if (G) pts.push(G.top.clone(), new THREE.Vector3(edge.x, BOWL.frontWall.y, edge.z), G.foot.clone(), new THREE.Vector3(ap.x, 0, ap.z));
+      else pts.push(new THREE.Vector3(edge.x, MARCH.walkY, edge.z), new THREE.Vector3(ap.x, 0, ap.z));
       const s = nearestS(ap.x, ap.z, MARCH.laneMax);
       pts.push(trackPoint(s + 2.5, MARCH.laneMax, TRACK, new THREE.Vector3()).clone());
       const cum = [0];

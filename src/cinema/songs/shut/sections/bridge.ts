@@ -12,7 +12,7 @@ import { contactCheck } from '../../../kit/contact.ts';
 import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { WEST_L, WEST_R, WEST_TOP, WEST_BOT, SEAM_AISLE, SIDE, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, sweepU, HALF_U } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, WEST_TOP, WEST_BOT, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
 
 /**
@@ -39,11 +39,12 @@ import { PeopleLookdev } from './d-lookdev.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** portrait sweeps along the west stand: from u, to u (the stand's straight, inset) */
-const PORTRAIT_SWEEP: [number, number] = [0.695, 0.805];
 /** the seam close starts this long after "jobs" ends (s) */
 const SEAM_LAG = 0.85;
 /** the board shot starts this long after "live" (s) */
+/** 9:16 lenses on the far stand: wide enough for the whole straight (the jobs halves, the robot tiers), or for the
+ *  portrait slice the disputes are painted into */
+const FOV_P = { whole: 68, slice: 50 };
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
@@ -106,6 +107,8 @@ let byLens: number[] = [];
 let look: PeopleLookdev | null = null;
 /** the card program (built once in setup: the shared card section recomputes when the array changes) */
 let LAYERS: Layer[] = [];
+/** the far stand's regions for this aspect (9:16 paints the words into the slice it sees) */
+let V: WestRegions;
 
 type ShotId = 'J' | 'S' | 'R' | 'A' | 'W' | 'O' | 'M';
 interface Shot {
@@ -142,8 +145,8 @@ function banks(t: number) {
 /** the card section's program for the whole bridge (the chorus before leaves every card down) */
 function layers(): Layer[] {
   return [
-    { t0: T.agree1, region: WEST_L, picture: jobs[0], flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
-    { t0: T.jobs - 0.05, region: WEST_R, picture: jobs[1], flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
+    { t0: T.agree1, region: V.WEST_L, picture: jobs[0], flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
+    { t0: T.jobs - 0.05, region: V.WEST_R, picture: jobs[1], flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
     { t0: T.agree2, region: WEST_TOP, picture: robots[0], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
     { t0: T.robot - 0.05, region: WEST_BOT, picture: robots[1], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
     { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: 0.9 } },
@@ -168,10 +171,11 @@ const section: CinemaSection = {
     const { cin } = ctx;
     st = await Stadium.get(cin);
     cards = CardSection.shared(cin);
+    V = westRegions(cin.portrait);
     jobs = jobsPictures(cards);
     robots = robotsPictures(cards);
-    anyInks = anythingInks(cards);
-    live = liveInks(cards);
+    anyInks = anythingInks(cards, V);
+    live = liveInks(cards, cin.portrait);
     LAYERS = layers();
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
@@ -210,12 +214,11 @@ const section: CinemaSection = {
     const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
     switch (s.id) {
       case 'J': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 27 });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 27 });
         const push = smooth(u) * 0.06;
         const pos = v.pos.clone().lerp(v.target, push);
         // portrait: the left half as it flips, a whip to the right half on "jobs"
-        const target = portrait ? westAim(sweepU(t, T.jobs - 0.22, T.jobs + 0.08, HALF_U.l, HALF_U.r)) : v.target;
-        cin.shot(pos, target, { fov: v.fov, focus: pos.distanceTo(target), aperture: 0 });
+        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         break;
       }
       case 'S': {
@@ -231,17 +234,16 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 30, from: { u: 0.36, v: 0.95, lift: 6 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: portrait ? { u: 0.25, v: 0.62, lift: 3 } : { u: 0.36, v: 0.95, lift: 6 } });
         // portrait: read the upper tier left to right from "agree", then down to the lower tier's two lines from "robot"
-        const target = portrait ? (t < T.robot ? westAim(sweepU(t, T.agree2 - 0.2, T.robot, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1]), 0.85) : westAim(sweepU(t, T.robot, T.you3 - 0.3, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1]), 0.3)) : v.target;
-        cin.shot(v.pos, target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
       case 'A': {
         // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.slice : 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
         // portrait: sweep the disputes left to right
-        const target = portrait ? westAim(sweepU(t, s.t0, s.t1, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1])) : v.target;
+        const target = portrait ? westAim(0.75, 0.45) : v.target;
         cin.shot(v.pos, target, { fov: v.fov, focus: v.focus, aperture: 0 });
         exposure = EXPOSURE.any;
         break;
