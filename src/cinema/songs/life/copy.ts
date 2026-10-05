@@ -314,12 +314,13 @@ const FATE = SHARED.panels.war.fate;
 const FATE_CUT = FATE.indexOf(' WAR');
 export const B_PANELS = {
   /**
-   * Panel 2's caption stitched in advance (v2, sections/v2-panel.ts › panel2War) is SHARED.panels.war.fate, laid as
-   * three pieces round its last word so the unpicking starts with WAR on "decide" (69.62). Edit the words in
-   * SHARED; this split follows them.
+   * Panel 2's caption stitched in advance (v2, sections/v2-panel.ts › panel2War) is SHARED.panels.war.fate, laid on
+   * two lines as three pieces round its last word (HERE COMES THE NUCLEAR | WAR / AS ANYONE COULD SEE: the line
+   * break stands for the ' · ') so the unpicking starts with WAR on "decide" (69.62). Edit the words in SHARED;
+   * this split follows them.
    */
   warWord: 'WAR',
-  warCaptionSplit: [FATE.slice(0, FATE_CUT), FATE.slice(FATE_CUT + 4).trim()] as [string, string],
+  warCaptionSplit: [FATE.slice(0, FATE_CUT), FATE.slice(FATE_CUT + 4).trim().replace(/^·\s*/, '')] as [string, string],
 };
 
 // ============================================================== C · V3 + ALONE + CH2 (builder C)

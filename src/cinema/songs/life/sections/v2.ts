@@ -6,7 +6,7 @@ import { WL } from '../palette.ts';
 import { Hall, initDawn, hallGrade, panelSurface, PANELS } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
-import { panel1, panel2Base, panel2War, P1, P2X } from './v2-panel.ts';
+import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
 import { v2Times, type V2Times } from './b-time.ts';
 import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
 import { METER } from './b-shot.ts';
@@ -51,8 +51,8 @@ const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
 const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
 /** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
 const SETTLE_LEAD = 1.5, SETTLE_DUR = 0.9;
-const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.3, w: 1.75, h: 0.26 };
-const R_CAPTION_P = { w: 0.62, h: 0.24 };
+const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.33, w: 1.3, h: 0.2 };
+const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
 const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
 const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
@@ -84,7 +84,7 @@ const section: CinemaSection = {
       ],
     });
     w1 = new StitchWork({ items: [...borders('p1', p1len, 11).items, ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
-    w2 = new StitchWork({ items: [...borders('p2', p2len, 23).items, ...panel2Base().items, ...panel2War().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
+    w2 = new StitchWork({ items: [...borders('p2', p2len, 23).items, ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
     ctx.group.add(w1.group, w2.group);
     // what's stitched as it's sung (everything else was stitched long ago)
     w1.schedule('p1.second', T.second, T.second + SECOND_DUR);
@@ -126,7 +126,7 @@ const section: CinemaSection = {
       // follow the caption's working edge as the prophecy is stitched: city A and its missiles first, then east
       const ts = T.war - SETTLE_LEAD;
       const follow = (tt: number): Region => ({ panel: 'p2', x: Math.max(R_FOLLOW.x0, capEdge(tt) - R_FOLLOW.lag), y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h });
-      const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, y: 0.3, ...R_CAPTION_P } : R_CAPTION;
+      const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0 - 0.08, y: 0.33, ...R_CAPTION_P } : R_CAPTION;
       shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), SHOT);
     } else if (k === 3) {
       // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched

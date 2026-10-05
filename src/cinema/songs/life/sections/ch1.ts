@@ -8,7 +8,7 @@ import { Hall, initDawn, hallGrade, panelSurface, panelPoint, PANELS } from '../
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel } from '../../../heroes/wl-label.ts';
-import { panel1, panel2Base, panel2War, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
+import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, type Region } from './b-shot.ts';
 import { METER } from './b-shot.ts';
@@ -53,25 +53,27 @@ const VOICES_LEAD = 1.0; // the living in the border finish their raised hands o
 const SIGN_AT = 0.1, SIGN_DUR = 1.3; // from "Where" (the second)
 const COUNT_AT = 0.4, COUNT_DUR = 1.7;
 const AFTER_DUR = 1.6; // AND THERE WAS NO NUCLEAR WAR, from "life," (the second)
+/** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
+const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
 const LABEL_X = 3.5;
 const LABEL_EXPOSURE = 0.82;
 /** camera regions */
 const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
 const R_WIDE2: Region = { panel: 'p2', x: 1.78, y: 0.28, w: 1.75, h: 0.3 };
-const R_CAP: Region = { panel: 'p2', x: 1.74, y: 0.375, w: 1.15, h: 0.16 };
-const R_CAP2: Region = { panel: 'p2', x: 1.74, y: 0.37, w: 1.0, h: 0.15 };
+const R_CAP: Region = { panel: 'p2', x: 1.8, y: 0.355, w: 1.25, h: 0.17 };
+const R_CAP2: Region = { panel: 'p2', x: 1.8, y: 0.35, w: 1.1, h: 0.16 };
 const R_SEA: Region = { panel: 'p2', x: 1.8, y: 0.26, w: 1.6, h: 0.3 };
 const R_SEA2: Region = { panel: 'p2', x: 1.8, y: 0.265, w: 1.45, h: 0.28 };
-const R_BORDER: Region = { panel: 'p2', x: 4.7, y: 0.075, w: 0.85, h: 0.15 };
-const R_BORDER2: Region = { panel: 'p2', x: 4.95, y: 0.075, w: 0.85, h: 0.15 };
-const R_FIELDS: Region = { panel: 'p2', x: 4.98, y: 0.26, w: 1.45, h: 0.32 };
-const R_FIELDS2: Region = { panel: 'p2', x: 4.98, y: 0.27, w: 1.3, h: 0.3 };
+const R_BORDER: Region = { panel: 'p2', x: 4.6, y: 0.06, w: 0.62, h: 0.11 };
+const R_BORDER2: Region = { panel: 'p2', x: 4.8, y: 0.06, w: 0.62, h: 0.11 };
+const R_FIELDS: Region = { panel: 'p2', x: 5.3, y: 0.27, w: 1.45, h: 0.3 };
+const R_FIELDS2: Region = { panel: 'p2', x: 5.3, y: 0.28, w: 1.3, h: 0.28 };
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
-/** the end of the pull back: out in the hall west of Panel 2, looking east along the hanging to the window, the
- * sun's first gold band across the floor */
-const RISE_TO = { pos: new THREE.Vector3(7.6, 1.38, 3.6), target: new THREE.Vector3(26, 0.95, 3.0), fov: 40, pfov: 64 };
+/** the end of the pull back: out in the hall east of Panel 2, looking west along the north wall: the hanging
+ * receding, the sun's first edge raking along it from the east window behind us, its gold band on the floor */
+const RISE_TO = { pos: new THREE.Vector3(18.2, 1.42, 2.5), target: new THREE.Vector3(8.5, 1.3, 0.35), fov: 36, pfov: 60 };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
 /** (centred on missile 0's ink ghost, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
@@ -99,7 +101,7 @@ const section: CinemaSection = {
     ];
     // the fate (with the designer's ink under it, which the unpicking reveals) and the work (no ink: it wasn't
     // drawn in advance) as two works on the same cloth
-    w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Base().items, ...panel2War().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
+    w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
     w2k = new StitchWork({ items: [...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0] });
     // Panel 1 too, for the pull back along the wall
     w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
@@ -130,8 +132,8 @@ const section: CinemaSection = {
     // the macro on "And win": missile 0's ink ghost and its trail's holes
     const m0 = boxes['war.missile.0'];
     const mx = (m0.x0 + m0.x1) / 2 - PANELS.p2.x0, my = (m0.y0 + m0.y1) / 2;
-    R_HOLES = { panel: 'p2', x: mx - 0.02, y: my, w: 0.26, h: 0.1 };
-    R_HOLES2 = { panel: 'p2', x: mx + 0.01, y: my - 0.002, w: 0.2, h: 0.08 };
+    R_HOLES = { panel: 'p2', x: mx - 0.02, y: my + 0.035, w: 0.26, h: 0.1 };
+    R_HOLES2 = { panel: 'p2', x: mx + 0.01, y: my + 0.033, w: 0.2, h: 0.08 };
     for (let i = 0; i < NEEDLES; i++) {
       const n = new Needle({ thread: WL.walnut });
       needles.push(n);

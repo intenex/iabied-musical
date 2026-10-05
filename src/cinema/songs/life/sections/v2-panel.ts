@@ -22,6 +22,7 @@ import {
   type Stitch,
   type StitchPlan,
 } from '../../../heroes/wl-figures.ts';
+import { layoutText } from '../../../heroes/wl-stitch.ts';
 
 /**
  * PANELS 1 AND 2 as stitch plans (builder B; any builder's wide shot may import them). Panel-local metres: x from
@@ -87,11 +88,10 @@ export const P2X = {
   fields: { x0: 3.56, x1: 6.42 },
   ground: 0.088,
   seaTop: 0.15,
-  /** the war caption's band over the sea (the un-write caption takes its place) */
-  cap: { x0: 0.62, x1: 2.86, y: 0.355, h: 0.052 },
-  /** the caption's letter height (all three pieces share it) and WAR's box width */
-  capCap: 0.032,
-  warW: 0.115,
+  /** the war caption over the sea, two lines (the un-write caption takes its place): centre x, the lines' baselines
+   * area (line 1 above line 2), the letter height all its pieces share */
+  cap: { cx: 1.8, y1: 0.374, y2: 0.322, h: 0.046 },
+  capCap: 0.038,
   /** the fallout and its cloud over the fields; the dead's stretch of the lower border */
   fallout: { x0: 3.66, x1: 6.3 },
   dead: { x0: 3.66, x1: 6.32 },
@@ -102,7 +102,9 @@ export const P2X = {
   sign: { x0: 3.66, x1: 4.62 },
   count: { x0: 4.76, x1: 6.32 },
   /** the gold caption's band (over the fields, where the fallout's tag was) */
-  after: { x: 3.72, y: 0.352, w: 2.56, h: 0.058 },
+  after: { x: 4.62, y: 0.352, w: 1.68, h: 0.058 },
+  /** THE FALLOUT's tag (the gold caption keeps clear of it) */
+  falloutTag: { x: 3.72, y: 0.36, w: 0.72, h: 0.04 },
   /** the hotline thread's height on the towers and its sag (m) */
   hotlineY: 0.292,
   hotlineSag: 0.01,
@@ -188,29 +190,33 @@ export function panel2War(): StitchPlan {
   // a fleet of missiles crossing the sea both ways (as the Bayeux's fleet crosses the Channel), each in flight
   const A = (dx: number, y: number): P2 => [cap.a[0] + dx, y], Bp = (dx: number, y: number): P2 => [cap.b[0] + dx, y];
   const arcs: { from: P2; to: P2; lift: number; u: number }[] = [
-    { from: A(0.04, 0.26), to: Bp(-0.04, 0.24), lift: 0.07, u: 0.64 },
-    { from: A(0.12, 0.23), to: Bp(0.02, 0.2), lift: 0.06, u: 0.42 },
-    { from: A(-0.04, 0.21), to: Bp(0.14, 0.21), lift: 0.1, u: 0.8 },
-    { from: A(0.2, 0.2), to: Bp(-0.12, 0.17), lift: 0.045, u: 0.27 },
-    { from: Bp(-0.02, 0.25), to: A(0.02, 0.22), lift: 0.065, u: 0.56 },
-    { from: Bp(0.1, 0.21), to: A(0.14, 0.19), lift: 0.085, u: 0.36 },
-    { from: Bp(-0.14, 0.19), to: A(-0.06, 0.2), lift: 0.05, u: 0.74 },
+    { from: A(0.04, 0.24), to: Bp(-0.04, 0.23), lift: 0.06, u: 0.64 },
+    { from: A(0.12, 0.22), to: Bp(0.02, 0.2), lift: 0.05, u: 0.42 },
+    { from: A(-0.04, 0.2), to: Bp(0.14, 0.2), lift: 0.08, u: 0.8 },
+    { from: A(0.2, 0.19), to: Bp(-0.12, 0.17), lift: 0.04, u: 0.27 },
+    { from: Bp(-0.02, 0.235), to: A(0.02, 0.215), lift: 0.055, u: 0.56 },
+    { from: Bp(0.1, 0.205), to: A(0.14, 0.19), lift: 0.07, u: 0.36 },
+    { from: Bp(-0.14, 0.19), to: A(-0.06, 0.2), lift: 0.045, u: 0.74 },
   ];
   arcs.forEach((a, k) => plans.push(missileArc({ ...a, len: 0.085, id: `war.missile.${k}` })));
-  // the caption over the sea, in three pieces sharing one letter height, so its last word can be unpicked first
+  // the caption over the sea on two lines, in three pieces sharing one letter height, so its last word can be
+  // unpicked first: HERE COMES THE NUCLEAR | WAR / · AS ANYONE COULD SEE. Widths measured with the kit's lettering.
   const C = P2X.cap;
-  const mid = (C.x0 + C.x1) / 2 + 0.02;
   const [pa, pb] = B_PANELS.warCaptionSplit;
   const k = P2X.capCap;
+  const wOf = (t: string) => layoutText(t, { x: 0, y: 0, w: 10, h: k }, { style: 'stem', maxCap: k, minCap: k, align: 'left' }).lines[0]?.w ?? 0;
   const gap = P2X.warGap * k;
-  const wl = mid - P2X.warW / 2, wr = mid + P2X.warW / 2;
-  const dotY = C.y + C.h / 2 - k / 2 + k * 0.42;
+  const wa = wOf(pa), ww = wOf(B_PANELS.warWord), wb = wOf(pb);
+  const l1 = wa + gap + ww;
+  const xa = C.cx - l1 / 2;
+  const dotY = C.y1 + C.h / 2 - k / 2 + k * 0.42;
+  const pad = 0.006;
   plans.push({
     items: [
-      text('war.cap.a', pa, { x: C.x0, y: C.y, w: wl - gap - C.x0, h: C.h }, { align: 'right', maxCap: k, minCap: k }),
-      { kind: 'knot', color: WL.walnut, id: 'war.cap.a.dot', at: [[wl - gap / 2, dotY]], size: 0.0032 },
-      text('war.cap.war', B_PANELS.warWord, { x: wl, y: C.y, w: P2X.warW, h: C.h }, { align: 'center', maxCap: k, minCap: k }),
-      text('war.cap.b', pb, { x: wr + gap, y: C.y, w: C.x1 - wr - gap, h: C.h }, { align: 'left', maxCap: k, minCap: k }),
+      text('war.cap.a', pa, { x: xa - pad, y: C.y1, w: wa + 2 * pad, h: C.h }, { align: 'left', maxCap: k, minCap: k }),
+      { kind: 'knot', color: WL.walnut, id: 'war.cap.a.dot', at: [[xa + wa + gap / 2, dotY]], size: 0.0034 },
+      text('war.cap.war', B_PANELS.warWord, { x: xa + wa + gap - pad, y: C.y1, w: ww + 2 * pad, h: C.h }, { align: 'left', maxCap: k, minCap: k }),
+      text('war.cap.b', pb, { x: C.cx - wb / 2 - pad, y: C.y2, w: wb + 2 * pad, h: C.h }, { align: 'left', maxCap: k, minCap: k }),
     ],
   });
   // THE FIRE on city B's roofs, its tag in the band above
@@ -234,13 +240,13 @@ export function panel2War(): StitchPlan {
       knots.push(k);
     }
   plans.push({ items: [{ kind: 'knot', color: WL.ash, id: 'war.fallout.knots', at: knots, size: 0.0052 }] });
-  plans.push({ items: [text('war.tag.fallout', SHARED.panels.war.right[1], { x: F.x0 + 0.4, y: 0.36, w: 0.9, h: 0.04 }, { maxCap: 0.028 })] });
+  plans.push({ items: [text('war.tag.fallout', SHARED.panels.war.right[1], P2X.falloutTag, { maxCap: 0.028 })] });
   // THE DEAD in the lower border, lying still (as the Bayeux border keeps its dead), its tag just above
   const D = P2X.dead;
   const n = 14;
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.03, 0.012], flip: i % 2 === 1 }));
+    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.06, 0.012] }));
   }
   plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], P2X.deadTag, { maxCap: 0.026 })] });
   return merge(...plans);
@@ -252,7 +258,7 @@ export function panel2Work(): StitchPlan {
   const plans: StitchPlan[] = [];
   // HERE THEY UN-WRITE A FATE ALREADY WRITTEN, in the war caption's place
   const C = P2X.cap;
-  plans.push({ items: [text('work.cap.unwrite', SHARED.panels.war.unwritten, { x: C.x0, y: C.y, w: C.x1 - C.x0, h: C.h }, { maxCap: P2X.capCap })] });
+  plans.push({ items: [text('work.cap.unwrite', SHARED.panels.war.unwritten, { x: C.cx - 0.62, y: C.y2, w: 1.24, h: C.y1 + C.h - C.y2 }, { maxCap: P2X.capCap })] });
   // the long table bridging the sea; negotiators of both coasts along it, meeting in the middle
   const T = P2X.table;
   const tb = longTable({ len: T.x1 - T.x0, h: T.h, id: 'work.talk.table', cloth: WL.buff });
@@ -313,13 +319,25 @@ export function panel2Voices(): StitchPlan {
   const plans: StitchPlan[] = [];
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? 'raiseHigh' : 'raise', id: `work.voices.${i}`, height: 0.066, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
+    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? 'raiseHigh' : 'raise', id: `work.voices.${i}`, height: 0.072, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
   }
   return merge(...plans);
 }
 
 /** a seated talker (one hand out across the table, the Bayeux's speaking gesture) */
 const sitTalk = { lean: 0.08, seat: 0.27, arm: [1.35, 0.35] as [number, number], farArmT: [0.13, -0.1] as P2, leg: [1.52, 1.5] as [number, number], farLeg: [1.45, 1.38] as [number, number], hand: 'point' as const, farHand: 'grip' as const, open: true };
+
+/**
+ * Panel 2's base and war in stitching order for one StitchWork: the fire FIRST, so city B's roofs and towers
+ * (stitched after it) cover it where they overlap (the kit hides an earlier fill under a later one): the flames
+ * rise from behind the roofs, and when they're unpicked the town stands whole.
+ */
+export function panel2Fate(): StitchPlan {
+  const war = panel2War().items;
+  const fire = war.filter((it) => it.id?.startsWith('war.fire'));
+  const rest = war.filter((it) => !it.id?.startsWith('war.fire'));
+  return { items: [...fire, ...panel2Base().items, ...rest] };
+}
 
 /** everything of Panel 2 (base + war + work + voices), e.g. for a far wide shot that hides one or the other */
 export function panel2All(): StitchPlan {
