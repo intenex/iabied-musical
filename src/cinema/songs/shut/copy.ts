@@ -236,6 +236,33 @@ export const SHARED = {
 // ============================================================== B · CHORUS1 + CHORUS2 (builder B)
 
 // ============================================================== C · PRE1 + V2 + RULES + PRE2 (builder C)
+/**
+ * THE SCOREBOARD's own words (heroes/sd-board.ts): the board itself has none but the clock's numerals
+ * (SHARED.pre.clock, NOW) and the little painted hook numbers 1 and 2 over its windows; every row's text
+ * comes from the section that hangs it (A's, B's, C's, D's and E's blocks).
+ *
+ * THE SEAT CARD (heroes/sd-seatcard.ts; C's pre1 and pre2, E's outro). One seat: SEC 37 · ROW 12 · SEAT 9
+ * (in the east stand, the money shot's far stand; A's seat map). The stunt card's back is stencilled with the
+ * seat; the printed instruction card (the slip) is taped to it. Its front: the seat and `· YOU`, the flip
+ * schedule, DO NOT THROW CARDS; its back (printed head to foot, read after it's flipped up on its tape):
+ * SHARED.asks. The flip schedule names this seat's colour in four of the film's pictures (src: storyboard;
+ * a real stunt's instruction card lists each flip's cue and colour).
+ */
+export const C_SEATCARD = {
+  sec: 37,
+  row: 12,
+  seat: 9,
+  stencil: 'SEC 37 · ROW 12 · SEAT 9',
+  head: 'CARD STUNT · TONIGHT · KEEP THIS CARD',
+  seatLine: 'SEC 37 · ROW 12 · SEAT 9',
+  you: 'YOU',
+  flips: ['FLIP 1 · on “Shut”: RED', 'FLIP 2 · on “DIES”: BLACK', 'FLIP 3 · on “you”: SEA', 'FLIP 4 · on “breathe”: SEA'],
+  noThrow: 'DO NOT THROW CARDS',
+  small: 'HOLD IT UP AT EYE LEVEL · COLOUR SIDE TO THE FIELD · TURN OVER AFTER',
+  backHead: SHARED.asks.head,
+  asks: SHARED.asks.items,
+  backFoot: SHARED.asks.foot,
+};
 
 // ============================================================== D · BRIDGE + QUARTER (builder D)
 /**
