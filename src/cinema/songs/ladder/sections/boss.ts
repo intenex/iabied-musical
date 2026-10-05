@@ -171,7 +171,9 @@ const section: CinemaSection = {
       const hist = hists[k];
       const rung = rungAt(hist, ft);
       const pose: PoseName = k === 1 ? bossPose(ft) : k === 0 ? rivalPose(ft, 'L') : k === 2 ? rivalPose(ft, 'R') : 'stop';
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung });
+      // in the scramble (S4) his other climbing frame stays on the ladder as unlit glass, like a real animated sign's
+      const scramble = k === 1 && shot === 'S4';
+      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'] });
       const rt = rungTimes(hist, 14, REACH);
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
@@ -229,7 +231,7 @@ const section: CinemaSection = {
         const p0 = new THREE.Vector3(bx - 0.9, chestY - 0.15, face + (portrait ? 7.4 : 5.6));
         const t0 = new THREE.Vector3(bx - 0.25, chestY + 0.25, face);
         // (9:16 can't hold three towers 16 m apart: it eases back and right to him and the right-hand rival)
-        const p1 = portrait ? new THREE.Vector3(bx + 8, chestY + 1.2, face + 24) : new THREE.Vector3(bx, chestY + 0.9, face + 31);
+        const p1 = portrait ? new THREE.Vector3(bx + 8, chestY + 1.2, face + 24) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
         const t1 = portrait ? new THREE.Vector3(bx + 8, chestY + 2.6, face) : new THREE.Vector3(bx, chestY + 2.4, face);
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
@@ -304,7 +306,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const s = T ? shotAt(t) : 'S1a';
     if (s === 'S2') return { ...CLIMB, place: 'low', x: 0.62, width: 0.62 };
-    if (s === 'S6') return { ...CLIMB, place: 'low', x: 0.36, width: 0.6 };
+    if (s === 'S6') return { ...CLIMB, place: 'high', x: 0.36, width: 0.58 };
     if (s === 'S3' || s === 'S5') return { ...CLIMB, place: 'low' };
     return { ...CLIMB, place: 'high' };
   },

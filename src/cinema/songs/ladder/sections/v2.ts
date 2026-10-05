@@ -54,7 +54,7 @@ const FLAG_W = 2.6;
 /** NATIONAL SECURITY: the box it's fitted to, centred between the flag towers (m: centre y, width, height) */
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
-const ARROW = { w: 6.2, h: 1.65, y: 9.9, gap: 0.5 };
+const ARROW = { w: 6.4, h: 1.9, y: 10.0, gap: 0.5 };
 /** the calculator on the set roof: its centre (world x, z), the cabinet (m) and the Nixie row */
 const CALC = { x: 0, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */

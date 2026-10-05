@@ -499,7 +499,7 @@ function spec(name: PoseName, L: LadderUnits, pointAngle: number): PoseSpec {
     case 'climbL': {
       // the L hand up on the rung above, the R hand on its rail at chest height, the R knee up
       // (a raised knee seen from behind is foreshortened: lift the foot a little, the knee only a little out)
-      const raised = L.s <= 0.48 ? L.s + A : Math.min(0.15, L.s * 0.3) + A;
+      const raised = L.s <= 0.48 ? L.s + A : Math.min(0.11, L.s * 0.3) + A;
       return {
         pelvis: [-0.012, pelvisY - 0.008],
         hands: [onRung ? [-0.11, hy] : [-railX, 0.86], [railX, 0.7]],

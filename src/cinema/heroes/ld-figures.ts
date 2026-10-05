@@ -48,7 +48,8 @@ export { POSES, type PoseName, type Role };
  *   f.update(cin, sub.t, { ft: sub.frameT, pose: 'climbL', ladder, rung: 3,   // stand on rung 3 of B's ladder…
  *                 at?: { pos, quat },                                    // …or anywhere (a roof): the soles' centre
  *                 level?: 1, strikeAt?: tOn, master?: boomEnvelope (1 lit .. 0 black), flicker?: 0 (badness),
- *                 glass?: 0 (0..1: the other poses' tubes as unlit glass, like a real animated sign's other frames) });
+ *                 glass?: 0 (> 0: the other poses' tubes stay as unlit glass, like a real animated sign's other frames),
+ *                 glassPoses?: ['climbL', 'climbR'] (only these show as glass) });
  *   POSES (L/R = the VIEWER's left/right): 'stand' (on a roof), 'stop' (halted on a rung, both fists on the rails at
  *     chest height), 'climbL'/'climbR' (the L/R hand up on the rung above, the other on its rail, the other knee up),
  *     'lookL'/'lookR' (halted, head turned: a profile), 'pointL'/'pointR' (one arm out pointing, head turned),
@@ -159,6 +160,8 @@ export interface FigureUpdate {
   master?: number;
   flicker?: number;
   glass?: number;
+  /** only these poses show as unlit glass (default: every built pose when glass > 0), e.g. ['climbL', 'climbR'] */
+  glassPoses?: PoseName[];
 }
 
 interface BuiltPose {
@@ -248,7 +251,7 @@ export class Figure {
     const glass = u.glass ?? 0;
     for (const [name, b] of this.built) {
       const on = name === pose;
-      b.sign.group.visible = on || glass > 0;
+      b.sign.group.visible = on || (glass > 0 && (!u.glassPoses || u.glassPoses.includes(name)));
       b.sign.set(b.ids, on ? lv : 0);
       b.sign.update(cin, { master });
     }
