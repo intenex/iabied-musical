@@ -14,6 +14,7 @@ import { E_OUTRO } from '../copy.ts';
 import { Figure, climbAt, stepDownAt, type LadderLike } from '../../../heroes/ld-figures.ts';
 import { EnamelPlate, NeonFlag, FLAGS, lampOn, signShopReady, WorldRing } from '../../../heroes/ld-signs.ts';
 import type { ETimes } from './e-time.ts';
+import { checkClimber } from './c-row.ts';
 
 /**
  * THE WORLD LADDER for hook 3 and the outro (builder E): ld-night's 'centre' layout (one tower, the world lab's),
@@ -48,15 +49,14 @@ export const PAYOUT_LAG = 0.3;
 export const FLAG_RUNGS = [1, 2, 3, 4, 5, 6, 7];
 /**
  * The enamel plates (ladder-local; B's world ladder wraps PAYOUT 5–7 round the plates' outer corner at x ≈ −7.5, the
- * leading digits on a side panel facing −x): "our arithmetic" on that side face under rung 5's panel; what rung 7
- * pays, on a bracket over rung 7's corner, turned half-way between the front and the side so it reads from the same
- * three-quarter view as the whole wrapped number.
+ * leading digits on a side panel facing −x), stacked on a bracket over rung 7's corner and turned half-way between
+ * the front and the side so they read from the same three-quarter view as the whole wrapped number: what rung 7 pays
+ * right over its number, and above it the caveat that rungs 5–7 are our arithmetic (both read in the rung-7 hold).
  */
 export const ENAMEL = {
-  extra: { w: 2.0, h: 0.86, pos: [-7.64, 4.1, -1.15] as [number, number, number], yaw: -Math.PI / 2 },
   earns: { w: 2.2, h: 0.92, pos: [-7.75, 8.1, 0.32] as [number, number, number], yaw: -Math.PI / 4 },
+  extra: { w: 2.2, h: 0.86, pos: [-7.75, 9.12, 0.32] as [number, number, number], yaw: -Math.PI / 4 },
 };
-
 /**
  * THE POWER (the outro's tilt down passes it): a rack of transformers on the tower's roof beside its foot, their
  * conduits running along the roof, over the parapet and down the facade into a louvred vent on the top floor, where a
@@ -161,7 +161,7 @@ export class World {
     // the enamel plates: our arithmetic past rung 4, and what rung 7 pays
     await signShopReady();
     this.extra = await EnamelPlate.create({ id: 'ladder/hook3/extrapolation', style: 'caption', lines: [SHARED.plates.extrapolation], width: ENAMEL.extra.w, height: ENAMEL.extra.h, seed: 31, wear: 0.4, maxLines: 3, env: cin.envMap });
-    this.earns = await EnamelPlate.create({ id: 'ladder/hook3/world-earns', style: 'caption', lines: [SHARED.plates.worldEarns], redLines: [0], width: ENAMEL.earns.w, height: ENAMEL.earns.h, seed: 32, wear: 0.4, maxLines: 2, env: cin.envMap });
+    this.earns = await EnamelPlate.create({ id: 'ladder/hook3/world-earns', style: 'caption', lines: [SHARED.plates.worldEarns], redLines: [0], width: ENAMEL.earns.w, height: ENAMEL.earns.h, seed: 32, wear: 0.4, maxLines: 2, lamp: false, env: cin.envMap });
     this.placePlates();
     if (o.power) await this.buildPower();
     void E_HOOK3;
@@ -277,12 +277,13 @@ export class World {
       p.group.rotation.set(0, e.yaw, 0);
       L.group.add(p.group);
     }
-    // the bracket under the world-earnings plate: two steel straps down to rung 7's plate
+    // the bracket: two steel straps from rung 7's plate up behind both enamel plates
     const steel = ldSurface({ color: '#15171a', rough: 0.4, wet: 0.6, metal: 0.4 });
+    const top = ENAMEL.extra.pos[1] + ENAMEL.extra.h / 2, bot = ENAMEL.earns.pos[1] - ENAMEL.earns.h / 2 - 0.22;
     for (const dx of [-0.7, 0.7]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.03), steel);
-      const q = new THREE.Vector3(dx, -ENAMEL.earns.h / 2 - 0.18, -0.04).applyAxisAngle(new THREE.Vector3(0, 1, 0), ENAMEL.earns.yaw);
-      m.position.set(ENAMEL.earns.pos[0] + q.x, ENAMEL.earns.pos[1] + q.y, ENAMEL.earns.pos[2] + q.z);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, top - bot, 0.03), steel);
+      const q = new THREE.Vector3(dx, 0, -0.04).applyAxisAngle(new THREE.Vector3(0, 1, 0), ENAMEL.earns.yaw);
+      m.position.set(ENAMEL.earns.pos[0] + q.x, (top + bot) / 2, ENAMEL.earns.pos[2] + q.z);
       m.rotation.y = ENAMEL.earns.yaw;
       L.group.add(m);
     }
@@ -323,6 +324,8 @@ export class World {
     for (const c of this.crew) {
       const p = this.crewPose(o.T, ft, c.role, o.down);
       c.fig.update(cin, t, { ft, pose: p.pose, ladder: c.foot, rung: p.rung, master: o.master });
+      // contact QA (only with ?qacontact=1): fists and soles against the rungs and rails around the figure
+      checkClimber(`e/crew-${this.crew.indexOf(c)}`, t, c.fig, this.ladder, p.rung);
       if (c.pennant) {
         const s = c.fig.slot('shoulderL');
         c.pennant.group.position.copy(s).add(new THREE.Vector3(0.2, 0.25, 0.05));

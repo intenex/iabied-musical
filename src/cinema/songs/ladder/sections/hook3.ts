@@ -112,7 +112,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       const cx = G.corner + 0.6, cz = -0.6;
       return P
         ? { p: [cx - Math.sin(ang) * R, y + 0.25, cz + Math.cos(ang) * R], tg: [cx + 0.3, y + 0.55, cz], fov: 50, ap: AP.mid }
-        : { p: [cx - Math.sin(ang) * R, y + 0.2, cz + Math.cos(ang) * R], tg: [cx + 1.1, y + 0.45, cz], fov: 40, ap: AP.mid };
+        : { p: [cx - Math.sin(ang) * R, y + 0.5, cz + Math.cos(ang) * R], tg: [cx + 1.1, y + 0.95, cz], fov: 40, ap: AP.mid };
     }
     case 'x5': {
       // the chaser's head climbs a plate per word; the camera climbs the whole price list with it, front-left
