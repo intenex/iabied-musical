@@ -45,18 +45,13 @@ Film seconds per builder (on screen): sd-a 40.2 (+ the stadium and the seals), s
 - 2026-10-05 ≈10:50: sd-b accepted (round 2: fe395d56, 018c12ba, 47f6cb3c). **Full-film pass** at d5ff76f4 (87 frames per aspect, the dir18 snapshot on :5240): every section and seam holds in both aspects. Two last 9:16 fixes went in: sd-e 85d0bd97 (no hand crosses the card at 189.6–190.5) and sd-c e42dc8eb (the clock shot tilted up, no cropped board row). **Director sign-off.**
 - 2026-10-05 ≈11:01: **release r1 rendering.** Worktree `out/wt18` at e42dc8eb, with node_modules and `public/.cache` linked. Build `out/dist-rc18` is served on 127.0.0.1:5184. Running `bash out/render-shut-chunks.sh` (5879 frames, both aspects; log `out/render-shut.log`; a rerun resumes). The phone highlight starts at 157.6 for 38 s.
 
+- 2026-10-05 ≈12:45: **RELEASED r1.**
+  - **Render:** both aspects 195.9 s.
+  - **Phone cuts:** 23.5 / 16.9 MB (16:9) and 23.5 / 17.0 MB (9:16), all sent to the user.
+  - **HLS r1:** 6 variants × 51 files, plus the 720p fallbacks.
+  - **Deploy:** wrangler fe98a7ed, every playlist and segment returns 200. Catalog commit 34387e32. Vercel was deployed from a clean worktree at 34387e32 (READY, aliased); the live bundle has `shut-it-down/r1`.
+  - **Verified** playing in the browser: the r1 landscape master, 1280×720, advancing.
+
 ## Next step
 
-**Release r1 in progress (2026-10-05 ≈11:55).**
-- 16:9 is rendered and joined (195.9 s). Its packaging is done: phone cuts 23.5 MB and 16.9 MB were sent to the user, and `public/films/shut-it-down-720p.mp4` is written.
-- 9:16 is rendering (`out/render-shut.log`). A background chain runs `bash out/pkg-shut-port.sh` automatically once it finishes (log `out/pkg-shut-port.log`). It makes the 9:16 phone cuts, the HLS for both aspects into `out/films-site/shut-it-down/r1`, and the 720x1280 fallback.
-
-**Remaining** (the resume session does these):
-1. Check `out/pkg-shut-port.log` ends PORT-PACKAGED. If it doesn't, rerun the render script (restart the 5184 preview from out/wt18 first), then the pkg script.
-2. Check every HLS variant has files.
-3. Send the 9:16 phone cuts (`out/shut-3d_final_1080x1920_540p.mp4` and `_highlight.mp4`) with SendUserFile.
-4. Run `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force), then check the playlists return 200.
-5. Catalog: No. 18 entry in `src/content/catalog.ts` gets `minutes: 3.3`, `video: 'shut-3d'`, and a `film` block with the r1 m3u8 URLs, the fallbacks `/films/shut-it-down-720p.mp4` and `-720x1280.mp4`, and `score: 'shut-3d'`. Commit by path.
-6. Deploy Vercel from a clean worktree at HEAD: `git worktree add --detach out/wtsite HEAD`, symlink node_modules, copy `public/films/*.mp4` and `.vercel/project.json`, then `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes` with the default PATH, retrying once on failure.
-7. Verify: the bundle contains `shut-it-down/r1`, and the film plays at `#/song/shut-it-down/show`.
-8. Mark it released here, in PIPELINE.md and in the 13-handoff row.
+**Done: released r1 2026-10-05.** Open r2 items are in EDIT.md › Open for r2. Before r2, check prep's added wording (the THE FIX? options, NOT EASY. JUST EVERYONE., and the optional 2025 UK poll in SHARED.facts).
