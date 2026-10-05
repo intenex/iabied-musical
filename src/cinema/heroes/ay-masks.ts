@@ -740,8 +740,8 @@ export const MASK_DEV = (() => {
   const m = q.get('maskdev');
   if (!m) return null;
   const num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
-  return {
-    ids: m === 'all' ? null : m.split(','),
+  const D = {
+    ids: (m === 'all' ? null : m.split(',')) as string[] | null,
     /** 0 = at the camera's focus distance */
     dist: num('maskdist', 0),
     yaw: num('maskyaw', 0),
@@ -750,7 +750,14 @@ export const MASK_DEV = (() => {
     fill: num('maskfill', 0.25),
     jaw: num('maskjaw', -1),
     open: num('maskopen', -1),
+    /** heads per row (the lineup wraps into a grid) */
+    cols: num('maskcols', 7),
+    /** enlarge every head (and the spacing) */
+    scale: num('maskscale', 1),
   };
+  // a render script may change these between grabs (window.__maskDev), so one page shows every head
+  (globalThis as unknown as { __maskDev: typeof D }).__maskDev = D;
+  return D;
 })();
 const DEV_ORDER = ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox', 'human'];
 const dv = new THREE.Vector3();
@@ -763,13 +770,20 @@ export function devMatrix(id: string, cam: THREE.Camera, out: THREE.Matrix4, sca
   const list = D.ids ?? DEV_ORDER;
   const k = list.indexOf(id);
   if (k < 0) return false;
-  const off = (k - (list.length - 1) / 2) * 2.4;
+  const cols = Math.max(1, Math.min(D.cols, list.length));
+  const rows = Math.ceil(list.length / cols);
+  const row = Math.floor(k / cols);
+  const inRow = row < rows - 1 ? cols : list.length - row * cols;
+  const off = (k - row * cols - (inRow - 1) / 2) * 2.4 * D.scale;
+  const offY = ((rows - 1) / 2 - row) * 2.7 * D.scale;
   cam.updateMatrixWorld();
   const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-  dv.copy(cam.position).addScaledVector(fwd, dist).addScaledVector(right, off);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+  dv.copy(cam.position).addScaledVector(fwd, dist).addScaledVector(right, off).addScaledVector(up, offY);
   // face the camera, then the dev yaw / pitch
   dq.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(de.set(D.pitch, D.yaw, 0)));
-  out.compose(dv, dq, new THREE.Vector3(scale, scale, scale));
+  const s = scale * D.scale;
+  out.compose(dv, dq, new THREE.Vector3(s, s, s));
   return true;
 }

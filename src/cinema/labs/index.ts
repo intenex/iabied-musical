@@ -9,4 +9,5 @@ export interface Lab {
 
 export const LABS: Record<string, () => Promise<Lab>> = {
   shoggoth: () => import('./shoggoth-lab.ts').then((m) => m.default),
+  masks: () => import('./masks-lab.ts').then((m) => m.default),
 };
