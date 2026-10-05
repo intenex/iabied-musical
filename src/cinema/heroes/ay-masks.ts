@@ -178,6 +178,57 @@ export class Stroke {
   }
 }
 
+/**
+ * A 2D marking: tapered polylines of [u, v, r] drawn in a projection plane (the
+ * front x-y, or the side z-y), for patterns designed like a drawing (a tiger's
+ * face markings). d(u, v) is signed: negative inside.
+ */
+export class Marks2 {
+  readonly segs: Float64Array[] = [];
+  readonly lo: number[] = [];
+  readonly hi: number[] = [];
+  constructor(lines: number[][][]) {
+    for (const pts of lines) {
+      this.segs.push(Float64Array.from(pts.flat()));
+      let a = 1e9;
+      let b = 1e9;
+      let c = -1e9;
+      let e = -1e9;
+      for (const [u, v, r] of pts) {
+        a = Math.min(a, u - r);
+        b = Math.min(b, v - r);
+        c = Math.max(c, u + r);
+        e = Math.max(e, v + r);
+      }
+      this.lo.push(a, b);
+      this.hi.push(c, e);
+    }
+  }
+  d(u: number, v: number) {
+    let best = 1e9;
+    for (let k = 0; k < this.segs.length; k++) {
+      const bx = Math.max(this.lo[k * 2] - u, 0, u - this.hi[k * 2]);
+      const by = Math.max(this.lo[k * 2 + 1] - v, 0, v - this.hi[k * 2 + 1]);
+      const bd = Math.sqrt(bx * bx + by * by);
+      if (bd > 0.03) {
+        best = Math.min(best, bd);
+        continue;
+      }
+      const P = this.segs[k];
+      for (let i = 0; i + 5 < P.length; i += 3) {
+        const ax = P[i];
+        const ay = P[i + 1];
+        const dx = P[i + 3] - ax;
+        const dy = P[i + 4] - ay;
+        const h = sat(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1));
+        const dd = len2(u - ax - dx * h, v - ay - dy * h) - (P[i + 2] + (P[i + 5] - P[i + 2]) * h);
+        if (dd < best) best = dd;
+      }
+    }
+    return best;
+  }
+}
+
 /** march from (x, y, z) along unit (dx, dy, dz) to the surface of sdf; null if missed */
 export function march(sdf: (x: number, y: number, z: number) => number, x: number, y: number, z: number, dx: number, dy: number, dz: number, maxT = 4): V3 | null {
   let t = 0;
@@ -310,6 +361,7 @@ function buildTube(T: TubeSpec): THREE.BufferGeometry {
   g.setAttribute('aMat2', new THREE.BufferAttribute(aMat2, 4));
   g.setAttribute('aExtra', new THREE.BufferAttribute(aExtra, 4));
   g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
+  g.setAttribute('aSh', new THREE.BufferAttribute(new Float32Array(nv).fill(1), 1));
   g.setIndex(idx);
   return g;
 }
@@ -364,8 +416,52 @@ function meshCavity(g: THREE.BufferGeometry, iters = 3) {
   return k;
 }
 
+/**
+ * The key lamp's soft shadow at every vertex (1 lit … 0 shadowed), marched
+ * through the SDF toward the lamp once at setup (the lamp is fixed in the
+ * mask's frame, so the brow shades the eyes and the muzzle the chin in every shot).
+ */
+function keyShadow(S: MaskSculpt, P: Float32Array, N: Float32Array, key: V3) {
+  const nv = P.length / 3;
+  const out = new Float32Array(nv);
+  const l = Math.hypot(key[0], key[1], key[2]);
+  const lx = key[0] / l;
+  const ly = key[1] / l;
+  const lz = key[2] / l;
+  const [x0, y0, z0] = S.min;
+  const [x1, y1, z1] = S.max;
+  const K = 7;
+  for (let v = 0; v < nv; v++) {
+    const nx = N[v * 3];
+    const ny = N[v * 3 + 1];
+    const nz = N[v * 3 + 2];
+    const ndl = nx * lx + ny * ly + nz * lz;
+    if (ndl <= -0.05) continue;
+    const ox = P[v * 3] + nx * S.cell * 1.5;
+    const oy = P[v * 3 + 1] + ny * S.cell * 1.5;
+    const oz = P[v * 3 + 2] + nz * S.cell * 1.5;
+    let res = 1;
+    let t = S.cell;
+    for (let i = 0; i < 48; i++) {
+      const x = ox + lx * t;
+      const y = oy + ly * t;
+      const z = oz + lz * t;
+      if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1) break;
+      const d = S.sdf(x, y, z);
+      if (d < 1e-4) {
+        res = 0;
+        break;
+      }
+      res = Math.min(res, (K * d) / t);
+      t += Math.min(Math.max(d, S.cell * 0.6), 0.12);
+    }
+    out[v] = res * res * (3 - 2 * res);
+  }
+  return out;
+}
+
 /** mesh a mask sculpt once: SDF surface + paint + tubes, merged into one geometry */
-export function buildMaskGeometry(S: MaskSculpt, label = 'mask'): THREE.BufferGeometry {
+export function buildMaskGeometry(S: MaskSculpt, label = 'mask', key: V3 = KEY_DIR): THREE.BufferGeometry {
   const t0 = performance.now();
   const field = Object.assign((x: number, y: number, z: number) => S.sdf(x, y, z), { bb: [S.min, S.max] as [V3, V3] });
   const sc = new Sculpt().bounds(S.min, S.max).add(field, 0, 0);
@@ -402,6 +498,7 @@ export function buildMaskGeometry(S: MaskSculpt, label = 'mask'): THREE.BufferGe
   g.setAttribute('aMat', new THREE.BufferAttribute(aMat, 4));
   g.setAttribute('aMat2', new THREE.BufferAttribute(aMat2, 4));
   g.setAttribute('aExtra', new THREE.BufferAttribute(aExtra, 4));
+  g.setAttribute('aSh', new THREE.BufferAttribute(keyShadow(S, P, N, key), 1));
   g.deleteAttribute('skinIndex');
   g.deleteAttribute('skinWeight');
   const parts: THREE.BufferGeometry[] = [g];
@@ -419,7 +516,7 @@ export function buildMaskGeometry(S: MaskSculpt, label = 'mask'): THREE.BufferGe
 export interface MaskLook {
   /** 0 tiger · 1 redwood · 2 scorpion · 3 whale · 4 bacteria · 5 smallpox · 6 human */
   kind: number;
-  /** body albedo, secondary albedo (pale fur, foliage, throat, flagella), dark inlay, gilt */
+  /** body (dark polished ground), secondary (pale fur, throat, foliage: an ivory ground with ink lines), dark inlay, line metal */
   base: number;
   base2: number;
   inlay: number;
@@ -433,8 +530,21 @@ export interface MaskLook {
   /** heraldic back rim and crevice glow strength */
   rimK: number;
   crevK: number;
-  /** procedural micro-relief height (m) */
+  /** procedural micro-relief height (m); keep 0 unless the god's surface needs it (it reads as felt when overdone) */
   bump: number;
+  /** the mask's own key lamp: direction toward it in the mask's frame, strength at light 1, colour */
+  key?: V3;
+  keyK?: number;
+  keyCol?: number;
+  /** how much of the table's light rig (the god-coloured heraldic wash, candles, board) reaches it */
+  rigK?: number;
+  /** metalness of the ground and of the pale regions (gold, white gold, bronze …) */
+  metal?: number;
+  metal2?: number;
+  /** chased grooves along the engraving flow (height, m): the line work as relief instead of colour */
+  chase?: number;
+  /** ink-line strength on the pale regions (default lineK) */
+  lineK2?: number;
 }
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
@@ -450,13 +560,16 @@ export interface MaskEye {
   /** 0 round pupil · 1 vertical slit · 2 glossy ocellus (no pupil) · 3 blank (classical) */
   pupil: number;
 }
+/** the default key lamp: up and to the mask's right (our left), in front */
+export const KEY_DIR: V3 = [-0.48, 0.66, 0.58];
 
 const VERT = /* glsl */ `
-  attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao;
+  attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao; attribute float aSh;
   uniform float uJaw, uJawY, uJawZ, uJawMax, uWave, uTime;
+  uniform vec3 uKeyL;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
-  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO;
-  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
+  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL; varying vec3 vKey;
   void main(){
     vec3 p = position; vec3 nn = normal;
     // flagella / whiskers / roots sway (the whole ring moves together: the tube stays whole)
@@ -476,21 +589,22 @@ const VERT = /* glsl */ `
     }
     vec4 w = modelMatrix * vec4(p, 1.0);
     vW = w.xyz; vN = normalize(mat3(modelMatrix) * nn); vL = position; vLN = normal;
-    vMat = aMat; vMat2 = aMat2; vExtra = aExtra; vAO = ao;
+    vMat = aMat; vMat2 = aMat2; vExtra = aExtra; vAO = ao; vSh = aSh;
     vBack = normalize(mat3(modelMatrix) * vec3(0.0, 0.55, -0.84));
     vFillDir = normalize(mat3(modelMatrix) * vec3(-0.35, 0.45, 0.82));
+    vKey = normalize(mat3(modelMatrix) * uKeyL);
     // the view ray in the mask's own frame (for the bacterium's see-through insides)
     vViewL = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
-  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill;
-  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uGloss, uShin, uRimK, uCrevK, uBump;
+  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol;
+  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
-  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO;
-  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
+  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL; varying vec3 vKey;
   ${NOISE}
   ${rigGlsl}
 
@@ -505,18 +619,12 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
   }
 
   float microH(vec3 q){
-  #if KIND == 0
-    // fur: fine streaks running back from the nose
-    return vnoise(q * vec3(90.0, 260.0, 90.0)) * 0.6 + vnoise(q * 40.0) * 0.4;
-  #elif KIND == 1
+  #if KIND == 1
     // redwood bark fibres: long vertical strands
     return vnoise(q * vec3(55.0, 5.0, 55.0)) * 0.7 + vnoise(q * vec3(140.0, 14.0, 140.0)) * 0.3;
   #elif KIND == 2
     // chitin: fine pits
-    return vnoise(q * 110.0) * 0.6 + vnoise(q * 35.0) * 0.4;
-  #elif KIND == 3
-    // whale skin: soft wrinkles
-    return vnoise(q * vec3(30.0, 70.0, 30.0)) * 0.7 + vnoise(q * 120.0) * 0.3;
+    return vnoise(q * 110.0);
   #elif KIND == 4
     // membrane: slow ripples
     return sin(q.x * 38.0 + vnoise(q * 6.0) * 6.0 + uTime * 0.8) * 0.5 + 0.5;
@@ -524,8 +632,15 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     // capsid: granular
     return vnoise(q * 95.0);
   #else
-    return 0.0;
+    return vnoise(q * 80.0);
   #endif
+  }
+
+  // a dim candlelit hall seen in a glossy surface: the candle band low, the moon shaft above
+  vec3 hallEnv(vec3 r){
+    vec3 e = vec3(1.0, 0.55, 0.24) * 0.07 * exp(-(r.y + 0.05) * (r.y + 0.05) * 22.0);
+    e += vec3(0.28, 0.4, 0.85) * 0.05 * smoothstep(0.55, 1.0, r.y);
+    return e;
   }
 
   #if KIND == 4
@@ -562,47 +677,73 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 n0 = normalize(vN); if(!gl_FrontFacing) n0 = -n0;
     vec3 v = normalize(cameraPosition - vW);
     float wInlay = vMat.x, wGilt = vMat.y, wEye = vMat.z, wMouth = vMat.w, wSec = vMat2.x;
-    // micro relief (faded where it would alias)
-    float hq = microH(vL);
-    float fw = length(fwidth(vL)) * 60.0;
-    float bmp = uBump * (1.0 - wEye) * (1.0 - wGilt * 0.7) * (1.0 - smoothstep(0.4, 1.4, fw));
-    vec3 n = bmp > 0.0 ? bumpN(n0, hq * bmp) : n0;
-    vec3 dif, spec; rigShade(vW, n, v, uShin, dif, spec);
-    dif += uFill * (0.3 + 0.7 * max(dot(n, vFillDir), 0.0));
-    float occ = mix(0.3, 1.0, vAO);
-    dif *= occ; spec *= mix(0.4, 1.0, vAO);
-    float lum = clamp(max(max(dif.r, dif.g), dif.b) * 1.6, 0.0, 1.0);
-
-    // ---- engraving: two flow fields, mixed per vertex; gilt lines thicken in the light
-    float f1 = vMat2.y * uFreq, f2 = vMat2.z * uFreq;
-    float lit = pow(lum, 1.2);
-    float L = mix(engr(f1, lit, 0.03, 0.46), engr(f2, lit, 0.03, 0.46), vMat2.w);
-    // a crossing family deepens the half-tones
-    float half_ = smoothstep(0.03, 0.2, lum) * (1.0 - smoothstep(0.3, 0.6, lum));
-    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, 0.4, 0.05, 0.25) * half_ * 0.5);
-
-    vec3 albedo = mix(uBase, uBase2, wSec);
-    albedo = mix(albedo, uInlay, wInlay);
-    vec3 lineCol = mix(uGild, uGild * 0.12, wInlay);
-    float lineK = uLineK * (1.0 - 0.6 * wSec);
-    vec3 col;
   #if KIND == 6
-    // bone porcelain: soft wrap light, warm translucency, ink lines that thicken in shadow
-    float wrap = 0.5 + 0.5 * dot(n, vFillDir);
-    vec3 bone = vec3(0.6, 0.57, 0.52);
-    col = bone * (dif * 1.35 + uFill * wrap * 0.35);
-    col += vec3(0.5, 0.28, 0.18) * pow(1.0 - vAO, 1.5) * (0.04 + 0.4 * lum) * 0.3;
-    float Lh = engr(f1, 1.0 - lum, 0.02, 0.5);
-    col = mix(col, col * 0.08, Lh * uLineK * (1.0 - smoothstep(0.6, 1.0, lum)));
-    col += spec * uGloss * vec3(1.0, 0.97, 0.92);
-  #else
-    col = albedo * dif * 1.6 + lineCol * L * dif * lineK * 1.5;
-    col += spec * uGloss * mix(vec3(1.0, 0.9, 0.75), uGild, 0.35) * (1.0 - 0.5 * wSec);
+    wSec = 1.0;
   #endif
+    // ---- engraving flow: two fields, mixed per vertex
+    float f1 = vMat2.y * uFreq, f2 = vMat2.z * uFreq;
+    float fm = vMat2.w;
+    // chased grooves: the flow lines cut into the surface (they catch the light like real chasing)
+    vec3 n = n0;
+    {
+      float hh = 0.0;
+      float fwv = length(fwidth(vL)) * 60.0;
+      if(uBump > 0.0) hh += microH(vL) * uBump * (1.0 - smoothstep(0.4, 1.4, fwv));
+      if(uChase > 0.0){
+        float ff = mix(f1, f2, step(0.5, fm));
+        float g = abs(fract(ff) - 0.5);
+        float fade = 1.0 - smoothstep(0.25, 0.6, fwidth(ff));
+        hh += smoothstep(0.0, 0.32, g) * uChase * fade * (1.0 - wInlay) * (1.0 - wGilt);
+      }
+      hh *= (1.0 - wEye);
+      if(hh != 0.0) n = bumpN(n0, hh);
+    }
+    float nv = clamp(dot(n, v), 0.0, 1.0);
+
+    // ---- light: the table's rig, the fill, and the mask's own key lamp (self-shadowed, baked per vertex)
+    vec3 dif, spec; rigShade(vW, n, v, uShin, dif, spec);
+    dif *= uRigK; spec *= uRigK;
+    dif += uFill * (0.3 + 0.7 * max(dot(n, vFillDir), 0.0));
+    float ndl = dot(n, vKey);
+    vec3 keyC = uKeyCol * uKeyK * uLight;
+    float sh = vSh;
+    dif += keyC * max(ndl, 0.0) * sh;
+    vec3 hk = normalize(vKey + v);
+    spec += keyC * pow(max(dot(n, hk), 0.0), uShin) * (uShin + 8.0) * 0.01 * sh * step(0.0, ndl);
+    float occ = mix(0.22, 1.0, vAO);
+    dif *= occ; spec *= mix(0.45, 1.0, vAO);
+    float lum = clamp(dot(dif, vec3(0.45, 0.45, 0.3)) * 1.25, 0.0, 1.0);
+    float lit = pow(lum, 0.8);
+
+    // on the dark ground: metal lines that swell in the light and vanish into shadow (as the shoggoth)
+    float L = mix(engr(f1, lit, 0.0, 0.62), engr(f2, lit, 0.0, 0.62), fm);
+    float half_ = smoothstep(0.05, 0.3, lit) * (1.0 - smoothstep(0.45, 0.8, lit));
+    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, 0.35, 0.0, 0.3) * half_ * 0.4);
+    // on the pale ground: ink lines that swell in the shadow (an engraving on ivory)
+    float Li = mix(engr(f1, 1.0 - lit, 0.03, 0.62), engr(f2, 1.0 - lit, 0.03, 0.62), fm);
+
+    // ---- the material: albedo and metalness by region (ground, pale, inlay)
+    vec3 alb = mix(uBase, uBase2, wSec);
+    alb = mix(alb, uInlay, wInlay);
+    float metal = mix(uMetal, uMetal2, wSec) * (1.0 - wInlay);
+    vec3 col = alb * dif * 1.3 * (1.0 - 0.85 * metal);
+    col = mix(col, uGild * dif * 1.7, L * uLineK * (1.0 - wSec) * (1.0 - wInlay));
+    col = mix(col, col * 0.1, Li * uLineK2 * wSec);
+
+    // ---- reflection: the key lamp and the god's rim as broad soft lamps, the candlelit hall
+    vec3 r = reflect(-v, n);
+    vec3 env = keyC * pow(max(dot(r, vKey), 0.0), max(2.0, uShin * 0.3)) * 1.1 * mix(0.35, 1.0, sh)
+             + uCol * uLight * pow(max(dot(r, vBack), 0.0), max(2.0, uShin * 0.2)) * 0.35
+             + hallEnv(r) * (0.4 + 0.6 * clamp(uLight, 0.0, 1.5));
+    env *= mix(0.4, 1.0, vAO);
+    vec3 F0 = mix(vec3(0.04), alb, metal);
+    vec3 Fr = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0);
+    float coat = mix(uGloss, 1.0, metal);
+    col += (spec * mix(vec3(1.0), alb * 1.4, metal) * mix(1.0, 3.0, metal) + env * Fr * mix(3.0, 1.6, metal)) * coat * (1.0 - wGilt);
   #if KIND == 1
     // moss: soft green cushions in the hollows and on top of the forms (aux)
     float moss = clamp(vExtra.w, 0.0, 1.0) * (0.6 + 0.4 * vnoise(vL * 45.0));
-    vec3 mossCol = vec3(0.05, 0.12, 0.02) * (dif * 1.8 + 0.02) + uCol * uLight * 0.015;
+    vec3 mossCol = vec3(0.07, 0.16, 0.03) * dif * 1.8 * (0.75 + 0.5 * vnoise(vL * 160.0));
     col = mix(col, mossCol, moss);
   #endif
   #if KIND == 4
@@ -610,20 +751,20 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 nL = normalize(vLN);
     vec3 dLoc = normalize(refract(normalize(vViewL), nL, 0.8));
     float memb = clamp(vExtra.w, 0.0, 1.0);
-    float fr = pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 2.0);
+    float fr = pow(1.0 - nv, 2.0);
     vec3 ins = interior(vL, dLoc);
-    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6;
-    col = mix(col, body + uBase2 * fr * (0.15 + 0.5 * uLight) + spec * uGloss, memb * (1.0 - wEye) * (1.0 - wMouth));
+    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6 + uGild * L * dif * 0.8;
+    col = mix(col, body + uBase2 * fr * (0.15 + 0.5 * uLight) + spec * uGloss + env * Fr * 3.0, memb * (1.0 - wEye) * (1.0 - wMouth));
   #endif
 
-    // ---- gilt: polished metal (fangs, claws, rims)
-    vec3 giltCol = uGild * (dif * 0.35 + 0.02) + spec * uGild * 2.6;
+    // ---- gilt: polished metal (fangs, claws, plate edges)
+    vec3 giltCol = uGild * (dif * 0.45 + env * 5.0 + 0.004) + spec * uGild * 2.4;
     col = mix(col, giltCol, wGilt);
 
     // ---- heraldic light: god-coloured back rim and crevices (the silhouette at the wide)
-    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
+    float fres = pow(1.0 - nv, 2.6);
     float back = clamp(dot(n, vBack) * 0.6 + 0.4, 0.0, 1.0);
-    col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth);
+    col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (0.7 + 0.6 * L);
     col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
 
     // ---- eyes: wet, glowing irises; lids close with uEyeOpen
@@ -642,30 +783,35 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       vec3 ec;
     #if KIND == 6
       // classical blank eye: bone, a carved iris ring
-      vec3 bone = vec3(0.6, 0.57, 0.52) * (dif * 1.35 + uFill * 0.3);
+      vec3 bone = uBase2 * dif * 1.55;
       float ring = 1.0 - smoothstep(0.02, 0.06, abs(rr - 0.42));
       ec = mix(bone, bone * 0.2, ring * 0.8);
       ec += uCol * uEyeGlow * (1.0 - smoothstep(0.1, 0.45, rr)) * 2.0;
     #else
       float th = atan(e2.y, e2.x);
-      float fib = 0.6 + 0.4 * vnoise(vec3(th * 9.0, rr * 14.0, 1.7));
-      float iris = 1.0 - smoothstep(0.62, 0.7, rr);
-      vec3 scl = mix(uBase * 0.08, uCol * 0.05, 0.5) * (0.4 + dif);
-      vec3 irisC = uCol * (0.35 + 2.6 * smoothstep(0.66, 0.1, rr)) * fib;
+      float fib = 0.55 + 0.45 * vnoise(vec3(th * 11.0, rr * 16.0, 1.7));
+      float iris = 1.0 - smoothstep(0.64, 0.7, rr);
+      vec3 scl = mix(uBase * 0.06, uCol * 0.03, 0.5) * (0.4 + dif);
+      vec3 irisC = uCol * (0.3 + 2.8 * smoothstep(0.66, 0.08, rr)) * fib;
       ec = mix(scl, irisC * max(uEyeGlow, 0.04), iris);
+      // the limbal ring
+      ec *= 1.0 - 0.75 * smoothstep(0.5, 0.64, rr) * iris;
       // pupil
       float pup;
       if(uEyeShape.w < 0.5) pup = 1.0 - smoothstep(0.2, 0.25, rr);
       else if(uEyeShape.w < 1.5) pup = 1.0 - smoothstep(0.85, 1.0, length(e2 / vec2(0.09 + 0.06 * (1.0 - uEyeOpen), 0.58)));
       else pup = 0.0;
       ec = mix(ec, vec3(0.0), pup * 0.92);
-      // the god-light inside: a hot pin (reads at the wide), and the wet sheen
-      ec += uCol * uEyeGlow * exp(-rr * rr * 7.0) * 3.0 + vec3(1.0, 0.95, 0.85) * uEyeGlow * exp(-rr * rr * 30.0) * 2.2;
+      // the god-light inside: a hot pin (reads at the wide)
+      ec += uCol * uEyeGlow * exp(-rr * rr * 7.0) * 2.4 + vec3(1.0, 0.95, 0.85) * uEyeGlow * exp(-rr * rr * 30.0) * 1.6;
+      // the wet cornea: the key lamp's catchlight and the hall in it
+      vec3 rc = reflect(-v, n0);
+      ec += uKeyCol * uKeyK * max(uLight, 0.3) * pow(max(dot(rc, vKey), 0.0), 380.0) * 6.0;
       vec3 d2, s2; rigShade(vW, n0, v, 320.0, d2, s2);
-      ec += s2 * 3.5 + vec3(0.7, 0.75, 0.9) * pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 4.0) * 0.08;
+      ec += s2 * 3.5 + hallEnv(rc) * 2.5 + vec3(0.7, 0.75, 0.9) * pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 4.0) * 0.08;
     #endif
       // lids: skin in the shadow of the socket, catching a little of the light inside at the rim
-      vec3 lid = albedo * dif * 0.9 + uCol * uEyeGlow * 0.6 * (1.0 - smoothstep(0.0, 0.25, abs(e2.y) - lidH));
+      vec3 lid = mix(uBase, uBase2, wSec) * dif * 0.9 + uCol * uEyeGlow * 0.6 * (1.0 - smoothstep(0.0, 0.25, abs(e2.y) - lidH));
       ec = mix(lid, ec, inOpen);
       col = mix(col, ec, smoothstep(0.2, 0.8, wEye));
     }
@@ -673,7 +819,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     // ---- the mouth: dark inside; the god's light pours out of it when the jaw opens (laugh)
     if(wMouth > 0.01){
       float deep = clamp((uMouth.y - vL.z) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
-      vec3 mc = albedo * dif * 0.12 * (1.0 - deep) + uCol * uLight * uJaw * (0.6 + 1.6 * deep) * uMouth.w;
+      vec3 mc = uBase * dif * 0.15 * (1.0 - deep) + uCol * uLight * uJaw * (0.6 + 1.6 * deep) * uMouth.w;
       col = mix(col, mc, wMouth);
     }
 
@@ -697,6 +843,7 @@ export interface MaskMaterialOpts {
 export function maskMaterial3D(o: MaskMaterialOpts) {
   const L = o.look;
   const C = (h: number) => new THREE.Color(h).convertSRGBToLinear();
+  const k = L.key ?? KEY_DIR;
   return new THREE.ShaderMaterial({
     defines: { KIND: L.kind },
     uniforms: {
@@ -707,6 +854,14 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uInlay: { value: C(L.inlay) },
       uGild: { value: C(L.gild) },
       uFill: { value: new THREE.Vector3() },
+      uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
+      uKeyK: { value: L.keyK ?? 0.8 },
+      uRigK: { value: L.rigK ?? 0.35 },
+      uMetal: { value: L.metal ?? 0 },
+      uMetal2: { value: L.metal2 ?? 0 },
+      uChase: { value: L.chase ?? 0 },
+      uLineK2: { value: L.lineK2 ?? L.lineK },
+      uKeyCol: { value: C(L.keyCol ?? 0xffe2c0) },
       uLight: { value: 0 },
       uEyeGlow: { value: 0 },
       uEyeOpen: { value: 1 },

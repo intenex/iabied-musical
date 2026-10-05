@@ -32,7 +32,7 @@ const MASK_GEO = new Map<MaskKey, THREE.BufferGeometry>();
 function mask3DGeometry(id: MaskKey) {
   let g = MASK_GEO.get(id);
   if (!g) {
-    g = buildMask3D(MASK3D[id].sculpt(), id);
+    g = buildMask3D(MASK3D[id].sculpt(), id, MASK3D[id].look.key);
     MASK_GEO.set(id, g);
   }
   return g;
