@@ -486,10 +486,10 @@ vec3 hallFog(vec3 col, vec3 p){
 // in-scattered sunlight along a ray from ro (direction rd, unit) up to tmax: the shafts made visible by dust
 float hallAir(vec3 ro, vec3 rd, float tmax, float j){
   if (uSunCol.r + uSunCol.g + uSunCol.b < 1e-4) return 0.0;
-  float n = 24.0;
+  float n = 20.0;
   float dt = tmax / n;
   float acc = 0.0;
-  for (int i = 0; i < 24; i++) {
+  for (int i = 0; i < 20; i++) {
     vec3 q = ro + rd * dt * (float(i) + j);
     if (q.y < 0.0 || q.y > HALL_H || q.z < 0.0 || q.z > HALL_W || q.x < 0.0 || q.x > HALL_LEN) continue;
     float dens = 0.55 + 0.9 * vnoise(q * vec3(0.9, 1.6, 0.9) + vec3(uHallTime * 0.02, uHallTime * 0.035, 0.0));

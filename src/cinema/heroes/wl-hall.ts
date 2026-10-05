@@ -37,6 +37,7 @@ export * from './wl-light.ts';
  *   hall.hangLabel(lab, panelId, x)                  // a wl-label card on the wall under a panel at panel-x
  *                                                    // (centre y = LABEL.sill − lab.h/2; R2's on its post)
  *   hall.motes(box3?)                                // move the dust to where the shot is
+ *   hall.air = k                                     // the shafts' strength this shot (the sunlit air; 0 = none)
  *   hall.linenOf('R1'|'R2'|'R3') → Linen             // .backlit = k ramps the sun through that run's cloth
  *
  *   HANGING = { h: 0.50, border: 0.08, bottom: 1.30, top: 1.80, rail: 1.875, tape: 0.25 }
@@ -50,6 +51,8 @@ export * from './wl-light.ts';
  *   FRAMINGS: fixed named camera points (see below), each { pos, target, fov, pfov? }
  */
 
+/** how strongly the sunlit air glows: the shafts through the windows (Hall.air sets it per shot) */
+const AIR = 0.014;
 /** the borders are built in stretches about this long (m) */
 const BORDER_CHUNK = 2.5;
 
@@ -299,6 +302,24 @@ void main(){
   // the hall's own air between the eye and the glass
   gl_FragColor = vec4(wlSafe(hallFog(col, cameraPosition + normalize(vW - cameraPosition) * max(tw, 0.0))), 1.0);
 }`;
+/** THE SHAFTS: the sunlit air, marched from the eye to the room's far surface (behind anything in the way: the
+ * depth test hides the air behind a solid object, so the shafts stop at the hanging, the frame, a bench) */
+const AIR_VERT = /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const AIR_FRAG = /* glsl */ `
+${HALL_GLSL}
+uniform float uAirK;
+varying vec3 vW;
+void main(){
+  if (uSunCol.r + uSunCol.g + uSunCol.b < 1e-4) discard;
+  vec3 ro = cameraPosition;
+  vec3 d = vW - ro;
+  float L = length(d);
+  vec3 rd = d / max(L, 1e-4);
+  float j = fract(sin(dot(gl_FragCoord.xy + vec2(uHallTime * 61.3, uHallTime * 17.9), vec2(12.9898, 78.233))) * 43758.5453);
+  float a = hallAir(ro, rd, min(L, 36.0), j);
+  vec3 c = uSunCol * a * uAirK * uDust;
+  gl_FragColor = vec4(wlSafe(c), 1.0);
+}`;
 /** dust motes: drifting, lit by the sun only where it comes through a window; a faint grey in the skylight */
 const MOTE_VERT = /* glsl */ `
 ${HALL_GLSL}
@@ -337,7 +358,9 @@ function surfMat(frag: string, u: Record<string, THREE.IUniform>, o: Partial<THR
 
 // ---------------------------------------------------------------- the hall
 export interface HallOpts {
-  parts?: { room?: boolean; outside?: boolean; hanging?: boolean; motes?: boolean; rails?: boolean };
+  parts?: { room?: boolean; outside?: boolean; hanging?: boolean; motes?: boolean; rails?: boolean; air?: boolean };
+  /** how strongly the sunlit air glows (the shafts); default AIR */
+  air?: number;
   motes?: { box?: THREE.Box3; n?: number };
 }
 
@@ -349,11 +372,12 @@ export class Hall {
   private readonly sunLight = new THREE.DirectionalLight(0xffffff, 0);
   private readonly skyLight = new THREE.HemisphereLight(0xffffff, 0x6b5a46, 0);
   constructor(readonly o: HallOpts = {}) {
-    const P = { room: true, outside: true, hanging: true, motes: true, rails: true, ...(o.parts ?? {}) };
+    const P = { room: true, outside: true, hanging: true, motes: true, rails: true, air: true, ...(o.parts ?? {}) };
     if (P.outside) this.buildOutside();
     if (P.room) this.buildRoom();
     if (P.hanging) this.buildHanging(P.rails);
     if (P.motes) this.moteMat = this.buildMotes(o.motes?.n ?? 2600, o.motes?.box);
+    if (P.air) this.buildAir(o.air ?? AIR);
     this.sunLight.position.set(0, 0, 0);
     this.group.add(this.sunLight, this.sunLight.target, this.skyLight);
   }
@@ -619,6 +643,31 @@ export class Hall {
     pts.renderOrder = 6;
     this.group.add(pts);
     return m;
+  }
+  private airMat?: THREE.ShaderMaterial;
+  private buildAir(k: number) {
+    const L = HALL.len;
+    const W = HALL.width;
+    const H = HALL.height;
+    const g = new THREE.BoxGeometry(L - 0.08, H - 0.08, W - 0.08);
+    g.translate(L / 2, H / 2, W / 2);
+    this.airMat = new THREE.ShaderMaterial({
+      uniforms: { ...HALL_U, uAirK: { value: k } },
+      vertexShader: AIR_VERT,
+      fragmentShader: AIR_FRAG,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const m = new THREE.Mesh(g, this.airMat);
+    m.frustumCulled = false;
+    m.renderOrder = 7;
+    this.group.add(m);
+  }
+  /** the shafts' strength for this shot (0 = none; default AIR) */
+  set air(k: number) {
+    if (this.airMat) this.airMat.uniforms.uAirK.value = k;
   }
   /** move the dust to the shot's region */
   motes(box: THREE.Box3) {
