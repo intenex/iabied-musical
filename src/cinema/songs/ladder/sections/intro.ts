@@ -58,7 +58,7 @@ const OPEN_HOLD = 0.72;
 /** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */
 const CASCADE = 0.17;
 /** S2: the wide of the row (world) and its push */
-const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THREE.Vector3(-14, 3.2, -6.5), fov: 54, ppos: new THREE.Vector3(9.5, 1.0, 7.5), ptarget: new THREE.Vector3(-10, 6.0, -6.5), pfov: 70 };
+const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THREE.Vector3(-6, 3.4, -6.5), fov: 42, exposure: 1.35, ppos: new THREE.Vector3(9.5, 1.0, 7.5), ptarget: new THREE.Vector3(-10, 6.0, -6.5), pfov: 70 };
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
@@ -66,7 +66,9 @@ const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, 
 /** cloud base (world y) per shot */
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
-const GLOW = { s1: 1.6, s2: 2.4, s3: 4.0, s4: 1.6, s5: 1.4, s6: 1.4 };
+const GLOW = { s1: 1.6, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
+/** S5: the dark glass rungs catch a little more light on the way up (B's ladder `glass`) */
+const S5_GLASS = 2.6;
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
 const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
 /** S4: the `$` crests light one after another upward from "more" (s apart) */
@@ -166,7 +168,8 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const drift = easeInOutCubic(seg(t, T.and4 + 0.35, T.blows));
     const x = lx + (pc.x + 0.35 - lx) * drift;
     const pos = new THREE.Vector3(x, y, pc.z + d + 3 * (1 - rise) - CRANE.push * push);
-    const tgt = new THREE.Vector3(lx + (pc.x - lx) * drift, y + 0.8 * (1 - rise), pc.z);
+    // looking up at the dark plate all the way (the camera rule: up or level), so the lamp's click is a reveal
+    const tgt = new THREE.Vector3(lx + (pc.x - lx) * (0.55 + 0.45 * drift), Math.max(y, pc.y + 0.25 * (1 - rise)), pc.z);
     levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
     return;
   }
@@ -225,6 +228,7 @@ const section: CinemaSection = {
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
+        glass: shot === 5 ? S5_GLASS : 1,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
         dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],
@@ -249,7 +253,7 @@ const section: CinemaSection = {
     if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
     const g = ctx.cin.grade;
-    g.exposure = shot === 1 ? 1.15 : 1.0;
+    g.exposure = shot === 1 ? 1.15 : shot === 2 ? WIDE.exposure : 1.0;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;
     g.halation = 0.3;

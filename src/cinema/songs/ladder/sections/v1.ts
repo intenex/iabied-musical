@@ -59,7 +59,7 @@ const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
 /** F4: the 'climb' framing on rung 3.5 (ladder-local) */
 const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
-const UP = { cam: new THREE.Vector3(3.9, 4.3, 5.2), pcam: new THREE.Vector3(3.3, 4.3, 6.4), top: 12.0, fov: 46, pfov: 62 };
+const UP = { cam: new THREE.Vector3(3.3, 4.1, 4.3), pcam: new THREE.Vector3(3.0, 4.1, 5.2), top: 10.0, fov: 46, pfov: 62 };
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
@@ -137,7 +137,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   // F5: look up the ladder; tilt up the ?? column on "Which"
   const tilt = easeInOutCubic(seg(t, T.which - 0.15, T.say + 0.2));
   const cam = W(lad.group, (P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
-  const tgt = W(lad.group, 2.2, UP.cam.y + 0.9 + (UP.top - UP.cam.y) * tilt, 0);
+  const tgt = W(lad.group, 2.45, UP.cam.y + 1.4 + (UP.top - UP.cam.y) * tilt, 0);
   levelShot(cin, cam, tgt, { fov: P ? UP.pfov : UP.fov, aperture: 0.015 });
 }
 

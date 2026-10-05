@@ -54,7 +54,8 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *   night.layout                          the layout's name; night.cloudBase (world y) after update
  *   night.view(name, portrait, i?)        → { pos, target, fov } (world; level or up: the camera rule):
  *     'rooftop' the set roof at eye height along the parapet · 'row' across the row of towers · 'forest' the
- *     skyline of towers · 'foot' tower i's company sign · 'danger' tower i's DANGER plate
+ *     skyline of towers · 'foot' tower i's company sign · 'danger' tower i's DANGER plate · 'macroRung' close and
+ *     level on rung `rung` of tower i's ladder (view(name, portrait, i, rung))
  *
  *   makeTower(index?) → Tower        one tower on its own (lattice, platform, frames; origin at its base, ladder face
  *                                    +Z) for sections that place towers themselves (D's merge); add .group anywhere
@@ -1007,7 +1008,7 @@ export class Night {
   }
 
   /** named framings (world; level or up) */
-  view(name: 'rooftop' | 'row' | 'forest' | 'foot' | 'danger', portrait: boolean, i = 0) {
+  view(name: 'rooftop' | 'row' | 'forest' | 'foot' | 'danger' | 'macroRung', portrait: boolean, i = 0, rung = 1) {
     const T = this.tower(i);
     const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
     switch (name) {
@@ -1020,6 +1021,12 @@ export class Night {
       case 'foot': {
         const p = T ? wp(T.footFrame) : new THREE.Vector3();
         return { pos: p.clone().add(new THREE.Vector3(0, 1.3, portrait ? 9 : 6.5)), target: p.clone().add(new THREE.Vector3(0, 1.3, 0)), fov: 42 };
+      }
+      case 'macroRung': {
+        // close and level on rung `rung` of tower i's ladder (B's: rung k at ladder-local y = k), a little left of centre
+        const p = T ? T.ladderFrame.localToWorld(new THREE.Vector3(-0.3, rung, 0.08)) : new THREE.Vector3();
+        const c = T ? T.ladderFrame.localToWorld(new THREE.Vector3(-0.55, rung + 0.05, portrait ? 1.6 : 1.25)) : new THREE.Vector3();
+        return { pos: c, target: p, fov: portrait ? 44 : 30 };
       }
       case 'danger': {
         const p = T ? wp(T.dangerFrame) : new THREE.Vector3();
