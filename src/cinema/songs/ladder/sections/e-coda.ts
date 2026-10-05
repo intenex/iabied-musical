@@ -163,11 +163,15 @@ export const DESCENT = {
   hold: { land: [5.9, 5.25], port: [10.4, 9.6] },
   fov: { land: 38, port: 54 },
   /** the reveal: where the camera hangs over the street as the choir returns (above the roof line, pitched down) */
-  reveal: { lift: 3.6, dist: 8.6, look: -10.5 },
+  reveal: { lift: -1.0, dist: 13.6, look: -16 },
   /** the end card: camera (x, y, dist) and fov */
   end: { land: { x: 1.15, y: 1.62, d: 3.25, fov: 38 }, port: { x: DOOR.plate.x, y: 1.5, d: 2.75, fov: 50 } },
   /** how long each step down takes (s), landing on a downbeat */
   step: 0.95,
+  /** the first drop, from the roof's edge to the first lit pair (s after the coda's downbeat; a kick lands there) */
+  plunge: 1.8,
+  /** the pair's centre x (street coords: bays 3 and 4) */
+  pairX: 2.0,
 };
 
 const camCache = new Map<string, { pos: KeyV3[]; tgt: KeyV3[]; fov: { t: number; v: number; d?: number }[] }>();
@@ -183,24 +187,25 @@ function codaKeys(T: ETimes, portrait: boolean) {
   const B = T.bars;
   // holds: [arrive, leave, floor]
   const holds: [number, number, number][] = [
-    [B[5], B[6] - D.step, 5],
-    [B[6], B[7] - D.step, 3],
-    [B[7], B[7] + 1.3, 1],
+    [T.coda + D.plunge, B[6] - D.step, 8],
+    [B[6], B[7] - D.step, 5],
+    [B[7], B[7] + 1.25, 2],
   ];
   const tEnd = holds[2][1] + D.step;
   const pos: KeyV3[] = [];
   const tgt: KeyV3[] = [];
   const top = HERO.h + D.reveal.lift;
-  pos.push({ t: T.coda, p: { x: 0.4, y: top, z: D.reveal.dist } });
-  tgt.push({ t: T.coda, p: { x: 0.0, y: HERO.h + D.reveal.look, z: -1 } });
+  pos.push({ t: T.coda, p: { x: D.pairX - 0.6, y: top, z: D.reveal.dist } });
+  tgt.push({ t: T.coda, p: { x: D.pairX - 0.2, y: HERO.h + D.reveal.look, z: -1 } });
   for (const [a, b, f] of holds) {
     const y = fy(f);
     const drift = (b - a) > 0 ? 1 / (b - a) : 0;
     const vx = 0.12 * drift, vy = -0.18 * drift, vz = -(d0 - d1) * drift;
-    pos.push({ t: a, p: { x: 0.06, y: y + 0.09, z: d0 }, d: { x: vx, y: vy, z: vz } });
-    pos.push({ t: b, p: { x: 0.18, y: y - 0.09, z: d1 }, d: { x: vx, y: vy, z: vz } });
-    tgt.push({ t: a, p: { x: 0.06, y: y + 0.05, z: 0 }, d: { x: vx, y: vy, z: 0 } });
-    tgt.push({ t: b, p: { x: 0.18, y: y - 0.12, z: 0 }, d: { x: vx, y: vy, z: 0 } });
+    const x0 = D.pairX - 0.06, x1 = D.pairX + 0.06;
+    pos.push({ t: a, p: { x: x0, y: y + 0.09, z: d0 }, d: { x: vx, y: vy, z: vz } });
+    pos.push({ t: b, p: { x: x1, y: y - 0.09, z: d1 }, d: { x: vx, y: vy, z: vz } });
+    tgt.push({ t: a, p: { x: x0, y: y + 0.05, z: 0 }, d: { x: vx, y: vy, z: 0 } });
+    tgt.push({ t: b, p: { x: x1, y: y - 0.12, z: 0 }, d: { x: vx, y: vy, z: 0 } });
   }
   const e = D.end[A];
   pos.push({ t: tEnd, p: { x: e.x, y: e.y, z: e.d }, d: { x: 0, y: 0, z: -0.02 } });
@@ -210,7 +215,7 @@ function codaKeys(T: ETimes, portrait: boolean) {
   const fv = D.fov[A];
   const fov = [
     { t: T.coda, v: fv + 8, d: 0 },
-    { t: B[5], v: fv, d: 0 },
+    { t: T.coda + D.plunge, v: fv, d: 0 },
     { t: holds[2][1], v: fv, d: 0 },
     { t: tEnd, v: e.fov, d: 0 },
   ];

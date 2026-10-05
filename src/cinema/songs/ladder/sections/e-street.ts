@@ -18,24 +18,30 @@ import { LD } from '../palette.ts';
  */
 
 export const STREET = {
-  /** facade to facade (m) */
-  W: 15,
+  /** facade to facade (m): the hero block's south face (world z = −27) to the set roof's building (world z = −14.2) */
+  W: 12.8,
   /** pavement width each side */
-  PAVE: 2.6,
+  PAVE: 2.4,
+  /** where the street frame sits in the world (ld-night v1 CENTRE: street y = −36, the centre building's south face
+   *  z = −27, its roof y = 3.0 under the world tower; the set roof y = 0, its north face z = −14.2) */
+  world: { x: 0, y: -36, z: -27 },
+  /** the set roof's building (side 1 at x within ±34): its top is the set roof (world y = 0) */
+  setRoofTop: 36,
 };
 
-/** the hero block across the street (index 0 of side A): a 6-storey brick walk-up, 4 bays */
+/** the hero block across the street (index 0 of side A): the building the world tower stands on, 10 storeys over a
+ *  tall ground floor, 7 bays (28 m: ld-night's centre building, x −14…14), its roof at world y = 3.0 */
 export const HERO = {
   x: 0,
-  bays: 4,
-  bayW: 3.6,
-  floors: 6,
+  bays: 7,
+  bayW: 4.0,
+  floors: 10,
   gH: 4.3,
-  floorH: 3.15,
+  floorH: 3.35,
   winW: 1.9,
-  winH: 1.95,
-  sill: 0.82,
-  parapet: 1.25,
+  winH: 2.0,
+  sill: 0.88,
+  parapet: 1.2,
   /** how far the glass sits behind the wall's face (the reveal) */
   reveal: 0.2,
   get w() {
@@ -91,8 +97,11 @@ function layout(): Bldg[] {
   for (const side of [0, 1] as const) {
     for (const dir of [-1, 1]) {
       // walk outward from the middle; the hero block covers ±w/2 on side 0, our block ±9 on side 1
-      let x = side === 0 ? HERO.w / 2 : 0;
-      if (side === 1 && dir === 1) x = 0;
+      let x = side === 0 ? HERO.w / 2 : 34;
+      if (side === 1 && dir === 1) {
+        // the set roof's building: one long block whose roof is the set roof
+        push({ x: 0, side: 1, w: 68, h: STREET.setRoofTop, d: 30, floorH: 3.3, bayW: 3.4, winW: 1.6, winH: 1.8, sill: 0.85, gH: 4.4, kind: 1, color: [0.17, 0.08, 0.055] });
+      }
       let s = side * 7919 + (dir > 0 ? 131 : 977);
       let guard = 0;
       while (x < 230 && guard++ < 60) {
@@ -282,7 +291,7 @@ void main(){
   } else {
     float nCols = max(1.0, floor(vSize.x / bayW + 0.001));
     float u0 = (vSize.x - nCols * bayW) * 0.5;
-    float top = vSize.y - (hero ? 1.25 : 0.9);
+    float top = vSize.y - (hero ? 1.2 : 0.9);
     float nFl = max(0.0, floor((top - gH) / floorH + 0.001));
     float cx = (u - u0) / bayW;
     float col_i = floor(cx);
@@ -433,9 +442,9 @@ ${HASH}
 // the lit window grid on a facade plane, blurred: a stand-in for the facade in the reflection (the hero block's
 // grid on side A near x = 0, a canonical grid elsewhere)
 float winGlow(vec2 q, float side, float blur){
-  float floorH = 3.15, bayW = 3.6, gH = 4.3, winW = 1.9, winH = 1.95, sill = 0.82;
+  float floorH = 3.35, bayW = 4.0, gH = 4.3, winW = 1.9, winH = 2.0, sill = 0.88;
   float cx = floor(q.x / bayW); float fl = floor((q.y - gH) / floorH);
-  if (fl < 0.0 || fl > 9.0) return 0.0;
+  if (fl < 0.0 || fl > 10.0) return 0.0;
   vec2 c = vec2((cx + 0.5) * bayW, gH + fl * floorH + sill + winH * 0.5);
   vec2 d = abs(q - c) - vec2(winW, winH) * 0.5;
   float sd = max(d.x, d.y);
@@ -471,9 +480,9 @@ void main(){
     float tp = (zp - P.z) / r.z;
     if (tp > 0.0){
       vec3 H = P + r * tp;
-      float wg = winGlow(vec2(H.x + 7.2, H.y), r.z < 0.0 ? 0.0 : 1.0, blur * (1.0 + tp * 0.04));
+      float wg = winGlow(vec2(H.x + 14.0, H.y), r.z < 0.0 ? 0.0 : 1.0, blur * (1.0 + tp * 0.04));
       // smear vertically on rough wet asphalt: the classic streaks
-      wg += 0.5 * winGlow(vec2(H.x + 7.2, H.y + 1.1 * (1.0 - puddle)), r.z < 0.0 ? 0.0 : 1.0, blur * 1.6);
+      wg += 0.5 * winGlow(vec2(H.x + 14.0, H.y + 1.1 * (1.0 - puddle)), r.z < 0.0 ? 0.0 : 1.0, blur * 1.6);
       refl = mix(refl, uLamp * 1.6, clamp(wg, 0.0, 1.0) * exp(-tp * 0.01));
     }
   }

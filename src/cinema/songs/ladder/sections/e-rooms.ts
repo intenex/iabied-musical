@@ -7,13 +7,14 @@ import { HERO } from './e-street.ts';
  * THE HERO WINDOWS (builder E; the outro's coda): six lamplit rooms behind the hero block's windows, real 3D sets
  * the camera passes on its slow descent after "Climb down." (docs/storyboard-17.md › OUTRO, 192.45): nobody looks
  * up, nobody is in peril. Top to bottom:
- *   5F bay 1  OLD MAN + CAT   reading the paper in his wingback by a standard lamp; the cat on the sill, looking out
- *   5F bay 2  BABY ASLEEP     a nursery by a night light; a mother at the cot; the mobile turning
- *   3F bay 1  KITCHEN DANCE   two people slow-dancing by the radio under the pendant lamp
- *   3F bay 2  HOMEWORK        a child bent over an exercise book under the desk lamp, pencil moving
- *   1F bay 1  NURSE           home from the night shift in her scrubs, head on her hand, shoes off, a mug
- *   1F bay 2  LATE SUPPER     a family round the table under a low pendant, the pot going round
- * Two rooms to a floor, so each step of the descent frames a pair (floors 6, 4 and 2 pass between them).
+ *   8F bay 3  OLD MAN + CAT   reading the paper in his wingback by a standard lamp; the cat on the sill, looking out
+ *   8F bay 4  BABY ASLEEP     a nursery by a night light; a mother at the cot; the mobile turning
+ *   5F bay 3  KITCHEN DANCE   two people slow-dancing by the radio under the pendant lamp
+ *   5F bay 4  HOMEWORK        a child bent over an exercise book under the desk lamp, pencil moving
+ *   2F bay 3  NURSE           home from the night shift in her scrubs, head on her hand, shoes off, a mug
+ *   2F bay 4  LATE SUPPER     a family round the table under a low pendant, the pot going round
+ * Two rooms to a floor (bays 3 and 4: x 0 and 4, right under the tower), so each step of the descent frames a pair;
+ * the floors between pass in the steps.
  * Every room is a Group in street coords (e-street.ts: the hero facade is the plane z = 0 facing +Z): origin at the
  * window's centre on the room's floor, on the facade plane; the room runs back along −Z. Each has its own lamp
  * (a PointLight or SpotLight with a short reach, so rooms don't light each other), a visible shade, and the
@@ -26,12 +27,12 @@ import { HERO } from './e-street.ts';
 
 export type RoomId = 'oldman' | 'baby' | 'dance' | 'homework' | 'nurse' | 'supper';
 export const ROOM_CELLS: Record<RoomId, { floor: number; bay: number }> = {
-  oldman: { floor: 5, bay: 1 },
-  baby: { floor: 5, bay: 2 },
-  dance: { floor: 3, bay: 1 },
-  homework: { floor: 3, bay: 2 },
-  nurse: { floor: 1, bay: 1 },
-  supper: { floor: 1, bay: 2 },
+  oldman: { floor: 8, bay: 3 },
+  baby: { floor: 8, bay: 4 },
+  dance: { floor: 5, bay: 3 },
+  homework: { floor: 5, bay: 4 },
+  nurse: { floor: 2, bay: 3 },
+  supper: { floor: 2, bay: 4 },
 };
 
 /** the lamps: warm tungsten (LD.lamplight); each room's strength (candela) and reach (m) */
