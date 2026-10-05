@@ -104,7 +104,10 @@ export const P2X = {
   sign: { x0: 3.66, x1: 4.62 },
   count: { x0: 4.76, x1: 6.32 },
   /** the gold caption's band (over the fields, where the fallout's tag was) */
-  after: { x: 4.62, y: 0.352, w: 1.68, h: 0.058 },
+  /** two lines (AND THERE WAS NO / NUCLEAR WAR), so it frames whole in 9:16 too */
+  after: { x: 4.72, y: 0.332, w: 0.55, h: 0.088 },
+  /** HERE THEY COUNT EACH OTHER'S MISSILES, between the inspectors, under the gold caption */
+  countCap: { x: 4.86, y: 0.296, w: 0.9, h: 0.032 },
   /** THE FALLOUT's tag (the gold caption keeps clear of it) */
   falloutTag: { x: 3.72, y: 0.36, w: 0.72, h: 0.04 },
   /** the hotline thread's height on the towers and its sag (m) */
@@ -304,13 +307,13 @@ export function panel2Work(): StitchPlan {
   const tal: Stitch[] = [];
   for (let s = 0; s < 2; s++) {
     const x0 = Q.x0 + 0.42 + s * 0.08;
-    for (let i = 0; i < 4; i++) tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 + i * 0.011, 0.235], [x0 + i * 0.011, 0.262]] });
-    tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 - 0.006, 0.238], [x0 + 0.04, 0.26]] });
+    for (let i = 0; i < 4; i++) tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 + i * 0.011, 0.196], [x0 + i * 0.011, 0.223]] });
+    tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 - 0.006, 0.199], [x0 + 0.04, 0.221]] });
   }
   plans.push({ items: tal });
-  plans.push({ items: [text('work.count.cap', SHARED.panels.war.work[2], { x: Q.x0, y: 0.3, w: Q.x1 - Q.x0, h: 0.034 }, { maxCap: 0.022 })] });
+  plans.push({ items: [text('work.count.cap', SHARED.panels.war.work[2], P2X.countCap, { maxCap: 0.022 })] });
   // AND THERE WAS NO NUCLEAR WAR, in couched gold
-  plans.push({ items: [text('work.after', SHARED.panels.war.after, P2X.after, { style: 'gilt', color: WL.gold, maxCap: 0.036 })] });
+  plans.push({ items: [text('work.after', SHARED.panels.war.after, P2X.after, { style: 'gilt', color: WL.gold, maxCap: 0.034, minCap: 0.03, align: 'left' })] });
   return merge(...plans);
 }
 

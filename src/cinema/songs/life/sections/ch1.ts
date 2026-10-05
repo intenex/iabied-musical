@@ -52,7 +52,7 @@ const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
 const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
 const COUNT_AT = -0.8, COUNT_DUR = 2.0;
-const AFTER_DUR = 1.6; // AND THERE WAS NO NUCLEAR WAR, from "life," (the second)
+const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
@@ -65,11 +65,15 @@ const R_CAP: Region = { panel: 'p2', x: 1.8, y: 0.355, w: 1.25, h: 0.17 };
 const R_CAP2: Region = { panel: 'p2', x: 1.8, y: 0.35, w: 1.1, h: 0.16 };
 const R_SEA: Region = { panel: 'p2', x: 1.8, y: 0.26, w: 1.6, h: 0.3 };
 const R_SEA2: Region = { panel: 'p2', x: 1.8, y: 0.265, w: 1.45, h: 0.28 };
-const R_BORDER: Region = { panel: 'p2', x: 4.6, y: 0.06, w: 0.62, h: 0.11 };
-const R_BORDER2: Region = { panel: 'p2', x: 4.8, y: 0.06, w: 0.62, h: 0.11 };
+/** L4: close on the border as the living are stitched over the dead's holes (a figure ≈ a third of the frame) */
+const R_BORDER: Region = { panel: 'p2', x: 4.42, y: 0.05, w: 0.42, h: 0.09 };
+const R_BORDER2: Region = { panel: 'p2', x: 4.62, y: 0.05, w: 0.42, h: 0.09 };
 /** L5 trucks from the signing to the counting and the gold caption over it */
-const R_SIGN: Region = { panel: 'p2', x: 4.45, y: 0.26, w: 1.45, h: 0.3 };
-const R_FIELDS2: Region = { panel: 'p2', x: 5.3, y: 0.28, w: 1.3, h: 0.28 };
+const R_SIGN: Region = { panel: 'p2', x: 4.3, y: 0.25, w: 0.9, h: 0.28 };
+/** …and settles on the gold caption whole, the counting under it, before it's stitched; held to the label */
+const R_AFTER: Region = { panel: 'p2', x: 5.17, y: 0.29, w: 1.3, h: 0.3 };
+/** 9:16 holds the two-line caption whole and larger: its centre x and width share */
+const R_AFTER_PX = 5.22, R_AFTER_PW = 0.75;
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
 /** the end of the pull back: out in the hall east of Panel 2, looking west along the north wall: the hanging
@@ -130,7 +134,7 @@ const section: CinemaSection = {
     w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
     w2k.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
-    w2k.schedule('work.after', T.life2, T.life2 + AFTER_DUR);
+    w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
@@ -174,9 +178,11 @@ const section: CinemaSection = {
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.8 });
+      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.62 });
     } else if (k === 4) {
-      shootRegion(cin, lerpRegion(R_SIGN, R_FIELDS2, t, T.where2, T.life2 + AFTER_DUR), { ...SHOT, sideK: ANGLE.l5 });
+      const pw = Math.min(1, Math.max(0, (t - T.where2) / (AFTER_AT + 0.2)));
+      const after = cin.portrait ? { ...R_AFTER, x: R_AFTER_PX } : R_AFTER;
+      shootRegion(cin, lerpRegion(R_SIGN, after, t, T.where2 - 0.1, T.where2 + AFTER_AT + 0.2), { ...SHOT, sideK: ANGLE.l5, portraitW: 0.5 + (R_AFTER_PW - 0.5) * pw });
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
       // keep the card above the lyric tape: aim a little below the card's centre
