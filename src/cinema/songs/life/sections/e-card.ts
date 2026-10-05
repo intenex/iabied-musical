@@ -18,7 +18,7 @@ import { WL } from '../palette.ts';
  */
 
 /** the card (m), its lean back against the stretcher (rad), and how far left of the IF's centre it stands (m) */
-export const CARD = { w: 0.36, h: 0.235, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: 0.04, px: 4200, gain: 1.35, curve: 2.75 };
+export const CARD = { w: 0.33, h: 0.22, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: 0.0, px: 4400, gain: 1.35, curve: 2.75 };
 
 export interface EndCardWords {
   line1: string;

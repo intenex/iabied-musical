@@ -8,6 +8,7 @@ import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-ha
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { EndCard } from './e-card.ts';
+import { SunDisc } from './e-sun.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
 
 /**
@@ -35,20 +36,44 @@ export const SILL_ALIGN = 0.9;
 export const CARD_HOLD = 5.2;
 /** O2: the camera's distance back along the sun line from just over the frame's top above the IF (m), and how far
  *  below the top edge it aims (so the top edge sits a little above the frame's centre) */
-export const SILL = { dist: [4.4, 5.6] as [number, number], over: 0.05, lift: 0.0, fov: [17, 28] as [number, number] };
+export const SILL = { dist: [1.2, 1.5] as [number, number], from: 0.555, to: 0.7, fov: [30, 27] as [number, number] };
 /** exposure per shot (× the metered one): the sill is exposed for the window, so the sun and the warm sky read and the
  *  frame stands against them with its linen glowing */
-export const EXPOSURE = { sill: 0.2, needle: 0.9, card: 0.8 };
+export const EXPOSURE = { sill: 0.24, needle: 0.9, card: 0.8 };
 /** how much bloom the sun throws in the sill shot (hallGrade's bloom option) */
-export const SILL_BLOOM = 4;
+export const SILL_BLOOM = 3.2;
+/** the sun through the linen in the outro (× physical): a glow, not a milky cloth */
+export const BACK = 0.45;
+/** the sun through the linen in the sill shot (exposed for the window, so the cloth may glow more) */
+export const BACK_SILL = 1.0;
+/** the sunlit air in the sill shot (hall.air): a trace, so the disc reads against the window */
+export const AIR_SILL = 0.002;
 /** O3: the camera's distance from the card (m), its height above the card's centre, and the fov */
 export const CARD_CAM = { dist: [0.95, 1.1] as [number, number], up: [0.02, 0.1] as [number, number], fov: [34, 38] as [number, number] };
+
+/** 9:16: the frame's centre and width on the cloth (m) for the IF shots, so its right edge stops before ANYONE */
+export const PORTRAIT_X = 0.11;
+export const PORTRAIT_W = 0.36;
+
+/** move a target along the panel's width so it sits at cloth x */
+function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
+  const o = frame.cloth(0, 0);
+  const r = frame.cloth(1, 0).sub(o).normalize();
+  const cur = target.clone().sub(o).dot(r);
+  return target.clone().addScaledVector(r, x - cur);
+}
+/** the vertical fov (deg) that shows `width` m across at `dist` m, for an aspect W/H */
+function fovForWidth(width: number, dist: number, aspect: number) {
+  const h = 2 * Math.atan(width / 2 / dist);
+  return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / aspect));
+}
 
 interface St {
   T: ETimes;
   frame: WlFrame;
   hall: Hall;
   card: EndCard;
+  disc: SunDisc;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -73,25 +98,30 @@ const section: CinemaSection = {
     const card = await EndCard.create(SHARED.endCard);
     card.place(frame);
     ctx.group.add(card.group);
-    ST.set(ctx, { T, frame, hall, card });
+    const disc = new SunDisc();
+    ctx.group.add(disc.mesh);
+    ST.set(ctx, { T, frame, hall, card, disc });
     await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx);
     if (!st) return;
-    const { T, frame, hall, card } = st;
+    const { T, frame, hall, card, disc } = st;
     const cin = ctx.cin;
     const P = cin.portrait;
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
     const u = t - shotStart(T, shot);
     hall.update(t, cin);
+    // the sunlit air would veil the gold IF and the card: almost none here
+    hall.air = shot === 'sill' ? AIR_SILL : 0.002;
     // the panel as the final left it: everything stitched but IT (only ever ink), the needle back in the linen
     frame.update(sub.frameT, {
       stitch: { race: 0.5, if: 1, thesis: 1, sun: 1, rest: 1 },
       needle: { mode: 'parked' },
       bloom: 1,
       glint: 0.4,
+      back: shot === 'sill' ? BACK_SILL : BACK,
     });
     const nrm = frame.normal();
     let f: Framing;
@@ -107,16 +137,28 @@ const section: CinemaSection = {
         break;
       }
       case 'sill': {
+        // (9:16: re-aimed below so the frame's right edge stops before the thesis)
         // on the line from just over the frame's top edge (above the IF) to the sun as it stands at the shot's middle:
         // the disc rises from behind the frame into the window, over the gold IF
         const B = frame.plan.anchors.ifBox;
-        const over = frame.cloth(B.x + B.w * 0.5, 0.5 + 0.05 + SILL.over);
-        const dMid = dawn(T.and9 + SILL_ALIGN).sunDir;
+        // the eye's line to the sun crosses the frame's plane at cloth y `oy`: first behind the top stretcher (0.52–0.61),
+        // then, as the camera cranes up on the whisper, clear above it: the sun rises over the frame
+        const oy = SILL.from + (SILL.to - SILL.from) * smooth(seg(t, T.and9, T.win9End));
+        const over = frame.cloth(B.x + B.w * 0.5, oy);
+        const aimAtY = frame.cloth(B.x + B.w * 0.5, 0.62);
+        const dMid = dawn(t).sunDir;
+        void SILL_ALIGN;
         const dist = (P ? SILL.dist[1] : SILL.dist[0]) - 0.08 * smooth(seg(u, 0, 3));
         const pos = over.clone().addScaledVector(dMid, -dist);
-        const target = over.clone().addScaledVector(dMid, 1.0).add(new THREE.Vector3(0, P ? -0.3 : -0.2, 0));
-        f = { pos, target, fov: P ? SILL.fov[1] : SILL.fov[0], focus: pos.distanceTo(frame.anchor('if')) };
-        ap = 0.002;
+        // aim between the IF and the sun's line, so the IF sits low and the disc rises above the frame's top
+        let target = aimAtY.clone().addScaledVector(dMid, 0.6).lerp(frame.anchor('if'), 0.5);
+        let fov = SILL.fov[0];
+        if (P) {
+          target = aimAt(frame, target, PORTRAIT_X);
+          fov = fovForWidth(PORTRAIT_W, pos.distanceTo(frame.anchor('if')), 9 / 16);
+        }
+        f = { pos, target, fov, focus: pos.distanceTo(frame.anchor('if')) };
+        ap = 0.0025;
         meter = { p: frame.anchor('if'), n: nrm };
         break;
       }
@@ -127,8 +169,13 @@ const section: CinemaSection = {
         const k = easeInOutCubic(seg(u, 0, 1.4));
         const d = (P ? CARD_CAM.dist[1] : CARD_CAM.dist[0]) + 0.08 * (1 - k);
         const pos = cp.clone().addScaledVector(cn, d).add(new THREE.Vector3(0, P ? CARD_CAM.up[1] : CARD_CAM.up[0], 0));
-        const target = cp.clone().lerp(frame.anchor('if'), P ? 0.46 : 0.42);
-        f = { pos, target, fov: P ? CARD_CAM.fov[1] : CARD_CAM.fov[0], focus: pos.distanceTo(cp) };
+        let target = cp.clone().lerp(frame.anchor('if'), P ? 0.46 : 0.42);
+        let fov = CARD_CAM.fov[0];
+        if (P) {
+          target = aimAt(frame, target, PORTRAIT_X);
+          fov = fovForWidth(PORTRAIT_W, pos.distanceTo(cp), 9 / 16);
+        }
+        f = { pos, target, fov, focus: pos.distanceTo(cp) };
         ap = 0.0018;
         meter = { p: cp, n: cn, k: 1 } as typeof meter;
         break;
@@ -138,6 +185,7 @@ const section: CinemaSection = {
     // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
+    disc.update(cin.camera.position, shot === 'sill' ? 1 : 0.5);
     hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1 });
     cin.grade.contrast = Math.max(cin.grade.contrast, 1.08);
     // the card is read: no bloom veil over its ink

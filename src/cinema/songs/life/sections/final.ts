@@ -59,10 +59,14 @@ export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [nu
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.95] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
-export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.7, thesis: 0.88, win: 0.9, borders: 0.9, ink: 0.9 };
+export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.82, thesis: 0.88, win: 0.85, borders: 0.9, ink: 0.9 };
 export const GRADE = { contrast: 1.13, saturation: 1.1 };
+/** the hall's sunlit air per shot (hall.air; A's default 0.014): low wherever the IF or the thesis is read */
+export const AIR: Record<string, number> = { default: 0.014, if: 0.002, thesis: 0.003, rise: 0.0015, win: 0.003, borders: 0.004, ink: 0.004 };
 /** the sun's bloom in the grade on "Rise" (hallGrade's bloom option): the gold and the sun through the cloth flare */
-export const RISE_BLOOM = 3.5;
+export const RISE_BLOOM = 0.5;
+/** the sun through the linen on "Rise" (× physical): enough to glow, not so much the cloth goes milky */
+export const RISE_BACK = 0.4;
 
 interface St {
   T: ETimes;
@@ -155,6 +159,8 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const u = t - shotStart(T, shot);
     hall.update(t, cin);
+    // the sunlit air frames the windows, but never veils the gold IF or the thesis
+    hall.air = AIR[shot] ?? AIR.default;
     for (const w of Object.values(H.works)) w?.update(sub.frameT);
 
     const fs = frameState(T, sub.frameT);
@@ -164,7 +170,7 @@ const section: CinemaSection = {
     if (shot === 'thesis') needle = { mode: 'work', at: 'thesis' };
     if (shot === 'win' && t < T.win8 + REST_STITCH + 0.2) needle = { mode: 'work', at: 'rest' };
     const glint = shot === 'rise' ? smooth(seg(t, T.humanity - 0.5, T.humanity + 1.5)) * 0.8 : 0;
-    frame.update(sub.frameT, { ...fs, needle, glint, bloom: 1 });
+    frame.update(sub.frameT, { ...fs, needle, glint, bloom: 1, back: shot === 'rise' || shot === 'win' ? RISE_BACK : 0.7 });
 
     let f: Framing;
     let ap = 0.006;
@@ -247,9 +253,13 @@ const section: CinemaSection = {
         // stand on the line from the stitched sun to the real one, and follow the sun as it climbs
         const dist = (P ? SUNLINE.port : SUNLINE.land) - SUNLINE.push * smooth(seg(u, 0, 9));
         const pos = frame.sunLine(d.sunDir, dist);
-        const target = frame.anchor('sun').lerp(frame.anchor('if'), 0.35);
-        f = F(pos, target, P ? 36 : 30);
-        ap = 0.004;
+        // 16:9: the IF and the thesis whole; 9:16: the IF and its sun alone (never a cropped thesis)
+        const target = P ? frame.framing('ifAlone', true).target : frame.anchor('sun').lerp(frame.anchor('thesis'), 0.3);
+        const hHalf = P ? Math.atan(FRAME.ifAloneW / 2 / pos.distanceTo(target)) : 0;
+        const fov = P ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) * 16 / 9)) : 30;
+        f = F(pos, target, fov);
+        ap = 0.003;
+        meter = { p: frame.anchor('if'), n: nrm };
         break;
       }
       case 'win': {

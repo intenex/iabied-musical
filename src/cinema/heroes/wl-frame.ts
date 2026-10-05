@@ -119,10 +119,12 @@ export const FRAME = {
   ifLine: 0.3,
   /** how far each racer is stitched ahead of the others (race progress ± this × (k − 1.5)) */
   raceSpread: 0.14,
+  /** the width (m) the IF-alone framing shows: the IF, its sun and the needle, never the thesis */
+  ifAloneW: 0.24,
   /** the parked needle: its gap right of the IF (m), height up the IF (× cap), its bite under the linen (m), lean */
   needle: { gap: 0.016, up: 0.22, bite: 0.03, lean: 0.004 },
   /** the sun seen through the cloth: core and halo sharpness, and strength */
-  bloom: { core: 26000, halo: 700, wide: 45, k: 1.5 },
+  bloom: { core: 26000, halo: 2600, wide: 260, k: 1.5 },
 };
 
 // ---------------------------------------------------------------- materials (the hall's light)
@@ -309,7 +311,7 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
         }
         m /= 5.0;
         vec3 L = uSunCol * m * behind * uBloom;
-        vec3 col = L * (core * 2.6 * weave + halo * 0.55 + wide * 0.1) * vec3(1.0, 0.88, 0.68);
+        vec3 col = L * (core * 2.6 * weave + halo * 0.4 + wide * 0.04) * vec3(1.0, 0.88, 0.68);
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -580,6 +582,8 @@ export class WlFrame {
       normal: new THREE.Vector3(0, 0, 1).transformDirection(sm),
     });
     this.linen = new Linen(this.surface, { x0: 0, y0: -F.hem, w: Wm, h: Hm + 2 * F.hem, seg: 0.05, hem: true, age: 0.22 });
+    // the panel's own backlight control (a private uniform: the shared HALL_U.uBacklit is never touched)
+    this.linen.mat.uniforms.uBacklit = { value: 1 };
     this.group.add(this.linen.mesh);
     this.plan = await lastPlan(this.words);
     this.work = new StitchWork(cleanPlan(this.plan.plan), { surface: this.surface, seed: 19 });
@@ -801,7 +805,7 @@ export class WlFrame {
   }
 
   /** fixed camera poses (world); callers move within them on sub.t */
-  framing(name: 'hall' | 'square' | 'it' | 'if' | 'needle' | 'race' | 'thesis' | 'rest' | 'tools' | 'sun' | 'label' | 'last', portrait: boolean): Framing {
+  framing(name: 'hall' | 'square' | 'it' | 'if' | 'ifAlone' | 'needle' | 'race' | 'thesis' | 'rest' | 'tools' | 'sun' | 'label' | 'last', portrait: boolean): Framing {
     const nrm = this.normal();
     const up = new THREE.Vector3(0, 1, 0);
     // the viewer's right (facing the panel)
@@ -819,11 +823,13 @@ export class WlFrame {
       case 'it':
         return make(this.anchor('it'), P ? 0.95 : 0.62, P ? 34 : 30, 0.02, 0.03);
       case 'if':
-        return make(this.anchor('if'), P ? 0.55 : 0.42, P ? 32 : 30, 0.01);
+        if (P) return this.framing('ifAlone', true);
+        return make(this.anchor('if'), 0.42, 30, 0.01);
       case 'needle': {
         // the needle beside the IF: both in frame (the needle a little right of centre)
-        const tg = this.anchor('needle').lerp(this.anchor('if'), P ? 0.3 : 0.42);
-        return make(tg, P ? 0.36 : 0.26, P ? 34 : 30, 0.02, 0.015);
+        if (P) return this.framing('ifAlone', true);
+        const tg = this.anchor('needle').lerp(this.anchor('if'), 0.42);
+        return make(tg, 0.26, 30, 0.02, 0.015);
       }
       case 'race':
         return make(this.anchor('race'), P ? 1.25 : 0.9, P ? 34 : 30, 0.04, -0.05);
@@ -840,6 +846,15 @@ export class WlFrame {
         const n = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), FRAME.labelStand.tilt).applyAxisAngle(up, FRAME.yaw);
         const pos = lp.pos.clone().addScaledVector(n, P ? 0.55 : 0.4);
         return { pos, target: lp.pos.clone(), fov: P ? 30 : 28, focus: pos.distanceTo(lp.pos) };
+      }
+      case 'ifAlone': {
+        // the IF and its sun alone (9:16 and close shots): the frame's right edge stops before ANYONE
+        const B = this.plan.anchors.ifBox;
+        const tg = this.cloth(B.x + B.w * 0.3, B.y + B.h * 0.48);
+        const width = FRAME.ifAloneW;
+        const fov = P ? 34 : 24;
+        const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (P ? 9 / 16 : 16 / 9));
+        return make(tg, width / 2 / Math.tan(hHalf), fov, 0.0);
       }
       case 'last':
         return make(this.anchor('if').addScaledVector(up, 0.25), P ? 2.6 : 2.0, P ? 40 : 32, 0.5, 0.15);
@@ -949,7 +964,7 @@ export class WlFrame {
     this.work.lod = s.lod ?? 0;
     this.work.update(t);
     this.linen.lod = s.lod ?? 0;
-    HALL_U.uBacklit.value = s.back ?? 1;
+    this.linen.mat.uniforms.uBacklit.value = s.back ?? 1;
     this.bloomMat.uniforms.uBloom.value = (s.bloom ?? 1) * FRAME.bloom.k;
     for (const m of this.goldMats) m.uniforms.uGlint.value = s.glint ?? 0;
     this.poseNeedle(s.needle ?? { mode: 'parked' }, t);
