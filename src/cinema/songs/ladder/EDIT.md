@@ -89,7 +89,8 @@ Full API in the file header (stable; it only grows).
 ### HOOK 1 (31.57–56.52): one company's ladder (tower 3, AI CORP.), rungs 2–4
 | shot | frame time | what | constants (hook1.ts) |
 |---|---|---|---|
-| S1 step | 31.57 → 2nd "Climb" (34.84) | rung 2 strikes on "Climb", the climber steps up; "(climb)" strikes tower 4's rung (the echo); $50,000,000,000 on "fifty"; a slow crane, a kick on each stomp | `camera('step')`, `KICK`, `KICK_TAU`, `HERO_TOWER`, `ECHO_TOWER` |
+| S1a echo | 31.57 → "fifty" − `FIFTY_LEAD` (33.43) | rung 2 strikes on "Climb", the climber steps up; tower 4 in the right background strikes its rung on "(climb)" (the echo); a slow crane, a kick on each stomp | `camera('echo')`, `KICK`, `KICK_TAU`, `HERO_TOWER`, `ECHO_TOWER` |
+| S1b step | → 2nd "Climb" (34.84) | close on the ladder and PAYOUT 2: $50,000,000,000 on "fifty" | `camera('step')`, `FIFTY_LEAD` |
 | S2 list | → 3rd "Climb" (37.95) | along the PAYOUT column from its outer end; $250,000,000,000 on "two-fifty" | `camera('list')` |
 | S3 trillion | → 4th "Climb" (41.07) | front-on PAYOUT 4, $1,250,000,000,000 on "trillion", held, then the pull back past the ladder on "and a quarter" | `camera('trillion')` (the hold ends 0.55 s after "trillion") |
 | S4 into | → "In" (44.66) | rung 5 strikes (its PAYOUT stays dark: the book stops at rung 4); crane up past dark glass into the cloud by "ends" | `camera('into')` |
