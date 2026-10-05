@@ -42,7 +42,7 @@ export { POSES, type PoseName, type Role };
  *       poses?: PoseName[] (default: all), gas?: 'climber', tube?: 0.0085, seed?: 0, light?: 0 (point-light power),
  *       pointAngle?: 0.2 (rad above horizontal for pointL/R), plate?: true });
  *   group.add(f.group);
- *   f.update(t, { ft: sub.frameT, pose: 'climbL', ladder, rung: 3,      // stand on rung 3 of B's ladder…
+ *   f.update(cin, sub.t, { ft: sub.frameT, pose: 'climbL', ladder, rung: 3,   // stand on rung 3 of B's ladder…
  *                 at?: { pos, quat },                                    // …or anywhere (a roof): the soles' centre
  *                 level?: 1, strikeAt?: tOn, master?: boomEnvelope (1 lit .. 0 black), flicker?: 0 (badness),
  *                 glass?: 0 (0..1: the other poses' tubes as unlit glass, like a real animated sign's other frames) });
@@ -67,12 +67,12 @@ export { POSES, type PoseName, type Role };
  *   const b = new Bubble({ kind: 'thought' | 'speech', text: SHARED.boss.bubble, id: 'ladder/boss/bubble',
  *       w?: 2.2, h?: 1.1, gas?: 'climber', textGas?: gas, tail?: [x, y] (the tip, bubble-local m: toward the
  *       speaker's head), arrow?: [x, y] (an arrow from the bubble's edge, this long and this way), seed? });
- *   b.update(ft, { pos?, quat?, level?, strikeAt?, master? });   b.group, b.w, b.h, b.overflow
+ *   b.update(cin, sub.frameT, { pos?, quat?, level?, textLevel?, strikeAt?, master? });   b.group, b.w, b.h, b.overflow
  *
  *   // 4. THE BADGE (a round sign on a rotating double-sided mount; origin at the disc's centre, spins about y)
  *   const g = new Badge({ front: { big: '80%', small: 'SURE I CAN TAME IT' }, back: { big: '1 IN 5', small: '…' },
  *       radius?: 0.45, frontGas?: 'gold', backGas?: 'danger', id, env?: cin.envMap });
- *   g.update(t, { ft, front?: 0..1, back?: 0..1, frontStrike?: t0, backStrike?: t0, spin?: { t0, dur },
+ *   g.update(cin, sub.t, { ft: sub.frameT, front?: 0..1, back?: 0..1, frontStrike?: t0, backStrike?: t0, spin?: { t0, dur },
  *                 master? });   g.group, g.pivot (the turning part), g.showing(t) → 'front' | 'back'
  *
  *   strike(ft, t0, seed) and flicker(ft, seed, badness) are re-exported (the neon kit's).
