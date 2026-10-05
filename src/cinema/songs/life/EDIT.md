@@ -165,6 +165,68 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 
 ## E · AI + FINAL + OUTRO (builder E)
 
+Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-time.ts` (every word time, by line and word text), `sections/e-hanging.ts` (every panel the builders export, added to the final's hall in its morning state), `sections/e-card.ts` (the end card), `heroes/wl-frame.ts` (THE LAST PANEL ON ITS FRAME), `heroes/wl-frame-plan.ts` (the panel as a stitch plan, ids below), `heroes/wl-frame-art.ts` (the panel's composition in cm: layout, the sunrise, IT, the stand-in horseman). Words: `copy.ts` › `SHARED.panels.last` (caption, IT, thesis, IF, label, THE REST IS NOT STITCHED YET), `SHARED.endCard`, and E's block (`E_FRAME.notes`: the designer's notes GOLD / WALNUT / DO NOT STITCH; `E_OUTRO.card`).
+
+### Shots
+| time (word) | file · shot | what | constants |
+|---|---|---|---|
+| 71.67 (section) | ai · east | the frame before the great east window, grey light; the lyric over the glass | `EAST` |
+| "race" 72.64 | ai · race | the racers half stitched; HERE THEY RACE TO BUILD AN AI SMARTER THAN US inks itself | `INK_DUR.caption`, `CUT.race`, `RACE_STITCH` |
+| "AI" 73.76 | ai · it | IT draws itself in ink (mask, eyes, arms, scroll); DO NOT STITCH beside it | `INK_DUR.it`, `CUT.it` |
+| "Build" 75.86 | ai · thesis | the whole panel; IF ANYONE BUILDS IT, EVERYONE DIES inked across the top (9:16: the IF and both lines) | `INK_DUR.thesis`, `CUT.thesis` |
+| "But" 79.16 | ai · macro | IT up close: only ink, not one stitch; its scroll above the tape | `CUT.macro` |
+| "yet," end 81.81 | ai · label | the museum label on its stand (`LABEL_KIT.lastMedium`); 9:16 frames its last paragraph and AI line | `LABEL_LIFT`, `LABEL_EXPOSURE`, `LABEL_BOX` |
+| "decide" 83.88 | ai · needle | the needle threaded with gold, parked right of the inked IF, held to the chorus | `CUT.needle`, `FRAME.needle` (wl-frame) |
+| 240.10 (section) | final · hall | along the north wall, the chronicle receding in the low sun (the key change's hit is D's, 239.26) | `HALL_WIDE` |
+| "Where" (breath) 244.92 | final · if | the gold IF couched letter by letter (outline, then fill), the needle at the working edge | `IF_COUCH`, `FRAME.ifSplit`, `FRAME.ifLine` |
+| "We" 249.06 | final · holes | the 1952 needle holes of Panel 2 (a missile's trail) in the sun | `HOLES` (`HOLES.missile` picks the trail) |
+| "fate" 250.12 | final · ink | the inked race on the last panel: the fate already written | `CUT.ink` |
+| "If" 252.50 | final · voices | Panel 2's lower border: the living stitched with hands raised as the camera passes | `VOICES` (shutter 0.3) |
+| "Where" (life, 2nd) 255.24 | final · borders | the last panel's upper border: the callbacks (01 ice, 06 nest, 12 birds, 14 reactor, 17 ladder, 18 chip) | `BORDERS` |
+| "It's" 258.58 | final · thesis | the thesis stitched in walnut, letter by letter; IT still only ink | `THESIS` |
+| "Rise" 262.72 | final · rise | the camera on the line from the stitched sun to the real one, following it as it climbs; the sun blooms through the linen behind the gold IF; the stitched sun couched | `SUNLINE`, `SUN_STITCH`, `FRAME.bloom` |
+| "And" 272.40 | final · win | THE REST IS NOT STITCHED YET on "win!", then the rise off the frame to the sun over its top | `REST_STITCH`, `RISE_OFF` |
+| 280.75 (section) | outro · needle | the needle beside the finished gold IF on the whispered "And win." | `SILL_AT` |
+| "win." end + 0.35 | outro · sill | low on the line from the frame's top edge to the sun: the disc rises over the frame into the window | `SILL` |
+| 291.57 − 5.2 | outro · card | the end card propped on the shelf under the IF; held to the last frame | `CARD_HOLD` (≥ 4.5), `CARD_CAM`, `CARD` (e-card) |
+
+### The last panel's ids (`wl-frame-plan.ts`; state progress in `frame.update` drives them)
+`last.race.ink.<k>` / `last.race.st.<k>` (horseman k inked / half stitched, with `.mallet`), `last.ground.*`, `last.hills.*`, `last.sun.ink` / `last.sun.st.*` (the gilt ring and rays), `last.if.ink.*` / `last.if.st.<I|F>.line* | .fill`, `last.thesis.ink.*` / `last.thesis.st.*`, `last.caption.ink.*`, `last.it.*` (body, folds, arms, suckers, mask, maskShade, eyes, pupils, hatch, marks, scroll, label: never stitched), `last.note.*` (GOLD, WALNUT, DO NOT STITCH), `last.rest`, D's `border.upper.*` / `border.lower.*` / `border.dawnThread` and their inked continuation `last.border.ink.*`.
+
+### Recipes
+- **Move a hit:** every time is a word from `e-time.ts` (`eTimes`) plus a named constant at the top of the section file (`CUT`, `INK_DUR`, `IF_COUCH`, `THESIS`, `SUN_STITCH`, `REST_STITCH`, `RISE_OFF`, `SILL_AT`, `CARD_HOLD`).
+- **Change a word on the panel:** `copy.ts` › `SHARED.panels.last` (director) or `E_FRAME.notes` (mine). The panel's plan is rebuilt at load (reload to see it).
+- **Move something on the panel:** `wl-frame-art.ts` › `layout()` (cm, centred; everything scales with the hanging's height). The IT drawing is `itDrawing()`; the sunrise is `hills()` and `sun()`.
+- **The frame itself** (rollers, trestles, shelf, tools, label stand, the parked needle, the bloom): `FRAME` at the top of `wl-frame.ts`.
+- **The end card:** its words are `SHARED.endCard`; its size, lean and place are `CARD` in `e-card.ts`; the shot is `CARD_CAM` in `outro.ts`.
+- **A shot looks washed or too dark:** each section meters on its subject (hallGrade's `meter`) and scales by `EXPOSURE[shot]` (final) or `LABEL_EXPOSURE` (ai). Don't meter on a white card: it reads as mid-grey and blows out.
+- **See the plan without the browser:** run `npx tsx out/_wle_plan.ts <out.svg>` (a scratch script: `lastPlan(SHARED.panels.last)`, then wl-figures' `planToSVG`). Then `rsvg-convert` it.
+- **Debug a blank frame:** add `--q '&wlfhide=bloom,work,linen,needle,bite,slate,placed'` to frames.ts to hide parts of the frame.
+
+### wl-frame API (summary; the full header is in the file)
+`WlFrame.create(cin)` puts the frame at the hall's frame place. Add `frame.group`, then call `frame.update(t, state)` every sub-frame, after the hall's update.
+
+The state:
+- `ink { race, it, thesis, caption }`
+- `stitch { race, thesis, if, sun, hills, rest, border }`
+- `needle { mode: 'parked' | 'pierce' | 'work' | 'none', pierce, pull, at }`
+- `back`, `bloom`, `glint`, `lod`
+
+Queries:
+- `anchor(name)`: panel, it, itLabel, if, ifStart, sun, thesis, caption, race, lead, needle, rest, tools, label, roll, top
+- `point(xcm, ycm)` and `cloth(xm, ym)` give world points; `normal()`
+- `framing(name, portrait)`: hall, square, it, if, needle, race, thesis, rest, tools, sun, label, last
+- `sunLine(dir, dist)`, `labelPlace()`, `shelf(x, back)`, `ifLocalX()`, `needleHoles()`
+- `work`: the panel's StitchWork
+
+### Re-render
+```
+npx tsx render/frames.ts --video life-3d --at 72.1,72.9,74.2,76.2,77.9,81.0,82.6,84.2,86.6 --out /tmp/e-ai
+npx tsx render/frames.ts --video life-3d --at 241.0,245.6,249.6,251.0,253.8,256.5,260.0,265.0,268.0,274.5,279.0 --out /tmp/e-final
+npx tsx render/frames.ts --video life-3d --at 281.2,283.4,284.8,286.6,289.6,291.5 --out /tmp/e-outro
+```
+Repeat each with `--w 1080 --h 1920`.
+
 ## Release (director)
 - Video id `life-3d`, catalog slug `where-theres-life`, audio `public/audio/where-theres-life.m4a`, timing `public/timing/where-theres-life.json`, length 291.57 s.
 - Phone highlight start: (the director picks it at release; the final chorus's key change at ≈240.10 is the candidate).
