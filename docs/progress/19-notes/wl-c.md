@@ -23,8 +23,12 @@ Resume: read `docs/progress/19-where-theres-life-briefs.md` › Every builder + 
 - Later commits: needleFollow (a needle at the working edge of whatever is being stitched), angled close shots, hallWarm + hall.lod (blank first frames fixed), labelGrade on the label shots, stand-ins deleted.
 - Self-scores (both aspects): v3 Form 4 · Light 3.5 · Depth 3.5 · Camera 4 · Type 4 · Sync 4 · Idea 4.5 · Lyrics 4 · Clarity 4.5 · Style 4; alone 4 · 3.5 · 3.5 · 4 · 4 · 4 · 4.5 · 4 · 4.5 · 4 (the gold reveal 3.5 until wl-a's gilt lands); ch2 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4 · 4.
 
+## Round 2 (director's notes, done)
+- The gold reveal: a walnut band laid on "You're not" and the gold couched on it (its own StitchWork, no back threads), a push in from the whole backlit screen, metered on the gold, `hall.air = 0`; 9:16 follows the couching. Frames `<scratch>/wl-c/n4`, `n4p`, `n5`, `n5p`.
+- ch2's crane holds short (`HALL_WIDE.b`); "win" lands on the banners and walkers.
+- qa-fit 135–190.9 OK in both aspects.
+
 ## Next (if resumed or on the director's notes)
-1. Check THEY WERE NOT ALONE once wl-a's gilt change is committed (gold out of direct sun, `width` as stroke width: `GOLD_W` in alone-panel).
 2. v3's pull back end (`HALL_END`): richer once the hall's light settles; consider a lower, longer lens on the hanging.
 3. alone 'round' (141.3–143.2): a wider, calmer arc round the screen's free end.
 4. ch2 hall (`HALL_WIDE` b): the crane ends wide with the procession small; hold lower if the director wants the walkers read.
