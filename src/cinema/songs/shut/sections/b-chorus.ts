@@ -55,8 +55,8 @@ export interface ChorusRegions {
   /** the north end under the scoreboard, read from the pitch (chorus 2: the meter and the three gestures) */
   north: Region;
 }
-/** where the north end's pictures read straight from: on the pitch, south of the centre spot, a camera's height up */
-export const NORTH_EYE = new THREE.Vector3(0, 3, 38);
+/** where the north end's pictures read straight from: chorus 2's camera on the pitch's north half (chorus2.ts › NORTH_SHOT) */
+export const NORTH_EYE = new THREE.Vector3(0, 5, -22);
 export const NORTH_U: [number, number] = [0.915, 0.085];
 export function chorusRegions(tag: string): ChorusRegions {
   const eye = cardsEye(FAR_C);
@@ -251,8 +251,8 @@ export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, un
     board.drop('cap', W.instead, C.promise);
   } else {
     board.drop('cap', B_CHORUS.board2.power, C.nation + 0.2);
-    board.drop('cap', B_CHORUS.board2.letter, C.not + 0.3);
-    board.drop('cap', W.instead, C.release);
+    board.drop('cap', W.instead, C.not + 0.25);
+    board.drop('cap', B_CHORUS.board2.letter, C.press);
   }
 }
 

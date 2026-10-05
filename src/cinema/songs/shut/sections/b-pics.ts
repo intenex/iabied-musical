@@ -18,7 +18,8 @@ import { B_CHORUS } from '../copy.ts';
  *   pausePic(p) · promisePic(p) · releasePic(p)
  *                               the three companies' gestures ("Not a pause, not a promise, not a press release"); each is
  *                               turned face down with a layer of ink INK.stock (the cards flipped to their blank backs)
- *   letterPic(p, nations)       the sealed envelope (chorus 2), its wax seal in several nations' colours
+ *   letterPic(p, nations)       the sealed envelope (chorus 2), its wax seal in several nations' colours, labelled
+ *                               A SOMBERLY WRITTEN LETTER where the address goes
  *   meterPic(p, k)              the power meter, its needle at k (0..1; past 0.7 is the red)
  */
 
@@ -236,30 +237,37 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
   const midY = (BANDS_Y[1][0] + BANDS_Y[1][1]) / 2;
   p.line(1, top + 1, p.w / 2, midY, 1.2, INK.black);
   p.line(p.w - 1, top + 1, p.w / 2, midY, 1.2, INK.black);
-  // the address lines on the lower half
-  const b0 = BANDS_Y[0];
-  for (let k = 0; k < 3; k++) p.rect(p.w * 0.36, b0[0] + 5 + k * 6, p.w * (0.82 - k * 0.08), b0[0] + 7 + k * 6, INK.black);
+  // its label typed where the address goes: A SOMBERLY WRITTEN LETTER (the picture names itself; the board too)
+  p.text(B_CHORUS.board2.letter, bandBox(p, 0, 2, 2, 0.24, 0.9), INK.black, { id: 'b/letter/label', maxLines: 2, stretch: 1.4 });
   // the wax seal: rings of several nations' colours
   const r = 9;
   nations.forEach((n, k) => p.ring(p.w / 2, midY, 0, r, (a) => (Math.floor(((a + Math.PI / 2) / (Math.PI * 2)) * nations.length + 0.5) % nations.length === k ? fieldInk(n) : CLEAR)));
-  p.ring(p.w / 2, midY, 0, r * 0.45, () => INK.red);
+  p.ring(p.w / 2, midY, 0, r * 0.45, () => INK.black);
   return p;
 }
-/** a power meter, needle at k (0..1, past 0.7 is the red zone), on black */
+/**
+ * A power meter, its needle at k (0..1; past 0.7 is the red zone): a white dial face over bands 2 and 1, its last
+ * stretch red, black ticks, a black needle on a hub, on black
+ */
 export function meterPic(p: Picture, k: number) {
   p.fill(INK.black);
   const cx = p.w / 2,
-    cy = BANDS_Y[0][0] + 6;
-  const R = Math.min(p.w * 0.42, (cy - 3) / p.aspect);
-  // the dial: white arc, its last third red
-  p.ring(cx, cy, R * 0.82, R, (a) => {
-    const t = a < Math.PI ? 2 : (a - Math.PI) / Math.PI;
-    if (t > 1.5) return CLEAR;
+    cy = BANDS_Y[1][1] - 1;
+  const R = Math.min(p.w * 0.34, (cy - 1.5) * p.aspect);
+  // the face: the upper half disc (angles π..2π as drawn: left → over the top → right)
+  p.ring(cx, cy, 0, R, (a) => {
+    if (a < Math.PI) return CLEAR;
+    const t = (a - Math.PI) / Math.PI;
     return t > 0.7 ? INK.red : INK.white;
   });
-  // the needle
-  const ang = Math.PI + Math.PI * k;
-  p.line(cx, cy, cx + Math.cos(ang) * R * 0.78, cy + Math.sin(ang) * R * 0.78 * (1 / p.aspect), 1.6, k > 0.7 ? INK.red : INK.gold);
-  p.disc(cx, cy, 2, INK.white);
+  // ticks every tenth
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI + (Math.PI * i) / 10;
+    p.line(cx + Math.cos(a) * R * 0.78, cy + (Math.sin(a) * R * 0.78) / p.aspect, cx + Math.cos(a) * R * 0.96, cy + (Math.sin(a) * R * 0.96) / p.aspect, 1.1, INK.black);
+  }
+  // the needle and its hub
+  const ang = Math.PI + Math.PI * Math.min(1, Math.max(0, k));
+  p.line(cx, cy, cx + Math.cos(ang) * R * 0.86, cy + (Math.sin(ang) * R * 0.86) / p.aspect, 1.8, INK.black);
+  p.disc(cx, cy, 2.4, INK.black);
   return p;
 }
