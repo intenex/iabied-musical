@@ -16,18 +16,23 @@ Resume: read this, my EDIT.md block (`## E · HOOK3 + OUTRO (builder E)`), and
 - copy.ts block `E · HOOK3 + OUTRO`: E_HOOK3 (empty: SHARED carries hook 3's words), E_OUTRO (notice, chips)
 
 ## Done
-- v0 coda (2db6bd92), hook 3 v0 (1371f36a), outro v1 with the board, the climb down, the power, hook-3 framings (a271fb83).
+- v0 coda (2db6bd92), hook 3 v0 (1371f36a), outro v1: the board, the climb down, the power, hook-3 framings (a271fb83).
+- Coda: held above each lit pair, looking down into the rooms; the end card lit by the door lantern as a NIGHT light;
+  rain eases off for the card (04f4bfbb). Shadow-casting spot lamps in the rooms (a7662187). A thump on "Climb" (cb59fc6d).
+- Hook 3: D's WorldRing (moved by D to z −3 so it clears the wrapped panels), round 3 framings and lyric spots
+  (dfb35766); both enamel plates stacked over rung 7 (bf8bbea6); D's flag spinner on rung 1 (dd8de901); 9:16 trillion
+  and payoff pan (a6586835).
+- QA: qa-fit 153.1–207.2 OK in both aspects (0 overflows); qa-contact 153.2–166.0 OK (crew fists and soles, min
+  clearance 35 mm).
 
 ## Next
-- coda: people less mannequin-like (clothes silhouettes, joints), room light/falloff, the reveal showing the street; end card framing (both plates whole, held ≥4.5 s still)
-- WorldRing (D) at the foot in hook 3 + outro when it lands
-- portrait pass for everything; qa-fit both aspects; qa-contact (crew on rungs)
-- EDIT.md block complete
+- Director's review notes. Possible polish: the coda's people are simple jointed figures (they read as ordinary lives
+  at the hold distance, not up close); the generic interior-mapped windows are curtains/blinds only.
 
 ## How I render
 ```bash
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
-S=<scratchpad>/ld-e
+S=<scratchpad>/ld-e   # long runs: build a snapshot to $S/dist and `npx vite preview --outDir $S/dist --port 5235`, pass --base http://127.0.0.1:5235
 npx tsx render/frames.ts --video ladder-3d --at 153.6,166.8,177.0 --out $S/rN --sheet            # hook 3
 npx tsx render/frames.ts --video ladder-3d --at 183.8,191.0,192.2,195.0,205.0 --out $S/rN --sheet  # outro
 # add --w 1080 --h 1920 for 9:16
