@@ -221,6 +221,8 @@ function inPoly(p: P2, poly: P2[]) {
 }
 /** a later fill that hides what's under it (stitched over, so nothing is laid there: the Bayeux doesn't stack) */
 interface Cover {
+  /** the covering fill's place in the stitching order (its item is resolved after compiling) */
+  j: number;
   outer: P2[];
   holes: P2[][];
   x0: number;
@@ -229,6 +231,27 @@ interface Cover {
   y1: number;
 }
 const inCover = (p: P2, c: Cover) => p[0] >= c.x0 && p[0] <= c.x1 && p[1] >= c.y0 && p[1] <= c.y1 && inPoly(p, c.outer) && !c.holes.some((h) => inPoly(p, h));
+/** split [a, b] intervals at `cut` intervals: each piece tagged with the first cut covering it (−1 = none) */
+function splitIv(segs: [number, number][], cuts: [number, number, number][]): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (const [a, b] of segs) {
+    const xs = [a, b];
+    for (const [c0, c1] of cuts) {
+      if (c0 > a && c0 < b) xs.push(c0);
+      if (c1 > a && c1 < b) xs.push(c1);
+    }
+    xs.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const m = (xs[i] + xs[i + 1]) / 2;
+      const c = cuts.find(([c0, c1]) => m > c0 && m < c1);
+      const tag = c ? c[2] : -1;
+      const last = out[out.length - 1];
+      if (last && Math.abs(last[1] - xs[i]) < 1e-9 && last[2] === tag) last[1] = xs[i + 1];
+      else out.push([xs[i], xs[i + 1], tag]);
+    }
+  }
+  return out;
+}
 /** remove the parts of [a, b] intervals covered by `cut` intervals */
 function subtractIv(segs: [number, number][], cut: [number, number][]): [number, number][] {
   let out = segs;
@@ -554,12 +577,19 @@ vec4 itemSched(float idx){
   vec2 c = vec2(mod(idx, uItemsSize.x), floor(idx / uItemsSize.x));
   return texture2D(uItems, (c + 0.5) / uItemsSize);
 }
+// a stitch under a later fill is hidden while that fill is stitched (from halfway through its stitching until
+// it's unpicked)
+bool coveredNow(float hideItem){
+  if (hideItem < -0.5) return false;
+  vec4 hs = itemSched(hideItem);
+  return uTime >= 0.5 * (hs.x + hs.y) && uTime < min(hs.z, hs.w);
+}
 `;
 
 const THREAD_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 ${SCHED_GLSL}
-attribute vec4 iAB; attribute vec4 iDim; attribute vec3 iCol; attribute vec4 iMeta; attribute float iAux;
+attribute vec4 iAB; attribute vec4 iDim; attribute vec3 iCol; attribute vec4 iMeta; attribute float iAux; attribute float iHide;
 uniform vec2 uOrigin; uniform float uInflate; uniform float uRelief;
 varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vU; varying float vTh; varying vec3 vCol;
 varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder; varying vec3 vNc;
@@ -567,7 +597,7 @@ void main(){
   vec4 s = itemSched(iMeta.y);
   float ta = mix(s.x, s.y, iMeta.z);
   float tu = mix(s.w, s.z, iMeta.z);
-  if (uTime < ta || uTime >= tu) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  if (uTime < ta || uTime >= tu || coveredNow(iHide)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float pull = clamp((uTime - (tu - uPull)) / uPull, 0.0, 1.0);
   vec2 a = iAB.xy + uOrigin; vec2 b = iAB.zw + uOrigin;
   vec2 d = b - a; float len = max(length(d), 1e-5); vec2 dir = d / len; vec2 sd = vec2(-dir.y, dir.x);
@@ -684,7 +714,7 @@ const DECAL_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 ${SCHED_GLSL}
 ${HALL_GLSL}
-attribute vec4 iAB; attribute vec4 iDim; attribute vec4 iMeta;
+attribute vec4 iAB; attribute vec4 iDim; attribute vec4 iMeta; attribute float iHide;
 uniform vec2 uOrigin; uniform float uRelief; uniform float uBack;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
 varying float vFrac; varying float vSoft; varying float vState; varying float vInk; varying float vTrans;
@@ -701,7 +731,7 @@ void main(){
     vInk = clamp((uTime - ta) / max(step, 1e-4), 0.0, 1.0);
     if (uTime < ta) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
     vState = 1.0;
-  } else if (uTime < ta) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  } else if (uTime < ta || coveredNow(iHide)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vec2 a = iAB.xy + uOrigin; vec2 b = iAB.zw + uOrigin;
   vec2 d = b - a; float len = max(length(d), 1e-5); vec2 dir = d / len; vec2 sd = vec2(-dir.y, dir.x);
   float side = iDim.z;
@@ -816,6 +846,8 @@ interface ThreadInst {
   flags: number;
   /** metres along the whole thread where this piece starts (keeps the ply twist continuous) */
   uOff: number;
+  /** a later fill that lies over this stitch (its ordered index; −1 none): hidden while that fill is stitched */
+  hide: number;
 }
 interface DecalInst {
   a: P2;
@@ -828,6 +860,7 @@ interface DecalInst {
   item: number;
   order: number;
   step: number;
+  hide: number;
 }
 interface ItemRec {
   id: string;
@@ -879,9 +912,12 @@ export class StitchWork {
   private dirty = true;
   private seed: number;
   private covers: Cover[] = [];
-  private hidden(p: P2) {
-    for (const c of this.covers) if (inCover(p, c)) return true;
-    return false;
+  /** ordered index → the item index its compile started at */
+  private firstItem: number[] = [];
+  /** the first later fill covering p (its ordered index), or −1 */
+  private coverAt(p: P2) {
+    for (const c of this.covers) if (inCover(p, c)) return c.j;
+    return -1;
   }
   /** extra fibre fade (fast moves, far shots): 1 = the average tone only */
   lod = 0;
@@ -892,8 +928,9 @@ export class StitchWork {
     this.seed = o.seed ?? 1;
     const ordered = plan.items.map((it, i) => ({ it, i, seq: it.seq ?? i })).sort((p, q) => p.seq - q.seq || p.i - q.i);
     // every fill hides what was stitched before it where they overlap (no stacking: nothing is laid under it)
-    const fills: (Cover | null)[] = ordered.map(({ it }) => (it.kind === 'laid' || it.kind === 'satin') && it.poly.length > 2 ? { outer: it.poly, holes: it.holes ?? [], ...bboxOf(it.poly) } : null);
+    const fills: (Cover | null)[] = ordered.map(({ it }, j) => (it.kind === 'laid' || it.kind === 'satin') && it.poly.length > 2 ? { j, outer: it.poly, holes: it.holes ?? [], ...bboxOf(it.poly) } : null);
     ordered.forEach(({ it, seq }, i) => {
+      this.firstItem[i] = this.items.length;
       const bb = bboxOf(itemPts(it));
       this.covers = [];
       if (o.stack !== true)
@@ -987,7 +1024,10 @@ export class StitchWork {
     const iCol = new Float32Array(n * 3);
     const iMeta = new Float32Array(n * 4);
     const iAux = new Float32Array(n);
+    const iHide = new Float32Array(n);
+    const hideItem = (h: number) => (h >= 0 && this.firstItem[h] !== undefined ? this.firstItem[h] : -1);
     this.T.forEach((s, k) => {
+      iHide[k] = hideItem(s.hide);
       iAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
       iDim.set([s.w, s.lift, s.side, s.flags], k * 4);
       iCol.set([s.col.x, s.col.y, s.col.z], k * 3);
@@ -995,6 +1035,7 @@ export class StitchWork {
       iAux[k] = s.uOff;
     });
     tg.setAttribute('iAux', new THREE.InstancedBufferAttribute(iAux, 1));
+    tg.setAttribute('iHide', new THREE.InstancedBufferAttribute(iHide, 1));
     tg.setAttribute('iAB', new THREE.InstancedBufferAttribute(iAB, 4));
     tg.setAttribute('iDim', new THREE.InstancedBufferAttribute(iDim, 4));
     tg.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 3));
@@ -1005,7 +1046,9 @@ export class StitchWork {
     const dAB = new Float32Array(m * 4);
     const dDim = new Float32Array(m * 4);
     const dMeta = new Float32Array(m * 4);
+    const dHide = new Float32Array(m);
     this.D.forEach((s, k) => {
+      dHide[k] = hideItem(s.hide);
       dAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
       dDim.set([s.w, s.h, s.side, s.kind], k * 4);
       dMeta.set([s.seed, s.item, s.order, s.step], k * 4);
@@ -1013,6 +1056,7 @@ export class StitchWork {
     dg.setAttribute('iAB', new THREE.InstancedBufferAttribute(dAB, 4));
     dg.setAttribute('iDim', new THREE.InstancedBufferAttribute(dDim, 4));
     dg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(dMeta, 4));
+    dg.setAttribute('iHide', new THREE.InstancedBufferAttribute(dHide, 1));
     dg.instanceCount = m;
   }
 
@@ -1036,7 +1080,8 @@ export class StitchWork {
     this.items.push({ id, seq, n: 0, t0: -FAR, t1: -FAR, u0: FAR, u1: FAR, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
     return this.items.length - 1;
   }
-  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean; through?: boolean; dive?: number; uOff?: number } = {}) {
+  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean; through?: boolean; dive?: number; uOff?: number; hide?: number } = {}) {
+    const hide = opts.hide ?? -1;
     const r = this.items[item];
     const seed = hash1(this.T.length * 0.618 + this.seed * 13.1);
     // a long thread is laid in short straight pieces so it follows the cloth's sag and folds (a chord
@@ -1051,10 +1096,10 @@ export class StitchWork {
       // dive = which ends of the WHOLE thread go into the cloth (1 = a, 2 = b; default both)
       const dive = opts.dive ?? 3;
       const flags = (k === 0 && dive & 1 ? 1 : 0) + (k === nPiece - 1 && dive & 2 ? 2 : 0);
-      const t: ThreadInst = { a: pa, b: pb, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind, flags, uOff: (opts.uOff ?? 0) + L * f0 };
+      const t: ThreadInst = { a: pa, b: pb, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind, flags, uOff: (opts.uOff ?? 0) + L * f0, hide };
       this.T.push(t);
-      if (opts.shadow !== false) this.D.push({ a: pa, b: pb, w, h: lift + w * (kind === KIND.gilt ? 0.9 : 0.62), side: t.side, kind: 0, seed, item, order: r.n, step: flags });
-      if (opts.through) this.D.push({ a: pa, b: pb, w, h: 0, side: -1, kind: 2, seed, item, order: r.n, step: flags });
+      if (opts.shadow !== false) this.D.push({ a: pa, b: pb, w, h: lift + w * (kind === KIND.gilt ? 0.9 : 0.62), side: t.side, kind: 0, seed, item, order: r.n, step: flags, hide });
+      if (opts.through) this.D.push({ a: pa, b: pb, w, h: 0, side: -1, kind: 2, seed, item, order: r.n, step: flags, hide: -1 });
     }
     r.n++;
     r.x0 = Math.min(r.x0, a[0], b[0]);
@@ -1064,7 +1109,7 @@ export class StitchWork {
   }
   private inkSeg(item: number, a: P2, b: P2, w: number, opacity: number, caps = 3) {
     const r = this.items[item];
-    this.D.push({ a, b, w, h: opacity, side: 1, kind: 1, seed: caps, item, order: r.n, step: 0 });
+    this.D.push({ a, b, w, h: opacity, side: 1, kind: 1, seed: caps, item, order: r.n, step: 0, hide: -1 });
     r.n++;
     r.x0 = Math.min(r.x0, a[0], b[0]);
     r.y0 = Math.min(r.y0, a[1], b[1]);
@@ -1118,8 +1163,8 @@ export class StitchWork {
           const a: P2 = [A.p[0] - nA[0] * sl, A.p[1] - nA[1] * sl];
           const b: P2 = [B.p[0] + nB[0] * sl, B.p[1] + nB[1] * sl];
           const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
-          if (this.covers.length && this.hidden([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) continue;
-          this.thread(item, a, b, w, lift, col, KIND.wool);
+          const hide = this.covers.length ? this.coverAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : -1;
+          this.thread(item, a, b, w, lift, col, KIND.wool, { hide });
         }
         if (inkUnder) this.inkPath(item, it.path, STITCH.ink, inkUnder, it.closed);
         break;
@@ -1141,8 +1186,8 @@ export class StitchWork {
             const B = along(r, ((k + 1) / n) * r.total);
             const nA: P2 = [-A.d[1], A.d[0]];
             const nB: P2 = [-B.d[1], B.d[0]];
-            if (this.covers.length && this.hidden(A.p)) continue;
-            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt);
+            const hide = this.covers.length ? this.coverAt(A.p) : -1;
+            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt, { hide });
           }
         }
         const nt = Math.max(1, Math.round(r.total / STITCH.giltTack));
@@ -1180,11 +1225,11 @@ export class StitchWork {
         // later fills over this one, in the same rotated frame
         const cutPolys = this.covers.map((cv) => [cv.outer, ...cv.holes].map((p) => p.map((q) => rot(q, c, s))));
         const cutsAt = (y: number) => {
-          const iv: [number, number][] = [];
-          for (const cp of cutPolys) {
+          const iv: [number, number, number][] = [];
+          cutPolys.forEach((cp, ci) => {
             const X = scan(cp, y);
-            for (let k = 0; k + 1 < X.length; k += 2) iv.push([X[k] - w * 0.2, X[k + 1] + w * 0.2]);
-          }
+            for (let k = 0; k + 1 < X.length; k += 2) iv.push([X[k] - w * 0.2, X[k + 1] + w * 0.2, this.covers[ci].j]);
+          });
           return iv;
         };
         const gap = w * (it.kind === 'satin' ? 0.8 : STITCH.laidGap) * (metal ? 1.05 : 1);
@@ -1192,12 +1237,17 @@ export class StitchWork {
         // the laid threads, side by side across the shape
         for (let y = y0 + gap * 0.5; y < y1; y += gap) {
           const X = scan(polys, y);
-          let segs: [number, number][] = [];
+          const segs: [number, number][] = [];
           for (let k = 0; k + 1 < X.length; k += 2) segs.push([X[k] + w * 0.15, X[k + 1] - w * 0.15]);
-          if (cutPolys.length) segs = subtractIv(segs, cutsAt(y));
-          for (const [xa, xb] of segs) {
+          const pieces: [number, number, number][] = cutPolys.length ? splitIv(segs, cutsAt(y)) : segs.map(([a2, b2]) => [a2, b2, -1]);
+          for (let pi = 0; pi < pieces.length; pi++) {
+            const [xa, xb, hide] = pieces[pi];
             if (xb - xa < w * 0.5) continue;
-            this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid);
+            // a laid thread crossing under a later fill is one thread: it only dives at the shape's own edges
+            const prev = pieces[pi - 1];
+            const next = pieces[pi + 1];
+            const dive = (prev && Math.abs(prev[1] - xa) < 1e-9 ? 0 : 1) + (next && Math.abs(next[0] - xb) < 1e-9 ? 0 : 2);
+            this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid, { hide, dive });
           }
         }
         if (it.kind === 'laid') {
@@ -1211,23 +1261,23 @@ export class StitchWork {
             // a vertical scan in the rotated frame: swap axes
             const rotPolys = polys.map((p) => p.map((q) => [q[1], q[0]] as P2));
             const Y = scan(rotPolys, x);
-            let vsegs: [number, number][] = [];
-            for (let k = 0; k + 1 < Y.length; k += 2) vsegs.push([Y[k] + w * 0.4, Y[k + 1] - w * 0.4]);
-            for (const cp of cutPolys) {
+            const vbase: [number, number][] = [];
+            for (let k = 0; k + 1 < Y.length; k += 2) vbase.push([Y[k] + w * 0.4, Y[k + 1] - w * 0.4]);
+            const vcuts: [number, number, number][] = [];
+            cutPolys.forEach((cp, ci) => {
               const Z = scan(cp.map((p) => p.map((q) => [q[1], q[0]] as P2)), x);
-              const iv: [number, number][] = [];
-              for (let k = 0; k + 1 < Z.length; k += 2) iv.push([Z[k] - w * 0.3, Z[k + 1] + w * 0.3]);
-              vsegs = subtractIv(vsegs, iv);
-            }
+              for (let k = 0; k + 1 < Z.length; k += 2) vcuts.push([Z[k] - w * 0.3, Z[k + 1] + w * 0.3, this.covers[ci].j]);
+            });
+            const vsegs: [number, number, number][] = vcuts.length ? splitIv(vbase, vcuts) : vbase.map(([a2, b2]) => [a2, b2, -1]);
             for (let k = 0; k < vsegs.length; k++) {
-              const [ya, yb] = vsegs[k];
+              const [ya, yb, hide] = vsegs[k];
               if (yb - ya < w) continue;
-              this.thread(item, back([x, ya]), back([x, yb]), lw, liftC, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool);
+              this.thread(item, back([x, ya]), back([x, yb]), lw, liftC, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool, { hide });
               const nt = Math.max(1, Math.round((yb - ya) / STITCH.tack));
               for (let j = 0; j <= nt; j++) {
                 const yy = ya + ((yb - ya) * (j + 0.5 * (k % 2))) / (nt + 0.5);
                 if (yy > yb) continue;
-                this.thread(item, back([x - lw * 0.62, yy]), back([x + lw * 0.62, yy]), lw * 0.42, liftC + lw * 0.42, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool, { shadow: false });
+                this.thread(item, back([x - lw * 0.62, yy]), back([x + lw * 0.62, yy]), lw * 0.42, liftC + lw * 0.42, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool, { shadow: false, hide });
               }
             }
           }
@@ -1238,14 +1288,14 @@ export class StitchWork {
       case 'knot': {
         const sz = it.size ?? STITCH.wool * 1.5;
         for (const p of it.at) {
-          if (this.covers.length && this.hidden(p)) continue;
+          const hide = this.covers.length ? this.coverAt(p) : -1;
           // a French knot: the thread wrapped round the needle and sunk: three short loops in a rosette
           const r0 = hash1(p[0] * 913 + p[1] * 71) * Math.PI;
           for (let k = 0; k < 3; k++) {
             const a = r0 + (k * Math.PI) / 3;
             const dx = Math.cos(a) * sz * 0.5;
             const dy = Math.sin(a) * sz * 0.5;
-            this.thread(item, [p[0] - dx, p[1] - dy], [p[0] + dx, p[1] + dy], sz * 0.62, sz * (0.16 + 0.1 * k), col, KIND.wool, { shadow: k === 2 });
+            this.thread(item, [p[0] - dx, p[1] - dy], [p[0] + dx, p[1] + dy], sz * 0.62, sz * (0.16 + 0.1 * k), col, KIND.wool, { shadow: k === 2, hide });
           }
         }
         break;
@@ -1254,10 +1304,10 @@ export class StitchWork {
         const cs = it.cell ?? STITCH.cell;
         const w = cs * 0.36;
         for (const p of it.cells) {
-          if (this.covers.length && this.hidden(p)) continue;
+          const hide = this.covers.length ? this.coverAt(p) : -1;
           const h = cs * 0.42;
-          this.thread(item, [p[0] - h, p[1] - h], [p[0] + h, p[1] + h], w, 0, col, KIND.wool, { shadow: false });
-          this.thread(item, [p[0] - h, p[1] + h], [p[0] + h, p[1] - h], w, w * 0.32, col, KIND.wool);
+          this.thread(item, [p[0] - h, p[1] - h], [p[0] + h, p[1] + h], w, 0, col, KIND.wool, { shadow: false, hide });
+          this.thread(item, [p[0] - h, p[1] + h], [p[0] + h, p[1] - h], w, w * 0.32, col, KIND.wool, { hide });
         }
         break;
       }
