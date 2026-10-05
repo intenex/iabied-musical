@@ -39,8 +39,8 @@ const CUT_LEAD = 0.1;
 const ROUND_LAND = 0.05;
 /** S6: the pan from the signatures' web to the houses' gold, seconds relative to "alone!" (start, end) */
 const REVEAL_PAN: [number, number] = [-0.62, -0.05];
-/** the backlit amount before and at the reveal (the sun through the linen) */
-const BACKLIT = { before: 0.15, after: 1.0, rise: 0.55 };
+/** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
+const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 2.4, rise: 0.55 };
 /** lens */
 const FOV = 30;
 const APERTURE = 0.005;
@@ -202,6 +202,10 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t);
+    // THE DAWN's fourth step puts the sun on the screen's back; the reveal ramps how much comes through the linen
+    // and how strongly the one thread's shadow shows on the front
+    const k = smooth(seg(sub.t, T.youre, T.youre + BACKLIT.rise));
+    stage.backlit('p5', lerp(BACKLIT.before, BACKLIT.after, k), lerp(BACKLIT.threadBefore, BACKLIT.after, k));
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
   },

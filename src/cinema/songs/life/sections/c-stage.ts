@@ -90,8 +90,9 @@ export class CStage {
   /** a panel's stitch plan on its stretch, with its schedule ([prefix, t0, t1]) and its borders */
   addPanel(id: string, plan: StitchPlan, sched: Sched, o: { back?: boolean; inkUnder?: boolean; borders?: boolean; backThreads?: Stitch[] } = {}) {
     const w = this.hall.addWork(plan, id, { back: o.back ?? false, inkUnder: o.inkUnder ?? false });
+    // the back-only travelling threads first, so the schedule reaches them by their ids too
+    for (const it of o.backThreads ?? []) if ('path' in it) w.backThread(it.path, { color: it.color, width: (it as { width?: number }).width, id: it.id });
     for (const [p, t0, t1] of sched) w.schedule(p, t0, t1);
-    for (const it of o.backThreads ?? []) if ('path' in it) w.backThread(it.path, { color: it.color, width: (it as { width?: number }).width });
     this.works.set(id, w);
     this.stepped.push(w);
     if (o.borders !== false) this.addBorders(id);
@@ -107,6 +108,13 @@ export class CStage {
       // the border's x runs along the run; addWork places panel-local plans, so shift it back by the panel's start
       this.hall.addWork(plan as StitchPlan, id, { at: [-P0.x0, 0] });
     }
+  }
+
+  /** the sun through a panel's cloth (its run's linen) and its back threads' shadows through it (0..1, ramp it) */
+  backlit(id: string, k: number, threads = k) {
+    this.hall.linenOf(PANELS[id].run).backlit = k;
+    const w = this.works.get(id);
+    if (w) w.backlit = threads;
   }
 
   /** every sub-frame: the dawn, the motes, the stitching (stepped per output frame), the grade */

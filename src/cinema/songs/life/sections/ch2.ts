@@ -55,7 +55,7 @@ const HALL_WIDE = {
   pfov: 62,
 };
 /** the label shot's exposure (× the metered one) */
-const LABEL_EXPOSURE = 0.85;
+const LABEL_EXPOSURE = 0.5;
 /** the label under the panel (panel-local x of its centre): in the shade west of the sun patch (sunAt ≈ 0 at 177 s) */
 const LABEL_X = 1.6;
 

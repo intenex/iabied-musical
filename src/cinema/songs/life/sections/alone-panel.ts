@@ -251,7 +251,7 @@ export function panel5Back() {
     prev = run[run.length - 1];
   }
   const back: Stitch[] = [
-    { kind: 'stem', color: WL.madder, id: 'p5.back.houses', path: houses, width: 0.0022 },
+    { kind: 'stem', color: WL.madder, id: 'p5.back.houses', path: houses, width: 0.003 },
     ...runs.map((r, k): Stitch => ({ kind: 'stem', color: WL.madder, id: `p5.back.sig.${k}.run`, path: r, width: 0.0018 })),
   ];
   return { items: back } as StitchPlan;
