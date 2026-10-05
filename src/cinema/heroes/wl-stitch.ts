@@ -64,7 +64,14 @@ import { WL } from '../songs/life/palette.ts';
  *   w.update(t, sub?)                     EVERY sub-frame: t = sub.frameT for stepped time-lapse (stitches
  *                                         appear one frame at a time, as the real thing), or sub.t for smooth
  *   w.lod = 0..1                          extra fibre fade (fast moves, far): 1 = average tone only
- *   w.backThread(path: P2[], { color, width? })  an extra thread on the BACK only (C's "one thread")
+ *   w.backThread(path: P2[], { color, width?, id?, seq? }) → item   an extra thread on the BACK only (C's "one
+ *                                         thread"); seen on the back, and through the linen when backlit
+ *   w.fade = 0..1                         years of sun: dyes bleach toward WL.samplerFaded (browns least)
+ *   w.backlit = k                         how strongly back threads show through the linen (× the real light)
+ *   w.inkOpacity = k                      the designer's ink lines' strength (also WorkOpts.ink)
+ *   WorkOpts.stack: true                  lay later fills ON TOP of earlier ones (default: a later fill hides
+ *                                         what's under it, so stacked plans don't poke through: no stacking,
+ *                                         as the Bayeux)
  *
  *   // 4. LETTERING, FLIPBOOK, CELLS, the NEEDLE
  *   layoutText(text, box, { style, align, valign, maxCap, minCap, id }) → { items, cap, lines, overflow }
@@ -128,6 +135,8 @@ export const STITCH = {
   ink: 0.0007,
   /** how long a stitch takes to be drawn out when unpicked (s) */
   pull: 0.14,
+  /** a long thread is laid in straight pieces this long (m) so it follows the cloth */
+  piece: 0.006,
 };
 
 // ---------------------------------------------------------------- tiny utils
@@ -201,6 +210,62 @@ function scan(polys: P2[][], y: number): number[] {
   return xs.sort((p, q) => p - q);
 }
 const rot = (p: P2, c: number, s: number): P2 => [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
+function inPoly(p: P2, poly: P2[]) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1] || 1e-12) + a[0]) c = !c;
+  }
+  return c;
+}
+/** a later fill that hides what's under it (stitched over, so nothing is laid there: the Bayeux doesn't stack) */
+interface Cover {
+  outer: P2[];
+  holes: P2[][];
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const inCover = (p: P2, c: Cover) => p[0] >= c.x0 && p[0] <= c.x1 && p[1] >= c.y0 && p[1] <= c.y1 && inPoly(p, c.outer) && !c.holes.some((h) => inPoly(p, h));
+/** remove the parts of [a, b] intervals covered by `cut` intervals */
+function subtractIv(segs: [number, number][], cut: [number, number][]): [number, number][] {
+  let out = segs;
+  for (const [c0, c1] of cut) {
+    const next: [number, number][] = [];
+    for (const [a, b] of out) {
+      if (c1 <= a || c0 >= b) next.push([a, b]);
+      else {
+        if (c0 > a) next.push([a, c0]);
+        if (c1 < b) next.push([c1, b]);
+      }
+    }
+    out = next;
+  }
+  return out;
+}
+function bboxOf(pts: P2[]) {
+  let x0 = 1e9;
+  let y0 = 1e9;
+  let x1 = -1e9;
+  let y1 = -1e9;
+  for (const p of pts) {
+    x0 = Math.min(x0, p[0]);
+    y0 = Math.min(y0, p[1]);
+    x1 = Math.max(x1, p[0]);
+    y1 = Math.max(y1, p[1]);
+  }
+  return { x0, y0, x1, y1 };
+}
+function itemPts(it: Stitch): P2[] {
+  if ('path' in it) return it.path;
+  if ('poly' in it) return it.poly;
+  if ('at' in it) return it.at;
+  if ('cells' in it) return it.cells;
+  if ('box' in it) return [[it.box.x, it.box.y], [it.box.x + it.box.w, it.box.y + it.box.h]];
+  return [];
+}
 
 // ---------------------------------------------------------------- THE CLOTH SURFACE
 export interface ClothOpts {
@@ -327,7 +392,7 @@ void main(){
 const LINEN_FRAG = /* glsl */ `
 ${HALL_GLSL}
 uniform vec3 uLinen; uniform vec3 uLinenB; uniform vec3 uLining; uniform float uAge; uniform float uPitch; uniform float uLod;
-uniform vec4 uRect; uniform float uSeams[12]; uniform float uNSeams; uniform float uHem;
+uniform vec4 uRect; uniform float uSeams[12]; uniform float uNSeams; uniform float uHem; uniform float uBack;
 varying vec2 vQ; varying vec3 vW; varying vec3 vN; varying vec3 vX;
 float h11(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 // plain weave height field (g in thread units): warp runs along y, weft along x; each goes over, then under
@@ -391,7 +456,7 @@ void main(){
   float an = pow(max(0.0, 1.0 - abs(dot(mix(Y, X, 1.0 - warpTop), hv))), 18.0) * (1.0 - lod) * 0.25;
   c += uSunCol * sunMask(vW) * an * 0.12;
   float tr = mix(0.18, 0.62, gap) * mix(1.0, 0.32, lod) + 0.12 * lod;
-  c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr;
+  c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr * uBack;
   gl_FragColor = vec4(wlSafe(c), 1.0);
 }`;
 
@@ -439,6 +504,7 @@ export class Linen {
         uSeams: { value: seams },
         uNSeams: { value: Math.min(12, o.seams?.length ?? 0) },
         uHem: { value: o.hem === false ? 0 : 1 },
+        uBack: { value: 1 },
       },
       vertexShader: LINEN_VERT,
       fragmentShader: LINEN_FRAG,
@@ -450,6 +516,10 @@ export class Linen {
   }
   set lod(v: number) {
     this.mat.uniforms.uLod.value = v;
+  }
+  /** how much light comes through this linen from behind (1 = physical; ramp it for a reveal) */
+  set backlit(v: number) {
+    this.mat.uniforms.uBack.value = v;
   }
 }
 
@@ -489,10 +559,10 @@ vec4 itemSched(float idx){
 const THREAD_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 ${SCHED_GLSL}
-attribute vec4 iAB; attribute vec4 iDim; attribute vec3 iCol; attribute vec4 iMeta;
+attribute vec4 iAB; attribute vec4 iDim; attribute vec3 iCol; attribute vec4 iMeta; attribute float iAux;
 uniform vec2 uOrigin; uniform float uInflate; uniform float uRelief;
 varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vU; varying float vTh; varying vec3 vCol;
-varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder;
+varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder; varying vec3 vNc;
 void main(){
   vec4 s = itemSched(iMeta.y);
   float ta = mix(s.x, s.y, iMeta.z);
@@ -507,7 +577,8 @@ void main(){
   float rl = (kind > 2.5 ? 0.6 : 0.5) * wid;
   float rv = (kind > 1.5 && kind < 2.5 ? 0.45 : (kind > 2.5 ? 0.24 : 0.32)) * wid * uRelief;
   float ramp = min(len * (kind < 0.5 ? 0.3 : 0.45), max(wid * (kind < 0.5 ? 0.55 : 0.8), 0.0005));
-  float e = smoothstep(0.0, ramp, u * len) * smoothstep(0.0, ramp, (1.0 - u) * len);
+  bool rA = mod(iDim.w, 2.0) > 0.5; bool rB = iDim.w > 1.5;
+  float e = (rA ? smoothstep(0.0, ramp, u * len) : 1.0) * (rB ? smoothstep(0.0, ramp, (1.0 - u) * len) : 1.0);
   float c = (lift + rv) * e - rv * 0.95 * (1.0 - e);
   c += pull * (0.003 + len * 0.7) * sin(3.14159 * u) * (1.0 + 0.5 * sin(u * 19.0 + iMeta.x * 40.0));
   float infl = 1.0 + uInflate;
@@ -523,20 +594,22 @@ void main(){
   float h = c + rv2 * st;
   vec3 W = P + N * h;
   // the tube's normal (an ellipse: gradient of (x/rl)^2 + (y/rv)^2), tilted along the axis where it dives in
-  float de = (smoothstep(0.0, ramp, (u + 0.02) * len) * smoothstep(0.0, ramp, (0.98 - u) * len) - e) / (0.02 * len);
+  float e2 = (rA ? smoothstep(0.0, ramp, (u + 0.02) * len) : 1.0) * (rB ? smoothstep(0.0, ramp, (0.98 - u) * len) : 1.0);
+  float de = (e2 - e) / (0.02 * len);
   de = clamp(de, -4.0 / max(ramp, 1e-4), 4.0 / max(ramp, 1e-4));
   float slope = (lift + rv * 1.95) * de;
   vec3 n = normalize(Sw * side * ct / max(rl2, 1e-5) + N * st / max(rv2, 1e-5));
   n = normalize(n - Tw * slope * max(st, 0.0));
-  vW = W; vN = n; vT = Tw; vU = u * len; vTh = th; vCol = iCol; vMeta = iMeta; vE = e; vWid = wid; vUnder = st;
+  vNc = N;
+  vW = W; vN = n; vT = Tw; vU = iAux + u * len; vTh = th; vCol = iCol; vMeta = iMeta; vE = e; vWid = wid; vUnder = st;
   gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.0);
 }`;
 
 const THREAD_FRAG = /* glsl */ `
 ${HALL_GLSL}
-uniform float uLod; uniform float uFuzz; uniform float uShell;
+uniform float uLod; uniform float uFuzz; uniform float uShell; uniform float uFade; uniform vec3 uFadeCol;
 varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vU; varying float vTh; varying vec3 vCol;
-varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder;
+varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder; varying vec3 vNc;
 void main(){
   vec3 V = normalize(cameraPosition - vW);
   vec3 n = normalize(vN);
@@ -556,6 +629,14 @@ void main(){
   n = normalize(n + (T * 0.55 + B * 0.2) * slope * (gilt ? 0.8 : 0.6));
   // abrash: hand-dyed lots streak a little inside a fill; each thread its own tone
   vec3 base = vCol * (0.92 + 0.1 * vnoise(vec3(vW * 28.0 + vMeta.x * 3.0)) + 0.06 * (fract(vMeta.x * 91.7) - 0.5));
+  if (uFade > 0.0) {
+    // years of sun: dyes bleach toward a pale greyish tan; strong colours most, dark browns least
+    float mx = max(base.r, max(base.g, base.b)); float mn = min(base.r, min(base.g, base.b));
+    float sens = clamp((mx - mn) / max(mx, 1e-3) * 1.3, 0.18, 1.0);
+    float lum = dot(base, vec3(0.3, 0.55, 0.15));
+    vec3 tgt = uFadeCol * (0.55 + 0.45 * clamp(lum / max(dot(uFadeCol, vec3(0.3, 0.55, 0.15)), 1e-3), 0.0, 1.4));
+    base = mix(base, tgt, clamp(uFade, 0.0, 1.0) * sens);
+  }
   float detail = mix(0.58 + 0.42 * ply, 0.8, lod);
   detail *= mix(0.88 + 0.24 * fib, 1.0, lod);
   float ao = mix(0.5, 1.0, vE) * mix(0.72, 1.0, smoothstep(-0.6, 0.4, vUnder));
@@ -566,7 +647,10 @@ void main(){
     vec3 gold = base;
     vec3 spec = hallSpec(vW, n, V, mix(0.22, 0.4, lod));
     vec3 core = vec3(0.55, 0.38, 0.1) * hallIrr(vW, n);
-    col = mix(core * 0.4, gold * (spec * 1.5 + hallIrr(vW, n) * 0.18), mix(wrap, 0.82, lod)) * ao;
+    col = mix(core * 0.5, gold * (spec * 1.7 + hallIrr(vW, n) * 0.5), mix(wrap, 0.82, lod)) * ao;
+    // the metal mirrors the cloth it lies on: when the sun is behind the linen, the gold takes its glow
+    vec3 glow = hallTrans(vW, normalize(vNc)) * vec3(1.0, 0.86, 0.62) * 0.45;
+    col += gold * glow * (0.35 + 0.65 * max(0.0, -dot(n, normalize(vNc)) + 0.4)) * mix(wrap, 0.8, lod);
   } else {
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
     col = base * detail * ao * irr;
@@ -595,9 +679,9 @@ ${CLOTH_GLSL}
 ${SCHED_GLSL}
 ${HALL_GLSL}
 attribute vec4 iAB; attribute vec4 iDim; attribute vec4 iMeta;
-uniform vec2 uOrigin; uniform float uRelief;
+uniform vec2 uOrigin; uniform float uRelief; uniform float uBack;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
-varying float vFrac; varying float vSoft; varying float vState; varying float vInk;
+varying float vFrac; varying float vSoft; varying float vState; varying float vInk; varying float vTrans;
 void main(){
   vec4 s = itemSched(iMeta.y);
   float ta = mix(s.x, s.y, iMeta.z);
@@ -627,19 +711,25 @@ void main(){
   vec3 Ks = normalize(vec3(0.18, 0.55, 1.0));
   vOffK = -vec2(dot(Ks, X), dot(Ks, Y)) / max(dot(Ks, N), 0.3);
   vFrac = frac; vSoft = soft;
+  // a back thread shows through the linen as a shadow, as much as the light comes from behind
+  vec3 Nf = clothNormal(mid);
+  float tr = dot(hallTrans(Pm, Nf), vec3(0.3, 0.55, 0.15)) * uBack;
+  float rf = dot(hallIrr(Pm, Nf), vec3(0.3, 0.55, 0.15));
+  vTrans = tr / max(tr + rf * 1.6, 1e-4);
   // (an ink segment keeps its opacity in iDim.y: it casts nothing, so its quad only covers the line and its wick)
-  float h = (kind > 0.5 && kind < 1.5) ? 0.0 : iDim.y * uRelief;
+  float h = (kind > 0.5) ? 0.0 : iDim.y * uRelief;
   float ext = h * max(length(vOffS), length(vOffK)) + h * soft * 2.0 + iDim.x * 0.6 + 0.0006;
   vec2 q = mid + dir * (position.x * (len * 0.5 + ext)) + sd * (position.y * (iDim.x * 0.5 + ext));
   vQ = q; vAB = vec4(a, b); vDim = iDim; vMeta = iMeta;
-  vec3 W = clothWorld(q) + clothNormal(q) * side * 0.00006;
+  float sideOut = kind > 1.5 ? 1.0 : side;
+  vec3 W = clothWorld(q) + clothNormal(q) * sideOut * 0.00006;
   vW = W;
   gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.0);
 }`;
 const DECAL_FRAG = /* glsl */ `
-uniform vec3 uInkTint; uniform float uRelief; uniform float uInkLod;
+uniform vec3 uInkTint; uniform float uRelief; uniform float uInkLod; uniform float uInkOp;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
-varying float vFrac; varying float vSoft; varying float vState; varying float vInk;
+varying float vFrac; varying float vSoft; varying float vState; varying float vInk; varying float vTrans;
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn2(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
@@ -652,20 +742,39 @@ void main(){
     // iron-gall ink, feathered into the weave (it wicks along the threads)
     vec2 bb = a + (b - a) * vInk;
     float wick = (vn2(vQ * vec2(2000.0, 300.0)) - 0.5) * 0.00028 + (vn2(vQ * vec2(300.0, 2000.0)) - 0.5) * 0.00028;
-    float dd = capsule(vQ, a, bb, w * 0.5 + wick);
-    float cov = 1.0 - smoothstep(-0.00012, 0.00018, dd);
+    // the pen's pressure swells and thins the line
+    float swell = 0.8 + 0.4 * vn2(vQ * 260.0 + 7.0);
+    // one continuous line: a segment covers only its own span (round caps at the path's ends only), so the
+    // joints don't darken twice
+    vec2 pa = vQ - a; vec2 ba = bb - a;
+    float t = dot(pa, ba) / max(dot(ba, ba), 1e-12);
+    float caps = vMeta.x;
+    float inSpan = (t < 0.0 && mod(caps, 2.0) < 0.5) || (t >= 1.0 && caps < 1.5 && vInk >= 1.0) ? 0.0 : 1.0;
+    float dd = length(pa - ba * clamp(t, 0.0, 1.0)) - (w * 0.5 * swell + wick);
+    float cov = (1.0 - smoothstep(-0.00012, 0.00018, dd)) * inSpan;
     float wet = 0.85 + 0.15 * vn2(vQ * 800.0);
-    float op = vMeta.w > 0.0 ? 1.0 : 1.0;
-    vec3 m = mix(vec3(1.0), uInkTint, cov * wet * vDim.y);
+    vec3 m = mix(vec3(1.0), uInkTint, cov * wet * vDim.y * uInkOp);
     gl_FragColor = vec4((any(isnan(m)) ? vec3(1.0) : clamp(m, 0.0, 1.0)), 1.0);
+    return;
+  }
+  if (kind > 1.5) {
+    // a thread on the BACK seen through the linen when the light comes from behind (soft: the cloth scatters it)
+    float dt = capsule(vQ, a, b, w * 0.45);
+    float cov = 1.0 - smoothstep(-0.0004, 0.0009, dt);
+    float mmT = 1.0 - cov * clamp(vTrans, 0.0, 1.0) * 0.9;
+    gl_FragColor = vec4(vec3(isnan(mmT) ? 1.0 : clamp(mmT, 0.0, 1.0)), 1.0);
     return;
   }
   float h = vDim.y * uRelief;
   if (vState < 1.5) {
-    // the thread's shadow from the key (an arch: its ends on the cloth, its crest at height h)
-    vec2 m = (a + b) * 0.5 + vOffS * h;
+    // the thread's shadow from the key: its body swept along the light (shorter where it dives into its holes)
+    float fl = vMeta.w;
+    vec2 o = vOffS * h;
+    float ka = mod(fl, 2.0) > 0.5 ? 0.35 : 1.0;
+    float kb = fl > 1.5 ? 0.35 : 1.0;
     float blur = h * vSoft * 1.5 + 0.00012;
-    float ds = min(capsule(vQ, a, m, w * 0.42), capsule(vQ, m, b, w * 0.42));
+    float ds = min(capsule(vQ, a + o * ka * 0.5, b + o * kb * 0.5, w * 0.42), capsule(vQ, a + o * ka, b + o * kb, w * 0.4));
+    ds = min(ds, capsule(vQ, a, b, w * 0.42));
     float sun = 1.0 - smoothstep(-blur, blur, ds);
     // soft occlusion from the sky (contact shadow)
     vec2 mk = (a + b) * 0.5 + vOffK * h * 0.5;
@@ -675,7 +784,7 @@ void main(){
   }
   // the needle holes at both ends (the linen dimples; after unpicking, dark pinholes with the fibres pushed aside)
   float rH = w * (vState > 1.5 ? 0.24 : 0.3);
-  float ha = length(vQ - a) - rH; float hb = length(vQ - b) - rH;
+  float ha = mod(vMeta.w, 2.0) > 0.5 ? length(vQ - a) - rH : 1.0; float hb = vMeta.w > 1.5 ? length(vQ - b) - rH : 1.0;
   float hole = 1.0 - smoothstep(-0.00008, 0.00012, min(ha, hb));
   float ring = (1.0 - smoothstep(0.0, 0.00035, min(ha, hb))) - hole;
   if (vState > 1.5) dark = max(dark, hole * 0.72 - ring * 0.0) ;
@@ -697,6 +806,10 @@ interface ThreadInst {
   item: number;
   order: number;
   kind: number;
+  /** 1 = dives into the cloth at a, 2 = at b (a long thread is laid in pieces that only dive at its ends) */
+  flags: number;
+  /** metres along the whole thread where this piece starts (keeps the ply twist continuous) */
+  uOff: number;
 }
 interface DecalInst {
   a: P2;
@@ -735,10 +848,13 @@ export interface WorkOpts {
   seed?: number;
   fuzz?: number;
   relief?: number;
+  /** true = later fills are laid ON TOP of earlier ones (default: they hide what's under them, as the Bayeux) */
+  stack?: boolean;
+  /** a multiplier on the designer's ink lines (default 1) */
+  ink?: number;
 }
 
 const FAR = 1e7;
-let warnedBack = false;
 
 export class StitchWork {
   readonly group = new THREE.Group();
@@ -748,13 +864,19 @@ export class StitchWork {
   readonly items: ItemRec[] = [];
   private readonly T: ThreadInst[] = [];
   private readonly D: DecalInst[] = [];
-  private readonly schedTex: THREE.DataTexture;
-  private readonly sched: Float32Array;
+  private schedTex: THREE.DataTexture;
+  private sched: Float32Array;
+  private common!: Record<string, THREE.IUniform>;
   private readonly tMat: THREE.ShaderMaterial;
   private readonly fMat: THREE.ShaderMaterial;
   private readonly dMat: THREE.ShaderMaterial;
   private dirty = true;
   private seed: number;
+  private covers: Cover[] = [];
+  private hidden(p: P2) {
+    for (const c of this.covers) if (inCover(p, c)) return true;
+    return false;
+  }
   /** extra fibre fade (fast moves, far shots): 1 = the average tone only */
   lod = 0;
   constructor(
@@ -763,7 +885,19 @@ export class StitchWork {
   ) {
     this.seed = o.seed ?? 1;
     const ordered = plan.items.map((it, i) => ({ it, i, seq: it.seq ?? i })).sort((p, q) => p.seq - q.seq || p.i - q.i);
-    for (const { it, seq } of ordered) this.compile(it, seq);
+    // every fill hides what was stitched before it where they overlap (no stacking: nothing is laid under it)
+    const fills: (Cover | null)[] = ordered.map(({ it }) => (it.kind === 'laid' || it.kind === 'satin') && it.poly.length > 2 ? { outer: it.poly, holes: it.holes ?? [], ...bboxOf(it.poly) } : null);
+    ordered.forEach(({ it, seq }, i) => {
+      const bb = bboxOf(itemPts(it));
+      this.covers = [];
+      if (o.stack !== true)
+        for (let j = i + 1; j < ordered.length; j++) {
+          const c = fills[j];
+          if (c && c.x0 < bb.x1 && c.x1 > bb.x0 && c.y0 < bb.y1 && c.y1 > bb.y0) this.covers.push(c);
+        }
+      this.compile(it, seq);
+    });
+    this.covers = [];
     if (o.back) this.buildBack();
     // the schedule texture: one texel per item (t0, t1, u0, u1)
     const W = Math.min(1024, Math.max(1, this.items.length));
@@ -788,26 +922,15 @@ export class StitchWork {
       uRelief: { value: o.relief ?? 1 },
       uLod: { value: 0 },
     };
-    // threads
+    this.common = common;
+    // threads (instanced tubes) and decals (instanced quads on the linen): see upload()
     const tg = threadTemplate();
-    const n = this.T.length;
-    const iAB = new Float32Array(n * 4);
-    const iDim = new Float32Array(n * 4);
-    const iCol = new Float32Array(n * 3);
-    const iMeta = new Float32Array(n * 4);
-    this.T.forEach((s, k) => {
-      iAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
-      iDim.set([s.w, s.lift, s.side, 0], k * 4);
-      iCol.set([s.col.x, s.col.y, s.col.z], k * 3);
-      iMeta.set([s.seed, s.item, s.order, s.kind], k * 4);
-    });
-    tg.setAttribute('iAB', new THREE.InstancedBufferAttribute(iAB, 4));
-    tg.setAttribute('iDim', new THREE.InstancedBufferAttribute(iDim, 4));
-    tg.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 3));
-    tg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(iMeta, 4));
-    tg.instanceCount = n;
+    const dg = new THREE.InstancedBufferGeometry();
+    dg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
+    dg.setIndex([0, 1, 2, 2, 1, 3]);
+    const fade = { uFade: { value: 0 }, uFadeCol: { value: alb(WL.samplerFaded) } };
     this.tMat = new THREE.ShaderMaterial({
-      uniforms: { ...common, uInflate: { value: 0 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 0 } },
+      uniforms: { ...common, ...fade, uInflate: { value: 0 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 0 } },
       vertexShader: THREAD_VERT,
       fragmentShader: THREAD_FRAG,
       side: THREE.DoubleSide,
@@ -816,7 +939,7 @@ export class StitchWork {
     this.threads = new THREE.Mesh(tg, this.tMat);
     this.threads.frustumCulled = false;
     this.fMat = new THREE.ShaderMaterial({
-      uniforms: { ...common, uInflate: { value: 0.35 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 1 } },
+      uniforms: { ...common, ...fade, uInflate: { value: 0.35 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 1 } },
       vertexShader: THREAD_VERT,
       fragmentShader: THREAD_FRAG,
       transparent: true,
@@ -826,27 +949,10 @@ export class StitchWork {
     this.fuzz = new THREE.Mesh(tg, this.fMat);
     this.fuzz.frustumCulled = false;
     this.fuzz.renderOrder = 3;
-    // decals
-    const dg = new THREE.InstancedBufferGeometry();
-    dg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
-    dg.setIndex([0, 1, 2, 2, 1, 3]);
-    const m = this.D.length;
-    const dAB = new Float32Array(m * 4);
-    const dDim = new Float32Array(m * 4);
-    const dMeta = new Float32Array(m * 4);
-    this.D.forEach((s, k) => {
-      dAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
-      dDim.set([s.w, s.h, s.side, s.kind], k * 4);
-      dMeta.set([s.seed, s.item, s.order, s.step], k * 4);
-    });
-    dg.setAttribute('iAB', new THREE.InstancedBufferAttribute(dAB, 4));
-    dg.setAttribute('iDim', new THREE.InstancedBufferAttribute(dDim, 4));
-    dg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(dMeta, 4));
-    dg.instanceCount = m;
     const ink = alb(WL.ink);
     const lin = alb(WL.linen);
     this.dMat = new THREE.ShaderMaterial({
-      uniforms: { ...common, uInkTint: { value: new THREE.Vector3(ink.x / lin.x, ink.y / lin.y, ink.z / lin.z) }, uInkLod: { value: 0 } },
+      uniforms: { ...common, uInkTint: { value: new THREE.Vector3(ink.x / lin.x, ink.y / lin.y, ink.z / lin.z) }, uInkLod: { value: 0 }, uInkOp: { value: o.ink ?? 1 }, uBack: { value: 1 } },
       vertexShader: DECAL_VERT,
       fragmentShader: DECAL_FRAG,
       transparent: true,
@@ -863,6 +969,59 @@ export class StitchWork {
     this.decals.frustumCulled = false;
     this.decals.renderOrder = 1;
     this.group.add(this.decals, this.threads, this.fuzz);
+    this.upload();
+  }
+
+  /** (re)build the instance buffers from the compiled threads and decals */
+  private upload() {
+    const tg = this.threads.geometry as THREE.InstancedBufferGeometry;
+    const n = this.T.length;
+    const iAB = new Float32Array(n * 4);
+    const iDim = new Float32Array(n * 4);
+    const iCol = new Float32Array(n * 3);
+    const iMeta = new Float32Array(n * 4);
+    const iAux = new Float32Array(n);
+    this.T.forEach((s, k) => {
+      iAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
+      iDim.set([s.w, s.lift, s.side, s.flags], k * 4);
+      iCol.set([s.col.x, s.col.y, s.col.z], k * 3);
+      iMeta.set([s.seed, s.item, s.order, s.kind], k * 4);
+      iAux[k] = s.uOff;
+    });
+    tg.setAttribute('iAux', new THREE.InstancedBufferAttribute(iAux, 1));
+    tg.setAttribute('iAB', new THREE.InstancedBufferAttribute(iAB, 4));
+    tg.setAttribute('iDim', new THREE.InstancedBufferAttribute(iDim, 4));
+    tg.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 3));
+    tg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(iMeta, 4));
+    tg.instanceCount = n;
+    const dg = this.decals.geometry as THREE.InstancedBufferGeometry;
+    const m = this.D.length;
+    const dAB = new Float32Array(m * 4);
+    const dDim = new Float32Array(m * 4);
+    const dMeta = new Float32Array(m * 4);
+    this.D.forEach((s, k) => {
+      dAB.set([s.a[0], s.a[1], s.b[0], s.b[1]], k * 4);
+      dDim.set([s.w, s.h, s.side, s.kind], k * 4);
+      dMeta.set([s.seed, s.item, s.order, s.step], k * 4);
+    });
+    dg.setAttribute('iAB', new THREE.InstancedBufferAttribute(dAB, 4));
+    dg.setAttribute('iDim', new THREE.InstancedBufferAttribute(dDim, 4));
+    dg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(dMeta, 4));
+    dg.instanceCount = m;
+  }
+
+  /** 0..1 years of sun: the dyes bleach toward WL.samplerFaded (strong colours most, dark browns least) */
+  set fade(k: number) {
+    this.tMat.uniforms.uFade.value = k;
+    this.fMat.uniforms.uFade.value = k;
+  }
+  /** how strongly the back's threads show through the linen when the light comes from behind (1 = physical) */
+  set backlit(k: number) {
+    this.dMat.uniforms.uBack.value = k;
+  }
+  /** the designer's ink: a multiplier on every ink line's strength (notes a touch fainter than the drawing) */
+  set inkOpacity(k: number) {
+    this.dMat.uniforms.uInkOp.value = k;
   }
 
   // ------------------------------------------------ compile a plan item into instances
@@ -871,21 +1030,33 @@ export class StitchWork {
     this.items.push({ id, seq, n: 0, t0: -FAR, t1: -FAR, u0: FAR, u1: FAR, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
     return this.items.length - 1;
   }
-  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean } = {}) {
+  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean; through?: boolean } = {}) {
     const r = this.items[item];
     const seed = hash1(this.T.length * 0.618 + this.seed * 13.1);
-    const t: ThreadInst = { a, b, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind };
-    this.T.push(t);
-    if (opts.shadow !== false) this.D.push({ a, b, w, h: lift + w * (kind === KIND.gilt ? 0.9 : 0.62), side: t.side, kind: 0, seed, item, order: r.n, step: 0 });
+    // a long thread is laid in short straight pieces so it follows the cloth's sag and folds (a chord
+    // metres long would pass under the linen); only its two ends dive into the cloth
+    const L = len2(sub(b, a));
+    const nPiece = Math.max(1, Math.ceil(L / STITCH.piece));
+    for (let k = 0; k < nPiece; k++) {
+      const f0 = k / nPiece;
+      const f1 = (k + 1) / nPiece;
+      const pa: P2 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0];
+      const pb: P2 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1];
+      const flags = (k === 0 ? 1 : 0) + (k === nPiece - 1 ? 2 : 0);
+      const t: ThreadInst = { a: pa, b: pb, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind, flags, uOff: L * f0 };
+      this.T.push(t);
+      if (opts.shadow !== false) this.D.push({ a: pa, b: pb, w, h: lift + w * (kind === KIND.gilt ? 0.9 : 0.62), side: t.side, kind: 0, seed, item, order: r.n, step: flags });
+      if (opts.through) this.D.push({ a: pa, b: pb, w, h: 0, side: -1, kind: 2, seed, item, order: r.n, step: flags });
+    }
     r.n++;
     r.x0 = Math.min(r.x0, a[0], b[0]);
     r.y0 = Math.min(r.y0, a[1], b[1]);
     r.x1 = Math.max(r.x1, a[0], b[0]);
     r.y1 = Math.max(r.y1, a[1], b[1]);
   }
-  private inkSeg(item: number, a: P2, b: P2, w: number, opacity: number) {
+  private inkSeg(item: number, a: P2, b: P2, w: number, opacity: number, caps = 3) {
     const r = this.items[item];
-    this.D.push({ a, b, w, h: opacity, side: 1, kind: 1, seed: 0, item, order: r.n, step: 0 });
+    this.D.push({ a, b, w, h: opacity, side: 1, kind: 1, seed: caps, item, order: r.n, step: 0 });
     r.n++;
     r.x0 = Math.min(r.x0, a[0], b[0]);
     r.y0 = Math.min(r.y0, a[1], b[1]);
@@ -900,7 +1071,7 @@ export class StitchWork {
     for (let k = fromD; k < this.D.length; k++)
       if (this.D[k].item === item) {
         this.D[k].order /= n;
-        this.D[k].step = 1 / n;
+        if (this.D[k].kind === 1) this.D[k].step = 1 / n;
       }
   }
 
@@ -939,6 +1110,7 @@ export class StitchWork {
           const a: P2 = [A.p[0] - nA[0] * sl, A.p[1] - nA[1] * sl];
           const b: P2 = [B.p[0] + nB[0] * sl, B.p[1] + nB[1] * sl];
           const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
+          if (this.covers.length && this.hidden([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) continue;
           this.thread(item, a, b, w, lift, col, KIND.wool);
         }
         if (inkUnder) this.inkPath(item, it.path, STITCH.ink, inkUnder, it.closed);
@@ -957,6 +1129,7 @@ export class StitchWork {
             const nA: P2 = [-A.d[1], A.d[0]];
             const nB: P2 = [-B.d[1], B.d[0]];
             const o = w * 0.52 * side;
+            if (this.covers.length && this.hidden(A.p)) continue;
             this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt, { shadow: k % 1 === 0 });
           }
         }
@@ -985,14 +1158,25 @@ export class StitchWork {
         const x1 = Math.max(...xs);
         const back = (p: P2): P2 => rot(p, Math.cos(ang), Math.sin(ang));
         const metal = it.kind === 'laid' && it.metal;
+        // later fills over this one, in the same rotated frame
+        const cutPolys = this.covers.map((cv) => [cv.outer, ...cv.holes].map((p) => p.map((q) => rot(q, c, s))));
+        const cutsAt = (y: number) => {
+          const iv: [number, number][] = [];
+          for (const cp of cutPolys) {
+            const X = scan(cp, y);
+            for (let k = 0; k + 1 < X.length; k += 2) iv.push([X[k] - w * 0.2, X[k + 1] + w * 0.2]);
+          }
+          return iv;
+        };
         const gap = w * (it.kind === 'satin' ? 0.8 : STITCH.laidGap) * (metal ? 1.05 : 1);
         const tw = metal ? STITCH.gilt * 1.6 : w;
         // the laid threads, side by side across the shape
         for (let y = y0 + gap * 0.5; y < y1; y += gap) {
           const X = scan(polys, y);
-          for (let k = 0; k + 1 < X.length; k += 2) {
-            const xa = X[k] + w * 0.15;
-            const xb = X[k + 1] - w * 0.15;
+          let segs: [number, number][] = [];
+          for (let k = 0; k + 1 < X.length; k += 2) segs.push([X[k] + w * 0.15, X[k + 1] - w * 0.15]);
+          if (cutPolys.length) segs = subtractIv(segs, cutsAt(y));
+          for (const [xa, xb] of segs) {
             if (xb - xa < w * 0.5) continue;
             this.thread(item, back([xa, y]), back([xb, y]), tw, it.kind === 'satin' ? w * 0.18 : 0, col, metal ? KIND.gilt : it.kind === 'satin' ? KIND.wool : KIND.laid);
           }
@@ -1001,21 +1185,28 @@ export class StitchWork {
           // couching threads across them, each tacked down by tiny stitches
           const cc = alb(it.couch ?? it.color);
           const sp = it.spacing ?? STITCH.couch;
-          const lw = w * 0.9;
-          const liftC = w * 0.5;
+          const lw = w * 0.8;
+          const liftC = w * 0.42;
           const off = hash1(this.items.length * 3.7 + this.seed) * sp;
           for (let x = x0 + off; x < x1; x += sp) {
             // a vertical scan in the rotated frame: swap axes
             const rotPolys = polys.map((p) => p.map((q) => [q[1], q[0]] as P2));
             const Y = scan(rotPolys, x);
-            for (let k = 0; k + 1 < Y.length; k += 2) {
-              const ya = Y[k] + w * 0.4;
-              const yb = Y[k + 1] - w * 0.4;
+            let vsegs: [number, number][] = [];
+            for (let k = 0; k + 1 < Y.length; k += 2) vsegs.push([Y[k] + w * 0.4, Y[k + 1] - w * 0.4]);
+            for (const cp of cutPolys) {
+              const Z = scan(cp.map((p) => p.map((q) => [q[1], q[0]] as P2)), x);
+              const iv: [number, number][] = [];
+              for (let k = 0; k + 1 < Z.length; k += 2) iv.push([Z[k] - w * 0.3, Z[k + 1] + w * 0.3]);
+              vsegs = subtractIv(vsegs, iv);
+            }
+            for (let k = 0; k < vsegs.length; k++) {
+              const [ya, yb] = vsegs[k];
               if (yb - ya < w) continue;
               this.thread(item, back([x, ya]), back([x, yb]), lw, liftC, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool);
               const nt = Math.max(1, Math.round((yb - ya) / STITCH.tack));
               for (let j = 0; j <= nt; j++) {
-                const yy = ya + ((yb - ya) * (j + 0.5 * ((k / 2) % 2))) / (nt + 0.5);
+                const yy = ya + ((yb - ya) * (j + 0.5 * (k % 2))) / (nt + 0.5);
                 if (yy > yb) continue;
                 this.thread(item, back([x - lw * 0.62, yy]), back([x + lw * 0.62, yy]), lw * 0.42, liftC + lw * 0.42, metal ? alb('#C9A23A') : cc, metal ? KIND.silk : KIND.wool, { shadow: false });
               }
@@ -1028,6 +1219,7 @@ export class StitchWork {
       case 'knot': {
         const sz = it.size ?? STITCH.wool * 1.5;
         for (const p of it.at) {
+          if (this.covers.length && this.hidden(p)) continue;
           // a French knot: the thread wrapped round the needle and sunk: three short loops in a rosette
           const r0 = hash1(p[0] * 913 + p[1] * 71) * Math.PI;
           for (let k = 0; k < 3; k++) {
@@ -1043,6 +1235,7 @@ export class StitchWork {
         const cs = it.cell ?? STITCH.cell;
         const w = cs * 0.36;
         for (const p of it.cells) {
+          if (this.covers.length && this.hidden(p)) continue;
           const h = cs * 0.42;
           this.thread(item, [p[0] - h, p[1] - h], [p[0] + h, p[1] + h], w, 0, col, KIND.wool, { shadow: false });
           this.thread(item, [p[0] - h, p[1] + h], [p[0] + h, p[1] - h], w, w * 0.32, col, KIND.wool);
@@ -1058,7 +1251,11 @@ export class StitchWork {
   }
   private inkPath(item: number, path: P2[], w: number, opacity: number, closed?: boolean) {
     const r = resample(path, 0.003, closed);
-    for (let k = 0; k + 1 < r.pts.length; k++) this.inkSeg(item, r.pts[k], r.pts[k + 1], w, opacity);
+    const n = r.pts.length - 1;
+    for (let k = 0; k < n; k++) {
+      if (len2(sub(r.pts[k + 1], r.pts[k])) < 1e-6) continue;
+      this.inkSeg(item, r.pts[k], r.pts[k + 1], w, opacity, (k === 0 && !closed ? 1 : 0) + (k === n - 1 && !closed ? 2 : 0));
+    }
   }
   /** the back of the work: short returns behind stem stitch, knots at each item's start and end, travelling threads */
   private buildBack() {
@@ -1081,27 +1278,55 @@ export class StitchWork {
       // knots where the thread starts and ends
       const s = list[0].a;
       const e = list[list.length - 1].b;
-      for (const p of [s, e]) this.thread(item, [p[0] - w * 0.6, p[1]], [p[0] + w * 0.6, p[1] + w * 0.2], w * 1.3, w * 0.4, col, KIND.wool, { side: -1, shadow: false });
+      for (const p of [s, e]) this.thread(item, [p[0] - w * 0.6, p[1]], [p[0] + w * 0.6, p[1] + w * 0.2], w * 1.3, w * 0.4, col, KIND.wool, { side: -1, shadow: false, through: true });
       // returns: behind each stitch, the thread runs from its end hole to the next stitch's start hole
       for (let k = 0; k + 1 < list.length; k++) {
         const a = list[k].b;
         const b = list[k + 1].a;
         if (len2(sub(b, a)) < w * 0.3 || len2(sub(b, a)) > 0.02) continue;
-        this.thread(item, a, b, w, 0, col, KIND.wool, { side: -1, shadow: false });
+        this.thread(item, a, b, w, 0, col, KIND.wool, { side: -1, shadow: false, through: true });
       }
       // travelling: from the last item's end to this one's start, when the same wool carries on
-      if (prevEnd && prevEnd.col === col && len2(sub(s, prevEnd.p)) < 0.15) this.thread(item, prevEnd.p, s, w, 0, col, KIND.wool, { side: -1, shadow: false });
+      if (prevEnd && prevEnd.col === col && len2(sub(s, prevEnd.p)) < 0.15) this.thread(item, prevEnd.p, s, w, 0, col, KIND.wool, { side: -1, shadow: false, through: true });
       prevEnd = { p: e, col, item };
       // re-normalise the orders of the back threads into the item's span
       for (let k = n0; k < this.T.length; k++) if (this.T[k].item === item && this.T[k].side < 0) this.T[k].order = Math.min(1, (this.T[k].order - nBefore) / Math.max(1, this.T.length - n0) + 0.999);
     }
   }
 
-  /** an extra thread on the BACK only (e.g. the travelling "one thread" from house to house) */
-  backThread(_path: P2[], _o: { color: string; width?: number }) {
-    // grows in the next revision (needs a rebuild of the instance buffers); documented now so callers can plan
-    if (!warnedBack) console.warn('[wl-stitch] backThread: coming in the next revision');
-    warnedBack = true;
+  /**
+   * An extra thread on the BACK only (C's "one thread": a travelling thread from house to house). It shows on the
+   * back, and through the linen as a soft shadow when the light comes from behind. Schedule it by its id like
+   * any item (default: always there).
+   */
+  backThread(path: P2[], o: { color: string; width?: number; id?: string; seq?: number }) {
+    if (path.length < 2) return -1;
+    const fromT = this.T.length;
+    const fromD = this.D.length;
+    const item = this.newItem({ kind: 'stem', path, color: o.color, id: o.id ?? `back${this.items.length}` } as Stitch, o.seq ?? 1e6);
+    const col = alb(o.color);
+    const w = o.width ?? STITCH.wool * 0.9;
+    const r = resample(path, 0.01);
+    for (let k = 0; k + 1 < r.pts.length; k++) this.thread(item, r.pts[k], r.pts[k + 1], w, 0, col, KIND.wool, { side: -1, shadow: false, through: true });
+    this.seal(item, fromT, fromD);
+    this.ensureSched();
+    this.upload();
+    this.dirty = true;
+    return item;
+  }
+  /** grow the schedule texture when items were added after construction */
+  private ensureSched() {
+    const size = this.common.uItemsSize.value as THREE.Vector2;
+    if (this.items.length <= size.x * size.y) return;
+    const W = Math.min(1024, Math.max(1, this.items.length));
+    const H = Math.max(1, Math.ceil(this.items.length / W));
+    this.sched = new Float32Array(W * H * 4);
+    this.schedTex.dispose();
+    this.schedTex = new THREE.DataTexture(this.sched, W, H, THREE.RGBAFormat, THREE.FloatType);
+    this.schedTex.minFilter = this.schedTex.magFilter = THREE.NearestFilter;
+    this.schedTex.needsUpdate = true;
+    this.common.uItems.value = this.schedTex;
+    size.set(W, H);
   }
 
   // ------------------------------------------------ schedule
@@ -1196,7 +1421,7 @@ export class StitchWork {
       if (!idx.has(s.item) || s.side < 0) continue;
       const r = this.items[s.item];
       const ta = r.t0 + (r.t1 - r.t0) * s.order;
-      if (ta <= t && ta > bestT) {
+      if (ta <= t && ta >= bestT) {
         bestT = ta;
         best = s;
         active = t <= r.t1 + 0.05;

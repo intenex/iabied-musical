@@ -31,6 +31,7 @@ export * from './wl-light.ts';
  *   hall.hangLabel(lab, panelId, x)                  // a wl-label card on the wall under a panel at panel-x
  *                                                    // (centre y = LABEL.sill − lab.h/2; R2's on its post)
  *   hall.motes(box3?)                                // move the dust to where the shot is
+ *   hall.linenOf('R1'|'R2'|'R3') → Linen             // .backlit = k ramps the sun through that run's cloth
  *
  *   HANGING = { h: 0.50, border: 0.08, bottom: 1.30, top: 1.80, rail: 1.875, tape: 0.25 }
  *     panel-local y: lower border 0..0.08 · main register 0.08..0.42 · upper border 0.42..0.50
@@ -595,6 +596,11 @@ export class Hall {
     if (!this.moteMat) return;
     this.moteMat.uniforms.uBoxMin.value.copy(box.min);
     box.getSize(this.moteMat.uniforms.uBoxSize.value);
+  }
+
+  /** the linen of a run (e.g. to ramp R2's backlight for the reveal: hall.linenOf('R2').backlit = k) */
+  linenOf(run: keyof typeof RUNS) {
+    return this.linens[(['R1', 'R2', 'R3'] as const).indexOf(run)];
   }
 
   /** a panel's stitch plan on its run (panel-local coords) */

@@ -504,7 +504,7 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   let ex = d.exposure;
   if (o.meter) {
     const k = o.meter.k ?? 0.75;
-    const auto = (o.meter.key ?? 0.9) / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
+    const auto = (o.meter.key ?? 0.72) / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
     ex = Math.pow(d.exposure, 1 - k) * Math.pow(auto, k);
   }
   g.exposure = ex * (o.exposure ?? 1);
