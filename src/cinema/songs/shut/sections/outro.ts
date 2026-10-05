@@ -304,7 +304,10 @@ const section: CinemaSection = {
     for (const { p, n } of PEOPLE) {
       const d = hash(n.seat * 3.1 + n.row) * 0.25;
       const tk = smooth(seg(t, T.talk + d, T.talk + d + 0.6));
-      p.update(t, { seat: seatIndex(YOU.sec, n.row, n.seat), sit: 1, card: 0.05, talk: tk, turn: n.turn * tk, nod: 0.3 * talk, frameT: ft });
+      // your own row's neighbours sit beside your card: they turn and laugh with the row but never gesture (a talking
+      // hand would reach across your card); the rows in front do the talking with their hands
+      const beside = n.row === YOU.row;
+      p.update(t, { seat: seatIndex(YOU.sec, n.row, n.seat), sit: 1, card: 0.05, talk: beside ? 0 : tk, laugh: beside ? 0.5 * tk : 0, turn: n.turn * tk, nod: 0.3 * talk, frameT: ft });
       p.group.visible = id === 'card' || id === 'talk';
     }
 
