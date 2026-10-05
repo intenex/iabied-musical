@@ -47,6 +47,9 @@ const R_1945: Region = { panel: 'p1', x: 0.76, y: 0.255, w: 1.3, h: 0.36 };
 const R_1945b: Region = { panel: 'p1', x: 0.9, y: 0.255, w: 1.2, h: 0.34 };
 const R_ISLAND: Region = { panel: 'p1', x: 2.6, y: 0.27, w: 0.8, h: 0.3 };
 const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
+/** 9:16 trucks along the 1945 caption (S1) and along THESE MEN WONDER as it's stitched (S2): from, to (panel-local x) */
+const R_1945_P = [0.42, 1.18];
+const R_SHIP_P = [3.42, 4.1];
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge */
 const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
 /** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
@@ -129,10 +132,13 @@ const section: CinemaSection = {
     needle.group.visible = false;
     for (const n of workNeedles) n.group.visible = false;
     if (k === 0) {
-      shootRegion(cin, lerpRegion(R_1945, R_1945b, t, 44.6, T.hbomb), { ...SHOT, sideK: ANGLE.s1 });
+      // 9:16 can't hold the 1945 caption whole: it trucks along it instead
+      const a = cin.portrait ? { ...R_1945, x: R_1945_P[0] } : R_1945, b = cin.portrait ? { ...R_1945b, x: R_1945_P[1] } : R_1945b;
+      shootRegion(cin, lerpRegion(a, b, t, 44.6, T.hbomb), { ...SHOT, sideK: ANGLE.s1 });
     } else if (k === 1) {
       // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
-      shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), { ...SHOT, sideK: ANGLE.s2 });
+      const ship = cin.portrait ? lerpRegion({ ...R_SHIP, x: R_SHIP_P[0] }, { ...R_SHIP, x: R_SHIP_P[1] }, t, T.shore + 0.2, T.shore + WONDER_CAP_DUR + 0.6) : R_SHIP;
+      shootRegion(cin, lerpRegion(R_ISLAND, ship, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), { ...SHOT, sideK: ANGLE.s2 });
       workNeedle(0, w1, 'p1', 'p1.second', ft);
       workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
     } else if (k === 2) {

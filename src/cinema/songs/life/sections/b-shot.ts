@@ -35,9 +35,12 @@ export interface ShotOpts {
   rise?: number;
   aperture?: number;
   /** in 9:16 the region's width is scaled by this (a tall frame shows less cloth; 0.5 keeps the stitches near the
-   * landscape size while keeping half the scene) */
+   * landscape size while keeping half the scene; default PORTRAIT_W) */
   portraitW?: number;
 }
+
+/** in 9:16 a region keeps this share of its width (the cloth then fills more of the tall frame) */
+export const PORTRAIT_W = 0.38;
 
 const tmp = new THREE.Vector3();
 /** the camera pose that frames a region (see Region) */
@@ -45,7 +48,7 @@ export function regionPose(cin: Cinema, r: Region, o: ShotOpts = {}) {
   const fov = cin.portrait ? o.pfov ?? 46 : o.fov ?? 30;
   const t = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
   const fw = o.fillW ?? 0.92, fh = o.fillH ?? 0.72;
-  const rw = cin.portrait ? r.w * (o.portraitW ?? 0.5) : r.w;
+  const rw = cin.portrait ? r.w * (o.portraitW ?? PORTRAIT_W) : r.w;
   const d = Math.max(rw / (fw * 2 * t * cin.aspect), r.h / (fh * 2 * t));
   const Hvis = 2 * d * t;
   const top = o.top ?? 0.4;

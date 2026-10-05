@@ -99,6 +99,8 @@ export const P2X = {
   deadTag: { x: 5.5, y: 0.142, w: 0.66, h: 0.036 },
   /** the work: the table across the sea, its top height; the signing and the counting */
   table: { x0: 1.0, x1: 2.46, base: 0.1, h: 0.072 },
+  /** how far the table's cloth hangs (× its height): deep enough for HERE THEY TALK FOR FORTY YEARS on it */
+  tableDrop: 0.6,
   sign: { x0: 3.66, x1: 4.62 },
   count: { x0: 4.76, x1: 6.32 },
   /** the gold caption's band (over the fields, where the fallout's tag was) */
@@ -261,7 +263,7 @@ export function panel2Work(): StitchPlan {
   plans.push({ items: [text('work.cap.unwrite', SHARED.panels.war.unwritten, { x: C.cx - 0.62, y: C.y2, w: 1.24, h: C.y1 + C.h - C.y2 }, { maxCap: P2X.capCap })] });
   // the long table bridging the sea; negotiators of both coasts along it, meeting in the middle
   const T = P2X.table;
-  const tb = longTable({ len: T.x1 - T.x0, h: T.h, id: 'work.talk.table', cloth: WL.buff });
+  const tb = longTable({ len: T.x1 - T.x0, h: T.h, id: 'work.talk.table', cloth: WL.buff, drop: P2X.tableDrop });
   const nSide = 4;
   const seatY = T.base;
   const sp = (T.x1 - T.x0) / (2 * nSide + 1);
@@ -273,7 +275,7 @@ export function panel2Work(): StitchPlan {
   }
   plans.push(place(tb, { at: [T.x0, T.base] }));
   // HERE THEY TALK FOR FORTY YEARS, stitched along the tablecloth
-  plans.push({ items: [text('work.talk.cap', SHARED.panels.war.work[0], { x: T.x0 + 0.06, y: T.base + T.h * 0.66, w: T.x1 - T.x0 - 0.12, h: T.h * 0.3 }, { maxCap: 0.02 })] });
+  plans.push({ items: [text('work.talk.cap', SHARED.panels.war.work[0], { x: T.x0 + 0.06, y: T.base + T.h * (1 - P2X.tableDrop) + 0.004, w: T.x1 - T.x0 - 0.12, h: T.h * P2X.tableDrop - 0.008 }, { maxCap: 0.028 })] });
   // the hotline: one thread between the two capitals' towers, sagging a little
   const cap = capitals();
   const thread: P2[] = [];

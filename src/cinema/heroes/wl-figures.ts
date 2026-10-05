@@ -91,7 +91,8 @@ import { strokeText } from './sh-trails.ts';
  *       its cloud (column then cap, stitched bottom-up); anchors sun, foot
  *     bomb({ kind: 'thin' | 'fat', len, id })   a 1945 bomb falling nose down
  *     missileArc({ from, to, lift, u, len, id }) a missile at u along its arc with its trail behind it; anchors head
- *     longTable({ len, h, id, cloth?, figH? })  a long table with a scalloped cloth; anchors top, right, seat
+ *     longTable({ len, h, id, cloth?, figH?, drop? })  a long table with a scalloped cloth (drop: how far it hangs,
+ *       × h; 0.38); anchors top, right, seat
  *     teletype({ w, id })                       the hotline's machine, its paper curling; anchors paper, top
  *     treaty({ w, h, id })                      a sheet with written lines and a hanging seal
  *     poleBanner({ text, top, w?, h?, id, cloth?, style? })   a banner on a pole (crossbar, swallowtail cloth, words)
@@ -1871,17 +1872,18 @@ export function missileArc(o: { from: P2; to: P2; lift?: number; u?: number; len
  * scallops, trestle legs. Origin: left end on the ground. anchors: top (left end of the tabletop), seat (seat
  * height for figure({ pose: 'sit' }) of a given height: hip y = seat), right. ids .board .cloth .leg
  */
-export function longTable(o: { len?: number; h?: number; id?: string; cloth?: string; figH?: number } = {}): PropPlan {
+export function longTable(o: { len?: number; h?: number; id?: string; cloth?: string; figH?: number; drop?: number } = {}): PropPlan {
   const L = o.len ?? 0.6, h = o.h ?? 0.075;
   const id = o.id ?? 'table';
   const items: Stitch[] = [];
   for (const x of [L * 0.08, L * 0.5, L * 0.92]) items.push({ kind: 'stem', color: W.oak, id: `${id}.leg`, path: [[x - h * 0.2, 0], [x, h * 0.6], [x + h * 0.2, 0]] });
   const cloth: P2[] = [[0, h], [L, h]];
   const n = Math.max(3, Math.round(L / (h * 0.7)));
-  cloth.push([L, h * 0.62]);
+  const hem = h * (1 - (o.drop ?? 0.38));
+  cloth.push([L, hem]);
   for (let k = n; k > 0; k--) {
     const x0 = (L * k) / n, x1 = (L * (k - 1)) / n;
-    cloth.push(...arc([(x0 + x1) / 2, h * 0.62], (x0 - x1) / 2, h * 0.12, 0, -Math.PI, 5).slice(1));
+    cloth.push(...arc([(x0 + x1) / 2, hem], (x0 - x1) / 2, h * 0.12, 0, -Math.PI, 5).slice(1));
   }
   const cl = chaikin(cloth, 1);
   items.push(...shape(`${id}.cloth`, cl, o.cloth ?? W.linenDeep, W.walnut, 0));
