@@ -22,7 +22,8 @@ import { NeonSign, strike, sputter, warm, glyphLayout } from './ld-ladder-neon.t
  *   import { Ladder, LADDER, boom, ladderShot, type LadderState } from '../../../heroes/ld-ladder.ts';
  *
  *   const ladder = new Ladder({ env: cin.envMap, rungs?: 14, plates?: 7, cage?: true, lights?: true,
- *                               tags?: true, dollars?: true, x5?: true, seed?: 0, scale?: 1, world?: false });
+ *                               tags?: true, dollars?: true, x5?: true, seed?: 0, scale?: 1, world?: false,
+ *                               payouts?: string[] (PAYOUT numerals by rung; default SHARED.rungs; longer = more plates) });
  *   tower.ladderFrame.add(ladder.group)      // or position ladder.group yourself. LOCAL FRAME (A's ladderFrame):
  *                                            //   origin = the foot platform's centre, +Y up the ladder, the
  *                                            //   climbing face toward +Z (the camera and the plates are on +Z), m.
@@ -59,6 +60,9 @@ import { NeonSign, strike, sputter, warm, glyphLayout } from './ld-ladder-neon.t
  *     'dark'   = framings.dark: the climber on rung i alone in its own light, the dark rungs above into cloud,
  *              the PAYOUT plate's edge at the left (D's loop repeats it exactly, one rung higher)
  *   framings = { dark, climb, plates } (the same, as named functions)
+ *   darkShot(ladder, i, portrait, tIn, tOut, darks[], t, ft?) → { shot, cloudY (world), cloudLocal, notch }
+ *       THE "IN THE DARK" SHOT by construction: framings.dark pushed across [tIn, tOut], and the cloud's base
+ *       closing a notch on each time in `darks` (DARK_CLOUD above rung i). Hook 1: i = 5; D's loop: i = 6.
  *
  * Layout (ladder-local, ×scale): rung i at y = 2.0·i, tube at z = rungZ; rails at x = ±0.7; PAYOUT plate i
  * from x = −1.4 to about −6.8 (rung 1) … −8.5 (rung 7), centred 0.25 m above the rung, 1.6 m tall; TOP RUNG?
@@ -100,6 +104,8 @@ export interface LadderOpts {
   env?: THREE.Texture;
   rungs?: number;
   plates?: number;
+  /** the PAYOUT numerals by rung (index 0 = rung 1); default SHARED.rungs' payouts. Longer lists add plates */
+  payouts?: string[];
   cage?: boolean;
   lights?: boolean;
   tags?: boolean;
@@ -147,7 +153,7 @@ function steelMaterial(env?: THREE.Texture, color: THREE.ColorRepresentation = L
 
 const BULB_VERT = /* glsl */ `
   attribute float iPlate; attribute float iIdx;
-  uniform float uOn[8]; uniform float uT; uniform float uRate;
+  uniform float uOn[16]; uniform float uT; uniform float uRate;
   varying float vLevel; varying vec3 vN; varying vec3 vV;
   void main(){
     float on = uOn[int(iPlate)];
@@ -189,6 +195,7 @@ export class Ladder {
   readonly rungZ = LADDER.rungZ;
   readonly nRungs: number;
   readonly nPlates: number;
+  readonly payouts: string[];
   readonly neon: NeonSign;
   private rungIds: number[][] = [];
   private ids: PlateIds[] = [];
@@ -202,7 +209,8 @@ export class Ladder {
   private seed: number;
   constructor(readonly o: LadderOpts = {}) {
     this.nRungs = o.rungs ?? 14;
-    this.nPlates = Math.min(o.plates ?? SHARED.rungs.length, SHARED.rungs.length, this.nRungs);
+    this.payouts = o.payouts ?? SHARED.rungs.map((r) => r.payout);
+    this.nPlates = Math.min(o.plates ?? this.payouts.length, this.payouts.length, this.nRungs);
     this.seed = o.seed ?? 0;
     this.group.scale.setScalar(o.scale ?? 1);
     this.neon = new NeonSign({ haloRadius: 0.07, env: o.env });
@@ -302,7 +310,7 @@ export class Ladder {
     for (let i = 1; i <= this.nPlates; i++) {
       const y = this.rungY(i) + L.plateLift;
       const H = L.plateH;
-      const payout = SHARED.rungs[i - 1].payout;
+      const payout = this.payouts[i - 1];
       const unit = L.numeralCap / 6;
       const numW = glyphLayout(payout).width * unit;
       const W = numW + 0.55;
@@ -443,7 +451,7 @@ export class Ladder {
         vertexShader: BULB_VERT,
         fragmentShader: BULB_FRAG,
         uniforms: {
-          uOn: { value: new Array(8).fill(0) },
+          uOn: { value: new Array(16).fill(0) },
           uT: { value: 0 },
           uRate: { value: 7 },
           uHot: { value: new THREE.Color('#FFF3D0') },
@@ -501,7 +509,7 @@ export class Ladder {
         rungLv = lv;
       }
     }
-    const on = new Array(8).fill(0);
+    const on = new Array(16).fill(0);
     for (let i = 1; i <= this.nPlates; i++) {
       const ids = this.ids[i - 1];
       const tp = at(s.payout, i);
@@ -641,6 +649,24 @@ export const framings = {
       : shotLocal(l, [-3.3 + u * 0.2, y - 0.9, 4.4 - u * 0.35], [-0.6, y + 1.2, 0], 46);
   },
 };
+
+/** the cloud's notches in the "In the dark" frame: its base above rung i, before the first "dark" and after each */
+export const DARK_CLOUD = [3.2, 2.6, 2.15, 1.95, 1.8] as const;
+
+/**
+ * THE "IN THE DARK" SHOT, as a function of time (hook 1 at 44.66 on rung 5; D's loop "right back here" on
+ * rung 6 by construction): the camera (framings.dark with u = the push across [tIn, tOut]) and the cloud's base,
+ * which closes a notch on each time in `darks` (DARK_CLOUD). `cloudY` is WORLD y (pass it to A's night as the
+ * cloud base, minus the roof's world y if that isn't 0); `cloudLocal` is ladder-local y.
+ */
+export function darkShot(l: Ladder, i: number, portrait: boolean, tIn: number, tOut: number, darks: number[], t: number, ft = t) {
+  const u = Math.min(1, Math.max(0, (t - tIn) / Math.max(1e-6, tOut - tIn)));
+  const shot = framings.dark(l, i, portrait, u);
+  let k = 0;
+  for (const d of darks) if (ft >= d) k++;
+  const cloudLocal = l.rungY(i) + DARK_CLOUD[Math.min(k, DARK_CLOUD.length - 1)];
+  return { shot, cloudLocal, cloudY: l.local(0, cloudLocal, 0).y, notch: k };
+}
 
 export function ladderShot(l: Ladder, kind: keyof typeof framings, i: number, portrait: boolean, u = 0): Shot {
   return framings[kind](l, i, portrait, u);
