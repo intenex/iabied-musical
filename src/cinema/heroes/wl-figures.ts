@@ -70,7 +70,7 @@ import { strokeText } from './sh-trails.ts';
  *     fuselage({ len?: 0.26, id })              the cabin section that fell, torn at the back, threads trailing
  *     cloud({ w, h, seed?, id })                a laid-and-couched cloud band with scalloped stem edges
  *     waves({ w, h, rows?, id })                Bayeux sea: rows of curling stem lines in woad and pale woad
- *     destroyer({ len?: 0.5, id })              a striped hull, lifebuoys on the rail where the Normans hung
+ *     destroyer({ len?: 0.5, id, stays? })      a striped hull, lifebuoys on the rail where the Normans hung
  *       shields; anchors stern (the depth-charge rack), bow, bridge, deck
  *     depthCharge({ r?, burst?: 0..1, id })     a hooped drum; burst = ash knots and a ring of short rays
  *     torpedo({ len?: 0.12, id, warhead? })     body, fins; the nose `.warhead` its own id (stitch it on its word)
@@ -81,6 +81,19 @@ import { strokeText } from './sh-trails.ts';
  *     bust({ size, seed, role, facing, raise, id })   head and shoulders (a person in a window)
  *     horse({ len?: 0.24, phase, coat?, far?, id, outlineOnly?, ink? })   galloping east; anchors saddle, head, tail
  *     rider({ len, phase, role?, seed, coat, far, id, outlineOnly?, ink?, hold? })   a figure seated on a horse
+ *     tree({ h?: 0.3, seed, id })               the Bayeux scene divider: twisted stems, curling branches, lobed leaves
+ *     town({ w, h, seed, id, walls?, roofs?, land? })  towers, a hall with an arcade, a gate on a strip of land;
+ *       anchors tower (the tallest top: string a hotline from it), centre, ground, left, right
+ *     flames({ w, h, n, seed, id })             tongues of madder round weld
+ *     sun({ r, rays, wavy?, id, color?, core?, gilt? })   a laid disc with rays (gilt: couched gold)
+ *     island({ w, h, palms, id })               a low island with palms, nobody on it
+ *     secondSun({ r, rise, id })                the 1952 bomb as the Bayeux comet: a weld sun with an ash heart over
+ *       its cloud (column then cap, stitched bottom-up); anchors sun, foot
+ *     bomb({ kind: 'thin' | 'fat', len, id })   a 1945 bomb falling nose down
+ *     missileArc({ from, to, lift, u, len, id }) a missile at u along its arc with its trail behind it; anchors head
+ *     longTable({ len, h, id, cloth?, figH? })  a long table with a scalloped cloth; anchors top, right, seat
+ *     teletype({ w, id })                       the hotline's machine, its paper curling; anchors paper, top
+ *     treaty({ w, h, id })                      a sheet with written lines and a hanging seal
  *     poleBanner({ text, top, w?, h?, id, cloth?, style? })   a banner on a pole (crossbar, swallowtail cloth, words)
  *     procession({ n, spacing, phase, seed, id, height?, roles?, banners?, every? })   everyone walking east (EVERYONE:
  *       moms and dads, children, soldiers, police officers, elders with sticks); every `every`-th carries a banner
@@ -110,10 +123,10 @@ export interface StitchBase {
 }
 export type Stitch =
   | (StitchBase & { kind: 'stem' | 'split' | 'gilt' | 'running'; path: P2[]; closed?: boolean; width?: number })
-  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string })
+  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean })
   | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
   | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
-  | (StitchBase & { kind: 'ink'; path: P2[]; width?: number })
+  | (StitchBase & { kind: 'ink'; path: P2[]; width?: number; opacity?: number })
   | (StitchBase & {
       kind: 'text';
       text: string;
@@ -123,6 +136,8 @@ export type Stitch =
       valign?: 'top' | 'middle' | 'bottom';
       maxCap?: number;
       minCap?: number;
+      width?: number;
+      dots?: boolean;
     });
 export interface StitchPlan {
   items: Stitch[];
@@ -1288,7 +1303,7 @@ export interface PropPlan extends StitchPlan {
  * hung with lifebuoys where the Normans hung their shields), facing east. Origin: waterline, midships.
  * ids: .hull .band .deck .bridge .funnel .mast .gun .buoy .rack. anchors: stern (the depth-charge rack), bow, bridge.
  */
-export function destroyer(o: { len?: number; id?: string; hull?: string; bands?: string[]; line?: string } = {}): PropPlan {
+export function destroyer(o: { len?: number; id?: string; hull?: string; bands?: string[]; line?: string; stays?: boolean } = {}): PropPlan {
   const L = o.len ?? 0.5;
   const id = o.id ?? 'destroyer';
   const line = o.line ?? W.walnut;
@@ -1318,8 +1333,10 @@ export function destroyer(o: { len?: number; id?: string; hull?: string; bands?:
   // the mast and its yard
   items.push({ kind: 'stem', color: line, id: `${id}.mast`, path: [U(0.06, 0.135), U(0.055, 0.27)] });
   items.push({ kind: 'stem', color: line, id: `${id}.mast`, path: [U(0.01, 0.235), U(0.1, 0.235)] });
-  items.push({ kind: 'split', color: line, id: `${id}.mast`, path: [U(0.055, 0.27), U(0.36, 0.08)] });
-  items.push({ kind: 'split', color: line, id: `${id}.mast`, path: [U(0.055, 0.27), U(-0.3, 0.075)] });
+  if (o.stays !== false) {
+    items.push({ kind: 'split', color: line, id: `${id}.mast.stay`, path: [U(0.055, 0.27), U(0.36, 0.08)] });
+    items.push({ kind: 'split', color: line, id: `${id}.mast.stay`, path: [U(0.055, 0.27), U(-0.3, 0.075)] });
+  }
   // guns fore and aft
   for (const [x, f] of [[0.3, 1], [-0.32, -1]] as [number, number][]) {
     const t = chaikin([U(x - 0.04, 0.075), U(x - 0.035, 0.1), U(x + 0.03, 0.1), U(x + 0.04, 0.075)], 1);
@@ -1588,6 +1605,315 @@ export function rider(o: { len?: number; phase?: number; id?: string; role?: key
   return { items: [...farLeg, ...h.items, ...rest], anchors: { ...h.anchors, head: add(f.anchors.head, at), hand: add(f.anchors.hand, at) } };
 }
 
+
+// ---------------------------------------------------------------- props: the world of the chronicle (anyone's panels)
+/**
+ * A Bayeux tree, the tapestry's own scene divider: two stems twisting round each other, branches curling out
+ * into lobed leaves. Origin: its foot. ids .trunk .branch .leaf
+ */
+export function tree(o: { h?: number; seed?: number; id?: string; leaf?: string; leaf2?: string; trunk?: string; line?: string } = {}): StitchPlan {
+  const h = o.h ?? 0.3;
+  const id = o.id ?? 'tree';
+  const r = rng((o.seed ?? 0) + 211);
+  const line = o.line ?? W.walnut;
+  const items: Stitch[] = [];
+  const trunkH = h * 0.55;
+  // two strands twisting
+  for (const s of [1, -1]) {
+    const pts: P2[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const y = (trunkH * i) / 16;
+      pts.push([Math.sin((i / 16) * Math.PI * 3) * h * 0.028 * s, y]);
+    }
+    items.push({ kind: 'stem', color: o.trunk ?? W.oak, id: `${id}.trunk`, path: pts });
+  }
+  items.push({ kind: 'stem', color: line, id: `${id}.trunk`, path: [[-h * 0.06, 0], [-h * 0.02, h * 0.01], [h * 0.02, h * 0.01], [h * 0.06, 0]] });
+  // branches: up-left, up-right, up; each curls and ends in a lobed leaf
+  const tips: [P2, number][] = [];
+  const nb = 3 + Math.floor(r() * 2);
+  for (let b = 0; b < nb; b++) {
+    const side = b % 2 ? 1 : -1;
+    const a0 = Math.PI / 2 + side * (0.4 + 0.5 * (b / nb)) + (r() - 0.5) * 0.2;
+    const base: P2 = [0, trunkH * (0.75 + 0.25 * (b / nb))];
+    const pts: P2[] = [base];
+    let p = base, a = a0;
+    const L = h * (0.28 + r() * 0.12);
+    for (let i = 1; i <= 10; i++) {
+      a -= side * 0.13;
+      p = add(p, [Math.cos(a) * (L / 10), Math.sin(a) * (L / 10)]);
+      pts.push(p);
+    }
+    items.push({ kind: 'stem', color: o.trunk ?? W.oak, id: `${id}.branch`, path: pts });
+    tips.push([p, a]);
+  }
+  tips.push([[0, h * 0.93], Math.PI / 2]);
+  tips.forEach(([p, a], k) => {
+    const s = h * (0.11 + r() * 0.04);
+    const d: P2 = [Math.cos(a), Math.sin(a)], n = perp(d);
+    const at = (u: number, v: number) => add(p, add(mul(d, u * s), mul(n, v * s)));
+    const leaf = chaikin([at(-0.3, 0), at(0.1, 0.55), at(0.55, 0.62), at(0.75, 0.3), at(1.1, 0.0), at(0.75, -0.3), at(0.55, -0.62), at(0.1, -0.55)], 2);
+    items.push({ kind: 'laid', color: k % 2 ? o.leaf2 ?? W.weld : o.leaf ?? W.sage, id: `${id}.leaf.fill`, poly: leaf, angle: a });
+    items.push({ kind: 'stem', color: line, id: `${id}.leaf.line`, path: leaf, closed: true });
+    items.push({ kind: 'split', color: line, id: `${id}.leaf.vein`, path: [at(-0.1, 0), at(0.85, 0)] });
+  });
+  return { items };
+}
+
+export interface TownOpts {
+  w?: number;
+  h?: number;
+  seed?: number;
+  id?: string;
+  /** wall wools, roof wools */
+  walls?: string[];
+  roofs?: string[];
+  /** a strip of land under the town (to the shore): its height and wool */
+  land?: number;
+  landColor?: string;
+}
+/**
+ * A town in the Bayeux idiom: towers with pointed roofs, a hall with an arcade, a gate, on a strip of land.
+ * Origin: bottom-left of the land. anchors: tower (the tallest tower's top), centre, ground (the street line
+ * at its middle), left, right (its ends on the ground). ids .land .bldg.k.(wall|roof|arch|win)
+ */
+export function town(o: TownOpts = {}): PropPlan {
+  const w = o.w ?? 0.6, h = o.h ?? 0.2;
+  const id = o.id ?? 'town';
+  const r = rng((o.seed ?? 0) + 401);
+  const walls = o.walls ?? [W.buff, W.linenDeep, W.weld];
+  const roofs = o.roofs ?? [W.madder, W.woad, W.sage];
+  const land = o.land ?? 0.02;
+  const items: Stitch[] = [];
+  if (land > 0) items.push(...shape(`${id}.land`, chaikin([[0, 0], [w, 0], [w, land * 0.8], [w * 0.7, land], [w * 0.3, land * 1.05], [0, land * 0.9]], 1), o.landColor ?? W.sage, W.walnut, 0));
+  const kinds = ['tower', 'hall', 'tower', 'gate', 'hall', 'tower'];
+  let x = w * 0.02;
+  let k = 0;
+  let tallest: P2 = [w / 2, land + h];
+  while (x < w * 0.96) {
+    const kind = kinds[(k + Math.floor(r() * 2)) % kinds.length];
+    const bw = kind === 'tower' ? w * (0.1 + r() * 0.05) : kind === 'gate' ? w * 0.12 : w * (0.2 + r() * 0.08);
+    if (x + bw > w * 0.98) break;
+    const bh = kind === 'tower' ? h * (0.62 + r() * 0.2) : kind === 'gate' ? h * 0.45 : h * (0.35 + r() * 0.12);
+    const wall = walls[Math.floor(r() * walls.length)], roof = roofs[Math.floor(r() * roofs.length)];
+    const b = `${id}.bldg.${k}`;
+    const y0 = land * 0.9;
+    items.push(...shape(`${b}.wall`, rectP(x, y0, x + bw, y0 + bh), wall, W.walnut, Math.PI / 2));
+    if (kind === 'tower') {
+      const top: P2 = [x + bw / 2, y0 + bh + bw * 0.9];
+      items.push(...shape(`${b}.roof`, [[x - bw * 0.08, y0 + bh], [x + bw * 1.08, y0 + bh], top], roof, W.walnut, Math.PI / 2 + 0.3));
+      items.push({ kind: 'stem', color: W.walnut, id: `${b}.roof.finial`, path: [top, add(top, [0, bw * 0.25])] });
+      items.push({ kind: 'knot', color: W.weld, id: `${b}.roof.finial`, at: [add(top, [0, bw * 0.3])], size: 0.004 });
+      if (top[1] > tallest[1] - 1e-6 || k === 0) tallest = add(top, [0, bw * 0.3]);
+      const wy = y0 + bh * 0.62;
+      items.push(...shape(`${b}.win`, [...arc([x + bw / 2, wy], bw * 0.16, bw * 0.16, 0, Math.PI, 5), [x + bw * 0.34, wy - bw * 0.3], [x + bw * 0.66, wy - bw * 0.3]], W.woad, W.walnut, 0, 'satin'));
+    } else if (kind === 'hall') {
+      items.push(...shape(`${b}.roof`, [[x - bw * 0.04, y0 + bh], [x + bw * 1.04, y0 + bh], [x + bw * 0.88, y0 + bh + bh * 0.5], [x + bw * 0.12, y0 + bh + bh * 0.5]], roof, W.walnut, 0));
+      const na = Math.max(2, Math.round(bw / (h * 0.16)));
+      for (let a = 0; a < na; a++) {
+        const ax = x + (bw * (a + 0.5)) / na, aw = (bw / na) * 0.32;
+        items.push({ kind: 'stem', color: W.walnut, id: `${b}.arch`, path: [[ax - aw, y0], [ax - aw, y0 + bh * 0.45], ...arc([ax, y0 + bh * 0.45], aw, aw, Math.PI, 0, 6).slice(1), [ax + aw, y0]] });
+      }
+    } else {
+      items.push({ kind: 'laid', color: W.walnut, id: `${b}.arch.fill`, poly: [[x + bw * 0.28, y0], [x + bw * 0.72, y0], [x + bw * 0.72, y0 + bh * 0.5], ...arc([x + bw / 2, y0 + bh * 0.5], bw * 0.22, bw * 0.22, 0, Math.PI, 6).slice(1)], angle: Math.PI / 2 });
+      // crenellations
+      const cr: P2[] = [[x, y0 + bh]];
+      for (let c = 0; c < 5; c++) {
+        const cx0 = x + (bw * c) / 5, cx1 = x + (bw * (c + 1)) / 5;
+        cr.push([cx0, y0 + bh + (c % 2 ? 0 : bw * 0.12)], [cx1, y0 + bh + (c % 2 ? 0 : bw * 0.12)]);
+      }
+      items.push({ kind: 'stem', color: W.walnut, id: `${b}.crenel`, path: cr });
+    }
+    x += bw + w * 0.01;
+    k++;
+  }
+  return { items, anchors: { tower: tallest, centre: [w / 2, land + h * 0.5], ground: [w / 2, land * 0.9], left: [0, land * 0.9], right: [w, land * 0.9] } };
+}
+
+/** tongues of flame (madder round weld), rising from a line; origin bottom-left. ids .flame.k */
+export function flames(o: { w?: number; h?: number; n?: number; seed?: number; id?: string } = {}): StitchPlan {
+  const w = o.w ?? 0.2, h = o.h ?? 0.12;
+  const n = o.n ?? 5;
+  const id = o.id ?? 'flames';
+  const r = rng((o.seed ?? 0) + 501);
+  const items: Stitch[] = [];
+  for (let k = 0; k < n; k++) {
+    const cx = (w * (k + 0.5)) / n + (r() - 0.5) * (w / n) * 0.4;
+    const fh = h * (0.55 + r() * 0.45), fw = (w / n) * (0.9 + r() * 0.4);
+    const lean = (r() - 0.5) * 0.4;
+    const tongue = (s: number): P2[] =>
+      chaikin([[cx - fw * 0.5 * s, 0], [cx - fw * 0.55 * s, fh * 0.35 * s], [cx - fw * 0.2 * s + lean * fh * 0.3, fh * 0.6 * s], [cx + lean * fh * 0.6 - fw * 0.15 * s, fh * 0.82 * s], [cx + lean * fh, fh * s], [cx + fw * 0.25 * s + lean * fh * 0.3, fh * 0.55 * s], [cx + fw * 0.5 * s, fh * 0.3 * s], [cx + fw * 0.45 * s, 0]], 2);
+    items.push({ kind: 'laid', color: W.madder, id: `${id}.flame.${k}.fill`, poly: tongue(1), angle: Math.PI / 2 + lean, couch: W.madderDeep });
+    items.push({ kind: 'laid', color: W.weld, id: `${id}.flame.${k}.core`, poly: tongue(0.55), angle: Math.PI / 2 + lean });
+    items.push({ kind: 'stem', color: W.madderDeep, id: `${id}.flame.${k}.line`, path: tongue(1), closed: true });
+  }
+  return { items };
+}
+
+/**
+ * A stitched sun: a laid disc, a ring or two, rays (straight, or wavy like the Bayeux's comet). `gilt` couches it
+ * in gold (hope that people made: the last panel's sun). Origin: its centre. ids .disc .ring .ray
+ */
+export function sun(o: { r?: number; rays?: number; wavy?: boolean; id?: string; color?: string; core?: string; line?: string; gilt?: boolean } = {}): StitchPlan {
+  const R = o.r ?? 0.04;
+  const id = o.id ?? 'sun';
+  const col = o.color ?? W.weld, line = o.line ?? W.madderDeep;
+  const items: Stitch[] = [];
+  const disc = ellipse([0, 0], R, R, 28);
+  items.push({ kind: 'laid', color: col, id: `${id}.disc.fill`, poly: disc, angle: 0.3, couch: o.core ?? col, ...(o.gilt ? { metal: true } : {}) } as Stitch);
+  if (o.core) items.push({ kind: 'laid', color: o.core, id: `${id}.disc.core`, poly: ellipse([0, 0], R * 0.55, R * 0.55, 20), angle: 1.2 });
+  items.push({ kind: o.gilt ? 'gilt' : 'stem', color: o.gilt ? W.gold : line, id: `${id}.ring`, path: disc, closed: true });
+  const n = o.rays ?? 12;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + 0.13;
+    const pts: P2[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const d = R * (1.18 + (i / 8) * (k % 2 ? 0.55 : 0.85));
+      const off = o.wavy ? Math.sin((i / 8) * Math.PI * 2) * R * 0.08 : 0;
+      pts.push([Math.cos(a) * d - Math.sin(a) * off, Math.sin(a) * d + Math.cos(a) * off]);
+    }
+    items.push({ kind: o.gilt ? 'gilt' : 'stem', color: o.gilt ? W.gold : col === W.weld ? W.weld : line, id: `${id}.ray`, path: pts });
+  }
+  return { items };
+}
+
+/** an island on the sea's edge: a low hump of land, a beach, a few palms (no people). Origin: its middle at the waterline. */
+export function island(o: { w?: number; h?: number; palms?: number; seed?: number; id?: string } = {}): StitchPlan {
+  const w = o.w ?? 0.3, h = o.h ?? 0.035;
+  const id = o.id ?? 'island';
+  const r = rng((o.seed ?? 0) + 601);
+  const items: Stitch[] = [];
+  const hump = chaikin([[-w / 2, 0], [-w * 0.32, h * 0.7], [-w * 0.05, h], [w * 0.25, h * 0.85], [w / 2, 0]], 2);
+  items.push(...shape(`${id}.land`, hump, W.sage, W.walnut, 0));
+  items.push({ kind: 'stem', color: W.buff, id: `${id}.beach`, path: [[-w / 2 + 0.004, 0.004], [w / 2 - 0.004, 0.004]] });
+  const n = o.palms ?? 3;
+  for (let k = 0; k < n; k++) {
+    const x = -w * 0.3 + (w * 0.6 * (k + 0.5)) / n + (r() - 0.5) * w * 0.08;
+    const base: P2 = [x, h * 0.8];
+    const lean = (r() - 0.5) * 0.5;
+    const top: P2 = add(base, [lean * h * 1.2, h * 2.2]);
+    items.push({ kind: 'stem', color: W.oak, id: `${id}.palm.${k}`, path: chaikin([base, add(mix(base, top, 0.5), [lean * h * 0.3, 0]), top], 2, false) });
+    for (let f = 0; f < 5; f++) {
+      const a = Math.PI * (0.1 + 0.8 * (f / 4));
+      const tip = add(top, [Math.cos(a) * h * 1.1, Math.sin(a) * h * 0.5 - h * 0.4]);
+      items.push({ kind: 'stem', color: W.sage, id: `${id}.palm.${k}.frond`, path: chaikin([top, add(mix(top, tip, 0.5), [0, h * 0.25]), tip], 2, false) });
+    }
+  }
+  return { items };
+}
+
+/**
+ * The second sun (the 1952 H-bomb) in the idiom of the Bayeux comet: a great disc of weld wool with an ash heart,
+ * wavy rays, and under it its cloud rising from the sea, a column and a cap laid in ash. Distant and sober.
+ * Origin: the column's foot on the waterline. ids .cloud.(column|cap|rim) .sun.*  anchors: sun (the disc's centre)
+ */
+export function secondSun(o: { r?: number; rise?: number; id?: string } = {}): PropPlan {
+  const R = o.r ?? 0.06;
+  const rise = o.rise ?? 0.17;
+  const id = o.id ?? 'second';
+  const items: Stitch[] = [];
+  // the column (stitched from the sea upward: seq follows array order, bottom first)
+  const col = chaikin([[-R * 0.32, 0], [R * 0.32, 0], [R * 0.22, rise * 0.45], [R * 0.36, rise * 0.62], [-R * 0.36, rise * 0.62], [-R * 0.22, rise * 0.45]], 1);
+  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.column.fill`, poly: col, angle: Math.PI / 2, couch: W.walnut });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.column.line`, path: col, closed: true });
+  // the cap: a broad scalloped cloud
+  const capPts: P2[] = [[R * 1.4, rise * 0.62]];
+  for (let k = 0; k < 6; k++) {
+    const x0 = R * 1.4 - (R * 2.8 * k) / 6, x1 = R * 1.4 - (R * 2.8 * (k + 1)) / 6;
+    capPts.push(...arc([(x0 + x1) / 2, rise * 0.78], (x0 - x1) / 2, rise * (0.1 + 0.06 * Math.sin(((k + 0.5) / 6) * Math.PI)), 0, Math.PI, 6).slice(1));
+  }
+  capPts.push([-R * 1.4, rise * 0.62]);
+  const cap = chaikin(capPts, 1);
+  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.cap.fill`, poly: cap, angle: 0, couch: W.walnut });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.cap.line`, path: cap, closed: true });
+  // the second sun over its cloud: bigger than the real one, weld with an ash heart, the comet's wavy rays
+  const c: P2 = [0, rise + R * 0.95];
+  items.push(...place(sun({ r: R, rays: 14, wavy: true, id: `${id}.sun`, color: W.weld, core: W.ash, line: W.walnut }), { at: c }).items);
+  return { items, anchors: { sun: c, foot: [0, 0] } };
+}
+
+/** a 1945 bomb, falling (nose down): 'thin' (long) or 'fat' (round), ash wool, its fins and a fall line. Origin: its nose. */
+export function bomb(o: { kind?: 'thin' | 'fat'; len?: number; id?: string } = {}): StitchPlan {
+  const L = o.len ?? 0.06;
+  const id = o.id ?? 'bomb';
+  const items: Stitch[] = [];
+  const body = o.kind === 'fat' ? chaikin(ellipse([0, L * 0.38], L * 0.24, L * 0.36, 16), 1) : chaikin(capsule([0, 0], L * 0.75, L * 0.17, 5).map(([x, y]) => [y, x + L * 0.38] as P2), 1);
+  items.push(...shape(`${id}.body`, body, W.ash, W.walnut, Math.PI / 2));
+  const t0: P2 = [0, o.kind === 'fat' ? L * 0.72 : L * 0.74];
+  items.push(...shape(`${id}.fins`, [add(t0, [-L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.2]), add(t0, [-L * 0.13, L * 0.2])], W.walnut, W.walnut, 0, 'satin'));
+  for (const dx of [-0.07, 0.07]) items.push({ kind: 'running', color: W.ash, id: `${id}.fall`, path: [[dx * L, L * 1.0], [dx * L, L * 1.9]] });
+  return { items };
+}
+
+/**
+ * A missile in flight along an arc, with its trail: the arc from `from` to `to` rising `lift` above the higher end
+ * (a path), the trail stitched behind the missile up to `u` (0..1 along the arc), the missile at u.
+ * ids .trail .missile.(body|warhead|fins). anchors: head (the missile's nose)
+ */
+export function missileArc(o: { from: P2; to: P2; lift?: number; u?: number; len?: number; id?: string; trail?: string }): PropPlan {
+  const id = o.id ?? 'missile';
+  const u = o.u ?? 0.6;
+  const lift = o.lift ?? 0.12;
+  const at = (s: number): P2 => [o.from[0] + (o.to[0] - o.from[0]) * s, o.from[1] + (o.to[1] - o.from[1]) * s + Math.sin(s * Math.PI) * lift];
+  const trail: P2[] = [];
+  for (let i = 0; i <= 40; i++) trail.push(at((u * i) / 40));
+  const items: Stitch[] = [{ kind: 'stem', color: o.trail ?? W.ash, id: `${id}.trail`, path: trail }];
+  const p = at(u), q = at(Math.min(1, u + 0.01));
+  const a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+  const L = o.len ?? 0.07;
+  const m = torpedo({ len: L, id: `${id}.missile`, body: W.linenDeep, warhead: W.madderDeep });
+  items.push(...place(m, { at: add(p, [-Math.cos(a) * L * 0.5, -Math.sin(a) * L * 0.5]), rot: a }).items);
+  return { items, anchors: { head: add(p, [Math.cos(a) * L * 0.0, Math.sin(a) * L * 0.0]) } };
+}
+
+/**
+ * A long table with a cloth (the Bayeux's banquet table, put to use for talks): a board, a cloth hanging in
+ * scallops, trestle legs. Origin: left end on the ground. anchors: top (left end of the tabletop), seat (seat
+ * height for figure({ pose: 'sit' }) of a given height: hip y = seat), right. ids .board .cloth .leg
+ */
+export function longTable(o: { len?: number; h?: number; id?: string; cloth?: string; figH?: number } = {}): PropPlan {
+  const L = o.len ?? 0.6, h = o.h ?? 0.075;
+  const id = o.id ?? 'table';
+  const items: Stitch[] = [];
+  for (const x of [L * 0.08, L * 0.5, L * 0.92]) items.push({ kind: 'stem', color: W.oak, id: `${id}.leg`, path: [[x - h * 0.2, 0], [x, h * 0.6], [x + h * 0.2, 0]] });
+  const cloth: P2[] = [[0, h], [L, h]];
+  const n = Math.max(3, Math.round(L / (h * 0.7)));
+  cloth.push([L, h * 0.62]);
+  for (let k = n; k > 0; k--) {
+    const x0 = (L * k) / n, x1 = (L * (k - 1)) / n;
+    cloth.push(...arc([(x0 + x1) / 2, h * 0.62], (x0 - x1) / 2, h * 0.12, 0, -Math.PI, 5).slice(1));
+  }
+  const cl = chaikin(cloth, 1);
+  items.push(...shape(`${id}.cloth`, cl, o.cloth ?? W.linenDeep, W.walnut, 0));
+  items.push(...shape(`${id}.board`, rectP(-h * 0.08, h, L + h * 0.08, h + h * 0.12), W.oak, W.walnut, 0));
+  const fh = o.figH ?? 0.2;
+  return { items, anchors: { top: [0, h + h * 0.12], right: [L, h + h * 0.12], seat: [0, fh * 0.27] } };
+}
+
+/** a teletype on its stand (a box, a sloped keyboard, the paper rising off its platen and curling). Origin: its foot. */
+export function teletype(o: { w?: number; id?: string } = {}): PropPlan {
+  const w = o.w ?? 0.06;
+  const id = o.id ?? 'teletype';
+  const items: Stitch[] = [];
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.stand`, path: [[-w * 0.4, 0], [-w * 0.35, w * 0.55]] });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.stand`, path: [[w * 0.4, 0], [w * 0.35, w * 0.55]] });
+  const box = chaikin([[-w / 2, w * 0.55], [w / 2, w * 0.55], [w / 2, w * 0.95], [w * 0.15, w * 1.0], [-w / 2, w * 0.82]], 1);
+  items.push(...shape(`${id}.box`, box, W.sage, W.walnut, 0));
+  items.push({ kind: 'knot', color: W.walnut, id: `${id}.keys`, at: [0, 1, 2, 3].map((k) => [-w * 0.38 + k * w * 0.1, w * 0.72 + k * w * 0.02] as P2), size: 0.0025 });
+  const paper: P2[] = [[w * 0.25, w * 1.0], [w * 0.28, w * 1.4], [w * 0.22, w * 1.7], [w * 0.36, w * 1.85], [w * 0.48, w * 1.72]];
+  items.push({ kind: 'stem', color: W.linenDeep, id: `${id}.paper`, path: chaikin(paper, 2, false) });
+  return { items, anchors: { paper: [w * 0.48, w * 1.72], top: [0, w * 1.0] } };
+}
+
+/** a sheet with written lines and a hanging seal (a treaty); origin its centre. ids .sheet .lines .seal */
+export function treaty(o: { w?: number; h?: number; id?: string } = {}): StitchPlan {
+  const w = o.w ?? 0.06, h = o.h ?? 0.075;
+  const id = o.id ?? 'treaty';
+  const items: Stitch[] = [...shape(`${id}.sheet`, chaikin([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2 + w * 0.05, h / 2], [-w / 2 + w * 0.05, h / 2]], 0), W.linen, W.walnut, 0)];
+  for (let k = 0; k < 4; k++) items.push({ kind: 'running', color: W.walnut, id: `${id}.lines`, path: [[-w * 0.36 + k * 0.002, h * (0.3 - k * 0.17)], [w * 0.36 + k * 0.002, h * (0.3 - k * 0.17)]] });
+  items.push({ kind: 'stem', color: W.madder, id: `${id}.seal`, path: [[w * 0.1, -h / 2], [w * 0.14, -h * 0.72]] });
+  items.push({ kind: 'satin', color: W.madder, id: `${id}.seal.disc`, poly: ellipse([w * 0.15, -h * 0.8], w * 0.12, w * 0.12, 12), angle: 0.5 });
+  return { items };
+}
 
 // ---------------------------------------------------------------- the procession (C's ch2) and banners on poles
 /**

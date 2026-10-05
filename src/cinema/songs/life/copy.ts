@@ -306,6 +306,22 @@ export const SHARED = {
 
 // ============================================================== B · V2 + CH1 (builder B)
 
+/**
+ * B's words (v2: Panels 1 and 2; ch1: the unpicking). Nearly all of them are SHARED (the panels' captions, tags,
+ * labels: SHARED.panels.bombs and .war); these are the pieces B's files need beyond them.
+ */
+const FATE = SHARED.panels.war.fate;
+const FATE_CUT = FATE.indexOf(' WAR');
+export const B_PANELS = {
+  /**
+   * Panel 2's caption stitched in advance (v2, sections/v2-panel.ts › panel2War) is SHARED.panels.war.fate, laid as
+   * three pieces round its last word so the unpicking starts with WAR on "decide" (69.62). Edit the words in
+   * SHARED; this split follows them.
+   */
+  warWord: 'WAR',
+  warCaptionSplit: [FATE.slice(0, FATE_CUT), FATE.slice(FATE_CUT + 4).trim()] as [string, string],
+};
+
 // ============================================================== C · V3 + ALONE + CH2 (builder C)
 // Panel 3 (v3, B-59), Panel 5 (alone: the houses, the back of the cloth, the letter's signatures) and Panel 6
 // (ch2, the procession). The panels' captions, scrolls and labels are SHARED.panels.b59 / .alone / .voices (the
