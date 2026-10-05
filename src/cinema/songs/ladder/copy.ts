@@ -17,7 +17,7 @@
  * sign-painter caps (Big Shoulders) on the enamel plates, Nixie numerals; no
  * mono and no sans on any sign. Every AI risk number on screen names who said
  * it; none is the authors' own. The dollar figures are the book's illustration
- * (rungs 1–4) and our arithmetic past it (rungs 5–7), labelled so on screen.
+ * (rungs 1–4) and our arithmetic past it (rungs 5–10), labelled so on screen.
  *
  * One block per builder (so each can commit its own block with
  * tools/dev/commit-block.py), in this order: A (intro, v1, the neon kit, the
