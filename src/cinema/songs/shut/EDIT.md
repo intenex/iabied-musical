@@ -79,6 +79,66 @@ Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars ar
 
 ## B · CHORUS1 + CHORUS2 (builder B)
 
+Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b-time.ts` (every chorus word by line text → word text, the n-th repeated line, the k-th repeated word; FB = chorus 1's seconds + each chorus's offset), `sections/b-chorus.ts` (the CHOREOGRAPHY: what every card in the bowl does on which word, as card-section layers and waves; the regions; the scoreboard's program), `sections/b-pics.ts` (the PICTURES, laid out band by band on the far stand: chant, treaty, signature, seals, tick, the three gestures, the letter, the meter; per-seat `sealOfSeat`, `oceanOfSeat`; E imports them too), `sections/b-cam.ts` (eases; `moneyShot` = A's `VIEWS.opposite` with headroom for the lyrics, climbing and widening in 9:16). Shared heroes: `heroes/sd-cards.ts` (+ `-picture`, `-geo`, `-glsl`) and `heroes/sd-map.ts`. Words: copy.ts › `B_CARDS` (the stencil), `B_CHORUS` (the stunt's words, the board's captions; built from `SHARED`). Shot choice keys on `sub.frameT` (`shotAt`); every cut is a word plus a named constant at the top of the section file.
+
+### Shared hero: THE CARD SECTION (`heroes/sd-cards.ts`; full API in its header)
+- **One per film:** `const cards = CardSection.shared(ctx.cin)` in setup; `cards.attach(ctx.group)` then `cards.update(cin, sub, frame)` every sub-frame. A two-sided card (40 × 34 cm) in each of A's 100,000 seats, held by its fan; lit by A's floodlights (SDL_U, with A's per-seat pylon visibility); fans within 18 m sculpted (hands round the card edge, hair, knit, hoods, ponchos, the stencilled `SEC 37 / ROW 12 · SEAT 9` on the back), the rest as mid or far fans by on-screen size, one frustum-culled draw per section.
+- **Pictures** (`cards.picture(region, p => …)`, one cell per card): `fill`, `rect`, `text` (Big Shoulders via kit/fit.ts, thresholded; `stretch` widens it to fill its band), `shape`, `disc`, `ring`, `poly`, `line`, `blit`, `swap`. Inks `INK.*` (red, white, black, chip, gold, green, orange, violet, sea, land, ice, stock); `CLEAR` keeps what's below; `DOWN` lowers the cards. Regions `{ u0, u1, v0, v1, tiers, secs, from, gaps, name }` (`from` = read straight from there, `cardsEye(u)` = the money shot's platform; `gaps: false` runs a picture across the promenade and balcony; names key a shared cache: prefix them with your section).
+- **Per frame** `{ base, layers, waves, up, stand, missing, fillEmpty, lights, eye, life }`: layers `{ t0, region, picture | (t) => Picture | ink | fn(seat), flip, clean, tight }` (only cards whose ink changes flip; flips `cut`, `ripple`, `wipe`, `rows`, `ring`, `scatter`, `round`, `world`); `cards.wave(t0, lapsPerSec, { laps, startU, dir, span, amp, width, ink, band })` (up to 4); `cards.holdersUp(f, t0, dur, from)`, `cards.standing(f, …)`. Frames: `regionCentre`, `picturePoint(region, px, py)`, `seatCard(i)`, `inkAt(i)`. Grade for card shots: `CARD_GRADE`.
+- Knobs: `FLIP_DUR` 0.2 s, `RAISE_DUR` 0.42 s, `HOLD` 0.76 m (sd-cards.ts); card size `CARD_W/CARD_H` (sd-cards-geo.ts); latecomers 1.2 %, wrong colours 0.2 % per layer, empty seats 0.5 % (CardOpts); the shade on fans behind a raised card (sd-cards-glsl.ts › `vShade`).
+
+### Shared hero: THE COUNT's MAP (`heroes/sd-map.ts`)
+- `const T = countTimes(ctx.clock)` (see per chorus, the hang on each chorus's second "down!)", chorus 2's pulse and circle); `unwatchedAt(t, T)` 24 → 12 → 3 → 0 at the hangs (C's `board.count`).
+- `paintWorld(p, rect?, { lon0, lon1, lat0, lat1, sea, land, ice })`; `paintCount(p, t, T, { only, flash, redUntil, earth })`; `mapLayer(cards.picture(region), T, opts)` → `(t) => Picture`.
+- Data: `CLUSTERS` (24: every continent; the last three on small islands of no real country), `SITES`, `HIDDEN` (22, the Indian Ocean island), `ringInks(site)` (five nations' seal colours); Miller projection (76 N … 55 S); the slide and the rings' timing `SLIDE`.
+
+### CHORUS 1 · 52.06–72.20 (`chorus1.ts`): THE COUNT begins, UNWATCHED 24 → 12
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| S1 chant | 52.06 → "(Shut" − 0.08 | The money shot: the far stand flips from the Earth to SHUT / IT / DOWN! from its centre out on "Shut", by "down!" | `moneyShot`, `HEADROOM`; b-chorus `CHANT_RIPPLE` |
+| S2 echo | → "Every" − 0.12 | From the NW pylon: the echo runs the red round the bowl both ways, the whole bowl red by "down!)" | `VIEWS.pylon(3)`; `ECHO_ROUND` |
+| S3 map | → "chip" + `MAP_HOLD` | The money shot from higher: the far stand wipes into the world map, 24 chip clusters haloed red; they flash on "chip" | `MAP_HOLD`; sd-map `FLASH` |
+| S3b board | → "see" − `RINGS_LEAD` | The board square-on: EVERY AI CHIP THAT COULD BUILD A SMARTER AI · WATCHED 0 · UNWATCHED 24 | board framing in `update` |
+| S4 rings | → `RINGS_END` | Long lens on the map's east: clusters slide into their sites on "see", the watchers' rings close seat by seat | `RINGS_AT`, `RINGS_FOV`; sd-map `SLIDE` |
+| S5 hang | → "Every" (nation) − 0.1 | The board's score row: 24 lifted, 12 hung on the crowd's "down!)"; WATCHED 12; COUNTED BY WATCHERS FROM MANY NATIONS | b-chorus › `chorusBoard` |
+| S6 seals | → "sign" − 0.12 | From the SW pylon: every section raises its own nation's seal, round from the far stand | `SEALS_ROUND` |
+| S7 treaty | → "Not" − 0.1 | The money shot: THE TREATY; the signature on "sign", five seals stamped on "mean", the tick on "it" | b-pics `treatyPic`, `signaturePic`, `sealsPic`, `tickPic` |
+| S8 not | → "Shut" (3rd) − 0.1 | Three angles: PAUSED · BACK SOON on a lab door, WE PROMISE / TO BE CAREFUL with crossed fingers, FOR IMMEDIATE RELEASE; each face down (blank backs) on the next stomp | `LEAD`; b-pics gestures |
+| S9 crane | → "And" − 0.1 | Over a west-stand row's heads looking across, then up into the haze: the far stand red, three echoes as waves | `CRANE`; `ECHO_WAVE` |
+| S10 earth | → 72.20 | Rising off the money shot: the red lifts (the clusters' halos too), the rest of the bowl the Earth's ocean and cloud, one breath round on "world" | `EARTH_RISE`; `BREATH`, `EARTH_ROUND` |
+
+### CHORUS 2 · 103.97–124.67 (`chorus2.ts`): UNWATCHED 12 → 3; the island and the letter
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| S1 chant | 103.97 → "(Shut" − 0.08 | From the SW pylon's platform: SHUT / IT / DOWN! | `VIEWS.pylon(2)` |
+| S2 echo | → "Every" − 0.12 | From the NE pylon looking south: the red runs away round both sides | `VIEWS.pylon(0)` |
+| S3 map | → "chip" + `MAP_HOLD` | High over the west rim: the map wipes in (right to left), the clusters flash | `moneyShot(from v 0.98)` |
+| S4 board | → "see" − `RINGS_LEAD` | The board from low in the corner: the map named, UNWATCHED 12 | board framing |
+| S5 rings | → `RINGS_END` | The map's west (lines low over the track): the Americas', Europe's and Africa's clusters into their sites | `RINGS_AT`, `RINGS_FOV` |
+| S6 hang | → "Every" (nation) − 0.1 | The score row from the side: the 3 hung crooked; WATCHED 21 | `CROOKED` |
+| S7 meter | → "sign" − 0.1 | From the pitch looking north: UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
+| S8 island | → "Not" − 0.1 | The map's Indian Ocean: the island pulsing gold (lines low) | sd-map `HIDDEN`, `T.pulse` |
+| S9 gestures | → "press" − `GEST_CUT` | From the pitch: the north end flips the gestures up and face down under the board's caption | `GEST_CUT` |
+| S10 letter | → "Shut" (3rd) − 0.1 | The money shot: the sealed letter, wax of five nations, labelled A SOMBERLY WRITTEN LETTER | b-pics `letterPic` |
+| S11 ring | → "And" − 0.1 | Low across the field: the map back, the bowl red, three waves; the island ringed red on the last "down!)" | sd-map `T.circle` |
+| S12 breathe | → 124.67 | High over the west, turning: the red lifts, the ocean round the map, the breath both ways | `BREATHE_AIR`; `BREATH2` |
+
+### Recipes
+- **Change a stunt word** (SHUT / IT / DOWN!, THE TREATY, PAUSED, BACK SOON, WE PROMISE / TO BE CAREFUL, FOR IMMEDIATE RELEASE, the letter's label): copy.ts › `B_CHORUS`; the painter in `b-pics.ts` fits it to its band. Reload, then re-render the shot.
+- **Move a flip:** the layer's `t0` in `b-chorus.ts` (`chorusLayers` / `chorus2Layers`) is a word from `b-time.ts` minus a named lead (`LEAD`, `CHANT_RIPPLE`, `ECHO_ROUND`, `SEALS_ROUND`, `EARTH_ROUND`).
+- **Move a cut:** the `cuts` list in the section's `shotAt` (each a word ± a named constant).
+- **Change a caption on the board:** `chorusBoard` in `b-chorus.ts` (words from `B_CHORUS.board1` / `board2`).
+- **The count's numbers:** sd-map `CLUSTERS` (which chorus brings each in, which site) and `unwatchedAt`; the hang times are the crowd's "down!)" (`countTimes`).
+- **A picture reads crooked from a camera:** its region's `from` must be that camera's position (`cardsEye(u)` for the money shot; `NORTH_EYE` for chorus 2's north end).
+- **The cards look washed or salmon:** keep `CARD_GRADE` (low bloom and halation, saturation 1.3).
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video shut-3d --at 52.9,55.4,57.0,59.9,61.9,65.3,68.9 --out /tmp/b-c1 --sheet
+npx tsx render/frames.ts --video shut-3d --at 104.5,107.8,111.6,114.7,118.7,121 --out /tmp/b-c2 --sheet
+```
+Add `--w 1080 --h 1920` for 9:16. QA: `npx tsx render/qa-fit.ts --video shut-3d --from 52 --to 72.2` and `--from 103.9 --to 124.7` (both aspects).
+
 ## C · PRE1 + V2 + RULES + PRE2 (builder C)
 
 ## D · BRIDGE + QUARTER (builder D)
