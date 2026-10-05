@@ -1,16 +1,169 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
+import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
+import { titleBoard, type WlLabel } from '../../../heroes/wl-label.ts';
+import { WlFrame } from '../../../heroes/wl-frame.ts';
+import { chronicle0 } from './intro-chronicle.ts';
+import { panel4 } from './v1-panel.ts';
+import { introTimes, type IntroTimes } from './a-time.ts';
+import { lookdevSection } from './a-lookdev.ts';
+import { smooth, seg } from '../../../kit/anim.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-19.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#A8472F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+/** an eased 0→1 between a and b */
+const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
+
+/**
+ * INTRO (0 → 16.73, v1's downbeat; builder A). Solo grand piano, rubato; no singing. THE HALL BEFORE SUNRISE.
+ *   S1  0 → SWELL (≈7.2)        Low over the oak floor at the west end, looking down the long hall in grey pre-dawn
+ *                               light: the great east window far off with a hairline of warm light on the horizon
+ *                               (the film's first image), E's slate frame a silhouette against it and a needle's
+ *                               glint (NEEDLE_GLINT); the hanging receding along the north wall; dust hanging still.
+ *                               A slow push forward (S1.from → S1.to).
+ *   S2  SWELL → GLIDE_T0         On the piano's low swell the camera rises to the museum's TITLE BOARD at the west
+ *                               end (D's titleBoard: SHARED.title), squared up and held still, legible ≥ 2.5 s.
+ *   S3  GLIDE_T0 → 16.73         A slow glide east along the hanging's opening stretch in cool light (PANELS.c0,
+ *                               intro-chronicle.ts: raiders by sea, a plague year, AND THE WORLD DID NOT END): the
+ *                               Bayeux idiom readable, the borders' beasts, the cloth's sag between its tapes; v1
+ *                               cuts to Panel 4 on its downbeat.
+ * Words: SHARED.title (the board), A_INTRO.chronicle (copy.ts). Times: a-time.ts › introTimes. Light: the dawn
+ * (wl-hall), metered per shot on its subject. Look-dev: a `wlt` query param swaps in a-lookdev.ts.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** S1: the low push over the floor (world), its target (the east window's middle), lens */
+const S1 = { from: new THREE.Vector3(1.4, 0.34, 7.35), to: new THREE.Vector3(3.1, 0.4, 7.05), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: 30, pfov: 54, aperture: 0.003, focus: 22, exposure: 1.0 };
+/** S1: the needle's glint (screen-space star on the glow layer): when it twinkles, for how long, how bright, how big */
+const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
+/** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens */
+const S2 = { fill: 0.84, pfill: 0.9, fov: 32, pfov: 50, rise: 0.55, back: 0.3, riseDur: 1.35, drift: 0.012 };
+/** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world) */
+const GLIDE_T0 = 11.0;
+const S3 = { y: 1.62, z: 0.88, pz: 0.66, ahead: 0.42, x0: 3.05, x1: 5.4, fov: 32, pfov: 56, aperture: 0.002 };
+
+let hall: Hall;
+let board: WlLabel;
+let frame: WlFrame;
+let T: IntroTimes;
+let shot = 1;
+
+/** Panels 1–3 as the visitor finds them before the song tells them (each builder's plan, if it exists yet) */
+const PANEL_MODS = import.meta.glob('./*-panel.ts') as Record<string, () => Promise<Record<string, unknown>>>;
+async function otherPanel(file: string, fns: string[]): Promise<StitchPlan | null> {
+  try {
+    const m = PANEL_MODS[file] ? await PANEL_MODS[file]() : null;
+    const items = fns.flatMap((f) => (typeof m?.[f] === 'function' ? ((m[f] as () => StitchPlan)().items ?? []) : []));
+    return items.length ? { items } : null;
+  } catch (e) {
+    console.warn(`[intro] ${file} failed`, e);
+    return null;
+  }
+}
+
+/** the title board's face centre (fixed) */
+const boardFace = () => board.face(0.5, 0.5);
+
+const intro: CinemaSection = {
+  async setup(ctx: SectionCtx) {
+    initDawn(ctx.clock);
+    T = introTimes(ctx);
+    hall = new Hall({ motes: { n: 2200 } });
+    ctx.group.add(hall.group);
+    // the hanging along the north wall (R1): the chronicle, Panels 1–4 and the borders
+    hall.addWork(chronicle0(), 'c0', { inkUnder: 0.2 });
+    hall.addBorders('R1');
+    const [p1, p2, p3, p5] = await Promise.all([
+      otherPanel('./v2-panel.ts', ['panel1']),
+      otherPanel('./v2-panel.ts', ['panel2Base', 'panel2War']),
+      otherPanel('./v3-panel.ts', ['panel3']),
+      otherPanel('./alone-panel.ts', ['panel5']),
+    ]);
+    if (p1) hall.addWork(p1, 'p1');
+    if (p2) hall.addWork(p2, 'p2');
+    if (p3) hall.addWork(p3, 'p3');
+    // the crossing screen faces the west end: Panel 5 seen from far off in S1
+    if (p5) hall.addWork(p5, 'p5');
+    hall.addBorders('R2');
+    hall.addWork(panel4(), 'p4');
+    // the title board at the west end; the last panel on its frame before the east window
+    board = await titleBoard(ctx.cin);
+    board.set({ pos: hallPlace('title').pos, yaw: 0 });
+    ctx.group.add(board.group);
+    frame = await WlFrame.create(ctx.cin);
+    ctx.group.add(frame.group);
+  },
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const cin = ctx.cin;
+    const t = sub.t;
+    const ft = sub.frameT;
+    hall.update(t, cin);
+    frame.update(ft, {});
+    shot = ft < T.swell ? 1 : ft < GLIDE_T0 ? 2 : 3;
+    const P = cin.portrait;
+    if (shot === 1) {
+      const k = ease(0, T.swell, t);
+      const pos = S1.from.clone().lerp(S1.to, k);
+      cin.shot(pos, S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
+      hall.motes(new THREE.Box3(new THREE.Vector3(0.5, 0.0, 4.5), new THREE.Vector3(14, 3.2, 10.5)));
+      hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.42 });
+    } else if (shot === 2) {
+      const F = board.frameOn({ fov: P ? S2.pfov : S2.fov, aspect: cin.aspect, fill: P ? S2.pfill : S2.fill });
+      const k = ease(T.swell, T.swell + S2.riseDur, t);
+      const pos = F.pos.clone().add(new THREE.Vector3(0, -S2.rise * (1 - k), S2.back * (1 - k)));
+      const target = F.target.clone().add(new THREE.Vector3(0, -S2.rise * 0.45 * (1 - k), 0));
+      pos.x += S2.drift * Math.sin((t - T.swell) * 0.4);
+      cin.shot(pos, target, { fov: F.fov, aperture: 0.0015, focus: F.focus });
+      hall.motes(new THREE.Box3(new THREE.Vector3(0.6, 0.6, 0.2), new THREE.Vector3(4.2, 2.6, 3.4)));
+      hallGrade(cin, t, { meter: { p: boardFace(), n: new THREE.Vector3(0, 0, 1), key: 0.62 } });
+    } else {
+      const k = ease(GLIDE_T0, T.end, t);
+      const x = S3.x0 + (S3.x1 - S3.x0) * k;
+      const pos = new THREE.Vector3(x, S3.y, P ? S3.pz : S3.z);
+      const target = new THREE.Vector3(x + S3.ahead, HANGING.bottom + 0.23, 0.07);
+      cin.shot(pos, target, { fov: P ? S3.pfov : S3.fov, aperture: S3.aperture });
+      hall.motes(new THREE.Box3(new THREE.Vector3(x - 0.5, 1.0, 0.1), new THREE.Vector3(x + 2.5, 2.4, 1.6)));
+      const px = Math.min(PANELS.c0.x1, x - 3.0 + S3.ahead);
+      hallGrade(cin, t, { meter: { p: panelPoint('c0', px, 0.25), n: panelFrame('c0').normal, key: 0.62 } });
+    }
+  },
+  hud(ctx: SectionCtx, t: number) {
+    if (shot !== 1) return;
+    // the parked needle catches the window light: a brief star on the glow layer, twice
+    const cin = ctx.cin;
+    const p = cin.project(frame.anchor('needle'));
+    if (!p.visible) return;
+    let a = 0;
+    for (const t0 of NEEDLE_GLINT.t) {
+      const u = (t - t0) / NEEDLE_GLINT.dur;
+      if (u > 0 && u < 1) a = Math.max(a, Math.sin(Math.PI * u) ** 2);
+    }
+    if (a <= 0.002) return;
+    const g = cin.glow;
+    const s = NEEDLE_GLINT.size * (0.6 + 0.4 * a);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = Math.min(1, a * NEEDLE_GLINT.gain);
+    const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, s * 0.35);
+    grad.addColorStop(0, 'rgba(255,240,215,1)');
+    grad.addColorStop(1, 'rgba(255,220,170,0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(p.x, p.y, s * 0.35, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(255,236,205,0.9)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(p.x - s, p.y);
+    g.lineTo(p.x + s, p.y);
+    g.moveTo(p.x, p.y - s * 0.7);
+    g.lineTo(p.x, p.y + s * 0.7);
+    g.stroke();
+    g.restore();
   },
   lyrics: () => ({ ...LIFE }),
 };
-export default section;
+
+const LOOKDEV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlt');
+export default LOOKDEV ? lookdevSection : intro;

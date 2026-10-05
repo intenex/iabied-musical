@@ -304,6 +304,24 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/**
+ * A's words (intro: the hall before sunrise, the title board, the glide along the chronicle; v1: Panel 4, 1972).
+ * The title board is SHARED.title (D's titleBoard draws it); Panel 4's captions, verdict tag, SHE LIVED, AND LIVES
+ * and its two labels are SHARED.panels.fall (laid out in sections/v1-panel.ts). These are the only extra words.
+ */
+export const A_INTRO = {
+  /**
+   * The chronicle before Panel 1 (PANELS.c0, glided along at ≈11–16.7 s): older times the world felt finished
+   * and wasn't, in the Bayeux's own idiom (its longships). src: book (Ch. 14, C. S. Lewis, paraphrased: people
+   * lived through plague years and Viking raids before the atom bomb). Stitched, walnut stem stitch.
+   */
+  chronicle: {
+    raiders: 'HERE RAIDERS COME BY SEA',
+    plague: 'HERE THE PLAGUE COMES AGAIN',
+    after: 'AND THE WORLD DID NOT END',
+  },
+};
+
 // ============================================================== B · V2 + CH1 (builder B)
 
 /**
