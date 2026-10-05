@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { hash } from '../kit/anim.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { STROKE_FONT } from './sh-trails.ts';
-import { bendTube, strike, type BentTube } from './ld-signs-tube.ts';
+import { bendTube, type BentTube } from './ld-signs-tube.ts';
+import { strike, ldSurface } from './ld-neon.ts';
+import { nightLight } from './ld-signs-mat.ts';
 
 /**
  * THE NIXIE DISPLAY (internal to heroes/ld-signs.ts; builder D): the neon
@@ -53,6 +55,8 @@ export interface NixieOpts {
   gap?: number;
   env?: THREE.Texture;
   seed?: number;
+  /** the light the row throws on THE NIGHT (power scale; default 1) */
+  light?: number;
 }
 
 export interface NixieUpdate {
@@ -129,17 +133,15 @@ class NixieTube {
   private dp: BentTube;
   private cm: BentTube;
   private glass: THREE.ShaderMaterial;
-  constructor(H: number, env?: THREE.Texture) {
+  private meshMat!: THREE.MeshBasicMaterial;
+  /** 0..1 how lit (for the row's light) */
+  lit = 0;
+  constructor(H: number, _env?: THREE.Texture) {
     const r = H * 0.19;
     const bodyH = H * 0.8;
     // socket
-    const bak = new THREE.MeshStandardMaterial({ color: '#0d0c0b', roughness: 0.45, metalness: 0 });
-    const ring = new THREE.MeshStandardMaterial({ color: '#6b6258', roughness: 0.35, metalness: 0.9 });
-    if (env) {
-      bak.envMap = ring.envMap = env;
-      bak.envMapIntensity = 0.06;
-      ring.envMapIntensity = 0.12;
-    }
+    const bak = ldSurface({ color: '#0d0c0b', rough: 0.4, f0: 0.05 });
+    const ring = ldSurface({ color: '#8a7e70', rough: 0.3, metal: 0.9 });
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12, r * 1.18, H * 0.12, 32), bak);
     sock.position.y = H * 0.06;
     const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, H * 0.025, 32), ring);
@@ -205,20 +207,17 @@ class NixieTube {
     this.cm.mat.uniforms.uGlass.value = new THREE.Color('#3a332c');
     this.group.add(this.cm.group);
     // the anode: a fine hex mesh in front, and a dark plate behind
-    const meshMat = new THREE.MeshStandardMaterial({ color: '#4a4440', roughness: 0.5, metalness: 0.8, alphaMap: hexMeshTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    if (env) {
-      meshMat.envMap = env;
-      meshMat.envMapIntensity = 0.1;
-    }
-    const tex = meshMat.alphaMap!;
+    const tex = hexMeshTexture();
     tex.repeat.set(3, 5);
+    this.meshMat = new THREE.MeshBasicMaterial({ color: '#2a2622', alphaMap: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const meshMat = this.meshMat;
     const anode = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.78, bodyH * 0.74, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84), meshMat);
     anode.position.y = H * 0.12 + bodyH * 0.43;
     anode.renderOrder = 9;
-    const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.2, bodyH * 0.72), new THREE.MeshStandardMaterial({ color: '#0e0d0c', roughness: 0.6, metalness: 0.5 }));
+    const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.2, bodyH * 0.72), ldSurface({ color: '#0e0d0c', rough: 0.5, metal: 0.5 }));
     backPlate.position.set(0, H * 0.12 + bodyH * 0.43, -r * 0.45);
     // two support posts
-    const postMat = new THREE.MeshStandardMaterial({ color: '#5a5550', roughness: 0.4, metalness: 0.9 });
+    const postMat = ldSurface({ color: '#5a5550', rough: 0.35, metal: 0.9 });
     for (const x of [-r * 0.62, r * 0.62]) {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.003, H * 0.003, bodyH * 0.76, 6), postMat);
       p.position.set(x, H * 0.12 + bodyH * 0.4, 0);
@@ -238,6 +237,9 @@ class NixieTube {
     this.dp.setLevel(dp === '.' ? level : 0);
     this.cm.setLevel(dp === ',' ? level : 0);
     this.glass.uniforms.uLevel.value = ch ? level : 0;
+    // the mesh anode is lit from behind by the glow: dark wire against orange
+    this.meshMat.color.setRGB(0.09 + 0.5 * warm, 0.08 + 0.18 * warm, 0.07);
+    this.lit = ch ? level : 0;
   }
 }
 
@@ -259,6 +261,16 @@ export class NixieRow {
       this.group.add(t.group);
       this.tubes.push(t);
     }
+    // the orange glow on THE NIGHT: a line light along the row, as strong as the tubes lit
+    const c = new THREE.Color(LD.nixie);
+    const p0 = new THREE.Vector3(-this.width / 2, H * 0.5, H * 0.3), p1 = new THREE.Vector3(this.width / 2, H * 0.5, H * 0.3);
+    nightLight(this.group, (out) => {
+      const lit = this.tubes.reduce((a, tb) => a + tb.lit, 0) / this.tubes.length;
+      if (lit <= 0.001) return;
+      this.group.updateWorldMatrix(true, false);
+      const M = this.group.matrixWorld;
+      out.push({ p0: p0.clone().applyMatrix4(M), p1: p1.clone().applyMatrix4(M), c: c.clone().multiplyScalar(0.9 * H * lit * (o.light ?? 1)) });
+    });
   }
   static async create(o: NixieOpts) {
     return new NixieRow(o);
@@ -281,7 +293,7 @@ export class NixieRow {
     this.tubes.forEach((tube, i) => {
       let { ch, dp } = cells[i];
       let l = lv;
-      if (u.strikeAt != null) l *= strike(t, u.strikeAt + i * 0.05 + hash(i + this.seed) * 0.08, i * 7 + this.seed, 0.2);
+      if (u.strikeAt != null) l *= strike(t, u.strikeAt + i * 0.05 + hash(i + this.seed) * 0.08, i * 7 + this.seed, { dur: 0.2 });
       if (u.roll && t >= u.roll.t0 && t < u.roll.t0 + u.roll.dur) {
         const k = Math.floor((t - u.roll.t0) * (u.roll.rate ?? 22) + i * 3 + this.seed);
         ch = '0123456789'[((k % 10) + 10) % 10];

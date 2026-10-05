@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { hash } from '../kit/anim.ts';
 import { move } from '../kit/motion.ts';
 import { LD } from '../songs/ladder/palette.ts';
-import { STROKE_FONT } from './sh-trails.ts';
-import { bendTube, strike, flicker, chase, hardwareMats, type BentTube, type TubeLook } from './ld-signs-tube.ts';
+import { NeonSign, neonFrame, ldSurface, strike, unstrike, flicker, sputter, chase, steps, warm, type GasName, type NeonFrame } from './ld-neon.ts';
 import { EnamelPlate, WorkLamp, lampOn, enamelFontsReady, type EnamelOpts, type EnamelUpdate, type EnamelStyle } from './ld-signs-enamel.ts';
 import { NixieRow, type NixieOpts, type NixieUpdate } from './ld-signs-nixie.ts';
+import { ldPaint, nightLight } from './ld-signs-mat.ts';
 
-export { EnamelPlate, WorkLamp, lampOn, enamelFontsReady, NixieRow, strike, flicker, chase, bendTube };
-export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate, BentTube, TubeLook };
+export { EnamelPlate, WorkLamp, lampOn, enamelFontsReady, NixieRow, strike, unstrike, flicker, sputter, chase, steps, warm, ldPaint, nightLight };
+export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate };
 
 /**
  * THE SIGN SHOP: No. 17 "Ladder in the Dark" (builder D owns it; A, B, C and
@@ -17,56 +17,62 @@ export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate, Ben
  * that says how an image maps to AI), the AI companies' signs at the towers'
  * feet, stylized fictional flags in neon, rotating double-sided sign mounts,
  * the Nixie-tube calculator, and bulb chaser borders. Real scale: metres.
+ * Built on A's neon kit (heroes/ld-neon.ts: NeonSign tubes and lettering, the
+ * behaviours, and THE NIGHT's light model: every surface here is lit by the
+ * signs' line lights and sits in the haze and cloud; the work lamps and the
+ * Nixies are lights on that model too).
  * Every behaviour is a pure function of time; pass sub.frameT as `t` for
  * strikes and flickers (a stutter keyed on sub.t blurs into a dim average),
- * and sub.t for motion (a mount's spin), so it motion-blurs.
- *
- * The tubes are bent by heroes/ld-signs-tube.ts: a LOCAL STAND-IN for builder
- * A's neon kit (heroes/ld-neon.ts) with the same material signature; the shop
- * switches to the kit in that one file when it lands, and this API does not change.
+ * and sub.t for motion (a mount's spin), so it motion-blurs. Call
+ * `NIGHT.hook(ctx.group)` once in your section's setup (ld-neon) so the lights reach the shaders.
  *
  * ---------------------------------------------------------------- API (stable; it only grows)
- *   import { EnamelPlate, CompanySign, NeonFlag, FLAGS, SignMount, spin, NixieRow, ChaserBorder,
- *            lampOn, strike, flicker, chase, signShopReady } from '../../../heroes/ld-signs.ts';
+ *   import { EnamelPlate, CompanySign, NeonFlag, FLAGS, SignMount, spin, NixieRow, ChaserBorder, RegisterSign,
+ *            lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
  *   await signShopReady();                         // fonts for the enamel (call once in setup)
+ *   (strike, unstrike, flicker, sputter, chase, steps, warm are re-exported from ld-neon, so every sign stutters alike)
  *
  *   // 1. PORCELAIN ENAMEL PLATES (origin at the plate's centre, face +z; a caged work lamp above it)
  *   const p = await EnamelPlate.create({ id: 'ladder/intro/danger', style: 'danger' | 'caption' | 'notice',
  *       head?: SHARED.danger.head, lines: SHARED.danger.lines, redLines?: [1], width?: 1.2, height?: 0.8,
- *       seed?, wear?: 0.5, maxLines?: 2, lamp?: true, lampPower?: 6, env: cin.envMap });
+ *       seed?, wear?: 0.5, maxLines?: 2, lamp?: true, lampPower? });
  *   group.add(p.group);
  *   p.update(t, { lamp: lampOn(t, tClick), level: blackout });   // the plate is dark until its lamp clicks on
- *   p.width, p.height, p.lamp (WorkLamp: .group, .light (SpotLight), .power)
+ *   p.width, p.height, p.lamp (WorkLamp: .group, .power, .setLevel(l))
  *   A plate's words are fired in: a second line arriving later is a second (rider) plate bolted under it with
  *   its own lamp, the way real towers carry them (the bridge's race plate does this).
  *
- *   // 2. THE COMPANIES' SIGNS (neon block letters on standoffs over a painted steel backer box; origin at the
- *   //    bottom centre of the backer, face +z)
+ *   // 2. THE COMPANIES' SIGNS (neon block caps on standoffs over a painted steel can; origin at the bottom centre
+ *   //    of the can, face +z)
  *   const s = new CompanySign({ name: 'AI CO.', sub?: 'OPEN 24 HRS', cap?: 0.5, seed?, dead?: -1 | letterIndex,
- *       shape?: 'box' | 'arrow' | 'banner', light?: true, env });
- *   s.update(t, { on?: tStrike, level?: 1 });         // each letter strikes with its own stutter after `on`;
+ *       shape?: 'box' | 'arrow' | 'banner', paint?: colour, light?: 1 (power scale; 0 = none) });
+ *   s.update(t, { on?: tStrike, level?: 1, cin? });   // each letter strikes with its own stutter after `on`;
  *   s.width, s.height                                 // the dead letter flickers forever
  *
  *   // 3. FLAGS (stylized and fictional: violet, green and white neon over a wavy-cut painted steel flag;
  *   //    origin at the flag's centre, face +z)
- *   FLAGS: { id, name }[]  (14 designs: stripes, chevrons, rings, steps, waves, bars…; never a real flag)
- *   const f = new NeonFlag({ design: 0..13 | id, width?: 1.2, seed?, env });
- *   f.update(t, { level?: 1, on?: tStrike });
+ *   FLAGS: { id, name }[]  (14 designs: stripes, chevrons, rings, steps, waves, columns…; never a real flag)
+ *   const f = new NeonFlag({ design: 0..13 | id, width?: 1.2, seed?, pole?: true, light?: 1 });
+ *   f.update(t, { level?: 1, on?: tStrike, cin? });
  *
  *   // 4. ROTATING DOUBLE-SIDED MOUNTS (a vertical spindle; origin at the spindle's foot)
- *   const m = new SignMount({ height: 1.0, width?: 1.3, env });
+ *   const m = new SignMount({ height: 1.0 });
  *   m.setFaces(front, back?);                       // your objects, centred on the spindle; back faces −z
  *   m.update(t, [spin(t0, dur, turns?: 0.5, over?: 0.12), …]);   // sub.t: angle = Σ turns · 2π, with overshoot
  *   m.faceShowing(t, spins) → 'front' | 'back'      // which face is toward +z at t (swap a hidden face while edge-on)
- *   m.edgeOn(t, spins) → 0..1                       // 1 when the sign is edge-on to +z
+ *   m.edgeOn(t, spins) → 0..1                       // 1 when the sign is edge-on to +z;  spinAngle(t, spins)
  *
  *   // 5. THE NIXIE DISPLAY (see ld-signs-nixie.ts)
- *   const nx = await NixieRow.create({ count: 7, tubeHeight?: 0.5, env });
+ *   const nx = await NixieRow.create({ count: 7, tubeHeight?: 0.5 });
  *   nx.update(t, { show: '257,000', roll?: { t0, dur }, level?, strikeAt? });   nx.width
  *
  *   // 6. CHASER BORDERS (incandescent bulbs round a rectangle; origin at its centre, face +z)
- *   const b = new ChaserBorder({ width, height, spacing?: 0.08, bulb?: 0.018, color?: LD.gold });
+ *   const b = new ChaserBorder({ width, height, spacing?: 0.08, bulb?: 0.018, color?: LD.gold, light?: 1 });
  *   b.update(t, { rate?: 10, period?: 3, level?: 1, mode?: 'chase' | 'all' | 'blink' });
+ *
+ *   // 7. THE `$` REGISTER SIGN (a gold neon `$` in a chaser-bulb roundel that rings: A's "hear the money ring")
+ *   const r = new RegisterSign({ size?: 1.2 });
+ *   r.update(t, { on?, ring?: [t…], level?, cin? });   // each ring: the `$` flashes, the bulbs race, coins chase down
  */
 
 /** fonts the shop draws with; await once in setup */
@@ -74,125 +80,7 @@ export async function signShopReady() {
   await enamelFontsReady();
 }
 
-// ---------------------------------------------------------------- lettering
-type Strokes = [number, number][][];
-const EXTRA: Record<string, Strokes> = {
-  '&': [[[4, 0.2], [1.2, 3.7], [0.9, 4.7], [1.5, 5.8], [2.6, 5.8], [3.1, 4.9], [2.8, 4.0], [0.6, 2.4], [0.2, 1.3], [0.8, 0.2], [2.0, 0.0], [3.0, 0.5], [3.9, 1.8]]],
-};
-function glyph(ch: string): Strokes | undefined {
-  return EXTRA[ch] ?? STROKE_FONT[ch];
-}
-/** smooth corners a little (Chaikin) like a bender's curves; endpoints stay */
-function chaikin(p: [number, number][], n = 1): [number, number][] {
-  let q = p;
-  for (let k = 0; k < n; k++) {
-    if (q.length < 3) return q;
-    const r: [number, number][] = [q[0]];
-    for (let i = 0; i < q.length - 1; i++) {
-      const [ax, ay] = q[i];
-      const [bx, by] = q[i + 1];
-      r.push([ax * 0.8 + bx * 0.2, ay * 0.8 + by * 0.2], [ax * 0.2 + bx * 0.8, ay * 0.2 + by * 0.8]);
-    }
-    r.push(q[q.length - 1]);
-    q = r;
-  }
-  return q;
-}
-/** single-stroke block caps: per letter, strokes in units of cap = 6 */
-export function blockLetters(str: string, tracking = 0.9) {
-  const out: { ch: string; strokes: Strokes; x: number }[] = [];
-  let x = 0;
-  const adv = 5.4 + tracking;
-  for (const ch of str.toUpperCase()) {
-    if (ch === ' ') {
-      x += adv * 0.7;
-      continue;
-    }
-    const g = glyph(ch);
-    const narrow = ch === '.' || ch === ',' || ch === "'" || ch === '!' || ch === ':';
-    if (g) out.push({ ch, strokes: g.map((s) => chaikin(s).map(([a, b]) => [a + x - (narrow ? 1.5 : 0), b] as [number, number])), x });
-    x += narrow ? adv * 0.45 : adv;
-  }
-  const width = Math.max(0, x - (adv - 4) - 0.0);
-  return { letters: out, width };
-}
-
-const WHITE: TubeLook = { color: '#DDE4FF', core: '#FFFFFF', phosphor: true, intensity: 3.6 };
-
-let STEEL: THREE.MeshStandardMaterial | null = null;
-function wetSteel(env?: THREE.Texture) {
-  if (!STEEL) STEEL = new THREE.MeshStandardMaterial({ color: LD.steel, roughness: 0.32, metalness: 0.45 });
-  if (env) {
-    STEEL.envMap = env;
-    STEEL.envMapIntensity = 0.06;
-  }
-  return STEEL;
-}
-
-
-/**
- * The light a sign's tubes throw on its own painted backer: the strokes drawn soft into a canvas that maps
- * the rectangle `b` (local x, y) onto 0..1; use it as the backer face's emissiveMap (× the tubes' level).
- */
-function spillTexture(strokes: [number, number][][], b: { x0: number; y0: number; x1: number; y1: number }, blurM: number, widthM: number, paint = false) {
-  const W = 512;
-  const sx = b.x1 - b.x0, sy = b.y1 - b.y0;
-  const H = Math.max(64, Math.round((W * sy) / sx));
-  const k = W / sx;
-  const mk = (draw: (c: CanvasRenderingContext2D) => void) => {
-    const cv = document.createElement('canvas');
-    cv.width = W;
-    cv.height = H;
-    const c = cv.getContext('2d')!;
-    draw(c);
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.repeat.set(1 / sx, 1 / sy);
-    t.offset.set(-b.x0 / sx, -b.y0 / sy);
-    return t;
-  };
-  const spill = mk((c) => {
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#fff';
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    for (const [blur, wid, a] of [
-      [blurM * 2.2, widthM * 3, 0.35],
-      [blurM, widthM, 0.8],
-    ] as const) {
-      c.filter = `blur(${Math.max(1, blur * k)}px)`;
-      c.globalAlpha = a;
-      c.lineWidth = Math.max(1, wid * k);
-      for (const st of strokes) {
-        c.beginPath();
-        st.forEach(([x, y], i) => (i ? c.lineTo((x - b.x0) * k, H - (y - b.y0) * k) : c.moveTo((x - b.x0) * k, H - (y - b.y0) * k)));
-        c.stroke();
-      }
-    }
-    c.filter = 'none';
-    c.globalAlpha = 1;
-  });
-  const face = paint
-    ? mk((c) => {
-        c.fillStyle = '#1a1d23';
-        c.fillRect(0, 0, W, H);
-        // weathered sign paint: faint mottling and a grime gradient toward the bottom
-        for (let i = 0; i < 400; i++) {
-          c.fillStyle = `rgba(${hash(i) < 0.5 ? '0,0,0' : '60,66,76'},${0.05 + 0.08 * hash(i * 3.1)})`;
-          c.beginPath();
-          c.arc(hash(i * 1.7) * W, hash(i * 2.3) * H, 2 + 10 * hash(i * 4.1), 0, Math.PI * 2);
-          c.fill();
-        }
-        const g = c.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,0,0.35)');
-        c.fillStyle = g;
-        c.fillRect(0, 0, W, H);
-      })
-    : null;
-  return { spill, face };
-}
+const lin = (c: THREE.ColorRepresentation) => new THREE.Color(c);
 
 // ---------------------------------------------------------------- 2. company signs
 export interface CompanySignOpts {
@@ -204,151 +92,140 @@ export interface CompanySignOpts {
   /** index of a letter that never quite works (-1 = none; default: seeded, one sign in three) */
   dead?: number;
   shape?: 'box' | 'arrow' | 'banner';
-  /** a light the sign throws (white point light), default true */
-  light?: boolean;
+  /** the can's paint (default: a seeded dark sign-paint) */
+  paint?: THREE.ColorRepresentation;
+  /** the light the sign throws on THE NIGHT (power scale; default 1, 0 = none) */
+  light?: number;
+  /** a QA id prefix for the lettering's fit (default 'ladder/signs/<name>') */
+  id?: string;
+  /** unused (kept so callers may pass cin.envMap) */
   env?: THREE.Texture;
 }
 
+const PAINTS = ['#1a1d23', '#231a1c', '#1a221f', '#1d1b24', '#202020'];
+
 export class CompanySign {
-  /** origin at the bottom centre of the backer; face +z */
+  /** origin at the bottom centre of the can; face +z */
   readonly group = new THREE.Group();
   readonly width: number;
   readonly height: number;
-  private letters: BentTube[][] = [];
-  private border: BentTube[] = [];
-  private subTubes: BentTube[] = [];
+  readonly neon = new NeonSign({});
+  private glyphs: number[][] = [];
+  private border: number[] = [];
+  private subIds: number[] = [];
   private seed: number;
   private dead: number;
-  private light?: THREE.PointLight;
-  private faceMat!: THREE.MeshStandardMaterial;
   constructor(o: CompanySignOpts) {
     const cap = o.cap ?? 0.5;
-    const sc = cap / 6;
     this.seed = o.seed ?? 0;
-    const L = blockLetters(o.name);
-    this.dead = o.dead ?? (hash(this.seed * 5.1) < 0.34 ? Math.floor(hash(this.seed * 2.3) * L.letters.length) : -1);
-    const pad = cap * 0.45;
-    const w = (this.width = L.width * sc + pad * 2);
+    const s = this.neon;
+    const lift = cap * 0.16;
+    const pad = cap * 0.5;
     const hName = cap + pad * 1.6;
-    const r = cap * 0.024;
-    const lift = cap * 0.12;
-    // the backer box (painted steel, wet)
-    const depth = cap * 0.28;
-    const steel = wetSteel(o.env);
+    const nameY = hName / 2 - cap * 0.04;
+    // the name in block caps, fitted to its row (the box is generous; the can is sized to the ink after)
+    const fName = neonFrame({ x: 0, y: nameY, z: 0 });
+    const boxW = cap * (0.95 * o.name.length + 0.6);
+    const T = s.text(o.name, {
+      id: `${o.id ?? `ladder/signs/${o.name}`}/name`, frame: fName, box: { w: boxW, h: cap * 1.5 }, style: 'block',
+      gas: 'white', maxCap: cap, minCap: cap * 0.85, maxLines: 1, padding: cap * 0.1, tracking: 0.12, mount: lift,
+      radius: Math.max(0.006, cap * 0.03), seed: this.seed * 31,
+    });
+    this.glyphs = T.glyphs.filter((g) => g.length);
+    const w = (this.width = T.ink.x1 - T.ink.x0 + pad * 2);
+    const cx = (T.ink.x0 + T.ink.x1) / 2;
+    this.dead = o.dead ?? (hash(this.seed * 5.1) < 0.34 ? Math.floor(hash(this.seed * 2.3) * this.glyphs.length) : -1);
+    // the can (painted steel; THE NIGHT lights it, so the tubes light their own backer)
     const shape = o.shape ?? (['box', 'arrow', 'banner'] as const)[Math.floor(hash(this.seed * 9.7) * 3)];
+    const L = cx - w / 2, R = cx + w / 2;
     const outline: [number, number][] =
       shape === 'arrow'
-        ? [[-w / 2, 0], [w / 2, 0], [w / 2 + hName * 0.38, hName / 2], [w / 2, hName], [-w / 2, hName]]
+        ? [[L, 0], [R, 0], [R + hName * 0.38, hName / 2], [R, hName], [L, hName]]
         : shape === 'banner'
-          ? [[-w / 2 - hName * 0.25, 0], [w / 2 + hName * 0.25, 0], [w / 2, hName / 2], [w / 2 + hName * 0.25, hName], [-w / 2 - hName * 0.25, hName], [-w / 2, hName / 2]]
-          : [[-w / 2, 0], [w / 2, 0], [w / 2, hName], [-w / 2, hName]];
-    const s = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
-    const box = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: cap * 0.02, bevelSize: cap * 0.02, bevelSegments: 2 }), [steel, steel]);
-    box.position.z = -depth;
-    this.group.add(box);
-    const spillStrokes: [number, number][][] = [];
-    // a border tube round the backer's face
-    const inset = cap * 0.14;
-    const cen = outline.reduce((a, [x, y]) => [a[0] + x / outline.length, a[1] + y / outline.length], [0, 0]);
-    const bpts = [...outline, outline[0]].map(([x, y]) => {
-      const dx = x - cen[0], dy = y - cen[1];
-      const l = Math.hypot(dx, dy) || 1;
-      return new THREE.Vector3(x - (dx / l) * inset, y - (dy / l) * inset * 1.4, lift);
+          ? [[L - hName * 0.25, 0], [R + hName * 0.25, 0], [R, hName / 2], [R + hName * 0.25, hName], [L - hName * 0.25, hName], [L, hName / 2]]
+          : [[L, 0], [R, 0], [R, hName], [L, hName]];
+    const depth = cap * 0.28;
+    const paint = o.paint ?? PAINTS[Math.floor(hash(this.seed * 4.4) * PAINTS.length)];
+    const canMat = ldSurface({ color: paint, rough: 0.45, wet: 0.55, f0: 0.045, grit: 6 });
+    const sh = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+    const can = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: cap * 0.02, bevelSize: cap * 0.02, bevelSegments: 2 }), canMat);
+    can.position.z = -depth;
+    this.group.add(can);
+    // the border tube round the can's face (inset along each corner's bisector)
+    const inset = cap * 0.16;
+    const n = outline.length;
+    const bpts: [number, number][] = outline.map((p, i) => {
+      const a = outline[(i + n - 1) % n], b = outline[(i + 1) % n];
+      const e1 = new THREE.Vector2(p[0] - a[0], p[1] - a[1]).normalize();
+      const e2 = new THREE.Vector2(b[0] - p[0], b[1] - p[1]).normalize();
+      const n1 = new THREE.Vector2(-e1.y, e1.x), n2 = new THREE.Vector2(-e2.y, e2.x);
+      const bis = n1.add(n2).normalize();
+      const k = inset / Math.max(0.35, bis.dot(new THREE.Vector2(-e2.y, e2.x)));
+      return [p[0] + bis.x * k, p[1] + bis.y * k];
     });
-    // open the border at the bottom middle (electrodes)
-    const b0 = bendTube(bpts, { ...WHITE, intensity: 4 }, { radius: r * 0.8, backBend: lift, standoffs: cap * 0.6, env: o.env });
-    this.border.push(b0);
-    this.group.add(b0.group);
-    spillStrokes.push(bpts.map((p) => [p.x, p.y] as [number, number]));
-    // the letters on standoffs
-    const x0 = -L.width * sc / 2;
-    const y0 = pad * 0.8;
-    for (const g of L.letters) {
-      const tubes: BentTube[] = [];
-      for (const st of g.strokes) {
-        const pts = st.map(([x, y]) => new THREE.Vector3(x0 + x * sc, y0 + y * sc, lift));
-        if (pts.length === 2 && pts[0].distanceTo(pts[1]) < sc * 0.5) pts[1].x += sc * 0.3;
-        spillStrokes.push(pts.map((p) => [p.x, p.y] as [number, number]));
-        const t = bendTube(pts, WHITE, { radius: r, backBend: lift, standoffs: cap * 0.5, env: o.env });
-        this.group.add(t.group);
-        tubes.push(t);
-      }
-      this.letters.push(tubes);
-    }
-    // the backer's face: weathered paint, lit by its own tubes (the spill), so the sign reads as a sign
-    {
-      const xs = outline.map((p) => p[0]);
-      const bnd = { x0: Math.min(...xs) - cap * 0.05, y0: -cap * 0.05, x1: Math.max(...xs) + cap * 0.05, y1: hName + cap * 0.05 };
-      const sp = spillTexture(spillStrokes, bnd, cap * 0.12, cap * 0.08, true);
-      this.faceMat = new THREE.MeshStandardMaterial({ map: sp.face, emissiveMap: sp.spill, emissive: new THREE.Color('#C9D2FF'), emissiveIntensity: 0, roughness: 0.55, metalness: 0.25 });
-      if (o.env) {
-        this.faceMat.envMap = o.env;
-        this.faceMat.envMapIntensity = 0.05;
-      }
-      (box.material as THREE.Material[])[0] = this.faceMat;
-    }
+    const fb = neonFrame({ x: 0, y: 0, z: 0 });
+    this.border = [s.tube2(fb, bpts, { gas: 'white', closed: true, mount: lift, radius: Math.max(0.005, cap * 0.022), gain: 0.8, seed: this.seed * 31 + 900 })];
     let h = hName;
     // the sub sign hangs below on two rods
     if (o.sub) {
       const subCap = cap * 0.42;
-      const ss = subCap / 6;
-      const SL = blockLetters(o.sub, 1.2);
-      const sw = SL.width * ss + subCap * 1.0;
-      const sh = subCap * 1.9;
-      const sub = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, depth * 0.6), steel);
-      sub.position.set(0, -sh / 2 - cap * 0.25, -depth * 0.3);
+      const sw = subCap * (0.95 * o.sub.length + 1.2);
+      const shH = subCap * 1.9;
+      const subMat = ldSurface({ color: paint, rough: 0.45, wet: 0.55, grit: 6 });
+      const sub = new THREE.Mesh(new THREE.BoxGeometry(sw, shH, depth * 0.6), subMat);
+      sub.position.set(cx, -shH / 2 - cap * 0.25, -depth * 0.3);
       this.group.add(sub);
       for (const x of [-sw * 0.35, sw * 0.35]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(cap * 0.012, cap * 0.012, cap * 0.3, 6), steel);
-        rod.position.set(x, -cap * 0.12, -depth * 0.3);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(cap * 0.012, cap * 0.012, cap * 0.3, 6), canMat);
+        rod.position.set(cx + x, -cap * 0.12, -depth * 0.3);
         this.group.add(rod);
       }
-      const sx0 = -SL.width * ss / 2;
-      const sy0 = -cap * 0.25 - sh / 2 - subCap / 2;
-      for (const g of SL.letters)
-        for (const st of g.strokes) {
-          const pts = st.map(([x, y]) => new THREE.Vector3(sx0 + x * ss, sy0 + y * ss, lift * 0.7));
-          if (pts.length === 2 && pts[0].distanceTo(pts[1]) < ss * 0.5) pts[1].x += ss * 0.3;
-          const t = bendTube(pts, { ...WHITE, intensity: 5 }, { radius: r * 0.7, backBend: lift * 0.7, env: o.env });
-          this.group.add(t.group);
-          this.subTubes.push(t);
-        }
-      h += sh + cap * 0.25;
+      const fs = neonFrame({ x: cx, y: -cap * 0.25 - shH / 2, z: 0 });
+      const ST = s.text(o.sub, {
+        id: `${o.id ?? `ladder/signs/${o.name}`}/sub`, frame: fs, box: { w: sw, h: shH }, style: 'block', gas: 'white',
+        maxCap: subCap, minCap: subCap * 0.7, maxLines: 1, padding: subCap * 0.35, tracking: 0.15, mount: lift * 0.7,
+        radius: Math.max(0.005, subCap * 0.03), seed: this.seed * 31 + 500,
+      });
+      this.subIds = ST.tubes;
+      h += shH + cap * 0.25;
+      if ((o.light ?? 1) > 0) s.light(ST.tubes, { p0: { x: cx - sw * 0.35, y: fs.origin.y, z: 0.25 }, p1: { x: cx + sw * 0.35, y: fs.origin.y, z: 0.25 }, power: 0.6 * (o.light ?? 1) });
     }
     this.height = h;
-    // the transformer: a small box on top with a red pilot lamp
-    const tr = new THREE.Mesh(new THREE.BoxGeometry(cap * 0.55, cap * 0.35, cap * 0.3), steel);
-    tr.position.set(w * 0.3, hName + cap * 0.18, -depth * 0.5);
+    // the transformer on the can's roof, its GTO cable down the back, a red pilot lamp
+    const trMat = ldSurface({ color: '#202326', rough: 0.4, metal: 0.3, wet: 0.5 });
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(cap * 0.55, cap * 0.35, cap * 0.3), trMat);
+    tr.position.set(R - w * 0.2, hName + cap * 0.18, -depth * 0.5);
     this.group.add(tr);
-    const pilot = new THREE.Mesh(new THREE.SphereGeometry(cap * 0.025, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.danger).multiplyScalar(4) }));
-    pilot.position.set(w * 0.3 + cap * 0.16, hName + cap * 0.22, -depth * 0.5 + cap * 0.16);
+    const pilot = new THREE.Mesh(new THREE.SphereGeometry(cap * 0.022, 10, 8), new THREE.MeshBasicMaterial({ color: lin(LD.danger).multiplyScalar(4) }));
+    pilot.position.set(R - w * 0.2 + cap * 0.16, hName + cap * 0.22, -depth * 0.5 + cap * 0.16);
     this.group.add(pilot);
-    hardwareMats(o.env);
-    if (o.light !== false) {
-      this.light = new THREE.PointLight('#E8ECFF', 0, cap * 16, 2);
-      this.light.position.set(0, hName * 0.6, cap * 3.0);
-      this.group.add(this.light);
+    s.wire([
+      { x: R - w * 0.2 - cap * 0.2, y: hName + cap * 0.05, z: -depth * 0.8 },
+      { x: R - w * 0.2 - cap * 0.5, y: hName - cap * 0.1, z: -depth * 1.05 },
+      { x: cx, y: hName * 0.5, z: -depth * 1.06 },
+    ], cap * 0.012);
+    if ((o.light ?? 1) > 0) {
+      const all = this.glyphs.flat();
+      s.light(all, { p0: { x: T.ink.x0, y: nameY, z: 0.3 }, p1: { x: T.ink.x1, y: nameY, z: 0.3 }, power: 1.4 * (o.light ?? 1) });
+      s.light(this.border, { p0: { x: L, y: hName * 0.5, z: 0.2 }, p1: { x: R, y: hName * 0.5, z: 0.2 }, power: 0.5 * (o.light ?? 1) });
     }
+    s.build();
+    this.group.add(s.group);
   }
-  update(t: number, u: { on?: number; level?: number } = {}) {
+  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number } } = {}) {
     const lv = u.level ?? 1;
     const on = u.on ?? -Infinity;
-    let sum = 0;
-    this.letters.forEach((tubes, i) => {
+    const s = this.neon;
+    const lit = Number.isFinite(on);
+    this.glyphs.forEach((ids, i) => {
       const t0 = on + hash(i * 3.3 + this.seed) * 0.28;
-      let l = Number.isFinite(on) ? strike(t, t0, i + this.seed * 17) : 1;
+      let l = lit ? strike(t, t0, i + this.seed * 17) : 1;
       if (i === this.dead) l *= flicker(t, i + this.seed * 7, 0.55);
-      l *= lv;
-      tubes.forEach((tb) => tb.setLevel(l));
-      sum += l;
+      s.set(ids, l);
     });
-    const lb = (Number.isFinite(on) ? strike(t, on + 0.33, this.seed * 3 + 99) : 1) * lv;
-    this.border.forEach((b) => b.setLevel(lb));
-    const ls = (Number.isFinite(on) ? strike(t, on + 0.45, this.seed * 5 + 41) : 1) * lv;
-    this.subTubes.forEach((b) => b.setLevel(ls));
-    const avg = sum / Math.max(1, this.letters.length);
-    if (this.light) this.light.intensity = 2.2 * avg * (this.width / 2);
-    this.faceMat.emissiveIntensity = 0.55 * (0.7 * avg + 0.3 * lb);
+    s.set(this.border, lit ? strike(t, on + 0.33, this.seed * 3 + 99) : 1);
+    s.set(this.subIds, lit ? strike(t, on + 0.45, this.seed * 5 + 41) : 1);
+    s.update(u.cin ?? { pxH: 1080 }, { master: lv });
   }
 }
 
@@ -388,11 +265,8 @@ const FLAG_DEFS: { id: string; name: string; strokes: FlagStroke[] }[] = [
 ];
 export const FLAGS = FLAG_DEFS.map(({ id, name }) => ({ id, name }));
 
-const FLAG_LOOK: Record<FlagCol, TubeLook> = {
-  v: { color: LD.flagViolet, core: '#F3EAFF', intensity: 2.4 },
-  g: { color: LD.flagGreen, core: '#E8FFF2', intensity: 2.4 },
-  w: { color: '#D8DEFF', core: '#FFFFFF', phosphor: true, intensity: 3.0 },
-};
+const FLAG_GAS: Record<FlagCol, GasName> = { v: 'violet', g: 'green', w: 'white' };
+const FLAG_HALO: Record<FlagCol, string> = { v: LD.flagViolet, g: LD.flagGreen, w: LD.climber };
 const FLAG_PAINT: Record<FlagCol, string> = { v: '#3a2a55', g: '#1f4a34', w: '#4a4d58' };
 
 export interface NeonFlagOpts {
@@ -400,9 +274,11 @@ export interface NeonFlagOpts {
   /** width (m), default 1.2 (height is 2/3 of it, plus the wave) */
   width?: number;
   seed?: number;
+  /** a hoist pole on the left (default true) */
+  pole?: boolean;
+  /** the light the flag throws on THE NIGHT (power scale; default 1, 0 = none) */
+  light?: number;
   env?: THREE.Texture;
-  /** a coloured light the flag throws (default false: many flags share a scene) */
-  light?: boolean;
 }
 
 export class NeonFlag {
@@ -411,10 +287,9 @@ export class NeonFlag {
   readonly width: number;
   readonly height: number;
   readonly design: number;
-  private mat!: THREE.MeshStandardMaterial;
-  private tubes: BentTube[] = [];
+  readonly neon = new NeonSign({});
+  private ids: number[] = [];
   private seed: number;
-  private light?: THREE.PointLight;
   constructor(o: NeonFlagOpts) {
     const di = typeof o.design === 'number' ? ((o.design % FLAG_DEFS.length) + FLAG_DEFS.length) % FLAG_DEFS.length : Math.max(0, FLAG_DEFS.findIndex((d) => d.id === o.design));
     this.design = di;
@@ -428,14 +303,20 @@ export class NeonFlag {
       const u = (x + 0.75) / 1.5; // 0 at the hoist
       return [x, y + amp * Math.sin(u * Math.PI * 2.2 + 0.4) * u];
     };
-    // the wavy-cut steel flag, painted with the design in dim enamel paint
+    // the wavy-cut steel flag, painted with the design in dim sign paint (it reads as a flag even unlit)
     const cv = document.createElement('canvas');
     cv.width = 768;
     cv.height = 512;
     const c = cv.getContext('2d')!;
-    c.fillStyle = '#121419';
+    c.fillStyle = '#16181d';
     c.fillRect(0, 0, 768, 512);
-    const toPx = ([x, y]: [number, number]) => [(x + 0.75) / 1.5 * 768, (0.5 - y) * 512];
+    for (let i = 0; i < 300; i++) {
+      c.fillStyle = `rgba(${hash(i) < 0.5 ? '0,0,0' : '70,74,84'},${0.05 + 0.08 * hash(i * 3.1)})`;
+      c.beginPath();
+      c.arc(hash(i * 1.7) * 768, hash(i * 2.3) * 512, 2 + 9 * hash(i * 4.1), 0, Math.PI * 2);
+      c.fill();
+    }
+    const toPx = ([x, y]: [number, number]) => [((x + 0.75) / 1.5) * 768, (0.5 - y) * 512];
     for (const s of def.strokes) {
       c.strokeStyle = FLAG_PAINT[s.c];
       c.lineWidth = 46;
@@ -450,7 +331,7 @@ export class NeonFlag {
       c.stroke();
     }
     const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
     const shape = new THREE.Shape();
     const N = 30;
     for (let i = 0; i <= N; i++) {
@@ -462,86 +343,41 @@ export class NeonFlag {
       const [x, y] = wave(-0.75 + (1.5 * i) / N, 0.5);
       shape.lineTo(x * k, y * k);
     }
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.01 * k, bevelEnabled: false, curveSegments: 4 });
-    geo.translate(0, 0, -0.01 * k);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.012 * k, bevelEnabled: false, curveSegments: 4 });
+    geo.translate(0, 0, -0.012 * k);
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) / k + 0.75) / 1.5, pos.getY(i) / k + 0.5);
-    // the tubes' light on the painted steel (each colour its own soft glow)
-    const sp = document.createElement('canvas');
-    sp.width = 384;
-    sp.height = 256;
-    const q = sp.getContext('2d')!;
-    q.fillStyle = '#000';
-    q.fillRect(0, 0, 384, 256);
-    q.lineCap = 'round';
-    q.lineJoin = 'round';
-    const toSp = ([x, y]: [number, number]) => [(x + 0.75) / 1.5 * 384, (0.5 - y) * 256];
-    for (const [blur, wid, a] of [
-      [22, 40, 0.4],
-      [8, 12, 0.8],
-    ] as const) {
-      q.filter = `blur(${blur}px)`;
-      q.globalAlpha = a;
-      q.lineWidth = wid;
-      for (const st of [{ c: def.strokes[0].c, p: [[-0.68, 0.43], [0.68, 0.43], [0.68, -0.43], [-0.68, -0.43], [-0.68, 0.43]] as [number, number][] }, ...def.strokes]) {
-        q.strokeStyle = FLAG_LOOK[st.c].color;
-        q.beginPath();
-        st.p.forEach((pt, i) => {
-          const [px, py] = toSp(pt);
-          if (i) q.lineTo(px, py);
-          else q.moveTo(px, py);
-        });
-        q.stroke();
-      }
-    }
-    q.filter = 'none';
-    q.globalAlpha = 1;
-    const spill = new THREE.CanvasTexture(sp);
-    spill.colorSpace = THREE.SRGBColorSpace;
-    const mat = (this.mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: spill, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide }));
-    if (o.env) {
-      mat.envMap = o.env;
-      mat.envMapIntensity = 0.05;
-    }
-    this.group.add(new THREE.Mesh(geo, mat));
+    this.group.add(new THREE.Mesh(geo, ldPaint({ map: tex, rough: 0.45, wet: 0.5, side: THREE.DoubleSide })));
+    const s = this.neon;
+    const f = neonFrame({ x: 0, y: 0, z: 0 });
     const lift = 0.05 * k;
-    const r = 0.012 * k;
+    const r = Math.max(0.006, 0.011 * k);
     // the border tube follows the cut
-    const border: THREE.Vector3[] = [];
+    const border: [number, number][] = [];
     const bi = 0.07;
-    for (let i = 0; i <= 16; i++) border.push(new THREE.Vector3(...wave(-0.75 + bi + ((1.5 - 2 * bi) * i) / 16, 0.5 - bi).map((v) => v * k) as [number, number], lift));
-    for (let i = 16; i >= 0; i--) border.push(new THREE.Vector3(...wave(-0.75 + bi + ((1.5 - 2 * bi) * i) / 16, -0.5 + bi).map((v) => v * k) as [number, number], lift));
-    border.push(border[0].clone());
+    for (let i = 0; i <= 16; i++) border.push(wave(-0.75 + bi + ((1.5 - 2 * bi) * i) / 16, 0.5 - bi).map((v) => v * k) as [number, number]);
+    for (let i = 16; i >= 0; i--) border.push(wave(-0.75 + bi + ((1.5 - 2 * bi) * i) / 16, -0.5 + bi).map((v) => v * k) as [number, number]);
     const main = def.strokes[0].c;
-    const bt = bendTube(border, { ...FLAG_LOOK[main], intensity: 3.5 }, { radius: r * 0.8, backBend: lift, standoffs: 0.3, env: o.env });
-    this.tubes.push(bt);
-    this.group.add(bt.group);
-    for (const s of def.strokes) {
-      const pts = s.p.map((q) => new THREE.Vector3(...wave(q[0], q[1]).map((v) => v * k) as [number, number], lift));
-      const t = bendTube(pts, FLAG_LOOK[s.c], { radius: r, backBend: lift, standoffs: 0.3, env: o.env });
-      this.tubes.push(t);
-      this.group.add(t.group);
+    this.ids.push(s.tube2(f, border, { gas: FLAG_GAS[main], closed: true, mount: lift, radius: r * 0.8, gain: 0.75, standoffs: 0.3, seed: this.seed * 17 }));
+    for (const st of def.strokes) {
+      const pts = st.p.map((q) => wave(q[0], q[1]).map((v) => v * k) as [number, number]);
+      this.ids.push(s.tube2(f, pts, { gas: FLAG_GAS[st.c], mount: lift, radius: r, standoffs: 0.3, seed: this.seed * 17 + this.ids.length }));
     }
+    if ((o.light ?? 1) > 0) s.light(this.ids, { p0: { x: -0.5 * k, y: 0, z: 0.3 * k }, p1: { x: 0.5 * k, y: 0, z: 0.3 * k }, color: FLAG_HALO[main], power: 0.8 * (o.light ?? 1) * k });
+    s.build();
+    this.group.add(s.group);
     // a hoist pole on the left
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * k, 0.012 * k, H * 1.25, 8), wetSteel(o.env));
-    pole.position.set(-0.75 * k - 0.02 * k, -H * 0.08, -0.005 * k);
-    this.group.add(pole);
-    if (o.light) {
-      this.light = new THREE.PointLight(FLAG_LOOK[main].color, 0, W * 6, 2);
-      this.light.position.set(0, 0, W * 0.6);
-      this.group.add(this.light);
+    if (o.pole !== false) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * k, 0.012 * k, H * 1.25, 8), ldSurface({ color: LD.steel, rough: 0.35, metal: 0.5, wet: 0.6 }));
+      pole.position.set(-0.75 * k - 0.02 * k, -H * 0.08, -0.005 * k);
+      this.group.add(pole);
     }
   }
-  update(t: number, u: { level?: number; on?: number } = {}) {
-    const lv = u.level ?? 1;
-    this.tubes.forEach((tb, i) => {
-      const l = u.on != null ? strike(t, u.on + hash(i * 2.1 + this.seed) * 0.2, i + this.seed * 11) : 1;
-      tb.setLevel(l * lv);
-    });
-    if (this.light) this.light.intensity = 1.6 * lv * this.width;
-    const l0 = u.on != null ? strike(t, u.on, this.seed * 11) : 1;
-    this.mat.emissiveIntensity = 0.5 * l0 * lv;
+  update(t: number, u: { level?: number; on?: number; cin?: { pxH: number } } = {}) {
+    const s = this.neon;
+    this.ids.forEach((id, i) => s.set(id, u.on != null ? strike(t, u.on + hash(i * 2.1 + this.seed) * 0.2, i + this.seed * 11) : 1));
+    s.update(u.cin ?? { pxH: 1080 }, { master: u.level ?? 1 });
   }
 }
 
@@ -585,12 +421,8 @@ export class SignMount {
   readonly height: number;
   constructor(o: SignMountOpts) {
     const h = (this.height = o.height);
-    const steel = wetSteel(o.env);
-    const brass = new THREE.MeshStandardMaterial({ color: '#4a3b26', roughness: 0.35, metalness: 0.85 });
-    if (o.env) {
-      brass.envMap = o.env;
-      brass.envMapIntensity = 0.1;
-    }
+    const steel = ldSurface({ color: LD.steel, rough: 0.35, metal: 0.5, wet: 0.6 });
+    const brass = ldSurface({ color: '#6a5232', rough: 0.3, metal: 0.85, wet: 0.3 });
     // spindle pipe and its bearings (top and bottom collars on fixed brackets reaching back to the tower)
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.012, h * 0.012, h * 1.12, 12), steel);
     sp.position.y = h * 0.5;
@@ -640,7 +472,14 @@ export interface ChaserOpts {
   /** bulb radius (m), default 0.018 */
   bulb?: number;
   color?: string;
+  /** the light the bulbs throw on THE NIGHT (power scale; default 1, 0 = none) */
+  light?: number;
   env?: THREE.Texture;
+}
+/** a chaser: element i lit while the wave passes it (rate in elements per second; duty = lit share of the period) */
+function chaseOn(t: number, i: number, rate: number, period: number, duty = 0.34) {
+  const pos = Math.floor(t * rate);
+  return ((((pos - i) % period) + period) % period) < Math.max(1, Math.round(period * duty)) ? 1 : 0;
 }
 export class ChaserBorder {
   readonly group = new THREE.Group();
@@ -649,6 +488,7 @@ export class ChaserBorder {
   private col = new THREE.Color();
   private hot: THREE.Color;
   private cold = new THREE.Color('#2a2622');
+  private lit = 0;
   constructor(o: ChaserOpts) {
     const sp = o.spacing ?? 0.08;
     const br = o.bulb ?? 0.018;
@@ -666,7 +506,7 @@ export class ChaserBorder {
     this.count = n;
     this.hot = new THREE.Color(o.color ?? LD.gold).lerp(new THREE.Color('#FFF4D6'), 0.55).multiplyScalar(6);
     this.bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(br, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), n);
-    const sock = new THREE.InstancedMesh(new THREE.CylinderGeometry(br * 0.8, br * 0.9, br * 1.4, 10).rotateX(Math.PI / 2), wetSteel(o.env), n);
+    const sock = new THREE.InstancedMesh(new THREE.CylinderGeometry(br * 0.8, br * 0.9, br * 1.4, 10).rotateX(Math.PI / 2), ldSurface({ color: '#2a2622', rough: 0.35, metal: 0.6 }), n);
     const m = new THREE.Matrix4();
     pts.forEach(([x, y], i) => {
       m.makeTranslation(x, y, br * 1.6);
@@ -676,15 +516,29 @@ export class ChaserBorder {
       this.bulbs.setColorAt(i, this.cold);
     });
     this.group.add(sock, this.bulbs);
+    if ((o.light ?? 1) > 0) {
+      const c = new THREE.Color(o.color ?? LD.gold);
+      const p0 = new THREE.Vector3(-W / 2, 0, br * 6), p1 = new THREE.Vector3(W / 2, 0, br * 6);
+      const k = 0.9 * (o.light ?? 1) * Math.max(0.5, W);
+      nightLight(this.group, (out) => {
+        if (this.lit <= 0.001) return;
+        this.group.updateWorldMatrix(true, false);
+        const M = this.group.matrixWorld;
+        out.push({ p0: p0.clone().applyMatrix4(M), p1: p1.clone().applyMatrix4(M), c: c.clone().multiplyScalar(k * this.lit) });
+      });
+    }
   }
   update(t: number, u: { rate?: number; period?: number; level?: number; mode?: 'chase' | 'all' | 'blink' } = {}) {
     const lv = u.level ?? 1;
     const mode = u.mode ?? 'chase';
+    let sum = 0;
     for (let i = 0; i < this.count; i++) {
-      const on = mode === 'all' ? 1 : mode === 'blink' ? (Math.floor(t * (u.rate ?? 4)) % 2 === i % 2 ? 1 : 0) : chase(t, i, this.count, u.rate ?? 10, 0.34, u.period ?? 3);
+      const on = mode === 'all' ? 1 : mode === 'blink' ? (Math.floor(t * (u.rate ?? 4)) % 2 === i % 2 ? 1 : 0) : chaseOn(t, i, u.rate ?? 10, u.period ?? 3);
       this.col.copy(this.cold).lerp(this.hot, on * lv);
       this.bulbs.setColorAt(i, this.col);
+      sum += on * lv;
     }
+    this.lit = sum / this.count;
     this.bulbs.instanceColor!.needsUpdate = true;
   }
 }

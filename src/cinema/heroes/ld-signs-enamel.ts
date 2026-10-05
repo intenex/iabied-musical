@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { hash } from '../kit/anim.ts';
 import { fitText, drawFitted, type FitResult } from '../kit/fit.ts';
 import { LD } from '../songs/ladder/palette.ts';
+import { ldSurface } from './ld-neon.ts';
+import { ldPaint, nightLight } from './ld-signs-mat.ts';
 
 /**
  * PORCELAIN ENAMEL PLATES (internal to heroes/ld-signs.ts; builder D).
@@ -62,9 +64,9 @@ export interface EnamelOpts {
   maxLines?: number;
   /** the caged work lamp above the plate (default true) */
   lamp?: boolean;
-  /** the lamp's light power (candela-ish; default 6) */
+  /** the lamp's light power on THE NIGHT's scale (default 2.0 × the lamp's scale²) */
   lampPower?: number;
-  /** cin.envMap: takes control of the environment light (docs/07-cinema.md) */
+  /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
   env?: THREE.Texture;
 }
 
@@ -359,25 +361,29 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
   return { face, data, holes: holes.map(([x, y]) => [x / W, y / H] as [number, number]) };
 }
 
-let BOLT_MAT: THREE.MeshStandardMaterial | null = null;
+let BOLT_MAT: THREE.ShaderMaterial | null = null;
 
-/** the caged work lamp: bracket arm, reflector shade, bulb, cage; its SpotLight aims at `target` */
+/**
+ * The caged work lamp: a bracket arm back to the wall, a reflector shade, a bulb, a wire cage. It is a light on
+ * THE NIGHT's model (a point light every ld surface catches: the plate under it, the tower's steel, the rain).
+ * `power` scales with the lamp's size (a bigger plate's lamp hangs further off).
+ */
 export class WorkLamp {
   readonly group = new THREE.Group();
-  readonly light: THREE.SpotLight;
+  /** the bulb's centre (lamp-local) */
+  readonly bulbAt = new THREE.Vector3(0, -0.005, 0);
+  power: number;
+  private level = 0;
   private bulb: THREE.MeshBasicMaterial;
   private glowMat: THREE.MeshBasicMaterial;
-  constructor(o: { power?: number; env?: THREE.Texture; scale?: number } = {}) {
+  private col = new THREE.Color(LD.workLamp);
+  constructor(o: { power?: number; scale?: number } = {}) {
     const s = o.scale ?? 1;
-    const steel = new THREE.MeshStandardMaterial({ color: '#1d2125', roughness: 0.45, metalness: 0.6 });
-    const shadeOut = new THREE.MeshStandardMaterial({ color: '#23302a', roughness: 0.35, metalness: 0.2, side: THREE.FrontSide });
-    const shadeIn = new THREE.MeshStandardMaterial({ color: '#d8d4c8', roughness: 0.3, metalness: 0.1, side: THREE.BackSide });
-    for (const m of [steel, shadeOut, shadeIn]) {
-      if (o.env) {
-        m.envMap = o.env;
-        m.envMapIntensity = 0.08;
-      }
-    }
+    this.bulbAt.multiplyScalar(s);
+    const steel = ldSurface({ color: '#1d2125', rough: 0.4, metal: 0.6, wet: 0.4 });
+    const shadeOut = ldSurface({ color: '#23302a', rough: 0.35, f0: 0.05, wet: 0.5 });
+    const shadeIn = ldSurface({ color: '#d8d4c8', rough: 0.3, side: THREE.BackSide, emissive: '#000000' });
+    this.shadeIn = shadeIn;
     // shade: a cone opening downward (its mouth at y = 0)
     const shadeGeo = new THREE.CylinderGeometry(0.035 * s, 0.11 * s, 0.1 * s, 24, 1, true);
     const shade = new THREE.Mesh(shadeGeo, shadeOut);
@@ -388,11 +394,12 @@ export class WorkLamp {
     cap.position.y = 0.115 * s;
     this.bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.workLamp).multiplyScalar(0.05) });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03 * s, 16, 12), this.bulb);
-    bulb.position.y = 0.0;
+    bulb.position.copy(this.bulbAt);
     this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.workLamp), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 16, 12), this.glowMat);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.07 * s, 16, 12), this.glowMat);
+    glow.position.copy(this.bulbAt);
     // the wire cage: rings and ribs under the mouth
-    const wire = new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: 0.5, metalness: 0.7 });
+    const wire = ldSurface({ color: '#2a2d30', rough: 0.45, metal: 0.7 });
     const cage = new THREE.Group();
     for (const [y, r] of [
       [-0.01, 0.105],
@@ -414,27 +421,34 @@ export class WorkLamp {
       ];
       cage.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0022 * s, 5), wire));
     }
-    // bracket arm back to the wall (−z)
+    // bracket arm back to the wall (−z) and its plate
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.32 * s, 8), steel);
     arm.rotation.x = Math.PI / 2;
     arm.position.set(0, 0.13 * s, -0.16 * s);
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.09 * s, 0.01 * s), steel);
     plate.position.set(0, 0.13 * s, -0.32 * s);
-    this.group.add(shade, inner, cap, bulb, glow, cage, arm, plate);
-    this.light = new THREE.SpotLight(LD.workLamp, 0, 6 * s, 0.9, 0.55, 2);
-    this.light.position.set(0, 0, 0);
-    this.group.add(this.light, this.light.target);
-    this.power = o.power ?? 2.2;
+    // its cable
+    const cable = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.13 * s, 0), new THREE.Vector3(0, 0.2 * s, -0.08 * s), new THREE.Vector3(0.02 * s, 0.24 * s, -0.3 * s)]), 12, 0.004 * s, 6),
+      ldSurface({ color: '#0b0b0c', rough: 0.4, wet: 0.5 }),
+    );
+    this.group.add(shade, inner, cap, bulb, glow, cage, arm, plate, cable);
+    this.power = o.power ?? 2.0 * s * s;
+    const w = new THREE.Vector3();
+    nightLight(this.group, (out) => {
+      if (this.level <= 0.001) return;
+      this.group.updateWorldMatrix(true, false);
+      w.copy(this.bulbAt).applyMatrix4(this.group.matrixWorld);
+      out.push({ p0: w.clone(), p1: w.clone(), c: this.col.clone().multiplyScalar(this.power * this.level) });
+    });
   }
-  power: number;
-  /** aim (lamp-local point) */
-  aim(local: THREE.Vector3) {
-    this.light.target.position.copy(local);
-  }
+  private shadeIn: THREE.ShaderMaterial;
   setLevel(l: number) {
-    this.light.intensity = this.power * l;
+    this.level = l;
     this.bulb.color.set(LD.workLamp).multiplyScalar(0.05 + 9 * l);
-    this.glowMat.opacity = 0.18 * l;
+    this.glowMat.opacity = 0.16 * l;
+    // the inside of the reflector glows with the bulb
+    this.shadeIn.uniforms.uEmissive.value.set(LD.workLamp).multiplyScalar(0.25 * l);
   }
 }
 
@@ -444,37 +458,19 @@ export class EnamelPlate {
   readonly width: number;
   readonly height: number;
   readonly lamp?: WorkLamp;
-  private mat: THREE.MeshPhysicalMaterial;
-  private tex: THREE.CanvasTexture[] = [];
+  private mat: THREE.ShaderMaterial;
   private constructor(o: EnamelOpts, painted: ReturnType<typeof paintPlate>) {
     const w = (this.width = o.width ?? 1.2);
     const h = (this.height = o.height ?? 0.8);
-    const mk = (cv: HTMLCanvasElement, srgb: boolean) => {
+    const mk = (cv: HTMLCanvasElement) => {
       const t = new THREE.CanvasTexture(cv);
-      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.colorSpace = THREE.NoColorSpace;
       t.anisotropy = 8;
       t.generateMipmaps = true;
       t.minFilter = THREE.LinearMipmapLinearFilter;
-      this.tex.push(t);
       return t;
     };
-    const map = mk(painted.face, true);
-    const data = mk(painted.data, false);
-    this.mat = new THREE.MeshPhysicalMaterial({
-      map,
-      roughness: 1,
-      roughnessMap: data,
-      bumpMap: data,
-      bumpScale: 1.2,
-      metalness: 0,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.08,
-      clearcoatMap: data,
-    });
-    if (o.env) {
-      this.mat.envMap = o.env;
-      this.mat.envMapIntensity = 0.12;
-    }
+    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: 1, bump: 0.6, env: 0.6 });
     // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
     const r = Math.min(w, h) * 0.035;
     const s = new THREE.Shape();
@@ -495,14 +491,9 @@ export class EnamelPlate {
     for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
     uv.needsUpdate = true;
     geo.computeVertexNormals();
-    const plate = new THREE.Mesh(geo, this.mat);
-    this.group.add(plate);
+    this.group.add(new THREE.Mesh(geo, this.mat));
     // bolts in the holes (hex heads on washers, rusty)
-    if (!BOLT_MAT) BOLT_MAT = new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 0.8, metalness: 0.4 });
-    if (o.env) {
-      BOLT_MAT.envMap = o.env;
-      BOLT_MAT.envMapIntensity = 0.05;
-    }
+    if (!BOLT_MAT) BOLT_MAT = ldSurface({ color: '#3a2a20', rough: 0.75, metal: 0.4, grit: 300 });
     const S = Math.min(w, h);
     const washer = new THREE.CylinderGeometry(S * 0.03, S * 0.03, S * 0.004, 16);
     washer.rotateX(Math.PI / 2);
@@ -519,9 +510,9 @@ export class EnamelPlate {
       this.group.add(ws, hd);
     });
     if (o.lamp !== false) {
-      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? 2.2, env: o.env, scale: Math.max(0.6, Math.min(2.2, w / 1.2)) }));
-      lamp.group.position.set(0, h / 2 + 0.2 * Math.max(0.6, Math.min(2.2, w / 1.2)), 0.34 * Math.max(0.6, Math.min(2.2, w / 1.2)));
-      lamp.aim(new THREE.Vector3(0, -h / 2 - 0.25, -lamp.group.position.z * 1.2));
+      const k = Math.max(0.6, Math.min(2.4, w / 1.2));
+      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower, scale: k }));
+      lamp.group.position.set(0, h / 2 + 0.2 * k, 0.34 * k);
       this.group.add(lamp.group);
     }
   }
@@ -537,5 +528,7 @@ export class EnamelPlate {
   update(_t: number, u: EnamelUpdate = {}) {
     const lv = u.level ?? 1;
     this.lamp?.setLevel((u.lamp ?? 1) * lv);
+    // the blackout takes the plate too (nothing lights it, and nothing glows on it)
+    this.mat.uniforms.uLevel.value = lv;
   }
 }
