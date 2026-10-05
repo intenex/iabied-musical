@@ -1,16 +1,338 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
+import { V2, BOSS } from '../copy.ts';
+import { Figure, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Night, levelShot } from '../../../heroes/ld-night.ts';
+import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
+import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { seg } from '../../../kit/anim.ts';
+import { v2Times, type V2Times } from './c-time.ts';
+import { buildRow, rungTimes, rungAt, type RowTower } from './c-row.ts';
+import { stencilText, arrowSign } from './c-signs.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-17.md). */
+/**
+ * V2 (builder C) · 112.83–124.80 · "World leaders climbing, 'national security' / 'If we don't, they will, can't
+ * let them get ahead of me' / No scientist alive can name the fatal rung / Is it two-fifty-seven thousand AI chips?
+ * Nobody can do that sum" (docs/storyboard-17.md › V2; book: Ch. 12, public decision-makers face the same
+ * incentives, another rung may be vital for national security; nobody can do the calculation, "exactly 257,000
+ * GPUs" is its made-up example; Ch. 13: nothing magic about 100,000, nobody knows 99,999 is okay).
+ *
+ *  W1  start–national   low along the row at the towers' feet: on "World" each company sign turns on its mount and
+ *                       comes round as a stylized fictional flag, one tower after another; on "leaders" each climber
+ *                       sign switches to a leader (a sash and a medal); on "climbing," they climb
+ *  W2  national–No      frontal between the two flag towers (3 and 4): NATIONAL SECURITY strikes in stencilled neon
+ *                       across the gap on "national"; THEY WILL! arrow signs strike pointing at each other (mirror
+ *                       images) on "they" / "will,"; on "get" and "me" both leaders step up together
+ *  W3  No–Is            on the set roof: the scientist (lab coat, round glasses) beside the FATAL RUNG CALCULATOR,
+ *                       its Nixies dark between the enamel plates DANGER ABOVE … AI CHIPS?; he shrugs on "fatal"
+ *  W4  Is–end           close on the calculator: the Nixies roll and show 257,000 on "two-fifty-seven" (a question:
+ *                       the plates make it DANGER ABOVE 257,000 AI CHIPS?); they can't hold it: 100,000 on "Nobody",
+ *                       99,999, 8 on "can", and the ? cathode in every tube on "do" (held through "that sum")
+ *
+ * Words: copy.ts › V2 (and BOSS.towers for the companies). Word times: c-time.ts (v2Times). EDIT.md › C.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the towers (A's row): the two flag towers of W2 and the others along the row */
+const T_A = 3;
+const T_B = 4;
+const T_OTHERS = [2, 5];
+/** each tower's flag (FLAGS index): towers 2, 3, 4, 5 */
+const FLAG_OF: Record<number, number> = { 2: 2, 3: 0, 4: 1, 5: 3 };
+/** the rung every leader stands on at the start, and the two lockstep steps of W2 */
+const FIRST_RUNG = 1;
+/** the turn of the foot signs: duration (s) and the stagger from tower to tower (s) */
+const TURN = { dur: 0.75, stagger: 0.16 };
+/** the climber → leader switch: the climber's tubes go out, the leader's strike this much later (s) */
+const SWAP_GAP = 0.06;
+/** the foot sign mount: spindle height (m), the flag's width (m) */
+const MOUNT_H = 2.3;
+const FLAG_W = 2.6;
+/** NATIONAL SECURITY: the box it's fitted to, centred between the flag towers (m: centre y, width, height) */
+const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
+/** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
+const ARROW = { w: 6.2, h: 1.65, y: 9.9, gap: 0.5 };
+/** the calculator on the set roof: its centre (world x, z), the cabinet (m) and the Nixie row */
+const CALC = { x: 0, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
+/** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
+const TRY_99999 = 0.27;
+/** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
+const NIXIES = 6;
+/** the calculator title's light on the roof and the plates (NIGHT power) */
+const TITLE_LIGHT = 0.7;
+/** the title's height above the plates (m: clear of their work lamps) */
+const TITLE_UP = 0.55;
+/** lens */
+const AP = { wide: 0.01, mid: 0.018, close: 0.02 };
+const GRADE = { exposure: 1.0, bloom: 0.5, closeExposure: 0.85, closeBloom: 0.34 };
+
+let T: V2Times;
+let night: Night;
+let row: RowTower[] = [];
+let leaders: Figure[] = [];
+let mounts: { m: SignMount; t0: number }[] = [];
+let flags: NeonFlag[] = [];
+let security: NeonSign;
+let securityIds: number[][] = [];
+let arrows: ReturnType<typeof arrowSign>[] = [];
+let scientist: Figure;
+let nixie: NixieRow;
+let plateL: EnamelPlate;
+let plateR: EnamelPlate;
+let title: NeonSign;
+let titleIds: number[] = [];
+let calc: THREE.Group;
+
+type ShotId = 'W1' | 'W2' | 'W3' | 'W4';
+function shotAt(ft: number): ShotId {
+  if (ft < T.national) return 'W1';
+  if (ft < T.no) return 'W2';
+  if (ft < T.is) return 'W3';
+  return 'W4';
+}
+
+/** a leader's (time, rung) history: on rung FIRST_RUNG, a step on "climbing," and lockstep steps on "get" and "me" */
+function leaderHist(k: number): [number, number][] {
+  return [
+    [-1e9, FIRST_RUNG],
+    [T.climbing + k * 0.05, FIRST_RUNG + 1],
+    [T.get, FIRST_RUNG + 2],
+    [T.me, FIRST_RUNG + 3],
+  ];
+}
+function leaderPose(ft: number, k: number): PoseName {
+  const steps = [T.climbing + k * 0.05, T.get, T.me];
+  let last = -1;
+  for (let i = 0; i < steps.length; i++) if (ft >= steps[i]) last = i;
+  if (last < 0) return 'stop';
+  if (ft >= steps[last] + 0.5) return 'stop';
+  return last % 2 === 0 ? 'climbL' : 'climbR';
+}
+
+/** what the Nixies show at ft */
+function nixieShow(ft: number): { show: string; roll?: { t0: number; dur: number } } {
+  const tries = V2.tries;
+  if (ft < T.two57 - 0.35) return { show: '' };
+  if (ft < T.nobody) return { show: tries[0], roll: { t0: T.two57 - 0.35, dur: 0.35 } };
+  if (ft < T.nobody + TRY_99999) return { show: tries[1] };
+  if (ft < T.can) return { show: tries[2] };
+  if (ft < T.do) return { show: tries[3] };
+  // the ? cathode lights in every tube: the answer is a question
+  return { show: tries[4].repeat(NIXIES) };
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#FF3B2F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    T = v2Times(ctx);
+    const { cin } = ctx;
+    await signShopReady();
+    night = await Night.create(cin, { layout: 'row', seed: 5 });
+    ctx.group.add(night.group);
+    const towers = [T_OTHERS[0], T_A, T_B, T_OTHERS[1]];
+    // the climbers (company names on their chests) and, on "leaders", the same signs as leaders
+    row = buildRow(cin, night, towers.map((i, k) => ({ i, role: 'climber' as const, name: BOSS.towers[i], seed: 70 + k * 3, poses: ['stop', 'climbL', 'climbR'] as PoseName[] })));
+    leaders = row.map((r, k) => {
+      const f = new Figure({ role: 'leader', ladder: r.ladder, seed: 90 + k * 3, poses: ['stop', 'climbL', 'climbR'] });
+      ctx.group.add(f.group);
+      return f;
+    });
+    for (const r of row) ctx.group.add(r.fig.group);
+    // the foot signs: each company's sign on a rotating mount, its back a flag
+    row.forEach((r, k) => {
+      const m = new SignMount({ height: MOUNT_H, width: 4.2, env: cin.envMap });
+      const front = new THREE.Group();
+      const sign = new CompanySign({ name: BOSS.towers[r.i], sub: BOSS.towerSubs[r.i], seed: 70 + k * 3, shape: 'box', env: cin.envMap });
+      sign.group.position.y = MOUNT_H / 2 - sign.height / 2;
+      front.add(sign.group);
+      const flag = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: FLAG_W, seed: 80 + k, env: cin.envMap });
+      const back = new THREE.Group();
+      flag.group.position.y = MOUNT_H / 2;
+      back.add(flag.group);
+      m.setFaces(front, back);
+      r.tower.footFrame.add(m.group);
+      r.sign = sign;
+      flags.push(flag);
+      // the turn cascades away from the camera (W1 looks along the row from tower 3's left: 3, then 4, then 5)
+      mounts.push({ m, t0: T.world + Math.max(0, r.i - T_A) * TURN.stagger });
+    });
+    // NATIONAL SECURITY across the gap between the flag towers, high in the dark
+    const a = night.tower(T_A).base;
+    const b = night.tower(T_B).base;
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    security = new NeonSign({ minPx: 1.2 });
+    const words = V2.security.split(' ');
+    const S = stencilText(security, words, { id: 'ladder/v2/security', cx: 0, cy: 0, w: SECURITY.w, h: SECURITY.h, gas: 'white' });
+    securityIds = S.ids;
+    security.light(S.ids.flat(), { p0: { x: -SECURITY.w / 2, y: 0, z: 0.3 }, p1: { x: SECURITY.w / 2, y: 0, z: 0.3 }, power: 3 });
+    security.build();
+    security.group.position.set(mid.x, mid.y + SECURITY.y, mid.z + 0.4);
+    ctx.group.add(security.group);
+    // THEY WILL! ↔ THEY WILL!: tower A's points right at B, tower B's points left at A
+    for (const dir of [1, -1] as const) {
+      const s = arrowSign({ id: `ladder/v2/theywill-${dir > 0 ? 'a' : 'b'}`, text: V2.theyWill, w: ARROW.w, h: ARROW.h, dir, gas: 'white', seed: dir > 0 ? 3 : 4 });
+      s.sign.group.position.set(mid.x - dir * (ARROW.w / 2 + ARROW.gap / 2), mid.y + ARROW.y, mid.z + 0.6);
+      ctx.group.add(s.sign.group);
+      arrows.push(s);
+    }
+    // THE FATAL RUNG CALCULATOR on the set roof: a steel cabinet, the Nixie row on it between two enamel plates,
+    // its neon title above on a raceway; the scientist beside it
+    calc = new THREE.Group();
+    calc.position.set(CALC.x, 0, CALC.z);
+    ctx.group.add(calc);
+    const steel = ldSurface({ color: '#15171c', rough: 0.4, wet: 0.5, grit: 5 });
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(CALC.w, CALC.h, CALC.d), steel);
+    cab.position.set(0, CALC.h / 2, 0);
+    calc.add(cab);
+    nixie = await NixieRow.create({ count: NIXIES, tubeHeight: CALC.nixieH, env: cin.envMap, seed: 4 });
+    nixie.group.position.set(0, CALC.h, CALC.d * 0.15);
+    calc.add(nixie.group);
+    const plateW = (CALC.w - nixie.width) / 2 - 0.1;
+    const [dangerHead, ...aboveRest] = V2.plateBefore.split(' ');
+    plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: CALC.nixieH * 1.25, seed: 31, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2 });
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: CALC.nixieH * 1.25, seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2 });
+    plateL.group.position.set(-(nixie.width / 2 + 0.05 + plateW / 2), CALC.h + CALC.nixieH * 0.6, CALC.d / 2 + 0.01);
+    plateR.group.position.set(nixie.width / 2 + 0.05 + plateW / 2, CALC.h + CALC.nixieH * 0.6, CALC.d / 2 + 0.01);
+    calc.add(plateL.group, plateR.group);
+    title = new NeonSign({ minPx: 1.2 });
+    const tf = neonFrame({ x: 0, y: CALC.h + CALC.nixieH * 1.25 + TITLE_UP, z: CALC.d * 0.2 });
+    const TT = title.text(V2.calcTitle, { id: 'ladder/v2/calc-title', frame: tf, box: { w: CALC.w * 0.8, h: 0.34 }, gas: 'nixie', maxLines: 1, mount: 0.06 });
+    titleIds = TT.tubes;
+    title.raceway({ frame: neonFrame({ x: 0, y: CALC.h + CALC.nixieH * 1.25 + TITLE_UP - TT.cap * 0.4, z: CALC.d * 0.2 - 0.06 }), w: CALC.w * 0.84, h: 0.08, depth: 0.08 });
+    title.light(titleIds, { p0: { x: -1.4, y: tf.origin.y, z: 0.5 }, p1: { x: 1.4, y: tf.origin.y, z: 0.5 }, power: TITLE_LIGHT });
+    title.build();
+    calc.add(title.group);
+    // two posts hold the title's raceway
+    for (const x of [-CALC.w * 0.38, CALC.w * 0.38]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, CALC.nixieH * 1.25 + TITLE_UP, 0.05), steel);
+      post.position.set(x, CALC.h + (CALC.nixieH * 1.25 + TITLE_UP) / 2, CALC.d * 0.2 - 0.12);
+      calc.add(post);
+    }
+    scientist = new Figure({ role: 'scientist', seed: 101, poses: ['stand', 'shrug', 'pointL'] });
+    ctx.group.add(scientist.group);
   },
-  lyrics: () => ({ ...CLIMB }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const shot = shotAt(ft);
+    const portrait = cin.portrait;
+
+    // ---- the towers: the climbers, then the leaders (the same signs, re-lettered), their rungs and plates
+    row.forEach((r, k) => {
+      const hist = leaderHist(k);
+      const rung = rungAt(hist, ft);
+      const pose = leaderPose(ft, k);
+      const swapAt = T.leaders + k * 0.04;
+      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
+      r.fig.group.visible = ft < swapAt + 0.25;
+      leaders[k].update(cin, t, { ft, pose, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
+      leaders[k].group.visible = ft >= swapAt;
+      const rt = rungTimes(hist, 14, 2);
+      const pt = rungTimes(hist);
+      r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
+      mounts[k].m.update(t, [spin(mounts[k].t0, TURN.dur, 0.5, 0.12)]);
+      r.sign?.update(t, { on: -1e9, level: 1, cin });
+      flags[k].update(t, { level: 1, cin });
+    });
+
+    // ---- NATIONAL SECURITY (W2): strikes word by word on "national" and "security"
+    security.group.visible = shot === 'W2';
+    security.set(securityIds[0], strike(ft, T.national, 21));
+    security.set(securityIds[1] ?? [], strike(ft, T.security, 23));
+    security.update(cin);
+    // ---- THEY WILL! ↔ THEY WILL!
+    arrows.forEach((s, k) => {
+      s.sign.group.visible = shot === 'W2';
+      const t0 = k === 0 ? T.they : T.will;
+      const lv = strike(ft, t0, 31 + k);
+      s.sign.set(s.ring, lv);
+      s.sign.set(s.words, lv);
+      s.sign.update(cin);
+    });
+
+    // ---- the calculator and the scientist (W3, W4)
+    const onRoof = shot === 'W3' || shot === 'W4';
+    calc.visible = onRoof;
+    const ns = nixieShow(ft);
+    nixie.update(ft, { show: ns.show, roll: ns.roll, level: ft >= T.two57 - 0.35 ? 1 : 0 });
+    plateL.update(t, { lamp: lampOn(ft, T.no + 0.15), level: 1 });
+    plateR.update(t, { lamp: lampOn(ft, T.no + 0.22), level: 1 });
+    title.set(titleIds, strike(ft, T.no, 41));
+    title.update(cin);
+    const sciPose: PoseName = ft >= T.nobody ? 'shrug' : ft >= T.two57 ? 'pointL' : ft >= T.fatal ? 'shrug' : 'stand';
+    scientist.group.visible = onRoof;
+    scientist.update(cin, t, { ft, pose: sciPose, at: { pos: new THREE.Vector3(CALC.x + CALC.w / 2 + 0.75, 0, CALC.z + 0.25) }, strikeAt: T.no - 0.1 });
+
+    // ---- the camera
+    const A = row[1].ladder.rungFrame(0).pos;
+    const B = row[2].ladder.rungFrame(0).pos;
+    const mid = A.clone().add(B).multiplyScalar(0.5);
+    let pos!: THREE.Vector3;
+    let tgt!: THREE.Vector3;
+    let fov = 45;
+    let ap = AP.mid;
+    let close = false;
+    switch (shot) {
+      case 'W1': {
+        // low along the row from tower 2's left: the foot signs turning one after another, the climbers above
+        const u = minJerk(seg(t, T.start, T.national));
+        const n = row[1].tower.footFrame.getWorldPosition(new THREE.Vector3());
+        pos = portrait
+          ? new THREE.Vector3(n.x - 3.2 + u * 0.8, 2.3 + u * 0.4, n.z + 10.5)
+          : new THREE.Vector3(n.x - 6.5 + u * 1.0, 2.3 + u * 0.4, n.z + 8.5);
+        tgt = portrait ? new THREE.Vector3(n.x + 2.6, 6.0 + u * 0.4, n.z - 2) : new THREE.Vector3(n.x + 14, 5.6 + u * 0.4, n.z - 2);
+        fov = portrait ? 66 : 50;
+        ap = AP.wide;
+        break;
+      }
+      case 'W2': {
+        // frontal between the flag towers, easing up as the leaders climb in lockstep
+        const u = minJerk(seg(t, T.national, T.no));
+        pos = new THREE.Vector3(mid.x, 6.4 + u * 1.8, mid.z + (portrait ? 36 : 21) - u * (portrait ? 2 : 1));
+        tgt = new THREE.Vector3(mid.x, 9.8 + u * 0.8, mid.z);
+        fov = portrait ? 64 : 50;
+        ap = AP.wide;
+        break;
+      }
+      case 'W3': {
+        // the scientist and the calculator, the flag towers rising behind into the cloud
+        const u = minJerk(seg(t, T.no, T.is));
+        pos = new THREE.Vector3(CALC.x + (portrait ? 0.6 : 1.1) - u * 0.3, 1.55, CALC.z + (portrait ? 9.4 : 6.8) - u * 0.4);
+        tgt = new THREE.Vector3(CALC.x + (portrait ? 0.5 : 0.8), 2.5, CALC.z - 4);
+        fov = portrait ? 62 : 46;
+        ap = AP.mid;
+        break;
+      }
+      case 'W4': {
+        // close on the Nixies between the plates (the scientist at the edge)
+        const u = minJerk(seg(t, T.is, T.end));
+        pos = new THREE.Vector3(CALC.x + 0.3 - u * 0.12, CALC.h + 0.05, CALC.z + (portrait ? 6.6 : 3.9) - u * 0.25);
+        tgt = new THREE.Vector3(CALC.x + 0.15, CALC.h + CALC.nixieH * 1.05, CALC.z);
+        fov = portrait ? 56 : 40;
+        ap = AP.close;
+        close = true;
+        break;
+      }
+    }
+    levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
+    night.update(cin, t, { frameT: ft, cloudBase: A.y + 14 });
+    cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;
+    cin.grade.bloom = close ? GRADE.closeBloom : GRADE.bloom;
+    cin.grade.bloomRadius = 0.8;
+    cin.grade.halation = 0.3;
+  },
+
+  // the rap high in the black over the towers and the roof; low under the arrows in W2
+  lyrics: (ctx, t) => {
+    const s = T ? shotAt(t) : 'W1';
+    if (s === 'W2') return { ...CLIMB, place: 'low', width: 0.62 };
+    if (s === 'W4') return { ...CLIMB, place: 'low', width: 0.66 };
+    if (s === 'W1') return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.64, width: 0.6 };
+    return { ...CLIMB, place: 'high' };
+  },
 };
 export default section;

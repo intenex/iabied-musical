@@ -228,8 +228,9 @@ const section: CinemaSection = {
         const u = minJerk(seg(t, T.stop, T.higher + 0.35));
         const p0 = new THREE.Vector3(bx - 0.9, chestY - 0.15, face + (portrait ? 7.4 : 5.6));
         const t0 = new THREE.Vector3(bx - 0.25, chestY + 0.25, face);
-        const p1 = new THREE.Vector3(bx, chestY + 0.9, face + (portrait ? 44 : 31));
-        const t1 = new THREE.Vector3(bx, chestY + 2.4, face);
+        // (9:16 can't hold three towers 16 m apart: it eases back and right to him and the right-hand rival)
+        const p1 = portrait ? new THREE.Vector3(bx + 8, chestY + 1.2, face + 24) : new THREE.Vector3(bx, chestY + 0.9, face + 31);
+        const t1 = portrait ? new THREE.Vector3(bx + 8, chestY + 2.6, face) : new THREE.Vector3(bx, chestY + 2.4, face);
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
         fov = portrait ? 56 + u * 12 : 38 + u * 6;
@@ -239,8 +240,8 @@ const section: CinemaSection = {
       case 'S2': {
         // along the row from his left: his bubble near, the others receding, a slow truck
         const u = minJerk(seg(t, T.better, T.im));
-        pos = new THREE.Vector3(bx - 5.4 + u * 0.7, chestY - 0.2, face + (portrait ? 8.5 : 6.6));
-        tgt = new THREE.Vector3(bx + 9, chestY + 2.9, face - 1);
+        pos = portrait ? new THREE.Vector3(bx - 2.6 + u * 0.4, chestY - 0.3, face + 11) : new THREE.Vector3(bx - 5.4 + u * 0.7, chestY - 0.2, face + 6.6);
+        tgt = portrait ? new THREE.Vector3(bx + 2.6, chestY + 2.8, face - 1) : new THREE.Vector3(bx + 9, chestY + 2.9, face - 1);
         fov = portrait ? 64 : 46;
         ap = AP.wide;
         break;
@@ -261,8 +262,8 @@ const section: CinemaSection = {
         const y1 = boss.ladder.rungFrame(BOSS_FIRST + 3).pos.y;
         const u = minJerk(seg(t, T.so + 0.2, T.fast + 0.4));
         const y = y0 + (y1 - y0) * u + 1.0;
-        pos = new THREE.Vector3(bx - 2.6, y - 0.4, face + (portrait ? 10.5 : 7.8));
-        tgt = new THREE.Vector3(bx - 1.6, y + 0.35, face);
+        pos = new THREE.Vector3(bx - (portrait ? 1.3 : 2.6), y - 0.4, face + (portrait ? 10.5 : 7.8));
+        tgt = new THREE.Vector3(bx - (portrait ? 0.7 : 1.6), y + 0.35, face);
         fov = portrait ? 58 : 44;
         break;
       }
@@ -281,8 +282,8 @@ const section: CinemaSection = {
         // "1 IN 5" near, the caption plate under his feet, THE BOSS's red badge and the far bubbles beyond
         const u = minJerk(seg(t, T.and, T.end));
         const r = row[2].fig.slot('chest');
-        pos = new THREE.Vector3(r.x + 4.6 - u * 0.5, r.y - 0.2, face + (portrait ? 12 : 9.6) + u * 0.4);
-        tgt = new THREE.Vector3(r.x - 6, r.y + 1.1, face - 1);
+        pos = portrait ? new THREE.Vector3(r.x + 2.6 - u * 0.4, r.y - 0.4, face + 12.5 + u * 0.4) : new THREE.Vector3(r.x + 4.6 - u * 0.5, r.y - 0.2, face + 9.6 + u * 0.4);
+        tgt = portrait ? new THREE.Vector3(r.x - 1.6, r.y + 1.3, face - 1) : new THREE.Vector3(r.x - 6, r.y + 1.1, face - 1);
         fov = portrait ? 64 : 48;
         ap = AP.wide;
         break;
