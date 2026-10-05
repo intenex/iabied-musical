@@ -57,9 +57,10 @@ const RING_SITE = 2;
 const GRADE = { ...CARD_GRADE };
 /** the shots that take the chant's camera kick (b-cam › chantKick) */
 const KICK_SHOTS = ['chant', 'echo', 'crane'] as const;
-/** S9: the crane starts in the west stand (band 1, opposite the far stand) behind this row (m back), this high over
- *  its seat pans (over the next row's heads), and rises this far */
-const CRANE = { band: 1, row: 14, back: 1.2, lift: 1.95, rise: 24 };
+/** S9: the crane starts in the west stand (band 1, opposite the far stand) at this row's aisle end (A's rowLevel),
+ *  this much over its seated eye height, and rises this far */
+const CRANE = { band: 1, row: 16, lift: 0.18, rise: 24 };
+const CRANE_SHUTTER = 0.25;
 /** S10: over the breathing Earth: the camera's height and how far west of centre (m), the point it looks at (m east),
  *  and its slow turn round the bowl (deg over the shot) */
 const EARTH_RISE = { up: 46, back: 30, fov: 58 };
@@ -178,17 +179,17 @@ const section: CinemaSection = {
         break;
       }
       case 'crane': {
-        // just over the heads of a west-stand row, looking across at the far stand over their raised cards (the
-        // backs of heads, sleeves, the cards' stencilled backs), then up into the floodlit haze
+        // from the aisle along a west-stand row at seated eye height (the backs of heads, hats, sleeves, the raised
+        // cards' stencilled backs), craning up and turning to the far stand over them, into the floodlit haze
         const sec = sectionAt(FAR_C + 0.5, CRANE.band);
-        const f = seatFrame(seatIndex(sec, CRANE.row, 20));
-        const lookLow = cards.picturePoint(R.far, 0.5, 0.97);
-        const look = lerp3(lookLow, cards.regionCentre(R.far), ease(u * 1.3));
+        const rv = VIEWS.rowLevel(sec, CRANE.row, { portrait: por });
+        const look = cards.regionCentre(R.far);
         const k = ease(u);
-        const start = f.pos.clone().addScaledVector(f.facing, -CRANE.back).add(new THREE.Vector3(0, CRANE.lift, 0));
-        const end = start.clone().add(new THREE.Vector3(0, CRANE.rise, 0)).addScaledVector(f.facing, 10);
+        const start = rv.pos.clone().add(new THREE.Vector3(0, CRANE.lift, 0));
+        const end = start.clone().add(new THREE.Vector3(0, CRANE.rise, 0)).add(look.clone().sub(rv.pos).setY(0).normalize().multiplyScalar(8));
         const pos = lerp3(start, end, k);
-        cin.shot(pos, look, { fov: lerp(por ? 72 : 56, por ? 58 : 42, k), aperture: 0.005 * (1 - k), focus: lerp(6, 110, k * k) });
+        const tg = lerp3(rv.target, look, ease(Math.min(1, u * 1.15)));
+        cin.shot(pos, tg, { fov: lerp(rv.fov, por ? 56 : 40, k), aperture: 0.01 * (1 - k), focus: lerp(rv.focus, 110, k * k) });
         near = 0.03;
         break;
       }
@@ -208,6 +209,8 @@ const section: CinemaSection = {
     cards.update(cin, sub, { base: DOWN, layers: plan.layers, waves: plan.waves(sub.frameT) });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
   },
+  // the crane turns ~90° in under three seconds: a shorter shutter keeps the heads from smearing
+  shutter: (_ctx: SectionCtx, t: number) => (shotAt(t).id === 'crane' ? CRANE_SHUTTER : 0.5),
   lyrics(ctx: SectionCtx, t: number) {
     const sh = shotAt(t);
     // 9:16: the far stand is a band across the middle; the lines sit in the sky just over its rim

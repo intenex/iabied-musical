@@ -260,6 +260,12 @@ void main() {
   else if (part == 5.0 || part == 20.0 || part == 28.0) { alb = hs(id, 38.0) < 0.06 && !hat ? skin : hairC; spec = 0.04; }
   else if (part == 21.0 || part == 22.0 || part == 23.0 || part == 24.0 || part == 25.0) alb = part == 25.0 ? jacket : hatC;
   else if (part == 26.0) { bool clear = hs(id, 39.0) < 0.6; alb = clear ? vec3(0.62, 0.66, 0.7) : brights[int(hs(id, 44.0) * 3.999)]; spec = clear ? 0.35 : 0.2; }
+  // a rain poncho (it rained earlier): the jacket and sleeves in thin plastic, clear over the clothes or coloured
+  if (hs(id, 36.0) < 0.07 && (part == 3.0 || (part > 5.5 && part < 9.5))) {
+    bool clear = hs(id, 39.0) < 0.55;
+    alb = clear ? mix(jacket, vec3(0.7, 0.74, 0.78), 0.45) : brights[int(hs(id, 44.0) * 3.999)];
+    spec = clear ? 0.4 : 0.22;
+  }
   else if (part == 27.0) alb = brights[int(hs(id, 45.0) * 7.999)];
   else if (part == 12.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
   else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? vec3(0.07, 0.07, 0.08) : skin;

@@ -79,6 +79,42 @@ function tag(g: THREE.BufferGeometry, part: number, uv?: (x: number, y: number, 
   return geo;
 }
 
+/**
+ * push a surface along its normals by noise (amp m, at two frequencies), then recompute normals: hair tufts, knit,
+ * a jacket's slack
+ */
+function bumpy(g: THREE.BufferGeometry, amp: number, f1: number, seed: number) {
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const n = g.getAttribute('normal') as THREE.BufferAttribute;
+  const h = (x: number, y: number, z: number) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const vn = (x: number, y: number, z: number) => {
+    const ix = Math.floor(x),
+      iy = Math.floor(y),
+      iz = Math.floor(z);
+    const fx = x - ix,
+      fy = y - iy,
+      fz = z - iz;
+    const s = (t: number) => t * t * (3 - 2 * t);
+    let r = 0;
+    for (let a = 0; a < 2; a++)
+      for (let b = 0; b < 2; b++)
+        for (let c = 0; c < 2; c++) r += h(ix + a, iy + b, iz + c) * (a ? s(fx) : 1 - s(fx)) * (b ? s(fy) : 1 - s(fy)) * (c ? s(fz) : 1 - s(fz));
+    return r * 2 - 1;
+  };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const d = amp * (0.65 * vn(x * f1, y * f1, z * f1) + 0.35 * vn(x * f1 * 2.7, y * f1 * 2.7, z * f1 * 2.7));
+    p.setXYZ(i, x + n.getX(i) * d, y + n.getY(i) * d, z + n.getZ(i) * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /** a unit bone: y 0..1 along it, radius r0 at the root and r1 at the tip (metres), `seg` sides */
 function bone(r0: number, r1: number, seg: number, rings = 1) {
   // open-ended: the shoulder, the elbow's partner and the hand close the ends
@@ -173,16 +209,29 @@ function hand(mirror: boolean, near: boolean) {
 export function nearGeometry() {
   const parts: THREE.BufferGeometry[] = [];
   parts.push(...cardFaces(8, 4, true));
-  // torso: a jacketed trunk, shoulders and a neck
-  const torso = new THREE.CylinderGeometry(0.165, 0.2, 0.46, 20, 3);
-  torso.scale(1, 1, 0.62);
-  torso.translate(0, 0.33, 0);
-  parts.push(tag(torso, P.torso));
-  const sh = new THREE.CapsuleGeometry(0.085, 0.22, 6, 16);
-  sh.rotateZ(Math.PI / 2);
-  sh.scale(1, 0.9, 0.78);
-  sh.translate(0, 0.545, -0.005);
-  parts.push(tag(sh, P.torso));
+  // torso: a jacket lathed from a seated trunk's profile (hips, waist, chest, sloping shoulders), flattened front to
+  // back, with a soft collar (the shoulders' width carries the arms' roots)
+  const prof: [number, number][] = [
+    [0.0, 0.06],
+    [0.175, 0.07],
+    [0.19, 0.12],
+    [0.175, 0.24],
+    [0.185, 0.36],
+    [0.2, 0.46],
+    [0.205, 0.52],
+    [0.185, 0.565],
+    [0.13, 0.605],
+    [0.07, 0.625],
+    [0.0, 0.63],
+  ];
+  const torso = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 24);
+  torso.scale(1.0, 1, 0.62);
+  parts.push(tag(bumpy(torso, 0.006, 18, 3), P.torso));
+  const collar = new THREE.TorusGeometry(0.066, 0.022, 8, 20);
+  collar.rotateX(Math.PI / 2);
+  collar.scale(1, 1, 0.9);
+  collar.translate(0, 0.615, -0.004);
+  parts.push(tag(collar, P.torso));
   const neck = new THREE.CylinderGeometry(0.048, 0.056, 0.13, 12);
   neck.translate(0, 0.655, 0);
   parts.push(tag(neck, P.neck));
@@ -192,11 +241,12 @@ export function nearGeometry() {
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
   // short hair: a cap over the crown and the back of the head
-  const hair = new THREE.SphereGeometry(0.109, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  hair.scale(0.9, 1.08, 1.0);
-  hair.rotateX(-0.22);
-  hair.translate(0, 0.812, -0.002);
-  parts.push(tag(hair, P.hair));
+  const hair = new THREE.SphereGeometry(0.103, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.58);
+  hair.scale(0.92, 1.08, 1.02);
+  hair.rotateX(-0.24);
+  hair.translate(0, 0.806, -0.004);
+  // tufts: the cap's surface pushed in and out (a head of hair, not a helmet)
+  parts.push(tag(bumpy(hair, 0.007, 60, 7), P.hair));
   // long hair down the back
   const lng = new THREE.CylinderGeometry(0.1, 0.12, 0.26, 16, 2, true, Math.PI * 0.62, Math.PI * 0.76);
   lng.translate(0, 0.69, -0.01);
@@ -208,7 +258,7 @@ export function nearGeometry() {
   const bea = new THREE.SphereGeometry(0.116, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
   bea.scale(0.92, 1.18, 1.02);
   bea.translate(0, 0.825, 0.0);
-  parts.push(tag(bea, P.beanie));
+  parts.push(tag(bumpy(bea, 0.003, 90, 11), P.beanie));
   const cuff = new THREE.TorusGeometry(0.104, 0.019, 6, 18);
   cuff.rotateX(Math.PI / 2);
   cuff.scale(0.92, 1, 1.0);
@@ -230,12 +280,8 @@ export function nearGeometry() {
   const hood = new THREE.SphereGeometry(0.135, 22, 14, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.7);
   hood.scale(0.95, 1.05, 1.08);
   hood.translate(0, 0.79, -0.02);
-  parts.push(tag(hood, P.hood));
-  // a rain poncho over the shoulders (clear or coloured plastic)
-  const pon = new THREE.CylinderGeometry(0.09, 0.33, 0.52, 24, 2, true);
-  pon.scale(1, 1, 0.78);
-  pon.translate(0, 0.39, 0);
-  parts.push(tag(pon, P.poncho));
+  parts.push(tag(bumpy(hood, 0.008, 14, 5), P.hood));
+  // (a rain poncho is the jacket in plastic: the shader re-dresses the torso and sleeves; a cone read as a block)
   // a scarf round the neck
   const scarf = new THREE.TorusGeometry(0.07, 0.028, 6, 16);
   scarf.rotateX(Math.PI / 2);
