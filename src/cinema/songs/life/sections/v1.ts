@@ -239,8 +239,8 @@ const section: CinemaSection = {
     // the line sits on the clean linen or wall under each picture, never over a caption, the tag or a label
     const por = ctx.cin.portrait;
     const s = t < T.a - 0.25 ? 1 : t < T.shell - 0.45 ? 3 : t < T.walked - 0.1 ? 4 : t < T.all - 0.3 ? 6 : t < T.hope + LABELS.after ? 7 : 8;
-    if (s === 8) return { ...LIFE, place: por ? 0.12 : 0.1 };
-    if (s === 7) return { ...LIFE, place: por ? 0.2 : 0.16 };
+    // the border shot and the labels' wall: the line sits low on the clean lime-wash below
+    if (s === 8 || s === 7) return { ...LIFE, place: por ? 0.88 : 0.9 };
     return { ...LIFE, place: por ? 0.86 : 0.88 };
   },
 };

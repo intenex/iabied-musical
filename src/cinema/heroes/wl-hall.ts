@@ -668,9 +668,24 @@ export class Hall {
       }
       // in stretches of about BORDER_CHUNK m (so a far stretch drops its detail and an off-screen one is culled)
       const chunks: [number, number][] = [];
+      // a stretch never splits a special (its motif and the bar-free run round it stay in one stretch)
+      const clear = (x: number) => {
+        for (const sp of specials) {
+          const half = ((sp.span ?? 0.5) * 0.5) + HANGING.border * 1.8;
+          if (x > sp.x - half && x < sp.x + half) return sp.x + half + 0.01;
+        }
+        return x;
+      };
       for (const [a, b] of ranges) {
         const n = Math.max(1, Math.round((b - a) / BORDER_CHUNK));
-        for (let k = 0; k < n; k++) chunks.push([a + ((b - a) * k) / n, a + ((b - a) * (k + 1)) / n]);
+        let x0 = a;
+        for (let k = 1; k <= n; k++) {
+          let x1 = k === n ? b : clear(a + ((b - a) * k) / n);
+          if (x1 >= b - 0.2) x1 = b;
+          if (x1 > x0) chunks.push([x0, x1]);
+          x0 = x1;
+          if (x0 >= b) break;
+        }
       }
       for (const [a, b] of chunks) {
         const plan = borderPlan({
