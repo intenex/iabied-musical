@@ -305,8 +305,16 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const all2 = leadAll.map(({ l, w }) => ({ l, w, lay: layout(cin, clock, l, look, false), off: 0 }));
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
-    all2[j].off = push;
-    push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+    if (look.place === 'high') {
+      // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
+      // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
+      const nxt = all2[j + 1];
+      if (nxt) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      all2[j].off = push;
+    } else {
+      all2[j].off = push;
+      push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+    }
   }
   // clearFirst: the older line started rising at the newer one's window (above);
   // the newer one draws only once that rise is nearly done, so they never cross
