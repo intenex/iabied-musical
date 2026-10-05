@@ -58,7 +58,17 @@ Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the
   - ld-e: the coda's people read as mannequins; make them lamplit silhouettes, with diffusion.
 - 2026-10-05 ≈05:30: ld-d's fix for "still the dark" (8dedaf85) and ld-e's coda silhouettes (669a201e) were reviewed and **accepted**. The kit fix 1d4c0f7c: with the 'high' placement an older line rises by its own height (9:16 at 143 no longer overlaps). C, D and E are done.
 - 2026-10-05 ≈06:20: ld-b reported done (9062b166) and its fixes were **accepted**: hook 1's S4 now has the `??` column fading into the cloud, and hook 2's 9:16 opening is closer. One release blocker in ld-a's kit went to ld-a: a field of blocky red squares around hook 2's close `??` in 9:16 (≈109.6–110.2). The suspect is ld-night's low-res wet-roof mirror. Waiting on ld-a's final report.
+- 2026-10-05 ≈05:40: ld-a reported done (0d954fca; the grit fix f29f6ae3 smooths the blocky glow). **Final full-film pass at 30d10550**, 92 frames per aspect: every builder's fix and every seam holds in both aspects (the brighter opening, hook 1's `??` column, the 68.66 and 124.8 hand-offs, the hanging fix at 143, the 142 ladder, the coda silhouettes, the end card). **Director sign-off.**
+- 2026-10-05 ≈05:50: **release r1 rendering**: worktree `out/wt17` (detached at 30d10550, node_modules symlink, no caches needed), build `out/dist-rc17` served on 127.0.0.1:5183, `bash out/render-ladder-chunks.sh` (600-frame chunks, 6216 frames, both aspects; log `out/render-ladder.log`; rerun to resume). Phone highlight 68.5 s (the boss into hook 2). No. 18's builders were launched alongside it.
 
 ## Next step
 
-**Round-2 notes out (2026-10-05 ≈04:30)**: waiting on ld-a's final report and its fix for the blocky glow (B, C, D and E are done); then a quick re-check of those frames, a full-film re-pass, and release r1 (script `out/render-ladder-chunks.sh`, worktree `out/wt17`). Earlier: Director: relay each hero API as it lands (critical path: ld-a's `ld-neon` and `ld-night`, ld-b's `ld-ladder`, ld-d's `ld-signs`, ld-c's `ld-figures`); then reviews in both aspects (round-2 notes in the 14-builder-brief format), the seams pass, release r1 with chunked renders (as Nos. 14–16), phone cuts. If this session ends: relaunch each builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/17-notes/ld-x.md`, your EDIT.md block and `git log -- <your files>` for what is already done."
+**Release r1 is rendering** (see the last log line). When `out/render-ladder.log` says LADDER-RENDERED:
+1. Check the joins: frame-difference across each chunk boundary in both finals, and spot-check a few frames.
+2. `bash out/pkg-ladder-land.sh` and `bash out/pkg-ladder-port.sh` (phone cuts plus HLS to `out/films-site/ladder-in-the-dark/r1`, plus the 720p fallbacks in `public/films/`).
+3. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force).
+4. Catalog: No. 17 gets `minutes: 3.5`, `video: 'ladder-3d'` and a `film` block (r1 m3u8s, the 720p fallbacks, score 'ladder-3d').
+5. Clean-worktree Vercel deploy (copy `public/films/*.mp4` and `.vercel/project.json`, symlink node_modules; `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes` with the default PATH).
+6. Verify live (playlists 200, the bundle contains `ladder-in-the-dark/r1`, playback in the browser), send the phone cuts, and write EDIT.md › Release and r2.
+
+If the render dies: restart the preview (`cd out/wt17 && npx vite preview --outDir ../dist-rc17 --port 5183 --strictPort --host 127.0.0.1`) and rerun the script; it skips finished chunks.
