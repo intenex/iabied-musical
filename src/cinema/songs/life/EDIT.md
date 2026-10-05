@@ -80,6 +80,45 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 
 ## C · V3 + ALONE + CH2 (builder C)
 
+Files: `sections/v3.ts`, `alone.ts`, `ch2.ts` (the shots), `sections/v3-panel.ts`, `alone-panel.ts`, `ch2-panel.ts` (Panels 3, 5 and 6 as stitch plans, timeless, with their word-keyed schedules `panel3Sched` / `panel5Sched` / `panel6Sched`), `sections/c-time.ts` (word times, by line and word text), `sections/c-stage.ts` (`CStage`: the hall, each panel's StitchWork, D's borders, the stepped time-lapse, the metered grade; `frameRect` / `backPose` cameras; `poseNeedle`; the lectern), `sections/c-hanging.ts` (the other panels on C's halls for the wide shots), `sections/c-plan.ts` (geometry, `Sched`, holes so no fill lies under another: `cutHoles`, `silhouette`, `houseHoles`, `relay`). Words: `copy.ts` › `SHARED.panels.b59`, `.alone`, `.voices` (captions, votes, scrolls, banners, labels) and C's block (`C_V3`: the boat's and ship's names, A NUCLEAR TORPEDO; `C_ALONE`: the letter's head and its line; `C_CH2`: HERE THEY COME OUT OF THEIR HOUSES and the groups' names).
+
+### Shots
+| time (word) | file · shot | what | constants |
+|---|---|---|---|
+| 121.54 (pickup "Cuban") | v3 · ship | the destroyer on its Bayeux sea; HERE DEPTH CHARGES FALL ON A SUBMARINE on "Cuban Missile Crisis,"; the drums sink one under the other from "Missile"; the bursts and a camera kick on "Crisis," | `FRAMES.ship`, `KICK`, `KICK_TAU`; v3-panel `FALL`, `BURSTS` |
+| "Crisis," + 1.05 | v3 · sub | along the cut-away submarine to the bow tube; the warhead and A NUCLEAR TORPEDO on "nuke:" | `SUB_CUT_AFTER_CRISIS`, `FRAMES.sub` |
+| "three" 125.48 | v3 · rule | the three officers and HERE THREE OFFICERS MUST ALL AGREE TO FIRE (9:16: two holds under the caption) | `FRAMES.rule`, `RULE_PAN` |
+| "Two" 128.46 | v3 · launch | LAUNCH on "said", LAUNCH on "launch." (banderoles up through the hull into the sky) | `FRAMES.launch` |
+| "said" (2nd) 130.46 | v3 · no | the third officer's arm stitched up on "no.", NO; the hold on the hand; AND NOBODY FIRED on "One voice," | `NO_CUT_WORD`, `FRAMES.no` |
+| "here" 132.30 | v3 · hall | the pull back off the hand to eye level along the hanging toward the crossing screen and the east window (the dawn's third step) | `PULL_DUR`, `HALL_END` |
+| 135.12 (pickup "Wouldn't") | alone · row | the truck along the houses; IS IT ONLY ME? worked one after another to "die"; the caption | `FRAMES.row`; alone-panel `P5.houses`, `P5.scroll` |
+| "But" 141.38 | alone · round | the swing round the screen's free end (south, past its post) to the back, landing on "alone," | `ROUND_LAND`, the arc in `camera()`; shutter 0.25 |
+| "alone," 143.20 | alone · back | the back: knots, the mirrored work, ONE THREAD from window to window (wl-stitch backThread) | `FRAMES.back`; alone-panel `panel5Back` |
+| "Twenty" 148.68 | alone · sign | the letter (its head on "Twenty"), the signatures faster and faster to "names", the pull back; HERE OVER A THOUSAND … on "thousand" | `FRAMES.sign`; alone-panel `SIGN_POW`, `P5.sigs`, `P5.field` |
+| "Asking" 155.56 | alone · label | Panel 5's label on a lectern before the screen (9:16: the card edge to edge, drifting down it) | `LECTERN_AT` |
+| "You're" 161.06 | alone · reveal | the sun through the linen (ramped from 0) and the one thread's shadow on the front; THEY WERE NOT ALONE couched in gold on "alone!" (9:16 reads it in two halves) | `BACKLIT`, `REVEAL_PAN`, `FRAMES.web/gold`; alone-panel `P5.gold`, `GOLD_W` |
+| 163.04 | ch2 · houses | four houses, a person stepping out of each on "Where there's life, there's hope"; HERE THEY COME OUT OF THEIR HOUSES | `FRAMES.houses`; ch2-panel `P6.houses` |
+| "Where" (2nd) 166.68 | ch2 · forms | the needle works east walker by walker, each a step on in the stride (the stitched flipbook) | `FRAMES.forms`; ch2-panel `needleTimes` |
+| "We" 170.26 | ch2 · find | HERE THEY FIND EACH OTHER on "un-write"; each group's name as it's finished | `FRAMES.find`; ch2-panel `groups()` |
+| "If" 173.64 | ch2 · voice | the head's poles rise and the banners are worked on "lift … voice"; HERE THEY LIFT UP THEIR VOICE; a push on each kick (onsets) | `FRAMES.voice`, `KICK_PUSH`, `KICK_TAU`; ch2-panel `P6.poleRise`, `P6.banner` |
+| "Where" (3rd) 176.34 | ch2 · label | Panel 6's label on the wall under the procession (in shade) | `LABEL_X`, `LABEL_EXPOSURE` |
+| "It's" 179.72 | ch2 · edge | the working edge: walkers only in ink; the needle stitches the next one ("not over, not done") | `FRAMES.edge`; ch2-panel `P6.inkN` |
+| "Rise" 183.82 | ch2 · hall | low along the procession, craning up and back on the held "humanity" | `HALL_WIDE` |
+| "win" 190.36 | ch2 · win | the banners in full sun | `FRAMES.win` |
+
+### Recipes
+- **Move a hit:** every time is a word from `c-time.ts` (`v3Times`, `aloneTimes`, `ch2Times`); a panel's stitching windows are in its `panelNSched(T)` (`[id prefix, t0, t1]`); shot cuts are in each section's `shots()` with `CUT_LEAD`.
+- **Re-frame a shot:** `FRAMES` at the top of each section file: `[centre x, centre y, width, height, yaw°, pitch°]` on the panel (panel-local m), `land` (16:9) and `por` (9:16), start `a` and end `b`. `frameRect` keeps the bottom quarter clear for the read-along line (`room`).
+- **Move or redraw a motif:** the layout constants at the top of each `*-panel.ts` (`P3`, `P5`, `P6`). The people and props are wl-b's (`figure`, `submarine`, `house`, `poleBanner` …); `groundsStopShort` / `houseHoles` / `cutHoles` keep any fill from lying under another.
+- **Change a word:** `copy.ts` (SHARED for captions, votes, scrolls, banners, labels; C's block for the boat's and ship's names, the letter, the houses' caption and the groups' names). Panel text is fitted to its box by the kit; check with qa-fit.
+- **The signatures:** how many (`P5.sigs`), where (`P5.field`), how fast (`SIGN_POW`: bigger = slower at first, faster at the end).
+- **The reveal's strength:** `BACKLIT.after` (the sun through the linen and the thread's shadow; 1 = physical); the thread itself: `panel5Back` (madder, width 0.003).
+- **The other panels in the wide shots:** `c-hanging.ts` (looked up by name; a missing panel is skipped).
+- **Exposure:** every shot meters on its subject (the cloth or the label: `METER_N`); a label in a sun patch: move it (`LABEL_X`, check with `sunAt`) or lower `LABEL_EXPOSURE`.
+
+### Re-render
+`npx tsx render/frames.ts --video life-3d --at 122.0,123.2,125.2,125.9,127.5,129.4,131.1,132.3,132.7,134.3,134.8 --out <dir>` (v3), `--at 135.5,136.4,138.6,143.5,147.0,149.0,150.9,153.4,157.3,159.3,162.0,162.7` (alone), `--at 163.5,167.2,170.8,175.6,176.8,180.2,184.3,186.8,190.2` (ch2); add `--w 1080 --h 1920` for 9:16. QA: `npx tsx render/qa-fit.ts --video life-3d --from 121.5 --to 190.9` (and `--w 1080 --h 1920`). With other builders saving, render from a snapshot (`--base http://127.0.0.1:<port>`, see the brief).
+
 ## D · BRIDGE + PRAYER (builder D)
 
 Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan), `sections/prayer.ts`, `sections/prayer-sampler.ts` (the sampler's design on the counted grid), `sections/prayer-frame.ts` (the glazed frame, the glass and its dust, the sun-fade), `sections/d-label-shot.ts` (Panel 7's label and the shot that reads it, shared by both sections), `sections/d-time.ts` (every word time by text). Heroes: `heroes/wl-label.ts`, `heroes/wl-border.ts`. Words: copy.ts › `SHARED.panels.life` (Panel 7's captions and label), `SHARED.panels.sampler` (the verse, WROUGHT BY…, the label), D's block › `LABEL_KIT`.
