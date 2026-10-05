@@ -43,7 +43,7 @@ const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
 /** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
 export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44], aperture: 0.005 };
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
-export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.006 };
+export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.0045 };
 /** sub-frames per frame in your seat (F1, F3): the far stand is deep out of focus there, and 8 lens samples break
  *  its lines into separate copies; these shots are cheap, so they take more */
 export const SEAT_SAMPLES = 16;
