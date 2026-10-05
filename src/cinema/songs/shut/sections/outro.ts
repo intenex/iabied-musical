@@ -43,7 +43,10 @@ const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
 /** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
 export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44], aperture: 0.005 };
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
-export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.008 };
+export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.006 };
+/** sub-frames per frame in your seat (F1, F3): the far stand is deep out of focus there, and 8 lens samples break
+ *  its lines into separate copies; these shots are cheap, so they take more */
+export const SEAT_SAMPLES = 16;
 /** the slip turns over on its hinge from the section's start (s) */
 export const TURN = { lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
@@ -221,25 +224,28 @@ const section: CinemaSection = {
     const k = KICK.hit * hit(t, T.hit, KICK.tau);
     let dip = 0;
     if (id === 'card' || id === 'talk') for (const d of T.downbeats) if (d > T.outroStart - 0.05 && d < T.silence) dip += KICK.stomp * hit(t, d, KICK.stompTau);
-    const c = camera(id, t, P);
-    const pos = c.p.clone().add(shake(t, k, 3));
-    pos.y -= dip;
-    cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
-
-    // the slip: turned over at the start, each ask underlined over its spoken line
+    // the slip: turned over at the start, each ask underlined over its spoken line. The camera aims at the card held
+    // still (life 0, this shot's pose), never at the live, trembling card: pose it so first, aim, then pose it live
     const lines = [
       [T.call, T.o1End],
       [T.vote, T.o2End],
       [T.march, T.o3End],
       [T.talk, T.o4End],
     ];
-    SC.update(t, {
+    const pose = {
       hands: 1,
       pick: 1,
       lap: id === 'talk' ? TALK_POSE.lap : 1,
       turn: smooth(seg(t, T.outroStart + TURN.lead, T.outroStart + TURN.lead + TURN.dur)),
       underline: lines.map(([a, b]) => seg(t, a + UNDERLINE.lead, b)),
-    });
+    };
+    SC.update(t, { ...pose, life: 0 });
+    const c = camera(id, t, P);
+    SC.update(t, pose);
+    const pos = c.p.clone().add(shake(t, k, 3));
+    pos.y -= dip;
+    cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
+
     SC.group.visible = id === 'card' || id === 'talk';
 
     // the row in front: cards in laps; on "Talk" they turn to each other and talk
@@ -287,6 +293,7 @@ const section: CinemaSection = {
     Object.assign(g, t < T.quietShut ? GRADE.quiet : GRADE.dark);
     void RED;
   },
+  samples: (_ctx, t) => (T && (outroShot(T, t) === 'card' || outroShot(T, t) === 'talk') ? SEAT_SAMPLES : 8),
   hud(ctx, t) {
     if (!location.search.includes('edebug')) return;
     const c = ctx.cin.hud;

@@ -296,6 +296,7 @@ A cappella from 158.36 (the floodlights at half: `FLOODS.half`); the band and ev
 - **The 0 lands earlier/later:** it hangs on the crowd's "down!)" (`T.zero`); the lift-off is pinned to "(Shut" (`T.echoShut2`). Both in `chorus3.ts › setup`.
 - **The globe:** its size and tilt `e-pics.ts › GLOBE`, which longitude faces up first and how far it turns per beat `GLOBE_TURN`; the air ring `chorus3.ts › AIR`.
 - **The end card:** words in `SHARED.endCard` (director) and `E_OUTRO.fullTime`; which board carries which line and when it lands `outro.ts › setup` and `END_CARD_AT`; the framing `FULL_CAM` (land/port).
+- **The card shots ghost or wobble:** `outro.ts` poses your card still (`life: 0`) before aiming the camera at it, then poses it live; keep that order (aiming at the live card made the first sub-frame of each frame aim at the last frame's card).
 - **Which lights go off on which word:** `outro.ts › LIGHTS_OFF.groups` (pylons 0 NE · 1 SE · 2 SW · 3 NW), `bankGap`, `fade`.
 
 ### Re-render (both aspects)
