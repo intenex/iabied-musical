@@ -1,67 +1,312 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { EnamelPlate, CompanySign, NeonFlag, SignMount, spin, NixieRow, ChaserBorder, RegisterSign, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
-import { NIGHT, ldSurface } from '../../../heroes/ld-neon.ts';
+import { Night } from '../../../heroes/ld-night.ts';
+import { Ladder, darkShot, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
+import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
+import { hit, shake, seg, easeInOutCubic, hash } from '../../../kit/anim.ts';
+import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
+import { dTimes, type DTimes } from './d-time.ts';
 
-/** LOOK-DEV (builder D, temporary): the sign shop on a bench while the loop is built (docs/storyboard-17.md). */
-let reg: RegisterSign, plate: EnamelPlate, sign: CompanySign, f1: NeonFlag, f2: NeonFlag, mount: SignMount, nx: NixieRow, chaser: ChaserBorder;
+/**
+ * LOOP (≈124.80–137.22, builder D): ONE MORE RUNG. The narrator raps (`lead`). Back on hook 1's ladder (the same
+ * company's tower in A's row, B's ladder with hook 1's seed, the same climber), one rung on:
+ *   J  jackpot   loopOn → "Then"   "Maybe the next rung's fine": the climber still on rung 5, whose PAYOUT was dark
+ *                                  in hook 1; on "fine" it strikes ($6,250,000,000,000: our arithmetic, the enamel
+ *                                  plate says so, in frame through the loop): nothing explodes. On "somebody" a gold
+ *                                  neon `Rich!` blinks on over this one climber (somebody, not everyone); on "rich"
+ *                                  the jackpot: the bulbs race, gold coins pour past the lens. On the beat before
+ *                                  "Then" he steps up to rung 6.
+ *   D  dark      "Then" → "One"    "Then we're right back here, same dark, same pitch": hook 1's "In the dark" frame
+ *                                  BY CONSTRUCTION (ld-ladder's darkShot, rung 6 instead of 5): the same composition,
+ *                                  light and rain, PAYOUT 5 lit at the lower left, rung 6's dark, the dark rungs
+ *                                  above into cloud, the cloud closing a notch on "dark" and on "pitch".
+ *   C  cycles    "One" ×4 → end    "One more rung." four times: four IDENTICAL cycles, like a sign's animation loop.
+ *                                  Each: on "One" the next rung strikes and he steps up; on "more" the PAYOUT he
+ *                                  just left strikes its number (×5 again: $31.25T, $156.25T, $781.25T, $3.9
+ *                                  quadrillion; the sign grows longer each time); on "rung" the new rung's `??`
+ *                                  sputters; then the camera cranes exactly one rung, landing on the same frame
+ *                                  one rung higher, with the cloud the same distance above. Only the number grows.
+ * Every on-screen word: copy.ts (SHARED.loop.rich, SHARED.plates.extrapolation, SHARED.rungs). EDIT.md › D.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** hook 1's tower in A's row, and the ladder's and climber's seeds (hook1.ts: the SAME ladder); the film-wide rule:
+ *  row tower i wears SHARED.companies[i] (tower 3 = AI CORP., the boss's company) */
+const HERO_TOWER = 3;
+const HERO_CO = HERO_TOWER;
+const LADDER_SEED = 1;
+const CLIMBER_SEED = 11;
+/** the echo tower next door (hook 1's ECHO_TOWER) and its climber's company */
+const ECHO_TOWER = 4;
+const ECHO_CO = ECHO_TOWER;
+/** the rung of "right back here" (hook 1's frame was rung 5) */
+const DARK_I = 6;
+/** the step up to rung 6: this long before "Then" (0 = on the cut, so Rich! never hides him) */
+const STEP6_LEAD = 0.0;
+/** `Rich!` blinks this many times from "somebody", then holds until "Then" */
+const RICH_BLINKS = 3;
+const RICH_BLINK_HZ = 7;
+/** `Rich!` hangs this far above the climber's head and out in front of the cage hoops (m), and its size */
+const RICH_ABOVE = 0.75;
+const RICH_OUT = 1.25;
+const RICH_SIZE = { w: 2.1, h: 0.9 };
+/** the coins: how many, when they start (after "rich"), how long they pour */
+const COINS = 170;
+const COIN_LAG = 0.0;
+const COIN_POUR = 0.45;
+/** they tumble down through the frame this far in front of the PAYOUT plate (m, toward the camera) */
+const COIN_NEAR = [2.2, 5.0];
+/** the camera's kick on "fine" and on each "One" (m), and its decay (s) */
+const KICK = 0.03;
+const KICK_TAU = 0.18;
+/** a cycle's crane starts this long after its "rung" and lands this long before the next "One" */
+const CRANE_IN = 0.06;
+const CRANE_LAND = 0.08;
+/** hook 1's grade (hook1.ts GRADE): the loop wears the same light */
+const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08, vignette: 0.45 };
+/** the cloud above the climber through the cycles (m above his rung; hook 1's last notch) */
+const CYCLE_CLOUD = 1.8;
+/** the extrapolation plate, bolted to the tower right of the TOP RUNG? column (ladder-local centre, size): in
+ *  frame from the jackpot (rung 5) to the last cycle (rung 10) in 16:9 */
+const EXTRA = { x: 4.45, y: 7.7, w: 1.75, h: 1.05 };
+/** the cycles' frame (16:9): from the left end of PAYOUT 9 (the longest that lights) to past the plate (m) */
+const CYCLE_RIGHT = 5.55;
+const CYCLE_FOV = 40;
+const CYCLE_FOV_P = 56;
+/** portrait cycles frame the number: from PAYOUT 9's left end to just past the ladder's right rail */
+const CYCLE_RIGHT_P = 1.0;
+/** the camera's height relative to the climber's rung, and its target's (the frame looks a little up) */
+const CYCLE_EYE = 0.6;
+const CYCLE_AIM = 0.1;
+/** apertures (world m) */
+const AP = { jackpot: 0.045, cycle: 0.035 };
+
+// ---------------------------------------------------------------- state
+let T: DTimes;
+let night: Night;
+let hero: Ladder;
+let echo: Ladder;
+let climber: Figure;
+let echoClimber: Figure;
+let extra: EnamelPlate;
+let rich: NeonSign;
+let richIds: number[] = [];
+let richBorder: ChaserBorder;
+const richGroup = new THREE.Group();
+let coins: THREE.InstancedMesh;
+const COIN = { r: 0.085, h: 0.011 };
+
+type ShotId = 'jackpot' | 'dark' | 'cycle';
+function shotId(ft: number): ShotId {
+  if (ft < T.then) return 'jackpot';
+  if (ft < T.one[0]) return 'dark';
+  return 'cycle';
+}
+/** which cycle (0..3) and when its crane must land */
+function cycleOf(ft: number) {
+  let c = 0;
+  for (let k = 0; k < 4; k++) if (ft >= T.one[k]) c = k;
+  const end = c < 3 ? T.one[c + 1] : T.bridgeOn;
+  return { c, start: T.one[c], end };
+}
+
+/** every strike time on the hero ladder (index 0 = rung 1) */
+function heroState(): LadderState {
+  const step6 = T.then - STEP6_LEAD;
+  const rungs = [-1e9, -1e9, -1e9, -1e9, -1e9, step6, ...T.one];
+  const payout = [-1e9, -1e9, -1e9, -1e9, T.fine, ...T.more];
+  const top = rungs.map((r) => (r < -1e8 ? r : r + TOP_LAG));
+  // the cycles' `??` strike on "rung"
+  for (let k = 0; k < 4; k++) top[6 + k] = T.rung[k];
+  const tags = rungs.map((r) => (r < -1e8 ? r : r + TAG_LAG));
+  const dollars = payout.map((p) => (p < -1e8 ? p : p + DOLLAR_LAG));
+  return { rungs, payout, top, tags, dollars };
+}
+
+/** the camera for the jackpot shot (ladder-local), u = 0..1 across it: PAYOUT 5, the climber, Rich! and the plate */
+function jackpotCam(portrait: boolean, u: number) {
+  const e = easeInOutCubic(u);
+  const xL = -1.4 - hero.payoutW[4] - 0.35;
+  if (portrait) {
+    const cx = (xL + 1.2) / 2;
+    return { p: [cx + 0.15 * e, 4.6 + 0.15 * e, 13.2 - 1.0 * e], tg: [cx, 6.5 + 0.15 * e, 0], fov: 56 };
+  }
+  const cx = (xL + EXTRA.x + EXTRA.w / 2 + 0.3) / 2;
+  return { p: [cx + 0.2 * e, 5.0 + 0.1 * e, 10.4 - 0.8 * e], tg: [cx, 6.0 + 0.1 * e, 0], fov: 40 };
+}
+
+/** the cycles' camera anchor: the climber on rung r, the PAYOUT below him whole (ladder-local) */
+function cycleCam(r: number, portrait: boolean) {
+  const xL = -1.4 - hero.payoutW[8] - 0.35;
+  const xR = portrait ? CYCLE_RIGHT_P : CYCLE_RIGHT;
+  const fov = portrait ? CYCLE_FOV_P : CYCLE_FOV;
+  const asp = portrait ? 9 / 16 : 16 / 9;
+  const hh = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * asp);
+  const D = (xR - xL) / 2 / Math.tan(hh);
+  const cx = (xL + xR) / 2;
+  const up = portrait ? 2.2 : 0;
+  return { p: new THREE.Vector3(cx, r - CYCLE_EYE + up, D), tg: new THREE.Vector3(cx, r - CYCLE_AIM + up, 0), fov };
+}
+
 const section: CinemaSection = {
-  async setup(ctx) {
-    const env = ctx.cin.envMap;
+  async setup(ctx: SectionCtx) {
+    T = dTimes(ctx);
     await signShopReady();
-    plate = await EnamelPlate.create({ id: 'ladder/lookdev/danger', style: 'danger', head: SHARED.danger.head, lines: SHARED.danger.lines, redLines: [1], width: 1.3, height: 0.9, env, seed: 3 });
-    plate.group.position.set(-2.2, 1.6, 0);
-    sign = new CompanySign({ name: SHARED.companies[1].name, sub: SHARED.companies[1].sub, cap: 0.42, seed: 2, env });
-    sign.group.position.set(0.3, 0.2, 0);
-    f1 = new NeonFlag({ design: 0, width: 1.0, env });
-    f2 = new NeonFlag({ design: 1, width: 1.0, env });
-    mount = new SignMount({ height: 0.8, env });
-    mount.setFaces(f1.group, f2.group);
-    f1.group.position.y = 0.4;
-    f2.group.position.y = 0.4;
-    mount.group.position.set(2.6, 1.5, 0);
-    nx = await NixieRow.create({ count: 7, tubeHeight: 0.4, env });
-    nx.group.position.set(0.3, 1.75, 0);
-    chaser = new ChaserBorder({ width: 1.5, height: 0.5, spacing: 0.07 });
-    chaser.group.position.set(-2.2, 0.55, 0);
-    reg = new RegisterSign({ size: 0.9 });
-    reg.group.position.set(4.5, 1.6, 0);
-    ctx.group.add(reg.group);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), ldSurface({ color: '#0c0d11', rough: 0.3, wet: 1 }));
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), ldSurface({ color: '#3a2a24', rough: 0.7, wet: 0.3, grit: 8 }));
-    wall.position.set(0, 3, -0.35);
-    ctx.group.add(wall);
-    NIGHT.hook(ctx.group);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.4;
-    ctx.group.add(plate.group, sign.group, mount.group, nx.group, chaser.group, floor);
+    night = await Night.create(ctx.cin, { layout: 'row' });
+    ctx.group.add(night.group);
+    hero = new Ladder({ env: ctx.cin.envMap, seed: LADDER_SEED });
+    echo = new Ladder({ env: ctx.cin.envMap, seed: 2 });
+    night.tower(HERO_TOWER).ladderFrame.add(hero.group);
+    night.tower(ECHO_TOWER).ladderFrame.add(echo.group);
+    climber = new Figure({ role: 'climber', name: SHARED.companies[HERO_CO].name, ladder: hero, seed: CLIMBER_SEED });
+    echoClimber = new Figure({ role: 'climber', name: SHARED.companies[ECHO_CO].name, ladder: echo, seed: 12, poses: ['stop', 'climbL', 'climbR'] });
+    ctx.group.add(climber.group, echoClimber.group);
+
+    // the enamel caption: past rung 4 the numbers are our arithmetic (in frame through the loop)
+    extra = await EnamelPlate.create({ id: 'ladder/loop/extrapolation', style: 'caption', lines: [SHARED.plates.extrapolation], width: EXTRA.w, height: EXTRA.h, seed: 7, wear: 0.45, maxLines: 4 });
+    extra.group.position.set(EXTRA.x, EXTRA.y, 0.14);
+    hero.group.add(extra.group);
+
+    // `Rich!`: a gold neon script sign with a bulb border over the one climber who gets paid
+    rich = new NeonSign({});
+    const f = neonFrame({ x: 0, y: 0, z: 0 });
+    const R = rich.text(SHARED.loop.rich, { id: 'ladder/loop/rich', frame: f, box: { w: RICH_SIZE.w * 0.86, h: RICH_SIZE.h * 0.8 }, style: 'script', gas: 'gold', mount: 0.05, radius: 0.012, seed: 77 });
+    richIds = R.tubes;
+    rich.backer({ frame: f, w: RICH_SIZE.w, h: RICH_SIZE.h, depth: 0.07, color: '#1d1a1f' });
+    rich.light(richIds, { p0: { x: -0.7, y: 0, z: 0.5 }, p1: { x: 0.7, y: 0, z: 0.5 }, power: 2.0 });
+    rich.build();
+    richGroup.add(rich.group);
+    richBorder = new ChaserBorder({ width: RICH_SIZE.w - 0.1, height: RICH_SIZE.h - 0.1, spacing: 0.08, bulb: 0.02, light: 0.5 });
+    richBorder.group.position.z = 0.01;
+    richGroup.add(richBorder.group);
+    ctx.group.add(richGroup);
+
+    // the coins (gold, catching the PAYOUT's light)
+    const cg = new THREE.CylinderGeometry(COIN.r, COIN.r, COIN.h, 20);
+    coins = new THREE.InstancedMesh(cg, ldSurface({ color: '#d9a43a', rough: 0.22, metal: 1, env: 1.2 }), COINS);
+    coins.frustumCulled = false;
+    ctx.group.add(coins);
   },
-  update(ctx, sub) {
-    const t = sub.frameT;
-    ctx.cin.scene.background = new THREE.Color('#04050A');
-    plate.update(t, { lamp: lampOn(t, 125.2) });
-    sign.update(t, { on: 125.0, cin: ctx.cin });
-    f1.update(t, { cin: ctx.cin });
-    f2.update(t, { cin: ctx.cin });
-    mount.update(sub.t, [spin(129.0, 0.9)]);
-    nx.update(t, { show: SHARED.nixie.tries[0], roll: { t0: 125.0, dur: 0.6 } });
-    chaser.update(t);
-    reg.update(t, { ring: [129.3], cin: ctx.cin });
-    // look-dev views: 125 plate, 126 sign, 127 flags, 128 nixie, else the bench
-    const v = Math.floor(t) - 125;
-    const views: [number[], number[], number][] = [
-      [[-2.0, 1.75, 1.9], [-2.2, 1.6, 0], 40],
-      [[0.6, 0.6, 2.8], [0.3, 0.45, 0], 40],
-      [[2.5, 1.9, 2.0], [2.6, 1.9, 0], 40],
-      [[0.5, 1.9, 1.2], [0.3, 1.85, 0], 40],
-      [[4.5, 1.2, 3.2], [4.5, 1.1, 0], 40],
-    ];
-    const vw = views[v] ?? [[0, 1.4, 6.2], [0, 1.1, 0], 40];
-    ctx.cin.shot(new THREE.Vector3(...vw[0]), new THREE.Vector3(...vw[1]), { fov: vw[2], aperture: 0.004 });
-    ctx.cin.grade.bloom = 0.5;
+
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const id = shotId(ft);
+    const portrait = cin.portrait;
+    const st = heroState();
+
+    // ---- the camera
+    let pos: THREE.Vector3, tg: THREE.Vector3, fov: number, ap: number, focus: number | undefined;
+    let cloudLocal: number;
+    let kick = hit(t, T.fine, KICK_TAU);
+    if (id === 'jackpot') {
+      const c = jackpotCam(portrait, seg(t, T.loopOn, T.then));
+      pos = hero.local(...(c.p as [number, number, number]));
+      tg = hero.local(...(c.tg as [number, number, number]));
+      fov = c.fov;
+      ap = AP.jackpot;
+      cloudLocal = 5 + 3.2;
+    } else if (id === 'dark') {
+      const d = darkShot(hero, DARK_I, portrait, T.then, T.one[0], [T.dark, T.pitch], t, ft);
+      pos = d.shot.pos;
+      tg = d.shot.target;
+      fov = d.shot.fov;
+      focus = d.shot.focus;
+      ap = AP.cycle;
+      cloudLocal = d.cloudLocal;
+    } else {
+      // each cycle: hold on dark(rung) while the rung, the number and the `??` strike, then crane exactly one rung
+      const { c, end } = cycleOf(ft);
+      const e = easeInOutCubic(seg(t, T.rung[c] + CRANE_IN, end - CRANE_LAND));
+      const a = cycleCam(DARK_I + c, portrait);
+      const b = cycleCam(DARK_I + c + 1, portrait);
+      const pp = a.p.clone().lerp(b.p, e);
+      pos = hero.local(pp.x, pp.y, pp.z);
+      const tt = a.tg.clone().lerp(b.tg, e);
+      tg = hero.local(tt.x, tt.y, tt.z);
+      fov = a.fov;
+      // focus on the PAYOUT that strikes on "more"
+      focus = a.p.z - 0.12;
+      ap = AP.cycle;
+      cloudLocal = DARK_I + c + e + CYCLE_CLOUD;
+      kick += hit(t, T.one[c], KICK_TAU);
+    }
+    pos.add(shake(t, KICK * Math.min(1, kick), 9));
+    if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
+    cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
+
+    // ---- the ladders and the climbers
+    hero.update(cin, t, { ...st, frameT: ft });
+    echo.update(cin, t, { frameT: ft, rungs: DARK_I, payout: DARK_I - 1, top: DARK_I, tags: DARK_I, dollars: DARK_I - 1 });
+    const cl = climbAt(ft, [T.then - STEP6_LEAD, ...T.one], { from: 5, settle: 0.7 });
+    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung });
+    echoClimber.update(cin, t, { ft, pose: 'stop', ladder: echo, rung: DARK_I });
+
+    // ---- the enamel plate (bolted to the tower; lit by its own work lamp)
+    extra.update(ft, { lamp: 1 });
+
+    // ---- Rich! over the climber (somebody, not everyone)
+    // hung on the tower over his head on rung 5 (it stays put when he steps up)
+    richGroup.position.copy(hero.local(0.05, 5 + climber.H + RICH_ABOVE, RICH_OUT));
+    let rl = 0;
+    if (ft >= T.somebody && ft < T.then) {
+      const x = ft - T.somebody;
+      const blink = x < RICH_BLINKS / RICH_BLINK_HZ ? (Math.floor(x * RICH_BLINK_HZ * 2) % 2 === 0 ? 1 : 0) : 1;
+      rl = blink * unstrike(ft, T.then - 0.05, 5);
+    }
+    rich.set(richIds, rl);
+    rich.update(cin, { master: 1 });
+    richGroup.visible = ft >= T.somebody - 0.5 && ft < T.then + 0.2;
+    richBorder.update(ft, { rate: ft > T.rich ? 24 : 9, level: rl > 0 ? 1 : 0, mode: ft < T.rich ? 'blink' : 'chase' });
+
+    // ---- the coins: a payout pours past the lens on "rich" (pure function of time: each coin's own fall)
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3(1, 1, 1);
+    const plate = hero.plateFrame(5, 'payout');
+    const t0 = T.rich + COIN_LAG;
+    for (let i = 0; i < COINS; i++) {
+      const born = t0 + hash(i * 1.3) * COIN_POUR;
+      const age = t - born;
+      if (age < 0 || age > 2.4 || ft >= T.then) {
+        m.makeScale(0, 0, 0);
+        coins.setMatrixAt(i, m);
+        continue;
+      }
+      // a shower of coins thrown up out of the PAYOUT plate, tumbling down through the frame in front of it
+      // a geyser out of the PAYOUT plate's right half (the side by the ladder), up and toward the lens
+      const ox = (hash(i * 2.7) - 0.25) * plate.w * 0.75;
+      const vx = (hash(i * 3.1) - 0.35) * 2.4;
+      const z0 = COIN_NEAR[0] * hash(i * 4.3) * 0.4;
+      const vz = (COIN_NEAR[0] + hash(i * 6.1) * (COIN_NEAR[1] - COIN_NEAR[0])) * 1.2;
+      const vy = 3.4 + hash(i * 5.9) * 3.2;
+      const p = new THREE.Vector3(plate.center.x + ox + vx * age, plate.center.y - 0.2 + vy * age - 4.9 * age * age, plate.center.z + 0.3 + z0 + vz * age);
+      q.setFromEuler(new THREE.Euler(age * (6 + 9 * hash(i * 7.7)), age * (3 + 5 * hash(i * 8.1)), hash(i) * 6));
+      m.compose(p, q, s);
+      coins.setMatrixAt(i, m);
+    }
+    coins.instanceMatrix.needsUpdate = true;
+
+    // ---- the night
+    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y });
+
+    const g = cin.grade;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
+    g.vignette = GRADE.vignette;
   },
-  lyrics: () => ({ ...CLIMB, place: 'low' }),
+  // the dark frame: high in the black above the ladder (as hook 1's "In the dark"); the jackpot and the cycles
+  // low, over the oldest numbers, so the number that strikes, the climber and Rich! above him stay clear
+  lyrics: (_ctx, t) => ({ ...CLIMB, place: T && shotId(t) !== 'dark' ? 'low' : 'high' }),
 };
 export default section;

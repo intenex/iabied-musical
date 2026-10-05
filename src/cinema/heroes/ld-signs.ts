@@ -46,7 +46,8 @@ export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate };
  *   //    of the can, face +z)
  *   const s = new CompanySign({ name: 'AI CO.', sub?: 'OPEN 24 HRS', cap?: 0.5, seed?, dead?: -1 | letterIndex,
  *       shape?: 'box' | 'arrow' | 'banner', paint?: colour, light?: 1 (power scale; 0 = none) });
- *   s.update(t, { on?: tStrike, level?: 1, cin? });   // each letter strikes with its own stutter after `on`;
+ *   s.update(t, { on?: tStrike, level?: 1, cin?, warm?: 0..1 });   // each letter strikes with its own stutter after
+ *                                                     // `on`; warm = the electrodes' dull glow before the strike;
  *   s.width, s.height                                 // the dead letter flickers forever
  *
  *   // 3. FLAGS (stylized and fictional: violet, green and white neon over a wavy-cut painted steel flag;
@@ -114,6 +115,7 @@ export class CompanySign {
   private glyphs: number[][] = [];
   private border: number[] = [];
   private subIds: number[] = [];
+  private allIds: number[] = [];
   private seed: number;
   private dead: number;
   constructor(o: CompanySignOpts) {
@@ -212,12 +214,20 @@ export class CompanySign {
     }
     s.build();
     this.group.add(s.group);
+    this.allIds = [...this.glyphs.flat(), ...this.border, ...this.subIds];
   }
-  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number } } = {}) {
+  /**
+   * t = sub.frameT. on: the strike (each letter its own stutter after it); level: the blackout; warm: 0..1 the
+   * electrodes' dull orange glow before the strike (A's intro warms them up from black), via ld-neon's electrodes()
+   */
+  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number }; warm?: number } = {}) {
     const lv = u.level ?? 1;
     const on = u.on ?? -Infinity;
     const s = this.neon;
     const lit = Number.isFinite(on);
+    // the kit's electrode glow (guarded: an older kit without it simply shows none)
+    const el = (s as unknown as { electrodes?: (ids: number[], g: number) => void }).electrodes;
+    if (el) el.call(s, this.allIds, u.warm ?? 0);
     this.glyphs.forEach((ids, i) => {
       const t0 = on + hash(i * 3.3 + this.seed) * 0.28;
       let l = lit ? strike(t, t0, i + this.seed * 17) : 1;
