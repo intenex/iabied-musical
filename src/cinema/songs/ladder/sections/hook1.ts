@@ -106,9 +106,10 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       // from the front left, aimed 40° off the row: the climber steps up on the left, and tower 4 (AI & SONS)
       // in the right background strikes its own rung on "(climb)": the echo
       const e = easeInOutCubic(seg(t, 31.4, T.fifty));
-      const p: [number, number, number] = portrait ? [-3.6, 1.5 + 0.5 * e, 12.5] : [-5.2, 1.6 + 0.5 * e, 9.8];
-      const d = portrait ? [6.4, 1.0, -7.7] : [7.66, 0.9, -6.43];
-      return { p, tg: [p[0] + d[0], p[1] + d[1], p[2] + d[2]], fov: portrait ? 50 : 38, ap: AP.wide };
+      // (9:16: from further left, 19° off the row line, so the hero and tower 4 both fit the narrow frame)
+      const p: [number, number, number] = portrait ? [-10, 1.6 + 0.5 * e, 5] : [-5.2, 1.6 + 0.5 * e, 9.8];
+      const d = portrait ? [9.45, 0.9, -3.25] : [7.66, 0.9, -6.43];
+      return { p, tg: [p[0] + d[0], p[1] + d[1], p[2] + d[2]], fov: portrait ? 56 : 38, ap: AP.wide };
     }
     case 'step': {
       const e = easeInOutCubic(seg(t, 31.4, T.climb[1]));

@@ -121,7 +121,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const e = easeInOutCubic(seg(t, 87.7, T.fifty));
       // (aimed 28° off the row line from tower 2's front left: towers 2…6 receding to the right)
       return portrait
-        ? { pos: L(2, [-6 + 1.5 * e, 1.8 + 0.3 * e, 14]), tg: L(3, [-3, 2.9, 0]), fov: 46, ap: AP.wide }
+        ? { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 9.4, 2.55 + 0.3 * e, 8 - 3.42]), fov: 56, ap: AP.wide }
         : { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 8.83, 2.5 + 0.3 * e, 8 - 4.69]), fov: 38, ap: AP.wide };
     }
     case 'fifty': {
@@ -175,7 +175,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
       const y = 1.6 + head * 0.85;
       return portrait
-        ? { pos: L(HERO, [-1.6, y - 0.4, 7.4]), tg: L(HERO, [-1.9, y + 0.6, 0]), fov: 50, ap: AP.mid }
+        ? { pos: L(HERO, [-3.4, y - 0.5, 11]), tg: L(HERO, [-3.4, y + 0.6, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [-1.1, y - 0.45, 6.6]), tg: L(HERO, [-2.3, y + 0.45, 0]), fov: 40, ap: AP.mid };
     }
     case 'tops': {
