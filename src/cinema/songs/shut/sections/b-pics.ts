@@ -45,7 +45,8 @@ export function chantPic(p: Picture) {
   p.fill(INK.red);
   const words = B_CHORUS.chant;
   ([2, 1, 0] as const).forEach((band, k) => {
-    if (words[k]) p.text(words[k], bandBox(p, band, 4, 1), INK.white, { id: `b/chant/${k}`, weight: 900 });
+    // 800, and a cell needs half its area inked: at 25 rows a 900's S closes its counters into an 8
+    if (words[k]) p.text(words[k], bandBox(p, band, 4, 1), INK.white, { id: `b/chant/${k}`, weight: 800, threshold: 0.5 });
   });
   return p;
 }
