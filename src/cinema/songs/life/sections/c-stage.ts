@@ -148,3 +148,33 @@ export function lectern(cin: Cinema, at: THREE.Vector3, yaw: number, o: { top?: 
   const labelPos = new THREE.Vector3(0, top + 0.0125 * Math.cos(tilt), 0.0125 * Math.sin(tilt)).applyMatrix4(g.matrixWorld);
   return { group: g, labelPos, labelYaw: yaw, labelPitch: -(Math.PI / 2 - tilt) };
 }
+
+/**
+ * Pose A's needle at a StitchWork's working edge (the last stitch worked under `prefix` by time t): the point just
+ * through the linen, the shaft leaning back along the stitching and out of the cloth, its tail of wool running
+ * back to the stitch it just made. Hidden when nothing under the prefix has been worked yet; parked in the cloth
+ * at the last stitch when the work is done (`park`).
+ */
+export function poseNeedle(needle: import('../../../heroes/wl-stitch.ts').Needle, w: StitchWork, prefix: string, t: number, o: { park?: boolean; lean?: number } = {}) {
+  const e = w.edge(prefix, t);
+  if (!e.world.lengthSq() || (!e.active && !o.park)) {
+    needle.pose({ tip: new THREE.Vector3(), eyeDir: new THREE.Vector3(0, 1, 0), visible: false });
+    return e;
+  }
+  const n = e.normal.clone().normalize();
+  // the stitch direction in world (the cloth's x and y axes from the surface's frame)
+  const right = new THREE.Vector3(1, 0, 0);
+  if (Math.abs(n.x) > 0.7) right.set(0, 0, n.x < 0 ? 1 : -1);
+  else right.set(n.z > 0 ? 1 : -1, 0, 0);
+  const up = new THREE.Vector3(0, 1, 0);
+  const dir = right.clone().multiplyScalar(e.dir[0]).addScaledVector(up, e.dir[1]).normalize();
+  const lean = o.lean ?? 0.55;
+  // the needle comes out of the cloth just ahead of the stitch, leaning back toward the work and up
+  const tip = e.world.clone().addScaledVector(dir, 0.003).addScaledVector(n, -0.001);
+  const eyeDir = n.clone().multiplyScalar(1).addScaledVector(dir, -lean).addScaledVector(up, 0.35).normalize();
+  const eye = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
+  const back = e.world.clone().addScaledVector(n, 0.0012);
+  const mid = eye.clone().lerp(back, 0.5).addScaledVector(n, 0.012).addScaledVector(up, -0.01);
+  needle.pose({ tip, eyeDir, threadTo: [mid, back], visible: true });
+  return e;
+}

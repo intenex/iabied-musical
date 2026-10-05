@@ -4,7 +4,7 @@ import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim
 import { LIFE } from '../look.ts';
 import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
-import { CStage, frameRect } from './c-stage.ts';
+import { CStage, frameRect, panelFrame } from './c-stage.ts';
 
 /**
  * V3 · 121.54–135.12 · builder C · PANEL 3, 27 OCTOBER 1962: B-59. One "no".
@@ -146,12 +146,16 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const kick = hit(t, T.crisis + 0.02, KICK_TAU);
   if (kick > 0.001) pose.pos.add(shake(t * 4, KICK * kick, 3));
   cin.shot(pose.pos, pose.target, { fov: pose.fov, focus: pose.focus, aperture });
+  return pose;
 }
 
 function lerpPose(a: { pos: THREE.Vector3; target: THREE.Vector3; focus: number; fov: number }, b: { pos: THREE.Vector3; target: THREE.Vector3; focus: number; fov: number }, k: number) {
   return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), focus: lerp(a.focus, b.focus, k), fov: lerp(a.fov, b.fov, k) };
 }
 
+
+/** the surface each shot meters its exposure on: the cloth's normal (the hall wide meters on the cloth too) */
+const METER_N = (_id: ShotId) => panelFrame('p3').normal;
 
 const section: CinemaSection = {
   async setup(ctx) {
@@ -162,8 +166,9 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
-    camera(ctx, sh, sub.t);
-    stage.update(ctx.cin, sub);
+    const pose = camera(ctx, sh, sub.t);
+    // meter the exposure on what the shot looks at (the cloth, or the label)
+    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
   },
   lyrics(ctx, t) {
     if (!SHOTS) return { ...LIFE };

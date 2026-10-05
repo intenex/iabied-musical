@@ -162,6 +162,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     }
   }
   cin.shot(pose.pos, pose.target, { fov: pose.fov, focus: pose.focus, aperture: APERTURE });
+  return pose;
 }
 
 /** the label on its lectern, square-on, the card in the frame's upper part (the read-along line under it) */
@@ -183,6 +184,9 @@ function labelPose(aspect: number, fill: number, blocks?: readonly [number, numb
 /** the screen's free (south) end, panel-local x */
 const P5_END = 5.0;
 
+/** the surface each shot meters on: the front of the screen, its back, or the label's face */
+const METER_N = (id: ShotId) => (id === 'back' || id === 'round' ? panelFrame('p5').normal.clone().negate() : id === 'label' ? label.normal() : panelFrame('p5').normal);
+
 const section: CinemaSection = {
   async setup(ctx) {
     T = aloneTimes(ctx);
@@ -197,8 +201,9 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
-    camera(ctx, sh, sub.t);
-    stage.update(ctx.cin, sub);
+    const pose = camera(ctx, sh, sub.t);
+    // meter the exposure on what the shot looks at (the cloth, or the label)
+    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
   },
   shutter(_ctx, t) {
     // the swing round the screen is fast: a shorter shutter keeps the cloth from smearing

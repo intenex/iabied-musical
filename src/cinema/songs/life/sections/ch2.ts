@@ -1,16 +1,186 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { easeInOutCubic, seg, smooth } from '../../../kit/anim.ts';
+import { WlLabel } from '../../../heroes/wl-label.ts';
+import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
+import { SHARED } from '../copy.ts';
+import { WL } from '../palette.ts';
 import { LIFE } from '../look.ts';
+import { ch2Times, type Ch2Times } from './c-time.ts';
+import { panel6, panel6Sched } from './ch2-panel.ts';
+import { CStage, frameRect, lerpPose, panelFrame, poseNeedle, type Pose } from './c-stage.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-19.md). */
+/**
+ * CH2 · 163.04–190.88 · builder C · PANEL 6, NOW: THE PROCESSION. Every voice.
+ *
+ * Both singers with the choir (`choir`): "Where there's life, there's hope / Where there's breath, there's a
+ * choice / We can un-write a fate already written / If we lift up our voice / Where there's life, there's hope /
+ * It's not over, it's not done / Rise to the occasion, humanity / And win". The band drops out ≈165–173.8
+ * (voices nearly alone) and comes back on "If we lift up our voice"; from ≈155 s the take runs at ≈71.75 BPM
+ * and the aligner's grid drifts, so beat motion keys to kick/snare onsets (clock.audio.kickP), never the grid.
+ * The dawn's ch2 step swings the sun onto Panels 6–7 over the chorus (warm daylight). Shots (frameT-chosen):
+ *   S1 HOUSES   start → breath      the houses, doors open, a person stepping out of each (worked on "Where
+ *                                   there's life, there's hope"); HERE THEY COME OUT OF THEIR HOUSES
+ *   S2 FORMS    breath → we         the procession forms: the needle works east from walker to walker, each a
+ *                                   step further on in the stride (the stitched flipbook); the frame drifts with it
+ *   S3 FIND     we → if             further along: HERE THEY FIND EACH OTHER, the groups' names (mothers and
+ *                                   fathers, soldiers, police officers …) as each group is finished
+ *   S4 VOICE    if → where3         the head: on "lift up our voice" the poles rise and the banners are worked,
+ *                                   WE'D RATHER NOT DIE OF THIS · NOBODY BUILDS IT · A TREATY, PLEASE; HERE THEY
+ *                                   LIFT UP THEIR VOICE (the band is back: a push on the kicks)
+ *   S5 LABEL    where3 → its        the panel's museum label on the wall under the procession, held to read
+ *   S6 EDGE     its → rise          the working edge beyond the head: walkers only in ink; the needle stitches
+ *                                   the next one over its ink ("It's not over, it's not done")
+ *   S7 HALL     rise → win          "Rise to the occasion, humanity": the hall wide in morning sun, the
+ *                                   procession along the hanging, the crossing screen at its west end
+ *   S8 WIN      win → end           cut on "win": the head's banners in full sun
+ */
+
+// ------------------------------------------------------------------ tweakables
+/** cuts lead their word by this much (s) */
+const CUT_LEAD = 0.1;
+/** S4: the push on each kick once the band is back (m toward the cloth) and its decay (s) */
+const KICK_PUSH = 0.012;
+const KICK_TAU = 0.16;
+/** lens */
+const FOV = 30;
+const APERTURE = 0.005;
+/** S7: the hall wide (world): from the south-west, high, looking at Panels 6–7 past the crossing screen */
+const HALL_WIDE = {
+  a: { pos: new THREE.Vector3(26.2, 2.3, 8.6), target: new THREE.Vector3(34.2, 1.45, 0.4), fov: 38 },
+  b: { pos: new THREE.Vector3(26.6, 3.6, 9.2), target: new THREE.Vector3(34.6, 1.4, 0.4), fov: 40 },
+  pfov: 62,
+};
+/** the label under the panel (panel-local x of its centre) */
+const LABEL_X = 4.3;
+
+type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
+/** framings on Panel 6 (panel-local m: centre x, y, width, height, eye yaw and pitch), start a / end b */
+const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
+  // the houses and the people stepping out, a slow drift east
+  houses: { land: { a: [0.6, 0.255, 1.25, 0.33, -6], b: [0.72, 0.255, 1.18, 0.33, -4] }, por: { a: [0.4, 0.25, 0.6, 0.33, -6], b: [0.85, 0.25, 0.6, 0.33, -4] } },
+  // the procession forming (the needle crossing from the tail toward the middle)
+  forms: { land: { a: [1.7, 0.25, 1.5, 0.33, -8], b: [2.05, 0.25, 1.45, 0.33, -6] }, por: { a: [1.45, 0.25, 0.62, 0.33, -8], b: [2.35, 0.25, 0.62, 0.33, -6] } },
+  // the middle: HERE THEY FIND EACH OTHER and the groups' names
+  find: { land: { a: [3.05, 0.26, 1.55, 0.34, -6], b: [3.3, 0.26, 1.5, 0.34, -4] }, por: { a: [2.7, 0.26, 0.66, 0.34, -6], b: [3.6, 0.26, 0.66, 0.34, -4] } },
+  // the head: the banners rise; the caption over them
+  voice: { land: { a: [4.3, 0.29, 1.25, 0.28], b: [4.32, 0.29, 1.12, 0.27] }, por: { a: [4.42, 0.3, 0.6, 0.26], b: [4.42, 0.3, 0.56, 0.25] } },
+  // the working edge beyond the head: the ink walkers, the needle on the next one
+  edge: { land: { a: [4.85, 0.22, 0.75, 0.25, -10], b: [4.9, 0.22, 0.6, 0.22, -6] }, por: { a: [4.82, 0.22, 0.42, 0.24, -8], b: [4.86, 0.22, 0.36, 0.22, -5] } },
+  // "win": the banners in full sun
+  win: { land: { a: [4.42, 0.31, 0.75, 0.16, -8], b: [4.42, 0.31, 0.7, 0.15, -6] }, por: { a: [4.42, 0.31, 0.45, 0.2, -6], b: [4.42, 0.31, 0.42, 0.19, -5] } },
+};
+
+type ShotId = 'houses' | 'forms' | 'find' | 'voice' | 'label' | 'edge' | 'hall' | 'win';
+interface Shot {
+  id: ShotId;
+  t0: number;
+  t1: number;
+}
+function shots(T: Ch2Times): Shot[] {
+  const s: [ShotId, number][] = [
+    ['houses', T.start],
+    ['forms', T.where2 - CUT_LEAD],
+    ['find', T.we - CUT_LEAD],
+    ['voice', T.if - CUT_LEAD],
+    ['label', T.where3 - CUT_LEAD],
+    ['edge', T.its - CUT_LEAD],
+    ['hall', T.rise - CUT_LEAD],
+    ['win', T.win - 0.04],
+  ];
+  return s.map(([id, t0], i) => ({ id, t0, t1: s[i + 1]?.[1] ?? T.end }));
+}
+
+let stage: CStage;
+let work: StitchWork;
+let needle: Needle;
+let T: Ch2Times;
+let SHOTS: Shot[];
+let label: WlLabel;
+
+function shotAt(t: number) {
+  for (let i = SHOTS.length - 1; i >= 0; i--) if (t >= SHOTS[i].t0) return SHOTS[i];
+  return SHOTS[0];
+}
+
+function camera(ctx: SectionCtx, sh: Shot, t: number) {
+  const cin = ctx.cin;
+  const por = cin.portrait;
+  const u = seg(t, sh.t0, sh.t1);
+  const F = (r: Rect) => frameRect('p6', r[0], r[1], r[2], r[3], cin.aspect, { fov: FOV, room: por ? 0.24 : 0.2, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
+  const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
+  let pose: Pose;
+  let aperture = APERTURE;
+  switch (sh.id) {
+    case 'houses':
+    case 'forms':
+    case 'find':
+    case 'edge':
+    case 'win':
+      pose = lerpPose(fr(sh.id, 'a'), fr(sh.id, 'b'), smooth(u));
+      break;
+    case 'voice': {
+      pose = lerpPose(fr('voice', 'a'), fr('voice', 'b'), smooth(u));
+      // the band is back: a small push toward the cloth on each kick (onsets, not the drifting grid)
+      const k = ctx.clock.audio.kickP(t, KICK_TAU);
+      const dir = pose.target.clone().sub(pose.pos).normalize();
+      pose.pos.addScaledVector(dir, KICK_PUSH * k);
+      break;
+    }
+    case 'label': {
+      const p = label.frameOn({ fov: FOV, aspect: cin.aspect, fill: por ? 0.94 : 0.62 });
+      const up = new THREE.Vector3(0, 1, 0);
+      const th = Math.tan(((FOV / 2) * Math.PI) / 180) * p.focus;
+      // the card in the frame's upper part (the read-along line under it), drifting a little closer as it's read
+      p.pos.addScaledVector(up, -th * 0.22);
+      p.target.addScaledVector(up, -th * 0.22);
+      const toward = p.target.clone().sub(p.pos).normalize();
+      p.pos.addScaledVector(toward, p.focus * 0.06 * smooth(u));
+      pose = p;
+      break;
+    }
+    case 'hall': {
+      const k = easeInOutCubic(u);
+      const a = { ...HALL_WIDE.a, focus: HALL_WIDE.a.pos.distanceTo(HALL_WIDE.a.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.a.fov };
+      const b = { ...HALL_WIDE.b, focus: HALL_WIDE.b.pos.distanceTo(HALL_WIDE.b.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.b.fov };
+      pose = lerpPose(a, b, k);
+      aperture = 0.01;
+      break;
+    }
+  }
+  cin.shot(pose.pos, pose.target, { fov: pose.fov, focus: pose.focus, aperture });
+  return pose;
+}
+
+/** the surface each shot meters on: the cloth, or the label's face */
+const METER_N = (id: ShotId) => (id === 'label' ? label.normal() : panelFrame('p6').normal);
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#A8472F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = ch2Times(ctx);
+    SHOTS = shots(T);
+    stage = new CStage(ctx);
+    work = stage.addPanel('p6', panel6(), panel6Sched(T), { inkUnder: true });
+    // the needle's wool: the walnut of the walkers' outlines
+    needle = new Needle({ thread: WL.walnut });
+    ctx.group.add(needle.group);
+    label = await WlLabel.create(ctx.cin, { label: SHARED.panels.voices.label, id: 'life/ch2/label' });
+    stage.hall.hangLabel(label, 'p6', LABEL_X);
   },
-  lyrics: () => ({ ...LIFE }),
+  update(ctx, sub) {
+    const sh = shotAt(sub.frameT);
+    const pose = camera(ctx, sh, sub.t);
+    // meter the exposure on what the shot looks at (the cloth, or the label)
+    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    // the needle at the procession's working edge while it's worked; then on the next walker over its ink
+    const prefix = sub.frameT < T.its ? 'p6.walk.' : 'p6.next.';
+    poseNeedle(needle, work, prefix, sub.frameT, { park: sub.frameT > T.its });
+  },
+  lyrics(ctx, t) {
+    if (!SHOTS) return { ...LIFE };
+    const sh = shotAt(t);
+    if (sh.id === 'hall') return { ...LIFE, place: 'low' };
+    return { ...LIFE, place: ctx.cin.portrait ? 0.8 : 'low' };
+  },
 };
 export default section;
