@@ -45,16 +45,16 @@ const LIFT_WINDOW = 26;
 /** camera regions (panel-local metres: centre x, y, width and height that must fit above the lyric tape) */
 const R_1945: Region = { panel: 'p1', x: 0.76, y: 0.255, w: 1.3, h: 0.36 };
 const R_1945b: Region = { panel: 'p1', x: 0.9, y: 0.255, w: 1.2, h: 0.34 };
-const R_ISLAND: Region = { panel: 'p1', x: 2.62, y: 0.26, w: 0.95, h: 0.32 };
+const R_ISLAND: Region = { panel: 'p1', x: 2.6, y: 0.27, w: 0.8, h: 0.3 };
 const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
-const R_WAR_W: Region = { panel: 'p2', x: 1.73, y: 0.255, w: 3.0, h: 0.36 };
-const R_WAR_N: Region = { panel: 'p2', x: 1.73, y: 0.27, w: 2.45, h: 0.32 };
+/** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge */
+const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
-const R_FALLOUT: Region = { panel: 'p2', x: 4.5, y: 0.25, w: 1.35, h: 0.34 };
-const R_DEAD: Region = { panel: 'p2', x: 5.0, y: 0.13, w: 1.15, h: 0.2 };
+const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
+const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
 /** close on WAR: from, to (pushing in) */
 const R_WORD_A = { w: 0.46, h: 0.16 };
-const R_WORD_B = { w: 0.3, h: 0.1 };
+const R_WORD_B = { w: 0.22, h: 0.075 };
 const SHOT = { fov: 30, pfov: 46 };
 
 let hall: Hall;
@@ -62,6 +62,8 @@ let w1: StitchWork, w2: StitchWork;
 let needle: Needle;
 let T: V2Times;
 let warBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+/** the war caption's pieces as stitched: [t0, t1, x0, x1] (panel-local x), for S3's follow */
+let capRun: [number, number, number, number][] = [];
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
@@ -92,6 +94,13 @@ const section: CinemaSection = {
     // "decide": the first stitch of WAR lifts (a slow window: only a stitch or two comes out before the cut)
     w2.unpick('war.cap.war', T.decide, T.decide + LIFT_WINDOW);
     warBox = w2.bounds('war.cap.war');
+    const ox = PANELS.p2.x0;
+    const ba = w2.bounds('war.cap.a'), bw = w2.bounds('war.cap.war'), bb = w2.bounds('war.cap.b');
+    capRun = [
+      [T.coming + CAP_A_LEAD, T.war - WAR_DUR - 0.05, ba.x0 - ox, ba.x1 - ox],
+      [T.war - WAR_DUR, T.war, bw.x0 - ox, bw.x1 - ox],
+      [T.war + 0.08, T.war + 0.08 + CAP_B_DUR, bb.x0 - ox, bb.x1 - ox],
+    ];
     needle = new Needle({ thread: WL.walnut });
     ctx.group.add(needle.group);
   },
@@ -110,7 +119,10 @@ const section: CinemaSection = {
       // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
       shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), SHOT);
     } else if (k === 2) {
-      shootRegion(cin, lerpRegion(R_WAR_W, R_WAR_N, t, T.anyone, T.they), SHOT);
+      // follow the caption's working edge as the prophecy is stitched: city A and its missiles first, then east
+      const ex = capEdge(t);
+      const x = Math.max(R_FOLLOW.x0, ex - R_FOLLOW.lag);
+      shootRegion(cin, { panel: 'p2', x, y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h }, SHOT);
     } else if (k === 3) {
       // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
       const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);
@@ -131,6 +143,17 @@ const section: CinemaSection = {
     return { ...LIFE, place: 'low' };
   },
 };
+
+/** where the war caption's needle is at time t (panel-local x), eased into its first piece */
+function capEdge(t: number) {
+  const [a0, , ax0] = capRun[0];
+  if (t <= a0) return ax0 - (1 - minJerk(Math.min(1, Math.max(0, (t - T.anyone) / Math.max(0.01, a0 - T.anyone))))) * 0.12;
+  for (let i = capRun.length - 1; i >= 0; i--) {
+    const [t0, t1, x0, x1] = capRun[i];
+    if (t >= t0) return x0 + (x1 - x0) * Math.min(1, (t - t0) / (t1 - t0));
+  }
+  return ax0;
+}
 
 /** the needle slides in under WAR's last stitch from the east, then tips up on "decide", lifting it */
 function poseNeedle(t: number) {

@@ -212,7 +212,7 @@ export function panel2War(): StitchPlan {
     ],
   });
   // THE FIRE on city B's roofs, its tag in the band above
-  plans.push(place(flames({ w: 0.62, h: 0.12, n: 7, seed: 3, id: 'war.fire' }), { at: [P2X.cityB.x0 + 0.1, 0.2] }));
+  plans.push(place(flames({ w: 0.66, h: 0.15, n: 9, seed: 3, id: 'war.fire' }), { at: [P2X.cityB.x0 + 0.08, 0.17] }));
   plans.push({ items: [text('war.tag.fire', SHARED.panels.war.right[0], { x: P2X.cityB.x0 + 0.08, y: 0.36, w: 0.68, h: 0.04 }, { maxCap: 0.028 })] });
   // THE FALLOUT over the fields: an ash cloud and grey French knots drifting down from it
   const F = P2X.fallout;
@@ -223,19 +223,19 @@ export function panel2War(): StitchPlan {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   };
-  for (let gx = 0, i = 0; gx < (F.x1 - F.x0 - 0.06) / 0.05; gx++)
-    for (let gy = 0; gy < 6; gy++, i++) {
-      if (hh(i * 3.1 + 7) < gy * 0.11) continue;
-      knots.push([F.x0 + 0.03 + (gx + hh(i * 1.7)) * 0.05, 0.245 - (gy + hh(i * 2.3 + 1)) * 0.026]);
+  for (let gx = 0, i = 0; gx < (F.x1 - F.x0 - 0.06) / 0.034; gx++)
+    for (let gy = 0; gy < 8; gy++, i++) {
+      if (hh(i * 3.1 + 7) < gy * 0.07) continue;
+      knots.push([F.x0 + 0.03 + (gx + hh(i * 1.7)) * 0.034, 0.24 - (gy + hh(i * 2.3 + 1)) * 0.0185]);
     }
-  plans.push({ items: [{ kind: 'knot', color: WL.ash, id: 'war.fallout.knots', at: knots, size: 0.0042 }] });
+  plans.push({ items: [{ kind: 'knot', color: WL.ash, id: 'war.fallout.knots', at: knots, size: 0.0052 }] });
   plans.push({ items: [text('war.tag.fallout', SHARED.panels.war.right[1], { x: F.x0 + 0.4, y: 0.36, w: 0.9, h: 0.04 }, { maxCap: 0.028 })] });
   // THE DEAD in the lower border, lying still (as the Bayeux border keeps its dead), its tag just above
   const D = P2X.dead;
   const n = 14;
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.085, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.03, 0.012], flip: i % 2 === 1 }));
+    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.1, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.03, 0.012], flip: i % 2 === 1 }));
   }
   plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], { x: (D.x0 + D.x1) / 2 + 0.5, y: g + 0.004, w: 0.6, h: 0.03 }, { maxCap: 0.022 })] });
   return merge(...plans);

@@ -349,6 +349,9 @@ export interface RoleStyle {
   hem: 'knee' | 'skirt' | 'long' | 'coat';
   /** a belt or a tie line in this wool */
   belt?: string;
+  /** the decorative band at a tunic's hem, cuffs and neck (the Bayeux's contrasting borders); default: a
+   * wool that contrasts with the tunic; 'none' for none (suits and uniforms have none) */
+  band?: string;
   tie?: string;
   /** body height multiplier (child 0.62) and head size multiplier */
   scale?: number;
@@ -361,15 +364,15 @@ const W = WL;
 /** the roles (colours from palette.ts; the far limbs always in a second wool) */
 export const ROLES: Record<string, RoleStyle> = {
   // 1972: the flight attendant (A's v1): a uniform jacket and skirt, a cap, hair in a bun
-  attendant: { tunic: W.woad, farSleeve: W.woadPale, leg: W.buff, farLeg: W.linenDeep, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'bun', hat: 'cap', hatColor: W.woad, hem: 'skirt', belt: W.madder },
+  attendant: { band: 'none', tunic: W.woad, farSleeve: W.woadPale, leg: W.buff, farLeg: W.linenDeep, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'bun', hat: 'cap', hatColor: W.woad, hem: 'skirt', belt: W.madder },
   // 1952: a ship's watcher (B's Panel 1): a sailor's jumper and a round cap
   sailor: { tunic: W.woadPale, farSleeve: W.buff, leg: W.woad, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'beret', hatColor: W.linen, hem: 'knee', belt: W.woad },
   // naval officers (C's B-59): a dark coat, a peaked cap
-  officer: { tunic: W.woad, farSleeve: W.sage, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'peaked', hatColor: W.woad, hem: 'coat', belt: W.weld },
+  officer: { band: 'none', tunic: W.woad, farSleeve: W.sage, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'peaked', hatColor: W.woad, hem: 'coat', belt: W.weld },
   // negotiators and signers (B's ch1): suits drawn as long Norman coats, hats, a tie
-  negotiator: { tunic: W.walnut, sleeve: W.walnut, farSleeve: W.ash, leg: W.ash, farLeg: W.buff, shoe: W.walnut, line: W.walnut, hair: W.ash, hairStyle: 'short', hat: 'fedora', hatColor: W.ash, hem: 'coat', tie: W.madder },
-  signer: { tunic: W.woad, farSleeve: W.woadPale, leg: W.ash, farLeg: W.buff, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'coat', tie: W.weld },
-  inspector: { tunic: W.sage, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'peaked', hatColor: W.sage, hem: 'coat', belt: W.walnut },
+  negotiator: { band: 'none', tunic: W.walnut, sleeve: W.walnut, farSleeve: W.ash, leg: W.ash, farLeg: W.buff, shoe: W.walnut, line: W.walnut, hair: W.ash, hairStyle: 'short', hat: 'fedora', hatColor: W.ash, hem: 'coat', tie: W.madder },
+  signer: { band: 'none', tunic: W.woad, farSleeve: W.woadPale, leg: W.ash, farLeg: W.buff, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'coat', tie: W.weld },
+  inspector: { band: 'none', tunic: W.sage, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'peaked', hatColor: W.sage, hem: 'coat', belt: W.walnut },
   operator: { tunic: W.buff, farSleeve: W.weld, leg: W.woad, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'knee', belt: W.walnut },
   // everyone (C's procession, D's vignettes): seeded variety comes from citizen()
   citizen: { tunic: W.madder, farSleeve: W.weld, leg: W.sage, farLeg: W.woad, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'knee', belt: W.walnut },
@@ -378,10 +381,10 @@ export const ROLES: Record<string, RoleStyle> = {
   child: { tunic: W.madder, farSleeve: W.weld, leg: W.woadPale, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.weld, hairStyle: 'curly', hat: 'none', hatColor: W.ash, hem: 'knee', scale: 0.62, headScale: 1.22 },
   elder: { tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.linen, hairStyle: 'bald', hat: 'none', hatColor: W.ash, hem: 'coat', stoop: 0.18 },
   soldier: { tunic: W.sage, farSleeve: W.buff, leg: W.sage, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'helmet', hatColor: W.sage, hem: 'knee', belt: W.walnut },
-  police: { tunic: W.woad, farSleeve: W.walnut, leg: W.woad, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'police', hatColor: W.woad, hem: 'coat', belt: W.weld },
+  police: { band: 'none', tunic: W.woad, farSleeve: W.walnut, leg: W.woad, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'police', hatColor: W.woad, hem: 'coat', belt: W.weld },
   scholar: { tunic: W.madderDeep, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.ash, hairStyle: 'fringe', hat: 'none', hatColor: W.ash, hem: 'coat', belt: W.weld },
   worker: { tunic: W.buff, farSleeve: W.sage, leg: W.woad, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'short', hat: 'kerchief', hatColor: W.madder, hem: 'knee', belt: W.walnut },
-  racer: { tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'coat', tie: W.ash },
+  racer: { band: 'none', tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'coat', tie: W.ash },
 };
 
 const TUNICS = [W.madder, W.weld, W.sage, W.woad, W.buff, W.woadPale, W.madderDeep, W.ash];
@@ -883,7 +886,13 @@ export function figure(o: FigureOpts = {}): Figure {
   outline('tunic', tunic);
   if (!simple && R.belt && !o.ink) push({ kind: 'stem', color: R.belt, id: `${id}.belt`, path: [mix(waistB, waistF, 0.02), mix(waistB, waistF, 0.98)] });
   if (!simple && R.tie && !o.ink) push({ kind: 'split', color: R.tie, id: `${id}.tie`, path: [T([0.048, B.spine - 0.012]), T([0.06, 0.16])] });
-  if (!simple && R.hem === 'long' && !o.ink) push({ kind: 'stem', color: line, id: `${id}.hemband`, path: [add(hemBack, [0.01, 0.03]), [mix(hemFront, hemBack, 0.5)[0], hemY + 0.02], add(hemFront, [-0.01, 0.03])] });
+  // the Bayeux's contrasting bands: at the hem, the neck (and the cuffs, below); tunics and dresses, not suits
+  const band = R.band === 'none' ? null : R.band ?? (R.hem === 'coat' ? null : R.tunic === W.weld ? W.madder : R.tunic === W.madder || R.tunic === W.madderDeep ? W.weld : W.buff);
+  if (!simple && band && !o.ink && !seated) {
+    const hb = 0.028;
+    push({ kind: 'stem', color: band, id: `${id}.band.hem`, path: chaikin([add(hemBack, [0.012, hb]), [mix(hemFront, hemBack, 0.5)[0], hemY + hb - 0.004], add(hemFront, [-0.014, hb + 0.004])], 2, false) });
+    push({ kind: 'split', color: band, id: `${id}.band.neck`, path: [T([-0.03, B.spine - 0.012]), T([0.0, B.spine - 0.03]), T([0.036, B.spine - 0.014])] });
+  }
   outline('neck', neckPoly, true);
   outline('head', headPoly, true);
   const hp = hairPoly();
@@ -906,6 +915,12 @@ export function figure(o: FigureOpts = {}): Figure {
   const nArm = arm(armN);
   fill('armNear', nArm, R.sleeve ?? R.tunic, armN.foreA + Math.PI / 2);
   outline('armNear', nArm);
+  if (!simple && band && !o.ink) {
+    // a cuff band across the near forearm, just short of the hand
+    const d = dirA(armN.foreA), n = perp(d);
+    const c = add(armN.hand, mul(d, -0.022));
+    push({ kind: 'stem', color: band, id: `${id}.band.cuff`, path: [add(c, mul(n, 0.021)), add(c, mul(n, -0.021))] });
+  }
   items.push(...propItems);
   const hN = hand(armN, P.hand ?? 'grip', P.handA);
   outline('handNear', hN.poly);
@@ -1700,22 +1715,38 @@ export function town(o: TownOpts = {}): PropPlan {
   return { items, anchors: { tower: tallest, centre: [w / 2, land + h * 0.5], ground: [w / 2, land * 0.9], left: [0, land * 0.9], right: [w, land * 0.9] } };
 }
 
-/** tongues of flame (madder round weld), rising from a line; origin bottom-left. ids .flame.k */
+/** tongues of flame (madder round weld), tall and wavy with curling tips, rising from a line (the Bayeux's burning
+ * house); origin bottom-left. ids .flame.k(.fill|.core|.line) */
 export function flames(o: { w?: number; h?: number; n?: number; seed?: number; id?: string } = {}): StitchPlan {
   const w = o.w ?? 0.2, h = o.h ?? 0.12;
   const n = o.n ?? 5;
   const id = o.id ?? 'flames';
   const r = rng((o.seed ?? 0) + 501);
   const items: Stitch[] = [];
+  const tongue = (cx: number, fw: number, fh: number, lean: number, ph: number, s: number): P2[] => {
+    // left edge up, the tip, right edge down; both edges wave, the tip leans and hooks over
+    const L: P2[] = [], R: P2[] = [];
+    const m = 10;
+    for (let i = 0; i <= m; i++) {
+      const v = i / m;
+      const half = (fw / 2) * s * Math.pow(1 - v, 0.8) * (0.85 + 0.15 * Math.sin(v * 9 + ph));
+      const x = cx + lean * fh * v * v + Math.sin(v * 7 + ph) * fw * 0.12 * v;
+      L.push([x - half, fh * s * v]);
+      R.push([x + half, fh * s * v]);
+    }
+    const tip = L[m];
+    const hook: P2 = [tip[0] + lean * fh * 0.25 + fw * 0.12 * Math.sign(lean || 1), tip[1] - fh * 0.06];
+    return chaikin([...L.slice(0, m), tip, hook, ...R.slice(0, m).reverse()], 1);
+  };
   for (let k = 0; k < n; k++) {
-    const cx = (w * (k + 0.5)) / n + (r() - 0.5) * (w / n) * 0.4;
-    const fh = h * (0.55 + r() * 0.45), fw = (w / n) * (0.9 + r() * 0.4);
-    const lean = (r() - 0.5) * 0.4;
-    const tongue = (s: number): P2[] =>
-      chaikin([[cx - fw * 0.5 * s, 0], [cx - fw * 0.55 * s, fh * 0.35 * s], [cx - fw * 0.2 * s + lean * fh * 0.3, fh * 0.6 * s], [cx + lean * fh * 0.6 - fw * 0.15 * s, fh * 0.82 * s], [cx + lean * fh, fh * s], [cx + fw * 0.25 * s + lean * fh * 0.3, fh * 0.55 * s], [cx + fw * 0.5 * s, fh * 0.3 * s], [cx + fw * 0.45 * s, 0]], 2);
-    items.push({ kind: 'laid', color: W.madder, id: `${id}.flame.${k}.fill`, poly: tongue(1), angle: Math.PI / 2 + lean, couch: W.madderDeep });
-    items.push({ kind: 'laid', color: W.weld, id: `${id}.flame.${k}.core`, poly: tongue(0.55), angle: Math.PI / 2 + lean });
-    items.push({ kind: 'stem', color: W.madderDeep, id: `${id}.flame.${k}.line`, path: tongue(1), closed: true });
+    const cx = (w * (k + 0.5)) / n + (r() - 0.5) * (w / n) * 0.5;
+    const fh = h * (0.5 + r() * 0.5), fw = (w / n) * (0.85 + r() * 0.35);
+    const lean = (r() - 0.5) * 0.5;
+    const ph = r() * 6;
+    const outer = tongue(cx, fw, fh, lean, ph, 1);
+    items.push({ kind: 'laid', color: W.madder, id: `${id}.flame.${k}.fill`, poly: outer, angle: Math.PI / 2 + lean * 0.5, couch: W.madderDeep });
+    items.push({ kind: 'laid', color: W.weld, id: `${id}.flame.${k}.core`, poly: tongue(cx, fw * 0.55, fh * 0.75, lean, ph + 1, 1), angle: Math.PI / 2 + lean * 0.5 });
+    items.push({ kind: 'stem', color: W.madderDeep, id: `${id}.flame.${k}.line`, path: outer, closed: true });
   }
   return { items };
 }
@@ -1802,7 +1833,7 @@ export function secondSun(o: { r?: number; rise?: number; id?: string } = {}): P
   return { items, anchors: { sun: c, foot: [0, 0] } };
 }
 
-/** a 1945 bomb, falling (nose down): 'thin' (long) or 'fat' (round), ash wool, its fins and a fall line. Origin: its nose. */
+/** a 1945 bomb, falling (nose down): 'thin' (long) or 'fat' (round), ash wool, its fins. Origin: its nose. */
 export function bomb(o: { kind?: 'thin' | 'fat'; len?: number; id?: string } = {}): StitchPlan {
   const L = o.len ?? 0.06;
   const id = o.id ?? 'bomb';
@@ -1811,7 +1842,6 @@ export function bomb(o: { kind?: 'thin' | 'fat'; len?: number; id?: string } = {
   items.push(...shape(`${id}.body`, body, W.ash, W.walnut, Math.PI / 2));
   const t0: P2 = [0, o.kind === 'fat' ? L * 0.72 : L * 0.74];
   items.push(...solid(`${id}.fins`, [add(t0, [-L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.2]), add(t0, [-L * 0.13, L * 0.2])], W.walnut, W.walnut, 0, 'satin'));
-  for (const dx of [-0.07, 0.07]) items.push({ kind: 'running', color: W.ash, id: `${id}.fall`, path: [[dx * L, L * 1.0], [dx * L, L * 1.9]] });
   return { items };
 }
 
