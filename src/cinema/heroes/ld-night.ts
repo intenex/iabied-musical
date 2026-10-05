@@ -561,7 +561,7 @@ const SKY_FRAG = /* glsl */ `
         vec3 q = ldSeg(ldL0[i], ldL1[i], pc); vec3 dc = pc - q;
         cl += ldLC[i] / (dot(dc, dc) + 16.0);
       }
-      vec3 cloud = ldCloudC * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill);
+      vec3 cloud = ldCloudC * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill) * ldGainInv;
       float fade = exp(-s * 0.004);
       col = mix(col + ldHazeC, cloud, (1.0 - exp(-s * 0.02)) * fade + (1.0 - fade) * 0.4);
     } else if(o.y >= ldCloudBase){
@@ -625,7 +625,7 @@ const ROOF_SHADER = {
       vec2 q = vW.xz;
       // roll roofing with seams, gravel grit, puddles where the roof sags
       float seam = 1.0 - smoothstep(0.0, 0.025, abs(fract(q.y / 0.91) - 0.5) * 0.91 - 0.43);
-      float pud = smoothstep(0.5, 0.58, fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0)));
+      float pud = smoothstep(0.44, 0.52, fbm3(vec3(q * 0.16, 1.7)) + 0.08 * vnoise(vec3(q * 1.6, 2.0)));
       float grit = vnoise(vec3(q * 40.0, 0.0));
       vec2 rip = ripples(q, uFrameT) * pud;
       vec3 N = normalize(vec3(rip.x + (1.0 - pud) * (grit - 0.5) * 0.12, 1.0, rip.y + (1.0 - pud) * (vnoise(vec3(q * 37.0, 4.0)) - 0.5) * 0.12));
@@ -647,7 +647,7 @@ const ROOF_SHADER = {
       r /= ws;
       float nv = clamp(dot(N, V), 0.0, 1.0);
       float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
-      vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(0.35, 1.0, pud) * mix(0.25, 1.0, F) * uWet;
+      vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(0.6, 1.0, pud) * mix(0.35, 1.0, F) * uWet;
       gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
     }`,
 };

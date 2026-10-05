@@ -318,7 +318,7 @@ export const LD_GLSL = /* glsl */ `
       cl += ldLC[i] / (dot(dc, dc) + 9.0);
     }
     float Th = exp(-odH), Tc = exp(-odC);
-    vec3 cloudCol = ldCloudC + cl * 0.2;
+    vec3 cloudCol = ldCloudC + cl * 0.2 * ldGainInv;
     return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
   }
 `;
