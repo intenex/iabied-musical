@@ -395,7 +395,8 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'W1';
     if (s === 'W2') return { ...CLIMB, place: 'low', width: 0.62 };
     if (s === 'W4') return { ...CLIMB, place: 'low', width: 0.66 };
-    if (s === 'W1') return { ...CLIMB, place: 'high', x: ctx.cin.portrait ? 0.5 : 0.36, width: 0.6 };
+    // (16:9: to the left of the tower, clear of the leader's head)
+    if (s === 'W1') return ctx.cin.portrait ? { ...CLIMB, place: 'high' } : { ...CLIMB, place: 'high', x: 0.25, width: 0.4 };
     return { ...CLIMB, place: 'high' };
   },
 };
