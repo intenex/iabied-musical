@@ -355,8 +355,14 @@ export const SONGS: Song[] = [
     claim: 'Every disaster history has this chapter: the people who know downplay it.',
     logline: 'So I’ll whisper that the house is on fire in the calmest little words.',
     hook: "I don't want to be alarmist (no, no).",
-    genre: '1920s ragtime swing', engines: ['INK'], minutes: 3.0,
-    claims: ['C13'], dependsOn: ['lead-into-gold'],
+    genre: '1920s ragtime swing', engines: ['INK'], minutes: 3.9,
+    claims: ['C13'], dependsOn: ['lead-into-gold'], video: 'alarm-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/i-dont-want-to-be-alarmist-720p.mp4', portrait: '/films/i-dont-want-to-be-alarmist-720x1280.mp4' },
+      score: 'alarm-3d',
+    },
     exits: [
       { label: "Everyone's racing. No one can stop.", to: 'ladder-in-the-dark' },
       { label: "So what's the actual plan?", to: 'shut-it-down' },
