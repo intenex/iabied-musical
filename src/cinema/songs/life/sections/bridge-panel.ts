@@ -1,0 +1,367 @@
+import { WL } from '../palette.ts';
+import { SHARED } from '../copy.ts';
+import { figure, pose, place, merge, asInk, tree, longTable, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
+import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
+
+/**
+ * PANEL 7 · ANY DAY (builder D, the bridge): "And when you've spoken up and done all you can do, live well!", in the
+ * Bayeux idiom, as a stitch plan in wl-stitch's schema (panel-local metres: x from the panel's west edge along the
+ * hanging, y up from the bottom hem; lower border 0..0.08, main register 0.08..0.42, upper border 0.42..0.50).
+ * Every caption is SHARED.panels.life's; every vignette has its own id prefix so the bridge stitches it in
+ * time-lapse as it's sung, and the designer's ink drawing of each lies under it (ids 'ink.life.*', always there):
+ *
+ *   life.speak   0.00–0.86  HERE THEY SPEAK UP, WRITE AND VOTE: a letter posted in a pillar box, a ballot cast, two
+ *                           talking (first, so the living well comes after the doing, never instead of it)
+ *   life.well    0.86–1.44  AND THEN THEY LIVE WELL in couched gold: a couple walking out between two trees
+ *   life.bathe   1.44–2.02  HERE THEY BATHE THE CHILDREN: a dad kneeling with a jug, two children in a tub
+ *   life.read    2.02–2.42  HERE THEY READ: a grandfather on a bench, a child with a book
+ *   life.tennis  2.42–3.06  HERE THEY PLAY TENNIS: two players and a net, the ball's flight (life.tennis.ball)
+ *   life.teach   3.06–3.50  HERE ONE TEACHES: a teacher at a board (a circle and a triangle), three children
+ *   life.sing    3.50–3.94  HERE THEY SING: three singers, notes rising
+ *   life.pub     3.94–4.94  HERE THEY LAUGH OVER A PINT AND A GAME OF DARTS: three at a table with pints, a darts
+ *                           player; the dart's flight (life.pub.flight) and the dart in the board (life.pub.dart)
+ *   life.finds   4.94–6.00  HERE IT FINDS THEM DOING HUMAN THINGS: a child at homework, two dancing in a kitchen, an
+ *                           old man in his chair and his cat (No. 17's people from the windows)
+ *   life.border  the lower and upper borders (wl-border), the frightened sheep under 5.15 (BORDER_PANEL.p7)
+ * Props are drawn here (a pillar box, a ballot box, a tub, a net, a board, a dartboard, a shelf, a chair, a cat) in
+ * the figures' idiom; they switch to wl-figures' props when those land.
+ */
+
+export const P7 = {
+  len: 6.0,
+  /** the main register's floor and the caption band */
+  ground: 0.08,
+  cap: { y: 0.33, h: 0.08, max: 0.027 },
+  /** each vignette's stretch (panel-local x) and the point the camera looks at (x, y) */
+  v: {
+    speak: { x0: 0.0, x1: 0.86 },
+    well: { x0: 0.86, x1: 1.44 },
+    bathe: { x0: 1.44, x1: 2.02 },
+    read: { x0: 2.02, x1: 2.42 },
+    tennis: { x0: 2.42, x1: 3.06 },
+    teach: { x0: 3.06, x1: 3.5 },
+    sing: { x0: 3.5, x1: 3.94 },
+    pub: { x0: 3.94, x1: 4.94 },
+    finds: { x0: 4.94, x1: 6.0 },
+  },
+  /** the dartboard's centre (panel-local) */
+  board: [4.86, 0.255] as P2,
+};
+export type Vignette = keyof typeof P7.v;
+
+const G = P7.ground;
+const LW = 0.0022;
+
+// ---------------------------------------------------------------- small drawing helpers (the figures' idiom)
+function chaikin(pts: P2[], n = 2, closed = true): P2[] {
+  let p = pts;
+  for (let k = 0; k < n; k++) {
+    const q: P2[] = [];
+    const N = p.length;
+    for (let i = 0; i < (closed ? N : N - 1); i++) {
+      const a = p[i], b = p[(i + 1) % N];
+      q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    if (!closed) q.unshift(p[0]), q.push(p[N - 1]);
+    p = q;
+  }
+  return p;
+}
+const rect = (x0: number, y0: number, x1: number, y1: number): P2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const ellipse = (cx: number, cy: number, rx: number, ry: number, n = 24): P2[] => Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry] as P2);
+function shape(id: string, poly: P2[], fill: string, angle = 0.3, line: string = WL.walnut): Stitch[] {
+  return [
+    { kind: 'laid', poly, angle, color: fill, id: `${id}.fill` },
+    { kind: 'stem', path: poly, closed: true, color: line, width: LW, id: `${id}.line` },
+  ];
+}
+const stem = (id: string, path: P2[], color: string = WL.walnut, width = LW): Stitch => ({ kind: 'stem', path, color, width, id });
+const run = (id: string, path: P2[], color: string, width = 0.0016): Stitch => ({ kind: 'running', path, color, width, id });
+const knots = (id: string, at: P2[], color: string, size = 0.004): Stitch => ({ kind: 'knot', at, color, size, id });
+const arcPts = (a: P2, b: P2, lift: number, n = 16): P2[] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n;
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(Math.PI * u) * lift] as P2;
+  });
+/** a figure placed on the ground at x */
+const fig = (x: number, o: Parameters<typeof figure>[0], y = G) => {
+  const f = figure(o);
+  return { plan: place(f, { at: [x, y] }), anchors: Object.fromEntries(Object.entries(f.anchors).map(([k, p]) => [k, p ? ([p[0] + x, p[1] + y] as P2) : p])) as Record<string, P2> };
+};
+const caption = (id: string, text: string, x0: number, x1: number, style: 'stem' | 'gilt' = 'stem'): Stitch => ({
+  kind: 'text',
+  text,
+  box: { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h },
+  style,
+  align: 'center',
+  valign: 'middle',
+  maxCap: P7.cap.max,
+  color: style === 'gilt' ? WL.gold : WL.walnut,
+  id,
+});
+
+// ---------------------------------------------------------------- the props (stand-ins until wl-figures has them)
+function pillarBox(id: string, x: number): Stitch[] {
+  const w = 0.056, h = 0.17;
+  const body = chaikin([[x - w / 2, G], [x + w / 2, G], [x + w / 2, G + h * 0.82], [x + w * 0.42, G + h * 0.95], [x, G + h], [x - w * 0.42, G + h * 0.95], [x - w / 2, G + h * 0.82]], 2);
+  return [
+    ...shape(`${id}.body`, body, WL.madder, Math.PI / 2),
+    ...shape(`${id}.cap`, chaikin([[x - w * 0.56, G + h * 0.8], [x + w * 0.56, G + h * 0.8], [x + w * 0.5, G + h * 0.86], [x - w * 0.5, G + h * 0.86]], 1), WL.madderDeep, 0),
+    stem(`${id}.slot`, [[x - w * 0.28, G + h * 0.7], [x + w * 0.28, G + h * 0.7]], WL.walnut, 0.003),
+    ...shape(`${id}.base`, rect(x - w * 0.56, G, x + w * 0.56, G + 0.012), WL.walnut, 0),
+  ];
+}
+function ballotBox(id: string, x: number): Stitch[] {
+  const w = 0.07, h = 0.048, top = G + 0.075;
+  return [
+    stem(`${id}.legs`, [[x - w * 0.4, G], [x - w * 0.35, top]], WL.oak),
+    stem(`${id}.legs`, [[x + w * 0.4, G], [x + w * 0.35, top]], WL.oak),
+    ...shape(`${id}.box`, rect(x - w / 2, top, x + w / 2, top + h), WL.buff, 0.2),
+    stem(`${id}.slot`, [[x - w * 0.2, top + h], [x + w * 0.2, top + h]], WL.walnut, 0.003),
+    // the ballot going in, a cross on it
+    ...shape(`${id}.paper`, rect(x - w * 0.12, top + h - 0.004, x + w * 0.12, top + h + 0.03), WL.linen, 0),
+    stem(`${id}.mark`, [[x - 0.006, top + h + 0.01], [x + 0.006, top + h + 0.022]], WL.madder, 0.0018),
+    stem(`${id}.mark`, [[x - 0.006, top + h + 0.022], [x + 0.006, top + h + 0.01]], WL.madder, 0.0018),
+  ];
+}
+function tub(id: string, x: number, w = 0.17, h = 0.06): Stitch[] {
+  const bowl = chaikin([[x - w / 2, G + h], [x + w / 2, G + h], [x + w * 0.42, G + 0.008], [x - w * 0.42, G + 0.008]], 2);
+  return [
+    ...shape(`${id}.bowl`, bowl, WL.oak, Math.PI / 2),
+    stem(`${id}.hoop`, [[x - w * 0.47, G + h * 0.72], [x + w * 0.47, G + h * 0.72]], WL.walnut, 0.003),
+    stem(`${id}.hoop`, [[x - w * 0.44, G + h * 0.3], [x + w * 0.44, G + h * 0.3]], WL.walnut, 0.003),
+    run(`${id}.water`, [[x - w * 0.46, G + h + 0.004], [x + w * 0.46, G + h + 0.004]], WL.woadPale),
+    knots(`${id}.suds`, [[x - 0.05, G + h + 0.012], [x - 0.02, G + h + 0.018], [x + 0.03, G + h + 0.014], [x + 0.06, G + h + 0.01], [x + 0.005, G + h + 0.024]], WL.linen, 0.006),
+  ];
+}
+function jug(id: string, at: P2): Stitch[] {
+  const [x, y] = at;
+  const body = chaikin([[x - 0.012, y - 0.03], [x + 0.012, y - 0.03], [x + 0.016, y - 0.008], [x + 0.008, y + 0.004], [x + 0.018, y + 0.01], [x - 0.012, y + 0.006]], 2);
+  return [
+    ...shape(`${id}.jug`, body, WL.madder, Math.PI / 2),
+    run(`${id}.pour`, arcPts([x + 0.018, y + 0.008], [x + 0.06, y - 0.06], 0.012, 10), WL.woadPale),
+    run(`${id}.pour`, arcPts([x + 0.016, y + 0.004], [x + 0.054, y - 0.064], 0.01, 10), WL.woadPale),
+  ];
+}
+function bench(id: string, x0: number, x1: number, h = 0.054): Stitch[] {
+  return [
+    ...shape(`${id}.seat`, rect(x0, G + h - 0.008, x1, G + h), WL.oak, 0),
+    stem(`${id}.leg`, [[x0 + 0.008, G], [x0 + 0.01, G + h - 0.008]], WL.oak),
+    stem(`${id}.leg`, [[x1 - 0.008, G], [x1 - 0.01, G + h - 0.008]], WL.oak),
+  ];
+}
+function net(id: string, x: number): Stitch[] {
+  const h = 0.085, w = 0.012;
+  const out: Stitch[] = [stem(`${id}.post`, [[x - w, G], [x - w, G + h]], WL.walnut, 0.003), stem(`${id}.post`, [[x + w, G], [x + w, G + h]], WL.walnut, 0.003)];
+  out.push(stem(`${id}.tape`, [[x - w, G + h], [x + w, G + h]], WL.linen, 0.004));
+  for (let k = 1; k < 8; k++) out.push(run(`${id}.mesh`, [[x - w, G + (h * k) / 8], [x + w, G + (h * k) / 8]], WL.ash, 0.0012));
+  out.push(run(`${id}.mesh`, [[x, G], [x, G + h]], WL.ash, 0.0012));
+  return out;
+}
+function board(id: string, x: number): Stitch[] {
+  const y0 = G + 0.1, w = 0.085, h = 0.065;
+  return [
+    stem(`${id}.easel`, [[x - 0.03, G], [x, y0 + h + 0.012]], WL.oak),
+    stem(`${id}.easel`, [[x + 0.03, G], [x, y0 + h + 0.012]], WL.oak),
+    ...shape(`${id}.slate`, rect(x - w / 2, y0, x + w / 2, y0 + h), WL.walnut, 0),
+    // a lesson in shapes: a circle and a triangle chalked on it
+    stem(`${id}.chalk`, ellipse(x - 0.018, y0 + h * 0.5, 0.012, 0.012, 14).concat([[x - 0.006, y0 + h * 0.5]]), WL.linen, 0.0016),
+    stem(`${id}.chalk`, [[x + 0.006, y0 + h * 0.3], [x + 0.032, y0 + h * 0.3], [x + 0.019, y0 + h * 0.72], [x + 0.006, y0 + h * 0.3]], WL.linen, 0.0016),
+  ];
+}
+function dartboard(id: string, c: P2): Stitch[] {
+  const [x, y] = c;
+  const out: Stitch[] = [stem(`${id}.post`, [[x + 0.004, G], [x + 0.004, y - 0.04]], WL.oak, 0.004)];
+  const rings: [number, string][] = [[0.038, WL.walnut], [0.031, WL.weld], [0.022, WL.madder], [0.014, WL.weld], [0.007, WL.sage], [0.0032, WL.madder]];
+  for (const [r, col] of rings) out.push(...shape(`${id}.ring`, ellipse(x, y, r, r, 28), col, 0.6));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    out.push(stem(`${id}.wire`, [[x + Math.cos(a) * 0.007, y + Math.sin(a) * 0.007], [x + Math.cos(a) * 0.031, y + Math.sin(a) * 0.031]], WL.ash, 0.0011));
+  }
+  return out;
+}
+function dart(id: string, tip: P2): Stitch[] {
+  const [x, y] = tip;
+  return [
+    ...shape(`${id}.barrel`, [[x - 0.002, y + 0.002], [x - 0.026, y + 0.006], [x - 0.026, y - 0.001]], WL.ash, 0),
+    ...shape(`${id}.flight`, [[x - 0.024, y + 0.004], [x - 0.04, y + 0.016], [x - 0.036, y + 0.002], [x - 0.04, y - 0.01]], WL.madder, 0),
+  ];
+}
+function pint(id: string, at: P2): Stitch[] {
+  const [x, y] = at;
+  return [...shape(`${id}.glass`, [[x - 0.008, y], [x + 0.008, y], [x + 0.01, y + 0.028], [x - 0.01, y + 0.028]], WL.weld, Math.PI / 2), ...shape(`${id}.head`, [[x - 0.01, y + 0.028], [x + 0.01, y + 0.028], [x + 0.009, y + 0.034], [x - 0.009, y + 0.034]], WL.linen, 0)];
+}
+function chair(id: string, x: number, facing: 1 | -1): Stitch[] {
+  const h = 0.054;
+  const bx = x - facing * 0.02;
+  return [
+    ...shape(`${id}.seat`, rect(x - 0.026, G + h - 0.008, x + 0.026, G + h), WL.oak, 0),
+    stem(`${id}.leg`, [[x - 0.022, G], [x - 0.022, G + h - 0.008]], WL.oak),
+    stem(`${id}.leg`, [[x + 0.022, G], [x + 0.022, G + h - 0.008]], WL.oak),
+    ...shape(`${id}.back`, rect(bx - 0.006, G + h, bx + 0.006, G + h + 0.085), WL.oak, Math.PI / 2),
+  ];
+}
+function cat(id: string, x: number, facing: 1 | -1): Stitch[] {
+  const f = (p: P2): P2 => [x + p[0] * facing, G + p[1]];
+  const body = chaikin(([[-0.022, 0], [0.012, 0], [0.016, 0.02], [0.01, 0.036], [-0.006, 0.04], [-0.02, 0.026]] as P2[]).map(f), 2);
+  const head = chaikin(([[0.004, 0.036], [0.022, 0.036], [0.026, 0.05], [0.022, 0.058], [0.019, 0.066], [0.015, 0.058], [0.008, 0.058], [0.004, 0.066], [0.001, 0.056]] as P2[]).map(f), 1);
+  return [
+    stem(`${id}.tail`, chaikin(([[-0.02, 0.006], [-0.04, 0.008], [-0.046, 0.024], [-0.038, 0.034]] as P2[]).map(f), 2, false), WL.walnut, 0.0035),
+    ...shape(`${id}.body`, body, WL.ash, 0.4),
+    ...shape(`${id}.head`, head, WL.ash, 0),
+    knots(`${id}.eye`, [f([0.017, 0.05])], WL.weld, 0.003),
+  ];
+}
+function shelf(id: string, x0: number, x1: number, y: number): Stitch[] {
+  const out: Stitch[] = [...shape(`${id}.board`, rect(x0, y, x1, y + 0.006), WL.oak, 0)];
+  const n = 4;
+  for (let k = 0; k < n; k++) {
+    const cx = x0 + 0.02 + k * ((x1 - x0 - 0.04) / (n - 1));
+    out.push(...shape(`${id}.plate`, ellipse(cx, y + 0.02, 0.013, 0.013, 16), k % 2 ? WL.woadPale : WL.linen, 0));
+    out.push(stem(`${id}.rim`, ellipse(cx, y + 0.02, 0.008, 0.008, 12).concat([[cx + 0.008, y + 0.02]]), WL.woad, 0.0012));
+  }
+  out.push(...shape(`${id}.pot`, chaikin([[x1 - 0.03, G + 0.0], [x1 - 0.002, G], [x1 + 0.002, G + 0.03], [x1 - 0.034, G + 0.03]], 1), WL.ash, 0));
+  return out;
+}
+function notes(id: string, from: P2): Stitch[] {
+  const out: Stitch[] = [];
+  const pts: P2[] = [[0.0, 0.0], [0.022, 0.016], [0.04, 0.006], [0.058, 0.024]];
+  pts.forEach(([dx, dy], k) => {
+    const x = from[0] + dx, y = from[1] + dy;
+    const col = k % 2 ? WL.weld : WL.madder;
+    out.push(knots(`${id}.note${k}`, [[x, y]], col, 0.007));
+    out.push(stem(`${id}.note${k}`, [[x + 0.0032, y], [x + 0.0032, y + 0.018]], col, 0.0016));
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- the vignettes
+function speak(): StitchPlan {
+  const items: Stitch[] = [];
+  const mom = fig(0.1, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
+  const voter = fig(0.37, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: [0.34, -0.28], hand: 'grip' }, seed: 5 });
+  const a = fig(0.6, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
+  const b = fig(0.75, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
+  items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.205));
+  items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.445));
+  items.push(...a.plan.items, ...b.plan.items);
+  items.push(caption('life.speak.cap', SHARED.panels.life.first, P7.v.speak.x0, P7.v.speak.x1));
+  return { items };
+}
+
+function well(): StitchPlan {
+  const items: Stitch[] = [];
+  items.push(...place(tree({ h: 0.27, seed: 3, id: 'life.well.treeL' }), { at: [0.92, G] }).items);
+  items.push(...place(tree({ h: 0.26, seed: 7, id: 'life.well.treeR' }), { at: [1.39, G] }).items);
+  items.push(...fig(1.07, { role: 'mom', id: 'life.well.a', pose: 'walk', phase: 0.15, seed: 21, colors: { tunic: WL.madder } }).plan.items);
+  items.push(...fig(1.19, { role: 'dad', id: 'life.well.b', pose: 'walk', phase: 0.65, seed: 22 }).plan.items);
+  items.push(caption('life.well.cap', SHARED.panels.life.live, P7.v.well.x0, P7.v.well.x1, 'gilt'));
+  return { items };
+}
+
+function bathe(): StitchPlan {
+  const items: Stitch[] = [];
+  const dad = fig(1.53, { role: 'dad', id: 'life.bathe.dad', pose: { ...pose('kneel'), armT: [0.3, 0.05], farArmT: [0.25, 0.0] }, seed: 31 });
+  items.push(...dad.plan.items);
+  items.push(...fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan.items);
+  items.push(...fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan.items);
+  items.push(...tub('life.bathe.tub', 1.74));
+  items.push(...jug('life.bathe.jug', [dad.anchors.hand[0] + 0.004, dad.anchors.hand[1] + 0.012]));
+  items.push(caption('life.bathe.cap', SHARED.panels.life.vignettes[0], P7.v.bathe.x0, P7.v.bathe.x1));
+  return { items };
+}
+
+function read(): StitchPlan {
+  const items: Stitch[] = [];
+  items.push(...bench('life.read.bench', 2.06, 2.16));
+  items.push(...fig(2.11, { role: 'elder', id: 'life.read.elder', pose: 'sit', hold: 'book', seed: 41 }).plan.items);
+  items.push(...fig(2.33, { role: 'child', id: 'life.read.child', pose: 'read', hold: 'book', facing: -1, seed: 42 }).plan.items);
+  items.push(caption('life.read.cap', SHARED.panels.life.vignettes[1], P7.v.read.x0, P7.v.read.x1));
+  return { items };
+}
+
+function tennis(): StitchPlan {
+  const items: Stitch[] = [];
+  const a = fig(2.5, { role: 'citizen', id: 'life.tennis.a', pose: 'play', phase: 0.78, hold: 'racket', seed: 51, colors: { tunic: WL.linen } });
+  const b = fig(2.98, { role: 'mom', id: 'life.tennis.b', pose: 'play', phase: 0.22, hold: 'racket', facing: -1, seed: 52, colors: { tunic: WL.linen, farSleeve: WL.buff } });
+  items.push(...a.plan.items, ...b.plan.items, ...net('life.tennis.net', 2.74));
+  // the rally: the ball's flight from one racket to the other, the ball at its end
+  const from: P2 = a.anchors.holdTip ?? [2.56, G + 0.15];
+  const to: P2 = b.anchors.holdTip ?? [2.92, G + 0.14];
+  items.push(run('life.tennis.ball.flight', arcPts(from, to, 0.055, 22), WL.weld, 0.0014));
+  items.push(knots('life.tennis.ball.ball', [[to[0] - 0.012, to[1] + 0.006]], WL.weld, 0.008));
+  items.push(caption('life.tennis.cap', SHARED.panels.life.vignettes[2], P7.v.tennis.x0, P7.v.tennis.x1));
+  return { items };
+}
+
+function teach(): StitchPlan {
+  const items: Stitch[] = [];
+  items.push(...board('life.teach.board', 3.12));
+  items.push(...fig(3.22, { role: 'scholar', id: 'life.teach.teacher', pose: 'point', facing: -1, seed: 61 }).plan.items);
+  items.push(...bench('life.teach.bench', 3.3, 3.5, 0.034));
+  for (let k = 0; k < 3; k++) items.push(...fig(3.33 + k * 0.07, { role: 'child', id: `life.teach.child${k}`, pose: { ...pose('sit'), seat: 0.27, head: 0.12 }, facing: -1, seed: 62 + k }, G - 0.02).plan.items);
+  items.push(caption('life.teach.cap', SHARED.panels.life.vignettes[3], P7.v.teach.x0, P7.v.teach.x1));
+  return { items };
+}
+
+function sing(): StitchPlan {
+  const items: Stitch[] = [];
+  const roles = ['mom', 'citizen', 'child'] as const;
+  roles.forEach((r, k) => items.push(...fig(3.58 + k * 0.12, { role: r, id: `life.sing.s${k}`, pose: 'sing', seed: 71 + k }).plan.items));
+  items.push(...notes('life.sing.notes', [3.66, G + 0.23]));
+  items.push(...notes('life.sing.notes2', [3.8, G + 0.19]));
+  items.push(caption('life.sing.cap', SHARED.panels.life.vignettes[4], P7.v.sing.x0, P7.v.sing.x1));
+  return { items };
+}
+
+function pub(): StitchPlan {
+  const items: Stitch[] = [];
+  const tx = 3.99;
+  items.push(...fig(4.03, { role: 'citizen', id: 'life.pub.a', pose: 'drink', hold: 'pint', seed: 81 }).plan.items.map((it) => it));
+  items.push(...fig(4.15, { role: 'dad', id: 'life.pub.b', pose: { ...pose('talk'), head: 0.3, open: true }, seed: 82 }).plan.items);
+  items.push(...fig(4.28, { role: 'mom', id: 'life.pub.c', pose: 'drink', hold: 'pint', facing: -1, seed: 83, colors: { tunic: WL.woad } }).plan.items);
+  items.push(...place(longTable({ len: 0.3, id: 'life.pub.table' }), { at: [tx, G] }).items);
+  items.push(...pint('life.pub.pint1', [4.1, G + 0.084]), ...pint('life.pub.pint2', [4.2, G + 0.084]));
+  const thrower = fig(4.55, { role: 'citizen', id: 'life.pub.thrower', pose: 'throw', phase: 1, seed: 84 });
+  items.push(...thrower.plan.items);
+  items.push(...dartboard('life.pub.board', P7.board));
+  const hand = thrower.anchors.hand;
+  items.push(run('life.pub.flight', arcPts([hand[0] + 0.01, hand[1] + 0.006], [P7.board[0] - 0.04, P7.board[1] + 0.006], 0.03, 18), WL.ash, 0.0012));
+  items.push(...dart('life.pub.dart', [P7.board[0] - 0.004, P7.board[1] + 0.003]));
+  items.push(caption('life.pub.cap', SHARED.panels.life.vignettes[5], P7.v.pub.x0, P7.v.pub.x1));
+  return { items };
+}
+
+function finds(): StitchPlan {
+  const items: Stitch[] = [];
+  // a child doing homework at a little table
+  items.push(...fig(5.01, { role: 'child', id: 'life.finds.homework', pose: 'sign', hold: 'pen', seed: 91 }).plan.items);
+  items.push(...shape('life.finds.desk.top', rect(5.04, G + 0.052, 5.13, G + 0.06), WL.oak, 0), stem('life.finds.desk.leg', [[5.05, G], [5.05, G + 0.052]], WL.oak), stem('life.finds.desk.leg', [[5.12, G], [5.12, G + 0.052]], WL.oak));
+  items.push(...shape('life.finds.desk.book', rect(5.075, G + 0.06, 5.115, G + 0.066), WL.madder, 0));
+  // two people dancing in a kitchen (a shelf of plates, a pot on the floor)
+  items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21));
+  items.push(...fig(5.28, { role: 'dad', id: 'life.finds.danceA', pose: { ...pose('walk', 0.3), arm: [1.5, 0.3], hand: 'open' }, seed: 92 }).plan.items);
+  items.push(...fig(5.38, { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), arm: [2.3, 0.2], hand: 'open', head: 0.12 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
+  // an old man in his chair, and his cat
+  items.push(...chair('life.finds.chair', 5.64, 1));
+  items.push(...fig(5.64, { role: 'elder', id: 'life.finds.old', pose: { ...pose('sit'), head: -0.1 }, seed: 94 }).plan.items);
+  items.push(...cat('life.finds.cat', 5.8, -1));
+  items.push(caption('life.finds.cap', SHARED.panels.life.found, P7.v.finds.x0, P7.v.finds.x1));
+  return { items };
+}
+
+let PLAN: StitchPlan | null = null;
+/** Panel 7's whole plan (panel-local): the ink underdrawing first, then the borders, then the vignettes */
+export function panel7(): StitchPlan {
+  if (PLAN) return PLAN;
+  const vign = [speak(), well(), bathe(), read(), tennis(), teach(), sing(), pub(), finds()];
+  const ink = asInk(merge(...vign));
+  ink.items.forEach((it) => (it.id = `ink.${it.id ?? 'life'}`));
+  const borders = merge(
+    borderPlan({ band: 'lower', x0: 0, x1: P7.len, y0: 0, h: 0.08, specials: BORDER_PANEL.p7.lower }),
+    borderPlan({ band: 'upper', x0: 0, x1: P7.len, y0: 0.42, h: 0.08, specials: BORDER_PANEL.p7.upper }),
+  );
+  borders.items.forEach((it) => (it.id = `life.border.${it.id ?? ''}`));
+  PLAN = merge(ink, borders as StitchPlan, ...vign);
+  return PLAN;
+}

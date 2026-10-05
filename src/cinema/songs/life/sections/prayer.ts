@@ -218,7 +218,13 @@ const section: CinemaSection = {
       const pos = f.pos.clone().lerp(f.target, 0.08 * k).add(v.set(0, kick * HIT_KICK, kick * HIT_KICK * 0.5));
       cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: 0.006 });
     }
-    hallGrade(cin, t, { exposure: shot === 'P2' ? 1.0 : 1.0 });
+    // meter each shot on its subject (the label, the sampler, the needle's linen)
+    const meter =
+      shot === 'P0' ? { p: labelShot.lab.face(), n: labelShot.lab.normal() }
+      : shot === 'P4' ? { p: lab.face(), n: lab.normal() }
+      : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal() }
+      : { p: sampler.centre, n: sampler.normal };
+    hallGrade(cin, t, { meter });
     void d;
     void dawn;
   },

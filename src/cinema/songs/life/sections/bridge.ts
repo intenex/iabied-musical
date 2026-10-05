@@ -1,78 +1,244 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
-import { SHARED } from '../copy.ts';
+import { Hall, initDawn, hallGrade, panelPoint, panelFrame } from '../../../heroes/wl-hall.ts';
+import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
+import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { WL } from '../palette.ts';
-import { WlLabel, titleBoard, LABEL } from '../../../heroes/wl-label.ts';
-import { borderPlan, drawPlan, BORDER_AT } from '../../../heroes/wl-border.ts';
-import { figure, drawPlan2D } from '../../../heroes/wl-figures.ts';
+import { panel7, P7, type Vignette } from './bridge-panel.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 
-/** WORK IN PROGRESS (builder D): a test bench for the museum labels and the borders until the bridge is built. */
-let lab: WlLabel;
-let board: WlLabel;
-let strip: THREE.Mesh;
-const STRIP = { x0: 0, x1: 1.6, ppm: 3200 };
+/**
+ * BRIDGE (builder D) · 190.88–216.72 · THE SKEPTIC (`duet`) with the choir's "Live well!"; a joyful double-time
+ * gospel groove from ≈191 that stops at ≈214. Panel 7, "Any day", on the north wall (p7, x 36.5–42.5) in the
+ * morning sun: the vignettes are stitched in time-lapse as they're sung (bridge-panel.ts). docs/storyboard-19.md ›
+ * BRIDGE. Shots (chosen on sub.frameT, moving on sub.t):
+ *   B0  bridgeOn → live − WHIP   "And when you've spoken up and done all you can do": HERE THEY SPEAK UP, WRITE AND
+ *                                VOTE (a letter posted, a ballot cast, two talking), its last stitch on "done"
+ *   B1  → bathe − WHIP           "Live well!": a whip east to AND THEN THEY LIVE WELL, couched in gold on "well!"
+ *   B2  → laugh − WHIP           the vignettes whipped to on their words: bath time ("Bathe"), reading ("read"),
+ *                                tennis ("play": the ball's flight), teaching ("teach,"), singing ("sing")
+ *   B3  → let − WHIP             "Laugh with friends across the table…": the pub; the dart's flight on "game of", the
+ *                                dart thuds into the board on "darts"
+ *   B4  → not − 0.3              "Let what comes find us doing human things": the homework, the kitchen dance, the
+ *                                old man and his cat; HERE IT FINDS THEM DOING HUMAN THINGS stitched by "human";
+ *                                then the pull back along the whole panel in the sun
+ *   B5  → prayerOn (and on)      "Not huddled, frightened, in the dark": the huddle of sheep in dark wool in the lower
+ *                                border, then down to Panel 7's museum label (Lewis, 1948; he wasn't calling the
+ *                                danger unreal), held into the prayer (d-label-shot.ts)
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** a whip between vignettes: how long before the word it starts, and how long it takes (s) */
+const WHIP = 0.3;
+/** each vignette's view: panel-x centre and the frame's width in 16:9 / 9:16 (m) */
+const VIEW: Record<Vignette, { x: number; w16: number; w9: number }> = {
+  speak: { x: 0.43, w16: 1.05, w9: 0.7 },
+  well: { x: 1.15, w16: 0.78, w9: 0.58 },
+  bathe: { x: 1.73, w16: 0.72, w9: 0.56 },
+  read: { x: 2.22, w16: 0.62, w9: 0.46 },
+  tennis: { x: 2.74, w16: 0.78, w9: 0.64 },
+  teach: { x: 3.28, w16: 0.62, w9: 0.48 },
+  sing: { x: 3.72, w16: 0.62, w9: 0.48 },
+  pub: { x: 4.42, w16: 1.12, w9: 0.78 },
+  finds: { x: 5.46, w16: 1.12, w9: 0.8 },
+};
+/** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
+const SIDE = 0.06;
+/** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
+const PULL = { x: 3.2, d: 5.2, y: 1.45, d9: 7.5 };
+/** the sheep shot: the lower border's huddle, frame width (m) */
+const SHEEP = { w16: 0.62, w9: 0.42 };
+/** the dart's thud: camera kick (m) */
+const DART_KICK = 0.004;
+/** the needle at the working edge */
+const NEEDLE_ON = true;
+
+// ---------------------------------------------------------------- state
+let hall: Hall;
+let work: StitchWork;
+let needle: Needle;
+let labelShot: LabelShot;
+let T: DTimes;
+const V = new THREE.Vector3();
+const N = new THREE.Vector3(0, 0, 1);
+
+type Shot = 'B0' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5';
+function shotAt(t: number): Shot {
+  if (t < T.live - WHIP) return 'B0';
+  if (t < T.bathe - WHIP) return 'B1';
+  if (t < T.laugh - WHIP) return 'B2';
+  if (t < T.let - WHIP) return 'B3';
+  if (t < T.not - 0.3) return 'B4';
+  return 'B5';
+}
+
+/** a framing of the hanging at panel-x: the cloth in the upper part of the frame, the wall below for the lyric */
+function viewAt(cin: SectionCtx['cin'], x: number, w16: number, w9: number, fov: number) {
+  const P = cin.portrait;
+  const th = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const hF = P ? w9 / cin.aspect : w16 / cin.aspect;
+  const d = hF / 2 / th;
+  // the frame's centre: 16:9 puts the cloth's top just under the frame's top; 9:16 centres the cloth a little high
+  const yTop = 1.8 + (P ? 0.12 : 0.03);
+  const yc = Math.min(1.55, yTop - hF / 2);
+  const target = panelPoint('p7', x, yc - 1.3);
+  target.z = 0.07;
+  const pos = target.clone().addScaledVector(N, d).add(V.set(SIDE, 0.02, 0));
+  return { pos, target, d };
+}
+
+function mixView(a: ReturnType<typeof viewAt>, b: ReturnType<typeof viewAt>, k: number) {
+  return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), d: a.d + (b.d - a.d) * k };
+}
+
+/** the vignettes in order with the word that whips to each */
+function steps(): { v: Vignette; t: number }[] {
+  return [
+    { v: 'bathe', t: T.bathe },
+    { v: 'read', t: T.read },
+    { v: 'tennis', t: T.play },
+    { v: 'teach', t: T.teach },
+    { v: 'sing', t: T.sing },
+  ];
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
-    const { cin, group } = ctx;
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({ color: WL.limewash, roughness: 0.95, envMap: cin.envMap, envMapIntensity: 0.08 }));
-    wall.position.set(0, 1.5, 0);
-    wall.receiveShadow = true;
-    group.add(wall);
-    const sun = new THREE.DirectionalLight(new THREE.Color(WL.dawn), 3.2);
-    sun.position.set(-4, 2.2, 3);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -3;
-    sun.shadow.camera.right = 3;
-    sun.shadow.camera.top = 3;
-    sun.shadow.camera.bottom = -3;
-    group.add(sun, sun.target);
-    group.add(new THREE.HemisphereLight(new THREE.Color(WL.skylight), new THREE.Color(WL.oak), 0.6));
-    lab = await WlLabel.create(cin, { label: SHARED.panels.fall.label, id: 'life/test/label' });
-    lab.set({ pos: new THREE.Vector3(-0.35, LABEL.sill - lab.h / 2, 0) });
-    group.add(lab.group);
-    board = await titleBoard(cin);
-    board.set({ pos: new THREE.Vector3(0.75, 1.3, 0) });
-    group.add(board.group);
-    // a stretch of the hanging (0.50 m tall): the lower border with the dog and lion and the sheep, the upper with callbacks
-    const W = Math.round((STRIP.x1 - STRIP.x0) * STRIP.ppm);
-    const H = Math.round(0.5 * STRIP.ppm);
-    const cv = document.createElement('canvas');
-    cv.width = W;
-    cv.height = H;
-    const c = cv.getContext('2d')!;
-    c.fillStyle = WL.linen;
-    c.fillRect(0, 0, W, H);
-    const view = { x0: STRIP.x0, y1: 0.5, ppm: STRIP.ppm };
-    drawPlan(c, borderPlan({ band: 'lower', x0: STRIP.x0, x1: STRIP.x1, y0: 0, h: 0.08, specials: [{ motif: BORDER_AT.fall[0], x: 0.35 }, { motif: BORDER_AT.life[0], x: 1.15 }] }), view);
-    drawPlan(c, borderPlan({ band: 'upper', x0: STRIP.x0, x1: STRIP.x1, y0: 0.42, h: 0.08, specials: BORDER_AT.callbacks.map((m, i) => ({ motif: m, x: 0.12 + i * 0.27 })) }), view);
-    for (let i = 0; i < 5; i++) drawPlan2D(c, figure({ role: 'citizen', pose: 'walk', phase: i / 5, id: `t.${i}`, seed: i }), { pxPerM: STRIP.ppm, origin: [(0.25 + i * 0.28) * STRIP.ppm, (0.5 - 0.1) * STRIP.ppm] });
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    strip = new THREE.Mesh(new THREE.PlaneGeometry(STRIP.x1 - STRIP.x0, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.08 }));
-    strip.position.set(-2.5, 1.55, 0.01);
-    group.add(strip);
+    const { cin, clock, group } = ctx;
+    initDawn(clock);
+    T = dTimes(ctx);
+    hall = new Hall({ motes: { n: 2200 } });
+    group.add(hall.group);
+    work = hall.addWork(panel7(), 'p7', { seed: 7 });
+    // the time-lapse, keyed to the sung words (everything else on the panel stitched long ago: the borders, the ink)
+    work.schedule('life.speak', T.bridgeOn - 0.4, T.done);
+    work.schedule('life.well', T.live - 0.35, T.live + 0.25);
+    work.schedule('life.well.cap', T.live, T.well + 0.4);
+    work.schedule('life.bathe', T.bathe - 0.3, T.bathe + 0.9);
+    work.schedule('life.read', T.read - 0.25, T.read + 0.75);
+    work.schedule('life.tennis', T.play - 0.3, T.play + 0.55);
+    work.schedule('life.tennis.ball', T.play + 0.1, T.tennis + 0.35);
+    work.schedule('life.teach', T.teach - 0.3, T.teach + 0.5);
+    work.schedule('life.sing', T.sing - 0.25, T.sing + 0.5);
+    work.schedule('life.pub', T.laugh - 0.35, T.pint + 0.2);
+    work.schedule('life.pub.flight', T.game, T.darts - 0.03);
+    work.schedule('life.pub.dart', T.darts - 0.03, T.darts + 0.02);
+    work.schedule('life.finds', T.let - 0.35, T.find + 0.45);
+    work.schedule('life.finds.cap', T.let, T.human + 0.2);
+    needle = new Needle({ thread: WL.walnut, len: 0.042 });
+    group.add(needle.group);
+    labelShot = await LabelShot.create(cin, group);
   },
-  update(ctx, sub) {
+
+  update(ctx: SectionCtx, sub: SubFrame) {
     const { cin } = ctx;
-    cin.renderer.shadowMap.enabled = true;
-    cin.scene.background = new THREE.Color(WL.predawn);
-    const t = sub.frameT;
-    if (t < 196) {
-      // the border strip: the lower border's left half, then its right half, then the upper
-      const k = t < 192 ? 0 : t < 193.5 ? 1 : t < 194.5 ? 2 : 3;
-      const tx = [-2.5 - 0.4, -2.5 + 0.35, -2.5 - 0.35, -2.5][k];
-      const ty = [1.33, 1.33, 1.75, 1.55][k];
-      const d = [0.55, 0.55, 0.55, 1.5][k];
-      cin.shot(new THREE.Vector3(tx, ty, d), new THREE.Vector3(tx, ty, 0), { fov: 30, focus: d, aperture: 0.002 });
+    const t = sub.t;
+    const ft = sub.frameT;
+    const shot = shotAt(ft);
+    const P = cin.portrait;
+    hall.update(t, cin);
+    work.update(ft);
+    // the needle where the stitching is
+    const e = work.edge('life', ft);
+    if (NEEDLE_ON && e.active && shot !== 'B4' && shot !== 'B5') {
+      const tip = e.world.clone().addScaledVector(e.normal, 0.001);
+      const eyeDir = e.normal.clone().multiplyScalar(0.7).add(V.set(0.35, 0.55, 0)).normalize();
+      const eye = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
+      needle.pose({ tip, eyeDir, threadTo: [eye.clone().add(V.set(0.012, -0.02, 0.01)), e.world.clone().add(V.set(0.004, -0.012, 0.002)), e.world.clone().addScaledVector(e.normal, 0.0006)] });
+    } else needle.pose({ tip: V.set(0, -9, 0), eyeDir: N, visible: false });
+
+    // ---------------------------------------------------------------- camera
+    const fov = P ? 40 : 30;
+    let f = viewAt(cin, VIEW.speak.x, VIEW.speak.w16, VIEW.speak.w9, fov);
+    let ap = 0.003;
+    let meterX = VIEW.speak.x;
+    if (shot === 'B0') {
+      // the speak vignette, a slow push; in 9:16 a drift from the letter to the talkers
+      const k = easeInOutCubic(clamp01((t - T.bridgeOn) / (T.live - T.bridgeOn)));
+      const x = P ? 0.22 + 0.42 * k : VIEW.speak.x;
+      f = viewAt(cin, x, VIEW.speak.w16 * (1 - 0.08 * k), VIEW.speak.w9, fov);
+      meterX = x;
+    } else if (shot === 'B1') {
+      const a = viewAt(cin, P ? 0.64 : VIEW.speak.x, VIEW.speak.w16 * 0.92, VIEW.speak.w9, fov);
+      const b = viewAt(cin, VIEW.well.x, VIEW.well.w16, VIEW.well.w9, fov);
+      f = mixView(a, b, easeInOutCubic(seg(t, T.live - WHIP, T.live - 0.02)));
+      meterX = VIEW.well.x;
+    } else if (shot === 'B2') {
+      // whip from vignette to vignette, arriving on each word
+      const st = steps();
+      let prev: Vignette = 'well';
+      let cur: Vignette = st[0].v;
+      let tw = st[0].t;
+      for (const s of st) {
+        if (ft >= s.t - WHIP) {
+          prev = cur === s.v ? prev : cur;
+          cur = s.v;
+          tw = s.t;
+        }
+      }
+      // the previous vignette is the one before cur in the list
+      const idx = st.findIndex((s) => s.v === cur);
+      prev = idx > 0 ? st[idx - 1].v : 'well';
+      const a = viewAt(cin, VIEW[prev].x, VIEW[prev].w16, VIEW[prev].w9, fov);
+      const b = viewAt(cin, VIEW[cur].x, VIEW[cur].w16, VIEW[cur].w9, fov);
+      const k = easeInOutCubic(seg(t, tw - WHIP, tw - 0.02));
+      f = mixView(a, b, k);
+      // a slow drift in while it holds
+      f.pos.addScaledVector(N, -0.04 * seg(t, tw, tw + 1.6));
+      meterX = VIEW[cur].x;
+    } else if (shot === 'B3') {
+      const a = viewAt(cin, VIEW.sing.x, VIEW.sing.w16, VIEW.sing.w9, fov);
+      const b = viewAt(cin, VIEW.pub.x, VIEW.pub.w16, VIEW.pub.w9, fov);
+      f = mixView(a, b, easeInOutCubic(seg(t, T.laugh - WHIP, T.laugh - 0.02)));
+      // during "over a pint and a game of" the lens leans toward the dartboard; the dart thuds in on "darts"
+      const lean = smooth(seg(t, T.pint, T.darts));
+      const c = viewAt(cin, P ? 4.72 : 4.6, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
+      f = mixView(f, c, lean * 0.8);
+      const kick = t >= T.darts ? Math.exp(-(t - T.darts) * 10) * Math.sin((t - T.darts) * 60) : 0;
+      f.pos.add(V.set(kick * DART_KICK * 0.5, kick * DART_KICK, 0));
+      meterX = VIEW.pub.x;
+    } else if (shot === 'B4') {
+      // the No. 17 vignettes and the caption, then the pull back along the whole panel in the sun
+      const a = viewAt(cin, VIEW.pub.x + 0.2, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
+      const b = viewAt(cin, VIEW.finds.x, VIEW.finds.w16, VIEW.finds.w9, fov);
+      f = mixView(a, b, easeInOutCubic(seg(t, T.let - WHIP, T.let - 0.02)));
+      const pk = easeInOutCubic(seg(t, T.human + 0.15, T.not - 0.35));
+      const tgt = panelPoint('p7', PULL.x, 0.25);
+      tgt.z = 0.07;
+      const far = { pos: new THREE.Vector3(panelFrame('p7').origin.x + PULL.x + 1.6, PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: P ? PULL.d9 : PULL.d };
+      f = mixView(f, far, pk);
+      ap = 0.003 + 0.004 * pk;
+      meterX = VIEW.finds.x;
     } else {
-      const f = t < 198 ? lab.frameOn({ fov: 30, aspect: cin.aspect, fill: 0.86 }) : board.frameOn({ fov: 30, aspect: cin.aspect, fill: 0.86, offset: [0.25, 0.05] });
-      cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0.004 });
+      // the sheep in the lower border, then down to the label (the same pose the prayer holds)
+      const sx = P7_LABEL_X;
+      const sh = viewAt(cin, sx, SHEEP.w16, SHEEP.w9, fov);
+      const st = panelPoint('p7', sx, 0.07);
+      st.z = 0.07;
+      sh.target.copy(st);
+      sh.pos.copy(st).addScaledVector(N, sh.d * 0.92).add(V.set(SIDE * 0.5, 0.01, 0));
+      const lp = labelShot.pose(cin, t);
+      const k = easeInOutCubic(seg(t, T.frightened + 0.2, T.inW + 0.05));
+      f = { pos: sh.pos.clone().lerp(lp.pos, k), target: sh.target.clone().lerp(lp.target, k), d: 0 };
+      meterX = sx;
     }
-    cin.grade.vignette = 0.2;
+    const meterP = panelPoint('p7', meterX, 0.25);
+    if (shot === 'B5') {
+      cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
+      const lp = labelShot.lab.face();
+      hallGrade(cin, t, { meter: { p: t > T.inW ? lp : panelPoint('p7', P7_LABEL_X, 0.05), n: N } });
+    } else {
+      cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
+      hallGrade(cin, t, { meter: { p: meterP, n: N } });
+    }
   },
-  lyrics: () => ({ ...LIFE }),
+
+  lyrics(_ctx, t) {
+    if (!T) return { ...LIFE, place: 'low' };
+    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'B2' || shotAt(t) === 'B3' ? 0.4 : 0 };
+  },
 };
 export default section;

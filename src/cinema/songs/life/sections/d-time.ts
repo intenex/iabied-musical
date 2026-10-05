@@ -105,7 +105,7 @@ export interface DTimes {
   bathe: number; read: number; play: number; tennis: number; teach: number; sing: number; singEnd: number;
   laugh: number; table: number; pint: number; game: number; darts: number; dartsEnd: number;
   let: number; find: number; human: number; things: number; thingsEnd: number;
-  not: number; huddled: number; frightened: number; dark: number; darkEnd: number;
+  not: number; huddled: number; frightened: number; inW: number; dark: number; darkEnd: number;
   // prayer
   may: number; wrong1: number; all: number; warned: number; warnedEnd: number;
   andS: number; shamed: number; wrong2: number; were: number; wereEnd: number;
@@ -178,6 +178,7 @@ export function dTimes(ctx: SectionCtx): DTimes {
     not: wordT(b6, 'Not', FB.not),
     huddled: wordT(b6, 'huddled', FB.huddled),
     frightened: wordT(b6, 'frightened', FB.frightened),
+    inW: wordT(b6, 'in', FB.in),
     dark: wordT(b6, 'dark', FB.dark),
     darkEnd: wordEnd(b6, 'dark', FB.darkEnd),
     may: wordT(p1, 'May', FB.may),
