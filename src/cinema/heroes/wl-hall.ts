@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HALL, HALL_U, HALL_GLSL, setHallLight, dawn } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, type StitchPlan, type P2, wool, STITCH } from './wl-stitch.ts';
 import { WL } from '../songs/life/palette.ts';
+import { borderPlan, BORDER_PANEL, type Special } from './wl-border.ts';
 
 export * from './wl-light.ts';
 
@@ -26,6 +27,8 @@ export * from './wl-light.ts';
  *   ctx.group.add(hall.group);                      // in setup (initDawn(ctx.clock) too)
  *   hall.update(sub.t, cin)                          // EVERY sub-frame: the dawn's light into HALL_U, the motes,
  *                                                    // the sun/sky lights for standard materials (labels)
+ *   hall.addBorders(run, { x0?, x1?, bands? }) → { lower?, upper? }   // wl-d's borders on a run (run metres),
+ *                                                    // with every panel's specials (BORDER_PANEL) in place
  *   hall.addWork(plan, panelId, opts?) → StitchWork  // a panel's stitch plan, placed on its run (panel-local
  *                                                    // coords: x from the panel's start, y up from the hem)
  *   hall.hangLabel(lab, panelId, x)                  // a wl-label card on the wall under a panel at panel-x
@@ -611,6 +614,37 @@ export class Hall {
     this.group.add(w.group);
     return w;
   }
+  /**
+   * THE BORDERS (wl-d's wl-border) on a run, upper and lower, with every panel's specials (BORDER_PANEL) placed on
+   * the run: x0..x1 in run metres (default the whole run; build only what the shots see). Returns the works by band.
+   */
+  addBorders(run: keyof typeof RUNS, o: { x0?: number; x1?: number; bands?: ('lower' | 'upper')[]; seed?: number; goldThread?: boolean } = {}) {
+    const R = RUNS[run];
+    const out: Partial<Record<'lower' | 'upper', StitchWork>> = {};
+    for (const band of o.bands ?? (['lower', 'upper'] as const)) {
+      const specials: Special[] = [];
+      for (const [id, P] of Object.entries(PANELS)) {
+        if (P.run !== run) continue;
+        for (const sp of BORDER_PANEL[id]?.[band] ?? []) specials.push({ ...sp, x: sp.x + P.x0 });
+      }
+      const plan = borderPlan({
+        band,
+        x0: Math.max(0, o.x0 ?? 0),
+        x1: Math.min(R.len, o.x1 ?? R.len),
+        y0: band === 'lower' ? 0 : HANGING.h - HANGING.border,
+        h: HANGING.border,
+        specials,
+        goldThread: band === 'lower' ? (o.goldThread ?? true) : false,
+        seed: (o.seed ?? 0) + (run === 'R2' ? 50 : run === 'R3' ? 90 : 0),
+      });
+      const w = new StitchWork(plan as unknown as StitchPlan, { surface: runSurface(run), seed: 11 + (band === 'upper' ? 1 : 0) });
+      this.works.push(w);
+      this.group.add(w.group);
+      out[band] = w;
+    }
+    return out;
+  }
+
   /** hang a wl-label card under a panel at panel-x (its group must be added by the caller or here) */
   hangLabel(lab: { group: THREE.Object3D; h: number; set: (o: { pos: THREE.Vector3; yaw?: number }) => void }, panelId: string, x: number, sill = 0.95) {
     const f = panelFrame(panelId);

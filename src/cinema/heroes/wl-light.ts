@@ -79,7 +79,8 @@ export const HALL = {
 export const DAWN_STEPS = [
   /** v1 "lived.": the first warm light on the horizon (no direct sun yet) */
   { name: 'lived', m: 1, sec: 'v1', line: 'Easy call. But she lived. Walked with a limp all her days', word: 'lived', fb: 33.46, dur: 2.6 },
-  /** ch1 "Rise": the sun's first edge over the roofs: a gold band along the floor from the east window */
+  /** ch1 "Rise": the sun's first edge over the roofs: through the east window a gold band along the floor and a
+   *  low raking sliver down the west half of the north wall (Panels 1–2: B's needle holes catch it) */
   { name: 'rise1', m: 2, sec: 'ch1', line: 'Rise to the occasion, humanity', word: 'Rise', fb: 107.96, dur: 3.2 },
   /** v3 "here (we still can be)": a shaft through the first south window; the far west wall catches the sun */
   { name: 'here', m: 3, sec: 'v3', line: 'Two said "launch." One said "no." One voice, and here we still can be', word: 'here', fb: 132.3, dur: 2.4 },
@@ -109,8 +110,8 @@ export const DAWN_STEPS = [
 const KEYS = [
   { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 2.5], east: ['#8C7C8A', 0.08], bounce: 0, horizon: '#7A6F80', zenith: '#2E3348', glow: 0.06, exposure: 3.1 },
   { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 2.3], east: [WL.dawn, 0.28], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 2.8 },
-  { m: 2, alt: 1.7, az: -3, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 1.5 },
-  { m: 3, alt: 3.0, az: 5, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 1.15 },
+  { m: 2, alt: 1.6, az: 6, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 1.5 },
+  { m: 3, alt: 3.0, az: 8, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 1.15 },
   { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.9 },
   { m: 4.6, alt: 5.0, az: 26, sun: ['#FFD6A6', 3.0], sky: ['#B0B8C4', 0.55], east: ['#FFD49A', 0.3], bounce: 0.18, horizon: '#F9D09C', zenith: '#8696B0', glow: 0.6, exposure: 0.8 },
   { m: 4.8, alt: 5.5, az: 29, sun: ['#FFDDB2', 3.1], sky: ['#B4BCC8', 0.55], east: [WL.sun, 0.3], bounce: 0.19, horizon: '#FAD6A4', zenith: '#8A9AB4', glow: 0.58, exposure: 0.78 },
