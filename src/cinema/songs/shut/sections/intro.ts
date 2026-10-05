@@ -8,7 +8,7 @@ import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type 
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { aislePos, framed, farSpan } from './a-cams.ts';
+import { aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
 
 /**
@@ -75,7 +75,7 @@ const S5_SAMPLES = 14;
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
 const S6_LEAD = 0.42;
 /** S6: high over the near (west) stand looking east across the bowl; the crane down (height, tilt, distance) */
-const S6 = { h0: 104, h1: 86, back0: 168, back1: 150, look: new THREE.Vector3(44, 8, 0), fov: 46, pfov: 64 };
+const S6 = { h0: 104, h1: 86, back0: 168, back1: 150, pback0: 112, pback1: 100, look: new THREE.Vector3(44, 8, 0), fov: 46, pfov: 64, top: 0.52, ptop: 0.4 };
 /** the cards come down this long into the silence (ripple from the centre of the far stand) */
 const DOWN_DUR = 1.25;
 
@@ -218,9 +218,13 @@ const section: CinemaSection = {
       // S6: the whole bowl from high over the near stand; a slow crane down
       const k = easeInOutCubic(seg(t, T.shut2 - S6_LEAD, T.end + 0.2));
       const h = lerp(S6.h0, S6.h1, k);
-      const back = lerp(S6.back0, S6.back1, k);
+      // (9:16 stands in over the near stand's rim, so the tall frame's foot is the upper tier, not the facade)
+      const back = portrait ? lerp(S6.pback0, S6.pback1, k) : lerp(S6.back0, S6.back1, k);
       const pos = new THREE.Vector3(-back, h, lerp(14, 4, k));
-      cin.shot(pos, S6.look, { fov: portrait ? S6.pfov : S6.fov, aperture: 0 });
+      const fov = portrait ? S6.pfov : S6.fov;
+      // pitched so the far stand's rim sits under the lyric's band
+      const tgt = aimUnder(pos, S6.look, bowlPoint(0.25, 1, 2.5), fov, portrait ? S6.ptop : S6.top);
+      cin.shot(pos, tgt, { fov, aperture: 0 });
     }
     void aperture;
     void focus;

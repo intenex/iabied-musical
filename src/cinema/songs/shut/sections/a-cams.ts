@@ -107,3 +107,19 @@ export function framed(
   const fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanV));
   return { pos: pos.clone(), target, fov, focus: dist, near: o.near ?? 0.2, aperture: o.aperture ?? 0 };
 }
+
+/**
+ * Aim a wide from pos toward `look` (its bearing), pitched so the stand's top edge at `top` (world) sits at `frac`
+ * of the half-height above the frame's centre: the lyric's band stays clear of the picture in a wide.
+ */
+export function aimUnder(pos: THREE.Vector3, look: THREE.Vector3, top: THREE.Vector3, fov: number, frac: number): THREE.Vector3 {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const d = top.clone().sub(pos);
+  const eTop = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  const e = eTop - Math.atan(frac * tanV);
+  const b = look.clone().sub(pos);
+  b.y = 0;
+  b.normalize();
+  const dist = pos.distanceTo(look);
+  return pos.clone().add(new THREE.Vector3(b.x * Math.cos(e), Math.sin(e), b.z * Math.cos(e)).multiplyScalar(dist));
+}
