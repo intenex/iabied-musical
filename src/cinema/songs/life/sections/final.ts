@@ -59,7 +59,7 @@ export const HALL_WIDE = { from: new THREE.Vector3(47.4, 2.5, 8.4), to: new THRE
 /** the needle holes of 1952 (Panel 2, panel-x/y m), the drift, the camera distance (16:9, 9:16) */
 export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [number, number], missile: 'war.missile.2' };
 /** the upper border's drift (cloth x m) and distance */
-export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.95] as [number, number] };
+export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.42] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.82, thesis: 0.88, win: 0.85, borders: 0.9, ink: 0.9 };
 export const GRADE = { contrast: 1.13, saturation: 1.1 };
@@ -214,6 +214,12 @@ const section: CinemaSection = {
         const b = frame.framing('it', P);
         b.pos.addScaledVector(nrm, P ? 0.4 : 0.3);
         f = mixF(a, b, easeInOutCubic(seg(u, 0, 2.3)) * 0.6);
+        if (P) {
+          // 9:16: the race alone, galloping toward IT (the thesis above stays out of frame)
+          const x = lerp(1.14, 1.2, smooth(seg(u, 0, 2.3)));
+          const tg = frame.cloth(x, 0.18);
+          f = F(tg.clone().addScaledVector(nrm, 0.78), tg, 34);
+        }
         ap = 0.006;
         break;
       }
@@ -222,7 +228,7 @@ const section: CinemaSection = {
         // stitched there one after another with their hands raised, as the camera passes
         const fr = panelFrame('p2');
         const x = lerp(VOICES.x0, VOICES.x1, smooth(seg(u, 0, 2.9)));
-        const target = panelPoint('p2', x, P ? 0.085 : 0.06);
+        const target = panelPoint('p2', x, P ? 0.13 : 0.06);
         const pos = target.clone().addScaledVector(fr.normal, P ? 0.78 : 0.46).add(new THREE.Vector3(0, P ? 0.0 : 0.02, 0));
         f = F(pos, target, P ? 26 : 22);
         ap = 0.002;
@@ -233,8 +239,8 @@ const section: CinemaSection = {
         // the last panel's upper border in the light through the cloth: the callbacks (No. 01's ice, 06's nest,
         // 12's birds, 14's reactor, 17's ladder, 18's chip), a slow drift along them
         const x = lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
-        const target = frame.cloth(x, 0.44);
-        const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, -0.06, 0));
+        const target = frame.cloth(x, P ? 0.47 : 0.44);
+        const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, P ? 0.02 : -0.06, 0));
         f = F(pos, target, P ? 30 : 26);
         ap = 0.002;
         meter = { p: target, n: nrm };
