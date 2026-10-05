@@ -755,7 +755,7 @@ export class WorldRing {
     const beamK = beamT > 0 ? Math.floor(beamT * N * 0.9) % N : -1;
     this.segs.forEach(({ id, order }, i) => {
       const k = i % N;
-      const base = on == null ? 1 : strike(t, on + order * 0.22, 300 + i);
+      const base = on == null ? 1 : strike(t, on + order * 0.14, 300 + i);
       const beam = beamK < 0 ? 0 : k === beamK || k === (beamK + N - 1) % N ? 1 : 0;
       s.set(id, base * (0.72 + 0.28 * beam));
     });

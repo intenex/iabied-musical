@@ -129,16 +129,58 @@ npx tsx render/frames.ts --video ladder-3d --at 113.6,118.0,120.6,122.5,124.7 --
 
 ## D · LOOP + BRIDGE (builder D)
 
-### Shared hero: THE SIGN SHOP (`src/cinema/heroes/ld-signs.ts`)
-Full API in the file header (stable; it only grows). Files: `ld-signs.ts` (company signs, flags, mounts, chasers; re-exports the rest), `ld-signs-enamel.ts` (porcelain enamel plates, the caged work lamp), `ld-signs-nixie.ts` (the Nixie row), `ld-signs-tube.ts` (the tube layer: a local stand-in for A's `ld-neon.ts`, swapped in that one file when the kit lands; `strike`, `flicker`, `chase`).
-- `await signShopReady()` once in setup (the enamel's sign-painter fonts).
-- `EnamelPlate.create({ id, style: 'danger'|'caption'|'notice', head?, lines, redLines?, width?, height?, seed?, wear?, maxLines?, lamp?, lampPower?, env })` → `.group` (centre, face +z), `.update(t, { lamp: lampOn(t, tClick), level })`. Words are fired in: a later line is a second (rider) plate with its own lamp.
-- `new CompanySign({ name, sub?, cap?, seed?, dead?, shape?: 'box'|'arrow'|'banner', light?, env })` → `.group` (bottom centre), `.update(t, { on: tStrike, level })`, `.width`, `.height`.
-- `FLAGS` (14 fictional designs) · `new NeonFlag({ design, width?, seed?, env, light? })` → `.update(t, { level, on? })`.
-- `new SignMount({ height, width?, env })`, `.setFaces(front, back?)`, `.update(sub.t, [spin(t0, dur, turns = 0.5, over = 0.12)])`, `.faceShowing(t, spins)`, `.edgeOn(t, spins)`; `spinAngle(t, spins)`.
-- `NixieRow.create({ count, tubeHeight?, env })` → `.update(t, { show: '257,000', roll?: { t0, dur }, level, strikeAt? })` (right-aligned; `,`/`.` light the previous tube's point; `?` the symbol cathode; space = dark).
-- `new ChaserBorder({ width, height, spacing?, bulb?, color? })` → `.update(t, { rate?, period?, level?, mode?: 'chase'|'all'|'blink' })`.
-- Key strikes and flickers on `sub.frameT`, motion (a mount's spin) on `sub.t`. Multiply the blackout into `level`.
+Files: `sections/loop.ts`, `sections/bridge.ts`, `sections/d-time.ts` (every word time, looked up by line text and word; the loop's two identical "One more rung." lines by `nth`), `sections/d-lab.ts` (the lab's window bays, the hung neon, the flag spinner). Words: copy.ts › SHARED (rungs 1–10, plates.extrapolation, loop.rich, worldLab, companies) and › `D_COPY` (the NOTICE header). Live note: `docs/progress/17-notes/ld-d.md`.
+
+### LOOP (≈124.80–137.22): one more rung (hook 1's ladder: row tower 3, AI CORP.)
+| shot | frame time | what | constants (loop.ts) |
+|---|---|---|---|
+| J jackpot | loopOn → "Then" (127.98) | the climber on rung 5; PAYOUT 5 strikes `$6,250,000,000,000` on "fine" (nothing explodes); a gold neon `Rich!` with chaser bulbs blinks on over him on "somebody" and holds; a geyser of gold coins on "rich"; the enamel extrapolation plate on the tower, in frame through the loop (16:9) | `jackpotCam`, `RICH_*`, `COINS`, `COIN_*`, `EXTRA`, `KICK` |
+| D dark | "Then" → 1st "One" (131.11) | hook 1's "In the dark" frame by construction: B's `darkShot` on rung `DARK_I` = 6 (the climber steps up on the cut, `STEP6_LEAD` = 0); the cloud closes a notch on "dark" and "pitch" | `DARK_I`, `STEP6_LEAD`, ld-ladder `darkShot` |
+| C cycles ×4 | "One" ×4 → bridgeOn | four identical cycles: on "One" the next rung strikes and he steps up; on "more" the PAYOUT he left strikes (×5 again: $31.25T, $156.25T, $781.25T, $3,906.25T: SHARED.rungs 6–9); on "rung" the new rung's `??`; then a crane of exactly one rung to the same frame one rung higher; the staircase of ever-longer numbers | `cycleCam`, `CYCLE_*`, `CRANE_IN`, `CRANE_LAND`, `CYCLE_CLOUD` |
+
+Lyrics: `low` in the jackpot and the cycles (over the oldest numbers), `high` in the dark frame (as hook 1). The grade is hook 1's (`GRADE`).
+
+### BRIDGE (≈137.22–153.18): one world lab (A's 'centre' layout; B's world ladder with E's options)
+| shot | frame time | what | constants (bridge.ts) |
+|---|---|---|---|
+| M merge | bridgeOn → "Still" (140.46) | the eight companies' towers (ld-night `makeTower`, B's ladders lit to rung 6 and racing, C's climbers) slide in from across the rooftops from "Build" and fuse on "lab" into the world ladder; its rung 1 strikes ($10B), the ring strikes round to `ONE WORLD LAB · EVERY NATION` (WorldRing); the companies' signs land on the lab's parapet; the crew (E's CREW) abreast on rung 1 on "put"; every flag (E's FLAG_RUNGS × sides) up the rungs on "nation"; the NOTICE plate's lamp on "ladder" | `SLIDE_*`, `RACE_RUNG`, `FUSE_*`, `FLAG_STEP`, `RACE`, `CLOUD.merge` |
+| S still | "Still" → "Doesn't" (142.04) | from the NOTICE (ONE LAB: NO MORE RACE.) a crane up past the crew and the flags into the dark rungs and the cloud | `CLOUD.still` |
+| P plates | "Doesn't" → "It" (143.10) | the rider plate's lamp (under it) clicks on: STILL CLIMBING. | `RIDER` |
+| W window | "It" → "Nobody" (144.78) | across the street, the lab's top-floor bay A: a flag sign flickering through nations, UNDER NEW MANAGEMENT strikes in violet on "charge" | `BAY_A_X`, `BAY`, `managerFlags` designs |
+| H hiring | "Nobody" → "It" (146.96) | a dolly to bay B: NOW HIRING strikes on "Nobody"; the enamel card SOMEONE WHO KNOWS HOW TO TAME THE BLAST; `APPLICANTS ALIVE:` and a Nixie rolling from "alive" to 0 on "tame" | `BAY_B_X`, ALIVE_LABEL/ALIVE_N (split from SHARED) |
+| F flag | "It" → "If" (149.68) | locked off, low under the flag sign hung from rung 1 (the top lit rung): it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | `SPIN_X`, `SPIN_W`, `SPIN_STOP_LAG`, `CLOUD.flag` |
+| C crane | "If" → end | a crane up the world ladder into the black; nothing on "done" | `CLOUD.flag` |
+
+End state = E's hook 3 start (agreed with ld-e): rung 1 lit (payout, tag, `??`), the crew in 'stop' on rung 1, every flag lit, the ring lit with its beam running (no `on`), the spinner on design 0. Lyrics: `low` in the merge and the window shots, `high` elsewhere.
+
+### Shared hero: THE SIGN SHOP (`src/cinema/heroes/ld-signs.ts`; full API in its header)
+Built on A's neon kit and THE NIGHT's light model. Call `NIGHT.hook(ctx.group)` (or create A's Night) and `await signShopReady()` in setup.
+- `EnamelPlate.create({ id, style: 'danger'|'caption'|'notice', head?, lines, redLines?, width?, height?, seed?, wear?, maxLines?, lamp?, lampSide?: 'top'|'bottom', lampPower? })` → `.group` (centre, face +z), `.update(t, { lamp: lampOn(t, tClick), level })`. A later line is a second (rider) plate with its own lamp.
+- `new CompanySign({ name, sub?, cap?, seed?, dead?, shape?, paint?, light?, id? })` → `.group` (bottom centre), `.update(t, { on, level, cin, warm })` (warm = the electrodes' glow before the strike).
+- `FLAGS` (14 fictional designs) · `new NeonFlag({ design, width?, seed?, pole?, light? })` → `.update(t, { level, on?, cin })`.
+- `new SignMount({ height })`, `.setFaces(front, back?)`, `.update(sub.t, [spin(t0, dur, turns = 0.5, over = 0.12)])`, `.faceShowing`, `.edgeOn`, `spinAngle`.
+- `NixieRow.create({ count, tubeHeight?, light? })` → `.update(t, { show, roll?: { t0, dur }, level, strikeAt? })` (`,` a comma cathode, `.` a point, `?` the symbol cathode).
+- `new ChaserBorder({ width, height, shape?: 'rect'|'circle', spacing?, bulb?, color?, light? })` → `.update(t, { rate, period, level, mode })`.
+- `new RegisterSign({ size?, coins?, light? })` (origin at its back centre) → `.update(t, { ring: t | [t…], on?, level, cin })` (A's v1).
+- `new WorldRing({ text: SHARED.worldLab.ring })`, `.mount(worldLadder)` (at `RING`, ladder-local) → `.update(t, { on?, level, cin })` (no `on` = lit, beam running; E's hook 3 and outro).
+- `ldPaint({ map, data?, clearcoat?, bump?, … })` and `nightLight(root, collect)` for textured surfaces and lights on THE NIGHT's model; `strike/unstrike/flicker/sputter/chase/steps/warm` re-exported from ld-neon.
+- Strikes and flickers keyed on `sub.frameT`, motion (spins) on `sub.t`; multiply the blackout into `level`.
+
+### Recipes
+- **A number, a plate's words, a sign's words:** copy.ts (SHARED or `D_COPY`). Enamel and neon lettering refit to their boxes on reload.
+- **The jackpot lands earlier/later:** PAYOUT 5 strikes on "fine" (`heroState`), `Rich!` on "somebody" (`RICH_BLINKS`, `RICH_BLINK_HZ`), the coins on "rich" (`COIN_LAG`, `COIN_POUR`).
+- **The cycles' move:** `CRANE_IN` / `CRANE_LAND` (when the one-rung crane starts and lands), `CYCLE_EYE` / `CYCLE_AIM` (height and tilt), `CYCLE_RIGHT(_P)` (how much right of the ladder is in frame; the left edge is PAYOUT 9's end).
+- **The merge's pace:** `SLIDE_LEAD` (before "Build"), the fuse on "lab" (`FUSE_LEAD`, `FUSE_HANDOVER`, `FUSE_FLASH`); the flags' cascade `FLAG_STEP`.
+- **The spinner:** its designs list (setup), `SPIN_STOP_LAG`; the rate peaks on "flag" (FlagSpinner.turns).
+- **The lab's windows:** `BAY_A_X`, `BAY_B_X`, `BAY`; signs hang in `bayA.inside` / `bayB.inside` (z between the facade and the glass at `proud`).
+
+### Re-render (both aspects)
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video ladder-3d --at 125.0,126.5,127.5,128.1,129.8,131.3,133.3,136.3 --out /tmp/ld-loop --sheet
+npx tsx render/frames.ts --video ladder-3d --at 137.4,139.4,140.9,142.5,144.4,146.3,148.2,151.0 --out /tmp/ld-bridge --sheet
+# add --w 1080 --h 1920 for 9:16; qa: npx tsx render/qa-fit.ts --video ladder-3d --from 124.8 --to 153.2 (and --w 1080 --h 1920)
+```
 
 ## E · HOOK3 + OUTRO (builder E)
 

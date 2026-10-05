@@ -147,7 +147,7 @@ export class LabWindow {
       m.position.set(x, y, P / 2);
       sash.add(m);
     }
-    for (const [x, y, sw, sh] of [[0, h * 0.36, w, 0.04]] as const) {
+    for (const [x, y, sw, sh] of [[0, h / 2 - 0.22, w, 0.04]] as const) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, 0.05), steel);
       m.position.set(x, y, P - 0.03);
       sash.add(m);

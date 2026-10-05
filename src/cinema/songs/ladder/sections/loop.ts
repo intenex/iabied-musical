@@ -79,7 +79,7 @@ const CYCLE_RIGHT = 5.55;
 const CYCLE_FOV = 40;
 const CYCLE_FOV_P = 56;
 /** portrait cycles frame the number: from PAYOUT 9's left end to just past the ladder's right rail */
-const CYCLE_RIGHT_P = 1.0;
+const CYCLE_RIGHT_P = 1.5;
 /** the camera's height relative to the climber's rung, and its target's (the frame looks a little up) */
 const CYCLE_EYE = 0.6;
 const CYCLE_AIM = 0.1;
@@ -133,8 +133,8 @@ function jackpotCam(portrait: boolean, u: number) {
   const e = easeInOutCubic(u);
   const xL = -1.4 - hero.payoutW[4] - 0.35;
   if (portrait) {
-    const cx = (xL + 1.2) / 2;
-    return { p: [cx + 0.15 * e, 4.6 + 0.15 * e, 13.2 - 1.0 * e], tg: [cx, 6.5 + 0.15 * e, 0], fov: 56 };
+    const cx = (xL + 1.5) / 2;
+    return { p: [cx + 0.15 * e, 4.6 + 0.15 * e, 14.0 - 1.0 * e], tg: [cx, 6.5 + 0.15 * e, 0], fov: 56 };
   }
   const cx = (xL + EXTRA.x + EXTRA.w / 2 + 0.3) / 2;
   return { p: [cx + 0.2 * e, 5.0 + 0.1 * e, 10.4 - 0.8 * e], tg: [cx, 6.0 + 0.1 * e, 0], fov: 40 };
@@ -262,7 +262,7 @@ const section: CinemaSection = {
     }
     rich.set(richIds, rl);
     rich.update(cin, { master: 1 });
-    richGroup.visible = ft >= T.somebody - 0.5 && ft < T.then + 0.2;
+    richGroup.visible = ft >= T.somebody - 0.5 && ft < T.then;
     richBorder.update(ft, { rate: ft > T.rich ? 24 : 9, level: rl > 0 ? 1 : 0, mode: ft < T.rich ? 'blink' : 'chase' });
 
     // ---- the coins: a payout pours past the lens on "rich" (pure function of time: each coin's own fall)
