@@ -52,7 +52,7 @@ export const TILT = { lead: 0.02, shutter: 0.22, from: { x: 1.4, y: 37.7, z: 14.
 /** the rain eases off for the end card (nothing crosses its text): from → to (s after the coda's step to the door) */
 export const RAIN_END = { from: 201.0, to: 202.4, level: 0.08 };
 /** the camera kick on each stomp (m) and on the swell */
-const KICK = { stomp: 0.02, swell: 0.05, tau: 0.18 };
+const KICK = { stomp: 0.02, swell: 0.05, thump: 0.06, tau: 0.18 };
 
 interface St {
   T: ETimes;
@@ -159,6 +159,8 @@ const section: CinemaSection = {
       levelShot(cin, pos, tg, { fov: c.fov, focus: c.focus, aperture: 0.015, allowDown: true });
     } else if (id === 'down') {
       const c = downCam(s, t, P);
+      // the one thump on "Climb" (the beat has stopped; everything above the first rungs goes dark with it)
+      c.pos.add(shake(t, hit(t, T.climbDown, KICK.tau * 1.4) * KICK.thump, 17));
       levelShot(cin, c.pos, c.tg, { fov: c.fov, focus: Math.max(8, c.pos.distanceTo(W.local(0, 7.9, 0)) * (1 - smooth(seg(t, T.down, T.coda)) * 0.6)), aperture: 0.02, allowDown: ft >= T.climbDown });
     } else {
       const c = camera(T, id, t, P);
