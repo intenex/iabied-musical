@@ -82,6 +82,11 @@ export const stands = (portrait: boolean): Stands =>
 export const NOT_NORTH: Region = { u0: NORTH_U.u1, u1: NORTH_U.u0, name: 'c/notnorth' };
 
 // ---------------------------------------------------------------- words
+/**
+ * A region read from across the field maps its seats to the picture by their angle from the lens, so the upper tier
+ * (farther away) covers only the middle of the picture's width: words in the top band keep this much clear each side.
+ */
+export const TOP_INSET = 0.13;
 export interface WordOpts {
   id: string;
   ink?: Ink;
@@ -95,8 +100,11 @@ export interface WordOpts {
 export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts) {
   return cards.picture(R, (p) => {
     p.fill(o.bg ?? INK.white);
+    // the upper tier is farther from the lens, so it covers only the middle of the picture's width: keep the word's
+    // ends inside that (TOP_INSET each side)
     const pad = o.pad ?? 2;
-    p.text(text, { x: pad, y: pad, w: p.w - pad * 2, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
+    const px = Math.max(pad, p.w * TOP_INSET);
+    p.text(text, { x: px, y: pad, w: p.w - px * 2, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
   });
 }
 
@@ -483,7 +491,7 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     ap(p, INK.black, (c) => {
       c.fillRect(gx0, t3 * 0.08, gx1 - gx0, t3 * 0.84);
     });
-    apText(p, words.garage, gx0 + 6, t3 * 0.16, gx1 - gx0 - 12, t3 * 0.68, INK.white, `${id}/garage`);
+    apText(p, words.garage, W * TOP_INSET, t3 * 0.16, W * (1 - 2 * TOP_INSET), t3 * 0.68, INK.white, `${id}/garage`);
     // the inside: dark between two walls that run down to the floor; the rolled-up door's last slats at the top
     ap(p, INK.black, (c) => {
       c.fillRect(gx0, t3, gx1 - gx0, t3);
@@ -562,8 +570,8 @@ export function verdictPic(cards: CardSection, R: Region, head: string, word: st
   return cards.picture(R, (p) => {
     p.fill(INK.white);
     const H = p.h * p.aspect;
-    apText(p, head, p.w * 0.12, H * 0.04, p.w * 0.76, H * 0.26, INK.black, `${id}/head`);
-    apText(p, word, 3, H * 0.33, p.w - 6, H * 0.64, INK.red, `${id}/word`);
+    apText(p, head, p.w * TOP_INSET, H * 0.04, p.w * (1 - 2 * TOP_INSET), H * 0.26, INK.black, `${id}/head`);
+    apText(p, word, p.w * TOP_INSET * 0.6, H * 0.33, p.w * (1 - 1.2 * TOP_INSET), H * 0.64, INK.red, `${id}/word`);
   });
 }
 
@@ -585,7 +593,7 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
     const px0 = W * 0.1,
       px1 = W * 0.9;
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
-    apText(p, words.recipe, px0 + 3, t3 * 0.12, px1 - px0 - 6, t3 * 0.66, INK.black, `${id}/title`);
+    apText(p, words.recipe, W * TOP_INSET, t3 * 0.12, W * (1 - 2 * TOP_INSET), t3 * 0.66, INK.black, `${id}/title`);
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
     const rows = 10;

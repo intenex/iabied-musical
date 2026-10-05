@@ -49,7 +49,7 @@ const SPREAD = 0.7;
 /** V4: the wide from the platform (deg) and its aim */
 const WIDE = { fov: 30, pfov: 50, tgtY: 28 };
 /** V5: the one section (north end, upper tier, under the board) and the lens closing on board and section */
-const ONE = { sec: 62, fov: 12, pfov: 22, dur: 0.9 };
+const ONE = { sec: 62, fov: 7.5, pfov: 14, dur: 0.9 };
 /** board cues: after their words (s) */
 const CUE = { title: 0.08, mobilized: 0.1, planes: 0.1, stadiums: 0.25, arithmetic: 0.55, whole: 0.35, one: 0.12, stop: 0.04 };
 
@@ -190,6 +190,8 @@ const section: CinemaSection = {
     const id = T ? shotAt(t) : 'poster';
     const P = ctx.cin.portrait;
     if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
+    // the close on the board and the one section: the line in the dark sky beside the board, off the picture
+    if (id === 'one' && T && t > T.one + ONE.dur * 0.6) return P ? { ...RALLY, place: 0.78 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
     return { ...RALLY, place: P ? 0.88 : 0.9 };
   },
 };

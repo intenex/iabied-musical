@@ -116,8 +116,8 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
       const cut = id === 'us';
       const u = smooth(seg(t, cut ? T.who : T.if2, cut ? T.it : T.who));
-      const pf = P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.05, tg) : 0;
-      const fov = cut ? (P ? pf * 0.97 : MONEY.cutIn) * (1 - 0.04 * u) : (P ? pf : MONEY.fov) * (1 - 0.03 * u);
+      const pf = regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.05 : 1.04, tg);
+      const fov = (cut ? pf * 0.92 : pf) * (1 - 0.03 * u);
       return { p: eye, tg, fov, ap: 0, near: 0.5 };
     }
     case 'board': {

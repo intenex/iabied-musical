@@ -117,7 +117,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'racks': {
       const { eye, tg } = money();
       const u = smooth(seg(t, T.start, T.count));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.06, tg) : MONEY.fov, ap: 0, near: 0.5 };
+      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.06 : 1.04, tg), ap: 0, near: 0.5 };
     }
     case 'count': {
       const u = smooth(seg(t, T.count, T.nine));
@@ -141,7 +141,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'recipe': {
       const { eye, tg } = money();
       const u = smooth(seg(t, T.a, T.end));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.06, tg) : MONEY.fov, ap: 0, near: 0.5 };
+      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.06 : 1.04, tg), ap: 0, near: 0.5 };
     }
   }
 }
