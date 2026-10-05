@@ -22,11 +22,19 @@ launching session's scratchpad (`<scratch>/sd-c/…`).
 - Board: operator rebuilt at man scale behind each window, hauling plates on a rope (c2e0796d); plates 2.75 × 2.35 m.
 - Seat card: stencil one line across the top, slip below (76a7c4b7); hands' skin relief, knit cuff.
 
-## Next (polish, if time)
-1. pre2's sitters: D's card pose (they look raised before "you"); the gap shot in pre1 could be closer still.
-2. The hands: closer to No. 02's look under a warm key (a little SSS, less plastic).
-3. The 1% section's little map: more legible at seat resolution (fewer, bolder rings).
-4. Any director notes.
+## Round 2 (director's notes, 2026-10-05) — done in ec830b35
+- Whole words: every word/shape laid inside the span its band covers from the lens (c-pics › bandSpans/spanCells);
+  FINE and all 9:16 words lettered in seat space (a-font › seatWords via c-pics › seatWordFn).
+- 9:16 framing on A's portrait camera (a-cams › framed/aislePos via c-pics › portraitView) for the stand shots.
+- 1% section: one bold picture (red 1% in a four-nation ring), board in frame. 9:16 board at 93.0 whole.
+- pre2 sitters lift on "you" (SIT.card 1.2), fans at the lens cleared (c-world › seatsNear).
+- Checked frames: scratch `n3-*`, `n4-*`, `n6-*` (both aspects). qa-fit 40.2–104 step 1 was running (both aspects)
+  when this note was written: re-run it to confirm (commands below).
+
+## Next (if a new session resumes me)
+1. Re-run qa-fit (both aspects) over 40.2–104 on a snapshot (port 5243) and fix any overflow.
+2. Polish, if time: the POV hands' skin; depth in the wide money shots; pre1 gap shot closer.
+3. Answer any director notes; keep EDIT.md › C current.
 
 ## Earlier plan
 1. `sections/c-world.ts` (stadium + cards + board + seat card + people) and `c-pics.ts` (WHEN? WHO? US, the Earth
