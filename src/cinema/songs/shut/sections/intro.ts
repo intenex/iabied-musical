@@ -8,6 +8,7 @@ import { CardSection, INK, DOWN, CLEAR, cardsEye, type Region, type Picture } fr
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
+import { aisleView } from './a-cams.ts';
 import { layoutOf, race, type Layout } from './a-pics.ts';
 
 /**
@@ -166,8 +167,13 @@ const section: CinemaSection = {
       exposure = lerp(DARK_EXPOSURE, 1.35, smooth(seg(t, T.stomps[0], T.stomps[0] + 0.6)));
     } else if (shot === 2) {
       const k = easeInOutCubic(seg(t, T.the, T.than));
-      const v = VIEWS.opposite({ u: 0.25, v: S2.v, portrait, fov: portrait ? lerp(S2.pfov0, S2.pfov1, k) : lerp(S2.fov0, S2.fov1, k) });
-      cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
+      if (portrait) {
+        const v = aisleView(0.25, S2.v, lerp(S2.pfov0, S2.pfov1, k));
+        cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
+      } else {
+        const v = VIEWS.opposite({ u: 0.25, v: S2.v, portrait, fov: lerp(S2.fov0, S2.fov1, k) });
+        cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
+      }
     } else if (shot === 3) {
       const k = easeInOutCubic(seg(t, T.than, T.roar));
       const v = board.view('face', portrait, portrait ? lerp(S3.pfov0, S3.pfov1, k) : lerp(S3.fov0, S3.fov1, k));
@@ -175,9 +181,9 @@ const section: CinemaSection = {
       exposure = 0.9;
     } else if (shot === 4) {
       const k = easeInOutCubic(seg(t, T.roar, T.down1 + S4_HOLD));
-      const v = VIEWS.opposite({ u: 0.25, v: 0.46, portrait, from: { v: S4.fromV, lift: S4.lift }, fov: portrait ? lerp(S4.pfov0, S4.pfov1, k) : lerp(S4.fov0, S4.fov1, k) });
+      const v = portrait ? aisleView(0.25, 0.55, lerp(S4.pfov0, S4.pfov1, k)) : { ...VIEWS.opposite({ u: 0.25, v: 0.46, portrait, from: { v: S4.fromV, lift: S4.lift }, fov: lerp(S4.fov0, S4.fov1, k) }), aperture: 0 };
       const pos = v.pos.clone().add(shake(t, 0.12 * hit(t, T.down1, 0.3), 5));
-      cin.shot(pos, v.target, { fov: v.fov, aperture: 0 });
+      cin.shot(pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 5) {
       // S5: low on the far stand's front walkway, up the rows of held cards
       const k = smooth(seg(t, T.down1 + S4_HOLD, T.shut2 - S6_LEAD));

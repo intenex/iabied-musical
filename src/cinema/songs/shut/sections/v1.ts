@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { Stadium, VIEWS, SEATS, type View } from '../../../heroes/sd-stadium.ts';
+import { aisleView } from './a-cams.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { paintWorld } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
@@ -69,7 +70,7 @@ const RAMPCAM = { fromV: 0.78, lift: 1.8, v: 0.55, fov: 24, pfov: 52 };
 const NOCAM_HIGH = { fromV: 1.0, lift: 7, v: 0.42, fov: 34, pfov: 60 };
 const NOCAM_LOW = { u: 0.75, back: 6, v: 0.46, fov: 30, pfov: 56 };
 /** S10's crane end: high over the far stand's rim, the near stand square on across the field, the bowl round it */
-const DIESCAM = { fromV: 1.0, lift: 26, v: 0.3, fov: 46, pfov: 66 };
+const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
 /** the board's framing (C's view 'face'), fov per aspect */
 const BOARDCAM = { fov: 29, pfov: 27, drop: 3.6, pdrop: 6 };
 /** how long the rest of the bowl takes to lower its cards after DIES (s) */
@@ -151,6 +152,7 @@ const BOARD_SHOTS = new Set([2, 5, 8, 13]);
 
 function farView(portrait: boolean, k: number, o: { fromV?: number; lift?: number; v?: number; fov?: number; pfov?: number; u?: number } = {}): View {
   const fov = (portrait ? o.pfov ?? FARCAM.pfov : o.fov ?? FARCAM.fov) - 2 * k;
+  if (portrait) return aisleView(o.u ?? 0.25, o.v ?? FARCAM.v, fov);
   return VIEWS.opposite({ u: o.u ?? 0.25, v: o.v ?? FARCAM.v, portrait, fov, from: o.fromV !== undefined ? { v: o.fromV, lift: o.lift } : undefined });
 }
 
@@ -253,7 +255,8 @@ const section: CinemaSection = {
         v = farView(portrait, easeInOutCubic(seg(t, shot === 12 ? T.it6 : T.wall - Q3_BACK, shot === 12 ? T.problem : T.end)), { v: 0.5 });
     }
     const pos = v.pos.clone().add(shake(t, 0.18 * kick, 7));
-    cin.shot(pos, v.target, { fov: v.fov, aperture: 0 });
+    const ap = (v as View & { aperture?: number }).aperture ?? 0;
+    cin.shot(pos, v.target, { fov: v.fov, aperture: ap, focus: ap ? v.focus : undefined });
     st.pose(cin, t, { near: v.near });
 
     const layers: Layer[] = [

@@ -457,7 +457,7 @@ const CITY_FRAG = /* glsl */ `
       vec2 cell = vec2(along / 3.1, vW.y / 3.4);
       vec2 f = fract(cell);
       float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.28, f.y) * step(f.y, 0.75);
-      float lit = step(0.78, hash13(vec3(floor(cell), vSeed.x * 91.0 + n.x * 7.0 + n.z * 3.0)));
+      float lit = step(1.0 - vSeed.z, hash13(vec3(floor(cell), vSeed.x * 91.0 + n.x * 7.0 + n.z * 3.0)));
       vec3 wc = mix(vec3(1.0, 0.7, 0.4), vec3(0.72, 0.84, 1.0), step(0.65, hash13(vec3(floor(cell) + 3.0, vSeed.y))));
       col += wc * win * lit * 0.22 * uCity * (0.4 + 0.6 * hash13(vec3(floor(cell), 7.0)));
     }
@@ -863,11 +863,12 @@ export class Stadium {
           const rr = r + (rnd2 - 0.5) * 70;
           const w = 12 + rnd * 18;
           const d = 12 + rnd2 * 16;
-          const tower = rnd * rnd2 > 0.86 && ring > 6;
-          const h = tower ? 70 + rnd2 * 90 : 7 + Math.pow(rnd * rnd2, 1.8) * 34;
+          const tower = rnd * rnd2 > 0.9 && ring > 8;
+          const h = tower ? 34 + rnd2 * 26 : 7 + Math.pow(rnd * rnd2, 1.8) * 30;
           const m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rr, h / 2, Math.sin(a) * rr * 1.15), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(w, h, d));
           blocks.push(m);
-          seeds.push(rnd, rnd2, ring);
+          // seed z: the share of lit windows (towers are offices with their lights on)
+          seeds.push(rnd, rnd2, tower ? 0.42 : 0.2 + 0.08 * rnd2);
         }
       }
       this.cityMat = new THREE.ShaderMaterial({
