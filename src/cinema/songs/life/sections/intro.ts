@@ -5,7 +5,7 @@ import { LIFE } from '../look.ts';
 import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
-import { titleBoard, type WlLabel } from '../../../heroes/wl-label.ts';
+import { titleBoard, labelGrade, type WlLabel } from '../../../heroes/wl-label.ts';
 import { WlFrame } from '../../../heroes/wl-frame.ts';
 import { chronicle0 } from './intro-chronicle.ts';
 import { panel4 } from './v1-panel.ts';
@@ -122,6 +122,7 @@ const intro: CinemaSection = {
       hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(0.6, 0.6, 0.2), new THREE.Vector3(4.2, 2.6, 3.4)));
       hallGrade(cin, t, { meter: { p: boardFace(), n: new THREE.Vector3(0, 0, 1), key: 0.62 } });
+      labelGrade(cin);
     } else {
       const k = ease(GLIDE_T0, T.end, t);
       const x = S3.x0 + (S3.x1 - S3.x0) * k;

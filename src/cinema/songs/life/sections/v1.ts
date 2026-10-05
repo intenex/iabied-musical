@@ -8,7 +8,7 @@ import { SHARED } from '../copy.ts';
 import { Hall, initDawn, hallGrade, panelFrame, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
-import { WlLabel, LABEL } from '../../../heroes/wl-label.ts';
+import { WlLabel, LABEL, labelGrade } from '../../../heroes/wl-label.ts';
 import { panel4, P4 } from './v1-panel.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { smooth, seg } from '../../../kit/anim.ts';
@@ -228,6 +228,7 @@ const section: CinemaSection = {
     hall.lod(cin.camera.position);
     hall.motes(new THREE.Box3(new THREE.Vector3(target.x - 1.2, target.y - 0.6, 0.08), new THREE.Vector3(target.x + 1.2, target.y + 0.6, pos.z + 0.4)));
     hallGrade(cin, t, { meter: { p: meterAt, n: normal() } });
+    if (shot === 8) labelGrade(cin);
     // the needles at their working edges (only while that stitching runs)
     poseNeedle(tagNeedle, 'fall.tag', ft, shot === 4);
     poseNeedle(goldNeedle, 'fall.lived', ft, shot === 5);
