@@ -105,6 +105,23 @@ export class CWorld {
   }
 }
 
+/** every seat whose fan would be within r metres of any of the camera's points (hide them: cards.update's missing) */
+export function seatsNear(points: THREE.Vector3[], r: number): number[] {
+  const out: number[] = [];
+  const P = SEATS.pos;
+  for (let i = 0; i < SEATS.count; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1] + 0.6, z = P[i * 3 + 2];
+    for (const q of points) {
+      const dx = x - q.x, dy = y - q.y, dz = z - q.z;
+      if (dx * dx + dy * dy + dz * dz < r * r) {
+        out.push(i);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 /** a world point a little in front of a seat's held card (for looks and focus) */
 export function seatPoint(i: number, up = 0.75, fwd = 0.28) {
   const f = seatFrame(i);

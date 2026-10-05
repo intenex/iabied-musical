@@ -447,6 +447,13 @@ export const C_RULES = {
   /** R4 the journal page on the east stand, typed in by flips; the stamp on "publish" */
   recipe: SHARED.rules.recipe,
   stamp: SHARED.rules.stamp,
+  /** 9:16 lettering (one line per band of a narrow slice, in the stunt's block capitals): the verdict's top two lines,
+   *  the page's title, the stamp's two lines */
+  nineP: 'NINE,',
+  unwatchedP: 'UNWATCHED',
+  recipeP: 'RECIPE',
+  smarterP: 'SMARTER AI',
+  stampP: ['DO NOT', 'PUBLISH'],
 };
 
 /**

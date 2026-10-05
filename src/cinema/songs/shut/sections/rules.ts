@@ -5,11 +5,11 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_RULES } from '../copy.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, hit, shake } from '../../../kit/anim.ts';
-import { INK, DOWN, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
+import { INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { rulesTimes, type RulesTimes } from './c-time.ts';
 import { CWorld } from './c-world.ts';
-import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regionFov, type Stands } from './c-pics.ts';
+import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regionFov, portraitView, seatWordFn, type Stands } from './c-pics.ts';
 
 /**
  * RULES · ≈79.94–92.22 · EVERY RACK COUNTED; NINE IN YOUR GARAGE; DON'T PUBLISH (builder C). Storyboard:
@@ -47,9 +47,11 @@ const WATCH_DUR = 0.9;
 const RACK_TAIL = 0.15;
 /** R2: the crane over the north end of the field, on the board (world, deg) */
 const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 27, push: 3 };
-/** R3–R4: the south platform on the north end and the board (fov deg, aim height), the push into the silence */
-/** R3–R4: the south platform on the north end (its lens fitted to the picture: regionFov), aimed this high (m) */
+/** R3–R4 (16:9): the south platform on the north end, aimed this high (m); its lens is fitted to the picture
+ *  (regionFov) at FIT_MARGIN and a push only ever eases from PUSH_FROM × that fit to the fit, so it never cuts a word */
 const NORTH_SHOT = { tgtY: 22.5 };
+const FIT_MARGIN = 1.06;
+const PUSH_FROM = 1.05;
 /** R3: the ninth chip's slide (s from "Nine") and the ring's snap (s from "unwatched") */
 const NINE_DUR = 0.5;
 const RING_DUR = 0.22;
@@ -91,16 +93,20 @@ const racksAt = (t: number) => {
   const counted = t < T.rival ? 0 : Math.max(0.001, Math.floor(seg(t, T.rival, T.rack + RACK_TAIL) * 12) / 12);
   return cached(`racks/${w}/${counted}`, () => racksPic(W.cards, ST.FAR, { watchers: w, counted }, 'shut/rules/racks'));
 };
+// 9:16 letters every word in seat space (wordLayers) and the pictures carry none
+let PORTRAIT = false;
 const garageAt = (t: number) => {
   const nine = Math.round(easeOutBack(seg(t, T.nine, T.nine + NINE_DUR), 1.2) * 12) / 12;
   const ring = Math.round(seg(t, T.unwatched, T.unwatched + RING_DUR) * 8) / 8;
-  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, { fine: C_RULES.fine, garage: C_RULES.garage }, 'shut/rules/garage'));
+  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, PORTRAIT ? null : { fine: '', garage: C_RULES.garage }, 'shut/rules/garage'));
 };
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
   const stamp = t >= T.publish;
-  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, { recipe: C_RULES.recipe, stamp: C_RULES.stamp }, 'shut/rules/page'));
+  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, PORTRAIT ? null : { recipe: C_RULES.recipe, stamp: C_RULES.stamp }, 'shut/rules/page'));
 };
+/** 9:16's words, lettered in seat space band by band (built in setup) */
+let WORDS: Layer[] = [];
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; near?: number };
@@ -113,11 +119,23 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
     return { eye, tg };
   };
+  // 9:16: A's portrait camera in the opposite stand's balcony aisle, the stand's slice framed whole (a-cams › framed)
+  if (P && id !== 'count') {
+    const which = id === 'garage' || id === 'silence' ? 'north' : 'far';
+    const t0 = id === 'racks' ? T.start : id === 'garage' ? T.nine - 0.1 : id === 'silence' ? T.illegal - 0.05 : T.a - 0.1;
+    const t1 = id === 'racks' ? T.count : id === 'garage' ? T.illegal : id === 'silence' ? T.a : T.end;
+    const v = portraitView(which, smooth(seg(t, t0, t1)));
+    return { p: v.pos, tg: v.target, fov: v.fov, ap: v.aperture, near: v.near };
+  }
+  /** a dolly toward tg by `push` m at progress u; the lens refitted at the camera's actual place, never tighter than the fit */
+  const dolly = (eye: THREE.Vector3, tg: THREE.Vector3, u: number) => {
+    const p = eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u);
+    return { p, tg, fov: regionFov(W.cards, ST.FAR, p, 16 / 9, FIT_MARGIN, tg), ap: 0, near: 0.5 };
+  };
   switch (id) {
     case 'racks': {
       const { eye, tg } = money();
-      const u = smooth(seg(t, T.start, T.count));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.06 : 1.04, tg), ap: 0, near: 0.5 };
+      return dolly(eye, tg, smooth(seg(t, T.start, T.count)));
     }
     case 'count': {
       const u = smooth(seg(t, T.count, T.nine));
@@ -125,23 +143,18 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const tg = W.board.world(0, P ? CRANE.paimY : CRANE.aimY, 0);
       return { p: p0.clone().lerp(tg, (CRANE.push / p0.distanceTo(tg)) * u), tg, fov: P ? CRANE.pfov : CRANE.fov, ap: 0, near: 0.5 };
     }
-    case 'garage': {
-      const u = smooth(seg(t, T.nine, T.illegal));
-      const tg = V(0, NORTH_SHOT.tgtY + 0.5 * u, northZ);
-      return { p: south, tg, fov: regionFov(W.cards, ST.NORTH, south, P ? 9 / 16 : 16 / 9, P ? 1.13 : 1.05, tg) * (1 - 0.03 * u), ap: 0, near: 0.5 };
-    }
+    case 'garage':
     case 'silence': {
-      // held all but still in the silence: the slowest push
-      const u = easeInOutCubic(seg(t, T.illegal - 0.05, T.a));
-      const pf = regionFov(W.cards, ST.NORTH, south, P ? 9 / 16 : 16 / 9, P ? 1.13 : 1.05, V(0, NORTH_SHOT.tgtY + 0.5, northZ));
-      const f0 = pf * 0.97;
-      const f1 = pf * 0.93;
-      return { p: south, tg: V(0, NORTH_SHOT.tgtY + 0.5 + 1.5 * u, northZ), fov: f0 + (f1 - f0) * u, ap: 0, near: 0.5 };
+      // a push from a little wide to the exact fit; held all but still in the silence
+      const u = id === 'garage' ? smooth(seg(t, T.nine, T.illegal)) : easeInOutCubic(seg(t, T.illegal - 0.05, T.a));
+      const tg = V(0, NORTH_SHOT.tgtY, northZ);
+      const fit = regionFov(W.cards, ST.NORTH, south, 16 / 9, FIT_MARGIN, tg);
+      const from = id === 'garage' ? PUSH_FROM : 1 + (PUSH_FROM - 1) * 0.4;
+      return { p: south, tg, fov: fit * (from + (1 - from) * u), ap: 0, near: 0.5 };
     }
     case 'recipe': {
       const { eye, tg } = money();
-      const u = smooth(seg(t, T.a, T.end));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.06 : 1.04, tg), ap: 0, near: 0.5 };
+      return dolly(eye, tg, smooth(seg(t, T.a, T.end)));
     }
   }
 }
@@ -157,6 +170,8 @@ function cardFrame(ft: number) {
     { t0: T.illegal, region: ST.NORTH, picture: VERDICT, flip: { kind: 'cut', jitter: 0.04 }, clean: true, tight: true },
     // R5: the journal page on the east stand, typed in; the stamp in one flip on "publish"
     { t0: T.a, region: ST.FAR, picture: (t) => pageAt(t), flip: { kind: 'rows', dir: 'down', dur: 0.5 }, clean: true },
+    // (9:16: the page's SMARTER AI line goes under the stamp when it lands)
+    ...WORDS.map((L) => (L.seed === 911 && ft >= T.publish ? { ...L, fn: () => CLEAR } : L)),
   ];
   return { base: DOWN, layers, lights: { level: 1 } };
 }
@@ -167,7 +182,30 @@ const section: CinemaSection = {
     ST = stands(ctx.cin.portrait);
     CT = countTimes(ctx.clock);
     W = await CWorld.create(ctx, 'rules');
-    VERDICT = verdictPic(W.cards, ST.NORTH, C_RULES.nineHead, C_RULES.illegal, 'shut/rules/verdict');
+    PORTRAIT = ctx.cin.portrait;
+    VERDICT = PORTRAIT ? verdictPic(W.cards, ST.NORTH, null, null, 'shut/rules/verdict') : verdictPic(W.cards, ST.NORTH, C_RULES.nineHead, C_RULES.illegal, 'shut/rules/verdict');
+    // FINE in seat space in both aspects (the stunt's block capitals: no stroke is lost to the middle tunnel aisle)
+    WORDS = [{ t0: T.top + 0.2, region: ST.NORTH, fn: seatWordFn(W.cards, ST.NORTH, 0, C_RULES.fine, INK.green), flip: { kind: 'cut', jitter: 0.03 }, clean: true }];
+    if (PORTRAIT) {
+      // the words in seat space, band by band (2 = the balcony, 1 = the lower tier's back, 0 = its front)
+      const N = ST.NORTH;
+      const F = ST.FAR;
+      const w = (t0: number, R: typeof N, band: number, text: string, ink: number, bg?: number): Layer => ({ t0, region: R, fn: seatWordFn(W.cards, R, band, text, ink, { bg }), flip: { kind: 'cut', jitter: 0.03 }, clean: true });
+      WORDS = [
+        ...WORDS,
+        // R3: the garage's sign and FINE
+        w(T.top + 0.2, N, 2, C_RULES.garage, INK.white),
+        // R4: NINE, / UNWATCHED: / ILLEGAL, one per band, in one flip
+        { ...w(T.illegal, N, 2, C_RULES.nineP, INK.black), tight: true },
+        { ...w(T.illegal, N, 1, C_RULES.unwatchedP, INK.black), tight: true },
+        { ...w(T.illegal, N, 0, C_RULES.illegal, INK.white), tight: true },
+        // R5: the page's title; the stamp's two lines on "publish"
+        w(T.a + 0.25, F, 2, C_RULES.recipeP, INK.black),
+        { ...w(T.recipe + 0.3, F, 1, C_RULES.smarterP, INK.black), seed: 911 },
+        w(T.publish, F, 1, C_RULES.stampP[0], INK.red),
+        w(T.publish, F, 0, C_RULES.stampP[1], INK.red),
+      ];
+    }
     // the board: chorus 1's count up; the rules' captions
     const B = W.board;
     B.set('head', C_RULES.head, { tone: 'yellow' }).set('line1', null).set('line2', null).set('cap', null).set('next', null);
@@ -211,7 +249,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'racks';
     const P = ctx.cin.portrait;
-    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: 'high' };
+    if (id === 'racks' || id === 'recipe' || (P && id !== 'count')) return { ...RALLY, place: 'high' };
     if (id === 'count') return { ...RALLY, place: P ? 0.86 : 'low' };
     return { ...RALLY, place: P ? 0.88 : 0.94 };
   },

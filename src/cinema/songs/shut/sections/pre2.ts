@@ -12,8 +12,8 @@ import { INK, INK_HEX, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Pictu
 import type { SdPose } from '../../../heroes/sd-people.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { preTimes, type PreTimes } from './c-time.ts';
-import { CWorld } from './c-world.ts';
-import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, type Stands } from './c-pics.ts';
+import { CWorld, seatsNear } from './c-world.ts';
+import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitView, seatWordFn, type Stands } from './c-pics.ts';
 
 /**
  * PRE2 · ≈92.22–103.97 · THE SAME QUESTIONS; EVERYONE'S ANSWER (builder C). Storyboard: docs/storyboard-18.md ›
@@ -40,7 +40,7 @@ import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, type Stands
 
 // ---------------------------------------------------------------- tweakables
 /** Q1: from the north end of the track, up at the clock (world camera; fov deg), the hands' spin */
-const UP = { pos: new THREE.Vector3(-3, 1.8, -93), fov: 13, pfov: 22, push: 3 };
+const UP = { pos: new THREE.Vector3(-3, 1.8, -93), fov: 13, pwide: 1.1, push: 3 };
 const SPIN = { turns: 4, dur: 1.4 };
 /** Q2: the south-west pylon (A's PYLONS index 2) platform view at the north end */
 const PYLON = { p: 2, fov: 30, pfov: 48 };
@@ -61,7 +61,7 @@ const GAPS = 70;
 const SITTERS = { sec: 36, row: 15, seats: [19, 20, 21, 22], roles: ['nurse', 'kid', 'mom', 'farmer'] as const };
 const SITCAM = { pos: new THREE.Vector3(-0.25, 1.75, -1.25), ppos: new THREE.Vector3(-0.2, 1.9, -1.05), fov: 52, pfov: 66 };
 /** Q7: they sit over (s, staggered), and lift on "you" */
-const SIT = { from: -0.12, dur: 0.42, stagger: 0.07, lift: 0.22 };
+const SIT = { from: -0.12, dur: 0.42, stagger: 0.07, lift: 0.22, card: 1.2, tail: 0.5 };
 /** Q8: the slow pull back (m) */
 const PULL = { back: 8, up: 4 };
 
@@ -70,6 +70,10 @@ let T: PreTimes;
 let CT: CountTimes;
 let W: CWorld;
 let PIC: { when: Picture; who: Picture; us: Picture; earth: Picture };
+/** 9:16's words in seat space (built in setup) */
+let WORDS: Layer[] = [];
+/** Q7: B's fans between the lens and the sitters (hidden in that shot, so only the sitters' cards move on "you") */
+let NEAR_CAM: number[] = [];
 let NORTH_P: Region;
 let FAR_H: Region;
 /** the stands' regions for this aspect (9:16 draws on the middle of each stand) */
@@ -87,7 +91,7 @@ function shotAt(ft: number): Shot {
   if (ft < T.it) return 'us';
   if (ft < T.world - 0.05) return 'board';
   if (ft < T.means) return 'earth';
-  if (ft < T.you + 0.08) return 'sit';
+  if (ft < T.you + SIT.tail) return 'sit';
   return 'whole';
 }
 
@@ -102,7 +106,12 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const clock = W.board.world(BOARD.clock.x, BOARD.clock.y, 0);
       const u = smooth(seg(t, T.start, T.when));
       const p = UP.pos.clone().lerp(clock, (UP.push / UP.pos.distanceTo(clock)) * u);
-      return { p, tg: clock, fov: P ? UP.pfov : UP.fov, ap: 0, near: 0.5 };
+      if (!P) return { p, tg: clock, fov: UP.fov, ap: 0, near: 0.5 };
+      // 9:16: the whole board held in the narrow frame, the clock over it (its width fitted, with a margin)
+      const mid = W.board.world(0, BOARD.h * 0.62, 0);
+      const half = Math.atan2((BOARD.w / 2) * UP.pwide, p.distanceTo(mid));
+      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(half) / (9 / 16)));
+      return { p, tg: mid.lerp(clock, 0.35), fov, ap: 0, near: 0.5 };
     }
     case 'when': {
       const v0 = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128), portrait: P });
@@ -112,6 +121,10 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     }
     case 'who':
     case 'us': {
+      if (P) {
+        const v = portraitView('far', smooth(seg(t, T.if2, T.it)));
+        return { p: v.pos, tg: v.target, fov: v.fov, ap: v.aperture, near: v.near };
+      }
       const eye = cardsEye(FAR_U.uc).add(V(0, MONEY.lift, 0));
       const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
       const cut = id === 'us';
@@ -142,7 +155,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'whole': {
       const eye = highEye();
       const tg = W.cards.regionCentre(FAR_H).add(V(0, HIGH.aimY, 0));
-      const u = smooth(seg(t, T.you + 0.08, T.end + 0.5));
+      const u = smooth(seg(t, T.you + SIT.tail, T.end + 0.5));
       const back = eye.clone().sub(tg).setY(0).normalize();
       return { p: eye.addScaledVector(back, PULL.back * u).add(V(0, PULL.up * u, 0)), tg, fov: (P ? HIGH.pfov : HIGH.fov) * 0.94, ap: 0, near: 0.5 };
     }
@@ -155,6 +168,8 @@ function cardFrame(ft: number) {
     { t0: T.when + 0.03, region: NORTH_P, picture: PIC.when, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.45 }, clean: true },
     { t0: T.if2 + 0.05, region: ST.FAR, picture: PIC.who, flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
     { t0: T.who + US_AT, region: ST.FAR, picture: PIC.us, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
+    // 9:16: WHO? and US lettered in seat space across the middle band
+    ...WORDS,
     // Q6: the Earth on "world"; the gaps' cards stay down (their seats are empty) until "you"
     { t0: T.world, region: FAR_H, picture: PIC.earth, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.5 }, clean: true },
     { t0: T.world, fn: (i) => (gapInk.has(i) ? DOWN : CLEAR), flip: { kind: 'cut' } },
@@ -165,7 +180,7 @@ function cardFrame(ft: number) {
   const missing: number[] = [];
   // the gaps are empty seats from the Earth until "you" (then everyone's there)
   if (ft >= T.world - 0.1 && ft < T.you + 0.1) missing.push(...gaps);
-  if (id === 'sit') missing.push(...sitters);
+  if (id === 'sit') missing.push(...sitters, ...NEAR_CAM);
   return { base: DOWN, layers, missing, fillEmpty: T.you + 0.1, lights: { level: 1 } };
 }
 
@@ -175,7 +190,7 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
   return {
     seat: sitters[i],
     sit: smooth(seg(t, t0, t0 + SIT.dur)),
-    card: smooth(seg(t, T.you - 0.05, T.you + SIT.lift)) * 1.0,
+    card: smooth(seg(t, T.you - 0.05, T.you + SIT.lift)) * SIT.card,
     cardOn: true,
     look: bowlPoint(seatFrame(sitters[i]).u + 0.5, 0.4),
     lookAmt: 0.3,
@@ -193,10 +208,22 @@ const section: CinemaSection = {
     FAR_H = ctx.cin.portrait ? { u0: 0.2, u1: 0.3, from: highEye(), name: 'c/far-from-high-p' } : { u0: FAR_U.u0, u1: FAR_U.u1, from: highEye(), name: 'c/far-from-high' };
     PIC = {
       when: wordPic(W.cards, NORTH_P, C_PRE2.when, { id: 'pre2/when', ink: INK.red, bg: INK.white }),
-      who: wordPic(W.cards, ST.FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black }),
-      us: usPic(W.cards, ST.FAR, C_PRE2.us, { id: 'pre2/us' }),
+      who: wordPic(W.cards, ST.FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black, words: !ctx.cin.portrait }),
+      us: usPic(W.cards, ST.FAR, C_PRE2.us, { id: 'pre2/us', words: !ctx.cin.portrait }),
       earth: earthPic(W.cards, FAR_H, { lon0: EARTH.lon0, lat0: EARTH.lat0, r: EARTH.r }),
     };
+    if (ctx.cin.portrait) {
+      const F = ST.FAR;
+      WORDS = [
+        { t0: T.if2 + 0.05, region: F, fn: seatWordFn(W.cards, F, 1, C_PRE2.who, INK.white), flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
+        { t0: T.who + US_AT, region: F, fn: seatWordFn(W.cards, F, 1, C_PRE2.us, INK.white), flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
+      ];
+    }
+    {
+      const cp = camera('sit', T.means, ctx.cin.portrait).p;
+      const mid = seatFrame(sitters[1]).pos.clone().add(V(0, 0.6, 0));
+      NEAR_CAM = seatsNear([cp, cp.clone().lerp(mid, 0.33), cp.clone().lerp(mid, 0.66)], 1.15).filter((i) => !sitters.includes(i));
+    }
     // the gaps: seats inside the globe (land or sea), spread by a hash; and the sitters' seats
     const inks = inkMap(W.cards, FAR_H, PIC.earth);
     const cand: number[] = [];

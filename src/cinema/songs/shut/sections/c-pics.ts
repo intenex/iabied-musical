@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { INK, CLEAR, DOWN, Picture, cardsEye, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-map.ts';
 import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
+import { aislePos, framed, farSpan, AISLE_EYE } from './a-cams.ts';
+import { seatWords } from './a-font.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 /**
@@ -44,9 +46,35 @@ export const NOT_FAR: Region = { u0: FAR_U.u1, u1: FAR_U.u0, name: 'c/notfar' };
  * 9:16: the same stands, narrower (the frame is narrow, so the picture is drawn on the middle of each stand and fills
  * the frame's width instead of shrinking to a strip). A section picks its set once in setup: stands(cin.portrait).
  */
-export const NORTH_P: Region = { u0: 0.935, u1: 0.065, from: cardsEye(NORTH_U.uc), gaps: false, name: 'c/north-p' };
-export const FAR_P: Region = { u0: 0.2, u1: 0.3, from: cardsEye(FAR_U.uc), gaps: false, name: 'c/far-p' };
-export const FAR_ROUND_P: Region = { u0: 0.2, u1: 0.3, from: cardsEye(FAR_U.uc), name: 'c/far-round-p' };
+/** 9:16's slices (as A's and B's: about as wide as the stand is tall, so the stand fills the tall frame), read from
+ *  A's portrait camera in a balcony aisle of the opposite stand (a-cams › aislePos) */
+export const NORTH_SPAN_P: [number, number] = [0.976, 1.024];
+export const FAR_SPAN_P: [number, number] = farSpan(true);
+export const NORTH_P: Region = { u0: NORTH_SPAN_P[0], u1: NORTH_SPAN_P[1] - 1, from: aislePos(0), gaps: false, name: 'c/north-pp' };
+export const FAR_P: Region = { u0: FAR_SPAN_P[0], u1: FAR_SPAN_P[1], from: aislePos(0.25), gaps: false, name: 'c/far-pp' };
+export const FAR_ROUND_P: Region = { u0: FAR_SPAN_P[0], u1: FAR_SPAN_P[1], from: aislePos(0.25), name: 'c/far-round-pp' };
+/**
+ * 9:16's view of a stand (A's framing: the slice whole, from just under the lyric to ≈75% of the height; `push` eases
+ * from a little wider to the exact fit, so a push never cuts a word)
+ */
+export function portraitView(which: 'north' | 'far', push = 1) {
+  const u = which === 'north' ? 0 : 0.25;
+  return framed(aislePos(u), which === 'north' ? NORTH_SPAN_P : FAR_SPAN_P, 9 / 16, { push, aperture: AISLE_EYE.aperture });
+}
+
+/**
+ * Words lettered in SEAT space (A's a-font › seatWords: the stunt's 5 × 7 block capitals, one card per stroke in
+ * every row, the aisles skipped so no stroke is ever lost to one) over one band of a region. Returns a card layer's
+ * fn: the letters' ink on their seats, `bg` on the band's other seats (default CLEAR: keep the picture below).
+ */
+export function seatWordFn(cards: CardSection, R: Region, band: number, text: string, ink: Ink, o: { bg?: Ink; inset?: number } = {}) {
+  const idx = Array.from(cards.regionMap(R).idx).filter((i) => SEATS.band[i] === band);
+  const u0 = R.u0 ?? 0;
+  const m = seatWords(idx, text, ink, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => (((SEATS.u[x] - u0) % 1) + 1) % 1, secOf: (x) => SEATS.sec[x], inset: o.inset ?? 2 });
+  const inBand = new Set(idx);
+  const bg = o.bg ?? CLEAR;
+  return (x: number) => m.get(x) ?? (inBand.has(x) ? bg : CLEAR);
+}
 export interface Stands {
   NORTH: Region;
   FAR: Region;
@@ -87,8 +115,52 @@ export const NOT_NORTH: Region = { u0: NORTH_U.u1, u1: NORTH_U.u0, name: 'c/notn
  * (farther away) covers only the middle of the picture's width: words in the top band keep this much clear each side.
  */
 export const TOP_INSET = 0.13;
+
+/**
+ * Where each band's seats fall across a region's picture (fractions of its width, [left, right], band 0 front … 2
+ * balcony). Read from across the field, the bands cover different widths of the picture: on a straight stand the
+ * balcony (farther away) covers less, at a curved end (a wedge) it covers more. A word or shape laid in a band keeps
+ * inside that band's span, or its letters fall where there are no seats.
+ */
+const spanCache = new Map<string, [number, number][]>();
+export function bandSpans(cards: CardSection, R: Region): [number, number][] {
+  const key = R.name ?? '';
+  const hit = spanCache.get(key);
+  if (hit) return hit;
+  const m = cards.regionMap(R);
+  const out: [number, number][] = [
+    [1, 0],
+    [1, 0],
+    [1, 0],
+  ];
+  // each row's extent, then each band's tightest row (a letter's top and foot must both land on seats)
+  const rows = new Map<number, [number, number, number]>();
+  for (let k = 0; k < m.idx.length; k++) {
+    const i = m.idx[k];
+    const r = Math.round(SEATS.v[i] * 84);
+    const e = rows.get(r) ?? [1, 0, SEATS.band[i]];
+    e[0] = Math.min(e[0], m.px[k]);
+    e[1] = Math.max(e[1], m.px[k] + 1 / m.w);
+    rows.set(r, e);
+  }
+  for (const [x0, x1, b] of rows.values()) {
+    if (out[b][0] > out[b][1]) out[b] = [x0, x1];
+    else out[b] = [Math.max(out[b][0], x0), Math.min(out[b][1], x1)];
+  }
+  spanCache.set(key, out);
+  return out;
+}
+/** the span (cells: [x0, x1]) every one of `bands` covers, inset by `pad` cells */
+export function spanCells(cards: CardSection, R: Region, w: number, bands: number[], pad = 1.5): [number, number] {
+  const sp = bandSpans(cards, R);
+  const a = Math.max(...bands.map((b) => sp[b][0]));
+  const b = Math.min(...bands.map((b) => sp[b][1]));
+  return [a * w + pad, b * w - pad];
+}
 export interface WordOpts {
   id: string;
+  /** false: the background only (9:16 letters the word in seat space: seatWordFn) */
+  words?: boolean;
   ink?: Ink;
   bg?: Ink;
   /** inset in cells */
@@ -100,11 +172,12 @@ export interface WordOpts {
 export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts) {
   return cards.picture(R, (p) => {
     p.fill(o.bg ?? INK.white);
+    if (o.words === false) return;
     // the upper tier is farther from the lens, so it covers only the middle of the picture's width: keep the word's
     // ends inside that (TOP_INSET each side)
     const pad = o.pad ?? 2;
-    const px = Math.max(pad, p.w * TOP_INSET);
-    p.text(text, { x: px, y: pad, w: p.w - px * 2, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
+    const [x0, x1] = spanCells(cards, R, p.w, [0, 1, 2], pad);
+    p.text(text, { x: x0, y: pad, w: x1 - x0, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
   });
 }
 
@@ -329,18 +402,17 @@ export function planesInk(seat: number, k: number): Ink {
 /** the one section's picture: a little world map (B's coastlines) with three of THE COUNT's sites ringed in many
  *  nations' colours, centred in the section with seats to spare round it (their cards down) */
 export function onePercentPic(sec: number) {
-  // the section's own grid: col 1..40 across (as the field sees it: col 1 at the fans' right, so mirrored), rows 1..25
+  // the section's own grid: 40 seats across, 25 rows (a seat's apparent aspect ≈ 1.6 from across the field). One bold
+  // picture: an observer ring in four nations' colours round a big 1%, the stop it stands for, with the section's
+  // corners left down (seats to spare)
   const p = new Picture(40, 25, 1.6);
   p.fill(DOWN);
-  const r = { x: 8, y: 5, w: 24, h: 12 };
-  paintWorld(p, r);
-  for (const site of [0, 3, 5]) {
-    const sI = SITES[site] ?? SITES[0];
-    const [x, y] = project(sI.lon, sI.lat, r);
-    p.rect(x - 0.5, y - 0.5, x + 1, y + 1, INK.chip);
-    const inks = ringInks(site);
-    p.ring(x, y, 2.2, 3.2, (a) => inks[Math.floor((a / (Math.PI * 2)) * inks.length) % inks.length]);
-  }
+  const cx = 20,
+    cy = 12.5;
+  p.disc(cx, cy, 13.2, INK.white);
+  const inks = SEAL_SET;
+  p.ring(cx, cy, 10.6, 13.6, (a) => inks[Math.floor(((a + Math.PI / 4) / (Math.PI * 2)) * 4) % 4]);
+  p.text('1%', { x: cx - 9, y: cy - 6.5, w: 18, h: 13 }, INK.red, { id: 'shut/v2/one-percent', maxLines: 1, tracking: 0.02, pad: 0.2 });
   void sec;
   return p;
 }
@@ -379,13 +451,15 @@ const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
 // ---------------------------------------------------------------- pre2: US, pointing at itself
 /** a word with a big arrow either side pointing down at the stand's own people */
-export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink }) {
+export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink; words?: boolean }) {
   return cards.picture(R, (p) => {
     p.fill(o.bg ?? INK.red);
     const H = p.h * p.aspect;
-    apText(p, text, p.w * 0.27, H * 0.04, p.w * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
+    const [sx0, sx1] = spanCells(cards, R, p.w, [0, 1, 2], 2);
+    const sw = sx1 - sx0;
+    if (o.words !== false) apText(p, text, sx0 + sw * 0.27, H * 0.04, sw * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
     ap(p, o.arrow ?? INK.white, (c) => {
-      for (const cx of [p.w * 0.13, p.w * 0.87]) {
+      for (const cx of [sx0 + sw * 0.11, sx0 + sw * 0.89]) {
         const w = p.w * 0.07;
         c.fillRect(cx - w * 0.35, H * 0.08, w * 0.7, H * 0.5);
         c.beginPath();
@@ -414,7 +488,8 @@ export function racksPic(cards: CardSection, R: Region, s: RackState, id: string
     // as many racks as fit the picture's width (10 across a whole stand, fewer in 9:16)
     const n = Math.max(4, Math.min(RACKS.n, Math.floor((p.w * 0.84 + RACKS.gap) / (RACKS.w + RACKS.gap))));
     const total = n * RACKS.w + (n - 1) * RACKS.gap;
-    const x0 = (p.w - total) / 2;
+    const [rs0, rs1] = spanCells(cards, R, p.w, [1, 2], 2);
+    const x0 = (rs0 + rs1) / 2 - total / 2;
     const y0 = H * 0.5 - RACKS.h * 0.55;
     // the floor line under the racks
     ap(p, INK.black, (c) => c.fillRect(x0 - 8, y0 + RACKS.h + 1, total + 16, 1.4));
@@ -475,7 +550,7 @@ function chipShape(p: Picture, x: number, y: number, w: number, h: number) {
     for (let k = 1; k < 5; k++) c.fillRect(x + (k * w) / 5 - 0.6, y + 1.5, 1.2, h * 0.62);
   });
 }
-export function garagePic(cards: CardSection, R: Region, s: GarageState, words: { fine: string; garage: string }, id: string) {
+export function garagePic(cards: CardSection, R: Region, s: GarageState, words: { fine: string; garage: string } | null, id: string) {
   return cards.picture(R, (p) => {
     // the north end is three bands of seats (gaps closed: ranks top to bottom), so the picture is three strips, each
     // one idea that reads from across the field: the balcony third the garage's painted sign over the rolled-up door,
@@ -485,13 +560,15 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     const W = p.w;
     const H = p.h * p.aspect;
     const t3 = H / 3;
-    const gx0 = W * 0.05,
-      gx1 = W * 0.95;
+    // each strip inside its own band's span (the bands cover different widths of the picture: bandSpans)
+    const [ax0, ax1] = spanCells(cards, R, W, [2], 1.5);
+    const [gx0, gx1] = spanCells(cards, R, W, [1], 1.5);
+    const [fx0, fx1] = spanCells(cards, R, W, [0], 2);
     // the sign: white letters painted on a black board, the garage's eaves (a black band) above and below it
     ap(p, INK.black, (c) => {
-      c.fillRect(gx0, t3 * 0.08, gx1 - gx0, t3 * 0.84);
+      c.fillRect(ax0, t3 * 0.08, ax1 - ax0, t3 * 0.84);
     });
-    apText(p, words.garage, W * TOP_INSET, t3 * 0.16, W * (1 - 2 * TOP_INSET), t3 * 0.68, INK.white, `${id}/garage`);
+    if (words) apText(p, words.garage, ax0 + 3, t3 * 0.16, ax1 - ax0 - 6, t3 * 0.68, INK.white, `${id}/garage`);
     // the inside: dark between two walls that run down to the floor; the rolled-up door's last slats at the top
     ap(p, INK.black, (c) => {
       c.fillRect(gx0, t3, gx1 - gx0, t3);
@@ -509,11 +586,13 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     });
     // nine slots: eight chips on the shelf, the ninth sliding in from the right
     const n = 9;
-    const gap = Math.max(4, W * 0.022);
-    const cw = Math.min(30, (gx1 - gx0 - 24 - gap * (n - 1)) / n);
+    const GW = gx1 - gx0;
+    const narrow = GW < 200;
+    const gap = narrow ? 2.5 : Math.max(4, GW * 0.022);
+    const cw = Math.min(30, (GW - (narrow ? 8 : 24) - gap * (n - 1)) / n);
     const ch = Math.min(t3 * 0.55, cw * 0.72);
     const total = n * cw + (n - 1) * gap;
-    const cx0 = W / 2 - total / 2;
+    const cx0 = (gx0 + gx1) / 2 - total / 2;
     for (let i = 0; i < 8; i++) chipShape(p, cx0 + i * (cw + gap), sy - ch - 1, cw, ch);
     if (s.nine > 0) {
       const xEnd = cx0 + 8 * (cw + gap);
@@ -521,8 +600,8 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
       if (x < gx1 - 6) chipShape(p, Math.min(x, gx1 - cw - 8), sy - ch - 1, cw, ch);
     }
     // the bracket under the first eight, and FINE under it
-    const bx0 = cx0,
-      bx1 = cx0 + 8 * cw + 7 * gap;
+    const bx0 = Math.max(cx0, fx0),
+      bx1 = Math.min(cx0 + 8 * cw + 7 * gap, fx1);
     ap(p, INK.black, (c) => {
       const y = 2 * t3 + t3 * 0.1;
       c.fillRect(bx0, y, bx1 - bx0, 1.6);
@@ -530,7 +609,9 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
       c.fillRect(bx1 - 1.6, y - 4, 1.6, 4);
       c.fillRect((bx0 + bx1) / 2 - 0.8, y, 1.6, 3.5);
     });
-    apText(p, words.fine, bx0 + 4, 2 * t3 + t3 * 0.28, bx1 - bx0 - 8, t3 * 0.64, INK.green, `${id}/fine`);
+    // FINE under the eight, kept off the stand's middle (the wide tunnel aisle under the board would eat a letter)
+    const fineX1 = Math.min(bx1 - 4, W / 2 - 5);
+    if (words && words.fine) apText(p, words.fine, bx0 + 4, 2 * t3 + t3 * 0.28, fineX1 - bx0 - 4, t3 * 0.64, INK.green, `${id}/fine`);
     if (s.ring > 0) {
       // the red ring snaps round the shelf and all nine: a red frame round the inside, drawn clockwise from the top
       const x0 = gx0 + 2,
@@ -553,11 +634,11 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
               ey = ay + (by - ay) * k;
             c.fillRect(Math.min(ax, ex) - lw / 2, Math.min(ay, ey) - lw / 2, Math.abs(ex - ax) + lw, Math.abs(ey - ay) + lw);
           };
-          edge(W / 2, y0, x1, y0);
+          edge((x0 + x1) / 2, y0, x1, y0);
           edge(x1, y0, x1, y1);
           edge(x1, y1, x0, y1);
           edge(x0, y1, x0, y0);
-          edge(x0, y0, W / 2, y0);
+          edge(x0, y0, (x0 + x1) / 2, y0);
         },
         0.3,
       );
@@ -566,12 +647,19 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
 }
 
 /** a small black line over one huge red word (the verdict in the silence) */
-export function verdictPic(cards: CardSection, R: Region, head: string, word: string, id: string) {
+export function verdictPic(cards: CardSection, R: Region, head: string | null, word: string | null, id: string) {
   return cards.picture(R, (p) => {
     p.fill(INK.white);
     const H = p.h * p.aspect;
-    apText(p, head, p.w * TOP_INSET, H * 0.04, p.w * (1 - 2 * TOP_INSET), H * 0.26, INK.black, `${id}/head`);
-    apText(p, word, p.w * TOP_INSET * 0.6, H * 0.33, p.w * (1 - 1.2 * TOP_INSET), H * 0.64, INK.red, `${id}/word`);
+    if (!head || !word) {
+      // 9:16: white over the top two thirds, the bottom third red (the words go on in seat space)
+      ap(p, INK.red, (c) => c.fillRect(0, (2 * H) / 3, p.w, H / 3));
+      return;
+    }
+    const [hx0, hx1] = spanCells(cards, R, p.w, [2], 2);
+    const [wx0, wx1] = spanCells(cards, R, p.w, [0, 1], 2);
+    apText(p, head, hx0, H * 0.04, hx1 - hx0, H * 0.26, INK.black, `${id}/head`);
+    apText(p, word, wx0, H * 0.33, wx1 - wx0, H * 0.64, INK.red, `${id}/word`);
   });
 }
 
@@ -582,7 +670,7 @@ export interface PageState {
   /** the stamp down */
   stamp: boolean;
 }
-export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string }, id: string) {
+export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string } | null, id: string) {
   return cards.picture(R, (p) => {
     // the stand's three bands as the page's three parts (gaps closed: ranks top to bottom): the journal's title in
     // the balcony third, the text typed in down the other two, a figure; the stamp across the middle third
@@ -593,7 +681,8 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
     const px0 = W * 0.1,
       px1 = W * 0.9;
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
-    apText(p, words.recipe, W * TOP_INSET, t3 * 0.12, W * (1 - 2 * TOP_INSET), t3 * 0.66, INK.black, `${id}/title`);
+    const [tx0, tx1] = spanCells(cards, R, W, [2], 5);
+    if (words) apText(p, words.recipe, tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`);
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
     const rows = 10;
@@ -623,14 +712,16 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
     if (s.stamp) {
       // the red rubber stamp, in one hit across the middle third: a thick border, the words in red, the print under it
       // blotted out by the stamp's ink pad (at card resolution a stamp has to read as one bold block)
-      const sx0 = W * 0.14,
-        sx1 = W * 0.86,
+      // (9:16, no words: the stamp spans the middle and bottom thirds, its two lines lettered in seat space)
+      const [m0, m1] = spanCells(cards, R, W, words ? [1] : [0, 1], 2);
+      const sx0 = m0 + (m1 - m0) * (words ? 0.04 : 0.01),
+        sx1 = m1 - (m1 - m0) * (words ? 0.04 : 0.01),
         sy0 = t3 + 2,
-        sy1 = 2 * t3 - 2;
+        sy1 = (words ? 2 * t3 : H) - 2;
       ap(p, INK.red, (c) => c.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0));
       const b = Math.max(2.4, (sy1 - sy0) * 0.12);
       ap(p, INK.white, (c) => c.fillRect(sx0 + b, sy0 + b, sx1 - sx0 - 2 * b, sy1 - sy0 - 2 * b));
-      apText(p, words.stamp, sx0 + b + 1.5, sy0 + b + 1, sx1 - sx0 - 2 * b - 3, sy1 - sy0 - 2 * b - 2, INK.red, `${id}/stamp`);
+      if (words) apText(p, words.stamp, sx0 + b + 1.5, sy0 + b + 1, sx1 - sx0 - 2 * b - 3, sy1 - sy0 - 2 * b - 2, INK.red, `${id}/stamp`);
     }
   });
 }
