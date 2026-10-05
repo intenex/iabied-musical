@@ -472,8 +472,13 @@ vec3 hallKey(vec3 p, vec3 n, out float frac, out float soft){
   float skyE = dot(uSkyCol, vec3(0.3, 0.55, 0.15)) * wlSkyFall(p) * 0.8 + dot(uEastCol, vec3(0.3, 0.55, 0.15)) * wlEastFall(p) * 0.6;
   float tot = sunE + skyE + 1e-5;
   if (sunE > skyE * 0.25) { frac = sunE / tot; soft = 0.012; return uSunDir; }
-  frac = 0.55; soft = 0.6;
-  return normalize(wlSkyDir(p) + wlEastDir(p) * dot(uEastCol, vec3(0.33)) / max(dot(uSkyCol, vec3(0.33)), 1e-3));
+  // no sun here: the windows are the key, a big soft light; where the east window's glow dominates (before
+  // sunrise) it rakes along the hanging from the east, so the shadows lean west and are less diffuse
+  float ke = dot(uEastCol, vec3(0.3, 0.55, 0.15)) * wlEastFall(p);
+  float ks = dot(uSkyCol, vec3(0.3, 0.55, 0.15)) * wlSkyFall(p);
+  float we = ke / max(ke + ks, 1e-4);
+  frac = 0.5 + 0.15 * we; soft = mix(0.6, 0.26, we);
+  return normalize(wlSkyDir(p) * ks + wlEastDir(p) * ke * 1.6);
 }
 // the hall's air: distance hazes toward the light that fills the room (aerial perspective down a long hall)
 vec3 hallFog(vec3 col, vec3 p){
