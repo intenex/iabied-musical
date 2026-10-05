@@ -82,10 +82,11 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
   - **Build:** worktree `out/wt19` at 46330e74, served on :5185.
   - **Running chain:** `out/render-life-chunks.sh` (log `out/render-life-r2.log`), then `out/pkg-life-r2-{land,port}.sh` into `out/films-site/where-theres-life/r2`.
   - **Remaining:** wrangler deploy, catalog URLs r1 → r2, Vercel deploy from a clean worktree, verify, send the new 540p cuts, mark RELEASED r2.
+- 2026-10-05 16:10: **RELEASED r2.** The finals show the new Panel 5 label in both aspects (checked at 158.5). Wrangler deploy df1ba033: every r2 playlist and segment returns 200 (450 files). Catalog e7447dd9 (r1 → r2). Vercel from a clean worktree at e7447dd9 (READY, aliased; the live bundle main-CMViYHzk.js has `where-theres-life/r2`). Verified playing live at 1080p from 158 s. The new 540p cuts were sent.
 
 ## Next step
 
-**Done: released r1 2026-10-05.** For r2:
+**Done: released r2 2026-10-05** (r1 the same day). The Panel 5 fact is reconciled. Open for any later r3:
 - reconcile Panel 5's "a sixteenth" with No. 18's "a quarter" against the book;
 - the builders' open items are in their notes in `docs/progress/19-notes/`;
 - write EDIT.md › Release from No. 18's (id `life-3d`, slug `where-theres-life`, 291.57 s / 8747 frames, worktree `out/wt19` with node_modules and public/.cache linked, `out/render-life-chunks.sh` on port 5185, `out/pkg-life-{land,port}.sh`, highlight at 247.0 for 44 s).

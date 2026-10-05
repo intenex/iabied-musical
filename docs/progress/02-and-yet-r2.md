@@ -6,7 +6,9 @@ The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* o
 
 **This supersedes the old redo plan** in `docs/storyboard-02.md`, which called for real animal models and was paused. The user now says the gods' pieces are fine as they are ("we don't necessarily need to replace with real models"). Only the specific items below change.
 
-## Resume here (latest: 2026-10-05 ≈14:00, relaunched; the weekly usage limit is nearly exhausted)
+## Resume here (latest: 2026-10-05 16:15, relaunched on a fresh account)
+- **2026-10-05 16:15:** a new session (fresh account: 5-hour window 1%, week 0%, the week resets 2026-10-12 03:00 PDT) relaunched ay3-masks, ay3-human, ay3-motion and ay3-wheel from their notes, with the same prompt as below plus a line about their uncommitted work. The last session was cut off at ≈15:19 with builder work uncommitted in the tree: masks (ay-masks.ts, table-masks.ts, godtable.ts), human (pieces-human.ts, v2-river.ts), wheel (v2-hand.ts, ay-wheel.ts, v2.ts `handState.keys`, which the director approved). Each builder was told to keep that work and commit it first. If this session is cut off too, an independent session should check `git status` for the same kind of leftover work and tell its owner, by file, to keep it. ay3-ai is signed off. Scratchpad for this session's renders: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-*`.
+
 All 19 films are released, so And Yet r2 is now the active job (the user, 2026-10-05: "get ready for fixing And Yet as per the original notes and go until 100% all usage used up and make sure another independent session can pick up where you left off to finish that").
 
 - **2026-10-05 ≈14:00:** the five builders were relaunched from their notes as background agents named ay3-masks, ay3-human, ay3-motion, ay3-wheel and ay3-ai.
