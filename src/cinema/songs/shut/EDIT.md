@@ -208,13 +208,13 @@ Files: `sections/bridge.ts`, `sections/quarter.ts`, `sections/d-time.ts` (every 
 ### BRIDGE (124.67–140.30): agree on nothing but this (the far stand = the WEST stand's straight, read from the east stand)
 | shot | frame time | what | constants (bridge.ts unless noted) |
 |---|---|---|---|
-| J jobs | bridgeOn → "jobs" end + `SEAM_LAG` | the money shot of the west stand; every bank dies on the downbeat but one warm bank (`KEEP`); LEFT half orange on "agree" (AI TAKES / OUR JOBS, a worker frowning at a robot), RIGHT half violet on "jobs" (AI MAKES / US RICHER, smiling) | `KEEP`, `DIE_LAG`, `EXPOSURE.wide`; d-pics `WEST_U`, `SEAM_AISLE`, `SIDE`, `workerAndRobot` |
+| J jobs | bridgeOn → "jobs" end + `SEAM_LAG` | the money shot of the west stand; every bank dies on the downbeat but one warm bank (`KEEP`); LEFT half orange on "agree" (AI \| TAKES / OUR \| JOBS, a worker frowning at a robot), RIGHT half violet on "jobs" (AI \| MAKES / US \| RICHER, smiling) | `KEEP`, `DIE_LAG`, `EXPOSURE.wide`, `FOV_P.whole` (9:16); d-pics `WEST_U`, `SEAM_AISLE`, `SIDE`, `workerAndRobot` |
 | S seam | → 2nd "You" (128.88) | from the apron, a long lens up the seam aisle (the halves meet at it): two neighbours either side holding opposite colours turn to each other, bump fists over the aisle and laugh | `SEAM_ROW`, `SEAM_CAM`, `BUMP` |
 | R robots | → 3rd "You" (132.84) | a high wide from the south-east: on "agree" the upper tier flips violet NO KILLER ROBOTS, on "robot" the lower tier orange ROBOTS, NOT PEOPLE, / ON THE FRONT LINE (only two quadrants change: the lines of disagreement cross) | d-pics `robotsPictures` |
 | A anything | → "anything" (134.16) | low across the field: the west stand's three disputes, one per band, seams that don't line up (CATS \| DOGS, TEA \| COFFEE, PINEAPPLE ON PIZZA: YES \| NO); every other section round the bowl one side of a short dispute, its other side beside it | d-pics `ANY_WEST`, `ANY_ROUND`, `ANY_LOOK` |
 | W whole | → "live" + `BOARD_LAG` | the pull-back over the bowl as every bank strikes again (`RELIGHT_STEP`); on "live" every stand flips together: WE'D RATHER / LIVE, white on red | `RELIGHT_STEP`, `EXPOSURE.aerial`; d-pics `liveInks` |
 | O one ask | → "marching" | the scoreboard: ONE ASK. NOTHING ELSE BUNDLED. tips in word by word (cap row) | `BOARD_LAG` |
-| M marching | → end | from the seam aisle behind the front rows (seats by the lens left empty), across the field at the east stand's WE'D RATHER LIVE: the people in front stand up with their cards on "marching" | `MARCH_ROW`, `MARCH_CAM`, `FRONT`, `CLEAR_BY_LENS`, `STAND_FRAC`, `STAND_DUR` |
+| M marching | → end | from the middle of the seam aisle behind the front rows (seats by the lens left empty), across the field at the east stand's WE'D RATHER LIVE: the people in front stand up with their cards on "marching" | `MARCH_ROW`, `MARCH_CAM` (y, focus, aimV, aisle), `FRONT`, `CLEAR_BY_LENS`, `STAND_FRAC`, `STAND_DUR` |
 
 Lyrics: `high` (the night above the rim) in the wides and the board, `low` in the seam and the marching shot.
 
@@ -223,8 +223,8 @@ Lyrics: `high` (the night above the rim) in the wides and the board, `low` in th
 |---|---|---|---|
 | D dark | quarterOn → "quarter" + `CUT.board25` | the west stand: on "If" every bank dies one after another (`KILL_STEP`; the lamps' glass glows orange and cools) and the cards come down (`DOWN_DUR`); moonlight from the east (`MOON`); from "believed" a quarter of the cards go back up: SHUT IT DOWN!, faint | `KILL_STEP`, `DOWN_DUR`, `MOON`, `DARK_SKY`, `EXPOSURE.dark` |
 | C count | → "quarter" + `CUT.alone` | the scoreboard under its work lamps: CARDS UP [25%] hung on "quarter" | board cues in setup |
-| L alone | → "everyone" (144.84) | behind one woman (a nurse, `ALONE`) in the dark west stand, her card up; she looks left and right; torches come on round her one by one from "knew" (`TORCH`); she turns round from "that" | `ALONE`, `ALONE_CAM`, `TORCH` |
-| P pov | → "else" + `CUT.wide` | her eyes, turned round: the rows behind her holding their cards up in their torchlight; on "else" the banks strike again over them (`STRIKE_STEP`) | `EXPOSURE.pov` |
+| L alone | → "everyone" (144.84) | behind one woman (a nurse, `ALONE`: just north of the chant's letters) in the dark west stand, her card up; she looks left and right; torches come on round her one by one from "knew" (`TORCH`); she turns round from "that" | `ALONE`, `ALONE_CAM`, `TORCH` |
+| P pov | → "else" + `CUT.wide` | her eyes, turned round: the rows behind her holding up a wall of red cards in their torchlight (they see each other); on "else" the banks strike again over them (`STRIKE_STEP`) | `EXPOSURE.pov` |
 | W wide | → "too" + `CUT.board100` | the west stand as the banks strike on one by one and everyone stands and lifts their card: solid by "too" | `STRIKE_STEP` |
 | O hundred | → "Moms" + `CUT.row` | the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S | board cues in setup |
 | R row | → "Would" (151.92) | behind one row of the east stand (`ROW`), tracking along it against the far stand's SHUT IT DOWN!: each one centred on their word: a mum with a baby on her back, a dad with a child on his shoulders, a police officer, a soldier | `ROW`, `ROW_CAST`, `ROW_BEATS`, `ROW_CAM` |
@@ -242,14 +242,19 @@ Lyrics: `high` in the wides, the board and the alone shot, `low` in the POV, the
 - `TRACK`, `trackPoint(s, lane)`, `trackLap(lane)` (A's track), `crowdField(n, rect, seed)`, `preloadSdPeople(roles)`, `SEAT_H`, `CARD`.
 - People are seen from behind, in profile or small; never a close face (No. 16's faces were its weak point).
 
+### Card pictures (d-pics.ts)
+- Every line of card text sits in ONE band (never across the promenade or the balcony) and is designed round the aisles, as real stunts are: `bandWords` gives each word its own run of whole sections (in proportion to its length; `sectionBoxes`, `MIN_SEATS`) and the whole line one letter size.
+- **Both aspects, every word whole in frame:** `westRegions(portrait)`. 16:9 paints the west straight (`WEST_U`); 9:16 paints the disputes, the chant and WE'D RATHER LIVE into the slice a portrait lens sees (`PORTRAIT_U`, region names `…-p`), while the jobs halves and the robot tiers keep the whole straight and the portrait lens widens to hold them (bridge `FOV_P`).
+
 ### Recipes
-- **A disagreement's words:** copy.ts › SHARED.disagree (jobs, robots, anything, agree, one). The bands they sit in are d-pics.ts (`halves`, `bandText`); a line never crosses the promenade or the balcony.
+- **A disagreement's words:** copy.ts › SHARED.disagree (jobs, robots, anything, agree, one). Lines split with `halves` (or at the comma for the robots' long line); the sections they sit in come from `bandWords`.
 - **Which side is which colour:** d-pics `SIDE` (a: orange, b: violet); the anything disputes' colours `ANY_LOOK`; WE'D RATHER LIVE white on red (`liveInks`).
 - **The seam's fist bump earlier/later:** bridge `BUMP` (seconds after the seam shot starts).
 - **The floods:** bridge `KEEP` (the bank that stays on), `RELIGHT_STEP`; quarter `KILL_STEP`, `STRIKE_STEP`, `MOON` (how bright the dark is).
 - **How many cards go up in the dark:** quarter `upRamp` (0.25 from "believed" to "quarter"; all from "else" to "too").
 - **The row's cast and who lands on which word:** quarter `ROW_CAST`, `ROW_BEATS` (index into the cast).
-- **The march:** d-march `MARCH` (speed, headway, the row it starts from, lanes, how many hold cards up); quarter `MARCH_U` (which stand's aisles), `MARCH_N`, `MARCH_T0` (when the first set off, off screen).
+- **The march:** d-march `MARCH` (speed, headway, the row it starts from, the apron, lanes, how many hold cards up); it walks down A's `GATES` (the steps on the front wall's face); quarter `MARCH_U` (which stand's aisles), `MARCH_N`, `MARCH_T0` (when the first set off, off screen); the walk: `WALK`, `WALKERS`, `WALK_CLEAR`, `WALK_CARD`, `STRANGER`.
+- **Contact QA:** d-time `HOLD_ALLOW` (what may touch a held card); sd-people `HOLD_PALM`, `HOLD_SHAPE`; `npx tsx render/qa-contact.ts --video shut-3d --from 127.3 --to 128.8` (the seam), `--from 143.4 --to 144.8` (her), `--from 148.4 --to 151.9` (the row), `--from 138.8 --to 140.3` (the marching rows).
 
 ### Re-render (both aspects)
 ```bash
