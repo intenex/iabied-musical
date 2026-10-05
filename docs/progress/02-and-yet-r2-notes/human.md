@@ -25,14 +25,17 @@
 - Per-region glow rim (`Look.glow`): low on trousers/shoes/belt/hair, so the gold rim doesn't read as a wireframe on dark cloth (v2-power 111.8).
 - Flatter chest, slightly wider waist, smaller deltoids, thicker neck. v2-river `HUMAN_THINK` 0.3.
 
+## Round 11–12 (2026-10-05, this session)
+- **Bug fixed:** `sdTri2` never reported "inside" (its sign test was inverted), so the collar leaves had never existed (the round-10 "bib" was a smin artefact). Fixed; the leaves now show.
+- **Open-neck shirt:** the top button undone. `OPEN_NECK` = a V cut down the shirt front in the body (`openNeckCut`), filled with skin carved with the head (`openNeckSkin`: the shirt's surface pushed in by `inset`, kept to the V grown by `margin`). The band opens wider at the front (`COLLAR.open` 0.5) and the two leaves (`LEAF`) spread from its ends to points on the chest. Placket and buttons start at the V's bottom.
+- **Face, painted like a porcelain figure:** lips (`LIPS`: a bowed upper lip, fuller lower lip, rose), a little warmth in the cheeks (`BLUSH`), an upper lash line on each eye (`LASH`). Ears: a smaller bowl and a low forward opening instead of a cup.
+- Reviewed both aspects: 77.3/77.4 swap, 81.6, 85.5, 88.3, 96.5, 111.8, 123.6, 143.0, 188 (r12c, r12cp). All read as a modern person; 126.5 and 170 don't show the human.
+
 ## In progress / next (in order)
-1. (round 11) The collar's leaves read as a pale bib / jabot at v2's size (96.5): make it an open-neck shirt (a V of skin at the throat, the leaves as its two sides).
-2. Face at 88.3: reads as a person now; still a little doll-like (thin line mouth, flat orange). Lips and a little warmth/cool variation.
-3. Portrait pass (`--w 1080 --h 1920`) at 77.4, 81.6, 85.5, 88.3, 96.5, 111.8.
-4. Other evolve:1 shots: ch2 123.6, bridge 126.5 and statues 143.0, ch3 170, outro 188.
-5. v2-river shadow: confirm it shows.
-6. EDIT.md is shared: send the director the rows/recipe (v2 line "the human = ape piece at evolve: 1" → the modern human; recipe "change the human's look → pieces-human.ts HUMAN_LOOK / sculpt / COLLAR / BROW / EYE").
-7. Before/after frames: before = old session `.../c5056e79-…/scratchpad/ay3-human/` has no 'before' dir; use the user's screenshots 05/06 as the before.
+1. Round 13: look at the face at 88.3 once more (eyes a little beady; consider a lighter iris ring), and the shirt at v2 96.5 at full size.
+2. v2-river shadow: confirm it shows.
+3. EDIT.md is shared: send the director the rows/recipe (v2 line "the human = ape piece at evolve: 1" → the modern human; recipe "change the human's look → pieces-human.ts HUMAN_LOOK / sculpt / COLLAR / LEAF / OPEN_NECK / BROW / EYE / LIPS").
+4. Final report to the director (SendMessage "main") with before (user screenshots 05/06) / after frames.
 
 ## Review commands
 ```
@@ -41,7 +44,7 @@ npx vite build --outDir $S/dist && npx vite preview --outDir $S/dist --port 5262
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.3,77.36,77.42,81.6,85.5,88.3,96.5,111.8 --out <dir>
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.4,81.6,88.3,96.5,111.8 --w 1080 --h 1920 --out <dir>
 ```
-Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state.
+Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state; r12c/r12cp = round 12.
 Key times: ch1 run 73.2–77.68 (swap ~77.24–77.47), recoil wide 81.35–81.92, tail push 82.74–89.26, v2 human 95.28–97.84, power 110.65–113.2, ch2 NOW 123.3, bridge S1 124–128.6, statues 141.9–144, ch3 154–173, outro 184–194.
 
 ## Known issues
