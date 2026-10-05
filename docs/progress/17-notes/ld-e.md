@@ -21,7 +21,8 @@ Resume: read this, my EDIT.md block (`## E · HOOK3 + OUTRO (builder E)`), and
   rain eases off for the card (04f4bfbb). Shadow-casting spot lamps in the rooms (a7662187). A thump on "Climb" (cb59fc6d).
 - Hook 3: D's WorldRing (moved by D to z −3 so it clears the wrapped panels), round 3 framings and lyric spots
   (dfb35766); both enamel plates stacked over rung 7 (bf8bbea6); D's flag spinner on rung 1 (dd8de901); 9:16 trillion
-  and payoff pan (a6586835).
+  and payoff pan (a6586835); 9:16 swell framing and full-size read-along (5fcd3dc3); the crane's lyric high-right (cdee58e6).
+- Reported to the director for review (final frames: scratchpad ld-e/final-16x9, final-9x16-outro, hp4 + hp5).
 - QA: qa-fit 153.1–207.2 OK in both aspects (0 overflows); qa-contact 153.2–166.0 OK (crew fists and soles, min
   clearance 35 mm).
 
