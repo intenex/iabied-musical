@@ -65,84 +65,83 @@ function shotId(ft: number) {
   return 'payoff';
 }
 
-/** the PAYOUT plate's centre x and width (ladder-local) */
-function payoutX(i: number) {
-  const pf = W.ladder.plateFrame(i, 'payout');
-  const local = W.ladder.group.worldToLocal(pf.center.clone());
-  return { x: local.x, w: pf.w, y: local.y };
-}
+/**
+ * WORLD LADDER GEOMETRY (B's, ladder-local m): rails x −3.75 … 3.75; PAYOUT i from x −4.45 outward (rungs 1–4 to
+ * −8.6…−9.3; rungs 5–7 to the corner at −7.44, the leading digits on a side panel facing −x back to z ≈ −2.6); TOP
+ * RUNG? x 4.45 … 6.35; rung i at y = i (+0.04 for the plates). The set roof's edge is z ≈ 25.8, its eye height y ≈ −5.
+ */
+const G = { corner: -7.5, setRoofZ: 25.4, eyeY: -5.0, topX: 5.4 };
 
 /** the camera for a shot at time t, in ladder-local metres (z toward the set roof) */
 function camera(id: string, t: number, P: boolean): Cam {
   switch (id) {
     case 'open': {
-      // from the set roof's edge (about 25 m away and 6 m below the foot platform), a slow crane up
+      // from the set roof's edge, low and level: the whole lit world ladder, a slow crane up
       const e = easeInOutCubic(seg(t, T.hookStart, T.climb2));
       return P
-        ? { p: [-1.2, -4.6 + 1.6 * e, 24.5 - 1.5 * e], tg: [-1.2, 4.2 + 0.8 * e, 0], fov: 50, ap: AP.wide }
-        : { p: [-1.6, -4.6 + 1.6 * e, 24.5 - 1.5 * e], tg: [-1.6, 3.6 + 0.8 * e, 0], fov: 32, ap: AP.wide };
+        ? { p: [-1.2, G.eyeY + 1.2 * e, G.setRoofZ - 1.2 * e], tg: [-1.2, 5.4 + 1.0 * e, 0], fov: 46, ap: AP.wide }
+        : { p: [-1.4, G.eyeY + 1.2 * e, G.setRoofZ - 1.2 * e], tg: [-1.4, 3.4 + 1.0 * e, 0], fov: 32, ap: AP.wide };
     }
     case 'column': {
+      // low at the PAYOUT column's outer end, looking up it: $10B, $50B, then $250B strikes on "two-fifty"
       const e = smooth(seg(t, T.climb2, T.climb3));
-      const q = payoutX(2);
-      const xEnd = q.x - q.w / 2;
       return P
-        ? { p: [xEnd - 1.6 + 0.6 * e, 1.0 + 0.3 * e, 6.2 - 0.6 * e], tg: [q.x + 0.4, 3.0, 0], fov: 50, ap: AP.mid }
-        : { p: [xEnd - 2.6 + 0.8 * e, 1.1 + 0.3 * e, 5.4 - 0.5 * e], tg: [q.x + 0.6, 2.8, 0], fov: 38, ap: AP.mid };
+        ? { p: [-10.6 + 0.5 * e, 0.6 + 0.4 * e, 5.6 - 0.4 * e], tg: [-6.2, 2.9, 0], fov: 50, ap: AP.mid }
+        : { p: [-12.4 + 0.6 * e, 0.7 + 0.4 * e, 4.6 - 0.4 * e], tg: [-6.0, 2.7, 0], fov: 40, ap: AP.mid };
     }
     case 'trillion': {
+      // front-on PAYOUT 4, $1,250,000,000,000 on "trillion"; on "and a quarter" pull back until the crew comes in
       const e = easeInOutCubic(seg(t, T.trillion + 0.6, T.climb4 - 0.05));
-      const q = payoutX(4);
+      const cx = -6.9;
       return P
-        ? { p: [q.x + 0.5, 4.0, 7.0 + 2.6 * e], tg: [q.x + 0.5 + 0.6 * e, 4.05 + 0.4 * e, 0], fov: 50, ap: AP.mid }
-        : { p: [q.x + 1.4, 3.95, 5.2 + 3.0 * e], tg: [q.x + 1.2 + 0.8 * e, 4.05, 0], fov: 38, ap: AP.mid };
+        ? { p: [cx + 0.2 + 2.2 * e, 4.0, 6.2 + 3.0 * e], tg: [cx + 0.2 + 2.6 * e, 4.05 + 0.5 * e, 0], fov: 50, ap: AP.mid }
+        : { p: [cx + 0.4 + 2.6 * e, 4.0, 4.6 + 3.4 * e], tg: [cx + 0.4 + 3.0 * e, 4.05 + 0.3 * e, 0], fov: 38, ap: AP.mid };
     }
     case 'past':
     case 'dark': {
-      // crane up rung by rung (5 on "Climb", 6 on "nobody", 7 on "ladder"), then hold on rung 7: the number and the
-      // enamel plate, the crew at the right edge; a slow push through "In the dark"
-      const up = smooth(seg(t, T.climb4 - 0.1, T.climb4 + 0.6)) + smooth(seg(t, T.nobody1 - 0.1, T.nobody1 + 0.6)) + smooth(seg(t, T.ladder - 0.15, T.ladder + 0.7));
-      const y = 4.9 + up;
-      const q = payoutX(7);
-      const ex = q.x - q.w / 2 - 0.35 - 1.15; // the enamel plate's centre
+      // past the book's four rungs: crane up with rungs 5, 6, 7 while arcing round the plates' corner (the wrapped
+      // digits come into view), settling three-quarter-on to rung 7: the whole number across the corner, the enamel
+      // plate over it; held (a slow push) through "In the dark"
+      const up = smooth(seg(t, T.climb4 - 0.1, T.climb4 + 0.7)) + smooth(seg(t, T.nobody1 - 0.1, T.nobody1 + 0.7)) + smooth(seg(t, T.ladder - 0.15, T.ladder + 0.8));
+      const y = 4.75 + up;
+      const arc = easeInOutCubic(seg(t, T.climb4, T.ladder + 0.8));
       const push = smooth(seg(t, T.ends, T.every));
-      const cx = (ex + 1.4) / 2;
+      const ang = THREE.MathUtils.lerp(0.25, 0.8, arc); // radians round the corner from dead front
+      const R = (P ? 9.6 : 8.2) - 0.6 * push;
+      const cx = G.corner + 0.6, cz = -0.6;
       return P
-        ? { p: [q.x - 0.3, y - 0.15, 9.6 - 0.9 * push], tg: [q.x - 0.3, y + 0.05, 0], fov: 52, ap: AP.mid }
-        : { p: [cx, y - 0.2, 9.4 - 1.1 * push], tg: [cx, y + 0.05, 0], fov: 38, ap: AP.mid };
+        ? { p: [cx - Math.sin(ang) * R, y + 0.25, cz + Math.cos(ang) * R], tg: [cx + 0.3, y + 0.55, cz], fov: 50, ap: AP.mid }
+        : { p: [cx - Math.sin(ang) * R, y + 0.2, cz + Math.cos(ang) * R], tg: [cx + 1.1, y + 0.45, cz], fov: 40, ap: AP.mid };
     }
     case 'x5': {
-      // the chaser's head climbs a plate per word; the camera climbs with it up the whole price list
+      // the chaser's head climbs a plate per word; the camera climbs the whole price list with it, front-left
       let head = 0;
       for (const w of T.chase) head += smooth(seg(t, w - 0.08, w + 0.32));
-      const y = 1.3 + head * 0.98;
+      const y = 1.4 + head * 0.98;
       return P
-        ? { p: [-4.2, y - 0.4, 7.2], tg: [-3.2, y + 0.5, 0], fov: 54, ap: AP.mid }
-        : { p: [-4.0, y - 0.5, 6.4], tg: [-2.6, y + 0.3, 0], fov: 42, ap: AP.mid };
+        ? { p: [-11.6, y - 0.3, 8.6], tg: [-5.2, y + 0.6, 0], fov: 52, ap: AP.mid }
+        : { p: [-12.4, y - 0.4, 8.8], tg: [-3.6, y + 0.4, 0], fov: 40, ap: AP.mid };
     }
     case 'top': {
+      // under the crew on rung 7, tilting up the dark rungs into the black
       const e = easeInOutCubic(seg(t, T.and, T.boom));
       return P
-        ? { p: [0.6, 6.6, 4.8], tg: [0.1, 8.4 + 7 * e, -0.5 * e], fov: 56, ap: AP.wide }
-        : { p: [0.8, 6.7, 4.4], tg: [0.1, 8.0 + 6.5 * e, -0.5 * e], fov: 46, ap: AP.wide };
+        ? { p: [0.4, 6.4, 5.4], tg: [0.1, 8.4 + 7 * e, -0.5 * e], fov: 56, ap: AP.wide }
+        : { p: [0.6, 6.5, 5.2], tg: [0.1, 8.2 + 6.5 * e, -0.5 * e], fov: 48, ap: AP.wide };
     }
     case 'black': {
-      // the TOP RUNG? column from its outer side, looking up it: the `??`s the only light
-      const tf = W.ladder.plateFrame(7, 'top');
-      const lc = W.ladder.group.worldToLocal(tf.center.clone());
+      // the TOP RUNG? column from its outer side, looking up it: seven `??` sputtering red in the black
       const e = smooth(seg(t, T.boom, T.nobody2));
       return P
-        ? { p: [lc.x + 1.8, 5.2, 4.6 - 0.5 * e], tg: [lc.x - 0.2, 6.6, 0], fov: 48, ap: AP.mid }
-        : { p: [lc.x + 2.6, 5.1, 4.0 - 0.5 * e], tg: [lc.x - 0.3, 6.4, 0], fov: 40, ap: AP.mid };
+        ? { p: [G.topX + 3.6, 2.4, 5.4 - 0.5 * e], tg: [G.topX - 0.4, 5.4, 0], fov: 50, ap: AP.mid }
+        : { p: [G.topX + 4.6, 2.2, 4.8 - 0.5 * e], tg: [G.topX - 0.6, 5.0, 0], fov: 42, ap: AP.mid };
     }
     case 'payoff': {
-      // the whole world ladder from the set roof's side: every PAYOUT to the dollar, every TOP RUNG? `??`
+      // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
       const e = smooth(seg(t, T.nobody2, T.one2End + 0.4));
-      const q = payoutX(7);
-      const cx = P ? q.x * 0.55 : (q.x - q.w / 2 + 4.5) / 2;
       return P
-        ? { p: [cx, 3.6 + 0.4 * e, 15.5 - 0.8 * e], tg: [cx, 4.4 + 0.4 * e, 0], fov: 50, ap: AP.wide }
-        : { p: [cx, 3.4 + 0.4 * e, 12.5 - 0.8 * e], tg: [cx, 4.2 + 0.4 * e, 0], fov: 38, ap: AP.wide };
+        ? { p: [-13.0 + 0.6 * e, 4.4 + 0.3 * e, 13.0 - 0.6 * e], tg: [-4.6, 5.2 + 0.3 * e, 0], fov: 52, ap: AP.wide }
+        : { p: [-15.2 + 0.8 * e, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
     }
   }
   return { p: [0, 2, 10], tg: [0, 3, 0], fov: 40, ap: AP.wide };
@@ -164,6 +163,16 @@ const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = eTimes(ctx);
     W = await World.create(ctx);
+    if (location.search.includes('edebug')) {
+      const L = W.ladder;
+      const loc = (v: THREE.Vector3) => L.group.worldToLocal(v.clone()).toArray().map((x) => +x.toFixed(2));
+      for (const i of [1, 4, 5, 6, 7]) {
+        const sp = (L as any).payoutSpan(i);
+        console.warn('E-DEBUG span', i, JSON.stringify({ inner: loc(sp.inner), corner: loc(sp.corner), outer: loc(sp.outer), center: loc(sp.center), wrapped: sp.wrapped, h: sp.h }));
+      }
+      const tf = L.plateFrame(7, 'top');
+      console.warn('E-DEBUG top7', JSON.stringify(loc(tf.center)), tf.w, 'rails', JSON.stringify((L as any).rails), 'origin', JSON.stringify(L.local(0, 0, 0).toArray()));
+    }
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;
@@ -193,10 +202,11 @@ const section: CinemaSection = {
   },
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotId(t) : 'open';
-    // high in the black above the ladder; low under the plates in the rung-7 hold (the plates fill the top); centred
-    // in the black
+    const P = ctx.cin.portrait;
+    // never over a plate's numbers: high in the black above the ladder where there is black; in the rung-7 hold and
+    // the payoff, low over the ladder's rungs at the right (16:9) or at the very bottom (9:16); centred in the black
     if (id === 'black') return { ...CLIMB, place: 'mid' };
-    if (id === 'past' || id === 'dark') return { ...CLIMB, place: 'low' };
+    if (id === 'past' || id === 'dark' || id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.7 };
     return { ...CLIMB, place: 'high' };
   },
 };

@@ -6,6 +6,11 @@ import { Night, CENTRE, STREET as STREET_Y } from '../../../heroes/ld-night.ts';
 import { Street, STREET } from './e-street.ts';
 import { ROOM_CELLS } from './e-rooms.ts';
 import { Ladder, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { ldSurface, Transformer, NIGHT } from '../../../heroes/ld-neon.ts';
+import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { LD } from '../palette.ts';
+import { E_OUTRO } from '../copy.ts';
 import { Figure, climbAt, stepDownAt, type LadderLike } from '../../../heroes/ld-figures.ts';
 import { EnamelPlate, NeonFlag, FLAGS, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import type { ETimes } from './e-time.ts';
@@ -35,16 +40,36 @@ export const CREW: { x: number; role: 'climber' | 'leader'; co?: number; flag?: 
   { x: 1.5, role: 'leader', flag: 7 },
   { x: 3.0, role: 'climber', co: 6 },
 ];
+/** the world ladder's overall neon gain in hook 3 (the plates bloom into each other above ~0.9) */
+export const PLATE_GAIN = 0.85;
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
 export const FLAG_RUNGS = [1, 2, 3, 4, 5, 6, 7];
-/** enamel plate sizes (m) and where they hang (ladder-local, beside the PAYOUT plate's outer end) */
+/**
+ * The enamel plates (ladder-local; B's world ladder wraps PAYOUT 5–7 round the plates' outer corner at x ≈ −7.5, the
+ * leading digits on a side panel facing −x): "our arithmetic" on that side face under rung 5's panel; what rung 7
+ * pays, on a bracket over rung 7's corner, turned half-way between the front and the side so it reads from the same
+ * three-quarter view as the whole wrapped number.
+ */
 export const ENAMEL = {
-  extra: { w: 2.3, h: 0.95, rung: 5 },
-  earns: { w: 2.3, h: 0.95, rung: 7 },
-  /** gap between a PAYOUT plate's outer end and its enamel plate (m) */
-  gap: 0.35,
+  extra: { w: 2.0, h: 0.86, pos: [-7.64, 4.1, -1.15] as [number, number, number], yaw: -Math.PI / 2 },
+  earns: { w: 2.2, h: 0.92, pos: [-7.75, 8.1, 0.32] as [number, number, number], yaw: -Math.PI / 4 },
+};
+
+/**
+ * THE POWER (the outro's tilt down passes it): a rack of transformers on the tower's roof beside its foot, their
+ * conduits running along the roof, over the parapet and down the facade into a louvred vent on the top floor, where a
+ * cold rung-blue light hums: the AI chips that power the ladder (No. 18 rings them). Ladder-local metres.
+ */
+export const POWER = {
+  rack: { x: 6.4, z: 1.6, n: 6, pitch: 0.62 },
+  /** the facade's face (ladder-local z) and the vent's window (street coords: floor 10, bay 5) */
+  facadeZ: 12.82,
+  vent: { x: 8.0, w: 1.95, h: 2.05 },
+  conduit: 0.05,
+  /** the caged lamp over the rack (NIGHT light power) */
+  lamp: 0.9,
 };
 
 export class World {
@@ -61,13 +86,18 @@ export class World {
   /** the street frame in the world (e-street.ts coords → world) */
   readonly streetAt = new THREE.Vector3(CENTRE.x, STREET_Y, CENTRE.south);
 
-  static async create(ctx: SectionCtx, o: { street?: boolean } = {}) {
+  readonly transformers: Transformer[] = [];
+  private rackLamp?: THREE.MeshBasicMaterial;
+  private rackLevel = 1;
+  private ventGlow?: THREE.MeshBasicMaterial;
+
+  static async create(ctx: SectionCtx, o: { street?: boolean; power?: boolean } = {}) {
     const w = new World();
     await w.build(ctx, o);
     return w;
   }
 
-  private async build(ctx: SectionCtx, o: { street?: boolean }) {
+  private async build(ctx: SectionCtx, o: { street?: boolean; power?: boolean }) {
     const cin = ctx.cin;
     // the centre layout, with the canyon between the set roof and the tower's block left to E's street
     this.night = await Night.create(cin, { layout: 'centre', carve: [{ x0: -240, x1: 240, z0: CENTRE.south - 15, z1: CENTRE.parapetZ + 1 }], centreBuilding: false });
@@ -78,7 +108,8 @@ export class World {
       ctx.group.add(this.street.group);
     }
     void STREET;
-    const opts = { env: cin.envMap, seed: 17, world: true, width: WORLD_W } as ConstructorParameters<typeof Ladder>[0] & { width?: number };
+    // only the seven rungs the film prices: above rung 7 there is nothing but dark glass and cloud
+    const opts = { env: cin.envMap, seed: 17, world: true, width: WORLD_W, plates: 7 } as ConstructorParameters<typeof Ladder>[0] & { width?: number };
     this.ladder = new Ladder(opts);
     this.night.tower(0).ladderFrame.add(this.ladder.group);
     this.world = (this.ladder as unknown as { width?: number }).width! > 3;
@@ -126,19 +157,129 @@ export class World {
     await signShopReady();
     this.extra = await EnamelPlate.create({ id: 'ladder/hook3/extrapolation', style: 'caption', lines: [SHARED.plates.extrapolation], width: ENAMEL.extra.w, height: ENAMEL.extra.h, seed: 31, wear: 0.4, maxLines: 3, env: cin.envMap });
     this.earns = await EnamelPlate.create({ id: 'ladder/hook3/world-earns', style: 'caption', lines: [SHARED.plates.worldEarns], redLines: [0], width: ENAMEL.earns.w, height: ENAMEL.earns.h, seed: 32, wear: 0.4, maxLines: 2, env: cin.envMap });
-    ctx.group.add(this.extra.group, this.earns.group);
     this.placePlates();
+    if (o.power) await this.buildPower();
     void E_HOOK3;
   }
 
-  /** the enamel plates hang just outside the outer end of their rung's PAYOUT plate */
+  private async buildPower() {
+    const L = this.ladder;
+    const roofY = -3.6; // the tower's roof, ladder-local (the foot platform is 3.6 m above it)
+    const steel = ldSurface({ color: '#17191c', rough: 0.4, wet: 0.65, metal: 0.4 });
+    const pipeM = ldSurface({ color: '#2a2b2e', rough: 0.35, wet: 0.7, metal: 0.5 });
+    const R = POWER.rack;
+    // the rack: two shelves on four legs
+    const rack = new THREE.Group();
+    rack.position.set(R.x, roofY, R.z);
+    L.group.add(rack);
+    const W = (R.n / 2) * R.pitch + 0.3;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.3, 0.05), steel);
+      leg.position.set((sx * W) / 2, 0.65, sz * 0.22);
+      rack.add(leg);
+    }
+    for (const y of [0.35, 0.95]) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(W, 0.04, 0.5), steel);
+      shelf.position.set(0, y, 0);
+      rack.add(shelf);
+    }
+    for (let i = 0; i < R.n; i++) {
+      const tr = await Transformer.create({ label: SHARED.danger.voltage, id: `ladder/outro/transformer-${i}` });
+      const row = i % 2;
+      tr.group.position.set(-W / 2 + 0.35 + Math.floor(i / 2) * R.pitch * 1.0 + row * 0.04, 0.37 + row * 0.6 + tr.h / 2, -0.2);
+      rack.add(tr.group);
+      this.transformers.push(tr);
+    }
+    // a caged lamp over the rack (its light is a NIGHT light, so the wet steel and the conduits catch it)
+    const bulbM = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.workLamp).multiplyScalar(4) });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), bulbM);
+    bulb.position.set(0, 1.75, 0.15);
+    rack.add(bulb);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), steel);
+    pole.position.set(0, 1.5, -0.1);
+    rack.add(pole);
+    this.rackLamp = bulbM;
+    const self = this;
+    NIGHT.add({
+      root: rack,
+      collect(out) {
+        if (self.rackLevel <= 0.001) return;
+        const p = bulb.getWorldPosition(new THREE.Vector3());
+        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.workLamp).multiplyScalar(POWER.lamp * self.rackLevel) });
+      },
+    });
+    // the conduits: down from the rack, along the roof to the parapet, over it and down the facade into the vent
+    const pipe = (a: THREE.Vector3, b: THREE.Vector3, r = POWER.conduit) => {
+      const d = b.clone().sub(a);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), pipeM);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      L.group.add(m);
+    };
+    const vx = POWER.vent.x, fz = POWER.facadeZ;
+    const ventTop = roofY - 1.2 - 0.25; // the top floor's window head is ~1.45 m under the roof line
+    for (const k of [-0.12, 0, 0.12]) {
+      const x0 = R.x + k * 2, x1 = vx + k;
+      pipe(new THREE.Vector3(x0, roofY + 0.06, R.z + 0.3), new THREE.Vector3(x0, roofY + 0.06, fz - 0.4));
+      pipe(new THREE.Vector3(x0, roofY + 0.06, fz - 0.4), new THREE.Vector3(x1, roofY + 0.25, fz + 0.08));
+      pipe(new THREE.Vector3(x1, roofY + 0.25, fz + 0.08), new THREE.Vector3(x1, ventTop, fz + 0.08));
+    }
+    // the vent over the top-floor window: steel louvres, a cold hum of light between them, a stencil
+    const vent = new THREE.Group();
+    vent.position.set(vx, ventTop - POWER.vent.h / 2, fz + 0.04);
+    L.group.add(vent);
+    this.ventGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.rung).multiplyScalar(0.5) });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(POWER.vent.w - 0.1, POWER.vent.h - 0.1), this.ventGlow);
+    back.position.z = -0.04;
+    vent.add(back);
+    for (let i = 0; i < 14; i++) {
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(POWER.vent.w - 0.1, 0.05, 0.08), steel);
+      sl.position.set(0, -POWER.vent.h / 2 + 0.12 + i * 0.135, 0);
+      sl.rotation.x = -0.6;
+      vent.add(sl);
+    }
+    // a stencilled plate on the vent's frame: what's behind it
+    await loadCanvasFonts();
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 128;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#5c5e58';
+    c.fillRect(0, 0, 512, 128);
+    c.fillStyle = '#E9DCB8';
+    const r = fitText(c, E_OUTRO.chips, { x: 20, y: 14, w: 472, h: 100 }, { id: 'ladder/outro/vent-stencil', family: CF.display, weight: 900, maxSize: 96, upper: true, tracking: 0.1, maxLines: 1 });
+    drawFitted(c, r);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), ldSurface({ color: '#ffffff', rough: 0.5, wet: 0.4, map: tex }));
+    plate.position.set(0, POWER.vent.h / 2 + 0.22, 0.03);
+    vent.add(plate);
+  }
+
+  /** the power's pilot lamps and the chips' hum (0..1) */
+  power(level: number, hum: number, lamp = 1) {
+    for (const tr of this.transformers) tr.update({ pilot: level });
+    this.rackLevel = lamp;
+    this.rackLamp?.color.set(LD.workLamp).multiplyScalar(4 * lamp);
+    if (this.ventGlow) this.ventGlow.color.set(LD.rung).multiplyScalar(0.05 + 0.6 * hum);
+  }
+
+  /** the enamel plates are bolted to the plates' steel (children of the ladder, so they follow it) */
   private placePlates() {
     const L = this.ladder;
     for (const [p, e] of [[this.extra, ENAMEL.extra], [this.earns, ENAMEL.earns]] as const) {
-      const pf = L.plateFrame(e.rung, 'payout');
-      const lx = -(pf.w / 2) - ENAMEL.gap - e.w / 2;
-      const c = pf.center.clone().add(new THREE.Vector3(lx, 0, 0.02));
-      p.group.position.copy(c);
+      p.group.position.set(...e.pos);
+      p.group.rotation.set(0, e.yaw, 0);
+      L.group.add(p.group);
+    }
+    // the bracket under the world-earnings plate: two steel straps down to rung 7's plate
+    const steel = ldSurface({ color: '#15171a', rough: 0.4, wet: 0.6, metal: 0.4 });
+    for (const dx of [-0.7, 0.7]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.03), steel);
+      const q = new THREE.Vector3(dx, -ENAMEL.earns.h / 2 - 0.18, -0.04).applyAxisAngle(new THREE.Vector3(0, 1, 0), ENAMEL.earns.yaw);
+      m.position.set(ENAMEL.earns.pos[0] + q.x, ENAMEL.earns.pos[1] + q.y, ENAMEL.earns.pos[2] + q.z);
+      m.rotation.y = ENAMEL.earns.yaw;
+      L.group.add(m);
     }
   }
 
@@ -153,6 +294,7 @@ export class World {
     const B = boom(ft, T.boom, T.nobody2, 17);
     return {
       frameT: ft,
+      gain: PLATE_GAIN,
       rungs: rungT,
       payout,
       top: rungT.map((r) => (r < -1e8 ? r : r + 0.22)),
@@ -160,7 +302,7 @@ export class World {
       dollars: payout.map((p) => (p < -1e8 ? p : p + 0.35)),
       x5: T.chase,
       boom: B,
-      keep: ft >= T.boomEnd + 0.6 ? 7 : -1,
+      keep: (ft >= T.boomEnd + 0.4 ? 'all' : -1) as LadderState['keep'],
     };
   }
 

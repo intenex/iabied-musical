@@ -296,4 +296,7 @@ export const E_HOOK3 = {};
 export const E_OUTRO = {
   /** the end card plate's header band (a building's notice plate: the film's last, honest word to everyone) */
   notice: 'NOTICE',
+  /** the stencil on the vent the transformers' conduits run into, on the top floor under the tower (the tilt down
+   *  passes it: the chips that power the ladder; src: storyboard › OUTRO, brief › forward to No. 18) */
+  chips: 'AI CHIPS',
 };

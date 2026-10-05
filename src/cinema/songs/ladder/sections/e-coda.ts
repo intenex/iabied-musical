@@ -163,7 +163,7 @@ export const DESCENT = {
   hold: { land: [5.9, 5.25], port: [10.4, 9.6] },
   fov: { land: 38, port: 54 },
   /** the reveal: where the camera hangs over the street as the choir returns (above the roof line, pitched down) */
-  reveal: { lift: -1.0, dist: 13.6, look: -16 },
+  reveal: { lift: -1.2, dist: 11.8, look: -16 },
   /** the end card: camera (x, y, dist) and fov */
   end: { land: { x: 1.15, y: 1.62, d: 3.25, fov: 38 }, port: { x: DOOR.plate.x, y: 1.5, d: 2.75, fov: 50 } },
   /** how long each step down takes (s), landing on a downbeat */
