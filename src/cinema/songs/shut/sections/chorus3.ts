@@ -87,6 +87,8 @@ export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, 
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
 const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
 export const GRADE_CARDS_HALF = { exposure: 1.0 };
+/** the shutter (fraction of a frame) for the crane up in E2 */
+export const SHUTTER = { echo: 0.25 };
 /** the camera kick on the band's slam and on each wave (m), and its decay (s) */
 const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
 /** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
@@ -332,6 +334,8 @@ const section: CinemaSection = {
     if (CARD_SHOTS.has(id)) Object.assign(g, CARD_GRADE, ft < T.band ? GRADE_CARDS_HALF : {});
     g.flash = 0.35 * hit(t, T.band, 0.18);
   },
+  // the fast crane up over the marchers smears under a full shutter: a shorter one keeps their cards crisp
+  shutter: (_ctx, t) => (T && chorusShot(T, t) === 'echo' ? SHUTTER.echo : 0.5),
   hud(ctx, t) {
     if (!location.search.includes('edebug')) return;
     const c = ctx.cin.hud;
