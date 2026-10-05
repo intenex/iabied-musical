@@ -1,0 +1,516 @@
+import * as THREE from 'three';
+import type { Clock } from '../../motion/video.ts';
+import { WL } from '../songs/life/palette.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
+
+/**
+ * THE DAWN and THE HALL'S LIGHT (No. 19 "Where There's Life"; builder A owns it; wl-hall.ts re-exports all of
+ * it, so import from '../../../heroes/wl-hall.ts'). The only light in the film is the sun's: before sunrise a
+ * cool grey skylight through the windows; then the real sunrise, keyed to the song, coming in low through the
+ * great east window and the tall south sash windows, raking across the hanging. Its patches, window-bar
+ * shadows and shafts are ANALYTIC: every shader computes `sunMask(p)` (is p lit through a window opening, past
+ * its glazing bars?) from the hall's real geometry, so every material agrees at any scale, with no shadow maps.
+ *
+ * Units: metres; x east (west wall x = 0, east wall x = HALL.len), y up (floor 0), z south (north wall z = 0,
+ * south wall z = HALL.width). The hanging is on the north wall, facing south; the south wall has the windows.
+ *
+ * ---------------------------------------------------------------- API (stable; it only grows)
+ *   import { dawn, initDawn, DAWN_STEPS, HALL, HALL_U, HALL_GLSL, setHallLight, hallGrade, wlLit } from wl-hall.ts
+ *
+ *   initDawn(ctx.clock)          once in every section's setup (idempotent): resolves the steps' word times
+ *   const d = dawn(t)            → {
+ *       m,                       // the morning so far: 0 pre-dawn … 7 the sun over the sill (DAWN_STEPS[].m)
+ *       step,                    // how many steps have passed (0..7)
+ *       sunDir: Vector3,         // unit vector TOWARD the sun (world)
+ *       alt, az,                 // the sun's altitude and azimuth (radians; az from east toward south)
+ *       sun: Color,              // the sun's light (linear, × intensity; black before sunrise)
+ *       sky: Color,              // the cool skylight through the windows (linear fill)
+ *       east: Color,             // the warm horizon glow through the east-facing glass (linear)
+ *       bounce: Color,           // warm light bounced off the sunlit floor
+ *       horizon, zenith: Color,  // the sky outside (display linear, for the windows' view)
+ *       glow,                    // 0..1 the horizon's warm band
+ *       exposure,                // a suggested exposure for this moment (hallGrade uses it)
+ *     }
+ *   setHallLight(t)              writes dawn(t) into HALL_U (every wl material reads it). The hall calls it in
+ *                                its update(); a section without the hall calls it itself once per sub-frame.
+ *   HALL_U                       the shared uniforms object: spread it into your ShaderMaterial's uniforms
+ *                                (`uniforms: { ...HALL_U, ... }`: same objects, so one write updates everything)
+ *   HALL_GLSL                    the lighting every wl shader shares (include it after your uniforms):
+ *       float sunMask(vec3 p)                        1 where the sun reaches p through a window, past its bars
+ *       vec3  hallIrr(vec3 p, vec3 n)                irradiance at p (sun × mask × n·L + skylight + glow + bounce)
+ *       vec3  hallIrrSoft(vec3 p, vec3 n, float w)   the same with the diffuse wrapped by w (wool, linen)
+ *       vec3  hallSpec(vec3 p, vec3 n, vec3 v, float rough)   specular radiance (the sun's glint + the windows)
+ *       vec3  hallTrans(vec3 p, vec3 n)              light arriving from BEHIND a surface facing n (through linen)
+ *       vec3  hallKey(vec3 p, out float frac)        the key direction at p (the sun where it's lit, else the
+ *                                                    soft window light) and its share of the light (0..1)
+ *       float hallAir(vec3 ro, vec3 rd, float tmax, float jitter)  in-scattered sunlight along a ray (shafts)
+ *   sunAt(p, t) → 0..1           the same window test in JS (choose framings where the sun falls)
+ *   hallGrade(cin, t, o?)        the film's grade at time t (exposure from the dawn, cool → warm), for every shot
+ *   wlLit(material)              patch a MeshStandard/Physical material (a label, a bench) so the hall's sun
+ *                                reaches it only through the windows (adds the analytic sunMask to its light)
+ *
+ * THE STEPS (the morning rises a notch each time a fate is un-written; keyed to sung words, never bare times):
+ * see DAWN_STEPS below. To move a step, change its word key there. Between steps the light keeps rising slowly.
+ */
+
+// ---------------------------------------------------------------- the hall's geometry (shared by every shader)
+export const HALL = {
+  /** west wall x = 0 → east wall x = len */
+  len: 48,
+  /** north wall z = 0 → south wall z = width */
+  width: 11,
+  /** ceiling */
+  height: 8,
+  /** wall thickness at the windows (the reveals that clip low sun) */
+  wall: 0.32,
+  /** the tall south sash windows: centres (x), sill, top, width, panes (cols × rows) and bar width */
+  south: { x: [6, 13, 20, 27, 34, 41], sill: 1.2, top: 6.2, w: 2.0, cols: 3, rows: 6, bar: 0.035 },
+  /** the great east window: centre z, width, sill, top, panes and mullion width */
+  east: { z: 5.5, w: 3.6, sill: 0.6, top: 6.4, cols: 4, rows: 8, bar: 0.05 },
+};
+
+// ---------------------------------------------------------------- THE STEPS
+/**
+ * Each step eases in from its word over `dur` s (70% of its rise) while the light drifts up slowly between the
+ * previous step and this one (the other 30%). `end: true` keys the word's END. Order matters (m = step index).
+ */
+export const DAWN_STEPS = [
+  /** v1 "lived.": the first warm light on the horizon (no direct sun yet) */
+  { name: 'lived', m: 1, sec: 'v1', line: 'Easy call. But she lived. Walked with a limp all her days', word: 'lived', fb: 33.46, dur: 2.6 },
+  /** ch1 "Rise": the sun's first edge over the roofs: a gold band along the floor from the east window */
+  { name: 'rise1', m: 2, sec: 'ch1', line: 'Rise to the occasion, humanity', word: 'Rise', fb: 107.96, dur: 3.2 },
+  /** v3 "here (we still can be)": a shaft through the first south window; the far west wall catches the sun */
+  { name: 'here', m: 3, sec: 'v3', line: 'Two said "launch." One said "no." One voice, and here we still can be', word: 'here', fb: 132.3, dur: 2.4 },
+  /** alone "You're not alone!": the sun down the hall onto the back of the crossing screen (through the linen) */
+  { name: 'notAlone', m: 4, sec: 'alone', line: "You're not alone!", word: "You're", fb: 161.06, dur: 0.9 },
+  /** ch2 "Where (there's life)": over the chorus the sun swings round onto Panels 6 and 7 (warm daylight) */
+  { name: 'ch2', m: 4.6, sec: 'ch2', line: "Where there's life, there's hope", word: 'Where', fb: 163.16, dur: 14 },
+  /** bridge "And (when you've spoken up)": full sun on Panel 7 */
+  { name: 'bridge', m: 4.8, sec: 'bridge', line: "And when you've spoken up and done all you can do", word: 'And', fb: 191.0, dur: 4 },
+  /** the key change's full-band hit (the first snare after the spoken "nothing." ends: +0.30 s = 239.26,
+   *  measured by wl-d): full morning floods the hall */
+  { name: 'keyChange', m: 5, sec: 'prayer', line: 'But we will not put our last hope in doing nothing.', word: 'nothing', end: true, lag: 0.3, fb: 239.26, dur: 1.4 },
+  /** final "Rise": the sun climbs in the east window behind the frame (wl-e) */
+  { name: 'rise3', m: 6, sec: 'final', line: 'Rise to the occasion, humanity', word: 'Rise', fb: 262.72, dur: 7.0 },
+  /** outro "And win.": the sun clears the sill */
+  { name: 'win', m: 7, sec: 'outro', line: 'And win.', word: 'And', fb: 280.92, dur: 5.0 },
+] as const;
+
+/**
+ * The morning at each value of m. alt/az in degrees (az from east toward south: negative = north of east, so
+ * the first light only comes through the east window). Through the low east window the sun rakes down the
+ * whole hall: at az ≈ 5° it lands on the west end of the north wall, at ≈ 9° on Panels 1–4 and the BACK of the
+ * crossing screen (C's reveal), at ≈ 26–29° on Panels 6–7 (ch2, the bridge); the south windows throw their
+ * barred patches on the floor and, from the final chorus, on the west half of the north wall. sun / sky / east
+ * are [display hex, intensity]; exposure is a suggestion for the grade.
+ */
+const KEYS = [
+  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 2.5], east: ['#8C7C8A', 0.08], bounce: 0, horizon: '#7A6F80', zenith: '#2E3348', glow: 0.06, exposure: 3.1 },
+  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 2.3], east: [WL.dawn, 0.28], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 2.8 },
+  { m: 2, alt: 1.7, az: -3, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 1.5 },
+  { m: 3, alt: 3.0, az: 5, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 1.15 },
+  { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.9 },
+  { m: 4.6, alt: 5.0, az: 26, sun: ['#FFD6A6', 3.0], sky: ['#B0B8C4', 0.55], east: ['#FFD49A', 0.3], bounce: 0.18, horizon: '#F9D09C', zenith: '#8696B0', glow: 0.6, exposure: 0.8 },
+  { m: 4.8, alt: 5.5, az: 29, sun: ['#FFDDB2', 3.1], sky: ['#B4BCC8', 0.55], east: [WL.sun, 0.3], bounce: 0.19, horizon: '#FAD6A4', zenith: '#8A9AB4', glow: 0.58, exposure: 0.78 },
+  { m: 5, alt: 6.0, az: 22, sun: ['#FFE0B8', 3.2], sky: [WL.skylight, 0.55], east: [WL.sun, 0.3], bounce: 0.2, horizon: '#FAD9A8', zenith: '#8C9CB6', glow: 0.55, exposure: 0.74 },
+  { m: 6, alt: 8.0, az: 18, sun: [WL.sun, 3.3], sky: ['#BEC6D2', 0.55], east: [WL.sun, 0.3], bounce: 0.22, horizon: '#FCE2B8', zenith: '#94A4BE', glow: 0.5, exposure: 0.7 },
+  { m: 7, alt: 10.0, az: 16, sun: ['#FFE8C6', 3.4], sky: ['#C4CBD5', 0.55], east: [WL.sun, 0.3], bounce: 0.24, horizon: '#FDE8C4', zenith: '#9AAAC2', glow: 0.45, exposure: 0.68 },
+] as const;
+
+// ---------------------------------------------------------------- the clock
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+let stepT: number[] = DAWN_STEPS.map((s) => s.fb);
+
+/** resolve the steps' word times from the aligned timing (call in setup; cheap and idempotent) */
+export function initDawn(clock: Clock) {
+  stepT = DAWN_STEPS.map((s) => {
+    const line = clock.linesIn(s.sec).find((l) => norm(l.text) === norm(s.line));
+    const w = line?.words.find((x) => norm(x.text) === norm(s.word));
+    if (!w) return s.fb;
+    const lag = 'lag' in s ? s.lag : 0;
+    return ('end' in s && s.end ? (w.t1 ?? s.fb - lag) : w.t0) + lag;
+  });
+}
+/** the resolved step times (seconds), in order */
+export const dawnTimes = () => stepT.slice();
+
+const sstep = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+const easeOut = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+
+/** the morning m(t): 0 … 7 (fractional), rising slowly between steps and in eased notches on the words */
+export function morning(t: number) {
+  let m = 0;
+  for (let i = 0; i < stepT.length; i++) {
+    const t0 = i === 0 ? 0 : stepT[i - 1];
+    const dm = DAWN_STEPS[i].m - (i === 0 ? 0 : DAWN_STEPS[i - 1].m);
+    const drift = sstep((t - t0) / Math.max(1, stepT[i] - t0));
+    const notch = easeOut((t - stepT[i]) / DAWN_STEPS[i].dur);
+    m += dm * (0.25 * drift + 0.75 * notch);
+  }
+  return m;
+}
+
+const cHex = (hex: string) => new THREE.Color(hex);
+const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k);
+const KC = KEYS.map((k) => ({
+  sun: cHex(k.sun[0] as string).multiplyScalar(k.sun[1] as number),
+  sky: cHex(k.sky[0] as string).multiplyScalar(k.sky[1] as number),
+  east: cHex(k.east[0] as string).multiplyScalar(k.east[1] as number),
+  horizon: cHex(k.horizon),
+  zenith: cHex(k.zenith),
+}));
+
+export interface Dawn {
+  m: number;
+  step: number;
+  sunDir: THREE.Vector3;
+  alt: number;
+  az: number;
+  sun: THREE.Color;
+  sky: THREE.Color;
+  east: THREE.Color;
+  bounce: THREE.Color;
+  horizon: THREE.Color;
+  zenith: THREE.Color;
+  glow: number;
+  exposure: number;
+}
+
+/** THE DAWN at song time t (pure) */
+export function dawn(t: number): Dawn {
+  const m = Math.min(KEYS[KEYS.length - 1].m, Math.max(0, morning(t)));
+  let i = 0;
+  while (i < KEYS.length - 2 && KEYS[i + 1].m <= m) i++;
+  const f = Math.min(1, Math.max(0, (m - KEYS[i].m) / (KEYS[i + 1].m - KEYS[i].m)));
+  const A = KEYS[i];
+  const B = KEYS[i + 1];
+  const lerp = (a: number, b: number) => a + (b - a) * f;
+  const alt = THREE.MathUtils.degToRad(lerp(A.alt, B.alt));
+  const az = THREE.MathUtils.degToRad(lerp(A.az, B.az));
+  const sunDir = new THREE.Vector3(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
+  // the disc clears the roofs at about +1°: below that the direct light fades out (and reddens)
+  const clear = sstep((THREE.MathUtils.radToDeg(alt) - 0.4) / 1.4);
+  const sun = mixC(KC[i].sun, KC[i + 1].sun, f).multiplyScalar(clear);
+  const sky = mixC(KC[i].sky, KC[i + 1].sky, f);
+  const east = mixC(KC[i].east, KC[i + 1].east, f);
+  const bounce = sun.clone().multiplyScalar(lerp(A.bounce, B.bounce) * 0.25);
+  let step = 0;
+  for (const s of stepT) if (t >= s) step++;
+  return {
+    m,
+    step,
+    sunDir,
+    alt,
+    az,
+    sun,
+    sky,
+    east,
+    bounce,
+    horizon: mixC(KC[i].horizon, KC[i + 1].horizon, f),
+    zenith: mixC(KC[i].zenith, KC[i + 1].zenith, f),
+    glow: lerp(A.glow, B.glow),
+    exposure: lerp(A.exposure, B.exposure),
+  };
+}
+
+// ---------------------------------------------------------------- the sun's reach, in JS (for framing)
+const sm = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const rectJ = (qx: number, qy: number, w: number, h: number, s: number) => sm(-s, s, qx) * sm(-s, s, w - qx) * sm(-s, s, qy) * sm(-s, s, h - qy);
+const barsJ = (qx: number, qy: number, w: number, h: number, cols: number, rows: number, bar: number, s: number) => {
+  const cw = w / cols;
+  const ch = h / rows;
+  const fx = ((qx % cw) + cw) % cw;
+  const fy = ((qy % ch) + ch) % ch;
+  const dx = Math.min(fx, cw - fx);
+  const dy = Math.min(fy, ch - fy);
+  return sm(bar / 2 - s, bar / 2 + s, dx) * sm(bar / 2 - s, bar / 2 + s, dy);
+};
+/**
+ * The same test as the shaders' sunMask(p), in JS: 0..1, how much the sun reaches world point p at time t
+ * through the windows (without the glass ripple). Use it to choose framings where the sun falls.
+ */
+export function sunAt(p: THREE.Vector3Like, t: number, bars = true): number {
+  const d = dawn(t);
+  if (d.sun.r + d.sun.g + d.sun.b < 1e-4) return 0;
+  const L = d.sunDir;
+  let m = 0;
+  if (L.z > 0.002) {
+    const ti = (HALL.width - p.z) / L.z;
+    const tg = (HALL.width + HALL.wall * 0.45 - p.z) / L.z;
+    const to = (HALL.width + HALL.wall - p.z) / L.z;
+    const s = ti * 0.006 + 0.003;
+    const S = HALL.south;
+    for (const xc of S.x) {
+      const ox = xc - S.w / 2;
+      const w = S.w;
+      const h = S.top - S.sill;
+      const r =
+        rectJ(p.x + L.x * ti - ox, p.y + L.y * ti - S.sill, w, h, s) *
+        rectJ(p.x + L.x * to - ox, p.y + L.y * to - S.sill, w, h, s) *
+        (bars ? barsJ(p.x + L.x * tg - ox, p.y + L.y * tg - S.sill, w, h, S.cols, S.rows, S.bar, s * 0.6) : 1);
+      m = Math.max(m, r);
+    }
+  }
+  if (L.x > 0.002) {
+    const ti = (HALL.len - p.x) / L.x;
+    const tg = (HALL.len + HALL.wall * 0.45 - p.x) / L.x;
+    const to = (HALL.len + HALL.wall - p.x) / L.x;
+    const s = ti * 0.006 + 0.003;
+    const E = HALL.east;
+    const oz = E.z - E.w / 2;
+    const w = E.w;
+    const h = E.top - E.sill;
+    const r =
+      rectJ(p.z + L.z * ti - oz, p.y + L.y * ti - E.sill, w, h, s) *
+      rectJ(p.z + L.z * to - oz, p.y + L.y * to - E.sill, w, h, s) *
+      (bars ? barsJ(p.z + L.z * tg - oz, p.y + L.y * tg - E.sill, w, h, E.cols, E.rows, E.bar, s * 0.6) : 1);
+    m = Math.max(m, r);
+  }
+  return m;
+}
+
+// ---------------------------------------------------------------- shared uniforms + GLSL
+const S = HALL.south;
+const E = HALL.east;
+export const HALL_U = {
+  uSunDir: { value: new THREE.Vector3(1, 0, 0) },
+  uSunCol: { value: new THREE.Color(0, 0, 0) },
+  uSkyCol: { value: new THREE.Color(0.2, 0.2, 0.25) },
+  uEastCol: { value: new THREE.Color(0, 0, 0) },
+  uBounceCol: { value: new THREE.Color(0, 0, 0) },
+  uHorizon: { value: new THREE.Color(0.5, 0.45, 0.5) },
+  uZenith: { value: new THREE.Color(0.1, 0.1, 0.15) },
+  uGlow: { value: 0 },
+  /** extra multiplier on the sun reaching backlit linen (C's reveal ramps it); 1 = physical */
+  uBacklit: { value: 1 },
+  /** the song time (for slow motion of dust, glass ripple) */
+  uHallTime: { value: 0 },
+  /** dust density in the shafts (sections may tune) */
+  uDust: { value: 1 },
+};
+
+/** write dawn(t) into the shared uniforms (once per sub-frame; the hall's update does it) */
+export function setHallLight(t: number, d: Dawn = dawn(t)) {
+  HALL_U.uSunDir.value.copy(d.sunDir);
+  HALL_U.uSunCol.value.copy(d.sun);
+  HALL_U.uSkyCol.value.copy(d.sky);
+  HALL_U.uEastCol.value.copy(d.east);
+  HALL_U.uBounceCol.value.copy(d.bounce);
+  HALL_U.uHorizon.value.copy(d.horizon);
+  HALL_U.uZenith.value.copy(d.zenith);
+  HALL_U.uGlow.value = d.glow;
+  HALL_U.uHallTime.value = t;
+  return d;
+}
+
+const f = (x: number) => x.toFixed(4);
+export const HALL_GLSL = /* glsl */ `
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
+uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust;
+#ifndef WL_NOISE
+#define WL_NOISE
+${NOISE}
+#endif
+const float HALL_LEN = ${f(HALL.len)};
+const float HALL_W = ${f(HALL.width)};
+const float HALL_H = ${f(HALL.height)};
+const float HALL_WALL = ${f(HALL.wall)};
+// one window opening: q = the hit point in the window's plane, measured from its bottom-left (m)
+float wlRect(vec2 q, vec2 size, float soft){
+  vec2 a = smoothstep(vec2(-soft), vec2(soft), q) * smoothstep(vec2(-soft), vec2(soft), size - q);
+  return a.x * a.y;
+}
+float wlBars(vec2 q, vec2 size, vec2 panes, float bar, float soft){
+  vec2 cell = size / panes;
+  vec2 fq = mod(q, cell);
+  vec2 d = min(fq, cell - fq);
+  vec2 b = smoothstep(vec2(bar * 0.5 - soft), vec2(bar * 0.5 + soft), d);
+  return b.x * b.y;
+}
+// old wavy glass: the light through each pane ripples a little (slow, so it doesn't flicker)
+float wlGlass(vec2 q){
+  return 0.9 + 0.2 * vnoise(vec3(q * vec2(3.1, 2.3), 0.37));
+}
+float sunMask(vec3 p){
+  if (uSunCol.r + uSunCol.g + uSunCol.b < 1e-4) return 0.0;
+  vec3 L = uSunDir;
+  float m = 0.0;
+  // the south sash windows (inner face z = HALL_W, glass halfway into the reveal, outer face + HALL_WALL)
+  if (L.z > 0.002) {
+    float ti = (HALL_W - p.z) / L.z;
+    float tg = (HALL_W + HALL_WALL * 0.45 - p.z) / L.z;
+    float to = (HALL_W + HALL_WALL - p.z) / L.z;
+    if (ti > 0.0) {
+      vec3 hi = p + L * ti; vec3 hg = p + L * tg; vec3 ho = p + L * to;
+      float soft = ti * 0.006 + 0.003;
+      vec2 size = vec2(${f(S.w)}, ${f(S.top - S.sill)});
+      for (int i = 0; i < ${S.x.length}; i++) {
+        float xc = ${`float[${S.x.length}](${S.x.map((x) => f(x)).join(',')})`}[i];
+        vec2 o = vec2(xc - ${f(S.w / 2)}, ${f(S.sill)});
+        vec2 qi = hi.xy - o;
+        if (qi.x < -0.3 || qi.x > size.x + 0.3) continue;
+        vec2 qg = hg.xy - o; vec2 qo = ho.xy - o;
+        float r = wlRect(qi, size, soft) * wlRect(qo, size, soft) * wlBars(qg, size, vec2(${S.cols}.0, ${S.rows}.0), ${f(S.bar)}, soft * 0.6) * wlGlass(qg);
+        m = max(m, r);
+      }
+    }
+  }
+  // the great east window (inner face x = HALL_LEN)
+  if (L.x > 0.002) {
+    float ti = (HALL_LEN - p.x) / L.x;
+    float tg = (HALL_LEN + HALL_WALL * 0.45 - p.x) / L.x;
+    float to = (HALL_LEN + HALL_WALL - p.x) / L.x;
+    if (ti > 0.0) {
+      vec3 hi = p + L * ti; vec3 hg = p + L * tg; vec3 ho = p + L * to;
+      float soft = ti * 0.006 + 0.003;
+      vec2 size = vec2(${f(E.w)}, ${f(E.top - E.sill)});
+      vec2 o = vec2(${f(E.z - E.w / 2)}, ${f(E.sill)});
+      vec2 qi = hi.zy - o; vec2 qg = hg.zy - o; vec2 qo = ho.zy - o;
+      float r = wlRect(qi, size, soft) * wlRect(qo, size, soft) * wlBars(qg, size, vec2(${E.cols}.0, ${E.rows}.0), ${f(E.bar)}, soft * 0.6) * wlGlass(qg * 0.8 + 3.0);
+      m = max(m, r);
+    }
+  }
+  return m;
+}
+// the soft window light's direction at p: skylight from the south windows, the warm glow from the east
+vec3 wlSkyDir(vec3 p){
+  return normalize(vec3(0.18, 0.55, 1.0));
+}
+vec3 wlEastDir(vec3 p){
+  return normalize(vec3(1.0, 0.12, 0.42));
+}
+// how much window light reaches p: brighter near the south windows and toward the east end
+float wlSkyFall(vec3 p){ return 0.78 + 0.22 * clamp(p.z / HALL_W, 0.0, 1.0); }
+float wlEastFall(vec3 p){ return 0.35 + 0.65 * exp(-(HALL_LEN - p.x) / 16.0); }
+vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
+  float sm = sunMask(p);
+  float ndl = (dot(n, uSunDir) + wrap) / (1.0 + wrap);
+  vec3 irr = uSunCol * sm * max(ndl, 0.0);
+  float ks = (dot(n, wlSkyDir(p)) + 0.75) / 1.75;
+  irr += uSkyCol * wlSkyFall(p) * max(ks, 0.04);
+  float ke = (dot(n, wlEastDir(p)) + 0.35) / 1.35;
+  irr += uEastCol * wlEastFall(p) * max(ke, 0.0);
+  irr += uBounceCol * max(0.0, 0.55 - 0.45 * n.y);
+  return irr;
+}
+vec3 hallIrr(vec3 p, vec3 n){ return hallIrrSoft(p, n, 0.0); }
+// what the windows look like in a reflection direction r (for metal and gloss)
+vec3 wlEnv(vec3 p, vec3 r){
+  float southWin = smoothstep(0.05, 0.6, r.z) * smoothstep(-0.25, 0.25, r.y) * (1.0 - smoothstep(0.55, 0.95, r.y));
+  float eastWin = smoothstep(0.4, 0.95, r.x) * smoothstep(-0.2, 0.2, r.y);
+  vec3 e = uSkyCol * (0.18 + 1.6 * southWin) + (uEastCol * 2.4 + uHorizon * 0.15) * eastWin;
+  e += uBounceCol * smoothstep(0.1, -0.6, r.y) * 2.0;
+  return e;
+}
+vec3 hallSpec(vec3 p, vec3 n, vec3 v, float rough){
+  float a = max(rough * rough, 0.002);
+  vec3 h = normalize(uSunDir + v);
+  float nh = max(dot(n, h), 0.0);
+  float d = a / (3.14159 * pow(nh * nh * (a - 1.0) + 1.0, 2.0) + 1e-5);
+  float sm = sunMask(p);
+  vec3 s = uSunCol * sm * d * max(dot(n, uSunDir), 0.0) * 0.25;
+  vec3 r = reflect(-v, n);
+  s += wlEnv(p, r) * (1.0 - rough * 0.7);
+  return s;
+}
+// light arriving from behind a surface whose front faces n (the sun through linen)
+vec3 hallTrans(vec3 p, vec3 n){
+  float sm = sunMask(p);
+  vec3 tr = uSunCol * sm * max(-dot(n, uSunDir), 0.0) * uBacklit;
+  tr += uSkyCol * wlSkyFall(p) * max(-dot(n, wlSkyDir(p)), 0.0) * 0.5;
+  tr += uEastCol * wlEastFall(p) * max(-dot(n, wlEastDir(p)), 0.0);
+  return tr;
+}
+// the key: the sun where it reaches p, otherwise the soft window light; frac = its share of the light at p
+vec3 hallKey(vec3 p, vec3 n, out float frac, out float soft){
+  float sm = sunMask(p);
+  float sunE = dot(uSunCol, vec3(0.3, 0.55, 0.15)) * sm * max(dot(n, uSunDir), 0.0);
+  float skyE = dot(uSkyCol, vec3(0.3, 0.55, 0.15)) * wlSkyFall(p) * 0.8 + dot(uEastCol, vec3(0.3, 0.55, 0.15)) * wlEastFall(p) * 0.6;
+  float tot = sunE + skyE + 1e-5;
+  if (sunE > skyE * 0.25) { frac = sunE / tot; soft = 0.012; return uSunDir; }
+  frac = 0.55; soft = 0.6;
+  return normalize(wlSkyDir(p) + wlEastDir(p) * dot(uEastCol, vec3(0.33)) / max(dot(uSkyCol, vec3(0.33)), 1e-3));
+}
+// in-scattered sunlight along a ray from ro (direction rd, unit) up to tmax: the shafts made visible by dust
+float hallAir(vec3 ro, vec3 rd, float tmax, float j){
+  if (uSunCol.r + uSunCol.g + uSunCol.b < 1e-4) return 0.0;
+  float n = 24.0;
+  float dt = tmax / n;
+  float acc = 0.0;
+  for (int i = 0; i < 24; i++) {
+    vec3 q = ro + rd * dt * (float(i) + j);
+    if (q.y < 0.0 || q.y > HALL_H || q.z < 0.0 || q.z > HALL_W || q.x < 0.0 || q.x > HALL_LEN) continue;
+    float dens = 0.55 + 0.9 * vnoise(q * vec3(0.9, 1.6, 0.9) + vec3(uHallTime * 0.02, uHallTime * 0.035, 0.0));
+    acc += sunMask(q) * dens * dt;
+  }
+  // forward scattering: brighter looking toward the sun
+  float c = dot(rd, uSunDir);
+  float g = 0.55;
+  float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+  return acc * (0.15 + 0.85 * hg * 0.25);
+}
+`;
+
+// ---------------------------------------------------------------- the grade
+export interface HallGradeOpts {
+  /** add to the dawn's suggested exposure (stops-ish multiplier, 1 = as suggested) */
+  exposure?: number;
+  /** 0..1 how much bloom the sun may throw (gold glints, the shafts) */
+  bloom?: number;
+  vignette?: number;
+  grain?: number;
+}
+/** the film's grade at time t: exposure from the dawn; a cool lift before sunrise warming to amber, then daylight */
+export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: number, o: HallGradeOpts = {}) {
+  const d = dawn(t);
+  const g = cin.grade;
+  const warm = Math.min(1, d.m / 4);
+  g.exposure = d.exposure * (o.exposure ?? 1);
+  g.bloom = (o.bloom ?? 1) * (0.03 + 0.03 * Math.min(1, d.m / 5));
+  g.bloomRadius = 0.85;
+  g.halation = 0.02 + 0.03 * warm;
+  g.vignette = o.vignette ?? 0.32;
+  g.aberration = 0.25;
+  g.grain = o.grain ?? 0.035;
+  g.lift = [0.006 - 0.002 * warm, 0.007 - 0.001 * warm, 0.012 - 0.006 * warm];
+  g.gamma = [1, 1, 1];
+  g.gain = [0.97 + 0.05 * warm, 0.99, 1.04 - 0.07 * warm];
+  g.saturation = 0.9 + 0.12 * warm;
+  g.contrast = 1.06;
+  return d;
+}
+
+// ---------------------------------------------------------------- standard materials in the hall
+/**
+ * Patch a MeshStandard/Physical material so the hall's sun (a DirectionalLight the hall drives from the dawn)
+ * reaches it only through the window openings (the analytic sunMask). Idempotent.
+ */
+export function wlLit<T extends THREE.Material>(mat: T): T {
+  const m = mat as unknown as THREE.MeshStandardMaterial & { __wlLit?: boolean };
+  if (m.__wlLit) return mat;
+  m.__wlLit = true;
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r);
+    Object.assign(sh.uniforms, HALL_U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWlWorld;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWlWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWlWorld;\n${HALL_GLSL}`)
+      .replace(
+        '#include <lights_fragment_begin>',
+        '#include <lights_fragment_begin>'.replace('', '') + '\n',
+      )
+      .replace(
+        'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+        'directLight.color *= sunMask(vWlWorld);\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+      );
+  };
+  m.customProgramCacheKey = () => 'wlLit';
+  m.needsUpdate = true;
+  return mat;
+}
