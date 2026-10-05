@@ -21,11 +21,16 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-b. N
   stitched first: panel2Fate), tags overlapping, the dead pairing head to head, the label washing out.
 - A added a raking sun sliver along the north wall after "Rise" (Panel 2 panel-local x 0–4): L8's macro meters on it.
 
+- r8 (full review list, both aspects): both sections read start to end; the "And win" macro on city B with the
+  flame-shaped holes of the fire that never burned is the screenshot. Since then: working needles in v2's
+  time-lapse, the second sun clear of the island, no ink plan on Panel 1, the signing begun under "voice", oblique
+  angles on every shot (ANGLE), d77c16a4.
+- qa-fit: v2 1920x1080 OK (others running at the time of writing).
+
 ## Next (exact)
-1. Look at r7 / r7p (55.2–69.9, 91–115.5); then a full-pass render of both sections at the brief's review times.
-2. Rubric scores per section and aspect; three rounds minimum against docs/img/bar and the style refs.
-3. Still open: the Rise shot's floor band (ask wl-a if it doesn't show), Panel 1's 1945 scene density, figure look.
-4. qa-fit for 44.6–71.7 and 86.9–121.6 in both aspects.
+1. Rebuild the snapshot and render the review list again (both aspects) to check the angles and needles.
+2. Score the rubric per section and aspect; write the final report (wl-figures API summary, files, scores, frames).
+3. Optional polish if time: figure liveliness (Bayeux postures), Panel 1's 1945 density.
 
 ## Rendering (the machine is loaded: use the snapshot)
 ```
