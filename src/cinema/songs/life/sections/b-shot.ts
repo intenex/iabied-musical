@@ -48,8 +48,11 @@ export function regionPose(cin: Cinema, r: Region, o: ShotOpts = {}) {
   const c = panelPoint(r.panel, r.x, r.y, new THREE.Vector3());
   const target = c.clone().add(tmp.set(0, -(0.5 - top) * Hvis, 0));
   const pos = target.clone().addScaledVector(f.normal, d).addScaledVector(f.right, o.side ?? 0).add(tmp.set(0, o.rise ?? 0, 0));
-  return { pos, target, fov, focus: pos.distanceTo(c), aperture: o.aperture ?? 0.0018 };
+  return { pos, target, fov, focus: pos.distanceTo(c), aperture: o.aperture ?? 0.0018, subject: c, normal: f.normal.clone() };
 }
+
+/** the last shot's subject (the region's centre on the cloth) and its normal: hallGrade's exposure meter */
+export const METER = { p: new THREE.Vector3(), n: new THREE.Vector3(0, 0, 1) };
 
 /** ease between two regions over [t0, t1] (min-jerk) */
 export function lerpRegion(a: Region, b: Region, t: number, t0: number, t1: number): Region {
@@ -61,6 +64,8 @@ export function lerpRegion(a: Region, b: Region, t: number, t0: number, t1: numb
 export function shootRegion(cin: Cinema, r: Region, o: ShotOpts = {}) {
   const p = regionPose(cin, r, o);
   cin.shot(p.pos, p.target, { fov: p.fov, focus: p.focus, aperture: p.aperture });
+  METER.p.copy(p.subject);
+  METER.n.copy(p.normal);
   return p;
 }
 

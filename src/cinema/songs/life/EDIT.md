@@ -44,6 +44,38 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · V2 + CH1 (builder B)
 
+Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and 2 as stitch plans), `sections/b-time.ts` (word times), `sections/b-shot.ts` (region framing, the exposure meter), `heroes/wl-figures.ts` (THE STITCHED PEOPLE). Words: `copy.ts` › `SHARED.panels.bombs`, `SHARED.panels.war` (captions, tags, label) and B's block (`B_PANELS`: the war caption's split round WAR).
+
+### Shots
+| time (word) | file · shot | what | constants |
+|---|---|---|---|
+| 44.62 (section) | v2 · S1 | Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, two soldiers walking home | `R_1945`, `R_1945b` |
+| "H-bomb" 47.84 | v2 · S2 | 1952: on "second" the second sun stitched (cloud, then the sun); truck to the ship; on "shore" THESE MEN WONDER AT A SECOND SUN | `SECOND_DUR`, `WONDER_CAP_DUR`, `R_ISLAND`, `R_SHIP` |
+| "Anyone" 52.82 | v2 · S3 | Panel 2, the war stitched in advance; the caption stitched as sung, WAR on "war" | `CAP_A_LEAD`, `WAR_DUR`, `CAP_B_DUR`, `R_WAR_W/N` |
+| "They were right" 58.58 | v2 · S4 | THE FIRE ("fire,"), THE FALLOUT ("fallout,"), THE DEAD ("dead") | `TAG_DUR`, `R_FIRE`, `R_FALLOUT`, `R_DEAD` |
+| "They were only wrong" 65.42 | v2 · S5 | close on WAR; a needle lifts its stitch on "decide" | `NEEDLE_IN`, `LIFT_WINDOW`, `R_WORD_A/B` |
+| 86.94 (pickup) | ch1 · L1 | Panel 2 wide; WAR drawn out | `WAR_OUT`, `R_WIDE` |
+| "breath" 90.62 | ch1 · L2 | close on the caption; the rest of it drawn out; holes and ink left | `CAP_OUT_DUR`, `R_CAP` |
+| "We can un-write" 94.26 | ch1 · L3 | missiles drawn out; HERE THEY UN-WRITE …; the long table, HERE THEY TALK FOR FORTY YEARS; the hotline | `MISSILES_OUT_DUR`, `UNWRITE_DUR`, `TALK_AT/DUR`, `HOTLINE_AT/DUR`, `R_SEA` |
+| "If we lift up our voice" 97.64 | ch1 · L4 | the dead drawn out of the border, the living stitched with hands raised by "voice" | `DEAD_OUT_DUR`, `VOICES_LEAD`, `R_BORDER` |
+| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES, AND THERE WAS NO NUCLEAR WAR in gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `AFTER_DUR`, `R_FIELDS` |
+| "It's not over" 103.84 | ch1 · L6 | the museum label under Panel 2, held | `LABEL_X` |
+| "Rise" 107.96 | ch1 · L7 | the pull back along the hall; the dawn's second step | `RISE_FROM`, `RISE_TO` |
+| "And win" 114.18 | ch1 · L8 | macro: the needle holes where the missiles flew, in the new light | `R_HOLES` |
+
+### Recipes
+- **Move a hit:** every time is a word from `b-time.ts` (`v2Times`, `ch1Times`) plus a named constant at the top of the section file.
+- **Change a caption:** `copy.ts` › `SHARED.panels.bombs` / `.war`; the war caption's split follows `SHARED.panels.war.fate` automatically.
+- **Move or redraw a motif:** `v2-panel.ts` (`P1`, `P2X` hold every position, panel-local metres). Ids say what is scheduled or unpicked: `war.*` (the fate), `work.*` (the work), `p1.*`, `p2.*`.
+- **Re-frame a shot:** the `R_*` regions (panel-local centre and the size that must fit above the lyric tape); `b-shot.ts › regionPose` handles both aspects.
+- **Look at a plan without the browser:** import it in a scratch tsx script, `planToSVG(plan)`, `rsvg-convert`.
+
+### wl-figures API (summary; the full header is in the file)
+`figure({ role, pose, phase, id, height, facing, seed, detail, hold, colors, outlineOnly, ink })` → plan + anchors (mouth, eye, head, top, hand, farHand, feet, hip, holdTip); roles `ROLES`; poses `pose(name, phase)`; `banderole`, `flipbook`, `place`, `merge`, `asInk`; props: airliner, fuselage, cloud, waves, destroyer, depthCharge, torpedo, submarine, house, bust, horse, rider, tree, town, flames, sun, island, secondSun, bomb, missileArc, longTable, teletype, treaty, poleBanner, procession; `planToSVG` / `drawPlan2D` previews.
+
+### Re-render
+`npx tsx render/frames.ts --video life-3d --at 45.8,48.1,49.2,50.8,53.1,57.4,60.2,61.5,64.0,65.8,69.9,71.4 --out <dir>` (v2), `--at 87.4,91.0,94.9,97.4,99.6,100.9,104.3,108.4,110.5,114.7,117.7,121.2` (ch1); add `--w 1080 --h 1920` for 9:16.
+
 ## C · V3 + ALONE + CH2 (builder C)
 
 ## D · BRIDGE + PRAYER (builder D)

@@ -9,6 +9,7 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { panel1, panel2Base, panel2War, P1, P2X } from './v2-panel.ts';
 import { v2Times, type V2Times } from './b-time.ts';
 import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
+import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
 
 /**
@@ -121,7 +122,7 @@ const section: CinemaSection = {
       shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.0025 });
       poseNeedle(t);
     }
-    hallGrade(cin, t);
+    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
   },
   lyrics: (ctx, t) => {
     // the tape sits low on the linen of the lower border and the sea; under the close WAR shot it's on clean linen
