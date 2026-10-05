@@ -106,7 +106,8 @@ export function sdBodyFor(role: SdRole, v: number): SdBodySpec {
     case 'builder':
       return body(rig, 'parka', { hem: 0.74, hivis: true, legs: 'jeans', shoes: 'boot' });
     case 'kid':
-      return body(rig, 'puffer', { legs: 'jeans' });
+      // a short puffer (a child's jacket stops at the waist), so on her dad's shoulders her legs show either side
+      return body(rig, 'puffer', { hem: 0.92, legs: 'jeans' });
     case 'fan': {
       const top = FAN_TOPS[Math.floor(fanH(v, 3) * FAN_TOPS.length)];
       const kind = TOP_KIND[top];

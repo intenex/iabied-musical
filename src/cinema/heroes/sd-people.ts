@@ -207,7 +207,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0xb8862a };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0x2e3448 };
     case 'dad':
       return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':
@@ -585,7 +585,8 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         pack.scale(0.16, 0.2, 0.1);
         g.add(mk(pack, fab, [0, 0.04, -0.118 * W - 0.09]));
         const babySkin = plainMaterial(R(0xecc6aa, 0.6, 'skin', { sheen: 0.3 }), 'live', env);
-        const suit = cloth(0xc8d8e8, env, { roughness: 0.95, sheen: 0.8 });
+        // a pale blue snowsuit against the dark pack: a little person, read at a glance
+        const suit = knit(0x9ab8e0, env);
         // the baby's body (a snowsuit) sat high in the pack, his head over her right shoulder, a bobble hat
         const bod = new THREE.SphereGeometry(1, 20, 14);
         bod.scale(0.1, 0.13, 0.085);
@@ -595,6 +596,11 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         const bh = new THREE.SphereGeometry(0.071, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
         g.add(mk(bh, knit(0xe8b0bc, env), [BH.x, BH.y + 0.01, BH.z], [0.15, 0, 0.1]));
         g.add(mk(new THREE.SphereGeometry(0.026, 12, 8), cloth(0xf4f0e8, env, { roughness: 1, sheen: 1 }), [BH.x + 0.007, BH.y + 0.085, BH.z + 0.005]));
+        // his legs dangling out of the pack's leg holes, either side
+        for (const sx of [1, -1]) {
+          const leg = new THREE.CapsuleGeometry(0.03, 0.09, 4, 10);
+          g.add(mk(leg, suit, [sx * 0.15, -0.12, -0.118 * W - 0.08], [0.2, 0, sx * 0.5]));
+        }
         // his mittens on the pack's rim
         for (const sx of [1, -1]) g.add(mk(new THREE.SphereGeometry(0.026, 10, 8), suit, [sx * 0.11, 0.22, -0.118 * W - 0.075]));
         for (const sx of [1, -1]) {
@@ -823,9 +829,9 @@ export interface SdPersonOpts {
 /** the baby's head on a mum's back (chest space; z from the back of her jumper) */
 const BABY = { x: -0.075, y: 0.39, z: -0.07 };
 /** where the child sits on a dad's shoulders (neck-local m): low on the base of his neck, behind his head */
-const SHOULDERS = { x: 0, y: 0.03, z: -0.1 };
+const SHOULDERS = { x: 0, y: 0.07, z: -0.09 };
 /** how wide her legs straddle his neck (rad): wide enough that from behind they splay out over his shoulders */
-const CHILD_SPREAD = 0.68;
+const CHILD_SPREAD = 0.72;
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.02;
 /** the hand on a card's edge: fingers nearly straight along its face (the ring and pinky least, or their tips dig in) */

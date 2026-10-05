@@ -68,7 +68,7 @@ const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.5, alone: 1.2, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.35, aisles: 1.5, walk: 1.15 };
+const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.5, walk: 0.95 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -100,11 +100,13 @@ const ROW_CARD = 0.97;
  * far side (`rim`: m ahead of the people, m up, power) rims the people's edges against it
  */
 const BACKLIT = {
-  row: { dim: [0, 1], level: 0.18, cards: 3.2, rim: { ahead: 9, up: 4.5, power: 90 } },
-  walk: { dim: [1, 2], level: 0.18, cards: 2.4, rim: { ahead: 14, up: 5, power: 140 } },
+  row: { dim: [0, 1], level: 0.12, cards: 3.4, rim: { ahead: 8, up: 3.5, power: 260 } },
+  walk: { dim: [1, 2], level: 0.08, cards: 2.4, rim: { ahead: 10, up: 3.2, power: 700 } },
 };
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
+/** the tracking camera moves to the next person over this long, arriving on their word (s) */
+const ROW_MOVE = 0.42;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
@@ -128,6 +130,8 @@ const WALKERS: [SdRole, number, number, number][] = [
 ];
 /** the instanced marchers are cleared from this circle round the lens (the sculpted walkers fill it) */
 const WALK_CLEAR = 6.4;
+/** the walk's shutter (fraction of a frame) */
+const WALK_SHUTTER = 0.2;
 /** how high the walkers hold their cards (1 face … 1.5 overhead) */
 const WALK_CARD = 1.2;
 /** the stranger who falls in step on "you": from behind on the right, to beside the lens */
@@ -421,7 +425,8 @@ const section: CinemaSection = {
         while (k < beats.length - 2 && t > beats[k + 1][0]) k++;
         const [ta, ia] = beats[k];
         const [tb, ib] = beats[k + 1];
-        const f = smooth(seg(t, ta, tb));
+        // hold on each one through their word, then move to the next, arriving ON its word
+        const f = smooth(seg(t, Math.max(ta, tb - ROW_MOVE), tb));
         const idx = ia + (ib - ia) * f;
         const i0 = Math.max(0, Math.min(row.length - 1, Math.floor(idx)));
         const i1 = Math.min(row.length - 1, i0 + 1);
@@ -473,6 +478,8 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark });
     rowRim.intensity = 0;
     walkRim.intensity = 0;
+    // no moonlight in the backlit shots (it fills the backs from the east)
+    moon.intensity = back ? 0 : MOON.people;
     if (s.id === 'R') {
       const f0 = seatFrame(row[0].seat);
       const f1 = seatFrame(row[row.length - 1].seat);
@@ -579,6 +586,10 @@ const section: CinemaSection = {
     void PYLON_COUNT;
     void TRACK;
   },
+
+  // the walk's camera moves (steps, shake) and its rim light edges every walker: a shorter shutter keeps the edges
+  // from stepping into ghost outlines
+  shutter: (ctx, t) => (T && shotAt(t).id === 'K' ? WALK_SHUTTER : 0.5),
 
   lyrics(ctx, t) {
     const s = shotAt(t);
