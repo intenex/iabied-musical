@@ -66,7 +66,8 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 15 | lead-into-gold | `gold-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/lead-into-gold/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/gold/EDIT.md` › Open for r2 |
 | 16 | i-dont-want-to-be-alarmist | `alarm-3d` | **Released r1** 2026-10-04 19:45 (HLS `iabied-films.pages.dev/i-dont-want-to-be-alarmist/r1`, 720p fallbacks, catalog `film`, verified live). The cast's baked meshes (`public/.cache/al-people`, gitignored) must be copied into a release worktree. r2 list (the faces first): `src/cinema/songs/alarm/EDIT.md` › Open for r2 |
 | 17 | ladder-in-the-dark | `ladder-3d` | prep done (aligned 409/409, storyboard, scaffold, briefs); builders ld-a … ld-e building (2026-10-04 evening); kit lyric grounds `neon` / `neonGold` / `enamel` in (9cc2e638). See `docs/progress/17-ladder-in-the-dark.md` |
-| 18–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
+| 18 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
+| 19 | where-theres-life | `life-3d` | prep done 2026-10-05 (aligned 408/408; storyboard: an embroidery in the Bayeux idiom hanging in a hall at dawn; scaffold; briefs wl-a … wl-e, ports 5251–5255); builders launch after Nos. 17 and 18 ship. See `docs/progress/19-where-theres-life.md` |
 | 14 | prompt-critical | `pc-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/prompt-critical/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/pc/EDIT.md` › Open for r2 |
 
 Other open threads:
