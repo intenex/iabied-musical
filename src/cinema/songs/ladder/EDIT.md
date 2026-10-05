@@ -43,16 +43,17 @@ Full API in the file header (stable; it only grows).
 - `await Night.create(cin, { layout: 'row' | 'forest' | 'centre' | 'rooftop', seed, roof, reflect, rain, city, towers, carve, towerBuilding, near })`; `night.update(cin, sub.t, { frameT, cloudBase (world y), blackout, windows, rain, haze, glow, lamps, wet, city })` after `cin.shot()`.
 - Towers: `night.towers[i]` / `night.tower(i)` with `ladderFrame` (B's ladder: origin the foot platform, +Y up, face +Z), `footFrame` (D's company sign), `dangerFrame` (ladder-local x −2.4, y 12.0: the enamel DANGER plate above the rung plates). `makeTower()` for sections that place towers themselves.
 - Layout constants: `SET` (the set roof, y 0, x ±34, z −14…18, a real mirror), `ROW` (eight towers 16 m apart at x −56…+56; 2–5 on the set roof at z −6), `CENTRE` (the world tower at (0, 3, −40) across a 13 m street), `STREET` (−36), `TOWER` (sizes).
+- Rain: lit streaks (one per shutter, keyed on the frame's time) and drops right by the lens that bokeh into soft discs of the signs' colours (`update({ rain, lensDrops })`). Named framings: `view('rooftop'|'row'|'forest'|'foot'|'danger'|'macroRung', portrait, i, rung)`.
 - `levelShot(cin, pos, target, o)` = THE CAMERA RULE (a target below the lens is raised to level; only E passes `allowDown`). `windowRnd()` is the JS twin of the windows' GLSL hash.
 
 ### INTRO (0–31.57): the row at night; AI CORP.'s ladder (tower 3)
 | shot | frame time | what | constants (intro.ts) |
 |---|---|---|---|
 | S1 roof | 0 → stomp + `OPEN_HOLD` (≈7.5) | a low lens at tower 3's foot: the transformer's red pilot (`A_INTRO.transformer`), AI CORP.'s electrodes warming orange; the sign strikes in front of the lens on the stomp | `OPEN` (from/to, portrait), `PILOT_ON`, `WARM`, `TRANSFORMER_AT`, `OPEN_HOLD` |
-| S2 wide | → "Picture" − `GLIDE_LEAD` | the row: every company sign strikes in a cascade out from tower 3 | `WIDE`, `CASCADE` |
+| S2 wide | → "Picture" − `GLIDE_LEAD` | low over the wet set roof, the row receding left from tower 4 (AI & SONS) past AI CORP. and AI LAB: every company sign strikes in a cascade out from tower 3, each reflected in the puddles | `WIDE` (exposure too), `CASCADE`, `GLOW.s2` |
 | S3 glide | → "Every" (13.78) | level glide to AI CORP. (fills the frame on "company"); tilt UP the ladder on "ladder" into cloud by "dark." | `GLIDE` |
 | S4 rungs | → "And" (21.16) | rungs 1–4 strike on the beats from "Every"; SMARTER AI tags on "smarter"; slide left to the PAYOUT column, the `$` crests on "more" | `RUNGS`, `TAG_STEP`, `DOLLAR_STEP` |
-| S5 danger | → "First" (26.64) | crane up the ladder, drift to the enamel DANGER plate: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `A_INTRO.danger` |
+| S5 danger | → "First" (26.64) | crane up the ladder looking up at the dark DANGER plate all the way (dark glass rungs passing), drifting over to it: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `S5_GLASS`, `A_INTRO.danger` |
 | S6 rung 1 | → 31.57 | rung 1 strikes on "rung:", PAYOUT $10,000,000,000 on "ten", TOP RUNG? on "billion", the `$` on "dollars."; the climber lights on "dollars." and steps on at the drum fill | `S6` (portrait pans PAYOUT → TOP RUNG?) |
 Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go dark at "blows" (out of frame) so rung 1 re-strikes in S6; hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1 and `$` 1 lit.
 
@@ -64,12 +65,13 @@ Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go
 | F3 hand | → "money" − `REG_LEAD` | frontal macro on rung 4's left end: the hand switches onto it on "Hands" and the rung strikes | `MACRO` |
 | F3b ring | → "Each" | D's RegisterSign on the tower: rings on "ring" | `REGSHOT`, `REGISTER` |
 | F4 step | → "One" | the step onto rung 4 on "step", SMARTER AI on "smarter", ×5 on "five", PAYOUT 4 on "pay" | `STEPSHOT` |
-| F5 up | → 68.66 | looking up the TOP RUNG? column: on "Which" each `??` above strikes in turn into the cloud | `UP`, `QSTEP` |
+| F5 up | → 68.66 | from beside the TOP RUNG? column looking up it: on "Which" each `??` above strikes in turn and recedes into the cloud | `UP`, `QSTEP` |
 
 ### Recipes
 - **A hit lands early or late:** the named leads at the top of `intro.ts` / `v1.ts`; words are found by text in `a-time.ts`.
 - **Change the transformer's stencil, the DANGER plate or a company name:** `copy.ts` › SHARED (director); `A_INTRO` / `A_V1` say which shot uses which. Built at load (reload).
 - **Every neon sign too bright/dim, halos too big:** ld-neon (see above); per section, `cin.grade.exposure`.
+- **QA:** `npx tsx render/qa-fit.ts --video ladder-3d --from 31.5 --to 56.6` and `--from 87.8 --to 112.9` (both aspects); `npx tsx render/qa-contact.ts --video ladder-3d --from 31.5 --to 44.7` and `--from 87.9 --to 100.8` (the climbs; hook 1 logs `hook1/climber`, hook 2 the hero tower's `hook2/climber`). Run them from a snapshot build (`--base`).
 - **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 2,5,7.6,9.5,10.9,12,14.2,16,18.9,22.5,24.5,26,28.8,30,31.2 --out /tmp/a --sheet` and with `--w 1080 --h 1920`; v1: `--at 56.8,58.4,60.2,61.9,63.4,64.3,65.8,67.3,68.4`.
 
 ## B · HOOK1 + HOOK2 (builder B)
