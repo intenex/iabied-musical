@@ -42,6 +42,8 @@ const KICK = 0.045;
 const KICK_TAU = 0.16;
 /** grade: hook 3 is the hottest of the three hooks */
 export const GRADE = { exposure: 1.05, bloom: 0.62, bloomRadius: 0.9, halation: 0.4, saturation: 1.12, contrast: 1.1, vignette: 0.45 };
+/** the shutter while the payoff pans from the money to the TOP RUNG? column */
+const PAN_SHUTTER = 0.2;
 /** apertures (world m) */
 const AP = { wide: 0.03, mid: 0.045, rack: 0.07 };
 /** the cloud's base above the top lit rung (ladder-local m), and the notch it closes on each "dark" */
@@ -95,7 +97,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       const e = smooth(seg(t, T.climb3, T.climb4));
       const cx = -6.9;
       return P
-        ? { p: [cx + 0.9 + 0.4 * e, 4.0, 12.2 - 1.0 * e], tg: [cx + 1.5 + 0.4 * e, 4.5, 0], fov: 50, ap: AP.mid }
+        ? { p: [cx + 0.1 + 0.3 * e, 4.0, 14.6 - 1.0 * e], tg: [cx + 0.3 + 0.3 * e, 4.6, 0], fov: 50, ap: AP.mid }
         : { p: [cx + 1.2 + 0.4 * e, 4.05, 9.6 - 1.0 * e], tg: [cx + 1.6 + 0.4 * e, 4.25, 0], fov: 38, ap: AP.mid };
     }
     case 'past':
@@ -141,7 +143,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
       const e = smooth(seg(t, T.nobody2, T.one2End + 0.4));
       // 9:16 can't hold both columns: it starts on the money and pans to the TOP RUNG? column by "top"
-      const pan = easeInOutCubic(seg(t, T.which, T.top2 + 0.25));
+      const pan = easeInOutCubic(seg(t, T.knows2, T.top2 - 0.1));
       return P
         ? { p: [-13.6 + 0.6 * e + 12.0 * pan, 4.4 + 0.3 * e + 1.0 * pan, 14.4 - 0.6 * e - 2.0 * pan], tg: [-4.4 + 9.6 * pan, 5.0 + 0.3 * e + 1.4 * pan, 0], fov: 54, ap: AP.wide }
         : { p: [-15.2 + 0.8 * e + 6.0 * pan, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2 + 5.2 * pan, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
@@ -202,6 +204,12 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.vignette = GRADE.vignette;
     void THREE;
+  },
+  shutter: (ctx, t) => {
+    if (!T) return 0.5;
+    // the payoff's pan to the TOP RUNG? column (9:16) is quick: a short shutter keeps the `??`s legible
+    if (shotId(t) === 'payoff' && t > T.knows2 - 0.1 && t < T.top2 + 0.1) return PAN_SHUTTER;
+    return 0.5;
   },
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotId(t) : 'open';
