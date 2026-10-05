@@ -181,7 +181,8 @@ export const SHARED = {
           'A surprising number of elected officials say privately that they see the danger but can’t say so out loud.',
           '28 July 2026: over a thousand people who build AI at the leading companies signed a public letter asking for a way to slow it down.',
         ],
-        ai: 'The book: if people believed even a sixteenth of the danger, and knew the others did too, there would be treaties to monitor and control AI chips within the month.',
+        /** src: Ch. 14: a quarter → everyone walks out to shut it down (No. 18's "If everyone believed a quarter of it"); a sixteenth → treaties within the month */
+        ai: 'The book: if everyone believed a quarter of the danger, and knew everyone else did too, they would walk out together to shut it down. Even a sixteenth would bring treaties to monitor and control AI chips within the month.',
       } as Label,
     },
     /**
