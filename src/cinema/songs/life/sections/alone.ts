@@ -40,17 +40,22 @@ import type { Sched } from './c-plan.ts';
 const CUT_LEAD = 0.1;
 /** S2: the swing round the screen's free end lands this long before "alone," (s) */
 const ROUND_LAND = 0.05;
-/** S6: the pan from the signatures' web to the houses' gold, seconds relative to "alone!" (start, end) */
-const REVEAL_PAN: [number, number] = [-0.62, -0.05];
+/** S6: the push in from the whole screen (the web) to the gold, seconds relative to "alone!" (start, end) */
+const REVEAL_PAN: [number, number] = [-0.42, 0.05];
+/** 9:16: the follow along the gold as it's couched (s after "alone!": start, end) */
+const GOLD_FOLLOW: [number, number] = [0.05, 0.6];
 /** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
-const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 2.4, rise: 0.55 };
+const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 1.8, rise: 0.55 };
 /** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
 const NEEDLE_SIGS = 24;
+/** the hall's sunlit air in alone's shots (wl-hall's default), and the reveal's exposure (× the metered one) */
+const AIR = 0.014;
+const REVEAL_EXPOSURE = 0.8;
 /** lens */
 const FOV = 30;
 const APERTURE = 0.006;
-/** the lectern before the screen, between the houses and the letter (world: floor point; its reader stands to the west) */
-const LECTERN_AT = new THREE.Vector3(27.85, 0, 3.0);
+/** the lectern by the screen's free (south) end, out of the reveal's view (world: floor point; its reader stands to the west) */
+const LECTERN_AT = new THREE.Vector3(28.15, 0, 6.5);
 
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 /** framings on Panel 5 (panel-local m: centre x, y, width, height, eye yaw and pitch, degrees), start a / end b */
@@ -62,8 +67,9 @@ const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect
   // the letter and the first signatures (a), the field of a thousand (b)
   sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
   // the reveal: the web through the signatures (a) → the houses and the gold (b)
-  web: { land: { a: [3.8, 0.24, 2.0, 0.33], b: [3.8, 0.24, 2.0, 0.33] }, por: { a: [3.6, 0.24, 0.8, 0.33], b: [3.6, 0.24, 0.8, 0.33] } },
-  gold: { land: { a: [1.3, 0.27, 1.6, 0.28], b: [1.3, 0.27, 1.5, 0.27] }, por: { a: [0.86, 0.31, 0.64, 0.2], b: [1.74, 0.31, 0.64, 0.2] } },
+  // the whole screen in the sun from behind: the one thread joining every house and every signature (a), drifting
+  web: { land: { a: [2.45, 0.25, 3.5, 0.34], b: [2.25, 0.26, 3.2, 0.32] }, por: { a: [1.28, 0.27, 1.6, 0.3], b: [1.28, 0.28, 1.5, 0.28] } },
+  gold: { land: { a: [1.28, 0.31, 2.02, 0.24], b: [1.28, 0.315, 1.9, 0.22] }, por: { a: [0.92, 0.33, 0.84, 0.14], b: [1.66, 0.33, 0.84, 0.14] } },
 };
 
 type ShotId = 'row' | 'round' | 'back' | 'sign' | 'label' | 'reveal';
@@ -164,9 +170,10 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     }
     case 'reveal': {
       const k = easeInOutCubic(seg(t, T.alone2 + REVEAL_PAN[0], T.alone2 + REVEAL_PAN[1]));
-      pose = lerpPose(fr('web', 'a'), fr('gold', 'a'), k);
-      // 16:9 settles on the whole gold line; 9:16 reads it half by half as it's couched (THEY WERE → NOT ALONE)
-      pose = lerpPose(pose, fr('gold', 'b'), por ? easeInOutCubic(seg(t, T.alone2 + 0.25, sh.t1 - 0.1)) : smooth(seg(t, T.alone2, sh.t1 + 0.6)));
+      const web = lerpPose(fr('web', 'a'), fr('web', 'b'), smooth(seg(t, sh.t0, T.alone2 + REVEAL_PAN[0])));
+      pose = lerpPose(web, fr('gold', 'a'), k);
+      // 16:9: a slow push on the whole gold line; 9:16: the camera follows the couching, THEY WERE → NOT ALONE
+      pose = lerpPose(pose, fr('gold', 'b'), por ? easeInOutCubic(seg(t, T.alone2 + GOLD_FOLLOW[0], T.alone2 + GOLD_FOLLOW[1])) : smooth(seg(t, T.alone2, sh.t1 + 0.6)));
       break;
     }
   }
@@ -202,7 +209,12 @@ const section: CinemaSection = {
     SHOTS = shots(T);
     stage = new CStage(ctx);
     SCHED = panel5Sched(T);
-    work = stage.addPanel('p5', panel5(), [...SCHED, ...panel5BackSched(T)], { back: true, backThreads: panel5Back().items });
+    // couched gold has no back to speak of (its ends are plunged and tied off), so THEY WERE NOT ALONE is its own
+    // work without the back's travelling threads; everything else is worked with its back (the one thread)
+    const plan = panel5();
+    const isGold = (it: { id?: string }) => (it.id ?? '').startsWith('p5.reveal');
+    work = stage.addPanel('p5', { items: plan.items.filter((it) => !isGold(it)) }, [...SCHED, ...panel5BackSched(T)], { back: true, backThreads: panel5Back().items });
+    stage.addPanel('p5', { items: plan.items.filter(isGold) }, SCHED, { borders: false, key: 'p5.gold' });
     // the needle at the working edge (the banderoles, the letter, the first signatures; the gold on "alone!")
     needle = new Needle({ thread: WL.walnut, len: 0.055 });
     ctx.group.add(needle.group);
@@ -222,7 +234,10 @@ const section: CinemaSection = {
     const k = smooth(seg(sub.t, T.youre, T.youre + BACKLIT.rise));
     stage.backlit('p5', lerp(BACKLIT.before, BACKLIT.after, k), lerp(BACKLIT.threadBefore, BACKLIT.after, k));
     // meter the exposure on what the shot looks at (the cloth, or the label)
-    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    // the reveal meters on the gold itself and keeps the sunlit air out of it (the gold must read gold)
+    stage.hall.air = sh.id === 'reveal' ? 0 : AIR;
+    const meterP = sh.id === 'reveal' ? P('p5', P5.poi.gold[0], P5.poi.gold[1]) : pose.target;
+    stage.update(ctx.cin, sub, { meter: { p: meterP, n: METER_N(sh.id) }, exposure: sh.id === 'reveal' ? REVEAL_EXPOSURE : 1 });
     // a label read: no bloom or halation, so its ink stays crisp
     if (sh.id === 'label') labelGrade(ctx.cin);
     // only on the front's work; a signature's needle only while the signing is slow enough to follow

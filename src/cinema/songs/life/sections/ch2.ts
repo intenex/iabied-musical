@@ -47,10 +47,10 @@ const KICK_TAU = 0.16;
 /** lens */
 const FOV = 30;
 const APERTURE = 0.006;
-/** S7: low along the procession (a: the near walkers big, the rest receding east), craning up and back on the held "humanity" to the hall in sun (b) */
+/** S7: low along the procession (a: the near walkers big, the rest receding east), craning up and back a little on the held "humanity" (b: the procession along the sunlit wall, its people still people) */
 const HALL_WIDE = {
   a: { pos: new THREE.Vector3(30.75, 1.5, 0.95), target: new THREE.Vector3(36.0, 1.56, 0.1), fov: 30 },
-  b: { pos: new THREE.Vector3(30.2, 2.6, 4.6), target: new THREE.Vector3(36.0, 1.5, 0.2), fov: 36 },
+  b: { pos: new THREE.Vector3(31.5, 1.8, 1.85), target: new THREE.Vector3(35.2, 1.5, 0.15), fov: 31 },
   /** the low shot focuses on the walkers a couple of metres off */
   focusA: 2.2,
   pfov: 62,

@@ -12,7 +12,8 @@ import { h1, houseHoles, lerp, merge, spline, type P2, type Sched, type Stitch, 
  * Read left to right (north to south, from the west):
  *   THE HOUSES: a long row of little stitched houses, one person in each window, and from each window a
  *     banderole IS IT ONLY ME? (worked one after another along the row on "Wouldn't it be silly…"); the caption
- *     HERE EACH THINKS THEY ARE THE ONLY ONE along the top. Over the roofs a band of bare linen waits for the gold
+ *     HERE EACH THINKS THEY ARE THE ONLY ONE along the top. Over the roofs, on "You're not alone!", a walnut band is
+ *     laid and THEY WERE NOT ALONE couched on it in gold (gold on a dark laid ground reads even with the sun behind
  *     THEY WERE NOT ALONE (couched on "alone!").
  *   THE LETTER: a stitched sheet, A PUBLIC LETTER · 28 JULY 2026, its one legible line PLEASE FIND A WAY TO SLOW IT
  *     DOWN, then lines of stitched scribble; and round it THE SIGNATURES, a thousand illegible stitched scribbles
@@ -29,7 +30,7 @@ import { h1, houseHoles, lerp, merge, spline, type P2, type Sched, type Stitch, 
  */
 
 /** the gold's couched thread width (m): bold, so THEY WERE NOT ALONE reads across the hall */
-export const GOLD_W = 0.0045;
+export const GOLD_W = 0.0055;
 
 /** the panel's length (m): the crossing screen's cloth (wl-hall) */
 export const P5_LEN = 5.0;
@@ -40,7 +41,9 @@ export const P5 = {
   /** the banderoles over the roofs: offset from the house centre, centre y, size */
   scroll: { dx: 0.0, y: 0.263, w: 0.19, h: 0.03 },
   /** the gold band over the roofs (THEY WERE NOT ALONE) */
-  gold: { x: 0.12, y: 0.285, w: 2.3, h: 0.087 },
+  gold: { x: 0.42, y: 0.289, w: 1.72, h: 0.08 },
+  /** the band laid under the gold: margin round the words (m) and its wool */
+  goldGround: { m: 0.014, wool: WL.walnut },
   /** the top caption band */
   capY0: 0.376,
   capY1: 0.415,
@@ -58,7 +61,7 @@ export const P5 = {
     rowStart: [0.4, 0.24] as P2,
     rowEnd: [2.3, 0.24] as P2,
     rowMid: [1.27, 0.25] as P2,
-    gold: [1.28, 0.33] as P2,
+    gold: [1.28, 0.329] as P2,
     letter: [2.94, 0.27] as P2,
     firstSig: [3.3, 0.33] as P2,
     field: [3.8, 0.23] as P2,
@@ -159,9 +162,15 @@ export function panel5(): StitchPlan {
     add(banderole({ text: SHARED.panels.alone.thought, from: s.mouth, at, w: S.w, h: S.h, id: `p5.thought.${i}`, curl: 0.6, tilt: ((i % 3) - 1) * 0.03 }));
   });
   items.push({ kind: 'text', color: WL.walnut, id: 'p5.cap1', text: SHARED.panels.alone.caption, box: { x: 0.12, y: P5.capY0, w: 2.3, h: P5.capY1 - P5.capY0 }, style: 'stem', align: 'left' });
-  // the gold over the roofs, couched on "alone!"
+  // the gold over the roofs, couched on "alone!", on a walnut band laid just before it (a long banderole with
+  // swallowtail ends)
   const G = P5.gold;
-  items.push({ kind: 'text', color: WL.gold, id: 'p5.reveal', text: SHARED.panels.alone.reveal, box: { x: G.x, y: G.y, w: G.w, h: G.h }, style: 'gilt', align: 'center', width: GOLD_W });
+  const m = P5.goldGround.m;
+  const gx0 = G.x - m, gx1 = G.x + G.w + m, gy0 = G.y - m * 0.6, gy1 = G.y + G.h + m * 0.6, gh = gy1 - gy0;
+  const band: P2[] = [[gx0, gy0], [gx1, gy0], [gx1 + gh * 0.5, gy0 + gh * 0.02], [gx1 + gh * 0.22, gy0 + gh * 0.5], [gx1 + gh * 0.5, gy1 - gh * 0.02], [gx1, gy1], [gx0, gy1], [gx0 - gh * 0.5, gy1 - gh * 0.02], [gx0 - gh * 0.22, gy0 + gh * 0.5], [gx0 - gh * 0.5, gy0 + gh * 0.02]];
+  items.push({ kind: 'laid', color: P5.goldGround.wool, id: 'p5.reveal.ground.fill', poly: band, angle: Math.PI / 2, couch: WL.walnut, spacing: 0.008 });
+  items.push({ kind: 'stem', color: WL.gold, id: 'p5.reveal.ground.edge', path: band, closed: true });
+  items.push({ kind: 'text', color: WL.gold, id: 'p5.reveal.gold', text: SHARED.panels.alone.reveal, box: { x: G.x, y: G.y, w: G.w, h: G.h }, style: 'gilt', align: 'center', width: GOLD_W });
 
   // ---- THE LETTER: a sheet in laid buff, its head and its one legible line, then scribbled lines
   const L = P5.letter;
@@ -204,7 +213,9 @@ export function panel5Sched(T: AloneTimes): Sched {
     s.push([`p5.thought.${i}`, a, a + 0.45]);
   }
   // the gold on "alone!" (the choir's): couched in a sweep from "not" to the end of "alone!"
-  s.push(['p5.reveal', T.alone2 - 0.1, T.alone2 + 0.55]);
+  s.push(['p5.reveal.gold', T.alone2 - 0.1, T.alone2 + 0.55]);
+  // its walnut ground laid just before, on "You're not", its gold edge with it
+  s.push(['p5.reveal.ground', T.youre - 0.05, T.alone2 - 0.15]);
   // the letter is worked on "Twenty twenty-six" (its head first), then the signatures, faster and faster
   s.push(['p5.letter', T.twenty - 0.1, T.twenty + 0.55]);
   const tA = T.twenty + 0.45, tB = T.names;

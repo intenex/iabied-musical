@@ -88,12 +88,12 @@ export class CStage {
   }
 
   /** a panel's stitch plan on its stretch, with its schedule ([prefix, t0, t1]) and its borders */
-  addPanel(id: string, plan: StitchPlan, sched: Sched, o: { back?: boolean; inkUnder?: boolean; borders?: boolean; backThreads?: Stitch[] } = {}) {
+  addPanel(id: string, plan: StitchPlan, sched: Sched, o: { back?: boolean; inkUnder?: boolean; borders?: boolean; backThreads?: Stitch[]; key?: string } = {}) {
     const w = this.hall.addWork(plan, id, { back: o.back ?? false, inkUnder: o.inkUnder ?? false });
     // the back-only travelling threads first, so the schedule reaches them by their ids too
     for (const it of o.backThreads ?? []) if ('path' in it) w.backThread(it.path, { color: it.color, width: (it as { width?: number }).width, id: it.id });
     for (const [p, t0, t1] of sched) w.schedule(p, t0, t1);
-    this.works.set(id, w);
+    this.works.set(o.key ?? id, w);
     this.stepped.push(w);
     if (o.borders !== false) this.addBorders(id);
     return w;
