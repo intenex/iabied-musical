@@ -36,15 +36,14 @@ export interface GlobeSpec {
   /** the disc's centre on the ground (world x, z) */
   cx: number;
   cz: number;
-  /** the disc's semi-axes along world x and world z (m): the bowl's outer rim */
+  /** the disc's semi-axes (m): across (east–west) and along (north–south) */
   ax: number;
   az: number;
   /** the latitude at the disc's centre (deg): tilted so the north pole shows */
   lat0: number;
-  /** which way is north on the ground: +1 = north toward world −z, −1 = toward +z */
-  northSign: number;
-  /** east on the ground: +1 = east toward world +x */
-  eastSign: number;
+  /** which way the globe's north points on the ground (a unit vector [x, z]; [0, −1] = toward the scoreboard end).
+   *  East is then on the right of north as seen from above. Set it per aspect so north is up in the frame. */
+  north: [number, number];
   /** polar ice from this latitude (deg) */
   ice: number;
 }
@@ -70,8 +69,11 @@ const v = new THREE.Vector3();
 /** the globe's colour under ground point (x, z): 'sea' | 'land' | 'ice', or null outside the disc */
 export function earthKeyAt(x: number, z: number, g: GlobeFrame): 'sea' | 'land' | 'ice' | null {
   const s = g.spec;
-  const px = ((x - s.cx) / s.ax) * s.eastSign;
-  const py = (-(z - s.cz) / s.az) * s.northSign;
+  const dx = x - s.cx, dz = z - s.cz;
+  const [nx, nz] = s.north;
+  // east = north turned a quarter to the right, seen from above
+  const px = (dx * -nz + dz * nx) / s.ax;
+  const py = (dx * nx + dz * nz) / s.az;
   const r2 = px * px + py * py;
   if (r2 > 1) return null;
   const pz = Math.sqrt(1 - r2);

@@ -1,16 +1,291 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
+import { SHARED, E_CHORUS3 } from '../copy.ts';
+import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { VIEWS, PYLONS, bowlPoint, bankOn, type BankState } from '../../../heroes/sd-stadium.ts';
+import { eTimes, type ETimes } from './e-time.ts';
+import { chorusShot, chorusShotStart, type ChorusShot } from './e-shots.ts';
+import { EWorld, type FieldCard } from './e-world.ts';
+import { INK, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
+import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE_TURN } from './e-pics.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-18.md). */
+/**
+ * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
+ * CHORUS 3. Brief: docs/book/18-shut-it-down.md (Ch. 13: every chip that could build a smarter AI gathered where
+ * observers from many treaty nations count it; every nation on equal terms, checked; not a voluntary gesture).
+ * The payoff: the field full of marchers and the stands full. A CAPPELLA from 158.36 (the crowd and the narrator
+ * alone) with the floodlights at half; the band slams back in on "Not a pause" (166.27) with every bank at once.
+ * Shots (frame-time windows, e-shots.ts):
+ *   E1 voices    157.59 → "(Shut" 158.67   over the marchers on the field, floodlights at half: the far stand flips
+ *                                          red from the centre out on "Shut", SHUT IT DOWN! by "down!"
+ *   E2 echo      → "Every" 160.10          the crowd's echo ripples round the whole bowl from the far side; crane up
+ *   E3 map       → "Shut" 162.30           the long lens on the far stand: the map at UNWATCHED 3; the last three
+ *                                          clusters pulse on "chip", slide in and are ringed on "see"
+ *   E4 zero      → "nation" 164.24         the scoreboard close: the operator lifts the 3 on "(Shut" 162.66 and
+ *                                          hangs the 0 on "down!)" 163.26: UNWATCHED 0
+ *   E5 nations   → "Not" 165.72            aerial: every section's seal round the bowl at once; stamped on "mean"
+ *   E6 band      → "promise" 167.18        low on the field under the north-east pylon at half light: 166.27 every
+ *                                          bank slams on at once, and the first gesture goes face down
+ *   E7 gestures  → "Shut" 169.54           the far stand: the last two gestures face down for good on "promise",
+ *                                          "press"; the board: a law in every nation, checked by inspectors
+ *   E8 waves     → "And" 172.46            three red waves round the bowl and across the marchers; crane up
+ *   E9 breathe   → 182.07                  the red lifts off for the last time: the stands white (the paper), the
+ *                                          marchers inside the track the Earth seen from above (their cards held
+ *                                          flat to the sky); on "breathe" the wave runs round the white stands and
+ *                                          keeps going; the globe turns a flip frame per beat; a slow aerial
+ * Words: copy.ts › SHARED (chant, count, treaty, notThese) and E_CHORUS3. Edit map: ../EDIT.md › E.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** every bank's level through the a cappella; the slam's warm-up (s) when the band comes back */
+export const FLOODS = { half: 0.42, warm: 0.22 };
+/** the flips' spreads (s): the far stand's chant from its centre out, the crowd's echo round the bowl, the map,
+ *  the seals going up round the bowl, the red lifting off for the breath */
+export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
+/** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
+export const WAVES = { lapsPerS: 0.85, width: 0.32, band: 0.08 };
+/** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
+export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.05 };
+/** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
+ *  their start from the centre spot out (s per m) */
+export const FIELD_SKY = { dur: 0.7, perM: 0.008, lead: 0.15 };
+/** the grade: a cappella (cool, dim) and with the band (hot) */
+export const GRADE = {
+  acapella: { exposure: 0.95, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.08, vignette: 0.5 },
+  band: { exposure: 1.05, bloom: 0.55, halation: 0.35, saturation: 1.08, contrast: 1.1, vignette: 0.42 },
+};
+/** the camera kick on the band's slam and on each wave (m), and its decay (s) */
+const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
+/** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
+export const AERIAL = { tilt0: 50, tilt1: 84, h0: 230, h1: 330, rise: 5.0, turn: 9 };
+
+let T: ETimes;
+let W: EWorld;
+let CHANT: Picture;
+let MAP: Picture;
+let GESTURES: Picture;
+
+type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus?: number; near?: number };
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** the globe's north on the ground for this aspect (north is up in the breathe aerial) */
+const northFor = (P: boolean): [number, number] => (P ? [0, -1] : [1, 0]);
+
+function camera(id: ChorusShot, t: number, P: boolean): Cam {
+  const t0 = chorusShotStart(T, id);
+  const far = bowlPoint(FAR_U.uc, 0.45);
+  switch (id) {
+    case 'voices': {
+      // over the marchers' heads at the west edge of the field crowd, looking across them at the far (east) stand
+      const e = smooth(seg(t, t0, T.echoShut1 + 0.2));
+      return { p: V(-31 + 2.0 * e, 3.3, 8), tg: far.clone().setY(far.y - 2), fov: P ? 60 : 40, ap: 0.02, focus: 85 };
+    }
+    case 'echo': {
+      // a crane up and back over the marchers: the red runs round the whole bowl
+      const e = easeInOutCubic(seg(t, t0, T.every1));
+      return { p: V(-29 - 28 * e, 3.3 + 64 * e, 8 + 92 * e), tg: V(18 - 8 * e, 6, -10 - 10 * e), fov: P ? 62 : 50, ap: 0.01 };
+    }
+    case 'map':
+    case 'gestures': {
+      // the money shot: the long lens from the west stand at the far stand's picture
+      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: P });
+      const e = smooth(seg(t, t0, id === 'map' ? T.shut2 : T.shut3));
+      return { p: v.pos.clone().add(V(0, 0, 1.5 - 3 * e)), tg: v.target, fov: v.fov, ap: 0.006, focus: v.focus, near: v.near };
+    }
+    case 'zero': {
+      // the scoreboard close: UNWATCHED and its window, the operator behind it; a slow push
+      const v = W.board.view('nameR', P, P ? 40 : 30);
+      const push = smooth(seg(t, t0, T.nation));
+      const a = v.pos.clone().lerp(v.target, 0.08 * push);
+      return { p: V(a.x - 1.5, a.y - 1.2, a.z), tg: V(v.target.x + 3.2, v.target.y, v.target.z), fov: P ? 40 : 30, ap: 0.04 };
+    }
+    case 'nations': {
+      // aerial over the bowl from the south: every section's seal round the bowl at once
+      const e = smooth(seg(t, t0, T.not1));
+      const v = VIEWS.aerial({ height: 220 + 15 * e, tilt: 58 + 4 * e, yaw: 0, target: V(0, 6, -8), portrait: P });
+      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.003, near: 1 };
+    }
+    case 'band': {
+      // low on the field under the north-east pylon, the marchers' cards black against its lamps: the slam
+      const e = smooth(seg(t, t0, T.promise));
+      const head = PYLONS[0].head;
+      return { p: V(26, 3.0, -64), tg: V(head.x, head.y - 8 - 10 * e, head.z), fov: P ? 64 : 50, ap: 0.02, focus: 110 };
+    }
+    case 'waves': {
+      // from over the marchers, a crane up through the three waves to a high wide
+      const e = easeInOutCubic(seg(t, t0, T.and + 0.3));
+      return { p: V(-25 - 55 * e, 3.3 + 150 * e, 20 + 150 * e), tg: V(10 - 10 * e, 5 - 2 * e, -10 + 10 * e), fov: P ? 62 : 48, ap: 0.006 };
+    }
+    case 'breathe': {
+      // the slow aerial: from a high oblique to nearly straight down, north up the frame, turning a little
+      const e = easeInOutCubic(seg(t, t0, T.breathe + AERIAL.rise));
+      const drift = seg(t, T.breathe, T.outroStart);
+      const v = VIEWS.aerial({
+        height: AERIAL.h0 + (AERIAL.h1 - AERIAL.h0) * e,
+        tilt: AERIAL.tilt0 + (AERIAL.tilt1 - AERIAL.tilt0) * e,
+        yaw: (P ? 0 : 90) + AERIAL.turn * drift,
+        target: V(0, 0, 0),
+        portrait: P,
+      });
+      // the camera is south (9:16) / west (16:9) of the centre, so north is up the frame
+      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.002, near: 1 };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the cards (B's layers; pure in the frame time)
+const third = (k: number) => ({ u0: FAR_U.u0 + ((FAR_U.u1 - FAR_U.u0) * k) / 3, u1: FAR_U.u0 + ((FAR_U.u1 - FAR_U.u0) * (k + 1)) / 3, name: `e/far${k}` });
+
+/** every card in the bowl at frame time ft: the chant, the echo, the map, the 0, the seals, the gestures face
+ *  down, the three red waves, the red lifting off and the breath round the white stands */
+function cardFrame(ft: number): CardFrame {
+  const layers: Layer[] = [
+    // E1: the far stand from its centre out, by voice alone
+    { t0: T.shut1 - 0.04, region: FAR, picture: CHANT, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.far }, clean: true },
+    // E2: the crowd's echo round the rest of the bowl from the far side
+    { t0: T.echoShut1, region: REST, ink: INK.red, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.echo, both: true } },
+    // E3: the map on the far stand (B's map: the last three clusters ringed on "see")
+    { t0: T.every1 - 0.04, region: FAR, picture: MAP, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.map } },
+    // E4: the chant again, fast
+    { t0: T.shut2, region: FAR, picture: CHANT, flip: { kind: 'cut' }, clean: true },
+    // E5: every section's seal at once, stamped on "mean"
+    { t0: T.every2, fn: (i) => sealInk(i, false), flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.seals, both: true } },
+    { t0: T.mean, fn: (i) => sealInk(i, true), flip: { kind: 'cut' } },
+    // E6–E7: the three gestures on the far stand; each turned face down (the cards' blank backs) on its word
+    { t0: T.not1 - 0.15, region: FAR, picture: GESTURES, flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
+    ...T.gestures.map((g, k): Layer => ({ t0: g, region: third(k), ink: INK.stock, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.25 } })),
+    // E8: the bowl to white for the waves, then red after the third "down!)"
+    { t0: T.shut3 - 0.35, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.white, both: true } },
+    { t0: T.e2Down, ink: INK.red, flip: { kind: 'round', from: FAR_U.uc, dur: 0.25, both: true } },
+    // E9: the red lifts off for the last time: the paper shows through
+    { t0: T.and, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.lift, both: true } },
+  ];
+  const waves: Wave[] = [];
+  for (const w of T.waves) if (ft >= w - 0.1 && ft < w + 1 / WAVES.lapsPerS + 0.4) waves.push(W.cards.wave(w, WAVES.lapsPerS, { laps: 1, startU: FAR_U.uc, width: WAVES.width, ink: INK.red, band: WAVES.band }));
+  if (ft >= T.breathe - 0.1) waves.push(W.cards.wave(T.breathe, BREATH.lapsPerS, { laps: BREATH.laps, startU: FAR_U.uc, width: BREATH.width, ink: INK.sea, band: BREATH.band }));
+  return { base: INK.white, layers, waves: waves.slice(-2), lights: { level: 1 } };
+}
+
+/** the field marcher i's card at frame time ft (the marchers hold the chant's red up until the breath) */
+function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: FieldCard) {
+  const sd = hash(i * 0.917);
+  f.front = 'red';
+  f.back = 'white';
+  f.up = 1;
+  // E9: the globe, cards laid flat to the sky from the centre spot out
+  const tSky = T.and + FIELD_SKY.lead + Math.hypot(x, z) * FIELD_SKY.perM + sd * 0.12;
+  if (ft >= tSky - FIELD_SKY.dur) {
+    const lon = globeLon(ft, T.breathe, GLOBE_TURN.lon0, GLOBE_TURN.step, T.beats);
+    const k = smooth(seg(ft, tSky - FIELD_SKY.dur, tSky));
+    f.sky = k;
+    f.front = k > 0.5 ? fieldEarth(x, z, lon, northFor(P)) : 'red';
+    return;
+  }
+  // E8: the waves cross the field from the far (east) side: each one a red card thrown up and lowered
+  if (ft >= T.shut3 - 0.1) {
+    let up = 0.55;
+    for (const w of T.waves) {
+      const tw = w + 0.1 + (40 - x) / 90 + sd * 0.05;
+      up = Math.max(up, 0.55 + 0.45 * Math.exp(-Math.pow((ft - tw - 0.25) / 0.28, 2)));
+    }
+    f.up = up;
+    return;
+  }
+}
+
+/** each floodlight bank at time t: at half through the a cappella, every bank slammed on at once with the band */
+function bank(t: number): BankState {
+  if (t < T.band) return FLOODS.half;
+  const on = bankOn(t, T.band, FLOODS.warm);
+  return { level: Math.max(FLOODS.half, on.level), ember: on.ember, cold: on.cold * 0.5 };
+}
+
+/** STAND-IN until B's sd-map lands: sea, three chip clusters and their rings */
+function mapStandin(): Picture {
+  return W.cards.picture(FAR, (p) => {
+    p.fill(INK.sea);
+    for (const [x, y] of [[0.3, 0.5], [0.6, 0.38], [0.8, 0.6]]) {
+      p.disc(x * p.w, y * p.h, 3, INK.chip);
+      p.ring(x * p.w, y * p.h, 5, 6.5, () => INK.gold);
+    }
+  });
+}
+/** STAND-IN until B's b-pics lands: the three gestures as plain panels */
+function gesturesStandin(): Picture {
+  return W.cards.picture(FAR, (p) => {
+    p.fill(INK.black);
+    const words = [SHARED.notThese.pause, SHARED.notThese.promise, SHARED.notThese.release];
+    words.forEach((w, k) => {
+      const x0 = Math.round((p.w * k) / 3) + 2, x1 = Math.round((p.w * (k + 1)) / 3) - 2;
+      p.rect(x0, 3, x1, p.h - 3, INK.white);
+      p.text(w, { x: x0 + 1, y: 4, w: x1 - x0 - 2, h: p.h - 8 }, INK.black, { id: `shut/chorus3/gesture${k}`, maxLines: 3 });
+    });
+  });
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D7262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    T = eTimes(ctx);
+    W = await EWorld.create(ctx, 'chorus3', { fieldDetail: 'far' });
+    CHANT = chantPicture(W.cards, SHARED.chant, 'shut/chorus3/chant');
+    MAP = mapStandin();
+    GESTURES = gesturesStandin();
+    // the board as chorus 2 left it: WATCHED 21 · UNWATCHED 3
+    const B = W.board;
+    const steps = SHARED.count.steps;
+    B.set('nameL', SHARED.count.watched);
+    B.set('nameR', SHARED.count.unwatched);
+    B.set('numL', String(steps[0] - steps[2]));
+    B.set('numR', String(steps[2]));
+    B.set('cap', SHARED.count.map);
+    B.hang('numR', String(steps[3]), T.zero, { lift: T.echoShut2 });
+    B.hang('numL', String(steps[0]), T.zero + E_CHORUS3.watchedLag);
+    B.drop('cap', E_CHORUS3.zeroCap, T.zero + 0.5);
+    B.drop('cap', E_CHORUS3.nationsCap, T.mean);
+    B.drop('cap', SHARED.notThese.instead, T.release);
+    B.drop('cap', E_CHORUS3.breatheCap, T.breathe);
   },
-  lyrics: () => ({ ...RALLY }),
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const P = cin.portrait;
+    const id = chorusShot(T, ft);
+    let k = KICK.slam * hit(t, T.band, KICK.tau);
+    for (const w of T.waves) k += KICK.wave * hit(t, w, KICK.tau);
+    if (id === 'zero') k += KICK.hang * hit(t, T.zero, KICK.tau);
+    const c = camera(id, t, P);
+    const pos = c.p.clone().add(shake(t, k, 7));
+    cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(c.tg), aperture: c.ap });
+
+    W.update(cin, ctx, sub, {
+      banks: () => bank(t),
+      stadium: { near: c.near ?? 0.2 },
+      cards: cardFrame(ft),
+      field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f),
+      board: { level: 1 },
+    });
+
+    const g = cin.grade;
+    Object.assign(g, ft < T.band ? GRADE.acapella : GRADE.band);
+    g.flash = 0.35 * hit(t, T.band, 0.18);
+  },
+  hud(ctx, t) {
+    if (!location.search.includes('edebug')) return;
+    const c = ctx.cin.hud;
+    c.fillStyle = '#ffcc00';
+    c.font = '600 28px monospace';
+    c.fillText(`E chorus3 · ${chorusShot(T, t)} · ${t.toFixed(2)}`, 64, 64);
+  },
+  lyrics: (ctx, t): LyricLook => {
+    const id = T ? chorusShot(T, t) : 'voices';
+    const P = ctx.cin.portrait;
+    if (id === 'zero') return { ...RALLY, place: P ? 0.82 : 'low' };
+    if (id === 'breathe') return { ...RALLY, place: P ? 0.06 : 'high' };
+    return { ...RALLY, place: 'high' };
+  },
 };
 export default section;

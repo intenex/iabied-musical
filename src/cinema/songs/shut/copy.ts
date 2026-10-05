@@ -248,3 +248,30 @@ export const D_PEOPLE = {
 };
 
 // ============================================================== E · CHORUS3 + OUTRO (builder E)
+/**
+ * CHORUS 3 (≈157.59–182.07; sections/chorus3.ts, shots in sections/e-shots.ts): THE COUNT reaches 0 and the whole
+ * world breathes. Most of chorus 3's words are SHARED (the chant, THE COUNT and its steps, the treaty, the three
+ * gestures and what replaces them); these are the scoreboard captions only chorus 3 hangs.
+ */
+export const E_CHORUS3 = {
+  /** E4 the zero: the caption row once the operator has hung UNWATCHED 0 on the crowd's "down!)" (163.26). The
+   *  count is of the chip clusters drawn on the map (SHARED.count), so the caption says so. src: Ch. 13 */
+  zeroCap: 'EVERY AI CHIP ON THE MAP: WATCHED',
+  /** E4: WATCHED's plate follows UNWATCHED's 0 this long after (s), so the two plates don't swing as one */
+  watchedLag: 0.45,
+  /** E5 every nation: the caption as every section's seal goes up at once and is stamped on "mean" (165.22).
+   *  src: Ch. 13: a treaty on equal terms, checked by observers from many nations */
+  nationsCap: 'EVERY NATION SIGNED · CHECKED BY INSPECTORS',
+  /** E9 breathe: the caption under the Earth on the field and the white stands (174.08) */
+  breatheCap: 'THE WHOLE WORLD',
+};
+
+/**
+ * OUTRO (182.07–195.97; sections/outro.ts): your instruction card's back (SHARED.asks, each underlined as it's
+ * said), the march leaving round the track, people turning to talk, the floodlights going off, and the scoreboard
+ * at FULL TIME carrying the end card (SHARED.endCard) under its own work lamps to the last frame.
+ */
+export const E_OUTRO = {
+  /** F4: the head board at the end, as a scoreboard says it at the end of a match */
+  fullTime: 'FULL TIME',
+};
