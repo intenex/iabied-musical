@@ -9,7 +9,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { WEST, chantPicture, liveInks } from './d-pics.ts';
+import { WEST, chantPicture, liveInks, westAim, sweepU } from './d-pics.ts';
 import { March, MARCH } from './d-march.ts';
 
 /**
@@ -339,7 +339,7 @@ const section: CinemaSection = {
       case 'P': {
         // her eyes, turned round: up the stand behind her at the rows holding their cards up
         const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
-        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + u * 0.8, 0));
+        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + (portrait ? 2.2 : 0) + u * 0.8, 0));
         cin.shot(eye.add(shake(t, 0.01, 7)), target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
         exposure = EXPOSURE.pov * (1 - 0.45 * smooth(seg(t, T.else, T.else + 0.5)));
         near = 0.05;
@@ -348,7 +348,9 @@ const section: CinemaSection = {
       case 'W': {
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30 });
         const pos = v.pos.clone().lerp(v.target, 0.04 - smooth(u) * 0.04);
-        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        // portrait: read SHUT IT / DOWN! left to right as it fills
+        const target = portrait ? westAim(sweepU(t, s.t0, s.t1, 0.71, 0.79)) : v.target;
+        cin.shot(pos, target, { fov: v.fov, focus: pos.distanceTo(target), aperture: 0 });
         exposure = EXPOSURE.wide;
         break;
       }

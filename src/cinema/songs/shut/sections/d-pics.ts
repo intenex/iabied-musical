@@ -1,5 +1,5 @@
 import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
-import { SEATS, SECTIONS, BOWL, AISLES } from '../../../heroes/sd-stadium.ts';
+import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { SHARED } from '../copy.ts';
 
 /**
@@ -28,6 +28,20 @@ export const WEST_L: Region = { u0: WEST_U.u0, u1: WEST_U.mid, from: cardsEye(0.
 export const WEST_R: Region = { u0: WEST_U.mid, u1: WEST_U.u1, from: cardsEye(0.75), name: 'd-west-r' };
 export const WEST_TOP: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [1], from: cardsEye(0.75), name: 'd-west-top' };
 export const WEST_BOT: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [0], from: cardsEye(0.75), name: 'd-west-bot' };
+
+/**
+ * PORTRAIT reading: a 9:16 frame can't hold the whole far stand at a legible size, so in portrait the wides aim
+ * at the part being read and sweep along it (left to right, as it's read). westAim(u, v) is the point on the west
+ * stand at (u, v) where the cards are held; sweepU(t, t0, t1, uA, uB) eases u from uA to uB over [t0, t1].
+ */
+export const westAim = (u: number, v = 0.46) => bowlPoint(u, v, 0.8);
+export function sweepU(t: number, t0: number, t1: number, uA: number, uB: number) {
+  const x = Math.min(1, Math.max(0, (t - t0) / Math.max(1e-6, t1 - t0)));
+  const e = x * x * (3 - 2 * x);
+  return uA + (uB - uA) * e;
+}
+/** the halves' centres (u) for portrait */
+export const HALF_U = { l: (0.664 + 0.75) / 2, r: (0.75 + 0.836) / 2 };
 
 /** the colours of the two sides (the bridge's disagreements; neither is red: nobody is told to stop) */
 export const SIDE = { a: INK.orange, b: INK.violet };

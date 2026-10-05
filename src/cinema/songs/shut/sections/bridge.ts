@@ -10,7 +10,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson } from '../../../heroes/sd-people.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { WEST_L, WEST_R, WEST_TOP, WEST_BOT, SEAM_AISLE, SIDE, jobsPictures, robotsPictures, anythingInks, liveInks } from './d-pics.ts';
+import { WEST_L, WEST_R, WEST_TOP, WEST_BOT, SEAM_AISLE, SIDE, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, sweepU, HALF_U } from './d-pics.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
 
 /**
@@ -37,6 +37,8 @@ import { PeopleLookdev } from './d-lookdev.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** portrait sweeps along the west stand: from u, to u (the stand's straight, inset) */
+const PORTRAIT_SWEEP: [number, number] = [0.695, 0.805];
 /** the seam close starts this long after "jobs" ends (s) */
 const SEAM_LAG = 0.85;
 /** the board shot starts this long after "live" (s) */
@@ -209,7 +211,9 @@ const section: CinemaSection = {
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 27 });
         const push = smooth(u) * 0.06;
         const pos = v.pos.clone().lerp(v.target, push);
-        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        // portrait: the left half as it flips, a whip to the right half on "jobs"
+        const target = portrait ? westAim(sweepU(t, T.jobs - 0.22, T.jobs + 0.08, HALF_U.l, HALF_U.r)) : v.target;
+        cin.shot(pos, target, { fov: v.fov, focus: pos.distanceTo(target), aperture: 0 });
         break;
       }
       case 'S': {
@@ -226,13 +230,17 @@ const section: CinemaSection = {
       }
       case 'R': {
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 30, from: { u: 0.36, v: 0.95, lift: 6 } });
-        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        // portrait: read the upper tier left to right from "agree", then down to the lower tier's two lines from "robot"
+        const target = portrait ? (t < T.robot ? westAim(sweepU(t, T.agree2 - 0.2, T.robot, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1]), 0.85) : westAim(sweepU(t, T.robot, T.you3 - 0.3, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1]), 0.3)) : v.target;
+        cin.shot(v.pos, target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
       case 'A': {
         // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
-        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        // portrait: sweep the disputes left to right
+        const target = portrait ? westAim(sweepU(t, s.t0, s.t1, PORTRAIT_SWEEP[0], PORTRAIT_SWEEP[1])) : v.target;
+        cin.shot(v.pos, target, { fov: v.fov, focus: v.focus, aperture: 0 });
         exposure = EXPOSURE.any;
         break;
       }
