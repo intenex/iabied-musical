@@ -307,6 +307,39 @@ export const SHARED = {
 // ============================================================== B · V2 + CH1 (builder B)
 
 // ============================================================== C · V3 + ALONE + CH2 (builder C)
+// Panel 3 (v3, B-59), Panel 5 (alone: the houses, the back of the cloth, the letter's signatures) and Panel 6
+// (ch2, the procession). The panels' captions, scrolls and labels are SHARED.panels.b59 / .alone / .voices (the
+// director's checked wording); this block holds only the extra words stitched on C's panels. Every word here is
+// stitched (stem-stitched Roman capitals) unless noted. Section files: sections/v3.ts, alone.ts, ch2.ts; the
+// panels' stitch plans: sections/v3-panel.ts, alone-panel.ts, ch2-panel.ts.
+
+/** v3 · Panel 3 (src: brief › Facts: B-59, 27 October 1962; the boat is named in the book) */
+export const C_V3 = {
+  /** stitched small on the submarine's sail, as the Bayeux names its ships and men (121.5 → the end of v3) */
+  boat: 'B-59',
+  /** stitched small beside the destroyer (src: brief: "a U.S. ship"; no ship's name) */
+  ship: 'A U.S. SHIP',
+};
+
+/** alone · Panel 5 (src: lyrics › outside, verified: the 28 July 2026 public letter; signatures are illegible scribbles, never names) */
+export const C_ALONE = {
+  /** the head of the stitched letter the signatures sit under (148.7 → 163) */
+  letterHead: 'A PUBLIC LETTER · 28 JULY 2026',
+  /** the letter's one legible line, stitched under its head (src: lyrics: asking for a way to slow it down) */
+  letterAsk: 'PLEASE FIND A WAY TO SLOW IT DOWN',
+};
+
+/**
+ * ch2 · Panel 6, the procession (src: book: "soldiers and police officers walking right alongside moms and dads";
+ * the signers of the letter walk with them). The Bayeux names the people over their heads; so does this: a name
+ * stitched over each group as the procession passes (163.2 → 183.8).
+ */
+export const C_CH2 = {
+  /** over the open doors at the west end, on "Where there's life" (163.16) */
+  leave: 'HERE THEY COME OUT OF THEIR HOUSES',
+  /** the groups' names, west to east (the procession's order) */
+  groups: ['MOTHERS AND FATHERS', 'CHILDREN', 'SOLDIERS', 'POLICE OFFICERS', 'GRANDPARENTS', 'TEACHERS', 'PEOPLE WHO BUILD AI'],
+};
 
 // ============================================================== D · BRIDGE + PRAYER (builder D)
 
