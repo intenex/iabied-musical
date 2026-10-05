@@ -70,7 +70,10 @@ const MOVE_CUT_LEAD = 0.3;
  * The tethers let go RELEASE after "moves" (back into the brain over RELEASE_BACK); the brackets go with them.
  * "A few more moves": the plan runs on along the bright spiral (a ruled route through its squares) to ghost brackets on
  * GHOST_SQ, each jump longer than the last (it speeds up). Each leg draws from "moves" + GHOST_AT, GHOST_STEP apart, at
- * GHOST_ALPHA; the plan stays on the board, fainter (GHOST_PEER), while we peer, and goes in the crane.
+ * GHOST_ALPHA; the route stays on the board, fainter (GHOST_PEER), while we peer (the ghost brackets go: they crowded the
+ * peer), and goes in the crane.
+ * GHOST_SQ must stay on the near side of the spiral: squares 8 and up sit behind the AI piece in the bag shot, so the
+ * tap on "bag" (the last of them) would land out of sight.
  */
 const SELECT = [0.0, 0.16] as const;
 const TETHER_LEAD = 0.02;
@@ -80,13 +83,15 @@ const MOVE_FROM = 0.04;
 const LIFT = 0.16;
 const RELEASE = 0.14;
 const RELEASE_BACK = 0.45;
-const GHOST_SQ = [3, 6, 10];
+const GHOST_SQ = [2, 4, 6];
 const GHOST_AT = 0.12;
 const GHOST_STEP = 0.16;
 const GHOST_ALPHA = 0.5;
 const GHOST_PEER = 0.16;
 /** line weights (px at 1080): tethers, the route, brackets and reticles (heavy enough to read on a phone) */
 const W_TETHER = 2.0;
+/** the tethers' brightness: landscape sees the four nearly edge-on (they stack into one ruled beam), portrait fans them out */
+const TETHER_ALPHA = { L: 0.6, P: 0.95 };
 const W_ROUTE = 2.4;
 const W_MARK = 1.9;
 /** the move's camera: behind the target square, the player beyond the board (az = θ round the table, r, height, fov, aperture; aim = metres from the piece toward the player) */
@@ -102,8 +107,10 @@ const STRIKE_HOLD = 0.35;
 const STRIKE_BACK = 0.6;
 const TAP_SQ = GHOST_SQ[GHOST_SQ.length - 1];
 const LIGHT_STEP = 0.11;
-/** in the bag shot the AI piece's own light is held down a little (it sits close to the lens) */
+/** in the bag shot the AI piece's own light is held down a little (it sits close to the lens); in the move too, so its
+ * lattice reads while it travels instead of blowing out */
 const AI_LIGHT_BAG = 0.75;
+const AI_LIGHT_MOVE = 0.6;
 /** the camera's kick when the tap lands (metres) */
 const BAG_KICK = 0.012;
 /** portrait: how far the bag shot's aim leans toward the tap point (0..1) */
@@ -191,7 +198,7 @@ const onSq = (i: number) => square2Pos(i).add(new THREE.Vector3(0, 0.004, 0));
 
 // ---------------------------------------------------------------- the AI's move, in ruled light
 /** draw this sub-frame's ruled light (after the player and the piece are posed): the move, then the tap */
-function drawMove(T: T, t: number) {
+function drawMove(T: T, t: number, P: boolean) {
   if (!rl || !lp || !ai) return;
   rl.begin();
   const brain = lp.head();
@@ -202,12 +209,13 @@ function drawMove(T: T, t: number) {
   const sel = seg(t, T.its + SELECT[0], T.its + SELECT[1]);
   const letGo = seg(t, T.moves + RELEASE, T.moves + RELEASE + RELEASE_BACK);
   brackets(rl, box, { draw: sel, alpha: 0.95 * (1 - letGo), width: W_MARK });
-  const arrive = tethers(rl, brain, box.top, { t, t0: T.its + TETHER_LEAD, dur: TETHER_DUR, release: T.moves + RELEASE, back: RELEASE_BACK, width: W_TETHER, signal: T.take + MOVE_FROM - 0.3 });
+  const arrive = tethers(rl, brain, box.top, { t, t0: T.its + TETHER_LEAD, dur: TETHER_DUR, release: T.moves + RELEASE, back: RELEASE_BACK, width: W_TETHER, alpha: P ? TETHER_ALPHA.P : TETHER_ALPHA.L, signal: T.take + MOVE_FROM - 0.3 });
   for (const c of box.top) rl.flash(c, 0.45 * flashAt(t, arrive), t - arrive);
   // 2 plan: the route on the board and the target reticle, drawn before the piece moves
   const route = seg(t, T.going + ROUTE[0], T.take + ROUTE[1]);
   // the plan's brightness once the move is made: GHOST_ALPHA, fainter while we peer, gone in the crane
-  const ghostA = lerp(GHOST_ALPHA, GHOST_PEER, seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + 1.5)) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5));
+  const peerK = seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + 1.5);
+  const ghostA = lerp(GHOST_ALPHA, GHOST_PEER, peerK) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5));
   const fade = lerp(1, ghostA, seg(t, T.moves + 0.3, T.moves + 0.9));
   groundLine(rl, from, to, { draw: route, alpha: fade, width: W_ROUTE });
   const tgt = TRACK2[1];
@@ -223,7 +231,9 @@ function drawMove(T: T, t: number) {
     const pts: THREE.Vector3[] = [];
     for (let i = prev; i <= sq; i++) pts.push(onSq(i));
     R.poly(pts, { draw: seg(t, a0, a0 + GHOST_STEP), alpha: al, width: W_ROUTE * 0.8, ticks: 0.05 });
-    brackets(R, boxAt(onSq(sq), ATN + Math.PI, AI_SCALE), { draw: seg(t, a0 + GHOST_STEP * 0.7, a0 + GHOST_STEP * 1.5), alpha: al, width: W_MARK * 0.85 });
+    // (after the move shot only the tapped square keeps its brackets: from the low bag camera the others stack up round the human)
+    const keep = sq === TAP_SQ || shotAt(T, t) === 'move' ? 1 : 0;
+    brackets(R, boxAt(onSq(sq), ATN + Math.PI, AI_SCALE), { draw: seg(t, a0 + GHOST_STEP * 0.7, a0 + GHOST_STEP * 1.5), alpha: al * keep * (1 - peerK), width: W_MARK * 0.85 });
     prev = sq;
   });
   // 6 "...in the bag": one ruled line from the brain taps the board beside the piece on the word
@@ -376,10 +386,10 @@ const section: CinemaSection = {
     ai.group.rotation.y = ATN + Math.PI;
     // in the peer and the crane the AI piece's own light is held down so its lattice reads
     const sh = shotAt(T, t);
-    const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : sh === 'bag' ? AI_LIGHT_BAG : 1;
+    const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : sh === 'bag' ? AI_LIGHT_BAG : sh === 'move' ? AI_LIGHT_MOVE : 1;
     ai.update({ grow: 1, time: t, light: aiK, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
     // ---- its ruled light (after the player and the piece are posed)
-    drawMove(T, t);
+    drawMove(T, t, P);
     // ---- the table: candles out, smoke, the last ember, the board cold, the bright spiral lit
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};

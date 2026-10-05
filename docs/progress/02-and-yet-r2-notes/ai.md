@@ -47,7 +47,17 @@ Outro camera and HUD:
 
 **`ay-aimove.ts`:** `AI_BOX` = { half 0.19, top 0.58 } (piece units). The AI rack itself is 0.15 half by 0.42 tall on a 0.12 base (`pieces.ts` buildAI).
 
-## In progress / known issues (next session, in order)
+## Session 2 (2026-10-05): renders in `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/c5056e79-2b39-4f91-9430-ef05daebb54a/scratchpad/ay3-ai/rN` (r7 = state at c8bb176/bd83f7c, r8, r9 ...). Snapshot server on port 5265 (see Review commands).
+- **Fixed (outro):** the tap on "bag" landed BEHIND the AI piece in both aspects (squares 8+ of the bright spiral sit behind it from the low bag camera). `GHOST_SQ` is now [2, 4, 6] (near side; tap on 6). After the move shot only the tapped square keeps its ghost brackets (the others caged the human), and in the peer the brackets go (`peerK`); the route stays faint. `AI_LIGHT_MOVE` 0.6 (the piece no longer blows out while it travels). `TETHER_ALPHA` { L 0.6, P 0.95 }: landscape sees the four tethers edge-on as one beam.
+
+## Next (in order)
+1. Motion strips (12 fps, `--sheet`): outro 175.6–178.6 (lift, glide, set exactly on "moves" 177.42); outro 182.9–183.9 (strike lands on "bag" 183.64) — the r7 bag strip was checked: the tap timing is right; bridge 126.7–128.0 (whole on "AI" 127.64).
+2. Bridge S1 in portrait (126.95, 127.45, 127.7 at 1080×1920; r7/p has them).
+3. ch3 'last' in portrait (165.5, 167, 169, 171.3; r7/p has them).
+4. EDIT.md rows (below).
+5. Optional: `bridge.ts` hud `this.rl.drawGlow(cin, 0.8)`.
+
+## Older list (session 1)
 1. **Round 6 just rendered:**
    - Frames: `/private/tmp/claude-501/-Users-intenex-Dropbox-code/2c15b3d9-b642-4358-b4d8-a7d4457c6133/scratchpad/ay3-ai/r6` (178.1, 183.0, 183.7, 188, both aspects; `p/` is portrait).
    - 178.1 landscape reads well: the route spirals to ghost brackets on 3/6/10.
