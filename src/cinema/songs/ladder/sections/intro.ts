@@ -67,8 +67,8 @@ const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, 
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
 const GLOW = { s1: 1.6, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
-/** S5: the dark glass rungs catch a little more light on the way up (B's ladder `glass`) */
-const S5_GLASS = 2.6;
+/** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
+const S5_STANDBY = 0.55;
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
 const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
 /** S4: the `$` crests light one after another upward from "more" (s apart) */
@@ -228,7 +228,7 @@ const section: CinemaSection = {
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
-        glass: shot === 5 ? S5_GLASS : 1,
+        standby: shot === 5 ? S5_STANDBY : 0,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
         dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],

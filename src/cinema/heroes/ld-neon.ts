@@ -55,7 +55,8 @@ import { loadTTF, type TTF } from './blocktype.ts';
  *   s.build()                                  // after the last tube/text/backer: merges the geometry
  *
  *   // 2. EVERY SUB-FRAME (levels are 0..1; key behaviours on sub.frameT so a stutter doesn't blur into an average)
- *   s.set(id | ids, level, warm?)              // warm 0..1 = an argon tube's warm-up (blue builds over ~1.6 s)
+ *   s.set(id | ids, level, warm?)              // warm 0..1 = an argon tube's warm-up (blue builds over ~1.6 s);
+ *                                              // level < 0 hides the tube entirely (not even its glass)
  *   s.strikeAt(id | ids, t0, t, seed?)         // = set(ids, strike(t, t0, seed + id), warm(t, t0)) per tube
  *   s.electrodes(id | ids, glow)               // 0..1 the electrodes' dull orange glow before a strike (persists)
  *   s.update(cin, { master?: 1 })              // uploads levels (master multiplies every tube: the blackout)
@@ -780,6 +781,7 @@ const TUBE_FRAG = /* glsl */ `
   varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
   varying float vEnd; varying float vGlow;
   void main(){
+    if(vLevel < -0.5) discard;                // a hidden tube (level < 0): not even its glass
     vec3 N = normalize(vN);
     vec3 V = normalize(cameraPosition - vW);
     float nv = clamp(abs(dot(N, V)), 0.0, 1.0);
@@ -1553,14 +1555,14 @@ export class NeonSign {
     }
   }
   level(id: number) {
-    return (this.levels[id] ?? 0) * this.master;
+    return Math.max(0, this.levels[id] ?? 0) * this.master;
   }
   /** upload this sub-frame's levels (master multiplies every tube: the blackout) */
   update(cin: { pxH: number }, o: { master?: number } = {}) {
     this.master = o.master ?? 1;
     const b = this.stateBuf;
     for (let i = 0; i < this.levels.length; i++) {
-      b[i * 4] = Math.max(0, this.levels[i] * this.master);
+      b[i * 4] = this.levels[i] < 0 ? -1 : Math.max(0, this.levels[i] * this.master);
       b[i * 4 + 1] = this.warms[i];
       b[i * 4 + 2] = Math.max(0, (this.glows[i] ?? 0) * this.master);
     }
