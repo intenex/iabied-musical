@@ -125,6 +125,8 @@ export interface NightOpts {
   towerBuilding?: boolean;
   /** = towerBuilding (ld-e's name) */
   centreBuilding?: boolean;
+  /** 'forest': towers 0… stand at these world spots (roof y, ladder face z) before the scattered ones (A's v1 near lab) */
+  near?: { x: number; y: number; z: number }[];
 }
 
 export interface NightUpdate {
@@ -787,13 +789,17 @@ export class Night {
       spots.push({ x: CENTRE.x, y: CENTRE.roofY, z: CENTRE.z, ry: 0, own: false });
       if (o.towerBuilding !== false) n.blds.push({ id: 99, x: CENTRE.x, z: (CENTRE.south + CENTRE.north) / 2, w: CENTRE.w, d: CENTRE.south - CENTRE.north, top: CENTRE.roofY, floorH: 3.3, bay: 2.8, share: 1 });
     } else if (n.layout === 'forest') {
+      for (const p of o.near ?? []) spots.push({ x: p.x, y: p.y, z: p.z, ry: 0, own: true });
+      // a skyline of towers north of the set roof, 40–250 m out, at least 15 m apart, on roofs that rise with distance
       const cnt = o.towers ?? 44;
-      for (let i = 0; i < cnt; i++) {
-        const a = lh(seed + i * 1.7);
-        const r = 60 + 270 * Math.pow(lh(seed + i * 2.9), 0.8);
-        const x = (a - 0.5) * 2 * Math.min(r * 1.1, 300);
-        const z = -Math.sqrt(Math.max(r * r - x * x * 0.3, 900));
-        spots.push({ x, y: -2 + 26 * lh(seed + i * 4.1) * Math.min(1, r / 200), z, ry: (lh(seed + i * 6.3) - 0.5) * 0.5, own: true });
+      for (let i = 0, k = 0; i < cnt && k < cnt * 12; k++) {
+        const u = lh(seed + k * 2.9);
+        const r = 40 + 210 * Math.pow(u, 0.85);
+        const x = (lh(seed + k * 1.7) - 0.5) * 2 * Math.min(r * 0.95, 240);
+        const z = -Math.sqrt(Math.max(r * r - x * x, 0)) - 22;
+        if (spots.some((p) => Math.hypot(p.x - x, p.z - z) < 15)) continue;
+        spots.push({ x, y: -2 + 14 * lh(seed + k * 4.1) * Math.min(1, r / 160), z, ry: (lh(seed + k * 6.3) - 0.5) * 0.4, own: true });
+        i++;
       }
     }
     spots.forEach((s, i) => {

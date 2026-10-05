@@ -1072,12 +1072,12 @@ export class NeonSign {
             const g = blockGlyph(ch);
             if (g) {
               const strokes = g.map((s) => smoothStroke(s).map(([gx, gy]) => [x + gx * cap, base + gy * cap] as P2));
-              const id = this.joinStrokes(o.frame, strokes, topts, seed0 + res.tubes.length);
+              const ids = this.joinStrokes(o.frame, strokes, topts, seed0 + res.tubes.length);
               strokes.flat().forEach(([a, b]) => ink(a, b));
-              res.tubes.push(id);
-              res.glyphs.push([id]);
+              res.tubes.push(...ids);
+              res.glyphs.push(ids);
               res.chars.push(ch);
-              wordTubes.push(id);
+              wordTubes.push(...ids);
             }
             x += (BLOCK_ADV + track) * cap;
           }
@@ -1090,18 +1090,28 @@ export class NeonSign {
     return res;
   }
 
-  /** one tube through several strokes (2D, frame space), the jumps between them blacked out */
+  /**
+   * A block glyph's strokes as glass units: strokes that touch (one ends where the next begins) are bent from one
+   * tube; strokes that don't are separate units, each with its own legs and electrodes back through the backer (the
+   * way block neon is made: no painted jumper ever crosses a lit letter). Returns the glyph's tube ids.
+   */
   private joinStrokes(frame: NeonFrame, strokes: P2[][], o: TubeOpts, seed: number) {
-    const pts: P2[] = [];
-    const paint: number[] = [];
-    strokes.forEach((s, k) => {
-      if (k > 0) paint.push(1);
-      s.forEach((p, j) => {
-        pts.push(p);
-        if (j < s.length - 1) paint.push(0);
-      });
-    });
-    return this.tube2(frame, pts, { ...o, paint, seed });
+    const ids: number[] = [];
+    let run: P2[] = [];
+    const flush = () => {
+      if (run.length > 1) ids.push(this.tube2(frame, run, { ...o, seed: seed + ids.length }));
+      run = [];
+    };
+    for (const s of strokes) {
+      const last = run[run.length - 1];
+      if (last && Math.hypot(last[0] - s[0][0], last[1] - s[0][1]) < 1e-6) run.push(...s.slice(1));
+      else {
+        flush();
+        run = s.slice();
+      }
+    }
+    flush();
+    return ids;
   }
 
   private scriptWord(word: string, x: number, base: number, cap: number, track: number, o: TubeOpts, seed0: number, res: NeonText, wordTubes: number[], ink: (x: number, y: number) => void) {
