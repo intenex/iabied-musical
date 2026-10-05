@@ -15,8 +15,8 @@ import { SEATS } from '../../../heroes/sd-stadium.ts';
  *   ramp(p, L, o)          v1's white hats and black hats racing up the same ramp to the same banner
  *   horse(p, L, o)         v1's galloping horse (the AI mind): a 4-frame gallop, loose reins, hands grabbing and missing
  *   bandWords(p, L, band, text, ink, id)   one line of capitals filling one band
- *   wallMap(p, L, o)       the map's stand-in (B's map replaces it): sea and land, one country walled in red bricks,
- *                          the wind's streamlines crossing every border
+ *   wallWind(p, L, o)      over B's world (sd-map paintWorld): one country walled in red bricks, rising; the wind's
+ *                          white streamlines crossing every border and the wall
  */
 
 export interface Layout {
@@ -149,13 +149,13 @@ export interface RaceOpts {
 export const RACE_FINISH = 0.86;
 export function race(p: Picture, L: Layout, o: RaceOpts) {
   const W = p.w;
-  // the night track: bands 0 and 1 black, a white lane line under each lane
+  // the track: bands 0 and 1 white paper, a black lane line under each lane (black on white reads cleanest)
   p.fill(CLEAR);
-  ap(p, INK.black, (c) => c.fillRect(0, L.band[1][0] - 1, W, L.band[0][1] - L.band[1][0] + 2));
-  for (const b of [0, 1]) ap(p, INK.white, (c) => c.fillRect(0, L.band[b][1] - 1.2 * L.aspect, W, 1.0 * L.aspect));
+  ap(p, INK.white, (c) => c.fillRect(0, L.band[1][0] - 1, W, L.band[0][1] - L.band[1][0] + 2));
+  for (const b of [0, 1]) ap(p, INK.black, (c) => c.fillRect(0, L.band[b][1] - 1.2 * L.aspect, W, 1.0 * L.aspect));
   // the finish line: a chequered post across both lanes
   const fx = W * RACE_FINISH;
-  ap(p, INK.white, (c) => {
+  ap(p, INK.black, (c) => {
     for (const b of [0, 1]) {
       const [y0, y1] = L.band[b];
       const cell = 2.2 * L.aspect;
@@ -173,7 +173,7 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
       const x = Math.min(fx - s * 0.45, start + o.k * step * (1 + 0.04 * r));
       if (x < -s) continue;
       let head = { x: 0, y: 0 };
-      ap(p, INK.white, (c) => (head = runner(c, x, yFoot, s, o.k + r, 1)));
+      ap(p, INK.black, (c) => (head = runner(c, x, yFoot, s, o.k + r, 1)));
       heads.push({ ...head, s, dir: 1 });
     }
   }
@@ -211,15 +211,15 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   const top = L.band[2][0];
   const ground = L.band[0][1];
   const span = ground - top;
-  p.fill(INK.black);
+  p.fill(INK.white);
   const extra = (i: number) => (o.phase === 'build' && i !== 3 ? Math.min(3, o.k + 1) * 0.06 : 0);
   const body = (i: number) => {
     const b = LABS[i];
     const h = (b.h + extra(i)) * span;
     return { x: b.x * W, y: ground - h, w: b.w * W, h };
   };
-  // the buildings (white), their window grids (black), a door
-  ap(p, INK.white, (c) => {
+  // the buildings (black silhouettes on the white paper), their window grids lit (white)
+  ap(p, INK.black, (c) => {
     for (let i = 0; i < LABS.length; i++) {
       const r = body(i);
       c.fillRect(r.x, r.y, r.w, r.h);
@@ -227,7 +227,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
       c.fillRect(r.x + r.w * 0.7, r.y - 3 * L.aspect, 1.6, 3 * L.aspect);
     }
   });
-  ap(p, INK.black, (c) => {
+  ap(p, INK.white, (c) => {
     for (let i = 0; i < LABS.length; i++) {
       const r = body(i);
       const cols = Math.max(2, Math.round(r.w / 4.2));
@@ -271,7 +271,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
     const lh = Math.min(r.h * 0.5, lw * 0.8);
     const lx = r.x + (r.w - lw) / 2;
     const ly = r.y + r.h * 0.42;
-    ap(p, INK.white, (c) => {
+    ap(p, INK.black, (c) => {
       c.lineWidth = lw * 0.16;
       c.beginPath();
       c.arc(lx + lw / 2, ly, lw * 0.28, Math.PI, 0);
@@ -281,7 +281,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
       c.stroke();
     });
     ap(p, INK.red, (c) => c.fillRect(lx, ly, lw, lh));
-    ap(p, INK.black, (c) => {
+    ap(p, INK.white, (c) => {
       c.beginPath();
       c.arc(lx + lw / 2, ly + lh * 0.4, lw * 0.08, 0, Math.PI * 2);
       c.fill();
@@ -328,32 +328,22 @@ export function ramp(p: Picture, L: Layout, o: RampOpts) {
   const top = L.band[2][0];
   const ground = L.band[0][1];
   const apexY = L.band[1][0] - 1;
-  // the halves: night on the left (white hats), paper on the right (black hats); equal
-  p.fill(INK.black);
-  ap(p, INK.white, (c) => c.fillRect(W / 2, top, W / 2, ground - top));
-  // the ramp: one slope up from each corner to the same summit in the middle
+  // the paper ground, and one black ramp rising from both corners to the same summit in the middle
+  p.fill(INK.white);
   const slope = (x: number) => (x < W / 2 ? ground - ((ground - apexY) * x) / (W / 2) : ground - ((ground - apexY) * (W - x)) / (W / 2));
-  ap(p, INK.white, (c) => {
-    c.beginPath();
-    c.moveTo(0, ground);
-    c.lineTo(W / 2, apexY);
-    c.lineTo(W / 2, apexY + 3 * L.aspect);
-    c.lineTo(0, ground + 3 * L.aspect);
-    c.fill();
-  });
   ap(p, INK.black, (c) => {
     c.beginPath();
-    c.moveTo(W, ground);
+    c.moveTo(0, ground + 2);
     c.lineTo(W / 2, apexY);
-    c.lineTo(W / 2, apexY + 3 * L.aspect);
-    c.lineTo(W, ground + 3 * L.aspect);
+    c.lineTo(W, ground + 2);
+    c.closePath();
     c.fill();
   });
   // the summit: the same banner they all race for
-  ap(p, INK.chip, (c) => c.fillRect(W * 0.26, L.band[2][0] + 0.6 * L.aspect, W * 0.48, bandH(L, 2) - 1.2 * L.aspect));
-  bandWords(p, L, 2, o.bannerText, INK.white, 'v1/ramp-finish', { x0: W * 0.28, x1: W * 0.72, inset: 3 });
+  ap(p, INK.chip, (c) => c.fillRect(W * 0.12, L.band[2][0] + 0.6 * L.aspect, W * 0.76, bandH(L, 2) - 1.2 * L.aspect));
+  bandWords(p, L, 2, o.bannerText, INK.white, 'v1/ramp-finish', { x0: W * 0.14, x1: W * 0.86, inset: 2.5 });
   // the climbers: three up each slope, a stride per beat (never reaching it in the shot)
-  const s = bandH(L, 1) * 0.62;
+  const s = bandH(L, 1) * 0.86;
   for (const side of [-1, 1]) {
     const dir = side < 0 ? 1 : -1;
     const jerseys = side < 0 ? LEFT_JERSEYS : RIGHT_JERSEYS;
@@ -396,15 +386,16 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   const top = L.band[2][0];
   const ground = L.band[0][1] - 1.5 * L.aspect;
   const span = ground - top;
-  p.fill(INK.black);
+  // Muybridge's horse: a black silhouette on the white paper
+  p.fill(INK.white);
   const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
   const S = span * 0.62;
   const cx = W * 0.47;
   const by = ground - S * 0.62 - rise * S;
   const bw = S * 0.95;
   const bh = S * 0.34;
-  // the body, neck, head, tail and legs (white: lit)
-  ap(p, INK.white, (c) => {
+  // the body, neck, head, tail and legs
+  ap(p, INK.black, (c) => {
     c.beginPath();
     c.ellipse(cx, by, bw / 2, bh / 2, 0, 0, Math.PI * 2);
     c.fill();
@@ -469,8 +460,8 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
     const s = bandH(L, 0) * 0.85;
     const fy = L.band[0][1] - 0.5 * L.aspect;
     const people: [number, number, Ink, Ink][] = [
-      [W * 0.16, 1, INK.white, INK.white],
-      [W * 0.8, -1, INK.black, INK.white],
+      [W * 0.16, 1, INK.white, INK.black],
+      [W * 0.8, -1, INK.black, INK.black],
     ];
     for (const [x, dir, hat, edge] of people) {
       ap(p, x < W / 2 ? INK.gold : INK.violet, (c) => {
@@ -491,78 +482,86 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   }
 }
 
-// ---------------------------------------------------------------- the map (stand-in until B's map)
-export interface WallMapOpts {
-  /** the land mask (row-major, 1 = land), its size */
-  land: Uint8Array;
-  lw: number;
-  lh: number;
-  /** 0..1 how high the wall is built */
+// ---------------------------------------------------------------- the map's wall and wind (over B's paintWorld)
+export interface WallWindOpts {
+  /** 0..1 how high the wall is built (0 = none) */
   wall: number;
-  /** the wind's frame (−1 = none) */
+  /** the wind's flip frame (−1 = no wind yet) */
   wind: number;
 }
-/** the walled country's box on the map (fractions of the map: a patch of land, no real border) */
-const WALLED = { x: 0.505, y: 0.25, w: 0.07, h: 0.11 };
-export function wallMap(p: Picture, L: Layout, o: WallMapOpts) {
+/** the walled country: an irregular border round a patch of inland Asia (no real country's outline), as
+ *  (lon, lat) on B's map */
+const WALL_LL: [number, number][] = [
+  [53, 47.5], [58, 50.5], [64, 51], [69, 49.5], [75, 50.5], [79, 47], [77.5, 42.5], [72, 39.5], [66, 38], [60, 39.5], [55, 41.5], [52.5, 44.5],
+];
+/** B's map projection (Miller over lon −180..180, lat 76 N .. 55 S), as fractions of the picture */
+function miller(lat: number) {
+  return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * ((lat * Math.PI) / 180)));
+}
+export function mapXY(lon: number, lat: number): [number, number] {
+  const y0 = miller(76);
+  const y1 = miller(-55);
+  return [(lon + 180) / 360, (y0 - miller(lat)) / (y0 - y1)];
+}
+/** the wall's centre (fractions of the picture) */
+export const WALL_CENTRE = mapXY(66, 45);
+export function wallWind(p: Picture, L: Layout, o: WallWindOpts) {
   const W = p.w;
   const H = L.H;
-  p.fill(INK.sea);
-  // the land, sampled from the equirect mask over the whole stand (60°S … 75°N)
-  ap(p, INK.land, (c) => {
-    const lat0 = 75;
-    const lat1 = -58;
-    const step = 1;
-    for (let y = 0; y < H; y += step * 0.5)
-      for (let x = 0; x < W; x += step * 0.5) {
-        const lon = -170 + (x / W) * 345;
-        const lat = lat0 + (y / H) * (lat1 - lat0);
-        const mx = Math.floor(((lon + 180) / 360) * o.lw);
-        const my = Math.floor(((90 - lat) / 180) * o.lh);
-        if (o.land[my * o.lw + mx]) c.fillRect(x, y, step * 0.5 + 0.05, step * 0.5 + 0.05);
-      }
-  });
-  // one country walled in: red bricks round it, rising
-  if (o.wall > 0) {
-    const x0 = WALLED.x * W;
-    const y0 = WALLED.y * H;
-    const w = WALLED.w * W;
-    const h = WALLED.h * H;
-    const t = 1.6 + 2.2 * o.wall;
-    ap(p, INK.red, (c) => {
-      c.lineWidth = t;
-      c.strokeRect(x0, y0, w, h);
-    });
-    // the mortar lines: white courses across the wall
+  const pts = WALL_LL.map(([lon, lat]) => mapXY(lon, lat)).map(([x, y]) => [x * W, y * H] as [number, number]);
+  // the wind first (under the wall): white streamlines west to east across every border, dashes marching a step a frame
+  if (o.wind >= 0)
     ap(p, INK.white, (c) => {
-      c.lineWidth = 0.5;
-      for (let k = 1; k < 3; k++) {
-        const g = -t / 2 + (t * k) / 3;
-        c.strokeRect(x0 - g, y0 - g, w + 2 * g, h + 2 * g);
-      }
-    }, 0.6);
-  }
-  // the wind: white streamlines flowing west to east across every border and over the wall
-  if (o.wind >= 0) {
-    ap(p, INK.white, (c) => {
-      c.lineWidth = 1.1;
-      for (let i = 0; i < 7; i++) {
-        const y0 = H * (0.12 + i * 0.12);
-        const ph = (o.wind * 0.18 + i * 0.37) % 1;
+      c.lineWidth = 1.15;
+      for (let i = 0; i < 6; i++) {
+        const y0 = H * (0.14 + i * 0.13);
+        const ph = o.wind * 0.11 + i * 0.29;
+        let pen = false;
         c.beginPath();
-        for (let x = -10; x <= W + 10; x += 2) {
-          const y = y0 + Math.sin(x * 0.045 + i) * H * 0.035;
-          // dashes that march east a step per frame
-          const on = ((x / W + ph) * 6) % 1 < 0.55;
-          if (on) c.lineTo(x, y);
-          else c.moveTo(x, y);
+        for (let x = 0; x <= W; x += 1) {
+          const y = y0 + Math.sin(x * 0.05 + i * 1.7) * H * 0.04;
+          const on = (((x / W) * 7 - ph) % 1 + 1) % 1 < 0.6;
+          if (on && pen) c.lineTo(x, y);
+          else if (on) c.moveTo(x, y);
+          pen = on;
         }
         c.stroke();
-        // arrowheads at the dashes' ends
+        // an arrowhead at the front of each dash
+        for (let j = 0; j < 7; j++) {
+          const x = (((j + ph + 0.6) / 7) % 1) * W;
+          const y = y0 + Math.sin(x * 0.05 + i * 1.7) * H * 0.04;
+          c.beginPath();
+          c.moveTo(x + 2.2, y);
+          c.lineTo(x - 1.2, y - 1.6);
+          c.lineTo(x - 1.2, y + 1.6);
+          c.closePath();
+          c.fill();
+        }
       }
     });
+  if (o.wall > 0) {
+    const th = 1.4 + 2.6 * o.wall;
+    ap(p, INK.red, (c) => {
+      c.lineWidth = th;
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.stroke();
+    });
+    // the brick joints: a white gap every few cards along the wall once it's built up
+    if (o.wall > 0.5)
+      ap(
+        p,
+        INK.white,
+        (c) => {
+          c.lineWidth = th * 0.9;
+          c.setLineDash([0.7, 3.3]);
+          c.beginPath();
+          pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+          c.closePath();
+          c.stroke();
+        },
+        0.55,
+      );
   }
 }
-
-/** the walled country's centre (fractions) for camera and caption placement */
-export const WALLED_CENTRE = { x: WALLED.x + WALLED.w / 2, y: WALLED.y + WALLED.h / 2 };

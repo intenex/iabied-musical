@@ -229,7 +229,6 @@ const section: CinemaSection = {
   lyrics(ctx: SectionCtx, t: number) {
     const s = shotAt(t);
     if (s === 3) return { ...RALLY, place: ctx.cin.portrait ? 0.86 : 0.9 };
-    if (s === 2) return { ...RALLY, place: ctx.cin.portrait ? 0.2 : 0.1 };
     return { ...RALLY, place: 'high' };
   },
 };
