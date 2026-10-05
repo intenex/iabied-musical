@@ -7,7 +7,7 @@ import { PrintedCard, mkCanvas, setColumn } from '../../../heroes/al-press.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
-import { planeBox, contactCheck } from '../../../kit/contact.ts';
+import { boxOf, contactCheck } from '../../../kit/contact.ts';
 import { D_V3 } from '../copy.ts';
 
 /**
@@ -43,7 +43,7 @@ const STAMP = { hover: 0.2, yaw: -0.2, knobTop: 0.129 };
 /** the official: where he stands behind the desk (x from the report), his turn and his lean over the desk */
 const OFFICIAL = { dx: 0.26, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
 /** the brush aside: how far the palm pushes the report (m) in how long (s), its speed when let go (m/s), friction (m/s²) */
-const SWEEP = { push: 0.3, contact: 0.32, release: 1.9, friction: 1.6 };
+const SWEEP = { push: 0.3, contact: 0.32, release: 1.9, friction: 1.6, palmY: 0.05 };
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
@@ -60,6 +60,7 @@ export class Desk {
   readonly official: AlPerson;
   private stamp = new THREE.Group();
   private lamp: THREE.SpotLight;
+  private top!: THREE.Mesh;
 
   constructor(private cin: Cinema) {
     const g = this.group;
@@ -77,6 +78,7 @@ export class Desk {
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.9), wood);
     top.position.set(0, TOP - 0.02, 0);
     g.add(top);
+    this.top = top;
     const leather = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.7), silverMat(cin, 0.2, { rough: 0.75, env: 0.03 }));
     leather.rotation.x = -Math.PI / 2;
     leather.position.set(0, TOP + 0.001, 0.02);
@@ -192,7 +194,9 @@ export class Desk {
     const tR = tB + SWEEP.contact;
     const pushK = minJerk(seg(t, tB, tR));
     const follow = minJerk(seg(t, tR, tR + 0.4));
-    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.118 - SWEEP.push * pushK - 0.18 * follow, TOP + 0.035 + 0.12 * follow, REPORT_AT.z + 0.03 * pushK);
+    // it comes down onto the edge from above (never dragging its fingers through the desk), pushes, lifts away
+    const descend = 1 - minJerk(seg(t, tB - 0.35, tB));
+    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.118 - SWEEP.push * pushK - 0.18 * follow, TOP + SWEEP.palmY + 0.09 * descend + 0.12 * follow, REPORT_AT.z + 0.03 * pushK);
     // ---- the official's right hand
     const stampW = clamp01(seg(t, tS - 1.45, tS - 1.0)) * (1 - clamp01(seg(t, tS + 0.7, tS + 1.6)));
     const sweepW = clamp01(seg(t, T.sweepAt - 0.4, T.sweepAt - 0.06)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));
@@ -211,7 +215,7 @@ export class Desk {
     }
     if (sweepW > 0.001) {
       // LEFT hand: a backhand brush from the right, the palm flat against the report's right edge
-      const fW = new THREE.Vector3(0, -0.35, 1).normalize();
+      const fW = new THREE.Vector3(0, -0.12, 1).normalize();
       const pW = new THREE.Vector3(-1, 0, 0);
       ik.L = this.official.wristFor('L', 'palm', W(edgePlan), fW, pW);
       ik.fingL = fW;
@@ -244,8 +248,7 @@ export class Desk {
     this.report.group.position.set(REPORT_AT.x - pushed, REPORT_AT.y + 0.003 + Math.min(0.004, pushed * 0.01) - drop, REPORT_AT.z + 0.03 * Math.min(1, pushed / SWEEP.push) + pushed * 0.12);
     this.report.group.visible = pushed < 1.6;
     // ---- QA: the hand never passes through the desk top or the report (kit/contact.ts; a no-op unless ?qacontact=1)
-    const top = planeBox(W(new THREE.Vector3(0, TOP, 0)).y, 'desk top');
-    contactCheck('v3 desk: the official\'s hand', t, this.official.spheres().map((x) => ({ c: x.c, r: x.r, part: x.name })), [top]);
+    contactCheck('v3 desk: the official\'s hands', t, () => this.official.spheres().map((x) => ({ c: x.c, r: x.r, part: x.name })), () => [boxOf(this.top, { x: 1.6, y: 0.04, z: 0.9 }, 'desk top')]);
   }
 
   /** parent the stamp to the official's right fist (after ready): its knob in the palm, its handle straight down */
