@@ -66,9 +66,9 @@ const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rec
   // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
   rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.55, 0.27, 0.7, 0.3], b: [3.22, 0.27, 0.7, 0.3] } },
   // LAUNCH, LAUNCH: the two officers and their banderoles
-  launch: { land: { a: [2.72, 0.255, 1.0, 0.27], b: [2.74, 0.258, 0.95, 0.26] }, por: { a: [2.6, 0.26, 0.56, 0.3], b: [2.68, 0.262, 0.54, 0.29] } },
+  launch: { land: { a: [2.5, 0.255, 0.85, 0.27], b: [2.52, 0.258, 0.8, 0.26] }, por: { a: [2.42, 0.26, 0.5, 0.3], b: [2.44, 0.262, 0.48, 0.29] } },
   // the third officer's hand and NO (a), then AND NOBODY FIRED beside it (b)
-  no: { land: { a: [2.88, 0.29, 0.66, 0.19, -4], b: [3.25, 0.3, 1.2, 0.2, -3] }, por: { a: [2.86, 0.29, 0.6, 0.2], b: [3.45, 0.33, 0.66, 0.16] } },
+  no: { land: { a: [2.68, 0.262, 0.34, 0.23, -4], b: [2.9, 0.29, 0.8, 0.2, -3] }, por: { a: [2.68, 0.28, 0.3, 0.24], b: [2.99, 0.32, 0.52, 0.16] } },
 };
 type ShotId = 'ship' | 'sub' | 'rule' | 'launch' | 'no' | 'hall';
 

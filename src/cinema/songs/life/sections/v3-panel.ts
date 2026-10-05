@@ -2,7 +2,7 @@ import { WL } from '../palette.ts';
 import { SHARED, C_V3 } from '../copy.ts';
 import { figure, banderole, place, destroyer, depthCharge, submarine, torpedo } from '../../../heroes/wl-figures.ts';
 import type { V3Times } from './c-time.ts';
-import { cutHoles, h1, lerp, merge, relay, silhouette, wave, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
+import { clipPathsOutside, cutHoles, h1, lerp, merge, recouch, relay, silhouette, wave, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
 /**
  * PANEL 3 · 27 OCTOBER 1962 · B-59 (builder C; the panel's design, imported by any builder's wide shot).
@@ -36,18 +36,20 @@ export const P3 = {
   ship: { x: 0.42, len: 0.6 },
   /** the submarine in cutaway: keel midships, length, hull height; the sail and periscopes squashed to fit under the captions */
   sub: { x: 2.45, y: 0.09, len: 1.7, h: 0.225, sailTop: 0.368, scopeTop: 0.372 },
+  /** the sail's shift aft (m): it stands over the stern, the sky over the officers clear */
+  sailShift: -0.6,
   /** the three officers' feet x (the third faces the other two) and standing height */
   officers: [2.33, 2.49, 2.71] as const,
-  offH: 0.148,
+  offH: 0.113,
   /** the banderoles in the sky band: centre x, centre y, width */
   scrolls: [
-    [2.83, 0.352, 0.15],
-    [3.0, 0.357, 0.15],
-    [3.16, 0.352, 0.1],
+    [2.31, 0.35, 0.15],
+    [2.5, 0.357, 0.15],
+    [2.72, 0.35, 0.1],
   ] as const,
   scrollH: 0.03,
   /** AND NOBODY FIRED, in the sky beside NO */
-  nobody: { x: 3.25, y: 0.338, w: 0.62, h: 0.03 },
+  nobody: { x: 2.8, y: 0.336, w: 0.62, h: 0.03 },
   /** the first caption over the falling charges, the second over the sub */
   cap1: { x: 0.78, w: 1.36 },
   cap2: { x: 2.22, w: 1.7 },
@@ -60,9 +62,9 @@ export const P3 = {
     sub: [2.45, 0.2] as P2,
     torpedo: [3.1, 0.18] as P2,
     officers: [2.52, 0.2] as P2,
-    hand: [2.65, 0.27] as P2,
-    no: [3.16, 0.352] as P2,
-    nobody: [3.45, 0.353] as P2,
+    hand: [2.66, 0.27] as P2,
+    no: [2.72, 0.35] as P2,
+    nobody: [3.0, 0.351] as P2,
   },
 };
 
@@ -101,6 +103,21 @@ function squashAbove(plan: StitchPlan, prefix: string, pivot: number, top: numbe
     return it;
   });
   return { items };
+}
+
+/** move the items under any of the prefixes along x */
+function shiftX(plan: StitchPlan, prefixes: string[], dx: number): StitchPlan {
+  const hit = (id?: string) => prefixes.some((p) => (id ?? '').startsWith(p));
+  const m = (ps: P2[]) => ps.map(([x, y]) => [x + dx, y] as P2);
+  return {
+    items: plan.items.map((it): Stitch => {
+      if (!hit(it.id)) return it;
+      if ('poly' in it) return { ...it, poly: m(it.poly) };
+      if ('at' in it) return { ...it, at: m(it.at) };
+      if ('path' in it) return { ...it, path: m(it.path) };
+      return it;
+    }),
+  };
 }
 
 /** the panel's stitch plan (timeless; ids 'p3.*') */
@@ -143,13 +160,16 @@ export function panel3(): StitchPlan {
   let subPlan = place({ items: sub.items.filter((it) => !(it.id ?? '').startsWith('p3.sub.bulkhead')) }, { at: [sb.x, sb.y] });
   subPlan = squashAbove(subPlan, 'p3.sub.sail', sb.y + sb.h * 0.9, sb.sailTop);
   subPlan = squashAbove(subPlan, 'p3.sub.scope', sb.y + sb.h * 0.9, sb.scopeTop);
+  // the sail moved aft (west) so the sky over the officers is clear for their banderoles (the Bayeux's licence)
+  subPlan = shiftX(subPlan, ['p3.sub.sail', 'p3.sub.scope'], P3.sailShift);
   add(subPlan);
-  const sailX = sb.x + sb.len * 0.035;
+  const sailX = sb.x + sb.len * 0.035 + P3.sailShift;
   items.push({ kind: 'text', color: WL.walnut, id: 'p3.sub.name', text: C_V3.boat, box: { x: sailX - 0.075, y: sb.y + sb.h * 0.9 + 0.004, w: 0.15, h: sb.sailTop - (sb.y + sb.h * 0.9) - 0.01 }, style: 'stem', align: 'center' });
   const tube: P2 = [sb.x + sub.anchors.tube[0], sb.y + sub.anchors.tube[1]];
   const tLen = 0.3;
   add(place(torpedo({ len: tLen, id: 'p3.sub.torpedo', warhead: WL.madderDeep }), { at: [tube[0] - tLen / 2 - 0.01, sb.y + sb.h * 0.42] }));
-  items.push({ kind: 'text', color: WL.buff, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: tube[0] - 0.36, y: sb.y + sb.h * 0.27, w: 0.3, h: 0.02 }, style: 'stem', align: 'right' });
+  // its tag on the room's floor under the torpedo (the room's linen runs to the bow)
+  items.push({ kind: 'text', color: WL.walnut, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: tube[0] - 0.33, y: sb.y + sb.h * 0.262, w: 0.31, h: 0.021 }, style: 'stem', align: 'right' });
 
   // ---- THE THREE OFFICERS (B's people) in the room by the bow; the third faces the other two, his near arm raised
   const floor = sb.y + (sub.anchors.floor?.[1] ?? sb.h * 0.24) + 0.002;
@@ -187,16 +207,36 @@ export function panel3(): StitchPlan {
  * round the hulls; big fills laid across their short side (vertical threads, couched across).
  */
 function groundsStopShort(plan: StitchPlan): StitchPlan {
+  const sb = P3.sub;
   const poly = (id: string) => {
     const it = plan.items.find((i) => i.id === id);
     return it && 'poly' in it ? it.poly : [];
   };
+  // the cut-away inside: a madder frame (the pressure hull's walls, the deck under it) round a room of bare linen,
+  // so the officers stand clear on the linen as the Bayeux's people do
+  const room: P2[] = [
+    [sb.x - sb.len * 0.355, sb.y + sb.h * 0.255],
+    [sb.x + sb.len * 0.43, sb.y + sb.h * 0.255],
+    [sb.x + sb.len * 0.43, sb.y + sb.h * 0.79],
+    [sb.x - sb.len * 0.355, sb.y + sb.h * 0.79],
+  ];
+  // the sea's deep lines and its fish stop at the hulls (they pass behind them)
+  const hulls = [silhouette(plan, 'p3.sub.hull', 0.004), silhouette(plan, 'p3.sub.sail', 0.004), silhouette(plan, 'p3.ship.hull', 0.003), silhouette(plan, 'p3.after.', 0.003)];
+  plan = clipPathsOutside(plan, 'p3.sea.deep', hulls);
+  plan = clipPathsOutside(plan, 'p3.sea.fish', hulls);
   plan = cutHoles(plan, 'p3.sub.hull.fill', [poly('p3.sub.inside.fill'), silhouette(plan, 'p3.sub.sail')]);
-  plan = cutHoles(plan, 'p3.sub.inside.fill', [silhouette(plan, 'p3.officer1.', 0.003), silhouette(plan, 'p3.officer2.', 0.003), silhouette(plan, 'p3.officer3.', 0.003), silhouette(plan, 'p3.sub.torpedo.', 0.003)]);
+  plan = cutHoles(plan, 'p3.sub.inside.fill', [room, silhouette(plan, 'p3.sub.torpedo.', 0.003)]);
   plan = cutHoles(plan, 'p3.sea.band.fill', [silhouette(plan, 'p3.ship.hull', 0.002), silhouette(plan, 'p3.sub.hull', 0.002), silhouette(plan, 'p3.sub.sail', 0.002), silhouette(plan, 'p3.after.ship.hull', 0.002), silhouette(plan, 'p3.after.sub.hull', 0.002)]);
   for (const f of ['p3.sub.hull.fill', 'p3.sub.inside.fill', 'p3.sea.band.fill', 'p3.ship.hull.fill', 'p3.after.']) plan = relay(plan, f, Math.PI / 2);
+  // couched in their own colour, the couching rows spaced wider: big grounds read as wool, not as stripes
+  plan = recouch(plan, 'p3.sub.hull.fill', WL.ash, COUCH_SPACING);
+  plan = recouch(plan, 'p3.sub.inside.fill', WL.madder, COUCH_SPACING);
+  plan = recouch(plan, 'p3.sea.band.fill', WL.woadPale, COUCH_SPACING);
   return plan;
 }
+
+/** the couching rows' spacing on the big grounds (m) */
+const COUCH_SPACING = 0.009;
 
 /** when Panel 3's parts are worked (song seconds, keyed to the sung words): [id prefix, t0, t1] */
 export function panel3Sched(T: V3Times): Sched {

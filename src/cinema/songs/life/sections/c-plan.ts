@@ -371,11 +371,51 @@ export function silhouette(plan: StitchPlan, prefix: string, margin = 0.002): P2
   return pts.length >= 3 ? grow(convexHull(pts), margin) : [];
 }
 
-/** add holes to the fills under `fillPrefix` (laid or satin) */
+/**
+ * outer ∩ clip, for a CONVEX clip polygon (Sutherland–Hodgman; the outer may be concave). A hole must lie inside
+ * its fill: the kit fills by even-odd crossings, so any part of a hole outside the outline would be filled.
+ */
+export function clipConvex(outer: P2[], clip: P2[]): P2[] {
+  if (clip.length < 3 || outer.length < 3) return [];
+  // the clip's winding (counter-clockwise > 0)
+  let area = 0;
+  for (let i = 0; i < clip.length; i++) {
+    const [ax, ay] = clip[i], [bx, by] = clip[(i + 1) % clip.length];
+    area += ax * by - bx * ay;
+  }
+  const sgn = area >= 0 ? 1 : -1;
+  let out = outer.slice();
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const A = clip[i], B = clip[(i + 1) % clip.length];
+    const inside = (p: P2) => sgn * ((B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0])) >= 0;
+    const cross = (p: P2, q: P2): P2 => {
+      const a1 = B[1] - A[1], b1 = A[0] - B[0], c1 = a1 * A[0] + b1 * A[1];
+      const a2 = q[1] - p[1], b2 = p[0] - q[0], c2 = a2 * p[0] + b2 * p[1];
+      const det = a1 * b2 - a2 * b1 || 1e-12;
+      return [(b2 * c1 - b1 * c2) / det, (a1 * c2 - a2 * c1) / det];
+    };
+    const inp = out;
+    out = [];
+    for (let k = 0; k < inp.length; k++) {
+      const P = inp[k], Q = inp[(k + 1) % inp.length];
+      const pi = inside(P), qi = inside(Q);
+      if (pi && qi) out.push(Q);
+      else if (pi && !qi) out.push(cross(P, Q));
+      else if (!pi && qi) out.push(cross(P, Q), Q);
+    }
+  }
+  return out.length >= 3 ? out : [];
+}
+
+/** add holes to the fills under `fillPrefix` (laid or satin), each clipped to the fill's outline (holes convex) */
 export function cutHoles(plan: StitchPlan, fillPrefix: string, holes: P2[][]): StitchPlan {
   const hs = holes.filter((h) => h.length >= 3);
   return {
-    items: plan.items.map((it) => ((it.kind === 'laid' || it.kind === 'satin') && (it.id ?? '').startsWith(fillPrefix) ? { ...it, holes: [...(it.holes ?? []), ...hs] } : it)),
+    items: plan.items.map((it) => {
+      if (!((it.kind === 'laid' || it.kind === 'satin') && (it.id ?? '').startsWith(fillPrefix))) return it;
+      const clipped = hs.map((h) => clipConvex(it.poly, h)).filter((h) => h.length >= 3);
+      return { ...it, holes: [...(it.holes ?? []), ...clipped] };
+    }),
   };
 }
 
@@ -407,4 +447,53 @@ export function houseHoles(plan: StitchPlan, id: string): StitchPlan {
   const person = silhouette(plan, `${id}.person.`, 0.0015);
   if (person.length) plan = cutHoles(plan, `${id}.window.fill`, [person]);
   return plan;
+}
+
+/** re-couch the fills under a prefix: the couching colour and the rows' spacing (m) */
+export function recouch(plan: StitchPlan, fillPrefix: string, couch: string, spacing?: number): StitchPlan {
+  return { items: plan.items.map((it) => (it.kind === 'laid' && (it.id ?? '').startsWith(fillPrefix) ? { ...it, couch, ...(spacing ? { spacing } : {}) } : it)) };
+}
+
+/** point in polygon (even-odd) */
+export function inPoly(p: P2, poly: P2[]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi || 1e-12) + xi) c = !c;
+  }
+  return c;
+}
+
+/**
+ * Lines that a motif sits on stop at it (the sea's wave lines don't run through the submarine): the path items
+ * under `prefix` are cut where they enter any of `polys`, split into the pieces outside (resampled at `step` m).
+ */
+export function clipPathsOutside(plan: StitchPlan, prefix: string, polys: P2[][], step = 0.004): StitchPlan {
+  const ps = polys.filter((q) => q.length >= 3);
+  const items: Stitch[] = [];
+  for (const it of plan.items) {
+    if (!('path' in it) || !(it.id ?? '').startsWith(prefix) || !ps.length) {
+      items.push(it);
+      continue;
+    }
+    // resample, then keep the runs of points outside every polygon
+    const pts: P2[] = [];
+    for (let i = 1; i < it.path.length; i++) {
+      const [ax, ay] = it.path[i - 1], [bx, by] = it.path[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
+      for (let k = 0; k < n; k++) pts.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+    }
+    pts.push(it.path[it.path.length - 1]);
+    let run: P2[] = [];
+    const flush = () => {
+      if (run.length >= 2) items.push({ ...it, path: run, closed: false } as Stitch);
+      run = [];
+    };
+    for (const q of pts) {
+      if (ps.some((poly) => inPoly(q, poly))) flush();
+      else run.push(q);
+    }
+    flush();
+  }
+  return { items };
 }
