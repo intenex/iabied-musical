@@ -9,7 +9,7 @@ import { RegisterSign } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import type { PoseName } from '../../../heroes/ld-figures-shape.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
-import { v1Times, beatAfter, type V1Times } from './a-time.ts';
+import { v1Times, beatAfter, checkClimber, type V1Times } from './a-time.ts';
 
 /**
  * V1 (≈56.52 → ≈68.66; builder A). THE NARRATOR, rapped. THE FOREST OF LADDERS: dozens of AI labs' sign towers
@@ -207,6 +207,7 @@ const section: CinemaSection = {
       rung = c.rung;
     }
     climbers[0].update(ctx.cin, sub.t, { ft, pose, ladder: l0, rung });
+    checkClimber('v1/near-climber', sub.t, climbers[0], l0, rung);
     register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);

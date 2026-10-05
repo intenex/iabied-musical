@@ -10,7 +10,7 @@ import { Ladder, ladderShot } from '../../../heroes/ld-ladder.ts';
 import { CompanySign, EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { clamp01, seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
-import { introTimes, type IntroTimes } from './a-time.ts';
+import { introTimes, checkClimber, type IntroTimes } from './a-time.ts';
 
 /**
  * INTRO (0 → ≈31.57; builder A). THE NARRATOR, spoken, over a drone and a stomp. One colossal neon sign at night:
@@ -58,7 +58,7 @@ const OPEN_HOLD = 0.72;
 /** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */
 const CASCADE = 0.17;
 /** S2: the wide of the row (world) and its push */
-const WIDE = { pos: new THREE.Vector3(17, 1.55, 13), push: 2.0, target: new THREE.Vector3(-26, 3.4, ROW.z), fov: 48, ppos: new THREE.Vector3(7, 1.6, 9.5), ptarget: new THREE.Vector3(-14, 6.8, ROW.z), pfov: 66 };
+const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THREE.Vector3(-14, 3.2, -6.5), fov: 54, ppos: new THREE.Vector3(9.5, 1.0, 7.5), ptarget: new THREE.Vector3(-10, 6.0, -6.5), pfov: 70 };
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
@@ -78,7 +78,7 @@ const CRANE = { dist: 4.6, pdist: 6.6, push: 0.45, fov: 38, pfov: 52 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
 /** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
-const S6 = { x: -1.35, y: 1.3, dist: 7.9, pdist: 12.5, pxPay: -3.5, pxTop: 1.6, push: 0.5, fov: 40, pfov: 58 };
+const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxPay: -3.2, pxTop: 1.3, push: 0.5, fov: 40, pfov: 58 };
 /** the DANGER plates' size (m) */
 const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
 
@@ -122,7 +122,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   }
   if (shot === 2) {
     const u = easeInOutCubic(seg(t, T.stomp + OPEN_HOLD, T.picture));
-    const pos = (P ? WIDE.ppos : WIDE.pos).clone().add(new THREE.Vector3(0, 0, -WIDE.push * u));
+    const pos = (P ? WIDE.ppos : WIDE.pos).clone().add(new THREE.Vector3(-WIDE.push * u * 0.6, 0.25 * u, -WIDE.push * u));
     levelShot(cin, pos, P ? WIDE.ptarget : WIDE.target, { fov: P ? WIDE.pfov : WIDE.fov, aperture: 0.03 });
     return;
   }
@@ -175,8 +175,9 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   const pan = easeInOutCubic(seg(t, T.billion - 0.35, T.billion + 0.25));
   const x = P ? S6.pxPay + (S6.pxTop - S6.pxPay) * pan : S6.x;
   const d = (P ? S6.pdist : S6.dist) - S6.push * u;
-  const pos = W(lad.group, x, S6.y, d);
-  const tgt = W(lad.group, x, S6.y + 0.25, 0);
+  const y = P ? S6.py : S6.y;
+  const pos = W(lad.group, x, y, d);
+  const tgt = W(lad.group, x, y + 0.25, 0);
   levelShot(cin, pos, tgt, { fov: P ? S6.pfov : S6.fov, aperture: 0.02, focus: d });
   void ladderShot;
 }
@@ -245,6 +246,7 @@ const section: CinemaSection = {
     const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
     climber.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
     climber.group.visible = shot === 6;
+    if (shot === 6) checkClimber('intro/climber', sub.t, climber, ladders[HERO], c.rung);
     // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
     const g = ctx.cin.grade;
     g.exposure = shot === 1 ? 1.15 : 1.0;
