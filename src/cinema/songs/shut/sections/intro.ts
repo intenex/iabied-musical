@@ -67,10 +67,9 @@ const S3 = { fov0: 31, fov1: 27.5, pfov0: 31, pfov1: 28 };
 const S4 = { fromV: 0.18, lift: 1.9 };
 /** S4 holds this long after "down!" before the cut inside the stand */
 const S4_HOLD = 0.62;
-/** S5: inside the far stand: the section (band 1 at this u), the camera on its front wall walk, the look up */
-/** S5: the section (band 0 at this u), the row, how far in front of the row's front edge the lens is, its height
- *  over the tread, the look along the row (fractions of the section, drifting) and back up it (m), focus, lens */
-const S5 = { u: 0.215, band: 0, row: 9, ahead: 0.32, eyeY: 1.2, look0: 0.42, look1: 0.5, back: 2.4, lookY: 0.95, focusAt: 0.1, fov: 44, pfov: 58, aperture: 0.012 };
+/** S5: the cards up close: u along the far stand (and its drift), the lens over the apron (depth `out`, height
+ *  eyeY: every fan ≥ 3 m away, B's near fans' range), the look up the rake (u ahead, v-row), focus row, lens */
+const S5 = { u: 0.232, drift: 0.004, out: -1.5, eyeY: 2.45, lookU: 0.012, lookRow: 10, focusRow: 2, fov: 33, pfov: 50, aperture: 0.03 };
 /** S5's sub-frames (the near cards are far out of focus: more samples so their blur is smooth, not stepped) */
 const S5_SAMPLES = 14;
 /** S6 starts this long before the second "Shut" (the cut out of the stand) */
@@ -205,21 +204,15 @@ const section: CinemaSection = {
       const pos = v.pos.clone().add(shake(t, 0.12 * hit(t, T.down1, 0.3), 5));
       cin.shot(pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 5) {
-      // S5: in an aisle of the far stand, crouched at the front edge of a row, looking along it: the row's red
-      // cards from the side in their holders' hands, the rows above, the backs of the heads in the row in front
+      // S5: in front of the far stand's front rows, over the apron, behind the front wall's rail: the red cards held
+      // up in hands, each at its own tilt, the rows climbing the rake behind; a slow dolly along the wall
       const k = smooth(seg(t, T.down1 + S4_HOLD, T.shut2 - S6_LEAD));
-      const sec = sectionAt(S5.u, S5.band);
-      const S = SECTIONS[sec];
-      const B = BOWL.bands[S5.band];
-      const a = AISLES.find((x) => x.band === S5.band && x.secCW === sec)!;
-      const d = treadD(B, S5.row) - S5.ahead;
-      const p0 = pathPoint(a.u, d);
-      const pos = new THREE.Vector3(p0.x, treadY(B, S5.row) + S5.eyeY + 0.05 * k, p0.z);
-      const along = S.u0 + (S.u1 - S.u0) * lerp(S5.look0, S5.look1, k);
-      const p1 = pathPoint(along, d + S5.back);
-      const look = new THREE.Vector3(p1.x, treadY(B, S5.row) + S5.lookY, p1.z);
-      const fp = pathPoint(S.u0 + (S.u1 - S.u0) * S5.focusAt, d);
-      cin.shot(pos, look, { fov: portrait ? S5.pfov : S5.fov, aperture: S5.aperture, focus: pos.distanceTo(new THREE.Vector3(fp.x, pos.y, fp.z)) });
+      const u = S5.u + S5.drift * k;
+      const p0 = pathPoint(u, S5.out);
+      const pos = new THREE.Vector3(p0.x, S5.eyeY, p0.z);
+      const look = bowlPoint(u + S5.lookU, S5.lookRow / 84, 0.8);
+      const focus = pos.distanceTo(bowlPoint(u, S5.focusRow / 84, 0.8));
+      cin.shot(pos, look, { fov: portrait ? S5.pfov : S5.fov, aperture: S5.aperture, focus });
       exposure = 1.0;
     } else {
       // S6: the whole bowl from high over the near stand; a slow crane down
