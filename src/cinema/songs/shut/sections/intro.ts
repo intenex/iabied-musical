@@ -45,13 +45,14 @@ const BANK_GAP = 0.075;
 /** S1: the rise up the SW pylon's ladder (world), the look (from the head to the far stand), lens */
 const RISE = {
   /** in the gap between the facade and the SW pylon, off to one side, then up and in over the rim */
-  from: new THREE.Vector3(-75, 2.2, 150.4),
-  to: new THREE.Vector3(-77.8, 47.5, 139.1),
+  from: new THREE.Vector3(-77.5, 2.2, 153.5),
+  to: new THREE.Vector3(-81, 56, 142),
   /** the look: up the pylon's ladder, up to its lamp head, then down over the rim into the bowl (times from 0) */
   looks: [
     { t: 0, at: new THREE.Vector3(-94, 20, 143) },
-    { t: 1.5, at: new THREE.Vector3(-94, 68, 143) },
-    { t: 3.45, at: new THREE.Vector3(55, 10, -18) },
+    { t: 1.3, at: new THREE.Vector3(-94, 68, 143) },
+    { t: 2.35, at: new THREE.Vector3(-35, 80, 70) },
+    { t: 3.45, at: new THREE.Vector3(50, 6, -22) },
   ],
   fov: 52,
   pfov: 68,
@@ -176,7 +177,7 @@ const section: CinemaSection = {
       const k = easeInOutCubic(seg(t, RISE.t0, T.the + 0.1));
       const pos = RISE.from.clone().lerp(RISE.to, k);
       const L = RISE.looks;
-      const j = t < L[1].t ? 0 : 1;
+      const j = t < L[1].t ? 0 : t < L[2].t ? 1 : 2;
       const look = L[j].at.clone().lerp(L[j + 1].at, easeInOutCubic(seg(t, L[j].t, L[j + 1].t)));
       pos.add(shake(t, 0.05 * hit(t, T.stomps[0], 0.25) + 0.03 * hit(t, T.stomps[1], 0.25), 3));
       cin.shot(pos, look, { fov: portrait ? RISE.pfov : RISE.fov, aperture: 0.02, focus: lerp(12, 120, k) });

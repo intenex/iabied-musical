@@ -112,8 +112,8 @@ export function introTimes(ctx: SectionCtx) {
     aliveEnd: I1?.t1 ?? 9.32,
     /** the racers advance one flip frame per beat from "race" */
     raceBeats: Array.from({ length: 14 }, (_, k) => beatAfter(ctx, wordT(I1, 'race', 3.72), k)),
-    /** the downbeat the roar's shot cuts on */
-    roar: downbeat(ctx, 10.57),
+    /** the beat the roar's shot cuts on (the fixture's last row held ≥ 2.5 s) */
+    roar: beatAfter(ctx, downbeat(ctx, 10.57), 1),
     shut1: C1?.t0 ?? 11.82,
     down1: wordT(C1, 'down', 12.48),
     down1End: C1?.t1 ?? 13.04,

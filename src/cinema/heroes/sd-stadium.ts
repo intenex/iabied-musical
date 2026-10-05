@@ -81,6 +81,10 @@ export { seatVisibility, solidAt, visibility } from './sd-stadium-parts.ts';
  */
 
 const lin = (hex: string) => new THREE.Color(hex);
+/** the haze in each bank's beam (pose's `beams` multiplies it) */
+const BEAM_DENS = 0.026;
+/** the bowl's haze (exponential fog per metre, × pose's `haze`): the far stand softens a little, never milky */
+const FOG_DENS = 0.0011;
 
 // ---------------------------------------------------------------- the scoreboard's mount
 const BOARD_POS = new THREE.Vector3(0, 46.5, -(BOWL.halfStraight + BOWL.r0 + BOWL.rim.d) + 4.2);
@@ -288,9 +292,9 @@ function upperProfile(): ProfPt[] {
   P.push({ d: BOWL.rim.d, y: yTop, k: K.wall });
   P.push({ d: BOWL.rim.d, y: BOWL.rim.y, k: K.top });
   P.push({ d: BOWL.rim.d + 0.6, y: BOWL.rim.y, k: K.outside });
+  // the outer wall travels down to the ground, so its lit side faces outward
   P.push({ d: BOWL.rim.d + 0.6, y: 0, k: K.outside });
-  // the last point closes the outer wall at the ground (travel downward: lit side faces outward)
-  return P.reverse().map((p, i, arr) => ({ d: p.d, y: p.y, k: (arr[i + 1] ?? p).k }));
+  return P;
 }
 
 // ---------------------------------------------------------------- shaders
@@ -534,7 +538,7 @@ const BEAM_FRAG = /* glsl */ `
       if (hh <= 0.0 || hh > uLen) continue;
       float r = length(rel - uDir*hh) / (hh * tanA);
       float fall = (1.0 - smoothstep(0.35, 1.0, r)) * (0.6 + 0.4 * (1.0 - r*r));
-      float att = 1.0 / (1.0 + hh*hh*0.0009) * (1.0 - smoothstep(uLen * 0.55, uLen, hh));
+      float att = 1.0 / (1.0 + hh*hh*0.0009) * (1.0 - smoothstep(uLen * 0.35, uLen * 0.86, hh));
       float nz = vnoise(q * vec3(0.06, 0.04, 0.06) + vec3(uTime*0.05, -uTime*0.03, uTime*0.02));
       float dens = 0.45 + 1.1 * smoothstep(0.25, 0.85, nz);
       acc += fall * att * dens * dt;
@@ -963,7 +967,7 @@ export class Stadium {
         // the bank's beam: aimed a little differently per bank (top bank → the far stands, bottom → the field)
         const aim = P.aim.clone().lerp(new THREE.Vector3(-P.head.x * 0.55, 26 - b * 6, -P.head.z * 0.55), 1 - b / 3);
         const dir = aim.sub(P.head).normalize();
-        this.beams[id].pose(P.head, dir, col, s.level, 0.006 * haze * beamK, t);
+        this.beams[id].pose(P.head, dir, col, s.level, BEAM_DENS * haze * beamK, t);
       }
       acc.multiplyScalar(PYLON.power / BANKS);
       const L = this.lights[p];
@@ -984,9 +988,9 @@ export class Stadium {
     SDL_U.sdlAmb.value.set(0.0035, 0.004, 0.0065).multiplyScalar(o.sky ?? 1).addScalar(0.002 * f);
     const fogC = new THREE.Vector3(0.0012, 0.0014, 0.002).add(new THREE.Vector3(0.018, 0.02, 0.026).multiplyScalar(f * haze));
     SDL_U.sdlFogC.value.copy(fogC);
-    SDL_U.sdlFogD.value = 0.0016 * haze;
+    SDL_U.sdlFogD.value = FOG_DENS * haze;
     this.fog.color.setRGB(fogC.x, fogC.y, fogC.z);
-    this.fog.density = 0.0016 * haze;
+    this.fog.density = FOG_DENS * haze;
     cin.scene.fog = this.fog;
     cin.scene.background = new THREE.Color(0, 0, 0);
     this.concreteMat.uniforms.uWet.value = o.wet ?? 1;
