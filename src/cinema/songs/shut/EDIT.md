@@ -119,7 +119,7 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S4 board | → "see" − `RINGS_LEAD` | The board from low in the corner: the map named, UNWATCHED 12 | board framing |
 | S5 rings | → `RINGS_END` | The map's west (lines low over the track): the Americas', Europe's and Africa's clusters into their sites | `RINGS_AT`, `RINGS_FOV` |
 | S6 hang | → "Every" (nation) − 0.1 | The score row from the side: the 3 hung crooked; WATCHED 21 | `CROOKED` |
-| S7 meter | → "sign" − 0.1 | From the pitch looking north: UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
+| S7 meter | → "mean" − 0.1 | From a crane over the pitch looking north: UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
 | S8 island | → "Not" − 0.1 | The map's Indian Ocean: the island pulsing gold (lines low) | sd-map `HIDDEN`, `T.pulse` |
 | S9 gestures | → "press" − `GEST_CUT` | From the pitch: the north end flips the gestures up and face down under the board's caption | `GEST_CUT` |
 | S10 letter | → "Shut" (3rd) − 0.1 | The money shot: the sealed letter, wax of five nations, labelled A SOMBERLY WRITTEN LETTER | b-pics `letterPic` |
