@@ -18,8 +18,9 @@ import { pieceMaterial, cached, makeRig, resetRig, boneMarker, type Built, type 
  *                                crown; below it the human, above it the ape
  *   evolve ≥ HUMAN_SWAP.to       the modern human only
  * So every caller that passes `evolve: 1` (ch1's tail, verse 2, ch2, the
- * bridge's statues, ch3, the outro) gets the modern human, and ch1's run
- * (where evolve climbs with the years) shows the change happening.
+ * bridge's statues, ch3, the outro) gets the modern human. ch1's run shows the
+ * change happening, timed by its own `human` param (PieceParams.human, 0..1,
+ * overrides the evolve dial's swap).
  *
  * The params it reads (PieceParams): time (breathing), sag, brain (the brain
  * lights as wiring under the cranium: the 'brain' anchor sits on it), glow,
@@ -201,7 +202,7 @@ export function bodySculpt() {
     const th = s > 0 ? 11 : 14;
     const thigh = T.add(cone([s * 0.0215, 0.242, 0.0005], [s * 0.0232, 0.133, 0.002], 0.0204, 0.0153), th, 0.01, 'trousers');
     const quad = T.add(ellipsoid([s * 0.0225, 0.195, 0.0055], [0.015, 0.04, 0.013]), th, 0.008, 'trousers'); // front of the thigh under the cloth
-    const knee = T.add(sphere([s * 0.0232, 0.132, 0.004], 0.0138), th + 1, 0.006, 'trousers');
+    const knee = T.add(sphere([s * 0.0232, 0.132, 0.0028], 0.0134), th + 1, 0.006, 'trousers'); // the knee, barely showing through the cloth
     // the lower leg, cut flat at the hem (the hem plane tilts: shorter in front, longer at the heel)
     const shin = T.add(cut(cone([s * 0.0232, 0.132, 0.002], [s * 0.024, 0.016, -0.001], 0.0146, 0.0138), [0, HEM_Y, 0], [0, -1, HEM_TILT], 0.0007), th + 1, 0.008, 'trousers');
     hips.push(thigh, quad);
@@ -262,8 +263,6 @@ export function bodySculpt() {
     T.add(sphere([elbow[0], elbow[1], elbow[2] - 0.0005], 0.0098), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(elbow, along(0.9), 0.0097, 0.0081), cuffEnd, dir, 0.0005), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(along(0.78, -0.0004), along(0.94), 0.0087, 0.0087), cuffEnd, dir, 0.0005), ua + 1, 0.0008, 'shirt'); // the cuff
-    // a soft fold in the crook of the elbow
-    T.sub(ellipsoid([elbow[0] - s * 0.0012, elbow[1] + 0.001, elbow[2] + 0.0098], [0.0042, 0.0005, 0.0026]), 0.0016);
     // the armhole seam
     T.sub(xform(torus([0, 0, 0], 0.0122, 0.00045), new THREE.Matrix4().makeTranslation(s * 0.0472, 0.3655, -0.0025).multiply(new THREE.Matrix4().makeRotationZ(s * (Math.PI / 2 - 0.35)))), 0.0006);
   }
@@ -315,47 +314,56 @@ function cylinderY(r: number, h: number): SDF {
 /** where the brain sits under the cranium (the brain glow and the 'brain' anchor) */
 const BRAIN_C: V3 = [0, 0.452, -0.006];
 /** the brain glow's falloff: an ellipsoid sitting high and back in the skull (so the face stays readable) */
-const BRAIN_GLOW = { c: [0, 0.458, -0.008] as V3, r: [0.018, 0.015, 0.02] as V3, base: 0.2, wire: 1.6 };
-/** the eyes: centres, eyeball radius, iris radius (the iris is an inlay in the shader) */
-const EYE = { x: 0.0067, y: 0.4342, z: 0.016, r: 0.004, iris: 0.0019 };
+const BRAIN_GLOW = { c: [0, 0.458, -0.008] as V3, r: [0.018, 0.015, 0.02] as V3, base: 0.1, wire: 1.7 };
+/** the eyes: centres, eyeball radius, iris radius (the iris and pupil are inlays in the shader) */
+const EYE = { x: 0.0067, y: 0.4342, z: 0.016, r: 0.004, iris: 0.0017 };
+/** the eyes' colours (sRGB): the white, the iris, the pupil */
+const EYE_LOOK = { white: 0xf7f1e6, iris: 0x5a3820, pupil: 0x140c08 };
+/** the eyebrows (left side; mirrored): [x, y, thickness] from the inner end to the tail */
+const BROW: [number, number, number][] = [
+  [0.0027, 0.4388, 0.00052],
+  [0.0058, 0.4399, 0.0005],
+  [0.0091, 0.4404, 0.00042],
+  [0.0122, 0.4391, 0.0003],
+];
 /** the hairline: a plane from the front hairline (high) to the nape (low) */
 const HAIRLINE = { frontY: 0.4548, frontZ: 0.0185, slope: 0.76 };
 
 export function headSculpt() {
   const T = new Tagged([-0.026, 0.374, -0.034], [0.026, 0.474, 0.032]);
   // ---- the neck: long and upright, the two neck muscles framing the throat; it runs down inside the collar
-  T.add(cone([0, 0.377, -0.0045], [0, 0.413, -0.001], 0.0104, 0.0097), 3, 0.004, 'skin');
+  T.add(cone([0, 0.377, -0.0045], [0, 0.413, -0.001], 0.011, 0.0102), 3, 0.004, 'skin');
   T.add(ellipsoid([0, 0.404, -0.0078], [0.0092, 0.012, 0.0058]), 3, 0.004, 'skin'); // nape
   T.add(ellipsoid([0, 0.4005, 0.0038], [0.0071, 0.011, 0.006]), 3, 0.004, 'skin'); // throat
   for (const s of [1, -1]) T.add(cone([s * 0.0112, 0.4225, -0.0048], [s * 0.0032, 0.3885, 0.0072], 0.0026, 0.0025), 3, 0.005, 'skin'); // the neck muscles
   // ---- the skull: a high, rounded cranium and a flat, high forehead
-  T.add(ellipsoid([0, 0.445, -0.0045], [0.0186, 0.0212, 0.0232]), 4, 0.006, 'skin');
+  const face: Part[] = [];
+  T.add(ellipsoid([0, 0.445, -0.0045], [0.0195, 0.0212, 0.0232]), 4, 0.006, 'skin');
   T.add(sphere([0, 0.442, -0.013], 0.0158), 4, 0.006, 'skin'); // the back of the head
-  T.add(ellipsoid([0, 0.4475, 0.0075], [0.016, 0.0125, 0.0118]), 4, 0.006, 'skin'); // forehead
-  // ---- the face: a calm oval, full cheeks, a small jaw and a firm chin
-  T.add(ellipsoid([0, 0.4285, 0.0072], [0.0152, 0.0172, 0.0146]), 4, 0.006, 'skin');
+  face.push(T.add(ellipsoid([0, 0.4475, 0.0075], [0.0168, 0.0125, 0.0118]), 4, 0.006, 'skin')); // forehead
+  // ---- the face: a calm oval (the face in equal thirds: hairline–brow, brow–nose, nose–chin), full cheeks, a small jaw and a firm chin
+  face.push(T.add(ellipsoid([0, 0.4295, 0.0072], [0.0159, 0.0162, 0.0146]), 4, 0.006, 'skin'));
   for (const s of [1, -1]) {
-    T.add(sphere([s * 0.0107, 0.4318, 0.0102], 0.0056), 4, 0.005, 'skin'); // cheekbones
-    T.add(sphere([s * 0.0092, 0.4232, 0.0108], 0.0066), 4, 0.007, 'skin'); // cheeks
-    T.add(cone([s * 0.0121, 0.4235, -0.003], [s * 0.0046, 0.4093, 0.0128], 0.0041, 0.0041), 4, 0.005, 'skin'); // the jawline
+    face.push(T.add(sphere([s * 0.0112, 0.4318, 0.0102], 0.0056), 4, 0.005, 'skin')); // cheekbones
+    face.push(T.add(sphere([s * 0.0096, 0.4235, 0.0108], 0.0066), 4, 0.007, 'skin')); // cheeks
+    T.add(cone([s * 0.0127, 0.4245, -0.003], [s * 0.005, 0.411, 0.0128], 0.0041, 0.0041), 4, 0.005, 'skin'); // the jawline
   }
-  T.add(ellipsoid([0, 0.4098, 0.0153], [0.0062, 0.0049, 0.0045]), 4, 0.004, 'skin'); // chin
-  T.add(ellipsoid([0, 0.4388, 0.017], [0.0128, 0.0024, 0.0032]), 4, 0.003, 'skin'); // brow
-  // ---- the eyes: shallow sockets, eyeballs, lids, drilled pupils (the iris is inlaid in the shader)
+  T.add(ellipsoid([0, 0.4116, 0.0153], [0.0064, 0.0049, 0.0045]), 4, 0.004, 'skin'); // chin
+  face.push(T.add(ellipsoid([0, 0.4388, 0.017], [0.0132, 0.0024, 0.0032]), 4, 0.003, 'skin')); // brow
+  // ---- the eyes: shallow sockets, eyeballs, lids (the iris and pupil are inlaid in the shader)
   for (const s of [1, -1]) {
     const ex = s * EYE.x;
     T.sub(sphere([ex, EYE.y + 0.0003, 0.0228], 0.004), 0.002);
     T.add(sphere([ex, EYE.y, EYE.z], EYE.r), 4, 0.0008, 'skin');
     T.add(ellipsoid([ex, EYE.y + 0.0024, 0.018], [0.0044, 0.0014, 0.0027]), 4, 0.0008, 'skin'); // upper lid
     T.add(ellipsoid([ex, EYE.y - 0.0021, 0.0181], [0.004, 0.001, 0.0024]), 4, 0.0008, 'skin'); // lower lid
-    T.sub(sphere([ex, EYE.y, EYE.z + EYE.r + 0.0006], 0.001), 0.0004); // pupil
   }
   // ---- the nose: a straight bridge, a neat tip, wings, nostrils
   T.add(cone([0, 0.4368, 0.0192], [0, 0.4265, 0.0258], 0.0019, 0.0021), 4, 0.002, 'skin');
   T.add(sphere([0, 0.4258, 0.0257], 0.0023), 4, 0.0015, 'skin');
   for (const s of [1, -1]) {
-    T.add(sphere([s * 0.0031, 0.4247, 0.0224], 0.0021), 4, 0.0015, 'skin');
-    T.sub(sphere([s * 0.0016, 0.4231, 0.024], 0.0008), 0.0006);
+    T.add(sphere([s * 0.0031, 0.4247, 0.0224], 0.0021), 4, 0.0022, 'skin'); // the wings, blended softly into the cheek
+    T.sub(sphere([s * 0.0016, 0.4226, 0.0236], 0.00055), 0.0005); // nostrils, tucked under the tip
   }
   // ---- the mouth: a soft mound under the nose (no hollow above the lip), quiet lips, the line between them
   T.add(ellipsoid([0, 0.4182, 0.0163], [0.0088, 0.0072, 0.0058]), 4, 0.006, 'skin');
@@ -365,21 +373,24 @@ export function headSculpt() {
   for (const s of [1, -1]) T.sub(sphere([s * 0.0051, 0.4179, 0.0205], 0.0005), 0.0005);
   // ---- the ears
   for (const s of [1, -1]) {
-    T.add(ellipsoid([s * 0.0188, 0.433, -0.003], [0.0024, 0.0072, 0.0043]), 4, 0.0015, 'skin');
-    T.sub(sphere([s * 0.021, 0.432, -0.002], 0.0022), 0.001);
+    T.add(ellipsoid([s * 0.0196, 0.433, -0.003], [0.0024, 0.0072, 0.0043]), 4, 0.0015, 'skin');
+    T.sub(sphere([s * 0.0218, 0.432, -0.002], 0.0022), 0.001);
   }
-  // ---- the eyebrows (dark, like the hair)
-  for (const s of [1, -1]) T.add(cone([s * 0.0028, 0.4393, 0.0196], [s * 0.0108, 0.4399, 0.0166], 0.0011, 0.0008), 4, 0.0006, 'hair');
+  // ---- the eyebrows: thin, calm arches lying on the brow ridge (dark, like the hair); the peak two-thirds out
+  for (const s of [1, -1]) {
+    const pts: V3[] = BROW.map(([x, y]) => [s * x, y, frontZ(face, s * x, y) - 0.0002]);
+    T.add(chain(pts, BROW.map(([, , r]) => r), 0.0006), 4, 0.0005, 'hair');
+  }
   // ---- the hair: short, a little volume on top, a side part, tapered round the ears, sideburns
   T.add(hairSDF(), 4, 0.0009, 'hair');
   return T;
 }
 
 function hairSDF(): SDF {
-  const shell = ellipsoid([0, 0.4462, -0.0043], [0.0199, 0.0228, 0.0256]);
-  const quiff = ellipsoid([-0.0015, 0.4612, 0.0065], [0.0142, 0.0058, 0.011]);
-  const burns = [1, -1].map((s) => ellipsoid([s * 0.0185, 0.4352, 0.0042], [0.0017, 0.0058, 0.003]));
-  const ears = [1, -1].map((s) => ellipsoid([s * 0.0196, 0.4345, -0.003], [0.006, 0.0086, 0.0062]));
+  const shell = ellipsoid([0, 0.4462, -0.0043], [0.0208, 0.0228, 0.0256]);
+  const quiff = ellipsoid([-0.0015, 0.4612, 0.0065], [0.0148, 0.0058, 0.011]);
+  const burns = [1, -1].map((s) => ellipsoid([s * 0.0193, 0.4352, 0.0042], [0.0017, 0.0058, 0.003]));
+  const ears = [1, -1].map((s) => ellipsoid([s * 0.0204, 0.4345, -0.003], [0.006, 0.0086, 0.0062]));
   const part = cone([0.0068, 0.4702, 0.0205], [0.0058, 0.4695, -0.009], 0.0007, 0.0005);
   const H = HAIRLINE;
   return sdf((x, y, z) => {
@@ -628,15 +639,20 @@ void humanRegions(){
     hRough += w * HROUGH[i]; hMetal += w * HMETAL[i]; hCoat += w * HCOAT[i]; hSheen += w * HSHEEN[i];
     hCavA += w * HCAVA[i]; hInkA += w * HINKA[i]; hDepth += w * HDEPTH[i];
   }
-  // the eyes: a dark inlaid iris on each eyeball (the pupil is drilled in the sculpt)
+  // the eyes: the white of the eye a shade paler than the skin, a warm brown iris inlaid on it, a darker pupil
   for (int k = 0; k < 2; k++) {
     vec3 c = vec3((k == 0 ? 1.0 : -1.0) * ${f1(EYE.x)}, ${f1(EYE.y)}, ${f1(EYE.z)});
     float onBall = smoothstep(${f1(EYE.r * 0.55)}, ${f1(EYE.r * 0.7)}, vObj.z - c.z);
+    float ball = smoothstep(${f1(EYE.r * 0.3)}, ${f1(EYE.r * 0.5)}, vObj.z - c.z) * (1.0 - smoothstep(${f1(EYE.r * 1.02)}, ${f1(EYE.r * 1.12)}, length(vObj - c))) * hw[0];
     float ir = length(vObj.xy - c.xy);
     float iris = (1.0 - smoothstep(${f1(EYE.iris * 0.85)}, ${f1(EYE.iris)}, ir)) * onBall * hw[0];
-    hCol = mix(hCol, vec3(0.045, 0.03, 0.022), iris);
-    hCoat = mix(hCoat, 1.0, iris);
-    hRough = mix(hRough, 0.12, iris);
+    float pupil = (1.0 - smoothstep(${f1(EYE.iris * 0.38)}, ${f1(EYE.iris * 0.5)}, ir)) * onBall * hw[0];
+    hCol = mix(hCol, ${v3(lin(EYE_LOOK.white))}, ball);
+    hCol = mix(hCol, ${v3(lin(EYE_LOOK.iris))}, iris);
+    hCol = mix(hCol, ${v3(lin(EYE_LOOK.pupil))}, pupil);
+    hCavA *= 1.0 - 0.8 * ball;
+    hCoat = mix(hCoat, 1.0, max(ball, iris));
+    hRough = mix(hRough, 0.12, max(ball, iris));
   }
   // the lips: a touch warmer than the skin
   {
@@ -838,6 +854,7 @@ export function buildHuman(): Built & { wipe: WipeUniforms } {
     },
   };
 }
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth01 = (x: number) => {
   const c = x < 0 ? 0 : x > 1 ? 1 : x;
   return c * c * (3 - 2 * c);
@@ -875,7 +892,7 @@ export function withHuman(ape: Built): Built {
     goldBase: ape.goldBase,
     apply(p) {
       const e = p.evolve ?? 0;
-      const w = smooth01((e - HUMAN_SWAP.from) / (HUMAN_SWAP.to - HUMAN_SWAP.from));
+      const w = p.human !== undefined ? clamp01(p.human) : smooth01((e - HUMAN_SWAP.from) / (HUMAN_SWAP.to - HUMAN_SWAP.from));
       ape.apply(p);
       hu.apply(p);
       ape.fig.visible = w < 1;

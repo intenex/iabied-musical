@@ -13,6 +13,12 @@
 - **v2-river.ts**: the human casts the board's shadow (it has no base there).
 - **v2-power.ts**: beams start at the human's `anchor('brain')` (was a fixed 0.66).
 
+## Round 5–6 (2026-10-05, resumed)
+- Face: equal thirds (chin up 1.8 mm), wider head (+5%), thicker neck, eyes = paler white + warm brown iris + pupil inlaid in the shader (`EYE_LOOK`; no drilled pupil), brows = thin arches on the brow ridge (`BROW`), nostrils tucked under the tip. Body: elbow-crook cut removed (read as a slash), knees flatter.
+- Brain glow `BRAIN_GLOW.base` 0.1 (wiring over dark hair, not a blue cap). v2-river `HUMAN_THINK` 0.45 (was 0.6).
+- The swap in ch1 is now timed by ch-one's `HUMAN_SWAP_T` (from "done" + 0.04 to the Moon landing − 0.02 = 76.86–77.62) via the new `PieceParams.human` (0..1, overrides evolve's swap). The seam climbs over ~0.75 s instead of 0.23 s. Other callers still use `evolve` (HUMAN_SWAP).
+- Renders this session: scratchpad `c5056e79-…/scratchpad/ay3-human/r5` (before these fixes), `r6`.
+
 ## In progress / next (in order)
 1. LOOK at the round-4 renders (not yet reviewed): `/private/tmp/claude-501/-Users-intenex-Dropbox-code/2c15b3d9-b642-4358-b4d8-a7d4457c6133/scratchpad/ay3-human/r4/` — 88.3 (face close-up, new mouth mound + bigger iris), 96.5 (v2 full figure), 77.2–77.62 (the swap). Check the swap reads and has no holes/ghosts at 12 fps.
 2. Face at the ch1 tail close-up (88.3) is still the weakest: round 3 read cartoonish (muzzle/mustache shadow, dot eyes). Round 4 added a muzzle mound and quieter lips. If still weak, consider ending the tail push a little wider / more 3/4 (camera in ch-one 'tail' branch: `near = head + (0.05, 0.03, 0.14)`), so the glowing crown leads and the face is smaller.

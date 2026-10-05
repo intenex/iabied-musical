@@ -31,6 +31,8 @@ export const DAM_X = 2.1;
 const RD = 1.4;
 const DAM_H = 0.55;
 const RIVER_W = 0.42;
+/** how brightly the human's brain lights while it works out the dam (× the sketch's progress; low, so the hair still reads as hair) */
+const HUMAN_THINK = 0.45;
 
 export interface RiverPose {
   t: number;
@@ -644,7 +646,7 @@ export function buildRiver(): River {
     stamp.scale.setScalar(1 + sd * 0.5);
     (stamp.material as THREE.MeshStandardMaterial).opacity = Math.min(1, p.stamp * 1.4);
     // the human: idle; the thought cloud pops in and sketches; the sight line draws
-    human.update({ time: p.t, evolve: 1, brain: p.sketch * 0.6 });
+    human.update({ time: p.t, evolve: 1, brain: p.sketch * HUMAN_THINK });
     const head = human.anchor('head');
     root.updateMatrixWorld(true);
     const headL = root.worldToLocal(head.clone());

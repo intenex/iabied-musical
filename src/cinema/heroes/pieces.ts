@@ -122,6 +122,8 @@ export interface PieceParams {
   rise?: number;
   /** the modern human's head turn (radians, + = toward its left) */
   look?: number;
+  /** the ape → modern human swap, 0..1 (the seam of light's height). Default: from evolve (HUMAN_SWAP in pieces-human.ts); pass it to time the swap yourself */
+  human?: number;
   /** emission level (default 1): scales everything the piece emits (inner glow, lanterns, the lit brain, the AI's light) */
   light?: number;
 }

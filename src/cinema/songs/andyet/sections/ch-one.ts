@@ -77,6 +77,9 @@ const LIFTOFF = 1.0;
 const MOON_AIM = new THREE.Vector3(0, 1.9, 0);
 /** the push-in at the end lands on the ape's brain this long before the cut */
 const TAIL_SETTLE = 0.9;
+/** the ape becomes the modern human (a seam of light climbs it from the feet, heroes/pieces-human.ts): from
+ *  this long after "done" (it lands on IRON) until this long before it lands on the Moon square ("yet" + RUN.moonDur) */
+const HUMAN_SWAP_T = { afterDone: 0.04, beforeMoon: 0.02 };
 /** the ape piece's size on NOW (the bridge's, so it cuts in cleanly) */
 const APE_NOW_SCALE = 0.55;
 /** on its last step onto NOW the (now modern) human turns to face the ape-god's seat: its yaw there (radians).
@@ -247,8 +250,10 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const dYaw = Math.atan2(Math.sin(NOW_FACE - yawRun), Math.cos(NOW_FACE - yawRun));
   const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun + dYaw * turn;
   const brain = smooth(seg(t, T.echo2 + 1.5, T.end - TAIL_SETTLE));
+  const sw = seg(t, T.done + HUMAN_SWAP_T.afterDone, T.yet + RUN.moonDur - HUMAN_SWAP_T.beforeMoon);
+  const human = lerp(sw, smooth(sw), 0.5);
   // the piece grows as it evolves (B's 0.38 at the rim → E's 0.55 on NOW)
-  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
+  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, human, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
   // the pile (B's cards), the row and the cards that answer later
   const tiger = pileCard(C, 'tiger');
   const scorp = pileCard(C, 'scorpion');
