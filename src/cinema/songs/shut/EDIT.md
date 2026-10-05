@@ -83,6 +83,62 @@ Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars ar
 
 ## D · BRIDGE + QUARTER (builder D)
 
+Files: `sections/bridge.ts`, `sections/quarter.ts`, `sections/d-time.ts` (every word time, by line text and word), `sections/d-pics.ts` (the bridge's and the quarter's card pictures, painted with B's helpers), `sections/d-march.ts` (THE MARCH: aisles → gates → track), `sections/d-lookdev.ts` (the people's look-dev, `?sdlook=line|row|crowd` at any bridge time). Shared hero: `src/cinema/heroes/sd-people.ts`. Words: copy.ts › SHARED (`disagree`, `quarter`, `chant`) and › `D_PEOPLE` (the card's stencilled seat). Live note: `docs/progress/18-notes/sd-d.md`.
+
+### BRIDGE (124.67–140.30): agree on nothing but this (the far stand = the WEST stand's straight, read from the east stand)
+| shot | frame time | what | constants (bridge.ts unless noted) |
+|---|---|---|---|
+| J jobs | bridgeOn → "jobs" end + `SEAM_LAG` | the money shot of the west stand; every bank dies on the downbeat but one warm bank (`KEEP`); LEFT half orange on "agree" (AI TAKES / OUR JOBS, a worker frowning at a robot), RIGHT half violet on "jobs" (AI MAKES / US RICHER, smiling) | `KEEP`, `DIE_LAG`, `EXPOSURE.wide`; d-pics `WEST_U`, `SEAM_AISLE`, `SIDE`, `workerAndRobot` |
+| S seam | → 2nd "You" (128.88) | from the apron, a long lens up the seam aisle (the halves meet at it): two neighbours either side holding opposite colours turn to each other, bump fists over the aisle and laugh | `SEAM_ROW`, `SEAM_CAM`, `BUMP` |
+| R robots | → 3rd "You" (132.84) | a high wide from the south-east: on "agree" the upper tier flips violet NO KILLER ROBOTS, on "robot" the lower tier orange ROBOTS, NOT PEOPLE, / ON THE FRONT LINE (only two quadrants change: the lines of disagreement cross) | d-pics `robotsPictures` |
+| A anything | → "anything" (134.16) | low across the field: the west stand's three disputes, one per band, seams that don't line up (CATS \| DOGS, TEA \| COFFEE, PINEAPPLE ON PIZZA: YES \| NO); every other section round the bowl one side of a short dispute, its other side beside it | d-pics `ANY_WEST`, `ANY_ROUND`, `ANY_LOOK` |
+| W whole | → "live" + `BOARD_LAG` | the pull-back over the bowl as every bank strikes again (`RELIGHT_STEP`); on "live" every stand flips together: WE'D RATHER / LIVE, white on red | `RELIGHT_STEP`, `EXPOSURE.aerial`; d-pics `liveInks` |
+| O one ask | → "marching" | the scoreboard: ONE ASK. NOTHING ELSE BUNDLED. tips in word by word (cap row) | `BOARD_LAG` |
+| M marching | → end | from the seam aisle behind the front rows (seats by the lens left empty), across the field at the east stand's WE'D RATHER LIVE: the people in front stand up with their cards on "marching" | `MARCH_ROW`, `MARCH_CAM`, `FRONT`, `CLEAR_BY_LENS`, `STAND_FRAC`, `STAND_DUR` |
+
+Lyrics: `high` (the night above the rim) in the wides and the board, `low` in the seam and the marching shot.
+
+### QUARTER (140.30–157.59): a quarter, and knowing everyone else does
+| shot | frame time | what | constants (quarter.ts) |
+|---|---|---|---|
+| D dark | quarterOn → "quarter" + `CUT.board25` | the west stand: on "If" every bank dies one after another (`KILL_STEP`; the lamps' glass glows orange and cools) and the cards come down (`DOWN_DUR`); moonlight from the east (`MOON`); from "believed" a quarter of the cards go back up: SHUT IT DOWN!, faint | `KILL_STEP`, `DOWN_DUR`, `MOON`, `DARK_SKY`, `EXPOSURE.dark` |
+| C count | → "quarter" + `CUT.alone` | the scoreboard under its work lamps: CARDS UP [25%] hung on "quarter" | board cues in setup |
+| L alone | → "everyone" (144.84) | behind one woman (a nurse, `ALONE`) in the dark west stand, her card up; she looks left and right; torches come on round her one by one from "knew" (`TORCH`); she turns round from "that" | `ALONE`, `ALONE_CAM`, `TORCH` |
+| P pov | → "else" + `CUT.wide` | her eyes, turned round: the rows behind her holding their cards up in their torchlight; on "else" the banks strike again over them (`STRIKE_STEP`) | `EXPOSURE.pov` |
+| W wide | → "too" + `CUT.board100` | the west stand as the banks strike on one by one and everyone stands and lifts their card: solid by "too" | `STRIKE_STEP` |
+| O hundred | → "Moms" + `CUT.row` | the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S | board cues in setup |
+| R row | → "Would" (151.92) | behind one row of the east stand (`ROW`), tracking along it against the far stand's SHUT IT DOWN!: each one centred on their word: a mum with a baby on her back, a dad with a child on his shoulders, a police officer, a soldier | `ROW`, `ROW_CAST`, `ROW_BEATS`, `ROW_CAM` |
+| A aisles | → "right" (154.36) | a crane over the track in front of the east stand: people stream down every aisle, through the gates, round the track | `AISLES_CAM`; d-march `MARCH` |
+| K walk | → end | walking with them on the track at shoulder height; a stranger falls in step beside the lens on "you"; from "right" every card in the bowl turns white round the bowl (chorus 3 starts from white) | `WALK`, `WALKERS`, `STRANGER`, `WHITE_DUR`; d-march `MARCH` |
+
+Lyrics: `high` in the wides, the board and the alone shot, `low` in the POV, the row and the walk.
+
+### Shared hero: THE PEOPLE (`src/cinema/heroes/sd-people.ts`; full API in its header)
+- `new SdPerson(role, { variant, env, card: { front, back }, seat: [sec, row, col] | null, torchLight? })`; `await p.ready`. Roles: mom (baby on her back), dad (a child on his shoulders), cop, soldier, nurse, farmer, cook, teacher, student, grandma, builder, kid, fan (the variant picks body, head, skin, hair, colours, hat).
+- `p.update(sub.t, { seat (A's SEATS index) | pos, yaw, sit, card (0 lap … 1 face … 1.5 overhead), cardFlip, cardOn, look, turn, laugh, talk, point, reach { side, at, amt, hand }, torch, torchOn, walk, lean, sway, nod, frameT, visible, child })`.
+- Queries: `anchor(name)`, `cardFrame()`, `cardBox()`, `spheres()` (kit/contact.ts).
+- `new SdCrowd({ n, seed, env, detail: 'near' | 'far' })`, `crowd.update(t, (i, m) => { x, y, z, yaw, walk, walkAmt, up, sky, flip, color, back, visible })`; `crowd.seedOf(i)`.
+- `new SdTorches(n, env)`, `torches.update((i, m) => { x, y, z, yaw, pitch, on, visible })`.
+- `TRACK`, `trackPoint(s, lane)`, `trackLap(lane)` (A's track), `crowdField(n, rect, seed)`, `preloadSdPeople(roles)`, `SEAT_H`, `CARD`.
+- People are seen from behind, in profile or small; never a close face (No. 16's faces were its weak point).
+
+### Recipes
+- **A disagreement's words:** copy.ts › SHARED.disagree (jobs, robots, anything, agree, one). The bands they sit in are d-pics.ts (`halves`, `bandText`); a line never crosses the promenade or the balcony.
+- **Which side is which colour:** d-pics `SIDE` (a: orange, b: violet); the anything disputes' colours `ANY_LOOK`; WE'D RATHER LIVE white on red (`liveInks`).
+- **The seam's fist bump earlier/later:** bridge `BUMP` (seconds after the seam shot starts).
+- **The floods:** bridge `KEEP` (the bank that stays on), `RELIGHT_STEP`; quarter `KILL_STEP`, `STRIKE_STEP`, `MOON` (how bright the dark is).
+- **How many cards go up in the dark:** quarter `upRamp` (0.25 from "believed" to "quarter"; all from "else" to "too").
+- **The row's cast and who lands on which word:** quarter `ROW_CAST`, `ROW_BEATS` (index into the cast).
+- **The march:** d-march `MARCH` (speed, headway, the row it starts from, lanes, how many hold cards up); quarter `MARCH_U` (which stand's aisles), `MARCH_N`, `MARCH_T0` (when the first set off, off screen).
+
+### Re-render (both aspects)
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video shut-3d --at 124.9,125.6,126.2,127.5,128.9,129.6,130.2,130.7,132.0,132.9,133.6,134.2,135.0,135.9,136.8,137.3,137.8,138.8,139.3,140.0 --out /tmp/sd-bridge --sheet
+npx tsx render/frames.ts --video shut-3d --at 140.5,141.3,142.5,143.2,143.9,144.5,144.9,145.6,146.0,146.5,147.5,148.5,149.2,150.4,151.2,152.0,152.4,153.5,154.4,155.0,156.4,157.3 --out /tmp/sd-quarter --sheet
+# add --w 1080 --h 1920 for 9:16; qa: npx tsx render/qa-fit.ts --video shut-3d --from 124.6 --to 157.6 (and --w 1080 --h 1920)
+```
+
 ## E · CHORUS3 + OUTRO (builder E)
 
 Files: `sections/chorus3.ts`, `sections/outro.ts`, and E's helpers `sections/e-*.ts` (below). Words: copy.ts › `E_CHORUS3`, `E_OUTRO` + `SHARED` (chant, count, treaty, notThese, asks, endCard) and `C_SEATCARD` (the slip C prints). Every hit keys to a sung or spoken word by text in `e-time.ts` (`eTimes(ctx)`: line text → word text, the k-th repeat; FB fallbacks are the take's own seconds); every cut is a word plus a named lead in `e-shots.ts › CUT`.
