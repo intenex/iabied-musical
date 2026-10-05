@@ -392,7 +392,7 @@ void main(){
   c += uSunCol * sunMask(vW) * an * 0.12;
   float tr = mix(0.18, 0.62, gap) * mix(1.0, 0.32, lod) + 0.12 * lod;
   c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(wlSafe(c), 1.0);
 }`;
 
 export interface LinenOpts {
@@ -506,7 +506,7 @@ void main(){
   float kind = iMeta.w;
   float rl = (kind > 2.5 ? 0.6 : 0.5) * wid;
   float rv = (kind > 1.5 && kind < 2.5 ? 0.45 : (kind > 2.5 ? 0.24 : 0.32)) * wid * uRelief;
-  float ramp = min(len * 0.45, max(wid * 0.8, 0.0006));
+  float ramp = min(len * (kind < 0.5 ? 0.3 : 0.45), max(wid * (kind < 0.5 ? 0.55 : 0.8), 0.0005));
   float e = smoothstep(0.0, ramp, u * len) * smoothstep(0.0, ramp, (1.0 - u) * len);
   float c = (lift + rv) * e - rv * 0.95 * (1.0 - e);
   c += pull * (0.003 + len * 0.7) * sin(3.14159 * u) * (1.0 + 0.5 * sin(u * 19.0 + iMeta.x * 40.0));
@@ -524,6 +524,7 @@ void main(){
   vec3 W = P + N * h;
   // the tube's normal (an ellipse: gradient of (x/rl)^2 + (y/rv)^2), tilted along the axis where it dives in
   float de = (smoothstep(0.0, ramp, (u + 0.02) * len) * smoothstep(0.0, ramp, (0.98 - u) * len) - e) / (0.02 * len);
+  de = clamp(de, -4.0 / max(ramp, 1e-4), 4.0 / max(ramp, 1e-4));
   float slope = (lift + rv * 1.95) * de;
   vec3 n = normalize(Sw * side * ct / max(rl2, 1e-5) + N * st / max(rv2, 1e-5));
   n = normalize(n - Tw * slope * max(st, 0.0));
@@ -582,10 +583,10 @@ void main(){
     float sil = pow(max(0.0, 1.0 - abs(dot(normalize(vN), V))), 2.0);
     float a = smoothstep(0.62, 0.9, hair) * sil * uFuzz * (1.0 - lod) * (gilt ? 0.0 : 1.0) * vE;
     if (a < 0.01) discard;
-    gl_FragColor = vec4(col * 1.35, a * 0.45);
+    gl_FragColor = vec4(wlSafe(col * 1.35), clamp(a * 0.45, 0.0, 1.0));
     return;
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 
 // ---------------------------------------------------------------- DECALS on the linen: shadows, holes, ink
@@ -626,7 +627,8 @@ void main(){
   vec3 Ks = normalize(vec3(0.18, 0.55, 1.0));
   vOffK = -vec2(dot(Ks, X), dot(Ks, Y)) / max(dot(Ks, N), 0.3);
   vFrac = frac; vSoft = soft;
-  float h = iDim.y * uRelief;
+  // (an ink segment keeps its opacity in iDim.y: it casts nothing, so its quad only covers the line and its wick)
+  float h = (kind > 0.5 && kind < 1.5) ? 0.0 : iDim.y * uRelief;
   float ext = h * max(length(vOffS), length(vOffK)) + h * soft * 2.0 + iDim.x * 0.6 + 0.0006;
   vec2 q = mid + dir * (position.x * (len * 0.5 + ext)) + sd * (position.y * (iDim.x * 0.5 + ext));
   vQ = q; vAB = vec4(a, b); vDim = iDim; vMeta = iMeta;
@@ -655,7 +657,7 @@ void main(){
     float wet = 0.85 + 0.15 * vn2(vQ * 800.0);
     float op = vMeta.w > 0.0 ? 1.0 : 1.0;
     vec3 m = mix(vec3(1.0), uInkTint, cov * wet * vDim.y);
-    gl_FragColor = vec4(m, 1.0);
+    gl_FragColor = vec4((any(isnan(m)) ? vec3(1.0) : clamp(m, 0.0, 1.0)), 1.0);
     return;
   }
   float h = vDim.y * uRelief;
@@ -668,8 +670,8 @@ void main(){
     // soft occlusion from the sky (contact shadow)
     vec2 mk = (a + b) * 0.5 + vOffK * h * 0.5;
     float dk = min(capsule(vQ, a, mk, w * 0.5), capsule(vQ, mk, b, w * 0.5));
-    float ao = 1.0 - smoothstep(-0.0003, 0.0011, dk);
-    dark = sun * vFrac * 0.92 + ao * 0.28 * (1.0 - vFrac * 0.6);
+    float ao = 1.0 - smoothstep(-0.0002, 0.0005, dk);
+    dark = sun * vFrac * 0.85 + ao * 0.16 * (1.0 - vFrac * 0.6);
   }
   // the needle holes at both ends (the linen dimples; after unpicking, dark pinholes with the fibres pushed aside)
   float rH = w * (vState > 1.5 ? 0.24 : 0.3);
@@ -679,7 +681,8 @@ void main(){
   if (vState > 1.5) dark = max(dark, hole * 0.72 - ring * 0.0) ;
   else dark = max(dark, hole * 0.35);
   float lift = vState > 1.5 ? ring * 0.06 : 0.0;
-  gl_FragColor = vec4(vec3(1.0 - dark + lift), 1.0);
+  float mm = 1.0 - dark + lift;
+  gl_FragColor = vec4(vec3(isnan(mm) ? 1.0 : clamp(mm, 0.0, 1.2)), 1.0);
 }`;
 
 // ---------------------------------------------------------------- the compiled work
@@ -735,6 +738,7 @@ export interface WorkOpts {
 }
 
 const FAR = 1e7;
+let warnedBack = false;
 
 export class StitchWork {
   readonly group = new THREE.Group();
@@ -1096,7 +1100,8 @@ export class StitchWork {
   /** an extra thread on the BACK only (e.g. the travelling "one thread" from house to house) */
   backThread(_path: P2[], _o: { color: string; width?: number }) {
     // grows in the next revision (needs a rebuild of the instance buffers); documented now so callers can plan
-    console.warn('[wl-stitch] backThread: coming in the next revision');
+    if (!warnedBack) console.warn('[wl-stitch] backThread: coming in the next revision');
+    warnedBack = true;
   }
 
   // ------------------------------------------------ schedule
@@ -1442,7 +1447,7 @@ void main(){
   vec3 n = normalize(vN);
   vec3 spec = hallSpec(vW, n, V, 0.16);
   vec3 col = vec3(0.32, 0.33, 0.35) * hallIrr(vW, n) * 0.25 + spec * vec3(0.62, 0.63, 0.66);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 const SIMPLE_VERT = /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
@@ -1514,7 +1519,7 @@ void main(){
   vec3 col;
   if (uGilt > 0.5) col = uCol * (hallSpec(vW, n, V, 0.25) * 1.5 + hallIrr(vW, n) * 0.18) * (0.6 + 0.4 * ply);
   else col = uCol * hallIrrSoft(vW, n, 0.4) * (0.62 + 0.38 * ply) + uCol * hallIrr(vW, n) * pow(max(0.0, 1.0 - abs(dot(n, V))), 3.0) * 0.25;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 
 /** a free length of thread through world points (a needle's tail, a drawn-out kinked length) */

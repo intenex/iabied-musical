@@ -324,6 +324,11 @@ uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform floa
 #define WL_NOISE
 ${NOISE}
 #endif
+// one bad pixel (a NaN) would blank the whole frame through the bloom: every wl shader's output goes through this
+#ifndef WL_NAN
+#define WL_NAN vec3(0.0)
+#endif
+vec3 wlSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? WL_NAN : clamp(c, 0.0, 1.0e4); }
 const float HALL_LEN = ${f(HALL.len)};
 const float HALL_W = ${f(HALL.width)};
 const float HALL_H = ${f(HALL.height)};

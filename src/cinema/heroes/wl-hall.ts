@@ -165,7 +165,7 @@ void main(){
   a = mix(a, uRail, step(abs(p.y - 2.62), 0.022));
   a = mix(a, uRail * 0.9, step(p.y, 0.16));
   vec3 c = a * hallIrrSoft(p, n, 0.1);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(wlSafe(c), 1.0);
 }`;
 /** waxed oak boards along the hall: grain, staggered butt joints, dark gaps, a soft sheen of the windows */
 const FLOOR_FRAG = /* glsl */ `
@@ -199,7 +199,7 @@ void main(){
   vec3 c = a * hallIrrSoft(p, n, 0.0);
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(p, n, V, 0.32) * fres * 0.55 * (1.0 - max(gapZ, gapX));
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(wlSafe(c), 1.0);
 }`;
 /** painted joinery (sashes, bars, frames) and oak (the rail, the beam, the post) */
 const WOOD_FRAG = /* glsl */ `
@@ -214,7 +214,7 @@ void main(){
   vec3 c = a * hallIrrSoft(vW, n, 0.1);
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(vW, n, V, uRough) * fres * 0.4;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(wlSafe(c), 1.0);
 }`;
 /** old crown glass: faint reflections of the room and a seedy ripple; the view comes through */
 const GLASS_FRAG = /* glsl */ `
@@ -226,7 +226,7 @@ void main(){
   float w = vnoise(vec3(vW.xy * 7.0 + vW.zy * 7.0, 3.0));
   float fres = 0.04 + 0.96 * pow(max(0.0, 1.0 - abs(dot(n, V))), 5.0);
   vec3 c = (uSkyCol * 0.35 + uBounceCol) * fres * (0.6 + 0.8 * w);
-  gl_FragColor = vec4(c, 0.08 + fres * 0.6);
+  gl_FragColor = vec4(wlSafe(c), 0.08 + fres * 0.6);
 }`;
 /** OUTSIDE: the morning sky (zenith → horizon, the warm band, the sun's disc), fields, a river, roofs */
 const SKY_VERT = /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -280,7 +280,7 @@ void main(){
     col = mix(col, uZenith * 0.35 + uHorizon * 0.05, isRoof);
     col *= 1.3;
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(wlSafe(col), 1.0);
 }`;
 /** dust motes: drifting, lit by the sun only where it comes through a window; a faint grey in the skylight */
 const MOTE_VERT = /* glsl */ `
@@ -310,7 +310,8 @@ varying float vA; varying float vSoft; varying vec3 vC;
 void main(){
   vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if (r > 1.0) discard;
   float fall = mix(1.0 - r * r, 0.85 + 0.15 * smoothstep(0.7, 0.98, r), vSoft) * (1.0 - smoothstep(0.92, 1.0, r));
-  gl_FragColor = vec4(vC * vA * fall, 1.0);
+  vec3 mc = vC * vA * fall;
+  gl_FragColor = vec4((any(isnan(mc)) || any(isinf(mc))) ? vec3(0.0) : mc, 1.0);
 }`;
 
 function surfMat(frag: string, u: Record<string, THREE.IUniform>, o: Partial<THREE.ShaderMaterialParameters> = {}) {
