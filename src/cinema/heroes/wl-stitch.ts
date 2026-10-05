@@ -646,8 +646,14 @@ void main(){
     float wrap = smoothstep(0.15, 0.55, ply);
     vec3 gold = base;
     vec3 spec = hallSpec(vW, n, V, mix(0.22, 0.4, lod));
+    // out of the direct sun gilt still mirrors the warm room: the sunlit floor and walls, the lime-wash
+    vec3 roomEnv = uRoomCol * 2.2 + uBounceCol * 2.5 + uEastCol * 0.8 + uSunCol * 0.05;
     vec3 core = vec3(0.55, 0.38, 0.1) * hallIrr(vW, n);
-    col = mix(core * 0.5, gold * (spec * 1.7 + hallIrr(vW, n) * 0.5), mix(wrap, 0.82, lod)) * ao;
+    vec3 metal = gold * (spec * 1.5 + roomEnv * 0.9 + hallIrr(vW, n) * 0.35);
+    // keep it gold, not white: compress the brightest glints toward the gold's own hue
+    float mk = max(metal.r, max(metal.g, metal.b));
+    metal = mix(metal, gold / max(max(gold.r, max(gold.g, gold.b)), 1e-3) * mk, smoothstep(0.8, 3.0, mk) * 0.5);
+    col = mix(core * 0.5, metal, mix(wrap, 0.82, lod)) * ao;
     // the metal mirrors the cloth it lies on: when the sun is behind the linen, the gold takes its glow
     vec3 glow = hallTrans(vW, normalize(vNc)) * vec3(1.0, 0.86, 0.62) * 0.45;
     col += gold * glow * (0.35 + 0.65 * max(0.0, -dot(n, normalize(vNc)) + 0.4)) * mix(wrap, 0.8, lod);
@@ -1030,7 +1036,7 @@ export class StitchWork {
     this.items.push({ id, seq, n: 0, t0: -FAR, t1: -FAR, u0: FAR, u1: FAR, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
     return this.items.length - 1;
   }
-  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean; through?: boolean } = {}) {
+  private thread(item: number, a: P2, b: P2, w: number, lift: number, col: THREE.Vector3, kind: number, opts: { side?: number; shadow?: boolean; through?: boolean; dive?: number; uOff?: number } = {}) {
     const r = this.items[item];
     const seed = hash1(this.T.length * 0.618 + this.seed * 13.1);
     // a long thread is laid in short straight pieces so it follows the cloth's sag and folds (a chord
@@ -1042,8 +1048,10 @@ export class StitchWork {
       const f1 = (k + 1) / nPiece;
       const pa: P2 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0];
       const pb: P2 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1];
-      const flags = (k === 0 ? 1 : 0) + (k === nPiece - 1 ? 2 : 0);
-      const t: ThreadInst = { a: pa, b: pb, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind, flags, uOff: L * f0 };
+      // dive = which ends of the WHOLE thread go into the cloth (1 = a, 2 = b; default both)
+      const dive = opts.dive ?? 3;
+      const flags = (k === 0 && dive & 1 ? 1 : 0) + (k === nPiece - 1 && dive & 2 ? 2 : 0);
+      const t: ThreadInst = { a: pa, b: pb, w, lift, side: opts.side ?? 1, col, seed, item, order: r.n, kind, flags, uOff: (opts.uOff ?? 0) + L * f0 };
       this.T.push(t);
       if (opts.shadow !== false) this.D.push({ a: pa, b: pb, w, h: lift + w * (kind === KIND.gilt ? 0.9 : 0.62), side: t.side, kind: 0, seed, item, order: r.n, step: flags });
       if (opts.through) this.D.push({ a: pa, b: pb, w, h: 0, side: -1, kind: 2, seed, item, order: r.n, step: flags });
@@ -1117,28 +1125,39 @@ export class StitchWork {
         break;
       }
       case 'gilt': {
-        const w = it.width ?? STITCH.gilt;
+        // `width` is the whole stroke: one couched pair is 2 × STITCH.gilt wide; a bolder stroke is laid as
+        // several pairs side by side (or nué), all tacked down together
+        const total = Math.max(it.width ?? STITCH.gilt * 2, STITCH.gilt * 2);
+        const w = Math.min(total / 2, STITCH.gilt * 1.25);
+        const rows = Math.max(2, Math.round(total / (w * 1.04)));
         const r = resample(it.path, 0.004, it.closed);
         if (r.total < 1e-5) break;
         const n = Math.max(1, Math.round(r.total / 0.0055));
         const silk = alb('#C9A23A');
-        for (const side of [-1, 1]) {
+        for (let row = 0; row < rows; row++) {
+          const o = (row - (rows - 1) / 2) * w * 1.04;
           for (let k = 0; k < n; k++) {
             const A = along(r, (k / n) * r.total);
             const B = along(r, ((k + 1) / n) * r.total);
             const nA: P2 = [-A.d[1], A.d[0]];
             const nB: P2 = [-B.d[1], B.d[0]];
-            const o = w * 0.52 * side;
             if (this.covers.length && this.hidden(A.p)) continue;
-            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt, { shadow: k % 1 === 0 });
+            this.thread(item, [A.p[0] + nA[0] * o, A.p[1] + nA[1] * o], [B.p[0] + nB[0] * o, B.p[1] + nB[1] * o], w, 0, col, KIND.gilt);
           }
         }
         const nt = Math.max(1, Math.round(r.total / STITCH.giltTack));
+        const hw = (rows * w * 1.04) / 2 + w * 0.35;
         for (let k = 0; k <= nt; k++) {
-          const A = along(r, (k / nt) * r.total);
+          const A = along(r, ((k + (rows > 2 ? 0.5 * (k % 2) : 0)) / nt) * r.total);
           const nA: P2 = [-A.d[1], A.d[0]];
-          const hw = w * 1.35;
-          this.thread(item, [A.p[0] - nA[0] * hw, A.p[1] - nA[1] * hw], [A.p[0] + nA[0] * hw, A.p[1] + nA[1] * hw], w * 0.38, w * 0.62, silk, KIND.silk, { shadow: false });
+          if (rows > 2) {
+            // a wide stroke: the silk tacks brick across it in pairs of rows
+            for (let row = 0; row + 1 < rows; row += 2) {
+              const o0 = (row - (rows - 1) / 2) * w * 1.04 - w * 0.5;
+              const o1 = o0 + w * 2.08 + w * 0.1;
+              this.thread(item, [A.p[0] + nA[0] * o0, A.p[1] + nA[1] * o0], [A.p[0] + nA[0] * o1, A.p[1] + nA[1] * o1], w * 0.38, w * 0.62, silk, KIND.silk, { shadow: false });
+            }
+          } else this.thread(item, [A.p[0] - nA[0] * hw, A.p[1] - nA[1] * hw], [A.p[0] + nA[0] * hw, A.p[1] + nA[1] * hw], w * 0.38, w * 0.62, silk, KIND.silk, { shadow: false });
         }
         if (inkUnder) this.inkPath(item, it.path, STITCH.ink, inkUnder, it.closed);
         break;
@@ -1306,8 +1325,11 @@ export class StitchWork {
     const item = this.newItem({ kind: 'stem', path, color: o.color, id: o.id ?? `back${this.items.length}` } as Stitch, o.seq ?? 1e6);
     const col = alb(o.color);
     const w = o.width ?? STITCH.wool * 0.9;
+    // one continuous thread along the back: it only goes through the cloth at its two ends
     const r = resample(path, 0.01);
-    for (let k = 0; k + 1 < r.pts.length; k++) this.thread(item, r.pts[k], r.pts[k + 1], w, 0, col, KIND.wool, { side: -1, shadow: false, through: true });
+    const last = r.pts.length - 2;
+    for (let k = 0; k <= last; k++)
+      this.thread(item, r.pts[k], r.pts[k + 1], w, 0, col, KIND.wool, { side: -1, shadow: false, through: true, dive: (k === 0 ? 1 : 0) + (k === last ? 2 : 0), uOff: r.s[k] });
     this.seal(item, fromT, fromD);
     this.ensureSched();
     this.upload();
@@ -1601,7 +1623,7 @@ export function layoutText(text: string, box: { x: number; y: number; w: number;
         for (const s of strokes) {
           if (o.style === 'cross') continue;
           const kind = o.style === 'ink' ? 'ink' : o.style === 'gilt' ? 'gilt' : 'stem';
-          items.push(kind === 'ink' ? { kind, path: s, width: Math.max(STITCH.ink, cap * 0.05), color: '' } : { kind, path: s, width: kind === 'gilt' ? Math.min(STITCH.gilt, w * 0.6) : w, color: '' });
+          items.push(kind === 'ink' ? { kind, path: s, width: Math.max(STITCH.ink, cap * 0.05), color: '' } : { kind, path: s, width: kind === 'gilt' ? (o.width ?? Math.max(STITCH.gilt * 2, cap * 0.07)) : w, color: '' });
         }
         if (o.style === 'cross') items.push({ kind: 'cross', cells: rasterCells(strokes, STITCH.cell, cap * 0.09), cell: STITCH.cell, color: '' });
         x += (4 * glyphW(ch) + GAP) * k;

@@ -1,0 +1,132 @@
+import { WL } from '../palette.ts';
+import { SHARED } from '../copy.ts';
+import { figure, airliner, fuselage, cloud, tree, place, merge } from '../../../heroes/wl-figures.ts';
+import type { StitchPlan, Stitch, P2 } from '../../../heroes/wl-stitch.ts';
+
+/**
+ * PANEL 4 · 1972 (builder A; v1 stitches it, any wide shot shows it): the fall, told left to right in the
+ * Bayeux's continuous narrative on the hanging's R1 run (PANELS.p4: run x 17.5–22.5, world x 21–26).
+ * Panel-local metres: x from the panel's west edge, y up from the bottom hem; main register y 0.08–0.42.
+ *
+ *   A  x 0.15–1.60  HERE A BOMB TEARS A PLANE APART: the airliner whole in a sky of laid-and-couched cloud,
+ *                   then the same airliner parted behind the wing (torn edges, loose threads curling; no fire)
+ *   B  x 1.70–3.20  HERE A FLIGHT ATTENDANT FALLS SIX MILES (… AND LIVES, stitched on "lived."): the cabin
+ *                   section falling down the cloth in six steps (the stitched flipbook of the fall) through
+ *                   cloud to a snowy wooded slope; beside it the verdict tag EASY CALL: SHE'LL DIE and, beside
+ *                   the tag (never over it), SHE LIVED in couched gold
+ *   C  x 3.30–4.70  her walk with a stick along the lower register, a stitched flipbook of eight steps
+ *   the lower border under C: wl-d's living dog and dead lion (BORDER_PANEL.p4)
+ *
+ * Every word is SHARED.panels.fall (copy.ts). Ids (schedule/unpick by prefix): fall.sky · fall.plane.whole ·
+ * fall.plane.parted · fall.cap.tear · fall.cap.fall · fall.cap.lives · fall.fuse.<k> · fall.ground · fall.tag ·
+ * fall.lived · fall.walk.<k> · fall.walkGround.
+ * panel4() is the panel as the film leaves it (everything stitched); v1 hides the late items until their words.
+ */
+
+/** the panel's layout (panel-local metres) */
+export const P4 = {
+  len: 5.0,
+  capY: 0.352,
+  capH: 0.058,
+  /** scene A */
+  tearCap: { x: 0.15, w: 1.45 },
+  planeWhole: { at: [0.55, 0.285] as P2, len: 0.42 },
+  planeParted: { at: [1.3, 0.27] as P2, len: 0.42, gap: 0.85 },
+  /** scene B: the fall's caption, its words to come, the flipbook of the falling cabin */
+  fallCap: { x: 1.7, w: 1.52 },
+  livesCap: { x: 3.24, w: 0.5 },
+  fuse: { n: 6, at: [1.8, 0.318] as P2, step: [0.083, -0.041] as P2, len: 0.105 },
+  slope: { x0: 1.68, x1: 3.0 },
+  trees: [2.42, 2.56, 2.71, 2.87],
+  tag: { x: 2.42, y: 0.19, w: 0.32, h: 0.105 },
+  lived: { x: 2.79, y: 0.205, w: 0.36, h: 0.07 },
+  /** scene C: the walk */
+  walk: { n: 8, x0: 3.42, dx: 0.155, y: 0.09, h: 0.17 },
+  walkGround: { x0: 3.28, x1: 4.86 },
+  /** where wl-d's dog and lion sit in the lower border (panel x; BORDER_PANEL.p4) */
+  dogLion: 3.95,
+};
+
+const F = SHARED.panels.fall;
+
+const cap = (id: string, text: string, x: number, w: number, color: string = WL.walnut, y = P4.capY, h = P4.capH): Stitch => ({
+  kind: 'text',
+  id,
+  text,
+  box: { x, y, w, h },
+  style: 'stem',
+  color,
+  align: 'left',
+  maxCap: h * 0.62,
+});
+
+/** scene A: the sky, the plane whole, the plane parted, the caption */
+export function sceneA(): StitchPlan {
+  return merge(
+    place(cloud({ w: 0.55, h: 0.06, seed: 1, id: 'fall.sky.a0' }), { at: [0.42, 0.19] }),
+    place(cloud({ w: 0.42, h: 0.05, seed: 2, id: 'fall.sky.a1' }), { at: [1.05, 0.15] }),
+    place(cloud({ w: 0.36, h: 0.05, seed: 3, id: 'fall.sky.a2' }), { at: [1.5, 0.33] }),
+    place(airliner({ len: P4.planeWhole.len, gap: 0, id: 'fall.plane.whole' }), { at: P4.planeWhole.at }),
+    place(airliner({ len: P4.planeParted.len, gap: P4.planeParted.gap, id: 'fall.plane.parted' }), { at: P4.planeParted.at }),
+    { items: [cap('fall.cap.tear', F.captions[0], P4.tearCap.x, P4.tearCap.w)] },
+  );
+}
+
+/** scene B: the fall, the snowy slope, the verdict tag, SHE LIVED, the caption and its AND LIVES */
+export function sceneB(): StitchPlan {
+  const fuse: StitchPlan[] = [];
+  for (let k = 0; k < P4.fuse.n; k++) {
+    const at: P2 = [P4.fuse.at[0] + P4.fuse.step[0] * k, P4.fuse.at[1] + P4.fuse.step[1] * k];
+    // it falls flat-ish, rocking a little step to step
+    fuse.push(place(fuselage({ len: P4.fuse.len, id: `fall.fuse.${k}`, seed: k }), { at, rot: -0.12 + 0.16 * Math.sin(k * 1.7) }));
+  }
+  const S = P4.slope;
+  const slope: P2[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const x = S.x0 + ((S.x1 - S.x0) * i) / 24;
+    slope.push([x, 0.092 + 0.03 * Math.sin((x - S.x0) * 3.1) * Math.exp(-(x - S.x0) * 0.6) + 0.004 * Math.sin(x * 47)]);
+  }
+  const T = P4.tag;
+  const tagPoly: P2[] = [
+    [T.x + 0.022, T.y],
+    [T.x + T.w, T.y],
+    [T.x + T.w, T.y + T.h],
+    [T.x + 0.022, T.y + T.h],
+    [T.x, T.y + T.h / 2],
+  ];
+  const items: Stitch[] = [
+    // the snow on the mountainside where it came down (January 1972), a band of pale wool under a stem line
+    { kind: 'laid', id: 'fall.ground.snow', color: '#E6E0D2', couch: '#D8D2C2', angle: 0.05, poly: [...slope, [S.x1, 0.082], [S.x0, 0.082]] },
+    { kind: 'stem', id: 'fall.ground.line', color: WL.sage, path: slope },
+    // the verdict tag: a stitched label with an eyelet, its words in walnut
+    { kind: 'stem', id: 'fall.tag.edge', color: WL.walnut, path: tagPoly, closed: true },
+    { kind: 'knot', id: 'fall.tag.eyelet', color: WL.walnut, at: [[T.x + 0.02, T.y + T.h / 2]], size: 0.004 },
+    { kind: 'text', id: 'fall.tag.text', text: F.verdict, box: { x: T.x + 0.035, y: T.y + 0.012, w: T.w - 0.05, h: T.h - 0.024 }, style: 'stem', color: WL.walnut, align: 'center', maxCap: 0.026, dots: false },
+    // SHE LIVED in couched gold, beside the tag
+    { kind: 'text', id: 'fall.lived', text: F.lived, box: { x: P4.lived.x, y: P4.lived.y, w: P4.lived.w, h: P4.lived.h }, style: 'gilt', color: WL.gold, align: 'center', maxCap: 0.04, dots: false },
+    cap('fall.cap.fall', F.captions[1], P4.fallCap.x, P4.fallCap.w),
+    cap('fall.cap.lives', F.captions[2], P4.livesCap.x, P4.livesCap.w),
+  ];
+  return merge(
+    place(cloud({ w: 0.3, h: 0.045, seed: 4, id: 'fall.sky.b0' }), { at: [1.98, 0.27] }),
+    place(cloud({ w: 0.26, h: 0.04, seed: 5, id: 'fall.sky.b1' }), { at: [2.25, 0.2] }),
+    ...P4.trees.map((x, i) => place(tree({ h: 0.07 + 0.012 * (i % 2), seed: 20 + i, id: `fall.tree.${i}` }), { at: [x, 0.1 + 0.004 * i] })),
+    { items },
+    ...fuse,
+  );
+}
+
+/** scene C: her walk with a stick, eight steps of the flipbook along the lower register */
+export function sceneC(): StitchPlan {
+  const W = P4.walk;
+  const steps: StitchPlan[] = [];
+  for (let k = 0; k < W.n; k++)
+    steps.push(place(figure({ role: 'attendant', pose: 'limp', phase: k / W.n, hold: 'stick', id: `fall.walk.${k}`, height: W.h, seed: 3 }), { at: [W.x0 + W.dx * k, W.y] }));
+  const G = P4.walkGround;
+  return merge({ items: [{ kind: 'stem', id: 'fall.walkGround', color: WL.sage, path: [[G.x0, W.y - 0.004], [G.x1, W.y - 0.002]] }] }, ...steps);
+}
+
+/** Panel 4 as the film leaves it: everything stitched */
+export function panel4(): StitchPlan {
+  return merge(sceneA(), sceneB(), sceneC());
+}
