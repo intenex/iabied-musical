@@ -97,6 +97,11 @@ const FAR_TOP = 7;
 const FLAG_SHUTTER = 0.2;
 /** the world ladder's unlit glass: visible enough that "still a ladder" reads in the dark */
 const WORLD_GLASS = 1.8;
+/** "still the dark": the dark rungs' electrode embers (B's `standby`, 0..1) in that shot, the crane's rise (m) and
+ *  how far its aim tilts up past the lens's height by the end (m at the ladder) */
+const STILL_STANDBY = 0.7;
+const STILL_RISE = 6.5;
+const STILL_TILT = 4.6;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
 /** grade: the bridge is the coolest stretch (no race, no money) */
@@ -146,9 +151,10 @@ function shotId(ft: number): ShotId {
 /** the world ladder's state: rung 1 strikes on "lab", its plates after; nothing above it (still the dark) */
 function worldState(): LadderState {
   const r1 = T.lab - FUSE_LEAD;
-  // on "top" a TOP RUNG? far above, in the cloud, begins to sputter its `??` (the unknown the crane looks up at)
+  // on "dark" a TOP RUNG? far above, under the cloud, begins to sputter its `??` (the unknown "still the dark" and the
+  // closing crane look up at)
   const top = [r1 + 0.6, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
-  top[FAR_TOP - 1] = T.top;
+  top[FAR_TOP - 1] = Math.min(T.dark2, T.top);
   return { rungs: [r1], payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
 }
 
@@ -311,7 +317,8 @@ const section: CinemaSection = {
     // ---- the world ladder, its ring, the crew, the flags
     world.group.visible = ft >= T.lab - FUSE_LEAD;
     ring.group.visible = ft >= T.lab - FUSE_LEAD;
-    world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS });
+    const sb = id === 'still' || id === 'crane' ? STILL_STANDBY : 0;
+    world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS, standby: sb } as LadderState);
     ring.update(ft, { on: T.lab - FUSE_LEAD, rise: RING_RISE, lettersOn: T.put, letterStep: LETTER_STEP, cin });
     crew.forEach((c, k) => {
       c.fig.group.visible = fused;
@@ -405,12 +412,14 @@ const section: CinemaSection = {
         break;
       }
       case 'still': {
-        // from the notice up the ladder: past the crew, the flags, into the dark rungs and the cloud
+        // from the notice up the ladder past the crew and the flags, tilting up the dark rungs: they climb past the
+        // ring's top arc (it backlights the rails) into the cloud, their electrodes' dull embers marking each rung,
+        // and on "dark" a TOP RUNG? far up sputters its `??`
         const e = easeInOutCubic(seg(t, T.ladder2 - 0.1, T.dark2 + 0.35));
-        const y = 0.45 + 13.5 * e;
+        const y = 0.45 + STILL_RISE * e;
         pos = W(0.2, y, portrait ? 10.5 : 8.6);
-        tg = W(0, y + 0.1 + 2.2 * e, 0.6);
-        fov = portrait ? 56 : 40;
+        tg = W(0.3 * e, y + 0.1 + STILL_TILT * e, 0.6);
+        fov = portrait ? 58 : 44;
         cloudLocal = CLOUD.still;
         break;
       }
