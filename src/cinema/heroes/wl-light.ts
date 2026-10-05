@@ -108,8 +108,8 @@ export const DAWN_STEPS = [
  * are [display hex, intensity]; exposure is a suggestion for the grade.
  */
 const KEYS = [
-  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 2.2], east: ['#9A8C9E', 0.5], bounce: 0, horizon: '#6E6474', zenith: '#22263A', glow: 0.12, exposure: 0.62 },
-  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 2.0], east: ['#E0A070', 0.62], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 0.66 },
+  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 1.7], east: ['#9A8C9E', 0.5], bounce: 0, horizon: '#6E6474', zenith: '#22263A', glow: 0.12, exposure: 0.78 },
+  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 1.6], east: ['#E0A070', 0.62], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 0.8 },
   { m: 2, alt: 1.6, az: 6, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 0.9 },
   { m: 3, alt: 3.0, az: 8, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 0.85 },
   { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.8 },
@@ -301,7 +301,7 @@ export const HALL_U = {
   /** dust density in the shafts (sections may tune) */
   uDust: { value: 1 },
   /** the hall's air: how quickly distance hazes (per metre) */
-  uFog: { value: 0.022 },
+  uFog: { value: 0.009 },
 };
 
 /** write dawn(t) into the shared uniforms (once per sub-frame; the hall's update does it) */
@@ -417,13 +417,35 @@ vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
 }
 vec3 hallIrr(vec3 p, vec3 n){ return hallIrrSoft(p, n, 0.0); }
 // what the windows look like in a reflection direction r (for metal and gloss)
-vec3 wlEnv(vec3 p, vec3 r){
-  float southWin = smoothstep(0.05, 0.6, r.z) * smoothstep(-0.25, 0.25, r.y) * (1.0 - smoothstep(0.55, 0.95, r.y));
-  float eastWin = smoothstep(0.4, 0.95, r.x) * smoothstep(-0.2, 0.2, r.y);
-  vec3 e = uSkyCol * (0.18 + 1.6 * southWin) + (uEastCol * 2.4 + uHorizon * 0.15) * eastWin;
+// what a reflection sees: the actual window openings (the east window and the south sashes, their glow; soft by
+// the distance × roughness) over the dim room; the sunlit floor below
+vec3 wlEnvR(vec3 p, vec3 r, float rough){
+  vec3 room = uRoomCol * 1.4 + uSkyCol * 0.15;
+  vec3 e = room;
+  vec3 skyRad = (uHorizon * 1.4 + uSkyCol * 0.8 + uEastCol * 1.5) * 2.2;
+  if (r.x > 0.02) {
+    float t = (HALL_LEN - p.x) / r.x;
+    vec3 h = p + r * t;
+    float s = 0.02 + t * rough * 0.35;
+    vec2 q = h.zy - vec2(${f(E.z - E.w / 2)}, ${f(E.sill)});
+    float w = wlRect(q, vec2(${f(E.w)}, ${f(E.top - E.sill)}), s);
+    e = mix(e, skyRad * (1.0 + uGlow) + uSunCol * 0.4, w);
+  }
+  if (r.z > 0.02) {
+    float t = (HALL_W - p.z) / r.z;
+    vec3 h = p + r * t;
+    float s = 0.02 + t * rough * 0.35;
+    float w = 0.0;
+    for (int i = 0; i < ${S.x.length}; i++) {
+      float xc = ${`float[${S.x.length}](${S.x.map((x) => f(x)).join(',')})`}[i];
+      w = max(w, wlRect(h.xy - vec2(xc - ${f(S.w / 2)}, ${f(S.sill)}), vec2(${f(S.w)}, ${f(S.top - S.sill)}), s));
+    }
+    e = mix(e, skyRad * 0.8, w);
+  }
   e += uBounceCol * smoothstep(0.1, -0.6, r.y) * 2.0;
   return e;
 }
+vec3 wlEnv(vec3 p, vec3 r){ return wlEnvR(p, r, 0.3); }
 vec3 hallSpec(vec3 p, vec3 n, vec3 v, float rough){
   float a = max(rough * rough, 0.002);
   vec3 h = normalize(uSunDir + v);
@@ -432,7 +454,7 @@ vec3 hallSpec(vec3 p, vec3 n, vec3 v, float rough){
   float sm = sunMask(p);
   vec3 s = uSunCol * sm * d * max(dot(n, uSunDir), 0.0) * 0.25;
   vec3 r = reflect(-v, n);
-  s += wlEnv(p, r) * (1.0 - rough * 0.7);
+  s += wlEnvR(p, r, rough) * (1.0 - rough * 0.7);
   return s;
 }
 // light arriving from behind a surface whose front faces n (the sun through linen)
@@ -458,7 +480,7 @@ vec3 hallFog(vec3 col, vec3 p){
   float d = length(p - cameraPosition);
   float f = 1.0 - exp(-d * uFog);
   vec3 rd = (p - cameraPosition) / max(d, 1e-4);
-  vec3 air = uRoomCol * 0.9 + uSkyCol * 0.12 + uEastCol * 0.5 * smoothstep(0.3, 1.0, rd.x) + uSunCol * 0.015;
+  vec3 air = uRoomCol * 0.55 + uSkyCol * 0.06 + uEastCol * 0.35 * smoothstep(0.3, 1.0, rd.x) + uSunCol * 0.01;
   return mix(col, air, f);
 }
 // in-scattered sunlight along a ray from ro (direction rd, unit) up to tmax: the shafts made visible by dust

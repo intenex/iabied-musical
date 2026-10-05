@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
+import { hallWarm } from '../../../heroes/wl-hall.ts';
 import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
 import { titleBoard, type WlLabel } from '../../../heroes/wl-label.ts';
 import { WlFrame } from '../../../heroes/wl-frame.ts';
@@ -93,6 +94,8 @@ const intro: CinemaSection = {
     ctx.group.add(board.group);
     frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
+
+    await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
@@ -106,6 +109,7 @@ const intro: CinemaSection = {
       const k = ease(0, T.swell, t);
       const pos = S1.from.clone().lerp(S1.to, k);
       cin.shot(pos, S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
+      hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(0.5, 0.0, 4.5), new THREE.Vector3(14, 3.2, 10.5)));
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.42 });
     } else if (shot === 2) {
@@ -115,6 +119,7 @@ const intro: CinemaSection = {
       const target = F.target.clone().add(new THREE.Vector3(0, -S2.rise * 0.45 * (1 - k), 0));
       pos.x += S2.drift * Math.sin((t - T.swell) * 0.4);
       cin.shot(pos, target, { fov: F.fov, aperture: 0.0015, focus: F.focus });
+      hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(0.6, 0.6, 0.2), new THREE.Vector3(4.2, 2.6, 3.4)));
       hallGrade(cin, t, { meter: { p: boardFace(), n: new THREE.Vector3(0, 0, 1), key: 0.62 } });
     } else {
@@ -123,6 +128,7 @@ const intro: CinemaSection = {
       const pos = new THREE.Vector3(x, S3.y, P ? S3.pz : S3.z);
       const target = new THREE.Vector3(x + S3.ahead, HANGING.bottom + 0.23, 0.07);
       cin.shot(pos, target, { fov: P ? S3.pfov : S3.fov, aperture: S3.aperture });
+      hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(x - 0.5, 1.0, 0.1), new THREE.Vector3(x + 2.5, 2.4, 1.6)));
       const px = Math.min(PANELS.c0.x1, x - 3.0 + S3.ahead);
       hallGrade(cin, t, { meter: { p: panelPoint('c0', px, 0.25), n: panelFrame('c0').normal, key: 0.62 } });

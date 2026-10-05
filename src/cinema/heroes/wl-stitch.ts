@@ -557,9 +557,7 @@ export class Linen {
 
 // ---------------------------------------------------------------- THREADS (instanced tubes)
 const KIND = { wool: 0, silk: 1, gilt: 2, laid: 3 } as const;
-const NU = 9;
-const NT = 7;
-function threadTemplate() {
+function threadTemplate(NU = 9, NT = 7) {
   const pos: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i < NU; i++) {
@@ -907,6 +905,12 @@ const FAR = 1e7;
 export class StitchWork {
   readonly group = new THREE.Group();
   readonly threads: THREE.Mesh;
+  /** the same threads with a far cheaper tube (a few vertices): far away, a thread is a pixel or two */
+  readonly threadsLo: THREE.Mesh;
+  /** the detail level now shown: 0 full (fibre fuzz, shadows), 1 no fuzz, 2 the cheap tubes only */
+  detail = 0;
+  /** the work's extent in world space (for culling and the detail level) */
+  readonly sphere = new THREE.Sphere();
   readonly fuzz: THREE.Mesh;
   readonly decals: THREE.Mesh;
   readonly items: ItemRec[] = [];
@@ -989,6 +993,8 @@ export class StitchWork {
     });
     this.tMat.extensions = { ...(this.tMat.extensions ?? {}), derivatives: true } as never;
     this.threads = new THREE.Mesh(tg, this.tMat);
+    this.threadsLo = new THREE.Mesh(threadTemplate(3, 4), this.tMat);
+    this.threadsLo.visible = false;
     this.threads.frustumCulled = false;
     this.fMat = new THREE.ShaderMaterial({
       uniforms: { ...common, ...fade, uInflate: { value: 0.35 }, uFuzz: { value: o.fuzz ?? 1 }, uShell: { value: 1 } },
@@ -1020,8 +1026,54 @@ export class StitchWork {
     this.decals = new THREE.Mesh(dg, this.dMat);
     this.decals.frustumCulled = false;
     this.decals.renderOrder = 1;
-    this.group.add(this.decals, this.threads, this.fuzz);
+    this.group.add(this.decals, this.threads, this.threadsLo, this.fuzz);
     this.upload();
+  }
+
+  /** the work's world bounding sphere from its items' cloth bounds (culling; the detail level) */
+  private bound() {
+    const at = this.o.at ?? [0, 0];
+    let x0 = 1e9;
+    let y0 = 1e9;
+    let x1 = -1e9;
+    let y1 = -1e9;
+    for (const r of this.items) {
+      if (r.x0 > r.x1) continue;
+      x0 = Math.min(x0, r.x0);
+      y0 = Math.min(y0, r.y0);
+      x1 = Math.max(x1, r.x1);
+      y1 = Math.max(y1, r.y1);
+    }
+    if (x0 > x1) {
+      x0 = y0 = 0;
+      x1 = y1 = 0.01;
+    }
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 4; i++)
+      for (let j = 0; j <= 2; j++) pts.push(this.o.surface.point(at[0] + x0 + ((x1 - x0) * i) / 4, at[1] + y0 + ((y1 - y0) * j) / 2));
+    this.sphere.setFromPoints(pts);
+    this.sphere.radius += 0.03;
+    for (const m of [this.threads, this.threadsLo, this.fuzz, this.decals]) {
+      (m.geometry as THREE.BufferGeometry).boundingSphere = this.sphere.clone();
+      m.frustumCulled = true;
+    }
+  }
+
+  /**
+   * Show the detail the camera needs: full (fibre fuzz and stitch shadows) up close, no fuzz from a step back,
+   * the cheap tubes alone from across the room. The hall calls it every sub-frame; call it yourself after cin.shot
+   * for a work outside a hall.
+   */
+  setDetail(level: 0 | 1 | 2) {
+    this.detail = level;
+    this.threads.visible = level < 2;
+    this.threadsLo.visible = level === 2;
+    this.fuzz.visible = level === 0;
+    this.decals.visible = level < 2;
+  }
+  autoDetail(eye: THREE.Vector3Like, near = 1.2, far = 3.5) {
+    const d = Math.max(0, new THREE.Vector3(eye.x, eye.y, eye.z).distanceTo(this.sphere.center) - this.sphere.radius);
+    this.setDetail(d < near ? 0 : d < far ? 1 : 2);
   }
 
   /** (re)build the instance buffers from the compiled threads and decals */
@@ -1050,6 +1102,10 @@ export class StitchWork {
     tg.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 3));
     tg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(iMeta, 4));
     tg.instanceCount = n;
+    // the cheap tubes share every instance attribute
+    const lo = this.threadsLo.geometry as THREE.InstancedBufferGeometry;
+    for (const name of ['iAux', 'iHide', 'iAB', 'iDim', 'iCol', 'iMeta']) lo.setAttribute(name, tg.getAttribute(name));
+    lo.instanceCount = n;
     const dg = this.decals.geometry as THREE.InstancedBufferGeometry;
     const m = this.D.length;
     const dAB = new Float32Array(m * 4);
@@ -1067,6 +1123,7 @@ export class StitchWork {
     dg.setAttribute('iMeta', new THREE.InstancedBufferAttribute(dMeta, 4));
     dg.setAttribute('iHide', new THREE.InstancedBufferAttribute(dHide, 1));
     dg.instanceCount = m;
+    this.bound();
   }
 
   /** 0..1 years of sun: the dyes bleach toward WL.samplerFaded (strong colours most, dark browns least) */

@@ -26,6 +26,7 @@ export * from './wl-light.ts';
  *
  *   const hall = new Hall({ parts?: { room?, outside?, hanging?, motes? }, motes?: { box, n } });
  *   ctx.group.add(hall.group);                      // in setup (initDawn(ctx.clock) too)
+ *   await hallWarm(ctx)                              // LAST in setup: compiles the section's shaders up front
  *   hall.update(sub.t, cin)                          // EVERY sub-frame: the dawn's light into HALL_U, the motes,
  *                                                    // the sun/sky lights for standard materials (labels)
  *   hall.addBorders(run, { x0?, x1?, bands?, skip? }) → { lower?, upper? }   // wl-d's borders on a run (run
@@ -48,6 +49,9 @@ export * from './wl-light.ts';
  *     'sampler' (south wall between windows 34 and 41), 'frame' (the slate frame's floor point; it faces −x)
  *   FRAMINGS: fixed named camera points (see below), each { pos, target, fov, pfov? }
  */
+
+/** the borders are built in stretches about this long (m) */
+const BORDER_CHUNK = 2.5;
 
 // ---------------------------------------------------------------- the hanging
 export const HANGING = {
@@ -207,7 +211,7 @@ void main(){
   float ao = (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.z, HALL_W - p.z))) * (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.x, HALL_LEN - p.x)));
   vec3 c = a * hallIrrSoft(p, n, 0.0) * ao;
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-  c += hallSpec(p, n, V, 0.32) * fres * 0.55 * (1.0 - max(gapZ, gapX));
+  c += hallSpec(p, n, V, 0.16 + 0.12 * grain) * fres * 0.7 * (1.0 - max(gapZ, gapX));
   gl_FragColor = vec4(wlSafe(hallFog(c, p)), 1.0);
 }`;
 /** painted joinery (sashes, bars, frames) and oak (the rail, the beam, the post) */
@@ -279,7 +283,8 @@ void main(){
     float disc = smoothstep(0.0049, 0.0044, ang);
     col += (uSunCol * 6.0 + vec3(0.6, 0.4, 0.2) * uGlow) * disc;
     col += uSunCol * 0.5 * exp(-ang * 18.0);
-    col *= 1.6;
+    // the sky is a light source: far brighter than any lit wall in the room
+    col *= (1.6 + 1.6 * (1.0 - smoothstep(0.0, 0.8, uGlow))) * 3.2;
   } else {
     // the land: fields in strips, a river catching the sky, the roofs dark against the glow
     float dist = 1.0 / max(sky - el + 0.004, 0.004);
@@ -289,7 +294,7 @@ void main(){
     col = mix(col, mix(uHorizon, uZenith, 0.3) * 0.9, river * 0.8);
     float isRoof = step(hills, el);
     col = mix(col, uZenith * 0.35 + uHorizon * 0.05, isRoof);
-    col *= 1.3;
+    col *= 2.6;
   }
   // the hall's own air between the eye and the glass
   gl_FragColor = vec4(wlSafe(hallFog(col, cameraPosition + normalize(vW - cameraPosition) * max(tw, 0.0))), 1.0);
@@ -368,7 +373,7 @@ export class Hall {
     const H = HALL.height;
     const T = HALL.wall;
     const wallM = surfMat(WALL_FRAG, { uAlb: { value: lin(WL.limewash) }, uRail: { value: lin('#9A8466') } });
-    const floorM = surfMat(FLOOR_FRAG, { uAlb: { value: lin(WL.oak) } });
+    const floorM = surfMat(FLOOR_FRAG, { uAlb: { value: lin('#86613D') } });
     const paintM = surfMat(WOOD_FRAG, { uAlb: { value: lin('#D9D2C2') }, uGrain: { value: 0.1 }, uRough: { value: 0.45 } });
     const oakM = surfMat(WOOD_FRAG, { uAlb: { value: lin(WL.oak) }, uGrain: { value: 1 }, uRough: { value: 0.5 } });
     const add = (g: THREE.BufferGeometry, m: THREE.Material) => {
@@ -451,8 +456,21 @@ export class Hall {
       for (let c = 0; c <= E.cols; c++) box(paint, 0.06, E.top - E.sill, c === 0 || c === E.cols ? 0.08 : E.bar, xg, (E.sill + E.top) / 2, z0 + (c * E.w) / E.cols);
       for (let r = 0; r <= E.rows; r++) box(paint, 0.05, r === 0 || r === E.rows ? 0.08 : E.bar, E.w, xg, E.sill + (r * (E.top - E.sill)) / E.rows, E.z);
     }
-    // the picture rail along the north and south walls (a small moulding)
+    // the picture rail along the north wall (a small moulding) and a dado rail on the long walls
     box(paint, L, 0.035, 0.03, L / 2, 2.62, 0.015);
+    box(paint, L, 0.03, 0.025, L / 2, 1.0, 0.0125);
+    // the roof's tie beams across the hall, every few metres, on stone-coloured corbels
+    const beams: THREE.BufferGeometry[] = [];
+    for (let x = 2.0; x < L - 0.5; x += 3.5) {
+      box(beams, 0.28, 0.34, W, x, H - 0.17, W / 2);
+      box(beams, 0.32, 0.12, 0.3, x, H - 0.4, 0.15);
+      box(beams, 0.32, 0.12, 0.3, x, H - 0.4, W - 0.15);
+    }
+    // shallow pilasters between the south windows
+    for (let i = 0; i + 1 < S.x.length; i++) {
+      const xm = (S.x[i] + S.x[i + 1]) / 2;
+      box(boxes, 0.5, H, 0.08, xm, H / 2, W - 0.04);
+    }
     const merge = (gs: THREE.BufferGeometry[]) => {
       const flat = gs.map((g) => g.toNonIndexed());
       let n = 0;
@@ -475,6 +493,7 @@ export class Hall {
     };
     add(merge(boxes), wallM);
     add(merge(paint), paintM);
+    add(merge(beams), surfMat(WOOD_FRAG, { uAlb: { value: lin('#5E4630') }, uGrain: { value: 1 }, uRough: { value: 0.6 } }));
     // glass (faint reflections) in every opening
     const glassM = surfMat(GLASS_FRAG, {}, { transparent: true, depthWrite: false });
     for (const x of S.x) {
@@ -613,6 +632,11 @@ export class Hall {
     return this.linens[(['R1', 'R2', 'R3'] as const).indexOf(run)];
   }
 
+  /** each work's detail for an eye at `eye` (the hall does it in update(); call again after cin.shot for exactness) */
+  lod(eye: THREE.Vector3Like) {
+    for (const w of this.works) w.autoDetail(eye);
+  }
+
   /** a panel's stitch plan on its run (panel-local coords) */
   addWork(plan: StitchPlan, panelId: string, opts: Partial<ConstructorParameters<typeof StitchWork>[1]> = {}) {
     const at = panelAt(panelId);
@@ -627,7 +651,7 @@ export class Hall {
    */
   addBorders(run: keyof typeof RUNS, o: { x0?: number; x1?: number; bands?: ('lower' | 'upper')[]; seed?: number; goldThread?: boolean; skip?: string[] } = {}) {
     const R = RUNS[run];
-    const out: Partial<Record<'lower' | 'upper', StitchWork>> = {};
+    const out: Partial<Record<'lower' | 'upper', StitchWork>> & { works: StitchWork[] } = { works: [] };
     // panels that carry their own borders (wl-d's Panel 7) are left out of the stretch
     const skip = o.skip ?? ['p7'];
     let ranges: [number, number][] = [[Math.max(0, o.x0 ?? 0), Math.min(R.len, o.x1 ?? R.len)]];
@@ -642,24 +666,29 @@ export class Hall {
         if (P.run !== run) continue;
         for (const sp of BORDER_PANEL[id]?.[band] ?? []) specials.push({ ...sp, x: sp.x + P.x0 });
       }
-      const items: StitchPlan['items'] = [];
+      // in stretches of about BORDER_CHUNK m (so a far stretch drops its detail and an off-screen one is culled)
+      const chunks: [number, number][] = [];
       for (const [a, b] of ranges) {
+        const n = Math.max(1, Math.round((b - a) / BORDER_CHUNK));
+        for (let k = 0; k < n; k++) chunks.push([a + ((b - a) * k) / n, a + ((b - a) * (k + 1)) / n]);
+      }
+      for (const [a, b] of chunks) {
         const plan = borderPlan({
           band,
           x0: a,
           x1: b,
           y0: band === 'lower' ? 0 : HANGING.h - HANGING.border,
           h: HANGING.border,
-          specials: specials.filter((sp) => sp.x >= a && sp.x <= b),
+          specials: specials.filter((sp) => sp.x >= a && sp.x < b),
           goldThread: band === 'lower' ? (o.goldThread ?? true) : false,
           seed: (o.seed ?? 0) + (run === 'R2' ? 50 : run === 'R3' ? 90 : 0),
         });
-        items.push(...(plan as unknown as StitchPlan).items);
+        const w = new StitchWork(plan as unknown as StitchPlan, { surface: runSurface(run), seed: 11 + (band === 'upper' ? 1 : 0) });
+        this.works.push(w);
+        this.group.add(w.group);
+        out.works.push(w);
+        if (!out[band]) out[band] = w;
       }
-      const w = new StitchWork({ items }, { surface: runSurface(run), seed: 11 + (band === 'upper' ? 1 : 0) });
-      this.works.push(w);
-      this.group.add(w.group);
-      out[band] = w;
     }
     return out;
   }
@@ -679,9 +708,10 @@ export class Hall {
   }
 
   /** pose the light for time t: call every sub-frame (sub.t), before anything that reads the dawn */
-  update(t: number, cin?: { lensUniforms: Record<string, THREE.IUniform> }) {
+  update(t: number, cin?: { lensUniforms: Record<string, THREE.IUniform>; camera?: THREE.Camera }) {
     const d = setHallLight(t);
     for (const w of this.works) w.update(t);
+    if (cin?.camera) this.lod(cin.camera.position);
     if (this.moteMat) {
       const u = this.moteMat.uniforms;
       u.uTime.value = t;
@@ -703,6 +733,23 @@ export class Hall {
     this.skyLight.intensity = 1.0;
     return d;
   }
+}
+
+/**
+ * Compile every shader of a section's scene at the end of its setup (the hall's programs are big: compiling them on
+ * the first frame can stall the GPU long enough to lose that frame). Call: `await hallWarm(ctx)` last in setup.
+ */
+export async function hallWarm(ctx: { cin: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera }; group: THREE.Object3D }) {
+  const was = ctx.group.visible;
+  ctx.group.visible = true;
+  try {
+    const r = ctx.cin.renderer as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Object3D, c: THREE.Camera) => Promise<unknown> };
+    if (r.compileAsync) await r.compileAsync(ctx.cin.scene, ctx.cin.camera);
+    else r.compile(ctx.cin.scene, ctx.cin.camera);
+  } catch (e) {
+    console.warn('[wl-hall] warm-up failed', e);
+  }
+  ctx.group.visible = was;
 }
 
 /** a stand-in border band (D's wl-border replaces it): divider lines and diagonal bars, in walnut and buff */

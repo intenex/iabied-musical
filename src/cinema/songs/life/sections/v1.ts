@@ -6,6 +6,7 @@ import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
 import { SHARED } from '../copy.ts';
 import { Hall, initDawn, hallGrade, panelFrame, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
+import { hallWarm } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WlLabel, LABEL } from '../../../heroes/wl-label.ts';
 import { panel4, P4 } from './v1-panel.ts';
@@ -122,6 +123,8 @@ const section: CinemaSection = {
     labPanel = await WlLabel.create(ctx.cin, { label: SHARED.panels.fall.label, id: 'life/v1/label-panel' });
     hall.hangLabel(labBorder, 'p4', LABELS.borderX);
     hall.hangLabel(labPanel, 'p4', LABELS.panelX);
+
+    await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
@@ -222,6 +225,7 @@ const section: CinemaSection = {
       meterAt = labBorder.face(0.5, 0.5);
     }
     cin.shot(pos, target, { fov: shot === 8 ? (por ? 54 : 32) : fov, aperture: shot === 8 ? 0.0015 : 0.002, roll });
+    hall.lod(cin.camera.position);
     hall.motes(new THREE.Box3(new THREE.Vector3(target.x - 1.2, target.y - 0.6, 0.08), new THREE.Vector3(target.x + 1.2, target.y + 0.6, pos.z + 0.4)));
     hallGrade(cin, t, { meter: { p: meterAt, n: normal() } });
     // the needles at their working edges (only while that stitching runs)
