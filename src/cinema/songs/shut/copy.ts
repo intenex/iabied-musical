@@ -339,9 +339,6 @@ export const D_PEOPLE = {
  * gestures and what replaces them); these are the scoreboard captions only chorus 3 hangs.
  */
 export const E_CHORUS3 = {
-  /** E4 the zero: the caption row once the operator has hung UNWATCHED 0 on the crowd's "down!)" (163.26). The
-   *  count is of the chip clusters drawn on the map (SHARED.count), so the caption says so. src: Ch. 13 */
-  zeroCap: 'EVERY AI CHIP ON THE MAP: WATCHED',
   /** E4: WATCHED's plate follows UNWATCHED's 0 this long after (s), so the two plates don't swing as one */
   watchedLag: 0.45,
   /** E5 every nation: the caption as every section's seal goes up at once and is stamped on "mean" (165.22).
