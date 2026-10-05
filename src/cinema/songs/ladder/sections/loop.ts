@@ -80,9 +80,10 @@ const CYCLE_FOV = 40;
 const CYCLE_FOV_P = 56;
 /** portrait cycles frame the number: from PAYOUT 9's left end to just past the ladder's right rail */
 const CYCLE_RIGHT_P = 1.5;
-/** the camera's height relative to the climber's rung, and its target's (the frame looks a little up) */
-const CYCLE_EYE = 0.6;
-const CYCLE_AIM = 0.1;
+/** the camera's height and its target's as `rung − value` (negative = above the rung): the frame looks a little up,
+ *  the climber below the lyric band, the number that strikes mid-frame */
+const CYCLE_EYE = -0.4;
+const CYCLE_AIM = -1.1;
 /** apertures (world m) */
 const AP = { jackpot: 0.045, cycle: 0.035 };
 
@@ -134,10 +135,10 @@ function jackpotCam(portrait: boolean, u: number) {
   const xL = -1.4 - hero.payoutW[4] - 0.35;
   if (portrait) {
     const cx = (xL + 1.5) / 2;
-    return { p: [cx + 0.15 * e, 4.6 + 0.15 * e, 14.0 - 1.0 * e], tg: [cx, 6.5 + 0.15 * e, 0], fov: 56 };
+    return { p: [cx + 0.15 * e, 5.4 + 0.15 * e, 14.0 - 1.0 * e], tg: [cx, 7.3 + 0.15 * e, 0], fov: 56 };
   }
   const cx = (xL + EXTRA.x + EXTRA.w / 2 + 0.3) / 2;
-  return { p: [cx + 0.2 * e, 5.0 + 0.1 * e, 10.4 - 0.8 * e], tg: [cx, 6.0 + 0.1 * e, 0], fov: 40 };
+  return { p: [cx + 0.2 * e, 5.8 + 0.1 * e, 10.4 - 0.8 * e], tg: [cx, 6.8 + 0.1 * e, 0], fov: 40 };
 }
 
 /** the cycles' camera anchor: the climber on rung r, the PAYOUT below him whole (ladder-local) */
@@ -305,8 +306,8 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.vignette = GRADE.vignette;
   },
-  // the dark frame: high in the black above the ladder (as hook 1's "In the dark"); the jackpot and the cycles
-  // low, over the oldest numbers, so the number that strikes, the climber and Rich! above him stay clear
-  lyrics: (_ctx, t) => ({ ...CLIMB, place: T && shotId(t) !== 'dark' ? 'low' : 'high' }),
+  // high in the black above the ladder and the climber (as hook 1's "In the dark"), never over a PAYOUT's numbers:
+  // every loop frame keeps the band above the climber's head and Rich!
+  lyrics: () => ({ ...CLIMB, place: 'high' }),
 };
 export default section;

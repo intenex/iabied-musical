@@ -7,7 +7,8 @@ import { Night, CENTRE, makeTower, type Tower } from '../../../heroes/ld-night.t
 import { Ladder, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, type LadderLike } from '../../../heroes/ld-figures.ts';
 import { strike } from '../../../heroes/ld-neon.ts';
-import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { move } from '../../../kit/motion.ts';
 import { hit, shake, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker } from './d-lab.ts';
 import { CREW, FLAG_RUNGS, WORLD_W } from './e-world.ts';
@@ -61,6 +62,16 @@ const FUSE_FLASH = 0.1;
 const FUSE_HANDOVER = 0.08;
 const FUSE_LEAD = 0.06;
 const FUSE_TAU = 0.06;
+/** the companies' signs fly from their towers' feet to the lab's parapet at the fuse: the stagger between them (in
+ *  landing order: from the middle outward), each flight's length (s) and its arc's height (m) */
+const SIGN_STAGGER = 0.05;
+const SIGN_FLY = 0.42;
+const SIGN_LIFT = 1.2;
+const order8 = [3, 2, 1, 0, 0, 1, 2, 3].map((k, i) => k * 2 + (i < 4 ? 0 : 1));
+/** the ring's strike: its segments rise from the bottom over RING_RISE s from "lab"; its letters strike one by one
+ *  from "put" (138.72: "put every nation" as the words EVERY NATION light), LETTER_STEP s apart */
+const RING_RISE = 0.45;
+const LETTER_STEP = 0.024;
 /** the flags strike up the ladder from "nation": per rung and per side (s) */
 const FLAG_STEP = 0.07;
 /** the race plate (ladder-local centre, size) and its rider below; their lamps click on at "ladder" and "Doesn't" */
@@ -72,9 +83,13 @@ const BAY_B_X = 3.6;
 const BAY = { y: 1.45, w: 4.4, h: 2.1 };
 /** the spinner hangs from rung 1 (the top lit rung) at this x (ladder-local), below the crew's feet; its rate peaks on
  *  "flag" and stops this long after "rung" */
-const SPIN_X = -2.25;
+const SPIN_X = -3.35;
 const SPIN_W = 1.2;
 const SPIN_STOP_LAG = 0.25;
+/** the TOP RUNG? whose `??` sputters in the cloud from "top" (the crane ends on it) */
+const FAR_TOP = 7;
+/** the shutter (fraction of a frame) in the flag shot */
+const FLAG_SHUTTER = 0.2;
 /** the world ladder's unlit glass: visible enough that "still a ladder" reads in the dark */
 const WORLD_GLASS = 1.8;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
@@ -109,9 +124,12 @@ const [ALIVE_LABEL, ALIVE_N] = (() => {
   return [s.slice(0, k + 1), s.slice(k + 1).trim()];
 })();
 
-type ShotId = 'merge' | 'still' | 'plates' | 'window' | 'hiring' | 'flag' | 'crane';
+type ShotId = 'slide' | 'land' | 'letters' | 'widen' | 'still' | 'plates' | 'window' | 'hiring' | 'flag' | 'crane';
 function shotId(ft: number): ShotId {
-  if (ft < T.still1) return 'merge';
+  if (ft < T.lab) return 'slide';
+  if (ft < T.put) return 'land';
+  if (ft < T.nation) return 'letters';
+  if (ft < T.still1) return 'widen';
   if (ft < T.doesnt) return 'still';
   if (ft < T.it3) return 'plates';
   if (ft < T.nobody) return 'window';
@@ -123,10 +141,16 @@ function shotId(ft: number): ShotId {
 /** the world ladder's state: rung 1 strikes on "lab", its plates after; nothing above it (still the dark) */
 function worldState(): LadderState {
   const r1 = T.lab - FUSE_LEAD;
-  return { rungs: [r1], payout: [r1 + 0.45], top: [r1 + 0.6], tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
+  // on "top" a TOP RUNG? far above, in the cloud, begins to sputter its `??` (the unknown the crane looks up at)
+  const top = [r1 + 0.6, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
+  top[FAR_TOP - 1] = T.top;
+  return { rungs: [r1], payout: [r1 + 0.45], top, tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** the ring's top (ladder-local): its centre plus radius plus its lettering */
+const RING_TOP = RING.y + RING.radius + RING.cap * 0.9;
+const RING_Z = RING.z;
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
@@ -259,21 +283,26 @@ const section: CinemaSection = {
         s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
         s.fig.update(cin, t, { ft, pose: Math.floor(ft * 2.2 + i) % 2 ? 'climbL' : 'climbR', ladder: s.ladder, rung: RACE_RUNG });
       }
-      // the company sign: at the foot while sliding; after the fuse, on the lab's parapet
+      // the company sign: at its tower's foot while it slides; at the fuse it flies on an arc to its slot on the
+      // lab's parapet and lands (re-striking as it lands), one after another
       const g = signs[i];
-      if (!fused) {
-        const fp = new THREE.Vector3();
-        s.tower.footFrame.getWorldPosition(fp);
-        g.s.group.position.copy(fp);
-      } else g.s.group.position.copy(g.slot);
-      g.s.update(ft, { level: 1, cin, on: fused ? T.lab + 0.15 + i * 0.05 : undefined });
+      const fp = new THREE.Vector3();
+      s.tower.footFrame.getWorldPosition(fp);
+      const tl0 = T.lab + SIGN_STAGGER * order8[i];
+      const u = move(t, tl0, tl0 + SIGN_FLY, { over: 0.06, settle: 0.25, pIn: 1.6, pOut: 2.6 });
+      if (u <= 0) g.s.group.position.copy(fp);
+      else {
+        g.s.group.position.lerpVectors(fp, g.slot, Math.min(1.06, u));
+        g.s.group.position.y += SIGN_LIFT * Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
+      }
+      g.s.update(ft, { level: 1, cin, on: ft >= tl0 + SIGN_FLY * 0.85 ? tl0 + SIGN_FLY * 0.85 : undefined });
     });
 
     // ---- the world ladder, its ring, the crew, the flags
     world.group.visible = ft >= T.lab - FUSE_LEAD;
     ring.group.visible = ft >= T.lab - FUSE_LEAD;
     world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS });
-    ring.update(ft, { on: T.lab - FUSE_LEAD, cin });
+    ring.update(ft, { on: T.lab - FUSE_LEAD, rise: RING_RISE, lettersOn: T.put, letterStep: LETTER_STEP, cin });
     crew.forEach((c, k) => {
       c.fig.group.visible = fused;
       c.fig.update(cin, t, { ft, pose: 'stop', ladder: c.foot, rung: 1, strikeAt: T.put + k * 0.06 });
@@ -316,17 +345,52 @@ const section: CinemaSection = {
     let cloudLocal = CLOUD.still;
     let kick = 0;
     switch (id) {
-      case 'merge': {
-        // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together; after the
-        // fuse it frames the ring, the crew and the companies' signs on the lab's parapet
-        const e = easeInOutCubic(seg(t, T.bridgeOn, T.still1));
-        const f = easeInOutCubic(seg(t, T.lab - 0.3, T.nation));
-        pos = portrait ? V(0, 8.5 + 1.5 * f, -13 - 1 * e) : V(0, 8.0 + 1.0 * f, -14 - 1.5 * e);
-        tg = portrait ? V(0, 11.0 + 1.8 * f, -40) : V(0, 10.0 + 1.0 * f, -40);
-        fov = portrait ? 68 - 2 * f : 52 - 2 * f;
+      case 'slide': {
+        // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together
+        const e = easeInOutCubic(seg(t, T.bridgeOn, T.lab));
+        pos = portrait ? V(0, 8.5, -13 - 2 * e) : V(0, 8.0, -14 - 2.5 * e);
+        tg = portrait ? V(0, 11.0, -40) : V(0, 10.0, -40);
+        fov = portrait ? 68 : 52;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
+        break;
+      }
+      case 'land': {
+        // close at the lab's parapet: the companies' signs fly in and land side by side; behind them the world
+        // ladder's foot strikes and the ring rises from the roof
+        const e = smooth(seg(t, T.lab, T.put));
+        pos = portrait ? V(0.6, 4.7, -18.5 + 0.6 * e) : V(1.2, 4.6, -19.8 + 0.8 * e);
+        tg = portrait ? V(0, 8.6 + 0.4 * e, -40) : V(0, 7.2 + 0.4 * e, -40);
+        fov = portrait ? 62 : 44;
+        ap = 0.04;
+        focus = 7.5;
+        cloudLocal = CLOUD.merge;
         kick = hit(t, T.lab, 0.2);
+        break;
+      }
+      case 'letters': {
+        // the ring's top arc: ONE WORLD LAB · EVERY NATION strikes letter by letter on "put every nation"
+        const e = smooth(seg(t, T.put, T.nation));
+        const top = world.local(0, RING_TOP, RING_Z);
+        pos = portrait ? V(0, top.y - 3.6, top.z + 26 - 0.8 * e) : V(0, top.y - 2.8, top.z + 19.5 - 0.8 * e);
+        tg = V(0, top.y - 0.4 + 0.1 * e, top.z);
+        fov = portrait ? 60 : 42;
+        ap = 0.03;
+        cloudLocal = CLOUD.merge;
+        break;
+      }
+      case 'widen': {
+        // pull back to the whole: the ring, the world ladder with every flag striking up its rungs, the crew, the
+        // companies' signs on the lab's parapet
+        const e = easeInOutCubic(seg(t, T.nation - 0.05, T.still1 + 0.2));
+        const top = world.local(0, RING_TOP, RING_Z);
+        const a = portrait ? V(0, top.y - 3.6, top.z + 25.2) : V(0, top.y - 2.8, top.z + 18.7);
+        const b = portrait ? V(0, 9.4, -14.5) : V(0, 9.0, -15.5);
+        pos = a.lerp(b, e);
+        tg = V(0, top.y - 0.3, top.z).lerp(portrait ? V(0, 12.2, -40) : V(0, 11.0, -40), e);
+        fov = portrait ? 60 + 6 * e : 42 + 8 * e;
+        ap = 0.03;
+        cloudLocal = CLOUD.merge;
         break;
       }
       case 'still': {
@@ -364,20 +428,24 @@ const section: CinemaSection = {
       case 'flag': {
         // locked off on rung 1 and the flag sign on it; the dark above fills the top of the frame and never changes
         // low and close under the flag, looking up past it and the crew to the dark rungs and the cloud
-        pos = portrait ? W(SPIN_X + 0.45, -0.55, 3.2) : W(SPIN_X + 0.5, -0.5, 2.7);
-        tg = portrait ? W(SPIN_X + 0.3, 3.0, -0.4) : W(SPIN_X + 0.25, 2.5, -0.4);
-        fov = portrait ? 64 : 58;
+        pos = portrait ? W(SPIN_X + 0.2, -0.5, 3.3) : W(SPIN_X + 0.15, -0.45, 2.9);
+        tg = portrait ? W(SPIN_X - 0.1, 3.0, -0.4) : W(SPIN_X - 0.45, 2.3, -0.4);
+        fov = portrait ? 62 : 50;
         focus = pos.distanceTo(sfPos());
         cloudLocal = CLOUD.flag;
         break;
       }
       default: {
-        // crane up the world ladder into the black
-        const e = easeInOutCubic(seg(t, T.if6, T.done + 0.3));
-        const y = 1.2 + 12 * e;
-        pos = W(-0.9, y, portrait ? 9.5 : 8.0);
-        tg = W(-0.6, y + 1.2 + 2.5 * e, 0);
+        // crane up the world ladder past the crew and the flags into the black, coming to rest looking up at the
+        // TOP RUNG? sputtering `??` in the cloud on "top"; nothing on "done"
+        const e = easeInOutCubic(seg(t, T.if6, T.top + 0.6));
+        const far = world.plateFrame(FAR_TOP, 'top').center;
+        const a = W(-0.9, 1.2, portrait ? 9.5 : 8.0);
+        const b = W(1.0, FAR_TOP - 3.1, portrait ? 9.8 : 8.6);
+        pos = a.lerp(b, e);
+        tg = W(-0.6, 2.4, 0).lerp(far, e);
         fov = portrait ? 56 : 44;
+        focus = pos.distanceTo(far);
         cloudLocal = CLOUD.flag;
         break;
       }
@@ -392,10 +460,12 @@ const section: CinemaSection = {
     g.flash = FUSE_FLASH * hit(ft, T.lab, FUSE_TAU);
     void hash;
   },
+  // a short shutter while the flag spins, so each half-turn reads as a flip and not a blur
+  shutter: (_ctx, t) => (T && shotId(t) === 'flag' ? FLAG_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'merge';
     // over the black and the cloud above the ladder; low over the parapet's coping when facing the lab's windows
-    return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'merge' ? 'low' : 'high' };
+    return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'slide' || id === 'land' || id === 'letters' || id === 'widen' ? 'low' : 'high' };
   },
 };
 

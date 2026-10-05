@@ -78,7 +78,8 @@ export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate };
  *
  *   // 8. THE WORLD LAB'S RING (a vast vertical neon ring haloing the world ladder's foot, its name round the top)
  *   const ring = new WorldRing({ text: SHARED.worldLab.ring });  ring.mount(worldLadder);   // at RING, ladder-local
- *   ring.update(t, { on?: tStrike, level?, cin? });   // no `on` = fully lit with its beam chasing round
+ *   ring.update(t, { on?: tStrike, rise?: 0.3, lettersOn?, letterStep?: 0.022, level?, cin? });   // no `on` = fully
+ *                                                     // lit with its beam chasing round
  */
 
 /** fonts the shop draws with; await once in setup */
@@ -656,7 +657,7 @@ export class RegisterSign {
 
 // ---------------------------------------------------------------- 8. the world lab's ring
 /** where the ring sits on B's world ladder (ladder-local m): just behind the ladder's plane, its bottom on the roof */
-export const RING = { y: 4.4, z: -0.9, radius: 8.0, gap: 0.36, cap: 0.7, segments: 32 };
+export const RING = { y: 4.4, z: -3.0, radius: 8.0, gap: 0.36, cap: 0.7, segments: 32 };
 export interface WorldRingOpts {
   /** the lettering round its top arc (SHARED.worldLab.ring) */
   text: string;
@@ -746,20 +747,27 @@ export class WorldRing {
     this.group.position.set(0, RING.y, RING.z);
     ladder.group.add(this.group);
   }
-  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number } } = {}) {
+  /**
+   * on: the ring's segments strike from the bottom up both sides over `rise` s; its letters strike one by one from
+   * `lettersOn` (default on + rise), `letterStep` s apart; no `on` = everything lit, the beam running
+   */
+  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number }; rise?: number; lettersOn?: number; letterStep?: number } = {}) {
     const s = this.neon;
     const on = u.on;
     const N = RING.segments;
+    const rise = u.rise ?? 0.3;
+    const lOn = u.lettersOn ?? (on ?? 0) + rise;
+    const lStep = u.letterStep ?? 0.022;
     // the beam: a hot segment chasing round, anticlockwise, once the ring is up
     const beamT = on == null ? t : t - (on + 0.6);
     const beamK = beamT > 0 ? Math.floor(beamT * N * 0.9) % N : -1;
     this.segs.forEach(({ id, order }, i) => {
       const k = i % N;
-      const base = on == null ? 1 : strike(t, on + order * 0.14, 300 + i);
+      const base = on == null ? 1 : strike(t, on + order * rise, 300 + i);
       const beam = beamK < 0 ? 0 : k === beamK || k === (beamK + N - 1) % N ? 1 : 0;
       s.set(id, base * (0.72 + 0.28 * beam));
     });
-    this.letters.forEach((ids, i) => s.set(ids, on == null ? 1 : strike(t, on + 0.28 + i * 0.022, 400 + i)));
+    this.letters.forEach((ids, i) => s.set(ids, on == null ? 1 : strike(t, lOn + i * lStep, 400 + i)));
     s.update(u.cin ?? { pxH: 1080 }, { master: u.level ?? 1 });
   }
 }
