@@ -1,12 +1,35 @@
 # No. 02 "And Yet" r2 polish + reusable "pixel-perfect" systems: live backlog
 
-**Status: open, parked.** The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
+**Status: active again (2026-10-05).** The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
 
 The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* of each bug with a reusable system so every film benefits. The user said: "everything is really good we just want the quality to be 10/10 and we're almost there just turn up the notch a few more gears."
 
 **This supersedes the old redo plan** in `docs/storyboard-02.md`, which called for real animal models and was paused. The user now says the gods' pieces are fine as they are ("we don't necessarily need to replace with real models"). Only the specific items below change.
 
-## Resume here (handoff, 2026-10-02, the session ended at the usage limit)
+## Resume here (latest: 2026-10-05 ≈14:00, relaunched; the weekly usage limit is nearly exhausted)
+All 19 films are released, so And Yet r2 is now the active job (the user, 2026-10-05: "get ready for fixing And Yet as per the original notes and go until 100% all usage used up and make sure another independent session can pick up where you left off to finish that").
+
+- **2026-10-05 ≈14:00:** the five builders were relaunched from their notes as background agents named ay3-masks, ay3-human, ay3-motion, ay3-wheel and ay3-ai.
+  - Prompt: "You are resuming builder ay3-X … your exact brief is under '## ay3-X' in 02-and-yet-r2-briefs.md … read your notes file … then read the director's updates", with the updates text below.
+  - The weekly limit (resets 2026-10-10 09:00 PDT) is expected to cut them off. Each one commits after every step and keeps its notes file's "next step" exact.
+
+**An independent session resumes like this:**
+1. Read this file, the five notes files in `docs/progress/02-and-yet-r2-notes/`, and `git log --oneline -60`.
+2. Run `npx tsc --noEmit -p .` with Node 22.
+3. Relaunch each unfinished builder as a background agent with the same name and this prompt: "You are resuming builder ay3-X on the No. 02 'And Yet' r2 polish (repo /Users/intenex/Dropbox/code/iabied-musical). Your exact brief is the fenced text under '## ay3-X' in docs/progress/02-and-yet-r2-briefs.md: read it in full and follow it. You are resuming this job: first read your notes file docs/progress/02-and-yet-r2-notes/<x>.md, your row in the Builders table of docs/progress/02-and-yet-r2.md, and `git log -- <your files>`." Then add the director's updates:
+   - use your own session's scratchpad;
+   - path-limited commits only, never reset, stash or rebase, push after each commit;
+   - Node 22, and snapshot builds on ports 5261–5265;
+   - SendMessage to "main".
+4. Direct: review each builder's frames at full size in both aspects against `docs/img/bar/` and the user's screenshots in `docs/img/feedback/02-and-yet/`, and send numbered round-2 notes.
+5. When all five are signed off, finish the release:
+   - a whole-film director pass in both aspects;
+   - `qa-fit` and `qa-contact`;
+   - release **r2** with chunked renders, as Nos. 17–19 did: copy `out/render-life-chunks.sh` to `render-andyet-chunks.sh` and set the id `andyet-3d`, the audio's TOTAL frames, a worktree `out/wt02` with node_modules and `public/.cache` linked, and `assets/models` symlinked (And Yet uses real models; see `docs/models.md`);
+   - `phone.sh` and `hls.sh` into `out/films-site/and-yet/r2`, then wrangler, catalog r1→r2, a clean-worktree Vercel deploy, and verify live.
+6. Then re-release Nos. 01, 05 and 08 to pick up the sweep fixes (see the table below).
+
+## Earlier handoff (2026-10-02, the session ended at the usage limit)
 **Done** (all committed and pushed):
 - **The reusable text-fit system** (item 2): `kit/fit.ts`, `render/qa-fit.ts`, the `?qafit=1` audit, and the checklist rules. And Yet's card faces, rows and backs use it.
 - **The `callout()` safe area** in `hud.ts`, for every film.
