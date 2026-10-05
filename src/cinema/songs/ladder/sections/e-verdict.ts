@@ -42,7 +42,7 @@ export const BOARD = {
   /** the halo's spread and the white tubes' brightness (white phosphor blooms into a smear when the letters sit close) */
   halo: 0.55,
   /** the light the rows throw on the steel and the rain (NIGHT.gain scales it) */
-  light: 0.5,
+  light: 0.22,
   white: 0.5,
   /** the swell's surge (×) and decay (s) */
   surge: 0.45,
@@ -124,7 +124,7 @@ function build(portrait: boolean, idp: string): Board {
   const all = [...easyChip, ...st.tubes, ...hardChip, ...wh.tubes];
   // the light each row throws on the steel, the rain and the haze
   const B2 = portrait ? BOARD.port : BOARD.land;
-  s.light([...easyChip, ...st.tubes], { p0: { x: -B2.w / 2 + 0.4, y: portrait ? 1.3 : BOARD.land.rowY, z: 0.2 }, p1: { x: B2.w / 2 - 0.4, y: portrait ? 1.3 : BOARD.land.rowY, z: 0.2 }, color: LD.climber, power: BOARD.light });
+  s.light([...easyChip, ...st.tubes], { p0: { x: -B2.w / 2 + 0.4, y: portrait ? 1.3 : BOARD.land.rowY, z: 0.14 }, p1: { x: B2.w / 2 - 0.4, y: portrait ? 1.3 : BOARD.land.rowY, z: 0.14 }, color: LD.climber, power: BOARD.light });
   s.light(hardChip, { p0: { x: -B2.w / 2 + 0.4, y: portrait ? -0.75 : -0.68, z: 0.5 }, p1: { x: portrait ? B2.w / 2 - 0.4 : -0.5, y: portrait ? -0.75 : -0.68, z: 0.5 }, color: LD.climber, power: BOARD.light * 0.5 });
   s.light(wh.tubes, { p0: { x: portrait ? -1 : 0.3, y: portrait ? -1.95 : -0.68, z: 0.5 }, p1: { x: portrait ? 1 : 2.6, y: portrait ? -1.95 : -0.68, z: 0.5 }, color: LD.danger, power: BOARD.light * 0.6 });
   s.build();

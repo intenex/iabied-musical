@@ -12,7 +12,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { LD } from '../palette.ts';
 import { E_OUTRO } from '../copy.ts';
 import { Figure, climbAt, stepDownAt, type LadderLike } from '../../../heroes/ld-figures.ts';
-import { EnamelPlate, NeonFlag, FLAGS, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { EnamelPlate, NeonFlag, FLAGS, lampOn, signShopReady, WorldRing } from '../../../heroes/ld-signs.ts';
 import type { ETimes } from './e-time.ts';
 
 /**
@@ -79,6 +79,8 @@ export class World {
   readonly flags: { f: NeonFlag; i: number; side: 'left' | 'right' }[] = [];
   extra!: EnamelPlate;
   earns!: EnamelPlate;
+  /** D's world lab ring at the ladder's foot (as the bridge leaves it: fully lit, its beam running) */
+  ring!: WorldRing;
   world = false;
 
   /** the street canyon below (hook 3: facades only; the outro's coda brings its own with the rooms) */
@@ -140,6 +142,9 @@ export class World {
       this.crew.push({ fig, x, role: c.role, pennant, foot });
       if (!this.world) break; // one figure on the stand-in ladder
     }
+    // D's world lab ring at the foot, behind everything on the ladder
+    this.ring = new WorldRing({ text: SHARED.worldLab.ring, id: 'ladder/e/world-ring' });
+    this.ring.mount(L);
     // D's flags on the stiles, every nation along the rungs (as the bridge left them)
     let d = 0;
     for (const i of FLAG_RUNGS) {
@@ -313,7 +318,7 @@ export class World {
     return climbAt(ft, steps, { from: 1, settle: 0.7 });
   }
 
-  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; rain?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
+  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; rain?: number; ring?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
     this.ladder.update(cin, t, o.lad);
     for (const c of this.crew) {
       const p = this.crewPose(o.T, ft, c.role, o.down);
@@ -325,6 +330,7 @@ export class World {
       }
     }
     for (const fl of this.flags) fl.f.update(ft, { level: o.master * (o.flags ?? 1) * (fl.i <= 2 ? (o.levelBelow ?? 1) : (o.levelAbove ?? 1)), cin });
+    this.ring.update(ft, { level: o.master * (o.ring ?? 1), cin });
     const pl = o.plates ?? { extra: 1, earns: 1 };
     this.extra.update(ft, { lamp: lampOn(ft, o.T.climb4 + 0.5) * pl.extra, level: o.master });
     this.earns.update(ft, { lamp: lampOn(ft, o.T.ladder + 0.7) * pl.earns, level: o.master });

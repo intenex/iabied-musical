@@ -81,7 +81,7 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       // from the set roof's right side: the whole lit ladder, the dark board beside it; a slow push
       const e = smooth(seg(t, T.outroStart, T.easy));
       return P
-        ? { p: [7.5 - 0.6 * e, -1.2 + 0.4 * e, 21.0 - 1.5 * e], tg: [6.2, 5.2, 0], fov: 50, ap: 0.03 }
+        ? { p: [9.0 - 0.6 * e, -1.2 + 0.4 * e, 22.0 - 1.5 * e], tg: [8.6, 5.2, 0], fov: 50, ap: 0.03 }
         : { p: [9.5 - 0.8 * e, -2.6 + 0.4 * e, 22.5 - 1.5 * e], tg: [3.8, 4.6, 0], fov: 36, ap: 0.03 };
     }
     case 'easy':
@@ -181,6 +181,7 @@ const section: CinemaSection = {
       cloud: W.local(0, 7 + 3.4, 0).y,
       windows: codaOn ? 0.55 : 0.12,
       flags: off ? 0 : 1,
+      ring: off ? 0 : 1,
       plates: off ? { extra: 0, earns: 0 } : { extra: 1, earns: 1 },
       down: { times: [T.down] },
       rain: 1 - (1 - RAIN_END.level) * smooth(seg(ft, RAIN_END.from, RAIN_END.to)),

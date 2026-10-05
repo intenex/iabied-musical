@@ -79,14 +79,14 @@ function camera(id: string, t: number, P: boolean): Cam {
       // from the set roof's edge, low and level: the whole lit world ladder, a slow crane up
       const e = easeInOutCubic(seg(t, T.hookStart, T.climb2));
       return P
-        ? { p: [-1.2, G.eyeY + 1.2 * e, G.setRoofZ - 1.2 * e], tg: [-1.2, 5.4 + 1.0 * e, 0], fov: 46, ap: AP.wide }
+        ? { p: [-3.1, G.eyeY + 1.2 * e, G.setRoofZ - 1.2 * e], tg: [-3.1, 3.6 + 1.0 * e, 0], fov: 44, ap: AP.wide }
         : { p: [-1.4, G.eyeY + 1.2 * e, G.setRoofZ - 1.2 * e], tg: [-1.4, 3.4 + 1.0 * e, 0], fov: 32, ap: AP.wide };
     }
     case 'column': {
       // low at the PAYOUT column's outer end, looking up it: $10B, $50B, then $250B strikes on "two-fifty"
       const e = smooth(seg(t, T.climb2, T.climb3));
       return P
-        ? { p: [-10.6 + 0.5 * e, 0.6 + 0.4 * e, 5.6 - 0.4 * e], tg: [-6.2, 2.9, 0], fov: 50, ap: AP.mid }
+        ? { p: [-9.4 + 0.5 * e, 0.4 + 0.4 * e, 9.6 - 0.5 * e], tg: [-6.4, 2.7, 0], fov: 52, ap: AP.mid }
         : { p: [-12.4 + 0.6 * e, 0.7 + 0.4 * e, 4.6 - 0.4 * e], tg: [-6.0, 2.7, 0], fov: 40, ap: AP.mid };
     }
     case 'trillion': {
@@ -94,7 +94,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       const e = easeInOutCubic(seg(t, T.trillion + 0.6, T.climb4 - 0.05));
       const cx = -6.9;
       return P
-        ? { p: [cx + 0.2 + 2.2 * e, 4.0, 6.2 + 3.0 * e], tg: [cx + 0.2 + 2.6 * e, 4.05 + 0.5 * e, 0], fov: 50, ap: AP.mid }
+        ? { p: [cx + 0.1 + 2.4 * e, 4.0, 9.8 + 3.0 * e], tg: [cx + 0.1 + 2.8 * e, 4.05 + 0.6 * e, 0], fov: 50, ap: AP.mid }
         : { p: [cx + 0.4 + 2.6 * e, 4.0, 4.6 + 3.4 * e], tg: [cx + 0.4 + 3.0 * e, 4.05 + 0.3 * e, 0], fov: 38, ap: AP.mid };
     }
     case 'past':
@@ -119,7 +119,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       for (const w of T.chase) head += smooth(seg(t, w - 0.08, w + 0.32));
       const y = 1.4 + head * 0.98;
       return P
-        ? { p: [-11.6, y - 0.3, 8.6], tg: [-5.2, y + 0.6, 0], fov: 52, ap: AP.mid }
+        ? { p: [-10.4, y - 0.3, 11.6], tg: [-5.6, y + 0.6, 0], fov: 52, ap: AP.mid }
         : { p: [-12.4, y - 0.4, 8.8], tg: [-3.6, y + 0.4, 0], fov: 40, ap: AP.mid };
     }
     case 'top': {
@@ -139,8 +139,10 @@ function camera(id: string, t: number, P: boolean): Cam {
     case 'payoff': {
       // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
       const e = smooth(seg(t, T.nobody2, T.one2End + 0.4));
+      // 9:16 can't hold both columns: it starts on the money and pans to the TOP RUNG? column by "top"
+      const pan = easeInOutCubic(seg(t, T.which, T.top2 + 0.25));
       return P
-        ? { p: [-13.0 + 0.6 * e, 4.4 + 0.3 * e, 13.0 - 0.6 * e], tg: [-4.6, 5.2 + 0.3 * e, 0], fov: 52, ap: AP.wide }
+        ? { p: [-13.6 + 0.6 * e + 12.0 * pan, 4.4 + 0.3 * e + 1.0 * pan, 14.4 - 0.6 * e - 2.0 * pan], tg: [-4.4 + 9.6 * pan, 5.0 + 0.3 * e + 1.4 * pan, 0], fov: 54, ap: AP.wide }
         : { p: [-15.2 + 0.8 * e, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
     }
   }
