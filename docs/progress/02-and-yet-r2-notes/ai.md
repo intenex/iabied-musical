@@ -53,10 +53,11 @@ Outro camera and HUD:
 - **Motion strips checked (r9, both aspects):** outro move (lift on "take", straight legs, lands with a flash on "moves", tethers run back), bag (the strike lands on "bag"), bridge print (whole on "AI"). All on their words.
 - **Fixed (bridge S1 portrait):** the piece and its far tethers ran off the right edge. The printing camera is now `PRINT_CAM` / `PRINT_CAM_P` (portrait stands back 1.25 m, fov 56); landscape unchanged. r10/p.
 
-## Next (in order)
-1. ch3 'last' in portrait (165.5, 167, 169, 171.3; r7/p has them).
-2. EDIT.md rows (below).
-3. Optional: `bridge.ts` hud `this.rl.drawGlow(cin, 0.8)`.
+- **ch3 'last' checked in 9:16** (r7/p 165.5–171.3): the tethers reach the great stamp's handle and hold it down to the press. (Nit for ay3-motion/director, optional: in the first 0.35 s of 'last' the stamp hangs before its tethers arrive; starting them ~0.35 s before `sp.t0` would close that.)
+- **Phone-size check** (360 px wide 9:16, 640 px 16:9): every ruled line reads; `W_TETHER` stays 2.0. Bridge drawGlow not needed (the tethers already read).
+- **EDIT.md updated:** O2/O3/O4 rows, bridge S1 row, ch3 'last' row, the heroes line, a "The AI's ruled light" common edit, and two gotchas (no arm stretch; `GHOST_SQ` near side).
+
+## Status: DONE (item 10), pending director sign-off. Nothing left on my list.
 
 ## Older list (session 1)
 1. **Round 6 just rendered:**
