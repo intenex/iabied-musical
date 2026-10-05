@@ -1,9 +1,152 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { SD } from '../palette.ts';
+import { Stadium, VIEWS, SEATS, SECTIONS, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, type BankState } from '../../../heroes/sd-stadium.ts';
+import { CardSection, INK, INK_HEX, DOWN, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { SdPerson } from '../../../heroes/sd-people.ts';
+import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import { WEST_L, WEST_R, WEST_TOP, WEST_BOT, SEAM_AISLE, SIDE, jobsPictures, robotsPictures, anythingInks, liveInks } from './d-pics.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
 
-/** BRIDGE (builder D): work in progress. ?sdlook=line|row|crowd shows the people's look-dev. */
+/**
+ * BRIDGE (124.67–140.30, builder D): AGREE ON NOTHING BUT THIS. The narrator sings (`lead`) over the stomp; the
+ * floodlights drop to one warm bank. The stands disagree, neutral and equal (the book: allies can disagree about
+ * jobs and about killer robots; keep the coalition broad, bundled with nothing; nearly all of us agree we'd rather
+ * live). Shots, by frame time (d-time.ts):
+ *   J  jobs      bridgeOn → SEAM_AT   "You don't have to agree on jobs": the money shot of the WEST stand (from the
+ *                                     east stand's camera platform) as the floods die to one warm bank; its LEFT half
+ *                                     flips orange on "agree" (AI TAKES / OUR JOBS, a worker frowning at a robot),
+ *                                     its RIGHT half violet on "jobs" (AI MAKES / US RICHER, a worker smiling at one)
+ *   S  seam      SEAM_AT → "You"2      close at the seam: the aisle the halves meet at, two neighbours either side of
+ *                                     it holding opposite colours, turning to each other and laughing about it
+ *   R  robots    "You"2 → "You"3       a high wide from the south: the split TURNS: on "agree" the upper tier flips
+ *                                     violet NO KILLER ROBOTS, on "robot" the lower tier orange ROBOTS, NOT PEOPLE, /
+ *                                     ON THE FRONT LINE (only two quadrants change: the lines of disagreement cross)
+ *   A  anything  "You"3 → "anything"  pitchside on the west stand: every pair of sections flips to a dispute of its
+ *                                     own, both sides side by side (PINEAPPLE ON PIZZA: YES | NO in the middle)
+ *   W  whole     "anything" → BOARD_AT  the pull back: high over the bowl, the patchwork all round; on "live" every
+ *                                     section flips together, WE'D RATHER / LIVE on every stand, white on red
+ *   O  one ask   BOARD_AT → "marching"   the scoreboard: ONE ASK. NOTHING ELSE BUNDLED. tips in word by word
+ *   M  marching  "marching" → end      pitchside, low: the front rows stand up with their cards on "marching"
+ * Every on-screen word: copy.ts (SHARED.disagree; the pictures' layout in d-pics.ts). EDIT.md › D.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the seam close starts this long after "jobs" ends (s) */
+const SEAM_LAG = 0.85;
+/** the board shot starts this long after "live" (s) */
+const BOARD_LAG = 0.5;
+/** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
+const KEEP = { p: 1, b: 1 };
+/** the other banks die this long after the bridge's downbeat (s) */
+const DIE_LAG = 0.0;
+/** on "anything" every bank strikes again, pylon by pylon, bank by bank (s between strikes) */
+const RELIGHT_STEP = 0.07;
+/** exposure per shot (the bowl under one bank is dim; the grade brings the paper back up) */
+const EXPOSURE = { wide: 1.9, seam: 1.7, board: 1.25, aerial: 1.35, any: 1.8, march: 1.3 };
+/** the seam close: the camera on the apron this far in front of the stand's wall (m), its height, its field of view */
+const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
+/** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
+const MARCH_ROW = 7;
+/** its height over the stair it stands on (m: a crouch, so the front rows rise into frame) and its focus */
+const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012 };
+/** the seam's row (band 0) and how many seats from the aisle the two neighbours sit */
+const SEAM_ROW = 1;
+/** the fist bump in the seam close (s after the shot starts): reach, hold, back; the laugh; the bump's point
+ *  (m ahead of the seats, m above the pans) */
+const BUMP = { reach: [0.35, 0.7], back: [1.05, 1.35], laugh: [0.7, 0.95], ahead: 0.28, up: 0.62 };
+/** on "marching" the fans stand (a fraction of everyone; the heroes in front of the lens all stand), over this long */
+const STAND_FRAC = 0.35;
+const STAND_DUR = 0.9;
+/** the heroes in front of the marching shot's lens: [role, variant, row, seats from the aisle (− = its anticlockwise side)] */
+const FRONT: [import('../../../heroes/sd-people.ts').SdRole, number, number, number][] = [
+  ['student', 0, 4, -1],
+  ['grandma', 0, 4, 1],
+  ['fan', 3, 4, -2],
+  ['nurse', 0, 3, 2],
+  ['fan', 7, 3, -1],
+  ['kid', 2, 3, 1],
+];
+/** seats left empty right beside the marching shot's lens (row, seats from the aisle) so the view is clear */
+const CLEAR_BY_LENS: [number, number][] = [
+  [5, -1],
+  [5, 1],
+  [5, -2],
+  [5, 2],
+  [6, -1],
+  [6, 1],
+];
+
+// ---------------------------------------------------------------- state
+let st: Stadium;
+let cards: CardSection;
+let board: Scoreboard;
+let T: DTimes;
+let jobs: [Picture, Picture];
+let robots: [Picture, Picture];
+let anyInks: Uint8Array;
+let live: Uint8Array;
+let left: SdPerson;
+let right: SdPerson;
+let seatL = 0;
+let seatR = 0;
+let front: { p: SdPerson; seat: number; k: number }[] = [];
+let byLens: number[] = [];
 let look: PeopleLookdev | null = null;
+
+type ShotId = 'J' | 'S' | 'R' | 'A' | 'W' | 'O' | 'M';
+interface Shot {
+  id: ShotId;
+  t0: number;
+  t1: number;
+}
+function shotAt(t: number): Shot {
+  const seamAt = T.jobsEnd + SEAM_LAG;
+  const boardAt = T.live + BOARD_LAG;
+  const cuts: [ShotId, number][] = [
+    ['J', -1e9],
+    ['S', seamAt],
+    ['R', T.you2],
+    ['A', T.you3],
+    ['W', T.anything],
+    ['O', boardAt],
+    ['M', T.marching1 - 0.12],
+  ];
+  let k = 0;
+  for (let i = 0; i < cuts.length; i++) if (t >= cuts[i][1]) k = i;
+  return { id: cuts[k][0], t0: Math.max(T.bridgeOn, cuts[k][1]), t1: cuts[k + 1]?.[1] ?? T.quarterOn };
+}
+
+/** the floodlights: everything dies on the downbeat but one warm bank */
+function banks(t: number) {
+  return (p: number, b: number): BankState => {
+    if (p === KEEP.p && b === KEEP.b) return 1;
+    const tOn = T.anything + (p * 4 + b) * RELIGHT_STEP;
+    return t < tOn ? bankOff(t, T.bridgeOn + DIE_LAG) : bankOn(t, tOn);
+  };
+}
+
+/** the card section's program for the whole bridge (the chorus before leaves every card down) */
+function layers(): Layer[] {
+  return [
+    { t0: T.agree1, region: WEST_L, picture: jobs[0], flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
+    { t0: T.jobs - 0.05, region: WEST_R, picture: jobs[1], flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
+    { t0: T.agree2, region: WEST_TOP, picture: robots[0], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+    { t0: T.robot - 0.05, region: WEST_BOT, picture: robots[1], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+    { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: 0.9 } },
+    { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
+  ];
+}
+
+function setup2(ctx: SectionCtx) {
+  T = dTimes(ctx);
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const m = typeof location !== 'undefined' ? /[?&]sdlook=([a-z]+)/.exec(location.search) : null;
@@ -11,18 +154,152 @@ const section: CinemaSection = {
       look = new PeopleLookdev(m[1]);
       ctx.group.add(look.group);
       await look.setup(ctx);
+      return;
     }
+    setup2(ctx);
+    const { cin } = ctx;
+    st = await Stadium.get(cin);
+    cards = new CardSection(SEATS, { env: cin.envMap });
+    ctx.group.add(cards.group);
+    jobs = jobsPictures(cards);
+    robots = robotsPictures(cards);
+    anyInks = anythingInks(cards);
+    live = liveInks(cards);
+    board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
+    await board.ready();
+    ctx.group.add(board.group);
+    board.drop('cap', SHARED.disagree.one, T.live + BOARD_LAG + 0.55, { lines: 1 });
+    // the two neighbours at the seam: either side of the aisle, in its row
+    const sL = SEAM_AISLE.secACW;
+    const sR = SEAM_AISLE.secCW;
+    seatL = seatIndex(sL, SEAM_ROW, 40);
+    seatR = seatIndex(sR, SEAM_ROW, 1);
+    left = new SdPerson('teacher', { env: cin.envMap, variant: 2, seat: [sL, SEAM_ROW, 40], card: { front: INK_HEX[SIDE.a], back: SD.cardWhite } });
+    right = new SdPerson('builder', { env: cin.envMap, variant: 1, seat: [sR, SEAM_ROW, 1], card: { front: INK_HEX[SIDE.b], back: SD.cardWhite } });
+    ctx.group.add(left.group, right.group);
+    // the people in front of the marching shot's lens (either side of the seam aisle)
+    front = FRONT.map(([role, variant, row, k]) => {
+      const sec = k < 0 ? sL : sR;
+      const col = k < 0 ? 41 + k : k;
+      const p = new SdPerson(role, { env: cin.envMap, variant, seat: [sec, row, col], card: { front: SD.cardRed, back: SD.cardWhite } });
+      ctx.group.add(p.group);
+      return { p, seat: seatIndex(sec, row, col), k };
+    });
+    byLens = CLEAR_BY_LENS.map(([row, k]) => (k < 0 ? seatIndex(sL, row, 41 + k) : seatIndex(sR, row, k)));
+    await Promise.all([left.ready, right.ready, ...front.map((f) => f.p.ready)]);
   },
+
   update(ctx, sub) {
-    look?.update(ctx, sub);
+    if (look) return look.update(ctx, sub);
+    const { cin } = ctx;
+    const t = sub.t;
+    const s = shotAt(sub.frameT);
+    const portrait = cin.portrait;
+    st.attach(ctx.group);
+    let near = 0.2;
+    let exposure = EXPOSURE.wide;
+    const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
+    switch (s.id) {
+      case 'J': {
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 27 });
+        const push = smooth(u) * 0.06;
+        const pos = v.pos.clone().lerp(v.target, push);
+        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        break;
+      }
+      case 'S': {
+        // on the apron in front of the stand's wall, a long lens up the seam aisle at the two neighbours
+        const fL = seatFrame(seatL);
+        const fR = seatFrame(seatR);
+        const target = fL.pos.clone().lerp(fR.pos, 0.5).add(new THREE.Vector3(0, 1.1, 0));
+        const a = pathPoint(SEAM_AISLE.u, SEAM_CAM.d);
+        const pos = new THREE.Vector3(a.x, SEAM_CAM.y + u * 0.15, a.z);
+        cin.shot(pos, target, { fov: portrait ? SEAM_CAM.fovP : SEAM_CAM.fov, focus: pos.distanceTo(target), aperture: 0.03 });
+        near = 0.1;
+        exposure = EXPOSURE.seam;
+        break;
+      }
+      case 'R': {
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 40 : 30, from: { u: 0.36, v: 0.95, lift: 6 } });
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        break;
+      }
+      case 'A': {
+        // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        exposure = EXPOSURE.any;
+        break;
+      }
+      case 'W': {
+        const h = 200 + smooth(u) * 140;
+        const v = VIEWS.aerial({ portrait, height: h, tilt: 50, yaw: 270 });
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
+        exposure = EXPOSURE.aerial;
+        near = 1;
+        break;
+      }
+      case 'O': {
+        const v = board.view('cap', portrait);
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.pos.distanceTo(v.target), aperture: 0 });
+        exposure = EXPOSURE.board;
+        break;
+      }
+      case 'M': {
+        // standing in the seam aisle behind the front rows, looking across the field at the east stand (WE'D
+        // RATHER LIVE): the people in front rise into frame with their cards on "marching", against the far stand
+        const f = seatFrame(seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1));
+        const pos = new THREE.Vector3(f.pos.x, SEATS.tread[seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1)] + MARCH_CAM.y, f.pos.z).addScaledVector(f.right, 0.5);
+        const target = bowlPoint(0.25, 0.4, 1);
+        pos.add(shake(t, 0.01, 5));
+        cin.shot(pos, target, { fov: portrait ? 46 : 30, focus: MARCH_CAM.focus, aperture: MARCH_CAM.aperture });
+        exposure = EXPOSURE.march;
+        near = 0.05;
+        break;
+      }
+    }
+    st.pose(cin, t, { banks: banks(t), near });
+    cin.grade.exposure = exposure;
+    // the stunt: the bridge's pictures, the front rows standing on "marching"
+    cards.update(cin, sub, {
+      base: DOWN,
+      layers: layers(),
+      stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
+      missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
+    });
+    board.update(t, { floods: st.flood, windows: [1, 1] });
+    // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,
+    // bump fists over it and laugh (opposite cards, same people)
+    const seam = s.id === 'S';
+    const k0 = seam ? s.t0 : 1e9;
+    const fL = seatFrame(seatL);
+    const fR = seatFrame(seatR);
+    const bumpAt = fL.pos.clone().lerp(fR.pos, 0.5).addScaledVector(fL.facing, BUMP.ahead).add(new THREE.Vector3(0, BUMP.up, 0));
+    const reach = (a: number) => smooth(seg(t, k0 + BUMP.reach[0] + a, k0 + BUMP.reach[1] + a)) * (1 - smooth(seg(t, k0 + BUMP.back[0] + a, k0 + BUMP.back[1] + a)));
+    const laughK = smooth(seg(t, k0 + BUMP.laugh[0], k0 + BUMP.laugh[1]));
+    const turnK = smooth(seg(t, k0, k0 + 0.4));
+    left.update(t, { seat: seatL, sit: 1, card: 1 - 0.35 * turnK, turn: 0.5 * turnK, laugh: laughK, reach: { side: 'L', at: bumpAt, amt: reach(0) }, frameT: sub.frameT });
+    right.update(t, { seat: seatR, sit: 1, card: 1 - 0.35 * turnK, turn: -0.5 * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: bumpAt, amt: reach(0.04) }, frameT: sub.frameT });
+    // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
+    for (const f of front) {
+      const d = hash(f.seat * 0.37) * 0.35;
+      const up = smooth(seg(t, T.marching1 - 0.15 + d, T.marching1 + 0.55 + d));
+      const ink = live[f.seat];
+      f.p.card.setFront(INK_HEX[ink === 255 ? INK.red : ink]);
+      f.p.update(t, { seat: f.seat, sit: 1 - up, card: t < T.live ? 0.05 : 0.9 + 0.15 * up, frameT: sub.frameT, visible: s.id === 'M' });
+    }
+    void hash;
+    void bowlPoint;
+    void bankOn;
+    void INK;
   },
-  hud(ctx) {
-    if (look) return;
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D7262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+
+  lyrics(ctx, t) {
+    if (look) return { ...RALLY };
+    const s = shotAt(t);
+    if (s.id === 'S' || s.id === 'M') return { ...RALLY, place: 'low' };
+    if (s.id === 'O') return { ...RALLY, place: 'high' };
+    return { ...RALLY, place: 'high' };
   },
-  lyrics: () => ({ ...RALLY }),
 };
 export default section;

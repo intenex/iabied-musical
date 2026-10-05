@@ -60,6 +60,7 @@ import { SEATS, seatFrame, type SeatFrame } from './sd-stadium-map.ts';
  *     laugh                      0..1 head back, shoulders shaking
  *     talk                       0..1 turned to a neighbour, a hand gesturing (E's "Talk about it.")
  *     point                      0..1 the right forefinger points at their own chest ("that means you", "US")
+ *     reach                      { side, at, amt, hand }: one hand to a world point (a fist bump across the aisle)
  *     torch                      0..1 the right hand raises a phone overhead, its torch toward the field
  *     torchOn                    0..1 the torch's LED (the only thing on a person that glows)
  *     walk                       walk phase in steps (legs swing; the caller moves pos along the path)
@@ -203,7 +204,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
     case 'cook':
       return { body: ['midgley', 0], head: ['barber', 3], stature: 1.75, skin: sk(3), hair: HAIR.dark, wear: { jacket: 'whites', shirt: 'whites', tie: 'whites', trousers: 'charcoal', shoes: 'shoe', extra: 'whites' }, hat: 'toque', props: [] };
     case 'teacher':
-      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'none', props: ['scarf'], propColor: 0x8a2a2a };
+      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'none', props: ['scarf'], propColor: 0xc89a3a };
     case 'student':
       return { body: ['sailor', 0], head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'none', props: ['hood', 'backpack'], propColor: 0x1e2a1e };
     case 'grandma':
@@ -243,7 +244,7 @@ export function fanDef(v: number): SdRoleDef {
     hat: FAN_HATS[Math.floor(h(11) * FAN_HATS.length)],
     hatColor: HAT_COLS[Math.floor(h(12) * HAT_COLS.length)],
     props,
-    propColor: [0x8a2a2a, 0x2a4a8a, 0xd8b030, 0x2e6a3e][Math.floor(h(13) * 4)],
+    propColor: [0x6a3a5a, 0x2a4a8a, 0xd8b030, 0x2e6a3e][Math.floor(h(13) * 4)],
   };
 }
 
@@ -393,9 +394,13 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
       break;
     }
     case 'hardhat': {
+      // a hard hat sits deep over the hair: a high dome, a short peak at the front and a narrow brim round it
       const m = new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3, envMap: env ?? null, envMapIntensity: 0.15 });
-      g.add(mk(lathe([[0.0, 0.135], [0.06, 0.13], [0.1, 0.1], [0.116, 0.05], [0.12, 0.0], [0.152, -0.008], [0.154, -0.016], [0.118, -0.012], [0.0, 0.0]], 1.18, 48), m, [0, -0.03, 0]));
-      g.add(mk(new THREE.BoxGeometry(0.02, 0.018, 0.25), m, [0, 0.1, 0]));
+      g.add(mk(lathe([[0.0, 0.16], [0.06, 0.155], [0.1, 0.125], [0.118, 0.07], [0.122, 0.0], [0.13, -0.008], [0.13, -0.016], [0.118, -0.012], [0.0, 0.0]], 1.14, 48), m, [0, -0.045, 0]));
+      const peak = new THREE.CylinderGeometry(0.11, 0.11, 0.008, 24, 1, false, -Math.PI / 2, Math.PI);
+      peak.scale(1, 1, 0.55);
+      g.add(mk(peak, m, [0, -0.056, 0.105], [0.18, 0, 0]));
+      g.add(mk(new THREE.BoxGeometry(0.022, 0.02, 0.26), m, [0, 0.108, 0]));
       break;
     }
     case 'toque': {
@@ -562,7 +567,7 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         break;
       }
       case 'scarf': {
-        const tex = stripesTexture(col, 0xe8e2d4);
+        const tex = stripesTexture(col, 0x2a2a30);
         tex.repeat.set(1, 6);
         const m = cloth(0xffffff, env, { map: tex, roughness: 0.95, sheen: 0.8 });
         const ring = new THREE.TorusGeometry(0.075, 0.03, 12, 32);
@@ -585,7 +590,7 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
       }
       case 'hivis': {
         const m = new THREE.MeshPhysicalMaterial({ color: 0xc8ccd0, roughness: 0.22, metalness: 0.4, clearcoat: 0.5, envMap: env ?? null, envMapIntensity: 0.5 });
-        for (const y of [-0.05, -0.2]) {
+        for (const y of [-0.06]) {
           const pts: THREE.Vector3[] = [];
           const ns: THREE.Vector3[] = [];
           for (let i = 0; i <= 48; i++) {
@@ -720,6 +725,9 @@ export interface SdPose {
   laugh?: number;
   talk?: number;
   point?: number;
+  /** one hand reaches to a world point (a fist bump across the aisle, a hand on a shoulder): the card stays in the
+   *  other hand. side 'L' | 'R'; amt 0..1; hand 'fist' (default) | 'open'; the fist's knuckles land on `at` */
+  reach?: { side: 'L' | 'R'; at: THREE.Vector3Like; amt: number; hand?: 'fist' | 'open' };
   torch?: number;
   torchOn?: number;
   walk?: number;
@@ -947,7 +955,9 @@ export class SdPerson {
     const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(tiltX, flip * Math.PI, tiltZ, 'YXZ'));
     const cardQ = chestQ.clone().multiply(cq);
     // hands come off the card for the torch (right) and the point (right); the card is one-handed then
-    const oneHand = Math.max(torch, point, talk);
+    const reach = pose.reach && pose.reach.amt > 0.001 ? pose.reach : null;
+    const free: 'L' | 'R' = reach?.side ?? 'R';
+    const oneHand = Math.max(torch, point, talk, reach?.amt ?? 0);
     const cardPos = hf.p.clone().applyMatrix4(chestW);
     this.cardHolder.visible = cardOn;
     // the card lives in the group's parent space: convert world → group-local
@@ -966,7 +976,7 @@ export class SdPerson {
     const ws = this.group.getWorldScale(_v).x * (this.def.stature / 1.78);
     if (cardOn && h > 0.02) {
       for (const s of ['L', 'R'] as const) {
-        if (s === 'R' && oneHand > 0.001) continue;
+        if (s === free && oneHand > 0.001) continue;
         const sx = s === 'L' ? 1 : -1;
         // the edge point: inset from the side edge, a little below the middle; the palm just in front of the face
         const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + 0.016 * ws);
@@ -977,12 +987,12 @@ export class SdPerson {
           ik.L = w;
           ik.fingL = fing;
           ik.palmL = palm;
-          ik.wL = sstep(0.0, 0.25, h);
+          ik.wL = sstep(0.0, 0.25, h) * (free === 'L' ? 1 - oneHand : 1);
         } else {
           ik.R = w;
           ik.fingR = fing;
           ik.palmR = palm;
-          ik.wR = sstep(0.0, 0.25, h) * (1 - oneHand);
+          ik.wR = sstep(0.0, 0.25, h) * (free === 'R' ? 1 - oneHand : 1);
         }
       }
     }
@@ -1015,15 +1025,40 @@ export class SdPerson {
       arms.present = talk;
       arms.rest = 1 - talk;
     }
+    if (reach) {
+      const S = reach.side;
+      const tgt = new THREE.Vector3(reach.at.x, reach.at.y, reach.at.z);
+      const sh = new THREE.Vector3(S === 'L' ? 0.17 : -0.17, 0.16, 0).applyMatrix4(chestW);
+      const dir = tgt.clone().sub(sh).normalize();
+      // the knuckles on the point: the grip sits a fist's half-depth behind it
+      const at = tgt.clone().addScaledVector(dir, -0.045 * ws);
+      const fing = dir.clone();
+      const palm = new THREE.Vector3(0, -1, 0).addScaledVector(dir, -dir.y).normalize();
+      const w = this.al.wristFor(S, 'grip', at, fing, palm);
+      const k = sstep(0, 1, reach.amt);
+      if (S === 'L') {
+        ik.L = w;
+        ik.fingL = fing;
+        ik.palmL = palm;
+        ik.wL = k;
+      } else {
+        ik.R = w;
+        ik.fingR = fing;
+        ik.palmR = palm;
+        ik.wR = k;
+      }
+      hands[S] = reach.hand === 'open' ? HAND_SHAPES.open : HAND_SHAPES.fist;
+    }
     // the free left hand rests if there's no card up
     const pose2 = { ...base, arms, ik, hands: undefined };
     this.al.update(t, pose2);
     // hand shapes: the holding grip, the phone grip (set after the solve, through the rigs)
     if (cardOn && h > 0.02) {
-      P.handRig.L.set(HOLD_SHAPE, P.hand.L.quaternion);
-      if (oneHand <= 0.001) P.handRig.R.set(HOLD_SHAPE, P.hand.R.quaternion);
+      if (free !== 'L' || oneHand <= 0.001) P.handRig.L.set(HOLD_SHAPE, P.hand.L.quaternion);
+      if (free !== 'R' || oneHand <= 0.001) P.handRig.R.set(HOLD_SHAPE, P.hand.R.quaternion);
     }
     if (hands.R) P.handRig.R.set(hands.R, P.hand.R.quaternion);
+    if (hands.L) P.handRig.L.set(hands.L, P.hand.L.quaternion);
     // ---- the phone in the right hand (or away in a pocket)
     const ph = this.phone;
     ph.g.visible = torch > 0.02;

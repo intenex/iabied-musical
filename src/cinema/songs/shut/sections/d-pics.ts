@@ -1,0 +1,277 @@
+import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
+import { SEATS, SECTIONS, BOWL, AISLES } from '../../../heroes/sd-stadium.ts';
+import { SHARED } from '../copy.ts';
+
+/**
+ * THE BRIDGE'S AND THE QUARTER'S CARD PICTURES (builder D), painted with B's stunt helpers (heroes/sd-cards.ts).
+ * Every word comes from copy.ts (SHARED.disagree, SHARED.chant): split here only into lines that each sit inside
+ * one band of the stand (a line of text never crosses the promenade or the balcony).
+ *
+ *   THE FAR STAND for the bridge is the WEST stand's straight (u 0.654–0.846), read from the east stand's camera
+ *   platform (cardsEye(0.75)); seen from there its south end (lower u) is on the left.
+ *   jobs      LEFT half orange: AI TAKES / OUR JOBS + a worker frowning at a robot; RIGHT half violet: AI MAKES /
+ *             US RICHER + a worker smiling at a robot. Equal halves; neither wins.
+ *   robots    the split turns: the UPPER tier violet NO KILLER ROBOTS, the LOWER tier orange ROBOTS, NOT PEOPLE, /
+ *             ON THE FRONT LINE. Only the two quadrants whose side changes flip: the lines of disagreement cross.
+ *   anything  every pair of sections round the bowl a harmless dispute, both sides side by side (CATS | DOGS,
+ *             PINEAPPLE ON PIZZA: YES | NO, TEA | COFFEE, EARLY BIRD | NIGHT OWL), each its own colours.
+ *   live      every stand: WE'D RATHER (upper tier) / LIVE (lower back), white on the chant's red.
+ *   chant     the quarter's SHUT IT DOWN! on the west stand (white on red), as B's chorus pictures.
+ */
+
+/** the band-0 aisle nearest the west stand's middle: the seam between the jobs halves runs down it (B2's close) */
+export const SEAM_AISLE = AISLES.filter((a) => a.band === 0).reduce((b, a) => (Math.abs(a.u - 0.75) < Math.abs(b.u - 0.75) ? a : b));
+/** the far stand of the bridge and the quarter (the west straight) and its halves and tiers */
+export const WEST_U = { u0: 0.664, mid: SEAM_AISLE.u, u1: 0.836 };
+export const WEST: Region = { u0: WEST_U.u0, u1: WEST_U.u1, from: cardsEye(0.75), name: 'd-west' };
+export const WEST_L: Region = { u0: WEST_U.u0, u1: WEST_U.mid, from: cardsEye(0.75), name: 'd-west-l' };
+export const WEST_R: Region = { u0: WEST_U.mid, u1: WEST_U.u1, from: cardsEye(0.75), name: 'd-west-r' };
+export const WEST_TOP: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [1], from: cardsEye(0.75), name: 'd-west-top' };
+export const WEST_BOT: Region = { u0: WEST_U.u0, u1: WEST_U.u1, tiers: [0], from: cardsEye(0.75), name: 'd-west-bot' };
+
+/** the colours of the two sides (the bridge's disagreements; neither is red: nobody is told to stop) */
+export const SIDE = { a: INK.orange, b: INK.violet };
+
+/** a picture's rows (cells, y down) holding a band's seats */
+export function bandRows(cards: CardSection, R: Region, band: number): [number, number] {
+  const m = cards.regionMap(R);
+  let y0 = 1e9;
+  let y1 = -1e9;
+  for (let k = 0; k < m.idx.length; k++) {
+    if (SEATS.band[m.idx[k]] !== band) continue;
+    y0 = Math.min(y0, m.py[k]);
+    y1 = Math.max(y1, m.py[k]);
+  }
+  if (y0 > y1) return [0, 0];
+  return [Math.floor(y0 * m.h), Math.ceil(y1 * m.h)];
+}
+
+/** split a phrase into two lines at the word gap nearest its middle */
+export function halves(s: string): [string, string] {
+  const w = s.split(' ');
+  let best = 1;
+  let bd = 1e9;
+  for (let i = 1; i < w.length; i++) {
+    const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+}
+
+/** text inside a band's rows, with side margins (cells) */
+function bandText(p: Picture, rows: [number, number], str: string, ink: Ink, id: string, o: { x0?: number; x1?: number; maxLines?: number } = {}) {
+  const x0 = o.x0 ?? 2;
+  const x1 = o.x1 ?? p.w - 2;
+  const pad = 1;
+  p.text(str, { x: x0, y: rows[0] + pad, w: x1 - x0, h: rows[1] - rows[0] - pad * 2 }, ink, { id, maxLines: o.maxLines ?? 1 });
+}
+
+/**
+ * the worker and the robot, face to face (apparent space, in a box of cells): the worker in a hard hat on the left,
+ * the robot (square head, antenna, grille) on the right; the worker frowns (mood −1) or smiles (+1)
+ */
+function workerAndRobot(p: Picture, box: { x: number; y: number; w: number; h: number }, mood: number, face: Ink, hat: Ink, ink: Ink) {
+  const draw = (fn: (c: CanvasRenderingContext2D, s: number, ox: number, oy: number) => void, k: Ink) =>
+    p.shape((c, _W, _H, kx, ky) => {
+      // the box in apparent pixels; a square unit s from its height
+      const ox = box.x * kx;
+      const oy = box.y * ky;
+      const bw = box.w * kx;
+      const bh = box.h * ky;
+      const s = Math.min(bh, bw / 2.4);
+      fn(c, s, ox + (bw - 2.4 * s) / 2, oy + (bh - s) / 2);
+    }, k);
+  // the worker's face (a round head) and his hard hat
+  draw((c, s, ox, oy) => {
+    c.beginPath();
+    c.ellipse(ox + 0.55 * s, oy + 0.58 * s, 0.33 * s, 0.38 * s, 0, 0, Math.PI * 2);
+    c.fill();
+  }, face);
+  draw((c, s, ox, oy) => {
+    c.beginPath();
+    c.ellipse(ox + 0.55 * s, oy + 0.36 * s, 0.36 * s, 0.24 * s, 0, Math.PI, 0);
+    c.fill();
+    c.fillRect(ox + 0.12 * s, oy + 0.33 * s, 0.86 * s, 0.07 * s);
+  }, hat);
+  // the robot's head: a square with an antenna and ear bolts
+  draw((c, s, ox, oy) => {
+    c.fillRect(ox + 1.55 * s, oy + 0.24 * s, 0.68 * s, 0.68 * s);
+    c.fillRect(ox + 1.87 * s, oy + 0.04 * s, 0.05 * s, 0.22 * s);
+    c.beginPath();
+    c.arc(ox + 1.895 * s, oy + 0.05 * s, 0.07 * s, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(ox + 1.47 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
+    c.fillRect(ox + 2.21 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
+  }, face);
+  // features: the worker's eyes and mouth (a frown or a smile), the robot's eyes and grille
+  draw((c, s, ox, oy) => {
+    c.lineWidth = 0.075 * s;
+    c.lineCap = 'round';
+    for (const ex of [0.44, 0.68]) {
+      c.beginPath();
+      c.arc(ox + ex * s, oy + 0.56 * s, 0.055 * s, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.beginPath();
+    if (mood < 0) c.arc(ox + 0.56 * s, oy + 0.9 * s, 0.16 * s, Math.PI * 1.2, Math.PI * 1.8);
+    else c.arc(ox + 0.56 * s, oy + 0.66 * s, 0.17 * s, Math.PI * 0.2, Math.PI * 0.8);
+    c.stroke();
+    // the robot: two big round eyes and a grille mouth of three bars
+    for (const ex of [1.72, 2.06]) {
+      c.beginPath();
+      c.arc(ox + ex * s, oy + 0.46 * s, 0.1 * s, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillRect(ox + 1.66 * s, oy + 0.68 * s, 0.46 * s, 0.07 * s);
+    c.fillRect(ox + 1.66 * s, oy + 0.81 * s, 0.46 * s, 0.07 * s);
+    for (const gx of [1.66, 1.85, 2.04]) c.fillRect(ox + gx * s, oy + 0.68 * s, 0.08 * s, 0.2 * s);
+  }, ink);
+}
+
+/** the jobs pictures: [left, right] */
+export function jobsPictures(cards: CardSection): [Picture, Picture] {
+  const [aL, bL] = SHARED.disagree.jobs;
+  const out: Picture[] = [];
+  for (const [R, str, ground, mood] of [
+    [WEST_L, aL, SIDE.a, -1],
+    [WEST_R, bL, SIDE.b, 1],
+  ] as const) {
+    const p = cards.picture(R).fill(ground);
+    const [l1, l2] = halves(str);
+    bandText(p, bandRows(cards, R, 2), l1, INK.white, `bridge/jobs-${mood}-1`);
+    bandText(p, bandRows(cards, R, 1), l2, INK.white, `bridge/jobs-${mood}-2`);
+    const r0 = bandRows(cards, R, 0);
+    workerAndRobot(p, { x: 3, y: r0[0] + 1, w: p.w - 6, h: r0[1] - r0[0] - 2 }, mood, INK.white, INK.gold, INK.black);
+    out.push(p);
+  }
+  return [out[0], out[1]];
+}
+
+/** the robot-war pictures: [upper tier, lower tier] */
+export function robotsPictures(cards: CardSection): [Picture, Picture] {
+  const [a, b] = SHARED.disagree.robots;
+  const top = cards.picture(WEST_TOP).fill(SIDE.b);
+  bandText(top, bandRows(cards, WEST_TOP, 2), a, INK.white, 'bridge/robots-top');
+  const bot = cards.picture(WEST_BOT).fill(SIDE.a);
+  // "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE": split at the comma that ends the first clause
+  const k = b.indexOf(', ON ');
+  const [b1, b2] = k > 0 ? [b.slice(0, k + 1), b.slice(k + 2)] : halves(b);
+  bandText(bot, bandRows(cards, WEST_BOT, 1), b1, INK.white, 'bridge/robots-bot-1');
+  bandText(bot, bandRows(cards, WEST_BOT, 0), b2, INK.white, 'bridge/robots-bot-2');
+  return [top, bot];
+}
+
+/**
+ * THE PATCHWORK ("anything"). SHARED.disagree.anything comes in pairs, each a harmless dispute's two sides:
+ * 0 CATS | 1 DOGS · 2 PINEAPPLE ON PIZZA: YES | 3 …: NO · 4 TEA | 5 COFFEE · 6 EARLY BIRD | 7 NIGHT OWL.
+ *   - the WEST stand (the money shot) carries three big disputes, one per band, each split left | right at an aisle,
+ *     and the three seams don't line up (the lines of disagreement cross): ANY_WEST;
+ *   - every other section round the bowl carries one side of a short dispute, its other side in the section beside it.
+ */
+const ANY_LOOK: Record<number, [Ink, Ink]> = {
+  0: [INK.gold, INK.black],
+  1: [INK.violet, INK.white],
+  2: [INK.orange, INK.white],
+  3: [INK.white, INK.orange],
+  4: [INK.white, INK.green],
+  5: [INK.green, INK.white],
+  6: [INK.gold, INK.black],
+  7: [INK.violet, INK.gold],
+};
+/** the west stand's disputes: band, the u its seam aisle is nearest, [left subject, right subject] */
+export const ANY_WEST: { band: number; seamU: number; pair: [number, number] }[] = [
+  { band: 2, seamU: 0.79, pair: [0, 1] },
+  { band: 1, seamU: 0.715, pair: [4, 5] },
+  { band: 0, seamU: 0.755, pair: [2, 3] },
+];
+/** the short disputes round the rest of the bowl (pairs of SHARED.disagree.anything) */
+const ANY_ROUND = [0, 4, 6];
+
+/** a band's v range (B's regions select by v) */
+function bandV(b: number) {
+  const B = BOWL.bands[b];
+  return { v0: (B.vrow - 0.5) / BOWL.vrowMax, v1: (B.vrow + BOWL.rows - 0.5) / BOWL.vrowMax };
+}
+/** the aisle of a band nearest u */
+function aisleNear(band: number, u: number) {
+  return AISLES.filter((a) => a.band === band).reduce((b, a) => (Math.abs(a.u - u) < Math.abs(b.u - u) ? a : b));
+}
+/** a dispute's lines: "PINEAPPLE ON PIZZA: YES" → "PINEAPPLE ON PIZZA:" / "YES" */
+const anyLines = (s: string) => (s.includes(': ') ? s.replace(': ', ':\n') : s.replace(' ', '\n'));
+
+/** every seat's ink for the patchwork (built once) */
+export function anythingInks(cards: CardSection): Uint8Array {
+  const inks = new Uint8Array(SEATS.count).fill(CLEAR);
+  const subj = SHARED.disagree.anything;
+  const put = (R: Region, k: number, maxLines: number) => {
+    const [ground, ink] = ANY_LOOK[k];
+    const p = cards.picture(R).fill(ground);
+    const str = subj[k];
+    p.text(maxLines > 1 ? anyLines(str) : str, { x: 1, y: 1, w: p.w - 2, h: p.h - 2 }, ink, { id: `bridge/any-${R.name}`, maxLines });
+    const m = cards.regionMap(R);
+    for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
+  };
+  // round the bowl: each section one side, its neighbour the other
+  for (let band = 0; band < BOWL.bands.length; band++) {
+    const B = BOWL.bands[band];
+    for (let s = 0; s < B.sections; s++) {
+      const sec = B.first + s;
+      const pair = ANY_ROUND[(Math.floor(s / 2) + band) % ANY_ROUND.length];
+      const k = pair + (s % 2);
+      put({ secs: [sec], name: `d-any-${sec}` }, k, subj[k].includes(' ') ? 2 : 1);
+    }
+  }
+  // the west stand's three big disputes (over the patchwork there)
+  for (const D of ANY_WEST) {
+    const seam = aisleNear(D.band, D.seamU).u;
+    const v = bandV(D.band);
+    const from = cardsEye(0.75);
+    put({ u0: WEST_U.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l` }, D.pair[0], 2);
+    put({ u0: seam, u1: WEST_U.u1, ...v, from, name: `d-anyw-${D.band}-r` }, D.pair[1], 2);
+  }
+  return inks;
+}
+
+/** the four stands (regions) for a bowl-wide picture, each read from its opposite stand */
+export const STANDS: Region[] = [
+  { u0: 0.846, u1: 0.154, from: cardsEye(0.0), name: 'd-stand-n' },
+  { u0: 0.154, u1: 0.346, from: cardsEye(0.25), name: 'd-stand-e' },
+  { u0: 0.346, u1: 0.654, from: cardsEye(0.5), name: 'd-stand-s' },
+  { u0: 0.654, u1: 0.846, from: cardsEye(0.75), name: 'd-stand-w' },
+];
+
+/** WE'D RATHER LIVE on every stand: the seats' inks (built once) */
+export function liveInks(cards: CardSection): Uint8Array {
+  const inks = new Uint8Array(SEATS.count).fill(INK.red);
+  const [l1, l2] = SHARED.disagree.agree.split(' ').length >= 3 ? [SHARED.disagree.agree.split(' ').slice(0, -1).join(' '), SHARED.disagree.agree.split(' ').slice(-1)[0]] : halves(SHARED.disagree.agree);
+  STANDS.forEach((R, i) => {
+    const p = cards.picture(R).fill(INK.red);
+    bandText(p, bandRows(cards, R, 2), l1, INK.white, `bridge/live-${i}-1`);
+    bandText(p, bandRows(cards, R, 1), l2, INK.white, `bridge/live-${i}-2`);
+    const m = cards.regionMap(R);
+    for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
+  });
+  return inks;
+}
+
+/** the quarter's chant on the west stand: SHUT IT DOWN! white on red, two lines in the two big bands */
+export function chantPicture(cards: CardSection): Picture {
+  const p = cards.picture(WEST).fill(INK.red);
+  const words = SHARED.chant.split(' ');
+  const l1 = words.slice(0, 2).join(' ');
+  const l2 = words.slice(2).join(' ');
+  bandText(p, bandRows(cards, WEST, 2), l1, INK.white, 'quarter/chant-1');
+  bandText(p, bandRows(cards, WEST, 1), l2, INK.white, 'quarter/chant-2');
+  return p;
+}
+
+/** the seat column (1–40) of a section nearest a u (for close shots at the seam) */
+export function colNearU(sec: number, u: number) {
+  const S = SECTIONS[sec];
+  const span = (((S.u1 - S.u0) % 1) + 1) % 1;
+  const f = ((((u - S.u0) % 1) + 1) % 1) / span;
+  return Math.max(1, Math.min(BOWL.cols, Math.round(f * BOWL.cols + 0.5)));
+}
