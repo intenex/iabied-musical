@@ -51,12 +51,14 @@ const DOWN_DUR = 0.7;
 const MOON = { pos: new THREE.Vector3(460, 380, 140), color: '#9DB4E8', power: 0.85, range: 2400, people: 0.3 };
 /** the night sky's glow over the rim while the floods are off (A's pose sky) */
 const DARK_SKY = 1.8;
+/** the dark shot zooms in by this fraction as the quarter of cards rise */
+const DARK_ZOOM = 0.3;
 /** from "right" the whole bowl turns white round the bowl over this long (chorus 3 starts from white) */
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.3, alone: 0.95, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.9, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
+const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -79,6 +81,8 @@ const ROW_CAST: [SdRole, number][] = [
 const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
 /** the tracking camera: how far behind the row (m), how high over the row's tread, the lens */
 const ROW_CAM = { back: 1.8, up: 1.85, fov: 36, fovP: 52 };
+/** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
+const ROW_CARD = 0.97;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
@@ -89,15 +93,21 @@ const MARCH_T0 = 96;
 const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58 };
 /** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] */
 const WALKERS: [SdRole, number, number, number][] = [
-  ['fan', 31, 0.55, 1.4],
-  ['nurse', 1, -0.6, 2.3],
-  ['farmer', 0, 1.2, 3.4],
-  ['fan', 33, -1.3, 1.1],
-  ['student', 1, 0.2, 4.6],
-  ['grandma', 1, -0.3, 5.5],
+  ['fan', 31, 0.6, 1.3],
+  ['nurse', 1, -0.55, 2.3],
+  ['farmer', 0, 1.25, 3.3],
+  ['fan', 33, -1.4, 1.0],
+  ['student', 1, 0.15, 4.4],
+  ['grandma', 1, -0.5, 5.4],
+  ['fan', 35, 1.9, 2.0],
+  ['cook', 0, -1.9, 3.6],
+  ['teacher', 1, 1.0, 6.1],
+  ['fan', 37, -2.4, 5.6],
 ];
+/** the instanced marchers are cleared from this circle round the lens (the sculpted walkers fill it) */
+const WALK_CLEAR = 6.4;
 /** the stranger who falls in step on "you": from behind on the right, to beside the lens */
-const STRANGER = { role: 'builder' as SdRole, variant: 2, side: -0.75, from: -2.2, to: 0.15, dur: 1.1 };
+const STRANGER = { role: 'builder' as SdRole, variant: 2, side: -0.62, from: -2.0, to: 0.95, dur: 1.2 };
 
 // ---------------------------------------------------------------- state
 /** a reusable seat frame */
@@ -302,7 +312,9 @@ const section: CinemaSection = {
       case 'D': {
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 42 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.05);
-        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        // as the quarter rise, the lens closes in on the letters (a longer focal length, the far stand fuller)
+        const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + 0.3)));
+        cin.shot(pos, v.target, { fov, focus: pos.distanceTo(v.target), aperture: 0 });
         exposure = EXPOSURE.dark;
         break;
       }
@@ -447,11 +459,11 @@ const section: CinemaSection = {
     });
     // ---- the row: standing, cards up, a little life
     row.forEach((r, k) => {
-      r.p.update(t, { seat: r.seat, sit: 0, card: 1.12 + 0.06 * Math.sin(t * 1.3 + k), sway: Math.sin(t * 0.8 + k * 1.7) * 0.05, child: { card: 1.5 }, frameT: sub.frameT, visible: s.id === 'R' });
+      r.p.update(t, { seat: r.seat, sit: 0, card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k), sway: Math.sin(t * 0.8 + k * 1.7) * 0.05, child: { card: 1.5 }, frameT: sub.frameT, visible: s.id === 'R' });
     });
     // ---- the march and the walkers round the lens
     const walking = s.id === 'A' || s.id === 'K';
-    march.update(t, { visible: walking, hide: s.id === 'K' ? { at: camP, r: 3.2 } : undefined });
+    march.update(t, { visible: walking, hide: s.id === 'K' ? { at: camP.clone().addScaledVector(new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0)), 2.5), r: WALK_CLEAR } : undefined });
     const fwd = new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0));
     const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
     walkers.forEach((w, k) => {

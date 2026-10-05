@@ -532,19 +532,20 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         // a padded pack on her back, the baby sat in it facing forward, his head over her right shoulder
         const pack = new THREE.SphereGeometry(1, 24, 16);
         pack.scale(0.16, 0.2, 0.1);
-        g.add(mk(pack, fab, [0, -0.02, -0.118 * W - 0.09]));
+        g.add(mk(pack, fab, [0, 0.04, -0.118 * W - 0.09]));
         const babySkin = plainMaterial(R(0xecc6aa, 0.6, 'skin', { sheen: 0.3 }), 'live', env);
         const suit = cloth(0xc8d8e8, env, { roughness: 0.95, sheen: 0.8 });
-        // the baby's body (a snowsuit) in the pack, his head above it, a bobble hat
+        // the baby's body (a snowsuit) sat high in the pack, his head over her right shoulder, a bobble hat
         const bod = new THREE.SphereGeometry(1, 20, 14);
         bod.scale(0.1, 0.13, 0.085);
-        g.add(mk(bod, suit, [-0.02, 0.13, -0.118 * W - 0.1]));
-        g.add(mk(new THREE.SphereGeometry(0.068, 20, 14), babySkin, [-0.035, 0.29, -0.118 * W - 0.085]));
+        g.add(mk(bod, suit, [-0.03, 0.2, -0.118 * W - 0.1]));
+        const BH = { x: -0.075, y: 0.39, z: -0.118 * W - 0.07 };
+        g.add(mk(new THREE.SphereGeometry(0.068, 20, 14), babySkin, [BH.x, BH.y, BH.z]));
         const bh = new THREE.SphereGeometry(0.071, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
-        g.add(mk(bh, knit(0xe8b0bc, env), [-0.035, 0.3, -0.118 * W - 0.085], [0.15, 0, 0.1]));
-        g.add(mk(new THREE.SphereGeometry(0.026, 12, 8), cloth(0xf4f0e8, env, { roughness: 1, sheen: 1 }), [-0.028, 0.375, -0.118 * W - 0.08]));
+        g.add(mk(bh, knit(0xe8b0bc, env), [BH.x, BH.y + 0.01, BH.z], [0.15, 0, 0.1]));
+        g.add(mk(new THREE.SphereGeometry(0.026, 12, 8), cloth(0xf4f0e8, env, { roughness: 1, sheen: 1 }), [BH.x + 0.007, BH.y + 0.085, BH.z + 0.005]));
         // his mittens on the pack's rim
-        for (const sx of [1, -1]) g.add(mk(new THREE.SphereGeometry(0.026, 10, 8), suit, [sx * 0.11, 0.14, -0.118 * W - 0.075]));
+        for (const sx of [1, -1]) g.add(mk(new THREE.SphereGeometry(0.026, 10, 8), suit, [sx * 0.11, 0.22, -0.118 * W - 0.075]));
         for (const sx of [1, -1]) {
           g.add(strapAcross(W, new THREE.Vector3(sx * 0.1, 0.15, -0.09), new THREE.Vector3(sx * 0.11, 0.17, 0.06), 0.05, fab, 10, 0.008));
           g.add(strapAcross(W, new THREE.Vector3(sx * 0.11, 0.16, 0.06), new THREE.Vector3(sx * 0.12, -0.05, 0.13), 0.05, fab, 10, 0.006));
