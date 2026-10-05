@@ -39,7 +39,11 @@ Brief: `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-d. Files
   break over the shoe; trainers and boots; knit scarves with random stripes and a fringe; a hood down in folds),
   `heroes/sd-people-cast.ts` (which body each role wears), `heroes/sd-people-mesh.ts` + `sd-people-worker.ts` (the
   baked cache, else workers), `tools/people/sd-bake.ts` (bake: `npx tsx tools/people/sd-bake.ts`); the body is
-  swapped onto the No. 16 rig. The hood up folds. The row and the walk are BACKLIT (quarter `BACKLIT`).
+  swapped onto the No. 16 rig. The hood up folds. The row and the walk are BACKLIT (quarter `BACKLIT`; the walk's rim
+  stands high, 16 m ahead and 9 m up: a held card near a spot's apex blew a 9:16 frame white); the walk's shutter 0.2
+  and aperture 0.007 (no stepped ghost outlines); the row's camera holds on each one through their word (ROW_MOVE);
+  the daughter in a short puffer with her legs over his shoulders, the baby in pale blue against a dark pack.
+  qa-contact on the row clean (≈18 mm). Frames: scratchpad sd-d/round3-16x9, round3-9x16 (148.7, 149.5, 151.0, 156.8).
 
 ## Next (if resumed)
 - The release worktree needs `public/.cache/sd-people` (bake there or link the main tree's `public/.cache`).

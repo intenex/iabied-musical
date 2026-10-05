@@ -101,7 +101,8 @@ const ROW_CARD = 0.97;
  */
 const BACKLIT = {
   row: { dim: [0, 1], level: 0.12, cards: 3.4, rim: { ahead: 8, up: 3.5, power: 260 } },
-  walk: { dim: [1, 2], level: 0.08, cards: 2.4, rim: { ahead: 10, up: 3.2, power: 700 } },
+  // (the walk's rim stands high over the march: a held card within centimetres of a spot's apex blows to infinity)
+  walk: { dim: [1, 2], level: 0.08, cards: 2.4, rim: { ahead: 16, up: 9, power: 1500 } },
 };
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
@@ -114,7 +115,8 @@ const MARCH_N = 2200;
 const AISLES_CAM = { u0: 0.175, u1: 0.255, d: -9, y: 15, fov: 38 };
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
-const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58 };
+/** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
+const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007 };
 /** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] */
 const WALKERS: [SdRole, number, number, number][] = [
   ['fan', 31, 0.6, 1.3],
@@ -460,7 +462,7 @@ const section: CinemaSection = {
         const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * 0.018;
         const pos = camP.clone().setY(WALK.y + bob).add(shake(t, 0.012, 9));
         const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, -0.15, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
-        cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2, aperture: 0.02 });
+        cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2.4, aperture: WALK.aperture });
         exposure = EXPOSURE.walk;
         near = 0.05;
         break;
