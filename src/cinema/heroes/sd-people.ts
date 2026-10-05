@@ -77,7 +77,10 @@ import { D_PEOPLE } from '../songs/shut/copy.ts';
  *   lit by the scene's lights (MeshStandardMaterial).
  *     const crowd = new SdCrowd({ n: 4000, seed: 7, env });  ctx.group.add(crowd.group);
  *     crowd.update(t, (i, m) => { m.x = …; m.z = …; m.yaw = …; m.walk = phase; m.walkAmt = 1; m.up = 0..1;
- *                                 m.color = [r, g, b] (card front, linear 0..1); m.visible = true; });
+ *                                 m.sky = 0..1 (the overhead card pitched back flat, front to the sky: aerials);
+ *                                 m.flip = 0..1 (turned over about its horizontal axis); m.color / m.back = [r, g, b]
+ *                                 (the card's front and back, linear 0..1); m.visible = true; });
+ *     new SdCrowd({ n, seed, env, detail: 'far' })   a lighter figure for aerials and the far side
  *     crowd.seedOf(i) → 0..1     a stable random per marcher (pace, delay)
  *   Layout helpers: crowdField(n, rect, seed), trackPoint(s, lane, track) (see TRACK).
  *
@@ -1045,8 +1048,13 @@ export interface Marcher {
   walkAmt: number;
   /** the card: 0 carried at the hip … 1 held up overhead */
   up: number;
-  /** the card front's colour (linear 0..1) */
+  /** how the overhead card is held: 0 upright, its front to the front … 1 flat over the head like a roof, front to the sky (aerials) */
+  sky: number;
+  /** 0..1 the card turned over about its horizontal axis (1 = the back shows where the front was) */
+  flip: number;
+  /** the card's FRONT and BACK colours (linear 0..1) */
   color: [number, number, number];
+  back: [number, number, number];
   visible: boolean;
 }
 
@@ -1128,19 +1136,21 @@ function merge(gs: THREE.BufferGeometry[]) {
 }
 
 /** a simple crowd figure 1.75 m tall: clothes (torso, legs, sleeves), skin (head, hands), hair or hat */
-function crowdGeometry() {
+function crowdGeometry(far = false) {
+  // 'far' (aerials, the far stand): fewer segments; from 100 m a figure is a few pixels
+  const sg = (a: number) => (far ? Math.max(4, Math.round(a / 2)) : a);
   const T = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(x, y, z);
   // clothes
-  const torso = new THREE.CylinderGeometry(0.17, 0.155, 0.56, 14, 1);
+  const torso = new THREE.CylinderGeometry(0.17, 0.155, 0.56, sg(14), 1);
   torso.scale(1, 1, 0.62);
-  const shoulders = new THREE.SphereGeometry(1, 14, 8);
+  const shoulders = new THREE.SphereGeometry(1, sg(14), sg(8));
   shoulders.scale(0.2, 0.08, 0.13);
   const clothes = [part(T(torso, 0, 1.18, 0), 0), part(T(shoulders, 0, 1.43, 0), 0)];
   for (const [s, id] of [
     [1, 1],
     [-1, 2],
   ] as const) {
-    const leg = new THREE.CylinderGeometry(0.075, 0.06, 0.86, 10, 1);
+    const leg = new THREE.CylinderGeometry(0.075, 0.06, 0.86, sg(10), 1);
     clothes.push(part(T(leg, s * 0.09, 0.47, 0), id));
     const shoe = new THREE.BoxGeometry(0.1, 0.07, 0.24);
     clothes.push(part(T(shoe, s * 0.09, 0.035, 0.04), id));
@@ -1149,19 +1159,19 @@ function crowdGeometry() {
     [1, 3],
     [-1, 4],
   ] as const) {
-    const arm = new THREE.CylinderGeometry(0.05, 0.042, 0.58, 8, 1);
+    const arm = new THREE.CylinderGeometry(0.05, 0.042, 0.58, sg(8), 1);
     clothes.push(part(T(arm, s * 0.215, 1.15, 0), id));
   }
   // skin: head, neck, hands
-  const head = new THREE.SphereGeometry(0.1, 16, 12);
+  const head = new THREE.SphereGeometry(0.1, sg(16), sg(12));
   head.scale(0.88, 1.08, 0.98);
-  const skin = [part(T(head, 0, 1.62, 0.01), 0), part(T(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8), 0, 1.5, 0), 0)];
+  const skin = [part(T(head, 0, 1.62, 0.01), 0), part(T(new THREE.CylinderGeometry(0.05, 0.055, 0.1, sg(8)), 0, 1.5, 0), 0)];
   for (const [s, id] of [
     [1, 3],
     [-1, 4],
-  ] as const) skin.push(part(T(new THREE.SphereGeometry(0.045, 8, 6), s * 0.215, 0.83, 0.01), id));
+  ] as const) skin.push(part(T(new THREE.SphereGeometry(0.045, sg(8), sg(6)), s * 0.215, 0.83, 0.01), id));
   // hair: a cap over the back and top of the head
-  const hair = new THREE.SphereGeometry(0.106, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  const hair = new THREE.SphereGeometry(0.106, sg(16), sg(10), 0, Math.PI * 2, 0, Math.PI * 0.62);
   hair.scale(0.9, 1.06, 1.0);
   const hairG = [part(T(hair, 0, 1.635, -0.004), 0)];
   return { clothes: merge(clothes), skin: merge(skin), hair: merge(hairG) };
@@ -1171,6 +1181,8 @@ export interface SdCrowdOpts {
   n: number;
   seed?: number;
   env?: THREE.Texture;
+  /** 'far': a lighter figure for aerials and the far side (default 'near') */
+  detail?: 'near' | 'far';
 }
 
 /** thousands of simple marchers (instanced), each posed by the caller per sub-frame */
@@ -1179,9 +1191,12 @@ export class SdCrowd {
   readonly n: number;
   private meshes: THREE.InstancedMesh[] = [];
   private card: THREE.InstancedMesh;
+  private cardBack: THREE.InstancedMesh;
   private anim: THREE.InstancedBufferAttribute;
   private seeds: Float32Array;
-  private st: Marcher = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, walkAmt: 0, up: 0, color: [0.7, 0.05, 0.05], visible: true };
+  private st: Marcher = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, walkAmt: 0, up: 0, sky: 0, flip: 0, color: [0.7, 0.05, 0.05], back: [0.85, 0.83, 0.78], visible: true };
+  private qf = new THREE.Quaternion();
+  private ax = new THREE.Vector3(1, 0, 0);
   private m4 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
@@ -1194,7 +1209,7 @@ export class SdCrowd {
     const seed = o.seed ?? 1;
     this.seeds = new Float32Array(o.n);
     for (let i = 0; i < o.n; i++) this.seeds[i] = hash(i * 1.618 + seed * 7.7);
-    const G = crowdGeometry();
+    const G = crowdGeometry(o.detail === 'far');
     this.anim = new THREE.InstancedBufferAttribute(new Float32Array(o.n * 4), 4);
     this.anim.setUsage(THREE.DynamicDrawUsage);
     const mats = [crowdMaterial(o.env, { color: 0xffffff, roughness: 0.88 }), crowdMaterial(o.env, { color: 0xffffff, roughness: 0.6 }), crowdMaterial(o.env, { color: 0xffffff, roughness: 0.5 })];
@@ -1218,19 +1233,31 @@ export class SdCrowd {
       this.meshes[1].setColorAt(i, lin(SKIN[Math.floor(h(2) * SKIN.length)]));
       this.meshes[2].setColorAt(i, lin(hairs[Math.floor(h(3) * hairs.length)]));
     }
-    // the cards: thin stock, bowed, lit like paper
-    const cg = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t * 2, 4, 1, 1);
-    const cmat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
-    if (o.env) {
-      cmat.envMap = o.env;
-      cmat.envMapIntensity = 0.04;
-    }
-    this.card = new THREE.InstancedMesh(cg, cmat, o.n);
-    this.card.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.card.frustumCulled = false;
-    this.card.castShadow = true;
-    this.group.add(this.card);
-    for (let i = 0; i < o.n; i++) this.card.setColorAt(i, new THREE.Color(0.7, 0.05, 0.05));
+    // the cards: two faces of bowed matte stock (front +z, back −z), each its own colour, lit like paper
+    const face = (back: boolean) => {
+      const g = new THREE.PlaneGeometry(CARD.w, CARD.h, 6, 1);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) / (CARD.w / 2);
+        p.setZ(i, CARD.bow * (1 - u * u) + CARD.t / 2);
+      }
+      g.computeVertexNormals();
+      if (back) g.rotateY(Math.PI);
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+      if (o.env) {
+        m.envMap = o.env;
+        m.envMapIntensity = 0.04;
+      }
+      const im = new THREE.InstancedMesh(g, m, o.n);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;
+      im.castShadow = true;
+      this.group.add(im);
+      for (let i = 0; i < o.n; i++) im.setColorAt(i, back ? new THREE.Color(0.85, 0.83, 0.78) : new THREE.Color(0.7, 0.05, 0.05));
+      return im;
+    };
+    this.card = face(false);
+    this.cardBack = face(true);
   }
 
   /** a stable random 0..1 per marcher */
@@ -1250,7 +1277,10 @@ export class SdCrowd {
       m.walk = 0;
       m.walkAmt = 0;
       m.up = 0;
+      m.sky = 0;
+      m.flip = 0;
       m.color = [0.7, 0.05, 0.05];
+      m.back = [0.85, 0.83, 0.78];
       m.visible = true;
       fn(i, m);
       const hs = 0.9 + this.seeds[i] * 0.16;
@@ -1258,6 +1288,7 @@ export class SdCrowd {
         this.m4.makeScale(0, 0, 0);
         for (const im of this.meshes) im.setMatrixAt(i, this.m4);
         this.card.setMatrixAt(i, this.m4);
+        this.cardBack.setMatrixAt(i, this.m4);
         continue;
       }
       this.q.setFromEuler(this.e.set(0, m.yaw, 0));
@@ -1276,59 +1307,75 @@ export class SdCrowd {
       const lx = cx * Math.cos(m.yaw) + cz * Math.sin(m.yaw);
       const lz = -cx * Math.sin(m.yaw) + cz * Math.cos(m.yaw);
       const tw = (this.seeds[i] - 0.5) * 0.14;
-      this.q.setFromEuler(this.e.set(-0.12 * up + (1 - up) * 0.1, m.yaw + (1 - up) * (Math.PI / 2) + tw, tw * 0.6, 'YXZ'));
+      this.q.setFromEuler(this.e.set(-0.12 * up + (1 - up) * 0.1 - m.sky * up * 1.45, m.yaw + (1 - up) * (Math.PI / 2) + tw, tw * 0.6, 'YXZ'));
+      if (m.flip > 0) this.q.multiply(this.qf.setFromAxisAngle(this.ax, m.flip * Math.PI));
       this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(hs, hs, hs));
       this.card.setMatrixAt(i, this.m4);
+      this.cardBack.setMatrixAt(i, this.m4);
       this.card.setColorAt(i, this.c.setRGB(m.color[0], m.color[1], m.color[2]));
+      this.cardBack.setColorAt(i, this.c.setRGB(m.back[0], m.back[1], m.back[2]));
     }
     for (const im of this.meshes) im.instanceMatrix.needsUpdate = true;
-    this.card.instanceMatrix.needsUpdate = true;
-    if (this.card.instanceColor) this.card.instanceColor.needsUpdate = true;
+    for (const im of [this.card, this.cardBack]) {
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
     this.anim.needsUpdate = true;
   }
 }
 
 // ====================================================================== layouts
 /**
- * The athletics track (STAND-IN until A's sd-stadium exports its own): a 400 m oval, two straights and two
- * bends round the field, centred at the origin, the straights along X. Replace with A's numbers when they land.
+ * The athletics track, as A's seat map has it (heroes/sd-stadium-map.ts TRACK; mirrored here until it's committed):
+ * a 400 m, 8-lane track round the field at y = 0, the straights along z at x = ±(rIn + …), the bends half circles
+ * round (0, ±halfStraight); north (the scoreboard) is −z, east +x.
  */
-export const TRACK = { straight: 84.39, radius: 36.5, lanes: 8, laneW: 1.22, y: 0 };
+export const TRACK = { halfStraight: 42.195, rIn: 36.5, lanes: 8, lane: 1.22, y: 0 };
 
-/** a point on the track at distance s (m) along lane `lane` (0 = inside), anticlockwise seen from above */
-export function trackPoint(s: number, lane: number, track = TRACK, out = new THREE.Vector3()) {
-  const r = track.radius + (lane + 0.5) * track.laneW;
-  const L = track.straight;
+/**
+ * A point on the track at distance s (m) along lane `lane` (0 = the inside lane; fractions move across the lanes),
+ * running the athletes' way (anticlockwise seen from above: north up the east straight). s = 0 is the south end of
+ * the east straight. out.yaw (an extra field) is the heading as an Object3D rotation.y (local +z forward).
+ */
+export function trackPoint(s: number, lane: number, track = TRACK, out = new THREE.Vector3() as THREE.Vector3 & { yaw?: number }) {
+  const r = track.rIn + (lane + 0.5) * track.lane;
+  const L = 2 * track.halfStraight;
+  const hs = track.halfStraight;
   const per = 2 * L + 2 * Math.PI * r;
   let u = ((s % per) + per) % per;
-  const hl = L / 2;
   let x: number;
   let z: number;
   let yaw: number;
   if (u < L) {
-    x = -hl + u;
-    z = r;
-    yaw = Math.PI / 2;
+    // the east straight, south → north (−z)
+    x = r;
+    z = hs - u;
+    yaw = Math.PI;
   } else if ((u -= L) < Math.PI * r) {
+    // the north bend, east → west round (0, −hs)
     const a = u / r;
-    x = hl + Math.sin(a) * r;
-    z = Math.cos(a) * r;
-    yaw = Math.PI / 2 + a;
+    x = Math.cos(a) * r;
+    z = -hs - Math.sin(a) * r;
+    yaw = Math.PI + a;
   } else if ((u -= Math.PI * r) < L) {
-    x = hl - u;
-    z = -r;
-    yaw = -Math.PI / 2;
+    // the west straight, north → south
+    x = -r;
+    z = -hs + u;
+    yaw = 0;
   } else {
+    // the south bend, west → east round (0, +hs)
     u -= L;
     const a = u / r;
-    x = -hl - Math.sin(a) * r;
-    z = -Math.cos(a) * r;
-    yaw = -Math.PI / 2 + a;
+    x = -Math.cos(a) * r;
+    z = hs + Math.sin(a) * r;
+    yaw = a;
   }
   out.set(x, track.y, z);
-  (out as THREE.Vector3 & { yaw?: number }).yaw = yaw;
+  out.yaw = yaw;
   return out;
 }
+/** the track's lap length in lane `lane` */
+export const trackLap = (lane: number, track = TRACK) => 4 * track.halfStraight + 2 * Math.PI * (track.rIn + (lane + 0.5) * track.lane);
 
 /** n loose positions filling a rectangle (x0..x1, z0..z1): a jittered grid, never ranks */
 export function crowdField(n: number, rect: { x0: number; x1: number; z0: number; z1: number }, seed = 1) {
