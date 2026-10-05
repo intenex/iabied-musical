@@ -4,6 +4,7 @@ import { lookFor, specFor, WARDROBE, HAND_SHAPES, HEAD_SCALE, HAT_DEPTH, type Ro
 import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
 import { SD } from '../songs/shut/palette.ts';
 import { D_PEOPLE } from '../songs/shut/copy.ts';
+import { SEATS, seatFrame, type SeatFrame } from './sd-stadium-map.ts';
 
 /**
  * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
@@ -21,7 +22,8 @@ import { D_PEOPLE } from '../songs/shut/copy.ts';
  *   SEAT_H above the floor (sit = 1).
  *
  * ── THE CAST (SD_ROLES; `variant` picks the look within a role) ─────────
- *   'mom'      a mum with a baby in a front carrier (straps crossed on her back), a knit jumper, a beanie
+ *   'mom'      a mum with a baby in a carrier on her back (his bobble hat over her shoulder: it reads from behind), a
+ *              knit jumper, a beanie (the prop 'carrier' is the front-carrier version)
  *   'dad'      a dad in a canvas work jacket and a ball cap; with `shoulders: true` (default) a child rides on
  *              his shoulders, his hands on her shins, her card held up over his head
  *   'cop'      a police officer: navy uniform, shirt and tie, a peaked cap with a badge (a marcher, no kit)
@@ -45,6 +47,8 @@ import { D_PEOPLE } from '../songs/shut/copy.ts';
  *
  * ── Every sub-frame (pure) ───────────────────────────────────────────────
  *   p.update(sub.t, pose)       SdPose (all optional):
+ *     seat                       a seat of A's map (SEATS index): stand at it (sit 0) or sit in it (sit 1); pos then
+ *                                offsets it (m) and yaw adds a turn. Without it:
  *     pos, yaw, scale            placement (world)
  *     sit                        0 standing … 1 seated (hips on a seat SEAT_H above pos)
  *     card                       the card's height: 0 on the lap … 0.5 at the chest … 1 up in front of the face
@@ -157,7 +161,7 @@ type Wear = keyof typeof WEAR;
 
 /** hats and props (built below) */
 export type HatKind = 'none' | 'beanie' | 'bobble' | 'cap' | 'police' | 'beret' | 'hardhat' | 'toque' | 'flat' | 'knit';
-export type PropKind = 'carrier' | 'lanyard' | 'scarf' | 'backpack' | 'hivis' | 'hood' | 'epaulettes';
+export type PropKind = 'carrier' | 'carrierBack' | 'lanyard' | 'scarf' | 'backpack' | 'hivis' | 'hood' | 'epaulettes';
 
 export type SdRole = 'mom' | 'dad' | 'cop' | 'soldier' | 'nurse' | 'farmer' | 'cook' | 'teacher' | 'student' | 'grandma' | 'builder' | 'kid' | 'fan';
 export const SD_ROLE_NAMES: SdRole[] = ['mom', 'dad', 'cop', 'soldier', 'nurse', 'farmer', 'cook', 'teacher', 'student', 'grandma', 'builder', 'kid', 'fan'];
@@ -185,7 +189,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrier'], propColor: 0x3a4a58 };
+      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0x3a4a58 };
     case 'dad':
       return { body: ['photographer', 0], head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':
@@ -517,6 +521,30 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         g.add(mk(ribbon(bp, 0.07, (p) => bn[bp.indexOf(p)]), fab));
         break;
       }
+      case 'carrierBack': {
+        const fab = cloth(col, env, { roughness: 0.85 });
+        // a padded pack on her back, the baby sat in it facing forward, his head over her right shoulder
+        const pack = new THREE.SphereGeometry(1, 24, 16);
+        pack.scale(0.16, 0.2, 0.1);
+        g.add(mk(pack, fab, [0, -0.02, -0.118 * W - 0.09]));
+        const babySkin = plainMaterial(R(0xecc6aa, 0.6, 'skin', { sheen: 0.3 }), 'live', env);
+        const suit = cloth(0xc8d8e8, env, { roughness: 0.95, sheen: 0.8 });
+        // the baby's body (a snowsuit) in the pack, his head above it, a bobble hat
+        const bod = new THREE.SphereGeometry(1, 20, 14);
+        bod.scale(0.1, 0.13, 0.085);
+        g.add(mk(bod, suit, [-0.02, 0.13, -0.118 * W - 0.1]));
+        g.add(mk(new THREE.SphereGeometry(0.068, 20, 14), babySkin, [-0.035, 0.29, -0.118 * W - 0.085]));
+        const bh = new THREE.SphereGeometry(0.071, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        g.add(mk(bh, knit(0xe8b0bc, env), [-0.035, 0.3, -0.118 * W - 0.085], [0.15, 0, 0.1]));
+        g.add(mk(new THREE.SphereGeometry(0.026, 12, 8), cloth(0xf4f0e8, env, { roughness: 1, sheen: 1 }), [-0.028, 0.375, -0.118 * W - 0.08]));
+        // his mittens on the pack's rim
+        for (const sx of [1, -1]) g.add(mk(new THREE.SphereGeometry(0.026, 10, 8), suit, [sx * 0.11, 0.14, -0.118 * W - 0.075]));
+        for (const sx of [1, -1]) {
+          g.add(strapAcross(W, new THREE.Vector3(sx * 0.1, 0.15, -0.09), new THREE.Vector3(sx * 0.11, 0.17, 0.06), 0.05, fab, 10, 0.008));
+          g.add(strapAcross(W, new THREE.Vector3(sx * 0.11, 0.16, 0.06), new THREE.Vector3(sx * 0.12, -0.05, 0.13), 0.05, fab, 10, 0.006));
+        }
+        break;
+      }
       case 'lanyard': {
         const m = cloth(col, env, { roughness: 0.6 });
         const pts: THREE.Vector3[] = [];
@@ -676,6 +704,9 @@ function buildPhone(env?: THREE.Texture) {
 
 // ====================================================================== the person
 export interface SdPose {
+  /** a seat of A's map (SEATS index): places and turns the person there (standing on its tread in front of it at
+   *  sit 0, on the pan at sit 1); pos and yaw then add an offset (m, world) and a turn */
+  seat?: number;
   pos?: THREE.Vector3Like;
   yaw?: number;
   scale?: number;
@@ -837,6 +868,22 @@ export class SdPerson {
     }
   }
 
+  private sf = {} as SeatFrame;
+  /** a pose with `seat` resolved to pos and yaw (the group's parent is the world) */
+  private atSeat(pose: SdPose): SdPose {
+    const f = seatFrame(pose.seat!, this.sf.pos ? this.sf : undefined);
+    this.sf = f;
+    const k = (this.def.stature / 1.78) * (pose.scale ?? 1);
+    const sit = sstep(0, 1, pose.sit ?? 0);
+    // standing: the feet on the tread in front of the seat; seated: the hips over the pan, 9 cm above it
+    const stand = f.foot.clone();
+    const seated = f.pos.clone().addScaledVector(f.facing, 0.03);
+    seated.y = f.pos.y + 0.09 - 0.5 * k;
+    const p = stand.lerp(seated, sit);
+    if (pose.pos) p.add(new THREE.Vector3(pose.pos.x, pose.pos.y, pose.pos.z));
+    return { ...pose, pos: p, yaw: SEATS.yaw[pose.seat!] + (pose.yaw ?? 0) };
+  }
+
   /** the card's centre and orientation in CHEST space for a height 0 (lap) … 1 (face) … 1.5 (overhead) */
   private holdFrame(h: number, out: { p: THREE.Vector3; tilt: number }) {
     const H = HOLD;
@@ -851,10 +898,11 @@ export class SdPerson {
   }
 
   /** pose everything for time t (pure) */
-  update(t: number, pose: SdPose = {}) {
+  update(t: number, poseIn: SdPose = {}) {
     const P = this.al.parts;
-    this.group.visible = pose.visible !== false;
+    this.group.visible = poseIn.visible !== false;
     if (!P || !this.group.visible) return;
+    const pose = poseIn.seat === undefined ? poseIn : this.atSeat(poseIn);
     const seed = pose.seed ?? this.seed;
     const laugh = pose.laugh ?? 0;
     const talk = pose.talk ?? 0;
