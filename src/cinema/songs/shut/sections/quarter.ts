@@ -11,6 +11,8 @@ import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { WEST, chantPicture, liveInks, westAim, sweepU } from './d-pics.ts';
 import { March, MARCH } from './d-march.ts';
+import { HOLD_ALLOW } from './d-time.ts';
+import { contactCheck } from '../../../kit/contact.ts';
 
 /**
  * QUARTER (140.30–157.59, builder D): A QUARTER, AND KNOWING EVERYONE ELSE DOES. The narrator sings (`lead`); the
@@ -58,7 +60,7 @@ const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.3, alone: 0.95, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
+const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.2 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -106,6 +108,8 @@ const WALKERS: [SdRole, number, number, number][] = [
 ];
 /** the instanced marchers are cleared from this circle round the lens (the sculpted walkers fill it) */
 const WALK_CLEAR = 6.4;
+/** how high the walkers hold their cards (1 face … 1.5 overhead) */
+const WALK_CARD = 1.2;
 /** the stranger who falls in step on "you": from behind on the right, to beside the lens */
 const STRANGER = { role: 'builder' as SdRole, variant: 2, side: -0.62, from: -2.0, to: 0.95, dur: 1.2 };
 
@@ -459,9 +463,11 @@ const section: CinemaSection = {
       frameT: sub.frameT,
       visible: s.id === 'L' || s.id === 'D',
     });
+    if (s.id === 'L') contactCheck('quarter/alone', t, () => alone.spheres(), () => [alone.cardBox()], { allow: HOLD_ALLOW });
     // ---- the row: standing, cards up, a little life
     row.forEach((r, k) => {
       r.p.update(t, { seat: r.seat, sit: 0, card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k), sway: Math.sin(t * 0.8 + k * 1.7) * 0.05, child: { card: 1.5 }, frameT: sub.frameT, visible: s.id === 'R' });
+      if (s.id === 'R') contactCheck(`quarter/row/${ROW_CAST[k][0]}${k}`, t, () => r.p.spheres(), () => [r.p.cardBox()], { allow: HOLD_ALLOW });
     });
     // ---- the march and the walkers round the lens
     const walking = s.id === 'A' || s.id === 'K';
@@ -474,7 +480,7 @@ const section: CinemaSection = {
       const p = camP.clone().addScaledVector(left, side + drift * 0.3).addScaledVector(fwd, ahead + drift);
       p.y = 0;
       const stepS = camS + ahead + k * 0.37;
-      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: 1.45, frameT: sub.frameT, visible: s.id === 'K' });
+      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + 0.12 * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
     });
     const sIn = smooth(seg(t, T.you4 - STRANGER.dur * 0.8, T.you4 + STRANGER.dur * 0.2));
     const sp = camP.clone().addScaledVector(left, STRANGER.side).addScaledVector(fwd, STRANGER.from + (STRANGER.to - STRANGER.from) * sIn);

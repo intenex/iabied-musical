@@ -6,6 +6,7 @@ import { SD } from '../songs/shut/palette.ts';
 import { D_PEOPLE } from '../songs/shut/copy.ts';
 import { SEATS, seatFrame, type SeatFrame } from './sd-stadium-map.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
+import { boxOf } from '../kit/contact.ts';
 
 /**
  * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
@@ -756,7 +757,10 @@ export interface SdPersonOpts {
   shoulders?: boolean;
 }
 
-const HOLD_SHAPE: HandShape = { curl: [0.12, 0.16, 0.2, 0.26], thumb: 0.5, spread: 0.08, thumbIn: 0.55 };
+/** how far in front of the card's face the palm rides (m, at adult scale) */
+const HOLD_PALM = 0.02;
+/** the hand on a card's edge: fingers nearly straight along its face (the ring and pinky least, or their tips dig in) */
+const HOLD_SHAPE: HandShape = { curl: [0.12, 0.13, 0.08, 0.05], thumb: 0.5, spread: 0.08, thumbIn: 0.55 };
 const PHONE_SHAPE: HandShape = { curl: [0.55, 0.62, 0.7, 0.75], thumb: 0.4, spread: 0.0, thumbIn: 0.6 };
 
 const _v = new THREE.Vector3();
@@ -981,7 +985,7 @@ export class SdPerson {
         if (s === free && oneHand > 0.001) continue;
         const sx = s === 'L' ? 1 : -1;
         // the edge point: inset from the side edge, a little below the middle; the palm just in front of the face
-        const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + 0.016 * ws);
+        const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + HOLD_PALM * ws);
         const fing = cY.clone().multiplyScalar(0.85).addScaledVector(cX, -sx * 0.45).normalize();
         const palm = cZ.clone().negate();
         const w = this.al.wristFor(s, 'palm', at, fing, palm);
@@ -1102,17 +1106,15 @@ export class SdPerson {
     this.card.mesh.updateWorldMatrix(true, false);
     return out.copy(this.card.mesh.matrixWorld);
   }
-  /** the card as an oriented box for kit/contact.ts */
-  cardBox() {
-    const m = this.cardFrame();
-    const center = new THREE.Vector3();
-    const quat = new THREE.Quaternion();
-    const s = new THREE.Vector3();
-    m.decompose(center, quat, s);
-    return { center, half: new THREE.Vector3((CARD.w / 2) * s.x, (CARD.h / 2) * s.y, (CARD.t / 2 + CARD.bow) * s.z), quat, name: 'card' };
+  /** the card as an oriented box for kit/contact.ts (its bow included) */
+  cardBox(name = 'card') {
+    return boxOf(this.card.mesh, { x: CARD.w, y: CARD.h, z: CARD.t + CARD.bow }, name, { x: 0, y: 0, z: CARD.bow / 2 });
   }
+  /** the hands' collision spheres as kit/contact.ts Spheres (parts 'L.index.0', 'R.palm', …) */
   spheres() {
-    return this.al.spheres();
+    // the hand bones' world matrices are only refreshed at render: bring them up to date for this pose first
+    this.group.updateMatrixWorld(true);
+    return this.al.spheres().map((s) => ({ c: s.c, r: s.r, part: s.name }));
   }
   anchor(name: 'head' | 'top' | 'chest' | 'handL' | 'handR' | 'feet' | 'card' | 'torch', out = new THREE.Vector3()) {
     if (name === 'card') return this.card.mesh.getWorldPosition(out);

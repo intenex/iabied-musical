@@ -146,3 +146,10 @@ export function dTimes(ctx: SectionCtx): DTimes {
     build: F.build,
   };
 }
+
+/**
+ * kit/contact.ts allowance for a hand holding a stunt card by its side edge: the fingers lie on the card's face
+ * and the thumb round its edge, so their pads may press into the card's bow by a few millimetres; anything else
+ * (the palm, a knuckle through the middle) is a hit.
+ */
+export const HOLD_ALLOW = [{ box: 'card', parts: ['L.index.', 'L.middle.', 'L.ring.', 'L.pinky.', 'L.thumb.', 'R.index.', 'R.middle.', 'R.ring.', 'R.pinky.', 'R.thumb.'], depth: 0.006 }];

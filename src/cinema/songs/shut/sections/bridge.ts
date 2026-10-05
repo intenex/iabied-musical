@@ -8,6 +8,8 @@ import { Stadium, VIEWS, SEATS, SECTIONS, seatIndex, seatFrame, bowlPoint, pathP
 import { CardSection, INK, INK_HEX, DOWN, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson } from '../../../heroes/sd-people.ts';
+import { contactCheck } from '../../../kit/contact.ts';
+import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { WEST_L, WEST_R, WEST_TOP, WEST_BOT, SEAM_AISLE, SIDE, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, sweepU, HALF_U } from './d-pics.ts';
@@ -293,6 +295,7 @@ const section: CinemaSection = {
     const turnK = smooth(seg(t, k0, k0 + 0.4));
     left.update(t, { seat: seatL, sit: 1, card: 1 - 0.35 * turnK, turn: 0.5 * turnK, laugh: laughK, reach: { side: 'L', at: bumpAt, amt: reach(0) }, frameT: sub.frameT });
     right.update(t, { seat: seatR, sit: 1, card: 1 - 0.35 * turnK, turn: -0.5 * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: bumpAt, amt: reach(0.04) }, frameT: sub.frameT });
+    if (seam) for (const [nm, p] of [['left', left], ['right', right]] as const) contactCheck(`bridge/seam/${nm}`, t, () => p.spheres(), () => [p.cardBox()], { allow: HOLD_ALLOW });
     // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
     for (const f of front) {
       const d = hash(f.seat * 0.37) * 0.35;
@@ -300,6 +303,7 @@ const section: CinemaSection = {
       const ink = live[f.seat];
       f.p.card.setFront(INK_HEX[ink === 255 ? INK.red : ink]);
       f.p.update(t, { seat: f.seat, sit: 1 - up, card: t < T.live ? 0.05 : 0.9 + 0.15 * up, frameT: sub.frameT, visible: s.id === 'M' });
+      if (s.id === 'M') contactCheck(`bridge/marching/${f.p.role}${f.k}`, t, () => f.p.spheres(), () => [f.p.cardBox()], { allow: HOLD_ALLOW });
     }
     void hash;
     void bowlPoint;
