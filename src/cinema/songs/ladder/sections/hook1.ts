@@ -1,51 +1,229 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
-import { Ladder, boom, framings } from '../../../heroes/ld-ladder.ts';
+import { SHARED } from '../copy.ts';
+import { Ladder, LADDER, darkShot } from '../../../heroes/ld-ladder.ts';
+import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { hit, shake, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
-import { StandinNight } from './b-standin.ts';
-import { NIGHT } from '../../../heroes/ld-neon.ts';
+import { hookLadder, hookSteps, type HookPlan } from './b-hook.ts';
+import { Night } from '../../../heroes/ld-night.ts';
 
 /**
- * HOOK 1 (31.57–56.52, builder B): one company's ladder, rungs 2–4. WORK IN PROGRESS (v0: the ladder hero's
- * first look). Shots and constants are listed in EDIT.md › B.
+ * HOOK 1 (31.57–56.52, builder B): ONE COMPANY'S LADDER, rungs 2–4 (the gang chant, `choir`). Every "Climb" strikes
+ * a rung with the stomp and the climber steps up onto it; every number strikes that rung's PAYOUT to the dollar;
+ * then the climb goes on past the book's last price into dark glass and cloud, the climber alone in its own light,
+ * the ×5 arrows promising more up into the dark, "(boom)" = black, one `??` sputtering in it, and the lights back
+ * on "Nobody knows": every TOP RUNG? the same `??`. Shots (frame-time windows from the sung words, b-time.ts):
+ *   S1 step      31.57 → 2nd "Climb"   rung 2 strikes on "Climb", the climber steps up; "(climb)" echoes on the next
+ *                                      tower; $50,000,000,000 on "fifty". A slow crane up, a kick on the stomp.
+ *   S2 list      → 3rd "Climb"         along the PAYOUT column from its outer end: $10B, $50B stacked; rung 3 and
+ *                                      $250,000,000,000 strike on "two-fifty". Drifting in.
+ *   S3 trillion  → 4th "Climb"         front-on PAYOUT 4: $1,250,000,000,000 on "trillion"; pull back on "and a
+ *                                      quarter" until the ladder comes in at the right: the sign is wider than it.
+ *   S4 into      → "In"                rung 5 strikes, its PAYOUT stays dark (the book stops at rung 4); the camera
+ *                                      cranes up past dark glass rungs into the cloud; "ends" = rain and black.
+ *   S5 dark      → "Every"             THE "IN THE DARK" FRAME (ld-ladder darkShot, rung 5; D's loop repeats it): the
+ *                                      climber alone in its own light; the cloud closes a notch on each "dark".
+ *   S6 x5        → "And"               the ×5 arrows light one per word up the PAYOUT column, the camera climbing
+ *                                      with them, into the dark plates above rung 4.
+ *   S7 top       → "(boom)"            from under the climber, tilt up into the black.
+ *   S8 black     → "Nobody"            black on one frame (every tube, every tower); ≈0.9 s after the boom the top
+ *                                      lit rung's `??` sputters alone in the black, red on the wet steel.
+ *   S9 rack      → 56.52               the lights come back; along the TOP RUNG? column from the side, focus racking
+ *                                      up it, rung after rung the same `??`; on "top" the highest one.
+ * Constants for every shot are at the top of this file; EDIT.md › B has the table.
  */
 
+// ---------------------------------------------------------------- tweakables
+/** the row tower this hook climbs (A's row: 0..7 left to right, 16 m apart) and the one that echoes "(climb)" */
+export const HERO_TOWER = 3;
+export const ECHO_TOWER = 4;
+/** the climbers' companies (SHARED.companies index) */
+const HERO_CO = 0;
+const ECHO_CO = 1;
+/** hook 1's plan: the climber starts on rung 1 (A's intro); PAYOUT 1 is already lit; 2–4 strike on their numbers */
+const plan = (T: HookTimes): HookPlan => ({ from: 1, payout: [-1e9, T.fifty, T.twoFifty, T.trillion] });
+/** the rung the climber stands on for "In the dark" (ld-ladder darkShot; D's loop uses DARK_RUNG + 1) */
+const DARK_RUNG = 5;
+/** the camera kick on each "Climb" (m) and its decay (s) */
+const KICK = 0.035;
+const KICK_TAU = 0.16;
+/** grade: hook 1 is the coolest of the three hooks (the grade gets hotter each time) */
+const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08 };
+/** apertures (world m) */
+const AP = { wide: 0.035, mid: 0.05, rack: 0.075 };
+
+// ---------------------------------------------------------------- state
 let T: HookTimes;
-let ladder: Ladder;
-let night: StandinNight;
+let P: HookPlan;
+let night: Night;
+let hero: Ladder;
+let echo: Ladder;
+let climber: Figure;
+let echoClimber: Figure;
+
+type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: number; ap: number; focus?: number };
+
+/** S1..S9 by frame time */
+function shotId(ft: number) {
+  if (ft < T.climb[1]) return 'step';
+  if (ft < T.climb[2]) return 'list';
+  if (ft < T.climb[3]) return 'trillion';
+  if (ft < T.dark0) return 'into';
+  if (ft < T.every[0]) return 'dark';
+  if (ft < T.and) return 'x5';
+  if (ft < T.boom) return 'top';
+  if (ft < T.nobody2) return 'black';
+  return 'rack';
+}
+
+/** the camera for a shot at time t, in the HERO ladder's local metres */
+function camera(id: string, t: number, portrait: boolean, end: number): Cam {
+  const W4 = hero.payoutW[3];
+  const hw = LADDER.width / 2;
+  const plate4x = -(hw + LADDER.plateGap) - W4 / 2;
+  const topX = hw + LADDER.plateGap + LADDER.topW / 2;
+  switch (id) {
+    case 'step': {
+      const e = easeInOutCubic(seg(t, 31.4, T.climb[1]));
+      return portrait
+        ? { p: [-1.6, 1.4 + 0.7 * e, 11.4 - 0.6 * e], tg: [-1.6, 2.5 + 0.7 * e, 0], fov: 52, ap: AP.wide }
+        : { p: [-1.1, 1.5 + 0.7 * e, 8.6 - 0.5 * e], tg: [-1.0, 2.2 + 0.7 * e, 0], fov: 36, ap: AP.wide };
+    }
+    case 'list': {
+      const e = smooth(seg(t, T.climb[1], T.climb[2]));
+      return portrait
+        ? { p: [-6.4 + 0.5 * e, 2.0 + 0.3 * e, 6.6 - 0.5 * e], tg: [-2.7, 3.2, 0], fov: 50, ap: AP.mid }
+        : { p: [-7.6 + 0.6 * e, 2.3 + 0.3 * e, 6.2 - 0.5 * e], tg: [-2.4, 3.0, 0], fov: 36, ap: AP.mid };
+    }
+    case 'trillion': {
+      // hold still while the number fills, then pull back on "and a quarter" so the ladder enters at the right
+      const e = easeInOutCubic(seg(t, T.trillion + 0.55, T.climb[3] - 0.1));
+      return portrait
+        ? { p: [plate4x + 0.9 * e, 4.05, 9.6 + 3.2 * e], tg: [plate4x + 0.9 * e, 4.12 + 0.6 * e, 0], fov: 50, ap: AP.mid }
+        : { p: [plate4x + 0.6 + 1.6 * e, 4.04, 4.9 + 3.6 * e], tg: [plate4x + 0.6 + 1.6 * e, 4.1, 0], fov: 38, ap: AP.mid };
+    }
+    case 'into': {
+      // hold on the step to rung 5, then crane up past dark glass into the cloud by "ends"
+      const e = easeInOutCubic(seg(t, T.nobody - 0.2, T.ends));
+      const y = 5.2 + 7.5 * e;
+      return portrait
+        ? { p: [-0.9, y, 9.0 - 1.0 * e], tg: [-0.7, y + 1.3 + 0.6 * e, 0], fov: 52, ap: AP.wide }
+        : { p: [-0.8, y, 7.6 - 0.8 * e], tg: [-0.6, y + 1.0 + 0.6 * e, 0], fov: 38, ap: AP.wide };
+    }
+    case 'x5': {
+      // climb with the chaser's head: arrow k sits between plate k and k+1
+      let head = 0;
+      for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
+      const y = 1.4 + head * 0.92;
+      return portrait
+        ? { p: [-4.4, y - 0.2, 5.4], tg: [-1.8, y + 0.7, 0], fov: 54, ap: AP.mid }
+        : { p: [-4.6, y - 0.3, 3.9], tg: [-1.6, y + 0.4, 0], fov: 42, ap: AP.mid };
+    }
+    case 'top': {
+      // under the climber on rung 5, tilting up the dark ladder into the black
+      const e = easeInOutCubic(seg(t, T.and, T.boom));
+      return portrait
+        ? { p: [0.9, 4.4, 4.6], tg: [0.1, 6.4 + 7 * e, -0.5 * e], fov: 56, ap: AP.wide }
+        : { p: [1.1, 4.5, 4.2], tg: [0.1, 6.0 + 6.5 * e, -0.5 * e], fov: 46, ap: AP.wide };
+    }
+    case 'black': {
+      // the top lit rung's TOP RUNG? plate, from below and to the right: its `??` the only light
+      const e = smooth(seg(t, T.boom, T.nobody2));
+      const y = 5.04;
+      return portrait
+        ? { p: [topX + 1.6, y - 0.7, 4.4 - 0.5 * e], tg: [topX - 0.2, y - 0.1, 0], fov: 46, ap: AP.mid }
+        : { p: [topX + 2.4, y - 0.8, 3.9 - 0.5 * e], tg: [topX - 0.3, y - 0.15, 0], fov: 40, ap: AP.mid };
+    }
+    case 'rack': {
+      // along the TOP RUNG? column from its outer side, looking up it; focus racks rung to rung, landing on 5 on "top"
+      const e = smooth(seg(t, T.nobody2, end + 0.5));
+      const pp: [number, number, number] = portrait ? [topX + 3.4, 0.9 + 0.2 * e, 3.4] : [topX + 3.4, 0.8 + 0.2 * e, 2.6];
+      const r = smooth(seg(t, T.nobody2 + 0.25, T.top2));
+      const q = new THREE.Vector3(topX, 2 + 3 * r, 0.1);
+      const focus = q.distanceTo(new THREE.Vector3(...pp));
+      return portrait
+        ? { p: pp, tg: [topX - 0.4, 4.6, 0], fov: 46, ap: AP.rack, focus }
+        : { p: pp, tg: [topX - 0.6, 4.2, 0], fov: 36, ap: AP.rack, focus };
+    }
+  }
+  return { p: [0, 2, 8], tg: [0, 2.5, 0], fov: 40, ap: AP.wide };
+}
 
 const section: CinemaSection = {
-  setup(ctx: SectionCtx) {
+  async setup(ctx: SectionCtx) {
     T = hookTimes(ctx, 'hook1');
-    night = new StandinNight(ctx.cin.envMap);
-    ladder = new Ladder({ env: ctx.cin.envMap, seed: 1 });
-    night.ladderFrame.add(ladder.group);
+    P = plan(T);
+    night = await Night.create(ctx.cin, { layout: 'row' });
     ctx.group.add(night.group);
-    NIGHT.hook(ctx.group);
+    hero = new Ladder({ env: ctx.cin.envMap, seed: 1 });
+    echo = new Ladder({ env: ctx.cin.envMap, seed: 2 });
+    night.tower(HERO_TOWER).ladderFrame.add(hero.group);
+    night.tower(ECHO_TOWER).ladderFrame.add(echo.group);
+    climber = new Figure({ role: 'climber', name: SHARED.companies[HERO_CO].name, ladder: hero, seed: 11 });
+    echoClimber = new Figure({ role: 'climber', name: SHARED.companies[ECHO_CO].name, ladder: echo, seed: 12, poses: ['stop', 'climbL', 'climbR'] });
+    ctx.group.add(climber.group, echoClimber.group);
   },
-  update(ctx, sub) {
+  update(ctx, sub: SubFrame) {
     const { cin } = ctx;
     const t = sub.t;
     const ft = sub.frameT;
-    const rungs = [-1e9, ...T.climb];
-    const payout = [-1e9, T.fifty, T.twoFifty, T.trillion];
-    const top = [-1e9, T.climb[0], T.climb[1], T.climb[2]];
-    const B = boom(ft, T.boom, T.nobody2);
-    const lit = ladder.topLit({ rungs }, ft);
-    const inDark = ft >= T.dark0 && ft < T.every[0];
-    const shot = inDark
-      ? framings.dark(ladder, 5, cin.portrait, (t - T.dark0) / (T.every[0] - T.dark0))
-      : framings.climb(ladder, Math.max(1, Math.min(5, lit)), cin.portrait, (t % 3) / 3);
-    cin.shot(shot.pos, shot.target, { fov: shot.fov, focus: shot.focus, aperture: 0.03 });
-    ladder.update(cin, t, { frameT: ft, rungs, payout, top, boom: B, keep: 4, x5: [T.every[0], T.every[1], T.every[2]] });
-    night.update(cin, t, { cloudBase: 4 + ladder.rungY(lit + 2.5), blackout: B, camera: shot.pos });
-    cin.grade.exposure = 1.0;
-    cin.grade.bloom = 0.55;
-    cin.grade.bloomRadius = 0.85;
-    cin.grade.halation = 0.35;
-    void THREE;
+    const id = shotId(ft);
+    // the stomp's kick on each "Climb"
+    let k = 0;
+    for (const s of T.climb) k += hit(t, s, KICK_TAU);
+    const sh = shake(t, KICK * Math.min(1, k), 7);
+    const dk = darkShot(hero, DARK_RUNG, cin.portrait, T.dark0, T.every[0], T.darks, t, ft);
+    if (id === 'dark') {
+      cin.shot(dk.shot.pos, dk.shot.target, { fov: dk.shot.fov, focus: dk.shot.focus, aperture: AP.mid });
+    } else {
+      const c = camera(id, t, cin.portrait, ctx.clock.range('hook1')[1]);
+      const pos = hero.local(...c.p).add(sh);
+      const tg = hero.local(...c.tg);
+      if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
+      cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(tg), aperture: c.ap });
+    }
+
+    // the ladders
+    const st = hookLadder(T, P, ft, 1);
+    hero.update(cin, t, { ...st, frameT: ft });
+    const es = T.echo;
+    echo.update(cin, t, {
+      frameT: ft,
+      rungs: [-1e9, ...es],
+      payout: [-1e9, ...es.slice(0, 3).map((s) => s + 0.9)],
+      top: [-1e9, ...es.map((s) => s + 0.25)],
+      tags: [-1e9, ...es.map((s) => s + 0.12)],
+      dollars: [-1e9, ...es.slice(0, 3).map((s) => s + 1.2)],
+      boom: st.boom,
+    });
+    // the climbers: one step per "Climb" (the echo climber on each "(climb)")
+    const cl = climbAt(ft, hookSteps(T, P), { from: P.from, settle: 0.7 });
+    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung, master: st.boom });
+    const ec = climbAt(ft, es, { from: 1, settle: 0.7 });
+    echoClimber.update(cin, t, { ft, pose: ec.pose, ladder: echo, rung: ec.rung, master: st.boom });
+
+    // the night: the cloud sits a few rungs above the top lit rung; it closes a notch per "dark" in S5
+    let cloudLocal = 5 + 3.2;
+    if (id === 'dark') cloudLocal = dk.cloudLocal;
+    else if (ft < T.climb[3]) cloudLocal = hero.topLit({ rungs: st.rungs }, ft) + 3.6;
+    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - st.boom });
+
+    const g = cin.grade;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
+    g.vignette = 0.45;
   },
-  lyrics: () => ({ ...CLIMB, place: 'high' }),
+  lyrics: (_ctx, t) => {
+    const id = T ? shotId(t) : 'step';
+    // high in the black above the ladder; in the black, centred (the chant has stopped by then)
+    return { ...CLIMB, place: id === 'black' ? 'mid' : 'high' };
+  },
 };
 export default section;
