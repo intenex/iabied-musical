@@ -60,7 +60,10 @@ export class EWorld {
   private lastFieldKey = '';
   private fc: FieldCard = { front: 'white', back: 'white', up: 1, sky: 0, flip: 0, visible: true };
 
-  static async create(ctx: SectionCtx, id: string, o: { fieldDetail?: 'near' | 'far' } = {}) {
+  /** false when this section has no field crowd (the outro: the marchers have left the field) */
+  hasField = true;
+
+  static async create(ctx: SectionCtx, id: string, o: { fieldDetail?: 'near' | 'far'; field?: boolean } = {}) {
     const w = new EWorld();
     const { cin } = ctx;
     w.stadium = await Stadium.get(cin);
@@ -70,15 +73,19 @@ export class EWorld {
     await w.board.ready();
     w.board.place(boardFrame);
     ctx.group.add(w.board.group);
-    // ---- B's card section over A's seat map
-    w.cards = new CardSection(SEATS, { env: cin.envMap });
+    // ---- B's card section over A's seat map: one shared by chorus 3 and the outro (100,000 cards is a lot of
+    // memory to hold twice), moved into whichever section is on screen, like A's stadium
+    w.cards = (ctx.shared[SHARED_CARDS] ??= new CardSection(SEATS, { env: cin.envMap })) as CardSection;
     ctx.group.add(w.cards.group);
-    const spots = fieldSpots(FIELD_SPACING);
-    w.fx = spots.x;
-    w.fz = spots.z;
-    w.fyaw = spots.yaw;
-    w.field = new SdCrowd({ n: spots.x.length, seed: 18, env: cin.envMap, detail: o.fieldDetail ?? 'far' });
-    ctx.group.add(w.field.group);
+    w.hasField = o.field !== false;
+    if (w.hasField) {
+      const spots = fieldSpots(FIELD_SPACING);
+      w.fx = spots.x;
+      w.fz = spots.z;
+      w.fyaw = spots.yaw;
+      w.field = new SdCrowd({ n: spots.x.length, seed: 18, env: cin.envMap, detail: o.fieldDetail ?? 'far' });
+      ctx.group.add(w.field.group);
+    }
     return w;
   }
 
@@ -87,9 +94,10 @@ export class EWorld {
     const t = sub.t;
     this.stadium.attach(ctx.group);
     this.stadium.pose(cin, t, { ...s.stadium, banks: s.banks });
+    if (this.cards.group.parent !== ctx.group) ctx.group.add(this.cards.group);
     this.cards.update(cin, sub, s.cards);
     const f = this.fc;
-    if (s.fieldKey !== undefined && s.fieldKey === this.lastFieldKey) {
+    if (!this.hasField || (s.fieldKey !== undefined && s.fieldKey === this.lastFieldKey)) {
       this.board.update(t, s.board ?? {});
       return;
     }
@@ -116,6 +124,9 @@ export class EWorld {
     this.board.update(t, s.board ?? {});
   }
 }
+
+/** the key under which E's sections share one card section (ctx.shared) */
+const SHARED_CARDS = 'sd-e/cards';
 
 /** the field crowd's spacing (m): packed, so the cards read as one picture from the air */
 export const FIELD_SPACING = 0.78;

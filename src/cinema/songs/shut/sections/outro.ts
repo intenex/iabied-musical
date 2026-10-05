@@ -171,9 +171,8 @@ const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = eTimes(ctx);
     const { cin } = ctx;
-    W = await EWorld.create(ctx, 'outro', { fieldDetail: 'far' });
     // the field is empty now: the marchers walk round the track
-    W.field.group.visible = false;
+    W = await EWorld.create(ctx, 'outro', { field: false });
     MARCHERS = new SdCrowd({ n: MARCH.n, seed: 41, env: cin.envMap, detail: 'near' });
     ctx.group.add(MARCHERS.group);
     // your seat, your card, your hands
@@ -269,7 +268,6 @@ const section: CinemaSection = {
       stadium: { near: c.near },
       cards: cardFrame(ft, missing),
       field: () => {},
-      fieldKey: 'hidden',
       board: { level: 1 },
     });
 
