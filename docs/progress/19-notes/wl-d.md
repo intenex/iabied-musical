@@ -22,6 +22,8 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder and wl-d
 
 - director round 2 (9:16): one vignette per frame with its caption wrapped narrow or split in halves (speak, pub, finds), the speak vignette reordered to the caption's order; 9:16 labels printed narrower and read a block group at a time; the gold I whole on the hit (FRAME.ifSplit). Commit 7c4f7eea; qa-fit OK both aspects; frames `<scratch>/wl-d/n3p` (9:16) and `n3` (16:9).
 
+- label ink: wl-e found the labels' ink printing mid-grey; the cause was the stock's bloom (it sat at twice the lime-wash's brightness). Fixed in wl-label (stock matched to the wall; `labelGrade(cin)` after hallGrade in reading shots). hallWarm at the end of both setups; hall.lod after the shot; the sampler's work.autoDetail (40cfc1db).
+
 ## Next (if resumed)
 1. Act on the director's round-2 notes.
 2. (settled) the gold I at the hit: stitch.if → FRAME.ifSplit, shared with wl-e's final.

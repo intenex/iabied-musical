@@ -180,7 +180,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 ### wl-label (the museum labels; everyone uses it)
 - `await WlLabel.create(cin, { label, id, width?: 0.30, height?, body?: 0.0085, medium?, res? })` → `lab.set({ pos (wall point behind the card), yaw?, … })`; `lab.w/h`, `lab.face(u, v)`, `lab.normal()`, `lab.frameOn({ fov, aspect, fill?, offset?, box? })`, `lab.blockAt(k)` (0 heading, 1 object line, paragraphs, last = the AI line).
 - `await titleBoard(cin, { width?: 1.0, height?: 0.7 })`: SHARED.title plus `LABEL_KIT.titleFoot`.
-- `hall.hangLabel(lab, panelId, x)` hangs it at `LABEL.sill` (0.95 m to the top). Lit by the hall's analytic light (HALL_GLSL); meter label shots with `hallGrade(cin, t, { meter: { p: lab.face(), n: lab.normal() } })`.
+- `hall.hangLabel(lab, panelId, x)` hangs it at `LABEL.sill` (0.95 m to the top). Lit by the hall's analytic light (HALL_GLSL), the stock matched to the lime-wash's albedo; in a shot that READS a label, meter on it (`hallGrade(cin, t, { meter: { p: lab.face(), n: lab.normal(), k: 1, key: 0.5 } })`) and call `labelGrade(cin)` right after (no bloom or halation: their glow off the stock greys the ink).
 - One type size per card; every block laid out with kit/fit.ts (qa-fit reports `life/<sec>/label/<k>`).
 
 ### wl-border (the borders, data)
