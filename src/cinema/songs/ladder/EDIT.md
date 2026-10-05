@@ -96,7 +96,7 @@ Full API in the file header (stable; it only grows).
 | S1b step | → 2nd "Climb" (34.84) | close on the ladder and PAYOUT 2: $50,000,000,000 on "fifty" | `camera('step')`, `FIFTY_LEAD` |
 | S2 list | → 3rd "Climb" (37.95) | along the PAYOUT column from its outer end; $250,000,000,000 on "two-fifty" | `camera('list')` |
 | S3 trillion | → 4th "Climb" (41.07) | front-on PAYOUT 4, $1,250,000,000,000 on "trillion", held, then the pull back past the ladder on "and a quarter" | `camera('trillion')` (the hold ends 0.55 s after "trillion") |
-| S4 into | → "In" (44.66) | rung 5 strikes (its PAYOUT stays dark: the book stops at rung 4); crane up past dark glass into the cloud by "ends" | `camera('into')` |
+| S4 into | → "In" (44.66) | rung 5 strikes (its PAYOUT stays dark: the book stops at rung 4); crane up the dark rungs as a TOP RUNG? `??` sputters on at rungs 6, 7, 8 ("nobody", "knows", "where"), the last at the cloud's edge where the ladder vanishes | `camera('into')`, `INTO_TOPS`, `INTO_CLOUD`, `INTO_EXPOSURE` |
 | S5 dark | → "Every" (47.80) | THE "IN THE DARK" FRAME (`darkShot`, rung `DARK_RUNG` = 5); the cloud closes a notch on each "dark" (45.00, 46.56) | `DARK_RUNG`, ld-ladder `framings.dark`, `DARK_CLOUD` |
 | S6 x5 | → "And" (50.15) | the ×5 arrows light one per word up the PAYOUT column, the camera climbing with the chaser | `camera('x5')`; arrow times = b-hook `x5` (the six words) |
 | S7 top | → "(boom)" (51.24) | under the climber, tilting up into the black | `camera('top')` |
