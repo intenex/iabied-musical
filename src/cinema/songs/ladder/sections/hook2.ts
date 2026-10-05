@@ -32,8 +32,8 @@ import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
  *   R5 tunnel    → "In"                inside tower 3's cage above the climber, looking up the hoops into the cloud.
  *   R6 darkrow   → "Every"             the whole row front-on from far off: eight lit columns, the cloud a notch
  *                                      lower on each of the four "dark"s.
- *   R7 race      → "And"               tower 3's ×5 arrows chasing up its PAYOUT column a word at a time, tower 2's
- *                                      racing beyond it, the camera climbing with the chaser.
+ *   R7 race      → "And"               front-on at tower 3's ×5 arrows chasing up between its PAYOUT column and its
+ *                                      ladder a word at a time, the camera climbing with the chaser.
  *   R8 tops      → "(boom)"            low under the row, looking up its eight dark tops into the cloud.
  *   R9 redline   → "Nobody"            black on one frame; the eight top `??`s sputter one by one, a red line in the dark.
  *   R10 qrow     → 112.83              the lights come back; dolly along the row of TOP RUNG? signs, every one `??`.
@@ -170,13 +170,13 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       return { pos, tg, fov: portrait ? 60 : 46, ap: 0.02, focus: pos.distanceTo(tg) };
     }
     case 'race': {
-      // from tower 3's right front: its ×5 arrows chasing up its PAYOUT column (tower 2's racing beyond), climbing
+      // front-on at tower 3's ×5 arrows (its PAYOUT column at the left, the ladder at the right), climbing with the chaser
       let head = 0;
       for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
       const y = 1.6 + head * 0.85;
       return portrait
-        ? { pos: L(HERO, [1.6, y - 0.3, 6.4]), tg: L(HERO, [-2.4, y + 0.5, 0]), fov: 50, ap: AP.mid }
-        : { pos: L(HERO, [2.4, y - 0.3, 4.6]), tg: L(HERO, [-2.6, y + 0.4, 0]), fov: 44, ap: AP.mid };
+        ? { pos: L(HERO, [-1.6, y - 0.4, 7.4]), tg: L(HERO, [-1.9, y + 0.6, 0]), fov: 50, ap: AP.mid }
+        : { pos: L(HERO, [-0.4, y - 0.45, 6.2]), tg: L(HERO, [-1.5, y + 0.45, 0]), fov: 38, ap: AP.mid };
     }
     case 'tops': {
       // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
@@ -314,7 +314,7 @@ const section: CinemaSection = {
     void sputter;
   },
   // the rise up the cage moves fast: a short shutter keeps the hoops and dark glass from smearing
-  shutter: (_ctx, t) => (T && shotId(t) === 'tunnel' ? FAST_SHUTTER : 0.5),
+  shutter: (_ctx, t) => (T && (shotId(t) === 'tunnel' || shotId(t) === 'race') ? FAST_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'row';
     return { ...CLIMB, place: id === 'redline' ? 'mid' : 'high' };
