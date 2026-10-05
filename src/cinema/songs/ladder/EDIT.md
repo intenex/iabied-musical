@@ -92,25 +92,26 @@ Files: `sections/boss.ts`, `sections/v2.ts`, helpers `sections/c-time.ts` (word 
 ### Rules every C shot obeys
 - A rung strikes when a climber reaches it: rungs up to feet + 2 (the fists' rung) are lit; a rung's PAYOUT and TOP RUNG? strike when the feet land on it (`c-row.ts` › `rungTimes(hist, 14, 2)` and `rungTimes(hist)`). Ladders carry the book's four plates only (`plates: 4`).
 - The camera rule: every shot goes through `levelShot` (A's), targets level or up.
+- Contact: every climber on a ladder is checked each frame against its rungs and rails (`c-row.ts` › `checkClimber`; `npx tsx render/qa-contact.ts --video ladder-3d --from 68.7 --to 87.8`, and 112.9–124.7).
 
 ### BOSS · 68.66–87.89 (`boss.ts`)
 | time (on screen) | shot | what's on screen | copy | constants |
 |---|---|---|---|---|
-| start–"somebody" 70.18 | S1 (medium) | THE BOSS (tower 3, AI CORP.) climbs to rung 1 on "says", halts on "stop," (fists on the rails) | `BOSS.towers[3]` | `T_BOSS`, `BOSS_FIRST` |
+| start–"somebody" 70.18 | S1 (medium) | THE BOSS (tower 3, AI CORP.) climbs to rung 1 on "says", halts on "stop," (fists on the rails); 16:9 has him at the right third and his lit $10,000,000,000 whole at the left, 9:16 is tight on him | `BOSS.towers[3]` | `T_BOSS`, `BOSS_FIRST` |
 | "stop" 69.90–"Better" 71.90 | S1 (pull-back) | the camera eases back from "stop" to the three towers; the rivals (towers 2, 4) climb past him to rung 3 on "somebody"/"climbs" and "else"/"higher"; he looks left, then right. 9:16 swings round along the row instead | `BOSS.towers` | `RIVAL_FIRST`, `RIVAL_TOP`, `T_LEFT`, `T_RIGHT` |
-| "Better" 71.90–"I'm" 75.26 | S2 | along the row from his left: BETTER ME THAN HIM strikes over every boss at once; each bubble's arrow strikes on "worse", pointing at a neighbour | `BOSS.bubble` | `BUBBLE` (size, height over the head, z) |
+| "Better" 71.90–"I'm" 75.26 | S2 | THE BOSS and his bubble big at the left, the right rival on the next tower at the right: BETTER ME THAN HIM strikes over every boss at once (each bubble turned to the camera, `s2Cam`); on "worse" THE BOSS's arrow strikes across the gap toward the rival (who re-strikes) and the rival's points back; on "liar" a red LIAR? tag beside each: each is the other's "worse one" | `BOSS.bubble`, `BOSS.liar` | `BUBBLE`, `ARROW_LEN`, `ARROW_NEAR`, `LIAR`, `s2Cam()` |
 | "I'm" 75.26–"So" 77.92 | S3 (close) | the badge on his chest strikes gold on "eighty": 80% / SURE I CAN TAME IT | `BOSS.badgeFront` | `BADGE_R`, `BADGE_OUT`, `BADGE_DROP`, `GRADE.close*` |
 | "So"–"Flip" 81.96 | S4 | double time: a pose every half beat, a rung on "duty", "get", "first" (1 → 4), plates striking under him; the camera cranes with him | — | `HALF_BEAT` |
-| "Flip"–"And" 84.24 | S5 (close) | the badge spins half a turn on its mount on "Flip"; the red back sputters as it comes round, full on "five,": 1 IN 5 / IT KILLS EVERYONE | `BOSS.badgeBack` | `FLIP_DUR`, `BACK_SPUTTER` |
+| "Flip"–"And" 84.24 | S5 (close) | the badge spins half a turn on its mount on "Flip" (square-on by ≈82.5); the red back sputters, full on "five,": 1 IN 5 / IT KILLS EVERYONE | `BOSS.badgeBack` | `FLIP_DUR`, `BACK_SPUTTER` |
 | "And"–end 87.89 | S6 | along the row from the right rival's right (S2's mirror): red "1 IN 5" speech bubbles strike over three other bosses on "bosses"; the enamel caption under the near one, its lamp on at "bosses" | `BOSS.quote`, `BOSS.caption` | `SPEECH`, `CAPTION` |
 
 ### V2 · 112.83–124.80 (`v2.ts`)
 | time | shot | what's on screen | copy | constants |
 |---|---|---|---|---|
-| start–"national" 114.20 | W1 | low along the row at the towers' feet: on "World" each company sign turns on its mount (D's SignMount) and comes round as a fictional flag (D's NeonFlag), tower 3 first, then 4, 5; on "leaders" each climber sign goes out and a leader (sash, medal) strikes in its place; on "climbing," they step up | `BOSS.towers`, flags `FLAG_OF` | `TURN`, `SWAP_GAP`, `MOUNT_H`, `FLAG_W` |
+| start–"national" 114.20 | W1 | frontal on tower 3: on "World" AI CORP.'s foot sign turns on its mount (D's SignMount) and comes round as its fictional flag (D's NeonFlag; every tower's does, 3 then 4, 5); on "leaders" the climber sign above goes out and a leader (sash, medal, his flag as a pennant over his shoulder) strikes in its place; on "climbing," he steps up | `BOSS.towers`, flags `FLAG_OF` | `TURN`, `SWAP_GAP`, `MOUNT_H`, `FLAG_W`, `PENNANT` |
 | "national"–"No" 118.82 | W2 | frontal between the flag towers 3 and 4: NATIONAL SECURITY in stencilled neon strikes word by word; THEY WILL! arrows (mirror images) strike on "they" and "will,"; both leaders step up together on "get" and "me" | `V2.security`, `V2.theyWill` | `SECURITY`, `ARROW` |
-| "No"–"Is" 121.40 | W3 | the scientist beside the FATAL RUNG CALCULATOR (title strikes on "No"; the plates' lamps click on), Nixies dark; he shrugs on "fatal" | `V2.calcTitle`, `V2.plateBefore`, `V2.plateAfter` | `CALC`, `TITLE_UP`, `TITLE_LIGHT` |
-| "Is"–end 124.80 | W4 (close) | DANGER ABOVE [Nixies] AI CHIPS?: they roll and show 257,000 on "two-fifty-seven"; 100,000 on "Nobody", 99,999, 8 on "can", ? in every tube on "do"; the scientist points, then shrugs | `V2.tries` | `NIXIES`, `TRY_99999` |
+| "No"–"Is" 121.40 | W3 | the scientist beside the FATAL RUNG CALCULATOR (in the dark gap between the flag towers' plates; title strikes on "No"; the plates' lamps click on), Nixies dark; he shrugs on "fatal". 16:9 reads it left to right; 9:16 stacks it (title, DANGER ABOVE, Nixies, AI CHIPS?) | `V2.calcTitle`, `V2.plateBefore`, `V2.plateAfter` | `CALC`, `CALC_STACK`, `SCI`, `TITLE_UP`, `TITLE_LIGHT` |
+| "Is"–end 124.80 | W4 (close) | DANGER ABOVE [Nixies] AI CHIPS?: they roll and show 257,000 on "two-fifty-seven"; 100,000 on "Nobody", 99,999, 8 on "can", ? in every tube on "do"; the scientist (head and shoulders, 16:9) points, then shrugs on "Nobody"; 9:16 the stack large and central, the lyric under it | `V2.tries` | `NIXIES`, `TRY_99999` |
 
 ### Recipes
 - **Change a word:** `copy.ts` › `BOSS` / `V2` (the badge faces and the Nixie plates are split from `SHARED` there).
