@@ -17,6 +17,14 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-e. P
 - 3d09d654: EDIT.md › E written.
 - qa-fit passes in both aspects (71.7–86.9 and 240.1–291.5).
 
+- Round 2 (the director's notes), 89edf935 … 57bd831c:
+  - The climax is un-hazed: a disc-only bloom; the panel's private backlight; IF-metered; hall.air low.
+  - The whisper is close, craning up so the sun clears the top stretcher (e-sun.ts draws the hot disc).
+  - 9:16 IF shots use 'ifAlone'.
+  - The end card's last frame shows the card, the IF and the whole thesis (16:9) / the card and the IF (9:16).
+  - labelGrade is on the label and card shots.
+- The full review sets are in `<scratch>/wl-e/R1`, `R1p` (26 times each) and `R2`, `R2p` (the director's 6 times).
+
 ## Fast renders (the shared dev server reloads constantly, and the page sets up all 12 sections)
 A scratch dev tree runs on port 5255 where only ai, final and outro set up; the other sections load `e-stub.ts`:
 - `<scratch>/wl-e/dev` is a git worktree of HEAD with node_modules symlinked.
@@ -31,7 +39,7 @@ A scratch dev tree runs on port 5255 where only ai, final and outro set up; the 
 - wl-b: the racers are `rider()` / `figure({ role: 'racer', pose: 'ride', outlineOnly | ink })` (rider() isn't committed yet).
 
 ## Next
-1. Polish round 2, both aspects:
+1. Still open, if time allows (rounds 1 and 2 are done):
    - The final's hall wide is weak: the hanging is a thin strip in shade. Try a lower angle along the wall on the sun patches, which land around x 10 and x 17 at the final's sun.
    - The voices truck still blurs.
    - The oak of the frame (grain, chamfers, worn wax).
