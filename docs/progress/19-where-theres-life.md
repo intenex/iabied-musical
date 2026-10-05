@@ -54,7 +54,7 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
   - **Next, once C and E report:**
     - the full-film pass in both aspects, then the seams;
     - release r1 (291.6 s; adapt `out/render-shut-chunks.sh` → `render-life-chunks.sh`, id `life-3d`, slug `where-theres-life`, TOTAL = 8748);
-    - the phone highlight from ≈262 (the final into the IF).
+    - the phone highlight 247.0 for 44 s (the final chorus into the gold IF and the end card); scripts ready: out/render-life-chunks.sh (TOTAL 8747, port 5185, worktree out/wt19), out/pkg-life-{land,port}.sh.
 
 ## Next step
 
