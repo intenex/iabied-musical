@@ -1,5 +1,5 @@
 import { WL } from '../palette.ts';
-import { SHARED } from '../copy.ts';
+import { SHARED, BRIDGE_COPY } from '../copy.ts';
 import { figure, pose, place, merge, asInk, tree, longTable, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 
@@ -10,8 +10,8 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
  * Every caption is SHARED.panels.life's; every vignette has its own id prefix so the bridge stitches it in
  * time-lapse as it's sung, and the designer's ink drawing of each lies under it (ids 'ink.life.*', always there):
  *
- *   life.speak   0.00–0.86  HERE THEY SPEAK UP, WRITE AND VOTE: a letter posted in a pillar box, a ballot cast, two
- *                           talking (first, so the living well comes after the doing, never instead of it)
+ *   life.speak   0.00–0.86  HERE THEY SPEAK UP, WRITE AND VOTE: two talking, a letter posted in a pillar box, a ballot
+ *                           cast, in the caption's order (first, so the living well comes after the doing, never instead of it)
  *   life.well    0.86–1.44  AND THEN THEY LIVE WELL in couched gold: a couple walking out between two trees
  *   life.bathe   1.44–2.02  HERE THEY BATHE THE CHILDREN: a dad kneeling with a jug, two children in a tub
  *   life.read    2.02–2.42  HERE THEY READ: a grandfather on a bench, a child with a book
@@ -48,6 +48,29 @@ export const P7 = {
   board: [4.86, 0.255] as P2,
 };
 export type Vignette = keyof typeof P7.v;
+
+/**
+ * 9:16: each caption wrapped narrow over its own vignette (centre x, box width, m), so one vignette fills the tall
+ * frame's width with its caption whole above it and no neighbour's caption crossing the frame's edges. The pub's
+ * caption is stitched in two halves there (split after BRIDGE_COPY.pubSplitAfter): over the table, then over the
+ * darts ('life.pub.game.cap'); so are the first caption (the talkers, then the letter and the ballot:
+ * 'life.speak.vote.cap') and the last (the homework and the dance, then the old man and his cat: 'life.finds.human.cap').
+ */
+export const CAP9: Record<string, { x: number; w: number }> = {
+  'life.speak.cap': { x: 0.2, w: 0.36 },
+  'life.speak.vote.cap': { x: 0.6, w: 0.38 },
+  'life.well.cap': { x: 1.15, w: 0.44 },
+  'life.bathe.cap': { x: 1.69, w: 0.38 },
+  'life.read.cap': { x: 2.2, w: 0.32 },
+  'life.tennis.cap': { x: 2.74, w: 0.46 },
+  'life.teach.cap': { x: 3.29, w: 0.36 },
+  'life.sing.cap': { x: 3.71, w: 0.32 },
+  'life.pub.cap': { x: 4.15, w: 0.38 },
+  'life.pub.game.cap': { x: 4.71, w: 0.4 },
+  'life.finds.cap': { x: 5.2, w: 0.4 },
+  'life.finds.human.cap': { x: 5.71, w: 0.36 },
+};
+let PORTRAIT = false;
 
 const G = P7.ground;
 const LW = 0.0022;
@@ -137,17 +160,12 @@ function clipAbove(plan: StitchPlan, y: number): StitchPlan {
   }
   return { items };
 }
-const caption = (id: string, text: string, x0: number, x1: number, style: 'stem' | 'gilt' = 'stem', maxCap = P7.cap.max): Stitch => ({
-  kind: 'text',
-  text,
-  box: { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h },
-  style,
-  align: 'center',
-  valign: 'middle',
-  maxCap,
-  color: style === 'gilt' ? WL.gold : WL.walnut,
-  id,
-});
+function caption(id: string, text: string, x0: number, x1: number, style: 'stem' | 'gilt' = 'stem', maxCap = P7.cap.max): Stitch {
+  const c9 = PORTRAIT ? CAP9[id] : undefined;
+  // 9:16: a narrow box over the vignette, a little taller so the caption wraps to two lines
+  const box = c9 ? { x: c9.x - c9.w / 2, y: P7.cap.y - 0.012, w: c9.w, h: P7.cap.h + 0.012 } : { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h };
+  return { kind: 'text', text, box, style, align: 'center', valign: 'middle', maxCap: c9 ? P7.cap.max : maxCap, color: style === 'gilt' ? WL.gold : WL.walnut, id };
+}
 
 // ---------------------------------------------------------------- the props (stand-ins until wl-figures has them)
 function pillarBox(id: string, x: number): Stitch[] {
@@ -285,16 +303,28 @@ function notes(id: string, from: P2): Stitch[] {
 }
 
 // ---------------------------------------------------------------- the vignettes
+/** a caption split in two halves after the word `after` (no new words): [first, second] */
+function halves(text: string, after: string): [string, string] {
+  const words = text.split(' ');
+  const k = words.findIndex((w) => w.replace(/[^A-Z]/gi, '').toUpperCase() === after) + 1 || Math.ceil(words.length / 2);
+  return [words.slice(0, k).join(' '), words.slice(k).join(' ')];
+}
+
 function speak(): StitchPlan {
   const items: Stitch[] = [];
-  const mom = fig(0.1, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
-  const voter = fig(0.37, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: [0.34, -0.28], hand: 'grip' }, seed: 5 });
-  const a = fig(0.6, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
-  const b = fig(0.75, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
-  items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.205));
-  items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.445));
+  // in the caption's order: two talking (speak up), a letter posted (write), a ballot cast (vote)
+  const a = fig(0.12, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
+  const b = fig(0.27, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
+  const mom = fig(0.43, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
+  const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: [0.34, -0.28], hand: 'grip' }, seed: 5 });
   items.push(...a.plan.items, ...b.plan.items);
-  items.push(caption('life.speak.cap', SHARED.panels.life.first, P7.v.speak.x0, P7.v.speak.x1));
+  items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.535));
+  items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.725));
+  if (PORTRAIT) {
+    // 9:16: over the talkers, then over the letter and the ballot
+    const [h1, h2] = halves(SHARED.panels.life.first, BRIDGE_COPY.speakSplitAfter);
+    items.push(caption('life.speak.cap', h1, 0, 0), caption('life.speak.vote.cap', h2, 0, 0));
+  } else items.push(caption('life.speak.cap', SHARED.panels.life.first, P7.v.speak.x0, P7.v.speak.x1));
   return { items };
 }
 
@@ -385,7 +415,12 @@ function pub(): StitchPlan {
   const hand = thrower.anchors.hand;
   items.push(run('life.pub.flight', arcPts([hand[0] + 0.01, hand[1] + 0.006], [P7.board[0] - 0.04, P7.board[1] + 0.006], 0.03, 18), WL.ash, 0.0012));
   items.push(...dart('life.pub.dart', [P7.board[0] - 0.004, P7.board[1] + 0.003]));
-  items.push(caption('life.pub.cap', SHARED.panels.life.vignettes[5], P7.v.pub.x0, P7.v.pub.x1, 'stem', 0.023));
+  const pubCap = SHARED.panels.life.vignettes[5];
+  if (PORTRAIT) {
+    // 9:16: the caption in two halves, over the table and over the darts
+    const [h1, h2] = halves(pubCap, BRIDGE_COPY.pubSplitAfter);
+    items.push(caption('life.pub.cap', h1, 0, 0), caption('life.pub.game.cap', h2, 0, 0));
+  } else items.push(caption('life.pub.cap', pubCap, P7.v.pub.x0, P7.v.pub.x1, 'stem', 0.023));
   return { items };
 }
 
@@ -403,7 +438,11 @@ function finds(): StitchPlan {
   items.push(...chair('life.finds.chair', 5.64, 1));
   items.push(...fig(5.64, { role: 'elder', id: 'life.finds.old', pose: { ...pose('sit'), head: -0.1 }, seed: 94 }).plan.items);
   items.push(...cat('life.finds.cat', 5.8, -1));
-  items.push(caption('life.finds.cap', SHARED.panels.life.found, P7.v.finds.x0, P7.v.finds.x1));
+  if (PORTRAIT) {
+    // 9:16: over the homework and the dance, then over the old man and his cat
+    const [h1, h2] = halves(SHARED.panels.life.found, BRIDGE_COPY.findsSplitAfter);
+    items.push(caption('life.finds.cap', h1, 0, 0), caption('life.finds.human.cap', h2, 0, 0));
+  } else items.push(caption('life.finds.cap', SHARED.panels.life.found, P7.v.finds.x0, P7.v.finds.x1));
   return { items };
 }
 
@@ -434,10 +473,16 @@ function sanitize(plan: StitchPlan): StitchPlan {
 /** the designer's ink drawing under each vignette (see panel7) */
 export const INK_UNDER = true;
 
-let PLAN: StitchPlan | null = null;
-/** Panel 7's whole plan (panel-local): the ink underdrawing first, then the borders, then the vignettes */
-export function panel7(): StitchPlan {
-  if (PLAN) return PLAN;
+const PLANS: Record<'16' | '9', StitchPlan | null> = { '16': null, '9': null };
+/**
+ * Panel 7's whole plan (panel-local): the ink underdrawing first, then the borders, then the vignettes. `portrait`
+ * lays the captions out for 9:16 (CAP9): each render is one aspect, so the cloth may differ between them.
+ */
+export function panel7(portrait = false): StitchPlan {
+  const key = portrait ? '9' : '16';
+  const cached = PLANS[key];
+  if (cached) return cached;
+  PORTRAIT = portrait;
   const vign = [speak(), well(), bathe(), read(), tennis(), teach(), sing(), pub(), finds()];
   // the designer's ink under the figures and props (not under the captions: their letters are drawn as they're
   // stitched)
@@ -448,6 +493,8 @@ export function panel7(): StitchPlan {
     borderPlan({ band: 'upper', x0: 0, x1: P7.len, y0: 0.42, h: 0.08, specials: BORDER_PANEL.p7.upper }),
   );
   borders.items.forEach((it) => (it.id = `life.border.${it.id ?? ''}`));
-  PLAN = sanitize(merge(ink, borders as StitchPlan, ...vign));
-  return PLAN;
+  const plan = sanitize(merge(ink, borders as StitchPlan, ...vign));
+  PLANS[key] = plan;
+  PORTRAIT = false;
+  return plan;
 }

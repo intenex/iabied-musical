@@ -100,7 +100,7 @@ export interface DTimes {
   prayerOn: number;
   finalOn: number;
   // bridge
-  spoken: number; done: number; doEnd: number;
+  spoken: number; up: number; done: number; doEnd: number;
   live: number; well: number; wellEnd: number;
   bathe: number; read: number; play: number; tennis: number; teach: number; sing: number; singEnd: number;
   laugh: number; table: number; pint: number; game: number; darts: number; dartsEnd: number;
@@ -152,6 +152,7 @@ export function dTimes(ctx: SectionCtx): DTimes {
     prayerOn: b6 ? b6.t1 + 0.25 : FB.prayerOn,
     finalOn: FB.finalOn,
     spoken: wordT(b1, 'spoken', FB.spoken),
+    up: wordT(b1, 'up', FB.up),
     done: wordT(b1, 'done', FB.done),
     doEnd: wordEnd(b1, 'do', FB.doEnd),
     live: wordT(b2, 'Live', FB.live),

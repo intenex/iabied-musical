@@ -35,21 +35,29 @@ import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 const WHIP = 0.3;
 /** how long a vignette's caption takes to stitch from its word (s) */
 const CAP_DUR = 0.42;
-/** each vignette's view: panel-x centre and the frame's width in 16:9 / 9:16 (m) */
-const VIEW: Record<Vignette, { x: number; w16: number; w9: number }> = {
-  speak: { x: 0.43, w16: 1.3, w9: 0.74 },
-  well: { x: 1.15, w16: 1.22, w9: 0.64 },
-  bathe: { x: 1.73, w16: 1.22, w9: 0.64 },
-  read: { x: 2.22, w16: 1.22, w9: 0.58 },
-  tennis: { x: 2.74, w16: 1.22, w9: 0.7 },
-  teach: { x: 3.28, w16: 1.22, w9: 0.58 },
-  sing: { x: 3.72, w16: 1.22, w9: 0.58 },
-  pub: { x: 4.44, w16: 1.32, w9: 0.98 },
-  finds: { x: 5.46, w16: 1.32, w9: 1.04 },
+/**
+ * each vignette's view: panel-x centre and the frame's width in 16:9 (x, w16) and 9:16 (x9, w9), m. 9:16 frames ONE
+ * vignette at a time, filling the width (its caption is wrapped narrow to match: bridge-panel.ts › CAP9); the first
+ * vignette, the pub and the last are two 9:16 views each, each under its half of the caption
+ */
+const VIEW: Record<Vignette | 'speakB' | 'pubB' | 'findsB', { x: number; w16: number; x9: number; w9: number }> = {
+  speak: { x: 0.43, w16: 1.3, x9: 0.2, w9: 0.46 },
+  speakB: { x: 0.43, w16: 1.3, x9: 0.6, w9: 0.46 },
+  well: { x: 1.15, w16: 1.22, x9: 1.15, w9: 0.58 },
+  bathe: { x: 1.73, w16: 1.22, x9: 1.69, w9: 0.48 },
+  read: { x: 2.22, w16: 1.22, x9: 2.2, w9: 0.42 },
+  tennis: { x: 2.74, w16: 1.22, x9: 2.74, w9: 0.62 },
+  teach: { x: 3.28, w16: 1.22, x9: 3.29, w9: 0.46 },
+  sing: { x: 3.72, w16: 1.22, x9: 3.71, w9: 0.42 },
+  pub: { x: 4.44, w16: 1.32, x9: 4.15, w9: 0.48 },
+  pubB: { x: 4.6, w16: 1.08, x9: 4.71, w9: 0.5 },
+  finds: { x: 5.46, w16: 1.32, x9: 5.18, w9: 0.5 },
+  findsB: { x: 5.46, w16: 1.32, x9: 5.71, w9: 0.44 },
 };
-/** the frame's top sits this far above the cloth's top edge (m): 16:9 keeps the wall strip below for the lyric */
+/** the frame's top sits this far above the cloth's top edge (m) in 16:9 (negative: the upper border runs off the top) */
 const TOP16 = -0.035;
-const TOP9 = 0.28;
+/** 9:16: the cloth's bottom hem sits at this fraction of the frame's height from the top (the lyric tape just below) */
+const HEM9 = 0.66;
 /** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
 const KEY = 0.62;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
@@ -82,19 +90,23 @@ function shotAt(t: number): Shot {
   return 'B5';
 }
 
-/** a framing of the hanging at panel-x: the cloth in the upper part of the frame, the wall below for the lyric */
+/** a framing of the hanging at panel-x: 16:9 the cloth high with a wall strip under it for the lyric; 9:16 the cloth
+ * across the middle of the tall frame, its hem at HEM9, the lyric tape just under it */
 function viewAt(cin: SectionCtx['cin'], x: number, w16: number, w9: number, fov: number) {
   const P = cin.portrait;
   const th = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
   const hF = P ? w9 / cin.aspect : w16 / cin.aspect;
   const d = hF / 2 / th;
-  // the frame's centre: 16:9 puts the cloth's top just under the frame's top; 9:16 centres the cloth a little high
-  const yTop = 1.8 + (P ? TOP9 : TOP16);
-  const yc = yTop - hF / 2;
+  const yc = P ? 1.3 + (HEM9 - 0.5) * hF : 1.8 + TOP16 - hF / 2;
   const target = panelPoint('p7', x, yc - 1.3);
   target.z = 0.07;
   const pos = target.clone().addScaledVector(N, d).add(V.set(SIDE, 0.02, 0));
   return { pos, target, d };
+}
+/** a named view in the current aspect */
+function vw(cin: SectionCtx['cin'], name: keyof typeof VIEW, fov: number, k = 1) {
+  const v = VIEW[name];
+  return viewAt(cin, cin.portrait ? v.x9 : v.x, v.w16 * k, v.w9 * k, fov);
 }
 
 function mixView(a: ReturnType<typeof viewAt>, b: ReturnType<typeof viewAt>, k: number) {
@@ -122,11 +134,16 @@ const section: CinemaSection = {
     // debug aid: ?wlskip=<id prefixes> / ?wlonly=<id prefixes | kind:<kind>> filter Panel 7's plan (bisecting the kit)
     const skip = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('wlskip') ?? '').split(',').filter(Boolean) : [];
     const only = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('wlonly') ?? '').split(',').filter(Boolean) : [];
-    const plan = panel7();
+    const plan = panel7(cin.portrait);
     const items = plan.items.filter((it) => !skip.some((k) => (it.id ?? '').startsWith(k)) && (!only.length || only.some((k) => (it.id ?? '').startsWith(k)) || (only.includes('kind:' + it.kind))));
     work = hall.addWork({ items }, 'p7', { seed: 7 });
     // the time-lapse, keyed to the sung words (everything else on the panel stitched long ago: the borders, the ink)
+    // the talkers on "spoken up", then the letter and the ballot to "done" (the captions with them)
     work.schedule('life.speak', T.bridgeOn - 0.4, T.done);
+    work.schedule('life.speak.talk', T.bridgeOn - 0.4, T.up);
+    work.schedule('life.speak.cap', T.bridgeOn - 0.1, T.spoken + 0.35);
+    for (const id of ['life.speak.letter', 'life.speak.pillar', 'life.speak.voter', 'life.speak.ballot']) work.schedule(id, T.up, T.done);
+    work.schedule('life.speak.vote.cap', T.up + 0.05, T.done + 0.35);
     work.schedule('life.well', T.live - 0.35, T.live + 0.25);
     work.schedule('life.well.cap', T.live, T.well + 0.4);
     // each vignette: its figures stitched around the word, its caption with the word (so it reads while the shot holds)
@@ -142,10 +159,14 @@ const section: CinemaSection = {
     vig('sing', T.sing, 0.25, 0.5);
     work.schedule('life.pub', T.laugh - 0.35, T.pint + 0.2);
     work.schedule('life.pub.cap', T.laugh - 0.1, T.laugh + 0.6);
+    // 9:16 only: the caption's second half over the darts, stitched as the lens arrives on "game"
+    work.schedule('life.pub.game.cap', T.game - 0.1, T.game + CAP_DUR);
     work.schedule('life.pub.flight', T.game, T.darts - 0.03);
     work.schedule('life.pub.dart', T.darts - 0.03, T.darts + 0.02);
     work.schedule('life.finds', T.let - 0.35, T.find + 0.45);
     work.schedule('life.finds.cap', T.let, T.human + 0.2);
+    // 9:16 only: the caption's second half over the old man and his cat, as the lens arrives on "human"
+    work.schedule('life.finds.human.cap', T.human - 0.25, T.human + CAP_DUR);
     needle = new Needle({ thread: WL.walnut, len: 0.042 });
     group.add(needle.group);
     labelShot = await LabelShot.create(cin, group);
@@ -170,67 +191,66 @@ const section: CinemaSection = {
 
     // ---------------------------------------------------------------- camera
     const fov = P ? 40 : 30;
-    let f = viewAt(cin, VIEW.speak.x, VIEW.speak.w16, VIEW.speak.w9, fov);
+    let f = vw(cin, 'speak', fov);
     let ap = 0.003;
     let meterX = VIEW.speak.x;
     if (shot === 'B0') {
-      // the speak vignette, a slow push; in 9:16 a drift from the letter to the talkers
+      // the speak vignette, a slow push in; 9:16: the talkers ("spoken up"), then a whip to the letter and the
+      // ballot ("and done")
       const k = easeInOutCubic(clamp01((t - T.bridgeOn) / (T.live - T.bridgeOn)));
-      const x = P ? 0.22 + 0.42 * k : VIEW.speak.x;
-      f = viewAt(cin, x, VIEW.speak.w16 * (1 - 0.08 * k), VIEW.speak.w9, fov);
-      meterX = x;
+      f = vw(cin, 'speak', fov, 1 - 0.08 * k);
+      if (P) f = mixView(vw(cin, 'speak', fov), vw(cin, 'speakB', fov), easeInOutCubic(seg(t, T.up + 0.12, T.up + 0.12 + WHIP)));
     } else if (shot === 'B1') {
-      const a = viewAt(cin, P ? 0.64 : VIEW.speak.x, VIEW.speak.w16 * 0.92, VIEW.speak.w9, fov);
-      const b = viewAt(cin, VIEW.well.x, VIEW.well.w16, VIEW.well.w9, fov);
+      const a = vw(cin, P ? 'speakB' : 'speak', fov, P ? 1 : 0.92);
+      const b = vw(cin, 'well', fov);
       f = mixView(a, b, easeInOutCubic(seg(t, T.live - WHIP, T.live - 0.02)));
       meterX = VIEW.well.x;
     } else if (shot === 'B2') {
       // whip from vignette to vignette, arriving on each word
       const st = steps();
-      let prev: Vignette = 'well';
       let cur: Vignette = st[0].v;
       let tw = st[0].t;
       for (const s of st) {
         if (ft >= s.t - WHIP) {
-          prev = cur === s.v ? prev : cur;
           cur = s.v;
           tw = s.t;
         }
       }
-      // the previous vignette is the one before cur in the list
       const idx = st.findIndex((s) => s.v === cur);
-      prev = idx > 0 ? st[idx - 1].v : 'well';
-      const a = viewAt(cin, VIEW[prev].x, VIEW[prev].w16, VIEW[prev].w9, fov);
-      const b = viewAt(cin, VIEW[cur].x, VIEW[cur].w16, VIEW[cur].w9, fov);
+      const prev: Vignette = idx > 0 ? st[idx - 1].v : 'well';
+      const a = vw(cin, prev, fov);
+      const b = vw(cin, cur, fov);
       const k = easeInOutCubic(seg(t, tw - WHIP, tw - 0.02));
       f = mixView(a, b, k);
       // a slow drift in while it holds
-      f.pos.addScaledVector(N, -0.04 * seg(t, tw, tw + 1.6));
+      f.pos.addScaledVector(N, -0.04 * (P ? 0.5 : 1) * seg(t, tw, tw + 1.6));
       meterX = VIEW[cur].x;
     } else if (shot === 'B3') {
-      const a = viewAt(cin, VIEW.sing.x, VIEW.sing.w16, VIEW.sing.w9, fov);
-      const b = viewAt(cin, VIEW.pub.x, VIEW.pub.w16, VIEW.pub.w9, fov);
+      const a = vw(cin, 'sing', fov);
+      const b = vw(cin, 'pub', fov);
       f = mixView(a, b, easeInOutCubic(seg(t, T.laugh - WHIP, T.laugh - 0.02)));
-      // during "over a pint and a game of" the lens leans toward the dartboard; the dart thuds in on "darts"
-      const lean = smooth(seg(t, T.pint, T.darts));
-      const c = viewAt(cin, P ? 4.72 : 4.6, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
-      f = mixView(f, c, lean * 0.8);
+      // the lens moves to the darts: in 16:9 it leans over "pint … game of"; in 9:16 it whips to the thrower and the
+      // board on "game" (under the caption's second half); the dart thuds in on "darts"
+      const lean = P ? easeInOutCubic(seg(t, T.game - WHIP, T.game - 0.02)) : smooth(seg(t, T.pint, T.darts)) * 0.8;
+      f = mixView(f, vw(cin, 'pubB', fov), lean);
       const kick = t >= T.darts ? Math.exp(-(t - T.darts) * 10) * Math.sin((t - T.darts) * 60) : 0;
       f.pos.add(V.set(kick * DART_KICK * 0.5, kick * DART_KICK, 0));
       meterX = VIEW.pub.x;
     } else if (shot === 'B4') {
       // "Let what comes find us": the pull back along every vignette in the sun, then in to the No. 17 vignettes
       // as HERE IT FINDS THEM DOING HUMAN THINGS is stitched by "human", held to "Not"
-      const a = viewAt(cin, P ? 4.72 : 4.6, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
+      const a = vw(cin, 'pubB', fov);
       // the far view: along the wall from the east end, the vignettes receding in the raking sun
       const tgt = panelPoint('p7', PULL.x, 0.22);
       tgt.z = 0.07;
       const ox = panelFrame('p7').origin.x;
       const far = { pos: new THREE.Vector3(ox + PULL.x + (P ? 2.2 : 2.6), PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: 3 };
-      const b = viewAt(cin, VIEW.finds.x, VIEW.finds.w16, VIEW.finds.w9, fov);
+      const b = vw(cin, 'finds', fov);
       const out = easeInOutCubic(seg(t, T.let - WHIP, T.find + 0.1));
-      const back = easeInOutCubic(seg(t, T.find + 0.35, T.human - 0.05));
+      const back = easeInOutCubic(seg(t, T.find + 0.35, P ? T.find + 0.95 : T.human - 0.05));
       f = mixView(mixView(a, far, out), b, back);
+      // 9:16: then on to the old man and his cat under DOING HUMAN THINGS, arriving on "human"
+      if (P) f = mixView(f, vw(cin, 'findsB', fov), easeInOutCubic(seg(t, T.human - WHIP, T.human - 0.02)));
       ap = 0.003 + 0.004 * out * (1 - back);
       meterX = back > 0.5 ? VIEW.finds.x : PULL.x;
     } else {

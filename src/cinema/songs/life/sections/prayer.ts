@@ -6,14 +6,14 @@ import { SHARED, LABEL_KIT } from '../copy.ts';
 import { Hall, initDawn, hallGrade, hallPlace, HALL_U, wlLit, dawn } from '../../../heroes/wl-hall.ts';
 import { Needle } from '../../../heroes/wl-stitch.ts';
 import { WlLabel } from '../../../heroes/wl-label.ts';
-import { WlFrame } from '../../../heroes/wl-frame.ts';
+import { WlFrame, FRAME } from '../../../heroes/wl-frame.ts';
 import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 /** smoothstep of x across [a, b] */
 const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { LabelShot } from './d-label-shot.ts';
+import { LabelShot, LABEL_W, readBlocks } from './d-label-shot.ts';
 
 /**
  * PRAYER (builder D) · 216.72–240.10 · the choir a cappella, then the narrator spoken over a held chord; the key
@@ -67,6 +67,8 @@ const LAPSE_SUN: [number, number, number] = [1.15, 0.92, 0.66];
 const LAPSE_EXPOSURE = 0.85;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
 const LABEL_LEAD = 2.75;
+/** 9:16: the lens moves on to the label's last two blocks this long before "But" (s) */
+const READ9_SECOND = 1.6;
 /** P5: the needle's pierce takes this long from "not"; the pull runs from "nothing." to the hit */
 const PIERCE_DUR = 0.42;
 /** the camera kick on the hit (m) */
@@ -77,8 +79,9 @@ const MACRO_AP = 0.0014;
 const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8 };
 /** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
 const PIERCE_MAX = 0.62;
-/** the gold IF's first couched stitch as the thread snaps taut (wl-e's final.ts › IF_COUCH.first starts from it) */
-const IF_FIRST = 0.03;
+/** the gold I is couched as the thread is drawn through, from this point of the pull, and complete on the hit
+ * (stitch.if = FRAME.ifSplit: the whole I; wl-e's final starts from the same constant) */
+const I_FROM_PULL = 0.5;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -141,7 +144,7 @@ const section: CinemaSection = {
     needle = new Needle({ thread: SC.blue, len: 0.04 });
     group.add(needle.group);
     // the sampler's museum label, beside the frame on the visitor's right
-    lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium, width: 0.32, body: 0.0098 });
+    lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium, width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
     const lp = sp.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
     lp.y = sp.pos.y - 0.12;
     lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });
@@ -162,8 +165,8 @@ const section: CinemaSection = {
     const d = hall.update(t, cin);
     sampler.work.update(ft);
     frame.update(t, {
-      // the gold IF's first couched stitch lands with the drawn-taut thread (E's final starts from IF_FIRST)
-      stitch: { if: shot === 'P5' ? IF_FIRST * ss(T.hit - 0.12, T.hit + 0.02, t) : 0 },
+      // the gold I couched in time-lapse as the thread is drawn taut, whole on the hit (E's final starts from FRAME.ifSplit)
+      stitch: { if: shot === 'P5' ? FRAME.ifSplit * seg(ft, T.nothing + I_FROM_PULL * (T.hit - T.nothing), T.hit) : 0 },
       needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
     // the time-lapse: years of sun and dust (pure functions of the frame time, so the stepped look of a real lapse)
@@ -229,10 +232,17 @@ const section: CinemaSection = {
       const tgt = a.target.clone().lerp(b.target, k);
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.003 });
     } else if (shot === 'P4') {
-      const f = lab.frameOn({ fov, aspect: cin.aspect, fill: P ? 0.9 : 0.74, offset: [0.03, 0.01] });
-      const k = ss(T.but - LABEL_LEAD, T.but, t);
-      const pos = f.pos.clone().addScaledVector(sampler.normal, -0.025 * k);
-      cin.shot(pos, f.target, { fov, focus: pos.distanceTo(f.target), aperture: 0.003 });
+      if (P) {
+        // 9:16: the heading and the prayer, then "Its colours have faded…" and the AI line, each filling the width
+        const n = lab.blockCount;
+        const r = readBlocks(lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]], t);
+        cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
+      } else {
+        const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.74, offset: [0.03, 0.01] });
+        const k = ss(T.but - LABEL_LEAD, T.but, t);
+        const pos = f.pos.clone().addScaledVector(sampler.normal, -0.025 * k);
+        cin.shot(pos, f.target, { fov, focus: pos.distanceTo(f.target), aperture: 0.003 });
+      }
     } else {
       // macro on the last panel: the needle at the IF's first stitch (the foot of the gold I), held high in the frame so
       // the spoken line sits under it; a slow push as it pierces, the thread drawn taut, a kick on the hit, the light floods

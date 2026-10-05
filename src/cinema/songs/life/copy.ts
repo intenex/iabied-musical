@@ -405,6 +405,18 @@ export const LABEL_KIT = {
   titleFoot: 'Gallery 19 · Please do not touch the embroidery',
 };
 
+/**
+ * BRIDGE (Panel 7): the panel's captions are SHARED.panels.life's. In 9:16 three of them are stitched in two halves,
+ * each half over its own group, split after these words (no new words).
+ */
+export const BRIDGE_COPY = {
+  pubSplitAfter: 'PINT',
+  /** 9:16: HERE THEY SPEAK UP, / WRITE AND VOTE (over the talkers, then the letter and the ballot) */
+  speakSplitAfter: 'UP',
+  /** 9:16: HERE IT FINDS THEM / DOING HUMAN THINGS (over the homework and the dance, then the old man and his cat) */
+  findsSplitAfter: 'THEM',
+};
+
 // ============================================================== E · AI + FINAL + OUTRO (builder E)
 
 /**

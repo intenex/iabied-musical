@@ -7,6 +7,36 @@ import { smooth, seg } from '../../../kit/anim.ts';
 
 const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 
+/** a label's card width per aspect (m): 9:16 prints it narrower (more lines, bigger type in the tall frame) */
+export const LABEL_W = { w16: 0.32, w9: 0.2, body: 0.0098 };
+/** 9:16: the read group's top sits at this fraction of the frame's height */
+const TOP_FRAC = 0.06;
+
+/**
+ * 9:16 reading: step the lens through a label's blocks, one group at a time, each filling the width.
+ * steps = [[k0, k1, tStart], …] (blocks k0..k1 from tStart); the move between groups takes `ease` s.
+ * Returns a { pos, target } pose, the group raised in the frame so the lyric has the bottom.
+ */
+export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [number, number, number][], t: number, ease = 0.35) {
+  const pose = (k0: number, k1: number) => {
+    const bs = Array.from({ length: k1 - k0 + 1 }, (_, i) => lab.blockAt(k0 + i));
+    const box = { u0: Math.min(...bs.map((b) => b.u0)) - 0.03, u1: Math.max(...bs.map((b) => b.u1)) + 0.03, v0: Math.min(...bs.map((b) => b.v0)), v1: Math.max(...bs.map((b) => b.v1)) };
+    const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.94, box });
+    // set the group's top at TOP_FRAC of the frame (move the eye down): the read-along keeps the bottom, clear of the card
+    const H = 2 * f.pos.distanceTo(f.target) * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const groupTop = lab.face(0.5, box.v1);
+    const lift = new THREE.Vector3(0, groupTop.y - f.target.y - (0.5 - TOP_FRAC) * H, 0);
+    return { pos: f.pos.clone().add(lift), target: f.target.clone().add(lift) };
+  };
+  let i = 0;
+  while (i + 1 < steps.length && t >= steps[i + 1][2]) i++;
+  const cur = pose(steps[i][0], steps[i][1]);
+  if (i === 0) return cur;
+  const prev = pose(steps[i - 1][0], steps[i - 1][1]);
+  const k = smooth(seg(t, steps[i][2], steps[i][2] + ease));
+  return { pos: prev.pos.lerp(cur.pos, k), target: prev.target.lerp(cur.target, k) };
+}
+
 /**
  * PANEL 7's MUSEUM LABEL and the shot that reads it (builder D): the bridge ends on it ("Not huddled, frightened,
  * in the dark": down from the huddled sheep in the lower border to the label under them) and the prayer opens
@@ -21,12 +51,14 @@ export const P7_LABEL_X = 5.0;
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */
 export const HOLD0 = 214.8;
+/** 9:16: when the lens moves on from Lewis's paragraph to the gloss and the AI line (s; the label holds to ≈218.0) */
+const READ9_SECOND = 216.75;
 
 export class LabelShot {
   private constructor(readonly lab: WlLabel) {}
 
   static async create(cin: Cinema, group: THREE.Object3D) {
-    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', width: 0.32, body: 0.0098 });
+    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
     const f = panelFrame('p7');
     const p = f.origin.clone().addScaledVector(f.right, P7_LABEL_X);
     p.z = 0;
@@ -40,12 +72,18 @@ export class LabelShot {
   pose(cin: Cinema, t: number) {
     const P = cin.portrait;
     const fov = P ? 40 : 30;
-    const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: P ? 0.9 : 0.62, offset: [0.02, P ? -0.06 : -0.035] });
+    if (P) {
+      // 9:16: the heading and Lewis's paragraph, then the gloss and the AI line, each filling the width
+      const n = this.lab.blockCount;
+      const r = readBlocks(this.lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, READ9_SECOND]], t);
+      return { pos: r.pos, target: r.target, fov, focus: r.pos.distanceTo(r.target) };
+    }
+    const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: 0.62, offset: [0.02, -0.035] });
     const k = ss(HOLD0, HOLD0 + 4.5, t);
     const n = this.lab.normal();
     const pos = f.pos.clone().addScaledVector(n, -DRIFT * k);
-    // aim a little below the card's centre in 16:9 so the read-along has the wall under it
-    const target = f.target.clone().add(new THREE.Vector3(0, P ? -0.05 : -0.03, 0));
+    // aim a little below the card's centre so the read-along has the wall under it
+    const target = f.target.clone().add(new THREE.Vector3(0, -0.03, 0));
     return { pos, target, fov, focus: pos.distanceTo(f.target) };
   }
 
