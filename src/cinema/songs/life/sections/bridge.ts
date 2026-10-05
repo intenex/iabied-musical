@@ -53,7 +53,7 @@ const TOP9 = 0.28;
 /** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
 const KEY = 0.62;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
-const SIDE = 0.06;
+const SIDE = 0.2;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
 const PULL = { x: 2.6, d: 1.15, y: 1.5, d9: 1.7 };
 /** the sheep shot: the lower border's huddle, frame width (m) */
