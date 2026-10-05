@@ -81,6 +81,12 @@ const RELEASE = 0.12;
 const RELEASE_BACK = 0.45;
 const W_TETHER = 2.0;
 const W_MARK = 1.8;
+/** S1: the printing camera, low beside NOW (metres from the piece: back = away from the player, side = to its left,
+ * y = height; aim = how far past the piece toward the player it looks, aimSide = sideways shift of the aim). Portrait
+ * stands further back so the whole piece and the player's brain share the narrow frame. focus racks [from, to]
+ * (metres) from the tethers to the piece's near face as it prints. */
+const PRINT_CAM = { back: 0.95, side: 0.42, y: 0.26, aim: 0.5, aimY: 0.3, aimSide: 0, fov: 38, focus: [1.6, 0.98] };
+const PRINT_CAM_P = { back: 1.25, side: 0.36, y: 0.3, aim: 0.5, aimY: 0.32, aimSide: -0.05, fov: 56, focus: [1.85, 1.24] };
 /** S2: the inventory card's size (card units -> metres) and where it stands */
 const CARD_SCALE = 0.4;
 /** S2: the ape-god's hand size, and how long before "Sound" it wags before it freezes */
@@ -385,8 +391,9 @@ class Bridge {
     let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
     if (this.ft >= T.andPiece - CUT_LEAD) {
       // the printing: low beside NOW, the ruled light comes at us down the board from the player's brain
-      const c: Cam = { pos: land.clone().addScaledVector(toSeat, -0.95).addScaledVector(side, -0.42).add(V(0, 0.26, 0)), tgt: land.clone().addScaledVector(toSeat, 0.5).add(V(0, 0.3, 0)), fov: P ? 54 : 38, ap: 0.012 };
-      const focusOn = lerp(1.6, 0.98, smooth(seg(t, T.piece, T.ai)));
+      const C = P ? PRINT_CAM_P : PRINT_CAM;
+      const c: Cam = { pos: land.clone().addScaledVector(toSeat, -C.back).addScaledVector(side, -C.side).add(V(0, C.y, 0)), tgt: land.clone().addScaledVector(toSeat, C.aim).addScaledVector(side, C.aimSide).add(V(0, C.aimY, 0)), fov: C.fov, ap: 0.012 };
+      const focusOn = lerp(C.focus[0], C.focus[1], smooth(seg(t, T.piece, T.ai)));
       cam = mixCam({ ...c, focus: focusOn }, { ...c, pos: c.pos.clone().addScaledVector(toSeat, 0.12), focus: focusOn }, easeInOutCubic(seg(t, T.andPiece, T.ai + 0.8)));
     }
     return cam;
