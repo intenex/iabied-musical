@@ -49,8 +49,8 @@ export { POSES, type PoseName, type Role };
  *                 at?: { pos, quat },                                    // …or anywhere (a roof): the soles' centre
  *                 level?: 1, strikeAt?: tOn, master?: boomEnvelope (1 lit .. 0 black), flicker?: 0 (badness),
  *                 glass?: 0 (0..1: the other poses' tubes as unlit glass, like a real animated sign's other frames) });
- *   POSES (L/R = the VIEWER's left/right): 'stand' (on a roof), 'stop' (halted on a rung, both hands on the rung
- *     above), 'climbL'/'climbR' (the L/R hand up on the rung above, the other on its rail, the other knee up),
+ *   POSES (L/R = the VIEWER's left/right): 'stand' (on a roof), 'stop' (halted on a rung, both fists on the rails at
+ *     chest height), 'climbL'/'climbR' (the L/R hand up on the rung above, the other on its rail, the other knee up),
  *     'lookL'/'lookR' (halted, head turned: a profile), 'pointL'/'pointR' (one arm out pointing, head turned),
  *     'shrug' (palms up), 'downL'/'downR' (stepping down: crouched on the rails, one foot reaching below).
  *   f.slot(name, pose?) → THREE.Vector3 (world, after update): 'headTop' (bubble anchor), 'head', 'chest'
@@ -70,7 +70,8 @@ export { POSES, type PoseName, type Role };
  *   const b = new Bubble({ kind: 'thought' | 'speech', text: SHARED.boss.bubble, id: 'ladder/boss/bubble',
  *       w?: 2.2, h?: 1.1, gas?: 'climber', textGas?: gas, tail?: [x, y] (the tip, bubble-local m: toward the
  *       speaker's head), arrow?: [x, y] (an arrow from the bubble's edge, this long and this way), seed? });
- *   b.update(cin, sub.frameT, { pos?, quat?, level?, textLevel?, strikeAt?, master? });   b.group, b.w, b.h, b.overflow
+ *   b.update(cin, sub.frameT, { pos?, quat?, level?, textLevel?, strikeAt?, arrowLevel?, arrowStrike?, master?,
+ *                 glass? (show the unlit sign as glass; default: hidden while its level is 0) });   b.group, b.w, b.h, b.overflow
  *
  *   // 4. THE BADGE (a round sign on a rotating double-sided mount; origin at the disc's centre, spins about y)
  *   const g = new Badge({ front: { big: '80%', small: 'SURE I CAN TAME IT' }, back: { big: '1 IN 5', small: '…' },
@@ -303,6 +304,7 @@ export class Bubble {
   readonly overflow: boolean;
   private ids: number[] = [];
   private textIds: number[] = [];
+  private arrowIds: number[] = [];
   constructor(readonly o: BubbleOpts) {
     const w = (this.w = o.w ?? 2.2);
     const h = (this.h = o.h ?? 1.1);
@@ -408,8 +410,8 @@ export class Bubble {
       const h1 = back.clone().rotateAround(new THREE.Vector2(), 0.55).multiplyScalar(hl);
       const h2 = back.clone().rotateAround(new THREE.Vector2(), -0.55).multiplyScalar(hl);
       // one bent tube: up one barb, along the shaft, down the other (the bender's way)
-      this.ids.push(this.sign.tube2(frame, [start, end], { gas, radius: tube, mount, seed: seed + 91 }));
-      this.ids.push(this.sign.tube2(frame, [[end[0] + h1.x, end[1] + h1.y], end, [end[0] + h2.x, end[1] + h2.y]], { gas, radius: tube, mount, seed: seed + 92 }));
+      this.arrowIds.push(this.sign.tube2(frame, [start, end], { gas, radius: tube, mount, seed: seed + 91 }));
+      this.arrowIds.push(this.sign.tube2(frame, [[end[0] + h1.x, end[1] + h1.y], end, [end[0] + h2.x, end[1] + h2.y]], { gas, radius: tube, mount, seed: seed + 92 }));
     }
     if (o.backer) this.sign.backer({ frame, w: w * 0.98, h: h * 0.98, depth: o.backer });
     const T = this.sign.text(o.text, { id: o.id, frame, box, gas: o.textGas ?? gas, mount, maxCap: box.h * 0.4, padding: box.h * 0.04 });
@@ -419,13 +421,17 @@ export class Bubble {
     this.sign.build();
     this.group.add(this.sign.group);
   }
-  update(cin: CinLike, ft: number, u: { pos?: THREE.Vector3Like; quat?: THREE.Quaternion; level?: number; strikeAt?: number; master?: number; textLevel?: number } = {}) {
+  update(cin: CinLike, ft: number, u: { pos?: THREE.Vector3Like; quat?: THREE.Quaternion; level?: number; strikeAt?: number; master?: number; textLevel?: number; arrowLevel?: number; arrowStrike?: number; glass?: boolean } = {}) {
     if (u.pos) this.group.position.set(u.pos.x, u.pos.y, u.pos.z);
     if (u.quat) this.group.quaternion.copy(u.quat);
     let lv = u.level ?? 1;
     if (u.strikeAt !== undefined) lv *= strike(ft, u.strikeAt, (this.o.seed ?? 0) + 3);
+    let av = lv * (u.arrowLevel ?? 1);
+    if (u.arrowStrike !== undefined) av *= strike(ft, u.arrowStrike, (this.o.seed ?? 0) + 5);
+    this.group.visible = lv > 0 || !!u.glass;
     this.sign.set(this.ids, lv);
     this.sign.set(this.textIds, lv * (u.textLevel ?? 1));
+    this.sign.set(this.arrowIds, av);
     this.sign.update(cin, { master: u.master ?? 1 });
   }
 }
@@ -461,7 +467,7 @@ export class Badge {
     this.mount.group.position.y = -h / 2;
     this.group.add(this.mount.group);
     // the disc: painted steel, black, a little gloss, a rolled rim
-    const steel = ldSurface({ color: LD.steel, rough: 0.38, metal: 0.5, wet: 0.4 });
+    const steel = ldSurface({ color: '#0b0c0f', rough: 0.42, metal: 0.4, wet: 0.35 });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.03, 72).rotateX(Math.PI / 2), steel);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.012, 8, 96), steel);
     const front = new THREE.Group();
@@ -491,23 +497,28 @@ export class Badge {
       const inner = R * 0.74;
       const big = sign.text(face.big, {
         id: `${o.id}/${si ? 'back' : 'front'}/big`,
-        frame: neonFrame({ x: 0, y: face.small ? inner * 0.34 : 0, z: 0.015 }),
-        box: { w: inner * 1.55, h: inner * (face.small ? 0.6 : 0.9) },
+        frame: neonFrame({ x: 0, y: face.small ? inner * 0.36 : 0, z: 0.015 }),
+        box: { w: inner * 1.6, h: inner * (face.small ? 0.66 : 0.9) },
         maxLines: 1,
         gas,
         mount,
         padding: 0.01,
+        radius: Math.max(0.004, inner * 0.022),
+        haloW: 0.7,
       });
       text.push(...big.tubes);
       if (face.small) {
         const sm = sign.text(face.small, {
           id: `${o.id}/${si ? 'back' : 'front'}/small`,
-          frame: neonFrame({ x: 0, y: -inner * 0.36, z: 0.015 }),
-          box: { w: inner * 1.42, h: inner * 0.66 },
-          maxLines: 3,
+          frame: neonFrame({ x: 0, y: -inner * 0.38, z: 0.015 }),
+          box: { w: inner * 1.5, h: inner * 0.7 },
+          maxLines: 2,
           gas,
           mount,
-          padding: 0.01,
+          padding: 0.008,
+          radius: 0.004,
+          haloW: 0.55,
+          gain: 0.85,
         });
         text.push(...sm.tubes);
       }

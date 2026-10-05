@@ -25,7 +25,7 @@ export type Role = 'climber' | 'boss' | 'leader' | 'scientist';
 /**
  * Poses (L and R are the VIEWER's left and right):
  *  stand       on a roof, arms at the sides
- *  stop        on a rung, both hands on the rung above: halted
+ *  stop        on a rung, both fists on the rails at chest height: halted
  *  climbL/R    on a rung, the L (R) hand up on the rung above, the other on its rail, the other knee raised
  *  lookL/R     halted, the head turned to the viewer's left (right): a profile with a nose
  *  pointL/R    halted, the L (R) arm out pointing (pointAngle), the head turned with it
@@ -348,7 +348,7 @@ const isClosed = (p: V2[]) => p.length > 3 && dist(p[0], p[p.length - 1]) < 1e-6
  */
 export function tidy(paths: V2[][], hidden: (p: V2) => boolean, o: { openAt?: V2; minLen?: number; step?: number; openGap?: number } = {}): V2[][] {
   const minLen = o.minLen ?? 0.025;
-  const step = o.step ?? 0.008;
+  const step = o.step ?? 0.014;
   const res: V2[][] = [];
   for (let path of paths) {
     let closed = isClosed(path);
@@ -393,7 +393,7 @@ export function tidy(paths: V2[][], hidden: (p: V2) => boolean, o: { openAt?: V2
     }
     for (const piece of pieces) {
       if (polyLen(piece) < minLen) continue;
-      const s = chaikin(dp(piece, 0.0012), 2, false);
+      const s = chaikin(dp(piece, 0.0016), 2, false);
       res.push(resample(s, step));
     }
   }
@@ -479,12 +479,13 @@ function spec(name: PoseName, L: LadderUnits, pointAngle: number): PoseSpec {
   const pelvisY = 0.515;
   const hy = rungHandY(L, pelvisY);
   const onRung = hy > 0;
+  // halted: both fists on the rails at chest height, elbows down (a person standing still on a ladder)
   const halted = (): PoseSpec => ({
     pelvis: [0, pelvisY],
-    hands: onRung ? [[-0.15, hy], [0.15, hy]] : [[-railX, 0.72], [railX, 0.72]],
-    kinds: onRung ? ['grip', 'grip'] : ['rail', 'rail'],
+    hands: [[-railX, 0.73], [railX, 0.73]],
+    kinds: ['rail', 'rail'],
     ankles: [[-0.062, A], [0.062, A]],
-    elbowPole: [[-0.35, 0.95], [0.35, 0.95]],
+    elbowPole: [[-0.3, 0.45], [0.3, 0.45]],
   });
   switch (name) {
     case 'stand':
