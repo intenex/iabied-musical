@@ -77,6 +77,9 @@ export const ANATOMY = {
   thumbUp: [0.12, 0.62, -0.78] as V3,
 };
 
+/** shape.thumb: the thumb's radii shrink by this share and its width grows by this share (a real thumb is wider than deep) */
+const THUMB_SLIM = 0.15, THUMB_WIDE = 0.1;
+
 export interface FingerPose {
   /** rad at the knuckle, + toward the thumb side */
   yaw: number;
@@ -225,6 +228,13 @@ export interface HandSDFOpts {
   obstacle?: SDF;
   /** blend of the carve (m) */
   carveK?: number;
+  /**
+   * opt-in shape refinements (default 0 = the original hand, which other films use):
+   *   knuckles  0..1: the metacarpal heads stand out as separate domes, more as each finger flexes (a gripping fist)
+   *   thumb     0..1: a slimmer, flatter thumb (wider than deep, as a real thumb is)
+   *   wrist     0..1: the carpus fills the back of the wrist, so the hand meets the forearm with no step
+   */
+  shape?: { knuckles?: number; thumb?: number; wrist?: number };
 }
 
 export interface HandField {
@@ -254,6 +264,9 @@ export function handField(P: HandPose, opts: HandSDFOpts = {}): HandField {
   });
   const tFr = F[boneOf(4, 0)];
   const fore = F[FORE];
+  const KN = opts.shape?.knuckles ?? 0;
+  const TH = opts.shape?.thumb ?? 0;
+  const WR = opts.shape?.wrist ?? 0;
   // palm: knuckle heads, metacarpals, the body, pads, wrist
   const palm = (x: number, y: number, z: number) => {
     let d = 1e9;
@@ -286,7 +299,7 @@ export function handField(P: HandPose, opts: HandSDFOpts = {}): HandField {
       if (x > 0.065)
         for (let f = 0; f < 4; f++) {
           const h = A.digits[f].base;
-          d = smin(d, sph(x, y, z, h[0] - 0.0005, h[1] + 0.0016, h[2], A.digits[f].r[0] * 1.06), 0.0055);
+          d = smin(d, sph(x, y, z, h[0] - 0.0005, h[1] + 0.0016, h[2], A.digits[f].r[0] * (1.06 - 0.16 * KN)), 0.0055);
         }
       if (y > 0.0)
         for (let f = 0; f < 4; f++) {
@@ -296,6 +309,16 @@ export function handField(P: HandPose, opts: HandSDFOpts = {}): HandField {
     }
     // the ulnar bump on the wrist's pinky side
     d = smin(d, sph(x, y, z, -0.006, 0.0055, 0.0255, 0.0058), 0.006);
+    // opt-in: the carpal bones under the back of the wrist (the forearm is deeper than the old palm's base)
+    if (WR > 0 && x < 0.04) d = smin(d, ellipsoid0(x - 0.006, y - 0.0025 * WR, z - 0.002, 0.024, 0.0105 + 0.004 * WR, 0.0265), 0.012);
+    // opt-in: the metacarpal heads as separate domes (narrower than the old spheres, so valleys open between them)
+    if (KN > 0 && x > 0.068 && y > -0.004)
+      for (let f = 0; f < 4; f++) {
+        const h = A.digits[f].base, r = A.digits[f].r[0];
+        const fl = Math.sin(Math.max(0, Math.min(1.5, P.fingers[f].flex[0])));
+        const cx = h[0] + 0.0012 + 0.0022 * fl, cy = h[1] + 0.0022 + 0.0016 * fl;
+        d = smin(d, ellipsoid0(x - cx, y - cy, z - h[2], r * 0.98, r * 0.98, r * 0.74), 0.0028 + 0.002 * (1 - KN));
+      }
     return d;
   };
   const foreArm = (x: number, y: number, z: number) => {
@@ -303,10 +326,16 @@ export function handField(P: HandPose, opts: HandSDFOpts = {}): HandField {
     const lx = L3[0], ly = L3[1], lz = L3[2];
     const t = clamp(lx / 0.1, 0, 1);
     // an elliptical forearm, flatter than wide, growing toward the elbow (it ends under the cuff)
-    const rz = 0.0279 + 0.0052 * t, ry = 0.0178 + 0.0034 * t;
+    let rz = 0.0279 + 0.0052 * t, ry = 0.0178 + 0.0034 * t;
+    // opt-in: inside the hand it tapers away instead of ending in a flat cap (whose rim showed as a ring)
+    if (WR > 0 && lx < 0.004) {
+      const k = 1 - 0.32 * WR * smoothstep(0.004, -0.024, lx);
+      rz *= k;
+      ry *= k;
+    }
     const e = Math.sqrt((ly / ry) ** 2 + (lz / rz) ** 2);
     const radial = (e - 1) * Math.min(ry, rz);
-    return Math.max(radial, -lx - 0.012, lx - 0.11);
+    return Math.max(radial, -lx - (WR > 0 ? 0.024 : 0.012), lx - 0.11);
   };
   const thenar = (x: number, y: number, z: number) => {
     local(tFr, x, y, z);
@@ -316,6 +345,10 @@ export function handField(P: HandPose, opts: HandSDFOpts = {}): HandField {
   const seg = (d: number, k: number, x: number, y: number, z: number) => {
     const D = A.digits[d];
     local(F[boneOf(d, k)], x, y, z);
+    if (d === 4 && TH > 0) {
+      const s = 1 - THUMB_SLIM * TH;
+      return phalanx(L3[0], L3[1], L3[2], D.len[k], D.r[k] * s, D.r[k + 1] * s, D.width * (1 + THUMB_WIDE * TH), k === 2, k > 0);
+    }
     return phalanx(L3[0], L3[1], L3[2], D.len[k], D.r[k], D.r[k + 1], D.width, k === 2, k > 0);
   };
   // per-phalanx bounding spheres
@@ -398,22 +431,25 @@ export interface GripOpts {
   step?: number;
   /** stop curling at this many steps */
   maxSteps?: number;
+  /** the same opt-in shape as handField (the slimmer thumb closes further) */
+  shape?: { thumb?: number };
 }
 
 /** the deepest a phalanx's palm-side surface reaches into the obstacle (negative = inside) */
-function phalanxContact(frames: THREE.Matrix4[], d: number, k: number, obstacle: SDF) {
+function phalanxContact(frames: THREE.Matrix4[], d: number, k: number, obstacle: SDF, thumb = 0) {
   const D = ANATOMY.digits[d];
+  const rs = d === 4 ? 1 - THUMB_SLIM * thumb : 1, ws = d === 4 ? 1 + THUMB_WIDE * thumb : 1;
   const e = frames[boneOf(d, k)].elements;
   const L = D.len[k];
   let m = 1e9;
   const n = 7;
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * (k === 2 ? L - D.r[3] * 0.2 : L);
-    const r = (D.r[k] + (D.r[k + 1] - D.r[k]) * clamp(t / L, 0, 1)) * 1.08;
+    const r = (D.r[k] + (D.r[k + 1] - D.r[k]) * clamp(t / L, 0, 1)) * 1.08 * rs;
     for (let a = -2; a <= 2; a++) {
       const ang = a * 0.5;
       // palm side is -Y; sweep toward the sides
-      const ly = -Math.cos(ang) * r, lz = Math.sin(ang) * r * D.width;
+      const ly = -Math.cos(ang) * r, lz = Math.sin(ang) * r * D.width * ws;
       const lx = k === 2 && i === n ? t + D.r[3] * 0.6 : t;
       const x = e[12] + e[0] * lx + e[4] * ly + e[8] * lz;
       const y = e[13] + e[1] * lx + e[5] * ly + e[9] * lz;
@@ -465,7 +501,7 @@ export function solveGrip(start: HandPose, obstacle: SDF, opts: GripOpts = {}): 
       const fr = boneFrames(P);
       for (let k = 0; k < 3; k++) {
         if (d === 4 && k === 0) continue;
-        if (phalanxContact(fr, d, k, obstacle) < -press) for (let j = 0; j <= k; j++) locked[j] = true;
+        if (phalanxContact(fr, d, k, obstacle, opts.shape?.thumb ?? 0) < -press) for (let j = 0; j <= k; j++) locked[j] = true;
       }
       if (locked.every(Boolean)) break;
     }
@@ -655,6 +691,12 @@ export interface SkinOpts {
   color?: THREE.ColorRepresentation;
   /** the nerve glow colour (linear) */
   nerveColor?: THREE.Color;
+  /**
+   * opt-in (default off, so the films already made keep their look): veins on the back of the hand and the
+   * wrist, the back of the hand paler and more olive than the palm, flushed knuckles and fingertips, and a
+   * mid-scale skin relief that breaks up the highlights (all in the bind pose's continuous coordinates)
+   */
+  detail?: boolean;
 }
 
 /** the per-bone segment data the shader needs (length, radii) */
@@ -694,6 +736,8 @@ export function skinMaterial(o: SkinOpts = {}) {
     uNerve: { value: 0 },
     uTime: { value: 0 },
     uSqueeze: { value: 0 },
+    /** detail: how much the veins stand (0..1) */
+    uVeins: { value: 1 },
     uNerveCol: { value: (o.nerveColor ?? new THREE.Color(0.25, 0.52, 1.25)).clone() },
     uSegL: { value: S.L },
     uSegR0: { value: S.r0 },
@@ -701,27 +745,42 @@ export function skinMaterial(o: SkinOpts = {}) {
     uSegW: { value: S.w },
   };
   mat.userData.uniforms = uniforms;
-  mat.customProgramCacheKey = () => 'ay-skin-1';
+  const detail = !!o.detail;
+  mat.customProgramCacheKey = () => (detail ? 'ay-skin-2d' : 'ay-skin-1');
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
+    if (detail) {
+      sh.vertexShader = '#define SKIN_DETAIL 1\n' + sh.vertexShader;
+      sh.fragmentShader = '#define SKIN_DETAIL 1\n' + sh.fragmentShader;
+    }
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
         attribute vec3 aLocal; attribute vec2 aIds; attribute vec3 aJoint; attribute vec2 aNerve; attribute float aAO;
-        varying vec3 vLoc; flat varying float vPart; flat varying float vJid; varying vec3 vJoint; varying vec2 vNerve; varying float vAO;`,
+        varying vec3 vLoc; flat varying float vPart; flat varying float vJid; varying vec3 vJoint; varying vec2 vNerve; varying float vAO;
+        #ifdef SKIN_DETAIL
+        varying vec3 vBind;
+        #endif`,
       )
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
-        vLoc = aLocal; vPart = aIds.x; vJid = aIds.y; vJoint = aJoint; vNerve = aNerve; vAO = aAO;`,
+        vLoc = aLocal; vPart = aIds.x; vJid = aIds.y; vJoint = aJoint; vNerve = aNerve; vAO = aAO;
+        #ifdef SKIN_DETAIL
+        vBind = position;
+        #endif`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
         #define SKIN_SSS 1
-        uniform float uNerveFront, uNerve, uTime, uSqueeze; uniform vec3 uNerveCol;
+        uniform float uNerveFront, uNerve, uTime, uSqueeze, uVeins; uniform vec3 uNerveCol;
+        #ifdef SKIN_DETAIL
+        varying vec3 vBind;
+        float segD(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+        #endif
         uniform float uSegL[${NBONES}]; uniform float uSegR0[${NBONES}]; uniform float uSegR1[${NBONES}]; uniform float uSegW[${NBONES}];
         varying vec3 vLoc; flat varying float vPart; flat varying float vJid; varying vec3 vJoint; varying vec2 vNerve; varying float vAO;
         float skinThin;
@@ -810,14 +869,65 @@ export function skinMaterial(o: SkinOpts = {}) {
             gTint = mix(gTint, gTint * vec3(1.05, 1.03, 1.0), uSqueeze * smoothstep(0.4, 0.9, dors) * 0.6);
           }
           // fine skin texture (pores and a criss-cross) and blotchy colour
+          #ifdef SKIN_DETAIL
+          vec3 wp = vBind * 900.0;
+          #else
           vec3 wp = vLoc * 900.0 + float(part) * 13.0;
+          #endif
           float micro = vn(wp) * 0.6 + vn(wp * 2.3) * 0.4;
           gH += 0.000018 * (micro - 0.5) * (1.0 - gNail);
+          #ifdef SKIN_DETAIL
+          float blot = vn(vBind * 160.0);
+          #else
           float blot = vn(vLoc * 160.0 + float(part) * 3.7);
+          #endif
           gTint *= 0.96 + 0.08 * blot;
           gRough = mix(0.52 + 0.08 * (micro - 0.5), 0.2, gNail);
           gRough = mix(gRough, 0.62, gCrease);
           gTint *= mix(vec3(1.0), vec3(0.62, 0.5, 0.5), gCrease * 0.7);
+          #ifdef SKIN_DETAIL
+          {
+            // continuous coordinates (the bind pose, hand frame), so nothing seams where the bones meet
+            vec3 b = vBind;
+            // a mid-scale relief: soft undulations that break the highlights up as real skin does
+            float mid = vn(b * 420.0) * 0.6 + vn(b * 1100.0 + 7.0) * 0.4;
+            gH += 0.00005 * (mid - 0.5) * (1.0 - gNail);
+            // a broader, broken highlight (a single smooth lobe reads as plastic)
+            gRough = mix(gRough, 0.58 + 0.16 * (mid - 0.5), (1.0 - gNail) * (1.0 - gCrease));
+            // the back of the hand and the wrist: veins rising from between the knuckles to the wrist
+            if (part <= 1) {
+              float dorsal = smoothstep(0.001, 0.007, b.y);
+              vec2 p = b.xz + 0.0011 * vec2(vn(b * 150.0) - 0.5, vn(b * 150.0 + 17.0) - 0.5);
+              float d = 1.0;
+              d = min(d, segD(p, vec2(0.079, -0.0148), vec2(0.057, -0.0118)));
+              d = min(d, segD(p, vec2(0.057, -0.0118), vec2(0.031, -0.0168)));
+              d = min(d, segD(p, vec2(0.031, -0.0168), vec2(-0.018, -0.0215)));
+              d = min(d, segD(p, vec2(0.077, 0.0038), vec2(0.061, 0.0022)));
+              d = min(d, segD(p, vec2(0.061, 0.0022), vec2(0.049, -0.0102)));
+              d = min(d, segD(p, vec2(0.073, 0.0208), vec2(0.053, 0.0172)));
+              d = min(d, segD(p, vec2(0.053, 0.0172), vec2(0.027, 0.0196)));
+              d = min(d, segD(p, vec2(0.027, 0.0196), vec2(-0.018, 0.0222)));
+              d = min(d, segD(p, vec2(0.051, -0.0112), vec2(0.047, 0.0035)));
+              d = min(d, segD(p, vec2(0.047, 0.0035), vec2(0.045, 0.0178)));
+              float rad = 0.00118 * (0.85 + 0.3 * vn(b * 90.0));
+              float prof = exp(-pow(d / rad, 2.0));
+              float v = prof * dorsal * smoothstep(0.084, 0.07, b.x) * smoothstep(-0.022, -0.008, b.x) * uVeins;
+              gH += 0.00036 * v;
+              gTint = mix(gTint, gTint * vec3(0.82, 0.87, 1.04), v * 0.5);
+              // the back of the hand a touch paler and more olive than the palm; the palm pinker
+              gTint *= mix(vec3(1.0), vec3(1.025, 1.0, 0.94), dorsal);
+              gTint *= mix(vec3(1.0), vec3(1.03, 0.93, 0.9), smoothstep(-0.002, -0.009, b.y));
+            }
+            // flushed finger joints and fingertips (blood close under thin skin)
+            if (isDigit && k > 0) gTint *= mix(vec3(1.0), vec3(1.02, 0.9, 0.88), smoothstep(-0.1, 0.6, dors) * exp(-pow(vLoc.x / 0.006, 2.0)) * 0.7);
+            // the wrist's creases where the hand bends back (hand frame, across the forearm/palm join)
+            if (part <= 1) {
+              float wc = sin(b.x * 2400.0 + 2.0 * vn(b * 300.0));
+              float onTop = smoothstep(0.006, 0.014, b.y) * exp(-pow((b.x + 0.004) / 0.008, 2.0));
+              gH -= 0.00005 * smoothstep(0.6, 1.0, wc) * onTop;
+            }
+          }
+          #endif
           // thin parts (finger edges) pass back light
           skinThin = isDigit ? 0.6 + 0.4 * (1.0 - abs(dors)) : 0.25;
         }`,
@@ -853,9 +963,18 @@ export function skinMaterial(o: SkinOpts = {}) {
       .replace(
         '#include <aomap_fragment>',
         /* glsl */ `#include <aomap_fragment>
+        #ifdef SKIN_DETAIL
+        {
+          // in the folds the light that gets in comes back red (it has travelled through flesh)
+          vec3 aoC = mix(vec3(1.0, 0.5, 0.4) * vAO, vec3(1.0), vAO);
+          reflectedLight.indirectDiffuse *= aoC;
+          reflectedLight.directDiffuse *= mix(vec3(1.0), aoC, 0.6);
+        }
+        #else
         reflectedLight.indirectDiffuse *= vAO;
-        reflectedLight.indirectSpecular *= vAO;
         reflectedLight.directDiffuse *= mix(1.0, vAO, 0.6);
+        #endif
+        reflectedLight.indirectSpecular *= vAO;
         reflectedLight.directSpecular *= mix(1.0, vAO, 0.7);`,
       )
       .replace(

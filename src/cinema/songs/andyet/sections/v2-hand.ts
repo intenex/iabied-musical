@@ -54,6 +54,11 @@ const HAND_CELL = 0.0008;
 /** skin colour (sRGB) and the environment's share of its light */
 const SKIN = 0xd6a184;
 const SKIN_ENV = 0.35;
+/** the hand's shape refinements (heroes/ay-hand.ts `shape`): knuckle domes in the fist, a flatter thumb */
+const HAND_SHAPE = { knuckles: 1, thumb: 1, wrist: 1 };
+/** the veins on the back of the hand: at rest, and how much more they stand when the hand squeezes */
+const VEINS = 0.75;
+const VEINS_SQUEEZE = 0.35;
 
 // ---------------------------------------------------------------- tuning: the motion (keyed to v2.ts's word times)
 /** the wheel's turn (rad, negative = clockwise to the driver) */
@@ -79,6 +84,14 @@ const LOOSEN = 0.08;
 /** … and close again, one after another, ending this long before "right" (s), over SQUEEZE_DUR */
 const SQUEEZE_LEAD = 0.06;
 const SQUEEZE_DUR = 0.3;
+/**
+ * the nerve light under the skin: it holds at NERVE_HOLD once lit, dims by NERVE_DIM while the wrong patterns
+ * twitch, flares by NERVE_FLARE as the right one fires (on "right"), then fades to NERVE_REST by "Understand?"
+ */
+const NERVE_HOLD = 0.6;
+const NERVE_DIM = 0.3;
+const NERVE_FLARE = 0.9;
+const NERVE_REST = 0.06;
 /** the elbow follows this fraction of the wheel's turn, lagging on a spring (the forearm's follow-through) */
 const ELBOW_FOLLOW = 0.6;
 const ARM_SPRING = { freq: 2.0, zeta: 0.55 };
@@ -94,6 +107,44 @@ const CUFF_W = 0.0024;
 const SLEEVE_LEN = 0.34;
 const SLEEVE_R: [number, number] = [0.046, 0.054];
 
+// ---------------------------------------------------------------- tuning: the hand's own light (only lit while this shot is on)
+/**
+ * A warm kicker from behind the wheel, above and right (root-local m), aimed at the knuckles: it rims the
+ * back of the hand and the knuckle row, glows red through the finger edges (the skin's back-light term) and
+ * lifts the hand off the pale map
+ */
+const KICK_AT = new THREE.Vector3(0.55, 0.95, -0.3);
+const KICK_SRGB = 0xffc48c;
+const KICK_CD = 1.2;
+const KICK_ANGLE = 0.24;
+
+// ---------------------------------------------------------------- tuning: the camera (v2.ts poseHand asks `camera()` for it)
+/**
+ * Three beats keyed on the words:
+ *   A  the cut → "zillion": close on the hand from outside right (the back of the hand, the knuckles, the cuff),
+ *      the nerves lighting under the skin
+ *   B  "zillion" → "right": wider, over the wheel, the wrong hands fanned all round the rim
+ *   C  "right" → the cut: in on the one hand as it squeezes and turns the wheel
+ * Each beat: the camera's offset from the wheel centre (m; the table's axes: x right, y up, z toward the
+ * driver), how far its aim goes from the wheel centre toward the knuckles (0..1), the lens (vertical fov, deg).
+ */
+const CAM: Record<'A' | 'B' | 'C', { p: V3; aim: number; fov: number }> = {
+  A: { p: [0.36, 0.25, 0.5], aim: 0.8, fov: 34 },
+  B: { p: [0.2, 0.3, 0.8], aim: 0.5, fov: 34 },
+  C: { p: [0.3, 0.2, 0.56], aim: 0.78, fov: 34 },
+};
+/** the same for 9:16 */
+const CAM_P: typeof CAM = {
+  A: { p: [0.28, 0.5, 0.6], aim: 0.82, fov: 46 },
+  B: { p: [0.12, 0.6, 0.86], aim: 0.42, fov: 48 },
+  C: { p: [0.24, 0.44, 0.64], aim: 0.78, fov: 46 },
+};
+/** the moves between beats (s from the word: start, end) */
+const CAM_AB: [number, number] = [-0.2, 0.5];
+const CAM_BC: [number, number] = [-0.12, 0.62];
+/** within a beat the camera creeps toward the hand by this share of its distance */
+const CAM_CREEP = 0.07;
+
 // ---------------------------------------------------------------- tuning: the ghosts
 const NG = 16;
 
@@ -102,6 +153,8 @@ export interface HandSet {
   root: THREE.Group;
   /** pose the wheel, the hand and the ghosts for time t */
   pose(p: HandSetPose): void;
+  /** the shot's camera after pose() (root-local): position, aim and vertical fov (deg) */
+  camera(p: HandSetPose, portrait: boolean): { pos: THREE.Vector3; aim: THREE.Vector3; fov: number };
   /** points for the camera and the HUD (root-local) */
   at: { wrist: THREE.Vector3; knuckles: THREE.Vector3; wheel: THREE.Vector3 };
 }
@@ -176,7 +229,7 @@ export function solveWheelGrip() {
   P0.thumb = { ...THUMB_OPEN, flex: [0, 0] };
   const ad = elbowInWheel().applyMatrix4(M.clone().invert()).normalize();
   P0.armDir = [ad.x, ad.y, ad.z];
-  const pose = solveGrip(P0, obstacle, { press: GRIP_PRESS });
+  const pose = solveGrip(P0, obstacle, { press: GRIP_PRESS, shape: HAND_SHAPE });
   return { M, obstacle, pose };
 }
 
@@ -392,7 +445,7 @@ export function buildHand(): HandSet {
 
   // the grip, solved against the real wheel, then meshed in that pose (the pads carved flat where they press)
   const { M: GRIP_M, obstacle, pose: GRIP } = solveWheelGrip();
-  const field = handField(GRIP, { obstacle, carveK: 0.0012 });
+  const field = handField(GRIP, { obstacle, carveK: 0.0012, shape: HAND_SHAPE });
   const geo = buildHandGeometry(GRIP, field, { cell: HAND_CELL, occluder: obstacle });
   const bind = boneFrames(GRIP);
   const bindInv = bind.map((m) => m.clone().invert());
@@ -404,7 +457,7 @@ export function buildHand(): HandSet {
   root.updateMatrixWorld(true);
   handRoot.matrix.copy(spin.matrixWorld).premultiply(new THREE.Matrix4().copy(root.matrixWorld).invert()).multiply(GRIP_M);
   handRoot.updateMatrixWorld(true);
-  const skin = skinMaterial({ color: SKIN });
+  const skin = skinMaterial({ color: SKIN, detail: true });
   skin.envMapIntensity = SKIN_ENV;
   const bones = Array.from({ length: NBONES }, (_, i) => {
     const b = new THREE.Bone();
@@ -443,6 +496,11 @@ export function buildHand(): HandSet {
   for (let i = 0; i < NG; i++) ghosts.setMatrixAt(i, new THREE.Matrix4());
   ghosts.renderOrder = 4;
   root.add(ghosts);
+
+  // the kicker (a spot in this set's group: it only lights while the shot is on screen)
+  const kick = new THREE.SpotLight(KICK_SRGB, KICK_CD, 0, KICK_ANGLE, 0.85, 2);
+  kick.position.copy(KICK_AT);
+  root.add(kick, kick.target);
 
   // the elbow at rest, in the wheel's (non-spinning) frame
   const ELBOW = elbowInWheel();
@@ -492,9 +550,12 @@ export function buildHand(): HandSet {
     handRoot.updateMatrixWorld(true);
     // the skin: nerves (the light starts up the forearm, under the cuff), a squeeze on "right"
     uni.uNerveFront.value = -0.4 + 1.45 * p.nerveFront;
-    uni.uNerve.value = p.nerve;
+    uni.uNerve.value = K
+      ? p.nerve * (NERVE_HOLD - NERVE_DIM * p.wild * (1 - p.merge) + NERVE_FLARE * Math.exp(-(((t - K.right - 0.08) / 0.2) ** 2))) * (1 - (1 - NERVE_REST / NERVE_HOLD) * minJerk(seg(t, K.right + 0.25, K.understand + 0.3)))
+      : p.nerve;
     uni.uTime.value = t;
     uni.uSqueeze.value = K ? minJerk(seg(t, K.right - 0.14, K.right + 0.16)) * (1 - 0.5 * minJerk(seg(t, K.understand + 0.2, K.understand + 0.5))) : 0;
+    uni.uVeins.value = VEINS + VEINS_SQUEEZE * uni.uSqueeze.value;
 
     // ghosts: the same grip with every joint thrown by its own fast noise, each round the rim somewhere else;
     // on "right" they slide round to the one grip and their joints settle onto it
@@ -545,6 +606,27 @@ export function buildHand(): HandSet {
     // anchors (root-local)
     at.wrist.setFromMatrixPosition(handRoot.matrix);
     at.knuckles.copy(knuckle).applyMatrix4(F[1]).applyMatrix4(handRoot.matrix);
+    kick.target.position.copy(at.knuckles);
+    kick.target.updateMatrixWorld();
   };
-  return { root, pose, at };
+  const camPos = new THREE.Vector3();
+  const camAim = new THREE.Vector3();
+  const tmpA = new THREE.Vector3();
+  const tmpB = new THREE.Vector3();
+  const camera: HandSet['camera'] = (p, portrait) => {
+    const C = portrait ? CAM_P : CAM;
+    const K = p.keys;
+    const t = p.t;
+    const u1 = K ? minJerk(seg(t, K.zillion + CAM_AB[0], K.zillion + CAM_AB[1])) : 1;
+    const u2 = K ? minJerk(seg(t, K.right + CAM_BC[0], K.right + CAM_BC[1])) : 0;
+    const creep = K ? CAM_CREEP * (seg(t, K.nerve - 0.1, K.zillion) * (1 - u1) + seg(t, K.zillion, K.right) * u1 * (1 - u2) + seg(t, K.right, K.cut) * u2) : 0;
+    const beat = (b: { p: V3; aim: number; fov: number }, out: THREE.Vector3) => out.set(...b.p);
+    beat(C.A, camPos).lerp(beat(C.B, tmpA), u1).lerp(beat(C.C, tmpB), u2).add(at.wheel);
+    const aim = C.A.aim + (C.B.aim - C.A.aim) * u1;
+    camAim.copy(at.wheel).lerp(at.knuckles, aim + (C.C.aim - aim) * u2);
+    camPos.lerp(camAim, creep);
+    const fov0 = C.A.fov + (C.B.fov - C.A.fov) * u1;
+    return { pos: camPos, aim: camAim, fov: fov0 + (C.C.fov - fov0) * u2 };
+  };
+  return { root, pose, at, camera };
 }

@@ -6,8 +6,8 @@ import { meshSDFBand, smin, clamp, smoothstep, ellipse2, mix } from './ay-sdfmes
  * ("you pick the right one", the one nerve pattern that turns the wheel).
  *
  *   rim     a swept oval section (deeper than it is wide), wrapped in dark
- *           chocolate leather with a pebble grain, a chevron "baseball" stitch
- *           in cream thread along the inner-front seam, and finger grips
+ *           chocolate leather with a pebble grain, a slanted tan cross stitch
+ *           along the inner-front seam, and finger grips
  *           (knuckle ridges) round the back-inner side
  *   spokes  three tapered brass spokes, dished back to the hub, a lightening
  *           slot each, chamfered edges (polished) on brushed faces, filleted
@@ -62,8 +62,16 @@ export const WHEEL = {
 
 /** wheel tuning: colours and finishes */
 const LEATHER_SRGB = [50, 33, 25];
-const THREAD_SRGB = [222, 205, 170];
-const BRASS = 0xd9ab5f;
+/** the stitch: a waxed tan thread, tone on tone with the leather (a cream thread read as arrows) */
+const THREAD_SRGB = [178, 132, 86];
+/** a warm, slightly deep brass (not lemony) */
+const BRASS = 0xcfa562;
+/** the leather's gloss: base roughness of the pebbles, the extra in the creases between, and the specular */
+const LEATHER_ROUGH = 0.36;
+const LEATHER_ROUGH_CREASE = 0.12;
+const LEATHER_SPEC = 0.85;
+/** the horn ring's black lacquer: how much it mirrors the room (high reads as smoked glass) */
+const LACQUER_ENV = 0.42;
 /** spoke mesh cell (m): smaller is crisper chamfers, slower setup */
 const SPOKE_CELL = 0.00034;
 /** rim tessellation (round the wheel, round the section) */
@@ -151,7 +159,7 @@ function rimGeometry() {
   return g;
 }
 
-// ---------------------------------------------------------------- leather (grain, seam, chevron stitch)
+// ---------------------------------------------------------------- leather (grain, seam, slanted cross stitch)
 const hash2 = (x: number, y: number, s = 0) => {
   const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
   return v - Math.floor(v);
@@ -176,8 +184,8 @@ function leatherTextures() {
   };
   const col = new Uint8Array(TW * TH * 4);
   const hr = new Uint8Array(TW * TH * 4);
-  const D = 2.05; // thread hole distance from the seam (mm)
-  const HW = 0.36; // thread half-width (mm)
+  const D = 1.55; // thread hole distance from the seam (mm)
+  const HW = 0.24; // thread half-width (mm)
   const segD = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
     const dx = bx - ax, dy = by - ay;
     const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1);
@@ -203,7 +211,7 @@ function leatherTextures() {
         }
       const peb = Math.sqrt(clamp((f2 - f1) / 0.32, 0, 1));
       let h = 0.16 * peb;
-      let rough = 0.46 + 0.14 * (1 - peb);
+      let rough = LEATHER_ROUGH + LEATHER_ROUGH_CREASE * (1 - peb);
       let cr = LEATHER_SRGB[0], cg = LEATHER_SRGB[1], cb = LEATHER_SRGB[2];
       const mott = 0.94 + 0.12 * hash2(Math.floor(s / 3.1), Math.floor(t / 2.7), 5);
       cr *= mott * (0.9 + 0.1 * peb);
@@ -217,22 +225,24 @@ function leatherTextures() {
       cr *= 1 - 0.55 * groove;
       cg *= 1 - 0.55 * groove;
       cb *= 1 - 0.55 * groove;
-      // chevron stitch: each stitch, a thread from a hole each side to the seam (">")
+      // slanted cross stitch ("////"): each stitch, one thread over the seam from a hole on one side to the
+      // next hole on the other, pulled a little into the leather at both ends
       const sl = s - Math.floor(s / pitch) * pitch;
       let th = 0, hole = 0, along = 0;
       for (const k of [-1, 0, 1]) {
         const s0 = k * pitch;
-        for (const side of [-1, 1]) {
-          const [dd, tt] = segD(sl, dt, s0, side * D, s0 + pitch * 0.55, side * 0.18);
-          if (dd < HW) {
-            const prof = Math.sqrt(1 - (dd / HW) ** 2);
-            if (prof > th) {
-              th = prof;
-              along = tt;
-            }
+        const [dd, tt] = segD(sl, dt, s0, -D, s0 + pitch * 0.7, D);
+        const hw = HW * (0.8 + 0.2 * Math.sin(Math.PI * tt));
+        if (dd < hw) {
+          const prof = Math.sqrt(1 - (dd / hw) ** 2);
+          if (prof > th) {
+            th = prof;
+            along = tt;
           }
-          const dh = Math.hypot(sl - s0 + 0.12, dt - side * (D + 0.12));
-          hole = Math.max(hole, clamp(1 - dh / 0.42, 0, 1));
+        }
+        for (const [hs, side] of [[s0, -1], [s0 + pitch * 0.7, 1]]) {
+          const dh = Math.hypot(sl - hs, dt - side * (D + 0.1));
+          hole = Math.max(hole, clamp(1 - dh / 0.34, 0, 1));
         }
       }
       if (hole > 0) {
@@ -243,14 +253,14 @@ function leatherTextures() {
       }
       if (th > 0) {
         // twisted thread: ridges across it
-        const twist = 0.82 + 0.18 * Math.sin(along * 34 + (dt > 0 ? 0 : 1.7));
-        h = Math.max(h, 0.3 + 0.55 * th * twist);
+        const twist = 0.82 + 0.18 * Math.sin(along * 26);
+        h = Math.max(h, 0.22 + 0.45 * th * twist * (0.75 + 0.25 * Math.sin(Math.PI * along)));
         const k = smoothstep(0.0, 0.35, th);
         const sh = 0.72 + 0.28 * th * twist;
         cr = mix(cr, THREAD_SRGB[0] * sh, k);
         cg = mix(cg, THREAD_SRGB[1] * sh, k);
         cb = mix(cb, THREAD_SRGB[2] * sh, k);
-        rough = mix(rough, 0.72, k);
+        rough = mix(rough, 0.6, k);
       }
       const o = (y * TW + x) * 4;
       col[o] = clamp(cr, 0, 255);
@@ -290,7 +300,7 @@ function leatherMaterial() {
     sheen: 0.35,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(0.32, 0.24, 0.2),
-    specularIntensity: 0.6,
+    specularIntensity: LEATHER_SPEC,
     envMapIntensity: 0.55,
   });
 }
@@ -365,7 +375,7 @@ function brassMaterial(rough = 0.2, aniso = 0) {
   return m;
 }
 function lacquerMaterial() {
-  return new THREE.MeshPhysicalMaterial({ color: 0x0b0a0b, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 0.9 });
+  return new THREE.MeshPhysicalMaterial({ color: 0x0b0a0b, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: LACQUER_ENV });
 }
 /** spokes: brushed brass on the broad faces, polished chamfers, slot walls and fillets */
 function spokeMaterial() {

@@ -489,25 +489,38 @@ function poseHand(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const O = AT.hand;
   const kn = H.at.knuckles.clone().add(O);
   const wc = O.clone().add(V(0, 0.36, 0));
-  // the driver's view: over the wheel, the hand on the rim at two o'clock, a slow push in
-  const u = smooth(seg(t, T.cut.hand, T.cut.power));
-  const p = wc.clone().add(P ? V(lerp(0.1, 0.12, u), lerp(0.42, 0.36, u), lerp(0.95, 0.78, u)) : V(lerp(0.14, 0.12, u), lerp(0.26, 0.23, u), lerp(0.84, 0.7, u)));
-  const q = wc.clone().lerp(kn, 0.55).add(V(0, -0.02, 0));
+  // the camera's three beats (close on the hand, wide for the ghost fan, in on the turn) live in v2-hand.ts (CAM)
+  const hc = H.camera(st, P);
+  const p = hc.pos.clone().add(O);
+  const q = hc.aim.clone().add(O);
   p.add(shake(t * 8, 0.003 * hit(t, w.right, 0.25) + 0.0015 * st.wild * (1 - st.merge), 11));
   const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2view') : null;
+  // look-dev: ?v2cam=dx,dy,dz,fov,aim frames the hand from the wheel centre + (dx,dy,dz), aiming `aim` of the way to the knuckles
+  const cam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2cam') : null;
+  if (cam) {
+    const c = cam.split(',').map(Number);
+    const cp = wc.clone().add(V(c[0], c[1], c[2])), cq = wc.clone().lerp(kn, c[4] ?? 0.55);
+    ctx.cin.shot(cp, cq, { fov: c[3] ?? 34, focus: cp.distanceTo(kn), aperture: 0.002 });
+    S!.world.aimKey(O.clone().add(V(0, 0.3, 0)), 0.8, k, n);
+    return;
+  }
   if (dbg) {
     const c = O.clone().add(V(0, 0.36, 0));
     const views: Record<string, [THREE.Vector3, THREE.Vector3]> = {
       driver: [c.clone().add(V(0, 0.25, 0.55)), c],
       side: [c.clone().add(V(0.7, 0.05, 0.0)), c],
       top: [c.clone().add(V(0.05, 0.7, 0.05)), c],
+      // close-ups on the hand (look-dev)
+      close: [kn.clone().add(V(-0.02, 0.1, 0.24)), kn],
+      back: [kn.clone().add(V(0.2, 0.12, 0.12)), kn],
+      inner: [kn.clone().add(V(-0.2, 0.02, 0.1)), kn],
     };
     const [vp, vq] = views[dbg];
     ctx.cin.shot(vp, vq, { fov: 40, aperture: 0 });
     return;
   }
   // while the ghosts twitch the lens stops down (every wrong hand stays a crisp drawing)
-  ctx.cin.shot(p, q, { fov: P ? 48 : 34, focus: p.distanceTo(kn), aperture: lerp(0.004, 0.0008, st.ghosts * (1 - st.merge)) });
+  ctx.cin.shot(p, q, { fov: hc.fov, focus: p.distanceTo(kn), aperture: lerp(0.004, 0.0008, st.ghosts * (1 - st.merge)) });
   S!.world.aimKey(O.clone().add(V(0, 0.3, 0)), 0.8, k, n);
 }
 
