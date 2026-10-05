@@ -31,7 +31,7 @@ export function chantPicture(cards: CardSection, text: string, id: string): Pict
 
 // ---------------------------------------------------------------- the nations: a seal in every section
 /** the seal's size in cards (square in apparent space: a row reads a little taller than a seat is wide) */
-export const SEAL = { size: 18, rowAspect: 1.05 };
+export const SEAL = { size: 23, rowAspect: 1.05 };
 
 /**
  * Every section shows its nation (A's nationOfSection): its emblem in the mark colour on its field colour, the

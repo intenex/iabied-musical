@@ -52,8 +52,14 @@ the lights off bank by bank, the board the last light).
 - Gotcha: in zsh, `B="--base http://…"; npx … $B` does NOT split into two args (it silently renders on the dev
   server). Write `--base http://127.0.0.1:5245` inline.
 
+## Final review frames (scratchpad of the 2026-10-05 session)
+`final-16x9/` (chorus 3 at the brief's 30 review times), `final-16x9-outro/` (17 outro times), `final-9x16/`,
+`final-9x16-outro/`, plus strips `s-zero/` (the 0's hang), `s-slam/`, `s-off/` (the lights going off).
+
 ## Open polish
 - F3's people are No. 16 sculpts; kept soft beyond the sharp slip. The march (F2) is SdCrowd 'near' at a distance.
+- The field crowd's cards are D's flat SdCrowd boxes: from the mast (E1) the nearest read as plain red rectangles.
+- E5 seals: SEAL.size 23 (bigger emblems), not yet re-rendered.
 - C's seat card exposes no contact boxes, so qa-contact can't probe your hands; D's neighbours hold their own cards.
 
 ## How I render
