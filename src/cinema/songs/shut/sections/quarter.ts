@@ -62,7 +62,7 @@ const CUT = { board25: 0.3, alone: 0.95, wide: 0.12, board100: 0.42, row: -0.6 }
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
 const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.2 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
-const ALONE = { row: 11, col: 20 };
+const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
 const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
@@ -193,13 +193,16 @@ function layers(): Layer[] {
   ];
 }
 
-/** the seat of the lone woman and the band-1 section in the west stand's middle */
+/**
+ * the lone woman's section: band 1 of the west stand, just north of the chant's letters, so the rows behind her hold
+ * up the chant's red (her POV is a wall of red cards in torchlight, not the letters' white)
+ */
 function westMid() {
   const B = BOWL.bands[1];
   let best = B.first;
   let bd = 1e9;
   for (let s = 0; s < B.sections; s++) {
-    const d = Math.abs(SECTIONS[B.first + s].uMid - 0.75);
+    const d = Math.abs(SECTIONS[B.first + s].uMid - ALONE.u);
     if (d < bd) {
       bd = d;
       best = B.first + s;
