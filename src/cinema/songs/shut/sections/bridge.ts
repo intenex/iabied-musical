@@ -318,7 +318,8 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     if (look) return { ...RALLY };
     const s = shotAt(t);
-    if (s.id === 'S' || s.id === 'M') return { ...RALLY, place: 'low' };
+    // low under the aerial too: the west stand's patchwork fills the top of that frame
+    if (s.id === 'S' || s.id === 'M' || s.id === 'W') return { ...RALLY, place: 'low' };
     if (s.id === 'O') return { ...RALLY, place: 'high' };
     return { ...RALLY, place: 'high' };
   },
