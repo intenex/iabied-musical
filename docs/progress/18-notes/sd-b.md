@@ -9,10 +9,14 @@ Brief: `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-b. Env: 
 - `chorus1.ts` (10 shots) and `chorus2.ts` (12 shots), round 2 in 16:9 and 9:16; qa-fit OK both aspects both choruses (snapshot on 5242).
 - copy.ts › `B_CARDS`, `B_CHORUS`; EDIT.md › B block (APIs, shot tables, recipes).
 
-## Next
-1. Depth in the money shots (defocused heads of the near rows in the foreground); breath steam in the floodlight on "breathe".
-2. Polish: the S letter shape at seat res, the promise pictogram, the meter's read, near fans' look in the crane shot.
-3. A further full-size review round in both aspects; score the rubric; final report.
+## Status (ready for director review)
+- Both choruses through 3+ review rounds in 16:9 and 9:16; qa-fit OK (both choruses, both aspects); ≈0.4–0.75 s/frame on the snapshot.
+- Final review frames: `<scratch>/sd-b/final-16x9-C1`, `final-9x16-C1`, `final-16x9-C2`, `final-9x16-C2` (+ `c2o` for the redrawn meter).
+
+## Would still improve
+1. Near fans at 0.5–2 m read as toys (use D's SdPerson there + `missing`); depth (defocused near-row heads) in the money shots; breath steam on "breathe".
+2. Chorus 2 9:16: the island and rings shots are cramped (long lens on a narrow frame); the board shots small.
+3. The promise pictogram (crossed fingers) reads only as a gold fist from across the field.
 
 ## Commands
 - frames: `npx tsx render/frames.ts --video shut-3d --at 52.3,54.8 --out <scratch>/sd-b/rN --sheet` (+ `--w 1080 --h 1920`)
