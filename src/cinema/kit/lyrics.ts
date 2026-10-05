@@ -137,8 +137,8 @@ const PAL: Record<LyricTheme, Palette> = {
   enamel: { hot: '#4A505C', deep: 'rgba(22,23,26,0.12)', lit: '#16171A', dim: 'rgba(22,23,26,0.24)', accent: '#16171A', glow: '#16171A', scrim: 'rgba(238,234,224,1)', fringeA: '#16171A', fringeB: '#16171A' },
   // a card stunt's flip cards (No. 18): `lit` the face's stock, `hot` its printed word, `deep` the back's
   // stock, `dim` the word's ghost on the back (so a line reads ahead), `accent` the stock's cut edge
-  cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', dim: 'rgba(120,96,70,0.30)', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
-  cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', dim: 'rgba(214,208,196,0.24)', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
+  cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', dim: 'rgba(120,96,70,0.5)', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
+  cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', dim: 'rgba(214,208,196,0.42)', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
   // needlework on linen tape (No. 19): `lit` the thread, `hot` its sheen in the raking light, `deep` its shade,
   // `dim` the designer's ink drawing underneath, `accent` the couching silk (gold) or the pins' heads
   stitchRed: { hot: '#D06A55', deep: '#4A120D', lit: '#9C2B22', dim: 'rgba(104,74,46,0.62)', accent: '#B23A2E', glow: '#9C2B22', scrim: 'rgba(0,0,0,0)', fringeA: '#9C2B22', fringeB: '#9C2B22' },
