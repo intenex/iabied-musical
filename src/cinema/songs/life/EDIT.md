@@ -73,7 +73,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 - **Look at a plan without the browser:** import it in a scratch tsx script, `planToSVG(plan)`, `rsvg-convert`.
 
 ### wl-figures API (summary; the full header is in the file)
-`figure({ role, pose, phase, id, height, facing, seed, detail, hold, colors, outlineOnly, ink })` → plan + anchors (mouth, eye, head, top, hand, farHand, feet, hip, holdTip); roles `ROLES`; poses `pose(name, phase)`; `banderole`, `flipbook`, `place`, `merge`, `asInk`; props: airliner, fuselage, cloud, waves, destroyer, depthCharge, torpedo, submarine, house, bust, horse, rider, tree, town, flames, sun, island, secondSun, bomb, missileArc, longTable, teletype, treaty, poleBanner, procession; `planToSVG` / `drawPlan2D` previews.
+`figure({ role, pose, phase, id, height, facing, seed, detail, hold, colors, outlineOnly, ink })` → plan + anchors (mouth, eye, head, top, hand, farHand, feet, hip, holdTip); roles `ROLES`; poses `pose(name, phase)`; `banderole`, `flipbook`, `place`, `merge`, `asInk`; props: airliner, fuselage, cloud, waves, destroyer, depthCharge, torpedo, submarine, house, bust, horse, rider, tree, town, flames, sun, island, secondSun, bomb, missileArc, longTable (`drop`), teletype, treaty, ballotBox, pillarBox, tub, tennisNet, dartboard, poleBanner, procession (`EVERYONE`); `planToSVG` / `drawPlan2D` previews. Types (`P2`, `Stitch`, `StitchPlan`) are wl-stitch's, re-exported.
 
 ### Re-render
 `npx tsx render/frames.ts --video life-3d --at 45.8,48.1,49.2,50.8,53.1,57.4,60.2,61.5,64.0,65.8,69.9,71.4 --out <dir>` (v2), `--at 87.4,91.0,94.9,97.4,99.6,100.9,104.3,108.4,110.5,114.7,117.7,121.2` (ch1); add `--w 1080 --h 1920` for 9:16.
