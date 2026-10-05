@@ -493,7 +493,8 @@ export class Hall {
     // shallow pilasters between the south windows
     for (let i = 0; i + 1 < S.x.length; i++) {
       const xm = (S.x[i] + S.x[i + 1]) / 2;
-      box(boxes, 0.5, H, 0.08, xm, H / 2, W - 0.04);
+      // the sampler hangs on the face of the pilaster at hallPlace('sampler') (x 37.5): that one is wider
+      box(boxes, Math.abs(xm - 37.5) < 0.1 ? 0.8 : 0.5, H, 0.08, xm, H / 2, W - 0.04);
     }
     const merge = (gs: THREE.BufferGeometry[]) => {
       const flat = gs.map((g) => g.toNonIndexed());
