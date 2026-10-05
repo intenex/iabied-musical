@@ -142,7 +142,7 @@ const PAL: Record<LyricTheme, Palette> = {
   // needlework on linen tape (No. 19): `lit` the thread, `hot` its sheen in the raking light, `deep` its shade,
   // `dim` the designer's ink drawing underneath, `accent` the couching silk (gold) or the pins' heads
   stitchRed: { hot: '#D06A55', deep: '#4A120D', lit: '#9C2B22', dim: 'rgba(104,74,46,0.62)', accent: '#B23A2E', glow: '#9C2B22', scrim: 'rgba(0,0,0,0)', fringeA: '#9C2B22', fringeB: '#9C2B22' },
-  stitchInk: { hot: '#8A6A4C', deep: '#170F09', lit: '#46301F', dim: 'rgba(104,74,46,0.62)', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
+  stitchInk: { hot: '#A88462', deep: '#1E140C', lit: '#5C3E27', dim: 'rgba(104,74,46,0.62)', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
   goldwork: { hot: '#FFF2C0', deep: '#5E430F', lit: '#C99A33', dim: 'rgba(104,74,46,0.62)', accent: '#8E2E22', glow: '#FFC94A', scrim: 'rgba(0,0,0,0)', fringeA: '#C99A33', fringeB: '#C99A33' },
   sampler: { hot: '#6F86B4', deep: '#16223A', lit: '#33486F', dim: 'rgba(104,74,46,0.55)', accent: '#9C2B22', glow: '#33486F', scrim: 'rgba(0,0,0,0)', fringeA: '#33486F', fringeB: '#33486F' },
 };
@@ -159,8 +159,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   // a card stunt's printed word: Big Shoulders at its heaviest, one card per word (No. 18)
   card: { family: 'Big Shoulders Display', weight: 900, italic: false, upper: true, track: 0.03 },
   // Fraunces heavy enough to carry two or three rows of stitches in a stroke (No. 19's needlework)
-  wool: { family: 'Fraunces', weight: 640, italic: true, upper: false, track: 0.02 },
-  woolUp: { family: 'Fraunces', weight: 640, italic: false, upper: false, track: 0.02 },
+  wool: { family: 'Fraunces', weight: 720, italic: true, upper: false, track: 0.025 },
+  woolUp: { family: 'Fraunces', weight: 720, italic: false, upper: false, track: 0.025 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -1131,7 +1131,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       if (needleInk(pal)) {
         const started = t >= w.t0 - 0.03;
         const dur = Math.max(NEEDLE.minDur, Math.min(NEEDLE.maxDur, (w.t1 ?? w.t0 + 0.3) - w.t0));
-        needleWord(c, rw.text, x, ry, rw.w, size, c.font, pal, started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, alphaIn);
+        needleWord(c, rw.text, x, ry, rw.w, size, c.font, `${font.track * size}px`, pal, started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, alphaIn);
         return;
       }
       const started = t >= w.t0 - 0.03;
@@ -1937,22 +1937,22 @@ const NEEDLE = {
   minDur: 0.2,
   maxDur: 0.9,
   /** stem stitch: stitch length and thread width (× the type size), slant (rad), advance along a row (× length) */
-  len: 0.15,
-  wid: 0.04,
-  slant: -1.05,
-  step: 0.42,
+  len: 0.25,
+  wid: 0.066,
+  slant: -0.95,
+  step: 0.5,
   /** couched gold: thread width and pair spacing (× the type size), couching interval (× the type size) */
-  goldW: 0.034,
-  goldGap: 0.085,
-  couch: 0.2,
+  goldW: 0.05,
+  goldGap: 0.115,
+  couch: 0.34,
   /** the glint across a gold word as it lands (s) */
   glint: 0.45,
   /** cross stitch: the grid cell (× the type size) */
   cell: 0.068,
   /** the raking light: the worked word's shadow offset (× the type size) and alpha */
-  shadowX: 0.035,
-  shadowY: 0.04,
-  shadowA: 0.42,
+  shadowX: 0.02,
+  shadowY: 0.028,
+  shadowA: 0.3,
   /** the needle at the working edge: length (× the type size) */
   needle: 0.62,
   /** the tape round the text: padding (px at 1080) and the fray at each end */
@@ -1984,7 +1984,7 @@ function stemStitches(g: CanvasRenderingContext2D, W: number, H: number, size: n
       const y1 = y + uy * l * 0.55;
       // the stitch's shade, its body and the sheen where the raking light catches the wool
       g.strokeStyle = pal.deep;
-      g.lineWidth = wd * 1.3;
+      g.lineWidth = wd * 1.45;
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(x1, y1);
@@ -1998,7 +1998,7 @@ function stemStitches(g: CanvasRenderingContext2D, W: number, H: number, size: n
       g.stroke();
       g.strokeStyle = pal.hot;
       g.globalAlpha = 0.35 + 0.35 * nz(n++, seed);
-      g.lineWidth = wd * 0.32;
+      g.lineWidth = wd * 0.3;
       g.beginPath();
       g.moveTo(x + (x1 - x) * 0.25 - wd * 0.3, y + (y1 - y) * 0.25 - wd * 0.35);
       g.lineTo(x + (x1 - x) * 0.7 - wd * 0.3, y + (y1 - y) * 0.7 - wd * 0.35);
@@ -2060,13 +2060,15 @@ function couchedGold(g: CanvasRenderingContext2D, W: number, H: number, size: nu
     }
     // the couching: tiny silk stitches over the pair, bricked row to row
     g.strokeStyle = pal.accent;
-    g.lineWidth = Math.max(0.8, tw * 0.42);
-    for (let x = (row % 2) * cI * 0.5 + nz(n++, seed) * tw; x < W; x += cI) {
+    g.lineWidth = Math.max(0.7, tw * 0.26);
+    g.globalAlpha = 0.75;
+    for (let x = (row % 2) * cI * 0.5 + nz(n++, seed) * tw; x < W; x += cI * (0.85 + 0.3 * nz(n++, seed))) {
       g.beginPath();
       g.moveTo(x, y - tw * 0.55);
       g.lineTo(x + tw * 0.15, y + tw * 1.6);
       g.stroke();
     }
+    g.globalAlpha = 1;
   }
 }
 
@@ -2160,7 +2162,7 @@ function workedWord(text: string, font: string, ls: string, size: number, pal: P
   return out;
 }
 
-function needleWord(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, font: string, pal: Palette, fill: number, age: number, seed: number, a: number) {
+function needleWord(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, font: string, ls: string, pal: Palette, fill: number, age: number, seed: number, a: number) {
   c.save();
   c.globalAlpha = a;
   c.textBaseline = 'alphabetic';
@@ -2168,7 +2170,8 @@ function needleWord(c: CanvasRenderingContext2D, text: string, x: number, y: num
   c.fillStyle = pal.dim;
   c.fillText(text, x, y);
   if (fill > 0) {
-    const wk = workedWord(text, font, (c as LS).letterSpacing ?? '0px', size, pal, seed);
+    // (the tracking comes from the font, not the context: the hud's letterSpacing getter can read back empty)
+    const wk = workedWord(text, font, ls, size, pal, seed);
     const ox = x - wk.m;
     const oy = y - wk.m - wk.asc;
     const edge = ox + wk.m + w * fill;
