@@ -37,7 +37,7 @@ The masks go LIVE: finish the sculpt polish, three film rounds in both aspects w
 - `?maskclay=1` renders plain clay (judge the form alone).
 
 ## Next step
-Tiger, scorpion and whale resculpted (round 1; polish in the film rounds). Whale = a SPERM whale turned three-quarters in its mask (`WHALE_YAW`; one eye shows, as a whale's must), block head + overhanging brow, S blowhole, squid-sucker rings, a separate underslung jaw with teeth that drops on a yawed hinge (`jaw.x/yaw`, new in the shader), white lips, prune crinkles, slate blue with pale scrimshaw lines. Next: the REDWOOD (`redwoodSculpt`): a tall bark column with a green-man face carved into it (deep vertical fissures in fibrous red-brown bark, burl brows, knot eyes ringed with growth rings, a crown of flat needle sprays instead of the cone hat, moss in the hollows, buttress roots below instead of tentacle legs); clay first (`look.sh clayN 2,8,20,14 '&maskclay=1'`), then colour; commit; then smallpox, bacteria, human.
+Tiger, scorpion, whale and redwood resculpted (round 1; polish in the film rounds). Redwood = a bark column with a green-man face (`trunk`, `barkPhase`/`barkH` furrows parting round the knot eyes, wedge nose, fire-scar mouth, buttress roots, sawn stub with rings on its left `stubF`, a crown of arched needle fronds `REDWOOD_SPRAYS`, moss in the furrows). Next: SMALLPOX (`smallpoxSculpt`): the brick-shaped poxvirus (rounded brick ~ 1.5 × 1.25 × 1.0), its surface a mulberry of short, irregular rope-like surface tubules in crossing rows (not a spiky ball, not a basket weave), a face that stays subtle (eyes sunk between tubules, a wide grin for its laugh, v1 52 s close-up); a coloured-micrograph look (ochre/gold ground, soft rim); clay first (`look.sh clayN 6,12,24,18 '&maskclay=1'`); commit; then bacteria, human.
 
 ## When signed off
 Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
@@ -49,3 +49,4 @@ Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (
 - (this commit) the tiger resculpted (true profile, bridge, pads, layered ruff + back fringe, fang groove, tongue); the region/ink material; `?maskclay=1`.
 - (this commit) the scorpion resculpted (threat display); `lineW` (widest line) in the material.
 - (this commit) the whale as a sperm whale; the jaw hinge can be turned (`jaw.x`, `jaw.yaw`).
+- (this commit) the redwood as a green-man bark column.
