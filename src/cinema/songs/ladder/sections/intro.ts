@@ -58,7 +58,7 @@ const OPEN_HOLD = 0.72;
 /** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */
 const CASCADE = 0.17;
 /** S2: the wide of the row (world) and its push */
-const WIDE = { pos: new THREE.Vector3(-4, 3.0, 17.5), push: 2.0, target: new THREE.Vector3(-4, 7.6, ROW.z), fov: 64, ppos: new THREE.Vector3(-8, 2.2, 14), ptarget: new THREE.Vector3(-8, 9.5, ROW.z), pfov: 74 };
+const WIDE = { pos: new THREE.Vector3(17, 1.55, 13), push: 2.0, target: new THREE.Vector3(-26, 3.4, ROW.z), fov: 48, ppos: new THREE.Vector3(7, 1.6, 9.5), ptarget: new THREE.Vector3(-14, 6.8, ROW.z), pfov: 66 };
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
@@ -66,7 +66,7 @@ const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, 
 /** cloud base (world y) per shot */
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
-const GLOW = { s1: 1.6, s2: 1.8, s3: 2.2, s4: 1.4, s5: 1.2, s6: 1.2 };
+const GLOW = { s1: 1.6, s2: 2.4, s3: 4.0, s4: 1.6, s5: 1.4, s6: 1.4 };
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
 const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
 /** S4: the `$` crests light one after another upward from "more" (s apart) */
@@ -78,7 +78,7 @@ const CRANE = { dist: 4.6, pdist: 6.6, push: 0.45, fov: 38, pfov: 52 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
 /** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
-const S6 = { x: -1.35, y: 1.3, dist: 7.9, pdist: 10.5, pxPay: -2.4, pxTop: 1.0, push: 0.5, fov: 40, pfov: 58 };
+const S6 = { x: -1.35, y: 1.3, dist: 7.9, pdist: 12.5, pxPay: -3.5, pxTop: 1.6, push: 0.5, fov: 40, pfov: 58 };
 /** the DANGER plates' size (m) */
 const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
 

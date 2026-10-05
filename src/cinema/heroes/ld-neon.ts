@@ -3,6 +3,7 @@ import { LD } from '../songs/ladder/palette.ts';
 import { STROKE_FONT } from './sh-trails.ts';
 import { hash } from '../kit/anim.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
+import { loadTTF, type TTF } from './blocktype.ts';
 
 /**
  * THE NEON KIT (No. 17 "Ladder in the Dark"; builder A owns it, every builder draws with it). Real neon signs at
@@ -15,8 +16,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
  * Units: metres, y up. Everything is a pure function of the state you pass (frames render out of order).
  *
  * ---------------------------------------------------------------- API (stable; it only grows)
- *   import { NeonSign, GAS, NIGHT, LD_U, LD_GLSL, ldSurface, neonFrame, strike, unstrike, flicker, sputter,
- *            chase, steps, dead, warm } from '../../../heroes/ld-neon.ts';
+ *   import { NeonSign, GAS, NIGHT, LD_U, LD_GLSL, ldSurface, neonFrame, neonFontsReady, Transformer, strike,
+ *            unstrike, flicker, sputter, chase, steps, dead, warm } from '../../../heroes/ld-neon.ts';
  *
  *   // 1. A SIGN = one batch of tubes (one draw for the glass, one for the halos), with its hardware
  *   const s = new NeonSign({ minPx?: 1.2, halo?: 1 });      // add s.group to your scene (sign-local space = s.group)
@@ -34,8 +35,10 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *   const T = s.text('PAYOUT', {                              // neon lettering fitted to a box (qa-fit registry on overflow)
  *       id: 'ladder/b/payout-word',                           // a stable QA name
  *       frame: f, box: { w, h },                              // the box is centred on the frame's origin, in its plane
- *       style?: 'block' | 'script',                           // block: single-stroke caps, one tube per glyph with
- *                                                             //   blacked-out jumpers; script: a monoline cursive, one
+ *       style?: 'block' | 'script' | 'outline',               // block: single-stroke caps (each disconnected stroke its
+ *                                                             //   own glass unit); outline: Big Shoulders 700's outlines
+ *                                                             //   traced as closed tube (await neonFontsReady() first);
+ *                                                             //   script: a monoline cursive, one
  *                                                             //   tube per word (lowercase a c e g h i n o p r t u y,
  *                                                             //   caps P R T, ? !; anything else falls back to block)
  *       align?: 'center' | 'left' | 'right', valign?: 'middle' | 'top' | 'bottom',
@@ -553,6 +556,15 @@ const SCRIPT: Record<string, SGlyph> = {
   '!': { w: 0.36, jin: false, jout: false, main: [[0.24, 0.98], [0.19, 0.3]], extra: [[[0.17, 0.02], [0.18, 0.09]]] },
 };
 const SCRIPT_SLANT = 0.2;
+
+/** outline lettering: the repo's Big Shoulders (700) outlines traced as tube; load once with neonFontsReady() */
+const OUTLINE_FONT = '/fonts/static/BigShoulders-700.ttf';
+let outlineTTF: TTF | null = null;
+/** load the outline lettering's font (await once in setup before text(…, { style: 'outline' })) */
+export async function neonFontsReady() {
+  if (!outlineTTF) outlineTTF = await loadTTF(OUTLINE_FONT);
+  return outlineTTF;
+}
 const SCRIPT_GAP = 0.03;
 const SCRIPT_SPACE = 0.34;
 
@@ -599,7 +611,7 @@ export interface TextOpts extends Omit<TubeOpts, 'paint' | 'closed'> {
   id: string;
   frame: NeonFrame;
   box: { w: number; h: number };
-  style?: 'block' | 'script';
+  style?: 'block' | 'script' | 'outline';
   align?: 'center' | 'left' | 'right';
   valign?: 'middle' | 'top' | 'bottom';
   maxCap?: number;
@@ -969,16 +981,22 @@ export class NeonSign {
 
   /** neon lettering fitted to a box (see the file header) */
   text(str: string, o: TextOpts): NeonText {
-    const style = o.style ?? 'block';
+    let style = o.style ?? 'block';
+    if (style === 'outline' && !outlineTTF) {
+      console.warn(`[ld-neon] ${o.id}: outline lettering needs await neonFontsReady() first; drawing block caps`);
+      style = 'block';
+    }
+    const ttf = outlineTTF;
+    const spaceW = style === 'script' ? SCRIPT_SPACE : style === 'outline' ? (ttf?.adv(' ') ?? 0.25) : BLOCK_ADV * 0.75;
     const W = o.box.w;
     const H = o.box.h;
     const pad = o.padding ?? Math.min(W, H) * 0.06;
     const iw = W - 2 * pad;
     const ih = H - 2 * pad;
     const track = o.tracking ?? 0;
-    const lh = o.lineHeight ?? (style === 'script' ? 1.75 : 1.45);
-    const asc = style === 'script' ? 1.04 : 1.12;
-    const desc = style === 'script' ? 0.46 : 0.12;
+    const lh = o.lineHeight ?? (style === 'script' ? 1.75 : style === 'outline' ? 1.3 : 1.45);
+    const asc = style === 'script' ? 1.04 : style === 'outline' ? 1.04 : 1.12;
+    const desc = style === 'script' ? 0.46 : style === 'outline' ? 0.06 : 0.12;
     const wordsOf = (s: string) => s.split(/ +/).filter(Boolean);
     // width of a run of text in cap units
     const width = (s: string) => {
@@ -986,10 +1004,13 @@ export class NeonSign {
       let last = 0;
       for (const ch of s) {
         if (ch === ' ') {
-          x += style === 'script' ? SCRIPT_SPACE : BLOCK_ADV * 0.75;
+          x += spaceW;
           continue;
         }
-        if (style === 'script' && SCRIPT[ch]) {
+        if (style === 'outline' && ttf) {
+          last = ttf.adv(ch);
+          x += ttf.adv(ch) + track;
+        } else if (style === 'script' && SCRIPT[ch]) {
           last = SCRIPT[ch].w;
           x += SCRIPT[ch].w + SCRIPT_GAP + track;
         } else {
@@ -997,7 +1018,7 @@ export class NeonSign {
           x += BLOCK_ADV + track;
         }
       }
-      const tail = style === 'script' ? SCRIPT_GAP + track : BLOCK_ADV + track - BLOCK_W;
+      const tail = style === 'script' ? SCRIPT_GAP + track : style === 'outline' ? track : BLOCK_ADV + track - BLOCK_W;
       return Math.max(0, x - tail) + (style === 'script' ? asc * SCRIPT_SLANT : 0) * (last ? 1 : 0);
     };
     const wrap = (cap: number) => {
@@ -1044,7 +1065,7 @@ export class NeonSign {
     const bh = blockH(lines.length, cap);
     const valign = o.valign ?? 'middle';
     const top = valign === 'top' ? H / 2 - pad : valign === 'bottom' ? -H / 2 + pad + bh : bh / 2;
-    const radius = o.radius ?? Math.max(0.006, cap * 0.035);
+    const radius = o.radius ?? Math.max(0.006, cap * (style === 'outline' ? 0.022 : 0.035));
     const topts: TubeOpts = { gas: o.gas, radius, frame: o.frame, mount: o.mount, standoffs: o.standoffs, electrodes: o.electrodes, gain: o.gain, haloW: o.haloW, bend: radius * 2.5 };
     const res: NeonText = { tubes: [], glyphs: [], words: [], chars: [], cap, lines: [], overflow, ink: { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 } };
     const ink = (x: number, y: number) => {
@@ -1063,9 +1084,29 @@ export class NeonSign {
       let x = x0;
       const wordsHere = line.split(' ');
       wordsHere.forEach((word, wi) => {
-        if (wi > 0) x += (style === 'script' ? SCRIPT_SPACE : BLOCK_ADV * 0.75) * cap;
+        if (wi > 0) x += spaceW * cap;
         const wordTubes: number[] = [];
-        if (style === 'script') {
+        if (style === 'outline' && ttf) {
+          // every contour of the glyph (outer edge and counters) is a closed loop of tube
+          for (const ch of word) {
+            const ids: number[] = [];
+            for (const sh of ttf.shapes(ch)) {
+              for (const path of [sh as THREE.Path, ...sh.holes]) {
+                const pts = path.getPoints(5).map((p) => [x + p.x * cap, base + p.y * cap] as P2);
+                if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6) pts.pop();
+                if (pts.length < 3) continue;
+                pts.forEach(([a, b]) => ink(a, b));
+                ids.push(this.tube2(o.frame, pts, { ...topts, closed: true, bend: radius * 1.5, seed: seed0 + res.tubes.length + ids.length }));
+              }
+            }
+            res.tubes.push(...ids);
+            res.glyphs.push(ids);
+            res.chars.push(ch);
+            wordTubes.push(...ids);
+            x += (ttf.adv(ch) + track) * cap;
+          }
+          x -= track * cap;
+        } else if (style === 'script') {
           x = this.scriptWord(word, x, base, cap, track, topts, seed0, res, wordTubes, ink);
         } else {
           for (const ch of word) {

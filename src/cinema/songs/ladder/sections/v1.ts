@@ -41,7 +41,7 @@ const FOREST_N = 64;
 /** forest towers within this distance (m) of the set roof carry rung plates */
 const PLATED = 140;
 /** F1: the skyline from above the parapet (world) */
-const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(0, 9.5, -6), pfov: 70 };
+const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(-1, 8.5, -17), ptarget: new THREE.Vector3(-7, 10, -140), pfov: 64 };
 /** the forest climbers step on beats where hash < STEP_P (an animated sign's loop, each lab on its own phase) */
 const STEP_P = 0.4;
 /** F2: the nearest climber's look: lookL from "see", lookR LOOK_R s later, back to 'stop' at "thing" end */
@@ -55,11 +55,11 @@ const MACRO = { grip: new THREE.Vector3(-0.38, 1.0, 0.05), off: new THREE.Vector
 const REG_LEAD = 0.12;
 const REGSHOT = { dist: 2.6, pdist: 3.4, x: -0.55, fov: 40, pfov: 56 };
 /** the register sign on the near tower (ladder-local back centre) */
-const REGISTER = { at: new THREE.Vector3(4.4, 4.6, 0.05), size: 1.25 };
+const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
 /** F4: the 'climb' framing on rung 3.5 (ladder-local) */
-const STEPSHOT = { x: -1.3, y: 4.9, z: 7.6, pz: 10.5, fov: 42, pfov: 60, push: 0.6 };
+const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
-const UP = { cam: new THREE.Vector3(3.6, 4.6, 6.8), pcam: new THREE.Vector3(3.2, 4.6, 8.0), top: 12.0, fov: 46, pfov: 62 };
+const UP = { cam: new THREE.Vector3(3.9, 4.3, 5.2), pcam: new THREE.Vector3(3.3, 4.3, 6.4), top: 12.0, fov: 46, pfov: 62 };
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
@@ -99,7 +99,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   if (shot === 1) {
     const u = smooth(seg(t, T.every - 0.3, T.see));
     const pos = (P ? SKY.ppos : SKY.pos).clone().add(new THREE.Vector3(-SKY.drift * u, 0.4 * u, 0));
-    levelShot(cin, pos, SKY.target.clone().add(new THREE.Vector3(-SKY.drift * u, 0, 0)), { fov: P ? SKY.pfov : SKY.fov, aperture: 0.0 });
+    levelShot(cin, pos, (P ? SKY.ptarget : SKY.target).clone().add(new THREE.Vector3(-SKY.drift * u, 0, 0)), { fov: P ? SKY.pfov : SKY.fov, aperture: 0.0 });
     return;
   }
   if (shot === 2) {
@@ -128,15 +128,16 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   }
   if (shot === 4) {
     const u = smooth(seg(t, T.each - 0.1, T.one));
-    const pos = W(lad.group, STEPSHOT.x, STEPSHOT.y + 0.4 * u, (P ? STEPSHOT.pz : STEPSHOT.z) - STEPSHOT.push * u);
-    const tgt = W(lad.group, STEPSHOT.x, STEPSHOT.y + 0.4 * u + 0.25, 0);
+    const sx = P ? STEPSHOT.px : STEPSHOT.x;
+    const pos = W(lad.group, sx, STEPSHOT.y + 0.4 * u, (P ? STEPSHOT.pz : STEPSHOT.z) - STEPSHOT.push * u);
+    const tgt = W(lad.group, sx, STEPSHOT.y + 0.4 * u + 0.25, 0);
     levelShot(cin, pos, tgt, { fov: P ? STEPSHOT.pfov : STEPSHOT.fov, aperture: 0.02 });
     return;
   }
   // F5: look up the ladder; tilt up the ?? column on "Which"
   const tilt = easeInOutCubic(seg(t, T.which - 0.15, T.say + 0.2));
   const cam = W(lad.group, (P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
-  const tgt = W(lad.group, 1.2, UP.cam.y + 0.9 + (UP.top - UP.cam.y) * tilt, 0);
+  const tgt = W(lad.group, 2.2, UP.cam.y + 0.9 + (UP.top - UP.cam.y) * tilt, 0);
   levelShot(cin, cam, tgt, { fov: P ? UP.pfov : UP.fov, aperture: 0.015 });
 }
 
