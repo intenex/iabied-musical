@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash, seg, smooth, clamp01 } from '../kit/anim.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SD } from '../songs/shut/palette.ts';
@@ -110,6 +112,9 @@ const SLIDE_PER_M = 0.022;
 /** a plate change: lift off (s), up and away, the new one down and onto the hooks (lands at t) */
 const HANG_LIFT = 0.32;
 const HANG_DOWN = 0.42;
+/** a plate off its hooks travels this deep in the operator's room (behind the other slots' floors, so it never
+ *  shows through another opening) */
+const ROOM_Z = -1.0;
 /** the swing after a plate lands: amplitude (rad), period (s), decay (s) */
 const SWING = { amp: 0.11, period: 0.85, tau: 0.42, twist: 0.035 };
 /** the clock's spin (s) */
@@ -824,6 +829,118 @@ function dialTexture() {
   return dialCache;
 }
 
+// ---------------------------------------------------------------- the operator (behind each number window)
+/**
+ * THE OPERATOR: a man in a flat cap and a work jacket standing in the room behind a number window, lit by his
+ * work lamp, seen through the gaps round the plate; his leather work gloves hook over a plate's top edge to lift
+ * it off its hooks and to hang the next one (the fingers curl over the edge onto the plate's face, the thumbs
+ * behind it: they hold it, never pass through it).
+ */
+const OP = {
+  /** where he stands (slot coords: behind the window) and his height to the shoulders */
+  z: -1.25,
+  shoulderY: -0.35,
+  shoulderW: 0.42,
+  /** where his gloves hold a plate: on its side edges, this far down from its top (fraction of its height): near
+   *  the bottom corners, the height of his chest (the plate's top is hoisted by the chain from the gantry above) */
+  gripY: 0.86,
+  /** he can't hold a plate above this (slot y) */
+  reachY: 0.3,
+  glove: '#8A6A47',
+  sleeve: '#2A3140',
+  cap: '#3A3F35',
+};
+function gloveGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+    g.rotateX(rx);
+    g.rotateY(ry);
+    g.rotateZ(rz);
+    g.translate(x, y, z);
+    parts.push(g);
+  };
+  // the palm, upright behind the plate (the plate's back face is z = 0 −; the front z = +PLATE.t)
+  add(new RoundedBoxGeometry(0.095, 0.1, 0.034, 3, 0.012), 0, -0.035, -0.032);
+  // four fingers: up from the palm's top, over the edge, down the front face
+  for (let k = 0; k < 4; k++) {
+    const x = -0.034 + k * 0.0227;
+    const len = [0.048, 0.054, 0.05, 0.042][k];
+    add(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 8), x, 0.025, -0.016, 0.9, 0, 0);
+    add(new THREE.CapsuleGeometry(0.009, len * 0.6, 4, 8), x, 0.012 - len * 0.3, PLATE.t + 0.012, 0, 0, 0);
+  }
+  // the thumb pressing the back
+  add(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), 0.055, -0.045, -0.024, 0, 0, 0.6);
+  // the cuff, flared
+  add(new THREE.CylinderGeometry(0.045, 0.052, 0.07, 14), 0, -0.11, -0.05, 0.25, 0, 0);
+  const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)))!;
+  g.computeVertexNormals();
+  return g;
+}
+let gloveGeo: THREE.BufferGeometry | null = null;
+
+class Operator {
+  readonly group = new THREE.Group();
+  readonly hands: THREE.Mesh[] = [];
+  readonly arms: THREE.Mesh[] = [];
+  private body: THREE.Group;
+  constructor(env: (m: THREE.MeshStandardMaterial) => THREE.MeshStandardMaterial) {
+    gloveGeo ??= gloveGeometry();
+    const leather = env(new THREE.MeshStandardMaterial({ color: OP.glove, roughness: 0.72, metalness: 0 }));
+    const sleeve = env(new THREE.MeshStandardMaterial({ color: OP.sleeve, roughness: 0.9, metalness: 0 }));
+    const cap = env(new THREE.MeshStandardMaterial({ color: OP.cap, roughness: 0.85, metalness: 0 }));
+    const skin = env(new THREE.MeshStandardMaterial({ color: '#9C7660', roughness: 0.6, metalness: 0 }));
+    for (let i = 0; i < 2; i++) {
+      const h = new THREE.Mesh(gloveGeo, leather);
+      h.visible = false;
+      this.hands.push(h);
+      this.group.add(h);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1, 12, 1, true), sleeve);
+      arm.visible = false;
+      this.arms.push(arm);
+      this.group.add(arm);
+    }
+    // the man himself, seen through the gaps: shoulders, a head in a flat cap
+    this.body = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 16), sleeve);
+    torso.scale.set(1.15, 1, 0.65);
+    torso.position.set(0, OP.shoulderY - 0.35, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), skin);
+    head.position.set(0, OP.shoulderY + 0.2, 0.01);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.118, 0.06, 20), cap);
+    crown.position.set(0, OP.shoulderY + 0.29, 0.0);
+    crown.scale.set(1, 1, 1.12);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 20, 1, false, -Math.PI / 2, Math.PI), cap);
+    brim.position.set(0, OP.shoulderY + 0.265, 0.07);
+    brim.scale.set(1, 1, 0.8);
+    this.body.add(torso, head, crown, brim);
+    this.body.position.set(0, 0, OP.z);
+    this.group.add(this.body);
+  }
+  /** idle: he shifts his weight; `grips` are the gloves' frames (slot coords) or null (hands down, out of sight) */
+  pose(t: number, grips: (THREE.Matrix4 | null)[], seed: number) {
+    this.body.position.x = 0.12 * Math.sin(t * 0.37 + seed);
+    this.body.rotation.y = 0.08 * Math.sin(t * 0.23 + seed * 2);
+    grips.forEach((M, i) => {
+      const h = this.hands[i];
+      const arm = this.arms[i];
+      h.visible = !!M;
+      arm.visible = !!M;
+      if (!M) return;
+      h.matrixAutoUpdate = false;
+      h.matrix.copy(M);
+      h.matrixWorldNeedsUpdate = true;
+      // the forearm and upper arm as one sleeve from the shoulder to the cuff
+      const wrist = new THREE.Vector3(0, -0.13, -0.08).applyMatrix4(M);
+      const shoulder = new THREE.Vector3(this.body.position.x + (i === 0 ? -1 : 1) * OP.shoulderW * 0.5, OP.shoulderY, OP.z + 0.05);
+      const d = wrist.clone().sub(shoulder);
+      const len = d.length();
+      arm.position.copy(shoulder).addScaledVector(d, 0.5);
+      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      arm.scale.set(1, len, 1);
+    });
+  }
+}
+
 // ---------------------------------------------------------------- the hero
 export interface BoardOpts {
   /** a stable id for kit/fit.ts QA reports, e.g. 'shut/pre1' */
@@ -874,6 +991,7 @@ export class Scoreboard {
   private bulbMat!: THREE.MeshStandardMaterial;
   private winLights: THREE.PointLight[] = [];
   private winGlow: THREE.MeshStandardMaterial[] = [];
+  private operators = new Map<SlotId, Operator>();
   private built = false;
 
   constructor(o: BoardOpts) {
@@ -1117,6 +1235,10 @@ export class Scoreboard {
         pl.position.copy(bulb.position);
         g.add(pl);
         this.winLights.push(pl);
+        // the operator behind the window
+        const op = new Operator(envd);
+        g.add(op.group);
+        this.operators.set(id, op);
       } else {
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(s.w + 2.4, s.h + 0.3), channelMat);
         floor.position.set(0, 0, BOARD.backZ);
@@ -1399,13 +1521,29 @@ export class Scoreboard {
       const tw = since > 0 ? SWING.twist * Math.exp(-since / (SWING.tau * 1.4)) * Math.sin((since / (SWING.period * 1.3)) * Math.PI * 2 + 1.1) : 0;
       p.rotation.set(-Math.abs(a) * 0.4 + a, 0, -crooked + tw);
     };
+    const op = this.operators.get(id);
+    const grips: (THREE.Matrix4 | null)[] = [null, null];
+    /** the gloves on plate p's top edge (slot coords), reaching in by `reach` (0 = gripping, 1 = away below) */
+    const hold = (p: THREE.Mesh, reach: number) => {
+      p.updateMatrix();
+      for (let i = 0; i < 2; i++) {
+        // his gloves on the plate's side edges (seen in the gaps either side of it), the fingers round onto its face
+        const side = i === 0 ? -1 : 1;
+        const m = new THREE.Matrix4().makeTranslation(side * PLATE.w * 0.5, -PLATE.h * OP.gripY, 0).multiply(new THREE.Matrix4().makeRotationZ(-side * Math.PI / 2));
+        const g = p.matrix.clone().multiply(m);
+        if (reach > 0) g.premultiply(new THREE.Matrix4().makeTranslation(0, -0.6 * reach, -0.5 * reach));
+        // out of his reach (the plate on its way up or down on the hoist): his hands are down
+        grips[i] = g.elements[13] > OP.reachY ? null : g;
+      }
+    };
+    const done = () => op?.pose(t, grips, id === 'numL' ? 1.3 : 4.1);
     if (cur.how === 'set') {
-      if (!cur.text) return;
+      if (!cur.text) return done();
       const p = this.plate(id, cur);
       p.visible = true;
       p.position.set(0, hookY, z);
       sw(p, 0, cur.crooked ?? 0);
-      return;
+      return done();
     }
     const tl = liftAt(cur); // lift starts
     // the old plate: lifted off its hooks, pulled back, then up out of sight behind the face
@@ -1414,20 +1552,34 @@ export class Scoreboard {
       p.visible = true;
       const u1 = smooth(seg(t, tl, tl + HANG_LIFT));
       const u2 = seg(t, tl + HANG_LIFT, tl + HANG_LIFT + 0.3);
-      p.position.set(0, hookY + 0.35 * u1 + 4.5 * u2 * u2, z - 0.22 * u1);
+      // up off the hooks and back into the room (behind the other slots' channel floors), then up out of sight
+      p.position.set(0, hookY + 0.3 * u1 + 4.5 * u2 * u2, z - (z - ROOM_Z) * u1);
       p.rotation.set(0.05 * u1, 0, -(prev.crooked ?? 0) * (1 - u1));
+      // his gloves come up to its top edge just before the lift and go up with it
+      const reach = 1 - smooth(seg(t, tl - 0.22, tl - 0.02));
+      if (t < tl + HANG_LIFT + 0.3) hold(p, reach);
     }
-    if (!cur.text) return;
+    if (!cur.text) return done();
     const p = this.plate(id, cur);
     const d0 = cur.t - HANG_DOWN;
-    if (t < d0) return;
+    if (t < d0) return done();
     p.visible = true;
     // down from above (hidden behind the face), forward onto the hooks, the last 0.3 m a drop
     const u = seg(t, d0, cur.t);
     const y = u < 0.75 ? hookY + 0.3 + 4.5 * Math.pow(1 - u / 0.75, 2) : hookY + 0.3 * (1 - Math.pow((u - 0.75) / 0.25, 2));
-    const zz = z - 0.22 * (1 - smooth(seg(u, 0.55, 0.8)));
+    // down inside the room, forward to the hooks, the last 0.3 m a drop onto them
+    const zz = ROOM_Z + (z - ROOM_Z) * smooth(seg(u, 0.5, 0.78));
     p.position.set(0, y, zz);
+    // his gloves bring it down onto the hooks, let go as it lands, and drop away
+    const away = smooth(seg(t, cur.t + 0.02, cur.t + 0.3));
+    if (away < 1) {
+      const keep = p.rotation.clone();
+      p.rotation.set(0, 0, 0);
+      hold(p, away);
+      p.rotation.copy(keep);
+    }
     sw(p, t - cur.t, (cur.crooked ?? 0) * smooth(seg(t, cur.t, cur.t + 0.4)));
+    done();
   }
 
   private poseClock(t: number) {

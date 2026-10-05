@@ -44,7 +44,8 @@ import { ANATOMY, NBONES, boneFrames, restPose, clonePose, solveGrip, handField,
 // ---------------------------------------------------------------- dimensions (metres)
 export const CARD = { w: 0.4, h: 0.3, t: 0.0035, bow: -0.002 };
 /** the slip: its size and where its tape hinge sits on the card's back (card coords: x across, y up) */
-export const SLIP = { w: 0.19, h: 0.125, hingeY: 0.005, t: 0.0004 };
+/** the slip hangs below the stencil (and, flipped up, still ends below it: both read whole in either state) */
+export const SLIP = { w: 0.2, h: 0.098, hingeY: -0.014, t: 0.0004 };
 /** the hero seat */
 const SEAT = { w: 0.45, d: 0.405, t: 0.066, backH: 0.39, backT: 0.046, backTilt: 0.12, dish: 0.004 };
 
@@ -60,7 +61,10 @@ export const GRIP = {
   thumb: [1.5, 0.734, -1.093, 0.536, -0.149] as [number, number, number, number, number],
   /** the open hand before it closes (fingers lifted, thumb swung off) */
   open: { flex: -0.12, thumbSwing: 0.4, thumbFlex: -0.25 },
-  skin: 0xb98f7a,
+  skin: 0xa77e68,
+  /** the skin relief's depth (1 = as authored) and saturation under the floods */
+  bump: 2.6,
+  sat: 0.8,
   /** sleeve: a dark knit cuff over the forearm (radius, length from the wrist) */
   sleeve: { r: 0.042, len: 0.2, color: '#2B3346' },
 };
@@ -156,7 +160,8 @@ function cardBack(words: SeatCardWords, id: string) {
   const R = rng(37.12);
   stock(c, W, H, '#E6E1D6', R);
   // the stencil band across the top
-  const box = { x: W * 0.06, y: H * 0.05, w: W * 0.88, h: H * 0.2 };
+  // one line across the top, clear of the slip below it (card y 0.141 … 0.099; the flipped slip ends at 0.084)
+  const box = { x: W * 0.05, y: H * 0.03, w: W * 0.9, h: H * 0.14 };
   const ink = document.createElement('canvas');
   ink.width = W;
   ink.height = H;
@@ -215,33 +220,33 @@ function slipFaces(w: SeatCardWords, id: string) {
   const c = fc.getContext('2d')!;
   stock(c, W, H, SD.stock, R, 0.6);
   const m = W * 0.05;
+  // the masking tape covers the top of the slip (its hinge): the print starts below it (fractions of H)
+  const L = { head: [0.18, 0.1], seat: [0.3, 0.16], rule1: 0.475, flips: [0.49, 0.066], rule2: 0.762, no: [0.775, 0.085], small: [0.875, 0.06] };
+  const Y = (f: number) => H * f;
   // the header bar
   c.fillStyle = SD.ink;
-  c.fillRect(m, m, W - 2 * m, H * 0.13);
+  c.fillRect(m, Y(L.head[0]), W - 2 * m, Y(L.head[1]));
   c.fillStyle = SD.stock;
-  fit(c, w.head, { x: m * 1.4, y: m, w: W - 2.8 * m, h: H * 0.13 }, { id: `${id}/slip-head`, family: SANS, weight: 800, maxSize: H * 0.09, tracking: 0.06 });
+  fit(c, w.head, { x: m * 1.4, y: Y(L.head[0]), w: W - 2.8 * m, h: Y(L.head[1]) }, { id: `${id}/slip-head`, family: SANS, weight: 800, maxSize: Y(L.head[1]) * 0.7, tracking: 0.06 });
   // the seat line, big, then · YOU in print red
   c.fillStyle = SD.ink;
-  const sy = m + H * 0.15;
-  const sh = H * 0.2;
+  const sy = Y(L.seat[0]);
+  const sh = Y(L.seat[1]);
   const r1 = fit(c, w.seatLine, { x: m, y: sy, w: (W - 2 * m) * 0.8, h: sh }, { id: `${id}/slip-seat`, family: SANS, weight: 800, maxSize: sh * 0.85, tracking: 0.01 });
   const endX = Math.max(...r1.lines.map((l) => l.x + l.w));
   c.fillStyle = SD.printRed;
   fit(c, `· ${w.you}`, { x: endX + W * 0.012, y: sy, w: W - m - endX - W * 0.012, h: sh }, { id: `${id}/slip-you`, family: SANS, weight: 800, maxSize: r1.size, tracking: 0.01 });
   // a rule, then the flip schedule in mono
   c.fillStyle = SD.ink;
-  c.fillRect(m, sy + sh + H * 0.015, W - 2 * m, 3);
-  const fy = sy + sh + H * 0.04;
-  const fh = H * 0.075;
+  c.fillRect(m, Y(L.rule1), W - 2 * m, 3);
   w.flips.forEach((f, i) => {
-    fit(c, f, { x: m, y: fy + i * fh * 1.08, w: W - 2 * m, h: fh }, { id: `${id}/slip-flip${i}`, family: MONO, weight: 500, maxSize: fh * 0.8 });
+    fit(c, f, { x: m, y: Y(L.flips[0] + i * L.flips[1]), w: W - 2 * m, h: Y(L.flips[1]) }, { id: `${id}/slip-flip${i}`, family: MONO, weight: 500, maxSize: Y(L.flips[1]) * 0.8 });
   });
-  const by = fy + w.flips.length * fh * 1.08 + H * 0.01;
-  c.fillRect(m, by, W - 2 * m, 3);
+  c.fillRect(m, Y(L.rule2), W - 2 * m, 3);
   c.fillStyle = SD.printRed;
-  fit(c, w.noThrow, { x: m, y: by + H * 0.02, w: W - 2 * m, h: H * 0.1 }, { id: `${id}/slip-nothrow`, family: SANS, weight: 800, maxSize: H * 0.085, tracking: 0.04 });
+  fit(c, w.noThrow, { x: m, y: Y(L.no[0]), w: W - 2 * m, h: Y(L.no[1]) }, { id: `${id}/slip-nothrow`, family: SANS, weight: 800, maxSize: Y(L.no[1]) * 0.85, tracking: 0.04 });
   c.fillStyle = SD.ink;
-  fit(c, w.small, { x: m, y: H - m - H * 0.06, w: W - 2 * m, h: H * 0.06 }, { id: `${id}/slip-small`, family: `${SANS}5`, weight: 500, maxSize: H * 0.045, tracking: 0.03 });
+  fit(c, w.small, { x: m, y: Y(L.small[0]), w: W - 2 * m, h: Y(L.small[1]) }, { id: `${id}/slip-small`, family: `${SANS}5`, weight: 500, maxSize: Y(L.small[1]) * 0.75, tracking: 0.03 });
   // a faint print texture: ink not quite solid
   for (let i = 0; i < 1600; i++) {
     c.fillStyle = `rgba(244,241,232,${0.15 + 0.25 * R()})`;
@@ -319,6 +324,39 @@ function pencilTexture() {
     c.fillRect(x, y, 2 + R() * 6, 1 + R() * 2);
   }
   return mkTex(cv);
+}
+
+/** knit wool: fine vertical rib and a fuzz of fibres (repeats round the sleeve) */
+let woolTex: THREE.CanvasTexture | null = null;
+function woolTexture() {
+  if (woolTex) return woolTex;
+  const W = 256;
+  const cv = mkCanvas(W, W);
+  const c = cv.getContext('2d')!;
+  const R = rng(2.2);
+  c.fillStyle = '#d8d8d8';
+  c.fillRect(0, 0, W, W);
+  for (let x = 0; x < W; x += 8) {
+    const g = c.createLinearGradient(x, 0, x + 8, 0);
+    g.addColorStop(0, 'rgba(70,70,70,0.5)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.25)');
+    g.addColorStop(1, 'rgba(70,70,70,0.5)');
+    c.fillStyle = g;
+    c.fillRect(x, 0, 8, W);
+  }
+  for (let i = 0; i < 1500; i++) {
+    c.strokeStyle = `rgba(${R() < 0.5 ? '255,255,255' : '40,40,40'},${0.08 + 0.1 * R()})`;
+    c.lineWidth = 0.6;
+    const x = R() * W, y = R() * W, a = R() * Math.PI;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5);
+    c.stroke();
+  }
+  woolTex = mkTex(cv);
+  woolTex.wrapS = woolTex.wrapT = THREE.RepeatWrapping;
+  woolTex.repeat.set(3, 2);
+  return woolTex;
 }
 
 // ---------------------------------------------------------------- geometry helpers
@@ -435,6 +473,33 @@ const lerpPose = (a: HandPose, b: HandPose, u: number): HandPose => {
   return P;
 };
 
+/** the sleeve over your forearm: a ribbed knit cuff at the wrist (ribs every 7 mm, a soft roll at its edge), then
+ *  the jacket's sleeve, wider and creased (local: −y runs up the arm from the wrist) */
+function sleeveGeometry() {
+  const L = GRIP.sleeve.len;
+  const cuff = 0.06;
+  const g = new THREE.CylinderGeometry(1, 1, L, 64, 40, true);
+  g.translate(0, -L / 2 - 0.03, 0);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const a = Math.atan2(z, x);
+    const d = -y - 0.03; // distance up the arm from the cuff's edge
+    let r: number;
+    if (d < cuff) {
+      // the knit rib: a fine ripple round the cuff, and a rolled edge
+      r = GRIP.sleeve.r * 0.92 * (1 + 0.035 * Math.max(0, Math.cos(a * 46))) + 0.004 * Math.exp(-d / 0.006);
+    } else {
+      // the jacket: wider, with soft creases bunching above the cuff
+      const k = Math.min(1, (d - cuff) / 0.04);
+      r = GRIP.sleeve.r * (0.92 + 0.3 * k) * (1 + 0.04 * k * Math.sin(a * 3 + d * 40) * Math.exp(-(d - cuff) / 0.12));
+    }
+    p.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 class PovHand {
   readonly root = new THREE.Group();
   readonly bones: THREE.Bone[];
@@ -463,9 +528,7 @@ class PovHand {
     this.root.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
     // a knit sleeve over the forearm (hand frame: the arm runs along armDir from the wrist)
-    const sg = new THREE.CylinderGeometry(GRIP.sleeve.r, GRIP.sleeve.r * 1.12, GRIP.sleeve.len, 20, 1, true);
-    sg.translate(0, -GRIP.sleeve.len / 2 - 0.035, 0);
-    this.sleeve = new THREE.Mesh(sg, sleeveMat);
+    this.sleeve = new THREE.Mesh(sleeveGeometry(), sleeveMat);
     const ad = new THREE.Vector3(...pose.armDir).normalize();
     this.sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), ad);
     this.root.add(this.sleeve);
@@ -528,6 +591,7 @@ export class SeatCard {
   private unders: THREE.Mesh[] = [];
   private under: { x0: number; x1: number; y: number }[] = [];
   private frontMat!: THREE.MeshStandardMaterial;
+  private tape?: THREE.Mesh;
   private camEye = new THREE.Vector3(-0.0, 0.78, -0.04);
 
   constructor(o: SeatCardOpts) {
@@ -622,6 +686,7 @@ export class SeatCard {
     const tape = new THREE.Mesh(tg, envd(new THREE.MeshStandardMaterial({ map: tapeTexture(), transparent: true, roughness: 0.75 })));
     tape.position.set(0, SLIP.hingeY - 0.004, -CARD.t / 2 - SLIP.t + CARD.bow - 0.0008);
     this.card.add(tape);
+    this.tape = tape;
     // the pencil underlines: thin strips on the slip's back, scaled by progress (anchored at their left)
     const pencil = envd(new THREE.MeshStandardMaterial({ map: pencilTexture(), transparent: true, roughness: 0.45, metalness: 0.15, depthWrite: false, side: THREE.DoubleSide }));
     for (const u of this.under) {
@@ -638,10 +703,25 @@ export class SeatCard {
     if (o.hands !== false) {
       const { geo, pose, open } = await handGeometry();
       const skin = skinMaterial({ color: GRIP.skin });
-      skin.sheen = 0.12;
+      skin.sheen = 0.06;
+      skin.roughness = 0.62;
+      skin.specularIntensity = 0.38;
+      // the skin's relief (knuckle wrinkles, joint creases, nail folds, pores) a little deeper than authored, so it
+      // reads at a hand's length under a far floodlight; a touch less saturated (not a pink plastic)
+      const inner = skin.onBeforeCompile;
+      skin.onBeforeCompile = (sh, r) => {
+        inner.call(skin, sh, r);
+        sh.uniforms.uBumpK = { value: GRIP.bump };
+        sh.uniforms.uSkinSat = { value: GRIP.sat };
+        sh.fragmentShader = sh.fragmentShader
+          .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * uBumpK);')
+          .replace('#include <common>', '#include <common>\nuniform float uBumpK, uSkinSat;')
+          .replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat);\n#include <opaque_fragment>');
+      };
+      skin.customProgramCacheKey = () => 'sd-skin-1';
       skin.envMap = env ?? null;
       skin.envMapIntensity = 0.04;
-      const sleeveMat = envd(new THREE.MeshStandardMaterial({ color: GRIP.sleeve.color, roughness: 0.95 }));
+      const sleeveMat = envd(new THREE.MeshStandardMaterial({ color: GRIP.sleeve.color, roughness: 0.97, map: woolTexture(), bumpMap: woolTexture(), bumpScale: 0.6 }));
       for (const left of [false, true]) {
         const h = new PovHand(geo, pose, open, skin, sleeveMat, left);
         this.hands.push(h);
@@ -695,6 +775,11 @@ export class SeatCard {
     const a = Math.PI * smooth(turn);
     // a page lifts: the slip curls a touch while turning (the hinge rotates; the slip stays flat)
     this.slipHinge.rotation.set(a, 0, 0);
+    if (this.tape) {
+      const f = smooth(seg(turn, 0.35, 0.65));
+      this.tape.scale.set(1, 1 - 0.5 * f, 1);
+      this.tape.position.y = SLIP.hingeY - 0.004 - 0.0055 * f;
+    }
     // underlines
     const ul = p.underline ?? [];
     this.unders.forEach((m, i) => {

@@ -74,7 +74,7 @@ const MONEY = { drop: -5.5, fov: 21, pfov: 32 };
 const FIND = { from: 0.45, endFov: 2.2, pendFov: 3.4 };
 /** C7: the close on YOUR seat (seat coords: in front of it and above, looking down at the card) */
 /** (from above and behind, over the row behind: you see the neighbours' backs and the backs of their cards, never a face) */
-const GAPCAM = { pos: new THREE.Vector3(0.06, 1.5, -0.62), ppos: new THREE.Vector3(0.04, 1.6, -0.5), tgt: new THREE.Vector3(0.0, 0.05, 0.1), fov: 46, pfov: 60, push: 0.22 };
+const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 40, pfov: 54, push: 0.18 };
 /** C7–C8: YOUR neighbours (D's people; [row, seat] in sec 37), holding their Earth cards up */
 const NEIGHBOURS: [number, number][] = [
   [12, 8],
@@ -85,7 +85,7 @@ const NEIGHBOURS: [number, number][] = [
 /** C7: the seat behind YOURS stays empty (the camera hangs over it) */
 const BEHIND = seatIndex(37, 13, 9);
 /** C8: the point of view: hands up (s from "means"), the pick, the lift onto "you"; the cut after "you" (s) */
-const POV = { handsIn: 0.22, pick: [0.1, 0.5], lift: [-0.12, 0.22], fov: 60, pfov: 76 };
+const POV = { handsIn: 0.22, pick: [0.1, 0.5], lift: [-0.12, 0.22], fov: 52, pfov: 72, above: 0.12 };
 const POV_TAIL = 0.34;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
@@ -181,8 +181,16 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'pov': {
       const sc = W.seat!;
       const eye = sc.eye();
-      const card = sc.cardCentre();
-      return { p: eye, tg: card, fov: P ? POV.pfov : POV.fov, ap: 0.003, focus: eye.distanceTo(card), near: 0.03 };
+      // your eyes: down at the card on the seat as you pick it up, then up with it toward the far side as you
+      // lift it (an eased tilt on its own clock, not glued to the card, so the card moves in the frame)
+      const f = seatFrame(GAP);
+      const far = bowlPoint(f.u + 0.5, 0.3);
+      const fwd = far.clone().sub(eye).normalize();
+      const down = new THREE.Vector3().copy(f.facing).multiplyScalar(0.55).add(V(0, -1, 0)).normalize();
+      const look = smooth(seg(t, T.you + POV.lift[0] - 0.05, T.you + POV.lift[1] + 0.15));
+      const pick = smooth(seg(t, T.means, T.means + POV.pick[1]));
+      const dir = down.clone().lerp(f.facing.clone().add(V(0, -0.45, 0)).normalize(), pick).lerp(fwd.clone().add(V(0, POV.above, 0)), look).normalize();
+      return { p: eye, tg: eye.clone().addScaledVector(dir, 10), fov: P ? POV.pfov : POV.fov, ap: 0.003, focus: eye.distanceTo(sc.cardCentre()), near: 0.03 };
     }
     case 'whole': {
       const u = smooth(seg(t, T.you + POV_TAIL, T.end + 0.5));
@@ -246,6 +254,9 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
   }
   if (id !== 'gap' && id !== 'pov') return null;
   const k = i - nRow;
+  // in the point of view, the neighbours beside you would put their raised arms across the lens: they're the
+  // gap shot's only (the row in front stays)
+  if (id === 'pov' && NEIGHBOURS[k][0] === 12) return null;
   return { seat: nSeats[k], sit: 1, card: 1, cardOn: true, look: bowlPoint(seatFrame(GAP).u + 0.5, 0.4), lookAmt: 0.3 };
 }
 
