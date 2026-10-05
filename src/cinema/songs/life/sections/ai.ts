@@ -33,7 +33,7 @@ import { SHARED, LABEL_KIT } from '../copy.ts';
 /** how long each ink group takes to draw itself (s) after its word */
 export const INK_DUR = { caption: 1.25, it: 1.6, thesis: 1.7 };
 /** cuts: lead (s) before the keyed word */
-export const CUT = { race: 0.28, it: 0.35, thesis: 0.32, macro: 0.3, label: 0.02, needle: -0.06 };
+export const CUT = { race: 0.28, it: 0.35, thesis: 0.32, macro: 0.3, label: 0.3, needle: -0.06 };
 /** the opening shot: camera distance from the panel (16:9, 9:16), push over the shot (m), sideways offset (× dist) */
 export const EAST = { dist: [2.6, 3.4] as [number, number], push: 0.3, side: 0.14 };
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
@@ -63,12 +63,12 @@ function shotAt(T: ETimes, ft: number): Shot {
   if (ft < T.ai - CUT.it) return 'race';
   if (ft < T.build - CUT.thesis) return 'it';
   if (ft < T.but - CUT.macro) return 'thesis';
-  if (ft < T.yetEnd + CUT.label) return 'macro';
+  if (ft < T.built + CUT.label) return 'macro';
   if (ft < T.decide + CUT.needle) return 'label';
   return 'needle';
 }
 function shotStart(T: ETimes, s: Shot) {
-  return { east: T.aiStart, race: T.race - CUT.race, it: T.ai - CUT.it, thesis: T.build - CUT.thesis, macro: T.but - CUT.macro, label: T.yetEnd + CUT.label, needle: T.decide + CUT.needle }[s];
+  return { east: T.aiStart, race: T.race - CUT.race, it: T.ai - CUT.it, thesis: T.build - CUT.thesis, macro: T.but - CUT.macro, label: T.built + CUT.label, needle: T.decide + CUT.needle }[s];
 }
 
 
@@ -130,6 +130,12 @@ const section: CinemaSection = {
       }
       case 'race': {
         const a = frame.framing('race', P);
+        if (P) {
+          // 9:16: the caption being inked over the two middle horsemen
+          a.target = frame.cloth(0.6, 0.2);
+          a.pos = a.target.clone().addScaledVector(nrm, 1.6);
+          a.fov = 36;
+        }
         f = { ...a, pos: a.pos.clone().addScaledVector(right, 0.05 * smooth(seg(u, 0, 1.4))) };
         ap = 0.006;
         break;

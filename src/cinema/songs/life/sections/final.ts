@@ -214,8 +214,8 @@ const section: CinemaSection = {
         // stitched there one after another with their hands raised, as the camera passes
         const fr = panelFrame('p2');
         const x = lerp(VOICES.x0, VOICES.x1, smooth(seg(u, 0, 2.9)));
-        const target = panelPoint('p2', x, P ? 0.12 : 0.06);
-        const pos = target.clone().addScaledVector(fr.normal, P ? 0.6 : 0.46).add(new THREE.Vector3(0, 0.02, 0));
+        const target = panelPoint('p2', x, P ? 0.085 : 0.06);
+        const pos = target.clone().addScaledVector(fr.normal, P ? 0.78 : 0.46).add(new THREE.Vector3(0, P ? 0.0 : 0.02, 0));
         f = F(pos, target, P ? 26 : 22);
         ap = 0.002;
         meter = { p: target, n: fr.normal };
