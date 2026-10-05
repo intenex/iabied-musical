@@ -57,6 +57,8 @@ const BADGE_DROP = 0.24;
 const FLIP_DUR = 0.45;
 /** the back starts sputtering this long after "Flip" (as it comes round), fully lit on "five," */
 const BACK_SPUTTER = 0.22;
+/** the back's strike starts this long before "five," so it is full on the word */
+const BACK_LEAD = 0.32;
 /** the thought bubbles: size (m) and their centre above the boss's head (figure frame, m) */
 const BUBBLE = { w: 3.0, h: 1.5, up: 1.25, out: 1.25 };
 /** S2's two near bubbles (THE BOSS's and the right rival's) point their arrows at each other; arrow length (m) */
@@ -290,8 +292,10 @@ const section: CinemaSection = {
     badge.group.quaternion.copy(boss.fig.group.quaternion);
     // the badge is on his chest from "I'm" (S3) on: dark glass until it strikes on "eighty"
     badge.group.visible = ft >= T.im;
-    const back = ft < T.flip + BACK_SPUTTER ? 0 : ft < T.five ? sputter(ft, 77, 0.6) : 1;
-    badge.update(cin, t, { ft, front: ft >= T.eighty ? 1 : 0, frontStrike: T.eighty, back, backStrike: ft >= T.five ? T.five : undefined, spin: { t0: T.flip, dur: FLIP_DUR } });
+    // the back sputters as it comes round, then strikes so it's fully lit by "five," (its stutter ends before it)
+    const backOn = T.five - BACK_LEAD;
+    const back = ft < T.flip + BACK_SPUTTER ? 0 : ft < backOn ? sputter(ft, 77, 0.6) : 1;
+    badge.update(cin, t, { ft, front: ft >= T.eighty ? 1 : 0, frontStrike: T.eighty, back, backStrike: ft >= backOn ? backOn : undefined, spin: { t0: T.flip, dur: FLIP_DUR } });
 
     // ---- the caption plate (S6): its work lamp clicks on at "bosses"
     caption.group.visible = shot === 'S6';
