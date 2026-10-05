@@ -63,7 +63,7 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 
 - 2026-10-05 ≈12:05: **wl-e accepted** after round 2 (89edf935, 84bfde50). The sun is one disc behind the IF, the gold IF reads rich, the whispered "And win." is close with the sun rising over the frame, the 9:16 IF shots frame the IF alone, and the end card holds. **All five builders are accepted.**
 - 2026-10-05 ≈12:06: **release r1 started before the full-film pass**, to beat the usage limit.
-  - Worktree `out/wt19` at 84bfde50, with node_modules and public/.cache linked.
+  - Worktree `out/wt19` at a9120dba (moved from 84bfde50 to take wl-e's last 9:16 framing fixes; chunks 00–02, 0–60 s, were unaffected and kept), with node_modules and public/.cache linked.
   - Build `out/dist-rc19`, served on 127.0.0.1:5185.
   - A background chain starts `bash out/render-life-chunks.sh` (log `out/render-life.log`) once No. 18's render prints SHUT-RENDERED.
   - **Do the full-film director pass on the rendered finals** (extract frames from `out/life-3d_final_*.mp4` every 3 s plus the seams): v1 16.73 · v2 44.62 · ai 71.67 · ch1 86.94 · v3 121.54 · alone 135.12 · ch2 163.04 · bridge 190.88 · prayer 216.72 · final 240.10 · outro 280.75. If a seam needs a fix, commit it, rebuild dist-rc19, delete only the affected chunk files in `out/life-chunks-*`, rerun the script, and re-join.
