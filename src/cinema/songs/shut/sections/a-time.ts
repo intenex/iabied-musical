@@ -139,6 +139,7 @@ export function v1Times(ctx: SectionCtx) {
     lab: wordT(L.V1, 'lab', 23.62),
     its2: L.V2?.t0 ?? 24.08,
     flag: wordT(L.V2, 'flag', 25.16),
+    it2: wordT(L.V2, 'it', 25.86),
     good: wordT(L.V2, 'good', 26.46),
     guys: wordT(L.V2, 'guys', 26.7),
     versus: wordT(L.V2, 'versus', 27.1),

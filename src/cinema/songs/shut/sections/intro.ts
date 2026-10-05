@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { A_INTRO } from '../copy.ts';
 import { Stadium, VIEWS, PYLONS, SECTIONS, SEATS, BOWL, AISLES, bankOn, sectionAt, seatIndex, seatFrame, bowlPoint, pathPoint, treadD, treadY, type BankState } from '../../../heroes/sd-stadium.ts';
-import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture } from '../../../heroes/sd-cards.ts';
+import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -91,6 +91,7 @@ let lay: Layout;
 let T: IntroTimes;
 const raceCache = new Map<string, Picture>();
 let chant: Picture;
+let LAYERS: Layer[] = [];
 
 const inFar = (i: number) => {
   const u = SEATS.u[i];
@@ -133,8 +134,7 @@ const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = introTimes(ctx);
     st = await Stadium.get(ctx.cin);
-    cards = new CardSection(SEATS, { env: ctx.cin.envMap });
-    ctx.group.add(cards.group);
+    cards = CardSection.shared(ctx.cin);
     FAR = { u0: FAR_U[0], u1: FAR_U[1], from: cardsEye(0.25), name: 'a-intro-far' };
     lay = layoutOf(cards, FAR);
     chant = cards.picture(FAR, (p) => chantBands(p, lay, A_INTRO.chant, 'intro/chant'));
@@ -145,6 +145,17 @@ const section: CinemaSection = {
     board.drop('head', A_INTRO.fixture.head, T.the + 0.1);
     board.drop('line1', A_INTRO.fixture.race, T.alive - 0.12, { stagger: 0.41 });
     board.drop('line2', A_INTRO.fixture.versus, T.alive + 0.3, { stagger: 0.16 });
+    // the stunt program (built once: the shared card section recomputes when this array changes)
+    LAYERS = [
+        // S2: the race flips in from the left, then advances a frame per beat
+        { t0: T.the, region: FAR, picture: (tt) => racePicture(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
+        // S4: "Shut": red from the centre out, SHUT IT DOWN! by "down!"
+        { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
+        // S6: the rest of the bowl answers, round from the far side both ways
+        { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
+        // the silence: the cards come down, a few late
+        { t0: T.hush, ink: DOWN, flip: { kind: 'ripple', at: [0.5, 0.5], dur: DOWN_DUR } },
+      ];
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -153,6 +164,7 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const portrait = cin.portrait;
     st.attach(ctx.group);
+    cards.attach(ctx.group);
     const shot = shotAt(ft);
     let exposure = 1.0;
     let bloom = 0.3;
@@ -220,19 +232,7 @@ const section: CinemaSection = {
 
     st.pose(cin, t, { banks: banks(t), near: shot === 5 ? 0.05 : 0.2 });
 
-    cards.update(cin, sub, {
-      base: DOWN,
-      layers: [
-        // S2: the race flips in from the left, then advances a frame per beat
-        { t0: T.the, region: FAR, picture: (tt) => racePicture(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
-        // S4: "Shut": red from the centre out, SHUT IT DOWN! by "down!"
-        { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
-        // S6: the rest of the bowl answers, round from the far side both ways
-        { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
-        // the silence: the cards come down, a few late
-        { t0: T.hush, ink: DOWN, flip: { kind: 'ripple', at: [0.5, 0.5], dur: DOWN_DUR } },
-      ],
-    });
+    cards.update(cin, sub, { base: DOWN, layers: LAYERS });
 
     board.update(t, { floods: shot === 1 ? smooth(seg(t, T.stomps[2], T.stomps[2] + 0.5)) : 1, windows: [0, 0] });
 

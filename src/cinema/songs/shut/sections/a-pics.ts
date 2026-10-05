@@ -72,13 +72,25 @@ const bandH = (L: Layout, b: number) => L.band[b][1] - L.band[b][0];
 const bandMid = (L: Layout, b: number) => (L.band[b][0] + L.band[b][1]) / 2;
 
 /** one line of capitals filling one band (inset a row top and bottom) */
-export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number } = {}) {
+export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number; lines?: number } = {}) {
   const inset = o.inset ?? 1;
   const y0 = L.band[b][0] / L.aspect + inset;
   const y1 = L.band[b][1] / L.aspect - inset;
   const x0 = o.x0 ?? 2;
   const x1 = o.x1 ?? p.w - 2;
-  p.text(text, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, { id, maxLines: 1 });
+  p.text(text, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, { id, maxLines: o.lines ?? 1 });
+}
+
+/** a banner's words in two lines across the balcony band (each line half the band: the letters stay big enough) */
+export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
+  const w = text.split(' ');
+  const half = Math.ceil(w.length / 2);
+  const lines = [w.slice(0, half).join(' '), w.slice(half).join(' ')];
+  const top = L.band[2][0] / L.aspect + 1.2;
+  const bot = L.band[2][1] / L.aspect - 1.2;
+  const mid = (top + bot) / 2;
+  p.text(lines[0], { x: x0, y: top, w: x1 - x0, h: mid - top - 0.4 }, ink, { id: `${id}-1`, maxLines: 1 });
+  p.text(lines[1], { x: x0, y: mid + 0.4, w: x1 - x0, h: bot - mid - 0.4 }, ink, { id: `${id}-2`, maxLines: 1 });
 }
 
 // ---------------------------------------------------------------- figures
@@ -185,7 +197,7 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
   // the finish banner in the balcony band: chip blue (where the race is going: a mind smarter than every human)
   if (o.banner) {
     ap(p, INK.chip, (c) => c.fillRect(W * 0.06, L.band[2][0] + 0.6 * L.aspect, W * 0.88, bandH(L, 2) - 1.2 * L.aspect));
-    bandWords(p, L, 2, o.bannerText, INK.white, 'intro/finish', { x0: W * 0.08, x1: W * 0.92, inset: 2.5 });
+    bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', W * 0.1, W * 0.9);
   }
 }
 
@@ -198,21 +210,21 @@ export interface LabsOpts {
 }
 /** the labs: seven blocks across the stand, the middle one (index 3) the reckless one */
 const LABS = [
-  { x: 0.03, w: 0.1, h: 0.62 },
-  { x: 0.16, w: 0.11, h: 0.74 },
-  { x: 0.3, w: 0.1, h: 0.56 },
-  { x: 0.43, w: 0.14, h: 0.7 },
-  { x: 0.6, w: 0.1, h: 0.64 },
-  { x: 0.73, w: 0.11, h: 0.78 },
-  { x: 0.87, w: 0.1, h: 0.6 },
+  { x: 0.05, w: 0.13, h: 0.6 },
+  { x: 0.24, w: 0.12, h: 0.72 },
+  { x: 0.42, w: 0.16, h: 0.66 },
+  { x: 0.64, w: 0.12, h: 0.76 },
+  { x: 0.82, w: 0.13, h: 0.58 },
 ];
+/** the reckless one (index into LABS) */
+const RECKLESS = 2;
 export function labs(p: Picture, L: Layout, o: LabsOpts) {
   const W = p.w;
   const top = L.band[2][0];
   const ground = L.band[0][1];
   const span = ground - top;
   p.fill(INK.white);
-  const extra = (i: number) => (o.phase === 'build' && i !== 3 ? Math.min(3, o.k + 1) * 0.06 : 0);
+  const extra = (i: number) => (o.phase === 'build' && i !== RECKLESS ? Math.min(3, o.k + 1) * 0.07 : 0);
   const body = (i: number) => {
     const b = LABS[i];
     const h = (b.h + extra(i)) * span;
@@ -223,31 +235,33 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
     for (let i = 0; i < LABS.length; i++) {
       const r = body(i);
       c.fillRect(r.x, r.y, r.w, r.h);
-      // a roof vent / antenna
-      c.fillRect(r.x + r.w * 0.7, r.y - 3 * L.aspect, 1.6, 3 * L.aspect);
+      // the roof: a parapet step and a mast
+      c.fillRect(r.x + r.w * 0.15, r.y - 2.2 * L.aspect, r.w * 0.5, 2.2 * L.aspect);
+      c.fillRect(r.x + r.w * 0.72, r.y - 7 * L.aspect, 1.8, 7 * L.aspect);
     }
   });
   ap(p, INK.white, (c) => {
     for (let i = 0; i < LABS.length; i++) {
       const r = body(i);
-      const cols = Math.max(2, Math.round(r.w / 4.2));
-      for (let y = r.y + 2.5 * L.aspect; y < ground - 6 * L.aspect; y += 3.2 * L.aspect)
-        for (let j = 0; j < cols; j++) c.fillRect(r.x + (r.w * (j + 0.25)) / cols, y, (r.w / cols) * 0.5, 1.4 * L.aspect);
+      // three columns of tall lit windows, a floor every 4.5 rows
+      const cols = 3;
+      for (let y = r.y + 3 * L.aspect; y < ground - 8 * L.aspect; y += 4.5 * L.aspect)
+        for (let j = 0; j < cols; j++) c.fillRect(r.x + (r.w * (j + 0.22)) / cols, y, (r.w / cols) * 0.56, 2.2 * L.aspect);
     }
   });
   // a chip-blue chip on every lab's front (they're AI labs): the die with its pins
   ap(p, INK.chip, (c) => {
     for (let i = 0; i < LABS.length; i++) {
       const r = body(i);
-      const s = Math.min(r.w * 0.5, 7);
+      const s = Math.min(r.w * 0.55, 10);
       const cx = r.x + r.w / 2;
-      const cy = ground - 4.2 * L.aspect;
+      const cy = ground - 4.5 * L.aspect;
       c.fillRect(cx - s / 2, cy - s * 0.42, s, s * 0.84);
     }
   });
   // the reckless lab's flares: sparks shooting up into the balcony band
   if (o.phase === 'flares') {
-    const r = body(3);
+    const r = body(RECKLESS);
     ap(p, INK.red, (c) => {
       for (let j = 0; j < 5; j++) {
         const a = -Math.PI / 2 + (j - 2) * 0.32;
@@ -266,12 +280,12 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   }
   // the padlock snapped shut over it (red: stopped)
   if (o.phase === 'lock' || o.phase === 'build') {
-    const r = body(3);
+    const r = body(RECKLESS);
     const lw = r.w * 0.86;
     const lh = Math.min(r.h * 0.5, lw * 0.8);
     const lx = r.x + (r.w - lw) / 2;
     const ly = r.y + r.h * 0.42;
-    ap(p, INK.black, (c) => {
+    ap(p, INK.white, (c) => {
       c.lineWidth = lw * 0.16;
       c.beginPath();
       c.arc(lx + lw / 2, ly, lw * 0.28, Math.PI, 0);
@@ -291,7 +305,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   // the others keep building: a crane on every other lab, its jib swinging a frame per beat
   if (o.phase === 'build') {
     ap(p, INK.gold, (c) => {
-      for (const i of [1, 5, 0, 6]) {
+      for (const i of [0, 1, 3, 4]) {
         const r = body(i);
         const mx = r.x + r.w * 0.3;
         const mt = r.y - span * 0.14;
@@ -341,22 +355,22 @@ export function ramp(p: Picture, L: Layout, o: RampOpts) {
   });
   // the summit: the same banner they all race for
   ap(p, INK.chip, (c) => c.fillRect(W * 0.12, L.band[2][0] + 0.6 * L.aspect, W * 0.76, bandH(L, 2) - 1.2 * L.aspect));
-  bandWords(p, L, 2, o.bannerText, INK.white, 'v1/ramp-finish', { x0: W * 0.14, x1: W * 0.86, inset: 2.5 });
-  // the climbers: three up each slope, a stride per beat (never reaching it in the shot)
-  const s = bandH(L, 1) * 0.86;
+  bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', W * 0.16, W * 0.84);
+  // the climbers: two up each slope, a stride per beat (never reaching it in the shot)
+  const s = bandH(L, 1) * 0.92;
   for (const side of [-1, 1]) {
     const dir = side < 0 ? 1 : -1;
     const jerseys = side < 0 ? LEFT_JERSEYS : RIGHT_JERSEYS;
-    for (let r = 0; r < 3; r++) {
-      const f = Math.min(0.86, 0.12 + r * 0.24 + o.k * 0.022);
+    for (let r = 0; r < 2; r++) {
+      const f = Math.min(0.84, 0.2 + r * 0.36 + o.k * 0.02);
       const x = side < 0 ? (W / 2) * f : W - (W / 2) * f;
       const yFoot = slope(x);
       let head = { x: 0, y: 0 };
       ap(p, jerseys[r], (c) => (head = runner(c, x, yFoot, s, o.k + r, dir, 0.26)));
       // the hat: white on the left, black on the right, each outlined in the other so it reads on its ground
-      const hatW = s * 0.42;
+      const hatW = s * 0.62;
       const hx = head.x;
-      const hy = head.y - s * 0.08;
+      const hy = head.y - s * 0.06;
       const fill = side < 0 ? INK.white : INK.black;
       const edge = side < 0 ? INK.black : INK.white;
       const lit = o.flash && ((o.flash === 'white' && side < 0) || (o.flash === 'black' && side > 0));

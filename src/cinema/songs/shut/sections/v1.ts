@@ -21,22 +21,21 @@ import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from '.
  *                                one) flips in; "reckless" the middle one sends up red flares; "company" a red padlock
  *                                snaps shut on it; the others keep building (cranes swinging, floors going up a beat)
  *   S2  → Q1_OUT                 C's board: THE FIX? / CLOSE ONE RECKLESS LAB? landing on "lab"
- *   S3  → "flag" − RAMP_LEAD      THE BOWL'S NO (from the NW pylon): the far stand a huge white NO on red, the rest of
- *                                the bowl red, on the stomp
- *   S4  → BARE2 + Q2_SLIP         THE RAMP (far stand): white hats and black hats racing up the same ramp, from both ends,
+ *   S3  → "it," − RAMP_LEAD       THE BOWL'S NO (from high over the near rim): the far stand a huge white NO on red,
+ *                                the rest of the bowl red, on the stomp, held a bar
+ *   S4  → "versus" + Q2_SLIP      THE RAMP (far stand): white hats and black hats racing up the same ramp, from both ends,
  *                                to the same banner (A_V1.finish); the white hats flash on "good"
- *   S5  → Q2_OUT                 C's board: LET THE GOOD GUYS WIN THE RACE? landing on "bad"
- *   S6  → HORSE_IN               NO again, low from the track
- *   S7  → BARE3 (30.74)          THE HORSE (far stand, lower): galloping in four flip frames, its blanket chip blue
- *                                (AI), reins flying loose; on "reins" both hats grab and miss
+ *   S5  → "bad" + Q2_OUT          C's board: LET THE GOOD GUYS WIN THE RACE? landing on "bad"
+ *   S6  → "reins" − HORSE_IN      NO again, low from the track
+ *   S7  → BARE3 (30.74)          THE HORSE (far stand, lower), in on "reins": galloping in four flip frames, its
+ *                                blanket chip blue (AI), reins flying loose; both hats grab for them and miss
  *   S8  → "If"                   C's board: NOBODY CAN HOLD THE REINS / A MIND THAT SMART WON'T JUST DO WHAT ITS MAKERS
  *                                WANT
  *   S9  → REVERSE                THE THESIS (far stand, black): IF ANYONE, on "anyone" (balcony), ANYWHERE, on
  *                                "anywhere" (back of the lower tier), BUILDS IT, on "builds" (front)
- *   S10 → DIES − DIES_LEAD        the reverse (the near stand, from the far one): EVERYONE, on "everyone", EVERYWHERE,
- *                                on "everywhere"
- *   S11 → "It" (36.20)            DIES: high over the south end, the whole bowl; on the crowd's "DIES!" every card in
- *                                the stadium black on one frame, held under the floodlights
+ *   S10 → "It" (36.20)            the reverse (the near stand, from the far one): EVERYONE, on "everyone", EVERYWHERE,
+ *                                on "everywhere", craning up and back over the far rim; DIES: on the crowd's "DIES!"
+ *                                every card in the stadium black on one frame, held under the floodlights
  *   S12 → Q3_IN                  THE MAP (far stand): the black flips to the world in sea and land, one country walled
  *                                in red bricks
  *   S13 → Q3_OUT                 C's board: THE FIX? / BAN IT AT HOME? and IF IT'S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE
@@ -53,10 +52,12 @@ const NEAR_U: [number, number] = [0.665, 0.835];
 const Q1_OUT = 0.78;
 const Q2_OUT = 0.82;
 /** S3: the NO holds until this long before "flag"; S6: until this long before the sung "no" (the horse gallops in) */
-const RAMP_LEAD = 0.05;
-const HORSE_IN = 0.12;
-/** S4 runs this long past the second bare bar's downbeat (so "good" lands on the stand) */
-const Q2_SLIP = 0.22;
+const RAMP_LEAD = 0.06;
+const HORSE_IN = 0.14;
+/** the hats reach for the reins this long after "reins" (a beat after the horse gallops in) */
+const REACH_AFTER = 0.26;
+/** S4 runs this long past "versus" (so "good guys versus" is sung over the ramp; the question lands on "bad") */
+const Q2_SLIP = 0.24;
 
 /** S13: the board's map questions land on these words; the cut back to the map comes on "wall" − Q3_BACK */
 const Q3_BACK = 0.12;
@@ -92,6 +93,7 @@ let noPic: Picture;
 let thesisFar: Picture[];
 let thesisNear: Picture[];
 let world: Picture;
+let LAYERS: Layer[] = [];
 
 const inU = (i: number, r: [number, number]) => SEATS.u[i] >= r[0] && SEATS.u[i] <= r[1];
 
@@ -110,15 +112,15 @@ function labsPic(t: number) {
   return cached(`labs|${phase}|${k}`, () => cards.picture(FAR, (p) => labs(p, lay, { phase, k })));
 }
 function rampPic(t: number) {
-  const k = count(T.beats(T.flag, 10), t);
+  const k = count(T.beats(T.it2, 10), t);
   const flash = t >= T.good && t < T.versus ? 'white' : t >= T.bad && t < T.bad + 0.5 ? 'black' : undefined;
   return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: A_V1.finish, flash })));
 }
 function horsePic(t: number) {
   // two gallop frames a beat
-  const halves = T.beats(T.no - HORSE_IN, 10).flatMap((b, i, a) => (a[i + 1] ? [b, (b + a[i + 1]) / 2] : [b]));
+  const halves = T.beats(T.reins - HORSE_IN, 10).flatMap((b, i, a) => (a[i + 1] ? [b, (b + a[i + 1]) / 2] : [b]));
   const k = count(halves, t);
-  const reach = t >= T.reins - 0.08 && t < T.grab + 0.4;
+  const reach = t >= T.reins + REACH_AFTER && t < T.grab + 0.4;
   return cached(`horse|${k % 4}|${reach}`, () => cards.picture(FAR, (p) => horse(p, lay, { k, reach, blanket: A_V1.horse })));
 }
 function mapPic(t: number) {
@@ -136,10 +138,10 @@ function shotAt(ft: number) {
   const [b1, b2, b3] = T.bare;
   if (ft < b1) return 1;
   if (ft < T.lab + Q1_OUT) return 2;
-  if (ft < T.flag - RAMP_LEAD) return 3;
-  if (ft < b2 + Q2_SLIP) return 4;
+  if (ft < T.it2 - RAMP_LEAD) return 3;
+  if (ft < T.versus + Q2_SLIP) return 4;
   if (ft < T.bad + Q2_OUT) return 5;
-  if (ft < T.no - HORSE_IN) return 6;
+  if (ft < T.reins - HORSE_IN) return 6;
   if (ft < b3) return 7;
   if (ft < T.if4) return 8;
   if (ft < T.everyone - 0.3) return 9;
@@ -160,8 +162,7 @@ const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = v1Times(ctx);
     st = await Stadium.get(ctx.cin);
-    cards = new CardSection(SEATS, { env: ctx.cin.envMap });
-    ctx.group.add(cards.group);
+    cards = CardSection.shared(ctx.cin);
     FAR = { u0: FAR_U[0], u1: FAR_U[1], from: cardsEye(0.25), name: 'a-v1-far' };
     FARMAP = { u0: FAR_U[0], u1: FAR_U[1], from: cardsEye(0.25), gaps: false, name: 'a-v1-far-map' };
     NEAR = { u0: NEAR_U[0], u1: NEAR_U[1], from: cardsEye(0.75), name: 'a-v1-near' };
@@ -190,6 +191,37 @@ const section: CinemaSection = {
     board.drop('head', A_V1.head, T.it6 + 0.5);
     board.drop('line1', A_V1.home, T.problem, { stagger: 0.16 });
     board.drop('cap', A_V1.air, T.problem + 0.75, { stagger: 0.06 });
+    // the stunt program (built once: the shared card section recomputes when this array changes)
+    LAYERS = [
+      // S1: the labs flip in left to right; flares, the padlock and the cranes on their words
+      { t0: T.its - 0.1, region: FAR, picture: (tt) => labsPic(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.5 }, clean: true },
+      // S3: the bowl's NO on the stomp: the far stand's white NO on red, everyone else red
+      { t0: T.noLab, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.32 }, clean: true },
+      { t0: T.noLab, fn: (i) => (inU(i, FAR_U) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: 0.4, both: true } },
+      // S4: the ramp; the rest of the bowl lowers its cards
+      { t0: T.it2 - RAMP_LEAD, region: FAR, picture: (tt) => rampPic(tt), flip: { kind: 'ripple', at: [0.5, 0.15], dur: 0.4 }, clean: true },
+      { t0: T.it2, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
+      // S6: NO again
+      { t0: T.noGood, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
+      { t0: T.noGood, fn: (i) => (inU(i, FAR_U) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: 0.4, both: true } },
+      // S7: the horse gallops in; the rest lowers
+      { t0: T.reins - HORSE_IN - 0.08, region: FAR, picture: (tt) => horsePic(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      { t0: T.reins - HORSE_IN, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
+      // S9: the thesis: the far stand white paper, then a phrase per band on its word (black)
+      { t0: T.if4 - 0.05, region: FAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
+      { t0: T.anyone, region: FAR, picture: thesisFar[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      { t0: T.anywhere, region: FAR, picture: thesisFar[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      { t0: T.builds, region: FAR, picture: thesisFar[2], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      // S10: the near stand white, "EVERYONE," then "EVERYWHERE,"
+      { t0: T.everyone - 0.45, region: NEAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
+      { t0: T.everyone, region: NEAR, picture: thesisNear[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      { t0: T.everywhere, region: NEAR, picture: thesisNear[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+      // S11: DIES: every card in the stadium black, on one frame
+      { t0: T.dies, ink: INK.black, flip: { kind: 'cut', jitter: 0 }, tight: true, clean: true },
+      // S12: the far stand becomes the map; the rest of the bowl lowers its cards
+      { t0: T.it6, region: FARMAP, picture: (tt) => mapPic(tt), flip: { kind: 'ripple', at: [0.68, 0.32], dur: 0.6 }, clean: true },
+      { t0: T.diesEnd + 0.2, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: AFTER_DIES_DOWN } },
+    ];
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -198,6 +230,7 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const portrait = cin.portrait;
     st.attach(ctx.group);
+    cards.attach(ctx.group);
     const shot = shotAt(ft);
     const [b1, b2, b3] = T.bare;
     let v: View;
@@ -210,7 +243,7 @@ const section: CinemaSection = {
       case 2:
       case 8:
       case 13: {
-        const t0 = shot === 2 ? b1 : shot === 5 ? b2 + Q2_SLIP : shot === 8 ? b3 : T.problem - 0.35;
+        const t0 = shot === 2 ? b1 : shot === 5 ? T.versus + Q2_SLIP : shot === 8 ? b3 : T.problem - 0.35;
         const k = easeInOutCubic(seg(t, t0, t0 + 1.8));
         const b = board.view('face', portrait, (portrait ? BOARDCAM.pfov : BOARDCAM.fov) - 2 * k);
         const drop = new THREE.Vector3(0, -(portrait ? BOARDCAM.pdrop : BOARDCAM.drop), 0);
@@ -218,13 +251,13 @@ const section: CinemaSection = {
         break;
       }
       case 3: {
-        const k = easeInOutCubic(seg(t, T.lab + Q1_OUT, T.flag));
+        const k = easeInOutCubic(seg(t, T.lab + Q1_OUT, T.it2));
         v = VIEWS.opposite({ u: 0.25, v: NOCAM_HIGH.v, portrait, fov: (portrait ? NOCAM_HIGH.pfov : NOCAM_HIGH.fov) - 4 * k, from: { v: NOCAM_HIGH.fromV, lift: NOCAM_HIGH.lift } });
         kick = hit(t, T.noLab, 0.25);
         break;
       }
       case 4:
-        v = farView(portrait, easeInOutCubic(seg(t, T.flag, b2 + Q2_SLIP)), { fromV: RAMPCAM.fromV, lift: RAMPCAM.lift, v: RAMPCAM.v, fov: RAMPCAM.fov, pfov: RAMPCAM.pfov });
+        v = farView(portrait, easeInOutCubic(seg(t, T.it2, T.versus + Q2_SLIP)), { fromV: RAMPCAM.fromV, lift: RAMPCAM.lift, v: RAMPCAM.v, fov: RAMPCAM.fov, pfov: RAMPCAM.pfov });
         break;
       case 6: {
         const p = VIEWS.pitchside(NOCAM_LOW.u, { v: NOCAM_LOW.v, back: NOCAM_LOW.back, portrait, fov: portrait ? NOCAM_LOW.pfov : NOCAM_LOW.fov });
@@ -236,7 +269,7 @@ const section: CinemaSection = {
         break;
       }
       case 7:
-        v = farView(portrait, easeInOutCubic(seg(t, T.no - HORSE_IN, b3)), { fromV: HORSECAM.fromV, lift: HORSECAM.lift, v: HORSECAM.v, fov: HORSECAM.fov, pfov: HORSECAM.pfov });
+        v = farView(portrait, easeInOutCubic(seg(t, T.reins - HORSE_IN, b3)), { fromV: HORSECAM.fromV, lift: HORSECAM.lift, v: HORSECAM.v, fov: HORSECAM.fov, pfov: HORSECAM.pfov });
         break;
       case 9:
         v = farView(portrait, easeInOutCubic(seg(t, T.if4, T.everyone - 0.3)));
@@ -259,37 +292,7 @@ const section: CinemaSection = {
     cin.shot(pos, v.target, { fov: v.fov, aperture: ap, focus: ap ? v.focus : undefined });
     st.pose(cin, t, { near: v.near });
 
-    const layers: Layer[] = [
-      // S1: the labs flip in left to right; flares, the padlock and the cranes on their words
-      { t0: T.its - 0.1, region: FAR, picture: (tt) => labsPic(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.5 }, clean: true },
-      // S3: the bowl's NO on the stomp: the far stand's white NO on red, everyone else red
-      { t0: T.noLab, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.32 }, clean: true },
-      { t0: T.noLab, fn: (i) => (inU(i, FAR_U) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: 0.4, both: true } },
-      // S4: the ramp; the rest of the bowl lowers its cards
-      { t0: T.flag - 0.05, region: FAR, picture: (tt) => rampPic(tt), flip: { kind: 'ripple', at: [0.5, 0.15], dur: 0.45 }, clean: true },
-      { t0: T.flag + 0.1, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
-      // S6: NO again
-      { t0: T.noGood, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
-      { t0: T.noGood, fn: (i) => (inU(i, FAR_U) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: 0.4, both: true } },
-      // S7: the horse gallops in; the rest lowers
-      { t0: T.no - HORSE_IN - 0.08, region: FAR, picture: (tt) => horsePic(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
-      { t0: T.no - HORSE_IN, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
-      // S9: the thesis: the far stand white paper, then a phrase per band on its word (black)
-      { t0: T.if4 - 0.05, region: FAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
-      { t0: T.anyone, region: FAR, picture: thesisFar[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-      { t0: T.anywhere, region: FAR, picture: thesisFar[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-      { t0: T.builds, region: FAR, picture: thesisFar[2], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-      // S10: the near stand white, "EVERYONE," then "EVERYWHERE,"
-      { t0: T.everyone - 0.45, region: NEAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
-      { t0: T.everyone, region: NEAR, picture: thesisNear[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-      { t0: T.everywhere, region: NEAR, picture: thesisNear[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-      // S11: DIES: every card in the stadium black, on one frame
-      { t0: T.dies, ink: INK.black, flip: { kind: 'cut', jitter: 0 }, tight: true, clean: true },
-      // S12: the far stand becomes the map; the rest of the bowl lowers its cards
-      { t0: T.it6, region: FARMAP, picture: (tt) => mapPic(tt), flip: { kind: 'ripple', at: [0.68, 0.32], dur: 0.6 }, clean: true },
-      { t0: T.diesEnd + 0.2, fn: (i) => (inU(i, FAR_U) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: AFTER_DIES_DOWN } },
-    ];
-    cards.update(cin, sub, { base: DOWN, layers });
+    cards.update(cin, sub, { base: DOWN, layers: LAYERS });
     board.update(t, { floods: 1, windows: [0, 0] });
 
     Object.assign(cin.grade, CARD_GRADE);
