@@ -35,6 +35,8 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 Files: `sections/intro.ts`, `sections/v1.ts`, and A's helpers `sections/a-time.ts` (every hit by line text → word text, the k-th repeat; stomps from the take's kick onsets via `kickNear`; FB fallbacks are the take's own seconds) and `sections/a-pics.ts` (the stunt pictures, drawn with B's card helpers in apparent space: `race`, `labs`, `ramp`, `horse`, `bandWords`, `wallWind`; `layoutOf` says where the three bands fall in a picture). Words: copy.ts › `A_INTRO`, `A_V1` (both built from `SHARED`: it, chant, sort, thesis). Shot choice keys on `sub.frameT` (`shotAt`); every cut is a word plus a named constant at the top of the file. Pictures are black on white paper on purpose: dark grounds read as the crowd between the cards from across the field.
 
+**Words on the stands are whole in frame while they're read (the director's rule).** `sections/a-cams.ts`: every stand shot uses `framed(pos, span, aspect, { push })`, which holds the whole picture's span of stand inside the side margins with its top under the lyric's band (`FRAME`), and a push only ever ends on that exact fit. 9:16 sees a narrower slice from across the field, so each section builds its stunt program per aspect (`stunt(portrait)`) over `STAND_U.farP` / `nearP`; the 9:16 camera stands in an aisle of the opposite stand (`aislePos`). Inside a picture, words stay inside their own band's span (`a-pics › Layout.bx`: the balcony is narrower than the front row from across the field).
+
 ### Intro · 0–≈20.26 (`intro.ts`): the bowl wakes; the race; the first chants
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
@@ -42,8 +44,8 @@ Files: `sections/intro.ts`, `sections/v1.ts`, and A's helpers `sections/a-time.t
 | S2 race | → "than" 6.94 | The money shot (`VIEWS.opposite`, u 0.25): THE RACE wipes in on the far stand; racers a stride per beat (`raceBeats`), visors chip blue on "AI", the finish banner `A_INTRO.finish` up on "smarter". | `S2` (aim, lens), `FAR_U`; `a-pics › race`, `RACE_FINISH` |
 | S3 fixture | → 10.57 (downbeat) | C's board square on: TONIGHT; THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE landing word by word as spoken (last word just before "alive?"), VS · EVERYONE ALIVE on "alive?"; held ≥ 2.5 s. | `S3` (lens), `board.drop(...)` in setup |
 | S4 chant | → "down!" 12.48 + `S4_HOLD` | The far stand from lower down: on "Shut" the race flips to red from the centre out, SHUT IT DOWN! by "down!". | `S4`, `S4_HOLD` |
-| S5 cards | → "Shut"(2) − `S6_LEAD` | Up close from the front of the far stand: the wall of red and white cards in hands and sleeves (B's near fans). | `S5` (section u, camera, focus row) |
-| S6 bowl | → v1 | High over the near stand: on "Shut" the rest of the bowl flips red round from the far side; in the silence the cards come down (ripple, a few late). | `S6` (crane), `DOWN_DUR` |
+| S5 cards | → "Shut"(2) − `S6_LEAD` | Up close: from over the apron behind the far stand's front-wall rail, looking up the rake at the red cards in hands (every fan ≥ 3 m from the lens, where B's near fans hold up), a slow dolly along the wall; 14 sub-frames for smooth defocus. | `S5`, `S5_SAMPLES` |
+| S6 bowl | → v1 | High over the near stand (9:16 in over its rim): on "Shut" the rest of the bowl flips red round from the far side; in the silence the cards come down (ripple, a few late). Pitched so the far rim sits under the lyric (`aimUnder`). | `S6` (crane, `top`/`ptop`), `DOWN_DUR` |
 
 ### V1 · ≈20.26–≈40.24 (`v1.ts`): the sort; the thesis; DIES; the map
 Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars are the scoreboard's (`T.bare`); the bowl's NOs land on the next stomps (`T.noLab`, `T.noGood`).
@@ -58,8 +60,9 @@ Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars ar
 | S7 horse | → 30.74 | Muybridge's horse (black on white, four frames, two a beat), its blanket chip blue `A_V1.horse`, red reins loose; on "reins" both hats reach and miss. | `HORSECAM`; `a-pics › horse`, `GALLOP` |
 | S8 board | → "If" | NOBODY CAN HOLD THE REINS (slid in on "anyone"), the caption A MIND THAT SMART WON'T JUST DO WHAT ITS MAKERS WANT landing on "grab". | `BOARDCAM` |
 | S9 thesis | → "everyone" − 0.3 | The far stand turns white; IF ANYONE, (balcony) on "anyone", ANYWHERE, (back) on "anywhere", BUILDS IT, (front) on "builds". | `FARCAM`; the phrases split from `A_V1.thesisIf` at its commas |
-| S10 DIES | → "It" 36.20 | The reverse: the near stand, EVERYONE, on "everyone", EVERYWHERE, on "everywhere"; the camera cranes up and back over the far rim; on the crowd's "DIES!" every card in the stadium black on one frame (tight), held. | `DIESCAM` (crane end) |
-| S12 map | → "problem" − 0.35 | B's world map (`paintWorld`) flips in on the far stand (gaps closed), one country walled in red. | `a-pics › wallWind`, `WALL_LL` |
+| S10 reverse | → "DIES!" 35.28 | The near stand from the far one, held: EVERYONE, on "everyone", EVERYWHERE, on "everywhere"; on "everywhere" the rest of the bowl lifts blank cards too (`EVERY_UP`). | `CAM.money` |
+| S11 DIES | → "It" 36.20 | A hard cut on the crowd's "DIES!" to high over the far rim: every card in the stadium flips black on that frame (`DIES_EDGE` times the flip's edge-on to the word), held, a slow push. | `DIESCAM`, `DIES_PUSH` |
+| S12 map | → "problem" − 0.35 | B's world map (`paintWorld`) flips in on the far stand (gaps closed; 9:16 shows the old world at true shape, `MAP_WIN`), one country walled in red. | `a-pics › wallWind`, `WALL_LL`, `MAP_WIN` |
 | S13 board | → "wall" − `Q3_BACK` | THE FIX? / BAN IT AT HOME? on "problem", the caption IF IT'S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE. | `BOARDCAM` |
 | S14 wind | → pre1 | The map: the wall rises on "wall"; the wind's white streamlines cross every border and the wall from "off", a step a beat. | `wallWind` |
 
