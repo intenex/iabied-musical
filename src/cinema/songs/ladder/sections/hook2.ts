@@ -193,8 +193,9 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
       const pos = L(2, [topX - 8, 5.6, 7]);
       const tg = L(2, [topX - 8 + 9.14, 6.0, 7 - 4.07]);
-      // (9:16: close to tower 2's plate, 26° off the row: its `??` big at the left, the others receding to the right)
-      return portrait ? { pos: L(2, [topX - 1.4, 5.5, 3.0]), tg: L(2, [topX - 1.4 + 9.0, 6.05, 3.0 - 4.4]), fov: 56, ap: 0.02 } : { pos, tg, fov: 32, ap: 0.025 };
+      // (9:16 can't hold a line 112 m long: close and a little from below-left on tower 2's `??`, the first to try,
+      //  big in the tall black frame, its red on the wet steel)
+      return portrait ? { pos: L(2, [topX - 1.3, 5.25, 2.5]), tg: L(2, [topX + 0.1, 6.0, 0]), fov: 50, ap: 0.03 } : { pos, tg, fov: 32, ap: 0.025 };
     }
     case 'qrow': {
       // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
