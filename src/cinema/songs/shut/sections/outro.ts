@@ -75,6 +75,12 @@ export const GRADE = {
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
 };
 const KICK = { hit: 0.06, stomp: 0.004, tau: 0.2 };
+/** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
+ *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
+export const FULL_CAM = {
+  land: { y: 6.6, dist: 76, below: 10, push: 3, fov: 20 },
+  port: { y: 7.6, dist: 96, below: 14, push: 4, fov: 34 },
+};
 /** the end card's boards land this long after the music stops (s; the downbeat after "Talk about it."): FULL TIME on
  *  the head board, line 1, line 2, the title and sub on the caption row, NEXT FIXTURE; legible from the last one to
  *  the film's last frame (≥ 4.5 s) */
@@ -123,13 +129,14 @@ function camera(id: OutroShot, t: number, P: boolean): Cam {
       return { p: eye.clone().add(V(0, 0.05, 0)), tg, fov: P ? 62 : 50, ap: 0.014, focus, near: 0.03 };
     }
     case 'fulltime': {
-      // from the field's north end, looking up at the scoreboard over the north stand's top rows; a slow push
+      // from the field's north end, looking up at the scoreboard over the north stand's top rows: the face and the
+      // NEXT FIXTURE panel fill the frame, the stand's last rows under them (the great hit's cards, then the dark),
+      // the lyric under the panel; a slow push
+      const F = P ? FULL_CAM.port : FULL_CAM.land;
       const e = smooth(seg(t, t0, T.end));
-      const v = W.board.view('face', P, P ? 34 : 20);
-      const p = v.pos.clone().setY(v.pos.y - (P ? 10 : 14));
-      p.lerp(v.target, 0.04 * e);
-      const tg = v.target.clone().setY(v.target.y - (P ? 4 : 3.5));
-      return { p, tg, fov: P ? 34 : 20, ap: 0.004, focus: p.distanceTo(tg), near: 0.5 };
+      const tg = W.board.world(0, F.y, 0);
+      const p = W.board.world(0, F.y - F.below, F.dist - F.push * e);
+      return { p, tg, fov: F.fov, ap: 0.004, focus: p.distanceTo(tg), near: 0.5 };
     }
   }
 }
@@ -281,7 +288,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? outroShot(T, t) : 'card';
     const P = ctx.cin.portrait;
-    if (id === 'fulltime') return { ...RALLY, place: P ? 0.86 : 'low' };
+    if (id === 'fulltime') return { ...RALLY, place: P ? 0.84 : 0.9 };
     if (id === 'card' || id === 'talk') return { ...RALLY, place: P ? 0.1 : 'high' };
     return { ...RALLY, place: P ? 0.1 : 'high' };
   },

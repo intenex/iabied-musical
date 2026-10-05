@@ -53,7 +53,7 @@ export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, 
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
 export const WAVES = { lapsPerS: 0.7, laps: 0.9, width: 0.32, band: 0.09 };
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
-export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.05 };
+export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
  *  their start from the centre spot out (s per m) */
 export const FIELD_SKY = { dur: 0.7, perM: 0.008, lead: 0.15 };
@@ -68,9 +68,16 @@ export const GRADE = {
 export const SLAM_CAM = { y: 9, z: 40, lookY: 34, fov: 58 };
 /** the money shot's vertical fov in 9:16 (wide enough that the far stand's picture spans the frame) */
 export const OPP_FOV_P = 50;
-/** E4: after the 0 lands, hold this long (s) before easing back to the score row and caption (board y of the score
- *  row and of the caption row, and how far back as a fraction of the whole-face distance) */
-export const ZERO_CAM = { hold: 0.35, rowY: 5.2, capY: 2.0, back: 0.62 };
+/** E4: the scoreboard shot (board metres: x right, y up from the face's foot, z out toward the field) */
+export const ZERO_CAM = {
+  /** board coords the camera aims at (the score row's right half and the caption under it), how far out it stands,
+   *  how far it pushes in before the 0 lands, and its offset left and below (a slight look up) */
+  land: { x: 0.6, y: 3.7, dist: 30, push: 4.0, side: 1.2, below: 1.4 },
+  port: { x: 0.3, y: 5.6, dist: 68, push: 5, side: 0.6, below: 2.5 },
+};
+/** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
+ *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot */
+export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 7.5, lookUp: 0, fov: 50 } };
 /** E1: the same clear circle for the opening shot over the marchers */
 export const VOICES_CLEAR = 1.2;
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
@@ -79,7 +86,7 @@ export const GRADE_CARDS_HALF = { exposure: 1.0 };
 /** the camera kick on the band's slam and on each wave (m), and its decay (s) */
 const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
 /** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
-export const AERIAL = { tilt0: 50, tilt1: 84, h0: 230, h1: [200, 300] as [number, number], rise: 5.0, turn: 9 };
+export const AERIAL = { tilt0: 48, tilt1: 74, h0: 230, h1: [205, 290] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
 
 let T: ETimes;
 let W: EWorld;
@@ -100,7 +107,8 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
     case 'voices': {
       // over the marchers' heads at the west edge of the field crowd, looking across them at the far (east) stand
       const e = smooth(seg(t, t0, T.echoShut1 + 0.2));
-      return { p: V(-31 + 2.0 * e, 3.3, 8), tg: far.clone().setY(far.y - 2), fov: P ? 60 : 40, ap: 0.02, focus: 85 };
+      const C = P ? VOICES_CAM.port : VOICES_CAM.land;
+      return { p: V(C.x + 2.0 * e, C.y, 8), tg: far.clone().setY(far.y + C.lookUp), fov: C.fov, ap: 0.015, focus: 85 };
     }
     case 'echo': {
       // a crane up and back over the marchers: the red runs round the whole bowl
@@ -116,15 +124,13 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       return { p: v.pos.clone().add(V(0, 0, 1.5 - 3 * e)), tg: v.target, fov: v.fov, ap: 0.006, focus: v.focus, near: v.near };
     }
     case 'zero': {
-      // the scoreboard close on UNWATCHED and its window (the operator's hands lift the 3 and hang the 0), then,
-      // once the 0 has swung and settled, an ease back to the score row and the caption under it
-      const v = W.board.view('nameR', P, P ? 40 : 30);
-      const close = { p: V(v.pos.x - 1.5, v.pos.y - 1.2, v.pos.z), tg: V(v.target.x + 3.2, v.target.y, v.target.z) };
-      const w = W.board.view('face', P, P ? 40 : 30);
-      const rowY = (ZERO_CAM.rowY + ZERO_CAM.capY) / 2;
-      const wide = { p: W.board.world(0, rowY - 1, w.pos.distanceTo(w.target) * ZERO_CAM.back), tg: W.board.world(0, rowY, 0) };
-      const e = easeInOutCubic(seg(t, T.zero + ZERO_CAM.hold, T.nation + 0.1));
-      return { p: close.p.lerp(wide.p, e), tg: close.tg.lerp(wide.tg, e), fov: P ? 40 : 30, ap: 0.03 };
+      // the score row with the caption under it: UNWATCHED's window big on the right third, the operator's hands
+      // behind it lifting the 3 and hanging the 0; a slow push toward the 0 that stops before it lands (the plate
+      // must read still)
+      const L = P ? ZERO_CAM.port : ZERO_CAM.land;
+      const tgt = W.board.world(L.x, L.y, 0);
+      const push = smooth(seg(t, t0, T.zero - 0.2));
+      return { p: W.board.world(L.x - L.side, L.y - L.below, L.dist - L.push * push), tg: tgt, fov: P ? 40 : 30, ap: 0.02 };
     }
     case 'nations': {
       // from the south-west pylon's platform across the bowl: the seals of the east stand and the north end, the
@@ -147,14 +153,15 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.002, near: 1 };
     }
     case 'breathe': {
-      // the slow aerial: from a high oblique to nearly straight down, north up the frame, turning a little
+      // the slow aerial: from a high oblique to steep (not straight down: the far stands' cards still face the lens, so
+      // the breath reads as it runs round them), north up the frame, turning a little
       const e = easeInOutCubic(seg(t, t0, T.breathe + AERIAL.rise));
       const drift = seg(t, T.breathe, T.outroStart);
       const v = VIEWS.aerial({
         height: AERIAL.h0 + (AERIAL.h1[P ? 1 : 0] - AERIAL.h0) * e,
         tilt: AERIAL.tilt0 + (AERIAL.tilt1 - AERIAL.tilt0) * e,
         yaw: (P ? 0 : 90) + AERIAL.turn * drift,
-        target: V(0, 0, 0),
+        target: P ? V(0, 0, -AERIAL.ahead) : V(AERIAL.ahead, 0, 0),
         portrait: P,
       });
       // the camera is south (9:16) / west (16:9) of the centre, so north is up the frame
@@ -280,7 +287,6 @@ const section: CinemaSection = {
     B.set('cap', SHARED.count.map);
     B.hang('numR', String(steps[3]), T.zero, { lift: T.echoShut2 });
     B.hang('numL', String(steps[0]), T.zero + E_CHORUS3.watchedLag);
-    B.drop('cap', E_CHORUS3.zeroCap, T.zero + 0.5);
     B.drop('cap', E_CHORUS3.nationsCap, T.mean);
     B.drop('cap', SHARED.notThese.instead, T.release);
     B.drop('cap', E_CHORUS3.breatheCap, T.breathe);
