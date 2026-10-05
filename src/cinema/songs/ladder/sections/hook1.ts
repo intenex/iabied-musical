@@ -4,6 +4,7 @@ import { CLIMB } from '../look.ts';
 import { Ladder, boom, framings } from '../../../heroes/ld-ladder.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { StandinNight } from './b-standin.ts';
+import { NIGHT } from '../../../heroes/ld-neon.ts';
 
 /**
  * HOOK 1 (31.57–56.52, builder B): one company's ladder, rungs 2–4. WORK IN PROGRESS (v0: the ladder hero's
@@ -21,6 +22,7 @@ const section: CinemaSection = {
     ladder = new Ladder({ env: ctx.cin.envMap, seed: 1 });
     night.ladderFrame.add(ladder.group);
     ctx.group.add(night.group);
+    NIGHT.hook(ctx.group);
   },
   update(ctx, sub) {
     const { cin } = ctx;
