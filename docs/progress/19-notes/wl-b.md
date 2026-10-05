@@ -14,13 +14,17 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-b. N
 - `sections/v2.ts` (5 shots) and `sections/ch1.ts` (8 shots), first pass on A's kit and hall (1aa888d2, 03cbb46b).
 - copy.ts block B (`B_PANELS`: the war caption's split), EDIT.md block B (shot table, recipes, API, commands).
 
+## Review rounds so far
+- r4–r6 (scratch): v2 and ch1 render on the kit in both aspects. Fixed: blank frames (A's ink decals, fixed in the
+  kit), framing too wide (regions per beat), the war caption too small (two lines, cap 0.038), the work's ink
+  showing before it's stitched (the work is its own StitchWork without ink), the fire's ghost over city B (fire
+  stitched first: panel2Fate), tags overlapping, the dead pairing head to head, the label washing out.
+- A added a raking sun sliver along the north wall after "Rise" (Panel 2 panel-local x 0–4): L8's macro meters on it.
+
 ## Next (exact)
-1. Look at the v2 frames from the snapshot (render below), then ch1's; fix framing, sizes, timing.
-2. Three full-size review rounds per section in both aspects (`--w 1080 --h 1920`), against docs/img/bar and
-   ref/styles/2026-10-02-still-point (04, 17, 18). Score every rubric row.
-3. Known to do: wl-figures look (Bayeux figures fuller, livelier); Panel 1's 1945 scene is sparse; the hotline
-   colour (madder now: `HOTLINE_WOOL` in v2-panel); unpick order (A's kit draws out the last stitch first, so WAR
-   loses its R before its W; ask wl-a for a forward option if the director wants the W first).
+1. Look at r7 / r7p (55.2–69.9, 91–115.5); then a full-pass render of both sections at the brief's review times.
+2. Rubric scores per section and aspect; three rounds minimum against docs/img/bar and the style refs.
+3. Still open: the Rise shot's floor band (ask wl-a if it doesn't show), Panel 1's 1945 scene density, figure look.
 4. qa-fit for 44.6–71.7 and 86.9–121.6 in both aspects.
 
 ## Rendering (the machine is loaded: use the snapshot)
