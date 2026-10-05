@@ -81,6 +81,8 @@ const RISE_TO_P = { pos: new THREE.Vector3(16.4, 1.5, 1.35), target: new THREE.V
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
 let R_HOLES2: Region = { panel: 'p2', x: 1.66, y: 0.298, w: 0.21, h: 0.08 };
 const SHOT = { fov: 30, pfov: 46 };
+/** each beat's oblique angle (the eye this fraction of its distance along the cloth; + from the east) */
+const ANGLE = { l1: -0.18, l2: 0.12, l3: -0.14, l4: 0.22, l5: 0.16, l8: 0.3 };
 const NEEDLES = 6;
 
 let hall: Hall;
@@ -158,22 +160,22 @@ const section: CinemaSection = {
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
     const k = shotAt(starts, ft);
     if (k === 0) {
-      shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), SHOT);
+      shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), { ...SHOT, sideK: ANGLE.l1 });
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
-      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), { ...SHOT, aperture: 0.0022 });
+      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), { ...SHOT, aperture: 0.003, sideK: ANGLE.l2 });
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
       unpickNeedle(1, 'war.cap.a', t, T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
       unpickNeedle(2, 'war.cap.b', t, T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     } else if (k === 2) {
-      shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), SHOT);
+      shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4 });
+      shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.4, sideK: ANGLE.l4, aperture: 0.003 });
     } else if (k === 4) {
-      shootRegion(cin, lerpRegion(R_FIELDS, R_FIELDS2, t, T.where2, T.its), SHOT);
+      shootRegion(cin, lerpRegion(R_FIELDS, R_FIELDS2, t, T.where2, T.its), { ...SHOT, sideK: ANGLE.l5 });
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
       // keep the card above the lyric tape: aim a little below the card's centre
@@ -192,7 +194,7 @@ const section: CinemaSection = {
       METER.p.copy(a.subject).lerp(end.target, u);
       METER.n.set(0, 0, 1);
     } else {
-      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, side: 0.06, aperture: 0.0035 });
+      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, sideK: ANGLE.l8, aperture: 0.004 });
     }
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
   },

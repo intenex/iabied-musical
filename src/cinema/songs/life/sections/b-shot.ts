@@ -29,6 +29,8 @@ export interface ShotOpts {
   top?: number;
   /** look slightly along the cloth: the eye sits this far east (m, + east) of the target, at the same distance */
   side?: number;
+  /** the same as a fraction of the camera's distance (an oblique view that scales with the shot; + from the east) */
+  sideK?: number;
   /** raise the eye (m) and look down a touch */
   rise?: number;
   aperture?: number;
@@ -51,7 +53,7 @@ export function regionPose(cin: Cinema, r: Region, o: ShotOpts = {}) {
   // the region's centre on the cloth, then the aim point below it so the centre sits `top` down the frame
   const c = panelPoint(r.panel, r.x, r.y, new THREE.Vector3());
   const target = c.clone().add(tmp.set(0, -(0.5 - top) * Hvis, 0));
-  const pos = target.clone().addScaledVector(f.normal, d).addScaledVector(f.right, o.side ?? 0).add(tmp.set(0, o.rise ?? 0, 0));
+  const pos = target.clone().addScaledVector(f.normal, d).addScaledVector(f.right, (o.side ?? 0) + (o.sideK ?? 0) * d).add(tmp.set(0, o.rise ?? 0, 0));
   return { pos, target, fov, focus: pos.distanceTo(c), aperture: o.aperture ?? 0.0018, subject: c, normal: f.normal.clone() };
 }
 

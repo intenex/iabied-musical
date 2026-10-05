@@ -60,6 +60,9 @@ const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
 const R_WORD_A = { w: 0.46, h: 0.16 };
 const R_WORD_B = { w: 0.22, h: 0.075 };
 const SHOT = { fov: 30, pfov: 46 };
+/** each shot's oblique angle (the eye this fraction of its distance along the cloth; + from the east): depth, the
+ * cloth's sag and the stitches' relief show; the S3 follow straightens as it settles to be read */
+const ANGLE = { s1: -0.22, s2: 0.14, s3: -0.2, s4: 0.18, s5: 0.14 };
 
 let hall: Hall;
 let w1: StitchWork, w2: StitchWork;
@@ -126,10 +129,10 @@ const section: CinemaSection = {
     needle.group.visible = false;
     for (const n of workNeedles) n.group.visible = false;
     if (k === 0) {
-      shootRegion(cin, lerpRegion(R_1945, R_1945b, t, 44.6, T.hbomb), SHOT);
+      shootRegion(cin, lerpRegion(R_1945, R_1945b, t, 44.6, T.hbomb), { ...SHOT, sideK: ANGLE.s1 });
     } else if (k === 1) {
       // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
-      shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), SHOT);
+      shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), { ...SHOT, sideK: ANGLE.s2 });
       workNeedle(0, w1, 'p1', 'p1.second', ft);
       workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
     } else if (k === 2) {
@@ -137,18 +140,18 @@ const section: CinemaSection = {
       const ts = T.war - SETTLE_LEAD;
       const follow = (tt: number): Region => ({ panel: 'p2', x: Math.max(R_FOLLOW.x0, capEdge(tt) - R_FOLLOW.lag), y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h });
       const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0 - 0.08, y: 0.33, ...R_CAPTION_P } : R_CAPTION;
-      shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), SHOT);
+      shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), { ...SHOT, sideK: ANGLE.s3 * (1 - Math.min(1, Math.max(0, (t - ts) / SETTLE_DUR))) });
       workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k === 3) {
       // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
       const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);
-      shootRegion(cin, r, SHOT);
+      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s4 });
       workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
       const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
       const reg: Region = { panel: 'p2', x: cx + 0.02, y: cy - 0.01, w: R_WORD_A.w + (R_WORD_B.w - R_WORD_A.w) * u, h: R_WORD_A.h + (R_WORD_B.h - R_WORD_A.h) * u };
-      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.0025 });
+      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5 });
       poseNeedle(t);
     }
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
