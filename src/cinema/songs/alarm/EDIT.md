@@ -24,7 +24,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 `copy.ts` › `SHARED`: the slate, the house (THE TRANQUIL, the programme's title card), the newsreel (TEENY-TONE NEWS, its motto and monogram, the four reel cards), the premise card, THE GAUGE (its two needles, the ALARM knob, its six faces with their stops, readings and polite words), the estimates (each number with who said it; the rocket scale), the chorus's tiny-type card, the press masthead, the checked facts every card draws on, the Freon ad and the end card.
 
 ## Lyric looks (director)
-`look.ts` › `REEL`: the crooner sung in Fraunces italic (the sing-along), spoken in Fraunces upright (a dialogue intertitle), the barbershop asides in Big Shoulders caps in straw gold. Until the kit's intertitle and sing-along grounds land they stand in as `serif` / `roman` on `night` and `display` on `gold`; `look.ts` switches them and no section changes.
+`look.ts` › `REEL`: the crooner sung in Fraunces italic on the kit's `singalong` ground (a tinted lantern slide with the bouncing ball), spoken in Fraunces upright on the `intertitle` ground (a black art-deco title card), the barbershop asides in Big Shoulders caps on `gold`. The grounds, the ball and their constants (`CARD`, `SLIDE`, `BALL`) live in `src/cinema/kit/lyrics.ts`; change a voice in `look.ts` and no section changes.
 
 ## A · INTRO + V1 (builder A)
 
@@ -332,3 +332,38 @@ npx tsx render/frames.ts --video alarm-3d --at 208.3,210.6,212.8,215.6,217.4,220
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Renders and tsc need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`); deploy Vercel with the default PATH (the signed-in global CLI).
+
+This film uses **no downloaded models**, but the cast (THE PEOPLE) loads a **baked mesh cache** that is gitignored: the release worktree needs `public/.cache/al-people/` copied in from the main tree (re-bake first with `npx tsx tools/people/bake.ts` if a sculpt changed), plus the `node_modules` symlink. Without the cache the figures bake in the page and a render slows to a crawl.
+
+Render in resumable chunks (`--from/--to` 600 frames at a time with `--audio /nonexistent`, then concat and add the audio), as Nos. 14–15 did: one background command is limited to 2 h and a long render can lose its browser. r1's script did 12 chunks per aspect, about 37 min for 16:9 and 30 min for 9:16.
+
+| what | value |
+|---|---|
+| id | `alarm-3d` |
+| audio | `public/audio/i-dont-want-to-be-alarmist.m4a` (234.4 s, 7031 frames at 30 fps) |
+| slug | `i-dont-want-to-be-alarmist` |
+| release folder | `out/films-site/i-dont-want-to-be-alarmist/r<N>` (r1 is the first release) |
+| phone highlight | starts at 174.0 (the final: the house is on fire, the crooner whispering it at the footlights, the gauges, the fire curtain, Freon and the end card) |
+| catalog | No. 16's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/i-dont-want-to-be-alarmist-720p.mp4` and `/films/i-dont-want-to-be-alarmist-720x1280.mp4`
+- `video: 'alarm-3d'`, `score: 'alarm-3d'`, and the real `minutes` (3.9)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video alarm-3d --at 8.0,30.6,46.6,60.0,78.0,95.0,125.0,140.0,160.0,179.1,200.0,222.0,232.0 --out /tmp/al
+```
+```bash
+npx tsx render/frames.ts --video alarm-3d --at 8.0,30.6,46.6,60.0,78.0,95.0,125.0,140.0,160.0,179.1,200.0,222.0,232.0 --w 1080 --h 1920 --out /tmp/al-p
+```
+
+## Open for r2 (from the builders' final reports, `docs/progress/16-notes/`, and the director's last review)
+- **The faces first.** The crooner, Midgley, the official and the quartet read as carved period figures, not real faces (r1 shipped them that way on purpose: it suits a 1920s sound short). Next: an eyelid crease that reads from below, mouth A/O shapes on the sung vowels, a subsurface-like wrap on the skin. The close-ups that lean on them: 13.5, 41.2, 46.6, the final's knob shots (C, then A, B, E re-check their close-ups).
+- v2: the pass insert has no depth (a hand holding it, or the teak rail under it); the descent of the lifeboat is dim (C).
+- ch1/ch2: more foreground layers in the quartet and close-up shots (a lamp fringe, the chair's edge); his arm reaching the knob is straight-ish (a bent elbow); the sheet fire could take a second field layer in depth for volume in the live house (B).
+- v1: the pipette's drop is small; the house's proscenium band could take an acanthus relief and the boxes' canopies more detail (A).
+- v3/bridge: a warmer room-light pool and more tenderness at the wedding; more drawn detail in the bridge's dream; a near-foreground bench and lamp in the town shot (D).
+- final (9:16, ≈222): the easel's tiny card peeks in under the steamer during the glide (E).
