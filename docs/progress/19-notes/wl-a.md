@@ -13,17 +13,18 @@ Resume prompt: "You are resuming builder A; read your note docs/progress/19-note
 - Hall: addBorders(run, {x0,x1,bands,skip}) with wl-d's BORDER_PANEL (skips p7), R1 starts at x 3.0 (c0 2.5 m), corner AO, benches by the south wall.
 - Sections: intro.ts (S1 floor view, S2 title board, S3 glide along c0), intro-chronicle.ts, v1.ts (S1–S8), v1-panel.ts (panel4()), a-time.ts, copy A_INTRO, EDIT.md block A.
 
+## Later still (all pushed)
+- Kit: detail levels + culling (whole-hall shot 3–8 s → 0.6–0.9 s/frame; first frame no longer lost), hallWarm(ctx), Roman serifs, bold gilt strokes, gilt in linear metal colour (true gold, opaque on glowing linen), fill holes clipped to the outline, back threads dive only at their ends.
+- Hall: the shafts (sunlit air, hall.air), reflections of the real windows (waxed floor, gilt), tie beams, dado rail, pilasters (the sampler's one 0.8 m wide for wl-d), brighter sky, lighter haze, borders in 2.5 m stretches that never split a special.
+- v1: tumbling cabin in the fall, Panel 4 clouds couched in pale blue, SHE LIVED bold, labels side by side, lyric low on the wall in S7/S8, walk framed tighter. qa-fit clean 0–44.6 both aspects.
+- Final review frames: <scratch>/wl-a/final-l (16:9) and final-p (9:16), times 2.0 … 44.1.
+
 ## Next (if resumed)
-1. Review rounds (both aspects) of intro and v1 against docs/img/bar and the style refs; known: the fall's cabins read a bit like planks; pre-dawn wide (intro S1) still flat/CG (walls); the intro S1 window hairline faint.
-2. Kit polish: Roman letterforms with serifs; baked LOD for far panels; shafts in the air (hallAir with a depth pre-pass).
-3. qa-fit both aspects: `npx tsx render/qa-fit.ts --video life-3d --from 0 --to 44.7` (+ `--w 1080 --h 1920`).
-4. Final report (SubagentHandback).
+1. Intro S1: the walls are plain boxes (add lime-wash patches, wainscot or radiators); the benches are boxy.
+2. v1: the pre-dawn light is soft (little relief); the dawn's first step is subtle on the cloth; a 12 fps motion strip of the walk flipbook and the whip.
+3. Kit: baked texture LOD for very far panels; thread-on-thread shadows in fills; a trotting-dog flipbook option.
 
 ## Render setup
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
 - Snapshot: `npx vite build --outDir <scratch>/wl-a/dist --emptyOutDir` then `npx vite preview --outDir <scratch>/wl-a/dist --port 5251 --strictPort --host 127.0.0.1 &`; frames with `--base http://127.0.0.1:5251`.
 
-## Next
-1. Fix ambient (room bounce), colour, wool fuzz/ply softness, laid fill look; commit.
-2. backThread, backlit ramp, fade(k), border wiring into Hall (hall.borders()), chronicle filler + baked LOD for far panels.
-3. Build intro (title board via wl-label titleBoard, E's WlFrame silhouette, glide) and v1 (Panel 4 plan in sections/v1-panel.ts, the fall flipbook, verdict tag, SHE LIVED, the walk, dog & lion, label), copy.ts A block, EDIT.md A block, review rounds both aspects.
