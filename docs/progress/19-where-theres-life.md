@@ -77,6 +77,12 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
   - **Verified** playing in the browser: the r1 landscape master, advancing.
   - **This completes all 19 films.**
 
+- 2026-10-05 ≈14:00: **r2 in progress: the Panel 5 label fix** (46330e74). Ch. 14 gives both thresholds in consecutive sentences: a quarter → everyone walks out to shut it down (No. 18's line); a sixteenth → treaties within the month. The label now states both, so it agrees with No. 18. Checked in both aspects at 156.5, 158.5 and 160.0.
+  - **Re-render:** only chunks 07–08 (140–180 s) in both aspects. The r1 versions were moved to `out/life-chunks-*/r1-replaced/` and the r1 finals to `out/r1-finals/`.
+  - **Build:** worktree `out/wt19` at 46330e74, served on :5185.
+  - **Running chain:** `out/render-life-chunks.sh` (log `out/render-life-r2.log`), then `out/pkg-life-r2-{land,port}.sh` into `out/films-site/where-theres-life/r2`.
+  - **Remaining:** wrangler deploy, catalog URLs r1 → r2, Vercel deploy from a clean worktree, verify, send the new 540p cuts, mark RELEASED r2.
+
 ## Next step
 
 **Done: released r1 2026-10-05.** For r2:
