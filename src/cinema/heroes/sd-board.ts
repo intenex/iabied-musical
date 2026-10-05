@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { hash, seg, smooth, clamp01 } from '../kit/anim.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SD } from '../songs/shut/palette.ts';
+import { boardFrame } from './sd-stadium.ts';
 
 /**
  * THE SCOREBOARD (No. 18 "Shut It Down"; builder C owns it; A, B, D and E use it).
@@ -35,8 +36,8 @@ import { SD } from '../songs/shut/palette.ts';
  *     const board = new Scoreboard({ id: 'shut/pre1', env: cin.envMap });
  *     await board.ready();                  // fonts + the painted steel (cached across instances)
  *     ctx.group.add(board.group);
- *     board.place(boardFrame);              // A's mount (Matrix4 | Object3D | {position, quaternion|yaw});
- *                                           // until it lands: BOARD_STANDIN
+ *     board.place(boardFrame);              // optional: it already stands on A's mount (sd-stadium.ts › boardFrame);
+ *                                           // place() takes a Matrix4 | Object3D | {position, quaternion|yaw}
  *     board.set('nameL', 'WATCHED');        // state before any cue (no move)
  *     board.drop('cap', SHARED.count.map, 55.0);   // word boards tip in left to right, the LAST lands at t
  *     board.slide('line1', text, 5.9);      // the whole row pushed in from the right, landing at t
@@ -45,7 +46,8 @@ import { SD } from '../songs/shut/palette.ts';
  *     board.count(unwatchedAt, 52, 72);     // hang numR at every step of B's unwatchedAt(t) in [t0, t1]
  *     board.clock(41.82, { turns: 3 });     // the hands spin and stop at t (on "when?")
  *     board.update(sub.t, { floods: 1, windows: [1, 1] });  // pose everything
- *   cue options: { ink: 'black' | 'red', tone: 'white' | 'yellow', lines: 1 | 2, stagger, dur, crooked }
+ *   cue options: { ink: 'black' | 'red', tone: 'white' | 'yellow', lines: 1 | 2, stagger, dur, crooked,
+ *                  lift (hang: when the old plate comes off its hooks), from ('left' | 'right' for slide) }
  *   helpers: board.slotWorld(slot) (world centre of a slot), board.world(x, y, z) (board → world),
  *            board.view(name, portrait) → { pos, target, fov } for 'face' | 'clock' | a SlotId.
  *
@@ -86,8 +88,8 @@ export const BOARD = {
     cap: { x: 0, y: 2.0, w: 27.4, h: 2.2, lines: 2 },
   } as Record<SlotId, SlotDef>,
 };
-/** a stand-in mount until A's boardFrame lands: the north end, high over the stand, facing the field (+z) */
-export const BOARD_STANDIN = { position: new THREE.Vector3(0, 28, -140), yaw: 0 };
+/** where the board stands by default: A's mount over the north rim (sd-stadium.ts › boardFrame; facing +z, the field) */
+export const BOARD_STANDIN = boardFrame;
 
 // ---------------------------------------------------------------- tweakables
 /** a word board's tip-in (s) and the gap between words landing (s) */
@@ -421,6 +423,8 @@ interface CueOpts {
   crooked?: number;
   /** slide from the 'right' (default) or 'left' */
   from?: 'left' | 'right';
+  /** hang: when the old plate starts coming off its hooks (s; default ≈0.86 s before t) */
+  lift?: number;
 }
 type How = 'set' | 'drop' | 'slide' | 'hang' | 'clear';
 interface Cue extends CueOpts {
@@ -1284,7 +1288,8 @@ export class Scoreboard {
     const z = BOARD.boardZ + 0.04;
     const lead = HANG_LIFT + 0.12 + HANG_DOWN;
     let k = -1;
-    for (let i = 0; i < list.length; i++) if (t >= (list[i].how === 'set' ? -1e9 : list[i].t - lead)) k = i;
+    const liftAt = (c: Cue) => Math.min(c.lift ?? c.t - lead, c.t - HANG_DOWN - 0.1);
+    for (let i = 0; i < list.length; i++) if (t >= (list[i].how === 'set' ? -1e9 : liftAt(list[i]))) k = i;
     if (k < 0) return;
     const cur = list[k];
     const prev = k > 0 ? list[k - 1] : null;
@@ -1301,9 +1306,9 @@ export class Scoreboard {
       sw(p, 0, cur.crooked ?? 0);
       return;
     }
-    const tl = cur.t - lead; // lift starts
+    const tl = liftAt(cur); // lift starts
     // the old plate: lifted off its hooks, pulled back, then up out of sight behind the face
-    if (prev && prev.text && t < cur.t - HANG_DOWN + 0.05) {
+    if (prev && prev.text && t < Math.max(cur.t - HANG_DOWN + 0.05, tl + HANG_LIFT + 0.32)) {
       const p = this.plate(id, prev);
       p.visible = true;
       const u1 = smooth(seg(t, tl, tl + HANG_LIFT));
