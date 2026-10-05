@@ -15,6 +15,7 @@ import { Figure, climbAt, stepDownAt, type LadderLike } from '../../../heroes/ld
 import { EnamelPlate, NeonFlag, FLAGS, lampOn, signShopReady, WorldRing } from '../../../heroes/ld-signs.ts';
 import type { ETimes } from './e-time.ts';
 import { checkClimber } from './c-row.ts';
+import { FlagSpinner } from './d-lab.ts';
 
 /**
  * THE WORLD LADDER for hook 3 and the outro (builder E): ld-night's 'centre' layout (one tower, the world lab's),
@@ -43,6 +44,9 @@ export const CREW: { x: number; role: 'climber' | 'leader'; co?: number; flag?: 
 ];
 /** the world ladder's overall neon gain in hook 3 (the plates bloom into each other above ~0.9) */
 export const PLATE_GAIN = 0.85;
+/** D's flag spinner as the bridge leaves it: standing on rung 1 in front of the crew, still, on design 0 (d-lab.ts;
+ *  the same width, designs and ladder-local spot as bridge.ts) */
+export const SPINNER = { w: 0.95, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] };
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
@@ -81,6 +85,7 @@ export class World {
   earns!: EnamelPlate;
   /** D's world lab ring at the ladder's foot (as the bridge leaves it: fully lit, its beam running) */
   ring!: WorldRing;
+  spinner!: FlagSpinner;
   world = false;
 
   /** the street canyon below (hook 3: facades only; the outro's coda brings its own with the rooms) */
@@ -145,6 +150,9 @@ export class World {
     // D's world lab ring at the foot, behind everything on the ladder
     this.ring = new WorldRing({ text: SHARED.worldLab.ring, id: 'ladder/e/world-ring' });
     this.ring.mount(L);
+    this.spinner = new FlagSpinner({ width: SPINNER.w, designs: SPINNER.designs });
+    this.spinner.group.position.set(SPINNER.x, 1 + 0.03, SPINNER.z);
+    L.group.add(this.spinner.group);
     // D's flags on the stiles, every nation along the rungs (as the bridge left them)
     let d = 0;
     for (const i of FLAG_RUNGS) {
@@ -334,6 +342,8 @@ export class World {
     }
     for (const fl of this.flags) fl.f.update(ft, { level: o.master * (o.flags ?? 1) * (fl.i <= 2 ? (o.levelBelow ?? 1) : (o.levelAbove ?? 1)), cin });
     this.ring.update(ft, { level: o.master * (o.ring ?? 1), cin });
+    // held still on its last design (the bridge's spin ended at ≈149.6)
+    this.spinner.update(t, { t0: -3, tPeak: -2, t1: -1, ft, level: o.master * (o.flags ?? 1), cin });
     const pl = o.plates ?? { extra: 1, earns: 1 };
     this.extra.update(ft, { lamp: lampOn(ft, o.T.climb4 + 0.5) * pl.extra, level: o.master });
     this.earns.update(ft, { lamp: lampOn(ft, o.T.ladder + 0.7) * pl.earns, level: o.master });
