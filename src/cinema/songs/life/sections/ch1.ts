@@ -50,8 +50,8 @@ const UNWRITE_DUR = 2.1; // the un-write caption, from "un-write"
 const TALK_AT = 0.7, TALK_DUR = 2.5; // the table and its negotiators, from "We" + TALK_AT
 const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
-const SIGN_AT = 0.1, SIGN_DUR = 1.3; // from "Where" (the second)
-const COUNT_AT = 0.4, COUNT_DUR = 1.7;
+const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
+const COUNT_AT = -0.8, COUNT_DUR = 2.0;
 const AFTER_DUR = 1.6; // AND THERE WAS NO NUCLEAR WAR, from "life," (the second)
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
@@ -106,7 +106,7 @@ const section: CinemaSection = {
     w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
     w2k = new StitchWork({ items: [...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0] });
     // Panel 1 too, for the pull back along the wall
-    w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
+    w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0] });
     ctx.group.add(w2.group, w2k.group, w1.group);
     // THE UNPICKING (the war's threads drawn out; holes and the ink line left)
     w2.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);

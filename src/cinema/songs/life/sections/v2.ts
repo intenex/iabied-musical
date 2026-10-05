@@ -64,6 +64,8 @@ const SHOT = { fov: 30, pfov: 46 };
 let hall: Hall;
 let w1: StitchWork, w2: StitchWork;
 let needle: Needle;
+/** the working needles of the time-lapse (the second sun, the caption, the tags), each with its tail of wool */
+let workNeedles: Needle[] = [];
 let T: V2Times;
 let warBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 /** the war caption's pieces as stitched: [t0, t1, x0, x1] (panel-local x), for S3's follow */
@@ -83,7 +85,7 @@ const section: CinemaSection = {
         ...borderPlan({ band: 'upper', x0: 0, x1: len, y0: 0.42, h: 0.08, seed: seed + 5, specials: BORDER_PANEL[id].upper }).items,
       ],
     });
-    w1 = new StitchWork({ items: [...borders('p1', p1len, 11).items, ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
+    w1 = new StitchWork({ items: [...borders('p1', p1len, 11).items, ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0] });
     w2 = new StitchWork({ items: [...borders('p2', p2len, 23).items, ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
     ctx.group.add(w1.group, w2.group);
     // what's stitched as it's sung (everything else was stitched long ago)
@@ -107,6 +109,11 @@ const section: CinemaSection = {
     ];
     needle = new Needle({ thread: WL.walnut });
     ctx.group.add(needle.group);
+    for (const c of [WL.weld, WL.walnut]) {
+      const n = new Needle({ thread: c });
+      workNeedles.push(n);
+      ctx.group.add(n.group);
+    }
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const cin = ctx.cin;
@@ -117,21 +124,26 @@ const section: CinemaSection = {
     const starts = [0, T.hbomb - 0.1, T.anyone - 0.15, T.they - 0.12, T.only - 0.12];
     const k = shotAt(starts, ft);
     needle.group.visible = false;
+    for (const n of workNeedles) n.group.visible = false;
     if (k === 0) {
       shootRegion(cin, lerpRegion(R_1945, R_1945b, t, 44.6, T.hbomb), SHOT);
     } else if (k === 1) {
       // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
       shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), SHOT);
+      workNeedle(0, w1, 'p1', 'p1.second', ft);
+      workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
     } else if (k === 2) {
       // follow the caption's working edge as the prophecy is stitched: city A and its missiles first, then east
       const ts = T.war - SETTLE_LEAD;
       const follow = (tt: number): Region => ({ panel: 'p2', x: Math.max(R_FOLLOW.x0, capEdge(tt) - R_FOLLOW.lag), y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h });
       const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0 - 0.08, y: 0.33, ...R_CAPTION_P } : R_CAPTION;
       shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), SHOT);
+      workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k === 3) {
       // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
       const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);
       shootRegion(cin, r, SHOT);
+      workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
       const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
@@ -148,6 +160,19 @@ const section: CinemaSection = {
     return { ...LIFE, place: 'low' };
   },
 };
+
+/** a needle at the working edge of what's being stitched (`prefix`), its tail of wool back to the cloth */
+function workNeedle(i: number, w: StitchWork, panel: string, prefix: string, ft: number) {
+  const e = w.edge(prefix, ft);
+  if (!e.active) return;
+  void panel;
+  const nrm = e.normal.clone();
+  const tip = e.world.clone().addScaledVector(nrm, -0.002);
+  const eyeDir = nrm.clone().multiplyScalar(0.9).add(new THREE.Vector3(e.dir[0] * 0.3, e.dir[1] * 0.3 + 0.1, 0));
+  const eye = tip.clone().addScaledVector(eyeDir.clone().normalize(), workNeedles[i].len * 0.93);
+  const back = e.world.clone().addScaledVector(nrm, 0.0015);
+  workNeedles[i].pose({ tip, eyeDir, threadTo: [eye.clone().lerp(back, 0.5).addScaledVector(nrm, 0.012), back], visible: true });
+}
 
 /** where the war caption's needle is at time t (panel-local x), eased into its first piece */
 function capEdge(t: number) {

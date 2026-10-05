@@ -68,8 +68,8 @@ export const P1 = {
   sea: { x0: 1.72, x1: 4.42 },
   island: [2.42, 0.15] as P2,
   sun: [3.02, 0.335] as P2,
-  /** the second sun's cloud foot (it rises from the island's side) */
-  second: [2.5, 0.15] as P2,
+  /** the second sun's cloud foot (it rises from the sea just east of the island, clear of its hump) */
+  second: [2.68, 0.15] as P2,
   ship: [3.85, 0.15] as P2,
   watchCap: { x: 3.22, y: 0.355, w: 1.18, h: 0.05 },
   ground: 0.092,
