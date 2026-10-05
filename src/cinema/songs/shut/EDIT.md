@@ -26,7 +26,13 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 `copy.ts` › `SHARED`: the slate; what "it" is (the fixture board's TONIGHT · THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE · VS · EVERYONE ALIVE, the race's finish banner); the chant; verse 1's sort (THE FIX? and its three questions, NO, the reins, the air); the thesis in three parts; the pre-chorus (NOW, WHEN?, WHO?, US, NO MIRACLE NEEDED, NOT EASY. JUST EVERYONE., YOU); THE COUNT (the map's caption, WATCHED / UNWATCHED and its steps 24 → 12 → 3 → 0, the watchers, the power draw, the letter); the treaty; the three gestures and the real thing; World War II's checked numbers and the stadium arithmetic; the rules (racks, FINE, eight chips, nine unwatched, why the line is low, the recipe, DO NOT PUBLISH); the bridge's two-sided disagreements and WE'D RATHER LIVE; the quarter's CARDS UP; the outro's four asks; the number of nations; the checked facts; the end card.
 
 ## Lyric looks (director)
-`look.ts` › `RALLY`: the narrator sung in bone condensed caps (`display` on `night`), the crowd's chants and "DIES!" in red condensed caps (`display` on `red`), the narrator spoken in calm upright roman (`roman` on `night`). A `card` ground (each word on a flip card that turns over as it's sung) is proposed for the kit (storyboard › The voices on screen); `look.ts` switches to it when it lands and no section changes.
+`look.ts` › `RALLY`: every sung word is a flip card (the kit's `card` ground: `kit/lyrics.ts` › `FLIP`, themes `cardRed` / `cardBone`, font `card`).
+- The crowd's chants and "DIES!" are white on red stock.
+- The narrator sung is black on bone stock.
+- The narrator spoken (the intro's question, the outro's four asks) is plain roman on the printed slip (`print`).
+- Each card is held up back-out with its word ghosted on the back, and flips face-out through edge-on just before its word.
+- To retime the flip, change `FLIP.early` / `FLIP.land` (s); for the rock, `FLIP.rock` / `FLIP.rockT`; for the size, `FLIP.size`.
+- A section only places its line (place, x, align).
 
 ## Timing (director)
 `public/timing/shut-it-down.json` from `tools/align` (407/407 words from the audio); the crowd's chants and a few line starts are anchored on the vocal stem in `songs/18-shut-it-down/anchors.json` (each with its "why"). Every chorus's third chant is sung three times ("Shut it down! (Shut it down!) (Shut it down!)"), and verse 1's "DIES!" is the crowd's own line. To fix a word's time: `docs/11-editing.md` › A lyric word is timed wrong.
