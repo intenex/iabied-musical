@@ -11,6 +11,7 @@ import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-sig
 import { hit, shake, seg, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
 import { dTimes, type DTimes } from './d-time.ts';
+import { checkClimber } from './c-row.ts';
 
 /**
  * LOOP (≈124.80–137.22, builder D): ONE MORE RUNG. The narrator raps (`lead`). Back on hook 1's ladder (the same
@@ -247,6 +248,7 @@ const section: CinemaSection = {
     echo.update(cin, t, { frameT: ft, rungs: DARK_I, payout: DARK_I - 1, top: DARK_I, tags: DARK_I, dollars: DARK_I - 1 });
     const cl = climbAt(ft, [T.then - STEP6_LEAD, ...T.one], { from: 5, settle: 0.7 });
     climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung });
+    checkClimber('loop/climber', ft, climber, hero, cl.rung);
     echoClimber.update(cin, t, { ft, pose: 'stop', ladder: echo, rung: DARK_I });
 
     // ---- the enamel plate (bolted to the tower; lit by its own work lamp)

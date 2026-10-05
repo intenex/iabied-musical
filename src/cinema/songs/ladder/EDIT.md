@@ -194,7 +194,7 @@ Lyrics: `low` in the jackpot and the cycles (over the oldest numbers), `high` in
 | P plates | "Doesn't" → "It" (143.10) | the rider plate's lamp (under it) clicks on: STILL CLIMBING. | `RIDER` |
 | W window | "It" → "Nobody" (144.78) | across the street, the lab's top-floor bay A: a flag sign flickering through nations, UNDER NEW MANAGEMENT strikes in violet on "charge" | `BAY_A_X`, `BAY`, `managerFlags` designs |
 | H hiring | "Nobody" → "It" (146.96) | a dolly to bay B: NOW HIRING strikes on "Nobody"; the enamel card SOMEONE WHO KNOWS HOW TO TAME THE BLAST; `APPLICANTS ALIVE:` and a Nixie rolling from "alive" to 0 on "tame" | `BAY_B_X`, ALIVE_LABEL/ALIVE_N (split from SHARED) |
-| F flag | "It" → "If" (149.68) | locked off, low under the flag sign hung from rung 1 (the top lit rung): it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | `SPIN_X`, `SPIN_W`, `SPIN_STOP_LAG`, `CLOUD.flag` |
+| F flag | "It" → "If" (149.68) | locked off, level with the flag sign standing on rung 1 (the top lit rung) in front of the crew: it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | `SPIN_X`, `SPIN_W`, `SPIN_Z`, `SPIN_STOP_LAG`, `FLAG_SHUTTER`, `CLOUD.flag` |
 | C crane | "If" → end | a crane up the world ladder into the black; nothing on "done" | `CLOUD.flag` |
 
 End state = E's hook 3 start (agreed with ld-e): rung 1 lit (payout, tag, `??`), the crew in 'stop' on rung 1, every flag lit, the ring lit with its beam running (no `on`), the spinner on design 0. Lyrics: `low` in the merge and the window shots, `high` elsewhere.

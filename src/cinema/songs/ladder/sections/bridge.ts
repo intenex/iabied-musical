@@ -10,9 +10,10 @@ import { strike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { move } from '../../../kit/motion.ts';
 import { hit, shake, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
-import { LabWindow, FlagSpinner, windowNeon, flagFlicker } from './d-lab.ts';
+import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
 import { CREW, FLAG_RUNGS, WORLD_W } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
+import { checkClimber } from './c-row.ts';
 
 /**
  * BRIDGE (≈137.22–153.18, builder D): ONE WORLD LAB. The narrator raps (`lead`). The world lab stops the race, not
@@ -81,10 +82,14 @@ const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
 const BAY_A_X = -3.6;
 const BAY_B_X = 3.6;
 const BAY = { y: 1.45, w: 4.4, h: 2.1 };
-/** the spinner hangs from rung 1 (the top lit rung) at this x (ladder-local), below the crew's feet; its rate peaks on
+/** the wet brick patch round the bays (m): its width and height down from the roof */
+const BRICK = { w: 19, h: 4.6 };
+/** the spinner stands on rung 1 (the top lit rung) at this x (ladder-local), in front of the crew; its rate peaks on
  *  "flag" and stops this long after "rung" */
-const SPIN_X = -3.35;
-const SPIN_W = 1.2;
+const SPIN_X = -2.25;
+const SPIN_W = 0.95;
+/** it stands on rung 1 in front of the crew, between the first two climbers' legs (z: out from the rung) */
+const SPIN_Z = 0.42;
 const SPIN_STOP_LAG = 0.25;
 /** the TOP RUNG? whose `??` sputters in the cloud from "top" (the crane ends on it) */
 const FAR_TOP = 7;
@@ -197,8 +202,8 @@ const section: CinemaSection = {
     }
     // the spinner on rung 1's left mid-rail: every flag in turn, ending on design 0
     spinner = new FlagSpinner({ width: SPIN_W, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] });
-    // hung from rung 1 on its spindle (the mount's foot just under the rung, the flag below it)
-    spinner.group.position.set(SPIN_X, 1 - 0.06 - SPIN_W * 0.75 * 1.06, 0.14);
+    // standing on rung 1 on its spindle (the mount's foot on the rung's tube, the flag at the climbers' knees)
+    spinner.group.position.set(SPIN_X, 1 + 0.03, SPIN_Z);
     world.group.add(spinner.group);
     // the race plate and its rider on the world ladder's foot
     race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1 });
@@ -238,6 +243,10 @@ const section: CinemaSection = {
     bayB = new LabWindow({ w: BAY.w, h: BAY.h });
     bayB.group.position.set(BAY_B_X, BAY.y, CENTRE.south + 0.01);
     ctx.group.add(bayA.group, bayB.group);
+    // the top floor's wet brick round the two bays (from the top-floor's floor to the roof)
+    const brick = brickFacade(BRICK.w, BRICK.h);
+    brick.position.set(0, CENTRE.roofY - BRICK.h / 2, CENTRE.south + 0.004);
+    ctx.group.add(brick);
     mgmt = windowNeon(SHARED.worldLab.management, { id: 'ladder/bridge/management', box: { w: 3.4, h: 1.15 }, gas: 'violet', maxLines: 2, power: 0.8, seed: 5 });
     mgmt.sign.group.position.set(0, 0.25, 0.3);
     bayA.inside.add(mgmt.sign.group);
@@ -282,6 +291,7 @@ const section: CinemaSection = {
       if (!fused) {
         s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
         s.fig.update(cin, t, { ft, pose: Math.floor(ft * 2.2 + i) % 2 ? 'climbL' : 'climbR', ladder: s.ladder, rung: RACE_RUNG });
+        checkClimber(`bridge/slider-${i}`, ft, s.fig, s.ladder, RACE_RUNG);
       }
       // the company sign: at its tower's foot while it slides; at the fuse it flies on an arc to its slot on the
       // lab's parapet and lands (re-striking as it lands), one after another
@@ -306,6 +316,7 @@ const section: CinemaSection = {
     crew.forEach((c, k) => {
       c.fig.group.visible = fused;
       c.fig.update(cin, t, { ft, pose: 'stop', ladder: c.foot, rung: 1, strikeAt: T.put + k * 0.06 });
+      if (fused) checkClimber(`bridge/crew-${k}`, ft, c.fig, world, 1);
       if (c.pennant) {
         c.pennant.group.visible = fused;
         c.pennant.group.position.copy(c.fig.slot('shoulderL')).add(V(0.2, 0.25, 0.05));
@@ -427,10 +438,11 @@ const section: CinemaSection = {
       }
       case 'flag': {
         // locked off on rung 1 and the flag sign on it; the dark above fills the top of the frame and never changes
-        // low and close under the flag, looking up past it and the crew to the dark rungs and the cloud
-        pos = portrait ? W(SPIN_X + 0.2, -0.5, 3.3) : W(SPIN_X + 0.15, -0.45, 2.9);
-        tg = portrait ? W(SPIN_X - 0.1, 3.0, -0.4) : W(SPIN_X - 0.45, 2.3, -0.4);
-        fov = portrait ? 62 : 50;
+        // level with the flag sign on rung 1, looking a little up past the climbers standing on that rung to
+        // the dark rungs above him (locked off: nothing moves but the flag)
+        pos = portrait ? W(SPIN_X + 0.1, 1.45, SPIN_Z + 4.6) : W(SPIN_X + 0.5, 1.5, SPIN_Z + 3.9);
+        tg = portrait ? W(SPIN_X + 0.1, 2.9, 0) : W(SPIN_X + 0.35, 2.55, 0);
+        fov = portrait ? 62 : 56;
         focus = pos.distanceTo(sfPos());
         cloudLocal = CLOUD.flag;
         break;

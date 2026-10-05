@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NeonSign, neonFrame, ldSurface, LD_U, LD_GLSL, strike, flicker } from '../../../heroes/ld-neon.ts';
-import { NeonFlag, FLAGS, SignMount, EnamelPlate, NixieRow, nightLight } from '../../../heroes/ld-signs.ts';
+import { NeonFlag, FLAGS, SignMount, EnamelPlate, NixieRow, nightLight, ldPaint } from '../../../heroes/ld-signs.ts';
 import { hash } from '../../../kit/anim.ts';
 import { wobble } from '../../../kit/motion.ts';
 
@@ -65,6 +65,7 @@ const ROOM_FRAG = /* glsl */ `
   uniform vec3 uBulb;      // bulb position (local)
   uniform float uBulbK;
   uniform mat4 uInv;       // world → local
+  uniform mat4 uModel;     // local → world (the fragment stage has no modelMatrix)
   varying vec3 vW; varying vec3 vL;
   void main(){
     vec3 camL = (uInv * vec4(cameraPosition, 1.0)).xyz;
@@ -79,25 +80,28 @@ const ROOM_FRAG = /* glsl */ `
     vec3 n; vec3 alb;
     if(t == tz){
       n = vec3(0.0, 0.0, 1.0);
-      alb = vec3(0.30, 0.34, 0.27);
+      alb = vec3(0.13, 0.15, 0.12);
       // a framed notice and a filing cabinet against the back wall
       vec2 q = h.xy;
       if(abs(q.x + uHalf.x * 0.45) < 0.32 && abs(q.y - 0.35) < 0.22) alb = abs(q.x + uHalf.x * 0.45) < 0.28 && abs(q.y - 0.35) < 0.18 ? vec3(0.62, 0.6, 0.52) : vec3(0.08);
       if(abs(q.x - uHalf.x * 0.55) < 0.28 && q.y < -uHalf.y + 1.35) alb = vec3(0.1, 0.11, 0.1) + 0.05 * step(0.5, fract((q.y + uHalf.y) * 2.3));
     } else if(t == ty){
       n = vec3(0.0, d.y > 0.0 ? -1.0 : 1.0, 0.0);
-      alb = d.y > 0.0 ? vec3(0.42, 0.42, 0.38) : vec3(0.16, 0.13, 0.11);
+      alb = d.y > 0.0 ? vec3(0.2, 0.2, 0.18) : vec3(0.07, 0.06, 0.05);
     } else {
       n = vec3(d.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
-      alb = vec3(0.30, 0.34, 0.27) * 0.9;
+      alb = vec3(0.13, 0.15, 0.12) * 0.85;
     }
-    vec3 hw = (modelMatrix * vec4(h, 1.0)).xyz;
-    vec3 nw = normalize(mat3(modelMatrix) * n);
+    vec3 hw = (uModel * vec4(h, 1.0)).xyz;
+    vec3 nw = normalize(mat3(uModel) * n);
     vec3 V = normalize(cameraPosition - hw);
     vec3 dif, spec; ldShade(hw, nw, V, 0.8, dif, spec);
     vec3 L = uBulb - h; float r2 = dot(L, L) + 0.05;
     dif += vec3(1.0, 0.82, 0.62) * uBulbK * max(dot(n, L * inversesqrt(r2)), 0.0) / r2;
-    vec3 col = alb * dif * 0.318;
+    // the room's corners and its depth fall into shadow (a cheap ambient occlusion)
+    vec3 e = abs(h) / vec3(uHalf.xy, 1.0);
+    float ao = (1.0 - 0.55 * pow(max(e.x, 0.0), 6.0)) * (1.0 - 0.55 * pow(max(e.y, 0.0), 6.0)) * mix(1.0, 0.6, clamp(-h.z / uHalf.z, 0.0, 1.0));
+    vec3 col = alb * dif * 0.318 * ao;
     gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
   }`;
 const ROOM_VERT = /* glsl */ `
@@ -123,13 +127,14 @@ export class LabWindow {
     const D = o.depth ?? 3.4;
     const P = (this.proud = o.proud ?? 0.42);
     this.room = new THREE.ShaderMaterial({
-      uniforms: { ...LD_U, uHalf: { value: new THREE.Vector3(w / 2 + 0.9, h / 2 + 0.5, D) }, uBulb: { value: new THREE.Vector3(0, h / 2 + 0.2, -D * 0.5) }, uBulbK: { value: 0.6 }, uInv: { value: new THREE.Matrix4() } },
+      uniforms: { ...LD_U, uHalf: { value: new THREE.Vector3(w / 2 + 0.9, h / 2 + 0.5, D) }, uBulb: { value: new THREE.Vector3(0, h / 2 + 0.2, -D * 0.5) }, uBulbK: { value: 0.6 }, uInv: { value: new THREE.Matrix4() }, uModel: { value: new THREE.Matrix4() } },
       vertexShader: ROOM_VERT,
       fragmentShader: ROOM_FRAG,
     });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.room);
     back.onBeforeRender = () => {
       back.updateWorldMatrix(true, false);
+      this.room.uniforms.uModel.value.copy(back.matrixWorld);
       this.room.uniforms.uInv.value.copy(back.matrixWorld).invert();
     };
     // the surround: a steel box frame proud of the facade, with mullions and a transom at its front
@@ -283,3 +288,65 @@ export function flagFlicker(t: number, t0: number, t1: number, rate = 9) {
 }
 
 export { EnamelPlate, NixieRow, strike, flicker };
+
+/**
+ * The lab's top floor as wet brick, around its two bays (a patch over ld-night's block face): stretcher bond with
+ * mortar joints, each brick its own colour, darker where the rain runs down from the sills and the coping, soot
+ * under the parapet. Origin at the patch's centre on the facade, face +z. Lit by THE NIGHT (ldPaint).
+ */
+export function brickFacade(w: number, h: number, seed = 3) {
+  const PX = 64; // px per metre
+  const W = Math.round(w * PX), H = Math.round(h * PX);
+  const face = document.createElement('canvas');
+  face.width = W;
+  face.height = H;
+  const c = face.getContext('2d')!;
+  const data = document.createElement('canvas');
+  data.width = W;
+  data.height = H;
+  const d = data.getContext('2d')!;
+  // mortar (and its data: low and rough)
+  c.fillStyle = '#6a625a';
+  c.fillRect(0, 0, W, H);
+  d.fillStyle = 'rgb(60,235,0)';
+  d.fillRect(0, 0, W, H);
+  const bw = 0.215 * PX, bh = 0.065 * PX, j = 0.01 * PX;
+  let row = 0;
+  for (let y = 0; y < H; y += bh + j, row++) {
+    const off = row % 2 ? (bw + j) / 2 : 0;
+    for (let x = -off; x < W; x += bw + j) {
+      const r = hash(row * 131.7 + Math.floor(x) * 0.731 + seed);
+      const g = hash(row * 17.3 + Math.floor(x) * 1.913 + seed * 3);
+      const base = [96 + 40 * r, 46 + 18 * r + 10 * g, 34 + 12 * g];
+      c.fillStyle = `rgb(${base[0] | 0},${base[1] | 0},${base[2] | 0})`;
+      c.fillRect(x + j / 2, y + j / 2, bw, bh);
+      d.fillStyle = `rgb(${200 + 30 * g | 0},${120 + 60 * r | 0},0)`;
+      d.fillRect(x + j / 2, y + j / 2, bw, bh);
+    }
+  }
+  // the wet: darker runs down from the top (the coping) and soot under it
+  const gr = c.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(10,8,8,0.55)');
+  gr.addColorStop(0.18, 'rgba(10,8,8,0.15)');
+  gr.addColorStop(1, 'rgba(10,8,8,0.05)');
+  c.fillStyle = gr;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) {
+    const x = hash(i * 7.7 + seed) * W;
+    const len = H * (0.2 + 0.7 * hash(i * 3.3 + seed));
+    const g2 = c.createLinearGradient(x, 0, x, len);
+    g2.addColorStop(0, 'rgba(8,6,6,0.35)');
+    g2.addColorStop(1, 'rgba(8,6,6,0)');
+    c.fillStyle = g2;
+    c.fillRect(x, 0, 6 + 14 * hash(i * 5.1), len);
+  }
+  const map = new THREE.CanvasTexture(face);
+  const dat = new THREE.CanvasTexture(data);
+  for (const t of [map, dat]) {
+    t.anisotropy = 8;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), ldPaint({ map, data: dat, bump: 0.15, wet: 0.45, env: 0.6 }));
+  return m;
+}
