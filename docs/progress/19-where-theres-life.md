@@ -70,13 +70,19 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 
 ## Next step
 
-**Release r1 is rendering**, or waiting for No. 18's render; see `out/render-life.log`. When it prints LIFE-RENDERED:
-1. Do the full-film director pass on the finals (above).
-2. Run `bash out/pkg-life-land.sh` and `bash out/pkg-life-port.sh` (phone highlight at 247.0 for 44 s).
-3. Send the phone cuts.
-4. Deploy with `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`.
-5. Add the catalog entry: No. 19, `video: 'life-3d'`, `minutes: 4.9`, and the `film` block for `where-theres-life/r1`.
-6. Deploy Vercel from a clean worktree.
-7. Verify playback live.
-8. Mark it released. This is the last film of the musical.
-If the render dies, restart the 5185 preview from out/wt19 and rerun the script.
+**Release r1 (as of 2026-10-05 ≈12:40).** 16:9 is at chunk 10 of 15; 9:16 follows. A background chain (local only) then:
+1. extracts full-film review frames every 3 s from both finals into `out/review19/l` and `out/review19/p` (named f001.jpg …: frame k is at (k−1)×3 s);
+2. runs `bash out/pkg-life-land.sh` and `bash out/pkg-life-port.sh` (phone cuts, HLS to `out/films-site/where-theres-life/r1`, 720p fallbacks; logs `out/pkg-life-*.log`, ending PORT-PACKAGED).
+
+**Remaining for the resume session:**
+1. **Full-film director pass:** look at `out/review19/{l,p}` at full size, especially the seams. Section starts: v1 16.73, v2 44.62, ai 71.67, ch1 86.94, v3 121.54, alone 135.12, ch2 163.04, bridge 190.88, prayer 216.72, final 240.10, outro 280.75. If a seam needs a fix:
+   - commit it;
+   - rebuild `out/dist-rc19` from `out/wt19` (check it out at the fix);
+   - delete only the affected `out/life-chunks-*/chunkNN.mp4`;
+   - rerun `out/render-life-chunks.sh` with the 5185 preview up;
+   - then re-package.
+2. Send the phone cuts (`out/life-3d_final_{1920x1080,1080x1920}_{540p,highlight}.mp4`).
+3. Run `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force), then check the playlists return 200.
+4. Add the catalog entry: No. 19 (`id: 'where-theres-life'`) gets `minutes: 4.9`, `video: 'life-3d'`, and a `film` block (the r1 m3u8s; fallbacks `/films/where-theres-life-720p.mp4` and `-720x1280.mp4`; `score: 'life-3d'`). Commit by path.
+5. Deploy Vercel from a clean worktree at HEAD (as No. 18), check the bundle contains `where-theres-life/r1`, and verify playback at `#/song/where-theres-life/show`.
+6. Write the EDIT.md Release block (as No. 18's), and mark the film released here, in PIPELINE.md and in 13-handoff. **This completes all 19 films.**
