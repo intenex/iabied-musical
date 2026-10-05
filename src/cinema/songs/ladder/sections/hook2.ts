@@ -176,7 +176,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const y = 1.6 + head * 0.85;
       return portrait
         ? { pos: L(HERO, [-1.6, y - 0.4, 7.4]), tg: L(HERO, [-1.9, y + 0.6, 0]), fov: 50, ap: AP.mid }
-        : { pos: L(HERO, [-0.4, y - 0.45, 6.2]), tg: L(HERO, [-1.5, y + 0.45, 0]), fov: 38, ap: AP.mid };
+        : { pos: L(HERO, [-1.1, y - 0.45, 6.6]), tg: L(HERO, [-2.3, y + 0.45, 0]), fov: 40, ap: AP.mid };
     }
     case 'tops': {
       // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
