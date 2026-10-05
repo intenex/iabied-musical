@@ -234,20 +234,22 @@ export const LD_U = {
   /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
   ldHaze: { value: 0.006 },
   ldHazeC: { value: new THREE.Vector3(0.0017, 0.0016, 0.0018) },
-  ldScatter: { value: 0.012 },
+  ldScatter: { value: 0.03 },
   /** the low cloud: its base (m, world y), the soft edge (m), its density per metre and its colour (lit from below) */
   ldCloudBase: { value: 40 },
   ldCloudSoft: { value: 8 },
   ldCloudD: { value: 0.12 },
   ldCloudC: { value: new THREE.Vector3(0.0062, 0.005, 0.0044) },
   ldTime: { value: 0 },
+  /** 1 / NIGHT.gain: the haze glow stays as tuned when the neon's light on surfaces is calibrated */
+  ldGainInv: { value: 0.25 },
 };
 
 export const LD_GLSL = /* glsl */ `
   #define LDN ${LDN}
   uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
   uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC;
-  uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime;
+  uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv;
   vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
   // the point of segment ab closest to the line o + d s (|d| = 1)
   vec3 ldSegRay(vec3 a, vec3 b, vec3 o, vec3 d){
@@ -266,9 +268,11 @@ export const LD_GLSL = /* glsl */ `
     for(int i = 0; i < LDN; i++){
       if(i >= ldN) break;
       vec3 a0 = ldL0[i], a1 = ldL1[i], C = ldLC[i];
-      vec3 q = ldSeg(a0, a1, p); vec3 d = q - p; float d2 = dot(d, d) + 0.02; vec3 L = d * inversesqrt(d2);
+      float ll = length(a1 - a0);
+      float soft = 0.06 + 0.04 * ll * ll;
+      vec3 q = ldSeg(a0, a1, p); vec3 d = q - p; float d2 = dot(d, d) + soft; vec3 L = d * inversesqrt(d2);
       dif += C * max(dot(n, L), 0.0) / d2;
-      vec3 qs = ldSegRay(a0, a1, p, r); vec3 ds = qs - p; float s2 = dot(ds, ds) + 0.02; vec3 Ls = ds * inversesqrt(s2);
+      vec3 qs = ldSegRay(a0, a1, p, r); vec3 ds = qs - p; float s2 = dot(ds, ds) + soft; vec3 Ls = ds * inversesqrt(s2);
       vec3 h = normalize(Ls + v);
       float nh = max(dot(n, h), 0.0);
       float aw = clamp(a + 0.03 * inversesqrt(s2), 0.0, 1.0);
@@ -315,7 +319,7 @@ export const LD_GLSL = /* glsl */ `
     }
     float Th = exp(-odH), Tc = exp(-odC);
     vec3 cloudCol = ldCloudC + cl * 0.2;
-    return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
+    return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
   }
 `;
 
@@ -381,6 +385,7 @@ class LightRig {
     });
     for (let i = scored.length; i < LDN; i++) U.ldLC.value[i].set(0, 0, 0);
     U.ldN.value = scored.length;
+    U.ldGainInv.value = 1 / this.gain;
   }
 }
 export const NIGHT = new LightRig();
@@ -794,42 +799,43 @@ const TUBE_FRAG = /* glsl */ `
     gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
   }`;
 
+// the halo: a soft shell of light swept along the tube (smooth at every bend), brightest on the axis as seen
 const HALO_VERT = /* glsl */ `
-  attribute vec3 aAxis; attribute vec3 aTan;
-  attribute vec4 aInfo;      // tube id, side (-1..1), end fade, width (m)
-  attribute vec3 aHalo; attribute vec2 aGas; attribute float aPaint;
+  attribute vec3 aAxis;
+  attribute vec4 aInfo;      // tube id, paint, 1 (reserved), shell radius (m)
+  attribute vec3 aHalo; attribute vec2 aGas;
   uniform sampler2D uState; uniform float uMinPx, uPxH, uHaloW;
-  varying float vV; varying vec3 vC; varying vec3 vW; varying float vB;
+  varying vec3 vN; varying vec3 vC; varying vec3 vW; varying float vB;
   void main(){
     int id = int(aInfo.x + 0.5);
     vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
     vec3 axis = (modelMatrix * vec4(aAxis, 1.0)).xyz;
-    vec3 T = normalize(mat3(modelMatrix) * aTan);
-    vec3 V = normalize(cameraPosition - axis);
-    vec3 side = cross(T, V); float sl = length(side);
-    side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
+    vec3 n = normalize(mat3(modelMatrix) * normal);
     float sc = length(modelMatrix[0].xyz);
     vec4 cc = projectionMatrix * viewMatrix * vec4(axis, 1.0);
     float pxPerM = uPxH * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
-    float wid = aInfo.w * uHaloW * sc;
-    float minW = uMinPx * 3.0 / pxPerM;
-    float grow = max(1.0, minW / max(wid, 1e-5));
-    vec3 w = axis + side * aInfo.y * wid * grow;
-    vW = w; vV = aInfo.y;
+    float rh = aInfo.w * uHaloW * sc;
+    float grow = max(1.0, uMinPx * 2.5 / max(rh * pxPerM, 1e-5));
+    vec3 w = axis + n * rh * grow;
+    vW = w; vN = n;
     vec3 hc = aHalo;
     if(aGas.x > 0.5 && aGas.x < 1.5) hc = mix(aHalo * vec3(0.6, 0.42, 1.0) * 0.4, aHalo, st.y);
     vC = hc * aGas.y;
-    vB = st.x * (1.0 - aPaint) * aInfo.z / grow;
+    vB = st.x * (1.0 - aInfo.y) / (grow * grow);
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 
 const HALO_FRAG = /* glsl */ `
   ${LD_GLSL}
   uniform float uHaloGain;
-  varying float vV; varying vec3 vC; varying vec3 vW; varying float vB;
+  varying vec3 vN; varying vec3 vC; varying vec3 vW; varying float vB;
   void main(){
-    float g = exp(-vV * vV * 5.0) - 0.0067;
-    if(vB <= 0.0 || g <= 0.0) discard;
+    if(vB <= 0.0) discard;
+    vec3 V = normalize(cameraPosition - vW);
+    float nv = abs(dot(normalize(vN), V));
+    float x2 = 1.0 - nv * nv;          // (distance from the axis / shell radius)^2, as seen
+    float g = exp(-x2 * 5.0) - 0.0067;
+    if(g <= 0.0) discard;
     gl_FragColor = vec4(vC * g * vB * uHaloGain * ldTrans(vW), 1.0);
   }`;
 
@@ -886,7 +892,7 @@ export class NeonSign {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
     });
     this.hwMat = ldSurface({ color: '#0b0b0c', rough: 0.35, f0: 0.05, wet: 0.5 });
     this.clearMat = ldSurface({ color: '#20242a', rough: 0.08, f0: 0.06, env: 1.4 });
@@ -1207,7 +1213,6 @@ export class NeonSign {
     const hInfo: number[] = [];
     const hCol: number[] = [];
     const hGas: number[] = [];
-    const hPaint: number[] = [];
     const hIdx: number[] = [];
 
     this.defs.forEach((d, id) => {
@@ -1335,28 +1340,49 @@ export class NeonSign {
           }
         }
       }
-      // halo ribbon (lit parts fade at the ends)
-      const hw = d.radius * 9 * d.haloW;
+      // halo shell: rings of radius `hw` around the same path (domed at open ends)
+      const hw = d.radius * 7 * d.haloW;
       const hb = hAxis.length / 3;
-      const pushH = (p: THREE.Vector3, t: THREE.Vector3, fade: number, s: number) => {
-        for (const side of [-1, 1]) {
-          hAxis.push(p.x, p.y, p.z);
-          hTan.push(t.x, t.y, t.z);
-          hInfo.push(id, side, fade, hw);
+      const HR = 8;
+      const hring = (p: THREE.Vector3, ax: THREE.Vector3, n0: THREE.Vector3, b0: THREE.Vector3, t0: THREE.Vector3, k: number, tilt: number, sgn: number, sPaint: number) => {
+        for (let j = 0; j < HR; j++) {
+          const a = (j / HR) * Math.PI * 2;
+          const dir = n0.clone().multiplyScalar(Math.cos(a)).addScaledVector(b0, Math.sin(a));
+          const nn = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(t0, sgn * Math.sin(tilt)).normalize();
+          hAxis.push(ax.x, ax.y, ax.z);
+          hTan.push(nn.x, nn.y, nn.z);
+          hInfo.push(id, sPaint, 1, hw * k);
           hCol.push(hc.r, hc.g, hc.b);
           hGas.push(kind, g);
-          hPaint.push(s);
+          void p;
         }
       };
-      const hp: { p: THREE.Vector3; t: THREE.Vector3; f: number; s: number }[] = [];
-      if (!closed) hp.push({ p: P[0].clone().addScaledVector(T[0], -hw), t: T[0], f: 0, s: S[0] });
-      for (let i = 0; i < P.length; i++) hp.push({ p: P[i], t: T[i], f: 1, s: S[i] });
-      if (!closed) hp.push({ p: P[P.length - 1].clone().addScaledVector(T[P.length - 1], hw), t: T[P.length - 1], f: 0, s: S[P.length - 1] });
-      if (closed) hp.push({ ...hp[0] });
-      hp.forEach((h) => pushH(h.p, h.t, h.f, h.s));
-      for (let i = 0; i < hp.length - 1; i++) {
-        const a = hb + i * 2;
-        hIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      for (let i = 0; i < P.length; i++) hring(P[i], P[i], N[i], B[i], T[i], 1, 0, 1, S[i]);
+      const hRings = P.length;
+      const hQuads = closed ? hRings : hRings - 1;
+      for (let i = 0; i < hQuads; i++) {
+        const i2 = (i + 1) % hRings;
+        for (let j = 0; j < HR; j++) {
+          const j2 = (j + 1) % HR;
+          hIdx.push(hb + i * HR + j, hb + i2 * HR + j, hb + i * HR + j2, hb + i2 * HR + j, hb + i2 * HR + j2, hb + i * HR + j2);
+        }
+      }
+      if (!closed) {
+        for (const end of [0, hRings - 1]) {
+          const sgn = end === 0 ? -1 : 1;
+          let prev = hb + end * HR;
+          for (const phi of [0.7, 1.25]) {
+            const st = hAxis.length / 3;
+            // a dome: the axis point moves out along the tangent, the shell narrows
+            hring(P[end], P[end].clone().addScaledVector(T[end], sgn * Math.sin(phi) * hw), N[end], B[end], T[end], Math.cos(phi), phi, sgn, S[end]);
+            for (let j = 0; j < HR; j++) {
+              const j2 = (j + 1) % HR;
+              if (sgn > 0) hIdx.push(prev + j, st + j, prev + j2, st + j, st + j2, prev + j2);
+              else hIdx.push(prev + j, prev + j2, st + j, st + j, prev + j2, st + j2);
+            }
+            prev = st;
+          }
+        }
       }
       // clear standoffs along the lit run
       if (d.frame && d.mount > 0 && d.standoffs > 0) {
@@ -1415,11 +1441,10 @@ export class NeonSign {
       const hg = new THREE.BufferGeometry();
       hg.setAttribute('position', new THREE.Float32BufferAttribute(hAxis, 3));
       hg.setAttribute('aAxis', new THREE.Float32BufferAttribute(hAxis, 3));
-      hg.setAttribute('aTan', new THREE.Float32BufferAttribute(hTan, 3));
+      hg.setAttribute('normal', new THREE.Float32BufferAttribute(hTan, 3));
       hg.setAttribute('aInfo', new THREE.Float32BufferAttribute(hInfo, 4));
       hg.setAttribute('aHalo', new THREE.Float32BufferAttribute(hCol, 3));
       hg.setAttribute('aGas', new THREE.Float32BufferAttribute(hGas, 2));
-      hg.setAttribute('aPaint', new THREE.Float32BufferAttribute(hPaint, 1));
       hg.setIndex(hIdx);
       const hm = new THREE.Mesh(hg, this.haloMat);
       hm.name = 'neon-halos';
