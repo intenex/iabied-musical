@@ -19,6 +19,12 @@ import { llDir, dirLL } from '../../../heroes/planet.ts';
  *   planesInk(seat, k)               the same formations over the WHOLE bowl, per seat by (u, v): every card a plane
  *   onePercentInk(seat, sec, ...)    v2's last picture: every section dark but one, which holds the shutdown's
  *                                    little picture (a world map with its watched sites ringed) and seats to spare
+ *   racksPic(cards, R, s)            the rules' datacenter: a row of server racks in chip blue, the watchers from
+ *                                    many nations round them (seal colours), each rack numbered as it's counted
+ *   garagePic(cards, R, s, words)    a garage, door up: eight finned datacenter chips on a shelf each tagged FINE,
+ *                                    the ninth sliding in, a red ring snapping round the shelf
+ *   verdictPic(cards, R, head, word) a small black line over one huge red word (NINE, UNWATCHED: / ILLEGAL)
+ *   pagePic(cards, R, s, words)      a journal page typed in row by row, RECIPE: A SMARTER AI, and the red stamp
  */
 
 // ---------------------------------------------------------------- regions
@@ -288,5 +294,246 @@ export function onePercentInk(seat: number, sec: number, pic: Picture): Ink {
   return pic.get(x, y);
 }
 void SECTIONS;
+
+// ---------------------------------------------------------------- shared drawing (apparent space, cells across)
+type C2 = CanvasRenderingContext2D;
+/** draw into a picture in apparent units (x cells across, y cells × aspect down), thresholded to `ink` */
+function ap(p: Picture, ink: Ink, fn: (c: C2, W: number, H: number) => void, thr = 0.42) {
+  p.shape(
+    (c, _W, _H, kx) => {
+      c.save();
+      c.scale(kx, kx);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      fn(c, p.w, p.h * p.aspect);
+      c.restore();
+    },
+    ink,
+    thr,
+  );
+}
+/** text inside an apparent box (converted to cells for B's text helper) */
+function apText(p: Picture, str: string, x: number, y: number, w: number, h: number, ink: Ink, id: string, o: { maxLines?: number; align?: 'left' | 'center' | 'right' } = {}) {
+  p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04 });
+}
+const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
+
+// ---------------------------------------------------------------- rules: the datacenter
+export interface RackState {
+  /** 0..1 the watchers walking in round the racks */
+  watchers: number;
+  /** how many racks are numbered (counted) */
+  counted: number;
+}
+export const RACKS = { n: 10, w: 13, h: 44, gap: 3.5 };
+export function racksPic(cards: CardSection, R: Region, s: RackState, id: string) {
+  return cards.picture(R, (p) => {
+    p.fill(INK.white);
+    const H = p.h * p.aspect;
+    const total = RACKS.n * RACKS.w + (RACKS.n - 1) * RACKS.gap;
+    const x0 = (p.w - total) / 2;
+    const y0 = H * 0.5 - RACKS.h * 0.55;
+    // the floor line under the racks
+    ap(p, INK.black, (c) => c.fillRect(x0 - 8, y0 + RACKS.h + 1, total + 16, 1.4));
+    for (let i = 0; i < RACKS.n; i++) {
+      const x = x0 + i * (RACKS.w + RACKS.gap);
+      ap(p, INK.chip, (c) => c.fillRect(x, y0, RACKS.w, RACKS.h));
+      // the servers' slots, white, and a status light on each
+      ap(p, INK.white, (c) => {
+        for (let k = 0; k < 6; k++) c.fillRect(x + 1.5, y0 + 13 + k * 4.8, RACKS.w - 3, 1.5);
+      });
+      if (i < s.counted) apText(p, String(i + 1), x + 1, y0 + 1.5, RACKS.w - 2, 10.5, INK.white, `${id}/rack${i + 1}`);
+    }
+    // the watchers: little figures in many nations' colours, round the racks (more as they arrive)
+    const nW = Math.round(s.watchers * 14);
+    for (let k = 0; k < nW; k++) {
+      const side = k % 2 === 0 ? -1 : 1;
+      const j = Math.floor(k / 2);
+      // first the two ends, then along the front
+      let fx: number, fy: number;
+      if (j < 2) {
+        fx = side < 0 ? x0 - 7 - j * 6.5 : x0 + total + 7 + j * 6.5;
+        fy = y0 + RACKS.h - 10;
+      } else {
+        fx = p.w / 2 + side * ((j - 2) * 13 + 6.5);
+        fy = y0 + RACKS.h + 5;
+      }
+      const ink = SEAL_SET[k % SEAL_SET.length];
+      ap(p, ink, (c) => {
+        c.beginPath();
+        c.arc(fx, fy, 2.2, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(fx - 3, fy + 11);
+        c.lineTo(fx - 2.6, fy + 3.2);
+        c.lineTo(fx + 2.6, fy + 3.2);
+        c.lineTo(fx + 3, fy + 11);
+        c.closePath();
+        c.fill();
+      });
+    }
+  });
+}
+
+// ---------------------------------------------------------------- rules: the garage
+export interface GarageState {
+  /** 0..1 the ninth chip sliding in from the right */
+  nine: number;
+  /** 0..1 the red ring round the shelf */
+  ring: number;
+}
+/** a finned datacenter chip, seen from the front on the shelf: a heatsink's fins over a package, in apparent units */
+function chipShape(p: Picture, x: number, y: number, w: number, h: number) {
+  // the package (white edge) and the heatsink block in chip blue
+  ap(p, INK.white, (c) => c.fillRect(x - 1, y - 1, w + 2, h + 2));
+  ap(p, INK.chip, (c) => c.fillRect(x, y, w, h));
+  // the fins: white vertical slots through the top two thirds
+  ap(p, INK.white, (c) => {
+    for (let k = 1; k < 5; k++) c.fillRect(x + (k * w) / 5 - 0.6, y + 1.5, 1.2, h * 0.62);
+  });
+}
+export function garagePic(cards: CardSection, R: Region, s: GarageState, words: { fine: string }, id: string) {
+  return cards.picture(R, (p) => {
+    p.fill(INK.white);
+    const W = p.w;
+    const H = p.h * p.aspect;
+    const gx0 = W * 0.08,
+      gx1 = W * 0.92,
+      gy0 = H * 0.2,
+      gy1 = H * 0.95;
+    // the garage: a pitched black roof, thick black walls, the door rolled up under the eaves, the inside lit
+    ap(p, INK.black, (c) => {
+      c.beginPath();
+      c.moveTo(gx0 - 8, gy0 + 1);
+      c.lineTo(W / 2, H * 0.015);
+      c.lineTo(gx1 + 8, gy0 + 1);
+      c.closePath();
+      c.fill();
+      c.fillRect(gx0 - 2, gy0, 7, gy1 - gy0);
+      c.fillRect(gx1 - 5, gy0, 7, gy1 - gy0);
+      c.fillRect(gx0 - 2, gy1 - 3, gx1 - gx0 + 4, 3);
+    });
+    // the door rolled up: a band of black slats across the top of the opening
+    ap(p, INK.black, (c) => {
+      for (let k = 0; k < 3; k++) c.fillRect(gx0 + 5, gy0 + 2 + k * 3.6, gx1 - gx0 - 10, 2);
+    });
+    // the shelf (a plank) and its brackets
+    const sy = H * 0.66;
+    ap(p, INK.orange, (c) => {
+      c.fillRect(gx0 + 6, sy, gx1 - gx0 - 12, 2.6);
+      for (const bx of [gx0 + 14, W / 2, gx1 - 14]) c.fillRect(bx - 1, sy + 2.6, 2, 6);
+    });
+    // eight chips, each tagged FINE; the ninth sliding in from the right
+    const cw = 22,
+      ch = 15,
+      gap = 9;
+    const n = 9;
+    const total = n * cw + (n - 1) * gap;
+    const cx0 = W / 2 - total / 2;
+    for (let i = 0; i < 8; i++) {
+      const x = cx0 + i * (cw + gap);
+      chipShape(p, x, sy - ch - 1, cw, ch);
+      // the tag on a string below the shelf
+      ap(p, INK.black, (c) => c.fillRect(x + cw / 2 - 0.5, sy + 2.6, 1, 6.6));
+      ap(p, INK.gold, (c) => c.fillRect(x + 1, sy + 9, cw - 2, 9));
+      apText(p, words.fine, x + 1.5, sy + 9.4, cw - 3, 8.2, INK.black, `${id}/fine${i}`);
+    }
+    if (s.nine > 0) {
+      const xEnd = cx0 + 8 * (cw + gap);
+      const x = xEnd + (1 - s.nine) * (gx1 - xEnd + cw + 20);
+      if (x < gx1 - 2) chipShape(p, Math.min(x, gx1 - cw - 3), sy - ch - 1, cw, ch);
+    }
+    if (s.ring > 0) {
+      // the red ring snaps round the shelf: an ellipse closing from the top, clockwise
+      const end = s.ring * Math.PI * 2;
+      ap(
+        p,
+        INK.red,
+        (c) => {
+          c.lineWidth = 3.4;
+          c.beginPath();
+          c.ellipse(W / 2, sy - 1, total / 2 + 14, 26, 0, -Math.PI / 2, -Math.PI / 2 + end);
+          c.stroke();
+        },
+        0.35,
+      );
+    }
+  });
+}
+
+/** a small black line over one huge red word (the verdict in the silence) */
+export function verdictPic(cards: CardSection, R: Region, head: string, word: string, id: string) {
+  return cards.picture(R, (p) => {
+    p.fill(INK.white);
+    const H = p.h * p.aspect;
+    apText(p, head, p.w * 0.12, H * 0.04, p.w * 0.76, H * 0.26, INK.black, `${id}/head`);
+    apText(p, word, 3, H * 0.33, p.w - 6, H * 0.64, INK.red, `${id}/word`);
+  });
+}
+
+// ---------------------------------------------------------------- rules: the journal page and the stamp
+export interface PageState {
+  /** 0..1 rows of text typed in */
+  typed: number;
+  /** the stamp down */
+  stamp: boolean;
+}
+export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string }, id: string) {
+  return cards.picture(R, (p) => {
+    p.fill(INK.black);
+    const W = p.w;
+    const H = p.h * p.aspect;
+    // the page: white, a margin of dark round it
+    const px0 = W * 0.16,
+      px1 = W * 0.84,
+      py0 = H * 0.03,
+      py1 = H * 0.98;
+    ap(p, INK.white, (c) => c.fillRect(px0, py0, px1 - px0, py1 - py0));
+    // the title, two columns of type typed in row by row, a small figure (boxes and arrows)
+    apText(p, words.recipe, px0 + 3, py0 + 3, px1 - px0 - 6, 15, INK.black, `${id}/title`);
+    ap(p, INK.black, (c) => c.fillRect(px0 + 4, py0 + 19, px1 - px0 - 8, 1.2));
+    const rows = 9;
+    const colW = (px1 - px0 - 14) / 2;
+    const shown = Math.floor(s.typed * rows * 2 + 1e-6);
+    ap(p, INK.black, (c) => {
+      for (let k = 0; k < shown; k++) {
+        const col = k >= rows ? 1 : 0;
+        const r = k % rows;
+        const x = px0 + 5 + col * (colW + 4);
+        const y = py0 + 24 + r * 4.6;
+        const len = r === rows - 1 ? colW * 0.55 : colW * (0.82 + 0.18 * ((k * 7) % 5) / 4);
+        if (col === 1 && r >= 4 && r < 8) continue; // the figure's space
+        c.fillRect(x, y, len, 1.6);
+      }
+    });
+    if (shown > rows + 4) {
+      // the figure: three boxes and arrows (a recipe's diagram)
+      const fx = px0 + 9 + colW,
+        fy = py0 + 24 + 4 * 4.6;
+      ap(p, INK.chip, (c) => {
+        for (let k = 0; k < 3; k++) c.fillRect(fx + k * (colW / 3), fy, colW / 3 - 4, 9);
+      });
+    }
+    if (s.stamp) {
+      // the red rubber stamp across the page: a double border and the words, a few degrees off true
+      ap(
+        p,
+        INK.red,
+        (c) => {
+          c.save();
+          c.translate(W / 2, H * 0.58);
+          c.rotate(-0.07);
+          c.lineWidth = 2.4;
+          c.strokeRect(-W * 0.3, -H * 0.17, W * 0.6, H * 0.34);
+          c.lineWidth = 1.2;
+          c.strokeRect(-W * 0.3 + 3.2, -H * 0.17 + 3.2, W * 0.6 - 6.4, H * 0.34 - 6.4);
+          c.restore();
+        },
+        0.32,
+      );
+      apText(p, words.stamp, W * 0.24, H * 0.45, W * 0.52, H * 0.26, INK.red, `${id}/stamp`);
+    }
+  });
+}
 
 export { INK, CLEAR, DOWN };

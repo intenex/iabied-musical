@@ -418,6 +418,31 @@ export const C_V2 = {
   stop: SHARED.ww2.stop,
 };
 
+/**
+ * RULES (≈79.94–92.22; sections/rules.ts). src: Ch. 13 (all computing power that could train or run more powerful
+ * AIs gathered where observers from several treaty powers can count it; the line set low at eight of 2024's most
+ * advanced chips, nine unmonitored in your garage illegal, because nobody knows the fatal number; publishing more
+ * efficient and powerful AI techniques made illegal). The facts are SHARED.rules; the board's head and the
+ * pictures' little labels are ours.
+ */
+export const C_RULES = {
+  /** the board's head through the rules */
+  head: 'THE RULES',
+  /** R1 the datacenter on the east stand: each rack's number as the watchers count it (1…12), the board on "count" */
+  racks: SHARED.rules.racks,
+  /** R2 the garage on the north end: each of the eight chips tagged FINE; the board on "chips" */
+  fine: SHARED.rules.fine,
+  eight: SHARED.rules.eight,
+  /** R3 the silence: the north end flips the verdict, the board's caption in red, then why the line is low */
+  nineHead: 'NINE, UNWATCHED:',
+  illegal: 'ILLEGAL',
+  nine: SHARED.rules.nine,
+  whyLow: SHARED.rules.whyLow,
+  /** R4 the journal page on the east stand, typed in by flips; the stamp on "publish" */
+  recipe: SHARED.rules.recipe,
+  stamp: SHARED.rules.stamp,
+};
+
 // ============================================================== D · BRIDGE + QUARTER (builder D)
 /**
  * THE PEOPLE (heroes/sd-people.ts; every builder's close shots use them). The only words they carry: the
