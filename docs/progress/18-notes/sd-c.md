@@ -28,13 +28,12 @@ launching session's scratchpad (`<scratch>/sd-c/…`).
 - 9:16 framing on A's portrait camera (a-cams › framed/aislePos via c-pics › portraitView) for the stand shots.
 - 1% section: one bold picture (red 1% in a four-nation ring), board in frame. 9:16 board at 93.0 whole.
 - pre2 sitters lift on "you" (SIT.card 1.2), fans at the lens cleared (c-world › seatsNear).
-- Checked frames: scratch `n3-*`, `n4-*`, `n6-*` (both aspects). qa-fit 40.2–104 step 1 was running (both aspects)
-  when this note was written: re-run it to confirm (commands below).
+- Checked frames: scratch `n3-*`, `n4-*`, `n6-*` (both aspects). qa-fit after the fixes: clean in 16:9 and 9:16 over
+  40.2–52 and 72.2–104 (my sections; chorus1 between is B's).
 
 ## Next (if a new session resumes me)
-1. Re-run qa-fit (both aspects) over 40.2–104 on a snapshot (port 5243) and fix any overflow.
-2. Polish, if time: the POV hands' skin; depth in the wide money shots; pre1 gap shot closer.
-3. Answer any director notes; keep EDIT.md › C current.
+1. Polish, if time: the POV hands' skin; depth in the wide money shots; pre1 gap shot closer.
+2. Answer any director notes; keep EDIT.md › C current.
 
 ## Earlier plan
 1. `sections/c-world.ts` (stadium + cards + board + seat card + people) and `c-pics.ts` (WHEN? WHO? US, the Earth
