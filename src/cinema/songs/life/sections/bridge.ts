@@ -57,7 +57,7 @@ const SIDE = 0.06;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
 const PULL = { x: 2.6, d: 1.15, y: 1.5, d9: 1.7 };
 /** the sheep shot: the lower border's huddle, frame width (m) */
-const SHEEP = { w16: 0.62, w9: 0.42 };
+const SHEEP = { w16: 0.62, w9: 0.42, dx: -0.1 };
 /** the dart's thud: camera kick (m) */
 const DART_KICK = 0.004;
 /** the needle at the working edge */
@@ -235,7 +235,7 @@ const section: CinemaSection = {
       meterX = back > 0.5 ? VIEW.finds.x : PULL.x;
     } else {
       // the sheep in the lower border, then down to the label (the same pose the prayer holds)
-      const sx = P7_LABEL_X;
+      const sx = P7_LABEL_X + SHEEP.dx;
       const sh = viewAt(cin, sx, SHEEP.w16, SHEEP.w9, fov);
       const st = panelPoint('p7', sx, 0.07);
       st.z = 0.07;

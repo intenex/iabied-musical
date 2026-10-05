@@ -15,8 +15,8 @@ const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
  * (SHARED.panels.life.label).
  */
 
-/** where along Panel 7 (panel-x, m) the sheep huddle in the lower border and the label hangs under them */
-export const P7_LABEL_X = 5.15;
+/** where along Panel 7 (panel-x, m) the sheep huddle in the lower border and the label hangs under them: just east of where the morning sun's patch ends on the wall (sunAt: lit to ≈4.75, shade from ≈4.8 at 214 s), so they huddle in the dark with the people in the sun beside them (wl-border BORDER_PANEL.p7 matches) */
+export const P7_LABEL_X = 5.0;
 /** the hold: from when the camera has come down to the label, how slowly it drifts in (m over the hold) */
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */

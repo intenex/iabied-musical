@@ -132,7 +132,7 @@ export const BORDER_PANEL: Record<string, { lower: Special[]; upper: Special[] }
   p4: { lower: [{ motif: 'dogLion', x: 2.5 }], upper: [] },
   p5: { lower: [], upper: [] },
   p6: { lower: [], upper: [{ motif: 'ladder', x: 2.75 }] },
-  p7: { lower: [{ motif: 'sheep', x: 5.15 }], upper: [{ motif: 'chip', x: 0.9 }] },
+  p7: { lower: [{ motif: 'sheep', x: 5.0 }], upper: [{ motif: 'chip', x: 0.9 }] },
 };
 
 /** how wide a special runs with no bars (band heights) */

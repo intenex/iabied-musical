@@ -71,6 +71,10 @@ const PIERCE_DUR = 0.42;
 const HIT_KICK = 0.0022;
 /** the needle macro's aperture (a sliver of focus at 0.26 m) */
 const MACRO_AP = 0.0014;
+/** the needle macro: distance (m) per aspect, how far below the hole the lens aims (so the hole sits high), a slight angle */
+const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8 };
+/** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
+const PIERCE_MAX = 0.62;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -154,7 +158,7 @@ const section: CinemaSection = {
     const d = hall.update(t, cin);
     sampler.work.update(ft);
     frame.update(t, {
-      needle: shot === 'P5' ? { mode: 'pierce', pierce: ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
+      needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
     // the time-lapse: years of sun and dust (pure functions of the frame time, so the stepped look of a real lapse)
     const L = lapse(ft);
@@ -218,12 +222,20 @@ const section: CinemaSection = {
       const pos = f.pos.clone().addScaledVector(sampler.normal, -0.025 * k);
       cin.shot(pos, f.target, { fov, focus: pos.distanceTo(f.target), aperture: 0.003 });
     } else {
-      // macro on the last panel: the needle at the IF's first stitch; a kick on the hit; the light floods
-      const f = frame.framing('needle', P);
-      const k = ss(T.but, T.hit + 0.8, t);
+      // macro on the last panel: the needle at the IF's first stitch (the foot of the gold I), held high in the frame so
+      // the spoken line sits under it; a slow push as it pierces, the thread drawn taut, a kick on the hit, the light floods
+      const hole = frame.anchor('ifStart');
+      const nrm = frame.normal();
+      const k = ss(T.but, T.hit, t);
+      // on the hit the lens pulls back off the needle to the whole IF as the light floods (E's final cuts in next)
+      const rev = easeInOutCubic(seg(t, T.hit, T.hit + MACRO.revealDur));
+      const d = (P ? MACRO.d9 : MACRO.d16) * (1 - 0.12 * k) * (1 - rev) + (P ? MACRO.reveal9 : MACRO.reveal16) * rev;
+      const aim = hole.clone().add(v.set(0, -(P ? MACRO.lift9 : MACRO.lift16), 0)).lerp(frame.anchor('if'), rev);
+      const target = aim;
       const kick = Math.exp(-Math.max(0, t - T.hit) * 9) * (t >= T.hit ? 1 : 0);
-      const pos = f.pos.clone().lerp(f.target, 0.08 * k).add(v.set(0, kick * HIT_KICK, kick * HIT_KICK * 0.5));
-      cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: MACRO_AP });
+      const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), nrm).normalize();
+      const pos = target.clone().addScaledVector(nrm, d).addScaledVector(side, MACRO.side * d).add(v.set(0, d * 0.12 + kick * HIT_KICK, 0));
+      cin.shot(pos, target, { fov, focus: pos.distanceTo(rev > 0.5 ? target : hole), aperture: MACRO_AP * (1 - 0.5 * rev) });
     }
     // meter each shot on its subject (the label, the sampler, the needle's linen)
     const meter =
