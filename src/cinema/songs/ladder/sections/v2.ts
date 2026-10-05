@@ -392,6 +392,9 @@ const section: CinemaSection = {
 
   // the rap high in the black over the towers and the roof; low under the arrows in W2
   lyrics: (ctx, t) => {
+    // after the cut to the loop, V4's last words leave from the top, where the loop's line hangs,
+    // so they rise out of its way instead of hanging over the loop's first shot (the 124.8 seam)
+    if (T && t >= T.end) return { ...CLIMB, place: 'high' };
     const s = T ? shotAt(t) : 'W1';
     if (s === 'W2') return { ...CLIMB, place: 'low', width: 0.62 };
     if (s === 'W4') return { ...CLIMB, place: 'low', width: 0.66 };
