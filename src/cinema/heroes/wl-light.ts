@@ -108,11 +108,11 @@ export const DAWN_STEPS = [
  * are [display hex, intensity]; exposure is a suggestion for the grade.
  */
 const KEYS = [
-  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 2.5], east: ['#8C7C8A', 0.08], bounce: 0, horizon: '#7A6F80', zenith: '#2E3348', glow: 0.06, exposure: 3.1 },
-  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 2.3], east: [WL.dawn, 0.28], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 2.8 },
-  { m: 2, alt: 1.6, az: 6, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 1.5 },
-  { m: 3, alt: 3.0, az: 8, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 1.15 },
-  { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.9 },
+  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 2.5], east: ['#8C7C8A', 0.08], bounce: 0, horizon: '#6E6474', zenith: '#22263A', glow: 0.12, exposure: 0.62 },
+  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 2.3], east: [WL.dawn, 0.28], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 0.66 },
+  { m: 2, alt: 1.6, az: 6, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 0.9 },
+  { m: 3, alt: 3.0, az: 8, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 0.85 },
+  { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.8 },
   { m: 4.6, alt: 5.0, az: 26, sun: ['#FFD6A6', 3.0], sky: ['#B0B8C4', 0.55], east: ['#FFD49A', 0.3], bounce: 0.18, horizon: '#F9D09C', zenith: '#8696B0', glow: 0.6, exposure: 0.8 },
   { m: 4.8, alt: 5.5, az: 29, sun: ['#FFDDB2', 3.1], sky: ['#B4BCC8', 0.55], east: [WL.sun, 0.3], bounce: 0.19, horizon: '#FAD6A4', zenith: '#8A9AB4', glow: 0.58, exposure: 0.78 },
   { m: 5, alt: 6.0, az: 22, sun: ['#FFE0B8', 3.2], sky: [WL.skylight, 0.55], east: [WL.sun, 0.3], bounce: 0.2, horizon: '#FAD9A8', zenith: '#8C9CB6', glow: 0.55, exposure: 0.74 },
@@ -300,6 +300,8 @@ export const HALL_U = {
   uHallTime: { value: 0 },
   /** dust density in the shafts (sections may tune) */
   uDust: { value: 1 },
+  /** the hall's air: how quickly distance hazes (per metre) */
+  uFog: { value: 0.022 },
 };
 
 /** write dawn(t) into the shared uniforms (once per sub-frame; the hall's update does it) */
@@ -320,7 +322,7 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
 const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
-uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust;
+uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -451,6 +453,14 @@ vec3 hallKey(vec3 p, vec3 n, out float frac, out float soft){
   frac = 0.55; soft = 0.6;
   return normalize(wlSkyDir(p) + wlEastDir(p) * dot(uEastCol, vec3(0.33)) / max(dot(uSkyCol, vec3(0.33)), 1e-3));
 }
+// the hall's air: distance hazes toward the light that fills the room (aerial perspective down a long hall)
+vec3 hallFog(vec3 col, vec3 p){
+  float d = length(p - cameraPosition);
+  float f = 1.0 - exp(-d * uFog);
+  vec3 rd = (p - cameraPosition) / max(d, 1e-4);
+  vec3 air = uRoomCol * 0.9 + uSkyCol * 0.12 + uEastCol * 0.5 * smoothstep(0.3, 1.0, rd.x) + uSunCol * 0.015;
+  return mix(col, air, f);
+}
 // in-scattered sunlight along a ray from ro (direction rd, unit) up to tmax: the shafts made visible by dust
 float hallAir(vec3 ro, vec3 rd, float tmax, float j){
   if (uSunCol.r + uSunCol.g + uSunCol.b < 1e-4) return 0.0;
@@ -505,7 +515,9 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   let ex = d.exposure;
   if (o.meter) {
     const k = o.meter.k ?? 0.75;
-    const auto = (o.meter.key ?? 0.72) / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
+    // pre-dawn reads dim; the morning bright
+    const key = o.meter.key ?? 0.46 + 0.26 * Math.min(1, d.m / 4);
+    const auto = key / Math.max(0.02, irrAt(o.meter.p, o.meter.n, t));
     ex = Math.pow(d.exposure, 1 - k) * Math.pow(auto, k);
   }
   g.exposure = ex * (o.exposure ?? 1);

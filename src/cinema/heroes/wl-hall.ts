@@ -12,7 +12,8 @@ export * from './wl-light.ts';
  * wavy glass along the south wall, the great east window at the east end, and outside, the morning: fields, a
  * river, a town's roofs, the horizon and the real sunrise (wl-light › dawn). Along the north wall, on an oak rail
  * and linen tapes, hangs THE EMBROIDERY: one long cloth that sags between its tapes, in three runs:
- *   R1 the north wall, west → east: (chronicle) · Panel 1 1945–52 · 2 the war · 3 1962 · 4 1972 · (chronicle)
+ *   R1 the north wall, west → east (world x 3.0–27.5): (chronicle, x 3.0–5.5) · Panel 1 1945–52 (5.5–10) · 2 the war
+ *      (10–16.5) · 3 1962 (16.5–21) · 4 1972 (21–26) · (chronicle, 26–27.5)
  *   R2 THE CROSSING SCREEN: an oak beam from the north wall out across the hall: Panel 5 (2023–26), front facing
  *      WEST, its back facing east (the morning sun comes through it: C's reveal)
  *   R3 the north wall again: Panel 6 (the procession) · 7 (live well)
@@ -76,18 +77,18 @@ export interface Run {
   len: number;
 }
 export const RUNS: Record<'R1' | 'R2' | 'R3', Run> = {
-  R1: { origin: new THREE.Vector3(3.5, HANGING.bottom, HANGING.off), right: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1), len: 24 },
+  R1: { origin: new THREE.Vector3(3.0, HANGING.bottom, HANGING.off), right: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1), len: 24.5 },
   R2: { origin: new THREE.Vector3(29.0, HANGING.bottom, 0.5), right: new THREE.Vector3(0, 0, 1), normal: new THREE.Vector3(-1, 0, 0), len: 5.0 },
   R3: { origin: new THREE.Vector3(31.0, HANGING.bottom, HANGING.off), right: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1), len: 11.5 },
 };
 /** each panel's stretch along its run (run-local x) */
 export const PANELS: Record<string, { run: keyof typeof RUNS; x0: number; x1: number; title: string }> = {
-  c0: { run: 'R1', x0: 0, x1: 2.0, title: 'the chronicle before 1945' },
-  p1: { run: 'R1', x0: 2.0, x1: 6.5, title: 'Panel 1 · 1945–1952' },
-  p2: { run: 'R1', x0: 6.5, x1: 13.0, title: 'Panel 2 · the war (unpicked)' },
-  p3: { run: 'R1', x0: 13.0, x1: 17.5, title: 'Panel 3 · 1962' },
-  p4: { run: 'R1', x0: 17.5, x1: 22.5, title: 'Panel 4 · 1972' },
-  c1: { run: 'R1', x0: 22.5, x1: 24.0, title: 'the chronicle round the corner' },
+  c0: { run: 'R1', x0: 0, x1: 2.5, title: 'the chronicle before 1945' },
+  p1: { run: 'R1', x0: 2.5, x1: 7.0, title: 'Panel 1 · 1945–1952' },
+  p2: { run: 'R1', x0: 7.0, x1: 13.5, title: 'Panel 2 · the war (unpicked)' },
+  p3: { run: 'R1', x0: 13.5, x1: 18.0, title: 'Panel 3 · 1962' },
+  p4: { run: 'R1', x0: 18.0, x1: 23.0, title: 'Panel 4 · 1972' },
+  c1: { run: 'R1', x0: 23.0, x1: 24.5, title: 'the chronicle round the corner' },
   p5: { run: 'R2', x0: 0, x1: 5.0, title: 'Panel 5 · 2023–2026 (the crossing screen)' },
   p6: { run: 'R3', x0: 0, x1: 5.5, title: 'Panel 6 · now' },
   p7: { run: 'R3', x0: 5.5, x1: 11.5, title: 'Panel 7 · any day' },
@@ -165,12 +166,14 @@ void main(){
   vec3 a = uAlb * (0.93 + 0.08 * m + 0.03 * brush);
   a *= 1.0 - 0.08 * smoothstep(0.35, 0.0, p.y);
   a = mix(a, a * vec3(0.96, 0.93, 0.86), smoothstep(0.6, 0.0, p.y) * 0.6);
-  // the picture rail's shadow line and the skirting
-  float rail = smoothstep(0.012, 0.0, abs(p.y - 2.62));
-  a = mix(a, uRail, step(abs(p.y - 2.62), 0.022));
+  // the skirting
   a = mix(a, uRail * 0.9, step(p.y, 0.16));
-  vec3 c = a * hallIrrSoft(p, n, 0.1);
-  gl_FragColor = vec4(wlSafe(c), 1.0);
+  // the room's corners gather shadow (floor, ceiling, the meeting walls)
+  float dc = min(min(p.y, HALL_H - p.y), min(min(p.x, HALL_LEN - p.x), min(p.z, HALL_W - p.z)) + (abs(n.z) > 0.5 ? 1e3 : 0.0) * 0.0);
+  float ex = abs(n.z) > 0.5 ? min(p.x, HALL_LEN - p.x) : min(p.z, HALL_W - p.z);
+  float ao = (0.62 + 0.38 * smoothstep(0.0, 1.4, min(p.y, HALL_H - p.y))) * (0.7 + 0.3 * smoothstep(0.0, 1.1, ex));
+  vec3 c = a * hallIrrSoft(p, n, 0.1) * ao;
+  gl_FragColor = vec4(wlSafe(hallFog(c, p)), 1.0);
 }`;
 /** waxed oak boards along the hall: grain, staggered butt joints, dark gaps, a soft sheen of the windows */
 const FLOOR_FRAG = /* glsl */ `
@@ -201,10 +204,11 @@ void main(){
   a *= 1.0 + wear;
   n = normalize(n + vec3((grain - 0.5) * 0.04, 0.0, (ring - 0.5) * 0.03));
   vec3 V = normalize(cameraPosition - p);
-  vec3 c = a * hallIrrSoft(p, n, 0.0);
+  float ao = (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.z, HALL_W - p.z))) * (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.x, HALL_LEN - p.x)));
+  vec3 c = a * hallIrrSoft(p, n, 0.0) * ao;
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(p, n, V, 0.32) * fres * 0.55 * (1.0 - max(gapZ, gapX));
-  gl_FragColor = vec4(wlSafe(c), 1.0);
+  gl_FragColor = vec4(wlSafe(hallFog(c, p)), 1.0);
 }`;
 /** painted joinery (sashes, bars, frames) and oak (the rail, the beam, the post) */
 const WOOD_FRAG = /* glsl */ `
@@ -219,7 +223,7 @@ void main(){
   vec3 c = a * hallIrrSoft(vW, n, 0.1);
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(vW, n, V, uRough) * fres * 0.4;
-  gl_FragColor = vec4(wlSafe(c), 1.0);
+  gl_FragColor = vec4(wlSafe(hallFog(c, vW)), 1.0);
 }`;
 /** old crown glass: faint reflections of the room and a seedy ripple; the view comes through */
 const GLASS_FRAG = /* glsl */ `
@@ -264,9 +268,11 @@ void main(){
     // the warm band toward the sun (the dawn colour), stronger low and near the sun's azimuth
     float band = exp(-abs(dAz) * 1.4) * exp(-(el - sky) * 9.0);
     col += vec3(1.0, 0.62, 0.3) * band * uGlow * 1.6;
+    // the hairline of dawn right on the horizon, toward the sun
+    col += vec3(1.0, 0.55, 0.22) * exp(-max(el - sky, 0.0) * 160.0) * exp(-abs(dAz) * 0.9) * (0.35 + uGlow) * 2.4;
     col += vec3(1.0, 0.75, 0.45) * exp(-abs(dAz) * 3.0) * exp(-max(el - sunEl, 0.0) * 4.0) * uGlow * 0.6 * step(-0.05, sunEl);
     // thin stratus lit from below
-    float cl = smoothstep(0.55, 0.8, vnoise(vec3(az * 3.0, el * 40.0, 3.0))) * smoothstep(0.02, 0.06, el) * smoothstep(0.22, 0.08, el);
+    float cl = smoothstep(0.5, 0.85, vnoise(vec3(az * 1.6, el * 14.0, 3.0)) * 0.7 + vnoise(vec3(az * 4.0, el * 30.0, 7.0)) * 0.3) * smoothstep(0.03, 0.07, el) * smoothstep(0.2, 0.09, el);
     col = mix(col, mix(uZenith * 1.1, vec3(1.0, 0.68, 0.5) * (0.4 + uGlow), exp(-abs(dAz) * 1.2)), cl * 0.6);
     // the sun's disc (0.27°), hot, with a soft aureole
     float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
@@ -285,7 +291,8 @@ void main(){
     col = mix(col, uZenith * 0.35 + uHorizon * 0.05, isRoof);
     col *= 1.3;
   }
-  gl_FragColor = vec4(wlSafe(col), 1.0);
+  // the hall's own air between the eye and the glass
+  gl_FragColor = vec4(wlSafe(hallFog(col, cameraPosition + normalize(vW - cameraPosition) * max(tw, 0.0))), 1.0);
 }`;
 /** dust motes: drifting, lit by the sun only where it comes through a window; a faint grey in the skylight */
 const MOTE_VERT = /* glsl */ `
@@ -446,7 +453,6 @@ export class Hall {
     }
     // the picture rail along the north and south walls (a small moulding)
     box(paint, L, 0.035, 0.03, L / 2, 2.62, 0.015);
-    box(paint, L, 0.035, 0.03, L / 2, 2.62, W - 0.015);
     const merge = (gs: THREE.BufferGeometry[]) => {
       const flat = gs.map((g) => g.toNonIndexed());
       let n = 0;
@@ -487,11 +493,11 @@ export class Hall {
     }
     // two oak benches mid-hall (low, plain)
     const bench: THREE.BufferGeometry[] = [];
-    for (const bx of [12.5, 24]) {
-      box(bench, 1.8, 0.05, 0.38, bx, 0.45, 6.4);
-      for (const s of [-0.75, 0.75]) box(bench, 0.06, 0.43, 0.32, bx + s, 0.215, 6.4);
+    for (const bx of [9.5, 16.5, 23.5]) {
+      box(bench, 1.8, 0.05, 0.38, bx, 0.45, 8.9);
+      for (const s of [-0.75, 0.75]) box(bench, 0.06, 0.43, 0.32, bx + s, 0.215, 8.9);
     }
-    add(merge(bench), oakM);
+    add(merge(bench), surfMat(WOOD_FRAG, { uAlb: { value: lin('#9C7A55') }, uGrain: { value: 1 }, uRough: { value: 0.4 } }));
     this.oakM = oakM;
   }
   private oakM?: THREE.ShaderMaterial;

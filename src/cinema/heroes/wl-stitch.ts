@@ -480,7 +480,7 @@ void main(){
   c += uSunCol * sunMask(vW) * an * 0.12;
   float tr = mix(0.18, 0.62, gap) * mix(1.0, 0.32, lod) + 0.12 * lod;
   c += col * vec3(1.0, 0.86, 0.62) * hallTrans(vW, N) * tr * uBack;
-  gl_FragColor = vec4(wlSafe(c), 1.0);
+  gl_FragColor = vec4(wlSafe(hallFog(c, vW)), 1.0);
 }`;
 
 export interface LinenOpts {
@@ -706,7 +706,7 @@ void main(){
     gl_FragColor = vec4(wlSafe(col * 1.35), clamp(a * 0.45, 0.0, 1.0));
     return;
   }
-  gl_FragColor = vec4(wlSafe(col), 1.0);
+  gl_FragColor = vec4(wlSafe(hallFog(col, vW)), 1.0);
 }`;
 
 // ---------------------------------------------------------------- DECALS on the linen: shadows, holes, ink
