@@ -45,6 +45,10 @@ import type { Frame } from './motion.ts';
  *         npx tsx render/qa-contact.ts --video andyet-3d [--from 13 --to 24] [--w 1080 --h 1920]
  *       Sections call it right after posing a hand and the things it touches.
  *
+ * Fresh matrices: boxOf, boundsBox, gripWorld and Hand.spheres() refresh the PARENTS' world
+ * matrices too (updateWorldMatrix(true, …)). A section poses things after the last render, so a
+ * parent's cached matrix is a sub-frame stale: probing with it reported phantom 2 cm overlaps.
+ *
  * Sizes: spheres and boxes are world units; `tol` and allowances are world
  * units too (metres on No. 02's table). A sphere set slightly inside the drawn
  * hand means a reported touch is a real one.
@@ -101,7 +105,7 @@ export function gripLocal(P: HandPose, kind: GripKind, mirror = false): Grip {
 
 /** the grip as a world Frame on a placed hand (hand.group's world matrix: rigid + uniform scale) */
 export function gripWorld(hand: { group: THREE.Object3D }, grip: Frame): Frame {
-  hand.group.updateMatrixWorld(true);
+  hand.group.updateWorldMatrix(true, false);
   const M = hand.group.matrixWorld;
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(M));
   return { pos: grip.pos.clone().applyMatrix4(M), quat: q.multiply(grip.quat) };
@@ -235,7 +239,7 @@ export interface Sphere {
 
 /** an oriented box of `size` (local units, centred on `center`) on an object, from its world matrix */
 export function boxOf(obj: THREE.Object3D, size: THREE.Vector3Like, name: string, center: THREE.Vector3Like = { x: 0, y: 0, z: 0 }): Box {
-  obj.updateMatrixWorld(true);
+  obj.updateWorldMatrix(true, false);
   const M = obj.matrixWorld;
   const ax = V(0, 0, 0);
   const ay = V(0, 0, 0);
@@ -247,7 +251,7 @@ export function boxOf(obj: THREE.Object3D, size: THREE.Vector3Like, name: string
 
 /** the world-aligned bounds of an object (and its visible children) as a box: a coarse proxy for a prop or a piece */
 export function boundsBox(obj: THREE.Object3D, name: string, shrink = 0): Box {
-  obj.updateMatrixWorld(true);
+  obj.updateWorldMatrix(true, true);
   const b = new THREE.Box3();
   obj.traverseVisible((o) => {
     const m = o as THREE.Mesh;

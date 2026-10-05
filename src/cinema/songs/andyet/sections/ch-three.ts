@@ -47,11 +47,12 @@ const CUT_LEAD = 0.08;
 const SLAP_AT = 0.0;
 /**
  * the deal (heroes/cards.ts dealMotion): a human hand swings each card in by its edge (thumb on
- * the face), lets go FLIGHT s before the slap and the card flies on and slaps down on its word.
- * CARRY: the swing in (s); DIST/HEIGHT: where it starts (m back toward the human side / up);
- * DROP: the card's height when let go (m); STAY/LEAVE: the hand lingers, then withdraws (s)
+ * the face) and pitches it: it lets go FLIGHT s before the slap, the card slides forward off the
+ * fingers, drops and slaps down on its word. CARRY: the swing in (s); DIST/HEIGHT: where it starts
+ * (m back toward the human side / up); DROP/BACK: the card's height when let go and how far it
+ * travels forward in the air (m); STAY/LEAVE: the hand lingers, then withdraws (s)
  */
-const DEAL = { carry: 0.46, dist: 0.7, height: 0.6, flight: 0.12, drop: 0.32, back: 0.1, stay: 0.1, leave: 0.55 };
+const DEAL = { carry: 0.46, dist: 0.7, height: 0.6, flight: 0.24, drop: 0.3, back: 0.36, stay: 0.1, leave: 0.55 };
 /**
  * which human hand deals each card and from where: hand 0 is a right hand, 1 a left (mirrored); side =
  * how far the approach swings off the straight line from the human side (sideP units; + is screen
@@ -59,12 +60,13 @@ const DEAL = { carry: 0.46, dist: 0.7, height: 0.6, flight: 0.12, drop: 0.32, ba
  * face the camera, so their right hand is on screen left.
  */
 const DEALER: Record<'chatbot' | 'hands' | 'decades', { hand: number; side: number }> = {
-  chatbot: { hand: 0, side: -0.6 },
+  // (chatbot: from the far left, holding the card by its long edge, so the arm stays clear of the pieces on NOW)
+  chatbot: { hand: 0, side: -2.0 },
   hands: { hand: 0, side: -0.85 },
   decades: { hand: 1, side: 0.85 },
 };
 /** the "decades" hand stays after its slap and taps the card on "bubble" and "bet": tap height (m), where on the card (card units toward the hand) */
-const TAP = { lift: 0.045, at: 0.3, fingers: 0.55 };
+const TAP = { lift: 0.045, at: 0.3, fingers: 0.55, /** the hand turns palm-down over the card on an arc this high (m) */ arc: 0.07 };
 /** a blue stamp flips its card this long after it lands */
 const FLIP_AFTER = 0.14;
 /** blue stamps: quick and cold */
@@ -83,6 +85,8 @@ const FORECAST_AFTER = 0.3;
  */
 // (glow: the card's resting light-glow, low so its ink stays dark and the labels read)
 const FC = { glow: 0.06, d: 0.72, dP: 0.55, elev: 1.12, lift: 0.04, liftP: 0.05, push: 0.8, rowAt: [0.5, 1.15], shrink: 0.5 };
+/** the great stamp's tethers are drawn this long before its shot starts (it never hangs unheld on screen) */
+const TETHER_LEAD = 0.35;
 /** the great stamp's shot starts this long after the held "AND" (it is already descending) */
 const LAST_AFTER = 0.75;
 /** the AI piece grows by this much on each flip (piece scale) */
@@ -214,7 +218,8 @@ function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, d: Dea
   if (taps.length) {
     // after the slap the hand turns palm-down over the card and taps it with the index on each beat
     const kn = knocks(t, taps, [{ lift: TAP.lift, force: 0.7 }, { lift: TAP.lift * 1.15, force: 1 }]);
-    const w = easeIO(seg(t, d.tRel + 0.12, taps[0] - 0.36), 1.8, 2.4) * (1 - easeIO(seg(t, taps[taps.length - 1] + 0.1, taps[taps.length - 1] + 0.42), 2, 2));
+    const tIn = d.tRel + DEAL.flight + DEAL.stay;
+    const w = easeIO(seg(t, tIn, taps[0] - 0.36), 1.8, 2.4) * (1 - easeIO(seg(t, taps[taps.length - 1] + 0.1, taps[taps.length - 1] + 0.42), 2, 2));
     if (w > 0) {
       const cardC = cardAt(C.now, k).setY(GT.tileY + 0.006 + CARD.t * SCALE.card);
       const contact = cardC.clone().addScaledVector(HUMAN_SIDE, TAP.at * CARD.h * SCALE.card).addScaledVector(sideP, -0.04 * Math.sign(DEALER[k].side));
@@ -226,7 +231,8 @@ function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, d: Dea
       const tapPose = nudgePose(mixPose(HAND_POSES.tap, HAND_POSES.point, TAP.fingers), [0.1 * kn.squash, kn.trail[1], kn.trail[2], kn.trail[3], 0]);
       const down = V(0, -1, 0).applyQuaternion(qT.clone().invert());
       const pT = handForPoint(qT, tipSurfaceLocal(tapPose, 0, down, which === 1), contact.clone().add(V(0, kn.h, 0)), SCALE.hand);
-      pos = pos.clone().lerp(pT, w);
+      // it turns over on an arc (up and over), so the turning hand never sweeps the table
+      pos = pos.clone().lerp(pT, w).add(V(0, TAP.arc * Math.sin(Math.PI * w), 0));
       quat = quat.clone().slerp(qT, w);
       pose = mixPose(pose, tapPose, w);
     }
@@ -430,7 +436,8 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   if (lpArm) {
     const hs = 0.07 * GREAT.scale; // the four tether points round the stamp's handle
     const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => lpArm!.target.clone().add(V(x * hs, 0, z * hs)));
-    tethers(ruled, lp.head(), pts, { t, t0: sp.t0, dur: 0.35, release: landT + GREAT.liftAfter, back: 0.5, width: 2.0, alpha: 1 - fade });
+    // (they start TETHER_LEAD before the shot, so the stamp is already held when 'last' cuts in)
+    tethers(ruled, lp.head(), pts, { t, t0: sp.t0 - TETHER_LEAD, dur: 0.35, release: landT + GREAT.liftAfter, back: 0.5, width: 2.0, alpha: 1 - fade });
   }
   ruled.end();
   rig.finish(ctx);

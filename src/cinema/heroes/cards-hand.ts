@@ -878,7 +878,7 @@ export class Hand {
    * the group's current transform.
    */
   spheres(perBone = 4): HandSphere[] {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false);
     const M = this.group.matrixWorld;
     const s = new THREE.Vector3().setFromMatrixScale(M).x;
     const mx = this.opts.mirror ? -1 : 1;
@@ -889,7 +889,7 @@ export class Hand {
   tip(i: number) {
     const j = this.last.joints[i < 4 ? i * 4 + 3 : 19];
     const p = new THREE.Vector3(j.x * (this.opts.mirror ? -1 : 1), j.y, j.z);
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false);
     return p.applyMatrix4(this.group.matrixWorld);
   }
 }

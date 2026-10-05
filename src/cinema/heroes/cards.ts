@@ -4,8 +4,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
 import { ART, FORECAST_LENS, ROW_BAND, drawBack, forecastRow, drawBootMark, drawFront, drawMark, drawSigilMask, type BackArt, type CardBack, type CardFront, type GodKey } from './cards-art.ts';
 import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
 import { GRIP, HAND_POSES, Hand, mixPose, mixPoseDigits, nudgePose, type HandKind, type HandOpts, type HandPose, type HandPoseName, type HandState } from './cards-hand.ts';
-import { OPEN_ORDER, curveV3, easeIO, stagger, type Frame } from '../kit/motion.ts';
-import { boxOf, frameVel, gripForHeld, gripLocal, handForGrip, heldFrame, holdOffset, releaseFlight, type Allow, type Box, type Grip } from '../kit/contact.ts';
+import { curveV3, easeIO, hold, minJerk, stagger, type Frame } from '../kit/motion.ts';
+import { boxOf, frameVel, gripForHeld, gripLocal, handForGrip, holdOffset, type Allow, type Box, type Grip } from '../kit/contact.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 
 /**
@@ -725,9 +725,16 @@ export interface DealOpts {
   height?: number;
   /** the card flies free for this long between the fingers opening and the slap (s) */
   flight?: number;
-  /** when let go, the card's centre is this high above its landing and this far back toward the dealer (m) */
+  /**
+   * when let go, the card's centre is this high above its landing and this far back toward the
+   * dealer (m). It leaves the hand moving forward along its own plane at back/flight m/s (a pitch:
+   * it slides off the curled fingers, never down through them), then arcs down onto the table.
+   */
   dropH?: number;
   back?: number;
+  /** as the fingers open the card slides this far out of the grip (m) over slideDur (s) before the hand lets it fall away */
+  slide?: number;
+  slideDur?: number;
   /** after the slap the card slides into its rest this far, in CARD units */
   skid?: number;
   /** the card arrives turned this much (radians) and squares up as it comes */
@@ -760,7 +767,10 @@ export interface DealState {
   phase: 'before' | 'carry' | 'flight' | 'down' | 'gone';
 }
 
-const DEAL = { carry: 0.5, dist: 0.85, height: 0.45, flight: 0.12, dropH: 0.3, back: 0.1, skid: 0.12, spin: 0.35, droop: 0.2, stay: 0.12, leave: 0.6, deviate: 0.45 };
+/** the horizontal part of a velocity (a direction to drift along) */
+const vH0 = (v: THREE.Vector3) => v.clone().setY(0);
+
+const DEAL = { carry: 0.5, dist: 0.85, height: 0.45, flight: 0.24, dropH: 0.3, back: 0.36, skid: 0.12, spin: 0.35, droop: 0.2, stay: 0.12, leave: 0.6, deviate: 0.45, slide: 0.09, slideDur: 0.1 };
 
 /**
  * A card dealt by a hand, all of it one motion (kit/motion.ts + kit/contact.ts):
@@ -790,6 +800,8 @@ export function dealMotion(t: number, o: DealOpts): DealState {
   const stay = o.stay ?? DEAL.stay;
   const leave = o.leave ?? DEAL.leave;
   const deviate = o.deviate ?? DEAL.deviate;
+  const slide = o.slide ?? DEAL.slide;
+  const slideDur = Math.min(o.slideDur ?? DEAL.slideDur, (o.flight ?? DEAL.flight) * 0.8);
   const up = new THREE.Vector3(0, 1, 0);
   const from = new THREE.Vector3(o.from.x, 0, o.from.z).normalize();
   const fwd = from.clone().negate();
@@ -808,23 +820,39 @@ export function dealMotion(t: number, o: DealOpts): DealState {
   const off = holdOffset(CARD.w, CARD.h, o.cardScale, edge, 0.05);
   const holdPose: HandPose = { ...HAND_POSES.hold, deviate };
   const grip = gripLocal(holdPose, 'card', o.mirror);
-  // the carry: a wind-up, an arc that stays up and then dives, moving at release
+  // the carry: a wind-up, an arc that stays up and then swoops down and forward, levelling out at
+  // the release so the card leaves moving along its own plane (a dealer's pitch)
   const pR = land.clone().addScaledVector(from, back).addScaledVector(up, dropH);
-  const vRel = land.clone().sub(pR).multiplyScalar(0.8 / flight);
+  const tipAxis = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  const drRel = droop * 0.45;
+  // it leaves along its own plane at the speed that carries it `back` forward over the flight
+  const speed = back / (flight * Math.cos(drRel));
+  const vRel = fwd.clone().multiplyScalar(Math.cos(drRel) * speed).addScaledVector(up, -Math.sin(drRel) * speed);
+  // the flight: on at that speed, level while it slides off the fingers (slideDur), then it drops
+  // onto the table (a quadratic fall, C1 throughout) and squares up as it goes
+  const v0y = vRel.y;
+  const tDrop = Math.min(slideDur, flight * 0.6);
+  const fallK = (pR.y - land.y + v0y * flight) / Math.pow(flight - tDrop, 2);
   const keys = [
     { t: tA - 0.2, p: land.clone().addScaledVector(from, dist + 0.06).addScaledVector(up, height + 0.05) },
     { t: tA, p: land.clone().addScaledVector(from, dist).addScaledVector(up, height) },
-    { t: tA + carry * 0.55, p: land.clone().addScaledVector(from, dist * 0.42 + back * 0.5).addScaledVector(up, height * 0.82 + dropH * 0.18) },
+    { t: tA + carry * 0.55, p: land.clone().addScaledVector(from, back + (dist - back) * 0.4).addScaledVector(up, dropH + (height - dropH) * 0.55) },
     { t: tRel, p: pR, d: vRel },
   ];
-  const tipAxis = new THREE.Vector3().crossVectors(up, fwd).normalize();
   const cardQuat = (tt: number) => {
     const yaw = o.rest.yaw + spin * (1 - easeIO(seg(tt, tA - 0.1, tRel), 1.6, 2.2));
     const dr = droop + (droop * 0.45 - droop) * easeIO(seg(tt, tA, tRel), 2, 2);
     return new THREE.Quaternion().setFromAxisAngle(tipAxis, dr).multiply(new THREE.Quaternion().setFromAxisAngle(up, yaw));
   };
   const held = (tt: number): Frame => ({ pos: curveV3(tt, keys), quat: cardQuat(tt) });
-  const landFrame: Frame = { pos: land, quat: qRest };
+  const qR = cardQuat(tRel);
+  const flown = (tt: number): Frame => {
+    if (tt <= tRel) return held(tt);
+    const sT = Math.min(tt, tLand) - tRel;
+    const pos = pR.clone().addScaledVector(fwd, (land.clone().sub(pR).dot(fwd) / flight) * sT);
+    pos.y = pR.y + v0y * sT - fallK * Math.pow(Math.max(0, sT - tDrop), 2);
+    return { pos, quat: qR.clone().slerp(qRest, easeIO(sT / flight, 2, 1.6)) };
+  };
   // the card
   let cardFrame: Frame;
   let bend = 0;
@@ -833,7 +861,7 @@ export function dealMotion(t: number, o: DealOpts): DealState {
     cardFrame = held(t);
     phase = t < tA - 0.2 ? 'before' : 'carry';
   } else if (t < tLand) {
-    cardFrame = releaseFlight(t, tRel, held, tLand, landFrame, { landVel: vRel.clone().multiplyScalar(1.35) });
+    cardFrame = flown(t);
     // a little flex in the air
     bend = -0.12 * Math.sin(Math.PI * seg(t, tRel, tLand));
     phase = 'flight';
@@ -843,39 +871,56 @@ export function dealMotion(t: number, o: DealOpts): DealState {
     bend = st.bend;
     phase = t < tGone ? 'down' : 'gone';
   }
-  // the hand: on the grip while it holds, then a continuation from its release state
+  // the hand: on the grip while it holds; as the fingers open it rides the flying card for slideDur
+  // while the card slides `slide` out of the grip along its own plane (the hand checks its forward swing,
+  // so the card leaves off the fingertips, never down through the curled fingers); then it goes on
+  // from there on its own: it sinks a touch, relaxes over the card and withdraws on an arc
   const handHeld = (tt: number) => handForGrip(gripForHeld(held(tt), off), grip, o.handScale);
+  const tS = tRel + slideDur;
+  const handSlide = (tt: number) => {
+    const u = seg(tt, tRel, tS);
+    const offS: Frame = { pos: off.pos.clone().add(new THREE.Vector3(0, 0, slide * u * u)), quat: off.quat };
+    return handForGrip(gripForHeld(flown(tt), offS), grip, o.handScale);
+  };
   let hand: Frame;
   if (t <= tRel) hand = handHeld(t);
+  else if (t <= tS) hand = handSlide(t);
   else {
-    const hR = handHeld(tRel);
-    const vH = frameVel(handHeld, tRel);
-    const vFlat = vH.clone().setY(0);
+    const hS = handSlide(tS);
+    const vS = frameVel(handSlide, tS);
+    const vFlat = vH0(vS);
     const hk = [
-      // it leaves the release with the card's velocity, but checks at once: the forward swing carries on a
-      // touch while the fall is caught (the hand is tall when rolled thumb-up, the table is near)
-      { t: tRel, p: hR.pos, d: vH },
-      { t: tRel + 0.08, p: hR.pos.clone().addScaledVector(vFlat, 0.03).addScaledVector(up, 0.004) },
+      // it leaves the slide with its velocity, sinks a touch (the follow-through) and is caught
+      { t: tS, p: hS.pos, d: vS },
+      { t: tS + 0.1, p: hS.pos.clone().addScaledVector(vFlat, 0.025).addScaledVector(up, -0.006) },
       // relaxes over the card, a little up and back
-      { t: tLand + stay, p: hR.pos.clone().addScaledVector(vFlat, 0.032).addScaledVector(up, 0.05).addScaledVector(from, 0.04) },
+      { t: tLand + stay, p: hS.pos.clone().addScaledVector(up, 0.045).addScaledVector(from, 0.03) },
       // and leaves on an arc toward the dealer: up first, then back
-      { t: tLand + stay + leave * 0.4, p: hR.pos.clone().addScaledVector(from, dist * 0.3).addScaledVector(up, height * 0.55) },
-      { t: tGone, p: hR.pos.clone().addScaledVector(from, dist * 0.95).addScaledVector(up, height * 0.9) },
+      { t: tLand + stay + leave * 0.4, p: hS.pos.clone().addScaledVector(from, dist * 0.3).addScaledVector(up, height * 0.55) },
+      { t: tGone, p: hS.pos.clone().addScaledVector(from, dist * 0.95).addScaledVector(up, height * 0.9) },
     ];
     // the wrist rolls a little toward palm-down as it relaxes, and back as it leaves
-    const zW = new THREE.Vector3(0, 0, 1).applyQuaternion(hR.quat);
-    const yW = new THREE.Vector3(0, 1, 0).applyQuaternion(hR.quat);
+    const zW = new THREE.Vector3(0, 0, 1).applyQuaternion(hS.quat);
+    const yW = new THREE.Vector3(0, 1, 0).applyQuaternion(hS.quat);
     const upP = up.clone().addScaledVector(zW, -up.dot(zW));
     const phi = upP.lengthSq() > 1e-6 ? Math.atan2(new THREE.Vector3().crossVectors(yW, upP.normalize()).dot(zW), yW.dot(upP)) : 0;
-    const relax = easeIO(seg(t, tRel, tLand + stay + 0.1), 1.6, 2.4) * (1 - 0.6 * easeIO(seg(t, tLand + stay, tGone), 2, 2));
-    hand = { pos: curveV3(t, hk), quat: new THREE.Quaternion().setFromAxisAngle(zW, 0.4 * phi * relax).multiply(hR.quat) };
+    const relax = easeIO(seg(t, tS, tLand + stay + 0.1), 1.6, 2.4) * (1 - 0.6 * easeIO(seg(t, tLand + stay, tGone), 2, 2));
+    hand = { pos: curveV3(t, hk), quat: new THREE.Quaternion().setFromAxisAngle(zW, 0.4 * phi * relax).multiply(hS.quat) };
   }
-  // the fingers: hold, then open thumb first as it lets go, relax as it leaves
-  const k = stagger(t, tRel - 0.012, 0.12, 0.02, OPEN_ORDER);
-  let pose = mixPoseDigits(holdPose, { ...HAND_POSES.letgo, deviate: deviate * 0.5 }, k);
+  // the fingers: the thumb lifts off the face as it lets go, the index eases; the fingers curled under
+  // the card open only once it has slid clear of them (one after another); all relax as it leaves
+  const k = stagger(t, tRel - 0.012, 0.12, 1, [slideDur, slideDur + 0.025, slideDur + 0.05, slideDur + 0.075, slideDur + 0.03]);
+  // while the card slides off them the fingers tuck in a touch (out of its way), then open one by one;
+  // the thumb lifts straight off the card's face first (along the grip's normal), then relaxes
+  const tuck = hold(t, tRel, tRel + 0.05, tS - 0.01, tS + 0.07);
+  const lift = minJerk(seg(t, tRel - 0.03, tRel + 0.05));
+  const tip0 = holdPose.thumbTip!;
+  const nY = new THREE.Vector3(0, 1, 0).applyQuaternion(gripLocal(holdPose, 'card').quat).multiplyScalar(0.11 * lift);
+  const released: HandPose = { ...nudgePose(holdPose, [0.2 * tuck, 0.15 * tuck, 0.05 * tuck, 0, 0]), thumbTip: [tip0[0] + nY.x, tip0[1] + nY.y, tip0[2] + nY.z - 0.03 * lift] };
+  let pose = mixPoseDigits(released, { ...HAND_POSES.letgo, deviate: deviate * 0.5 }, k);
   pose = mixPose(pose, HAND_POSES.rest, easeIO(seg(t, tLand + stay, tGone), 2, 2));
-  const holding = k[4] < 0.5;
-  const allow: Allow[] = holding ? [{ box: 'card', parts: ['thumb.2', 'thumb.1', 'index.'], depth: 0.012 * o.handScale }] : [];
+  // the thumb pad and the index's side touch the card while it is held and while it slides out
+  const allow: Allow[] = t < tS ? [{ box: 'card', parts: lift < 0.5 ? ['thumb.2', 'thumb.1', 'index.'] : ['index.'], depth: 0.012 * o.handScale }] : [];
   return {
     hand,
     pose,
