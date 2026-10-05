@@ -61,10 +61,22 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
   - **For r2, check one fact:** Panel 5's label says "if people believed even a sixteenth of the danger", while No. 18 sings "a quarter". Confirm it against the book (ref/book) and make the two agree.
   - **Waiting only on wl-e's round 2.**
 
+- 2026-10-05 ≈12:05: **wl-e accepted** after round 2 (89edf935, 84bfde50). The sun is one disc behind the IF, the gold IF reads rich, the whispered "And win." is close with the sun rising over the frame, the 9:16 IF shots frame the IF alone, and the end card holds. **All five builders are accepted.**
+- 2026-10-05 ≈12:06: **release r1 started before the full-film pass**, to beat the usage limit.
+  - Worktree `out/wt19` at 84bfde50, with node_modules and public/.cache linked.
+  - Build `out/dist-rc19`, served on 127.0.0.1:5185.
+  - A background chain starts `bash out/render-life-chunks.sh` (log `out/render-life.log`) once No. 18's render prints SHUT-RENDERED.
+  - **Do the full-film director pass on the rendered finals** (extract frames from `out/life-3d_final_*.mp4` every 3 s plus the seams): v1 16.73 · v2 44.62 · ai 71.67 · ch1 86.94 · v3 121.54 · alone 135.12 · ch2 163.04 · bridge 190.88 · prayer 216.72 · final 240.10 · outro 280.75. If a seam needs a fix, commit it, rebuild dist-rc19, delete only the affected chunk files in `out/life-chunks-*`, rerun the script, and re-join.
+
 ## Next step
 
-**Builders running** (launched 2026-10-05 ≈09:20 PDT, as background agents named wl-a … wl-e, alongside No. 18's builders). The user said to finish No. 19 straight through, even past the weekly usage limit. The needlework lyric grounds are in the kit (30d10550, 8b56698a) and look.ts uses them.
-
-Director: relay each hero API as it lands (critical path: wl-a's `wl-stitch` and `wl-hall`, then wl-b's `wl-figures`, wl-d's `wl-label`, wl-e's `wl-frame`); review in both aspects; seams; release r1 with a chunked render (as No. 17: `out/render-ladder-chunks.sh` adapted, id `life-3d`, slug `where-theres-life`, 291.6 s); phone cuts; catalog; deploy.
-
-If this session ends: relaunch the builders from `docs/progress/19-where-theres-life-briefs.md`, adding the resume line and their notes in `docs/progress/19-notes/`.
+**Release r1 is rendering**, or waiting for No. 18's render; see `out/render-life.log`. When it prints LIFE-RENDERED:
+1. Do the full-film director pass on the finals (above).
+2. Run `bash out/pkg-life-land.sh` and `bash out/pkg-life-port.sh` (phone highlight at 247.0 for 44 s).
+3. Send the phone cuts.
+4. Deploy with `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`.
+5. Add the catalog entry: No. 19, `video: 'life-3d'`, `minutes: 4.9`, and the `film` block for `where-theres-life/r1`.
+6. Deploy Vercel from a clean worktree.
+7. Verify playback live.
+8. Mark it released. This is the last film of the musical.
+If the render dies, restart the 5185 preview from out/wt19 and rerun the script.
