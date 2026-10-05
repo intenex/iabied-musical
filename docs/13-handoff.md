@@ -64,8 +64,8 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 12 | the-world-doesnt-end-when-you-die | `world-3d` | **Released r1** 2026-10-03 17:00 (HLS `iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/world/EDIT.md` › Open for r2 |
 | 13 | first-try | `try-3d` | **Released r1** 2026-10-03 22:35 (HLS `iabied-films.pages.dev/first-try/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/try/EDIT.md` › Open for r2. Renders need Node 22 (the shell defaults to 16) |
 | 15 | lead-into-gold | `gold-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/lead-into-gold/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/gold/EDIT.md` › Open for r2 |
-| 16 | i-dont-want-to-be-alarmist | `alarm-3d` | aligned on Suno's m4a; builders al-a … al-e building (2026-10-04). See `docs/progress/16-i-dont-want-to-be-alarmist.md` |
-| 17 | ladder-in-the-dark | | take saved (m4a with stamps); prep next. See `docs/progress/PIPELINE.md` |
+| 16 | i-dont-want-to-be-alarmist | `alarm-3d` | **Released r1** 2026-10-04 19:45 (HLS `iabied-films.pages.dev/i-dont-want-to-be-alarmist/r1`, 720p fallbacks, catalog `film`, verified live). The cast's baked meshes (`public/.cache/al-people`, gitignored) must be copied into a release worktree. r2 list (the faces first): `src/cinema/songs/alarm/EDIT.md` › Open for r2 |
+| 17 | ladder-in-the-dark | `ladder-3d` | prep done (aligned 409/409, storyboard, scaffold, briefs); builders ld-a … ld-e building (2026-10-04 evening); kit lyric grounds `neon` / `neonGold` / `enamel` in (9cc2e638). See `docs/progress/17-ladder-in-the-dark.md` |
 | 18–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | `pc-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/prompt-critical/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/pc/EDIT.md` › Open for r2 |
 
