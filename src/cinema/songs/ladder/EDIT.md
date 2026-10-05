@@ -82,7 +82,8 @@ Full API in the file header (stable; it only grows).
 - Scale: rung i at y = 1.0·i (rung 1 = $10B); rails 1.4 m apart; PAYOUT plates on the LEFT (x −1.4 out to ≈ −5…−7, growing with the number), TOP RUNG? on the RIGHT (x 1.4…3.3), 0.84 m tall; ×5 arrows in the gap at x ≈ −1.05; SMARTER AI tags 0.33 m under each rung; the `$` crest top-right on each PAYOUT (rung i has i); cage hoops from y 2.75, out to z ≈ 1.07.
 - Per sub-frame: `ladder.update(cin, sub.t, { frameT, rungs, payout, top, tags?, dollars?, x5?, boom?, keep?, keepGain?, gain?, chaseRate?, lightGain? })`; each list is a count (lit since forever) or strike times by rung (index 0 = rung 1).
 - `boom(t, tBoom, tBack, seed?)` = the blackout envelope (1 → 0 on one frame → each tube re-strikes); A's night takes `blackout: 1 − boom`.
-- Frames (world): `rungFrame(i, x?)`, `plateFrame(i, 'payout'|'top')`, `payoutSpan(i)`, `flagFrame(i, side, k?)`, `ringFrame()`, `local(x, y, z)`, `topLit(state, t)`.
+- Frames (world): `rungFrame(i, x?)`, `plateFrame(i, 'payout'|'top')`, `payoutSpan(i)`, `flagFrame(i, side, k?)`, `ringFrame()`, `local(x, y, z)`, `topLit(state, t)`, `contactBoxes(from, to)` (rungs and rails as boxes for `kit/contact.ts`).
+- Extras per sub-frame: `standby` (0..1: the dark rungs' electrodes glow dull orange, the ladder going on up into the cloud), `keep` (a rung, a list or 'all': those `??`s sputter through the blackout) with `keepGain`.
 - Shots: `framings.climb|plates|dark(ladder, i, portrait, u)`; `darkShot(ladder, i, portrait, tIn, tOut, darks, t, ft)` = THE "IN THE DARK" FRAME by construction (hook 1 on rung 5; D's loop on rung 6) with `DARK_CLOUD` (the cloud's notches above rung i).
 - THE WORLD LADDER (D's bridge, E's hook 3): `{ world: true, width: 7.5 }`: mid-rails every 2.5 m, one tube per bay, no cage; from rung `wrapFrom` (5) each PAYOUT number wraps round its plate's outer corner (the last three groups on the front, the first digits on a side panel).
 
@@ -120,6 +121,7 @@ Full API in the file header (stable; it only grows).
 - **Change a plate's words or a payout:** `copy.ts` › SHARED (director) or `LADDER_COPY` (B); the plates are built at load (reload).
 - **Move a shot:** each shot is one `case` in `camera()` (ladder-local metres: x right, y up the ladder, z out of its face); the focus subject is `focusPoint()`. The camera rule (never look down) is enforced after.
 - **Lyrics placement:** each section's `lyrics()`; the line sits high in the black, mid in the blackout.
+- **QA:** `npx tsx render/qa-fit.ts --video ladder-3d --from 31.5 --to 56.6` and `--from 87.8 --to 112.9` (both aspects); `npx tsx render/qa-contact.ts --video ladder-3d --from 31.5 --to 44.7` and `--from 87.9 --to 100.8` (the climbs; hook 1 logs `hook1/climber`, hook 2 the hero tower's `hook2/climber`). Run them from a snapshot build (`--base`).
 - **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3,53.0,55.9 --out /tmp/b` and again with `--w 1080 --h 1920`; hook 2: `--at 90.3,95.9,98.6,101.9,107.1,109.8,111.9`. Look-dev of the world ladder: add `--q '&bworld=1'` at 48.9.
 
 ## C · BOSS + V2 (builder C)
