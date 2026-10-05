@@ -58,6 +58,10 @@ import * as THREE from 'three';
  *   TUNNELS                           the wide aisles' vomitories: { band, k, u, rows: [first, last], mouth (world,
  *                                     the opening's floor centre), facing }
  *   aislePoint(band, k, row, out?)    the aisle k's stair centre at a row's tread (+ along the stair: D's march)
+ *   GATES                             band 0's aisle feet: the front wall's rail opens there and a flight of steps runs
+ *                                     down its face to the apron: { k, u, width, top (the walkway, world), foot (the
+ *                                     apron at the bottom step, world), facing } (D's march: aislePoint(0, k, row) →
+ *                                     top → foot → the track)
  *   FIELD, TRACK                      the field and the athletics track (see below)
  */
 
@@ -525,3 +529,30 @@ export function aislePoint(band: number, k: number, row: number, out = new THREE
   const p = pathPoint(a.u, treadD(B, row) + BOWL.tread * 0.5);
   return out.set(p.x, treadY(B, Math.floor(row)) + (row % 1 >= 0.5 ? B.riser / 2 : 0), p.z);
 }
+
+// ---------------------------------------------------------------- the gates (band 0's aisles onto the apron)
+/** the steps down the front wall's face at the foot of each band-0 aisle */
+export const GATE = { steps: 8, run: 0.3, walkD: 1.15 };
+export interface Gate {
+  k: number;
+  u: number;
+  width: number;
+  /** on the walkway behind the wall, at the aisle's foot */
+  top: THREE.Vector3;
+  /** on the apron at the bottom step */
+  foot: THREE.Vector3;
+  /** horizontal, toward the field */
+  facing: THREE.Vector3;
+}
+export const GATES: Gate[] = AISLES.filter((a) => a.band === 0).map((a) => {
+  const t = pathPoint(a.u, GATE.walkD);
+  const f = pathPoint(a.u, -GATE.steps * GATE.run - 0.25);
+  return {
+    k: a.k,
+    u: a.u,
+    width: a.width,
+    top: new THREE.Vector3(t.x, BOWL.frontWall.y, t.z),
+    foot: new THREE.Vector3(f.x, 0, f.z),
+    facing: new THREE.Vector3(-t.nx, 0, -t.nz),
+  };
+});

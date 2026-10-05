@@ -32,7 +32,7 @@ import {
   type BankState,
 } from './sd-stadium-light.ts';
 
-import { buildAisles, buildVoms, buildRails, buildBanners, buildFacade, buildLadders, aisleMaskTexture, visibility } from './sd-stadium-parts.ts';
+import { buildAisles, buildVoms, buildRails, buildBanners, buildFacade, buildLadders, buildGates, aisleMaskTexture, visibility } from './sd-stadium-parts.ts';
 
 export * from './sd-stadium-map.ts';
 export * from './sd-stadium-light.ts';
@@ -735,7 +735,7 @@ export class Stadium {
     }
 
     // the aisle stairs, the tunnel mouths, the railings, the nations' banners, the facade, the pylons' ladders
-    this.root.add(buildAisles(cin.envMap), buildVoms(cin.envMap), buildRails(cin.envMap), buildBanners(), buildFacade(), buildLadders(cin.envMap));
+    this.root.add(buildAisles(cin.envMap), buildVoms(cin.envMap), buildRails(cin.envMap), buildBanners(), buildFacade(), buildLadders(cin.envMap), buildGates(cin.envMap));
 
     // the pylons: lattice towers, the lamp heads, the lamps, their beams and lights
     {

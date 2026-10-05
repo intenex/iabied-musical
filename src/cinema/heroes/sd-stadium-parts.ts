@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { SD } from '../songs/shut/palette.ts';
-import { BOWL, AISLES, TUNNELS, SEATS, SECTIONS, pathPoint, depthOf, treadD, treadY, perimeter } from './sd-stadium-map.ts';
+import { BOWL, AISLES, TUNNELS, SEATS, SECTIONS, GATES, GATE, pathPoint, depthOf, treadD, treadY, perimeter } from './sd-stadium-map.ts';
 import { PYLONS, PYLON, SDL_U, SDL_GLSL } from './sd-stadium-light.ts';
 import { NATIONS, nationOfSection, drawBanner } from './sd-seals.ts';
 
@@ -216,9 +216,15 @@ export function buildRails(env: THREE.Texture): THREE.Mesh {
     { d: F.d + 0.12, y: F.y1, h: 1.08 },
     { d: BOWL.rim.d + 0.3, y: BOWL.rim.y, h: 1.1 },
   ];
+  /** the front rail opens at each gate (band 0's aisle feet) */
+  const gateGap = (u: number) => GATES.some((g) => {
+    const du = Math.abs(((u - g.u + 1.5) % 1) - 0.5);
+    return du * perimeter(0.14) < g.width / 2 + 0.25;
+  });
   for (const L of lines) {
+    const front = L === lines[0];
     const P = perimeter(L.d);
-    const n = Math.round(P / 2.4);
+    const n = Math.round(P / (front ? 0.6 : 2.4));
     let prevTop: THREE.Vector3 | undefined;
     let prevMid: THREE.Vector3 | undefined;
     let first: THREE.Vector3[] = [];
@@ -228,7 +234,12 @@ export function buildRails(env: THREE.Texture): THREE.Mesh {
       const base = new THREE.Vector3(pp.x, L.y, pp.z);
       const top = base.clone().add(new THREE.Vector3(0, L.h, 0));
       const mid = base.clone().add(new THREE.Vector3(0, L.h * 0.5, 0));
-      if (i < n) parts.push(tube(base, top, 0.03, 5));
+      if (front && gateGap(u)) {
+        prevTop = undefined;
+        prevMid = undefined;
+        continue;
+      }
+      if (i < n && (!front || i % 4 === 0 || (prevTop === undefined))) parts.push(tube(base, top, 0.03, 5));
       if (prevTop && prevMid) {
         parts.push(tube(prevTop, top, 0.035, 6));
         parts.push(tube(prevMid, mid, 0.018, 5));
@@ -609,4 +620,47 @@ export function aisleMaskTexture(): THREE.DataTexture {
   t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   return t;
+}
+
+// ---------------------------------------------------------------- the gates
+/** a flight of steps down the front wall's face at the foot of every band-0 aisle (D's march onto the apron) */
+export function buildGates(env: THREE.Texture): THREE.Group {
+  const g = new THREE.Group();
+  const mats: THREE.Matrix4[] = [];
+  const vis: number[] = [];
+  const nose: number[] = [];
+  const railParts: THREE.BufferGeometry[] = [];
+  const h = BOWL.frontWall.y / GATE.steps;
+  for (const G of GATES) {
+    const yaw = Math.atan2(G.facing.x, G.facing.z);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const side = new THREE.Vector3(-G.facing.z, 0, G.facing.x);
+    for (let s = 0; s < GATE.steps; s++) {
+      // step s: its top at (steps − s) · h, running out from the wall's face
+      const top = BOWL.frontWall.y - (s + 1) * h;
+      const pp = pathPoint(G.u, -(s + 0.5) * GATE.run);
+      mats.push(new THREE.Matrix4().compose(new THREE.Vector3(pp.x, top / 2, pp.z), q, new THREE.Vector3(G.width, Math.max(0.05, top), GATE.run)));
+      vis.push(1, 1, 1, 1);
+      nose.push(1);
+    }
+    // handrails down both sides of the flight
+    for (const sgn of [-1, 1]) {
+      const a = G.top.clone().addScaledVector(side, (sgn * G.width) / 2).add(new THREE.Vector3(0, 0.95, 0));
+      const b = G.foot.clone().addScaledVector(side, (sgn * G.width) / 2).add(new THREE.Vector3(0, 0.95, 0));
+      railParts.push(tube(a, b, 0.03));
+      railParts.push(tube(b, b.clone().setY(0), 0.03));
+      railParts.push(tube(a, a.clone().setY(BOWL.frontWall.y), 0.03));
+    }
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  box.setAttribute('aVis', new THREE.InstancedBufferAttribute(new Float32Array(vis), 4));
+  box.setAttribute('aNose', new THREE.InstancedBufferAttribute(new Float32Array(nose), 1));
+  const steps = new THREE.InstancedMesh(box, partsConcrete(), mats.length);
+  mats.forEach((m, i) => steps.setMatrixAt(i, m));
+  steps.frustumCulled = false;
+  g.add(steps);
+  const rails = new THREE.Mesh(mergeGeometries(railParts)!, railMaterial(env));
+  rails.frustumCulled = false;
+  g.add(rails);
+  return g;
 }
