@@ -64,6 +64,8 @@ export interface EnamelOpts {
   maxLines?: number;
   /** the caged work lamp above the plate (default true) */
   lamp?: boolean;
+  /** where the lamp hangs: over the plate (default) or under it, turned up (a rider plate under another plate) */
+  lampSide?: 'top' | 'bottom';
   /** the lamp's light power on THE NIGHT's scale (default 2.0 × the lamp's scale²) */
   lampPower?: number;
   /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
@@ -513,6 +515,10 @@ export class EnamelPlate {
       const k = Math.max(0.6, Math.min(2.4, w / 1.2));
       const lamp = (this.lamp = new WorkLamp({ power: o.lampPower, scale: k }));
       lamp.group.position.set(0, h / 2 + 0.2 * k, 0.34 * k);
+      if (o.lampSide === 'bottom') {
+        lamp.group.position.y = -(h / 2 + 0.2 * k);
+        lamp.group.rotation.z = Math.PI;
+      }
       this.group.add(lamp.group);
     }
   }

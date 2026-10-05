@@ -75,6 +75,10 @@ export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate };
  *   const r = new RegisterSign({ size?: 1.2, coins?: 7, light?: 1 });   // origin at the roundel's BACK centre, face +z
  *   r.update(t, { on?, ring?: t | [t…], level?, cin? });  // each ring: the `$` flashes, the bulbs race, coins chase
  *                                                          // down the chute, its NIGHT light flashes gold
+ *
+ *   // 8. THE WORLD LAB'S RING (a vast vertical neon ring haloing the world ladder's foot, its name round the top)
+ *   const ring = new WorldRing({ text: SHARED.worldLab.ring });  ring.mount(worldLadder);   // at RING, ladder-local
+ *   ring.update(t, { on?: tStrike, level?, cin? });   // no `on` = fully lit with its beam chasing round
  */
 
 /** fonts the shop draws with; await once in setup */
@@ -647,5 +651,115 @@ export class RegisterSign {
     });
     s.update(u.cin ?? { pxH: 1080 }, { master: lv });
     this.bulbs.update(t, { rate: since >= 0 && since < 1.0 ? 26 : 6, level: base * lv });
+  }
+}
+
+// ---------------------------------------------------------------- 8. the world lab's ring
+/** where the ring sits on B's world ladder (ladder-local m): just behind the ladder's plane, its bottom on the roof */
+export const RING = { y: 4.4, z: -0.9, radius: 8.0, gap: 0.36, cap: 0.7, segments: 32 };
+export interface WorldRingOpts {
+  /** the lettering round its top arc (SHARED.worldLab.ring) */
+  text: string;
+  radius?: number;
+  cap?: number;
+  id?: string;
+  /** the light it throws on THE NIGHT (power scale; default 1) */
+  light?: number;
+}
+/**
+ * THE WORLD LAB'S RING (D's bridge strikes it; E's hook 3 keeps it): a vast vertical neon ring, two concentric white
+ * tubes on a steel raceway, haloing the foot of the one world ladder (a nod to a particle-physics ring), its name in
+ * open-face block caps round the top arc, and a bright "beam" segment chasing round it. Origin at the ring's centre,
+ * face +z. `mount(ladder)` puts it at RING on B's ladder (ladder-local), so every section places it identically.
+ *   const ring = new WorldRing({ text: SHARED.worldLab.ring });  ring.mount(ladder);
+ *   ring.update(sub.frameT, { on?: tStrike, level?, cin })   // on: the ring's segments strike from the bottom up both
+ *     sides, then its letters one by one; no `on` = fully lit, the beam running
+ */
+export class WorldRing {
+  readonly group = new THREE.Group();
+  readonly neon = new NeonSign({});
+  readonly radius: number;
+  private segs: { id: number; order: number }[] = [];
+  private letters: number[][] = [];
+  constructor(o: WorldRingOpts) {
+    const R = (this.radius = o.radius ?? RING.radius);
+    const cap = o.cap ?? RING.cap;
+    const s = this.neon;
+    const steel = ldSurface({ color: '#16181c', rough: 0.4, metal: 0.4, wet: 0.6 });
+    // the raceway: a steel channel ring the tubes stand on
+    const race = new THREE.Mesh(new THREE.TorusGeometry(R - RING.gap / 2, 0.16, 10, 160), steel);
+    race.scale.z = 0.6;
+    race.position.z = -0.1;
+    this.group.add(race);
+    const f = neonFrame({ x: 0, y: 0, z: 0 });
+    const N = RING.segments;
+    for (const rr of [R, R - RING.gap]) {
+      for (let k = 0; k < N; k++) {
+        const a0 = -Math.PI / 2 + (k / N) * Math.PI * 2;
+        const a1 = -Math.PI / 2 + ((k + 1) / N) * Math.PI * 2;
+        const pts: [number, number][] = [];
+        for (let j = 0; j <= 6; j++) {
+          const a = a0 + ((a1 - a0) * j) / 6 + (j === 6 ? -0.004 : 0);
+          pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+        }
+        const id = s.tube2(f, pts, { gas: 'white', mount: 0.08, radius: 0.016, standoffs: 0.6, seed: 300 + k + (rr === R ? 0 : 50) });
+        // strike order: from the bottom, up both sides at once, meeting at the top
+        const mid = (k + 0.5) / N; // 0 at the bottom going anticlockwise
+        this.segs.push({ id, order: Math.min(mid, 1 - mid) * 2 });
+      }
+    }
+    // the lettering round the top arc, read left to right (open-face block caps on their own raceway)
+    const Rt = R + cap * 0.95;
+    const adv = cap * 0.92;
+    const chars = [...o.text.toUpperCase()];
+    const widths = chars.map((ch) => (ch === ' ' ? cap * 0.6 : adv));
+    const L = widths.reduce((a, b) => a + b, 0);
+    let sPos = 0;
+    chars.forEach((ch, i) => {
+      const w = widths[i];
+      const mid = sPos + w / 2;
+      sPos += w;
+      if (ch === ' ') return;
+      const th = Math.PI / 2 + (L / 2 - mid) / Rt;
+      const origin = { x: Math.cos(th) * Rt, y: Math.sin(th) * Rt, z: 0 };
+      const fr = neonFrame(origin, { x: Math.sin(th), y: -Math.cos(th), z: 0 }, { x: Math.cos(th), y: Math.sin(th), z: 0 });
+      const T = s.text(ch, { id: `${o.id ?? 'ladder/signs/world-ring'}/${i}`, frame: fr, box: { w: cap * 1.15, h: cap * 1.5 }, style: 'block', gas: 'white', maxCap: cap, minCap: cap * 0.9, padding: 0, mount: 0.1, radius: 0.018, seed: 400 + i });
+      this.letters.push(T.tubes);
+    });
+    const span = L / Rt;
+    const arcRace = new THREE.Mesh(new THREE.TorusGeometry(Rt - cap * 0.05, cap * 0.62, 6, 120, span + 0.12), steel);
+    arcRace.rotation.z = Math.PI / 2 - span / 2 - 0.06;
+    arcRace.scale.z = 0.12;
+    arcRace.position.z = -0.12;
+    this.group.add(arcRace);
+    const lp = (o.light ?? 1) * 1.6;
+    const ringIds = this.segs.map((x) => x.id);
+    for (const [a, b] of [[-0.9, -0.1], [-0.1, 0.9], [0.9, 1.6], [1.6, 2.4], [2.4, 3.2], [3.2, 4.0], [4.0, 4.8], [4.8, 5.4]]) {
+      s.light(ringIds, { p0: { x: Math.cos(a) * R, y: Math.sin(a) * R, z: 0.4 }, p1: { x: Math.cos(b) * R, y: Math.sin(b) * R, z: 0.4 }, power: lp });
+    }
+    s.light(this.letters.flat(), { p0: { x: -Rt * 0.6, y: Rt * 0.8, z: 0.4 }, p1: { x: Rt * 0.6, y: Rt * 0.8, z: 0.4 }, power: lp * 0.8 });
+    s.build();
+    this.group.add(s.group);
+  }
+  /** put the ring at its place on B's (world) ladder: a child of the ladder's group */
+  mount(ladder: { group: THREE.Object3D }) {
+    this.group.position.set(0, RING.y, RING.z);
+    ladder.group.add(this.group);
+  }
+  update(t: number, u: { on?: number; level?: number; cin?: { pxH: number } } = {}) {
+    const s = this.neon;
+    const on = u.on;
+    const N = RING.segments;
+    // the beam: a hot segment chasing round, anticlockwise, once the ring is up
+    const beamT = on == null ? t : t - (on + 0.6);
+    const beamK = beamT > 0 ? Math.floor(beamT * N * 0.9) % N : -1;
+    this.segs.forEach(({ id, order }, i) => {
+      const k = i % N;
+      const base = on == null ? 1 : strike(t, on + order * 0.22, 300 + i);
+      const beam = beamK < 0 ? 0 : k === beamK || k === (beamK + N - 1) % N ? 1 : 0;
+      s.set(id, base * (0.72 + 0.28 * beam));
+    });
+    this.letters.forEach((ids, i) => s.set(ids, on == null ? 1 : strike(t, on + 0.28 + i * 0.022, 400 + i)));
+    s.update(u.cin ?? { pxH: 1080 }, { master: u.level ?? 1 });
   }
 }

@@ -278,6 +278,19 @@ export const V2 = {
 
 // ============================================================== D · LOOP + BRIDGE (builder D)
 
+/**
+ * D's own words (the loop and the bridge). Everything else D shows is SHARED: the rung numbers (SHARED.rungs,
+ * rungs 5–10 our arithmetic beside SHARED.plates.extrapolation), Rich! (SHARED.loop.rich), the world lab's ring,
+ * race plate, management and hiring signs (SHARED.worldLab), the companies (SHARED.companies) and the flags
+ * (fictional designs drawn in heroes/ld-signs.ts, no words).
+ */
+export const D_COPY = {
+  bridge: {
+    /** the header band of the world lab's enamel race plate (140.08 "ladder" → 143.10), over SHARED.worldLab.race */
+    notice: 'NOTICE',
+  },
+};
+
 // ============================================================== E · HOOK3 + OUTRO (builder E)
 
 /**

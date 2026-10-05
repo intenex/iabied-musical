@@ -1,16 +1,404 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
+import { SHARED, D_COPY } from '../copy.ts';
+import { Night, CENTRE, makeTower, type Tower } from '../../../heroes/ld-night.ts';
+import { Ladder, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Figure, type LadderLike } from '../../../heroes/ld-figures.ts';
+import { strike } from '../../../heroes/ld-neon.ts';
+import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { hit, shake, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
+import { LabWindow, FlagSpinner, windowNeon, flagFlicker } from './d-lab.ts';
+import { CREW, FLAG_RUNGS, WORLD_W } from './e-world.ts';
+import { dTimes, type DTimes } from './d-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-17.md). */
+/**
+ * BRIDGE (≈137.22–153.18, builder D): ONE WORLD LAB. The narrator raps (`lead`). The world lab stops the race, not
+ * the climb (the book: it would help a little, if AI building were banned everywhere else; it solves nothing if it
+ * keeps building; it doesn't matter who's in charge). Shots, by frame time (d-time.ts):
+ *   M  merge     bridgeOn → "Still"     "Build one world lab, put every nation on the ladder": from the set roof, the
+ *                                       eight companies' towers (A's lattice, B's ladders lit to rung 6, each with its
+ *                                       climber, racing) slide in across the rooftops and fuse on "lab" into ONE world
+ *                                       ladder (B's, as wide as five climbers, the one E climbs in hook 3); its rung 1
+ *                                       strikes ($10B), the vast ring at its foot strikes from the bottom round to the
+ *                                       top and spells ONE WORLD LAB · EVERY NATION; every company's sign lands on the
+ *                                       lab's parapet; on "put" the crew (companies and nations) stands abreast on
+ *                                       rung 1; on "nation" every flag strikes up the ladder; on "ladder" the enamel
+ *                                       NOTICE clicks on: ONE LAB: NO MORE RACE.
+ *   S  still     "Still" → "Doesn't"    from the notice, a crane up past the crew and the flags: still a ladder (on
+ *                                       "ladder"), still the dark (on "dark": dark glass rungs into the cloud).
+ *   P  plates    "Doesn't" → "It"       back on the notice: its rider plate's lamp clicks on: STILL CLIMBING.
+ *   W  window    "It" → "Nobody"        "It doesn't matter who's in charge": across the street, the lab's top-floor
+ *                                       window; a flag sign inside flickers through nations; UNDER NEW MANAGEMENT
+ *                                       strikes in violet on "charge".
+ *   H  hiring    "Nobody" → "It"        a dolly to the next bay: NOW HIRING strikes; the enamel card SOMEONE WHO KNOWS
+ *                                       HOW TO TAME THE BLAST; APPLICANTS ALIVE: and a Nixie that rolls and lands on 0
+ *                                       on "tame".
+ *   F  flag      "It" → "If"            "whose flag is on the rung": locked off on rung 1 (the top lit rung); the flag
+ *                                       sign on it spins through every nation, fastest on "flag", and settles; the
+ *                                       dark above does not change.
+ *   C  crane     "If" → end             "If anyone gets to the top, everybody's done": crane up the world ladder into
+ *                                       the black; nothing on "done".
+ * The bridge leaves E's hook 3 its start: rung 1 lit ($10B, its tag and `??`), the crew abreast on rung 1, every flag
+ * lit, the ring lit with its beam running (E: e-world.ts; CREW, FLAG_RUNGS, WORLD_W come from there).
+ * Every on-screen word: copy.ts (SHARED.worldLab, SHARED.companies, SHARED.rungs, D_COPY.bridge). EDIT.md › D.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the world ladder's seed and plates (E's World: the same ladder) */
+const WORLD_SEED = 17;
+const WORLD_PLATES = 7;
+/** the eight companies' towers: their row spacing before the slide (m), their depth stagger, and their ladders' rung */
+const SLIDE_DX = 16;
+const SLIDE_DZ = 0.35;
+const RACE_RUNG = 6;
+/** the slide: starts this long before "Build", lands on "lab" */
+const SLIDE_LEAD = 0.1;
+/** the flash as they fuse (grade.flash) and its decay (s) */
+const FUSE_FLASH = 0.32;
+const FUSE_TAU = 0.25;
+/** the flags strike up the ladder from "nation": per rung and per side (s) */
+const FLAG_STEP = 0.07;
+/** the race plate (ladder-local centre, size) and its rider below; their lamps click on at "ladder" and "Doesn't" */
+const RACE = { x: 0, y: 0.42, z: 1.0, w: 2.6, h: 1.05 };
+const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
+/** the lab's two top-floor bays on the centre block's south face (world x; the glass's centre height; size) */
+const BAY_A_X = -3.6;
+const BAY_B_X = 3.6;
+const BAY = { y: 1.45, w: 4.4, h: 2.1 };
+/** the spinner hangs from rung 1 (the top lit rung) at this x (ladder-local), below the crew's feet; its rate peaks on
+ *  "flag" and stops this long after "rung" */
+const SPIN_X = -2.25;
+const SPIN_W = 1.2;
+const SPIN_STOP_LAG = 0.25;
+/** the world ladder's unlit glass: visible enough that "still a ladder" reads in the dark */
+const WORLD_GLASS = 1.8;
+/** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
+const CLOUD = { merge: 15.5, still: 9.5, flag: 6.2 };
+/** grade: the bridge is the coolest stretch (no race, no money) */
+const GRADE = { exposure: 1.0, bloom: 0.48, bloomRadius: 0.85, halation: 0.3, saturation: 0.98, contrast: 1.07, vignette: 0.42 };
+
+// ---------------------------------------------------------------- state
+let T: DTimes;
+let night: Night;
+let world: Ladder;
+let ring: WorldRing;
+const crew: { fig: Figure; foot: LadderLike; pennant?: NeonFlag }[] = [];
+const flags: { f: NeonFlag; i: number; side: number }[] = [];
+let spinner: FlagSpinner;
+let race: EnamelPlate;
+let rider: EnamelPlate;
+const sliders: { tower: Tower; ladder: Ladder; fig: Figure; x0: number; z0: number }[] = [];
+const signs: { s: CompanySign; slot: THREE.Vector3 }[] = [];
+let bayA: LabWindow;
+let bayB: LabWindow;
+let mgmt: ReturnType<typeof windowNeon>;
+let hiring: ReturnType<typeof windowNeon>;
+let card: EnamelPlate;
+let alive: EnamelPlate;
+let nixie: NixieRow;
+const managerFlags: NeonFlag[] = [];
+/** "APPLICANTS ALIVE: 0" → the enamel label and the Nixie's digits */
+const [ALIVE_LABEL, ALIVE_N] = (() => {
+  const s = SHARED.worldLab.hiring[2];
+  const k = s.lastIndexOf(':');
+  return [s.slice(0, k + 1), s.slice(k + 1).trim()];
+})();
+
+type ShotId = 'merge' | 'still' | 'plates' | 'window' | 'hiring' | 'flag' | 'crane';
+function shotId(ft: number): ShotId {
+  if (ft < T.still1) return 'merge';
+  if (ft < T.doesnt) return 'still';
+  if (ft < T.it3) return 'plates';
+  if (ft < T.nobody) return 'window';
+  if (ft < T.it5) return 'hiring';
+  if (ft < T.if6) return 'flag';
+  return 'crane';
+}
+
+/** the world ladder's state: rung 1 strikes on "lab", its plates after; nothing above it (still the dark) */
+function worldState(): LadderState {
+  const r1 = T.lab;
+  return { rungs: [r1], payout: [r1 + 0.45], top: [r1 + 0.6], tags: [r1 + 0.3], dollars: [r1 + 0.8], x5: 0 };
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#FF3B2F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    T = dTimes(ctx);
+    const cin = ctx.cin;
+    await signShopReady();
+    night = await Night.create(cin, { layout: 'centre' });
+    ctx.group.add(night.group);
+    // THE WORLD LADDER (E's: same options) and its ring
+    world = new Ladder({ env: cin.envMap, seed: WORLD_SEED, world: true, width: WORLD_W, plates: WORLD_PLATES } as ConstructorParameters<typeof Ladder>[0]);
+    night.tower(0).ladderFrame.add(world.group);
+    ring = new WorldRing({ text: SHARED.worldLab.ring, id: 'ladder/bridge/ring' });
+    ring.mount(world);
+    ctx.group.updateMatrixWorld(true);
+    // the crew abreast on rung 1 (E's CREW)
+    for (const c of CREW) {
+      const foot: LadderLike = {
+        rungFrame: (i: number) => (world as unknown as { rungFrame(i: number, x?: number): { pos: THREE.Vector3; quat: THREE.Quaternion } }).rungFrame(i, c.x),
+        spacing: world.spacing,
+        width: world.width,
+        rungRadius: world.rungRadius,
+      };
+      const fig = new Figure({ role: c.role, name: c.co !== undefined ? SHARED.companies[c.co].name : undefined, ladder: world, seed: 40 + crew.length, poses: ['stop', 'climbL', 'climbR'] });
+      ctx.group.add(fig.group);
+      let pennant: NeonFlag | undefined;
+      if (c.flag !== undefined) {
+        pennant = new NeonFlag({ design: c.flag, width: 0.55, seed: 60 + crew.length, light: 0.5 });
+        ctx.group.add(pennant.group);
+      }
+      crew.push({ fig, foot, pennant });
+    }
+    // every nation's flag along the rungs (E's order and seeds)
+    let d = 0;
+    for (const i of FLAG_RUNGS) {
+      for (const side of ['left', 'right'] as const) {
+        const f = new NeonFlag({ design: d % 14, width: 0.8, seed: 80 + d, light: 0.6 });
+        const fr = world.flagFrame(i, side);
+        f.group.position.copy(fr.pos);
+        f.group.quaternion.copy(fr.quat);
+        ctx.group.add(f.group);
+        flags.push({ f, i, side: side === 'left' ? 0 : 1 });
+        d++;
+      }
+    }
+    // the spinner on rung 1's left mid-rail: every flag in turn, ending on design 0
+    spinner = new FlagSpinner({ width: SPIN_W, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] });
+    // hung from rung 1 on its spindle (the mount's foot just under the rung, the flag below it)
+    spinner.group.position.set(SPIN_X, 1 - 0.06 - SPIN_W * 0.75 * 1.06, 0.14);
+    world.group.add(spinner.group);
+    // the race plate and its rider on the world ladder's foot
+    race = await EnamelPlate.create({ id: 'ladder/bridge/race', style: 'notice', head: D_COPY.bridge.notice, lines: [SHARED.worldLab.race[0]], width: RACE.w, height: RACE.h, seed: 21, wear: 0.4, maxLines: 1 });
+    race.group.position.set(RACE.x, RACE.y, RACE.z);
+    world.group.add(race.group);
+    rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom' });
+    rider.group.position.set(RIDER.x, RIDER.y, RIDER.z);
+    world.group.add(rider.group);
+
+    // the eight companies' towers that slide in and fuse (A's lattice, B's ladders, C's climbers)
+    for (let i = 0; i < 8; i++) {
+      const tower = makeTower(10 + i);
+      const x0 = (i - 3.5) * SLIDE_DX;
+      const z0 = CENTRE.z + (i - 3.5) * SLIDE_DZ;
+      const ladder = new Ladder({ env: cin.envMap, seed: 30 + i, plates: RACE_RUNG, lights: true });
+      tower.ladderFrame.add(ladder.group);
+      const fig = new Figure({ role: 'climber', name: SHARED.companies[i].name, ladder, seed: 70 + i, poses: ['stop', 'climbL', 'climbR'] });
+      ctx.group.add(tower.group, fig.group);
+      sliders.push({ tower, ladder, fig, x0, z0 });
+      // the company's sign: at the tower's foot while it slides; on the lab's parapet after the fuse
+      const s = new CompanySign({ name: SHARED.companies[i].name, sub: SHARED.companies[i].sub, cap: 0.42, seed: i, id: `ladder/bridge/sign-${i}` });
+      ctx.group.add(s.group);
+      signs.push({ s, slot: V(0, 0, 0) });
+    }
+    // the parapet slots: the signs side by side along the lab's south parapet, centred
+    const gap = 0.35;
+    const total = signs.reduce((a, x) => a + x.s.width, 0) + gap * (signs.length - 1);
+    let sx = -total / 2;
+    for (const x of signs) {
+      x.slot.set(sx + x.s.width / 2, CENTRE.roofY + 1.15, CENTRE.south + 0.25);
+      sx += x.s.width + gap;
+    }
+
+    // the lab's two top-floor bays, across the street
+    bayA = new LabWindow({ w: BAY.w, h: BAY.h });
+    bayA.group.position.set(BAY_A_X, BAY.y, CENTRE.south + 0.01);
+    bayB = new LabWindow({ w: BAY.w, h: BAY.h });
+    bayB.group.position.set(BAY_B_X, BAY.y, CENTRE.south + 0.01);
+    ctx.group.add(bayA.group, bayB.group);
+    mgmt = windowNeon(SHARED.worldLab.management, { id: 'ladder/bridge/management', box: { w: 3.4, h: 1.15 }, gas: 'violet', maxLines: 2, power: 0.8, seed: 5 });
+    mgmt.sign.group.position.set(0, 0.25, 0.3);
+    bayA.inside.add(mgmt.sign.group);
+    for (const dsg of [2, 5, 8, 11, 0, 7]) {
+      const f = new NeonFlag({ design: dsg, width: 1.3, seed: 120 + dsg, pole: false, light: 0.5 });
+      f.group.position.set(1.05, -0.35, 0.07);
+      f.group.visible = false;
+      bayA.inside.add(f.group);
+      managerFlags.push(f);
+    }
+    hiring = windowNeon(SHARED.worldLab.hiring[0], { id: 'ladder/bridge/hiring', box: { w: 2.6, h: 0.62 }, gas: 'white', maxLines: 1, power: 0.8, seed: 6 });
+    hiring.sign.group.position.set(-0.55, 0.62, 0.3);
+    bayB.inside.add(hiring.sign.group);
+    card = await EnamelPlate.create({ id: 'ladder/bridge/hiring-card', style: 'caption', lines: [SHARED.worldLab.hiring[1]], width: 2.3, height: 0.95, seed: 23, wear: 0.25, maxLines: 3, lamp: false });
+    card.group.position.set(-0.7, -0.38, 0.3);
+    bayB.inside.add(card.group);
+    alive = await EnamelPlate.create({ id: 'ladder/bridge/alive', style: 'caption', lines: [ALIVE_LABEL], width: 1.45, height: 0.5, seed: 24, wear: 0.25, maxLines: 2, lamp: false });
+    alive.group.position.set(1.3, 0.38, 0.3);
+    bayB.inside.add(alive.group);
+    nixie = await NixieRow.create({ count: Math.max(1, ALIVE_N.length), tubeHeight: 0.78, light: 0.9 });
+    nixie.group.position.set(1.3, -1.02, 0.14);
+    bayB.inside.add(nixie.group);
   },
-  lyrics: () => ({ ...CLIMB }),
+
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const id = shotId(ft);
+    const portrait = cin.portrait;
+    const W = (x: number, y: number, z: number) => world.local(x, y, z);
+
+    // ---- the slide and the fuse
+    const fused = ft >= T.lab;
+    const slide = easeInOutCubic(seg(t, T.build - SLIDE_LEAD, T.lab));
+    sliders.forEach((s, i) => {
+      s.tower.group.visible = !fused;
+      s.fig.group.visible = !fused;
+      s.tower.group.position.set(s.x0 * (1 - slide), CENTRE.roofY, s.z0);
+      s.tower.group.updateMatrixWorld(true);
+      if (!fused) {
+        s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
+        s.fig.update(cin, t, { ft, pose: Math.floor(ft * 2.2 + i) % 2 ? 'climbL' : 'climbR', ladder: s.ladder, rung: RACE_RUNG });
+      }
+      // the company sign: at the foot while sliding; after the fuse, on the lab's parapet
+      const g = signs[i];
+      if (!fused) {
+        const fp = new THREE.Vector3();
+        s.tower.footFrame.getWorldPosition(fp);
+        g.s.group.position.copy(fp);
+      } else g.s.group.position.copy(g.slot);
+      g.s.update(ft, { level: 1, cin, on: fused ? T.lab + 0.15 + i * 0.05 : undefined });
+    });
+
+    // ---- the world ladder, its ring, the crew, the flags
+    world.group.visible = fused;
+    ring.group.visible = fused;
+    world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS });
+    ring.update(ft, { on: T.lab, cin });
+    crew.forEach((c, k) => {
+      c.fig.group.visible = fused;
+      c.fig.update(cin, t, { ft, pose: 'stop', ladder: c.foot, rung: 1, strikeAt: T.put + k * 0.06 });
+      if (c.pennant) {
+        c.pennant.group.visible = fused;
+        c.pennant.group.position.copy(c.fig.slot('shoulderL')).add(V(0.2, 0.25, 0.05));
+        c.pennant.update(ft, { on: T.put + k * 0.06 + 0.1, cin });
+      }
+    });
+    for (const fl of flags) {
+      fl.f.group.visible = fused;
+      fl.f.update(ft, { on: T.nation + (fl.i - 1) * FLAG_STEP + fl.side * 0.03, cin });
+    }
+    spinner.group.visible = fused;
+    spinner.update(t, { t0: T.it5 + 0.05, tPeak: T.flag, t1: T.rung5 + SPIN_STOP_LAG, ft, level: fused ? strike(ft, T.nation, 9) : 0, cin });
+    // a plate is barely there until its lamp clicks on (the neon round it lights it only a little)
+    const lr = lampOn(ft, T.ladder1);
+    const ld = lampOn(ft, T.doesnt);
+    race.update(ft, { lamp: lr, level: 0.25 + 0.75 * lr });
+    rider.update(ft, { lamp: ld, level: 0.12 + 0.88 * ld });
+
+    // ---- the lab's window bays
+    bayA.update(t, { bulb: 0.55 });
+    bayB.update(t, { bulb: 0.55 });
+    mgmt.sign.set(mgmt.text.tubes, strike(ft, T.charge, 41));
+    mgmt.sign.update(cin);
+    const fd = flagFlicker(ft, T.it3, T.charge, 9);
+    managerFlags.forEach((f, k) => {
+      f.group.visible = ft >= T.charge ? k === managerFlags.length - 1 : fd >= 0 && k === fd % managerFlags.length;
+      if (f.group.visible) f.update(ft, { cin });
+    });
+    hiring.sign.set(hiring.text.tubes, strike(ft, T.nobody, 42));
+    hiring.sign.update(cin);
+    card.update(ft, {});
+    alive.update(ft, {});
+    nixie.update(ft, { show: ALIVE_N, roll: { t0: T.alive, dur: Math.max(0.1, T.tame - T.alive) }, strikeAt: T.alive - 0.05 });
+
+    // ---- the camera
+    let pos: THREE.Vector3, tg: THREE.Vector3, fov: number, ap = 0.04, focus: number | undefined;
+    let cloudLocal = CLOUD.still;
+    let kick = 0;
+    switch (id) {
+      case 'merge': {
+        // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together; after the
+        // fuse it frames the ring, the crew and the companies' signs on the lab's parapet
+        const e = easeInOutCubic(seg(t, T.bridgeOn, T.still1));
+        const f = easeInOutCubic(seg(t, T.lab - 0.3, T.nation));
+        pos = portrait ? V(0, 8.5 + 1.5 * f, -6 - 9 * e) : V(0, 8.0 + 2.0 * f, -7 - 9.5 * e);
+        tg = portrait ? V(0, 11.5 + 1.0 * f, -40) : V(0, 10.2 + 1.2 * f, -40);
+        fov = portrait ? 64 - 4 * f : 46 - 2 * f;
+        ap = 0.03;
+        cloudLocal = CLOUD.merge;
+        kick = hit(t, T.lab, 0.2);
+        break;
+      }
+      case 'still': {
+        // from the notice up the ladder: past the crew, the flags, into the dark rungs and the cloud
+        const e = easeInOutCubic(seg(t, T.ladder2 - 0.1, T.dark2 + 0.35));
+        const y = 0.45 + 9.5 * e;
+        pos = W(0.2, y, portrait ? 10.5 : 8.6);
+        tg = W(0, y + 0.1 + 2.2 * e, 0.6);
+        fov = portrait ? 56 : 40;
+        cloudLocal = CLOUD.still;
+        break;
+      }
+      case 'plates': {
+        const e = smooth(seg(t, T.doesnt, T.it3));
+        pos = W(0.25 - 0.1 * e, 0.3, (portrait ? 6.4 : 4.9) - 0.3 * e);
+        tg = W(0, 0.3, 1.0);
+        fov = portrait ? 52 : 36;
+        cloudLocal = CLOUD.still;
+        break;
+      }
+      case 'window':
+      case 'hiring': {
+        // across the street from the set roof's parapet (its coping in the foreground), level with the lab's bays
+        const toB = easeInOutCubic(seg(t, T.nobody, T.nobody + 0.7));
+        const x = BAY_A_X + (BAY_B_X - BAY_A_X) * toB;
+        const push = smooth(seg(t, T.it3, T.it5));
+        pos = V(x + 0.6, 1.3, -13.2 - 1.2 * push);
+        tg = V(x, BAY.y, CENTRE.south);
+        fov = portrait ? 40 : 21;
+        ap = 0.05;
+        focus = pos.distanceTo(V(x, BAY.y, CENTRE.south - 0.1));
+        cloudLocal = CLOUD.merge;
+        break;
+      }
+      case 'flag': {
+        // locked off on rung 1 and the flag sign on it; the dark above fills the top of the frame and never changes
+        pos = portrait ? W(SPIN_X + 0.5, 0.5, 7.0) : W(SPIN_X + 1.2, 0.5, 6.4);
+        tg = portrait ? W(SPIN_X + 0.5, 2.6, 0) : W(SPIN_X + 1.0, 1.45, 0);
+        fov = portrait ? 58 : 42;
+        focus = pos.distanceTo(sfPos());
+        cloudLocal = CLOUD.flag;
+        break;
+      }
+      default: {
+        // crane up the world ladder into the black
+        const e = easeInOutCubic(seg(t, T.if6, T.done + 0.3));
+        const y = 1.2 + 12 * e;
+        pos = W(-0.9, y, portrait ? 9.5 : 8.0);
+        tg = W(-0.6, y + 1.2 + 2.5 * e, 0);
+        fov = portrait ? 56 : 44;
+        cloudLocal = CLOUD.flag;
+        break;
+      }
+    }
+    pos.add(shake(t, 0.03 * Math.min(1, kick), 21));
+    if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
+    cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
+
+    night.update(cin, t, { frameT: ft, cloudBase: world.local(0, cloudLocal, 0).y });
+    const g = cin.grade;
+    Object.assign(g, { exposure: GRADE.exposure, bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, saturation: GRADE.saturation, contrast: GRADE.contrast, vignette: GRADE.vignette });
+    g.flash = FUSE_FLASH * hit(ft, T.lab, FUSE_TAU);
+    void hash;
+  },
+  lyrics: (_ctx, t) => {
+    const id = T ? shotId(t) : 'merge';
+    // over the black and the cloud above the ladder; low over the parapet's coping when facing the lab's windows
+    return { ...CLIMB, place: id === 'window' || id === 'hiring' ? 'low' : 'high' };
+  },
 };
+
+/** the spinner's world position (for focus) */
+function sfPos() {
+  const p = new THREE.Vector3();
+  spinner.group.getWorldPosition(p);
+  return p;
+}
+
 export default section;
