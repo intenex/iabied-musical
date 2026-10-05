@@ -130,7 +130,7 @@ varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vO;
 void main(){
   vUv = uv; vO = position;
   vec4 wp = modelMatrix * vec4(position, 1.0);
-  vP = wp.xyz; vN = normalize(mat3(modelMatrix) * normal);
+  vP = wp.xyz; vN = mat3(modelMatrix) * normal;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
@@ -153,7 +153,8 @@ export function surface(o: { color: string; rough?: number; metal?: number; kind
       uniform vec3 uAlb; uniform float uRough, uMetal, uKind, uGrain, uGlint;
       varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vO;
       void main(){
-        vec3 n = normalize(vN);
+        float ln = length(vN);
+        vec3 n = ln > 1e-6 ? vN / ln : vec3(0.0, 1.0, 0.0);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(cameraPosition - vP);
         vec3 alb = uAlb;
@@ -206,7 +207,8 @@ function rollMaterial(o: { chronicle: boolean; circ: number; len: number }) {
       uniform vec3 uLinen; uniform vec2 uSpan; uniform float uChron; uniform vec3 uWool[6];
       varying vec3 vP; varying vec3 vN; varying vec2 vUv;
       void main(){
-        vec3 n = normalize(vN);
+        float ln = length(vN);
+        vec3 n = ln > 1e-6 ? vN / ln : vec3(0.0, 1.0, 0.0);
         vec2 q = vUv * uSpan;                // m along the circumference, m along the roller
         vec2 g = q * 2000.0;
         vec2 f = abs(fract(g) - 0.5);
@@ -513,7 +515,7 @@ export class WlFrame {
     this.linen = new Linen(this.surface, { x0: 0, y0: -F.hem, w: Wm, h: Hm + 2 * F.hem, seg: 0.05, hem: true, age: 0.22 });
     this.group.add(this.linen.mesh);
     this.plan = await lastPlan(this.words);
-    this.work = new StitchWork(this.plan.plan, { surface: this.surface, seed: 19 });
+    this.work = new StitchWork(cleanPlan(this.plan.plan), { surface: this.surface, seed: 19 });
     this.group.add(this.work.group);
     // the sun seen through the cloth
     this.bloomMat = bloomMaterial(this.surface, [0, -F.hem, Wm, Hm + 2 * F.hem]);
@@ -631,7 +633,15 @@ export class WlFrame {
     this.bite = new Linen(this.biteSurf, { x0: 0, y0: -0.0012, w: 0.012, h: 0.0024, seg: 0.002, hem: false, age: 0.22 });
     this.group.add(this.bite.mesh);
     this.update(0, {});
+    // debug: ?wlfhide=bloom,work,linen,needle,bite,slate,placed hides parts (to find a misbehaving one)
+    const hide = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlfhide') : null;
+    if (hide) {
+      const parts: Record<string, THREE.Object3D> = { bloom, work: this.work.group, linen: this.linen.mesh, needle: this.needle.group, bite: this.bite.mesh, slate: this.slate, placed: this.placed };
+      for (const k of hide.split(',')) if (parts[k]) parts[k].visible = false;
+      this.debugHide = new Set(hide.split(','));
+    }
   }
+  private debugHide = new Set<string>();
 
   /** panel cm (centred) → slate-local metres */
   private sl(x: number, y: number, z = 0) {
@@ -847,5 +857,29 @@ export class WlFrame {
     this.bloomMat.uniforms.uBloom.value = (s.bloom ?? 1) * FRAME.bloom.k;
     for (const m of this.goldMats) m.uniforms.uGlint.value = s.glint ?? 0;
     this.poseNeedle(s.needle ?? { mode: 'parked' }, t);
+    if (this.debugHide.has('needle')) this.needle.group.visible = false;
+    if (this.debugHide.has('bite')) this.bite.mesh.visible = false;
   }
+}
+
+/** drop consecutive duplicate points (a zero-length stitch makes a NaN in the kit's thread shader) */
+function cleanPlan(plan: LastPlan['plan']): LastPlan['plan'] {
+  const dedup = (pts: [number, number][]) => pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-6);
+  const items = plan.items
+    .map((it) => {
+      if ('path' in it) {
+        let path = dedup(it.path);
+        if ((it as { closed?: boolean }).closed && path.length > 2 && Math.hypot(path[0][0] - path[path.length - 1][0], path[0][1] - path[path.length - 1][1]) < 1e-6) path = path.slice(0, -1);
+        return path.length >= 2 ? { ...it, path } : null;
+      }
+      if ('poly' in it) {
+        let poly = dedup(it.poly);
+        if (poly.length > 2 && Math.hypot(poly[0][0] - poly[poly.length - 1][0], poly[0][1] - poly[poly.length - 1][1]) < 1e-6) poly = poly.slice(0, -1);
+        const holes = it.holes?.map((h) => dedup(h)).filter((h) => h.length >= 3);
+        return poly.length >= 3 ? { ...it, poly, holes } : null;
+      }
+      return it;
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  return { items } as LastPlan['plan'];
 }
