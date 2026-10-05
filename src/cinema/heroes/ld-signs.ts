@@ -71,8 +71,9 @@ export type { EnamelOpts, EnamelUpdate, EnamelStyle, NixieOpts, NixieUpdate };
  *   b.update(t, { rate?: 10, period?: 3, level?: 1, mode?: 'chase' | 'all' | 'blink' });
  *
  *   // 7. THE `$` REGISTER SIGN (a gold neon `$` in a chaser-bulb roundel that rings: A's "hear the money ring")
- *   const r = new RegisterSign({ size?: 1.2 });
- *   r.update(t, { on?, ring?: [t…], level?, cin? });   // each ring: the `$` flashes, the bulbs race, coins chase down
+ *   const r = new RegisterSign({ size?: 1.2, coins?: 7, light?: 1 });   // origin at the roundel's BACK centre, face +z
+ *   r.update(t, { on?, ring?: t | [t…], level?, cin? });  // each ring: the `$` flashes, the bulbs race, coins chase
+ *                                                          // down the chute, its NIGHT light flashes gold
  */
 
 /** fonts the shop draws with; await once in setup */
@@ -467,6 +468,8 @@ export class SignMount {
 export interface ChaserOpts {
   width: number;
   height: number;
+  /** a rectangle (default) or a circle of diameter `width` */
+  shape?: 'rect' | 'circle';
   /** bulb spacing (m), default 0.08 */
   spacing?: number;
   /** bulb radius (m), default 0.018 */
@@ -494,9 +497,15 @@ export class ChaserBorder {
     const br = o.bulb ?? 0.018;
     const pts: [number, number][] = [];
     const W = o.width, H = o.height;
-    const per = 2 * (W + H);
+    const circ = o.shape === 'circle';
+    const per = circ ? Math.PI * W : 2 * (W + H);
     const n = Math.max(4, Math.round(per / sp));
     for (let i = 0; i < n; i++) {
+      if (circ) {
+        const a = Math.PI / 2 - (i / n) * Math.PI * 2;
+        pts.push([(Math.cos(a) * W) / 2, (Math.sin(a) * W) / 2]);
+        continue;
+      }
       let d = (i / n) * per;
       if (d < W) pts.push([-W / 2 + d, H / 2]);
       else if ((d -= W) < H) pts.push([W / 2, H / 2 - d]);
@@ -540,5 +549,93 @@ export class ChaserBorder {
     }
     this.lit = sum / this.count;
     this.bulbs.instanceColor!.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------- 7. the `$` register sign
+export interface RegisterOpts {
+  /** the roundel's diameter (m), default 1.2 */
+  size?: number;
+  /** coins in the chute under it (default 7; 0 = none) */
+  coins?: number;
+  seed?: number;
+  /** the light it throws on THE NIGHT (power scale; default 1) */
+  light?: number;
+  id?: string;
+}
+/**
+ * A cash-register sign: a gold neon `$` in a round painted can ringed with chaser bulbs, and under it a chute of
+ * neon coins. Each ring: the `$` flashes over-bright, the bulbs race, and the coins chase down the chute (and
+ * the light it throws on THE NIGHT flashes with it). Origin at the BACK centre of the roundel (mount it flat on a
+ * tower); face +z.
+ */
+export class RegisterSign {
+  readonly group = new THREE.Group();
+  readonly neon = new NeonSign({});
+  readonly size: number;
+  private dollar: number[] = [];
+  private coins: number[] = [];
+  private bulbs: ChaserBorder;
+  private seed: number;
+  constructor(o: RegisterOpts = {}) {
+    const D = (this.size = o.size ?? 1.2);
+    this.seed = o.seed ?? 0;
+    const s = this.neon;
+    const depth = D * 0.12;
+    // everything is built face-at-z=0 inside `face`, which sits one can-depth in front of the back
+    const face = new THREE.Group();
+    face.position.z = depth;
+    this.group.add(face);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, depth, 48).rotateX(Math.PI / 2), ldSurface({ color: '#1d1a1f', rough: 0.45, wet: 0.55, grit: 6 }));
+    can.position.z = -depth / 2;
+    face.add(can);
+    const f = neonFrame({ x: 0, y: 0, z: 0 });
+    const T = s.text('$', { id: o.id ?? 'ladder/signs/register', frame: f, box: { w: D * 0.62, h: D * 0.62 }, style: 'block', gas: 'gold', maxLines: 1, mount: D * 0.05, radius: Math.max(0.007, D * 0.012), seed: this.seed * 13 });
+    this.dollar = T.tubes;
+    // a ring tube inside the bulbs
+    const ring: [number, number][] = Array.from({ length: 49 }, (_, i) => [Math.cos((i / 48) * Math.PI * 2) * D * 0.38, Math.sin((i / 48) * Math.PI * 2) * D * 0.38]);
+    this.dollar.push(s.tube2(f, ring, { gas: 'gold', mount: D * 0.04, radius: Math.max(0.006, D * 0.008), gain: 0.7, seed: this.seed * 13 + 50 }));
+    // the coin chute: small neon coins down a strip below
+    const nc = o.coins ?? 7;
+    if (nc > 0) {
+      const cw = D * 0.22;
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(cw * 1.3, cw * 1.1 * nc, depth * 0.6), ldSurface({ color: '#1d1a1f', rough: 0.45, wet: 0.55 }));
+      chute.position.set(0, -D / 2 - (cw * 1.1 * nc) / 2 - D * 0.04, -depth * 0.3);
+      face.add(chute);
+      for (let i = 0; i < nc; i++) {
+        const cy = -D / 2 - D * 0.04 - cw * 1.1 * (i + 0.5);
+        const coin: [number, number][] = Array.from({ length: 25 }, (_, k) => [Math.cos((k / 24) * Math.PI * 2) * cw * 0.38, cy + Math.sin((k / 24) * Math.PI * 2) * cw * 0.3]);
+        this.coins.push(s.tube2(f, coin, { gas: 'gold', mount: D * 0.03, radius: Math.max(0.005, D * 0.006), seed: this.seed * 13 + 80 + i, standoffs: 0 }));
+      }
+    }
+    if ((o.light ?? 1) > 0) {
+      s.light(this.dollar, { p0: { x: 0, y: -D * 0.2, z: D * 0.3 }, p1: { x: 0, y: D * 0.2, z: D * 0.3 }, power: 1.2 * (o.light ?? 1) * D });
+      if (nc > 0) s.light(this.coins, { p0: { x: 0, y: -D * 0.6, z: D * 0.2 }, p1: { x: 0, y: -D * 0.6 - D * 0.24 * nc, z: D * 0.2 }, power: 0.5 * (o.light ?? 1) * D });
+    }
+    s.build();
+    face.add(s.group);
+    this.bulbs = new ChaserBorder({ width: D * 0.9, height: D * 0.9, shape: 'circle', spacing: D * 0.075, bulb: D * 0.016, light: 0.6 * (o.light ?? 1) });
+    face.add(this.bulbs.group);
+  }
+  /** t = sub.frameT; ring: one time or several (each a ring of the register) */
+  update(t: number, u: { on?: number; ring?: number | number[]; level?: number; cin?: { pxH: number } } = {}) {
+    const s = this.neon;
+    const lv = u.level ?? 1;
+    const base = u.on != null ? strike(t, u.on, this.seed * 7 + 3) : 1;
+    // the last ring at or before t
+    let tr = -Infinity;
+    const rings = u.ring == null ? [] : Array.isArray(u.ring) ? u.ring : [u.ring];
+    for (const r of rings) if (r <= t && r > tr) tr = r;
+    const since = t - tr;
+    const flash = since >= 0 && since < 0.5 ? (Math.floor(since * 16) % 2 === 0 ? 1.5 : 0.7) : 1;
+    s.set(this.dollar, base * flash);
+    this.coins.forEach((id, i) => {
+      // after a ring the coins chase down the chute (two passes), otherwise they idle dim
+      const k = Math.floor(since * 14);
+      const on = since >= 0 && since < 1.2 ? ((k - i) % 4 === 0 || (k - i) % 4 === 1 ? 1 : 0.08) : 0.12;
+      s.set(id, base * on);
+    });
+    s.update(u.cin ?? { pxH: 1080 }, { master: lv });
+    this.bulbs.update(t, { rate: since >= 0 && since < 1.0 ? 26 : 6, level: base * lv });
   }
 }
