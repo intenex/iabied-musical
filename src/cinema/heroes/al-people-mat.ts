@@ -173,7 +173,7 @@ float medium(int med, int i, vec3 p, vec3 n){
     float s = (p.z + 0.25 * abs(fromPart)) * 950.0 + 2.0 * fbm3(p * 70.0);
     float gr = ridge(s, 0.32) * fineFade(s);
     float fine = ridge(s * 3.1 + fbm3(p * 200.0), 0.4) * fineFade(s * 3.1);
-    pCol *= 1.0 - 0.22 * gr - 0.08 * fine;
+    pCol *= 1.0 - 0.34 * gr - 0.12 * fine;
     pRough = mix(pRough, pRough + 0.15, gr);
     h = -0.6 * gr - 0.2 * fine;
     pHair = 1.0;

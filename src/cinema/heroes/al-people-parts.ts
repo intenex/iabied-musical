@@ -73,8 +73,8 @@ export const STATURE: Record<Role, number[]> = {
 const L = (live: number, film: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film, rough, medium, ...o });
 /** every surface the people wear: live colour (sRGB), film silver tone (0..1), roughness, medium */
 export const WARDROBE = {
-  skin: L(0xe2b898, 0.7, 0.55, 'skin', { sheen: 0.25, cav: 0.35 }),
-  skinOld: L(0xd6a888, 0.64, 0.6, 'skin', { sheen: 0.2, cav: 0.4 }),
+  skin: L(0xe2b898, 0.7, 0.46, 'skin', { sheen: 0.5, coat: 0.12, cav: 0.35 }),
+  skinOld: L(0xd6a888, 0.64, 0.52, 'skin', { sheen: 0.4, coat: 0.08, cav: 0.4 }),
   skinWoman: L(0xecc6aa, 0.76, 0.5, 'skin', { sheen: 0.3, cav: 0.3 }),
   lips: L(0xa8484c, 0.34, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
@@ -730,7 +730,9 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const blz = (look as Look & { blazer?: { live2: number; film2: number } }).blazer;
   const bodyRegions: RegionLook[] = look.body.map((n, i) => (blz && (i === 1 || i === 2) ? { ...WARDROBE[n], ...blz } : WARDROBE[n]));
   const bodyMat = peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0 });
-  const headMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], WARDROBE[look.skin]], mode, env });
+  const skinL = WARDROBE[look.skin];
+  const crease: RegionLook = { ...skinL, film: skinL.film * 0.8, live: new THREE.Color().setHex(skinL.live).multiplyScalar(0.78).getHex(), cav: 0.6 };
+  const headMat = peopleMaterial({ regions: [skinL, WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], crease], mode, env });
   const hairL = WARDROBE[look.hair];
   const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', film: hairL.film * 0.62, live: hairL.live, rough: 0.7, coat: 0.1, cav: 0.7 }], mode, env, part: spec.face.part });
   const lidMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE.lash], mode, env });

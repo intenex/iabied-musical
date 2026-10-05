@@ -6,7 +6,7 @@ import { SHARED, V2 } from '../copy.ts';
 import { AL } from '../palette.ts';
 import { FilmStock, Intertitle, loadFilmFonts, filmT, drawDecoFrame, silver } from '../../../heroes/al-film.ts';
 import { fillFitted } from '../../../kit/fit.ts';
-import { AlPerson, preloadPeople } from '../../../heroes/al-people.ts';
+import { AlPerson, AlQuartet, preloadPeople } from '../../../heroes/al-people.ts';
 import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
 import { PrintedCard } from '../../../heroes/al-press.ts';
@@ -118,6 +118,7 @@ let dinghy: THREE.Group;
 let inset: QuartetInset | null = null;
 /** look-dev: ?alpeople=<role>[,<variant>] puts that figure in a close-up on the deck for every frame */
 let lookdev: AlPerson | null = null;
+let lookQuartet: AlQuartet | null = null;
 let people: { millionaire: AlPerson; friend: AlPerson; lady: AlPerson; sailorA: AlPerson; sailorB: AlPerson; loungeA: AlPerson; loungeB: AlPerson };
 
 const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[t < shots[0].t0 ? 0 : shots.length - 1];
@@ -301,9 +302,18 @@ const section: CinemaSection = {
     splitStage.add(divider);
     const ld = typeof location !== 'undefined' ? /[?&]alpeople=([a-z]+)(?:,(\d))?/.exec(location.search) : null;
     if (ld) {
-      lookdev = new AlPerson(ld[1] as 'crooner', { env, variant: Number(ld[2] ?? 0), detail: /[?&]hero=1/.test(location.search) ? 'hero' : undefined });
-      deck.group.add(lookdev.group);
-      await lookdev.ready;
+      const mode = /[?&]live=1/.test(location.search) ? 'live' : 'film';
+      if (ld[1] === 'quartet') {
+        lookQuartet = new AlQuartet({ mode, env });
+        deck.group.add(lookQuartet.group);
+        await lookQuartet.ready;
+        lookQuartet.asides(ctx.clock.linesIn('ch1').filter((l) => l.voice === 'backing').map((l) => ({ words: l.words.map((w) => ({ ...w, t0: w.t0 + 35.6, t1: w.t1 + 35.6 })) })));
+      } else {
+        lookdev = new AlPerson(ld[1] as 'crooner', { env, mode, variant: Number(ld[2] ?? 0), detail: /[?&]hero=1/.test(location.search) ? 'hero' : undefined });
+        deck.group.add(lookdev.group);
+        await lookdev.ready;
+        lookdev.speak(ctx.clock.linesIn('v2'));
+      }
     }
     if (typeof location !== 'undefined' && /[?&]alinset=1/.test(location.search)) {
       inset = new QuartetInset(cin, ctx.group, { corner: 'tr' });
@@ -505,6 +515,16 @@ const section: CinemaSection = {
         sankPanel.position.set(0, -gH * 0.5 - ph * 0.58, gauge.size.d + 0.004);
         break;
       }
+    }
+    if (lookQuartet) {
+      shipStage.visible = splitStage.visible = passStage.visible = false;
+      reelCard.mesh.visible = saferCard.mesh.visible = sankPanel.visible = dye.visible = false;
+      deckStage.visible = true;
+      for (const p of Object.values(people)) p.group.visible = false;
+      lookQuartet.update(t, { pos: { x: 0, y: 0, z: -2.2 }, spread: 0.5 });
+      const view = Math.floor(sub.frameT * 2) % 2;
+      if (view === 0) cin.shot(W(new THREE.Vector3(0.2, 1.62, -2.2 + 2.6)), W(new THREE.Vector3(0, 1.5, -2.2)), { fov: 34, focus: 2.6, aperture: 0 });
+      else cin.shot(W(new THREE.Vector3(1.1, 1.65, -2.2 + 1.5)), W(new THREE.Vector3(0.4, 1.6, -2.2)), { fov: 30, focus: 1.6, aperture: 0 });
     }
     if (lookdev) {
       shipStage.visible = splitStage.visible = passStage.visible = false;
