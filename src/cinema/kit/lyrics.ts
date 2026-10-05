@@ -26,12 +26,15 @@ import { withoutTextAudit } from './fit.ts';
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
  * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES);
  * 'intertitle' = cream words on a silent film's black art-deco title card (No. 16's crooner, spoken);
- * 'singalong' = cream words on a glass lantern slide with the bouncing ball (No. 16's crooner, sung)
+ * 'singalong' = cream words on a glass lantern slide with the bouncing ball (No. 16's crooner, sung);
+ * 'neon' / 'neonGold' = tube lettering on a wet sign backer: each word is a clear
+ *   tube until it's sung, then strikes with a stutter (No. 17's rap in white, the chant in gold);
+ * 'enamel' = sign-painter caps on a porcelain enamel plate (No. 17's narrator, spoken)
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
-  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman';
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -118,6 +121,12 @@ const PAL: Record<LyricTheme, Palette> = {
   intertitle: { hot: '#FFF7E6', deep: 'rgba(0,0,0,0.30)', lit: '#EDE3C8', dim: 'rgba(237,227,200,0.30)', accent: '#E9DFC4', glow: '#EDE3C8', scrim: 'rgba(20,16,13,1)', fringeA: '#EDE3C8', fringeB: '#EDE3C8' },
   // the sung crooner: cream on a glass lantern slide (the sing-along), the bouncing ball tinted lemon at its rim
   singalong: { hot: '#FFF8EA', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6CF', dim: 'rgba(239,230,207,0.30)', accent: '#F1E4B8', glow: '#EAD27A', scrim: 'rgba(11,10,9,1)', fringeA: '#EFE6CF', fringeB: '#EFE6CF' },
+  // neon signs at night (No. 17): `hot` is the tube's white-hot core, `lit` the gas's colour through the
+  // glass, `glow` its halo, `dim` the unlit tube (white and gold are phosphor-coated tubes: milky when off)
+  neon: { hot: '#FFFFFF', deep: '#0A0B10', lit: '#F1EEFF', dim: 'rgba(214,212,206,0.30)', accent: '#C9D6FF', glow: '#C8D4FF', scrim: 'rgba(12,13,17,1)', fringeA: '#F1EEFF', fringeB: '#F1EEFF' },
+  neonGold: { hot: '#FFF6DE', deep: '#0A0B10', lit: '#FFC23D', dim: 'rgba(222,214,196,0.30)', accent: '#FFC23D', glow: '#FFAA1A', scrim: 'rgba(12,13,17,1)', fringeA: '#FFC23D', fringeB: '#FFC23D' },
+  // sign-painter's ink fired on a cream porcelain enamel plate (No. 17's narrator): the sweep is the ink going down
+  enamel: { hot: '#4A505C', deep: 'rgba(22,23,26,0.12)', lit: '#16171A', dim: 'rgba(22,23,26,0.24)', accent: '#16171A', glow: '#16171A', scrim: 'rgba(238,234,224,1)', fringeA: '#16171A', fringeB: '#16171A' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -127,6 +136,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   sans: { family: 'Inter Tight', weight: 700, italic: false, upper: false, track: -0.01 },
   // an upright old-style roman for a printed book's text (No. 15)
   roman: { family: 'Fraunces', weight: 520, italic: false, upper: false, track: 0 },
+  // the hairline of Big Shoulders, stroked into a round glass tube by the neon grounds (No. 17)
+  tube: { family: 'Big Shoulders Display', weight: 100, italic: false, upper: true, track: 0.1 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -198,7 +209,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
   setFont(c, f, size);
@@ -220,7 +231,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   if (cur.words.length) rows.push(cur);
   const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet };
 }
@@ -343,6 +354,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const cyCard = look.place === 'high' ? cy - (size0 - 30) : cy + backH;
     if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t);
     else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
+    else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t, pal0);
+    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, vis);
     else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
     else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
@@ -365,7 +378,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 const inky = (p: Palette) =>
-  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel;
 
 /**
  * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
@@ -374,6 +387,15 @@ const inky = (p: Palette) =>
  * cream and warm white on the hud alone
  */
 const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong;
+
+/** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
+const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
+
+/**
+ * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
+ * no entrance light line, no chromatic split, no extrusion, no bloom
+ */
+const plain = (p: Palette) => cardInk(p) || p === PAL.enamel;
 
 /** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
 const ihash = (n: number) => {
@@ -1023,7 +1045,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const rise = (1 - inP) * size * 0.45 - outP * size * 0.5;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet && !cardInk(pal)) {
+  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal)) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -1054,6 +1076,11 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const stagger = seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
       const alphaIn = easeOut(stagger) * (1 - outP);
       if (alphaIn <= 0) return;
+      // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
+      if (tubeInk(pal)) {
+        tubeWord(c, g, rw.text, x, ry, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, outP, alphaIn, quiet);
+        return;
+      }
       const started = t >= w.t0 - 0.03;
       const dur = Math.max(0.12, Math.min(1.6, (w.t1 ?? w.t0 + 0.3) - w.t0));
       const fill = started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0;
@@ -1072,7 +1099,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       c.scale(sc, sc);
       c.translate(-cx0, -ry);
       // chromatic split converging on the onset
-      if (pop > 0.05 && !quiet && !cardInk(pal)) {
+      if (pop > 0.05 && !quiet && !plain(pal)) {
         const d = pop * size * 0.09;
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
@@ -1084,7 +1111,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.globalAlpha = alphaIn;
       }
       // depth: display type is extruded (a stack of offset copies), serif gets a soft drop
-      const deep = font.family === 'Big Shoulders Display' && !quiet;
+      const deep = font.family === 'Big Shoulders Display' && !quiet && !plain(pal);
       if (deep) {
         const layers = 6;
         const dx = size * 0.011;
@@ -1130,7 +1157,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       }
       c.restore();
       // bloom: the word being sung glows in the HDR overlay (not on No. 16's cards: they're printed on film)
-      if (fill > 0 && (isCur || pop > 0.02) && !cardInk(pal)) {
+      if (fill > 0 && (isCur || pop > 0.02) && !plain(pal)) {
         const glowA = (isCur ? 0.32 + 0.3 * pulse : 0) + pop * 0.7;
         g.save();
         g.globalAlpha = Math.min(1, glowA) * alphaIn * (quiet ? 0.5 : 1);
@@ -1182,7 +1209,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     });
   });
   // the singing cursor: a light bar gliding under the current word (the sing-along has its ball instead)
-  if (cursor && !quiet && pal !== PAL.singalong) {
+  // (and none on No. 17's signs: a tube strikes, an enamel plate's letters are fired in)
+  if (cursor && !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel) {
     const cr = cursor as { x: number; y: number; w: number; a: number };
     const w = words[cur];
     const into = seg(t, w.t0 - 0.03, w.t0 + 0.09);
@@ -1342,4 +1370,347 @@ function findWord(rows: Laid['rows'], i: number, ax: number, ay: number, align: 
     for (const rw of row.words) if (rw.i === i) return { x: rx + rw.x, y: ay + row.y, w: rw.w };
   }
   return null;
+}
+
+/**
+ * No. 17's neon lyric: every word is bent glass. Before it's sung it hangs on
+ * the backer as an unlit tube (white and gold tubes are phosphor-coated, so
+ * they read milky when off); on its first sung moment it strikes with a quick
+ * stutter (on, off, on, dim, on: a cold tube catching), then burns steady: the
+ * gas colour through the glass, a white-hot core, the light thrown on the wet
+ * backer around it, and its halo in the bloom overlay. A sign animates by
+ * switching, so there is no sweep and nothing in between. When the line
+ * leaves, the tubes cut out with one flicker and the glass fades. The letters
+ * are the hairline of Big Shoulders (the `tube` font) stroked round: one tube
+ * per stroke, rounded ends, like a glass-bender's block caps.
+ */
+const TUBE = {
+  /** type size (× the base, like display's 1.28) and line spacing (× the size) */
+  size: 1.3,
+  lead: 1.16,
+  /** the tube's width round the hairline (fraction of the type size); the hairline itself is the white-hot core */
+  w: 0.062,
+  /** a glint along the top of the glass (offset, fraction of the tube width) and its strength */
+  glint: 0.16,
+  glintA: 0.22,
+  /**
+   * the strike: [seconds after the word starts, brightness]; each word stretches it a little (×0.8–1.2).
+   * The lyrics draw once per frame, so each step lasts about a frame at 30 fps (shorter steps can fall
+   * between frames and the word would just switch on)
+   */
+  stutter: [[-0.02, 1], [0.035, 0.12], [0.07, 0.9], [0.105, 0.25], [0.14, 1]] as [number, number][],
+  /** a word just struck burns a little hot, easing to steady over this long */
+  surge: 0.18,
+  /** the light thrown on the backer: blur (type sizes) and strength */
+  spill: 0.42,
+  spillA: 0.5,
+  /** the halo in the bloom overlay: width (× the tube) and strength (a word just struck burns hotter) */
+  halo: 1.3,
+  haloA: 0.34,
+  /** the line leaving: [fraction of the exit, brightness] (one flicker, then dark) */
+  cutout: [[0, 1], [0.08, 0.15], [0.13, 0.7], [0.19, 0]] as [number, number][],
+};
+
+function stepLevel(steps: [number, number][], x: number, stretch = 1) {
+  let L = 0;
+  for (const [at, l] of steps) if (x >= at * stretch) L = l;
+  return L;
+}
+
+function tubeWord(
+  c: CanvasRenderingContext2D,
+  g: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  pal: Palette,
+  age: number,
+  seed: number,
+  outP: number,
+  a: number,
+  quiet: boolean,
+) {
+  const tw = size * TUBE.w;
+  const L = (age < TUBE.stutter[0][0] ? 0 : stepLevel(TUBE.stutter, age, 0.8 + 0.4 * hash(seed))) * (outP > 0 ? stepLevel(TUBE.cutout, outP) : 1);
+  const surge = 1 + 1.4 * Math.exp(-Math.max(0, age - 0.14) / TUBE.surge);
+  for (const ctx of [c, g]) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+  }
+  c.save();
+  c.globalAlpha = a;
+  // the glass, lit or not: a round tube with a glint along its top
+  c.strokeStyle = pal.dim;
+  c.lineWidth = tw;
+  c.strokeText(text, x, y);
+  c.globalAlpha = a * TUBE.glintA;
+  c.fillStyle = '#F0F4FC';
+  c.fillText(text, x - tw * 0.08, y - tw * TUBE.glint);
+  if (L > 0) {
+    // the light it throws on the wet backer
+    c.save();
+    c.globalAlpha = a * L * TUBE.spillA * (quiet ? 0.6 : 1);
+    c.shadowColor = pal.glow;
+    c.shadowBlur = size * TUBE.spill;
+    c.strokeStyle = pal.lit;
+    c.lineWidth = tw;
+    c.strokeText(text, x, y);
+    c.restore();
+    // the gas through the glass, and the white-hot core inside it
+    c.globalAlpha = a * L;
+    c.strokeStyle = pal.lit;
+    c.lineWidth = tw;
+    c.strokeText(text, x, y);
+    c.fillStyle = pal.hot;
+    c.fillText(text, x, y);
+    // the halo, bloomed by the renderer
+    g.save();
+    g.globalAlpha = Math.min(1, a * L * TUBE.haloA * surge * (quiet ? 0.5 : 1));
+    g.strokeStyle = pal.glow;
+    g.lineWidth = tw * TUBE.halo;
+    g.strokeText(text, x, y);
+    g.restore();
+  }
+  c.restore();
+}
+
+/**
+ * The neon lyric's ground: the sign's backer, a sheet of steel painted
+ * blue-black, wet. Bolted at the corners, a light catch along its top edge,
+ * a dull sheen across it, beads of rain that catch the tubes' colour, and a
+ * few rivulets running down it (a pure function of t). Its size follows the
+ * words, like every card.
+ */
+const BACKER = {
+  padX: 46,
+  padY: 30,
+  radius: 4,
+  /** the bolts' inset from the corners and their radius */
+  bolt: 12,
+  boltR: 3.2,
+  paint: ['#15171C', '#0B0C10'],
+  /** beads per 10,000 px² (at 1080p), rivulets per 100 px of width, and their speed (px/s) */
+  beads: 1.3,
+  rivulets: 0.9,
+  runSpeed: 70,
+};
+
+function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number, pal: Palette) {
+  const c = cin.hud;
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * BACKER.padX * k;
+  const ph = h + 2 * BACKER.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const seed = Math.round(pw * 5 + ph * 11);
+  c.save();
+  c.globalAlpha = a;
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 24 * k;
+  c.shadowOffsetY = 6 * k;
+  c.beginPath();
+  c.roundRect(x0, y0, pw, ph, BACKER.radius * k);
+  const pg = c.createLinearGradient(0, y0, 0, y0 + ph);
+  pg.addColorStop(0, BACKER.paint[0]);
+  pg.addColorStop(1, BACKER.paint[1]);
+  c.fillStyle = pg;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip();
+  // a dull wet sheen across the paint
+  c.save();
+  c.translate(x0 + pw * 0.3, y0 + ph / 2);
+  c.rotate(-0.5);
+  const sh = c.createLinearGradient(-pw * 0.25, 0, pw * 0.25, 0);
+  sh.addColorStop(0, 'rgba(200,215,240,0)');
+  sh.addColorStop(0.5, 'rgba(200,215,240,0.045)');
+  sh.addColorStop(1, 'rgba(200,215,240,0)');
+  c.fillStyle = sh;
+  c.fillRect(-pw * 0.25, -pw, pw * 0.5, pw * 2);
+  c.restore();
+  // rivulets: a bead running down, leaving a wet trail that catches the light
+  const nr = Math.max(2, Math.round((pw / (100 * k)) * BACKER.rivulets));
+  for (let j = 0; j < nr; j++) {
+    const rx = x0 + (0.04 + 0.92 * ihash(seed + j * 13)) * pw;
+    const len = (0.35 + 0.5 * ihash(seed + j * 13 + 1)) * ph;
+    const period = (ph + len) / (BACKER.runSpeed * k * (0.6 + 0.8 * ihash(seed + j * 13 + 2)));
+    const ph0 = ihash(seed + j * 13 + 3) * period;
+    const head = y0 + (((t + ph0) % period) / period) * (ph + len);
+    const tg = c.createLinearGradient(0, head - len, 0, head);
+    tg.addColorStop(0, 'rgba(210,222,245,0)');
+    tg.addColorStop(1, 'rgba(210,222,245,0.10)');
+    c.fillStyle = tg;
+    c.fillRect(rx - 0.8 * k, head - len, 1.6 * k, len);
+    c.fillStyle = pal.glow;
+    c.globalAlpha = a * 0.55;
+    c.beginPath();
+    c.ellipse(rx, head, 1.7 * k, 2.4 * k, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = a;
+  }
+  // beads of rain: a dark lens with a point of the sign's colour in it
+  const nb = Math.round(((pw * ph) / (10000 * k * k)) * BACKER.beads);
+  for (let j = 0; j < nb; j++) {
+    const bx = x0 + ihash(seed + j * 7 + 101) * pw;
+    const by = y0 + ihash(seed + j * 7 + 102) * ph;
+    const br = (0.9 + 1.7 * ihash(seed + j * 7 + 103)) * k;
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    c.beginPath();
+    c.arc(bx, by + br * 0.25, br, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = pal.glow;
+    c.globalAlpha = a * (0.25 + 0.4 * ihash(seed + j * 7 + 104));
+    c.beginPath();
+    c.arc(bx - br * 0.3, by - br * 0.3, br * 0.42, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = a;
+  }
+  c.restore();
+  // the rim: a light catch along the top edge, the bottom edge in shadow
+  c.lineWidth = 1.2 * k;
+  c.strokeStyle = 'rgba(190,205,230,0.16)';
+  c.beginPath();
+  c.moveTo(x0 + BACKER.radius * k, y0 + 0.6 * k);
+  c.lineTo(x0 + pw - BACKER.radius * k, y0 + 0.6 * k);
+  c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,0.5)';
+  c.beginPath();
+  c.roundRect(x0 + 0.5 * k, y0 + 0.5 * k, pw - k, ph - k, BACKER.radius * k);
+  c.stroke();
+  // the bolts
+  const bi = BACKER.bolt * k;
+  for (const [px, py] of [[x0 + bi, y0 + bi], [x0 + pw - bi, y0 + bi], [x0 + bi, y0 + ph - bi], [x0 + pw - bi, y0 + ph - bi]]) {
+    const bg = c.createRadialGradient(px - 1 * k, py - 1 * k, 0.3 * k, px, py, BACKER.boltR * k);
+    bg.addColorStop(0, '#5A606C');
+    bg.addColorStop(1, '#1A1C22');
+    c.fillStyle = bg;
+    c.beginPath();
+    c.arc(px, py, BACKER.boltR * k, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+/**
+ * The enamel lyric's ground (No. 17's narrator, spoken): a porcelain enamel
+ * plate, the honest medium beside the neon. Cream vitreous enamel fired over
+ * iron, glossy (a work lamp's hot spot above, a specular band across), an ink
+ * keyline inset, bolt holes near the corners with the enamel chipped round
+ * them to black iron and rust bleeding down, a chip or two on the edge. The
+ * letters are the sign-painter's caps (Big Shoulders), black ink.
+ */
+const PLATE = {
+  padX: 56,
+  padY: 34,
+  radius: 14,
+  /** the ink keyline's inset and width */
+  keyline: 9,
+  keyW: 2.6,
+  /** the bolt holes' inset from the corners, and radius */
+  hole: 21,
+  holeR: 4.2,
+  enamel: ['#F3EFE6', '#E2DCCF'],
+  ink: '#16171A',
+  iron: '#1D1E22',
+  rust: 'rgba(110,58,30,0.42)',
+};
+
+function enamelChip(c: CanvasRenderingContext2D, px: number, py: number, r: number, seed: number) {
+  c.beginPath();
+  const n = 9;
+  for (let j = 0; j <= n; j++) {
+    const ang = (j / n) * Math.PI * 2;
+    const rr = r * (0.7 + 0.6 * ihash(seed + (j % n)));
+    const qx = px + Math.cos(ang) * rr;
+    const qy = py + Math.sin(ang) * rr;
+    if (j === 0) c.moveTo(qx, qy);
+    else c.lineTo(qx, qy);
+  }
+  c.closePath();
+}
+
+function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
+  const c = cin.hud;
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * PLATE.padX * k;
+  const ph = h + 2 * PLATE.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const r = PLATE.radius * k;
+  const seed = Math.round(pw * 3 + ph * 19);
+  c.save();
+  c.globalAlpha = a;
+  c.shadowColor = 'rgba(0,0,0,0.55)';
+  c.shadowBlur = 22 * k;
+  c.shadowOffsetY = 6 * k;
+  c.beginPath();
+  c.roundRect(x0, y0, pw, ph, r);
+  const eg = c.createLinearGradient(0, y0, 0, y0 + ph);
+  eg.addColorStop(0, PLATE.enamel[0]);
+  eg.addColorStop(1, PLATE.enamel[1]);
+  c.fillStyle = eg;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip();
+  // the work lamp's hot spot from above, and the glaze's specular band
+  const lg = c.createRadialGradient(cx, y0 - ph * 0.2, 0, cx, y0 - ph * 0.2, pw * 0.55);
+  lg.addColorStop(0, 'rgba(255,236,205,0.30)');
+  lg.addColorStop(1, 'rgba(255,236,205,0)');
+  c.fillStyle = lg;
+  c.fillRect(x0, y0, pw, ph);
+  c.save();
+  c.translate(x0 + pw * 0.68, y0 + ph / 2);
+  c.rotate(-0.35);
+  const sp = c.createLinearGradient(-ph * 0.3, 0, ph * 0.3, 0);
+  sp.addColorStop(0, 'rgba(255,255,255,0)');
+  sp.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+  sp.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = sp;
+  c.fillRect(-ph * 0.3, -pw, ph * 0.6, pw * 2);
+  c.restore();
+  // a chip or two on the edge, to the iron
+  for (let j = 0; j < 2; j++) {
+    const side = ihash(seed + j * 5);
+    const along = 0.15 + 0.7 * ihash(seed + j * 5 + 1);
+    const px = side < 0.5 ? x0 + along * pw : side < 0.75 ? x0 : x0 + pw;
+    const py = side < 0.25 ? y0 : side < 0.5 ? y0 + ph : y0 + along * ph;
+    c.fillStyle = PLATE.iron;
+    enamelChip(c, px, py, (3 + 4 * ihash(seed + j * 5 + 2)) * k, seed + j * 31);
+    c.fill();
+  }
+  c.restore();
+  // the keyline
+  const ki = PLATE.keyline * k;
+  c.strokeStyle = PLATE.ink;
+  c.lineWidth = PLATE.keyW * k;
+  c.beginPath();
+  c.roundRect(x0 + ki, y0 + ki, pw - 2 * ki, ph - 2 * ki, Math.max(1, r - ki * 0.7));
+  c.stroke();
+  // the bolt holes: enamel chipped round each to the iron, rust bleeding down
+  const hi = PLATE.hole * k;
+  [[x0 + hi, y0 + hi], [x0 + pw - hi, y0 + hi], [x0 + hi, y0 + ph - hi], [x0 + pw - hi, y0 + ph - hi]].forEach(([px, py], j) => {
+    const rl = (10 + 16 * ihash(seed + j * 11 + 40)) * k;
+    const rg = c.createLinearGradient(0, py, 0, py + rl);
+    rg.addColorStop(0, PLATE.rust);
+    rg.addColorStop(1, 'rgba(110,58,30,0)');
+    c.fillStyle = rg;
+    c.fillRect(px - 2.2 * k, py, 4.4 * k, rl);
+    c.fillStyle = PLATE.iron;
+    enamelChip(c, px, py, PLATE.holeR * k * (1.5 + 0.6 * ihash(seed + j * 11 + 41)), seed + j * 11 + 42);
+    c.fill();
+    c.fillStyle = '#050506';
+    c.beginPath();
+    c.arc(px, py, PLATE.holeR * k * 0.7, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(200,200,205,0.35)';
+    c.beginPath();
+    c.arc(px - PLATE.holeR * k * 0.2, py - PLATE.holeR * k * 0.25, PLATE.holeR * k * 0.25, 0, Math.PI * 2);
+    c.fill();
+  });
+  c.restore();
 }
