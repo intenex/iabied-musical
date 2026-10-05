@@ -17,22 +17,15 @@ chorus 3): chorus 3 + outro are the film's best 45 s.
 - `sections/chorus3.ts`, `sections/outro.ts`
 - copy.ts block `E · CHORUS3 + OUTRO (builder E)` (E_CHORUS3, E_OUTRO); EDIT.md block `## E · CHORUS3 + OUTRO (builder E)`
 
-## Plan (shots, frame-time windows from e-time.ts)
-Chorus 3 (157.59–182.07):
-- E1 voices alone (→ echo "(Shut" 158.67): on the field among the marchers, floodlights at half; the far stand flips red on "Shut" by voice alone.
-- E2 the echo (→ "Every" 160.10): the crowd's echo ripples round the bowl from the far side; crane up.
-- E3 the last three (→ "Shut" 162.30): the map at UNWATCHED 3; "see" 161.76 the last clusters slide in, rings close (B's map) + the board's caption.
-- E4 the zero (→ "Every" 164.02): the scoreboard close: the operator lifts 3 on "(Shut" 162.66 and hangs 0 on "down!)" 163.26; held.
-- E5 every nation (→ "Not" 165.72): aerial: every section's seal round the bowl at once; stamped on "mean" 165.22.
-- E6 the band (→ ≈167): low under a pylon at half light; 166.27 every bank on at once (the slam).
-- E7 not these (→ "Shut" 169.54): the three gestures turned face down for good on pause / promise / press; the board: a law in every nation.
-- E8 three waves (→ "And" 172.46): three red waves round the bowl and across the field's marchers.
-- E9 breathe (→ 182.07): the red lifts off for the last time; the whole bowl, stands and field, is the Earth seen from above; the wave goes round and keeps going; slow aerial.
-Outro (182.07–195.97):
-- F1 the card (→ "lawfully" 186.74): POV, your hands turn the instruction card over: AFTER THE RALLY; each ask underlined as it's said.
-- F2 the march (→ "Talk" 189.54): the marchers leaving round the track.
-- F3 talk (→ ≈190.6): the card's 4th line underlined; rack past it to neighbours turning to each other.
-- F4 full time (→ end): wide on the scoreboard end; the end card on the board (legible from ≤191.4); the great hit 191.96 every card up; the banks off on "Shut" / "it" / "down."; the board's work lamp the last light.
+## Shots (as built; frame-time windows in e-shots.ts, details in EDIT.md › E)
+Chorus 3: E1 voices (mast over the packed field; far stand flips red by voice; floods drop to half on 158.36) · E2 echo
+(crane up, red round the bowl) · E3 map (money shot, B's map, last three ringed on "see") · E4 zero (score row + caption,
+the 0 hung on 163.26) · E5 nations (SW pylon: every section's seal, stamped on "mean") · E6 gestures (money shot at half
+light) · E6b slam (north end, every bank on at 166.27) · E7 gestures2 (face down for good) · E8 waves (high SW, three red
+waves) · E9 breathe (the Earth on the field from above, white stands, breathing air ring, the sea wave round the stands).
+Outro: F1 card (your slip: AFTER THE RALLY, underlines) · F2 track (the march round the north bend, cards up on "loudly")
+· F3 talk (slip sharp, the rows in front talking soft beyond) · F4 fulltime (the end card on the scoreboard, the hit,
+the lights off bank by bank, the board the last light).
 
 ## Dependencies (stand-ins until they land)
 - A `sd-stadium.ts` (bowl, seat map, floodlight banks, framings) — requested: per-bank light levels, aerial framing, field/track constants.
@@ -50,8 +43,14 @@ Outro (182.07–195.97):
   lights going off are seen round it (the north stand's top rows below the board, the haze).
 
 ## Waiting on
-- B: sd-map (mapLayer / paintCount for chorus 3's last three rings) and b-pics (the three gestures) — stand-ins in chorus3.ts.
-- C: '\n' in two-line slots, the '·' on word boards, maybe a 'next' board (asked).
+- B: b-pics.ts committed (chantPic, pausePic/promisePic/releasePic, treatyPic, sealsPic) — chorus3.ts still uses my
+  stand-in chant and gesture pictures (`chantPicture`, `gesturesStandin`). Switch: chant → chantPic on a FAR region
+  WITH gaps; the gestures a third of the far stand each; at "release" the treaty page + stamped seals.
+- C's operator hands in the plate window (for E4).
+
+## Open polish
+- F3's people are No. 16 sculpts; kept soft beyond the sharp slip. The march (F2) is SdCrowd 'near' at a distance.
+- qa-fit / qa-contact not yet run.
 
 ## How I render
 ```bash

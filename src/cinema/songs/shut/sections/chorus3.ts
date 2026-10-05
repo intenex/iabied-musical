@@ -11,7 +11,8 @@ import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts'
 import { EWorld, type FieldCard } from './e-world.ts';
 import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
-import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
+import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
+import { chantPic, pausePic, promisePic, releasePic } from './b-pics.ts';
 
 /**
  * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
@@ -28,14 +29,13 @@ import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, G
  *   E4 zero      → "nation" 164.24         the scoreboard close: the operator lifts the 3 on "(Shut" 162.66 and
  *                                          hangs the 0 on "down!)" 163.26: UNWATCHED 0
  *   E5 nations   → "Not" 165.72            aerial: every section's seal round the bowl at once; stamped on "mean"
- *   E6 gestures  → the band 166.27        the money shot at half light: the three company gestures flip up across
- *                                          the far stand (PAUSED · BACK SOON, WE PROMISE TO BE CAREFUL, FOR IMMEDIATE
- *                                          RELEASE)
+ *   E6 gestures  → the band 166.27        the money shot at half light: the first company gesture flips up on the
+ *                                          far stand (B's PAUSED · BACK SOON)
  *   E6b slam     → +0.62 s                 the north end from a camera tower on the field: every bank comes on at
  *                                          once with the band, the scoreboard between the pylons, the haze lit
- *   E7 gestures2 → "Shut" 169.54           back on the far stand, now fully lit: each gesture turned face down for
- *                                          good on its word ("pause", "promise", "press"); the board: a law in
- *                                          every nation, checked by inspectors
+ *   E7 gestures2 → "Shut" 169.54           back on the far stand, fully lit: PAUSED already face down; WE PROMISE TO
+ *                                          BE CAREFUL up on "promise", down; FOR IMMEDIATE RELEASE up on "press",
+ *                                          down after "release": all three face down for good (B's pictures)
  *   E8 waves     → "And" 172.46            three red waves round the bowl and across the marchers; crane up
  *   E9 breathe   → 182.07                  the red lifts off for the last time: the stands white (the paper), the
  *                                          marchers inside the track the Earth seen from above (their cards held
@@ -51,7 +51,7 @@ export const FLOODS = { half: 0.42, dim: 0.18, warm: 0.22 };
  *  the seals going up round the bowl, the red lifting off for the breath */
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
-export const WAVES = { lapsPerS: 0.7, laps: 0.9, width: 0.32, band: 0.09 };
+export const WAVES = { lapsPerS: 0.7, span: 0.92, width: 0.32, band: [0.12, 0.17, 0.24] as number[] };
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
 export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
@@ -72,27 +72,31 @@ export const OPP_FOV_P = 50;
 export const ZERO_CAM = {
   /** board coords the camera aims at (the score row's right half and the caption under it), how far out it stands,
    *  how far it pushes in before the 0 lands, and its offset left and below (a slight look up) */
-  land: { x: 0.6, y: 3.7, dist: 30, push: 4.0, side: 1.2, below: 1.4 },
-  port: { x: 0.3, y: 5.6, dist: 68, push: 5, side: 0.6, below: 2.5 },
+  land: { x: 0, y: 3.7, dist: 33, push: 4.0, side: 1.2, below: 1.4 },
+  port: { x: 0, y: 5.6, dist: 82, push: 6, side: 0.6, below: 2.5 },
 };
 /** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
  *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot */
 export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 7.5, lookUp: 0, fov: 50 } };
 /** E1: the same clear circle for the opening shot over the marchers */
 export const VOICES_CLEAR = 1.2;
+/** the three gestures on the far stand (s from their words): PAUSED up just before "Not" and down during the slam
+ *  (after the band's downbeat); WE PROMISE up before "promise", down before "press"; FOR IMMEDIATE RELEASE up right
+ *  after, down after "release" */
+export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, releaseUp: -0.12, releaseDown: 0.35 };
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
 const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
 export const GRADE_CARDS_HALF = { exposure: 1.0 };
 /** the camera kick on the band's slam and on each wave (m), and its decay (s) */
 const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
 /** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
-export const AERIAL = { tilt0: 48, tilt1: 74, h0: 230, h1: [205, 290] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
+export const AERIAL = { tilt0: 48, tilt1: 74, h0: 230, h1: [205, 245] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
 
 let T: ETimes;
 let W: EWorld;
 let CHANT: Picture;
 let MAP: (t: number) => Picture;
-let GESTURES: Picture;
+let GESTURES: Picture[];
 
 type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus?: number; near?: number };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -171,26 +175,31 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
 }
 
 // ---------------------------------------------------------------- the cards (B's layers; pure in the frame time)
-const third = (k: number) => ({ u0: FAR_U.u0 + ((FAR_U.u1 - FAR_U.u0) * k) / 3, u1: FAR_U.u0 + ((FAR_U.u1 - FAR_U.u0) * (k + 1)) / 3, name: `e/far${k}` });
 
 /** every card in the bowl at frame time ft: the chant, the echo, the map, the 0, the seals, the gestures face
  *  down, the three red waves, the red lifting off and the breath round the white stands */
 function cardFrame(ft: number): CardFrame {
   const layers: Layer[] = [
     // E1: the far stand from its centre out, by voice alone
-    { t0: T.shut1 - 0.04, region: FAR, picture: CHANT, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.far }, clean: true },
+    { t0: T.shut1 - 0.04, region: FAR_PIC, picture: CHANT, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.far }, clean: true },
     // E2: the crowd's echo round the rest of the bowl from the far side
     { t0: T.echoShut1, region: REST, ink: INK.red, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.echo, both: true } },
     // E3: the map on the far stand (B's map: the last three clusters ringed on "see")
     { t0: T.every1 - 0.04, region: FAR, picture: MAP, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.map } },
     // E4: the chant again, fast
-    { t0: T.shut2, region: FAR, picture: CHANT, flip: { kind: 'cut' }, clean: true },
+    { t0: T.shut2, region: FAR_PIC, picture: CHANT, flip: { kind: 'cut' }, clean: true },
     // E5: every section's seal at once, stamped on "mean"
     { t0: T.every2, fn: (i) => sealInk(i, false), flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.seals, both: true } },
     { t0: T.mean, fn: (i) => sealInk(i, true), flip: { kind: 'cut' } },
     // E6–E7: the three gestures on the far stand; each turned face down (the cards' blank backs) on its word
-    { t0: T.not1 - 0.15, region: FAR, picture: GESTURES, flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
-    ...T.gestures.map((g, k): Layer => ({ t0: g, region: third(k), ink: INK.stock, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.25 } })),
+    // E6–E7: the three company gestures flip by on the far stand, one on each stress, each turned face down (the
+    // cards' blank backs) on the next beat: for good
+    { t0: T.not1 + GESTURE.pauseUp, region: FAR_PIC, picture: GESTURES[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+    { t0: T.band + GESTURE.pauseDown, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true },
+    { t0: T.promise + GESTURE.up, region: FAR_PIC, picture: GESTURES[1], flip: { kind: 'wipe', dir: 'right', dur: 0.25 }, clean: true },
+    { t0: T.press + GESTURE.down, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.18 }, clean: true },
+    { t0: T.press + GESTURE.releaseUp, region: FAR_PIC, picture: GESTURES[2], flip: { kind: 'wipe', dir: 'right', dur: 0.22 }, clean: true },
+    { t0: T.release + GESTURE.releaseDown, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true },
     // E8: the bowl to white for the waves, then red after the third "down!)"
     { t0: T.shut3 - 0.35, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.white, both: true } },
     { t0: T.e2Down, ink: INK.red, flip: { kind: 'round', from: FAR_U.uc, dur: 0.25, both: true } },
@@ -198,9 +207,12 @@ function cardFrame(ft: number): CardFrame {
     { t0: T.and, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.lift, both: true } },
   ];
   const waves: Wave[] = [];
-  for (const w of T.waves) if (ft >= w - 0.1 && ft < w + WAVES.laps / WAVES.lapsPerS + 0.3) waves.push(W.cards.wave(w, WAVES.lapsPerS, { laps: WAVES.laps, startU: FAR_U.uc, width: WAVES.width, ink: INK.red, band: WAVES.band }));
+  T.waves.forEach((w, k) => {
+    if (ft >= w - 0.1 && ft < w + WAVES.span / WAVES.lapsPerS + 0.3)
+      waves.push(W.cards.wave(w, WAVES.lapsPerS, { laps: 1, span: WAVES.span, startU: FAR_U.uc, width: WAVES.width, ink: INK.red, band: WAVES.band[k] }));
+  });
   if (ft >= T.breathe - 0.1) waves.push(W.cards.wave(T.breathe, BREATH.lapsPerS, { laps: BREATH.laps, startU: FAR_U.uc, width: BREATH.width, ink: INK.sea, band: BREATH.band }));
-  return { base: INK.white, layers, waves: waves.slice(-2), lights: { level: 1 } };
+  return { base: INK.white, layers, waves: waves.slice(-4), lights: { level: 1 } };
 }
 
 /** the field marcher i's card at frame time ft (the marchers hold the chant's red up until the breath) */
@@ -213,7 +225,7 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
   // E9: the globe, cards laid flat to the sky from the centre spot out
   const tSky = T.and + FIELD_SKY.lead + Math.hypot(x, z) * FIELD_SKY.perM + sd * 0.12;
   if (ft >= tSky - FIELD_SKY.dur) {
-    const lon = globeLon(ft, T.breathe, GLOBE_TURN.lon0, GLOBE_TURN.step, T.beats);
+    const lon = frameLon(ft);
     const k = smooth(seg(ft, tSky - FIELD_SKY.dur, tSky));
     f.sky = k;
     f.back = 'white';
@@ -223,7 +235,7 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
     // frame per beat (the marchers just outside the globe swap white for ice as it swells)
     if (f.front === 'white' && ft >= T.breathe) {
       const r = Math.hypot(x - GLOBE.cx, z - GLOBE.cz) - GLOBE.ax;
-      if (r > 0 && r < airAt(ft)) f.front = 'ice';
+      if (r > 0 && r < frameAir(ft)) f.front = 'ice';
     }
     return;
   }
@@ -237,6 +249,18 @@ function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: F
     f.up = up;
     return;
   }
+}
+
+/** per-frame caches (both depend only on the frame time): the globe's longitude and the air's width */
+let lonCache = { ft: NaN, v: 0 };
+let airCache = { ft: NaN, v: 0 };
+function frameLon(ft: number) {
+  if (lonCache.ft !== ft) lonCache = { ft, v: globeLon(ft, T.breathe, GLOBE_TURN.lon0, GLOBE_TURN.step, T.beats) };
+  return lonCache.v;
+}
+function frameAir(ft: number) {
+  if (airCache.ft !== ft) airCache = { ft, v: airAt(ft) };
+  return airCache.v;
 }
 
 /** the breathing air's width (m) round the globe at frame time ft: in and out over AIR.beats beats, stepped per beat */
@@ -256,27 +280,16 @@ function bank(t: number): BankState {
   return { level: Math.max(FLOODS.half, on.level), ember: on.ember, cold: on.cold * 0.5 };
 }
 
-/** STAND-IN until B's b-pics lands: the three gestures as plain panels */
-function gesturesStandin(): Picture {
-  return W.cards.picture(FAR, (p) => {
-    p.fill(INK.black);
-    const words = [SHARED.notThese.pause, SHARED.notThese.promise, SHARED.notThese.release];
-    words.forEach((w, k) => {
-      const x0 = Math.round((p.w * k) / 3) + 2, x1 = Math.round((p.w * (k + 1)) / 3) - 2;
-      p.rect(x0, 3, x1, p.h - 3, INK.white);
-      p.text(w, { x: x0 + 1, y: 4, w: x1 - x0 - 2, h: p.h - 8 }, INK.black, { id: `shut/chorus3/gesture${k}`, maxLines: 3 });
-    });
-  });
-}
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = eTimes(ctx);
     W = await EWorld.create(ctx, 'chorus3', { fieldDetail: 'far' });
-    CHANT = chantPicture(W.cards, SHARED.chant, 'shut/chorus3/chant');
+    // B's pictures (b-pics.ts): the chant a word per band; the three gestures a third of the far stand each; the treaty
+    CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p));
     // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
     MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
-    GESTURES = gesturesStandin();
+    GESTURES = [pausePic, promisePic, releasePic].map((paint) => W.cards.picture(FAR_PIC, (p) => paint(p)));
     // the board as chorus 2 left it: WATCHED 21 · UNWATCHED 3
     const B = W.board;
     const steps = SHARED.count.steps;
@@ -309,6 +322,7 @@ const section: CinemaSection = {
       stadium: { near: c.near ?? 0.2 },
       cards: cardFrame(ft),
       field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f, c.p, id === 'voices' ? VOICES_CLEAR : 0),
+      fieldKey: `${ft}/${id}`,
       board: { level: 1 },
     });
 

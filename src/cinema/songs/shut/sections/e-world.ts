@@ -40,6 +40,9 @@ export interface WorldState {
   cards: CardFrame;
   /** the field marcher i at (x, z): fill its card (front/back keys, up, sky, flip) */
   field: (i: number, x: number, z: number, f: FieldCard) => void;
+  /** the field crowd's pose depends only on this key (e.g. the frame time and the shot): when it repeats, the
+   *  crowd isn't re-posed (it stands still within a frame; saves ~15k poses per sub-frame) */
+  fieldKey?: string;
   /** the scoreboard's light */
   board?: { floods?: number; windows?: [number, number]; clock?: number; level?: number };
 }
@@ -54,6 +57,7 @@ export class EWorld {
   fyaw!: Float32Array;
   stadium!: Stadium;
 
+  private lastFieldKey = '';
   private fc: FieldCard = { front: 'white', back: 'white', up: 1, sky: 0, flip: 0, visible: true };
 
   static async create(ctx: SectionCtx, id: string, o: { fieldDetail?: 'near' | 'far' } = {}) {
@@ -85,6 +89,11 @@ export class EWorld {
     this.stadium.pose(cin, t, { ...s.stadium, banks: s.banks });
     this.cards.update(cin, sub, s.cards);
     const f = this.fc;
+    if (s.fieldKey !== undefined && s.fieldKey === this.lastFieldKey) {
+      this.board.update(t, s.board ?? {});
+      return;
+    }
+    this.lastFieldKey = s.fieldKey ?? '';
     this.field.update(t, (i, m: Marcher) => {
       const x = this.fx[i], z = this.fz[i];
       m.x = x;

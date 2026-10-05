@@ -43,7 +43,7 @@ const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
 /** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
 export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44] };
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
-export const TALK_POSE = { lap: 0.35, look: 0.42 };
+export const TALK_POSE = { lap: 0.35, look: 0.42, aperture: 0.012 };
 /** the slip turns over on its hinge from the section's start (s) */
 export const TURN = { lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
@@ -117,16 +117,14 @@ function camera(id: OutroShot, t: number, P: boolean): Cam {
       return { p, tg, fov: P ? 40 : 26, ap: 0.004, focus: p.distanceTo(tg), near: 0.5 };
     }
     case 'talk': {
-      // your eye again: the slip at the bottom of the frame (its last line underlined on "Talk"), the row in front
-      // above it; the focus racks to them as they turn to each other
+      // your eye again: the slip sharp at the foot of the frame (its last line underlined on "Talk"); beyond it, soft,
+      // the rows in front turning to each other and talking (their faces never sharp). The aim stays put (a moving
+      // aim smears the pitch's lines under the shutter)
       const eye = SC.eye();
       const c = SC.cardPoint(0, CARD_CAM.slipY, 0);
       const f = seatFrame(seatIndex(YOU.sec, YOU.row - 1, YOU.seat));
-      // the aim stays put (a moving aim smears the pitch's lines under the shutter); only the focus racks
       const tg = f.eye.clone().addScaledVector(f.facing, 1.5).setY(f.eye.y - 0.25).lerp(c, TALK_POSE.look);
-      const rack = smooth(seg(t, T.talk + 0.35, T.o4End + 0.1));
-      const focus = THREE.MathUtils.lerp(eye.distanceTo(c), eye.distanceTo(f.eye) + 0.4, rack);
-      return { p: eye.clone().add(V(0, 0.05, 0)), tg, fov: P ? 62 : 50, ap: 0.014, focus, near: 0.03 };
+      return { p: eye.clone().add(V(0, 0.05, 0)), tg, fov: P ? 62 : 50, ap: TALK_POSE.aperture, focus: eye.distanceTo(c), near: 0.03 };
     }
     case 'fulltime': {
       // from the field's north end, looking up at the scoreboard over the north stand's top rows: the face and the
@@ -271,6 +269,7 @@ const section: CinemaSection = {
       stadium: { near: c.near },
       cards: cardFrame(ft, missing),
       field: () => {},
+      fieldKey: 'hidden',
       board: { level: 1 },
     });
 
