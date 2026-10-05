@@ -37,6 +37,8 @@ const SUB_CUT_AFTER_CRISIS = 1.05;
 const CUT_LEAD = 0.1;
 /** S5 starts on the second "said" (the third officer turns) */
 const NO_CUT_WORD = 'said2' as const;
+/** 9:16 S3: the pan from the caption's first half to its second, seconds after "three" (start, end) */
+const RULE_PAN: [number, number] = [0.85, 1.35];
 /** S6's pull back runs this long from "here" */
 const PULL_DUR = 2.35;
 /** the camera kick on "Crisis," (world m) and its decay (s) */
@@ -49,6 +51,24 @@ const APERTURE_WIDE = 0.012;
 /** S6: the high vantage at the end of the pull back (world m) and what it looks at */
 const HALL_END = { pos: new THREE.Vector3(18.6, 4.9, 8.6), target: new THREE.Vector3(37.5, 1.5, 1.2), fov: 44 };
 
+/**
+ * Each shot's framing: a rectangle on Panel 3 (panel-local m: centre x, centre y, width, height, then the eye's
+ * yaw and pitch in degrees), at the shot's start (a) and end (b), for 16:9 (land) and 9:16 (por). frameRect fits
+ * the rectangle above the read-along line's room. Points of interest are in v3-panel.ts › P3.
+ */
+type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
+const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
+  // the ship, the sinking charges, the first caption; a slow push in and drift east
+  ship: { land: { a: [1.0, 0.3, 2.3, 0.3, -8, 3], b: [1.1, 0.29, 2.05, 0.28, -5, 2] }, por: { a: [0.62, 0.3, 0.72, 0.3, -6], b: [0.9, 0.28, 0.62, 0.3, -4] } },
+  // down and along the hull from the sail to the bow tube
+  sub: { land: { a: [2.2, 0.22, 1.2, 0.3, 12], b: [3.0, 0.21, 1.0, 0.28, 8] }, por: { a: [2.3, 0.22, 0.46, 0.3, 10], b: [3.2, 0.2, 0.42, 0.26, 6] } },
+  // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
+  rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.53, 0.27, 0.7, 0.3], b: [3.2, 0.27, 0.7, 0.3] } },
+  // LAUNCH, LAUNCH: the two officers and their banderoles
+  launch: { land: { a: [2.76, 0.255, 0.95, 0.27], b: [2.78, 0.258, 0.9, 0.26] }, por: { a: [2.62, 0.26, 0.5, 0.3], b: [2.66, 0.262, 0.48, 0.29] } },
+  // the third officer's hand and NO (a), then AND NOBODY FIRED beside it (b)
+  no: { land: { a: [2.92, 0.29, 0.58, 0.19, -4], b: [3.22, 0.3, 1.15, 0.2, -3] }, por: { a: [2.92, 0.29, 0.42, 0.2], b: [3.42, 0.33, 0.66, 0.16] } },
+};
 type ShotId = 'ship' | 'sub' | 'rule' | 'launch' | 'no' | 'hall';
 
 interface Shot {
@@ -79,65 +99,43 @@ function shotAt(t: number) {
   return SHOTS[0];
 }
 
-/** the camera for a shot at time t (portrait-aware); everything a fixed point on the panel */
+/** the camera for a shot at time t (portrait-aware); every frame a fixed rectangle on the panel (FRAMES) */
 function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const cin = ctx.cin;
   const asp = cin.aspect;
   const por = cin.portrait;
   const u = seg(t, sh.t0, sh.t1);
-  const fr = (cx: number, cy: number, w: number, h: number, o: Parameters<typeof frameRect>[6] = {}) => frameRect('p3', cx, cy, w, h, asp, { fov: FOV, room: por ? 0.24 : 0.2, ...o });
+  const F = (r: Rect) => frameRect('p3', r[0], r[1], r[2], r[3], asp, { fov: FOV, room: por ? 0.24 : 0.2, yawDeg: r[4] ?? 0, pitchDeg: r[5] ?? 0 });
+  const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
   let pose: { pos: THREE.Vector3; target: THREE.Vector3; focus: number; fov: number };
   let aperture = APERTURE_CLOSE;
   switch (sh.id) {
-    case 'ship': {
-      // the ship, the sinking charges and the first caption; a slow push in and drift east
-      const a = por ? fr(0.85, 0.27, 0.62, 0.42, { yawDeg: -6 }) : fr(0.95, 0.25, 1.75, 0.42, { yawDeg: -8, pitchDeg: 3 });
-      const b = por ? fr(1.05, 0.25, 0.5, 0.36, { yawDeg: -4 }) : fr(1.05, 0.25, 1.55, 0.38, { yawDeg: -5, pitchDeg: 2 });
-      pose = lerpPose(a, b, smooth(u));
+    case 'ship':
+      pose = lerpPose(fr('ship', 'a'), fr('ship', 'b'), smooth(u));
       break;
-    }
-    case 'sub': {
-      // along the hull to the bow tube
-      const a = por ? fr(2.0, 0.2, 0.42, 0.3, { yawDeg: 10 }) : fr(2.0, 0.2, 1.1, 0.3, { yawDeg: 12 });
-      const b = por ? fr(3.25, 0.18, 0.36, 0.26, { yawDeg: 6 }) : fr(3.0, 0.2, 0.95, 0.28, { yawDeg: 8 });
-      pose = lerpPose(a, b, easeInOutCubic(u));
+    case 'sub':
+      pose = lerpPose(fr('sub', 'a'), fr('sub', 'b'), easeInOutCubic(u));
       break;
-    }
     case 'rule': {
-      if (!por) {
-        // the officers and the whole caption above them, held to read
-        const a = fr(2.55, 0.25, 1.9, 0.4, { pitchDeg: -2 });
-        const b = fr(2.52, 0.25, 1.82, 0.4, { pitchDeg: -2 });
-        pose = lerpPose(a, b, smooth(u));
-      } else {
-        // 9:16: follow the needle along the caption, then settle on the officers under it
-        const cap = SHARED_CAP2;
-        const k = seg(t, T.three, T.agree + 0.15);
-        const xa = lerp(cap.x0 + 0.17, cap.x1 - 0.17, smooth(k));
-        const a = fr(xa, 0.34, 0.4, 0.2);
-        const b = fr(2.42, 0.25, 0.42, 0.36);
-        pose = lerpPose(a, b, smooth(seg(t, T.agree + 0.1, sh.t1)));
+      if (!por) pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), smooth(u));
+      else {
+        // 9:16: two holds under the caption: HERE THREE OFFICERS over the officers, then MUST ALL AGREE TO FIRE
+        const k = easeInOutCubic(seg(t, T.three + RULE_PAN[0], T.three + RULE_PAN[1]));
+        pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), k);
       }
       break;
     }
-    case 'launch': {
-      const a = por ? fr(2.2, 0.25, 0.5, 0.3) : fr(2.35, 0.24, 1.15, 0.33);
-      const b = por ? fr(2.22, 0.25, 0.47, 0.3) : fr(2.38, 0.245, 1.08, 0.32);
-      pose = lerpPose(a, b, smooth(u));
+    case 'launch':
+      pose = lerpPose(fr('launch', 'a'), fr('launch', 'b'), smooth(u));
       break;
-    }
-    case 'no': {
+    case 'no':
       // close on the third officer; on "One voice," ease to take in AND NOBODY FIRED
-      const a = por ? fr(2.63, 0.25, 0.22, 0.24) : fr(2.64, 0.245, 0.4, 0.22, { yawDeg: -4 });
-      const b = por ? fr(2.95, 0.28, 0.66, 0.2) : fr(2.95, 0.265, 0.95, 0.24, { yawDeg: -3 });
-      pose = lerpPose(a, b, easeInOutCubic(seg(t, T.one2 - 0.05, T.one2 + 0.75)));
+      pose = lerpPose(fr('no', 'a'), fr('no', 'b'), easeInOutCubic(seg(t, T.one2 - 0.05, T.one2 + 0.75)));
       break;
-    }
     case 'hall': {
-      const a = por ? fr(2.95, 0.28, 0.66, 0.2) : fr(2.95, 0.265, 0.95, 0.24, { yawDeg: -3 });
       const k = easeInOutCubic(seg(t, sh.t0, sh.t0 + PULL_DUR));
       const end = { pos: HALL_END.pos.clone(), target: HALL_END.target.clone(), focus: HALL_END.pos.distanceTo(HALL_END.target) * 0.55, fov: por ? HALL_END.fov + 14 : HALL_END.fov };
-      pose = lerpPose(a, end, k);
+      pose = lerpPose(fr('no', 'b'), end, k);
       // keep drifting after the move lands
       pose.pos.x += 0.25 * seg(t, sh.t0 + PULL_DUR, sh.t1);
       aperture = lerp(APERTURE_CLOSE, APERTURE_WIDE, k);
@@ -154,8 +152,6 @@ function lerpPose(a: { pos: THREE.Vector3; target: THREE.Vector3; focus: number;
   return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), focus: lerp(a.focus, b.focus, k), fov: lerp(a.fov, b.fov, k) };
 }
 
-/** caption 2's span (panel-local x), for the 9:16 needle-follow (the plan fits it to x 1.72 + 1.75) */
-const SHARED_CAP2 = { x0: 1.85, x1: 3.45 };
 
 const section: CinemaSection = {
   async setup(ctx) {
