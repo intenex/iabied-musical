@@ -37,3 +37,16 @@ export function moneyShot(VIEWS: { opposite: (o: { u?: number; v?: number; portr
   // 9:16 centres the stand a little low (the lines sit in the sky over it, the field below it)
   return withHeadroom(v, o.portrait ? -0.03 : o.headroom ?? 0.085);
 }
+
+/**
+ * The chant's kick on the camera: a short angular jolt (radians, decaying over `tau` s) on each of the given hits (the
+ * chant's "down!"s), handheld-shaped. Call after cin.shot(); keep it small on long lenses.
+ */
+export function chantKick(cam: THREE.Camera, t: number, hits: number[], amp = 0.0028, tau = 0.16) {
+  let k = 0;
+  for (const h of hits) if (t >= h) k = Math.max(k, Math.exp(-(t - h) / tau));
+  if (k < 1e-3) return;
+  const n = (x: number, s: number) => Math.sin(x * 37.1 + s) * 0.6 + Math.sin(x * 61.7 + s * 2.3) * 0.4;
+  cam.rotateX(n(t, 1.3) * amp * k);
+  cam.rotateY(n(t, 4.1) * amp * k);
+}

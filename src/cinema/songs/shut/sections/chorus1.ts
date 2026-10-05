@@ -9,6 +9,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorusLayers, chorusBoard, FAR_C, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
 import { ease, lerp, lerp3, withHeadroom, moneyShot } from './b-cam.ts';
+import { chantKick } from './b-cam.ts';
 
 /**
  * CHORUS 1 (52.06–72.20, builder B): THE COUNT begins, UNWATCHED 24 → 12. The choreography (what every card does
@@ -54,6 +55,8 @@ const PORTRAIT_LYRICS = 0.3;
 const RING_SITE = 2;
 /** grade (on top of CARD_GRADE) */
 const GRADE = { ...CARD_GRADE };
+/** the shots that take the chant's camera kick (b-cam › chantKick) */
+const KICK_SHOTS = ['chant', 'echo', 'crane'] as const;
 /** S9: the crane starts in the west stand (band 1, opposite the far stand) behind this row (m back), this high over
  *  its seat pans (over the next row's heads), and rises this far */
 const CRANE = { band: 1, row: 14, back: 1.2, lift: 1.95, rise: 24 };
@@ -199,6 +202,8 @@ const section: CinemaSection = {
         break;
       }
     }
+    // the chant's "down!"s jolt the camera a touch (handheld on the hits)
+    if ((KICK_SHOTS as readonly string[]).includes(sh.id)) chantKick(cin.camera, sub.t, [C.down1, C.echoDown1, C.down2, C.echoDown2, ...C.down3]);
     st.pose(cin, sub.t, { near });
     cards.update(cin, sub, { base: DOWN, layers: plan.layers, waves: plan.waves(sub.frameT) });
     board.update(sub.t, { floods: 1, windows: [1, 1] });

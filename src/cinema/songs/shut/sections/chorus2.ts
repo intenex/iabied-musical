@@ -9,6 +9,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorus2Pictures, chorus2Layers, chorusBoard, FAR_C, NORTH_EYE, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
 import { ease, lerp, lerp3, moneyShot, withHeadroom, aboutAxis } from './b-cam.ts';
+import { chantKick } from './b-cam.ts';
 
 /**
  * CHORUS 2 (103.97–124.67, builder B): THE COUNT, UNWATCHED 12 → 3, and the one that hides: an island's
@@ -51,6 +52,8 @@ const METER = { from: 0.15, to: 0.35 };
 /** the crooked 3 (rad, + = clockwise) */
 const CROOKED = 0.13;
 const GRADE = { ...CARD_GRADE };
+/** the shots that take the chant's camera kick (b-cam › chantKick) */
+const KICK_SHOTS = ['chant', 'echo', 'ring'] as const;
 const HEADROOM = 0.085;
 const PORTRAIT_LYRICS = 0.3;
 /** S7/S9: on the pitch's north half, looking up at the north end and the scoreboard over it */
@@ -195,6 +198,8 @@ const section: CinemaSection = {
         break;
       }
     }
+    // the chant's "down!"s jolt the camera a touch (handheld on the hits)
+    if ((KICK_SHOTS as readonly string[]).includes(sh.id)) chantKick(cin.camera, sub.t, [C.down1, C.echoDown1, C.down2, C.echoDown2, ...C.down3]);
     st.pose(cin, sub.t, { near });
     cards.update(cin, sub, { base: DOWN, layers: plan.layers, waves: plan.waves(sub.frameT) });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
