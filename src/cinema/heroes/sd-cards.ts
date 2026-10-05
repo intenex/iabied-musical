@@ -48,6 +48,7 @@ export { CARD_W, CARD_H };
  *     up: cards.holdersUp(0.25, t0, dur),                           // a fraction of the seats with cards up (D)
  *     stand: cards.standing(1, t0, 1.2),                            // a fraction of the fans standing
  *     missing: [seatIndex(37, 12, 9)],                              // nobody in these seats (C's one empty seat)
+ *     down: [i],                                                    // these keep their cards on the lap (foregrounds)
  *     fillEmpty: t,                                                 // the stray empty seats fill at t (C's pre2)
  *     lights: { torches, level },                                   // extra torches, a light multiplier (A's banks light
  *                                                                   // the cards through SDL_U by themselves)
@@ -97,6 +98,13 @@ export interface Region {
   secs?: number[];
   /** read straight from this point (the picture is pre-distorted for it); omitted = plain (u, rows) */
   from?: THREE.Vector3Like;
+  /**
+   * the picture IS this camera's frame: the region keeps the seats (of its u/v range) that this camera sees, and a
+   * seat's picture cell is where it lands in the frame (x across, y down; the sky and the pitch are cells with no
+   * seats). Lay a picture out for one shot (9:16's slices) so every band spans the same width on screen. Overrides
+   * `from`; with `gaps: false` the rows close up as usual.
+   */
+  view?: { pos: THREE.Vector3Like; target: THREE.Vector3Like; fov: number; aspect: number };
   /**
    * false: close the promenade and the balcony (rows by rank: the picture runs on across the gaps, which then
    * read as seams); default true (the gaps are holes in the picture, as in physical space)
@@ -177,6 +185,8 @@ export interface CardFrame {
   up?: Ramp;
   stand?: Ramp;
   missing?: number[];
+  /** these seats keep their cards down on the lap (a fan in the foreground of a close camera, so the lens sees past) */
+  down?: number[];
   fillEmpty?: number;
   lights?: CardLights;
   eye?: THREE.Vector3Like;
@@ -474,6 +484,59 @@ export class CardSection {
     const rowY = (i: number) => (closed ? (rankOf.get(vrow(i))! + 0.5) / h : (rmax - vrow(i) + 0.5) / h);
     const w = Math.max(1, counts[Math.floor(counts.length / 2)] ?? 1);
     let aspect = 1;
+    if (R.view) {
+      // the seats this camera sees, at their place in its frame
+      const V = R.view;
+      const cam = new THREE.PerspectiveCamera(V.fov, V.aspect, 0.05, 5000);
+      cam.position.set(V.pos.x, V.pos.y, V.pos.z);
+      cam.lookAt(V.target.x, V.target.y, V.target.z);
+      cam.updateMatrixWorld();
+      cam.updateProjectionMatrix();
+      const q = new THREE.Vector3();
+      const keep: number[] = [];
+      const X: number[] = [],
+        Y: number[] = [];
+      ids.forEach((i) => {
+        q.set(S.pos[i * 3], S.pos[i * 3 + 1] + HOLD, S.pos[i * 3 + 2]).project(cam);
+        if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1) return;
+        keep.push(i);
+        X.push((q.x + 1) / 2);
+        Y.push((1 - q.y) / 2);
+      });
+      const kidx = Int32Array.from(keep);
+      const kpx = Float32Array.from(X);
+      // cells: seats per unit of frame width (the median row), rows per unit of frame height
+      const rowsX = new Map<number, number[]>();
+      const rowY = new Map<number, number[]>();
+      keep.forEach((i, k) => {
+        const r = vrow(i);
+        if (!rowsX.has(r)) rowsX.set(r, []), rowY.set(r, []);
+        rowsX.get(r)!.push(X[k]);
+        rowY.get(r)!.push(Y[k]);
+      });
+      const dens = [...rowsX.values()].filter((a) => a.length > 4).map((a) => a.length / Math.max(1e-3, Math.max(...a) - Math.min(...a))).sort((a, b) => a - b);
+      const wv = Math.max(1, Math.round(dens[Math.floor(dens.length / 2)] ?? 1));
+      const ry = [...rowY.entries()].map(([r, a]) => [r, a.reduce((s2, x) => s2 + x, 0) / a.length] as [number, number]).sort((a, b) => a[0] - b[0]);
+      const span = ry.length > 1 ? Math.abs(ry[ry.length - 1][1] - ry[0][1]) / (ry[ry.length - 1][0] - ry[0][0]) : 0.01;
+      const hv = Math.max(1, Math.round(1 / Math.max(1e-4, span)));
+      let kpy = Float32Array.from(Y);
+      let hh = hv;
+      if (R.gaps === false) {
+        // rows closed up: the picture's rows are the seats' row ranks, top to bottom, over the frame's stand
+        const occ = [...rowsX.keys()].sort((a, b) => b - a);
+        const rk = new Map(occ.map((r, k) => [r, k]));
+        hh = Math.max(1, occ.length);
+        kpy = Float32Array.from(keep.map((i) => (rk.get(vrow(i))! + 0.5) / hh));
+      }
+      let ya = 1e9,
+        yb = -1e9;
+      for (const y of Y) (ya = Math.min(ya, y)), (yb = Math.max(yb, y));
+      const yExt = Y.length ? yb - ya : 1;
+      const asp = R.gaps === false ? (yExt * wv) / (hh * V.aspect) : wv / (hv * V.aspect);
+      const m: RegionMap = { idx: kidx, px: kpx, py: kpy, w: wv, h: hh, aspect: asp, centre };
+      this.maps.set(key, m);
+      return m;
+    }
     if (!R.from) {
       const u0 = R.u0 ?? 0;
       const span = R.u0 !== undefined && R.u1 !== undefined ? (((R.u1 - R.u0) % 1) + 1) % 1 || 1 : 1;
@@ -698,6 +761,12 @@ export class CardSection {
     const fill = F.fillEmpty ?? 1e9;
     for (let i = 0; i < n; i++) if (this.emptySeat[i] && t < fill) cur[i] = EMPTY;
     for (const i of F.missing ?? []) if (i >= 0 && i < n) cur[i] = EMPTY;
+    for (const i of F.down ?? [])
+      if (i >= 0 && i < n && cur[i] !== EMPTY) {
+        prev[i] = DOWN;
+        cur[i] = DOWN;
+        chg[i] = -1e4;
+      }
 
     // level of detail: the seats nearest the eye, in front of it
     this.nearFlag.fill(0);

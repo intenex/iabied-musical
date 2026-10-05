@@ -24,16 +24,64 @@ import { B_CHORUS } from '../copy.ts';
  */
 
 /**
- * the content's span across the far stand (0..1): the money shot frames the middle of the straight, so a word or a
- * pictogram stays inside it (the ends of the straight run on as ground)
+ * the content's span across the far stand (0..1): the 16:9 money shot frames the middle of the straight, so a word
+ * or a pictogram stays inside it (the ends of the straight run on as ground); a 9:16 slice is all frame (NARROW)
  */
 export const CONTENT: [number, number] = [0.1, 0.9];
+export const CONTENT_NARROW: [number, number] = [0.04, 0.96];
+/** B's own 16:9 far region (b-chorus FAR_U): the span between the tunnel mouths of bands 0 and 2 */
+export const CONTENT_WIDE: [number, number] = [0.2, 0.8];
+/** band 1's tunnel mouths open in its front rows (A's tunnelRows [0, 5] of 25): its words keep above them */
+const BAND1_TUNNEL = 6 / 25;
 /** the picture rows of each band in an 85-row picture over the whole height (v-row 84 at the top) */
 export const BANDS_Y: Record<0 | 1 | 2, [number, number]> = { 2: [0, 25], 1: [31, 56], 0: [60, 85] };
-/** a box (cells) inside a band, inset by `ix` cells each side and `iy` rows top and bottom */
-export const bandBox = (p: Picture, band: 0 | 1 | 2, ix = 3, iy = 1.5, x0 = CONTENT[0], x1 = CONTENT[1]) => {
-  const [a, b] = BANDS_Y[band];
-  return { x: p.w * x0 + ix, y: a + iy, w: p.w * (x1 - x0) - 2 * ix, h: b - a - 2 * iy };
+
+/**
+ * A picture's LAYOUT: where its region's three bands fall in its rows (measured from the seats: a region read from a
+ * high 9:16 camera has its bands elsewhere than one read from the 16:9 platform) and the span of its content across
+ * it. Painters read it from the picture (`laidOut(p, layoutOf(cards, region))`); without one they use BANDS_Y and
+ * CONTENT.
+ */
+export interface Layout {
+  bands: Record<0 | 1 | 2, [number, number]>;
+  /** where words go in each band (band 1 stops above its tunnel mouths) */
+  text: Record<0 | 1 | 2, [number, number]>;
+  content: [number, number];
+  /** a 9:16 slice (narrow: everything a little bigger and nearer the edges) */
+  narrow: boolean;
+}
+const LAYOUT = new WeakMap<Picture, Layout>();
+export function laidOut<T extends Picture>(p: T, L: Layout): T {
+  LAYOUT.set(p, L);
+  return p;
+}
+export const layOf = (p: Picture): Layout => LAYOUT.get(p) ?? { bands: BANDS_Y, text: BANDS_Y, content: CONTENT, narrow: false };
+/** measure a region's layout (its seats' bands in picture rows); `narrow` for a 9:16 slice */
+export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number }, narrow: boolean): Layout {
+  const b: Record<0 | 1 | 2, [number, number]> = { 0: [1e9, -1e9], 1: [1e9, -1e9], 2: [1e9, -1e9] };
+  for (let k = 0; k < m.idx.length; k++) {
+    const band = SEATS.band[m.idx[k]] as 0 | 1 | 2;
+    const y = m.py[k] * m.h;
+    b[band][0] = Math.min(b[band][0], y);
+    b[band][1] = Math.max(b[band][1], y);
+  }
+  for (const k of [0, 1, 2] as const) b[k] = [Math.floor(b[k][0]), Math.ceil(b[k][1])];
+  const text = { ...b, 1: [b[1][0], Math.round(b[1][1] - (b[1][1] - b[1][0]) * BAND1_TUNNEL)] as [number, number] };
+  return { bands: b, text, content: narrow ? CONTENT_NARROW : CONTENT_WIDE, narrow };
+}
+/** a box (cells) inside a band, inset by `ix` cells each side and `iy` rows top and bottom, across [x0, x1] of the
+ *  content span (0..1 of it) */
+export const bandBox = (p: Picture, band: 0 | 1 | 2, ix = 3, iy = 1.5, x0 = 0, x1 = 1) => {
+  const L = layOf(p);
+  const [a, b] = L.text[band];
+  const c0 = L.content[0] + (L.content[1] - L.content[0]) * x0,
+    c1 = L.content[0] + (L.content[1] - L.content[0]) * x1;
+  return { x: p.w * c0 + ix, y: a + iy, w: p.w * (c1 - c0) - 2 * ix, h: b - a - 2 * iy };
+};
+/** x (cells) at fraction f of the content span */
+const cxAt = (p: Picture, f: number) => {
+  const c = layOf(p).content;
+  return p.w * (c[0] + (c[1] - c[0]) * f);
 };
 
 const FIELD_INK: Record<string, Ink> = { cardGold: INK.gold, cardGreen: INK.green, cardOrange: INK.orange, cardViolet: INK.violet, cardWhite: INK.white };
@@ -46,7 +94,7 @@ export function chantPic(p: Picture) {
   const words = B_CHORUS.chant;
   ([2, 1, 0] as const).forEach((band, k) => {
     // 800, and a cell needs half its area inked: at 25 rows a 900's S closes its counters into an 8
-    if (words[k]) p.text(words[k], bandBox(p, band, 4, 1), INK.white, { id: `b/chant/${k}`, weight: 800, threshold: 0.5 });
+    if (words[k]) p.text(words[k], bandBox(p, band, layOf(p).narrow ? 1 : 4, 1), INK.white, { id: `b/chant/${k}`, weight: 800, threshold: 0.5 });
   });
   return p;
 }
@@ -55,11 +103,11 @@ export function chantPic(p: Picture) {
 /** the page: white, THE TREATY over its terms */
 export function treatyPic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.treaty.title, bandBox(p, 2, 10, 2), INK.black, { id: 'b/treaty/title', stretch: 1.8 });
+  p.text(B_CHORUS.treaty.title, bandBox(p, 2, layOf(p).narrow ? 1 : 10, 2), INK.black, { id: 'b/treaty/title', stretch: 1.8, maxLines: layOf(p).narrow ? 2 : 1 });
   // the signature line (a black rule) across the bottom of band 1 (the terms are on the scoreboard: SHARED.treaty.line)
   const b1 = bandBox(p, 1, 8, 1);
   const yRule = Math.round(b1.y + b1.h * 0.9);
-  p.rect(p.w * 0.12, yRule, p.w * 0.88, yRule + 1, INK.black);
+  p.rect(cxAt(p, 0.03), yRule, cxAt(p, 0.97), yRule + 1, INK.black);
   return p;
 }
 /** the signature, scrawled over the rule (everything else CLEAR, so a wipe draws it left to right) */
@@ -73,8 +121,8 @@ export function signaturePic(p: Picture) {
       c.lineCap = 'round';
       c.lineJoin = 'round';
       c.beginPath();
-      const x0 = p.w * 0.16,
-        x1 = p.w * 0.84;
+      const x0 = cxAt(p, 0.08),
+        x1 = cxAt(p, 0.92);
       const n = 9;
       c.moveTo(x0 * kx, y1 * ky);
       // a looping hand: a tall first stroke, loops, a long underline flourish
@@ -110,12 +158,12 @@ export function sealsPic(p: Picture, from = 0, k = 5) {
 }
 /** the inspector's tick: a big black check over the page's right side (black: red means stop in this film) */
 export function tickPic(p: Picture) {
-  const b1 = BANDS_Y[1],
-    b2 = BANDS_Y[2];
-  const x0 = p.w * 0.84,
-    y0 = (b1[0] + b1[1]) / 2;
-  p.line(x0 - p.w * 0.04, y0 - 2, x0, y0 + 6, 3.2, INK.black);
-  p.line(x0, y0 + 6, x0 + p.w * 0.1, b2[0] + 6, 3.2, INK.black);
+  const B = layOf(p).bands;
+  const x0 = cxAt(p, 0.92),
+    y0 = (B[1][0] + B[1][1]) / 2;
+  const w = layOf(p).narrow ? 2.2 : 3.2;
+  p.line(x0 - p.w * 0.04, y0 - 2, x0, y0 + 6, w, INK.black);
+  p.line(x0, y0 + 6, x0 + p.w * 0.06, B[2][0] + 6, w, INK.black);
   return p;
 }
 
@@ -166,35 +214,36 @@ export function oceanOfSeat(seat: number): Ink {
 /** a lab door with a sign hung on it: PAUSED · BACK SOON */
 export function pausePic(p: Picture) {
   p.fill(INK.white);
-  // the door: black, down the middle of every band; its frame white; a knob
-  const x0 = p.w * 0.3,
-    x1 = p.w * 0.7;
+  // the door: black, down the middle of every band; a knob; the hanger's string from a nail at the top of band 2
+  const B = layOf(p).bands;
+  const x0 = cxAt(p, 0.25),
+    x1 = cxAt(p, 0.75);
   p.rect(x0, 0, x1, p.h, INK.black);
-  p.disc(x1 - p.w * 0.05, (BANDS_Y[0][0] + BANDS_Y[0][1]) / 2 - 3, 2.2, INK.gold);
-  // the hanger's string from a nail at the top of band 2 down to the sign
+  p.disc(x1 - (x1 - x0) * 0.1, (B[0][0] + B[0][1]) / 2 - 3, 2.2, INK.gold);
   const nx = (x0 + x1) / 2;
-  p.disc(nx, BANDS_Y[2][0] + 4, 1.4, INK.gold);
-  p.line(nx, BANDS_Y[2][0] + 4, x0 + p.w * 0.06, BANDS_Y[2][1] - 1, 0.9, INK.gold);
-  p.line(nx, BANDS_Y[2][0] + 4, x1 - p.w * 0.06, BANDS_Y[2][1] - 1, 0.9, INK.gold);
+  p.disc(nx, B[2][0] + 4, 1.4, INK.gold);
+  p.line(nx, B[2][0] + 4, x0 + (x1 - x0) * 0.12, B[2][1] - 1, 0.9, INK.gold);
+  p.line(nx, B[2][0] + 4, x1 - (x1 - x0) * 0.12, B[2][1] - 1, 0.9, INK.gold);
   // the sign hung over band 1: a gold-edged board, PAUSED in gold on black (black ink on a light ground reads as the
   // crowd between the cards from across the field; light on dark reads as cards); under it on the door: BACK SOON
-  const b1 = bandBox(p, 1, 0, 1, 0.31, 0.69);
+  const b1 = bandBox(p, 1, 0, 1, layOf(p).narrow ? 0.02 : 0.262, layOf(p).narrow ? 0.98 : 0.737);
   p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
   p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
   p.text(B_CHORUS.pause.sign, { x: b1.x + 3, y: b1.y + 1.5, w: b1.w - 6, h: b1.h - 3 }, INK.gold, { id: 'b/pause/sign', stretch: 1.4 });
-  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.31, 0.69), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900 });
+  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.19, 0.81), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: layOf(p).narrow ? 2 : 1 });
   return p;
 }
 /** WE PROMISE / TO BE CAREFUL, and the hand behind its back with its fingers crossed */
 export function promisePic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.promise[0], bandBox(p, 2, 6, 1.5, 0.14, 0.86), INK.black, { id: 'b/promise/0', stretch: 1.6 });
-  p.text(B_CHORUS.promise[1], bandBox(p, 1, 6, 1.5, 0.14, 0.86), INK.black, { id: 'b/promise/1', stretch: 1.6 });
+  const ix = layOf(p).narrow ? 1 : 6;
+  p.text(B_CHORUS.promise[0], bandBox(p, 2, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/0', stretch: 1.6 });
+  p.text(B_CHORUS.promise[1], bandBox(p, 1, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/1', stretch: 1.6 });
   // band 0: a hand held behind a back (a jacket's hem across the band), its fingers crossed: gold, big
-  const b0 = BANDS_Y[0];
+  const b0 = layOf(p).bands[0];
   const cx = p.w * 0.5,
     cy = (b0[0] + b0[1]) / 2 + 3;
-  p.rect(p.w * CONTENT[0], b0[0], p.w * CONTENT[1], b0[0] + 7, INK.black);
+  p.rect(cxAt(p, 0), b0[0], cxAt(p, 1), b0[0] + 7, INK.black);
   p.shape(
     (c, _W, _H, kx, ky) => {
       const s = (b0[1] - b0[0]) * 0.42 * ky;
@@ -220,34 +269,39 @@ export function promisePic(p: Picture) {
 /** a press release: FOR IMMEDIATE RELEASE over lines of type */
 export function releasePic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.release, bandBox(p, 2, 4, 2, 0.16, 0.84), INK.black, { id: 'b/release/head', stretch: 1.5 });
+  const narrow = layOf(p).narrow;
+  p.text(B_CHORUS.release, bandBox(p, 2, narrow ? 1 : 4, narrow ? 1 : 2, 0.03, 0.97), INK.black, { id: 'b/release/head', stretch: 1.5, maxLines: narrow ? 2 : 1 });
   for (const band of [1, 0] as const) {
-    const [a, b] = BANDS_Y[band];
+    const [a, b] = layOf(p).bands[band];
     for (let y = a + 2, k = 0; y < b - 2; y += 4, k++) {
-      const end = 0.92 - ((k * 37 + band * 11) % 23) / 100 - (y + 4 >= b - 2 && band === 0 ? 0.35 : 0);
-      p.rect(p.w * 0.08, y, p.w * end, y + 2, INK.black);
+      const end = 0.98 - ((k * 37 + band * 11) % 23) / 100 - (y + 4 >= b - 2 && band === 0 ? 0.4 : 0);
+      p.rect(cxAt(p, 0), y, cxAt(p, end), y + 2, INK.black);
     }
   }
   return p;
 }
 
 // ---------------------------------------------------------------- chorus 2: the letter and the meter
-/** a sealed envelope: its flap's V, the wax seal of several nations where the flap meets, the address lines */
+/**
+ * A sealed envelope: its flap's V across band 2, the wax seal of several nations where the flap meets, and its label
+ * where the address goes, big, one line per band: A SOMBERLY / WRITTEN LETTER (B_CHORUS.letterLines)
+ */
 export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
   p.fill(INK.white);
-  const top = BANDS_Y[2][0],
-    bot = BANDS_Y[0][1];
-  const midY = (BANDS_Y[1][0] + BANDS_Y[1][1]) / 2;
-  p.line(1, top + 1, p.w / 2, midY, 1.2, INK.black);
-  p.line(p.w - 1, top + 1, p.w / 2, midY, 1.2, INK.black);
-  // its label typed where the address goes: A SOMBERLY WRITTEN LETTER (the picture names itself; the board too)
-  // two lines, big: at one line its letters are narrower than an aisle, and a tunnel aisle ate an M
-  const label = B_CHORUS.board2.letter.replace(/ (WRITTEN)/, '\n$1');
-  p.text(label, bandBox(p, 0, 2, 1, 0.3, 0.92), INK.black, { id: 'b/letter/label', maxLines: 2, stretch: 1.3 });
-  // the wax seal: rings of several nations' colours
-  const r = 9;
-  nations.forEach((n, k) => p.ring(p.w / 2, midY, 0, r, (a) => (Math.floor(((a + Math.PI / 2) / (Math.PI * 2)) * nations.length + 0.5) % nations.length === k ? fieldInk(n) : CLEAR)));
-  p.ring(p.w / 2, midY, 0, r * 0.45, () => INK.black);
+  const B = layOf(p).bands;
+  const narrow = layOf(p).narrow;
+  const r = Math.min((B[2][1] - B[2][0]) * 0.42 * p.aspect, p.w * 0.12);
+  const tipY = B[2][1] - r / p.aspect - 1;
+  p.line(cxAt(p, 0), B[2][0] + 1, p.w / 2, tipY, 1.2, INK.black);
+  p.line(cxAt(p, 1), B[2][0] + 1, p.w / 2, tipY, 1.2, INK.black);
+  // the wax seal: wedges of several nations' wax round a dark core
+  nations.forEach((n, k) => p.ring(p.w / 2, tipY, 0, r, (a) => (Math.floor(((a + Math.PI / 2) / (Math.PI * 2)) * nations.length + 0.5) % nations.length === k ? fieldInk(n) : CLEAR)));
+  p.ring(p.w / 2, tipY, 0, r * 0.42, () => INK.black);
+  // the label: the picture names itself (the board too)
+  B_CHORUS.letterLines.forEach((line, k) => {
+    const band = (k === 0 ? 1 : 0) as 0 | 1;
+    p.text(line, bandBox(p, band, narrow ? 1 : 4, 1.5, 0.02, 0.98), INK.black, { id: `b/letter/label${k}`, stretch: 1.5, maxLines: narrow ? 2 : 1 });
+  });
   return p;
 }
 /**
@@ -257,9 +311,10 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
  */
 export function meterPic(p: Picture, k: number) {
   p.fill(INK.white);
+  const B = layOf(p).bands;
   const cx = p.w / 2,
-    cy = BANDS_Y[1][1] - 1;
-  const R = Math.min(p.w * 0.34, (cy - 1.5) * p.aspect);
+    cy = B[1][1] - 1;
+  const R = Math.min(p.w * (layOf(p).narrow ? 0.46 : 0.34), (cy - B[2][0] - 1.5) * p.aspect);
   // the dial: a thick arc (angles π..2π as drawn: left → over the top → right), gold, then red past 0.7
   p.ring(cx, cy, R * 0.66, R, (a) => {
     if (a < Math.PI) return CLEAR;

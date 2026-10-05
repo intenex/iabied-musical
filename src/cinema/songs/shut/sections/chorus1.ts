@@ -4,11 +4,11 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { CardSection, CARD_GRADE, DOWN, type Layer, type Wave } from '../../../heroes/sd-cards.ts';
 import { Stadium, SEATS, VIEWS, sectionAt, seatIndex, seatFrame } from '../../../heroes/sd-stadium.ts';
-import { countTimes, unwatchedAt, project, SITES, type CountTimes } from '../../../heroes/sd-map.ts';
+import { countTimes, unwatchedAt, project, type CountTimes } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
-import { chorusRegions, chorusPictures, chorusLayers, chorusBoard, FAR_C, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
-import { ease, lerp, lerp3, withHeadroom, moneyShot } from './b-cam.ts';
+import { chorusRegions, chorusPictures, chorusLayers, chorusBoard, FAR_C, MAP_WIN, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
+import { ease, lerp, lerp3, withHeadroom, moneyShot, crowdShot, CROWD } from './b-cam.ts';
 import { chantKick } from './b-cam.ts';
 
 /**
@@ -44,13 +44,17 @@ const MAP_HOLD = 0.28;
 /** the rings shot starts this long before "see" and ends when the rings have closed (≈ "see" + 1.05) */
 const RINGS_LEAD = 0.12;
 const RINGS_END = (C: ChorusTimes) => C.see + 1.2;
-/** the rings shot frames this point of the map (0..1, y down: Europe, the Gulf, India, East Asia) and its lens */
-const RINGS_AT: [number, number] = [0.7, 0.32];
-const RINGS_FOV = { land: 13, por: 17 };
+/** the rings shot frames this point of the map (lon, lat: between India and East Asia) and its lens (16:9 degrees;
+ *  9:16 a fraction of the money shot's) */
+const RINGS_LL: [number, number] = [95, 28];
+const RINGS_FOV = { land: 13, porK: 0.62 };
+/** 16:9 lenses from inside the crowd: the map, the treaty */
+const MAP_FOV = 30;
+const TREATY_FOV = 27;
+/** 9:16 breathe: from the SE pylon up the east stand, where it looks and how it drifts */
+const BREATHE_P = { target: new THREE.Vector3(62, 14, -30), fov: 62, drift: new THREE.Vector3(-4, 3, -10) };
 /** the far stand sits this much of the frame lower than A's opposite view (sky for the lyrics) */
 const HEADROOM = 0.085;
-/** 9:16: where the lines sit (fraction of the height): in the sky just above the far stand's rim */
-const PORTRAIT_LYRICS = 0.3;
 /** the site the rings shot looks at (sd-map SITES: 2 = East Asia, 1 = Europe) */
 const RING_SITE = 2;
 /** grade (on top of CARD_GRADE) */
@@ -69,11 +73,28 @@ const EARTH_RISE = { up: 46, back: 30, fov: 58 };
 let cards: CardSection;
 let st: Stadium;
 let board: Scoreboard;
-let R: ChorusRegions;
-let P: ChorusPictures;
 let C: ChorusTimes;
 let T: CountTimes;
-let plan: { layers: Layer[]; waves: (t: number) => Wave[] };
+/** the stunt program per aspect (9:16 re-flows every far-stand picture into the slice it frames), built on first use */
+interface Plan {
+  R: ChorusRegions;
+  P: ChorusPictures;
+  layers: Layer[];
+  waves: (t: number) => Wave[];
+}
+const plans = new Map<boolean, Plan>();
+function planFor(portrait: boolean): Plan {
+  let pl = plans.get(portrait);
+  if (pl) return pl;
+  const R = chorusRegions('c1', portrait);
+  const P = chorusPictures(cards, R, T, { only: 1, flash: C.chip, redUntil: C.and }, portrait);
+  // where pre-chorus 1 leaves the stands: the Earth whole on the far stand (C's "you"), the rest down
+  const base: Layer[] = [{ t0: -1e9, region: R.map, picture: P.earthFar, tight: true }];
+  const { layers, waves } = chorusLayers(R, P, C, base);
+  pl = { R, P, layers, waves };
+  plans.set(portrait, pl);
+  return pl;
+}
 
 type ShotId = 'chant' | 'echo' | 'map' | 'board' | 'rings' | 'hang' | 'seals' | 'treaty' | 'notA' | 'notB' | 'notC' | 'crane' | 'earth';
 function shotAt(t: number): { id: ShotId; t0: number; t1: number } {
@@ -103,11 +124,6 @@ const section: CinemaSection = {
     cards = CardSection.shared(ctx.cin);
     C = chorusTimes(ctx.clock, 'chorus1');
     T = countTimes(ctx.clock);
-    R = chorusRegions('c1');
-    P = chorusPictures(cards, R, T, { only: 1, flash: C.chip, redUntil: C.and });
-    // where pre-chorus 1 leaves the stands: the Earth whole on the far stand (C's "you"), the rest down
-    const base: Layer[] = [{ t0: -1e9, region: R.map, picture: P.earthFar, tight: true }];
-    plan = chorusLayers(R, P, C, base);
     board = new Scoreboard({ id: 'shut/chorus1', env: ctx.cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -120,12 +136,14 @@ const section: CinemaSection = {
     const sh = shotAt(sub.frameT);
     const u = (sub.t - sh.t0) / Math.max(0.1, sh.t1 - sh.t0);
     const por = cin.portrait;
+    const { R } = planFor(por);
     Object.assign(cin.grade, GRADE);
     let near = 0.2;
+    let crowd: { missing: number[]; down: number[] } | null = null;
     switch (sh.id) {
       case 'chant': {
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, headroom: HEADROOM });
-        cin.shot(v.pos, v.target, { fov: v.fov * (1.1 - 0.1 * ease(u)), aperture: 0 });
+        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, aspect: cin.aspect, push: ease(u), headroom: HEADROOM });
+        cin.shot(v.pos, v.target, { fov: v.fov * (por ? 1 : 1.1 - 0.1 * ease(u)), aperture: v.aperture, focus: v.focus });
         break;
       }
       case 'echo': {
@@ -134,8 +152,16 @@ const section: CinemaSection = {
         break;
       }
       case 'map': {
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, fov: 29, fovP: 54, from: { v: 0.5, lift: 3 }, headroom: HEADROOM });
-        cin.shot(v.pos, v.target, { fov: v.fov * (1.04 - 0.04 * ease(u)), aperture: 0 });
+        // 16:9 from inside the crowd in the opposite stand (the row in front soft at the foot); 9:16 the balcony aisle
+        if (por) {
+          const v = moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: ease(u) });
+          cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
+        } else {
+          const c = crowdShot(FAR_C, cards.regionCentre(R.map), MAP_FOV * (1.04 - 0.04 * ease(u)));
+          cin.shot(c.pos, c.target, { fov: MAP_FOV * (1.04 - 0.04 * ease(u)), aperture: c.aperture, focus: c.focus });
+          crowd = c;
+          near = 0.05;
+        }
         break;
       }
       case 'board':
@@ -151,11 +177,14 @@ const section: CinemaSection = {
         break;
       }
       case 'rings': {
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por });
-        const tg = cards.picturePoint(R.map, RINGS_AT[0], RINGS_AT[1]);
-        const fov = (por ? RINGS_FOV.por : RINGS_FOV.land) * (1.05 - 0.05 * ease(u));
-        const w = withHeadroom({ pos: v.pos, target: tg, fov }, 0.12);
-        cin.shot(w.pos, w.target, { fov, aperture: 0 });
+        // a long lens on the map's east (16:9) or its middle (9:16's window): the sites in Asia
+        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, aspect: cin.aspect });
+        const m = cards.regionMap(R.map);
+        const [x, y] = project(RINGS_LL[0], RINGS_LL[1], { x: 0, y: 0, w: m.w, h: m.h }, por ? MAP_WIN.p : MAP_WIN.l);
+        const tg = cards.picturePoint(R.map, x / m.w, y / m.h);
+        const fov = (por ? v.fov * RINGS_FOV.porK : RINGS_FOV.land) * (1.05 - 0.05 * ease(u));
+        const w = withHeadroom({ pos: v.pos, target: tg, fov }, por ? 0 : 0.12);
+        cin.shot(w.pos, w.target, { fov, aperture: v.aperture * 0.5, focus: v.pos.distanceTo(tg) });
         break;
       }
       case 'seals': {
@@ -166,16 +195,26 @@ const section: CinemaSection = {
         break;
       }
       case 'treaty': {
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, fov: 24, headroom: HEADROOM });
-        cin.shot(v.pos, v.target, { fov: v.fov * (1.03 - 0.03 * ease(u)), aperture: 0 });
+        if (por) {
+          const v = moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: ease(u) });
+          cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
+        } else {
+          const fov = TREATY_FOV * (1.03 - 0.03 * ease(u));
+          const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov);
+          cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
+          crowd = c;
+          near = 0.05;
+        }
         break;
       }
       case 'notA':
       case 'notB':
       case 'notC': {
         const du = sh.id === 'notA' ? 0 : sh.id === 'notB' ? -0.045 : 0.045;
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: por, fov: 25, fovP: 52, from: { u: FAR_C + 0.5 + du, v: sh.id === 'notA' ? 0.36 : 0.2 }, headroom: HEADROOM });
-        cin.shot(v.pos, v.target, { fov: v.fov * (1.02 - 0.02 * ease(u)), aperture: 0 });
+        const v = por
+          ? moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: 0.6 + 0.4 * ease(u) })
+          : moneyShot(VIEWS, { u: FAR_C, portrait: false, fov: 25, from: { u: FAR_C + 0.5 + du, v: sh.id === 'notA' ? 0.36 : 0.2 }, headroom: HEADROOM });
+        cin.shot(v.pos, v.target, { fov: v.fov * (por ? 1 : 1.02 - 0.02 * ease(u)), aperture: v.aperture, focus: v.focus });
         break;
       }
       case 'crane': {
@@ -194,27 +233,37 @@ const section: CinemaSection = {
         break;
       }
       case 'earth': {
+        if (por) {
+          // 9:16: from the south-east pylon's platform up the east stand (the map) toward the north end: the stands
+          // run up the tall frame, the breath running along them
+          const v = VIEWS.pylon(1, { target: BREATHE_P.target, portrait: true, fov: BREATHE_P.fov });
+          cin.shot(lerp3(v.pos, v.pos.clone().add(BREATHE_P.drift), ease(u)), v.target, { fov: v.fov, aperture: 0 });
+          break;
+        }
         // from the money shot, up and back over the opposite stand: the map, then the whole bowl round it turned to
         // the Earth's ocean, the breath running round it
-        const v0 = moneyShot(VIEWS, { u: FAR_C, portrait: por, fov: 30, fovP: 56 });
+        const v0 = moneyShot(VIEWS, { u: FAR_C, portrait: false, fov: 30 });
         const k = ease(u);
         const pos = v0.pos.clone().add(new THREE.Vector3(-EARTH_RISE.back * k, EARTH_RISE.up * k, 0));
-        cin.shot(pos, v0.target.clone().add(new THREE.Vector3(-10 * k, -6 * k, 0)), { fov: lerp(v0.fov, por ? 74 : EARTH_RISE.fov, k), aperture: 0 });
+        cin.shot(pos, v0.target.clone().add(new THREE.Vector3(-10 * k, -6 * k, 0)), { fov: lerp(v0.fov, EARTH_RISE.fov, k), aperture: 0 });
         break;
       }
     }
     // the chant's "down!"s jolt the camera a touch (handheld on the hits)
     if ((KICK_SHOTS as readonly string[]).includes(sh.id)) chantKick(cin.camera, sub.t, [C.down1, C.echoDown1, C.down2, C.echoDown2, ...C.down3]);
     st.pose(cin, sub.t, { near });
-    cards.update(cin, sub, { base: DOWN, layers: plan.layers, waves: plan.waves(sub.frameT) });
+    const pl = planFor(por);
+    cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
   },
+  // the shots from inside the crowd: more lens samples, so the soft heads in front blur smoothly
+  samples: (ctx: SectionCtx, t: number) => (!ctx.cin.portrait && (shotAt(t).id === 'map' || shotAt(t).id === 'treaty') ? CROWD.samples : 8),
   // the crane turns ~90° in under three seconds: a shorter shutter keeps the heads from smearing
   shutter: (_ctx: SectionCtx, t: number) => (shotAt(t).id === 'crane' ? CRANE_SHUTTER : 0.5),
   lyrics(ctx: SectionCtx, t: number) {
     const sh = shotAt(t);
     // 9:16: the far stand is a band across the middle; the lines sit in the sky just over its rim
-    if (ctx.cin.portrait && !['board', 'hang', 'seals', 'crane'].includes(sh.id)) return { ...RALLY, place: PORTRAIT_LYRICS };
+    if (ctx.cin.portrait && !['board', 'hang', 'seals', 'crane'].includes(sh.id)) return { ...RALLY, place: 'high' };
     // in the dark sky above the rim, or (aerials, the board) low over the field
     if (sh.id === 'seals') return { ...RALLY, place: 'mid' };
     if (sh.id === 'board' || sh.id === 'hang') return { ...RALLY, place: 'low' };

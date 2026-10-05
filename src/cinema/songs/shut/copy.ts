@@ -344,6 +344,8 @@ export const B_CHORUS = {
     power: SHARED.count.power,
     letter: SHARED.count.letter,
   },
+  /** the letter's own label on the stand, one line per band (SHARED.count.letter, split for the card grid) */
+  letterLines: ['A SOMBERLY', 'WRITTEN LETTER'],
 };
 
 

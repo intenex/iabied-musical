@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { CardSection, INK, CLEAR, DOWN, cardsEye, type Layer, type Region, type Wave, type Picture } from '../../../heroes/sd-cards.ts';
-import { mapLayer, paintWorld, type CountTimes } from '../../../heroes/sd-map.ts';
+import { mapLayer, paintWorld, type CountTimes, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { SEATS } from '../../../heroes/sd-stadium.ts';
+import { SEATS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
-import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic } from './b-pics.ts';
+import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, laidOut, layoutOf } from './b-pics.ts';
+import { eye, framed } from './a-cams.ts';
+import { FAR_SPAN_P, moneyShot } from './b-cam.ts';
 import { B_CHORUS } from '../copy.ts';
 
 /**
@@ -28,9 +30,13 @@ import { B_CHORUS } from '../copy.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** the far stand (A's east straight) and the money shot's reading point */
-export const FAR_U: [number, number] = [0.16, 0.34];
-export const FAR_C = 0.25;
+/**
+ * the far stand (A's east straight) and the money shot's centre: centred a little south of the stand's middle so the
+ * words of bands 0 and 2 sit between that band's two tunnel mouths (A's TUNNELS at u 0.2207 and 0.338; a vomitory is
+ * a hole in the picture), with the picture's content in b-pics CONTENT_WIDE
+ */
+export const FAR_U: [number, number] = [0.19, 0.368];
+export const FAR_C = 0.279;
 /** a picture flips in this long before its word, so it reads ON the word */
 export const LEAD = 0.28;
 /** the chant's ripple from the far stand's centre (s) and the echo's run round the bowl (s, half a lap) */
@@ -58,19 +64,47 @@ export interface ChorusRegions {
 }
 /** where the north end's pictures read straight from: chorus 2's crane camera over the pitch's north half (chorus2.ts › NORTH_SHOT) */
 export const NORTH_EYE = new THREE.Vector3(0, 19, -28);
+/** the north end's span (u, wrapping through 0) per aspect: 9:16 a slice about as wide as the stand is tall */
 export const NORTH_U: [number, number] = [0.915, 0.085];
 const inNorth = (seat: number) => SEATS.u[seat] >= NORTH_U[0] || SEATS.u[seat] <= NORTH_U[1];
-export function chorusRegions(tag: string): ChorusRegions {
-  const eye = cardsEye(FAR_C);
+/**
+ * The far stand per aspect (A's a-cams: 16:9 the middle of the east straight, read from the opposite stand's camera
+ * platform; 9:16 a slice about as wide as the stand is tall, read from the opposite balcony's aisle camera, so the
+ * stunt fills the tall frame) and the map's window (9:16 shows Europe, Africa and Asia, as A's v1 map)
+ */
+export const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -15, lon1: 125, lat0: 70, lat1: -38 } };
+export function chorusRegions(tag: string, portrait = false): ChorusRegions {
+  const t = `${tag}-${portrait ? 'p' : 'l'}`;
+  if (portrait) {
+    // 9:16: each picture is laid out in the frame of the shot that reads it (the balcony aisle's money shot; the
+    // north crane's slice), so every band spans the frame's width
+    const v = moneyShot(VIEWS_LIKE, { u: FAR_C, portrait: true, aspect: 9 / 16, push: 1 });
+    const view = { pos: v.pos, target: v.target, fov: v.fov, aspect: 9 / 16 };
+    const nv = framed(NORTH_EYE, NORTH_SPAN_P, 9 / 16, { push: 1 });
+    return {
+      far: { u0: FAR_STAND[0], u1: FAR_STAND[1], view, name: `${t}-far` },
+      map: { u0: FAR_STAND[0], u1: FAR_STAND[1], view, gaps: false, name: `${t}-map` },
+      others: { u0: FAR_SPAN_P[1], u1: FAR_SPAN_P[0], name: `${t}-others` },
+      all: { name: `${tag}-all` },
+      bowl: { gaps: false, name: `${tag}-bowl` },
+      north: { u0: NORTH_U[0], u1: NORTH_U[1], view: { pos: nv.pos, target: nv.target, fov: nv.fov, aspect: 9 / 16 }, name: `${t}-north` },
+    };
+  }
+  const at = eye(false, FAR_C);
   return {
-    far: { u0: FAR_U[0], u1: FAR_U[1], from: eye, name: `${tag}-far` },
-    map: { u0: FAR_U[0], u1: FAR_U[1], from: eye, gaps: false, name: `${tag}-map` },
-    others: { u0: FAR_U[1], u1: FAR_U[0], name: `${tag}-others` },
+    far: { u0: FAR_U[0], u1: FAR_U[1], from: at, name: `${t}-far` },
+    map: { u0: FAR_U[0], u1: FAR_U[1], from: at, gaps: false, name: `${t}-map` },
+    others: { u0: FAR_U[1], u1: FAR_U[0], name: `${t}-others` },
     all: { name: `${tag}-all` },
     bowl: { gaps: false, name: `${tag}-bowl` },
-    north: { u0: NORTH_U[0], u1: NORTH_U[1], from: NORTH_EYE, name: `${tag}-north` },
+    north: { u0: NORTH_U[0], u1: NORTH_U[1], from: NORTH_EYE, name: `${t}-north` },
   };
 }
+/** the whole east straight (a 9:16 view region keeps what its camera sees of it) */
+const FAR_STAND: [number, number] = [0.16, 0.36];
+/** the north end's 9:16 slice (u, through 0): about as wide as the stand is tall */
+export const NORTH_SPAN_P: [number, number] = [-0.03, 0.03];
+const VIEWS_LIKE = VIEWS;
 
 export interface ChorusPictures {
   chant: Picture;
@@ -94,9 +128,11 @@ export interface Chorus2Pictures {
   north: { pause: Picture; promise: Picture; release: Picture; stock: Picture; meter: (t: number) => Picture };
 }
 /** chorus 2's extra pictures on the north end (under the scoreboard): the power meter and the three gestures */
-export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [number, number]): Chorus2Pictures {
-  const n = (fn: (p: Picture) => Picture) => fn(cards.picture(R.north));
-  const base = cards.picture(R.north);
+export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [number, number], portrait = false): Chorus2Pictures {
+  const L = layoutOf(cards.regionMap(R.north), portrait);
+  const blank = () => laidOut(cards.picture(R.north), L);
+  const n = (fn: (p: Picture) => Picture) => fn(blank());
+  const base = blank();
   const [m0, m1] = meter;
   return {
     north: {
@@ -108,16 +144,19 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
       meter: (t: number) => {
         const k = Math.floor(Math.max(0, t - m0) * 10) / 10 / Math.max(0.1, m1 - m0);
         const shake = t > m1 ? 0.03 * Math.sin(Math.floor(t * 8) * 2.1) : 0;
-        return meterPic(base.clone(), Math.min(0.97, k * 0.95 + shake));
+        return meterPic(laidOut(base.clone(), L), Math.min(0.97, k * 0.95 + shake));
       },
     },
   };
 }
 
-export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }): ChorusPictures {
-  const far = (fn: (p: Picture) => Picture) => fn(cards.picture(R.far));
-  const meterBase = cards.picture(R.far);
+export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }, portrait = false): ChorusPictures {
+  const L = layoutOf(cards.regionMap(R.far), portrait);
+  const blank = () => laidOut(cards.picture(R.far), L);
+  const far = (fn: (p: Picture) => Picture) => fn(blank());
+  const meterBase = blank();
   const [m0, m1] = o.meter ?? [0, 0];
+  const win = portrait ? MAP_WIN.p : MAP_WIN.l;
   return {
     chant: far(chantPic),
     treaty: far(treatyPic),
@@ -130,10 +169,10 @@ export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTim
     letter: far((p) => letterPic(p)),
     stock: far((p) => p.fill(INK.stock)),
     earth: paintWorld(cards.picture(R.bowl), undefined, { lon0: EARTH_LON0, lon1: EARTH_LON0 + 360 }),
-    earthFar: paintWorld(cards.picture(R.map)),
-    map: mapLayer(cards.picture(R.map), T, { only: o.only, flash: o.flash, redUntil: o.redUntil }),
+    earthFar: paintWorld(cards.picture(R.map), undefined, win),
+    map: mapLayer(cards.picture(R.map), T, { only: o.only, flash: o.flash, redUntil: o.redUntil, world: win }),
     // the meter's needle climbs into the red over [m0, m1], one flip frame per tenth of a second
-    meter: (t: number) => meterPic(meterBase.clone(), Math.min(1, Math.max(0, (Math.floor((t - m0) * 10) / 10 / Math.max(0.1, m1 - m0)) * 0.95))),
+    meter: (t: number) => meterPic(laidOut(meterBase.clone(), L), Math.min(1, Math.max(0, (Math.floor((t - m0) * 10) / 10 / Math.max(0.1, m1 - m0)) * 0.95))),
   };
 }
 
