@@ -238,5 +238,13 @@ export const SHARED = {
 // ============================================================== C · PRE1 + V2 + RULES + PRE2 (builder C)
 
 // ============================================================== D · BRIDGE + QUARTER (builder D)
+/**
+ * THE PEOPLE (heroes/sd-people.ts; every builder's close shots use them). The only words they carry: the
+ * seat stencilled small on the back of each stunt card a person holds (fixed width: never longer than
+ * SEC 100 · ROW 25 · SEAT 40).
+ */
+export const D_PEOPLE = {
+  stencil: (sec: number, row: number, seat: number) => `SEC ${sec} · ROW ${row} · SEAT ${seat}`,
+};
 
 // ============================================================== E · CHORUS3 + OUTRO (builder E)

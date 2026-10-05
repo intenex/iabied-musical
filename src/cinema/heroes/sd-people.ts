@@ -1,0 +1,1348 @@
+import * as THREE from 'three';
+import { AlPerson, type ArmPose, type ArmMix } from './al-people.ts';
+import { lookFor, specFor, WARDROBE, HAND_SHAPES, HEAD_SCALE, HAT_DEPTH, type Role, type HandShape } from './al-people-parts.ts';
+import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
+import { SD } from '../songs/shut/palette.ts';
+import { D_PEOPLE } from '../songs/shut/copy.ts';
+
+/**
+ * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
+ * and outro, and anyone's near rows). Storyboard: docs/storyboard-18.md › The look (the people) and Ownership.
+ * Owner: sd-d. The API only grows; tell the director when it changes.
+ *
+ * A present-day crowd in a floodlit stadium, adapted from No. 16's sculpted people (heroes/al-people*.ts: their
+ * rig, hands, sculpts and cloth shaders) into roles in their own clothes. **Seen from behind, in profile against
+ * the floodlight and by their hands and sleeves, never a close face** (No. 16's faces were its weak point).
+ * Nobody is a real person; the police officer and the soldier are marchers in a crowd, never a line.
+ *
+ * ── Units and frame ──────────────────────────────────────────────────────
+ *   Metres. A person's origin is the point between the feet on the floor (for a seated person: the floor of
+ *   their row, the tread); yaw 0 faces +Z; the figure's +X is its own LEFT. A seated person's hips sit
+ *   SEAT_H above the floor (sit = 1).
+ *
+ * ── THE CAST (SD_ROLES; `variant` picks the look within a role) ─────────
+ *   'mom'      a mum with a baby in a front carrier (straps crossed on her back), a knit jumper, a beanie
+ *   'dad'      a dad in a canvas work jacket and a ball cap; with `shoulders: true` (default) a child rides on
+ *              his shoulders, his hands on her shins, her card held up over his head
+ *   'cop'      a police officer: navy uniform, shirt and tie, a peaked cap with a badge (a marcher, no kit)
+ *   'soldier'  a soldier in an olive jumper and a maroon beret (a marcher, no weapon)
+ *   'nurse'    a nurse in teal scrubs with a lanyard
+ *   'farmer'   a farmer in a waxed jacket and a flat cap
+ *   'cook'     a cook in whites, sleeves rolled, a pleated toque
+ *   'teacher'  a teacher in a tweed jacket and a scarf
+ *   'student'  a student in a hoodie (hood down) with a backpack
+ *   'grandma'  a grandmother in a long coat with a fur collar, grey hair in a bun, a knitted hat
+ *   'builder'  a construction worker: hi-vis jacket with reflective bands, a hard hat
+ *   'kid'      a child (a smaller body, a bigger head) in a bobble hat
+ *   'fan'      everyone else: variant (any integer) picks a body, head, skin, hair, colours and hat (beanie,
+ *              cap, hood, scarf, nothing) deterministically
+ *
+ * ── Setup ────────────────────────────────────────────────────────────────
+ *   import { SdPerson, preloadSdPeople } from '../../../heroes/sd-people.ts';
+ *   preloadSdPeople(['mom', 'dad', 'cop']);           // optional: start meshing early (baked meshes load fast)
+ *   const p = new SdPerson('cop', { env: ctx.cin.envMap, card: { front: SD.cardRed, back: SD.cardWhite }, seat: [37, 12, 9] });
+ *   ctx.group.add(p.group); await p.ready;
+ *
+ * ── Every sub-frame (pure) ───────────────────────────────────────────────
+ *   p.update(sub.t, pose)       SdPose (all optional):
+ *     pos, yaw, scale            placement (world)
+ *     sit                        0 standing … 1 seated (hips on a seat SEAT_H above pos)
+ *     card                       the card's height: 0 on the lap … 0.5 at the chest … 1 up in front of the face
+ *                                (the stunt's hold) … 1.5 overhead (arms up; marching). Both hands on its side edges
+ *     cardFlip                   0 front out (the stunt side faces the field) … 1 turned over (the back out)
+ *     cardOn                     false: no card (empty hands)
+ *     look / lookAmt             a world point the head turns to (clamped), how far (default 0.8)
+ *     turn                       turn round in the seat (radians, + toward its left): shoulders and head
+ *     laugh                      0..1 head back, shoulders shaking
+ *     talk                       0..1 turned to a neighbour, a hand gesturing (E's "Talk about it.")
+ *     point                      0..1 the right forefinger points at their own chest ("that means you", "US")
+ *     torch                      0..1 the right hand raises a phone overhead, its torch toward the field
+ *     torchOn                    0..1 the torch's LED (the only thing on a person that glows)
+ *     walk                       walk phase in steps (legs swing; the caller moves pos along the path)
+ *     lean, sway, nod, tilt      body and head (as AlPerson)
+ *     seed                       a per-person offset for idle motion (default from the person)
+ *     visible
+ *   Child on the dad's shoulders: posed by the dad (pose.child: { card, laugh } passes to her).
+ *
+ * ── Queries (after update) ───────────────────────────────────────────────
+ *   p.anchor('head' | 'top' | 'chest' | 'handL' | 'handR' | 'feet' | 'card' | 'torch')   world point
+ *   p.cardFrame()               the card's world matrix (centre, +Z out of its FRONT face)
+ *   p.spheres()                 hand collision spheres (kit/contact.ts)
+ *   p.cardBox()                 the card as a kit/contact.ts box { center, half, quat, name }
+ *   SEAT_H, CARD (size), torchLight (a THREE.SpotLight child of the phone; enable with `torchLight: true`)
+ *
+ * ── THE CROWD: SdCrowd (instanced; thousands) ────────────────────────────
+ *   For the field full of marchers (E), the march down the aisles and round the track (D), anything far.
+ *   Simple figures in mixed clothes (skin, hair, hats vary), legs that walk, arms that raise a card overhead,
+ *   lit by the scene's lights (MeshStandardMaterial).
+ *     const crowd = new SdCrowd({ n: 4000, seed: 7, env });  ctx.group.add(crowd.group);
+ *     crowd.update(t, (i, m) => { m.x = …; m.z = …; m.yaw = …; m.walk = phase; m.walkAmt = 1; m.up = 0..1;
+ *                                 m.color = [r, g, b] (card front, linear 0..1); m.visible = true; });
+ *     crowd.seedOf(i) → 0..1     a stable random per marcher (pace, delay)
+ *   Layout helpers: crowdField(n, rect, seed), trackPoint(s, lane, track) (see TRACK).
+ *
+ * Every on-screen word: copy.ts › D_PEOPLE (the card's stencilled seat number). Built to be edited: the cast
+ * in SD_ROLES and FAN_*, the wardrobe swatches in WEAR, the props as small builders below.
+ */
+
+// ====================================================================== constants
+/** the stunt card: 40 × 30 cm card stock, its bow (m at the centre) */
+export const CARD = { w: 0.4, h: 0.3, t: 0.0025, bow: 0.008 };
+/** a stadium seat pan's height above its row's tread (m) */
+export const SEAT_H = 0.44;
+/** how the held card sits in chest space (m): face height, chest height, lap */
+const HOLD = {
+  face: { y: 0.27, z: 0.36 },
+  chest: { y: 0.0, z: 0.32 },
+  lap: { y: -0.36, z: 0.3 },
+  over: { y: 0.66, z: 0.2 },
+};
+
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const sstep = (a: number, b: number, x: number) => {
+  const u = clamp01((x - a) / (b - a));
+  return u * u * (3 - 2 * u);
+};
+const lin = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+
+// ====================================================================== the wardrobe (present-day)
+const R = (live: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film: 0.5, rough, medium, ...o });
+/** skin tones (sRGB): a world crowd */
+export const SKIN = [0xf0cdb4, 0xe2b898, 0xd8a47c, 0xc08a60, 0xa06a46, 0x7e4e32, 0x5a3422];
+export const HAIR = { black: 0x100c0a, dark: 0x24170e, brown: 0x3e2818, auburn: 0x5e2a16, fair: 0xb08c58, grey: 0x9a948a, white: 0xcfcac2 };
+/** the swatches people wear */
+export const WEAR = {
+  denim: R(0x34475f, 0.86, 'wool', { sheen: 0.2 }),
+  denimDark: R(0x1e2838, 0.86, 'wool', { sheen: 0.2 }),
+  chino: R(0x8a7a5c, 0.8, 'wool', { sheen: 0.2 }),
+  black: R(0x16161a, 0.8, 'wool', { sheen: 0.25 }),
+  charcoal: R(0x2e3036, 0.82, 'wool', { sheen: 0.25 }),
+  knitRust: R(0x9a4a2a, 0.9, 'knit', { sheen: 0.35 }),
+  knitCream: R(0xe2dccb, 0.9, 'knit', { sheen: 0.35 }),
+  knitNavy: R(0x26304a, 0.9, 'knit', { sheen: 0.35 }),
+  knitGreen: R(0x35503a, 0.9, 'knit', { sheen: 0.35 }),
+  olive: R(0x4a5032, 0.88, 'knit', { sheen: 0.3 }),
+  hoodieGrey: R(0x6e7078, 0.95, 'wool', { sheen: 0.45 }),
+  hoodieRed: R(0x8e2a2a, 0.95, 'wool', { sheen: 0.45 }),
+  puffer: R(0x1f3a5a, 0.42, 'satin', { sheen: 0.5, coat: 0.15 }),
+  pufferRed: R(0xa8262a, 0.42, 'satin', { sheen: 0.5, coat: 0.15 }),
+  pufferBlack: R(0x15161a, 0.38, 'satin', { sheen: 0.5, coat: 0.2 }),
+  canvas: R(0x7c6236, 0.88, 'wool', { sheen: 0.2 }),
+  wax: R(0x3a3a24, 0.5, 'satin', { sheen: 0.35, coat: 0.25 }),
+  tweed: R(0x6a5440, 0.88, 'tweed'),
+  navy: R(0x182033, 0.8, 'wool', { sheen: 0.25 }),
+  shirtBlue: R(0xb8c8dc, 0.55, 'poplin', { sheen: 0.2 }),
+  shirtWhite: R(0xf0eee8, 0.55, 'poplin', { sheen: 0.2 }),
+  tieBlack: R(0x0e0e10, 0.4, 'satin', { sheen: 0.5 }),
+  scrubs: R(0x2a7c80, 0.7, 'poplin', { sheen: 0.2 }),
+  whites: R(0xf2f0ea, 0.62, 'poplin', { sheen: 0.25, cav: 0.45 }),
+  hivis: R(0xd4ec2a, 0.6, 'wool', { sheen: 0.3 }),
+  coatCamel: R(0x9a7448, 0.86, 'wool', { sheen: 0.3 }),
+  coatPlum: R(0x4e2a3e, 0.86, 'wool', { sheen: 0.3 }),
+  fur: R(0x5a4636, 0.95, 'fur'),
+  shoe: R(0x18140f, 0.45, 'patent', { coat: 0.3 }),
+  trainer: R(0xdedad2, 0.7, 'wool'),
+  boot: R(0x2a1e14, 0.5, 'patent', { coat: 0.4 }),
+  button: R(0x1a1410, 0.3, 'patent', { coat: 0.8 }),
+  brass: R(0xb08a40, 0.3, 'patent', { metal: 1 }),
+};
+type Wear = keyof typeof WEAR;
+
+/** hats and props (built below) */
+export type HatKind = 'none' | 'beanie' | 'bobble' | 'cap' | 'police' | 'beret' | 'hardhat' | 'toque' | 'flat' | 'knit';
+export type PropKind = 'carrier' | 'lanyard' | 'scarf' | 'backpack' | 'hivis' | 'hood' | 'epaulettes';
+
+export type SdRole = 'mom' | 'dad' | 'cop' | 'soldier' | 'nurse' | 'farmer' | 'cook' | 'teacher' | 'student' | 'grandma' | 'builder' | 'kid' | 'fan';
+export const SD_ROLE_NAMES: SdRole[] = ['mom', 'dad', 'cop', 'soldier', 'nurse', 'farmer', 'cook', 'teacher', 'student', 'grandma', 'builder', 'kid', 'fan'];
+
+export interface SdRoleDef {
+  /** the No. 16 sculpt that gives the body (tailoring) and the one that gives the head (face, hair) */
+  body: [Role, number];
+  head: [Role, number];
+  /** height to the crown (m) */
+  stature: number;
+  skin: number;
+  hair: number;
+  /** body regions: jacket, trim (lapels), shirt, tie, trousers, shoes, extra */
+  wear: { jacket: Wear; trim?: Wear; shirt?: Wear; tie?: Wear; trousers: Wear; shoes: Wear; extra?: Wear };
+  hat: HatKind;
+  hatColor?: number;
+  props: PropKind[];
+  propColor?: number;
+  /** head scale over an adult's (a child's bigger head) */
+  headScale?: number;
+}
+
+/** the named roles (variants vary skin and hair) */
+function roleDef(role: SdRole, v: number): SdRoleDef {
+  const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
+  switch (role) {
+    case 'mom':
+      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrier'], propColor: 0x3a4a58 };
+    case 'dad':
+      return { body: ['photographer', 0], head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
+    case 'cop':
+      return { body: ['groom', 0], head: ['sailor', 2], stature: 1.79, skin: sk(5), hair: HAIR.black, wear: { jacket: 'navy', trim: 'navy', shirt: 'shirtBlue', tie: 'tieBlack', trousers: 'navy', shoes: 'shoe' }, hat: 'police', hatColor: 0x161c2c, props: ['epaulettes'] };
+    case 'soldier':
+      return { body: ['sailor', 2], head: ['groom', 0], stature: 1.78, skin: sk(2), hair: HAIR.dark, wear: { jacket: 'olive', trousers: 'olive', shoes: 'boot' }, hat: 'beret', hatColor: 0x5a1820, props: ['epaulettes'] };
+    case 'nurse':
+      return { body: ['sailor', 1], head: ['lady', 0], stature: 1.65, skin: sk(6), hair: HAIR.black, wear: { jacket: 'scrubs', trousers: 'scrubs', shoes: 'trainer' }, hat: 'none', props: ['lanyard'], propColor: 0x2a54a8 };
+    case 'farmer':
+      return { body: ['friend', 0], head: ['official', 0], stature: 1.77, skin: sk(1), hair: HAIR.grey, wear: { jacket: 'wax', trim: 'wax', shirt: 'knitGreen', tie: 'knitGreen', trousers: 'chino', shoes: 'boot' }, hat: 'flat', hatColor: 0x5a4a36, props: [] };
+    case 'cook':
+      return { body: ['midgley', 0], head: ['barber', 3], stature: 1.75, skin: sk(3), hair: HAIR.dark, wear: { jacket: 'whites', shirt: 'whites', tie: 'whites', trousers: 'charcoal', shoes: 'shoe', extra: 'whites' }, hat: 'toque', props: [] };
+    case 'teacher':
+      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'none', props: ['scarf'], propColor: 0x8a2a2a };
+    case 'student':
+      return { body: ['sailor', 0], head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'none', props: ['hood', 'backpack'], propColor: 0x1e2a1e };
+    case 'grandma':
+      return { body: ['lady', 0], head: ['lady', 0], stature: 1.6, skin: sk(0), hair: HAIR.white, wear: { jacket: 'coatPlum', trim: 'coatPlum', shirt: 'knitCream', tie: 'coatPlum', trousers: 'coatPlum', shoes: 'shoe', extra: 'fur' }, hat: 'knit', hatColor: 0x9a3a52, props: [] };
+    case 'builder':
+      return { body: ['sailor', 2], head: ['sailor', 1], stature: 1.82, skin: sk(3), hair: HAIR.brown, wear: { jacket: 'hivis', trousers: 'denimDark', shoes: 'boot' }, hat: 'hardhat', hatColor: 0xf2c230, props: ['hivis'] };
+    case 'kid':
+      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.06, skin: sk(1), hair: HAIR.auburn, wear: { jacket: 'pufferRed', trousers: 'denim', shoes: 'trainer' }, hat: 'bobble', hatColor: 0x2a6a8a, props: [], headScale: 1.32 };
+    case 'fan':
+      return fanDef(v);
+  }
+}
+
+/** everyone else: bodies, heads, colours and hats by variant (deterministic) */
+const FAN_BODIES: [Role, number][] = [['sailor', 0], ['sailor', 1], ['sailor', 2], ['photographer', 1], ['groom', 0], ['friend', 0], ['photographer', 2]];
+const FAN_HEADS: [Role, number][] = [['groom', 0], ['sailor', 0], ['sailor', 2], ['bride', 0], ['lady', 0], ['technician', 0], ['official', 0], ['midgley', 0], ['barber', 3]];
+const FAN_TOPS: Wear[] = ['puffer', 'pufferRed', 'pufferBlack', 'knitNavy', 'knitGreen', 'knitCream', 'hoodieGrey', 'hoodieRed', 'denim', 'canvas', 'wax', 'charcoal'];
+const FAN_LEGS: Wear[] = ['denim', 'denimDark', 'black', 'chino', 'charcoal'];
+const FAN_HATS: HatKind[] = ['none', 'none', 'beanie', 'cap', 'none', 'bobble', 'none', 'beanie'];
+const HAT_COLS = [0x1e2a3a, 0x8a2a2a, 0x2e4a2e, 0xd8d2c4, 0x14141a, 0xa86a20, 0x3a2a4e];
+export function fanDef(v: number): SdRoleDef {
+  const h = (k: number) => hash(v * 7.31 + k * 1.913);
+  const head = FAN_HEADS[Math.floor(h(1) * FAN_HEADS.length)];
+  const female = head[0] === 'bride' || head[0] === 'lady';
+  const old = head[0] === 'official';
+  const props: PropKind[] = [];
+  const top = FAN_TOPS[Math.floor(h(3) * FAN_TOPS.length)];
+  if (h(6) < 0.22) props.push('scarf');
+  if ((top === 'hoodieGrey' || top === 'hoodieRed') && h(7) < 0.7) props.push('hood');
+  return {
+    body: FAN_BODIES[Math.floor(h(2) * FAN_BODIES.length)],
+    head,
+    stature: (female ? 1.6 : 1.7) + h(4) * 0.16,
+    skin: SKIN[Math.floor(h(5) * SKIN.length)],
+    hair: old ? HAIR.grey : [HAIR.black, HAIR.dark, HAIR.brown, HAIR.auburn, HAIR.fair, HAIR.black][Math.floor(h(8) * 6)],
+    wear: { jacket: top, trim: top, shirt: 'knitCream', tie: top, trousers: FAN_LEGS[Math.floor(h(9) * FAN_LEGS.length)], shoes: h(10) < 0.5 ? 'trainer' : 'boot' },
+    hat: FAN_HATS[Math.floor(h(11) * FAN_HATS.length)],
+    hatColor: HAT_COLS[Math.floor(h(12) * HAT_COLS.length)],
+    props,
+    propColor: [0x8a2a2a, 0x2a4a8a, 0xd8b030, 0x2e6a3e][Math.floor(h(13) * 4)],
+  };
+}
+
+/** start meshing the sculpts these roles use (the baked cache makes this fast) */
+export function preloadSdPeople(roles: (SdRole | [SdRole, number])[]) {
+  const seen = new Set<string>();
+  for (const r of roles) {
+    const [role, v] = Array.isArray(r) ? r : [r, 0];
+    const d = roleDef(role, v);
+    for (const [ro, va] of [d.body, d.head]) {
+      const k = `${ro}/${va}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      void new AlPerson(ro, { mode: 'live', variant: va }).ready;
+    }
+  }
+}
+
+// ====================================================================== textures (shared, built once)
+let KNIT: THREE.Texture | null = null;
+function knitTexture() {
+  if (KNIT) return KNIT;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#808080';
+  g.fillRect(0, 0, 64, 64);
+  // rib columns of little V stitches
+  for (let x = 0; x < 64; x += 8)
+    for (let y = 0; y < 64; y += 6) {
+      g.fillStyle = '#b0b0b0';
+      g.beginPath();
+      g.ellipse(x + 2.2, y + 3, 1.8, 3.2, 0.5, 0, Math.PI * 2);
+      g.ellipse(x + 5.8, y + 3, 1.8, 3.2, -0.5, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#404040';
+      g.fillRect(x + 7.4, y, 0.8, 6);
+    }
+  KNIT = new THREE.CanvasTexture(c);
+  KNIT.wrapS = KNIT.wrapT = THREE.RepeatWrapping;
+  KNIT.repeat.set(10, 3);
+  return KNIT;
+}
+
+function stripesTexture(a: number, b: number) {
+  const c = document.createElement('canvas');
+  c.width = 8;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = '#' + (i % 2 ? a : b).toString(16).padStart(6, '0');
+    g.fillRect(0, i * 8, 8, 8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** cloth for props: matte, soft sheen, the scene's env kept faint */
+function cloth(hex: number, env?: THREE.Texture, o: THREE.MeshPhysicalMaterialParameters = {}) {
+  const m = new THREE.MeshPhysicalMaterial({ color: lin(hex), roughness: 0.9, sheen: 0.6, sheenRoughness: 0.6, sheenColor: 0xffffff, ...o });
+  if (env) {
+    m.envMap = env;
+    m.envMapIntensity = 0.05;
+  }
+  return m;
+}
+function knit(hex: number, env?: THREE.Texture) {
+  return cloth(hex, env, { bumpMap: knitTexture(), bumpScale: 1.2 });
+}
+
+// ====================================================================== props (geometry builders)
+function lathe(profile: [number, number][], depth = HAT_DEPTH, seg = 40) {
+  const g = new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(Math.max(1e-4, r), y)),
+    seg,
+  );
+  g.scale(1, 1, depth);
+  g.computeVertexNormals();
+  return g;
+}
+const mk = (g: THREE.BufferGeometry, m: THREE.Material, at?: [number, number, number], rot?: [number, number, number]) => {
+  const o = new THREE.Mesh(g, m);
+  if (at) o.position.set(...at);
+  if (rot) o.rotation.set(...rot);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+};
+
+/** a hat on the head bone (head space; the seat of a hat is RIG.hatSeat = [0, 0.172, -0.006]) */
+function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object3D | null {
+  const g = new THREE.Group();
+  const seat = new THREE.Vector3(0, 0.172, -0.006);
+  switch (kind) {
+    case 'none':
+      return null;
+    case 'beanie':
+    case 'bobble':
+    case 'knit': {
+      const m = knit(col, env);
+      const dome = new THREE.SphereGeometry(0.1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+      dome.scale(1.0, kind === 'knit' ? 0.9 : 1.08, HAT_DEPTH);
+      g.add(mk(dome, m, [0, -0.035, 0]));
+      const cuff = new THREE.TorusGeometry(0.1, 0.017, 10, 40);
+      cuff.rotateX(Math.PI / 2);
+      cuff.scale(1, 1, HAT_DEPTH);
+      g.add(mk(cuff, m, [0, -0.028, 0]));
+      if (kind === 'bobble') g.add(mk(new THREE.SphereGeometry(0.038, 14, 10), cloth(0xf2eee4, env, { roughness: 1, sheen: 1 }), [0, 0.085, 0]));
+      g.rotation.x = -0.12;
+      break;
+    }
+    case 'cap': {
+      const m = cloth(col, env, { roughness: 0.85 });
+      const dome = new THREE.SphereGeometry(0.1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      dome.scale(1, 0.82, HAT_DEPTH);
+      g.add(mk(dome, m, [0, -0.02, 0]));
+      const bill = new THREE.CylinderGeometry(0.085, 0.085, 0.006, 24, 1, false, -Math.PI / 2, Math.PI);
+      bill.scale(1, 1, 0.95);
+      g.add(mk(bill, m, [0, -0.018, 0.1], [0.12, 0, 0]));
+      g.add(mk(new THREE.SphereGeometry(0.008, 8, 6), m, [0, 0.062, 0]));
+      break;
+    }
+    case 'police': {
+      const m = cloth(col, env, { roughness: 0.75 });
+      g.add(mk(lathe([[0.0, 0.088], [0.118, 0.09], [0.126, 0.083], [0.118, 0.07], [0.1, 0.04], [0.095, 0.0], [0.0, 0.0]], HAT_DEPTH * 1.02), m));
+      g.add(mk(lathe([[0.0965, 0.0], [0.0985, 0.034], [0.097, 0.035]], HAT_DEPTH * 1.02), cloth(0x08080a, env, { roughness: 0.5 })));
+      const visor = new THREE.CylinderGeometry(0.09, 0.09, 0.005, 24, 1, false, -Math.PI / 2, Math.PI);
+      visor.scale(1, 1, 0.75);
+      g.add(mk(visor, new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.15, clearcoat: 1, envMap: env ?? null, envMapIntensity: 0.3 }), [0, -0.002, 0.098], [0.32, 0, 0]));
+      const badge = new THREE.CylinderGeometry(0.016, 0.016, 0.004, 6);
+      badge.rotateX(Math.PI / 2);
+      g.add(mk(badge, new THREE.MeshPhysicalMaterial({ color: 0xc8ccd4, roughness: 0.25, metalness: 1, envMap: env ?? null, envMapIntensity: 0.6 }), [0, 0.05, 0.123], [-0.25, 0, 0]));
+      break;
+    }
+    case 'beret': {
+      const m = cloth(col, env, { roughness: 0.95, sheen: 0.8 });
+      const top = new THREE.SphereGeometry(1, 32, 16);
+      top.scale(0.118, 0.034, 0.13);
+      g.add(mk(top, m, [-0.018, 0.03, -0.004], [0, 0, 0.2]));
+      const band = new THREE.TorusGeometry(0.095, 0.009, 8, 40);
+      band.rotateX(Math.PI / 2);
+      band.scale(1, 1, HAT_DEPTH);
+      g.add(mk(band, cloth(0x1a1210, env, { roughness: 0.6 }), [0, 0.004, 0]));
+      g.add(mk(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xb8902e, roughness: 0.3, metalness: 1, envMap: env ?? null, envMapIntensity: 0.6 }), [0.05, 0.024, 0.088]));
+      break;
+    }
+    case 'hardhat': {
+      const m = new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3, envMap: env ?? null, envMapIntensity: 0.15 });
+      g.add(mk(lathe([[0.0, 0.135], [0.06, 0.13], [0.1, 0.1], [0.116, 0.05], [0.12, 0.0], [0.152, -0.008], [0.154, -0.016], [0.118, -0.012], [0.0, 0.0]], 1.18, 48), m, [0, -0.03, 0]));
+      g.add(mk(new THREE.BoxGeometry(0.02, 0.018, 0.25), m, [0, 0.1, 0]));
+      break;
+    }
+    case 'toque': {
+      const m = cloth(0xf4f2ec, env, { roughness: 0.7, sheen: 0.4 });
+      const prof: [number, number][] = [[0.098, 0.0], [0.1, 0.05], [0.112, 0.15], [0.122, 0.21], [0.11, 0.235], [0.0, 0.24]];
+      const geo = lathe(prof, HAT_DEPTH, 64);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        if (y < 0.05 || y > 0.225) continue;
+        const a = Math.atan2(p.getZ(i), p.getX(i));
+        const k = 1 + 0.035 * Math.max(0, Math.sin(a * 16)) * sstep(0.05, 0.12, y);
+        p.setX(i, p.getX(i) * k);
+        p.setZ(i, p.getZ(i) * k);
+      }
+      geo.computeVertexNormals();
+      g.add(mk(geo, m, [0, -0.02, 0]));
+      break;
+    }
+    case 'flat': {
+      const m = cloth(col, env, { roughness: 0.95 });
+      const c = new THREE.SphereGeometry(1, 32, 16);
+      c.scale(0.108, 0.05, 0.122);
+      g.add(mk(c, m, [0, 0.008, 0.016]));
+      const peak = new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      peak.scale(0.088, 0.012, 0.068);
+      g.add(mk(peak, m, [0, -0.014, 0.1], [0.12, 0, 0]));
+      break;
+    }
+  }
+  g.position.copy(seat);
+  return g;
+}
+
+/** a flat strap laid over a body: points (chest space), width, the outward direction at each point */
+function ribbon(pts: THREE.Vector3[], width: number, out: (p: THREE.Vector3) => THREE.Vector3) {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const t = pts[Math.min(pts.length - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize();
+    const n = out(p);
+    const s = new THREE.Vector3().crossVectors(t, n).normalize().multiplyScalar(width / 2);
+    pos.push(p.x + s.x, p.y + s.y, p.z + s.z, p.x - s.x, p.y - s.y, p.z - s.z);
+    nor.push(n.x, n.y, n.z, n.x, n.y, n.z);
+    if (i < pts.length - 1) {
+      const a = i * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/**
+ * The torso's surface in CHEST space (the sculpt's chest and belly ellipsoids; chest joint at figure y 1.30):
+ * a point pushed out to the body's skin plus `off`, and its outward normal.
+ */
+function onTorso(girth: number, p: THREE.Vector3, off: number) {
+  const W = girth;
+  const C = { c: new THREE.Vector3(0, 0.038, -0.004), r: new THREE.Vector3(0.182 * W + 0.012, 0.158, 0.118 * W + 0.012) };
+  const B = { c: new THREE.Vector3(0, -0.17, 0.004), r: new THREE.Vector3(0.152 * W + 0.014, 0.15, 0.1 * W + 0.016) };
+  const E = p.y > -0.08 ? C : B;
+  const d = p.clone().sub(E.c);
+  const q = new THREE.Vector3(d.x / E.r.x, d.y / E.r.y, d.z / E.r.z);
+  const l = Math.max(1e-4, q.length());
+  const s = d.clone().divideScalar(l).add(E.c);
+  const n = new THREE.Vector3(d.x / (E.r.x * E.r.x), d.y / (E.r.y * E.r.y), d.z / (E.r.z * E.r.z)).normalize();
+  return { p: s.addScaledVector(n, off), n };
+}
+
+function strapAcross(girth: number, a: THREE.Vector3, b: THREE.Vector3, width: number, mat: THREE.Material, n = 24, off = 0.006) {
+  const pts: THREE.Vector3[] = [];
+  const ns: THREE.Vector3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const q = onTorso(girth, a.clone().lerp(b, i / n), off);
+    pts.push(q.p);
+    ns.push(q.n);
+  }
+  const geo = ribbon(pts, width, (p) => ns[pts.indexOf(p)] ?? new THREE.Vector3(0, 0, 1));
+  return mk(geo, mat);
+}
+
+/** torso and neck props on the chest bone (chest space) */
+function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.Texture) {
+  const g = new THREE.Group();
+  const W = girth;
+  for (const k of kinds) {
+    switch (k) {
+      case 'carrier': {
+        const fab = cloth(col, env, { roughness: 0.85 });
+        // the pouch on her front, the baby's head in a knit hat peeking over it
+        const pouch = new THREE.SphereGeometry(1, 24, 16);
+        pouch.scale(0.15, 0.17, 0.085);
+        g.add(mk(pouch, fab, [0, -0.06, 0.118 * W + 0.06]));
+        g.add(mk(new THREE.SphereGeometry(0.058, 20, 14), plainMaterial(R(0xecc6aa, 0.6, 'skin', { sheen: 0.3 }), 'live', env), [0, 0.1, 0.118 * W + 0.075]));
+        const bh = new THREE.SphereGeometry(0.06, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+        g.add(mk(bh, knit(0xe8b8c0, env), [0, 0.112, 0.118 * W + 0.072], [-0.3, 0, 0]));
+        // the straps: over each shoulder, crossing on her back
+        for (const s of [1, -1]) {
+          g.add(strapAcross(W, new THREE.Vector3(s * 0.1, 0.17, 0.06), new THREE.Vector3(s * 0.11, 0.17, -0.06), 0.05, fab, 8));
+          g.add(strapAcross(W, new THREE.Vector3(s * 0.11, 0.165, -0.06), new THREE.Vector3(-s * 0.13, -0.2, -0.11), 0.05, fab, 26));
+          g.add(strapAcross(W, new THREE.Vector3(s * 0.1, 0.17, 0.06), new THREE.Vector3(s * 0.12, 0.06, 0.13), 0.05, fab, 8));
+        }
+        g.add(strapAcross(W, new THREE.Vector3(-0.15, -0.2, 0.0), new THREE.Vector3(0.15, -0.2, 0.0), 0.06, fab, 2));
+        // the waist belt round the back
+        const belt: THREE.Vector3[] = [];
+        for (let i = 0; i <= 24; i++) {
+          const a = Math.PI * (0.05 + 0.9 * (i / 24)) + Math.PI;
+          belt.push(new THREE.Vector3(Math.cos(a) * 0.2, -0.22, Math.sin(a) * 0.15));
+        }
+        const bp: THREE.Vector3[] = [];
+        const bn: THREE.Vector3[] = [];
+        for (const p of belt) {
+          const q = onTorso(W, p, 0.008);
+          bp.push(q.p);
+          bn.push(q.n);
+        }
+        g.add(mk(ribbon(bp, 0.07, (p) => bn[bp.indexOf(p)]), fab));
+        break;
+      }
+      case 'lanyard': {
+        const m = cloth(col, env, { roughness: 0.6 });
+        const pts: THREE.Vector3[] = [];
+        for (let i = 0; i <= 30; i++) {
+          const a = Math.PI * 2 * (i / 30) * 0.5 + Math.PI;
+          pts.push(new THREE.Vector3(Math.cos(a) * 0.068, 0.2 - Math.sin(a) * 0.004, Math.sin(a) * 0.06 - 0.016));
+        }
+        g.add(mk(ribbon(pts, 0.016, (p) => p.clone().setY(0).normalize()), m));
+        for (const s of [1, -1]) {
+          const a = new THREE.Vector3(s * 0.068, 0.2, -0.016);
+          g.add(strapAcross(W, a, new THREE.Vector3(s * 0.01, -0.06, 0.13), 0.016, m, 12, 0.004));
+        }
+        const badge = new THREE.BoxGeometry(0.06, 0.085, 0.004);
+        g.add(mk(badge, new THREE.MeshPhysicalMaterial({ color: 0xf0eee6, roughness: 0.3, clearcoat: 0.8, envMap: env ?? null, envMapIntensity: 0.2 }), [0, -0.1, 0.118 * W + 0.03], [-0.2, 0, 0]));
+        break;
+      }
+      case 'scarf': {
+        const tex = stripesTexture(col, 0xe8e2d4);
+        tex.repeat.set(1, 6);
+        const m = cloth(0xffffff, env, { map: tex, roughness: 0.95, sheen: 0.8 });
+        const ring = new THREE.TorusGeometry(0.075, 0.03, 12, 32);
+        ring.rotateX(Math.PI / 2 - 0.25);
+        g.add(mk(ring, m, [0, 0.2, -0.01]));
+        const end = new THREE.BoxGeometry(0.075, 0.34, 0.016, 1, 6, 1);
+        end.translate(0, -0.17, 0);
+        const e1 = mk(end, m, [0.035, 0.19, 0.118 * W + 0.02], [0.08, 0, 0.04]);
+        const e2 = mk(end.clone(), m, [-0.04, 0.17, -0.118 * W - 0.025], [-0.12, 0, -0.06]);
+        g.add(e1, e2);
+        break;
+      }
+      case 'backpack': {
+        const m = cloth(col, env, { roughness: 0.8, sheen: 0.3 });
+        const b = new THREE.SphereGeometry(1, 24, 16);
+        b.scale(0.15, 0.2, 0.08);
+        g.add(mk(b, m, [0, -0.08, -0.118 * W - 0.085]));
+        for (const s of [1, -1]) g.add(strapAcross(W, new THREE.Vector3(s * 0.09, 0.15, -0.09), new THREE.Vector3(s * 0.11, 0.17, 0.08), 0.045, m, 10, 0.008));
+        break;
+      }
+      case 'hivis': {
+        const m = new THREE.MeshPhysicalMaterial({ color: 0xc8ccd0, roughness: 0.22, metalness: 0.4, clearcoat: 0.5, envMap: env ?? null, envMapIntensity: 0.5 });
+        for (const y of [-0.05, -0.2]) {
+          const pts: THREE.Vector3[] = [];
+          const ns: THREE.Vector3[] = [];
+          for (let i = 0; i <= 48; i++) {
+            const a = (i / 48) * Math.PI * 2;
+            const q = onTorso(W, new THREE.Vector3(Math.cos(a) * 0.3, y, Math.sin(a) * 0.3), 0.004);
+            pts.push(q.p);
+            ns.push(q.n);
+          }
+          g.add(mk(ribbon(pts, 0.05, (p) => ns[pts.indexOf(p)]), m));
+        }
+        for (const s of [1, -1]) {
+          g.add(strapAcross(W, new THREE.Vector3(s * 0.09, 0.18, 0.08), new THREE.Vector3(s * 0.09, -0.04, 0.13), 0.045, m, 12, 0.006));
+          g.add(strapAcross(W, new THREE.Vector3(s * 0.09, 0.18, -0.08), new THREE.Vector3(s * 0.09, -0.04, -0.13), 0.045, m, 12, 0.006));
+        }
+        break;
+      }
+      case 'hood': {
+        const m = cloth(col, env, { roughness: 0.95, sheen: 0.5 });
+        const hood = new THREE.TorusGeometry(0.11, 0.05, 12, 24, Math.PI * 1.25);
+        hood.rotateX(Math.PI / 2);
+        hood.rotateY(-Math.PI * 0.125 + Math.PI);
+        hood.scale(1.05, 0.8, 0.85);
+        g.add(mk(hood, m, [0, 0.16, -0.035], [0.35, 0, 0]));
+        break;
+      }
+      case 'epaulettes': {
+        const m = cloth(col, env, { roughness: 0.8 });
+        for (const s of [1, -1]) g.add(mk(new THREE.BoxGeometry(0.06, 0.012, 0.11), m, [s * 0.14 * W, 0.155, -0.015], [0, 0, s * -0.2]));
+        break;
+      }
+    }
+  }
+  return g;
+}
+
+// ====================================================================== the card (two-sided stock)
+/** the card's stencilled back (a canvas per seat; plain stencil caps, as card stunts print them) */
+function stencilTexture(text: string, back: number) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 192;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#' + back.toString(16).padStart(6, '0');
+  g.fillRect(0, 0, 256, 192);
+  // paper fibre
+  for (let i = 0; i < 900; i++) {
+    const x = hash(i * 1.3) * 256;
+    const y = hash(i * 2.7 + 1) * 192;
+    g.fillStyle = `rgba(${hash(i) < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + hash(i * 3.1) * 0.04})`;
+    g.fillRect(x, y, 1 + hash(i * 5.1) * 3, 1);
+  }
+  g.fillStyle = 'rgba(40,40,44,0.78)';
+  g.font = '700 15px "Martian Mono", monospace';
+  g.textAlign = 'right';
+  g.textBaseline = 'bottom';
+  // fixed-width stencil in the corner (a seat number is never longer than SEC 100 · ROW 25 · SEAT 40)
+  g.fillText(text, 244, 182);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+export interface CardColors {
+  front: string | number;
+  back: string | number;
+}
+const hexOf = (c: string | number) => (typeof c === 'number' ? c : parseInt(c.replace('#', ''), 16));
+
+/** one stunt card: a bowed sheet of matte stock, its front (+Z) and back colours, the seat stencilled on the back */
+export class SdCard {
+  readonly mesh: THREE.Mesh;
+  readonly front: THREE.MeshPhysicalMaterial;
+  readonly back: THREE.MeshPhysicalMaterial;
+  constructor(colors: CardColors, seat: [number, number, number] | null, env?: THREE.Texture) {
+    const geo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t, 12, 8, 1);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / (CARD.w / 2);
+      p.setZ(i, p.getZ(i) + CARD.bow * (1 - u * u));
+    }
+    geo.computeVertexNormals();
+    const paper = (hex: number, map?: THREE.Texture) => {
+      const m = new THREE.MeshPhysicalMaterial({ color: map ? 0xffffff : lin(hex), map: map ?? null, roughness: 0.82, sheen: 0.25, sheenRoughness: 0.4, sheenColor: 0xffffff });
+      if (env) {
+        m.envMap = env;
+        m.envMapIntensity = 0.04;
+      }
+      return m;
+    };
+    const fh = hexOf(colors.front);
+    const bh = hexOf(colors.back);
+    this.front = paper(fh);
+    this.back = paper(bh, seat ? stencilTexture(D_PEOPLE.stencil(...seat), bh) : undefined);
+    const edge = paper(0xdcd6c8);
+    // BoxGeometry groups: +x, -x, +y, -y, +z (front), -z (back)
+    this.mesh = new THREE.Mesh(geo, [edge, edge, edge, edge, this.front, this.back]);
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+  }
+  setFront(c: string | number) {
+    this.front.color.copy(lin(hexOf(c)));
+  }
+}
+
+// ====================================================================== the phone
+function buildPhone(env?: THREE.Texture) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.15, 0.008), new THREE.MeshPhysicalMaterial({ color: 0x0c0d10, roughness: 0.25, clearcoat: 1, envMap: env ?? null, envMapIntensity: 0.3 }));
+  g.add(body);
+  const ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: true });
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 12), ledMat);
+  led.position.set(0.022, 0.06, 0.0042);
+  g.add(led);
+  return { g, ledMat, led };
+}
+
+// ====================================================================== the person
+export interface SdPose {
+  pos?: THREE.Vector3Like;
+  yaw?: number;
+  scale?: number;
+  sit?: number;
+  card?: number;
+  cardFlip?: number;
+  cardOn?: boolean;
+  look?: THREE.Vector3Like | null;
+  lookAmt?: number;
+  turn?: number;
+  laugh?: number;
+  talk?: number;
+  point?: number;
+  torch?: number;
+  torchOn?: number;
+  walk?: number;
+  lean?: number;
+  sway?: number;
+  nod?: number;
+  tilt?: number;
+  seed?: number;
+  frameT?: number;
+  visible?: boolean;
+  /** dad only: the child on his shoulders */
+  child?: { card?: number; laugh?: number; look?: THREE.Vector3Like | null };
+}
+
+export interface SdPersonOpts {
+  variant?: number;
+  env?: THREE.Texture;
+  card?: CardColors;
+  /** the seat stencilled on the card's back [sec, row, seat] (null: none) */
+  seat?: [number, number, number] | null;
+  /** a real spotlight from the phone's torch (heroes near the lens only) */
+  torchLight?: boolean;
+  /** dad: a child on his shoulders (default true) */
+  shoulders?: boolean;
+}
+
+const HOLD_SHAPE: HandShape = { curl: [0.12, 0.16, 0.2, 0.26], thumb: 0.5, spread: 0.08, thumbIn: 0.55 };
+const PHONE_SHAPE: HandShape = { curl: [0.55, 0.62, 0.7, 0.75], thumb: 0.4, spread: 0.0, thumbIn: 0.6 };
+
+const _v = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _m = new THREE.Matrix4();
+
+let personN = 0;
+
+export class SdPerson {
+  readonly group = new THREE.Group();
+  readonly role: SdRole;
+  readonly variant: number;
+  readonly def: SdRoleDef;
+  readonly ready: Promise<void>;
+  readonly al: AlPerson;
+  readonly card: SdCard;
+  readonly phone: ReturnType<typeof buildPhone>;
+  torchLight: THREE.SpotLight | null = null;
+  /** the child on a dad's shoulders */
+  child: SdPerson | null = null;
+  private seed: number;
+  private cardHolder = new THREE.Group();
+  private girth = 1;
+
+  constructor(role: SdRole, o: SdPersonOpts = {}) {
+    this.role = role;
+    this.variant = o.variant ?? 0;
+    this.def = roleDef(role, this.variant);
+    this.seed = 1.7 + personN++ * 2.31 + this.variant * 0.77;
+    const d = this.def;
+    this.al = new AlPerson(d.body[0], { mode: 'live', variant: d.body[1], env: o.env });
+    this.group.add(this.al.group);
+    this.card = new SdCard(o.card ?? { front: SD.cardRed, back: SD.cardWhite }, o.seat === undefined ? null : o.seat, o.env);
+    this.cardHolder.add(this.card.mesh);
+    this.group.add(this.cardHolder);
+    this.phone = buildPhone(o.env);
+    this.group.add(this.phone.g);
+    if (o.torchLight) {
+      const L = new THREE.SpotLight(new THREE.Color(SD.torch), 0, 18, 0.7, 0.7, 1.6);
+      L.position.set(0.022, 0.06, 0.01);
+      L.target.position.set(0.022, 0.06, 1);
+      this.phone.g.add(L, L.target);
+      this.torchLight = L;
+    }
+    const head = d.head[0] !== d.body[0] || d.head[1] !== d.body[1] ? new AlPerson(d.head[0], { mode: 'live', variant: d.head[1], env: o.env }) : null;
+    if (role === 'dad' && o.shoulders !== false) {
+      this.child = new SdPerson('kid', { variant: this.variant + 1, env: o.env, card: o.card, seat: null });
+      this.group.add(this.child.group);
+    }
+    this.ready = Promise.all([this.al.ready, head?.ready, this.child?.ready]).then(() => this.dress(head, o.env));
+  }
+
+  /** after the sculpts load: swap the head, retint every surface to this role's clothes and skin, add the hat and props */
+  private dress(donor: AlPerson | null, env?: THREE.Texture) {
+    const P = this.al.parts!;
+    const d = this.def;
+    const spec = specFor(d.body[0], d.body[1]);
+    this.girth = spec.body.girth;
+    // the stature (AlPerson scales by its role's; ours replaces it)
+    const k = d.stature / 1.78;
+    P.root.scale.setScalar(k);
+    this.al.height = d.stature;
+    // ---- the head: the donor's face and hair on this body (a no-op when they're the same sculpt)
+    if (donor?.parts) {
+      const DP = donor.parts;
+      const mine = P.head.children.filter((c) => c !== P.hat);
+      for (const c of mine) P.head.remove(c);
+      const theirs = DP.head.children.filter((c) => c !== DP.hat);
+      for (const c of theirs) P.head.add(c);
+    }
+    if (P.hat) P.head.remove(P.hat);
+    P.head.scale.setScalar(HEAD_SCALE * (d.headScale ?? 1));
+    // ---- the materials
+    const headSpec = specFor(d.head[0], d.head[1]);
+    const headLook = lookFor(d.head[0], d.head[1]);
+    const skin = R(d.skin, 0.6, 'skin', { sheen: 0.3, coat: 0.03, cav: 0.38 });
+    const crease: RegionLook = { ...skin, live: lin(d.skin).multiplyScalar(0.78).getHex(THREE.SRGBColorSpace), cav: 0.6 };
+    const female = headSpec.face.female;
+    const headMat = peopleMaterial({ regions: [skin, female ? WARDROBE.lipsWoman : WARDROBE.lips, WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[headLook.iris], crease], mode: 'live', env });
+    const hairL = R(d.hair, 0.4, 'hair', { coat: 0.5, sheen: 0.4 });
+    const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', rough: 0.7, coat: 0.1, cav: 0.7 }], mode: 'live', env, part: headSpec.face.part });
+    const browMat = peopleMaterial({ regions: [{ ...hairL, medium: 'fur', coat: 0, rough: 0.8, sheen: 0.2 }], mode: 'live', env });
+    const lidMat = peopleMaterial({ regions: [skin, WARDROBE.lash], mode: 'live', env });
+    const w = d.wear;
+    const body = [skin, WEAR[w.jacket], WEAR[w.trim ?? w.jacket], WEAR[w.shirt ?? w.jacket], WEAR[w.tie ?? w.shirt ?? w.jacket], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? w.jacket]];
+    const bodyMat = peopleMaterial({ regions: body, mode: 'live', env });
+    const handMat = plainMaterial(skin, 'live', env);
+    // body and arms: the skinned meshes directly under the root
+    for (const c of P.root.children) if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = bodyMat;
+    for (const s of ['L', 'R'] as const) P.hand[s].traverse((o) => ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).userData.sdProp ? ((o as THREE.Mesh).material = handMat) : null));
+    // the head's meshes: count materials (the head and its six mouths share one; brows two; lids two; the hair one)
+    const headG = P.head.children[0];
+    const counts = new Map<THREE.Material, number>();
+    headG.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) counts.set(m.material as THREE.Material, (counts.get(m.material as THREE.Material) ?? 0) + 1);
+    });
+    let headOrig: THREE.Material | null = null;
+    for (const [m, n] of counts) if (n >= 6) headOrig = m;
+    headG.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      if (m.material === headOrig) m.material = headMat;
+      else if (counts.get(m.material as THREE.Material) === 1) m.material = hairMat;
+      else if (m.parent === headG) m.material = browMat;
+      else m.material = lidMat;
+    });
+    // ---- hat and props
+    const hat = buildHat(d.hat, d.hatColor ?? 0x222222, env);
+    if (hat) P.head.add(hat);
+    const props = buildProps(d.props, this.girth, d.propColor ?? 0x333333, env);
+    P.chest.add(props);
+    if (d.props.includes('hood')) {
+      // the hood takes the jumper's colour
+      props.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.geometry.type === 'TorusGeometry') m.material = cloth(WEAR[w.jacket].live, env, { roughness: 0.95, sheen: 0.5 });
+      });
+    }
+  }
+
+  /** the card's centre and orientation in CHEST space for a height 0 (lap) … 1 (face) … 1.5 (overhead) */
+  private holdFrame(h: number, out: { p: THREE.Vector3; tilt: number }) {
+    const H = HOLD;
+    const a = h <= 0.5 ? H.lap : h <= 1 ? H.chest : H.face;
+    const b = h <= 0.5 ? H.chest : h <= 1 ? H.face : H.over;
+    const u = h <= 0.5 ? h / 0.5 : h <= 1 ? (h - 0.5) / 0.5 : Math.min(1, (h - 1) / 0.5);
+    const e = u * u * (3 - 2 * u);
+    out.p.set(0, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e);
+    // on the lap the card lies nearly flat (its front facing up and out); held, it stands upright
+    out.tilt = h < 0.5 ? (1 - sstep(0.05, 0.5, h)) * 1.25 : 0;
+    return out;
+  }
+
+  /** pose everything for time t (pure) */
+  update(t: number, pose: SdPose = {}) {
+    const P = this.al.parts;
+    this.group.visible = pose.visible !== false;
+    if (!P || !this.group.visible) return;
+    const seed = pose.seed ?? this.seed;
+    const laugh = pose.laugh ?? 0;
+    const talk = pose.talk ?? 0;
+    const turn = pose.turn ?? 0;
+    const shake = laugh * (Math.sin((t + seed) * Math.PI * 2 * 4.6) * 0.5 + 0.5);
+    const base = {
+      pos: pose.pos,
+      yaw: pose.yaw,
+      scale: pose.scale,
+      sit: pose.sit ?? 0,
+      walk: pose.walk,
+      lean: (pose.lean ?? 0) + laugh * (-0.06 + shake * 0.05),
+      sway: pose.sway ?? 0,
+      twist: turn * 0.9 + talk * 0.35,
+      nod: (pose.nod ?? 0) - laugh * 0.28 + shake * 0.05 * laugh,
+      tilt: (pose.tilt ?? 0) + laugh * 0.08,
+      turn: turn * 0.8 + talk * 0.5,
+      look: pose.look,
+      lookAmt: pose.lookAmt,
+      smile: 0.6 + laugh * 0.4,
+      hatOn: false,
+      frameT: pose.frameT,
+      arms: { rest: 1 } as ArmPose | ArmMix,
+    };
+    // first pass: the body (so the chest's world frame is known), arms at rest
+    this.al.update(t, base);
+    // ---- the card's frame in chest space, then world
+    const cardOn = pose.cardOn !== false;
+    const torch = clamp01(pose.torch ?? 0);
+    const point = clamp01(pose.point ?? 0);
+    const h = pose.card ?? 0;
+    const hf = this.holdFrame(h, { p: new THREE.Vector3(), tilt: 0 });
+    const bob = Math.sin((t + seed) * 1.7) * 0.006 + Math.sin((t + seed * 2) * 3.1) * 0.003;
+    hf.p.y += bob * sstep(0.3, 0.8, h);
+    P.chest.updateMatrixWorld(true);
+    const chestW = P.chest.matrixWorld;
+    const chestQ = P.chest.getWorldQuaternion(new THREE.Quaternion());
+    // a hand of per-person tilt so the light glints differently on every card
+    const tiltZ = (hash(seed * 3.3) - 0.5) * 0.12;
+    const tiltX = (hash(seed * 5.1) - 0.5) * 0.08 - hf.tilt;
+    const flip = clamp01(pose.cardFlip ?? 0);
+    const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(tiltX, flip * Math.PI, tiltZ, 'YXZ'));
+    const cardQ = chestQ.clone().multiply(cq);
+    // hands come off the card for the torch (right) and the point (right); the card is one-handed then
+    const oneHand = Math.max(torch, point, talk);
+    const cardPos = hf.p.clone().applyMatrix4(chestW);
+    this.cardHolder.visible = cardOn;
+    // the card lives in the group's parent space: convert world → group-local
+    this.group.updateMatrixWorld(true);
+    const inv = _m.copy(this.group.matrixWorld).invert();
+    const gq = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
+    this.cardHolder.position.copy(cardPos).applyMatrix4(inv);
+    this.cardHolder.quaternion.copy(gq).multiply(cardQ);
+    const sc = this.group.getWorldScale(_v);
+    this.cardHolder.scale.setScalar(1 / sc.x);
+    // ---- the hands on the card's side edges: palms toward the holder, fingers up, thumbs round behind
+    const cX = new THREE.Vector3(1, 0, 0).applyQuaternion(cardQ);
+    const cY = new THREE.Vector3(0, 1, 0).applyQuaternion(cardQ);
+    const cZ = new THREE.Vector3(0, 0, 1).applyQuaternion(cardQ);
+    const ik: NonNullable<Parameters<AlPerson['update']>[1]>['ik'] = {};
+    const ws = this.group.getWorldScale(_v).x * (this.def.stature / 1.78);
+    if (cardOn && h > 0.02) {
+      for (const s of ['L', 'R'] as const) {
+        if (s === 'R' && oneHand > 0.001) continue;
+        const sx = s === 'L' ? 1 : -1;
+        // the edge point: inset from the side edge, a little below the middle; the palm just in front of the face
+        const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + 0.016 * ws);
+        const fing = cY.clone().multiplyScalar(0.85).addScaledVector(cX, -sx * 0.45).normalize();
+        const palm = cZ.clone().negate();
+        const w = this.al.wristFor(s, 'palm', at, fing, palm);
+        if (s === 'L') {
+          ik.L = w;
+          ik.fingL = fing;
+          ik.palmL = palm;
+          ik.wL = sstep(0.0, 0.25, h);
+        } else {
+          ik.R = w;
+          ik.fingR = fing;
+          ik.palmR = palm;
+          ik.wR = sstep(0.0, 0.25, h) * (1 - oneHand);
+        }
+      }
+    }
+    // ---- the right hand's other jobs: the phone overhead, the point at their own chest, the talker's gesture
+    const arms: ArmMix = { rest: 1 };
+    const hands: { L?: HandShape; R?: HandShape } = {};
+    if (torch > 0.001) {
+      const up = new THREE.Vector3(-0.16, 0.62, 0.22).applyMatrix4(chestW);
+      const lo = new THREE.Vector3(-0.15, -0.25, 0.18).applyMatrix4(chestW);
+      const at = lo.lerp(up, sstep(0, 1, torch));
+      const fing = new THREE.Vector3(0, 1, 0.15).normalize();
+      const palm = new THREE.Vector3(0, 0, -1).applyQuaternion(chestQ);
+      ik.R = this.al.wristFor('R', 'grip', at, fing, palm);
+      ik.fingR = fing;
+      ik.palmR = palm;
+      ik.wR = 1;
+      hands.R = PHONE_SHAPE;
+    } else if (point > 0.001) {
+      const chestPt = new THREE.Vector3(0.02, 0.08, 0.118 * this.girth + 0.035).applyMatrix4(chestW);
+      const away = new THREE.Vector3(-0.2, -0.2, 0.36).applyMatrix4(chestW);
+      const at = away.lerp(chestPt, sstep(0, 1, point));
+      const fing = new THREE.Vector3(0.15, 0.1, -1).applyQuaternion(chestQ).normalize();
+      const palm = new THREE.Vector3(1, 0, 0).applyQuaternion(chestQ);
+      ik.R = this.al.wristFor('R', 'tip', at, fing, palm);
+      ik.fingR = fing;
+      ik.palmR = palm;
+      ik.wR = sstep(0, 0.5, point);
+      hands.R = HAND_SHAPES.point;
+    } else if (talk > 0.001) {
+      arms.present = talk;
+      arms.rest = 1 - talk;
+    }
+    // the free left hand rests if there's no card up
+    const pose2 = { ...base, arms, ik, hands: undefined };
+    this.al.update(t, pose2);
+    // hand shapes: the holding grip, the phone grip (set after the solve, through the rigs)
+    if (cardOn && h > 0.02) {
+      P.handRig.L.set(HOLD_SHAPE, P.hand.L.quaternion);
+      if (oneHand <= 0.001) P.handRig.R.set(HOLD_SHAPE, P.hand.R.quaternion);
+    }
+    if (hands.R) P.handRig.R.set(hands.R, P.hand.R.quaternion);
+    // ---- the phone in the right hand (or away in a pocket)
+    const ph = this.phone;
+    ph.g.visible = torch > 0.02;
+    if (ph.g.visible) {
+      P.hand.R.updateMatrixWorld(true);
+      const gp = P.handRig.R.root.localToWorld(new THREE.Vector3(-0.02, -0.085, 0.035));
+      ph.g.position.copy(gp).applyMatrix4(inv);
+      // screen toward the holder, the torch out toward the field
+      const hq = P.hand.R.getWorldQuaternion(_q);
+      const pq = hq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)));
+      ph.g.quaternion.copy(gq).multiply(pq);
+      ph.g.scale.setScalar(1 / sc.x);
+    }
+    const on = clamp01(pose.torchOn ?? 0) * (ph.g.visible ? 1 : 0);
+    ph.ledMat.color.copy(new THREE.Color(SD.torch)).multiplyScalar(on * 40);
+    if (this.torchLight) this.torchLight.intensity = on * 6;
+    // ---- the child on a dad's shoulders: seated astride his neck, his hands on her shins
+    if (this.child) {
+      const C = this.child;
+      const cp = pose.child ?? {};
+      const neck = P.neck.localToWorld(new THREE.Vector3(0, 0.03, -0.02));
+      const kidScale = 1;
+      const groupInv = inv;
+      const local = neck.clone().applyMatrix4(groupInv);
+      // her hips on his shoulders: the kid's seated hip height is 0.5 m × her scale below her origin
+      const kk = C.def.stature / 1.78;
+      local.y -= 0.5 * kk - 0.02;
+      C.update(t, { pos: local, yaw: pose.yaw ?? 0, scale: kidScale, sit: 1, card: cp.card ?? 1.5, laugh: cp.laugh ?? 0, look: cp.look, frameT: pose.frameT, seed: seed + 9 });
+      const CP = C.al.parts;
+      if (CP) {
+        for (const s of ['L', 'R'] as const) CP.thigh[s].rotation.z += (s === 'L' ? 1 : -1) * 0.42;
+        CP.root.updateMatrixWorld(true);
+      }
+    }
+  }
+
+  /** the card's world matrix (centre; +Z out of the front) */
+  cardFrame(out = new THREE.Matrix4()) {
+    this.card.mesh.updateWorldMatrix(true, false);
+    return out.copy(this.card.mesh.matrixWorld);
+  }
+  /** the card as an oriented box for kit/contact.ts */
+  cardBox() {
+    const m = this.cardFrame();
+    const center = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    m.decompose(center, quat, s);
+    return { center, half: new THREE.Vector3((CARD.w / 2) * s.x, (CARD.h / 2) * s.y, (CARD.t / 2 + CARD.bow) * s.z), quat, name: 'card' };
+  }
+  spheres() {
+    return this.al.spheres();
+  }
+  anchor(name: 'head' | 'top' | 'chest' | 'handL' | 'handR' | 'feet' | 'card' | 'torch', out = new THREE.Vector3()) {
+    if (name === 'card') return this.card.mesh.getWorldPosition(out);
+    if (name === 'torch') return this.phone.led.getWorldPosition(out);
+    return this.al.anchor(name, out);
+  }
+}
+
+// ====================================================================== THE CROWD (instanced)
+/** one marcher's state, set by the caller each sub-frame */
+export interface Marcher {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  /** walk phase (steps) and how much the legs swing (0 standing … 1 walking) */
+  walk: number;
+  walkAmt: number;
+  /** the card: 0 carried at the hip … 1 held up overhead */
+  up: number;
+  /** the card front's colour (linear 0..1) */
+  color: [number, number, number];
+  visible: boolean;
+}
+
+const CROWD_GLSL = /* glsl */ `
+attribute vec4 aAnim;   // walk phase, walk amount, card up, height scale
+attribute float aPart;  // 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm
+vec3 crowdRot(vec3 p, vec3 pivot, float ax){ vec3 q = p - pivot; float c = cos(ax), s = sin(ax); return pivot + vec3(q.x, c*q.y - s*q.z, s*q.y + c*q.z); }
+vec3 crowdRotZ(vec3 p, vec3 pivot, float az){ vec3 q = p - pivot; float c = cos(az), s = sin(az); return pivot + vec3(c*q.x - s*q.y, s*q.x + c*q.y, q.z); }
+vec3 crowdPose(vec3 p){
+  float ph = aAnim.x * 3.14159265, amt = aAnim.y, up = aAnim.z;
+  if (aPart > 0.5 && aPart < 2.5) {
+    float sgn = aPart < 1.5 ? 1.0 : -1.0;
+    p = crowdRot(p, vec3(0.0, 0.9, 0.0), -sin(ph) * 0.42 * amt * sgn);
+  } else if (aPart > 2.5) {
+    float sgn = aPart < 3.5 ? 1.0 : -1.0;
+    // arms swing when down, raise forward and up to hold the card overhead
+    float swing = sin(ph) * 0.3 * amt * sgn * (1.0 - up);
+    p = crowdRot(p, vec3(sgn * 0.19, 1.43, 0.0), swing - up * 2.75);
+    p = crowdRotZ(p, vec3(sgn * 0.19, 1.43, 0.0), sgn * up * 0.06);
+  }
+  return p;
+}
+vec3 crowdNormal(vec3 n){
+  float ph = aAnim.x * 3.14159265, amt = aAnim.y, up = aAnim.z;
+  if (aPart > 0.5 && aPart < 2.5) {
+    float sgn = aPart < 1.5 ? 1.0 : -1.0;
+    n = crowdRot(n, vec3(0.0), -sin(ph) * 0.42 * amt * sgn);
+  } else if (aPart > 2.5) {
+    float sgn = aPart < 3.5 ? 1.0 : -1.0;
+    float swing = sin(ph) * 0.3 * amt * sgn * (1.0 - up);
+    n = crowdRot(n, vec3(0.0), swing - up * 2.75);
+    n = crowdRotZ(n, vec3(0.0), sgn * up * 0.06);
+  }
+  return n;
+}
+`;
+
+function crowdMaterial(env: THREE.Texture | undefined, o: THREE.MeshStandardMaterialParameters) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
+  if (env) {
+    m.envMap = env;
+    m.envMapIntensity = 0.04;
+  }
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + CROWD_GLSL)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = crowdNormal(vec3(normal));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
+      .replace('#include <begin_vertex>', 'vec3 transformed = crowdPose(vec3(position));');
+  };
+  m.customProgramCacheKey = () => 'sd-crowd-' + (o.vertexColors ? 'vc' : 'n');
+  return m;
+}
+
+/** tag every vertex of g with a part id (the vertex shader's aPart) */
+function part(g: THREE.BufferGeometry, id: number) {
+  const n = g.attributes.position.count;
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(n).fill(id), 1));
+  return g.index ? g.toNonIndexed() : g;
+}
+function merge(gs: THREE.BufferGeometry[]) {
+  const ng = gs.map((g) => (g.index ? g.toNonIndexed() : g));
+  const total = ng.reduce((a, g) => a + g.attributes.position.count, 0);
+  const pos = new Float32Array(total * 3);
+  const nor = new Float32Array(total * 3);
+  const prt = new Float32Array(total);
+  let o = 0;
+  for (const g of ng) {
+    const c = g.attributes.position.count;
+    pos.set(g.attributes.position.array as Float32Array, o * 3);
+    nor.set(g.attributes.normal.array as Float32Array, o * 3);
+    prt.set(g.attributes.aPart.array as Float32Array, o);
+    o += c;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('aPart', new THREE.BufferAttribute(prt, 1));
+  return out;
+}
+
+/** a simple crowd figure 1.75 m tall: clothes (torso, legs, sleeves), skin (head, hands), hair or hat */
+function crowdGeometry() {
+  const T = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(x, y, z);
+  // clothes
+  const torso = new THREE.CylinderGeometry(0.17, 0.155, 0.56, 14, 1);
+  torso.scale(1, 1, 0.62);
+  const shoulders = new THREE.SphereGeometry(1, 14, 8);
+  shoulders.scale(0.2, 0.08, 0.13);
+  const clothes = [part(T(torso, 0, 1.18, 0), 0), part(T(shoulders, 0, 1.43, 0), 0)];
+  for (const [s, id] of [
+    [1, 1],
+    [-1, 2],
+  ] as const) {
+    const leg = new THREE.CylinderGeometry(0.075, 0.06, 0.86, 10, 1);
+    clothes.push(part(T(leg, s * 0.09, 0.47, 0), id));
+    const shoe = new THREE.BoxGeometry(0.1, 0.07, 0.24);
+    clothes.push(part(T(shoe, s * 0.09, 0.035, 0.04), id));
+  }
+  for (const [s, id] of [
+    [1, 3],
+    [-1, 4],
+  ] as const) {
+    const arm = new THREE.CylinderGeometry(0.05, 0.042, 0.58, 8, 1);
+    clothes.push(part(T(arm, s * 0.215, 1.15, 0), id));
+  }
+  // skin: head, neck, hands
+  const head = new THREE.SphereGeometry(0.1, 16, 12);
+  head.scale(0.88, 1.08, 0.98);
+  const skin = [part(T(head, 0, 1.62, 0.01), 0), part(T(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8), 0, 1.5, 0), 0)];
+  for (const [s, id] of [
+    [1, 3],
+    [-1, 4],
+  ] as const) skin.push(part(T(new THREE.SphereGeometry(0.045, 8, 6), s * 0.215, 0.83, 0.01), id));
+  // hair: a cap over the back and top of the head
+  const hair = new THREE.SphereGeometry(0.106, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  hair.scale(0.9, 1.06, 1.0);
+  const hairG = [part(T(hair, 0, 1.635, -0.004), 0)];
+  return { clothes: merge(clothes), skin: merge(skin), hair: merge(hairG) };
+}
+
+export interface SdCrowdOpts {
+  n: number;
+  seed?: number;
+  env?: THREE.Texture;
+}
+
+/** thousands of simple marchers (instanced), each posed by the caller per sub-frame */
+export class SdCrowd {
+  readonly group = new THREE.Group();
+  readonly n: number;
+  private meshes: THREE.InstancedMesh[] = [];
+  private card: THREE.InstancedMesh;
+  private anim: THREE.InstancedBufferAttribute;
+  private seeds: Float32Array;
+  private st: Marcher = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, walkAmt: 0, up: 0, color: [0.7, 0.05, 0.05], visible: true };
+  private m4 = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private e = new THREE.Euler();
+  private s = new THREE.Vector3();
+  private p = new THREE.Vector3();
+  private c = new THREE.Color();
+
+  constructor(o: SdCrowdOpts) {
+    this.n = o.n;
+    const seed = o.seed ?? 1;
+    this.seeds = new Float32Array(o.n);
+    for (let i = 0; i < o.n; i++) this.seeds[i] = hash(i * 1.618 + seed * 7.7);
+    const G = crowdGeometry();
+    this.anim = new THREE.InstancedBufferAttribute(new Float32Array(o.n * 4), 4);
+    this.anim.setUsage(THREE.DynamicDrawUsage);
+    const mats = [crowdMaterial(o.env, { color: 0xffffff, roughness: 0.88 }), crowdMaterial(o.env, { color: 0xffffff, roughness: 0.6 }), crowdMaterial(o.env, { color: 0xffffff, roughness: 0.5 })];
+    const geos = [G.clothes, G.skin, G.hair];
+    geos.forEach((g, k) => {
+      g.setAttribute('aAnim', this.anim);
+      const im = new THREE.InstancedMesh(g, mats[k], o.n);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;
+      im.castShadow = true;
+      im.receiveShadow = true;
+      this.meshes.push(im);
+      this.group.add(im);
+    });
+    // per-instance colours: clothes (mixed, muted), skin tones, hair
+    const tops = [0x1f3a5a, 0xa8262a, 0x15161a, 0x26304a, 0x35503a, 0xe2dccb, 0x6e7078, 0x8e2a2a, 0x34475f, 0x7c6236, 0x3a3a24, 0x2e3036, 0x9a4a2a, 0x2a7c80, 0xd4ec2a, 0x4a5032];
+    const hairs = [HAIR.black, HAIR.dark, HAIR.brown, HAIR.auburn, HAIR.fair, HAIR.grey, 0x1e2a3a, 0x8a2a2a, 0xd8d2c4];
+    for (let i = 0; i < o.n; i++) {
+      const h = (k: number) => hash(i * 3.71 + k * 11.3 + seed);
+      this.meshes[0].setColorAt(i, lin(tops[Math.floor(h(1) * tops.length)]));
+      this.meshes[1].setColorAt(i, lin(SKIN[Math.floor(h(2) * SKIN.length)]));
+      this.meshes[2].setColorAt(i, lin(hairs[Math.floor(h(3) * hairs.length)]));
+    }
+    // the cards: thin stock, bowed, lit like paper
+    const cg = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t * 2, 4, 1, 1);
+    const cmat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+    if (o.env) {
+      cmat.envMap = o.env;
+      cmat.envMapIntensity = 0.04;
+    }
+    this.card = new THREE.InstancedMesh(cg, cmat, o.n);
+    this.card.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.card.frustumCulled = false;
+    this.card.castShadow = true;
+    this.group.add(this.card);
+    for (let i = 0; i < o.n; i++) this.card.setColorAt(i, new THREE.Color(0.7, 0.05, 0.05));
+  }
+
+  /** a stable random 0..1 per marcher */
+  seedOf(i: number) {
+    return this.seeds[i];
+  }
+
+  /** pose every marcher: fn(i, m) fills m (it starts from the defaults each call) */
+  update(t: number, fn: (i: number, m: Marcher) => void) {
+    const A = this.anim.array as Float32Array;
+    const m = this.st;
+    for (let i = 0; i < this.n; i++) {
+      m.x = 0;
+      m.y = 0;
+      m.z = 0;
+      m.yaw = 0;
+      m.walk = 0;
+      m.walkAmt = 0;
+      m.up = 0;
+      m.color = [0.7, 0.05, 0.05];
+      m.visible = true;
+      fn(i, m);
+      const hs = 0.9 + this.seeds[i] * 0.16;
+      if (!m.visible) {
+        this.m4.makeScale(0, 0, 0);
+        for (const im of this.meshes) im.setMatrixAt(i, this.m4);
+        this.card.setMatrixAt(i, this.m4);
+        continue;
+      }
+      this.q.setFromEuler(this.e.set(0, m.yaw, 0));
+      this.m4.compose(this.p.set(m.x, m.y, m.z), this.q, this.s.set(hs, hs, hs));
+      for (const im of this.meshes) im.setMatrixAt(i, this.m4);
+      A[i * 4] = m.walk;
+      A[i * 4 + 1] = m.walkAmt;
+      A[i * 4 + 2] = m.up;
+      A[i * 4 + 3] = hs;
+      // the card between the hands: at the hip (carried, edge-on at the side) → overhead (face out)
+      const up = m.up;
+      const bob = Math.sin(m.walk * Math.PI * 2) * 0.02 * m.walkAmt;
+      const cy = (0.86 + up * 1.2 + bob) * hs;
+      const cz = (0.14 + up * 0.12) * hs;
+      const cx = (1 - up) * 0.24 * hs;
+      const lx = cx * Math.cos(m.yaw) + cz * Math.sin(m.yaw);
+      const lz = -cx * Math.sin(m.yaw) + cz * Math.cos(m.yaw);
+      const tw = (this.seeds[i] - 0.5) * 0.14;
+      this.q.setFromEuler(this.e.set(-0.12 * up + (1 - up) * 0.1, m.yaw + (1 - up) * (Math.PI / 2) + tw, tw * 0.6, 'YXZ'));
+      this.m4.compose(this.p.set(m.x + lx, m.y + cy, m.z + lz), this.q, this.s.set(hs, hs, hs));
+      this.card.setMatrixAt(i, this.m4);
+      this.card.setColorAt(i, this.c.setRGB(m.color[0], m.color[1], m.color[2]));
+    }
+    for (const im of this.meshes) im.instanceMatrix.needsUpdate = true;
+    this.card.instanceMatrix.needsUpdate = true;
+    if (this.card.instanceColor) this.card.instanceColor.needsUpdate = true;
+    this.anim.needsUpdate = true;
+  }
+}
+
+// ====================================================================== layouts
+/**
+ * The athletics track (STAND-IN until A's sd-stadium exports its own): a 400 m oval, two straights and two
+ * bends round the field, centred at the origin, the straights along X. Replace with A's numbers when they land.
+ */
+export const TRACK = { straight: 84.39, radius: 36.5, lanes: 8, laneW: 1.22, y: 0 };
+
+/** a point on the track at distance s (m) along lane `lane` (0 = inside), anticlockwise seen from above */
+export function trackPoint(s: number, lane: number, track = TRACK, out = new THREE.Vector3()) {
+  const r = track.radius + (lane + 0.5) * track.laneW;
+  const L = track.straight;
+  const per = 2 * L + 2 * Math.PI * r;
+  let u = ((s % per) + per) % per;
+  const hl = L / 2;
+  let x: number;
+  let z: number;
+  let yaw: number;
+  if (u < L) {
+    x = -hl + u;
+    z = r;
+    yaw = Math.PI / 2;
+  } else if ((u -= L) < Math.PI * r) {
+    const a = u / r;
+    x = hl + Math.sin(a) * r;
+    z = Math.cos(a) * r;
+    yaw = Math.PI / 2 + a;
+  } else if ((u -= Math.PI * r) < L) {
+    x = hl - u;
+    z = -r;
+    yaw = -Math.PI / 2;
+  } else {
+    u -= L;
+    const a = u / r;
+    x = -hl - Math.sin(a) * r;
+    z = -Math.cos(a) * r;
+    yaw = -Math.PI / 2 + a;
+  }
+  out.set(x, track.y, z);
+  (out as THREE.Vector3 & { yaw?: number }).yaw = yaw;
+  return out;
+}
+
+/** n loose positions filling a rectangle (x0..x1, z0..z1): a jittered grid, never ranks */
+export function crowdField(n: number, rect: { x0: number; x1: number; z0: number; z1: number }, seed = 1) {
+  const W = rect.x1 - rect.x0;
+  const D = rect.z1 - rect.z0;
+  const cols = Math.max(1, Math.round(Math.sqrt((n * W) / D)));
+  const rows = Math.ceil(n / cols);
+  const out: { x: number; z: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const jx = (hash(i * 2.13 + seed) - 0.5) * 0.8;
+    const jz = (hash(i * 3.71 + seed * 2) - 0.5) * 0.8;
+    out.push({ x: rect.x0 + ((c + 0.5 + jx) / cols) * W, z: rect.z0 + ((r + 0.5 + jz) / rows) * D });
+  }
+  return out;
+}
