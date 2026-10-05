@@ -1,0 +1,568 @@
+import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
+import { SEATS } from '../../../heroes/sd-stadium.ts';
+
+/**
+ * THE INTRO'S AND V1'S STUNT PICTURES (builder A), drawn at seat resolution with B's card-section helpers
+ * (heroes/sd-cards-picture.ts). Each painter draws in APPARENT space (`ap`: x in cells across, y in cells down × the
+ * picture's aspect, so shapes come out true as the picture reads from its viewpoint) and knows where the stand's
+ * three bands fall in the picture (`Layout`), so a word sits inside one band and the promenade and the balcony cut
+ * through the big shapes the way they would in a real stunt. Words come from copy.ts (A_INTRO, A_V1) via the
+ * callers; nothing here has its own text except the horse's blanket (A_V1.horse, passed in).
+ *
+ *   layoutOf(cards, region) → Layout       the picture's size and its bands' apparent y ranges
+ *   race(p, L, o)          THE RACE (intro): racers in two lanes charging at the finish banner, one flip frame per beat
+ *   labs(p, L, o)          v1's skyline of AI labs: flares, the padlock, the cranes of the others
+ *   ramp(p, L, o)          v1's white hats and black hats racing up the same ramp to the same banner
+ *   horse(p, L, o)         v1's galloping horse (the AI mind): a 4-frame gallop, loose reins, hands grabbing and missing
+ *   bandWords(p, L, band, text, ink, id)   one line of capitals filling one band
+ *   wallMap(p, L, o)       the map's stand-in (B's map replaces it): sea and land, one country walled in red bricks,
+ *                          the wind's streamlines crossing every border
+ */
+
+export interface Layout {
+  w: number;
+  h: number;
+  aspect: number;
+  /** apparent height (cells × aspect) */
+  H: number;
+  /** each band's apparent y range [top, bottom] in the picture (band 0 = the lower tier's front … 2 = the balcony) */
+  band: [number, number][];
+}
+
+/** where the bands fall in a region's picture (apparent units) */
+export function layoutOf(cards: CardSection, R: Region): Layout {
+  const m = cards.regionMap(R);
+  const band: [number, number][] = [
+    [1e9, -1e9],
+    [1e9, -1e9],
+    [1e9, -1e9],
+  ];
+  for (let k = 0; k < m.idx.length; k++) {
+    const b = SEATS.band[m.idx[k]];
+    const y = m.py[k] * m.h * m.aspect;
+    band[b][0] = Math.min(band[b][0], y);
+    band[b][1] = Math.max(band[b][1], y);
+  }
+  // a seat's cell spans half a row either side of its centre
+  const half = m.aspect * 0.5;
+  for (const r of band) {
+    r[0] -= half;
+    r[1] += half;
+  }
+  return { w: m.w, h: m.h, aspect: m.aspect, H: m.h * m.aspect, band };
+}
+
+type Ctx = CanvasRenderingContext2D;
+/** draw in apparent units (x cells across, y apparent cells down) */
+function ap(p: Picture, ink: Ink, fn: (c: Ctx) => void, thr = 0.42) {
+  p.shape(
+    (c, _W, _H, kx) => {
+      c.save();
+      c.scale(kx, kx);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      fn(c);
+      c.restore();
+    },
+    ink,
+    thr,
+  );
+}
+const bandH = (L: Layout, b: number) => L.band[b][1] - L.band[b][0];
+const bandMid = (L: Layout, b: number) => (L.band[b][0] + L.band[b][1]) / 2;
+
+/** one line of capitals filling one band (inset a row top and bottom) */
+export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number } = {}) {
+  const inset = o.inset ?? 1;
+  const y0 = L.band[b][0] / L.aspect + inset;
+  const y1 = L.band[b][1] / L.aspect - inset;
+  const x0 = o.x0 ?? 2;
+  const x1 = o.x1 ?? p.w - 2;
+  p.text(text, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, { id, maxLines: 1 });
+}
+
+// ---------------------------------------------------------------- figures
+/** a sprinter in profile running right (or left: dir −1), feet at (x, yFoot), height s; frame 0/1 alternates the stride */
+function runner(c: Ctx, x: number, yFoot: number, s: number, frame: number, dir = 1, lean = 0.18) {
+  const hip = { x, y: yFoot - s * 0.5 };
+  const sh = { x: x + dir * s * lean, y: yFoot - s * 0.8 };
+  const head = { x: sh.x + dir * s * 0.06, y: yFoot - s * 0.92 };
+  const w = Math.max(1.6, s * 0.12);
+  c.lineWidth = w;
+  c.beginPath();
+  c.moveTo(hip.x, hip.y);
+  c.lineTo(sh.x, sh.y);
+  // legs: one driving forward, one kicked back (swapped per frame)
+  const f = frame % 2 === 0 ? 1 : -1;
+  const knA = { x: hip.x + dir * s * 0.22 * f, y: hip.y + s * 0.2 };
+  const ftA = { x: knA.x + dir * s * (f > 0 ? -0.02 : -0.2), y: yFoot - (f > 0 ? 0 : s * 0.12) };
+  const knB = { x: hip.x - dir * s * 0.16 * f, y: hip.y + s * 0.24 };
+  const ftB = { x: knB.x - dir * s * (f > 0 ? 0.18 : -0.02), y: yFoot - (f > 0 ? s * 0.14 : 0) };
+  c.moveTo(hip.x, hip.y);
+  c.lineTo(knA.x, knA.y);
+  c.lineTo(ftA.x, ftA.y);
+  c.moveTo(hip.x, hip.y);
+  c.lineTo(knB.x, knB.y);
+  c.lineTo(ftB.x, ftB.y);
+  // arms swing opposite the legs
+  const elA = { x: sh.x + dir * s * 0.16 * f, y: sh.y + s * 0.14 };
+  c.moveTo(sh.x, sh.y);
+  c.lineTo(elA.x, elA.y);
+  c.lineTo(elA.x + dir * s * 0.1, elA.y - s * 0.1 * f);
+  const elB = { x: sh.x - dir * s * 0.16 * f, y: sh.y + s * 0.16 };
+  c.moveTo(sh.x, sh.y);
+  c.lineTo(elB.x, elB.y);
+  c.lineTo(elB.x - dir * s * 0.04, elB.y + s * 0.12);
+  c.stroke();
+  c.beginPath();
+  c.arc(head.x, head.y, s * 0.1 + w * 0.15, 0, Math.PI * 2);
+  c.fill();
+  return head;
+}
+
+/** a hat: a cowboy hat's crown and brim centred on (x, y) (the brim line), width s */
+function hatShape(c: Ctx, x: number, y: number, s: number) {
+  c.beginPath();
+  c.ellipse(x, y, s * 0.55, s * 0.12, 0, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.moveTo(x - s * 0.28, y);
+  c.quadraticCurveTo(x - s * 0.3, y - s * 0.42, x - s * 0.1, y - s * 0.42);
+  c.lineTo(x, y - s * 0.34);
+  c.lineTo(x + s * 0.1, y - s * 0.42);
+  c.quadraticCurveTo(x + s * 0.3, y - s * 0.42, x + s * 0.28, y);
+  c.closePath();
+  c.fill();
+}
+
+// ---------------------------------------------------------------- THE RACE (intro)
+export interface RaceOpts {
+  /** flip frame (one per beat from "race") */
+  k: number;
+  /** the racers' visors are chip blue (from "AI") */
+  visors: boolean;
+  /** the finish banner is up (from "smarter") */
+  banner: boolean;
+  bannerText: string;
+}
+/** where the finish line stands (fraction of the width) */
+export const RACE_FINISH = 0.86;
+export function race(p: Picture, L: Layout, o: RaceOpts) {
+  const W = p.w;
+  // the night track: bands 0 and 1 black, a white lane line under each lane
+  p.fill(CLEAR);
+  ap(p, INK.black, (c) => c.fillRect(0, L.band[1][0] - 1, W, L.band[0][1] - L.band[1][0] + 2));
+  for (const b of [0, 1]) ap(p, INK.white, (c) => c.fillRect(0, L.band[b][1] - 1.2 * L.aspect, W, 1.0 * L.aspect));
+  // the finish line: a chequered post across both lanes
+  const fx = W * RACE_FINISH;
+  ap(p, INK.white, (c) => {
+    for (const b of [0, 1]) {
+      const [y0, y1] = L.band[b];
+      const cell = 2.2 * L.aspect;
+      for (let y = y0, i = 0; y < y1; y += cell, i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) c.fillRect(fx + j * 2, y, 2, cell);
+    }
+  });
+  // the racers: three in each lane, staggered, advancing a stride per beat
+  const step = (W * RACE_FINISH - 4) / 13.5;
+  const heads: { x: number; y: number; s: number; dir: number }[] = [];
+  for (const b of [1, 0]) {
+    const s = bandH(L, b) * 0.78;
+    const yFoot = L.band[b][1] - 1.4 * L.aspect;
+    for (let r = 0; r < 3; r++) {
+      const start = -s * 0.4 - r * W * 0.22 - (b === 0 ? W * 0.08 : 0);
+      const x = Math.min(fx - s * 0.45, start + o.k * step * (1 + 0.04 * r));
+      if (x < -s) continue;
+      let head = { x: 0, y: 0 };
+      ap(p, INK.white, (c) => (head = runner(c, x, yFoot, s, o.k + r, 1)));
+      heads.push({ ...head, s, dir: 1 });
+    }
+  }
+  // the visors: a band across the front of each head (chip blue once they're AI)
+  if (o.visors)
+    ap(p, INK.chip, (c) => {
+      for (const h of heads) c.fillRect(h.x - h.s * 0.02, h.y - h.s * 0.05, h.s * 0.16, h.s * 0.08);
+    });
+  // the finish banner in the balcony band: chip blue (where the race is going: a mind smarter than every human)
+  if (o.banner) {
+    ap(p, INK.chip, (c) => c.fillRect(W * 0.06, L.band[2][0] + 0.6 * L.aspect, W * 0.88, bandH(L, 2) - 1.2 * L.aspect));
+    bandWords(p, L, 2, o.bannerText, INK.white, 'intro/finish', { x0: W * 0.08, x1: W * 0.92, inset: 2.5 });
+  }
+}
+
+// ---------------------------------------------------------------- THE LABS (v1)
+export interface LabsOpts {
+  /** 'skyline' → 'flares' (reckless) → 'lock' (the padlock) → 'build' (the others keep building) */
+  phase: 'skyline' | 'flares' | 'lock' | 'build';
+  /** flip frame within the phase (flares rise, cranes swing, floors go up) */
+  k: number;
+}
+/** the labs: seven blocks across the stand, the middle one (index 3) the reckless one */
+const LABS = [
+  { x: 0.03, w: 0.1, h: 0.62 },
+  { x: 0.16, w: 0.11, h: 0.74 },
+  { x: 0.3, w: 0.1, h: 0.56 },
+  { x: 0.43, w: 0.14, h: 0.7 },
+  { x: 0.6, w: 0.1, h: 0.64 },
+  { x: 0.73, w: 0.11, h: 0.78 },
+  { x: 0.87, w: 0.1, h: 0.6 },
+];
+export function labs(p: Picture, L: Layout, o: LabsOpts) {
+  const W = p.w;
+  const top = L.band[2][0];
+  const ground = L.band[0][1];
+  const span = ground - top;
+  p.fill(INK.black);
+  const extra = (i: number) => (o.phase === 'build' && i !== 3 ? Math.min(3, o.k + 1) * 0.06 : 0);
+  const body = (i: number) => {
+    const b = LABS[i];
+    const h = (b.h + extra(i)) * span;
+    return { x: b.x * W, y: ground - h, w: b.w * W, h };
+  };
+  // the buildings (white), their window grids (black), a door
+  ap(p, INK.white, (c) => {
+    for (let i = 0; i < LABS.length; i++) {
+      const r = body(i);
+      c.fillRect(r.x, r.y, r.w, r.h);
+      // a roof vent / antenna
+      c.fillRect(r.x + r.w * 0.7, r.y - 3 * L.aspect, 1.6, 3 * L.aspect);
+    }
+  });
+  ap(p, INK.black, (c) => {
+    for (let i = 0; i < LABS.length; i++) {
+      const r = body(i);
+      const cols = Math.max(2, Math.round(r.w / 4.2));
+      for (let y = r.y + 2.5 * L.aspect; y < ground - 6 * L.aspect; y += 3.2 * L.aspect)
+        for (let j = 0; j < cols; j++) c.fillRect(r.x + (r.w * (j + 0.25)) / cols, y, (r.w / cols) * 0.5, 1.4 * L.aspect);
+    }
+  });
+  // a chip-blue chip on every lab's front (they're AI labs): the die with its pins
+  ap(p, INK.chip, (c) => {
+    for (let i = 0; i < LABS.length; i++) {
+      const r = body(i);
+      const s = Math.min(r.w * 0.5, 7);
+      const cx = r.x + r.w / 2;
+      const cy = ground - 4.2 * L.aspect;
+      c.fillRect(cx - s / 2, cy - s * 0.42, s, s * 0.84);
+    }
+  });
+  // the reckless lab's flares: sparks shooting up into the balcony band
+  if (o.phase === 'flares') {
+    const r = body(3);
+    ap(p, INK.red, (c) => {
+      for (let j = 0; j < 5; j++) {
+        const a = -Math.PI / 2 + (j - 2) * 0.32;
+        const len = (0.35 + 0.25 * ((o.k + j) % 3)) * (r.y - top);
+        const x0 = r.x + r.w / 2;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(x0, r.y);
+        c.lineTo(x0 + Math.cos(a) * len, r.y + Math.sin(a) * len);
+        c.stroke();
+        c.beginPath();
+        c.arc(x0 + Math.cos(a) * len, r.y + Math.sin(a) * len, 2.4, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+  }
+  // the padlock snapped shut over it (red: stopped)
+  if (o.phase === 'lock' || o.phase === 'build') {
+    const r = body(3);
+    const lw = r.w * 0.86;
+    const lh = Math.min(r.h * 0.5, lw * 0.8);
+    const lx = r.x + (r.w - lw) / 2;
+    const ly = r.y + r.h * 0.42;
+    ap(p, INK.white, (c) => {
+      c.lineWidth = lw * 0.16;
+      c.beginPath();
+      c.arc(lx + lw / 2, ly, lw * 0.28, Math.PI, 0);
+      c.lineTo(lx + lw / 2 + lw * 0.28, ly + 1);
+      c.moveTo(lx + lw / 2 - lw * 0.28, ly);
+      c.lineTo(lx + lw / 2 - lw * 0.28, ly + 1);
+      c.stroke();
+    });
+    ap(p, INK.red, (c) => c.fillRect(lx, ly, lw, lh));
+    ap(p, INK.black, (c) => {
+      c.beginPath();
+      c.arc(lx + lw / 2, ly + lh * 0.4, lw * 0.08, 0, Math.PI * 2);
+      c.fill();
+      c.fillRect(lx + lw / 2 - lw * 0.04, ly + lh * 0.4, lw * 0.08, lh * 0.32);
+    });
+  }
+  // the others keep building: a crane on every other lab, its jib swinging a frame per beat
+  if (o.phase === 'build') {
+    ap(p, INK.gold, (c) => {
+      for (const i of [1, 5, 0, 6]) {
+        const r = body(i);
+        const mx = r.x + r.w * 0.3;
+        const mt = r.y - span * 0.14;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(mx, r.y);
+        c.lineTo(mx, mt);
+        const sw = ((o.k + i) % 2 === 0 ? 1 : -1) * 0.25;
+        const jx = Math.cos(sw) * r.w * 1.1;
+        const jy = Math.sin(sw) * r.w * 0.4;
+        c.moveTo(mx - jx * 0.3, mt - jy * 0.3);
+        c.lineTo(mx + jx, mt + jy);
+        c.moveTo(mx + jx * 0.9, mt + jy * 0.9);
+        c.lineTo(mx + jx * 0.9, mt + jy * 0.9 + span * 0.08);
+        c.stroke();
+      }
+    });
+  }
+}
+
+// ---------------------------------------------------------------- THE RAMP (v1)
+export interface RampOpts {
+  /** flip frame: the climbers step up a stride per beat */
+  k: number;
+  bannerText: string;
+  /** which side is called out (on "good", on "bad"): its hats flash a frame */
+  flash?: 'white' | 'black';
+}
+/** the nations' colours for the climbers' jerseys: several on each side, never two */
+const LEFT_JERSEYS = [INK.gold, INK.green, INK.orange];
+const RIGHT_JERSEYS = [INK.violet, INK.gold, INK.green];
+export function ramp(p: Picture, L: Layout, o: RampOpts) {
+  const W = p.w;
+  const top = L.band[2][0];
+  const ground = L.band[0][1];
+  const apexY = L.band[1][0] - 1;
+  // the halves: night on the left (white hats), paper on the right (black hats); equal
+  p.fill(INK.black);
+  ap(p, INK.white, (c) => c.fillRect(W / 2, top, W / 2, ground - top));
+  // the ramp: one slope up from each corner to the same summit in the middle
+  const slope = (x: number) => (x < W / 2 ? ground - ((ground - apexY) * x) / (W / 2) : ground - ((ground - apexY) * (W - x)) / (W / 2));
+  ap(p, INK.white, (c) => {
+    c.beginPath();
+    c.moveTo(0, ground);
+    c.lineTo(W / 2, apexY);
+    c.lineTo(W / 2, apexY + 3 * L.aspect);
+    c.lineTo(0, ground + 3 * L.aspect);
+    c.fill();
+  });
+  ap(p, INK.black, (c) => {
+    c.beginPath();
+    c.moveTo(W, ground);
+    c.lineTo(W / 2, apexY);
+    c.lineTo(W / 2, apexY + 3 * L.aspect);
+    c.lineTo(W, ground + 3 * L.aspect);
+    c.fill();
+  });
+  // the summit: the same banner they all race for
+  ap(p, INK.chip, (c) => c.fillRect(W * 0.26, L.band[2][0] + 0.6 * L.aspect, W * 0.48, bandH(L, 2) - 1.2 * L.aspect));
+  bandWords(p, L, 2, o.bannerText, INK.white, 'v1/ramp-finish', { x0: W * 0.28, x1: W * 0.72, inset: 3 });
+  // the climbers: three up each slope, a stride per beat (never reaching it in the shot)
+  const s = bandH(L, 1) * 0.62;
+  for (const side of [-1, 1]) {
+    const dir = side < 0 ? 1 : -1;
+    const jerseys = side < 0 ? LEFT_JERSEYS : RIGHT_JERSEYS;
+    for (let r = 0; r < 3; r++) {
+      const f = Math.min(0.86, 0.12 + r * 0.24 + o.k * 0.022);
+      const x = side < 0 ? (W / 2) * f : W - (W / 2) * f;
+      const yFoot = slope(x);
+      let head = { x: 0, y: 0 };
+      ap(p, jerseys[r], (c) => (head = runner(c, x, yFoot, s, o.k + r, dir, 0.26)));
+      // the hat: white on the left, black on the right, each outlined in the other so it reads on its ground
+      const hatW = s * 0.42;
+      const hx = head.x;
+      const hy = head.y - s * 0.08;
+      const fill = side < 0 ? INK.white : INK.black;
+      const edge = side < 0 ? INK.black : INK.white;
+      const lit = o.flash && ((o.flash === 'white' && side < 0) || (o.flash === 'black' && side > 0));
+      ap(p, edge, (c) => hatShape(c, hx, hy, hatW * 1.25));
+      ap(p, lit ? INK.gold : fill, (c) => hatShape(c, hx, hy, hatW));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- THE HORSE (v1)
+export interface HorseOpts {
+  /** gallop frame (0..3) */
+  k: number;
+  /** the hats reach for the reins (and miss) */
+  reach: boolean;
+  blanket: string;
+}
+/** the gallop's four frames: [leg angles (rad, from vertical; + = forward) for fore-near, fore-far, hind-near, hind-far], body rise */
+const GALLOP: [number[], number][] = [
+  [[0.55, 0.25, -0.55, -0.25], 0.0],
+  [[-0.1, 0.3, 0.45, 0.1], 0.05],
+  [[-0.5, -0.3, 0.15, 0.45], 0.0],
+  [[0.2, -0.1, -0.2, 0.5], -0.04],
+];
+export function horse(p: Picture, L: Layout, o: HorseOpts) {
+  const W = p.w;
+  const top = L.band[2][0];
+  const ground = L.band[0][1] - 1.5 * L.aspect;
+  const span = ground - top;
+  p.fill(INK.black);
+  const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
+  const S = span * 0.62;
+  const cx = W * 0.47;
+  const by = ground - S * 0.62 - rise * S;
+  const bw = S * 0.95;
+  const bh = S * 0.34;
+  // the body, neck, head, tail and legs (white: lit)
+  ap(p, INK.white, (c) => {
+    c.beginPath();
+    c.ellipse(cx, by, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    c.fill();
+    // neck up and forward, the head down
+    c.lineWidth = bh * 0.55;
+    c.beginPath();
+    c.moveTo(cx + bw * 0.36, by - bh * 0.1);
+    c.lineTo(cx + bw * 0.58, by - bh * 0.95);
+    c.stroke();
+    c.lineWidth = bh * 0.34;
+    c.beginPath();
+    c.moveTo(cx + bw * 0.56, by - bh * 0.95);
+    c.lineTo(cx + bw * 0.8, by - bh * 0.55);
+    c.stroke();
+    // ears
+    c.lineWidth = bh * 0.1;
+    c.beginPath();
+    c.moveTo(cx + bw * 0.58, by - bh * 1.05);
+    c.lineTo(cx + bw * 0.55, by - bh * 1.3);
+    c.stroke();
+    // the tail streaming back
+    c.lineWidth = bh * 0.18;
+    c.beginPath();
+    c.moveTo(cx - bw * 0.48, by - bh * 0.15);
+    c.quadraticCurveTo(cx - bw * 0.7, by - bh * (0.3 + 0.2 * (o.k % 2)), cx - bw * 0.82, by + bh * 0.3);
+    c.stroke();
+    // legs: upper and lower segments with a knee bend
+    const hips = [cx + bw * 0.33, cx + bw * 0.28, cx - bw * 0.32, cx - bw * 0.37];
+    const L0 = S * 0.36;
+    legs.forEach((a, i) => {
+      const x0 = hips[i];
+      const y0 = by + bh * 0.25;
+      const kx = x0 + Math.sin(a) * L0;
+      const ky = y0 + Math.cos(a) * L0;
+      const b = a + (i < 2 ? -0.6 : 0.6) * Math.sign(a || 1) * 0.6;
+      c.lineWidth = bh * (i % 2 === 0 ? 0.2 : 0.16);
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(kx, ky);
+      c.lineTo(kx + Math.sin(b) * L0 * 0.85, ky + Math.cos(b) * L0 * 0.85);
+      c.stroke();
+    });
+  });
+  // the blanket: chip blue (the horse is the AI), its letters white
+  const bx0 = cx - bw * 0.22;
+  const bx1 = cx + bw * 0.2;
+  ap(p, INK.chip, (c) => c.fillRect(bx0, by - bh * 0.5, bx1 - bx0, bh * 0.85));
+  p.text(o.blanket, { x: bx0 + 1, y: (by - bh * 0.42) / L.aspect, w: bx1 - bx0 - 2, h: (bh * 0.7) / L.aspect }, INK.white, { id: 'v1/horse-blanket', maxLines: 1 });
+  // the reins: loose from the bit, flying back over the neck, nobody holding them
+  ap(p, INK.red, (c) => {
+    c.lineWidth = 1.3;
+    const bitX = cx + bw * 0.78;
+    const bitY = by - bh * 0.5;
+    const flap = o.k % 2 === 0 ? 1 : -1;
+    c.beginPath();
+    c.moveTo(bitX, bitY);
+    c.bezierCurveTo(cx + bw * 0.4, by - bh * (1.6 + 0.3 * flap), cx + bw * 0.1, by - bh * (1.2 - 0.4 * flap), cx - bw * 0.05, by - bh * (1.9 + 0.3 * flap));
+    c.stroke();
+  });
+  // both sides grab for them and miss: a white hat from the left, a black hat (outlined) from the right
+  if (o.reach) {
+    const s = bandH(L, 0) * 0.85;
+    const fy = L.band[0][1] - 0.5 * L.aspect;
+    const people: [number, number, Ink, Ink][] = [
+      [W * 0.16, 1, INK.white, INK.white],
+      [W * 0.8, -1, INK.black, INK.white],
+    ];
+    for (const [x, dir, hat, edge] of people) {
+      ap(p, x < W / 2 ? INK.gold : INK.violet, (c) => {
+        c.lineWidth = s * 0.14;
+        c.beginPath();
+        c.moveTo(x, fy);
+        c.lineTo(x + dir * s * 0.1, fy - s * 0.55);
+        // the arm reaching up toward the reins, high and short
+        c.lineTo(x + dir * s * 0.45, fy - s * 1.15);
+        c.stroke();
+        c.beginPath();
+        c.arc(x + dir * s * 0.1, fy - s * 0.66, s * 0.11, 0, Math.PI * 2);
+        c.fill();
+      });
+      ap(p, edge, (c) => hatShape(c, x + dir * s * 0.1, fy - s * 0.74, s * 0.42));
+      ap(p, hat, (c) => hatShape(c, x + dir * s * 0.1, fy - s * 0.74, s * 0.32));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the map (stand-in until B's map)
+export interface WallMapOpts {
+  /** the land mask (row-major, 1 = land), its size */
+  land: Uint8Array;
+  lw: number;
+  lh: number;
+  /** 0..1 how high the wall is built */
+  wall: number;
+  /** the wind's frame (−1 = none) */
+  wind: number;
+}
+/** the walled country's box on the map (fractions of the map: a patch of land, no real border) */
+const WALLED = { x: 0.505, y: 0.25, w: 0.07, h: 0.11 };
+export function wallMap(p: Picture, L: Layout, o: WallMapOpts) {
+  const W = p.w;
+  const H = L.H;
+  p.fill(INK.sea);
+  // the land, sampled from the equirect mask over the whole stand (60°S … 75°N)
+  ap(p, INK.land, (c) => {
+    const lat0 = 75;
+    const lat1 = -58;
+    const step = 1;
+    for (let y = 0; y < H; y += step * 0.5)
+      for (let x = 0; x < W; x += step * 0.5) {
+        const lon = -170 + (x / W) * 345;
+        const lat = lat0 + (y / H) * (lat1 - lat0);
+        const mx = Math.floor(((lon + 180) / 360) * o.lw);
+        const my = Math.floor(((90 - lat) / 180) * o.lh);
+        if (o.land[my * o.lw + mx]) c.fillRect(x, y, step * 0.5 + 0.05, step * 0.5 + 0.05);
+      }
+  });
+  // one country walled in: red bricks round it, rising
+  if (o.wall > 0) {
+    const x0 = WALLED.x * W;
+    const y0 = WALLED.y * H;
+    const w = WALLED.w * W;
+    const h = WALLED.h * H;
+    const t = 1.6 + 2.2 * o.wall;
+    ap(p, INK.red, (c) => {
+      c.lineWidth = t;
+      c.strokeRect(x0, y0, w, h);
+    });
+    // the mortar lines: white courses across the wall
+    ap(p, INK.white, (c) => {
+      c.lineWidth = 0.5;
+      for (let k = 1; k < 3; k++) {
+        const g = -t / 2 + (t * k) / 3;
+        c.strokeRect(x0 - g, y0 - g, w + 2 * g, h + 2 * g);
+      }
+    }, 0.6);
+  }
+  // the wind: white streamlines flowing west to east across every border and over the wall
+  if (o.wind >= 0) {
+    ap(p, INK.white, (c) => {
+      c.lineWidth = 1.1;
+      for (let i = 0; i < 7; i++) {
+        const y0 = H * (0.12 + i * 0.12);
+        const ph = (o.wind * 0.18 + i * 0.37) % 1;
+        c.beginPath();
+        for (let x = -10; x <= W + 10; x += 2) {
+          const y = y0 + Math.sin(x * 0.045 + i) * H * 0.035;
+          // dashes that march east a step per frame
+          const on = ((x / W + ph) * 6) % 1 < 0.55;
+          if (on) c.lineTo(x, y);
+          else c.moveTo(x, y);
+        }
+        c.stroke();
+        // arrowheads at the dashes' ends
+      }
+    });
+  }
+}
+
+/** the walled country's centre (fractions) for camera and caption placement */
+export const WALLED_CENTRE = { x: WALLED.x + WALLED.w / 2, y: WALLED.y + WALLED.h / 2 };

@@ -232,6 +232,64 @@ export const SHARED = {
 };
 
 // ============================================================== A · INTRO + V1 (builder A)
+/**
+ * INTRO (0 → ≈20.26): the bowl wakes; the race; the crowd's first two chants.
+ *   S2 the far stand's card stunt THE RACE: unmarked racers (their visors flip to chip blue, AI, on "AI") charging at
+ *      a finish banner (SHARED.it.finish) that flips up on "smarter";
+ *   S3 C's scoreboard: the fixture, TONIGHT · THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE (word by word as
+ *      it's spoken), then VS · EVERYONE ALIVE on "alive?" (SHARED.it: what "it" is, before the first chant);
+ *   S4, S6 the chant in the stand (SHARED.chant).
+ * src: lyric; Ch. 13 (the escalation to superintelligence that must stop everywhere); never phones, the internet or
+ * AI apps (brief › Don'ts).
+ */
+export const A_INTRO = {
+  /** S2: the banner at the end of the race (stunt capitals, one band) */
+  finish: SHARED.it.finish,
+  /** S3: the fixture board (slots head, line1, line2) */
+  fixture: {
+    head: SHARED.it.tonight,
+    race: SHARED.it.race,
+    versus: `${SHARED.it.versus} · ${SHARED.it.everyone}`,
+  },
+  /** S4/S6: the far stand's chant, then the whole bowl's */
+  chant: SHARED.chant,
+};
+
+/**
+ * V1 (≈20.26 → ≈40.24): THE SORT. Three easy fixes, each asked on C's scoreboard under THE FIX? and answered by the
+ * bowl's red NO on the next stomp; then No. 01's thesis across both stands and DIES as a stadium of black cards; then
+ * the map's first appearance (one country walled in, the wind crossing every border).
+ *   S1 the labs (stunt): a skyline of AI labs (a chip-blue chip on every door: AI), one sends up flares, a padlock
+ *      snaps shut on it, the others keep building; S2 the board asks SHARED.sort.lab; S3 the bowl's NO;
+ *   S4 the ramp (stunt): white hats and black hats racing up the same ramp to the same finish banner, each side in
+ *      several nations' colours (A's seals), never two flags; S5 the board asks SHARED.sort.goodGuys; S6 NO;
+ *   S7 the horse (stunt): a galloping horse in flip frames, its blanket chip blue (A_V1.horse: the horse is the AI
+ *      mind), reins flying loose, hats from both sides grabbing and missing; S8 the board: SHARED.sort.reins over
+ *      SHARED.sort.reinsWhy;
+ *   S9 the thesis (stunt): SHARED.thesis.if across the far stand, SHARED.thesis.then across the near one;
+ *   S10 DIES: every card black (no words: the stadium says it);
+ *   S11 the map (stunt): one country bricked in red; S12 the board asks SHARED.sort.home, captioned SHARED.sort.air;
+ *       S13 the bricks rise on "wall", the wind crosses every border on "off the air".
+ * src: Ch. 13 (not one reckless company; not the most virtuous faction racing ahead, a superintelligence won't just
+ * do what its makers want; not one country banning it at home: not a regional problem; "If anyone anywhere builds
+ * superintelligence, everyone everywhere dies.").
+ */
+export const A_V1 = {
+  head: SHARED.sort.head,
+  lab: SHARED.sort.lab,
+  goodGuys: SHARED.sort.goodGuys,
+  home: SHARED.sort.home,
+  no: SHARED.sort.no,
+  reins: SHARED.sort.reins,
+  reinsWhy: SHARED.sort.reinsWhy,
+  air: SHARED.sort.air,
+  thesisIf: SHARED.thesis.if,
+  thesisThen: SHARED.thesis.then,
+  /** S4: the finish at the top of the ramp (the intro's banner again: both sides race to build the same thing) */
+  finish: SHARED.it.finish,
+  /** S7: the horse's blanket (chip blue: the horse is the AI) */
+  horse: 'AI',
+};
 
 // ============================================================== B · CHORUS1 + CHORUS2 (builder B)
 

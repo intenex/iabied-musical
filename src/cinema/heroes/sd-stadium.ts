@@ -446,21 +446,50 @@ const SKY_FRAG = /* glsl */ `
 const CITY_FRAG = /* glsl */ `
   ${NOISE}
   uniform float uCity, uSky;
-  uniform vec3 uWall;
-  varying vec3 vW; varying vec3 vN; varying vec3 vSeed;
+  uniform vec3 uWall, uHaze;
+  varying vec3 vW; varying vec3 vL; varying vec3 vLN; varying vec3 vSeed;
   void main(){
-    vec3 n = normalize(vN);
-    vec3 col = uWall * (0.5 + 0.5 * n.y) * uSky;
+    vec3 n = normalize(vLN);
+    vec3 col = uWall * (0.4 + 0.6 * max(n.y, 0.0) + 0.2 * abs(n.x)) * uSky;
     if (abs(n.y) < 0.5) {
-      // window grid: floors 3.4 m, bays 3.2 m along the face
-      float along = abs(n.x) > 0.5 ? vW.z : vW.x;
-      vec2 cell = vec2(along / 3.2, vW.y / 3.4);
+      // the window grid on this face (local metres): floors 3.4 m, bays 3.1 m
+      float along = abs(n.x) > 0.5 ? vL.z : vL.x;
+      vec2 cell = vec2(along / 3.1, vW.y / 3.4);
       vec2 f = fract(cell);
-      float win = step(0.18, f.x) * step(f.x, 0.82) * step(0.25, f.y) * step(f.y, 0.78);
-      float lit = step(0.8, hash13(vec3(floor(cell), vSeed.x * 91.0)));
-      vec3 wc = mix(vec3(1.0, 0.72, 0.42), vec3(0.75, 0.85, 1.0), step(0.6, hash13(vec3(floor(cell) + 3.0, vSeed.y))));
-      col += wc * win * lit * 0.32 * uCity * (0.5 + 0.5 * hash13(vec3(floor(cell), 7.0)));
+      float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.28, f.y) * step(f.y, 0.75);
+      float lit = step(0.78, hash13(vec3(floor(cell), vSeed.x * 91.0 + n.x * 7.0 + n.z * 3.0)));
+      vec3 wc = mix(vec3(1.0, 0.7, 0.4), vec3(0.72, 0.84, 1.0), step(0.65, hash13(vec3(floor(cell) + 3.0, vSeed.y))));
+      col += wc * win * lit * 0.22 * uCity * (0.4 + 0.6 * hash13(vec3(floor(cell), 7.0)));
     }
+    // the city's haze: far blocks sink into the sodium glow
+    float d = length(vW.xz - cameraPosition.xz);
+    col = mix(col, uHaze * uSky, 1.0 - exp(-d * 0.00085));
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
+/** the ground beyond the bowl: dark plazas and streets, the city's street lamps in a loose grid, hazed with distance */
+const GROUND_FRAG = /* glsl */ `
+  ${NOISE}
+  uniform float uCity, uSky;
+  uniform vec3 uHaze;
+  varying vec3 vW;
+  void main(){
+    vec2 p = vW.xz;
+    float r = length(p * vec2(1.0, 0.82));
+    float d = length(vW - cameraPosition);
+    vec3 col = vec3(0.0016, 0.0017, 0.0021) * (0.7 + 0.5 * vnoise(vec3(p * 0.02, 1.0))) * uSky;
+    // the streets: a grid turned a little, lamps every 34 m along them (the dots widen with distance so they don't alias)
+    float a = 0.32; mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
+    vec2 q = R * p;
+    vec2 g = q / vec2(96.0, 74.0);
+    vec2 fg = abs(fract(g) - 0.5) * vec2(96.0, 74.0);
+    float road = 1.0 - smoothstep(4.0, 7.0 + d * 0.002, min(fg.x, fg.y));
+    float w = max(1.2, d * 0.0016);
+    vec2 lp = q / 34.0; vec2 lf = (fract(lp) - 0.5) * 34.0;
+    float lamp = exp(-dot(lf, lf) / (w * w)) * road;
+    float out_ = smoothstep(260.0, 320.0, r);
+    col += vec3(1.0, 0.55, 0.22) * (lamp * 0.9 + road * 0.004) * out_ * uCity;
+    col = mix(col, uHaze * uSky, 1.0 - exp(-d * 0.00085));
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -591,6 +620,7 @@ export class Stadium {
   private fieldMat: THREE.ShaderMaterial;
   private skyMat: THREE.ShaderMaterial;
   private cityMat: THREE.ShaderMaterial;
+  private groundMat: THREE.ShaderMaterial;
   private lampGlass: THREE.InstancedMesh;
   private beams: Beam[] = [];
   private fog = new THREE.FogExp2(0x000000, 0.0016);
@@ -667,7 +697,12 @@ export class Stadium {
     this.root.add(field);
     const gg = new THREE.PlaneGeometry(6000, 6000);
     gg.rotateX(-Math.PI / 2);
-    const ground = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.0015, 0.0016, 0.002) }));
+    this.groundMat = new THREE.ShaderMaterial({
+      uniforms: { uCity: { value: 1 }, uSky: { value: 1 }, uHaze: { value: new THREE.Color(0.012, 0.009, 0.007) } },
+      vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: GROUND_FRAG,
+    });
+    const ground = new THREE.Mesh(gg, this.groundMat);
     ground.position.y = -0.3;
     this.root.add(ground);
 
@@ -793,8 +828,8 @@ export class Stadium {
       this.skyMat = new THREE.ShaderMaterial({
         uniforms: {
           uZenith: { value: lin(SD.night).multiplyScalar(0.25) },
-          uHorizon: { value: lin(SD.skyGlow).multiplyScalar(0.55) },
-          uCity: { value: new THREE.Color(0.016, 0.009, 0.004) },
+          uHorizon: { value: lin(SD.skyGlow).multiplyScalar(0.7) },
+          uCity: { value: new THREE.Color(0.024, 0.014, 0.0065) },
           uDome: { value: new THREE.Color(0.006, 0.0075, 0.011) },
           uSky: { value: 1 },
           uFlood: { value: 1 },
@@ -815,30 +850,36 @@ export class Stadium {
       const blocks: THREE.Matrix4[] = [];
       const seeds: number[] = [];
       let n = 0;
-      for (let ring = 0; ring < 14; ring++) {
-        const r = 720 + ring * 170;
-        const count = Math.floor((2 * Math.PI * r) / 40);
+      for (let ring = 0; ring < 22; ring++) {
+        const r = 520 + ring * 120;
+        const count = Math.floor((2 * Math.PI * r) / 30);
         for (let k = 0; k < count; k++) {
           const h1 = Math.sin((n++ + 1) * 12.9898) * 43758.5453;
           const rnd = h1 - Math.floor(h1);
           const h2 = Math.sin(n * 78.233) * 43758.5453;
           const rnd2 = h2 - Math.floor(h2);
-          if (rnd < 0.18) continue;
+          if (rnd < 0.25) continue;
           const a = ((k + rnd2 * 0.6) / count) * Math.PI * 2;
-          const rr = r + (rnd2 - 0.5) * 60;
-          const w = 18 + rnd * 26;
-          const d = 16 + rnd2 * 22;
-          const h = 8 + Math.pow(rnd * rnd2, 2.2) * 110 + ring * 1.5;
+          const rr = r + (rnd2 - 0.5) * 70;
+          const w = 12 + rnd * 18;
+          const d = 12 + rnd2 * 16;
+          const tower = rnd * rnd2 > 0.86 && ring > 6;
+          const h = tower ? 70 + rnd2 * 90 : 7 + Math.pow(rnd * rnd2, 1.8) * 34;
           const m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rr, h / 2, Math.sin(a) * rr * 1.15), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(w, h, d));
           blocks.push(m);
           seeds.push(rnd, rnd2, ring);
         }
       }
       this.cityMat = new THREE.ShaderMaterial({
-        uniforms: { uCity: { value: 1 }, uSky: { value: 1 }, uWall: { value: new THREE.Color(0.003, 0.0032, 0.004) } },
+        uniforms: { uCity: { value: 1 }, uSky: { value: 1 }, uWall: { value: new THREE.Color(0.0022, 0.0024, 0.003) }, uHaze: { value: new THREE.Color(0.012, 0.009, 0.007) } },
         vertexShader: /* glsl */ `
-          attribute vec3 aSeed; varying vec3 vW; varying vec3 vN; varying vec3 vSeed;
-          void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vSeed = aSeed; gl_Position = projectionMatrix * viewMatrix * w; }`,
+          attribute vec3 aSeed; varying vec3 vW; varying vec3 vL; varying vec3 vLN; varying vec3 vSeed;
+          void main(){
+            vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+            vL = position * sc; vLN = normal;
+            vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vSeed = aSeed;
+            gl_Position = projectionMatrix * viewMatrix * w;
+          }`,
         fragmentShader: CITY_FRAG,
       });
       const bg = new THREE.BoxGeometry(1, 1, 1);
@@ -909,7 +950,7 @@ export class Stadium {
         acc.g += col.g * s.level;
         acc.b += col.b * s.level;
         // the lamp faces: HDR glass (+ a dying lamp's orange ember)
-        lampC.copy(col).multiplyScalar(60 * s.level * (1 - 0.6 * s.cold)).add(new THREE.Color().copy(LAMP.ember).multiplyScalar(6 * s.ember));
+        lampC.copy(col).multiplyScalar(28 * s.level * (1 - 0.6 * s.cold)).add(new THREE.Color().copy(LAMP.ember).multiplyScalar(6 * s.ember));
         for (let l = 0; l < LAMPS_PER_BANK; l++) {
           const i = id * LAMPS_PER_BANK + l;
           // each lamp warms at its own pace
@@ -954,6 +995,8 @@ export class Stadium {
     su.uHaze.value = haze;
     this.cityMat.uniforms.uCity.value = o.city ?? 1;
     this.cityMat.uniforms.uSky.value = o.sky ?? 1;
+    this.groundMat.uniforms.uCity.value = o.city ?? 1;
+    this.groundMat.uniforms.uSky.value = o.sky ?? 1;
   }
 }
 

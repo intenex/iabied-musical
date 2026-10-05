@@ -1,23 +1,243 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
-import { Stadium, VIEWS, bankOn } from '../../../heroes/sd-stadium.ts';
+import { A_INTRO } from '../copy.ts';
+import { Stadium, VIEWS, PYLONS, SECTIONS, SEATS, bankOn, sectionAt, seatIndex, seatFrame, bowlPoint, pathPoint, type BankState } from '../../../heroes/sd-stadium.ts';
+import { CardSection, INK, DOWN, CLEAR, cardsEye, type Region, type Picture } from '../../../heroes/sd-cards.ts';
+import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { introTimes, type IntroTimes } from './a-time.ts';
+import { layoutOf, race, type Layout } from './a-pics.ts';
 
-/** INTRO (builder A): a first blocking of the stadium while the section is built (docs/storyboard-18.md › INTRO). */
-let stadium: Stadium | undefined;
-const section: CinemaSection = {
-  async setup(ctx) {
-    stadium = await Stadium.get(ctx.cin);
-  },
-  update(ctx, sub) {
-    const st = stadium!;
-    st.attach(ctx.group);
-    const t = sub.frameT;
-    const portrait = ctx.cin.portrait;
-    const v = t < 6 ? VIEWS.opposite({ portrait }) : t < 10 ? VIEWS.aerial({ portrait }) : t < 14 ? VIEWS.pylon(0, { portrait }) : t < 17 ? VIEWS.pitchside(0.25, { portrait }) : VIEWS.board({ portrait });
-    ctx.cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
-    st.pose(ctx.cin, sub.t, { banks: (p, b) => bankOn(sub.t, 1 + p * 0.5 + b * 0.12), near: v.near });
-    ctx.cin.grade.exposure = 1.2;
-  },
-  lyrics: () => ({ ...RALLY }),
+/**
+ * INTRO (0 → ≈20.26; builder A). THE NARRATOR, spoken, over the stomp and the crowd's hum; then THE CROWD's first two
+ * chants. The bowl wakes, the far stand draws the race, the scoreboard names it, and the stadium answers.
+ *   S1  0 → "The" (3.58)         THE BOWL WAKES: night; outside the bowl at the SW pylon's foot, the camera rises up
+ *                                its caged ladder past the concrete facade and over the rim; the floodlights clank on
+ *                                pylon by pylon on the stomps (SW, NW, NE, SE; each head's four banks a beat apart),
+ *                                haze blooming in each beam; across the bowl the nations' banners catch the light
+ *   S2  "The" → "than" (6.94)   THE RACE (the money shot: a long lens from the opposite stand at the far, east
+ *                                stand): the cards flip in as lanes of unmarked racers charging at the finish, a
+ *                                stride per beat; on "AI" their visors flip chip blue; on "smarter" the finish banner
+ *                                flips up in the balcony band (A_INTRO.finish)
+ *   S3  "than" → ROAR (10.57)   THE FIXTURE (C's scoreboard, square on): TONIGHT · THE RACE TO BUILD AN AI SMARTER
+ *                                THAN EVERY HUMAN ALIVE landing word by word as it's spoken, VS · EVERYONE ALIVE on
+ *                                "alive?"; held ≥ 2.5 s while the crowd's roar swells
+ *   S4  ROAR → "down!" + S4_HOLD   the far stand again, lower: the race, then on "Shut" the cards flip red from the
+ *                                centre out, SHUT IT DOWN! by "down!"
+ *   S5  → "Shut"(2) − S6_LEAD    INSIDE THE STAND: a low lens on the far stand's front walkway, up a wall of red and
+ *                                white cards in hands and sleeves (the near fans), a latecomer still lifting his
+ *   S6  → v1 (≈20.26)            THE WHOLE BOWL ANSWERS (the widest shot): high over the near stand looking across;
+ *                                on "Shut" the near stand flips red round from the far side, SHUT IT DOWN! reading
+ *                                across the field; in the silence the cards come down, a few late
+ * Words: A_INTRO (copy.ts). Times: a-time.ts › introTimes. Pictures: a-pics.ts (race) and B's card section.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the far stand: the race and the chant (u range), read straight from the opposite stand's camera platform */
+const FAR_U: [number, number] = [0.165, 0.335];
+/** the pylons in the order they clank on (SW beside the rising camera, then NW, NE, SE), and the gap between a
+ *  head's four banks (s) */
+const PYLON_ORDER = [2, 3, 0, 1];
+const BANK_GAP = 0.075;
+/** S1: the rise up the SW pylon's ladder (world), the look (from the head to the far stand), lens */
+const RISE = {
+  /** in the gap between the facade and the SW pylon, off to one side, then up and in over the rim */
+  from: new THREE.Vector3(-75, 2.2, 150.4),
+  to: new THREE.Vector3(-77.8, 47.5, 139.1),
+  /** the look: up the pylon's ladder, up to its lamp head, then down over the rim into the bowl (times from 0) */
+  looks: [
+    { t: 0, at: new THREE.Vector3(-94, 20, 143) },
+    { t: 1.5, at: new THREE.Vector3(-94, 68, 143) },
+    { t: 3.45, at: new THREE.Vector3(55, 10, -18) },
+  ],
+  fov: 52,
+  pfov: 68,
+  /** the ease: hold low for the first stomp, rise through the rest */
+  t0: 0.25,
 };
+/** S1's exposure lift in the dark before the first bank (the bowl reads by the city's glow) */
+const DARK_EXPOSURE = 2.2;
+/** S2: the money shot's push (fov from → to), its portrait fov, the aim (v up the far stand: high enough to leave
+ *  the night sky above the rim for the spoken line) */
+const S2 = { fov0: 25, fov1: 23, pfov0: 52, pfov1: 48, v: 0.6 };
+/** S3: the board's push (fov from → to), both aspects */
+const S3 = { fov0: 31, fov1: 27.5, pfov0: 31, pfov1: 28 };
+/** S4: the far stand from lower down (band 0 of the west stand), slow push */
+const S4 = { fromV: 0.18, lift: 1.9, fov0: 23, fov1: 21.5, pfov0: 50, pfov1: 47 };
+/** S4 holds this long after "down!" before the cut inside the stand */
+const S4_HOLD = 0.62;
+/** S5: inside the far stand: the section (band 1 at this u), the camera on its front wall walk, the look up */
+const S5 = { u: 0.215, band: 0, out: -0.9, eyeY: 3.05, lookRow: 3.2, focusRow: 1, fov: 34, pfov: 46 };
+/** S6 starts this long before the second "Shut" (the cut out of the stand) */
+const S6_LEAD = 0.42;
+/** S6: high over the near (west) stand looking east across the bowl; the crane down (height, tilt, distance) */
+const S6 = { h0: 104, h1: 86, back0: 168, back1: 150, look: new THREE.Vector3(44, 8, 0), fov: 46, pfov: 64 };
+/** the cards come down this long into the silence (ripple from the centre of the far stand) */
+const DOWN_DUR = 1.25;
+
+// ---------------------------------------------------------------- state
+let st: Stadium;
+let cards: CardSection;
+let board: Scoreboard;
+let FAR: Region;
+let lay: Layout;
+let T: IntroTimes;
+const raceCache = new Map<string, Picture>();
+let chant: Picture;
+
+const inFar = (i: number) => {
+  const u = SEATS.u[i];
+  return u >= FAR_U[0] && u <= FAR_U[1];
+};
+
+function racePicture(t: number): Picture {
+  let k = 0;
+  for (const b of T.raceBeats) if (t >= b) k++;
+  const visors = t >= T.ai;
+  const banner = t >= T.smarter;
+  const key = `${k}|${visors}|${banner}`;
+  let p = raceCache.get(key);
+  if (!p) {
+    p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: A_INTRO.finish }));
+    raceCache.set(key, p);
+  }
+  return p;
+}
+
+/** the floodlight banks: off until their pylon's stomp, then each head's four banks a beat apart */
+function banks(t: number) {
+  return (p: number, b: number): BankState => {
+    const order = PYLON_ORDER.indexOf(p);
+    return bankOn(t, T.stomps[order] + b * BANK_GAP, 0.85);
+  };
+}
+
+/** which shot is on screen at frame time ft */
+function shotAt(ft: number) {
+  if (ft < T.the) return 1;
+  if (ft < T.than) return 2;
+  if (ft < T.roar) return 3;
+  if (ft < T.down1 + S4_HOLD) return 4;
+  if (ft < T.shut2 - S6_LEAD) return 5;
+  return 6;
+}
+
+const section: CinemaSection = {
+  async setup(ctx: SectionCtx) {
+    T = introTimes(ctx);
+    st = await Stadium.get(ctx.cin);
+    cards = new CardSection(SEATS, { env: ctx.cin.envMap });
+    ctx.group.add(cards.group);
+    FAR = { u0: FAR_U[0], u1: FAR_U[1], from: cardsEye(0.25), name: 'a-intro-far' };
+    lay = layoutOf(cards, FAR);
+    chant = cards.picture(FAR, (p) => p.fill(INK.red).text(A_INTRO.chant, { x: 2, y: 1, w: p.w - 4, h: p.h - 2 }, INK.white, { id: 'intro/chant' }));
+    // the scoreboard's fixture, word by word as it's spoken
+    board = new Scoreboard({ id: 'shut/intro', env: ctx.cin.envMap });
+    await board.ready();
+    ctx.group.add(board.group);
+    board.drop('head', A_INTRO.fixture.head, T.the + 0.1);
+    board.drop('line1', A_INTRO.fixture.race, T.alive - 0.12, { stagger: 0.41 });
+    board.drop('line2', A_INTRO.fixture.versus, T.alive + 0.3, { stagger: 0.16 });
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const portrait = cin.portrait;
+    st.attach(ctx.group);
+    const shot = shotAt(ft);
+    let exposure = 1.25;
+    let aperture = 0;
+    let focus: number | undefined;
+
+    if (shot === 1) {
+      // S1: up the ladder and over the rim
+      const k = easeInOutCubic(seg(t, RISE.t0, T.the + 0.1));
+      const pos = RISE.from.clone().lerp(RISE.to, k);
+      const L = RISE.looks;
+      const j = t < L[1].t ? 0 : 1;
+      const look = L[j].at.clone().lerp(L[j + 1].at, easeInOutCubic(seg(t, L[j].t, L[j + 1].t)));
+      pos.add(shake(t, 0.05 * hit(t, T.stomps[0], 0.25) + 0.03 * hit(t, T.stomps[1], 0.25), 3));
+      cin.shot(pos, look, { fov: portrait ? RISE.pfov : RISE.fov, aperture: 0.02, focus: lerp(12, 120, k) });
+      // dark until the first bank: the eye opens a little on the city's glow
+      exposure = lerp(DARK_EXPOSURE, 1.35, smooth(seg(t, T.stomps[0], T.stomps[0] + 0.6)));
+    } else if (shot === 2) {
+      const k = easeInOutCubic(seg(t, T.the, T.than));
+      const v = VIEWS.opposite({ u: 0.25, v: S2.v, portrait, fov: portrait ? lerp(S2.pfov0, S2.pfov1, k) : lerp(S2.fov0, S2.fov1, k) });
+      cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
+    } else if (shot === 3) {
+      const k = easeInOutCubic(seg(t, T.than, T.roar));
+      const v = board.view('face', portrait, portrait ? lerp(S3.pfov0, S3.pfov1, k) : lerp(S3.fov0, S3.fov1, k));
+      cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
+      exposure = 0.9;
+    } else if (shot === 4) {
+      const k = easeInOutCubic(seg(t, T.roar, T.down1 + S4_HOLD));
+      const v = VIEWS.opposite({ u: 0.25, v: 0.46, portrait, from: { v: S4.fromV, lift: S4.lift }, fov: portrait ? lerp(S4.pfov0, S4.pfov1, k) : lerp(S4.fov0, S4.fov1, k) });
+      const pos = v.pos.clone().add(shake(t, 0.12 * hit(t, T.down1, 0.3), 5));
+      cin.shot(pos, v.target, { fov: v.fov, aperture: 0 });
+    } else if (shot === 5) {
+      // S5: low on the far stand's front walkway, up the rows of held cards
+      const k = smooth(seg(t, T.down1 + S4_HOLD, T.shut2 - S6_LEAD));
+      const sec = sectionAt(S5.u, S5.band);
+      const S = SECTIONS[sec];
+      const u = lerp(S.u0 + (S.u1 - S.u0) * 0.3, S.u0 + (S.u1 - S.u0) * 0.42, k);
+      const pp = pathPoint(u, S5.out);
+      const pos = new THREE.Vector3(pp.x, S5.eyeY, pp.z);
+      const look = bowlPoint(u + 0.004, (S5.lookRow + lerp(0, 2.5, k)) / 84, 0.8);
+      cin.shot(pos, look, { fov: portrait ? S5.pfov : S5.fov, aperture: 0.03, focus: pos.distanceTo(bowlPoint(u, S5.focusRow / 84, 0.8)) });
+      exposure = 1.15;
+    } else {
+      // S6: the whole bowl from high over the near stand; a slow crane down
+      const k = easeInOutCubic(seg(t, T.shut2 - S6_LEAD, T.end + 0.2));
+      const h = lerp(S6.h0, S6.h1, k);
+      const back = lerp(S6.back0, S6.back1, k);
+      const pos = new THREE.Vector3(-back, h, lerp(14, 4, k));
+      cin.shot(pos, S6.look, { fov: portrait ? S6.pfov : S6.fov, aperture: 0 });
+    }
+    void aperture;
+    void focus;
+
+    st.pose(cin, t, { banks: banks(t), near: shot === 5 ? 0.05 : 0.2 });
+
+    cards.update(cin, sub, {
+      base: DOWN,
+      layers: [
+        // S2: the race flips in from the left, then advances a frame per beat
+        { t0: T.the, region: FAR, picture: (tt) => racePicture(tt), flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
+        // S4: "Shut": red from the centre out, SHUT IT DOWN! by "down!"
+        { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
+        // S6: the rest of the bowl answers, round from the far side both ways
+        { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
+        // the silence: the cards come down, a few late
+        { t0: T.hush, ink: DOWN, flip: { kind: 'ripple', at: [0.5, 0.5], dur: DOWN_DUR } },
+      ],
+    });
+
+    board.update(t, { floods: shot === 1 ? smooth(seg(t, T.stomps[2], T.stomps[2] + 0.5)) : 1, windows: [0, 0] });
+
+    cin.grade.exposure = exposure;
+    cin.grade.bloom = 0.45;
+    cin.grade.vignette = 0.42;
+    cin.grade.grain = 0.05;
+    cin.grade.saturation = 1.04;
+    cin.grade.contrast = 1.08;
+  },
+
+  lyrics(ctx: SectionCtx, t: number) {
+    const s = shotAt(t);
+    if (s === 3) return { ...RALLY, place: ctx.cin.portrait ? 0.86 : 0.9 };
+    if (s === 2) return { ...RALLY, place: ctx.cin.portrait ? 0.2 : 0.1 };
+    return { ...RALLY, place: 'high' };
+  },
+};
+
+void seatIndex;
+void seatFrame;
+void PYLONS;
+void easeOutExpo;
+void clamp01;
+
 export default section;
