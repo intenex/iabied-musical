@@ -67,8 +67,11 @@ export const GRADE = {
 };
 /** E6b the slam: the camera tower on the field (height, z), what it looks at (y over the north end), the lens */
 export const SLAM_CAM = { y: 9, z: 40, lookY: 34, fov: 58 };
-/** the money shot's vertical fov in 9:16 (wide enough that the far stand's picture spans the frame) */
+/** the money shot's vertical fov in 9:16 (wide enough that the far stand's picture spans the frame) and 16:9, and
+ *  how far below the stand's middle it aims in 16:9 (m) so the field shows under the stand for the lyric */
 export const OPP_FOV_P = 50;
+export const OPP_FOV_L = 23;
+export const OPP_AIM_DOWN = 7;
 /** E4: the scoreboard shot (board metres: x right, y up from the face's foot, z out toward the field) */
 export const ZERO_CAM = {
   /** board coords the camera aims at (the score row's right half and the caption under it), how far out it stands,
@@ -125,10 +128,12 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
     case 'map':
     case 'gestures':
     case 'gestures2': {
-      // the money shot: the long lens from the west stand at the far stand's picture
-      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: P, fov: P ? OPP_FOV_P : undefined });
+      // the money shot: the long lens from the west stand at the far stand's picture, aimed a little low so the
+      // marchers on the field make a band under the stand for the lyric (never over the picture)
+      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: P, fov: P ? OPP_FOV_P : OPP_FOV_L });
       const e = smooth(seg(t, id === 'gestures2' ? chorusShotStart(T, 'gestures') : t0, id === 'map' ? T.shut2 : T.shut3));
-      return { p: v.pos.clone().add(V(0, 0, 1.5 - 3 * e)), tg: v.target, fov: v.fov, ap: 0.006, focus: v.focus, near: v.near };
+      const tg = v.target.clone().setY(v.target.y - (P ? 0 : OPP_AIM_DOWN));
+      return { p: v.pos.clone().add(V(0, 0, 1.5 - 3 * e)), tg, fov: v.fov, ap: 0.006, focus: v.focus, near: v.near };
     }
     case 'zero': {
       // the score row with the caption under it: UNWATCHED's window big on the right third, the operator's hands

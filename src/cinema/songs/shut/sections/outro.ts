@@ -41,9 +41,9 @@ import { CARD_HEX } from './e-inks.ts';
 /** your seat (the same seat as pre-chorus 1's YOU: C_SEATCARD) */
 const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
 /** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
-export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44] };
+export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44], aperture: 0.005 };
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
-export const TALK_POSE = { lap: 0.35, look: 0.42, aperture: 0.012 };
+export const TALK_POSE = { lap: 0.25, look: 0.56, aperture: 0.008 };
 /** the slip turns over on its hinge from the section's start (s) */
 export const TURN = { lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
@@ -74,7 +74,7 @@ export const GRADE = {
   quiet: { exposure: 1.0, bloom: 0.42, halation: 0.28, saturation: 1.0, contrast: 1.06, vignette: 0.48 },
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
 };
-const KICK = { hit: 0.06, stomp: 0.004, tau: 0.2 };
+const KICK = { hit: 0.06, stomp: 0.002, stompTau: 0.12, tau: 0.2 };
 /** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
  *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
 export const FULL_CAM = {
@@ -106,7 +106,7 @@ function camera(id: OutroShot, t: number, P: boolean): Cam {
       const e = smooth(seg(t, t0, T.march));
       const p = eye.clone().lerp(slip, 0.08 * e);
       const tg = slip.clone().add(V(0, CARD_CAM.lookUp[P ? 1 : 0], 0));
-      return { p, tg, fov: P ? CARD_CAM.fov[1] : CARD_CAM.fov[0], ap: 0.01, focus: p.distanceTo(slip), near: 0.03 };
+      return { p, tg, fov: P ? CARD_CAM.fov[1] : CARD_CAM.fov[0], ap: CARD_CAM.aperture, focus: p.distanceTo(slip), near: 0.03 };
     }
     case 'track': {
       // from high in the west stand over the north bend: the river of marchers curves round the track under the
@@ -217,9 +217,13 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const P = cin.portrait;
     const id = outroShot(T, ft);
+    // the great hit kicks the camera; the stomp-clap a bar under the spoken asks dips your view a couple of mm
     const k = KICK.hit * hit(t, T.hit, KICK.tau);
+    let dip = 0;
+    if (id === 'card' || id === 'talk') for (const d of T.downbeats) if (d > T.outroStart - 0.05 && d < T.silence) dip += KICK.stomp * hit(t, d, KICK.stompTau);
     const c = camera(id, t, P);
     const pos = c.p.clone().add(shake(t, k, 3));
+    pos.y -= dip;
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
 
     // the slip: turned over at the start, each ask underlined over its spoken line
