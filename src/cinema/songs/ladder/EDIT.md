@@ -265,7 +265,7 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 - `e-world.ts › World` is the shared world for hook 3 and the outro. D's `WorldRing` (`ring.mount(ladder)`) is at the foot. It holds ld-night 'centre' with `carve` + `centreBuilding: false` (E's street replaces the centre building), and B's `Ladder({ world: true, width: 7.5, plates: 7 })`. It also holds the crew (`CREW`), D's flags (`FLAG_RUNGS`: D's bridge hangs the same), the enamel plates (`ENAMEL`), and the power (`POWER`, outro only).
 - `e-street.ts › Street, HERO, STREET` is the canyon. The hero block is 7 bays × 10 floors, its roof at world y 3.0 under the tower. Its facade has interior-mapped lamplit windows (wallpaper, a lamp, furniture, curtains, sheers, blinds), and the street is wet and mirrors them.
 - `e-rooms.ts › HeroRooms, ROOM_CELLS, LAMPS` holds the six 3D rooms, each with its own window reveal, sashes, rain-beaded glass and curtains. Each lamp is a short-reach PointLight fill (`LAMPS.fill`) plus a soft shadow-casting spot (`LAMPS.spot`, `shadowMap`). The outro turns `renderer.shadowMap` on.
-- `e-folk.ts › Folk, Cat, Baby` are the people, posed by joint angles.
+- `e-folk.ts › Folk, Cat, Baby` are the people, posed by joint angles. They read as silhouettes: `SILHOUETTE.amount` pulls every figure's colours toward a warm near-black, and each room's lamp sits behind or beside its people. `e-rooms.ts › SHEERS` sets the lit voile on the windows where people are closest (the kitchen, the homework desk, the nurse, the supper net). `NURSE_LAMP` places her lamp behind her.
 - `e-verdict.ts › Verdict, BOARD` is the board (16:9 rows, 9:16 stack).
 - `e-coda.ts › Coda, DOOR, DESCENT, codaCam` is the coda assembly and its camera.
 
