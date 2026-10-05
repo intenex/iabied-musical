@@ -112,12 +112,16 @@ export const FRAME = {
   shelf: { z: 0.2, d: 0.2, len: 1.5, t: 0.022 },
   /** the label stand (local x, z of its foot; its slanted face's height and tilt) */
   labelStand: { x: 0.98, z: 0.62, h: 0.92, tilt: THREE.MathUtils.degToRad(32) },
+  /** the IF's progress split: the I couches over [0, ifSplit] of stitch.if, the F over the rest */
+  ifSplit: 0.45,
+  /** within a letter: its outline over [0, ifLine] of the letter's progress, then the fill */
+  ifLine: 0.3,
   /** how far each racer is stitched ahead of the others (race progress ± this × (k − 1.5)) */
   raceSpread: 0.14,
   /** the parked needle: its gap right of the IF (m), height up the IF (× cap), its bite under the linen (m), lean */
   needle: { gap: 0.016, up: 0.22, bite: 0.03, lean: 0.004 },
   /** the sun seen through the cloth: core and halo sharpness, and strength */
-  bloom: { core: 9000, halo: 520, wide: 40, k: 1.0 },
+  bloom: { core: 26000, halo: 700, wide: 45, k: 1.5 },
 };
 
 // ---------------------------------------------------------------- materials (the hall's light)
@@ -276,8 +280,18 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
         // the weave scatters it: a little grain in the bloom
         vec2 g = abs(fract(vQ * 2000.0) - 0.5);
         float weave = 0.85 + 0.3 * (1.0 - 2.0 * min(g.x, g.y));
-        vec3 L = uSunCol * sunMask(vW + uSunDir * 0.02) * behind * uBloom;
-        vec3 col = L * (core * 4.0 * weave + halo * 0.9 + wide * 0.12) * vec3(1.0, 0.9, 0.72);
+        // the window's bars soften over the halo (the mask averaged over a few cm)
+        vec3 tu = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
+        vec3 tv = normalize(cross(tu, uSunDir));
+        float m = 0.0;
+        for (int i = 0; i < 7; i++) {
+          float a = float(i) * 2.39996;
+          float r = sqrt((float(i) + 0.5) / 7.0) * 0.05;
+          m += sunMask(vW + uSunDir * 0.02 + (tu * cos(a) + tv * sin(a)) * r);
+        }
+        m /= 7.0;
+        vec3 L = uSunCol * m * behind * uBloom;
+        vec3 col = L * (core * 2.6 * weave + halo * 0.55 + wide * 0.1) * vec3(1.0, 0.88, 0.68);
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -460,6 +474,24 @@ export class WlFrame {
   private biteSurf!: ClothSurface;
   private goldMats: THREE.ShaderMaterial[] = [];
   private toolsAt = new THREE.Vector3();
+  private shelfAt = { y: 0.9, z: 0.2, d: 0.2 };
+
+  /**
+   * A place on the tool shelf in front of the panel: world point on its top at local x (− = the visitor's left,
+   * under the IF), `back` 0 (front edge) … 1 (back edge); plus the world directions toward the visitor and up.
+   */
+  shelf(x: number, back = 0.5) {
+    this.group.updateMatrixWorld(true);
+    const S = this.shelfAt;
+    const p = new THREE.Vector3(x, S.y, S.z + S.d * (0.5 - back)).applyMatrix4(this.placed.matrixWorld);
+    const out = new THREE.Vector3(0, 0, 1).transformDirection(this.placed.matrixWorld);
+    return { p, out, up: new THREE.Vector3(0, 1, 0), yaw: FRAME.yaw };
+  }
+  /** the IF's centre along the panel, as local x (m) of the placed frame (for things set under it) */
+  ifLocalX() {
+    const B = this.plan.anchors.ifBox;
+    return B.x + B.w / 2 - FRAME.W / 2;
+  }
 
   private constructor(
     readonly cin: Cinema,
@@ -618,6 +650,7 @@ export class WlFrame {
     tl.position.set(0.05, beamY + F.shelf.t, shelfZ);
     this.placed.add(tl);
     this.toolsAt.set(0.3, beamY + 0.04, shelfZ);
+    this.shelfAt = { y: beamY + F.shelf.t, z: shelfZ, d: F.shelf.d };
 
     // THE LABEL STAND: an oak post with a slanted top board (the museum's label sits on it)
     const LS = F.labelStand;
@@ -866,7 +899,17 @@ export class WlFrame {
     for (let k = 0; k < n; k++) this.prog(`last.race.st.${k}`, THREE.MathUtils.clamp(race + (k - (n - 1) / 2) * FRAME.raceSpread, 0, 1), t);
     this.prog('last.ground.st', race, t);
     this.prog('last.thesis.st', st.thesis ?? 0, t);
-    this.prog('last.if.st', st.if ?? 0, t);
+    // the IF couches letter by letter: the I over the first half of `if`, the F over the second
+    // (each letter: its gilt outline couched first, then the laid gold fill row by row)
+    const ifP = st.if ?? 0;
+    const letters: [string, number][] = [
+      ['I', THREE.MathUtils.clamp(ifP / FRAME.ifSplit, 0, 1)],
+      ['F', THREE.MathUtils.clamp((ifP - FRAME.ifSplit) / (1 - FRAME.ifSplit), 0, 1)],
+    ];
+    for (const [ch, lp] of letters) {
+      this.prog(`last.if.st.${ch}.line`, THREE.MathUtils.clamp(lp / FRAME.ifLine, 0, 1), t);
+      this.prog(`last.if.st.${ch}.fill`, THREE.MathUtils.clamp((lp - FRAME.ifLine) / (1 - FRAME.ifLine), 0, 1), t);
+    }
     this.prog('last.sun.st', st.sun ?? 0, t);
     this.prog('last.hills.st', st.hills ?? 1, t);
     this.prog('last.rest', st.rest ?? 0, t);

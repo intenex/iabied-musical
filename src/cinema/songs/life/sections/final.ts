@@ -1,16 +1,288 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
+import { WlFrame, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
+import { Hall, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
+import { eTimes, type ETimes } from './e-time.ts';
+import { buildHanging, type Hanging } from './e-hanging.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-19.md). */
+/**
+ * FINAL · 240.10–280.75 · FULL MORNING: THE GOLD IF (builder E). Storyboard: docs/storyboard-19.md › FINAL. Brief:
+ * docs/book/19-where-theres-life.md (the chorus now means everything the show has argued; the payoff lights the IF,
+ * never strikes the thesis; "win" = survive, by not building it; Closing Words: rise to the occasion, humanity, and
+ * win). Both soloists and the full choir after the key change (the hit at ≈239.26 is in D's prayer: the gold thread
+ * drawn taut, the light flooding). Full morning: the sun low in the east window behind the frame (A's dawn).
+ * Shots (frame-time windows from E's word times, e-time.ts; the hero is heroes/wl-frame.ts):
+ *   S1 hall      240.10 → "breath"     the wide of the hall in full sun from the west end, every panel lit, the
+ *                                      frame dark against the great east window; a slow crane up and in
+ *   S2 if        "Where (breath)"      close on the IF: the gold couched in time-lapse, the needle at the working
+ *                                      edge (the band drops out: stillness)
+ *   S3 holes     "We can un-write"     the 1952 needle holes of Panel 2 in full sun (B's unpicked war), where the
+ *                                      work was stitched in their place
+ *   S4 ink       "a fate"              back on the last panel: the inked race, the fate already written (the plan)
+ *   S5 voices    "If we lift"          a truck along Panel 2's lower register: the voices stitched with their hands
+ *                                      raised, one after another as the camera passes
+ *   S6 borders   "Where (life)" (2nd)  along the last panel's upper border: the callbacks in the light
+ *   S7 thesis    "It's not over"       the thesis stitched in walnut, letter by letter; IT still only ink
+ *   S8 rise      "Rise"                the camera on the line from the stitched sun to the real one: the sun climbs in
+ *                                      the window behind the frame, the linen blooms, the stitched sun on the real
+ *                                      one, the IF finished and blazing; held through "humanity" and the silence
+ *   S9 win       "And win!"            THE REST IS NOT STITCHED YET stitched in the lower border's blank stretch on
+ *                                      "win!", then the camera rises off the frame to the window and the sun
+ * Words: copy.ts › SHARED.panels.last (+ E_FRAME). Edit map: ../EDIT.md › E.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cuts: lead (s) before the keyed word */
+export const CUT = { if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
+/** the IF couched in time-lapse: from its first stitch (D's prayer) to done, after "Where (breath)" */
+export const IF_COUCH = { first: 0.03, lead: 0.1, end: 'choiceEnd' as const };
+/** the thesis stitched letter by letter: lead after "It's", and how far before "done!"'s end it finishes */
+export const THESIS = { lead: 0.08, endEarly: 0.25 };
+/** the stitched sun: from "Rise" over this long (s) */
+export const SUN_STITCH = 1.6;
+/** THE REST IS NOT STITCHED YET: from "win!" over this long (s) */
+export const REST_STITCH = 2.2;
+/** the camera on the sun line: distance from the stitched sun (m), per aspect, and the slow push over the shot */
+export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
+/** the rise off the frame after the caption has been read: start (s after "win!") and length */
+export const RISE_OFF = { after: 3.4, dur: 4.0 };
+/** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
+export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.75, x1: 4.55 };
+/** the hall wide on the key change: crane from → to, looking at target (world m); fov 16:9, 9:16 */
+export const HALL_WIDE = { from: new THREE.Vector3(26.2, 1.42, 1.05), to: new THREE.Vector3(24.4, 1.6, 0.95), target: new THREE.Vector3(10.0, 1.52, 0.12), fov: [30, 50] as [number, number] };
+/** the needle holes of 1952 (Panel 2, panel-x/y m), the drift, the camera distance (16:9, 9:16) */
+export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [number, number], missile: 'war.missile.2' };
+/** the upper border's drift (cloth x m) and distance */
+export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.95] as [number, number] };
+/** exposure per shot (× the metered one) and the final's contrast floor */
+export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.78, thesis: 0.9, win: 0.9, borders: 0.9, ink: 0.9 };
+export const GRADE = { contrast: 1.08 };
+
+interface St {
+  T: ETimes;
+  frame: WlFrame;
+  hall: Hall;
+  H: Hanging;
+  /** where S3 looks: a missile's trail of needle holes on Panel 2 (panel-x, y m) */
+  holesAt: [number, number];
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+type Shot = 'hall' | 'if' | 'holes' | 'ink' | 'voices' | 'borders' | 'thesis' | 'rise' | 'win';
+function shotAt(T: ETimes, ft: number): Shot {
+  if (ft < T.where2 - CUT.if) return 'hall';
+  if (ft < T.we3 - CUT.holes) return 'if';
+  if (ft < T.fate - CUT.ink) return 'holes';
+  if (ft < T.if4 - CUT.voices) return 'ink';
+  if (ft < T.where5 - CUT.borders) return 'voices';
+  if (ft < T.its6 - CUT.thesis) return 'borders';
+  if (ft < T.rise - CUT.rise) return 'thesis';
+  if (ft < T.and8 - CUT.win) return 'rise';
+  return 'win';
+}
+function shotStart(T: ETimes, s: Shot) {
+  return {
+    hall: T.finalStart,
+    if: T.where2 - CUT.if,
+    holes: T.we3 - CUT.holes,
+    ink: T.fate - CUT.ink,
+    voices: T.if4 - CUT.voices,
+    borders: T.where5 - CUT.borders,
+    thesis: T.its6 - CUT.thesis,
+    rise: T.rise - CUT.rise,
+    win: T.and8 - CUT.win,
+  }[s];
+}
+
+const mixF = (a: Framing, b: Framing, u: number): Framing => ({
+  pos: a.pos.clone().lerp(b.pos, u),
+  target: a.target.clone().lerp(b.target, u),
+  fov: lerp(a.fov, b.fov, u),
+  focus: lerp(a.focus, b.focus, u),
+});
+const F = (pos: THREE.Vector3, target: THREE.Vector3, fov: number): Framing => ({ pos, target, fov, focus: pos.distanceTo(target) });
+
+/** the panel's progress at time t (the frame's state for this section) */
+function frameState(T: ETimes, t: number) {
+  const ifP = IF_COUCH.first + (1 - IF_COUCH.first) * seg(t, T.where2 + IF_COUCH.lead, T[IF_COUCH.end]);
+  return {
+    ink: { race: 1, it: 1, thesis: 1, caption: 1 },
+    stitch: {
+      race: 0.5,
+      if: ifP,
+      thesis: seg(t, T.its6 + THESIS.lead, T.doneEnd - THESIS.endEarly),
+      sun: seg(t, T.rise, T.rise + SUN_STITCH),
+      rest: seg(t, T.win8, T.win8 + REST_STITCH),
+    },
+  };
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#A8472F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = eTimes(ctx);
+    initDawn(ctx.clock);
+    const hall = new Hall();
+    ctx.group.add(hall.group);
+    const H = await buildHanging(hall);
+    // the voices along Panel 2's lower register are stitched (hands raised) as S5's camera passes them
+    H.works.p2?.schedule('work.voices', T.if4 + VOICES.lead, T.if4 + VOICES.lead + VOICES.dur);
+    const frame = await WlFrame.create(ctx.cin);
+    ctx.group.add(frame.group);
+    let holesAt: [number, number] = [HOLES.x, HOLES.y];
+    const w2 = H.works.p2;
+    if (w2 && w2.itemsOf(HOLES.missile).length) {
+      const b = w2.bounds(HOLES.missile);
+      const x0 = panelFrame('p2');
+      void x0;
+      holesAt = [(b.x0 + b.x1) / 2 - PANELS.p2.x0, (b.y0 + b.y1) / 2];
+    }
+    ST.set(ctx, { T, frame, hall, H, holesAt });
   },
-  lyrics: () => ({ ...LIFE }),
+  update(ctx, sub: SubFrame) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T, frame, hall, H } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const u = t - shotStart(T, shot);
+    hall.update(t, cin);
+    for (const w of Object.values(H.works)) w?.update(sub.frameT);
+
+    const fs = frameState(T, sub.frameT);
+    const d = dawn(t);
+    let needle: NonNullable<FrameState['needle']> = { mode: 'parked' };
+    if (shot === 'if') needle = { mode: 'work', at: 'if' };
+    if (shot === 'thesis') needle = { mode: 'work', at: 'thesis' };
+    if (shot === 'win' && t < T.win8 + REST_STITCH + 0.2) needle = { mode: 'work', at: 'rest' };
+    const glint = shot === 'rise' ? smooth(seg(t, T.humanity - 0.5, T.humanity + 1.5)) * 0.8 : 0;
+    frame.update(sub.frameT, { ...fs, needle, glint, bloom: 1 });
+
+    let f: Framing;
+    let ap = 0.006;
+    const nrm = frame.normal();
+    let meter: { p: THREE.Vector3; n: THREE.Vector3 } | undefined = { p: frame.anchor('if'), n: nrm };
+    switch (shot) {
+      case 'hall': {
+        // along the north wall from the crossing screen, looking west: the whole chronicle receding in the low sun
+        // through the south windows, every panel lit in raking patches, the gold dawn thread along its foot
+        const k = easeInOutCubic(seg(u, 0, 5.0));
+        const a = F(HALL_WIDE.from.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
+        const b = F(HALL_WIDE.to.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
+        f = mixF(a, b, k);
+        ap = 0.0;
+        meter = undefined;
+        break;
+      }
+      case 'if': {
+        const a = frame.framing('if', P);
+        f = { ...a, pos: a.pos.clone().addScaledVector(nrm, -0.06 * smooth(seg(u, 0, 4.2))) };
+        f.focus = f.pos.distanceTo(f.target);
+        ap = 0.0025;
+        break;
+      }
+      case 'holes': {
+        // Panel 2's unpicked war over the sea: the needle holes in the sun where the missiles were, the talks
+        // stitched in their place
+        const fr = panelFrame('p2');
+        const target = panelPoint('p2', st.holesAt[0] + HOLES.drift * smooth(seg(u, 0, 1.4)), st.holesAt[1]);
+        const pos = target.clone().addScaledVector(fr.normal, P ? HOLES.dist[1] : HOLES.dist[0]).add(new THREE.Vector3(0, 0.04, 0));
+        f = F(pos, target, P ? 32 : 28);
+        ap = 0.002;
+        meter = { p: target, n: fr.normal };
+        break;
+      }
+      case 'ink': {
+        const a = frame.framing('race', P);
+        const b = frame.framing('it', P);
+        b.pos.addScaledVector(nrm, P ? 0.4 : 0.3);
+        f = mixF(a, b, easeInOutCubic(seg(u, 0, 2.3)) * 0.6);
+        ap = 0.006;
+        break;
+      }
+      case 'voices': {
+        // a slow truck east along Panel 2's lower border, where the dead of the expected war lay: the living are
+        // stitched there one after another with their hands raised, as the camera passes
+        const fr = panelFrame('p2');
+        const x = lerp(VOICES.x0, VOICES.x1, smooth(seg(u, 0, 2.9)));
+        const target = panelPoint('p2', x, P ? 0.12 : 0.06);
+        const pos = target.clone().addScaledVector(fr.normal, P ? 0.6 : 0.46).add(new THREE.Vector3(0, 0.02, 0));
+        f = F(pos, target, P ? 26 : 22);
+        ap = 0.002;
+        meter = { p: target, n: fr.normal };
+        break;
+      }
+      case 'borders': {
+        // the last panel's upper border in the light through the cloth: the callbacks (No. 01's ice, 06's nest,
+        // 12's birds, 14's reactor, 17's ladder, 18's chip), a slow drift along them
+        const x = lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
+        const target = frame.cloth(x, 0.44);
+        const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, -0.06, 0));
+        f = F(pos, target, P ? 30 : 26);
+        ap = 0.002;
+        meter = { p: target, n: nrm };
+        break;
+      }
+      case 'thesis': {
+        const a = frame.framing('thesis', P);
+        const b = frame.framing('square', P);
+        f = mixF(a, b, 0.25 + 0.15 * smooth(seg(u, 0, 4)));
+        if (P) {
+          const tg = frame.cloth(0.5, 0.3);
+          f = F(tg.clone().addScaledVector(nrm, 2.15 - 0.12 * smooth(seg(u, 0, 4))), tg, 40);
+        }
+        ap = 0.005;
+        break;
+      }
+      case 'rise': {
+        // stand on the line from the stitched sun to the real one, and follow the sun as it climbs
+        const dist = (P ? SUNLINE.port : SUNLINE.land) - SUNLINE.push * smooth(seg(u, 0, 9));
+        const pos = frame.sunLine(d.sunDir, dist);
+        const target = frame.anchor('sun').lerp(frame.anchor('if'), 0.35);
+        f = F(pos, target, P ? 36 : 30);
+        ap = 0.004;
+        break;
+      }
+      case 'win': {
+        const rest = frame.framing('rest', P);
+        if (P) {
+          rest.pos = rest.target.clone().addScaledVector(nrm, 1.9).add(new THREE.Vector3(0, 0.12, 0));
+          rest.fov = 34;
+          rest.focus = rest.pos.distanceTo(rest.target);
+        }
+        // the rise ends looking over the frame's top at the sun in the window, the IF just under the top edge
+        const above = frame.cloth(frame.plan.anchors.ifBox.x + frame.plan.anchors.ifBox.w * 0.5, 0.62);
+        const dEnd = dawn(T.win8 + RISE_OFF.after + RISE_OFF.dur).sunDir;
+        const offPos = above.clone().addScaledVector(dEnd, -(P ? 3.4 : 2.6)).add(new THREE.Vector3(0, P ? 0.35 : 0.28, 0));
+        const off = F(offPos, offPos.clone().addScaledVector(dEnd, 3).add(new THREE.Vector3(0, -0.12, 0)), P ? 46 : 36);
+        const k = easeInOutCubic(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur));
+        f = mixF(rest, off, k);
+        ap = lerp(0.003, 0.0, k);
+        break;
+      }
+    }
+    // a breath of handheld on the hit and the key change's held chord
+    const sh = hit(t, T.finalStart, 0.6) * 0.004;
+    if (sh > 0) f.pos.add(new THREE.Vector3(Math.sin(t * 37) * sh, Math.cos(t * 29) * sh, 0));
+    void FRAMINGS;
+    cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot] ?? 1 });
+    cin.grade.contrast = Math.max(cin.grade.contrast, GRADE.contrast);
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && shotAt(st.T, t) === 'voices' ? 0.3 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return { ...LIFE };
+    const shot = shotAt(st.T, t);
+    const high = shot === 'voices' || shot === 'borders' || shot === 'win';
+    return { ...LIFE, place: high ? 'high' : 'low' };
+  },
 };
 export default section;
