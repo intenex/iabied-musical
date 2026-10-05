@@ -49,6 +49,8 @@ import { WL } from '../songs/life/palette.ts';
  *   BORDER = { pitch, barW, slant, ... }        the bars' geometry (× the band height)
  *   BORDER_AT = { fall: ['dogLion'], war: ['dead'], life: ['sheep'], callbacks: [...] }
  *                                               which special goes under which panel
+ *   BORDER_PANEL[panelId] = { lower: Special[], upper: Special[] }   the specials with panel-local x (the hall
+ *                                               adds the panel's x0); 'blank' = a clear span with no bars
  *   drawPlan(c, plan, view, o?)                  the Canvas2D stand-in (view: { x0, y1, ppm }:
  *                                               canvas x = (x - x0) * ppm, y = (y1 - y) * ppm)
  *
@@ -63,7 +65,9 @@ export type Pt = [number, number];
 export type MotifId =
   | 'lion' | 'birds' | 'plant' | 'hound' | 'fish' | 'deer'
   | 'dogLion' | 'dog' | 'deadLion' | 'dead' | 'sheep'
-  | 'ice' | 'nest' | 'wire' | 'reactor' | 'ladder' | 'chip';
+  | 'ice' | 'nest' | 'wire' | 'reactor' | 'ladder' | 'chip'
+  /** a clear stretch: no bars, no beasts (the panel's owner stitches its own there); give it a span */
+  | 'blank';
 
 /**
  * wl-stitch's plan type (A's, as published to the builders; mirrored here until
@@ -111,6 +115,24 @@ export const BORDER_AT = {
   life: ['sheep'] as MotifId[],
   /** the callbacks, one per panel along the UPPER border, west to east */
   callbacks: ['ice', 'nest', 'wire', 'reactor', 'ladder', 'chip'] as MotifId[],
+};
+
+/**
+ * THE SPECIALS, PER PANEL (panel-local x in metres from the panel's west edge, as each owner's panel plan):
+ * the hall adds PANELS[id].x0 to place them on its run. Upper-border callbacks sit one per panel.
+ *   p2: a clear span for B's own dead (war.dead.k, unpicked in ch1 for the living, hands raised)
+ *   p4: A's dog and lion (under the fall)
+ *   p7: D's sheep (under the end of the live-well panel)
+ */
+export const BORDER_PANEL: Record<string, { lower: Special[]; upper: Special[] }> = {
+  c0: { lower: [], upper: [{ motif: 'ice', x: 1.0 }] },
+  p1: { lower: [], upper: [{ motif: 'nest', x: 2.2 }] },
+  p2: { lower: [{ motif: 'blank', x: 4.99, span: 2.86 }], upper: [{ motif: 'wire', x: 1.6 }] },
+  p3: { lower: [], upper: [{ motif: 'reactor', x: 2.4 }] },
+  p4: { lower: [{ motif: 'dogLion', x: 2.5 }], upper: [] },
+  p5: { lower: [], upper: [] },
+  p6: { lower: [], upper: [{ motif: 'ladder', x: 2.75 }] },
+  p7: { lower: [{ motif: 'sheep', x: 5.15 }], upper: [{ motif: 'chip', x: 0.9 }] },
 };
 
 /** how wide a special runs with no bars (band heights) */
@@ -492,6 +514,7 @@ function motifDraft(id: MotifId, phase = 0): Draft {
     case 'reactor': return reactor();
     case 'ladder': return ladder();
     case 'chip': return chip();
+    case 'blank': return draft();
   }
 }
 
