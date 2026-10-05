@@ -767,7 +767,7 @@ export const framings = {
   dark(l: Ladder, i: number, portrait: boolean, u = 0): Shot {
     const y = l.rungY(i);
     return portrait
-      ? shotLocal(l, [-2.5 + u * 0.15, y - 1.2, 11.6 - u * 0.6], [-2.4, y + 1.3, 0], 54)
+      ? shotLocal(l, [-2.7 + u * 0.1, y - 1.25, 14.0 - u * 0.4], [-2.7, y + 1.35, 0], 54)
       : shotLocal(l, [-4.3 + u * 0.25, y - 0.85, 6.6 - u * 0.45], [-2.0, y + 1.05, 0], 46);
   },
 };
