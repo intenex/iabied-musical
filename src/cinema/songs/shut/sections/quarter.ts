@@ -68,7 +68,7 @@ const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.5, alone: 1.2, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.2 };
+const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.35, aisles: 1.5, walk: 1.15 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -93,6 +93,16 @@ const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
 const ROW_CAM = { back: 1.4, up: 1.6, fov: 40, fovP: 56 };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
+/**
+ * the backlit shots (the director, round 3): the row (≈148.5–152) and the walk (≈155.5–157.6). The banks of the
+ * pylons BEHIND the camera dim to `level` (the row looks west: NE 0 and SE 1 are behind it; the walk heads north:
+ * SE 1 and SW 2), the cards take `cards` × the light so the stunt stays the brightest thing, and a warm spot from the
+ * far side (`rim`: m ahead of the people, m up, power) rims the people's edges against it
+ */
+const BACKLIT = {
+  row: { dim: [0, 1], level: 0.18, cards: 3.2, rim: { ahead: 9, up: 4.5, power: 90 } },
+  walk: { dim: [1, 2], level: 0.18, cards: 2.4, rim: { ahead: 14, up: 5, power: 140 } },
+};
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
@@ -147,6 +157,8 @@ let march: March;
 let walkers: SdPerson[] = [];
 let stranger: SdPerson;
 let moon: THREE.DirectionalLight;
+let rowRim: THREE.SpotLight;
+let walkRim: THREE.SpotLight;
 /** the card program (built once: the shared card section recomputes when the array changes) */
 let LAYERS: Layer[] = [];
 /** every seat's chant ink (the west stand's picture, red elsewhere), and the dark: only the raised quarter's */
@@ -315,6 +327,11 @@ const section: CinemaSection = {
     moon.position.copy(MOON.pos);
     moon.target.position.set(0, 0, 0);
     ctx.group.add(moon, moon.target);
+    // the backlights: in the row and the walk the brightest light is BEHIND the people (the far stand's floods, the
+    // bright cards), so they read as warm rim-lit shapes framing the stunt; a warm spot from the far side for each
+    rowRim = new THREE.SpotLight(new THREE.Color(SD.floodWarm), 0, 40, 0.6, 0.8, 1.4);
+    walkRim = new THREE.SpotLight(new THREE.Color(SD.floodWarm), 0, 50, 0.55, 0.8, 1.4);
+    ctx.group.add(rowRim, rowRim.target, walkRim, walkRim.target);
     // the march
     march = new March({ uFrom: MARCH_U[0], uTo: MARCH_U[1], n: MARCH_N, t0: MARCH_T0, env });
     ctx.group.add(march.crowd.group);
@@ -445,7 +462,30 @@ const section: CinemaSection = {
       }
     }
     const dark = smooth(seg(t, T.if, T.if + 0.8)) * (1 - smooth(seg(t, T.else, T.else + 1.2)));
-    st.pose(cin, t, { banks: banks(t), near, sky: 1 + (DARK_SKY - 1) * dark });
+    // backlit shots: the banks behind the camera dim, the cards take a boost so the stunt stays bright
+    const back = s.id === 'R' ? BACKLIT.row : s.id === 'K' ? BACKLIT.walk : null;
+    const bk = banks(t);
+    const bankFn = back ? (p: number, b: number): BankState => {
+      const v = bk(p, b);
+      if (!back.dim.includes(p)) return v;
+      return typeof v === 'number' ? v * back.level : { ...v, level: v.level * back.level };
+    } : bk;
+    st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark });
+    rowRim.intensity = 0;
+    walkRim.intensity = 0;
+    if (s.id === 'R') {
+      const f0 = seatFrame(row[0].seat);
+      const f1 = seatFrame(row[row.length - 1].seat);
+      const mid = f0.pos.clone().lerp(f1.pos, 0.5);
+      rowRim.position.copy(mid).addScaledVector(f0.facing, BACKLIT.row.rim.ahead).add(new THREE.Vector3(0, BACKLIT.row.rim.up, 0));
+      rowRim.target.position.copy(mid).add(new THREE.Vector3(0, 1.0, 0));
+      rowRim.intensity = BACKLIT.row.rim.power;
+    } else if (s.id === 'K') {
+      const fwdK = new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0));
+      walkRim.position.copy(camP).addScaledVector(fwdK, BACKLIT.walk.rim.ahead).add(new THREE.Vector3(0, BACKLIT.walk.rim.up, 0));
+      walkRim.target.position.copy(camP).addScaledVector(fwdK, 2.5).add(new THREE.Vector3(0, 1.3, 0));
+      walkRim.intensity = BACKLIT.walk.rim.power;
+    }
     cin.grade.exposure = exposure;
     // ---- the torches round the lone woman (the phones held up over her neighbours' heads)
     const TL: { pos: THREE.Vector3; intensity: number }[] = [];
@@ -480,7 +520,7 @@ const section: CinemaSection = {
       up: upRamp(sub.frameT),
       stand: standRamp(sub.frameT),
       missing,
-      lights: { torches: TL },
+      lights: { torches: TL, level: back ? back.cards : 1 },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // ---- the lone woman: up with the quarter; looks left and right; turns round on "that"

@@ -5,6 +5,10 @@ import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './a
 import { SD } from '../songs/shut/palette.ts';
 import { D_PEOPLE } from '../songs/shut/copy.ts';
 import { SEATS, seatFrame, type SeatFrame } from './sd-stadium-map.ts';
+import { rigFor, sdBodyFor, fanH, FAN_TOPS, FAN_LEGS, FAN_HATS, type SdRole } from './sd-people-cast.ts';
+import { sdPieceGeometry } from './sd-people-mesh.ts';
+import type { SdBodySpec } from './sd-people-sculpt.ts';
+export { SD_ROLE_NAMES, type SdRole } from './sd-people-cast.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { boxOf } from '../kit/contact.ts';
 
@@ -162,6 +166,8 @@ export const WEAR = {
   boot: R(0x2a1e14, 0.75, 'wool', { cav: 0.6 }),
   button: R(0x1a1410, 0.6, 'wool'),
   brass: R(0xb08a40, 0.4, 'patent', { metal: 1 }),
+  /** retro-reflective tape on hi-vis: silver-grey, a broad soft sheen */
+  reflect: R(0xc4c8cc, 0.55, 'satin', { sheen: 0.7, cav: 0.4 }),
 };
 type Wear = keyof typeof WEAR;
 
@@ -173,12 +179,12 @@ const HAND_K = 0.92;
 export type HatKind = 'none' | 'beanie' | 'bobble' | 'cap' | 'police' | 'beret' | 'hardhat' | 'toque' | 'flat' | 'knit' | 'hood';
 export type PropKind = 'carrier' | 'carrierBack' | 'lanyard' | 'scarf' | 'backpack' | 'hivis' | 'hood' | 'epaulettes';
 
-export type SdRole = 'mom' | 'dad' | 'cop' | 'soldier' | 'nurse' | 'farmer' | 'cook' | 'teacher' | 'student' | 'grandma' | 'builder' | 'kid' | 'fan';
-export const SD_ROLE_NAMES: SdRole[] = ['mom', 'dad', 'cop', 'soldier', 'nurse', 'farmer', 'cook', 'teacher', 'student', 'grandma', 'builder', 'kid', 'fan'];
 
 export interface SdRoleDef {
-  /** the No. 16 sculpt that gives the body (tailoring) and the one that gives the head (face, hair) */
+  /** the No. 16 rig the body is built on (its bones, its hands) and the No. 16 head (face, hair) on it */
   body: [Role, number];
+  /** the present-day body sculpted over the rig (heroes/sd-people-sculpt.ts; the shapes: sd-people-cast.ts) */
+  sd: SdBodySpec;
   head: [Role, number];
   /** height to the crown (m) */
   stature: number;
@@ -201,62 +207,59 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0xb8862a };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0xb8862a };
     case 'dad':
-      return { body: ['photographer', 0], head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':
-      return { body: ['groom', 0], head: ['sailor', 2], stature: 1.79, skin: sk(5), hair: HAIR.black, wear: { jacket: 'navy', trim: 'navy', shirt: 'shirtBlue', tie: 'tieBlack', trousers: 'navy', shoes: 'shoe' }, hat: 'police', hatColor: 0x161c2c, props: ['epaulettes'] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 2], stature: 1.79, skin: sk(5), hair: HAIR.black, wear: { jacket: 'navy', trim: 'navy', shirt: 'shirtBlue', tie: 'tieBlack', trousers: 'navy', shoes: 'shoe' }, hat: 'police', hatColor: 0x161c2c, props: ['epaulettes'] };
     case 'soldier':
-      return { body: ['sailor', 2], head: ['groom', 0], stature: 1.78, skin: sk(2), hair: HAIR.dark, wear: { jacket: 'olive', trousers: 'olive', shoes: 'boot' }, hat: 'beret', hatColor: 0x5a1820, props: ['epaulettes'] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['groom', 0], stature: 1.78, skin: sk(2), hair: HAIR.dark, wear: { jacket: 'olive', trousers: 'olive', shoes: 'boot' }, hat: 'beret', hatColor: 0x5a1820, props: ['epaulettes'] };
     case 'nurse':
-      return { body: ['sailor', 1], head: ['lady', 0], stature: 1.65, skin: sk(6), hair: HAIR.black, wear: { jacket: 'scrubs', trousers: 'scrubs', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2a2a34, props: ['lanyard'], propColor: 0x2a54a8 };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['lady', 0], stature: 1.65, skin: sk(6), hair: HAIR.black, wear: { jacket: 'scrubs', trousers: 'scrubs', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2a2a34, props: ['lanyard'], propColor: 0x2a54a8 };
     case 'farmer':
-      return { body: ['friend', 0], head: ['official', 0], stature: 1.77, skin: sk(1), hair: HAIR.grey, wear: { jacket: 'wax', trim: 'wax', shirt: 'knitGreen', tie: 'knitGreen', trousers: 'chino', shoes: 'boot' }, hat: 'flat', hatColor: 0x5a4a36, props: [] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['official', 0], stature: 1.77, skin: sk(1), hair: HAIR.grey, wear: { jacket: 'wax', trim: 'wax', shirt: 'knitGreen', tie: 'knitGreen', trousers: 'chino', shoes: 'boot' }, hat: 'flat', hatColor: 0x5a4a36, props: [] };
     case 'cook':
-      return { body: ['midgley', 0], head: ['barber', 3], stature: 1.75, skin: sk(3), hair: HAIR.dark, wear: { jacket: 'whites', shirt: 'whites', tie: 'whites', trousers: 'charcoal', shoes: 'shoe', extra: 'whites' }, hat: 'toque', props: [] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['barber', 3], stature: 1.75, skin: sk(3), hair: HAIR.dark, wear: { jacket: 'whites', shirt: 'whites', tie: 'whites', trousers: 'charcoal', shoes: 'shoe', extra: 'whites' }, hat: 'toque', props: [] };
     case 'teacher':
-      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'knit', hatColor: 0x3a5a4a, props: ['scarf'], propColor: 0xc89a3a };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'coatCamel', shirt: 'knitCream', tie: 'knitRust', trousers: 'black', shoes: 'shoe', extra: 'knitCream' }, hat: 'knit', hatColor: 0x3a5a4a, props: [] };
     case 'student':
-      return { body: ['sailor', 0], head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'hood', props: ['backpack'], propColor: 0x1e2a1e };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'hood', props: ['backpack'], propColor: 0x1e2a1e };
     case 'grandma':
-      return { body: ['lady', 0], head: ['lady', 0], stature: 1.6, skin: sk(0), hair: HAIR.white, wear: { jacket: 'coatPlum', trim: 'coatPlum', shirt: 'knitCream', tie: 'coatPlum', trousers: 'coatPlum', shoes: 'shoe', extra: 'fur' }, hat: 'knit', hatColor: 0x9a3a52, props: [] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['lady', 0], stature: 1.6, skin: sk(0), hair: HAIR.white, wear: { jacket: 'coatPlum', trim: 'coatPlum', shirt: 'knitCream', tie: 'knitGreen', trousers: 'charcoal', shoes: 'shoe', extra: 'knitCream' }, hat: 'knit', hatColor: 0x9a3a52, props: [] };
     case 'builder':
-      return { body: ['sailor', 2], head: ['sailor', 1], stature: 1.82, skin: sk(3), hair: HAIR.brown, wear: { jacket: 'hivis', trousers: 'denimDark', shoes: 'boot' }, hat: 'hardhat', hatColor: 0xf2c230, props: ['hivis'] };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 1], stature: 1.82, skin: sk(3), hair: HAIR.brown, wear: { jacket: 'hivis', trousers: 'denimDark', shoes: 'boot', extra: 'reflect' }, hat: 'hardhat', hatColor: 0xf2c230, props: [] };
     case 'kid':
-      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.06, skin: sk(1), hair: HAIR.auburn, wear: { jacket: 'pufferRed', trousers: 'denim', shoes: 'trainer' }, hat: 'bobble', hatColor: 0x2a6a8a, props: [], headScale: 1.32 };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.06, skin: sk(1), hair: HAIR.auburn, wear: { jacket: 'pufferRed', trousers: 'denim', shoes: 'trainer' }, hat: 'bobble', hatColor: 0x2a6a8a, props: [], headScale: 1.32 };
     case 'fan':
       return fanDef(v);
   }
 }
 
 /** everyone else: bodies, heads, colours and hats by variant (deterministic) */
-const FAN_BODIES: [Role, number][] = [['sailor', 0], ['sailor', 1], ['sailor', 2], ['photographer', 1], ['groom', 0], ['friend', 0], ['photographer', 2]];
 const FAN_HEADS: [Role, number][] = [['groom', 0], ['sailor', 0], ['sailor', 2], ['bride', 0], ['lady', 0], ['technician', 0], ['official', 0], ['midgley', 0], ['barber', 3]];
-const FAN_TOPS: Wear[] = ['puffer', 'pufferRed', 'pufferBlack', 'knitNavy', 'knitGreen', 'knitCream', 'hoodieGrey', 'hoodieRed', 'denim', 'canvas', 'wax', 'charcoal'];
-const FAN_LEGS: Wear[] = ['denim', 'denimDark', 'black', 'chino', 'charcoal'];
 /** most heads covered on a cold night (so No. 16's sculpted hair rarely shows) */
-const FAN_HATS: HatKind[] = ['beanie', 'cap', 'hood', 'bobble', 'beanie', 'knit', 'none', 'cap', 'hood', 'beanie'];
 const HAT_COLS = [0x1e2a3a, 0x8a2a2a, 0x2e4a2e, 0xd8d2c4, 0x14141a, 0xa86a20, 0x3a2a4e];
 export function fanDef(v: number): SdRoleDef {
-  const h = (k: number) => hash(v * 7.31 + k * 1.913);
+  const h = (k: number) => fanH(v, k);
   const head = FAN_HEADS[Math.floor(h(1) * FAN_HEADS.length)];
   const female = head[0] === 'bride' || head[0] === 'lady';
   const old = head[0] === 'official';
-  const props: PropKind[] = [];
-  const top = FAN_TOPS[Math.floor(h(3) * FAN_TOPS.length)];
-  const hat = FAN_HATS[Math.floor(h(11) * FAN_HATS.length)];
-  if (h(6) < 0.4) props.push('scarf');
-  if ((top === 'hoodieGrey' || top === 'hoodieRed') && hat !== 'hood' && h(7) < 0.7) props.push('hood');
+  const top = FAN_TOPS[Math.floor(h(3) * FAN_TOPS.length)] as Wear;
+  const hat = FAN_HATS[Math.floor(h(11) * FAN_HATS.length)] as HatKind;
+  const knits: Wear[] = ['knitRust', 'knitNavy', 'knitGreen', 'hoodieRed', 'knitCream'];
+  const sa = knits[Math.floor(h(15) * knits.length)];
+  const sb: Wear = sa === 'knitCream' ? 'knitNavy' : h(16) < 0.5 ? 'knitCream' : 'charcoal';
   return {
-    body: FAN_BODIES[Math.floor(h(2) * FAN_BODIES.length)],
+    body: rigFor('fan', v),
+    sd: sdBodyFor('fan', v),
     head,
     stature: (female ? 1.6 : 1.7) + h(4) * 0.16,
     skin: SKIN[Math.floor(h(5) * SKIN.length)],
     hair: old ? HAIR.grey : [HAIR.black, HAIR.dark, HAIR.brown, HAIR.auburn, HAIR.fair, HAIR.black][Math.floor(h(8) * 6)],
-    wear: { jacket: top, trim: top, shirt: 'knitCream', tie: top, trousers: FAN_LEGS[Math.floor(h(9) * FAN_LEGS.length)], shoes: h(10) < 0.5 ? 'trainer' : 'boot' },
+    wear: { jacket: top, shirt: 'knitCream', tie: sa, trousers: FAN_LEGS[Math.floor(h(9) * FAN_LEGS.length)] as Wear, shoes: h(10) < 0.5 ? 'trainer' : 'boot', extra: sb },
     hat,
     hatColor: HAT_COLS[Math.floor(h(12) * HAT_COLS.length)],
-    props,
+    props: [],
     propColor: [0x6a3a5a, 0x2a4a8a, 0xd8b030, 0x2e6a3e][Math.floor(h(13) * 4)],
   };
 }
@@ -434,20 +437,39 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
       break;
     }
     case 'hood': {
-      // a hood up: a soft shell over the head and down the back of the neck, open at the face
-      const m = cloth(col, env, { roughness: 0.96, sheen: 0.3, sheenRoughness: 0.7 });
-      const shell = new THREE.SphereGeometry(0.128, 32, 18, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.74);
-      shell.scale(1.0, 1.08, HAT_DEPTH * 1.04);
+      // a hood up: a soft shell over the head, open at the face, its rim rolled round the opening, a seam down the
+      // back, and the cloth folding where it gathers at the nape
+      const mat = new THREE.MeshPhysicalMaterial({ color: lin(col), roughness: 0.96, sheen: 0.3, sheenRoughness: 0.7, sheenColor: 0xffffff, side: THREE.DoubleSide, envMap: env ?? null, envMapIntensity: 0.04 });
+      const phi0 = Math.PI * 0.8;
+      const phiL = Math.PI * 1.4;
+      const thL = Math.PI * 0.74;
+      const shell = new THREE.SphereGeometry(0.128, 56, 28, phi0, phiL, 0, thL);
       const pos = shell.attributes.position;
-      // the hood's back hangs a little lower and fuller than the front, drawn down toward the neck
+      const v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
-        const z = pos.getZ(i);
-        const y = pos.getY(i);
-        if (z < 0 && y < 0) pos.setY(i, y * 1.25);
+        v.fromBufferAttribute(pos, i);
+        const r = v.length();
+        const th = Math.acos(Math.max(-1, Math.min(1, v.y / r)));
+        let ph = Math.atan2(v.z, -v.x);
+        if (ph < 0) ph += Math.PI * 2;
+        const back = Math.exp(-(((ph - Math.PI * 1.5) / 0.06) ** 2));
+        const low = Math.max(0, Math.min(1, (th - Math.PI * 0.45) / (thL - Math.PI * 0.45)));
+        const k = 1 + 0.03 * back + low * (0.06 + 0.05 * Math.sin(ph * 11 + th * 3)) + (v.z < 0 ? low * 0.12 : 0);
+        v.multiplyScalar(k);
+        if (v.z < 0 && v.y < 0) v.y *= 1.2;
+        pos.setXYZ(i, v.x, v.y, v.z * HAT_DEPTH);
       }
       shell.computeVertexNormals();
-      const o = mk(shell, new THREE.MeshPhysicalMaterial({ color: (m as THREE.MeshPhysicalMaterial).color, roughness: 0.96, sheen: 0.3, sheenRoughness: 0.7, sheenColor: 0xffffff, side: THREE.DoubleSide, envMap: env ?? null, envMapIntensity: 0.04 }), [0, -0.075, -0.012]);
-      g.add(o);
+      g.add(mk(shell, mat));
+      // the rolled rim: along the opening's two edges and over the crown
+      const edge: THREE.Vector3[] = [];
+      for (let k = 0; k <= 24; k++) {
+        const a = k <= 12 ? phi0 : phi0 + phiL;
+        const th = k <= 12 ? thL * (1 - k / 12) : thL * ((k - 12) / 12);
+        edge.push(new THREE.Vector3(-0.13 * Math.cos(a) * Math.sin(th), 0.13 * Math.cos(th) * (th > Math.PI / 2 ? 1.2 : 1), 0.13 * Math.sin(a) * Math.sin(th) * HAT_DEPTH));
+      }
+      g.add(mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 48, 0.012, 8), mat));
+      for (const c of g.children) c.position.add(new THREE.Vector3(0, -0.075, -0.012));
       break;
     }
     case 'flat': {
@@ -859,11 +881,13 @@ export class SdPerson {
       this.child = new SdPerson('kid', { variant: this.variant + 1, env: o.env, card: o.card, seat: null });
       this.group.add(this.child.group);
     }
-    this.ready = Promise.all([this.al.ready, head?.ready, this.child?.ready]).then(() => this.dress(head, o.env));
+    // the present-day body (sculpted over the rig; baked, else meshed in workers)
+    const geos = Promise.all([sdPieceGeometry(this.def.sd, 'body'), sdPieceGeometry(this.def.sd, 'arms')]);
+    this.ready = Promise.all([this.al.ready, head?.ready, this.child?.ready, geos]).then(([, , , g]) => this.dress(head, o.env, g));
   }
 
   /** after the sculpts load: swap the head, retint every surface to this role's clothes and skin, add the hat and props */
-  private dress(donor: AlPerson | null, env?: THREE.Texture) {
+  private dress(donor: AlPerson | null, env: THREE.Texture | undefined, geos: [THREE.BufferGeometry, THREE.BufferGeometry]) {
     const P = this.al.parts!;
     const d = this.def;
     const spec = specFor(d.body[0], d.body[1]);
@@ -895,14 +919,22 @@ export class SdPerson {
     const browMat = peopleMaterial({ regions: [{ ...hairL, medium: 'fur', coat: 0, rough: 0.8, sheen: 0.2 }], mode: 'live', env });
     const lidMat = peopleMaterial({ regions: [skin, WARDROBE.lash], mode: 'live', env });
     const w = d.wear;
-    const body = [skin, WEAR[w.jacket], WEAR[w.trim ?? w.jacket], WEAR[w.shirt ?? w.jacket], WEAR[w.tie ?? w.shirt ?? w.jacket], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? w.jacket]];
+    // the body's regions (sd-people-sculpt.ts › SD BODIES): skin, the top, its trim (rib, cuffs, collar, zip: a
+    // shade darker unless named), the layer under it, scarf stripe A / the tie, trousers, shoes, stripe B / hi-vis
+    const topL = WEAR[w.jacket];
+    const trimL: RegionLook = w.trim ? WEAR[w.trim] : { ...topL, live: lin(topL.live).multiplyScalar(0.62).getHex(THREE.SRGBColorSpace) };
+    const body = [skin, topL, trimL, WEAR[w.shirt ?? 'knitCream'], WEAR[w.tie ?? 'knitNavy'], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? 'knitCream']];
     const bodyMat = peopleMaterial({ regions: body, mode: 'live', env });
     // a cold night: most people wear gloves (dark knit or fleece), so the hands read as hands in gloves, not as skin
     const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.75;
     const handMat = gloved ? plainMaterial(R(GLOVES[Math.floor(hash(this.seed * 6.1) * GLOVES.length)], 0.96, 'wool', { sheen: 0.35 }), 'live', env) : plainMaterial({ ...skin, rough: 0.78 }, 'live', env);
     for (const sd of ['L', 'R'] as const) P.handRig[sd].root.scale.setScalar(HAND_K);
     // body and arms: the skinned meshes directly under the root
-    for (const c of P.root.children) if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = bodyMat;
+    // swap the rig's 1920s body and sleeves for the present-day ones (same bones, same bind pose)
+    const skinned = P.root.children.filter((c) => (c as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh[];
+    if (skinned[0]) skinned[0].geometry = geos[0];
+    if (skinned[1]) skinned[1].geometry = geos[1];
+    for (const c of skinned) c.material = bodyMat;
     for (const s of ['L', 'R'] as const) P.hand[s].traverse((o) => ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).userData.sdProp ? ((o as THREE.Mesh).material = handMat) : null));
     // the head's meshes: count materials (the head and its six mouths share one; brows two; lids two; the hair one)
     const headG = P.head.children[0];

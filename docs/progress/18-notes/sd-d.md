@@ -31,11 +31,19 @@ Brief: `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-d. Files
   camera closer; SdCrowd figure upgrade (lathed jacket, elbows that bend, the card between the hands); the
   robot wide drifts. qa-fit clean in both aspects; qa-contact clean; tsc clean.
 
+- Round 2 (fa1f0f87, 56df7142): matte cloth, gloves, hats on most heads, the mum's hand to the baby on "Moms",
+  the dad holding his daughter's shins on "dads"; the pizza as PINEAPPLE ON PIZZA? over YES | NO (copy.ts ›
+  D_BRIDGE); the dark 25% (lap cards black, a low moon, the push-in).
+- Round 3: THE FORMS forked: `heroes/sd-people-sculpt.ts` (a copy of No. 16's al-people-sculpt.ts + SD BODIES:
+  present-day tops with volume, hems and collars; sleeves with a deltoid, elbow folds and rib cuffs; trousers that
+  break over the shoe; trainers and boots; knit scarves with random stripes and a fringe; a hood down in folds),
+  `heroes/sd-people-cast.ts` (which body each role wears), `heroes/sd-people-mesh.ts` + `sd-people-worker.ts` (the
+  baked cache, else workers), `tools/people/sd-bake.ts` (bake: `npx tsx tools/people/sd-bake.ts`); the body is
+  swapped onto the No. 16 rig. The hood up folds. The row and the walk are BACKLIT (quarter `BACKLIT`).
+
 ## Next (if resumed)
-- Polish candidates: the walk's sculpted walkers read as toys up close (consider more hats, scarves, ponchos);
-  the anything band-0 pizza text in 9:16 is small; the dark 25% read; the J wide's first frame (chorus 2's state
-  → cards down on the cut).
-- Director review notes, then seams with B (124.67) and E (157.59: the bowl is white, marchers on the track).
+- The release worktree needs `public/.cache/sd-people` (bake there or link the main tree's `public/.cache`).
+- Polish candidates: faces stay hidden; more fold detail on the tops if the director asks.
 
 ## Commands
 - `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`

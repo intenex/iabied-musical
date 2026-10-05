@@ -84,8 +84,12 @@ export class PeopleLookdev {
       });
       void k;
     });
-    const cam = front ? new THREE.Vector3(1.2, 1.7, 5.8) : new THREE.Vector3(-1.4, 1.9, -5.6);
-    cin.shot(cam, new THREE.Vector3(0, this.mode === 'row' ? 1.0 : 1.3, 0), { fov: 40, focus: cam.length(), aperture: 0.02 });
+    // ?sdcam=close: three of them from behind and a quarter, close (the forms); ?sdcam=side: in profile
+    const close = /[?&]sdcam=close/.test(location.search);
+    const side = /[?&]sdcam=side/.test(location.search);
+    const cam = front ? new THREE.Vector3(1.2, 1.7, 5.8) : close ? new THREE.Vector3(-1.1, 1.75, -2.4) : side ? new THREE.Vector3(-4.2, 1.5, 0.3) : new THREE.Vector3(-1.4, 1.9, -5.6);
+    const aim = close ? new THREE.Vector3(-0.6, 1.25, 0) : new THREE.Vector3(0, this.mode === 'row' ? 1.0 : 1.3, 0);
+    cin.shot(cam, aim, { fov: close ? 36 : 40, focus: cam.distanceTo(aim), aperture: 0.02 });
     void SEAT_H;
   }
 }
