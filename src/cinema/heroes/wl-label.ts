@@ -67,6 +67,9 @@ import { unAgx, hexRGB } from './wd-print.ts';
  *       at the west end: the name in large tracked capitals, `An embroidery` in
  *       italic, the three lines, and the gallery's foot line (LABEL_KIT.titleFoot).
  *
+ *   labelGrade(cin)                    // right after hallGrade in a shot that READS a label: no bloom or halation
+ *                                      //   (their glow off the stock lifts the ink to grey)
+ *
  *   LABEL = { w: 0.30, body: 0.0085, thick: 0.005, standoff: 0.006, sill: 0.95 }
  *     sill = the height of a label's top above the floor in the hall (m): a
  *     suggestion so every builder's labels hang in one line under the hanging.
@@ -233,8 +236,25 @@ function cardLut() {
   CARD_LUT.needsUpdate = true;
   return CARD_LUT;
 }
-const CARD_MATCH = new THREE.Vector3(1, 1, 1);
-void hexRGB;
+/**
+ * The stock's brightness beside the wall: a white museum board reflects about what fresh lime-wash does, so the
+ * looked-up stock (WL.label) is scaled to the lime-wash's albedo (× 1.08). Without it the card sat at twice the
+ * wall's brightness, bloomed, and the bloom lifted the ink to a mid grey (wl-e's finding).
+ */
+const CARD_MATCH = (() => {
+  const st = unAgx(hexRGB(CARD));
+  const wall = unAgx(hexRGB(WL.limewash));
+  return new THREE.Vector3((wall[0] / st[0]) * 1.08, (wall[1] / st[1]) * 1.08, (wall[2] / st[2]) * 1.08);
+})();
+
+/**
+ * The grade for READING a label (call right after hallGrade): no bloom and no halation, whose glow off the bright
+ * stock would lift the printed ink toward grey (AgX's toe makes a tiny veil visible).
+ */
+export function labelGrade(cin: { grade: { bloom: number; halation: number } }) {
+  cin.grade.bloom = 0;
+  cin.grade.halation = 0;
+}
 const CARD_VERT = /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying vec2 vUv;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;

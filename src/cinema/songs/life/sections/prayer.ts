@@ -3,9 +3,9 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
-import { Hall, initDawn, hallGrade, hallPlace, HALL_U, wlLit, dawn } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, hallPlace, HALL_U, wlLit, dawn } from '../../../heroes/wl-hall.ts';
 import { Needle } from '../../../heroes/wl-stitch.ts';
-import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { WlFrame, FRAME } from '../../../heroes/wl-frame.ts';
 import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 /** smoothstep of x across [a, b] */
@@ -154,6 +154,8 @@ const section: CinemaSection = {
     group.add(frame.group);
     // the bridge's last shot, held across the cut (Panel 7's label)
     labelShot = await LabelShot.create(cin, group);
+    // compile every shader up front (a heavy section's first frame must never come back blank)
+    await hallWarm(ctx);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -259,6 +261,9 @@ const section: CinemaSection = {
       const pos = target.clone().addScaledVector(nrm, d).addScaledVector(side, MACRO.side * d).add(v.set(0, d * 0.12 + kick * HIT_KICK, 0));
       cin.shot(pos, target, { fov, focus: pos.distanceTo(rev > 0.5 ? target : hole), aperture: MACRO_AP * (1 - 0.5 * rev) });
     }
+    // detail levels: the hall's works, and the sampler's (it isn't in the hall)
+    hall.lod(cin.camera.position);
+    sampler.work.autoDetail(cin.camera.position);
     // meter each shot on its subject (the label, the sampler, the needle's linen)
     const meter =
       shot === 'P0' ? { p: labelShot.lab.face(), n: labelShot.lab.normal(), k: 1, key: 0.5 }
@@ -266,6 +271,7 @@ const section: CinemaSection = {
       : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal(), key: 0.62 }
       : { p: sampler.centre, n: sampler.normal, key: 0.62 };
     hallGrade(cin, t, { meter, exposure: shot === 'P2' ? LAPSE_EXPOSURE : 1 });
+    if (shot === 'P0' || shot === 'P4') labelGrade(cin);
     void d;
     void dawn;
   },

@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
-import { Hall, initDawn, hallGrade, panelPoint, panelFrame } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelPoint, panelFrame } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { WL } from '../palette.ts';
 import { panel7, P7, type Vignette } from './bridge-panel.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
+import { labelGrade } from '../../../heroes/wl-label.ts';
 
 /**
  * BRIDGE (builder D) · 190.88–216.72 · THE SKEPTIC (`duet`) with the choir's "Live well!"; a joyful double-time
@@ -170,6 +171,8 @@ const section: CinemaSection = {
     needle = new Needle({ thread: WL.walnut, len: 0.042 });
     group.add(needle.group);
     labelShot = await LabelShot.create(cin, group);
+    // compile every shader up front (a heavy section's first frame must never come back blank)
+    await hallWarm(ctx);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -271,10 +274,13 @@ const section: CinemaSection = {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
       const lp = labelShot.lab.face();
       hallGrade(cin, t, { meter: t > T.inW ? { p: lp, n: N, k: 1, key: 0.5 } : { p: panelPoint('p7', P7_LABEL_X, 0.05), n: N, key: KEY } });
+      if (t > T.inW) labelGrade(cin);
     } else {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
       hallGrade(cin, t, { meter: { p: meterP, n: N, key: KEY } });
     }
+    // detail levels and culling for the camera just set
+    hall.lod(cin.camera.position);
   },
 
   lyrics(_ctx, t) {
