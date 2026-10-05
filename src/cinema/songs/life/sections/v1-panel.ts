@@ -35,7 +35,7 @@ export const P4 = {
   /** scene B: the fall's caption, its words to come, the flipbook of the falling cabin */
   fallCap: { x: 1.7, w: 1.52 },
   livesCap: { x: 3.24, w: 0.5 },
-  fuse: { n: 6, at: [1.8, 0.3] as P2, step: [0.083, -0.038] as P2, len: 0.12 },
+  fuse: { n: 6, at: [1.8, 0.3] as P2, step: [0.088, -0.039] as P2, len: 0.088, tumble: [-0.08, 0.42, -0.3, 0.55, -0.18, 0.04] },
   slope: { x0: 1.68, x1: 3.0 },
   trees: [2.42, 2.56, 2.71, 2.87],
   tag: { x: 2.42, y: 0.19, w: 0.32, h: 0.105 },
@@ -48,6 +48,8 @@ export const P4 = {
 };
 
 const F = SHARED.panels.fall;
+/** the clouds are couched in their own pale blue (a linen-coloured couching reads as stripes) */
+const SKY_COUCH = '#93A8AE';
 
 const cap = (id: string, text: string, x: number, w: number, color: string = WL.walnut, y = P4.capY, h = P4.capH): Stitch => ({
   kind: 'text',
@@ -63,9 +65,9 @@ const cap = (id: string, text: string, x: number, w: number, color: string = WL.
 /** scene A: the sky, the plane whole, the plane parted, the caption */
 export function sceneA(): StitchPlan {
   return merge(
-    place(cloud({ w: 0.55, h: 0.055, seed: 1, id: 'fall.sky.a0' }), { at: [0.42, 0.115] }),
-    place(cloud({ w: 0.42, h: 0.05, seed: 2, id: 'fall.sky.a1' }), { at: [1.08, 0.1] }),
-    place(cloud({ w: 0.3, h: 0.045, seed: 3, id: 'fall.sky.a2' }), { at: [1.55, 0.27] }),
+    place(cloud({ w: 0.55, h: 0.055, seed: 1, id: 'fall.sky.a0', couch: SKY_COUCH }), { at: [0.42, 0.115] }),
+    place(cloud({ w: 0.42, h: 0.05, seed: 2, id: 'fall.sky.a1', couch: SKY_COUCH }), { at: [1.08, 0.1] }),
+    place(cloud({ w: 0.3, h: 0.045, seed: 3, id: 'fall.sky.a2', couch: SKY_COUCH }), { at: [1.55, 0.27] }),
     place(airliner({ len: P4.planeWhole.len, gap: 0, id: 'fall.plane.whole' }), { at: P4.planeWhole.at }),
     place(airliner({ len: P4.planeParted.len, gap: P4.planeParted.gap, id: 'fall.plane.parted' }), { at: P4.planeParted.at }),
     { items: [cap('fall.cap.tear', F.captions[0], P4.tearCap.x, P4.tearCap.w)] },
@@ -78,7 +80,8 @@ export function sceneB(): StitchPlan {
   for (let k = 0; k < P4.fuse.n; k++) {
     const at: P2 = [P4.fuse.at[0] + P4.fuse.step[0] * k, P4.fuse.at[1] + P4.fuse.step[1] * k];
     // it falls flat-ish, rocking a little step to step
-    fuse.push(place(fuselage({ len: P4.fuse.len, id: `fall.fuse.${k}`, seed: k }), { at, rot: -0.12 + 0.16 * Math.sin(k * 1.7) }));
+    // it tumbles as it falls, and comes to rest nearly level in the snow
+    fuse.push(place(fuselage({ len: P4.fuse.len, id: `fall.fuse.${k}`, seed: k }), { at, rot: P4.fuse.tumble[k] ?? 0 }));
   }
   const S = P4.slope;
   const slope: P2[] = [];
@@ -108,8 +111,8 @@ export function sceneB(): StitchPlan {
     cap('fall.cap.lives', F.captions[2], P4.livesCap.x, P4.livesCap.w),
   ];
   return merge(
-    place(cloud({ w: 0.3, h: 0.045, seed: 4, id: 'fall.sky.b0' }), { at: [1.98, 0.27] }),
-    place(cloud({ w: 0.26, h: 0.04, seed: 5, id: 'fall.sky.b1' }), { at: [2.25, 0.2] }),
+    place(cloud({ w: 0.3, h: 0.045, seed: 4, id: 'fall.sky.b0', couch: SKY_COUCH }), { at: [1.98, 0.27] }),
+    place(cloud({ w: 0.26, h: 0.04, seed: 5, id: 'fall.sky.b1', couch: SKY_COUCH }), { at: [2.25, 0.2] }),
     ...P4.trees.map((x, i) => place(tree({ h: 0.07 + 0.012 * (i % 2), seed: 20 + i, id: `fall.tree.${i}` }), { at: [x, 0.1 + 0.004 * i] })),
     { items },
     ...fuse,
