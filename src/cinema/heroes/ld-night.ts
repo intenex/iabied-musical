@@ -32,7 +32,7 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *     frameT: sub.frameT,                // the rain's streaks key on it (identical across sub-frames: one streak, not dots)
  *     cloudBase?: 40,                    // world y of the low cloud's base (B's hook 1 closes it a notch per "dark")
  *     blackout?: 0,                      // 0..1: 1 = every window, the city's glow and the work lamps dark (B's boom)
- *     windows?: 0.12,                    // the share of the city's windows that are lit (E: up to 1 in the outro)
+ *     windows?: 0.09,                    // the share of the city's windows that are lit (E: up to 1 in the outro)
  *     rain?: 1, haze?: 1, glow?: 1,      // rain density/brightness, haze density, the city's sodium glow (multipliers)
  *     lamps?: 1,                         // the caged work lamps on the set roof
  *     wet?: 1,                           // the set roof's mirror strength
@@ -242,11 +242,12 @@ const CITY_FRAG = /* glsl */ `
       float fl0 = 1.0 - smoothstep(0.0, 0.04, abs(cell.y - 0.02));
       vec3 alb = vec3(0.05, 0.038, 0.034) * (0.75 + 0.5 * vnoise(vec3(vW.xz * 0.9 + vW.y, vBld.x))) * (1.0 - 0.3 * fl0);
       alb = mix(alb, vec3(0.06, 0.06, 0.062), band);
-      // the window: inner 56% of the bay, 58% of the floor
-      vec2 wq = abs(cell - vec2(0.5, 0.52)) / vec2(0.28, 0.29);
+      // the window: a sash window in the middle of the bay (44% wide, 52% of the floor), a stone sill under it
+      vec2 wq = abs(cell - vec2(0.5, 0.5)) / vec2(0.22, 0.26);
       float inWin = (1.0 - band) * step(max(wq.x, wq.y), 1.0) * step(vW.y, vTop - 1.2) * step(1.0, v);
+      float sill = (1.0 - band) * step(abs(cell.x - 0.5), 0.25) * step(abs(cell.y - 0.225), 0.014) * step(1.0, v);
       ldShade(vW, N, V, mix(0.8, 0.05, inWin), dif, spec);
-      col = alb * dif * 0.318 * (1.0 - inWin) + spec * mix(0.02, 0.6, inWin);
+      col = alb * dif * 0.318 * (1.0 - inWin) + spec * mix(0.02, 0.6, inWin) + vec3(0.03) * dif * sill;
       if(inWin > 0.5){
         int b = int(vBld.x + 0.5);
         float r0 = windowRnd(b, face, fl, cl, 0);
@@ -254,16 +255,23 @@ const CITY_FRAG = /* glsl */ `
         float r1 = windowRnd(b, face, fl, cl, 1);
         float r2 = windowRnd(b, face, fl, cl, 2);
         // warm tungsten mostly; a few cool fluorescents; a TV's blue flicker
-        vec3 lamp = mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.78, 0.5), r1);
-        if(r2 > 0.9) lamp = vec3(0.6, 0.75, 1.0);
+        vec3 lamp = mix(vec3(1.0, 0.55, 0.24), vec3(1.0, 0.7, 0.42), r1);
+        if(r2 > 0.9) lamp = vec3(0.55, 0.7, 1.0) * 0.8;
         if(r2 > 0.97) lamp = vec3(0.35, 0.5, 1.0) * (0.6 + 0.4 * fract(sin(floor(ldTime * 9.0 + r1 * 40.0) * 12.9898) * 43758.5));
-        // a room behind the glass: brighter toward the centre and the ceiling; curtains or blinds
-        vec2 wc = (cell - vec2(0.5, 0.52)) / vec2(0.28, 0.29);
-        float room = 0.55 + 0.45 * (1.0 - dot(wc, wc) * 0.5) * (0.7 + 0.3 * wc.y);
-        float blinds = r1 > 0.6 ? 0.75 + 0.25 * step(0.5, fract(wc.y * 7.0)) : 1.0;
-        float curtain = r1 < 0.25 ? smoothstep(0.55, 0.85, abs(wc.x)) * 0.6 : 0.0;
-        col += lamp * lamp * lit * room * blinds * (1.0 - curtain) * (0.3 + 0.7 * r2) * 0.16;
-        col += ldEnv(reflect(-V, N)) * 0.25 * (1.0 - lit);
+        vec2 wc = (cell - vec2(0.5, 0.5)) / vec2(0.22, 0.26);
+        // the sash frames: a meeting rail across the middle, glazing bars, the frame round the edge (dark paint)
+        float px = fwidth(wc.x) * 1.5 + 0.02;
+        float frame = 1.0 - smoothstep(0.86, 0.86 + px, max(abs(wc.x), abs(wc.y)));
+        float bars = smoothstep(0.035, 0.035 + px, abs(wc.y - 0.02)) * smoothstep(0.03, 0.03 + px, abs(wc.x));
+        float glass = frame * bars;
+        // a room behind the glass: lit from a lamp low in the room, falling off to the ceiling; curtains, blinds, a figure's shadow
+        float room = (0.45 + 0.55 * exp(-dot(wc - vec2(r2 - 0.5, -0.4), wc - vec2(r2 - 0.5, -0.4)) * 1.4));
+        float blinds = r1 > 0.62 ? 0.55 + 0.45 * smoothstep(0.35, 0.6, fract(wc.y * 9.0)) : 1.0;
+        float curtain = r1 < 0.3 ? 1.0 - 0.75 * smoothstep(0.4, 0.75, abs(wc.x + (r2 - 0.5) * 0.2)) : 1.0;
+        float shadow = r2 > 0.55 && r2 < 0.62 ? 1.0 - 0.7 * smoothstep(0.3, 0.1, length((wc - vec2(0.2, -0.3)) * vec2(1.6, 0.8))) : 1.0;
+        col += lamp * lamp * lit * room * blinds * curtain * shadow * glass * (0.25 + 0.75 * r2) * 0.075;
+        col += ldEnv(reflect(-V, N)) * 0.25 * (1.0 - lit) * glass;
+        col += alb * dif * 0.318 * (1.0 - glass);
       }
     }
     gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
@@ -913,7 +921,7 @@ export class Night {
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);
     this.cityGroup.visible = (o.city ?? 1) > 0;
-    NU.uWinLit.value = o.windows ?? 0.12;
+    NU.uWinLit.value = o.windows ?? 0.09;
     NU.uBlack.value = black;
     NU.uRainK.value = o.rain ?? 1;
     NU.uFrameT.value = ft;
