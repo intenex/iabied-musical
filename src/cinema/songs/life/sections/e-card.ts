@@ -18,7 +18,7 @@ import { WL } from '../palette.ts';
  */
 
 /** the card (m), its lean back against the stretcher (rad), and how far left of the IF's centre it stands (m) */
-export const CARD = { w: 0.36, h: 0.235, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: 0.04, px: 4200 };
+export const CARD = { w: 0.36, h: 0.235, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: 0.04, px: 4200, gain: 1.35, curve: 2.75 };
 
 export interface EndCardWords {
   line1: string;
@@ -99,21 +99,23 @@ export class EndCard {
   private constructor(tex: THREE.Texture) {
     const geo = new RoundedBoxGeometry(CARD.w, CARD.h, CARD.thick, 2, CARD.thick * 0.4);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...HALL_U, map: { value: tex }, uLut: { value: lut() }, uFill: { value: 0.12 } },
+      uniforms: { ...HALL_U, map: { value: tex }, uLut: { value: lut() }, uFill: { value: 0.12 }, uGain: { value: CARD.gain }, uCurve: { value: CARD.curve } },
       vertexShader: /* glsl */ `
         varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv;
           vFront = step(0.5, normal.z); gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         ${HALL_GLSL}
-        uniform sampler2D map; uniform sampler2D uLut; uniform float uFill;
+        uniform sampler2D map; uniform sampler2D uLut; uniform float uFill; uniform float uGain; uniform float uCurve;
         varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
         float lu(float v){ return texture2D(uLut, vec2(clamp(v, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, 0.5)).r; }
         void main(){
           vec3 n = normalize(vN);
           vec3 V = normalize(cameraPosition - vW);
           vec3 tx = vFront > 0.5 ? texture2D(map, vUv).rgb : vec3(0.93, 0.91, 0.86);
-          vec3 alb = vec3(lu(tx.r), lu(tx.g), lu(tx.b));
+          // printed colour → albedo: a steep curve so the ink prints near-black against the white board (the
+          // board's display white maps to uGain; the ink falls ~300× below it)
+          vec3 alb = uGain * pow(clamp(tx / 0.957, 0.0, 1.2), vec3(uCurve));
           vec3 c = alb * (hallIrrSoft(vW, n, 0.1) + uSkyCol * uFill);
           // a matte board: only a faint sheen at grazing angles (the env reflection would lift the ink)
           float fres = pow(1.0 - max(dot(n, V), 0.0), 5.0);
