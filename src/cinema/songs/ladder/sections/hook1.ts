@@ -56,6 +56,10 @@ const KICK_TAU = 0.16;
 /** grade: hook 1 is the coolest of the three hooks (the grade gets hotter each time) */
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08 };
 /** apertures (world m) */
+/** the shutter (fraction of a frame) for the fast crane into the cloud */
+const FAST_SHUTTER = 0.22;
+/** the dark rungs' electrode embers (ld-ladder standby): the ladder visibly going on up into the cloud */
+const STANDBY = 0.85;
 /** exposure multiplier in the blackout (only the `??` is lit, so this lifts it alone) */
 const BLACK_EXPOSURE = 1.6;
 /** the haze between the signs (ld-night multiplier): lower than the night's default so the numerals stay crisp */
@@ -226,7 +230,7 @@ const section: CinemaSection = {
     // the ladders
     const st = hookLadder(T, P, ft, 1);
     if (worldDev) Object.assign(st, { payout: 9, rungs: 9, top: 9, dollars: 9 });
-    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6 });
+    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6, standby: STANDBY });
     const es = T.echo;
     echo.update(cin, t, {
       frameT: ft,
@@ -259,6 +263,8 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.vignette = 0.45;
   },
+  // the crane into the cloud moves fast: a short shutter keeps the dark glass from smearing into stripes
+  shutter: (_ctx, t) => (T && shotId(t) === 'into' ? FAST_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'step';
     // high in the black above the ladder; in the black, centred (the chant has stopped by then)

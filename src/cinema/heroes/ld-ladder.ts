@@ -44,6 +44,7 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *     boom?:   0..1,                         // the blackout envelope (use boom()): multiplies every light
  *     keep?:   rung | rung[] | 'all',        // those rungs' `??` keep sputtering through the blackout
  *     keepGain?: 1,                          // …this much brighter while it's black (the red has to read)
+ *     standby?: 0,                           // 0..1 the dark rungs' electrodes glow dull orange: the ladder going on up
  *     glass?:  1, gain?: 1, chaseRate?: 7,   // unlit-glass visibility, overall gain, bulb chase speed
  *     lightGain?: 1,                         // the light the ladder throws on steel and rain
  *   });
@@ -148,6 +149,11 @@ export interface LadderState {
   boom?: number;
   /** the rung(s) whose `??` keep sputtering through the blackout: a rung, a list, or 'all' (E's red column) */
   keep?: number | number[] | 'all';
+  /**
+   * 0..1: the dark rungs above the last lit one show their electrodes' dull orange glow (the transformer is on, the
+   * gas hasn't struck): a faint ladder of paired embers climbing into the cloud. 0 = plain dark glass (default)
+   */
+  standby?: number;
   /** the kept `??`s' brightness in the black (a sputter never fully lights; this lifts it so the red reads) */
   keepGain?: number;
   glass?: number;
@@ -600,7 +606,11 @@ export class Ladder {
     const sd = this.seed * 1000;
     for (let i = 1; i <= this.nRungs; i++) {
       const t0 = at(s.rungs, i);
-      neon.set(this.rungIds[i - 1], strike(ft, t0, sd + i * 7.1) * B, warm(ft, t0));
+      const lv = strike(ft, t0, sd + i * 7.1) * B;
+      neon.set(this.rungIds[i - 1], lv, warm(ft, t0));
+      // standby embers on the unlit rungs (only the rung tubes, not the rails), a little uneven, gone in the black
+      const sb = (s.standby ?? 0) * (1 - Math.min(1, lv * 4)) * B * (0.75 + 0.5 * hash(sd + i * 3.7));
+      neon.electrodes(this.rungIds[i - 1].slice(0, this.rails.length - 1), sb);
     }
     const on = this.bulbOn;
     on.fill(0);

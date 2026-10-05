@@ -64,6 +64,10 @@ const FIFTY_LEAD = 0.14;
 const REDLINE_STEP = 0.22;
 /** grade: hotter than hook 1 (the chant climbs in pitch) */
 const GRADE = { exposure: 1.04, bloom: 0.56, bloomRadius: 0.88, halation: 0.36, saturation: 1.08, contrast: 1.09 };
+/** the shutter (fraction of a frame) for the fast rise up the cage */
+const FAST_SHUTTER = 0.25;
+/** the dark rungs' electrode embers (ld-ladder standby): every ladder visibly going on up into the cloud */
+const STANDBY = 0.85;
 /** exposure multiplier in the blackout (only the `??` is lit, so this lifts it alone) */
 const BLACK_EXPOSURE = 1.6;
 /** the haze between the signs (ld-night multiplier): lower than the night's default so the numerals stay crisp */
@@ -278,7 +282,7 @@ const section: CinemaSection = {
     const topRung = P.from + steps.length;
     for (let i = 0; i < N; i++) {
       const keepAt = st.keepAt + ((i - 2 + N) % N) * REDLINE_STEP; // from tower 2 (the nearest in R9) rightward
-      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
+      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
       climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: s.boom });
@@ -307,6 +311,8 @@ const section: CinemaSection = {
     void TOP_LAG;
     void sputter;
   },
+  // the rise up the cage moves fast: a short shutter keeps the hoops and dark glass from smearing
+  shutter: (_ctx, t) => (T && shotId(t) === 'tunnel' ? FAST_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'row';
     return { ...CLIMB, place: id === 'redline' ? 'mid' : 'high' };
