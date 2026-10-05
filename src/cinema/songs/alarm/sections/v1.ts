@@ -59,9 +59,9 @@ const GAUGE_LEAD = 0.3;
 const KNOB = { lead: 0.7 };
 /** S5: where the official stands beside the gauge (m, lab axes; facing along the wall) to reach its knob, just out
  *  of frame so only his sleeve and gloved hand come in */
-const OFFICIAL = { x: 0.6, z: 0.2, yaw: -Math.PI / 2, lean: 0.12 };
+const OFFICIAL = { x: 0.68, z: 0.2, yaw: -Math.PI / 2, lean: 0.24 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
-const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.11, y: -0.04 };
+const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
 /** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
@@ -422,7 +422,7 @@ const section: CinemaSection = {
       const d = portrait ? GAUGE_CAM.dP : GAUGE_CAM.d;
       // 9:16: the gauge in the upper part, the lyric card below it; 16:9: the gauge left of centre, the card right
       const off = portrait ? new THREE.Vector3(0, -0.05, 0) : new THREE.Vector3(GAUGE_CAM.x, GAUGE_CAM.y, 0);
-      pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? -0.05 : 0.05, 0.02, d));
+      pos = gp.clone().add(off).add(new THREE.Vector3(s === 'safe' ? 0.02 : 0.05, s === 'safe' ? 0.05 : 0.02, d));
       tgt = gp.clone().add(off);
       pos.z -= 0.04 * seg(t, shot.t0, shot.t0 + 2.4);
       fov = portrait ? 46 : 34;
@@ -473,7 +473,7 @@ const section: CinemaSection = {
     if (!T) return { ...REEL };
     const s = shotAt(t).id;
     // the gauge shots in 16:9: the card sits to the right of the gauge, clear of its needles and its knob
-    if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.73, width: 0.42 };
+    if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
     return { ...REEL };
   },
 };

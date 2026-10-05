@@ -167,6 +167,8 @@ export function silverMat(cin: Cinema, tone: number, o: SilverOpts = {}): THREE.
 const STENCIL_HUE = { reading: AL.reading, flame: AL.flame } as const;
 /** shared by every dye: the misregistration of this film frame (NDC), set by FilmStock.look */
 const DYE = { uDyeOff: { value: new THREE.Vector2() } };
+/** the dyes draw last in the opaque pass: after the print they colour, before any glass in front of it */
+const DYE_ORDER = 1e6;
 export interface DyeOpts {
   /** 0..1 how strong the dye is (default 0.92) */
   density?: number;
@@ -180,9 +182,12 @@ export function stencilDye(mesh: THREE.Mesh, hue: keyof typeof STENCIL_HUE, o: D
   const dye = new THREE.Color(STENCIL_HUE[hue]);
   const d = o.density ?? 0.92;
   const col = new THREE.Color(1, 1, 1).lerp(dye, d);
+  // drawn LAST in the OPAQUE pass (transparent: false; renderOrder DYE_ORDER) with a multiply blend: after the
+  // print it colours (so a dial face can't paint over the dye where it strays off a thin needle), before any glass
+  // or other transparent in front of it (which could otherwise sort ahead of it and hide it)
   const mat = new THREE.MeshBasicMaterial({
     color: col,
-    transparent: true,
+    transparent: false,
     depthWrite: false,
     depthFunc: THREE.LessEqualDepth,
     polygonOffset: true,
@@ -206,7 +211,8 @@ export function stencilDye(mesh: THREE.Mesh, hue: keyof typeof STENCIL_HUE, o: D
   mat.customProgramCacheKey = () => 'al-dye';
   const m = new THREE.Mesh(mesh.geometry, mat);
   m.name = `dye:${hue}`;
-  m.renderOrder = (mesh.renderOrder ?? 0) + 1;
+  // after every other opaque (a dial face drawn later would paint over the dye where it strays off a thin needle)
+  m.renderOrder = DYE_ORDER;
   m.userData.stencil = hue;
   mesh.add(m);
   return m;
@@ -604,7 +610,7 @@ export class FilmStock {
       if (o.burn && o.burn.p > 0) b.set(Math.min(1, o.burn.p), W * (o.burn.x ?? 0.5), H * (o.burn.y ?? 0.5), o.burn.lamp ?? 1);
       else b.set(0, 0, 0, 0);
       // the stencils' misregistration this frame
-      DYE.uDyeOff.value.set(((h(f, 61) - 0.5) * 2 * 2.2 + 0.8) * (2 / W), ((h(f, 62) - 0.5) * 2 * 1.8 - 0.5) * (-2 / H));
+      DYE.uDyeOff.value.set(((h(f, 61) - 0.5) * 2 * 1.5 + 0.6) * (2 / W), ((h(f, 62) - 0.5) * 2 * 1.1 - 0.3) * (-2 / H));
     }
     // the weave turns the camera a hair (design units → radians at this fov)
     const k = ((cin.lens.fov * Math.PI) / 180) / H;
