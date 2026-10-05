@@ -81,6 +81,9 @@ import { strokeText } from './sh-trails.ts';
  *     bust({ size, seed, role, facing, raise, id })   head and shoulders (a person in a window)
  *     horse({ len?: 0.24, phase, coat?, far?, id, outlineOnly?, ink? })   galloping east; anchors saddle, head, tail
  *     rider({ len, phase, role?, seed, coat, far, id, outlineOnly?, ink?, hold? })   a figure seated on a horse
+ *     poleBanner({ text, top, w?, h?, id, cloth?, style? })   a banner on a pole (crossbar, swallowtail cloth, words)
+ *     procession({ n, spacing, phase, seed, id, height?, roles?, banners?, every? })   everyone walking east (EVERYONE:
+ *       moms and dads, children, soldiers, police officers, elders with sticks); every `every`-th carries a banner
  *   PropPlan = StitchPlan & { anchors: Record<string, P2> }.
  *
  *   5. PLACING AND MERGING
@@ -1583,6 +1586,63 @@ export function rider(o: { len?: number; phase?: number; id?: string; role?: key
   const farLeg = man.items.filter((it) => it.id?.includes('.legFar') || it.id?.includes('.shoeFar'));
   const rest = man.items.filter((it) => !(it.id?.includes('.legFar') || it.id?.includes('.shoeFar')));
   return { items: [...farLeg, ...h.items, ...rest], anchors: { ...h.anchors, head: add(f.anchors.head, at), hand: add(f.anchors.hand, at) } };
+}
+
+
+// ---------------------------------------------------------------- the procession (C's ch2) and banners on poles
+/**
+ * A banner on a pole: a crossbar at the pole's top, a cloth hanging from it with a swallowtail foot, the words
+ * stitched on it (fitted). `top` = the pole's top (plan space). ids .bar .cloth(.fill) .text
+ */
+export function poleBanner(o: { text: string; top: P2; w?: number; h?: number; id?: string; cloth?: string; ink?: string; line?: string; style?: 'stem' | 'gilt' }): StitchPlan {
+  const w = o.w ?? 0.12, h = o.h ?? 0.055;
+  const id = o.id ?? 'banner';
+  const line = o.line ?? W.walnut;
+  const [x, y] = o.top;
+  const items: Stitch[] = [];
+  items.push({ kind: 'stem', color: W.oak, id: `${id}.bar`, path: [[x - w / 2 - 0.006, y - 0.004], [x + w / 2 + 0.006, y - 0.004]] });
+  const cloth = chaikin([[x - w / 2, y - 0.006], [x + w / 2, y - 0.006], [x + w / 2, y - h], [x + w * 0.25, y - h * 0.86], [x, y - h * 1.04], [x - w * 0.25, y - h * 0.86], [x - w / 2, y - h]], 1);
+  items.push({ kind: 'laid', color: o.cloth ?? W.buff, id: `${id}.cloth.fill`, poly: cloth, angle: Math.PI / 2 });
+  items.push({ kind: o.style === 'gilt' ? 'gilt' : 'stem', color: o.style === 'gilt' ? W.gold : line, id: `${id}.cloth.line`, path: cloth, closed: true });
+  items.push({ kind: 'text', color: o.style === 'gilt' ? W.gold : o.ink ?? W.walnut, id: `${id}.text`, text: o.text, box: { x: x - w / 2 + w * 0.07, y: y - h * 0.8, w: w * 0.86, h: h * 0.7 }, style: o.style === 'gilt' ? 'gilt' : 'stem', align: 'center', valign: 'middle' });
+  return { items };
+}
+
+/** the procession's mix of everyone (the book: soldiers and police officers alongside moms and dads) */
+export const EVERYONE: (keyof typeof ROLES)[] = ['mom', 'dad', 'child', 'soldier', 'elder', 'citizen', 'police', 'mom', 'child', 'dad', 'citizen', 'worker', 'scholar', 'citizen'];
+
+/**
+ * A procession walking east: n people `spacing` apart, everyone in the mix, each at its own stride phase
+ * (`phase` advances them all: a flipbook steps phase 0, 1/k, 2/k …). `banners` puts a pole banner in the hands of
+ * every `every`-th walker (texts in turn). Origin: the first (eastmost) walker's feet; the rest follow west.
+ * ids: `${id}.${i}.*` per walker, `${id}.${i}.banner.*`.
+ */
+export function procession(o: { n?: number; spacing?: number; phase?: number; seed?: number; id?: string; height?: number; roles?: (keyof typeof ROLES)[]; banners?: string[]; every?: number; bannerW?: number }): PropPlan {
+  const n = o.n ?? 10, sp = o.spacing ?? 0.1;
+  const id = o.id ?? 'proc';
+  const roles = o.roles ?? EVERYONE;
+  const r = rng((o.seed ?? 0) + 13);
+  const plans: StitchPlan[][] = [];
+  const anchors: Record<string, P2> = {};
+  let b = 0;
+  for (let i = 0; i < n; i++) {
+    const role = roles[(i + (o.seed ?? 0)) % roles.length];
+    const off = r();
+    const x = -i * sp + (r() - 0.5) * sp * 0.25;
+    const carries = o.banners && o.banners.length && (i % (o.every ?? 3)) === 1;
+    const pp = ((o.phase ?? 0) + off) % 1;
+    const style = role === 'citizen' ? citizen((o.seed ?? 0) * 31 + i) : role;
+    const f = figure({ role: style, pose: carries ? 'hold' : role === 'elder' ? 'limp' : 'walk', phase: pp, id: `${id}.${i}`, seed: (o.seed ?? 0) * 17 + i, height: o.height, hold: carries ? 'pole' : role === 'elder' ? 'stick' : 'none' });
+    const group: StitchPlan[] = [place(f, { at: [x, 0] })];
+    anchors[`w${i}`] = add(f.anchors.mouth, [x, 0]);
+    if (carries && f.anchors.holdTip) {
+      const t = o.banners![b++ % o.banners!.length];
+      group.push(poleBanner({ text: t, top: add(f.anchors.holdTip, [x, 0]), w: o.bannerW ?? 0.17, h: 0.06, id: `${id}.${i}.banner`, cloth: [W.buff, W.weld, W.woadPale][b % 3] }));
+    }
+    plans.push(group);
+  }
+  // westmost first, so the eastern walkers overlap the ones behind them (each banner over its own pole)
+  return { items: merge(...plans.reverse().flat()).items, anchors };
 }
 
 // ---------------------------------------------------------------- preview stand-ins (not the medium)
