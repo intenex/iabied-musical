@@ -47,14 +47,20 @@ const KILL_STEP = 0.045;
 const STRIKE_STEP = 0.11;
 /** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
 const DOWN_DUR = 0.7;
+/** with the floods off, a night sky's moonlight over the rim (shared light: B's cards, A's concrete) and on the people */
+const MOON = { pos: new THREE.Vector3(460, 380, 140), color: '#9DB4E8', power: 0.85, range: 2400, people: 0.3 };
+/** the night sky's glow over the rim while the floods are off (A's pose sky) */
+const DARK_SKY = 1.8;
 /** from "right" the whole bowl turns white round the bowl over this long (chorus 3 starts from white) */
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
-const CUT = { board25: -0.5, alone: 0.55, wide: 0.12, board100: 0.42, row: -0.6 };
+const CUT = { board25: 0.3, alone: 0.95, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 3.2, board: 1.4, alone: 4.2, pov: 3.0, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
+const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.9, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { row: 11, col: 20 };
+/** the camera behind her (m back, m to her left, m above the seat pan) */
+const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
 const TORCH = { n: 220, secs: 2, spread: 1.7 };
 /** the row: east stand band 1, this row, starting at this seat; the cast in seat order */
@@ -111,9 +117,12 @@ let torchOn: number[] = [];
 let row: { p: SdPerson; seat: number }[] = [];
 /** the seats behind the row the tracking camera passes through (left empty while it does) */
 let behindRow: number[] = [];
+/** the seats behind her where the camera stands in her shot (left empty in that shot only) */
+let behindHer: number[] = [];
 let march: March;
 let walkers: SdPerson[] = [];
 let stranger: SdPerson;
+let moon: THREE.DirectionalLight;
 
 type ShotId = 'D' | 'C' | 'L' | 'P' | 'W' | 'O' | 'R' | 'A' | 'K';
 function shotAt(t: number) {
@@ -226,6 +235,7 @@ const section: CinemaSection = {
     // the lone woman
     const ws = westMid();
     aloneSeat = seatIndex(ws, ALONE.row, ALONE.col);
+    for (let r = ALONE.row + 1; r <= ALONE.row + 3; r++) for (let c = ALONE.col - 2; c <= ALONE.col + 2; c++) behindHer.push(seatIndex(ws, r, c));
     alone = new SdPerson('nurse', { env, variant: 3, seat: [ws, ALONE.row, ALONE.col], card: { front: SD.cardRed, back: SD.cardWhite }, torchLight: false });
     ctx.group.add(alone.group);
     // the torches round her (seats of nearby sections, in an order spreading out from her)
@@ -252,6 +262,11 @@ const section: CinemaSection = {
       return { p, seat: seatIndex(es, ROW.row, col) };
     });
     for (let r = ROW.row + 1; r <= ROW.row + 3; r++) for (let c = ROW.col - 3; c <= ROW.col + ROW_CAST.length + 2; c++) behindRow.push(seatIndex(es, r, c));
+    // the moon on the people (A's shared light carries it to the cards and the concrete)
+    moon = new THREE.DirectionalLight(new THREE.Color(MOON.color), MOON.people);
+    moon.position.copy(MOON.pos);
+    moon.target.position.set(0, 0, 0);
+    ctx.group.add(moon, moon.target);
     // the march
     march = new March({ uFrom: MARCH_U[0], uTo: MARCH_U[1], n: MARCH_N, t0: MARCH_T0, env });
     ctx.group.add(march.crowd.group);
@@ -298,10 +313,10 @@ const section: CinemaSection = {
       }
       case 'L': {
         // behind and above her right shoulder, down the dark stand toward the field
-        const pos = aF.pos.clone().addScaledVector(aF.facing, -1.55).addScaledVector(aF.right, 0.55).add(new THREE.Vector3(0, 1.5, 0));
-        const target = aF.pos.clone().addScaledVector(aF.facing, 8).add(new THREE.Vector3(0, -1.6, 0));
+        const pos = aF.pos.clone().addScaledVector(aF.facing, -ALONE_CAM.back).addScaledVector(aF.right, -ALONE_CAM.side).add(new THREE.Vector3(0, ALONE_CAM.up, 0));
+        const target = aF.pos.clone().addScaledVector(aF.facing, 30).addScaledVector(aF.right, 2.5).add(new THREE.Vector3(0, -2.5, 0));
         pos.add(shake(t, 0.006, 3));
-        cin.shot(pos, target, { fov: portrait ? 50 : 34, focus: 1.7, aperture: 0.025 });
+        cin.shot(pos, target, { fov: portrait ? 52 : 36, focus: ALONE_CAM.back + 0.1, aperture: 0.025 });
         exposure = EXPOSURE.alone;
         near = 0.04;
         break;
@@ -309,9 +324,9 @@ const section: CinemaSection = {
       case 'P': {
         // her eyes, turned round: up the stand behind her at the rows holding their cards up
         const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
-        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 3.2 + u * 0.6, 0));
+        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + u * 0.8, 0));
         cin.shot(eye.add(shake(t, 0.01, 7)), target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
-        exposure = EXPOSURE.pov + (EXPOSURE.wide - EXPOSURE.pov) * smooth(seg(t, T.else, T.else + 0.5));
+        exposure = EXPOSURE.pov * (1 - 0.45 * smooth(seg(t, T.else, T.else + 0.5)));
         near = 0.05;
         break;
       }
@@ -376,7 +391,8 @@ const section: CinemaSection = {
         break;
       }
     }
-    st.pose(cin, t, { banks: banks(t), near, sky: 1 });
+    const dark = smooth(seg(t, T.if, T.if + 0.8)) * (1 - smooth(seg(t, T.else, T.else + 1.2)));
+    st.pose(cin, t, { banks: banks(t), near, sky: 1 + (DARK_SKY - 1) * dark });
     cin.grade.exposure = exposure;
     // ---- the torches round the lone woman (the phones held up over her neighbours' heads)
     const TL: { pos: THREE.Vector3; intensity: number }[] = [];
@@ -402,9 +418,9 @@ const section: CinemaSection = {
     });
     lit.sort((a, b) => a.d - b.d);
     for (const l of lit.slice(0, 24)) TL.push({ pos: l.pos, intensity: 0.9 * l.on });
-    setExtraLights(lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 })));
+    setExtraLights([{ pos: MOON.pos, color: MOON.color, power: MOON.power, range: MOON.range }, ...lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 }))]);
     // ---- the cards
-    const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : [])];
+    const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' ? behindHer : [])];
     cards.update(cin, sub, {
       base: INK.red,
       layers: layers(),
@@ -421,7 +437,7 @@ const section: CinemaSection = {
       seat: aloneSeat,
       sit: 1 - smooth(seg(t, T.else, T.else + 0.8)),
       card: t < T.believed ? 0.05 : 0.05 + 0.95 * smooth(seg(t, T.believed + 0.2, T.believed + 0.8)),
-      turn: look * (1 - turnK) + turnK * 2.2,
+      turn: look * (1 - turnK) - turnK * 1.5,
       nod: -0.1 * turnK,
       frameT: sub.frameT,
       visible: s.id === 'L' || s.id === 'D',
@@ -454,7 +470,6 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const s = shotAt(t);
     switch (s.id) {
-      case 'L':
       case 'P':
       case 'R':
       case 'K':

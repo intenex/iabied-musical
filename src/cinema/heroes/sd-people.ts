@@ -5,6 +5,7 @@ import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './a
 import { SD } from '../songs/shut/palette.ts';
 import { D_PEOPLE } from '../songs/shut/copy.ts';
 import { SEATS, seatFrame, type SeatFrame } from './sd-stadium-map.ts';
+import { fitText, drawFitted } from '../kit/fit.ts';
 
 /**
  * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
@@ -627,6 +628,8 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
 }
 
 // ====================================================================== the card (two-sided stock)
+/** where the seat number sits on the card's back (canvas px of the 256 × 192 back) */
+const STENCIL_BOX = { x: 16, y: 150, w: 228, h: 34 };
 /** the card's stencilled back (a canvas per seat; plain stencil caps, as card stunts print them) */
 function stencilTexture(text: string, back: number) {
   const c = document.createElement('canvas');
@@ -642,12 +645,10 @@ function stencilTexture(text: string, back: number) {
     g.fillStyle = `rgba(${hash(i) < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + hash(i * 3.1) * 0.04})`;
     g.fillRect(x, y, 1 + hash(i * 5.1) * 3, 1);
   }
+  // the stencilled seat number in the bottom-right corner, laid out inside its box (kit/fit.ts)
   g.fillStyle = 'rgba(40,40,44,0.78)';
-  g.font = '700 15px "Martian Mono", monospace';
-  g.textAlign = 'right';
-  g.textBaseline = 'bottom';
-  // fixed-width stencil in the corner (a seat number is never longer than SEC 100 · ROW 25 · SEAT 40)
-  g.fillText(text, 244, 182);
+  const r = fitText(g, text, STENCIL_BOX, { id: 'shut/people/stencil', family: 'Martian Mono', weight: 700, maxSize: 15, minSize: 8, align: 'right', valign: 'bottom', maxLines: 1, padding: 2 });
+  drawFitted(g, r);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
