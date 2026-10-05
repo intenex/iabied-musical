@@ -60,7 +60,7 @@ const S5 = { x: 2.74, px: 2.8, y: 0.215, dist: 1.0, pdist: 1.42, ease: 0.6 };
 /** S5: SHE LIVED stitched from "lived." over this long; AND LIVES from the end of "lived." */
 const LIVED = { dur: 0.8, lives: 0.7 };
 /** S6: the walk: a figure every `frames` output frames (30 fps); the eye distance; the figure's height in frame */
-const WALK = { frames: 6, dist: 0.58, pdist: 0.6, y: 0.19 };
+const WALK = { frames: 6, dist: 0.5, pdist: 0.6, y: 0.165 };
 /** S7: the lower border (panel y of the band's middle), the dog-and-lion's x (P4.dogLion), eye distance */
 const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.05 };
 /** S8: the labels: when the shot starts (s after "hope,"), their panel-x, the eye distance (16:9) */
