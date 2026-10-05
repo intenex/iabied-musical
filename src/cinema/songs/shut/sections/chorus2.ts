@@ -27,7 +27,7 @@ import { chantKick } from './b-cam.ts';
  *                                         their sites, the rings close
  *   S6 hang     → "Every" (nation) − 0.1  the score row from the right: the operator hangs the 3 a little crooked
  *                                         on the crowd's "down!)"; WATCHED 21
- *   S7 meter    → "sign" − 0.1            from the pitch, looking north: the board's UNEXPLAINED POWER DRAW over the
+ *   S7 meter    → "mean" − 0.1            from a crane over the pitch, looking north: the board's UNEXPLAINED POWER DRAW over the
  *                                         north end's meter, its needle climbing into the red; seals round the bowl
  *   S8 island   → "Not" − 0.1             the money shot on the map's Indian Ocean: the island pulsing gold
  *   S9 gestures → "press" − GEST_CUT      from the pitch, looking north: the three gestures up and face down
@@ -83,7 +83,7 @@ function shotAt(t: number): { id: ShotId; t0: number; t1: number } {
     ['rings', C.see - RINGS_LEAD],
     ['hang', RINGS_END(C)],
     ['meter', C.nationEvery - 0.1],
-    ['island', C.sign - 0.1],
+    ['island', C.mean - 0.1],
     ['gestures', C.not - 0.1],
     ['letter', C.press - GEST_CUT],
     ['ring', C.shut3[0] - 0.1],

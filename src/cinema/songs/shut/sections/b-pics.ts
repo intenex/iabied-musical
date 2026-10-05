@@ -241,7 +241,9 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
   p.line(1, top + 1, p.w / 2, midY, 1.2, INK.black);
   p.line(p.w - 1, top + 1, p.w / 2, midY, 1.2, INK.black);
   // its label typed where the address goes: A SOMBERLY WRITTEN LETTER (the picture names itself; the board too)
-  p.text(B_CHORUS.board2.letter, bandBox(p, 0, 2, 2, 0.24, 0.9), INK.black, { id: 'b/letter/label', maxLines: 2, stretch: 1.4 });
+  // two lines, big: at one line its letters are narrower than an aisle, and a tunnel aisle ate an M
+  const label = B_CHORUS.board2.letter.replace(/ (WRITTEN)/, '\n$1');
+  p.text(label, bandBox(p, 0, 2, 1, 0.3, 0.92), INK.black, { id: 'b/letter/label', maxLines: 2, stretch: 1.3 });
   // the wax seal: rings of several nations' colours
   const r = 9;
   nations.forEach((n, k) => p.ring(p.w / 2, midY, 0, r, (a) => (Math.floor(((a + Math.PI / 2) / (Math.PI * 2)) * nations.length + 0.5) % nations.length === k ? fieldInk(n) : CLEAR)));
@@ -249,28 +251,28 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
   return p;
 }
 /**
- * A power meter, its needle at k (0..1; past 0.7 is the red zone): a white dial face over bands 2 and 1, its last
- * stretch red, black ticks, a black needle on a hub, on black
+ * A power meter, its needle at k (0..1; past 0.7 is the red zone), on white paper (a dark ground reads as the crowd
+ * between the cards from across the field): a gold dial arc over bands 2 and 1, its last stretch red, ticks, a thick
+ * black needle on a hub
  */
 export function meterPic(p: Picture, k: number) {
-  p.fill(INK.black);
+  p.fill(INK.white);
   const cx = p.w / 2,
     cy = BANDS_Y[1][1] - 1;
   const R = Math.min(p.w * 0.34, (cy - 1.5) * p.aspect);
-  // the face: the upper half disc (angles π..2π as drawn: left → over the top → right)
-  p.ring(cx, cy, 0, R, (a) => {
+  // the dial: a thick arc (angles π..2π as drawn: left → over the top → right), gold, then red past 0.7
+  p.ring(cx, cy, R * 0.66, R, (a) => {
     if (a < Math.PI) return CLEAR;
-    const t = (a - Math.PI) / Math.PI;
-    return t > 0.7 ? INK.red : INK.white;
+    return (a - Math.PI) / Math.PI > 0.7 ? INK.red : INK.gold;
   });
-  // ticks every tenth
+  // ticks every tenth across the arc
   for (let i = 0; i <= 10; i++) {
     const a = Math.PI + (Math.PI * i) / 10;
-    p.line(cx + Math.cos(a) * R * 0.78, cy + (Math.sin(a) * R * 0.78) / p.aspect, cx + Math.cos(a) * R * 0.96, cy + (Math.sin(a) * R * 0.96) / p.aspect, 1.1, INK.black);
+    p.line(cx + Math.cos(a) * R * 0.66, cy + (Math.sin(a) * R * 0.66) / p.aspect, cx + Math.cos(a) * R * 0.84, cy + (Math.sin(a) * R * 0.84) / p.aspect, 1.0, INK.black);
   }
   // the needle and its hub
   const ang = Math.PI + Math.PI * Math.min(1, Math.max(0, k));
-  p.line(cx, cy, cx + Math.cos(ang) * R * 0.86, cy + (Math.sin(ang) * R * 0.86) / p.aspect, 1.8, INK.black);
-  p.disc(cx, cy, 2.4, INK.black);
+  p.line(cx, cy, cx + Math.cos(ang) * R * 0.95, cy + (Math.sin(ang) * R * 0.95) / p.aspect, 3.2, INK.black);
+  p.disc(cx, cy, 3.4, INK.black);
   return p;
 }

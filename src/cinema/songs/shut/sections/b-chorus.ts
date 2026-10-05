@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CardSection, INK, CLEAR, DOWN, cardsEye, type Layer, type Region, type Wave, type Picture } from '../../../heroes/sd-cards.ts';
 import { mapLayer, paintWorld, type CountTimes } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { SEATS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
 import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic } from './b-pics.ts';
 import { B_CHORUS } from '../copy.ts';
@@ -58,6 +59,7 @@ export interface ChorusRegions {
 /** where the north end's pictures read straight from: chorus 2's crane camera over the pitch's north half (chorus2.ts › NORTH_SHOT) */
 export const NORTH_EYE = new THREE.Vector3(0, 19, -28);
 export const NORTH_U: [number, number] = [0.915, 0.085];
+const inNorth = (seat: number) => SEATS.u[seat] >= NORTH_U[0] || SEATS.u[seat] <= NORTH_U[1];
 export function chorusRegions(tag: string): ChorusRegions {
   const eye = cardsEye(FAR_C);
   return {
@@ -198,8 +200,9 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
     { t0: C.shut1, region: R.far, picture: P.chant, flip: ripple(CHANT_RIPPLE), clean: true },
     redOthers(C.echo1),
     { t0: C.every - 0.05, region: R.map, picture: P.map, flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
-    { t0: C.nationEvery - 0.08, region: R.others, fn: (s) => { const k = sealOfSeat(s); return k === CLEAR ? INK.white : k; }, flip: { kind: 'round', from: FAR_C, dur: SEALS_ROUND, both: true } },
-    { t0: C.nationEvery + 0.1, region: R.north, picture: N.meter, flip: { kind: 'wipe', dir: 'up', dur: 0.3 }, clean: true },
+    // every section's seal round the bowl, except the north end (it draws the meter under the board)
+    { t0: C.nationEvery - 0.08, region: R.others, fn: (s) => { if (inNorth(s)) return CLEAR; const k = sealOfSeat(s); return k === CLEAR ? INK.white : k; }, flip: { kind: 'round', from: FAR_C, dur: SEALS_ROUND, both: true } },
+    { t0: C.nationEvery - 0.2, region: R.north, picture: N.meter, flip: { kind: 'wipe', dir: 'up', dur: 0.3 }, clean: true },
     // not a pause, not a promise, not a press release: the north end flips each up and face down; the far stand writes
     // the letter
     { t0: C.not - 0.05, region: R.far, picture: P.letter, flip: { kind: 'wipe', dir: 'down', dur: 0.4 }, clean: true },
