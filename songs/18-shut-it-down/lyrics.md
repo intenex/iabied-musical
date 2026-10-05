@@ -37,13 +37,15 @@ lo-fi, acoustic ballad, country, jazz, sad, ambient
 [Spoken Word: Female Vocal, THE NARRATOR]
 The race to build an A.I. smarter than every human being alive?
 [Crowd]
-Shut it down! Shut it down!
+Shut it down!
+[pause]
+Shut it down!
 
 [Verse 1: Female Vocal, THE NARRATOR, powerful]
 It's not one reckless company, it's not one rogue lab
 It's not about whose flag is on it, not good guys versus bad
 A mind that smart has got no reins for anyone to grab
-If anyone, anywhere builds it, then everyone, everywhere (dies)
+If anyone, anywhere builds it, then everyone, everywhere...DIES!
 It isn't a border problem, you can't wall off the air
 
 [Pre-Chorus: Female Vocal, THE NARRATOR]
