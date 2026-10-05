@@ -683,13 +683,13 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
     T.add(cone([s * 0.058 * F.jaw, 0.076, -0.015], [s * 0.043 * F.jaw, 0.026, 0.034], 0.017, 0.016 - 0.003 * fem), h, 0.022, S); // the back of the jaw: a defined angle
     if (F.age > 0.4) T.add(sphere([s * 0.047 * F.jaw, 0.032, 0.05], 0.017 * F.age), h, 0.03, S); // jowls
   }
-  T.add(ellipsoid([0, 0.052, 0.072], [0.025, 0.02, 0.019]), h, 0.014, S); // the muzzle under the nose (behind the lip line)
+  T.add(ellipsoid([0, 0.052, 0.066], [0.025, 0.02, 0.019]), h, 0.014, S); // the muzzle under the nose (behind the lip line)
   const jawPrims = (jaw: THREE.Matrix4, half: THREE.Matrix4) => {
-    for (const s of [1, -1]) T.add(xform(cone([s * 0.039 * F.jaw, 0.022, 0.052], [s * 0.014, 0.009, 0.071], 0.0165 - 0.002 * fem, 0.0152), jaw), h, 0.02, S); // the front of the jaw
-    T.add(xform(ellipsoid([0, 0.007, 0.079], [0.021 * F.chin, 0.0172 * F.chin, 0.017]), jaw), h, 0.018, S); // the chin
+    for (const s of [1, -1]) T.add(xform(cone([s * 0.039 * F.jaw, 0.022, 0.048], [s * 0.014, 0.009, 0.066], 0.0165 - 0.002 * fem, 0.0152), jaw), h, 0.02, S); // the front of the jaw
+    T.add(xform(ellipsoid([0, 0.007, 0.076], [0.021 * F.chin, 0.0172 * F.chin, 0.017]), jaw), h, 0.018, S); // the chin
     T.add(xform(ellipsoid([0, 0.004, 0.05], [0.038 * F.jaw, 0.0155, 0.027]), jaw), h, 0.026, S); // under the chin
     T.add(xform(ellipsoid([0, -0.002, 0.026], [0.04 * F.jaw, 0.016, 0.022]), half), h, 0.03, S); // toward the throat
-    T.add(xform(ellipsoid([0, 0.028, 0.08], [0.019, 0.0105, 0.011]), jaw), h, 0.016, S); // below the lower lip
+    T.add(xform(ellipsoid([0, 0.028, 0.075], [0.019, 0.0105, 0.011]), jaw), h, 0.016, S); // below the lower lip
   };
   // ---- the eyes (their paints are gathered and applied once per region: two paints of one region overwrite)
   const lashSD: ((x: number, y: number, z: number) => number)[] = [];
@@ -852,7 +852,9 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
       const aboveFront = z < 0.02 ? 1 : Math.max(0, Math.min(1, (y - front) / 0.0014 + 0.5));
       // the sideburns come down in front of the ear, the hair behind it down to the nape (continuous in z: no crack)
       const sideY = 0.03 + 0.042 * Math.max(0, Math.min(1, (z + 0.03) / 0.04));
-      const side = Math.abs(x) > 0.055 ? Math.max(0, Math.min(1, (y - sideY) / 0.0065)) : 1;
+      // (blended in across |x| 0.045–0.062, so there is no seam where the sides begin)
+      const sideK = Math.max(0, Math.min(1, (Math.abs(x) - 0.045) / 0.017));
+      const side = 1 - sideK * (1 - Math.max(0, Math.min(1, (y - sideY) / 0.0065)));
       const nape = Math.max(0, Math.min(1, (y - 0.03) / 0.007));
       const mask = Math.min(aboveFront, side, nape);
       // the comb: grooves sweeping back from the part (slick: shallow, glossy waves; side: a firmer comb)
