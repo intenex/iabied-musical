@@ -242,7 +242,7 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 - **A shot looks washed or too dark:** each section meters on its subject (hallGrade's `meter`) and scales by `EXPOSURE[shot]` (final, outro) or `LABEL_EXPOSURE` (ai). The label and the card are read with `labelGrade(cin)` (no bloom) and metered incident on themselves (`k: 1`).
 - **Glare or haze on the IF:** the hall's sunlit air per shot is `AIR` (final) / `AIR_SILL` (outro); the panel's backlight is the frame state's `back` (`RISE_BACK`, `BACK`, `BACK_SILL`); the sun through the cloth is `FRAME.bloom` (core, halo, wide, k).
 - **9:16 crops a word of the thesis:** the IF-alone framing's width is `FRAME.ifAloneW` (wl-frame); the outro's 9:16 shots use `PORTRAIT_X/W` and `PORTRAIT_CARD`; the final's 9:16 thesis shot `THESIS_P`.
-- **See the plan without the browser:** run `npx tsx out/_wle_plan.ts <out.svg>` (a scratch script: `lastPlan(SHARED.panels.last)`, then wl-figures' `planToSVG`). Then `rsvg-convert` it.
+- **See the plan without the browser:** in a scratch tsx script, stub `fetch` for `/fonts/...` to read from `public/` (the IF's outlines load Fraunces), then `planToSVG((await lastPlan(SHARED.panels.last)).plan)` (wl-figures) and `rsvg-convert` the SVG.
 - **Debug a blank frame:** add `--q '&wlfhide=bloom,work,linen,needle,bite,slate,placed'` to frames.ts to hide parts of the frame.
 
 ### wl-frame API (summary; the full header is in the file)
