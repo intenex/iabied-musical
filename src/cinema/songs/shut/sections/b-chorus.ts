@@ -40,7 +40,7 @@ export const SEALS_ROUND = 0.9;
 /** the echo waves: laps per second (half a lap each way from the far stand), how long a fan is up (s) */
 export const ECHO_WAVE = { speed: 0.8, width: 0.22, amp: 0.85, band: 0.035 };
 /** the breath: one slow lap from "world" (laps/s), its pale band (u) and how long a fan is up (s) */
-export const BREATH = { speed: 0.26, width: 0.55, amp: 1, band: 0.06 };
+export const BREATH = { speed: 0.26, width: 0.55, amp: 1, band: 0.09 };
 /** the red flips off for the Earth on "And", round the bowl (s) */
 export const EARTH_ROUND = 1.0;
 /** the Earth round the bowl: the longitude at u = 0 (the north end); the far stand (u 0.25) is then lon 0 */
@@ -172,7 +172,7 @@ export function chorusLayers(R: ChorusRegions, P: ChorusPictures, C: ChorusTimes
   // its picture)
   const echo = (t0: number, dir: 1 | -1): Wave => ({ t0, speed: ECHO_WAVE.speed, startU: dir > 0 ? FAR_U[1] : FAR_U[0], laps: 1, amp: ECHO_WAVE.amp, width: ECHO_WAVE.width, dir, span: 0.5 - (FAR_U[1] - FAR_U[0]) / 2, ink: INK.white, band: ECHO_WAVE.band });
   const waves = (t: number): Wave[] => {
-    if (t >= C.world - 0.5) return [{ t0: C.world, speed: BREATH.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH.width, dir: 1, span: 1, ink: INK.ice, band: BREATH.band }];
+    if (t >= C.world - 0.5) return [{ t0: C.world, speed: BREATH.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH.width, dir: 1, span: 1, ink: INK.white, band: BREATH.band }];
     if (t >= C.shut3[2] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1), echo(C.shut3[2], 1), echo(C.shut3[2], -1)];
     if (t >= C.shut3[1] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1)];
     if (t >= C.echo2 - 0.2 && t < C.nationEvery) return [echo(C.echo2, 1), echo(C.echo2, -1)];
@@ -219,7 +219,7 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
   const waves = (t: number): Wave[] => {
     // the breath, bigger: both ways round from the far stand, slower, a wider pale band
     if (t >= C.world - 0.5)
-      return [1, -1].map((dir) => ({ t0: C.world, speed: BREATH2.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH2.width, dir, span: 0.5, ink: INK.ice, band: BREATH2.band }));
+      return [1, -1].map((dir) => ({ t0: C.world, speed: BREATH2.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH2.width, dir, span: 0.5, ink: INK.white, band: BREATH2.band }));
     if (t >= C.shut3[2] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1), echo(C.shut3[2], 1), echo(C.shut3[2], -1)];
     if (t >= C.shut3[1] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1)];
     if (t >= C.echo2 - 0.2 && t < C.nationEvery) return [echo(C.echo2, 1), echo(C.echo2, -1)];
@@ -228,7 +228,7 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
   return { layers, waves };
 }
 /** chorus 2's breath: half a lap each way from the far stand, meeting opposite it (laps/s), wider */
-export const BREATH2 = { speed: 0.11, width: 0.8, band: 0.08 };
+export const BREATH2 = { speed: 0.11, width: 0.8, band: 0.1 };
 
 /** the scoreboard's program for a chorus (C's board: words from copy.ts › B_CHORUS) */
 export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, unwatched: (t: number) => number, o: { from: number; to: number; chorus: 1 | 2; crooked?: number }) {

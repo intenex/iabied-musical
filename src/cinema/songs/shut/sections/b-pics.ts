@@ -152,13 +152,13 @@ function vnoise(x: number, y: number) {
     d = h2(ix + 1, iy + 1);
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
-/** per seat: the rest of the bowl as the Earth's ocean with swirls of cloud (white) and a pale band of sky (ice) */
+/** per seat: the rest of the bowl as the Earth's ocean (sea) with pale swirls of cloud (ice) */
 export function oceanOfSeat(seat: number): Ink {
   const u = SEATS.u[seat] * 160,
     v = SEATS.v[seat] * 14;
   const n = vnoise(u * 0.5 + vnoise(u * 0.13, v * 0.4) * 3, v * 1.3) * 0.65 + vnoise(u * 1.7, v * 3.1) * 0.35;
-  if (n > 0.74) return INK.white;
-  if (n > 0.66) return INK.ice;
+  // pale cloud only (no white: the breath is the white band that runs round it)
+  if (n > 0.68) return INK.ice;
   return INK.sea;
 }
 
