@@ -86,10 +86,10 @@ export const BOARD = {
     head: { x: 0, y: 13.15, w: 13, h: 1.5, lines: 1 },
     line1: { x: 0, y: 10.65, w: 27.4, h: 2.8, lines: 2 },
     line2: { x: 0, y: 8.0, w: 27.4, h: 1.7, lines: 1 },
-    nameL: { x: -9.45, y: 5.2, w: 8.5, h: 1.7, lines: 1 },
-    numL: { x: -2.75, y: 5.2, w: 4.3, h: 3.4, lines: 1, plate: true },
-    nameR: { x: 4.85, y: 5.2, w: 8.5, h: 1.7, lines: 1 },
-    numR: { x: 11.55, y: 5.2, w: 4.3, h: 3.4, lines: 1, plate: true },
+    nameL: { x: -9.15, y: 5.2, w: 9.1, h: 1.7, lines: 1 },
+    numL: { x: -2.6, y: 5.2, w: 3.2, h: 2.9, lines: 1, plate: true },
+    nameR: { x: 5.55, y: 5.2, w: 9.1, h: 1.7, lines: 1 },
+    numR: { x: 12.1, y: 5.2, w: 3.2, h: 2.9, lines: 1, plate: true },
     cap: { x: 0, y: 2.0, w: 27.4, h: 2.2, lines: 2 },
     /** NEXT FIXTURE: a smaller panel hung on chains under the face (E's end card: what comes next) */
     next: { x: 0, y: -2.35, w: 17, h: 1.35, lines: 1 },
@@ -114,7 +114,7 @@ const HANG_LIFT = 0.32;
 const HANG_DOWN = 0.42;
 /** a plate off its hooks travels this deep in the operator's room (behind the other slots' floors, so it never
  *  shows through another opening) */
-const ROOM_Z = -1.0;
+const ROOM_Z = -0.8;
 /** the swing after a plate lands: amplitude (rad), period (s), decay (s) */
 const SWING = { amp: 0.11, period: 0.85, tau: 0.42, twist: 0.035 };
 /** the clock's spin (s) */
@@ -741,7 +741,8 @@ function plateMaterial(text: string, ink: Ink, idBase: string, slotId: SlotId) {
   plateCache.set(key, m);
   return m;
 }
-const PLATE = { w: 3.7, h: 2.9, t: 0.035 };
+/** a number plate: about a man's arm span wide (he hauls it on a rope; it hangs on two hooks) */
+const PLATE = { w: 2.75, h: 2.35, t: 0.035 };
 
 /** a box whose +z face shows (u0..u1, v0..v1) of its material's map; the rest is the board's edge */
 function boardGeometry(w: number, h: number, t: number, u0: number, u1: number, v0: number, v1: number) {
@@ -831,24 +832,24 @@ function dialTexture() {
 
 // ---------------------------------------------------------------- the operator (behind each number window)
 /**
- * THE OPERATOR: a man in a flat cap and a work jacket standing in the room behind a number window, lit by his
- * work lamp, seen through the gaps round the plate; his leather work gloves hook over a plate's top edge to lift
- * it off its hooks and to hang the next one (the fingers curl over the edge onto the plate's face, the thumbs
- * behind it: they hold it, never pass through it).
+ * THE OPERATOR: a man in a flat cap and a canvas work jacket standing right behind a number window, lit by his work
+ * lamp. A plate is heavy steel about his arm span wide: it hangs from a rope over a pulley above the window, and he
+ * hauls it up and lets it down hand over hand (his leather gloves on the rope in front of his chest); with no plate
+ * up, he fills the empty window, waiting with his hands on the rope. Never a close face: the cap's brim and the
+ * lamp behind him keep it in shadow.
  */
 const OP = {
-  /** where he stands (slot coords: behind the window) and his height to the shoulders */
-  z: -1.25,
-  shoulderY: -0.35,
-  shoulderW: 0.42,
-  /** where his gloves hold a plate: on its side edges, this far down from its top (fraction of its height): near
-   *  the bottom corners, the height of his chest (the plate's top is hoisted by the chain from the gantry above) */
-  gripY: 0.86,
-  /** he can't hold a plate above this (slot y) */
-  reachY: 0.3,
-  glove: '#8A6A47',
-  sleeve: '#2A3140',
-  cap: '#3A3F35',
+  /** where he stands (slot coords: just behind the window, in front of the plates' travel at ROOM_Z) */
+  z: -1.18,
+  /** his shoulders' height (slot coords; the window spans ±1.45) and width */
+  shoulderY: 0.02,
+  shoulderW: 0.46,
+  /** the haul rope (slot x, in front of his chest) */
+  ropeX: 0.16,
+  ropeZ: -1.0,
+  glove: '#7E5F40',
+  jacket: '#4A4232',
+  cap: '#2E3128',
 };
 function gloveGeometry() {
   const parts: THREE.BufferGeometry[] = [];
@@ -857,22 +858,15 @@ function gloveGeometry() {
     g.rotateY(ry);
     g.rotateZ(rz);
     g.translate(x, y, z);
-    parts.push(g);
+    parts.push(g.index ? g.toNonIndexed() : g);
   };
-  // the palm, upright behind the plate (the plate's back face is z = 0 −; the front z = +PLATE.t)
-  add(new RoundedBoxGeometry(0.095, 0.1, 0.034, 3, 0.012), 0, -0.035, -0.032);
-  // four fingers: up from the palm's top, over the edge, down the front face
-  for (let k = 0; k < 4; k++) {
-    const x = -0.034 + k * 0.0227;
-    const len = [0.048, 0.054, 0.05, 0.042][k];
-    add(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 8), x, 0.025, -0.016, 0.9, 0, 0);
-    add(new THREE.CapsuleGeometry(0.009, len * 0.6, 4, 8), x, 0.012 - len * 0.3, PLATE.t + 0.012, 0, 0, 0);
-  }
-  // the thumb pressing the back
-  add(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), 0.055, -0.045, -0.024, 0, 0, 0.6);
-  // the cuff, flared
-  add(new THREE.CylinderGeometry(0.045, 0.052, 0.07, 14), 0, -0.11, -0.05, 0.25, 0, 0);
-  const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)))!;
+  // a fist round a vertical rope at the origin: the palm behind it, four curled fingers in front, the thumb over them
+  add(new RoundedBoxGeometry(0.095, 0.1, 0.05, 3, 0.016), 0, 0, -0.04);
+  for (let k = 0; k < 4; k++) add(new THREE.TorusGeometry(0.028, 0.011, 6, 10, Math.PI * 1.3), 0, 0.034 - k * 0.023, -0.004, Math.PI / 2, 0, -0.5);
+  add(new THREE.CapsuleGeometry(0.012, 0.04, 4, 8), -0.035, 0.045, 0.012, 0, 0, 1.2);
+  // the gauntlet cuff
+  add(new THREE.CylinderGeometry(0.048, 0.056, 0.09, 14), 0, -0.02, -0.12, Math.PI / 2, 0, 0);
+  const g = mergeGeometries(parts)!;
   g.computeVertexNormals();
   return g;
 }
@@ -882,62 +876,109 @@ class Operator {
   readonly group = new THREE.Group();
   readonly hands: THREE.Mesh[] = [];
   readonly arms: THREE.Mesh[] = [];
+  readonly rope: THREE.Mesh;
+  readonly lift: THREE.Mesh;
   private body: THREE.Group;
   constructor(env: (m: THREE.MeshStandardMaterial) => THREE.MeshStandardMaterial) {
     gloveGeo ??= gloveGeometry();
-    const leather = env(new THREE.MeshStandardMaterial({ color: OP.glove, roughness: 0.72, metalness: 0 }));
-    const sleeve = env(new THREE.MeshStandardMaterial({ color: OP.sleeve, roughness: 0.9, metalness: 0 }));
-    const cap = env(new THREE.MeshStandardMaterial({ color: OP.cap, roughness: 0.85, metalness: 0 }));
-    const skin = env(new THREE.MeshStandardMaterial({ color: '#9C7660', roughness: 0.6, metalness: 0 }));
+    const leather = env(new THREE.MeshStandardMaterial({ color: OP.glove, roughness: 0.7, metalness: 0 }));
+    const jacket = env(new THREE.MeshStandardMaterial({ color: OP.jacket, roughness: 0.92, metalness: 0 }));
+    const cap = env(new THREE.MeshStandardMaterial({ color: OP.cap, roughness: 0.88, metalness: 0 }));
+    const skin = env(new THREE.MeshStandardMaterial({ color: '#7E5A48', roughness: 0.65, metalness: 0 }));
+    const hemp = env(new THREE.MeshStandardMaterial({ color: '#A08A62', roughness: 0.95, metalness: 0 }));
     for (let i = 0; i < 2; i++) {
       const h = new THREE.Mesh(gloveGeo, leather);
-      h.visible = false;
       this.hands.push(h);
       this.group.add(h);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1, 12, 1, true), sleeve);
-      arm.visible = false;
+      // upper arm and forearm as one bent sleeve (two segments)
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1, 12, 1, false), jacket);
       this.arms.push(arm);
       this.group.add(arm);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 1, 12, 1, false), jacket);
+      this.arms.push(fore);
+      this.group.add(fore);
     }
-    // the man himself, seen through the gaps: shoulders, a head in a flat cap
+    // the haul rope: from the pulley above the window down through his hands to the floor
+    this.rope = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), hemp);
+    this.group.add(this.rope);
+    // the lifting rope from a plate's top to the pulley, while it's moving
+    this.lift = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), hemp);
+    this.group.add(this.lift);
+    // the man: a torso with shoulders and a collar, a neck, a head under a flat cap
     this.body = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 16), sleeve);
-    torso.scale.set(1.15, 1, 0.65);
-    torso.position.set(0, OP.shoulderY - 0.35, 0);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 14), skin);
-    head.position.set(0, OP.shoulderY + 0.2, 0.01);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.118, 0.06, 20), cap);
-    crown.position.set(0, OP.shoulderY + 0.29, 0.0);
-    crown.scale.set(1, 1, 1.12);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 20, 1, false, -Math.PI / 2, Math.PI), cap);
-    brim.position.set(0, OP.shoulderY + 0.265, 0.07);
-    brim.scale.set(1, 1, 0.8);
-    this.body.add(torso, head, crown, brim);
+    const torso = new THREE.Mesh(new RoundedBoxGeometry(OP.shoulderW + 0.02, 0.62, 0.26, 4, 0.1), jacket);
+    torso.position.set(0, OP.shoulderY - 0.28, 0);
+    const belly = new THREE.Mesh(new RoundedBoxGeometry(OP.shoulderW - 0.04, 0.45, 0.28, 4, 0.12), jacket);
+    belly.position.set(0, OP.shoulderY - 0.72, 0.01);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 16), jacket);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, OP.shoulderY + 0.03, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.12, 12), skin);
+    neck.position.set(0, OP.shoulderY + 0.08, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), skin);
+    head.scale.set(0.95, 1.12, 1.02);
+    head.position.set(0, OP.shoulderY + 0.24, 0.01);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap);
+    crown.scale.set(1, 0.55, 1.15);
+    crown.position.set(0, OP.shoulderY + 0.31, -0.005);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.11, 0.014, 20, 1, false, -Math.PI / 2, Math.PI), cap);
+    brim.position.set(0, OP.shoulderY + 0.305, 0.075);
+    brim.rotation.x = 0.12;
+    brim.scale.set(1, 1, 0.85);
+    this.body.add(torso, belly, collar, neck, head, crown, brim);
     this.body.position.set(0, 0, OP.z);
     this.group.add(this.body);
   }
-  /** idle: he shifts his weight; `grips` are the gloves' frames (slot coords) or null (hands down, out of sight) */
-  pose(t: number, grips: (THREE.Matrix4 | null)[], seed: number) {
-    this.body.position.x = 0.12 * Math.sin(t * 0.37 + seed);
-    this.body.rotation.y = 0.08 * Math.sin(t * 0.23 + seed * 2);
-    grips.forEach((M, i) => {
+  /**
+   * Pose at t. `haul` = the rope's travel (m, cumulative: hand-over-hand follows it), or null when idle (his hands
+   * rest on the rope); `plateTop` = the moving plate's top centre (slot coords) when one is on the rope.
+   */
+  pose(t: number, haul: number | null, plateTop: THREE.Vector3 | null, seed: number, top: number) {
+    const sway = 0.04 * Math.sin(t * 0.37 + seed);
+    this.body.position.x = sway;
+    this.body.rotation.y = 0.06 * Math.sin(t * 0.23 + seed * 2);
+    // the haul rope: a straight vertical line in front of his chest
+    const rx = OP.ropeX;
+    const y0 = OP.shoulderY - 1.6;
+    const y1 = top + 0.4;
+    this.rope.position.set(rx, (y0 + y1) / 2, OP.ropeZ);
+    this.rope.scale.set(1, y1 - y0, 1);
+    // hand over hand: each hand travels with the rope for half a stroke, then reaches back for a new grip
+    const stroke = 0.42;
+    const ph = haul == null ? 0 : haul / stroke;
+    for (let i = 0; i < 2; i++) {
+      const k = ph + i * 0.5;
+      const f = k - Math.floor(k);
+      // gripping for f < 0.5 (moving with the rope), returning for f ≥ 0.5 (off the rope, a little forward)
+      const grip = f < 0.5;
+      const along = grip ? f * 2 : 1 - (f - 0.5) * 2;
+      const hy = OP.shoulderY - 0.05 - 0.45 * along + (haul == null ? -0.12 - i * 0.16 : 0);
+      const off = grip ? 0 : 0.06 * Math.sin((f - 0.5) * 2 * Math.PI);
+      const hand = new THREE.Vector3(rx + off * 0.3, hy, OP.ropeZ + off);
       const h = this.hands[i];
-      const arm = this.arms[i];
-      h.visible = !!M;
-      arm.visible = !!M;
-      if (!M) return;
-      h.matrixAutoUpdate = false;
-      h.matrix.copy(M);
-      h.matrixWorldNeedsUpdate = true;
-      // the forearm and upper arm as one sleeve from the shoulder to the cuff
-      const wrist = new THREE.Vector3(0, -0.13, -0.08).applyMatrix4(M);
-      const shoulder = new THREE.Vector3(this.body.position.x + (i === 0 ? -1 : 1) * OP.shoulderW * 0.5, OP.shoulderY, OP.z + 0.05);
-      const d = wrist.clone().sub(shoulder);
-      const len = d.length();
-      arm.position.copy(shoulder).addScaledVector(d, 0.5);
-      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-      arm.scale.set(1, len, 1);
-    });
+      h.position.copy(hand);
+      h.rotation.set(0, 0, i === 0 ? 0.25 : -0.15);
+      // the arm: shoulder → elbow (out and down) → wrist (behind the glove)
+      const sh = new THREE.Vector3(sway + (i === 0 ? -1 : 1) * OP.shoulderW * 0.45, OP.shoulderY - 0.06, OP.z);
+      const wrist = hand.clone().add(new THREE.Vector3(0, -0.02, -0.11));
+      const mid = sh.clone().lerp(wrist, 0.5);
+      const elbow = mid.add(new THREE.Vector3((i === 0 ? -1 : 1) * 0.16, -0.12, -0.06));
+      const seg = (m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) => {
+        const d = b.clone().sub(a);
+        m.position.copy(a).addScaledVector(d, 0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+        m.scale.set(1, d.length() + 0.04, 1);
+      };
+      seg(this.arms[i * 2], sh, elbow);
+      seg(this.arms[i * 2 + 1], elbow, wrist);
+    }
+    this.lift.visible = !!plateTop;
+    if (plateTop) {
+      const a = plateTop.clone().add(new THREE.Vector3(0, 0.05, 0));
+      const b = new THREE.Vector3(plateTop.x, Math.max(top + 0.4, a.y + 0.1), plateTop.z);
+      this.lift.position.copy(a).lerp(b, 0.5);
+      this.lift.scale.set(1, b.y - a.y, 1);
+    }
   }
 }
 
@@ -1522,21 +1563,11 @@ export class Scoreboard {
       p.rotation.set(-Math.abs(a) * 0.4 + a, 0, -crooked + tw);
     };
     const op = this.operators.get(id);
-    const grips: (THREE.Matrix4 | null)[] = [null, null];
-    /** the gloves on plate p's top edge (slot coords), reaching in by `reach` (0 = gripping, 1 = away below) */
-    const hold = (p: THREE.Mesh, reach: number) => {
-      p.updateMatrix();
-      for (let i = 0; i < 2; i++) {
-        // his gloves on the plate's side edges (seen in the gaps either side of it), the fingers round onto its face
-        const side = i === 0 ? -1 : 1;
-        const m = new THREE.Matrix4().makeTranslation(side * PLATE.w * 0.5, -PLATE.h * OP.gripY, 0).multiply(new THREE.Matrix4().makeRotationZ(-side * Math.PI / 2));
-        const g = p.matrix.clone().multiply(m);
-        if (reach > 0) g.premultiply(new THREE.Matrix4().makeTranslation(0, -0.6 * reach, -0.5 * reach));
-        // out of his reach (the plate on its way up or down on the hoist): his hands are down
-        grips[i] = g.elements[13] > OP.reachY ? null : g;
-      }
-    };
-    const done = () => op?.pose(t, grips, id === 'numL' ? 1.3 : 4.1);
+    // the rope's travel this change (cumulative: his hands go hand over hand with it), the moving plate's top
+    let haul: number | null = null;
+    let top: THREE.Vector3 | null = null;
+    const done = () => op?.pose(t, haul, top, id === 'numL' ? 1.3 : 4.1, s.h / 2);
+    const topOf = (p: THREE.Mesh) => new THREE.Vector3(p.position.x, p.position.y, p.position.z);
     if (cur.how === 'set') {
       if (!cur.text) return done();
       const p = this.plate(id, cur);
@@ -1546,39 +1577,34 @@ export class Scoreboard {
       return done();
     }
     const tl = liftAt(cur); // lift starts
-    // the old plate: lifted off its hooks, pulled back, then up out of sight behind the face
+    let up = 0;
+    // the old plate: hauled up off its hooks, back into the room (behind the other slots' channel floors), then up
+    // out of sight on the rope
     if (prev && prev.text && t < Math.max(cur.t - HANG_DOWN + 0.05, tl + HANG_LIFT + 0.32)) {
       const p = this.plate(id, prev);
       p.visible = true;
       const u1 = smooth(seg(t, tl, tl + HANG_LIFT));
       const u2 = seg(t, tl + HANG_LIFT, tl + HANG_LIFT + 0.3);
-      // up off the hooks and back into the room (behind the other slots' channel floors), then up out of sight
-      p.position.set(0, hookY + 0.3 * u1 + 4.5 * u2 * u2, z - (z - ROOM_Z) * u1);
+      up = 0.3 * u1 + 4.5 * u2 * u2;
+      p.position.set(0, hookY + up, z - (z - ROOM_Z) * u1);
       p.rotation.set(0.05 * u1, 0, -(prev.crooked ?? 0) * (1 - u1));
-      // his gloves come up to its top edge just before the lift and go up with it
-      const reach = 1 - smooth(seg(t, tl - 0.22, tl - 0.02));
-      if (t < tl + HANG_LIFT + 0.3) hold(p, reach);
+      if (t >= tl - 0.25) top = topOf(p);
     }
+    if (t >= tl - 0.25 && t < cur.t + 0.35) haul = prev && prev.text ? 0.3 * smooth(seg(t, tl, tl + HANG_LIFT)) + 4.5 * seg(t, tl + HANG_LIFT, tl + HANG_LIFT + 0.3) ** 2 : 0;
     if (!cur.text) return done();
     const p = this.plate(id, cur);
     const d0 = cur.t - HANG_DOWN;
     if (t < d0) return done();
     p.visible = true;
-    // down from above (hidden behind the face), forward onto the hooks, the last 0.3 m a drop
+    // let down from above (hidden behind the face) in the room, forward to the hooks, the last 0.3 m a drop onto them
     const u = seg(t, d0, cur.t);
     const y = u < 0.75 ? hookY + 0.3 + 4.5 * Math.pow(1 - u / 0.75, 2) : hookY + 0.3 * (1 - Math.pow((u - 0.75) / 0.25, 2));
-    // down inside the room, forward to the hooks, the last 0.3 m a drop onto them
     const zz = ROOM_Z + (z - ROOM_Z) * smooth(seg(u, 0.5, 0.78));
     p.position.set(0, y, zz);
-    // his gloves bring it down onto the hooks, let go as it lands, and drop away
-    const away = smooth(seg(t, cur.t + 0.02, cur.t + 0.3));
-    if (away < 1) {
-      const keep = p.rotation.clone();
-      p.rotation.set(0, 0, 0);
-      hold(p, away);
-      p.rotation.copy(keep);
-    }
+    if (haul != null) haul += hookY + 4.8 - y;
+    if (t < cur.t + 0.12) top = topOf(p);
     sw(p, t - cur.t, (cur.crooked ?? 0) * smooth(seg(t, cur.t, cur.t + 0.4)));
+    void up;
     done();
   }
 

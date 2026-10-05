@@ -45,7 +45,7 @@ const SPIN = { turns: 4, dur: 1.4 };
 /** Q2: the south-west pylon (A's PYLONS index 2) platform view at the north end */
 const PYLON = { p: 2, fov: 30, pfov: 48 };
 /** Q3–Q4: the money shot (fov deg, lift m) and the cut-in on US */
-const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 32, cutIn: 15, pcutIn: 24 };
+const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 62, cutIn: 15, pcutIn: 50 };
 /** Q4: US lands this long after "who?" (s) */
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
@@ -247,7 +247,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'clock';
     const P = ctx.cin.portrait;
-    if (id === 'clock') return { ...RALLY, place: 'low' };
+    if (id === 'clock') return { ...RALLY, place: P ? 0.1 : 'low' };
     if (id === 'when') return { ...RALLY, place: P ? 0.86 : 'low' };
     if (id === 'who' || id === 'us') return { ...RALLY, place: 'high' };
     if (id === 'board') return { ...RALLY, place: 'low' };

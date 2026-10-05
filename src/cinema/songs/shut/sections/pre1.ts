@@ -53,7 +53,7 @@ const ZOOM = { dur: 0.5, land: 27, port: 46, tgtY: 30 };
 /** C2 → C3: the cut comes this long after "If" (s) */
 const LEAD2 = 0.2;
 /** C3: the cut-in on the north end (fov deg) and the target's height */
-const WHO_FOV = { land: 15, port: 26, tgtY: 20, drift: 0.6 };
+const WHO_FOV = { land: 15, port: 44, tgtY: 20, drift: 0.6 };
 /** C3: WHO? wipes in this long after "If" (s); C4 starts this long before "who?"; US lands this long after it */
 const WHO_AT = 0.06;
 const US_CUT = 0.32;
@@ -70,7 +70,7 @@ const NOTEASY_LEAD = 0.05;
 const EARTH = { lon0: 28, lat0: 16, r: 0.46, ripple: 0.55 };
 /** C6: the money shot's aim below the picture's centre (m, so the sky above holds the lyric), the zoom into the
  *  hole: starts this long after "world" (s), ends at "live" − 0.05, its end fov (deg) */
-const MONEY = { drop: -5.5, fov: 21, pfov: 32 };
+const MONEY = { drop: -5.5, fov: 21, pfov: 40 };
 const FIND = { from: 0.45, endFov: 2.2, pendFov: 3.4 };
 /** C7: the close on YOUR seat (seat coords: in front of it and above, looking down at the card) */
 /** (from above and behind, over the row behind: you see the neighbours' backs and the backs of their cards, never a face) */
@@ -330,7 +330,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'clock';
     const P = ctx.cin.portrait;
-    if (id === 'clock') return { ...RALLY, place: 'low' };
+    if (id === 'clock') return { ...RALLY, place: P ? 0.1 : 'low' };
     if (id === 'when' || id === 'who') return { ...RALLY, place: P ? 0.86 : 0.88 };
     if (id === 'us') return { ...RALLY, place: 'high' };
     if (id === 'board') return { ...RALLY, place: P ? 0.86 : 'low' };

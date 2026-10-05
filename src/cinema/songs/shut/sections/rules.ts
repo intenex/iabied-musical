@@ -39,7 +39,7 @@ import { NORTH, NORTH_U, FAR, FAR_U, racksPic, garagePic, verdictPic, pagePic, R
 
 // ---------------------------------------------------------------- tweakables
 /** R1 / R5: the money shot from the west stand's platform (lift m, fov deg) and its slow push (m) */
-const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 32, push: 6 };
+const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 62, push: 6 };
 /** R1: the racks flip in from the centre on "chips" (s); the watchers walk in over (s from "watchers"); the racks
  *  are numbered from "rival" to "rack" + RACK_TAIL */
 const RACK_IN = 0.45;
@@ -48,7 +48,7 @@ const RACK_TAIL = 0.15;
 /** R2: the crane over the north end of the field, on the board (world, deg) */
 const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 27, push: 3 };
 /** R3–R4: the south platform on the north end and the board (fov deg, aim height), the push into the silence */
-const NORTH_SHOT = { fov: 18, pfov: 30, tgtY: 27, silenceFov: 16.5, psilenceFov: 28 };
+const NORTH_SHOT = { fov: 18, pfov: 46, tgtY: 27, silenceFov: 16.5, psilenceFov: 43 };
 /** R3: the ninth chip's slide (s from "Nine") and the ring's snap (s from "unwatched") */
 const NINE_DUR = 0.5;
 const RING_DUR = 0.22;
