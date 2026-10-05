@@ -18,8 +18,10 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder and wl-d
 - r5–r7: labels through the inverse-AgX LUT; the time-lapse light tamed; the needle macro aimed at ifStart, with the pull-back reveal on the hit.
 - r8–r9: the pull back along the wall from the east; the prayer opens from across the hall (the sampler between its windows), then the glide in; the sun-fade ends at 0.55; the sheep sit in the shade at x 5.0.
 
-## Next
-1. qa-fit for 190.9–240.0 in both aspects (running; logs `<scratch>/wl-d/qafit*.log`).
-2. Final full-size review set in both aspects, scores per row, then the final report to the director.
+- final: qa-fit OK in both aspects (190.9–240.0); final review frames in `<scratch>/wl-d/final` and `final-p`; motion strips in `<scratch>/wl-d/motion`; the vignette camera now stands 0.2 m off square-on (side/).
+
+## Next (if resumed)
+1. Act on the director's round-2 notes.
+2. wl-e: confirm stitch.if = 0.03 at the hit (it lays the whole gold I) or give the value for a single couched pair.
 3. B's props (pillar box, ballot box, tub, net, dartboard, table), if they land: swap my stand-ins in bridge-panel.ts (optional; mine read fine).
-4. Ideas, if there's time: a flipbook tennis rally; give the gold LIVE WELL more glint in the sun.
+4. Ideas: give the gold LIVE WELL more glint in the sun; the 9:16 vignettes could frame tighter if captions are allowed to wrap.
