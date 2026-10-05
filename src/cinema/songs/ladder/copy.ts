@@ -172,6 +172,16 @@ export const SHARED = {
 
 // ============================================================== B · HOOK1 + HOOK2 (builder B)
 
+/**
+ * THE LADDER's own words (heroes/ld-ladder.ts; every section that shows a ladder). The rung plates' words
+ * (Payout, Top rung?, ??, the payouts, SMARTER AI, $) are SHARED.rungs / SHARED.plates; this is only what
+ * SHARED doesn't have. SETUP (reload to see edits).
+ */
+export const LADDER_COPY = {
+  /** the gold label on each chaser arrow from one PAYOUT plate up to the next (src: book: five times as much at every rung but the top) */
+  x5: '×5',
+};
+
 // ============================================================== C · BOSS + V2 (builder C)
 
 // ============================================================== D · LOOP + BRIDGE (builder D)
