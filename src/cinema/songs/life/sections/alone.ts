@@ -44,8 +44,8 @@ const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 2.4, rise: 0.55 };
 /** lens */
 const FOV = 30;
 const APERTURE = 0.005;
-/** the lectern before the screen (world: floor point; its reader stands to the west) */
-const LECTERN_AT = new THREE.Vector3(27.7, 0, 3.55);
+/** the lectern before the screen, between the houses and the letter (world: floor point; its reader stands to the west) */
+const LECTERN_AT = new THREE.Vector3(27.85, 0, 3.0);
 
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 /** framings on Panel 5 (panel-local m: centre x, y, width, height, eye yaw and pitch, degrees), start a / end b */
@@ -58,7 +58,7 @@ const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect
   sign: { land: { a: [2.95, 0.25, 0.64, 0.23], b: [3.75, 0.25, 2.3, 0.34] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
   // the reveal: the web through the signatures (a) → the houses and the gold (b)
   web: { land: { a: [3.8, 0.24, 2.0, 0.33], b: [3.8, 0.24, 2.0, 0.33] }, por: { a: [3.6, 0.24, 0.8, 0.33], b: [3.6, 0.24, 0.8, 0.33] } },
-  gold: { land: { a: [1.3, 0.255, 1.85, 0.3], b: [1.3, 0.255, 1.72, 0.3] }, por: { a: [1.3, 0.3, 1.38, 0.16], b: [1.3, 0.3, 1.32, 0.16] } },
+  gold: { land: { a: [1.3, 0.27, 1.6, 0.28], b: [1.3, 0.27, 1.5, 0.27] }, por: { a: [0.86, 0.31, 0.64, 0.2], b: [1.74, 0.31, 0.64, 0.2] } },
 };
 
 type ShotId = 'row' | 'round' | 'back' | 'sign' | 'label' | 'reveal';
@@ -157,7 +157,8 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'reveal': {
       const k = easeInOutCubic(seg(t, T.alone2 + REVEAL_PAN[0], T.alone2 + REVEAL_PAN[1]));
       pose = lerpPose(fr('web', 'a'), fr('gold', 'a'), k);
-      pose = lerpPose(pose, fr('gold', 'b'), smooth(seg(t, T.alone2, sh.t1 + 0.6)));
+      // 16:9 settles on the whole gold line; 9:16 reads it half by half as it's couched (THEY WERE → NOT ALONE)
+      pose = lerpPose(pose, fr('gold', 'b'), por ? easeInOutCubic(seg(t, T.alone2 + 0.25, sh.t1 - 0.1)) : smooth(seg(t, T.alone2, sh.t1 + 0.6)));
       break;
     }
   }

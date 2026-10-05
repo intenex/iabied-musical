@@ -49,8 +49,8 @@ const KICK_TAU = 0.35;
 const FOV = 30;
 const APERTURE_CLOSE = 0.004;
 const APERTURE_WIDE = 0.012;
-/** S6: where the pull back lands (world m): off the wall, looking east along the hanging to the crossing screen */
-const HALL_END = { pos: new THREE.Vector3(16.2, 1.9, 1.95), target: new THREE.Vector3(28.6, 1.5, 0.2), fov: 32 };
+/** S6: where the pull back lands (world m): by the wall at eye level, looking east along the hanging, past the crossing screen, to the great east window and the dawn */
+const HALL_END = { pos: new THREE.Vector3(15.6, 1.65, 2.4), target: new THREE.Vector3(38.0, 1.8, 0.9), fov: 34 };
 
 /**
  * Each shot's framing: a rectangle on Panel 3 (panel-local m: centre x, centre y, width, height, then the eye's
@@ -60,7 +60,7 @@ const HALL_END = { pos: new THREE.Vector3(16.2, 1.9, 1.95), target: new THREE.Ve
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the ship, the sinking charges, the first caption; a slow push in and drift east
-  ship: { land: { a: [1.0, 0.3, 2.3, 0.3, -8, 3], b: [1.1, 0.29, 2.05, 0.28, -5, 2] }, por: { a: [0.62, 0.3, 0.72, 0.3, -6], b: [0.9, 0.28, 0.62, 0.3, -4] } },
+  ship: { land: { a: [0.8, 0.31, 1.35, 0.25, -8, 3], b: [0.98, 0.29, 1.3, 0.25, -5, 2] }, por: { a: [0.55, 0.31, 0.62, 0.3, -6], b: [0.85, 0.28, 0.6, 0.3, -4] } },
   // down and along the hull from the sail to the bow tube
   sub: { land: { a: [2.15, 0.22, 1.1, 0.3, 12], b: [2.85, 0.21, 0.95, 0.28, 8] }, por: { a: [2.2, 0.22, 0.46, 0.3, 10], b: [3.05, 0.2, 0.42, 0.26, 6] } },
   // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
