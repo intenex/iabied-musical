@@ -33,22 +33,29 @@ import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 // ---------------------------------------------------------------- tweakables
 /** a whip between vignettes: how long before the word it starts, and how long it takes (s) */
 const WHIP = 0.3;
+/** how long a vignette's caption takes to stitch from its word (s) */
+const CAP_DUR = 0.42;
 /** each vignette's view: panel-x centre and the frame's width in 16:9 / 9:16 (m) */
 const VIEW: Record<Vignette, { x: number; w16: number; w9: number }> = {
-  speak: { x: 0.43, w16: 1.05, w9: 0.7 },
-  well: { x: 1.15, w16: 0.78, w9: 0.58 },
-  bathe: { x: 1.73, w16: 0.72, w9: 0.56 },
-  read: { x: 2.22, w16: 0.62, w9: 0.46 },
-  tennis: { x: 2.74, w16: 0.78, w9: 0.64 },
-  teach: { x: 3.28, w16: 0.62, w9: 0.48 },
-  sing: { x: 3.72, w16: 0.62, w9: 0.48 },
-  pub: { x: 4.42, w16: 1.12, w9: 0.78 },
-  finds: { x: 5.46, w16: 1.12, w9: 0.8 },
+  speak: { x: 0.43, w16: 1.3, w9: 0.74 },
+  well: { x: 1.15, w16: 1.22, w9: 0.64 },
+  bathe: { x: 1.73, w16: 1.22, w9: 0.64 },
+  read: { x: 2.22, w16: 1.22, w9: 0.58 },
+  tennis: { x: 2.74, w16: 1.22, w9: 0.7 },
+  teach: { x: 3.28, w16: 1.22, w9: 0.58 },
+  sing: { x: 3.72, w16: 1.22, w9: 0.58 },
+  pub: { x: 4.44, w16: 1.32, w9: 0.8 },
+  finds: { x: 5.46, w16: 1.32, w9: 0.82 },
 };
+/** the frame's top sits this far above the cloth's top edge (m): 16:9 keeps the wall strip below for the lyric */
+const TOP16 = 0.035;
+const TOP9 = 0.28;
+/** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
+const KEY = 0.62;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
 const SIDE = 0.06;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
-const PULL = { x: 3.2, d: 5.2, y: 1.45, d9: 7.5 };
+const PULL = { x: 3.0, d: 4.6, y: 1.5, d9: 6.8 };
 /** the sheep shot: the lower border's huddle, frame width (m) */
 const SHEEP = { w16: 0.62, w9: 0.42 };
 /** the dart's thud: camera kick (m) */
@@ -82,8 +89,8 @@ function viewAt(cin: SectionCtx['cin'], x: number, w16: number, w9: number, fov:
   const hF = P ? w9 / cin.aspect : w16 / cin.aspect;
   const d = hF / 2 / th;
   // the frame's centre: 16:9 puts the cloth's top just under the frame's top; 9:16 centres the cloth a little high
-  const yTop = 1.8 + (P ? 0.12 : 0.03);
-  const yc = Math.min(1.55, yTop - hF / 2);
+  const yTop = 1.8 + (P ? TOP9 : TOP16);
+  const yc = yTop - hF / 2;
   const target = panelPoint('p7', x, yc - 1.3);
   target.z = 0.07;
   const pos = target.clone().addScaledVector(N, d).add(V.set(SIDE, 0.02, 0));
@@ -122,13 +129,19 @@ const section: CinemaSection = {
     work.schedule('life.speak', T.bridgeOn - 0.4, T.done);
     work.schedule('life.well', T.live - 0.35, T.live + 0.25);
     work.schedule('life.well.cap', T.live, T.well + 0.4);
-    work.schedule('life.bathe', T.bathe - 0.3, T.bathe + 0.9);
-    work.schedule('life.read', T.read - 0.25, T.read + 0.75);
-    work.schedule('life.tennis', T.play - 0.3, T.play + 0.55);
+    // each vignette: its figures stitched around the word, its caption with the word (so it reads while the shot holds)
+    const vig = (id: string, w: number, a = 0.3, b = 0.8) => {
+      work.schedule(`life.${id}`, w - a, w + b);
+      work.schedule(`life.${id}.cap`, w - 0.12, w + CAP_DUR);
+    };
+    vig('bathe', T.bathe);
+    vig('read', T.read, 0.25, 0.7);
+    vig('tennis', T.play, 0.3, 0.55);
     work.schedule('life.tennis.ball', T.play + 0.1, T.tennis + 0.35);
-    work.schedule('life.teach', T.teach - 0.3, T.teach + 0.5);
-    work.schedule('life.sing', T.sing - 0.25, T.sing + 0.5);
+    vig('teach', T.teach, 0.3, 0.5);
+    vig('sing', T.sing, 0.25, 0.5);
     work.schedule('life.pub', T.laugh - 0.35, T.pint + 0.2);
+    work.schedule('life.pub.cap', T.laugh - 0.1, T.laugh + 0.6);
     work.schedule('life.pub.flight', T.game, T.darts - 0.03);
     work.schedule('life.pub.dart', T.darts - 0.03, T.darts + 0.02);
     work.schedule('life.finds', T.let - 0.35, T.find + 0.45);
@@ -206,17 +219,18 @@ const section: CinemaSection = {
       f.pos.add(V.set(kick * DART_KICK * 0.5, kick * DART_KICK, 0));
       meterX = VIEW.pub.x;
     } else if (shot === 'B4') {
-      // the No. 17 vignettes and the caption, then the pull back along the whole panel in the sun
-      const a = viewAt(cin, VIEW.pub.x + 0.2, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
-      const b = viewAt(cin, VIEW.finds.x, VIEW.finds.w16, VIEW.finds.w9, fov);
-      f = mixView(a, b, easeInOutCubic(seg(t, T.let - WHIP, T.let - 0.02)));
-      const pk = easeInOutCubic(seg(t, T.human + 0.15, T.not - 0.35));
+      // "Let what comes find us": the pull back along every vignette in the sun, then in to the No. 17 vignettes
+      // as HERE IT FINDS THEM DOING HUMAN THINGS is stitched by "human", held to "Not"
+      const a = viewAt(cin, P ? 4.72 : 4.6, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
       const tgt = panelPoint('p7', PULL.x, 0.25);
       tgt.z = 0.07;
-      const far = { pos: new THREE.Vector3(panelFrame('p7').origin.x + PULL.x + 1.6, PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: P ? PULL.d9 : PULL.d };
-      f = mixView(f, far, pk);
-      ap = 0.003 + 0.004 * pk;
-      meterX = VIEW.finds.x;
+      const far = { pos: new THREE.Vector3(panelFrame('p7').origin.x + PULL.x + 1.4, PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: P ? PULL.d9 : PULL.d };
+      const b = viewAt(cin, VIEW.finds.x, VIEW.finds.w16, VIEW.finds.w9, fov);
+      const out = easeInOutCubic(seg(t, T.let - WHIP, T.find + 0.1));
+      const back = easeInOutCubic(seg(t, T.find + 0.35, T.human - 0.05));
+      f = mixView(mixView(a, far, out), b, back);
+      ap = 0.003 + 0.004 * out * (1 - back);
+      meterX = back > 0.5 ? VIEW.finds.x : PULL.x;
     } else {
       // the sheep in the lower border, then down to the label (the same pose the prayer holds)
       const sx = P7_LABEL_X;
@@ -234,10 +248,10 @@ const section: CinemaSection = {
     if (shot === 'B5') {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
       const lp = labelShot.lab.face();
-      hallGrade(cin, t, { meter: { p: t > T.inW ? lp : panelPoint('p7', P7_LABEL_X, 0.05), n: N } });
+      hallGrade(cin, t, { meter: t > T.inW ? { p: lp, n: N, k: 1, key: 0.5 } : { p: panelPoint('p7', P7_LABEL_X, 0.05), n: N, key: KEY } });
     } else {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
-      hallGrade(cin, t, { meter: { p: meterP, n: N } });
+      hallGrade(cin, t, { meter: { p: meterP, n: N, key: KEY } });
     }
   },
 

@@ -88,14 +88,63 @@ const fig = (x: number, o: Parameters<typeof figure>[0], y = G) => {
   const f = figure(o);
   return { plan: place(f, { at: [x, y] }), anchors: Object.fromEntries(Object.entries(f.anchors).map(([k, p]) => [k, p ? ([p[0] + x, p[1] + y] as P2) : p])) as Record<string, P2> };
 };
-const caption = (id: string, text: string, x0: number, x1: number, style: 'stem' | 'gilt' = 'stem'): Stitch => ({
+/**
+ * Keep only what lies above y (what an embroiderer stitches of a figure behind a table or in a tub: the hidden part
+ * is simply never worked). Fills are clipped (Sutherland–Hodgman against the line), paths split where they dip below.
+ */
+function clipAbove(plan: StitchPlan, y: number): StitchPlan {
+  const items: Stitch[] = [];
+  const cut = (a: P2, b: P2): P2 => {
+    const u = (y - a[1]) / (b[1] - a[1]);
+    return [a[0] + (b[0] - a[0]) * u, y];
+  };
+  for (const it of plan.items) {
+    if (it.kind === 'laid' || it.kind === 'satin') {
+      const out: P2[] = [];
+      const P = it.poly;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        const ia = a[1] >= y, ib = b[1] >= y;
+        if (ia) out.push(a);
+        if (ia !== ib) out.push(cut(a, b));
+      }
+      if (out.length >= 3) items.push({ ...it, poly: out });
+    } else if ('path' in it) {
+      const P = 'closed' in it && it.closed ? [...it.path, it.path[0]] : it.path;
+      let cur: P2[] = [];
+      const flush = () => {
+        if (cur.length >= 2) items.push({ ...it, path: cur, closed: false } as Stitch);
+        cur = [];
+      };
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i];
+        if (a[1] >= y) cur.push(a);
+        const b = P[i + 1];
+        if (!b) break;
+        if ((a[1] >= y) !== (b[1] >= y)) {
+          const c = cut(a, b);
+          if (a[1] >= y) {
+            cur.push(c);
+            flush();
+          } else cur.push(c);
+        }
+      }
+      flush();
+    } else if (it.kind === 'knot') {
+      const at = it.at.filter((p) => p[1] >= y);
+      if (at.length) items.push({ ...it, at });
+    } else items.push(it);
+  }
+  return { items };
+}
+const caption = (id: string, text: string, x0: number, x1: number, style: 'stem' | 'gilt' = 'stem', maxCap = P7.cap.max): Stitch => ({
   kind: 'text',
   text,
   box: { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h },
   style,
   align: 'center',
   valign: 'middle',
-  maxCap: P7.cap.max,
+  maxCap,
   color: style === 'gilt' ? WL.gold : WL.walnut,
   id,
 });
@@ -263,8 +312,10 @@ function bathe(): StitchPlan {
   const items: Stitch[] = [];
   const dad = fig(1.53, { role: 'dad', id: 'life.bathe.dad', pose: { ...pose('kneel'), armT: [0.3, 0.05], farArmT: [0.25, 0.0] }, seed: 31 });
   items.push(...dad.plan.items);
-  items.push(...fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan.items);
-  items.push(...fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan.items);
+  // the children in the tub: only what shows above the water is stitched
+  const water = G + 0.064;
+  items.push(...clipAbove(fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan, water).items);
+  items.push(...clipAbove(fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan, water).items);
   items.push(...tub('life.bathe.tub', 1.74));
   items.push(...jug('life.bathe.jug', [dad.anchors.hand[0] + 0.004, dad.anchors.hand[1] + 0.012]));
   items.push(caption('life.bathe.cap', SHARED.panels.life.vignettes[0], P7.v.bathe.x0, P7.v.bathe.x1));
@@ -317,18 +368,21 @@ function sing(): StitchPlan {
 function pub(): StitchPlan {
   const items: Stitch[] = [];
   const tx = 3.99;
-  items.push(...fig(4.03, { role: 'citizen', id: 'life.pub.a', pose: 'drink', hold: 'pint', seed: 81 }).plan.items.map((it) => it));
-  items.push(...fig(4.15, { role: 'dad', id: 'life.pub.b', pose: { ...pose('talk'), head: 0.3, open: true }, seed: 82 }).plan.items);
-  items.push(...fig(4.28, { role: 'mom', id: 'life.pub.c', pose: 'drink', hold: 'pint', facing: -1, seed: 83, colors: { tunic: WL.woad } }).plan.items);
+  const top = G + 0.084;
+  // three friends seated behind the table: only what shows above it is stitched
+  const seated = (x: number, o: Parameters<typeof figure>[0]) => clipAbove(fig(x, o).plan, top + 0.004).items;
+  items.push(...seated(4.04, { role: 'citizen', id: 'life.pub.a', pose: { ...pose('sit'), ...pose('drink'), seat: 0.27, leg: [1.52, 1.5], farLeg: [1.45, 1.38] }, hold: 'pint', seed: 81 }));
+  items.push(...seated(4.15, { role: 'dad', id: 'life.pub.b', pose: { ...pose('sit'), ...pose('talk'), seat: 0.27, leg: [1.52, 1.5], farLeg: [1.45, 1.38], head: 0.32, open: true }, seed: 82 }));
+  items.push(...seated(4.27, { role: 'mom', id: 'life.pub.c', pose: { ...pose('sit'), ...pose('drink'), seat: 0.27, leg: [1.52, 1.5], farLeg: [1.45, 1.38] }, hold: 'pint', facing: -1, seed: 83, colors: { tunic: WL.woad } }));
   items.push(...place(longTable({ len: 0.3, id: 'life.pub.table' }), { at: [tx, G] }).items);
-  items.push(...pint('life.pub.pint1', [4.1, G + 0.084]), ...pint('life.pub.pint2', [4.2, G + 0.084]));
+  items.push(...pint('life.pub.pint1', [4.1, top]), ...pint('life.pub.pint2', [4.21, top]));
   const thrower = fig(4.55, { role: 'citizen', id: 'life.pub.thrower', pose: 'throw', phase: 1, seed: 84 });
   items.push(...thrower.plan.items);
   items.push(...dartboard('life.pub.board', P7.board));
   const hand = thrower.anchors.hand;
   items.push(run('life.pub.flight', arcPts([hand[0] + 0.01, hand[1] + 0.006], [P7.board[0] - 0.04, P7.board[1] + 0.006], 0.03, 18), WL.ash, 0.0012));
   items.push(...dart('life.pub.dart', [P7.board[0] - 0.004, P7.board[1] + 0.003]));
-  items.push(caption('life.pub.cap', SHARED.panels.life.vignettes[5], P7.v.pub.x0, P7.v.pub.x1));
+  items.push(caption('life.pub.cap', SHARED.panels.life.vignettes[5], P7.v.pub.x0, P7.v.pub.x1, 'stem', 0.023));
   return { items };
 }
 
@@ -375,7 +429,7 @@ function sanitize(plan: StitchPlan): StitchPlan {
 }
 
 /** the designer's ink drawing under each vignette (see panel7) */
-export const INK_UNDER = false;
+export const INK_UNDER = true;
 
 let PLAN: StitchPlan | null = null;
 /** Panel 7's whole plan (panel-local): the ink underdrawing first, then the borders, then the vignettes */
@@ -383,7 +437,7 @@ export function panel7(): StitchPlan {
   if (PLAN) return PLAN;
   const vign = [speak(), well(), bathe(), read(), tennis(), teach(), sing(), pub(), finds()];
   // the designer's ink under the figures and props (not under the captions: their letters are drawn as they're
-  // stitched). OFF until the kit's ink decals stop producing NaN on this plan (reported to wl-a; ?wlonly=ink repro)
+  // stitched)
   const ink = INK_UNDER ? asInk({ items: merge(...vign).items.filter((it) => it.kind !== 'text') }) : { items: [] };
   ink.items.forEach((it) => (it.id = `ink.${it.id ?? 'life'}`));
   const borders = merge(

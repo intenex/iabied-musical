@@ -40,7 +40,7 @@ export class LabelShot {
   pose(cin: Cinema, t: number) {
     const P = cin.portrait;
     const fov = P ? 40 : 30;
-    const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: P ? 0.9 : 0.66, offset: [0.02, P ? -0.06 : -0.035] });
+    const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: P ? 0.9 : 0.62, offset: [0.02, P ? -0.06 : -0.035] });
     const k = ss(HOLD0, HOLD0 + 4.5, t);
     const n = this.lab.normal();
     const pos = f.pos.clone().addScaledVector(n, -DRIFT * k);

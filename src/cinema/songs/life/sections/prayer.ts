@@ -220,10 +220,10 @@ const section: CinemaSection = {
     }
     // meter each shot on its subject (the label, the sampler, the needle's linen)
     const meter =
-      shot === 'P0' ? { p: labelShot.lab.face(), n: labelShot.lab.normal() }
-      : shot === 'P4' ? { p: lab.face(), n: lab.normal() }
-      : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal() }
-      : { p: sampler.centre, n: sampler.normal };
+      shot === 'P0' ? { p: labelShot.lab.face(), n: labelShot.lab.normal(), k: 1, key: 0.5 }
+      : shot === 'P4' ? { p: lab.face(), n: lab.normal(), k: 1, key: 0.5 }
+      : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal(), key: 0.62 }
+      : { p: sampler.centre, n: sampler.normal, key: 0.62 };
     hallGrade(cin, t, { meter });
     void d;
     void dawn;
