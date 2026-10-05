@@ -221,6 +221,8 @@ const section: CinemaSection = {
     if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
     if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
     if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.76, width: 0.4 };
+    // (while the camera still cranes up past rungs 5–6, the enamel plates sit high-left and the prices low-left: the line goes high-right, over the tower)
+    if (id === 'past' && T && t < T.ladder + 0.8) return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', x: 0.73, width: 0.48 };
     if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', x: 0.44 };
     if (id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
