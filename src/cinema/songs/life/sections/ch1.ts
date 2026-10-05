@@ -33,8 +33,8 @@ import { minJerk } from '../../../kit/motion.ts';
  *   L6 ["It's not over, it's not done" 103.84]  the museum label under Panel 2 (SHARED.panels.war.label), held.
  *   L7 ["Rise to the occasion, humanity" 107.96]  the pull back from the panel along the hall: THE DAWN's second
  *        step, the sun's first edge, a gold band across the floor.
- *   L8 ["And win" 114.18 → the cut]  macro: the needle holes where the missiles flew, catching the new light, the
- *        hotline thread across them; held still through the band's dead stop.
+ *   L8 ["And win" 114.18 → the cut]  macro: city B standing whole, the needle holes and ink of the flames that
+ *        never burned round its roofs, catching the sun's first raking light; held through the band's dead stop.
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -74,8 +74,10 @@ const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
 /** the end of the pull back: out in the hall east of Panel 2, looking west along the north wall: the hanging
  * receding, the sun's first edge raking along it from the east window behind us, its gold band on the floor */
 const RISE_TO = { pos: new THREE.Vector3(18.2, 1.42, 2.5), target: new THREE.Vector3(8.5, 1.3, 0.35), fov: 36, pfov: 60 };
+/** 9:16 ends nearer the wall, so the hanging fills more of the tall frame */
+const RISE_TO_P = { pos: new THREE.Vector3(16.4, 1.5, 1.35), target: new THREE.Vector3(9.5, 1.42, 0.2) };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
-/** (centred on missile 0's ink ghost, set in setup) */
+/** (centred on the unpicked fire round city B, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
 let R_HOLES2: Region = { panel: 'p2', x: 1.66, y: 0.298, w: 0.21, h: 0.08 };
 const SHOT = { fov: 30, pfov: 46 };
@@ -129,11 +131,12 @@ const section: CinemaSection = {
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
-    // the macro on "And win": missile 0's ink ghost and its trail's holes
-    const m0 = boxes['war.missile.0'];
-    const mx = (m0.x0 + m0.x1) / 2 - PANELS.p2.x0, my = (m0.y0 + m0.y1) / 2;
-    R_HOLES = { panel: 'p2', x: mx - 0.02, y: my + 0.035, w: 0.26, h: 0.1 };
-    R_HOLES2 = { panel: 'p2', x: mx + 0.01, y: my + 0.033, w: 0.2, h: 0.08 };
+    // the macro on "And win": city B standing whole, the holes and ink of the flames that never burned round its
+    // roofs, in the sun's first raking light (A's sliver along the north wall reaches panel-local x 0–4)
+    const fb = w2.bounds('war.fire');
+    const fx = (fb.x0 + fb.x1) / 2 - PANELS.p2.x0, fy = (fb.y0 + fb.y1) / 2;
+    R_HOLES = { panel: 'p2', x: fx - 0.04, y: fy - 0.01, w: 0.5, h: 0.19 };
+    R_HOLES2 = { panel: 'p2', x: fx + 0.02, y: fy - 0.005, w: 0.4, h: 0.15 };
     for (let i = 0; i < NEEDLES; i++) {
       const n = new Needle({ thread: WL.walnut });
       needles.push(n);
@@ -181,11 +184,12 @@ const section: CinemaSection = {
     } else if (k === 6) {
       const a = regionPose(cin, RISE_FROM, SHOT);
       const u = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - 0.3))));
-      const pos = a.pos.clone().lerp(RISE_TO.pos, u);
-      const target = a.target.clone().lerp(RISE_TO.target, u);
+      const end = cin.portrait ? RISE_TO_P : RISE_TO;
+      const pos = a.pos.clone().lerp(end.pos, u);
+      const target = a.target.clone().lerp(end.target, u);
       const fov = a.fov + ((cin.portrait ? RISE_TO.pfov : RISE_TO.fov) - a.fov) * u;
       cin.shot(pos, target, { fov, aperture: 0.002 });
-      METER.p.copy(a.subject).lerp(RISE_TO.target, u);
+      METER.p.copy(a.subject).lerp(end.target, u);
       METER.n.set(0, 0, 1);
     } else {
       shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, side: 0.06, aperture: 0.0035 });

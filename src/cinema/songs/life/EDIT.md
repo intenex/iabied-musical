@@ -61,7 +61,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 | "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES, AND THERE WAS NO NUCLEAR WAR in gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `AFTER_DUR`, `R_FIELDS` |
 | "It's not over" 103.84 | ch1 · L6 | the museum label under Panel 2, held | `LABEL_X` |
 | "Rise" 107.96 | ch1 · L7 | the pull back along the hall; the dawn's second step | `RISE_FROM`, `RISE_TO` |
-| "And win" 114.18 | ch1 · L8 | macro: the needle holes where the missiles flew, in the new light | `R_HOLES` |
+| "And win" 114.18 | ch1 · L8 | macro: city B whole, the holes and ink of the flames that never burned, in the sun's first raking light | `R_HOLES` (set from the fire's bounds) |
 
 ### Recipes
 - **Move a hit:** every time is a word from `b-time.ts` (`v2Times`, `ch1Times`) plus a named constant at the top of the section file.
