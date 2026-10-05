@@ -1605,6 +1605,8 @@ function glyphW(ch: string) {
   return ROMAN_W[ch] ?? PUNCT_W[ch] ?? 1;
 }
 const GAP = 1.5; // between letters (font units; cap = 6)
+/** stitched captions carry small serifs across their stems' feet and heads (Roman capitals) */
+const ROMAN_SERIFS = true;
 const SPACE = 2.6;
 function chaikin(p: [number, number][], n = 2): [number, number][] {
   let q = p;
@@ -1720,8 +1722,27 @@ export function layoutText(text: string, box: { x: number; y: number; w: number;
     const dy = (hash1(seed + 2) - 0.5) * 0.05 * cap;
     const cr = Math.cos(r);
     const sr = Math.sin(r);
-    return g.map((s) =>
-      chaikin(s.map(([px, py]) => [px, py] as [number, number]), 2).map(([px, py]) => {
+    // Roman capitals: round letters rounder, and a small serif across the foot or head of every upright stem
+    const round = 'OCGQDSU'.includes(ch) ? 3 : 2;
+    const strokes: [number, number][][] = g.map((st) => chaikin(st.map(([px, py]) => [px, py] as [number, number]), round));
+    if (ROMAN_SERIFS && /[A-Z]/.test(ch) && !'OCGQSJ'.includes(ch)) {
+      for (const st of g) {
+        for (const end of [0, st.length - 1]) {
+          const p = st[end];
+          const q = st[end === 0 ? 1 : st.length - 2];
+          if (!q) continue;
+          const dx = Math.abs(p[0] - q[0]);
+          const dyv = Math.abs(p[1] - q[1]);
+          // an upright (or near-upright) stem ending on the baseline or the cap line
+          if ((p[1] <= 0.05 || p[1] >= 5.95) && dyv > dx * 1.6) {
+            const half = 0.62;
+            strokes.push([[p[0] - half, p[1]], [p[0] + half, p[1]]]);
+          }
+        }
+      }
+    }
+    return strokes.map((st) =>
+      st.map(([px, py]) => {
         const lx = (px * wf - 2 * wf) * k * sc;
         const ly = (py - 3) * k * sc;
         return [x + 2 * wf * k + lx * cr - ly * sr, y + 3 * k + dy + lx * sr + ly * cr] as P2;
