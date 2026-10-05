@@ -97,13 +97,13 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     case 'step': {
       const e = easeInOutCubic(seg(t, 31.4, T.climb[1]));
       return portrait
-        ? { p: [-1.6, 1.4 + 0.7 * e, 11.4 - 0.6 * e], tg: [-1.6, 2.5 + 0.7 * e, 0], fov: 52, ap: AP.wide }
+        ? { p: [-2.4, 1.5 + 0.6 * e, 12.2 - 0.6 * e], tg: [-2.4, 2.7 + 0.6 * e, 0], fov: 52, ap: AP.wide }
         : { p: [-1.1, 1.5 + 0.7 * e, 8.6 - 0.5 * e], tg: [-1.0, 2.2 + 0.7 * e, 0], fov: 36, ap: AP.wide };
     }
     case 'list': {
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
       return portrait
-        ? { p: [-6.4 + 0.5 * e, 2.0 + 0.3 * e, 6.6 - 0.5 * e], tg: [-2.7, 3.2, 0], fov: 50, ap: AP.mid }
+        ? { p: [-4.9 + 0.4 * e, 2.3 + 0.3 * e, 10.6 - 0.5 * e], tg: [-3.0, 3.3, 0], fov: 52, ap: AP.mid }
         : { p: [-7.6 + 0.6 * e, 2.3 + 0.3 * e, 6.2 - 0.5 * e], tg: [-2.4, 3.0, 0], fov: 36, ap: AP.mid };
     }
     case 'trillion': {
@@ -127,7 +127,7 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
       const y = 1.4 + head * 0.92;
       return portrait
-        ? { p: [-4.4, y - 0.2, 5.4], tg: [-1.8, y + 0.7, 0], fov: 54, ap: AP.mid }
+        ? { p: [-3.4, y - 0.3, 9.6], tg: [-2.6, y + 0.8, 0], fov: 52, ap: AP.mid }
         : { p: [-4.6, y - 0.3, 3.9], tg: [-1.6, y + 0.4, 0], fov: 42, ap: AP.mid };
     }
     case 'top': {

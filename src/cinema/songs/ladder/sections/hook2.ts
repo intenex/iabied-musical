@@ -26,10 +26,10 @@ import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
  *                                      eight $50,000,000,000 on "fifty"; the climbers step in lockstep.
  *   R2 pair      → 3rd "Climb"         over tower 4's shoulder to tower 3: two PAYOUT 3s strike $250,000,000,000 together.
  *   R3 file      → 4th "Climb"         a diagonal file from tower 3's PAYOUT 4 down the row: eight $1,250,000,000,000.
- *   R4 past      → "ladder" − 0.25     tower 3's plates 5 and 6 front-on with the enamel plate: rung 5 on "Climb",
- *                                      $6,250,000,000,000 on "nobody" (the lamp clicks on), rung 6 on "where".
- *   R5 tunnel    → "In"                inside tower 3's cage, looking up the hoops: $31,250,000,000,000 strikes on
- *                                      "ladder" beside it; the hoops climb into the cloud by "ends".
+ *   R4 past      → "ends" − 0.35       tower 3's plates 5 and 6 front-on with the enamel plate: rung 5 on "Climb",
+ *                                      $6,250,000,000,000 on "nobody" (the lamp clicks on), rung 6 on "where",
+ *                                      $31,250,000,000,000 on "ladder" (9:16: the enamel and the numbers' leading digits).
+ *   R5 tunnel    → "In"                inside tower 3's cage above the climber, looking up the hoops into the cloud.
  *   R6 darkrow   → "Every"             the whole row front-on from far off: eight lit columns, the cloud a notch
  *                                      lower on each of the four "dark"s.
  *   R7 race      → "And"               along the row from its right end: eight ×5 chasers climbing a word at a time.
@@ -54,6 +54,8 @@ const plan = (T: HookTimes): HookPlan => ({
 const CHASE = (i: number) => 6.4 + ((i * 5) % 7) * 0.45;
 /** the enamel plate (our arithmetic) on the hero's tower: its centre (ladder-local m) and size; lamp on at "nobody" */
 const ENAMEL = { x: -7.9, y: 5.5, w: 2.9, h: 1.45 };
+/** the cut into the cage (looking up into the cloud) comes this long before "ends" */
+const TUNNEL_LEAD = 0.35;
 /** the eight `??`s' brightness in the black (ld-ladder keepGain) */
 const KEEP_GAIN = 2.2;
 /** the cut from the wide row to the close PAYOUT 2 comes this long before "fifty" */
@@ -93,7 +95,7 @@ function shotId(ft: number) {
   if (ft < T.climb[1]) return 'fifty';
   if (ft < T.climb[2]) return 'pair';
   if (ft < T.climb[3]) return 'file';
-  if (ft < T.ladder - 0.25) return 'past';
+  if (ft < T.ends - TUNNEL_LEAD) return 'past';
   if (ft < T.dark0) return 'tunnel';
   if (ft < T.every[0]) return 'darkrow';
   if (ft < T.and) return 'race';
@@ -113,14 +115,14 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // from the front left of the row, rung-2 height: the file of towers, eight rungs striking together on "Climb"
       const e = easeInOutCubic(seg(t, 87.7, T.fifty));
       return portrait
-        ? { pos: L(1, [-4 + 2 * e, 1.7 + 0.3 * e, 13]), tg: L(3, [0, 2.6, 0]), fov: 50, ap: AP.wide }
+        ? { pos: L(2, [-6 + 1.5 * e, 1.8 + 0.3 * e, 14]), tg: L(3, [-3, 2.9, 0]), fov: 46, ap: AP.wide }
         : { pos: L(1, [-6 + 2.5 * e, 1.8 + 0.3 * e, 11]), tg: L(4, [0, 2.4, 0]), fov: 36, ap: AP.wide };
     }
     case 'fifty': {
       // close and three-quarter on tower 2's PAYOUT 2, towers 3's and 4's the same number receding behind it
       const e = smooth(seg(t, T.fifty - FIFTY_LEAD, T.climb[1]));
       return portrait
-        ? { pos: L(2, [-6.4 + 0.3 * e, 1.85, 4.6]), tg: L(2, [-1.0, 2.15, -1.6]), fov: 46, ap: AP.tight }
+        ? { pos: L(2, [-5.6 + 0.3 * e, 1.9, 9.6]), tg: L(2, [-3.4, 2.4, 0]), fov: 50, ap: AP.mid }
         : { pos: L(2, [-6.9 + 0.4 * e, 1.85, 3.9]), tg: L(2, [0.4, 2.1, -2.4]), fov: 38, ap: AP.tight };
     }
     case 'pair': {
@@ -134,7 +136,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // a diagonal file: tower 3's PAYOUT 4 big at the left, the other ladders receding to the right
       const e = smooth(seg(t, T.climb[2], T.climb[3]));
       return portrait
-        ? { pos: L(HERO, [-7.6 + 0.4 * e, 3.85 + 0.15 * e, 4.6]), tg: L(HERO, [-1.4, 4.15, -1.8]), fov: 48, ap: AP.mid }
+        ? { pos: L(HERO, [-6.6 + 0.3 * e, 3.9 + 0.15 * e, 10.6]), tg: L(HERO, [-3.7, 4.4, 0]), fov: 50, ap: AP.mid }
         : { pos: L(HERO, [-8.3 + 0.5 * e, 3.85 + 0.15 * e, 4.0]), tg: L(HERO, [0.6, 4.2, -2.8]), fov: 40, ap: AP.mid };
     }
     case 'past': {
@@ -142,12 +144,12 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const e = easeInOutCubic(seg(t, T.climb[3], T.ladder));
       const cx = -5.0;
       return portrait
-        ? { pos: L(HERO, [cx - 0.6, 4.9 + 0.7 * e, 10.4]), tg: L(HERO, [cx - 0.6, 5.5 + 0.7 * e, 0]), fov: 52, ap: AP.mid }
+        ? { pos: L(HERO, [-6.7, 5.0 + 0.4 * e, 10.8]), tg: L(HERO, [-6.7, 5.6 + 0.4 * e, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [cx, 4.95 + 0.6 * e, 7.6]), tg: L(HERO, [cx, 5.35 + 0.6 * e, 0]), fov: 40, ap: AP.mid };
     }
     case 'tunnel': {
       // inside the cage above the climber's head, looking up the hoops and dark rungs into the cloud, rising
-      const e = easeInOutCubic(seg(t, T.ladder - 0.25, T.endsEnd + 0.3));
+      const e = easeInOutCubic(seg(t, T.ends - TUNNEL_LEAD, T.endsEnd + 0.4));
       const y = 8.3 + 2.2 * e;
       return portrait
         ? { pos: L(HERO, [0.15, y, 0.66]), tg: L(HERO, [-0.15, y + 6, 0.3]), fov: 74, ap: 0.012, focus: 2.2 }
@@ -157,9 +159,9 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // the whole row front-on from far off, level with rung 6: eight columns of light under one cloud
       const e = smooth(seg(t, T.dark0, T.every[0]));
       const mid = L(3, [0, 0, 0]).lerp(L(4, [0, 0, 0]), 0.5);
-      const pos = mid.clone().add(new THREE.Vector3(0, 6.3 + 0.4 * e, portrait ? 92 - 6 * e : 62 - 5 * e));
+      const pos = mid.clone().add(new THREE.Vector3(0, 6.3 + 0.4 * e, portrait ? 46 - 4 * e : 62 - 5 * e));
       const tg = mid.clone().add(new THREE.Vector3(0, 7.6 + 0.4 * e, 0));
-      return { pos, tg, fov: portrait ? 58 : 46, ap: 0.02, focus: pos.distanceTo(tg) };
+      return { pos, tg, fov: portrait ? 60 : 46, ap: 0.02, focus: pos.distanceTo(tg) };
     }
     case 'race': {
       // along the row from its right end: the ×5 arrows chasing up eight PAYOUT columns, climbing with them
@@ -167,7 +169,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
       const y = 1.6 + head * 0.85;
       return portrait
-        ? { pos: L(7, [6.5, y - 0.2, 12]), tg: L(4, [-1.0, y + 0.6, 0]), fov: 40, ap: AP.mid }
+        ? { pos: L(5, [5.5, y - 0.2, 8.5]), tg: L(4, [-1.2, y + 0.7, 0]), fov: 46, ap: AP.mid }
         : { pos: L(7, [7.5, y - 0.3, 10]), tg: L(3, [-1.0, y + 0.5, 0]), fov: 30, ap: AP.mid };
     }
     case 'tops': {
@@ -182,7 +184,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
       const pos = L(2, [topX - 8, 5.6, 7]);
       const tg = L(2, [topX - 8 + 9.14, 6.0, 7 - 4.07]);
-      return portrait ? { pos: L(2, [topX - 6, 5.6, 8]), tg: L(2, [topX - 6 + 9.14, 6.1, 8 - 4.07]), fov: 50, ap: 0.025 } : { pos, tg, fov: 32, ap: 0.025 };
+      return portrait ? { pos: L(2, [topX - 2.4, 5.65, 4.8]), tg: L(2, [topX + 1.2, 6.0, 0]), fov: 50, ap: 0.025 } : { pos, tg, fov: 32, ap: 0.025 };
     }
     case 'qrow': {
       // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
@@ -211,6 +213,8 @@ function focusPoint(id: string, ft: number): THREE.Vector3 {
       return pay(HERO, 4);
     case 'past':
       return ft < T.where ? pay(HERO, 5) : pay(HERO, 5).lerp(pay(HERO, 6), 0.5);
+    case 'tunnel':
+      return L(HERO, [0, 11, 0.3]);
     case 'darkrow':
       return L(3, [8, 6, 0]);
     case 'race':
