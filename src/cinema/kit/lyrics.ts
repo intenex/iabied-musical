@@ -30,11 +30,14 @@ import { withoutTextAudit } from './fit.ts';
  * 'neon' / 'neonGold' = tube lettering on a wet sign backer: each word is a clear
  *   tube until it's sung, then strikes with a stutter (No. 17's rap in white, the chant in gold);
  * 'enamel' = sign-painter caps on a porcelain enamel plate (No. 17's narrator, spoken)
+ * 'cardRed' / 'cardBone' = a card stunt's two-sided flip cards, one card per word, held up
+ *   back-out until the word is sung, then flipped face-out (No. 18's crowd in white on red stock,
+ *   the narrator in black on bone stock); use with the 'card' font
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
-  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube';
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -127,6 +130,10 @@ const PAL: Record<LyricTheme, Palette> = {
   neonGold: { hot: '#FFF6DE', deep: '#0A0B10', lit: '#FFC23D', dim: 'rgba(222,214,196,0.30)', accent: '#FFC23D', glow: '#FFAA1A', scrim: 'rgba(12,13,17,1)', fringeA: '#FFC23D', fringeB: '#FFC23D' },
   // sign-painter's ink fired on a cream porcelain enamel plate (No. 17's narrator): the sweep is the ink going down
   enamel: { hot: '#4A505C', deep: 'rgba(22,23,26,0.12)', lit: '#16171A', dim: 'rgba(22,23,26,0.24)', accent: '#16171A', glow: '#16171A', scrim: 'rgba(238,234,224,1)', fringeA: '#16171A', fringeB: '#16171A' },
+  // a card stunt's flip cards (No. 18): `lit` the face's stock, `hot` its printed word, `deep` the back's
+  // stock, `dim` the word's ghost on the back (so a line reads ahead), `accent` the stock's cut edge
+  cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', dim: 'rgba(120,96,70,0.30)', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
+  cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', dim: 'rgba(214,208,196,0.24)', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -138,6 +145,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   roman: { family: 'Fraunces', weight: 520, italic: false, upper: false, track: 0 },
   // the hairline of Big Shoulders, stroked into a round glass tube by the neon grounds (No. 17)
   tube: { family: 'Big Shoulders Display', weight: 100, italic: false, upper: true, track: 0.1 },
+  // a card stunt's printed word: Big Shoulders at its heaviest, one card per word (No. 18)
+  card: { family: 'Big Shoulders Display', weight: 900, italic: false, upper: true, track: 0.03 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -209,11 +218,12 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
   setFont(c, f, size);
-  const space = c.measureText(' ').width + f.track * size;
+  // (a card per word: the extra gap keeps neighbouring cards apart)
+  const space = c.measureText(' ').width + f.track * size + (fontKey === 'card' ? FLIP.gap * size : 0);
   const rows: Laid['rows'] = [];
   let cur: Laid['rows'][number] = { words: [], y: 0, width: 0 };
   line.words.forEach((w, i) => {
@@ -231,7 +241,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   if (cur.words.length) rows.push(cur);
   const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet };
 }
@@ -364,6 +374,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
     else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t, pal0);
     else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, vis);
+    else if (flipInk(pal0)) {
+      // (the cards are their own ground)
+    }
     else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
     else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
@@ -399,11 +412,14 @@ const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong;
 /** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
 const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
 
+/** No. 18's card stunt: each word is a two-sided card flipped face-out as it's sung (drawn by cardWord) */
+const flipInk = (p: Palette) => p === PAL.cardRed || p === PAL.cardBone;
+
 /**
  * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
  * no entrance light line, no chromatic split, no extrusion, no bloom
  */
-const plain = (p: Palette) => cardInk(p) || p === PAL.enamel;
+const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p);
 
 /** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
 const ihash = (n: number) => {
@@ -1089,6 +1105,11 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         tubeWord(c, g, rw.text, x, ry, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, outP, alphaIn, quiet);
         return;
       }
+      // a card stunt's card: back-out until it's sung, then flipped face-out
+      if (flipInk(pal)) {
+        cardWord(c, rw.text, x, ry, rw.w, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, alphaIn, t);
+        return;
+      }
       const started = t >= w.t0 - 0.03;
       const dur = Math.max(0.12, Math.min(1.6, (w.t1 ?? w.t0 + 0.3) - w.t0));
       const fill = started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0;
@@ -1720,5 +1741,151 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
     c.arc(px - PLATE.holeR * k * 0.2, py - PLATE.holeR * k * 0.25, PLATE.holeR * k * 0.25, 0, Math.PI * 2);
     c.fill();
   });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- No. 18's flip cards
+/**
+ * THE FLIP CARD (No. 18's card stunt): every word is a two-sided card held up in
+ * the stands. It shows its back (plain stock, the word's ghost printed tone on
+ * tone so the line reads ahead) until the word is sung; then it flips face-out
+ * about its horizontal axis, with a little overshoot past flat, and its sheen
+ * runs down the face under the floodlights. Held by hand: each card sits a hair
+ * off level and bobs. The face is flat stock and flat ink; nothing glows.
+ */
+const FLIP = {
+  /** type size (× the base size) and row pitch (× the type size) */
+  size: 1.12,
+  lead: 1.5,
+  /** extra word gap (× the type size), so neighbouring cards never touch */
+  gap: 0.34,
+  /** the card round its word: sides, above the cap height, below the baseline (× the type size) */
+  padX: 0.15,
+  padTop: 0.2,
+  padBot: 0.21,
+  corner: 0.04,
+  /** the flip turns over this long before the word and lands this long after it (s): edge-on just
+   * before the onset, so the word reads on the beat and the turn itself shows for about six frames */
+  early: 0.12,
+  land: 0.06,
+  /** then it rocks past flat and settles: amplitude (rad), decay (s), rate (rad/s) */
+  rock: 0.42,
+  rockT: 0.09,
+  rockW: 26,
+  /** the sheen down the face as it lands (s, peak alpha) */
+  sheen: 0.32,
+  sheenA: 0.3,
+  /** held by hand: max tilt (rad), bob (px at type size 56) and its rate (rad/s) */
+  tilt: 0.02,
+  bob: 0.9,
+  bobRate: 1.6,
+  /** the stock's shadow on what's behind it */
+  shadowA: 0.5,
+};
+
+/** the card stock's fibre: a deterministic tile of faint light and dark specks, built once */
+let stockTile: HTMLCanvasElement | null = null;
+function stockCanvas() {
+  if (stockTile) return stockTile;
+  const n = 96;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const g = cv.getContext('2d')!;
+  const img = g.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) {
+    const v = ihash(i * 2246822519 + 41);
+    const light = v > 0.5;
+    const a = Math.pow(Math.abs(v - 0.5) * 2, 3) * 0.1;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = light ? 255 : 0;
+    img.data[i * 4 + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  stockTile = cv;
+  return cv;
+}
+
+function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, pal: Palette, age: number, seed: number, a: number, t: number) {
+  const capH = c.measureText('H').actualBoundingBoxAscent;
+  const px = size * FLIP.padX;
+  const top = y - capH - size * FLIP.padTop;
+  const bot = y + size * FLIP.padBot;
+  const cw = w + px * 2;
+  const ch = bot - top;
+  const cx = x + w / 2;
+  const cy = (top + bot) / 2;
+  // the flip: back-out (θ = π) to face-out (θ = 0), eased through edge-on, then a rock past flat
+  const p = seg(age, -FLIP.early, FLIP.land);
+  const after = age - FLIP.land;
+  const th = after > 0 ? -FLIP.rock * Math.exp(-after / FLIP.rockT) * Math.sin(FLIP.rockW * after) : Math.PI * (0.5 + 0.5 * Math.cos(Math.PI * p));
+  const k = Math.cos(th);
+  const face = k >= 0;
+  const hk = Math.max(Math.abs(k), 0.035);
+  const tilt = (ihash(seed * 7 + 3) - 0.5) * 2 * FLIP.tilt;
+  const bob = Math.sin(t * FLIP.bobRate + seed * 1.7) * FLIP.bob * (size / 56);
+  const r = size * FLIP.corner;
+  c.save();
+  c.globalAlpha = a;
+  c.translate(cx, cy + bob);
+  c.rotate(tilt);
+  // the card's shadow, offset in screen space (unscaled, so a card mid-flip still sits on something)
+  c.save();
+  c.shadowColor = `rgba(0,0,0,${FLIP.shadowA})`;
+  c.shadowBlur = size * 0.22;
+  c.shadowOffsetY = size * 0.07;
+  c.scale(1, hk);
+  c.beginPath();
+  c.roundRect(-cw / 2, -ch / 2, cw, ch, r);
+  c.fillStyle = face ? pal.lit : pal.deep;
+  c.fill();
+  c.restore();
+  c.scale(1, hk);
+  c.beginPath();
+  c.roundRect(-cw / 2, -ch / 2, cw, ch, r);
+  c.save();
+  c.clip();
+  // the floodlights from above: the stock a touch lighter at the top, darker as it turns away
+  const lg = c.createLinearGradient(0, -ch / 2, 0, ch / 2);
+  lg.addColorStop(0, 'rgba(255,255,255,0.10)');
+  lg.addColorStop(1, 'rgba(0,0,0,0.12)');
+  c.fillStyle = lg;
+  c.fillRect(-cw / 2, -ch / 2, cw, ch);
+  c.globalAlpha = a * 0.9;
+  const pat = c.createPattern(stockCanvas(), 'repeat');
+  if (pat) {
+    pat.setTransform(new DOMMatrix().translate(ihash(seed) * 96, ihash(seed + 1) * 96));
+    c.fillStyle = pat;
+    c.fillRect(-cw / 2, -ch / 2, cw, ch);
+  }
+  c.globalAlpha = a;
+  // the printed word (the ghost on the back reads ahead; the face is solid ink)
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = face ? pal.hot : pal.dim;
+  c.fillText(text, -w / 2, y - cy);
+  // turned away from the lights mid-flip
+  const away = 1 - Math.abs(k);
+  if (away > 0.01) {
+    c.fillStyle = `rgba(0,0,0,${(away * 0.55).toFixed(3)})`;
+    c.fillRect(-cw / 2, -ch / 2, cw, ch);
+  }
+  // the sheen runs down the face as it lands
+  if (face && age > 0 && age < FLIP.sheen) {
+    const q = age / FLIP.sheen;
+    const sy = -ch / 2 + ch * 1.4 * q - ch * 0.2;
+    const sg = c.createLinearGradient(0, sy - ch * 0.35, 0, sy + ch * 0.35);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.5, `rgba(255,255,255,${(FLIP.sheenA * (1 - q)).toFixed(3)})`);
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sg;
+    c.fillRect(-cw / 2, -ch / 2, cw, ch);
+  }
+  c.restore();
+  // the cut edge: a hairline of bare stock along the top, brightest when the card is edge-on to us
+  c.strokeStyle = pal.accent;
+  c.globalAlpha = a * (0.35 + 0.5 * away);
+  c.lineWidth = Math.max(1, size * 0.02) / hk;
+  c.beginPath();
+  c.moveTo(-cw / 2 + r, -ch / 2);
+  c.lineTo(cw / 2 - r, -ch / 2);
+  c.stroke();
   c.restore();
 }

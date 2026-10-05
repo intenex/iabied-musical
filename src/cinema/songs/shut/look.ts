@@ -15,17 +15,19 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *   - THE NARRATOR, spoken (`spoken`: the intro's question, the outro's four
  *     asks): calm upright roman (`roman` on `night`), plain and quiet.
  *
- * A `card` ground (each word printed on a flip card that turns over as it's
- * sung) is proposed for the kit (storyboard › The voices on screen); this file
- * switches to it when it lands, and no section changes. One look serves every
+ * The sung voices are the kit's `card` ground (kit/lyrics.ts › FLIP): every
+ * word is a two-sided card held up back-out, flipped face-out as it's sung,
+ * the crowd's white on red stock, the narrator's black on bone. The spoken
+ * narrator reads off the instruction card: plain roman on printed stock
+ * (`print`). One look serves every
  * section; a section places the line (place, x, align) so it sits in the
  * composition: in the floodlit black above the bowl's rim, or low over the
  * field, never over the stunt's picture, the scoreboard's plates or a seat card.
  */
 export const RALLY: LyricLook = {
   voices: {
-    spoken: { font: 'roman', theme: 'night' },
-    lead: { font: 'display', theme: 'night' },
-    choir: { font: 'display', theme: 'red' },
+    spoken: { font: 'roman', theme: 'print' },
+    lead: { font: 'card', theme: 'cardBone' },
+    choir: { font: 'card', theme: 'cardRed' },
   },
 };
