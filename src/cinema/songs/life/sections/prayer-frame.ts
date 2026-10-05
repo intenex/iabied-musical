@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { HALL_U, HALL_GLSL, wlLit } from '../../../heroes/wl-hall.ts';
-import { ClothSurface, Linen, StitchWork, wool } from '../../../heroes/wl-stitch.ts';
-import { WL } from '../palette.ts';
+import { ClothSurface, Linen, StitchWork } from '../../../heroes/wl-stitch.ts';
 import { samplerPlan, PITCH, COLS, ROWS, boxXY } from './prayer-sampler.ts';
 
 /**
@@ -15,7 +14,7 @@ import { samplerPlan, PITCH, COLS, ROWS, boxXY } from './prayer-sampler.ts';
  *   s.surf                       its ClothSurface (cloth 2D = metres from the grid's bottom-left)
  *   s.at(x, y) / s.cell(i, j)    world points on the linen (cloth 2D, or a grid cell)
  *   s.box(name)                  a world box { centre, w, h } of 'alpha' | 'verse' | 'house' | 'wrought' | 'all'
- *   s.set({ dust, fade })        the glass's dust (0..1) and the threads' sun-fading (0..1)
+ *   s.set({ dust, fade })        the glass's dust (0..1) and the threads' sun-fading (0..1, the kit's w.fade)
  */
 
 /** sizes (m) */
@@ -63,10 +62,6 @@ export class SamplerFrame {
   readonly linen: Linen;
   readonly glass: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly grid = samplerPlan();
-  /** the fresh and the sun-faded thread colours (linear albedo), for set({ fade }) */
-  private fresh?: Float32Array;
-  private faded?: Float32Array;
-  private lastFade = -1;
   readonly right: THREE.Vector3;
   readonly up = new THREE.Vector3(0, 1, 0);
   readonly normal: THREE.Vector3;
@@ -148,36 +143,7 @@ export class SamplerFrame {
 
   set(o: { dust?: number; fade?: number }) {
     this.glass.material.uniforms.uDustAmt.value = o.dust ?? 0;
-    this.fade(o.fade ?? 0);
-  }
-
-  /**
-   * Sun-fading: every thread's colour toward its faded self (reds and blues pale and grey toward the sampler's
-   * faded tan; dark browns change least). A stand-in on the instance colours until wl-stitch has its own fade.
-   */
-  private fade(k: number) {
-    if (Math.abs(k - this.lastFade) < 1e-4) return;
-    this.lastFade = k;
-    const attr = (this.work.threads.geometry as THREE.BufferGeometry).getAttribute('iCol') as THREE.InstancedBufferAttribute | undefined;
-    if (!attr) return;
-    const a = attr.array as Float32Array;
-    if (!this.fresh) {
-      this.fresh = a.slice();
-      this.faded = new Float32Array(a.length);
-      // the faded target: the sampler's faded tan, keeping a hint of each thread's own hue; dark threads keep more
-      const T = wool(WL.samplerFaded);
-      for (let i = 0; i < a.length; i += 3) {
-        const r = a[i], g = a[i + 1], b = a[i + 2];
-        const lum = 0.3 * r + 0.55 * g + 0.15 * b;
-        const keep = lum < 0.05 ? 0.6 : 0.22;
-        const hue = [r - lum, g - lum, b - lum];
-        const tc = [T.x, T.y, T.z];
-        for (let c = 0; c < 3; c++) this.faded[i + c] = a[i + c] * keep + Math.max(0, tc[c] * 0.92 + hue[c] * 0.35) * (1 - keep);
-      }
-    }
-    const f = this.fresh!;
-    const d = this.faded!;
-    for (let i = 0; i < a.length; i++) a[i] = f[i] + (d[i] - f[i]) * k;
-    attr.needsUpdate = true;
+    // years of sun: the kit bleaches the dyes toward WL.samplerFaded (strong colours most, browns least, fuzz too)
+    this.work.fade = o.fade ?? 0;
   }
 }

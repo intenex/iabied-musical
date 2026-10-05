@@ -59,12 +59,18 @@ const DUST_END = 0.85;
 /** the sun through the east window during the time-lapse: azimuth sweep (deg, north of east = negative), altitude */
 const LAPSE_AZ: [number, number] = [-38, -18];
 const LAPSE_ALT = 9;
+/** the time-lapse sun's colour at its brightest (linear; the patch should glow, not blow out) */
+const LAPSE_SUN: [number, number, number] = [1.15, 0.92, 0.66];
+/** the time-lapse's exposure (× the meter's: it meters the shade, the patches pass over it) */
+const LAPSE_EXPOSURE = 0.85;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
 const LABEL_LEAD = 2.75;
 /** P5: the needle's pierce takes this long from "not"; the pull runs from "nothing." to the hit */
 const PIERCE_DUR = 0.42;
 /** the camera kick on the hit (m) */
 const HIT_KICK = 0.0022;
+/** the needle macro's aperture (a sliver of focus at 0.26 m) */
+const MACRO_AP = 0.0014;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -127,7 +133,7 @@ const section: CinemaSection = {
     needle = new Needle({ thread: SC.blue, len: 0.04 });
     group.add(needle.group);
     // the sampler's museum label, beside the frame on the visitor's right
-    lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium });
+    lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium, width: 0.32, body: 0.0098 });
     const lp = sp.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
     lp.y = sp.pos.y - 0.12;
     lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });
@@ -162,16 +168,17 @@ const section: CinemaSection = {
       const alt = THREE.MathUtils.degToRad(LAPSE_ALT);
       HALL_U.uSunDir.value.set(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
       const up = Math.sin(Math.PI * ph);
-      HALL_U.uSunCol.value.setRGB(4.2, 3.4, 2.4).multiplyScalar(0.25 + 0.75 * up);
+      HALL_U.uSunCol.value.setRGB(LAPSE_SUN[0], LAPSE_SUN[1], LAPSE_SUN[2]).multiplyScalar(up);
     }
     // the needle at the sampler's working cell
     const e = sampler.work.edge('sampler', ft);
     if (e.active && (shot === 'P1' || shot === 'P2')) {
       const tip = e.world.clone().addScaledVector(sampler.normal, 0.0012);
       const eyeDir = sampler.normal.clone().multiplyScalar(0.55).addScaledVector(sampler.up, 0.65).addScaledVector(sampler.right, 0.5).normalize();
-      const tail = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
-      const drop = tail.clone().addScaledVector(sampler.up, -0.05).addScaledVector(sampler.right, 0.02).addScaledVector(sampler.normal, 0.01);
-      needle.pose({ tip, eyeDir, threadTo: [tail.clone().addScaledVector(eyeDir, 0.012), drop, e.world.clone().addScaledVector(sampler.normal, 0.001)], visible: true });
+      // the thread from the eye back down to the cell just worked: a short, slack curve, close to the linen
+      const eye = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
+      const mid = eye.clone().lerp(e.world, 0.55).addScaledVector(sampler.up, -0.006).addScaledVector(sampler.normal, 0.004);
+      needle.pose({ tip, eyeDir, threadTo: [mid, e.world.clone().addScaledVector(sampler.normal, 0.0008)], visible: true });
     } else needle.pose({ tip: v.set(0, -10, 0), eyeDir: v, visible: false });
 
     // ---------------------------------------------------------------- camera
@@ -216,7 +223,7 @@ const section: CinemaSection = {
       const k = ss(T.but, T.hit + 0.8, t);
       const kick = Math.exp(-Math.max(0, t - T.hit) * 9) * (t >= T.hit ? 1 : 0);
       const pos = f.pos.clone().lerp(f.target, 0.08 * k).add(v.set(0, kick * HIT_KICK, kick * HIT_KICK * 0.5));
-      cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: 0.006 });
+      cin.shot(pos, f.target, { fov: f.fov, focus: pos.distanceTo(f.target), aperture: MACRO_AP });
     }
     // meter each shot on its subject (the label, the sampler, the needle's linen)
     const meter =
@@ -224,7 +231,7 @@ const section: CinemaSection = {
       : shot === 'P4' ? { p: lab.face(), n: lab.normal(), k: 1, key: 0.5 }
       : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal(), key: 0.62 }
       : { p: sampler.centre, n: sampler.normal, key: 0.62 };
-    hallGrade(cin, t, { meter });
+    hallGrade(cin, t, { meter, exposure: shot === 'P2' ? LAPSE_EXPOSURE : 1 });
     void d;
     void dawn;
   },

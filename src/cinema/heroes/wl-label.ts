@@ -214,26 +214,40 @@ function shadowTex() {
 
 /**
  * The card's colour match: the texture is printed in display colours; the hall's materials use albedos that show
- * as written under its reference light (wl-stitch's wool(): the inverse of the Cinema's AgX). Scale the decoded
- * texture by WL.label's ratio, so the card's stock shows as WL.label beside the lime-wash.
+ * as written under its reference light (wl-stitch's wool(): the inverse of the Cinema's AgX). A per-channel lookup
+ * of that inverse (neutral greys, 256 steps) turns every printed pixel into its albedo, so the stock shows as
+ * WL.label and the ink as near-black WL.labelInk (a single scale would leave the ink a washed grey under AgX).
  */
-const CARD_MATCH = (() => {
-  const d = hexRGB(CARD);
-  const a = unAgx(d);
-  const lin = d.map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
-  return new THREE.Vector3(a[0] / lin[0], a[1] / lin[1], a[2] / lin[2]);
-})();
+let CARD_LUT: THREE.DataTexture | null = null;
+function cardLut() {
+  if (CARD_LUT) return CARD_LUT;
+  const N = 256;
+  const d = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    const v = i / (N - 1);
+    const a = unAgx([v, v, v]);
+    d.set([a[0], a[1], a[2], 1], i * 4);
+  }
+  CARD_LUT = new THREE.DataTexture(d, N, 1, THREE.RGBAFormat, THREE.FloatType);
+  CARD_LUT.minFilter = CARD_LUT.magFilter = THREE.NearestFilter;
+  CARD_LUT.needsUpdate = true;
+  return CARD_LUT;
+}
+const CARD_MATCH = new THREE.Vector3(1, 1, 1);
+void hexRGB;
 const CARD_VERT = /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying vec2 vUv;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const CARD_FRAG = /* glsl */ `
 ${HALL_GLSL}
-uniform sampler2D map; uniform vec3 uMatch; uniform float uFill;
+uniform sampler2D map; uniform sampler2D uLut; uniform vec3 uMatch; uniform float uFill;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+float lut(float v){ return texture2D(uLut, vec2(clamp(v, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, 0.5)).r; }
 void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  vec3 alb = texture2D(map, vUv).rgb * uMatch;
+  vec3 tx = texture2D(map, vUv).rgb;
+  vec3 alb = vec3(lut(tx.r), lut(tx.g), lut(tx.b)) * uMatch;
   vec3 c = alb * (hallIrrSoft(vW, n, 0.08) + uSkyCol * uFill);
   // a matte coated board: a faint sheen at grazing angles
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
@@ -263,7 +277,7 @@ export class WlLabel {
     const geo = new RoundedBoxGeometry(w, h, thick, 2, Math.min(thick * 0.45, 0.0022));
     void envMap;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...HALL_U, map: { value: tex }, uMatch: { value: CARD_MATCH }, uFill: { value: 0 } },
+      uniforms: { ...HALL_U, map: { value: tex }, uLut: { value: cardLut() }, uMatch: { value: CARD_MATCH }, uFill: { value: 0 } },
       vertexShader: CARD_VERT,
       fragmentShader: CARD_FRAG,
     });
@@ -395,7 +409,8 @@ async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: num
   const { cv, c } = cardCanvas(pxW, pxH, seed, base);
   draw(c, pxW, pxH);
   const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  // display-encoded: the shader's LUT maps printed display colours to the hall's albedos
+  tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = cin.renderer.capabilities.getMaxAnisotropy();
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

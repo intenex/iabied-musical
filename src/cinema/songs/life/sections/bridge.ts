@@ -48,14 +48,14 @@ const VIEW: Record<Vignette, { x: number; w16: number; w9: number }> = {
   finds: { x: 5.46, w16: 1.32, w9: 0.82 },
 };
 /** the frame's top sits this far above the cloth's top edge (m): 16:9 keeps the wall strip below for the lyric */
-const TOP16 = 0.035;
+const TOP16 = -0.035;
 const TOP9 = 0.28;
 /** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
 const KEY = 0.62;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
 const SIDE = 0.06;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
-const PULL = { x: 3.0, d: 4.6, y: 1.5, d9: 6.8 };
+const PULL = { x: 2.6, d: 1.15, y: 1.5, d9: 1.7 };
 /** the sheep shot: the lower border's huddle, frame width (m) */
 const SHEEP = { w16: 0.62, w9: 0.42 };
 /** the dart's thud: camera kick (m) */
@@ -222,9 +222,11 @@ const section: CinemaSection = {
       // "Let what comes find us": the pull back along every vignette in the sun, then in to the No. 17 vignettes
       // as HERE IT FINDS THEM DOING HUMAN THINGS is stitched by "human", held to "Not"
       const a = viewAt(cin, P ? 4.72 : 4.6, VIEW.pub.w16 * 0.82, VIEW.pub.w9 * 0.85, fov);
-      const tgt = panelPoint('p7', PULL.x, 0.25);
+      // the far view: along the wall from the east end, the vignettes receding in the raking sun
+      const tgt = panelPoint('p7', PULL.x, 0.22);
       tgt.z = 0.07;
-      const far = { pos: new THREE.Vector3(panelFrame('p7').origin.x + PULL.x + 1.4, PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: P ? PULL.d9 : PULL.d };
+      const ox = panelFrame('p7').origin.x;
+      const far = { pos: new THREE.Vector3(ox + PULL.x + (P ? 2.2 : 2.6), PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: 3 };
       const b = viewAt(cin, VIEW.finds.x, VIEW.finds.w16, VIEW.finds.w9, fov);
       const out = easeInOutCubic(seg(t, T.let - WHIP, T.find + 0.1));
       const back = easeInOutCubic(seg(t, T.find + 0.35, T.human - 0.05));

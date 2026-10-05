@@ -26,7 +26,7 @@ export class LabelShot {
   private constructor(readonly lab: WlLabel) {}
 
   static async create(cin: Cinema, group: THREE.Object3D) {
-    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label' });
+    const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', width: 0.32, body: 0.0098 });
     const f = panelFrame('p7');
     const p = f.origin.clone().addScaledVector(f.right, P7_LABEL_X);
     p.z = 0;
