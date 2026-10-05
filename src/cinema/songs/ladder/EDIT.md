@@ -34,6 +34,17 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## D · LOOP + BRIDGE (builder D)
 
+### Shared hero: THE SIGN SHOP (`src/cinema/heroes/ld-signs.ts`)
+Full API in the file header (stable; it only grows). Files: `ld-signs.ts` (company signs, flags, mounts, chasers; re-exports the rest), `ld-signs-enamel.ts` (porcelain enamel plates, the caged work lamp), `ld-signs-nixie.ts` (the Nixie row), `ld-signs-tube.ts` (the tube layer: a local stand-in for A's `ld-neon.ts`, swapped in that one file when the kit lands; `strike`, `flicker`, `chase`).
+- `await signShopReady()` once in setup (the enamel's sign-painter fonts).
+- `EnamelPlate.create({ id, style: 'danger'|'caption'|'notice', head?, lines, redLines?, width?, height?, seed?, wear?, maxLines?, lamp?, lampPower?, env })` → `.group` (centre, face +z), `.update(t, { lamp: lampOn(t, tClick), level })`. Words are fired in: a later line is a second (rider) plate with its own lamp.
+- `new CompanySign({ name, sub?, cap?, seed?, dead?, shape?: 'box'|'arrow'|'banner', light?, env })` → `.group` (bottom centre), `.update(t, { on: tStrike, level })`, `.width`, `.height`.
+- `FLAGS` (14 fictional designs) · `new NeonFlag({ design, width?, seed?, env, light? })` → `.update(t, { level, on? })`.
+- `new SignMount({ height, width?, env })`, `.setFaces(front, back?)`, `.update(sub.t, [spin(t0, dur, turns = 0.5, over = 0.12)])`, `.faceShowing(t, spins)`, `.edgeOn(t, spins)`; `spinAngle(t, spins)`.
+- `NixieRow.create({ count, tubeHeight?, env })` → `.update(t, { show: '257,000', roll?: { t0, dur }, level, strikeAt? })` (right-aligned; `,`/`.` light the previous tube's point; `?` the symbol cathode; space = dark).
+- `new ChaserBorder({ width, height, spacing?, bulb?, color? })` → `.update(t, { rate?, period?, level?, mode?: 'chase'|'all'|'blink' })`.
+- Key strikes and flickers on `sub.frameT`, motion (a mount's spin) on `sub.t`. Multiply the blackout into `level`.
+
 ## E · HOOK3 + OUTRO (builder E)
 
 ## Release (director)

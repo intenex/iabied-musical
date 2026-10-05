@@ -1,0 +1,485 @@
+import * as THREE from 'three';
+import { hash } from '../kit/anim.ts';
+import { fitText, drawFitted, type FitResult } from '../kit/fit.ts';
+import { LD } from '../songs/ladder/palette.ts';
+
+/**
+ * PORCELAIN ENAMEL PLATES (internal to heroes/ld-signs.ts; builder D).
+ *
+ * The honest medium beside the loud one: vitreous enamel fired over sheet
+ * iron, the way real towers and ladders say DANGER. What sells it:
+ *   - a glassy, slightly orange-peeled white face under a clearcoat (it takes a
+ *     sharp highlight from the work lamp), sign-painter caps (Big Shoulders) in
+ *     enamel ink and enamel red, laid out with kit/fit.ts;
+ *   - CHIPS: at the corners and round every bolt hole the enamel has flaked to
+ *     the blue-grey ground coat and then to black iron, with rust in the iron
+ *     and rust BLEEDING DOWN the white in streaks; the plate's rolled edge worn
+ *     thin; grime settling toward the bottom; the bump and roughness follow
+ *     (chips are recessed and matte);
+ *   - hex bolts with washers in the holes, rusty;
+ *   - a caged WORK LAMP over it (a bracket arm, a reflector shade, a bulb, a
+ *     wire cage) that clicks on: the plate lives in the dark until it does.
+ */
+
+const FAM = 'LDSignPaint';
+const FAM9 = 'LDSignPaint9';
+let fontsP: Promise<void> | null = null;
+/** Big Shoulders 800-ish (700 and 900 statics) for the sign painter's caps */
+export function enamelFontsReady() {
+  if (!fontsP)
+    fontsP = Promise.all(
+      [
+        [FAM, '/fonts/static/BigShoulders-700.ttf'],
+        [FAM9, '/fonts/static/BigShoulders-900.ttf'],
+      ].map(async ([fam, url]) => {
+        const f = new FontFace(fam, `url(${url})`);
+        document.fonts.add(await f.load());
+      }),
+    ).then(() => undefined);
+  return fontsP;
+}
+
+export type EnamelStyle = 'danger' | 'caption' | 'notice';
+
+export interface EnamelOpts {
+  /** a stable id for kit/fit.ts QA reports, e.g. 'ladder/intro/danger' */
+  id: string;
+  style: EnamelStyle;
+  /** the header band's word (danger: `SHARED.danger.head`; notice: e.g. 'NOTICE'); none for a caption */
+  head?: string;
+  /** the body lines (each laid out in its own band, one common size) */
+  lines: string[];
+  /** indices of body lines painted in enamel red (the rest in enamel ink) */
+  redLines?: number[];
+  /** size in metres (default 1.2 × 0.8) */
+  width?: number;
+  height?: number;
+  /** chips and rust layout seed */
+  seed?: number;
+  /** 0..1 how worn (chips, rust, grime; default 0.5) */
+  wear?: number;
+  /** most lines a body line may wrap to (default 2) */
+  maxLines?: number;
+  /** the caged work lamp above the plate (default true) */
+  lamp?: boolean;
+  /** the lamp's light power (candela-ish; default 6) */
+  lampPower?: number;
+  /** cin.envMap: takes control of the environment light (docs/07-cinema.md) */
+  env?: THREE.Texture;
+}
+
+export interface EnamelUpdate {
+  /** 0..1 the work lamp (use lampOn() for a click-on) */
+  lamp?: number;
+  /** 0..1 everything (the blackout multiplies here) */
+  level?: number;
+}
+
+/** a caged incandescent lamp clicking on at t0 (a fast filament rise, one tiny dip) */
+export function lampOn(t: number, t0: number, tOff = Infinity): number {
+  if (t < t0 || t >= tOff) return 0;
+  const x = t - t0;
+  const rise = 1 - Math.exp(-x / 0.045);
+  const dip = x > 0.09 && x < 0.13 ? 0.82 : 1;
+  return rise * dip;
+}
+
+const rng = (seed: number) => {
+  let k = 0;
+  return () => hash(seed * 31.7 + (k++) * 1.618);
+};
+
+/** draw the plate's face (colour) and its data (R: height, G: roughness) canvases */
+function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'seed' | 'wear' | 'maxLines'>> & EnamelOpts, W: number, H: number) {
+  const face = document.createElement('canvas');
+  face.width = W;
+  face.height = H;
+  const c = face.getContext('2d')!;
+  const data = document.createElement('canvas');
+  data.width = W;
+  data.height = H;
+  const d = data.getContext('2d')!;
+  const R = rng(o.seed);
+  const S = Math.min(W, H);
+  const wear = o.wear;
+
+  // ---- the white enamel, faintly uneven
+  c.fillStyle = LD.enamel;
+  c.fillRect(0, 0, W, H);
+  const g0 = c.createLinearGradient(0, 0, 0, H);
+  g0.addColorStop(0, 'rgba(255,252,240,0.10)');
+  g0.addColorStop(0.7, 'rgba(120,110,90,0.03)');
+  g0.addColorStop(1, `rgba(70,60,45,${0.10 + 0.12 * wear})`);
+  c.fillStyle = g0;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) {
+    c.fillStyle = `rgba(${R() < 0.5 ? '90,80,60' : '255,255,250'},${0.015 + 0.03 * R()})`;
+    const r = S * (0.01 + 0.05 * R());
+    c.beginPath();
+    c.ellipse(R() * W, R() * H, r, r * (0.4 + R()), R() * 3, 0, Math.PI * 2);
+    c.fill();
+  }
+  // data: enamel is high and glossy
+  d.fillStyle = 'rgb(210,28,0)';
+  d.fillRect(0, 0, W, H);
+  // orange peel: tiny height noise
+  for (let i = 0; i < 1400; i++) {
+    const v = 200 + Math.floor(R() * 20);
+    d.fillStyle = `rgba(${v},${24 + Math.floor(R() * 10)},0,0.35)`;
+    const r = S * (0.004 + 0.01 * R());
+    d.beginPath();
+    d.arc(R() * W, R() * H, r, 0, Math.PI * 2);
+    d.fill();
+  }
+
+  // ---- the rolled edge: a thin keyline border painted inside, and the edge worn toward the ground coat
+  const edge = S * 0.018;
+  c.strokeStyle = `rgba(60,72,84,${0.35 + 0.3 * wear})`;
+  c.lineWidth = edge;
+  c.strokeRect(edge / 2, edge / 2, W - edge, H - edge);
+  const kl = S * 0.055;
+  const klW = S * 0.012;
+
+  // ---- layout bands
+  const head = o.head && o.style !== 'caption' ? o.head : '';
+  const bandH = head ? H * (o.lines.length > 2 ? 0.27 : 0.33) : 0;
+  const ink = LD.enamelInk;
+  const red = LD.enamelRed;
+  if (head) {
+    const bandCol = o.style === 'danger' ? red : ink;
+    c.fillStyle = bandCol;
+    c.fillRect(kl, kl, W - kl * 2, bandH);
+    // a fine white rule inside the band, as painted
+    c.strokeStyle = LD.enamel;
+    c.lineWidth = klW * 0.6;
+    c.strokeRect(kl + klW * 1.6, kl + klW * 1.6, W - kl * 2 - klW * 3.2, bandH - klW * 3.2);
+    c.fillStyle = LD.enamel;
+    const r = fitText(c, head, { x: kl + klW * 3, y: kl + klW * 2.2, w: W - kl * 2 - klW * 6, h: bandH - klW * 4.4 }, {
+      id: `${o.id}/head`,
+      family: FAM9,
+      weight: 900,
+      maxSize: bandH * 0.8,
+      minSize: 12,
+      upper: true,
+      align: 'center',
+      tracking: 0.08,
+      maxLines: 1,
+      padding: klW,
+    });
+    drawFitted(c, r);
+  }
+  // keyline around the whole plate (ink), as sign plates carry
+  c.strokeStyle = ink;
+  c.lineWidth = klW;
+  c.strokeRect(kl - klW * 1.6, kl - klW * 1.6, W - (kl - klW * 1.6) * 2, H - (kl - klW * 1.6) * 2);
+
+  // body lines: one band each, one common size (the smallest that fits all)
+  const bx = kl + klW * 2;
+  const by = kl + bandH + klW * 2;
+  const bw = W - bx * 2;
+  const bh = H - by - kl - klW * 2;
+  const n = Math.max(1, o.lines.length);
+  const gap = bh * 0.06;
+  const lineH = (bh - gap * (n - 1)) / n;
+  const boxes = o.lines.map((_, i) => ({ x: bx, y: by + i * (lineH + gap), w: bw, h: lineH }));
+  const base = { family: FAM, weight: 700, minSize: 10, upper: true, align: 'center' as const, tracking: 0.02, maxLines: o.maxLines, lineHeight: 0.98 };
+  let common = Infinity;
+  for (let i = 0; i < n; i++) {
+    const r = fitText(c, o.lines[i], boxes[i], { ...base, id: `${o.id}/line${i}`, maxSize: lineH * 0.78 });
+    common = Math.min(common, r.size);
+  }
+  const fits: FitResult[] = o.lines.map((s, i) => fitText(c, s, boxes[i], { ...base, id: `${o.id}/line${i}`, maxSize: common }));
+  fits.forEach((r, i) => {
+    c.fillStyle = o.redLines?.includes(i) ? red : ink;
+    drawFitted(c, r);
+  });
+
+  // ---- bolt holes (corners; and the long sides' middles on a long plate)
+  const inset = S * 0.06 + kl * 0.15;
+  const holes: [number, number][] = [
+    [inset, inset],
+    [W - inset, inset],
+    [inset, H - inset],
+    [W - inset, H - inset],
+  ];
+  if (W / H > 2.4) holes.push([W / 2, inset], [W / 2, H - inset]);
+  const holeR = S * 0.022;
+
+  // ---- chips: ragged flakes, ground coat ring, black iron, rust; recessed and matte in the data
+  const chip = (x: number, y: number, r: number, k: number) => {
+    const pts: [number, number][] = [];
+    const m = 9 + Math.floor(R() * 6);
+    for (let i = 0; i < m; i++) {
+      const a = (i / m) * Math.PI * 2 + R() * 0.4;
+      const rr = r * (0.55 + 0.6 * R());
+      pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * (0.7 + 0.5 * R())]);
+    }
+    const poly = (ctx: CanvasRenderingContext2D, s: number) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => {
+        const qx = x + (px - x) * s, qy = y + (py - y) * s;
+        if (i) ctx.lineTo(qx, qy);
+        else ctx.moveTo(qx, qy);
+      });
+      ctx.closePath();
+    };
+    // ground coat (blue-grey) ring, then iron
+    c.fillStyle = '#3d4650';
+    poly(c, 1.0);
+    c.fill();
+    c.fillStyle = '#141414';
+    poly(c, 0.78);
+    c.fill();
+    // rust in the iron
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = `rgba(${110 + Math.floor(R() * 40)},${50 + Math.floor(R() * 20)},${20 + Math.floor(R() * 12)},${0.35 + 0.4 * R()})`;
+      c.beginPath();
+      c.arc(x + (R() - 0.5) * r, y + (R() - 0.5) * r, r * (0.12 + 0.25 * R()), 0, Math.PI * 2);
+      c.fill();
+    }
+    // a hairline of chipped enamel lip
+    c.strokeStyle = 'rgba(255,255,250,0.35)';
+    c.lineWidth = S * 0.0025;
+    poly(c, 1.02);
+    c.stroke();
+    d.fillStyle = 'rgb(110,170,0)';
+    poly(d, 1.0);
+    d.fill();
+    d.fillStyle = 'rgb(40,215,0)';
+    poly(d, 0.78);
+    d.fill();
+    // rust bleeding down the white
+    const streaks = 2 + Math.floor(R() * 4 * (0.4 + wear));
+    for (let i = 0; i < streaks; i++) {
+      const sx = x + (R() - 0.5) * r * 1.2;
+      const len = r * (2 + 7 * R()) * (0.4 + wear);
+      const w = r * (0.08 + 0.25 * R());
+      const g = c.createLinearGradient(sx, y, sx, y + len);
+      g.addColorStop(0, `rgba(120,58,26,${0.35 + 0.25 * k})`);
+      g.addColorStop(0.5, `rgba(130,70,30,${0.12 + 0.1 * k})`);
+      g.addColorStop(1, 'rgba(130,70,30,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(sx - w / 2, y);
+      c.quadraticCurveTo(sx + (R() - 0.5) * w * 2, y + len * 0.5, sx + (R() - 0.5) * w, y + len);
+      c.quadraticCurveTo(sx + w * 0.5, y + len * 0.5, sx + w / 2, y);
+      c.fill();
+      d.fillStyle = 'rgba(205,60,0,0.6)';
+      d.fillRect(sx - w / 3, y, w * 0.66, len * 0.6);
+    }
+  };
+  for (const [x, y] of holes) chip(x, y, holeR * (1.8 + 1.6 * R() * (0.5 + wear)), 1);
+  // corner chips and a few edge chips
+  const corners: [number, number][] = [
+    [0, 0],
+    [W, 0],
+    [0, H],
+    [W, H],
+  ];
+  for (const [x, y] of corners) if (R() < 0.45 + 0.5 * wear) chip(x, y, S * (0.03 + 0.05 * R() * wear), 0.8);
+  const edges = Math.floor(2 + 6 * wear);
+  for (let i = 0; i < edges; i++) {
+    const side = Math.floor(R() * 4);
+    const u = 0.1 + 0.8 * R();
+    const [x, y] = side === 0 ? [u * W, 0] : side === 1 ? [W, u * H] : side === 2 ? [u * W, H] : [0, u * H];
+    chip(x, y, S * (0.012 + 0.025 * R()), 0.6);
+  }
+  // the holes themselves (black, recessed to the bottom)
+  for (const [x, y] of holes) {
+    c.fillStyle = '#050505';
+    c.beginPath();
+    c.arc(x, y, holeR, 0, Math.PI * 2);
+    c.fill();
+    d.fillStyle = 'rgb(0,240,0)';
+    d.beginPath();
+    d.arc(x, y, holeR, 0, Math.PI * 2);
+    d.fill();
+  }
+  // grime: fine specks and a few water runs
+  for (let i = 0; i < 500 * (0.3 + wear); i++) {
+    c.fillStyle = `rgba(40,34,26,${0.05 + 0.12 * R()})`;
+    c.fillRect(R() * W, H * (0.3 + 0.7 * Math.sqrt(R())), 1 + R() * 2.5, 1 + R() * 2.5);
+  }
+  return { face, data, holes: holes.map(([x, y]) => [x / W, y / H] as [number, number]) };
+}
+
+let BOLT_MAT: THREE.MeshStandardMaterial | null = null;
+
+/** the caged work lamp: bracket arm, reflector shade, bulb, cage; its SpotLight aims at `target` */
+export class WorkLamp {
+  readonly group = new THREE.Group();
+  readonly light: THREE.SpotLight;
+  private bulb: THREE.MeshBasicMaterial;
+  private glowMat: THREE.MeshBasicMaterial;
+  constructor(o: { power?: number; env?: THREE.Texture; scale?: number } = {}) {
+    const s = o.scale ?? 1;
+    const steel = new THREE.MeshStandardMaterial({ color: '#1d2125', roughness: 0.45, metalness: 0.6 });
+    const shadeOut = new THREE.MeshStandardMaterial({ color: '#23302a', roughness: 0.35, metalness: 0.2, side: THREE.FrontSide });
+    const shadeIn = new THREE.MeshStandardMaterial({ color: '#d8d4c8', roughness: 0.3, metalness: 0.1, side: THREE.BackSide });
+    for (const m of [steel, shadeOut, shadeIn]) {
+      if (o.env) {
+        m.envMap = o.env;
+        m.envMapIntensity = 0.08;
+      }
+    }
+    // shade: a cone opening downward (its mouth at y = 0)
+    const shadeGeo = new THREE.CylinderGeometry(0.035 * s, 0.11 * s, 0.1 * s, 24, 1, true);
+    const shade = new THREE.Mesh(shadeGeo, shadeOut);
+    shade.position.y = 0.05 * s;
+    const inner = new THREE.Mesh(shadeGeo, shadeIn);
+    inner.position.y = 0.05 * s;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * s, 0.035 * s, 0.03 * s, 16), steel);
+    cap.position.y = 0.115 * s;
+    this.bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.workLamp).multiplyScalar(0.05) });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03 * s, 16, 12), this.bulb);
+    bulb.position.y = 0.0;
+    this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.workLamp), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06 * s, 16, 12), this.glowMat);
+    // the wire cage: rings and ribs under the mouth
+    const wire = new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: 0.5, metalness: 0.7 });
+    const cage = new THREE.Group();
+    for (const [y, r] of [
+      [-0.01, 0.105],
+      [-0.06, 0.085],
+      [-0.1, 0.04],
+    ] as const) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r * s, 0.0025 * s, 6, 32), wire);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y * s;
+      cage.add(ring);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pts = [
+        new THREE.Vector3(Math.cos(a) * 0.105 * s, -0.01 * s, Math.sin(a) * 0.105 * s),
+        new THREE.Vector3(Math.cos(a) * 0.085 * s, -0.06 * s, Math.sin(a) * 0.085 * s),
+        new THREE.Vector3(Math.cos(a) * 0.04 * s, -0.1 * s, Math.sin(a) * 0.04 * s),
+        new THREE.Vector3(0, -0.108 * s, 0),
+      ];
+      cage.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0022 * s, 5), wire));
+    }
+    // bracket arm back to the wall (−z)
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.32 * s, 8), steel);
+    arm.rotation.x = Math.PI / 2;
+    arm.position.set(0, 0.13 * s, -0.16 * s);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.09 * s, 0.01 * s), steel);
+    plate.position.set(0, 0.13 * s, -0.32 * s);
+    this.group.add(shade, inner, cap, bulb, glow, cage, arm, plate);
+    this.light = new THREE.SpotLight(LD.workLamp, 0, 6 * s, 0.9, 0.55, 2);
+    this.light.position.set(0, 0, 0);
+    this.group.add(this.light, this.light.target);
+    this.power = o.power ?? 6;
+  }
+  power: number;
+  /** aim (lamp-local point) */
+  aim(local: THREE.Vector3) {
+    this.light.target.position.copy(local);
+  }
+  setLevel(l: number) {
+    this.light.intensity = this.power * l;
+    this.bulb.color.set(LD.workLamp).multiplyScalar(0.05 + 9 * l);
+    this.glowMat.opacity = 0.18 * l;
+  }
+}
+
+export class EnamelPlate {
+  /** origin at the plate's centre, face toward +z */
+  readonly group = new THREE.Group();
+  readonly width: number;
+  readonly height: number;
+  readonly lamp?: WorkLamp;
+  private mat: THREE.MeshPhysicalMaterial;
+  private tex: THREE.CanvasTexture[] = [];
+  private constructor(o: EnamelOpts, painted: ReturnType<typeof paintPlate>) {
+    const w = (this.width = o.width ?? 1.2);
+    const h = (this.height = o.height ?? 0.8);
+    const mk = (cv: HTMLCanvasElement, srgb: boolean) => {
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = 8;
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      this.tex.push(t);
+      return t;
+    };
+    const map = mk(painted.face, true);
+    const data = mk(painted.data, false);
+    this.mat = new THREE.MeshPhysicalMaterial({
+      map,
+      roughness: 1,
+      roughnessMap: data,
+      bumpMap: data,
+      bumpScale: 1.2,
+      metalness: 0,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.08,
+      clearcoatMap: data,
+    });
+    if (o.env) {
+      this.mat.envMap = o.env;
+      this.mat.envMapIntensity = 0.12;
+    }
+    // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
+    const r = Math.min(w, h) * 0.035;
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2 + r, -h / 2);
+    s.lineTo(w / 2 - r, -h / 2);
+    s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+    s.lineTo(w / 2, h / 2 - r);
+    s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+    s.lineTo(-w / 2 + r, h / 2);
+    s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+    s.lineTo(-w / 2, -h / 2 + r);
+    s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+    const bev = Math.min(w, h) * 0.008;
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: true, bevelThickness: bev * 0.6, bevelSize: bev, bevelSegments: 3, curveSegments: 6 });
+    geo.translate(0, 0, -0.001);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
+    uv.needsUpdate = true;
+    geo.computeVertexNormals();
+    const plate = new THREE.Mesh(geo, this.mat);
+    this.group.add(plate);
+    // bolts in the holes (hex heads on washers, rusty)
+    if (!BOLT_MAT) BOLT_MAT = new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 0.8, metalness: 0.4 });
+    if (o.env) {
+      BOLT_MAT.envMap = o.env;
+      BOLT_MAT.envMapIntensity = 0.05;
+    }
+    const S = Math.min(w, h);
+    const washer = new THREE.CylinderGeometry(S * 0.03, S * 0.03, S * 0.004, 16);
+    washer.rotateX(Math.PI / 2);
+    const head = new THREE.CylinderGeometry(S * 0.019, S * 0.019, S * 0.012, 6);
+    head.rotateX(Math.PI / 2);
+    painted.holes.forEach(([u, v], i) => {
+      const x = (u - 0.5) * w;
+      const y = (0.5 - v) * h;
+      const ws = new THREE.Mesh(washer, BOLT_MAT!);
+      ws.position.set(x, y, bev * 0.6 + S * 0.002);
+      const hd = new THREE.Mesh(head, BOLT_MAT!);
+      hd.position.set(x, y, bev * 0.6 + S * 0.009);
+      hd.rotation.z = hash(i + (o.seed ?? 0) * 3.1) * 1.05;
+      this.group.add(ws, hd);
+    });
+    if (o.lamp !== false) {
+      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? 6, env: o.env, scale: Math.max(0.6, Math.min(2.2, w / 1.2)) }));
+      lamp.group.position.set(0, h / 2 + 0.2 * Math.max(0.6, Math.min(2.2, w / 1.2)), 0.34 * Math.max(0.6, Math.min(2.2, w / 1.2)));
+      lamp.aim(new THREE.Vector3(0, -h / 2 - 0.25, -lamp.group.position.z * 1.2));
+      this.group.add(lamp.group);
+    }
+  }
+  static async create(o: EnamelOpts) {
+    await enamelFontsReady();
+    const w = o.width ?? 1.2;
+    const h = o.height ?? 0.8;
+    const W = 2048;
+    const H = Math.max(256, Math.round((W * h) / w));
+    const painted = paintPlate({ ...o, seed: o.seed ?? 1, wear: o.wear ?? 0.5, maxLines: o.maxLines ?? 2, lines: o.lines }, W, Math.min(2048, H));
+    return new EnamelPlate(o, painted);
+  }
+  update(_t: number, u: EnamelUpdate = {}) {
+    const lv = u.level ?? 1;
+    this.lamp?.setLevel((u.lamp ?? 1) * lv);
+  }
+}

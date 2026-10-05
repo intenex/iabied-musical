@@ -1,16 +1,49 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { CLIMB } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { EnamelPlate, CompanySign, NeonFlag, SignMount, spin, NixieRow, ChaserBorder, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-17.md). */
+/** LOOK-DEV (builder D, temporary): the sign shop on a bench while the loop is built (docs/storyboard-17.md). */
+let plate: EnamelPlate, sign: CompanySign, f1: NeonFlag, f2: NeonFlag, mount: SignMount, nx: NixieRow, chaser: ChaserBorder;
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#FF3B2F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const env = ctx.cin.envMap;
+    await signShopReady();
+    plate = await EnamelPlate.create({ id: 'ladder/lookdev/danger', style: 'danger', head: SHARED.danger.head, lines: SHARED.danger.lines, redLines: [1], width: 1.3, height: 0.9, env, seed: 3 });
+    plate.group.position.set(-2.2, 1.6, 0);
+    sign = new CompanySign({ name: SHARED.companies[1].name, sub: SHARED.companies[1].sub, cap: 0.42, seed: 2, env });
+    sign.group.position.set(0.3, 0.2, 0);
+    f1 = new NeonFlag({ design: 0, width: 1.0, env });
+    f2 = new NeonFlag({ design: 1, width: 1.0, env });
+    mount = new SignMount({ height: 0.8, env });
+    mount.setFaces(f1.group, f2.group);
+    f1.group.position.y = 0.4;
+    f2.group.position.y = 0.4;
+    mount.group.position.set(2.6, 1.5, 0);
+    nx = await NixieRow.create({ count: 7, tubeHeight: 0.4, env });
+    nx.group.position.set(0.3, 1.75, 0);
+    chaser = new ChaserBorder({ width: 1.5, height: 0.5, spacing: 0.07 });
+    chaser.group.position.set(-2.2, 0.55, 0);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#0c0d11', roughness: 0.18, metalness: 0.4, envMap: env, envMapIntensity: 0.02 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.4;
+    ctx.group.add(plate.group, sign.group, mount.group, nx.group, chaser.group, floor);
+    ctx.group.add(new THREE.AmbientLight('#556', 0.05));
   },
-  lyrics: () => ({ ...CLIMB }),
+  update(ctx, sub) {
+    const t = sub.frameT;
+    ctx.cin.scene.background = new THREE.Color('#04050A');
+    plate.update(t, { lamp: lampOn(t, 125.2) });
+    sign.update(t, { on: 125.0 });
+    f1.update(t);
+    f2.update(t);
+    mount.update(sub.t, [spin(126.0, 0.9), spin(128.0, 0.9)]);
+    nx.update(t, { show: SHARED.nixie.tries[0], roll: { t0: 125.0, dur: 0.6 } });
+    chaser.update(t);
+    ctx.cin.shot(new THREE.Vector3(0, 1.4, 6.2), new THREE.Vector3(0, 1.1, 0), { fov: 40, aperture: 0.01 });
+    ctx.cin.grade.bloom = 0.5;
+  },
+  lyrics: () => ({ ...CLIMB, place: 'low' }),
 };
 export default section;
