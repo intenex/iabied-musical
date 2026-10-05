@@ -8,8 +8,9 @@ import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type 
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
+import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
+import { bandSeatWords } from './a-font.ts';
 
 /**
  * INTRO (0 → ≈20.26; builder A). THE NARRATOR, spoken, over the stomp and the crowd's hum; then THE CROWD's first two
@@ -99,7 +100,7 @@ function stunt(portrait: boolean): Stunt {
   let S = stunts.get(portrait);
   if (S) return S;
   const span = farSpan(portrait);
-  const FAR: Region = { u0: span[0], u1: span[1], from: cardsEye(0.25), name: `intro-far-${portrait ? 'p' : 'l'}` };
+  const FAR: Region = { u0: span[0], u1: span[1], from: eye(portrait, 0.25), name: `intro-far-${portrait ? 'p' : 'l'}` };
   const lay = layoutOf(cards, FAR);
   const chant = cards.picture(FAR, (p) => chantBands(p, lay, A_INTRO.chant, 'intro/chant'));
   const raceCache = new Map<string, Picture>();
@@ -110,13 +111,15 @@ function stunt(portrait: boolean): Stunt {
     const banner = t >= T.smarter;
     const key = `${k}|${visors}|${banner}`;
     let p = raceCache.get(key);
-    if (!p) raceCache.set(key, (p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: A_INTRO.finish }))));
+    if (!p) raceCache.set(key, (p = cards.picture(FAR, (pp) => race(pp, lay, { k, visors, banner, bannerText: portrait ? A_INTRO.finishShort : A_INTRO.finish }))));
     return p;
   };
   const inFar = (i: number) => SEATS.u[i] >= span[0] && SEATS.u[i] <= span[1];
   const layers: Layer[] = [
     // S2: the race flips in from the left, then advances a frame per beat
     { t0: T.the, region: FAR, picture: racePicture, flip: { kind: 'wipe', dir: 'right', dur: 0.55 }, clean: true },
+    // 9:16: the finish banner's word lettered in seat space on the balcony, with the banner on "smarter"
+    ...(portrait ? [{ t0: T.smarter, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_INTRO.finishShort, INK.white, SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.5] as [number, number], dur: 0.2 }, clean: true }] : []),
     // S4: "Shut": red from the centre out, SHUT IT / DOWN! by "down!"
     { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
     // S6: the rest of the bowl answers, round from the far side both ways

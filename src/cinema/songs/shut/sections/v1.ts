@@ -4,13 +4,14 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { Stadium, VIEWS, SEATS, type View } from '../../../heroes/sd-stadium.ts';
-import { aislePos, framed, farSpan, nearSpan } from './a-cams.ts';
+import { eye, aislePos, framed, farSpan, nearSpan } from './a-cams.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
+import { seatWords, bandSeatWords } from './a-font.ts';
 
 /**
  * V1 (≈20.26 → ≈40.24; builder A). THE NARRATOR, sung, over STOP-TIME (the stomp and the bass drop out in the bars
@@ -70,6 +71,8 @@ const CAM = {
 const NOCAM_LOW = { u: 0.75, back: 6 };
 /** S11: high over the far rim, the near stand square on across the field, the bowl round it (16:9, 9:16) */
 const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
+/** S11 in 9:16: the span of the near stand the frame holds */
+const DIES_PSPAN: [number, number] = [0.705, 0.795];
 /** S11's slow push after the cut (fov narrows by this much) */
 const DIES_PUSH = 3;
 /** the board's framing (C's view 'face'), fov per aspect */
@@ -81,7 +84,7 @@ const DIES_EDGE = 0.07;
 /** how long the rest of the bowl takes to lower its cards after DIES (s) */
 const AFTER_DIES_DOWN = 1.1;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
-const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -25, lon1: 150, lat0: 72, lat1: -40 } };
+const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -15, lon1: 125, lat0: 70, lat1: -38 } };
 
 // ---------------------------------------------------------------- state
 let st: Stadium;
@@ -103,9 +106,9 @@ function stunt(portrait: boolean): Stunt {
   const tag = portrait ? 'p' : 'l';
   const span = farSpan(portrait);
   const nspan = nearSpan(portrait);
-  const FAR: Region = { u0: span[0], u1: span[1], from: cardsEye(0.25), name: `v1-far-${tag}` };
-  const FARMAP: Region = { u0: span[0], u1: span[1], from: cardsEye(0.25), gaps: false, name: `v1-far-map-${tag}` };
-  const NEAR: Region = { u0: nspan[0], u1: nspan[1], from: cardsEye(0.75), name: `v1-near-${tag}` };
+  const FAR: Region = { u0: span[0], u1: span[1], from: eye(portrait, 0.25), name: `v1-far-${tag}` };
+  const FARMAP: Region = { u0: span[0], u1: span[1], from: eye(portrait, 0.25), gaps: false, name: `v1-far-map-${tag}` };
+  const NEAR: Region = { u0: nspan[0], u1: nspan[1], from: eye(portrait, 0.75), name: `v1-near-${tag}` };
   const lay = layoutOf(cards, FAR);
   const layMap = layoutOf(cards, FARMAP);
   const layNear = layoutOf(cards, NEAR);
@@ -122,6 +125,19 @@ function stunt(portrait: boolean): Stunt {
   const thenParts = A_V1.thesisThen.split(/(?<=,) /);
   const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`)));
   const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`)));
+  // 9:16: the thesis lettered in seat space (a-font › seatWords: one card per stroke in every row, the aisles
+  // between letters), the trailing comma dropped
+  const seatThesis = (R: Region, parts: string[]) =>
+    parts.map((w, i) => {
+      const b = 2 - i;
+      const seats = Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === b);
+      const m = seatWords(seats, w.replace(/[,.]$/, ''), INK.black, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
+      return (x: number) => m.get(x) ?? CLEAR;
+    });
+  const thesisFarFn = portrait ? seatThesis(FAR, ifParts) : null;
+  const thesisNearFn = portrait ? seatThesis(NEAR, thenParts) : null;
+  const word = (R: Region, pics: Picture[], fns: ((x: number) => number)[] | null, k: number, t0: number): Layer =>
+    fns ? { t0, region: R, fn: fns[k], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true } : { t0, region: R, picture: pics[k], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true };
   const world = cards.picture(FARMAP, (p) => paintWorld(p, undefined, win));
   const labsPic = (t: number) => {
     const phase = t >= T.lab - 0.5 ? 'build' : t >= T.company ? 'lock' : t >= T.reckless ? 'flares' : 'skyline';
@@ -131,7 +147,7 @@ function stunt(portrait: boolean): Stunt {
   const rampPic = (t: number) => {
     const k = count(T.beats(T.it2, 10), t);
     const flash = t >= T.good && t < T.versus ? 'white' : t >= T.bad && t < T.bad + 0.5 ? 'black' : undefined;
-    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: A_V1.finish, flash })));
+    return cached(`ramp|${k}|${flash}`, () => cards.picture(FAR, (p) => ramp(p, lay, { k, bannerText: portrait ? A_V1.finishShort : A_V1.finish, flash })));
   };
   const horsePic = (t: number) => {
     // two gallop frames a beat
@@ -159,6 +175,8 @@ function stunt(portrait: boolean): Stunt {
     { t0: T.noLab, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: 0.4, both: true } },
     // S4: the ramp; the rest of the bowl lowers its cards
     { t0: T.it2 - RAMP_LEAD, region: FAR, picture: rampPic, flip: { kind: 'ripple', at: [0.5, 0.15], dur: 0.4 }, clean: true },
+    // 9:16: the summit banner's word lettered in seat space on the balcony
+    ...(portrait ? [{ t0: T.it2 - RAMP_LEAD, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_V1.finishShort, INK.white, SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.15] as [number, number], dur: 0.4 }, clean: true }] : []),
     { t0: T.it2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
     // S6: NO again
     { t0: T.noGood, region: FAR, picture: noPic, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
@@ -168,13 +186,13 @@ function stunt(portrait: boolean): Stunt {
     { t0: T.reins - HORSE_IN, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: 0.6 } },
     // S9: the thesis: the far stand white paper, then a phrase per band on its word (black)
     { t0: T.if4 - 0.05, region: FAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
-    { t0: T.anyone, region: FAR, picture: thesisFar[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-    { t0: T.anywhere, region: FAR, picture: thesisFar[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-    { t0: T.builds, region: FAR, picture: thesisFar[2], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+    word(FAR, thesisFar, thesisFarFn, 0, T.anyone),
+    word(FAR, thesisFar, thesisFarFn, 1, T.anywhere),
+    word(FAR, thesisFar, thesisFarFn, 2, T.builds),
     // S10: the near stand white, "EVERYONE," then "EVERYWHERE,"
     { t0: T.everyone - 0.45, region: NEAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
-    { t0: T.everyone, region: NEAR, picture: thesisNear[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-    { t0: T.everywhere, region: NEAR, picture: thesisNear[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+    word(NEAR, thesisNear, thesisNearFn, 0, T.everyone),
+    word(NEAR, thesisNear, thesisNearFn, 1, T.everywhere),
     // "everywhere": the rest of the bowl lifts its cards too, blank paper (so on DIES every card is already up)
     { t0: T.everywhere + EVERY_UP, fn: (i) => (inFar(i) || inNear(i) ? CLEAR : INK.white), flip: { kind: 'round', from: 0.75, dur: 0.35, both: true } },
     // S11: DIES: every card in the stadium flips black, on one frame (a flip turns its ink edge-on ≈0.04 s in)
@@ -292,7 +310,8 @@ const section: CinemaSection = {
         // DIES: a hard cut to the whole bowl on the crowd's "DIES!", the black on the same frame; a slow push
         const k = easeInOutCubic(seg(t, T.dies, T.it6));
         const b = VIEWS.opposite({ u: 0.75, v: DIESCAM.v, portrait, fov: (portrait ? DIESCAM.pfov : DIESCAM.fov) - DIES_PUSH * k, from: { v: DIESCAM.fromV, lift: DIESCAM.lift } });
-        v = b;
+        // 9:16: the black stand fills the tall frame (the whole near stand, its curve running off both sides)
+        v = portrait ? framed(b.pos, DIES_PSPAN, aspect, { push: k }) : b;
         kick = 0.6 * hit(t, T.dies, 0.3);
         break;
       }

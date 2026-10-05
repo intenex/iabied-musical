@@ -1,5 +1,6 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
+import { blockTextAvoid } from './a-font.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
 /**
@@ -31,6 +32,10 @@ export interface Layout {
   /** each band's x range in cells where every one of its rows has seats (the bowl curves away, so the balcony's span
    *  in the picture is narrower than the front's): words in a band stay inside it */
   bx: [number, number][];
+  /** per band, per picture column: how many of the band's seats fall in it (0 = an aisle or a tunnel: no card) */
+  occ: Uint16Array[];
+  /** per picture cell: 1 where a seat's card lands (aisles slant across columns in perspective, so this is per cell) */
+  cells: Uint8Array;
 }
 
 /** where the bands fall in a region's picture (apparent units) */
@@ -73,7 +78,18 @@ export function layoutOf(cards: CardSection, R: Region): Layout {
     bx[bnd][1] = Math.min(bx[bnd][1], b + 1);
   }
   for (const r of bx) if (r[0] < -1e8) r.splice(0, 2, 0, m.w);
-  return { w: m.w, h: m.h, aspect: m.aspect, H: m.h * m.aspect, band, bx };
+  const occ = [0, 1, 2].map(() => new Uint16Array(m.w));
+  for (let k = 0; k < m.idx.length; k++) {
+    const x = Math.min(m.w - 1, Math.max(0, Math.floor(m.px[k] * m.w)));
+    occ[SEATS.band[m.idx[k]]][x]++;
+  }
+  const cells = new Uint8Array(m.w * m.h);
+  for (let k = 0; k < m.idx.length; k++) {
+    const x = Math.min(m.w - 1, Math.max(0, Math.floor(m.px[k] * m.w)));
+    const y = Math.min(m.h - 1, Math.max(0, Math.floor(m.py[k] * m.h)));
+    cells[y * m.w + x] = 1;
+  }
+  return { w: m.w, h: m.h, aspect: m.aspect, H: m.h * m.aspect, band, bx, occ, cells };
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -101,23 +117,68 @@ export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: I
   const y0 = L.band[b][0] / L.aspect + inset;
   const y1 = L.band[b][1] / L.aspect - inset;
   // inside the band's own span (the balcony is narrower in the picture than the front)
-  const x0 = Math.max(o.x0 ?? 0, L.bx[b][0]) + 2;
-  const x1 = Math.min(o.x1 ?? p.w, L.bx[b][1]) - 2;
-  p.text(text, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, { id, maxLines: o.lines ?? 1 });
+  const m = narrow(p) ? 1 : 2;
+  const x0 = Math.max(o.x0 ?? 0, L.bx[b][0]) + m;
+  const x1 = Math.min(o.x1 ?? p.w, L.bx[b][1]) - m;
+  // a narrow stand drops a phrase's trailing comma (three cards it can't spare; the lyric carries the punctuation)
+  const t = narrow(p) ? text.replace(/[,.]$/, '') : text;
+  aisleSafeText(p, L, b, t, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, id, o.lines ?? 1);
 }
 
-/** a banner's words in two lines across the balcony band (each line half the band: the letters stay big enough) */
+/**
+ * Lay a line of capitals in band b the way a stunt designer would: the aisles and tunnel mouths are columns with no
+ * cards, so a stroke that lands on one would vanish ("IF" reading "F"). The words are laid out on the band's seat
+ * columns only (the empty columns squeezed out), then spread back over the stand: an aisle runs through a letter as a
+ * gap, as it does in a real stunt, but no stroke is lost.
+ */
+export function aisleSafeText(p: Picture, L: Layout, b: number, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, id: string, lines = 1) {
+  const occ = L.occ[b];
+  let mx = 0;
+  for (const v of occ) mx = Math.max(mx, v);
+  const cols: number[] = [];
+  for (let x = 0; x < p.w; x++) if (occ[x] >= mx * 0.3) cols.push(x);
+  const before = (x: number) => cols.filter((c) => c < x).length;
+  const x0 = before(box.x);
+  const x1 = before(box.x + box.w);
+  const q = new Picture(cols.length, p.h, p.aspect);
+  const B = { x: x0, y: box.y, w: Math.max(1, x1 - x0), h: box.h };
+  // a narrow picture (9:16) letters in the block alphabet, a card per pixel (a-font.ts); a wide one in the typeface
+  if (narrow(p) && lines === 1) {
+    // a cell is an aisle when neither it nor a neighbour has a card (a lone gap is just two seats sharing a cell)
+    const has = (x: number, y: number) => x >= 0 && x < p.w && y >= 0 && y < p.h && L.cells[y * p.w + x] === 1;
+    const empty = (x: number, y: number) => !has(x, y) && (!has(x - 1, y) || !has(x + 1, y));
+    if (blockTextAvoid(p, text, box, ink, empty)) return;
+  }
+  q.text(text, B, ink, { id, maxLines: lines });
+  for (let y = 0; y < q.h; y++)
+    for (let j = 0; j < q.w; j++) {
+      const v = q.px[y * q.w + j];
+      if (v !== CLEAR) p.set(cols[j], y, v);
+    }
+}
+
+/** a banner's words in two lines across the balcony band (each line half the band: the letters stay big enough);
+ *  a single word fills the band */
+/** a narrow picture (9:16's slice of the stand: fewer, smaller figures so every one is whole) */
+export const narrow = (p: Picture) => p.w < NARROW_W;
+/** pictures narrower than this many cards are drawn for 9:16 */
+const NARROW_W = 110;
 export function bannerWords(p: Picture, L: Layout, text: string, ink: Ink, id: string, x0: number, x1: number) {
   x0 = Math.max(x0, L.bx[2][0] + 2);
   x1 = Math.min(x1, L.bx[2][1] - 2);
   const w = text.split(' ');
-  const half = Math.ceil(w.length / 2);
-  const lines = [w.slice(0, half).join(' '), w.slice(half).join(' ')];
   const top = L.band[2][0] / L.aspect + 1.2;
   const bot = L.band[2][1] / L.aspect - 1.2;
+  // one word: the whole band (9:16's short banner)
+  if (w.length === 1) {
+    aisleSafeText(p, L, 2, text, { x: x0, y: top, w: x1 - x0, h: bot - top }, ink, `${id}-1`);
+    return;
+  }
+  const half = Math.ceil(w.length / 2);
+  const lines = [w.slice(0, half).join(' '), w.slice(half).join(' ')];
   const mid = (top + bot) / 2;
-  p.text(lines[0], { x: x0, y: top, w: x1 - x0, h: mid - top - 0.4 }, ink, { id: `${id}-1`, maxLines: 1 });
-  p.text(lines[1], { x: x0, y: mid + 0.4, w: x1 - x0, h: bot - mid - 0.4 }, ink, { id: `${id}-2`, maxLines: 1 });
+  aisleSafeText(p, L, 2, lines[0], { x: x0, y: top, w: x1 - x0, h: mid - top - 0.4 }, ink, `${id}-1`);
+  aisleSafeText(p, L, 2, lines[1], { x: x0, y: mid + 0.4, w: x1 - x0, h: bot - mid - 0.4 }, ink, `${id}-2`);
 }
 
 // ---------------------------------------------------------------- figures
@@ -201,14 +262,15 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
       for (let y = y0, i = 0; y < y1; y += cell, i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) c.fillRect(fx + j * 2, y, 2, cell);
     }
   });
-  // the racers: three in each lane, staggered, advancing a stride per beat
+  // the racers: three in each lane (two when narrow), staggered, advancing a stride per beat
   const step = (W * RACE_FINISH - 4) / 13.5;
   const heads: { x: number; y: number; s: number; dir: number }[] = [];
+  const nr = narrow(p) ? 2 : 3;
   for (const b of [1, 0]) {
-    const s = bandH(L, b) * 0.9;
+    const s = Math.min(bandH(L, b) * 0.9, W * 0.24);
     const yFoot = L.band[b][1] - 1.4 * L.aspect;
-    for (let r = 0; r < 3; r++) {
-      const start = -s * 0.4 - r * W * 0.22 - (b === 0 ? W * 0.08 : 0);
+    for (let r = 0; r < nr; r++) {
+      const start = -s * 0.4 - r * W * (narrow(p) ? 0.34 : 0.22) - (b === 0 ? W * 0.08 : 0);
       const x = Math.min(fx - s * 0.45, start + o.k * step * (1 + 0.04 * r));
       if (x < -s) continue;
       let head = { x: 0, y: 0 };
@@ -225,7 +287,8 @@ export function race(p: Picture, L: Layout, o: RaceOpts) {
   if (o.banner) {
     const [b0, b1] = L.bx[2];
     ap(p, INK.chip, (c) => c.fillRect(b0 + 1, L.band[2][0] + 0.6 * L.aspect, b1 - b0 - 2, bandH(L, 2) - 1.2 * L.aspect));
-    bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', b0 + 3, b1 - 3);
+    // (a narrow picture's banner words are lettered in seat space by the section: a-font › seatWords)
+    if (!narrow(p)) bannerWords(p, L, o.bannerText, INK.white, 'intro/finish', b0 + 3, b1 - 3);
   }
 }
 
@@ -244,7 +307,13 @@ const LABS = [
   { x: 0.64, w: 0.12, h: 0.76 },
   { x: 0.82, w: 0.13, h: 0.58 },
 ];
-/** the reckless one (index into LABS) */
+/** narrow (9:16): three labs, the middle one reckless */
+const LABS3 = [
+  { x: 0.05, w: 0.24, h: 0.62 },
+  { x: 0.37, w: 0.27, h: 0.7 },
+  { x: 0.72, w: 0.23, h: 0.76 },
+];
+/** the reckless one (index into LABS; LABS3's is 1) */
 const RECKLESS = 2;
 export function labs(p: Picture, L: Layout, o: LabsOpts) {
   const W = p.w;
@@ -252,15 +321,17 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   const ground = L.band[0][1];
   const span = ground - top;
   p.fill(INK.white);
-  const extra = (i: number) => (o.phase === 'build' && i !== RECKLESS ? Math.min(3, o.k + 1) * 0.07 : 0);
+  const list = narrow(p) ? LABS3 : LABS;
+  const reckless = narrow(p) ? 1 : RECKLESS;
+  const extra = (i: number) => (o.phase === 'build' && i !== reckless ? Math.min(3, o.k + 1) * 0.07 : 0);
   const body = (i: number) => {
-    const b = LABS[i];
+    const b = list[i];
     const h = (b.h + extra(i)) * span;
     return { x: b.x * W, y: ground - h, w: b.w * W, h };
   };
   // the buildings (black silhouettes on the white paper), their window grids lit (white)
   ap(p, INK.black, (c) => {
-    for (let i = 0; i < LABS.length; i++) {
+    for (let i = 0; i < list.length; i++) {
       const r = body(i);
       c.fillRect(r.x, r.y, r.w, r.h);
       // the roof: a parapet step and a mast
@@ -269,7 +340,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
     }
   });
   ap(p, INK.white, (c) => {
-    for (let i = 0; i < LABS.length; i++) {
+    for (let i = 0; i < list.length; i++) {
       const r = body(i);
       // three columns of tall lit windows, a floor every 4.5 rows
       const cols = 3;
@@ -279,7 +350,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   });
   // a chip-blue chip on every lab's front (they're AI labs): the die with its pins
   ap(p, INK.chip, (c) => {
-    for (let i = 0; i < LABS.length; i++) {
+    for (let i = 0; i < list.length; i++) {
       const r = body(i);
       const s = Math.min(r.w * 0.55, 10);
       const cx = r.x + r.w / 2;
@@ -289,7 +360,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   });
   // the reckless lab's flares: sparks shooting up into the balcony band
   if (o.phase === 'flares') {
-    const r = body(RECKLESS);
+    const r = body(reckless);
     ap(p, INK.red, (c) => {
       for (let j = 0; j < 5; j++) {
         const a = -Math.PI / 2 + (j - 2) * 0.32;
@@ -308,7 +379,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   }
   // the padlock snapped shut over it (red: stopped)
   if (o.phase === 'lock' || o.phase === 'build') {
-    const r = body(RECKLESS);
+    const r = body(reckless);
     const lw = r.w * 0.86;
     const lh = Math.min(r.h * 0.5, lw * 0.8);
     const lx = r.x + (r.w - lw) / 2;
@@ -333,7 +404,7 @@ export function labs(p: Picture, L: Layout, o: LabsOpts) {
   // the others keep building: a crane on every other lab, its jib swinging a frame per beat
   if (o.phase === 'build') {
     ap(p, INK.gold, (c) => {
-      for (const i of [0, 1, 3, 4]) {
+      for (const i of narrow(p) ? [0, 2] : [0, 1, 3, 4]) {
         const r = body(i);
         const mx = r.x + r.w * 0.3;
         const mt = r.y - span * 0.14;
@@ -383,15 +454,17 @@ export function ramp(p: Picture, L: Layout, o: RampOpts) {
   });
   // the summit: the same banner they all race for
   const [bb0, bb1] = L.bx[2];
-  ap(p, INK.chip, (c) => c.fillRect(bb0 + (bb1 - bb0) * 0.1, L.band[2][0] + 0.6 * L.aspect, (bb1 - bb0) * 0.8, bandH(L, 2) - 1.2 * L.aspect));
-  bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', bb0 + (bb1 - bb0) * 0.13, bb1 - (bb1 - bb0) * 0.13);
-  // the climbers: two up each slope, a stride per beat (never reaching it in the shot)
-  const s = bandH(L, 1) * 0.92;
+  const inset = narrow(p) ? 0.02 : 0.1;
+  ap(p, INK.chip, (c) => c.fillRect(bb0 + (bb1 - bb0) * inset, L.band[2][0] + 0.6 * L.aspect, (bb1 - bb0) * (1 - 2 * inset), bandH(L, 2) - 1.2 * L.aspect));
+  if (!narrow(p)) bannerWords(p, L, o.bannerText, INK.white, 'v1/ramp-finish', bb0 + (bb1 - bb0) * (inset + 0.03), bb1 - (bb1 - bb0) * (inset + 0.03));
+  // the climbers: two up each slope (one when narrow, bigger), a stride per beat (never reaching it in the shot)
+  const nc = narrow(p) ? 1 : 2;
+  const s = Math.min(bandH(L, 1) * 0.92, W * (narrow(p) ? 0.27 : 0.2));
   for (const side of [-1, 1]) {
     const dir = side < 0 ? 1 : -1;
     const jerseys = side < 0 ? LEFT_JERSEYS : RIGHT_JERSEYS;
-    for (let r = 0; r < 2; r++) {
-      const f = Math.min(0.84, 0.2 + r * 0.36 + o.k * 0.02);
+    for (let r = 0; r < nc; r++) {
+      const f = narrow(p) ? Math.min(0.7, 0.42 + o.k * 0.02) : Math.min(0.84, 0.2 + r * 0.36 + o.k * 0.02);
       const x = side < 0 ? (W / 2) * f : W - (W / 2) * f;
       const yFoot = slope(x);
       let head = { x: 0, y: 0 };
@@ -432,8 +505,9 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   // Muybridge's horse: a black silhouette on the white paper
   p.fill(INK.white);
   const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
-  const S = span * 0.62;
-  const cx = W * 0.47;
+  // head to tail is ≈1.55 S: a narrow picture gets a smaller horse, whole
+  const S = Math.min(span * 0.62, W * (narrow(p) ? 0.42 : 0.52));
+  const cx = W * (narrow(p) ? 0.5 : 0.47);
   const by = ground - S * 0.62 - rise * S;
   const bw = S * 0.95;
   const bh = S * 0.34;
@@ -500,11 +574,11 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   });
   // both sides grab for them and miss: a white hat from the left, a black hat (outlined) from the right
   if (o.reach) {
-    const s = bandH(L, 0) * 0.85;
+    const s = Math.min(bandH(L, 0) * 0.85, W * 0.2);
     const fy = L.band[0][1] - 0.5 * L.aspect;
     const people: [number, number, Ink, Ink][] = [
-      [W * 0.16, 1, INK.white, INK.black],
-      [W * 0.8, -1, INK.black, INK.black],
+      [W * (narrow(p) ? 0.1 : 0.16), 1, INK.white, INK.black],
+      [W * (narrow(p) ? 0.9 : 0.8), -1, INK.black, INK.black],
     ];
     for (const [x, dir, hat, edge] of people) {
       ap(p, x < W / 2 ? INK.gold : INK.violet, (c) => {

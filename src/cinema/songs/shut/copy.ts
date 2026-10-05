@@ -243,8 +243,10 @@ export const SHARED = {
  * AI apps (brief › Don'ts).
  */
 export const A_INTRO = {
-  /** S2: the banner at the end of the race (stunt capitals, one band) */
+  /** S2: the banner at the end of the race (stunt capitals, two lines in the balcony band) */
   finish: SHARED.it.finish,
+  /** S2 in 9:16: the narrow slice holds one big word (the board's fixture carries the rest of the sentence) */
+  finishShort: 'SMARTER',
   /** S3: the fixture board (slots head, line1, line2) */
   fixture: {
     head: SHARED.it.tonight,
@@ -287,6 +289,8 @@ export const A_V1 = {
   thesisThen: SHARED.thesis.then,
   /** S4: the finish at the top of the ramp (the intro's banner again: both sides race to build the same thing) */
   finish: SHARED.it.finish,
+  /** S4 in 9:16: one big word in the narrow slice */
+  finishShort: 'SMARTER',
   /** S7: the horse's blanket (chip blue: the horse is the AI) */
   horse: 'AI',
 };
