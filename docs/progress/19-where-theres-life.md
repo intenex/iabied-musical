@@ -68,6 +68,8 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
   - A background chain starts `bash out/render-life-chunks.sh` (log `out/render-life.log`) once No. 18's render prints SHUT-RENDERED.
   - **Do the full-film director pass on the rendered finals** (extract frames from `out/life-3d_final_*.mp4` every 3 s plus the seams): v1 16.73 · v2 44.62 · ai 71.67 · ch1 86.94 · v3 121.54 · alone 135.12 · ch2 163.04 · bridge 190.88 · prayer 216.72 · final 240.10 · outro 280.75. If a seam needs a fix, commit it, rebuild dist-rc19, delete only the affected chunk files in `out/life-chunks-*`, rerun the script, and re-join.
 
+- 2026-10-05 ≈13:20: **LIFE-RENDERED** (both aspects 291.57 s). **Full-film director pass** on the finals (`out/review19/{l,p}`, every 3 s, contact sheets `out/review19/sheet_*.jpg`): the sections flow, every seam's lyric hands over cleanly, and the dawn rises across the film. Both aspects hold, apart from mid-whip blur frames, which are by design. **Director sign-off; no re-render needed.**
+
 ## Next step
 
 **Release r1 (as of 2026-10-05 ≈12:40).** 16:9 is at chunk 10 of 15; 9:16 follows. A background chain (local only) then:
@@ -75,7 +77,7 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
 2. runs `bash out/pkg-life-land.sh` and `bash out/pkg-life-port.sh` (phone cuts, HLS to `out/films-site/where-theres-life/r1`, 720p fallbacks; logs `out/pkg-life-*.log`, ending PORT-PACKAGED).
 
 **Remaining for the resume session:**
-1. **Full-film director pass:** look at `out/review19/{l,p}` at full size, especially the seams. Section starts: v1 16.73, v2 44.62, ai 71.67, ch1 86.94, v3 121.54, alone 135.12, ch2 163.04, bridge 190.88, prayer 216.72, final 240.10, outro 280.75. If a seam needs a fix:
+1. ~~Full-film director pass~~ DONE (sign-off above). Was: look at `out/review19/{l,p}` at full size, especially the seams. Section starts: v1 16.73, v2 44.62, ai 71.67, ch1 86.94, v3 121.54, alone 135.12, ch2 163.04, bridge 190.88, prayer 216.72, final 240.10, outro 280.75. If a seam needs a fix:
    - commit it;
    - rebuild `out/dist-rc19` from `out/wt19` (check it out at the fix);
    - delete only the affected `out/life-chunks-*/chunkNN.mp4`;
