@@ -15,7 +15,20 @@ launching session's scratchpad (`<scratch>/sd-c/…`).
 - copy.ts › C_SEATCARD.
 - `sections/c-time.ts`: every hit by line and word text.
 
-## Next
+## Status (2026-10-05, end of session's work)
+- All four sections built on the real heroes and reviewed in both aspects (3+ rounds each): pre1 8995ea8d…6a285b2a,
+  v2 9c4a144e…, rules 0714f57c…9a676d87, pre2 b904123f…; portrait pass 98c82787; polish 8585d3b7.
+- qa-fit 40.2–104 clean in 16:9 and 9:16.
+- Board: operator rebuilt at man scale behind each window, hauling plates on a rope (c2e0796d); plates 2.75 × 2.35 m.
+- Seat card: stencil one line across the top, slip below (76a7c4b7); hands' skin relief, knit cuff.
+
+## Next (polish, if time)
+1. pre2's sitters: D's card pose (they look raised before "you"); the gap shot in pre1 could be closer still.
+2. The hands: closer to No. 02's look under a warm key (a little SSS, less plastic).
+3. The 1% section's little map: more legible at seat resolution (fewer, bolder rings).
+4. Any director notes.
+
+## Earlier plan
 1. `sections/c-world.ts` (stadium + cards + board + seat card + people) and `c-pics.ts` (WHEN? WHO? US, the Earth
    with one gap, WWII planes, the 100 sections, the 1% section, racks, the garage, the journal + stamp).
 2. pre1 → v2 → rules → pre2 on the real heroes (replace the look-dev harnesses in pre1.ts and v2.ts).

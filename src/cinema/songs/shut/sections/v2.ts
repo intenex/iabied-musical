@@ -191,9 +191,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
     // the close on the board and the one section: the line in the dark sky beside the board, off the picture
-    if (id === 'one' && T && t > T.one + ONE.dur * 0.6) return P ? { ...RALLY, place: 0.1 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
+    if (id === 'one' && T && t > T.one + ONE.dur * 0.6) return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
     // 9:16: the sky over the board is the calm dark; 16:9: low over the field
-    return { ...RALLY, place: P ? 0.1 : 0.9 };
+    return { ...RALLY, place: P ? 0.15 : 0.9 };
   },
 };
 export default section;
