@@ -23,10 +23,19 @@ Brief: `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-d. Files
 - `d-pics.ts` (per-band text boxes: bandBox), `d-time.ts`, `d-march.ts`, EDIT.md › D, portrait sweeps.
 - QA: qa-fit 16:9 clean 124.6–157.6; qa-contact clean in the seam, row, alone (palms ≈17 mm clear).
 
-## Next
-- A's GATES (front-wall steps at every band-0 aisle) when they land: path the march through them (d-march).
-- Polish: the walk (crude instanced figures near the lens), the marching shot's foreground, the POV's near cards,
-  the 25% read in the dark; 9:16 qa-fit; three review rounds against docs/img/bar/ in both aspects.
+- Since: card text designed round the aisles (bandWords: whole sections per word, one size per line), the worker
+  and the robot each in a section; per-aspect stunt programs (westRegions: 9:16 paints the disputes, the chant and
+  WE'D RATHER LIVE into the portrait slice; the halves and tiers keep the straight and the 9:16 lens widens), every
+  word on the stands whole in frame in both aspects; the march through A's GATES; the lone woman beside the
+  chant's letters (her POV a wall of red cards in torchlight); the child sits behind the dad's head; the row's
+  camera closer; SdCrowd figure upgrade (lathed jacket, elbows that bend, the card between the hands); the
+  robot wide drifts. qa-fit clean in both aspects; qa-contact clean; tsc clean.
+
+## Next (if resumed)
+- Polish candidates: the walk's sculpted walkers read as toys up close (consider more hats, scarves, ponchos);
+  the anything band-0 pizza text in 9:16 is small; the dark 25% read; the J wide's first frame (chorus 2's state
+  → cards down on the cut).
+- Director review notes, then seams with B (124.67) and E (157.59: the bowl is white, marchers on the track).
 
 ## Commands
 - `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
