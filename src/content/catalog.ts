@@ -393,8 +393,14 @@ export const SONGS: Song[] = [
     claim: 'A global, enforced halt, cheaper than 1% of WWII, with a coalition wide enough for everyone.',
     logline: 'Not a pause. Not a promise. Not a press release.',
     hook: 'Shut it down! Every chip where we can see it.',
-    genre: 'Stadium protest anthem', engines: ['POSTER'], minutes: 3.25,
-    claims: ['C15'], dependsOn: ['ladder-in-the-dark'],
+    genre: 'Stadium protest anthem', engines: ['POSTER'], minutes: 3.3,
+    claims: ['C15'], dependsOn: ['ladder-in-the-dark'], video: 'shut-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/shut-it-down/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/shut-it-down/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/shut-it-down-720p.mp4', portrait: '/films/shut-it-down-720x1280.mp4' },
+      score: 'shut-3d',
+    },
     exits: [
       { label: "The world can't coordinate like that.", to: 'where-theres-life' },
       { label: 'Wouldn’t a ban hand the lead to bad actors?', to: 'ladder-in-the-dark' },
