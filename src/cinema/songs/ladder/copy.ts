@@ -194,3 +194,21 @@ export const LADDER_COPY = {
 // ============================================================== D · LOOP + BRIDGE (builder D)
 
 // ============================================================== E · HOOK3 + OUTRO (builder E)
+
+/**
+ * HOOK 3 (≈153.18–178.27): the one world ladder, every company and every nation on it; rungs 5–7 past the book's
+ * four (SHARED.rungs, SHARED.plates.extrapolation, SHARED.plates.worldEarns); "(boom)" black; every TOP RUNG? still
+ * `??`. The signs' words are SHARED's (B's plates, D's enamel); E adds none of its own yet.
+ */
+export const E_HOOK3 = {};
+
+/**
+ * OUTRO (178.27–207.21). The verdict signs are SHARED.verdict (No. 01's sort, in neon). After "Climb down." the
+ * camera looks down for the first time: the street below, the lamplit windows (no words), and the end card
+ * (SHARED.endCard) fired into a porcelain enamel NOTICE plate on the wall beside the hero block's front door
+ * (e-coda.ts), its title lines on a rider plate under it like an enamel maker's mark.
+ */
+export const E_OUTRO = {
+  /** the end card plate's header band (a building's notice plate: the film's last, honest word to everyone) */
+  notice: 'NOTICE',
+};

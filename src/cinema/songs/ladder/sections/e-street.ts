@@ -1,0 +1,586 @@
+import * as THREE from 'three';
+import { LD } from '../palette.ts';
+
+/**
+ * THE STREET BELOW (builder E; the outro's coda, after "Climb down."): the first time the film looks below the
+ * rooftops. A canyon of old brick and stone apartment blocks in the rain, both sides lit window by window in warm
+ * lamplight (LD.lamplight: the only light in the film that isn't for sale), the wet street mirroring every window.
+ * The hero block across the street (HERO) has real 3D rooms behind its windows (e-rooms.ts); every other window is
+ * a real room by interior mapping (walls, floor, ceiling, a lamp, furniture, sometimes a figure, curtains, blinds,
+ * sheers), recessed behind its reveal.
+ *
+ * Street frame (metres): the street runs along X; y = 0 is the pavement level; the hero facade is the plane z = 0
+ * facing +Z; the near side's facades (our side, the tower's block) are the plane z = STREET.W facing −Z.
+ *
+ *   const st = new Street(cin)      st.group (add it, place it in the world)
+ *   st.update(t, o)                  o: { exposure?, lit? (0..1 the share of lamplit windows), fog?, street? (lamps) }
+ *   HERO                             the hero block's grid: bays, floors, sizes, and heroCell(floor, bay) → frame
+ */
+
+export const STREET = {
+  /** facade to facade (m) */
+  W: 15,
+  /** pavement width each side */
+  PAVE: 2.6,
+};
+
+/** the hero block across the street (index 0 of side A): a 6-storey brick walk-up, 4 bays */
+export const HERO = {
+  x: 0,
+  bays: 4,
+  bayW: 3.6,
+  floors: 6,
+  gH: 4.3,
+  floorH: 3.15,
+  winW: 1.9,
+  winH: 1.95,
+  sill: 0.82,
+  parapet: 1.25,
+  /** how far the glass sits behind the wall's face (the reveal) */
+  reveal: 0.2,
+  get w() {
+    return this.bays * this.bayW;
+  },
+  get h() {
+    return this.gH + this.floors * this.floorH + this.parapet;
+  },
+  /** the centre of the glass of window (floor 1..floors, bay 0..bays-1) in street coords, and its floor level */
+  cell(floor: number, bay: number) {
+    const x = this.x - this.w / 2 + (bay + 0.5) * this.bayW;
+    const fy = this.gH + (floor - 1) * this.floorH;
+    return { x, floorY: fy, y: fy + this.sill + this.winH / 2, z: -this.reveal };
+  },
+};
+
+const lh = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+interface Bldg {
+  x: number;
+  side: 0 | 1;
+  w: number;
+  h: number;
+  d: number;
+  floorH: number;
+  bayW: number;
+  winW: number;
+  winH: number;
+  sill: number;
+  gH: number;
+  kind: number;
+  color: [number, number, number];
+  i: number;
+}
+
+const FACADES: { c: [number, number, number]; kind: number }[] = [
+  { c: [0.2, 0.085, 0.055], kind: 1 }, // red-brown brick
+  { c: [0.16, 0.1, 0.075], kind: 1 }, // dark brick
+  { c: [0.26, 0.2, 0.15], kind: 1 }, // buff brick
+  { c: [0.3, 0.28, 0.25], kind: 0 }, // stone
+  { c: [0.22, 0.2, 0.19], kind: 2 }, // render
+  { c: [0.24, 0.11, 0.07], kind: 1 },
+];
+
+function layout(): Bldg[] {
+  const out: Bldg[] = [];
+  const push = (b: Omit<Bldg, 'i'>) => out.push({ ...b, i: out.length });
+  // the hero block first (index 0)
+  push({ x: HERO.x, side: 0, w: HERO.w, h: HERO.h, d: 14, floorH: HERO.floorH, bayW: HERO.bayW, winW: HERO.winW, winH: HERO.winH, sill: HERO.sill, gH: HERO.gH, kind: 1, color: [0.19, 0.085, 0.06], });
+  for (const side of [0, 1] as const) {
+    for (const dir of [-1, 1]) {
+      // walk outward from the middle; the hero block covers ±w/2 on side 0, our block ±9 on side 1
+      let x = side === 0 ? HERO.w / 2 : 0;
+      if (side === 1 && dir === 1) x = 0;
+      let s = side * 7919 + (dir > 0 ? 131 : 977);
+      let guard = 0;
+      while (x < 230 && guard++ < 60) {
+        s += 17;
+        // a cross street now and then
+        if (x > 40 && lh(s * 1.7) < 0.12) {
+          x += 14;
+          continue;
+        }
+        const f = FACADES[Math.floor(lh(s * 3.1) * FACADES.length)];
+        const floorH = 2.95 + lh(s * 5.7) * 0.4;
+        const bayW = 3.0 + lh(s * 6.1) * 1.0;
+        const bays = 2 + Math.floor(lh(s * 2.9) * 5);
+        const w = bays * bayW;
+        const floors = 4 + Math.floor(lh(s * 4.1) * 6 + (x > 60 ? lh(s * 9.1) * 6 : 0));
+        const gH = 4.0 + lh(s * 4.3) * 0.8;
+        const h = gH + floors * floorH + 0.6 + lh(s * 8.8) * 1.2;
+        const cx = dir * (x + w / 2);
+        push({
+          x: cx,
+          side,
+          w,
+          h,
+          d: 14,
+          floorH,
+          bayW,
+          winW: bayW * (0.42 + lh(s * 7.9) * 0.16),
+          winH: 1.55 + lh(s * 8.3) * 0.45,
+          sill: 0.8 + lh(s * 9.3) * 0.12,
+          gH,
+          kind: f.kind,
+          color: [f.c[0] * (0.85 + 0.3 * lh(s * 2.2)), f.c[1] * (0.85 + 0.3 * lh(s * 2.3)), f.c[2] * (0.85 + 0.3 * lh(s * 2.4))],
+        });
+        x += w;
+      }
+    }
+  }
+  return out;
+}
+
+const HASH = /* glsl */ `
+uint h32(uint x){ x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+float rnd(uint k, uint ch){ return float(h32(k ^ ((ch + 1u) * 0x27d4eb2du)) & 0xffffffu) / 16777216.0; }
+uint winKey(uint b, uint fl, uint col){ return h32(h32(b * 2654435761u + 7u) ^ ((fl + 1u) * 0x9e3779b9u) ^ ((col + 1u) * 0x85ebca6bu)); }
+float vhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(vhash(i), vhash(i+vec2(1,0)), u.x), mix(vhash(i+vec2(0,1)), vhash(i+vec2(1,1)), u.x), u.y); }
+`;
+
+const BLDG_VERT = /* glsl */ `
+attribute vec3 iSize;
+attribute vec4 iStyle;   // floorH, bayW, winW, winH
+attribute vec4 iStyle2;  // sill, gH, kind, index
+attribute vec3 iColor;
+varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
+flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
+void main(){
+  vec3 p = position * iSize;
+  p.y += iSize.y * 0.5;
+  p.z -= iSize.z * 0.5;            // the front face sits on the instance origin (z = 0), the block behind it
+  vLocal = p; vNrm = normal;
+  vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
+  vWorld = w.xyz;
+  mat4 toLocal = inverse(modelMatrix * instanceMatrix);
+  vCamL = (toLocal * vec4(cameraPosition, 1.0)).xyz;
+  vStyle = iStyle; vStyle2 = iStyle2; vSize = iSize; vColor = iColor;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const BLDG_FRAG = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform float uTime, uLit, uExposure, uFog, uStreet, uSky;
+uniform vec3 uLamp, uHaze, uSodium, uCool;
+uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
+uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
+varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
+flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
+${HASH}
+
+// a lamplit room seen through the window (interior mapping). ro: room coords at the glass (x across, y up from the
+// floor, z = 0 at the glass, + inward); rd: the view ray in room coords
+vec3 room(vec3 ro, vec3 rd, float W, float H, uint key, out float glow){
+  float D = 3.4 + 1.8 * rnd(key, 3u);
+  float tx = ((rd.x > 0.0 ? W * 0.5 : -W * 0.5) - ro.x) / rd.x;
+  float ty = ((rd.y > 0.0 ? H : 0.0) - ro.y) / rd.y;
+  float tz = (D - ro.z) / rd.z;
+  float t = min(min(tx, ty), tz);
+  vec3 N; vec3 alb;
+  // wallpaper: sage, ochre, rose, cream, slate, with a faint stripe or sprig
+  float pick = rnd(key, 4u);
+  vec3 paper = pick < 0.2 ? vec3(0.42, 0.45, 0.33) : pick < 0.4 ? vec3(0.55, 0.42, 0.24) : pick < 0.58 ? vec3(0.55, 0.36, 0.33)
+             : pick < 0.8 ? vec3(0.62, 0.56, 0.45) : vec3(0.36, 0.4, 0.44);
+  vec3 P;
+  if (t == tx){ N = vec3(-sign(rd.x), 0, 0); alb = paper; }
+  else if (t == ty){ N = vec3(0, -sign(rd.y), 0); alb = rd.y > 0.0 ? vec3(0.7, 0.67, 0.6) : vec3(0.2, 0.12, 0.07); }
+  else { N = vec3(0, 0, -1); alb = paper; }
+  P = ro + rd * t;
+  if (t != ty){
+    float stripe = rnd(key, 16u) < 0.5 ? 0.9 + 0.1 * step(0.5, fract((P.x + P.z) * 6.0)) : 0.93 + 0.07 * step(0.8, vhash(floor(vec2(P.x + P.z, P.y) * 8.0)));
+    alb *= stripe;
+    // a picture frame or a shelf on the back wall
+    if (t == tz){
+      vec2 fc = vec2((rnd(key, 17u) - 0.5) * W * 0.6, 1.5 + 0.3 * rnd(key, 18u));
+      vec2 fs = vec2(0.25 + 0.3 * rnd(key, 19u), 0.2 + 0.2 * rnd(key, 20u));
+      vec2 q = abs(P.xy - fc) - fs;
+      if (max(q.x, q.y) < 0.0) alb = max(q.x, q.y) > -0.04 ? vec3(0.12, 0.08, 0.05) : mix(vec3(0.3, 0.32, 0.36), vec3(0.5, 0.36, 0.25), rnd(key, 21u)) * 0.8;
+    }
+  }
+  // furniture: a dark block against one wall (a sofa, a dresser, a bed end) and sometimes a figure in the room
+  float side = rnd(key, 5u) < 0.5 ? -1.0 : 1.0;
+  vec3 fw = vec3(0.8 + 0.9 * rnd(key, 6u), 0.45 + 0.5 * rnd(key, 7u), 0.5 + 0.3 * rnd(key, 8u));
+  vec3 fmin = vec3(side * (W * 0.5 - fw.x) - (side > 0.0 ? 0.0 : fw.x) * 0.0, 0.0, D - fw.z);
+  fmin.x = side > 0.0 ? W * 0.5 - fw.x - 0.05 : -W * 0.5 + 0.05;
+  vec3 fmax = fmin + fw;
+  vec3 inv = 1.0 / rd;
+  vec3 t0 = (fmin - ro) * inv, t1 = (fmax - ro) * inv;
+  vec3 tn = min(t0, t1), tf = max(t0, t1);
+  float fa = max(max(tn.x, tn.y), tn.z), fb = min(min(tf.x, tf.y), tf.z);
+  if (fb > max(fa, 0.0) && fa > 0.0 && fa < t){
+    t = fa; P = ro + rd * t;
+    N = fa == tn.x ? vec3(-sign(rd.x), 0, 0) : fa == tn.y ? vec3(0, -sign(rd.y), 0) : vec3(0, 0, -sign(rd.z));
+    alb = mix(vec3(0.28, 0.16, 0.1), vec3(0.22, 0.24, 0.28), rnd(key, 9u)) * 0.7;
+  }
+  // a figure: a standing or seated person in the room (a capsule body, a head), ~1 in 4 rooms
+  bool who = false; // (figures in the generic rooms read as mannequins at this size: the hero rooms carry the people)
+  float sitting = step(0.5, rnd(key, 11u));
+  vec3 fp = vec3((rnd(key, 12u) - 0.5) * W * 0.5, 0.0, 1.0 + 1.6 * rnd(key, 13u));
+  float bodyH = mix(1.4, 1.05, sitting);
+  if (who){
+    // body: vertical capsule axis from y=0.5*sitting..bodyH, radius 0.2 (in xz), head sphere above
+    vec3 a = vec3(fp.x, mix(0.15, 0.55, sitting), fp.z), b = vec3(fp.x, bodyH, fp.z);
+    vec3 ba = b - a; vec3 oa = ro - a;
+    float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
+    float r = 0.19;
+    float qa = baba - bard * bard, qb = baba * rdoa - baoa * bard, qc = baba * oaoa - baoa * baoa - r * r * baba;
+    float h = qb * qb - qa * qc;
+    if (h >= 0.0){
+      float tc = (-qb - sqrt(h)) / qa; float y = baoa + tc * bard;
+      if (y > 0.0 && y < baba && tc > 0.0 && tc < t){ t = tc; P = ro + rd * t; N = normalize(vec3(P.x - fp.x, 0.0, P.z - fp.z)); alb = mix(vec3(0.25, 0.2, 0.18), vec3(0.18, 0.22, 0.3), rnd(key, 14u)) * 0.8; }
+    }
+    vec3 hc = vec3(fp.x, bodyH + 0.33, fp.z);
+    vec3 oc = ro - hc; float hb = dot(oc, rd); float hcq = dot(oc, oc) - 0.11 * 0.11; float hh = hb * hb - hcq;
+    if (hh > 0.0){ float th = -hb - sqrt(hh); if (th > 0.0 && th < t){ t = th; P = ro + rd * t; N = normalize(P - hc); alb = vec3(0.3, 0.2, 0.15); } }
+  }
+  // the lamp: a table lamp beside the furniture or a pendant; warm
+  bool pendant = rnd(key, 15u) < 0.4;
+  vec3 Lp = pendant ? vec3((rnd(key, 22u) - 0.5) * W * 0.3, H - 0.65, D * 0.55) : vec3(side * (W * 0.5 - fw.x - 0.35), 1.15, D - 0.45);
+  vec3 L = Lp - P; float d2 = dot(L, L);
+  float E = (6.0 + 5.0 * rnd(key, 23u)) * max(0.0, dot(N, L * inversesqrt(d2))) / (d2 + 0.35);
+  float warm = rnd(key, 24u);
+  vec3 lc = uLamp * mix(vec3(1.0, 0.86, 0.72), vec3(1.0, 1.0, 1.0), warm);
+  vec3 col = alb * lc * (E * 0.42 + 0.06);
+  // the lampshade itself, hot where the line of sight passes it
+  float s = dot(Lp - ro, rd);
+  if (s > 0.0 && s < t + 0.2){
+    float dd = length(ro + rd * s - Lp);
+    col += lc * smoothstep(0.17, 0.11, dd) * 2.6 + lc * 0.01 / (dd * dd + 0.02);
+  }
+  glow = 0.6 + 0.4 * rnd(key, 23u);
+  return col;
+}
+
+vec3 sky(vec3 d){
+  return mix(uHaze * 1.3, vec3(0.002, 0.0025, 0.004), smoothstep(-0.05, 0.6, d.y)) * uSky;
+}
+
+void main(){
+  vec3 n = normalize(vNrm);
+  float floorH = vStyle.x, bayW = vStyle.y, winW = vStyle.z, winH = vStyle.w;
+  float sill = vStyle2.x, gH = vStyle2.y, kind = vStyle2.z;
+  uint bi = uint(vStyle2.w + 0.5);
+  bool hero = bi == 0u;
+  vec3 vd = normalize(vLocal - vCamL);
+  float distW = length(vWorld - cameraPosition);
+  vec3 col;
+  float u = vLocal.x + vSize.x * 0.5;
+  float v = vLocal.y;
+  // the night's light on the walls: the street lamps from below (sodium-warm), the sky's faint glow from above
+  float streetUp = uStreet * exp(-v / 7.0);
+  vec3 light = uCool * 0.07 * uSky + uSodium * 0.08 * streetUp;
+  vec3 alb = vColor;
+  if (n.z < 0.5){
+    // side walls and roofs: plain, dark, wet
+    float g = 0.75 + 0.25 * vnoise(vLocal.zy * 0.7 + float(bi));
+    col = alb * light * g * (n.y > 0.5 ? 0.25 : 0.7);
+  } else {
+    float nCols = max(1.0, floor(vSize.x / bayW + 0.001));
+    float u0 = (vSize.x - nCols * bayW) * 0.5;
+    float top = vSize.y - (hero ? 1.25 : 0.9);
+    float nFl = max(0.0, floor((top - gH) / floorH + 0.001));
+    float cx = (u - u0) / bayW;
+    float col_i = floor(cx);
+    float fl_i = floor((v - gH) / floorH);
+    bool inGrid = col_i >= 0.0 && col_i < nCols && fl_i >= 0.0 && fl_i < nFl;
+    // brick courses, or stone blocks, or render; grime streaks under the sills; rain darkening
+    float grime = 0.72 + 0.28 * vnoise(vec2(u * 0.6, v * 0.18) + float(bi) * 3.1);
+    if (kind > 0.5 && kind < 1.5){
+      float row = floor(v / 0.075);
+      float bx = fract(u / 0.225 + 0.5 * mod(row, 2.0));
+      float mortar = max(smoothstep(0.86, 0.92, fract(v / 0.075)), smoothstep(0.93, 0.97, bx));
+      float brick = 0.78 + 0.44 * vhash(vec2(floor(u / 0.225 + 0.5 * mod(row, 2.0)), row) + float(bi));
+      alb *= mix(brick, 1.6, mortar);
+    } else if (kind < 0.5){
+      float row = floor(v / 0.42);
+      float bx = fract(u / 0.9 + 0.33 * mod(row, 3.0));
+      float joint = max(smoothstep(0.95, 0.985, fract(v / 0.42)), smoothstep(0.975, 0.995, bx));
+      alb *= mix(0.9 + 0.2 * vhash(vec2(floor(u / 0.9 + 0.33 * mod(row, 3.0)), row)), 0.6, joint);
+    } else {
+      alb *= 0.9 + 0.2 * vnoise(vec2(u, v) * 3.0);
+    }
+    alb *= grime;
+    // floor bands (string courses) and the cornice
+    float slab = fract((v - gH) / floorH) * floorH;
+    float band = (v > gH && v < top) ? smoothstep(0.16, 0.12, abs(slab - 0.05)) : 0.0;
+    float cornice = smoothstep(top - 0.05, top + 0.05, v) * (1.0 - smoothstep(top + 0.35, top + 0.4, v));
+    alb = mix(alb, vec3(0.3, 0.28, 0.25), max(band * 0.5, cornice * 0.8));
+    col = alb * light * (1.0 + cornice * 0.6);
+    // the window grid
+    if (inGrid){
+      uint key = winKey(bi, uint(fl_i), uint(col_i));
+      float cu = (cx - col_i) * bayW;
+      float cv = (v - gH) - fl_i * floorH;
+      float wx0 = (bayW - winW) * 0.5;
+      float wx = cu - wx0, wy = cv - sill;
+      bool lit = rnd(key, 0u) < uLit;
+      bool heroCell = false;
+      if (hero){
+        for (int k = 0; k < 8; k++){
+          if (uHero[k].w > 0.5 && abs(uHero[k].x - fl_i) < 0.5 && abs(uHero[k].y - col_i) < 0.5) heroCell = true;
+        }
+      }
+      if (hero) lit = lit || rnd(key, 30u) < 0.5; // the hero block is mostly awake
+      if (heroCell) lit = true;
+      float glowAmt = 0.0;
+      // the opening, with the glass recessed by the reveal
+      if (wx > 0.0 && wx < winW && wy > 0.0 && wy < winH){
+        if (heroCell) discard;
+        float rv = 0.18;
+        // where the view ray meets the glass plane, rv behind the face
+        vec3 rd = normalize(vec3(vd.x, vd.y, -vd.z));
+        vec2 g = vec2(wx, wy) + rd.xy / max(rd.z, 0.05) * rv;
+        bool onGlass = g.x > 0.0 && g.x < winW && g.y > 0.0 && g.y < winH;
+        if (!onGlass){
+          // the reveal: the opening's inner faces, lit a little by the room
+          col = alb * 0.55 * light * 2.0 + (lit ? uLamp * 0.035 : vec3(0.0));
+        } else {
+          // sash frames: the outer frame, a central mullion, the meeting rail
+          float fr = 0.06;
+          float dFrame = min(min(g.x, winW - g.x), min(g.y, winH - g.y));
+          float mull = abs(g.x - winW * 0.5);
+          float rail = abs(g.y - winH * 0.52);
+          vec3 paint = rnd(key, 31u) < 0.6 ? vec3(0.55, 0.52, 0.46) : vec3(0.08, 0.12, 0.1);
+          if (dFrame < fr || mull < 0.025 || rail < 0.03){
+            col = paint * (light * 2.0 + (lit ? uLamp * 0.06 : vec3(0.0)));
+          } else {
+            vec3 ro = vec3(g.x - winW * 0.5, wy + (g.y - wy) + sill, 0.0);
+            ro.y = sill + g.y;
+            vec3 rr = vec3(rd.x, rd.y, rd.z);
+            vec3 inside = vec3(0.0);
+            float gw = 0.0;
+            if (lit){
+              inside = room(vec3(g.x - winW * 0.5, sill + g.y, 0.0), rr, bayW - 0.2, floorH - 0.25, key, gw);
+              // curtains: open, sheers, half drawn, blinds, nets
+              float ct = rnd(key, 40u);
+              float fold = 0.72 + 0.28 * sin(g.x * 23.0 + rnd(key, 41u) * 6.0) + 0.08 * sin(g.x * 61.0);
+              vec3 cloth = mix(vec3(0.9, 0.78, 0.6), vec3(0.75, 0.5, 0.42), rnd(key, 42u));
+              if (ct < 0.22){
+                // sheers: the room glows through, softened
+                inside = mix(inside, uLamp * cloth * 0.5 * gw * fold, 0.75);
+              } else if (ct < 0.5){
+                float k = 0.2 + 0.25 * rnd(key, 43u);
+                float cover = max(step(g.x, k * winW), step(winW - k * winW * (0.6 + 0.8 * rnd(key, 44u)), g.x));
+                inside = mix(inside, uLamp * cloth * 0.22 * gw * fold, cover);
+              } else if (ct < 0.66){
+                float down = 0.35 + 0.4 * rnd(key, 45u);
+                float slat = smoothstep(0.55, 0.7, fract(g.y / 0.07));
+                if (g.y > winH * (1.0 - down)) inside = mix(uLamp * vec3(0.95, 0.8, 0.6) * 0.32 * gw, inside * 0.3, slat * 0.6);
+              } else if (ct < 0.76){
+                // a roller blind pulled most of the way: lit linen
+                float down = 0.5 + 0.4 * rnd(key, 46u);
+                if (g.y > winH * (1.0 - down)) inside = uLamp * vec3(0.95, 0.82, 0.62) * 0.42 * gw * (0.85 + 0.15 * smoothstep(0.0, 0.3, g.y));
+              }
+              glowAmt = gw;
+            } else {
+              inside = vec3(0.004, 0.0045, 0.006);
+            }
+            // glass: the sky and the street in it, more at a glance
+            float cosT = clamp(-dot(vd, n), 0.0, 1.0);
+            float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            vec3 refl = sky(reflect(vd, n));
+            col = min(inside, vec3(3.0)) * (1.0 - F) + refl * F * 1.5;
+          }
+          // the sill: a stone ledge catching the room's light and the street's
+        }
+      } else {
+        // the wall round a lit window takes a little of its light (most below it, on the sill)
+        float dxw = max(max(-wx, wx - winW), 0.0), dyw = max(max(-wy, wy - winH), 0.0);
+        float dr = length(vec2(dxw, dyw));
+        float onSill = wy < 0.0 && wy > -0.12 && wx > -0.1 && wx < winW + 0.1 ? 1.0 : 0.0;
+        if (onSill > 0.5) col = vec3(0.32, 0.3, 0.27) * (light * 2.2 + (lit ? uLamp * 0.06 : vec3(0.0)));
+        if (lit){
+          float spill = exp(-dr * 2.6) * (wy < 0.0 ? 1.0 : 0.55);
+          col += alb * uLamp * 0.16 * spill;
+          // wet brick glints in the window's light
+          float gl = smoothstep(0.82, 0.97, vhash(floor(vec2(u, v) * vec2(36.0, 52.0))));
+          col += uLamp * 0.05 * gl * spill * spill;
+        }
+      }
+    }
+    if (v < gH){
+      // the ground floor: doors, a lit shop window or a lobby here and there, shutters
+      uint gk = winKey(bi, 99u, uint(floor(u / max(bayW, 1.0))));
+      float lu = fract(u / max(bayW, 1.0));
+      float shop = rnd(gk, 1u);
+      if (!(hero && uHeroDoor > 0.5)){
+        if (shop < 0.3 && v > 0.4 && v < gH - 0.8 && lu > 0.1 && lu < 0.9){
+          col = uLamp * vec3(1.0, 0.85, 0.65) * 0.22 * (0.7 + 0.3 * vnoise(vec2(u * 3.0, v * 2.0)));
+        } else if (shop < 0.55 && v < gH - 0.9 && lu > 0.08 && lu < 0.92){
+          float rib = 0.6 + 0.4 * step(0.5, fract(v / 0.08));
+          col = vec3(0.12, 0.12, 0.13) * rib * light * 2.0;
+        }
+      }
+    }
+  }
+  col = min(col, vec3(3.0));
+  float f = 1.0 - exp(-distW * uFog);
+  col = mix(col, uHaze, f);
+  gl_FragColor = vec4(col * uExposure, 1.0);
+}`;
+
+const GROUND_FRAG = /* glsl */ `
+precision highp float;
+uniform float uTime, uLit, uExposure, uFog, uStreet, uSky, uW, uPave;
+uniform vec3 uLamp, uHaze, uSodium, uCool;
+varying vec3 vWorld; varying vec3 vP;
+${HASH}
+// the lit window grid on a facade plane, blurred: a stand-in for the facade in the reflection (the hero block's
+// grid on side A near x = 0, a canonical grid elsewhere)
+float winGlow(vec2 q, float side, float blur){
+  float floorH = 3.15, bayW = 3.6, gH = 4.3, winW = 1.9, winH = 1.95, sill = 0.82;
+  float cx = floor(q.x / bayW); float fl = floor((q.y - gH) / floorH);
+  if (fl < 0.0 || fl > 9.0) return 0.0;
+  vec2 c = vec2((cx + 0.5) * bayW, gH + fl * floorH + sill + winH * 0.5);
+  vec2 d = abs(q - c) - vec2(winW, winH) * 0.5;
+  float sd = max(d.x, d.y);
+  float lit = step(vhash(vec2(cx, fl) + side * 17.0), uLit);
+  return lit * (1.0 - smoothstep(-blur * 0.5, blur, sd)) * (0.6 + 0.4 * vhash(vec2(cx, fl) + 3.0 + side));
+}
+void main(){
+  vec3 P = vP;
+  vec3 vd = normalize(vWorld - cameraPosition);
+  float z = P.z;
+  bool pave = z < uPave || z > uW - uPave;
+  // asphalt with aggregate, puddles in the dips; paving slabs on the pavements
+  float puddle = smoothstep(0.52, 0.62, vnoise(P.xz * 0.35) * 0.7 + vnoise(P.xz * 1.3) * 0.3);
+  vec3 alb = pave ? vec3(0.09, 0.088, 0.085) * (0.85 + 0.15 * step(0.04, min(fract(P.x / 0.9), fract(P.z / 0.9)))) : vec3(0.035, 0.035, 0.037) * (0.85 + 0.3 * vhash(floor(P.xz * 40.0)));
+  if (pave) puddle *= 0.4;
+  // rain rings on the puddles: tiny ripples that perturb the mirror
+  vec2 cell = floor(P.xz * 3.0);
+  float rip = 0.0;
+  for (int k = 0; k < 2; k++){
+    vec2 cc = cell + vec2(float(k) * 0.5);
+    float tt = fract(uTime * 1.3 + vhash(cc));
+    vec2 o = (vec2(vhash(cc + 1.3), vhash(cc + 2.7)) + cc) / 3.0;
+    float r = length(P.xz - o);
+    rip += sin((r - tt * 0.25) * 90.0) * exp(-r * 18.0) * (1.0 - tt);
+  }
+  vec3 n = normalize(vec3(rip * 0.06 + (vnoise(P.xz * 6.0) - 0.5) * 0.08 * (1.0 - puddle), 1.0, (vnoise(P.zx * 6.0) - 0.5) * 0.08 * (1.0 - puddle)));
+  vec3 r = reflect(vd, n);
+  // the reflection: the lit windows of both facades (analytic), the sky between them
+  vec3 refl = mix(uHaze * 1.2, vec3(0.002, 0.0025, 0.004), smoothstep(0.0, 0.5, r.y)) * uSky;
+  float blur = mix(1.6, 0.25, puddle);
+  if (abs(r.z) > 1e-3){
+    float zp = r.z < 0.0 ? 0.0 : uW;
+    float tp = (zp - P.z) / r.z;
+    if (tp > 0.0){
+      vec3 H = P + r * tp;
+      float wg = winGlow(vec2(H.x + 7.2, H.y), r.z < 0.0 ? 0.0 : 1.0, blur * (1.0 + tp * 0.04));
+      // smear vertically on rough wet asphalt: the classic streaks
+      wg += 0.5 * winGlow(vec2(H.x + 7.2, H.y + 1.1 * (1.0 - puddle)), r.z < 0.0 ? 0.0 : 1.0, blur * 1.6);
+      refl = mix(refl, uLamp * 1.6, clamp(wg, 0.0, 1.0) * exp(-tp * 0.01));
+    }
+  }
+  float cosT = clamp(-vd.y, 0.0, 1.0);
+  float F = mix(0.06, 0.02, pave ? 1.0 : 0.0) + 0.94 * pow(1.0 - cosT, 5.0);
+  F = mix(F * 0.55, F, puddle);
+  // street lamps: warm pools on the asphalt every 24 m along both kerbs
+  float dl = abs(fract(P.x / 24.0) - 0.5) * 24.0;
+  float pool = exp(-(dl * dl + pow(min(abs(z - uPave), abs(z - (uW - uPave))), 2.0)) / 18.0);
+  vec3 col = alb * (uSodium * 0.07 * uStreet * pool + uCool * 0.01 * uSky) + refl * F * 1.8;
+  // the kerbs
+  float kerb = min(abs(z - uPave), abs(z - (uW - uPave)));
+  col *= 1.0 - 0.5 * smoothstep(0.08, 0.0, kerb);
+  float f = 1.0 - exp(-length(vWorld - cameraPosition) * uFog);
+  col = mix(col, uHaze, f);
+  gl_FragColor = vec4(col * uExposure, 1.0);
+}`;
+
+export interface StreetState {
+  t: number;
+  exposure?: number;
+  lit?: number;
+  fog?: number;
+  street?: number;
+  sky?: number;
+}
+
+export class Street {
+  readonly group = new THREE.Group();
+  readonly buildings: Bldg[];
+  private bmat: THREE.ShaderMaterial;
+  private gmat: THREE.ShaderMaterial;
+
+  constructor(heroCells: { floor: number; bay: number }[] = [], heroDoor = true) {
+    this.buildings = layout();
+    const B = this.buildings;
+    const n = B.length;
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const size = new Float32Array(n * 3);
+    const st = new Float32Array(n * 4);
+    const st2 = new Float32Array(n * 4);
+    const colr = new Float32Array(n * 3);
+    B.forEach((b, i) => {
+      size.set([b.w, b.h, b.d], i * 3);
+      st.set([b.floorH, b.bayW, b.winW, b.winH], i * 4);
+      st2.set([b.sill, b.gH, b.kind, b.i], i * 4);
+      colr.set(b.color, i * 3);
+    });
+    geo.setAttribute('iSize', new THREE.InstancedBufferAttribute(size, 3));
+    geo.setAttribute('iStyle', new THREE.InstancedBufferAttribute(st, 4));
+    geo.setAttribute('iStyle2', new THREE.InstancedBufferAttribute(st2, 4));
+    geo.setAttribute('iColor', new THREE.InstancedBufferAttribute(colr, 3));
+    const lin = (h: string) => new THREE.Color(h);
+    const common = () => ({
+      uTime: { value: 0 },
+      uLit: { value: 0.7 },
+      uExposure: { value: 1 },
+      uFog: { value: 0.006 },
+      uStreet: { value: 1 },
+      uSky: { value: 1 },
+      uLamp: { value: lin(LD.lamplight).multiplyScalar(1.0) },
+      uHaze: { value: lin('#1a1612').multiplyScalar(0.35) },
+      uSodium: { value: lin('#FFB36B') },
+      uCool: { value: lin('#5F7390') },
+    });
+    const hero = Array.from({ length: 8 }, (_, k) => {
+      const c = heroCells[k];
+      return c ? new THREE.Vector4(c.floor - 1, c.bay, 0, 1) : new THREE.Vector4(0, 0, 0, 0);
+    });
+    this.bmat = new THREE.ShaderMaterial({
+      vertexShader: BLDG_VERT,
+      fragmentShader: BLDG_FRAG,
+      uniforms: { ...common(), uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 } },
+    });
+    const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    B.forEach((b, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.side === 0 ? 0 : Math.PI);
+      m.compose(new THREE.Vector3(b.x, 0, b.side === 0 ? 0 : STREET.W), q, new THREE.Vector3(1, 1, 1));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+
+    this.gmat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `varying vec3 vWorld; varying vec3 vP; void main(){ vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: GROUND_FRAG,
+      uniforms: { ...common(), uW: { value: STREET.W }, uPave: { value: STREET.PAVE } },
+    });
+    const gg = new THREE.PlaneGeometry(520, STREET.W, 1, 1);
+    gg.rotateX(-Math.PI / 2);
+    gg.translate(0, 0, STREET.W / 2);
+    const ground = new THREE.Mesh(gg, this.gmat);
+    ground.frustumCulled = false;
+    this.group.add(ground);
+  }
+
+  update(s: StreetState) {
+    for (const mat of [this.bmat, this.gmat]) {
+      const U = mat.uniforms;
+      U.uTime.value = s.t;
+      U.uLit.value = s.lit ?? 0.7;
+      U.uExposure.value = s.exposure ?? 1;
+      U.uFog.value = s.fog ?? 0.006;
+      U.uStreet.value = s.street ?? 1;
+      U.uSky.value = s.sky ?? 1;
+    }
+  }
+}
