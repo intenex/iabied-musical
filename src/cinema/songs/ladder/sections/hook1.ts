@@ -78,7 +78,6 @@ let hero: Ladder;
 let echo: Ladder;
 let climber: Figure;
 let echoClimber: Figure;
-let worldDev = false;
 
 type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: number; ap: number; focus?: number };
 
@@ -208,9 +207,7 @@ const section: CinemaSection = {
     P = plan(T);
     night = await Night.create(ctx.cin, { layout: 'row' });
     ctx.group.add(night.group);
-    // look-dev only (frames.ts --q '&bworld=1'): the world ladder on the hero tower, to check its build
-    worldDev = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bworld') === '1';
-    hero = new Ladder({ env: ctx.cin.envMap, seed: 1, ...(worldDev ? { world: true, width: 7.5 } : {}) });
+    hero = new Ladder({ env: ctx.cin.envMap, seed: 1 });
     echo = new Ladder({ env: ctx.cin.envMap, seed: 2 });
     night.tower(HERO_TOWER).ladderFrame.add(hero.group);
     night.tower(ECHO_TOWER).ladderFrame.add(echo.group);
@@ -230,11 +227,6 @@ const section: CinemaSection = {
     const dk = darkShot(hero, DARK_RUNG, cin.portrait, T.dark0, T.every[0], T.darks, t, ft);
     if (id === 'dark') {
       cin.shot(dk.shot.pos, dk.shot.target, { fov: dk.shot.fov, focus: dk.shot.focus, aperture: AP.mid });
-    } else if (worldDev && id === 'x5') {
-      // look-dev: the world ladder's wrapped PAYOUT plates 5–7 from the front left
-      const sp = hero.payoutSpan(6);
-      const p = sp.corner.clone().add(new THREE.Vector3(-3.5, -0.6, 6.5));
-      cin.shot(p, sp.corner.clone().add(new THREE.Vector3(1.5, 0.4, -0.6)), { fov: 44, focus: 7, aperture: 0.02 });
     } else {
       const c = camera(id, t, cin.portrait, ctx.clock.range('hook1')[1]);
       const pos = hero.local(...c.p).add(sh);
@@ -245,7 +237,6 @@ const section: CinemaSection = {
 
     // the ladders
     const st = hookLadder(T, P, ft, 1);
-    if (worldDev) Object.assign(st, { payout: 9, rungs: 9, top: 9, dollars: 9 });
     hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6, standby: STANDBY });
     const es = T.echo;
     echo.update(cin, t, {
