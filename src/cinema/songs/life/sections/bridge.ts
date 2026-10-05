@@ -112,7 +112,12 @@ const section: CinemaSection = {
     T = dTimes(ctx);
     hall = new Hall({ motes: { n: 2200 } });
     group.add(hall.group);
-    work = hall.addWork(panel7(), 'p7', { seed: 7 });
+    // debug aid: ?wlskip=<id prefixes> / ?wlonly=<id prefixes | kind:<kind>> filter Panel 7's plan (bisecting the kit)
+    const skip = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('wlskip') ?? '').split(',').filter(Boolean) : [];
+    const only = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('wlonly') ?? '').split(',').filter(Boolean) : [];
+    const plan = panel7();
+    const items = plan.items.filter((it) => !skip.some((k) => (it.id ?? '').startsWith(k)) && (!only.length || only.some((k) => (it.id ?? '').startsWith(k)) || (only.includes('kind:' + it.kind))));
+    work = hall.addWork({ items }, 'p7', { seed: 7 });
     // the time-lapse, keyed to the sung words (everything else on the panel stitched long ago: the borders, the ink)
     work.schedule('life.speak', T.bridgeOn - 0.4, T.done);
     work.schedule('life.well', T.live - 0.35, T.live + 0.25);

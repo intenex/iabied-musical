@@ -350,18 +350,47 @@ function finds(): StitchPlan {
   return { items };
 }
 
+/** drop repeated points and degenerate items (a zero-length thread makes NaN normals in the kit) */
+function sanitize(plan: StitchPlan): StitchPlan {
+  const clean = (ps: P2[], min = 2) => {
+    const out: P2[] = [];
+    for (const p of ps) {
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+      const q = out[out.length - 1];
+      if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 2e-5) out.push(p);
+    }
+    return out.length >= min ? out : null;
+  };
+  const items: Stitch[] = [];
+  for (const it of plan.items) {
+    if ('path' in it) {
+      const path = clean(it.path);
+      if (path) items.push({ ...it, path } as Stitch);
+    } else if (it.kind === 'laid' || it.kind === 'satin') {
+      const poly = clean(it.poly, 3);
+      if (poly) items.push({ ...it, poly });
+    } else items.push(it);
+  }
+  return { items };
+}
+
+/** the designer's ink drawing under each vignette (see panel7) */
+export const INK_UNDER = false;
+
 let PLAN: StitchPlan | null = null;
 /** Panel 7's whole plan (panel-local): the ink underdrawing first, then the borders, then the vignettes */
 export function panel7(): StitchPlan {
   if (PLAN) return PLAN;
   const vign = [speak(), well(), bathe(), read(), tennis(), teach(), sing(), pub(), finds()];
-  const ink = asInk(merge(...vign));
+  // the designer's ink under the figures and props (not under the captions: their letters are drawn as they're
+  // stitched). OFF until the kit's ink decals stop producing NaN on this plan (reported to wl-a; ?wlonly=ink repro)
+  const ink = INK_UNDER ? asInk({ items: merge(...vign).items.filter((it) => it.kind !== 'text') }) : { items: [] };
   ink.items.forEach((it) => (it.id = `ink.${it.id ?? 'life'}`));
   const borders = merge(
     borderPlan({ band: 'lower', x0: 0, x1: P7.len, y0: 0, h: 0.08, specials: BORDER_PANEL.p7.lower }),
     borderPlan({ band: 'upper', x0: 0, x1: P7.len, y0: 0.42, h: 0.08, specials: BORDER_PANEL.p7.upper }),
   );
   borders.items.forEach((it) => (it.id = `life.border.${it.id ?? ''}`));
-  PLAN = merge(ink, borders as StitchPlan, ...vign);
+  PLAN = sanitize(merge(ink, borders as StitchPlan, ...vign));
   return PLAN;
 }
