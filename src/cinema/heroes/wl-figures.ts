@@ -70,6 +70,18 @@ import { strokeText } from './sh-trails.ts';
  *     fuselage({ len?: 0.26, id })              the cabin section that fell, torn at the back, threads trailing
  *     cloud({ w, h, seed?, id })                a laid-and-couched cloud band with scalloped stem edges
  *     waves({ w, h, rows?, id })                Bayeux sea: rows of curling stem lines in woad and pale woad
+ *     destroyer({ len?: 0.5, id })              a striped hull, lifebuoys on the rail where the Normans hung
+ *       shields; anchors stern (the depth-charge rack), bow, bridge, deck
+ *     depthCharge({ r?, burst?: 0..1, id })     a hooped drum; burst = ash knots and a ring of short rays
+ *     torpedo({ len?: 0.12, id, warhead? })     body, fins; the nose `.warhead` its own id (stitch it on its word)
+ *     submarine({ len?: 0.7, h?, id, cutaway? }) a 1962 hull and sail, CUT AWAY: the inside laid in madder,
+ *       bulkheads, a deck; anchors tube (the bow tube's mouth), r0..r3 (rooms' floor centres), sail, floor
+ *     house({ w?, h?, seed, id, empty?, person?: { seed, role, facing, raise }, door? })  a little house, one
+ *       person in its window; anchors window, mouth, head, door, roof
+ *     bust({ size, seed, role, facing, raise, id })   head and shoulders (a person in a window)
+ *     horse({ len?: 0.24, phase, coat?, far?, id, outlineOnly?, ink? })   galloping east; anchors saddle, head, tail
+ *     rider({ len, phase, role?, seed, coat, far, id, outlineOnly?, ink?, hold? })   a figure seated on a horse
+ *   PropPlan = StitchPlan & { anchors: Record<string, P2> }.
  *
  *   5. PLACING AND MERGING
  *     place(plan, { at: [x, y], scale?: 1, flip?: false, rot?: 0 })   a transformed copy (text boxes stay upright)
@@ -1249,6 +1261,328 @@ export function waves(o: { w: number; h: number; rows?: number; id?: string; col
     }
   }
   return { items };
+}
+
+// ---------------------------------------------------------------- props: the sea war (C's v3; B's Panel 1 ship)
+/** a filled shape's items with a chosen stitch for the fill */
+function solid(id: string, poly: P2[], col: string, line: string, angle = 0, kind: 'laid' | 'satin' = 'laid', couch?: string): Stitch[] {
+  return [{ kind, color: col, id: `${id}.fill`, poly, angle, couch } as Stitch, { kind: 'stem', color: line, id: `${id}.line`, path: poly, closed: true }];
+}
+/** a horizontal capsule (rounded rectangle) centred at c */
+function capsule(c: P2, w: number, h: number, n = 6): P2[] {
+  const r = h / 2;
+  return [...arc([c[0] + w / 2 - r, c[1]], r, r, -Math.PI / 2, Math.PI / 2, n), ...arc([c[0] - w / 2 + r, c[1]], r, r, Math.PI / 2, Math.PI * 1.5, n)];
+}
+const rectP = (x0: number, y0: number, x1: number, y1: number): P2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+export interface PropPlan extends StitchPlan {
+  /** named points (plan space) the caller hangs things on */
+  anchors: Record<string, P2>;
+}
+
+/**
+ * A destroyer in profile, in the Bayeux idiom (its hull striped in bands of wool like the Norman ships, its rail
+ * hung with lifebuoys where the Normans hung their shields), facing east. Origin: waterline, midships.
+ * ids: .hull .band .deck .bridge .funnel .mast .gun .buoy .rack. anchors: stern (the depth-charge rack), bow, bridge.
+ */
+export function destroyer(o: { len?: number; id?: string; hull?: string; bands?: string[]; line?: string } = {}): PropPlan {
+  const L = o.len ?? 0.5;
+  const id = o.id ?? 'destroyer';
+  const line = o.line ?? W.walnut;
+  const bands = o.bands ?? [W.ash, W.woad, W.buff];
+  const U = (x: number, y: number): P2 => [x * L, y * L];
+  const items: Stitch[] = [];
+  // the hull: a raised bow, a long sheer, a transom stern; below the waterline only a little shows
+  const hull = chaikin([U(-0.5, 0.055), U(-0.2, 0.05), U(0.2, 0.058), U(0.5, 0.085), U(0.44, 0.0), U(0.4, -0.03), U(-0.44, -0.028), U(-0.49, 0.0)], 1);
+  items.push(...solid(`${id}.hull`, hull, o.hull ?? W.ash, line, 0));
+  // plank bands
+  for (let k = 0; k < 3; k++) {
+    const y = 0.008 + k * 0.016;
+    items.push({ kind: 'stem', color: bands[k % bands.length], id: `${id}.band`, path: chaikin([U(-0.48, y + 0.002), U(-0.1, y), U(0.25, y + 0.004), U(0.44 + k * 0.012, y + 0.012)], 2, false) });
+  }
+  // the deck line and the superstructure
+  const sup = rectP(-0.06 * L, 0.052 * L, 0.12 * L, 0.11 * L);
+  items.push(...solid(`${id}.deck`, chaikin([U(-0.24, 0.05), U(-0.24, 0.075), U(0.2, 0.075), U(0.2, 0.058)], 0), W.buff, line, 0));
+  items.push(...solid(`${id}.bridge`, sup, W.linenDeep, line, Math.PI / 2));
+  items.push(...solid(`${id}.bridge.top`, rectP(0.04 * L, 0.11 * L, 0.115 * L, 0.135 * L), W.linenDeep, line, Math.PI / 2));
+  const win: P2[] = [];
+  for (let x = 0.05; x < 0.11; x += 0.014) win.push(U(x, 0.123));
+  items.push({ kind: 'knot', color: W.walnut, id: `${id}.bridge.windows`, at: win, size: 0.003 });
+  // the funnel (raked), its cap band
+  const fun = [U(-0.12, 0.074), U(-0.05, 0.074), U(-0.07, 0.17), U(-0.135, 0.17)] as P2[];
+  items.push(...solid(`${id}.funnel`, fun, W.ash, line, Math.PI / 2 - 0.2));
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.funnel.cap`, path: [U(-0.133, 0.158), U(-0.068, 0.158)] });
+  // the mast and its yard
+  items.push({ kind: 'stem', color: line, id: `${id}.mast`, path: [U(0.06, 0.135), U(0.055, 0.27)] });
+  items.push({ kind: 'stem', color: line, id: `${id}.mast`, path: [U(0.01, 0.235), U(0.1, 0.235)] });
+  items.push({ kind: 'split', color: line, id: `${id}.mast`, path: [U(0.055, 0.27), U(0.36, 0.08)] });
+  items.push({ kind: 'split', color: line, id: `${id}.mast`, path: [U(0.055, 0.27), U(-0.3, 0.075)] });
+  // guns fore and aft
+  for (const [x, f] of [[0.3, 1], [-0.32, -1]] as [number, number][]) {
+    const t = chaikin([U(x - 0.04, 0.075), U(x - 0.035, 0.1), U(x + 0.03, 0.1), U(x + 0.04, 0.075)], 1);
+    items.push(...solid(`${id}.gun`, t, W.ash, line, 0));
+    items.push({ kind: 'stem', color: line, id: `${id}.gun`, path: [U(x + 0.02 * f, 0.092), U(x + 0.11 * f, 0.105)] });
+  }
+  // lifebuoys along the rail, where the Bayeux ships hang their shields
+  for (let x = -0.2; x <= 0.19; x += 0.06) {
+    items.push({ kind: 'stem', color: W.madder, id: `${id}.buoy`, path: ellipse(U(x, 0.064), 0.008 * L * 1.6, 0.008 * L * 1.6, 10), closed: true });
+  }
+  // the depth-charge rack at the stern
+  items.push(...solid(`${id}.rack`, rectP(-0.49 * L, 0.055 * L, -0.42 * L, 0.075 * L), W.walnut, line, Math.PI / 2, 'satin'));
+  return { items, anchors: { stern: U(-0.47, 0.08), bow: U(0.5, 0.085), bridge: U(0.08, 0.135), deck: U(0, 0.075) } };
+}
+
+/** a depth charge (a drum with hoops), centred at its middle; `burst` (0..1) ash knots and a ring of short rays */
+export function depthCharge(o: { r?: number; id?: string; burst?: number; seed?: number } = {}): StitchPlan {
+  const r = o.r ?? 0.012;
+  const id = o.id ?? 'charge';
+  const b = o.burst ?? 0;
+  const items: Stitch[] = [];
+  if (b <= 0.5) {
+    const drum = capsule([0, 0], r * 2.2, r * 1.8, 4);
+    items.push(...solid(`${id}.drum`, drum, W.ash, W.walnut, Math.PI / 2, 'satin'));
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.hoop`, path: [[-r * 0.45, -r * 0.85], [-r * 0.45, r * 0.85]] });
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.hoop`, path: [[r * 0.45, -r * 0.85], [r * 0.45, r * 0.85]] });
+  }
+  if (b > 0) {
+    const rr = rng((o.seed ?? 0) + 77);
+    const R = r * (1.5 + 3 * b);
+    const knots: P2[] = [];
+    for (let k = 0; k < 18; k++) {
+      const a = rr() * Math.PI * 2, d = R * Math.sqrt(rr());
+      knots.push([Math.cos(a) * d, Math.sin(a) * d * 0.9]);
+    }
+    items.push({ kind: 'knot', color: W.ash, id: `${id}.burst`, at: knots, size: 0.004 });
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.2;
+      items.push({ kind: 'stem', color: W.ash, id: `${id}.burst.ray`, path: [[Math.cos(a) * R * 1.05, Math.sin(a) * R * 1.05], [Math.cos(a) * R * 1.45, Math.sin(a) * R * 1.45]] });
+    }
+  }
+  return { items };
+}
+
+/**
+ * A torpedo (or a missile lying flat): a long body, a rounded nose, fins and a screw at the tail, facing east.
+ * Origin: its centre. The nose (`.warhead`) is a separate id in its own wool, so it can be stitched on its word.
+ */
+export function torpedo(o: { len?: number; id?: string; body?: string; warhead?: string; line?: string } = {}): StitchPlan {
+  const L = o.len ?? 0.12;
+  const id = o.id ?? 'torpedo';
+  const line = o.line ?? W.walnut;
+  const h = L * 0.085;
+  const items: Stitch[] = [];
+  const body = [[-L / 2 + h * 0.4, h / 2], [L * 0.28, h / 2], [L * 0.28, -h / 2], [-L / 2 + h * 0.4, -h / 2], [-L / 2, -h * 0.25], [-L / 2, h * 0.25]] as P2[];
+  items.push(...solid(`${id}.body`, body, o.body ?? W.ash, line, 0));
+  const nose = chaikin([[L * 0.28, h / 2], [L * 0.42, h * 0.42], [L / 2, 0], [L * 0.42, -h * 0.42], [L * 0.28, -h / 2]], 1);
+  items.push(...solid(`${id}.warhead`, nose, o.warhead ?? W.madderDeep, line, 0));
+  items.push({ kind: 'stem', color: line, id: `${id}.fins`, path: [[-L / 2 + h * 0.2, h * 0.3], [-L / 2 - h * 0.2, h * 1.0], [-L / 2 + h * 0.9, h * 0.5]] });
+  items.push({ kind: 'stem', color: line, id: `${id}.fins`, path: [[-L / 2 + h * 0.2, -h * 0.3], [-L / 2 - h * 0.2, -h * 1.0], [-L / 2 + h * 0.9, -h * 0.5]] });
+  items.push({ kind: 'split', color: line, id: `${id}.band`, path: [[L * 0.1, h / 2], [L * 0.1, -h / 2]] });
+  return { items };
+}
+
+/**
+ * A submarine of 1962 in profile (a long hull, its sail with periscopes, a screw and rudder), facing east, and
+ * CUT AWAY: the pressure hull's inside laid in madder wool (the panel's own red; never a warning light), with
+ * bulkheads in split stitch and a deck. `h` sets the hull's height (make it fat for a big cutaway). Origin: the
+ * keel, midships. anchors: tube (the bow tube's mouth: lay a torpedo there), rooms (centres of the compartments,
+ * west to east: rooms.r0 … r3, each with its floor height `floor`), sail.
+ * ids: .hull .inside .bulkhead .deck .sail .scope .screw .tube
+ */
+export function submarine(o: { len?: number; h?: number; id?: string; hull?: string; inside?: string; line?: string; cutaway?: boolean } = {}): PropPlan {
+  const L = o.len ?? 0.7;
+  const H = o.h ?? L * 0.16;
+  const id = o.id ?? 'sub';
+  const line = o.line ?? W.walnut;
+  const cut = o.cutaway ?? true;
+  const items: Stitch[] = [];
+  // the outer hull: a long cigar with a blunt bow, the stern drawn out to the screw
+  const hullPts: P2[] = [];
+  const top = (u: number) => (u > 0.42 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.42) / 0.08, 2))) : u < -0.3 ? 1 - Math.pow((-0.3 - u) / 0.2, 1.6) * 0.75 : 1);
+  for (let i = 0; i <= 30; i++) {
+    const u = -0.5 + i / 30;
+    hullPts.push([u * L, H / 2 + (H / 2) * top(u)]);
+  }
+  for (let i = 30; i >= 0; i--) {
+    const u = -0.5 + i / 30;
+    hullPts.push([u * L, H / 2 - (H / 2) * top(u) * (u < -0.3 ? 0.9 : 1)]);
+  }
+  const hull = chaikin(hullPts, 1);
+  // the sail (conning tower) and its periscopes
+  const sail = chaikin([[-0.06 * L, H * 0.9], [-0.05 * L, H * 1.55], [0.08 * L, H * 1.55], [0.12 * L, H * 1.25], [0.13 * L, H * 0.9]], 1);
+  items.push(...solid(`${id}.sail`, sail, o.hull ?? W.ash, line, Math.PI / 2));
+  items.push({ kind: 'stem', color: line, id: `${id}.scope`, path: [[0.0, H * 1.55], [0.0, H * 1.95], [0.02 * L, H * 1.95]] });
+  items.push({ kind: 'stem', color: line, id: `${id}.scope`, path: [[0.035 * L, H * 1.55], [0.035 * L, H * 1.8]] });
+  items.push(...solid(`${id}.hull`, hull, o.hull ?? W.ash, line, 0));
+  // the screw and rudder at the stern
+  items.push(...solid(`${id}.screw`, chaikin([[-0.5 * L, H * 0.5], [-0.53 * L, H * 0.85], [-0.545 * L, H * 0.5], [-0.53 * L, H * 0.15]], 1), W.weld, line, Math.PI / 2, 'satin'));
+  items.push({ kind: 'stem', color: line, id: `${id}.rudder`, path: [[-0.47 * L, H * 0.5], [-0.49 * L, H * 1.05], [-0.43 * L, H * 0.85]] });
+  const anchors: Record<string, P2> = { sail: [0.03 * L, H * 1.55], tube: [0.47 * L, H * 0.42] };
+  if (cut) {
+    // the inside: the pressure hull inset from the outer, laid in madder; bulkheads split it into four rooms
+    const ins = 0.12;
+    const inner = chaikin([[-0.38 * L, H * ins + H * 0.08], [0.4 * L, H * ins], [0.44 * L, H * 0.3], [0.44 * L, H * 0.75], [0.4 * L, H * (1 - ins)], [-0.38 * L, H * (1 - ins) - H * 0.05], [-0.42 * L, H * 0.5]], 1);
+    items.push(...solid(`${id}.inside`, inner, o.inside ?? W.madder, W.madderDeep, 0, 'laid', W.madderDeep));
+    const floor = H * 0.24;
+    items.push({ kind: 'stem', color: W.walnut, id: `${id}.deck`, path: [[-0.39 * L, floor], [0.43 * L, floor]] });
+    const walls = [-0.18, 0.02, 0.24];
+    for (const x of walls) items.push({ kind: 'split', color: W.madderDeep, id: `${id}.bulkhead`, path: [[x * L, floor], [x * L, H * (1 - ins) - 0.004]] });
+    const xs = [-0.38, ...walls, 0.43];
+    xs.slice(0, -1).forEach((x, i) => (anchors[`r${i}`] = [((x + xs[i + 1]) / 2) * L, floor]));
+    anchors.floor = [0, floor];
+    // the bow tube
+    items.push({ kind: 'stem', color: W.walnut, id: `${id}.tube`, path: [[0.3 * L, H * 0.34], [0.47 * L, H * 0.34]] });
+    items.push({ kind: 'stem', color: W.walnut, id: `${id}.tube`, path: [[0.3 * L, H * 0.5], [0.47 * L, H * 0.5]] });
+  }
+  return { items, anchors };
+}
+
+// ---------------------------------------------------------------- props: houses and their people (C's alone)
+/**
+ * A head and shoulders in profile (a person seen in a window), facing east. Origin: the bottom of the shoulders.
+ * `size` = the head's radius (m). anchors: mouth, head, hand (where a raised hand would be).
+ */
+export function bust(o: { size?: number; seed?: number; role?: keyof typeof ROLES | RoleStyle; id?: string; facing?: 1 | -1; raise?: boolean } = {}): PropPlan {
+  const r = o.size ?? 0.011;
+  const id = o.id ?? 'bust';
+  const R: RoleStyle = typeof o.role === 'object' ? o.role : o.role ? ROLES[o.role] : citizen(o.seed ?? 0);
+  const f = o.facing ?? 1;
+  const items: Stitch[] = [];
+  const F = (p: P2): P2 => [p[0] * f, p[1]];
+  const sh = chaikin([[-r * 2.0, 0], [-r * 1.9, r * 1.2], [-r * 1.2, r * 1.8], [r * 1.1, r * 1.8], [r * 1.9, r * 1.1], [r * 2.0, 0]], 2).map(F);
+  items.push(...solid(`${id}.body`, sh, R.tunic, R.line, Math.PI / 2));
+  const hc: P2 = [r * 0.15, r * 2.75];
+  const H2 = (p: P2): P2 => F(add(hc, mul(p, r)));
+  const head = chaikin([...arc([0, 0], 1, 1.02, Math.PI * 1.32, Math.PI * 0.38, 9).map(H2), H2([0.82, 0.62]), H2([0.98, 0.25]), H2([1.36, -0.16]), H2([1.02, -0.3]), H2([1.06, -0.5]), H2([0.92, -0.78]), H2([0.5, -0.95]), H2([0.0, -0.98]), H2([-0.3, -0.96])], 1);
+  const hair = chaikin([...arc([0, 0], 1.08, 1.1, Math.PI * 0.36, Math.PI * 1.16, 7).map(H2), H2([-0.72, -0.52]), H2([-0.48, -0.18]), H2([0.15, 0.48]), H2([0.68, 0.56])], 1);
+  items.push({ kind: 'stem', color: R.line, id: `${id}.neck.line`, path: [F([r * 0.2, r * 1.8]), F([r * 0.4, r * 1.95]), F([-r * 0.5, r * 2.0]), F([-r * 0.45, r * 1.8])] });
+  items.push({ kind: 'stem', color: R.line, id: `${id}.head.line`, path: head, closed: true });
+  items.push({ kind: 'laid', color: R.hair, id: `${id}.hair.fill`, poly: hair, angle: 0.8 });
+  items.push({ kind: 'split', color: R.line, id: `${id}.hair.line`, path: hair, closed: true });
+  items.push({ kind: 'knot', color: R.line, id: `${id}.eye`, at: [H2([0.58, 0.08])], size: Math.min(0.0035, r * 0.3) });
+  const anchors: Record<string, P2> = { mouth: H2([1.25, -0.45]), head: H2([0, 0]), hand: F([r * 2.2, r * 3.4]) };
+  if (o.raise) {
+    const arm = chaikin(strip([F([r * 1.2, r * 1.2]), F([r * 2.1, r * 1.9]), F([r * 2.2, r * 3.3])], [r * 0.8, r * 0.7, r * 0.6]), 1);
+    items.push(...solid(`${id}.arm`, arm, R.sleeve ?? R.tunic, R.line, Math.PI / 2));
+    items.push({ kind: 'stem', color: R.line, id: `${id}.hand.line`, path: chaikin(ellipse(F([r * 2.25, r * 3.65]), r * 0.42, r * 0.55, 10), 1), closed: true });
+  }
+  return { items, anchors };
+}
+
+/**
+ * A little house in the idiom (walls, a pitched roof of couched tiles, a door, one window), a person in the
+ * window (bust) unless `empty`. Seeded variety: wall and roof wools, pitch, window shape, a chimney. Origin: the
+ * middle of its ground line. anchors: window (centre), mouth (the person's), door (its foot), roof (the ridge).
+ * ids: .wall .roof .tile .door .window .person.*
+ */
+export function house(o: { w?: number; h?: number; seed?: number; id?: string; empty?: boolean; person?: { seed?: number; role?: keyof typeof ROLES | RoleStyle; facing?: 1 | -1; raise?: boolean }; door?: 'shut' | 'open' } = {}): PropPlan {
+  const rr = rng((o.seed ?? 0) * 3.7 + 91);
+  const w = o.w ?? 0.085, h = o.h ?? 0.07;
+  const id = o.id ?? 'house';
+  const walls = [W.buff, W.linenDeep, W.weld, W.woadPale, W.sage];
+  const roofs = [W.madder, W.woad, W.sage, W.madderDeep, W.ash];
+  const wall = walls[Math.floor(rr() * walls.length)];
+  let roof = roofs[Math.floor(rr() * roofs.length)];
+  if (roof === wall) roof = W.madder;
+  const pitch = h * (0.55 + rr() * 0.35);
+  const items: Stitch[] = [];
+  items.push(...solid(`${id}.wall`, rectP(-w / 2, 0, w / 2, h), wall, W.walnut, Math.PI / 2));
+  const roofPoly: P2[] = [[-w / 2 - w * 0.08, h - 0.002], [w / 2 + w * 0.08, h - 0.002], [w * 0.04, h + pitch], [-w * 0.04, h + pitch]];
+  if (rr() < 0.5) items.push(...solid(`${id}.chimney`, rectP(w * 0.2, h + pitch * 0.35, w * 0.3, h + pitch * 0.85), W.madderDeep, W.walnut, Math.PI / 2, 'satin'));
+  items.push(...solid(`${id}.roof`, roofPoly, roof, W.walnut, 0));
+  for (let k = 1; k <= 2; k++) {
+    const y = h + (pitch * k) / 3;
+    const xw = (w / 2 + w * 0.08) * (1 - k / 3) + w * 0.04 * (k / 3);
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.tile`, path: [[-xw, y], [xw, y]] });
+  }
+  // the door on one side, the window on the other
+  const dx = rr() < 0.5 ? -1 : 1;
+  const door = chaikin([[dx * w * 0.32 - w * 0.08, 0], [dx * w * 0.32 + w * 0.08, 0], [dx * w * 0.32 + w * 0.08, h * 0.5], [dx * w * 0.32, h * 0.62], [dx * w * 0.32 - w * 0.08, h * 0.5]], 1);
+  items.push(...solid(`${id}.door`, door, o.door === 'open' ? W.walnut : W.oak, W.walnut, Math.PI / 2, 'satin'));
+  const wx = -dx * w * 0.12, wy = h * 0.52;
+  const ww = w * 0.42, wh = h * 0.56;
+  const arched = rr() < 0.5;
+  const winPoly = arched
+    ? [[wx - ww / 2, wy - wh / 2], [wx + ww / 2, wy - wh / 2], ...arc([wx, wy + wh / 2 - ww / 2], ww / 2, ww / 2, 0, Math.PI, 8).slice(0), [wx - ww / 2, wy - wh / 2]] as P2[]
+    : rectP(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2);
+  items.push(...solid(`${id}.window`, winPoly, W.woad, W.walnut, 0));
+  const anchors: Record<string, P2> = { window: [wx, wy], door: [dx * w * 0.32, 0], roof: [0, h + pitch], mouth: [wx, wy] };
+  if (!o.empty) {
+    const ps = o.person ?? {};
+    const b = bust({ size: ww * 0.2, seed: ps.seed ?? (o.seed ?? 0) + 5, role: ps.role, id: `${id}.person`, facing: ps.facing ?? (dx > 0 ? -1 : 1), raise: ps.raise });
+    const at: P2 = [wx, wy - wh / 2 + 0.001];
+    items.push(...place(b, { at }).items);
+    anchors.mouth = add(b.anchors.mouth, at);
+    anchors.head = add(b.anchors.head, at);
+  }
+  // the sill under the window
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.window.sill`, path: [[wx - ww / 2 - w * 0.04, wy - wh / 2], [wx + ww / 2 + w * 0.04, wy - wh / 2]] });
+  return { items, anchors };
+}
+
+// ---------------------------------------------------------------- props: the horse (E's racers)
+/**
+ * A horse in the Bayeux manner (an arched neck, a small head, long slim legs; a horse may be any wool), galloping
+ * east through `phase` (0..1; a flipbook steps it). Origin: between its hooves on the ground. `len` nose to tail.
+ * anchors: saddle (seat a figure({ pose: 'ride' }) there: its hip), head, tail. ids: .legFar .body .legNear .mane .tail .tack
+ */
+export function horse(o: { len?: number; phase?: number; id?: string; coat?: string; far?: string; line?: string; outlineOnly?: boolean; ink?: boolean } = {}): PropPlan {
+  const L = o.len ?? 0.24;
+  const id = o.id ?? 'horse';
+  const line = o.ink ? W.ink : o.line ?? W.walnut;
+  const coat = o.coat ?? W.buff, far = o.far ?? W.madder;
+  const p = o.phase ?? 0;
+  const U = (x: number, y: number): P2 => [x * L, y * L];
+  const items: Stitch[] = [];
+  const draw = (part: string, poly: P2[], col: string, angle: number) => {
+    if (o.ink) return items.push({ kind: 'ink', color: W.ink, id: `${id}.${part}.line`, path: [...poly, poly[0]] });
+    if (!o.outlineOnly) items.push({ kind: 'laid', color: col, id: `${id}.${part}.fill`, poly, angle });
+    items.push({ kind: 'stem', color: line, id: `${id}.${part}.line`, path: poly, closed: true });
+  };
+  const s = Math.sin(TAU * p), c = Math.cos(TAU * p);
+  const bodyY = 0.5 + 0.02 * c;
+  // legs: shoulder and hip joints, angles from down (+ forward), knees fold
+  const leg = (root: P2, a: number, k: number, fore: boolean): P2[] => {
+    const l1 = 0.2, l2 = 0.22;
+    const knee = add(root, mul(dirA(a), l1));
+    const hoof = add(knee, mul(dirA(a + (fore ? k : -k)), l2));
+    const pts = strip([root, knee, hoof], [0.07, 0.04, 0.032], [false, true]);
+    return chaikin(pts, 1).map(([x, y]) => [x * L, y * L] as P2);
+  };
+  const sh: P2 = [0.2, bodyY - 0.05], hp: P2 = [-0.22, bodyY - 0.03];
+  draw('legFar', leg(sh, 0.55 * s + 0.15, 0.4 * Math.max(0, -s), true), far, 0);
+  draw('legFar', leg(hp, -0.5 * s - 0.1, 0.5 * Math.max(0, s), false), far, 0);
+  // (the neck rises from the withers; the head at the top front; this outline runs round neck, head, chest, belly, rump)
+  const body = chaikin([U(0.2, bodyY + 0.07), U(0.32, bodyY + 0.2), U(0.4, bodyY + 0.3), U(0.46, bodyY + 0.35), U(0.5, bodyY + 0.36), U(0.58, bodyY + 0.24), U(0.6, bodyY + 0.2), U(0.56, bodyY + 0.18), U(0.46, bodyY + 0.24), U(0.4, bodyY + 0.12), U(0.36, bodyY + 0.0), U(0.3, bodyY - 0.1), U(0.18, bodyY - 0.13), U(-0.12, bodyY - 0.12), U(-0.26, bodyY - 0.08), U(-0.3, bodyY + 0.0), U(-0.25, bodyY + 0.07), U(-0.05, bodyY + 0.05)], 1);
+  draw('body', body, coat, 0.2);
+  draw('legNear', leg([0.22, bodyY - 0.06], -0.55 * s + 0.1, 0.4 * Math.max(0, s), true), coat, 0);
+  draw('legNear', leg([-0.2, bodyY - 0.04], 0.5 * s - 0.05, 0.5 * Math.max(0, -s), false), coat, 0);
+  const ink = o.ink;
+  items.push({ kind: ink ? 'ink' : 'stem', color: line, id: `${id}.mane`, path: [U(0.25, bodyY + 0.11), U(0.34, bodyY + 0.22), U(0.42, bodyY + 0.33), U(0.47, bodyY + 0.37)] } as Stitch);
+  items.push({ kind: ink ? 'ink' : 'stem', color: line, id: `${id}.ear`, path: [U(0.475, bodyY + 0.355), U(0.47, bodyY + 0.41), U(0.495, bodyY + 0.36)] } as Stitch);
+  items.push({ kind: ink ? 'ink' : 'stem', color: line, id: `${id}.tail`, path: chaikin([U(-0.28, bodyY + 0.04), U(-0.36, bodyY + 0.02 + 0.03 * s), U(-0.42, bodyY - 0.08), U(-0.4, bodyY - 0.2)], 2, false) } as Stitch);
+  items.push({ kind: ink ? 'ink' : 'stem', color: line, id: `${id}.tail`, path: chaikin([U(-0.28, bodyY + 0.02), U(-0.34, bodyY - 0.02), U(-0.37, bodyY - 0.14)], 2, false) } as Stitch);
+  if (!ink) items.push({ kind: 'knot', color: line, id: `${id}.eye`, at: [U(0.5, bodyY + 0.3)], size: 0.003 });
+  items.push({ kind: ink ? 'ink' : 'split', color: line, id: `${id}.tack`, path: [U(0.56, bodyY + 0.22), U(0.47, bodyY + 0.27), U(0.3, bodyY + 0.12)] } as Stitch);
+  // the saddle and its girth
+  const sad = chaikin([U(-0.06, bodyY + 0.05), U(0.12, bodyY + 0.07), U(0.1, bodyY - 0.02), U(-0.04, bodyY - 0.03)], 1);
+  if (!o.outlineOnly && !ink) items.push({ kind: 'satin', color: W.madderDeep, id: `${id}.tack.saddle`, poly: sad, angle: 0 });
+  items.push({ kind: ink ? 'ink' : 'stem', color: line, id: `${id}.tack.saddle.line`, path: sad, ...(ink ? {} : { closed: true }) } as Stitch);
+  return { items, anchors: { saddle: U(0.03, bodyY + 0.05), head: U(0.52, bodyY + 0.3), tail: U(-0.4, bodyY - 0.2) } };
+}
+
+/** a rider on a horse (both from the plans above), galloping east; origin under the horse's hooves */
+export function rider(o: { len?: number; phase?: number; id?: string; role?: keyof typeof ROLES | RoleStyle; seed?: number; coat?: string; far?: string; outlineOnly?: boolean; ink?: boolean; hold?: Hold } = {}): PropPlan {
+  const id = o.id ?? 'rider';
+  const L = o.len ?? 0.24;
+  const h = horse({ len: L, phase: o.phase, id: `${id}.horse`, coat: o.coat, far: o.far, outlineOnly: o.outlineOnly, ink: o.ink });
+  const f = figure({ role: o.role ?? 'racer', seed: o.seed, pose: 'ride', phase: o.phase, id: `${id}.man`, height: L * 0.72, outlineOnly: o.outlineOnly, ink: o.ink, hold: o.hold });
+  // seat the figure's hip on the saddle; its far leg hides behind the horse, so draw: far leg … horse … rest
+  const at = sub(h.anchors.saddle, f.anchors.hip);
+  const man = place(f, { at });
+  const farLeg = man.items.filter((it) => it.id?.includes('.legFar') || it.id?.includes('.shoeFar'));
+  const rest = man.items.filter((it) => !(it.id?.includes('.legFar') || it.id?.includes('.shoeFar')));
+  return { items: [...farLeg, ...h.items, ...rest], anchors: { ...h.anchors, head: add(f.anchors.head, at), hand: add(f.anchors.hand, at) } };
 }
 
 // ---------------------------------------------------------------- preview stand-ins (not the medium)
