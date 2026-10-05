@@ -43,6 +43,13 @@ Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the
   4. PAYOUT fragments at the frame edge (69.9).
   5. The leaders and flags don't read (113.6).
   6. The calculator: plates behind CALCULATOR, the scientist only an arm, and a weak 9:16 frame.
+- 2026-10-04 ≈20:50, ld-d's loop v1 and bridge v1 (snapshot d930391f, 16:9). Strong: Rich!, the staircase of PAYOUTs, the NOTICE "ONE LAB: NO MORE RACE." with STILL CLIMBING., NOW HIRING · APPLICANTS ALIVE → 0, the crew abreast. Notes sent:
+  1. The lyric sits over the PAYOUT numerals in the loop (use 'high').
+  2. "Right back here" in 16:9 loses the leading digits (B asked for a 16:9 darkShot fix).
+  3. The merge reads tiny inside the ring.
+  4. 147.6 looks like a downward angle (the camera rule).
+  5. The crane into the black needs the sputtering `??` above.
+- 2026-10-04 ≈20:40: github.com stopped resolving in DNS. Builders commit locally; the background watcher pushes main when it's back.
 
 ## Next step
 
