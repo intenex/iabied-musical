@@ -30,6 +30,53 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · HOOK1 + HOOK2 (builder B)
 
+Files: `sections/hook1.ts`, `sections/hook2.ts`, `sections/b-hook.ts` (the hook's choreography from word times: which rung, plate and arrow lights when, the blackout and the kept `??`), `sections/b-time.ts` (every hook word by text: `hookTimes(ctx, 'hook1'|'hook2'|'hook3')`), the shared hero `src/cinema/heroes/ld-ladder.ts`. Words: `copy.ts` › SHARED.rungs / SHARED.plates (the plates' words), `LADDER_COPY` (the ×5 label), SHARED.companies (the climbers' chest plates: tower i wears companies[i]).
+
+### Shared hero: THE LADDER (`src/cinema/heroes/ld-ladder.ts`)
+Full API in the file header (stable; it only grows).
+- `new Ladder({ env, rungs?: 14, plates?: 10, cage?, lights?, tags?, dollars?, x5?, seed?, payouts?, world?, width?, wrapAt?, wrapFrom? })`; add `ladder.group` to A's `tower.ladderFrame` (origin = the foot platform's centre, +Y up, the climbing face toward +Z).
+- Scale: rung i at y = 1.0·i (rung 1 = $10B); rails 1.4 m apart; PAYOUT plates on the LEFT (x −1.4 out to ≈ −5…−7, growing with the number), TOP RUNG? on the RIGHT (x 1.4…3.3), 0.84 m tall; ×5 arrows in the gap at x ≈ −1.05; SMARTER AI tags 0.33 m under each rung; the `$` crest top-right on each PAYOUT (rung i has i); cage hoops from y 2.75, out to z ≈ 1.07.
+- Per sub-frame: `ladder.update(cin, sub.t, { frameT, rungs, payout, top, tags?, dollars?, x5?, boom?, keep?, keepGain?, gain?, chaseRate?, lightGain? })`; each list is a count (lit since forever) or strike times by rung (index 0 = rung 1).
+- `boom(t, tBoom, tBack, seed?)` = the blackout envelope (1 → 0 on one frame → each tube re-strikes); A's night takes `blackout: 1 − boom`.
+- Frames (world): `rungFrame(i, x?)`, `plateFrame(i, 'payout'|'top')`, `payoutSpan(i)`, `flagFrame(i, side, k?)`, `ringFrame()`, `local(x, y, z)`, `topLit(state, t)`.
+- Shots: `framings.climb|plates|dark(ladder, i, portrait, u)`; `darkShot(ladder, i, portrait, tIn, tOut, darks, t, ft)` = THE "IN THE DARK" FRAME by construction (hook 1 on rung 5; D's loop on rung 6) with `DARK_CLOUD` (the cloud's notches above rung i).
+- THE WORLD LADDER (D's bridge, E's hook 3): `{ world: true, width: 7.5 }`: mid-rails every 2.5 m, one tube per bay, no cage; from rung `wrapFrom` (5) each PAYOUT number wraps round its plate's outer corner (the last three groups on the front, the first digits on a side panel).
+
+### HOOK 1 (31.57–56.52): one company's ladder (tower 3, AI CORP.), rungs 2–4
+| shot | frame time | what | constants (hook1.ts) |
+|---|---|---|---|
+| S1 step | 31.57 → 2nd "Climb" (34.84) | rung 2 strikes on "Climb", the climber steps up; "(climb)" strikes tower 4's rung (the echo); $50,000,000,000 on "fifty"; a slow crane, a kick on each stomp | `camera('step')`, `KICK`, `KICK_TAU`, `HERO_TOWER`, `ECHO_TOWER` |
+| S2 list | → 3rd "Climb" (37.95) | along the PAYOUT column from its outer end; $250,000,000,000 on "two-fifty" | `camera('list')` |
+| S3 trillion | → 4th "Climb" (41.07) | front-on PAYOUT 4, $1,250,000,000,000 on "trillion", held, then the pull back past the ladder on "and a quarter" | `camera('trillion')` (the hold ends 0.55 s after "trillion") |
+| S4 into | → "In" (44.66) | rung 5 strikes (its PAYOUT stays dark: the book stops at rung 4); crane up past dark glass into the cloud by "ends" | `camera('into')` |
+| S5 dark | → "Every" (47.80) | THE "IN THE DARK" FRAME (`darkShot`, rung `DARK_RUNG` = 5); the cloud closes a notch on each "dark" (45.00, 46.56) | `DARK_RUNG`, ld-ladder `framings.dark`, `DARK_CLOUD` |
+| S6 x5 | → "And" (50.15) | the ×5 arrows light one per word up the PAYOUT column, the camera climbing with the chaser | `camera('x5')`; arrow times = b-hook `x5` (the six words) |
+| S7 top | → "(boom)" (51.24) | under the climber, tilting up into the black | `camera('top')` |
+| S8 black | → "Nobody" (54.34) | black on one frame; the top lit rung's `??` sputters alone from "(boom)"'s end + `KEEP_LAG` | `camera('black')`, `BLACK_EXPOSURE`, b-hook `KEEP_LAG` |
+| S9 rack | → 56.52 | the lights re-strike; along the TOP RUNG? column, focus racking up it to rung 5 on "top" | `camera('rack')`, `AP.rack` |
+
+### HOOK 2 (87.89–112.83): the race, eight towers in lockstep (A's row 0–7, companies[i])
+| shot | frame time | what | constants (hook2.ts) |
+|---|---|---|---|
+| R1 row | 87.89 → "fifty" − `FIFTY_LEAD` | the row from its front left: eight rungs strike together on "Climb" | `camera('row')` |
+| R1b fifty | → 2nd "Climb" (91.03) | close three-quarter on tower 2's $50,000,000,000, the others receding | `camera('fifty')`, `FIFTY_LEAD` |
+| R2 pair | → 3rd "Climb" (94.15) | tower 4's PAYOUT 3 big, tower 3's beyond: $250,000,000,000 together | `camera('pair')`, `PAIR` |
+| R3 file | → 4th "Climb" (97.26) | the diagonal file from tower 3's $1,250,000,000,000 | `camera('file')` |
+| R4 past | → "ladder" − 0.25 (99.25) | plates 5–6 front-on with the enamel plate (SHARED.plates.extrapolation; lamp on at "nobody"); rung 5 on "Climb", $6,250,000,000,000 on "nobody", rung 6 on "where" | `camera('past')`, `ENAMEL` (centre, size), `plan()` |
+| R5 tunnel | → "In" (100.73) | inside tower 3's cage looking up the hoops into the cloud; $31,250,000,000,000 strikes on "ladder" | `camera('tunnel')` |
+| R6 darkrow | → "Every" (103.90) | the whole row front-on from far: the cloud down a notch on each of the four "dark"s | `camera('darkrow')`, the cloud in `update()` |
+| R7 race | → "And" (106.25) | along the row from its right end: eight ×5 chasers climbing a word at a time | `camera('race')`, `CHASE(i)` (bulb chase speeds) |
+| R8 tops | → "(boom)" (107.32) | low under the row, looking up its tops into the cloud | `camera('tops')` |
+| R9 redline | → "Nobody" (110.48) | black; the eight top `??`s sputter one by one from tower 2 rightward, a receding red line | `camera('redline')`, `REDLINE_STEP`, `KEEP_GAIN`, `BLACK_EXPOSURE` |
+| R10 qrow | → 112.83 | the lights back; dolly along the row of TOP RUNG? signs, every one `??` | `camera('qrow')` |
+
+### Recipes
+- **A hit lands early or late:** the leads are in `b-hook.ts` (`TOP_LAG`, `TAG_LAG`, `DOLLAR_LAG`, `KEEP_LAG`) and each hook's `plan()` (which word strikes which PAYOUT). Words are found by text in `b-time.ts`, so a re-aligned take moves every hit.
+- **Change a plate's words or a payout:** `copy.ts` › SHARED (director) or `LADDER_COPY` (B); the plates are built at load (reload).
+- **Move a shot:** each shot is one `case` in `camera()` (ladder-local metres: x right, y up the ladder, z out of its face); the focus subject is `focusPoint()`. The camera rule (never look down) is enforced after.
+- **Lyrics placement:** each section's `lyrics()`; the line sits high in the black, mid in the blackout.
+- **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3,53.0,55.9 --out /tmp/b` and again with `--w 1080 --h 1920`; hook 2: `--at 90.3,95.9,98.6,101.9,107.1,109.8,111.9`. Look-dev of the world ladder: add `--q '&bworld=1'` at 48.9.
+
 ## C · BOSS + V2 (builder C)
 
 Files: `sections/boss.ts`, `sections/v2.ts`, helpers `sections/c-time.ts` (word times by text), `sections/c-row.ts` (a row tower with B's ladder, a figure and D's company sign; the rung-lighting rule), `sections/c-signs.ts` (stencil neon, arrow signs); the hero `heroes/ld-figures.ts` (+ `heroes/ld-figures-shape.ts`). Words: `copy.ts` › `BOSS`, `V2`, `C_FIGURES`. Shots are picked on `sub.frameT` (`shotAt`), moves run on `sub.t`.
