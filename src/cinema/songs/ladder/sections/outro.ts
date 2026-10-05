@@ -97,7 +97,7 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       // the great hit: pull back until the board and the whole ladder share the frame
       const e = easeInOutCubic(seg(t, T.swell, T.climbDown));
       return P
-        ? { p: [B.x - 2.0 - 2.0 * e, B.y - 0.4 - 0.6 * e, 11.0 + 9 * e], tg: [B.x - 1.5 - 3.5 * e, B.y + 0.1, 0], fov: 52, ap: 0.03 }
+        ? { p: [B.x - 0.6 - 1.6 * e, B.y - 0.4 - 0.6 * e, 11.0 + 9 * e], tg: [B.x - 0.4 - 2.6 * e, B.y + 0.1, 0], fov: 52, ap: 0.03 }
         : { p: [B.x - 2.8 - 4.0 * e, B.y - 0.4 - 1.4 * e, 9.8 + 10 * e], tg: [B.x - 1.8 - 6.0 * e, B.y + 0.1 - 0.6 * e, 0], fov: 38, ap: 0.03 };
     }
   }
@@ -221,7 +221,8 @@ const section: CinemaSection = {
     const id = shotId(s.T, t);
     // the board shows the statement word by word as it's said: the read-along line steps back while it does
     const quiet = t >= s.T.if - 0.4 && t <= s.T.itEnd + 0.6;
-    if (id === 'easy' || id === 'hard') return { ...CLIMB, place: P ? 0.86 : 0.88, mode: quiet ? 'quiet' : 'full' };
+    // (in 9:16 the quiet line would be too small to read: it stays full)
+    if (id === 'easy' || id === 'hard') return { ...CLIMB, place: P ? 0.86 : 0.88, mode: quiet && !P ? 'quiet' : 'full' };
     if (id === 'down') return { ...CLIMB, place: P ? 0.82 : 'low' };
     return { ...CLIMB, place: 'low' };
   },
