@@ -74,6 +74,10 @@ const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
 const DIES_PUSH = 3;
 /** the board's framing (C's view 'face'), fov per aspect */
 const BOARDCAM = { fov: 29, pfov: 27, drop: 3.6, pdrop: 6 };
+/** the rest of the bowl lifts blank cards this long after "everywhere" (all up before DIES) */
+const EVERY_UP = 0.05;
+/** DIES' flip starts this long before the crowd's word, so every card's black face turns out on the word's frame */
+const DIES_EDGE = 0.07;
 /** how long the rest of the bowl takes to lower its cards after DIES (s) */
 const AFTER_DIES_DOWN = 1.1;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
@@ -146,6 +150,7 @@ function stunt(portrait: boolean): Stunt {
     });
   };
   const inFar = (i: number) => SEATS.u[i] >= span[0] && SEATS.u[i] <= span[1];
+  const inNear = (i: number) => SEATS.u[i] >= nspan[0] && SEATS.u[i] <= nspan[1];
   const layers: Layer[] = [
     // S1: the labs flip in left to right; flares, the padlock and the cranes on their words
     { t0: T.its - 0.1, region: FAR, picture: labsPic, flip: { kind: 'wipe', dir: 'right', dur: 0.5 }, clean: true },
@@ -170,8 +175,10 @@ function stunt(portrait: boolean): Stunt {
     { t0: T.everyone - 0.45, region: NEAR, ink: INK.white, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.2 } },
     { t0: T.everyone, region: NEAR, picture: thesisNear[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
     { t0: T.everywhere, region: NEAR, picture: thesisNear[1], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
-    // S11: DIES: every card in the stadium black, on one frame
-    { t0: T.dies, ink: INK.black, flip: { kind: 'cut', jitter: 0 }, tight: true, clean: true },
+    // "everywhere": the rest of the bowl lifts its cards too, blank paper (so on DIES every card is already up)
+    { t0: T.everywhere + EVERY_UP, fn: (i) => (inFar(i) || inNear(i) ? CLEAR : INK.white), flip: { kind: 'round', from: 0.75, dur: 0.35, both: true } },
+    // S11: DIES: every card in the stadium flips black, on one frame (a flip turns its ink edge-on ≈0.04 s in)
+    { t0: T.dies - DIES_EDGE, ink: INK.black, flip: { kind: 'cut', jitter: 0 }, tight: true, clean: true },
     // S12: the far stand becomes the map; the rest of the bowl lowers its cards
     { t0: T.it6, region: FARMAP, picture: mapPic, flip: { kind: 'ripple', at: [0.68, 0.32], dur: 0.6 }, clean: true },
     { t0: T.diesEnd + 0.2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: AFTER_DIES_DOWN } },
