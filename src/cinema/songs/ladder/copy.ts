@@ -245,6 +245,12 @@ export const BOSS = {
   towerSubs: SHARED.companies.map((c) => ('sub' in c ? c.sub : undefined) as string | undefined),
   /** S2 (71.90–75.20) the thought bubble over every boss at once (src: book's footnote, the "least bad project"; Intro: the "wrong people") */
   bubble: SHARED.boss.bubble,
+  /**
+   * S2 on "liar" (74.62): the small red tag each bubble's arrow lands on, beside the rival it points at (and the
+   * rival's, beside THE BOSS): "a liar" is the character's word in the lyric, not the book's; the question mark
+   * keeps it his suspicion of the other, as each thinks of the other
+   */
+  liar: 'LIAR?',
   /** S3 (75.26–) the badge's front, struck gold on "eighty" (src: book: "80 percent, say", the book's hypothetical) */
   badgeFront: badgeFace(SHARED.boss.badgeFront),
   /** S5 (81.96–) the badge's back, round on "Flip", fully lit on "five" (the arithmetic: 80% sure leaves 1 in 5) */
