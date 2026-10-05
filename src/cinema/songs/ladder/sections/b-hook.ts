@@ -27,14 +27,16 @@ export interface HookPlan {
   from: number;
   /** PAYOUT strike times by rung (index 0 = rung 1); -1e9 = lit since before the hook; Infinity = dark */
   payout: number[];
-  /** how many rungs the hook climbs (one per "Climb") */
+  /** how many rungs the hook climbs on its "Climb"s (one per "Climb") */
   climbs?: number;
+  /** more steps after the "Climb"s (hook 2's rung 6 on "where"): their times */
+  extra?: number[];
 }
 
 /** the hero ladder's state at frame time ft (rungs, plates, tags, the ×5 chaser, the blackout) */
 export function hookLadder(T: HookTimes, plan: HookPlan, ft: number, seed = 0): LadderState & { boom: number; keepAt: number } {
   const lit0 = plan.from;
-  const steps = T.climb.slice(0, plan.climbs ?? T.climb.length);
+  const steps = hookSteps(T, plan);
   const rungs: number[] = [];
   for (let i = 1; i <= lit0; i++) rungs.push(-1e9);
   for (const s of steps) rungs.push(s);
@@ -50,5 +52,5 @@ export function hookLadder(T: HookTimes, plan: HookPlan, ft: number, seed = 0): 
 
 /** the climber's rung schedule: the "Climb" times (one step each) */
 export function hookSteps(T: HookTimes, plan: HookPlan) {
-  return T.climb.slice(0, plan.climbs ?? T.climb.length);
+  return [...T.climb.slice(0, plan.climbs ?? T.climb.length), ...(plan.extra ?? [])];
 }

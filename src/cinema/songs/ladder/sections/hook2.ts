@@ -1,16 +1,311 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { Ladder, LADDER, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { Night } from '../../../heroes/ld-night.ts';
+import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { sputter } from '../../../heroes/ld-neon.ts';
+import { hit, shake, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { hookTimes, type HookTimes } from './b-time.ts';
+import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-17.md). */
+/**
+ * HOOK 2 (87.89–112.83, builder B): THE RACE. Eight towers along the rooftops (A's row), eight companies, eight
+ * ladders climbing in lockstep: every "Climb" strikes the same rung on all eight and every climber steps at once,
+ * every number strikes eight identical PAYOUT signs; their bulb borders chase at slightly different speeds (racing).
+ * On "nobody knows where the ladder ends" the climb goes past the book's four rungs: rung 5 ($6,250,000,000,000)
+ * and rung 6 ($31,250,000,000,000), beside the enamel plate that says so (our arithmetic; the book stops at rung 4).
+ * Two "In the dark" lines: the cloud comes down a notch on each "dark". "(boom)" = black; the eight top `??`s
+ * sputter in the black one after another, a red line across the city; "Nobody knows": the lights come back and
+ * the camera runs along the row of TOP RUNG? signs, all the same `??`. No frame repeats hook 1.
+ * Shots (frame-time windows from the sung words, b-time.ts; the camera a little higher on each "Climb"):
+ *   R1 row       87.89 → 2nd "Climb"   across the row from its left end: eight rungs strike together on "Climb",
+ *                                      eight $50,000,000,000 on "fifty"; the climbers step in lockstep.
+ *   R2 pair      → 3rd "Climb"         over tower 4's shoulder to tower 3: two PAYOUT 3s strike $250,000,000,000 together.
+ *   R3 file      → 4th "Climb"         a diagonal file from tower 3's PAYOUT 4 down the row: eight $1,250,000,000,000.
+ *   R4 past      → "ladder" − 0.25     tower 3's plates 5 and 6 front-on with the enamel plate: rung 5 on "Climb",
+ *                                      $6,250,000,000,000 on "nobody" (the lamp clicks on), rung 6 on "where".
+ *   R5 tunnel    → "In"                inside tower 3's cage, looking up the hoops: $31,250,000,000,000 strikes on
+ *                                      "ladder" beside it; the hoops climb into the cloud by "ends".
+ *   R6 darkrow   → "Every"             the whole row front-on from far off: eight lit columns, the cloud a notch
+ *                                      lower on each of the four "dark"s.
+ *   R7 race      → "And"               along the row from its right end: eight ×5 chasers climbing a word at a time.
+ *   R8 tops      → "(boom)"            low under the row, looking up its eight dark tops into the cloud.
+ *   R9 redline   → "Nobody"            black on one frame; the eight top `??`s sputter one by one, a red line in the dark.
+ *   R10 qrow     → 112.83              the lights come back; dolly along the row of TOP RUNG? signs, every one `??`.
+ * Constants for every shot are at the top of this file; EDIT.md › B has the table.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the eight towers of A's row (0..7 left to right); the close shots are on HERO's ladder (AI CORP., the boss's own) */
+const N = 8;
+const HERO = 3;
+const PAIR = 4;
+/** hook 2's plan: every ladder starts on rung 1 (PAYOUT 1 lit); 2–4 on the numbers, 5 on "nobody", 6 on "ladder" */
+const plan = (T: HookTimes): HookPlan => ({
+  from: 1,
+  payout: [-1e9, T.fifty, T.twoFifty, T.trillion, T.nobody, T.ladder],
+  extra: [T.where],
+});
+/** the bulb borders race: chase speed per tower (bulbs per second) */
+const CHASE = (i: number) => 6.4 + ((i * 5) % 7) * 0.45;
+/** the enamel plate (our arithmetic) on the hero's tower: its centre (ladder-local m) and size; lamp on at "nobody" */
+const ENAMEL = { x: -7.9, y: 5.5, w: 2.9, h: 1.45 };
+/** the eight `??`s' brightness in the black (ld-ladder keepGain) */
+const KEEP_GAIN = 2.2;
+/** the cut from the wide row to the close PAYOUT 2 comes this long before "fifty" */
+const FIFTY_LEAD = 0.14;
+/** the eight `??`s in the black start sputtering this far apart, left to right (s) */
+const REDLINE_STEP = 0.22;
+/** grade: hotter than hook 1 (the chant climbs in pitch) */
+const GRADE = { exposure: 1.04, bloom: 0.56, bloomRadius: 0.88, halation: 0.36, saturation: 1.08, contrast: 1.09 };
+/** exposure multiplier in the blackout (only the `??` is lit, so this lifts it alone) */
+const BLACK_EXPOSURE = 1.6;
+/** the haze between the signs (ld-night multiplier): lower than the night's default so the numerals stay crisp */
+const HAZE = 0.55;
+const AP = { wide: 0.04, mid: 0.05, tight: 0.06 };
+/** the camera kick on each "Climb" (m) and its decay (s) */
+const KICK = 0.03;
+const KICK_TAU = 0.16;
+
+// ---------------------------------------------------------------- state
+let T: HookTimes;
+let P: HookPlan;
+let night: Night;
+const ladders: Ladder[] = [];
+const climbers: Figure[] = [];
+let enamel: EnamelPlate;
+
+type V3 = [number, number, number];
+interface Cam {
+  pos: THREE.Vector3;
+  tg: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+}
+
+function shotId(ft: number) {
+  if (ft < T.fifty - FIFTY_LEAD) return 'row';
+  if (ft < T.climb[1]) return 'fifty';
+  if (ft < T.climb[2]) return 'pair';
+  if (ft < T.climb[3]) return 'file';
+  if (ft < T.ladder - 0.25) return 'past';
+  if (ft < T.dark0) return 'tunnel';
+  if (ft < T.every[0]) return 'darkrow';
+  if (ft < T.and) return 'race';
+  if (ft < T.boom) return 'tops';
+  if (ft < T.nobody2) return 'redline';
+  return 'qrow';
+}
+
+/** a world point from tower i's ladder-local metres */
+const L = (i: number, p: V3) => ladders[i].local(p[0], p[1], p[2]);
+
+function camera(id: string, t: number, portrait: boolean): Cam {
+  const hw = LADDER.width / 2;
+  const topX = hw + LADDER.plateGap + LADDER.topW / 2;
+  switch (id) {
+    case 'row': {
+      // from the front left of the row, rung-2 height: the file of towers, eight rungs striking together on "Climb"
+      const e = easeInOutCubic(seg(t, 87.7, T.fifty));
+      return portrait
+        ? { pos: L(1, [-4 + 2 * e, 1.7 + 0.3 * e, 13]), tg: L(3, [0, 2.6, 0]), fov: 50, ap: AP.wide }
+        : { pos: L(1, [-6 + 2.5 * e, 1.8 + 0.3 * e, 11]), tg: L(4, [0, 2.4, 0]), fov: 36, ap: AP.wide };
+    }
+    case 'fifty': {
+      // close and three-quarter on tower 2's PAYOUT 2, towers 3's and 4's the same number receding behind it
+      const e = smooth(seg(t, T.fifty - FIFTY_LEAD, T.climb[1]));
+      return portrait
+        ? { pos: L(2, [-6.4 + 0.3 * e, 1.85, 4.6]), tg: L(2, [-1.0, 2.15, -1.6]), fov: 46, ap: AP.tight }
+        : { pos: L(2, [-6.9 + 0.4 * e, 1.85, 3.9]), tg: L(2, [0.4, 2.1, -2.4]), fov: 38, ap: AP.tight };
+    }
+    case 'pair': {
+      // from tower 4's right front, past its ladder: its PAYOUT 3 big and tower 3's the same number beyond it
+      const e = smooth(seg(t, T.climb[1], T.climb[2]));
+      return portrait
+        ? { pos: L(PAIR, [1.6 - 0.4 * e, 2.75 + 0.2 * e, 6.6]), tg: L(PAIR, [-7.5, 3.25, -2.4]), fov: 48, ap: AP.mid }
+        : { pos: L(PAIR, [2.2 - 0.5 * e, 2.8 + 0.2 * e, 5.4]), tg: L(PAIR, [-8.5, 3.2, -3.0]), fov: 42, ap: AP.mid };
+    }
+    case 'file': {
+      // a diagonal file: tower 3's PAYOUT 4 big at the left, the other ladders receding to the right
+      const e = smooth(seg(t, T.climb[2], T.climb[3]));
+      return portrait
+        ? { pos: L(HERO, [-7.6 + 0.4 * e, 3.85 + 0.15 * e, 4.6]), tg: L(HERO, [-1.4, 4.15, -1.8]), fov: 48, ap: AP.mid }
+        : { pos: L(HERO, [-8.3 + 0.5 * e, 3.85 + 0.15 * e, 4.0]), tg: L(HERO, [0.6, 4.2, -2.8]), fov: 40, ap: AP.mid };
+    }
+    case 'past': {
+      // tower 3's plates 5 and 6 front-on, the enamel plate at their outer end; a crane from rung 5 toward 6
+      const e = easeInOutCubic(seg(t, T.climb[3], T.ladder));
+      const cx = -5.0;
+      return portrait
+        ? { pos: L(HERO, [cx - 0.6, 4.9 + 0.7 * e, 10.4]), tg: L(HERO, [cx - 0.6, 5.5 + 0.7 * e, 0]), fov: 52, ap: AP.mid }
+        : { pos: L(HERO, [cx, 4.95 + 0.6 * e, 7.6]), tg: L(HERO, [cx, 5.35 + 0.6 * e, 0]), fov: 40, ap: AP.mid };
+    }
+    case 'tunnel': {
+      // inside the cage above the climber's head, looking up the hoops and dark rungs into the cloud, rising
+      const e = easeInOutCubic(seg(t, T.ladder - 0.25, T.endsEnd + 0.3));
+      const y = 8.3 + 2.2 * e;
+      return portrait
+        ? { pos: L(HERO, [0.15, y, 0.66]), tg: L(HERO, [-0.15, y + 6, 0.3]), fov: 74, ap: 0.012, focus: 2.2 }
+        : { pos: L(HERO, [0.2, y, 0.68]), tg: L(HERO, [-0.2, y + 6, 0.25]), fov: 70, ap: 0.012, focus: 2.2 };
+    }
+    case 'darkrow': {
+      // the whole row front-on from far off, level with rung 6: eight columns of light under one cloud
+      const e = smooth(seg(t, T.dark0, T.every[0]));
+      const mid = L(3, [0, 0, 0]).lerp(L(4, [0, 0, 0]), 0.5);
+      const pos = mid.clone().add(new THREE.Vector3(0, 6.3 + 0.4 * e, portrait ? 92 - 6 * e : 62 - 5 * e));
+      const tg = mid.clone().add(new THREE.Vector3(0, 7.6 + 0.4 * e, 0));
+      return { pos, tg, fov: portrait ? 58 : 46, ap: 0.02, focus: pos.distanceTo(tg) };
+    }
+    case 'race': {
+      // along the row from its right end: the ×5 arrows chasing up eight PAYOUT columns, climbing with them
+      let head = 0;
+      for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
+      const y = 1.6 + head * 0.85;
+      return portrait
+        ? { pos: L(7, [6.5, y - 0.2, 12]), tg: L(4, [-1.0, y + 0.6, 0]), fov: 40, ap: AP.mid }
+        : { pos: L(7, [7.5, y - 0.3, 10]), tg: L(3, [-1.0, y + 0.5, 0]), fov: 30, ap: AP.mid };
+    }
+    case 'tops': {
+      // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
+      const e = easeInOutCubic(seg(t, T.and, T.boom));
+      const pos = L(HERO, [8, 1.0, 14]);
+      const tg = L(HERO, [8, 7 + 8 * e, -2]);
+      return portrait ? { pos: L(HERO, [8, 1.0, 16]), tg, fov: 66, ap: 0.03 } : { pos, tg, fov: 56, ap: 0.03 };
+    }
+    case 'redline': {
+      // from the front left, down the row at the top lit rung's height: the eight TOP RUNG? signs in a receding line
+      // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
+      const pos = L(2, [topX - 8, 5.6, 7]);
+      const tg = L(2, [topX - 8 + 9.14, 6.0, 7 - 4.07]);
+      return portrait ? { pos: L(2, [topX - 6, 5.6, 8]), tg: L(2, [topX - 6 + 9.14, 6.1, 8 - 4.07]), fov: 50, ap: 0.025 } : { pos, tg, fov: 32, ap: 0.025 };
+    }
+    case 'qrow': {
+      // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
+      const e = smooth(seg(t, T.nobody2, T.end + 0.3));
+      const x = lerp(6.4, 4.4, e);
+      const pos = L(5, [x, 5.65, 4.4]);
+      const tg = L(3, [topX, 6.15, -1.5]);
+      return portrait ? { pos: L(5, [x, 5.65, 5.6]), tg, fov: 40, ap: AP.tight } : { pos, tg, fov: 34, ap: AP.tight };
+    }
+  }
+  return { pos: L(HERO, [0, 3, 10]), tg: L(HERO, [0, 4, 0]), fov: 40, ap: AP.wide };
+}
+
+/** what each shot focuses on (world): the subject, not the look-at point */
+function focusPoint(id: string, ft: number): THREE.Vector3 {
+  const pay = (i: number, r: number) => ladders[i].plateFrame(r, 'payout').center;
+  const top = (i: number, r: number) => ladders[i].plateFrame(r, 'top').center;
+  switch (id) {
+    case 'row':
+      return L(2, [0, 2.2, 0.1]);
+    case 'fifty':
+      return pay(2, 2);
+    case 'pair':
+      return pay(PAIR, 3);
+    case 'file':
+      return pay(HERO, 4);
+    case 'past':
+      return ft < T.where ? pay(HERO, 5) : pay(HERO, 5).lerp(pay(HERO, 6), 0.5);
+    case 'darkrow':
+      return L(3, [8, 6, 0]);
+    case 'race':
+      return pay(5, 4);
+    case 'tops':
+      return L(HERO, [8, 6, -2]);
+    case 'redline':
+      return top(2, 6);
+    case 'qrow':
+      return top(4, 6);
+  }
+  return L(HERO, [0, 4, 0]);
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#FF3B2F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    T = hookTimes(ctx, 'hook2');
+    P = plan(T);
+    night = await Night.create(ctx.cin, { layout: 'row' });
+    ctx.group.add(night.group);
+    await signShopReady();
+    ladders.length = 0;
+    climbers.length = 0;
+    for (let i = 0; i < N; i++) {
+      const far = i === 0 || i === 7;
+      const l = new Ladder({ env: ctx.cin.envMap, seed: 20 + i, tags: !far, plates: 7, rungs: 13 });
+      night.tower(i).ladderFrame.add(l.group);
+      ladders.push(l);
+      const f = new Figure({ role: 'climber', name: SHARED.companies[i].name, ladder: l, seed: 40 + i, poses: ['stop', 'climbL', 'climbR'], light: i === HERO ? 2.4 : 1.4 });
+      ctx.group.add(f.group);
+      climbers.push(f);
+    }
+    enamel = await EnamelPlate.create({
+      id: 'ladder/hook2/extrapolation',
+      style: 'caption',
+      lines: [SHARED.plates.extrapolation],
+      width: ENAMEL.w,
+      height: ENAMEL.h,
+      seed: 7,
+      env: ctx.cin.envMap,
+    });
+    enamel.group.position.set(ENAMEL.x, ENAMEL.y, 0.12);
+    ladders[HERO].group.add(enamel.group);
   },
-  lyrics: () => ({ ...CLIMB }),
+  update(ctx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const ft = sub.frameT;
+    const id = shotId(ft);
+    const c = camera(id, t, cin.portrait);
+    let k = 0;
+    for (const s of T.climb) k += hit(t, s, KICK_TAU);
+    const pos = c.pos.clone().add(shake(t, KICK * Math.min(1, k), 9));
+    const tg = c.tg.clone();
+    if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
+    cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(focusPoint(id, ft)), aperture: c.ap });
+
+    // eight ladders in lockstep; the eight top `??`s sputter one after another in the black
+    const st = hookLadder(T, P, ft, 2);
+    const steps = hookSteps(T, P);
+    const topRung = P.from + steps.length;
+    for (let i = 0; i < N; i++) {
+      const keepAt = st.keepAt + ((i - 2 + N) % N) * REDLINE_STEP; // from tower 2 (the nearest in R9) rightward
+      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
+      ladders[i].update(cin, t, s);
+      const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
+      climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: s.boom });
+    }
+    enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: st.boom });
+
+    // the cloud sits a few rungs above the top lit rung; it comes down a notch on each "dark"
+    const lit = ladders[HERO].topLit({ rungs: st.rungs }, ft);
+    let cloud = Math.max(4, lit) + 3.4;
+    if (ft >= T.dark0 && ft < T.and) {
+      let n = 0;
+      for (const d of T.darks) if (ft >= d) n++;
+      cloud = 6 + 3.0 - n * 0.55;
+    }
+    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - st.boom, haze: HAZE });
+
+    const g = cin.grade;
+    // in the black the eye opens up: only the sputtering `??` is there to see
+    g.exposure = GRADE.exposure * (id === 'redline' ? BLACK_EXPOSURE : 1);
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
+    g.vignette = 0.45;
+    void TOP_LAG;
+    void sputter;
+  },
+  lyrics: (_ctx, t) => {
+    const id = T ? shotId(t) : 'row';
+    return { ...CLIMB, place: id === 'redline' ? 'mid' : 'high' };
+  },
 };
 export default section;

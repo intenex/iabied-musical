@@ -80,6 +80,7 @@ export function hookTimes(ctx: SectionCtx, id: 'hook1' | 'hook2' | 'hook3') {
     quarterEnd: wordEnd(l3, 'quarter', F(40.93)),
     nobody: wordT(l4, 'nobody', F(42.1)),
     knows: wordT(l4, 'knows', F(42.66)),
+    where: wordT(l4, 'where', F(43.1)),
     ladder: wordT(l4, 'ladder', F(43.4)),
     ends: wordT(l4, 'ends', F(43.94)),
     endsEnd: wordEnd(l4, 'ends', F(44.24)),

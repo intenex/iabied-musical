@@ -43,6 +43,7 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  *     x5?:     n | times,                    // ×5 arrow k (PAYOUT k → k+1) lights and chases upward
  *     boom?:   0..1,                         // the blackout envelope (use boom()): multiplies every light
  *     keep?:   rung | rung[] | 'all',        // those rungs' `??` keep sputtering through the blackout
+ *     keepGain?: 1,                          // …this much brighter while it's black (the red has to read)
  *     glass?:  1, gain?: 1, chaseRate?: 7,   // unlit-glass visibility, overall gain, bulb chase speed
  *     lightGain?: 1,                         // the light the ladder throws on steel and rain
  *   });
@@ -147,6 +148,8 @@ export interface LadderState {
   boom?: number;
   /** the rung(s) whose `??` keep sputtering through the blackout: a rung, a list, or 'all' (E's red column) */
   keep?: number | number[] | 'all';
+  /** the kept `??`s' brightness in the black (a sputter never fully lights; this lifts it so the red reads) */
+  keepGain?: number;
   glass?: number;
   gain?: number;
   chaseRate?: number;
@@ -437,7 +440,7 @@ export class Ladder {
           ids.dollars.push(d.tubes);
         }
       }
-      neon.light([...pn.tubes, ...ps.tubes], { p0: { x: cx - W / 2 + 0.3, y, z: 0.3 }, p1: { x: cx + W / 2 - 0.3, y, z: 0.3 }, power: 1.6 });
+      neon.light([...pn.tubes, ...ps.tubes], { p0: { x: cx - W / 2 + 0.3, y, z: 0.3 }, p1: { x: cx + W / 2 - 0.3, y, z: 0.3 }, power: 1.1 });
       // the bulb border along the rim (runs for the light the bulbs throw: top and bottom edges)
       const per = 2 * (W + H);
       const nb = Math.round(per / 0.125);
@@ -575,7 +578,7 @@ export class Ladder {
           for (const r of self.bulbRuns) {
             const lv = self.bulbOn[r.plate] * self.lightGain;
             if (lv <= 0.001) continue;
-            out.push({ p0: r.p0.clone().applyMatrix4(M), p1: r.p1.clone().applyMatrix4(M), c: gold.clone().multiplyScalar(0.55 * lv) });
+            out.push({ p0: r.p0.clone().applyMatrix4(M), p1: r.p1.clone().applyMatrix4(M), c: gold.clone().multiplyScalar(0.38 * lv) });
           }
         },
       });
@@ -614,7 +617,7 @@ export class Ladder {
       const keep = s.keep === 'all' || s.keep === i || (Array.isArray(s.keep) && s.keep.includes(i));
       ids.q.forEach((g, k) => {
         const sp = ft >= tt ? sputter(ft, sd + i * 7.31 + k * 19.7) : 0;
-        neon.set(g, keep ? sp : sp * B);
+        neon.set(g, keep ? sp * (B < 0.5 ? (s.keepGain ?? 1) : 1) : sp * B);
       });
       const tg = at(s.tags, i);
       neon.set(ids.tag, strike(ft, tg, sd + i * 4.1) * B, warm(ft, tg));

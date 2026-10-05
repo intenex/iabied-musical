@@ -56,6 +56,10 @@ const KICK_TAU = 0.16;
 /** grade: hook 1 is the coolest of the three hooks (the grade gets hotter each time) */
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08 };
 /** apertures (world m) */
+/** exposure multiplier in the blackout (only the `??` is lit, so this lifts it alone) */
+const BLACK_EXPOSURE = 1.6;
+/** the haze between the signs (ld-night multiplier): lower than the night's default so the numerals stay crisp */
+const HAZE = 0.55;
 const AP = { wide: 0.035, mid: 0.05, rack: 0.075 };
 
 // ---------------------------------------------------------------- state
@@ -156,6 +160,28 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
   return { p: [0, 2, 8], tg: [0, 2.5, 0], fov: 40, ap: AP.wide };
 }
 
+/** what each shot focuses on (world): the subject, not the look-at point */
+function focusPoint(id: string, ft: number): THREE.Vector3 {
+  const pay = (r: number) => hero.plateFrame(r, 'payout').center;
+  switch (id) {
+    case 'step':
+      return ft < T.fifty - 0.3 ? hero.rungFrame(2).pos : pay(2).lerp(hero.rungFrame(2).pos, 0.4);
+    case 'list':
+      return pay(3);
+    case 'trillion':
+      return pay(4);
+    case 'into':
+      return hero.rungFrame(7).pos;
+    case 'x5':
+      return hero.local(-1.05, 3, 0);
+    case 'top':
+      return hero.rungFrame(6.5).pos;
+    case 'black':
+      return hero.plateFrame(5, 'top').center;
+  }
+  return hero.rungFrame(4).pos;
+}
+
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = hookTimes(ctx, 'hook1');
@@ -194,13 +220,13 @@ const section: CinemaSection = {
       const pos = hero.local(...c.p).add(sh);
       const tg = hero.local(...c.tg);
       if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
-      cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(tg), aperture: c.ap });
+      cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(focusPoint(id, ft)), aperture: c.ap });
     }
 
     // the ladders
     const st = hookLadder(T, P, ft, 1);
     if (worldDev) Object.assign(st, { payout: 9, rungs: 9, top: 9, dollars: 9 });
-    hero.update(cin, t, { ...st, frameT: ft });
+    hero.update(cin, t, { ...st, frameT: ft, keepGain: 1.6 });
     const es = T.echo;
     echo.update(cin, t, {
       frameT: ft,
@@ -221,10 +247,11 @@ const section: CinemaSection = {
     let cloudLocal = 5 + 3.2;
     if (id === 'dark') cloudLocal = dk.cloudLocal;
     else if (ft < T.climb[3]) cloudLocal = hero.topLit({ rungs: st.rungs }, ft) + 3.6;
-    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - st.boom });
+    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - st.boom, haze: HAZE });
 
     const g = cin.grade;
-    g.exposure = GRADE.exposure;
+    // in the black the eye opens up: only the sputtering `??` is there to see
+    g.exposure = GRADE.exposure * (id === 'black' ? BLACK_EXPOSURE : 1);
     g.bloom = GRADE.bloom;
     g.bloomRadius = GRADE.bloomRadius;
     g.halation = GRADE.halation;
