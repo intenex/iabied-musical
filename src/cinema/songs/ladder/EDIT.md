@@ -115,7 +115,7 @@ Full API in the file header (stable; it only grows).
 | R6 darkrow | → "Every" (103.90) | the whole row front-on from far: the cloud down a notch on each of the four "dark"s | `camera('darkrow')`, the cloud in `update()` |
 | R7 race | → "And" (106.25) | front-on at tower 3's ×5 arrows chasing up between its PAYOUT column and its ladder a word at a time, the camera climbing with them (short shutter) | `camera('race')`, `FAST_SHUTTER`, `CHASE(i)` (bulb chase speeds) |
 | R8 tops | → "(boom)" (107.32) | low under the row, looking up its tops into the cloud | `camera('tops')` |
-| R9 redline | → "Nobody" (110.48) | black; the eight top `??`s sputter one by one from tower 2 rightward, a receding red line | `camera('redline')`, `REDLINE_STEP`, `KEEP_GAIN`, `BLACK_EXPOSURE` |
+| R9 redline | → "Nobody" (110.48) | black; the eight top `??`s sputter one by one from tower 2 rightward, a receding red line (9:16: close on tower 2's, the first to try) | `camera('redline')`, `REDLINE_STEP`, `KEEP_GAIN`, `BLACK_EXPOSURE` |
 | R10 qrow | → 112.83 | the lights back; dolly along the row of TOP RUNG? signs, every one `??` | `camera('qrow')` |
 
 ### Recipes
