@@ -11,9 +11,12 @@ Resume: read `docs/progress/18-shut-it-down-briefs.md` › Every builder + sd-a,
 - 36639815 → 1094b4df intro + v1 first versions and three review rounds (both aspects): pictures black on white paper (dark grounds read as crowd), chant over two bands, banners in two lines, labs redesigned, NOs held a bar, portrait money shots from an aisle (a-cams.ts), the shared CardSection with layers built once in setup.
 - ff2612c4 EDIT.md block A. qa-fit 0–40.2 passes in both aspects (2026-10-05).
 
-## Next
-1. More review rounds at full size, both aspects (the brief's review times), 12 fps strips over the flips (race strides, the horse's gallop, DIES).
-2. Polish: S5 (inside the stand) composition, DIES as the screenshot image, the map's wall/wind readability, the facade at the rise.
+- 67ea92b6 → dd7f1c9b the director's whole-word rule: `a-cams.ts` (`framed`, `STAND_U`, `aislePos`, `aimUnder`), per-aspect stunt programs, words inside each band's span (`Layout.bx`); DIES lifts the whole bowl on "everywhere" and flips black on the word with a hard cut; S5 from over the apron (fans ≥ 3 m); S6 pitched under the lyric. 18038cd9 EDIT.md. qa-fit 0–40.2 OK both aspects.
+- Final review frames: `<scratchpad>/sd-a/final-l/` (16:9) and `final-p/` (9:16) at the brief's review times.
+
+## Next (if resumed)
+- Polish ideas: the race banner and ramp banner letters are only ~11 cards tall in 9:16 (two lines in the balcony band): could give them the whole balcony + promenade; the intro's rise could show the nations' banners catching the light more; the near fans at S5 depend on B's near LOD.
+- Long renders: build the snapshot from a worktree at HEAD (`git worktree add --detach <scratch>/wt HEAD`, symlink node_modules and public/.cache) when other builders' in-progress files break `vite build`.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
