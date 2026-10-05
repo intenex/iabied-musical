@@ -1,19 +1,20 @@
 # ld-a (builder A) · No. 17 intro + v1, the neon kit, the night
 
-Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-a. Scratchpad renders: the session's scratchpad `/ld-a/`.
+Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-a. Renders go to the session scratchpad `/ld-a/rN`.
 
-## Done
-- `src/cinema/heroes/ld-neon.ts` v0 (ece3a2af): NeonSign (tubes with core/halo/glass, gases, legs, electrodes, standoffs, blacked-out jumpers; block + script lettering fitted to a box; backer/raceway/wire; light()), behaviours, LD_U/LD_GLSL/NIGHT/ldSurface. API in its header. ld-b, ld-c, ld-d are on it.
-- `src/cinema/heroes/ld-night.ts` v0 (d9054dc5) + v1 (823e3ca5): set roof (Reflector mirror, puddles, ripples), props, city blocks with window hash, towers with ladderFrame/footFrame/dangerFrame, rain, sky/cloud, levelShot, view(); v1: row towers 2–5 on the set roof at z −6, centre tower (0, 3, −40) across a 13 m street, carve/towerBuilding for ld-e, city toggle.
-- Agreements: hero ladder = row tower 3 (x −8), company 0 'AI CO.'; ld-b's "(climb)" echo on tower 4. At 31.57 tower 3 has rung 1, PAYOUT 1, TOP RUNG? 1, tag 1, `$` crest 1 lit; the climber on rung 1. D's RegisterSign for v1's "money ring".
+## Done (all committed and pushed)
+- `heroes/ld-neon.ts` THE NEON KIT: NeonSign (tubes: glass, near-white core, clear neon / argon (warm-up) / phosphor; legs, electrodes (+ electrode glow), standoffs; the halo is a soft shell swept along the tube), lettering fitted to a box (block: each disconnected stroke its own unit; script: one tube per word, blacked-out jumpers; outline: Big Shoulders 700 contours, `await neonFontsReady()`), backer/raceway/wire, light(); behaviours strike/unstrike/flicker/sputter/chase/steps/dead/warm; LD_U/LD_GLSL/NIGHT (gain 4 for neon lights)/ldSurface(map); Transformer. API in its header; EDIT.md › A summarises.
+- `heroes/ld-night.ts` THE NIGHT: set roof mirror, props, city with sash windows (windowRnd hash), towers + frames (ladder/foot/danger above the plates), row/forest/centre layouts (+ near spots, carve, towerBuilding for E), rain streaks + lens drops that bokeh, sky/cloud, levelShot, view(), makeTower(), SET/ROW/CENTRE/STREET/TOWER.
+- `sections/intro.ts` (S1–S6), `sections/v1.ts` (F1–F5 + F3b), `sections/a-time.ts`, copy.ts `A_INTRO` / `A_V1`, EDIT.md › A.
+- Agreements: tower i wears SHARED.companies[i]; the hero ladder is row tower 3 (AI CORP.); hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1, `$` 1 lit and the climber on rung 1.
 
 ## Next
-1. The intro proper (`sections/intro.ts`, `a-time.ts` word times, copy.ts block A, EDIT.md block A).
-2. v1.
-3. Kit refinements: electrode glow (+ ask ld-d for a `warm` input on CompanySign), Transformer prop (SHARED.danger.voltage stencil, pilot lamp), outline lettering, windows API for ld-e (it needs none for the canyon), forest density/perf.
-4. Review rounds at the brief's times in both aspects; qa-fit both aspects.
+1. Review rounds at the brief's times in both aspects (intro 2.0 … 31.2, v1 56.8 … 68.4); fix what reads weakly.
+2. qa-fit both aspects: `npx tsx render/qa-fit.ts --video ladder-3d --from 0 --to 31.6` and `--from 56.5 --to 68.7` (+ `--w 1080 --h 1920`); qa-contact on v1's hand (59.8–61): `npx tsx render/qa-contact.ts --video ladder-3d --from 59.8 --to 61`.
+3. Report rubric scores to the director (main).
 
 ## Commands
 - `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
-- frames: `npx tsx render/frames.ts --video ladder-3d --at 2,5,7 --out <scratch>/ld-a/rN --sheet` (+ `--w 1080 --h 1920`)
-- tsc: `npx tsc --noEmit -p .`
+- frames: `npx tsx render/frames.ts --video ladder-3d --at 2,5,7.9 --out <scratch>/ld-a/rN --sheet` (+ `--w 1080 --h 1920`)
+- tsc: `npx tsc --noEmit -p .` (slow under load: run in the background)
+- copy.ts: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/ladder/copy.ts "// ============================================================== A · INTRO + V1 (builder A)" "\n// =+ B · " <files>`; EDIT.md: start "## A · INTRO + V1 (builder A)", end "\n## ".

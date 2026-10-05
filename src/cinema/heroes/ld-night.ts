@@ -36,6 +36,8 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *     rain?: 1, haze?: 1, glow?: 1,      // rain density/brightness, haze density, the city's sodium glow (multipliers)
  *     lamps?: 1,                         // the caged work lamps on the set roof
  *     wet?: 1,                           // the set roof's mirror strength
+ *     lensDrops?: 1,                     // the raindrops right by the lens that bokeh into soft discs of sign colour
+ *     city?: 1,                          // 0 hides every city block (E's street)
  *   });
  *
  *   night.towers: Tower[]                 each { index, group, roofY, base (world, the roof under the ladder face),
@@ -141,6 +143,8 @@ export interface NightUpdate {
   wet?: number;
   /** 0 hides every city block (E's street) */
   city?: number;
+  /** the drops near the lens that bokeh (multiplier; 0 = none, e.g. a macro) */
+  lensDrops?: number;
 }
 
 /** THE CAMERA RULE: a target below the lens is raised to the lens's height (until "Climb down.") */
@@ -514,6 +518,69 @@ const RAIN_FRAG = /* glsl */ `
     gl_FragColor = vec4(vC * g * vA, 1.0);
   }`;
 
+// ================================================================ drops near the lens: big soft bokeh discs that catch the neon
+const LENSDROP_N = 900;
+function lensDrops(lens: Record<string, THREE.IUniform>) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(LENSDROP_N * 3);
+  const seed = new Float32Array(LENSDROP_N);
+  for (let i = 0; i < LENSDROP_N; i++) {
+    pos.set([lh(i * 3.7 + 0.11), lh(i * 5.3 + 0.21), lh(i * 7.9 + 0.31)], i * 3);
+    seed[i] = lh(i * 9.1 + 0.41);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...LD_U, ...NU, ...lens, uBox: { value: new THREE.Vector3(7, 6, 7) }, uFall: { value: 9 }, uK: { value: 1 } },
+    vertexShader: /* glsl */ `
+      ${LD_GLSL}
+      attribute float seed;
+      uniform float uFrameT, uRainK, uFall, uK, uFocus, uCoC, uPxH;
+      uniform vec3 uBox;
+      uniform mat4 uBaseView, uBaseProj;
+      varying float vA; varying vec3 vC; varying float vSoft;
+      void main(){
+        vec3 cam = cameraPosition;
+        // a box of drops right round the lens, falling (at the frame's time: one disc per frame, not a smear of dots)
+        vec3 p0 = position * uBox;
+        vec3 p = mod(p0 + vec3(0.9, -uFall, 0.3) * uFrameT - cam + uBox * 0.5, uBox) - uBox * 0.5 + cam;
+        vec4 mv = uBaseView * vec4(p, 1.0);
+        gl_Position = uBaseProj * mv;
+        float z = -mv.z;
+        float core = (1.0 + 2.0 * seed) * uPxH * 0.0012 / max(z, 0.2);
+        float coc = uCoC * abs(1.0 / max(z, 0.2) - 1.0 / uFocus);
+        float size = max(core, coc);
+        gl_PointSize = clamp(size, 1.0, 220.0);
+        vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+        // the light the drop catches from every sign (a droplet is a tiny lens: it glints toward the camera)
+        vec3 L = vec3(0.0);
+        for(int i = 0; i < LDN; i++){
+          if(i >= ldN) break;
+          vec3 q = ldSeg(ldL0[i], ldL1[i], p); vec3 d = q - p;
+          L += ldLC[i] / (dot(d, d) + 1.0);
+        }
+        vC = L * 0.8 + ldSky * 3.0;
+        vA = uRainK * uK * clamp((core * core) / (size * size), 0.004, 1.0) * smoothstep(0.35, 0.8, z) * (1.0 - smoothstep(3.0, 3.5, z)) * step(0.0, z);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vA; varying vec3 vC; varying float vSoft;
+      void main(){
+        vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if(r > 1.0) discard;
+        // in focus a bead; defocused a flat disc with a brighter rim (a wet drop's bokeh)
+        float f = mix(1.0 - r * r, 0.7 + 0.3 * smoothstep(0.6, 0.97, r), vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
+        gl_FragColor = vec4(vC * vA * f, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(g, m);
+  pts.frustumCulled = false;
+  pts.renderOrder = 31;
+  pts.name = 'night-lens-drops';
+  return pts;
+}
+
 function rainMesh() {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('aQ', new THREE.Float32BufferAttribute([-1, 0, 1, 0, -1, 1, 1, 1], 2));
@@ -761,6 +828,7 @@ export class Night {
   cloudBase = 40;
   private sky: THREE.Mesh;
   private rain?: THREE.Mesh;
+  private drops?: THREE.Points;
   private lamps: { pos: THREE.Vector3; color: THREE.Color; power: number }[] = [];
   private lampMesh?: THREE.Mesh;
   private reflector?: Reflector;
@@ -889,6 +957,8 @@ export class Night {
     if (o.rain !== false) {
       n.rain = rainMesh();
       n.group.add(n.rain);
+      n.drops = lensDrops(cin.lensUniforms);
+      n.group.add(n.drops);
     }
     return n;
   }
@@ -928,6 +998,7 @@ export class Night {
     NU.uWet.value = o.wet ?? 1;
     this.sky.position.copy(cin.camera.position);
     if (this.lampMesh) (this.lampMesh.material as THREE.MeshBasicMaterial).color.set(LD.workLamp).multiplyScalar(4 * this.k.lamps * (1 - black));
+    if (this.drops) (this.drops.material as THREE.ShaderMaterial).uniforms.uK.value = o.lensDrops ?? 1;
     if (this.rain) {
       const u = (this.rain.material as THREE.ShaderMaterial).uniforms;
       u.uLen.value = 9 * (cin.shutter / cin.fps);
