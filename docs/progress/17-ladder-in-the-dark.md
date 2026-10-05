@@ -34,6 +34,16 @@ The user sent the take on 2026-10-04 (afternoon): "When you're done with 15 and 
 
 Film seconds per builder (on screen): ld-a 43.7 (+ two heroes), ld-b 49.9 (+ the ladder), ld-c 31.2 (+ the climbers), ld-d 28.4 (+ the sign shop), ld-e 54.0 (incl. the 13 s coda and the end card).
 
+## Director review log
+
+- 2026-10-04 ≈20:05, ld-c's boss v1 and v2 v1 (snapshot c57a8627, review worktree `out/dir17` with its build served on :5230). Strong: the 80% badge, the flip to "1 IN 5 · IT KILLS EVERYONE", NATIONAL SECURITY with THEY WILL!, the Nixies. Notes sent:
+  1. BETTER ME THAN HIM: upright and bigger; the "worse" arrow lands on a visible rival.
+  2. The lyric covers the enamel caption in 16:9 at 85.6.
+  3. The flip is edge-on on "Flip" in 16:9.
+  4. PAYOUT fragments at the frame edge (69.9).
+  5. The leaders and flags don't read (113.6).
+  6. The calculator: plates behind CALCULATOR, the scientist only an arm, and a weak 9:16 frame.
+
 ## Next step
 
 **Builders running** (ld-a … ld-e, launched ≈19:15 PDT). Director: relay each hero API as it lands (critical path: ld-a's `ld-neon` and `ld-night`, ld-b's `ld-ladder`, ld-d's `ld-signs`, ld-c's `ld-figures`); then reviews in both aspects (round-2 notes in the 14-builder-brief format), the seams pass, release r1 with chunked renders (as Nos. 14–16), phone cuts. If this session ends: relaunch each builder with the briefs prompt plus "You are resuming builder X; read your note `docs/progress/17-notes/ld-x.md`, your EDIT.md block and `git log -- <your files>` for what is already done."
