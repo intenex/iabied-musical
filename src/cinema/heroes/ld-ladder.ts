@@ -740,7 +740,7 @@ export const framings = {
 };
 
 /** the cloud's notches in the "In the dark" frame: its base above rung i, before the first "dark" and after each */
-export const DARK_CLOUD = [3.2, 2.6, 2.15, 1.95, 1.8] as const;
+export const DARK_CLOUD = [2.9, 2.5, 2.2, 2.0, 1.85] as const;
 
 /**
  * THE "IN THE DARK" SHOT, as a function of time (hook 1 at 44.66 on rung 5; D's loop "right back here" on

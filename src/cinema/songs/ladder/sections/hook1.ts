@@ -40,9 +40,12 @@ import { Night } from '../../../heroes/ld-night.ts';
 /** the row tower this hook climbs (A's row: 0..7 left to right, 16 m apart) and the one that echoes "(climb)" */
 export const HERO_TOWER = 3;
 export const ECHO_TOWER = 4;
-/** the climbers' companies (SHARED.companies index) */
-const HERO_CO = 0;
-const ECHO_CO = 1;
+/** the climbers' companies (SHARED.companies index; the film's rule: tower i wears companies[i], so the hero
+ *  ladder is AI CORP.'s, the boss's own ladder from 68.78) */
+const HERO_CO = HERO_TOWER;
+const ECHO_CO = ECHO_TOWER;
+/** the climber's light on the ladder around it (ld-figures `light`): it shows the dark glass rungs it reaches for */
+const CLIMBER_LIGHT = 2.6;
 /** hook 1's plan: the climber starts on rung 1 (A's intro); PAYOUT 1 is already lit; 2–4 strike on their numbers */
 const plan = (T: HookTimes): HookPlan => ({ from: 1, payout: [-1e9, T.fifty, T.twoFifty, T.trillion] });
 /** the rung the climber stands on for "In the dark" (ld-ladder darkShot; D's loop uses DARK_RUNG + 1) */
@@ -165,7 +168,7 @@ const section: CinemaSection = {
     echo = new Ladder({ env: ctx.cin.envMap, seed: 2 });
     night.tower(HERO_TOWER).ladderFrame.add(hero.group);
     night.tower(ECHO_TOWER).ladderFrame.add(echo.group);
-    climber = new Figure({ role: 'climber', name: SHARED.companies[HERO_CO].name, ladder: hero, seed: 11 });
+    climber = new Figure({ role: 'climber', name: SHARED.companies[HERO_CO].name, ladder: hero, seed: 11, light: CLIMBER_LIGHT });
     echoClimber = new Figure({ role: 'climber', name: SHARED.companies[ECHO_CO].name, ladder: echo, seed: 12, poses: ['stop', 'climbL', 'climbR'] });
     ctx.group.add(climber.group, echoClimber.group);
   },
