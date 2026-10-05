@@ -9,7 +9,7 @@ import { INK, DOWN, CARD_GRADE, cardsEye, type Layer, type Picture } from '../..
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { rulesTimes, type RulesTimes } from './c-time.ts';
 import { CWorld } from './c-world.ts';
-import { NORTH, NORTH_U, FAR, FAR_U, racksPic, garagePic, verdictPic, pagePic, RACKS } from './c-pics.ts';
+import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regionFov, type Stands } from './c-pics.ts';
 
 /**
  * RULES · ≈79.94–92.22 · EVERY RACK COUNTED; NINE IN YOUR GARAGE; DON'T PUBLISH (builder C). Storyboard:
@@ -39,7 +39,7 @@ import { NORTH, NORTH_U, FAR, FAR_U, racksPic, garagePic, verdictPic, pagePic, R
 
 // ---------------------------------------------------------------- tweakables
 /** R1 / R5: the money shot from the west stand's platform (lift m, fov deg) and its slow push (m) */
-const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 62, push: 6 };
+const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 6 };
 /** R1: the racks flip in from the centre on "chips" (s); the watchers walk in over (s from "watchers"); the racks
  *  are numbered from "rival" to "rack" + RACK_TAIL */
 const RACK_IN = 0.45;
@@ -48,7 +48,7 @@ const RACK_TAIL = 0.15;
 /** R2: the crane over the north end of the field, on the board (world, deg) */
 const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 27, push: 3 };
 /** R3–R4: the south platform on the north end and the board (fov deg, aim height), the push into the silence */
-const NORTH_SHOT = { fov: 18, pfov: 46, tgtY: 27, silenceFov: 16.5, psilenceFov: 43 };
+const NORTH_SHOT = { fov: 18, pfov: 33, tgtY: 27, silenceFov: 16.5, psilenceFov: 30 };
 /** R3: the ninth chip's slide (s from "Nine") and the ring's snap (s from "unwatched") */
 const NINE_DUR = 0.5;
 const RING_DUR = 0.22;
@@ -62,6 +62,8 @@ let T: RulesTimes;
 let CT: CountTimes;
 let W: CWorld;
 let VERDICT: Picture;
+/** the stands' regions for this aspect (9:16 draws on the middle of each stand) */
+let ST: Stands;
 const cache = new Map<string, Picture>();
 function cached(key: string, make: () => Picture) {
   let p = cache.get(key);
@@ -84,18 +86,19 @@ function shotAt(ft: number): Shot {
 /** the pictures as a function of frame time (quantised so a picture only changes on a step) */
 const racksAt = (t: number) => {
   const w = Math.round(smooth(seg(t, T.watchers, T.watchers + WATCH_DUR)) * 7) / 7;
-  const counted = Math.max(0, Math.min(RACKS.n, Math.floor(seg(t, T.rival, T.rack + RACK_TAIL) * RACKS.n + (t >= T.rival ? 1 : 0))));
-  return cached(`racks/${w}/${counted}`, () => racksPic(W.cards, FAR, { watchers: w, counted }, 'shut/rules/racks'));
+  // the counting's progress, quantised to twelfths (racksPic numbers as many of its racks as that reaches)
+  const counted = t < T.rival ? 0 : Math.max(0.001, Math.floor(seg(t, T.rival, T.rack + RACK_TAIL) * 12) / 12);
+  return cached(`racks/${w}/${counted}`, () => racksPic(W.cards, ST.FAR, { watchers: w, counted }, 'shut/rules/racks'));
 };
 const garageAt = (t: number) => {
   const nine = Math.round(easeOutBack(seg(t, T.nine, T.nine + NINE_DUR), 1.2) * 12) / 12;
   const ring = Math.round(seg(t, T.unwatched, T.unwatched + RING_DUR) * 8) / 8;
-  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, NORTH, { nine, ring }, { fine: C_RULES.fine }, 'shut/rules/garage'));
+  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, { fine: C_RULES.fine }, 'shut/rules/garage'));
 };
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
   const stamp = t >= T.publish;
-  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, FAR, { typed, stamp }, { recipe: C_RULES.recipe, stamp: C_RULES.stamp }, 'shut/rules/page'));
+  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, { recipe: C_RULES.recipe, stamp: C_RULES.stamp }, 'shut/rules/page'));
 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -106,14 +109,14 @@ function camera(id: Shot, t: number, P: boolean): Cam {
   const northZ = W.board.world(0, 0, 0).z + 12;
   const money = () => {
     const eye = cardsEye(FAR_U.uc).add(V(0, MONEY.lift, 0));
-    const tg = W.cards.regionCentre(FAR).add(V(0, MONEY.aimY, 0));
+    const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
     return { eye, tg };
   };
   switch (id) {
     case 'racks': {
       const { eye, tg } = money();
       const u = smooth(seg(t, T.start, T.count));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? MONEY.pfov : MONEY.fov, ap: 0, near: 0.5 };
+      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.06, tg) : MONEY.fov, ap: 0, near: 0.5 };
     }
     case 'count': {
       const u = smooth(seg(t, T.count, T.nine));
@@ -123,19 +126,21 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     }
     case 'garage': {
       const u = smooth(seg(t, T.nine, T.illegal));
-      return { p: south, tg: V(0, NORTH_SHOT.tgtY + 0.5 * u, northZ), fov: (P ? NORTH_SHOT.pfov : NORTH_SHOT.fov) - 1.2 * u, ap: 0, near: 0.5 };
+      const tg = V(0, NORTH_SHOT.tgtY + 0.5 * u, northZ);
+      return { p: south, tg, fov: P ? regionFov(W.cards, ST.NORTH, south, 9 / 16, 1.13, tg) * (1 - 0.03 * u) : NORTH_SHOT.fov - 1.2 * u, ap: 0, near: 0.5 };
     }
     case 'silence': {
       // held all but still in the silence: the slowest push
       const u = easeInOutCubic(seg(t, T.illegal - 0.05, T.a));
-      const f0 = (P ? NORTH_SHOT.pfov : NORTH_SHOT.fov) - 1.2;
-      const f1 = P ? NORTH_SHOT.psilenceFov : NORTH_SHOT.silenceFov;
+      const pf = P ? regionFov(W.cards, ST.NORTH, south, 9 / 16, 1.13, V(0, NORTH_SHOT.tgtY + 0.5, northZ)) : 0;
+      const f0 = P ? pf * 0.97 : NORTH_SHOT.fov - 1.2;
+      const f1 = P ? pf * 0.93 : NORTH_SHOT.silenceFov;
       return { p: south, tg: V(0, NORTH_SHOT.tgtY + 0.5 + 1.5 * u, northZ), fov: f0 + (f1 - f0) * u, ap: 0, near: 0.5 };
     }
     case 'recipe': {
       const { eye, tg } = money();
       const u = smooth(seg(t, T.a, T.end));
-      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? MONEY.pfov : MONEY.fov, ap: 0, near: 0.5 };
+      return { p: eye.clone().lerp(tg, (MONEY.push / eye.distanceTo(tg)) * u), tg, fov: P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.06, tg) : MONEY.fov, ap: 0, near: 0.5 };
     }
   }
 }
@@ -144,13 +149,13 @@ function camera(id: Shot, t: number, P: boolean): Cam {
 function cardFrame(ft: number) {
   const layers: Layer[] = [
     // R1: the datacenter on the east stand, the watchers, the counting (only changed cards flip)
-    { t0: T.chips, region: FAR, picture: (t) => racksAt(t), flip: { kind: 'ripple', at: [0.5, 0.5], dur: RACK_IN }, clean: true },
+    { t0: T.chips, region: ST.FAR, picture: (t) => racksAt(t), flip: { kind: 'ripple', at: [0.5, 0.5], dur: RACK_IN }, clean: true },
     // R3: the garage on the north end
-    { t0: T.top, region: NORTH, picture: (t) => garageAt(t), flip: { kind: 'wipe', dir: 'right', dur: 0.45 }, clean: true },
+    { t0: T.top, region: ST.NORTH, picture: (t) => garageAt(t), flip: { kind: 'wipe', dir: 'right', dur: 0.45 }, clean: true },
     // R4: the verdict in the silence, in one flip
-    { t0: T.illegal, region: NORTH, picture: VERDICT, flip: { kind: 'cut', jitter: 0.04 }, clean: true, tight: true },
+    { t0: T.illegal, region: ST.NORTH, picture: VERDICT, flip: { kind: 'cut', jitter: 0.04 }, clean: true, tight: true },
     // R5: the journal page on the east stand, typed in; the stamp in one flip on "publish"
-    { t0: T.a, region: FAR, picture: (t) => pageAt(t), flip: { kind: 'rows', dir: 'down', dur: 0.5 }, clean: true },
+    { t0: T.a, region: ST.FAR, picture: (t) => pageAt(t), flip: { kind: 'rows', dir: 'down', dur: 0.5 }, clean: true },
   ];
   return { base: DOWN, layers, lights: { level: 1 } };
 }
@@ -158,9 +163,10 @@ function cardFrame(ft: number) {
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = rulesTimes(ctx);
+    ST = stands(ctx.cin.portrait);
     CT = countTimes(ctx.clock);
     W = await CWorld.create(ctx, 'rules');
-    VERDICT = verdictPic(W.cards, NORTH, C_RULES.nineHead, C_RULES.illegal, 'shut/rules/verdict');
+    VERDICT = verdictPic(W.cards, ST.NORTH, C_RULES.nineHead, C_RULES.illegal, 'shut/rules/verdict');
     // the board: chorus 1's count up; the rules' captions
     const B = W.board;
     B.set('head', C_RULES.head, { tone: 'yellow' }).set('line1', null).set('line2', null).set('cap', null).set('next', null);

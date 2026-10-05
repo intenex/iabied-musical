@@ -39,6 +39,45 @@ export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc
 export const FAR_ROUND: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), name: 'c/far-round' };
 /** everything else (u wraps) */
 export const NOT_FAR: Region = { u0: FAR_U.u1, u1: FAR_U.u0, name: 'c/notfar' };
+/**
+ * 9:16: the same stands, narrower (the frame is narrow, so the picture is drawn on the middle of each stand and fills
+ * the frame's width instead of shrinking to a strip). A section picks its set once in setup: stands(cin.portrait).
+ */
+export const NORTH_P: Region = { u0: 0.935, u1: 0.065, from: cardsEye(NORTH_U.uc), gaps: false, name: 'c/north-p' };
+export const FAR_P: Region = { u0: 0.2, u1: 0.3, from: cardsEye(FAR_U.uc), gaps: false, name: 'c/far-p' };
+export const FAR_ROUND_P: Region = { u0: 0.2, u1: 0.3, from: cardsEye(FAR_U.uc), name: 'c/far-round-p' };
+export interface Stands {
+  NORTH: Region;
+  FAR: Region;
+  FAR_ROUND: Region;
+}
+/**
+ * The vertical fov (deg) that fits a region's width in the frame from `eye` looking at `target` (default the
+ * region's centre), with a margin; for 9:16 pass aspect 9/16. Cached per region name, eye and aspect.
+ */
+const fovCache = new Map<string, number>();
+export function regionFov(cards: CardSection, R: Region, eye: THREE.Vector3, aspect: number, margin = 1.1, target?: THREE.Vector3) {
+  const tg = target ?? cards.regionCentre(R);
+  const key = `${R.name}|${eye.x.toFixed(1)},${eye.y.toFixed(1)},${eye.z.toFixed(1)}|${tg.x.toFixed(1)},${tg.y.toFixed(1)},${tg.z.toFixed(1)}|${aspect.toFixed(3)}|${margin}`;
+  const hit = fovCache.get(key);
+  if (hit) return hit;
+  const m = cards.regionMap(R);
+  const f = tg.clone().sub(eye).normalize();
+  const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+  let h = 0;
+  const d = new THREE.Vector3();
+  for (let k = 0; k < m.idx.length; k += 7) {
+    const i = m.idx[k];
+    d.set(SEATS.pos[i * 3], SEATS.pos[i * 3 + 1], SEATS.pos[i * 3 + 2]).sub(eye);
+    h = Math.max(h, Math.abs(Math.atan2(d.dot(r), d.dot(f))));
+  }
+  const v = (2 * Math.atan(Math.tan(h * margin) / aspect) * 180) / Math.PI;
+  fovCache.set(key, v);
+  return v;
+}
+
+export const stands = (portrait: boolean): Stands =>
+  portrait ? { NORTH: NORTH_P, FAR: FAR_P, FAR_ROUND: FAR_ROUND_P } : { NORTH, FAR, FAR_ROUND };
 export const NOT_NORTH: Region = { u0: NORTH_U.u1, u1: NORTH_U.u0, name: 'c/notnorth' };
 
 // ---------------------------------------------------------------- words
@@ -355,7 +394,7 @@ export function usPic(cards: CardSection, R: Region, text: string, o: { id: stri
 export interface RackState {
   /** 0..1 the watchers walking in round the racks */
   watchers: number;
-  /** how many racks are numbered (counted) */
+  /** 0..1 how far the counting has got (the first rack is numbered as it starts; all by 1) */
   counted: number;
 }
 export const RACKS = { n: 10, w: 13, h: 44, gap: 3.5 };
@@ -363,19 +402,21 @@ export function racksPic(cards: CardSection, R: Region, s: RackState, id: string
   return cards.picture(R, (p) => {
     p.fill(INK.white);
     const H = p.h * p.aspect;
-    const total = RACKS.n * RACKS.w + (RACKS.n - 1) * RACKS.gap;
+    // as many racks as fit the picture's width (10 across a whole stand, fewer in 9:16)
+    const n = Math.max(4, Math.min(RACKS.n, Math.floor((p.w * 0.84 + RACKS.gap) / (RACKS.w + RACKS.gap))));
+    const total = n * RACKS.w + (n - 1) * RACKS.gap;
     const x0 = (p.w - total) / 2;
     const y0 = H * 0.5 - RACKS.h * 0.55;
     // the floor line under the racks
     ap(p, INK.black, (c) => c.fillRect(x0 - 8, y0 + RACKS.h + 1, total + 16, 1.4));
-    for (let i = 0; i < RACKS.n; i++) {
+    for (let i = 0; i < n; i++) {
       const x = x0 + i * (RACKS.w + RACKS.gap);
       ap(p, INK.chip, (c) => c.fillRect(x, y0, RACKS.w, RACKS.h));
       // the servers' slots, white, and a status light on each
       ap(p, INK.white, (c) => {
         for (let k = 0; k < 6; k++) c.fillRect(x + 1.5, y0 + 13 + k * 4.8, RACKS.w - 3, 1.5);
       });
-      if (i < s.counted) apText(p, String(i + 1), x + 1, y0 + 1.5, RACKS.w - 2, 10.5, INK.white, `${id}/rack${i + 1}`);
+      if (s.counted > 0 && i < Math.min(n, Math.floor(s.counted * n) + 1)) apText(p, String(i + 1), x + 1, y0 + 1.5, RACKS.w - 2, 10.5, INK.white, `${id}/rack${i + 1}`);
     }
     // the watchers: little figures in many nations' colours, round the racks (more as they arrive)
     const nW = Math.round(s.watchers * 14);
@@ -450,31 +491,39 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
     ap(p, INK.black, (c) => {
       for (let k = 0; k < 3; k++) c.fillRect(gx0 + 5, gy0 + 2 + k * 3.6, gx1 - gx0 - 10, 2);
     });
-    // the shelf (a plank) and its brackets
-    const sy = H * 0.66;
-    ap(p, INK.orange, (c) => {
-      c.fillRect(gx0 + 6, sy, gx1 - gx0 - 12, 2.6);
-      for (const bx of [gx0 + 14, W / 2, gx1 - 14]) c.fillRect(bx - 1, sy + 2.6, 2, 6);
-    });
-    // eight chips, each tagged FINE; the ninth sliding in from the right
+    // the shelf (a plank) and its brackets; a narrow picture (9:16) stacks two shelves
     const cw = 22,
       ch = 15,
       gap = 9;
-    const n = 9;
-    const total = n * cw + (n - 1) * gap;
-    const cx0 = W / 2 - total / 2;
-    for (let i = 0; i < 8; i++) {
-      const x = cx0 + i * (cw + gap);
-      chipShape(p, x, sy - ch - 1, cw, ch);
-      // the tag on a string below the shelf
-      ap(p, INK.black, (c) => c.fillRect(x + cw / 2 - 0.5, sy + 2.6, 1, 6.6));
-      ap(p, INK.gold, (c) => c.fillRect(x + 1, sy + 9, cw - 2, 9));
-      apText(p, words.fine, x + 1.5, sy + 9.4, cw - 3, 8.2, INK.black, `${id}/fine${i}`);
-    }
-    if (s.nine > 0) {
-      const xEnd = cx0 + 8 * (cw + gap);
-      const x = xEnd + (1 - s.nine) * (gx1 - xEnd + cw + 20);
-      if (x < gx1 - 2) chipShape(p, Math.min(x, gx1 - cw - 3), sy - ch - 1, cw, ch);
+    const two = 9 * cw + 8 * gap > (gx1 - gx0) * 0.92;
+    const shelves = two ? [{ y: H * 0.5, n: 4 }, { y: H * 0.83, n: 5 }] : [{ y: H * 0.66, n: 9 }];
+    for (const sh of shelves)
+      ap(p, INK.orange, (c) => {
+        c.fillRect(gx0 + 6, sh.y, gx1 - gx0 - 12, 2.6);
+        for (const bx of [gx0 + 14, W / 2, gx1 - 14]) c.fillRect(bx - 1, sh.y + 2.6, 2, 6);
+      });
+    // eight chips, each tagged FINE; the ninth sliding in from the right, last on the bottom shelf
+    let k = 0;
+    let ringC = { x: W / 2, y: H * 0.66, rx: 0, ry: 26 };
+    for (const sh of shelves) {
+      const total = sh.n * cw + (sh.n - 1) * gap;
+      const cx0 = W / 2 - total / 2;
+      ringC = two ? { x: W / 2, y: (shelves[0].y + shelves[1].y) / 2 - 6, rx: (gx1 - gx0) / 2 - 2, ry: (shelves[1].y - shelves[0].y) / 2 + 22 } : { x: W / 2, y: sh.y - 1, rx: total / 2 + 14, ry: 26 };
+      for (let i = 0; i < sh.n; i++, k++) {
+        const x = cx0 + i * (cw + gap);
+        if (k === 8) {
+          if (s.nine > 0) {
+            const xx = x + (1 - s.nine) * (gx1 - x + cw + 20);
+            if (xx < gx1 - 2) chipShape(p, Math.min(xx, gx1 - cw - 3), sh.y - ch - 1, cw, ch);
+          }
+          continue;
+        }
+        chipShape(p, x, sh.y - ch - 1, cw, ch);
+        // the tag on a string below the shelf
+        ap(p, INK.black, (c) => c.fillRect(x + cw / 2 - 0.5, sh.y + 2.6, 1, 6.6));
+        ap(p, INK.gold, (c) => c.fillRect(x + 1, sh.y + 9, cw - 2, 9));
+        apText(p, words.fine, x + 1.5, sh.y + 9.4, cw - 3, 8.2, INK.black, `${id}/fine${k}`);
+      }
     }
     if (s.ring > 0) {
       // the red ring snaps round the shelf: an ellipse closing from the top, clockwise
@@ -485,7 +534,7 @@ export function garagePic(cards: CardSection, R: Region, s: GarageState, words: 
         (c) => {
           c.lineWidth = 3.4;
           c.beginPath();
-          c.ellipse(W / 2, sy - 1, total / 2 + 14, 26, 0, -Math.PI / 2, -Math.PI / 2 + end);
+          c.ellipse(ringC.x, ringC.y, ringC.rx, ringC.ry, 0, -Math.PI / 2, -Math.PI / 2 + end);
           c.stroke();
         },
         0.35,

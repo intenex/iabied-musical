@@ -13,7 +13,7 @@ import type { SdPose } from '../../../heroes/sd-people.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { preTimes, type PreTimes } from './c-time.ts';
 import { CWorld } from './c-world.ts';
-import { FAR, FAR_U, wordPic, earthPic, usPic, inkMap } from './c-pics.ts';
+import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, type Stands } from './c-pics.ts';
 
 /**
  * PRE2 · ≈92.22–103.97 · THE SAME QUESTIONS; EVERYONE'S ANSWER (builder C). Storyboard: docs/storyboard-18.md ›
@@ -45,7 +45,7 @@ const SPIN = { turns: 4, dur: 1.4 };
 /** Q2: the south-west pylon (A's PYLONS index 2) platform view at the north end */
 const PYLON = { p: 2, fov: 30, pfov: 48 };
 /** Q3–Q4: the money shot (fov deg, lift m) and the cut-in on US */
-const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 62, cutIn: 15, pcutIn: 50 };
+const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, cutIn: 15, pcutIn: 32 };
 /** Q4: US lands this long after "who?" (s) */
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
@@ -72,6 +72,8 @@ let W: CWorld;
 let PIC: { when: Picture; who: Picture; us: Picture; earth: Picture };
 let NORTH_P: Region;
 let FAR_H: Region;
+/** the stands' regions for this aspect (9:16 draws on the middle of each stand) */
+let ST: Stands;
 /** the extra empty seats, and each one's ink in the Earth */
 let gaps: number[] = [];
 const gapInk = new Map<number, number>();
@@ -103,17 +105,19 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return { p, tg: clock, fov: P ? UP.pfov : UP.fov, ap: 0, near: 0.5 };
     }
     case 'when': {
-      const v = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128), portrait: P, fov: P ? PYLON.pfov : PYLON.fov });
+      const v0 = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128), portrait: P });
+      const v = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128), portrait: P, fov: P ? regionFov(W.cards, NORTH_P, v0.pos, 9 / 16, 1.08, v0.target) : PYLON.fov });
       const u = smooth(seg(t, T.when, T.if2 + 0.2));
       return { p: v.pos, tg: v.target.clone().add(V(0, 1.5 * u, 0)), fov: v.fov, ap: 0, near: 0.5 };
     }
     case 'who':
     case 'us': {
       const eye = cardsEye(FAR_U.uc).add(V(0, MONEY.lift, 0));
-      const tg = W.cards.regionCentre(FAR).add(V(0, MONEY.aimY, 0));
+      const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
       const cut = id === 'us';
       const u = smooth(seg(t, cut ? T.who : T.if2, cut ? T.it : T.who));
-      const fov = cut ? (P ? MONEY.pcutIn : MONEY.cutIn) * (1 - 0.04 * u) : (P ? MONEY.pfov : MONEY.fov) * (1 - 0.03 * u);
+      const pf = P ? regionFov(W.cards, ST.FAR, eye, 9 / 16, 1.05, tg) : 0;
+      const fov = cut ? (P ? pf * 0.97 : MONEY.cutIn) * (1 - 0.04 * u) : (P ? pf : MONEY.fov) * (1 - 0.03 * u);
       return { p: eye, tg, fov, ap: 0, near: 0.5 };
     }
     case 'board': {
@@ -149,8 +153,8 @@ function camera(id: Shot, t: number, P: boolean): Cam {
 function cardFrame(ft: number) {
   const layers: Layer[] = [
     { t0: T.when + 0.03, region: NORTH_P, picture: PIC.when, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.45 }, clean: true },
-    { t0: T.if2 + 0.05, region: FAR, picture: PIC.who, flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
-    { t0: T.who + US_AT, region: FAR, picture: PIC.us, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
+    { t0: T.if2 + 0.05, region: ST.FAR, picture: PIC.who, flip: { kind: 'wipe', dir: 'right', dur: 0.35 }, clean: true },
+    { t0: T.who + US_AT, region: ST.FAR, picture: PIC.us, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
     // Q6: the Earth on "world"; the gaps' cards stay down (their seats are empty) until "you"
     { t0: T.world, region: FAR_H, picture: PIC.earth, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.5 }, clean: true },
     { t0: T.world, fn: (i) => (gapInk.has(i) ? DOWN : CLEAR), flip: { kind: 'cut' } },
@@ -181,15 +185,16 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = preTimes(ctx, 'pre2');
+    ST = stands(ctx.cin.portrait);
     CT = countTimes(ctx.clock);
     W = await CWorld.create(ctx, 'pre2');
     const pv = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128) });
-    NORTH_P = { u0: 0.885, u1: 0.115, from: pv.pos, gaps: false, name: 'c/north-from-sw-pylon' };
-    FAR_H = { u0: FAR_U.u0, u1: FAR_U.u1, from: highEye(), name: 'c/far-from-high' };
+    NORTH_P = ctx.cin.portrait ? { u0: 0.94, u1: 0.06, from: pv.pos, gaps: false, name: 'c/north-from-sw-pylon-p' } : { u0: 0.885, u1: 0.115, from: pv.pos, gaps: false, name: 'c/north-from-sw-pylon' };
+    FAR_H = ctx.cin.portrait ? { u0: 0.2, u1: 0.3, from: highEye(), name: 'c/far-from-high-p' } : { u0: FAR_U.u0, u1: FAR_U.u1, from: highEye(), name: 'c/far-from-high' };
     PIC = {
       when: wordPic(W.cards, NORTH_P, C_PRE2.when, { id: 'pre2/when', ink: INK.red, bg: INK.white }),
-      who: wordPic(W.cards, FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black }),
-      us: usPic(W.cards, FAR, C_PRE2.us, { id: 'pre2/us' }),
+      who: wordPic(W.cards, ST.FAR, C_PRE2.who, { id: 'pre2/who', ink: INK.white, bg: INK.black }),
+      us: usPic(W.cards, ST.FAR, C_PRE2.us, { id: 'pre2/us' }),
       earth: earthPic(W.cards, FAR_H, { lon0: EARTH.lon0, lat0: EARTH.lat0, r: EARTH.r }),
     };
     // the gaps: seats inside the globe (land or sea), spread by a hash; and the sitters' seats
