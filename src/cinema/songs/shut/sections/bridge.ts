@@ -44,7 +44,7 @@ const SEAM_LAG = 0.85;
 /** the board shot starts this long after "live" (s) */
 /** 9:16 lenses on the far stand: wide enough for the whole straight (the jobs halves, the robot tiers), or for the
  *  portrait slice the disputes are painted into */
-const FOV_P = { whole: 68, slice: 50 };
+const FOV_P = { whole: 74, slice: 50 };
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
@@ -61,7 +61,7 @@ const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
 const MARCH_ROW = 7;
 /** its height over the stair it stands on (m: a crouch, so the front rows rise into frame) and its focus */
-const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012, aimV: 0.02 };
+const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012, aimV: 0.02, aisle: 0.75 };
 /** the seam's row (band 0) and how many seats from the aisle the two neighbours sit */
 const SEAM_ROW = 1;
 /** the fist bump in the seam close (s after the shot starts): reach, hold, back; the laugh; the bump's point
@@ -234,7 +234,7 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: portrait ? { u: 0.25, v: 0.62, lift: 3 } : { u: 0.36, v: 0.95, lift: 6 } });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: { u: 0.36, v: 0.95, lift: 6 } });
         // portrait: read the upper tier left to right from "agree", then down to the lower tier's two lines from "robot"
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
@@ -266,10 +266,10 @@ const section: CinemaSection = {
         // standing in the seam aisle behind the front rows, looking across the field at the east stand (WE'D
         // RATHER LIVE): the people in front rise into frame with their cards on "marching", against the far stand
         const f = seatFrame(seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1));
-        const pos = new THREE.Vector3(f.pos.x, SEATS.tread[seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1)] + MARCH_CAM.y, f.pos.z).addScaledVector(f.right, 0.5);
+        const pos = new THREE.Vector3(f.pos.x, SEATS.tread[seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1)] + MARCH_CAM.y, f.pos.z).addScaledVector(f.right, MARCH_CAM.aisle);
         const target = bowlPoint(0.25, MARCH_CAM.aimV, 1);
         pos.add(shake(t, 0.01, 5));
-        cin.shot(pos, target, { fov: portrait ? 46 : 30, focus: MARCH_CAM.focus, aperture: MARCH_CAM.aperture });
+        cin.shot(pos, target, { fov: portrait ? 46 : 40, focus: MARCH_CAM.focus, aperture: MARCH_CAM.aperture });
         exposure = EXPOSURE.march;
         near = 0.05;
         break;
