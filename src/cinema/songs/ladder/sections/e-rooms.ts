@@ -387,7 +387,7 @@ void main(){
     vec2 id = floor(g);
     vec2 f = fract(g) - 0.5;
     float hh = h(id + uSeed + float(L) * 7.0);
-    if (hh < 0.35){
+    if (hh < 0.16){
       vec2 o = vec2(h(id + 3.1) - 0.5, h(id + 5.7) - 0.5) * 0.5;
       float rr = 0.18 + 0.2 * h(id + 9.3);
       float d = length((f - o) * vec2(1.0, 0.8));
@@ -408,8 +408,8 @@ void main(){
     run = max(run, max(trail * 0.6, head));
   }
   float wet = max(drops, run);
-  vec3 col = refl * F * 1.4 + uWarm * uLamp * (rim * 0.12 + wet * 0.03);
-  float a = clamp(F * 0.9 + wet * 0.35 + 0.02, 0.0, 0.9);
+  vec3 col = refl * F * 1.4 + uWarm * uLamp * (rim * 0.05 + wet * 0.012);
+  float a = clamp(F * 0.9 + wet * 0.16 + 0.015, 0.0, 0.9);
   gl_FragColor = vec4(col / max(a, 1e-3), a);
 }`;
 function glassMat(seed: number) {
@@ -431,7 +431,7 @@ function glassMat(seed: number) {
 
 // ---------------------------------------------------------------- the six rooms
 function oldman(M: Mats, glass: THREE.Material): RoomKit {
-  const k = shell('oldman', M, wallpaper('stripe', '#5F6A4C', '#3A422C'), boards('#5A3A22'));
+  const k = shell('oldman', M, wallpaper('stripe', '#4A5440', '#2E3524'), boards('#5A3A22'));
   windowOf(k, glass);
   const z0 = -WALL;
   // rug
@@ -469,7 +469,7 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
     c.globalAlpha = 0.55;
     c.fillRect(110, 40, 80, 50);
   });
-  const paperM = new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.9, side: THREE.DoubleSide });
+  const paperM = new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.9, side: THREE.DoubleSide, color: '#9C978A' });
   const news = new THREE.Group();
   chair.add(news);
   for (const sx of [-1, 1]) {
@@ -533,7 +533,7 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
 }
 
 function baby(M: Mats, glass: THREE.Material): RoomKit {
-  const k = shell('baby', M, wallpaper('stars', '#9AA6B4', '#EDE6D2'), boards('#6A4A30'), '#D3CDBF');
+  const k = shell('baby', M, wallpaper('stars', '#5E6C7E', '#C9C2AE'), boards('#5A3E28'), '#9C978C');
   windowOf(k, glass);
   const z0 = -WALL;
   // the cot, side-on to the window
@@ -617,7 +617,7 @@ function baby(M: Mats, glass: THREE.Material): RoomKit {
 }
 
 function dance(M: Mats, glass: THREE.Material): RoomKit {
-  const k = shell('dance', M, wallpaper('tile', '#D9D3C2', '#9A9385'), boards('#3E2C20'), '#D7D0C0');
+  const k = shell('dance', M, wallpaper('tile', '#A8A291', '#6E6858'), boards('#3E2C20'), '#B4AD9C');
   windowOf(k, glass, '#DAD3BE');
   const z0 = -WALL;
   // the kitchen along the back wall: base units, a worktop, wall cupboards, the fridge, a radio
@@ -660,7 +660,7 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
   addLamp(k, L, LAMPS.dance.power, bulbM, 3);
   // the couple: close hold, her head on his shoulder, turning slowly as they sway
   const pair = new THREE.Group();
-  pair.position.set(0.1, 0, z0 - 1.65);
+  pair.position.set(0.0, 0, z0 - 1.45);
   k.group.add(pair);
   const a = new Folk({ kind: 'adult', height: 1.78, skin: '#8A5A40', hair: '#1A1410', hairStyle: 'short', top: '#D8D2C2', sleeves: 'rolled', bottom: '#2E3440', shoes: '#1E1A18' }, M);
   const b = new Folk({ kind: 'adult', height: 1.66, skin: '#D6A88A', hair: '#6A3A22', hairStyle: 'long', top: '#7A2E2A', sleeves: 'long', bottom: '#7A2E2A', skirt: true, shoes: '#2A1E1A' }, M);
@@ -670,7 +670,6 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
   pair.add(a.group, b.group);
   contact(k, 0.1, z0 - 1.65, 0.45, 0.4, 0.5);
   // a café curtain over the lower sash (it hides their feet, as kitchens do)
-  curtain(k, '#E9E2D0', 0, HERO.winW + 0.1, HERO.winH * 0.32, HERO.sill + HERO.winH * 0.16, -WALL - 0.05);
   k.anchor.set(k.group.position.x + 0.1, k.group.position.y + 1.35, z0 - 1.65);
   k.tick = (t) => {
     // the coda's pulse is ~77 BPM: a sway every two beats, a slow turn
@@ -685,7 +684,7 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
 }
 
 function homework(M: Mats, glass: THREE.Material): RoomKit {
-  const k = shell('homework', M, wallpaper('sprig', '#C9B98E', '#7C6A42'), boards('#6A4A2C'));
+  const k = shell('homework', M, wallpaper('sprig', '#9E8E66', '#5E4E2E'), boards('#6A4A2C'));
   windowOf(k, glass);
   const z0 = -WALL;
   // the desk against the right wall; the child sits at it in profile, facing the wall
@@ -798,7 +797,7 @@ function homework(M: Mats, glass: THREE.Material): RoomKit {
 }
 
 function nurse(M: Mats, glass: THREE.Material): RoomKit {
-  const k = shell('nurse', M, wallpaper('plain', '#B9A46E', '#8A7A50'), boards('#5A4028'));
+  const k = shell('nurse', M, wallpaper('plain', '#8C7C52', '#6A5A3A'), boards('#5A4028'));
   windowOf(k, glass);
   const z0 = -WALL;
   // the table by the window, the nurse at it facing the window, head on her hand
@@ -826,7 +825,7 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 0.42, 0.5, 0.04, chairW, 0.08, 0.72, cz - 0.2, 0.01);
   for (const [cx, cc] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) cyl(k, 0.015, 0.015, 0.45, chairW, 0.08 + cx, 0.225, cz + cc, 6);
   contact(k, 0.08, cz, 0.35, 0.35, 0.45);
-  const n = new Folk({ kind: 'adult', height: 1.68, skin: '#9C6A4C', hair: '#20160F', hairStyle: 'bun', top: '#4F8A86', sleeves: 'short', bottom: '#4F8A86', shoes: '#E8E6E0', vneck: true, lanyard: '#2A3E6A' }, M);
+  const n = new Folk({ kind: 'adult', height: 1.68, skin: '#9C6A4C', hair: '#20160F', hairStyle: 'bun', top: '#3E9C93', sleeves: 'short', bottom: '#3E9C93', shoes: '#E8E6E0', vneck: true, lanyard: '#2A3E6A' }, M);
   n.group.position.set(0.08, 0, cz + 0.05);
   k.group.add(n.group);
   // her shoes, off, by the chair (white clogs)

@@ -178,6 +178,7 @@ uniform float uTime, uLit, uExposure, uFog, uStreet, uSky;
 uniform vec3 uLamp, uHaze, uSodium, uCool;
 uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
+uniform vec4 uLantern;   // the hero door's lantern (street coords xyz, power): a warm pool on the wall
 varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
 flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
 ${HASH}
@@ -427,6 +428,11 @@ void main(){
       }
     }
   }
+  if (hero && n.z > 0.5 && uLantern.w > 0.0){
+    vec3 Lv = uLantern.xyz - vec3(vLocal.x, vLocal.y, 0.0);
+    float d2 = dot(Lv, Lv);
+    col += alb * uLamp * uLantern.w * max(0.0, dot(n, normalize(Lv))) / (d2 + 0.4);
+  }
   col = min(col, vec3(3.0));
   float f = 1.0 - exp(-distW * uFog);
   col = mix(col, uHaze, f);
@@ -503,6 +509,8 @@ void main(){
 
 export interface StreetState {
   t: number;
+  /** the hero door's lantern: street coords and power (0 = none) */
+  lantern?: { x: number; y: number; z: number; power: number };
   exposure?: number;
   lit?: number;
   fog?: number;
@@ -555,7 +563,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 } },
+      uniforms: { ...common(), uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
@@ -591,5 +599,7 @@ export class Street {
       U.uStreet.value = s.street ?? 1;
       U.uSky.value = s.sky ?? 1;
     }
+    const L = s.lantern;
+    (this.bmat.uniforms.uLantern.value as THREE.Vector4).set(L?.x ?? 0, L?.y ?? 0, L?.z ?? 0, L?.power ?? 0);
   }
 }

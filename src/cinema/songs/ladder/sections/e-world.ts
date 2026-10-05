@@ -313,7 +313,7 @@ export class World {
     return climbAt(ft, steps, { from: 1, settle: 0.7 });
   }
 
-  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
+  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; rain?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
     this.ladder.update(cin, t, o.lad);
     for (const c of this.crew) {
       const p = this.crewPose(o.T, ft, c.role, o.down);
@@ -328,7 +328,7 @@ export class World {
     const pl = o.plates ?? { extra: 1, earns: 1 };
     this.extra.update(ft, { lamp: lampOn(ft, o.T.climb4 + 0.5) * pl.extra, level: o.master });
     this.earns.update(ft, { lamp: lampOn(ft, o.T.ladder + 0.7) * pl.earns, level: o.master });
-    this.night.update(cin as never, t, { frameT: ft, cloudBase: o.cloud, blackout: 1 - o.master, windows: o.windows ?? 0.12 });
+    this.night.update(cin as never, t, { frameT: ft, cloudBase: o.cloud, blackout: 1 - o.master, windows: o.windows ?? 0.12, rain: o.rain ?? 1 });
     this.street?.update({ t: ft, lit: (o.windows ?? 0.5) * (o.master), exposure: o.master });
   }
 }

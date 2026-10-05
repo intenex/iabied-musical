@@ -49,6 +49,8 @@ export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 /** the tilt down: when it starts after "down." (s), the shutter while it sweeps, where the camera stands looking up
  *  (street coords; it moves out over the parapet as it tilts, to the coda's first key), and the zoom (fov) on the crew */
 export const TILT = { lead: 0.02, shutter: 0.22, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
+/** the rain eases off for the end card (nothing crosses its text): from → to (s after the coda's step to the door) */
+export const RAIN_END = { from: 201.0, to: 202.4, level: 0.08 };
 /** the camera kick on each stomp (m) and on the swell */
 const KICK = { stomp: 0.02, swell: 0.05, tau: 0.18 };
 
@@ -181,6 +183,7 @@ const section: CinemaSection = {
       flags: off ? 0 : 1,
       plates: off ? { extra: 0, earns: 0 } : { extra: 1, earns: 1 },
       down: { times: [T.down] },
+      rain: 1 - (1 - RAIN_END.level) * smooth(seg(ft, RAIN_END.from, RAIN_END.to)),
     });
     W.power(1, 1);
     s.board.layout(P);

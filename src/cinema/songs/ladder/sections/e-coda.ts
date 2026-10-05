@@ -5,6 +5,7 @@ import { LD } from '../palette.ts';
 import { E_OUTRO } from '../copy.ts';
 import { SHARED } from '../copy.ts';
 import { EnamelPlate, signShopReady } from '../../../heroes/ld-signs.ts';
+import { NIGHT } from '../../../heroes/ld-neon.ts';
 import { Street, HERO, STREET } from './e-street.ts';
 import { HeroRooms, ROOM_CELLS } from './e-rooms.ts';
 import { folkMats, rbox } from './e-folk.ts';
@@ -29,6 +30,8 @@ export const DOOR = {
   h: 2.45,
   /** the NOTICE plate: centre (x, y) on the wall, size (m) */
   plate: { x: 1.95, y: 1.72, w: 1.25, h: 0.86 },
+  /** the door lantern's light on the enamel (NIGHT light power) */
+  lantern: 26,
   /** the rider plate (the maker's mark: the title lines) under it */
   rider: { y: 0.98, w: 1.25, h: 0.46 },
 };
@@ -40,6 +43,7 @@ export class Coda {
   plate!: EnamelPlate;
   rider!: EnamelPlate;
   private doorLamp!: THREE.PointLight;
+  private lanternLevel = 1;
   private doorGlow!: THREE.MeshStandardMaterial;
   readonly plateAt = new THREE.Vector3(DOOR.plate.x, DOOR.plate.y, 0.03);
 
@@ -101,6 +105,16 @@ export class Coda {
     this.doorLamp = new THREE.PointLight(LD.lamplight, 6, 7, 2);
     this.doorLamp.position.set(x, 0.3 + h + 0.95, 0.4);
     g.add(this.doorLamp);
+    // the same lantern as a NIGHT light, so the enamel plates (THE NIGHT's light model) catch it
+    const self = this;
+    NIGHT.add({
+      root: lantern,
+      collect(out) {
+        if (self.lanternLevel <= 0.001) return;
+        const p = lantern.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.05, 0.12));
+        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.lamplight).multiplyScalar(DOOR.lantern * self.lanternLevel) });
+      },
+    });
 
     // the end card: a NOTICE plate on the wall right of the door, its rider plate (the maker's mark) under it
     await signShopReady();
@@ -139,9 +153,10 @@ export class Coda {
 
   update(t: number, o: { exposure?: number; lamps?: number; lit?: number } = {}) {
     const lv = o.lamps ?? 1;
-    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72 });
+    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv } });
     this.rooms.update(t, { lamp: lv });
     this.doorLamp.intensity = 6 * lv;
+    this.lanternLevel = lv;
     this.doorGlow.emissiveIntensity = 1.6 * lv;
     this.plate?.update(t, { lamp: 0, level: 1 });
     this.rider?.update(t, { lamp: 0, level: 1 });
@@ -157,15 +172,17 @@ export { HERO, STREET };
  * steps down to the door and holds still on the NOTICE plate to the last frame.
  */
 export const DESCENT = {
-  /** eye height above a floor while holding on it (m) */
-  eye: 1.55,
+  /** eye height above a floor while holding on it (m): above the window head, looking down into the rooms */
+  eye: 2.45,
+  /** where the camera looks while holding: height above the floor and depth into the room (m) */
+  look: { y: 0.95, z: -1.7 },
   /** distance from the facade while holding (start → end of the hold), 16:9 and 9:16 */
   hold: { land: [5.9, 5.25], port: [10.4, 9.6] },
   fov: { land: 38, port: 54 },
   /** the reveal: where the camera hangs over the street as the choir returns (above the roof line, pitched down) */
   reveal: { lift: -1.2, dist: 11.8, look: -16 },
   /** the end card: camera (x, y, dist) and fov */
-  end: { land: { x: 1.15, y: 1.62, d: 3.25, fov: 38 }, port: { x: DOOR.plate.x, y: 1.5, d: 2.75, fov: 50 } },
+  end: { land: { x: 1.72, y: 1.45, d: 2.75, fov: 38 }, port: { x: DOOR.plate.x, y: 1.42, d: 2.75, fov: 50 } },
   /** how long each step down takes (s), landing on a downbeat */
   step: 0.95,
   /** the first drop, from the roof's edge to the first lit pair (s after the coda's downbeat; a kick lands there) */
@@ -174,7 +191,7 @@ export const DESCENT = {
   pairX: 2.0,
 };
 
-const camCache = new Map<string, { pos: KeyV3[]; tgt: KeyV3[]; fov: { t: number; v: number; d?: number }[] }>();
+const camCache = new Map<string, { pos: KeyV3[]; tgt: KeyV3[]; fov: { t: number; v: number; d?: number }[]; tEnd: number }>();
 
 function codaKeys(T: ETimes, portrait: boolean) {
   const key = `${portrait}|${T.coda}`;
@@ -204,8 +221,9 @@ function codaKeys(T: ETimes, portrait: boolean) {
     const x0 = D.pairX - 0.06, x1 = D.pairX + 0.06;
     pos.push({ t: a, p: { x: x0, y: y + 0.09, z: d0 }, d: { x: vx, y: vy, z: vz } });
     pos.push({ t: b, p: { x: x1, y: y - 0.09, z: d1 }, d: { x: vx, y: vy, z: vz } });
-    tgt.push({ t: a, p: { x: x0, y: y + 0.05, z: 0 }, d: { x: vx, y: vy, z: 0 } });
-    tgt.push({ t: b, p: { x: x1, y: y - 0.12, z: 0 }, d: { x: vx, y: vy, z: 0 } });
+    const ly = y - D.eye + D.look.y;
+    tgt.push({ t: a, p: { x: x0, y: ly + 0.05, z: D.look.z }, d: { x: vx, y: vy, z: 0 } });
+    tgt.push({ t: b, p: { x: x1, y: ly - 0.12, z: D.look.z }, d: { x: vx, y: vy, z: 0 } });
   }
   const e = D.end[A];
   pos.push({ t: tEnd, p: { x: e.x, y: e.y, z: e.d }, d: { x: 0, y: 0, z: -0.02 } });
@@ -219,7 +237,7 @@ function codaKeys(T: ETimes, portrait: boolean) {
     { t: holds[2][1], v: fv, d: 0 },
     { t: tEnd, v: e.fov, d: 0 },
   ];
-  const out = { pos, tgt, fov };
+  const out = { pos, tgt, fov, tEnd };
   camCache.set(key, out);
   return out;
 }
@@ -230,5 +248,7 @@ export function codaCam(T: ETimes, t: number, portrait: boolean) {
   const pos = curveV3(t, k.pos);
   const tgt = curveV3(t, k.tgt);
   const fov = curve(t, k.fov);
-  return { pos, tgt, fov, focus: Math.max(1, pos.z - 1.2) };
+  // focus: into the rooms while holding on a floor (the people), on the wall at the end (the plate)
+  const atEnd = curve(t, [{ t: k.tEnd - 0.8, v: 0, d: 0 }, { t: k.tEnd, v: 1, d: 0 }]);
+  return { pos, tgt, fov, focus: Math.max(1, pos.z + 1.4 * (1 - atEnd)) };
 }
