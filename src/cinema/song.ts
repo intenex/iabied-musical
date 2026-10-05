@@ -14,6 +14,9 @@ import type { TimedLine } from '../score/timemap.ts';
  * and are pure functions of time.
  */
 
+
+/** how long one section's setup may take before it renders as an error card (ms) */
+const SETUP_TIMEOUT = 90_000;
 export interface SectionCtx {
   cin: Cinema;
   clock: Clock;
@@ -97,11 +100,12 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       continue;
     }
     try {
-      // one section must never block the whole video: each setup gets 30 s of its own
+      // one section must never block the whole video: each setup gets SETUP_TIMEOUT of its own
+      // (90 s: a stadium of 100,000 cards on a loaded machine needs more than the old 30 s)
       let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([
         Promise.resolve(sec.setup(ctx)),
-        new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('setup timed out (30 s)')), 30000))),
+        new Promise((_, rej) => (timer = setTimeout(() => rej(new Error(`setup timed out (${SETUP_TIMEOUT / 1000} s)`)), SETUP_TIMEOUT))),
       ]).finally(() => clearTimeout(timer));
       mods.set(id, { sec, ctx });
     } catch (e) {
