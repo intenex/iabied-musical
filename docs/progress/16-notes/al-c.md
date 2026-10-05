@@ -6,13 +6,13 @@
   - Commits: 9b0b95d (v0 API), 7fc8c296 (sculpts and cache), c67d9f01 (the iris inset), bad5c1eb → b9361f87 → 20274ae8 → latest (face passes, hats, materials).
   - `al-people-inset.ts`: QuartetInset (the quartet in an iris circle, for the v1 and v3 asides).
   - Baked mesh cache: `npx tsx tools/people/bake.ts` writes `public/.cache/al-people/<hash>/` (gitignored). Re-run after any sculpt edit (the hash changes by itself). Five parallel bakes take about 3 min.
-- v2 (af5725c7, 6d72a8ee, a61976df, …): all ten shots keyed to words, in both aspects (9:16 plays the split as a cut on "for"). qa-fit is clean in both aspects. copy.ts › V2; EDIT.md › C.
+- v2 (af5725c7, 6d72a8ee, a61976df, 03531b4c round 4): all ten shots keyed to words, in both aspects (9:16 plays the split as a cut on "for"). Round 4 (director's notes): ship detail, horizon glow, foreground boats, the lowering crane with sailors paying out, a dolly, an arc and rack, a held pass. qa-fit is clean in both aspects. copy.ts › V2; EDIT.md › C.
 - v2 look-dev hooks: `--q "&alpeople=<role>[,variant]"` (add `&hero=1`, `&live=1`), `&alpeople=quartet`, `&alinset=1`, at any v2 time (≈72–86).
 
 **Next (if resumed)**
 1. Faces are still sculpted figures, not real faces. Possible next steps: an eyelid crease that reads from below; mouth A/O shapes; a subsurface-like wrap on the skin.
 2. The director decides on the other builders' close-ups (al-b 46.6 is low, frontal and defocused; it flattens the face most).
-3. v2 polish: the lowering shot could show the falls running and sailors at the davits more clearly; the boarding shot's step.
+3. v2 polish: the pass insert has no depth (a hand holding it, or the teak rail under it, would help); the descent is dim.
 
 **Commands**
 ```bash

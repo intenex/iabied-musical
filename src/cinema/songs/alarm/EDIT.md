@@ -158,13 +158,13 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 | time (≈) | shot id | what | words / keys | constants |
 |---|---|---|---|---|
 | 71.11–72.30 | `reel` | the reel card REEL 2 · 1912 · THE UNSINKABLE SHIP, a slow push | Titanic's | `REEL_HOLD` |
-| 72.30–73.90 | `ship` | the liner ablaze with light on a black mirror sea, a tripod pan aft → bow; she lists more on "taking water" | taking, water | `SHIP_CAM`, `SHIP_LIST`, `SHIP_SCALE`; c-ship `SHIP`, `TONES`, `LIST` |
-| 73.90–75.14 | `lower` | No. 6 lowered down her side in jerks, the falls running, sailors at the davits | lowering | `LOWER_CAM`, `LOWER_DROP` |
-| 75.14–78.74 | `split` | the period split-screen: amber THE LIGHTED DECK (lit windows, chairs, a strolling couple) \| blue A DINGHY (a lamp on black water); the dinghy bobs on "dinghy", rocks on "might float?" | deck, dinghy, might | `SPLIT` (camera, deck placement, dinghy per aspect), `DINGHY_FLOAT`; the dye: `dyeQuad()` |
+| 72.30–73.90 | `ship` | the liner ablaze with light (lit windows, portholes, rails, banded funnels, rigging) on a black mirror sea under the stars, a horizon glow; a lifeboat afloat in the soft foreground with its lantern, two more far off; a tripod pan aft → bow; her bow settles on "taking water" | taking, water | `SHIP_CAM`, `SHIP_LIST`, `SHIP_SCALE`; c-ship `SHIP`, `TONES`, `LIST`, `GLOW` |
+| 73.90–75.14 | `lower` | a crane down at the rail past the aft davit: No. 6 lowered in jerks, the falls running through the blocks, two sailors paying out the hauling parts hand over hand | lowering | `LOWER_CAM` (from → to), `LOWER_DROP`; c-deck `hauls`, `haulAt()` |
+| 75.14–78.74 | `split` | the period split-screen, dollying along the deck past a deck lamp: amber THE LIGHTED DECK (lit windows, chairs, a strolling couple) \| blue A DINGHY (a lamp on black water); the dinghy bobs on "dinghy", rocks on "might float?" | deck, dinghy, might | `SPLIT` (camera, `dolly`, deck placement, dinghy per aspect), `SPLIT_P` (9:16), `DINGHY_FLOAT`; the dye: `dyeQuad()` |
 | 78.74–79.80 | `safer` | the millionaire's dialogue title | We're | `V2.safer` |
-| 79.80–80.84 | `rail` | the millionaire at the rail, facing us from outboard; THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM`; `gauge.ease(...)` in setup |
-| 80.84–82.88 | `board` | the lady steps through the rail's opening down into No. 8; her friend waves his handkerchief from "friend" | and, friend, glee | `BOARD_CAM`, `RAIL_GAP`, `BOARD_DROP` |
-| 82.88–84.81 | `pass` | the friend's printed pass RE-ADMIT ONE; TOMORROW MORNING stamped on "tomorrow" | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
+| 79.80–80.84 | `rail` | an arc past a lettered lifebuoy (soft) to the millionaire at the rail, facing us from outboard; focus racks to him on "millionaire"; THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM` (from → to, `rack`), `BUOYS`; `gauge.ease(...)` in setup |
+| 80.84–82.88 | `board` | a slow push: the lady steps through the rail's opening down into No. 8; her friend waves his handkerchief from "friend" | and, friend, glee | `BOARD_CAM` (from → to), `RAIL_GAP`, `BOARD_DROP` |
+| 82.88–84.81 | `pass` | the friend's printed pass RE-ADMIT ONE, held still; TOMORROW MORNING stamped on "tomorrow", then a gentle push | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
 | 84.81–85.60 | `down` | the camera goes down with No. 8 past the black hull; the friend waves at the rail above | wait | `DOWN_CAM` (boat-relative), `DOWN_DROP`, `DOWN_HOLD` |
 | 85.60–86.80 | `sank` | THE GAUGE close (its little lamp): red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it, against "…and see!" | wait + DOWN_HOLD | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
 
