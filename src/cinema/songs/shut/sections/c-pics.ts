@@ -152,6 +152,17 @@ export function earthPic(cards: CardSection, R: Region, oo: EarthOpts = {}) {
   });
 }
 
+/** every seat of a region and the ink its cell shows in a picture (as B maps it) */
+export function inkMap(cards: CardSection, R: Region, p: Picture): Map<number, Ink> {
+  const m = cards.regionMap(R);
+  const out = new Map<number, Ink>();
+  for (let k = 0; k < m.idx.length; k++) {
+    const x = Math.min(p.w - 1, Math.floor(m.px[k] * p.w));
+    const y = Math.min(p.h - 1, Math.floor(m.py[k] * p.h));
+    out.set(m.idx[k], p.get(x, y));
+  }
+  return out;
+}
 /** the cell of a picture a seat shows (as B maps it), and the ink there */
 export function cellOf(cards: CardSection, R: Region, p: Picture, seat: number): { x: number; y: number; ink: Ink } | null {
   const m = cards.regionMap(R);
@@ -317,6 +328,28 @@ function apText(p: Picture, str: string, x: number, y: number, w: number, h: num
   p.text(str, { x, y: y / p.aspect, w, h: h / p.aspect }, ink, { id, maxLines: o.maxLines ?? 1, align: o.align ?? 'center', pad: 0.3, tracking: 0.04 });
 }
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
+
+// ---------------------------------------------------------------- pre2: US, pointing at itself
+/** a word with a big arrow either side pointing down at the stand's own people */
+export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink }) {
+  return cards.picture(R, (p) => {
+    p.fill(o.bg ?? INK.red);
+    const H = p.h * p.aspect;
+    apText(p, text, p.w * 0.27, H * 0.04, p.w * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
+    ap(p, o.arrow ?? INK.white, (c) => {
+      for (const cx of [p.w * 0.13, p.w * 0.87]) {
+        const w = p.w * 0.07;
+        c.fillRect(cx - w * 0.35, H * 0.08, w * 0.7, H * 0.5);
+        c.beginPath();
+        c.moveTo(cx - w, H * 0.55);
+        c.lineTo(cx + w, H * 0.55);
+        c.lineTo(cx, H * 0.92);
+        c.closePath();
+        c.fill();
+      }
+    });
+  });
+}
 
 // ---------------------------------------------------------------- rules: the datacenter
 export interface RackState {

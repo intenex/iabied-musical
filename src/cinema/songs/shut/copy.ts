@@ -443,6 +443,23 @@ export const C_RULES = {
   stamp: SHARED.rules.stamp,
 };
 
+/**
+ * PRE2 (≈92.22–103.97; sections/pre2.ts): the pre-chorus again from new angles (src as PRE1). On "that means you"
+ * the Earth has dozens of gaps, empty seats all over the east stand, and every kind of person sits down into them
+ * (D's people: a nurse, a farmer, a kid and their mum); on "you" every gap fills at once.
+ */
+export const C_PRE2 = {
+  when: SHARED.pre.when,
+  who: SHARED.pre.who,
+  /** Q4: US, with an arrow either side pointing down at the stand itself */
+  us: SHARED.pre.us,
+  board: {
+    head: SHARED.it.tonight,
+    miracle: SHARED.pre.miracle,
+    notEasy: SHARED.pre.notEasy,
+  },
+};
+
 // ============================================================== D · BRIDGE + QUARTER (builder D)
 /**
  * THE PEOPLE (heroes/sd-people.ts; every builder's close shots use them). The only words they carry: the
