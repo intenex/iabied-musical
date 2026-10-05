@@ -141,6 +141,63 @@ Add `--w 1080 --h 1920` for 9:16. QA: `npx tsx render/qa-fit.ts --video shut-3d 
 
 ## C · PRE1 + V2 + RULES + PRE2 (builder C)
 
+Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sections/c-time.ts` (every hit by line text → word text; `preTimes(ctx, 'pre1' | 'pre2')`, `v2Times`, `rulesTimes`; FB fallbacks are the take's own seconds), `sections/c-world.ts` (`CWorld`: A's stadium, B's shared card section, the board, the seat card at YOUR seat `GAP` = SEC 37 · ROW 12 · SEAT 9, D's people; slow loads finish in the section's `prepare()`), `sections/c-pics.ts` (the stunt pictures, drawn with B's helpers: `wordPic`, `earthPic` (an orthographic globe on B's coastlines), `usPic`, `planesPic` / `planesInk`, `onePercentPic` / `onePercentInk`, `racksPic`, `garagePic`, `verdictPic`, `pagePic`; regions `NORTH` (the north end under the board, read from the south platform), `FAR` / `FAR_ROUND` (the east stand, read from the west platform; ROUND keeps the gaps so a globe reads round)). Words: copy.ts › `C_SEATCARD`, `C_PRE1`, `C_V2`, `C_RULES`, `C_PRE2` (facts from `SHARED.pre`, `SHARED.ww2`, `SHARED.rules`, `SHARED.count`). Shots key on `sub.frameT` (`shotAt`), each cut a word plus a named constant at the top of its file. The board's program (what each slot says, when) is in each section's `setup()`.
+
+### PRE1 · ≈40.24–52.06 (`pre1.ts`)
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| C1 clock | → "when?" 41.82 | The long lens from the south platform on the board's clock: every numeral NOW; the hands spin and stop on "when?". | `CLOCK_FOV`, `SPIN` |
+| C2 when | → "If"(2) + `LEAD2` | A whip zoom out to the board over the north end, which flips WHEN? from the centre out. | `ZOOM` |
+| C3 who | → "who?" − `US_CUT` | Cut in on the north end: WHO? wipes across it. | `WHO_FOV`, `WHO_AT` |
+| C4 us | → "It" 44.58 | In the aisle beside a south-stand row of D's people: on "who?" they point at themselves; the north end beyond answers US. | `ROW` (seats, camera), `US_AT` |
+| C5 board | → "world" 46.84 | The board from a crane over the north end of the field: NO MIRACLE NEEDED tips in, NOT EASY. JUST EVERYONE. pushed in on "miracle". | `CRANE`, `MIRACLE_AT`, `NOTEASY_LEAD` |
+| C6 earth | → "live" 47.82 | The money shot (west platform): the east stand flips into the Earth on "world" but for YOUR card; the lens zooms into the hole. | `EARTH`, `MONEY`, `FIND` |
+| C7 gap | → "means" 48.56 | From above and behind: YOUR empty seat, the card lying on it with the slip (SEC 37 · ROW 12 · SEAT 9 · YOU); D's people either side with their cards up. | `GAPCAM`, `NEIGHBOURS`, `BEHIND` |
+| C8 pov | → "you" + `POV_TAIL` | Point of view: your hands come up, pick the card up and lift it on "you". | `POV` |
+| C9 whole | → chorus 1 | The money shot: YOUR card flips up, the Earth whole; a slow crane up and back. | `LAST_CARD`, `PULL` |
+
+### V2 · ≈72.20–79.94 (`v2.ts`)
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| V1 poster | → "sixty" 73.30 | The south platform on the north end and the board: a home-front poster (white aircraft on sea blue, a step a beat) on "World"; WORLD WAR II on "Two". | `POSTER`, `POSTER_RIPPLE`; `c-pics › PLANES` |
+| V2 numbers | → "planes" 75.76 | Push in to the board: 60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand". | `POSTER.boardFov`, `CUE` |
+| V3 bowl | → "war." 76.82 | High over the south rim: the formation spreads round the whole bowl on "planes" (a card a plane). | `AERIAL`, `SPREAD` |
+| V4 whole | → "one" 78.40 | The platform wide: 600,000 PLANES = THIS STADIUM FULL, SIX TIMES OVER (cap), OUR ARITHMETIC ON THE BOOK'S FIGURES (the NEXT panel), THE WHOLE STADIUM = WORLD WAR II on "war.". | `WIDE`, `CUE` |
+| V5 one | → rules | Every section dark (black) but sec 62 under the board, holding a little ringed world map with seats to spare; ONE SECTION = 1% on "percent", STOPPING THE RACE: LESS THAN 1% (red) on "same". | `ONE` (section, lens) |
+
+### RULES · ≈79.94–92.22 (`rules.ts`)
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| R1 racks | → "count" 82.80 | The money shot: a row of chip-blue server racks on "chips", watchers in seal colours walk in on "watchers", the racks numbered from "rival". | `MONEY`, `RACK_IN`, `WATCH_DUR`, `RACK_TAIL`; `c-pics › RACKS` |
+| R2 count | → "Nine" 84.04 | The board: EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS on "count". | `CRANE` |
+| R3 garage | → "Illegal" 87.12 | The north end under the board: a garage, door up, eight finned chips each tagged FINE; the ninth slides in on "Nine"; 8 TOP AI CHIPS (2024'S BEST) on "chips"; the red ring on "unwatched?". | `NORTH_SHOT`, `NINE_DUR`, `RING_DUR` |
+| R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; the board's red caption; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; held almost still. | `NORTH_SHOT.silenceFov` |
+| R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip, a camera kick. | `TYPE_TAIL`, `MONEY` |
+
+### PRE2 · ≈92.22–103.97 (`pre2.ts`)
+| shot | frame time | what's on screen | constants |
+|---|---|---|---|
+| Q1 clock | → "when?" 93.78 | From the north end of the track straight up at the clock through the haze; the hands spin to "when?". | `UP`, `SPIN` |
+| Q2 when | → "If"(2) + 0.2 | From the SW pylon's platform: WHEN? on the north end (drawn for the pylon's eye). | `PYLON` |
+| Q3 who | → "who?" 95.76 | The money shot: WHO? on the east stand. | `MONEY` |
+| Q4 us | → "It" 96.48 | Cut in: US with an arrow either side pointing down at the stand itself. | `MONEY.cutIn`, `US_AT` |
+| Q5 board | → "world" − 0.05 | Up at the board from the track: NO MIRACLE NEEDED / NOT EASY. JUST EVERYONE. | `BOARDUP` |
+| Q6 earth | → "means" 100.48 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
+| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps and lift their cards on "you". | `SITTERS`, `SITCAM`, `SIT` |
+| Q8 whole | → chorus 2 | Every gap fills at once (`fillEmpty`) and the Earth is whole; a slow pull back. | `PULL` |
+
+### Shared heroes (C): THE SCOREBOARD and THE SEAT CARD
+`heroes/sd-board.ts` and `heroes/sd-seatcard.ts`; full API in each file's header.
+- **Scoreboard** (frame: origin = the face's bottom centre, +z to the field; 30 × 14.6 m face, the NOW clock on top, a NEXT panel hung on chains below; it stands on A's `boardFrame` by default). `new Scoreboard({ id, env })`, `await board.ready()`, add `board.group`; program in setup: `set(slot, text)`, `drop(slot, text, t)` (word boards tip in, the last lands at t), `slide(slot, text, t)` (the row pushed in from the side), `hang(slot, text, t, { lift })` (plates on hooks: lifted off, dropped on, a swing), `clear(slot, t)`, `count(fn, t0, t1, slot)` (a plate at each step of B's `unwatchedAt`), `clock(t, { turns, h, m })`; per sub-frame `board.update(t, { floods, windows: [l, r], clock, level })`. Slots: `head`, `line1` (2 lines), `line2`, `nameL` [`numL`] `nameR` [`numR`], `cap` (2 lines), `next`. Text: one board per word, ` · ` a dot board, `\n` a forced break; options `{ ink: 'black' | 'red', tone: 'white' | 'yellow' }`. Cameras: `board.view(name, portrait, fov)`, `board.slotWorld(slot)`, `board.world(x, y, z)`.
+- **Seat card** (frame: A's SeatFrame of the seat). `new SeatCard({ id, env, words: C_SEATCARD, front })`, `await sc.ready()`, `sc.place(seatFrame(i))`; per sub-frame `sc.update(t, { hands, pick, lift, lap, turn, underline: [p0..p3], flip, life })`; `sc.setFront(colour)`, `sc.eye()`, `sc.cardCentre()`, `sc.cardPoint(x, y, z)`, `sc.world(x, y, z)`. The hands' grip (thumb pose, tilt) is `GRIP` at the top of the file.
+
+### Recipes (C)
+- **Move a hit:** the word lookups are in `c-time.ts`; the shot edges and leads are the constants at the top of each section file (e.g. `US_CUT`, `MIRACLE_AT`, `CUE.*`, `NINE_DUR`).
+- **Change a caption or a picture's words:** copy.ts › `C_PRE1` / `C_V2` / `C_RULES` / `C_PRE2` / `C_SEATCARD` (the facts read `SHARED`). The board picks the type size itself (kit/fit.ts); a two-line slot takes `\n` to force the break.
+- **A picture reads wrong:** its painter is in `c-pics.ts` (apparent space: x cells across, y cells × aspect down); keep words inside one band where you can; round shapes want a region with gaps kept (`FAR_ROUND`).
+- **YOUR seat:** `C_SEATCARD.sec/row/seat` (and `GAP` in `c-world.ts` follows it); the card's front colour is the Earth's ink at that seat (`cellOf`).
+- **Re-render C's moments:** `npx tsx render/frames.ts --video shut-3d --at 40.5,41.9,42.4,43.0,44.3,45.9,47.3,48.3,49.0,50.5 --out <dir>`, `--at 72.4,73.3,74.6,75.95,76.5,77.5,79.0,79.7`, `--at 80.8,82.6,83.3,85.6,86.5,87.5,89.8,91.5`, `--at 93.0,94.2,95.2,96.0,97.0,99.5,100.7,102.5`; add `--w 1080 --h 1920`. Long runs: a snapshot on port 5243 (`npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5243 --strictPort --host 127.0.0.1`, then `--base http://127.0.0.1:5243`).
+
 ## D · BRIDGE + QUARTER (builder D)
 
 Files: `sections/bridge.ts`, `sections/quarter.ts`, `sections/d-time.ts` (every word time, by line text and word), `sections/d-pics.ts` (the bridge's and the quarter's card pictures, painted with B's helpers), `sections/d-march.ts` (THE MARCH: aisles → gates → track), `sections/d-lookdev.ts` (the people's look-dev, `?sdlook=line|row|crowd` at any bridge time). Shared hero: `src/cinema/heroes/sd-people.ts`. Words: copy.ts › SHARED (`disagree`, `quarter`, `chant`) and › `D_PEOPLE` (the card's stencilled seat). Live note: `docs/progress/18-notes/sd-d.md`.
