@@ -726,7 +726,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
             w = Math.sin(Math.PI * ((i + t) / (arc.length - 1)));
           }
         }
-        return d - (0.0004 + 0.00085 * w);
+        return d - (0.0006 + 0.0013 * w);
       };
       lashSD.push((x, y, z) => (z < c[2] + 0.006 ? 1 : arcD(x, y)));
       // the soft fold where the lid meets the brow
