@@ -78,7 +78,7 @@ const KICK = { hit: 0.06, stomp: 0.004, tau: 0.2 };
 /** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
  *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
 export const FULL_CAM = {
-  land: { y: 6.6, dist: 76, below: 10, push: 3, fov: 20 },
+  land: { y: 4.8, dist: 76, below: 10, push: 3, fov: 22 },
   port: { y: 7.6, dist: 96, below: 14, push: 4, fov: 34 },
 };
 /** the end card's boards land this long after the music stops (s; the downbeat after "Talk about it."): FULL TIME on

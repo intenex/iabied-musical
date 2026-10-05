@@ -18,9 +18,10 @@ export const CUT = {
   nations: 0,
   /** E6: the gestures' long lens opens on "Not" (half light) */
   gestures: -0.04,
-  /** E6b: the slam insert: on the band's downbeat, the north end as every bank comes on, for this long (s) */
-  slam: 0,
-  slamLen: 0.62,
+  /** E6b: the slam insert: just after the band's downbeat (the far stand's light jumps first, in E6), the north end
+   *  as every bank blazes, for slamLen (s) */
+  slam: 0.2,
+  slamLen: 0.55,
   /** E8: the three waves on "Shut" */
   waves: -0.05,
   /** E9: the breathe aerial on "And" */
