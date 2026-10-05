@@ -36,6 +36,11 @@ export const ROOM_CELLS: Record<RoomId, { floor: number; bay: number }> = {
 };
 
 /** the lamps: warm tungsten (LD.lamplight); each room's strength (candela) and reach (m) */
+/** the nurse's lamp: on a side table behind her right shoulder (x, and z relative to her chair) */
+export const NURSE_LAMP = { x: 0.78, dz: -0.55 };
+/** the lit sheers over the windows where people are closest: glow (× lamplight) and opacity */
+export const SHEERS = { glow: 0.55, opacity: 0.32 };
+
 export const LAMPS = {
   colour: LD.lamplight,
   oldman: { power: 4.5, reach: 5.5 },
@@ -173,6 +178,7 @@ interface RoomKit {
   /** room-local: x across (as seen from the street), y up from the floor, z: 0 = facade face, − into the room */
   lamps: { light: THREE.PointLight | THREE.SpotLight; power: number; shade?: THREE.MeshStandardMaterial; shadeK?: number }[];
   bounce: THREE.PointLight;
+  sheers: THREE.MeshBasicMaterial[];
   anchor: THREE.Vector3;
   tick: (t: number) => void;
 }
@@ -229,7 +235,7 @@ function shell(id: RoomId, M: Mats, paper: THREE.Texture, floorTex: THREE.Textur
   const bounce = new THREE.PointLight(LAMPS.colour, 0, RD * 1.1, 2);
   bounce.position.set(0, RH - 0.3, z0 - RD * 0.45);
   group.add(bounce);
-  return { id, group, M, lamps: [], bounce, anchor: new THREE.Vector3(c.x, c.floorY + 1.1, z0 - 1.4), tick: () => {} };
+  return { id, group, M, lamps: [], bounce, sheers: [], anchor: new THREE.Vector3(c.x, c.floorY + 1.1, z0 - 1.4), tick: () => {} };
 }
 
 /** the window: reveal (jambs, head, stone sill outside, a painted inner sill), two sashes with glazing bars, the glass */
@@ -295,6 +301,35 @@ function curtain(k: RoomKit, colour: string, x: number, w: number, h: number, y:
   const mesh = new THREE.Mesh(geo, m);
   mesh.position.set(x, y, z);
   k.group.add(mesh);
+  return mesh;
+}
+
+/**
+ * a lit sheer: gathered voile hung inside the glass, glowing with the room's lamplight that comes through it (a basic
+ * material: what you see is transmitted light), its folds in the alpha; a little diffusion over the people nearest
+ * the window (k.group-local: x centre, width, height, y centre)
+ */
+let SHEER_TEX: THREE.Texture | null = null;
+function sheer(k: RoomKit, x: number, w: number, h: number, y: number, glow = SHEERS.glow, opacity = SHEERS.opacity) {
+  SHEER_TEX ??= canvasTex(256, 64, (c) => {
+    for (let i = 0; i < 256; i++) {
+      const f = 0.55 + 0.3 * Math.sin(i * 0.31) + 0.12 * Math.sin(i * 1.13 + 1.7) + 0.06 * (rnd(i) - 0.5);
+      c.fillStyle = `rgba(255,255,255,${Math.max(0.15, Math.min(1, f))})`;
+      c.fillRect(i, 0, 1, 64);
+    }
+  });
+  const geo = new THREE.PlaneGeometry(w, h, 48, 1);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) / w) * Math.PI * 9) * 0.025);
+  const tex = SHEER_TEX.clone();
+  tex.repeat.set(w / 0.9, 1);
+  tex.needsUpdate = true;
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.lamplight).multiplyScalar(glow), alphaMap: tex, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.position.set(x, y, -WALL - 0.06);
+  mesh.renderOrder = 4;
+  k.group.add(mesh);
+  k.sheers.push(m);
   return mesh;
 }
 
@@ -689,10 +724,18 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.dance.reach, 2);
   L.position.set(0, RH - 0.72, z0 - 1.6);
   addLamp(k, L, LAMPS.dance.power * LAMPS.fill, bulbM, 3);
-  shadowSpot(k, [0, RH - 0.7, z0 - 1.6], [0.05, 0, z0 - 1.5], LAMPS.dance.power * LAMPS.spot, 1.25);
+  shadowSpot(k, [0, RH - 0.7, z0 - 1.6], [0, 0.9, z0 - RD], LAMPS.dance.power * LAMPS.spot, 1.25);
+  // a strip light under the wall cupboards: the tiles glow behind the couple (they read as a dark shape against it)
+  const stripM = shadeMat('#FFF1D8');
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.025, 0.04), stripM);
+  strip.position.set(-0.55, 1.6, z0 - RD + 0.28);
+  k.group.add(strip);
+  const under = new THREE.PointLight(LAMPS.colour, 0, 3.2, 2);
+  under.position.set(-0.55, 1.5, z0 - RD + 0.4);
+  addLamp(k, under, LAMPS.dance.power * 0.45, stripM, 2);
   // the couple: close hold, her head on his shoulder, turning slowly as they sway
   const pair = new THREE.Group();
-  pair.position.set(0.0, 0, z0 - 1.45);
+  pair.position.set(0.05, 0, z0 - 1.1);
   k.group.add(pair);
   const a = new Folk({ kind: 'adult', height: 1.78, skin: '#8A5A40', hair: '#1A1410', hairStyle: 'short', top: '#D8D2C2', sleeves: 'rolled', bottom: '#2E3440', shoes: '#1E1A18' }, M);
   const b = new Folk({ kind: 'adult', height: 1.66, skin: '#D6A88A', hair: '#6A3A22', hairStyle: 'long', top: '#7A2E2A', sleeves: 'long', bottom: '#7A2E2A', skirt: true, shoes: '#2A1E1A' }, M);
@@ -702,7 +745,8 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
   pair.add(a.group, b.group);
   contact(k, 0.1, z0 - 1.65, 0.45, 0.4, 0.5);
   // a café curtain over the lower sash (it hides their feet, as kitchens do)
-  k.anchor.set(k.group.position.x + 0.1, k.group.position.y + 1.35, z0 - 1.65);
+  k.anchor.set(k.group.position.x + 0.05, k.group.position.y + 1.35, z0 - 1.1);
+  sheer(k, -HERO.winW * 0.27, HERO.winW * 0.52, HERO.winH * 0.92, HERO.sill + HERO.winH / 2);
   k.tick = (t) => {
     // the coda's pulse is ~77 BPM: a sway every two beats, a slow turn
     const ph = t * Math.PI * (76.96 / 60);
@@ -810,6 +854,7 @@ function homework(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 1.0, 0.2, 0.5, M('#E6E0D2', { rough: 0.95 }), -1.05, 0.58, z0 - RD + 0.3, 0.08);
   curtain(k, '#3E5A7A', -HERO.winW / 2 - 0.12, 0.42, 2.25, HERO.sill + 0.95);
   curtain(k, '#3E5A7A', HERO.winW / 2 + 0.12, 0.42, 2.25, HERO.sill + 0.95);
+  sheer(k, HERO.winW * 0.3, HERO.winW * 0.44, HERO.winH * 0.92, HERO.sill + HERO.winH / 2);
   // the pencil
   const pencil = cyl(k, 0.004, 0.004, 0.15, M('#E0B030', { rough: 0.5 }), 0, 0, 0, 6);
   k.anchor.set(k.group.position.x + dx - 0.3, k.group.position.y + 0.95, z0 - 1.7);
@@ -850,12 +895,15 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 0.06, 0.012, 0.03, M('#B8A050', { rough: 0.2 }), -0.35, 0.766, tz + 0.18, 0.004);
   // the lamp: a small table lamp at the back of the table
   const shade = shadeMat('#E9D2A6');
-  cyl(k, 0.05, 0.07, 0.25, M('#7A5A3A', { rough: 0.3 }), -0.42, 0.885, tz - 0.25);
-  cyl(k, 0.1, 0.15, 0.17, shade, -0.42, 1.08, tz - 0.25, 24, k.group, true);
+  const lx = NURSE_LAMP.x, lz = tz - 0.62 + NURSE_LAMP.dz;
+  box(k, 0.4, 0.03, 0.4, wood, lx, 0.62, lz, 0.008);
+  for (const [ax, az] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) cyl(k, 0.012, 0.012, 0.6, wood, lx + ax, 0.31, lz + az, 6);
+  cyl(k, 0.05, 0.07, 0.25, M('#7A5A3A', { rough: 0.3 }), lx, 0.76, lz);
+  cyl(k, 0.1, 0.15, 0.17, shade, lx, 0.96, lz, 24, k.group, true);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.nurse.reach, 2);
-  L.position.set(-0.42, 1.05, tz - 0.25);
+  L.position.set(lx, 0.93, lz);
   addLamp(k, L, LAMPS.nurse.power * LAMPS.fill, shade, 1);
-  shadowSpot(k, [-0.42, 1.02, tz - 0.25], [0.15, 0.6, tz - 0.3], LAMPS.nurse.power * LAMPS.spot, 1.25);
+  shadowSpot(k, [lx, 0.92, lz], [-0.4, 1.0, z0 - RD], LAMPS.nurse.power * LAMPS.spot, 1.3);
   // the chair and the nurse: scrubs, a lanyard, hair up; shoes kicked off on the floor
   const chairW = M('#4A3220', { rough: 0.5 });
   const cz = tz - 0.62;
@@ -881,6 +929,7 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 0.6, 0.88, 1.8, M('#C8BFAA', { rough: 0.5 }), -RW / 2 + 0.3, 0.44, z0 - RD + 1.2, 0.01);
   curtain(k, '#9A7A5A', -HERO.winW / 2 - 0.12, 0.42, 2.25, HERO.sill + 0.95);
   curtain(k, '#9A7A5A', HERO.winW / 2 + 0.12, 0.42, 2.25, HERO.sill + 0.95);
+  sheer(k, HERO.winW * 0.28, HERO.winW * 0.46, HERO.winH * 0.92, HERO.sill + HERO.winH / 2);
   k.anchor.set(k.group.position.x - 0.0, k.group.position.y + 1.0, tz - 0.3);
   k.tick = (t) => {
     // a slow breath; now and then she lifts her head a little and lets it sink again
@@ -966,6 +1015,7 @@ function supper(M: Mats, glass: THREE.Material): RoomKit {
   const ladle = cyl(k, 0.008, 0.008, 0.3, M('#B8B4AA', { rough: 0.2 }), 0, 0, 0, 6);
   curtain(k, '#C9A86A', -HERO.winW / 2 - 0.12, 0.42, 2.25, HERO.sill + 0.95);
   curtain(k, '#C9A86A', HERO.winW / 2 + 0.12, 0.42, 2.25, HERO.sill + 0.95);
+  sheer(k, 0, HERO.winW - 0.06, HERO.winH * 0.4, HERO.sill + HERO.winH * 0.2 + 0.02, SHEERS.glow * 1.1, SHEERS.opacity * 1.25);
   k.anchor.set(k.group.position.x, k.group.position.y + 1.0, tz);
   const hp = new THREE.Vector3();
   k.tick = (t) => {
@@ -1020,6 +1070,7 @@ export class HeroRooms {
       }
       const main = r.lamps[0];
       r.bounce.intensity = (main ? main.power : 0) * LAMPS.bounce * lv;
+      for (const m of r.sheers) m.opacity = SHEERS.opacity * (0.4 + 0.6 * lv);
       r.tick(t);
     }
     for (const m of this.glasses) {

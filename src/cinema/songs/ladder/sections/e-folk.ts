@@ -44,7 +44,17 @@ export interface FolkSpec {
   vneck?: boolean;
   /** a lanyard (the nurse's badge) */
   lanyard?: string;
+  /** 0..1 how far the colours go to silhouette (default SILHOUETTE.amount) */
+  silhouette?: number;
 }
+
+/**
+ * The people read as SILHOUETTES (Hopper's night windows): every figure's colours are pulled most of the way to a warm
+ * near-black, so a person is a dark shape against their lit room, with only a hint of their clothes' colour where the
+ * lamp grazes them. `amount` 0 = full colour, 1 = black; a spec may override it.
+ */
+export const SILHOUETTE = { amount: 0.84, tone: '#0b0806' };
+const silHex = (hex: string, k: number) => '#' + new THREE.Color(hex).lerp(new THREE.Color(SILHOUETTE.tone), k).getHexString();
 
 export type Arm = [number, number, number];
 export interface FolkPose {
@@ -155,7 +165,9 @@ export class Folk {
   private handPts: { L: THREE.Object3D; R: THREE.Object3D };
   private lapPt = new THREE.Object3D();
 
-  constructor(readonly spec: FolkSpec, M: Mats) {
+  constructor(readonly spec: FolkSpec, M0: Mats) {
+    const sk = spec.silhouette ?? SILHOUETTE.amount;
+    const M: Mats = (hex, o) => M0(silHex(hex, sk), o);
     const kind = spec.kind;
     const H = spec.height ?? (kind === 'child' ? 1.3 : kind === 'teen' ? 1.6 : kind === 'old' ? 1.66 : 1.72);
     const s = H / 1.72; // body scale
