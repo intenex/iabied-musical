@@ -95,6 +95,8 @@ import { strokeText } from './sh-trails.ts';
  *       × h; 0.38); anchors top, right, seat
  *     teletype({ w, id })                       the hotline's machine, its paper curling; anchors paper, top
  *     treaty({ w, h, id })                      a sheet with written lines and a hanging seal
+ *     ballotBox({ w, id, ballot }), pillarBox({ h, id }), tub({ w, id }), tennisNet({ w, h, id }),
+ *       dartboard({ r, id, dart? })             everyday things (anchors: slot, rim, top, bull)
  *     poleBanner({ text, top, w?, h?, id, cloth?, style? })   a banner on a pole (crossbar, swallowtail cloth, words)
  *     procession({ n, spacing, phase, seed, id, height?, roles?, banners?, every? })   everyone walking east (EVERYONE:
  *       moms and dads, children, soldiers, police officers, elders with sticks); every `every`-th carries a banner
@@ -1916,6 +1918,80 @@ export function treaty(o: { w?: number; h?: number; id?: string } = {}): StitchP
   items.push({ kind: 'stem', color: W.madder, id: `${id}.seal`, path: [[w * 0.1, -h / 2], [w * 0.14, -h * 0.72]] });
   items.push({ kind: 'satin', color: W.madder, id: `${id}.seal.disc`, poly: ellipse([w * 0.15, -h * 0.8], w * 0.12, w * 0.12, 12), angle: 0.5 });
   return { items };
+}
+
+
+// ---------------------------------------------------------------- props: everyday life (D's live-well panel may use its own)
+/** a ballot box: a box with a slot, a ballot going in (`ballot` 0..1 how far in); origin its foot */
+export function ballotBox(o: { w?: number; id?: string; ballot?: number } = {}): PropPlan {
+  const w = o.w ?? 0.06;
+  const id = o.id ?? 'ballot';
+  const items: Stitch[] = [...solid(`${id}.box`, rectP(-w / 2, 0, w / 2, w * 0.85), W.woad, W.walnut, Math.PI / 2)];
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.slot`, path: [[-w * 0.22, w * 0.85], [w * 0.22, w * 0.85]] });
+  // the ballot's foot rests in the slot, lifted by (1 - ballot) of its height
+  const b = o.ballot ?? 0.6;
+  const sy = w * 0.85 + w * 0.1 + w * 0.3 * (1 - b);
+  const sheet = rectP(-w * 0.16, sy - w * 0.1, w * 0.16, sy + w * 0.35);
+  items.push(...solid(`${id}.sheet`, sheet, W.linen, W.walnut, 0));
+  items.push({ kind: 'split', color: W.madder, id: `${id}.cross`, path: [[-w * 0.07, sy + w * 0.08], [w * 0.07, sy + w * 0.22]] });
+  items.push({ kind: 'split', color: W.madder, id: `${id}.cross`, path: [[w * 0.07, sy + w * 0.08], [-w * 0.07, sy + w * 0.22]] });
+  return { items, anchors: { slot: [0, w * 0.85] } };
+}
+
+/** a pillar box (a round-topped post box with its slot); origin its foot */
+export function pillarBox(o: { h?: number; id?: string } = {}): PropPlan {
+  const h = o.h ?? 0.11;
+  const id = o.id ?? 'pillar';
+  const r = h * 0.22;
+  const body = chaikin([[-r, 0], [r, 0], [r, h - r], ...arc([0, h - r], r, r * 0.8, 0, Math.PI, 8).slice(1, -1), [-r, h - r]], 1);
+  const items: Stitch[] = [...solid(`${id}.body`, body, W.madder, W.walnut, Math.PI / 2)];
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.slot`, path: [[-r * 0.55, h * 0.68], [r * 0.55, h * 0.68]] });
+  items.push({ kind: 'stem', color: W.madderDeep, id: `${id}.band`, path: [[-r, h * 0.12], [r, h * 0.12]] });
+  return { items, anchors: { slot: [0, h * 0.68] } };
+}
+
+/** a bath tub on feet (water in pale woad); origin its foot centre */
+export function tub(o: { w?: number; id?: string } = {}): PropPlan {
+  const w = o.w ?? 0.16;
+  const id = o.id ?? 'tub';
+  const h = w * 0.36;
+  const body = chaikin([[-w / 2, h], [-w * 0.46, h * 0.25], [-w * 0.36, h * 0.1], [w * 0.36, h * 0.1], [w * 0.46, h * 0.25], [w / 2, h]], 2);
+  const items: Stitch[] = [];
+  items.push(...solid(`${id}.water`, rectP(-w * 0.46, h * 0.82, w * 0.46, h * 1.02), W.woadPale, W.woad, 0));
+  items.push(...solid(`${id}.body`, body, W.linenDeep, W.walnut, 0));
+  for (const x of [-w * 0.32, w * 0.32]) items.push({ kind: 'stem', color: W.walnut, id: `${id}.foot`, path: [[x, h * 0.12], [x * 1.06, 0]] });
+  return { items, anchors: { rim: [0, h] } };
+}
+
+/** a tennis net with its posts; origin its foot centre */
+export function tennisNet(o: { w?: number; h?: number; id?: string } = {}): PropPlan {
+  const w = o.w ?? 0.06, h = o.h ?? 0.06;
+  const id = o.id ?? 'net';
+  const items: Stitch[] = [];
+  for (const x of [-w / 2, w / 2]) items.push({ kind: 'stem', color: W.oak, id: `${id}.post`, path: [[x, 0], [x, h]] });
+  items.push({ kind: 'stem', color: W.linen, id: `${id}.tape`, path: [[-w / 2, h * 0.95], [w / 2, h * 0.95]] });
+  for (let k = 1; k < 5; k++) items.push({ kind: 'running', color: W.ash, id: `${id}.mesh`, path: [[-w / 2, (h * 0.95 * k) / 5], [w / 2, (h * 0.95 * k) / 5]] });
+  for (let k = 1; k < 4; k++) items.push({ kind: 'running', color: W.ash, id: `${id}.mesh`, path: [[-w / 2 + (w * k) / 4, h * 0.95], [-w / 2 + (w * k) / 4, 0]] });
+  return { items, anchors: { top: [0, h] } };
+}
+
+/** a dartboard (rings in madder and sage, the bull in weld) and, optionally, a dart in it; origin its centre */
+export function dartboard(o: { r?: number; id?: string; dart?: boolean } = {}): PropPlan {
+  const r = o.r ?? 0.035;
+  const id = o.id ?? 'board';
+  const items: Stitch[] = [];
+  const rings: [number, string][] = [[1, W.walnut], [0.78, W.madder], [0.56, W.sage], [0.34, W.madder], [0.14, W.weld]];
+  for (const [k, c] of rings) items.push({ kind: 'laid', color: c, id: `${id}.ring`, poly: ellipse([0, 0], r * k, r * k, 24), angle: 0.4 });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.rim`, path: ellipse([0, 0], r, r, 24), closed: true });
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    items.push({ kind: 'split', color: W.linen, id: `${id}.wire`, path: [[Math.cos(a) * r * 0.16, Math.sin(a) * r * 0.16], [Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98]] });
+  }
+  if (o.dart) {
+    items.push({ kind: 'stem', color: W.walnut, id: `${id}.dart`, path: [[r * 0.18, r * 0.12], [r * 1.0, r * 0.28]] });
+    items.push({ kind: 'stem', color: W.madder, id: `${id}.dart.flight`, path: [[r * 0.92, r * 0.42], [r * 1.0, r * 0.28], [r * 1.12, r * 0.18]] });
+  }
+  return { items, anchors: { bull: [0, 0] } };
 }
 
 // ---------------------------------------------------------------- the procession (C's ch2) and banners on poles
