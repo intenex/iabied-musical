@@ -56,6 +56,11 @@ Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the
     - release r1 (291.6 s; adapt `out/render-shut-chunks.sh` → `render-life-chunks.sh`, id `life-3d`, slug `where-theres-life`, TOTAL = 8748);
     - the phone highlight 247.0 for 44 s (the final chorus into the gold IF and the end card); scripts ready: out/render-life-chunks.sh (TOTAL 8747, port 5185, worktree out/wt19), out/pkg-life-{land,port}.sh.
 
+- 2026-10-05 ≈12:15:
+  - **wl-c accepted** after round 2 (fa1d3884). THEY WERE NOT ALONE is couched in gold on a walnut band and reads clearly, and ch2 ends on the head of the procession.
+  - **For r2, check one fact:** Panel 5's label says "if people believed even a sixteenth of the danger", while No. 18 sings "a quarter". Confirm it against the book (ref/book) and make the two agree.
+  - **Waiting only on wl-e's round 2.**
+
 ## Next step
 
 **Builders running** (launched 2026-10-05 ≈09:20 PDT, as background agents named wl-a … wl-e, alongside No. 18's builders). The user said to finish No. 19 straight through, even past the weekly usage limit. The needlework lyric grounds are in the kit (30d10550, 8b56698a) and look.ts uses them.
