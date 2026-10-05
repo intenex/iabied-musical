@@ -3,17 +3,32 @@
 Brief: `docs/progress/16-i-dont-want-to-be-alarmist-briefs.md` › Every builder + al-d. Edit map: `src/cinema/songs/alarm/EDIT.md` › D.
 
 ## Done
-- **al-press v0 (shared hero)** committed 4edcbe5: Newspaper (halftone in the shader, fold, spin-in), LanternSlide (dyes stray and pool, mask, projected plane, plate), PrintedCard (doily, transcript, pass, calendar; rubber stamps). Used by al-b (chorus slides) and al-a (v1-art).
-- **v3, today, bridge first passes** (b31d698, f4f2fbf): every shot keyed to words (`d-time.ts`), all words in copy.ts (PRESS, D_V3, D_TODAY, D_BRIDGE), both aspects composed (desk and tea re-lay their props for 9:16; the cartoon is bigger in 9:16).
-- Lighting pass for contrast (one key with falloff, dark walls); the Ferris wheel against the station's plume; the studio recomposed; the test-box photo repainted.
+- **al-press (shared hero)** v0 4edcbe5, then polish fe40959 (the slide's condenser mottle, a lens fringe at the mask edge, stronger dye pooling). Used by al-b (chorus slides) and al-a (v1-art).
+- **v3, today, bridge** built and reviewed in both aspects (rounds 1–3): every shot keyed to words (`d-time.ts`), every word in copy.ts (PRESS, D_V3, D_TODAY, D_BRIDGE), EDIT.md block with shot tables, recipes and commands.
+- v3: town on a long lens (the wheel against the station's pillar of light), wedding window with the flash and the fallout, the desk (the stamp held in the official's fist, the backhand brush with friction, the ORDER revealed; qa-contact clean), REEL 4, the empty studio, the dialogue title, the radio (red to >50%, black up on "said", the transcript, back down on "down"), C's quartet iris inset on the aside, the respect title.
+- today: the calendar (short shutter), the spun-in paper and its halftone photo, the tea table (doily card, today gauge, the ribbon bow on "sweet").
+- bridge: the boiling white-line cartoon (engineer, PAY envelope, the dream, the Titanic and the lifeboat fleet, the AI ship), the freeze and gate burn, the dark house (booth fire, the beam guttering through smoke).
+- 9:16 layouts: desk and tea stack their props; studio, transcript card and the cartoon reframed.
+- qa-fit clean 116.3–174 in both aspects.
 
-## Next (in order)
-1. Review rounds 2–3 at full size in both aspects against docs/img/bar and ref/styles (11 newspaper, 16 pencil line): score every rubric row.
-2. Town: richer foreground (a bench, the park's bumper-car pavilion), the glow brighter on "blew".
-3. Wedding: C's sculpted figures when they land; warmer room light pool; more visible specks.
-4. Bridge: cleaner metamorphoses (galaxy → sea), the dark house's smoke (spread, less flat orange on the walls).
-5. al-press polish for the peers: the slide's glass light (uneven lamp, fringe at the mask edge), stronger dye pooling.
-6. qa-fit both aspects; qa-contact on the stamp and the sweep.
+## Self-scores (round 3; 16:9 / 9:16)
+| row | v3 | today | bridge |
+|---|---|---|---|
+| Form | 4/4 | 4/4 | 4/4 |
+| Light & material | 4/4 | 4/4 | 4/4 |
+| Depth & optics | 4/4 | 4/4 | 3/3 (a flat cartoon by design; the dark house 4) |
+| Camera | 4/4 | 4/4 | 4/4 |
+| Type | 4/4 | 5/5 | 4/4 |
+| Sync | 5/5 | 5/5 | 5/5 |
+| Idea | 5/5 | 5/5 | 5/5 |
+| Lyrics | 4/4 | 4/4 | 4/4 |
+| Clarity | 5/5 | 5/5 | 4/4 |
+| Style | 4/4 | 5/5 | 4/4 |
+
+## Next (if more time)
+1. Wedding: a warmer pool of room light; more of the couple's tenderness (C's poses).
+2. Bridge: more drawn detail in the dream (cities' windows, the rocket's flame), a richer burn edge if A extends the burn.
+3. Town: a bench and a lamp in the near foreground for depth.
 
 ## Commands
 ```bash

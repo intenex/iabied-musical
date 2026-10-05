@@ -220,18 +220,18 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | v3On ≈116.35 | REEL3: A's reel card (`reel: 2`), framed by `shootCard` | none | `SHARED.newsreel.reels[2]` | ch2 flashes the cue dot before it (al-b) |
 | "Chernobyl" +0.42 ≈117.66 | TOWN: the park, the Ferris wheel against the station's glow and plume; the glow flares on "blew" | night | none | `TOWN_AFTER_CHERNOBYL`; `TOWN_CAM` (d-pripyat) |
 | "weddings" −0.14 ≈118.68 | WEDDING: the couple through the hall window; the flash on "weddings"; specks fall from "fallout" | night | none | `WED_LEAD`; `WED_CAM`; `Wedding.update` (flash, fallout) |
-| "Who" −0.16 ≈120.70 | DESK: the dose gauge pins OFF THE SCALE on "radiation"; HIGHLY EMOTIONAL stamped on "emotional"; the report swept off on "Brushed", the ORDER under it | amber | `D_V3.desk` (report, order, stamp) | `DESK_LEAD`; `DESK_CAM`, `LAYOUT` (d-desk) |
+| "Who" −0.16 ≈120.70 | DESK: the dose gauge pins OFF THE SCALE on "radiation"; the official's right fist brings the stamp down on "emotional" (HIGHLY EMOTIONAL); his left hand brushes the report off the desk on "Brushed", the ORDER under it | amber | `D_V3.desk` (report, order, stamp) | `DESK_LEAD`; `DESK_CAM`, `LAYOUT`, `STAMP`, `OFFICIAL`, `SWEEP` (d-desk) |
 | "aside" end ≈124.15 | REEL4: A's reel card (`reel: 3`); the cue dot flashes in the desk's last frames | none | `SHARED.newsreel.reels[3]` | `REEL4_AFTER_ASIDE` |
 | "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI", the programme board | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
 | "at" −0.05 ≈126.01 | SAID: dialogue title, "At least 10%." | none | `D_V3.said` | `SAID_LEAD` |
-| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; closer on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down" | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_LEAD`; `Radio.setTimeline` (d-radio) |
+| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; closer on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_LEAD`, `INSET`; `Radio.setTimeline` (d-radio) |
 | "others" −0.18 ≈133.24 | RESPECT: fact title, held into today until ≈134.95 | none | `D_V3.respect` | `RESPECT_LEAD`; `RESPECT_CARD` (d-cards) |
 
 ### Shot table: TODAY (on screen ≈134.62–146.68; constants at the top of `today.ts`)
 | time (word) | shot | tint | words | constants / where |
 |---|---|---|---|---|
 | todayOn ≈134.62 | RESPECT (held) | none | `D_V3.respect` | |
-| "Today" −0.85 ≈134.95 | CALENDAR: the leaves rip away, 1986 … 2026 | amber | `D_TODAY.calendar` | `CAL_LEAD`; `Calendar.update` |
+| "Today" −0.85 ≈134.95 | CALENDAR: the leaves rip away, 1986 … 2026 (short shutter) | amber | `D_TODAY.calendar` | `CAL_LEAD`, `CAL_SHOT`, `CAL_SHUTTER`; `Calendar.update` |
 | "Today" −0.06 ≈135.74 | PAPER: THE EVENING UNDERSTATEMENT spins in (`SPIN`), then reads down to the photo of the forced test box on "broke" | none | `SHARED.facts.today` (headline, deck), `D_TODAY.paper`, `PRESS` | `PAPER_LEAD`, `SPIN`, `READ_DOWN`, `PAGE_FILL`; the photo is `paintTestBox` (d-today) |
 | "makers" −0.42 ≈139.82 | TEA: the doily card on its salver, the today gauge (black to TWO WEEKS on "two weeks"), the near-silence held; the ribbon ties its bow on "sweet" | amber | `D_TODAY.doily` (`SHARED.facts.today.response`) | `TEA_LEAD`; `Tea.setTimeline`, `Tea.layout`, `Ribbon` (d-today) |
 
@@ -268,6 +268,7 @@ npx tsx render/frames.ts --video alarm-3d --at 135.3,136.9,138.9,141.4,146.2 --o
 npx tsx render/frames.ts --video alarm-3d --at 147.5,150.8,153.6,159.8,161.9,163.4,165.8,167.4,170.8,172.0,173.2 --out /tmp/d-bridge --sheet
 # add --w 1080 --h 1920 for 9:16
 npx tsx render/qa-fit.ts --video alarm-3d --from 116.3 --to 174 && npx tsx render/qa-fit.ts --video alarm-3d --from 116.3 --to 174 --w 1080 --h 1920
+npx tsx render/qa-contact.ts --video alarm-3d --from 121 --to 124.4 --fps 24   # the official's hands vs the desk top
 ```
 
 ## E · FINAL + OUTRO (builder E)
