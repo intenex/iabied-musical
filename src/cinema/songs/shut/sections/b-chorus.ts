@@ -55,8 +55,8 @@ export interface ChorusRegions {
   /** the north end under the scoreboard, read from the pitch (chorus 2: the meter and the three gestures) */
   north: Region;
 }
-/** where the north end's pictures read straight from: chorus 2's camera on the pitch's north half (chorus2.ts › NORTH_SHOT) */
-export const NORTH_EYE = new THREE.Vector3(0, 5, -22);
+/** where the north end's pictures read straight from: chorus 2's crane camera over the pitch's north half (chorus2.ts › NORTH_SHOT) */
+export const NORTH_EYE = new THREE.Vector3(0, 19, -28);
 export const NORTH_U: [number, number] = [0.915, 0.085];
 export function chorusRegions(tag: string): ChorusRegions {
   const eye = cardsEye(FAR_C);

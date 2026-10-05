@@ -176,10 +176,12 @@ export function pausePic(p: Picture) {
   p.disc(nx, BANDS_Y[2][0] + 4, 1.4, INK.gold);
   p.line(nx, BANDS_Y[2][0] + 4, x0 + p.w * 0.06, BANDS_Y[2][1] - 1, 0.9, INK.gold);
   p.line(nx, BANDS_Y[2][0] + 4, x1 - p.w * 0.06, BANDS_Y[2][1] - 1, 0.9, INK.gold);
-  // the sign (gold) over band 1: PAUSED; under it on the door: BACK SOON
-  const b1 = bandBox(p, 1, 0, 1, 0.33, 0.67);
+  // the sign hung over band 1: a gold-edged board, PAUSED in gold on black (black ink on a light ground reads as the
+  // crowd between the cards from across the field; light on dark reads as cards); under it on the door: BACK SOON
+  const b1 = bandBox(p, 1, 0, 1, 0.31, 0.69);
   p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
-  p.text(B_CHORUS.pause.sign, { x: b1.x + 2, y: b1.y + 1, w: b1.w - 4, h: b1.h - 2 }, INK.black, { id: 'b/pause/sign' });
+  p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
+  p.text(B_CHORUS.pause.sign, { x: b1.x + 3, y: b1.y + 1.5, w: b1.w - 6, h: b1.h - 3 }, INK.gold, { id: 'b/pause/sign', stretch: 1.4 });
   p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.31, 0.69), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900 });
   return p;
 }

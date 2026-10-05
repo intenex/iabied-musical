@@ -57,7 +57,9 @@ const KICK_SHOTS = ['chant', 'echo', 'ring'] as const;
 const HEADROOM = 0.085;
 const PORTRAIT_LYRICS = 0.3;
 /** S7/S9: on the pitch's north half, looking up at the north end and the scoreboard over it */
-const NORTH_SHOT = { pos: NORTH_EYE.clone(), target: new THREE.Vector3(0, 25, -125), fov: 46, fovP: 70 };
+const NORTH_SHOT = { pos: NORTH_EYE.clone(), target: new THREE.Vector3(0, 15, -125), fov: 51, fovP: 78, backP: new THREE.Vector3(0, 7, 42) };
+/** where the lines sit in the north shots (fraction of the height): over the track, under the north end's picture */
+const NORTH_LYRICS = 0.935;
 /** S12: high over the west half (m), looking at the far stand, turning (deg) */
 const BREATHE_AIR = { height: 128, back: 72, look: 52, yaw0: -32, yaw1: 14 };
 
@@ -165,7 +167,8 @@ const section: CinemaSection = {
       case 'gestures': {
         // from the pitch's north half, looking up at the north end: the scoreboard's caption over the north end's
         // picture (picture and name in one frame)
-        const pos = NORTH_SHOT.pos.clone().add(new THREE.Vector3(sh.id === 'meter' ? -4 + 3 * ease(u) : 3 - 2 * ease(u), 0, 0));
+        // (9:16 stands further back along the same line, wider, so the north end's picture fits across)
+        const pos = NORTH_SHOT.pos.clone().add(new THREE.Vector3(sh.id === 'meter' ? -4 + 3 * ease(u) : 3 - 2 * ease(u), 0, 0)).add(por ? NORTH_SHOT.backP : new THREE.Vector3());
         cin.shot(pos, NORTH_SHOT.target, { fov: por ? NORTH_SHOT.fovP : NORTH_SHOT.fov, aperture: 0 });
         break;
       }
@@ -206,6 +209,8 @@ const section: CinemaSection = {
   },
   lyrics(ctx: SectionCtx, t: number) {
     const sh = shotAt(t);
+    // low over the field and track: the board (its plates and captions) and the north end's pictures fill the top
+    if (sh.id === 'meter' || sh.id === 'gestures') return { ...RALLY, place: ctx.cin.portrait ? 'low' : NORTH_LYRICS };
     if (['board', 'hang', 'breathe', 'island', 'rings'].includes(sh.id)) return { ...RALLY, place: 'low' };
     if (ctx.cin.portrait && !['meter', 'gestures', 'echo', 'chant'].includes(sh.id)) return { ...RALLY, place: PORTRAIT_LYRICS };
     return { ...RALLY, place: 'high' };
