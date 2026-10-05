@@ -145,8 +145,8 @@ const section: CinemaSection = {
       case 'hang': {
         // the board from below and to one side (chorus 1 had it square-on): the map's name, then the crooked 3
         const face = sh.id === 'board';
-        const tg = board.world(face ? 0 : 6.5, face ? 6.2 : 4.4, 0);
-        const pos = face ? board.world(-13 + 2 * ease(u), -11, por ? 70 : 40) : board.world(17 - 1.5 * ease(u), -2, por ? 74 : 30);
+        const tg = board.world(face ? 0 : por ? 2.5 : 6.5, face ? 6.2 : 4.4, 0);
+        const pos = face ? board.world(-13 + 2 * ease(u), -11, por ? 118 : 40) : board.world(17 - 1.5 * ease(u), -2, por ? 112 : 30);
         cin.shot(pos, tg, { fov: face ? 34 : 30, aperture: 0 });
         break;
       }
