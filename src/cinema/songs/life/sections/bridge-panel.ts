@@ -339,7 +339,10 @@ function tennis(): StitchPlan {
   // the rally: the ball's flight from one racket to the other, the ball at its end
   const from: P2 = a.anchors.holdTip ?? [2.56, G + 0.15];
   const to: P2 = b.anchors.holdTip ?? [2.92, G + 0.14];
-  items.push(run('life.tennis.ball.flight', arcPts(from, to, 0.055, 22), WL.weld, 0.0014));
+  // the rally as a stitched flipbook: the ball at four steps of its flight over a dashed trail, the last at the racket
+  const arc = arcPts(from, to, 0.055, 24);
+  items.push(run('life.tennis.ball.flight', arc, WL.weld, 0.0012));
+  [6, 12, 18].forEach((i, k) => items.push(knots(`life.tennis.ball.step${k}`, [arc[i]], WL.weld, 0.0055)));
   items.push(knots('life.tennis.ball.ball', [[to[0] - 0.012, to[1] + 0.006]], WL.weld, 0.008));
   items.push(caption('life.tennis.cap', SHARED.panels.life.vignettes[2], P7.v.tennis.x0, P7.v.tennis.x1));
   return { items };
