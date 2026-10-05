@@ -48,9 +48,13 @@ export const SHARED = {
   /**
    * THE RUNG PLATES (B's hero; storyboard › The idea). Every rung but the top
    * pays five times the one below (src: book: "10 billion, 50 billion, 250
-   * billion, 1.25 trillion dollars"). Rungs 5–7 are our arithmetic (src: brief ›
+   * billion, 1.25 trillion dollars"). Rungs 5–10 are our arithmetic (src: brief ›
    * Facts: ×5 again), shown only with `extrapolation` beside them. `payout` is
    * the exact numeral on the sign; `short` is for tight spots and the HUD.
+   * Rungs 8–10 are only for D's loop ("One more rung." ×4: the same frame, only
+   * the number grows, flashing past unremarked); hook 3's rung 7 is the one the
+   * film explains (`worldEarns`), so no caption about the world's earnings goes
+   * on rungs 8–10.
    */
   rungs: [
     { n: 1, payout: '$10,000,000,000', short: '$10B', book: true },
@@ -60,6 +64,9 @@ export const SHARED = {
     { n: 5, payout: '$6,250,000,000,000', short: '$6.25T', book: false },
     { n: 6, payout: '$31,250,000,000,000', short: '$31.25T', book: false },
     { n: 7, payout: '$156,250,000,000,000', short: '$156.25T', book: false },
+    { n: 8, payout: '$781,250,000,000,000', short: '$781.25T', book: false },
+    { n: 9, payout: '$3,906,250,000,000,000', short: '$3,906.25T', book: false },
+    { n: 10, payout: '$19,531,250,000,000,000', short: '$19,531.25T', book: false },
   ],
   plates: {
     /** the gold neon script over the numerals */
@@ -73,7 +80,7 @@ export const SHARED = {
     dollar: '$',
     /** the gold chaser arrow (hooks; src: book: five times as much at every rung but the top) */
     times5: 'EVERY RUNG PAYS ×5',
-    /** the enamel plate beside rungs 5–7 (hook 2, hook 3; src: brief › Facts: our arithmetic, not the book) */
+    /** the enamel plate beside rungs 5–10 (hook 2, the loop, hook 3; src: brief › Facts: our arithmetic, not the book) */
     extrapolation: 'PAST RUNG 4: ×5 AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG 4)',
     /** beside rung 7 (hook 3; src: brief › Facts, outside fact: world GDP was roughly $105–110 trillion a year in 2023–24) */
     worldEarns: 'MORE THAN THE WHOLE WORLD EARNS IN A YEAR',
