@@ -17,12 +17,10 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder + ld-b.
   (y 12) and cleared props from towers 3–4's plate zone.
 
 ## Next
-1. Review rounds 2–3 at full size, both aspects, against docs/img/bar and ref/styles 03 neon; score the rubric.
-2. hook1: the 16:9 S1 step and S6 x5 compositions; S4 into (crane into the cloud) reads as murk; S7 top.
-3. hook2: R1 row (weak in both aspects), R6 darkrow (static), R7 race (no readable ×5).
-4. qa-fit both aspects (`npx tsx render/qa-fit.ts --video ladder-3d --from 31.5 --to 56.6` and 87.8–112.9,
-   plus `--w 1080 --h 1920`) from a snapshot build on port 5232.
-5. Remove hook1's look-dev flag (`?bworld=1`) before sign-off.
+1. qa-contact (hooks' climbs, both aspects) and qa-fit again after the tag resize; final full-size review frames
+   in both aspects; rubric scores in the report to the director.
+2. Remove hook1's look-dev flag (`?bworld=1`) before sign-off.
+3. Anything ld-d / ld-e still need from the world ladder (they build on `{ world: true, width: 7.5 }`).
 
 ## Commands
 - frames: `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3 --out <scratch>/ld-b/rN` (+ `--w 1080 --h 1920`)
