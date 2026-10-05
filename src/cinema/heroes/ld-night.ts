@@ -18,7 +18,7 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  * Everything is a pure function of the state you pass (frames render out of order).
  *
  * ---------------------------------------------------------------- API (stable; it only grows)
- *   import { Night, levelShot, TOWER } from '../../../heroes/ld-night.ts';
+ *   import { Night, levelShot, makeTower, TOWER, SET, ROW, CENTRE, STREET } from '../../../heroes/ld-night.ts';
  *
  *   const night = await Night.create(cin, {
  *     layout?: 'row' | 'forest' | 'centre' | 'rooftop',   // which towers stand where (below)
@@ -45,14 +45,17 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *                  toward +Z: B's ladder (rung i at y = 1.0·i; plates 6.2 m left, 3.3 m right; hoops to z ≈ 1.05)
  *     footFrame    origin = the bottom centre of the company sign's backer (TOWER.footSign m above the roof),
  *                  face +Z: D's CompanySign (up to ~4.4 m wide, 2.6 m tall below the platform)
- *     dangerFrame  origin = the centre of the enamel DANGER plate's face, beside the ladder (ladder-local
- *                  x = −1.75, y = TOWER.dangerRung), face +Z: D's EnamelPlate (its work lamp sits above it)
+ *     dangerFrame  origin = the centre of the enamel DANGER plate's face, beside the ladder above the rung plates
+ *                  (ladder-local x = TOWER.dangerX −2.4, y = TOWER.dangerRung 12.0), face +Z: D's EnamelPlate (its work
+ *                  lamp sits above it; a rider plate can hang under it down to y ≈ 10.9)
  *   night.tower(i)                        the same, by index (the row: 0..7 from left to right)
  *   night.layout                          the layout's name; night.cloudBase (world y) after update
  *   night.view(name, portrait, i?)        → { pos, target, fov } (world; level or up: the camera rule):
  *     'rooftop' the set roof at eye height along the parapet · 'row' across the row of towers · 'forest' the
  *     skyline of towers · 'foot' tower i's company sign · 'danger' tower i's DANGER plate
  *
+ *   makeTower(index?) → Tower        one tower on its own (lattice, platform, frames; origin at its base, ladder face
+ *                                    +Z) for sections that place towers themselves (D's merge); add .group anywhere
  *   levelShot(cin, pos, target, { fov, focus?, aperture?, roll?, allowDown? })
  *       THE CAMERA RULE as a helper: until "Climb down." (190.72) a target below the lens is raised to the lens's
  *       height (level), never lower. Only E's outro passes allowDown: true.
@@ -79,8 +82,9 @@ export const TOWER = {
   platform: 3.6,
   /** the company sign's bottom above the roof */
   footSign: 0.7,
-  /** the DANGER plate's height on the ladder (ladder-local y, m) */
-  dangerRung: 9.6,
+  /** the DANGER plate's centre on the ladder (ladder-local x, y, m): above the rung plates (B builds them to rung 10) */
+  dangerX: -2.4,
+  dangerRung: 12.0,
   /** total height above the roof (well into the cloud) */
   height: 46,
   /** the ladder face's z in front of the lattice's front legs */
@@ -256,7 +260,7 @@ const CITY_FRAG = /* glsl */ `
         float room = 0.55 + 0.45 * (1.0 - dot(wc, wc) * 0.5) * (0.7 + 0.3 * wc.y);
         float blinds = r1 > 0.6 ? 0.75 + 0.25 * step(0.5, fract(wc.y * 7.0)) : 1.0;
         float curtain = r1 < 0.25 ? smoothstep(0.55, 0.85, abs(wc.x)) * 0.6 : 0.0;
-        col += lamp * lit * room * blinds * (1.0 - curtain) * (0.35 + 0.65 * r2) * 0.55;
+        col += lamp * lamp * lit * room * blinds * (1.0 - curtain) * (0.3 + 0.7 * r2) * 0.16;
         col += ldEnv(reflect(-V, N)) * 0.25 * (1.0 - lit);
       }
     }
@@ -309,7 +313,7 @@ const TOWER_FRAG = /* glsl */ `
     float below = exp(-(${TOWER.panel.toFixed(2)} - ph) * 3.5) + exp(-ph * 9.0) * 0.6;
     float n = vnoise(vW * vec3(6.0, 1.6, 6.0));
     float rust = clamp(below * smoothstep(0.35, 0.75, n + 0.25 * vnoise(vW * 23.0)), 0.0, 1.0) * vCol.r;
-    vec3 alb = mix(vec3(${lin(LD.steel).toArray().map((x) => x.toFixed(4)).join(', ')}) * 0.55, vec3(${lin(LD.rust).toArray().map((x) => x.toFixed(4)).join(', ')}) * 0.5, rust);
+    vec3 alb = mix(vec3(${lin(LD.steel).toArray().map((x) => x.toFixed(4)).join(', ')}) * 1.1, vec3(${lin(LD.rust).toArray().map((x) => x.toFixed(4)).join(', ')}) * 0.5, rust);
     float rough = mix(0.16, 0.7, rust);
     vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
     float nv = max(dot(N, V), 0.0);
@@ -681,18 +685,18 @@ function propsGeometry(seed: number) {
   box(brick, 3.2, 2.6, 2.6, 17, 1.3, 9);
   box(steel, 3.5, 0.14, 2.9, 17, 2.67, 9);
   box(steel, 0.95, 2.05, 0.06, 16.4, 1.03, 7.68);
-  // the water tank: a wooden barrel on a steel stand
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(steel, 0.14, 3.2, 0.14, -16 + sx * 1.3, 1.6, -11 + sz * 1.3);
-  box(steel, 3.2, 0.14, 3.2, -16, 3.25, -11);
-  cyl(wood, 1.75, 1.75, 3.6, -16, 3.32, -11, 28);
+  // the water tank: a wooden barrel on a steel stand, in the gap between towers 2 and 3's plates (B's plate zones stay clear)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(steel, 0.14, 3.2, 0.14, -17.5 + sx * 1.3, 1.6, -12.3 + sz * 1.3);
+  box(steel, 3.2, 0.14, 3.2, -17.5, 3.25, -12.3);
+  cyl(wood, 1.75, 1.75, 3.6, -17.5, 3.32, -12.3, 28);
   const cone = new THREE.ConeGeometry(1.95, 1.3, 28, 1, false).toNonIndexed();
-  cone.translate(-16, 3.32 + 3.6 + 0.65, -11);
+  cone.translate(-17.5, 3.32 + 3.6 + 0.65, -12.3);
   cone.deleteAttribute('uv');
   wood.push(cone);
   for (let k = 0; k < 5; k++) {
     const hoop = new THREE.TorusGeometry(1.78, 0.025, 6, 36).toNonIndexed();
     hoop.rotateX(Math.PI / 2);
-    hoop.translate(-16, 3.6 + k * 0.75, -11);
+    hoop.translate(-17.5, 3.6 + k * 0.75, -12.3);
     hoop.deleteAttribute('uv');
     steel.push(hoop);
   }
@@ -706,6 +710,37 @@ function propsGeometry(seed: number) {
   box(steel, 22, 0.14, 0.14, -4, 0.35, -12.6);
   box(steel, 0.14, 0.14, 9, 7, 0.35, -8);
   return { brick: mergeNonIndexed(brick), steel: mergeNonIndexed(steel), wood: mergeNonIndexed(wood) };
+}
+
+// ================================================================ a tower on its own
+let towerShared: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null = null;
+/**
+ * One steel sign tower (the lattice, its foot platform and its frames), the same as a row tower: origin at its base
+ * (the roof under its front legs' centre), the ladder face toward +Z. For sections that place towers themselves
+ * (D's merge). Its roofY/base are yours to set (they're 0 here).
+ */
+export function makeTower(index = 0): Tower {
+  if (!towerShared)
+    towerShared = {
+      geo: towerGeometry(TOWER.height),
+      mat: new THREE.ShaderMaterial({ uniforms: { ...LD_U }, vertexShader: TOWER_VERT, fragmentShader: TOWER_FRAG, vertexColors: true, side: THREE.DoubleSide }),
+    };
+  const g = new THREE.Group();
+  g.name = `tower-${index}`;
+  const m = new THREE.Mesh(towerShared.geo, towerShared.mat);
+  m.name = `tower-lattice-${index}`;
+  g.add(m);
+  const ladderFrame = new THREE.Object3D();
+  ladderFrame.position.set(0, TOWER.platform, TOWER.face);
+  ladderFrame.name = `ladderFrame-${index}`;
+  const footFrame = new THREE.Object3D();
+  footFrame.position.set(0, TOWER.footSign, TOWER.face + 0.42);
+  footFrame.name = `footFrame-${index}`;
+  const dangerFrame = new THREE.Object3D();
+  dangerFrame.position.set(TOWER.dangerX, TOWER.platform + TOWER.dangerRung, TOWER.face + 0.08);
+  dangerFrame.name = `dangerFrame-${index}`;
+  g.add(ladderFrame, footFrame, dangerFrame);
+  return { index, group: g, roofY: 0, base: new THREE.Vector3(), ladderFrame, footFrame, dangerFrame, height: TOWER.height };
 }
 
 // ================================================================ the night
@@ -761,27 +796,13 @@ export class Night {
         spots.push({ x, y: -2 + 26 * lh(seed + i * 4.1) * Math.min(1, r / 200), z, ry: (lh(seed + i * 6.3) - 0.5) * 0.5, own: true });
       }
     }
-    const tGeo = towerGeometry(TOWER.height);
-    const tMat = new THREE.ShaderMaterial({ uniforms: { ...LD_U }, vertexShader: TOWER_VERT, fragmentShader: TOWER_FRAG, vertexColors: true, side: THREE.DoubleSide });
     spots.forEach((s, i) => {
-      const g = new THREE.Group();
+      const tw = makeTower(i);
+      const g = tw.group;
       g.position.set(s.x, s.y, s.z);
       g.rotation.y = s.ry;
-      const m = new THREE.Mesh(tGeo, tMat);
-      m.name = `tower-${i}`;
-      g.add(m);
-      const ladderFrame = new THREE.Object3D();
-      ladderFrame.position.set(0, TOWER.platform, TOWER.face);
-      ladderFrame.name = `ladderFrame-${i}`;
-      const footFrame = new THREE.Object3D();
-      footFrame.position.set(0, TOWER.footSign, TOWER.face + 0.42);
-      footFrame.name = `footFrame-${i}`;
-      const dangerFrame = new THREE.Object3D();
-      dangerFrame.position.set(-1.75, TOWER.platform + TOWER.dangerRung, TOWER.face + 0.08);
-      dangerFrame.name = `dangerFrame-${i}`;
-      g.add(ladderFrame, footFrame, dangerFrame);
       n.group.add(g);
-      n.towers.push({ index: i, group: g, roofY: s.y, base: new THREE.Vector3(s.x, s.y, s.z + TOWER.face), ladderFrame, footFrame, dangerFrame, height: TOWER.height });
+      n.towers.push({ ...tw, roofY: s.y, base: new THREE.Vector3(s.x, s.y, s.z + TOWER.face) });
       // the building a tower on another roof stands on
       if (s.own && o.towerBuilding !== false) n.blds.push({ id: 100 + i, x: s.x, z: s.z - 3, w: 15.6, d: 18, top: s.y, floorH: 3.3, bay: 2.7, share: 1 });
     });
@@ -880,8 +901,8 @@ export class Night {
     U.ldCloudBase.value = this.cloudBase;
     const glow = (o.glow ?? 1) * (1 - black);
     U.ldBelow.value.set(0.006, 0.0042, 0.0028).multiplyScalar(glow);
-    U.ldSky.value.set(0.008, 0.0062, 0.0052).multiplyScalar(glow);
-    U.ldCloudC.value.set(0.0062, 0.005, 0.0044).multiplyScalar(0.15 + 0.85 * glow);
+    U.ldSky.value.set(0.016, 0.0125, 0.0105).multiplyScalar(glow);
+    U.ldCloudC.value.set(0.0085, 0.0068, 0.006).multiplyScalar(0.15 + 0.85 * glow);
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);

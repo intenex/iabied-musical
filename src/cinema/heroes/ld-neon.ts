@@ -54,6 +54,7 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *   // 2. EVERY SUB-FRAME (levels are 0..1; key behaviours on sub.frameT so a stutter doesn't blur into an average)
  *   s.set(id | ids, level, warm?)              // warm 0..1 = an argon tube's warm-up (blue builds over ~1.6 s)
  *   s.strikeAt(id | ids, t0, t, seed?)         // = set(ids, strike(t, t0, seed + id), warm(t, t0)) per tube
+ *   s.electrodes(id | ids, glow)               // 0..1 the electrodes' dull orange glow before a strike (persists)
  *   s.update(cin, { master?: 1 })              // uploads levels (master multiplies every tube: the blackout)
  *   s.level(id) → the level set this sub-frame (for your own lights or HUD)
  *
@@ -76,8 +77,18 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *                                glossy surface reflects: the cloud's underside lit by the city), ldAtmos(col, p) (haze
  *                                and low cloud with every light's glow scattered in it), ldTrans(p) (extinction only).
  *                                The atmosphere (haze, cloud base, city glow) is set by ld-night (night.update).
- *   ldSurface({ color?, rough?: 0.55, f0?: 0.04, wet?: 0, metal?: 0, env?: 1, emissive?, vertexColors?, side? })
- *                                → a lit ShaderMaterial for painted steel, backers, tar, brick: catches the signs
+ *   ldSurface({ color?, rough?: 0.55, f0?: 0.04, wet?: 0, metal?: 0, env?: 1, emissive?, vertexColors?, side?, grit?,
+ *              map? })           → a lit ShaderMaterial for painted steel, backers, tar, brick: catches the signs
+ *   NIGHT.gain (4)               the film's calibration of the light a NEON sign throws on its surroundings (lights
+ *                                pushed with `neon: true`, i.e. every NeonSign.light); lamps and bulbs are unscaled.
+ *   NIGHT.add({ root, collect(out: NightLight[]) })   your own light source (a lamp, a bulb row): pushed while root
+ *                                is visible; NightLight = { p0, p1, c (linear colour × power), neon? }
+ *
+ *   // 5. THE TRANSFORMER (every sign has one)
+ *   const tr = await Transformer.create({ label: SHARED.danger.voltage, w?, h?, d?, paint?, id? })   // stencilled
+ *       box (' · ' splits the label), porcelain bushings (tr.terminals: where the GTO wire leaves), conduit, ears and
+ *       a red jewelled pilot lamp that throws a little red light; origin at the back centre, face +z
+ *   tr.update({ pilot?: 0..1, master? })
  *
  * Gas colours come from palette.ts (LD): rung blue = the ladder and a smarter AI; gold = money; danger red = danger and
  * the unknown only; white = the climbers. Words drawn here come from the caller (copy.ts); this file draws no words.
@@ -223,7 +234,7 @@ export const LD_U = {
   /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
   ldHaze: { value: 0.006 },
   ldHazeC: { value: new THREE.Vector3(0.0017, 0.0016, 0.0018) },
-  ldScatter: { value: 0.03 },
+  ldScatter: { value: 0.012 },
   /** the low cloud: its base (m, world y), the soft edge (m), its density per metre and its colour (lit from below) */
   ldCloudBase: { value: 40 },
   ldCloudSoft: { value: 8 },
@@ -297,7 +308,7 @@ export const LD_GLSL = /* glsl */ `
     for(int i = 0; i < LDN; i++){
       if(i >= ldN) break;
       vec3 q = ldSegRay(ldL0[i], ldL1[i], o, d);
-      vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.09);
+      vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.3);
       ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h * exp(-h * 0.22);
       vec3 qc = ldSeg(ldL0[i], ldL1[i], pe); vec3 dc = pe - qc;
       cl += ldLC[i] / (dot(dc, dc) + 9.0);
@@ -313,6 +324,8 @@ export interface NightLight {
   p1: THREE.Vector3;
   /** linear colour × power */
   c: THREE.Color;
+  /** a neon sign's light (scaled by NIGHT.gain); lamps and bulbs leave it unset */
+  neon?: boolean;
 }
 interface LightSource {
   root: THREE.Object3D;
@@ -325,6 +338,8 @@ const worldVisible = (o: THREE.Object3D | null) => {
 /** gathers every visible sign's light (and ld-night's lamps) into LD_U right before each render */
 class LightRig {
   private sources = new Set<LightSource>();
+  /** the film's calibration of how much light a NEON sign throws on its surroundings (lamps are unscaled) */
+  gain = 4;
   add(src: LightSource) {
     this.sources.add(src);
   }
@@ -352,7 +367,7 @@ class LightRig {
       .map((L) => {
         const mid = L.p0.clone().add(L.p1).multiplyScalar(0.5);
         const len = L.p0.distanceTo(L.p1);
-        const lum = L.c.r + L.c.g + L.c.b;
+        const lum = (L.c.r + L.c.g + L.c.b) * (L.neon ? this.gain : 1);
         return { L, s: (lum * (1 + len)) / (mid.distanceToSquared(cp) + 30) };
       })
       .filter((x) => x.s > 0)
@@ -362,7 +377,7 @@ class LightRig {
     scored.forEach(({ L }, i) => {
       U.ldL0.value[i].copy(L.p0);
       U.ldL1.value[i].copy(L.p1);
-      U.ldLC.value[i].set(L.c.r, L.c.g, L.c.b);
+      U.ldLC.value[i].set(L.c.r, L.c.g, L.c.b).multiplyScalar(L.neon ? this.gain : 1);
     });
     for (let i = scored.length; i < LDN; i++) U.ldLC.value[i].set(0, 0, 0);
     U.ldN.value = scored.length;
@@ -385,6 +400,8 @@ export interface SurfaceOpts {
   side?: THREE.Side;
   /** fine bump (m-scale noise frequency; 0 = flat) for paint and grit */
   grit?: number;
+  /** an albedo texture (needs uv); multiplies color */
+  map?: THREE.Texture;
 }
 export function ldSurface(o: SurfaceOpts = {}) {
   return new THREE.ShaderMaterial({
@@ -398,12 +415,15 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uEnvK: { value: o.env ?? 1 },
       uEmissive: { value: lin(o.emissive ?? 0x000000) },
       uGrit: { value: o.grit ?? 0 },
+      uMap: { value: o.map ?? null },
     },
+    defines: o.map ? { USE_LDMAP: '' } : {},
     vertexColors: !!o.vertexColors,
     side: o.side ?? THREE.FrontSide,
     vertexShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+      varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
       void main(){
+        vUv = uv;
         vec4 w = modelMatrix * vec4(position, 1.0);
         #ifdef USE_INSTANCING
           w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -423,7 +443,8 @@ export function ldSurface(o: SurfaceOpts = {}) {
       ${LD_GLSL}
       ${NOISE}
       uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
-      varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+      uniform sampler2D uMap;
+      varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
       void main(){
         vec3 N = normalize(vN);
         if(!gl_FrontFacing) N = -N;
@@ -434,6 +455,9 @@ export function ldSurface(o: SurfaceOpts = {}) {
         }
         vec3 V = normalize(cameraPosition - vW);
         vec3 alb = uColor * vCol * (1.0 - 0.45 * uWet);
+        #ifdef USE_LDMAP
+          alb *= texture2D(uMap, vUv).rgb;
+        #endif
         float rough = mix(uRough, 0.07, uWet);
         vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
         float nv = max(dot(N, V), 0.0);
@@ -710,9 +734,11 @@ const TUBE_VERT = /* glsl */ `
   attribute vec4 aInfo;      // tube id, paint, arc length (m), radius (m)
   attribute vec3 aHalo; attribute vec3 aCore; attribute vec3 aUnlit;
   attribute vec2 aGas;       // kind (0 neon, 1 argon, 2 phosphor), gain
+  attribute float aEnd;      // distance along the tube to its nearest end (m): where the electrodes are
   uniform sampler2D uState; uniform float uMinPx, uPxH;
   varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
   varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
+  varying float vEnd; varying float vGlow;
   void main(){
     int id = int(aInfo.x + 0.5);
     vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
@@ -726,7 +752,7 @@ const TUBE_VERT = /* glsl */ `
     vDim = r / rr;
     vec3 w = axis + n * rr;
     vW = w; vN = n; vHalo = aHalo; vCore = aCore; vUnlit = aUnlit;
-    vLevel = st.x; vWarm = st.y; vKind = aGas.x; vGain = aGas.y; vPaint = aInfo.y; vU = aInfo.z;
+    vLevel = st.x; vWarm = st.y; vKind = aGas.x; vGain = aGas.y; vPaint = aInfo.y; vU = aInfo.z; vEnd = aEnd; vGlow = st.z;
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 
@@ -735,6 +761,7 @@ const TUBE_FRAG = /* glsl */ `
   uniform float uGain;
   varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
   varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
+  varying float vEnd; varying float vGlow;
   void main(){
     vec3 N = normalize(vN);
     vec3 V = normalize(cameraPosition - vW);
@@ -761,6 +788,8 @@ const TUBE_FRAG = /* glsl */ `
       vec3 body = vUnlit * dif * 0.03 + vec3(0.0015);
       col = body + e * lit * vGain * uGain + glass;
     }
+    // the electrodes heating before a strike: a dull orange glow in the glass at the tube's ends
+    col += vec3(1.0, 0.34, 0.07) * vGlow * (exp(-vEnd / 0.03) * 3.5 + exp(-vEnd / 0.07) * 0.3) * (0.6 + 0.4 * nv);
     col *= vDim;
     gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
   }`;
@@ -830,6 +859,7 @@ export class NeonSign {
   private stateBuf = new Float32Array(4);
   private levels: number[] = [];
   private warms: number[] = [];
+  private glows: number[] = [];
   private master = 1;
   private built = false;
   private src: LightSource;
@@ -872,7 +902,7 @@ export class NeonSign {
           for (const i of L.ids) lv += self.levels[i] ?? 0;
           lv = (lv / Math.max(1, L.ids.length)) * self.master;
           if (lv <= 0.001 || L.power <= 0) continue;
-          out.push({ p0: L.p0.clone().applyMatrix4(M), p1: L.p1.clone().applyMatrix4(M), c: L.color.clone().multiplyScalar(L.power * lv) });
+          out.push({ p0: L.p0.clone().applyMatrix4(M), p1: L.p1.clone().applyMatrix4(M), c: L.color.clone().multiplyScalar(L.power * lv), neon: true });
         }
       },
     };
@@ -1165,6 +1195,7 @@ export class NeonSign {
     const nrm: number[] = [];
     const axis: number[] = [];
     const info: number[] = [];
+    const ends: number[] = [];
     const halo: number[] = [];
     const core: number[] = [];
     const unlit: number[] = [];
@@ -1231,6 +1262,8 @@ export class NeonSign {
       // arc length
       const U: number[] = [0];
       for (let i = 1; i < P.length; i++) U.push(U[i - 1] + P[i].distanceTo(P[i - 1]));
+      const total = U[U.length - 1];
+      const endOf = (u: number) => (closed ? 1e3 : Math.min(u, total - u));
       const base = pos.length / 3;
       const ring = (p: THREE.Vector3, n0: THREE.Vector3, b0: THREE.Vector3, r: number, u: number, s: number, ax: THREE.Vector3) => {
         for (let j = 0; j < RS; j++) {
@@ -1241,6 +1274,7 @@ export class NeonSign {
           nrm.push(dir.x, dir.y, dir.z);
           axis.push(ax.x, ax.y, ax.z);
           info.push(id, s, u, d.radius);
+          ends.push(endOf(u));
           halo.push(hc.r, hc.g, hc.b);
           core.push(cc.r, cc.g, cc.b);
           unlit.push(uc.r, uc.g, uc.b);
@@ -1282,6 +1316,7 @@ export class NeonSign {
               // axis point such that axis + n·radius ≈ the vertex (keeps the min-px widening consistent)
               axis.push(ax.x + dir.x * d.radius * r - nn.x * d.radius, ax.y + dir.y * d.radius * r - nn.y * d.radius, ax.z + dir.z * d.radius * r - nn.z * d.radius);
               info.push(id, S[end], U[end], d.radius);
+              ends.push(0);
               halo.push(hc.r, hc.g, hc.b);
               core.push(cc.r, cc.g, cc.b);
               unlit.push(uc.r, uc.g, uc.b);
@@ -1355,6 +1390,7 @@ export class NeonSign {
     this.state.needsUpdate = true;
     this.levels = new Array(n).fill(0);
     this.warms = new Array(n).fill(1);
+    this.glows = new Array(n).fill(0);
     this.tubeMat.uniforms.uState.value = this.state;
     this.haloMat.uniforms.uState.value = this.state;
 
@@ -1364,6 +1400,7 @@ export class NeonSign {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
       g.setAttribute('aAxis', new THREE.Float32BufferAttribute(axis, 3));
       g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
+      g.setAttribute('aEnd', new THREE.Float32BufferAttribute(ends, 1));
       g.setAttribute('aHalo', new THREE.Float32BufferAttribute(halo, 3));
       g.setAttribute('aCore', new THREE.Float32BufferAttribute(core, 3));
       g.setAttribute('aUnlit', new THREE.Float32BufferAttribute(unlit, 3));
@@ -1426,6 +1463,11 @@ export class NeonSign {
       this.warms[i] = warmth;
     }
   }
+  /** the electrodes' dull orange glow (0..1) as a tube warms before it strikes (persists until set again) */
+  electrodes(ids: number | number[], glow: number) {
+    const list = Array.isArray(ids) ? ids : [ids];
+    for (const i of list) this.glows[i] = glow;
+  }
   /** strike `ids` at t0 (each with its own stutter), argon warming up after */
   strikeAt(ids: number | number[], t0: number, t: number, seed = 0) {
     const list = Array.isArray(ids) ? ids : [ids];
@@ -1444,6 +1486,7 @@ export class NeonSign {
     for (let i = 0; i < this.levels.length; i++) {
       b[i * 4] = Math.max(0, this.levels[i] * this.master);
       b[i * 4 + 1] = this.warms[i];
+      b[i * 4 + 2] = Math.max(0, (this.glows[i] ?? 0) * this.master);
     }
     if (this.state) this.state.needsUpdate = true;
     this.tubeMat.uniforms.uPxH.value = cin.pxH;
@@ -1492,4 +1535,128 @@ function reportOverflow(id: string, text: string, need: string) {
   if (list.some((x) => x.id === id && x.text === text)) return;
   list.push({ id, text, need });
   console.warn(`[fit] OVERFLOW ${id}: "${text}" needs ${need}`);
+}
+
+// ================================================================ the transformer (every sign has one)
+/**
+ * A neon transformer: a painted steel box with its warning stencilled on the front (the caller's words, e.g.
+ * SHARED.danger.voltage; ' · ' splits it into a big first line and a smaller second), two porcelain bushings for the
+ * GTO wire, a conduit, mounting ears and a red jewelled PILOT LAMP that throws a little red light (NIGHT).
+ * Origin at the centre of the box's back, face +z. `await Transformer.create({ label })`; `tr.update({ pilot })`.
+ */
+export class Transformer {
+  readonly group = new THREE.Group();
+  readonly w: number;
+  readonly h: number;
+  readonly d: number;
+  /** where the pilot lamp's jewel is (local) */
+  readonly pilotAt: THREE.Vector3;
+  /** the bushings' tops (local): where the GTO wire leaves */
+  readonly terminals: THREE.Vector3[];
+  private jewel: THREE.MeshBasicMaterial;
+  private pilot = 0;
+  private src: LightSource;
+  static async create(o: { label: string; w?: number; h?: number; d?: number; paint?: THREE.ColorRepresentation; id?: string }) {
+    const { loadCanvasFonts, CF } = await import('./ic-studio.ts');
+    const { fitText, drawFitted } = await import('../kit/fit.ts');
+    await loadCanvasFonts();
+    const w = o.w ?? 0.44;
+    const h = o.h ?? 0.32;
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = Math.round((1024 * h) / w);
+    const c = cv.getContext('2d')!;
+    // the box's paint, grimy, with the warning stencilled on in cream
+    c.fillStyle = '#7d7f78';
+    c.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 2600; i++) {
+      const x = hash(i * 1.7) * cv.width;
+      const y = hash(i * 2.9) * cv.height;
+      c.fillStyle = `rgba(${20 + hash(i) * 30},${18 + hash(i * 3.1) * 20},14,${0.04 + 0.1 * hash(i * 5.3)})`;
+      c.fillRect(x, y, 2 + hash(i * 7.1) * 18, 1 + hash(i * 9.7) * 6);
+    }
+    // rust tears from the top edge
+    for (let k = 0; k < 9; k++) {
+      const x = hash(k * 13.1) * cv.width;
+      const g = c.createLinearGradient(0, 0, 0, cv.height * (0.3 + 0.5 * hash(k * 3.3)));
+      g.addColorStop(0, 'rgba(110,58,30,0.55)');
+      g.addColorStop(1, 'rgba(110,58,30,0)');
+      c.fillStyle = g;
+      c.fillRect(x, 0, 3 + hash(k * 5.5) * 7, cv.height);
+    }
+    const [l1, l2] = o.label.split(' · ');
+    c.fillStyle = '#E9DCB8';
+    const m = cv.width * 0.07;
+    const r1 = fitText(c, l1, { x: m, y: cv.height * 0.12, w: cv.width - 2 * m, h: cv.height * 0.42 }, { id: `${o.id ?? 'ladder/neon/transformer'}-1`, family: CF.display, weight: 900, maxSize: 260, upper: true, tracking: 0.08, maxLines: 1 });
+    drawFitted(c, r1);
+    if (l2) {
+      const r2 = fitText(c, l2, { x: m, y: cv.height * 0.56, w: cv.width - 2 * m, h: cv.height * 0.28 }, { id: `${o.id ?? 'ladder/neon/transformer'}-2`, family: CF.display, weight: 900, maxSize: 160, upper: true, tracking: 0.06, maxLines: 1 });
+      drawFitted(c, r2);
+    }
+    // stencil bridges: thin vertical gaps of bare paint through the letters
+    c.fillStyle = '#7a7c75';
+    for (let x = m * 1.3; x < cv.width - m; x += cv.width * 0.061) c.fillRect(x, cv.height * 0.1, 3, cv.height * 0.76);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return new Transformer(o, tex);
+  }
+  private constructor(o: { label: string; w?: number; h?: number; d?: number; paint?: THREE.ColorRepresentation }, tex: THREE.Texture) {
+    this.w = o.w ?? 0.44;
+    this.h = o.h ?? 0.32;
+    this.d = o.d ?? 0.2;
+    const paint = o.paint ?? '#55574f';
+    const side = ldSurface({ color: paint, rough: 0.5, wet: 0.5, f0: 0.045 });
+    const face = ldSurface({ color: '#9a9a92', rough: 0.55, wet: 0.45, map: tex });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(this.w, this.h, this.d), [side, side, side, side, face, side]);
+    box.position.z = this.d / 2;
+    this.group.add(box);
+    const steel = ldSurface({ color: '#202225', rough: 0.4, wet: 0.6 });
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(this.w + 0.03, 0.02, this.d + 0.03), steel);
+    lid.position.set(0, this.h / 2 + 0.01, this.d / 2);
+    this.group.add(lid);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.05, this.h * 0.8, 0.008), steel);
+      ear.position.set(sx * (this.w / 2 + 0.025), 0, 0.004);
+      this.group.add(ear);
+    }
+    // porcelain bushings on top (the GTO wire leaves from them) and the conduit underneath
+    const porcelain = ldSurface({ color: '#d8d2c4', rough: 0.15, wet: 0.6, f0: 0.05 });
+    this.terminals = [];
+    for (const sx of [-1, 1]) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.07, 12), porcelain);
+      b.position.set(sx * this.w * 0.28, this.h / 2 + 0.055, this.d * 0.55);
+      this.group.add(b);
+      this.terminals.push(new THREE.Vector3(sx * this.w * 0.28, this.h / 2 + 0.095, this.d * 0.55));
+    }
+    const cond = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.5, 10), steel);
+    cond.position.set(-this.w * 0.3, -this.h / 2 - 0.25, this.d * 0.5);
+    this.group.add(cond);
+    // the pilot lamp: a red faceted jewel in a chrome bezel, low on the face
+    this.pilotAt = new THREE.Vector3(this.w * 0.36, -this.h * 0.36, this.d + 0.012);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 8, 18), ldSurface({ color: '#c8ccd2', metal: 1, rough: 0.2 }));
+    bezel.position.copy(this.pilotAt);
+    this.group.add(bezel);
+    this.jewel = new THREE.MeshBasicMaterial({ color: new THREE.Color(LD.danger) });
+    const jw = new THREE.Mesh(new THREE.IcosahedronGeometry(0.0135, 1), this.jewel);
+    jw.position.copy(this.pilotAt);
+    jw.scale.z = 0.6;
+    this.group.add(jw);
+    const self = this;
+    this.src = {
+      root: this.group,
+      collect(out) {
+        if (self.pilot <= 0.001) return;
+        self.group.updateWorldMatrix(true, false);
+        const p = self.pilotAt.clone().add(new THREE.Vector3(0, 0, 0.03)).applyMatrix4(self.group.matrixWorld);
+        out.push({ p0: p, p1: p.clone(), c: new THREE.Color(LD.danger).multiplyScalar(0.35 * self.pilot) });
+      },
+    };
+    NIGHT.add(this.src);
+  }
+  /** the pilot lamp's level (0..1; × master, the blackout) */
+  update(o: { pilot?: number; master?: number } = {}) {
+    this.pilot = (o.pilot ?? 1) * (o.master ?? 1);
+    this.jewel.color.set(LD.danger).multiplyScalar(0.05 + 7 * this.pilot);
+  }
 }
