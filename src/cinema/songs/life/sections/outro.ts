@@ -52,7 +52,7 @@ export const AIR_SILL = 0.002;
 export const CARD_CAM = { dist: [1.0, 1.1] as [number, number], up: [0.03, 0.1] as [number, number], fov: [34, 38] as [number, number] };
 
 /** 9:16: the frame's centre and width on the cloth (m) for the IF shots, so its right edge stops before ANYONE */
-export const PORTRAIT_X = 0.11;
+export const PORTRAIT_X = 0.14;
 export const PORTRAIT_W = 0.36;
 /** 9:16: the card's shot (cloth x of its centre, width shown): the whole card, the thesis just out of frame */
 export const PORTRAIT_CARD = { x: 0.04, w: 0.38 };

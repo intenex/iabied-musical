@@ -42,6 +42,8 @@ export const CUT = { if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, 
 export const IF_COUCH = { first: FRAME.ifSplit, lead: 0.1, end: 'choiceEnd' as const };
 /** the thesis stitched letter by letter: lead after "It's", and how far before "done!"'s end it finishes */
 export const THESIS = { lead: 0.08, endEarly: 0.25 };
+/** 9:16 thesis shot: the frame's centre (cloth x, m) and distance, so the IF and the thesis are both whole */
+export const THESIS_P = { x: 0.43, dist: 2.45 };
 /** the stitched sun: from "Rise" over this long (s) */
 export const SUN_STITCH = 1.6;
 /** THE REST IS NOT STITCHED YET: from "win!" over this long (s) */
@@ -243,8 +245,9 @@ const section: CinemaSection = {
         const b = frame.framing('square', P);
         f = mixF(a, b, 0.25 + 0.15 * smooth(seg(u, 0, 4)));
         if (P) {
-          const tg = frame.cloth(0.5, 0.3);
-          f = F(tg.clone().addScaledVector(nrm, 2.15 - 0.12 * smooth(seg(u, 0, 4))), tg, 40);
+          // 9:16: the gold IF and the whole thesis beside it, the panel a band across the middle
+          const tg = frame.cloth(THESIS_P.x, 0.3);
+          f = F(tg.clone().addScaledVector(nrm, THESIS_P.dist - 0.1 * smooth(seg(u, 0, 4))), tg, 40);
         }
         ap = 0.005;
         break;
