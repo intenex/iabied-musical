@@ -1273,11 +1273,12 @@ export class SdCrowd {
       this.group.add(im);
     });
     // per-instance colours: clothes (mixed, muted), skin tones, hair
-    const tops = [0x1f3a5a, 0xa8262a, 0x15161a, 0x26304a, 0x35503a, 0xe2dccb, 0x6e7078, 0x8e2a2a, 0x34475f, 0x7c6236, 0x3a3a24, 0x2e3036, 0x9a4a2a, 0x2a7c80, 0xd4ec2a, 0x4a5032];
+    // muted tops (a crowd at night); hi-vis is rare (about 1 in 150) or it reads as noise over the cards
+    const tops = [0x1f3a5a, 0x8a2a2a, 0x15161a, 0x26304a, 0x35503a, 0xb8b2a4, 0x5a5c64, 0x6e2a2a, 0x34475f, 0x6c5632, 0x3a3a24, 0x2e3036, 0x7a4430, 0x2a5c60, 0x4a5032];
     const hairs = [HAIR.black, HAIR.dark, HAIR.brown, HAIR.auburn, HAIR.fair, HAIR.grey, 0x1e2a3a, 0x8a2a2a, 0xd8d2c4];
     for (let i = 0; i < o.n; i++) {
       const h = (k: number) => hash(i * 3.71 + k * 11.3 + seed);
-      this.meshes[0].setColorAt(i, lin(tops[Math.floor(h(1) * tops.length)]));
+      this.meshes[0].setColorAt(i, lin(h(4) < 1 / 150 ? 0xc8dc30 : tops[Math.floor(h(1) * tops.length)]));
       this.meshes[1].setColorAt(i, lin(SKIN[Math.floor(h(2) * SKIN.length)]));
       this.meshes[2].setColorAt(i, lin(hairs[Math.floor(h(3) * hairs.length)]));
     }
