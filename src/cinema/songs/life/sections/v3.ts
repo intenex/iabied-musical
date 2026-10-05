@@ -50,7 +50,9 @@ const KICK = 0.006;
 const KICK_TAU = 0.35;
 /** lens */
 const FOV = 30;
-const APERTURE_CLOSE = 0.004;
+const APERTURE_CLOSE = 0.006;
+/** stopped down for words that must read across the frame */
+const APERTURE_READ = 0.002;
 const APERTURE_WIDE = 0.012;
 /** S6: where the pull back lands (world m): by the wall at eye level, looking east along the hanging, past the crossing screen, to the great east window and the dawn */
 const HALL_END = { pos: new THREE.Vector3(15.6, 1.65, 2.4), target: new THREE.Vector3(38.0, 1.8, 0.9), fov: 34 };
@@ -63,15 +65,15 @@ const HALL_END = { pos: new THREE.Vector3(15.6, 1.65, 2.4), target: new THREE.Ve
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the ship, the sinking charges, the first caption; a slow push in and drift east
-  ship: { land: { a: [0.8, 0.31, 1.35, 0.25, -8, 3], b: [0.98, 0.29, 1.3, 0.25, -5, 2] }, por: { a: [0.55, 0.31, 0.62, 0.3, -6], b: [0.85, 0.28, 0.6, 0.3, -4] } },
+  ship: { land: { a: [0.72, 0.3, 0.85, 0.2, -24, 5], b: [0.98, 0.29, 1.3, 0.25, -5, 2] }, por: { a: [0.55, 0.31, 0.62, 0.3, -6], b: [0.85, 0.28, 0.6, 0.3, -4] } },
   // down and along the hull from the sail to the bow tube
   sub: { land: { a: [2.15, 0.22, 1.1, 0.3, 12], b: [2.85, 0.21, 0.95, 0.28, 8] }, por: { a: [2.2, 0.22, 0.46, 0.3, 10], b: [3.05, 0.2, 0.42, 0.26, 6] } },
   // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
   rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.55, 0.27, 0.7, 0.3], b: [3.22, 0.27, 0.7, 0.3] } },
   // LAUNCH, LAUNCH: the two officers and their banderoles
-  launch: { land: { a: [2.5, 0.255, 0.85, 0.27], b: [2.52, 0.258, 0.8, 0.26] }, por: { a: [2.42, 0.26, 0.5, 0.3], b: [2.44, 0.262, 0.48, 0.29] } },
+  launch: { land: { a: [2.5, 0.255, 0.85, 0.27, -9], b: [2.52, 0.258, 0.8, 0.26, -4] }, por: { a: [2.42, 0.26, 0.5, 0.3], b: [2.44, 0.262, 0.48, 0.29] } },
   // the third officer's hand and NO (a), then AND NOBODY FIRED beside it (b)
-  no: { land: { a: [2.68, 0.262, 0.34, 0.23, -4], b: [2.9, 0.29, 0.8, 0.2, -3] }, por: { a: [2.68, 0.28, 0.3, 0.24], b: [2.99, 0.32, 0.52, 0.16] } },
+  no: { land: { a: [2.68, 0.262, 0.34, 0.23, -12], b: [2.9, 0.29, 0.8, 0.2, -2] }, por: { a: [2.68, 0.28, 0.3, 0.24], b: [2.99, 0.32, 0.52, 0.16] } },
 };
 type ShotId = 'ship' | 'sub' | 'rule' | 'launch' | 'no' | 'hall';
 
@@ -136,8 +138,10 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       pose = lerpPose(fr('launch', 'a'), fr('launch', 'b'), smooth(u));
       break;
     case 'no':
-      // close on the third officer; on "One voice," ease to take in AND NOBODY FIRED
+      // close on the third officer; on "One voice," ease to take in AND NOBODY FIRED (the lens stops down so the
+      // words beside NO are sharp)
       pose = lerpPose(fr('no', 'a'), fr('no', 'b'), easeInOutCubic(seg(t, T.one2 - 0.05, T.one2 + 0.75)));
+      aperture = lerp(APERTURE_CLOSE, APERTURE_READ, seg(t, T.one2 - 0.05, T.one2 + 0.75));
       break;
     case 'hall': {
       const k = easeInOutCubic(seg(t, sh.t0, sh.t0 + PULL_DUR));

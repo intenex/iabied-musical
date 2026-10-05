@@ -48,7 +48,7 @@ const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 2.4, rise: 0.55 };
 const NEEDLE_SIGS = 24;
 /** lens */
 const FOV = 30;
-const APERTURE = 0.005;
+const APERTURE = 0.006;
 /** the lectern before the screen, between the houses and the letter (world: floor point; its reader stands to the west) */
 const LECTERN_AT = new THREE.Vector3(27.85, 0, 3.0);
 
@@ -60,7 +60,7 @@ const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect
   // the back: along the thread, from the last house back up the row (the back is mirrored)
   back: { land: { a: [2.15, 0.21, 0.85, 0.24, 14], b: [1.0, 0.21, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.4, 0.21, 0.46, 0.27, 6] } },
   // the letter and the first signatures (a), the field of a thousand (b)
-  sign: { land: { a: [2.95, 0.25, 0.64, 0.23], b: [3.75, 0.25, 2.3, 0.34] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
+  sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
   // the reveal: the web through the signatures (a) → the houses and the gold (b)
   web: { land: { a: [3.8, 0.24, 2.0, 0.33], b: [3.8, 0.24, 2.0, 0.33] }, por: { a: [3.6, 0.24, 0.8, 0.33], b: [3.6, 0.24, 0.8, 0.33] } },
   gold: { land: { a: [1.3, 0.27, 1.6, 0.28], b: [1.3, 0.27, 1.5, 0.27] }, por: { a: [0.86, 0.31, 0.64, 0.2], b: [1.74, 0.31, 0.64, 0.2] } },

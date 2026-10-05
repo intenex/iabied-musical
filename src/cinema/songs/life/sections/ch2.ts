@@ -46,7 +46,7 @@ const KICK_PUSH = 0.012;
 const KICK_TAU = 0.16;
 /** lens */
 const FOV = 30;
-const APERTURE = 0.005;
+const APERTURE = 0.006;
 /** S7: low along the procession (a: the near walkers big, the rest receding east), craning up and back on the held "humanity" to the hall in sun (b) */
 const HALL_WIDE = {
   a: { pos: new THREE.Vector3(30.75, 1.5, 0.95), target: new THREE.Vector3(36.0, 1.56, 0.1), fov: 30 },
@@ -70,7 +70,7 @@ const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { l
   // the middle: HERE THEY FIND EACH OTHER and the groups' names
   find: { land: { a: [3.0, 0.26, 1.6, 0.34, -6], b: [3.25, 0.26, 1.6, 0.34, -4] }, por: { a: [2.85, 0.26, 0.7, 0.34, -6], b: [3.45, 0.26, 0.7, 0.34, -4] } },
   // the head: the banners rise; the caption over them
-  voice: { land: { a: [4.68, 0.29, 1.32, 0.28], b: [4.7, 0.29, 1.2, 0.27] }, por: { a: [4.78, 0.3, 0.66, 0.26], b: [4.78, 0.3, 0.62, 0.25] } },
+  voice: { land: { a: [4.68, 0.29, 1.32, 0.28, -10], b: [4.7, 0.29, 1.2, 0.27, -5] }, por: { a: [4.78, 0.3, 0.66, 0.26], b: [4.78, 0.3, 0.62, 0.25] } },
   // the working edge beyond the head: the ink walkers, the needle on the next one
   edge: { land: { a: [5.1, 0.22, 0.75, 0.25, -10], b: [5.14, 0.215, 0.5, 0.2, -6] }, por: { a: [5.12, 0.22, 0.42, 0.24, -8], b: [5.16, 0.22, 0.36, 0.22, -5] } },
   // "win": the banners in full sun
