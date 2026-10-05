@@ -24,6 +24,8 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *     layout?: 'row' | 'forest' | 'centre' | 'rooftop',   // which towers stand where (below)
  *     seed?: 0, roof?: true (the set roof + its props), reflect?: true (the set roof is a real mirror),
  *     rain?: true, city?: true, towers?: number (override the layout's count),
+ *     carve?: [{ x0, x1, z0, z1 }] (no filler block meets these world rects: E's street),
+ *     towerBuilding?: true (false: no block under the towers; E builds its own),
  *   });
  *   ctx.group.add(night.group);          // (it also hooks NIGHT, the light gatherer, into night.group)
  *   night.update(cin, sub.t, {           // once per SUB-frame, AFTER cin.shot() (the sky and the rain follow the lens)
@@ -55,9 +57,12 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *       THE CAMERA RULE as a helper: until "Climb down." (190.72) a target below the lens is raised to the lens's
  *       height (level), never lower. Only E's outro passes allowDown: true.
  *
- * Coordinates: the set roof is y = 0 around the origin (x −34…34, z −14…18); the street is y = −36 and is never
- * seen. The row's towers stand on the next roofs north (z ≈ −24), 16 m apart (x = −56 … +56); the centre tower at
- * (0, ·, −30); the forest scatters dozens across the skyline 60–330 m away. The camera's far plane is 400 m.
+ * Coordinates (SET, ROW, CENTRE, STREET are exported): the set roof is y = 0 around the origin (x −34…34, z −14…18,
+ * the parapet along its north edge z = −14); the street is y = −36 everywhere and is never seen before E's outro.
+ * The row's towers are 16 m apart (x = −56 … +56): towers 2–5 stand on the set roof at z = −6 (their signs land in
+ * its mirror), 0, 1, 6, 7 on the next roofs (heights −0.6…2.0). The centre tower is at (0, 3.0, −40) on a block
+ * x −14…14, z −54…−27 across a 13 m street north of the set roof. The forest scatters dozens across the skyline
+ * 60–330 m away. The camera's far plane is 400 m.
  */
 
 type V3 = THREE.Vector3Like;
@@ -82,6 +87,15 @@ export const TOWER = {
   face: 0.18,
 };
 
+/** the set roof (world): x x0…x1, z z0…z1 at y = 0; the parapet runs along its north edge (z0) and its sides */
+export const SET = { x0: -34, x1: 34, z0: -14, z1: 18, parapetH: 1.03 };
+/** the row: towers at x = x0 + i·dx; those on the set roof at z, the rest on the next roofs at these heights */
+export const ROW = { x0: -56, dx: 16, z: -6, side: [1.2, -0.6, 0.0, 0.0, 0.0, 0.0, 0.8, 2.0] };
+/** the centre tower (the world ladder) and its block across the street north of the set roof */
+export const CENTRE = { x: 0, z: -40, roofY: 3.0, w: 28, south: -27, north: -54, parapetZ: -14 };
+/** the street under every block (never seen until E's outro) */
+export const STREET = -36;
+
 export interface Tower {
   index: number;
   group: THREE.Group;
@@ -101,6 +115,12 @@ export interface NightOpts {
   rain?: boolean;
   city?: boolean;
   towers?: number;
+  /** skip every filler city block whose footprint meets one of these rects (world x0…x1, z0…z1): E's street */
+  carve?: { x0: number; x1: number; z0: number; z1: number }[];
+  /** false: no block under the towers (the centre tower's block, or a row/forest tower's own roof): E builds its own */
+  towerBuilding?: boolean;
+  /** = towerBuilding (ld-e's name) */
+  centreBuilding?: boolean;
 }
 
 export interface NightUpdate {
@@ -113,6 +133,8 @@ export interface NightUpdate {
   glow?: number;
   lamps?: number;
   wet?: number;
+  /** 0 hides every city block (E's street) */
+  city?: number;
 }
 
 /** THE CAMERA RULE: a target below the lens is raised to the lens's height (until "Climb down.") */
@@ -162,7 +184,6 @@ const NU = {
 };
 
 // ================================================================ the city's buildings (window grids)
-const STREET = -36;
 interface Bld {
   id: number;
   x: number;
@@ -661,17 +682,17 @@ function propsGeometry(seed: number) {
   box(steel, 3.5, 0.14, 2.9, 17, 2.67, 9);
   box(steel, 0.95, 2.05, 0.06, 16.4, 1.03, 7.68);
   // the water tank: a wooden barrel on a steel stand
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(steel, 0.14, 3.2, 0.14, -15 + sx * 1.3, 1.6, -6 + sz * 1.3);
-  box(steel, 3.2, 0.14, 3.2, -15, 3.25, -6);
-  cyl(wood, 1.75, 1.75, 3.6, -15, 3.32, -6, 28);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(steel, 0.14, 3.2, 0.14, -16 + sx * 1.3, 1.6, -11 + sz * 1.3);
+  box(steel, 3.2, 0.14, 3.2, -16, 3.25, -11);
+  cyl(wood, 1.75, 1.75, 3.6, -16, 3.32, -11, 28);
   const cone = new THREE.ConeGeometry(1.95, 1.3, 28, 1, false).toNonIndexed();
-  cone.translate(-15, 3.32 + 3.6 + 0.65, -6);
+  cone.translate(-16, 3.32 + 3.6 + 0.65, -11);
   cone.deleteAttribute('uv');
   wood.push(cone);
   for (let k = 0; k < 5; k++) {
     const hoop = new THREE.TorusGeometry(1.78, 0.025, 6, 36).toNonIndexed();
     hoop.rotateX(Math.PI / 2);
-    hoop.translate(-15, 3.6 + k * 0.75, -6);
+    hoop.translate(-16, 3.6 + k * 0.75, -11);
     hoop.deleteAttribute('uv');
     steel.push(hoop);
   }
@@ -700,6 +721,8 @@ export class Night {
   private reflector?: Reflector;
   private k = { lamps: 1, black: 0 };
   private blds: Bld[] = [];
+  /** every city block (hide it with update({ city: 0 })) */
+  readonly cityGroup = new THREE.Group();
 
   private constructor() {
     this.sky = skyMesh();
@@ -709,19 +732,25 @@ export class Night {
     const n = new Night();
     n.layout = o.layout ?? 'row';
     const seed = o.seed ?? 0;
+    if (o.centreBuilding === false) o = { ...o, towerBuilding: false };
     n.group.name = 'night';
     n.group.add(n.sky);
     NIGHT.hook(n.group);
     NIGHT.add({ root: n.group, collect: (out) => n.collectLamps(out) });
 
     // ---- tower placements (world: the roof under the ladder face's centre)
-    const spots: { x: number; y: number; z: number; ry: number }[] = [];
+    const spots: { x: number; y: number; z: number; ry: number; own: boolean }[] = [];
     if (n.layout === 'row') {
-      const ys = [0.6, -0.8, 1.2, 0.0, 2.0, -0.4, 0.8, 1.6];
+      // towers 2–5 stand on the set roof itself (their signs land in its mirror); 0, 1, 6, 7 on the next roofs
       const cnt = o.towers ?? 8;
-      for (let i = 0; i < cnt; i++) spots.push({ x: -56 + i * 16, y: ys[i % ys.length], z: -24 - (i % 2) * 1.5, ry: 0 });
+      for (let i = 0; i < cnt; i++) {
+        const x = ROW.x0 + i * ROW.dx;
+        const onSet = Math.abs(x) < SET.x1 - 4;
+        spots.push({ x, y: onSet ? 0 : ROW.side[i % ROW.side.length], z: onSet ? ROW.z : ROW.z - 1 - (i % 2) * 1.2, ry: 0, own: !onSet });
+      }
     } else if (n.layout === 'centre') {
-      spots.push({ x: 0, y: 1.0, z: -30, ry: 0 });
+      spots.push({ x: CENTRE.x, y: CENTRE.roofY, z: CENTRE.z, ry: 0, own: false });
+      if (o.towerBuilding !== false) n.blds.push({ id: 99, x: CENTRE.x, z: (CENTRE.south + CENTRE.north) / 2, w: CENTRE.w, d: CENTRE.south - CENTRE.north, top: CENTRE.roofY, floorH: 3.3, bay: 2.8, share: 1 });
     } else if (n.layout === 'forest') {
       const cnt = o.towers ?? 44;
       for (let i = 0; i < cnt; i++) {
@@ -729,7 +758,7 @@ export class Night {
         const r = 60 + 270 * Math.pow(lh(seed + i * 2.9), 0.8);
         const x = (a - 0.5) * 2 * Math.min(r * 1.1, 300);
         const z = -Math.sqrt(Math.max(r * r - x * x * 0.3, 900));
-        spots.push({ x, y: -2 + 26 * lh(seed + i * 4.1) * Math.min(1, r / 200), z, ry: (lh(seed + i * 6.3) - 0.5) * 0.5 });
+        spots.push({ x, y: -2 + 26 * lh(seed + i * 4.1) * Math.min(1, r / 200), z, ry: (lh(seed + i * 6.3) - 0.5) * 0.5, own: true });
       }
     }
     const tGeo = towerGeometry(TOWER.height);
@@ -753,26 +782,30 @@ export class Night {
       g.add(ladderFrame, footFrame, dangerFrame);
       n.group.add(g);
       n.towers.push({ index: i, group: g, roofY: s.y, base: new THREE.Vector3(s.x, s.y, s.z + TOWER.face), ladderFrame, footFrame, dangerFrame, height: TOWER.height });
-      // the building each tower stands on
-      n.blds.push({ id: 100 + i, x: s.x, z: s.z - 4, w: 15.6, d: 16, top: s.y, floorH: 3.3, bay: 2.7, share: 1 });
+      // the building a tower on another roof stands on
+      if (s.own && o.towerBuilding !== false) n.blds.push({ id: 100 + i, x: s.x, z: s.z - 3, w: 15.6, d: 18, top: s.y, floorH: 3.3, bay: 2.7, share: 1 });
     });
 
-    // ---- the city around (filler blocks; never inside the set roof)
+    // ---- the city around (filler blocks; never inside the set roof, the street north of it or a tower's block)
     if (o.city !== false) {
       let id = 200;
       for (let gx = -9; gx <= 9; gx++)
         for (let gz = -9; gz <= 3; gz++) {
           const x = gx * 22 + (lh(gx * 3.1 + gz * 7.7 + seed) - 0.5) * 6;
           const z = gz * 22 + (lh(gx * 5.3 + gz * 1.9 + seed) - 0.5) * 6;
-          if (Math.abs(x) < 40 && z > -16 && z < 24) continue; // the set roof
-          if (n.layout === 'row' && z > -36 && z < -10 && Math.abs(x) < 66) continue; // the row's own buildings
-          if (n.towers.some((t) => Math.abs(t.base.x - x) < 14 && Math.abs(t.base.z - 4 - z) < 14)) continue;
+          const w = 14 + 6 * lh(id * 1.3 + 0.5);
+          const d = 14 + 6 * lh(id * 2.3 + 0.5);
+          const hitsSet = Math.abs(x) < SET.x1 + 2 + w / 2 && z + d / 2 > SET.z0 - 13 && z - d / 2 < SET.z1 + 2;
+          if (hitsSet) continue;
+          if ((o.carve ?? []).some((c) => x + w / 2 > c.x0 && x - w / 2 < c.x1 && z + d / 2 > c.z0 && z - d / 2 < c.z1)) continue;
+          if (n.blds.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 2 && Math.abs(b.z - z) < (b.d + d) / 2 + 2)) continue;
           const r = Math.hypot(x, z);
           const tall = lh(gx * 9.1 + gz * 3.7 + seed);
           const top = -6 + 12 * tall + Math.min(30, r * 0.06) * tall * tall + (tall > 0.93 ? 22 : 0);
-          n.blds.push({ id: id++, x, z, w: 14 + 6 * lh(id * 1.3), d: 14 + 6 * lh(id * 2.3), top, floorH: 3.1 + 0.4 * lh(id * 4.1), bay: 2.4 + 0.6 * lh(id * 5.1), share: 0.5 + lh(id * 6.1) });
+          n.blds.push({ id: id++, x, z, w, d, top, floorH: 3.1 + 0.4 * lh(id * 4.1), bay: 2.4 + 0.6 * lh(id * 5.1), share: 0.5 + lh(id * 6.1) });
         }
-      n.group.add(cityMesh(n.blds));
+      n.cityGroup.add(cityMesh(n.blds));
+      n.group.add(n.cityGroup);
     }
 
     // ---- the set roof
@@ -852,6 +885,7 @@ export class Night {
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);
+    this.cityGroup.visible = (o.city ?? 1) > 0;
     NU.uWinLit.value = o.windows ?? 0.12;
     NU.uBlack.value = black;
     NU.uRainK.value = o.rain ?? 1;
@@ -874,7 +908,7 @@ export class Night {
       case 'rooftop':
         return { pos: new THREE.Vector3(6, 1.55, 6), target: new THREE.Vector3(-8, 1.7, -12), fov: portrait ? 62 : 42 };
       case 'row':
-        return { pos: new THREE.Vector3(0, 4.5, portrait ? 30 : 16), target: new THREE.Vector3(0, 9, -24), fov: portrait ? 64 : 50 };
+        return { pos: new THREE.Vector3(0, 3.2, portrait ? 34 : 24), target: new THREE.Vector3(0, 8, ROW.z), fov: portrait ? 64 : 50 };
       case 'forest':
         return { pos: new THREE.Vector3(0, 16, 30), target: new THREE.Vector3(0, 26, -200), fov: portrait ? 60 : 42 };
       case 'foot': {
