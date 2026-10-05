@@ -311,6 +311,14 @@ const section: CinemaSection = {
       } else {
         lookdev = new AlPerson(ld[1] as 'crooner', { env, mode, variant: Number(ld[2] ?? 0), detail: /[?&]hero=1/.test(location.search) ? 'hero' : undefined });
         deck.group.add(lookdev.group);
+        // the period portrait light: a key three-quarter high from camera left, a rim from behind right
+        const lk = new THREE.SpotLight(0xffffff, 22, 8, 0.45, 0.6, 1.4);
+        lk.position.set(-1.6, 3.0, -0.2);
+        lk.target.position.set(0, 1.6, -2);
+        const lr = new THREE.SpotLight(0xffffff, 16, 8, 0.4, 0.6, 1.4);
+        lr.position.set(1.4, 2.6, -4.2);
+        lr.target.position.set(0, 1.6, -2);
+        deck.group.add(lk, lk.target, lr, lr.target);
         await lookdev.ready;
         lookdev.speak(ctx.clock.linesIn('v2'));
       }
@@ -534,8 +542,9 @@ const section: CinemaSection = {
       const view = Math.floor(sub.frameT * 2) % 3;
       lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: view === 2 ? 'present' : 'rest', smile: 0.4 });
       const h = lookdev.height;
-      if (view === 0) cin.shot(W(new THREE.Vector3(0.12, h * 0.93, -2 + 0.62)), W(new THREE.Vector3(0, h * 0.91, -2)), { fov: 30, focus: 0.62, aperture: 0 });
-      else if (view === 1) cin.shot(W(new THREE.Vector3(0.45, h * 0.92, -2 + 0.5)), W(new THREE.Vector3(0, h * 0.9, -2)), { fov: 30, focus: 0.67, aperture: 0 });
+      // chest-up mediums (three-quarter, then front): the closest framing the period look carries
+      if (view === 0) cin.shot(W(new THREE.Vector3(0.75, h * 0.9, -2 + 1.15)), W(new THREE.Vector3(0, h * 0.86, -2)), { fov: 30, focus: 1.37, aperture: 0.004 });
+      else if (view === 1) cin.shot(W(new THREE.Vector3(0.1, h * 0.9, -2 + 1.35)), W(new THREE.Vector3(0, h * 0.86, -2)), { fov: 30, focus: 1.35, aperture: 0.004 });
       else cin.shot(W(new THREE.Vector3(0.6, h * 0.62, -2 + 3.2)), W(new THREE.Vector3(0, h * 0.52, -2)), { fov: 36, focus: 3.2, aperture: 0 });
     }
     if (inset) inset.update(cin, sub, { open: seg(t, 72.0, 72.6) - seg(t, 85.5, 86.2), look: 'front' });

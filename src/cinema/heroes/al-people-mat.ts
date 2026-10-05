@@ -123,10 +123,12 @@ float acrossU(vec3 p, vec3 n){ return abs(n.x) > 0.72 ? p.z : p.x; }
 
 float medium(int med, int i, vec3 p, vec3 n){
   float h = 0.0;
-  if (med == 0) { // skin
+  if (med == 0) { // skin: powdered, matte, with a faint variation of tone and roughness (never plastic)
     float mot = fbm3(p * 90.0);
-    pCol *= 0.95 + 0.08 * mot;
-    h = 0.15 * vnoise(p * 1400.0) * fineFade(p.x * 1400.0) + 0.2 * mot;
+    float pore = vnoise(p * 1400.0) * fineFade(p.x * 1400.0);
+    pCol *= 0.94 + 0.1 * mot;
+    pRough = clamp(pRough + 0.12 * (mot - 0.5) + 0.06 * pore, 0.35, 0.9);
+    h = 0.22 * pore + 0.25 * mot;
   } else if (med == 1 || med == 2) { // wool / tweed: a twill, nap; tweed adds a herringbone and flecks
     float u = acrossU(p, n);
     float tw = ridge((u + p.y) * 520.0, 0.42) * fineFade((u + p.y) * 520.0);

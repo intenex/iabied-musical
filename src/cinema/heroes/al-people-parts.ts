@@ -49,7 +49,7 @@ export const RIG = {
   /** the face (head-local): the mouth's front, the left eye's centre, where a hat sits */
   mouth: [0, FACE.my, FACE.mz] as V3,
   eye: FACE.eye,
-  hatSeat: [0, 0.172, -0.008] as V3,
+  hatSeat: [0, 0.172, -0.006] as V3,
   crown: 1.78,
 };
 
@@ -73,9 +73,9 @@ export const STATURE: Record<Role, number[]> = {
 const L = (live: number, film: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film, rough, medium, ...o });
 /** every surface the people wear: live colour (sRGB), film silver tone (0..1), roughness, medium */
 export const WARDROBE = {
-  skin: L(0xe2b898, 0.7, 0.46, 'skin', { sheen: 0.5, coat: 0.12, cav: 0.35 }),
-  skinOld: L(0xd6a888, 0.64, 0.52, 'skin', { sheen: 0.4, coat: 0.08, cav: 0.4 }),
-  skinWoman: L(0xecc6aa, 0.76, 0.5, 'skin', { sheen: 0.3, cav: 0.3 }),
+  skin: L(0xe2b898, 0.7, 0.62, 'skin', { sheen: 0.32, coat: 0.03, cav: 0.38 }),
+  skinOld: L(0xd6a888, 0.64, 0.64, 'skin', { sheen: 0.28, coat: 0.02, cav: 0.42 }),
+  skinWoman: L(0xecc6aa, 0.76, 0.58, 'skin', { sheen: 0.34, coat: 0.03, cav: 0.32 }),
   lips: L(0xa8484c, 0.34, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
   inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
@@ -527,20 +527,23 @@ function mesh(g: THREE.BufferGeometry, m: THREE.Material, at?: V3, rot?: V3) {
   return o;
 }
 
+/** hats' front-to-back stretch: a head with its hair is an oval about 0.17 × 0.20 m at the brow, so a crown
+ *  must be too (or the forehead and the back of the hair come through it) */
+export const HAT_DEPTH = 1.14;
 /** the boater: a flat crown, a stiff brim, a ribbon band; origin at the seat */
 function boater(mode: Mode, env?: THREE.Texture, stripe = false) {
   STRAW ??= strawTexture();
   const g = new THREE.Group();
   const straw = W('straw', mode, env, { map: STRAW, color: mode === 'film' ? 0xffffff : 0xffe8b0 });
   if (mode === 'film') straw.color.setScalar(0.95);
-  g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [0.168, 0.002], [0.171, -0.004], [0.165, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], 0.88, 48), straw));
-  g.add(mesh(latheGeo([[0.0938, 0.003], [0.095, 0.034], [0.0935, 0.035]], 0.88, 48), W(stripe ? 'bandStripe' : 'band', mode, env)));
+  g.add(mesh(latheGeo([[0.0, 0.074], [0.084, 0.074], [0.09, 0.07], [0.093, 0.004], [0.168, 0.002], [0.171, -0.004], [0.165, -0.007], [0.092, -0.003], [0.087, 0.064], [0.0, 0.066]], HAT_DEPTH, 48), straw));
+  g.add(mesh(latheGeo([[0.0938, 0.003], [0.095, 0.034], [0.0935, 0.035]], HAT_DEPTH, 48), W(stripe ? 'bandStripe' : 'band', mode, env)));
   return g;
 }
 function topHat(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  g.add(mesh(latheGeo([[0.0, 0.17], [0.09, 0.17], [0.094, 0.162], [0.086, 0.02], [0.09, 0.0], [0.142, 0.006], [0.15, 0.02], [0.153, 0.014], [0.138, -0.006], [0.088, -0.004], [0.082, 0.16], [0.0, 0.165]], 0.84, 48), W('silk', mode, env)));
-  g.add(mesh(latheGeo([[0.0915, 0.008], [0.091, 0.04], [0.09, 0.041]], 0.84, 48), W('band', mode, env)));
+  g.add(mesh(latheGeo([[0.0, 0.17], [0.09, 0.17], [0.094, 0.162], [0.086, 0.02], [0.09, 0.0], [0.142, 0.006], [0.15, 0.02], [0.153, 0.014], [0.138, -0.006], [0.088, -0.004], [0.082, 0.16], [0.0, 0.165]], HAT_DEPTH, 48), W('silk', mode, env)));
+  g.add(mesh(latheGeo([[0.0915, 0.008], [0.091, 0.04], [0.09, 0.041]], HAT_DEPTH, 48), W('band', mode, env)));
   return g;
 }
 function bowler(mode: Mode, env?: THREE.Texture) {
@@ -551,8 +554,8 @@ function bowler(mode: Mode, env?: THREE.Texture) {
   }
   prof.push([0.13, 0.0], [0.138, 0.014], [0.132, -0.004], [0.094, -0.004], [0.0, 0.08]);
   const g = new THREE.Group();
-  g.add(mesh(latheGeo(prof, 0.86, 40), W('felt', mode, env)));
-  g.add(mesh(latheGeo([[0.0965, 0.004], [0.0965, 0.026], [0.095, 0.027]], 0.86, 40), W('band', mode, env)));
+  g.add(mesh(latheGeo(prof, HAT_DEPTH * 0.98, 40), W('felt', mode, env)));
+  g.add(mesh(latheGeo([[0.0965, 0.004], [0.0965, 0.026], [0.095, 0.027]], HAT_DEPTH * 0.98, 40), W('band', mode, env)));
   return g;
 }
 function flatCap(mode: Mode, env?: THREE.Texture) {
@@ -568,7 +571,7 @@ function flatCap(mode: Mode, env?: THREE.Texture) {
 }
 function sailorCap(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  g.add(mesh(latheGeo([[0.0, 0.05], [0.112, 0.056], [0.116, 0.046], [0.094, 0.0], [0.092, -0.01], [0.0, 0.0]], 0.9, 40), W('serge', mode, env)));
+  g.add(mesh(latheGeo([[0.0, 0.05], [0.112, 0.056], [0.116, 0.046], [0.094, 0.0], [0.092, -0.01], [0.0, 0.0]], HAT_DEPTH * 0.98, 40), W('serge', mode, env)));
   const peak = new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   peak.scale(0.08, 0.01, 0.055);
   g.add(mesh(peak, W('silk', mode, env), [0, -0.01, 0.094], [0.2, 0, 0]));
@@ -576,7 +579,7 @@ function sailorCap(mode: Mode, env?: THREE.Texture) {
 }
 function ladyHat(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
-  g.add(mesh(latheGeo([[0.0, 0.09], [0.08, 0.085], [0.095, 0.03], [0.24, 0.0], [0.25, -0.014], [0.235, -0.01], [0.095, 0.0], [0.0, 0.04]], 0.92, 56), W('feltLight', mode, env)));
+  g.add(mesh(latheGeo([[0.0, 0.09], [0.08, 0.085], [0.095, 0.03], [0.24, 0.0], [0.25, -0.014], [0.235, -0.01], [0.095, 0.0], [0.0, 0.04]], HAT_DEPTH * 0.96, 56), W('feltLight', mode, env)));
   g.add(mesh(latheGeo([[0.098, 0.004], [0.094, 0.035], [0.092, 0.036]], 0.92, 48), W('band', mode, env)));
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 0.07, -0.02), new THREE.Vector3(0.14, 0.13, -0.06), new THREE.Vector3(0.24, 0.12, -0.12), new THREE.Vector3(0.29, 0.05, -0.16)]);
   g.add(mesh(new THREE.TubeGeometry(curve, 32, 0.022, 10), W('feather', mode, env)));

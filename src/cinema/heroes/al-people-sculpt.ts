@@ -504,7 +504,7 @@ function armsSculpt(T: Tagged, b: BodySpec) {
     const ye = y0 - J.upper;
     const yw = ye - J.fore;
     // the shoulder pad over the top of the arm
-    T.add(sphere([x, y0 - 0.012, z], 0.05 * W), up, 0.026, JK);
+    T.add(sphere([x, y0 - 0.014, z], 0.046 * W), up, 0.024, JK);
     T.add(cone([x, y0 - 0.02, z], [x, ye, z - 0.002], 0.054 * W, 0.048 * W), up, 0.014, JK);
     T.add(sphere([x, ye, z - 0.004], 0.05 * W), fo, 0.014, JK);
     if (b.rolled) {
@@ -540,9 +540,9 @@ const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, p
 /** the replacement mouths (the face's rest smile is added to each) */
 export const MOUTHS: Record<MouthName, MouthP> = {
   closed: MP({}),
-  A: MP({ jaw: 0.068, open: 1, w: 0.9, teethU: 0.9, teethL: 0.4 }),
-  E: MP({ jaw: 0.045, open: 0.55, w: 1.06, smile: 0.25, teethU: 1, teethL: 0.9 }),
-  O: MP({ jaw: 0.052, open: 0.72, w: 0.66, pucker: 1, teethU: 0.35, teethL: 0.25 }),
+  A: MP({ jaw: 0.05, open: 0.78, w: 0.92, teethU: 0.85, teethL: 0.3 }),
+  E: MP({ jaw: 0.032, open: 0.46, w: 1.05, smile: 0.25, teethU: 1, teethL: 0.8 }),
+  O: MP({ jaw: 0.042, open: 0.6, w: 0.7, pucker: 0.8, teethU: 0.3, teethL: 0.2 }),
   F: MP({ jaw: 0.015, open: 0.25, w: 1.0, tuck: 1, teethU: 1 }),
   smile: MP({ jaw: 0.02, open: 0.3, w: 1.1, smile: 1, teethU: 1, teethL: 0.4 }),
 };
@@ -588,13 +588,13 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
     const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
     // a smile lifts the corners (and stretches the upper lip thin)
-    const yu = my + 0.0024 + m.open * 0.0034 * (1 - u * u) + smile * 0.0042 * u * u + bow;
+    const yu = my + 0.0024 + m.open * 0.0028 * Math.pow(1 - u * u, 1.3) + smile * 0.0042 * u * u + bow;
     const rU = ru * (0.25 + 0.75 * taper) * (1 - 0.1 * smile) + 0.0004;
     // each lip is seated on the face where it is (the upper lip rises when the mouth opens)
     const pk = m.pucker * 0.0028 * (1 - u * u);
     up.push([x, yu, front(x, yu) + 0.0008 + pk - rU * 0.62]);
     rus.push(rU);
-    const yl = my - 0.0026 - m.open * 0.0076 * Math.pow(1 - u * u, 0.7) + smile * 0.004 * u * u + m.tuck * 0.0028;
+    const yl = my - 0.0026 - m.open * 0.006 * Math.pow(1 - u * u, 1.0) + smile * 0.004 * u * u + m.tuck * 0.0028;
     const rL = rl * (0.25 + 0.75 * taper) + 0.0004;
     v.set(x, yl, front(x, yl) + 0.0008 + pk - rL * 0.68 - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
@@ -790,11 +790,11 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
   const n = F.nose;
   const tip = F.noseTip ?? 1;
   const hook = F.noseHook ?? 0;
-  T.add(cone([0, 0.113, 0.0935], [0, 0.074 - 0.004 * hook, 0.1095 + 0.004 * (n - 1)], 0.0066 * n, 0.0086 * n), h, 0.012, S);
+  T.add(cone([0, 0.113, 0.0935], [0, 0.074 - 0.004 * hook, 0.1095 + 0.004 * (n - 1)], 0.0058 * n, 0.0084 * n), h, 0.011, S);
   if (hook > 0) T.add(ellipsoid([0, 0.094, 0.1045 + 0.003 * (n - 1)], [0.0058, 0.009, 0.0045 * hook]), h, 0.008, S); // the bump on the bridge
   T.add(sphere([0, 0.0695 - 0.004 * hook, 0.1085 + 0.005 * (n - 1) - 0.001 * hook], 0.0108 * n * tip), h, 0.009, S);
   for (const s of [1, -1]) {
-    T.add(sphere([s * 0.0118 * n * (0.85 + 0.15 * tip), 0.0645, 0.0985], 0.0078 * n * (0.8 + 0.2 * tip)), h, 0.009, S);
+    T.add(sphere([s * 0.0112 * n * (0.85 + 0.15 * tip), 0.0645, 0.0985], 0.0072 * n * (0.8 + 0.2 * tip)), h, 0.008, S);
     // the nostril: a clear dark opening under each wing, the crease round the wing
     const nc: V3 = [s * 0.0064 * (0.9 + 0.1 * tip), 0.0596, 0.1022 + 0.003 * (n - 1)];
     T.sub(ellipsoid(nc, [0.0024, 0.0011, 0.002]), 0.0016);
