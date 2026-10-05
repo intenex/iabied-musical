@@ -53,11 +53,11 @@ const DOWN_HOLD = 0.36;
 /** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water" */
 const SHIP_LIST: [number, number] = [0.32, 0.62];
 /** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
-const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 46, posP: new THREE.Vector3(-30, 2, 300), fromP: new THREE.Vector3(-70, 2, 0), toP: new THREE.Vector3(40, 0, 0) };
+const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 46, posP: new THREE.Vector3(-20, 6, 500), fromP: new THREE.Vector3(-55, 10, 0), toP: new THREE.Vector3(30, 8, 0) };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
 const SHIP_SCALE = 0.25;
 /** the lowering shot: from outboard, below the deck, looking up at the ship's side (deck frame) */
-const LOWER_CAM = { pos: new THREE.Vector3(-7.5, -5.5, 21), at: new THREE.Vector3(0.4, -1.2, 0.6), fov: 38, fovP: 58 };
+const LOWER_CAM = { from: new THREE.Vector3(-10.4, 2.9, 2.9), to: new THREE.Vector3(-10.1, 1.9, 3.0), fov: 44, fovP: 64 };
 /** how far No. 6 is lowered over the shot (m), in undercranked jerks */
 const LOWER_DROP = 3.4;
 /** where No. 8 hangs when it's level with the deck (its drop from the davit heads, m) and how far it goes down after */
@@ -65,15 +65,18 @@ const BOARD_DROP = 1.62;
 const DOWN_DROP = 6.5;
 /** the split: the deck turned to recede from the lens, its rail on the frame's centre line (the matte line);
  *  past the rail, the dinghy on black water (x per aspect) */
-const SPLIT = { cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
+const SPLIT = { dolly: 1.6, cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
 /** 9:16 has no room for a side-by-side split: the deck (amber), then a cut on "for" to the dinghy (blue) */
 const SPLIT_P = { deckCam: new THREE.Vector3(-0.9, 1.6, 1.6), deckAt: new THREE.Vector3(-3.4, 1.25, -6.5), dinghyCam: new THREE.Vector3(3.4, 1.15, 0.8), dinghy: new THREE.Vector3(5.0, 0, -13), fov: 52 };
 /** the dinghy's freeboard (how high its gunwale rides above the water, m) */
 const DINGHY_FLOAT = 0.34;
-/** the rail shot: from outboard, the millionaire at the rail facing us, THE GAUGE on its post behind him */
-const RAIL_CAM = { pos: new THREE.Vector3(2.2, 1.45, 1.2), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 32, fovP: 52 };
+/** the rail shot: from outboard past a lettered lifebuoy (soft, foreground), arcing slowly to the millionaire at the
+ *  rail with THE GAUGE on its post behind him; focus racks from the buoy to him on "millionaire" */
+const RAIL_CAM = { from: new THREE.Vector3(3.55, 1.22, 1.55), to: new THREE.Vector3(3.1, 1.3, 1.6), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 34, fovP: 54, rack: [1.35, 3.5] as [number, number] };
+/** the deck's lifebuoys (x on the rail): one next to the rail's opening, in the rail and boarding shots' foreground */
+const BUOYS = [-7.4, 2.55];
 /** the boarding shot: from outboard, looking back at the rail's opening where No. 8 hangs level with the deck */
-const BOARD_CAM = { pos: new THREE.Vector3(-0.9, 1.65, 4.6), at: new THREE.Vector3(0.75, 0.95, 0.1), fov: 36, fovP: 56 };
+const BOARD_CAM = { from: new THREE.Vector3(-1.1, 1.7, 4.9), to: new THREE.Vector3(-0.7, 1.6, 4.2), at: new THREE.Vector3(0.75, 0.95, 0.1), fov: 36, fovP: 56 };
 /** where they step into the boat: the rail's opening (deck x) */
 const RAIL_GAP: [number, number] = [-0.15, 1.15];
 /** the descent: the camera goes down with No. 8 (boat-relative), looking up past the lady to the rail where her friend waves */
@@ -211,7 +214,7 @@ const section: CinemaSection = {
     const front = new THREE.DirectionalLight(0xffffff, 0.9);
     front.position.set(-60, 40, 300);
     shipStage.add(front, front.target);
-    deck = new BoatDeck(cin, { boatNumber: V2.boat8, railGap: RAIL_GAP });
+    deck = new BoatDeck(cin, { boatNumber: V2.boat8, railGap: RAIL_GAP, buoys: BUOYS });
     deckStage.add(deck.group);
     // the deck's arc key (high front-left), a rim from the sea side, a little fill
     const key = new THREE.SpotLight(0xffffff, 140, 40, 0.55, 0.6, 1.4);
@@ -238,6 +241,16 @@ const section: CinemaSection = {
     splitDeck.group.rotation.y = Math.PI / 2;
     splitDeck.boat.visible = false;
     splitStage.add(splitDeck.group);
+    // a deck lamp standard near the lens (soft, foreground left)
+    {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.6, 10), new THREE.MeshStandardMaterial({ color: silver(0.3), roughness: 0.4, envMap: cin.envMap, envMapIntensity: 0.03 }));
+      post.position.set(-1.75, 0.8, -2.9);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.7, 1.6) }));
+      globe.position.set(-1.75, 1.66, -2.9);
+      const gl = new THREE.PointLight(0xffffff, 2.5, 6, 1.6);
+      gl.position.copy(globe.position);
+      splitStage.add(post, globe, gl);
+    }
     const sk = new THREE.SpotLight(0xffffff, 70, 30, 0.7, 0.7, 1.4);
     sk.position.set(-1.5, 6, 2);
     sk.target.position.set(-4, 0.8, -6);
@@ -414,8 +427,44 @@ const section: CinemaSection = {
       lookAmt: 0.7,
     });
     const crew = shot.id === 'lower' || shot.id === 'board' || shot.id === 'down';
-    pm.sailorA.update(t, { ...uc, visible: crew, pos: { x: -DECK.davitX + 0.55, y: 0, z: -0.55 }, yaw: 0.4, arms: 'hold', look: W(new THREE.Vector3(-DECK.davitX, boatY, DECK.boatOut)) });
-    pm.sailorB.update(t, { ...uc, visible: crew, pos: { x: DECK.davitX + 0.6, y: 0, z: -0.6 }, yaw: -0.5, arms: 'hold', look: W(new THREE.Vector3(DECK.davitX, boatY, DECK.boatOut)) });
+    // the sailors pay out the falls' hauling parts hand over hand (undercranked jerks while the boat goes down)
+    const paying = shot.id === 'lower' ? 1 : 0;
+    [pm.sailorA, pm.sailorB].forEach((sailor, i) => {
+      const sx = i === 0 ? -1 : 1;
+      const step = Math.floor(tf * 6) % 2;
+      const hy = 1.18 + paying * 0.05 * (step ? 1 : -1);
+      const hi = deck.haulAt(i, hy + 0.22);
+      const lo = deck.haulAt(i, hy);
+      const along = deck.hauls[i].top.clone().sub(deck.hauls[i].cleat).normalize();
+      const sp = new THREE.Vector3(sx * (DECK.davitX + 0.55), 0, -0.48);
+      const face = deck.haulAt(i, 1.3).sub(sp).setY(0).normalize();
+      sailor.update(t, {
+        ...uc,
+        visible: crew,
+        pos: sp,
+        yaw: Math.atan2(face.x, face.z),
+        lean: 0.12 + paying * 0.04 * step,
+        arms: 'hold',
+        // each fist closes round the rope: the rope runs across the palm, the fingers wrap from the far side
+        ik: (() => {
+          const side = new THREE.Vector3().crossVectors(along, new THREE.Vector3(0, 1, 0)).normalize();
+          const towards = face.clone().negate();
+          return {
+            L: sailor.wristFor('L', 'grip', W(hi.clone()), side.clone().negate(), towards),
+            R: sailor.wristFor('R', 'grip', W(lo.clone()), side.clone(), towards),
+            fingL: side.clone().negate(),
+            palmL: towards,
+            fingR: side.clone(),
+            palmR: towards,
+            wL: 1,
+            wR: 1,
+          };
+        })(),
+        hands: { L: 'grip', R: 'grip' },
+        look: W(new THREE.Vector3(sx * DECK.davitX, boatY, DECK.boatOut)),
+        lookAmt: 0.5,
+      });
+    });
     // the couple strolling the lighted deck (the split's left half)
     // (split-deck frame: x along the deck, +z outboard toward the matte line; they stroll arm in arm toward the lens)
     pm.loungeA.update(t, { ...uc, visible: shot.id === 'split', pos: { x: -5.6, y: 0, z: -3.0 }, yaw: -Math.PI / 2 + 0.35, arms: 'present', smile: 0.8 });
@@ -444,12 +493,15 @@ const section: CinemaSection = {
       case 'ship': {
         const k = move(t, shot.t0 - 0.4, shot.t1 + 0.6);
         const at = P ? new THREE.Vector3().lerpVectors(SHIP_CAM.fromP, SHIP_CAM.toP, k) : new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, k);
-        cin.shot(ship.group.localToWorld((P ? SHIP_CAM.posP : SHIP_CAM.pos).clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 420 * SHIP_SCALE, aperture: 0 });
+        cin.shot(ship.group.localToWorld((P ? SHIP_CAM.posP : SHIP_CAM.pos).clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 400 * SHIP_SCALE, aperture: 0.08 });
         break;
       }
       case 'lower': {
-        const at = LOWER_CAM.at.clone().add(new THREE.Vector3(0, -0.6 * u, 0));
-        cin.shot(W(LOWER_CAM.pos.clone()), W(at), { fov: P ? LOWER_CAM.fovP : LOWER_CAM.fov, focus: 12, aperture: 0.01 });
+        // a slow crane down at the rail, past the aft davit (foreground), following No. 6 down the black hull
+        const k = move(t, shot.t0 - 0.3, shot.t1 + 0.4);
+        const cam = new THREE.Vector3().lerpVectors(LOWER_CAM.from, LOWER_CAM.to, k);
+        const at = new THREE.Vector3(0.2, boatY * 0.5 + 0.6, 0.5);
+        cin.shot(W(cam), W(at), { fov: P ? LOWER_CAM.fovP : LOWER_CAM.fov, focus: cam.distanceTo(at), aperture: 0.01 });
         break;
       }
       case 'split': {
@@ -478,27 +530,37 @@ const section: CinemaSection = {
         splitCaps.deck.quaternion.identity();
         splitCaps.dinghy.quaternion.identity();
         tint = 'none';
-        cin.shot(splitStage.localToWorld(SPLIT.cam.clone()), splitStage.localToWorld(SPLIT.look.clone()), { fov: SPLIT.fov, focus: 5, aperture: 0.004 });
-        // the matte line just in front of the lens; a caption over each half
-        divider.position.copy(SPLIT.cam).add(new THREE.Vector3(0, 0, -0.32));
+        // a slow dolly along the lighted deck (the matte line and the captions travel with the lens)
+        const sc = SPLIT.cam.clone().add(new THREE.Vector3(0, 0, -SPLIT.dolly * move(t, shot.t0 - 0.3, shot.t1 + 0.3)));
+        cin.shot(splitStage.localToWorld(sc.clone()), splitStage.localToWorld(SPLIT.look.clone().add(sc).sub(SPLIT.cam)), { fov: SPLIT.fov, focus: 5, aperture: 0.006 });
+        divider.position.copy(sc).add(new THREE.Vector3(0, 0, -0.32));
         const capY = 0.42;
         const capX = 0.36;
         const capS = 0.4;
-        splitCaps.deck.position.copy(SPLIT.cam).add(new THREE.Vector3(-capX, capY, -2));
-        splitCaps.dinghy.position.copy(SPLIT.cam).add(new THREE.Vector3(capX, capY, -2));
+        splitCaps.deck.position.copy(sc).add(new THREE.Vector3(-capX, capY, -2));
+        splitCaps.dinghy.position.copy(sc).add(new THREE.Vector3(capX, capY, -2));
         splitCaps.deck.scale.setScalar(capS);
         splitCaps.dinghy.scale.setScalar(capS);
         (dye.material as THREE.ShaderMaterial).uniforms.uRes.value.set(cin.renderer.domElement.width, cin.renderer.domElement.height);
         break;
       }
-      case 'rail':
-        cin.shot(W(RAIL_CAM.pos.clone()), W(RAIL_CAM.at.clone()), { fov: P ? RAIL_CAM.fovP : RAIL_CAM.fov, focus: 2.8, aperture: 0.012 });
+      case 'rail': {
+        const k = move(t, shot.t0 - 0.2, shot.t1 + 0.4);
+        const cam = new THREE.Vector3().lerpVectors(RAIL_CAM.from, RAIL_CAM.to, k);
+        const rk = minJerk(seg(t, T.millionaire - 0.35, T.millionaire + 0.15));
+        const focus = RAIL_CAM.rack[0] + (RAIL_CAM.rack[1] - RAIL_CAM.rack[0]) * rk;
+        cin.shot(W(cam), W(RAIL_CAM.at.clone()), { fov: P ? RAIL_CAM.fovP : RAIL_CAM.fov, focus, aperture: 0.016 });
         break;
-      case 'board':
-        cin.shot(W(BOARD_CAM.pos.clone()), W(BOARD_CAM.at.clone()), { fov: P ? BOARD_CAM.fovP : BOARD_CAM.fov, focus: 4.6, aperture: 0.01 });
+      }
+      case 'board': {
+        const k = move(t, shot.t0 - 0.2, shot.t1 + 0.3);
+        const cam = new THREE.Vector3().lerpVectors(BOARD_CAM.from, BOARD_CAM.to, k);
+        cin.shot(W(cam), W(BOARD_CAM.at.clone()), { fov: P ? BOARD_CAM.fovP : BOARD_CAM.fov, focus: cam.distanceTo(BOARD_CAM.at), aperture: 0.01 });
         break;
+      }
       case 'pass': {
-        const d = (P ? PASS_DIST.port : PASS_DIST.land) * (1 - 0.04 * u);
+        // held still while the stamp comes down, then a gentle push
+        const d = (P ? PASS_DIST.port : PASS_DIST.land) * (1 - 0.05 * minJerk(seg(t, T.tomorrow + 0.12, shot.t1 + 0.3)));
         // the ticket sits in the upper part of the frame, clear of the lyric slide
         const at = passStage.localToWorld(new THREE.Vector3(0, -d * 0.12, 0));
         cin.shot(at.clone().add(new THREE.Vector3(0, 0, d)), at, { fov: 34, focus: d, aperture: 0 });
@@ -548,7 +610,8 @@ const section: CinemaSection = {
       else cin.shot(W(new THREE.Vector3(0.6, h * 0.62, -2 + 3.2)), W(new THREE.Vector3(0, h * 0.52, -2)), { fov: 36, focus: 3.2, aperture: 0 });
     }
     if (inset) inset.update(cin, sub, { open: seg(t, 72.0, 72.6) - seg(t, 85.5, 86.2), look: 'front' });
-    stock.look(cin, sub, { tint, cut: shot.t0, exposure: shot.id === 'ship' ? 1.15 : 1, halation: shot.id === 'ship' ? 1.0 : 0.6 });
+    // the nitrate night: a deep night-blue dye, the ship's lights blooming in the halation
+    stock.look(cin, sub, { tint, cut: shot.t0, exposure: shot.id === 'ship' ? 1.1 : 1, halation: shot.id === 'ship' ? 1.4 : shot.id === 'lower' || shot.id === 'down' ? 1.0 : 0.7, contrast: tint === 'night' ? 1.3 : undefined });
   },
 
   lyrics: () => ({ ...REEL, place: 'low' }),

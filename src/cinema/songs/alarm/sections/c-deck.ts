@@ -211,6 +211,14 @@ export class BoatDeck {
   /** the lifeboat's hull mesh (white) and its gunwale */
   private falls: THREE.Mesh[] = [];
   private fallTops: THREE.Vector3[] = [];
+  /** the falls' hauling parts (group-local): from the davit block down to the deck cleat */
+  readonly hauls: { top: THREE.Vector3; cleat: THREE.Vector3 }[] = [];
+  /** a point on hauling part i at height y (group-local) */
+  haulAt(i: number, y: number, out = new THREE.Vector3()) {
+    const h = this.hauls[i];
+    const u = (y - h.top.y) / (h.cleat.y - h.top.y);
+    return out.lerpVectors(h.top, h.cleat, Math.max(0, Math.min(1, u)));
+  }
   private windows: THREE.MeshStandardMaterial;
   private lampMat: THREE.MeshBasicMaterial;
   readonly lights: THREE.PointLight[] = [];
@@ -222,7 +230,7 @@ export class BoatDeck {
   readonly stars: THREE.Points;
 
   /** railGap: [x0, x1] an opening in the rail (where they step into the boat) */
-  constructor(cin: Cinema, o: { boatNumber?: string; chairs?: boolean; railGap?: [number, number]; davits?: boolean; gaugePost?: boolean } = {}) {
+  constructor(cin: Cinema, o: { boatNumber?: string; chairs?: boolean; railGap?: [number, number]; davits?: boolean; gaugePost?: boolean; buoys?: number[] } = {}) {
     const g = this.group;
     const L = DECK.length;
     const D = DECK.depth;
@@ -290,7 +298,7 @@ export class BoatDeck {
       }
     }
     const bt = buoyTexture();
-    for (const x of [-7.4, 7.6]) {
+    for (const x of o.buoys ?? [-7.4, 7.6]) {
       const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.085, 14, 48), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6, envMap: cin.envMap, envMapIntensity: 0.03 }));
       buoy.position.set(x, 0.62, 0.11);
       g.add(buoy);
@@ -330,6 +338,26 @@ export class BoatDeck {
       block.position.set(x, 2.92, DECK.boatOut);
       g.add(block);
       this.fallTops.push(new THREE.Vector3(x, 2.85, DECK.boatOut));
+      // the hauling part: from the block back inboard and down to a cleat on the deck, where a sailor pays it out
+      const cleat = new THREE.Vector3(x + sx * 0.75, 0.22, -0.95);
+      const top = new THREE.Vector3(x, 2.82, DECK.boatOut - 0.08);
+      this.hauls.push({ top, cleat });
+      const hd = cleat.clone().sub(top);
+      const haul = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, hd.length(), 6), mat(cin, 0.72, { roughness: 0.9 }));
+      haul.position.copy(top).add(cleat).multiplyScalar(0.5);
+      haul.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hd.normalize());
+      g.add(haul);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.08), davitMat);
+      cl.position.copy(cleat).add(new THREE.Vector3(0, -0.14, 0));
+      g.add(cl);
+      // the slack coiled down on the deck beside the cleat
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 120; i++) {
+        const a = i * 0.32;
+        const r = 0.12 + 0.0022 * i;
+        pts.push(new THREE.Vector3(cleat.x + sx * 0.45 + Math.cos(a) * r, 0.02 + 0.0004 * i, cleat.z + 0.1 + Math.sin(a) * r));
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.017, 6), mat(cin, 0.7, { roughness: 0.9 })));
       // the falls: rope from the block down to the boat's hook (stretched each frame)
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), mat(cin, 0.72, { roughness: 0.9 }));
       g.add(rope);

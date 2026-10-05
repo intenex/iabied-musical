@@ -19,7 +19,9 @@ import { silver } from '../../../heroes/al-film.ts';
 export const SHIP = { length: 269, beam: 28, hullTop: 11.5, bDeck: 14.4, aDeck: 17.2, boatDeck: 19.6, funnelTop: 42 };
 export const TONES = { hull: 0.1, upper: 0.78, funnel: 0.62, funnelTop: 0.05, deck: 0.45, boat: 0.86, mast: 0.35, sea: 0.03 };
 /** the list at list = 1: bow-down pitch and roll to port (radians), the bow's sink (m) */
-export const LIST = { pitch: 0.055, roll: 0.035, sink: 3.2 };
+export const LIST = { pitch: 0.085, roll: 0.035, sink: 3.2 };
+/** how bright the lit windows and portholes burn (HDR: above 1 they bloom into the print's halation) */
+export const GLOW = { windows: 2.6, lamps: 2.6 };
 
 /** a hash for deterministic lit/unlit windows */
 const h1 = (n: number) => {
@@ -110,16 +112,21 @@ function windowsTexture(rows: number, cols: number, seed: number, lit = 0.78) {
   // plating seams
   b.fillStyle = 'rgba(0,0,0,0.12)';
   for (let x = 0; x < W; x += 48) b.fillRect(x, 0, 1, Hh);
+  const cw = W / cols;
   for (let r = 0; r < rows; r++) {
-    const y = r * 64 + 18;
+    const y = r * 64 + 10;
     for (let c = 0; c < cols; c++) {
-      const x = (c + 0.5) * (W / cols) - 7;
+      const w = Math.max(6, cw * 0.56);
+      const x = (c + 0.5) * cw - w / 2;
       const on = h1(seed * 31 + r * 977 + c) < lit;
       b.fillStyle = '#1a1a1c';
-      b.fillRect(x, y, 14, 22);
+      b.fillRect(x - 1, y - 1, w + 2, 44);
       if (on) {
-        e.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * h1(c * 3.1 + r + seed)})`;
-        e.fillRect(x + 1, y + 1, 12, 20);
+        e.fillStyle = `rgba(255,255,255,${0.78 + 0.22 * h1(c * 3.1 + r + seed)})`;
+        e.fillRect(x, y, w, 42);
+        // the sash bar across the middle
+        e.fillStyle = '#000';
+        e.fillRect(x, y + 19, w, 3);
       }
     }
   }
@@ -170,8 +177,8 @@ export class Ship {
     }
     // ---- portholes: three rows down the hull side (both sides), mostly lit
     {
-      const geo = new THREE.CircleGeometry(0.32, 10);
-      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.55) });
+      const geo = new THREE.CircleGeometry(0.42, 12);
+      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW.lamps, GLOW.lamps, GLOW.lamps * 0.97) });
       this.lamps = m;
       const n = 3 * 2 * 88;
       const inst = new THREE.InstancedMesh(geo, m, n);
@@ -248,6 +255,33 @@ export class Ship {
       const rim = new THREE.Mesh(new THREE.TorusGeometry(3.65, 0.18, 6, 32).rotateX(Math.PI / 2).scale(1.25, 1, 1), mat(cin, 0.08));
       rim.position.y = hgt / 2;
       f.add(rim);
+      // the bands: a thin dark band below the black top, and the riveted seam rings down the funnel
+      for (const [yy, rr, tn] of [
+        [hgt / 2 - 4.6, 0.22, 0.12],
+        [hgt / 2 - 9.5, 0.1, 0.4],
+        [0, 0.1, 0.4],
+        [-hgt / 2 + 3.5, 0.1, 0.4],
+      ] as const) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(3.72, rr, 6, 40).rotateX(Math.PI / 2).scale(1.25, 1, 1), mat(cin, tn));
+        band.position.y = yy;
+        f.add(band);
+      }
+      // a ladder up the aft side (two rails, rungs)
+      const lm = mat(cin, 0.3);
+      for (const lz of [-0.32, 0.32]) {
+        const railL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, hgt - 1, 4), lm);
+        railL.position.set(-4.75, 0, lz);
+        f.add(railL);
+      }
+      const rung = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.64, 4).rotateX(Math.PI / 2), lm, 18);
+      for (let i = 0; i < 18; i++) rung.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-4.75, -hgt / 2 + 1 + (i * (hgt - 2)) / 17, 0));
+      f.add(rung);
+      // the whistle pipes up the forward side
+      for (const pz of [-0.7, 0.7]) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, hgt + 1.2, 8), mat(cin, 0.5));
+        pipe.position.set(4.65, 0.6, pz);
+        f.add(pipe);
+      }
       f.position.set(fx, SHIP.boatDeck + hgt / 2, 0);
       f.rotation.z = 0.08;
       g.add(f);
@@ -279,6 +313,39 @@ export class Ship {
     for (const s of [1, -1]) {
       g.add(wire(fore, new THREE.Vector3(80, SHIP.hullTop + 1, s * 13), cin));
       g.add(wire(main, new THREE.Vector3(-78, SHIP.hullTop + 1, s * 13), cin));
+    }
+    // ---- rails: the boat deck's edge, the promenade's (A deck), the forecastle and the poop; stanchions
+    {
+      const railMat = mat(cin, 0.72, { roughness: 0.4 });
+      const runs: [number, number, number, number][] = [
+        // x0, x1, deck y, inset from the side
+        [-88, 72, SHIP.boatDeck, 0.6],
+        [-92, 78, SHIP.aDeck, 1.2],
+        [88, L - 4, SHIP.hullTop, 0.3],
+        [-L + 3, -100, SHIP.hullTop, 0.3],
+      ];
+      const stan = new THREE.CylinderGeometry(0.09, 0.09, 1.1, 4);
+      const stanMesh = new THREE.InstancedMesh(stan, railMat, 2 * 200);
+      let k = 0;
+      for (const [x0, x1, yd, inset] of runs)
+        for (const side of [1, -1]) {
+          // the rail follows the sheer in 8 m segments
+          for (let x = x0; x < x1 - 0.01; x += 8) {
+            const xa = x;
+            const xb = Math.min(x1, x + 8);
+            const ya = yd + (yd === SHIP.hullTop ? sheer(xa) : 0) + 1.1;
+            const yb = yd + (yd === SHIP.hullTop ? sheer(xb) : 0) + 1.1;
+            const a = new THREE.Vector3(xa, ya, side * (halfBeam(xa) - inset));
+            const bb = new THREE.Vector3(xb, yb, side * (halfBeam(xb) - inset));
+            g.add(wire(a, bb, cin, 0.11, railMat));
+          }
+          for (let x = x0; x <= x1 && k < 400; x += 3.2) {
+            const yy = yd + (yd === SHIP.hullTop ? sheer(x) : 0) + 0.55;
+            stanMesh.setMatrixAt(k++, new THREE.Matrix4().makeTranslation(x, yy, side * (halfBeam(x) - inset)));
+          }
+        }
+      stanMesh.count = k;
+      g.add(stanMesh);
     }
     // ---- lifeboats on their davits along the boat deck edges
     const boatGeo = lifeboatGeometry(9, 2.7, 1.2);
@@ -339,7 +406,7 @@ export class Ship {
       for (let i = 0; i < n; i++) {
         const az = h1(i * 3.1) * Math.PI * 2;
         const el = Math.pow(h1(i * 7.7 + 1), 1.6) * 1.3 + 0.004;
-        const r = 1350;
+        const r = 1000;
         const x = Math.cos(el) * Math.cos(az) * r;
         const y = Math.sin(el) * r;
         const z = Math.cos(el) * Math.sin(az) * r;
@@ -356,7 +423,60 @@ export class Ship {
       this.stars.frustumCulled = false;
       this.group.add(this.stars);
     }
+    // ---- the night sky: black overhead, a faint glow along the horizon so her silhouette and the sea's edge read
+    {
+      const dome = new THREE.SphereGeometry(1040, 48, 24);
+      const col = new Float32Array(dome.getAttribute('position').count * 3);
+      const pos = dome.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        const el = Math.asin(Math.max(-1, Math.min(1, pos.getY(i) / 1040)));
+        const v = el >= 0 ? 0.004 + 0.05 * Math.exp(-el * 9) : 0.004;
+        col.set([v, v, v], i * 3);
+      }
+      dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const sky = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false }));
+      sky.renderOrder = -10;
+      sky.frustumCulled = false;
+      this.group.add(sky);
+    }
+    // ---- the other boats: one already afloat near the camera's side (dark, soft in the foreground), a lantern in its bow;
+    //      two more far off on the black water, each a single light
+    {
+      const boatMat = mat(cin, 0.78, { roughness: 0.5, side: THREE.DoubleSide });
+      const near = new THREE.Group();
+      const hull = new THREE.Mesh(lifeboatGeometry(9, 2.7, 1.2), boatMat);
+      near.add(hull);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 2.8) }));
+      lantern.position.set(3.6, 0.7, 0);
+      near.add(lantern);
+      // the lantern lights its own boat (gunwale, thwarts) and a patch of the water round it
+      const ll = new THREE.PointLight(0xffffff, 3.5, 4, 1.4);
+      ll.position.set(3.4, 1.4, 0.6);
+      near.add(ll);
+      const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 6).rotateZ(Math.PI / 2 - 0.25), mat(cin, 0.4));
+      oar.position.set(0.5, 0.1, 1.6);
+      near.add(oar);
+      near.position.set(-50, 1.0, 362);
+      near.rotation.y = -0.5;
+      this.floes.add(near);
+      for (const [x, z] of [
+        [70, 150],
+        [-120, 120],
+      ]) {
+        const far = new THREE.Group();
+        far.add(new THREE.Mesh(lifeboatGeometry(9, 2.7, 1.2), boatMat));
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.4, 2.2) }));
+        l.position.set(3.4, 0.9, 0);
+        far.add(l);
+        far.position.set(x, 1.0, z);
+        far.rotation.y = 0.8;
+        this.floes.add(far);
+      }
+      this.group.add(this.floes);
+    }
   }
+  /** the other boats on the water (foreground and far off) */
+  readonly floes = new THREE.Group();
 
   /** pose (pure): list 0..1 (bow down, to port), lights 0..1 (the electric light's flicker as she lists) */
   update(o: { list?: number; lights?: number; t?: number } = {}) {
@@ -366,15 +486,15 @@ export class Ship {
     this.refBody.rotation.copy(this.body.rotation);
     this.refBody.position.copy(this.body.position);
     const li = o.lights ?? 1;
-    for (const m of this.emissive) m.emissiveIntensity = 1.35 * li;
-    this.lamps.color.setScalar(1.6 * li);
+    for (const m of this.emissive) m.emissiveIntensity = GLOW.windows * li;
+    this.lamps.color.setScalar(GLOW.lamps * li);
   }
 }
 
 /** a thin wire (a tube) between two points */
-function wire(a: THREE.Vector3, b: THREE.Vector3, cin: Cinema) {
+function wire(a: THREE.Vector3, b: THREE.Vector3, cin: Cinema, r = 0.13, material?: THREE.Material) {
   const d = b.clone().sub(a);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, d.length(), 4), mat(cin, 0.3));
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 4), material ?? mat(cin, 0.55));
   m.position.copy(a).add(b).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   return m;
