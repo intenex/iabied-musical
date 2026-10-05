@@ -60,6 +60,8 @@ const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
 const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
 const UP = { cam: new THREE.Vector3(3.3, 4.1, 4.3), pcam: new THREE.Vector3(3.0, 4.1, 5.2), top: 10.0, fov: 46, pfov: 62 };
+/** F5's shutter (fraction of a frame) during the tilt */
+const F5_SHUTTER = 0.2;
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
@@ -223,9 +225,12 @@ const section: CinemaSection = {
     g.flashColor = [1, 0.85, 0.5];
   },
 
+  // a short shutter while the camera tilts up the ?? column (the plates' letters stay crisp)
+  shutter: (_ctx, t) => (T && shotAt(t) === 5 ? F5_SHUTTER : 0.5),
+
   lyrics(ctx, t) {
     const s = T ? shotAt(t) : 1;
-    if (s === 5) return { ...CLIMB, place: 'low', x: 0.4 };
+    if (s === 5) return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.4 };
     return { ...CLIMB, place: 'high' };
   },
 };
