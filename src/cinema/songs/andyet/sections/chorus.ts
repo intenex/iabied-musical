@@ -23,6 +23,9 @@ import { DEV, devUpdate } from './ch-dev.ts';
  * Words: copy.ts CARDS + CHORUS. Edit map: ../EDIT.md "Choruses (builder C)".
  */
 
+/** sub-frames through ch1's tail push (the deep defocus behind the human's head needs more lens samples than 8) */
+const TAIL_SAMPLES = 32;
+
 type State = { kind: 1; C: Ch1 } | { kind: 2; C: Ch2 } | { kind: 3; C: Ch3 };
 const states = new Map<string, State>();
 
@@ -78,6 +81,9 @@ const section: CinemaSection = {
     if (!S) return 8;
     // impacts get more sub-frames
     for (const a of hits(S)) if (t > a - 0.12 && t < a + 0.2) return 12;
+    // ch1's tail push ends a hand's width from the human's head: the candles and cards behind are so far out of
+    // focus that 8 lens samples show as 8 separate copies; TAIL_SAMPLES blends them into real defocus
+    if (S.kind === 1 && t > S.C.T.echo2 + 0.4) return TAIL_SAMPLES;
     return 8;
   },
   shutter(ctx, t) {
