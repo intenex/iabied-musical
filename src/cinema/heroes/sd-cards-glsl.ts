@@ -1,0 +1,404 @@
+import { SDL_GLSL } from './sd-stadium-light.ts';
+
+/**
+ * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
+ * vertex shader from time and the seat's state texel (prev ink, ink, when it changed, flags), so 100,000 seats
+ * cost the CPU nothing per sub-frame; the fragment shader lights matte card stock, cloth, skin and hair with
+ * the floodlight banks and the phone torches (cards are lit paper: nothing on a card emits light).
+ */
+
+export const CARDS_VERT = /* glsl */ `
+precision highp float;
+precision highp int;
+attribute vec4 aSeat;   // seat pan centre (world), yaw (forward = (sin yaw, 0, cos yaw))
+attribute vec4 aInfo;   // seat id, u, v, code (sec*10000 + row*100 + col)
+attribute float aPart;
+attribute vec2 aUV;
+
+uniform highp sampler2D uState;
+uniform float uStateW;
+uniform float uTime, uFrameT;
+uniform float uFlipDur, uRaiseDur;
+uniform vec4 uWave[2];       // t0, speed (laps per second), startU, laps
+uniform vec4 uWaveShape[2];  // amplitude, width (s), direction (+1 clockwise / -1), 0
+uniform vec4 uStand;         // fraction standing: from, to, t0, dur
+uniform float uNearPass;
+uniform float uBob;
+uniform vec2 uCard;          // W, H
+uniform float uHold;         // the card's held height above the pan (seated, metres)
+
+varying vec3 vW;
+varying vec3 vN;
+varying vec3 vLocal;
+varying vec3 vAlb;
+flat varying float vPart;
+flat varying float vFieldInk;
+flat varying float vHolderInk;
+flat varying float vFrontField;
+flat varying float vTextFlip;
+flat varying vec4 vCode;
+flat varying float vSpec;
+
+const float PI = 3.14159265;
+const float DOWN = 254.0;
+const float EMPTY = 253.0;
+const float STOCK = 11.0;
+
+float hs(float id, float k) {
+  uint x = uint(id) * 747796405u + uint(k) * 2891336453u + 12345u;
+  x ^= x >> 16u; x *= 2246822519u; x ^= x >> 13u; x *= 3266489917u; x ^= x >> 16u;
+  return float(x) * (1.0 / 4294967295.0);
+}
+mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
+mat3 rotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
+vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }
+
+// a flip about the card's own x axis: 0 → π with a little rock past flat and a settle
+float flipAngle(float age) {
+  if (age <= 0.0) return 0.0;
+  float x = age / uFlipDur;
+  if (x < 1.0) { float e = 1.0 - pow(1.0 - x, 3.0); return PI * e * 1.07; }
+  float y = age - uFlipDur;
+  return PI * (1.0 + 0.07 * exp(-y * 13.0) * cos(y * 28.0));
+}
+
+float standAt(float thr) {
+  float a = uStand.x, b = uStand.y;
+  if (abs(b - a) < 1e-4) return thr < a ? 1.0 : 0.0;
+  float tc = uStand.z + uStand.w * (thr - a) / (b - a);
+  float k = clamp((uTime - tc) / 0.55, 0.0, 1.0);
+  k = k * k * (3.0 - 2.0 * k);
+  if (b > a) { if (thr < a) return 1.0; if (thr > b) return 0.0; return k; }
+  if (thr < b) return 1.0; if (thr > a) return 0.0; return 1.0 - k;
+}
+
+float waveAt(int i, float u) {
+  vec4 w = uWave[i]; vec4 sh = uWaveShape[i];
+  if (sh.x <= 0.0 || w.y <= 0.0) return 0.0;
+  float d = fract((u - w.z) * sh.z);
+  float k = floor((uTime - w.x) * w.y - d + 0.5);
+  float best = 0.0;
+  for (int j = -1; j <= 1; j++) {
+    float kk = k + float(j);
+    if (kk < 0.0 || kk > w.w - 1.0) continue;
+    float ta = w.x + (d + kk) / w.y;
+    float x = (uTime - ta) / sh.y;
+    best = max(best, exp(-x * x));
+  }
+  return best * sh.x;
+}
+
+// two-bone IK: shoulder S, wrist Wr, bone lengths a, b, a pole (out and down) → the elbow
+vec3 elbow(vec3 S, vec3 Wr, float a, float b, vec3 pole) {
+  vec3 d = Wr - S;
+  float L = clamp(length(d), 0.05, a + b - 0.002);
+  vec3 dir = normalize(d);
+  vec3 p = normalize(pole - dir * dot(pole, dir));
+  float x = (a * a - b * b + L * L) / (2.0 * L);
+  float h = sqrt(max(a * a - x * x, 0.0));
+  return S + dir * x + p * h;
+}
+
+void segment(vec3 A, vec3 B, vec3 pole, out vec3 P, out vec3 Nn) {
+  vec3 ax = B - A;
+  float len = length(ax);
+  vec3 an = ax / max(len, 1e-4);
+  vec3 bx = normalize(cross(an, pole));
+  vec3 bz = cross(bx, an);
+  P = A + an * (position.y * len) + bx * position.x + bz * position.z;
+  Nn = normalize(bx * normal.x + an * normal.y + bz * normal.z);
+}
+
+void main() {
+  float id = aInfo.x;
+  vec4 st = texelFetch(uState, ivec2(int(mod(id, uStateW)), int(floor(id / uStateW))), 0);
+  float prev = st.r, cur = st.g, chRel = st.b, flags = st.a;
+  float isNear = mod(flags, 2.0);
+  float parity = mod(floor(flags / 2.0), 2.0);
+  float part = aPart;
+  vPart = part;
+  if (abs(isNear - uNearPass) > 0.5 || cur == EMPTY) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
+
+  float hA = hs(id, 1.0), hB = hs(id, 2.0), hC = hs(id, 3.0), hD = hs(id, 4.0), hE = hs(id, 5.0);
+  bool child = hs(id, 11.0) < 0.012;
+  float sc = child ? 0.7 : 0.93 + 0.14 * hA;
+
+  // ---- the card's state: raised or down, flipping or settled, which ink faces the field
+  float age = (uTime - uFrameT) - chRel;
+  bool toDown = cur == DOWN;
+  bool fromDown = prev == DOWN;
+  float ra = clamp(age / uRaiseDur, 0.0, 1.0);
+  float rs = ra * ra * (3.0 - 2.0 * ra);
+  float raise = 1.0;
+  float fieldInk = cur;
+  float angle = parity * PI;
+  if (toDown) { raise = fromDown ? 0.0 : 1.0 - rs; fieldInk = fromDown ? 1.0 : prev; }
+  else if (fromDown) { raise = rs; fieldInk = cur; }
+  else if (prev != cur && age < uFlipDur + 0.6) {
+    float fa = flipAngle(age);
+    angle = (parity - 1.0) * PI + fa;
+    fieldInk = fa < PI * 0.5 ? prev : cur;
+  }
+  bool upside = hs(id, 12.0) < 0.0016;
+  vFieldInk = upside ? STOCK : fieldInk;
+  vHolderInk = upside ? fieldInk : STOCK;
+  float ca = cos(angle);
+  vFrontField = ca > 0.0 ? 1.0 : 0.0;
+  vTextFlip = ca > 0.0 ? 0.0 : 1.0;
+  vCode = vec4(floor(aInfo.w / 10000.0), mod(floor(aInfo.w / 100.0), 100.0), mod(aInfo.w, 100.0), id);
+
+  // ---- the body: standing, the wave, a little life
+  float wv = max(waveAt(0, aInfo.y), waveAt(1, aInfo.y));
+  float standL = max(standAt(hs(id, 21.0)), wv * 0.95);
+  float up = standL * 0.42 * sc;
+  float t = uTime;
+  float bob = uBob * (0.009 * sin(t * (2.1 + hC * 1.7) + hD * 40.0) + 0.006 * sin(t * (0.9 + hE) + hA * 30.0));
+  float sway = uBob * 0.012 * sin(t * (0.7 + hB * 0.6) + hC * 50.0);
+
+  // the card: up in front of the face (tilted back a touch to the far stand), or flat on the lap
+  vec3 cUp = vec3((hB - 0.5) * 0.05 + sway, uHold * sc + up + wv * 0.34 + bob, 0.3 + standL * 0.05 + wv * 0.05);
+  vec3 cDown = vec3(0.0, 0.17 * sc, 0.33);
+  vec3 C = mix(cDown, cUp, raise) + vec3(0.0, sin(raise * PI) * 0.06, sin(raise * PI) * 0.04);
+  float pitch = mix(-PI * 0.5, -0.1 + (hC - 0.5) * 0.17 - wv * 0.35, raise) + angle;
+  float roll = (hD - 0.5) * 0.13 + (child && hs(id, 13.0) < 0.5 ? PI * 0.5 : 0.0) + sway * 1.5;
+  float yawC = (hE - 0.5) * 0.15;
+  mat3 Rc = rotY(yawC) * rotZ(roll) * rotX(pitch);
+
+  vec3 P, Nn;
+  float W = uCard.x;
+  vLocal = position;
+  if (part < 2.5) {
+    // the card stock, bowed toward the field
+    vec3 p = position;
+    float s = ca > 0.0 ? 1.0 : -1.0;
+    float B = 0.011;
+    float xx = 2.0 * p.x / W;
+    p.z += s * B * (1.0 - xx * xx);
+    vec3 n = normal;
+    if (part < 1.5) { float fp = -8.0 * B * p.x / (W * W) * s; n = normalize(vec3(-fp * n.z, 0.0, n.z)); }
+    P = C + Rc * p;
+    Nn = Rc * n;
+  } else if (part > 9.5 && part < 11.5) {
+    // hands at the grips (on the line through the card's side edges, so a flip turns them with it)
+    vec3 G = C + Rc * vec3((part < 10.5 ? 0.5 : -0.5) * W, 0.0, 0.0);
+    P = G + Rc * position;
+    Nn = Rc * normal;
+  } else if (part > 5.5 && part < 9.5) {
+    // arms: shoulder → elbow → wrist (two-bone IK; the elbow out and down)
+    float side = part < 7.5 ? 1.0 : -1.0;
+    vec3 S = vec3(side * 0.185 * sc, 0.555 * sc + up, -0.01 + standL * 0.02);
+    vec3 G = C + Rc * vec3(side * 0.5 * W, 0.0, 0.0);
+    vec3 Wr = G + Rc * vec3(side * 0.04, -0.008, -0.012);
+    vec3 pole = vec3(side * 0.9, -1.0, -0.35);
+    vec3 E = elbow(S, Wr, 0.29 * sc, 0.27 * sc, pole);
+    bool upper = part == 6.0 || part == 8.0;
+    segment(upper ? S : E, upper ? E : Wr, pole, P, Nn);
+  } else {
+    // the body in seat space: lean in when the card is up, stand, nod
+    vec3 p = position * vec3(sc);
+    vec3 n = normal;
+    if (part == 12.0) {
+      // thighs: forward from the hips seated, down when standing
+      vec3 hip = vec3(p.x, 0.07 * sc, 0.0);
+      mat3 r = rotX(standL * PI * 0.5);
+      p = hip + r * (p - hip);
+      n = r * n;
+    } else {
+      float lean = 0.06 + 0.06 * raise - standL * 0.04;
+      vec3 piv = vec3(0.0, 0.05 * sc, 0.0);
+      mat3 r = rotX(lean) * rotZ(sway * 1.2);
+      bool headPart = part == 4.0 || part == 5.0 || (part >= 20.0 && part <= 25.0) || part == 28.0;
+      if (headPart) {
+        vec3 nk = vec3(0.0, 0.66 * sc, 0.0);
+        mat3 rh = rotY((hA - 0.5) * 0.5 + sin(t * 0.37 + hB * 9.0) * 0.08 * uBob) * rotX(-0.12 * raise + (hC - 0.5) * 0.2);
+        if (part == 24.0 && hs(id, 35.0) < 0.4) rh = rh * rotY(PI);
+        p = nk + rh * (p - nk);
+        n = rh * n;
+      }
+      p = piv + r * (p - piv);
+      n = r * n;
+    }
+    P = p + vec3(0.0, up, standL * 0.02);
+    Nn = n;
+  }
+
+  // ---- which pieces this fan wears
+  float style = hs(id, 31.0);
+  bool beanie = style < 0.15, cap = style >= 0.15 && style < 0.26, hood = style >= 0.26 && style < 0.35;
+  bool hat = beanie || cap || hood;
+  bool show = true;
+  if (part == 20.0) show = hs(id, 32.0) < 0.33 && !hood;
+  else if (part == 28.0) show = hs(id, 33.0) < 0.12 && !hat;
+  else if (part == 21.0) show = beanie;
+  else if (part == 22.0) show = beanie && hs(id, 34.0) < 0.55;
+  else if (part == 23.0 || part == 24.0) show = cap;
+  else if (part == 25.0) show = hood;
+  else if (part == 26.0) show = hs(id, 36.0) < 0.1;
+  else if (part == 27.0) show = hs(id, 37.0) < 0.22 && !hood;
+  if (!show) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
+
+  // ---- colours (sRGB → linear)
+  vec3 skins[6] = vec3[6](vec3(0.95, 0.79, 0.65), vec3(0.88, 0.67, 0.53), vec3(0.78, 0.53, 0.39), vec3(0.62, 0.42, 0.28), vec3(0.45, 0.29, 0.18), vec3(0.33, 0.2, 0.13));
+  vec3 cloth[14] = vec3[14](vec3(0.12, 0.15, 0.22), vec3(0.17, 0.17, 0.18), vec3(0.08, 0.08, 0.09), vec3(0.29, 0.29, 0.18), vec3(0.35, 0.12, 0.13), vec3(0.23, 0.29, 0.4),
+    vec3(0.54, 0.46, 0.34), vec3(0.42, 0.42, 0.44), vec3(0.12, 0.23, 0.16), vec3(0.29, 0.2, 0.15), vec3(0.54, 0.23, 0.12), vec3(0.66, 0.53, 0.16), vec3(0.79, 0.64, 0.12), vec3(0.85, 0.84, 0.82));
+  vec3 hairs[6] = vec3[6](vec3(0.08, 0.07, 0.06), vec3(0.18, 0.12, 0.08), vec3(0.31, 0.2, 0.13), vec3(0.66, 0.53, 0.31), vec3(0.56, 0.54, 0.52), vec3(0.48, 0.2, 0.09));
+  vec3 brights[8] = vec3[8](vec3(0.7, 0.12, 0.1), vec3(0.79, 0.62, 0.1), vec3(0.1, 0.2, 0.42), vec3(0.15, 0.4, 0.22), vec3(0.85, 0.84, 0.8), vec3(0.08, 0.08, 0.09), vec3(0.85, 0.42, 0.12), vec3(0.4, 0.22, 0.5));
+  vec3 skin = skins[int(hs(id, 40.0) * 5.999)];
+  float hc = hs(id, 41.0);
+  vec3 jacket = cloth[int(min(hc * hc * 1.25, 0.9999) * 13.999)];
+  vec3 hairC = hairs[int(hs(id, 42.0) * 5.999)];
+  vec3 hatC = brights[int(hs(id, 43.0) * 7.999)];
+  vec3 alb = jacket;
+  float spec = 0.012;
+  if (part == 4.0 || part == 13.0) alb = skin;
+  else if (part == 5.0 || part == 20.0 || part == 28.0) { alb = hs(id, 38.0) < 0.06 && !hat ? skin : hairC; spec = 0.04; }
+  else if (part == 21.0 || part == 22.0 || part == 23.0 || part == 24.0 || part == 25.0) alb = part == 25.0 ? jacket : hatC;
+  else if (part == 26.0) { bool clear = hs(id, 39.0) < 0.6; alb = clear ? vec3(0.62, 0.66, 0.7) : brights[int(hs(id, 44.0) * 3.999)]; spec = clear ? 0.35 : 0.2; }
+  else if (part == 27.0) alb = brights[int(hs(id, 45.0) * 7.999)];
+  else if (part == 12.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
+  else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? vec3(0.07, 0.07, 0.08) : skin;
+  else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
+  vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : srgb(alb) * (0.85 + 0.3 * hs(id, 48.0 + part));
+  vSpec = spec;
+
+  vec3 seat = aSeat.xyz;
+  mat3 Ry = rotY(aSeat.w);
+  vec3 w = seat + Ry * P;
+  vW = w;
+  vN = normalize(Ry * Nn);
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}
+`;
+
+export const CARDS_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uInk[12];
+uniform vec3 uTorchPos[24];
+uniform vec3 uTorchCol[24];
+uniform int uTorchN;
+uniform float uLight;
+uniform vec2 uCard;
+uniform sampler2D uGlyphs;
+uniform vec3 uStencilInk;
+${SDL_GLSL}
+
+varying vec3 vW;
+varying vec3 vN;
+varying vec3 vLocal;
+varying vec3 vAlb;
+flat varying float vPart;
+flat varying float vFieldInk;
+flat varying float vHolderInk;
+flat varying float vFrontField;
+flat varying float vTextFlip;
+flat varying vec4 vCode;
+flat varying float vSpec;
+
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+vec3 ink(float i) { int k = int(clamp(i, 0.0, 11.0) + 0.5); return uInk[k]; }
+
+#ifdef NEAR
+float ndig(float n) { return n >= 100.0 ? 3.0 : (n >= 10.0 ? 2.0 : 1.0); }
+float digitOf(float n, float nd, float j) { return mod(floor(n / pow(10.0, nd - 1.0 - j) + 1e-3), 10.0); }
+// glyph atlas: 0-9, S E C R O W A T ·, space (20 cells)
+float code1(float k, float sec) {
+  if (k < 0.5) return 10.0; if (k < 1.5) return 11.0; if (k < 2.5) return 12.0; if (k < 3.5) return 19.0;
+  return digitOf(sec, ndig(sec), k - 4.0);
+}
+float code2(float k, float row, float col) {
+  if (k < 0.5) return 13.0; if (k < 1.5) return 14.0; if (k < 2.5) return 15.0; if (k < 3.5) return 19.0;
+  k -= 4.0; float nr = ndig(row);
+  if (k < nr - 0.5) return digitOf(row, nr, k);
+  k -= nr;
+  if (k < 0.5) return 19.0; if (k < 1.5) return 18.0; if (k < 2.5) return 19.0; if (k < 3.5) return 10.0; if (k < 4.5) return 11.0; if (k < 5.5) return 16.0; if (k < 6.5) return 17.0; if (k < 7.5) return 19.0;
+  k -= 8.0; return digitOf(col, ndig(col), k);
+}
+float glyph(float code, vec2 g) {
+  if (g.x < 0.0 || g.x > 1.0 || g.y < 0.0 || g.y > 1.0) return 0.0;
+  return texture(uGlyphs, vec2((code + 0.08 + g.x * 0.84) / 20.0, g.y)).a;
+}
+// the stencilled SEC / ROW · SEAT on the holder's side; q in metres, as the holder reads it
+float stencil(vec2 q) {
+  float sec = vCode.x, row = vCode.y, col = vCode.z;
+  float a = 0.0;
+  // line 1: SEC nn
+  float n1 = 4.0 + ndig(sec);
+  vec2 c1 = vec2(0.03, 0.044);
+  vec2 o1 = vec2(-n1 * c1.x * 0.5, 0.015);
+  float k1 = floor((q.x - o1.x) / c1.x);
+  if (k1 >= 0.0 && k1 < n1) a = max(a, glyph(code1(k1, sec), vec2((q.x - o1.x) / c1.x - k1, (q.y - o1.y) / c1.y)));
+  // line 2: ROW nn · SEAT nn
+  float n2 = 4.0 + ndig(row) + 8.0 + ndig(col);
+  vec2 c2 = vec2(0.0175, 0.026);
+  vec2 o2 = vec2(-n2 * c2.x * 0.5, -0.05);
+  float k2 = floor((q.x - o2.x) / c2.x);
+  if (k2 >= 0.0 && k2 < n2) a = max(a, glyph(code2(k2, row, col), vec2((q.x - o2.x) / c2.x - k2, (q.y - o2.y) / c2.y)));
+  return a;
+}
+#endif
+
+void main() {
+  float part = vPart;
+  // the card's two faces are 3.5 mm apart: each is one-sided (the far face never fights the near one)
+  if (part < 2.5 && !gl_FrontFacing) discard;
+  vec3 N = normalize(vN);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(cameraPosition - vW);
+  bool isCard = part < 2.5;
+  vec3 alb = vAlb;
+  float spec = vSpec;
+  float specPow = 10.0;
+  if (part < 1.5) {
+    bool front = part < 0.5;
+    bool field = front == (vFrontField > 0.5);
+    float k = field ? vFieldInk : vHolderInk;
+    alb = ink(k) * vAlb;
+    // the stock's fibre and a little press mottle
+    float f = vn(vLocal.xy * 380.0) * 0.6 + vn(vLocal.xy * 90.0 + 7.0) * 0.4;
+    alb *= 0.94 + 0.1 * f;
+    specPow = 14.0;
+#ifdef NEAR
+    if (!field && k > 10.5) {
+      vec2 q = vec2(-vLocal.x, vLocal.y);
+      if (vTextFlip > 0.5) q = -q;
+      if (!front) q.x = -q.x;
+      float s = stencil(q);
+      // sprayed stencil: soft edges, a little overspray
+      alb = mix(alb, uStencilInk, s * (0.86 + 0.14 * vn(vLocal.xy * 900.0)));
+    }
+#endif
+  } else if (part < 2.5) {
+    alb = vec3(0.78, 0.76, 0.72) * vAlb;
+  }
+  // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
+  vec3 dif, spc;
+  sdlShade(vW, N, V, specPow, dif, spc);
+  vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
+  if (!isCard) {
+    // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
+    for (int i = 0; i < SDL_PYL; i++) {
+      vec3 L; vec3 E = sdlE(i, vW, L);
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(-V, L), 0.0);
+      col += E * alb * rim * 0.22 * uLight;
+    }
+  }
+  // phone torches close by (D's quarter; up to 24 more than the stadium's extra lights)
+  for (int i = 0; i < 24; i++) {
+    if (i >= uTorchN) break;
+    vec3 Lv = uTorchPos[i] - vW;
+    float d2 = dot(Lv, Lv);
+    vec3 L = Lv * inversesqrt(d2);
+    float ndl = dot(N, L);
+    vec3 E = uTorchCol[i] / max(d2, 0.04);
+    col += alb * E * max(isCard ? ndl : (ndl + 0.3) / 1.3, 0.0);
+  }
+  col = sdlFog(col, vW);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
