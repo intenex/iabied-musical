@@ -176,10 +176,11 @@ export function poseNeedle(needle: import('../../../heroes/wl-stitch.ts').Needle
   else right.set(n.z > 0 ? 1 : -1, 0, 0);
   const up = new THREE.Vector3(0, 1, 0);
   const dir = right.clone().multiplyScalar(e.dir[0]).addScaledVector(up, e.dir[1]).normalize();
-  const lean = o.lean ?? 0.55;
-  // the needle comes out of the cloth just ahead of the stitch, leaning back toward the work and up
+  const lean = o.lean ?? 0.85;
+  // the point just through the linen ahead of the stitch, the shaft rising at about 30° back along the work (a
+  // square-on camera sees most of its length), the eye trailing the wool back to the stitch it just made
   const tip = e.world.clone().addScaledVector(dir, 0.003).addScaledVector(n, -0.001);
-  const eyeDir = n.clone().multiplyScalar(1).addScaledVector(dir, -lean).addScaledVector(up, 0.35).normalize();
+  const eyeDir = n.clone().multiplyScalar(0.5).addScaledVector(dir, -lean).addScaledVector(up, 0.22).normalize();
   const eye = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
   const back = e.world.clone().addScaledVector(n, 0.0012);
   const mid = eye.clone().lerp(back, 0.5).addScaledVector(n, 0.012).addScaledVector(up, -0.01);

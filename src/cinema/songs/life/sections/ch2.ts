@@ -71,7 +71,7 @@ const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { l
   // the head: the banners rise; the caption over them
   voice: { land: { a: [4.68, 0.29, 1.32, 0.28], b: [4.7, 0.29, 1.2, 0.27] }, por: { a: [4.78, 0.3, 0.66, 0.26], b: [4.78, 0.3, 0.62, 0.25] } },
   // the working edge beyond the head: the ink walkers, the needle on the next one
-  edge: { land: { a: [5.1, 0.22, 0.75, 0.25, -10], b: [5.15, 0.22, 0.6, 0.22, -6] }, por: { a: [5.12, 0.22, 0.42, 0.24, -8], b: [5.16, 0.22, 0.36, 0.22, -5] } },
+  edge: { land: { a: [5.1, 0.22, 0.75, 0.25, -10], b: [5.14, 0.215, 0.5, 0.2, -6] }, por: { a: [5.12, 0.22, 0.42, 0.24, -8], b: [5.16, 0.22, 0.36, 0.22, -5] } },
   // "win": the banners in full sun
   win: { land: { a: [4.78, 0.31, 0.8, 0.16, -8], b: [4.78, 0.31, 0.75, 0.15, -6] }, por: { a: [4.78, 0.31, 0.5, 0.2, -6], b: [4.78, 0.31, 0.46, 0.19, -5] } },
 };
@@ -172,7 +172,7 @@ const section: CinemaSection = {
     // the hall wide sees the rest of the hanging
     await addOtherPanels(ctx, stage, ['p6']);
     // the needle's wool: the walnut of the walkers' outlines
-    needle = new Needle({ thread: WL.walnut });
+    needle = new Needle({ thread: WL.walnut, len: 0.055 });
     ctx.group.add(needle.group);
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.voices.label, id: 'life/ch2/label' });
     stage.hall.hangLabel(label, 'p6', LABEL_X);
