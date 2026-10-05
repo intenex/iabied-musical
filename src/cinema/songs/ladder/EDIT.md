@@ -53,7 +53,7 @@ Full API in the file header (stable; it only grows).
 | S2 wide | → "Picture" − `GLIDE_LEAD` | low over the wet set roof, the row receding left from tower 4 (AI & SONS) past AI CORP. and AI LAB: every company sign strikes in a cascade out from tower 3, each reflected in the puddles | `WIDE` (exposure too), `CASCADE`, `GLOW.s2` |
 | S3 glide | → "Every" (13.78) | level glide to AI CORP. (fills the frame on "company"); tilt UP the ladder on "ladder" into cloud by "dark." | `GLIDE` |
 | S4 rungs | → "And" (21.16) | rungs 1–4 strike on the beats from "Every"; SMARTER AI tags on "smarter"; slide left to the PAYOUT column, the `$` crests on "more" | `RUNGS`, `TAG_STEP`, `DOLLAR_STEP` |
-| S5 danger | → "First" (26.64) | crane up the ladder looking up at the dark DANGER plate all the way (dark glass rungs passing), drifting over to it: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `S5_GLASS`, `A_INTRO.danger` |
+| S5 danger | → "First" (26.64) | crane up the ladder looking up at the dark DANGER plate all the way (dark rungs passing, their electrodes' embers climbing into the cloud), drifting over to it: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `S5_STANDBY` (the dark rungs' electrode embers), `A_INTRO.danger` |
 | S6 rung 1 | → 31.57 | rung 1 strikes on "rung:", PAYOUT $10,000,000,000 on "ten", TOP RUNG? on "billion", the `$` on "dollars."; the climber lights on "dollars." and steps on at the drum fill | `S6` (portrait pans PAYOUT → TOP RUNG?) |
 Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go dark at "blows" (out of frame) so rung 1 re-strikes in S6; hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1 and `$` 1 lit.
 
