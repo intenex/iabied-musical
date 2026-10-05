@@ -273,7 +273,7 @@ void main(){
     float band = exp(-abs(dAz) * 1.4) * exp(-(el - sky) * 9.0);
     col += vec3(1.0, 0.62, 0.3) * band * uGlow * 1.6;
     // the hairline of dawn right on the horizon, toward the sun
-    col += vec3(1.0, 0.55, 0.22) * exp(-max(el - sky, 0.0) * 160.0) * exp(-abs(dAz) * 0.9) * (0.35 + uGlow) * 2.4;
+    col += vec3(1.0, 0.48, 0.16) * exp(-max(el - sky, 0.0) * 120.0) * exp(-abs(dAz) * 0.8) * (0.5 + uGlow) * 5.0;
     col += vec3(1.0, 0.75, 0.45) * exp(-abs(dAz) * 3.0) * exp(-max(el - sunEl, 0.0) * 4.0) * uGlow * 0.6 * step(-0.05, sunEl);
     // thin stratus lit from below
     float cl = smoothstep(0.5, 0.85, vnoise(vec3(az * 1.6, el * 14.0, 3.0)) * 0.7 + vnoise(vec3(az * 4.0, el * 30.0, 7.0)) * 0.3) * smoothstep(0.03, 0.07, el) * smoothstep(0.2, 0.09, el);

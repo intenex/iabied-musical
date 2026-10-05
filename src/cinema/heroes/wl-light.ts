@@ -108,8 +108,8 @@ export const DAWN_STEPS = [
  * are [display hex, intensity]; exposure is a suggestion for the grade.
  */
 const KEYS = [
-  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 1.7], east: ['#9A8C9E', 0.5], bounce: 0, horizon: '#6E6474', zenith: '#22263A', glow: 0.12, exposure: 0.78 },
-  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 1.6], east: ['#E0A070', 0.62], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 0.8 },
+  { m: 0, alt: -6, az: -12, sun: ['#000000', 0], sky: [WL.predawn, 1.25], east: ['#9A8C9E', 0.5], bounce: 0, horizon: '#6E6474', zenith: '#22263A', glow: 0.12, exposure: 0.9 },
+  { m: 1, alt: -2.4, az: -9, sun: ['#000000', 0], sky: ['#6A6C80', 1.3], east: ['#E0A070', 0.62], bounce: 0, horizon: '#C88A6A', zenith: '#3A4058', glow: 0.42, exposure: 0.8 },
   { m: 2, alt: 1.6, az: 6, sun: ['#FF9442', 2.4], sky: ['#80838F', 1.1], east: [WL.dawn, 0.34], bounce: 0.08, horizon: '#F2A060', zenith: '#58637E', glow: 0.8, exposure: 0.9 },
   { m: 3, alt: 3.0, az: 8, sun: ['#FFA24E', 2.6], sky: ['#959AA8', 0.8], east: [WL.dawn, 0.34], bounce: 0.12, horizon: '#F6B678', zenith: '#6B7A96', glow: 0.75, exposure: 0.85 },
   { m: 4, alt: 4.0, az: 9, sun: [WL.dawn, 2.8], sky: ['#A8AFBB', 0.6], east: ['#FFC27A', 0.3], bounce: 0.16, horizon: '#F8C88E', zenith: '#7D8DA8', glow: 0.65, exposure: 0.8 },

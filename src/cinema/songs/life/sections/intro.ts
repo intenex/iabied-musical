@@ -168,6 +168,8 @@ const intro: CinemaSection = {
     g.stroke();
     g.restore();
   },
+  // the glide along the cloth: a shorter shutter keeps its stitches crisp
+  shutter: (_ctx: SectionCtx, t: number) => (t >= GLIDE_T0 ? 0.25 : 0.5),
   lyrics: () => ({ ...LIFE }),
 };
 
