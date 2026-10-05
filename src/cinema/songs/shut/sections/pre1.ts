@@ -145,7 +145,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'who': {
       const u = smooth(seg(t, T.if2 + LEAD2, T.who));
       const tg = V(0, WHO_FOV.tgtY + WHO_FOV.drift * u, -128);
-      return { p: south, tg, fov: P ? regionFov(W.cards, ST.NORTH, south, 9 / 16, 1.13, tg) : WHO_FOV.land, ap: 0, near: 0.5 };
+      return { p: south, tg, fov: regionFov(W.cards, ST.NORTH, south, P ? 9 / 16 : 16 / 9, P ? 1.13 : 1.05, tg), ap: 0, near: 0.5 };
     }
     case 'us': {
       const a = seatFrame(rowSeats[0]);
@@ -335,7 +335,7 @@ const section: CinemaSection = {
     const id = T ? shotAt(t) : 'clock';
     const P = ctx.cin.portrait;
     if (id === 'clock') return { ...RALLY, place: P ? 0.1 : 'low' };
-    if (id === 'when' || id === 'who') return { ...RALLY, place: P ? 0.86 : 0.88 };
+    if (id === 'when' || id === 'who') return { ...RALLY, place: P ? 0.86 : 0.94 };
     if (id === 'us') return { ...RALLY, place: 'high' };
     if (id === 'board') return { ...RALLY, place: P ? 0.86 : 'low' };
     if (id === 'earth' || id === 'whole') return { ...RALLY, place: 'high' };

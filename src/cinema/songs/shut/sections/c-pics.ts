@@ -29,8 +29,9 @@ import { llDir, dirLL } from '../../../heroes/planet.ts';
 
 // ---------------------------------------------------------------- regions
 /** the north end, under the scoreboard: read from the south stand's camera platform */
-export const NORTH_U = { u0: 0.885, u1: 0.115, uc: 0 };
-export const NORTH: Region = { u0: NORTH_U.u0, u1: NORTH_U.u1, from: cardsEye(NORTH_U.uc), gaps: false, name: 'c/north' };
+/** the north end's middle (sections either side of the board's centre line; the money shot from the south fits it) */
+export const NORTH_U = { u0: 0.915, u1: 0.085, uc: 0 };
+export const NORTH: Region = { u0: NORTH_U.u0, u1: NORTH_U.u1, from: cardsEye(NORTH_U.uc), gaps: false, name: 'c/north-mid' };
 /** the east stand (YOUR seat's, sec 37): the money shot from the west stand's platform */
 export const FAR_U = { u0: 0.16, u1: 0.34, uc: 0.25 };
 export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), gaps: false, name: 'c/far' };
@@ -466,78 +467,91 @@ function chipShape(p: Picture, x: number, y: number, w: number, h: number) {
     for (let k = 1; k < 5; k++) c.fillRect(x + (k * w) / 5 - 0.6, y + 1.5, 1.2, h * 0.62);
   });
 }
-export function garagePic(cards: CardSection, R: Region, s: GarageState, words: { fine: string }, id: string) {
+export function garagePic(cards: CardSection, R: Region, s: GarageState, words: { fine: string; garage: string }, id: string) {
   return cards.picture(R, (p) => {
+    // the north end is three bands of seats (gaps closed: ranks top to bottom), so the picture is three strips, each
+    // one idea that reads from across the field: the balcony third the garage's painted sign over the rolled-up door,
+    // the middle third the dark inside with the shelf and the chips, the bottom third a bracket under the first
+    // eight and one big FINE
     p.fill(INK.white);
     const W = p.w;
     const H = p.h * p.aspect;
-    const gx0 = W * 0.08,
-      gx1 = W * 0.92,
-      gy0 = H * 0.2,
-      gy1 = H * 0.95;
-    // the garage: a pitched black roof, thick black walls, the door rolled up under the eaves, the inside lit
+    const t3 = H / 3;
+    const gx0 = W * 0.05,
+      gx1 = W * 0.95;
+    // the sign: white letters painted on a black board, the garage's eaves (a black band) above and below it
     ap(p, INK.black, (c) => {
-      c.beginPath();
-      c.moveTo(gx0 - 8, gy0 + 1);
-      c.lineTo(W / 2, H * 0.015);
-      c.lineTo(gx1 + 8, gy0 + 1);
-      c.closePath();
-      c.fill();
-      c.fillRect(gx0 - 2, gy0, 7, gy1 - gy0);
-      c.fillRect(gx1 - 5, gy0, 7, gy1 - gy0);
-      c.fillRect(gx0 - 2, gy1 - 3, gx1 - gx0 + 4, 3);
+      c.fillRect(gx0, t3 * 0.08, gx1 - gx0, t3 * 0.84);
     });
-    // the door rolled up: a band of black slats across the top of the opening
+    apText(p, words.garage, gx0 + 6, t3 * 0.16, gx1 - gx0 - 12, t3 * 0.68, INK.white, `${id}/garage`);
+    // the inside: dark between two walls that run down to the floor; the rolled-up door's last slats at the top
     ap(p, INK.black, (c) => {
-      for (let k = 0; k < 3; k++) c.fillRect(gx0 + 5, gy0 + 2 + k * 3.6, gx1 - gx0 - 10, 2);
+      c.fillRect(gx0, t3, gx1 - gx0, t3);
+      c.fillRect(gx0, 2 * t3, 5, t3);
+      c.fillRect(gx1 - 5, 2 * t3, 5, t3);
     });
-    // the shelf (a plank) and its brackets; a narrow picture (9:16) stacks two shelves
-    const cw = 22,
-      ch = 15,
-      gap = 9;
-    const two = 9 * cw + 8 * gap > (gx1 - gx0) * 0.92;
-    const shelves = two ? [{ y: H * 0.5, n: 4 }, { y: H * 0.83, n: 5 }] : [{ y: H * 0.66, n: 9 }];
-    for (const sh of shelves)
-      ap(p, INK.orange, (c) => {
-        c.fillRect(gx0 + 6, sh.y, gx1 - gx0 - 12, 2.6);
-        for (const bx of [gx0 + 14, W / 2, gx1 - 14]) c.fillRect(bx - 1, sh.y + 2.6, 2, 6);
-      });
-    // eight chips, each tagged FINE; the ninth sliding in from the right, last on the bottom shelf
-    let k = 0;
-    let ringC = { x: W / 2, y: H * 0.66, rx: 0, ry: 26 };
-    for (const sh of shelves) {
-      const total = sh.n * cw + (sh.n - 1) * gap;
-      const cx0 = W / 2 - total / 2;
-      ringC = two ? { x: W / 2, y: (shelves[0].y + shelves[1].y) / 2 - 6, rx: (gx1 - gx0) / 2 - 2, ry: (shelves[1].y - shelves[0].y) / 2 + 22 } : { x: W / 2, y: sh.y - 1, rx: total / 2 + 14, ry: 26 };
-      for (let i = 0; i < sh.n; i++, k++) {
-        const x = cx0 + i * (cw + gap);
-        if (k === 8) {
-          if (s.nine > 0) {
-            const xx = x + (1 - s.nine) * (gx1 - x + cw + 20);
-            if (xx < gx1 - 2) chipShape(p, Math.min(xx, gx1 - cw - 3), sh.y - ch - 1, cw, ch);
-          }
-          continue;
-        }
-        chipShape(p, x, sh.y - ch - 1, cw, ch);
-        // the tag on a string below the shelf
-        ap(p, INK.black, (c) => c.fillRect(x + cw / 2 - 0.5, sh.y + 2.6, 1, 6.6));
-        ap(p, INK.gold, (c) => c.fillRect(x + 1, sh.y + 9, cw - 2, 9));
-        apText(p, words.fine, x + 1.5, sh.y + 9.4, cw - 3, 8.2, INK.black, `${id}/fine${k}`);
-      }
+    ap(p, INK.white, (c) => {
+      for (let k = 0; k < 2; k++) c.fillRect(gx0 + 5, t3 + 2.5 + k * 4.2, gx1 - gx0 - 10, 2.2);
+    });
+    // the shelf near the foot of the middle third
+    const sy = t3 * 1.86;
+    ap(p, INK.orange, (c) => {
+      c.fillRect(gx0 + 8, sy, gx1 - gx0 - 16, 2.6);
+      for (const bx of [gx0 + 18, W / 2, gx1 - 18]) c.fillRect(bx - 1, sy + 2.6, 2, 4.5);
+    });
+    // nine slots: eight chips on the shelf, the ninth sliding in from the right
+    const n = 9;
+    const gap = Math.max(4, W * 0.022);
+    const cw = Math.min(30, (gx1 - gx0 - 24 - gap * (n - 1)) / n);
+    const ch = Math.min(t3 * 0.55, cw * 0.72);
+    const total = n * cw + (n - 1) * gap;
+    const cx0 = W / 2 - total / 2;
+    for (let i = 0; i < 8; i++) chipShape(p, cx0 + i * (cw + gap), sy - ch - 1, cw, ch);
+    if (s.nine > 0) {
+      const xEnd = cx0 + 8 * (cw + gap);
+      const x = xEnd + (1 - s.nine) * (gx1 - xEnd + 4);
+      if (x < gx1 - 6) chipShape(p, Math.min(x, gx1 - cw - 8), sy - ch - 1, cw, ch);
     }
+    // the bracket under the first eight, and FINE under it
+    const bx0 = cx0,
+      bx1 = cx0 + 8 * cw + 7 * gap;
+    ap(p, INK.black, (c) => {
+      const y = 2 * t3 + t3 * 0.1;
+      c.fillRect(bx0, y, bx1 - bx0, 1.6);
+      c.fillRect(bx0, y - 4, 1.6, 4);
+      c.fillRect(bx1 - 1.6, y - 4, 1.6, 4);
+      c.fillRect((bx0 + bx1) / 2 - 0.8, y, 1.6, 3.5);
+    });
+    apText(p, words.fine, bx0 + 4, 2 * t3 + t3 * 0.28, bx1 - bx0 - 8, t3 * 0.64, INK.green, `${id}/fine`);
     if (s.ring > 0) {
-      // the red ring snaps round the shelf: an ellipse closing from the top, clockwise
-      const end = s.ring * Math.PI * 2;
+      // the red ring snaps round the shelf and all nine: a red frame round the inside, drawn clockwise from the top
+      const x0 = gx0 + 2,
+        x1 = gx1 - 2,
+        y0 = t3 + 1,
+        y1 = 2 * t3 - 1;
+      const lw = Math.max(3.4, cw * 0.16);
+      const per = 2 * (x1 - x0) + 2 * (y1 - y0);
+      let left = s.ring * per;
       ap(
         p,
         INK.red,
         (c) => {
-          c.lineWidth = 3.4;
-          c.beginPath();
-          c.ellipse(ringC.x, ringC.y, ringC.rx, ringC.ry, 0, -Math.PI / 2, -Math.PI / 2 + end);
-          c.stroke();
+          const edge = (ax: number, ay: number, bx: number, by: number) => {
+            const L = Math.hypot(bx - ax, by - ay);
+            const k = Math.max(0, Math.min(1, left / L));
+            left -= L;
+            if (k <= 0) return;
+            const ex = ax + (bx - ax) * k,
+              ey = ay + (by - ay) * k;
+            c.fillRect(Math.min(ax, ex) - lw / 2, Math.min(ay, ey) - lw / 2, Math.abs(ex - ax) + lw, Math.abs(ey - ay) + lw);
+          };
+          edge(W / 2, y0, x1, y0);
+          edge(x1, y0, x1, y1);
+          edge(x1, y1, x0, y1);
+          edge(x0, y1, x0, y0);
+          edge(x0, y0, W / 2, y0);
         },
-        0.35,
+        0.3,
       );
     }
   });
@@ -562,58 +576,53 @@ export interface PageState {
 }
 export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string }, id: string) {
   return cards.picture(R, (p) => {
+    // the stand's three bands as the page's three parts (gaps closed: ranks top to bottom): the journal's title in
+    // the balcony third, the text typed in down the other two, a figure; the stamp across the middle third
     p.fill(INK.black);
     const W = p.w;
     const H = p.h * p.aspect;
-    // the page: white, a margin of dark round it
-    const px0 = W * 0.16,
-      px1 = W * 0.84,
-      py0 = H * 0.03,
-      py1 = H * 0.98;
-    ap(p, INK.white, (c) => c.fillRect(px0, py0, px1 - px0, py1 - py0));
-    // the title, two columns of type typed in row by row, a small figure (boxes and arrows)
-    apText(p, words.recipe, px0 + 3, py0 + 3, px1 - px0 - 6, 15, INK.black, `${id}/title`);
-    ap(p, INK.black, (c) => c.fillRect(px0 + 4, py0 + 19, px1 - px0 - 8, 1.2));
-    const rows = 9;
+    const t3 = H / 3;
+    const px0 = W * 0.1,
+      px1 = W * 0.9;
+    ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
+    apText(p, words.recipe, px0 + 3, t3 * 0.12, px1 - px0 - 6, t3 * 0.66, INK.black, `${id}/title`);
+    ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
+    // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
+    const rows = 10;
     const colW = (px1 - px0 - 14) / 2;
     const shown = Math.floor(s.typed * rows * 2 + 1e-6);
+    const rowY = (r: number) => t3 + 3 + r * ((2 * t3 - 6) / rows);
     ap(p, INK.black, (c) => {
       for (let k = 0; k < shown; k++) {
         const col = k >= rows ? 1 : 0;
         const r = k % rows;
+        if (col === 1 && r >= 1 && r < 4) continue; // the figure's space
         const x = px0 + 5 + col * (colW + 4);
-        const y = py0 + 24 + r * 4.6;
-        const len = r === rows - 1 ? colW * 0.55 : colW * (0.82 + 0.18 * ((k * 7) % 5) / 4);
-        if (col === 1 && r >= 4 && r < 8) continue; // the figure's space
-        c.fillRect(x, y, len, 1.6);
+        const len = r === rows - 1 ? colW * 0.5 : colW * (0.8 + (0.2 * ((k * 7) % 5)) / 4);
+        c.fillRect(x, rowY(r), len, 1.8);
       }
     });
-    if (shown > rows + 4) {
-      // the figure: three boxes and arrows (a recipe's diagram)
+    if (shown > rows + 2) {
       const fx = px0 + 9 + colW,
-        fy = py0 + 24 + 4 * 4.6;
+        fy = rowY(1) - 1;
       ap(p, INK.chip, (c) => {
-        for (let k = 0; k < 3; k++) c.fillRect(fx + k * (colW / 3), fy, colW / 3 - 4, 9);
+        for (let k = 0; k < 3; k++) c.fillRect(fx + k * (colW / 3), fy, colW / 3 - 5, rowY(3) - fy);
+      });
+      ap(p, INK.black, (c) => {
+        for (let k = 0; k < 2; k++) c.fillRect(fx + (k + 1) * (colW / 3) - 5, (fy + rowY(3)) / 2 - 0.6, 5, 1.2);
       });
     }
     if (s.stamp) {
-      // the red rubber stamp across the page: a double border and the words, a few degrees off true
-      ap(
-        p,
-        INK.red,
-        (c) => {
-          c.save();
-          c.translate(W / 2, H * 0.58);
-          c.rotate(-0.07);
-          c.lineWidth = 2.4;
-          c.strokeRect(-W * 0.3, -H * 0.17, W * 0.6, H * 0.34);
-          c.lineWidth = 1.2;
-          c.strokeRect(-W * 0.3 + 3.2, -H * 0.17 + 3.2, W * 0.6 - 6.4, H * 0.34 - 6.4);
-          c.restore();
-        },
-        0.32,
-      );
-      apText(p, words.stamp, W * 0.24, H * 0.45, W * 0.52, H * 0.26, INK.red, `${id}/stamp`);
+      // the red rubber stamp, in one hit across the middle third: a thick border, the words in red, the print under it
+      // blotted out by the stamp's ink pad (at card resolution a stamp has to read as one bold block)
+      const sx0 = W * 0.14,
+        sx1 = W * 0.86,
+        sy0 = t3 + 2,
+        sy1 = 2 * t3 - 2;
+      ap(p, INK.red, (c) => c.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0));
+      const b = Math.max(2.4, (sy1 - sy0) * 0.12);
+      ap(p, INK.white, (c) => c.fillRect(sx0 + b, sy0 + b, sx1 - sx0 - 2 * b, sy1 - sy0 - 2 * b));
+      apText(p, words.stamp, sx0 + b + 1.5, sy0 + b + 1, sx1 - sx0 - 2 * b - 3, sy1 - sy0 - 2 * b - 2, INK.red, `${id}/stamp`);
     }
   });
 }

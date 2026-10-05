@@ -430,7 +430,9 @@ export const C_RULES = {
   head: 'THE RULES',
   /** R1 the datacenter on the east stand: each rack's number as the watchers count it (1…12), the board on "count" */
   racks: SHARED.rules.racks,
-  /** R2 the garage on the north end: each of the eight chips tagged FINE; the board on "chips" */
+  /** R2 the garage on the north end: its painted sign over the door, the shelf of chips; a bracket under the first
+   *  eight, FINE; the board on "chips" */
+  garage: 'YOUR GARAGE',
   fine: SHARED.rules.fine,
   eight: SHARED.rules.eight,
   /** R3 the silence: the north end flips the verdict, the board's caption in red, then why the line is low */

@@ -48,7 +48,8 @@ const RACK_TAIL = 0.15;
 /** R2: the crane over the north end of the field, on the board (world, deg) */
 const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 27, push: 3 };
 /** R3–R4: the south platform on the north end and the board (fov deg, aim height), the push into the silence */
-const NORTH_SHOT = { fov: 18, pfov: 33, tgtY: 27, silenceFov: 16.5, psilenceFov: 30 };
+/** R3–R4: the south platform on the north end (its lens fitted to the picture: regionFov), aimed this high (m) */
+const NORTH_SHOT = { tgtY: 22.5 };
 /** R3: the ninth chip's slide (s from "Nine") and the ring's snap (s from "unwatched") */
 const NINE_DUR = 0.5;
 const RING_DUR = 0.22;
@@ -93,7 +94,7 @@ const racksAt = (t: number) => {
 const garageAt = (t: number) => {
   const nine = Math.round(easeOutBack(seg(t, T.nine, T.nine + NINE_DUR), 1.2) * 12) / 12;
   const ring = Math.round(seg(t, T.unwatched, T.unwatched + RING_DUR) * 8) / 8;
-  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, { fine: C_RULES.fine }, 'shut/rules/garage'));
+  return cached(`garage/${nine}/${ring}`, () => garagePic(W.cards, ST.NORTH, { nine, ring }, { fine: C_RULES.fine, garage: C_RULES.garage }, 'shut/rules/garage'));
 };
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
@@ -127,14 +128,14 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'garage': {
       const u = smooth(seg(t, T.nine, T.illegal));
       const tg = V(0, NORTH_SHOT.tgtY + 0.5 * u, northZ);
-      return { p: south, tg, fov: P ? regionFov(W.cards, ST.NORTH, south, 9 / 16, 1.13, tg) * (1 - 0.03 * u) : NORTH_SHOT.fov - 1.2 * u, ap: 0, near: 0.5 };
+      return { p: south, tg, fov: regionFov(W.cards, ST.NORTH, south, P ? 9 / 16 : 16 / 9, P ? 1.13 : 1.05, tg) * (1 - 0.03 * u), ap: 0, near: 0.5 };
     }
     case 'silence': {
       // held all but still in the silence: the slowest push
       const u = easeInOutCubic(seg(t, T.illegal - 0.05, T.a));
-      const pf = P ? regionFov(W.cards, ST.NORTH, south, 9 / 16, 1.13, V(0, NORTH_SHOT.tgtY + 0.5, northZ)) : 0;
-      const f0 = P ? pf * 0.97 : NORTH_SHOT.fov - 1.2;
-      const f1 = P ? pf * 0.93 : NORTH_SHOT.silenceFov;
+      const pf = regionFov(W.cards, ST.NORTH, south, P ? 9 / 16 : 16 / 9, P ? 1.13 : 1.05, V(0, NORTH_SHOT.tgtY + 0.5, northZ));
+      const f0 = pf * 0.97;
+      const f1 = pf * 0.93;
       return { p: south, tg: V(0, NORTH_SHOT.tgtY + 0.5 + 1.5 * u, northZ), fov: f0 + (f1 - f0) * u, ap: 0, near: 0.5 };
     }
     case 'recipe': {
@@ -212,7 +213,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (id === 'racks' || id === 'recipe') return { ...RALLY, place: 'high' };
     if (id === 'count') return { ...RALLY, place: P ? 0.86 : 'low' };
-    return { ...RALLY, place: P ? 0.88 : 0.9 };
+    return { ...RALLY, place: P ? 0.88 : 0.94 };
   },
 };
 export default section;
