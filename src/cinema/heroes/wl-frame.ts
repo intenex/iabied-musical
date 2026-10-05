@@ -3,7 +3,7 @@ import type { Cinema } from '../cinema.ts';
 import { WL } from '../songs/life/palette.ts';
 import { HALL_U, HALL_GLSL } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, Needle, Strand, STITCH } from './wl-stitch.ts';
-import { LAST, layout, type Layout } from './wl-frame-art.ts';
+import { LAST, layout, itDrawing, type Layout } from './wl-frame-art.ts';
 import { lastPlan, type LastWords, type LastPlan } from './wl-frame-plan.ts';
 
 export type { LastWords } from './wl-frame-plan.ts';
@@ -114,6 +114,8 @@ export const FRAME = {
   labelStand: { x: 0.98, z: 0.62, h: 0.92, tilt: THREE.MathUtils.degToRad(32) },
   /** how far each racer is stitched ahead of the others (race progress ± this × (k − 1.5)) */
   raceSpread: 0.14,
+  /** the parked needle: its gap right of the IF (m), height up the IF (× cap), its bite under the linen (m), lean */
+  needle: { gap: 0.016, up: 0.22, bite: 0.03, lean: 0.004 },
   /** the sun seen through the cloth: core and halo sharpness, and strength */
   bloom: { core: 9000, halo: 520, wide: 40, k: 1.0 },
 };
@@ -433,7 +435,7 @@ export interface Framing {
 
 /** the ink groups: which plan prefixes draw together */
 const INK: Record<'race' | 'it' | 'thesis' | 'caption', string[]> = {
-  race: ['last.race.ink', 'last.ground.ink', 'last.hills.ink', 'last.sun.ink', 'last.border.ink'],
+  race: ['last.race.ink', 'last.ground.ink', 'last.hills.ink', 'last.sun.ink', 'last.border.ink', 'last.note'],
   it: ['last.it'],
   thesis: ['last.thesis.ink', 'last.if.ink'],
   caption: ['last.caption.ink'],
@@ -467,7 +469,8 @@ export class WlFrame {
   }
 
   static async create(cin: Cinema, o: { words?: LastWords } = {}) {
-    const words = o.words ?? ((await import('../songs/life/copy.ts')).SHARED.panels.last as LastWords);
+    const copy = await import('../songs/life/copy.ts');
+    const words = o.words ?? ({ ...copy.SHARED.panels.last, notes: copy.E_FRAME.notes } as LastWords);
     const f = new WlFrame(cin, words);
     await f.build();
     return f;
@@ -643,6 +646,14 @@ export class WlFrame {
   }
   private debugHide = new Set<string>();
 
+  /** the parked needle's two holes (cloth m): just right of the IF's F, a near-vertical bite of linen */
+  needleHoles(): [[number, number], [number, number]] {
+    const B = this.plan.anchors.ifBox;
+    const x = B.x + B.w + FRAME.needle.gap;
+    const y = B.y + B.h * FRAME.needle.up;
+    return [[x, y], [x + FRAME.needle.lean, y + FRAME.needle.bite]];
+  }
+
   /** panel cm (centred) → slate-local metres */
   private sl(x: number, y: number, z = 0) {
     return new THREE.Vector3(x / 100, y / 100, z / 100);
@@ -670,7 +681,10 @@ export class WlFrame {
       case 'it':
         return this.point((L.it.x0 + L.it.x1) / 2, (L.it.y0 + L.top) / 2);
       case 'itLabel':
-        return this.point(L.it.label.x + L.it.label.cap * 0.6, L.it.label.y + L.it.label.cap / 2);
+      {
+        const lab = itDrawing(L).label;
+        return this.point(lab.x, lab.y + lab.cap / 2);
+      }
       case 'if':
         return this.cloth(P.ifBox.x + P.ifBox.w / 2, P.ifBox.y + P.ifBox.h / 2);
       case 'ifStart':
@@ -687,8 +701,10 @@ export class WlFrame {
         const r = P.racers[P.racers.length - 1];
         return this.cloth(r[0], r[1] + 0.06);
       }
-      case 'needle':
-        return this.point((L.needle.inX + L.needle.outX) / 2, (L.needle.inY + L.needle.outY) / 2, 0.4);
+      case 'needle': {
+        const [a, b] = this.needleHoles();
+        return this.cloth((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).addScaledVector(this.normal(), 0.004);
+      }
       case 'rest':
         return this.cloth(P.restBox.x + P.restBox.w / 2, P.restBox.y + P.restBox.h / 2);
       case 'tools':
@@ -723,7 +739,8 @@ export class WlFrame {
   framing(name: 'hall' | 'square' | 'it' | 'if' | 'needle' | 'race' | 'thesis' | 'rest' | 'tools' | 'sun' | 'label' | 'last', portrait: boolean): Framing {
     const nrm = this.normal();
     const up = new THREE.Vector3(0, 1, 0);
-    const right = new THREE.Vector3().crossVectors(nrm, up).normalize();
+    // the viewer's right (facing the panel)
+    const right = new THREE.Vector3().crossVectors(up, nrm).normalize();
     const make = (target: THREE.Vector3, dist: number, fov: number, lift = 0, side = 0): Framing => {
       const pos = target.clone().addScaledVector(nrm, dist).addScaledVector(up, lift).addScaledVector(right, side);
       return { pos, target, fov, focus: pos.distanceTo(target) };
@@ -738,8 +755,11 @@ export class WlFrame {
         return make(this.anchor('it'), P ? 0.95 : 0.62, P ? 34 : 30, 0.02, 0.03);
       case 'if':
         return make(this.anchor('if'), P ? 0.55 : 0.42, P ? 32 : 30, 0.01);
-      case 'needle':
-        return make(this.anchor('needle'), P ? 0.2 : 0.15, P ? 30 : 26, 0.03, 0.04);
+      case 'needle': {
+        // the needle beside the IF: both in frame (the needle a little right of centre)
+        const tg = this.anchor('needle').lerp(this.anchor('if'), P ? 0.3 : 0.42);
+        return make(tg, P ? 0.36 : 0.26, P ? 34 : 30, 0.02, 0.015);
+      }
       case 'race':
         return make(this.anchor('race'), P ? 1.25 : 0.9, P ? 34 : 30, 0.04, -0.05);
       case 'thesis':
@@ -779,8 +799,9 @@ export class WlFrame {
     const nrm = this.normal();
     if (n.mode === 'parked') {
       // in at one hole, under three threads of the linen, out at the other: the point shows past the second hole
-      const a = this.point(L.needle.inX, L.needle.inY);
-      const b = this.point(L.needle.outX, L.needle.outY);
+      const [ha, hb] = this.needleHoles();
+      const a = this.cloth(...ha);
+      const b = this.cloth(...hb);
       const dir = b.clone().sub(a).normalize();
       const tip = b.clone().addScaledVector(dir, nd.len * 0.2).addScaledVector(nrm, 0.0009);
       const eye = a.clone().addScaledVector(dir, -nd.len * 0.52).addScaledVector(nrm, 0.0016);

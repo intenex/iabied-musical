@@ -64,7 +64,7 @@ export function layout(W = LAST.W, H = LAST.H, border = LAST.border) {
     /** THE REST IS NOT STITCHED YET: two lines in the lower border's blank stretch */
     rest: { x: W / 2 - 46 * k, y1: -H / 2 + border * 0.63, y2: -H / 2 + border * 0.2, cap: border * 0.3 },
     /** where the parked needle goes in and out of the linen (beside the IF, to its right), and where its tail is anchored */
-    needle: { inX: -W / 2 + 33.5 * k, inY: horizonY + 3.0 * k, outX: -W / 2 + 34.6 * k, outY: horizonY + 6.4 * k },
+    needle: { inX: -W / 2 + 25.0 * k, inY: horizonY + 4.6 * k, outX: -W / 2 + 25.7 * k, outY: horizonY + 8.4 * k },
     /** the IF's first stitch (the foot of the I): D's pierce on "But we will not…" */
     ifStart: { x: -W / 2 + 10.4 * k, y: horizonY + 0.9 * k },
   };
@@ -235,105 +235,204 @@ export function sun(L: Layout) {
 
 // ---------------------------------------------------------------- IT (only ever ink)
 
+/** point-in-polygon (even-odd) */
+function insidePoly(poly: P[], x: number, y: number) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+/** the parts of segment a→b that lie inside poly (and pass `keep`), sampled at `step` */
+function clipInside(a: P, b: P, poly: P[], step: number, keep: (x: number, y: number) => boolean = () => true): P[][] {
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+  const out: P[][] = [];
+  let cur: P[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const p: P = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    if (insidePoly(poly, p[0], p[1]) && keep(p[0], p[1])) cur.push(p);
+    else if (cur.length) {
+      if (cur.length > 1) out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length > 1) out.push(cur);
+  return out;
+}
+/** an arc (centre, radius, from angle a0 to a1) */
+function arc(cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n = 18): P[] {
+  const out: P[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    out.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return out;
+}
+
 /**
- * IT: a vast shape only drawn in ink (the designer's quick pen): a bulk like a hill of jelly on the ground, its top
- * breaking into reaching arms (some into the upper border), many eyes, and one smiling mask on its front (the
- * musical's creature wears a friendly mask). Each part is a stroke list; the whole is drawn as a plan, never stitched.
+ * IT: a vast shape only drawn in ink, in the designer's confident pen (the musical's creature: a heaving mass of
+ * many eyes and reaching arms, wearing a smiling mask): its silhouette and the folds of its lobes, contour hatching
+ * on its shadowed side, sixteen lidded eyes, the mask with its brows, eye holes, smile and ties (and the shadow under
+ * its edge: it's a mask over something), arms tapering into curls with suckers (the long ones reach toward the race
+ * and break out of the register into the upper border), its name on a scroll, and the designer's construction marks.
+ * Each part is a stroke list (cm); the whole is a plan, never stitched.
  */
 export function itDrawing(L: Layout) {
-  const { x0, x1, y0, y1 } = L.it;
+  const { x0, x1, y0 } = L.it;
   const W = x1 - x0;
-  const top = L.top;
   const k = L.k;
+  const top = L.top;
+  const Hm = top - y0;
   const X = (u: number) => x0 + u * W;
-  const Hm = top - y0; // height to the register's top
   const Y = (v: number) => y0 + v * Hm;
-  // the body's outline (a closed lumpy mound), seen from the race's side
+  const U = (u: number, v: number): P => [X(u), Y(v)];
+  const pen = 0.12 * k;
+  // the silhouette: a heaving many-lobed mass pooled on the ground
   const ctrl: P[] = [
-    [X(0.0), Y(0.0)],
-    [X(0.02), Y(0.18)],
-    [X(0.07), Y(0.36)],
-    [X(0.04), Y(0.5)],
-    [X(0.1), Y(0.66)],
-    [X(0.2), Y(0.76)],
-    [X(0.28), Y(0.86)],
-    [X(0.42), Y(0.9)],
-    [X(0.55), Y(0.97)],
-    [X(0.68), Y(0.93)],
-    [X(0.8), Y(0.95)],
-    [X(0.9), Y(0.82)],
-    [X(0.97), Y(0.66)],
-    [X(1.0), Y(0.42)],
-    [X(0.98), Y(0.18)],
-    [X(1.0), Y(0.0)],
+    U(0.0, 0.0), U(0.03, 0.12), U(-0.01, 0.24), U(0.05, 0.38), U(0.02, 0.5), U(0.09, 0.6), U(0.07, 0.7), U(0.16, 0.78),
+    U(0.22, 0.86), U(0.3, 0.86), U(0.36, 0.95), U(0.46, 0.93), U(0.52, 0.86), U(0.6, 0.97), U(0.7, 0.99), U(0.76, 0.9),
+    U(0.84, 0.88), U(0.9, 0.8), U(0.96, 0.7), U(0.95, 0.58), U(1.0, 0.46), U(0.97, 0.32), U(1.0, 0.18), U(0.96, 0.06),
+    U(1.0, 0.0),
   ];
-  const body = hand(chaikin(ctrl, 3), 0.18 * k, 11, 0.7);
-  // reaching arms: tapering double lines from the crown, curling; two reach toward the race (left)
-  const arm = (bx: number, by: number, pts: P[], seed: number): Strokes => {
-    const c = chaikin([[bx, by], ...pts], 3);
+  const outline = chaikin(ctrl, 3);
+  const body = hand(outline, pen, 11, 0.6);
+  const poly: P[] = [...outline, U(0.5, -0.02)];
+  // folds: the lobes' creases, curving down from the crown
+  const folds: Strokes = [
+    [U(0.22, 0.85), U(0.27, 0.72), U(0.24, 0.6)],
+    [U(0.52, 0.86), U(0.56, 0.74), U(0.53, 0.66)],
+    [U(0.76, 0.9), U(0.8, 0.76), U(0.86, 0.62), U(0.84, 0.5)],
+    [U(0.07, 0.7), U(0.14, 0.62)],
+    [U(0.95, 0.58), U(0.88, 0.48), U(0.9, 0.36)],
+    [U(0.97, 0.32), U(0.9, 0.24), U(0.92, 0.14)],
+  ].map((c, i) => hand(chaikin(c, 3), pen * 0.8, 50 + i, 0.6));
+  // the mask (a comedy mask, worn over the mass): face, brows, eye holes, smile, ties, and the shadow under its rim
+  const mx = X(0.37), my = Y(0.5), mw = 0.135 * W, mh = 0.2 * Hm;
+  const face: P[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const c = Math.cos(a), s = Math.sin(a);
+    // wide at the cheeks, a domed brow, a rounded chin
+    const rx = mw * (s < 0 ? 0.86 + 0.14 * Math.pow(Math.abs(c), 0.5) : 1.0);
+    const ry = mh * (s < 0 ? 1.08 : 0.94);
+    face.push([mx + c * rx, my + s * ry]);
+  }
+  const eyeHole = (sx: number): P[] => {
+    const cx = mx + sx * mw * 0.42, cy = my + mh * 0.18;
+    return [...arc(cx, cy - mh * 0.02, mw * 0.2, mh * 0.13, Math.PI * 0.05, Math.PI * 0.95, 12), ...arc(cx, cy + mh * 0.06, mw * 0.2, mh * 0.08, Math.PI * 1.05, Math.PI * 1.95, 12)];
+  };
+  const smileTop = arc(mx, my + mh * 0.05, mw * 0.55, mh * 0.42, Math.PI * 1.12, Math.PI * 1.88, 18);
+  const smileBot = arc(mx, my + mh * 0.0, mw * 0.5, mh * 0.6, Math.PI * 1.22, Math.PI * 1.78, 16);
+  const mask: Strokes = [
+    hand(face, pen * 0.6, 31, 0.5),
+    hand(eyeHole(-1), pen * 0.3, 32, 0.3),
+    hand(eyeHole(1), pen * 0.3, 33, 0.3),
+    hand(arc(mx - mw * 0.42, my + mh * 0.5, mw * 0.24, mh * 0.12, Math.PI * 0.15, Math.PI * 0.85, 10), pen * 0.3, 34, 0.3),
+    hand(arc(mx + mw * 0.42, my + mh * 0.5, mw * 0.24, mh * 0.12, Math.PI * 0.15, Math.PI * 0.85, 10), pen * 0.3, 35, 0.3),
+    hand(smileTop, pen * 0.3, 36, 0.3),
+    hand(smileBot, pen * 0.3, 37, 0.3),
+    hand([[mx - mw * 0.97, my + mh * 0.1], [mx - mw * 1.25, my + mh * 0.2], [mx - mw * 1.45, my + mh * 0.05], [mx - mw * 1.5, my - mh * 0.2]], pen * 0.3, 38, 0.4),
+    hand([[mx + mw * 0.97, my + mh * 0.1], [mx + mw * 1.3, my + mh * 0.24], [mx + mw * 1.55, my + mh * 0.1]], pen * 0.3, 39, 0.4),
+  ];
+  // the shadow under the mask's rim (short strokes just outside its lower right edge)
+  const maskShade: Strokes = [];
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI * 0.9 + (i / 15) * Math.PI * 0.95;
+    const c = Math.cos(a), s = Math.sin(a);
+    const p: P = [mx + c * mw * 1.0, my + s * mh * 1.06];
+    maskShade.push([p, [p[0] + 0.5 * k, p[1] - 0.5 * k]]);
+  }
+  // sixteen lidded eyes over the mass (none on the mask)
+  const spots: [number, number, number, number][] = [
+    [0.66, 0.84, 1.05, 0.1], [0.82, 0.76, 0.85, -0.2], [0.88, 0.56, 1.15, 0.15], [0.7, 0.6, 1.4, -0.05], [0.56, 0.72, 0.75, 0.2],
+    [0.82, 0.36, 0.95, 0.1], [0.66, 0.4, 0.75, -0.15], [0.92, 0.2, 0.7, 0.2], [0.14, 0.26, 0.8, -0.1], [0.27, 0.14, 0.6, 0.15],
+    [0.44, 0.84, 0.6, -0.1], [0.14, 0.66, 0.55, 0.2], [0.55, 0.24, 0.6, 0.05], [0.33, 0.86, 0.5, 0.1], [0.07, 0.44, 0.5, -0.2],
+    [0.96, 0.44, 0.45, 0.1],
+  ];
+  const eyes: Strokes = [];
+  const pupils: P[] = [];
+  spots.forEach(([u, v, sz, rot], i) => {
+    const ex = X(u), ey = Y(v), rx = 1.45 * sz * k, ry = 0.62 * sz * k;
+    const R = (p: P): P => {
+      const dx = p[0] - ex, dy = p[1] - ey;
+      return [ex + dx * Math.cos(rot) - dy * Math.sin(rot), ey + dx * Math.sin(rot) + dy * Math.cos(rot)];
+    };
+    const upper = arc(ex, ey - ry * 0.55, rx, ry * 1.55, Math.PI * 0.08, Math.PI * 0.92, 14).map(R);
+    const lower = arc(ex, ey + ry * 0.45, rx * 0.98, ry * 1.25, Math.PI * 1.1, Math.PI * 1.9, 12).map(R);
+    const lid = arc(ex, ey - ry * 0.35, rx * 0.92, ry * 1.55, Math.PI * 0.18, Math.PI * 0.82, 10).map(R);
+    const iris = ellipse(ex + (h2(i, 4) - 0.5) * rx * 0.3, ey, ry * 0.68, ry * 0.68, 14);
+    eyes.push(hand(upper, 0.03 * k, 40 + i, 0.25), hand(lower, 0.03 * k, 60 + i, 0.25), hand(lid, 0.03 * k, 80 + i, 0.25), iris);
+    pupils.push([ex + (h2(i, 4) - 0.5) * rx * 0.3, ey]);
+  });
+  // arms: tapering, curling at the tips, suckers along their undersides
+  const armCurves: P[][] = [
+    [U(0.17, 0.78), U(0.08, 0.92), U(-0.04, 1.0), U(-0.14, 0.98), U(-0.19, 0.9), U(-0.16, 0.84), U(-0.12, 0.86)],
+    [U(0.06, 0.56), U(-0.04, 0.6), U(-0.13, 0.55), U(-0.19, 0.45), U(-0.17, 0.37), U(-0.13, 0.38)],
+    [U(0.4, 0.94), U(0.38, 1.06), U(0.32, 1.15), U(0.25, 1.19), U(0.21, 1.15)],
+    [U(0.64, 0.98), U(0.67, 1.1), U(0.63, 1.2), U(0.68, 1.25), U(0.72, 1.22)],
+    [U(0.82, 0.88), U(0.9, 1.0), U(0.99, 1.04), U(1.02, 0.98)],
+  ];
+  const arms: Strokes = [];
+  const suckers: Strokes = [];
+  armCurves.forEach((pts, ai) => {
+    const c = chaikin(pts, 3);
     const left: P[] = [];
     const right: P[] = [];
+    const w0 = (ai < 2 ? 1.25 : 1.0) * k;
     for (let i = 0; i < c.length; i++) {
       const [ax, ay] = c[Math.max(0, i - 1)];
-      const [cx2, cy2] = c[Math.min(c.length - 1, i + 1)];
-      let tx = cx2 - ax, ty = cy2 - ay;
+      const [bx, by] = c[Math.min(c.length - 1, i + 1)];
+      let tx = bx - ax, ty = by - ay;
       const l = Math.hypot(tx, ty) || 1;
       tx /= l;
       ty /= l;
-      const w = (1 - i / (c.length - 1)) * 1.1 * k + 0.12 * k;
+      const f = i / (c.length - 1);
+      const w = w0 * (1 - f) * (1 - f * 0.2) + 0.1 * k;
       left.push([c[i][0] - ty * w, c[i][1] + tx * w]);
       right.push([c[i][0] + ty * w, c[i][1] - tx * w]);
+      // suckers on the right-hand (under) side, every few points along the first two thirds
+      if (i % 5 === 2 && f < 0.7) suckers.push(ellipse(c[i][0] + ty * w * 0.55, c[i][1] - tx * w * 0.55, w * 0.32, w * 0.32, 10));
     }
-    return [hand(left, 0.1 * k, seed, 0.6), hand(right, 0.1 * k, seed + 0.5, 0.6)];
-  };
-  const arms: Strokes = [
-    ...arm(X(0.24), Y(0.82), [[X(0.16), Y(0.98)], [X(0.06), Y(1.06)], [X(-0.06), Y(1.02)], [X(-0.1), Y(0.92)]], 21),
-    ...arm(X(0.08), Y(0.62), [[X(-0.04), Y(0.66)], [X(-0.14), Y(0.6)], [X(-0.18), Y(0.48)], [X(-0.13), Y(0.42)]], 22),
-    ...arm(X(0.4), Y(0.9), [[X(0.38), Y(1.05)], [X(0.3), Y(1.16)], [X(0.22), Y(1.2)]], 23),
-    ...arm(X(0.56), Y(0.96), [[X(0.6), Y(1.1)], [X(0.56), Y(1.2)], [X(0.62), Y((y1 - y0) / Hm)]], 24),
-    ...arm(X(0.74), Y(0.94), [[X(0.8), Y(1.08)], [X(0.9), Y(1.14)], [X(0.94), Y(1.08)]], 25),
-    ...arm(X(0.88), Y(0.84), [[X(0.98), Y(0.96)], [X(1.02), Y(1.06)]], 26),
-  ];
-  // the mask: a smiling oval face on its front, two eye holes and a curved smile, a tie at each side
-  const mx = X(0.33), my = Y(0.52), mrx = 0.13 * W, mry = 0.19 * Hm;
-  const mask: Strokes = [
-    hand(ellipse(mx, my, mrx, mry, 36), 0.08 * k, 31, 0.6),
-    hand(ellipse(mx - mrx * 0.38, my + mry * 0.22, mrx * 0.17, mry * 0.1, 18), 0.04 * k, 32, 0.4),
-    hand(ellipse(mx + mrx * 0.38, my + mry * 0.22, mrx * 0.17, mry * 0.1, 18), 0.04 * k, 33, 0.4),
-    hand(
-      chaikin([[mx - mrx * 0.55, my - mry * 0.18], [mx - mrx * 0.2, my - mry * 0.52], [mx + mrx * 0.2, my - mry * 0.52], [mx + mrx * 0.55, my - mry * 0.18]], 3),
-      0.04 * k,
-      34,
-      0.4,
-    ),
-    hand([[mx - mrx, my + mry * 0.1], [mx - mrx * 1.45, my + mry * 0.26]], 0.04 * k, 35, 0.4),
-    hand([[mx + mrx, my + mry * 0.1], [mx + mrx * 1.4, my + mry * 0.3]], 0.04 * k, 36, 0.4),
-  ];
-  // the eyes: almond shapes with a pupil, scattered over the bulk (none on the mask)
-  const eyes: Strokes = [];
-  const pupils: P[] = [];
-  const spots: [number, number, number][] = [
-    [0.62, 0.78, 1.0], [0.78, 0.8, 0.8], [0.88, 0.6, 1.1], [0.7, 0.58, 1.35], [0.54, 0.66, 0.75], [0.84, 0.36, 0.9],
-    [0.64, 0.38, 0.7], [0.92, 0.2, 0.65], [0.15, 0.22, 0.8], [0.24, 0.12, 0.6], [0.45, 0.82, 0.6], [0.17, 0.72, 0.55],
-    [0.52, 0.22, 0.55], [0.36, 0.83, 0.5], [0.08, 0.42, 0.5], [0.96, 0.5, 0.45],
-  ];
-  spots.forEach(([u, v, s], i) => {
-    const ex = X(u), ey = Y(v), rx = 1.5 * s * k, ry = 0.75 * s * k;
-    const rot = (h2(i, 3) - 0.5) * 0.6;
-    eyes.push(hand(ellipse(ex, ey, rx, ry, 22, rot), 0.03 * k, 40 + i, 0.3));
-    pupils.push([ex + (h2(i, 4) - 0.7) * rx * 0.5, ey]);
+    arms.push(hand(left, 0.06 * k, 20 + ai, 0.5), hand(right, 0.06 * k, 25 + ai, 0.5), hand([left[left.length - 1], right[right.length - 1]], 0.02 * k, 29 + ai, 0.3));
   });
-  // shading: quick parallel hatching on its shadowed (east, lower) side, each hatch clipped to the body roughly
+  // its name on a scroll (a banderole drawn in ink, the ends turned back), on its flank
+  const sx = X(0.6), sy = Y(0.08), sw = 0.34 * W, sh = 0.13 * Hm;
+  const notScroll = (x: number, y: number) => !(x > sx - 2.2 * k && x < sx + sw + 2.2 * k && y > sy - 1.2 * k && y < sy + sh + 1.8 * k);
+  // contour hatching on the shadowed side (east and low), following the mass's curve; cross-hatching deepest
   const hatch: Strokes = [];
-  for (let i = 0; i < 26; i++) {
-    const u = 0.6 + (i / 26) * 0.38;
-    const v0 = 0.04 + h2(i, 9) * 0.06;
-    const v1 = 0.3 + h2(i, 10) * 0.18 - Math.max(0, u - 0.9) * 2;
-    hatch.push(hand([[X(u), Y(v0)], [X(u + 0.05), Y(v1)]], 0.05 * k, 60 + i, 0.5));
+  const notMask = (x: number, y: number) => Math.hypot((x - mx) / (mw * 1.15), (y - my) / (mh * 1.15)) > 1;
+  const notEye = (x: number, y: number) => spots.every(([u, v, sz]) => Math.hypot((x - X(u)) / (1.7 * sz * k), (y - Y(v)) / (1.0 * sz * k)) > 1);
+  for (let i = 0; i < 46; i++) {
+    const u = 0.5 + (i / 46) * 0.55;
+    const a: P = U(u - 0.12, -0.02);
+    const b: P = U(u + 0.02, 0.62 - Math.max(0, u - 0.8) * 1.1);
+    for (const sgm of clipInside(a, b, poly, 0.4, (x, y) => notMask(x, y) && notEye(x, y) && notScroll(x, y))) hatch.push(hand(sgm, 0.03 * k, 100 + i, 0.4));
   }
-  // the designer's construction marks: a faint guide arc and a scale tick (it's a plan)
-  const marks: Strokes = [hand(chaikin([[X(-0.02), Y(0.98)], [X(0.4), Y(1.12)], [X(0.9), Y(1.02)]], 3), 0.06 * k, 70, 0.6)];
-  return { body, arms, mask, eyes, pupils, hatch, marks };
+  for (let i = 0; i < 26; i++) {
+    const u = 0.68 + (i / 26) * 0.34;
+    const a: P = U(u + 0.06, -0.02);
+    const b: P = U(u - 0.08, 0.3);
+    for (const sgm of clipInside(a, b, poly, 0.4, (x, y) => notEye(x, y) && notScroll(x, y))) hatch.push(hand(sgm, 0.03 * k, 160 + i, 0.4));
+  }
+  // its pooled base: short strokes along the ground
+  for (let i = 0; i < 12; i++) {
+    const u = 0.04 + i * 0.08;
+    hatch.push([U(u, -0.012), U(u + 0.05, -0.012)]);
+  }
+  // the designer's construction: a faint guide arc over the crown, a scale tick, a pentimento of the first outline
+  const marks: Strokes = [
+    hand(chaikin([U(-0.04, 0.96), U(0.35, 1.1), U(0.88, 1.02)], 3), 0.06 * k, 70, 0.6),
+    hand(chaikin([U(0.05, 0.4), U(0.0, 0.62), U(0.12, 0.8)], 3), 0.08 * k, 71, 0.6),
+  ];
+  const scroll: Strokes = [
+    hand([[sx, sy], [sx + sw, sy + 0.6 * k], [sx + sw, sy + sh + 0.6 * k], [sx, sy + sh], [sx, sy]], 0.04 * k, 90, 0.4),
+    hand([[sx, sy], [sx - 1.6 * k, sy - 0.8 * k], [sx - 1.0 * k, sy + sh * 0.5], [sx - 1.6 * k, sy + sh + 0.6 * k], [sx, sy + sh]], 0.04 * k, 91, 0.4),
+    hand([[sx + sw, sy + 0.6 * k], [sx + sw + 1.6 * k, sy - 0.2 * k], [sx + sw + 1.0 * k, sy + sh * 0.5 + 0.6 * k], [sx + sw + 1.6 * k, sy + sh + 1.4 * k], [sx + sw, sy + sh + 0.6 * k]], 0.04 * k, 92, 0.4),
+  ];
+  const label = { x: sx + sw * 0.5, y: sy + sh * 0.18, cap: sh * 0.66 };
+  return { body, folds, arms, suckers, mask, maskShade, eyes, pupils, hatch, marks, scroll, label };
 }
 
 // ---------------------------------------------------------------- the race (stand-in until wl-figures' horsemen)

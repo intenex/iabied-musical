@@ -387,3 +387,31 @@ export const LABEL_KIT = {
 };
 
 // ============================================================== E · AI + FINAL + OUTRO (builder E)
+
+/**
+ * THE LAST PANEL's own small words (heroes/wl-frame.ts › wl-frame-plan.ts), besides SHARED.panels.last (the inked
+ * caption, IT, the thesis, the IF, THE REST IS NOT STITCHED YET) and its label (ai: on the stand in front of the
+ * frame, with LABEL_KIT.lastMedium). The designer's notes inked on the plan for the embroiderers, as real cartoons
+ * carry colour keys (src: storyboard › INK MEANS NOT BUILT: ink is the plan, thread is what happened; the book's ask
+ * is that nobody builds it): on screen from the ai section on, small, in the designer's quick capitals.
+ */
+export const E_FRAME = {
+  notes: {
+    /** beside the IF: its thread */
+    if: 'GOLD',
+    /** beside the thesis: its wool */
+    thesis: 'WALNUT',
+    /** beside IT, with a stroke to it: the plan's own instruction */
+    it: 'DO NOT STITCH',
+  },
+};
+
+/**
+ * OUTRO (280.75–291.57): the end card, a printed card propped on the frame's work shelf among the tools, in front of
+ * the unfinished panel and its gold IF, the sun over the sill (SHARED.endCard's words; ≥ 4.5 s to the last frame).
+ * Shots: the needle resting beside the IF on "And win." (whispered); the sun clearing the sill; the card.
+ */
+export const E_OUTRO = {
+  /** the card's lines top to bottom (keys of SHARED.endCard) */
+  card: ['line1', 'line2', 'act', 'title', 'sub'] as const,
+};
