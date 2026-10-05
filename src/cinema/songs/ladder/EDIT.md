@@ -122,7 +122,7 @@ Full API in the file header (stable; it only grows).
 - **Move a shot:** each shot is one `case` in `camera()` (ladder-local metres: x right, y up the ladder, z out of its face); the focus subject is `focusPoint()`. The camera rule (never look down) is enforced after.
 - **Lyrics placement:** each section's `lyrics()`; the line sits high in the black, mid in the blackout.
 - **QA:** `npx tsx render/qa-fit.ts --video ladder-3d --from 31.5 --to 56.6` and `--from 87.8 --to 112.9` (both aspects); `npx tsx render/qa-contact.ts --video ladder-3d --from 31.5 --to 44.7` and `--from 87.9 --to 100.8` (the climbs; hook 1 logs `hook1/climber`, hook 2 the hero tower's `hook2/climber`). Run them from a snapshot build (`--base`).
-- **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3,53.0,55.9 --out /tmp/b` and again with `--w 1080 --h 1920`; hook 2: `--at 90.3,95.9,98.6,101.9,107.1,109.8,111.9`. Look-dev of the world ladder: add `--q '&bworld=1'` at 48.9.
+- **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3,53.0,55.9 --out /tmp/b` and again with `--w 1080 --h 1920`; hook 2: `--at 90.3,95.9,98.6,101.9,107.1,109.8,111.9`.
 
 ## C · BOSS + V2 (builder C)
 
