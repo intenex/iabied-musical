@@ -30,7 +30,8 @@ import { WL } from '../songs/life/palette.ts';
  *   interface StitchBase { color: string (hex: WL.*); id?: string ('war.missile.2': dotted, schedule/unpick by
  *                          prefix); seq?: number (stitching order; default array order) }
  *   type Stitch =
- *     | { kind: 'stem'|'split'|'running'|'gilt'; path: P2[]; closed?; width? (m, wool ≈ 0.0022) }
+ *     | { kind: 'stem'|'split'|'running'|'gilt'; path: P2[]; closed?; width? (m, wool ≈ 0.0022); rows? (stem: 2 = a
+ *         bold double line, as big captions use) }
  *                         stem: the Bayeux outline (a rope of slanting overlapping stitches); split: fine detail;
  *                         running: dashes; gilt: two gilt threads couched with yellow silk
  *     | { kind: 'laid'|'satin'; poly: P2[]; holes?: P2[][]; angle? (lay direction, rad; default 0.35);
@@ -93,7 +94,7 @@ export interface StitchBase {
   seq?: number;
 }
 export type Stitch =
-  | (StitchBase & { kind: 'stem' | 'split' | 'running' | 'gilt'; path: P2[]; closed?: boolean; width?: number })
+  | (StitchBase & { kind: 'stem' | 'split' | 'running' | 'gilt'; path: P2[]; closed?: boolean; width?: number; rows?: number })
   | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean })
   | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
   | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
@@ -461,8 +462,16 @@ void main(){
   float sh = step(0.985, vnoise(vec3(vQ.x * 260.0, vQ.y * 34.0, 9.0))) * step(0.5, vnoise(vec3(vQ * 900.0, 2.0)));
   col = mix(col, uLining * 0.45, sh * (1.0 - lod) * 0.8);
   float mott = fbm3(vec3(vQ * 2.2, 4.0));
-  col *= 0.94 + 0.1 * mott * uAge + 0.03 * vnoise(vec3(vQ * 14.0, 1.0));
-  col = mix(col, col * vec3(1.02, 0.97, 0.86), uAge * 0.5 * smoothstep(0.4, 0.8, mott));
+  col *= 0.9 + 0.16 * mott * uAge + 0.04 * vnoise(vec3(vQ * 14.0, 1.0));
+  col = mix(col, col * vec3(1.03, 0.95, 0.8), uAge * 0.6 * smoothstep(0.45, 0.85, mott));
+  // the streaks a slubbed linen shows from a step back: thicker and thinner threads in runs, each way
+  float streak = vnoise(vec3(vQ.x * 380.0, vQ.y * 9.0, 2.0)) * 0.6 + vnoise(vec3(vQ.x * 9.0, vQ.y * 380.0, 5.0)) * 0.4;
+  col *= 1.0 + (streak - 0.5) * mix(0.05, 0.12, smoothstep(0.2, 0.8, px));
+  // old stains and foxing, faint
+  float stain = smoothstep(0.62, 0.8, fbm3(vec3(vQ * 6.0, 9.0)));
+  col = mix(col, col * vec3(0.93, 0.86, 0.72), stain * 0.35 * uAge);
+  float fox = step(0.993, vnoise(vec3(vQ * 120.0, 3.0)));
+  col = mix(col, col * vec3(0.78, 0.62, 0.48), fox * 0.5 * uAge);
   // seams: a ridge and its line of stitches
   float seam = 0.0;
   for (int i = 0; i < 12; i++) { if (float(i) >= uNSeams) break; float d = abs(vQ.x - uSeams[i]); seam = max(seam, 1.0 - smoothstep(0.0006, 0.0022, d)); }
@@ -658,7 +667,7 @@ void main(){
   float slope = -sin(ph) * (1.0 - lod);
   n = normalize(n + (T * 0.55 + B * 0.2) * slope * (gilt ? 0.8 : 0.6));
   // abrash: hand-dyed lots streak a little inside a fill; each thread its own tone
-  vec3 base = vCol * (0.92 + 0.1 * vnoise(vec3(vW * 28.0 + vMeta.x * 3.0)) + 0.06 * (fract(vMeta.x * 91.7) - 0.5));
+  vec3 base = vCol * (0.9 + 0.13 * vnoise(vec3(vW * 22.0 + vMeta.x * 3.0)) + 0.1 * (fract(vMeta.x * 91.7) - 0.5));
   if (uFade > 0.0) {
     // years of sun: dyes bleach toward a pale greyish tan; strong colours most, dark browns least
     float mx = max(base.r, max(base.g, base.b)); float mn = min(base.r, min(base.g, base.b));
@@ -1150,21 +1159,29 @@ export class StitchWork {
         if (r.total < 1e-5) break;
         const n = Math.max(1, Math.round((r.total - (it.kind === 'running' ? 0 : L)) / step));
         const ds = it.kind === 'running' ? r.total / Math.max(1, n) : (r.total - Math.min(L, r.total)) / Math.max(1, n);
-        for (let k = 0; k <= n; k++) {
-          const s0 = k * ds;
-          const s1 = Math.min(r.total, s0 + (it.kind === 'running' ? ds * 0.6 : L));
-          if (s1 - s0 < w * 0.6) continue;
-          const A = along(r, s0);
-          const B = along(r, s1);
-          // stem stitch slants: each stitch starts a little to one side and ends a little to the other
-          const sl = it.kind === 'stem' ? w * 0.32 : 0;
-          const nA: P2 = [-A.d[1], A.d[0]];
-          const nB: P2 = [-B.d[1], B.d[0]];
-          const a: P2 = [A.p[0] - nA[0] * sl, A.p[1] - nA[1] * sl];
-          const b: P2 = [B.p[0] + nB[0] * sl, B.p[1] + nB[1] * sl];
-          const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
-          const hide = this.covers.length ? this.coverAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : -1;
-          this.thread(item, a, b, w, lift, col, KIND.wool, { hide });
+        const rows = (it as { rows?: number }).rows ?? 1;
+        for (let row = 0; row < rows; row++) {
+          // a second row of stem stitch beside the first (bold lettering), offset across the line
+          const ro = rows > 1 ? (row - (rows - 1) / 2) * w * 0.9 : 0;
+          for (let k = 0; k <= n; k++) {
+            // the hand: each stitch a little longer or shorter, a little off the line, the wool a little fuller
+            const hj = (q: number) => hash1(this.seed * 7.1 + this.T.length * 0.37 + k * 13.7 + row * 5.3 + q) - 0.5;
+            const s0 = Math.max(0, k * ds + hj(1) * ds * 0.18);
+            const s1 = Math.min(r.total, s0 + (it.kind === 'running' ? ds * 0.6 : L * (1 + hj(2) * 0.18)));
+            if (s1 - s0 < w * 0.6) continue;
+            const A = along(r, s0);
+            const B = along(r, s1);
+            // stem stitch slants: each stitch starts a little to one side and ends a little to the other
+            const sl = it.kind === 'stem' ? w * 0.32 : 0;
+            const nA: P2 = [-A.d[1], A.d[0]];
+            const nB: P2 = [-B.d[1], B.d[0]];
+            const wob = hj(3) * w * 0.16;
+            const a: P2 = [A.p[0] + nA[0] * (ro - sl + wob), A.p[1] + nA[1] * (ro - sl + wob)];
+            const b: P2 = [B.p[0] + nB[0] * (ro + sl + wob), B.p[1] + nB[1] * (ro + sl + wob)];
+            const lift = it.kind === 'stem' ? (k % 2) * w * 0.12 : 0;
+            const hide = this.covers.length ? this.coverAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : -1;
+            this.thread(item, a, b, w * (1 + hj(4) * 0.14), lift, col, KIND.wool, { hide });
+          }
         }
         if (inkUnder) this.inkPath(item, it.path, STITCH.ink, inkUnder, it.closed);
         break;
@@ -1632,7 +1649,9 @@ export function layoutText(text: string, box: { x: number; y: number; w: number;
   const out: TextLayout['lines'] = [];
   const blockH = best.h;
   const top = o.valign === 'bottom' ? box.y + blockH : o.valign === 'top' ? box.y + box.h : box.y + box.h / 2 + blockH / 2;
-  const w = o.width ?? Math.min(0.0026, Math.max(0.0011, cap * 0.075));
+  const w = o.width ?? Math.min(0.0026, Math.max(0.0011, cap * 0.072));
+  // big captions are worked in two rows of stem stitch, as the Bayeux's letters are (a bolder, rope-like line)
+  const rows = o.style === 'stem' && cap >= 0.024 ? 2 : 1;
   const strokesOf = (ch: string, x: number, y: number, li: number, ci: number) => {
     const g = STROKE_FONT[ch === '’' ? "'" : ch];
     if (!g) return [] as P2[][];
@@ -1673,7 +1692,7 @@ export function layoutText(text: string, box: { x: number; y: number; w: number;
         for (const s of strokes) {
           if (o.style === 'cross') continue;
           const kind = o.style === 'ink' ? 'ink' : o.style === 'gilt' ? 'gilt' : 'stem';
-          items.push(kind === 'ink' ? { kind, path: s, width: Math.max(STITCH.ink, cap * 0.05), color: '' } : { kind, path: s, width: kind === 'gilt' ? (o.width ?? Math.max(STITCH.gilt * 2, cap * 0.07)) : w, color: '' });
+          items.push(kind === 'ink' ? { kind, path: s, width: Math.max(STITCH.ink, cap * 0.05), color: '' } : ({ kind, path: s, width: kind === 'gilt' ? (o.width ?? Math.max(STITCH.gilt * 2, cap * 0.07)) : rows > 1 ? w * 0.8 : w, color: '', rows } as Stitch));
         }
         if (o.style === 'cross') items.push({ kind: 'cross', cells: rasterCells(strokes, STITCH.cell, cap * 0.09), cell: STITCH.cell, color: '' });
         x += (4 * glyphW(ch) + GAP) * k;
