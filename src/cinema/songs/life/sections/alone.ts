@@ -6,7 +6,10 @@ import { SHARED } from '../copy.ts';
 import { LIFE } from '../look.ts';
 import { aloneTimes, type AloneTimes } from './c-time.ts';
 import { panel5, panel5Sched, panel5Back, panel5BackSched, P5 } from './alone-panel.ts';
-import { CStage, frameRect, lectern, P, panelFrame } from './c-stage.ts';
+import { CStage, frameRect, lectern, needleFollow, P, panelFrame } from './c-stage.ts';
+import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
+import { WL } from '../palette.ts';
+import type { Sched } from './c-plan.ts';
 
 /**
  * ALONE · 135.12–163.04 · builder C · PANEL 5, 2023–2026: NOT ALONE. It hangs on the crossing screen (its front
@@ -41,6 +44,8 @@ const ROUND_LAND = 0.05;
 const REVEAL_PAN: [number, number] = [-0.62, -0.05];
 /** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
 const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 2.4, rise: 0.55 };
+/** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
+const NEEDLE_SIGS = 24;
 /** lens */
 const FOV = 30;
 const APERTURE = 0.005;
@@ -81,6 +86,9 @@ function shots(T: AloneTimes): Shot[] {
 }
 
 let stage: CStage;
+let work: StitchWork;
+let needle: Needle;
+let SCHED: Sched;
 let T: AloneTimes;
 let SHOTS: Shot[];
 let label: WlLabel;
@@ -193,7 +201,11 @@ const section: CinemaSection = {
     T = aloneTimes(ctx);
     SHOTS = shots(T);
     stage = new CStage(ctx);
-    stage.addPanel('p5', panel5(), [...panel5Sched(T), ...panel5BackSched(T)], { back: true, backThreads: panel5Back().items });
+    SCHED = panel5Sched(T);
+    work = stage.addPanel('p5', panel5(), [...SCHED, ...panel5BackSched(T)], { back: true, backThreads: panel5Back().items });
+    // the needle at the working edge (the banderoles, the letter, the first signatures; the gold on "alone!")
+    needle = new Needle({ thread: WL.walnut, len: 0.055 });
+    ctx.group.add(needle.group);
     const lec = lectern(ctx.cin, LECTERN_AT, -Math.PI / 2);
     ctx.group.add(lec.group);
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', width: 0.3 });
@@ -209,6 +221,8 @@ const section: CinemaSection = {
     stage.backlit('p5', lerp(BACKLIT.before, BACKLIT.after, k), lerp(BACKLIT.threadBefore, BACKLIT.after, k));
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    // only on the front's work; a signature's needle only while the signing is slow enough to follow
+    needleFollow(needle, work, SCHED, sub.frameT, (p) => p !== 'p5.reveal' && (!p.startsWith('p5.sig.') || Number(p.split('.')[2]) < NEEDLE_SIGS));
   },
   shutter(_ctx, t) {
     // the swing round the screen is fast: a shorter shutter keeps the cloth from smearing

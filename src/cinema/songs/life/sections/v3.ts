@@ -4,7 +4,10 @@ import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim
 import { LIFE } from '../look.ts';
 import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
-import { CStage, frameRect, panelFrame } from './c-stage.ts';
+import { CStage, frameRect, needleFollow, panelFrame } from './c-stage.ts';
+import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
+import { WL } from '../palette.ts';
+import type { Sched } from './c-plan.ts';
 import { addOtherPanels } from './c-hanging.ts';
 
 /**
@@ -92,6 +95,9 @@ function shots(T: V3Times): Shot[] {
 }
 
 let stage: CStage;
+let work: StitchWork;
+let needle: Needle;
+let SCHED: Sched;
 let T: V3Times;
 let SHOTS: Shot[];
 
@@ -163,7 +169,11 @@ const section: CinemaSection = {
     T = v3Times(ctx);
     SHOTS = shots(T);
     stage = new CStage(ctx);
-    stage.addPanel('p3', panel3(), panel3Sched(T));
+    SCHED = panel3Sched(T);
+    work = stage.addPanel('p3', panel3(), SCHED);
+    // the needle at the working edge of whatever is being stitched (a caption, a banderole, the raised arm)
+    needle = new Needle({ thread: WL.walnut, len: 0.055 });
+    ctx.group.add(needle.group);
     // the pull back up the hall sees every later panel
     await addOtherPanels(ctx, stage, ['p3']);
   },
@@ -172,6 +182,7 @@ const section: CinemaSection = {
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    needleFollow(needle, work, SCHED, sub.frameT);
   },
   lyrics(ctx, t) {
     if (!SHOTS) return { ...LIFE };

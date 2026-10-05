@@ -8,7 +8,8 @@ import { WL } from '../palette.ts';
 import { LIFE } from '../look.ts';
 import { ch2Times, type Ch2Times } from './c-time.ts';
 import { panel6, panel6Sched } from './ch2-panel.ts';
-import { CStage, frameRect, lerpPose, panelFrame, poseNeedle, type Pose } from './c-stage.ts';
+import { CStage, frameRect, lerpPose, needleFollow, panelFrame, type Pose } from './c-stage.ts';
+import type { Sched } from './c-plan.ts';
 import { addOtherPanels } from './c-hanging.ts';
 
 /**
@@ -99,6 +100,7 @@ function shots(T: Ch2Times): Shot[] {
 let stage: CStage;
 let work: StitchWork;
 let needle: Needle;
+let SCHED: Sched;
 let T: Ch2Times;
 let SHOTS: Shot[];
 let label: WlLabel;
@@ -168,7 +170,8 @@ const section: CinemaSection = {
     T = ch2Times(ctx);
     SHOTS = shots(T);
     stage = new CStage(ctx);
-    work = stage.addPanel('p6', panel6(), panel6Sched(T), { inkUnder: true });
+    SCHED = panel6Sched(T);
+    work = stage.addPanel('p6', panel6(), SCHED, { inkUnder: true });
     // the hall wide sees the rest of the hanging
     await addOtherPanels(ctx, stage, ['p6']);
     // the needle's wool: the walnut of the walkers' outlines
@@ -183,9 +186,9 @@ const section: CinemaSection = {
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, exposure: sh.id === 'label' ? LABEL_EXPOSURE : 1 });
-    // the needle at the procession's working edge while it's worked; then on the next walker over its ink
-    const prefix = sub.frameT < T.its ? 'p6.walk.' : 'p6.next.';
-    poseNeedle(needle, work, prefix, sub.frameT, { park: sub.frameT > T.its });
+    // the needle at the working edge of whatever is being stitched: the people stepping out, the walkers one by
+    // one, the names, the banners, the next walker over its ink
+    needleFollow(needle, work, SCHED, sub.frameT);
   },
   lyrics(ctx, t) {
     if (!SHOTS) return { ...LIFE };

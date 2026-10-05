@@ -187,3 +187,20 @@ export function poseNeedle(needle: import('../../../heroes/wl-stitch.ts').Needle
   needle.pose({ tip, eyeDir, threadTo: [mid, back], visible: true });
   return e;
 }
+
+/**
+ * The needle follows whatever is being worked: of the schedule's windows open at time t (t0 ≤ t ≤ t1), the one
+ * that opened last (optionally only prefixes passing `only`); hidden when nothing is being stitched.
+ */
+export function needleFollow(needle: import('../../../heroes/wl-stitch.ts').Needle, w: StitchWork, sched: Sched, t: number, only?: (prefix: string) => boolean) {
+  let best: [string, number, number] | null = null;
+  for (const e of sched) {
+    if (t < e[1] || t > e[2] + 0.04 || (only && !only(e[0]))) continue;
+    if (!best || e[1] > best[1]) best = e;
+  }
+  if (!best) {
+    needle.pose({ tip: new THREE.Vector3(), eyeDir: new THREE.Vector3(0, 1, 0), visible: false });
+    return null;
+  }
+  return poseNeedle(needle, w, best[0], t);
+}
