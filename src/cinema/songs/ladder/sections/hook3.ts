@@ -90,12 +90,13 @@ function camera(id: string, t: number, P: boolean): Cam {
         : { p: [-12.4 + 0.6 * e, 0.7 + 0.4 * e, 4.6 - 0.4 * e], tg: [-6.0, 2.7, 0], fov: 40, ap: AP.mid };
     }
     case 'trillion': {
-      // front-on PAYOUT 4, $1,250,000,000,000 on "trillion"; on "and a quarter" pull back until the crew comes in
-      const e = easeInOutCubic(seg(t, T.trillion + 0.6, T.climb4 - 0.05));
+      // PAYOUT 4 at the left of frame, the crew's ladder at the right (the line sits high over its dark rungs):
+      // $1,250,000,000,000 on "trillion", then a slow push
+      const e = smooth(seg(t, T.climb3, T.climb4));
       const cx = -6.9;
       return P
-        ? { p: [cx + 0.1 + 2.4 * e, 4.0, 9.8 + 3.0 * e], tg: [cx + 0.1 + 2.8 * e, 4.05 + 0.6 * e, 0], fov: 50, ap: AP.mid }
-        : { p: [cx + 0.4 + 2.6 * e, 4.0, 4.6 + 3.4 * e], tg: [cx + 0.4 + 3.0 * e, 4.05 + 0.3 * e, 0], fov: 38, ap: AP.mid };
+        ? { p: [cx + 0.9 + 0.4 * e, 4.0, 12.2 - 1.0 * e], tg: [cx + 1.5 + 0.4 * e, 4.5, 0], fov: 50, ap: AP.mid }
+        : { p: [cx + 1.2 + 0.4 * e, 4.05, 9.6 - 1.0 * e], tg: [cx + 1.6 + 0.4 * e, 4.25, 0], fov: 38, ap: AP.mid };
     }
     case 'past':
     case 'dark': {
@@ -133,8 +134,8 @@ function camera(id: string, t: number, P: boolean): Cam {
       // the TOP RUNG? column from its outer side, looking up it: seven `??` sputtering red in the black
       const e = smooth(seg(t, T.boom, T.nobody2));
       return P
-        ? { p: [G.topX + 3.6, 2.4, 5.4 - 0.5 * e], tg: [G.topX - 0.4, 5.4, 0], fov: 50, ap: AP.mid }
-        : { p: [G.topX + 4.6, 2.2, 4.8 - 0.5 * e], tg: [G.topX - 0.6, 5.0, 0], fov: 42, ap: AP.mid };
+        ? { p: [G.topX + 2.4, 2.8, 3.8 - 0.4 * e], tg: [G.topX - 0.3, 5.2, 0], fov: 50, ap: AP.mid }
+        : { p: [G.topX + 3.0, 3.0, 3.0 - 0.4 * e], tg: [G.topX - 0.4, 5.0, 0], fov: 42, ap: AP.mid };
     }
     case 'payoff': {
       // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
@@ -143,7 +144,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       const pan = easeInOutCubic(seg(t, T.which, T.top2 + 0.25));
       return P
         ? { p: [-13.6 + 0.6 * e + 12.0 * pan, 4.4 + 0.3 * e + 1.0 * pan, 14.4 - 0.6 * e - 2.0 * pan], tg: [-4.4 + 9.6 * pan, 5.0 + 0.3 * e + 1.4 * pan, 0], fov: 54, ap: AP.wide }
-        : { p: [-15.2 + 0.8 * e, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
+        : { p: [-15.2 + 0.8 * e + 6.0 * pan, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2 + 5.2 * pan, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
     }
   }
   return { p: [0, 2, 10], tg: [0, 3, 0], fov: 40, ap: AP.wide };
@@ -205,10 +206,15 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotId(t) : 'open';
     const P = ctx.cin.portrait;
-    // never over a plate's numbers: high in the black above the ladder where there is black; in the rung-7 hold and
-    // the payoff, low over the ladder's rungs at the right (16:9) or at the very bottom (9:16); centred in the black
+    // never over a plate's numbers or the ring's lettering: low under the ladder's foot in the opening; high over the
+    // dark rungs at the right in the trillion shot; high in the black sky at the left in the rung-7 hold; low-right
+    // over the rungs in the price-list climb and the payoff; centred in the black
     if (id === 'black') return { ...CLIMB, place: 'mid' };
-    if (id === 'past' || id === 'dark' || id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.7 };
+    if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
+    if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
+    if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.76, width: 0.4 };
+    if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', x: 0.44 };
+    if (id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
   },
 };
