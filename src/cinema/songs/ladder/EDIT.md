@@ -286,3 +286,40 @@ npx tsx render/qa-fit.ts --video ladder-3d --from 153.1 --to 207.2   # and with 
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Renders and tsc need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`); deploy Vercel with the default PATH (the signed-in global CLI).
+
+This film uses **no downloaded models and no baked caches**. The release worktree needs only the `node_modules` symlink: `git worktree add --detach out/wt17 main && ln -s "$PWD/node_modules" out/wt17/node_modules`. Then build and serve it: `cd out/wt17 && npx vite build --outDir ../dist-rc17 --emptyOutDir && npx vite preview --outDir ../dist-rc17 --port 5183 --strictPort --host 127.0.0.1`.
+
+Render in resumable chunks with `bash out/render-ladder-chunks.sh`: 600 frames at a time with `--audio /nonexistent`, then concat and add the audio, both aspects. A rerun skips finished chunks. One background command is limited to 2 h, so restart the preview and rerun when it stops. r1 took about 7–10 min per chunk under heavy machine load: 11 chunks per aspect, 6216 frames.
+
+Package with `bash out/pkg-ladder-land.sh` and `bash out/pkg-ladder-port.sh`: the phone cuts, the HLS into `out/films-site/ladder-in-the-dark/r<N>`, and the 720p fallbacks into `public/films/`. Then `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force).
+
+| what | value |
+|---|---|
+| id | `ladder-3d` |
+| audio | `public/audio/ladder-in-the-dark.m4a` (207.2 s, 6216 frames at 30 fps) |
+| slug | `ladder-in-the-dark` |
+| release folder | `out/films-site/ladder-in-the-dark/r<N>` (r1 is the first release) |
+| phone highlight | starts at 68.5: the boss's 80%, the flip to 1 IN 5 and the bosses who say it out loud, into hook 2's race |
+| catalog | No. 17's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/ladder-in-the-dark/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/ladder-in-the-dark-720p.mp4` and `/films/ladder-in-the-dark-720x1280.mp4`
+- `video: 'ladder-3d'`, `score: 'ladder-3d'`, and the real `minutes` (3.5)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video ladder-3d --at 4.0,10.0,25.0,31.0,40.0,43.0,52.0,61.0,74.7,82.0,87.1,94.0,100.0,110.2,118.0,124.0,127.0,136.0,142.0,145.0,148.0,157.0,166.0,178.6,187.0,190.0,193.0,199.0,205.0 --out /tmp/ld --sheet
+```
+```bash
+npx tsx render/frames.ts --video ladder-3d --at 4.0,10.0,25.0,31.0,40.0,43.0,52.0,61.0,74.7,82.0,87.1,94.0,100.0,110.2,118.0,124.0,127.0,136.0,142.0,145.0,148.0,157.0,166.0,178.6,187.0,190.0,193.0,199.0,205.0 --w 1080 --h 1920 --out /tmp/ld-p --sheet
+```
+
+## Open for r2 (from the builders' final reports, `docs/progress/17-notes/`, and the director's last review)
+- v1: the hand close-up reads as a neon hook more than a hand (it needs C's figure); the forest in the 16:9 opening wide could be denser and nearer (A).
+- boss S1 in 9:16: the rival is small in the distance; v2 W1: the flags are emblems rather than big banners (C).
+- hook 2: R6 (the far row, front-on) is static, and R8 (under the row) is mostly steel and cloud; in 9:16, R9 shows one `??` because the red line of eight can't fit (B).
+- bridge: the towers are small at the start of the slide-in shot; the `??` far up in the cloud at 151–153 is small (D).
+- coda: the child at homework is the smallest silhouette; the generic windows have only curtains and blinds (E).
+- The crane into the dark at about 21.6 is deliberately near-black (A); keep it that way unless viewers find it lost.
