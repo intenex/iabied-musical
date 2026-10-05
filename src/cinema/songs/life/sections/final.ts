@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { WlFrame, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
+import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
 import { Hall, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildHanging, type Hanging } from './e-hanging.ts';
@@ -37,8 +37,9 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts: lead (s) before the keyed word */
 export const CUT = { if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
-/** the IF couched in time-lapse: from its first stitch (D's prayer) to done, after "Where (breath)" */
-export const IF_COUCH = { first: 0.03, lead: 0.1, end: 'choiceEnd' as const };
+/** the IF couched in time-lapse after "Where (breath)": the whole gold I is already there from D's hit (FRAME.ifSplit,
+ *  which D's prayer passes as its IF_FIRST); the F is couched from there to done */
+export const IF_COUCH = { first: FRAME.ifSplit, lead: 0.1, end: 'choiceEnd' as const };
 /** the thesis stitched letter by letter: lead after "It's", and how far before "done!"'s end it finishes */
 export const THESIS = { lead: 0.08, endEarly: 0.25 };
 /** the stitched sun: from "Rise" over this long (s) */
