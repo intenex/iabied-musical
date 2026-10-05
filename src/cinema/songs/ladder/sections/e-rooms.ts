@@ -46,6 +46,10 @@ export const LAMPS = {
   supper: { power: 5.5, reach: 5.5 },
   /** a soft ceiling bounce in every room (fraction of its lamp) */
   bounce: 0.1,
+  /** each lamp's light: the shadowing spot's share of its power, the omni fill's share, the shadow map size */
+  spot: 0.9,
+  fill: 0.45,
+  shadowMap: 512,
 };
 
 const RW = HERO.bayW - 0.24; // room width
@@ -296,10 +300,35 @@ function curtain(k: RoomKit, colour: string, x: number, w: number, h: number, y:
 
 /** a lamp: a visible shade (emissive, inside brighter) and its light */
 function addLamp(k: RoomKit, light: THREE.PointLight | THREE.SpotLight, power: number, shade?: THREE.MeshStandardMaterial, shadeK = 1) {
-  light.castShadow = false;
   k.group.add(light);
   if (light instanceof THREE.SpotLight) k.group.add(light.target);
   k.lamps.push({ light, power, shade, shadeK });
+}
+/**
+ * the lamp's shadowing light: a wide spot from the bulb toward what it lights (the people, the table), so the people
+ * cast soft shadows on the floor, the furniture and the walls (each room has one; its PointLight stays as the fill)
+ */
+function shadowSpot(k: RoomKit, at: [number, number, number], aim: [number, number, number], power: number, angle = 1.15) {
+  const sp = new THREE.SpotLight(LAMPS.colour, 0, 6.5, angle, 0.9, 2);
+  sp.position.set(...at);
+  sp.target.position.set(...aim);
+  sp.castShadow = true;
+  sp.shadow.mapSize.set(LAMPS.shadowMap, LAMPS.shadowMap);
+  sp.shadow.bias = -0.0006;
+  sp.shadow.normalBias = 0.025;
+  sp.shadow.radius = 4;
+  sp.shadow.camera.near = 0.08;
+  sp.shadow.camera.far = 6.5;
+  addLamp(k, sp, power);
+}
+/** every mesh in a room casts and takes shadows (but not the glass) */
+function shadowsOn(k: RoomKit) {
+  k.group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m.material as THREE.Material).type === 'ShaderMaterial') return;
+    m.castShadow = !(m.material as THREE.Material).transparent;
+    m.receiveShadow = true;
+  });
 }
 function shadeMat(hex: string) {
   const m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9, side: THREE.DoubleSide, emissive: new THREE.Color(LD.lamplight), emissiveIntensity: 1 });
@@ -489,7 +518,8 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
   cyl(k, 0.17, 0.24, 0.3, shade, lampX, 1.55, lampZ, 28, k.group, true);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.oldman.reach, 2);
   L.position.set(lampX, 1.5, lampZ);
-  addLamp(k, L, LAMPS.oldman.power, shade, 1.2);
+  addLamp(k, L, LAMPS.oldman.power * LAMPS.fill, shade, 1.2);
+  shadowSpot(k, [lampX, 1.42, lampZ], [0.35, 0.55, z0 - 1.7], LAMPS.oldman.power * LAMPS.spot, 1.2);
   contact(k, lampX, lampZ, 0.25, 0.25, 0.5);
   // a side table with a wireless set and a cup
   const wood = M('#4A2E1A', { rough: 0.5 });
@@ -596,10 +626,11 @@ function baby(M: Mats, glass: THREE.Material): RoomKit {
   cyl(k, 0.1, 0.14, 0.17, shade, -1.05, 1.06, z0 - 2.6, 24, k.group, true);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.baby.reach, 2);
   L.position.set(-1.05, 1.02, z0 - 2.6);
-  addLamp(k, L, LAMPS.baby.power, shade, 0.8);
+  addLamp(k, L, LAMPS.baby.power * LAMPS.fill, shade, 0.8);
+  shadowSpot(k, [-1.0, 1.0, z0 - 2.5], [0.25, 0.5, z0 - 1.55], LAMPS.baby.power * LAMPS.spot, 1.0);
   contact(k, -1.05, z0 - 2.6, 0.5, 0.3, 0.5);
   // the mother at the far side of the cot, looking down at the baby, a hand on the rail
-  const mum = new Folk({ kind: 'adult', height: 1.66, skin: '#B98668', hair: '#3A2418', hairStyle: 'bun', top: '#A89A86', sleeves: 'long', bottom: '#A89A86', skirt: true, shoes: '#7A6A58' }, M);
+  const mum = new Folk({ kind: 'adult', height: 1.66, skin: '#B98668', hair: '#3A2418', hairStyle: 'bun', top: '#3E4A6A', sleeves: 'long', bottom: '#3E4A6A', skirt: true, shoes: '#7A6A58' }, M);
   mum.group.position.set(0.35, 0, z0 - 2.12);
   k.group.add(mum.group);
   contact(k, 0.35, z0 - 2.12, 0.3, 0.25, 0.5);
@@ -657,7 +688,8 @@ function dance(M: Mats, glass: THREE.Material): RoomKit {
   k.group.add(bulb);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.dance.reach, 2);
   L.position.set(0, RH - 0.72, z0 - 1.6);
-  addLamp(k, L, LAMPS.dance.power, bulbM, 3);
+  addLamp(k, L, LAMPS.dance.power * LAMPS.fill, bulbM, 3);
+  shadowSpot(k, [0, RH - 0.7, z0 - 1.6], [0.05, 0, z0 - 1.5], LAMPS.dance.power * LAMPS.spot, 1.25);
   // the couple: close hold, her head on his shoulder, turning slowly as they sway
   const pair = new THREE.Group();
   pair.position.set(0.0, 0, z0 - 1.45);
@@ -744,6 +776,11 @@ function homework(M: Mats, glass: THREE.Material): RoomKit {
   const L = new THREE.SpotLight(LAMPS.colour, 0, LAMPS.homework.reach, 0.85, 0.65, 2);
   L.position.set(dx - 0.16, 1.08, z0 - 1.73);
   L.target.position.set(dx - 0.05, 0.74, z0 - 1.65);
+  L.castShadow = true;
+  L.shadow.mapSize.set(LAMPS.shadowMap, LAMPS.shadowMap);
+  L.shadow.bias = -0.0006;
+  L.shadow.normalBias = 0.025;
+  L.shadow.radius = 4;
   addLamp(k, L, LAMPS.homework.power, bulbM, 3);
   // a little fill from the lamp's bounce off the page
   const fill = new THREE.PointLight(LAMPS.colour, 0, 2.2, 2);
@@ -817,7 +854,8 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   cyl(k, 0.1, 0.15, 0.17, shade, -0.42, 1.08, tz - 0.25, 24, k.group, true);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.nurse.reach, 2);
   L.position.set(-0.42, 1.05, tz - 0.25);
-  addLamp(k, L, LAMPS.nurse.power, shade, 1);
+  addLamp(k, L, LAMPS.nurse.power * LAMPS.fill, shade, 1);
+  shadowSpot(k, [-0.42, 1.02, tz - 0.25], [0.15, 0.6, tz - 0.3], LAMPS.nurse.power * LAMPS.spot, 1.25);
   // the chair and the nurse: scrubs, a lanyard, hair up; shoes kicked off on the floor
   const chairW = M('#4A3220', { rough: 0.5 });
   const cz = tz - 0.62;
@@ -885,7 +923,8 @@ function supper(M: Mats, glass: THREE.Material): RoomKit {
   cyl(k, 0.24, 0.3, 0.22, shade, 0, RH - 1.05, tz, 32, k.group, true);
   const L = new THREE.PointLight(LAMPS.colour, 0, LAMPS.supper.reach, 2);
   L.position.set(0, RH - 1.1, tz);
-  addLamp(k, L, LAMPS.supper.power, shade, 1.3);
+  addLamp(k, L, LAMPS.supper.power * LAMPS.fill, shade, 1.3);
+  shadowSpot(k, [0, RH - 1.12, tz], [0, 0, tz + 0.05], LAMPS.supper.power * LAMPS.spot, 1.3);
   // a dresser with plates on the back wall
   const dw = M('#4A2E1A', { rough: 0.5 });
   box(k, 1.4, 0.85, 0.45, dw, 0.6, 0.425, z0 - RD + 0.24, 0.01);
@@ -907,7 +946,7 @@ function supper(M: Mats, glass: THREE.Material): RoomKit {
     return g;
   };
   const dad = new Folk({ kind: 'adult', height: 1.8, build: 1.1, skin: '#C49272', hair: '#3A2A1E', hairStyle: 'short', top: '#3E4A5E', sleeves: 'rolled', bottom: '#2A2A30', shoes: '#1E1A18' }, M);
-  const mum = new Folk({ kind: 'adult', height: 1.65, skin: '#C49272', hair: '#5A3420', hairStyle: 'pony', top: '#C9A27A', sleeves: 'long', bottom: '#5A4A3A', shoes: '#2A1E1A', apron: '#E6DCC8' }, M);
+  const mum = new Folk({ kind: 'adult', height: 1.65, skin: '#C49272', hair: '#5A3420', hairStyle: 'pony', top: '#4E6688', sleeves: 'long', bottom: '#5A4A3A', shoes: '#2A1E1A', apron: '#E6DCC8' }, M);
   const kid1 = new Folk({ kind: 'child', height: 1.25, skin: '#C49272', hair: '#5A3420', hairStyle: 'long', top: '#6A8A5A', sleeves: 'long', bottom: '#3A3A4A', shoes: '#B8B0A0' }, M);
   const kid2 = new Folk({ kind: 'teen', height: 1.52, skin: '#C49272', hair: '#2A1A12', hairStyle: 'short', top: '#A83A2A', sleeves: 'short', bottom: '#2E3440', shoes: '#E0DCD0' }, M);
   const seats: [Folk, number, number, number][] = [
@@ -961,7 +1000,10 @@ export class HeroRooms {
       return m;
     };
     this.rooms = [oldman(M, g(1.3)), baby(M, g(2.1)), dance(M, g(3.7)), homework(M, g(4.4)), nurse(M, g(5.9)), supper(M, g(6.2))];
-    for (const r of this.rooms) this.group.add(r.group);
+    for (const r of this.rooms) {
+      shadowsOn(r);
+      this.group.add(r.group);
+    }
   }
 
   room(id: RoomId) {

@@ -131,6 +131,9 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = eTimes(ctx);
     const W = await World.create(ctx, { street: false, power: true });
+    // the rooms' lamps cast soft shadows (their spots are the only shadow-casting lights in the film's outro)
+    ctx.cin.renderer.shadowMap.enabled = true;
+    ctx.cin.renderer.shadowMap.type = THREE.PCFShadowMap;
     const coda = await Coda.create(ctx.cin);
     coda.group.position.copy(W.streetAt);
     ctx.group.add(coda.group);
