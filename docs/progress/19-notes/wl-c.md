@@ -13,19 +13,21 @@ Resume: read `docs/progress/19-where-theres-life-briefs.md` › Every builder + 
 - copy.ts › C block: `C_V3` (boat, ship, torpedo), `C_ALONE` (letterHead, letterAsk), `C_CH2` (leave, groups west→east).
 
 ## Done (commits)
-- 06ce4d2b c-time + copy block; 80406231 v3 first pass on stand-ins; edaf2338 v3 on B's props; a7c6a42f alone first pass.
-- Switched v3 and alone from my stand-in to wl-a's Hall + StitchWork (CStage) — commit pending at the time of writing.
+- 06ce4d2b c-time + copy block; 80406231/edaf2338 v3 on stand-ins; a7c6a42f alone on stand-ins; 242c6046 CStage on wl-a's Hall + kit; 36e4ffd2 ch2 first pass.
+- 98e12a75 round 2 (other panels in the wide shots via c-hanging.ts, framings, holes so no fill lies under another); d5ff76f4 the one thread as wl-a's backThread + backlit reveal; 1cf6aa53 round 3 framings; 8eda5e6c EDIT.md › C; 2c36b3c7 Panel 3 reworked (madder frame round a bare-linen room, officers under their own scrolls, sail aft, holes clipped to their fills).
+- qa-fit 121.5–190.9 passes in both aspects (2026-10-05 ≈11:00).
 
-## Waiting on
-- wl-a: `StitchWork.backThread` (logs a warning for now) and a backlit amount for the reveal (A says the dawn's step 4 already puts the sun on the back of the screen).
+## State (2026-10-05 ≈11:15)
+- All three sections render on the real kit; review frames: `<scratch>/wl-c/r3l` (16:9) and `r3p` (9:16), newer checks in `k14`–`k18`.
+- Waiting on wl-a: gilt that reads gold out of direct sun (asked; THEY WERE NOT ALONE reads pale on the backlit front), gilt text `width`.
 
 ## Next
-1. Render v3 / alone with the real kit (slow on this machine: build a snapshot on port 5253 for batches), fix framings for the real hall and light.
-2. Write `ch2.ts`: shots S1 houses ("Where there's life"), S2 truck with the needle east along the procession (166.7–173.6), S3 banners on "lift…voice" (band back ≈173.8; beat accents on kick onsets), S4 the label on the wall (hall.hangLabel p6) 176.3–179.6, S5 the working edge: the needle stitching the next walker over its ink ("not over, not done"), S6 the hall wide in morning sun ("Rise…humanity", held), S7 cut on "win" (190.36).
-3. EDIT.md block C; qa-fit both aspects (`npx tsx render/qa-fit.ts --video life-3d --from 121.5 --to 190.9`, and `--w 1080 --h 1920`); three review rounds per shot.
+1. alone 'round' (141.3–143.2): the swing round the screen's free end is messy (passes close to the beam): widen the arc, keep the cloth's edge in frame, short shutter.
+2. ch2: check the needle at the working edge reads (poseNeedle); 9:16 hall shot; the label's context.
+3. Rubric pass per section and aspect; final review frames at the brief's times in `<scratch>/wl-c/final-l` and `final-p`.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
 - Frames: `npx tsx render/frames.ts --video life-3d --at <t,...> --out <scratch>/wl-c/rN [--w 1080 --h 1920] [--sheet]`
-- Snapshot: `npx vite build --outDir <scratch>/wl-c/dist --emptyOutDir` then `npx vite preview --outDir <scratch>/wl-c/dist --port 5253 --strictPort --host 127.0.0.1 &`, pass `--base http://127.0.0.1:5253`.
+- Snapshot: `<scratch>/wl-c/snap.sh` (a worktree at HEAD in `<scratch>/wl-c/wt` + my working section files and copy block, built into `<scratch>/wl-c/dist`), served by `npx vite preview --outDir <scratch>/wl-c/dist --port 5253 --strictPort --host 127.0.0.1 &`; pass `--base http://127.0.0.1:5253`. (The worktree: `git worktree add --detach <scratch>/wl-c/wt HEAD` and symlink node_modules.)
 - Commit copy.ts block: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/life/copy.ts "// ============================================================== C · V3 + ALONE + CH2 (builder C)" "\n// =+ D · " <files>`
