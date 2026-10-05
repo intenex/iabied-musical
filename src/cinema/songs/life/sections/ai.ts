@@ -5,7 +5,9 @@ import { LIFE } from '../look.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { StandInHall } from './e-standin.ts';
+import { Hall, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
+import { WlLabel } from '../../../heroes/wl-label.ts';
+import { SHARED, LABEL_KIT } from '../copy.ts';
 
 /**
  * AI · ≈71.67–86.94 · THE LAST PANEL: NOBODY'S BUILT IT YET (builder E). Storyboard: docs/storyboard-19.md › AI.
@@ -34,13 +36,12 @@ export const INK_DUR = { caption: 1.25, it: 1.6, thesis: 1.7 };
 export const CUT = { race: 0.28, it: 0.35, thesis: 0.32, macro: 0.3, label: 0.02, needle: -0.06 };
 /** the racers' stitching in time-lapse through the section (fraction stitched: start → end) */
 export const RACE_STITCH = [0.38, 0.5] as const;
-/** the stand-in dawn level (0 grey … 1 full morning) until wl-hall lands */
-const STANDIN_MORNING = 0.08;
 
 interface St {
   T: ETimes;
   frame: WlFrame;
-  hall: StandInHall;
+  hall: Hall;
+  label: WlLabel;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -68,11 +69,15 @@ const mixF = (a: Framing, b: Framing, u: number): Framing => ({
 const section: CinemaSection = {
   async setup(ctx) {
     const T = eTimes(ctx);
+    initDawn(ctx.clock);
+    const hall = new Hall();
+    ctx.group.add(hall.group);
     const frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
-    const hall = new StandInHall();
-    ctx.group.add(hall.group);
-    ST.set(ctx, { T, frame, hall });
+    const label = await WlLabel.create(ctx.cin, { label: SHARED.panels.last.label, id: 'life/ai/label', medium: LABEL_KIT.lastMedium });
+    label.set(frame.labelPlace());
+    ctx.group.add(label.group);
+    ST.set(ctx, { T, frame, hall, label });
   },
   update(ctx, sub: SubFrame) {
     const st = ST.get(ctx);
@@ -84,11 +89,10 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const s0 = shotStart(T, shot);
     const u = t - s0;
-    hall.light(STANDIN_MORNING);
-    cin.scene.background = new THREE.Color(0x0b0b0e);
+    hall.update(t, cin);
 
     // the panel: the race's ink and half its stitches are there; the caption, IT and the thesis draw on their words
-    frame.update(t, {
+    frame.update(sub.frameT, {
       ink: {
         race: 1,
         caption: seg(t, T.race, T.race + INK_DUR.caption),
@@ -97,7 +101,6 @@ const section: CinemaSection = {
       },
       stitch: { race: lerp(RACE_STITCH[0], RACE_STITCH[1], seg(t, T.aiStart, T.decide)) },
       needle: { mode: 'parked' },
-      back: 0.15,
     });
 
     let f: Framing;
@@ -141,7 +144,7 @@ const section: CinemaSection = {
         break;
       }
       case 'label': {
-        const a = frame.framing('tools', P);
+        const a = frame.framing('label', P);
         f = a;
         ap = 0.006;
         break;
@@ -155,12 +158,7 @@ const section: CinemaSection = {
       }
     }
     cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
-    const g = cin.grade;
-    g.exposure = 1.25;
-    g.bloom = 0.25;
-    g.vignette = 0.38;
-    g.grain = 0.05;
-    g.saturation = 0.95;
+    hallGrade(cin, t);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
