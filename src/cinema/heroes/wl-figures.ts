@@ -26,7 +26,7 @@ import { strokeText } from './sh-trails.ts';
  *   hanging (A's panel-local convention) x runs from the panel's west edge and y from the bottom hem:
  *   lower border 0..0.08, main register 0.08..0.42, upper border 0.42..0.50. A standing adult is 0.20 m.
  *
- *   PLANS (A's schema, wl-stitch.ts): { items: Stitch[] }, drawn in array order (later items lie on top);
+ *   PLANS (A's schema, re-exported from wl-stitch.ts): { items: Stitch[] }, drawn in array order (later on top);
  *   each item { kind, color, id?, seq? } with kind
  *     'stem' | 'split' | 'gilt' | 'running'  path: P2[], closed?, width?     (outlines, lettering, couched gold)
  *     'laid' | 'satin'                       poly: P2[], holes?, angle?, couch?  (fills; angle = lay direction, rad)
@@ -109,39 +109,10 @@ import { strokeText } from './sh-trails.ts';
  *     drawPlan2D(ctx2d, plan, { pxPerM, origin: [px, py] })  the same onto a canvas (a flat stand-in texture)
  */
 
-// ---------------------------------------------------------------- the plan schema (A's; wl-stitch.ts exports it)
-// Declared here until wl-stitch.ts lands; then these become re-exports of A's types.
+// ---------------------------------------------------------------- the plan schema (A's: wl-stitch.ts)
+import type { P2, Stitch, StitchBase, StitchPlan } from './wl-stitch.ts';
+export type { P2, Stitch, StitchBase, StitchPlan };
 
-export type P2 = [number, number];
-export interface StitchBase {
-  /** a WL colour (hex) */
-  color: string;
-  /** dotted motif id: schedule / unpick by prefix */
-  id?: string;
-  /** stitching order for the time-lapse (default: array order) */
-  seq?: number;
-}
-export type Stitch =
-  | (StitchBase & { kind: 'stem' | 'split' | 'gilt' | 'running'; path: P2[]; closed?: boolean; width?: number })
-  | (StitchBase & { kind: 'laid' | 'satin'; poly: P2[]; holes?: P2[][]; angle?: number; couch?: string; width?: number; spacing?: number; metal?: boolean })
-  | (StitchBase & { kind: 'knot'; at: P2[]; size?: number })
-  | (StitchBase & { kind: 'cross'; cells: P2[]; cell?: number })
-  | (StitchBase & { kind: 'ink'; path: P2[]; width?: number; opacity?: number })
-  | (StitchBase & {
-      kind: 'text';
-      text: string;
-      box: { x: number; y: number; w: number; h: number };
-      style: 'stem' | 'gilt' | 'cross' | 'ink';
-      align?: 'left' | 'center' | 'right';
-      valign?: 'top' | 'middle' | 'bottom';
-      maxCap?: number;
-      minCap?: number;
-      width?: number;
-      dots?: boolean;
-    });
-export interface StitchPlan {
-  items: Stitch[];
-}
 /** the path-like kinds (stem, split, gilt, running, ink) */
 export type PathStitch = Extract<Stitch, { path: P2[] }>;
 export const isPath = (it: Stitch): it is PathStitch => 'path' in it;
@@ -1705,7 +1676,7 @@ export function town(o: TownOpts = {}): PropPlan {
       items.push({ kind: 'knot', color: W.weld, id: `${b}.roof.finial`, at: [add(top, [0, bw * 0.3])], size: 0.004 });
       if (top[1] > tallest[1] - 1e-6 || k === 0) tallest = add(top, [0, bw * 0.3]);
       const wy = y0 + bh * 0.62;
-      items.push(...shape(`${b}.win`, [...arc([x + bw / 2, wy], bw * 0.16, bw * 0.16, 0, Math.PI, 5), [x + bw * 0.34, wy - bw * 0.3], [x + bw * 0.66, wy - bw * 0.3]], W.woad, W.walnut, 0, 'satin'));
+      items.push(...solid(`${b}.win`, [...arc([x + bw / 2, wy], bw * 0.16, bw * 0.16, 0, Math.PI, 5), [x + bw * 0.34, wy - bw * 0.3], [x + bw * 0.66, wy - bw * 0.3]], W.woad, W.walnut, 0, 'satin'));
     } else if (kind === 'hall') {
       items.push(...shape(`${b}.roof`, [[x - bw * 0.04, y0 + bh], [x + bw * 1.04, y0 + bh], [x + bw * 0.88, y0 + bh + bh * 0.5], [x + bw * 0.12, y0 + bh + bh * 0.5]], roof, W.walnut, 0));
       const na = Math.max(2, Math.round(bw / (h * 0.16)));
@@ -1839,7 +1810,7 @@ export function bomb(o: { kind?: 'thin' | 'fat'; len?: number; id?: string } = {
   const body = o.kind === 'fat' ? chaikin(ellipse([0, L * 0.38], L * 0.24, L * 0.36, 16), 1) : chaikin(capsule([0, 0], L * 0.75, L * 0.17, 5).map(([x, y]) => [y, x + L * 0.38] as P2), 1);
   items.push(...shape(`${id}.body`, body, W.ash, W.walnut, Math.PI / 2));
   const t0: P2 = [0, o.kind === 'fat' ? L * 0.72 : L * 0.74];
-  items.push(...shape(`${id}.fins`, [add(t0, [-L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.2]), add(t0, [-L * 0.13, L * 0.2])], W.walnut, W.walnut, 0, 'satin'));
+  items.push(...solid(`${id}.fins`, [add(t0, [-L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.04]), add(t0, [L * 0.13, L * 0.2]), add(t0, [-L * 0.13, L * 0.2])], W.walnut, W.walnut, 0, 'satin'));
   for (const dx of [-0.07, 0.07]) items.push({ kind: 'running', color: W.ash, id: `${id}.fall`, path: [[dx * L, L * 1.0], [dx * L, L * 1.9]] });
   return { items };
 }

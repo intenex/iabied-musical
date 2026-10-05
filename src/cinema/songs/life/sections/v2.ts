@@ -1,16 +1,150 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { WL } from '../palette.ts';
+import { Hall, initDawn, hallGrade, panelSurface, PANELS } from '../../../heroes/wl-hall.ts';
+import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
+import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
+import { panel1, panel2Base, panel2War, P1, P2X } from './v2-panel.ts';
+import { v2Times, type V2Times } from './b-time.ts';
+import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
+import { minJerk } from '../../../kit/motion.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-19.md). */
+/**
+ * V2 · 44.62–71.67 (builder B): THE SKEPTIC sings 1952 (`duet`; a gentle band enters at ≈45.0). Panels 1 and 2
+ * on the north wall of the hall, the morning still grey (A's dawn). Plans: ./v2-panel.ts. Word times: ./b-time.ts.
+ *
+ *   S1 [section start → "H-bomb"]  Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, the
+ *        soldiers walking home; a slow truck east.                                   ("Nineteen fifty-two,")
+ *   S2 ["H-bomb" → "Anyone"]      Panel 1, 1952, the Bayeux comet: on "second" the SECOND SUN is stitched in
+ *        time-lapse (its cloud rising from the sea, then the sun); the camera trucks east to the ship, whose men
+ *        shade their eyes, and on "shore" THESE MEN WONDER AT A SECOND SUN is stitched over them.
+ *   S3 ["Anyone" → "They were right"]  Panel 2, the war stitched in advance: missiles crossing the sea between two
+ *        coasts' cities; the caption HERE COMES THE NUCLEAR WAR stitched as it's sung, its WAR finishing on "war",
+ *        then · AS ANYONE COULD SEE.
+ *   S4 ["They were right" → "They were only wrong"]  along the war, a tag stitched on each "right":
+ *        THE FIRE (city B in flames, "fire,"), THE FALLOUT (grey knots raining on the fields, "fallout,"),
+ *        THE DEAD (lying still in the lower border, "dead").
+ *   S5 ["They were only wrong" → the cut]  close on the stitched WAR; a needle slides under its last stitch and,
+ *        on "decide", lifts it: the unpicking begins (ch1 carries it on).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** how long the time-lapse of each thing takes (s) */
+const SECOND_DUR = 1.55; // the second sun: column, cap, disc and rays, from "second"
+const WONDER_CAP_DUR = 1.35; // THESE MEN WONDER AT A SECOND SUN, from "shore"
+const CAP_A_LEAD = 0.4; // the war caption's first piece starts this long after "coming:"
+const WAR_DUR = 0.5; // WAR, ending on "war"
+const CAP_B_DUR = 1.3; // · AS ANYONE COULD SEE, right after "war"
+const TAG_DUR = 0.55; // THE FIRE / THE FALLOUT / THE DEAD, from their words
+/** the needle under WAR: arrives this long before "decide"; the unpicking window it starts (ch1 finishes it) */
+const NEEDLE_IN = 1.1;
+const LIFT_WINDOW = 26;
+/** camera regions (panel-local metres: centre x, y, width and height that must fit above the lyric tape) */
+const R_1945: Region = { panel: 'p1', x: 0.76, y: 0.255, w: 1.3, h: 0.36 };
+const R_1945b: Region = { panel: 'p1', x: 0.9, y: 0.255, w: 1.2, h: 0.34 };
+const R_ISLAND: Region = { panel: 'p1', x: 2.62, y: 0.26, w: 0.95, h: 0.32 };
+const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
+const R_WAR_W: Region = { panel: 'p2', x: 1.73, y: 0.255, w: 3.0, h: 0.36 };
+const R_WAR_N: Region = { panel: 'p2', x: 1.73, y: 0.27, w: 2.45, h: 0.32 };
+const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
+const R_FALLOUT: Region = { panel: 'p2', x: 4.5, y: 0.25, w: 1.35, h: 0.34 };
+const R_DEAD: Region = { panel: 'p2', x: 5.0, y: 0.13, w: 1.15, h: 0.2 };
+/** close on WAR: from, to (pushing in) */
+const R_WORD_A = { w: 0.46, h: 0.16 };
+const R_WORD_B = { w: 0.3, h: 0.1 };
+const SHOT = { fov: 30, pfov: 46 };
+
+let hall: Hall;
+let w1: StitchWork, w2: StitchWork;
+let needle: Needle;
+let T: V2Times;
+let warBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#A8472F';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx: SectionCtx) {
+    initDawn(ctx.clock);
+    T = v2Times(ctx);
+    hall = new Hall();
+    ctx.group.add(hall.group);
+    // the borders under and over both panels (D's; BORDER_PANEL leaves the dead's stretch of p2 blank for B's own dead)
+    const p1len = PANELS.p1.x1 - PANELS.p1.x0, p2len = PANELS.p2.x1 - PANELS.p2.x0;
+    const borders = (id: 'p1' | 'p2', len: number, seed: number) => ({
+      items: [
+        ...borderPlan({ band: 'lower', x0: 0, x1: len, y0: 0, h: 0.08, seed, specials: BORDER_PANEL[id].lower }).items,
+        ...borderPlan({ band: 'upper', x0: 0, x1: len, y0: 0.42, h: 0.08, seed: seed + 5, specials: BORDER_PANEL[id].upper }).items,
+      ],
+    });
+    w1 = new StitchWork({ items: [...borders('p1', p1len, 11).items, ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0], inkUnder: true });
+    w2 = new StitchWork({ items: [...borders('p2', p2len, 23).items, ...panel2Base().items, ...panel2War().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
+    ctx.group.add(w1.group, w2.group);
+    // what's stitched as it's sung (everything else was stitched long ago)
+    w1.schedule('p1.second', T.second, T.second + SECOND_DUR);
+    w1.schedule('p1.cap.wonder', T.shore, T.shore + WONDER_CAP_DUR);
+    w2.schedule('war.cap.a', T.coming + CAP_A_LEAD, T.war - WAR_DUR - 0.05);
+    w2.schedule('war.cap.war', T.war - WAR_DUR, T.war);
+    w2.schedule('war.cap.b', T.war + 0.08, T.war + 0.08 + CAP_B_DUR);
+    w2.schedule('war.tag.fire', T.fire, T.fire + TAG_DUR);
+    w2.schedule('war.tag.fallout', T.fallout, T.fallout + TAG_DUR);
+    w2.schedule('war.tag.dead', T.dead, T.dead + TAG_DUR);
+    // "decide": the first stitch of WAR lifts (a slow window: only a stitch or two comes out before the cut)
+    w2.unpick('war.cap.war', T.decide, T.decide + LIFT_WINDOW);
+    warBox = w2.bounds('war.cap.war');
+    needle = new Needle({ thread: WL.walnut });
+    ctx.group.add(needle.group);
   },
-  lyrics: () => ({ ...LIFE }),
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const cin = ctx.cin;
+    const t = sub.t, ft = sub.frameT;
+    hall.update(t, cin);
+    w1.update(ft);
+    w2.update(ft);
+    const starts = [0, T.hbomb - 0.1, T.anyone - 0.15, T.they - 0.12, T.only - 0.12];
+    const k = shotAt(starts, ft);
+    needle.group.visible = false;
+    if (k === 0) {
+      shootRegion(cin, lerpRegion(R_1945, R_1945b, t, 44.6, T.hbomb), SHOT);
+    } else if (k === 1) {
+      // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
+      shootRegion(cin, lerpRegion(R_ISLAND, R_SHIP, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), SHOT);
+    } else if (k === 2) {
+      shootRegion(cin, lerpRegion(R_WAR_W, R_WAR_N, t, T.anyone, T.they), SHOT);
+    } else if (k === 3) {
+      // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
+      const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);
+      shootRegion(cin, r, SHOT);
+    } else {
+      const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
+      const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
+      const reg: Region = { panel: 'p2', x: cx + 0.02, y: cy - 0.01, w: R_WORD_A.w + (R_WORD_B.w - R_WORD_A.w) * u, h: R_WORD_A.h + (R_WORD_B.h - R_WORD_A.h) * u };
+      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.0025 });
+      poseNeedle(t);
+    }
+    hallGrade(cin, t);
+  },
+  lyrics: (ctx, t) => {
+    // the tape sits low on the linen of the lower border and the sea; under the close WAR shot it's on clean linen
+    void ctx;
+    void t;
+    return { ...LIFE, place: 'low' };
+  },
 };
+
+/** the needle slides in under WAR's last stitch from the east, then tips up on "decide", lifting it */
+function poseNeedle(t: number) {
+  if (t < T.decide - NEEDLE_IN - 0.4) return;
+  const surf = panelSurface('p2');
+  const x = warBox.x1 - 0.004, y = (warBox.y0 + warBox.y1) / 2 - 0.002;
+  const at = surf.point(x, y);
+  const nrm = surf.normal(x, y);
+  const right = new THREE.Vector3(1, 0, 0);
+  const slide = minJerk(Math.min(1, Math.max(0, (t - (T.decide - NEEDLE_IN)) / (NEEDLE_IN * 0.8))));
+  const lift = minJerk(Math.min(1, Math.max(0, (t - T.decide) / 0.5)));
+  // under the stitch: the tip just beneath the thread's height, the shaft lying almost flat toward the east
+  const tip = at.clone().addScaledVector(right, 0.03 * (1 - slide) - 0.004).addScaledVector(nrm, 0.0006 + 0.004 * lift);
+  const eyeDir = right.clone().multiplyScalar(0.95).addScaledVector(nrm, 0.18 + 0.55 * lift).add(new THREE.Vector3(0, 0.12, 0));
+  needle.pose({ tip, eyeDir, visible: slide > 0.01 });
+}
+
 export default section;
