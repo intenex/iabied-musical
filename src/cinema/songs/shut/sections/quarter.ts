@@ -82,7 +82,7 @@ const ROW_CAST: [SdRole, number][] = [
 /** which cast member is centred on which word (index into ROW_CAST) */
 const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
 /** the tracking camera: how far behind the row (m), how high over the row's tread, the lens */
-const ROW_CAM = { back: 1.8, up: 1.85, fov: 36, fovP: 52 };
+const ROW_CAM = { back: 1.4, up: 1.6, fov: 40, fovP: 56 };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
@@ -388,7 +388,7 @@ const section: CinemaSection = {
         const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, ff)));
         const tread = SEATS.tread[row[i0].seat];
         const pos = p.clone().addScaledVector(a.facing, -ROW_CAM.back).setY(tread + ROW_CAM.up);
-        const target = p.clone().addScaledVector(a.facing, 12).setY(tread + 2.4);
+        const target = p.clone().addScaledVector(a.facing, 12).setY(tread + 2.2);
         cin.shot(pos, target, { fov: portrait ? ROW_CAM.fovP : ROW_CAM.fov, focus: ROW_CAM.back + 0.2, aperture: 0.02 });
         exposure = EXPOSURE.row;
         near = 0.05;

@@ -757,6 +757,8 @@ export interface SdPersonOpts {
   shoulders?: boolean;
 }
 
+/** where the child sits on a dad's shoulders (neck-local m): low on the base of his neck, behind his head */
+const SHOULDERS = { x: 0, y: 0.0, z: -0.1 };
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.02;
 /** the hand on a card's edge: fingers nearly straight along its face (the ring and pinky least, or their tips dig in) */
@@ -1085,13 +1087,14 @@ export class SdPerson {
     if (this.child) {
       const C = this.child;
       const cp = pose.child ?? {};
-      const neck = P.neck.localToWorld(new THREE.Vector3(0, 0.03, -0.02));
+      // her seat: the base of his neck, behind his head (his head comes up between her knees, in front of her)
+      const neck = P.neck.localToWorld(new THREE.Vector3(SHOULDERS.x, SHOULDERS.y, SHOULDERS.z));
       const kidScale = 1;
       const groupInv = inv;
       const local = neck.clone().applyMatrix4(groupInv);
       // her hips on his shoulders: the kid's seated hip height is 0.5 m × her scale below her origin
       const kk = C.def.stature / 1.78;
-      local.y -= 0.5 * kk - 0.02;
+      local.y -= 0.5 * kk;
       C.update(t, { pos: local, yaw: pose.yaw ?? 0, scale: kidScale, sit: 1, card: cp.card ?? 1.5, laugh: cp.laugh ?? 0, look: cp.look, frameT: pose.frameT, seed: seed + 9 });
       const CP = C.al.parts;
       if (CP) {
