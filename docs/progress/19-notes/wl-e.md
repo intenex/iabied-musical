@@ -8,6 +8,15 @@ Brief: `docs/progress/19-where-theres-life-briefs.md` › Every builder, wl-e. P
 - d49fe842: the frame now uses A's kit: a ClothSurface in the slate plane, Linen, and a StitchWork from `lastPlan()` in `heroes/wl-frame-plan.ts` (the kit's schema in cloth metres; ids are listed in its header). The state's progress values drive the kit's schedules. The sun seen through the cloth is an additive bloom film. The kit's gilt Needle (parked under a bite of linen, `work` at an edge, `pierce`/`pull`), the label stand, HALL_U/HALL_GLSL everywhere. ai.ts runs on the real Hall with D's WlLabel. e-standin.ts is gone.
 - WARNING learned: never `git rm --cached` or stage anything in the shared index (a staged deletion got swept into another commit and broke HEAD). Path-limited commits only.
 
+- b9ec21c3: the ai round. The IT was redrawn (a heaving mass, lidded eyes, the mask with its ties, arms with suckers, hatching, its name on a scroll). The designer's notes went in (copy.ts E_FRAME). The needle now sits right of the F. Both aspects were re-framed.
+- 77d701de, 7184845b: final and outro, first pass (shot table in EDIT.md › E).
+  - e-hanging.ts puts every exported panel into the final's hall.
+  - e-card.ts is the end card: printed, propped on the shelf under the IF.
+  - The IF couches letter by letter, outline then fill.
+  - D's prayer passes `stitch.if = FRAME.ifSplit` (the whole gold I) from the hit at 239.26, and my final continues from it.
+- 3d09d654: EDIT.md › E written.
+- qa-fit passes in both aspects (71.7–86.9 and 240.1–291.5).
+
 ## Fast renders (the shared dev server reloads constantly, and the page sets up all 12 sections)
 A scratch dev tree runs on port 5255 where only ai, final and outro set up; the other sections load `e-stub.ts`:
 - `<scratch>/wl-e/dev` is a git worktree of HEAD with node_modules symlinked.
@@ -22,9 +31,14 @@ A scratch dev tree runs on port 5255 where only ai, final and outro set up; the 
 - wl-b: the racers are `rider()` / `figure({ role: 'racer', pose: 'ride', outlineOnly | ink })` (rider() isn't committed yet).
 
 ## Next
-1. Look at the ai frames on the kit (r1). Fix the needle pose, the label placement, the lyric placement and the IT drawing's legibility. Then do 3+ review rounds in both aspects.
-2. The ai section: a label stand (WlLabel with lastMedium), better ink capitals for the designer's hand, the needle pose, lyric placement.
-3. final.ts and outro.ts. The shot plan:
+1. Polish round 2, both aspects:
+   - The final's hall wide is weak: the hanging is a thin strip in shade. Try a lower angle along the wall on the sun patches, which land around x 10 and x 17 at the final's sun.
+   - The voices truck still blurs.
+   - The oak of the frame (grain, chamfers, worn wax).
+   - The rise: a bigger glow, and the stitched sun lining up exactly.
+   - The ai east shot in 9:16.
+2. Score every rubric row; send the director the frame paths.
+3. (Done) the final/outro shot plan, for reference:
    - 240.10 hall wide in full sun (the panels need the owners' plans via hall.addWork; check what each sections/*-panel.ts exports);
    - 244.92 the IF couched in time-lapse, needle 'work' at 'if';
    - 249.06 the 1952 needle holes (B's Panel 2, unpicked), then the inked race;
