@@ -16,8 +16,9 @@ import { Night } from '../../../heroes/ld-night.ts';
  * then the climb goes on past the book's last price into dark glass and cloud, the climber alone in its own light,
  * the ×5 arrows promising more up into the dark, "(boom)" = black, one `??` sputtering in it, and the lights back
  * on "Nobody knows": every TOP RUNG? the same `??`. Shots (frame-time windows from the sung words, b-time.ts):
- *   S1 step      31.57 → 2nd "Climb"   rung 2 strikes on "Climb", the climber steps up; "(climb)" echoes on the next
- *                                      tower; $50,000,000,000 on "fifty". A slow crane up, a kick on the stomp.
+ *   S1a echo     31.57 → "fifty" − 0.22 rung 2 strikes on "Climb", the climber steps up; tower 4 in the right background
+ *                                      strikes its rung on "(climb)" (the echo). A slow crane, a kick on the stomp.
+ *   S1b step     → 2nd "Climb"         close on the ladder and PAYOUT 2: $50,000,000,000 on "fifty".
  *   S2 list      → 3rd "Climb"         along the PAYOUT column from its outer end: $10B, $50B stacked; rung 3 and
  *                                      $250,000,000,000 strike on "two-fifty". Drifting in.
  *   S3 trillion  → 4th "Climb"         front-on PAYOUT 4: $1,250,000,000,000 on "trillion"; pull back on "and a
@@ -50,6 +51,8 @@ const CLIMBER_LIGHT = 2.6;
 const plan = (T: HookTimes): HookPlan => ({ from: 1, payout: [-1e9, T.fifty, T.twoFifty, T.trillion] });
 /** the rung the climber stands on for "In the dark" (ld-ladder darkShot; D's loop uses DARK_RUNG + 1) */
 const DARK_RUNG = 5;
+/** the cut from the echo shot to the close PAYOUT 2 comes this long before "fifty" */
+const FIFTY_LEAD = 0.22;
 /** the camera kick on each "Climb" (m) and its decay (s) */
 const KICK = 0.035;
 const KICK_TAU = 0.16;
@@ -80,6 +83,7 @@ type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: num
 
 /** S1..S9 by frame time */
 function shotId(ft: number) {
+  if (ft < T.fifty - FIFTY_LEAD) return 'echo';
   if (ft < T.climb[1]) return 'step';
   if (ft < T.climb[2]) return 'list';
   if (ft < T.climb[3]) return 'trillion';
@@ -98,6 +102,14 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
   const plate4x = -(hw + LADDER.plateGap) - W4 / 2;
   const topX = hw + LADDER.plateGap + LADDER.topW / 2;
   switch (id) {
+    case 'echo': {
+      // from the front left, aimed 40° off the row: the climber steps up on the left, and tower 4 (AI & SONS)
+      // in the right background strikes its own rung on "(climb)": the echo
+      const e = easeInOutCubic(seg(t, 31.4, T.fifty));
+      const p: [number, number, number] = portrait ? [-3.6, 1.5 + 0.5 * e, 12.5] : [-5.2, 1.6 + 0.5 * e, 9.8];
+      const d = portrait ? [6.4, 1.0, -7.7] : [7.66, 0.9, -6.43];
+      return { p, tg: [p[0] + d[0], p[1] + d[1], p[2] + d[2]], fov: portrait ? 50 : 38, ap: AP.wide };
+    }
     case 'step': {
       const e = easeInOutCubic(seg(t, 31.4, T.climb[1]));
       return portrait
@@ -132,7 +144,7 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       const y = 1.4 + head * 0.92;
       return portrait
         ? { p: [-3.4, y - 0.3, 9.6], tg: [-2.6, y + 0.8, 0], fov: 52, ap: AP.mid }
-        : { p: [-4.6, y - 0.3, 3.9], tg: [-1.6, y + 0.4, 0], fov: 42, ap: AP.mid };
+        : { p: [-4.4, y - 0.35, 5.8], tg: [-2.6, y + 0.4, 0], fov: 42, ap: AP.mid };
     }
     case 'top': {
       // under the climber on rung 5, tilting up the dark ladder into the black
@@ -168,8 +180,10 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
 function focusPoint(id: string, ft: number): THREE.Vector3 {
   const pay = (r: number) => hero.plateFrame(r, 'payout').center;
   switch (id) {
+    case 'echo':
+      return hero.rungFrame(2).pos;
     case 'step':
-      return ft < T.fifty - 0.3 ? hero.rungFrame(2).pos : pay(2).lerp(hero.rungFrame(2).pos, 0.4);
+      return pay(2).lerp(hero.rungFrame(2).pos, 0.4);
     case 'list':
       return pay(3);
     case 'trillion':
