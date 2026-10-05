@@ -138,7 +138,9 @@ export function chorusLayers(R: ChorusRegions, P: ChorusPictures, C: ChorusTimes
     { t0: C.and - 0.05, region: R.others, fn: oceanOfSeat, flip: { kind: 'round', from: FAR_C, dur: EARTH_ROUND, both: true } },
     { t0: C.and - 0.05, region: R.map, picture: P.map, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.5 } },
   ];
-  const echo = (t0: number, dir: 1 | -1): Wave => ({ t0, speed: ECHO_WAVE.speed, startU: FAR_C, laps: 1, amp: ECHO_WAVE.amp, width: ECHO_WAVE.width, dir, span: 0.5, ink: INK.white, band: ECHO_WAVE.band });
+  // the echoes leave the far stand from its two ends and run round the bowl to meet opposite it (the far stand keeps
+  // its picture)
+  const echo = (t0: number, dir: 1 | -1): Wave => ({ t0, speed: ECHO_WAVE.speed, startU: dir > 0 ? FAR_U[1] : FAR_U[0], laps: 1, amp: ECHO_WAVE.amp, width: ECHO_WAVE.width, dir, span: 0.5 - (FAR_U[1] - FAR_U[0]) / 2, ink: INK.white, band: ECHO_WAVE.band });
   const waves = (t: number): Wave[] => {
     if (t >= C.world - 0.5) return [{ t0: C.world, speed: BREATH.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH.width, dir: 1, span: 1, ink: INK.ice, band: BREATH.band }];
     if (t >= C.shut3[2] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1), echo(C.shut3[2], 1), echo(C.shut3[2], -1)];

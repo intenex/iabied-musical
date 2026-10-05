@@ -264,7 +264,10 @@ void main() {
   else if (part == 12.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
   else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? vec3(0.07, 0.07, 0.08) : skin;
   else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
-  vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : srgb(alb) * (0.85 + 0.3 * hs(id, 48.0 + part));
+  vec3 lalb = srgb(alb);
+  float lum = dot(lalb, vec3(0.2126, 0.7152, 0.0722));
+  // real clothes under floodlight are less saturated than a palette: pull the fans toward grey a little
+  vAlb = part < 2.5 ? vec3(0.95 + 0.1 * hs(id, 48.0)) : mix(vec3(lum), lalb, 0.78) * (0.85 + 0.3 * hs(id, 48.0 + part));
   vSpec = spec;
   vVis = aVis;
   // a fan holding the card up is in its shadow (and the row in front's): the grout between the cards reads dark
@@ -387,6 +390,29 @@ void main() {
 #endif
   } else if (part < 2.5) {
     alb = vec3(0.78, 0.76, 0.72) * vAlb;
+  } else {
+    // the fans' materials (they matter in close shots from behind: hair, knit, cloth, plastic)
+    vec3 q = vLocal;
+    float a = atan(q.x, q.z);
+    if (part == 5.0 || part == 20.0 || part == 28.0) {
+      // hair: strands combed back and down, darker at the roots, a sheen along them
+      float st = vn(vec2(a * 34.0, q.y * 7.0)) * 0.55 + vn(vec2(a * 95.0, q.y * 16.0)) * 0.45;
+      alb *= 0.55 + 0.75 * st;
+      spec *= 0.6 + 1.6 * st;
+      specPow = 22.0;
+    } else if (part == 21.0 || part == 22.0) {
+      // knit: ribs round the beanie, a pom's fluff
+      float rib = 0.5 + 0.5 * sin(a * 26.0);
+      alb *= 0.78 + 0.3 * rib + 0.12 * vn(q.xy * 400.0);
+    } else if (part == 26.0) {
+      // a rain poncho: thin plastic, creased, glossy
+      alb *= 0.85 + 0.25 * vn(vec2(a * 6.0, q.y * 18.0));
+      specPow = 60.0;
+    } else if (part != 4.0 && part != 13.0 && !(part > 9.5 && part < 11.5)) {
+      // cloth: soft folds and a weave
+      float f = vn(q.xy * 13.0 + q.z * 7.0) * 0.55 + vn(vec2(q.y * 31.0, a * 4.0)) * 0.45;
+      alb *= 0.8 + 0.34 * f + 0.08 * vn(q.xy * 520.0);
+    }
   }
   // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
   vec3 dif, spc;

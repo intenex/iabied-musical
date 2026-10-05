@@ -34,5 +34,6 @@ export function moneyShot(VIEWS: { opposite: (o: { u?: number; v?: number; portr
   const v = o.portrait
     ? VIEWS.opposite({ u: o.u, portrait: true, fov: o.fovP ?? 50, from: { u: o.from?.u, v: 0.84, lift: 3 } })
     : VIEWS.opposite({ u: o.u, portrait: false, fov: o.fov, from: o.from });
-  return withHeadroom(v, o.headroom ?? (o.portrait ? 0.06 : 0.085));
+  // 9:16 centres the stand a little low (the lines sit in the sky over it, the field below it)
+  return withHeadroom(v, o.portrait ? -0.03 : o.headroom ?? 0.085);
 }

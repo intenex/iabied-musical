@@ -187,8 +187,8 @@ export function nearGeometry() {
   neck.translate(0, 0.655, 0);
   parts.push(tag(neck, P.neck));
   // head (seen from behind and in profile only)
-  const head = new THREE.SphereGeometry(0.103, 24, 18);
-  head.scale(0.88, 1.07, 0.98);
+  const head = new THREE.SphereGeometry(0.097, 24, 18);
+  head.scale(0.88, 1.08, 0.99);
   head.translate(0, 0.8, 0.008);
   parts.push(tag(head, P.head));
   // short hair: a cap over the crown and the back of the head

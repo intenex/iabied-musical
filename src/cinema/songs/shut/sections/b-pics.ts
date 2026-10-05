@@ -178,35 +178,35 @@ export function pausePic(p: Picture) {
   const b1 = bandBox(p, 1, 0, 1, 0.33, 0.67);
   p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
   p.text(B_CHORUS.pause.sign, { x: b1.x + 2, y: b1.y + 1, w: b1.w - 4, h: b1.h - 2 }, INK.black, { id: 'b/pause/sign' });
-  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 3, 0.31, 0.69), INK.white, { id: 'b/pause/sub' });
+  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.31, 0.69), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900 });
   return p;
 }
 /** WE PROMISE / TO BE CAREFUL, and the hand behind its back with its fingers crossed */
 export function promisePic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.promise[0], bandBox(p, 2, 6, 1.5), INK.black, { id: 'b/promise/0' });
-  p.text(B_CHORUS.promise[1], bandBox(p, 1, 6, 1.5), INK.black, { id: 'b/promise/1' });
-  // band 0: a fist with two fingers crossed (gold, outlined black), behind a jacket's hem (the back)
+  p.text(B_CHORUS.promise[0], bandBox(p, 2, 6, 1.5, 0.14, 0.86), INK.black, { id: 'b/promise/0', stretch: 1.6 });
+  p.text(B_CHORUS.promise[1], bandBox(p, 1, 6, 1.5, 0.14, 0.86), INK.black, { id: 'b/promise/1', stretch: 1.6 });
+  // band 0: a hand held behind a back (a jacket's hem across the band), its fingers crossed: gold, big
   const b0 = BANDS_Y[0];
   const cx = p.w * 0.5,
-    cy = (b0[0] + b0[1]) / 2 + 2;
-  p.rect(0, b0[0], p.w, b0[0] + 6, INK.black);
+    cy = (b0[0] + b0[1]) / 2 + 3;
+  p.rect(p.w * CONTENT[0], b0[0], p.w * CONTENT[1], b0[0] + 7, INK.black);
   p.shape(
     (c, _W, _H, kx, ky) => {
-      const s = (b0[1] - b0[0]) * 0.36 * ky;
+      const s = (b0[1] - b0[0]) * 0.42 * ky;
       c.translate(cx * kx, cy * ky);
-      // the fist
+      // the cuff (from the jacket hem), the fist, two fingers crossed
+      c.fillRect(-s * 0.55, s * 0.55, s * 1.1, s * 0.8);
       c.beginPath();
-      c.ellipse(0, s * 0.35, s * 0.85, s * 0.6, 0, 0, Math.PI * 2);
+      c.ellipse(0, s * 0.25, s * 0.9, s * 0.62, 0, 0, Math.PI * 2);
       c.fill();
-      // two fingers, crossed
       c.lineCap = 'round';
-      c.lineWidth = s * 0.34;
+      c.lineWidth = s * 0.36;
       c.beginPath();
-      c.moveTo(-s * 0.32, s * 0.1);
-      c.lineTo(s * 0.22, -s * 1.15);
-      c.moveTo(s * 0.3, s * 0.1);
-      c.lineTo(-s * 0.18, -s * 1.15);
+      c.moveTo(-s * 0.36, 0);
+      c.lineTo(s * 0.26, -s * 1.25);
+      c.moveTo(s * 0.32, 0);
+      c.lineTo(-s * 0.22, -s * 1.25);
       c.stroke();
     },
     INK.gold,
@@ -216,7 +216,7 @@ export function promisePic(p: Picture) {
 /** a press release: FOR IMMEDIATE RELEASE over lines of type */
 export function releasePic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.release, bandBox(p, 2, 4, 2), INK.black, { id: 'b/release/head' });
+  p.text(B_CHORUS.release, bandBox(p, 2, 4, 2, 0.16, 0.84), INK.black, { id: 'b/release/head', stretch: 1.5 });
   for (const band of [1, 0] as const) {
     const [a, b] = BANDS_Y[band];
     for (let y = a + 2, k = 0; y < b - 2; y += 4, k++) {
