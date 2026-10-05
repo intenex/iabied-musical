@@ -62,8 +62,8 @@ Full API in the file header (stable; it only grows).
 | R1b fifty | → 2nd "Climb" (91.03) | close three-quarter on tower 2's $50,000,000,000, the others receding | `camera('fifty')`, `FIFTY_LEAD` |
 | R2 pair | → 3rd "Climb" (94.15) | tower 4's PAYOUT 3 big, tower 3's beyond: $250,000,000,000 together | `camera('pair')`, `PAIR` |
 | R3 file | → 4th "Climb" (97.26) | the diagonal file from tower 3's $1,250,000,000,000 | `camera('file')` |
-| R4 past | → "ladder" − 0.25 (99.25) | plates 5–6 front-on with the enamel plate (SHARED.plates.extrapolation; lamp on at "nobody"); rung 5 on "Climb", $6,250,000,000,000 on "nobody", rung 6 on "where" | `camera('past')`, `ENAMEL` (centre, size), `plan()` |
-| R5 tunnel | → "In" (100.73) | inside tower 3's cage looking up the hoops into the cloud; $31,250,000,000,000 strikes on "ladder" | `camera('tunnel')` |
+| R4 past | → "ends" − `TUNNEL_LEAD` (99.74) | plates 5–6 front-on with the enamel plate (SHARED.plates.extrapolation; lamp on at "nobody"); rung 5 on "Climb", $6,250,000,000,000 on "nobody", rung 6 on "where", $31,250,000,000,000 on "ladder"; 9:16 holds on the enamel and the numbers' leading digits | `camera('past')`, `ENAMEL` (centre, size), `plan()` |
+| R5 tunnel | → "In" (100.73) | inside tower 3's cage above the climber, looking up the hoops into the cloud by "ends" | `camera('tunnel')`, `TUNNEL_LEAD` |
 | R6 darkrow | → "Every" (103.90) | the whole row front-on from far: the cloud down a notch on each of the four "dark"s | `camera('darkrow')`, the cloud in `update()` |
 | R7 race | → "And" (106.25) | along the row from its right end: eight ×5 chasers climbing a word at a time | `camera('race')`, `CHASE(i)` (bulb chase speeds) |
 | R8 tops | → "(boom)" (107.32) | low under the row, looking up its tops into the cloud | `camera('tops')` |
