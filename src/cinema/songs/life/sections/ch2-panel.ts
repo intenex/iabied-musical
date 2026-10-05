@@ -1,0 +1,199 @@
+import { WL } from '../palette.ts';
+import { SHARED, C_CH2 } from '../copy.ts';
+import { citizen, figure, house, place, poleBanner, type Figure } from '../../../heroes/wl-figures.ts';
+import type { Ch2Times } from './c-time.ts';
+import { h1, lerp, merge, spline, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
+
+/**
+ * PANEL 6 · NOW · THE PROCESSION (builder C; the panel's design, imported by any builder's wide shot). On the
+ * north wall again (wl-hall R3), just east of the crossing screen.
+ *
+ * Read left to right (west to east):
+ *   THE HOUSES: four little houses like Panel 5's, their doors open, a person stepping out of each:
+ *     HERE THEY COME OUT OF THEIR HOUSES (on "Where there's life").
+ *   THE PROCESSION OF EVERYONE, walking east, each walker a step further on in the stride than the one behind
+ *     (the stitched flipbook): those just out of their houses, then the people who build AI, grandparents,
+ *     teachers, children, police officers, soldiers, mothers and fathers, each group named over its heads as the
+ *     Bayeux names its people; at the head three walkers with poles. It is STITCHED AS IT WALKS: the needle
+ *     works east from walker to walker through the chorus, the camera trucking with it. HERE THEY FIND EACH
+ *     OTHER over the middle (on "un-write"). On "lift up our voice" the poles rise and their banners are worked:
+ *     WE'D RATHER NOT DIE OF THIS · NOBODY BUILDS IT · A TREATY, PLEASE, and HERE THEY LIFT UP THEIR VOICE.
+ *   THE WORKING EDGE: beyond the head, more walkers only drawn in the designer's ink (not stitched yet). On "It's
+ *     not over, it's not done" the needle stitches the first of them: the procession isn't finished.
+ *
+ * Panel-local metres (c-plan.ts): x from the panel's west edge, y up from the bottom hem; the main register is
+ * 0.08–0.42. `panel6()` is the timeless plan (ids 'p6.*'), `panel6Sched(T)` when its parts are worked. P6 has
+ * the cameras' points; `walkers()` the procession's layout (each walker's x, so a camera can follow the needle).
+ */
+
+export const P6_LEN = 5.5;
+
+export const P6 = {
+  ground: 0.094,
+  /** a walker's height and the spacing in a group, the gap between groups */
+  walkerH: 0.19,
+  spacing: 0.112,
+  groupGap: 0.06,
+  /** the procession's tail (first walker west) */
+  x0: 1.2,
+  /** the houses */
+  houses: { n: 4, x0: 0.17, dx: 0.255, w: 0.12, h: 0.08 },
+  /** the name band over the heads, the top caption band */
+  nameY0: 0.302,
+  nameY1: 0.338,
+  capY0: 0.376,
+  capY1: 0.415,
+  /** how far the banner poles rise on "voice" (m) and the banners' size */
+  poleRise: 0.07,
+  banner: { w: 0.2, h: 0.058 },
+  /** ink walkers beyond the head */
+  inkN: 4,
+};
+
+type Group = { name?: string; roles: string[] };
+/** the procession west → east (the head last): group names from copy.ts › C_CH2.groups (west → east) */
+function groups(): Group[] {
+  const g = C_CH2.groups;
+  return [
+    { roles: ['citizen', 'citizen', 'child', 'citizen'] },
+    { name: g[0], roles: ['signer', 'signer', 'signer'] },
+    { name: g[1], roles: ['elder', 'elder'] },
+    { name: g[2], roles: ['scholar', 'scholar'] },
+    { name: g[3], roles: ['child', 'child', 'child'] },
+    { name: g[4], roles: ['police', 'police'] },
+    { name: g[5], roles: ['soldier', 'soldier'] },
+    { name: g[6], roles: ['mom', 'child', 'dad', 'mom', 'dad'] },
+    { roles: ['citizen', 'citizen', 'citizen'] },
+  ];
+}
+
+export interface Walker {
+  i: number;
+  x: number;
+  role: string;
+  group: number;
+  carries: number;
+  fig: Figure;
+}
+
+/** the walkers' layout (deterministic): x of each walker's feet, its figure (placed at the origin) */
+export function walkers(): { list: Walker[]; spans: { name?: string; x0: number; x1: number }[]; head: number } {
+  const list: Walker[] = [];
+  const spans: { name?: string; x0: number; x1: number }[] = [];
+  let x = P6.x0;
+  let i = 0;
+  const G = groups();
+  G.forEach((g, gi) => {
+    const sx = x;
+    const headGroup = gi === G.length - 1;
+    g.roles.forEach((role, k) => {
+      const child = role === 'child';
+      const carries = headGroup ? k : -1;
+      const style = role === 'citizen' ? citizen(41 + i * 7) : (role as never);
+      // each walker a step on in the stride from the one behind: the stitched flipbook
+      const phase = (i * 0.165) % 1;
+      const fig = figure({ role: style, pose: carries >= 0 ? 'hold' : role === 'elder' ? 'limp' : 'walk', phase, id: `p6.walk.${i}`, seed: 300 + i, height: P6.walkerH, hold: carries >= 0 ? 'pole' : role === 'elder' ? 'stick' : 'none', facing: 1 });
+      list.push({ i, x, role, group: gi, carries, fig });
+      x += child ? P6.spacing * 0.78 : P6.spacing;
+      i++;
+    });
+    spans.push({ name: g.name, x0: sx - P6.spacing * 0.35, x1: x - P6.spacing * 0.65 });
+    x += P6.groupGap;
+  });
+  return { list, spans, head: list[list.length - 1].x };
+}
+
+/** the panel's stitch plan (timeless; ids 'p6.*') */
+export function panel6(): StitchPlan {
+  const items: Stitch[] = [];
+  const add = (p: StitchPlan) => items.push(...p.items);
+  const gy = P6.ground;
+
+  // ---- the ground under everyone: a stem line with tufts
+  items.push({ kind: 'stem', color: WL.sage, id: 'p6.ground', path: spline([[0.04, gy], [2.5, gy + 0.002], [P6_LEN - 0.05, gy - 0.001]], 8) });
+  for (let i = 0; i < 80; i++) {
+    const x = 0.06 + i * 0.068 + h1(i + 50) * 0.02;
+    items.push({ kind: 'stem', color: WL.sage, id: 'p6.ground.tuft', path: [[x, gy], [x + 0.004, gy + 0.012]] });
+  }
+
+  // ---- THE HOUSES, doors open, a person stepping out of each
+  const H = P6.houses;
+  for (let i = 0; i < H.n; i++) {
+    const x = H.x0 + i * H.dx;
+    const hp = house({ w: H.w, h: H.h, seed: 101 + i * 5, id: `p6.house.${i}`, empty: true, door: 'open' });
+    add(place(hp, { at: [x, gy] }));
+    const door: P2 = [x + hp.anchors.door[0], gy];
+    const role = ['mom', 'dad', 'elder', 'citizen'][i];
+    const style = role === 'citizen' ? citizen(77 + i) : (role as never);
+    add(place(figure({ role: style, pose: 'walk', phase: 0.15 + i * 0.2, id: `p6.out.${i}`, seed: 500 + i, height: P6.walkerH * 0.96, facing: 1 }), { at: [door[0] + 0.035, gy] }));
+  }
+  items.push({ kind: 'text', color: WL.walnut, id: 'p6.cap.out', text: C_CH2.leave, box: { x: 0.08, y: P6.capY0, w: 1.06, h: P6.capY1 - P6.capY0 }, style: 'stem', align: 'left' });
+
+  // ---- THE PROCESSION: each walker, the groups' names, the head's poles and banners
+  const W = walkers();
+  for (const w of W.list) add(place(w.fig, { at: [w.x, gy] }));
+  for (const s of W.spans) {
+    if (!s.name) continue;
+    items.push({ kind: 'text', color: WL.walnut, id: `p6.name.${W.spans.indexOf(s)}`, text: s.name, box: { x: s.x0, y: P6.nameY0, w: s.x1 - s.x0, h: P6.nameY1 - P6.nameY0 }, style: 'stem', align: 'center' });
+  }
+  for (const w of W.list) {
+    if (w.carries < 0 || !w.fig.anchors.holdTip) continue;
+    const tip: P2 = [w.x + w.fig.anchors.holdTip[0], gy + w.fig.anchors.holdTip[1]];
+    const top: P2 = [tip[0], tip[1] + P6.poleRise];
+    // the pole raised (its extension) and the banner on it, worked on "voice"
+    items.push({ kind: 'satin', color: WL.oak, id: `p6.banner.${w.carries}.pole`, poly: [[tip[0] - 0.0016, tip[1] - 0.004], [tip[0] + 0.0016, tip[1] - 0.004], [top[0] + 0.0016, top[1]], [top[0] - 0.0016, top[1]]], angle: Math.PI / 2 });
+    add(poleBanner({ text: SHARED.panels.voices.banners[w.carries], top, w: P6.banner.w, h: P6.banner.h, id: `p6.banner.${w.carries}`, cloth: [WL.buff, WL.weld, WL.woadPale][w.carries % 3] }));
+  }
+  // the captions over the middle and over the head
+  const mid = W.list[Math.floor(W.list.length * 0.4)].x;
+  items.push({ kind: 'text', color: WL.walnut, id: 'p6.cap.find', text: SHARED.panels.voices.captions[0], box: { x: mid - 0.25, y: P6.capY0, w: 1.15, h: P6.capY1 - P6.capY0 }, style: 'stem', align: 'left' });
+  items.push({ kind: 'text', color: WL.walnut, id: 'p6.cap.voice', text: SHARED.panels.voices.captions[1], box: { x: W.head - 0.95, y: P6.capY0, w: 1.3, h: P6.capY1 - P6.capY0 }, style: 'stem', align: 'left' });
+
+  // ---- THE WORKING EDGE: more walkers beyond the head, only inked; the first stitched over its ink on "not done"
+  for (let k = 0; k < P6.inkN; k++) {
+    const x = W.head + 0.16 + k * P6.spacing;
+    const opts = { role: citizen(900 + k), pose: 'walk', phase: (W.list.length + k) * 0.165 % 1, seed: 900 + k, height: P6.walkerH, facing: 1 as const };
+    add(place(figure({ ...opts, id: `p6.ink.${k}`, ink: true }), { at: [x, gy] }));
+    if (k === 0) add(place(figure({ ...opts, id: 'p6.next.0' }), { at: [x, gy] }));
+  }
+  return merge({ items });
+}
+
+/** the needle's walk along the procession: walker i is worked from needleT(i) (song s) */
+export function needleTimes(T: Ch2Times) {
+  const W = walkers();
+  const n = W.list.length;
+  const tA = T.where2 - 0.15;
+  const tB = T.lift - 0.1;
+  return W.list.map((w) => lerp(tA, tB, w.i / n));
+}
+
+/** when Panel 6's parts are worked (song seconds, keyed to the sung words): [id prefix, t0, t1] */
+export function panel6Sched(T: Ch2Times): Sched {
+  const s: Sched = [];
+  // the people step out of their houses on "Where there's life, there's hope"; the caption with them
+  for (let i = 0; i < P6.houses.n; i++) s.push([`p6.out.${i}.`, lerp(T.where1, T.hope1, i / P6.houses.n), lerp(T.where1, T.hope1, i / P6.houses.n) + 0.6]);
+  s.push(['p6.cap.out', T.where1 + 0.1, T.hope1 + 0.4]);
+  // the procession worked walker by walker from "breath" to "lift": the needle walking east
+  const W = walkers();
+  const nt = needleTimes(T);
+  const dur = (nt[1] - nt[0]) * 1.4;
+  W.list.forEach((w, i) => s.push([`p6.walk.${w.i}.`, nt[i], nt[i] + dur]));
+  // each group's name as its last walker is done
+  W.spans.forEach((sp, g) => {
+    if (!sp.name) return;
+    const last = W.list.filter((w) => w.group === g).pop()!;
+    s.push([`p6.name.${g}`, nt[last.i] + dur * 0.6, nt[last.i] + dur * 0.6 + 0.5]);
+  });
+  // HERE THEY FIND EACH OTHER on "un-write … written"
+  s.push(['p6.cap.find', T.unwrite, T.written + 0.2]);
+  // the poles rise and the banners are worked on "lift up our voice", one after another; the caption with them
+  for (let k = 0; k < 3; k++) {
+    const a = lerp(T.lift, T.voice, k / 3);
+    s.push([`p6.banner.${k}.`, a, a + 0.55]);
+  }
+  s.push(['p6.cap.voice', T.voice - 0.25, T.voice + 0.6]);
+  // the walker beyond the head stitched over its ink on "It's not over, it's not done"
+  s.push(['p6.next.0.', T.its + 0.15, T.done + 0.3]);
+  return s;
+}

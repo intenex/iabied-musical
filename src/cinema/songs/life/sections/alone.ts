@@ -6,7 +6,7 @@ import { SHARED } from '../copy.ts';
 import { LIFE } from '../look.ts';
 import { aloneTimes, type AloneTimes } from './c-time.ts';
 import { panel5, panel5Sched, panel5Back, panel5BackSched, P5 } from './alone-panel.ts';
-import { StandInStage, frameRect, lectern, P, panelFrame } from './c-stage.ts';
+import { CStage, frameRect, lectern, P, panelFrame } from './c-stage.ts';
 
 /**
  * ALONE · 135.12–163.04 · builder C · PANEL 5, 2023–2026: NOT ALONE. It hangs on the crossing screen (its front
@@ -80,7 +80,7 @@ function shots(T: AloneTimes): Shot[] {
   return s.map(([id, t0], i) => ({ id, t0, t1: s[i + 1]?.[1] ?? T.end }));
 }
 
-let stage: StandInStage;
+let stage: CStage;
 let T: AloneTimes;
 let SHOTS: Shot[];
 let label: WlLabel;
@@ -187,33 +187,18 @@ const section: CinemaSection = {
   async setup(ctx) {
     T = aloneTimes(ctx);
     SHOTS = shots(T);
-    ctx.cin.renderer.shadowMap.enabled = true;
-    stage = new StandInStage(ctx.cin);
-    const back = panel5Back();
-    stage.addPanel('p5', panel5(), [...panel5Sched(T), ...panel5BackSched(T)], ctx.cin, { back: true, backThreads: back.items });
-    ctx.group.add(stage.group);
+    stage = new CStage(ctx);
+    stage.addPanel('p5', panel5(), [...panel5Sched(T), ...panel5BackSched(T)], { back: true, backThreads: panel5Back().items });
     const lec = lectern(ctx.cin, LECTERN_AT, -Math.PI / 2);
     ctx.group.add(lec.group);
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', width: 0.3 });
     label.set({ pos: lec.labelPos, yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);
   },
-  prepare(_ctx, t) {
-    stage.backlit = lerp(BACKLIT.before, BACKLIT.after, smooth(seg(t, T.youre, T.youre + BACKLIT.rise)));
-    stage.draw(t);
-  },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
     camera(ctx, sh, sub.t);
-    stage.light(sub.t);
-    // the sun from behind the screen (east), low: on the reveal it comes through the linen
-    stage.aimSun(P('p5', 2.5, 0.25), 14, sh.id === 'back' ? -10 : 170);
-    const g = ctx.cin.grade;
-    g.exposure = 1.0;
-    g.vignette = 0.3;
-    g.grain = 0.04;
-    g.bloom = 0.2;
-    ctx.cin.scene.background = new THREE.Color('#2a2622');
+    stage.update(ctx.cin, sub);
   },
   shutter(_ctx, t) {
     // the swing round the screen is fast: a shorter shutter keeps the cloth from smearing

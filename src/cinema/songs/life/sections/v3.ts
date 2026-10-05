@@ -4,7 +4,7 @@ import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim
 import { LIFE } from '../look.ts';
 import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
-import { StandInStage, frameRect, P } from './c-stage.ts';
+import { CStage, frameRect } from './c-stage.ts';
 
 /**
  * V3 · 121.54–135.12 · builder C · PANEL 3, 27 OCTOBER 1962: B-59. One "no".
@@ -90,7 +90,7 @@ function shots(T: V3Times): Shot[] {
   return s.map(([id, t0], i) => ({ id, t0, t1: s[i + 1]?.[1] ?? T.end }));
 }
 
-let stage: StandInStage;
+let stage: CStage;
 let T: V3Times;
 let SHOTS: Shot[];
 
@@ -157,26 +157,13 @@ const section: CinemaSection = {
   async setup(ctx) {
     T = v3Times(ctx);
     SHOTS = shots(T);
-    ctx.cin.renderer.shadowMap.enabled = true;
-    stage = new StandInStage(ctx.cin);
-    stage.addPanel('p3', panel3(), panel3Sched(T), ctx.cin);
-    ctx.group.add(stage.group);
-  },
-  prepare(_ctx, t) {
-    stage.draw(t);
+    stage = new CStage(ctx);
+    stage.addPanel('p3', panel3(), panel3Sched(T));
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
     camera(ctx, sh, sub.t);
-    stage.light(sub.t);
-    stage.aimSun(P('p3', P3.poi.sub[0], 0.25), 12, 40);
-    const g = ctx.cin.grade;
-    g.exposure = 1.0;
-    g.vignette = 0.3;
-    g.grain = 0.04;
-    g.bloom = 0.2;
-    g.saturation = 0.95;
-    ctx.cin.scene.background = new THREE.Color('#2a2622');
+    stage.update(ctx.cin, sub);
   },
   lyrics(ctx, t) {
     if (!SHOTS) return { ...LIFE };
