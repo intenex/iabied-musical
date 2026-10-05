@@ -42,10 +42,10 @@ import { smooth, seg } from '../../../kit/anim.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** S1: the airliner whole: target (panel m), eye distance 16:9 / 9:16, the push (m closer by the whip) */
-const S1 = { x: 0.62, y: 0.27, dist: 0.66, pdist: 0.85, push: 0.06, fov: 30, pfov: 52 };
+const S1 = { x: 0.6, y: 0.25, dist: 0.7, pdist: 0.86, push: 0.06, fov: 30, pfov: 52 };
 /** S2: the whip starts this long before "tore" and lasts `dur`; the parted plane's framing */
 const WHIP = { lead: 0.12, dur: 0.38 };
-const S2 = { x: 1.32, y: 0.27, dist: 0.6, pdist: 0.82, drift: 0.04 };
+const S2 = { x: 1.3, y: 0.24, dist: 0.62, pdist: 0.82, drift: 0.04 };
 /** S2: the torn edges' loose threads stitch in after "tore" (s after the word, over dur) */
 const CUT_IN = { delay: 0.35, dur: 0.9 };
 /** S3: the fall: from the first cabin to the last (copies' centres from P4.fuse), the eye distance, a little roll */
@@ -55,7 +55,7 @@ const S4 = { x: 2.6, y: 0.21, dist: 0.6, pdist: 0.7 };
 /** S4: the tag's edge then its words are stitched from "she'll" (edge over EDGE s, words until "Easy" − 0.1) */
 const TAG = { edge: 0.85 };
 /** S5: tag + SHE LIVED (16:9 wide enough for both; 9:16 the same pair, further back) */
-const S5 = { x: 2.74, y: 0.215, dist: 1.0, pdist: 1.25, ease: 0.6 };
+const S5 = { x: 2.74, px: 2.8, y: 0.215, dist: 1.0, pdist: 1.42, ease: 0.6 };
 /** S5: SHE LIVED stitched from "lived." over this long; AND LIVES from the end of "lived." */
 const LIVED = { dur: 0.8, lives: 0.7 };
 /** S6: the walk: a figure every `frames` output frames (30 fps); the eye distance; the figure's height in frame */
@@ -63,7 +63,7 @@ const WALK = { frames: 6, dist: 0.58, pdist: 0.6, y: 0.19 };
 /** S7: the lower border (panel y of the band's middle), the dog-and-lion's x (P4.dogLion), eye distance */
 const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.05 };
 /** S8: the labels: when the shot starts (s after "hope,"), their panel-x, the eye distance (16:9) */
-const LABELS = { after: 0.35, borderX: 3.95, panelX: 3.38, dist: 1.0, pdist: 0.62, split: 0.52 };
+const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.56, split: 0.52 };
 
 let hall: Hall;
 let work: StitchWork;
@@ -173,7 +173,7 @@ const section: CinemaSection = {
       meterAt = P(S4.x, S4.y);
     } else if (shot === 5) {
       const k = ease(T.lived - 0.2, T.lived - 0.2 + S5.ease, t);
-      const x = S4.x + (S5.x - S4.x) * k;
+      const x = S4.x + ((por ? S5.px : S5.x) - S4.x) * k;
       const y = S4.y + (S5.y - S4.y) * k;
       const d = (por ? S4.pdist : S4.dist) + ((por ? S5.pdist : S5.dist) - (por ? S4.pdist : S4.dist)) * k;
       const e = squareEye(x, y, d);

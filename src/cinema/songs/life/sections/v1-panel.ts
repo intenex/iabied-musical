@@ -30,12 +30,12 @@ export const P4 = {
   capH: 0.058,
   /** scene A */
   tearCap: { x: 0.15, w: 1.45 },
-  planeWhole: { at: [0.55, 0.285] as P2, len: 0.42 },
-  planeParted: { at: [1.3, 0.27] as P2, len: 0.42, gap: 0.85 },
+  planeWhole: { at: [0.55, 0.228] as P2, len: 0.42 },
+  planeParted: { at: [1.3, 0.232] as P2, len: 0.42, gap: 0.85 },
   /** scene B: the fall's caption, its words to come, the flipbook of the falling cabin */
   fallCap: { x: 1.7, w: 1.52 },
   livesCap: { x: 3.24, w: 0.5 },
-  fuse: { n: 6, at: [1.8, 0.318] as P2, step: [0.083, -0.041] as P2, len: 0.105 },
+  fuse: { n: 6, at: [1.8, 0.3] as P2, step: [0.083, -0.038] as P2, len: 0.12 },
   slope: { x0: 1.68, x1: 3.0 },
   trees: [2.42, 2.56, 2.71, 2.87],
   tag: { x: 2.42, y: 0.19, w: 0.32, h: 0.105 },
@@ -63,9 +63,9 @@ const cap = (id: string, text: string, x: number, w: number, color: string = WL.
 /** scene A: the sky, the plane whole, the plane parted, the caption */
 export function sceneA(): StitchPlan {
   return merge(
-    place(cloud({ w: 0.55, h: 0.06, seed: 1, id: 'fall.sky.a0' }), { at: [0.42, 0.19] }),
-    place(cloud({ w: 0.42, h: 0.05, seed: 2, id: 'fall.sky.a1' }), { at: [1.05, 0.15] }),
-    place(cloud({ w: 0.36, h: 0.05, seed: 3, id: 'fall.sky.a2' }), { at: [1.5, 0.33] }),
+    place(cloud({ w: 0.55, h: 0.055, seed: 1, id: 'fall.sky.a0' }), { at: [0.42, 0.115] }),
+    place(cloud({ w: 0.42, h: 0.05, seed: 2, id: 'fall.sky.a1' }), { at: [1.08, 0.1] }),
+    place(cloud({ w: 0.3, h: 0.045, seed: 3, id: 'fall.sky.a2' }), { at: [1.55, 0.27] }),
     place(airliner({ len: P4.planeWhole.len, gap: 0, id: 'fall.plane.whole' }), { at: P4.planeWhole.at }),
     place(airliner({ len: P4.planeParted.len, gap: P4.planeParted.gap, id: 'fall.plane.parted' }), { at: P4.planeParted.at }),
     { items: [cap('fall.cap.tear', F.captions[0], P4.tearCap.x, P4.tearCap.w)] },

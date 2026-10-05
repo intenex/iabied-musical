@@ -42,6 +42,40 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 1945, PANELS.c0), `sections/v1.ts`, `sections/v1-panel.ts` (Panel 4 as stitch plans: `panel4()`, `sceneA/B/C`, the layout `P4`), `sections/a-time.ts` (word times), `sections/a-lookdev.ts` (kit look-dev, swapped in by a `wlt` query param). Shared heroes: `heroes/wl-stitch.ts` (THE NEEDLEWORK KIT), `heroes/wl-hall.ts` + `heroes/wl-light.ts` (THE HALL AND THE DAWN). Words: `copy.ts` › `SHARED.title` (the title board), `SHARED.panels.fall` (Panel 4's captions, verdict tag, SHE LIVED, AND LIVES, both labels) and A's block (`A_INTRO.chronicle`).
+
+### Shots
+| time (word) | file · shot | what | constants |
+|---|---|---|---|
+| 0 | intro · S1 | low over the floor at the west end: the east window's hairline of dawn, E's frame silhouetted, a needle's glint; slow push | `S1`, `NEEDLE_GLINT` |
+| ≈7.2 (the swell) | intro · S2 | the rise to the title board, held still ≥ 2.5 s | `SWELL` (a-time.ts), `S2` |
+| 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END) | `GLIDE_T0`, `S3` |
+| 16.73 (v1 downbeat) | v1 · S1 | Panel 4 square-on: the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1` |
+| "tore" 20.36 | v1 · S2 | the whip to the airliner parted; its torn threads stitch in | `WHIP`, `S2`, `CUT_IN` |
+| "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), to the snowy slope | `S3`, `P4.fuse` |
+| "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle; held on "Easy call." | `S4`, `TAG` |
+| "lived." 33.46 | v1 · S5 | SHE LIVED in couched gold beside the tag (gilt needle), AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `LIVED` |
+| "Walked" 34.34 | v1 · S6 | her walk with a stick: the stepped stitched flipbook (short shutter) | `WALK`, `P4.walk` |
+| "All" 38.62 | v1 · S7 | the lower border: the living dog past the dead lion; push on "living" | `S7`, `P4.dogLion` |
+| "hope," 41.46 (+0.35) | v1 · S8 | the labels on the wall: Ecclesiastes (border) and Panel 4's (9:16: one, then the other) | `LABELS` |
+
+### Recipes
+- **Move a hit:** every time is a word from `a-time.ts` (`v1Times`) plus a named constant at the top of `v1.ts`.
+- **Change a word:** Panel 4's are `SHARED.panels.fall` (the director's); the chronicle's are `A_INTRO.chronicle`.
+- **Move or redraw a motif on Panel 4:** `v1-panel.ts` › `P4` (panel-local metres: x from the panel's west edge, y from the hem). Ids: `fall.plane.whole/parted`, `fall.fuse.<k>`, `fall.tag.*`, `fall.lived`, `fall.cap.*`, `fall.walk.<k>`. The dog and lion sit in wl-d's border (`BORDER_PANEL.p4`, panel x 3.95 = `P4.dogLion`).
+- **Re-frame a shot:** `squareEye(x, y, dist)` with the shot's constants; 16:9 / 9:16 distances side by side (`dist` / `pdist`).
+- **The flipbook's pace:** `WALK.frames` (output frames per figure); its shutter is in `shutter` (0.2 while it runs).
+- **Look-dev the kit:** `npx tsx render/frames.ts --video life-3d --at 2 --q "&wlt=200&wlp=p7&wlx=2.0&wld=0.2" --out <dir>` (light at song time `wlt` on a test plan; `&wlplan=p4` for Panel 4; toggles `wlfz`, `wldec`, `wllin`, `wlmote`, `wlroom`, `wlsky`, `wlmeter`).
+
+### wl-stitch API (summary; the full header is in the file)
+Plans are data (`StitchPlan { items: Stitch[] }`, metres, x right, y up; ids dotted). Kinds: `stem` (`rows: 2` bold) · `split` · `running` · `gilt` (couched pairs; `width` = the whole stroke) · `laid` (couched; `metal` for gold) · `satin` · `knot` · `cross` · `ink` · `text` (Roman capitals fitted to a box, style `stem` | `gilt` | `cross` | `ink`; overflow → qa-fit). `new StitchWork(plan, { surface, at, back, inkUnder, ink, stack, fuzz, relief })`; `schedule(prefix, t0, t1)`, `scheduleTimes(prefix, starts, dur)`, `unpick(prefix, u0, u1)`, `hide`, `show`, `edge(prefix, t)` (the working edge for a `Needle`), `bounds`, `backThread(path, …)`, `fade`, `backlit`, `inkOpacity`, `update(t)` (pass `sub.frameT` for stepped time-lapse). A later fill hides what's under it while it's stitched (no stacking; `stack: true` opts out). `ClothSurface`, `Linen`, `Needle`, `Strand`, `layoutText`, `flipbook`, `crossCells`, `STITCH` (sizes).
+
+### wl-hall / wl-light API (summary)
+`new Hall()` (room, windows, the morning outside, the hanging in runs R1/R2/R3 on rail and tapes, motes); `hall.update(sub.t, cin)` every sub-frame; `hall.addWork(plan, panelId, opts)`, `hall.addBorders(run, { x0, x1, bands, skip })`, `hall.hangLabel(lab, panelId, x)`, `hall.linenOf(run)`, `hall.motes(box)`. `PANELS`, `RUNS`, `HANGING` (0.50 m, borders 0.08, hem y 1.30), `panelFrame`, `panelPoint`, `panelSurface`, `panelAt`, `squareOn`, `hallPlace('title' | 'sampler' | 'frame')`, `FRAMINGS`. The dawn: `initDawn(clock)` in setup, `dawn(t)`, `DAWN_STEPS` (each step keyed to a sung word; move a step by its word there), `sunAt(p, t)` and `irrAt(p, n, t)` in JS, `hallGrade(cin, t, { meter: { p, n } })` (exposure from the light on the subject), `HALL_U` / `HALL_GLSL` (`sunMask`, `hallIrr`, `hallSpec`, `hallTrans`, `hallKey`, `hallFog`), `wlLit(material)`.
+
+### Re-render
+`npx tsx render/frames.ts --video life-3d --at 2.0,6.0,8.5,11.0,14.0,16.5 --out <dir>` (intro), `--at 17.5,20.6,21.9,24.9,26.2,29.7,32.2,33.8,34.9,35.4,38.9,40.6,44.1 --out <dir>` (v1); add `--w 1080 --h 1920` for 9:16. For long runs build a snapshot (`npx vite build --outDir <scratch>/dist`, `npx vite preview … --port 5251`) and pass `--base http://127.0.0.1:5251`.
+
 ## B · V2 + CH1 (builder B)
 
 Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and 2 as stitch plans), `sections/b-time.ts` (word times), `sections/b-shot.ts` (region framing, the exposure meter), `heroes/wl-figures.ts` (THE STITCHED PEOPLE). Words: `copy.ts` › `SHARED.panels.bombs`, `SHARED.panels.war` (captions, tags, label) and B's block (`B_PANELS`: the war caption's split round WAR).
