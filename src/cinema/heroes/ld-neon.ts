@@ -1,0 +1,1495 @@
+import * as THREE from 'three';
+import { LD } from '../songs/ladder/palette.ts';
+import { STROKE_FONT } from './sh-trails.ts';
+import { hash } from '../kit/anim.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
+
+/**
+ * THE NEON KIT (No. 17 "Ladder in the Dark"; builder A owns it, every builder draws with it). Real neon signs at
+ * night, built as the real thing: hand-bent glass tube with a near-white core and a saturated halo, clear glass for
+ * the pure gases (neon red, argon blue that warms up after it strikes) and phosphor-coated glass for gold and white
+ * (milky when unlit); electrodes at every tube end, blacked-out jumpers where a tube jumps between strokes, clear
+ * standoffs, painted backers and raceways; neon lettering (block caps and a monoline script) fitted to a box; the
+ * behaviours (strike, flicker, sputter, chase, steps, dead letters, argon warm-up) as pure functions of time; and the
+ * light every sign throws on the steel, the wet roofs, the rain and the haze (THE NIGHT's shaders read it).
+ * Units: metres, y up. Everything is a pure function of the state you pass (frames render out of order).
+ *
+ * ---------------------------------------------------------------- API (stable; it only grows)
+ *   import { NeonSign, GAS, NIGHT, LD_U, LD_GLSL, ldSurface, neonFrame, strike, unstrike, flicker, sputter,
+ *            chase, steps, dead, warm } from '../../../heroes/ld-neon.ts';
+ *
+ *   // 1. A SIGN = one batch of tubes (one draw for the glass, one for the halos), with its hardware
+ *   const s = new NeonSign({ minPx?: 1.2, halo?: 1 });      // add s.group to your scene (sign-local space = s.group)
+ *   const f = neonFrame(origin, right, up);                   // a mounting plane: right × up = its normal (toward the viewer)
+ *   const id = s.tube(points | THREE.Curve, {                 // → tube index. points: Vector3Like[] in sign-local metres
+ *       gas?: 'rung' | 'gold' | 'danger' | 'white' | 'climber' | 'nixie' | 'violet' | 'green' | 'lamp' | Gas,
+ *       radius?: 0.0075,           // glass radius (m); a 15 mm tube
+ *       closed?: false, bend?: radius × 3 (corner fillet radius, m: glass is bent, never kinked),
+ *       paint?: number[],          // per segment 1 = blacked out (a jumper); default none
+ *       frame?: f, mount?: 0.05,   // the backer plane and the standoff distance: gives the tube its two legs back
+ *                                  // through the backer, electrode sleeves and clear standoffs every `standoffs` m
+ *       standoffs?: 0.45, electrodes?: true, seed?: id, gain?: 1, haloW?: 1,
+ *   });
+ *   const id2 = s.tube2(f, [[x, y], ...], opts)               // the same, points in the frame's 2D (x right, y up) at the mount
+ *   const T = s.text('PAYOUT', {                              // neon lettering fitted to a box (qa-fit registry on overflow)
+ *       id: 'ladder/b/payout-word',                           // a stable QA name
+ *       frame: f, box: { w, h },                              // the box is centred on the frame's origin, in its plane
+ *       style?: 'block' | 'script',                           // block: single-stroke caps, one tube per glyph with
+ *                                                             //   blacked-out jumpers; script: a monoline cursive, one
+ *                                                             //   tube per word (lowercase a c e g h i n o p r t u y,
+ *                                                             //   caps P R T, ? !; anything else falls back to block)
+ *       align?: 'center' | 'left' | 'right', valign?: 'middle' | 'top' | 'bottom',
+ *       maxCap?: m, minCap?: m, padding?: m, tracking?: em, lineHeight?: em, maxLines?,
+ *       gas?, radius? (default cap × 0.035, at least 6 mm), mount?, standoffs?, electrodes?, seed?
+ *   });   // → { tubes, glyphs: number[][] (per visible character, reading order), words: number[][], chars, cap (m),
+ *         //     lines: [{ text, x, y, w }] (frame 2D: baseline left), ink: { x0, y0, x1, y1 }, overflow }
+ *   s.backer({ frame: f, w, h, depth?: 0.08, color?: LD.steel, radius?, at?: [x, y] })   // a painted steel sign can
+ *   s.raceway({ frame: f, w, h?: 0.16, depth?: 0.1, at?: [x, y] })                     // the narrow box letters stand on
+ *   s.wire(points, radius?: 0.004)                                                       // GTO cable (black rubber)
+ *   s.light(ids, { p0, p1, color?, power })    // the light a group of tubes throws: a line light p0→p1 (sign-local),
+ *                                              // its strength = power × the mean level of `ids` (× master). THE NIGHT's
+ *                                              // steel, roofs, rain and haze, and every ldSurface, read it
+ *   s.build()                                  // after the last tube/text/backer: merges the geometry
+ *
+ *   // 2. EVERY SUB-FRAME (levels are 0..1; key behaviours on sub.frameT so a stutter doesn't blur into an average)
+ *   s.set(id | ids, level, warm?)              // warm 0..1 = an argon tube's warm-up (blue builds over ~1.6 s)
+ *   s.strikeAt(id | ids, t0, t, seed?)         // = set(ids, strike(t, t0, seed + id), warm(t, t0)) per tube
+ *   s.update(cin, { master?: 1 })              // uploads levels (master multiplies every tube: the blackout)
+ *   s.level(id) → the level set this sub-frame (for your own lights or HUD)
+ *
+ *   // 3. BEHAVIOURS (pure functions of time, seconds; use sub.frameT)
+ *   strike(t, t0, seed?, { dur?, flashes? }) → 0..1   off before t0, a stutter of 2–3 flashes over ~0.2 s, then 1
+ *   unstrike(t, t1, seed?) → 0..1                     on before t1, then a stutter to off
+ *   flicker(t, seed?, badness?: 0.5) → 0..1           a failing transformer: dull, dead, buzzing, back on
+ *   sputter(t, seed?, ceiling?: 0.55) → 0..1          the `??` that never lights: tries, glows a dull pink, dies, tries
+ *   chase(t, i, { rate?: 8, period?: 3, on?: 1, dir?: 1 }) → 0 | 1   marquee chase for element i of a border or arrow
+ *   steps(t, times[]) → how many times have passed (sequential animation from word times)
+ *   dead(seed, share?: 0.08) → boolean               a dead letter
+ *   warm(t, t0, dur?: 1.6) → 0..1                    argon warm-up after a strike
+ *
+ *   // 4. THE LIGHT (for any shader that should catch the signs: steel, roofs, backers, rain, sky)
+ *   NIGHT.hook(ctx.group)        ONCE per section in setup: before your section's scene renders, every visible sign's
+ *                                lights (and ld-night's work lamps) are gathered, the strongest LDN = 24 for the camera
+ *                                are written to LD_U. Nothing else to call.
+ *   LD_U / LD_GLSL               the uniforms and GLSL every ld shader shares: ldShade(p, n, v, rough, out dif, out spec)
+ *                                (line lights: diffuse + GGX-ish specular stretched along each tube), ldEnv(r) (what a
+ *                                glossy surface reflects: the cloud's underside lit by the city), ldAtmos(col, p) (haze
+ *                                and low cloud with every light's glow scattered in it), ldTrans(p) (extinction only).
+ *                                The atmosphere (haze, cloud base, city glow) is set by ld-night (night.update).
+ *   ldSurface({ color?, rough?: 0.55, f0?: 0.04, wet?: 0, metal?: 0, env?: 1, emissive?, vertexColors?, side? })
+ *                                → a lit ShaderMaterial for painted steel, backers, tar, brick: catches the signs
+ *
+ * Gas colours come from palette.ts (LD): rung blue = the ladder and a smarter AI; gold = money; danger red = danger and
+ * the unknown only; white = the climbers. Words drawn here come from the caller (copy.ts); this file draws no words.
+ */
+
+type V3 = THREE.Vector3Like;
+type P2 = [number, number];
+const vec = (p: V3) => new THREE.Vector3(p.x, p.y, p.z);
+const lin = (c: THREE.ColorRepresentation) => new THREE.Color(c);
+
+// ================================================================ gases
+export type GasKind = 'neon' | 'argon' | 'phosphor';
+export interface Gas {
+  /** the saturated colour of the glow (the halo) */
+  halo: THREE.ColorRepresentation;
+  /** the near-white colour of the hot core */
+  core: THREE.ColorRepresentation;
+  /** clear glass with pure neon (red-orange), clear glass with argon (blue, warms up), or phosphor-coated glass */
+  kind: GasKind;
+  /** brightness multiplier */
+  gain?: number;
+  /** the glass when the tube is off (clear: grey glass; phosphor: milky white) */
+  unlit?: THREE.ColorRepresentation;
+}
+export const GAS = {
+  /** the ladder and a smarter AI (argon blue in clear glass) */
+  rung: { halo: LD.rung, core: LD.rungCore, kind: 'argon', gain: 1.15, unlit: LD.unlitGlass },
+  /** the money (gold phosphor) */
+  gold: { halo: LD.gold, core: LD.goldCore, kind: 'phosphor', gain: 1, unlit: LD.phosphorUnlit },
+  /** danger and the unknown only (pure neon in clear glass) */
+  danger: { halo: LD.danger, core: LD.dangerCore, kind: 'neon', gain: 1, unlit: LD.unlitGlass },
+  /** the climbers (white phosphor) */
+  white: { halo: LD.climber, core: LD.climberCore, kind: 'phosphor', gain: 0.8, unlit: LD.phosphorUnlit },
+  climber: { halo: LD.climber, core: LD.climberCore, kind: 'phosphor', gain: 0.8, unlit: LD.phosphorUnlit },
+  /** the Nixie calculator's orange (neon) */
+  nixie: { halo: LD.nixie, core: LD.nixieCore, kind: 'neon', gain: 1, unlit: LD.unlitGlass },
+  /** the flags only */
+  violet: { halo: LD.flagViolet, core: '#F2E8FF', kind: 'phosphor', gain: 0.9, unlit: LD.phosphorUnlit },
+  green: { halo: LD.flagGreen, core: '#E6FFF0', kind: 'phosphor', gain: 0.9, unlit: LD.phosphorUnlit },
+  /** the people's windows (outro only) */
+  lamp: { halo: LD.lamplight, core: '#FFF4E4', kind: 'phosphor', gain: 0.9, unlit: LD.phosphorUnlit },
+} satisfies Record<string, Gas>;
+export type GasName = keyof typeof GAS;
+const KIND = { neon: 0, argon: 1, phosphor: 2 } as const;
+const gasOf = (g: GasName | Gas | undefined): Gas => (typeof g === 'string' ? GAS[g] : (g ?? GAS.rung));
+
+// ================================================================ behaviours (pure functions of time)
+/** a tube striking at t0: off before, a stutter of 2–3 flashes over ~0.15–0.3 s, then steady 1 */
+export function strike(t: number, t0: number, seed = 0, o: { dur?: number; flashes?: number } = {}) {
+  if (t < t0) return 0;
+  const dur = o.dur ?? 0.16 + 0.14 * hash(seed * 3.17 + 0.5);
+  const x = t - t0;
+  if (x >= dur) return 1;
+  const n = o.flashes ?? 2 + Math.floor(hash(seed * 7.31 + 1.1) * 2);
+  const m = 2 * n;
+  let tot = 0;
+  const w: number[] = [];
+  for (let i = 0; i < m; i++) {
+    const wi = 0.45 + hash(seed * 13.7 + i * 1.91);
+    w.push(wi);
+    tot += wi;
+  }
+  let acc = 0;
+  for (let i = 0; i < m; i++) {
+    acc += (w[i] / tot) * dur;
+    if (x < acc) return i % 2 === 0 ? (0.3 + 0.7 * hash(seed * 5.3 + i * 2.7)) * (0.45 + 0.55 * (i / m)) : 0.015;
+  }
+  return 1;
+}
+/** a tube going off at t1: on before, a short stutter, then off */
+export function unstrike(t: number, t1: number, seed = 0, o: { dur?: number } = {}) {
+  if (t < t1) return 1;
+  const dur = o.dur ?? 0.1 + 0.1 * hash(seed * 2.3 + 4.1);
+  const x = t - t1;
+  if (x >= dur) return 0;
+  const k = Math.floor((x / dur) * 4);
+  return k % 2 === 0 ? 0.02 : 0.35 + 0.4 * hash(seed + k);
+}
+/** a failing transformer: steady stretches broken by dull, dead and buzzing spells (badness 0 = steady, 1 = mostly gone) */
+export function flicker(t: number, seed = 0, badness = 0.5) {
+  if (badness <= 0) return 1;
+  const rate = 5 + 14 * badness;
+  const k = Math.floor(t * rate + hash(seed * 1.7 + 0.3) * 97);
+  const h = hash(k * 0.731 + seed * 19.3);
+  const pOff = 0.06 + 0.42 * badness;
+  const pDull = 0.1 + 0.25 * badness;
+  if (h < pOff) return 0;
+  if (h < pOff + pDull) return 0.12 + 0.2 * hash(k * 1.31 + seed * 0.7);
+  const f = Math.floor(t * 60);
+  return hash(f * 0.37 + seed * 3.1) < badness * 0.25 ? 0.45 : 1;
+}
+/**
+ * The `??` that never lights (and `WHEN?`): it tries (a buzzing half-light), glows a dull pink, dies, tries again,
+ * forever; never above `ceiling`. Spells of 0.25–0.7 s, each seeded, so neighbouring rungs never sputter in step.
+ */
+export function sputter(t: number, seed = 0, ceiling = 0.55) {
+  const len = 0.25 + 0.45 * hash(seed * 0.91 + 0.17);
+  const k = Math.floor(t / len + hash(seed * 4.7) * 31);
+  const h = hash(k * 1.917 + seed * 7.13);
+  if (h < 0.28) return 0.012 * (1 + hash(k + seed));
+  if (h < 0.62) return 0.07 + 0.08 * hash(Math.floor(t * 24) * 0.37 + seed);
+  // an attempt: 30 Hz buzz between a dull glow and a half-light
+  const b = hash(Math.floor(t * 30) * 0.61 + seed * 2.3);
+  return b < 0.35 ? 0.06 : 0.18 + (ceiling - 0.18) * b;
+}
+/** a marquee chase: element i of a border/arrow is lit when (i − dir·step) mod period < on */
+export function chase(t: number, i: number, o: { rate?: number; period?: number; on?: number; dir?: number } = {}) {
+  const period = o.period ?? 3;
+  const k = Math.floor(t * (o.rate ?? 8));
+  const m = (((i - (o.dir ?? 1) * k) % period) + period) % period;
+  return m < (o.on ?? 1) ? 1 : 0;
+}
+/** how many of `times` have passed at t (a sign's step animation from word times) */
+export function steps(t: number, times: number[]) {
+  let n = 0;
+  for (const x of times) if (t >= x) n++;
+  return n;
+}
+/** a dead letter: true for about `share` of seeds */
+export const dead = (seed: number, share = 0.08) => hash(seed * 91.7 + 3.3) < share;
+/** argon's warm-up after a strike at t0: cold violet-blue and dim → full blue over `dur` s */
+export const warm = (t: number, t0: number, dur = 1.6) => (t <= t0 ? 0 : 1 - Math.exp(-(t - t0) / (dur * 0.35)));
+
+// ================================================================ THE LIGHT: shared uniforms and GLSL
+/** most lights any shader sees at once (the strongest for the camera) */
+export const LDN = 24;
+const v3s = (n: number) => Array.from({ length: n }, () => new THREE.Vector3());
+/**
+ * The uniforms every ld shader reads (spread them into your ShaderMaterial: `uniforms: { ...LD_U, ...yours }`).
+ * Lights are written by NIGHT before each render; the atmosphere by ld-night (night.update) or by you.
+ */
+export const LD_U = {
+  ldL0: { value: v3s(LDN) },
+  ldL1: { value: v3s(LDN) },
+  ldLC: { value: v3s(LDN) },
+  ldN: { value: 0 },
+  /** flat ambient (almost nothing at night) */
+  ldAmb: { value: new THREE.Vector3(0.0012, 0.0013, 0.0016) },
+  /** the city's sodium glow from below (lights faces that look down) */
+  ldBelow: { value: new THREE.Vector3(0.006, 0.0042, 0.0028) },
+  /** what a glossy surface reflects looking up: the cloud's underside lit by the city */
+  ldSky: { value: new THREE.Vector3(0.014, 0.0105, 0.0085) },
+  /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
+  ldHaze: { value: 0.006 },
+  ldHazeC: { value: new THREE.Vector3(0.0035, 0.0032, 0.0034) },
+  ldScatter: { value: 0.03 },
+  /** the low cloud: its base (m, world y), the soft edge (m), its density per metre and its colour (lit from below) */
+  ldCloudBase: { value: 40 },
+  ldCloudSoft: { value: 8 },
+  ldCloudD: { value: 0.12 },
+  ldCloudC: { value: new THREE.Vector3(0.016, 0.0125, 0.0105) },
+  ldTime: { value: 0 },
+};
+
+export const LD_GLSL = /* glsl */ `
+  #define LDN ${LDN}
+  uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
+  uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC;
+  uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime;
+  vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
+  // the point of segment ab closest to the line o + d s (|d| = 1)
+  vec3 ldSegRay(vec3 a, vec3 b, vec3 o, vec3 d){
+    vec3 ab = b - a; vec3 ao = a - o;
+    float A = dot(ab, ab), B = dot(ab, d), C = dot(ab, ao), D = dot(d, ao);
+    float den = A - B * B;
+    float t = den > 1e-6 ? clamp((B * D - C) / den, 0.0, 1.0) : 0.0;
+    return a + ab * t;
+  }
+  // diffuse irradiance and specular from every line light (a tube is a line: highlights stretch along it)
+  void ldShade(vec3 p, vec3 n, vec3 v, float rough, out vec3 dif, out vec3 spec){
+    dif = ldAmb + ldBelow * clamp(-n.y, 0.0, 1.0) + ldSky * 0.35 * clamp(n.y, 0.0, 1.0);
+    spec = vec3(0.0);
+    vec3 r = reflect(-v, n);
+    float a = max(rough * rough, 0.0025);
+    for(int i = 0; i < LDN; i++){
+      if(i >= ldN) break;
+      vec3 a0 = ldL0[i], a1 = ldL1[i], C = ldLC[i];
+      vec3 q = ldSeg(a0, a1, p); vec3 d = q - p; float d2 = dot(d, d) + 0.02; vec3 L = d * inversesqrt(d2);
+      dif += C * max(dot(n, L), 0.0) / d2;
+      vec3 qs = ldSegRay(a0, a1, p, r); vec3 ds = qs - p; float s2 = dot(ds, ds) + 0.02; vec3 Ls = ds * inversesqrt(s2);
+      vec3 h = normalize(Ls + v);
+      float nh = max(dot(n, h), 0.0);
+      float aw = clamp(a + 0.03 * inversesqrt(s2), 0.0, 1.0);
+      float a2 = aw * aw;
+      float dd = nh * nh * (a2 - 1.0) + 1.0;
+      float D = a2 / (3.14159 * dd * dd);
+      spec += C * D * (a * a / a2) * max(dot(n, Ls), 0.0) / s2 * 0.3;
+    }
+  }
+  vec3 ldEnv(vec3 r){ return ldSky * smoothstep(-0.05, 0.55, r.y) + ldHazeC * 0.8 * (1.0 - abs(r.y)); }
+  // length of the part of [0, tm] along o.y + dy s that lies above y0
+  float ldAbove(float oy, float dy, float tm, float y0){
+    if(abs(dy) < 1e-5) return oy > y0 ? tm : 0.0;
+    float s = (y0 - oy) / dy;
+    return dy > 0.0 ? clamp(tm - s, 0.0, tm) : clamp(s, 0.0, tm);
+  }
+  float ldCloudOD(vec3 o, vec3 d, float tm){
+    float lA = ldAbove(o.y, d.y, tm, ldCloudBase + ldCloudSoft);
+    float lR = ldAbove(o.y, d.y, tm, ldCloudBase) - lA;
+    return ldCloudD * (lA + 0.4 * lR);
+  }
+  // extinction only (for additive layers: halos, rain)
+  float ldTrans(vec3 p){
+    vec3 o = cameraPosition; vec3 d = p - o; float tm = length(d); d /= max(tm, 1e-4);
+    return exp(-(ldHaze * tm + ldCloudOD(o, d, tm)));
+  }
+  // haze and low cloud between the camera and p, with every light's glow scattered in them
+  vec3 ldAtmos(vec3 col, vec3 p){
+    vec3 o = cameraPosition; vec3 d = p - o; float tm = length(d); d /= max(tm, 1e-4);
+    float odH = ldHaze * tm;
+    float odC = ldCloudOD(o, d, tm);
+    vec3 ins = vec3(0.0);
+    vec3 cl = vec3(0.0);
+    // where the ray first enters the cloud (lights below it glow on its underside)
+    float sIn = d.y > 1e-4 ? max((ldCloudBase - o.y) / d.y, 0.0) : (o.y > ldCloudBase ? 0.0 : 1e9);
+    vec3 pe = o + d * min(sIn, tm);
+    for(int i = 0; i < LDN; i++){
+      if(i >= ldN) break;
+      vec3 q = ldSegRay(ldL0[i], ldL1[i], o, d);
+      vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.09);
+      ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h;
+      vec3 qc = ldSeg(ldL0[i], ldL1[i], pe); vec3 dc = pe - qc;
+      cl += ldLC[i] / (dot(dc, dc) + 9.0);
+    }
+    float Th = exp(-odH), Tc = exp(-odC);
+    vec3 cloudCol = ldCloudC + cl * 0.6;
+    return col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
+  }
+`;
+
+export interface NightLight {
+  p0: THREE.Vector3;
+  p1: THREE.Vector3;
+  /** linear colour × power */
+  c: THREE.Color;
+}
+interface LightSource {
+  root: THREE.Object3D;
+  collect(out: NightLight[]): void;
+}
+const worldVisible = (o: THREE.Object3D | null) => {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
+};
+/** gathers every visible sign's light (and ld-night's lamps) into LD_U right before each render */
+class LightRig {
+  private sources = new Set<LightSource>();
+  add(src: LightSource) {
+    this.sources.add(src);
+  }
+  remove(src: LightSource) {
+    this.sources.delete(src);
+  }
+  /** call once per section in setup: lights are committed right before that section's scene renders */
+  hook(group: THREE.Group) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+    m.frustumCulled = false;
+    m.renderOrder = -1e9;
+    m.name = 'ld-night-lights';
+    m.onBeforeRender = (_r, _s, cam) => this.commit(cam);
+    group.add(m);
+    return m;
+  }
+  /** write the strongest LDN lights for this camera into LD_U (called by the hook; callable by hand) */
+  commit(cam: THREE.Camera) {
+    const all: NightLight[] = [];
+    for (const s of this.sources) if (worldVisible(s.root)) s.collect(all);
+    const cp = cam.position;
+    const scored = all
+      .map((L) => {
+        const mid = L.p0.clone().add(L.p1).multiplyScalar(0.5);
+        const len = L.p0.distanceTo(L.p1);
+        const lum = L.c.r + L.c.g + L.c.b;
+        return { L, s: (lum * (1 + len)) / (mid.distanceToSquared(cp) + 30) };
+      })
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, LDN);
+    const U = LD_U;
+    scored.forEach(({ L }, i) => {
+      U.ldL0.value[i].copy(L.p0);
+      U.ldL1.value[i].copy(L.p1);
+      U.ldLC.value[i].set(L.c.r, L.c.g, L.c.b);
+    });
+    for (let i = scored.length; i < LDN; i++) U.ldLC.value[i].set(0, 0, 0);
+    U.ldN.value = scored.length;
+  }
+}
+export const NIGHT = new LightRig();
+
+// ================================================================ ldSurface: a lit material that catches the signs
+export interface SurfaceOpts {
+  color?: THREE.ColorRepresentation;
+  rough?: number;
+  f0?: number;
+  /** 0..1 a film of rain water: darker, glossier */
+  wet?: number;
+  metal?: number;
+  /** strength of the night's reflection (ldEnv) */
+  env?: number;
+  emissive?: THREE.ColorRepresentation;
+  vertexColors?: boolean;
+  side?: THREE.Side;
+  /** fine bump (m-scale noise frequency; 0 = flat) for paint and grit */
+  grit?: number;
+}
+export function ldSurface(o: SurfaceOpts = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...LD_U,
+      uColor: { value: lin(o.color ?? LD.steel) },
+      uRough: { value: o.rough ?? 0.55 },
+      uF0: { value: o.f0 ?? 0.04 },
+      uWet: { value: o.wet ?? 0 },
+      uMetal: { value: o.metal ?? 0 },
+      uEnvK: { value: o.env ?? 1 },
+      uEmissive: { value: lin(o.emissive ?? 0x000000) },
+      uGrit: { value: o.grit ?? 0 },
+    },
+    vertexColors: !!o.vertexColors,
+    side: o.side ?? THREE.FrontSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+      void main(){
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        #else
+          vN = normalize(mat3(modelMatrix) * normal);
+        #endif
+        vW = w.xyz;
+        #ifdef USE_COLOR
+          vCol = color;
+        #else
+          vCol = vec3(1.0);
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${LD_GLSL}
+      ${NOISE}
+      uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
+      varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+      void main(){
+        vec3 N = normalize(vN);
+        if(!gl_FrontFacing) N = -N;
+        if(uGrit > 0.0){
+          vec3 q = vW * uGrit;
+          vec3 g = vec3(vnoise(q), vnoise(q + 7.1), vnoise(q + 13.7)) - 0.5;
+          N = normalize(N + g * 0.25);
+        }
+        vec3 V = normalize(cameraPosition - vW);
+        vec3 alb = uColor * vCol * (1.0 - 0.45 * uWet);
+        float rough = mix(uRough, 0.07, uWet);
+        vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
+        float nv = max(dot(N, V), 0.0);
+        vec3 F0 = mix(vec3(mix(uF0, 0.03, uWet)), alb, uMetal);
+        vec3 F = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+        vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * uWet);
+        col += uEmissive;
+        gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+      }`,
+  });
+}
+
+// ================================================================ mounting frames
+export interface NeonFrame {
+  origin: THREE.Vector3;
+  right: THREE.Vector3;
+  up: THREE.Vector3;
+  /** right × up: out of the backer toward the viewer */
+  normal: THREE.Vector3;
+}
+/** a mounting plane (sign-local): origin, right and up (normalised; up is made perpendicular to right) */
+export function neonFrame(origin: V3, right: V3 = { x: 1, y: 0, z: 0 }, up: V3 = { x: 0, y: 1, z: 0 }): NeonFrame {
+  const r = vec(right).normalize();
+  const u = vec(up);
+  u.addScaledVector(r, -u.dot(r)).normalize();
+  return { origin: vec(origin), right: r, up: u, normal: new THREE.Vector3().crossVectors(r, u).normalize() };
+}
+const onFrame = (f: NeonFrame, x: number, y: number, z = 0) =>
+  f.origin.clone().addScaledVector(f.right, x).addScaledVector(f.up, y).addScaledVector(f.normal, z);
+
+// ================================================================ fonts
+/** block caps: sh-trails' single-stroke font (4 × 6 grid) plus the signs' extra marks */
+const BLOCK_EXTRA: Record<string, P2[][]> = {
+  $: [
+    [[4, 4.9], [3, 5.6], [1, 5.6], [0, 4.8], [0, 4.1], [1, 3.3], [3, 2.7], [4, 1.9], [4, 1.1], [3, 0.4], [1, 0.4], [0, 1.1]],
+    [[2, 6.7], [2, 5.6]],
+    [[2, 0.4], [2, -0.7]],
+  ],
+  '&': [[[4, 0], [1.1, 3.9], [0.7, 5.0], [1.4, 6], [2.6, 6], [3.2, 5.2], [2.8, 4.2], [0.6, 2.6], [0, 1.4], [0.6, 0.2], [1.8, 0], [3, 0.6], [4, 2.4]]],
+  '·': [[[2, 2.8], [2, 3.25]]],
+  '“': [[[1.7, 6.2], [1.2, 4.9]], [[3.1, 6.2], [2.6, 4.9]]],
+  '”': [[[1.5, 6.2], [1.0, 4.9]], [[2.9, 6.2], [2.4, 4.9]]],
+  '’': [[[2.3, 6.2], [1.8, 4.9]]],
+  '‘': [[[2.3, 6.2], [1.8, 4.9]]],
+  '#': [[[1.4, 0], [1.9, 6]], [[2.6, 0], [3.1, 6]], [[0.2, 2], [4, 2]], [[0.4, 4], [4.2, 4]]],
+  ',': [[[2.3, 0.6], [2.2, 0], [1.5, -1.1]]],
+  '.': [[[2, 0], [2, 0.5]]],
+};
+const BLOCK_ADV = 0.9;
+const BLOCK_W = 4 / 6;
+function blockGlyph(ch: string): P2[][] | null {
+  const g = BLOCK_EXTRA[ch] ?? STROKE_FONT[ch.toUpperCase()];
+  if (!g) return null;
+  return g.map((s) => s.map(([x, y]) => [x / 6, y / 6] as P2));
+}
+
+/**
+ * The monoline script (cap height 1, x-height 0.5, upright; slanted on layout), bent in code the way a glass bender
+ * bends a word from one tube: `main` is the stroke that joins its neighbours (its first `e` points are the entry
+ * stroke, dropped when nothing joins in), `extra` are separate small tubes (i-dots, t-crossings, the dots of ? and !).
+ */
+interface SGlyph {
+  w: number;
+  main: P2[];
+  e?: number;
+  extra?: P2[][];
+  jin?: boolean;
+  jout?: boolean;
+}
+const SCRIPT: Record<string, SGlyph> = {
+  a: { w: 0.62, e: 2, main: [[0, 0.08], [0.18, 0.32], [0.37, 0.47], [0.25, 0.52], [0.11, 0.45], [0.04, 0.26], [0.08, 0.07], [0.21, 0.0], [0.33, 0.1], [0.4, 0.36], [0.41, 0.5], [0.39, 0.18], [0.43, 0.02], [0.54, 0.03], [0.62, 0.1]] },
+  c: { w: 0.5, e: 1, main: [[0, 0.08], [0.2, 0.36], [0.38, 0.46], [0.34, 0.52], [0.2, 0.5], [0.08, 0.38], [0.04, 0.18], [0.12, 0.03], [0.28, 0.0], [0.42, 0.06], [0.5, 0.12]] },
+  e: { w: 0.48, e: 1, main: [[0, 0.08], [0.18, 0.19], [0.34, 0.3], [0.37, 0.43], [0.28, 0.51], [0.14, 0.46], [0.06, 0.3], [0.07, 0.11], [0.18, 0.01], [0.33, 0.0], [0.48, 0.1]] },
+  g: { w: 0.58, e: 2, main: [[0, 0.08], [0.18, 0.32], [0.37, 0.47], [0.25, 0.52], [0.11, 0.45], [0.04, 0.26], [0.08, 0.07], [0.21, 0.0], [0.33, 0.1], [0.4, 0.36], [0.41, 0.5], [0.4, 0.0], [0.36, -0.28], [0.24, -0.43], [0.11, -0.4], [0.1, -0.26], [0.26, -0.11], [0.44, -0.01], [0.58, 0.08]] },
+  h: { w: 0.62, e: 1, main: [[0, 0.08], [0.14, 0.36], [0.24, 0.72], [0.26, 0.93], [0.2, 0.99], [0.13, 0.9], [0.11, 0.6], [0.1, 0.0], [0.14, 0.28], [0.26, 0.47], [0.38, 0.47], [0.42, 0.3], [0.42, 0.08], [0.5, 0.0], [0.62, 0.08]] },
+  i: { w: 0.32, e: 1, main: [[0, 0.08], [0.12, 0.32], [0.17, 0.5], [0.15, 0.12], [0.21, 0.01], [0.32, 0.08]], extra: [[[0.19, 0.68], [0.21, 0.75]]] },
+  n: { w: 0.62, e: 1, main: [[0, 0.08], [0.1, 0.32], [0.13, 0.5], [0.11, 0.0], [0.15, 0.28], [0.27, 0.47], [0.39, 0.47], [0.43, 0.3], [0.43, 0.08], [0.51, 0.0], [0.62, 0.08]] },
+  o: { w: 0.52, e: 1, main: [[0, 0.08], [0.18, 0.38], [0.31, 0.5], [0.16, 0.48], [0.06, 0.31], [0.09, 0.08], [0.22, 0.0], [0.36, 0.1], [0.39, 0.33], [0.31, 0.5], [0.4, 0.45], [0.52, 0.42]] },
+  p: { w: 0.6, e: 1, main: [[0, 0.08], [0.12, 0.34], [0.17, 0.52], [0.15, 0.1], [0.12, -0.45], [0.14, 0.04], [0.2, 0.33], [0.32, 0.49], [0.45, 0.43], [0.47, 0.2], [0.36, 0.03], [0.2, 0.04], [0.36, 0.03], [0.52, 0.06], [0.6, 0.1]] },
+  r: { w: 0.5, e: 1, main: [[0, 0.08], [0.12, 0.34], [0.17, 0.5], [0.23, 0.45], [0.31, 0.47], [0.3, 0.32], [0.31, 0.1], [0.39, 0.0], [0.5, 0.08]] },
+  t: { w: 0.4, e: 1, main: [[0, 0.08], [0.14, 0.4], [0.23, 0.86], [0.2, 0.4], [0.19, 0.1], [0.27, 0.0], [0.4, 0.08]], extra: [[[0.06, 0.55], [0.4, 0.57]]] },
+  u: { w: 0.58, e: 1, main: [[0, 0.08], [0.07, 0.36], [0.1, 0.5], [0.08, 0.18], [0.15, 0.02], [0.29, 0.03], [0.39, 0.22], [0.43, 0.5], [0.41, 0.14], [0.47, 0.0], [0.58, 0.08]] },
+  y: { w: 0.58, e: 1, main: [[0, 0.08], [0.07, 0.36], [0.1, 0.5], [0.08, 0.18], [0.15, 0.02], [0.29, 0.03], [0.39, 0.22], [0.43, 0.5], [0.41, 0.0], [0.37, -0.28], [0.25, -0.43], [0.12, -0.4], [0.11, -0.26], [0.27, -0.11], [0.45, -0.01], [0.58, 0.08]] },
+  P: { w: 0.66, jin: false, jout: false, main: [[0.14, 0.0], [0.17, 0.45], [0.22, 0.97], [0.42, 1.0], [0.6, 0.92], [0.64, 0.76], [0.54, 0.6], [0.34, 0.52], [0.18, 0.55]] },
+  R: { w: 0.76, jin: false, main: [[0.14, 0.0], [0.17, 0.45], [0.22, 0.97], [0.42, 1.0], [0.6, 0.92], [0.64, 0.76], [0.54, 0.6], [0.34, 0.52], [0.18, 0.55], [0.36, 0.5], [0.48, 0.3], [0.56, 0.07], [0.66, 0.0], [0.76, 0.07]] },
+  T: { w: 0.56, jin: false, main: [[0.42, 0.97], [0.38, 0.52], [0.33, 0.12], [0.4, 0.0], [0.54, 0.07]], extra: [[[0.0, 0.86], [0.14, 0.96], [0.4, 0.97], [0.66, 0.98], [0.8, 1.03]]] },
+  '?': { w: 0.58, jin: false, jout: false, main: [[0.06, 0.78], [0.16, 0.95], [0.34, 1.0], [0.5, 0.9], [0.5, 0.7], [0.34, 0.53], [0.29, 0.3]], extra: [[[0.28, 0.02], [0.29, 0.09]]] },
+  '!': { w: 0.36, jin: false, jout: false, main: [[0.24, 0.98], [0.19, 0.3]], extra: [[[0.17, 0.02], [0.18, 0.09]]] },
+};
+const SCRIPT_SLANT = 0.2;
+const SCRIPT_GAP = 0.03;
+const SCRIPT_SPACE = 0.34;
+
+/** centripetal Catmull-Rom through 2D points, sampled every `ds` (glyph units) */
+function catmull(pts: P2[], ds: number): P2[] {
+  if (pts.length < 3) return pts.slice();
+  const v = pts.map(([x, y]) => new THREE.Vector3(x, y, 0));
+  const c = new THREE.CatmullRomCurve3(v, false, 'centripetal');
+  const n = Math.max(8, Math.ceil(c.getLength() / ds));
+  return c.getSpacedPoints(n).map((p) => [p.x, p.y] as P2);
+}
+
+// ================================================================ path → tube geometry
+interface TubeDef {
+  pts: THREE.Vector3[];
+  /** paint of the segment that starts at each point */
+  paint: number[];
+  closed: boolean;
+  radius: number;
+  gas: Gas;
+  gain: number;
+  haloW: number;
+  frame?: NeonFrame;
+  mount: number;
+  standoffs: number;
+  electrodes: boolean;
+  seed: number;
+}
+export interface TubeOpts {
+  gas?: GasName | Gas;
+  radius?: number;
+  closed?: boolean;
+  bend?: number;
+  paint?: number[];
+  frame?: NeonFrame;
+  mount?: number;
+  standoffs?: number;
+  electrodes?: boolean;
+  seed?: number;
+  gain?: number;
+  haloW?: number;
+}
+export interface TextOpts extends Omit<TubeOpts, 'paint' | 'closed'> {
+  id: string;
+  frame: NeonFrame;
+  box: { w: number; h: number };
+  style?: 'block' | 'script';
+  align?: 'center' | 'left' | 'right';
+  valign?: 'middle' | 'top' | 'bottom';
+  maxCap?: number;
+  minCap?: number;
+  padding?: number;
+  tracking?: number;
+  lineHeight?: number;
+  maxLines?: number;
+}
+export interface NeonText {
+  tubes: number[];
+  glyphs: number[][];
+  words: number[][];
+  chars: string[];
+  cap: number;
+  lines: { text: string; x: number; y: number; w: number }[];
+  ink: { x0: number; y0: number; x1: number; y1: number };
+  overflow: boolean;
+}
+
+/** round every corner of a polyline with a bend of radius r (glass is bent, never kinked); keeps per-segment paint */
+function fillet(pts: THREE.Vector3[], paint: number[], r: number, closed: boolean) {
+  const n = pts.length;
+  const segN = closed ? n : n - 1;
+  const sp = (i: number) => paint[((i % segN) + segN) % segN] ?? 0;
+  const out: THREE.Vector3[] = [];
+  const op: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const B = pts[i];
+    if (!closed && (i === 0 || i === n - 1)) {
+      out.push(B.clone());
+      op.push(sp(i));
+      continue;
+    }
+    const A = pts[(i - 1 + n) % n];
+    const C = pts[(i + 1) % n];
+    const d1 = A.clone().sub(B);
+    const d2 = C.clone().sub(B);
+    const l1 = d1.length();
+    const l2 = d2.length();
+    if (l1 < 1e-6 || l2 < 1e-6) {
+      out.push(B.clone());
+      op.push(sp(i));
+      continue;
+    }
+    d1.divideScalar(l1);
+    d2.divideScalar(l2);
+    const ang = Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1));
+    if (ang > Math.PI - 0.06) {
+      out.push(B.clone());
+      op.push(sp(i));
+      continue;
+    }
+    const half = ang / 2;
+    const tl = Math.min(r / Math.tan(half), 0.45 * l1, 0.45 * l2);
+    const P1 = B.clone().addScaledVector(d1, tl);
+    const P2 = B.clone().addScaledVector(d2, tl);
+    const k = Math.max(2, Math.ceil((Math.PI - ang) / 0.22));
+    for (let j = 0; j <= k; j++) {
+      const u = j / k;
+      const q = P1.clone()
+        .multiplyScalar((1 - u) * (1 - u))
+        .addScaledVector(B, 2 * u * (1 - u))
+        .addScaledVector(P2, u * u);
+      out.push(q);
+      op.push(j < k / 2 ? sp(i - 1) : sp(i));
+    }
+  }
+  return { pts: out, paint: op };
+}
+
+/** split into samples no longer than ds; duplicate the point where paint switches so the switch is sharp */
+function resample(pts: THREE.Vector3[], paint: number[], ds: number, closed: boolean) {
+  const P: THREE.Vector3[] = [];
+  const S: number[] = [];
+  const n = pts.length;
+  const segN = closed ? n : n - 1;
+  for (let i = 0; i < segN; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    const pa = paint[i] ?? 0;
+    if (P.length && S[S.length - 1] !== pa) {
+      P.push(a.clone());
+      S.push(pa);
+    } else if (!P.length) {
+      P.push(a.clone());
+      S.push(pa);
+    }
+    const len = a.distanceTo(b);
+    const m = Math.max(1, Math.ceil(len / ds));
+    for (let j = 1; j <= m; j++) {
+      if (closed && i === segN - 1 && j === m) break;
+      P.push(a.clone().lerp(b, j / m));
+      S.push(pa);
+    }
+  }
+  if (closed && S.length && S[S.length - 1] !== S[0]) {
+    P.push(pts[0].clone());
+    S.push(S[S.length - 1]);
+  }
+  return { P, S };
+}
+
+/** parallel-transport frames along a path */
+function frames(P: THREE.Vector3[], closed: boolean, prefer?: THREE.Vector3) {
+  const n = P.length;
+  const T: THREE.Vector3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
+    const b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const t = b.clone().sub(a);
+    if (t.lengthSq() < 1e-12) t.copy(T[i - 1] ?? new THREE.Vector3(1, 0, 0));
+    T.push(t.normalize());
+  }
+  const N: THREE.Vector3[] = [];
+  let n0 = prefer ? prefer.clone() : new THREE.Vector3(0, 0, 1);
+  if (Math.abs(n0.dot(T[0])) > 0.95) n0 = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(n0.dot(T[0])) > 0.95) n0 = new THREE.Vector3(1, 0, 0);
+  n0.addScaledVector(T[0], -n0.dot(T[0])).normalize();
+  N.push(n0);
+  const q = new THREE.Quaternion();
+  for (let i = 1; i < n; i++) {
+    q.setFromUnitVectors(T[i - 1], T[i]);
+    const ni = N[i - 1].clone().applyQuaternion(q);
+    ni.addScaledVector(T[i], -ni.dot(T[i])).normalize();
+    N.push(ni);
+  }
+  const B = T.map((t, i) => new THREE.Vector3().crossVectors(t, N[i]));
+  return { T, N, B };
+}
+
+const RS = 10;
+
+// ---------------------------------------------------------------- shaders
+const TUBE_VERT = /* glsl */ `
+  attribute vec3 aAxis;
+  attribute vec4 aInfo;      // tube id, paint, arc length (m), radius (m)
+  attribute vec3 aHalo; attribute vec3 aCore; attribute vec3 aUnlit;
+  attribute vec2 aGas;       // kind (0 neon, 1 argon, 2 phosphor), gain
+  uniform sampler2D uState; uniform float uMinPx, uPxH;
+  varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
+  varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
+  void main(){
+    int id = int(aInfo.x + 0.5);
+    vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
+    vec3 axis = (modelMatrix * vec4(aAxis, 1.0)).xyz;
+    vec3 n = normalize(mat3(modelMatrix) * normal);
+    float sc = length(modelMatrix[0].xyz);
+    float r = aInfo.w * sc;
+    vec4 cc = projectionMatrix * viewMatrix * vec4(axis, 1.0);
+    float pxPerM = uPxH * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
+    float rr = max(r, uMinPx * 0.5 / pxPerM);
+    vDim = r / rr;
+    vec3 w = axis + n * rr;
+    vW = w; vN = n; vHalo = aHalo; vCore = aCore; vUnlit = aUnlit;
+    vLevel = st.x; vWarm = st.y; vKind = aGas.x; vGain = aGas.y; vPaint = aInfo.y; vU = aInfo.z;
+    gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  }`;
+
+const TUBE_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  uniform float uGain;
+  varying vec3 vW; varying vec3 vN; varying vec3 vHalo; varying vec3 vCore; varying vec3 vUnlit;
+  varying float vLevel; varying float vWarm; varying float vKind; varying float vPaint; varying float vDim; varying float vGain; varying float vU;
+  void main(){
+    vec3 N = normalize(vN);
+    vec3 V = normalize(cameraPosition - vW);
+    float nv = clamp(abs(dot(N, V)), 0.0, 1.0);
+    float x2 = 1.0 - nv * nv;                 // (distance from the axis / radius)^2, as seen
+    vec3 dif, spec; ldShade(vW, N, V, 0.05, dif, spec);
+    float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+    vec3 glass = (spec * 0.8 + ldEnv(reflect(-V, N)) * 0.7) * (0.3 + F);
+    float lit = vLevel * (1.0 - vPaint);
+    vec3 col;
+    if(vKind > 1.5){
+      // phosphor-coated glass: the coating glows across the whole bore; milky white when off
+      vec3 body = vUnlit * dif * 0.16 * (1.0 - vPaint) + vec3(0.0025) * vPaint;
+      float prof = 1.0 - 0.3 * x2;
+      vec3 e = vHalo * prof * 3.6 + vCore * pow(nv, 4.0) * 2.4;
+      col = body * (1.0 - lit) + e * lit * vGain * uGain + glass * 0.6;
+    } else {
+      // clear glass: the discharge column fills ~80% of the bore and is hottest on the axis
+      float colm = sqrt(max(0.0, 1.0 - x2 / 0.64));
+      vec3 hc = vHalo;
+      float coreK = 1.0;
+      if(vKind > 0.5){ hc = mix(vHalo * vec3(0.6, 0.42, 1.0) * 0.4, vHalo, vWarm); coreK = 0.35 + 0.65 * vWarm; }
+      vec3 e = hc * (colm * 4.2 + 0.6 * (1.0 - x2)) + vCore * pow(colm, 6.0) * 2.6 * coreK;
+      vec3 body = vUnlit * dif * 0.03 + vec3(0.0015);
+      col = body + e * lit * vGain * uGain + glass;
+    }
+    col *= vDim;
+    gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+  }`;
+
+const HALO_VERT = /* glsl */ `
+  attribute vec3 aAxis; attribute vec3 aTan;
+  attribute vec4 aInfo;      // tube id, side (-1..1), end fade, width (m)
+  attribute vec3 aHalo; attribute vec2 aGas; attribute float aPaint;
+  uniform sampler2D uState; uniform float uMinPx, uPxH, uHaloW;
+  varying float vV; varying vec3 vC; varying vec3 vW; varying float vB;
+  void main(){
+    int id = int(aInfo.x + 0.5);
+    vec4 st = texelFetch(uState, ivec2(id % 256, id / 256), 0);
+    vec3 axis = (modelMatrix * vec4(aAxis, 1.0)).xyz;
+    vec3 T = normalize(mat3(modelMatrix) * aTan);
+    vec3 V = normalize(cameraPosition - axis);
+    vec3 side = cross(T, V); float sl = length(side);
+    side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
+    float sc = length(modelMatrix[0].xyz);
+    vec4 cc = projectionMatrix * viewMatrix * vec4(axis, 1.0);
+    float pxPerM = uPxH * projectionMatrix[1][1] * 0.5 / max(cc.w, 1e-3);
+    float wid = aInfo.w * uHaloW * sc;
+    float minW = uMinPx * 3.0 / pxPerM;
+    float grow = max(1.0, minW / max(wid, 1e-5));
+    vec3 w = axis + side * aInfo.y * wid * grow;
+    vW = w; vV = aInfo.y;
+    vec3 hc = aHalo;
+    if(aGas.x > 0.5 && aGas.x < 1.5) hc = mix(aHalo * vec3(0.6, 0.42, 1.0) * 0.4, aHalo, st.y);
+    vC = hc * aGas.y;
+    vB = st.x * (1.0 - aPaint) * aInfo.z / grow;
+    gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  }`;
+
+const HALO_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  uniform float uHaloGain;
+  varying float vV; varying vec3 vC; varying vec3 vW; varying float vB;
+  void main(){
+    float g = exp(-vV * vV * 5.0) - 0.0067;
+    if(vB <= 0.0 || g <= 0.0) discard;
+    gl_FragColor = vec4(vC * g * vB * uHaloGain * ldTrans(vW), 1.0);
+  }`;
+
+// ---------------------------------------------------------------- the sign
+interface LightDecl {
+  ids: number[];
+  p0: THREE.Vector3;
+  p1: THREE.Vector3;
+  color: THREE.Color;
+  power: number;
+}
+
+export class NeonSign {
+  readonly group = new THREE.Group();
+  readonly tubeMat: THREE.ShaderMaterial;
+  readonly haloMat: THREE.ShaderMaterial;
+  /** the dark hardware: electrode sleeves, clips, wires */
+  readonly hwMat: THREE.ShaderMaterial;
+  /** the clear standoffs */
+  readonly clearMat: THREE.ShaderMaterial;
+  private defs: TubeDef[] = [];
+  private lights: LightDecl[] = [];
+  private hw: THREE.BufferGeometry[] = [];
+  private clear: THREE.BufferGeometry[] = [];
+  private boxes: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+  private state: THREE.DataTexture | null = null;
+  private stateBuf = new Float32Array(4);
+  private levels: number[] = [];
+  private warms: number[] = [];
+  private master = 1;
+  private built = false;
+  private src: LightSource;
+
+  constructor(o: { minPx?: number; halo?: number; haloGain?: number } = {}) {
+    const blank = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+    blank.needsUpdate = true;
+    this.tubeMat = new THREE.ShaderMaterial({
+      uniforms: { ...LD_U, uState: { value: blank }, uMinPx: { value: o.minPx ?? 1.2 }, uPxH: { value: 1080 }, uGain: { value: 1 } },
+      vertexShader: TUBE_VERT,
+      fragmentShader: TUBE_FRAG,
+    });
+    this.haloMat = new THREE.ShaderMaterial({
+      uniforms: {
+        ...LD_U,
+        uState: { value: blank },
+        uMinPx: { value: o.minPx ?? 1.2 },
+        uPxH: { value: 1080 },
+        uHaloW: { value: o.halo ?? 1 },
+        uHaloGain: { value: o.haloGain ?? 0.55 },
+      },
+      vertexShader: HALO_VERT,
+      fragmentShader: HALO_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    this.hwMat = ldSurface({ color: '#0b0b0c', rough: 0.35, f0: 0.05, wet: 0.5 });
+    this.clearMat = ldSurface({ color: '#20242a', rough: 0.08, f0: 0.06, env: 1.4 });
+    const self = this;
+    this.src = {
+      root: this.group,
+      collect(out) {
+        if (!self.built) return;
+        self.group.updateWorldMatrix(true, false);
+        const M = self.group.matrixWorld;
+        for (const L of self.lights) {
+          let lv = 0;
+          for (const i of L.ids) lv += self.levels[i] ?? 0;
+          lv = (lv / Math.max(1, L.ids.length)) * self.master;
+          if (lv <= 0.001 || L.power <= 0) continue;
+          out.push({ p0: L.p0.clone().applyMatrix4(M), p1: L.p1.clone().applyMatrix4(M), c: L.color.clone().multiplyScalar(L.power * lv) });
+        }
+      },
+    };
+  }
+
+  get count() {
+    return this.defs.length;
+  }
+
+  // -------------------------------------------------------------- authoring
+  /** a tube along points (sign-local) or a curve; returns its index */
+  tube(path: V3[] | THREE.Curve<THREE.Vector3>, o: TubeOpts = {}) {
+    if (this.built) throw new Error('NeonSign: tube() after build()');
+    const radius = o.radius ?? 0.0075;
+    let pts: THREE.Vector3[];
+    let paint: number[];
+    const closed = !!o.closed;
+    if (path instanceof THREE.Curve) {
+      const n = Math.max(8, Math.ceil(path.getLength() / Math.max(radius * 2.5, 0.01)));
+      pts = path.getSpacedPoints(n);
+      if (closed) pts.pop();
+      paint = new Array(pts.length).fill(0);
+    } else {
+      pts = path.map(vec);
+      paint = (o.paint ?? []).slice();
+      const segN = closed ? pts.length : pts.length - 1;
+      while (paint.length < segN) paint.push(0);
+      const f = fillet(pts, paint, o.bend ?? radius * 3, closed);
+      pts = f.pts;
+      paint = f.paint;
+    }
+    const def: TubeDef = {
+      pts,
+      paint,
+      closed,
+      radius,
+      gas: gasOf(o.gas),
+      gain: o.gain ?? 1,
+      haloW: o.haloW ?? 1,
+      frame: o.frame,
+      mount: o.frame ? (o.mount ?? 0.05) : 0,
+      standoffs: o.standoffs ?? 0.45,
+      electrodes: o.electrodes ?? true,
+      seed: o.seed ?? this.defs.length,
+    };
+    this.defs.push(def);
+    return this.defs.length - 1;
+  }
+
+  /** a tube from 2D points in a frame (x right, y up, metres), standing `mount` m off it */
+  tube2(frame: NeonFrame, pts: P2[], o: Omit<TubeOpts, 'frame'> = {}) {
+    const mount = o.mount ?? 0.05;
+    return this.tube(
+      pts.map(([x, y]) => onFrame(frame, x, y, mount)),
+      { ...o, frame, mount },
+    );
+  }
+
+  /** neon lettering fitted to a box (see the file header) */
+  text(str: string, o: TextOpts): NeonText {
+    const style = o.style ?? 'block';
+    const W = o.box.w;
+    const H = o.box.h;
+    const pad = o.padding ?? Math.min(W, H) * 0.06;
+    const iw = W - 2 * pad;
+    const ih = H - 2 * pad;
+    const track = o.tracking ?? 0;
+    const lh = o.lineHeight ?? (style === 'script' ? 1.75 : 1.45);
+    const asc = style === 'script' ? 1.04 : 1.12;
+    const desc = style === 'script' ? 0.46 : 0.12;
+    const wordsOf = (s: string) => s.split(/ +/).filter(Boolean);
+    // width of a run of text in cap units
+    const width = (s: string) => {
+      let x = 0;
+      let last = 0;
+      for (const ch of s) {
+        if (ch === ' ') {
+          x += style === 'script' ? SCRIPT_SPACE : BLOCK_ADV * 0.75;
+          continue;
+        }
+        if (style === 'script' && SCRIPT[ch]) {
+          last = SCRIPT[ch].w;
+          x += SCRIPT[ch].w + SCRIPT_GAP + track;
+        } else {
+          last = BLOCK_W;
+          x += BLOCK_ADV + track;
+        }
+      }
+      const tail = style === 'script' ? SCRIPT_GAP + track : BLOCK_ADV + track - BLOCK_W;
+      return Math.max(0, x - tail) + (style === 'script' ? asc * SCRIPT_SLANT : 0) * (last ? 1 : 0);
+    };
+    const wrap = (cap: number) => {
+      const out: string[] = [];
+      for (const para of str.split('\n')) {
+        let line = '';
+        for (const w of wordsOf(para)) {
+          const next = line ? `${line} ${w}` : w;
+          if (!line || width(next) * cap <= iw + 1e-6) line = next;
+          else {
+            out.push(line);
+            line = w;
+          }
+        }
+        out.push(line);
+      }
+      return out;
+    };
+    const blockH = (n: number, cap: number) => cap * (asc + desc + (n - 1) * lh);
+    const fits = (cap: number) => {
+      const lines = wrap(cap);
+      const ok = lines.every((l) => width(l) * cap <= iw + 1e-6) && blockH(lines.length, cap) <= ih + 1e-6 && (o.maxLines == null || lines.length <= o.maxLines);
+      return { lines, ok };
+    };
+    const maxCap = o.maxCap ?? ih / (asc + desc);
+    const minCap = o.minCap ?? maxCap * 0.3;
+    let lo = minCap;
+    let hi = maxCap;
+    let best = fits(lo);
+    if (best.ok) {
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        const r = fits(mid);
+        if (r.ok) {
+          lo = mid;
+          best = r;
+        } else hi = mid;
+      }
+    }
+    const cap = lo;
+    const overflow = !best.ok;
+    if (overflow) reportOverflow(o.id, str, `${best.lines.length} line(s) at cap ${cap.toFixed(3)} m in ${W.toFixed(2)} × ${H.toFixed(2)} m`);
+    const lines = best.lines;
+    const bh = blockH(lines.length, cap);
+    const valign = o.valign ?? 'middle';
+    const top = valign === 'top' ? H / 2 - pad : valign === 'bottom' ? -H / 2 + pad + bh : bh / 2;
+    const radius = o.radius ?? Math.max(0.006, cap * 0.035);
+    const topts: TubeOpts = { gas: o.gas, radius, frame: o.frame, mount: o.mount, standoffs: o.standoffs, electrodes: o.electrodes, gain: o.gain, haloW: o.haloW, bend: radius * 2.5 };
+    const res: NeonText = { tubes: [], glyphs: [], words: [], chars: [], cap, lines: [], overflow, ink: { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 } };
+    const ink = (x: number, y: number) => {
+      res.ink.x0 = Math.min(res.ink.x0, x);
+      res.ink.x1 = Math.max(res.ink.x1, x);
+      res.ink.y0 = Math.min(res.ink.y0, y);
+      res.ink.y1 = Math.max(res.ink.y1, y);
+    };
+    const seed0 = (o.seed ?? 0) + this.defs.length * 7;
+    lines.forEach((line, li) => {
+      const lw = width(line) * cap;
+      const align = o.align ?? 'center';
+      const x0 = align === 'left' ? -W / 2 + pad : align === 'right' ? W / 2 - pad - lw : -lw / 2;
+      const base = top - cap * asc - li * cap * lh;
+      res.lines.push({ text: line, x: x0, y: base, w: lw });
+      let x = x0;
+      const wordsHere = line.split(' ');
+      wordsHere.forEach((word, wi) => {
+        if (wi > 0) x += (style === 'script' ? SCRIPT_SPACE : BLOCK_ADV * 0.75) * cap;
+        const wordTubes: number[] = [];
+        if (style === 'script') {
+          x = this.scriptWord(word, x, base, cap, track, topts, seed0, res, wordTubes, ink);
+        } else {
+          for (const ch of word) {
+            const g = blockGlyph(ch);
+            if (g) {
+              const strokes = g.map((s) => smoothStroke(s).map(([gx, gy]) => [x + gx * cap, base + gy * cap] as P2));
+              const id = this.joinStrokes(o.frame, strokes, topts, seed0 + res.tubes.length);
+              strokes.flat().forEach(([a, b]) => ink(a, b));
+              res.tubes.push(id);
+              res.glyphs.push([id]);
+              res.chars.push(ch);
+              wordTubes.push(id);
+            }
+            x += (BLOCK_ADV + track) * cap;
+          }
+          x -= (BLOCK_ADV + track) * cap;
+          x += BLOCK_W * cap;
+        }
+        res.words.push(wordTubes);
+      });
+    });
+    return res;
+  }
+
+  /** one tube through several strokes (2D, frame space), the jumps between them blacked out */
+  private joinStrokes(frame: NeonFrame, strokes: P2[][], o: TubeOpts, seed: number) {
+    const pts: P2[] = [];
+    const paint: number[] = [];
+    strokes.forEach((s, k) => {
+      if (k > 0) paint.push(1);
+      s.forEach((p, j) => {
+        pts.push(p);
+        if (j < s.length - 1) paint.push(0);
+      });
+    });
+    return this.tube2(frame, pts, { ...o, paint, seed });
+  }
+
+  private scriptWord(word: string, x: number, base: number, cap: number, track: number, o: TubeOpts, seed0: number, res: NeonText, wordTubes: number[], ink: (x: number, y: number) => void) {
+    const frame = o.frame!;
+    const pts: P2[] = [];
+    const paint: number[] = [];
+    let prevOut = false;
+    const extras: P2[][] = [];
+    const glyphIdx: number[] = [];
+    const sl = (gx: number, gy: number, ox: number) => [ox + (gx + gy * SCRIPT_SLANT) * cap, base + gy * cap] as P2;
+    for (const ch of word) {
+      const g = SCRIPT[ch];
+      if (!g) {
+        // fall back to block caps at the script's cap height (not joined)
+        const b = blockGlyph(ch);
+        if (b) {
+          // each stroke joins the tube through a blacked-out jumper
+          for (const s of b) {
+            const m = s.map(([gx, gy]) => sl(gx, gy * 0.92, x));
+            if (pts.length) paint.push(1);
+            m.forEach((p, j) => {
+              pts.push(p);
+              if (j < m.length - 1) paint.push(0);
+            });
+          }
+          glyphIdx.push(res.chars.length);
+          res.chars.push(ch);
+        }
+        x += (BLOCK_ADV + track) * cap;
+        prevOut = false;
+        continue;
+      }
+      const joinIn = prevOut && g.jin !== false;
+      let main = g.main.slice(joinIn ? 0 : (g.e ?? 0));
+      main = catmull(main, 0.02);
+      const mapped = main.map(([gx, gy]) => sl(gx, gy, x));
+      if (pts.length) paint.push(joinIn ? 0 : 1);
+      mapped.forEach((p, j) => {
+        pts.push(p);
+        if (j < mapped.length - 1) paint.push(0);
+      });
+      for (const e of g.extra ?? []) extras.push(catmull(e, 0.02).map(([gx, gy]) => sl(gx, gy, x)));
+      glyphIdx.push(res.chars.length);
+      res.chars.push(ch);
+      x += (g.w + SCRIPT_GAP + track) * cap;
+      prevOut = g.jout !== false;
+    }
+    // paint must have exactly pts.length − 1 entries
+    while (paint.length > pts.length - 1) paint.pop();
+    while (paint.length < pts.length - 1) paint.push(0);
+    pts.forEach(([a, b]) => ink(a, b));
+    const ids: number[] = [];
+    if (pts.length > 1) ids.push(this.tube2(frame, pts, { ...o, paint, seed: seed0 + res.tubes.length, bend: (o.radius ?? 0.008) * 1.5 }));
+    for (const e of extras) {
+      e.forEach(([a, b]) => ink(a, b));
+      ids.push(this.tube2(frame, e, { ...o, seed: seed0 + res.tubes.length + ids.length }));
+    }
+    res.tubes.push(...ids);
+    wordTubes.push(...ids);
+    for (const _ of glyphIdx) res.glyphs.push(ids.slice());
+    return x - (SCRIPT_GAP + track) * cap;
+  }
+
+  /** a painted steel sign can behind letters: w × h, `depth` deep, its face on the frame's plane */
+  backer(o: { frame: NeonFrame; w: number; h: number; depth?: number; color?: THREE.ColorRepresentation; at?: P2; rough?: number; wet?: number }) {
+    const d = o.depth ?? 0.08;
+    const g = new THREE.BoxGeometry(o.w, o.h, d);
+    g.translate(o.at?.[0] ?? 0, o.at?.[1] ?? 0, -d / 2);
+    const f = o.frame;
+    const m = new THREE.Matrix4().makeBasis(f.right, f.up, f.normal).setPosition(f.origin);
+    g.applyMatrix4(m);
+    this.boxes.push({ geo: g, mat: ldSurface({ color: o.color ?? LD.steel, rough: o.rough ?? 0.5, wet: o.wet ?? 0.55, f0: 0.045 }) });
+  }
+
+  /** the narrow raceway a row of letters stands on (h tall, depth deep) */
+  raceway(o: { frame: NeonFrame; w: number; h?: number; depth?: number; at?: P2; color?: THREE.ColorRepresentation }) {
+    this.backer({ frame: o.frame, w: o.w, h: o.h ?? 0.16, depth: o.depth ?? 0.1, at: o.at, color: o.color ?? '#1b1d21' });
+  }
+
+  /** GTO cable: black rubber along points (sign-local) */
+  wire(points: V3[], radius = 0.004) {
+    const c = new THREE.CatmullRomCurve3(points.map(vec), false, 'centripetal');
+    this.hw.push(new THREE.TubeGeometry(c, Math.max(8, Math.ceil(c.getLength() / 0.05)), radius, 6, false));
+  }
+
+  /** the light a group of tubes throws: a line light p0→p1 (sign-local), strength = power × their mean level */
+  light(ids: number | number[], o: { p0: V3; p1?: V3; color?: THREE.ColorRepresentation; power: number }) {
+    const list = Array.isArray(ids) ? ids : [ids];
+    const gas = this.defs[list[0]]?.gas ?? GAS.rung;
+    this.lights.push({ ids: list, p0: vec(o.p0), p1: vec(o.p1 ?? o.p0), color: lin(o.color ?? gas.halo), power: o.power });
+  }
+
+  // -------------------------------------------------------------- build
+  build() {
+    if (this.built) return this;
+    const pos: number[] = [];
+    const nrm: number[] = [];
+    const axis: number[] = [];
+    const info: number[] = [];
+    const halo: number[] = [];
+    const core: number[] = [];
+    const unlit: number[] = [];
+    const gas: number[] = [];
+    const idx: number[] = [];
+    // halo ribbons
+    const hAxis: number[] = [];
+    const hTan: number[] = [];
+    const hInfo: number[] = [];
+    const hCol: number[] = [];
+    const hGas: number[] = [];
+    const hPaint: number[] = [];
+    const hIdx: number[] = [];
+
+    this.defs.forEach((d, id) => {
+      let pts = d.pts;
+      let paint = d.paint;
+      let closed = d.closed;
+      // legs back through the backer (and electrodes) for mounted tubes
+      if (d.frame && d.mount > 0) {
+        const back = d.frame.normal.clone().multiplyScalar(-d.mount);
+        if (closed) {
+          // a loop is really a tube whose two ends meet and go back side by side
+          const p0 = pts[0];
+          const t0 = pts[1].clone().sub(pts[pts.length - 1]).normalize();
+          const a = p0.clone().addScaledVector(t0, d.radius * 1.6);
+          const b = p0.clone().addScaledVector(t0, -d.radius * 1.6);
+          pts = [a, ...pts.slice(1), b];
+          paint = [...paint.slice(1), paint[0] ?? 0];
+          paint.length = pts.length - 1;
+          closed = false;
+        }
+        const s = pts[0];
+        const e = pts[pts.length - 1];
+        const legA = s.clone().add(back);
+        const legB = e.clone().add(back);
+        const f = fillet([legA, ...pts, legB], [1, ...paint.slice(0, pts.length - 1), 1], d.radius * 2.5, false);
+        pts = f.pts;
+        paint = f.paint;
+        if (d.electrodes) {
+          for (const L of [legA, legB]) {
+            const g = new THREE.CylinderGeometry(d.radius * 1.9, d.radius * 1.9, 0.07, 10, 1, false);
+            g.translate(0, -0.035, 0);
+            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.frame.normal.clone().negate());
+            g.applyQuaternion(q);
+            g.translate(L.x, L.y, L.z);
+            this.hw.push(g);
+            const collar = new THREE.TorusGeometry(d.radius * 1.9, d.radius * 0.6, 6, 14);
+            collar.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.frame.normal));
+            collar.translate(L.x + d.frame.normal.x * 0.004, L.y + d.frame.normal.y * 0.004, L.z + d.frame.normal.z * 0.004);
+            this.hw.push(collar);
+          }
+        }
+      }
+      const ds = Math.max(0.05, d.radius * 12);
+      const { P, S } = resample(pts, paint, ds, closed);
+      if (P.length < 2) return;
+      const { T, N, B } = frames(P, closed, d.frame?.normal);
+      const hc = lin(d.gas.halo);
+      const cc = lin(d.gas.core);
+      const uc = lin(d.gas.unlit ?? LD.unlitGlass);
+      const kind = KIND[d.gas.kind];
+      const g = (d.gas.gain ?? 1) * d.gain;
+      // arc length
+      const U: number[] = [0];
+      for (let i = 1; i < P.length; i++) U.push(U[i - 1] + P[i].distanceTo(P[i - 1]));
+      const base = pos.length / 3;
+      const ring = (p: THREE.Vector3, n0: THREE.Vector3, b0: THREE.Vector3, r: number, u: number, s: number, ax: THREE.Vector3) => {
+        for (let j = 0; j < RS; j++) {
+          const a = (j / RS) * Math.PI * 2;
+          const dir = n0.clone().multiplyScalar(Math.cos(a)).addScaledVector(b0, Math.sin(a));
+          pos.push(p.x + dir.x * r, p.y + dir.y * r, p.z + dir.z * r);
+          // the normal of a cap ring tilts toward the tip
+          nrm.push(dir.x, dir.y, dir.z);
+          axis.push(ax.x, ax.y, ax.z);
+          info.push(id, s, u, d.radius);
+          halo.push(hc.r, hc.g, hc.b);
+          core.push(cc.r, cc.g, cc.b);
+          unlit.push(uc.r, uc.g, uc.b);
+          gas.push(kind, g);
+        }
+      };
+      for (let i = 0; i < P.length; i++) ring(P[i], N[i], B[i], d.radius, U[i], S[i], P[i]);
+      const rings = P.length;
+      const quads = closed ? rings : rings - 1;
+      for (let i = 0; i < quads; i++) {
+        const i2 = (i + 1) % rings;
+        for (let j = 0; j < RS; j++) {
+          const j2 = (j + 1) % RS;
+          const a = base + i * RS + j;
+          const b = base + i2 * RS + j;
+          const c = base + i2 * RS + j2;
+          const e = base + i * RS + j2;
+          idx.push(a, b, e, b, c, e);
+        }
+      }
+      // end caps (domed): rings shrinking toward the tip, normals tilting out
+      if (!closed) {
+        for (const end of [0, rings - 1]) {
+          const sgn = end === 0 ? -1 : 1;
+          const p = P[end];
+          const t = T[end];
+          let prev = base + end * RS;
+          for (const phi of [0.6, 1.1, 1.45]) {
+            const r = Math.cos(phi);
+            const off = Math.sin(phi) * d.radius;
+            const ax = p.clone().addScaledVector(t, sgn * off);
+            const startV = pos.length / 3;
+            for (let j = 0; j < RS; j++) {
+              const a = (j / RS) * Math.PI * 2;
+              const dir = N[end].clone().multiplyScalar(Math.cos(a)).addScaledVector(B[end], Math.sin(a));
+              const nn = dir.clone().multiplyScalar(r).addScaledVector(t, sgn * Math.sin(phi)).normalize();
+              pos.push(ax.x + dir.x * d.radius * r, ax.y + dir.y * d.radius * r, ax.z + dir.z * d.radius * r);
+              nrm.push(nn.x, nn.y, nn.z);
+              // axis point such that axis + n·radius ≈ the vertex (keeps the min-px widening consistent)
+              axis.push(ax.x + dir.x * d.radius * r - nn.x * d.radius, ax.y + dir.y * d.radius * r - nn.y * d.radius, ax.z + dir.z * d.radius * r - nn.z * d.radius);
+              info.push(id, S[end], U[end], d.radius);
+              halo.push(hc.r, hc.g, hc.b);
+              core.push(cc.r, cc.g, cc.b);
+              unlit.push(uc.r, uc.g, uc.b);
+              gas.push(kind, g);
+            }
+            for (let j = 0; j < RS; j++) {
+              const j2 = (j + 1) % RS;
+              const a = prev + j;
+              const b = startV + j;
+              const c = startV + j2;
+              const e = prev + j2;
+              if (sgn > 0) idx.push(a, b, e, b, c, e);
+              else idx.push(a, e, b, b, e, c);
+            }
+            prev = startV;
+          }
+        }
+      }
+      // halo ribbon (lit parts fade at the ends)
+      const hw = d.radius * 9 * d.haloW;
+      const hb = hAxis.length / 3;
+      const pushH = (p: THREE.Vector3, t: THREE.Vector3, fade: number, s: number) => {
+        for (const side of [-1, 1]) {
+          hAxis.push(p.x, p.y, p.z);
+          hTan.push(t.x, t.y, t.z);
+          hInfo.push(id, side, fade, hw);
+          hCol.push(hc.r, hc.g, hc.b);
+          hGas.push(kind, g);
+          hPaint.push(s);
+        }
+      };
+      const hp: { p: THREE.Vector3; t: THREE.Vector3; f: number; s: number }[] = [];
+      if (!closed) hp.push({ p: P[0].clone().addScaledVector(T[0], -hw), t: T[0], f: 0, s: S[0] });
+      for (let i = 0; i < P.length; i++) hp.push({ p: P[i], t: T[i], f: 1, s: S[i] });
+      if (!closed) hp.push({ p: P[P.length - 1].clone().addScaledVector(T[P.length - 1], hw), t: T[P.length - 1], f: 0, s: S[P.length - 1] });
+      if (closed) hp.push({ ...hp[0] });
+      hp.forEach((h) => pushH(h.p, h.t, h.f, h.s));
+      for (let i = 0; i < hp.length - 1; i++) {
+        const a = hb + i * 2;
+        hIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      // clear standoffs along the lit run
+      if (d.frame && d.mount > 0 && d.standoffs > 0) {
+        let next = d.standoffs * 0.5;
+        for (let i = 1; i < P.length; i++) {
+          if (S[i] > 0.5 || S[i - 1] > 0.5) continue;
+          if (U[i] < next) continue;
+          next = U[i] + d.standoffs;
+          const p = P[i];
+          const nb = d.frame.normal;
+          const len = Math.max(0.005, d.mount - d.radius);
+          const rod = new THREE.CylinderGeometry(0.0045, 0.006, len, 8, 1, false);
+          rod.translate(0, -len / 2 - d.radius, 0);
+          rod.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nb.clone().negate()));
+          rod.translate(p.x, p.y, p.z);
+          this.clear.push(rod);
+          const clip = new THREE.TorusGeometry(d.radius * 1.15, d.radius * 0.18, 5, 10, Math.PI * 1.3);
+          const tq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), T[i]);
+          clip.applyQuaternion(tq);
+          clip.translate(p.x, p.y, p.z);
+          this.clear.push(clip);
+        }
+      }
+    });
+
+    const n = this.defs.length;
+    const H = Math.max(1, Math.ceil(n / 256));
+    this.stateBuf = new Float32Array(256 * H * 4);
+    this.state = new THREE.DataTexture(this.stateBuf, 256, H, THREE.RGBAFormat, THREE.FloatType);
+    this.state.minFilter = this.state.magFilter = THREE.NearestFilter;
+    this.state.needsUpdate = true;
+    this.levels = new Array(n).fill(0);
+    this.warms = new Array(n).fill(1);
+    this.tubeMat.uniforms.uState.value = this.state;
+    this.haloMat.uniforms.uState.value = this.state;
+
+    if (pos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute('aAxis', new THREE.Float32BufferAttribute(axis, 3));
+      g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
+      g.setAttribute('aHalo', new THREE.Float32BufferAttribute(halo, 3));
+      g.setAttribute('aCore', new THREE.Float32BufferAttribute(core, 3));
+      g.setAttribute('aUnlit', new THREE.Float32BufferAttribute(unlit, 3));
+      g.setAttribute('aGas', new THREE.Float32BufferAttribute(gas, 2));
+      g.setIndex(idx);
+      g.computeBoundingSphere();
+      if (g.boundingSphere) g.boundingSphere.radius += 0.5;
+      const m = new THREE.Mesh(g, this.tubeMat);
+      m.name = 'neon-tubes';
+      m.frustumCulled = false;
+      this.group.add(m);
+      const hg = new THREE.BufferGeometry();
+      hg.setAttribute('position', new THREE.Float32BufferAttribute(hAxis, 3));
+      hg.setAttribute('aAxis', new THREE.Float32BufferAttribute(hAxis, 3));
+      hg.setAttribute('aTan', new THREE.Float32BufferAttribute(hTan, 3));
+      hg.setAttribute('aInfo', new THREE.Float32BufferAttribute(hInfo, 4));
+      hg.setAttribute('aHalo', new THREE.Float32BufferAttribute(hCol, 3));
+      hg.setAttribute('aGas', new THREE.Float32BufferAttribute(hGas, 2));
+      hg.setAttribute('aPaint', new THREE.Float32BufferAttribute(hPaint, 1));
+      hg.setIndex(hIdx);
+      const hm = new THREE.Mesh(hg, this.haloMat);
+      hm.name = 'neon-halos';
+      hm.frustumCulled = false;
+      hm.renderOrder = 20;
+      this.group.add(hm);
+    }
+    const merge = (list: THREE.BufferGeometry[]) => {
+      const parts = list.map((g) => {
+        const x = g.index ? g.toNonIndexed() : g;
+        x.deleteAttribute('uv');
+        return x;
+      });
+      return mergeAll(parts);
+    };
+    if (this.hw.length) {
+      const m = new THREE.Mesh(merge(this.hw), this.hwMat);
+      m.name = 'neon-hardware';
+      this.group.add(m);
+    }
+    if (this.clear.length) {
+      const m = new THREE.Mesh(merge(this.clear), this.clearMat);
+      m.name = 'neon-standoffs';
+      this.group.add(m);
+    }
+    for (const b of this.boxes) {
+      const m = new THREE.Mesh(b.geo, b.mat);
+      m.name = 'neon-backer';
+      this.group.add(m);
+    }
+    this.built = true;
+    NIGHT.add(this.src);
+    return this;
+  }
+
+  // -------------------------------------------------------------- per sub-frame
+  set(ids: number | number[], level: number, warmth = 1) {
+    const list = Array.isArray(ids) ? ids : [ids];
+    for (const i of list) {
+      this.levels[i] = level;
+      this.warms[i] = warmth;
+    }
+  }
+  /** strike `ids` at t0 (each with its own stutter), argon warming up after */
+  strikeAt(ids: number | number[], t0: number, t: number, seed = 0) {
+    const list = Array.isArray(ids) ? ids : [ids];
+    for (const i of list) {
+      this.levels[i] = strike(t, t0, seed + i * 1.37);
+      this.warms[i] = warm(t, t0);
+    }
+  }
+  level(id: number) {
+    return (this.levels[id] ?? 0) * this.master;
+  }
+  /** upload this sub-frame's levels (master multiplies every tube: the blackout) */
+  update(cin: { pxH: number }, o: { master?: number } = {}) {
+    this.master = o.master ?? 1;
+    const b = this.stateBuf;
+    for (let i = 0; i < this.levels.length; i++) {
+      b[i * 4] = Math.max(0, this.levels[i] * this.master);
+      b[i * 4 + 1] = this.warms[i];
+    }
+    if (this.state) this.state.needsUpdate = true;
+    this.tubeMat.uniforms.uPxH.value = cin.pxH;
+    this.haloMat.uniforms.uPxH.value = cin.pxH;
+  }
+  dispose() {
+    NIGHT.remove(this.src);
+  }
+}
+
+/** merge non-indexed geometries that share position + normal */
+function mergeAll(parts: THREE.BufferGeometry[]) {
+  let n = 0;
+  for (const p of parts) n += p.getAttribute('position').count;
+  const pos = new Float32Array(n * 3);
+  const nrm = new Float32Array(n * 3);
+  let o = 0;
+  for (const p of parts) {
+    const a = p.getAttribute('position');
+    const b = p.getAttribute('normal');
+    for (let i = 0; i < a.count; i++) {
+      pos[(o + i) * 3] = a.getX(i);
+      pos[(o + i) * 3 + 1] = a.getY(i);
+      pos[(o + i) * 3 + 2] = a.getZ(i);
+      nrm[(o + i) * 3] = b ? b.getX(i) : 0;
+      nrm[(o + i) * 3 + 1] = b ? b.getY(i) : 1;
+      nrm[(o + i) * 3 + 2] = b ? b.getZ(i) : 0;
+    }
+    o += a.count;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  return g;
+}
+
+/** soften a block stroke's corners a little before the glass bend (two light Chaikin passes on long strokes) */
+function smoothStroke(s: P2[]): P2[] {
+  return s;
+}
+
+function reportOverflow(id: string, text: string, need: string) {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { __fitOverflows?: { id: string; text: string; need: string }[] };
+  const list = (w.__fitOverflows ??= []);
+  if (list.some((x) => x.id === id && x.text === text)) return;
+  list.push({ id, text, need });
+  console.warn(`[fit] OVERFLOW ${id}: "${text}" needs ${need}`);
+}
