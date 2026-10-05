@@ -7,9 +7,10 @@ import { SHARED, E_CHORUS3 } from '../copy.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
 import { VIEWS, PYLONS, bowlPoint, bankOn, type BankState } from '../../../heroes/sd-stadium.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { chorusShot, chorusShotStart, type ChorusShot } from './e-shots.ts';
+import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts';
 import { EWorld, type FieldCard } from './e-world.ts';
-import { INK, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
+import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
+import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
 
 /**
@@ -27,10 +28,14 @@ import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, G
  *   E4 zero      → "nation" 164.24         the scoreboard close: the operator lifts the 3 on "(Shut" 162.66 and
  *                                          hangs the 0 on "down!)" 163.26: UNWATCHED 0
  *   E5 nations   → "Not" 165.72            aerial: every section's seal round the bowl at once; stamped on "mean"
- *   E6 band      → "promise" 167.18        low on the field under the north-east pylon at half light: 166.27 every
- *                                          bank slams on at once, and the first gesture goes face down
- *   E7 gestures  → "Shut" 169.54           the far stand: the last two gestures face down for good on "promise",
- *                                          "press"; the board: a law in every nation, checked by inspectors
+ *   E6 gestures  → the band 166.27        the money shot at half light: the three company gestures flip up across
+ *                                          the far stand (PAUSED · BACK SOON, WE PROMISE TO BE CAREFUL, FOR IMMEDIATE
+ *                                          RELEASE)
+ *   E6b slam     → +0.62 s                 the north end from a camera tower on the field: every bank comes on at
+ *                                          once with the band, the scoreboard between the pylons, the haze lit
+ *   E7 gestures2 → "Shut" 169.54           back on the far stand, now fully lit: each gesture turned face down for
+ *                                          good on its word ("pause", "promise", "press"); the board: a law in
+ *                                          every nation, checked by inspectors
  *   E8 waves     → "And" 172.46            three red waves round the bowl and across the marchers; crane up
  *   E9 breathe   → 182.07                  the red lifts off for the last time: the stands white (the paper), the
  *                                          marchers inside the track the Earth seen from above (their cards held
@@ -41,7 +46,7 @@ import { FAR, FAR_U, REST, chantPicture, sealInk, fieldEarth, globeLon, GLOBE, G
 
 // ---------------------------------------------------------------- tweakables
 /** every bank's level through the a cappella; the slam's warm-up (s) when the band comes back */
-export const FLOODS = { half: 0.42, warm: 0.22 };
+export const FLOODS = { half: 0.42, dim: 0.18, warm: 0.22 };
 /** the flips' spreads (s): the far stand's chant from its centre out, the crowd's echo round the bowl, the map,
  *  the seals going up round the bowl, the red lifting off for the breath */
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
@@ -59,15 +64,27 @@ export const GRADE = {
   acapella: { exposure: 0.95, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.08, vignette: 0.5 },
   band: { exposure: 1.05, bloom: 0.55, halation: 0.35, saturation: 1.08, contrast: 1.1, vignette: 0.42 },
 };
+/** E6b the slam: the camera tower on the field (height, z), what it looks at (y over the north end), the lens */
+export const SLAM_CAM = { y: 9, z: 40, lookY: 34, fov: 58 };
+/** the money shot's vertical fov in 9:16 (wide enough that the far stand's picture spans the frame) */
+export const OPP_FOV_P = 50;
+/** E4: after the 0 lands, hold this long (s) before easing back to the score row and caption (board y of the score
+ *  row and of the caption row, and how far back as a fraction of the whole-face distance) */
+export const ZERO_CAM = { hold: 0.35, rowY: 5.2, capY: 2.0, back: 0.62 };
+/** E1: the same clear circle for the opening shot over the marchers */
+export const VOICES_CLEAR = 1.2;
+/** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
+const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
+export const GRADE_CARDS_HALF = { exposure: 1.0 };
 /** the camera kick on the band's slam and on each wave (m), and its decay (s) */
 const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
 /** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
-export const AERIAL = { tilt0: 50, tilt1: 84, h0: 230, h1: 330, rise: 5.0, turn: 9 };
+export const AERIAL = { tilt0: 50, tilt1: 84, h0: 230, h1: [200, 300] as [number, number], rise: 5.0, turn: 9 };
 
 let T: ETimes;
 let W: EWorld;
 let CHANT: Picture;
-let MAP: Picture;
+let MAP: (t: number) => Picture;
 let GESTURES: Picture;
 
 type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus?: number; near?: number };
@@ -91,18 +108,23 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       return { p: V(-29 - 28 * e, 3.3 + 64 * e, 8 + 92 * e), tg: V(18 - 8 * e, 6, -10 - 10 * e), fov: P ? 62 : 50, ap: 0.01 };
     }
     case 'map':
-    case 'gestures': {
+    case 'gestures':
+    case 'gestures2': {
       // the money shot: the long lens from the west stand at the far stand's picture
-      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: P });
-      const e = smooth(seg(t, t0, id === 'map' ? T.shut2 : T.shut3));
+      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: P, fov: P ? OPP_FOV_P : undefined });
+      const e = smooth(seg(t, id === 'gestures2' ? chorusShotStart(T, 'gestures') : t0, id === 'map' ? T.shut2 : T.shut3));
       return { p: v.pos.clone().add(V(0, 0, 1.5 - 3 * e)), tg: v.target, fov: v.fov, ap: 0.006, focus: v.focus, near: v.near };
     }
     case 'zero': {
-      // the scoreboard close: UNWATCHED and its window, the operator behind it; a slow push
+      // the scoreboard close on UNWATCHED and its window (the operator's hands lift the 3 and hang the 0), then,
+      // once the 0 has swung and settled, an ease back to the score row and the caption under it
       const v = W.board.view('nameR', P, P ? 40 : 30);
-      const push = smooth(seg(t, t0, T.nation));
-      const a = v.pos.clone().lerp(v.target, 0.08 * push);
-      return { p: V(a.x - 1.5, a.y - 1.2, a.z), tg: V(v.target.x + 3.2, v.target.y, v.target.z), fov: P ? 40 : 30, ap: 0.04 };
+      const close = { p: V(v.pos.x - 1.5, v.pos.y - 1.2, v.pos.z), tg: V(v.target.x + 3.2, v.target.y, v.target.z) };
+      const w = W.board.view('face', P, P ? 40 : 30);
+      const rowY = (ZERO_CAM.rowY + ZERO_CAM.capY) / 2;
+      const wide = { p: W.board.world(0, rowY - 1, w.pos.distanceTo(w.target) * ZERO_CAM.back), tg: W.board.world(0, rowY, 0) };
+      const e = easeInOutCubic(seg(t, T.zero + ZERO_CAM.hold, T.nation + 0.1));
+      return { p: close.p.lerp(wide.p, e), tg: close.tg.lerp(wide.tg, e), fov: P ? 40 : 30, ap: 0.03 };
     }
     case 'nations': {
       // from the south-west pylon's platform across the bowl: the seals of the east stand and the north end, the
@@ -111,11 +133,11 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       const v = VIEWS.pylon(2, { target: V(40 - 10 * e, 14, -40 - 25 * e), portrait: P, fov: P ? 60 : 44 });
       return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.003, near: v.near };
     }
-    case 'band': {
-      // low on the field under the north-east pylon, the marchers' cards black against its lamps: the slam
-      const e = smooth(seg(t, t0, T.promise));
-      const head = PYLONS[0].head;
-      return { p: V(24, 2.7, -60), tg: V(head.x * 0.9, head.y * 0.62 - 6 * e, head.z * 0.9), fov: P ? 66 : 52, ap: 0.02, focus: 120 };
+    case 'slam': {
+      // the north end from a camera tower on the field: the scoreboard between the two north pylons as every bank
+      // comes on at once, the haze in their beams, the marchers' cards below
+      const e = smooth(seg(t, t0, t0 + CUT.slamLen));
+      return { p: V(0, SLAM_CAM.y, SLAM_CAM.z - 3 * e), tg: V(0, SLAM_CAM.lookY, -150), fov: P ? 70 : SLAM_CAM.fov, ap: 0.004, near: 0.5 };
     }
     case 'waves': {
       // from high over the south-west, the whole bowl: three red waves run round it and across the marchers; the
@@ -129,7 +151,7 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       const e = easeInOutCubic(seg(t, t0, T.breathe + AERIAL.rise));
       const drift = seg(t, T.breathe, T.outroStart);
       const v = VIEWS.aerial({
-        height: AERIAL.h0 + (AERIAL.h1 - AERIAL.h0) * e,
+        height: AERIAL.h0 + (AERIAL.h1[P ? 1 : 0] - AERIAL.h0) * e,
         tilt: AERIAL.tilt0 + (AERIAL.tilt1 - AERIAL.tilt0) * e,
         yaw: (P ? 0 : 90) + AERIAL.turn * drift,
         target: V(0, 0, 0),
@@ -175,10 +197,11 @@ function cardFrame(ft: number): CardFrame {
 }
 
 /** the field marcher i's card at frame time ft (the marchers hold the chant's red up until the breath) */
-function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: FieldCard) {
+function fieldCard(i: number, x: number, z: number, ft: number, P: boolean, f: FieldCard, lens: THREE.Vector3, clear: number) {
   const sd = hash(i * 0.917);
+  if (clear > 0 && Math.hypot(x - lens.x, z - lens.z) < clear) f.visible = false;
   f.front = 'red';
-  f.back = 'white';
+  f.back = 'red';
   f.up = 1;
   // E9: the globe, cards laid flat to the sky from the centre spot out
   const tSky = T.and + FIELD_SKY.lead + Math.hypot(x, z) * FIELD_SKY.perM + sd * 0.12;
@@ -219,21 +242,13 @@ function airAt(ft: number) {
 
 /** each floodlight bank at time t: at half through the a cappella, every bank slammed on at once with the band */
 function bank(t: number): BankState {
-  if (t < T.band) return FLOODS.half;
+  // the quarter ends with every bank on; on the a cappella's downbeat they drop to half
+  if (t < T.acapella) return 1;
+  if (t < T.band) return THREE.MathUtils.lerp(1, FLOODS.half, seg(t, T.acapella, T.acapella + FLOODS.dim));
   const on = bankOn(t, T.band, FLOODS.warm);
   return { level: Math.max(FLOODS.half, on.level), ember: on.ember, cold: on.cold * 0.5 };
 }
 
-/** STAND-IN until B's sd-map lands: sea, three chip clusters and their rings */
-function mapStandin(): Picture {
-  return W.cards.picture(FAR, (p) => {
-    p.fill(INK.sea);
-    for (const [x, y] of [[0.3, 0.5], [0.6, 0.38], [0.8, 0.6]]) {
-      p.disc(x * p.w, y * p.h, 3, INK.chip);
-      p.ring(x * p.w, y * p.h, 5, 6.5, () => INK.gold);
-    }
-  });
-}
 /** STAND-IN until B's b-pics lands: the three gestures as plain panels */
 function gesturesStandin(): Picture {
   return W.cards.picture(FAR, (p) => {
@@ -252,7 +267,8 @@ const section: CinemaSection = {
     T = eTimes(ctx);
     W = await EWorld.create(ctx, 'chorus3', { fieldDetail: 'far' });
     CHANT = chantPicture(W.cards, SHARED.chant, 'shut/chorus3/chant');
-    MAP = mapStandin();
+    // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
+    MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
     GESTURES = gesturesStandin();
     // the board as chorus 2 left it: WATCHED 21 · UNWATCHED 3
     const B = W.board;
@@ -286,12 +302,14 @@ const section: CinemaSection = {
       banks: () => bank(t),
       stadium: { near: c.near ?? 0.2 },
       cards: cardFrame(ft),
-      field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f),
+      field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f, c.p, id === 'voices' ? VOICES_CLEAR : 0),
       board: { level: 1 },
     });
 
     const g = cin.grade;
     Object.assign(g, ft < T.band ? GRADE.acapella : GRADE.band);
+    // where the cards' picture must read, B's card grade (the default bloom veils white cards and pinks the red)
+    if (CARD_SHOTS.has(id)) Object.assign(g, CARD_GRADE, ft < T.band ? GRADE_CARDS_HALF : {});
     g.flash = 0.35 * hit(t, T.band, 0.18);
   },
   hud(ctx, t) {
@@ -305,6 +323,8 @@ const section: CinemaSection = {
     const id = T ? chorusShot(T, t) : 'voices';
     const P = ctx.cin.portrait;
     if (id === 'zero') return { ...RALLY, place: P ? 0.82 : 'low' };
+    // the money shots: never over the far stand's picture (low over the field in 16:9, high in the sky in 9:16)
+    if (id === 'map' || id === 'gestures' || id === 'gestures2') return { ...RALLY, place: P ? 0.1 : 'low' };
     if (id === 'breathe') return { ...RALLY, place: P ? 0.06 : 'high' };
     return { ...RALLY, place: 'high' };
   },

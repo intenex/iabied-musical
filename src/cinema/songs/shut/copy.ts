@@ -357,6 +357,7 @@ export const E_CHORUS3 = {
  * at FULL TIME carrying the end card (SHARED.endCard) under its own work lamps to the last frame.
  */
 export const E_OUTRO = {
-  /** F4: the head board at the end, as a scoreboard says it at the end of a match */
+  /** F4: the head board at the end, as a scoreboard says it at the end of a match (the end card's lines go in the rows
+   *  under it: SHARED.endCard line1, line2, then title + sub on the caption row, next on the NEXT FIXTURE panel) */
   fullTime: 'FULL TIME',
 };

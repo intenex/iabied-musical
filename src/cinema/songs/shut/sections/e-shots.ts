@@ -16,23 +16,24 @@ export const CUT = {
   board: 0,
   /** E5: the aerial on "nation" (the board's 0 has had a beat to read) */
   nations: 0,
-  /** E6: the band shot opens on "Not" */
-  band: -0.04,
-  /** E7: the gestures' long lens on "promise" */
-  gestures: -0.05,
+  /** E6: the gestures' long lens opens on "Not" (half light) */
+  gestures: -0.04,
+  /** E6b: the slam insert: on the band's downbeat, the north end as every bank comes on, for this long (s) */
+  slam: 0,
+  slamLen: 0.62,
   /** E8: the three waves on "Shut" */
   waves: -0.05,
   /** E9: the breathe aerial on "And" */
   breathe: -0.04,
-  /** F2: the track on "lawfully" */
-  track: -0.1,
+  /** F2: the march on "March," (the third ask is the march itself) */
+  track: -0.08,
   /** F3: back to your card on "Talk" */
   talk: -0.08,
   /** F4: the full-time wide after "Talk about it." ends (in the silence) */
   fullTime: 0.15,
 };
 
-export type ChorusShot = 'voices' | 'echo' | 'map' | 'zero' | 'nations' | 'band' | 'gestures' | 'waves' | 'breathe';
+export type ChorusShot = 'voices' | 'echo' | 'map' | 'zero' | 'nations' | 'gestures' | 'slam' | 'gestures2' | 'waves' | 'breathe';
 export type OutroShot = 'card' | 'track' | 'talk' | 'fulltime';
 
 /** chorus 3's shot at frame time ft */
@@ -41,9 +42,10 @@ export function chorusShot(T: ETimes, ft: number): ChorusShot {
   if (ft < T.every1 + CUT.map) return 'echo';
   if (ft < T.shut2 + CUT.board) return 'map';
   if (ft < T.nation + CUT.nations) return 'zero';
-  if (ft < T.not1 + CUT.band) return 'nations';
-  if (ft < T.promise + CUT.gestures) return 'band';
-  if (ft < T.shut3 + CUT.waves) return 'gestures';
+  if (ft < T.not1 + CUT.gestures) return 'nations';
+  if (ft < T.band + CUT.slam) return 'gestures';
+  if (ft < T.band + CUT.slam + CUT.slamLen) return 'slam';
+  if (ft < T.shut3 + CUT.waves) return 'gestures2';
   if (ft < T.and + CUT.breathe) return 'waves';
   return 'breathe';
 }
@@ -55,8 +57,9 @@ export function chorusShotStart(T: ETimes, id: ChorusShot) {
     case 'map': return T.every1 + CUT.map;
     case 'zero': return T.shut2 + CUT.board;
     case 'nations': return T.nation + CUT.nations;
-    case 'band': return T.not1 + CUT.band;
-    case 'gestures': return T.promise + CUT.gestures;
+    case 'gestures': return T.not1 + CUT.gestures;
+    case 'slam': return T.band + CUT.slam;
+    case 'gestures2': return T.band + CUT.slam + CUT.slamLen;
     case 'waves': return T.shut3 + CUT.waves;
     case 'breathe': return T.and + CUT.breathe;
   }
@@ -64,7 +67,7 @@ export function chorusShotStart(T: ETimes, id: ChorusShot) {
 
 /** the outro's shot at frame time ft */
 export function outroShot(T: ETimes, ft: number): OutroShot {
-  if (ft < T.lawfully + CUT.track) return 'card';
+  if (ft < T.march + CUT.track) return 'card';
   if (ft < T.talk + CUT.talk) return 'track';
   if (ft < T.o4End + CUT.fullTime) return 'talk';
   return 'fulltime';
@@ -72,7 +75,7 @@ export function outroShot(T: ETimes, ft: number): OutroShot {
 export function outroShotStart(T: ETimes, id: OutroShot) {
   switch (id) {
     case 'card': return T.outroStart;
-    case 'track': return T.lawfully + CUT.track;
+    case 'track': return T.march + CUT.track;
     case 'talk': return T.talk + CUT.talk;
     case 'fulltime': return T.o4End + CUT.fullTime;
   }

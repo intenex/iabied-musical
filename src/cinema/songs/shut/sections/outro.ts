@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
-import { SHARED, C_SEATCARD } from '../copy.ts';
+import { SHARED, E_OUTRO, C_SEATCARD } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
 import { seatIndex, seatFrame, bankOff, type BankState } from '../../../heroes/sd-stadium.ts';
@@ -40,21 +40,30 @@ import { CARD_HEX } from './e-inks.ts';
 // ---------------------------------------------------------------- tweakables
 /** your seat (the same seat as pre-chorus 1's YOU: C_SEATCARD) */
 const YOU = { sec: C_SEATCARD.sec, row: C_SEATCARD.row, seat: C_SEATCARD.seat };
+/** F1: how far above the card's centre the camera aims (m; 16:9, 9:16), so the bowl shows over the slip */
+export const CARD_CAM = { slipY: 0.065, lookUp: [0.05, 0.035], fov: [30, 44] };
+/** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
+export const TALK_POSE = { lap: 0.35, look: 0.42 };
 /** the slip turns over on its hinge from the section's start (s) */
 export const TURN = { lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
 export const UNDERLINE = { lead: -0.05 };
 /** the people in the row in front who turn to each other on "Talk" (seat, role, variant, which way they turn) */
 export const NEIGHBOURS: { row: number; seat: number; role: Role; v: number; turn: number }[] = [
-  { row: 11, seat: 7, role: 'fan', v: 3, turn: -0.9 },
-  { row: 11, seat: 8, role: 'grandma', v: 0, turn: 0.8 },
-  { row: 11, seat: 10, role: 'student', v: 0, turn: -0.7 },
-  { row: 11, seat: 11, role: 'fan', v: 11, turn: 0.9 },
-  { row: 10, seat: 8, role: 'nurse', v: 0, turn: -0.6 },
-  { row: 10, seat: 9, role: 'fan', v: 7, turn: 0.75 },
+  // (col 1 is a fan's right-hand end, so seat 7 sits on seat 8's right; turn + = toward their left)
+  { row: 11, seat: 7, role: 'farmer', v: 0, turn: 0.7 },
+  { row: 11, seat: 8, role: 'fan', v: 3, turn: -0.75 },
+  { row: 11, seat: 9, role: 'student', v: 0, turn: 0.35 },
+  { row: 11, seat: 10, role: 'grandma', v: 0, turn: -0.6 },
+  { row: 11, seat: 11, role: 'fan', v: 11, turn: -0.4 },
+  { row: 10, seat: 8, role: 'builder', v: 0, turn: 0.8 },
+  { row: 10, seat: 9, role: 'fan', v: 7, turn: -0.8 },
+  { row: 10, seat: 10, role: 'nurse', v: 0, turn: 0.3 },
+  { row: 12, seat: 8, role: 'fan', v: 15, turn: -0.5 },
+  { row: 12, seat: 10, role: 'teacher', v: 0, turn: 0.5 },
 ];
 /** the march round the track: marchers, how fast they walk (m/s), lanes used */
-export const MARCH = { n: 1600, speed: 1.35, lanes: 8, spacing: 1.05 };
+export const MARCH = { n: 1600, speed: 1.35, lanes: 8, spacing: 1.05, apexAt: 1.4, apexS: 2 * 42.195 + (Math.PI * (36.5 + 4 * 1.22)) / 2 };
 /** the banks going off on the quiet "Shut it down.": which pylons on each word (0 NE · 1 SE · 2 SW · 3 NW), the
  *  gap between one pylon's banks (s) and the lamps' fade (s) */
 export const LIGHTS_OFF = { groups: [[1, 2], [3], [0]] as number[][], bankGap: 0.06, fade: 0.32 };
@@ -66,9 +75,10 @@ export const GRADE = {
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
 };
 const KICK = { hit: 0.06, stomp: 0.004, tau: 0.2 };
-/** the end card's boards land this long after the music stops (s; the downbeat after "Talk about it."): the title,
- *  line 1, line 2, the sub and next; legible from the last one to the film's last frame (≥ 4.5 s) */
-export const END_CARD_AT = [0.62, 0.82, 1.02, 1.22];
+/** the end card's boards land this long after the music stops (s; the downbeat after "Talk about it."): FULL TIME on
+ *  the head board, line 1, line 2, the title and sub on the caption row, NEXT FIXTURE; legible from the last one to
+ *  the film's last frame (≥ 4.5 s) */
+export const END_CARD_AT = [0.62, 0.8, 0.98, 1.16, 1.3];
 
 let T: ETimes;
 let W: EWorld;
@@ -83,28 +93,34 @@ function camera(id: OutroShot, t: number, P: boolean): Cam {
   const t0 = outroShotStart(T, id);
   switch (id) {
     case 'card': {
-      // your eye, looking down into your lap at the slip; a slow breath of a push
+      // your eye, looking down into your lap at the slip, the bowl beyond it out of focus at the top of the frame;
+      // a slow breath of a push
       const eye = SC.eye();
-      const c = SC.cardCentre();
-      const e = smooth(seg(t, t0, T.lawfully));
-      const p = eye.clone().lerp(c, 0.06 * e);
-      return { p, tg: c, fov: P ? 52 : 38, ap: 0.012, focus: p.distanceTo(c), near: 0.03 };
+      const slip = SC.cardPoint(0, CARD_CAM.slipY, 0);
+      const e = smooth(seg(t, t0, T.march));
+      const p = eye.clone().lerp(slip, 0.08 * e);
+      const tg = slip.clone().add(V(0, CARD_CAM.lookUp[P ? 1 : 0], 0));
+      return { p, tg, fov: P ? CARD_CAM.fov[1] : CARD_CAM.fov[0], ap: 0.01, focus: p.distanceTo(slip), near: 0.03 };
     }
     case 'track': {
-      // on the grass at the inside kerb of the west straight, low, looking north up it: the marchers come down the
-      // track toward and past the lens on the left, the scoreboard lit at the far end
+      // from high in the west stand over the north bend: the river of marchers curves round the track under the
+      // scoreboard, cards carried; on "loudly" the river turns red as the cards go up. A slow drift along.
       const e = smooth(seg(t, t0, T.talk));
-      return { p: V(-34.6, 1.35, 6 - 2 * e), tg: V(-41, 3.5, -60), fov: P ? 56 : 40, ap: 0.03, focus: 14, near: 0.1 };
+      const p = V(-98 + 6 * e, 33, -18 - 6 * e);
+      const tg = V(-6, 2, -76 - 4 * e);
+      return { p, tg, fov: P ? 40 : 26, ap: 0.004, focus: p.distanceTo(tg), near: 0.5 };
     }
     case 'talk': {
-      // your eye again, a little higher: the slip at the bottom of the frame; the focus racks to the row in front
+      // your eye again: the slip at the bottom of the frame (its last line underlined on "Talk"), the row in front
+      // above it; the focus racks to them as they turn to each other
       const eye = SC.eye();
-      const c = SC.cardCentre();
+      const c = SC.cardPoint(0, CARD_CAM.slipY, 0);
       const f = seatFrame(seatIndex(YOU.sec, YOU.row - 1, YOU.seat));
-      const tg = f.eye.clone().addScaledVector(f.facing, 1.5).setY(f.eye.y - 0.25);
-      const rack = smooth(seg(t, T.o4End - 0.1, T.o4End + 0.35));
-      const focus = THREE.MathUtils.lerp(eye.distanceTo(c), eye.distanceTo(f.eye), rack);
-      return { p: eye.clone().add(V(0, 0.05, 0)), tg: tg.lerp(c, 0.35 * (1 - rack)), fov: P ? 56 : 42, ap: 0.012, focus, near: 0.03 };
+      // the aim stays put (a moving aim smears the pitch's lines under the shutter); only the focus racks
+      const tg = f.eye.clone().addScaledVector(f.facing, 1.5).setY(f.eye.y - 0.25).lerp(c, TALK_POSE.look);
+      const rack = smooth(seg(t, T.talk + 0.35, T.o4End + 0.1));
+      const focus = THREE.MathUtils.lerp(eye.distanceTo(c), eye.distanceTo(f.eye) + 0.4, rack);
+      return { p: eye.clone().add(V(0, 0.05, 0)), tg, fov: P ? 62 : 50, ap: 0.014, focus, near: 0.03 };
     }
     case 'fulltime': {
       // from the field's north end, looking up at the scoreboard over the north stand's top rows; a slow push
@@ -133,7 +149,7 @@ function cardFrame(ft: number, missing: number[]): CardFrame {
   return {
     base: INK.white,
     layers,
-    up: ft < T.hit ? W.cards.holdersUp(0.06) : W.cards.holdersUp(1, T.hit, HIT.dur, 0.06),
+    up: ft < T.hit ? W.cards.holdersUp(0) : W.cards.holdersUp(1, T.hit, HIT.dur, 0),
     missing,
     lights: { level: 1 },
     life: 1,
@@ -177,10 +193,11 @@ const section: CinemaSection = {
     B.set('nameR', SHARED.count.unwatched);
     B.set('numR', String(steps[3]));
     B.set('cap', SHARED.breathe);
-    B.drop('head', E.title, T.silence + END_CARD_AT[0]);
+    B.drop('head', E_OUTRO.fullTime, T.silence + END_CARD_AT[0]);
     B.slide('line1', E.line1, T.silence + END_CARD_AT[1]);
     B.slide('line2', E.line2, T.silence + END_CARD_AT[2], { from: 'left' });
-    B.drop('cap', `${E.sub}\n${E.next}`, T.silence + END_CARD_AT[3], { lines: 2 });
+    B.drop('cap', `${E.title}\n${E.sub}`, T.silence + END_CARD_AT[3], { lines: 2 });
+    B.drop('next', E.next, T.silence + END_CARD_AT[4]);
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;
@@ -203,7 +220,7 @@ const section: CinemaSection = {
     SC.update(t, {
       hands: 1,
       pick: 1,
-      lap: 1,
+      lap: id === 'talk' ? TALK_POSE.lap : 1,
       turn: smooth(seg(t, T.outroStart + TURN.lead, T.outroStart + TURN.lead + TURN.dur)),
       underline: lines.map(([a, b]) => seg(t, a + UNDERLINE.lead, b)),
     });
@@ -220,15 +237,16 @@ const section: CinemaSection = {
 
     // the march round the track (anticlockwise from above), loose, never in step; cards up on "loudly"
     const up = smooth(seg(t, T.loudly - 0.1, T.loudly + 0.5));
-    const per = 2 * 2 * 42.195 + 2 * Math.PI * (36.5 + 4 * 1.22);
     MARCHERS.group.visible = id === 'track';
     if (id === 'track')
       MARCHERS.update(t, (i, m) => {
         const sd = MARCHERS.seedOf(i);
         const lane = (i % MARCH.lanes) + (sd - 0.5) * 0.7;
-        const s0 = Math.floor(i / MARCH.lanes) * MARCH.spacing * (1 + 0.25 * (hash(i * 7.7) - 0.5)) - 60;
+        const rank = Math.floor(i / MARCH.lanes);
+        const s0 = (rank - MARCH.n / MARCH.lanes / 2) * MARCH.spacing + (hash(i * 7.7) - 0.5) * 0.5;
         const sp = MARCH.speed * (0.88 + 0.24 * sd);
-        const s = s0 + sp * (t - T.outroStart) + per * 0.62;
+        // the column's middle rounds the north bend's apex as the shot holds (MARCH.apexAt after "lawfully")
+        const s = s0 + sp * (t - T.lawfully - MARCH.apexAt) + MARCH.apexS;
         const q = trackPoint(s, lane);
         m.x = q.x;
         m.z = q.z;
@@ -264,7 +282,8 @@ const section: CinemaSection = {
     const id = T ? outroShot(T, t) : 'card';
     const P = ctx.cin.portrait;
     if (id === 'fulltime') return { ...RALLY, place: P ? 0.86 : 'low' };
-    return { ...RALLY, place: P ? 0.12 : 'high' };
+    if (id === 'card' || id === 'talk') return { ...RALLY, place: P ? 0.1 : 'high' };
+    return { ...RALLY, place: P ? 0.1 : 'high' };
   },
 };
 export default section;

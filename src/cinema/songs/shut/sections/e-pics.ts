@@ -13,7 +13,7 @@ import { globeAbove, earthKeyAt, globeLon, type GlobeSpec, type GlobeFrame } fro
 // ---------------------------------------------------------------- the far stand (the money shot's)
 /** the east stand, where chorus 3's far-stand pictures are drawn, read straight from the west stand's platform */
 export const FAR_U = { u0: 0.16, u1: 0.34, uc: 0.25 };
-export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), name: 'e/far' };
+export const FAR: Region = { u0: FAR_U.u0, u1: FAR_U.u1, from: cardsEye(FAR_U.uc), gaps: false, name: 'e/far' };
 /** the rest of the bowl (everything but the far stand; u wraps) */
 export const REST: Region = { u0: FAR_U.u1, u1: FAR_U.u0, name: 'e/rest' };
 

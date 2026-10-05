@@ -27,6 +27,8 @@ export interface FieldCard {
   sky: number;
   /** 0 front … 1 turned over */
   flip: number;
+  /** false: nobody there (e.g. clear of the lens) */
+  visible: boolean;
 }
 
 export interface WorldState {
@@ -52,7 +54,7 @@ export class EWorld {
   fyaw!: Float32Array;
   stadium!: Stadium;
 
-  private fc: FieldCard = { front: 'white', back: 'white', up: 1, sky: 0, flip: 0 };
+  private fc: FieldCard = { front: 'white', back: 'white', up: 1, sky: 0, flip: 0, visible: true };
 
   static async create(ctx: SectionCtx, id: string, o: { fieldDetail?: 'near' | 'far' } = {}) {
     const w = new EWorld();
@@ -93,7 +95,9 @@ export class EWorld {
       f.up = 1;
       f.sky = 0;
       f.flip = 0;
+      f.visible = true;
       s.field(i, x, z, f);
+      m.visible = f.visible;
       m.up = f.up;
       m.sky = f.sky;
       m.flip = f.flip;

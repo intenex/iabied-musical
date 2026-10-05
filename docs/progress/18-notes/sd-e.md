@@ -9,7 +9,13 @@ chorus 3): chorus 3 + outro are the film's best 45 s.
 
 ## Files (all mine)
 - `sections/e-time.ts` — every word time for chorus 3 and the outro (by line text + word text; beats from the clock's map)
-- `sections/chorus3.ts`, `sections/outro.ts` — (in progress)
+- `sections/e-shots.ts` — which shot is on screen (frame time) and the cut leads (`CUT`)
+- `sections/e-world.ts` — A's stadium (attached), B's CardSection, D's packed field SdCrowd, C's Scoreboard, posed together
+- `sections/e-pics.ts` — far-stand regions, the chant picture, the seals in every section, the globe on the field
+- `sections/e-earth.ts` — the orthographic globe seen from above (No. 01's coastlines)
+- `sections/e-inks.ts` — card colours by name
+- `sections/chorus3.ts`, `sections/outro.ts`
+- copy.ts block `E · CHORUS3 + OUTRO (builder E)` (E_CHORUS3, E_OUTRO); EDIT.md block `## E · CHORUS3 + OUTRO (builder E)`
 
 ## Plan (shots, frame-time windows from e-time.ts)
 Chorus 3 (157.59–182.07):
@@ -35,7 +41,17 @@ Outro (182.07–195.97):
 - D `sd-people.ts` — requested: field full of marchers with per-marcher card colour, marchers leaving round the track, turn-and-talk pose.
 
 ## Done
-- e-time.ts (word times, all by text).
+- e-time.ts (word times, all by text) (b18a9472); e-earth (12670409).
+- chorus 3 v0 on the real heroes (39cca8d6); outro v0 + EDIT block (29a0fea9).
+- Decisions: the breathe payoff = the field marchers inside the track lay their cards flat to the sky as the Earth seen
+  from above (north up the frame), the stands white (the red lifting off), a sky-blue air ring breathing round the
+  globe, a sea-blue wave round the stands. The end card lives on C's scoreboard (head = title, line1/line2, the score
+  row WATCHED 24 · UNWATCHED 0, cap = sub/next), framed big from 190.62 so it reads ≥ 4.5 s; the great hit and the
+  lights going off are seen round it (the north stand's top rows below the board, the haze).
+
+## Waiting on
+- B: sd-map (mapLayer / paintCount for chorus 3's last three rings) and b-pics (the three gestures) — stand-ins in chorus3.ts.
+- C: '\n' in two-line slots, the '·' on word boards, maybe a 'next' board (asked).
 
 ## How I render
 ```bash
