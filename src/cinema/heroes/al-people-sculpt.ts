@@ -326,7 +326,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   T.add(belly, BI.spine, 0.07, JK);
   for (const s of [1, -1]) {
     T.add(cone([0, 1.44, -0.02], [s * 0.16 * W, 1.425, -0.022], 0.05, 0.052), BI.chest, 0.04, JK); // the shoulder line
-    if (b.jacket !== 'jersey' && b.jacket !== 'waistcoat' && !b.skirt) T.add(placed(ellipsoid([0, 0, 0], [0.046 * W, 0.028, 0.06 * W]), [s * (shoulderX(W) - 0.008), J.shoulder[1] - 0.004, J.shoulder[2]], new THREE.Euler(0, 0, s * 0.22)), BI.chest, 0.026, JK); // the padded shoulder
+    if (b.jacket !== 'jersey' && b.jacket !== 'waistcoat' && !b.skirt) T.add(placed(ellipsoid([0, 0, 0], [0.04 * W, 0.022, 0.052 * W]), [s * (shoulderX(W) - 0.012), J.shoulder[1] - 0.006, J.shoulder[2]], new THREE.Euler(0, 0, s * 0.26)), BI.chest, 0.022, JK); // the padded shoulder
   }
   if (b.jacket === 'jersey') {
     // a knitted pullover: ribbed hem at the waist, a rolled crew neck
