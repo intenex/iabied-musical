@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { Ladder } from '../../../heroes/ld-ladder.ts';
+import { Ladder, LADDER } from '../../../heroes/ld-ladder.ts';
+import { contactCheck, type Box } from '../../../kit/contact.ts';
 import { Figure, type PoseName, type Role } from '../../../heroes/ld-figures.ts';
 import { CompanySign } from '../../../heroes/ld-signs.ts';
 import type { Night, Tower } from '../../../heroes/ld-night.ts';
@@ -80,4 +81,26 @@ export function rungAt(hist: [number, number][], ft: number) {
 export function offsetFrom(fig: Figure, slot: string, off: THREE.Vector3Like) {
   const p = fig.slot(slot);
   return p.add(new THREE.Vector3(off.x, off.y, off.z).applyQuaternion(fig.group.quaternion));
+}
+
+/** a ladder's rung tubes (from..to) and the rails beside them as boxes (world), for the contact QA */
+export function ladderBoxes(l: Ladder, from: number, to: number): Box[] {
+  const out: Box[] = [];
+  const q = l.rungFrame(0).quat;
+  const axes: [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(1, 0, 0).applyQuaternion(q), new THREE.Vector3(0, 1, 0).applyQuaternion(q), new THREE.Vector3(0, 0, 1).applyQuaternion(q)];
+  for (let i = Math.max(1, from); i <= to; i++) {
+    const f = l.rungFrame(i);
+    out.push({ name: `rung ${i}`, center: f.pos.clone(), axes, half: new THREE.Vector3(l.width / 2, l.rungRadius, l.rungRadius) });
+  }
+  const y0 = l.rungY(Math.max(0, from));
+  const y1 = l.rungY(to);
+  for (const side of [-1, 1]) {
+    out.push({ name: side < 0 ? 'rail L' : 'rail R', center: l.local((side * l.width) / 2, (y0 + y1) / 2, LADDER.railZ), axes, half: new THREE.Vector3(LADDER.railRadius, (y1 - y0) / 2, LADDER.railRadius) });
+  }
+  return out;
+}
+
+/** record a climber's fists and soles against the rungs and rails around it (only with ?qacontact=1) */
+export function checkClimber(label: string, t: number, fig: Figure, l: Ladder, rung: number) {
+  contactCheck(label, t, () => fig.spheres(), () => ladderBoxes(l, rung - 1, rung + 3));
 }

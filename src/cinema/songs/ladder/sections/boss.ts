@@ -3,14 +3,14 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { BOSS } from '../copy.ts';
-import { Bubble, Badge, type PoseName } from '../../../heroes/ld-figures.ts';
+import { Bubble, Badge, standOn, type PoseName } from '../../../heroes/ld-figures.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
-import { sputter } from '../../../heroes/ld-neon.ts';
+import { sputter, strike, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
 import { bossTimes, type BossTimes } from './c-time.ts';
-import { buildRow, rungTimes, rungAt, offsetFrom, type RowTower } from './c-row.ts';
+import { buildRow, rungTimes, rungAt, offsetFrom, checkClimber, type RowTower } from './c-row.ts';
 
 /**
  * BOSS (builder C) · 68.66–87.89 · "Boss says, 'If I stop, somebody else climbs higher / Better me up top than a
@@ -22,8 +22,10 @@ import { buildRow, rungTimes, rungAt, offsetFrom, type RowTower } from './c-row.
  *  S1a  start–somebody   THE BOSS (AI CORP.) on rung 1 of his tower, climbing; he halts on "stop," (medium, level)
  *  S1b  somebody–Better  wide on three towers: his rivals on both sides climb past him to rung 3 ("climbs higher")
  *                        while he looks left, then right
- *  S2   Better–I'm       along the row: BETTER ME THAN HIM lights over every boss at once; on "worse" each bubble's
- *                        arrow strikes, pointing at a neighbour (everyone thinks it)
+ *  S2   Better–I'm       THE BOSS and his bubble big, the right rival on the next tower, the others beyond: BETTER ME
+ *                        THAN HIM lights over every boss at once (each bubble turned to the camera); on "worse" THE BOSS's
+ *                        arrow strikes and lands on the rival (who re-strikes), the rival's lands on him; on "liar" a
+ *                        red LIAR? tag beside each: each is the other's "worse one, a liar" (everyone thinks it)
  *  S3   I'm–So           close on THE BOSS: his round badge strikes gold on "eighty": 80% SURE I CAN TAME IT
  *  S4   So–Flip          double-time: he scrambles rung 1 → 4 ("duty", "get", "first"), his PAYOUT plates striking
  *                        under him; on "fast" he's above both rivals (he got there first); the camera cranes with him
@@ -52,11 +54,17 @@ const HALF_BEAT = 0.39;
 const BADGE_R = 0.42;
 const BADGE_OUT = 0.34;
 const BADGE_DROP = 0.24;
-const FLIP_DUR = 0.9;
+const FLIP_DUR = 0.45;
 /** the back starts sputtering this long after "Flip" (as it comes round), fully lit on "five," */
-const BACK_SPUTTER = 0.35;
+const BACK_SPUTTER = 0.22;
 /** the thought bubbles: size (m) and their centre above the boss's head (figure frame, m) */
 const BUBBLE = { w: 3.0, h: 1.5, up: 1.25, out: 1.25 };
+/** S2's two near bubbles (THE BOSS's and the right rival's) point their arrows at each other; arrow length (m) */
+const ARROW_LEN = 1.7;
+/** THE BOSS's own arrow reaches further across the gap toward the rival (m) */
+const ARROW_NEAR = 4.2;
+/** the LIAR? tags on "liar": size (m) and their offset from each one's head (figure frame: x toward the other, y, z) */
+const LIAR = { w: 1.15, h: 0.5, off: new THREE.Vector3(1.05, 0.15, 0.6) };
 /** the speech bubbles (S6) */
 const SPEECH = { w: 2.3, h: 1.05, up: 1.0, out: 1.25 };
 /** the caption plate (S6): size (m), bolted to the front of the right rival's cage under his feet (ladder-local x, y, z) */
@@ -76,6 +84,7 @@ let thoughts: Bubble[] = [];
 let speeches: Bubble[] = [];
 let badge: Badge;
 let caption: EnamelPlate;
+let liars: { sign: NeonSign; ids: number[] }[] = [];
 
 /** THE BOSS's (time, rung) history and his pose at ft */
 function bossHist(): [number, number][] {
@@ -118,6 +127,15 @@ function rivalPose(ft: number, side: 'L' | 'R'): PoseName {
   return (k === 0) === (side === 'L') ? 'climbL' : 'climbR';
 }
 
+/** S2's camera (both aspects), shared by the shot and the bubbles' yaw (they turn to face it, like signs angled to the street) */
+function s2Cam(bx: number, face: number, bubbleY: number, portrait: boolean, u: number) {
+  return portrait
+    ? { pos: new THREE.Vector3(bx - 6.4 + u * 0.4, bubbleY - 1.0, face + 7.2), tgt: new THREE.Vector3(bx + 10.5, bubbleY - 0.4, face - 4), fov: 76 }
+    : { pos: new THREE.Vector3(bx - 1.6 + u * 0.4, bubbleY - 1.1, face + 8.2), tgt: new THREE.Vector3(bx + 7.5, bubbleY - 0.5, face - 3), fov: 46 };
+}
+/** a yaw (about world y) that turns a sign at p to face the point c */
+const yawTo = (p: THREE.Vector3, c: THREE.Vector3) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(c.x - p.x, c.z - p.z));
+
 type ShotId = 'S1a' | 'S1b' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 function shotAt(ft: number): ShotId {
   if (ft < T.somebody) return 'S1a';
@@ -139,12 +157,50 @@ const section: CinemaSection = {
     row = buildRow(ctx.cin, night, [spec(T_LEFT, 21), spec(T_BOSS, 23), spec(T_RIGHT, 25), ...T_FAR.map((i, k) => spec(i, 27 + k * 2, 0.6))]);
     boss = row[1];
     for (const r of row) ctx.group.add(r.fig.group);
-    // S2: a thought bubble over every boss, each arrow pointing at a neighbour (left ones right, right ones left)
+    // S2: a thought bubble over every boss at once. THE BOSS's and the right rival's point their arrows at each
+    // other (each is the other's "worse one"); the far ones point at a neighbour along the row
+    const H = boss.fig.H;
+    const bubbleAt = (r: RowTower, rung: number) => {
+      const f = standOn(r.ladder, rung);
+      return f.pos.clone().add(new THREE.Vector3(0, H + BUBBLE.up + BUBBLE.h / 2, BUBBLE.out).applyQuaternion(f.quat));
+    };
+    const headAt = (r: RowTower, rung: number) => standOn(r.ladder, rung).pos.add(new THREE.Vector3(0, H * 0.93, 0));
+    const face0 = boss.ladder.rungFrame(0).pos.z;
+    const bossBubble = bubbleAt(boss, BOSS_FIRST);
+    const camMid = s2Cam(bossBubble.x, face0, bossBubble.y, false, 0.5).pos;
+    const arrowTo = (from: THREE.Vector3, to: THREE.Vector3): [number, number] => {
+      const q = yawTo(from, camMid);
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      const d = to.clone().sub(from);
+      const v = new THREE.Vector2(d.dot(right), d.y).normalize().multiplyScalar(ARROW_LEN);
+      return [v.x, v.y];
+    };
     thoughts = row.map((r, k) => {
       const dir = r.i <= T_BOSS ? 1 : -1;
-      const b = new Bubble({ kind: 'thought', text: BOSS.bubble, id: `ladder/boss/bubble-${k}`, w: BUBBLE.w, h: BUBBLE.h, tail: [-0.35 * dir, -BUBBLE.h * 0.95], arrow: [1.5 * dir, -0.25], seed: 40 + k });
+      let arrow: [number, number] = [1.5 * dir, -0.25];
+      if (r === boss) arrow = arrowTo(bossBubble, headAt(row[2], RIVAL_TOP)).map((x) => (x * ARROW_NEAR) / ARROW_LEN) as [number, number];
+      if (r === row[2]) arrow = arrowTo(bubbleAt(row[2], RIVAL_TOP), headAt(boss, BOSS_FIRST));
+      const b = new Bubble({ kind: 'thought', text: BOSS.bubble, id: `ladder/boss/bubble-${k}`, w: BUBBLE.w, h: BUBBLE.h, tail: [-0.35 * dir, -BUBBLE.h * 0.95], arrow, seed: 40 + k });
       ctx.group.add(b.group);
       return b;
+    });
+    // the LIAR? tags (red: the unknown; his suspicion), beside the rival and beside THE BOSS
+    liars = [0, 1].map((k) => {
+      const sign = new NeonSign({ minPx: 1.2 });
+      const fr = neonFrame({ x: 0, y: 0, z: -0.04 });
+      const hw = LIAR.w / 2;
+      const hh = LIAR.h / 2;
+      const r = 0.08;
+      const pts: [number, number][] = [];
+      for (const [cx, cy, a0] of [[hw - r, hh - r, 0], [-hw + r, hh - r, 90], [-hw + r, -hh + r, 180], [hw - r, -hh + r, 270]] as const)
+        for (let a = 0; a <= 90; a += 15) pts.push([cx + r * Math.cos(((a0 + a) * Math.PI) / 180), cy + r * Math.sin(((a0 + a) * Math.PI) / 180)]);
+      const ids = [sign.tube2(fr, pts, { gas: 'danger', closed: true, mount: 0.04, radius: 0.008, seed: 50 + k })];
+      const T2 = sign.text(BOSS.liar, { id: `ladder/boss/liar-${k}`, frame: fr, box: { w: LIAR.w * 0.86, h: LIAR.h * 0.78 }, gas: 'danger', mount: 0.04, maxLines: 1, padding: 0.02, seed: 60 + k });
+      ids.push(...T2.tubes);
+      sign.light(ids, { p0: { x: -hw * 0.6, y: 0, z: 0.1 }, p1: { x: hw * 0.6, y: 0, z: 0.1 }, power: 0.9 });
+      sign.build();
+      ctx.group.add(sign.group);
+      return { sign, ids };
     });
     // S6: the attributed "1 IN 5" over the other bosses (red: danger)
     speeches = [row[0], row[2], row[3]].map((r, k) => {
@@ -173,23 +229,41 @@ const section: CinemaSection = {
       const pose: PoseName = k === 1 ? bossPose(ft) : k === 0 ? rivalPose(ft, 'L') : k === 2 ? rivalPose(ft, 'R') : 'stop';
       // in the scramble (S4) his other climbing frame stays on the ladder as unlit glass, like a real animated sign's
       const scramble = k === 1 && shot === 'S4';
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'] });
+      // the right rival re-strikes as THE BOSS's arrow lands on him ("worse")
+      const accused = k === 2 && shot === 'S2' && ft >= T.worse ? strike(ft, T.worse + 0.05, 91) : 1;
+      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'], level: accused });
+      checkClimber(`boss/${r.i}`, t, r.fig, r.ladder, rung);
       const rt = rungTimes(hist, 14, REACH);
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
       r.sign?.update(t, { on: -1e9, level: 1, cin });
     });
 
-    // ---- S2: the thought bubbles over every boss at once; their arrows on "worse"
+    // ---- S2: the thought bubbles over every boss at once (turned to face the camera); their arrows on "worse";
+    //      on "liar" a LIAR? tag beside the rival THE BOSS points at, and beside THE BOSS (the rival's)
+    const face = boss.ladder.rungFrame(0).pos.z;
+    const s2 = shot === 'S2';
+    const bubbleY0 = offsetFrom(boss.fig, 'headTop', { x: 0, y: BUBBLE.up + BUBBLE.h / 2, z: BUBBLE.out });
+    const camS2 = s2Cam(boss.fig.group.position.x, face, bubbleY0.y, cin.portrait, 0.5).pos;
     row.forEach((r, k) => {
-      const on = ft >= T.better - 0.05 && ft < T.im;
+      const p = offsetFrom(r.fig, 'headTop', { x: 0, y: BUBBLE.up + BUBBLE.h / 2, z: BUBBLE.out });
       thoughts[k].update(cin, ft, {
-        pos: offsetFrom(r.fig, 'headTop', { x: 0, y: BUBBLE.up + BUBBLE.h / 2, z: BUBBLE.out }),
-        quat: r.fig.group.quaternion,
-        level: on ? 1 : 0,
+        pos: p,
+        quat: yawTo(p, camS2),
+        level: s2 && ft >= T.better - 0.05 ? 1 : 0,
         strikeAt: T.better + k * 0.03,
         arrowStrike: T.worse,
       });
+    });
+    [row[2], boss].forEach((r, k) => {
+      const side = r === boss ? 1 : -1;
+      const p = offsetFrom(r.fig, 'head', { x: LIAR.off.x * side, y: LIAR.off.y, z: LIAR.off.z });
+      const L = liars[k];
+      L.sign.group.position.copy(p);
+      L.sign.group.quaternion.copy(yawTo(p, camS2));
+      L.sign.group.visible = s2 && ft >= T.liar - 0.02;
+      L.sign.set(L.ids, strike(ft, T.liar + k * 0.12, 70 + k));
+      L.sign.update(cin);
     });
     // ---- S6: "1 IN 5" over the other bosses on "bosses"
     [row[0], row[2], row[3]].forEach((r, k) => {
@@ -217,7 +291,6 @@ const section: CinemaSection = {
     const portrait = cin.portrait;
     const bossChest = boss.fig.slot('chest');
     const bx = bossChest.x;
-    const face = boss.ladder.rungFrame(0).pos.z;
     let pos!: THREE.Vector3;
     let tgt!: THREE.Vector3;
     let fov = 40;
@@ -228,23 +301,28 @@ const section: CinemaSection = {
       case 'S1b': {
         // one shot: medium on THE BOSS, then (from "stop") it eases back to the three towers as his rivals pass him
         const u = minJerk(seg(t, T.stop, T.higher + 0.35));
-        const p0 = new THREE.Vector3(bx - 0.9, chestY - 0.15, face + (portrait ? 7.4 : 5.6));
-        const t0 = new THREE.Vector3(bx - 0.25, chestY + 0.25, face);
+        // 16:9 opens with him at the right third and his lit rung-1 PAYOUT whole at the left; 9:16 is tight on
+        // him, the plates outside the frame
+        const p0 = portrait ? new THREE.Vector3(bx, chestY - 0.35, face + 4.5) : new THREE.Vector3(bx - 3.0, chestY - 0.35, face + 7.6);
+        const t0 = portrait ? new THREE.Vector3(bx, chestY - 0.25, face) : new THREE.Vector3(bx - 3.0, chestY - 0.25, face);
         // (9:16 can't hold three towers 16 m apart: it eases back and right to him and the right-hand rival)
         const p1 = portrait ? new THREE.Vector3(bx + 8, chestY + 1.2, face + 24) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
         const t1 = portrait ? new THREE.Vector3(bx + 8, chestY + 2.6, face) : new THREE.Vector3(bx, chestY + 2.4, face);
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
         fov = portrait ? 56 + u * 12 : 38 + u * 6;
+        void bossChest;
         ap = AP.mid * (1 - u) + AP.wide * u;
         break;
       }
       case 'S2': {
-        // along the row from his left: his bubble near, the others receding, a slow truck
+        // THE BOSS and his bubble big at the left; the right rival on the next tower at the right, where the
+        // arrow lands; the others beyond; a slow truck
         const u = minJerk(seg(t, T.better, T.im));
-        pos = portrait ? new THREE.Vector3(bx - 2.6 + u * 0.4, chestY - 0.3, face + 11) : new THREE.Vector3(bx - 5.4 + u * 0.7, chestY - 0.2, face + 6.6);
-        tgt = portrait ? new THREE.Vector3(bx + 2.6, chestY + 2.8, face - 1) : new THREE.Vector3(bx + 9, chestY + 2.9, face - 1);
-        fov = portrait ? 64 : 46;
+        const c = s2Cam(bx, face, bubbleY0.y, portrait, u);
+        pos = c.pos;
+        tgt = c.tgt;
+        fov = c.fov;
         ap = AP.wide;
         break;
       }
@@ -284,8 +362,8 @@ const section: CinemaSection = {
         // "1 IN 5" near, the caption plate under his feet, THE BOSS's red badge and the far bubbles beyond
         const u = minJerk(seg(t, T.and, T.end));
         const r = row[2].fig.slot('chest');
-        pos = portrait ? new THREE.Vector3(r.x + 2.6 - u * 0.4, r.y - 0.4, face + 12.5 + u * 0.4) : new THREE.Vector3(r.x + 4.6 - u * 0.5, r.y - 0.2, face + 9.6 + u * 0.4);
-        tgt = portrait ? new THREE.Vector3(r.x - 1.6, r.y + 1.3, face - 1) : new THREE.Vector3(r.x - 6, r.y + 1.1, face - 1);
+        pos = portrait ? new THREE.Vector3(r.x + 1.8 - u * 0.3, r.y - 0.8, face + 9.4 + u * 0.3) : new THREE.Vector3(r.x + 4.6 - u * 0.5, r.y - 0.2, face + 9.6 + u * 0.4);
+        tgt = portrait ? new THREE.Vector3(r.x - 0.8, r.y + 1.0, face - 1) : new THREE.Vector3(r.x - 6, r.y + 1.1, face - 1);
         fov = portrait ? 64 : 48;
         ap = AP.wide;
         break;

@@ -10,7 +10,7 @@ import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, spin, lampOn, 
 import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
 import { v2Times, type V2Times } from './c-time.ts';
-import { buildRow, rungTimes, rungAt, type RowTower } from './c-row.ts';
+import { buildRow, rungTimes, rungAt, offsetFrom, checkClimber, type RowTower } from './c-row.ts';
 import { stencilText, arrowSign } from './c-signs.ts';
 
 /**
@@ -55,8 +55,14 @@ const FLAG_W = 2.6;
 const SECURITY = { y: 13.2, w: 9.5, h: 3.4 };
 /** THEY WILL! arrows: size (m) and centre height; the gap between their tips (m) */
 const ARROW = { w: 6.4, h: 1.9, y: 10.0, gap: 0.5 };
-/** the calculator on the set roof: its centre (world x, z), the cabinet (m) and the Nixie row */
-const CALC = { x: 0, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
+/** the calculator on the set roof: its centre (world x, z: in the dark gap between the flag towers' plates), the cabinet (m) and the Nixie row */
+const CALC = { x: -1.4, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
+/** 9:16 stacks it (title, DANGER ABOVE, the Nixies, AI CHIPS?): a narrower cabinet */
+const CALC_STACK = { x: -1.4, z: 2.2, w: 1.75, h: 1.0, d: 0.7, nixieH: 0.44 };
+/** the scientist beside it (m from the cabinet's right edge, and in front) */
+const SCI = { side: 0.6, front: 0.3 };
+/** the leaders' pennants: width (m) and the pole's foot over the right shoulder (figure frame, m) */
+const PENNANT = { w: 0.62, at: new THREE.Vector3(0.12, 0.42, 0.06) };
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
 const TRY_99999 = 0.27;
 /** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
@@ -85,6 +91,10 @@ let plateR: EnamelPlate;
 let title: NeonSign;
 let titleIds: number[] = [];
 let calc: THREE.Group;
+let L: typeof CALC;
+let readY = 1.3;
+let calcTop = 2.4;
+let pennants: NeonFlag[] = [];
 
 type ShotId = 'W1' | 'W2' | 'W3' | 'W4';
 function shotAt(ft: number): ShotId {
@@ -177,39 +187,62 @@ const section: CinemaSection = {
       ctx.group.add(s.sign.group);
       arrows.push(s);
     }
-    // THE FATAL RUNG CALCULATOR on the set roof: a steel cabinet, the Nixie row on it between two enamel plates,
-    // its neon title above on a raceway; the scientist beside it
+    // THE FATAL RUNG CALCULATOR on the set roof: a steel cabinet with the Nixie row on it, the enamel plates that
+    // make its reading a question (DANGER ABOVE [Nixies] AI CHIPS?), its neon title on a raceway; the scientist
+    // beside it. 16:9 reads it left to right; 9:16 stacks it top to bottom (title, DANGER ABOVE, Nixies, AI CHIPS?)
+    const stack = cin.portrait;
+    L = stack ? CALC_STACK : CALC;
     calc = new THREE.Group();
-    calc.position.set(CALC.x, 0, CALC.z);
+    calc.position.set(L.x, 0, L.z);
     ctx.group.add(calc);
     const steel = ldSurface({ color: '#15171c', rough: 0.4, wet: 0.5, grit: 5 });
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(CALC.w, CALC.h, CALC.d), steel);
-    cab.position.set(0, CALC.h / 2, 0);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(L.w, L.h, L.d), steel);
+    cab.position.set(0, L.h / 2, 0);
     calc.add(cab);
-    nixie = await NixieRow.create({ count: NIXIES, tubeHeight: CALC.nixieH, env: cin.envMap, seed: 4 });
-    nixie.group.position.set(0, CALC.h, CALC.d * 0.15);
+    nixie = await NixieRow.create({ count: NIXIES, tubeHeight: L.nixieH, env: cin.envMap, seed: 4 });
+    nixie.group.position.set(0, L.h, L.d * 0.15);
     calc.add(nixie.group);
-    const plateW = (CALC.w - nixie.width) / 2 - 0.1;
     const [dangerHead, ...aboveRest] = V2.plateBefore.split(' ');
-    plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: CALC.nixieH * 1.25, seed: 31, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2 });
-    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: CALC.nixieH * 1.25, seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2 });
-    plateL.group.position.set(-(nixie.width / 2 + 0.05 + plateW / 2), CALC.h + CALC.nixieH * 0.6, CALC.d / 2 + 0.01);
-    plateR.group.position.set(nixie.width / 2 + 0.05 + plateW / 2, CALC.h + CALC.nixieH * 0.6, CALC.d / 2 + 0.01);
+    const plateW = stack ? L.w * 0.86 : (L.w - nixie.width) / 2 - 0.1;
+    const plateH = stack ? L.nixieH * 1.3 : L.nixieH * 1.25;
+    plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: 1.2 });
+    // (stacked, the lower plate's lamp would hang in front of the Nixies: it takes their glow instead)
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: 1.2 });
+    let top: number;
+    if (stack) {
+      // DANGER ABOVE on a bracket over the Nixies; AI CHIPS? on the cabinet's face under them
+      plateL.group.position.set(0, L.h + L.nixieH + 0.1 + plateH / 2, L.d * 0.15);
+      plateR.group.position.set(0, L.h - 0.1 - (plateH * 0.85) / 2, L.d / 2 + 0.01);
+      top = L.h + L.nixieH + 0.1 + plateH;
+    } else {
+      plateL.group.position.set(-(nixie.width / 2 + 0.05 + plateW / 2), L.h + L.nixieH * 0.6, L.d / 2 + 0.01);
+      plateR.group.position.set(nixie.width / 2 + 0.05 + plateW / 2, L.h + L.nixieH * 0.6, L.d / 2 + 0.01);
+      top = L.h + plateH;
+    }
     calc.add(plateL.group, plateR.group);
     title = new NeonSign({ minPx: 1.2 });
-    const tf = neonFrame({ x: 0, y: CALC.h + CALC.nixieH * 1.25 + TITLE_UP, z: CALC.d * 0.2 });
-    const TT = title.text(V2.calcTitle, { id: 'ladder/v2/calc-title', frame: tf, box: { w: CALC.w * 0.8, h: 0.34 }, gas: 'nixie', maxLines: 1, mount: 0.06 });
+    const titleY = top + TITLE_UP;
+    const tf = neonFrame({ x: 0, y: titleY, z: L.d * 0.2 });
+    const TT = title.text(V2.calcTitle, { id: 'ladder/v2/calc-title', frame: tf, box: { w: L.w * (stack ? 0.95 : 0.8), h: stack ? 0.62 : 0.34 }, gas: 'nixie', maxLines: stack ? 2 : 1, mount: 0.06 });
     titleIds = TT.tubes;
-    title.raceway({ frame: neonFrame({ x: 0, y: CALC.h + CALC.nixieH * 1.25 + TITLE_UP - TT.cap * 0.4, z: CALC.d * 0.2 - 0.06 }), w: CALC.w * 0.84, h: 0.08, depth: 0.08 });
-    title.light(titleIds, { p0: { x: -1.4, y: tf.origin.y, z: 0.5 }, p1: { x: 1.4, y: tf.origin.y, z: 0.5 }, power: TITLE_LIGHT });
+    title.raceway({ frame: neonFrame({ x: 0, y: titleY - (stack ? 0.31 : TT.cap * 0.4), z: L.d * 0.2 - 0.06 }), w: L.w * (stack ? 0.9 : 0.84), h: 0.08, depth: 0.08 });
+    title.light(titleIds, { p0: { x: -L.w * 0.4, y: titleY, z: 0.5 }, p1: { x: L.w * 0.4, y: titleY, z: 0.5 }, power: TITLE_LIGHT });
     title.build();
     calc.add(title.group);
-    // two posts hold the title's raceway
-    for (const x of [-CALC.w * 0.38, CALC.w * 0.38]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, CALC.nixieH * 1.25 + TITLE_UP, 0.05), steel);
-      post.position.set(x, CALC.h + (CALC.nixieH * 1.25 + TITLE_UP) / 2, CALC.d * 0.2 - 0.12);
+    // two posts hold the title's raceway (and, stacked, the DANGER plate's bracket)
+    for (const x of [-L.w * 0.38, L.w * 0.38]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, titleY - L.h, 0.05), steel);
+      post.position.set(x, L.h + (titleY - L.h) / 2, L.d * 0.2 - 0.12);
       calc.add(post);
     }
+    readY = stack ? L.h + L.nixieH * 0.5 : L.h + L.nixieH * 0.6;
+    calcTop = titleY + (stack ? 0.31 : 0.2);
+    // pennants: each leader carries his nation's flag on a short pole over his shoulder
+    pennants = row.map((r, k) => {
+      const f = new NeonFlag({ design: FLAG_OF[r.i] % FLAGS.length, width: PENNANT.w, seed: 120 + k, light: 0.35, env: cin.envMap });
+      ctx.group.add(f.group);
+      return f;
+    });
     scientist = new Figure({ role: 'scientist', seed: 101, poses: ['stand', 'shrug', 'pointL'] });
     ctx.group.add(scientist.group);
   },
@@ -230,7 +263,14 @@ const section: CinemaSection = {
       r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, level: unstrike(ft, swapAt, 5 + k) });
       r.fig.group.visible = ft < swapAt + 0.25;
       leaders[k].update(cin, t, { ft, pose, ladder: r.ladder, rung, level: strike(ft, swapAt + SWAP_GAP, 9 + k) });
+      checkClimber(`v2/${r.i}`, t, ft < swapAt ? r.fig : leaders[k], r.ladder, rung);
       leaders[k].group.visible = ft >= swapAt;
+      // the pennant on its pole over his right shoulder, struck with him
+      const pf = pennants[k];
+      pf.group.visible = leaders[k].group.visible;
+      pf.group.position.copy(offsetFrom(leaders[k], 'shoulderR', { x: PENNANT.at.x + PENNANT.w / 2, y: PENNANT.at.y, z: PENNANT.at.z }));
+      pf.group.quaternion.copy(leaders[k].group.quaternion);
+      pf.update(t, { level: strike(ft, swapAt + SWAP_GAP + 0.1, 13 + k), cin });
       const rt = rungTimes(hist, 14, 2);
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
@@ -265,7 +305,7 @@ const section: CinemaSection = {
     title.update(cin);
     const sciPose: PoseName = ft >= T.nobody ? 'shrug' : ft >= T.two57 ? 'pointL' : ft >= T.fatal ? 'shrug' : 'stand';
     scientist.group.visible = onRoof;
-    scientist.update(cin, t, { ft, pose: sciPose, at: { pos: new THREE.Vector3(CALC.x + CALC.w / 2 + 0.75, 0, CALC.z + 0.25) }, strikeAt: T.no - 0.1 });
+    scientist.update(cin, t, { ft, pose: sciPose, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - 0.1 });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;
@@ -278,15 +318,14 @@ const section: CinemaSection = {
     let close = false;
     switch (shot) {
       case 'W1': {
-        // low along the row from tower 2's left: the foot signs turning one after another, the climbers above
+        // frontal on tower 3: AI CORP.'s foot sign turns into its flag on "World" (bottom), the climber above becomes
+        // a leader with his pennant on "leaders" and climbs on "climbing,"; 16:9 keeps his PAYOUT plates whole
         const u = minJerk(seg(t, T.start, T.national));
         const n = row[1].tower.footFrame.getWorldPosition(new THREE.Vector3());
-        pos = portrait
-          ? new THREE.Vector3(n.x - 3.2 + u * 0.8, 2.3 + u * 0.4, n.z + 10.5)
-          : new THREE.Vector3(n.x - 6.5 + u * 1.0, 2.3 + u * 0.4, n.z + 8.5);
-        tgt = portrait ? new THREE.Vector3(n.x + 2.6, 6.0 + u * 0.4, n.z - 2) : new THREE.Vector3(n.x + 14, 5.6 + u * 0.4, n.z - 2);
-        fov = portrait ? 66 : 50;
-        ap = AP.wide;
+        pos = portrait ? new THREE.Vector3(n.x, 4.1 + u * 0.3, n.z + 7.4 - u * 0.4) : new THREE.Vector3(n.x - 1.5, 4.4 + u * 0.3, n.z + 11.4 - u * 0.5);
+        tgt = portrait ? new THREE.Vector3(n.x, 4.15 + u * 0.3, n.z) : new THREE.Vector3(n.x - 1.5, 4.45 + u * 0.3, n.z);
+        fov = portrait ? 64 : 42;
+        ap = portrait ? 0.03 : AP.mid;
         break;
       }
       case 'W2': {
@@ -299,21 +338,30 @@ const section: CinemaSection = {
         break;
       }
       case 'W3': {
-        // the scientist and the calculator, the flag towers rising behind into the cloud
+        // the scientist and the calculator, the flag towers rising behind into the cloud (soft: the calculator holds focus)
         const u = minJerk(seg(t, T.no, T.is));
-        pos = new THREE.Vector3(CALC.x + (portrait ? 0.6 : 1.1) - u * 0.3, 1.55, CALC.z + (portrait ? 9.4 : 6.8) - u * 0.4);
-        tgt = new THREE.Vector3(CALC.x + (portrait ? 0.5 : 0.8), 2.5, CALC.z - 4);
+        const cx = L.x + (L.w / 2 + SCI.side) / 2;
+        pos = new THREE.Vector3(cx + (portrait ? 0.1 : 0.4) - u * 0.25, 1.55, L.z + (portrait ? 6.0 : 6.6) - u * 0.4);
+        tgt = new THREE.Vector3(cx, 1.62, L.z);
         fov = portrait ? 62 : 46;
-        ap = AP.mid;
+        ap = 0.03;
         break;
       }
       case 'W4': {
-        // close on the Nixies between the plates (the scientist at the edge)
+        // close on the reading: 16:9 the whole line left to right with the scientist's head and shoulders at the
+        // right; 9:16 the stack large and central, the lyric under it
         const u = minJerk(seg(t, T.is, T.end));
-        pos = new THREE.Vector3(CALC.x + 0.3 - u * 0.12, CALC.h + 0.05, CALC.z + (portrait ? 6.6 : 3.9) - u * 0.25);
-        tgt = new THREE.Vector3(CALC.x + 0.15, CALC.h + CALC.nixieH * 1.05, CALC.z);
-        fov = portrait ? 56 : 40;
-        ap = AP.close;
+        if (portrait) {
+          const cy = (calcTop - 1.0) / 2;
+          pos = new THREE.Vector3(L.x + 0.08 - u * 0.05, cy - 0.02, L.z + 4.6 - u * 0.25);
+          tgt = new THREE.Vector3(L.x, cy, L.z);
+          fov = 50;
+        } else {
+          pos = new THREE.Vector3(L.x + 0.45 - u * 0.1, readY - 0.05, L.z + 4.2 - u * 0.25);
+          tgt = new THREE.Vector3(L.x + 0.5, readY + 0.18, L.z);
+          fov = 42;
+        }
+        ap = 0.032;
         close = true;
         break;
       }
@@ -331,7 +379,7 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'W1';
     if (s === 'W2') return { ...CLIMB, place: 'low', width: 0.62 };
     if (s === 'W4') return { ...CLIMB, place: 'low', width: 0.66 };
-    if (s === 'W1') return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.64, width: 0.6 };
+    if (s === 'W1') return { ...CLIMB, place: 'high', x: ctx.cin.portrait ? 0.5 : 0.36, width: 0.6 };
     return { ...CLIMB, place: 'high' };
   },
 };
