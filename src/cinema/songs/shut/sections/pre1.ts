@@ -49,6 +49,8 @@ import { aislePos } from './a-cams.ts';
 const SPIN = { turns: 3, dur: 1.35 };
 /** C1 lens (deg; 16:9 / 9:16) from the south platform, a slow push over the shot */
 const CLOCK_FOV = { land: [2.1, 1.85], port: [3.6, 3.2] };
+/** C1 (9:16): the frame's foot on the board (board y, m): just above line1's keyline (its top 12.05 + 0.16) */
+const CLOCK_FOOT = 12.3;
 /** C2: the whip zoom out (s) and where it ends (fov deg, the target's height between the stand and the board) */
 const ZOOM = { dur: 0.5, land: 27, port: 40, tgtY: 30 };
 /** C2 → C3: the cut comes this long after "If" (s) */
@@ -132,15 +134,31 @@ type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus
 const moneyEye = () => cardsEye(FAR_U.uc).add(V(0, PULL.lift, 0));
 const moneyTarget = () => W.cards.regionCentre(ST.FAR_ROUND).add(V(0, -MONEY.drop, 0));
 
+/** 9:16's clock shot: aimed so the frame's foot is at CLOCK_FOOT (board y), above the long rows the narrow frame
+ *  would cut at its sides */
+function clockAimP(fov: number) {
+  const p = aislePos(0);
+  const clock = W.board.world(BOARD.clock.x, BOARD.clock.y, 0);
+  const foot = W.board.world(0, CLOCK_FOOT, 0);
+  const d = foot.clone().sub(p);
+  const eFoot = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  const e = eFoot + THREE.MathUtils.degToRad(fov) / 2;
+  const b = clock.clone().sub(p).setY(0).normalize();
+  const dist = p.distanceTo(clock);
+  return p.clone().add(V(b.x * Math.cos(e), Math.sin(e), b.z * Math.cos(e)).multiplyScalar(dist));
+}
+
 function camera(id: Shot, t: number, P: boolean): Cam {
   const south = cardsEye(NORTH_U.uc);
   const clock = W.board.world(BOARD.clock.x, BOARD.clock.y, 0);
   switch (id) {
     case 'clock': {
-      // (9:16: from A's portrait camera in the south stand's balcony aisle, where the zoom out will land)
+      // (9:16: from A's portrait camera in the south stand's balcony aisle, where the zoom out will land; tilted up so
+      // the frame's foot sits just above the board's long rows: the clock and the TONIGHT plate only, the lyric over)
       const f = P ? CLOCK_FOV.port : CLOCK_FOV.land;
       const u = smooth(seg(t, T.start, T.when));
-      return { p: P ? aislePos(0) : south, tg: clock, fov: f[0] + (f[1] - f[0]) * u, ap: 0, near: 0.5 };
+      const fov = f[0] + (f[1] - f[0]) * u;
+      return { p: P ? aislePos(0) : south, tg: P ? clockAimP(fov) : clock, fov, ap: 0, near: 0.5 };
     }
     case 'when': {
       const f = P ? CLOCK_FOV.port : CLOCK_FOV.land;
@@ -151,7 +169,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const fEnd = pv ? pv.fov : Math.max(ZOOM.land, regionFov(W.cards, ST.NORTH, south, 16 / 9, 1.06, end));
       // fov eases in log space (a zoom's perceived speed is constant in log fov)
       const fov = Math.exp(Math.log(f[1]) + (Math.log(fEnd) - Math.log(f[1])) * u);
-      return { p: pv ? pv.pos : south, tg: clock.clone().lerp(end, u), fov, ap: 0, near: 0.5 };
+      return { p: pv ? pv.pos : south, tg: (P ? clockAimP(f[1]) : clock).lerp(end, u), fov, ap: 0, near: 0.5 };
     }
     case 'who': {
       const u = smooth(seg(t, T.if2 + LEAD2, T.who));
