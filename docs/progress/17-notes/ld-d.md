@@ -12,13 +12,14 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder and ld-
 - copy.ts › `D · LOOP + BRIDGE` (D_COPY: the NOTICE header); everything else is SHARED.
 
 ## Done
-- Sign shop v0 → on A's kit (NeonSign, ldSurface, NIGHT lights); RegisterSign for A; CompanySign `warm` (electrodes) for A; WorldRing for E.
-- Loop v1 (f24319d3): jackpot on rung 5 (Rich!, coins), B's darkShot on rung 6, four identical cycles framing the growing PAYOUT staircase, the extrapolation plate on the tower.
-- Bridge v1 (266fe11d): the slide-and-fuse into B's world ladder (E's options), the ring, the crew, the flags, NOTICE + rider, the lab's two window bays, the flag spinner, the crane into the black. End state = E's hook 3 start (rung 1 lit, crew in 'stop' on rung 1, every flag lit, the ring lit).
+- Sign shop v0 → on A's kit (NeonSign, ldSurface, NIGHT lights); RegisterSign for A; CompanySign `warm` (electrodes) for A; WorldRing for E (RING z −3.0, behind B's wrapped side panels).
+- Loop: v1 (f24319d3) → round 3 (9700b95f, the director's notes): the lyric always high (never over a PAYOUT); jackpot (Rich!, coin geyser); B's darkShot on rung 6 (B widened its 16:9 framing so PAYOUT 5 reads whole); four identical cycles.
+- Bridge: v1 (266fe11d) → round 3 (9700b95f) → round 4 (ea4d3009): the merge in four shots (slide; close at the parapet as the signs fly in and land; the ring's lettering striking letter by letter on "put every nation"; the pull back on "nation"); NOTICE + rider; the lab's bays in wet brick with interior-mapped rooms; the flag sign standing on rung 1 in front of the crew; the crane resting on a TOP RUNG? `??` sputtering in the cloud on "top".
+- qa-fit (124.8–153.2) clean in both aspects (round 3). Contact QA hooks in both sections (C's checkClimber).
+- After the 2026-10-05 crash: worktree pruned, uncommitted edits verified and committed (ea4d3009).
 
 ## Next
-- Review rounds at full size in both aspects (loop, bridge); portrait framings; EDIT.md shot table; qa-fit both aspects.
-- Bridge: the merge's art direction (the fuse moment's brightness, the ring legible), window shots closer, the spinner reading in the locked-off shot, the crane's end.
+- Final review set in both aspects + qa-contact, rubric scores, report to the director.
 
 ## Commands
 ```bash
