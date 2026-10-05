@@ -412,8 +412,14 @@ export const SONGS: Song[] = [
     claim: 'We un-wrote nuclear war. We can un-write this.',
     logline: 'Rise to the occasion, humanity, and win.',
     hook: "Where there's life, there's hope.",
-    genre: 'Gospel-pop finale', engines: ['INK', 'GLOW'], minutes: 4.3,
-    claims: ['C16'], dependsOn: ['shut-it-down'],
+    genre: 'Gospel-pop finale', engines: ['INK', 'GLOW'], minutes: 4.9,
+    claims: ['C16'], dependsOn: ['shut-it-down'], video: 'life-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/where-theres-life/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/where-theres-life/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/where-theres-life-720p.mp4', portrait: '/films/where-theres-life-720x1280.mp4' },
+      score: 'life-3d',
+    },
     exits: [
       { label: 'What can I actually do?', to: '@act' },
       { label: 'I still have questions.', to: '@talk' },
