@@ -121,12 +121,18 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S4 board | → "see" − `RINGS_LEAD` | The board from low in the corner: the map named, UNWATCHED 12 | board framing |
 | S5 rings | → `RINGS_END` | The map's west (lines low over the track): the Americas', Europe's and Africa's clusters into their sites | `RINGS_AT`, `RINGS_FOV` |
 | S6 hang | → "Every" (nation) − 0.1 | The score row from the side: the 3 hung crooked; WATCHED 21 | `CROOKED` |
-| S7 meter | → "mean" − 0.1 | From a crane over the pitch looking north: UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
+| S7 meter | → "mean" − 0.1 | From a crane over the pitch looking north (9:16 its narrower slice): UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
 | S8 island | → "Not" − 0.1 | The map's Indian Ocean: the island pulsing gold (lines low) | sd-map `HIDDEN`, `T.pulse` |
 | S9 gestures | → "press" − `GEST_CUT` | From the pitch: the north end flips the gestures up and face down under the board's caption | `GEST_CUT` |
 | S10 letter | → "Shut" (3rd) − 0.1 | The money shot: the sealed letter, wax of five nations, labelled A SOMBERLY WRITTEN LETTER | b-pics `letterPic` |
 | S11 ring | → "And" − 0.1 | Low across the field: the map back, the bowl red, three waves; the island ringed red on the last "down!)" | sd-map `T.circle` |
 | S12 breathe | → 124.67 | High over the west, turning: the red lifts, the ocean round the map, the breath both ways | `BREATHE_AIR`; `BREATH2` |
+
+### Per aspect (round 2)
+- **9:16 re-flows every picture** (`planFor(portrait)` in each section): the far stand's pictures are laid out in the frame of the 9:16 money shot (sd-cards `Region.view`: a seat's cell is where it lands in that camera's frame, so every band spans the frame's width), shot from the opposite balcony's aisle with A's `framed` (a-cams), the stunt from just under the lyric to about 75% of the height. The north end's pictures in chorus 2 are likewise laid out in the 9:16 crane's frame (`NORTH_SPAN_P`). The map's 9:16 window is A's (Europe, Africa, Asia: `MAP_WIN.p`).
+- **16:9 from inside the crowd:** the map, the treaty and the letter are shot from low in a seat of the opposite stand (`crowdShot`, `CROWD` in b-cam.ts): the seats right by the lens empty, two rows down the fans' raised cards and one head soft along the foot of the frame (`missing`, `down` passed to cards.update); 16 lens samples on those shots.
+- **Tunnel mouths:** the 16:9 far stand is centred at u 0.279 (`FAR_C`, `FAR_U`) so the words of bands 0 and 2 sit between their vomitories (content `CONTENT_WIDE`); band 1's words keep above its front-row tunnels (b-pics `BAND1_TUNNEL`). The 9:16 slice `FAR_SPAN_P` holds none in bands 0 and 2.
+- **Picture layouts:** painters read a picture's measured bands and content span (`laidOut`, `layoutOf`); a picture without one uses `BANDS_Y` and `CONTENT` (E's chorus 3).
 
 ### Recipes
 - **Change a stunt word** (SHUT / IT / DOWN!, THE TREATY, PAUSED, BACK SOON, WE PROMISE / TO BE CAREFUL, FOR IMMEDIATE RELEASE, the letter's label): copy.ts › `B_CHORUS`; the painter in `b-pics.ts` fits it to its band. Reload, then re-render the shot.
