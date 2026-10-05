@@ -457,8 +457,9 @@ export function reach(t: number, from: Frame, to: Frame, t0: number, dur: number
     // the pull-back: away from the target, along the chord
     pos.copy(from.pos).addScaledVector(to.pos.clone().sub(from.pos), u);
   }
-  const lead = (o.lead ?? 0.18) * dur;
-  const ur = easeIO(seg(t + lead, t0, t1), 1.8, 2.6);
+  // the turn starts with the move but finishes `lead` earlier (the wrist leads); it never jumps at t0
+  const lead = Math.min(0.9, o.lead ?? 0.18) * dur;
+  const ur = easeIO(seg(t, t0, t1 - lead), 1.8, 2.6);
   const quat = from.quat.clone().slerp(to.quat, ur);
   const closeAt = t0 + (o.closeAt ?? 0.84) * dur;
   const fingers = stagger(t, closeAt, o.closeDur ?? 0.15, o.step ?? 0.035, CLOSE_ORDER);

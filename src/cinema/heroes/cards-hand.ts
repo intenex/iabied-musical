@@ -80,6 +80,14 @@ export const HAND_POSES = {
    * the index knuckle, a card's thickness plus the thumb's radius out.
    */
   hold: { curl: [0.65, 0.8, 0.94, 1.0], thumb: [0.3, 0.3], spread: 0.0, thumbTip: [-0.426, -0.016, 0.902] },
+  /**
+   * (r2) a real pinch for a small piece (No. 02 intro: the ape-god lifts the ape piece by its head): the index
+   * curls in and the thumb pad meets the side of its fingertip pad under the knuckles, 0.06 apart (the piece's
+   * head between them); the other fingers tuck. The thumb tip is placed exactly (thumbTip, solved so the thumb
+   * reaches). Hang the piece from kit/contact.ts gripLocal(HAND_POSES.pick, 'pinch'): its +Y is the pinch axis
+   * (toward the thumb), +Z out of the palm (point it down and the piece hangs straight below the pinch).
+   */
+  pick: { curl: [0.7, 0.82, 0.88, 0.92], thumb: [0.3, 0.4], spread: 0.06, thumbTip: [-0.423, -0.45, 0.776] },
   /** the hand opened wide as it travels to take something (a reach's pre-shape) */
   open: { curl: [0.06, 0.08, 0.12, 0.16], thumb: [0.05, 0.2], spread: 0.6 },
   /** fingers relaxed and a touch open just after letting go of something */
@@ -336,7 +344,7 @@ export const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'] as const;
  * touch. Part names: '<digit>.<bone>' (bone 0 nearest the palm, 2 the tip),
  * 'palm', 'pad', 'arm', 'sleeve'.
  */
-export function handSpheres(R: HandRig, kind: HandKind, perBone = 4): HandSphere[] {
+export function handSpheres(R: HandRig, kind: HandKind, perBone = 4, sleeve = 1.6): HandSphere[] {
   const out: HandSphere[] = [];
   const J = R.joints;
   const bone = (a: THREE.Vector4, b: THREE.Vector4, part: string, n: number) => {
@@ -382,8 +390,9 @@ export function handSpheres(R: HandRig, kind: HandKind, perBone = 4): HandSphere
     const s0 = kind === 'human' ? 0.34 : 0.42;
     for (let k = 0; k <= 6; k++) {
       const s = k / 6;
-      const d = s0 + (1.6 - s0) * s;
-      const r = kind === 'human' ? (d < 0.62 ? 0.245 : 0.3 + 0.06 * s) : 0.3 + 0.06 * s;
+      const end = kind === 'human' ? 1.6 : sleeve;
+      const d = s0 + (end - s0) * s;
+      const r = kind === 'human' ? (d < 0.62 ? 0.245 : 0.3 + 0.06 * s) : 0.3 + (0.06 * (end - 0.42) / 1.18) * s;
       const ry = r / 1.22;
       const c = ad.clone().multiplyScalar(d);
       out.push({ c: c.clone(), r: ry, part: 'sleeve' });
@@ -432,6 +441,7 @@ uniform vec4 uJ[20];
 uniform vec4 uRing[4]; uniform vec4 uRingAx[4]; uniform float uNRing;
 uniform vec4 uSignet; uniform vec3 uSignetN;
 uniform vec3 uArmDir;
+uniform float uSleeve;
 uniform vec3 uTint; uniform float uGlow; uniform float uOpacity; uniform float uTime; uniform float uLines;
 varying vec2 vUv;
 ${NOISE}
@@ -502,9 +512,9 @@ float map(vec3 p){
 #if defined(KIND_APE) || defined(KIND_GOD)
   // velvet sleeve with an embroidered gold cuff
   {
-    vec3 c0 = uArmDir * 0.42; vec3 c1 = uArmDir * 1.6;
+    vec3 c0 = uArmDir * 0.42; vec3 c1 = uArmDir * uSleeve;
     vec3 pa = p; pa.y *= 1.2;
-    float hh; float ds = sdRoundCone(pa, vec3(c0.x, c0.y*1.2, c0.z), vec3(c1.x, c1.y*1.2, c1.z), 0.3, 0.36, hh) / 1.2;
+    float hh; float ds = sdRoundCone(pa, vec3(c0.x, c0.y*1.2, c0.z), vec3(c1.x, c1.y*1.2, c1.z), 0.3, 0.3 + 0.06 * (uSleeve - 0.42) / 1.18, hh) / 1.2;
     ds = max(ds, -(dot(p, uArmDir) - 0.42));
     // folds
     ds += 0.012 * sin(atan(p.y, p.x) * 9.0 + dot(p, uArmDir)*4.0);
@@ -578,8 +588,13 @@ void main(){
   vec3 ro = (uInvModel * vec4(roW, 1.0)).xyz;
   vec3 rd = normalize((uInvModel * vec4(rdW, 0.0)).xyz);
   ro.x *= uMirror; rd.x *= uMirror;
-  // bound: a sphere around hand and forearm
+  // bound: a sphere around hand and forearm; grown to take a long sleeve (HandOpts.sleeve > 1.6; the
+  // default keeps the original bound, which trims the default sleeve's far end, exactly as before)
   vec3 bc = vec3(0.0, 0.0, 0.25); float br = 1.75;
+  if(uSleeve > 1.601){
+    vec3 E = uArmDir * uSleeve; float de = length(E - bc) + 0.45;
+    if(de > br){ float R = 0.5 * (br + de); bc += normalize(E - bc) * (R - br); br = R; }
+  }
   vec3 oc = ro - bc; float b = dot(oc, rd); float c = dot(oc, oc) - br*br;
   float disc = b*b - c; if(disc < 0.0) discard;
   float t = max(0.0, -b - sqrt(disc)); float tmax = -b + sqrt(disc);
@@ -778,6 +793,11 @@ export interface HandOpts {
   tint?: [number, number, number];
   /** engraving line density multiplier (default 1) */
   lines?: number;
+  /**
+   * (r2) where the 'ape'/'god' velvet sleeve ends, hand units along the forearm from the wrist (default 1.6).
+   * Lengthen it when the camera is close enough to see the sleeve's open end (No. 02 intro: 3).
+   */
+  sleeve?: number;
 }
 
 export interface HandState {
@@ -821,6 +841,7 @@ export class Hand {
         uSignet: { value: new THREE.Vector4() },
         uSignetN: { value: new THREE.Vector3(0, 1, 0) },
         uArmDir: { value: new THREE.Vector3(0, 0, -1) },
+        uSleeve: { value: opts.sleeve ?? 1.6 },
         uTint: { value: new THREE.Vector3(...(opts.tint ?? [0.8, 0.8, 0.8])) },
         uGlow: { value: 1 },
         uOpacity: { value: 1 },
@@ -882,7 +903,7 @@ export class Hand {
     const M = this.group.matrixWorld;
     const s = new THREE.Vector3().setFromMatrixScale(M).x;
     const mx = this.opts.mirror ? -1 : 1;
-    return handSpheres(this.last, this.kind, perBone).map((h) => ({ c: h.c.set(h.c.x * mx, h.c.y, h.c.z).applyMatrix4(M), r: h.r * s, part: h.part }));
+    return handSpheres(this.last, this.kind, perBone, this.opts.sleeve).map((h) => ({ c: h.c.set(h.c.x * mx, h.c.y, h.c.z).applyMatrix4(M), r: h.r * s, part: h.part }));
   }
 
   /** a fingertip in world space (0 index .. 3 pinky, 4 thumb), for HUD or contact */
