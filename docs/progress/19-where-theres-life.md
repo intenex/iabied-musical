@@ -35,6 +35,13 @@ The user sent the take on 2026-10-04 ≈22:00 PDT: "here's the final song 19 to 
 
 Film seconds per builder (on screen): wl-a 44.6 (+ two heroes), wl-b 61.7 (+ the people), wl-c 69.3, wl-d 49.2 (+ the labels and the borders), wl-e 66.7 (+ the last panel; incl. the end card).
 
+## Director review log
+
+- 2026-10-05 ≈10:30–11:20: the heroes landed and were relayed: wl-label, wl-figures, wl-border, wl-frame, wl-stitch and wl-hall. Kit bugs fixed along the way: brown threads (inside-out tubes), NaN frames, ink decals that timed out the GPU, and timed no-stacking.
+- **wl-d (bridge + prayer) accepted** after round 2 (7c4f7eea): 9:16 shows one vignette per frame with its wrapped caption, and the labels are read block by block. The whole gold I is couched on the 239.26 hit.
+- wl-b (v2 + ch1) is on round 2: the payoff caption AND THERE WAS NO NUCLEAR WAR was cut at the frame edge (102.9), and 99.6 was nearly empty.
+- wl-a (intro + v1), wl-c (v3 + alone + ch2) and wl-e (ai + final + outro) are building; not reviewed yet.
+
 ## Next step
 
 **Builders running** (launched 2026-10-05 ≈09:20 PDT, as background agents named wl-a … wl-e, alongside No. 18's builders). The user said to finish No. 19 straight through, even past the weekly usage limit. The needlework lyric grounds are in the kit (30d10550, 8b56698a) and look.ts uses them.
