@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
-import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { SHARED } from '../copy.ts';
 import { WL } from '../palette.ts';
@@ -188,6 +188,8 @@ const section: CinemaSection = {
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, exposure: sh.id === 'label' ? LABEL_EXPOSURE : 1 });
+    // a label read: no bloom or halation, so its ink stays crisp
+    if (sh.id === 'label') labelGrade(ctx.cin);
     // the needle at the working edge of whatever is being stitched: the people stepping out, the walkers one by
     // one, the names, the banners, the next walker over its ink
     needleFollow(needle, work, SCHED, sub.frameT);

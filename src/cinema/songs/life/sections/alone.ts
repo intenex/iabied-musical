@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
-import { WlLabel } from '../../../heroes/wl-label.ts';
+import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED } from '../copy.ts';
 import { LIFE } from '../look.ts';
 import { aloneTimes, type AloneTimes } from './c-time.ts';
@@ -223,6 +223,8 @@ const section: CinemaSection = {
     stage.backlit('p5', lerp(BACKLIT.before, BACKLIT.after, k), lerp(BACKLIT.threadBefore, BACKLIT.after, k));
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    // a label read: no bloom or halation, so its ink stays crisp
+    if (sh.id === 'label') labelGrade(ctx.cin);
     // only on the front's work; a signature's needle only while the signing is slow enough to follow
     needleFollow(needle, work, SCHED, sub.frameT, (p) => p !== 'p5.reveal' && (!p.startsWith('p5.sig.') || Number(p.split('.')[2]) < NEEDLE_SIGS));
   },
