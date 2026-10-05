@@ -95,45 +95,124 @@ function bandText(p: Picture, box: { x0: number; x1: number; y0: number; y1: num
   p.text(str, { x: box.x0 + mx, y: box.y0 + pad, w: box.x1 - box.x0 - mx * 2, h: box.y1 - box.y0 - pad * 2 }, ink, { id, maxLines: o.maxLines ?? 1 });
 }
 
+export interface CellBox {
+  sec: number;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
 /**
- * the worker and the robot, face to face (apparent space, in a box of cells): the worker in a hard hat on the left,
- * the robot (square head, antenna, grille) on the right; the worker frowns (mood −1) or smiles (+1)
+ * the sections of a band that lie in a region (at least MIN_SEATS of their seats in it), left to right as read,
+ * each with the cells its seats cover. Card stunts are designed round the aisles: a word sits in a section (or a
+ * run of sections), never with an aisle through its middle by accident.
  */
-function workerAndRobot(p: Picture, box: { x: number; y: number; w: number; h: number }, mood: number, face: Ink, hat: Ink, ink: Ink) {
-  const draw = (fn: (c: CanvasRenderingContext2D, s: number, ox: number, oy: number) => void, k: Ink) =>
+const MIN_SEATS = 380;
+export function sectionBoxes(cards: CardSection, R: Region, band: number): CellBox[] {
+  const m = cards.regionMap(R);
+  const by = new Map<number, { n: number; x0: number; x1: number; y0: number; y1: number; sx: number }>();
+  for (let k = 0; k < m.idx.length; k++) {
+    const i = m.idx[k];
+    if (SEATS.band[i] !== band) continue;
+    const sec = SEATS.sec[i];
+    const b = by.get(sec) ?? { n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, sx: 0 };
+    b.n++;
+    b.sx += m.px[k];
+    b.x0 = Math.min(b.x0, m.px[k]);
+    b.x1 = Math.max(b.x1, m.px[k]);
+    b.y0 = Math.min(b.y0, m.py[k]);
+    b.y1 = Math.max(b.y1, m.py[k]);
+    by.set(sec, b);
+  }
+  return [...by.entries()]
+    .filter(([, b]) => b.n >= MIN_SEATS)
+    .sort((a, b) => a[1].sx / a[1].n - b[1].sx / b[1].n)
+    .map(([sec, b]) => ({ sec, x0: Math.ceil(b.x0 * m.w), x1: Math.floor(b.x1 * m.w), y0: Math.floor(b.y0 * m.h), y1: Math.ceil(b.y1 * m.h) }));
+}
+/**
+ * a line of words laid into a band's sections: each word gets its own run of sections (as many as divide evenly),
+ * the runs centred; more words than sections share them. Falls back to the whole band when it has no full section.
+ */
+function bandWords(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string) {
+  const S = sectionBoxes(cards, R, band);
+  let words = str.split(' ');
+  if (!S.length) return bandText(p, bandBox(cards, R, band), str, ink, id);
+  // more words than sections: join the shortest neighbours until they fit
+  while (words.length > S.length) {
+    let best = 0;
+    let bl = 1e9;
+    for (let i = 0; i < words.length - 1; i++) {
+      const l = words[i].length + words[i + 1].length;
+      if (l < bl) {
+        bl = l;
+        best = i;
+      }
+    }
+    words = [...words.slice(0, best), words[best] + ' ' + words[best + 1], ...words.slice(best + 2)];
+  }
+  // each word a run of sections in proportion to its length (at least one), all the band's sections used
+  const N = S.length;
+  const want = words.map((w) => w.length + 1);
+  const tot = want.reduce((a, b) => a + b, 0);
+  const spans = want.map((l) => Math.max(1, Math.floor((l / tot) * N)));
+  while (spans.reduce((a, b) => a + b, 0) < N) {
+    // give the spare sections to the words that are shortest of their share
+    let k = 0;
+    let worst = -1e9;
+    for (let i = 0; i < spans.length; i++) {
+      const d = (want[i] / tot) * N - spans[i];
+      if (d > worst) {
+        worst = d;
+        k = i;
+      }
+    }
+    spans[k]++;
+  }
+  while (spans.reduce((a, b) => a + b, 0) > N) spans[spans.indexOf(Math.max(...spans))]--;
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  let at = 0;
+  for (const sp of spans) {
+    const a = S[at];
+    const b = S[Math.min(N - 1, at + sp - 1)];
+    boxes.push({ x0: a.x0, x1: b.x1, y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) });
+    at += sp;
+  }
+  // one letter size for the whole line: the smallest any word fits at
+  const mx = 2;
+  const pad = 1;
+  const fitBox = (b: (typeof boxes)[number]) => ({ x: b.x0 + mx, y: b.y0 + pad, w: b.x1 - b.x0 - mx * 2, h: b.y1 - b.y0 - pad * 2 });
+  let size = 1e9;
+  words.forEach((w, k) => (size = Math.min(size, p.clone().text(w, fitBox(boxes[k]), ink, { id: `${id}-probe${k}` }).size)));
+  const maxRows = size / (6 * p.aspect * 1.35);
+  words.forEach((w, k) => p.text(w, fitBox(boxes[k]), ink, { id: `${id}-${k}`, maxRows }));
+}
+
+/**
+ * the worker and the robot, face to face, each in its own section (apparent space, boxes of cells): the worker in a
+ * hard hat, frowning (mood −1) or smiling (+1); the robot with a square head, an antenna, round eyes and a grille
+ */
+function workerAndRobot(p: Picture, wb: { x: number; y: number; w: number; h: number }, rb: { x: number; y: number; w: number; h: number }, mood: number, face: Ink, hat: Ink, ink: Ink) {
+  // fn draws in a unit s with the figure's centre at x = cx·s (the worker 0.55, the robot 1.89)
+  const draw = (box: typeof wb, cx: number, fn: (c: CanvasRenderingContext2D, s: number, ox: number, oy: number) => void, k: Ink) =>
     p.shape((c, _W, _H, kx, ky) => {
-      // the box in apparent pixels; a square unit s from its height
-      const ox = box.x * kx;
-      const oy = box.y * ky;
       const bw = box.w * kx;
       const bh = box.h * ky;
-      const s = Math.min(bh, bw / 2.4);
-      fn(c, s, ox + (bw - 2.4 * s) / 2, oy + (bh - s) / 2);
+      const s = Math.min(bh * 0.95, bw * 0.95);
+      fn(c, s, box.x * kx + bw / 2 - cx * s, box.y * ky + (bh - s) / 2);
     }, k);
   // the worker's face (a round head) and his hard hat
-  draw((c, s, ox, oy) => {
+  draw(wb, 0.55, (c, s, ox, oy) => {
     c.beginPath();
     c.ellipse(ox + 0.55 * s, oy + 0.58 * s, 0.33 * s, 0.38 * s, 0, 0, Math.PI * 2);
     c.fill();
   }, face);
-  draw((c, s, ox, oy) => {
+  draw(wb, 0.55, (c, s, ox, oy) => {
     c.beginPath();
     c.ellipse(ox + 0.55 * s, oy + 0.36 * s, 0.36 * s, 0.24 * s, 0, Math.PI, 0);
     c.fill();
     c.fillRect(ox + 0.12 * s, oy + 0.33 * s, 0.86 * s, 0.07 * s);
   }, hat);
-  // the robot's head: a square with an antenna and ear bolts
-  draw((c, s, ox, oy) => {
-    c.fillRect(ox + 1.55 * s, oy + 0.24 * s, 0.68 * s, 0.68 * s);
-    c.fillRect(ox + 1.87 * s, oy + 0.04 * s, 0.05 * s, 0.22 * s);
-    c.beginPath();
-    c.arc(ox + 1.895 * s, oy + 0.05 * s, 0.07 * s, 0, Math.PI * 2);
-    c.fill();
-    c.fillRect(ox + 1.47 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
-    c.fillRect(ox + 2.21 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
-  }, face);
-  // features: the worker's eyes and mouth (a frown or a smile), the robot's eyes and grille
-  draw((c, s, ox, oy) => {
+  draw(wb, 0.55, (c, s, ox, oy) => {
     c.lineWidth = 0.075 * s;
     c.lineCap = 'round';
     for (const ex of [0.44, 0.68]) {
@@ -145,7 +224,18 @@ function workerAndRobot(p: Picture, box: { x: number; y: number; w: number; h: n
     if (mood < 0) c.arc(ox + 0.56 * s, oy + 0.9 * s, 0.16 * s, Math.PI * 1.2, Math.PI * 1.8);
     else c.arc(ox + 0.56 * s, oy + 0.66 * s, 0.17 * s, Math.PI * 0.2, Math.PI * 0.8);
     c.stroke();
-    // the robot: two big round eyes and a grille mouth of three bars
+  }, ink);
+  // the robot's head: a square with an antenna and ear bolts; two big round eyes and a grille mouth of three bars
+  draw(rb, 1.89, (c, s, ox, oy) => {
+    c.fillRect(ox + 1.55 * s, oy + 0.24 * s, 0.68 * s, 0.68 * s);
+    c.fillRect(ox + 1.87 * s, oy + 0.04 * s, 0.05 * s, 0.22 * s);
+    c.beginPath();
+    c.arc(ox + 1.895 * s, oy + 0.05 * s, 0.07 * s, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(ox + 1.47 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
+    c.fillRect(ox + 2.21 * s, oy + 0.5 * s, 0.1 * s, 0.16 * s);
+  }, face);
+  draw(rb, 1.89, (c, s, ox, oy) => {
     for (const ex of [1.72, 2.06]) {
       c.beginPath();
       c.arc(ox + ex * s, oy + 0.46 * s, 0.1 * s, 0, Math.PI * 2);
@@ -167,10 +257,13 @@ export function jobsPictures(cards: CardSection): [Picture, Picture] {
   ] as const) {
     const p = cards.picture(R).fill(ground);
     const [l1, l2] = halves(str);
-    bandText(p, bandBox(cards, R, 2), l1, INK.white, `bridge/jobs-${mood}-1`);
-    bandText(p, bandBox(cards, R, 1), l2, INK.white, `bridge/jobs-${mood}-2`);
-    const r0 = bandBox(cards, R, 0);
-    workerAndRobot(p, { x: r0.x0 + 3, y: r0.y0 + 1, w: r0.x1 - r0.x0 - 6, h: r0.y1 - r0.y0 - 2 }, mood, INK.white, INK.gold, INK.black);
+    bandWords(p, cards, R, 2, l1, INK.white, `bridge/jobs-${mood}-1`);
+    bandWords(p, cards, R, 1, l2, INK.white, `bridge/jobs-${mood}-2`);
+    // the worker and the robot, each in a section of the front band (the worker on the left, facing the robot)
+    const S0 = sectionBoxes(cards, R, 0);
+    const k0 = Math.max(0, Math.floor((S0.length - 2) / 2));
+    const cell = (b: CellBox | undefined) => (b ? { x: b.x0 + 2, y: b.y0 + 1, w: b.x1 - b.x0 - 4, h: b.y1 - b.y0 - 2 } : { x: 0, y: 0, w: 1, h: 1 });
+    workerAndRobot(p, cell(S0[k0]), cell(S0[k0 + 1] ?? S0[k0]), mood, INK.white, INK.gold, INK.black);
     out.push(p);
   }
   return [out[0], out[1]];
@@ -180,13 +273,13 @@ export function jobsPictures(cards: CardSection): [Picture, Picture] {
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const [a, b] = SHARED.disagree.robots;
   const top = cards.picture(WEST_TOP).fill(SIDE.b);
-  bandText(top, bandBox(cards, WEST_TOP, 2), a, INK.white, 'bridge/robots-top');
+  bandWords(top, cards, WEST_TOP, 2, a, INK.white, 'bridge/robots-top');
   const bot = cards.picture(WEST_BOT).fill(SIDE.a);
   // "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE": split at the comma that ends the first clause
   const k = b.indexOf(', ON ');
   const [b1, b2] = k > 0 ? [b.slice(0, k + 1), b.slice(k + 2)] : halves(b);
-  bandText(bot, bandBox(cards, WEST_BOT, 1), b1, INK.white, 'bridge/robots-bot-1');
-  bandText(bot, bandBox(cards, WEST_BOT, 0), b2, INK.white, 'bridge/robots-bot-2');
+  bandWords(bot, cards, WEST_BOT, 1, b1, INK.white, 'bridge/robots-bot-1');
+  bandWords(bot, cards, WEST_BOT, 0, b2, INK.white, 'bridge/robots-bot-2');
   return [top, bot];
 }
 
@@ -236,8 +329,13 @@ export function anythingInks(cards: CardSection): Uint8Array {
     const [ground, ink] = ANY_LOOK[k];
     const p = cards.picture(R).fill(ground);
     const str = subj[k];
-    const b = band >= 0 ? bandBox(cards, R, band) : { x0: 0, x1: p.w, y0: 0, y1: p.h };
-    p.text(maxLines > 1 ? anyLines(str) : str, { x: b.x0 + 1, y: b.y0 + 1, w: b.x1 - b.x0 - 2, h: b.y1 - b.y0 - 2 }, ink, { id: `bridge/any-${R.name}`, maxLines });
+    // a one-word side fills its band's sections (between the aisles); a long one takes two lines over them
+    if (band >= 0 && !str.includes(' ')) bandWords(p, cards, R, band, str, ink, `bridge/any-${R.name}`);
+    else {
+      const S = band >= 0 ? sectionBoxes(cards, R, band) : [];
+      const b = S.length ? { x0: S[0].x0, x1: S[S.length - 1].x1, y0: Math.min(...S.map((q) => q.y0)), y1: Math.max(...S.map((q) => q.y1)) } : band >= 0 ? bandBox(cards, R, band) : { x0: 0, x1: p.w, y0: 0, y1: p.h };
+      p.text(maxLines > 1 ? anyLines(str) : str, { x: b.x0 + 1, y: b.y0 + 1, w: b.x1 - b.x0 - 2, h: b.y1 - b.y0 - 2 }, ink, { id: `bridge/any-${R.name}`, maxLines });
+    }
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   };
@@ -276,8 +374,8 @@ export function liveInks(cards: CardSection): Uint8Array {
   const [l1, l2] = SHARED.disagree.agree.split(' ').length >= 3 ? [SHARED.disagree.agree.split(' ').slice(0, -1).join(' '), SHARED.disagree.agree.split(' ').slice(-1)[0]] : halves(SHARED.disagree.agree);
   STANDS.forEach((R, i) => {
     const p = cards.picture(R).fill(INK.red);
-    bandText(p, bandBox(cards, R, 2), l1, INK.white, `bridge/live-${i}-1`);
-    bandText(p, bandBox(cards, R, 1), l2, INK.white, `bridge/live-${i}-2`);
+    bandWords(p, cards, R, 2, l1, INK.white, `bridge/live-${i}-1`);
+    bandWords(p, cards, R, 1, l2, INK.white, `bridge/live-${i}-2`);
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   });
@@ -290,8 +388,8 @@ export function chantPicture(cards: CardSection): Picture {
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');
   const l2 = words.slice(2).join(' ');
-  bandText(p, bandBox(cards, WEST, 2), l1, INK.white, 'quarter/chant-1');
-  bandText(p, bandBox(cards, WEST, 1), l2, INK.white, 'quarter/chant-2');
+  bandWords(p, cards, WEST, 2, l1, INK.white, 'quarter/chant-1');
+  bandWords(p, cards, WEST, 1, l2, INK.white, 'quarter/chant-2');
   return p;
 }
 
