@@ -24,7 +24,7 @@ hook 2's 9:16 opening closer. Look-dev flag removed. payoutGlass (A asked), dark
 Review frames: out/review-ld-b/ (hook1-16x9, hook2-16x9, hook1-9x16, hook2-9x16, into, p6, p8).
 
 ## Next (if more rounds)
-- Kit: the close-up halo of a dim `??` renders blocky (reported to ld-a).
+- Kit: the blocky squares round a dim `??` up close were ldSurface grit; fixed by ld-a in f29f6ae3.
 - hook 2 R6 darkrow is wide and static; R8 tops is mostly steel and cloud.
 
 ## Commands
