@@ -10,17 +10,27 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
  * and a whispered "And win." over a single piano chord.
  *
  * Tempo (multi-lag onset autocorrelation on the HPSS percussive part, 30 s
- * windows every 10 s; cross-checked by beat tracking the accompaniment stem):
- * ≈70.95 BPM from ≈30 s to ≈150 s, ≈71.75 through chorus 2 and the bridge
- * (≈155–230 s), ≈71.6 in the final chorus; the opening piano and the a
- * cappella prayer have no steady pulse. The Style asked 74. The score runs
- * at BPM below; the aligner's piecewise-linear grid follows the drift.
- * LEAD_IN puts the bar grid on the first chorus's downbeat. Section starts
- * are the aligned downbeats where the beat runs, and the phrase starts (the
- * first sung word) in the rubato opening (v1) and the a cappella prayer.
- * Line positions come from the take's embedded line stamps
+ * windows every 10 s; cross-checked by beat tracking the accompaniment stem
+ * and on the aligned onsets): ≈70.95 BPM from ≈30 s to ≈150 s, ≈71.75
+ * through chorus 2 and the bridge (≈155–230 s), ≈71.6 in the final chorus;
+ * the opening piano (0–≈30 s) and the a cappella prayer (≈218–239 s) have no
+ * steady pulse, and the band stops dead four times (119.5–121.7, 149–155.5,
+ * 165–173.8, 244–250). The Style asked 74. The aligner's grid is one
+ * piecewise-linear fit at ≈70.88 BPM, which is what BPM below is: it matches
+ * the first half and runs up to half a bar out of step with the music from
+ * chorus 2 on (the faster tempo and the stops), so beat-driven motion keys to
+ * the kick/snare onsets there, never to bars. LEAD_IN puts the score's bar
+ * lines on the aligned downbeats (16.73 + n × BAR). Section starts are those
+ * downbeats: where the beat runs, the downbeat the section's music starts on
+ * (chorus 1 on its first full bar, 87.92, "life" on the downbeat, with the
+ * pickup "Where there's" pulling the screen in); in the rubato opening (v1)
+ * and the a cappella prayer, the grid's downbeat just before the first sung
+ * word. Line positions come from the take's embedded line stamps
  * (songs/19-…/work/stamps.srt). tools/align refines every word from the
- * recording. "A.I." is shown as "AI".
+ * recording; songs/19-where-theres-life/anchors.json fixes the words the
+ * models misplaced (the held "humanity" and "And win" of each chorus, the
+ * whispered "And win.", a few onsets). The take sings
+ * songs/19-where-theres-life/lyrics.md as written. "A.I." is shown as "AI".
  *
  * Voices:
  *   THE NARRATOR (female, soft): 'lead'; her line over the held choir chord
@@ -34,25 +44,26 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
  * has one idea.
  */
 
-const BPM = 71.0;
-const LEAD_IN = 2.7;
+const BPM = 70.88;
+const LEAD_IN = 3.186;
 const BAR = (60 / BPM) * 4;
-const barAt = (t: number) => Math.floor((t - LEAD_IN) / BAR + 1e-6);
+/** the bar a section's downbeat starts (section starts sit on the aligned downbeats) */
+const barAt = (t: number) => Math.round((t - LEAD_IN) / BAR);
 
-/** [id, kind, label, start (s, the section's downbeat on the aligned grid, or its first sung word where there is no beat), energy] */
+/** [id, kind, label, start (s: the section's downbeat on the aligned grid), energy] */
 const SECTION_STARTS: [string, Section['kind'], string, number, number][] = [
   ['intro', 'intro', 'Intro (solo grand piano)', 0, 0.1],
-  ['v1', 'verse', 'Verse 1 (the narrator: 1972, a flight attendant falls six miles; easy call; she lived)', 17.314, 0.2],
-  ['v2', 'verse', 'Verse 2 (the skeptic: 1952, the H-bomb; everyone expected nuclear war; wrong about what we would decide)', 45.559, 0.3],
-  ['ai', 'verse', "Verse 2, the turn (the narrator: now they race to build AI; nobody's built it yet)", 71.809, 0.35],
-  ['ch1', 'chorus', 'Chorus 1 (duet; organ and strings: where there is life, there is hope)', 87.207, 0.6],
-  ['v3', 'verse', 'Verse 3 (the narrator: the Cuban Missile Crisis, B-59, two said launch, one said no)', 121.676, 0.45],
-  ['alone', 'verse', "Verse 3, the hidden consensus (the skeptic: wouldn't it be silly; the narrator: the 2026 letter; the choir: you're not alone)", 135.16, 0.55],
-  ['ch2', 'chorus', 'Chorus 2 (duet with choir)', 163.165, 0.75],
-  ['bridge', 'bridge', 'Bridge (the skeptic; drums, double-time gospel: when you have done all you can, live well)', 190.931, 0.85],
-  ['prayer', 'break', 'Prayer (the choir a cappella: may we be wrong; the narrator, spoken: we will not put our last hope in doing nothing)', 218.298, 0.3],
-  ['final', 'chorus', 'Final chorus (key change, full band, brass, the whole choir)', 241.915, 1.0],
-  ['outro', 'outro', 'Outro (the narrator, whispered: "And win."; a single soft piano chord)', 280.851, 0.1],
+  ['v1', 'verse', 'Verse 1 (the narrator: 1972, a flight attendant falls six miles; easy call; she lived)', 16.73, 0.2],
+  ['v2', 'verse', 'Verse 2 (the skeptic: 1952, the H-bomb; everyone expected nuclear war; wrong about what we would decide)', 43.87, 0.3],
+  ['ai', 'verse', "Verse 2, the turn (the narrator: now they race to build AI; nobody's built it yet)", 70.99, 0.35],
+  ['ch1', 'chorus', 'Chorus 1 (duet; organ and strings: where there is life, there is hope)', 87.92, 0.6],
+  ['v3', 'verse', 'Verse 3 (the narrator: the Cuban Missile Crisis, B-59, two said launch, one said no)', 121.75, 0.45],
+  ['alone', 'verse', "Verse 3, the hidden consensus (the skeptic: wouldn't it be silly; the narrator: the 2026 letter; the choir: you're not alone)", 135.28, 0.55],
+  ['ch2', 'chorus', 'Chorus 2 (duet with choir)', 162.33, 0.75],
+  ['bridge', 'bridge', 'Bridge (the skeptic; drums, double-time gospel: when you have done all you can, live well)', 189.42, 0.85],
+  ['prayer', 'break', 'Prayer (the choir a cappella: may we be wrong; the narrator, spoken: we will not put our last hope in doing nothing)', 216.5, 0.3],
+  ['final', 'chorus', 'Final chorus (key change, full band, brass, the whole choir)', 240.2, 1.0],
+  ['outro', 'outro', 'Outro (the narrator, whispered: "And win."; a single soft piano chord)', 280.84, 0.1],
 ];
 const END = 291.57;
 
