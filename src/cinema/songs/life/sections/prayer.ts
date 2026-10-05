@@ -47,7 +47,7 @@ import { LabelShot } from './d-label-shot.ts';
 /** the sampler shot starts this long before the choir's "May" (a cut in the silence) */
 const CUT_LEAD = 0.34;
 /** P1's opening: the camera this far out from the sampler (m, across the hall), offset along the wall and up, aiming a little above the frame */
-const OPEN = { d: 9.6, dx: 0.0, dy: 0.05, ty: 0.25 };
+const OPEN = { d: 9.6, d9: 3.6, dx: 0.0, dy: 0.05, ty: 0.25, ty9: 0.12 };
 /** a word's crosses are worked over its sung length, within these bounds (s) */
 const WORD_MIN = 0.28;
 const WORD_MAX = 0.9;
@@ -201,7 +201,7 @@ const section: CinemaSection = {
       const k = clamp01((t - (T.may - CUT_LEAD)) / (T.fade - (T.may - CUT_LEAD)));
       const verse = sampler.lines(0, 2);
       const b = frameBox(cin, verse.centre.clone().addScaledVector(sampler.up, P ? -0.02 : -0.035), verse.w, verse.h, P ? 0.92 : 0.72, fov);
-      const far = sampler.centre.clone().addScaledVector(sampler.normal, OPEN.d).add(v.set(OPEN.dx, OPEN.dy, 0));
+      const far = sampler.centre.clone().addScaledVector(sampler.normal, P ? OPEN.d9 : OPEN.d).add(v.set(OPEN.dx, OPEN.dy, 0));
       // ease the distance on a log scale: the long glide across the floor slows as it nears the glass
       const e = easeInOutCubic(k);
       const dFar = far.distanceTo(sampler.centre);
@@ -209,7 +209,7 @@ const section: CinemaSection = {
       const dist = Math.exp(Math.log(dFar) + (Math.log(dNear) - Math.log(dFar)) * e);
       const u = (dFar - dist) / (dFar - dNear);
       const pos = far.clone().lerp(b.pos, clamp01(u));
-      const tgt = sampler.centre.clone().add(v.set(0, OPEN.ty, 0)).lerp(b.target, clamp01(u));
+      const tgt = sampler.centre.clone().add(v.set(0, P ? OPEN.ty9 : OPEN.ty, 0)).lerp(b.target, clamp01(u));
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004 * clamp01(u) + 0.002 });
     } else if (shot === 'P2') {
       // the time-lapse: locked off on the whole sampler (a real lapse never moves)
