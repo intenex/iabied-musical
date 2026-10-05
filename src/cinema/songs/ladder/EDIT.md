@@ -32,6 +32,54 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## C · BOSS + V2 (builder C)
 
+Files: `sections/boss.ts`, `sections/v2.ts`, helpers `sections/c-time.ts` (word times by text), `sections/c-row.ts` (a row tower with B's ladder, a figure and D's company sign; the rung-lighting rule), `sections/c-signs.ts` (stencil neon, arrow signs); the hero `heroes/ld-figures.ts` (+ `heroes/ld-figures-shape.ts`). Words: `copy.ts` › `BOSS`, `V2`, `C_FIGURES`. Shots are picked on `sub.frameT` (`shotAt`), moves run on `sub.t`.
+
+### Shared hero: THE CLIMBERS (`heroes/ld-figures.ts`; full API in its header)
+- `new Figure({ role: 'climber'|'boss'|'leader'|'scientist', name?, ladder?, height? (1.8), poses?, seed?, light? (1), plate? })`; `group.add(f.group)`; every sub-frame `f.update(cin, sub.t, { ft: sub.frameT, pose, ladder, rung } | { at: { pos, quat } }, level?, strikeAt?, master?, flicker?, glass? })`.
+- Poses (viewer's L/R): `stand`, `stop` (fists on the rails), `climbL`/`climbR` (a fist up on rung i+2, the other on its rail, a knee up), `lookL`/`lookR`, `pointL`/`pointR`, `shrug`, `downL`/`downR`. A pose is a whole set of tubes; changing pose is a switch (no in-betweens).
+- `climbAt(ft, stepTimes, { from })` → `{ pose, rung }` (a rung per step, climbL/climbR alternating); `stepDownAt(ft, times, { from })`; `standOn(ladder, rung)`; `f.slot('headTop'|'chest'|'handL'|…)`; `f.spheres()` for qa-contact.
+- `new Bubble({ kind: 'thought'|'speech', text, id, w, h, tail, arrow?, gas? })` + `.update(cin, ft, { pos, quat, level, strikeAt, arrowStrike, glass? })`.
+- `new Badge({ front: { big, small }, back: { big, small }, id, radius, env })` + `.update(cin, sub.t, { ft, front, back, frontStrike, backStrike, spin: { t0, dur } })` (D's SignMount underneath).
+- The figure's look lives in `ld-figures-shape.ts`: `BODY` (proportions, the tube gap), `spec()` (each pose's hands, feet, pelvis), `details()` (tie, lapels, sash, medal, coat, glasses, plate).
+
+### Rules every C shot obeys
+- A rung strikes when a climber reaches it: rungs up to feet + 2 (the fists' rung) are lit; a rung's PAYOUT and TOP RUNG? strike when the feet land on it (`c-row.ts` › `rungTimes(hist, 14, 2)` and `rungTimes(hist)`). Ladders carry the book's four plates only (`plates: 4`).
+- The camera rule: every shot goes through `levelShot` (A's), targets level or up.
+
+### BOSS · 68.66–87.89 (`boss.ts`)
+| time (on screen) | shot | what's on screen | copy | constants |
+|---|---|---|---|---|
+| start–"somebody" 70.18 | S1 (medium) | THE BOSS (tower 3, AI CORP.) climbs to rung 1 on "says", halts on "stop," (fists on the rails) | `BOSS.towers[3]` | `T_BOSS`, `BOSS_FIRST` |
+| "stop" 69.90–"Better" 71.90 | S1 (pull-back) | the camera eases back from "stop" to the three towers; the rivals (towers 2, 4) climb past him to rung 3 on "somebody"/"climbs" and "else"/"higher"; he looks left, then right. 9:16 swings round along the row instead | `BOSS.towers` | `RIVAL_FIRST`, `RIVAL_TOP`, `T_LEFT`, `T_RIGHT` |
+| "Better" 71.90–"I'm" 75.26 | S2 | along the row from his left: BETTER ME THAN HIM strikes over every boss at once; each bubble's arrow strikes on "worse", pointing at a neighbour | `BOSS.bubble` | `BUBBLE` (size, height over the head, z) |
+| "I'm" 75.26–"So" 77.92 | S3 (close) | the badge on his chest strikes gold on "eighty": 80% / SURE I CAN TAME IT | `BOSS.badgeFront` | `BADGE_R`, `BADGE_OUT`, `BADGE_DROP`, `GRADE.close*` |
+| "So"–"Flip" 81.96 | S4 | double time: a pose every half beat, a rung on "duty", "get", "first" (1 → 4), plates striking under him; the camera cranes with him | — | `HALF_BEAT` |
+| "Flip"–"And" 84.24 | S5 (close) | the badge spins half a turn on its mount on "Flip"; the red back sputters as it comes round, full on "five,": 1 IN 5 / IT KILLS EVERYONE | `BOSS.badgeBack` | `FLIP_DUR`, `BACK_SPUTTER` |
+| "And"–end 87.89 | S6 | along the row from the right rival's right (S2's mirror): red "1 IN 5" speech bubbles strike over three other bosses on "bosses"; the enamel caption under the near one, its lamp on at "bosses" | `BOSS.quote`, `BOSS.caption` | `SPEECH`, `CAPTION` |
+
+### V2 · 112.83–124.80 (`v2.ts`)
+| time | shot | what's on screen | copy | constants |
+|---|---|---|---|---|
+| start–"national" 114.20 | W1 | low along the row at the towers' feet: on "World" each company sign turns on its mount (D's SignMount) and comes round as a fictional flag (D's NeonFlag), tower 3 first, then 4, 5; on "leaders" each climber sign goes out and a leader (sash, medal) strikes in its place; on "climbing," they step up | `BOSS.towers`, flags `FLAG_OF` | `TURN`, `SWAP_GAP`, `MOUNT_H`, `FLAG_W` |
+| "national"–"No" 118.82 | W2 | frontal between the flag towers 3 and 4: NATIONAL SECURITY in stencilled neon strikes word by word; THEY WILL! arrows (mirror images) strike on "they" and "will,"; both leaders step up together on "get" and "me" | `V2.security`, `V2.theyWill` | `SECURITY`, `ARROW` |
+| "No"–"Is" 121.40 | W3 | the scientist beside the FATAL RUNG CALCULATOR (title strikes on "No"; the plates' lamps click on), Nixies dark; he shrugs on "fatal" | `V2.calcTitle`, `V2.plateBefore`, `V2.plateAfter` | `CALC`, `TITLE_UP`, `TITLE_LIGHT` |
+| "Is"–end 124.80 | W4 (close) | DANGER ABOVE [Nixies] AI CHIPS?: they roll and show 257,000 on "two-fifty-seven"; 100,000 on "Nobody", 99,999, 8 on "can", ? in every tube on "do"; the scientist points, then shrugs | `V2.tries` | `NIXIES`, `TRY_99999` |
+
+### Recipes
+- **Change a word:** `copy.ts` › `BOSS` / `V2` (the badge faces and the Nixie plates are split from `SHARED` there).
+- **Move a hit:** every hit is a word in `c-time.ts` (`bossTimes`, `v2Times`); the per-shot leads are named constants at the top of `boss.ts` / `v2.ts` (`HALF_BEAT`, `BACK_SPUTTER`, `TRY_99999`, `TURN.stagger`, `SWAP_GAP`).
+- **Reframe a shot:** each shot is a `case` in `update()`'s camera switch (16:9 and 9:16 positions side by side).
+- **A climber's pose or rung:** `bossPose`/`rivalPose`/`bossHist`/`rivalHist` (boss), `leaderPose`/`leaderHist` (v2).
+- **The figures' look:** `ld-figures-shape.ts` (`BODY`, `spec`, `details`); tube radius `DEF.tube` in `ld-figures.ts`.
+
+### Re-render
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+npx tsx render/frames.ts --video ladder-3d --at 69.9,73.6,76.9,80.0,83.3,85.6 --out /tmp/c-boss --sheet
+npx tsx render/frames.ts --video ladder-3d --at 113.6,118.0,120.6,122.5,124.7 --out /tmp/c-v2 --sheet
+# 9:16: add --w 1080 --h 1920 · text QA: npx tsx render/qa-fit.ts --video ladder-3d --from 68.6 --to 87.9 (and 112.8–124.8)
+```
+
 ## D · LOOP + BRIDGE (builder D)
 
 ### Shared hero: THE SIGN SHOP (`src/cinema/heroes/ld-signs.ts`)
