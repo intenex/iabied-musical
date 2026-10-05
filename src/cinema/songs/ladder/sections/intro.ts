@@ -1,40 +1,261 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { Night, levelShot } from '../../../heroes/ld-night.ts';
-import { Ladder } from '../../../heroes/ld-ladder.ts';
-import { CompanySign, signShopReady } from '../../../heroes/ld-signs.ts';
+import { A_INTRO } from '../copy.ts';
+import { Night, levelShot, ROW } from '../../../heroes/ld-night.ts';
+import { Transformer } from '../../../heroes/ld-neon.ts';
+import { Ladder, ladderShot } from '../../../heroes/ld-ladder.ts';
+import { CompanySign, EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { clamp01, seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { introTimes, type IntroTimes } from './a-time.ts';
 
-/** LOOK-DEV (builder A, temporary): the night's row. Replaced by the intro proper. */
+/**
+ * INTRO (0 → ≈31.57; builder A). THE NARRATOR, spoken, over a drone and a stomp. One colossal neon sign at night:
+ * a row of AI companies' sign towers on the rainy rooftops (ld-night 'row'), each with its company's sign at its
+ * foot (tower i wears SHARED.companies[i]: D's CompanySign) and a ladder of neon rungs (B's Ladder) rising into
+ * black cloud. The hero ladder is tower 3 (x = −8): AI CORP.'s, the same company whose boss speaks at 68.78.
+ *   S1  0 → STOMP (6.80)          THE ROOF BEFORE THE BREAKER: a low level lens on the wet roof at tower 3's foot;
+ *                                 the only lights are the transformer's red pilot lamp (A_INTRO.transformer) and
+ *                                 AI CORP.'s electrodes glowing dull orange as its tubes warm (WARM); slow push
+ *   S2  STOMP → "Picture" − GLIDE_LEAD    THE BREAKER: every company sign strikes with its own stutter, a cascade out
+ *                                 from tower 3 (CASCADE); the wet roof explodes with reflections; the ladders' dark
+ *                                 glass rungs rise into cloud; the camera kicks on the stomp
+ *   S3  "Picture" → "Every"(2)    "Picture every AI company on a ladder in the dark.": a level glide along the row
+ *                                 to AI CORP.'s sign, which fills the frame on "company"; on "ladder" the camera
+ *                                 tilts UP tower 3's ladder of dark glass rungs; "dark." nothing above but cloud
+ *   S4  "Every"(2) → "And"        "Every rung up, a smarter AI.": rungs 1–4 strike upward one per beat, the blue
+ *                                 SMARTER AI tags on "smarter"; "Every rung, more money.": the camera slides left
+ *                                 to the PAYOUT column and the gold `$` crests light on "more" (rung i has i)
+ *   S5  "And" → "First"           "And the top rung blows up the ladder, and everybody on Earth.": the crane up
+ *                                 past dark rungs into the cloud; on "blows" a work lamp clicks on over the enamel
+ *                                 DANGER plate (D's EnamelPlate, SHARED.danger); on "and" its rider plate
+ *                                 (WHERE IS THE TOP RUNG? NOBODY KNOWS.); held ≥ 2.5 s
+ *   S6  "First" → 31.57           "First rung: ten billion dollars.": cut (never a tilt down) to rung 1 at eye
+ *                                 level; rung 1 strikes on "rung:", the PAYOUT sign `$10,000,000,000` on "ten",
+ *                                 TOP RUNG? and its sputtering `??` on "billion", the `$` crest on "dollars.";
+ *                                 the climber (C's Figure, AI CORP.) lights on "dollars." and steps onto rung 1 in
+ *                                 the drum fill. Hook 1 inherits: rung 1, PAYOUT 1, TOP RUNG? 1, tag 1, `$` 1 lit.
+ * Words: SHARED (companies, rungs, plates, danger) via A_INTRO (copy.ts). Times: a-time.ts › introTimes.
+ * The camera rule: every target is level with the lens or above it (levelShot); cuts, never tilts down.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the hero tower (row index) */
+const HERO = 3;
+/** the transformer at tower 3's foot (tower-local: right of the sign, on the dunnage) */
+const TRANSFORMER_AT = new THREE.Vector3(1.55, 0.42, 0.95);
+/** the pilot lamp clicks on (s) */
+const PILOT_ON = 0.35;
+/** AI CORP.'s electrodes warm from WARM.t0 to the strike (0..1 ramp) */
+const WARM = { t0: 1.4, peak: 0.85 };
+/** S1: the low push at the tower's foot (tower-local camera positions, lens height) */
+const OPEN = { from: new THREE.Vector3(4.6, 0.55, 5.2), to: new THREE.Vector3(2.9, 0.55, 3.1), lookY: 0.95, fov: 36, pfov: 54 };
+/** S2: the company signs strike in a cascade out from the hero (s per tower away) */
+const CASCADE = 0.055;
+/** S2: the wide of the row (world) and its push */
+const WIDE = { pos: new THREE.Vector3(0, 1.45, 12.5), push: 1.6, target: new THREE.Vector3(0, 3.0, ROW.z), fov: 52, pfov: 70, pback: 6 };
+/** S3: the glide starts this long before "Picture" (the cut out of the wide) */
+const GLIDE_LEAD = 0.3;
+/** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
+const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, pfov: 66 };
+/** cloud base (world y) per shot */
+const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
+/** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
+const GLOW = { s1: 1.6, s2: 1.8, s3: 2.2, s4: 1.4, s5: 1.2, s6: 1.2 };
+/** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
+const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, slideZ: 5.8, fov: 42, pfov: 62 };
+/** S4: the `$` crests light one after another upward from "more" (s apart) */
+const DOLLAR_STEP = 0.11;
+/** S4: the SMARTER AI tags light one after another upward from "smarter" (s apart) */
+const TAG_STEP = 0.08;
+/** S5: the crane from the ladder up to the DANGER plate arrives by "blows" (it starts at "And") */
+const CRANE = { dist: 4.6, pdist: 6.6, push: 0.45, fov: 38, pfov: 52 };
+/** S5: the rider plate's lamp clicks this long after the second "and" */
+const RIDER_LAG = 0.0;
+/** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
+const S6 = { x: -1.7, y: 1.3, dist: 7.2, pdist: 10.5, pxPay: -2.4, pxTop: 1.0, push: 0.5, fov: 40, pfov: 58 };
+/** the DANGER plates' size (m) */
+const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
+
+// ---------------------------------------------------------------- state
 let night: Night;
 const ladders: Ladder[] = [];
 const signs: CompanySign[] = [];
-const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-const VIEW = (Q?.get('ldview') ?? 'row') as 'row' | 'rooftop' | 'foot' | 'danger' | 'forest';
+let transformer: Transformer;
+let danger: EnamelPlate;
+let rider: EnamelPlate;
+let climber: Figure;
+let T: IntroTimes;
+
+/** which shot is on screen at the frame's time */
+function shotAt(ft: number) {
+  if (ft < T.stomp) return 1;
+  if (ft < T.picture - GLIDE_LEAD) return 2;
+  if (ft < T.every2 - 0.12) return 3;
+  if (ft < T.and4 - 0.05) return 4;
+  if (ft < T.first - 0.06) return 5;
+  return 6;
+}
+
+const W = (o: THREE.Object3D, x = 0, y = 0, z = 0) => o.localToWorld(new THREE.Vector3(x, y, z));
+
+function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const t = sub.t;
+  const tw = night.tower(HERO);
+  const lad = ladders[HERO];
+  if (shot === 1) {
+    const u = easeInOutCubic(seg(t, 0, T.stomp));
+    const pl = OPEN.from.clone().lerp(OPEN.to, u);
+    const pos = W(tw.group, pl.x + (P ? 1.2 : 0), pl.y, pl.z + (P ? 1.6 : 0));
+    const tgt = W(tw.group, TRANSFORMER_AT.x - 0.2, OPEN.lookY, TRANSFORMER_AT.z);
+    levelShot(cin, pos, tgt, { fov: P ? OPEN.pfov : OPEN.fov, aperture: 0.012 });
+    return;
+  }
+  if (shot === 2) {
+    const u = easeInOutCubic(seg(t, T.stomp, T.picture));
+    const kick = hit(t, T.stomp, 0.18);
+    const pos = WIDE.pos.clone().add(new THREE.Vector3(0, 0, (P ? WIDE.pback : 0) - WIDE.push * u)).add(shake(t * 3, 0.06 * kick, 3));
+    levelShot(cin, pos, WIDE.target, { fov: P ? WIDE.pfov : WIDE.fov, aperture: 0.03 });
+    return;
+  }
+  if (shot === 3) {
+    const sign = signs[HERO];
+    const sc = W(tw.footFrame, 0, sign.height * 0.5, 0);
+    const front = sc.clone().add(new THREE.Vector3(0, GLIDE.y - sc.y, GLIDE.signDist + (P ? 2.4 : 0)));
+    const g = easeInOutCubic(seg(t, T.picture - GLIDE_LEAD, T.company));
+    const start = new THREE.Vector3(GLIDE.x0, GLIDE.y, GLIDE.z0);
+    const pos = start.clone().lerp(front, g);
+    pos.y = GLIDE.y;
+    // look along the row toward the hero while gliding; then the tilt UP the ladder from "ladder" to past "dark."
+    const along = new THREE.Vector3(sc.x - 9 * (1 - g), Math.max(GLIDE.y, sc.y), sc.z);
+    const tilt = easeInOutCubic(seg(t, T.ladder - 0.05, T.darkEnd + 0.3));
+    const up = W(tw.ladderFrame, 0, GLIDE.tiltTop * tilt + 1.2 * (1 - tilt), 0);
+    const tgt = along.clone().lerp(new THREE.Vector3(up.x, up.y, up.z), tilt);
+    levelShot(cin, pos, tgt, { fov: P ? GLIDE.pfov : GLIDE.fov, aperture: 0.02, focus: pos.distanceTo(sc) });
+    return;
+  }
+  if (shot === 4) {
+    const climb = smooth(seg(t, T.every2, T.every3 + 0.4));
+    const slide = easeInOutCubic(seg(t, T.every3 - 0.2, T.money + 0.3));
+    const ly = RUNGS.y0 + (RUNGS.y1 - RUNGS.y0) * climb;
+    const pos = W(lad.group, RUNGS.slideX * slide * 0.85, ly, RUNGS.z + (RUNGS.slideZ - RUNGS.z) * slide + (P ? 5 : 0));
+    const tgt = W(lad.group, RUNGS.slideX * slide, ly + 0.9, 0);
+    const kick = hit(t, T.stomp2, 0.16);
+    pos.add(shake(t * 3, 0.03 * kick, 5));
+    levelShot(cin, pos, tgt, { fov: P ? RUNGS.pfov : RUNGS.fov, aperture: 0.02 });
+    return;
+  }
+  if (shot === 5) {
+    const pc = W(tw.dangerFrame, 0, -(PLATE.riderH + PLATE.gap) / 2, 0);
+    const d = P ? CRANE.pdist : CRANE.dist;
+    const rise = easeInOutCubic(seg(t, T.and4, T.blows));
+    const push = smooth(seg(t, T.blows, T.first));
+    const startY = W(lad.group, 0, RUNGS.y1 + 0.4, 0).y;
+    const endY = pc.y - (P ? 0.15 : 0.32);
+    const y = startY + (endY - startY) * rise;
+    const pos = new THREE.Vector3(pc.x + 0.35 + (RUNGS.slideX * 0.3) * (1 - rise), y, pc.z + d + 4 * (1 - rise) - CRANE.push * push);
+    const tgt = new THREE.Vector3(pc.x, y + 0.6 * (1 - rise), pc.z);
+    levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
+    return;
+  }
+  // S6: rung 1 at eye level, PAYOUT and TOP RUNG? either side (portrait: pans from PAYOUT on "ten" to TOP RUNG? on "billion")
+  const u = smooth(seg(t, T.first, T.hook1));
+  const pan = easeInOutCubic(seg(t, T.billion - 0.35, T.billion + 0.25));
+  const x = P ? S6.pxPay + (S6.pxTop - S6.pxPay) * pan : S6.x;
+  const d = (P ? S6.pdist : S6.dist) - S6.push * u;
+  const pos = W(lad.group, x, S6.y, d);
+  const tgt = W(lad.group, x, S6.y + 0.25, 0);
+  levelShot(cin, pos, tgt, { fov: P ? S6.pfov : S6.fov, aperture: 0.02, focus: d });
+  void ladderShot;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     await signShopReady();
+    T = introTimes(ctx);
     night = await Night.create(ctx.cin, { layout: 'row' });
     ctx.group.add(night.group);
     night.towers.forEach((tw, i) => {
       const l = new Ladder({ env: ctx.cin.envMap, seed: i });
       tw.ladderFrame.add(l.group);
       ladders.push(l);
-      const c = SHARED.companies[i % SHARED.companies.length];
-      const s = new CompanySign({ name: c.name, sub: c.sub, seed: i, env: ctx.cin.envMap });
+      const c = A_INTRO.companies[i % A_INTRO.companies.length];
+      const s = new CompanySign({ name: c.name, sub: 'sub' in c ? c.sub : undefined, seed: i });
       tw.footFrame.add(s.group);
       signs.push(s);
     });
+    const hero = night.tower(HERO);
+    transformer = await Transformer.create({ label: A_INTRO.transformer, id: 'ladder/intro/transformer' });
+    transformer.group.position.copy(TRANSFORMER_AT);
+    hero.group.add(transformer.group);
+    danger = await EnamelPlate.create({ id: 'ladder/intro/danger', style: 'danger', head: A_INTRO.danger.head, lines: A_INTRO.danger.lines, width: PLATE.w, height: PLATE.h });
+    hero.dangerFrame.add(danger.group);
+    rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7 });
+    rider.group.position.set(0, -(PLATE.h + PLATE.riderH) / 2 - PLATE.gap, 0);
+    hero.dangerFrame.add(rider.group);
+    climber = new Figure({ role: 'climber', name: A_INTRO.companies[HERO].name, ladder: ladders[HERO], seed: HERO });
+    ctx.group.add(climber.group);
   },
+
   update(ctx, sub) {
-    const t = sub.frameT;
-    const v = night.view(VIEW, ctx.cin.portrait, 3);
-    levelShot(ctx.cin, v.pos, v.target, { fov: v.fov, aperture: 0.01 });
-    night.update(ctx.cin, sub.t, { frameT: t, cloudBase: 20 });
-    ladders.forEach((l) => l.update(ctx.cin, sub.t, { frameT: t, rungs: 3, payout: 3, top: 3 }));
-    signs.forEach((s) => s.update(t, { on: 0.5 }));
+    const ft = sub.frameT;
+    const shot = shotAt(ft);
+    camera(ctx, sub, shot);
+    const cloud = [0, CLOUD.s1, CLOUD.s2, CLOUD.s3, CLOUD.s4, CLOUD.s5, CLOUD.s6][shot];
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot] });
+    const off = T.blows; // the premise's rungs go dark while the camera is up at the DANGER plate
+    ladders.forEach((l, i) => {
+      if (i !== HERO) {
+        l.update(ctx.cin, sub.t, { frameT: ft, rungs: 0, payout: 0, top: 0, tags: 0, dollars: 0 });
+        return;
+      }
+      const pre = ft < off;
+      l.update(ctx.cin, sub.t, {
+        frameT: ft,
+        rungs: pre ? T.rungBeats : [T.rung1],
+        tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
+        dollars: pre ? [0, 1, 2, 3].map((k) => T.more + k * DOLLAR_STEP) : [T.dollars],
+        payout: pre ? [] : [T.ten],
+        top: pre ? [] : [T.billion],
+      });
+    });
+    signs.forEach((s, i) => {
+      const on = T.stomp + Math.abs(i - HERO) * CASCADE + hash(i * 3.7) * 0.03;
+      // the hero's electrodes warm in the dark before the breaker
+      const w = i === HERO && ft < on ? WARM.peak * smooth(seg(ft, WARM.t0, on)) : 0;
+      s.update(ft, { on, cin: ctx.cin, warm: w });
+    });
+    const pilot = ft < PILOT_ON ? 0 : ft < PILOT_ON + 0.12 ? (Math.floor((ft - PILOT_ON) * 40) % 2 ? 0.3 : 1) : 1;
+    transformer.update({ pilot });
+    danger.update(ft, { lamp: lampOn(ft, T.blows), level: 1 });
+    rider.update(ft, { lamp: lampOn(ft, T.and4b + RIDER_LAG), level: 1 });
+    // the climber: lights on "dollars.", steps onto rung 1 on the drum fill
+    const c = climbAt(ft, [T.fill], { from: 0, first: 'L', rest: 'stand', settle: Infinity });
+    climber.update(ctx.cin, sub.t, { ft, pose: c.pose, ladder: ladders[HERO], rung: c.rung, strikeAt: T.dollars });
+    climber.group.visible = shot === 6;
+    // the grade: very dark, deep blacks; the breaker's flash of exposure on the stomp
+    const g = ctx.cin.grade;
+    g.exposure = shot === 1 ? 1.15 : 1.0;
+    g.bloom = 0.42;
+    g.bloomRadius = 0.85;
+    g.halation = 0.3;
+    g.vignette = 0.42;
+    g.grain = 0.055;
+    g.contrast = 1.08;
+    g.flash = 0.12 * hit(ft, T.stomp, 0.09);
+    g.flashColor = [1, 0.9, 0.8];
   },
-  lyrics: () => ({ ...CLIMB, place: 'high' }),
+
+  lyrics(ctx, t) {
+    const s = T ? shotAt(t) : 3;
+    if (s === 5) return { ...CLIMB, place: 'low' };
+    return { ...CLIMB, place: 'high' };
+  },
 };
 export default section;
+void clamp01;

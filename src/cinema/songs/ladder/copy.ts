@@ -177,6 +177,28 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/**
+ * INTRO (0–31.57). Every word on screen in A's intro comes from SHARED (the checked wording); this block only says
+ * which, shot by shot, so an editor finds them here. The ladder's plates (PAYOUT, `$10,000,000,000`, TOP RUNG?,
+ * `??`, SMARTER AI, `$`) are B's hero reading SHARED.rungs / SHARED.plates. SETUP (reload to see edits).
+ */
+export const A_INTRO = {
+  /** S2–S3 (6.80–) the company signs at the towers' feet: tower i wears companies[i] (tower 3 = AI CORP., the hero) */
+  companies: SHARED.companies,
+  /** S1 (0–6.80) the stencil on the transformer at tower 3's foot (' · ' splits it into two lines) */
+  transformer: SHARED.danger.voltage,
+  /**
+   * S5 (21.16–26.64) the enamel DANGER plate up on tower 3 above the rung plates: its lamp clicks on on "blows";
+   * the rider plate under it on the second "and" (src: book: if anyone reaches the top rung, the ladder explodes and
+   * kills everyone; nobody knows where the ladder ends)
+   */
+  danger: {
+    head: SHARED.danger.head,
+    lines: SHARED.danger.lines.slice(0, 2),
+    rider: SHARED.danger.lines.slice(2),
+  },
+};
+
 // ============================================================== B · HOOK1 + HOOK2 (builder B)
 
 /**
