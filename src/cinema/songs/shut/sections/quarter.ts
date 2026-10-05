@@ -4,7 +4,7 @@ import { RALLY } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
-import { CardSection, INK, CLEAR, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { CardSection, INK, CLEAR, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
@@ -49,18 +49,26 @@ const KILL_STEP = 0.045;
 const STRIKE_STEP = 0.11;
 /** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
 const DOWN_DUR = 0.7;
-/** with the floods off, a night sky's moonlight over the rim (shared light: B's cards, A's concrete) and on the people */
-const MOON = { pos: new THREE.Vector3(460, 380, 140), color: '#9DB4E8', power: 0.85, range: 2400, people: 0.3 };
+/**
+ * with the floods off, a low moon over the east rim (A's shared light: B's cards and the concrete; and the people): low
+ * so the cards held UP (facing it) catch its cool light while the ones down on the laps stay dark, and the quarter
+ * reads as a quarter of the cards up, not a dim scatter
+ */
+const MOON = { pos: new THREE.Vector3(640, 150, 60), color: '#A8C0F0', power: 1.7, range: 2400, people: 0.3 };
 /** the night sky's glow over the rim while the floods are off (A's pose sky) */
-const DARK_SKY = 1.8;
+const DARK_SKY = 1.0;
 /** the dark shot zooms in by this fraction as the quarter of cards rise */
-const DARK_ZOOM = 0.3;
+const DARK_ZOOM = 0.62;
+/** the quarter of the cards go up over this long from "believed" (s), so they hold up a while before the board */
+const QUARTER_UP = 0.55;
+/** the fraction of the cards held up in the dark */
+const QUARTER = 0.25;
 /** from "right" the whole bowl turns white round the bowl over this long (chorus 3 starts from white) */
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
-const CUT = { board25: 0.3, alone: 0.95, wide: 0.12, board100: 0.42, row: -0.6 };
+const CUT = { board25: 0.5, alone: 1.2, wide: 0.12, board100: 0.42, row: -0.6 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 3.4, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.2 };
+const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.2 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -85,6 +93,8 @@ const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
 const ROW_CAM = { back: 1.4, up: 1.6, fov: 40, fovP: 56 };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
+/** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
+const ROW_BEAT_HOLD = 0.9;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
@@ -139,6 +149,9 @@ let stranger: SdPerson;
 let moon: THREE.DirectionalLight;
 /** the card program (built once: the shared card section recomputes when the array changes) */
 let LAYERS: Layer[] = [];
+/** every seat's chant ink (the west stand's picture, red elsewhere), and the dark: only the raised quarter's */
+let fullInks: Uint8Array;
+let quarterInks: Uint8Array;
 /** the far stand's regions for this aspect */
 let V: WestRegions;
 
@@ -173,21 +186,27 @@ function banks(t: number) {
 /** how many cards are up (fraction, ramped): all (the bridge's) → none on "If" → a quarter → all */
 function upRamp(t: number) {
   if (t < T.believed) return cards.holdersUp(0, T.if, DOWN_DUR, 1);
-  if (t < T.else) return cards.holdersUp(0.25, T.believed, Math.max(0.3, T.quarter - T.believed), 0);
-  return cards.holdersUp(1, T.else, Math.max(0.3, T.too - T.else), 0.25);
+  if (t < T.else) return cards.holdersUp(QUARTER, T.believed, QUARTER_UP, 0);
+  return cards.holdersUp(1, T.else, Math.max(0.3, T.too - T.else), QUARTER);
 }
 function standRamp(t: number) {
   if (t < T.else) return cards.standing(0, T.if, 0.8, 0.35);
   return cards.standing(1, T.else, Math.max(0.4, T.too - T.else + 0.2), 0);
 }
 
+/**
+ * The card program. A card that's down lies face-up on its holder's lap showing its ink, so in the dark the seats
+ * that stay down are given the dark (black) side: only the quarter held up shows SHUT IT DOWN! (B's holdersUp picks
+ * the raised seats by hs(i, 71) < fraction, the same test as here). On "else" everyone's card takes the chant.
+ */
 function layers(): Layer[] {
   return [
     // the bridge's last picture, still up as the quarter starts
     { t0: T.quarterOn - 5, fn: (i) => live[i], flip: { kind: 'cut' }, clean: true },
-    // in the dark, as the cards come down: the chant on the west stand, red everywhere else
-    { t0: T.if + 0.3, fn: (i) => (westSeat[i] ? CLEAR : INK.red), flip: { kind: 'cut' } },
-    { t0: T.if + 0.3, region: V.WEST, picture: chant, flip: { kind: 'cut' }, clean: true },
+    // in the dark, as the cards come down: the chant only on the cards of the quarter that will go up
+    { t0: T.if + 0.3, fn: (i) => quarterInks[i], flip: { kind: 'cut' }, clean: true },
+    // "else": every card takes the chant as it rises
+    { t0: T.else - 0.05, fn: (i) => fullInks[i], flip: { kind: 'cut' }, clean: true },
     // the drum build: every card in the bowl turns to its white side, a wave round the bowl (chorus 3 flips it red)
     { t0: T.right, ink: INK.white, flip: { kind: 'round', from: 0.25, dur: WHITE_DUR, both: true } },
   ];
@@ -243,6 +262,13 @@ const section: CinemaSection = {
     westSeat = new Uint8Array(SEATS.count);
     const wm = cards.regionMap(V.WEST);
     for (let k = 0; k < wm.idx.length; k++) westSeat[wm.idx[k]] = 1;
+    fullInks = new Uint8Array(SEATS.count).fill(INK.red);
+    for (let k = 0; k < wm.idx.length; k++) {
+      const c = chant.at(wm.px[k], wm.py[k]);
+      if (c !== CLEAR) fullInks[wm.idx[k]] = c;
+    }
+    quarterInks = new Uint8Array(SEATS.count);
+    for (let i = 0; i < SEATS.count; i++) quarterInks[i] = hs(i, 71) < QUARTER ? fullInks[i] : INK.black;
     LAYERS = layers();
     // the board: CARDS UP 25% on "quarter", 100% on "too"; the caption on "everyone"
     board = new Scoreboard({ id: 'shut/quarter', env });
@@ -323,7 +349,7 @@ const section: CinemaSection = {
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 52 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.05);
         // as the quarter rise, the lens closes in on the letters (a longer focal length, the far stand fuller)
-        const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + 0.3)));
+        const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + CUT.board25)));
         cin.shot(pos, v.target, { fov, focus: pos.distanceTo(v.target), aperture: 0 });
         exposure = EXPOSURE.dark;
         break;
@@ -471,9 +497,27 @@ const section: CinemaSection = {
     });
     if (s.id === 'L') contactCheck('quarter/alone', t, () => alone.spheres(), () => [alone.cardBox()], { allow: HOLD_ALLOW });
     // ---- the row: standing, cards up, a little life
+    // on her word the mum turns to the baby on her back (in profile) and puts a hand up to his mitten; on his, the
+    // dad (his hands round his daughter's shins) looks up at her as she waves her card
+    const beat = (w: number) => smooth(seg(t, w - 0.35, w + 0.1)) * (1 - smooth(seg(t, w + ROW_BEAT_HOLD, w + ROW_BEAT_HOLD + 0.5)));
     row.forEach((r, k) => {
-      r.p.update(t, { seat: r.seat, sit: 0, card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k), sway: Math.sin(t * 0.8 + k * 1.7) * 0.05, child: { card: 1.5 }, frameT: sub.frameT, visible: s.id === 'R' });
-      if (s.id === 'R') contactCheck(`quarter/row/${ROW_CAST[k][0]}${k}`, t, () => r.p.spheres(), () => [r.p.cardBox()], { allow: HOLD_ALLOW });
+      const role = ROW_CAST[k][0];
+      const mom = role === 'mom' ? beat(T.moms) : 0;
+      const dad = role === 'dad' ? beat(T.dads) : 0;
+      r.p.update(t, {
+        seat: r.seat,
+        sit: 0,
+        card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k),
+        cardOn: role !== 'dad',
+        baby: mom,
+        turn: -0.5 * mom,
+        nod: -0.22 * dad,
+        sway: Math.sin(t * 0.8 + k * 1.7) * 0.05,
+        child: { card: 1.45 + 0.08 * Math.sin(t * 5.2) * dad, laugh: dad },
+        frameT: sub.frameT,
+        visible: s.id === 'R',
+      });
+      if (s.id === 'R' && role !== 'dad') contactCheck(`quarter/row/${role}${k}`, t, () => r.p.spheres(), () => [r.p.cardBox()], { allow: HOLD_ALLOW });
     });
     // ---- the march and the walkers round the lens
     const walking = s.id === 'A' || s.id === 'K';

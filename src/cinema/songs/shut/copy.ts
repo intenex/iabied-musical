@@ -471,6 +471,15 @@ export const C_PRE2 = {
 export const D_PEOPLE = {
   stencil: (sec: number, row: number, seat: number) => `SEC ${sec} · ROW ${row} · SEAT ${seat}`,
 };
+/**
+ * BRIDGE ("You don't have to agree on anything", ≈133–137, the west stand). The pineapple dispute of
+ * SHARED.disagree.anything restated for the card stunt (the director, round 2: the full phrase on both halves of one
+ * band was too many letters): the question once across band 1 of the west straight, its two answers side by side in
+ * band 0, each on its own side's colour.
+ */
+export const D_BRIDGE = {
+  pizza: { q: 'PINEAPPLE ON PIZZA?', yes: 'YES', no: 'NO' },
+};
 
 // ============================================================== E · CHORUS3 + OUTRO (builder E)
 /**

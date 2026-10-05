@@ -126,44 +126,51 @@ export const SKIN = [0xf0cdb4, 0xe2b898, 0xd8a47c, 0xc08a60, 0xa06a46, 0x7e4e32,
 export const HAIR = { black: 0x100c0a, dark: 0x24170e, brown: 0x3e2818, auburn: 0x5e2a16, fair: 0xb08c58, grey: 0x9a948a, white: 0xcfcac2 };
 /** the swatches people wear */
 export const WEAR = {
-  denim: R(0x34475f, 0.86, 'wool', { sheen: 0.2 }),
-  denimDark: R(0x1e2838, 0.86, 'wool', { sheen: 0.2 }),
-  chino: R(0x8a7a5c, 0.8, 'wool', { sheen: 0.2 }),
-  black: R(0x16161a, 0.8, 'wool', { sheen: 0.25 }),
-  charcoal: R(0x2e3036, 0.82, 'wool', { sheen: 0.25 }),
-  knitRust: R(0x9a4a2a, 0.9, 'knit', { sheen: 0.35 }),
-  knitCream: R(0xe2dccb, 0.9, 'knit', { sheen: 0.35 }),
-  knitNavy: R(0x26304a, 0.9, 'knit', { sheen: 0.35 }),
-  knitGreen: R(0x35503a, 0.9, 'knit', { sheen: 0.35 }),
-  olive: R(0x4a5032, 0.88, 'knit', { sheen: 0.3 }),
-  hoodieGrey: R(0x6e7078, 0.95, 'wool', { sheen: 0.45 }),
-  hoodieRed: R(0x8e2a2a, 0.95, 'wool', { sheen: 0.45 }),
-  puffer: R(0x1f3a5a, 0.42, 'satin', { sheen: 0.5, coat: 0.15 }),
-  pufferRed: R(0xa8262a, 0.42, 'satin', { sheen: 0.5, coat: 0.15 }),
-  pufferBlack: R(0x15161a, 0.38, 'satin', { sheen: 0.5, coat: 0.2 }),
-  canvas: R(0x7c6236, 0.88, 'wool', { sheen: 0.2 }),
-  wax: R(0x3a3a24, 0.5, 'satin', { sheen: 0.35, coat: 0.25 }),
-  tweed: R(0x6a5440, 0.88, 'tweed'),
-  navy: R(0x182033, 0.8, 'wool', { sheen: 0.25 }),
-  shirtBlue: R(0xb8c8dc, 0.55, 'poplin', { sheen: 0.2 }),
-  shirtWhite: R(0xf0eee8, 0.55, 'poplin', { sheen: 0.2 }),
-  tieBlack: R(0x0e0e10, 0.4, 'satin', { sheen: 0.5 }),
-  scrubs: R(0x2a7c80, 0.7, 'poplin', { sheen: 0.2 }),
-  whites: R(0xf2f0ea, 0.62, 'poplin', { sheen: 0.25, cav: 0.45 }),
-  hivis: R(0xd4ec2a, 0.6, 'wool', { sheen: 0.3 }),
-  coatCamel: R(0x9a7448, 0.86, 'wool', { sheen: 0.3 }),
-  coatPlum: R(0x4e2a3e, 0.86, 'wool', { sheen: 0.3 }),
+  // cloth at night is matte: roughness 0.86+, a weave or knit in the normal (the medium), a low soft sheen, and the
+  // baked creases (elbows, collar, the hips) darkened (cav 0.8)
+  denim: R(0x34475f, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  denimDark: R(0x1e2838, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  chino: R(0x8a7a5c, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  black: R(0x16161a, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  charcoal: R(0x2e3036, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  knitRust: R(0x9a4a2a, 0.94, 'knit', { sheen: 0.18, cav: 0.85 }),
+  knitCream: R(0xe2dccb, 0.94, 'knit', { sheen: 0.18, cav: 0.85 }),
+  knitNavy: R(0x26304a, 0.94, 'knit', { sheen: 0.18, cav: 0.85 }),
+  knitGreen: R(0x35503a, 0.94, 'knit', { sheen: 0.18, cav: 0.85 }),
+  olive: R(0x4a5032, 0.94, 'knit', { sheen: 0.16, cav: 0.85 }),
+  hoodieGrey: R(0x6e7078, 0.96, 'wool', { sheen: 0.2, cav: 0.85 }),
+  hoodieRed: R(0x8e2a2a, 0.96, 'wool', { sheen: 0.2, cav: 0.85 }),
+  // a puffer's nylon has a little more sheen than wool, never gloss
+  puffer: R(0x1f3a5a, 0.72, 'satin', { sheen: 0.18, cav: 0.85 }),
+  pufferRed: R(0xa8262a, 0.72, 'satin', { sheen: 0.18, cav: 0.85 }),
+  pufferBlack: R(0x15161a, 0.7, 'satin', { sheen: 0.2, cav: 0.85 }),
+  canvas: R(0x7c6236, 0.92, 'wool', { sheen: 0.1, cav: 0.8 }),
+  wax: R(0x3a3a24, 0.78, 'satin', { sheen: 0.16, cav: 0.85 }),
+  tweed: R(0x6a5440, 0.92, 'tweed', { cav: 0.8 }),
+  navy: R(0x182033, 0.9, 'wool', { sheen: 0.12, cav: 0.8 }),
+  shirtBlue: R(0xb8c8dc, 0.86, 'poplin', { sheen: 0.1, cav: 0.7 }),
+  shirtWhite: R(0xf0eee8, 0.86, 'poplin', { sheen: 0.1, cav: 0.7 }),
+  tieBlack: R(0x0e0e10, 0.8, 'wool', { sheen: 0.1 }),
+  scrubs: R(0x2a7c80, 0.88, 'poplin', { sheen: 0.1, cav: 0.8 }),
+  whites: R(0xf2f0ea, 0.88, 'poplin', { sheen: 0.1, cav: 0.7 }),
+  hivis: R(0xd4ec2a, 0.86, 'wool', { sheen: 0.12, cav: 0.8 }),
+  coatCamel: R(0x9a7448, 0.92, 'wool', { sheen: 0.14, cav: 0.8 }),
+  coatPlum: R(0x4e2a3e, 0.92, 'wool', { sheen: 0.14, cav: 0.8 }),
   fur: R(0x5a4636, 0.95, 'fur'),
-  shoe: R(0x18140f, 0.45, 'patent', { coat: 0.3 }),
-  trainer: R(0xdedad2, 0.7, 'wool'),
-  boot: R(0x2a1e14, 0.5, 'patent', { coat: 0.4 }),
-  button: R(0x1a1410, 0.3, 'patent', { coat: 0.8 }),
-  brass: R(0xb08a40, 0.3, 'patent', { metal: 1 }),
+  shoe: R(0x18140f, 0.7, 'wool', { cav: 0.6 }),
+  trainer: R(0xdedad2, 0.88, 'wool', { cav: 0.7 }),
+  boot: R(0x2a1e14, 0.75, 'wool', { cav: 0.6 }),
+  button: R(0x1a1410, 0.6, 'wool'),
+  brass: R(0xb08a40, 0.4, 'patent', { metal: 1 }),
 };
 type Wear = keyof typeof WEAR;
 
+/** glove colours (dark knits and fleece) and the hands' scale (No. 16's hands are a touch big for a crowd) */
+const GLOVES = [0x1a1a1e, 0x2a2420, 0x24303a, 0x3a2420, 0x2c2c30, 0x45403a];
+const HAND_K = 0.92;
+
 /** hats and props (built below) */
-export type HatKind = 'none' | 'beanie' | 'bobble' | 'cap' | 'police' | 'beret' | 'hardhat' | 'toque' | 'flat' | 'knit';
+export type HatKind = 'none' | 'beanie' | 'bobble' | 'cap' | 'police' | 'beret' | 'hardhat' | 'toque' | 'flat' | 'knit' | 'hood';
 export type PropKind = 'carrier' | 'carrierBack' | 'lanyard' | 'scarf' | 'backpack' | 'hivis' | 'hood' | 'epaulettes';
 
 export type SdRole = 'mom' | 'dad' | 'cop' | 'soldier' | 'nurse' | 'farmer' | 'cook' | 'teacher' | 'student' | 'grandma' | 'builder' | 'kid' | 'fan';
@@ -185,6 +192,8 @@ export interface SdRoleDef {
   propColor?: number;
   /** head scale over an adult's (a child's bigger head) */
   headScale?: number;
+  /** gloves (default: most people, deterministically) */
+  gloves?: boolean;
 }
 
 /** the named roles (variants vary skin and hair) */
@@ -192,7 +201,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0x3a4a58 };
+      return { body: ['sailor', 0], head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0xb8862a };
     case 'dad':
       return { body: ['photographer', 0], head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':
@@ -200,15 +209,15 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
     case 'soldier':
       return { body: ['sailor', 2], head: ['groom', 0], stature: 1.78, skin: sk(2), hair: HAIR.dark, wear: { jacket: 'olive', trousers: 'olive', shoes: 'boot' }, hat: 'beret', hatColor: 0x5a1820, props: ['epaulettes'] };
     case 'nurse':
-      return { body: ['sailor', 1], head: ['lady', 0], stature: 1.65, skin: sk(6), hair: HAIR.black, wear: { jacket: 'scrubs', trousers: 'scrubs', shoes: 'trainer' }, hat: 'none', props: ['lanyard'], propColor: 0x2a54a8 };
+      return { body: ['sailor', 1], head: ['lady', 0], stature: 1.65, skin: sk(6), hair: HAIR.black, wear: { jacket: 'scrubs', trousers: 'scrubs', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2a2a34, props: ['lanyard'], propColor: 0x2a54a8 };
     case 'farmer':
       return { body: ['friend', 0], head: ['official', 0], stature: 1.77, skin: sk(1), hair: HAIR.grey, wear: { jacket: 'wax', trim: 'wax', shirt: 'knitGreen', tie: 'knitGreen', trousers: 'chino', shoes: 'boot' }, hat: 'flat', hatColor: 0x5a4a36, props: [] };
     case 'cook':
       return { body: ['midgley', 0], head: ['barber', 3], stature: 1.75, skin: sk(3), hair: HAIR.dark, wear: { jacket: 'whites', shirt: 'whites', tie: 'whites', trousers: 'charcoal', shoes: 'shoe', extra: 'whites' }, hat: 'toque', props: [] };
     case 'teacher':
-      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'none', props: ['scarf'], propColor: 0xc89a3a };
+      return { body: ['groom', 0], head: ['lady', 0], stature: 1.68, skin: sk(2), hair: HAIR.fair, wear: { jacket: 'tweed', trim: 'tweed', shirt: 'knitCream', tie: 'knitCream', trousers: 'black', shoes: 'shoe' }, hat: 'knit', hatColor: 0x3a5a4a, props: ['scarf'], propColor: 0xc89a3a };
     case 'student':
-      return { body: ['sailor', 0], head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'none', props: ['hood', 'backpack'], propColor: 0x1e2a1e };
+      return { body: ['sailor', 0], head: ['groom', 0], stature: 1.76, skin: sk(5), hair: HAIR.black, wear: { jacket: 'hoodieGrey', trousers: 'denim', shoes: 'trainer' }, hat: 'hood', props: ['backpack'], propColor: 0x1e2a1e };
     case 'grandma':
       return { body: ['lady', 0], head: ['lady', 0], stature: 1.6, skin: sk(0), hair: HAIR.white, wear: { jacket: 'coatPlum', trim: 'coatPlum', shirt: 'knitCream', tie: 'coatPlum', trousers: 'coatPlum', shoes: 'shoe', extra: 'fur' }, hat: 'knit', hatColor: 0x9a3a52, props: [] };
     case 'builder':
@@ -225,7 +234,8 @@ const FAN_BODIES: [Role, number][] = [['sailor', 0], ['sailor', 1], ['sailor', 2
 const FAN_HEADS: [Role, number][] = [['groom', 0], ['sailor', 0], ['sailor', 2], ['bride', 0], ['lady', 0], ['technician', 0], ['official', 0], ['midgley', 0], ['barber', 3]];
 const FAN_TOPS: Wear[] = ['puffer', 'pufferRed', 'pufferBlack', 'knitNavy', 'knitGreen', 'knitCream', 'hoodieGrey', 'hoodieRed', 'denim', 'canvas', 'wax', 'charcoal'];
 const FAN_LEGS: Wear[] = ['denim', 'denimDark', 'black', 'chino', 'charcoal'];
-const FAN_HATS: HatKind[] = ['none', 'none', 'beanie', 'cap', 'none', 'bobble', 'none', 'beanie'];
+/** most heads covered on a cold night (so No. 16's sculpted hair rarely shows) */
+const FAN_HATS: HatKind[] = ['beanie', 'cap', 'hood', 'bobble', 'beanie', 'knit', 'none', 'cap', 'hood', 'beanie'];
 const HAT_COLS = [0x1e2a3a, 0x8a2a2a, 0x2e4a2e, 0xd8d2c4, 0x14141a, 0xa86a20, 0x3a2a4e];
 export function fanDef(v: number): SdRoleDef {
   const h = (k: number) => hash(v * 7.31 + k * 1.913);
@@ -234,8 +244,9 @@ export function fanDef(v: number): SdRoleDef {
   const old = head[0] === 'official';
   const props: PropKind[] = [];
   const top = FAN_TOPS[Math.floor(h(3) * FAN_TOPS.length)];
-  if (h(6) < 0.22) props.push('scarf');
-  if ((top === 'hoodieGrey' || top === 'hoodieRed') && h(7) < 0.7) props.push('hood');
+  const hat = FAN_HATS[Math.floor(h(11) * FAN_HATS.length)];
+  if (h(6) < 0.4) props.push('scarf');
+  if ((top === 'hoodieGrey' || top === 'hoodieRed') && hat !== 'hood' && h(7) < 0.7) props.push('hood');
   return {
     body: FAN_BODIES[Math.floor(h(2) * FAN_BODIES.length)],
     head,
@@ -243,7 +254,7 @@ export function fanDef(v: number): SdRoleDef {
     skin: SKIN[Math.floor(h(5) * SKIN.length)],
     hair: old ? HAIR.grey : [HAIR.black, HAIR.dark, HAIR.brown, HAIR.auburn, HAIR.fair, HAIR.black][Math.floor(h(8) * 6)],
     wear: { jacket: top, trim: top, shirt: 'knitCream', tie: top, trousers: FAN_LEGS[Math.floor(h(9) * FAN_LEGS.length)], shoes: h(10) < 0.5 ? 'trainer' : 'boot' },
-    hat: FAN_HATS[Math.floor(h(11) * FAN_HATS.length)],
+    hat,
     hatColor: HAT_COLS[Math.floor(h(12) * HAT_COLS.length)],
     props,
     propColor: [0x6a3a5a, 0x2a4a8a, 0xd8b030, 0x2e6a3e][Math.floor(h(13) * 4)],
@@ -422,6 +433,23 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
       g.add(mk(geo, m, [0, -0.02, 0]));
       break;
     }
+    case 'hood': {
+      // a hood up: a soft shell over the head and down the back of the neck, open at the face
+      const m = cloth(col, env, { roughness: 0.96, sheen: 0.3, sheenRoughness: 0.7 });
+      const shell = new THREE.SphereGeometry(0.128, 32, 18, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.74);
+      shell.scale(1.0, 1.08, HAT_DEPTH * 1.04);
+      const pos = shell.attributes.position;
+      // the hood's back hangs a little lower and fuller than the front, drawn down toward the neck
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i);
+        const y = pos.getY(i);
+        if (z < 0 && y < 0) pos.setY(i, y * 1.25);
+      }
+      shell.computeVertexNormals();
+      const o = mk(shell, new THREE.MeshPhysicalMaterial({ color: (m as THREE.MeshPhysicalMaterial).color, roughness: 0.96, sheen: 0.3, sheenRoughness: 0.7, sheenColor: 0xffffff, side: THREE.DoubleSide, envMap: env ?? null, envMapIntensity: 0.04 }), [0, -0.075, -0.012]);
+      g.add(o);
+      break;
+    }
     case 'flat': {
       const m = cloth(col, env, { roughness: 0.95 });
       const c = new THREE.SphereGeometry(1, 32, 16);
@@ -540,7 +568,7 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
         const bod = new THREE.SphereGeometry(1, 20, 14);
         bod.scale(0.1, 0.13, 0.085);
         g.add(mk(bod, suit, [-0.03, 0.2, -0.118 * W - 0.1]));
-        const BH = { x: -0.075, y: 0.39, z: -0.118 * W - 0.07 };
+        const BH = { x: BABY.x, y: BABY.y, z: -0.118 * W + BABY.z };
         g.add(mk(new THREE.SphereGeometry(0.068, 20, 14), babySkin, [BH.x, BH.y, BH.z]));
         const bh = new THREE.SphereGeometry(0.071, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
         g.add(mk(bh, knit(0xe8b0bc, env), [BH.x, BH.y + 0.01, BH.z], [0.15, 0, 0.1]));
@@ -711,6 +739,17 @@ function buildPhone(env?: THREE.Texture) {
 }
 
 // ====================================================================== the person
+/** one hand to a world point: a fist bump, a hand on a mitten, a dad's hand round his child's shin */
+export interface Reach {
+  side: 'L' | 'R';
+  at: THREE.Vector3Like;
+  amt: number;
+  hand?: 'fist' | 'open' | 'grip';
+  /** fingers' and palm's world directions (default: the fist's knuckles toward the point) */
+  fing?: THREE.Vector3Like;
+  palm?: THREE.Vector3Like;
+}
+
 export interface SdPose {
   /** a seat of A's map (SEATS index): places and turns the person there (standing on its tread in front of it at
    *  sit 0, on the pan at sit 1); pos and yaw then add an offset (m, world) and a turn */
@@ -730,7 +769,9 @@ export interface SdPose {
   point?: number;
   /** one hand reaches to a world point (a fist bump across the aisle, a hand on a shoulder): the card stays in the
    *  other hand. side 'L' | 'R'; amt 0..1; hand 'fist' (default) | 'open'; the fist's knuckles land on `at` */
-  reach?: { side: 'L' | 'R'; at: THREE.Vector3Like; amt: number; hand?: 'fist' | 'open' };
+  reach?: Reach | Reach[];
+  /** mum (a baby on her back): 0..1 her right hand goes up to his mitten over her shoulder (the card in her left) */
+  baby?: number;
   torch?: number;
   torchOn?: number;
   walk?: number;
@@ -757,8 +798,12 @@ export interface SdPersonOpts {
   shoulders?: boolean;
 }
 
+/** the baby's head on a mum's back (chest space; z from the back of her jumper) */
+const BABY = { x: -0.075, y: 0.39, z: -0.07 };
 /** where the child sits on a dad's shoulders (neck-local m): low on the base of his neck, behind his head */
-const SHOULDERS = { x: 0, y: 0.0, z: -0.1 };
+const SHOULDERS = { x: 0, y: 0.03, z: -0.1 };
+/** how wide her legs straddle his neck (rad): wide enough that from behind they splay out over his shoulders */
+const CHILD_SPREAD = 0.68;
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.02;
 /** the hand on a card's edge: fingers nearly straight along its face (the ring and pinky least, or their tips dig in) */
@@ -786,6 +831,8 @@ export class SdPerson {
   private seed: number;
   private cardHolder = new THREE.Group();
   private girth = 1;
+  /** the baby's head on a mum's back (chest space), when she carries one */
+  private babyAt: THREE.Vector3 | null = null;
 
   constructor(role: SdRole, o: SdPersonOpts = {}) {
     this.role = role;
@@ -838,18 +885,22 @@ export class SdPerson {
     // ---- the materials
     const headSpec = specFor(d.head[0], d.head[1]);
     const headLook = lookFor(d.head[0], d.head[1]);
-    const skin = R(d.skin, 0.6, 'skin', { sheen: 0.3, coat: 0.03, cav: 0.38 });
+    const skin = R(d.skin, 0.74, 'skin', { sheen: 0.1, coat: 0, cav: 0.45 });
     const crease: RegionLook = { ...skin, live: lin(d.skin).multiplyScalar(0.78).getHex(THREE.SRGBColorSpace), cav: 0.6 };
     const female = headSpec.face.female;
     const headMat = peopleMaterial({ regions: [skin, female ? WARDROBE.lipsWoman : WARDROBE.lips, WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[headLook.iris], crease], mode: 'live', env });
-    const hairL = R(d.hair, 0.4, 'hair', { coat: 0.5, sheen: 0.4 });
-    const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', rough: 0.7, coat: 0.1, cav: 0.7 }], mode: 'live', env, part: headSpec.face.part });
+    // present-day hair is matte and loose: fuzz with strand noise (the 'fur' medium), never No. 16's oiled comb grooves
+    const hairL = R(d.hair, 0.88, 'fur', { coat: 0, sheen: 0.25, cav: 0.7 });
+    const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, rough: 0.92 }], mode: 'live', env, part: headSpec.face.part });
     const browMat = peopleMaterial({ regions: [{ ...hairL, medium: 'fur', coat: 0, rough: 0.8, sheen: 0.2 }], mode: 'live', env });
     const lidMat = peopleMaterial({ regions: [skin, WARDROBE.lash], mode: 'live', env });
     const w = d.wear;
     const body = [skin, WEAR[w.jacket], WEAR[w.trim ?? w.jacket], WEAR[w.shirt ?? w.jacket], WEAR[w.tie ?? w.shirt ?? w.jacket], WEAR[w.trousers], WEAR[w.shoes], WEAR[w.extra ?? w.jacket]];
     const bodyMat = peopleMaterial({ regions: body, mode: 'live', env });
-    const handMat = plainMaterial(skin, 'live', env);
+    // a cold night: most people wear gloves (dark knit or fleece), so the hands read as hands in gloves, not as skin
+    const gloved = d.gloves ?? hash(this.seed * 4.7) < 0.75;
+    const handMat = gloved ? plainMaterial(R(GLOVES[Math.floor(hash(this.seed * 6.1) * GLOVES.length)], 0.96, 'wool', { sheen: 0.35 }), 'live', env) : plainMaterial({ ...skin, rough: 0.78 }, 'live', env);
+    for (const sd of ['L', 'R'] as const) P.handRig[sd].root.scale.setScalar(HAND_K);
     // body and arms: the skinned meshes directly under the root
     for (const c of P.root.children) if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = bodyMat;
     for (const s of ['L', 'R'] as const) P.hand[s].traverse((o) => ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).userData.sdProp ? ((o as THREE.Mesh).material = handMat) : null));
@@ -871,9 +922,10 @@ export class SdPerson {
       else m.material = lidMat;
     });
     // ---- hat and props
-    const hat = buildHat(d.hat, d.hatColor ?? 0x222222, env);
+    const hat = buildHat(d.hat, d.hat === 'hood' ? WEAR[w.jacket].live : (d.hatColor ?? 0x222222), env);
     if (hat) P.head.add(hat);
     const props = buildProps(d.props, this.girth, d.propColor ?? 0x333333, env);
+    if (d.props.includes('carrierBack')) this.babyAt = new THREE.Vector3(BABY.x, BABY.y, -0.118 * this.girth + BABY.z);
     P.chest.add(props);
     if (d.props.includes('hood')) {
       // the hood takes the jumper's colour
@@ -963,9 +1015,28 @@ export class SdPerson {
     const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(tiltX, flip * Math.PI, tiltZ, 'YXZ'));
     const cardQ = chestQ.clone().multiply(cq);
     // hands come off the card for the torch (right) and the point (right); the card is one-handed then
-    const reach = pose.reach && pose.reach.amt > 0.001 ? pose.reach : null;
-    const free: 'L' | 'R' = reach?.side ?? 'R';
-    const oneHand = Math.max(torch, point, talk, reach?.amt ?? 0);
+    // the hands' other jobs: the right hand's torch / point / talk, and any reaches (each side's share 0..1)
+    const reaches: Reach[] = (pose.reach ? (Array.isArray(pose.reach) ? pose.reach : [pose.reach]) : []).filter((r) => r.amt > 0.001);
+    // mum: her right hand up to the baby's mitten over her right shoulder
+    if (this.babyAt && (pose.baby ?? 0) > 0.001) {
+      const m = this.babyAt.clone().add(new THREE.Vector3(-0.07, -0.12, 0.05)).applyMatrix4(chestW);
+      reaches.push({ side: 'R', at: m, amt: pose.baby!, hand: 'open', fing: new THREE.Vector3(0, 1, -0.3).applyQuaternion(chestQ), palm: new THREE.Vector3(0, 0, -1).applyQuaternion(chestQ) });
+    }
+    // a dad with no card: the child on his shoulders first (her seat is his neck), then his hands round her shins
+    if (this.child && pose.cardOn === false) {
+      this.placeChild(t, pose, seed);
+      const CP = this.child.al.parts;
+      if (CP) {
+        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(chestQ);
+        for (const sd of ['L', 'R'] as const) {
+          const shin = CP.shin[sd].localToWorld(new THREE.Vector3(0, -0.16, 0));
+          const inward = new THREE.Vector3(sd === 'L' ? -1 : 1, 0, 0).applyQuaternion(chestQ);
+          reaches.push({ side: sd, at: shin, amt: 1, hand: 'grip', fing: inward.addScaledVector(fwd, -0.3), palm: fwd.clone().negate() });
+        }
+      }
+    }
+    const busy = { L: 0, R: Math.max(torch, point, talk) };
+    for (const r of reaches) busy[r.side] = Math.max(busy[r.side], r.amt);
     const cardPos = hf.p.clone().applyMatrix4(chestW);
     this.cardHolder.visible = cardOn;
     // the card lives in the group's parent space: convert world → group-local
@@ -984,7 +1055,7 @@ export class SdPerson {
     const ws = this.group.getWorldScale(_v).x * (this.def.stature / 1.78);
     if (cardOn && h > 0.02) {
       for (const s of ['L', 'R'] as const) {
-        if (s === free && oneHand > 0.001) continue;
+        if (busy[s] > 0.999) continue;
         const sx = s === 'L' ? 1 : -1;
         // the edge point: inset from the side edge, a little below the middle; the palm just in front of the face
         const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + HOLD_PALM * ws);
@@ -995,12 +1066,12 @@ export class SdPerson {
           ik.L = w;
           ik.fingL = fing;
           ik.palmL = palm;
-          ik.wL = sstep(0.0, 0.25, h) * (free === 'L' ? 1 - oneHand : 1);
+          ik.wL = sstep(0.0, 0.25, h) * (1 - busy.L);
         } else {
           ik.R = w;
           ik.fingR = fing;
           ik.palmR = palm;
-          ik.wR = sstep(0.0, 0.25, h) * (free === 'R' ? 1 - oneHand : 1);
+          ik.wR = sstep(0.0, 0.25, h) * (1 - busy.R);
         }
       }
     }
@@ -1033,16 +1104,16 @@ export class SdPerson {
       arms.present = talk;
       arms.rest = 1 - talk;
     }
-    if (reach) {
+    for (const reach of reaches) {
       const S = reach.side;
       const tgt = new THREE.Vector3(reach.at.x, reach.at.y, reach.at.z);
       const sh = new THREE.Vector3(S === 'L' ? 0.17 : -0.17, 0.16, 0).applyMatrix4(chestW);
       const dir = tgt.clone().sub(sh).normalize();
-      // the knuckles on the point: the grip sits a fist's half-depth behind it
-      const at = tgt.clone().addScaledVector(dir, -0.045 * ws);
-      const fing = dir.clone();
-      const palm = new THREE.Vector3(0, -1, 0).addScaledVector(dir, -dir.y).normalize();
-      const w = this.al.wristFor(S, 'grip', at, fing, palm);
+      // a fist: the knuckles on the point (the grip a fist's half-depth behind it); a grip or an open hand: on it
+      const at = reach.hand === 'grip' || reach.hand === 'open' ? tgt : tgt.clone().addScaledVector(dir, -0.045 * ws);
+      const fing = reach.fing ? new THREE.Vector3(reach.fing.x, reach.fing.y, reach.fing.z).normalize() : dir.clone();
+      const palm = reach.palm ? new THREE.Vector3(reach.palm.x, reach.palm.y, reach.palm.z).normalize() : new THREE.Vector3(0, -1, 0).addScaledVector(dir, -dir.y).normalize();
+      const w = this.al.wristFor(S, reach.hand === 'open' ? 'palm' : 'grip', at, fing, palm);
       const k = sstep(0, 1, reach.amt);
       if (S === 'L') {
         ik.L = w;
@@ -1055,15 +1126,15 @@ export class SdPerson {
         ik.palmR = palm;
         ik.wR = k;
       }
-      hands[S] = reach.hand === 'open' ? HAND_SHAPES.open : HAND_SHAPES.fist;
+      hands[S] = reach.hand === 'open' ? HAND_SHAPES.open : reach.hand === 'grip' ? HAND_SHAPES.grip : HAND_SHAPES.fist;
     }
     // the free left hand rests if there's no card up
     const pose2 = { ...base, arms, ik, hands: undefined };
     this.al.update(t, pose2);
     // hand shapes: the holding grip, the phone grip (set after the solve, through the rigs)
     if (cardOn && h > 0.02) {
-      if (free !== 'L' || oneHand <= 0.001) P.handRig.L.set(HOLD_SHAPE, P.hand.L.quaternion);
-      if (free !== 'R' || oneHand <= 0.001) P.handRig.R.set(HOLD_SHAPE, P.hand.R.quaternion);
+      if (busy.L <= 0.001) P.handRig.L.set(HOLD_SHAPE, P.hand.L.quaternion);
+      if (busy.R <= 0.001) P.handRig.R.set(HOLD_SHAPE, P.hand.R.quaternion);
     }
     if (hands.R) P.handRig.R.set(hands.R, P.hand.R.quaternion);
     if (hands.L) P.handRig.L.set(hands.L, P.hand.L.quaternion);
@@ -1083,24 +1154,27 @@ export class SdPerson {
     const on = clamp01(pose.torchOn ?? 0) * (ph.g.visible ? 1 : 0);
     ph.ledMat.color.copy(new THREE.Color(SD.torch)).multiplyScalar(on * 40);
     if (this.torchLight) this.torchLight.intensity = on * 6;
-    // ---- the child on a dad's shoulders: seated astride his neck, his hands on her shins
-    if (this.child) {
-      const C = this.child;
-      const cp = pose.child ?? {};
-      // her seat: the base of his neck, behind his head (his head comes up between her knees, in front of her)
-      const neck = P.neck.localToWorld(new THREE.Vector3(SHOULDERS.x, SHOULDERS.y, SHOULDERS.z));
-      const kidScale = 1;
-      const groupInv = inv;
-      const local = neck.clone().applyMatrix4(groupInv);
-      // her hips on his shoulders: the kid's seated hip height is 0.5 m × her scale below her origin
-      const kk = C.def.stature / 1.78;
-      local.y -= 0.5 * kk;
-      C.update(t, { pos: local, yaw: pose.yaw ?? 0, scale: kidScale, sit: 1, card: cp.card ?? 1.5, laugh: cp.laugh ?? 0, look: cp.look, frameT: pose.frameT, seed: seed + 9 });
-      const CP = C.al.parts;
-      if (CP) {
-        for (const s of ['L', 'R'] as const) CP.thigh[s].rotation.z += (s === 'L' ? 1 : -1) * 0.42;
-        CP.root.updateMatrixWorld(true);
-      }
+    // ---- the child on a dad's shoulders (when he holds a card; with his hands free she was placed before his arms)
+    if (this.child && pose.cardOn !== false) this.placeChild(t, pose, seed);
+  }
+
+  /** the child on a dad's shoulders: seated astride the base of his neck, her card overhead (pure; after his body pose) */
+  private placeChild(t: number, pose: SdPose, seed: number) {
+    const C = this.child!;
+    const P = this.al.parts!;
+    const cp = pose.child ?? {};
+    this.group.updateMatrixWorld(true);
+    // her seat: the base of his neck, behind his head (his head comes up between her knees, in front of her)
+    const neck = P.neck.localToWorld(new THREE.Vector3(SHOULDERS.x, SHOULDERS.y, SHOULDERS.z));
+    const local = neck.clone().applyMatrix4(new THREE.Matrix4().copy(this.group.matrixWorld).invert());
+    // her hips on his shoulders: the kid's seated hip height is 0.5 m × her scale below her origin
+    const kk = C.def.stature / 1.78;
+    local.y -= 0.5 * kk;
+    C.update(t, { pos: local, yaw: pose.yaw ?? 0, scale: 1, sit: 1, card: cp.card ?? 1.5, laugh: cp.laugh ?? 0, look: cp.look, frameT: pose.frameT, seed: seed + 9 });
+    const CP = C.al.parts;
+    if (CP) {
+      for (const s of ['L', 'R'] as const) CP.thigh[s].rotation.z += (s === 'L' ? 1 : -1) * CHILD_SPREAD;
+      CP.root.updateMatrixWorld(true);
     }
   }
 

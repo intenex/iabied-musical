@@ -1,6 +1,6 @@
 import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
 import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
-import { SHARED } from '../copy.ts';
+import { SHARED, D_BRIDGE } from '../copy.ts';
 
 /**
  * THE BRIDGE'S AND THE QUARTER'S CARD PICTURES (builder D), painted with B's stunt helpers (heroes/sd-cards.ts).
@@ -317,8 +317,8 @@ export function robotsPictures(cards: CardSection): [Picture, Picture] {
 /**
  * THE PATCHWORK ("anything"). SHARED.disagree.anything comes in pairs, each a harmless dispute's two sides:
  * 0 CATS | 1 DOGS · 2 PINEAPPLE ON PIZZA: YES | 3 …: NO · 4 TEA | 5 COFFEE · 6 EARLY BIRD | 7 NIGHT OWL.
- *   - the WEST stand (the money shot) carries three big disputes, one per band, each split left | right at an aisle,
- *     and the three seams don't line up (the lines of disagreement cross): ANY_WEST;
+ *   - the WEST stand (the money shot) carries CATS | DOGS in its upper tier (ANY_WEST) and, below it, PINEAPPLE ON
+ *     PIZZA? with YES | NO under it (PIZZA), the seams on different aisles (the lines of disagreement cross);
  *   - every other section round the bowl carries one side of a short dispute, its other side in the section beside it.
  */
 const ANY_LOOK: Record<number, [Ink, Ink]> = {
@@ -332,11 +332,12 @@ const ANY_LOOK: Record<number, [Ink, Ink]> = {
   7: [INK.violet, INK.gold],
 };
 /** the west stand's disputes: band, the u its seam aisle is nearest, [left subject, right subject] */
-export const ANY_WEST: { band: number; seamU: number; seamP: number; pair: [number, number] }[] = [
-  { band: 2, seamU: 0.79, seamP: 0.75, pair: [0, 1] },
-  { band: 1, seamU: 0.715, seamP: 0.75, pair: [4, 5] },
-  { band: 0, seamU: 0.755, seamP: 0.75, pair: [2, 3] },
-];
+export const ANY_WEST: { band: number; seamU: number; seamP: number; pair: [number, number] }[] = [{ band: 2, seamU: 0.79, seamP: 0.75, pair: [0, 1] }];
+/**
+ * the pineapple dispute (copy.ts › D_BRIDGE.pizza): the question across band 1, YES | NO in band 0 split at an
+ * aisle (that seam doesn't line up with CATS | DOGS's above), the answers on the two sides' colours
+ */
+export const PIZZA = { qBand: 1, aBand: 0, seamU: 0.755, seamP: 0.75, q: [INK.gold, INK.black] as [Ink, Ink] };
 /** the short disputes round the rest of the bowl (pairs of SHARED.disagree.anything) */
 const ANY_ROUND = [0, 4, 6];
 
@@ -389,6 +390,18 @@ export function anythingInks(cards: CardSection, V: WestRegions = westRegions(fa
     put({ u0: V.u0, u1: seam, ...v, from, name: `d-anyw-${D.band}-l${sx}` }, D.pair[0], 2, D.band);
     put({ u0: seam, u1: V.u1, ...v, from, name: `d-anyw-${D.band}-r${sx}` }, D.pair[1], 2, D.band);
   }
+  // the pineapple question over its two answers
+  const from = cardsEye(0.75);
+  const word = (R: Region, band: number, str: string, ground: Ink, ink: Ink) => {
+    const p = cards.picture(R).fill(ground);
+    bandWords(p, cards, R, band, str, ink, `bridge/pizza-${R.name}`);
+    const m = cards.regionMap(R);
+    for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
+  };
+  word({ u0: V.u0, u1: V.u1, ...bandV(PIZZA.qBand), from, name: `d-pizza-q${sx}` }, PIZZA.qBand, D_BRIDGE.pizza.q, PIZZA.q[0], PIZZA.q[1]);
+  const pseam = aisleNear(PIZZA.aBand, V.portrait ? PIZZA.seamP : PIZZA.seamU).u;
+  word({ u0: V.u0, u1: pseam, ...bandV(PIZZA.aBand), from, name: `d-pizza-y${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.yes, SIDE.a, INK.white);
+  word({ u0: pseam, u1: V.u1, ...bandV(PIZZA.aBand), from, name: `d-pizza-n${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.no, SIDE.b, INK.white);
   return inks;
 }
 
