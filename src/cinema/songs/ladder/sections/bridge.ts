@@ -477,6 +477,8 @@ const section: CinemaSection = {
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'merge';
     // over the black and the cloud above the ladder; low over the parapet's coping when facing the lab's windows
+    // in 9:16 the ring's lettering sits mid-frame with the crew under it: the line goes into the black above
+    if (id === 'letters' && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
     return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'slide' || id === 'land' || id === 'letters' || id === 'widen' ? 'low' : 'high' };
   },
 };
