@@ -128,7 +128,6 @@ const section: CinemaSection = {
     group.add(needle.group);
     // the sampler's museum label, beside the frame on the visitor's right
     lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium });
-    wlLit(lab.card.material);
     const lp = sp.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
     lp.y = sp.pos.y - 0.12;
     lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });

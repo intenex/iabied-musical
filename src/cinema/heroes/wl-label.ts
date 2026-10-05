@@ -4,6 +4,8 @@ import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted, type FitOptions } from '../kit/fit.ts';
 import { WL } from '../songs/life/palette.ts';
 import { SHARED, LABEL_KIT, type Label } from '../songs/life/copy.ts';
+import { HALL_U, HALL_GLSL } from './wl-light.ts';
+import { unAgx, hexRGB } from './wd-print.ts';
 
 /**
  * THE MUSEUM LABELS (No. 19 "Where There's Life", builder D; SHARED hero, used
@@ -20,10 +22,12 @@ import { SHARED, LABEL_KIT, type Label } from '../songs/life/copy.ts';
  * line in Fraunces italic in a madder accent. Every block is laid out with
  * kit/fit.ts at ONE type size per card (museum labels share a size; the card's
  * height follows the text unless you fix it, and then the type shrinks to fit,
- * reporting an overflow to qa-fit if it can't). Lit by the scene's lights (A's
- * dawn) like any matte board: a MeshStandardMaterial with the env fill under
- * your control (`fill`). Casts and receives shadow maps if the section enables
- * them (the window bars fall across it).
+ * reporting an overflow to qa-fit if it can't). Lit by the hall's own analytic
+ * light (wl-light's HALL_GLSL: the sun only through the windows, past their bars,
+ * the skylight, the bounce), exactly as the lime-wash round it, so a card in the
+ * shade is in the shade and one in a sun patch glows; the card's printed colours
+ * are matched to the hall's reference light (WL.label shows as written). The
+ * contact shadow on the wall is its own soft plane.
  *
  * Stable API (it only grows):
  *
@@ -44,7 +48,7 @@ import { SHARED, LABEL_KIT, type Label } from '../songs/life/copy.ts';
  *   lab.set({ pos, yaw?, pitch?, roll?, scale?, fill?, shadow? });
  *     pos   = the point ON THE WALL behind the card's centre (world, m)
  *     yaw   = rotation about +y (0: the card faces +z); pitch, roll in radians
- *     fill  = the env-map fill on the board (default 0.06; 0 = only scene lights)
+ *     fill  = extra skylight on the board (default 0: the hall's light only)
  *     shadow= the contact shadow's strength on the wall (0..1, default 0.55)
  *   lab.w, lab.h                       // the card's size (m)
  *   lab.face(u?, v?, out?)             // world point on the printed face (u 0 left → 1
@@ -208,11 +212,40 @@ function shadowTex() {
   return t;
 }
 
+/**
+ * The card's colour match: the texture is printed in display colours; the hall's materials use albedos that show
+ * as written under its reference light (wl-stitch's wool(): the inverse of the Cinema's AgX). Scale the decoded
+ * texture by WL.label's ratio, so the card's stock shows as WL.label beside the lime-wash.
+ */
+const CARD_MATCH = (() => {
+  const d = hexRGB(CARD);
+  const a = unAgx(d);
+  const lin = d.map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return new THREE.Vector3(a[0] / lin[0], a[1] / lin[1], a[2] / lin[2]);
+})();
+const CARD_VERT = /* glsl */ `
+varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const CARD_FRAG = /* glsl */ `
+${HALL_GLSL}
+uniform sampler2D map; uniform vec3 uMatch; uniform float uFill;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+void main(){
+  vec3 n = normalize(vN);
+  vec3 V = normalize(cameraPosition - vW);
+  vec3 alb = texture2D(map, vUv).rgb * uMatch;
+  vec3 c = alb * (hallIrrSoft(vW, n, 0.08) + uSkyCol * uFill);
+  // a matte coated board: a faint sheen at grazing angles
+  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+  c += hallSpec(vW, n, V, 0.55) * fres * 0.25;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 type Draw = (c: CanvasRenderingContext2D, W: number, H: number) => void;
 
 export class WlLabel {
   readonly group = new THREE.Group();
-  readonly card: THREE.Mesh<RoundedBoxGeometry, THREE.MeshStandardMaterial>;
+  readonly card: THREE.Mesh<RoundedBoxGeometry, THREE.ShaderMaterial>;
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private blocks: { u0: number; v0: number; u1: number; v1: number }[] = [];
   private zFace: number;
@@ -228,7 +261,12 @@ export class WlLabel {
   ) {
     this.blocks = blocks;
     const geo = new RoundedBoxGeometry(w, h, thick, 2, Math.min(thick * 0.45, 0.0022));
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0, color: 0xffffff, envMap, envMapIntensity: 0.06 });
+    void envMap;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...HALL_U, map: { value: tex }, uMatch: { value: CARD_MATCH }, uFill: { value: 0 } },
+      vertexShader: CARD_VERT,
+      fragmentShader: CARD_FRAG,
+    });
     this.card = new THREE.Mesh(geo, mat);
     this.card.position.z = standoff + thick / 2;
     this.card.castShadow = true;
@@ -303,7 +341,7 @@ export class WlLabel {
     if (o.pos) this.group.position.set(o.pos.x, o.pos.y, o.pos.z);
     this.group.rotation.set(o.pitch ?? 0, o.yaw ?? 0, o.roll ?? 0, 'YXZ');
     this.group.scale.setScalar(o.scale ?? 1);
-    this.card.material.envMapIntensity = o.fill ?? 0.06;
+    this.card.material.uniforms.uFill.value = o.fill ?? 0;
     this.shadow.material.opacity = o.shadow ?? 0.55;
     this.group.updateMatrixWorld(true);
     return this;

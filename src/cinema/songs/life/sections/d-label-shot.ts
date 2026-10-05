@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { SHARED } from '../copy.ts';
-import { panelFrame, wlLit } from '../../../heroes/wl-hall.ts';
+import { panelFrame } from '../../../heroes/wl-hall.ts';
 import { WlLabel, LABEL } from '../../../heroes/wl-label.ts';
 import { smooth, seg } from '../../../kit/anim.ts';
 
@@ -27,7 +27,6 @@ export class LabelShot {
 
   static async create(cin: Cinema, group: THREE.Object3D) {
     const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label' });
-    wlLit(lab.card.material);
     const f = panelFrame('p7');
     const p = f.origin.clone().addScaledVector(f.right, P7_LABEL_X);
     p.z = 0;
