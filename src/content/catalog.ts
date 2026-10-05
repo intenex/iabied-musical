@@ -374,8 +374,14 @@ export const SONGS: Song[] = [
     claim: "Every rung pays 5×, one rung explodes, and nobody knows which. It doesn't matter who climbs.",
     logline: 'Ten billion. Fifty billion. Two-fifty. And the top one: boom.',
     hook: 'Nobody knows which one’s the top one.',
-    genre: 'Minimal industrial stomp rap', engines: ['LATTICE', 'POSTER'], minutes: 3.1,
-    claims: ['C14'], dependsOn: ['i-dont-want-to-be-alarmist'],
+    genre: 'Minimal industrial stomp rap', engines: ['LATTICE', 'POSTER'], minutes: 3.5,
+    claims: ['C14'], dependsOn: ['i-dont-want-to-be-alarmist'], video: 'ladder-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/ladder-in-the-dark/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/ladder-in-the-dark/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/ladder-in-the-dark-720p.mp4', portrait: '/films/ladder-in-the-dark-720x1280.mp4' },
+      score: 'ladder-3d',
+    },
     exits: [
       { label: 'What would stopping actually look like?', to: 'shut-it-down' },
       { label: 'Stopping is impossible.', to: 'where-theres-life' },
