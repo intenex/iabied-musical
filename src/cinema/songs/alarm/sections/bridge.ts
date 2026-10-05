@@ -167,12 +167,14 @@ function drawCartoon(t: number, portrait: boolean) {
     for (let i = 0; i < nStars; i++) {
       const k = seg(t, T.stars + i * 0.04, T.stars + i * 0.04 + 0.12);
       if (k <= 0) continue;
-      const a = i * 2.39996;
-      const r = 0.35 + (i % 5) * 0.2;
+      const a = i * 2.39996 + (t - T.stars) * 0.02 * (i % 3 - 1);
+      // parallax: the nearer stars (bigger) drift outward faster, as if we were travelling among them
+      const near = 0.6 + (i % 4) * 0.25;
+      const r = (0.35 + (i % 5) * 0.2) * (1 + Math.max(0, t - T.stars) * 0.05 * near);
       const sx = 0.1 + Math.cos(a) * r * (portrait ? 0.9 : 1.25);
       const sy = (portrait ? 0.25 : 0.1) + Math.sin(a) * r * (portrait ? 1.1 : 0.7);
       const pop = k < 1 ? k * (1 + 0.5 * Math.sin(Math.PI * k)) : 1;
-      c.stroke([star(sx, sy, 0.035 * pop, i)], { alpha: dreamA * (1 - toSea), seed: 40 + i });
+      c.stroke([star(sx, sy, 0.03 * near * pop, i)], { alpha: dreamA * (1 - toSea), seed: 40 + i });
     }
   }
   // ---- the ships
@@ -250,7 +252,9 @@ const section: CinemaSection = {
     cin.scene.background = new THREE.Color(0x000000);
     if (ft < tBurnEnd) {
       dark.group.visible = false;
-      cart.shoot(cin);
+      // the rostrum camera: a slow push in on the man and his dream, a slow pull back over the sea, still for stop-time
+      const push = minJerk(seg(t, T.its, T.dream + 1.0)) * (1 - minJerk(seg(t, T.we8, T.but9 - 0.2)));
+      cart.shoot(cin, push);
       const burnP = clamp01(seg(t, T.second - BLISTER_LEAD, T.ship + BURN_THROUGH));
       const lamp = 1 - clamp01(seg(t, T.ship + BURN_THROUGH, tBurnEnd));
       const at = cart.frac([0.15, -0.2]);

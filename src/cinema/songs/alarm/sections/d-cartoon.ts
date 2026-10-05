@@ -534,10 +534,10 @@ export class Cartoon {
     this.tex.needsUpdate = true;
   }
   /** the camera on the cartoon so it fills the frame */
-  shoot(cin: Cinema) {
+  shoot(cin: Cinema, push = 0) {
     this.mesh.visible = true;
     const fov = 30;
-    const d = 1 / Math.tan((fov * Math.PI) / 360);
+    const d = (1 / Math.tan((fov * Math.PI) / 360)) * (1 - 0.07 * push);
     cin.shot(this.at.clone().add(new THREE.Vector3(0, 0, d)), this.at, { fov, aperture: 0, focus: d });
   }
   /** a point (units) as a fraction of the frame (0..1, y down): for the gate burn's centre */
