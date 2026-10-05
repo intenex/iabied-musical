@@ -18,8 +18,11 @@ Brief: `docs/progress/17-ladder-in-the-dark-briefs.md` › Every builder and ld-
 - qa-fit (124.8–153.2) clean in both aspects (round 3). Contact QA hooks in both sections (C's checkClimber).
 - After the 2026-10-05 crash: worktree pruned, uncommitted edits verified and committed (ea4d3009).
 
-## Next
-- Final review set in both aspects + qa-contact, rubric scores, report to the director.
+- Final review set (37 times, both aspects): `<scratchpad>/ld-d/final16/`, `final9/`. qa-contact 124.8–153.2 at 6 fps: OK (every climber ≥ 35 mm). qa-fit clean both aspects (round 3; no text changed since). Reported to the director (6fc315fd).
+
+## Next (open)
+- B: the 9:16 dark framing cuts PAYOUT 5/4's `$` and leading digits at 129.8 (asked ld-b; darkShot is B's).
+- Polish if the director asks: the "still the dark" crane (141.7) is nearly black (dark glass rungs barely read); the slide's opening towers are small; the crane's far `??` (151–153) is small.
 
 ## Commands
 ```bash
