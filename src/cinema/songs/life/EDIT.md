@@ -205,7 +205,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 
 ## E · AI + FINAL + OUTRO (builder E)
 
-Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-time.ts` (every word time, by line and word text), `sections/e-hanging.ts` (every panel the builders export, added to the final's hall in its morning state), `sections/e-card.ts` (the end card), `heroes/wl-frame.ts` (THE LAST PANEL ON ITS FRAME), `heroes/wl-frame-plan.ts` (the panel as a stitch plan, ids below), `heroes/wl-frame-art.ts` (the panel's composition in cm: layout, the sunrise, IT, the stand-in horseman). Words: `copy.ts` › `SHARED.panels.last` (caption, IT, thesis, IF, label, THE REST IS NOT STITCHED YET), `SHARED.endCard`, and E's block (`E_FRAME.notes`: the designer's notes GOLD / WALNUT / DO NOT STITCH; `E_OUTRO.card`).
+Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-time.ts` (every word time, by line and word text), `sections/e-hanging.ts` (every panel the builders export, added to the final's hall in its morning state), `sections/e-card.ts` (the end card), `sections/e-sun.ts` (the sun's disc drawn hot for the outro), `heroes/wl-frame.ts` (THE LAST PANEL ON ITS FRAME), `heroes/wl-frame-plan.ts` (the panel as a stitch plan, ids below), `heroes/wl-frame-art.ts` (the panel's composition in cm: layout, the sunrise, IT, the stand-in horseman). Words: `copy.ts` › `SHARED.panels.last` (caption, IT, thesis, IF, label, THE REST IS NOT STITCHED YET), `SHARED.endCard`, and E's block (`E_FRAME.notes`: the designer's notes GOLD / WALNUT / DO NOT STITCH; `E_OUTRO.card`).
 
 ### Shots
 | time (word) | file · shot | what | constants |
@@ -223,12 +223,12 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 | "fate" 250.12 | final · ink | the inked race on the last panel: the fate already written | `CUT.ink` |
 | "If" 252.50 | final · voices | Panel 2's lower border: the living stitched with hands raised as the camera passes | `VOICES` (shutter 0.3) |
 | "Where" (life, 2nd) 255.24 | final · borders | the last panel's upper border: the callbacks (01 ice, 06 nest, 12 birds, 14 reactor, 17 ladder, 18 chip) | `BORDERS` |
-| "It's" 258.58 | final · thesis | the thesis stitched in walnut, letter by letter; IT still only ink | `THESIS` |
-| "Rise" 262.72 | final · rise | the camera on the line from the stitched sun to the real one, following it as it climbs; the sun blooms through the linen behind the gold IF; the stitched sun couched | `SUNLINE`, `SUN_STITCH`, `FRAME.bloom` |
+| "It's" 258.58 | final · thesis | the thesis stitched in walnut, letter by letter; IT still only ink (9:16: the IF and the whole thesis) | `THESIS`, `THESIS_P` |
+| "Rise" 262.72 | final · rise | the camera on the line from the stitched sun to the real one, following it as it climbs; the sun a disc through the linen behind the gold IF; the stitched sun couched (9:16: the IF alone) | `SUNLINE`, `SUN_STITCH`, `FRAME.bloom`, `RISE_BACK`, `RISE_BLOOM`, `AIR`, `FRAME.ifAloneW` |
 | "And" 272.40 | final · win | THE REST IS NOT STITCHED YET on "win!", then the rise off the frame to the sun over its top | `REST_STITCH`, `RISE_OFF` |
-| 280.75 (section) | outro · needle | the needle beside the finished gold IF on the whispered "And win." | `SILL_AT` |
-| "win." end + 0.35 | outro · sill | low on the line from the frame's top edge to the sun: the disc rises over the frame into the window | `SILL` |
-| 291.57 − 5.2 | outro · card | the end card propped on the shelf under the IF; held to the last frame | `CARD_HOLD` (≥ 4.5), `CARD_CAM`, `CARD` (e-card) |
+| 280.75 (section) | outro · sill | on the whispered "And win.": close on the frame, on the eye-to-sun line, craning up so the sun rises from behind the top stretcher and clears it over the gold IF; exposed for the window; the disc drawn hot | `SILL` (from/to: where the line crosses the frame), `EXPOSURE.sill`, `SILL_BLOOM`, `BACK_SILL`, `AIR_SILL`, `SUN_DISC` (e-sun) |
+| "win." end + 0.35 | outro · needle | the needle beside the finished gold IF | `SILL_AT` |
+| 291.57 − 5.2 | outro · card | the end card propped on the shelf left of the IF; held to the last frame: 16:9 the card, the gold IF and the whole thesis; 9:16 the card and the IF alone | `CARD_HOLD` (≥ 4.5), `CARD_CAM`, `CARD_DX` (per aspect), `LAND_CARD`, `PORTRAIT_CARD`, `CARD` (e-card) |
 
 ### The last panel's ids (`wl-frame-plan.ts`; state progress in `frame.update` drives them)
 `last.race.ink.<k>` / `last.race.st.<k>` (horseman k inked / half stitched, with `.mallet`), `last.ground.*`, `last.hills.*`, `last.sun.ink` / `last.sun.st.*` (the gilt ring and rays), `last.if.ink.*` / `last.if.st.<I|F>.line* | .fill`, `last.thesis.ink.*` / `last.thesis.st.*`, `last.caption.ink.*`, `last.it.*` (body, folds, arms, suckers, mask, maskShade, eyes, pupils, hatch, marks, scroll, label: never stitched), `last.note.*` (GOLD, WALNUT, DO NOT STITCH), `last.rest`, D's `border.upper.*` / `border.lower.*` / `border.dawnThread` and their inked continuation `last.border.ink.*`.
@@ -239,7 +239,9 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 - **Move something on the panel:** `wl-frame-art.ts` › `layout()` (cm, centred; everything scales with the hanging's height). The IT drawing is `itDrawing()`; the sunrise is `hills()` and `sun()`.
 - **The frame itself** (rollers, trestles, shelf, tools, label stand, the parked needle, the bloom): `FRAME` at the top of `wl-frame.ts`.
 - **The end card:** its words are `SHARED.endCard`; its size, lean and place are `CARD` in `e-card.ts`; the shot is `CARD_CAM` in `outro.ts`.
-- **A shot looks washed or too dark:** each section meters on its subject (hallGrade's `meter`) and scales by `EXPOSURE[shot]` (final) or `LABEL_EXPOSURE` (ai). Don't meter on a white card: it reads as mid-grey and blows out.
+- **A shot looks washed or too dark:** each section meters on its subject (hallGrade's `meter`) and scales by `EXPOSURE[shot]` (final, outro) or `LABEL_EXPOSURE` (ai). The label and the card are read with `labelGrade(cin)` (no bloom) and metered incident on themselves (`k: 1`).
+- **Glare or haze on the IF:** the hall's sunlit air per shot is `AIR` (final) / `AIR_SILL` (outro); the panel's backlight is the frame state's `back` (`RISE_BACK`, `BACK`, `BACK_SILL`); the sun through the cloth is `FRAME.bloom` (core, halo, wide, k).
+- **9:16 crops a word of the thesis:** the IF-alone framing's width is `FRAME.ifAloneW` (wl-frame); the outro's 9:16 shots use `PORTRAIT_X/W` and `PORTRAIT_CARD`; the final's 9:16 thesis shot `THESIS_P`.
 - **See the plan without the browser:** run `npx tsx out/_wle_plan.ts <out.svg>` (a scratch script: `lastPlan(SHARED.panels.last)`, then wl-figures' `planToSVG`). Then `rsvg-convert` it.
 - **Debug a blank frame:** add `--q '&wlfhide=bloom,work,linen,needle,bite,slate,placed'` to frames.ts to hide parts of the frame.
 
@@ -255,7 +257,7 @@ The state:
 Queries:
 - `anchor(name)`: panel, it, itLabel, if, ifStart, sun, thesis, caption, race, lead, needle, rest, tools, label, roll, top
 - `point(xcm, ycm)` and `cloth(xm, ym)` give world points; `normal()`
-- `framing(name, portrait)`: hall, square, it, if, needle, race, thesis, rest, tools, sun, label, last
+- `framing(name, portrait)`: hall, square, it, if, ifAlone, needle, race, thesis, rest, tools, sun, label, last (in 9:16 'if' and 'needle' are 'ifAlone')
 - `sunLine(dir, dist)`, `labelPlace()`, `shelf(x, back)`, `ifLocalX()`, `needleHoles()`
 - `work`: the panel's StitchWork
 
