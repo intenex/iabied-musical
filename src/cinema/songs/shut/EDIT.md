@@ -328,6 +328,32 @@ npx tsx render/qa-fit.ts --video shut-3d --from 157.5 --to 196   # and with --w 
 ```
 
 ## Release (director)
-- Video id `shut-3d`; catalog slug `shut-it-down`; audio `public/audio/shut-it-down.m4a`; timing `public/timing/shut-it-down.json`.
-- Phone highlight start: TBD (suggested: chorus 3's a cappella opening into the band, ≈157.6).
-- Re-render and release commands: as No. 17's EDIT.md › Release (chunked renders from a worktree, `render/phone.sh`, `render/hls.sh` into `out/films-site/shut-it-down/r1`, 720p fallbacks, wrangler, the catalog `film` entry, the Vercel deploy). Fill in when the film ships.
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Renders and tsc need Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`); deploy Vercel with the default PATH (the signed-in global CLI).
+
+**Baked caches (gitignored) are required.** The people load baked meshes from `public/.cache/sd-people/` (bake with `npx tsx tools/people/sd-bake.ts`) and No. 16's `public/.cache/al-people/`. In the release worktree, link the main tree's cache: `ln -s "$PWD/public/.cache" out/wt18/public/.cache`. Without the cache, the figures mesh in workers in the page and a render slows to a crawl.
+
+Worktree: `git worktree add --detach out/wt18 main`, then link `node_modules` and `public/.cache`. Build and serve: `cd out/wt18 && npx vite build --outDir ../dist-rc18 --emptyOutDir && npx vite preview --outDir ../dist-rc18 --port 5184 --strictPort --host 127.0.0.1`.
+
+Render in resumable chunks with `bash out/render-shut-chunks.sh` (600 frames, both aspects, 5879 frames; a rerun skips finished chunks; one background command is limited to 2 h). Package with `bash out/pkg-shut-land.sh` and `bash out/pkg-shut-port.sh`, then `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never --force).
+
+| what | value |
+|---|---|
+| id | `shut-3d` |
+| audio | `public/audio/shut-it-down.m4a` (195.97 s, 5879 frames at 30 fps) |
+| slug | `shut-it-down` |
+| release folder | `out/films-site/shut-it-down/r<N>` |
+| phone highlight | starts at 157.6, for 38 s: chorus 3's a cappella opening, UNWATCHED 0, every nation's seal, the gestures face down, the waves, and the Earth on the field |
+| catalog | No. 18's entry in `src/content/catalog.ts`: `film` URLs `https://iabied-films.pages.dev/shut-it-down/r<N>/{landscape,portrait}/master.m3u8`, fallbacks `/films/shut-it-down-720p.mp4` and `/films/shut-it-down-720x1280.mp4`, `video: 'shut-3d'`, `score: 'shut-3d'`, `minutes: 3.3` |
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video shut-3d --at 4.5,13.5,25.5,34.5,43.5,52.9,61.5,67.5,76.5,79.5,85.5,91.5,100.5,112.5,118.5,127.5,133.5,139.5,142.5,148.5,157.4,163.5,166.5,178.5,184.5,190.5,193.5 --out /tmp/sd --sheet
+```
+Add `--w 1080 --h 1920` for 9:16.
+
+## Open for r2 (from the builders' notes, `docs/progress/18-notes/`, and the director's last review)
+- Up close, the people are stylised clothed figures, not photoreal; faces stay hidden (D).
+- The POV hands' skin could use subsurface warmth under the floods (C).
+- The wide money shots could use more depth of field (C, B).
+- The crossed-fingers pictogram reads only as a gold fist (B).
+- Two 9:16 words split by a wide tunnel aisle ("ANYWHER E", "EV ERYONE"), as a real stunt letters round its aisles (A).
