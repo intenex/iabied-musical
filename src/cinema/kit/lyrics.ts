@@ -33,11 +33,16 @@ import { withoutTextAudit } from './fit.ts';
  * 'cardRed' / 'cardBone' = a card stunt's two-sided flip cards, one card per word, held up
  *   back-out until the word is sung, then flipped face-out (No. 18's crowd in white on red stock,
  *   the narrator in black on bone stock); use with the 'card' font
+ * 'stitchRed' / 'stitchInk' / 'goldwork' / 'sampler' = needlework on a strip of linen tape pinned
+ *   to the scene (No. 19): each word drawn in the designer's brown ink, then worked as it's sung,
+ *   the needle travelling along it: stem stitch in madder wool (the narrator) or walnut wool (the
+ *   skeptic), couched gold thread (the choir), cross stitch (the prayer); use with 'wool' / 'woolUp'
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
-  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card';
+  | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
+  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -134,6 +139,12 @@ const PAL: Record<LyricTheme, Palette> = {
   // stock, `dim` the word's ghost on the back (so a line reads ahead), `accent` the stock's cut edge
   cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', dim: 'rgba(120,96,70,0.30)', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
   cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', dim: 'rgba(214,208,196,0.24)', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
+  // needlework on linen tape (No. 19): `lit` the thread, `hot` its sheen in the raking light, `deep` its shade,
+  // `dim` the designer's ink drawing underneath, `accent` the couching silk (gold) or the pins' heads
+  stitchRed: { hot: '#D06A55', deep: '#4A120D', lit: '#9C2B22', dim: 'rgba(104,74,46,0.62)', accent: '#B23A2E', glow: '#9C2B22', scrim: 'rgba(0,0,0,0)', fringeA: '#9C2B22', fringeB: '#9C2B22' },
+  stitchInk: { hot: '#8A6A4C', deep: '#170F09', lit: '#46301F', dim: 'rgba(104,74,46,0.62)', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
+  goldwork: { hot: '#FFF2C0', deep: '#5E430F', lit: '#C99A33', dim: 'rgba(104,74,46,0.62)', accent: '#8E2E22', glow: '#FFC94A', scrim: 'rgba(0,0,0,0)', fringeA: '#C99A33', fringeB: '#C99A33' },
+  sampler: { hot: '#6F86B4', deep: '#16223A', lit: '#33486F', dim: 'rgba(104,74,46,0.55)', accent: '#9C2B22', glow: '#33486F', scrim: 'rgba(0,0,0,0)', fringeA: '#33486F', fringeB: '#33486F' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -147,6 +158,9 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   tube: { family: 'Big Shoulders Display', weight: 100, italic: false, upper: true, track: 0.1 },
   // a card stunt's printed word: Big Shoulders at its heaviest, one card per word (No. 18)
   card: { family: 'Big Shoulders Display', weight: 900, italic: false, upper: true, track: 0.03 },
+  // Fraunces heavy enough to carry two or three rows of stitches in a stroke (No. 19's needlework)
+  wool: { family: 'Fraunces', weight: 640, italic: true, upper: false, track: 0.02 },
+  woolUp: { family: 'Fraunces', weight: 640, italic: false, upper: false, track: 0.02 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -218,7 +232,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
   setFont(c, f, size);
@@ -241,7 +255,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   if (cur.words.length) rows.push(cur);
   const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet };
 }
@@ -376,7 +390,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, vis);
     else if (flipInk(pal0)) {
       // (the cards are their own ground)
-    }
+    } else if (needleInk(pal0)) linenTape(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
     else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
     else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
@@ -415,11 +429,14 @@ const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
 /** No. 18's card stunt: each word is a two-sided card flipped face-out as it's sung (drawn by cardWord) */
 const flipInk = (p: Palette) => p === PAL.cardRed || p === PAL.cardBone;
 
+/** No. 19's needlework: each word worked in thread on linen tape as it's sung (drawn by needleWord) */
+const needleInk = (p: Palette) => p === PAL.stitchRed || p === PAL.stitchInk || p === PAL.goldwork || p === PAL.sampler;
+
 /**
  * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
  * no entrance light line, no chromatic split, no extrusion, no bloom
  */
-const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p);
+const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p) || needleInk(p);
 
 /** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
 const ihash = (n: number) => {
@@ -1108,6 +1125,13 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       // a card stunt's card: back-out until it's sung, then flipped face-out
       if (flipInk(pal)) {
         cardWord(c, rw.text, x, ry, rw.w, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, alphaIn, t);
+        return;
+      }
+      // needlework: the designer's ink until it's sung, then the needle works the word left to right
+      if (needleInk(pal)) {
+        const started = t >= w.t0 - 0.03;
+        const dur = Math.max(NEEDLE.minDur, Math.min(NEEDLE.maxDur, (w.t1 ?? w.t0 + 0.3) - w.t0));
+        needleWord(c, rw.text, x, ry, rw.w, size, c.font, pal, started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, alphaIn);
         return;
       }
       const started = t >= w.t0 - 0.03;
@@ -1888,4 +1912,456 @@ function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: numbe
   c.lineTo(cw / 2 - r, -ch / 2);
   c.stroke();
   c.restore();
+}
+
+// ---------------------------------------------------------------- No. 19's needlework
+/**
+ * NEEDLEWORK ON LINEN TAPE (No. 19, the embroidered chronicle): each line sits on a
+ * strip of unbleached linen tape pinned to the scene (frayed ends, two dressmaker's
+ * pins, its shadow raked by the dawn from the left). Every word is first the
+ * designer's brown ink drawing on the tape; as it's sung the needle travels along
+ * it, left to right over the word's duration, and leaves it worked in thread:
+ *   - stitchRed / stitchInk: stem stitch in wool (rows of short slanted stitches,
+ *     each with its shade and its sheen, a little fuzz), madder or walnut;
+ *   - goldwork: couched gold, pairs of twisted gilt threads held down by tiny
+ *     silk stitches, a glint sweeping it as it lands;
+ *   - sampler: cross stitch on the counted grid, the letters stepped by the grid.
+ * The worked word casts a small shadow down-right (the light rakes from the left).
+ * Each worked word is drawn once into an offscreen canvas and cached.
+ */
+const NEEDLE = {
+  /** type size (× the base size) and row pitch (× the type size) */
+  size: 1.16,
+  lead: 1.3,
+  /** a word is worked over its sung duration, within these bounds (s) */
+  minDur: 0.2,
+  maxDur: 0.9,
+  /** stem stitch: stitch length and thread width (× the type size), slant (rad), advance along a row (× length) */
+  len: 0.15,
+  wid: 0.04,
+  slant: -1.05,
+  step: 0.42,
+  /** couched gold: thread width and pair spacing (× the type size), couching interval (× the type size) */
+  goldW: 0.034,
+  goldGap: 0.085,
+  couch: 0.2,
+  /** the glint across a gold word as it lands (s) */
+  glint: 0.45,
+  /** cross stitch: the grid cell (× the type size) */
+  cell: 0.068,
+  /** the raking light: the worked word's shadow offset (× the type size) and alpha */
+  shadowX: 0.035,
+  shadowY: 0.04,
+  shadowA: 0.42,
+  /** the needle at the working edge: length (× the type size) */
+  needle: 0.62,
+  /** the tape round the text: padding (px at 1080) and the fray at each end */
+  padX: 46,
+  padY: 26,
+  fray: 22,
+};
+
+type Worked = { cv: HTMLCanvasElement; sh: HTMLCanvasElement; m: number; asc: number };
+const workedCache = new Map<string, Worked>();
+
+/** short, deterministic per-index noise */
+const nz = (i: number, s: number) => ihash(i * 7919 + s * 104729 + 17);
+
+function stemStitches(g: CanvasRenderingContext2D, W: number, H: number, size: number, pal: Palette, seed: number) {
+  const L = size * NEEDLE.len;
+  const wd = size * NEEDLE.wid;
+  const ux = Math.cos(NEEDLE.slant);
+  const uy = Math.sin(NEEDLE.slant);
+  g.lineCap = 'round';
+  let n = 0;
+  // rows run across the word; the stitches in a row overlap like a twisted rope
+  for (let y = -L; y < H + L; y += wd * 1.05) {
+    const off = nz(n++, seed) * L * NEEDLE.step;
+    for (let x = -L + off; x < W + L; x += L * NEEDLE.step) {
+      const j = nz(n++, seed);
+      const l = L * (0.85 + 0.3 * j);
+      const x1 = x + ux * l;
+      const y1 = y + uy * l * 0.55;
+      // the stitch's shade, its body and the sheen where the raking light catches the wool
+      g.strokeStyle = pal.deep;
+      g.lineWidth = wd * 1.3;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x1, y1);
+      g.stroke();
+      g.strokeStyle = pal.lit;
+      g.globalAlpha = 0.85 + 0.15 * j;
+      g.lineWidth = wd;
+      g.beginPath();
+      g.moveTo(x - wd * 0.15, y - wd * 0.2);
+      g.lineTo(x1 - wd * 0.15, y1 - wd * 0.2);
+      g.stroke();
+      g.strokeStyle = pal.hot;
+      g.globalAlpha = 0.35 + 0.35 * nz(n++, seed);
+      g.lineWidth = wd * 0.32;
+      g.beginPath();
+      g.moveTo(x + (x1 - x) * 0.25 - wd * 0.3, y + (y1 - y) * 0.25 - wd * 0.35);
+      g.lineTo(x + (x1 - x) * 0.7 - wd * 0.3, y + (y1 - y) * 0.7 - wd * 0.35);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
+  // the wool's fuzz
+  g.strokeStyle = pal.hot;
+  g.lineWidth = Math.max(0.6, wd * 0.12);
+  const hairs = Math.round((W * H) / (size * size * 0.02));
+  for (let i = 0; i < hairs; i++) {
+    const hx = nz(n++, seed) * W;
+    const hy = nz(n++, seed) * H;
+    const a = nz(n++, seed) * Math.PI * 2;
+    const hl = wd * (0.6 + 1.2 * nz(n++, seed));
+    g.globalAlpha = 0.25;
+    g.beginPath();
+    g.moveTo(hx, hy);
+    g.lineTo(hx + Math.cos(a) * hl, hy + Math.sin(a) * hl);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+function couchedGold(g: CanvasRenderingContext2D, W: number, H: number, size: number, pal: Palette, seed: number) {
+  const tw = size * NEEDLE.goldW;
+  const gap = size * NEEDLE.goldGap;
+  const cI = size * NEEDLE.couch;
+  g.lineCap = 'butt';
+  let n = 0;
+  let row = 0;
+  for (let y = tw; y < H; y += gap, row++) {
+    for (const dy of [0, tw * 1.05]) {
+      const yy = y + dy;
+      g.strokeStyle = pal.deep;
+      g.lineWidth = tw * 1.15;
+      g.beginPath();
+      g.moveTo(0, yy + tw * 0.12);
+      g.lineTo(W, yy + tw * 0.12);
+      g.stroke();
+      g.strokeStyle = pal.lit;
+      g.lineWidth = tw * 0.85;
+      g.beginPath();
+      g.moveTo(0, yy);
+      g.lineTo(W, yy);
+      g.stroke();
+      // the twist of the gilt thread: short bright ridges
+      g.strokeStyle = pal.hot;
+      g.lineWidth = Math.max(0.7, tw * 0.28);
+      for (let x = nz(n++, seed) * tw; x < W; x += tw * 1.1) {
+        g.globalAlpha = 0.45 + 0.4 * nz(n++, seed);
+        g.beginPath();
+        g.moveTo(x, yy + tw * 0.3);
+        g.lineTo(x + tw * 0.55, yy - tw * 0.3);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    // the couching: tiny silk stitches over the pair, bricked row to row
+    g.strokeStyle = pal.accent;
+    g.lineWidth = Math.max(0.8, tw * 0.42);
+    for (let x = (row % 2) * cI * 0.5 + nz(n++, seed) * tw; x < W; x += cI) {
+      g.beginPath();
+      g.moveTo(x, y - tw * 0.55);
+      g.lineTo(x + tw * 0.15, y + tw * 1.6);
+      g.stroke();
+    }
+  }
+}
+
+function crossStitches(g: CanvasRenderingContext2D, mask: HTMLCanvasElement, W: number, H: number, size: number, pal: Palette, seed: number) {
+  // the counted grid: sample the word at one cell per stitch, then work an X in every inked cell
+  const cs = size * NEEDLE.cell;
+  const cols = Math.ceil(W / cs);
+  const rows = Math.ceil(H / cs);
+  const sm = document.createElement('canvas');
+  sm.width = cols;
+  sm.height = rows;
+  const sg = sm.getContext('2d', { willReadFrequently: true })!;
+  sg.imageSmoothingEnabled = true;
+  sg.drawImage(mask, 0, 0, cols, rows);
+  const d = sg.getImageData(0, 0, cols, rows).data;
+  g.lineCap = 'round';
+  let n = 0;
+  for (let r = 0; r < rows; r++)
+    for (let q = 0; q < cols; q++) {
+      if (d[(r * cols + q) * 4 + 3] < 110) continue;
+      const x0 = q * cs + cs * 0.16;
+      const y0 = r * cs + cs * 0.16;
+      const e = cs * 0.68;
+      const j = nz(n++, seed);
+      for (const [lw, col, o] of [
+        [cs * 0.34, pal.deep, 0.06],
+        [cs * 0.26, pal.lit, 0],
+        [cs * 0.09, pal.hot, -0.06],
+      ] as [number, string, number][]) {
+        g.strokeStyle = col;
+        g.lineWidth = lw;
+        g.globalAlpha = col === pal.hot ? 0.5 + 0.3 * j : 1;
+        g.beginPath();
+        g.moveTo(x0 + o * cs, y0 + e + o * cs);
+        g.lineTo(x0 + e + o * cs, y0 + o * cs);
+        g.moveTo(x0 + o * cs, y0 + o * cs);
+        g.lineTo(x0 + e + o * cs, y0 + e + o * cs);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+}
+
+type LS = CanvasRenderingContext2D & { letterSpacing?: string };
+function workedWord(text: string, font: string, ls: string, size: number, pal: Palette, seed: number): Worked {
+  const key = `${pal.lit}|${font}|${ls}|${size.toFixed(2)}|${text}`;
+  const hit = workedCache.get(key);
+  if (hit) return hit;
+  const probe = document.createElement('canvas').getContext('2d')! as LS;
+  probe.font = font;
+  probe.letterSpacing = ls;
+  const mt = probe.measureText(text);
+  const asc = Math.ceil(mt.actualBoundingBoxAscent);
+  const desc = Math.ceil(mt.actualBoundingBoxDescent);
+  const m = Math.ceil(size * 0.25);
+  const W = Math.ceil(mt.width) + m * 2;
+  const H = asc + desc + m * 2;
+  const mk = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext('2d')!;
+    g.font = font;
+    (g as LS).letterSpacing = ls;
+    g.textBaseline = 'alphabetic';
+    return [cv, g];
+  };
+  const [mask, mg] = mk();
+  mg.fillStyle = '#000';
+  mg.fillText(text, m, m + asc);
+  const [cv, g] = mk();
+  if (pal === PAL.goldwork) couchedGold(g, W, H, size, pal, seed);
+  else if (pal === PAL.sampler) crossStitches(g, mask, W, H, size, pal, seed);
+  else stemStitches(g, W, H, size, pal, seed);
+  // the thread stays only inside the letters (the sampler's grid is its own mask)
+  if (pal !== PAL.sampler) {
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const [sh, shg] = mk();
+  shg.filter = `blur(${Math.max(0.6, size * 0.012).toFixed(1)}px)`;
+  shg.drawImage(cv, 0, 0);
+  shg.filter = 'none';
+  shg.globalCompositeOperation = 'source-in';
+  shg.fillStyle = '#1A1208';
+  shg.fillRect(0, 0, W, H);
+  const out = { cv, sh, m, asc };
+  if (workedCache.size > 600) workedCache.delete(workedCache.keys().next().value!);
+  workedCache.set(key, out);
+  return out;
+}
+
+function needleWord(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, font: string, pal: Palette, fill: number, age: number, seed: number, a: number) {
+  c.save();
+  c.globalAlpha = a;
+  c.textBaseline = 'alphabetic';
+  // the designer's ink drawing, under the thread (and all there is before the word is sung)
+  c.fillStyle = pal.dim;
+  c.fillText(text, x, y);
+  if (fill > 0) {
+    const wk = workedWord(text, font, (c as LS).letterSpacing ?? '0px', size, pal, seed);
+    const ox = x - wk.m;
+    const oy = y - wk.m - wk.asc;
+    const edge = ox + wk.m + w * fill;
+    c.save();
+    c.beginPath();
+    // the worked part, up to the needle (a slanted edge, the way the stitches lie)
+    c.moveTo(ox - size, oy - size);
+    c.lineTo(edge + size * 0.12 + (fill >= 1 ? size * 2 : 0), oy - size);
+    c.lineTo(edge - size * 0.12 + (fill >= 1 ? size * 2 : 0), oy + wk.cv.height + size);
+    c.lineTo(ox - size, oy + wk.cv.height + size);
+    c.closePath();
+    c.clip();
+    c.globalAlpha = a * NEEDLE.shadowA;
+    c.drawImage(wk.sh, ox + size * NEEDLE.shadowX, oy + size * NEEDLE.shadowY);
+    c.globalAlpha = a;
+    c.drawImage(wk.cv, ox, oy);
+    // the gold catches the dawn as it lands
+    if (pal === PAL.goldwork && age > 0 && age < NEEDLE.glint) {
+      const q = age / NEEDLE.glint;
+      const gx = ox + (wk.cv.width + size) * q - size * 0.5;
+      const gl = c.createLinearGradient(gx - size * 0.4, 0, gx + size * 0.4, 0);
+      gl.addColorStop(0, 'rgba(255,248,220,0)');
+      gl.addColorStop(0.5, `rgba(255,248,220,${(0.55 * (1 - q)).toFixed(3)})`);
+      gl.addColorStop(1, 'rgba(255,248,220,0)');
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = gl;
+      c.fillRect(ox, oy, wk.cv.width, wk.cv.height);
+      c.globalCompositeOperation = 'source-over';
+    }
+    c.restore();
+    // the needle at the working edge, its thread trailing back into the work
+    if (fill < 1) {
+      const nx = edge;
+      const ny = y - wk.asc * 0.45;
+      const L = size * NEEDLE.needle;
+      const ang = -0.95;
+      const ex = nx + Math.cos(ang) * L;
+      const ey = ny + Math.sin(ang) * L;
+      c.lineCap = 'round';
+      c.strokeStyle = pal === PAL.goldwork ? pal.lit : pal.lit;
+      c.lineWidth = Math.max(1, size * 0.03);
+      c.beginPath();
+      c.moveTo(ex, ey);
+      c.quadraticCurveTo(nx + size * 0.5, ny - size * 0.9, nx + size * 0.9, ny - size * 0.2);
+      c.stroke();
+      c.strokeStyle = 'rgba(40,40,44,0.5)';
+      c.lineWidth = Math.max(1.2, size * 0.034);
+      c.beginPath();
+      c.moveTo(nx + 1.5, ny + 2);
+      c.lineTo(ex + 1.5, ey + 2);
+      c.stroke();
+      const ng = c.createLinearGradient(nx, ny, ex, ey);
+      ng.addColorStop(0, '#8E9298');
+      ng.addColorStop(0.5, '#F2F4F6');
+      ng.addColorStop(1, '#9A9EA4');
+      c.strokeStyle = ng;
+      c.lineWidth = Math.max(1, size * 0.026);
+      c.beginPath();
+      c.moveTo(nx, ny);
+      c.lineTo(ex, ey);
+      c.stroke();
+      // the eye
+      c.strokeStyle = '#6E7278';
+      c.lineWidth = Math.max(0.8, size * 0.01);
+      c.beginPath();
+      c.ellipse(ex - Math.cos(ang) * size * 0.05, ey - Math.sin(ang) * size * 0.05, size * 0.012, size * 0.035, ang + Math.PI / 2, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+/** the linen weave, a deterministic tile built once */
+let linenTile: HTMLCanvasElement | null = null;
+function linenCanvas() {
+  if (linenTile) return linenTile;
+  const n = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#E4D7B8';
+  g.fillRect(0, 0, n, n);
+  // warp and weft: one-pixel threads, each a little lighter or darker, with slubs
+  for (let i = 0; i < n; i++) {
+    const v = ihash(i * 31 + 5);
+    g.fillStyle = v > 0.5 ? `rgba(255,250,236,${(0.1 + 0.18 * v).toFixed(3)})` : `rgba(110,88,56,${(0.05 + 0.12 * v).toFixed(3)})`;
+    g.fillRect(0, i, n, 1);
+    const u = ihash(i * 53 + 11);
+    g.fillStyle = u > 0.5 ? `rgba(255,250,236,${(0.08 + 0.14 * u).toFixed(3)})` : `rgba(110,88,56,${(0.05 + 0.1 * u).toFixed(3)})`;
+    g.fillRect(i, 0, 1, n);
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = ihash(i * 97 + 1) * n;
+    const y = Math.floor(ihash(i * 89 + 3) * n);
+    g.fillStyle = `rgba(120,96,60,${(0.1 + 0.15 * ihash(i * 7)).toFixed(3)})`;
+    g.fillRect(x, y, 6 + 14 * ihash(i * 13), 1);
+  }
+  linenTile = cv;
+  return cv;
+}
+
+function linenTape(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number) {
+  const c = cin.hud;
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * NEEDLE.padX * k;
+  const ph = h + 2 * NEEDLE.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const fr = NEEDLE.fray * k;
+  const seed = Math.round(pw * 3 + ph * 19);
+  // the tape's outline: straight selvedges top and bottom, frayed cut ends
+  const path = new Path2D();
+  path.moveTo(x0, y0);
+  path.lineTo(x0 + pw, y0);
+  const steps = 14;
+  for (let i = 1; i <= steps; i++) path.lineTo(x0 + pw + fr * (0.25 + 0.75 * ihash(seed + i)), y0 + (ph * i) / steps);
+  path.lineTo(x0, y0 + ph);
+  for (let i = steps - 1; i >= 0; i--) path.lineTo(x0 - fr * (0.25 + 0.75 * ihash(seed + 40 + i)), y0 + (ph * i) / steps);
+  path.closePath();
+  c.save();
+  c.globalAlpha = a;
+  // its shadow on the cloth or wall behind, raked from the left
+  c.shadowColor = 'rgba(30,20,8,0.45)';
+  c.shadowBlur = 14 * k;
+  c.shadowOffsetX = 7 * k;
+  c.shadowOffsetY = 6 * k;
+  c.fillStyle = '#E4D7B8';
+  c.fill(path);
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip(path);
+  const pat = c.createPattern(linenCanvas(), 'repeat');
+  if (pat) {
+    pat.setTransform(new DOMMatrix().translate(seed % 128, (seed * 7) % 128).scale(Math.max(1, k * 1.2)));
+    c.fillStyle = pat;
+    c.fillRect(x0 - fr, y0, pw + fr * 2, ph);
+  }
+  // the dawn rakes from the left: warmer there, falling off to the right; the selvedges catch it
+  const lg = c.createLinearGradient(x0, 0, x0 + pw, 0);
+  lg.addColorStop(0, 'rgba(255,200,120,0.14)');
+  lg.addColorStop(1, 'rgba(40,30,20,0.10)');
+  c.fillStyle = lg;
+  c.fillRect(x0 - fr, y0, pw + fr * 2, ph);
+  c.fillStyle = 'rgba(255,248,230,0.35)';
+  c.fillRect(x0 - fr, y0, pw + fr * 2, 1.5 * k);
+  c.fillStyle = 'rgba(70,52,30,0.25)';
+  c.fillRect(x0 - fr, y0 + ph - 2 * k, pw + fr * 2, 2 * k);
+  c.restore();
+  // loose threads at the cut ends
+  c.strokeStyle = 'rgba(214,198,164,0.9)';
+  c.lineWidth = Math.max(0.8, 1.1 * k);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i++) {
+      const yy = y0 + ph * (0.1 + 0.8 * ihash(seed + side * 31 + i * 5));
+      const xx = side < 0 ? x0 - fr * 0.6 : x0 + pw + fr * 0.6;
+      const l = fr * (0.4 + 0.9 * ihash(seed + i * 17 + side));
+      c.beginPath();
+      c.moveTo(xx, yy);
+      c.quadraticCurveTo(xx + side * l * 0.6, yy + (ihash(seed + i) - 0.5) * 6 * k, xx + side * l, yy + (ihash(seed + i + 9) - 0.5) * 10 * k);
+      c.stroke();
+    }
+  }
+  // two dressmaker's pins, one near each end, heads up and to the left
+  for (const px of [x0 + 16 * k, x0 + pw - 16 * k]) {
+    const top = y0 - 8 * k;
+    const bot = y0 + ph * 0.62;
+    c.strokeStyle = 'rgba(30,22,10,0.35)';
+    c.lineWidth = 2.2 * k;
+    c.beginPath();
+    c.moveTo(px + 4 * k, top + 5 * k);
+    c.lineTo(px + 7 * k, bot + 4 * k);
+    c.stroke();
+    const sg = c.createLinearGradient(px - 2 * k, 0, px + 2 * k, 0);
+    sg.addColorStop(0, '#7C8086');
+    sg.addColorStop(0.5, '#EEF0F2');
+    sg.addColorStop(1, '#8A8E94');
+    c.strokeStyle = sg;
+    c.lineWidth = 1.6 * k;
+    c.beginPath();
+    c.moveTo(px, top);
+    c.lineTo(px + 3 * k, bot);
+    c.stroke();
+    const hr = 5.5 * k;
+    const hg = c.createRadialGradient(px - hr * 0.35, top - hr * 0.4, hr * 0.1, px, top, hr);
+    hg.addColorStop(0, '#FFF6EE');
+    hg.addColorStop(0.35, '#E9E1D6');
+    hg.addColorStop(1, '#9C9286');
+    c.fillStyle = hg;
+    c.beginPath();
+    c.arc(px, top, hr, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+  void size;
 }
