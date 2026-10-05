@@ -46,6 +46,9 @@ import { LabelShot, LABEL_W, readBlocks } from './d-label-shot.ts';
 // ---------------------------------------------------------------- tweakables
 /** the sampler shot starts this long before the choir's "May" (a cut in the silence) */
 const CUT_LEAD = 0.34;
+/** the pilaster's depth off the south wall (wl-hall: the shallow pilasters between the south windows); the sampler
+ * hangs on its face, the label on the wall beside it */
+const PILASTER = 0.08;
 /** P1's opening: the camera this far out from the sampler (m, across the hall), offset along the wall and up, aiming a little above the frame */
 const OPEN = { d: 9.6, d9: 3.6, dx: 0.0, dy: 0.05, ty: 0.25, ty9: 0.12 };
 /** a word's crosses are worked over its sung length, within these bounds (s) */
@@ -75,6 +78,9 @@ const PIERCE_DUR = 0.42;
 const HIT_KICK = 0.0022;
 /** the needle macro's aperture (a sliver of focus at 0.26 m) */
 const MACRO_AP = 0.0014;
+/** the hall's sunlit air per shot (wl-hall default 0.014): P1 opens with it across the hall and clears as the lens
+ * nears the glass; none on the sampler and the labels; a little on the needle macro */
+const AIR = { sampler: 0.01, macro: 0.006 };
 /** the needle macro: distance (m) per aspect, how far below the hole the lens aims (so the hole sits high), a slight angle */
 const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8 };
 /** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
@@ -123,7 +129,9 @@ const section: CinemaSection = {
     T = dTimes(ctx);
     hall = new Hall({ motes: { n: 1800 } });
     group.add(hall.group);
-    const sp = hallPlace('sampler');
+    // the sampler hangs on the face of the shallow pilaster between the two south windows (wl-hall's room)
+    const sp0 = hallPlace('sampler');
+    const sp = { pos: sp0.pos.clone().addScaledVector(sp0.normal, PILASTER), normal: sp0.normal };
     sampler = new SamplerFrame({ pos: sp.pos, normal: sp.normal });
     group.add(sampler.group);
     // the verse: each word worked as it's sung; the dot after "away" with it
@@ -145,7 +153,7 @@ const section: CinemaSection = {
     group.add(needle.group);
     // the sampler's museum label, beside the frame on the visitor's right
     lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium, width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
-    const lp = sp.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
+    const lp = sp0.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
     lp.y = sp.pos.y - 0.12;
     lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });
     group.add(lab.group);
@@ -165,6 +173,9 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     const d = hall.update(t, cin);
+    // the sunlit air: the sampler shots look SOUTH into the windows' light (forward scatter would wash the linen
+    // white) and the label reads want clean type; the needle macro keeps a little
+    hall.air = shot === 'P5' ? AIR.macro : shot === 'P1' ? AIR.sampler * (1 - smooth(seg(t, T.may, T.may + 2.5))) : 0;
     sampler.work.update(ft);
     frame.update(t, {
       // the gold I couched in time-lapse as the thread is drawn taut, whole on the hit (E's final starts from FRAME.ifSplit)

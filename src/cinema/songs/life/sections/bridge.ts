@@ -71,6 +71,8 @@ const SHEEP = { w16: 0.62, w9: 0.42, dx: -0.1 };
 const DART_KICK = 0.004;
 /** the needle at the working edge */
 const NEEDLE_ON = true;
+/** the hall's sunlit air in the bridge's shots (wl-hall's default) */
+const AIR_DEFAULT = 0.014;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -182,6 +184,8 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     hall.update(t, cin);
+    // the sunlit air: as wl-hall sets it, except on the Lewis label's read (clean type)
+    hall.air = shot === 'B5' && t > T.inW ? 0 : AIR_DEFAULT;
     work.update(ft);
     // the needle where the stitching is
     const e = work.edge('life', ft);
