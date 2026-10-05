@@ -1,16 +1,473 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { RALLY } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { SD } from '../palette.ts';
+import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
+import { CardSection, INK, CLEAR, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { Scoreboard } from '../../../heroes/sd-board.ts';
+import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
+import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import { WEST, chantPicture, liveInks } from './d-pics.ts';
+import { March, MARCH } from './d-march.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-18.md). */
+/**
+ * QUARTER (140.30–157.59, builder D): A QUARTER, AND KNOWING EVERYONE ELSE DOES. The narrator sings (`lead`); the
+ * music drops almost to nothing (140.54–148.47), the beat comes back on "Moms", a drum build from 154.4. The book
+ * (Ch. 14): if everyone believed a quarter of what the authors believe, and everyone knew everyone else believed
+ * it, they'd walk out into the street, soldiers and police beside moms and dads. The card stunt pays off its own
+ * grammar here: nobody can see the picture from their own seat, until they turn round. Shots, by frame time:
+ *   D  dark      quarterOn → BOARD25   the west stand (the money shot): on "If" every floodlight dies bank by bank
+ *                                      (the lamps' glass glows orange and cools) and the cards come down; from
+ *                                      "believed" a quarter of them go back up in the dark: SHUT IT DOWN!, faint
+ *   C  count     BOARD25 → ALONE       the scoreboard under its work lamps: CARDS UP [25%] hung on "quarter"
+ *   L  alone     ALONE → "everyone"    behind one woman in the dark west stand, her card up; the rows below her
+ *                                      mostly down; she looks left and right and can't see anyone else's picture; on
+ *                                      "knew" phone torches come on round her, one by one; on "that" she turns round
+ *   P  pov       "everyone" → WIDE     her eyes: the rows behind her holding their cards up, lit by their torches
+ *                                      (they see each other); on "else" the floodlights clank back on over them
+ *   W  wide      WIDE → BOARD100       the west stand as the banks strike on one by one and everyone else stands and
+ *                                      lifts their card: on "too" the picture is solid
+ *   O  hundred   BOARD100 → ROW        the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE
+ *                                      EVERYONE ELSE'S
+ *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, the camera
+ *                                      tracking along it: each one on their word: a mum (a baby on her back), a dad
+ *                                      (a child on his shoulders), a police officer, a soldier, all the same card up
+ *   A  aisles    "Would" → "right"     from the south-west pylon: people stream down every aisle of the east stand,
+ *                                      out through the front wall and round the track, cards up
+ *   K  walk      "right" → end         walking with them on the track at shoulder height; on "you" a stranger
+ *                                      falls in step beside the lens
+ * Every on-screen word: copy.ts (SHARED.quarter, SHARED.chant). EDIT.md › D.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the banks die this far apart on "If" (s), and strike again this far apart from "else" */
+const KILL_STEP = 0.045;
+const STRIKE_STEP = 0.11;
+/** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
+const DOWN_DUR = 0.7;
+/** from "right" the whole bowl turns white round the bowl over this long (chorus 3 starts from white) */
+const WHITE_DUR = 1.6;
+/** cuts (s relative to their words) */
+const CUT = { board25: -0.5, alone: 0.55, wide: 0.12, board100: 0.42, row: -0.6 };
+/** exposure per shot (the dark shots are pushed: the grain is the dark) */
+const EXPOSURE = { dark: 3.2, board: 1.4, alone: 4.2, pov: 3.0, wide: 1.8, row: 1.5, aisles: 1.5, walk: 1.5 };
+/** the lone woman: her section (band 1, the west stand's middle), row and seat */
+const ALONE = { row: 11, col: 20 };
+/** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
+const TORCH = { n: 220, secs: 2, spread: 1.7 };
+/** the row: east stand band 1, this row, starting at this seat; the cast in seat order */
+const ROW = { row: 9, col: 14 };
+const ROW_CAST: [SdRole, number][] = [
+  ['fan', 21],
+  ['mom', 0],
+  ['dad', 0],
+  ['fan', 22],
+  ['cop', 0],
+  ['soldier', 0],
+  ['fan', 23],
+  ['fan', 24],
+];
+/** which cast member is centred on which word (index into ROW_CAST) */
+const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
+/** the tracking camera: how far behind the row (m), how high over the row's tread, the lens */
+const ROW_CAM = { back: 1.8, up: 1.85, fov: 36, fovP: 52 };
+/** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
+const MARCH_U: [number, number] = [0.12, 0.38];
+const MARCH_N = 2200;
+/** the aisles shot: a crane over the track at u0 (d m out from the wall, y m up), looking along the stand to u1 */
+const AISLES_CAM = { u0: 0.175, u1: 0.255, d: -9, y: 15, fov: 38 };
+const MARCH_T0 = 96;
+/** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
+const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58 };
+/** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] */
+const WALKERS: [SdRole, number, number, number][] = [
+  ['fan', 31, 0.55, 1.4],
+  ['nurse', 1, -0.6, 2.3],
+  ['farmer', 0, 1.2, 3.4],
+  ['fan', 33, -1.3, 1.1],
+  ['student', 1, 0.2, 4.6],
+  ['grandma', 1, -0.3, 5.5],
+];
+/** the stranger who falls in step on "you": from behind on the right, to beside the lens */
+const STRANGER = { role: 'builder' as SdRole, variant: 2, side: -0.75, from: -2.2, to: 0.15, dur: 1.1 };
+
+// ---------------------------------------------------------------- state
+/** a reusable seat frame */
+const TF = seatFrame(0);
+let st: Stadium;
+let cards: CardSection;
+let board: Scoreboard;
+let T: DTimes;
+let chant: Picture;
+let live: Uint8Array;
+let westSeat: Uint8Array;
+let alone: SdPerson;
+let aloneSeat = 0;
+let torches: SdTorches;
+let torchSeats: number[] = [];
+let torchOn: number[] = [];
+let row: { p: SdPerson; seat: number }[] = [];
+/** the seats behind the row the tracking camera passes through (left empty while it does) */
+let behindRow: number[] = [];
+let march: March;
+let walkers: SdPerson[] = [];
+let stranger: SdPerson;
+
+type ShotId = 'D' | 'C' | 'L' | 'P' | 'W' | 'O' | 'R' | 'A' | 'K';
+function shotAt(t: number) {
+  const cuts: [ShotId, number][] = [
+    ['D', -1e9],
+    ['C', T.quarter + CUT.board25],
+    ['L', T.quarter + CUT.alone],
+    ['P', T.everyone2],
+    ['W', T.else + CUT.wide],
+    ['O', T.too + CUT.board100],
+    ['R', T.moms + CUT.row],
+    ['A', T.would],
+    ['K', T.right],
+  ];
+  let k = 0;
+  for (let i = 0; i < cuts.length; i++) if (t >= cuts[i][1]) k = i;
+  return { id: cuts[k][0], t0: Math.max(T.quarterOn, cuts[k][1]), t1: cuts[k + 1]?.[1] ?? T.chorus3On };
+}
+
+/** every bank dies on "If" (one after another) and strikes again from "else" */
+function banks(t: number) {
+  return (p: number, b: number): BankState => {
+    const k = p * BANKS + b;
+    const tOn = T.else + k * STRIKE_STEP;
+    if (t >= tOn) return bankOn(t, tOn);
+    return bankOff(t, T.if + k * KILL_STEP);
+  };
+}
+
+/** how many cards are up (fraction, ramped): all (the bridge's) → none on "If" → a quarter → all */
+function upRamp(t: number) {
+  if (t < T.believed) return cards.holdersUp(0, T.if, DOWN_DUR, 1);
+  if (t < T.else) return cards.holdersUp(0.25, T.believed, Math.max(0.3, T.quarter - T.believed), 0);
+  return cards.holdersUp(1, T.else, Math.max(0.3, T.too - T.else), 0.25);
+}
+function standRamp(t: number) {
+  if (t < T.else) return cards.standing(0, T.if, 0.8, 0.35);
+  return cards.standing(1, T.else, Math.max(0.4, T.too - T.else + 0.2), 0);
+}
+
+function layers(): Layer[] {
+  return [
+    // the bridge's last picture, still up as the quarter starts
+    { t0: T.quarterOn - 5, fn: (i) => live[i], flip: { kind: 'cut' }, clean: true },
+    // in the dark, as the cards come down: the chant on the west stand, red everywhere else
+    { t0: T.if + 0.3, fn: (i) => (westSeat[i] ? CLEAR : INK.red), flip: { kind: 'cut' } },
+    { t0: T.if + 0.3, region: WEST, picture: chant, flip: { kind: 'cut' }, clean: true },
+    // the drum build: every card in the bowl turns to its white side, a wave round the bowl (chorus 3 flips it red)
+    { t0: T.right, ink: INK.white, flip: { kind: 'round', from: 0.25, dur: WHITE_DUR, both: true } },
+  ];
+}
+
+/** the seat of the lone woman and the band-1 section in the west stand's middle */
+function westMid() {
+  const B = BOWL.bands[1];
+  let best = B.first;
+  let bd = 1e9;
+  for (let s = 0; s < B.sections; s++) {
+    const d = Math.abs(SECTIONS[B.first + s].uMid - 0.75);
+    if (d < bd) {
+      bd = d;
+      best = B.first + s;
+    }
+  }
+  return best;
+}
+function eastMid() {
+  const B = BOWL.bands[1];
+  let best = B.first;
+  let bd = 1e9;
+  for (let s = 0; s < B.sections; s++) {
+    const d = Math.abs(SECTIONS[B.first + s].uMid - 0.25);
+    if (d < bd) {
+      bd = d;
+      best = B.first + s;
+    }
+  }
+  return best;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D7262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const t0 = performance.now();
+    const lap = (what: string) => void (performance.now() - t0, what);
+    T = dTimes(ctx);
+    const { cin } = ctx;
+    const env = cin.envMap;
+    // the people first: their sculpts load (in workers, from the baked cache) while the rest is built
+    preloadSdPeople([...ROW_CAST, ...WALKERS.map(([r, v]) => [r, v] as [SdRole, number]), [STRANGER.role, STRANGER.variant], ['nurse', 3], ['kid', 1]]);
+    st = await Stadium.get(cin);
+    lap('stadium');
+    cards = new CardSection(SEATS, { env });
+    ctx.group.add(cards.group);
+    chant = chantPicture(cards);
+    live = liveInks(cards);
+    lap('cards + pictures');
+    westSeat = new Uint8Array(SEATS.count);
+    const wm = cards.regionMap(WEST);
+    for (let k = 0; k < wm.idx.length; k++) westSeat[wm.idx[k]] = 1;
+    // the board: CARDS UP 25% on "quarter", 100% on "too"; the caption on "everyone"
+    board = new Scoreboard({ id: 'shut/quarter', env });
+    await board.ready();
+    ctx.group.add(board.group);
+    const [upName, q25] = SHARED.quarter.believe.split(': ');
+    const q100 = SHARED.quarter.all.split(': ')[1];
+    board.set('nameL', upName);
+    board.hang('numL', q25, T.quarter);
+    board.hang('numL', q100, T.too);
+    board.drop('cap', SHARED.quarter.knew, T.everyone2 + 0.6, { lines: 1 });
+    // the lone woman
+    const ws = westMid();
+    aloneSeat = seatIndex(ws, ALONE.row, ALONE.col);
+    alone = new SdPerson('nurse', { env, variant: 3, seat: [ws, ALONE.row, ALONE.col], card: { front: SD.cardRed, back: SD.cardWhite }, torchLight: false });
+    ctx.group.add(alone.group);
+    // the torches round her (seats of nearby sections, in an order spreading out from her)
+    const cand: { i: number; d: number }[] = [];
+    const me = seatFrame(aloneSeat).pos.clone();
+    for (let sec = ws - TORCH.secs; sec <= ws + TORCH.secs; sec++)
+      for (let r = 1; r <= 25; r++)
+        for (let c = 1; c <= 40; c++) {
+          const i = seatIndex(sec, r, c);
+          if (i === aloneSeat || hash(i * 0.913) > 0.12) continue;
+          cand.push({ i, d: me.distanceTo(new THREE.Vector3(SEATS.pos[i * 3], SEATS.pos[i * 3 + 1], SEATS.pos[i * 3 + 2])) });
+        }
+    cand.sort((a, b) => a.d + hash(a.i) * 6 - (b.d + hash(b.i) * 6));
+    torchSeats = cand.slice(0, TORCH.n).map((c) => c.i);
+    torchOn = torchSeats.map((_, k) => T.knew + (k / TORCH.n) * TORCH.spread + hash(k * 3.3) * 0.15);
+    torches = new SdTorches(torchSeats.length, env);
+    ctx.group.add(torches.group);
+    // the row in the east stand
+    const es = eastMid();
+    row = ROW_CAST.map(([role, variant], k) => {
+      const col = ROW.col + k;
+      const p = new SdPerson(role, { env, variant, seat: [es, ROW.row, col], card: { front: SD.cardRed, back: SD.cardWhite } });
+      ctx.group.add(p.group);
+      return { p, seat: seatIndex(es, ROW.row, col) };
+    });
+    for (let r = ROW.row + 1; r <= ROW.row + 3; r++) for (let c = ROW.col - 3; c <= ROW.col + ROW_CAST.length + 2; c++) behindRow.push(seatIndex(es, r, c));
+    // the march
+    march = new March({ uFrom: MARCH_U[0], uTo: MARCH_U[1], n: MARCH_N, t0: MARCH_T0, env });
+    ctx.group.add(march.crowd.group);
+    walkers = WALKERS.map(([role, variant]) => {
+      const p = new SdPerson(role, { env, variant, seat: null, card: { front: SD.cardRed, back: SD.cardWhite } });
+      ctx.group.add(p.group);
+      return p;
+    });
+    stranger = new SdPerson(STRANGER.role, { env, variant: STRANGER.variant, seat: null, card: { front: SD.cardRed, back: SD.cardWhite } });
+    ctx.group.add(stranger.group);
+    lap('built');
+    await Promise.all([alone.ready, ...row.map((r) => r.p.ready), ...walkers.map((w) => w.ready), stranger.ready]);
+    lap('people ready');
   },
-  lyrics: () => ({ ...RALLY }),
+
+  update(ctx, sub) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const s = shotAt(sub.frameT);
+    const portrait = cin.portrait;
+    const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
+    st.attach(ctx.group);
+    let near = 0.2;
+    let exposure = 1.5;
+    const aF = seatFrame(aloneSeat);
+    // the walking camera's place on the track (and the marchers it clears round itself)
+    const camS = WALK.s0 + (t - T.right) * WALK.speed;
+    const camP = trackPoint(camS, WALK.lane);
+    switch (s.id) {
+      case 'D': {
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 42 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
+        const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.05);
+        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        exposure = EXPOSURE.dark;
+        break;
+      }
+      case 'C':
+      case 'O': {
+        const v = board.view(s.id === 'C' ? 'numL' : 'face', portrait, s.id === 'C' ? 26 : 30);
+        const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.06);
+        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        exposure = EXPOSURE.board;
+        break;
+      }
+      case 'L': {
+        // behind and above her right shoulder, down the dark stand toward the field
+        const pos = aF.pos.clone().addScaledVector(aF.facing, -1.55).addScaledVector(aF.right, 0.55).add(new THREE.Vector3(0, 1.5, 0));
+        const target = aF.pos.clone().addScaledVector(aF.facing, 8).add(new THREE.Vector3(0, -1.6, 0));
+        pos.add(shake(t, 0.006, 3));
+        cin.shot(pos, target, { fov: portrait ? 50 : 34, focus: 1.7, aperture: 0.025 });
+        exposure = EXPOSURE.alone;
+        near = 0.04;
+        break;
+      }
+      case 'P': {
+        // her eyes, turned round: up the stand behind her at the rows holding their cards up
+        const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
+        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 3.2 + u * 0.6, 0));
+        cin.shot(eye.add(shake(t, 0.01, 7)), target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
+        exposure = EXPOSURE.pov + (EXPOSURE.wide - EXPOSURE.pov) * smooth(seg(t, T.else, T.else + 0.5));
+        near = 0.05;
+        break;
+      }
+      case 'W': {
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 44 : 30 });
+        const pos = v.pos.clone().lerp(v.target, 0.04 - smooth(u) * 0.04);
+        cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        exposure = EXPOSURE.wide;
+        break;
+      }
+      case 'R': {
+        // track along the row from behind: each one centred on their word
+        const beats: [number, number][] = [
+          [T.moms - 0.9, ROW_BEATS.moms - 0.9],
+          [T.moms, ROW_BEATS.moms],
+          [T.dads, ROW_BEATS.dads],
+          [T.cops, ROW_BEATS.cops],
+          [T.soldiers, ROW_BEATS.soldiers],
+          [T.would + 0.4, ROW_BEATS.soldiers + 0.6],
+        ];
+        let k = 0;
+        while (k < beats.length - 2 && t > beats[k + 1][0]) k++;
+        const [ta, ia] = beats[k];
+        const [tb, ib] = beats[k + 1];
+        const f = smooth(seg(t, ta, tb));
+        const idx = ia + (ib - ia) * f;
+        const i0 = Math.max(0, Math.min(row.length - 1, Math.floor(idx)));
+        const i1 = Math.min(row.length - 1, i0 + 1);
+        const a = seatFrame(row[i0].seat);
+        const b = seatFrame(row[i1].seat);
+        const ff = idx - Math.floor(idx);
+        const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, ff)));
+        const tread = SEATS.tread[row[i0].seat];
+        const pos = p.clone().addScaledVector(a.facing, -ROW_CAM.back).setY(tread + ROW_CAM.up);
+        const target = p.clone().addScaledVector(a.facing, 12).setY(tread + 2.4);
+        cin.shot(pos, target, { fov: portrait ? ROW_CAM.fovP : ROW_CAM.fov, focus: ROW_CAM.back + 0.2, aperture: 0.02 });
+        exposure = EXPOSURE.row;
+        near = 0.05;
+        break;
+      }
+      case 'A': {
+        // a crane over the track in front of the east stand, looking along its front: every aisle a river of people
+        // coming down through the gates onto the track
+        const a = pathPoint(AISLES_CAM.u0, AISLES_CAM.d);
+        const b = pathPoint(AISLES_CAM.u1, 4);
+        const pos = new THREE.Vector3(a.x, AISLES_CAM.y - smooth(u) * 2, a.z);
+        const target = new THREE.Vector3(b.x, 3.5, b.z);
+        cin.shot(pos, target, { fov: portrait ? 50 : AISLES_CAM.fov, focus: pos.distanceTo(target), aperture: 0 });
+        exposure = EXPOSURE.aisles;
+        near = 0.5;
+        break;
+      }
+      case 'K': {
+        // walking with them: the lens at shoulder height on the track, the march ahead and the east stand beside
+        const fwd = new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0));
+        const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * 0.018;
+        const pos = camP.clone().setY(WALK.y + bob).add(shake(t, 0.012, 9));
+        const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, -0.15, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
+        cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2, aperture: 0.02 });
+        exposure = EXPOSURE.walk;
+        near = 0.05;
+        break;
+      }
+    }
+    st.pose(cin, t, { banks: banks(t), near, sky: 1 });
+    cin.grade.exposure = exposure;
+    // ---- the torches round the lone woman (the phones held up over her neighbours' heads)
+    const TL: { pos: THREE.Vector3; intensity: number }[] = [];
+    const camPos = cin.camera.position;
+    const lit: { pos: THREE.Vector3; on: number; d: number }[] = [];
+    torches.update((k, m) => {
+      const i = torchSeats[k];
+      const f = seatFrame(i, TF);
+      const on = smooth(seg(t, torchOn[k], torchOn[k] + 0.12)) * (1 - smooth(seg(t, T.too + 1.2, T.too + 2.4)));
+      const raise = smooth(seg(t, torchOn[k] - 0.5, torchOn[k] - 0.05));
+      if (raise <= 0.001 || s.id === 'R' || s.id === 'A' || s.id === 'K') {
+        m.visible = false;
+        return;
+      }
+      const side = hash(i * 1.7) < 0.5 ? 1 : -1;
+      m.x = f.cardSeated.x + f.right.x * 0.18 * side;
+      m.z = f.cardSeated.z + f.right.z * 0.18 * side;
+      m.y = f.cardSeated.y + 0.12 + raise * 0.5;
+      m.yaw = SEATS.yaw[i];
+      m.pitch = 0.25;
+      m.on = on;
+      if (on > 0.05) lit.push({ pos: new THREE.Vector3(m.x, m.y, m.z), on, d: (m.x - camPos.x) ** 2 + (m.z - camPos.z) ** 2 });
+    });
+    lit.sort((a, b) => a.d - b.d);
+    for (const l of lit.slice(0, 24)) TL.push({ pos: l.pos, intensity: 0.9 * l.on });
+    setExtraLights(lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 })));
+    // ---- the cards
+    const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : [])];
+    cards.update(cin, sub, {
+      base: INK.red,
+      layers: layers(),
+      up: upRamp(sub.frameT),
+      stand: standRamp(sub.frameT),
+      missing,
+      lights: { torches: TL },
+    });
+    board.update(t, { floods: st.flood, windows: [1, 1] });
+    // ---- the lone woman: up with the quarter; looks left and right; turns round on "that"
+    const look = s.id === 'L' ? Math.sin((t - s.t0) * 2.2) * 0.55 : 0;
+    const turnK = smooth(seg(t, T.that, T.everyone2 + 0.2));
+    alone.update(t, {
+      seat: aloneSeat,
+      sit: 1 - smooth(seg(t, T.else, T.else + 0.8)),
+      card: t < T.believed ? 0.05 : 0.05 + 0.95 * smooth(seg(t, T.believed + 0.2, T.believed + 0.8)),
+      turn: look * (1 - turnK) + turnK * 2.2,
+      nod: -0.1 * turnK,
+      frameT: sub.frameT,
+      visible: s.id === 'L' || s.id === 'D',
+    });
+    // ---- the row: standing, cards up, a little life
+    row.forEach((r, k) => {
+      r.p.update(t, { seat: r.seat, sit: 0, card: 1.12 + 0.06 * Math.sin(t * 1.3 + k), sway: Math.sin(t * 0.8 + k * 1.7) * 0.05, child: { card: 1.5 }, frameT: sub.frameT, visible: s.id === 'R' });
+    });
+    // ---- the march and the walkers round the lens
+    const walking = s.id === 'A' || s.id === 'K';
+    march.update(t, { visible: walking, hide: s.id === 'K' ? { at: camP, r: 3.2 } : undefined });
+    const fwd = new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0));
+    const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    walkers.forEach((w, k) => {
+      const [, , side, ahead] = WALKERS[k];
+      const drift = Math.sin(t * 0.7 + k * 2.1) * 0.15;
+      const p = camP.clone().addScaledVector(left, side + drift * 0.3).addScaledVector(fwd, ahead + drift);
+      p.y = 0;
+      const stepS = camS + ahead + k * 0.37;
+      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: 1.45, frameT: sub.frameT, visible: s.id === 'K' });
+    });
+    const sIn = smooth(seg(t, T.you4 - STRANGER.dur * 0.8, T.you4 + STRANGER.dur * 0.2));
+    const sp = camP.clone().addScaledVector(left, STRANGER.side).addScaledVector(fwd, STRANGER.from + (STRANGER.to - STRANGER.from) * sIn);
+    sp.y = 0;
+    stranger.update(t, { pos: sp, yaw: camP.yaw ?? 0, walk: (camS + STRANGER.from + (STRANGER.to - STRANGER.from) * sIn) / 0.72, card: 1.3, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    void PYLON_COUNT;
+    void TRACK;
+  },
+
+  lyrics(ctx, t) {
+    const s = shotAt(t);
+    switch (s.id) {
+      case 'L':
+      case 'P':
+      case 'R':
+      case 'K':
+        return { ...RALLY, place: 'low' };
+      default:
+        return { ...RALLY, place: 'high' };
+    }
+  },
 };
+
+/** a point just ahead of the lens (where the stranger glances) */
+function pos2(camP: THREE.Vector3, fwd: THREE.Vector3, left: THREE.Vector3) {
+  return camP.clone().addScaledVector(fwd, 1.2).addScaledVector(left, 0.2).setY(WALK.y);
+}
+
 export default section;

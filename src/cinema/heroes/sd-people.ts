@@ -1477,3 +1477,82 @@ export function crowdField(n: number, rect: { x0: number; x1: number; z0: number
   }
   return out;
 }
+
+// ====================================================================== PHONE TORCHES (instanced)
+/** one torch's state, set by the caller each sub-frame */
+export interface Torch {
+  x: number;
+  y: number;
+  z: number;
+  /** the way the torch points (Object3D rotation.y: local +z out of the LED) and its tilt up (rad) */
+  yaw: number;
+  pitch: number;
+  /** 0..1 the LED */
+  on: number;
+  visible: boolean;
+}
+
+/**
+ * Phones held up in a crowd, each with its torch: a dark slab and a hot white LED that blooms (the only glow a
+ * person carries). For the quarter's "torches come on one by one" across a stand. The caller places them (a fan's
+ * raised hand: seatFrame(i).cardStanding + up) and passes the nearest few to B's cards as `lights.torches`.
+ *   const torches = new SdTorches(400);  ctx.group.add(torches.group);
+ *   torches.update((i, m) => { m.x = …; m.y = …; m.z = …; m.yaw = …; m.on = 0..1; });
+ */
+export class SdTorches {
+  readonly group = new THREE.Group();
+  readonly n: number;
+  private body: THREE.InstancedMesh;
+  private led: THREE.InstancedMesh;
+  private st: Torch = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: 0, visible: true };
+  private m4 = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private e = new THREE.Euler();
+  private p = new THREE.Vector3();
+  private s = new THREE.Vector3(1, 1, 1);
+  private c = new THREE.Color();
+  constructor(n: number, env?: THREE.Texture) {
+    this.n = n;
+    const bm = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.3 });
+    if (env) {
+      bm.envMap = env;
+      bm.envMapIntensity = 0.2;
+    }
+    this.body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.072, 0.15, 0.008), bm, n);
+    const lg = new THREE.CircleGeometry(0.006, 10);
+    lg.translate(0.022, 0.06, 0.0045);
+    this.led = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    for (const im of [this.body, this.led]) {
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.frustumCulled = false;
+      this.group.add(im);
+    }
+    for (let i = 0; i < n; i++) this.led.setColorAt(i, new THREE.Color(0, 0, 0));
+  }
+  update(fn: (i: number, m: Torch) => void) {
+    const m = this.st;
+    const torch = new THREE.Color(SD.torch);
+    for (let i = 0; i < this.n; i++) {
+      m.x = m.y = m.z = 0;
+      m.yaw = 0;
+      m.pitch = 0;
+      m.on = 0;
+      m.visible = true;
+      fn(i, m);
+      if (!m.visible) {
+        this.m4.makeScale(0, 0, 0);
+        this.body.setMatrixAt(i, this.m4);
+        this.led.setMatrixAt(i, this.m4);
+        continue;
+      }
+      this.q.setFromEuler(this.e.set(-m.pitch, m.yaw, 0, 'YXZ'));
+      this.m4.compose(this.p.set(m.x, m.y, m.z), this.q, this.s);
+      this.body.setMatrixAt(i, this.m4);
+      this.led.setMatrixAt(i, this.m4);
+      this.led.setColorAt(i, this.c.copy(torch).multiplyScalar(m.on * 60));
+    }
+    this.body.instanceMatrix.needsUpdate = true;
+    this.led.instanceMatrix.needsUpdate = true;
+    if (this.led.instanceColor) this.led.instanceColor.needsUpdate = true;
+  }
+}
