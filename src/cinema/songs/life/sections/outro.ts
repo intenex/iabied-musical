@@ -49,11 +49,17 @@ export const BACK_SILL = 1.0;
 /** the sunlit air in the sill shot (hall.air): a trace, so the disc reads against the window */
 export const AIR_SILL = 0.002;
 /** O3: the camera's distance from the card (m), its height above the card's centre, and the fov */
-export const CARD_CAM = { dist: [0.95, 1.1] as [number, number], up: [0.02, 0.1] as [number, number], fov: [34, 38] as [number, number] };
+export const CARD_CAM = { dist: [1.0, 1.1] as [number, number], up: [0.03, 0.1] as [number, number], fov: [34, 38] as [number, number] };
 
 /** 9:16: the frame's centre and width on the cloth (m) for the IF shots, so its right edge stops before ANYONE */
 export const PORTRAIT_X = 0.11;
 export const PORTRAIT_W = 0.36;
+/** 9:16: the card's shot (cloth x of its centre, width shown): the whole card, the thesis just out of frame */
+export const PORTRAIT_CARD = { x: 0.04, w: 0.38 };
+/** 16:9: the card's shot (cloth x of the frame's centre, width shown at the panel): the card, the IF, the thesis whole */
+export const LAND_CARD = { x: 0.34 };
+/** where the card stands on the shelf, left of the IF's centre (m): further left in 9:16, so its shot clears the thesis */
+export const CARD_DX = { land: -0.03, port: -0.12 };
 
 /** move a target along the panel's width so it sits at cloth x */
 function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
@@ -96,7 +102,7 @@ const section: CinemaSection = {
     const frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
     const card = await EndCard.create(SHARED.endCard);
-    card.place(frame);
+    card.place(frame, ctx.cin.portrait ? CARD_DX.port : CARD_DX.land);
     ctx.group.add(card.group);
     const disc = new SunDisc();
     ctx.group.add(disc.mesh);
@@ -169,11 +175,14 @@ const section: CinemaSection = {
         const k = easeInOutCubic(seg(u, 0, 1.4));
         const d = (P ? CARD_CAM.dist[1] : CARD_CAM.dist[0]) + 0.08 * (1 - k);
         const pos = cp.clone().addScaledVector(cn, d).add(new THREE.Vector3(0, P ? CARD_CAM.up[1] : CARD_CAM.up[0], 0));
-        let target = cp.clone().lerp(frame.anchor('if'), P ? 0.46 : 0.42);
+        let target = cp.clone().lerp(frame.anchor('if'), P ? 0.46 : 0.52);
         let fov = CARD_CAM.fov[0];
         if (P) {
-          target = aimAt(frame, target, PORTRAIT_X);
-          fov = fovForWidth(PORTRAIT_W, pos.distanceTo(cp), 9 / 16);
+          target = aimAt(frame, target, PORTRAIT_CARD.x);
+          fov = fovForWidth(PORTRAIT_CARD.w, pos.distanceTo(cp), 9 / 16);
+        } else {
+          // 16:9: the card, the gold IF and the whole thesis beside it (the aim drifts right of the card)
+          target = aimAt(frame, target, LAND_CARD.x);
         }
         f = { pos, target, fov, focus: pos.distanceTo(cp) };
         ap = 0.0018;

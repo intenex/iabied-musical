@@ -18,7 +18,7 @@ import { WL } from '../palette.ts';
  */
 
 /** the card (m), its lean back against the stretcher (rad), and how far left of the IF's centre it stands (m) */
-export const CARD = { w: 0.33, h: 0.22, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: 0.0, px: 4400, gain: 1.35, curve: 2.75 };
+export const CARD = { w: 0.33, h: 0.22, thick: 0.006, lean: THREE.MathUtils.degToRad(13), dx: -0.12, px: 4400, gain: 1.35, curve: 2.75 };
 
 export interface EndCardWords {
   line1: string;
@@ -132,8 +132,8 @@ export class EndCard {
     return new EndCard(printCard(words));
   }
   /** prop it on the frame's shelf under the IF, leaning back against the bottom stretcher */
-  place(frame: WlFrame) {
-    const s = frame.shelf(frame.ifLocalX() + CARD.dx, 0.72);
+  place(frame: WlFrame, dx = CARD.dx) {
+    const s = frame.shelf(frame.ifLocalX() + dx, 0.72);
     const g = this.group;
     g.position.copy(s.p);
     g.rotation.set(0, 0, 0);
