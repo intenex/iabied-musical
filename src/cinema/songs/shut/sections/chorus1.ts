@@ -96,8 +96,7 @@ function shotAt(t: number): { id: ShotId; t0: number; t1: number } {
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     st = await Stadium.get(ctx.cin);
-    cards = new CardSection(SEATS);
-    ctx.group.add(cards.group);
+    cards = CardSection.shared(ctx.cin);
     C = chorusTimes(ctx.clock, 'chorus1');
     T = countTimes(ctx.clock);
     R = chorusRegions('c1');
@@ -108,11 +107,12 @@ const section: CinemaSection = {
     board = new Scoreboard({ id: 'shut/chorus1', env: ctx.cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
-    chorusBoard(board, C, T, (t) => unwatchedAt(t, T), { from: 52, to: 72.2 });
+    chorusBoard(board, C, T, (t) => unwatchedAt(t, T), { from: 52, to: 72.2, chorus: 1 });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const { cin } = ctx;
     st.attach(ctx.group);
+    cards.attach(ctx.group);
     const sh = shotAt(sub.frameT);
     const u = (sub.t - sh.t0) / Math.max(0.1, sh.t1 - sh.t0);
     const por = cin.portrait;

@@ -52,7 +52,12 @@ export interface ChorusRegions {
   others: Region;
   all: Region;
   bowl: Region;
+  /** the north end under the scoreboard, read from the pitch (chorus 2: the meter and the three gestures) */
+  north: Region;
 }
+/** where the north end's pictures read straight from: on the pitch, south of the centre spot, a camera's height up */
+export const NORTH_EYE = new THREE.Vector3(0, 3, 38);
+export const NORTH_U: [number, number] = [0.915, 0.085];
 export function chorusRegions(tag: string): ChorusRegions {
   const eye = cardsEye(FAR_C);
   return {
@@ -61,6 +66,7 @@ export function chorusRegions(tag: string): ChorusRegions {
     others: { u0: FAR_U[1], u1: FAR_U[0], name: `${tag}-others` },
     all: { name: `${tag}-all` },
     bowl: { gaps: false, name: `${tag}-bowl` },
+    north: { u0: NORTH_U[0], u1: NORTH_U[1], from: NORTH_EYE, name: `${tag}-north` },
   };
 }
 
@@ -80,6 +86,30 @@ export interface ChorusPictures {
   letter: Picture;
   map: (t: number) => Picture;
   meter: (t: number) => Picture;
+}
+
+export interface Chorus2Pictures {
+  north: { pause: Picture; promise: Picture; release: Picture; stock: Picture; meter: (t: number) => Picture };
+}
+/** chorus 2's extra pictures on the north end (under the scoreboard): the power meter and the three gestures */
+export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [number, number]): Chorus2Pictures {
+  const n = (fn: (p: Picture) => Picture) => fn(cards.picture(R.north));
+  const base = cards.picture(R.north);
+  const [m0, m1] = meter;
+  return {
+    north: {
+      pause: n(pausePic),
+      promise: n(promisePic),
+      release: n(releasePic),
+      stock: n((p) => p.fill(INK.stock)),
+      // the needle climbs into the red over [m0, m1], one flip frame per tenth of a second, then trembles there
+      meter: (t: number) => {
+        const k = Math.floor(Math.max(0, t - m0) * 10) / 10 / Math.max(0.1, m1 - m0);
+        const shake = t > m1 ? 0.03 * Math.sin(Math.floor(t * 8) * 2.1) : 0;
+        return meterPic(base.clone(), Math.min(0.97, k * 0.95 + shake));
+      },
+    },
+  };
 }
 
 export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }): ChorusPictures {
@@ -151,8 +181,57 @@ export function chorusLayers(R: ChorusRegions, P: ChorusPictures, C: ChorusTimes
   return { layers, waves };
 }
 
+/**
+ * CHORUS 2's layers: as chorus 1, except that the far stand keeps the map through "Every nation" (the hidden island
+ * pulsing from the second chant's "down!)") while the north end under the scoreboard draws the power meter, its
+ * needle climbing into the red; on "Not a pause …" the far stand draws the sealed letter (its wax seal of several
+ * nations) while the north end flips the three gestures up and face down on their words; the third chant brings the
+ * map back and the island is ringed red (T.circle); "breathe" as chorus 1, the breath bigger.
+ */
+export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pictures, C: ChorusTimes, base: Layer[] = []): { layers: Layer[]; waves: (t: number) => Wave[] } {
+  const ripple = (dur: number) => ({ kind: 'ripple' as const, at: [0.5, 0.5] as [number, number], dur });
+  const redOthers = (t0: number): Layer => ({ t0, region: R.others, ink: INK.red, flip: { kind: 'round', from: FAR_C, dur: ECHO_ROUND, both: true } });
+  const N = P2.north;
+  const northDown = (t0: number): Layer => ({ t0, region: R.north, picture: N.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true });
+  const layers: Layer[] = [
+    ...base,
+    { t0: C.shut1, region: R.far, picture: P.chant, flip: ripple(CHANT_RIPPLE), clean: true },
+    redOthers(C.echo1),
+    { t0: C.every - 0.05, region: R.map, picture: P.map, flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
+    { t0: C.nationEvery - 0.08, region: R.others, fn: (s) => { const k = sealOfSeat(s); return k === CLEAR ? INK.white : k; }, flip: { kind: 'round', from: FAR_C, dur: SEALS_ROUND, both: true } },
+    { t0: C.nationEvery + 0.1, region: R.north, picture: N.meter, flip: { kind: 'wipe', dir: 'up', dur: 0.3 }, clean: true },
+    // not a pause, not a promise, not a press release: the north end flips each up and face down; the far stand writes
+    // the letter
+    { t0: C.not - 0.05, region: R.far, picture: P.letter, flip: { kind: 'wipe', dir: 'down', dur: 0.4 }, clean: true },
+    { t0: C.pause - LEAD, region: R.north, picture: N.pause, flip: ripple(0.24), clean: true },
+    northDown(C.not2 - 0.1),
+    { t0: C.promise - LEAD, region: R.north, picture: N.promise, flip: ripple(0.24), clean: true },
+    northDown(C.not3 - 0.1),
+    { t0: C.press - LEAD, region: R.north, picture: N.release, flip: ripple(0.24), clean: true },
+    northDown((C.release + C.shut3[0]) / 2),
+    // the third chant: the map back on the far stand (the island ringed red on the last "down!)"), the bowl red
+    { t0: C.shut3[0], region: R.map, picture: P.map, flip: ripple(CHANT_RIPPLE) },
+    redOthers(C.shut3[0] + 0.1),
+    { t0: C.and - 0.05, region: R.others, fn: oceanOfSeat, flip: { kind: 'round', from: FAR_C, dur: EARTH_ROUND, both: true } },
+    { t0: C.and - 0.05, region: R.map, picture: P.map, flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.5 } },
+  ];
+  const echo = (t0: number, dir: 1 | -1): Wave => ({ t0, speed: ECHO_WAVE.speed, startU: dir > 0 ? FAR_U[1] : FAR_U[0], laps: 1, amp: ECHO_WAVE.amp, width: ECHO_WAVE.width, dir, span: 0.5 - (FAR_U[1] - FAR_U[0]) / 2, ink: INK.white, band: ECHO_WAVE.band });
+  const waves = (t: number): Wave[] => {
+    // the breath, bigger: both ways round from the far stand, slower, a wider pale band
+    if (t >= C.world - 0.5)
+      return [1, -1].map((dir) => ({ t0: C.world, speed: BREATH2.speed, startU: FAR_C, laps: 1, amp: BREATH.amp, width: BREATH2.width, dir, span: 0.5, ink: INK.ice, band: BREATH2.band }));
+    if (t >= C.shut3[2] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1), echo(C.shut3[2], 1), echo(C.shut3[2], -1)];
+    if (t >= C.shut3[1] - 0.2) return [echo(C.shut3[1], 1), echo(C.shut3[1], -1)];
+    if (t >= C.echo2 - 0.2 && t < C.nationEvery) return [echo(C.echo2, 1), echo(C.echo2, -1)];
+    return [];
+  };
+  return { layers, waves };
+}
+/** chorus 2's breath: half a lap each way from the far stand, meeting opposite it (laps/s), wider */
+export const BREATH2 = { speed: 0.11, width: 0.8, band: 0.08 };
+
 /** the scoreboard's program for a chorus (C's board: words from copy.ts › B_CHORUS) */
-export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, unwatched: (t: number) => number, o: { from: number; to: number; extras?: (b: Scoreboard) => void }) {
+export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, unwatched: (t: number) => number, o: { from: number; to: number; chorus: 1 | 2; crooked?: number }) {
   const W = B_CHORUS.board1;
   board.set('nameL', W.watched);
   board.set('nameR', W.unwatched);
@@ -160,13 +239,21 @@ export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, un
   board.set('numL', String(24 - unwatched(o.from)));
   board.drop('cap', W.map, C.every + 0.5);
   board.drop('cap', W.rings, C.see + 1.15);
-  board.count(unwatched, o.from, o.to);
-  board.count((t) => 24 - unwatched(t), o.from, o.to, 'numL');
+  // the next plates on the crowd's "down!)" (THE COUNT): UNWATCHED down a step, WATCHED up (in chorus 2 the operator
+  // hangs the 3 a little crooked)
+  const step = T.hang[o.chorus - 1];
+  board.hang('numR', String(unwatched(step + 0.01)), step, { crooked: o.crooked });
+  board.hang('numL', String(24 - unwatched(step + 0.01)), step + 0.45);
   board.slide('line1', W.treaty, C.nation);
   board.slide('line2', W.treatyLine, C.sign);
-  board.drop('cap', W.meant, C.meanIt + 0.1);
-  board.drop('cap', W.instead, C.promise);
-  o.extras?.(board);
+  if (o.chorus === 1) {
+    board.drop('cap', W.meant, C.meanIt + 0.1);
+    board.drop('cap', W.instead, C.promise);
+  } else {
+    board.drop('cap', B_CHORUS.board2.power, C.nation + 0.2);
+    board.drop('cap', B_CHORUS.board2.letter, C.not + 0.3);
+    board.drop('cap', W.instead, C.release);
+  }
 }
 
 /** a point a little way in front of the far stand's picture centre (for cameras) */

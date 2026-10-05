@@ -380,9 +380,9 @@ void main() {
     specPow = 14.0;
 #ifdef NEAR
     if (!field && k > 10.5) {
-      vec2 q = vec2(-vLocal.x, vLocal.y);
-      if (vTextFlip > 0.5) q = -q;
-      if (!front) q.x = -q.x;
+      // as the holder reads it: their right is the card's −x (a flip about the card's x axis turns the text upside
+      // down, never mirrors it)
+      vec2 q = vec2(-vLocal.x, vTextFlip > 0.5 ? -vLocal.y : vLocal.y);
       float s = stencil(q);
       // sprayed stencil: soft edges, a little overspray
       alb = mix(alb, uStencilInk, s * (0.86 + 0.14 * vn(vLocal.xy * 900.0)));

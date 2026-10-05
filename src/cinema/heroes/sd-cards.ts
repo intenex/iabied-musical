@@ -5,7 +5,8 @@ import { CARD_H, CARD_W, farGeometry, nearGeometry } from './sd-cards-geo.ts';
 import { CLEAR, DOWN, EMPTY, INK, INK_HEX, Picture, SEAL_INKS, solid, type Ink } from './sd-cards-picture.ts';
 import { SD } from '../songs/shut/palette.ts';
 import { SDL_U } from './sd-stadium-light.ts';
-import { bowlPoint } from './sd-stadium-map.ts';
+import { bowlPoint, SEATS } from './sd-stadium-map.ts';
+const SEATS_DEFAULT = () => SEATS as unknown as SeatMapLike;
 import { seatVisibility } from './sd-stadium-parts.ts';
 
 export { CLEAR, DOWN, EMPTY, INK, INK_HEX, Picture, SEAL_INKS, solid, type Ink };
@@ -23,8 +24,9 @@ export { CARD_W, CARD_H };
  *
  * API (stable; it only grows):
  *
- *   const cards = new CardSection(SEATS, { env: cin.envMap });   // once, over A's seat map (SeatMapLike)
- *   ctx.group.add(cards.group);
+ *   const cards = CardSection.shared(ctx.cin);                   // setup: THE film's one instance (over A's SEATS)
+ *   cards.attach(ctx.group);                                     // update: every sub-frame, before cards.update
+ *   (new CardSection(SEATS) still works, but every instance holds 100,000 fans: share it)
  *
  *   // STUNT PROGRAMS: a picture at seat resolution over a region of the bowl (sd-cards-picture.ts for the helpers)
  *   const FAR = { u0: 0.16, u1: 0.34, from: cardsEye(0.25) };            // region: a slice of the bowl (u wraps; v0/v1;
@@ -241,7 +243,30 @@ export function cardsEye(uCentre: number, out = new THREE.Vector3()) {
   return bowlPoint(uCentre + 0.5, 0.36, 2.2, out);
 }
 
+const SHARED_CARDS = new WeakMap<object, CardSection>();
+
 export class CardSection {
+  /**
+   * THE FILM's ONE card section (built once, on first call, for this Cinema): every section shares it and re-parents
+   * it into its own group each update (`cards.attach(ctx.group)`); 100,000 fans exist once in memory. Pictures and
+   * region names belong to their section (prefix region names with your section id: the region cache is shared).
+   */
+  static shared(cin: Cinema): CardSection {
+    let c = SHARED_CARDS.get(cin);
+    if (!c) {
+      c = new CardSection(SEATS_DEFAULT());
+      SHARED_CARDS.set(cin, c);
+    }
+    return c;
+  }
+  static async get(cin: Cinema): Promise<CardSection> {
+    return CardSection.shared(cin);
+  }
+  /** move the shared card section into the section on screen (cheap; call every update) */
+  attach(group: THREE.Object3D) {
+    if (this.group.parent !== group) group.add(this.group);
+  }
+
   readonly group = new THREE.Group();
   readonly uniforms: Record<string, THREE.IUniform>;
   readonly farMat: THREE.ShaderMaterial;
@@ -262,6 +287,7 @@ export class CardSection {
   private vis!: Uint8Array;
   private maps = new Map<unknown, RegionMap>();
   private lastFrameT = NaN;
+  private lastLayers: Layer[] | undefined = undefined;
   private emptySeat: Uint8Array;
   private lateBy: Float32Array;
   readonly nearDist: number;
@@ -734,9 +760,11 @@ export class CardSection {
     }
     const st = F.stand ?? { from: 0, to: 0, t0: 0, dur: 1 };
     (u.uStand.value as THREE.Vector4).set(st.from, st.to, st.t0, Math.max(1e-3, st.dur));
-    if (F.lights) this.light(F.lights);
-    if (sub.frameT !== this.lastFrameT) {
+    // everything a section passes is reset here, so one shared instance never carries a section's state into another
+    this.light(F.lights ?? {});
+    if (sub.frameT !== this.lastFrameT || F.layers !== this.lastLayers) {
       this.lastFrameT = sub.frameT;
+      this.lastLayers = F.layers;
       const eye = F.eye ? new THREE.Vector3(F.eye.x, F.eye.y, F.eye.z) : cin.camera.position.clone();
       const look = new THREE.Vector3(0, 0, -1).applyQuaternion(cin.camera.quaternion);
       this.computeState(sub.frameT, F, eye, look);

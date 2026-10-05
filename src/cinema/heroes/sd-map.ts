@@ -9,8 +9,8 @@ import { NATIONS, NATIONS_SPREAD, NATION_COUNT } from './sd-seals.ts';
  * sites and an observer ring closes round each, seat by seat, in four or five nations' seal colours (A's seals:
  * never two); the scoreboard's UNWATCHED drops a step on the crowd's next "down!)". The clusters are the ones drawn
  * on this map, not real datacenters (SHARED.count): they sit on every continent, and the last three, the hardest to
- * find, are on three small islands of no real country (chorus 2 finds the Pacific one by its power draw and sends it
- * the letter; chorus 3 rings all three).
+ * find, are on three small islands of no real country (chorus 2 finds the Indian Ocean one by its power draw and
+ * sends it the letter; chorus 3 rings all three).
  *
  * API (stable; it only grows):
  *   const T = countTimes(clock)          the COUNT's word times from the timing (see / hang per chorus; override any)
@@ -125,8 +125,9 @@ export const CLUSTERS: { lon: number; lat: number; site: number; chorus: 1 | 2 |
   { lon: 71, lat: -31, site: 8, chorus: 3 },
   { lon: -150, lat: -14, site: 9, chorus: 3 },
 ];
-/** the hidden datacenter found by its power draw in chorus 2 (UNEXPLAINED POWER DRAW; the letter) */
-export const HIDDEN = 23;
+/** the hidden datacenter found by its power draw in chorus 2 (UNEXPLAINED POWER DRAW; the letter): the Indian Ocean
+ *  island (it sits well inside the money shot's frame; the map's ±180° edges run off it) */
+export const HIDDEN = 22;
 /** where the clusters are gathered and watched (the islands are watched where they are) */
 export const SITES: { lon: number; lat: number }[] = [
   { lon: -95, lat: 38 },
@@ -321,7 +322,7 @@ export function paintCount(p: Picture, t: number, T: CountTimes, o: CountOpts = 
       if (i === HIDDEN && t >= T.pulse && !(only < 2)) {
         const on = Math.floor((t - T.pulse) * 2) % 2 === 0;
         if (on) p.ring(x, y, 3.2 * sc, 4.4 * sc, () => INK.gold);
-        if (t >= T.circle) p.ring(x, y, ringR * 1.25, ringR * 1.25 + 1.2 * sc, () => INK.red);
+        if (t >= T.circle && (o.redUntil === undefined || t < o.redUntil)) p.ring(x, y, ringR * 1.25, ringR * 1.25 + 1.2 * sc, () => INK.red);
       }
     }
   });
