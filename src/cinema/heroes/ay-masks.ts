@@ -565,6 +565,8 @@ export interface MaskLook {
   giltHi?: number;
   tool?: number;
   under?: number;
+  /** a soft bounce light from below, as a fraction of the key (shows the underside's form) */
+  belly?: number;
 }
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
@@ -625,7 +627,7 @@ const VERT = /* glsl */ `
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
-  uniform float uWear, uGiltHi, uTool, uHeadYaw;
+  uniform float uWear, uGiltHi, uTool, uHeadYaw, uBelly;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
@@ -767,6 +769,8 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 dif, spec; rigShade(vW, n, v, uShin, dif, spec);
     dif *= uRigK; spec *= uRigK;
     dif += uFill * (0.3 + 0.7 * max(dot(n, vFillDir), 0.0));
+    // the glowing board below warms the undersides (so a head still reads from under the table's rim)
+    dif += uBoardGlow * 2.6 * max(0.15 - n.y * 0.85, 0.0) * mix(0.4, 1.0, vAO);
     float ndl = dot(n, vKey);
     float keyAmt = uLight;
   #if KIND == 6
@@ -774,10 +778,12 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     keyAmt = max(uLight, (uFill.r + uFill.g + uFill.b) * 2.0);
   #endif
     // the key pools from above: the crown lit, the lower half sinking into the dark (scale, drama)
-    float pool = mix(0.3, 1.0, smoothstep(-0.95, 0.45, vL.y));
+    float pool = mix(KIND == 6 ? 0.75 : 0.3, 1.0, smoothstep(-0.95, 0.45, vL.y));
     vec3 keyC = uKeyCol * uKeyK * keyAmt * pool;
     float sh = vSh;
     dif += keyC * max(ndl, 0.0) * sh;
+    // a soft bounce from below (the lit table), so an underside still shows its form
+    dif += uKeyCol * uKeyK * keyAmt * uBelly * max(-n.y * 0.8 + 0.2, 0.0) * mix(0.35, 1.0, vAO);
     vec3 hk = normalize(vKey + v);
     spec += keyC * pow(max(dot(n, hk), 0.0), uShin) * (uShin + 8.0) * 0.01 * sh * step(0.0, ndl);
     float occ = mix(0.22, 1.0, vAO);
@@ -809,7 +815,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float leaf = clamp(max(wGilt, hiG), 0.0, 1.0) * (1.0 - wEye) * (1.0 - wMouth);
     float leafGone = smoothstep(0.52, 0.82, wn + cv * 0.25) * uWear;
     // soot and old wax packed into the hollows
-    float soot = clamp(smoothstep(0.8, 0.2, vAO) * 0.8 + smoothstep(-0.15, -0.6, cv) * 0.45, 0.0, 0.92) * (1.0 - wEye) * (1.0 - wMouth);
+    float soot = (KIND == 6 ? 0.25 : 1.0) * clamp(smoothstep(0.8, 0.2, vAO) * 0.8 + smoothstep(-0.15, -0.6, cv) * 0.45, 0.0, 0.92) * (1.0 - wEye) * (1.0 - wMouth);
     // the incised line work: dark ink lines, or gold-filled where the line is brighter than the lacquer
     vec3 ink = mix(uInk, uInk2, wSec);
     float bright = step(dot(al, vec3(0.3, 0.55, 0.15)), dot(ink, vec3(0.3, 0.55, 0.15)));
@@ -881,9 +887,13 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       vec3 ec;
     #if KIND == 6
       // classical blank eye: bone, a carved iris ring
-      vec3 bone = uBase2 * dif * 1.55;
-      float ring = 1.0 - smoothstep(0.02, 0.06, abs(rr - 0.42));
-      ec = mix(bone, bone * 0.2, ring * 0.8);
+      // a carved, gilded iris on a gesso eye (a statue's calm gaze)
+      vec3 bone = uBase2 * dif * 1.25;
+      float ring = 1.0 - smoothstep(0.03, 0.08, abs(rr - 0.4));
+      float pupilD = 1.0 - smoothstep(0.1, 0.16, rr);
+      vec3 goldE = uGild * (dif * 0.5 + 0.02) + spec * uGild * 1.5;
+      ec = mix(bone, goldE, ring);
+      ec = mix(ec, bone * 0.25, pupilD);
       ec += uCol * uEyeGlow * (1.0 - smoothstep(0.1, 0.45, rr)) * 2.0;
     #else
       float th = atan(e2.y, e2.x);
@@ -979,6 +989,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uTool: { value: L.tool ?? 1 },
       uUnder: { value: C(L.under ?? 0x0c0a08) },
       uHeadYaw: { value: o.headYaw ?? 0 },
+      uBelly: { value: L.belly ?? 0 },
       uKeyCol: { value: C(L.keyCol ?? 0xffe2c0) },
       uLight: { value: 0 },
       uEyeGlow: { value: 0 },
