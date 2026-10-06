@@ -258,8 +258,9 @@ const drawn = (cv: object) => {
   if (!r) records.set(cv, (r = { frames: [], texts: [] }));
   return r;
 };
+const inside = (a: Frame, b: Frame, tol: number) => a.l >= b.l - tol && a.r <= b.r + tol && a.t >= b.t - tol && a.b <= b.b + tol;
 /** text centred inside a drawn frame whose ink crosses the frame's line (beyond a 2 px tolerance) */
-function straddle(cv: { width: number; height: number }, f: Frame, tx: Inked) {
+function straddle(cv: { width: number; height: number }, f: Frame, tx: Inked, frames: Frame[]) {
   const cx = (tx.l + tx.r) / 2;
   const cy = (tx.t + tx.b) / 2;
   if (cx < f.l || cx > f.r || cy < f.t || cy > f.b) return;
@@ -268,6 +269,11 @@ function straddle(cv: { width: number; height: number }, f: Frame, tx: Inked) {
   if (over <= tol) return;
   // a frame smaller than the text in both directions is a box drawn inside it (a chip), not its border
   if (f.r - f.l < tx.r - tx.l && f.b - f.t < tx.b - tx.t) return;
+  // the text fits its own plate, drawn after f and not around it (a banner laid over a card's corner):
+  // f's line runs under that plate, not through the words. (A frame drawn after the text, or a
+  // plate that encloses f, like a page border round a card, doesn't excuse it.)
+  const fi = frames.indexOf(f);
+  if (frames.some((g, gi) => gi > fi && inside(tx, g, tol) && !inside(f, g, tol))) return;
   reportOverflow({ id: `canvas ${cv.width}x${cv.height} border`, text: tx.text, need: `ink crosses the drawn border by ${Math.round(over)}px` });
 }
 /**
@@ -319,7 +325,7 @@ export function installTextAudit() {
       const rec = drawn(c.canvas);
       const box = { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys), text };
       rec.texts.push(box);
-      for (const f of rec.frames) straddle(c.canvas, f, box);
+      for (const f of rec.frames) straddle(c.canvas, f, box, rec.frames);
       return;
     }
     // a frame-sized canvas (the HUD/glow overlay): text wholly outside the frame
@@ -347,7 +353,7 @@ export function installTextAudit() {
     if (!f || auditPaused > 0) return;
     const rec = drawn(c.canvas);
     rec.frames.push(f);
-    for (const tx of rec.texts) straddle(c.canvas, f, tx);
+    for (const tx of rec.texts) straddle(c.canvas, f, tx, rec.frames);
   };
   const pending = new WeakMap<CanvasRenderingContext2D, Frame[]>();
   const strokeRect = proto.strokeRect;
