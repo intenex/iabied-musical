@@ -304,10 +304,11 @@ export function drawTitlePage(c: CanvasRenderingContext2D, S: Scale) {
   c.restore();
   outline(c, S, ribB, 0.035);
   setType(c, S, A_INTRO.motto, { x: -2.5, y: -6.25, w: 5.0, h: 0.6 }, { id: 'gold/intro/motto', caps: true, weight: 600, size: 0.26, tracking: 0.16 });
-  // the imprint, red and black, across the foot between the plinths
+  // the imprint, red and black, across the foot between the plinths; the red date's
+  // figures sit clear above the frame's hairline (TP.y0 + 0.22), never on it
   const imp = SHARED.book.imprint.split(' · ');
-  setType(c, S, imp[0], { x: -5.8, y: -12.0, w: 11.6, h: 0.75 }, { id: 'gold/intro/imprint-1', caps: true, weight: 560, size: 0.36, tracking: 0.1 });
-  setType(c, S, imp[1] ?? '', { x: -3, y: -12.85, w: 6, h: 0.75 }, { id: 'gold/intro/imprint-2', caps: true, weight: 640, size: 0.42, ink: INKC.red, tracking: 0.2 });
+  setType(c, S, imp[0], { x: -5.8, y: -11.9, w: 11.6, h: 0.75 }, { id: 'gold/intro/imprint-1', caps: true, weight: 560, size: 0.36, tracking: 0.1 });
+  setType(c, S, imp[1] ?? '', { x: -3, y: -12.65, w: 6, h: 0.75 }, { id: 'gold/intro/imprint-2', caps: true, weight: 640, size: 0.42, ink: INKC.red, tracking: 0.2 });
 }
 
 /** the title page's hand-colour */
