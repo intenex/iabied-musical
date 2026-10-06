@@ -15,6 +15,12 @@ All 19 films are released, so And Yet r2 is now the active job (the user, 2026-1
   - Prompt: "You are resuming builder ay3-X … your exact brief is under '## ay3-X' in 02-and-yet-r2-briefs.md … read your notes file … then read the director's updates", with the updates text below.
   - The weekly limit (resets 2026-10-10 09:00 PDT) is expected to cut them off. Each one commits after every step and keeps its notes file's "next step" exact.
 
+**Director's to-do before the r2 release** (kept current):
+- v2 shot 3 (96.5): the lyric line runs across the human's trousers. The placement is `v2.ts` `lyrics()` (`place: 'low'`); move it once ay3-wheel is out of v2.ts.
+- The whole-film survey (16:9, 70 frames, 2026-10-05 16:40) found stepped defocus in the intro peer orbit (22.5–31.5) and the bridge transition at 136.5. The release render's `--q '&spp=3'` fixes both (checked). Re-check the 9:16 survey in the whole-film pass.
+- Minor, optional: the end card (205.5) sits over the AI figure's head; the "hand" widow at 106.5.
+- Already applied: ay3-human's EDIT.md rows (511dc822). Still to come: the EDIT.md rows from ay3-masks (lines 55 and 79 + the 3D masks), ay3-wheel (shot 8) and ay3-motion (intro, pre, ch3).
+
 **An independent session resumes like this:**
 1. Read this file, the five notes files in `docs/progress/02-and-yet-r2-notes/`, and `git log --oneline -60`.
 2. Run `npx tsc --noEmit -p .` with Node 22.
