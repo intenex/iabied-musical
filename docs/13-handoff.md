@@ -51,7 +51,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | No. | Song (catalog id) | Video id → folder | State |
 |---|---|---|---|
 | 01 | easy-call | `easy-3d` → `src/cinema/songs/easy` | released r1 |
-| 02 | and-yet | `andyet-3d` → `songs/andyet` | released r1. **An r2 polish backlog is open**: [`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md) lists the user's ten notes from 2026-10-02 and the reusable systems (text fit, hand contact, natural motion). **Active since 2026-10-05** (all 19 films are released): builders ay3-masks, ay3-human, ay3-motion and ay3-wheel are on it, and ay3-ai is signed off. Release r2 when all are signed off; the scripts are `out/render-andyet-chunks.sh` and `out/pkg-andyet-r2.sh` (worktree `out/wt02`, preview :5186). It replaces the old real-models redo plan. |
+| 02 | and-yet | `andyet-3d` → `songs/andyet` | **Released r2** 2026-10-05 (HLS `and-yet/r2`; verified live; phone cuts sent): the user's ten r2 notes (3D god masks, modern human, natural hands with no hand-through-card, the new wheel and hand, the AI's ruled light), plus single-shot cut frames and smooth defocus. Backlog and history: [`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md); next on it, re-release Nos. 01, 05 and 08 for the sweep fixes |
 | 03 | grown-not-crafted | `grown-3d` → `songs/grown` | released `r2-lyrics` (the quality bar) |
 | 04 | go-hard | `gohard-3d` → `songs/gohard` | released r1 |
 | 05 | ice-cream | `icecream-3d` → `songs/icecream` | released r1. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. |

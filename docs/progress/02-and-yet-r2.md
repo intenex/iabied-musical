@@ -1,12 +1,18 @@
 # No. 02 "And Yet" r2 polish + reusable "pixel-perfect" systems: live backlog
 
-**Status: active again (2026-10-05).** The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
+**Status: RELEASED r2 (2026-10-05 21:05).** Earlier: active again (2026-10-05). The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
 
 The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* of each bug with a reusable system so every film benefits. The user said: "everything is really good we just want the quality to be 10/10 and we're almost there just turn up the notch a few more gears."
 
 **This supersedes the old redo plan** in `docs/storyboard-02.md`, which called for real animal models and was paused. The user now says the gods' pieces are fine as they are ("we don't necessarily need to replace with real models"). Only the specific items below change.
 
-## Resume here (latest: 2026-10-05 16:15, relaunched on a fresh account)
+## Resume here (latest: 2026-10-05 21:05, RELEASED r2)
+**No. 02 r2 is released and verified live.** Both finals were rendered from `out/wt02` at 09455d6e with `--q '&spp=3'` (209.8 s; the r1 finals are in `out/r1-finals-andyet/`). The HLS is in `out/films-site/and-yet/r2`. Wrangler deploy c57b4833: all 330 playlists and segments return 200, and r1 stays live. Catalog f0ceb0cb (r1 → r2). Vercel from a clean worktree at f0ceb0cb (READY, aliased; the live bundle main-DVLjYXpd.js plays `and-yet/r2` at 1080p, checked in the browser after a reload). The 540p phone cuts were sent. The worktrees are removed.
+
+**What's next on this backlog:** re-release Nos. 01, 05 and 08 for the text-fit sweep fixes (see the table below). Their cut-frame blends are already fixed in code; render with `--q '&spp=3'`. For No. 01, check 58.267 first (the lyric sits on the board's EASY CALL / No. 01 text).
+
+**Disk:** the drive filled to 100% during this release; deleting this session's build outputs freed about 18 GB. Large leftovers from earlier sessions are still in `out/`: `life-chunks-*` (1.1 GB), `r1-finals*` (1.9 GB), `andyet-chunks-*` (0.8 GB), plus a dead session's scratchpad worktree at `/private/tmp/claude-501/.../c5056e79-.../scratchpad/wl-c/wt`. Check `df -h /` before any big render.
+
 - **2026-10-05 16:15:** a new session (fresh account: 5-hour window 1%, week 0%, the week resets 2026-10-12 03:00 PDT) relaunched ay3-masks, ay3-human, ay3-motion and ay3-wheel from their notes, with the same prompt as below plus a line about their uncommitted work. The last session was cut off at ≈15:19 with builder work uncommitted in the tree: masks (ay-masks.ts, table-masks.ts, godtable.ts), human (pieces-human.ts, v2-river.ts), wheel (v2-hand.ts, ay-wheel.ts, v2.ts `handState.keys`, which the director approved). Each builder was told to keep that work and commit it first. If this session is cut off too, an independent session should check `git status` for the same kind of leftover work and tell its owner, by file, to keep it. ay3-ai is signed off. Scratchpad for this session's renders: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-*`.
 
 All 19 films are released, so And Yet r2 is now the active job (the user, 2026-10-05: "get ready for fixing And Yet as per the original notes and go until 100% all usage used up and make sure another independent session can pick up where you left off to finish that").
