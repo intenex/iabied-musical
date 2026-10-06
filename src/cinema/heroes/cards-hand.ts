@@ -424,16 +424,19 @@ varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
-/** the ape hand's carved grooves per unit of finger length (lower = coarser, reads from farther) */
+/** the ape hand's engraved lines per unit of finger length (they show only in the hand's shadows) */
 export const APE_GROOVES = 22;
-/** how deep the carving reads (bump strength, hand units) */
-export const APE_DEPTH = 0.012;
+/** how strongly those shadow lines darken the skin (0 = smooth skin) */
+export const APE_LINES = 0.5;
+/** how much key light the ape hand's dark skin takes (lower = darker skin) */
+export const APE_SKIN = 0.22;
 
 function frag(kind: HandKind) {
   return /* glsl */ `
 precision highp float;
 #define APE_GROOVES ${APE_GROOVES.toFixed(1)}
-#define APE_DEPTH ${APE_DEPTH.toFixed(4)}
+#define APE_LINES ${APE_LINES.toFixed(3)}
+#define APE_SKIN ${APE_SKIN.toFixed(3)}
 #define KIND_${kind.toUpperCase()} 1
 uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
 uniform mat4 uModel; uniform mat4 uInvModel; uniform float uScale; uniform float uMirror;
@@ -677,38 +680,21 @@ void main(){
     line = max(line, engrave(f*0.5 + 0.25, 0.08) * half_ * 0.35);
     float groove = 0.0; float envK = 1.0;
 #ifdef KIND_APE
-    // a god's hand CARVED in dark bronze-umber: deep grooves ringing every finger (coarse enough to
-    // read at the slam's distance), a bright lip beside each groove where the light catches, engraved
-    // hatching in the shadows between them, and a dark patina packed into every crevice
-    // rings around the fingers; on the back of the hand and the forearm, warped flowing contours
-    // (like carved grain over the tendons), never regular hose rings
-    float fA = u > 0.98 ? u * APE_GROOVES * uLines + 0.25*fbm3(p*5.0)
-                        : (u * APE_GROOVES * 0.8 + 0.9*fbm3(p*vec3(3.0, 3.0, 2.0)) + 0.8*p.x) * uLines;
-    float aaA = fwidth(fA);
-    float keep = 1.0 - smoothstep(0.45, 0.95, aaA);
-    float xA = abs(fract(fA) - 0.5);
-    // the carving as real relief: a rounded groove height field bumps the normal (screen-space
-    // derivatives), so each groove is shaded by the key like a cut: dark on its far wall, lit on its near one
-    float hgt = smoothstep(0.0, 0.16, xA) * keep;
-    vec3 dpx = dFdx(pW), dpy = dFdy(pW);
-    float hx = dFdx(hgt), hy = dFdy(hgt);
-    vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
-    float det = dot(dpx, r1);
-    vec3 grad = sign(det) * (hx * r1 + hy * r2);
-    vec3 nb = normalize(abs(det) * n - grad * APE_DEPTH * uScale);
-    if(dot(nb, nb) < 0.5 || abs(det) < 1e-12) nb = n;
-    float difB = clamp(dot(nb, kd), 0.0, 1.0) * sh;
-    groove = (1.0 - hgt) * keep;
-    vec3 base = vec3(0.062, 0.032, 0.019);
-    vec3 skinC = base * K * (0.02 + 0.72*difB*difB + 0.1*wrap) * (0.35 + 0.65*occ) + base * 0.01;
-    skinC += base * K * 0.25 * pow(1.0 - ndv, 3.0) * wrap;
-    float shadeLine = engrave(fA * 2.0 + 0.5, clamp(1.0 - difB*1.4, 0.0, 1.0)) * smoothstep(0.7, 0.2, difB);
-    col = mix(skinC, skinC * 0.3, shadeLine * 0.6);
-    // patina packed into the cut
-    col *= 1.0 - 0.45*groove;
-    // a sharp highlight on the bumped surface breaks the glove-smooth sheen
-    col += K * base * 6.0 * pow(clamp(dot(nb, normalize(kd + v)), 0.0, 1.0), 40.0) * sh;
-    envK = 0.35 * (1.0 - groove);
+    // (r2) skin that reads as skin, not carving: dark umber with a soft terminator (light wraps a little
+    // round the fingers, flesh-like), a broad soft sheen instead of a sharp metallic one, a warm flush where
+    // the light falls off, and the house engraving kept FINE and only in the shadows (hatching that follows
+    // the bones where the hand turns away from the key; none on the lit side). The gold rings stay crisp.
+    // (The r1 carving, deep bump-mapped grooves every 1/22 of a finger, read as a stack of gold coins.)
+    vec3 base = vec3(0.056, 0.027, 0.015) * (0.88 + 0.24*fbm3(p*vec3(7.0, 7.0, 4.0)));
+    float soft = clamp((dot(n, kd) + 0.3) / 1.3, 0.0, 1.0) * mix(1.0, sh, 0.85);
+    vec3 skinC = base * K * (0.02 + APE_SKIN*soft*soft + 0.05*wrap) * (0.4 + 0.6*occ) + base * 0.01;
+    skinC += vec3(0.05, 0.011, 0.004) * K * soft * (1.0 - soft) * 0.4;
+    float fA = u * APE_GROOVES * uLines + 0.25*fbm3(p*5.0);
+    float shadeLine = engrave(fA + 0.5, clamp(1.0 - soft*1.7, 0.0, 1.0)) * smoothstep(0.5, 0.08, soft);
+    col = mix(skinC, skinC * 0.5, shadeLine * APE_LINES);
+    col += K * vec3(0.05, 0.036, 0.026) * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 16.0) * sh * 0.6;
+    line = 0.0;
+    envK = 0.3;
 #elif defined(KIND_HUMAN)
     // pale skin, dark engraving in the shadows (the human hand reads light, like the bone paper)
     vec3 base = vec3(0.42, 0.33, 0.28);
@@ -725,9 +711,21 @@ void main(){
     // nails: the dorsal side of the last bone, glossy
     vec3 dors = normalize(cross(ax, vec3(1.0, 0.0, 0.0)) + vec3(0.0, 1e-4, 0.0));
     float nail = (mat > 0.25 ? 1.0 : 0.0) * smoothstep(0.55, 0.8, dot(nL, dors)) * smoothstep(0.08, 0.14, fract(u) * 0.0 + 1.0);
-    col = mix(col, vec3(0.32, 0.25, 0.2) * K * (0.08 + 0.5*dif), nail * 0.8);
-    col += cardsEnv(R) * F * (0.35*envK + 1.2*nail) * occ;
-    col += K * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 60.0) * 0.06 * sh * (1.0 - groove);
+#ifdef KIND_APE
+    // the ape-god's nails: dark horn, a touch glossy (pale nails read as white tape on dark skin)
+    vec3 nailC = vec3(0.1, 0.068, 0.052);
+#else
+    vec3 nailC = vec3(0.32, 0.25, 0.2);
+#endif
+    col = mix(col, nailC * K * (0.08 + 0.5*dif), nail * 0.8);
+#ifdef KIND_APE
+    // dark skin: a quieter gloss (a bright cylinder highlight on every finger read as white stripes)
+    float glossK = 0.3;
+#else
+    float glossK = 1.0;
+#endif
+    col += cardsEnv(R) * F * (0.35*envK + 1.2*nail*glossK) * occ;
+    col += K * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 60.0) * 0.06 * glossK * sh * (1.0 - groove);
     col += uRimCol * rimL * (0.25 + 0.6*line);
     col *= (0.5 + 0.5*occ);
 #ifdef KIND_APE

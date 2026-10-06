@@ -259,6 +259,8 @@ const UPV = new THREE.Vector3(0, 1, 0);
 /** the pinch's grip frame (hand-local; kit/contact.ts): the piece's head sits at its origin */
 const PICK = gripLocal(HAND_POSES.pick, 'pinch');
 const PICK_AXIS = new THREE.Vector3(0, 1, 0).applyQuaternion(PICK.quat);
+/** the hand as it withdraws after the taps: a loose, natural open curl */
+const HAND_AWAY: HandPose = { curl: [0.28, 0.34, 0.42, 0.5], thumb: [0.1, 0.15], spread: 0.32 };
 /** the hand once it lets go: relaxed, a touch open */
 const LETGO: HandPose = { curl: [0.4, 0.48, 0.55, 0.6], thumb: [0.15, 0.35], spread: 0.25 };
 /** where the god's shoulder is (the hand reaches from it) and his elbow (the forearm points back at it) */
@@ -464,8 +466,9 @@ function handPhase(S: Stage, T: T, t: number): HandState {
   const to = from.pos.clone().addScaledVector(away, 0.6).add(new THREE.Vector3(0, 0.5, 0));
   const pos = new THREE.Vector3().lerpVectors(from.pos, to, u).add(new THREE.Vector3(0, 0.05 * Math.sin(Math.PI * u), 0));
   const quat = from.quat.clone().slerp(reachQuat(to, 0.3, 0), easeIO(seg(t, tW, tW + HAND_WITHDRAW[1] * 0.8), 2, 2));
-  const k = stagger(t, tW + 0.05, 0.4, 0.05, [0, 1, 2, 3, 0.5]);
-  return { pos, quat, pose: mixPoseDigits(from.pose, HAND_POSES.rest, k), elbow: S.elbowTap.clone().lerp(elbow(), u), piece: rest1 };
+  // it relaxes into a loose open curl as it lifts: the thumb lets go of its tuck first, then the fingers one by one
+  const k = stagger(t, tW + 0.03, 0.42, 0.06, [0.6, 1.2, 1.8, 2.4, 0]);
+  return { pos, quat, pose: mixPoseDigits(from.pose, HAND_AWAY, k), elbow: S.elbowTap.clone().lerp(elbow(), u), piece: rest1 };
 }
 
 // ---------------------------------------------------------------- the masks and the table
