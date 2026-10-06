@@ -50,7 +50,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 
 | No. | Song (catalog id) | Video id → folder | State |
 |---|---|---|---|
-| 01 | easy-call | `easy-3d` → `src/cinema/songs/easy` | released r1 |
+| 01 | easy-call | `easy-3d` → `src/cinema/songs/easy` | **Released r2** 2026-10-06 (HLS `easy-call/r2`; verified live; phone cuts sent): text-fit fixes (blueprint title blocks, roadmap box words, storybook drop cap). The user will send notes next. |
 | 02 | and-yet | `andyet-3d` → `songs/andyet` | **Released r3** 2026-10-06 (HLS `and-yet/r3`; verified live; phone cuts sent): the user's r3 notes (tile dates fit their tiles, the stamp lands before its mark, the pile's cards stay under the card on top), plus the all-films text-fit sweep fixes. r2 (2026-10-05) was the ten r2 notes. Backlog and history: [`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md); next on it, re-release Nos. 01, 05 and 08 (rendering) |
 | 03 | grown-not-crafted | `grown-3d` → `songs/grown` | released `r2-lyrics` (the quality bar) |
 | 04 | go-hard | `gohard-3d` → `songs/gohard` | released r1 |
