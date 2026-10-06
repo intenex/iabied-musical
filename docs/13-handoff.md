@@ -72,6 +72,9 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 
 Other open threads:
 - **Reusable "pixel-perfect" systems and the No. 02 r2 polish** ([`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md)): the user asked for this and it's in progress. Continue it when there's time, between new songs.
+- **Two render-quality checks for every film's next re-release** (found in No. 02 r2, 2026-10-05):
+  - a section that picks its shot from `sub.t` instead of `sub.frameT` blends two shots on every cut frame (a one-frame dissolve); check each film's `update()` and fix it as No. 02's sections did;
+  - deep defocus with 8–12 samples shows as stepped copies of far lights; render releases with `--q '&spp=3'` (docs/07-cinema.md).
 
 Waiting on the user (don't start these unasked):
 - Decisions on the interactive experiences in `docs/12-experiences.md`.
