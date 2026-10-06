@@ -219,6 +219,9 @@ const section: CinemaSection = {
     const temp = t < T.let ? tempHot * (1 - coolU) : -smooth(seg(t, T.let, T.cold));
     const frostR = t < T.and3 ? 0 : lerp(0, 0.14, smooth(seg(t, T.and3, T.runs))) + lerp(0, 0.4, smooth(seg(t, T.runs, T.coldEnd))) + lerp(0, FROST_R, smooth(seg(t, T.coldEnd - 0.2, T.coldEnd + 1.6)));
     const showTags = shot === 'E';
+    // E's cut to the frost insert on "runs" (its camera and the tag's insert placement) switches on the output
+    // frame's time, like the shots, so the cut frame never averages the two set-ups
+    const insert = sub.frameT >= T.runs - INSERT_LEAD;
     forge.set(cin, {
       t,
       sub,
@@ -249,9 +252,9 @@ const section: CinemaSection = {
             squeeze: smooth(seg(t, T.squeeze + 0.25, T.squeeze + 0.5)) * (1 - smooth(seg(t, T.cool - 0.1, T.cool + 0.1))),
             water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
             cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
-            scale: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].scale : P ? 0.72 : 1,
-            coldAt: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].at : undefined,
-            coldYaw: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].yaw : undefined,
+            scale: insert ? INSERT_TAG[k].scale : P ? 0.72 : 1,
+            coldAt: insert ? INSERT_TAG[k].at : undefined,
+            coldYaw: insert ? INSERT_TAG[k].yaw : undefined,
           }
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
@@ -318,7 +321,7 @@ const section: CinemaSection = {
       blend(b, CAM.E4[k], u3);
       ap = APERTURE.close;
       focus = pos.distanceTo(tgt);
-      if (t >= T.runs - INSERT_LEAD) {
+      if (insert) {
         // "runs cold": cut to the insert, the ferns spreading over the iron, a slow push
         const e5 = CAM.E5[k];
         pos = e5.pos.clone().lerp(e5.tgt, 0.12 * easeInOutCubic(seg(t, T.runs, T.built)));

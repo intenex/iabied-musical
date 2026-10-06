@@ -183,7 +183,9 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const t = sub.t;
     const T = S.T;
-    const sp = shotAt(t);
+    // the shot (and everything that switches with it) from the output frame's time, so a cut frame never
+    // double-exposes two shots; all motion runs on the sub-frame time t (07-cinema.md "Rules of the house")
+    const sp = shotAt(sub.frameT);
     const P = cin.portrait;
     gradeShore(cin, { exposure: EXPOSURE[sp.shot] });
     S.ship.update(t, { draw: 1, pos: SHIP_AT, heading: SHIP_HEADING, light: SHIP_LIGHT, construction: 0.18, glow: SHIP_GLOW });
