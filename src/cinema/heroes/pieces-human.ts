@@ -48,7 +48,7 @@ export const HUMAN_SWAP = { from: 0.72, to: 0.97 };
 /** the swap's seam of light: colour (linear HDR), half-width (figure units), how far the seam waves */
 export const SEAM = { color: [0.55, 1.1, 3.2] as [number, number, number], width: 0.0035, wave: 0.004 };
 /** the standing pose (radians): weight on the right leg, a relaxed free knee, arms loose, a slow breath */
-export const STANCE = { headScale: 1.08, hipTilt: -0.03, chestTilt: 0.04, freeKnee: 0.09, armOut: 0.035, elbow: 0.16, wrist: 0.06, headTurn: 0.05, headTilt: 0.02, breath: 0.008, breathRate: 1.5 };
+export const STANCE = { headScale: 1.08, neckDrop: 0.0035, hipTilt: -0.03, chestTilt: 0.04, freeKnee: 0.09, armOut: 0.035, elbow: 0.16, wrist: 0.06, headTurn: 0.05, headTilt: 0.02, breath: 0.008, breathRate: 1.5 };
 
 /** the surface regions the sculpt is tagged with (order = the shader's weight channels) */
 const REGIONS = ['skin', 'shirt', 'trousers', 'hair', 'shoe', 'belt', 'gold', 'sole'] as const;
@@ -76,10 +76,10 @@ interface Look {
 }
 /** colours and finishes per region: the human's whole palette */
 export const HUMAN_LOOK: Record<Region, Look> = {
-  skin: { color: 0xf0dcc0, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x8a5a3a, cavityAmt: 0.5 },
+  skin: { color: 0xeed6c4, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x8a5a3a, cavityAmt: 0.5 },
   shirt: { color: 0xf6f2ea, rough: 0.44, coat: 0.4, sheen: 0.45, cavity: 0x6a6056, cavityAmt: 0.45, depth: 0.6 },
   trousers: { color: 0x1d2333, rough: 0.46, coat: 0.3, sheen: 0.55, cavity: 0x04060b, cavityAmt: 0.55, ink: 0xa9b0c0, inkAmt: 0.32, depth: 0.7, glow: 0.25 },
-  hair: { color: 0x2c1d13, rough: 0.38, coat: 0.35, sheen: 0.6, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.45, depth: 1.4, glow: 0.4 },
+  hair: { color: 0x261810, rough: 0.42, coat: 0.3, sheen: 0.35, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.35, depth: 1.0, glow: 0.4 },
   shoe: { color: 0x17100b, rough: 0.16, coat: 1.0, cavity: 0x000000, cavityAmt: 0.5, glow: 0.25 },
   belt: { color: 0x3b2416, rough: 0.34, coat: 0.6, cavity: 0x0a0604, cavityAmt: 0.5, glow: 0.3 },
   gold: { color: 0xd9a84e, rough: 0.22, metal: 1, cavity: 0x2a1c08, cavityAmt: 0.6 },
@@ -251,7 +251,7 @@ export function bodySculpt() {
   const yoke = T.add(cone([-0.0445, 0.3742, -0.0035], [0.0445, 0.3742, -0.0035], 0.0118, 0.0118), 2, 0.012, 'shirt');
   const shirt: Part[] = [waist, blouse, ribs, chest, back, yoke];
   for (const s of [1, -1]) {
-    shirt.push(T.add(cone([0, 0.386, -0.006], [s * 0.0415, 0.3768, -0.004], 0.0108, 0.0082), 2, 0.008, 'shirt')); // trapezius
+    shirt.push(T.add(cone([0, 0.3868, -0.0062], [s * 0.0418, 0.3772, -0.004], 0.0114, 0.0084), 2, 0.009, 'shirt')); // trapezius: a full, gentle line from the neck to the shoulder
     const ua = s > 0 ? 5 : 8;
     T.add(sphere([s * 0.0482, 0.3685, -0.0025], 0.0115), ua, 0.01, 'shirt'); // deltoid
     // sleeves: long, a little roomy, buttoned cuffs at the wrist (cut square where the hand comes out)
@@ -266,8 +266,16 @@ export function bodySculpt() {
     T.add(cut(cone(elbow, along(0.9), 0.0097, 0.0081), cuffEnd, dir, 0.0005), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(along(0.78, -0.0004), along(0.94), 0.0087, 0.0087), cuffEnd, dir, 0.0005), ua + 1, 0.0008, 'shirt'); // the cuff
   }
+  // soft folds in the cloth (SHIRT_FOLDS): troughs pressed into the shirt's front along a path on its surface
+  const fold = (path: [number, number][], depth: number, r: number) => {
+    const pts: V3[] = path.map(([x, y]) => [x, y, frontZ(shirt, x, y) + r - depth]);
+    T.sub(chain(pts, pts.map((_, i) => r * (0.55 + 0.45 * Math.sin((Math.PI * i) / (pts.length - 1)))), r * 1.2), r * 1.6);
+  };
+  for (const s of [1, -1]) {
+    for (const f of SHIRT_FOLDS) fold(f.path.map(([x, y]) => [s * x, y]), f.depth, f.r);
+  }
   // the neck hole (the collar itself is carved with the head, finer: collarBand / collarLeaf)
-  T.sub(xform(cylinderY(0.0113, 0.009), new THREE.Matrix4().makeTranslation(0, 0.386, -0.0038).multiply(new THREE.Matrix4().makeRotationX(0.1))), 0.0008);
+  T.sub(xform(cylinderY(0.0128, 0.009), new THREE.Matrix4().makeTranslation(0, 0.386, -0.004).multiply(new THREE.Matrix4().makeRotationX(0.1))), 0.0008);
   // the open neck: the top button undone, a V cut down the shirt front (the skin under it is carved with the head: openNeckSkin)
   T.sub(openNeckCut(0), 0.0005);
   // the placket and its buttons, down the middle of the front from the bottom of the V
@@ -295,19 +303,33 @@ export function bodySculpt() {
   return Object.assign(T, { shirt: field(shirt) });
 }
 
+/** soft folds in the shirt (left side; mirrored): a path across the front [x, y] (z is found on the surface), how far
+ *  deep the trough is, and its radius (its width). Pulls from the armpit across the chest, and the drape bunching above the belt. */
+const SHIRT_FOLDS: { path: [number, number][]; depth: number; r: number }[] = [
+  // from the front of the shoulder, a long soft drape down over the chest
+  { path: [[0.0305, 0.3735], [0.0262, 0.3635], [0.0225, 0.3525]], depth: 0.0004, r: 0.0017 },
+  // from the front of the armpit, falling across the chest
+  { path: [[0.0372, 0.3555], [0.0315, 0.3475], [0.0255, 0.3405]], depth: 0.0006, r: 0.0016 },
+  { path: [[0.0368, 0.3445], [0.0318, 0.3385], [0.0268, 0.3335]], depth: 0.0004, r: 0.0013 },
+  // the drape over the belt: short soft hollows where the shirt bunches
+  { path: [[0.0075, 0.2735], [0.0095, 0.2805], [0.0105, 0.2875]], depth: 0.0005, r: 0.0014 },
+  { path: [[0.0205, 0.2738], [0.0228, 0.2795], [0.0242, 0.2848]], depth: 0.0005, r: 0.0014 },
+  { path: [[0.013, 0.2925], [0.0185, 0.2905], [0.025, 0.2898]], depth: 0.0003, r: 0.0012 },
+];
+
 // ====================================================================== the collar
 
 /** the collar band: a stand round the neck, tilted (low in front, high at the back), open a little at the front.
  *  y, z: its centre; rx, rz: its radii (deeper than wide, like the neck: it must clear the throat and the nape);
  *  wall: its thickness; h: its height; tilt (radians); open: half the front gap (radians) */
-const COLLAR = { y: 0.393, z: -0.0028, rx: 0.0136, rz: 0.0158, wall: 0.0013, h: 0.0072, tilt: 0.47, open: 0.5 };
+const COLLAR = { y: 0.393, z: -0.0029, rx: 0.0152, rz: 0.0172, wall: 0.0013, h: 0.0074, tilt: 0.47, open: 0.5 };
 /** the collar's two leaves (left; mirrored): folded over the band at its top edge (angles round the band from the front),
  *  their points lying on the chest at tip; off/half: how far the leaf floats over the shirt and half its thickness */
-const LEAF = { from: 0.5, to: 1.55, tip: [0.012, 0.3722] as [number, number], off: 0.0008, half: 0.0007 };
+const LEAF = { from: 0.5, to: 1.55, tip: [0.0132, 0.3722] as [number, number], off: 0.0008, half: 0.0007 };
 /** the open neck: a V of skin from the collar's open ends down to the first done-up button.
  *  apexY: the bottom of the V; topY/topW: the V's half-width at a height above the collar; inset: how far the skin
  *  lies under the shirt's surface; margin: how far the skin runs on under the cloth past the cut */
-const OPEN_NECK = { apexY: 0.3664, topY: 0.394, topW: 0.0084, inset: 0.0012, margin: 0.0018 };
+const OPEN_NECK = { apexY: 0.3664, topY: 0.394, topW: 0.0104, inset: 0.0012, margin: 0.0018 };
 
 /** the V (2D, in x–y; negative inside), grown by g */
 function openNeckV(x: number, y: number, g: number) {
@@ -327,9 +349,7 @@ function openNeckSkin(shirt: (x: number, y: number, z: number) => number): SDF {
   const N = OPEN_NECK;
   const cut = openNeckCut(N.margin);
   return sdf((x, y, z) => {
-    const c = cut(x, y, z);
-    if (c > 0.003) return c;
-    return smax(shirt(x, y, z) + N.inset, c, 0.0008);
+    return smax(shirt(x, y, z) + N.inset, cut(x, y, z), 0.0008);
   }, cut.bb);
 }
 
@@ -398,8 +418,9 @@ function collarLeaf(s: number, shirt: (x: number, y: number, z: number) => numbe
   const zMin = COLLAR.z + 0.002;
   return sdf(
     (x, y, z) => {
+      // (no early-out on the triangle alone: the occlusion bake samples in front of the chest and needs a true distance)
       const tri = sdTri2(x, y, [A[0], A[1]], [B[0], B[1]], T2);
-      if (tri > 0.004 || z < zMin - 0.004) return Math.max(tri, zMin - z, 0.001);
+      if (z < zMin - 0.004) return Math.max(tri, zMin - z, 0.001);
       const under = smin(shirt(x, y, z), band(x, y, z), 0.0012);
       return Math.max(Math.abs(under - LEAF.off) - LEAF.half, tri, zMin - z);
     },
@@ -425,15 +446,29 @@ function cylinderY(r: number, h: number): SDF {
 
 /** where the brain sits under the cranium (the brain glow and the 'brain' anchor) */
 const BRAIN_C: V3 = [0, 0.452, -0.006];
-/** the brain glow's falloff: an ellipsoid sitting high and back in the skull (so the face stays readable) */
-const BRAIN_GLOW = { c: [0, 0.458, -0.008] as V3, r: [0.018, 0.015, 0.02] as V3, base: 0.1, wire: 1.7 };
+/** the brain glow: faint threads of light inside the hair, weighted to the crown (the hair must read as hair first).
+ *  c/r: the crown falloff (an ellipsoid); fade: it is gone this far above the hairline (from, to) and toward the temples
+ *  and ears (|x| from, to); base: an even glow under it; wire: the threads' strength; thin: their width; strand: how much
+ *  they follow the hair's grooves (light threaded through the strands); col: the colour (linear, less saturated than the ape's) */
+const BRAIN_GLOW = {
+  c: [0, 0.465, -0.006] as V3,
+  r: [0.0135, 0.012, 0.0165] as V3,
+  fade: [0.004, 0.012] as [number, number],
+  side: [0.008, 0.0145] as [number, number],
+  base: 0.06,
+  wire: 2.8,
+  thin: 0.045,
+  strand: 0.45,
+  col: [0.8, 0.98, 1.75] as [number, number, number],
+};
 /** the eyes: centres, eyeball radius, iris radius (the iris and pupil are inlays in the shader) */
-const EYE = { x: 0.0067, y: 0.4342, z: 0.016, r: 0.004, iris: 0.0017 };
+const EYE = { x: 0.0067, y: 0.4342, z: 0.016, r: 0.004, iris: 0.00158 };
 /** the eyes' colours (sRGB): the white, the iris, the pupil */
-const EYE_LOOK = { white: 0xf7f1e6, iris: 0x5a3820, pupil: 0x140c08 };
+/** (the iris is lighter toward its middle and ringed darker at its edge, so it reads as an eye and not a bead) */
+const EYE_LOOK = { white: 0xf7f1e6, iris: 0x8a5a34, ring: 0x3a2212, pupil: 0x140c08 };
 /** the upper lash line (painted): its half-width (x), height over the eye's centre at the middle, how much it lifts at
  *  the ends (× dx²) and toward the outer corner, half-thickness, colour (sRGB) and strength */
-const LASH = { w: 0.0042, y0: 0.0011, lift: 0.0007, tail: 0.0002, half: 0.00032, color: 0x24150c, amt: 0.85 };
+const LASH = { w: 0.0042, y0: 0.0014, lift: 0.0007, tail: 0.0002, half: 0.00032, color: 0x24150c, amt: 0.85 };
 /** the eyebrows, painted on the brow ridge (left side; mirrored): [x, y, half-thickness] from the inner end to the tail, and their colour (sRGB) and strength */
 const BROW: [number, number, number][] = [
   [0.0028, 0.4398, 0.00055],
@@ -444,9 +479,16 @@ const BROW: [number, number, number][] = [
 const BROW_LOOK = { color: 0x3a2618, amt: 0.85 };
 /** the lips, painted on the mouth mound: the mouth line's height, half-width, the upper and lower lip's depth,
  *  their colour (sRGB) and strength (the upper lip a shade darker) */
-const LIPS = { y: 0.4177, w: 0.0052, upper: 0.0016, lower: 0.0021, color: 0xb86a5c, amtUpper: 0.62, amtLower: 0.48 };
+const LIPS = { y: 0.4177, w: 0.0054, upper: 0.0017, lower: 0.0023, color: 0xb4624c, amtUpper: 0.68, amtLower: 0.52 };
 /** a little warmth in the cheeks: centre (x, y), radius, colour (sRGB), strength */
 const BLUSH = { c: [0.0098, 0.4238] as [number, number], r: 0.0048, color: 0xd88878, amt: 0.22 };
+/** the skin's modelling (the candle key alone leaves the face flat): a soft sheen on the forehead, the bridge of the
+ *  nose and the cheekbones (clearcoat, roughness), and a faint cool rim on the turning edges (linear colour) */
+const SKIN_MODEL = { coat: 0.6, rough: 0.36, rim: [0.016, 0.021, 0.03] as [number, number, number] };
+/** a painted catchlight in each eye: offset from the iris centre (x, y), radius, brightness */
+const CATCH = { dx: -0.00046, dy: 0.0005, r: 0.00024, amt: 0.45 };
+/** the hair's combed strands: how many round the crown, and how much they wave (low = neatly combed) */
+const HAIR_COMB = { strands: 120, warp: 1.5 };
 /** the hairline: a plane from the front hairline (high) to the nape (low) */
 const HAIRLINE = { frontY: 0.4548, frontZ: 0.0185, slope: 0.76 };
 
@@ -459,11 +501,12 @@ export function headSculpt(shirt?: (x: number, y: number, z: number) => number) 
     T.add(band, 2, 0.0004, 'shirt');
     for (const s of [1, -1]) T.add(collarLeaf(s, shirt, band), 2, 0.0005, 'shirt');
   }
-  // ---- the neck: long and upright, the two neck muscles framing the throat; it runs down inside the collar
-  T.add(cone([0, 0.377, -0.0045], [0, 0.413, -0.001], 0.0116, 0.0107), 3, 0.004, 'skin');
-  T.add(ellipsoid([0, 0.404, -0.0078], [0.0092, 0.012, 0.0058]), 3, 0.004, 'skin'); // nape
-  T.add(ellipsoid([0, 0.4005, 0.0038], [0.0071, 0.011, 0.006]), 3, 0.004, 'skin'); // throat
-  for (const s of [1, -1]) T.add(cone([s * 0.0112, 0.4225, -0.0048], [s * 0.0032, 0.3885, 0.0072], 0.0026, 0.0025), 3, 0.005, 'skin'); // the neck muscles
+  // ---- the neck: a man's neck, upright and solid (the head sits down on it: STANCE.neckDrop), the two neck muscles
+  //      framing the throat; it runs down inside the collar
+  T.add(cone([0, 0.377, -0.0048], [0, 0.413, -0.0012], 0.0134, 0.0124), 3, 0.004, 'skin');
+  T.add(ellipsoid([0, 0.404, -0.0082], [0.0108, 0.012, 0.0064]), 3, 0.004, 'skin'); // nape
+  T.add(ellipsoid([0, 0.4005, 0.0042], [0.0081, 0.011, 0.0064]), 3, 0.004, 'skin'); // throat
+  for (const s of [1, -1]) T.add(cone([s * 0.0127, 0.4225, -0.0052], [s * 0.0037, 0.3885, 0.0082], 0.0029, 0.0028), 3, 0.005, 'skin'); // the neck muscles
   // ---- the skull: a high, rounded cranium and a flat, high forehead
   T.add(ellipsoid([0, 0.445, -0.0045], [0.0195, 0.0212, 0.0232]), 4, 0.006, 'skin');
   T.add(sphere([0, 0.442, -0.013], 0.0158), 4, 0.006, 'skin'); // the back of the head
@@ -473,17 +516,18 @@ export function headSculpt(shirt?: (x: number, y: number, z: number) => number) 
   for (const s of [1, -1]) {
     T.add(sphere([s * 0.0112, 0.4318, 0.0102], 0.0056), 4, 0.005, 'skin'); // cheekbones
     T.add(sphere([s * 0.0096, 0.4235, 0.0108], 0.0066), 4, 0.007, 'skin'); // cheeks
-    T.add(cone([s * 0.0127, 0.4245, -0.003], [s * 0.005, 0.411, 0.0128], 0.0041, 0.0041), 4, 0.005, 'skin'); // the jawline
+    T.add(cone([s * 0.0131, 0.4235, -0.003], [s * 0.0058, 0.4108, 0.0124], 0.0044, 0.0043), 4, 0.005, 'skin'); // the jawline
+    T.add(sphere([s * 0.0126, 0.4188, -0.0006], 0.0042), 4, 0.004, 'skin'); // the angle of the jaw (a man's, not a taper)
   }
-  T.add(ellipsoid([0, 0.4116, 0.0153], [0.0064, 0.0049, 0.0045]), 4, 0.004, 'skin'); // chin
+  T.add(ellipsoid([0, 0.4114, 0.0152], [0.0072, 0.005, 0.0046]), 4, 0.004, 'skin'); // chin: firm and a little broad
   T.add(ellipsoid([0, 0.4388, 0.017], [0.0132, 0.0024, 0.0032]), 4, 0.003, 'skin'); // brow ridge
   // ---- the eyes: shallow sockets, eyeballs, lids (the iris and pupil are inlaid in the shader)
   for (const s of [1, -1]) {
     const ex = s * EYE.x;
     T.sub(sphere([ex, EYE.y + 0.0003, 0.0228], 0.004), 0.002);
     T.add(sphere([ex, EYE.y, EYE.z], EYE.r), 4, 0.0008, 'skin');
-    T.add(ellipsoid([ex, EYE.y + 0.0024, 0.018], [0.0044, 0.0014, 0.0027]), 4, 0.0008, 'skin'); // upper lid
-    T.add(ellipsoid([ex, EYE.y - 0.0021, 0.0181], [0.004, 0.001, 0.0024]), 4, 0.0008, 'skin'); // lower lid
+    T.add(ellipsoid([ex, EYE.y + 0.0027, 0.018], [0.0044, 0.0014, 0.0027]), 4, 0.0008, 'skin'); // upper lid
+    T.add(ellipsoid([ex, EYE.y - 0.0024, 0.0181], [0.004, 0.001, 0.0024]), 4, 0.0008, 'skin'); // lower lid
   }
   // ---- the nose: a straight bridge, a neat tip, wings, nostrils
   T.add(cone([0, 0.4368, 0.0192], [0, 0.4265, 0.0258], 0.0019, 0.0021), 4, 0.002, 'skin');
@@ -724,7 +768,7 @@ function humanMaterial() {
   m.sheenRoughness = 0.45;
   m.u.uBrain.value.set(BRAIN_C[0], BRAIN_C[1], BRAIN_C[2], 0.0185);
   m.u.uBrainScale.value = 0.016;
-  m.u.uBrainCol.value.set(0.55, 0.85, 2.4);
+  m.u.uBrainCol.value.set(...BRAIN_GLOW.col);
   const L = REGIONS.map((r) => HUMAN_LOOK[r]);
   const arr = (f: (l: Look) => string) => L.map(f).join(', ');
   const pars = /* glsl */ `
@@ -748,7 +792,7 @@ const float HDEPTH[8] = float[8](${arr((l) => f1(l.depth ?? 1))});
 const float HGLOW[8] = float[8](${arr((l) => f1(l.glow ?? 1))});
 float hw[8];
 vec3 hCol, hCav, hInk;
-float hRough, hMetal, hCoat, hSheen, hCavA, hInkA, hDepth, hGlow;
+float hRough, hMetal, hCoat, hSheen, hCavA, hInkA, hDepth, hGlow, hCatch;
 float browSeg(vec2 p, vec3 a, vec3 b){
   vec2 pa = p - a.xy, ba = b.xy - a.xy;
   float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
@@ -762,7 +806,7 @@ void humanRegions(){
   wa /= s; wb /= s;
   hw[0] = wa.x; hw[1] = wa.y; hw[2] = wa.z; hw[3] = wa.w; hw[4] = wb.x; hw[5] = wb.y; hw[6] = wb.z; hw[7] = wb.w;
   hCol = vec3(0.0); hCav = vec3(0.0); hInk = vec3(0.0);
-  hRough = 0.0; hMetal = 0.0; hCoat = 0.0; hSheen = 0.0; hCavA = 0.0; hInkA = 0.0; hDepth = 0.0; hGlow = 0.0;
+  hRough = 0.0; hMetal = 0.0; hCoat = 0.0; hSheen = 0.0; hCavA = 0.0; hInkA = 0.0; hDepth = 0.0; hGlow = 0.0; hCatch = 0.0;
   for (int i = 0; i < 8; i++) {
     float w = hw[i];
     hCol += w * HCOL[i]; hCav += w * HCAV[i]; hInk += w * HINK[i];
@@ -787,8 +831,10 @@ void humanRegions(){
     float iris = (1.0 - smoothstep(${f1(EYE.iris * 0.85)}, ${f1(EYE.iris)}, ir)) * onBall * hw[0];
     float pupil = (1.0 - smoothstep(${f1(EYE.iris * 0.38)}, ${f1(EYE.iris * 0.5)}, ir)) * onBall * hw[0];
     hCol = mix(hCol, ${v3(lin(EYE_LOOK.white))}, ball);
-    hCol = mix(hCol, ${v3(lin(EYE_LOOK.iris))}, iris);
+    hCol = mix(hCol, mix(${v3(lin(EYE_LOOK.iris))}, ${v3(lin(EYE_LOOK.ring))}, smoothstep(${f1(EYE.iris * 0.55)}, ${f1(EYE.iris * 0.92)}, ir)), iris);
     hCol = mix(hCol, ${v3(lin(EYE_LOOK.pupil))}, pupil);
+    float cl = length(vObj.xy - c.xy - vec2(${f1(CATCH.dx)}, ${f1(CATCH.dy)}));
+    hCatch = max(hCatch, (1.0 - smoothstep(${f1(CATCH.r * 0.6)}, ${f1(CATCH.r)}, cl)) * onBall * hw[0]);
     hCavA *= 1.0 - 0.8 * ball;
     hCoat = mix(hCoat, 1.0, max(ball, iris));
     hRough = mix(hRough, 0.12, max(ball, iris));
@@ -815,6 +861,13 @@ void humanRegions(){
     vec2 cq = (vec2(abs(vObj.x), vObj.y) - ${`vec2(${f1(BLUSH.c[0])}, ${f1(BLUSH.c[1])})`}) / ${f1(BLUSH.r)};
     float blush = exp(-dot(cq, cq)) * smoothstep(0.008, 0.014, vObj.z) * hw[0];
     hCol = mix(hCol, ${v3(lin(BLUSH.color))}, ${f1(BLUSH.amt)} * blush);
+    // a soft sheen where the face catches light: forehead, the bridge of the nose, the cheekbones
+    float tz = exp(-pow((vObj.y - 0.4475) / 0.0055, 2.0) - pow(vObj.x / 0.011, 2.0))
+      + exp(-pow((vObj.y - 0.431) / 0.0065, 2.0) - pow(vObj.x / 0.0026, 2.0))
+      + exp(-pow((abs(vObj.x) - 0.0112) / 0.003, 2.0) - pow((vObj.y - 0.4318) / 0.0026, 2.0));
+    tz = clamp(tz, 0.0, 1.0) * smoothstep(0.009, 0.015, vObj.z) * hw[0];
+    hCoat = mix(hCoat, ${f1(SKIN_MODEL.coat)}, tz);
+    hRough = mix(hRough, ${f1(SKIN_MODEL.rough)}, tz);
   }
 }
 vec2 humanPattern(vec3 p){
@@ -825,8 +878,8 @@ vec2 humanPattern(vec3 p){
     float u = (p.x * 0.7071 + p.z * 0.7071) * 2300.0;
     float v = p.y * 2300.0;
     float wv = 0.5 * (lineAA(u, 0.2) + lineAA(v, 0.2));
-    float fs = 1.0 - smoothstep(0.25, 0.6, max(fwidth(u), fwidth(v)));
-    r.x -= hw[1] * 0.6 * wv * fs;
+    float fs = 1.0 - smoothstep(0.1, 0.3, max(fwidth(u), fwidth(v)));
+    r.x -= hw[1] * 0.32 * wv * fs;
   }
   // the trousers: fine bone pinstripes engraved down each leg, over a twill
   {
@@ -846,7 +899,7 @@ vec2 humanPattern(vec3 p){
   {
     vec3 q = p - vec3(0.003, 0.466, -0.011);
     float th = atan(q.x, q.z);
-    float s = th * (64.0 / 6.28318) + 2.2 * fbm3(p * 520.0);
+    float s = th * (${HAIR_COMB.strands.toFixed(1)} / 6.28318) + ${f1(HAIR_COMB.warp)} * fbm3(p * 520.0);
     float fs = 1.0 - smoothstep(0.3, 0.7, fwidth(s));
     float st = lineAA(s, 0.24) * fs;
     float hairW = hw[3] * smoothstep(0.0, 0.004, length(q.xz));
@@ -870,12 +923,20 @@ vec2 humanPattern(vec3 p){
       'totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (0.07 + 1.8 * wire);',
       /* glsl */ `{
             vec3 hq = (vObj - ${v3c(BRAIN_GLOW.c)}) / ${v3c(BRAIN_GLOW.r)};
-            float hs = exp(-dot(hq, hq)) * (1.0 - smoothstep(0.004, 0.014, vObj.z) * smoothstep(0.462, 0.446, vObj.y));
-            float w2 = lineAA(fbm3(q * 2.2 + 3.0) * 6.0, 0.06) + 0.5 * lineAA(fbm3(q * 4.5 + 9.0) * 5.0, 0.05);
+            float above = vObj.y - (${f1(HAIRLINE.frontY)} + ${f1(HAIRLINE.slope)} * (vObj.z - ${f1(HAIRLINE.frontZ)}));
+            float hs = exp(-dot(hq, hq)) * smoothstep(${f1(BRAIN_GLOW.fade[0])}, ${f1(BRAIN_GLOW.fade[1])}, above) * (1.0 - smoothstep(${f1(BRAIN_GLOW.side[0])}, ${f1(BRAIN_GLOW.side[1])}, abs(vObj.x)));
+            float w2 = lineAA(fbm3(q * 2.6 + 3.0) * 6.0, ${f1(BRAIN_GLOW.thin)}) + 0.45 * lineAA(fbm3(q * 5.0 + 9.0) * 5.0, ${f1(BRAIN_GLOW.thin * 0.8)});
+            w2 *= 1.0 - ${f1(BRAIN_GLOW.strand)} + ${f1(BRAIN_GLOW.strand)} * clamp(gPat.y * 1.5, 0.0, 1.0);
             totalEmissiveRadiance += uBrainCol * uBrainAmt * hs * (${f1(BRAIN_GLOW.base)} + ${f1(BRAIN_GLOW.wire)} * w2);
           }`,
     );
-    sh.fragmentShader = need(sh.fragmentShader, 'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02);', 'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02) * hGlow;');
+    sh.fragmentShader = need(
+      sh.fragmentShader,
+      'totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02);',
+      `totalEmissiveRadiance += uGlowCol * uGlow * (fres * 1.5 + 0.02) * hGlow;
+          totalEmissiveRadiance += ${v3c(SKIN_MODEL.rim)} * fres * hw[0];
+          totalEmissiveRadiance += vec3(${f1(CATCH.amt)}) * hCatch;`,
+    );
     sh.fragmentShader = need(sh.fragmentShader, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = hRough;');
     sh.fragmentShader = need(sh.fragmentShader, '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = hMetal;');
     sh.fragmentShader = need(
@@ -973,6 +1034,7 @@ export function buildHuman(): Built & { wipe: WipeUniforms } {
       B[3].rotation.z = -S.chestTilt * 0.3;
       B[4].rotation.set(0.3 * sag + 0.003 * br, S.headTurn + (p.look ?? 0), S.headTilt);
       B[4].scale.setScalar(S.headScale);
+      B[4].position.y -= S.neckDrop; // the head sits down on the neck (a shorter, sturdier neck than the sculpt's rest)
       B[11].rotation.x = -S.freeKnee * 0.55 - 0.12 * sag;
       B[12].rotation.x = S.freeKnee + 0.22 * sag;
       B[13].rotation.x = -S.freeKnee * 0.45;

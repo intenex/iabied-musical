@@ -31,11 +31,18 @@
 - **Face, painted like a porcelain figure:** lips (`LIPS`: a bowed upper lip, fuller lower lip, rose), a little warmth in the cheeks (`BLUSH`), an upper lash line on each eye (`LASH`). Ears: a smaller bowl and a low forward opening instead of a cup.
 - Reviewed both aspects: 77.3/77.4 swap, 81.6, 85.5, 88.3, 96.5, 111.8, 123.6, 143.0, 188 (r12c, r12cp). All read as a modern person; 126.5 and 170 don't show the human.
 
+## Round 13–14 (director's notes on 88.3, 2026-10-05)
+- **Brain glow** = faint threads inside the hair, weighted to the crown, gone before the hairline/temples/ears, paler blue (`BRAIN_GLOW`: c/r crown falloff, fade above the hairline, side fade, thin, strand = follows the hair grooves, col). Hair: finer combed strands (`HAIR_COMB`), lower sheen, subtler grooves.
+- **Neck and jaw:** a thicker neck (cone 0.0134/0.0124, nape, throat, neck muscles), the head sits lower on it (`STANCE.neckDrop` 0.0035, a rig offset on the head bone), a wider jaw with a jaw angle and a broader chin, a fuller trapezius. Collar band, neck hole, V and leaves resized round the thicker neck.
+- **Skin:** less yellow base (0xeed6c4), a soft sheen on forehead/nose bridge/cheekbones and a faint cool rim (`SKIN_MODEL`), a painted catchlight in each eye (`CATCH`), wider eye opening, smaller iris with a lighter middle and darker ring (`EYE_LOOK.ring`), lips more defined (`LIPS`).
+- **Shirt:** soft folds (`SHIRT_FOLDS`: a shoulder drape, two armpit pulls, drape over the belt); the weave at lower contrast and fading sooner (no moiré).
+- **Bug fixed:** the collar leaves' and V-skin SDFs returned the xy distance only far from their triangle, so the occlusion bake saw phantom geometry in front of the chest (dark blotchy shirt front). Now exact.
+- Renders: r14e (16:9) / r14ep (9:16): 77.3/77.4, 81.6, 85.5, 88.3, 96.5, 111.8, 123.6, 143.0, 188.
+- 96.5's lyric line crossing the trousers is v2.ts's `lyrics()` placement (not mine): told the director.
+
 ## In progress / next (in order)
-1. Round 13: look at the face at 88.3 once more (eyes a little beady; consider a lighter iris ring), and the shirt at v2 96.5 at full size.
-2. v2-river shadow: confirm it shows.
-3. EDIT.md is shared: send the director the rows/recipe (v2 line "the human = ape piece at evolve: 1" → the modern human; recipe "change the human's look → pieces-human.ts HUMAN_LOOK / sculpt / COLLAR / LEAF / OPEN_NECK / BROW / EYE / LIPS").
-4. Final report to the director (SendMessage "main") with before (user screenshots 05/06) / after frames.
+1. Send the director the EDIT.md rows/recipe (done in the round-14 report if this line is gone from the next commit).
+2. Wait for director notes; otherwise done.
 
 ## Review commands
 ```
@@ -44,7 +51,7 @@ npx vite build --outDir $S/dist && npx vite preview --outDir $S/dist --port 5262
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.3,77.36,77.42,81.6,85.5,88.3,96.5,111.8 --out <dir>
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.4,81.6,88.3,96.5,111.8 --w 1080 --h 1920 --out <dir>
 ```
-Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state; r12c/r12cp = round 12.
+Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state; r12c/r12cp = round 12; r14e/r14ep = round 14.
 Key times: ch1 run 73.2–77.68 (swap ~77.24–77.47), recoil wide 81.35–81.92, tail push 82.74–89.26, v2 human 95.28–97.84, power 110.65–113.2, ch2 NOW 123.3, bridge S1 124–128.6, statues 141.9–144, ch3 154–173, outro 184–194.
 
 ## Known issues
