@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { buildEarth, SDF_RANGE } from './planet.ts';
-import { text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
+import { fit3d, text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
 import { Dust } from '../dust.ts';
 import type { Cinema } from '../cinema.ts';
 import { TABLE } from '../songs/andyet/copy.ts';
@@ -238,6 +238,15 @@ export function seatPos(id: SeatId, r = GT.edgeR) {
 }
 const at = (th: number, r: number, y: number) => new THREE.Vector3(Math.sin(th) * r, y, Math.cos(th) * r);
 /** seat surface heights above the floor and radii (thrones, the ape's stool, the eighth chair) */
+/** a track tile's top face, as a fraction of its square's size: along the track × across it */
+const TILE_W = 0.9;
+const TILE_D = 0.82;
+/**
+ * where a tile's number is printed, in the tile's own -0.5..0.5 units (the engraved inner border runs at
+ * 0.4): within ±half along the track, and from..to across it toward the rim (the piece stands in the middle).
+ * The label shrinks to fit this box (kit/text3d.ts fit3d), so a longer number can never cross the border.
+ */
+const LABEL_BOX = { half: 0.355, from: 0.17, to: 0.36 };
 const SEAT_TOP = { throne: 0.78, stool: 0.69, chair: 0.76 };
 const SEAT_RAD = { throne: GT.seatR, stool: GT.seatR - 0.35, chair: GT.seatR - 0.15 };
 const easeSlide = (nc: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, nc)), 3);
@@ -1402,7 +1411,7 @@ export class GodTable {
       const s = TRACK[i];
       const ang = Math.atan2(s.tan.x, s.tan.z) - Math.PI / 2;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
-      m4.compose(s.p, q, new THREE.Vector3(s.size * 0.9, 1, s.size * 0.82));
+      m4.compose(s.p, q, new THREE.Vector3(s.size * TILE_W, 1, s.size * TILE_D));
       this.tiles.setMatrixAt(i, m4);
       par[i] = i % 2;
       mark[i] = s.mark ? 1 : 0;
@@ -1425,10 +1434,14 @@ export class GodTable {
       t.rotation.order = 'YXZ';
       t.rotation.set(-Math.PI / 2, ang - Math.PI / 2, 0);
       // on the rim side of the tile, so a piece standing in the middle never hides it from the rim
-      t.position.copy(s.p).addScaledVector(s.out, s.size * (mk === 'start' ? 0.17 : 0.2)).setY(GT.tileY + 0.0015);
+      // (across the track exactly: the spiral's radial direction leans a little along it)
+      const across = s.out.clone().addScaledVector(s.tan, -s.out.dot(s.tan)).normalize();
+      const L = LABEL_BOX;
+      t.position.copy(s.p).addScaledVector(across, s.size * TILE_D * (L.from + L.to) / 2).setY(GT.tileY + 0.0015);
       this.root.add(t);
       this.labels.push(t);
-      waits.push(whenSynced(t));
+      // shrunk to fit inside the tile's engraved inner border, whatever the number
+      waits.push(whenSynced(t).then(() => void fit3d(t, s.size * TILE_W * 2 * L.half, s.size * TILE_D * (L.to - L.from))));
     }
     // NOW: a raised gilt medallion
     this.nowMat = surfaceMaterial({ mode: 'brass', base: 0x8a6428, line: 0xffe2b0, shin: 80, specK: 2.6, freq: 90 });

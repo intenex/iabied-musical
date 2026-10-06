@@ -96,7 +96,7 @@ export type Text3D = THREE.Mesh & {
   strokeWidth: number | string;
   strokeOpacity: number;
   letterSpacing: number;
-  textRenderInfo: { caretPositions: Float32Array; blockBounds: [number, number, number, number] } | null;
+  textRenderInfo: { caretPositions: Float32Array; blockBounds: [number, number, number, number]; visibleBounds?: [number, number, number, number] } | null;
   /** don't pass a callback (troika may drop it); use whenSynced(t) */
   sync(cb?: () => void): void;
   dispose(): void;
@@ -136,6 +136,26 @@ export function setText(t: Text3D, str: string) {
   if (t.text === str) return;
   t.text = str;
   track(t);
+}
+
+/**
+ * FIT (3D): shrink a laid-out text so its inked glyphs fit a w × h box (in the
+ * text's own units, x along the line, y up the lines), centred where the text
+ * stands. Never grows it. Call once, after whenSynced(t), for any 3D text
+ * printed on a bounded shape (a tile, plate, card, label); the canvas twin is
+ * kit/fit.ts. Returns the scale applied.
+ *
+ *   waits.push(whenSynced(t).then(() => fit3d(t, 0.6, 0.2)));
+ */
+export function fit3d(t: Text3D, w: number, h: number) {
+  const info = t.textRenderInfo;
+  const b = info?.visibleBounds ?? info?.blockBounds;
+  if (!b) return 1;
+  const k = Math.min(1, w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]));
+  t.scale.multiplyScalar(k);
+  // the anchor centres the line box (with its leading and descenders); centre the ink instead
+  t.position.add(new THREE.Vector3((-(b[0] + b[2]) / 2) * k, (-(b[1] + b[3]) / 2) * k, 0).applyQuaternion(t.quaternion));
+  return k;
 }
 
 /**
