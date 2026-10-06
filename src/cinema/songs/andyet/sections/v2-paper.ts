@@ -73,6 +73,8 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 
 // ------------------------------------------------------------------ balance
 /** a paper luggage tag: the name over the weight, both big enough to read on a phone */
+/** the pan tag's weight line: its ink spans these canvas rows (the frame's inner edge is at 363) */
+const TAG_KG = { top: 140, bottom: 350 };
 export function tagTexture(name: string, kg: string) {
   const W = 768, H = 384;
   return canvasTex(W, H, (c) => {
@@ -109,8 +111,11 @@ export function tagTexture(name: string, kg: string) {
     const cx = 128 + (W - 146) / 2;
     fitText(c, name, 'display', 88, W - 190, 800);
     c.fillText(name, cx, 112);
-    fitText(c, kg, 'display', 220, W - 190);
-    c.fillText(kg, cx, 330);
+    // the weight fills the space under the name, its ink (descenders too: the g of kg) inside the frame
+    let px = fitText(c, kg, 'display', 220, W - 190);
+    const ink = () => c.measureText(kg);
+    while (ink().actualBoundingBoxAscent + ink().actualBoundingBoxDescent > TAG_KG.bottom - TAG_KG.top && px > 8) px = fitText(c, kg, 'display', px - 4, W - 190);
+    c.fillText(kg, cx, TAG_KG.bottom - ink().actualBoundingBoxDescent);
   });
 }
 

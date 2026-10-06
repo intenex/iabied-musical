@@ -238,6 +238,8 @@ export function seatPos(id: SeatId, r = GT.edgeR) {
 }
 const at = (th: number, r: number, y: number) => new THREE.Vector3(Math.sin(th) * r, y, Math.cos(th) * r);
 /** seat surface heights above the floor and radii (thrones, the ape's stool, the eighth chair) */
+/** a seat's brass nameplate: how much of its width and depth the name may fill */
+const PLATE_FILL = { w: 0.8, d: 0.6 };
 /** a track tile's top face, as a fraction of its square's size: along the track × across it */
 const TILE_W = 0.9;
 const TILE_D = 0.82;
@@ -1668,7 +1670,8 @@ export class GodTable {
       txt.rotation.set(-Math.PI / 2, a, 0);
       txt.position.copy(at(a, r, 0.0135));
       this.root.add(txt);
-      waits.push(whenSynced(txt));
+      // inside the plate with a margin at each end, however long the creature's name
+      waits.push(whenSynced(txt).then(() => void fit3d(txt, w * PLATE_FILL.w, 0.11 * PLATE_FILL.d)));
       this.plates.set(id, { text: txt, base: ink.clone(), mesh: plate, mat });
       if (id === 'new') plate.visible = txt.visible = false;
       // the standing place card the plate flips up into (plateStand): bigger type, hinged on its bottom edge
@@ -1682,7 +1685,7 @@ export class GodTable {
       const stxt = text3d(TABLE.plates[id], { font: 'serifBold', size: 0.13, color: ink, letterSpacing: 0.14 });
       stxt.position.set(0, 0.11, 0.0085);
       flap.add(stxt);
-      waits.push(whenSynced(stxt));
+      waits.push(whenSynced(stxt).then(() => void fit3d(stxt, sw * PLATE_FILL.w, 0.22 * PLATE_FILL.d)));
       const group = new THREE.Group();
       group.position.copy(at(a, r, 0.0));
       group.add(flap);
