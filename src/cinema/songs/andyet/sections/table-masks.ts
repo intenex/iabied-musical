@@ -1361,8 +1361,8 @@ function humanSculpt(): MaskSculpt {
     // brow ridge, cheekbones, the jaw's planes
     d = smin3(d, cap(ax, y, z, 0.05, 0.215, 0.39, 0.3, 0.205, 0.32, 0.04, 0.03), 0.08);
     d = smin3(d, ell3(ax, y, z, 0.25, -0.04, 0.26, 0.17, 0.15, 0.13), 0.12);
-    d = smin3(d, ell3(ax, y, z, 0.2, -0.22, 0.24, 0.16, 0.2, 0.14), 0.16);
-    d = smin3(d, ell3(ax, y, z, 0.2, -0.42, 0.16, 0.15, 0.17, 0.18), 0.14);
+    d = smin3(d, ell3(ax, y, z, 0.19, -0.2, 0.24, 0.14, 0.17, 0.13), 0.14);
+    d = smin3(d, ell3(ax, y, z, 0.17, -0.42, 0.16, 0.125, 0.15, 0.16), 0.12);
     // eye sockets
     d = smax3(d, -ell3(ax, y, z, E.x, E.y + 0.005, 0.45, 0.13, 0.075, 0.12), 0.07);
     // the Greek nose: one straight line from the brow, a narrow bridge, the tip and wings
@@ -1377,9 +1377,9 @@ function humanSculpt(): MaskSculpt {
     // lips: the bow of the upper lip, the fuller lower lip, a little parted; the philtrum
     d = smin3(d, ell3(ax, y, z, 0, -0.343, 0.42, 0.12, 0.028, 0.045), 0.04);
     d = smin3(d, ell3(ax, y, z, 0, -0.398, 0.415, 0.1, 0.032, 0.045), 0.04);
-    d = smax3(d, -cap(ax, y, z, 0, -0.24, 0.5, 0, -0.3, 0.485, 0.01, 0.01), 0.01);
+    d = smax3(d, -cap(ax, y, z, 0, -0.245, 0.5, 0, -0.29, 0.488, 0.006, 0.006), 0.012);
     // the chin
-    d = smin3(d, ell3(ax, y, z, 0, -0.56, 0.36, 0.12, 0.09, 0.1), 0.07);
+    d = smin3(d, ell3(ax, y, z, 0, -0.55, 0.37, 0.13, 0.1, 0.1), 0.1);
     return d;
   };
   const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.46, 0.11, 0.003, 0.1), ell3(ax, y, z, 0, -0.38, 0.33, 0.1, 0.05, 0.1));
@@ -1423,7 +1423,7 @@ export const human3: Mask3D = {
   mouth: { y: -0.37, z: 0.45, glow: 0.6 },
   top: 0.9,
   chainX: 0.3,
-  look: { kind: 6, keyCol: 0xf0f2ff, base: 0xf2ece0, base2: 0xf2ece0, inlay: 0x6a6258, gild: 0xd8a446, ink2: 0x4a4a52, freq: 70, lineK: 0.2, lineW: 0.3, gloss: 0.45, shin: 60, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.15, keyK: 1.15, wear: 0.0, giltHi: 0.0, tool: 0.3, under: 0x8a6a48 },
+  look: { kind: 6, key: [-0.15, 0.32, 0.93], keyCol: 0xf0f2ff, base: 0xf2ece0, base2: 0xf2ece0, inlay: 0x6a6258, gild: 0xd8a446, ink2: 0x4a4a52, freq: 70, lineK: 0.0, lineW: 0.3, gloss: 0.45, shin: 60, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.15, keyK: 1.15, wear: 0.0, giltHi: 0.0, tool: 0.3, belly: 0.6, under: 0x8a6a48 },
 };
 
 /** every head by id (the god table builds its masks from this) */

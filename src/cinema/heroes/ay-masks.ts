@@ -786,7 +786,8 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     dif += uKeyCol * uKeyK * keyAmt * uBelly * max(-n.y * 0.8 + 0.2, 0.0) * mix(0.35, 1.0, vAO);
     vec3 hk = normalize(vKey + v);
     spec += keyC * pow(max(dot(n, hk), 0.0), uShin) * (uShin + 8.0) * 0.01 * sh * step(0.0, ndl);
-    float occ = mix(0.22, 1.0, vAO);
+    // (the porcelain human face keeps its occlusion soft: deep shading round the mouth reads as a beard)
+    float occ = mix(KIND == 6 ? 0.75 : 0.22, 1.0, vAO);
     dif *= occ; spec *= mix(0.45, 1.0, vAO);
     float lum = clamp(dot(dif, vec3(0.45, 0.45, 0.3)) * 1.25, 0.0, 1.0);
     float lit = pow(lum, 0.8);
