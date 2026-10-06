@@ -40,9 +40,13 @@
 - Renders: r14e (16:9) / r14ep (9:16): 77.3/77.4, 81.6, 85.5, 88.3, 96.5, 111.8, 123.6, 143.0, 188.
 - 96.5's lyric line crossing the trousers is v2.ts's `lyrics()` placement (not mine): told the director.
 
-## In progress / next (in order)
-1. Send the director the EDIT.md rows/recipe (done in the round-14 report if this line is gone from the next commit).
-2. Wait for director notes; otherwise done.
+## Round 15 (director's last notes; the final round)
+- Shirt folds are now few broad raised ridges (convex, blended wide: one tension fold from the armpit, two over the belt), no troughs; shirt cavity 0.25. The chest reads clean in 9:16 (r15p/chest2.png: before above, after below).
+- Face: skin cavity 0.22 and fine AO 0.1 (the moustache-like smudge under the nose is lifted), the forehead sheen smaller and lower, the hairline down (`HAIRLINE.frontY` 0.4518) so the face sits in thirds at 88.3's angle.
+- Renders: r15 / r15p at 81.6, 88.3, 96.5. The director's EDIT.md rows (a–h) were sent in the round-14 report and the director is applying them.
+
+## Status
+Done: items 5 and 6 signed off by the director after round 15. Nothing open. (96.5's lyric placement over the trousers is the director's, in v2.ts.)
 
 ## Review commands
 ```
@@ -51,7 +55,7 @@ npx vite build --outDir $S/dist && npx vite preview --outDir $S/dist --port 5262
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.3,77.36,77.42,81.6,85.5,88.3,96.5,111.8 --out <dir>
 npx tsx render/frames.ts --video andyet-3d --base http://127.0.0.1:5262 --at 77.4,81.6,88.3,96.5,111.8 --w 1080 --h 1920 --out <dir>
 ```
-Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state; r12c/r12cp = round 12; r14e/r14ep = round 14.
+Scratchpad (this session): /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-human ($S); r11 = the committed round-7–10 state; r12c/r12cp = round 12; r14e/r14ep = round 14; r15/r15p = round 15 (final).
 Key times: ch1 run 73.2–77.68 (swap ~77.24–77.47), recoil wide 81.35–81.92, tail push 82.74–89.26, v2 human 95.28–97.84, power 110.65–113.2, ch2 NOW 123.3, bridge S1 124–128.6, statues 141.9–144, ch3 154–173, outro 184–194.
 
 ## Known issues

@@ -76,8 +76,8 @@ interface Look {
 }
 /** colours and finishes per region: the human's whole palette */
 export const HUMAN_LOOK: Record<Region, Look> = {
-  skin: { color: 0xeed6c4, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x8a5a3a, cavityAmt: 0.5 },
-  shirt: { color: 0xf6f2ea, rough: 0.44, coat: 0.4, sheen: 0.45, cavity: 0x6a6056, cavityAmt: 0.45, depth: 0.6 },
+  skin: { color: 0xeed6c4, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x9a6a4a, cavityAmt: 0.22 },
+  shirt: { color: 0xf6f2ea, rough: 0.44, coat: 0.4, sheen: 0.45, cavity: 0x6a6056, cavityAmt: 0.25, depth: 0.6 },
   trousers: { color: 0x1d2333, rough: 0.46, coat: 0.3, sheen: 0.55, cavity: 0x04060b, cavityAmt: 0.55, ink: 0xa9b0c0, inkAmt: 0.32, depth: 0.7, glow: 0.25 },
   hair: { color: 0x261810, rough: 0.42, coat: 0.3, sheen: 0.35, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.35, depth: 1.0, glow: 0.4 },
   shoe: { color: 0x17100b, rough: 0.16, coat: 1.0, cavity: 0x000000, cavityAmt: 0.5, glow: 0.25 },
@@ -266,13 +266,15 @@ export function bodySculpt() {
     T.add(cut(cone(elbow, along(0.9), 0.0097, 0.0081), cuffEnd, dir, 0.0005), ua + 1, 0.003, 'shirt');
     T.add(cut(cone(along(0.78, -0.0004), along(0.94), 0.0087, 0.0087), cuffEnd, dir, 0.0005), ua + 1, 0.0008, 'shirt'); // the cuff
   }
-  // soft folds in the cloth (SHIRT_FOLDS): troughs pressed into the shirt's front along a path on its surface
-  const fold = (path: [number, number][], depth: number, r: number) => {
-    const pts: V3[] = path.map(([x, y]) => [x, y, frontZ(shirt, x, y) + r - depth]);
-    T.sub(chain(pts, pts.map((_, i) => r * (0.55 + 0.45 * Math.sin((Math.PI * i) / (pts.length - 1)))), r * 1.2), r * 1.6);
+  // soft folds in the cloth (SHIRT_FOLDS): low rounded ridges raised along a path on the shirt's front and blended in
+  // wide, so they read by their light and shade alone (convex: no crevice darkening)
+  const fold = (path: [number, number][], height: number, r: number) => {
+    const pts: V3[] = path.map(([x, y]) => [x, y, frontZ(shirt, x, y) - r + height]);
+    const rr = pts.map((_, i) => r * (0.5 + 0.5 * Math.sin((Math.PI * i) / (pts.length - 1))));
+    T.add(chain(pts, rr, r), 2, r * 2.2, 'shirt');
   };
   for (const s of [1, -1]) {
-    for (const f of SHIRT_FOLDS) fold(f.path.map(([x, y]) => [s * x, y]), f.depth, f.r);
+    for (const f of SHIRT_FOLDS) fold(f.path.map(([x, y]) => [s * x, y]), f.height, f.r);
   }
   // the neck hole (the collar itself is carved with the head, finer: collarBand / collarLeaf)
   T.sub(xform(cylinderY(0.0128, 0.009), new THREE.Matrix4().makeTranslation(0, 0.386, -0.004).multiply(new THREE.Matrix4().makeRotationX(0.1))), 0.0008);
@@ -303,18 +305,13 @@ export function bodySculpt() {
   return Object.assign(T, { shirt: field(shirt) });
 }
 
-/** soft folds in the shirt (left side; mirrored): a path across the front [x, y] (z is found on the surface), how far
- *  deep the trough is, and its radius (its width). Pulls from the armpit across the chest, and the drape bunching above the belt. */
-const SHIRT_FOLDS: { path: [number, number][]; depth: number; r: number }[] = [
-  // from the front of the shoulder, a long soft drape down over the chest
-  { path: [[0.0305, 0.3735], [0.0262, 0.3635], [0.0225, 0.3525]], depth: 0.0004, r: 0.0017 },
-  // from the front of the armpit, falling across the chest
-  { path: [[0.0372, 0.3555], [0.0315, 0.3475], [0.0255, 0.3405]], depth: 0.0006, r: 0.0016 },
-  { path: [[0.0368, 0.3445], [0.0318, 0.3385], [0.0268, 0.3335]], depth: 0.0004, r: 0.0013 },
-  // the drape over the belt: short soft hollows where the shirt bunches
-  { path: [[0.0075, 0.2735], [0.0095, 0.2805], [0.0105, 0.2875]], depth: 0.0005, r: 0.0014 },
-  { path: [[0.0205, 0.2738], [0.0228, 0.2795], [0.0242, 0.2848]], depth: 0.0005, r: 0.0014 },
-  { path: [[0.013, 0.2925], [0.0185, 0.2905], [0.025, 0.2898]], depth: 0.0003, r: 0.0012 },
+/** soft folds in the shirt (left side; mirrored): a path across the front [x, y] (z is found on the surface), how high
+ *  the ridge stands over the cloth, and its radius (its width). Few and broad: one tension fold from the armpit toward
+ *  the sternum, and the cloth bunching over the belt. (Narrow troughs read as stains at the film's sizes.) */
+const SHIRT_FOLDS: { path: [number, number][]; height: number; r: number }[] = [
+  { path: [[0.0365, 0.3535], [0.0285, 0.3445], [0.0175, 0.3395]], height: 0.0006, r: 0.0026 },
+  { path: [[0.0115, 0.2745], [0.0125, 0.2815], [0.0132, 0.2885]], height: 0.0005, r: 0.0019 },
+  { path: [[0.0245, 0.2745], [0.0252, 0.2805], [0.0255, 0.2865]], height: 0.0005, r: 0.0019 },
 ];
 
 // ====================================================================== the collar
@@ -484,13 +481,13 @@ const LIPS = { y: 0.4177, w: 0.0054, upper: 0.0017, lower: 0.0023, color: 0xb462
 const BLUSH = { c: [0.0098, 0.4238] as [number, number], r: 0.0048, color: 0xd88878, amt: 0.22 };
 /** the skin's modelling (the candle key alone leaves the face flat): a soft sheen on the forehead, the bridge of the
  *  nose and the cheekbones (clearcoat, roughness), and a faint cool rim on the turning edges (linear colour) */
-const SKIN_MODEL = { coat: 0.6, rough: 0.36, rim: [0.016, 0.021, 0.03] as [number, number, number] };
+const SKIN_MODEL = { coat: 0.45, rough: 0.4, rim: [0.016, 0.021, 0.03] as [number, number, number] };
 /** a painted catchlight in each eye: offset from the iris centre (x, y), radius, brightness */
 const CATCH = { dx: -0.00046, dy: 0.0005, r: 0.00024, amt: 0.45 };
 /** the hair's combed strands: how many round the crown, and how much they wave (low = neatly combed) */
 const HAIR_COMB = { strands: 120, warp: 1.5 };
 /** the hairline: a plane from the front hairline (high) to the nape (low) */
-const HAIRLINE = { frontY: 0.4548, frontZ: 0.0185, slope: 0.76 };
+const HAIRLINE = { frontY: 0.4518, frontZ: 0.0185, slope: 0.76 };
 
 export function headSculpt(shirt?: (x: number, y: number, z: number) => number) {
   const T = new Tagged([-0.026, 0.362, -0.034], [0.026, 0.474, 0.032]);
@@ -674,7 +671,7 @@ function mirrorX(g: THREE.BufferGeometry, boneMap: Record<number, number>) {
 }
 
 /** occlusion reach per part (figure units; the farthest tap is 12.5×): small, or the whole face reads as one crevice */
-const AO_SCALE = { body: 0.0016, head: 0.0006, hand: 0.0006, strength: 0.25, fine: 0.17 };
+const AO_SCALE = { body: 0.0016, head: 0.0006, hand: 0.0006, strength: 0.22, fine: 0.1 };
 
 interface HumanGeo {
   body: THREE.BufferGeometry;
@@ -862,7 +859,7 @@ void humanRegions(){
     float blush = exp(-dot(cq, cq)) * smoothstep(0.008, 0.014, vObj.z) * hw[0];
     hCol = mix(hCol, ${v3(lin(BLUSH.color))}, ${f1(BLUSH.amt)} * blush);
     // a soft sheen where the face catches light: forehead, the bridge of the nose, the cheekbones
-    float tz = exp(-pow((vObj.y - 0.4475) / 0.0055, 2.0) - pow(vObj.x / 0.011, 2.0))
+    float tz = 0.45 * exp(-pow((vObj.y - 0.4455) / 0.004, 2.0) - pow(vObj.x / 0.009, 2.0))
       + exp(-pow((vObj.y - 0.431) / 0.0065, 2.0) - pow(vObj.x / 0.0026, 2.0))
       + exp(-pow((abs(vObj.x) - 0.0112) / 0.003, 2.0) - pow((vObj.y - 0.4318) / 0.0026, 2.0));
     tz = clamp(tz, 0.0, 1.0) * smoothstep(0.009, 0.015, vObj.z) * hw[0];
