@@ -38,6 +38,11 @@ export const BP = { w: 3.6, h: 2.4 };
 const CW = 2400;
 const CH = 1600;
 const INK = 'rgba(246,251,255,0.94)';
+/** the sheet's border: heavy outer rule, fine inner rule (px in from the edge), and the zone marks' size, which
+ * must sit in the band between the two rules with a margin (at 26 px in a 22 px band they touched both) */
+const RULE_OUT = 40;
+const RULE_IN = 68;
+const ZONE_FONT = 20;
 const BLEED = 'rgba(220,236,255,0.12)';
 
 export interface BlueprintState {
@@ -245,30 +250,33 @@ export class BlueprintChart {
     // the border: a heavy outer rule and a fine inner one, with zone marks
     c.strokeStyle = INK;
     c.lineWidth = 6;
-    c.strokeRect(40, 40, CW - 80, CH - 80);
+    const O = RULE_OUT;
+    const I = RULE_IN;
+    const mid = (O + I) / 2;
+    c.strokeRect(O, O, CW - 2 * O, CH - 2 * O);
     c.lineWidth = 2;
-    c.strokeRect(62, 62, CW - 124, CH - 124);
-    c.font = '500 26px "Martian Mono"';
+    c.strokeRect(I, I, CW - 2 * I, CH - 2 * I);
+    c.font = `500 ${ZONE_FONT}px "Martian Mono"`;
     c.fillStyle = INK;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     for (let i = 0; i < 6; i++) {
-      const x = 62 + ((CW - 124) * (i + 0.5)) / 6;
-      c.fillText(String(i + 1), x, 51);
-      c.fillText(String(i + 1), x, CH - 51);
+      const x = I + ((CW - 2 * I) * (i + 0.5)) / 6;
+      c.fillText(String(i + 1), x, mid);
+      c.fillText(String(i + 1), x, CH - mid);
       if (i) {
         c.beginPath();
-        c.moveTo(62 + ((CW - 124) * i) / 6, 40);
-        c.lineTo(62 + ((CW - 124) * i) / 6, 62);
-        c.moveTo(62 + ((CW - 124) * i) / 6, CH - 62);
-        c.lineTo(62 + ((CW - 124) * i) / 6, CH - 40);
+        c.moveTo(I + ((CW - 2 * I) * i) / 6, O);
+        c.lineTo(I + ((CW - 2 * I) * i) / 6, I);
+        c.moveTo(I + ((CW - 2 * I) * i) / 6, CH - I);
+        c.lineTo(I + ((CW - 2 * I) * i) / 6, CH - O);
         c.stroke();
       }
     }
     for (let i = 0; i < 4; i++) {
-      const y = 62 + ((CH - 124) * (i + 0.5)) / 4;
-      c.fillText('ABCD'[i], 51, y);
-      c.fillText('ABCD'[i], CW - 51, y);
+      const y = I + ((CH - 2 * I) * (i + 0.5)) / 4;
+      c.fillText('ABCD'[i], mid, y);
+      c.fillText('ABCD'[i], CW - mid, y);
     }
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
