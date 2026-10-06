@@ -1161,7 +1161,7 @@ export const tiger3: Mask3D = {
   top: 1.25,
   chainX: 0.5,
   wave: 0.01,
-  look: { kind: 0, keyCol: 0xfff1e2, base: 0xc8864a, base2: 0xece2d0, inlay: 0x050302, gild: 0xffcf7a, ink: 0x1c0b04, ink2: 0x2a2118, freq: 85, lineK: 0.9, gloss: 0.5, shin: 60, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0 },
+  look: { kind: 0, keyCol: 0xfff1e2, base: 0xc0782c, base2: 0xe6dccb, inlay: 0x070504, gild: 0xd8a446, ink: 0x1a0c05, ink2: 0x2a2118, freq: 85, lineK: 0.5, lineW: 0.3, gloss: 0.6, shin: 70, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0, wear: 0.55, giltHi: 0.3, tool: 1 },
 };
 
 // ---------------------------------------------------------------- 3D redwood
@@ -1336,7 +1336,7 @@ export const redwood3: Mask3D = {
   top: 1.6,
   chainX: 0.3,
   wave: 0.0,
-  look: { kind: 1, keyCol: 0xfff0e0, base: 0x8a4a30, base2: 0x5f8a34, inlay: 0x0a0503, gild: 0xd8b07a, ink: 0x1a0904, ink2: 0x0c1606, freq: 70, lineK: 0.85, gloss: 0.15, shin: 24, rimK: 0.6, crevK: 0.0, bump: 0.0015, rigK: 0.02, keyK: 1.0 },
+  look: { kind: 1, keyCol: 0xfff0e0, base: 0x7a3620, base2: 0x46642a, inlay: 0x0a0503, gild: 0xc89a4a, ink: 0x150803, ink2: 0x0a1205, freq: 70, lineK: 0.5, lineW: 0.3, gloss: 0.35, shin: 30, rimK: 0.6, crevK: 0.0, bump: 0.0015, rigK: 0.02, keyK: 1.0, wear: 0.7, giltHi: 0.18, tool: 1 },
 };
 
 // ---------------------------------------------------------------- 3D scorpion
@@ -1351,27 +1351,27 @@ export const redwood3: Mask3D = {
 // ultraviolet light).
 const SCORPION_EYE: MaskEye = { x: 0.068, y: 0.235, z: 0.36, r: 0.052, yaw: 0.22, tilt: 0.1, aspect: 0.9, pupil: 2 };
 /** the body's nose-up tilt (radians) */
-const SCORP_PITCH = -0.45;
+const SCORP_PITCH = -0.22;
 /** the tail: [x, y, z, radius] from the base (behind the body) to the telson */
 const SCORP_TAIL: [number, number, number, number][] = [
-  [0.05, -0.12, -0.66, 0.15],
-  [0.16, 0.22, -0.76, 0.145],
-  [0.2, 0.58, -0.66, 0.14],
-  [0.16, 0.9, -0.42, 0.135],
-  [0.06, 1.08, -0.12, 0.13],
-  [-0.06, 1.1, 0.14, 0.12],
+  [0.0, -0.36, -1.36, 0.115],
+  [0.06, -0.02, -1.52, 0.11],
+  [0.14, 0.36, -1.47, 0.105],
+  [0.19, 0.7, -1.25, 0.1],
+  [0.16, 0.95, -0.93, 0.095],
+  [0.08, 1.05, -0.56, 0.09],
 ];
-/** the telson: the venom bulb and the sting's tip */
-const SCORP_BULB: V3 = [-0.18, 1.0, 0.3];
-const SCORP_STING: V3 = [-0.13, 0.76, 0.46];
+/** the telson: the venom bulb and the sting's tip (hanging over the carapace's back) */
+const SCORP_BULB: V3 = [0.02, 0.99, -0.28];
+const SCORP_STING: V3 = [0.0, 0.74, -0.1];
 function scorpionSculpt(): MaskSculpt {
   const E = SCORPION_EYE;
   const body = frame([0, -0.04, 0], SCORP_PITCH, 0, 0);
   /** the carapace (prosoma) in the body frame: a low shield, wider behind, with a notched front edge */
   const carapaceL = (bx: number, by: number, bz: number) => {
     // the shield: wider toward the back
-    const w = 0.5 + 0.1 * ss3(0.35, -0.4, bz);
-    let d = ell3(bx, by, bz, 0, -0.02, -0.04, w, 0.22, 0.56);
+    const w = 0.44 + 0.08 * ss3(0.35, -0.4, bz);
+    let d = ell3(bx, by, bz, 0, -0.02, -0.04, w, 0.2, 0.54);
     // flat underside
     d = smax3(d, -by - 0.1, 0.04);
     // the front notch where the chelicerae come out
@@ -1386,28 +1386,31 @@ function scorpionSculpt(): MaskSculpt {
   const tergD = (bx: number, by: number, bz: number) => {
     if (bz > -0.3) return 1e9;
     let d = 1e9;
-    for (let i = 0; i < 3; i++) {
-      const z0 = -0.5 - i * 0.16;
-      const w = 0.5 - 0.02 * i;
-      d = Math.min(d, smax3(ell3(bx, by, bz, 0, -0.06 + 0.012 * i, z0, w, 0.17, 0.14), -by - 0.12, 0.03));
+    // seven plates, each overlapping the next, the body narrowing toward the tail, a keel down the middle
+    for (let i = 0; i < 7; i++) {
+      const z0 = -0.5 - i * 0.135;
+      const w = 0.47 - 0.022 * i - 0.012 * Math.max(0, i - 4) * (i - 4);
+      let pl = smax3(ell3(bx, by, bz, 0, -0.05 + 0.01 * Math.sin(i * 0.9), z0, w, 0.15, 0.11), -by - 0.12, 0.03);
+      pl = smin3(pl, cap(bx, by, bz, 0, 0.08, z0 + 0.06, 0, 0.08, z0 - 0.06, 0.018, 0.018), 0.02);
+      d = Math.min(d, pl);
     }
     return d;
   };
   // the pedipalps (right; mirrored): femur, patella, the swollen hand and the open pincer
   const PALP: V3[] = [
-    [0.3, -0.16, 0.25],
-    [0.6, -0.1, 0.4],
-    [0.8, -0.02, 0.46],
+    [0.28, -0.12, 0.3],
+    [0.6, -0.04, 0.52],
+    [0.84, 0.1, 0.66],
   ];
-  // the hand points up and out at about 40 degrees
-  const handF = frame([0.95, 0.2, 0.48], 0.1, 0.1, -0.62);
+  // the hand points up, out and forward
+  const handF = frame([0.93, 0.29, 0.72], -0.3, 0.0, -0.45);
   const palpD = (ax: number, y: number, z: number) => {
-    if (ax < 0.2 || y > 0.5) return 1e9;
-    let d = cap(ax, y, z, ...PALP[0], ...PALP[1], 0.072, 0.07);
-    d = smin3(d, cap(ax, y, z, ...PALP[1], ...PALP[2], 0.072, 0.09), 0.035);
+    if (ax < 0.2 || y > 0.56) return 1e9;
+    let d = cap(ax, y, z, ...PALP[0], ...PALP[1], 0.056, 0.052);
+    d = smin3(d, cap(ax, y, z, ...PALP[1], ...PALP[2], 0.054, 0.064), 0.03);
     // the hand (manus): a swollen, keeled bulb, the pincer's base
     const q = local(handF, ax, y, z);
-    let h = ell3(q[0], q[1], q[2], 0, 0, 0, 0.155 - 0.03 * ss3(-0.1, 0.24, q[1]), 0.27, 0.1);
+    let h = ell3(q[0], q[1], q[2], 0, 0, 0, 0.1 - 0.02 * ss3(-0.1, 0.2, q[1]), 0.22, 0.075);
     // granules and two keels along the hand
     if (h < 0.02) h += 0.005 * (vn3(q[0] * 60, q[1] * 60, q[2] * 60) - 0.5) - 0.008 * ss3(0.015, 0.0, Math.abs(Math.abs(q[0]) - 0.07)) * ss3(0.0, 0.05, q[2]);
     d = smin3(d, h, 0.05);
@@ -1415,51 +1418,53 @@ function scorpionSculpt(): MaskSculpt {
   };
   /** a pincer finger: a tapering curve from the hand's top, with a toothed inner edge */
   const FIXED: number[][] = [
-    [1.16, 0.36, 0.5, 0.068],
-    [1.25, 0.49, 0.51, 0.05],
-    [1.27, 0.63, 0.51, 0.032],
-    [1.21, 0.74, 0.5, 0.007],
+    [1.07, 0.44, 0.79, 0.046],
+    [1.13, 0.56, 0.82, 0.033],
+    [1.13, 0.68, 0.83, 0.02],
+    [1.07, 0.77, 0.83, 0.005],
   ];
   const MOVABLE: number[][] = [
-    [1.05, 0.43, 0.5, 0.06],
-    [1.06, 0.56, 0.5, 0.044],
-    [1.1, 0.68, 0.5, 0.028],
-    [1.17, 0.75, 0.5, 0.006],
+    [0.97, 0.49, 0.78, 0.041],
+    [0.95, 0.6, 0.8, 0.029],
+    [0.98, 0.71, 0.82, 0.018],
+    [1.03, 0.78, 0.83, 0.004],
   ];
   const fixedS = new Stroke(FIXED);
   const movS = new Stroke(MOVABLE);
   const fingerD = (ax: number, y: number, z: number) => {
-    if (ax < 0.95 || y < 0.28) return 1e9;
+    if (ax < 0.85 || y < 0.38) return 1e9;
     let d = Math.min(fixedS.d(ax, y, z), movS.d(ax, y, z));
     // teeth along the inner edges: a row of small bumps
-    if (d < 0.02 && y > 0.45 && y < 0.72) {
-      const k = Math.abs(Math.sin(y * 140));
-      d -= 0.006 * k * ss3(0.03, 0.0, Math.abs(ax - 1.16 - (y - 0.45) * 0.1));
-    }
+    if (d < 0.02 && y > 0.5 && y < 0.74) d -= 0.005 * Math.abs(Math.sin(y * 150));
     return d;
   };
   // the walking legs (right; mirrored): hip under the carapace, the knee high, the foot low
-  const LEGS: [V3, V3, V3, V3][] = [
-    [[0.36, -0.28, 0.12], [0.66, -0.12, 0.2], [0.86, -0.36, 0.22], [0.98, -0.74, 0.2]],
-    [[0.38, -0.32, 0.0], [0.7, -0.18, 0.02], [0.93, -0.42, 0.0], [1.06, -0.8, -0.04]],
-    [[0.36, -0.36, -0.14], [0.66, -0.24, -0.18], [0.88, -0.5, -0.24], [0.98, -0.88, -0.3]],
-  ];
-  const legD = (ax: number, y: number, z: number) => {
-    if (ax < 0.25 || y > 0.0) return 1e9;
+  // in the body frame: four pairs along the body, the front ones reaching forward, the back ones back
+  const LEGS: [V3, V3, V3, V3][] = [0.12, -0.12, -0.36, -0.6].map((zb, i) => {
+    const sp = 0.16 * (1.5 - i);
+    return [
+      [0.3, -0.13, zb],
+      [0.6, 0.06, zb + sp * 0.4],
+      [0.86, -0.2, zb + sp * 0.8],
+      [1.0, -0.62, zb + sp * 1.1],
+    ] as [V3, V3, V3, V3];
+  });
+  const legD = (bx: number, by: number, bz: number) => {
+    if (bx < 0.22 || by > 0.15) return 1e9;
     let d = 1e9;
     for (const [a, b, c, e] of LEGS) {
-      d = Math.min(d, cap(ax, y, z, ...a, ...b, 0.045, 0.04));
-      d = Math.min(d, cap(ax, y, z, ...b, ...c, 0.04, 0.034));
-      d = Math.min(d, cap(ax, y, z, ...c, ...e, 0.032, 0.014));
+      d = Math.min(d, cap(bx, by, bz, ...a, ...b, 0.032, 0.028));
+      d = Math.min(d, cap(bx, by, bz, ...b, ...c, 0.027, 0.022));
+      d = Math.min(d, cap(bx, by, bz, ...c, ...e, 0.02, 0.008));
       // the knee and ankle joints
-      d = smin3(d, sph(ax, y, z, ...b, 0.05), 0.02);
-      d = smin3(d, sph(ax, y, z, ...c, 0.04), 0.02);
+      d = smin3(d, sph(bx, by, bz, ...b, 0.036), 0.015);
+      d = smin3(d, sph(bx, by, bz, ...c, 0.028), 0.015);
     }
     return d;
   };
   /** the tail: boxy segments with pinched joints and keels, rising behind and arching over */
   const tailD = (x: number, y: number, z: number) => {
-    if (y < -0.5 || z > 0.65) return 1e9;
+    if (y < -0.55 || z > 0.0) return 1e9;
     let d = 1e9;
     for (let i = 0; i < SCORP_TAIL.length - 1; i++) {
       const [ax0, ay0, az0, r] = SCORP_TAIL[i];
@@ -1485,8 +1490,8 @@ function scorpionSculpt(): MaskSculpt {
   };
   const stingS = new Stroke([
     [SCORP_BULB[0], SCORP_BULB[1] - 0.04, SCORP_BULB[2] + 0.08, 0.05],
-    [-0.19, 0.92, 0.43, 0.032],
-    [-0.17, 0.83, 0.47, 0.018],
+    [0.01, 0.9, -0.15, 0.032],
+    [0.0, 0.81, -0.1, 0.018],
     [...SCORP_STING, 0.004],
   ]);
   const stingD = (x: number, y: number, z: number) => stingS.d(x, y, z);
@@ -1525,7 +1530,7 @@ function scorpionSculpt(): MaskSculpt {
     d = smin3(d, tergD(bx, by, bz), 0.03);
     d = smin3(d, palpD(ax, y, z), 0.05);
     d = Math.min(d, fingerD(ax, y, z));
-    d = smin3(d, legD(ax, y, z), 0.04);
+    d = smin3(d, legD(Math.abs(bx), by, bz), 0.03);
     d = smin3(d, tailD(x, y, z), 0.06);
     d = Math.min(d, stingD(x, y, z));
     d = smax3(d, -slotD(ax, y, z), 0.01);
@@ -1560,19 +1565,19 @@ function scorpionSculpt(): MaskSculpt {
     }
     // the carapace's rim and the furrows
     const q = local(body, ax, y, z);
-    if (carapaceL(q[0], q[1], q[2]) < 0.02) k = Math.max(k, ss3(0.06, 0.0, q[1] + 0.07) * 0.8);
+    if (carapaceL(q[0], q[1], q[2]) < 0.02) k = Math.max(k, ss3(0.025, 0.0, Math.abs(q[1] + 0.08)) * 0.8);
     return k;
   };
   return {
     sdf,
-    min: [-1.36, -1.02, -1.0],
-    max: [1.36, 1.3, 0.72],
+    min: [-1.25, -1.0, -1.72],
+    max: [1.25, 1.2, 0.95],
     cell: 0.0105,
     paint(x, y, z, _nx, _ny, _nz, o) {
       const ax = Math.abs(x);
       o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
       // gilt: the pincer fingers' tips and the sting (polished)
-      let g = inside(fingerD(ax, y, z) - 0.004, 0.01) * ss3(0.6, 0.72, y);
+      let g = inside(fingerD(ax, y, z) - 0.004, 0.01) * ss3(0.62, 0.72, y);
       g = Math.max(g, inside(stingD(x, y, z) - 0.004, 0.01) * ss3(0.9, 0.82, y));
       o[P_GILT] = g * (1 - o[P_EYE]);
       // the venom bulb: amber, translucent (pale ground)
@@ -1597,7 +1602,7 @@ export const scorpion3: Mask3D = {
   mouth: { y: -0.16, z: 0.42 },
   top: 1.35,
   chainX: 0.5,
-  look: { kind: 2, keyCol: 0xf2f4ff, base: 0x07100a, base2: 0xc87a18, inlay: 0x010201, gild: 0xd8ffc8, ink: 0x9dffb4, freq: 90, lineK: 0.7, lineW: 0.16, gloss: 1.0, shin: 140, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.1 },
+  look: { kind: 2, keyCol: 0xf2f4ff, base: 0x0a0b0a, base2: 0xb07018, inlay: 0x010201, gild: 0xd8b060, ink: 0xc8a050, freq: 90, lineK: 0.4, lineW: 0.14, gloss: 0.95, shin: 140, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.1, wear: 0.35, giltHi: 0.0, tool: 0.6, under: 0x3a160c },
 };
 
 // ---------------------------------------------------------------- 3D whale
@@ -1616,7 +1621,7 @@ export const scorpion3: Mask3D = {
 const WHALE_YAW = -0.72;
 /** whale-local landmarks (nose along +z): the eye on the whale's left flank, the jaw hinge */
 const WH = {
-  eye: [0.33, -0.17, 0.02] as V3,
+  eye: [0.335, -0.17, 0.02] as V3,
   hinge: [0, -0.29, -0.14] as V3,
 };
 /** a whale-local point in the mask frame */
@@ -1627,7 +1632,7 @@ const whaleToMask = (p: V3): V3 => {
 };
 const WHALE_EYE_M = whaleToMask(WH.eye);
 const WHALE_HINGE_M = whaleToMask(WH.hinge);
-const WHALE_EYE: MaskEye = { x: Math.abs(WHALE_EYE_M[0]), y: WH.eye[1], z: WHALE_EYE_M[2], r: 0.034, yaw: Math.PI / 2 + WHALE_YAW - 0.1, tilt: 0.1, aspect: 0.7, pupil: 0 };
+const WHALE_EYE: MaskEye = { x: Math.abs(WHALE_EYE_M[0]), y: WH.eye[1], z: WHALE_EYE_M[2], r: 0.025, yaw: Math.PI / 2 + WHALE_YAW - 0.1, tilt: 0.1, aspect: 0.7, pupil: 0 };
 /** squid-sucker scars on the head: whale-local centre and ring radius */
 const WHALE_SUCKERS: [number, number, number, number][] = [
   [0.12, 0.2, 0.78, 0.035],
@@ -1645,9 +1650,9 @@ function whaleSculpt(): MaskSculpt {
   /** the head block: wider at the jaw line than at the top (a tombstone from the front), the brow bulging */
   const headD = (bx: number, by: number, bz: number) => {
     const taper = 1 + 0.16 * ss3(0.45, -0.25, by);
-    let d = rbox(bx / taper, by, bz, 0, 0.06, 0.18, 0.3, 0.38, 0.62, 0.27) * taper;
-    // the brow overhangs the jaw: a bulge high on the front, cut back underneath
-    d = smin3(d, ell3(bx, by, bz, 0, 0.14, 0.62, 0.3, 0.3, 0.2), 0.12);
+    let d = rbox(bx / taper, by, bz, 0, 0.06, 0.18, 0.3, 0.38, 0.62, 0.15) * taper;
+    // the brow overhangs the jaw: a squared battering ram, cut back underneath
+    d = smin3(d, rbox(bx, by, bz, 0, 0.13, 0.66, 0.27, 0.27, 0.16, 0.12), 0.08);
     d = smax3(d, -ell3(bx, by, bz, 0, -0.55, 0.78, 0.5, 0.26, 0.3), 0.08);
     // a flat underside above the jaw
     d = smax3(d, -(by + 0.3), 0.05);
@@ -1660,6 +1665,8 @@ function whaleSculpt(): MaskSculpt {
     const t = ss3(-0.1, -1.3, bz);
     let d = ell3(bx / (1 - 0.45 * t), by / (1 - 0.35 * t), bz, 0, -0.04, -0.6, 0.37, 0.41, 0.95) * (1 - 0.4 * t);
     d = smin3(d, ell3(bx, by, bz, 0, 0.27, -1.0, 0.09, 0.06, 0.2), 0.08);
+    // the knuckles along the spine behind the hump
+    for (let k = 0; k < 4; k++) d = smin3(d, sph(bx, by, bz, 0, 0.21 - k * 0.03, -1.2 - k * 0.1, 0.045 - k * 0.006), 0.04);
     return d;
   };
   /** the small paddle fin (left; the right one is hidden) */
@@ -1704,7 +1711,7 @@ function whaleSculpt(): MaskSculpt {
     if (bz < 0.1 && Math.abs(d) < 0.03) {
       // irregular crinkles, mostly running round the body (the prune skin of a sperm whale)
       const w = Math.sin(bz * 48 + 5 * vn3(bx * 5, by * 5, bz * 1.5)) * 0.6 + (vn3(bx * 22, by * 22, bz * 9) - 0.5) * 0.8;
-      d += 0.0045 * ss3(0.1, -0.25, bz) * w;
+      d += 0.007 * ss3(0.1, -0.25, bz) * w;
     }
     d = smin3(d, finD(bx, by, bz), 0.05);
     // the jaw is its own piece: a gap all along it (so it drops cleanly), joined only at the corner
@@ -1722,9 +1729,10 @@ function whaleSculpt(): MaskSculpt {
       }
     }
     const [ex, ey, ez] = WH.eye;
-    d = smin3(d, ell3(bx, by, bz, ex - 0.03, ey, ez, 0.06, 0.05, 0.07), 0.03);
-    d = smax3(d, -sph(bx, by, bz, ex + 0.005, ey, ez, 0.042), 0.01);
-    d = Math.min(d, sph(bx, by, bz, ex, ey, ez, 0.034));
+    // the eye: small and deep-set in a fold of skin
+    d = smin3(d, ell3(bx, by, bz, ex - 0.03, ey + 0.01, ez, 0.06, 0.055, 0.075), 0.03);
+    d = smax3(d, -sph(bx, by, bz, ex - 0.005, ey, ez, 0.036), 0.012);
+    d = Math.min(d, sph(bx, by, bz, ex - 0.012, ey, ez, 0.025));
     return d;
   };
   return {
@@ -1738,14 +1746,16 @@ function whaleSculpt(): MaskSculpt {
       const by = q[1];
       const bz = q[2];
       const [ex, ey, ez] = WH.eye;
-      o[P_EYE] = inside(sph(bx, by, bz, ex, ey, ez, 0.034) - 0.004, 0.008);
+      o[P_EYE] = inside(sph(bx, by, bz, ex - 0.012, ey, ez, 0.025) - 0.004, 0.008);
       o[P_GILT] = inside(teethD(bx, by, bz) - 0.003, 0.006);
       // white lips and jaw lining, pale squid scars and scratches
       let pale = inside(jawD(bx, by, bz) - 0.004, 0.01) * ss3(-0.33, -0.31, by);
       pale = Math.max(pale, ss3(-0.25, -0.31, by) * inside(headD(bx, by, bz) - 0.01, 0.02) * ss3(0.0, 0.1, bz));
       for (const [sx, sy, sz, r] of WHALE_SUCKERS) pale = Math.max(pale, 0.7 * inside(Math.abs(len3(bx - sx, by - sy, bz - sz) - r) - 0.005, 0.004));
-      const scr = Math.abs(vn3(bx * 3 + 1, by * 9, bz * 3) - 0.5);
-      pale = Math.max(pale, 0.45 * ss3(0.015, 0.0, scr) * ss3(0.1, 0.3, bz) * ss3(0.1, 0.2, by + 0.3));
+      // scratches: clusters of fine parallel lines (rakes from other whales' teeth)
+      const patch = ss3(0.6, 0.7, vn3(bx * 2.6 + 4, by * 2.6, bz * 2.6));
+      const ln = Math.abs(((by * 0.8 + bz * 0.6) * 60 + vn3(bx * 6, by * 6, bz * 6) * 3) % 1 - 0.5);
+      pale = Math.max(pale, 0.55 * patch * ss3(0.07, 0.02, ln) * ss3(-0.3, 0.0, bz));
       o[P_SEC] = pale * (1 - o[P_GILT]);
       o[P_INLAY] = inside(blowS.d(bx, by, bz) - 0.004, 0.006);
       // the roof of the mouth (hidden by the jaw until it drops): it glows with the god's light
@@ -1767,7 +1777,7 @@ export const whale3: Mask3D = {
   mouth: { y: -0.32, z: 0.4 },
   top: 1.0,
   chainX: 0.45,
-  look: { kind: 3, keyCol: 0xf0f2ff, base: 0x1c2433, base2: 0xdfe4ea, inlay: 0x05070a, gild: 0xf4ecdc, ink: 0xb8c8ff, ink2: 0x40464e, freq: 70, lineK: 0.75, lineW: 0.32, gloss: 0.75, shin: 60, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0 },
+  look: { kind: 3, keyCol: 0xf0f2ff, base: 0x5a5856, base2: 0xd6d2c6, inlay: 0x05070a, gild: 0xe8dcc0, ink: 0x0c1016, ink2: 0x3c3a36, freq: 70, lineK: 0.45, lineW: 0.3, gloss: 0.18, shin: 30, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.45, wear: 0.5, giltHi: 0.0, tool: 0.9 },
 };
 
 // ---------------------------------------------------------------- 3D bacteria
@@ -1777,24 +1787,19 @@ export const whale3: Mask3D = {
 // march), furred all over with short pili, and the long flagella swept back
 // into one twisting bundle behind it, the way a swimming bacterium trails them.
 // Its face sits in the membrane: two sunken eye vesicles and a fold of a mouth.
-const BACT_EYE: MaskEye = { x: 0.24, y: 0.14, z: 0.47, r: 0.068, yaw: 0.22, tilt: 0, aspect: 0.75, pupil: 0 };
+const BACT_EYE: MaskEye = { x: 0.2, y: 0.12, z: 0.3, r: 0.075, yaw: 0.0, tilt: -0.1, aspect: 0.55, pupil: 1 };
 function bacteriaSculpt(): MaskSculpt {
   const E = BACT_EYE;
-  const mouthY = (ax: number) => -0.24 + 0.08 * (ax / 0.3) ** 2;
   const ZF = 1.1;
   const cellD = (x: number, y: number, z: number) => cap(x, y, z * ZF, -0.5, 0.02, -0.02 * ZF, 0.5, 0.02, -0.02 * ZF, 0.56, 0.56) / ZF;
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.44, 0.3, 0.016, 0.22), ell3(ax, y, z, 0, -0.27, 0.24, 0.24, 0.08, 0.2));
   const sdf = (x: number, y: number, z: number) => {
     const ax = Math.abs(x);
     let d = cellD(x, y, z);
     // the membrane's slow wrinkles
     if (Math.abs(d) < 0.03) d += 0.005 * Math.sin(x * 19 + 2.0 * vn3(x * 3, y * 3, z * 3) * 3) * Math.sin(y * 15 + z * 8);
-    // soft membrane rims round the eye vesicles and the mouth fold
-    d = smin3(d, torusZ(ax, y, z, E.x, E.y, E.z + 0.0, 0.08, 0.026), 0.04);
-    d = smax3(d, -ell3(ax, y, z, E.x, E.y, E.z + 0.05, 0.078, 0.074, 0.09), 0.02);
-    d = smin3(d, ell3(ax, y, z, 0, mouthY(ax) - 0.05, 0.47, 0.3, 0.04, 0.1), 0.05);
-    d = smax3(d, -slotD(ax, y, z), 0.012);
-    d = Math.min(d, sph(ax, y, z, E.x, E.y, E.z, E.r));
+    // no drawn face: the eyes are two inclusions glowing inside the cell (the shader draws
+    // them through the membrane); the membrane only puckers faintly over them
+    d -= 0.012 * Math.exp(-((ax - E.x) ** 2 + (y - E.y) ** 2) * 60) * ss3(0.2, 0.45, z);
     return d;
   };
   /** a point on the cell's surface in direction (from the axis) at x, angle round the x axis */
@@ -1863,14 +1868,11 @@ function bacteriaSculpt(): MaskSculpt {
     tubes,
     paint(x, y, z, _nx, _ny, _nz, o) {
       const ax = Math.abs(x);
-      o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
-      o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.47 && y < -0.16 && y > -0.38 ? ss3(0.47, 0.38, z) : 0;
       o[P_AUX] = 1;
       o[P_FLOW1] = slice(x, y, z);
       // hoops round the rod, like the cell wall's
       o[P_FLOW2] = x * 0.7;
       o[P_FMIX] = 0.7;
-      o[P_JAW] = ss3(mouthY(ax) - 0.004, mouthY(ax) - 0.035, y) * ss3(0.4, 0.28, ax) * ss3(0.0, 0.2, z);
     },
   };
 }
@@ -1883,7 +1885,7 @@ export const bacteria3: Mask3D = {
   top: 1.0,
   chainX: 0.45,
   wave: 0.03,
-  look: { kind: 4, keyCol: 0xf0fbff, base: 0x06302c, base2: 0x7ff6e2, inlay: 0x02100e, gild: 0xb8fff0, ink: 0x9ff2e2, freq: 60, lineK: 0.25, lineW: 0.3, gloss: 1.1, shin: 90, rimK: 0.7, crevK: 0.0, bump: 0.001, rigK: 0.02, keyK: 0.9 },
+  look: { kind: 4, keyCol: 0xf0fbff, base: 0x06302c, base2: 0x7ff6e2, inlay: 0x02100e, gild: 0xc8a050, ink: 0x9ff2e2, freq: 60, lineK: 0.25, lineW: 0.3, gloss: 1.1, shin: 90, rimK: 0.7, crevK: 0.0, bump: 0.001, rigK: 0.02, keyK: 0.9, wear: 0.15, giltHi: 0.0, tool: 0 },
 };
 
 // ---------------------------------------------------------------- 3D smallpox
@@ -1893,13 +1895,16 @@ export const bacteria3: Mask3D = {
 // The god's face stays half-hidden in it: two deep pits where the tubules part,
 // the eyes glowing at their bottoms, and a long grin that opens on the laugh
 // onto the virion's own core (its dumbbell-shaped DNA core, glowing inside).
-const SMALLPOX_EYE: MaskEye = { x: 0.24, y: 0.2, z: 0.43, r: 0.06, yaw: 0.22, tilt: -0.3, aspect: 0.4, pupil: 1 };
+const SMALLPOX_EYE: MaskEye = { x: 0.22, y: 0.2, z: 0.36, r: 0.04, yaw: 0.1, tilt: -0.3, aspect: 0.75, pupil: 2 };
 /** the brick's half-extents and corner rounding */
 const POX_BOX: [number, number, number, number] = [0.62, 0.8, 0.5, 0.3];
 function smallpoxSculpt(): MaskSculpt {
   const E = SMALLPOX_EYE;
   const [hx, hy, hz, rr] = POX_BOX;
-  const mouthY = (ax: number) => -0.42 + 0.17 * (ax / 0.4) ** 2.4;
+  /** the grin: a crack along a sly curve, jagged like split wood */
+  const tri = (u: number) => Math.abs(u - Math.floor(u) - 0.5) * 2 - 0.5;
+  // (x signed: the crack runs lopsided, its right corner hitched up in a sneer)
+  const mouthY = (x: number) => -0.42 + 0.08 * (Math.abs(x) / 0.4) ** 2 + 0.07 * ss3(0.05, 0.4, x) + 0.016 * tri(x * 9.5 + 0.25) + 0.006 * tri(x * 31);
   /** the capsid: a rounded brick, its faces gently domed */
   const capsid = (ax: number, y: number, z: number) => smin3(rbox(ax, y, z, 0, 0, 0, hx, hy, hz, rr), ell3(ax, y, z, 0, 0, 0, hx * 0.95, hy * 0.95, hz * 1.12), 0.18);
   /**
@@ -1908,6 +1913,24 @@ function smallpoxSculpt(): MaskSculpt {
    * orientation field so neighbours run in loose rows that cross at patch borders.
    * Returns the height (0..1) of the strand layer at a point.
    */
+  /** each tubule cell's strand, computed once: [h1, h2, centre u, centre v, cos, sin] */
+  const TUB = new Map<number, Float64Array>();
+  const C = 0.046;
+  const tubCell = (ci: number, cj: number, side: number) => {
+    const key = (ci + 512) * 4096 + (cj + 512) * 4 + side;
+    let T = TUB.get(key);
+    if (!T) {
+      const h1 = hash1(ci * 37.1 + cj * 11.3 + side * 5.1);
+      const h2 = hash1(ci * 7.7 + cj * 3.9 + side * 2.3);
+      const cx = (ci + 0.5) * C + (h1 - 0.5) * 0.03;
+      const cy = (cj + 0.5) * C + (h2 - 0.5) * 0.03;
+      // the row direction: smooth over the face, in patches; each strand a little off it
+      const ang = vn3(cx * 2.6 + side * 3, cy * 2.6, 1.7) * 5.5 + (h1 - 0.5) * 0.5;
+      T = Float64Array.of(h1, h2, cx, cy, Math.cos(ang), Math.sin(ang));
+      TUB.set(key, T);
+    }
+    return T;
+  };
   const tubules = (x: number, y: number, z: number) => {
     const qx = Math.abs(x) / hx;
     const qy = Math.abs(y) / hy;
@@ -1928,7 +1951,6 @@ function smallpoxSculpt(): MaskSculpt {
       v = z;
       w = y;
     }
-    const C = 0.058;
     let best = 0;
     const ci0 = Math.floor(u / C);
     const cj0 = Math.floor(v / C);
@@ -1937,34 +1959,39 @@ function smallpoxSculpt(): MaskSculpt {
       for (let b = -1; b <= 1; b++) {
         const ci = ci0 + a;
         const cj = cj0 + b;
-        const h1 = hash1(ci * 37.1 + cj * 11.3 + side * 5.1);
-        const h2 = hash1(ci * 7.7 + cj * 3.9 + side * 2.3);
-        const cx = (ci + 0.5) * C + (h1 - 0.5) * 0.03;
-        const cy = (cj + 0.5) * C + (h2 - 0.5) * 0.03;
-        // the row direction: smooth over the face, in patches; each strand a little off it
-        const ang = vn3(cx * 2.6 + side * 3, cy * 2.6, 1.7) * 5.5 + (h1 - 0.5) * 0.5;
-        const ca = Math.cos(ang);
-        const sa = Math.sin(ang);
+        const T = tubCell(ci, cj, side);
+        const h1 = T[0];
+        const h2 = T[1];
+        const cx = T[2];
+        const cy = T[3];
+        const ca = T[4];
+        const sa = T[5];
         const du = u - cx;
         const dv = v - cy;
         const along = du * ca + dv * sa;
         // a gentle bend along the strand
         const across = -du * sa + dv * ca - 0.12 * along * along / C;
-        const L = 0.026 + 0.02 * h2;
+        const L = 0.02 + 0.016 * h2;
         const dd = len2(Math.max(Math.abs(along) - L, 0), across);
         // a rope: the strand's radius beads along its length
-        const rad = 0.025 * (0.85 + 0.15 * Math.sin(along * 150 + h1 * 6));
+        const rad = 0.0195 * (0.85 + 0.15 * Math.sin(along * 190 + h1 * 6));
         best = Math.max(best, 1 - ss3(rad * 0.4, rad, dd));
       }
     return best;
   };
   /** where the tubules part (the eye pits and round the grin) */
-  const faceClear = (ax: number, y: number) => {
+  const faceClear = (ax: number, y: number, x = ax) => {
     const de = len2(ax - E.x, (y - E.y) * 1.1) - 0.14;
-    const dm = Math.abs(y - mouthY(ax)) - 0.045;
+    const dm = Math.abs(y - mouthY(x)) - 0.03;
     return ss3(0.0, 0.05, Math.min(de, ax < 0.46 ? dm : 1));
   };
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.5, 0.4, 0.013, 0.22), ell3(ax, y, z, 0, -0.4, 0.28, 0.32, 0.09, 0.18));
+  const slotD = (ax: number, y: number, z: number, x = ax) => Math.min(ell3(ax, y - mouthY(x), z, 0, 0, 0.5, 0.38, 0.008 + 0.006 * ss3(0.3, 0.0, ax), 0.24), ell3(ax, y, z, 0, -0.4, 0.28, 0.3, 0.08, 0.18));
+  /** hairline cracks running on from the grin's corners and up from its middle */
+  const hairS = [
+    new Stroke([[0.37, -0.27, 0.5, 0.006], [0.45, -0.2, 0.47, 0.005], [0.5, -0.1, 0.42, 0.003], [0.53, -0.04, 0.38, 0.002]]),
+    new Stroke([[0.36, -0.29, 0.5, 0.005], [0.43, -0.37, 0.48, 0.004], [0.47, -0.47, 0.44, 0.002]]),
+  ];
+  const hairD = (ax: number, y: number, z: number) => Math.min(hairS[0].d(ax, y, z, 0.02), hairS[1].d(ax, y, z, 0.02));
   /** the core inside: a dumbbell (two lobes joined by a waist), seen through the open grin */
   const coreD = (ax: number, y: number, z: number) => {
     if (z < -0.1 || y > 0.0 || y < -0.7) return 1e9;
@@ -1975,10 +2002,12 @@ function smallpoxSculpt(): MaskSculpt {
     let d = capsid(ax, y, z);
     // brows: a heavier ridge of strands over each pit
     d = smin3(d, cap(ax, y, z, 0.08, 0.34, 0.5, 0.4, 0.33, 0.44, 0.05, 0.035), 0.06);
-    if (Math.abs(d) < 0.05) d -= 0.026 * tubules(x, y, z) * faceClear(ax, y);
+    if (Math.abs(d) < 0.05) d -= 0.02 * tubules(x, y, z) * faceClear(ax, y, x) * (1 - 0.6 * ss3(0.06, 0.0, hairD(ax, y, z)));
     // the eye pits: deep, through the strand layer
-    d = smax3(d, -ell3(ax, y, z, E.x, E.y, E.z + 0.07, 0.1, 0.07, 0.15), 0.03);
-    d = smax3(d, -slotD(ax, y, z), 0.012);
+    // the eyes: holes bored deep into the capsid, an ember at the bottom of each
+    d = smax3(d, -Math.max(len2(ax - E.x, (y - E.y) * 1.15) - 0.065 + 0.012 * ss3(0.5, 0.3, z), -(z - E.z + 0.01)), 0.012);
+    d = smax3(d, -slotD(ax, y, z, x), 0.008);
+    d = smax3(d, -hairD(ax, y, z), 0.004);
     d = Math.min(d, coreD(ax, y, z));
     d = Math.min(d, sph(ax, y, z, E.x, E.y, E.z, E.r));
     return d;
@@ -1991,14 +2020,16 @@ function smallpoxSculpt(): MaskSculpt {
     paint(x, y, z, _nx, _ny, _nz, o) {
       const ax = Math.abs(x);
       o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
-      const tb = tubules(x, y, z) * faceClear(ax, y);
+      const tb = tubules(x, y, z) * faceClear(ax, y, x);
       // the strands are the pale gold; the membrane between them the dark ochre ground
       o[P_SEC] = ss3(0.2, 0.7, tb);
-      o[P_MOUTH] = Math.max(Math.abs(slotD(ax, y, z)) < 0.012 && z < 0.46 && y < -0.2 ? ss3(0.46, 0.38, z) : 0, inside(coreD(ax, y, z) - 0.006, 0.01));
+      // the cracks are black
+      o[P_INLAY] = Math.max(inside(hairD(ax, y, z) - 0.004, 0.006), Math.abs(slotD(ax, y, z, x)) < 0.01 && z > 0.42 ? 1 : 0);
+      o[P_MOUTH] = Math.max(Math.abs(slotD(ax, y, z, x)) < 0.012 && z < 0.46 && y < -0.2 ? ss3(0.46, 0.38, z) : 0, inside(coreD(ax, y, z) - 0.006, 0.01));
       // engraving: contours round the brick; along the strands
       o[P_FLOW1] = slice(x, y, z);
       o[P_FLOW2] = 0;
-      o[P_JAW] = ss3(mouthY(ax) - 0.004, mouthY(ax) - 0.035, y) * ss3(0.56, 0.44, ax) * ss3(-0.15, 0.1, z) * (coreD(ax, y, z) < 0.02 ? 0 : 1);
+      o[P_JAW] = ss3(mouthY(x) - 0.004, mouthY(x) - 0.035, y) * ss3(0.56, 0.44, ax) * ss3(-0.15, 0.1, z) * (coreD(ax, y, z) < 0.02 ? 0 : 1);
     },
   };
 }
@@ -2010,7 +2041,7 @@ export const smallpox3: Mask3D = {
   mouth: { y: -0.42, z: 0.5 },
   top: 1.0,
   chainX: 0.4,
-  look: { kind: 5, keyCol: 0xfff2e2, base: 0x5a3a10, base2: 0xe8c47a, inlay: 0x0c0802, gild: 0xf2c662, ink: 0x140a02, ink2: 0x3a2408, freq: 90, lineK: 0.7, gloss: 0.55, shin: 50, rimK: 0.6, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0 },
+  look: { kind: 5, keyCol: 0xfff2e2, base: 0x7a5214, base2: 0xa8781e, inlay: 0x0c0802, gild: 0xd2a040, ink: 0x140a02, ink2: 0x1e1204, freq: 90, lineK: 0.4, lineW: 0.25, gloss: 0.22, shin: 30, rimK: 0.9, crevK: 0.0, bump: 0, rigK: 0.02, keyK: 1.0, wear: 0.6, giltHi: 0.55, tool: 0.5 },
 };
 
 // ---------------------------------------------------------------- 3D human (ch3 / outro: we take the gods' seats)
@@ -2051,7 +2082,7 @@ function humanSculpt(): MaskSculpt {
     d = smin3(d, ell3(ax, y, z, 0, -0.56, 0.36, 0.12, 0.09, 0.1), 0.07);
     return d;
   };
-  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.46, 0.12, 0.007, 0.1), ell3(ax, y, z, 0, -0.38, 0.33, 0.1, 0.05, 0.1));
+  const slotD = (ax: number, y: number, z: number) => Math.min(ell3(ax, y - mouthY(ax), z, 0, 0, 0.46, 0.11, 0.0045, 0.1), ell3(ax, y, z, 0, -0.38, 0.33, 0.1, 0.05, 0.1));
   const sdf = (x: number, y: number, z: number) => {
     const ax = Math.abs(x);
     let d = face(ax, y, z);
@@ -2092,7 +2123,7 @@ export const human3: Mask3D = {
   mouth: { y: -0.37, z: 0.45, glow: 0.6 },
   top: 0.9,
   chainX: 0.3,
-  look: { kind: 6, keyCol: 0xe8eeff, base: 0xeee8de, base2: 0xeee8de, inlay: 0x6a6258, gild: 0xe9e2d4, ink2: 0x4a4a52, freq: 70, lineK: 0.35, lineW: 0.4, gloss: 0.7, shin: 90, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.15, keyK: 1.0 },
+  look: { kind: 6, keyCol: 0xe8eeff, base: 0xece6da, base2: 0xece6da, inlay: 0x6a6258, gild: 0xd8a446, ink2: 0x4a4a52, freq: 70, lineK: 0.25, lineW: 0.3, gloss: 0.35, shin: 50, rimK: 0.0, crevK: 0.0, bump: 0, rigK: 0.15, keyK: 1.0, wear: 0.3, giltHi: 0.0, tool: 0.4, under: 0x8a6a48 },
 };
 
 /** every 3D head by id (the god table reads this when ?masks3d=1) */

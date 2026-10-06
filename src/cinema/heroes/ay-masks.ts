@@ -362,6 +362,7 @@ function buildTube(T: TubeSpec): THREE.BufferGeometry {
   g.setAttribute('aExtra', new THREE.BufferAttribute(aExtra, 4));
   g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
   g.setAttribute('aSh', new THREE.BufferAttribute(new Float32Array(nv).fill(1), 1));
+  g.setAttribute('aCv', new THREE.BufferAttribute(new Float32Array(nv).fill(0.45), 1));
   g.setIndex(idx);
   return g;
 }
@@ -470,7 +471,18 @@ export function buildMaskGeometry(S: MaskSculpt, label = 'mask', key: V3 = KEY_D
   {
     const ao = g.getAttribute('ao').array as Float32Array;
     const kap = meshCavity(g);
-    for (let v = 0; v < ao.length; v++) ao[v] = ao[v] * (0.3 + 0.7 * ss(-28, -1, kap[v]));
+    const cv = new Float32Array(ao.length);
+    for (let v = 0; v < ao.length; v++) {
+      ao[v] = ao[v] * (0.3 + 0.7 * ss(-28, -1, kap[v]));
+      // convexity for the wear and the gold leaf (+1 a sharp ridge … -1 a deep hollow)
+      cv[v] = Math.max(-1, Math.min(1, kap[v] / 14));
+    }
+    g.setAttribute('aCv', new THREE.BufferAttribute(cv, 1));
+    if (MASK_DEV || CLAY_DEV) {
+      const sorted = Array.from(kap).sort((a, b) => a - b);
+      const pc = (q: number) => sorted[Math.floor(q * (sorted.length - 1))].toFixed(1);
+      console.warn(`[masks] ${label} curvature p5 ${pc(0.05)} p25 ${pc(0.25)} p50 ${pc(0.5)} p75 ${pc(0.75)} p95 ${pc(0.95)}`);
+    }
   }
   const P = g.getAttribute('position').array as Float32Array;
   const N = g.getAttribute('normal').array as Float32Array;
@@ -549,8 +561,14 @@ export interface MaskLook {
    *  a line brighter than its ground swells in the light, a darker one in the shadow */
   ink?: number;
   ink2?: number;
-  /** the widest a line gets (fraction of its spacing; default 0.66) */
+  /** the widest a line gets (fraction of its spacing; default 0.3: the engraving is surface detail) */
   lineW?: number;
+  /** the medium (one set of carved, lacquered temple masks): how worn (0..1), gold leaf on the
+   *  high points (0..1), gouge marks (0..1), and the colour under the god's lacquer (default black) */
+  wear?: number;
+  giltHi?: number;
+  tool?: number;
+  under?: number;
 }
 export interface MaskEye {
   /** the right eye's centre (the left mirrors it) and radius */
@@ -570,11 +588,11 @@ export interface MaskEye {
 export const KEY_DIR: V3 = [-0.48, 0.66, 0.58];
 
 const VERT = /* glsl */ `
-  attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao; attribute float aSh;
+  attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao; attribute float aSh; attribute float aCv;
   uniform float uJaw, uJawX, uJawY, uJawZ, uJawYaw, uJawMax, uWave, uTime;
   uniform vec3 uKeyL;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
-  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
   varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL; varying vec3 vKey;
   void main(){
     vec3 p = position; vec3 nn = normal;
@@ -600,7 +618,7 @@ const VERT = /* glsl */ `
     }
     vec4 w = modelMatrix * vec4(p, 1.0);
     vW = w.xyz; vN = normalize(mat3(modelMatrix) * nn); vL = position; vLN = normal;
-    vMat = aMat; vMat2 = aMat2; vExtra = aExtra; vAO = ao; vSh = aSh;
+    vMat = aMat; vMat2 = aMat2; vExtra = aExtra; vAO = ao; vSh = aSh; vCv = aCv;
     vBack = normalize(mat3(modelMatrix) * vec3(0.0, 0.55, -0.84));
     vFillDir = normalize(mat3(modelMatrix) * vec3(-0.35, 0.45, 0.82));
     vKey = normalize(mat3(modelMatrix) * uKeyL);
@@ -610,13 +628,25 @@ const VERT = /* glsl */ `
   }`;
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
-  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2;
+  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
+  uniform float uWear, uGiltHi, uTool;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
-  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
   varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL; varying vec3 vKey;
   ${NOISE}
+  // nearest-point distance in a jittered 3D grid (the gouge's scallops)
+  float cell3(vec3 p){
+    vec3 i = floor(p), f = fract(p);
+    float d = 9.0;
+    for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){
+      vec3 o = vec3(float(x), float(y), float(z));
+      vec3 r = o + vec3(hash13(i + o), hash13(i + o + 7.13), hash13(i + o + 3.71)) - f;
+      d = min(d, dot(r, r));
+    }
+    return sqrt(d);
+  }
   ${rigGlsl}
 
   // bump from a height field h (world units) via screen derivatives (three's perturbNormalArb)
@@ -666,7 +696,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       if(length((q - c) * vec3(1.0, 1.0, 1.1)) > 0.56) break;
       // nucleoid: a tangled coil of DNA in the middle of the cell
       float nd = abs(vnoise(q * 6.0 + vec3(0.0, uTime * 0.07, 0.0)) - 0.5) + 0.5 * abs(vnoise(q * 13.0 + 3.1) - 0.5);
-      float nuc = (1.0 - smoothstep(0.015, 0.06, nd)) * smoothstep(0.42, 0.12, length((q - vec3(0.12, -0.08, -0.24)) * vec3(0.8, 1.3, 1.4)));
+      float nuc = (1.0 - smoothstep(0.015, 0.06, nd)) * smoothstep(0.36, 0.1, length((q - vec3(0.28, 0.0, -0.3)) * vec3(0.9, 1.3, 1.4)));
       // ribosomes: specks scattered through the cytoplasm
       vec3 g = q * 26.0; vec3 cid = floor(g); vec3 f = fract(g) - 0.5;
       vec3 o = vec3(hash13(cid + 1.7), hash13(cid + 3.1), hash13(cid + 5.3)) - 0.5;
@@ -674,11 +704,30 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       // storage granules: a few larger beads
       vec3 g2 = q * 5.0; vec3 cid2 = floor(g2); vec3 f2 = fract(g2) - 0.5;
       vec3 o2 = vec3(hash13(cid2 + 9.1), hash13(cid2 + 2.3), hash13(cid2 + 7.7)) - 0.5;
-      float gran = step(0.82, hash13(cid2 + 4.4)) * (1.0 - smoothstep(0.1, 0.16, length(f2 - o2 * 0.6)));
+      float gran = step(0.9, hash13(cid2 + 4.4)) * (1.0 - smoothstep(0.1, 0.16, length(f2 - o2 * 0.6)));
       vec3 em = uBase2 * nuc * 2.2 + uGild * rib * 0.9 + vec3(1.0, 0.8, 0.45) * gran * 0.8;
       float a = clamp(nuc * 0.4 + rib * 0.25 + gran * 0.5 + 0.035, 0.0, 1.0);
       acc += tr * em * a; tr *= 1.0 - a;
       if(tr < 0.05) break;
+    }
+    return acc;
+  }
+  // the god's eyes: two glowing inclusions inside the cell, a slit pupil in each, seen through the membrane
+  vec3 inclusions(vec3 p, vec3 d){
+    vec3 acc = vec3(0.0);
+    for(int s = 0; s < 2; s++){
+      vec3 c = vec3(s == 0 ? uEye.x : -uEye.x, uEye.y, uEye.z);
+      float r = uEye.w;
+      vec3 oc = p - c; float b = dot(oc, d); float h = b * b - (dot(oc, oc) - r * r);
+      if(h > 0.0){
+        float t = -b - sqrt(h);
+        if(t > 0.0){
+          vec3 q = (p + d * t - c) / r;
+          float pupil = 1.0 - smoothstep(0.1, 0.2, abs(q.x) / max(0.2, 1.0 - q.y * q.y));
+          float rim = smoothstep(0.55, 1.0, length(q.xy));
+          acc += uCol * uEyeGlow * (2.6 * (1.0 - 0.85 * pupil) * (1.0 - 0.5 * rim) + 0.6) * exp(-t * 2.0) * max(uEyeOpen, 0.2);
+        }
+      }
     }
     return acc;
   }
@@ -691,21 +740,28 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
   #if KIND == 6
     wSec = 1.0;
   #endif
-    // ---- engraving flow: two fields, mixed per vertex
+    // ================================================================ THE MEDIUM
+    // One commissioned set of temple masks: camphor wood carved with a gouge, a black
+    // lacquer ground, the god's own colour lacquer over it (white gesso for the pale
+    // parts), gold leaf on the high points, then centuries of hands and candle soot:
+    // the colour rubbed through to the black on every ridge, the sharpest edges down to
+    // the wood, the leaf worn to its red bole, soot packed into the hollows. Fine
+    // incised line work (dark, or gold-filled on dark lacquer) is surface detail only.
+    float cv = vCv;
+    float wn = vnoise(vL * 13.0) * 0.6 + vnoise(vL * 43.0 + 3.1) * 0.4;
     float f1 = vMat2.y * uFreq, f2 = vMat2.z * uFreq;
     float fm = vMat2.w;
-    // chased grooves: the flow lines cut into the surface (they catch the light like real chasing)
+    // the carved surface under the lacquer: gouge scallops, and the god's own micro relief
     vec3 n = n0;
     {
+      float fwv = length(fwidth(vL));
+      float fade = 1.0 - smoothstep(0.002, 0.007, fwv);
       float hh = 0.0;
-      float fwv = length(fwidth(vL)) * 60.0;
-      if(uBump > 0.0) hh += microH(vL) * uBump * (1.0 - smoothstep(0.4, 1.4, fwv));
-      if(uChase > 0.0){
-        float ff = mix(f1, f2, step(0.5, fm));
-        float g = abs(fract(ff) - 0.5);
-        float fade = 1.0 - smoothstep(0.25, 0.6, fwidth(ff));
-        hh += smoothstep(0.0, 0.32, g) * uChase * fade * (1.0 - wInlay) * (1.0 - wGilt);
+      if(uTool > 0.0){
+        float c = cell3(vL * vec3(42.0, 52.0, 42.0));
+        hh += c * c * uTool * 0.0018 * fade;
       }
+      if(uBump > 0.0) hh += microH(vL) * uBump * fade;
       hh *= (1.0 - wEye);
       if(hh != 0.0) n = bumpN(n0, hh);
     }
@@ -721,7 +777,9 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     // the human masks have no god-light of their own: the cold fill that shows them is their key
     keyAmt = max(uLight, (uFill.r + uFill.g + uFill.b) * 2.0);
   #endif
-    vec3 keyC = uKeyCol * uKeyK * keyAmt;
+    // the key pools from above: the crown lit, the lower half sinking into the dark (scale, drama)
+    float pool = mix(0.3, 1.0, smoothstep(-0.95, 0.45, vL.y));
+    vec3 keyC = uKeyCol * uKeyK * keyAmt * pool;
     float sh = vSh;
     dif += keyC * max(ndl, 0.0) * sh;
     vec3 hk = normalize(vKey + v);
@@ -731,62 +789,74 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float lum = clamp(dot(dif, vec3(0.45, 0.45, 0.3)) * 1.25, 0.0, 1.0);
     float lit = pow(lum, 0.8);
 
-    // ---- the material: a ground colour by region (coat, pale, inlay) and the engraving over it
-    vec3 alb = mix(uBase, uBase2, wSec);
+    // ---- the layers
+    vec3 lac = mix(uBase, uBase2, wSec);
   #if KIND == 0
-    // the tiger's nose leather (aux)
-    alb = mix(alb, vec3(0.36, 0.17, 0.13), clamp(vExtra.w, 0.0, 1.0));
+    // the tiger's nose leather: a dark rose lacquer
+    lac = mix(lac, vec3(0.2, 0.06, 0.05), clamp(vExtra.w, 0.0, 1.0));
   #endif
-    alb = mix(alb, uInlay, wInlay);
-    float metal = mix(uMetal, uMetal2, wSec) * (1.0 - wInlay);
-    // the line colour by region. A line brighter than its ground swells in the light and
-    // vanishes into shadow (metal on lacquer, as the shoggoth); a darker one swells in the
-    // shadow (ink on a pale ground, as a banknote): either way the engraving does the shading
+  #if KIND == 1
+    // moss: a matte green lacquer pooled in the hollows and on top of the forms
+    float moss = clamp(vExtra.w, 0.0, 1.0) * (0.6 + 0.4 * vnoise(vL * 45.0));
+    lac = mix(lac, vec3(0.05, 0.1, 0.025) * (0.75 + 0.5 * vnoise(vL * 160.0)), moss);
+  #endif
+    lac = mix(lac, uInlay, wInlay);
+    // wear: the colour rubbed through to the black ground on the ridges, the sharpest edges to the wood
+    float wc = cv + (wn - 0.5) * 0.7;
+    float rub = smoothstep(0.85 - 0.4 * uWear, 0.95 - 0.4 * uWear, wc) * step(0.01, uWear) * (1.0 - wEye);
+    float bare = smoothstep(1.15 - 0.3 * uWear, 1.25 - 0.3 * uWear, wc) * step(0.01, uWear) * (1.0 - wEye);
+    vec3 wood = vec3(0.3, 0.17, 0.08) * (0.7 + 0.6 * vnoise(vL * vec3(5.0, 70.0, 5.0)));
+    vec3 al = mix(lac, uUnder, rub * (1.0 - wInlay));
+    al = mix(al, wood, bare * 0.85);
+    // gold leaf: the gilt parts and the god's high points, worn through to the red bole
+    float hiG = smoothstep(0.85 - 0.5 * uGiltHi, 0.93 - 0.5 * uGiltHi, cv + (vnoise(vL * 7.0) - 0.5) * 0.5) * step(0.01, uGiltHi) * (1.0 - wInlay);
+    float leaf = clamp(max(wGilt, hiG), 0.0, 1.0) * (1.0 - wEye) * (1.0 - wMouth);
+    float leafGone = smoothstep(0.52, 0.82, wn + cv * 0.25) * uWear;
+    // soot and old wax packed into the hollows
+    float soot = clamp(smoothstep(0.8, 0.2, vAO) * 0.8 + smoothstep(-0.15, -0.6, cv) * 0.45, 0.0, 0.92) * (1.0 - wEye) * (1.0 - wMouth);
+    // the incised line work: dark ink lines, or gold-filled where the line is brighter than the lacquer
     vec3 ink = mix(uInk, uInk2, wSec);
-    float bright = step(dot(alb, vec3(0.3, 0.55, 0.15)), dot(ink, vec3(0.3, 0.55, 0.15)));
+    float bright = step(dot(al, vec3(0.3, 0.55, 0.15)), dot(ink, vec3(0.3, 0.55, 0.15)));
     float tone = mix(1.0 - lit, lit, bright);
-    float L = mix(engr(f1, tone, 0.015, uLineW), engr(f2, tone, 0.015, uLineW), fm);
-    // a crossing family deepens the half-tones
-    float half_ = smoothstep(0.35, 0.6, tone) * (1.0 - smoothstep(0.85, 1.0, tone));
-    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, tone * 0.6, 0.0, 0.4) * half_ * 0.6 * (1.0 - bright));
-    L *= mix(uLineK, uLineK2, wSec) * (1.0 - wInlay) * (1.0 - wEye);
-    vec3 col = alb * dif * 1.3 * (1.0 - 0.85 * metal);
-    col = mix(col, ink * mix(dif * 0.5, dif * 1.6, bright), L);
+    float L = mix(engr(f1, tone, 0.02, uLineW), engr(f2, tone, 0.02, uLineW), fm);
+    L *= mix(uLineK, uLineK2, wSec) * (1.0 - wInlay) * (1.0 - wEye) * (1.0 - 0.6 * leaf) * (1.0 - 0.7 * rub);
+    al = mix(al, ink, L);
+    al = mix(al, vec3(0.011, 0.008, 0.006), soot);
+    vec3 alb = al;
 
-    // ---- reflection: the key lamp and the god's rim as broad soft lamps, the candlelit hall
+    // ---- shading: lacquer is a dielectric under a clear coat; the leaf is metal
+    vec3 col = alb * dif * 1.25;
     vec3 r = reflect(-v, n);
     vec3 env = keyC * pow(max(dot(r, vKey), 0.0), max(2.0, uShin * 0.3)) * 1.1 * mix(0.35, 1.0, sh)
-             + uCol * uLight * pow(max(dot(r, vBack), 0.0), max(2.0, uShin * 0.2)) * 0.15
+             + uCol * uLight * pow(max(dot(r, vBack), 0.0), max(2.0, uShin * 0.2)) * 0.06
              + hallEnv(r) * (0.4 + 0.6 * clamp(uLight, 0.0, 1.5));
     env *= mix(0.4, 1.0, vAO);
-    vec3 F0 = mix(vec3(0.04), alb, metal);
-    vec3 Fr = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0);
-    float coat = mix(uGloss, 1.0, metal);
-    col += (spec * mix(vec3(1.0), alb * 1.4, metal) * mix(1.0, 3.0, metal) + env * Fr * mix(3.0, 1.6, metal)) * coat * (1.0 - wGilt);
-  #if KIND == 1
-    // moss: soft green cushions in the hollows and on top of the forms (aux)
-    float moss = clamp(vExtra.w, 0.0, 1.0) * (0.6 + 0.4 * vnoise(vL * 45.0));
-    vec3 mossCol = vec3(0.07, 0.16, 0.03) * dif * 1.8 * (0.75 + 0.5 * vnoise(vL * 160.0));
-    col = mix(col, mossCol, moss);
-  #endif
+    vec3 Fr = vec3(0.04) + 0.96 * pow(1.0 - nv, 5.0);
+    float coat = uGloss * (1.0 - 0.7 * rub) * (1.0 - 0.7 * soot) * (1.0 - 0.85 * bare);
+    col += (spec + env * Fr * 3.0) * coat;
+    vec3 gold = mix(uGild, vec3(0.3, 0.07, 0.035), leafGone * 0.75);
+    float gm = 1.0 - 0.75 * leafGone;
+    vec3 leafCol = gold * dif * (0.25 + 0.75 * (1.0 - gm)) + (spec * 1.5 + env * 4.0 + 0.002) * gold * gm;
+    leafCol = mix(leafCol, vec3(0.006), soot * 0.85);
+    col = mix(col, leafCol, leaf);
   #if KIND == 2
-    // ultraviolet fluorescence: the keels, plate rims and lateral eyes glow green in the god's light
-    col += uInk * uLight * clamp(vExtra.w, 0.0, 1.0) * 0.35 * (0.6 + 0.4 * vAO);
+    // mother-of-pearl inlaid along the keels (raden): iridescent, and it glows in the god's light
+    float shell = clamp(vExtra.w, 0.0, 1.0);
+    vec3 iri = 0.5 + 0.5 * cos(6.2831 * (nv * 1.4 + vnoise(vL * 38.0) * 0.6 + vec3(0.0, 0.33, 0.67)));
+    vec3 nacre = mix(vec3(0.45, 1.0, 0.7), iri, 0.45);
+    vec3 shellCol = nacre * (dif * 0.7 + env * 3.0 + spec * 1.2) + uInk * uLight * 0.3;
+    col = mix(col, shellCol, shell);
   #endif
   #if KIND == 4
-    // translucent membrane: the cell's insides glow through, the membrane shows at grazing angles
+    // translucent lacquer over a glass cell: its insides show through, the shell shows at grazing angles
     vec3 nL = normalize(vLN);
     vec3 dLoc = normalize(refract(normalize(vViewL), nL, 0.8));
     float memb = clamp(vExtra.w, 0.0, 1.0);
     float fr = pow(1.0 - nv, 2.0);
-    vec3 ins = interior(vL, dLoc);
-    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6 + uInk * L * dif * 0.8;
-    col = mix(col, body + uBase2 * fr * (0.15 + 0.5 * uLight) + spec * uGloss + env * Fr * 3.0, memb * (1.0 - wEye) * (1.0 - wMouth));
+    vec3 ins = interior(vL, dLoc) + inclusions(vL, dLoc);
+    vec3 body = ins * (0.02 + 1.0 * uLight) * (1.0 + 0.8 * uJaw) + uBase * dif * 0.5 + ink * L * dif * 0.6;
+    col = mix(col, body + uBase2 * fr * (0.02 + 0.5 * uLight) + spec * uGloss + env * Fr * 3.0, memb * (1.0 - wEye) * (1.0 - wMouth) * (1.0 - leaf));
   #endif
-
-    // ---- gilt: polished metal (fangs, claws, plate edges)
-    vec3 giltCol = uGild * (dif * 0.45 + env * 5.0 + 0.004) + spec * uGild * 2.4;
-    col = mix(col, giltCol, wGilt);
 
     // ---- heraldic light: god-coloured back rim and crevices (the silhouette at the wide)
     float fres = pow(1.0 - nv, 4.0);
@@ -850,6 +920,9 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       col = mix(col, mc, wMouth);
     }
 
+  #if CLAY == 2
+    col = cv > 0.0 ? vec3(cv, cv * 0.5, 0.0) : vec3(0.0, 0.0, -cv);
+  #endif
   #if CLAY == 1
     // look-dev: plain clay under the key lamp (judge the form alone)
     {
@@ -882,7 +955,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
   const C = (h: number) => new THREE.Color(h).convertSRGBToLinear();
   const k = L.key ?? KEY_DIR;
   return new THREE.ShaderMaterial({
-    defines: { KIND: L.kind, CLAY: CLAY_DEV ? 1 : 0 },
+    defines: { KIND: L.kind, CLAY: CLAY_DEV },
     uniforms: {
       ...o.rig,
       uCol: { value: o.col.clone() },
@@ -900,7 +973,11 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uMetal2: { value: L.metal2 ?? 0 },
       uChase: { value: L.chase ?? 0 },
       uLineK2: { value: L.lineK2 ?? L.lineK },
-      uLineW: { value: L.lineW ?? 0.66 },
+      uLineW: { value: L.lineW ?? 0.3 },
+      uWear: { value: L.wear ?? 0.55 },
+      uGiltHi: { value: L.giltHi ?? 0.25 },
+      uTool: { value: L.tool ?? 1 },
+      uUnder: { value: C(L.under ?? 0x0c0a08) },
       uKeyCol: { value: C(L.keyCol ?? 0xffe2c0) },
       uLight: { value: 0 },
       uEyeGlow: { value: 0 },
@@ -932,7 +1009,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
 
 // =============================================================== look-dev hook
 /** ?maskclay=1: plain clay shading, to judge a sculpt's form alone (works in the lab and with maskdev) */
-const CLAY_DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).get('maskclay') === '1';
+const CLAY_DEV = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('maskclay') ?? 0) : 0;
 export const MASK_DEV = (() => {
   if (typeof location === 'undefined') return null;
   const q = new URLSearchParams(location.search);
