@@ -220,7 +220,7 @@ export function fillFitted(c: CanvasRenderingContext2D, text: string, box: FitBo
   return r;
 }
 
-function reportOverflow(e: Overflow) {
+export function reportOverflow(e: Overflow) {
   if (typeof window === 'undefined') return;
   const list = (window.__fitOverflows ??= []);
   if (list.some((x) => x.id === e.id && x.text === e.text)) return;
@@ -242,6 +242,26 @@ export function fitOverflows(): Overflow[] {
  * `canvas WxH` plus the text; find the text in the film's copy.ts.
  */
 let auditPaused = 0;
+type Frame = { l: number; t: number; r: number; b: number };
+type Inked = Frame & { text: string };
+const records = new WeakMap<object, { frames: Frame[]; texts: Inked[] }>();
+const drawn = (cv: object) => {
+  let r = records.get(cv);
+  if (!r) records.set(cv, (r = { frames: [], texts: [] }));
+  return r;
+};
+/** text centred inside a drawn frame whose ink crosses the frame's line (beyond a 2 px tolerance) */
+function straddle(cv: { width: number; height: number }, f: Frame, tx: Inked) {
+  const cx = (tx.l + tx.r) / 2;
+  const cy = (tx.t + tx.b) / 2;
+  if (cx < f.l || cx > f.r || cy < f.t || cy > f.b) return;
+  const tol = 2;
+  const over = Math.max(f.l - tx.l, tx.r - f.r, f.t - tx.t, tx.b - f.b);
+  if (over <= tol) return;
+  // a frame smaller than the text in both directions is a box drawn inside it (a chip), not its border
+  if (f.r - f.l < tx.r - tx.l && f.b - f.t < tx.b - tx.t) return;
+  reportOverflow({ id: `canvas ${cv.width}x${cv.height} border`, text: tx.text, need: `ink crosses the drawn border by ${Math.round(over)}px` });
+}
 /**
  * Run `fn` with the text audit paused: for drawing whose text is MEANT to move
  * past the frame edge (the read-along's words rising out as they leave).
@@ -284,7 +304,16 @@ export function installTextAudit() {
     const tol = 2;
     const pts = corners.map(([px, py]) => [t.a * px + t.c * py + t.e, t.b * px + t.d * py + t.f]);
     const out = pts.filter(([X, Y]) => X < -tol || Y < -tol || X > cw + tol || Y > ch + tol);
-    if (!out.length) return;
+    if (!out.length) {
+      // inside the canvas: does it cross a border drawn on it (a card's frame, a plate's rule)?
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const rec = drawn(c.canvas);
+      const box = { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys), text };
+      rec.texts.push(box);
+      for (const f of rec.frames) straddle(c.canvas, f, box);
+      return;
+    }
     // a frame-sized canvas (the HUD/glow overlay): text wholly outside the frame
     // isn't visible (an off-screen callout), so only text STRADDLING the frame
     // edge, visibly clipped, counts
@@ -293,6 +322,63 @@ export function installTextAudit() {
     const [X, Y] = out[0];
     reportOverflow({ id: `canvas ${cw}x${ch}${frame ? ' (frame)' : ''}`, text, need: `ink box reaches (${Math.round(X)}, ${Math.round(Y)}) outside the canvas` });
   };
+  // borders: rectangles stroked on a canvas (strokeRect, or rect/roundRect + stroke) are its frames;
+  // text whose centre is inside a frame but whose ink crosses the frame's line is an overflow too
+  const toPx = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): Frame | null => {
+    const m = c.getTransform();
+    if (Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3) return null; // rotated: skip
+    const xa = m.a * x + m.e, xb = m.a * (x + w) + m.e, ya = m.d * y + m.f, yb = m.d * (y + h) + m.f;
+    const lw = (c.lineWidth * Math.abs(m.a)) / 2;
+    const f = { l: Math.min(xa, xb) + lw, t: Math.min(ya, yb) + lw, r: Math.max(xa, xb) - lw, b: Math.max(ya, yb) - lw };
+    // ignore hairline boxes, underlines and the canvas's own edge
+    if (f.r - f.l < 24 || f.b - f.t < 12) return null;
+    if (f.l <= 2 && f.t <= 2 && f.r >= c.canvas.width - 2 && f.b >= c.canvas.height - 2) return null;
+    return f;
+  };
+  const addFrame = (c: CanvasRenderingContext2D, f: Frame | null) => {
+    if (!f || auditPaused > 0) return;
+    const rec = drawn(c.canvas);
+    rec.frames.push(f);
+    for (const tx of rec.texts) straddle(c.canvas, f, tx);
+  };
+  const pending = new WeakMap<CanvasRenderingContext2D, Frame[]>();
+  const strokeRect = proto.strokeRect;
+  proto.strokeRect = function (this: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    addFrame(this, toPx(this, x, y, w, h));
+    return strokeRect.call(this, x, y, w, h);
+  };
+  const beginPath = proto.beginPath;
+  proto.beginPath = function (this: CanvasRenderingContext2D) {
+    pending.delete(this);
+    return beginPath.call(this);
+  };
+  const rect = proto.rect;
+  proto.rect = function (this: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    const f = toPx(this, x, y, w, h);
+    if (f) pending.set(this, [...(pending.get(this) ?? []), f]);
+    return rect.call(this, x, y, w, h);
+  };
+  const roundRect = proto.roundRect;
+  if (roundRect)
+    proto.roundRect = function (this: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r?: number | DOMPointInit | (number | DOMPointInit)[]) {
+      const f = toPx(this, x, y, w, h);
+      if (f) pending.set(this, [...(pending.get(this) ?? []), f]);
+      return roundRect.call(this, x, y, w, h, r);
+    };
+  const strokePath = proto.stroke;
+  proto.stroke = function (this: CanvasRenderingContext2D, ...a: [Path2D?]) {
+    if (!a.length) for (const f of pending.get(this) ?? []) addFrame(this, f);
+    return (strokePath as (...x: unknown[]) => void).apply(this, a);
+  };
+  // a full-canvas clear or fill starts a fresh drawing
+  for (const k of ['clearRect', 'fillRect'] as const) {
+    const orig = proto[k];
+    proto[k] = function (this: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+      const m = this.getTransform();
+      if (Math.abs(w * m.a) >= this.canvas.width - 1 && Math.abs(h * m.d) >= this.canvas.height - 1) records.delete(this.canvas);
+      return orig.call(this, x, y, w, h);
+    };
+  }
   const fill = proto.fillText;
   const stroke = proto.strokeText;
   proto.fillText = function (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) {

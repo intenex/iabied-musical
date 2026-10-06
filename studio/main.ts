@@ -65,9 +65,12 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
   cin.resize(w, h);
   const lv = await loadCinemaVideo(def, cin);
   const spp = q.get('samples');
+  // ?qafit=1 also checks 3D type printed on plates (src/cinema/kit/audit3d.ts)
+  const audit3d = q.get('qafit') ? (await import('../src/cinema/kit/audit3d.ts')).audit3dText : null;
   window.__render = async (t: number) => {
     if (spp) (def as { samples?: number }).samples = Number(spp);
     await lv.frame(t);
+    audit3d?.(cin.scene);
   };
   window.__grab = (type = 'image/png', quality = 0.95) =>
     new Promise((res) => out.toBlob((b) => {
