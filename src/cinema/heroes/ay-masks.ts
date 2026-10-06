@@ -34,7 +34,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
  * Look-dev: ?maskdev=tiger (or a list, or `all`) floats those masks in front
  * of whatever camera is active, facing it: &maskdist=4 &maskyaw=0.4
  * &maskpitch=0 &masklight=1 &maskfill=0.3 &maskjaw=0..1 &maskopen=0..1.
- * Render a dark moment of the film with it, e.g. --at 24 --q '&masks3d=1&maskdev=all'.
+ * Render a dark moment of the film with it, e.g. --at 24 --q '&maskdev=all', or use the lab
+ * (labs/masks-lab.ts). ?maskclay=1 renders plain clay, ?maskclay=2 the convexity map.
  */
 
 // =============================================================== SDF kit (scalar, allocation-free)
@@ -528,7 +529,7 @@ export function buildMaskGeometry(S: MaskSculpt, label = 'mask', key: V3 = KEY_D
 export interface MaskLook {
   /** 0 tiger · 1 redwood · 2 scorpion · 3 whale · 4 bacteria · 5 smallpox · 6 human */
   kind: number;
-  /** body (dark polished ground), secondary (pale fur, throat, foliage: an ivory ground with ink lines), dark inlay, line metal */
+  /** the god's colour lacquer, the pale ground (white gesso: fur, throat, scars), black inlay (stripes, rims), gold leaf */
   base: number;
   base2: number;
   inlay: number;
@@ -550,11 +551,6 @@ export interface MaskLook {
   keyCol?: number;
   /** how much of the table's light rig (the god-coloured heraldic wash, candles, board) reaches it */
   rigK?: number;
-  /** metalness of the ground and of the pale regions (gold, white gold, bronze …) */
-  metal?: number;
-  metal2?: number;
-  /** chased grooves along the engraving flow (height, m): the line work as relief instead of colour */
-  chase?: number;
   /** ink-line strength on the pale regions (default lineK) */
   lineK2?: number;
   /** engraving line colour on the coat (default gild) and on the pale regions (default base2 × 0.1);
@@ -630,7 +626,7 @@ const VERT = /* glsl */ `
 const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
   uniform float uWear, uGiltHi, uTool, uHeadYaw;
-  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
+  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
@@ -976,9 +972,6 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
       uKeyK: { value: L.keyK ?? 0.8 },
       uRigK: { value: L.rigK ?? 0.35 },
-      uMetal: { value: L.metal ?? 0 },
-      uMetal2: { value: L.metal2 ?? 0 },
-      uChase: { value: L.chase ?? 0 },
       uLineK2: { value: L.lineK2 ?? L.lineK },
       uLineW: { value: L.lineW ?? 0.3 },
       uWear: { value: L.wear ?? 0.55 },

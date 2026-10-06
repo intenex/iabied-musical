@@ -9,7 +9,7 @@ import type { Lab } from './index.ts';
  * without the film's sections, for fast look-dev of the 3D god heads
  * (heroes/ay-masks.ts, songs/andyet/sections/table-masks.ts MASK3D).
  *
- *   npx tsx render/frames.ts --lab masks --video andyet-3d --q '&masks3d=1' --at 0,1,7,13,19 --out <dir>
+ *   npx tsx render/frames.ts --lab masks --video andyet-3d --at 0,1,7,13,19 --out <dir>
  *
  * The whole part of t picks the view; the fractional part above .5 opens the
  * jaw (t = 1.75 is the tiger close-up, laughing half open):

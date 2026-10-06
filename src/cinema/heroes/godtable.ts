@@ -7,12 +7,10 @@ import { text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
 import { Dust } from '../dust.ts';
 import type { Cinema } from '../cinema.ts';
 import { TABLE } from '../songs/andyet/copy.ts';
-import { buildMaskGeometry, MASK_DEFS, MASK3D, type MaskDef } from '../songs/andyet/sections/table-masks.ts';
+import { MASK3D } from '../songs/andyet/sections/table-masks.ts';
 import { buildMaskGeometry as buildMask3D, maskMaterial3D, MASK_DEV, devMatrix } from './ay-masks.ts';
 
-/** r2: the sculpted 3D god heads (heroes/ay-masks.ts + table-masks.ts MASK3D); ?masks3d=1 while in review */
-const MASKS_3D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('masks3d') === '1';
-/** the bits of a mask def the table needs (old relief masks or new 3D heads) */
+/** the bits of a mask def the table needs (the sculpted 3D heads: heroes/ay-masks.ts + table-masks.ts MASK3D) */
 type MaskKey = GodId | 'human';
 interface MaskInfo {
   top: number;
@@ -20,16 +18,12 @@ interface MaskInfo {
   eye: { x: number; y: number; z: number };
 }
 function maskInfo(id: MaskKey): MaskInfo {
-  if (MASKS_3D) {
-    const d = MASK3D[id];
-    // the right eye's front in the mask frame (a turned head turns its eyes)
-    const yw = d.yaw ?? 0;
-    const ex = d.eye.x;
-    const ez = d.eye.z + d.eye.r * 0.9;
-    return { top: d.top, chainX: d.chainX, eye: { x: Math.cos(yw) * ex + Math.sin(yw) * ez, y: d.eye.y, z: -Math.sin(yw) * ex + Math.cos(yw) * ez } };
-  }
-  const d = MASK_DEFS[id];
-  return { top: d.top, chainX: d.chainX, eye: { x: d.eye.x, y: d.eye.y, z: 0.2 } };
+  const d = MASK3D[id];
+  // the right eye's front in the mask frame (a turned head turns its eyes)
+  const yw = d.yaw ?? 0;
+  const ex = d.eye.x;
+  const ez = d.eye.z + d.eye.r * 0.9;
+  return { top: d.top, chainX: d.chainX, eye: { x: Math.cos(yw) * ex + Math.sin(yw) * ez, y: d.eye.y, z: -Math.sin(yw) * ex + Math.cos(yw) * ez } };
 }
 /** 3D mask geometry, built once per page per sculpt */
 const MASK_GEO = new Map<MaskKey, THREE.BufferGeometry>();
@@ -869,107 +863,6 @@ function track2Material() {
   });
 }
 
-// ---------------------------------------------------------------- masks
-function maskMaterial(def: MaskDef, col: THREE.Color) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      ...RIG,
-      uCol: { value: col.clone() },
-      uLight: { value: 0 },
-      uEyeGlow: { value: 0 },
-      uEyeOpen: { value: 1 },
-      uJaw: { value: 0 },
-      uJawY: { value: def.jaw.hinge },
-      uJawZ: { value: def.jaw.z },
-      uEye: { value: new THREE.Vector4(def.eye.x, def.eye.y, def.eye.rx, def.eye.ry) },
-      uEyeTilt: { value: def.eye.tilt },
-      uFreq: { value: def.freq * 1.75 },
-      uGild: { value: new THREE.Color(def.gild) },
-      uDim: { value: 1 },
-      uHuman: { value: 0 },
-      uFill: { value: new THREE.Vector3() },
-    },
-    vertexShader: /* glsl */ `
-      attribute float aD; attribute float aH; attribute float aPat; attribute float aJaw;
-      uniform float uJaw, uJawY, uJawZ;
-      varying vec3 vW; varying vec3 vN; varying vec3 vL; varying float vD; varying float vH; varying float vPat; varying float vJaw;
-      void main(){
-        vec3 p = position; vec3 nn = normal;
-        // the jaw hinges open (laugh), weighted so the cheeks stretch
-        float a = uJaw * 0.42 * aJaw;
-        if(a > 0.0){
-          float c = cos(a), s = sin(a);
-          vec2 yz = vec2(p.y - uJawY, p.z - uJawZ);
-          yz = vec2(c*yz.x - s*yz.y, s*yz.x + c*yz.y);
-          p.y = yz.x + uJawY; p.z = yz.y + uJawZ;
-          nn = vec3(nn.x, c*nn.y - s*nn.z, s*nn.y + c*nn.z);
-        }
-        vec4 w = modelMatrix * vec4(p, 1.0);
-        vW = w.xyz; vN = normalize(mat3(modelMatrix) * nn); vL = position;
-        vD = aD; vH = aH; vPat = aPat; vJaw = aJaw;
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uCol, uGild, uFill; uniform float uLight, uEyeGlow, uEyeOpen, uFreq, uEyeTilt, uDim, uHuman;
-      uniform vec4 uEye;
-      varying vec3 vW; varying vec3 vN; varying vec3 vL; varying float vD; varying float vH; varying float vPat; varying float vJaw;
-      ${NOISE}
-      ${RIG_GLSL}
-      float eyeSd(vec2 p){
-        vec2 q = vec2(abs(p.x) - uEye.x, p.y - uEye.y);
-        float c = cos(uEyeTilt), s = sin(uEyeTilt);
-        q = vec2(c*q.x - s*q.y, s*q.x + c*q.y);
-        float open = max(uEyeOpen, 0.06);
-        // almond: intersection of two discs, its height scaled by openness
-        vec2 r = vec2(uEye.z, uEye.w * open);
-        return (length(q / r) - 1.0) * min(r.x, r.y);
-      }
-      void main(){
-        if(vD > 0.0) discard;
-        vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
-        vec3 v = normalize(cameraPosition - vW);
-        vec3 dif, spec; rigShade(vW, n, v, 36.0, dif, spec);
-        dif += uFill * (0.35 + 0.65 * max(dot(n, normalize(vec3(0.0, 0.3, 1.0))), 0.0));
-        float lum = clamp(max(max(dif.r, dif.g), dif.b) * 1.5, 0.0, 1.0);
-        // banknote engraving: parallel lines bent by the relief (they ride over every
-        // feature), thickening in the light; a crossing family deepens the shadows
-        float wob = 0.012 * fbm3(vL * 3.0);
-        float f1 = (vL.y * 0.96 + vL.x * 0.28 + vH * 0.4 + wob) * uFreq;
-        // gods: gilt lines thicken in the light; humans: ink lines on bone thicken in shadow
-        float L1 = engr(f1, mix(pow(lum, 1.3), 1.0 - lum, uHuman), 0.03, mix(0.48, 0.62, uHuman));
-        float f2 = (vL.y * 0.42 - vL.x * 0.9 - vH * 0.4) * uFreq * 0.85;
-        float shadowBand = smoothstep(0.22, 0.08, lum) * smoothstep(0.01, 0.05, lum);
-        float L2 = engr(f2, 0.5, 0.06, 0.3) * shadowBand;
-        float L = max(L1, L2 * 0.7);
-        // pattern channel: 1 = lacquered dark inlay (stripes, plates), 2 = gilt
-        float inlay = smoothstep(0.5, 0.9, vPat) * (1.0 - smoothstep(1.5, 1.9, vPat));
-        float gilt = smoothstep(1.5, 1.9, vPat);
-        vec3 base = mix(vec3(0.05, 0.036, 0.024), vec3(0.004, 0.0035, 0.003), inlay);
-        vec3 line = mix(uGild, uGild * 0.18, inlay);
-        line = mix(line, vec3(1.0, 0.78, 0.42), gilt);
-        vec3 col = base * dif * 1.4 + line * L * dif * (1.3 + gilt);
-        vec3 humCol = mix(vec3(0.42, 0.4, 0.37) * dif * 1.5, vec3(0.03, 0.028, 0.025) * dif, L);
-        col = mix(col, humCol, uHuman);
-        col += spec * (0.25 + 0.75*L) * (0.5 + gilt) * vec3(1.0, 0.85, 0.6) * (1.0 - inlay*0.7);
-        // heraldic rim light
-        float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
-        col += uCol * rim * uLight * (0.15 + 0.85*L) * 0.25;
-        // the eyes: deep sockets, a pin of the god's light inside each
-        float e = eyeSd(vL.xy);
-        float inEye = 1.0 - smoothstep(-0.004, 0.004, e);
-        col *= 1.0 - inEye * 0.94;
-        vec2 q = vec2(abs(vL.x) - uEye.x, vL.y - uEye.y);
-        float pr = length(q / vec2(uEye.z * 0.32, uEye.w * 0.7 * max(uEyeOpen, 0.15)));
-        float pupil = exp(-pr * pr * 4.0) * inEye;
-        col += uCol * uEyeGlow * (pupil * 4.0 + inEye * 0.05) + vec3(1.0, 0.95, 0.85) * uEyeGlow * exp(-pr * pr * 30.0) * inEye * 2.5;
-        // the lids catch a little of the light inside
-        col += uCol * uEyeGlow * (1.0 - smoothstep(0.0, 0.03, e)) * smoothstep(-0.01, 0.0, e) * 0.5;
-        col *= uDim;
-        gl_FragColor = vec4(rigFog(col, vW), 1.0);
-      }`,
-    side: THREE.DoubleSide,
-  });
-}
 
 // ---------------------------------------------------------------- flames
 function flameMaterial() {
@@ -1342,8 +1235,6 @@ interface MaskObj {
   pivot: THREE.Group;
   mesh: THREE.Mesh;
   mat: THREE.ShaderMaterial;
-  cavity: THREE.Mesh;
-  cavMat: THREE.MeshBasicMaterial;
   def: MaskInfo;
   state: MaskState;
   chains: THREE.Group;
@@ -1582,7 +1473,7 @@ export class GodTable {
 
     // ---- masks (and the human masks that join them in the outro)
     for (const g of GODS) this.masks.set(g, this.makeMask(g, g, GOD_COLOR[g], false));
-    const humanGeo = MASKS_3D ? mask3DGeometry('human') : buildMaskGeometry(MASK_DEFS.human);
+    const humanGeo = mask3DGeometry('human');
     for (const g of GODS) {
       const M = this.makeMask(g, 'human', new THREE.Color(0.5, 0.7, 1.0), true, humanGeo);
       M.pivot.visible = M.chains.visible = false;
@@ -1678,32 +1569,14 @@ export class GodTable {
   private makeMask(id: GodId, key: MaskKey, col: THREE.Color, human: boolean, geo?: THREE.BufferGeometry): MaskObj {
     const info = maskInfo(key);
     const k = human ? HUMAN_S : 1;
-    let mat: THREE.ShaderMaterial;
-    let mesh: THREE.Mesh;
-    const cavMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    let cav: THREE.Mesh;
-    if (MASKS_3D) {
-      // r2: a sculpted head; its mouth glows from inside (no cavity card)
-      const d3 = MASK3D[key];
-      mat = maskMaterial3D({ look: d3.look, eye: d3.eye, jaw: d3.jaw, mouth: d3.mouth, col, rig: RIG, rigGlsl: RIG_GLSL, wave: d3.wave, headYaw: d3.yaw });
-      mesh = new THREE.Mesh(geo ?? mask3DGeometry(key), mat);
-      cav = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), cavMat);
-      cav.visible = false;
-    } else {
-      const def = MASK_DEFS[key];
-      mat = maskMaterial(def, col);
-      mat.uniforms.uHuman.value = human ? 1 : 0;
-      mesh = new THREE.Mesh(geo ?? buildMaskGeometry(def), mat);
-      // the mouth's dark interior (glows in the god's colour when it laughs)
-      cav = new THREE.Mesh(new THREE.PlaneGeometry(def.mouth.w, def.mouth.h), cavMat);
-      cav.position.set(0, (def.mouth.y - def.top) * k, def.mouth.z * k);
-      cav.scale.setScalar(k);
-    }
+    // a sculpted head (heroes/ay-masks.ts); its mouth glows from inside when it laughs
+    const d3 = MASK3D[key];
+    const mat = maskMaterial3D({ look: d3.look, eye: d3.eye, jaw: d3.jaw, mouth: d3.mouth, col, rig: RIG, rigGlsl: RIG_GLSL, wave: d3.wave, headYaw: d3.yaw });
+    const mesh = new THREE.Mesh(geo ?? mask3DGeometry(key), mat);
     mesh.position.set(0, -info.top * k, 0);
     mesh.scale.setScalar(k);
     const pivot = new THREE.Group();
     pivot.add(mesh);
-    pivot.add(cav);
     // look-dev: float this mask in front of the camera (?maskdev=…)
     if (MASK_DEV) {
       mesh.frustumCulled = false;
@@ -1723,7 +1596,7 @@ export class GodTable {
     this.root.add(chains);
     this.root.add(pivot);
     if (MASK_DEV) chains.visible = false;
-    return { id, pivot, mesh, mat, cavity: cav, cavMat, def: info, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
+    return { id, pivot, mesh, mat, def: info, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
   }
 
   private buildSmoke() {
@@ -2125,7 +1998,6 @@ export class GodTable {
       const u = M.mat.uniforms;
       u.uLight.value = light * candles * (1 - 0.7 * gutter);
       u.uEyeGlow.value = (mp.glow ?? light) * (1 + flare * 0.8) * (1 - 0.6 * gutter);
-      M.cavMat.color.copy(GOD_COLOR[g]).multiplyScalar((mp.laugh ?? 0) * light * 1.4);
       u.uFill.value.set(0, 0, 0);
       if (MASK_DEV) this.devUniforms(M);
     }
@@ -2151,7 +2023,6 @@ export class GodTable {
       u.uLight.value = 0;
       u.uEyeGlow.value = hp?.glow ?? 0;
       u.uFill.value.set(0.11, 0.16, 0.3).multiplyScalar(light);
-      M.cavMat.color.setRGB(0, 0, 0);
       if (MASK_DEV) this.devUniforms(M);
     }
 

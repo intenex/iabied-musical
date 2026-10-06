@@ -6,7 +6,7 @@
 The masks go LIVE: finish the sculpt polish, three film rounds in both aspects with `--q '&masks3d=1'`, then flip `MASKS_3D` on by default, delete the old relief code, and tell the director the EDIT.md lines to change (EDIT.md is shared; the director edits it). Report each round to the director (SendMessage to "main") with frame paths.
 
 ## State
-- **Still behind the flag `?masks3d=1`** (`MASKS_3D` near the top of `heroes/godtable.ts`). Without it the film renders the OLD relief masks.
+- **LIVE (2026-10-05):** the 3D heads are the default; the `?masks3d=1` flag, the old relief sculpts (`MASK_DEFS`, the relief `buildMaskGeometry`), the relief `maskMaterial()` and the mouth cavity card are deleted. `godtable.ts` builds every mask from `MASK3D`.
 - 2026-10-05 first look at the lab (`scratchpad/ay3-masks/lab1/`): the first-pass sculpts are too simple and toy-like (scorpion = egg robot, whale = bell with a propeller, smallpox = woven brick with a smiley, redwood = egg under a cone hat, human = chubby egg). The material WIP (dark ground + god-metal lines that swell in the key light, a per-mask key lamp with a baked SDF soft shadow `aSh`, metalness, chased grooves, the hall reflected in gloss) is committed but the line work reads as wire on the tiger.
 - **Decision: resculpt every head for accuracy** (in progress, one god per commit):
   - tiger: real tiger-head proportions; orange/black/white pattern carried by the paint, engraving fine and secondary.
@@ -56,7 +56,7 @@ The masks go LIVE: finish the sculpt polish, three film rounds in both aspects w
 - `?maskclay=1` renders plain clay (judge the form alone).
 
 ## Next step
-Round 2 sculpt + medium changes are in (scorpion: long plated body `tergD` 7 plates, `SCORP_PITCH` −0.22, tail arching over the back `SCORP_TAIL`/`SCORP_BULB`/`SCORP_STING`, slim palps, 4 thin leg pairs in the body frame; whale: squared head, small deep-set eye, knuckles, stronger crinkles, rake scratches, lighter matte slate; bacteria: no mouth, inner eye inclusions; smallpox: a lopsided jagged crack grin, eye holes bored deep with embers, hairline cracks). NEXT: film round 2 from a fresh snapshot build, both aspects, same times; send the director the sheets plus full-size 10.5, 27, 46.8 and 52 (16:9 and 9:16). Then flip `MASKS_3D` on, delete the old relief code, and send the EDIT.md lines.
+Round 2 frames sent to the director (scratchpad `r2/`). Flag flipped and the relief code deleted in this commit; EDIT.md lines 67 and 91 sent to the director for rewording (EDIT.md is shared). NEXT: film round 3 on the default render (no flag) from a fresh snapshot build, both aspects, same times (+ the outro human-mask times 184, 190), check nothing regressed with the flag gone, then the final report. Known polish items if time allows: whale reads as a dark box from directly below (24, 27); the scorpion is small/dark at 46.8; human mask plain.
 
 ## When signed off
 Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
@@ -70,4 +70,6 @@ Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (
 - (this commit) the whale as a sperm whale; the jaw hinge can be turned (`jaw.x`, `jaw.yaw`).
 - (this commit) the redwood as a green-man bark column.
 - (this commit) smallpox, bacteria and human resculpted; the human key comes from its fill.
-- (this commit) round 2: one medium (carved, lacquered, gilt, worn temple masks); scorpion/whale/bacteria/smallpox reworked per the director's notes.
+- ad0baa5: round 2: one medium (carved, lacquered, gilt, worn temple masks); scorpion/whale/bacteria/smallpox reworked per the director's notes.
+- 8838cc4: turned heads (`turned()`, `yaw`); scorpion three-quarters.
+- (this commit) LIVE: flag removed, relief code deleted, dead material params removed.
