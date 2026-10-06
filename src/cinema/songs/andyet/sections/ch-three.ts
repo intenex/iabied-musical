@@ -97,6 +97,9 @@ const PLAYER_SCALE = 1.93;
 const HUMANS_IN = 0.9;
 /** portrait: the god whose mask (and human mask beside it) fills the swap shot */
 const SWAP_PAIR: GodId = 'whale';
+/** 9:16 swap shot: how far the camera stands back from the pair, and how far its aim leans from the human mask (0) to the god's (1); the 3D whale head is long, so the frame leans its way */
+const SWAP_P_BACK = 7.4;
+const SWAP_P_LEAN = 0.56;
 /** the cut to the player comes this long after "laugh" */
 const PLAYER_AFTER_LAUGH = 0.42;
 /** the pieces on NOW (E's offsets, so the bridge cuts in cleanly) */
@@ -359,9 +362,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
       // portrait: close on one god's mask with its human mask lowering in beside it
       const hm = C.rig.gt.human(SWAP_PAIR).pos;
       const gm = C.rig.gt.mask(SWAP_PAIR).pos;
-      const mid = hm.clone().lerp(gm, 0.42);
+      const mid = hm.clone().lerp(gm, SWAP_P_LEAN);
       const back = mid.clone().setY(0).normalize();
-      cam(ctx, mid.clone().addScaledVector(back, -6.2).setY(mid.y - 1.1 + 0.15 * u), mid.clone().setY(mid.y - 0.15), 30, 0.02, 0, t);
+      cam(ctx, mid.clone().addScaledVector(back, -SWAP_P_BACK).setY(mid.y - 1.1 + 0.15 * u), mid.clone().setY(mid.y - 0.15), 30, 0.02, 0, t);
     } else cam(ctx, pos, tgt, 34, 0.02, 0, t);
   } else if (id === 'player') {
     // the new player at the table, across the board; it lifts its head on "machine's"
@@ -503,7 +506,8 @@ export function hud3(ctx: SectionCtx, C: Ch3, t: number) {
 
 export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   const sp = spanAt(C, t);
-  if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', font: 'serif', theme: 'night' };
+  // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
+  if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', font: 'serif', theme: 'night', clearFirst: true };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', theme: 'blue' };
   return { place: 'low', theme: 'blue' };
 }
