@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { drawMinkFace } from '../../../heroes/ic-mink.ts';
 import { IC } from '../palette.ts';
 import { ASIDE } from '../copy.ts';
+import { withoutTextAudit } from '../../../kit/fit.ts';
 
 /**
  * THE STICKER (spoken aside, shot A0; builder D). v3's last frame, frozen
@@ -39,7 +40,8 @@ function linerCanvas() {
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '10px';
   for (let y = -900; y < 900; y += 190) {
     const off = (Math.abs(Math.round(y / 190)) % 2) * 380;
-    for (let x = -1300; x < 1300; x += 760) c.fillText(ASIDE.liner, x + off, y);
+    // a repeating pattern, cut by the sticker's edge on purpose (not a label): outside the text-fit audit
+    for (let x = -1300; x < 1300; x += 760) withoutTextAudit(() => c.fillText(ASIDE.liner, x + off, y));
   }
   c.restore();
   return cv;

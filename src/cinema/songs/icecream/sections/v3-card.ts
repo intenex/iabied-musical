@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitWidth } from '../../../kit/fit.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { satin, chrome } from '../../../heroes/ic-studio.ts';
 import { IC } from '../palette.ts';
@@ -152,7 +153,8 @@ export class ReportCard {
     const a = clamp01(ink.a);
     if (a > 0) {
       c.save();
-      c.font = 'italic 800 230px "Fraunces"';
+      // the grade sits inside its box (330 x 210): 200 px keeps the A's apex and the + clear of the box line
+      c.font = 'italic 800 200px "Fraunces"';
       const gw = c.measureText(V3.card.gradeA).width;
       const gx = 1175 - gw / 2;
       c.beginPath();
@@ -197,8 +199,8 @@ export class ReportCard {
       c.lineWidth = 8;
       c.strokeRect(-150, -52, 300, 104);
       c.fillStyle = '#7C7884';
-      c.font = '900 64px "Big Shoulders Display"';
-      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '4px';
+      // the words fit inside the stamp's frame with 14 px to spare each side
+      fitWidth(c, V3.card.gradeB, 300 - 8 - 28, { id: 'icecream/v3/not-graded', family: 'Big Shoulders Display', weight: 900, maxSize: 64, tracking: 4 / 64 });
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(V3.card.gradeB, 0, 4);

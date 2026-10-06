@@ -1066,6 +1066,14 @@ export function pageText(lines: string[], w: number, h: number, opts: { size: nu
   let y = px * 1.05;
   const drop = opts.dropCap ?? false;
   const dropSize = px * 2.35;
+  if (drop && lines.length) {
+    // the drop cap rises above the first line: start low enough that its top (an O's overshoot too) stays on the canvas
+    c.save();
+    c.font = `600 ${dropSize.toFixed(1)}px "Fraunces"`;
+    const asc = c.measureText(lines[0][0]).actualBoundingBoxAscent;
+    c.restore();
+    y = Math.max(y, asc - px * 0.28 + px * 0.06);
+  }
   let dropIndent = 0;
   lines.forEach((ln, li) => {
     const italic = opts.italicLines?.includes(li);

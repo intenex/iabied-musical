@@ -220,8 +220,16 @@ export function fillFitted(c: CanvasRenderingContext2D, text: string, box: FitBo
   return r;
 }
 
+/** the first source line outside this kit on the current stack (where a flagged text was drawn), for QA reports */
+function caller() {
+  const line = new Error().stack?.split('\n').find((l) => /\/src\/|\/assets\//.test(l) && !/kit\/(fit|audit3d)\.ts/.test(l));
+  const m = line?.match(/\/(src\/[^?:)]+)(?:\?[^:)]*)?:(\d+)/);
+  return m ? ` [${m[1]}:${m[2]}]` : '';
+}
+
 export function reportOverflow(e: Overflow) {
   if (typeof window === 'undefined') return;
+  if (!e.need.includes(' [src/')) e = { ...e, need: e.need + caller() };
   const list = (window.__fitOverflows ??= []);
   if (list.some((x) => x.id === e.id && x.text === e.text)) return;
   list.push(e);

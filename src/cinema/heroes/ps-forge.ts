@@ -1026,13 +1026,14 @@ class Device {
         c.lineWidth = i % 7 === 0 ? 6 : 3;
         c.beginPath();
         c.moveTo(x + 20, y);
-        c.lineTo(x + (i % 7 === 0 ? 50 : 38), y);
+        c.lineTo(x + (i % 7 === 0 ? 44 : 36), y);
         c.stroke();
       }
       for (const [v, s] of marks) {
         // the scale words fit the card's width beside the tube (kit/fit.ts); HOT and ROOM used to run off the narrow card
-        fitWidth(c, s, W - (x + 56) - W * 0.06, { id: `ps-forge/thermo/${s}`, family: 'Fraunces', weight: 700, maxSize: 54, minSize: 14 });
-        c.fillText(s, x + 56, H * v);
+        // (room: from just past the long ticks to 8 px clear of the frame's inner edge, 12 px in from the card's edge)
+        fitWidth(c, s, W - 12 - 8 - (x + 50), { id: `ps-forge/thermo/${s}`, family: 'Fraunces', weight: 700, maxSize: 54, minSize: 14 });
+        c.fillText(s, x + 50, H * v);
       }
     }, env, { matte: 0.8 });
     this.thermo.add(tc.group);

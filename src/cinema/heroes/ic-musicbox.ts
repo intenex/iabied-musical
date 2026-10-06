@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fillFitted } from '../kit/fit.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { Scoop, Cone, scoopReady } from './ic-scoop.ts';
@@ -1040,11 +1041,8 @@ function plateTexture(text: string) {
   const draw = (ctx: CanvasRenderingContext2D, style: string) => {
     ctx.save();
     ctx.fillStyle = style;
-    ctx.font = '600 92px "Martian Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '14px';
-    ctx.fillText(text, W / 2, H / 2 + 4);
+    // one line, inside the border line with room to spare (kit/fit.ts)
+    fillFitted(ctx, text, { x: 34, y: 30, w: W - 68, h: H - 60 }, { id: 'icecream/musicbox/plate', family: 'Martian Mono', weight: 600, maxSize: 92, tracking: 0.15, align: 'center', valign: 'middle', noWrap: true, padding: 0 });
     ctx.restore();
     // a fine border line
     ctx.strokeStyle = style;
