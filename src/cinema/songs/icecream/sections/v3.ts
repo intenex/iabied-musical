@@ -268,7 +268,8 @@ function lerpCam(a: Cam, b: Cam, u: number): Cam {
   return { p: a.p.clone().lerp(b.p, u), t: a.t.clone().lerp(b.t, u), fov: lerp(a.fov, b.fov, u), ap: lerp(a.ap, b.ap, u) };
 }
 
-function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
+/** the camera at sub-frame time t in shot s; D's x-ray phase (portrait steps in on "out") switches on the output frame's time ft */
+function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   const P = ctx.cin.portrait;
   let c: Cam;
   if (s === 'A') {
@@ -319,7 +320,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (P) {
     // portrait: the same subject, framed taller (wider lens, a step back)
     c.fov = Math.min(52, c.fov * 1.6);
-    const back = s === 'D' && t > T.out ? 0 : P_BACK;
+    const back = s === 'D' && ft > T.out ? 0 : P_BACK;
     c.p = c.t.clone().add(c.p.clone().sub(c.t).multiplyScalar(1 + back));
   }
   return c;
@@ -383,7 +384,9 @@ const section: CinemaSection = {
     // the door: open on "Hi" (only in shot A)
     S.update(t, { door: s === 'A', open: easeInOutCubic(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + DOOR_DUR)) });
     S.mink.update(t, minkPose(t, sub.frameT, s));
-    S.mug.visible = !(s === 'D' && t > T.out);
+    // D's x-ray phase from "out" (the mug, the portrait step-in, the grade) switches on the output frame's time, like the shot
+    const xray = s === 'D' && sub.frameT > T.out;
+    S.mug.visible = !xray;
     // the shelf tag: drops onto the ear on "trained", swings; stays through shot C
     const tagOn = s === 'B';
     const TA = cin.portrait ? TAG_AT_P : TAG_AT;
@@ -418,18 +421,18 @@ const section: CinemaSection = {
     W.kc.group.visible = s === 'E';
     W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, glow: hit(t, T.know + KC.tickDur, 0.25) + hit(t, T.dont + KC.crossDur, 0.25) });
     // camera
-    const c = camAt(ctx, s, t);
+    const c = camAt(ctx, s, t, sub.frameT);
     cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, focus: c.focus });
     // grade
     const G = cin.grade;
     Object.assign(G, GRADE);
     // close on the bright screen: less bloom so the glass doesn't veil the chat
-    if (s === 'C' || (s === 'D' && t < T.out)) {
+    if (s === 'C' || (s === 'D' && !xray)) {
       G.bloom = SCREEN_BLOOM;
       G.halation = 0.08;
       G.contrast = 1.12;
     }
-    if (s === 'D' && t > T.out) {
+    if (xray) {
       G.vignette = 0.55;
       G.exposure = 0.98;
       G.bloom = 0.42;

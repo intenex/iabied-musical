@@ -288,7 +288,7 @@ function chiliDrop(t: number) {
  *   eyesOpen     0..1 the eyes open on "tiger"; eyeGlow 0..1 the eyeshine
  *   leapU        0..1 along the pounce (JUNGLE.LEAP_FROM → LEAP_TO), -1 = not leaping
  */
-export function tigerPose(t: number) {
+export function tigerPose(t: number, ft = t) {
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
   // the pounce: along LEAP_FROM → LEAP_TO, an arc, nose pitched along the arc's slope
@@ -298,7 +298,8 @@ export function tigerPose(t: number) {
   const yaw = Math.atan2(d.z, -d.x);
   const slope = (LEAP_ARC * Math.PI * Math.cos(Math.PI * lu)) / d.length();
   return {
-    headVisible: t >= T.tiger - EYES_CUT && t < leapT0 + 0.05,
+    // (it appears with the F2 cut, so that switches on the output frame's time ft: no half-faded face on the cut frame)
+    headVisible: ft >= T.tiger - EYES_CUT && t < leapT0 + 0.05,
     eyesOpen: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)),
     eyeGlow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)),
     leapU: lu > 0 && lu < 1 ? lu : -1,
@@ -324,7 +325,7 @@ function poseTigerInsert(t: number, open: number) {
   H.position.copy(JUNGLE.EYES).sub(V3(0, 0.035, 0.13).applyAxisAngle(V3(0, 1, 0), H.rotation.y));
 }
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
-function poseJungle(t: number) {
+function poseJungle(t: number, ft: number) {
   const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
@@ -333,7 +334,7 @@ function poseJungle(t: number) {
   W.peacock.group.visible = !gone;
   W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
   W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)) });
-  const tg = tigerPose(t);
+  const tg = tigerPose(t, ft);
   W.jungle.tigerHead.group.visible = tg.headVisible;
   W.jungle.tigerHead.showFace(!MODEL_FACE, true);
   if (MODEL_FACE) W.jungle.tigerHead.placeEyes(EYE_SET.half, EYE_SET.fwd, EYE_SET.up, EYE_SET.size);
@@ -830,7 +831,8 @@ const section: CinemaSection = {
     });
     // B: the prize capsule and the tongue
     const cp = capsulePose(t);
-    const pastB = t >= shotStart('B');
+    // (the capsule and the tongue arrive with shot B: switched on the output frame's time, like the shot)
+    const pastB = sub.frameT >= shotStart('B');
     W.cap.group.visible = cp.vis && pastB;
     W.cap.pose({ pos: cp.pos, quat: new THREE.Quaternion().setFromEuler(cp.rot), open: seg(t, T.tastebuds - POP_LEAD, T.tastebuds - POP_LEAD + 0.35) });
     W.tongue.group.visible = pastB;
@@ -867,7 +869,7 @@ const section: CinemaSection = {
     W.jungleSet.visible = inF;
     W.doorSet.visible = inDoor;
     W.showroom.visible = !inF && !inDoor;
-    if (inF) poseJungle(t);
+    if (inF) poseJungle(t, sub.frameT);
     if (inDoor) poseDoor(t);
     poseRowProps(t, s);
     const on = s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1;

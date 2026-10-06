@@ -192,7 +192,9 @@ interface Cam {
   focus?: number;
   ap: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+/** the camera at sub-frame time t in shot s; the dive's phase cuts (into the town at the whiteout, inside at the
+ *  skylight) switch on the output frame's time ft, with the sets (see update), so no frame mixes two phases */
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   const P = ctx.cin.portrait;
   const a = shotStart(s);
   const b = shotEnd(s);
@@ -287,8 +289,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     default: {
       // I: the dive
-      const { white, inside } = divePhase(t);
-      if (t < white) {
+      const { white, inside } = divePhase(ft);
+      if (ft < white) {
         // down toward the dusk line while the Earth spins a million years past
         // cut wide to the whole planet: a crash zoom into the sunlit side while a million years go by
         // (the terminator creeps, the night side lights up with cities), then white through the clouds
@@ -299,7 +301,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         const z = Math.pow(k, 2.2);
         return { pos, tgt, fov: P ? lerp(56, 8, z) : lerp(34, 5, z), focus: pos.distanceTo(tgt), ap: 0.0 };
       }
-      if (t < inside) {
+      if (ft < inside) {
         // out of the clouds onto the store, pitching down to the skylight, dropping through it
         const k = seg(t, white, inside);
         // out of the cloud: the store and its lot from high in the south (the sign painted on the roof), then down to the skylight
@@ -484,7 +486,7 @@ const section: CinemaSection = {
       poseOpening(W.ch, cin, t);
     }
     // ---- camera
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap });
     // look-dev only: ?iccam=x,y,z,tx,ty,tz,fov,aperture overrides the camera
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('iccam') : null;
