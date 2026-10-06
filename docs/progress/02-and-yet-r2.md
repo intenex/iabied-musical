@@ -1,12 +1,17 @@
 # No. 02 "And Yet" r2 polish + reusable "pixel-perfect" systems: live backlog
 
-**Status: RELEASED r2 (2026-10-05 21:05).** Earlier: active again (2026-10-05). The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
+**Status: r3 in progress (2026-10-05 22:40); r2 released 21:05.** Earlier: active again (2026-10-05). The user asked for this on 2026-10-02 (after No. 08 shipped), expecting it to span sessions: "we won't finish this up, we will likely work on the next video first so just make sure this is well documented for whatever future session comes back to this."
 
 The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* of each bug with a reusable system so every film benefits. The user said: "everything is really good we just want the quality to be 10/10 and we're almost there just turn up the notch a few more gears."
 
 **This supersedes the old redo plan** in `docs/storyboard-02.md`, which called for real animal models and was paused. The user now says the gods' pieces are fine as they are ("we don't necessarily need to replace with real models"). Only the specific items below change.
 
-## Resume here (latest: 2026-10-05 21:05, RELEASED r2)
+## Resume here (latest: 2026-10-05 22:40, r3 in progress)
+**r3 (the user's notes of 2026-10-05 evening, after watching r2):** (1) the dates on the track tiles ran past their engraved borders, (2) slam 1 bumped the redwood card up through the stamped card above it, and the stamp looked too fast and never quite touched (its red mark showed beside the die), (3) on "walked on the moon" the redwood card flipped through the bacteria card lying on it. All three are fixed: c6827294 (tile labels: `fit3d`, godtable `LABEL_BOX`) and c9f7d62a (ch-one/ch-two/ch-rig: `dieOn`, `inkAt`/`INK_AFTER`, `BAC_INK`/`SCORP_INK`/`INK_UV` clear of the wax seal, slower `SLAM`/`SLAM1`/`ECHO`, `PILE_JOLT`, `MOON_SLIDE`). qa-contact and qa-fit are OK.
+- **Render:** `out/wt02` at c9f7d62a, served by `vite preview` on :5186; `bash out/render-andyet-r3.sh > out/render-andyet-r3.log` (chunks in `out/andyet-r3-chunks-*`, resumable), then `bash out/pkg-andyet-r3.sh` (HLS into `out/films-site/and-yet/r3`), wrangler, catalog r2 → r3, Vercel, phone cuts to the user. Same steps as the r2 release below.
+- **Then (the user's go-ahead):** re-release Nos. 01, 05 and 08. First fix what the all-films text-fit sweep finds in them, so each renders once: `bash out/qa-fit-sweep/run.sh` writes `out/qa-fit-sweep/<id>.log` per film. qa-fit now also flags canvas text crossing a drawn border and 3D type running off its plate (f4ba4692, `kit/audit3d.ts`). The user will send notes on 01/05/08 after that.
+
+## Previous: 2026-10-05 21:05, RELEASED r2
 **No. 02 r2 is released and verified live.** Both finals were rendered from `out/wt02` at 09455d6e with `--q '&spp=3'` (209.8 s; the r1 finals are in `out/r1-finals-andyet/`). The HLS is in `out/films-site/and-yet/r2`. Wrangler deploy c57b4833: all 330 playlists and segments return 200, and r1 stays live. Catalog f0ceb0cb (r1 → r2). Vercel from a clean worktree at f0ceb0cb (READY, aliased; the live bundle main-DVLjYXpd.js plays `and-yet/r2` at 1080p, checked in the browser after a reload). The 540p phone cuts were sent. The worktrees are removed.
 
 **What's next on this backlog:** re-release Nos. 01, 05 and 08 for the text-fit sweep fixes (see the table below). Their cut-frame blends are already fixed in code; render with `--q '&spp=3'`. For No. 01, check 58.267 first (the lyric sits on the board's EASY CALL / No. 01 text).
