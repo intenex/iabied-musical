@@ -48,7 +48,11 @@ export function whenSynced(t: any): Promise<void> {
   if (!t._needsSync && !t._isSyncing && t.textRenderInfo) return Promise.resolve();
   return new Promise<void>((res) => {
     const on = () => {
-      if (t._needsSync || t._isSyncing) return; // a newer layout is still coming
+      if (t._needsSync || t._isSyncing) {
+        // a newer layout is still coming; if the text changed while this one ran, nothing has started it yet
+        if (t._needsSync && !t._isSyncing) t.sync();
+        return;
+      }
       t.removeEventListener('synccomplete', on);
       res();
     };
