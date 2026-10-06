@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { HAND_POSES, cardBox, flipMotion, hoverMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { HAND_POSES, cardBox, flipMotion, hoverMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
 import { GT, SQ, TRACK, maskRest, squarePos, squareTangent, type GodId } from '../../../heroes/godtable.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS, TABLE } from '../copy.ts';
-import { ChorusRig, SCALE, onTable, pile, type CardKey } from './ch-rig.ts';
+import { ChorusRig, SCALE, dieOn, inkAt, onTable, pile, type CardKey } from './ch-rig.ts';
 import { times1, type T1 } from './ch-times.ts';
 
 /**
@@ -48,17 +48,34 @@ const CUT_LEAD = 0.08;
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
-const SLAM2_FLIP_AFTER = 0.2;
+const SLAM2_FLIP_AFTER = 0.32;
 /** the bacteria card flips this long after the third slam */
-const SLAM3_FLIP_AFTER = 0.2;
-/** slam heights (metres above the card) */
-const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.15, lift: 0.9 };
+const SLAM3_FLIP_AFTER = 0.32;
+/** slam heights (metres above the card) and times (s): `drop` long enough to read the fall, `hold` long enough to read the die pressed flat */
+const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.1, hold: 0.2, lift: 0.9 };
 /** the first slam (the opener, close): the stamp hovers low over the pile so the wind-up stays in frame */
-const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.06, hold: 0.15, lift: 0.9 };
+const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.1, hold: 0.24, lift: 0.9 };
+/**
+ * where slam 1 (and slam 3, on the same mark) prints AND YET on the bacteria card, and slam 2 on the scorpion
+ * card (front uv). The die is as wide as a card, so v stays high enough that it clears the wax seal (v 0.02–0.22).
+ */
+const BAC_INK: [number, number] = [0.5, 0.44];
+const SCORP_INK: [number, number] = [0.5, 0.44];
+/** where the second echo prints on the back of MEDICINE (back uv) */
+const ECHO2_AT: [number, number] = [0.78, 0.86];
 /** where the first echo stamp hits the flipped bacteria card (front-side uv, i.e. mirrored on its back): the top corner, clear of the cascade */
 const ECHO1_AT: [number, number] = [0.2, 0.9];
 /** echo stamps: smaller, quicker */
-const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
+const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.07, hold: 0.16, lift: 0.5, size: 0.42 };
+/**
+ * slam 1 jolts the pile. The stamped bacteria card is pinned under the die, and the redwood card lies half
+ * under it, so the redwood bounces on its free side only: `lift` (card units) keeps its covered half below
+ * the bacteria card's underside (STACK_STEP minus a card's thickness is 0.023), `roll` (radians) raises the
+ * free edge.
+ */
+const PILE_JOLT = { lift: 0.016, roll: 0.06 };
+/** the Moon card slides out from under the bacteria card just before it flips (it can't flip while pinned): card units, seconds */
+const MOON_SLIDE = { dist: 0.42, dur: 0.24 };
 /** camera kick on a slam (metres) and handheld shake */
 const KICK = 0.035;
 const SHAKE = 0.014;
@@ -97,8 +114,6 @@ const ROW_X = [-0.4, 0, 0.4];
 const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
 /** the row's card height (just above the track tiles' height, like B's pile, so nothing on the board covers them) */
 const ROW_Y = GT.tileY + 0.004;
-/** the stamp's die meets a card this far above the card's rest height (its top face) */
-const DIE_ABOVE = 0.004;
 
 export interface Ch1 {
   T: T1;
@@ -268,18 +283,23 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const bacFlip = flipMotion(t, T.ay3 + SLAM3_FLIP_AFTER, { hop: 0.12 });
   const scFlip = flipMotion(t, T.ay2 + SLAM2_FLIP_AFTER, { hop: 0.12 });
   const rowStarted = t >= C.spans.find((s) => s.id === 'row')!.t0;
-  card(C, 'bacteria', bac.pos, bac.yaw, { ...j1(0.6), ...jumpMotion(t, T.ay2, 0.3), ...bacFlip, ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.3], rot: -0.12, size: 0.9 }, inkBack: { amount: 0 } });
+  // (pinned under the die on slam 1, so no jump then)
+  card(C, 'bacteria', bac.pos, bac.yaw, { ...jumpMotion(t, T.ay2, 0.3), ...bacFlip, ink: { ...inkAt(t, T.ay1), uv: BAC_INK, rot: -0.12, size: 0.9 }, inkBack: { amount: 0 } });
   // the first echo "(And yet" stamps the flipped card's corner in slam3's insert
   if (t >= T.echo1 - ECHO.wind - ECHO.drop - 0.2 && sp.id === 'slam3') {
     const c = rig.cards.get('bacteria')!;
-    const fp = c.facePoint(ECHO1_AT[0], ECHO1_AT[1]);
-    stampAt(C, fp.setY(fp.y + 0.002), slamMotion(t, T.echo1, ECHO), t, ECHO.size / 0.86);
+    stampAt(C, dieOn(c, ...ECHO1_AT), slamMotion(t, T.echo1, ECHO), t, ECHO.size / 0.86);
   }
-  rig.cards.get('bacteria')!.set({ inkBack: { ...inkMotion(t, T.echo1), uv: [1 - ECHO1_AT[0], ECHO1_AT[1]], rot: 0.25, size: ECHO.size * 0.8 } });
-  card(C, 'scorpion', scorp.pos, scorp.yaw, { ...j1(0.5), ...scFlip, ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.42], rot: 0.08 } });
-  // the redwood card is the Moon card (shot F) and keeps its place in the pile
+  rig.cards.get('bacteria')!.set({ inkBack: { ...inkAt(t, T.echo1), uv: [1 - ECHO1_AT[0], ECHO1_AT[1]], rot: 0.25, size: ECHO.size * 0.8 } });
+  card(C, 'scorpion', scorp.pos, scorp.yaw, { ...j1(0.5), ...scFlip, ink: { ...inkAt(t, T.ay2), uv: SCORP_INK, rot: 0.08 } });
+  // the redwood card is the Moon card (shot F): it keeps its place in the pile until it slides out from under the bacteria card to flip
   const redFlip = flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1 });
-  card(C, 'redwood', red.pos, red.yaw, { ...j1(0.5), ...redFlip, inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
+  // the side of the redwood card the bacteria card covers, in the card's own width axis (+1: its +x half)
+  const covered = Math.sign((bac.pos.x - red.pos.x) * Math.cos(red.yaw) - (bac.pos.z - red.pos.z) * Math.sin(red.yaw)) || 1;
+  const a1 = t - T.ay1;
+  const jolt = a1 < 0 ? 0 : Math.max(0, Math.sin(Math.min(Math.PI, a1 * 14))) * Math.exp(-a1 * 3);
+  const away = V(red.pos.x - bac.pos.x, 0, red.pos.z - bac.pos.z).normalize().multiplyScalar(MOON_SLIDE.dist * easeInOutCubic(seg(t, T.moon - FLIP_LEAD - MOON_SLIDE.dur, T.moon - FLIP_LEAD)));
+  card(C, 'redwood', red.pos, red.yaw, { lift: PILE_JOLT.lift * jolt, tiltZ: -covered * PILE_JOLT.roll * jolt, offset: away, ...redFlip, inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
   // the row: the tiger card (moved out of the pile by the first slam), the shell and poison cards
   ROW.forEach((k, i) => {
     if (!rowStarted && k !== 'tiger') return;
@@ -290,7 +310,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     card(C, k, at, yaw, {
       ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14 }),
       ...jumpMotion(t, T.ay2, 0.4),
-      inkBack: { ...inkMotion(t, echoT), uv: [0.78, 0.86], rot: -0.3, size: ECHO.size },
+      inkBack: { ...inkAt(t, echoT), uv: ECHO2_AT, rot: -0.3, size: ECHO.size },
     });
   });
 
@@ -298,7 +318,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const id = sp.id;
   const P = ctx.cin.portrait;
   if (id === 'windup' || id === 'slam1') {
-    const target = bac.pos.clone().setY(bac.pos.y + DIE_ABOVE);
+    const target = dieOn(rig.cards.get('bacteria')!, ...BAC_INK);
     const sl = slamMotion(t, T.ay1, SLAM1);
     stampAt(C, target, sl, t);
     const u = smooth(seg(t, T.start, T.ay1));
@@ -317,7 +337,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
       cam(ctx, V(x, 0.95, ROW_Z + 0.62), V(x, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
     } else cam(ctx, V(lerp(-0.08, 0.08, u), lerp(1.0, 0.92, u), ROW_Z + lerp(0.78, 0.7, u)), V(0, 0, ROW_Z - 0.04), 34, 0.008, 0, 0, t);
   } else if (id === 'slam2') {
-    const target = scorp.pos.clone().setY(scorp.pos.y + DIE_ABOVE);
+    const target = dieOn(rig.cards.get('scorpion')!, ...SCORP_INK);
     const sl = slamMotion(t, T.ay2, SLAM);
     stampAt(C, target, sl, t);
     const pos = target.clone().add(V(-0.55, 0.62, 0.72));
@@ -361,7 +381,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   } else if (id === 'slam3') {
     // the close insert: the stamp slams RECORD: UNBEATEN, lifts, and the card flips to RECORD: BEATEN
     // (fire → farms → iron → Moon, each step faster); framed from the card's reading side
-    const target = bac.pos.clone().setY(bac.pos.y + DIE_ABOVE);
+    const target = dieOn(rig.cards.get('bacteria')!, ...BAC_INK);
     const sl = slamMotion(t, T.ay3, SLAM);
     stampAt(C, target, sl, t);
     const dirZ = V(Math.sin(bac.yaw), 0, Math.cos(bac.yaw));
@@ -380,7 +400,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     // a small echo stamp taps the back of MEDICINE on the second "yet" (the first lands in slam3's insert)
     const k = 2;
     const tt = T.echo2;
-    const at = V(ROW_X[k] + 0.06, ROW_Y + DIE_ABOVE, ROW_Z - 0.11);
+    const at = dieOn(rig.cards.get(ROW[k])!, 1 - ECHO2_AT[0], ECHO2_AT[1]);
     const sl = slamMotion(t, tt, ECHO);
     stampAt(C, at, sl, t, ECHO.size / 0.86);
     const pos = V(lerp(-0.2, 0.25, smooth(seg(t, sp.t0, sp.t1))), 0.95, ROW_Z + 0.85);

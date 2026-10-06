@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
-import { AndYetStamp, CARDS_LIGHT, Hand, ObjectionCard, WaxSeal, cardsReady, type CardBack, type CardFront, type GodKey } from '../../../heroes/cards.ts';
+import { AndYetStamp, CARDS_LIGHT, Hand, ObjectionCard, WaxSeal, cardsReady, inkMotion, type CardBack, type CardFront, type GodKey } from '../../../heroes/cards.ts';
 import { GT, SEATS, TRACK, attachGodTable, getGodTable, seatDir, seatPos, type GodTable, type SeatId, type TableParams } from '../../../heroes/godtable.ts';
 import { Piece, type PieceKind, type PieceParams } from '../../../heroes/pieces.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
@@ -239,6 +239,25 @@ export const PLATE_FLIP = { from: 0.05, to: 0.6, range: 9, margin: 0.3 };
 
 /** the props' designed key direction (world, toward the light): upper left, a little toward camera */
 export const KEY_DIR = { x: -0.5, y: 0.78, z: 0.38 };
+
+/**
+ * a stamp's ink shows this long after its die lands (while the die is still pressed down), so a mark can
+ * never appear before the stamp touches the card. Every chorus slam takes its ink from inkAt().
+ */
+export const INK_AFTER = 0.05;
+export const inkAt = (t: number, tSlam: number) => inkMotion(t, tSlam + INK_AFTER);
+/** the die face rests this far above the card's top face (metres): touching, without z-fighting */
+const DIE_CLEAR = 0.0004;
+/**
+ * where a stamp's die lands to print at front-face uv (u, v) of a card: on the card's UPPER face, whichever
+ * side is up (a flipped card's back is printed at back uv (1 - u, v)). Aim the die at the mark's uv, never at
+ * the card's centre, or the mark shows beside the die.
+ */
+export function dieOn(card: ObjectionCard, u: number, v: number) {
+  const fp = card.facePoint(u, v);
+  const cy = card.center().y;
+  return fp.setY(cy + Math.abs(fp.y - cy) + DIE_CLEAR);
+}
 
 /** a world point on the table top (y = 0) */
 export const onTable = (x: number, z: number) => new THREE.Vector3(x, GT.topY, z);

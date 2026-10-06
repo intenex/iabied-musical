@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { HAND_POSES, cardBox, flipMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { HAND_POSES, cardBox, flipMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
 import { GT, SQ, seatDir, seatPos, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
-import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
+import { ChorusRig, SCALE, dieOn, inkAt, type CardKey } from './ch-rig.ts';
 import { times2, type T2 } from './ch-times.ts';
 
 /**
@@ -37,6 +37,8 @@ import { times2, type T2 } from './ch-times.ts';
 // ---------------------------------------------------------------- tuning
 const CUT_LEAD = 0.08;
 const FLIP_LEAD = 0.08;
+/** where each slam prints AND YET (front uv): the die lands there, high enough to clear the wax seal (v 0.02–0.22) */
+const INK_UV: Record<'smallpox' | 'whale', [number, number]> = { smallpox: [0.5, 0.4], whale: [0.5, 0.4] };
 /** a stamped card pops over this long after its slam */
 const FLIP_AFTER = 0.17;
 /** slams: chorus 2 is fast, the stamp is already high when the shot opens */
@@ -162,8 +164,8 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
   // the god cards
   const sm = C.at.smallpox;
   const wh = C.at.whale;
-  card(C, 'smallpox', sm.pos, sm.yaw, { ...flipMotion(t, T.ay1 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.36], rot: 0.1 } });
-  card(C, 'whale', wh.pos, wh.yaw, { ...flipMotion(t, T.ay2 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.38], rot: -0.1 } });
+  card(C, 'smallpox', sm.pos, sm.yaw, { ...flipMotion(t, T.ay1 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkAt(t, T.ay1), uv: INK_UV.smallpox, rot: 0.1 } });
+  card(C, 'whale', wh.pos, wh.yaw, { ...flipMotion(t, T.ay2 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkAt(t, T.ay2), uv: INK_UV.whale, rot: -0.1 } });
   ROW.forEach((k, i) => {
     const word = [T.claws, T.shell, T.poison][i];
     card(C, k, V(ROW_X[i], GT.tileY + 0.004, ROW_Z), [0.06, -0.03, 0.05][i], { ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14, dur: 0.26 }), ...jumpMotion(t, T.ay2, 0.3) });
@@ -174,7 +176,7 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const spot = id === 'smallpox' ? sm : wh;
     const tHit = id === 'smallpox' ? T.ay1 : T.ay2;
     const sl = slamMotion(t, tHit, SLAM);
-    stampAt(C, spot.pos.clone().setY(spot.pos.y + 0.004), sl, t, spot.yaw + Math.PI);
+    stampAt(C, dieOn(rig.cards.get(id)!, ...INK_UV[id]), sl, t, spot.yaw + Math.PI);
     // from the table centre side, looking out at the card with its god's mask above
     const d = spot.pos.clone().setY(0).normalize();
     const side = V(d.z, 0, -d.x);
