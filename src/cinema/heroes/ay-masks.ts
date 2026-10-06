@@ -662,11 +662,11 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 acc = vec3(0.0); float tr = 1.0;
     for(int i = 1; i <= 14; i++){
       vec3 q = p + d * (float(i) * 0.055);
-      vec3 c = vec3(clamp(q.x, -0.55, 0.55), 0.02, -0.02);
-      if(length((q - c) * vec3(1.0, 1.0, 1.12)) > 0.6) break;
+      vec3 c = vec3(clamp(q.x, -0.5, 0.5), 0.02, -0.02);
+      if(length((q - c) * vec3(1.0, 1.0, 1.1)) > 0.56) break;
       // nucleoid: a tangled coil of DNA in the middle of the cell
       float nd = abs(vnoise(q * 6.0 + vec3(0.0, uTime * 0.07, 0.0)) - 0.5) + 0.5 * abs(vnoise(q * 13.0 + 3.1) - 0.5);
-      float nuc = (1.0 - smoothstep(0.015, 0.06, nd)) * smoothstep(0.5, 0.15, length((q - vec3(0.0, -0.05, -0.08)) * vec3(0.75, 1.25, 1.3)));
+      float nuc = (1.0 - smoothstep(0.015, 0.06, nd)) * smoothstep(0.42, 0.12, length((q - vec3(0.12, -0.08, -0.24)) * vec3(0.8, 1.3, 1.4)));
       // ribosomes: specks scattered through the cytoplasm
       vec3 g = q * 26.0; vec3 cid = floor(g); vec3 f = fract(g) - 0.5;
       vec3 o = vec3(hash13(cid + 1.7), hash13(cid + 3.1), hash13(cid + 5.3)) - 0.5;
@@ -674,7 +674,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       // storage granules: a few larger beads
       vec3 g2 = q * 5.0; vec3 cid2 = floor(g2); vec3 f2 = fract(g2) - 0.5;
       vec3 o2 = vec3(hash13(cid2 + 9.1), hash13(cid2 + 2.3), hash13(cid2 + 7.7)) - 0.5;
-      float gran = step(0.72, hash13(cid2 + 4.4)) * (1.0 - smoothstep(0.1, 0.16, length(f2 - o2 * 0.6)));
+      float gran = step(0.82, hash13(cid2 + 4.4)) * (1.0 - smoothstep(0.1, 0.16, length(f2 - o2 * 0.6)));
       vec3 em = uBase2 * nuc * 2.2 + uGild * rib * 0.9 + vec3(1.0, 0.8, 0.45) * gran * 0.8;
       float a = clamp(nuc * 0.4 + rib * 0.25 + gran * 0.5 + 0.035, 0.0, 1.0);
       acc += tr * em * a; tr *= 1.0 - a;
@@ -716,7 +716,12 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     dif *= uRigK; spec *= uRigK;
     dif += uFill * (0.3 + 0.7 * max(dot(n, vFillDir), 0.0));
     float ndl = dot(n, vKey);
-    vec3 keyC = uKeyCol * uKeyK * uLight;
+    float keyAmt = uLight;
+  #if KIND == 6
+    // the human masks have no god-light of their own: the cold fill that shows them is their key
+    keyAmt = max(uLight, (uFill.r + uFill.g + uFill.b) * 2.0);
+  #endif
+    vec3 keyC = uKeyCol * uKeyK * keyAmt;
     float sh = vSh;
     dif += keyC * max(ndl, 0.0) * sh;
     vec3 hk = normalize(vKey + v);

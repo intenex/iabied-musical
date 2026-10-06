@@ -37,7 +37,8 @@ The masks go LIVE: finish the sculpt polish, three film rounds in both aspects w
 - `?maskclay=1` renders plain clay (judge the form alone).
 
 ## Next step
-Tiger, scorpion, whale and redwood resculpted (round 1; polish in the film rounds). Redwood = a bark column with a green-man face (`trunk`, `barkPhase`/`barkH` furrows parting round the knot eyes, wedge nose, fire-scar mouth, buttress roots, sawn stub with rings on its left `stubF`, a crown of arched needle fronds `REDWOOD_SPRAYS`, moss in the furrows). Next: SMALLPOX (`smallpoxSculpt`): the brick-shaped poxvirus (rounded brick ~ 1.5 × 1.25 × 1.0), its surface a mulberry of short, irregular rope-like surface tubules in crossing rows (not a spiky ball, not a basket weave), a face that stays subtle (eyes sunk between tubules, a wide grin for its laugh, v1 52 s close-up); a coloured-micrograph look (ochre/gold ground, soft rim); clay first (`look.sh clayN 6,12,24,18 '&maskclay=1'`); commit; then bacteria, human.
+All seven heads resculpted (round 1 look-dev done in the lab). Smallpox = rounded brick with a mulberry of rope-like surface tubules (`tubules`, ~13 s to mesh: the slowest head; optimise if setup time matters), eye pits, a sly grin that opens onto the glowing dumbbell core. Bacteria = glassy bacillus, 70 pili, 9 flagella swept into one trailing bundle (no longer mirrored), the nucleoid moved off the face. Human = a porcelain volto shell (open back, curved top edge), Greek nose, blank lidded eyes; its key light comes from the cold fill (KIND 6) since humans have no god-light.
+NEXT: FILM ROUND 1 from a snapshot build (`npx vite build --outDir <scratch>/dist`, preview on 5261), both aspects, `--q '&masks3d=1'` at 2.5,5,8,10.5,13,16,24,27,31,36.2,46.8,52,81.6,150.9,154.8,170 (+ `--w 1080 --h 1920`); judge vs docs/img/bar/ and the user's screenshot; report to the director (SendMessage "main") with frame paths. Known polish items: tiger forehead stripes, open mouths boxy (tiger), whale skin plain, human mouth reads open at rest, scorpion reads crab-like from the front.
 
 ## When signed off
 Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
@@ -50,3 +51,4 @@ Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (
 - (this commit) the scorpion resculpted (threat display); `lineW` (widest line) in the material.
 - (this commit) the whale as a sperm whale; the jaw hinge can be turned (`jaw.x`, `jaw.yaw`).
 - (this commit) the redwood as a green-man bark column.
+- (this commit) smallpox, bacteria and human resculpted; the human key comes from its fill.
