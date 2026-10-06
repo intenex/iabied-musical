@@ -4,8 +4,9 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { frameMarks } from '../../../hud.ts';
 import { seg, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit/anim.ts';
-import { getGodTable, attachGodTable, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
-import { cardsReady, ObjectionCard, WaxSeal, Hand, HAND_POSES, mixPose, slapMotion, sealMotion, CARDS_LIGHT, GODS, type CardFront, type CardBack } from '../../../heroes/cards.ts';
+import { getGodTable, attachGodTable, GT, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
+import { cardsReady, ObjectionCard, WaxSeal, Hand, sealMotion, CARDS_LIGHT, GODS, cardBox, dealMotion, type CardFront, type CardBack } from '../../../heroes/cards.ts';
+import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { findLine, wordT } from './v1-time.ts';
 import { buildCast, poseCast, spotOf, candleClear, treeFrame, redwoodTop, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
@@ -39,21 +40,22 @@ import { PRE } from '../copy.ts';
 const CUT_LEAD = 0.1;
 /** a card slaps down this long after its taunt's first word ("No…", "Touch…", "Brains…") */
 const SLAP_LAG = 0.0;
-/** the card's flight time into the slap */
-const SLAP_DUR = 0.26;
-/** the hand presses the card for HOLD, then lifts away over LIFT */
-const HOLD = 0.14;
-const LIFT = 0.4;
+/**
+ * each god deals its card (heroes/cards.ts dealMotion: the hand swings in holding the card by its edge,
+ * lets go just above the table, the card slaps down on the word and skids into its PILE rest; the hand
+ * checks, relaxes and withdraws toward its seat). Seconds and metres: the carry, where it starts (back
+ * toward the god, up), the free flight, where the card leaves the fingers (up, back), the hand's linger
+ * and exit. Low and quick: the cut lands just before each slap.
+ */
+const DEAL = { carry: 0.42, dist: 0.6, height: 0.34, flight: 0.16, dropH: 0.17, back: 0.16, slide: 0.05, slideDur: 0.07, stay: 0.12, leave: 0.5 };
 /** P3: the cut up to the towering redwood comes this long after "Touch"; back to the card this long before the seal */
 const REDWOOD_AFTER = 1.2;
 const SEAL_BACK = 0.6;
 /** the pile shot (P5) starts this long after the last seal */
 const PILE_AFTER = 0.2;
-/** god hands: metres per hand unit (a hand is ~1.7 units, wrist to elbow included) */
+/** god hands: metres per hand unit (a hand is ~1.7 units, wrist to elbow included); their sleeves run this far up the arm (hand units) */
 const HAND_SCALE = 0.21;
-/** where each card flies in from, in card units: up and back toward its god's seat */
-const FROM_OUT = 3.2;
-const FROM_UP = 2.6;
+const SLEEVE = 3.5;
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, grain: 0.06, contrast: 1.07 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -163,7 +165,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const a = { pos: c.clone().addScaledVector(o, 0.5).setY(0.72), tgt: c.clone(), fov: P ? 64 : 46, ap: 0.004 };
     const b = { pos: c.clone().addScaledVector(o, 0.32).setY(1.15), tgt: c.clone().addScaledVector(o, -0.04), fov: P ? 60 : 42, ap: 0.003 };
     cam = mixCam(a, b, u);
-  } else if (s === 2 && t > T.slap[2] + REDWOOD_AFTER && t < T.seal[2] - SEAL_BACK) {
+  } else if (s === 2 && sub.frameT > T.slap[2] + REDWOOD_AFTER && sub.frameT < T.seal[2] - SEAL_BACK) {
     // "three hundred feet": the whole towering redwood, its foot and candles small beneath it
     const u = easeInOutCubic(seg(t, T.slap[2] + REDWOOD_AFTER, T.seal[2] - SEAL_BACK));
     cam = treeFrame(1, lerp(2.25, 2.0, u), 0.1, -0.45, P ? 0.9 : 0.92, P ? 0.08 : 0.07);
@@ -208,7 +210,7 @@ async function build(ctx: SectionCtx) {
     const seal = new WaxSeal(g);
     card.sealAnchor.add(seal.group);
     const enamel = GODS[g].enamel;
-    const hand = new Hand('god', { tint: [0.12 + 0.75 * enamel[0], 0.12 + 0.75 * enamel[1], 0.12 + 0.75 * enamel[2]] });
+    const hand = new Hand('god', { tint: [0.12 + 0.75 * enamel[0], 0.12 + 0.75 * enamel[1], 0.12 + 0.75 * enamel[2]], sleeve: SLEEVE, porcelain: true });
     ctx.group.add(card.group, hand.group);
     cards.push(card);
     seals.push(seal);
@@ -243,7 +245,8 @@ const section: CinemaSection = {
     if (!W) return;
     const t = sub.t;
     const cin = ctx.cin;
-    const s = shotAt(t);
+    // the shot comes from the output frame's time, so a cut frame never double-exposes two shots (07-cinema.md)
+    const s = shotAt(sub.frameT);
     attachGodTable(W.gt, ctx);
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // the pieces as verse 1 left them: the redwood grown, the colony spread
@@ -251,30 +254,21 @@ const section: CinemaSection = {
     // cards, seals, hands
     PILE_ORDER.forEach((g, i) => {
       const card = W.cards[i];
-      const rest = PILE[i];
       const tl = T.slap[i] + SLAP_LAG;
-      const o = outOf(g);
-      card.group.visible = t > tl - SLAP_DUR - 0.05;
-      card.set({ ...slapMotion(t, tl, rest, { from: { x: o.x * FROM_OUT, y: FROM_UP, z: o.z * FROM_OUT }, dur: SLAP_DUR, spin: 0.35 }), scale: CARD_SCALE, flip: 0, dim: 0 });
+      // the god's hand deals it: the card rides the grip, is let go, slaps down on the word, skids into its PILE rest
+      const d = dealMotion(t, { rest: PILE[i], tLand: tl, from: outOf(g), cardScale: CARD_SCALE, handScale: HAND_SCALE, groupScaled: false, ...DEAL });
+      card.group.visible = d.cardVisible;
+      card.set({ ...d.card, scale: CARD_SCALE, flip: 0, dim: 0 });
       W.seals[i].set(sealMotion(t, T.seal[i]));
-      // the god's hand rides the card down, presses, lifts away toward its seat
       const hand = W.hands[i];
-      const vis = t > tl - SLAP_DUR - 0.05 && t < tl + HOLD + LIFT;
-      hand.group.visible = vis;
-      if (vis) {
-        const lift = easeInOutCubic(seg(t, tl + HOLD, tl + HOLD + LIFT));
-        hand.set({ pose: mixPose(HAND_POSES.slap, HAND_POSES.rest, lift), time: t });
-        const g0 = hand.group;
-        g0.scale.setScalar(HAND_SCALE);
-        // fingers point from the god's seat toward the table centre, palm down
-        g0.rotation.set(0, Math.atan2(-o.x, -o.z), 0);
-        g0.rotateX(0.12 - 0.5 * lift);
-        g0.position.set(0, 0, 0);
-        g0.updateMatrixWorld(true);
-        const palm = V(0, -0.1, 0.42).applyMatrix4(g0.matrixWorld);
-        const c = card.center();
-        const away = o.clone().multiplyScalar(0.55 * lift).add(V(0, 0.35 * lift, 0));
-        g0.position.copy(c.add(V(0, 0.006, 0)).sub(palm).add(away));
+      hand.group.visible = d.handVisible;
+      if (d.handVisible) {
+        hand.group.position.copy(d.hand.pos);
+        hand.group.quaternion.copy(d.hand.quat);
+        hand.group.scale.setScalar(HAND_SCALE);
+        hand.set({ pose: d.pose, time: t });
+        // QA (render/qa-contact.ts): the hand never passes through its card or the table
+        contactCheck(`pre/${g}`, t, () => hand.spheres(), () => [cardBox(card), planeBox(GT.tileY)], { allow: d.allow });
       }
     });
     poseCamera(ctx, sub, s);

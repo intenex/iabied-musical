@@ -11,7 +11,11 @@ import { spotOf, APE_SCALE } from './v1-stage.ts';
  *
  *   PILE_ORDER   the slap order (and the order of PILE)
  *   PILE[i]      { god, pos, yaw, scale }: card i's final rest pose (pass pos and
- *                yaw to ObjectionCard.set, scale to its group/scale field)
+ *                yaw to ObjectionCard.set, scale to its group/scale field). It is
+ *                where the card ends up after its slap's skid, so chorus 1 opens
+ *                on exactly the frame the pre-chorus leaves (r2: the old PILE
+ *                was the touchdown spot and the slap skidded each card 12 cm on,
+ *                a jump at the cut).
  *   APE_SPOT     { pos, yaw, scale }: the ape piece they surround
  *   CARD_SCALE   metres per card unit (a card is 0.6 × 1.0 card units)
  *
@@ -35,13 +39,16 @@ const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
  */
 export const STACK_STEP = 0.0105;
 const at = (r: number, s: number, i: number) => ape.pos.clone().addScaledVector(inward, r).addScaledVector(right, s).setY(GT.tileY + 0.003 + i * STACK_STEP);
+/** each card's slap carries it this far on along its flight, away from its god's seat (metres): the layout as the film always showed it */
+const SKID = 0.12;
+const skid = (g: GodId) => new THREE.Vector3(-Math.sin(SEAT_ANGLE[g]), 0, -Math.cos(SEAT_ANGLE[g])).multiplyScalar(SKID);
 
 /** card art reads from the ape-god's seat (yaw ≈ the seat angle); each lands a little askew */
 export const PILE: { god: GodId; pos: THREE.Vector3; yaw: number; scale: number }[] = [
-  { god: 'tiger', pos: at(0.2, -0.27, 0), yaw: a + 0.2, scale: CARD_SCALE },
-  { god: 'scorpion', pos: at(0.2, 0.27, 1), yaw: a - 0.16, scale: CARD_SCALE },
-  { god: 'redwood', pos: at(0.47, -0.15, 2), yaw: a - 0.07, scale: CARD_SCALE },
-  { god: 'bacteria', pos: at(0.47, 0.19, 3), yaw: a + 0.1, scale: CARD_SCALE },
+  { god: 'tiger', pos: at(0.2, -0.27, 0).add(skid('tiger')), yaw: a + 0.2, scale: CARD_SCALE },
+  { god: 'scorpion', pos: at(0.2, 0.27, 1).add(skid('scorpion')), yaw: a - 0.16, scale: CARD_SCALE },
+  { god: 'redwood', pos: at(0.47, -0.15, 2).add(skid('redwood')), yaw: a - 0.07, scale: CARD_SCALE },
+  { god: 'bacteria', pos: at(0.47, 0.19, 3).add(skid('bacteria')), yaw: a + 0.1, scale: CARD_SCALE },
 ];
 
 export const APE_SPOT = { pos: ape.pos.clone(), yaw: ape.yaw, scale: APE_SCALE };

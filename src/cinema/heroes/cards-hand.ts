@@ -430,6 +430,8 @@ export const APE_GROOVES = 22;
 export const APE_LINES = 0.5;
 /** how much key light the ape hand's dark skin takes (lower = darker skin) */
 export const APE_SKIN = 0.22;
+/** the 'god' hands' porcelain: its albedo (it takes the god's tint) */
+export const GOD_PORCELAIN = 0.22;
 
 function frag(kind: HandKind) {
   return /* glsl */ `
@@ -437,6 +439,7 @@ precision highp float;
 #define APE_GROOVES ${APE_GROOVES.toFixed(1)}
 #define APE_LINES ${APE_LINES.toFixed(3)}
 #define APE_SKIN ${APE_SKIN.toFixed(3)}
+#define GOD_PORCELAIN ${GOD_PORCELAIN.toFixed(3)}
 #define KIND_${kind.toUpperCase()} 1
 uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
 uniform mat4 uModel; uniform mat4 uInvModel; uniform float uScale; uniform float uMirror;
@@ -445,6 +448,7 @@ uniform vec4 uRing[4]; uniform vec4 uRingAx[4]; uniform float uNRing;
 uniform vec4 uSignet; uniform vec3 uSignetN;
 uniform vec3 uArmDir;
 uniform float uSleeve;
+uniform float uPorcelain;
 uniform vec3 uTint; uniform float uGlow; uniform float uOpacity; uniform float uTime; uniform float uLines;
 varying vec2 vUv;
 ${NOISE}
@@ -702,9 +706,22 @@ void main(){
     float shadeLine = engrave(f, clamp(1.0 - dif*1.3, 0.0, 1.0));
     col = mix(skin, skin * 0.18, shadeLine * 0.85);
 #else
-    vec3 base = uTint * 0.05;
-    vec3 lineC = mix(vec3(0.95, 0.92, 0.86), uTint, 0.35) * 0.32;
-    col = mix(base * (0.3 + 0.7*wrap) * K * 0.4, lineC * K * (0.05 + 0.95*dif) * (0.55 + 0.45*occ), line);
+    if(uPorcelain > 0.5){
+      // (r2, HandOpts.porcelain) glazed porcelain in the god's tint: smooth, a soft terminator, the glaze's
+      // gloss (below), and the engraving kept fine and only in the shadows (bright lines over the whole hand
+      // read as a ribbed glove)
+      vec3 base = mix(vec3(0.86, 0.83, 0.77), uTint, 0.5) * GOD_PORCELAIN;
+      float soft = clamp((dot(n, kd) + 0.25) / 1.25, 0.0, 1.0) * mix(1.0, sh, 0.85);
+      vec3 por = base * K * (0.03 + 0.55*soft*soft + 0.08*wrap) * (0.45 + 0.55*occ) + base * 0.02;
+      float shadeLine = engrave(f * 0.6 + 0.5, clamp(1.0 - soft*1.7, 0.0, 1.0)) * smoothstep(0.5, 0.08, soft);
+      col = mix(por, por * 0.35, shadeLine * 0.6);
+      line = 0.0;
+    } else {
+      // engraved: bright lines over a dark body (the bridge's statue hand)
+      vec3 base = uTint * 0.05;
+      vec3 lineC = mix(vec3(0.95, 0.92, 0.86), uTint, 0.35) * 0.32;
+      col = mix(base * (0.3 + 0.7*wrap) * K * 0.4, lineC * K * (0.05 + 0.95*dif) * (0.55 + 0.45*occ), line);
+    }
 #endif
     // a little warm translucency at the edges (flesh, not stone)
     col += vec3(0.5, 0.12, 0.05) * pow(1.0 - ndv, 2.0) * wrap * 0.05 * K.r;
@@ -796,6 +813,11 @@ export interface HandOpts {
    * Lengthen it when the camera is close enough to see the sleeve's open end (No. 02 intro: 3).
    */
   sleeve?: number;
+  /**
+   * (r2) 'god' hands only: smooth glazed porcelain in the tint, the engraving only in the shadows
+   * (No. 02 pre-chorus). Default false: the engraved look (bright lines over a dark body).
+   */
+  porcelain?: boolean;
 }
 
 export interface HandState {
@@ -840,6 +862,7 @@ export class Hand {
         uSignetN: { value: new THREE.Vector3(0, 1, 0) },
         uArmDir: { value: new THREE.Vector3(0, 0, -1) },
         uSleeve: { value: opts.sleeve ?? 1.6 },
+        uPorcelain: { value: opts.porcelain ? 1 : 0 },
         uTint: { value: new THREE.Vector3(...(opts.tint ?? [0.8, 0.8, 0.8])) },
         uGlow: { value: 1 },
         uOpacity: { value: 1 },
