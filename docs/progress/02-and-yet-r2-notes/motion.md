@@ -42,5 +42,8 @@ Builder: ay3-motion. Live notes so a fresh session can resume cold. Owner files:
 - Scratch: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-motion/`: `build.sh` (snapshot + preview 5263), `strip.sh <name> <t0> <t1> [w h]`, `strips.sh <prefix> L|P` (the intro's three strips), `tune/intro.ts`, `tune/arm.ts`, `tune/pre.ts`. (zsh: don't `set -- $r` to split; call strip.sh explicitly.)
 - Strips: `before-intro-*` (old), `s1-{reach,slide,knock}-{L,P}` (re-key round 1), `s2-*` (BAG_AIM, MOVE_START tweak).
 
+## Final QA (session 3, HEAD after ccf05d14)
+`npx tsx render/qa-contact.ts --video andyet-3d --base http://127.0.0.1:5263`: **OK, 0 interpenetrations in 682 frames** (all windows: intro, v1, pre, ch1, ch2, ch3). Output: scratch `qa-all.txt`. EDIT.md rows were sent to the director (main) for pasting.
+
 ## Next step
-Look at the v1tap-{L,P} strips (53.9–55.3); report steps 3+4 to main. Then step 5: docs (07-cinema.md "Natural motion and contact" section and the 08 checklist lines are WRITTEN but uncommitted: commit them), send main the EDIT.md rows (intro hand constants, pre DEAL/SLEEVE/porcelain, ch3 DEAL/DEALER/TAP, v1 TAP/CROWN, cards-hand APE_LINES/APE_SKIN/GOD_PORCELAIN replacing the stale APE_DEPTH line 285, PINCH_ADJ line 104 is stale). Then the full qa-contact run over all windows and the final report.
+All five numbered steps are done and reported. If the director sends notes, address them; otherwise nothing is pending. Possible follow-ups: ch3 strips in 9:16 were not re-rendered this session (the frameT change there only affects the portrait card cut, verified at 158.70/158.73).
