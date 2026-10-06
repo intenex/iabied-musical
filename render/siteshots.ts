@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core';
+import { NO_APP_COPY } from './browser.ts';
 const out = '/Users/intenex/Dropbox/code/iabied-musical/out';
-const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', NO_APP_COPY] });
 const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 await p.goto('http://127.0.0.1:5178/#/');
 await p.waitForTimeout(3500);

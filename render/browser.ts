@@ -1,5 +1,17 @@
 import { chromium, type Browser, type Page } from 'playwright-core';
 
+/**
+ * Stops Chrome copying its whole 1.4 GB app into
+ * /var/folders/…/X/com.google.Chrome.code_sign_clone on every launch (feature MacAppCodeSignClone).
+ * Chrome deletes the copy only on a clean close, so crashed, retried or killed renders left
+ * them behind: 930 piled up over a day of renders. Chrome keeps only the LAST --disable-features
+ * it's given and Playwright passes its own list first, so this repeats Playwright's list
+ * (playwright-core 1.63; check `DEBUG=pw:browser` after an upgrade) and adds ours.
+ * Every script that launches Chrome passes it.
+ */
+export const NO_APP_COPY =
+  '--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,MacAppCodeSignClone';
+
 /** Launch headless Chrome with GPU so WebGL + canvas match live rendering. */
 export async function launch(): Promise<Browser> {
   return chromium.launch({
@@ -14,6 +26,7 @@ export async function launch(): Promise<Browser> {
       '--disable-renderer-backgrounding',
       '--force-color-profile=srgb',
       '--autoplay-policy=no-user-gesture-required',
+      NO_APP_COPY,
     ],
   });
 }
