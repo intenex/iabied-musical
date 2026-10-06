@@ -16,7 +16,7 @@ All 19 films are released, so And Yet r2 is now the active job (the user, 2026-1
   - The weekly limit (resets 2026-10-10 09:00 PDT) is expected to cut them off. Each one commits after every step and keeps its notes file's "next step" exact.
 
 **Director's to-do before the r2 release** (kept current):
-- v2 shot 3 (96.5): the lyric line runs across the human's trousers. The placement is `v2.ts` `lyrics()` (`place: 'low'`); move it once ay3-wheel is out of v2.ts.
+- ~~v2 shot 3 (96.5): the lyric over the human~~ done (d49a3abd, `RIVER_LYRIC_X`).
 - The whole-film survey (16:9, 70 frames, 2026-10-05 16:40) found stepped defocus in the intro peer orbit (22.5–31.5) and the bridge transition at 136.5. The release render's `--q '&spp=3'` fixes both (checked). Re-check the 9:16 survey in the whole-film pass.
 - Minor, optional: the end card (205.5) sits over the AI figure's head; the "hand" widow at 106.5.
 - Already applied: ay3-human's EDIT.md rows (511dc822). Still to come: the EDIT.md rows from ay3-masks (lines 55 and 79 + the 3D masks), ay3-wheel (shot 8) and ay3-motion (intro, pre, ch3).
@@ -78,6 +78,7 @@ Film: `src/cinema/songs/andyet/` (video id `andyet-3d`, edit map `EDIT.md`). Her
 | # | What | Where | Status |
 |---|---|---|---|
 | 11 | In the pre-chorus the previous backing line ("Said the scorpion-god") stays on screen under the redwood-god's line until its own echo arrives, so the wrong god is named for a beat (62.5 s) | read-along backing windows: `kit/lyrics.ts` `windowOf` (a backing line should leave when the NEXT LEAD line starts), or the pre section's look | **done** (`kit/lyrics.ts` `yieldBack`: a backing echo overlapping the next lead line leaves 0.2 s after its last word; applies to every film) |
+| 13 | Every cut frame averaged two shots (a one-frame dissolve) because sections chose the shot from the sub-frame time `sub.t` | all sections | **fixed** in pre (ay3-motion, bc6d171d), v2 (d49a3abd), outro (this commit); intro, v1 and ch-one/two/three assigned to ay3-motion; bridge already used `sub.frameT`. Rule for every film: pick shots on `sub.frameT`, move on `sub.t` (docs/07-cinema.md already says so) |
 | 12 | Deep defocus with 8 lens samples shows as separate copies of the background (stepped candles and cards behind the human at 88.3, already in r1) | ch1 tail: `chorus.ts` `samples` → `TAIL_SAMPLES` 32 | **fixed** 6e4dfbfc. In the whole-film pass, check every shallow-focus shot for the same stepping; fix it with a section `samples` window or a smaller aperture |
 
 ## Text-fit sweep of the other films (`render/qa-fit.ts --step 3`, 16:9, 2026-10-02)
