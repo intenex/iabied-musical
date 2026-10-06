@@ -149,5 +149,59 @@ Items 1, 5–7 and 10 suit parallel builders, briefed with `docs/14-builder-brie
 
 5. **Re-release** as `out/films-site/and-yet/r2` per `src/cinema/songs/andyet/EDIT.md`. And Yet uses the real models listed in `docs/models.md`, so symlink `assets/models` into the worktree.
 
+## Release scripts (copies of the gitignored `out/` files)
+Set up the worktree first: `git worktree add --detach out/wt02 <signed-off commit>`, then `ln -s ../../node_modules out/wt02/node_modules`, link `public/.cache` (`ln -s ../../../public/.cache out/wt02/public/.cache`) and `assets/models` (`rm -rf out/wt02/assets/models && ln -s ../../../assets/models out/wt02/assets/models`), `cd out/wt02 && npx vite build --outDir ../dist-rc02 && npx vite preview --outDir ../dist-rc02 --port 5186 --strictPort --host 127.0.0.1` (or the Browser pane). Then `bash out/render-andyet-chunks.sh > out/render-andyet.log 2>&1` and `bash out/pkg-andyet-r2.sh`.
+
+`out/render-andyet-chunks.sh`:
+```bash
+#!/usr/bin/env bash
+# No. 02 And Yet r2 release renders in resumable chunks (both aspects); a crash redoes only its chunk; rerun skips finished chunks.
+# Needs: worktree out/wt02 at the signed-off commit (node_modules, public/.cache and assets/models linked), served by `npx vite preview` on :5186.
+set -uo pipefail
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+R=/Users/intenex/Dropbox/code/iabied-musical
+cd $R/out/wt02
+F=600; TOTAL=${TOTAL:-6294}  # r1 had 6294 frames (209.8 s); render.ts clamps --to to the page duration anyway
+for asp in 1920x1080 1080x1920; do
+  W=${asp%x*}; H=${asp#*x}
+  C=$R/out/andyet-chunks-$asp; mkdir -p $C
+  N=$(( (TOTAL + F - 1) / F ))
+  for i in $(seq 0 $((N-1))); do
+    o=$C/chunk$(printf '%02d' $i).mp4
+    [ -s $o ] && continue
+    a=$(python3 -c "print(f'{$i*$F/30:.6f}')"); b=$(python3 -c "print(f'{min(($i+1)*$F,$TOTAL)/30:.6f}')")
+    for try in 1 2 3 4 5; do
+      curl -s -o /dev/null http://127.0.0.1:5186/ || { echo "rc02 preview down"; exit 2; }
+      npx tsx render/render.ts --video andyet-3d --workers 2 --w $W --h $H --base http://127.0.0.1:5186 --crf 20 --maxrate 16M --q '&spp=3' --audio /nonexistent --from $a --to $b --out $o.tmp.mp4 && mv $o.tmp.mp4 $o && break
+      echo "$asp chunk $i try $try failed"; rm -f $o.tmp.mp4; sleep 5
+    done
+    [ -s $o ] || { echo "$asp CHUNK $i FAILED"; exit 1; }
+    echo "$asp chunk $i ok"
+  done
+  ls $C/chunk*.mp4 | sed "s/^/file '/; s/\$/'/" > $C/list.txt
+  ffmpeg -nostdin -y -loglevel error -f concat -safe 0 -i $C/list.txt -i $R/public/audio/and-yet.m4a -map 0:v -map 1:a -c:a aac -b:a 256k -shortest -c:v copy -movflags +faststart $R/out/andyet-3d_final_$asp.mp4
+  echo "$asp joined: $(ffprobe -v error -show_entries format=duration -of csv=p=0 $R/out/andyet-3d_final_$asp.mp4)"
+done
+echo ANDYET-RENDERED
+```
+
+`out/pkg-andyet-r2.sh`:
+```bash
+#!/usr/bin/env bash
+# No. 02 And Yet r2 packaging: phone cuts (highlight from 68.8, the AND YET stamp), HLS into out/films-site/and-yet/r2, 720p fallbacks.
+set -euo pipefail
+cd /Users/intenex/Dropbox/code/iabied-musical
+bash render/phone.sh out/andyet-3d_final_1920x1080.mp4 68.8 44
+bash render/phone.sh out/andyet-3d_final_1080x1920.mp4 68.8 44
+bash render/hls.sh out/andyet-3d_final_1920x1080.mp4 out/andyet-3d_final_1080x1920.mp4 out/films-site/and-yet/r2
+P=$(mktemp -d)
+ffmpeg -nostdin -v error -y -i out/andyet-3d_final_1920x1080.mp4 -vf "scale=1280:720" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -pass 1 -passlogfile $P/l -an -f mp4 /dev/null
+ffmpeg -nostdin -v error -y -i out/andyet-3d_final_1920x1080.mp4 -vf "scale=1280:720" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k -bufsize 5000k -pass 2 -passlogfile $P/l -c:a aac -b:a 128k -movflags +faststart public/films/and-yet-720p.mp4
+ffmpeg -nostdin -v error -y -i out/andyet-3d_final_1080x1920.mp4 -vf "scale=720:1280" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -pass 1 -passlogfile $P/p -an -f mp4 /dev/null
+ffmpeg -nostdin -v error -y -i out/andyet-3d_final_1080x1920.mp4 -vf "scale=720:1280" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k -bufsize 5000k -pass 2 -passlogfile $P/p -c:a aac -b:a 128k -movflags +faststart public/films/and-yet-720x1280.mp4
+ls -la out/andyet-3d_final_* public/films/and-yet-* ; ls out/films-site/and-yet/r2
+echo ANDYET-PACKAGED
+```
+
 ## Log
 - 2026-10-02: backlog written and screenshots saved. Code mapped. Items 4 and 8 done. The item 2 system is built and And Yet's card faces are fixed. Item 11 found.
