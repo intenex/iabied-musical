@@ -57,7 +57,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 05 | ice-cream | `icecream-3d` → `songs/icecream` | **Released r2** 2026-10-06 (HLS `ice-cream/r2`; verified live; phone cuts sent): text-fit fixes. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. The user will send notes next. |
 | 06 | correct-nest | `nest-3d` → `songs/nest` | released r1. Same end-card credits note as No. 05. |
 | 07 | hopes-and-copes | `hopes-3d` → `songs/hopes` | released r1 (2026-10-02) |
-| 08 | point-a-stick | `stick-3d` → `songs/stick` | released r1 (2026-10-02); build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
+| 08 | point-a-stick | `stick-3d` → `songs/stick` | **Released r2** 2026-10-06 (HLS `point-a-stick/r2`; verified live; phone cuts sent): text-fit fixes. The user will send notes next. Build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
 | 09 | could-a-superintelligence-do-that | `quiz-3d` → `songs/quiz` | released r1 (2026-10-03); build log in [`docs/progress/09-could-a-superintelligence-do-that.md`](progress/09-could-a-superintelligence-do-that.md) |
 | 10 | sixteen-hours | `sixteen-3d` | **released r1** 2026-10-03 (HLS `sixteen-hours/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/10-sixteen-hours.md`](progress/10-sixteen-hours.md) |
 | 11 | sable-mini | `mini-3d` | **released r1** 2026-10-03 (HLS `sable-mini/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/11-sable-mini.md`](progress/11-sable-mini.md) |
