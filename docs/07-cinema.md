@@ -94,6 +94,31 @@ const section: CinemaSection = {
 - **Both aspect ratios.** 1920×1080 and 1080×1920 must both compose well. Check `ctx.cin.portrait` and adjust fov, framing and type size.
 - **Ownership.** Edit only your section files. New helpers go in new files prefixed with your section name (e.g. `sections/v2-helix.ts`, or `heroes/<name>.ts` for a new hero). Don't edit shared files (`cinema.ts`, `song.ts`, `kit/*`, `hud.ts`, `heroes/shoggoth.ts`, `video.ts`, the score, the timing). If a shared file has a bug or needs a feature, say so in your report. Don't make git commits.
 
+## Natural motion and contact
+
+The user's rule since No. 02 r2: a hand on screen must move like a real hand, with weight, arcs and follow-through ("the hand moving the ape right now is really robotic"), and it must never pass through what it touches ("please make sure slip ups like this don't happen"). Two kits make that the easy path. Their full APIs are in their file headers.
+
+**Why moves look robotic.** A chain of single eased ramps between words (`seg()` → `smooth()`) stops dead at every key, travels in straight lines and moves every part at once. Real moves anticipate, travel on arcs, leave quickly and land softly, overshoot and settle, and their parts don't move together: the wrist leads, the fingers trail, each finger a beat after the last.
+
+**`kit/motion.ts`** (pure functions of time, like everything else):
+- easing and springs: `minJerk`, `easeIO(u, pIn, pOut)` (a quick start and a long soft landing), `hold`, `springStep` (overshoot and settle), `springKick` (a recoil), `wobble`;
+- paths and keys: `curveV3(t, [{ t, p, d? }])` (a smooth path through keyed via points, ends at rest; use it instead of `path()` + ease), `arc`, `move(t, t0, t1, { antic, over })`;
+- overlap: `stagger(t, t0, dur, step, order)` with `CLOSE_ORDER` / `OPEN_ORDER` (fingers closing or opening one after another), `followV3` (a spring chasing a path: lag and follow-through), `sway`;
+- gestures: `reach` (arc, pre-shape, staggered close), `knock` / `knocks` (rise, hang, strike, contact squash, recoil, trailing fingers; per-tap options), `place` (press, heavy lift, arc, soft touchdown, release).
+
+**`kit/contact.ts`**: a held thing is never posed on its own path beside the hand. It hangs from a **grip frame** (`gripLocal(pose, 'card' | 'pinch')`, between the thumb pad and the fingers) and the hand is placed from it (`handForGrip`, `handForPoint`). At release it leaves with the grip's velocity (`releaseFlight`). `contactCheck(label, t, hand.spheres(), boxes, { allow })` logs every frame's clearance when the page runs with `?qacontact=1`.
+
+**The hand hero** (`heroes/cards-hand.ts`) gives grip poses tuned against the probe (`HAND_POSES.hold` for a card by its edge, `HAND_POSES.pick` for a small piece pinched at its head), thumb IK (`thumbTip`), wrist `deviate`, per-digit blends (`mixPoseDigits`, `nudgePose`), the collision proxy (`Hand.spheres()`) and a `sleeve` length option (lengthen it when the camera is close enough to see the sleeve's open end). `heroes/cards.ts dealMotion()` deals a card in one motion: the hand carries it by its edge, pitches it off the fingertips and the card slaps down on its word.
+
+**Patterns that worked (No. 02):**
+- **Key the object, hang the hand on it.** The intro keys the ape piece's pinch point (a `curveV3` carry, then `place`), and the hand follows through the grip frame: the fingers sit on the piece by construction.
+- **Aim the forearm, bend the wrist.** Solve the wrist and deviation every frame so the forearm points back at the shoulder or elbow. The hand can then turn freely (a pinch, a tap seen side-on) while the arm stays anatomically plausible.
+- **Taps come from the wrist.** Rotate the hand about the wrist by the knock's `wrist` angle (about 75% of the lift), then place it from the fingertip pad. The forearm then barely moves, as in a real tap.
+- **Secondary motion only where physics allows it.** A pinched piece swings about the pinch axis, and only while it is off the board.
+- **Check the light on the hand.** A hand lit by a nearby practical meant for something else blows out (the intro's "Me?" pool). Take that light out of the hand's key.
+
+**Proof, before sign-off:** `npx tsx render/qa-contact.ts --video <id> --base <server>` steps the film's contact windows (listed in the script) at 12 fps and exits 1 on any interpenetration. Pure hand logic can also be probed in node without a browser: export the section's pure functions and run them against `handSpheres` + `probe` (the No. 02 intro exports `introHandForTests`).
+
 ## The review loop (this is the quality system)
 
 A dev server with HMR runs at `http://127.0.0.1:5178`.
