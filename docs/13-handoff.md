@@ -54,7 +54,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 02 | and-yet | `andyet-3d` → `songs/andyet` | **Released r3** 2026-10-06 (HLS `and-yet/r3`; verified live; phone cuts sent): the user's r3 notes (tile dates fit their tiles, the stamp lands before its mark, the pile's cards stay under the card on top), plus the all-films text-fit sweep fixes. r2 (2026-10-05) was the ten r2 notes. Backlog and history: [`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md); next on it, re-release Nos. 01, 05 and 08 (rendering) |
 | 03 | grown-not-crafted | `grown-3d` → `songs/grown` | released `r2-lyrics` (the quality bar) |
 | 04 | go-hard | `gohard-3d` → `songs/gohard` | released r1 |
-| 05 | ice-cream | `icecream-3d` → `songs/icecream` | released r1. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. |
+| 05 | ice-cream | `icecream-3d` → `songs/icecream` | **Released r2** 2026-10-06 (HLS `ice-cream/r2`; verified live; phone cuts sent): text-fit fixes. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. The user will send notes next. |
 | 06 | correct-nest | `nest-3d` → `songs/nest` | released r1. Same end-card credits note as No. 05. |
 | 07 | hopes-and-copes | `hopes-3d` → `songs/hopes` | released r1 (2026-10-02) |
 | 08 | point-a-stick | `stick-3d` → `songs/stick` | released r1 (2026-10-02); build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
