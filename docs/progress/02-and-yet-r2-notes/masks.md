@@ -84,10 +84,11 @@
   - look-dev is `labs/masks-lab.ts`."
 
 ## Next step
-Done: the final pass (both aspects, mask times plus the outro) is in the scratchpad `final/` and was reported to the director. Polish left, if the director asks for it:
-- the whale and the scorpion still sit dark in ch3 (154.8). Ch3's mask light is low by design (ch-three.ts); `belly` or `keyK` on their looks can lift them;
-- at the 52.8 laugh, the smallpox's open crack shows its gilt core as two small "teeth". To change that, move `coreD` deeper (z) or drop its paint from P_MOUTH;
-- the human mask's lips sit slightly parted at rest; tighten the lip ellipses in `humanSculpt`.
+Done (director's last three fixes, 2026-10-05):
+- human masks: cold, matte, blue-grey moonlit porcelain like r1 (`keyCol` 0xa9bde4, `keyK` 0.75, `gloss` 0.22, a side key, `rigK` 0.3 so the god key models it in ch3), no halo, closed quiet lips, the shell's back a black-lacquered concave interior with a gilt rolled rim (`rimD`);
+- smallpox: the core blocks are gone. The crack shows a dark cave with a deep ember glow (KIND 5 mouth shading), the crack's lips are black lacquer, and the jaw's stretch band is painted mouth (no gilt);
+- whale and scorpion lifted in their looks only (`belly`, `keyK`, `rimK`, the scorpion's base).
+Check frames: scratchpad `fix5/` (154.8, 155.2, 188, 192, 205 in 16:9; 155.2, 192, 205 in 9:16) and `fix8/` (52, 52.8).
 
 ## Commits
 - 7774a8c: the first pass of the 3D heads, behind the flag.
@@ -99,3 +100,4 @@ Done: the final pass (both aspects, mask times plus the outro) is in the scratch
 - 95b3f99: LIVE. The flag and the relief code are deleted.
 - 519e8e9: round 3, with the redwood as the tree plus a green man, the whale's flukes and value, the smallpox knots and raised grin, the scorpion's mass and belly light, and the calm gilded human face.
 - 7fa955a: the human face calm from below.
+- (this commit) human masks cold matte porcelain with a lacquered back and rim; smallpox crack without blocks; whale and scorpion lifted.

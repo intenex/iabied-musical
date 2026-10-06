@@ -775,7 +775,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float keyAmt = uLight;
   #if KIND == 6
     // the human masks have no god-light of their own: the cold fill that shows them is their key
-    keyAmt = max(uLight, (uFill.r + uFill.g + uFill.b) * 2.0);
+    keyAmt = max(uLight, (uFill.r + uFill.g + uFill.b) * 1.0);
   #endif
     // the key pools from above: the crown lit, the lower half sinking into the dark (scale, drama)
     float pool = mix(KIND == 6 ? 0.75 : 0.3, 1.0, smoothstep(-0.95, 0.45, vL.y));
@@ -929,6 +929,11 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     if(wMouth > 0.01){
       float deep = clamp((uMouth.y - (sin(uHeadYaw) * vL.x + cos(uHeadYaw) * vL.z)) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
       vec3 mc = uBase * dif * 0.12 * (1.0 - deep) + uCol * uLight * uJaw * (0.35 + 1.4 * deep) * uMouth.w;
+    #if KIND == 5
+      // the virion's crack opens on a smouldering ember: dark near the lips, a deep red glow far in
+      float emb = 0.55 + 0.45 * vnoise(vL * 34.0 + vec3(0.0, uTime * 0.9, 0.0));
+      mc = uBase * dif * 0.05 * (1.0 - deep) + vec3(1.0, 0.28, 0.05) * uLight * uJaw * pow(deep, 1.5) * emb * 1.7;
+    #endif
       col = mix(col, mc, wMouth);
     }
 
