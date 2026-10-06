@@ -31,6 +31,12 @@ export const PAGE = { w: 0.21, h: 0.297 };
 const INK = PC.manualInk, RED = PC.manualRed;
 /** the red plate's misregistration (px at 1240 wide) */
 const MISREG = { x: 3, y: -2 };
+/** FIG. 3's panels: the sprinkler riser and its valve stand this far (px) in from the panel's right edge, so the
+ * valve's dial plate (DIAL: gap from the wheel's centre, size) sits inside the panel's frame with a margin */
+const RISER_IN = 210;
+/** the space between FIG. n and the figure's title (px; it used to be the box padding alone: FIG. 3IT FEEDS ITSELF) */
+const FIG_GAP = 34;
+const DIAL = { gap: 62, w: 124, h: 150 };
 
 /** regions on the page (fractions of the page) for camera framing */
 export const PAGE_REGION = {
@@ -159,6 +165,16 @@ const label = (c: CanvasRenderingContext2D, text: string, box: { x: number; y: n
   return r;
 };
 
+/** a figure's title line: FIG. n in red, then the title in black a word-space (FIG_GAP) after its ink, both fitted (left M) */
+function figTitle(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D, fig: string, title: string, y: number, id: string) {
+  const M = 90;
+  r.fillStyle = RED;
+  const f = label(r, fig, { x: M + 30, y, w: 240, h: 110 }, { id: `${id}/fig`, align: 'left', maxSize: 96, weight: 900 });
+  const x = Math.max(...f.lines.map((l) => l.x + l.w)) + FIG_GAP;
+  k.fillStyle = INK;
+  label(k, title, { x, y, w: PW - M - 30 - x, h: 110 }, { id: `${id}/title`, align: 'left', maxSize: 96, weight: 900 });
+}
+
 // ---------------------------------------------------------------- FIG. 3 · IT FEEDS ITSELF
 function drawFire(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D) {
   const F = V2.fire;
@@ -169,10 +185,7 @@ function drawFire(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D) {
   label(k, F.page, { x: PW - M - 200, y: 52, w: 200, h: 44 }, { id: 'pc/v2/manual/fire/page', align: 'right', maxSize: 34, weight: 700 });
   k.fillRect(M + 30, 104, PW - 2 * M - 30, 3);
   // title
-  r.fillStyle = RED;
-  label(r, F.fig, { x: M + 30, y: 140, w: 240, h: 110 }, { id: 'pc/v2/manual/fire/fig', align: 'left', maxSize: 96, weight: 900 });
-  k.fillStyle = INK;
-  label(k, F.title, { x: M + 270, y: 140, w: PW - 2 * M - 300, h: 110 }, { id: 'pc/v2/manual/fire/title', align: 'left', maxSize: 96, weight: 900 });
+  figTitle(k, r, F.fig, F.title, 140, 'pc/v2/manual/fire');
   const R = PAGE_REGION.fire;
   panel(k, r, R.a, 'a', false);
   panel(k, r, R.b, 'b', true);
@@ -205,8 +218,8 @@ function panel(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D, R: { u:
   k.lineCap = 'round';
   k.beginPath();
   k.moveTo(x0 + 80, py);
-  k.lineTo(x0 + w - 150, py);
-  k.lineTo(x0 + w - 150, y0 + h - 40);
+  k.lineTo(x0 + w - RISER_IN, py);
+  k.lineTo(x0 + w - RISER_IN, y0 + h - 40);
   k.stroke();
   k.lineCap = 'butt';
   // hangers
@@ -248,7 +261,7 @@ function panel(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D, R: { u:
     }
   }
   // the valve on the riser: a wheel and a dial plate ON / OFF
-  const vx = x0 + w - 150, vy = y0 + h * 0.5;
+  const vx = x0 + w - RISER_IN, vy = y0 + h * 0.5;
   k.fillStyle = PC.manual;
   k.lineWidth = 6;
   k.beginPath();
@@ -268,7 +281,7 @@ function panel(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D, R: { u:
   k.fillStyle = INK;
   k.fill();
   // the dial plate to the right of the wheel
-  const dx = vx + 62, dw = 124, dh = 150, dy = vy - dh / 2;
+  const dx = vx + DIAL.gap, dw = DIAL.w, dh = DIAL.h, dy = vy - dh / 2;
   k.lineWidth = 4;
   k.strokeRect(dx, dy, dw, dh);
   k.fillStyle = INK;
@@ -434,10 +447,7 @@ function drawRod(k: CanvasRenderingContext2D, r: CanvasRenderingContext2D) {
   label(k, P.head, { x: M + 30, y: 52, w: 700, h: 44 }, { id: 'pc/v2/manual/rod/head', align: 'left', maxSize: 34, weight: 700, tracking: 0.12 });
   label(k, P.page, { x: PW - M - 200, y: 52, w: 200, h: 44 }, { id: 'pc/v2/manual/rod/page', align: 'right', maxSize: 34, weight: 700 });
   k.fillRect(M + 30, 104, PW - 2 * M - 30, 3);
-  r.fillStyle = RED;
-  label(r, P.fig, { x: M + 30, y: 130, w: 240, h: 110 }, { id: 'pc/v2/manual/rod/fig', align: 'left', maxSize: 96, weight: 900 });
-  k.fillStyle = INK;
-  label(k, P.title, { x: M + 270, y: 130, w: PW - 2 * M - 300, h: 110 }, { id: 'pc/v2/manual/rod/title', align: 'left', maxSize: 96, weight: 900 });
+  figTitle(k, r, P.fig, P.title, 130, 'pc/v2/manual/rod');
   const R = PAGE_REGION.rod;
   rodPanel(k, r, R.out, false);
   rodPanel(k, r, R.down, true);
