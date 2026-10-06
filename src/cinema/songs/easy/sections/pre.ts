@@ -451,10 +451,12 @@ function look(ctx: SectionCtx, W: World, t: number) {
 }
 
 // ---------------------------------------------------------------- update
-function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
+/** pose everything at sub-frame time t; the shot comes from the output frame's time ft, so a cut frame never
+ *  double-exposes two shots (all motion runs on t: 07-cinema.md "Rules of the house") */
+function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   const cin = ctx.cin;
   const portrait = cin.portrait;
-  const shot = shotAt(T, t);
+  const shot = shotAt(T, ft);
   const ws = W.ws;
   const D = W.drop;
   const F = W.fog;
@@ -1087,7 +1089,7 @@ const section: CinemaSection = {
     const W = worlds.get(ctx.id);
     const T = times.get(ctx.id);
     if (!W || !T) return;
-    pose(ctx, W, T, sub.t);
+    pose(ctx, W, T, sub.t, sub.frameT);
   },
   hud(ctx, t) {
     const W = worlds.get(ctx.id);

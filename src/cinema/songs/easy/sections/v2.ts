@@ -632,10 +632,12 @@ function flyerState(T: Times, t: number) {
   return { x, y, pitch, airborne: up > 0, tau, liftT };
 }
 
-function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
+/** pose everything at sub-frame time t; the shot (and every set, look and grade that switches with it) comes from
+ *  the output frame's time ft, so a cut frame never double-exposes two shots (07-cinema.md "Rules of the house") */
+function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   const cin = ctx.cin;
   const portrait = cin.portrait;
-  const shot = shotAt(T, t);
+  const shot = shotAt(T, ft);
   const G = cin.grade;
   G.bloom = GRADE.bloom;
   G.vignette = GRADE.vignette;
@@ -1286,7 +1288,7 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     if (!world || !TT) return;
-    pose(ctx, world, TT, sub.t);
+    pose(ctx, world, TT, sub.t, sub.frameT);
   },
   hud(ctx, t) {
     if (!world || !TT) return;

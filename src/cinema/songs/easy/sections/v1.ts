@@ -66,7 +66,9 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const t = sub.t;
     const cin = ctx.cin;
-    const s = shotAt(t);
+    // the shot (and every set and grade that switches with it) from the output frame's time, so a cut frame
+    // never double-exposes two shots; all motion runs on the sub-frame time t (07-cinema.md "Rules of the house")
+    const s = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color(0x05070b);
     W.atmo.update(t);
     W.ice.mesh.visible = s === 'A' || s === 'D';

@@ -192,7 +192,9 @@ class Bridge {
   }
 
   // ---------------------------------------------------------------- camera
-  cam(t: number, P: boolean): CamPose {
+  /** the camera at sub-frame time t; the hard cuts (on "air", "poison" and "forest") are picked from the output
+   *  frame's time ft, so a cut frame never double-exposes two set-ups (the other branches meet continuously) */
+  cam(t: number, P: boolean, ft: number): CamPose {
     const T = this.T;
     // S1 · the closed book from above; the cover swings away; crane down into the shore
     const s1a: CamPose = { pos: P ? V(0.1, 6.4, 3.4) : V(0.15, 3.75, 2.95), look: V(0, 0.1, P ? 1.3 : 1.62), fov: 44, ap: 0.02 };
@@ -207,9 +209,9 @@ class Bridge {
     const s1c: CamPose = { pos: P ? V(0.3, 2.4, 6.4) : V(0.55, 1.75, 4.9), look: V(-0.05, P ? 0.75 : 0.62, 0.6), fov: P ? 46 : 38, ap: 0.022 };
     if (t < T.time1 - 0.12) return mix(s1a, s1b, smooth(seg(t, OPEN, T.time1 - 0.12)));
     // hard cut into the macro on "air" (60 ms ahead of the word)
-    if (t < T.air - 0.06) return mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06)));
+    if (ft < T.air - 0.06) return mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06)));
     // hard cut on "poison" (80 ms ahead of the word)
-    if (t < T.poison - 0.08) return mix(s2a, s2b, smooth(seg(t, T.air - 0.06, T.poison - 0.08)));
+    if (ft < T.poison - 0.08) return mix(s2a, s2b, smooth(seg(t, T.air - 0.06, T.poison - 0.08)));
     if (t < T.and1 + 0.3) return mix(s2c, s2d, smooth(seg(t, T.poison - 0.08, T.and1 + 0.3)));
     if (t < TURN1.wideUntil) return mix(s2d, wide1, easeInOutCubic(seg(t, T.and1 + 0.3, T.same1 + 0.1)));
     // S3 · turn 1: crane up and look down as the leaf lifts: the shore folds flat on it, the rock rises beneath
@@ -224,7 +226,7 @@ class Bridge {
     const s4c: CamPose = { pos: P ? V(0.6, 2.4, 6.6) : V(-1.2, 2.0, 5.2), look: V(0.15, 0.6, 0.85), fov: P ? 46 : 36, ap: 0.025 };
     // hard cut to the medium 80 ms ahead of "forest", just before the wave sets off
     const cutF = T.forest - 0.08;
-    if (t < cutF) return mix(s4a, s4b, smooth(seg(t, T.once2 + 0.3, cutF)));
+    if (ft < cutF) return mix(s4a, s4b, smooth(seg(t, T.once2 + 0.3, cutF)));
     if (t < T.and2 + 0.4) return mix(s4m, s4m2, smooth(seg(t, cutF, T.and2 + 0.4)));
     if (t < TURN2.wideUntil) return mix(s4m2, s4c, easeInOutCubic(seg(t, T.and2 + 0.4, T.same2 + 0.1)));
     // S5 · turn 2 (faster): from above again, the other side
@@ -326,7 +328,7 @@ class Bridge {
     } else U.uGlowCol.value.set(0, 0, 0);
     this.dust.update(t);
     // camera (look-dev override: &bcam=x,y,z,lx,ly,lz,fov)
-    const c = this.cam(t, cin.portrait);
+    const c = this.cam(t, cin.portrait, sub.frameT);
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('bcam') : null;
     if (dbg) {
       const v = dbg.split(',').map(Number);

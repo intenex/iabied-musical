@@ -271,10 +271,10 @@ function slamPose(T: T, t: number, P: boolean) {
   return { pos, tgt, fov: 50 };
 }
 
-function camera(ctx: SectionCtx, T: T, t: number) {
+/** the camera at sub-frame time t, in shot sh (chosen from the output frame's time: see update) */
+function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
   const cin = ctx.cin;
   const P = cin.portrait;
-  const sh = shotAt(T, t);
   const pp = cellPos(P_ROW, P_COL);
   let pos: THREE.Vector3;
   let tgt: THREE.Vector3;
@@ -360,7 +360,9 @@ const section: CinemaSection = {
     const t = sub.t;
     ctx.cin.scene.background = new THREE.Color(0x010203);
     const lp = lampsAt(T, t);
-    const sh = shotAt(T, t);
+    // the shot (and everything that switches with it) from the output frame's time, so a cut frame never
+    // double-exposes two shots; all motion runs on the sub-frame time t (07-cinema.md "Rules of the house")
+    const sh = shotAt(T, sub.frameT);
     poseHall(W, {
       t,
       power: lp,
@@ -386,7 +388,7 @@ const section: CinemaSection = {
     });
     W.mono.update(t, monoSched.progs);
     W.mono.dim = 0.5;
-    camera(ctx, T, t);
+    camera(ctx, T, t, sh);
     const G = ctx.cin.grade;
     G.exposure = GRADE.exposure;
     G.bloom = GRADE.bloom + GRADE.bloomKick * hit(t, T.you, 0.3);

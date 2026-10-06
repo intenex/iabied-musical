@@ -455,7 +455,8 @@ interface Cam {
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 
-function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
+/** the camera at sub-frame time t; in-shot cuts (decide's cut to the new row) switch on the output frame's time ft */
+function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
   const P = ctx.cin.portrait;
   const v = T.v;
   const u = clamp01((t - sp.t0) / Math.max(0.1, sp.t1 - sp.t0));
@@ -739,7 +740,8 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
       const stillT = wt(d, 'still', weT + FB_NEXT.still);
       const decideT = wt(d, 'decide', stillT + FB_NEXT.decide);
       const echoT = w0(T.decideEcho, decideT + FB_NEXT.decideEcho);
-      if (t < decideT - 0.1) {
+      // (the cut from the STATUS close-up to the new row is picked from the frame's time: no double-exposed cut frame)
+      if (ft < decideT - 0.1) {
         const k = easeInOutCubic(seg(t, sp.t0, decideT - 0.1));
         const sp0 = fieldPos(SI, 'status', 0.5);
         // EVERYONE DIES | NOT BUILT, against the right edge: the wall there carries the verdict
@@ -815,7 +817,9 @@ const section: CinemaSection = {
     if (!W || !S || !shots) return;
     const t = sub.t;
     const T = S.T;
-    const sp = spanAt(T, t);
+    // the span (which shot, who owns it, and every light, set and grade that switches with it) from the output
+    // frame's time, so a cut frame never double-exposes two shots; all motion runs on t (07-cinema.md)
+    const sp = spanAt(T, sub.frameT);
     for (const sh of [shots.fall, shots.planet]) if (sh.group.parent !== ctx.group) ctx.group.add(sh.group);
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
     if (sp.owner !== 'C') {
@@ -938,7 +942,7 @@ const section: CinemaSection = {
     const sandAmt = v === 0 && sp.shot === "know" ? smooth(seg(t, knowT0 + 0.6, T.end - 0.8)) * 1.0 : 0;
     sand?.update(t, sandAmt, 0.6 + 0.6 * sandAmt);
     // ---- camera
-    const c = camFor(ctx, T, sp, t);
+    const c = camFor(ctx, T, sp, t, sub.frameT);
     ctx.cin.shot(c.pos, c.tgt, { fov: c.fov, focus: c.focus, aperture: c.ap, roll: c.roll ?? 0 });
     // ---- grade
     const G = ctx.cin.grade;
