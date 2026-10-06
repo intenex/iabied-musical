@@ -843,6 +843,41 @@ export interface Mask3D {
   look: MaskLook;
   /** flagella / whisker sway amplitude (m) */
   wave?: number;
+  /** the head turned in its mask (radians about y; + turns its nose toward screen-right): the sculpt
+   *  is built in the head's own frame and turned by `turned()`; eyes and jaw follow */
+  yaw?: number;
+}
+
+/**
+ * A sculpt turned by `yaw` about y inside its mask (a creature shown three-quarters, so
+ * its profile reads from the front). The bounds become the turned box's bounds.
+ */
+function turned(S: MaskSculpt, yaw: number): MaskSculpt {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const xs = [S.min[0], S.max[0]];
+  const zs = [S.min[2], S.max[2]];
+  let x0 = 1e9;
+  let x1 = -1e9;
+  let z0 = 1e9;
+  let z1 = -1e9;
+  for (const x of xs)
+    for (const z of zs) {
+      const mx = c * x + s * z;
+      const mz = -s * x + c * z;
+      x0 = Math.min(x0, mx);
+      x1 = Math.max(x1, mx);
+      z0 = Math.min(z0, mz);
+      z1 = Math.max(z1, mz);
+    }
+  return {
+    ...S,
+    min: [x0, S.min[1], z0],
+    max: [x1, S.max[1], z1],
+    sdf: (x, y, z) => S.sdf(c * x - s * z, y, s * x + c * z),
+    paint: (x, y, z, nx, ny, nz, o) => S.paint(c * x - s * z, y, s * x + c * z, c * nx - s * nz, ny, s * nx + c * nz, o),
+    tubes: S.tubes?.map((t) => ({ ...t, pts: t.pts.map((p) => [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]] as V3) })),
+  };
 }
 
 /** project 2D control points [a, b, r] onto a surface, marching along -axis from far out */
@@ -1572,7 +1607,7 @@ function scorpionSculpt(): MaskSculpt {
     sdf,
     min: [-1.25, -1.0, -1.72],
     max: [1.25, 1.2, 0.95],
-    cell: 0.0105,
+    cell: 0.0115,
     paint(x, y, z, _nx, _ny, _nz, o) {
       const ax = Math.abs(x);
       o[P_EYE] = inside(sph(ax, y, z, E.x, E.y, E.z, E.r) - 0.004, 0.008);
@@ -1583,7 +1618,7 @@ function scorpionSculpt(): MaskSculpt {
       // the venom bulb: amber, translucent (pale ground)
       o[P_SEC] = inside(ell3(x, y, z, SCORP_BULB[0], SCORP_BULB[1], SCORP_BULB[2], 0.11, 0.1, 0.13) - 0.012, 0.03);
       // the lateral eyes glow (aux)
-      o[P_AUX] = Math.max(inside(latD(ax, y, z) - 0.004, 0.008), 0.6 * keel(x, y, z, ax));
+      o[P_AUX] = Math.max(inside(latD(ax, y, z) - 0.004, 0.008), 0.6 * keel(x, y, z, ax)) * (1 - o[P_SEC]);
       o[P_MOUTH] = Math.abs(slotD(ax, y, z)) < 0.01 && z < 0.36 ? 1 : 0;
       // engraving: contour lines across the body; along each tail segment, rings
       const q = local(body, ax, y, z);
@@ -1594,11 +1629,14 @@ function scorpionSculpt(): MaskSculpt {
     },
   };
 }
+/** the scorpion's turn in its mask: three-quarters, so the long body and the tail's arch read from the front */
+const SCORP_YAW = 0.62;
 export const scorpion3: Mask3D = {
   id: 'scorpion',
-  sculpt: scorpionSculpt,
+  sculpt: () => turned(scorpionSculpt(), SCORP_YAW),
+  yaw: SCORP_YAW,
   eye: SCORPION_EYE,
-  jaw: { hinge: -0.1, z: 0.32, max: 0.5 },
+  jaw: { x: Math.sin(SCORP_YAW) * 0.32, hinge: -0.1, z: Math.cos(SCORP_YAW) * 0.32, yaw: SCORP_YAW, max: 0.5 },
   mouth: { y: -0.16, z: 0.42 },
   top: 1.35,
   chainX: 0.5,
@@ -1895,7 +1933,7 @@ export const bacteria3: Mask3D = {
 // The god's face stays half-hidden in it: two deep pits where the tubules part,
 // the eyes glowing at their bottoms, and a long grin that opens on the laugh
 // onto the virion's own core (its dumbbell-shaped DNA core, glowing inside).
-const SMALLPOX_EYE: MaskEye = { x: 0.22, y: 0.2, z: 0.36, r: 0.04, yaw: 0.1, tilt: -0.3, aspect: 0.75, pupil: 2 };
+const SMALLPOX_EYE: MaskEye = { x: 0.22, y: 0.2, z: 0.39, r: 0.046, yaw: 0.1, tilt: -0.3, aspect: 0.75, pupil: 2 };
 /** the brick's half-extents and corner rounding */
 const POX_BOX: [number, number, number, number] = [0.62, 0.8, 0.5, 0.3];
 function smallpoxSculpt(): MaskSculpt {
@@ -2005,7 +2043,7 @@ function smallpoxSculpt(): MaskSculpt {
     if (Math.abs(d) < 0.05) d -= 0.02 * tubules(x, y, z) * faceClear(ax, y, x) * (1 - 0.6 * ss3(0.06, 0.0, hairD(ax, y, z)));
     // the eye pits: deep, through the strand layer
     // the eyes: holes bored deep into the capsid, an ember at the bottom of each
-    d = smax3(d, -Math.max(len2(ax - E.x, (y - E.y) * 1.15) - 0.065 + 0.012 * ss3(0.5, 0.3, z), -(z - E.z + 0.01)), 0.012);
+    d = smax3(d, -Math.max(len2(ax - E.x, (y - E.y) * 1.15) - 0.068 + 0.01 * ss3(0.52, 0.36, z), -(z - E.z + 0.01)), 0.012);
     d = smax3(d, -slotD(ax, y, z, x), 0.008);
     d = smax3(d, -hairD(ax, y, z), 0.004);
     d = Math.min(d, coreD(ax, y, z));
@@ -2023,8 +2061,10 @@ function smallpoxSculpt(): MaskSculpt {
       const tb = tubules(x, y, z) * faceClear(ax, y, x);
       // the strands are the pale gold; the membrane between them the dark ochre ground
       o[P_SEC] = ss3(0.2, 0.7, tb);
+      // the socket walls glow deep down (the ember's light)
+      o[P_AUX] = ss3(0.075, 0.05, len2(ax - E.x, (y - E.y) * 1.15)) * ss3(E.z + 0.12, E.z, z);
       // the cracks are black
-      o[P_INLAY] = Math.max(inside(hairD(ax, y, z) - 0.004, 0.006), Math.abs(slotD(ax, y, z, x)) < 0.01 && z > 0.42 ? 1 : 0);
+      o[P_INLAY] = Math.max(inside(hairD(ax, y, z) - 0.004, 0.006), Math.abs(slotD(ax, y, z, x)) < 0.01 && z > 0.42 ? 1 : 0, ss3(0.085, 0.07, len2(ax - E.x, (y - E.y) * 1.15)) * (1 - o[P_EYE]));
       o[P_MOUTH] = Math.max(Math.abs(slotD(ax, y, z, x)) < 0.012 && z < 0.46 && y < -0.2 ? ss3(0.46, 0.38, z) : 0, inside(coreD(ax, y, z) - 0.006, 0.01));
       // engraving: contours round the brick; along the strands
       o[P_FLOW1] = slice(x, y, z);

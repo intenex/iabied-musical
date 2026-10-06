@@ -629,7 +629,7 @@ const VERT = /* glsl */ `
 
 const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
-  uniform float uWear, uGiltHi, uTool;
+  uniform float uWear, uGiltHi, uTool, uHeadYaw;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK, uMetal, uMetal2, uChase;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
@@ -804,7 +804,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     // wear: the colour rubbed through to the black ground on the ridges, the sharpest edges to the wood
     float wc = cv + (wn - 0.5) * 0.7;
     float rub = smoothstep(0.85 - 0.4 * uWear, 0.95 - 0.4 * uWear, wc) * step(0.01, uWear) * (1.0 - wEye);
-    float bare = smoothstep(1.15 - 0.3 * uWear, 1.25 - 0.3 * uWear, wc) * step(0.01, uWear) * (1.0 - wEye);
+    float bare = smoothstep(1.15 - 0.3 * uWear, 1.25 - 0.3 * uWear, wc) * step(0.01, uWear) * (1.0 - wEye) * (1.0 - wInlay);
     vec3 wood = vec3(0.3, 0.17, 0.08) * (0.7 + 0.6 * vnoise(vL * vec3(5.0, 70.0, 5.0)));
     vec3 al = mix(lac, uUnder, rub * (1.0 - wInlay));
     al = mix(al, wood, bare * 0.85);
@@ -847,6 +847,10 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     vec3 shellCol = nacre * (dif * 0.7 + env * 3.0 + spec * 1.2) + uInk * uLight * 0.3;
     col = mix(col, shellCol, shell);
   #endif
+  #if KIND == 5
+    // the eye holes glow deep down, like embers in a bored socket
+    col += uCol * uEyeGlow * clamp(vExtra.w, 0.0, 1.0) * 0.9;
+  #endif
   #if KIND == 4
     // translucent lacquer over a glass cell: its insides show through, the shell shows at grazing angles
     vec3 nL = normalize(vLN);
@@ -866,8 +870,9 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
 
     // ---- eyes: wet, glowing irises; lids close with uEyeOpen
     if(wEye > 0.01){
-      vec3 q = vL - vec3(sign(vL.x) * uEye.x, uEye.y, uEye.z);
-      q.x *= sign(vL.x);
+      vec3 hL = vec3(cos(uHeadYaw) * vL.x - sin(uHeadYaw) * vL.z, vL.y, sin(uHeadYaw) * vL.x + cos(uHeadYaw) * vL.z);
+      vec3 q = hL - vec3(sign(hL.x) * uEye.x, uEye.y, uEye.z);
+      q.x *= sign(hL.x);
       float cy = cos(uEyeShape.x), sy = sin(uEyeShape.x);
       vec3 e = vec3(cy * q.x - sy * q.z, q.y, sy * q.x + cy * q.z);
       vec2 e2 = e.xy / uEye.w;
@@ -915,7 +920,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
 
     // ---- the mouth: dark inside; the god's light pours out of it when the jaw opens (laugh)
     if(wMouth > 0.01){
-      float deep = clamp((uMouth.y - vL.z) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
+      float deep = clamp((uMouth.y - (sin(uHeadYaw) * vL.x + cos(uHeadYaw) * vL.z)) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
       vec3 mc = uBase * dif * 0.12 * (1.0 - deep) + uCol * uLight * uJaw * (0.35 + 1.4 * deep) * uMouth.w;
       col = mix(col, mc, wMouth);
     }
@@ -947,6 +952,8 @@ export interface MaskMaterialOpts {
   rig: Record<string, THREE.IUniform>;
   rigGlsl: string;
   wave?: number;
+  /** the head turned in its mask (radians about y): the eyes are found in the head's own frame */
+  headYaw?: number;
 }
 
 /** the god-mask shader (one per god) */
@@ -978,6 +985,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uGiltHi: { value: L.giltHi ?? 0.25 },
       uTool: { value: L.tool ?? 1 },
       uUnder: { value: C(L.under ?? 0x0c0a08) },
+      uHeadYaw: { value: o.headYaw ?? 0 },
       uKeyCol: { value: C(L.keyCol ?? 0xffe2c0) },
       uLight: { value: 0 },
       uEyeGlow: { value: 0 },

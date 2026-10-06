@@ -22,7 +22,11 @@ interface MaskInfo {
 function maskInfo(id: MaskKey): MaskInfo {
   if (MASKS_3D) {
     const d = MASK3D[id];
-    return { top: d.top, chainX: d.chainX, eye: { x: d.eye.x, y: d.eye.y, z: d.eye.z + d.eye.r * 0.9 } };
+    // the right eye's front in the mask frame (a turned head turns its eyes)
+    const yw = d.yaw ?? 0;
+    const ex = d.eye.x;
+    const ez = d.eye.z + d.eye.r * 0.9;
+    return { top: d.top, chainX: d.chainX, eye: { x: Math.cos(yw) * ex + Math.sin(yw) * ez, y: d.eye.y, z: -Math.sin(yw) * ex + Math.cos(yw) * ez } };
   }
   const d = MASK_DEFS[id];
   return { top: d.top, chainX: d.chainX, eye: { x: d.eye.x, y: d.eye.y, z: 0.2 } };
@@ -1681,7 +1685,7 @@ export class GodTable {
     if (MASKS_3D) {
       // r2: a sculpted head; its mouth glows from inside (no cavity card)
       const d3 = MASK3D[key];
-      mat = maskMaterial3D({ look: d3.look, eye: d3.eye, jaw: d3.jaw, mouth: d3.mouth, col, rig: RIG, rigGlsl: RIG_GLSL, wave: d3.wave });
+      mat = maskMaterial3D({ look: d3.look, eye: d3.eye, jaw: d3.jaw, mouth: d3.mouth, col, rig: RIG, rigGlsl: RIG_GLSL, wave: d3.wave, headYaw: d3.yaw });
       mesh = new THREE.Mesh(geo ?? mask3DGeometry(key), mat);
       cav = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), cavMat);
       cav.visible = false;
