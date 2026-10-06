@@ -206,8 +206,8 @@ export const SONGS: Song[] = [
     genre: 'Epic war drums', engines: ['INK', 'LATTICE'], minutes: 4.0,
     claims: ['C7'], dependsOn: ['hopes-and-copes'], video: 'stick-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/point-a-stick/r1/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/point-a-stick/r1/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/point-a-stick/r2/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/point-a-stick/r2/portrait/master.m3u8',
       fallback: { landscape: '/films/point-a-stick-720p.mp4', portrait: '/films/point-a-stick-720x1280.mp4' },
       score: 'stick-3d',
     },
