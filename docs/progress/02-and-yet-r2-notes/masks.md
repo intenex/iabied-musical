@@ -1,75 +1,97 @@
 # ay3-masks: item 1, the six god masks (notes for whoever resumes)
 
-**Job:** rebuild the six god masks (and the ch3/outro human mask) as true 3D sculpted heads at the shoggoth's level (`heroes/shoggoth.ts`), keeping every `poseMask` pose, the jaw, the eye glow and the API that sections call. Brief: `docs/progress/02-and-yet-r2-briefs.md` (## ay3-masks) and `docs/progress/02-and-yet-r2.md` item 1; the user's screenshot `docs/img/feedback/02-and-yet/01-god-avatars.webp`. The storyboard's redo note (`docs/storyboard-02.md` "Redo (2026-10)") says: accuracy first, nothing cartoonish, scale, darkness, heraldic rim light and glowing eyes make them divine.
+**Job:** rebuild the six god masks (and the ch3/outro human mask) as true 3D sculpted heads at the shoggoth's level (`heroes/shoggoth.ts`). Keep every `poseMask` pose, the jaw, the eye glow and the API that sections call. Brief: `docs/progress/02-and-yet-r2-briefs.md` (## ay3-masks) and `docs/progress/02-and-yet-r2.md` item 1. The user's screenshot is `docs/img/feedback/02-and-yet/01-god-avatars.webp`.
 
-## Run 3 goal (2026-10-05, director)
-The masks go LIVE: finish the sculpt polish, three film rounds in both aspects with `--q '&masks3d=1'`, then flip `MASKS_3D` on by default, delete the old relief code, and tell the director the EDIT.md lines to change (EDIT.md is shared; the director edits it). Report each round to the director (SendMessage to "main") with frame paths.
+## State (2026-10-05)
+- **LIVE.** The 3D heads are the default. Deleted: the `?masks3d=1` flag, the old relief sculpts (`MASK_DEFS` and the height-field mesher), the relief `maskMaterial()`, and the mouth cavity card. `godtable.ts` builds every mask from `MASK3D`. The pose API is unchanged, so sections need no edits.
+- Three director rounds are done (round 1 sculpts, round 2 one medium, round 3 fixes):
+  - tiger: a Bengal tiger head with a true profile and painted stripes;
+  - redwood: the tree itself (the trunk runs up into a narrow conical canopy of drooping foliage tiers, `REDWOOD_TIERS`, with gilt cones), with a green-man face of bark plates and burls;
+    - Never return to a radiating frond fan or a strand beard. The director flagged that as a "war bonnet on a tiki mask" caricature.
+  - scorpion: a threat display turned three-quarters (`SCORP_YAW`), with a plated body and the tail arched over its back;
+  - whale: a SPERM whale (to match its piece, its card art and the brain brag), turned three-quarters (`WHALE_YAW`), tapering into flukes;
+  - bacteria: a glassy bacillus with no drawn face. Its eyes are glowing inclusions inside the cell. It also has pili and a trailing flagella bundle;
+  - smallpox: a brick virion covered in hard knotted drupelets with gilt crests, a carved crack grin (in frame at 52 s) and ember eyes bored deep;
+  - human: a white gesso volto with calm half-lidded gilded eyes and closed lips.
 
-## State
-- **LIVE (2026-10-05):** the 3D heads are the default; the `?masks3d=1` flag, the old relief sculpts (`MASK_DEFS`, the relief `buildMaskGeometry`), the relief `maskMaterial()` and the mouth cavity card are deleted. `godtable.ts` builds every mask from `MASK3D`.
-- 2026-10-05 first look at the lab (`scratchpad/ay3-masks/lab1/`): the first-pass sculpts are too simple and toy-like (scorpion = egg robot, whale = bell with a propeller, smallpox = woven brick with a smiley, redwood = egg under a cone hat, human = chubby egg). The material WIP (dark ground + god-metal lines that swell in the key light, a per-mask key lamp with a baked SDF soft shadow `aSh`, metalness, chased grooves, the hall reflected in gloss) is committed but the line work reads as wire on the tiger.
-- **Decision: resculpt every head for accuracy** (in progress, one god per commit):
-  - tiger: real tiger-head proportions; orange/black/white pattern carried by the paint, engraving fine and secondary.
-  - redwood: a bark-column face (green-man), deep vertical fissures, foliage sprays for a crown, moss.
-  - scorpion: a real scorpion seen from the front: flat carapace with the median eye pair on its tubercle, big chelae framing the face, the tail arching over, black chitin with UV-green fluorescence (scorpions really glow under UV).
-  - whale: a SPERM whale head (not a rorqual as the brief said): the whale piece (`pieces.ts`), the card art and the lyric's brain gag (`copy.ts`, 7.8 kg) are all the sperm whale. Tell the director.
-  - bacteria: a glassy bacillus with pili and a trailing flagella bundle, insides visible.
-  - smallpox: the brick virion with mulberry surface tubules (the storyboard: "not a spiky ball").
-  - human: a sleek classical porcelain face.
+## The medium (all seven: one commissioned set of carved temple masks)
+- **Carving:** camphor wood with gouge marks (`tool`).
+- **Lacquer:**
+  - a black lacquer ground (`under`);
+  - the god's colour lacquer (`base`);
+  - white gesso for the pale parts (`base2`);
+  - black inlay (`inlay`).
+- **Gold leaf** (`gild`) goes on painted gilt and on the high points (`giltHi`, from the mesh convexity `aCv`).
+- **Age** (`wear`):
+  - the colour rubs through to the under-coat on the ridges;
+  - the sharpest edges are worn to bare wood;
+  - the leaf is worn to its red bole;
+  - soot sits in the hollows.
+- **Line work** is fine incised detail only (`ink`, `ink2`, `lineK`, `lineW`), gold-filled where `ink` is brighter than the lacquer.
+- **Light:**
+  - the mask's own key lamp (`key`, `keyK`, `keyCol`, with a soft shadow baked through the SDF `aSh`), pooled from above;
+  - a bounce from below (`belly`);
+  - the table rig kept tiny (`rigK` ≈ 0.02);
+  - the god's colour only in a tight back rim (`rimK`) and the eyes.
+- **Special cases:**
+  - Scorpion keels: mother-of-pearl (KIND 2 `aux`).
+  - Bacteria: translucent over its interior march; it is dark when unlit.
+  - Smallpox sockets glow (KIND 5 `aux`).
+  - The human's key comes from its cold fill (KIND 6), with less soot.
 
 ## Files
-- `src/cinema/heroes/ay-masks.ts`: the SDF kit (`ell`, `cap`, `rbox`, `torusZ`, `smin`/`smax`, `frame`/`local`/`ellF`, `Stroke` 3D tapered polylines, `Marks2` 2D marking polylines, `march`), the tube builder, `buildMaskGeometry(S, label, key)` (meshSculpt + paint + cavity AO + key-lamp soft shadow + tubes merged), `maskMaterial3D` (shader per god, `KIND` 0 tiger … 6 human), `KEY_DIR`, the look-dev hook `MASK_DEV` / `devMatrix`.
-- `src/cinema/songs/andyet/sections/table-masks.ts`: the OLD relief defs (`MASK_DEFS`, `buildMaskGeometry`) at the top; the NEW 3D sculpts below the `THE 3D MASKS (r2)` banner: `tiger3` … `human3` and the map `MASK3D` (keep `MASK3D` exported and LAST: godtable imports it, the dev server breaks for everyone if it goes missing). Each `Mask3D`: `sculpt()`, `eye`, `jaw`, `mouth`, `top`, `chainX`, `look` (`MaskLook`: colours, freq/lineK, gloss/shin, rimK, crevK, bump, key/keyK/keyCol, rigK, metal/metal2, chase, lineK2), `wave`.
-- `src/cinema/heroes/godtable.ts` (mask parts only): `MASKS_3D`, `maskInfo()`, `mask3DGeometry()` (passes `look.key`), `makeMask`, `devUniforms()`, the dev branch in `update()`. `poseMask` and `MaskPose` unchanged; sections need no edits. The face centre always sits at `GT.maskY` whatever `top` is (top only sets the chain length).
-- `src/cinema/labs/masks-lab.ts`: the look-dev lab (the gods' table alone, one view per second).
+- `src/cinema/heroes/ay-masks.ts`:
+  - the SDF kit: `ell`, `cap`, `rbox`, `torusZ`, `smin`/`smax`, `frame`/`local`, `Stroke`, `Marks2`, `march`;
+  - the tube builder;
+  - `buildMaskGeometry`: surface nets, paint, cavity AO, convexity, key shadow, tubes;
+  - `maskMaterial3D`, the shader per `KIND` (0 tiger … 6 human);
+  - the look-dev hooks `MASK_DEV` (`?maskdev=`) and `?maskclay=1` (clay) / `2` (convexity).
+- `src/cinema/songs/andyet/sections/table-masks.ts`: one `Mask3D` per head (`tiger3` … `human3`) and `MASK3D` (keep it exported: godtable imports it).
+  - Each `Mask3D` has: `sculpt()`, `eye`, `jaw` (`x`/`yaw` for turned heads), `mouth`, `top`, `chainX`, `look`, `wave` and `yaw`.
+  - `turned(S, yaw)` turns a sculpt inside its mask; the eyes and jaw follow it.
+- `src/cinema/heroes/godtable.ts` (the mask parts only): `maskInfo()`, `mask3DGeometry()`, `makeMask`, `poseMask`, `devUniforms()`.
+- `src/cinema/labs/masks-lab.ts`: the look-dev lab. The integer part of t picks the view:
 
-## Look-dev
-- Lab: `npx tsx render/frames.ts --lab masks --video andyet-3d --q '&masks3d=1' --at 0,1,2,3,4,5,6,25 --out <dir>` (0 wide · 1–6 CAM.mask close-up per god · 7–12 three-quarter · 13–18 from below · 19–24 profile · 25 human wide · 26–31 human close-ups; t + .75 = laughing).
-- Stable renders: snapshot build `npx vite build --outDir <scratch>/dist`, `npx vite preview --outDir <scratch>/dist --port 5261 --strictPort --host 127.0.0.1`, then `--base http://127.0.0.1:5261`. Quick look-dev iterations can use the shared dev server (5178).
-- Scratchpad: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-masks/`.
-- Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`.
-- Film check (with the flag): `--at 2.5,5,8,10.5,13,16,24,27,31,36.2,46.8,52,81.6,150.9,154.8,170` and `--w 1080 --h 1920`.
+  | t | view |
+  |---|---|
+  | 0 | wide |
+  | 1–6 | CAM.mask |
+  | 7–12 | three-quarter |
+  | 13–18 | from below |
+  | 19–24 | profile |
+  | 25 | humans, wide |
+  | 26–31 | human close-ups |
 
-## The medium (round 2, director 2026-10-05: ONE medium for the set)
-- All seven are one commissioned set of carved temple masks: camphor wood carved with a gouge (`uTool`: cellular scallops in the bump), a black lacquer ground (`under`), the god's colour lacquer (`base`; white gesso `base2` for the pale parts), gold leaf on the high points (`giltHi`; thresholds on the mesh convexity `aCv`), wear (`wear`: colour rubbed through to the under-coat on ridges, the sharpest edges to bare wood, the leaf to its red bole), soot packed in the hollows (AO + concavity). Engraving is fine incised line work only (`lineW` ≈ 0.14–0.3): dark ink, or gold-filled (chinkin) where `ink` is brighter than the lacquer.
-- Scorpion keels: mother-of-pearl inlay (raden, KIND 2 `aux`), iridescent, glowing a little in the god light. Bacteria: translucent lacquer over a glass cell; no mouth; its eyes are two glowing inclusions inside (`inclusions()` in the shader, at `BACT_EYE`). Human: white gesso (Noh), worn to an ochre under-coat.
-- Light: the mask's own key lamp, pooled from above (`pool`: the lower half sinks into the dark); the table rig (`rigK` ≈ 0.02) and the god colour only in a tight rim and the eyes. Bacteria interior and membrane glow scale with `uLight` (dark when unlit).
-- Look-dev: `?maskclay=1` clay, `?maskclay=2` convexity map (+ curvature percentiles in the console).
+  A fraction of .75 opens the jaw (the laugh).
 
-## Files
-- `src/cinema/heroes/ay-masks.ts`: the SDF kit (`ell`, `cap`, `rbox`, `torusZ`, `smin`/`smax`, `frame`/`local`/`ellF`, `Stroke` 3D tapered polylines, `Marks2` 2D marking polylines, `march`), the tube builder, `buildMaskGeometry(S, label, key)` (meshSculpt + paint + cavity AO + key-lamp soft shadow + tubes merged), `maskMaterial3D` (shader per god, `KIND` 0 tiger … 6 human), `KEY_DIR`, the look-dev hook `MASK_DEV` / `devMatrix`.
-- `src/cinema/songs/andyet/sections/table-masks.ts`: the OLD relief defs (`MASK_DEFS`, `buildMaskGeometry`) at the top; the NEW 3D sculpts below the `THE 3D MASKS (r2)` banner: `tiger3` … `human3` and the map `MASK3D` (keep `MASK3D` exported and LAST: godtable imports it, the dev server breaks for everyone if it goes missing). Each `Mask3D`: `sculpt()`, `eye`, `jaw`, `mouth`, `top`, `chainX`, `look` (`MaskLook`: colours, freq/lineK, gloss/shin, rimK, crevK, bump, key/keyK/keyCol, rigK, metal/metal2, chase, lineK2), `wave`.
-- `src/cinema/heroes/godtable.ts` (mask parts only): `MASKS_3D`, `maskInfo()`, `mask3DGeometry()` (passes `look.key`), `makeMask`, `devUniforms()`, the dev branch in `update()`. `poseMask` and `MaskPose` unchanged; sections need no edits. The face centre always sits at `GT.maskY` whatever `top` is (top only sets the chain length).
-- `src/cinema/labs/masks-lab.ts`: the look-dev lab (the gods' table alone, one view per second).
+## Look-dev and review
+- Lab: `npx tsx render/frames.ts --lab masks --video andyet-3d --at 1,2,3 --out <dir>`. Pass `--q` only with a value: an empty `--q` breaks the lab name.
+- Stable renders: build a snapshot with `npx vite build --outDir <scratch>/dist`, serve it with `npx vite preview --outDir <scratch>/dist --port 5261 --strictPort --host 127.0.0.1`, and render with `--base http://127.0.0.1:5261`.
+- Scratchpad: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-masks/`. The rounds are in `r1/`, `r2/` and `r3/`, the look-dev in `colN/`, and `look.sh` makes a sheet from lab views.
+- Use Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`.
+- Film times: 2.5, 5, 8, 10.5, 13, 16, 24, 27, 31, 36.2, 46.8, 52, 52.8, 81.6, 150.9, 154.8 and 170, plus the outro at 188, 192, 196, 200 and 205. Render each time in 16:9 and again with `--w 1080 --h 1920`.
+- Setup cost is about 25 s to mesh all seven heads; the scorpion is the slowest at about 7 s.
 
-## Look-dev
-- Lab: `npx tsx render/frames.ts --lab masks --video andyet-3d --q '&masks3d=1' --at 0,1,2,3,4,5,6,25 --out <dir>` (0 wide · 1–6 CAM.mask close-up per god · 7–12 three-quarter · 13–18 from below · 19–24 profile · 25 human wide · 26–31 human close-ups; t + .75 = laughing).
-- Stable renders: snapshot build `npx vite build --outDir <scratch>/dist`, `npx vite preview --outDir <scratch>/dist --port 5261 --strictPort --host 127.0.0.1`, then `--base http://127.0.0.1:5261`. Quick look-dev iterations can use the shared dev server (5178).
-- Scratchpad: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/ay3-masks/`.
-- Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`.
-- Film check (with the flag): `--at 2.5,5,8,10.5,13,16,24,27,31,36.2,46.8,52,81.6,150.9,154.8,170` and `--w 1080 --h 1920`.
-
-## The material (2026-10-05, applies to every head)
-- Region grounds: `base` (coat), `base2` (pale: white fur, throat, foliage), `inlay` (black: stripes, nose rim, ear backs), `gild` (polished metal: fangs, claws, plate edges). Tiger: `aux` = nose leather.
-- Engraving: `ink` (line colour on the coat, default gild) and `ink2` (on the pale, default base2 × 0.1). A line brighter than its ground swells in the light (metal on lacquer, the shoggoth), a darker one swells in the shadow (ink on ivory, a banknote). So the engraving does the shading either way. Lines follow `P_FLOW1/2` (tiger: noise-warped contour slices on the head, along-the-lock lines on the ruff).
-- Light: the mask's own key lamp (`key`, `keyK`, `keyCol`, with the baked SDF soft shadow) does the modelling; the table rig (`rigK`) must stay tiny (≈0.02) or the god's heraldic wash turns every coat its colour; the god colour lives in a tight back rim (`rimK`, fresnel⁴) and the eyes. Tubes (whiskers, flagella) get no rim.
-- `?maskclay=1` renders plain clay (judge the form alone).
+## EDIT.md lines (sent to the director, who applies them)
+- Line 67, "`sections/table-masks.ts`: the mask sculpts, as height fields.", becomes "the god masks, one sculpted 3D head per god plus the human mask (SDFs meshed once at setup; `MASK3D`). The kit, mesher and material are in `heroes/ay-masks.ts`."
+- Line 91, "Change a mask's look …", becomes "each head is a `Mask3D` (`tiger3` … `human3`):
+  - `sculpt()` is the form;
+  - `eye`, `jaw` and `mouth` are the face;
+  - `look` is the medium;
+  - `yaw` turns the head;
+  - the shader is `maskMaterial3D()`;
+  - the heraldic colours are `GOD_HEX`;
+  - look-dev is `labs/masks-lab.ts`."
 
 ## Next step
-Round 2 frames sent to the director (scratchpad `r2/`). Flag flipped and the relief code deleted in this commit; EDIT.md lines 67 and 91 sent to the director for rewording (EDIT.md is shared). NEXT: film round 3 on the default render (no flag) from a fresh snapshot build, both aspects, same times (+ the outro human-mask times 184, 190), check nothing regressed with the flag gone, then the final report. Known polish items if time allows: whale reads as a dark box from directly below (24, 27); the scorpion is small/dark at 46.8; human mask plain.
-
-## When signed off
-Flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`, the cavity card), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
+Final film pass from a fresh snapshot, in both aspects, at the film times above (including the outro). Then send the final report to the director (SendMessage "main"). The report covers: what was built, files, before/after frame paths in both aspects, what's left, and anything needed from the director.
 
 ## Commits
-- 7774a8c: first pass of the 3D heads behind `?masks3d=1`.
-- 203607d: the look-dev lab (`labs/masks-lab.ts`).
-- b578313: material WIP: per-mask key lamp + baked soft shadow, metal/chase/hall reflections; tiger markings drawn as a 2D design (`Marks2`); look colours darkened.
-- (this commit) the tiger resculpted (true profile, bridge, pads, layered ruff + back fringe, fang groove, tongue); the region/ink material; `?maskclay=1`.
-- (this commit) the scorpion resculpted (threat display); `lineW` (widest line) in the material.
-- (this commit) the whale as a sperm whale; the jaw hinge can be turned (`jaw.x`, `jaw.yaw`).
-- (this commit) the redwood as a green-man bark column.
-- (this commit) smallpox, bacteria and human resculpted; the human key comes from its fill.
-- ad0baa5: round 2: one medium (carved, lacquered, gilt, worn temple masks); scorpion/whale/bacteria/smallpox reworked per the director's notes.
-- 8838cc4: turned heads (`turned()`, `yaw`); scorpion three-quarters.
-- (this commit) LIVE: flag removed, relief code deleted, dead material params removed.
+- 7774a8c: the first pass of the 3D heads, behind the flag.
+- 203607d: the look-dev lab.
+- b578313: the material WIP and the tiger's 2D markings.
+- 06202ed, 83104f4, ae10728, 41c4e21, e95c717: round 1 resculpts (tiger, scorpion, sperm whale, redwood, then smallpox, bacteria and human).
+- ad0baa5: round 2, one medium for the set.
+- 8838cc4: turned heads; the scorpion turned three-quarters.
+- 95b3f99: LIVE. The flag and the relief code are deleted.
+- 519e8e9: round 3, with the redwood as the tree plus a green man, the whale's flukes and value, the smallpox knots and raised grin, the scorpion's mass and belly light, and the calm gilded human face.
