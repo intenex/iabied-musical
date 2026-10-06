@@ -76,6 +76,7 @@ Throughout: the slate VERSE 1 · THE VAULT (`V1.chapter`).
 - The pour reads the agents' distance to the crack (`W.pour.rank/dist`, built in setup): nearest leave first. Changing the crack position (`vault.A.crackIn`) changes the order automatically.
 - Shot F uses a cream `ChessPiece` from `gh-chess.ts`, not one of the glowing pawns, on purpose: the "normal program" is not one of the agents.
 - Lit materials get the env map explicitly (`applyEnv`, three r186 override, see docs/07-cinema.md); call it again on anything new you add to the set.
+- The counter plate is laid out in setup by `fitCounter` (v1.ts), by ink: AI AGENTS just inside the top, the number pair centred under it with the count at its widest (1,200), shrunk if it won't fit inside `COUNTER_PAD` / `COUNTER_PAD_Y`. Don't hand-place the texts' x/y; change `COUNTER_GAP`, `COUNTER_LINE_GAP` or the pads, or the plate size passed to it if the plate changes.
 <!-- end builder C -->
 
 ## Verse 3 / Bridge (builder E)

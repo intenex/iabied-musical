@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { setText, type Text3D } from '../../../kit/text3d.ts';
+import { setText, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, clamp01, path } from '../../../kit/anim.ts';
 import { HUD } from '../../../hud.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
@@ -55,6 +55,12 @@ const DOOR_SHUTTER = 0.22;
 const DOOR_PARK = 36;
 /** bolts shoot this long after "sandbox" starts */
 const BOLT_LAG = 0.0;
+/** the counter plate: the count and "/ 1,200" sit as one centred pair this far (units) apart, under the AI AGENTS
+ * label (COUNTER_LINE_GAP below its ink), all kept COUNTER_PAD (sides) / COUNTER_PAD_Y (top, bottom) inside the plate */
+const COUNTER_GAP = 0.4;
+const COUNTER_LINE_GAP = 0.16;
+const COUNTER_PAD = 0.45;
+const COUNTER_PAD_Y = 0.22;
 /** placard leads (s before their word) */
 const EXAM_LEAD = 0.02;
 const ZERO_LEAD = 0.14;
@@ -180,6 +186,38 @@ function admitted(t: number) {
   let n = 0;
   for (let r = 0; r < D.rows; r++) if (W.vault.square(0, r).z + off < D.halfZ) n += D.cols;
   return n;
+}
+/**
+ * Lay the counter plate out by its ink: AI AGENTS just inside the top, and under it the count
+ * (right-anchored, it ticks up) and "/ 1,200" as one pair centred in the rest of the plate, measured
+ * with the count at its widest (all 1,200 in) and shrunk if it won't fit. (They were placed by hand:
+ * off-centre, "1,200" ran onto the plate's border and the slash's foot onto its bottom edge.)
+ */
+async function fitCounter(p: Placard, plateW: number, plateH: number) {
+  const [label, digits, of] = p.texts;
+  // let the first layout finish before changing the text: a change made mid-layout waits for a render to re-sync
+  await Promise.all([whenSynced(label), whenSynced(digits), whenSynced(of)]);
+  setText(digits, V1.counter.n(1200).trim());
+  await whenSynced(digits);
+  const ink = (t: Text3D) => t.textRenderInfo?.visibleBounds ?? t.textRenderInfo?.blockBounds ?? [0, 0, 0, 0];
+  const [, l0, , l1] = ink(label);
+  const [d0, dy0, d1, dy1] = ink(digits);
+  const [o0, oy0, o1, oy1] = ink(of);
+  label.position.y = plateH / 2 - COUNTER_PAD_Y - l1;
+  const top = label.position.y + l0 - COUNTER_LINE_GAP;
+  const bottom = -plateH / 2 + COUNTER_PAD_Y;
+  const y0 = Math.min(dy0, oy0);
+  const y1 = Math.max(dy1, oy1);
+  const total = d1 - d0 + COUNTER_GAP + (o1 - o0);
+  const k = Math.min(1, (plateW - 2 * COUNTER_PAD) / total, (top - bottom) / (y1 - y0));
+  const left = (-total * k) / 2;
+  // place by ink edges, not anchors (the count's ink starts d0 from its right anchor, the slash's o0 from its left one)
+  digits.scale.setScalar(k);
+  of.scale.setScalar(k);
+  digits.position.x = left - d0 * k;
+  of.position.x = left + (d1 - d0 + COUNTER_GAP) * k - o0 * k;
+  digits.position.y = of.position.y = (top + bottom) / 2 - ((y0 + y1) / 2) * k;
+  setText(digits, V1.counter.n(0).trim());
 }
 
 // ---------------------------------------------------------------- the agents
@@ -624,6 +662,7 @@ const section: CinemaSection = {
     );
     counter.group.position.set(0, 11.0, vault.D.halfZ + vault.D.wallT + 0.06);
     set.add(counter.group);
+    await fitCounter(counter, 7.6, 2.0);
     const sandbox = new Placard(
       [
         { text: V1.sandbox.big, size: 1.55, y: 0.38, color: CREAM, letterSpacing: 0.1 },
