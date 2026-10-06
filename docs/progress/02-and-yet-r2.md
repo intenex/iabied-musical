@@ -21,6 +21,8 @@ All 19 films are released, so And Yet r2 is now the active job (the user, 2026-1
 - Minor, optional: the end card (205.5) sits over the AI figure's head; the "hand" widow at 106.5.
 - Already applied: ay3-human's EDIT.md rows (511dc822). Still to come: the EDIT.md rows from ay3-masks (lines 55 and 79 + the 3D masks), ay3-wheel (shot 8) and ay3-motion (intro, pre, ch3).
 
+**Status 2026-10-05 19:10:** four builders are signed off (ai, human, wheel, motion); ay3-masks is on three last fixes (the human masks blown out in ch3 and the outro, the smallpox crack's "teeth", lifting whale and scorpion at 154.8). The director's whole-film survey is done in both aspects (70 frames each). Fixed by the director: ch1 tail defocus (`TAIL_SAMPLES`), the `?spp=` release multiplier, cut frames on `sub.frameT` (v2, outro), the v2 river lyric, the ch3 swap's 9:16 framing and lyric overlap. QA: `qa-contact` OK (682 frames, ay3-motion), `qa-fit` OK in both aspects (0 overflows). **Next:** when ay3-masks reports, check its frames, then release r2 (see Release scripts below).
+
 **An independent session resumes like this:**
 1. Read this file, the five notes files in `docs/progress/02-and-yet-r2-notes/`, and `git log --oneline -60`.
 2. Run `npx tsc --noEmit -p .` with Node 22.
