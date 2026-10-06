@@ -4,7 +4,7 @@ Shot 8 of verse 2 (107.12–110.65, "Zillion wrong twitches, you pick the right 
 Owner files: `src/cinema/songs/andyet/sections/v2-hand.ts`, `v2-sdf.ts`, and the new heroes `src/cinema/heroes/ay-wheel.ts`, `ay-hand.ts`, `ay-sdfmesh.ts`.
 The shot's timing, camera, HUD and lyrics live in `v2.ts` (not ours: `poseHand`, `handState`, `hudDraw`). The director allows small edits inside `handState`/`poseHand` for this shot only. `handState` passes `keys` (the word times) so v2-hand keys its own turn. Keep the `HandSet` interface (`root`, `pose(p)`, `at.wrist`, `at.knuckles`, `at.wheel`, root-local). The camera aims 55% of the way from the wheel centre to `at.knuckles`.
 
-## Status (2026-10-05)
+## Status (2026-10-05): DONE
 - [x] **Wheel** (7af2ee3) and **the new hand wired in** (83064564): see the log.
 - [x] **Round A** (this commit, frames `<scratch>/ay3-wheel/r6`, `r6p`, `r7`):
   - `ay-hand.ts` opt-in refinements (defaults keep the other films' hands unchanged: al-people, ft-gap, mn-hand, sd-seatcard, pc): `handField`/`solveGrip` `shape: { knuckles, thumb, wrist }` (knuckle domes with valleys, a flatter thumb, the carpus fills the wrist and the forearm tapers into the hand: no ring at the wrist); `skinMaterial({ detail: true })` (veins on the back of the hand, paler/olive back and pinker palm, flushed joints, red-tinted AO in the folds, a broader broken highlight, wrist creases; all in bind-pose coordinates so nothing seams; uniform `uVeins`).
@@ -19,12 +19,11 @@ The shot's timing, camera, HUD and lyrics live in `v2.ts` (not ours: `poseHand`,
   - The camera holds during the turn: it aims by the knuckles at rest (A, B) and halfway through the turn (C), and beat C lands before the wind-up (`CAM_BC` −0.5…−0.12 s from "right").
   - The turn: `TURN_ANTIC` 0.1 (+3° wind-up 109.42–109.64), `TURN_OVER` 0.09 (−34.3° peak at 110.34, settles −31.5° by 110.62, before the cut), the forearm follows (peak 110.42).
   - Ghosts: engraved red lines (finer, thicker on the shadow side).
-- [ ] Round C: final full-size pass both aspects; send the director the EDIT.md shot-8 row.
+- [x] **Signed off by the director (round B, 2026-10-05). Item 7 is done.** The EDIT.md shot-8 row, files line, recipes and gotcha were pasted by the director (57dba276). After sign-off, the 9:16 callout moved above the wheel (7f2f16ae).
+- [x] **The other films are unchanged** (closing check). Method: a clean worktree at HEAD 7f2f16ae built twice, once as is and once with `ay-hand.ts` reverted to its 83064564 content, so only this job's ay-hand changes differ. Frames `alarm-3d` 46.8 (the crooner's hand on the barometer) and `pc-3d` 232.8 and 234.9 (the operator's hand over the levers and on OFF) are **byte-identical** before and after (`<scratch>/ay3-wheel/cmp-before`, `cmp-after`). pc-3d meshes its hand live with `skinMaterial`, so it exercises the default paths. al-people's hand meshes come from the bake cache, whose hash doesn't include ay-hand.
 
 ## Next step (exact)
-1. Commit round B (if not yet), report r12/r12p and the strips to the director.
-2. Round C: render 107.3,108,108.8,109.6,110.3 both aspects; look at full size; fix what the director sends back.
-3. Send the director the EDIT.md shot-8 row text (files, constants, recipes: camera beats in v2-hand `CAM`/`CAM_P`, turn constants, sleeve, skin, wheel).
+None: the job is done. Possible later polish, if wanted: the thumb is still a little plump, and the skin could carry finer pore-level breakup at close range.
 
 ## Files and constants
 - `v2-hand.ts` (top of file): `GRIP_TUNE` {theta 0.6, roll 0.3, oblique 0.68, elbow (0.45,-0.12,0.42)} (look-dev override `?v2grip=theta,roll,oblique,ex,ey,ez`), `HAND_SCALE` 1.04, `PALM_PRESS`, `PALM_POINT`, `GRIP_PRESS`, `THUMB_OPEN`, `HAND_CELL` 0.8 mm, `SKIN`, `SKIN_ENV`; motion `TURN` -0.55, `TURN_FROM/TO`, `TURN_ANTIC(_DUR)`, `TURN_OVER`, `TURN_SETTLE`, `IDLE_*`, `NERVE_LIFT/STEP`, `LOOSEN`, `SQUEEZE_LEAD/DUR`, `ELBOW_FOLLOW`, `ARM_SPRING`; cloth `SHIRT_SRGB`, `CUFF_*`, `SLEEVE_*`; ghosts `NG`.
@@ -46,6 +45,7 @@ Add `--w 1080 --h 1920` for portrait, `--sheet` for a strip. Older frames from t
 
 ## Log
 - 2026-10-02: wheel built and wired in (7af2ee3); hand hero written, not wired.
+- 2026-10-05: signed off; the closing check shows other films' hands are byte-identical; the preview server is stopped.
 - 2026-10-05: round B (sleeve, skin, callout, 9:16 framing, the camera holds through the turn, engraved ghosts).
 - 2026-10-05: round A (opt-in hand shape + skin detail, wheel polish, kicker, nerve timing, the three-beat camera).
 - 2026-10-05: v2-hand rewritten around ay-hand (grip solved against `wheelSDF`, skinned hand, cuff and sleeve, GPU-skinned ghosts, motion-kit turn); v2.ts `handState.keys` hook (director-approved). Committed after a cut-off; r3 rendered.
