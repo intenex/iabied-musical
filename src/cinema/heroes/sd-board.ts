@@ -373,12 +373,14 @@ function paintFace(P: PanelSpec): Painted {
       rivet(bx, by, true);
     }
     if (s.plate) {
-      // a little painted hook number above each window, as numbered hooks are on real boards
+      // a little painted hook number beside each window's top corner, as numbered hooks are on
+      // real boards (on the steel right of the keyline: above it there's only a hand's width
+      // before the next row's keyline, which the number used to sit on)
       c.fillStyle = SD.boardYellow;
       c.globalAlpha = 0.7;
       c.font = `900 ${Math.round(0.28 * ppm)}px "${FAM9}"`;
       c.textAlign = 'center';
-      c.fillText(id === 'numL' ? '1' : '2', X(s.x + s.w / 2 + 0.05), Y(s.y + s.h / 2 + 0.3));
+      c.fillText(id === 'numL' ? '1' : '2', X(s.x + s.w / 2 + o + 0.38), Y(s.y + s.h / 2 - 0.42));
       c.globalAlpha = 1;
     }
   }
