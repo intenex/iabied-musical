@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx, } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { withoutTextAudit } from '../../../kit/fit.ts';
 import { DAY, NIGHT_PRINT } from '../look.ts';
 import { SHARED, D_BR } from '../copy.ts';
 import { WD } from '../palette.ts';
@@ -397,28 +398,43 @@ function hudE(ctx: SectionCtx, t: number) {
   const tri = 1 - km;
   const views = [4, 5, 6];
   const shown = [1, seg(t, T.solar + S2_PRINT[0], T.solar + S2_PRINT[0] + 0.3), seg(t, T.until + S3_PRINT[0], T.until + S3_PRINT[0] + 0.3)];
+  // the sheets lie under the margin, as the prints themselves do: their borders, cartouches and slips are cut at
+  // the image area (plus the border's width), so while a sheet is bigger than it (sheet 1 shrinking from the
+  // full frame; all three opening out in the merge) none of it draws across the margin's publisher line and
+  // edition note. Its words are meant to be cut there then, so that drawing is exempt from the text-fit audit.
+  const RI = frameInset(cin);
+  const EDGE = 3;
   rects.forEach((r, i) => {
     const a = shown[i] * tri * (i === 0 ? ks : 1);
     if (a <= 0) return;
     c.save();
+    c.beginPath();
+    c.rect(RI.x - EDGE, RI.y - EDGE, RI.w + 2 * EDGE, RI.h + 2 * EDGE);
+    c.clip();
+    c.beginPath();
     c.globalAlpha = a;
-    // each sheet's keyblock border
-    c.strokeStyle = WD.sumi;
-    c.lineWidth = 3;
-    c.strokeRect(r.x, r.y, r.w, r.h);
-    // its cartouche and seal (SHARED titles), top right inside the sheet
-    const v = SHARED.views.find((x) => x.n === views[i])!;
-    const cw = cin.portrait ? 40 : 46;
-    const ch = cin.portrait ? Math.min(300, r.h * 0.66) : 330;
-    const cx = r.x + r.w - 14 - cw;
-    const cy = r.y + 14;
-    cartouche(c, { x: cx, y: cy, w: cw, h: ch }, splitCart(SHARED.cartouche(v.n, v.title)), { id: `world/br/tri/cart${i}`, reveal: smooth(seg(t, (i === 0 ? T.machines : i === 1 ? T.solar + S2_PRINT[0] : T.until + S3_PRINT[0]), (i === 0 ? T.machines : i === 1 ? T.solar + S2_PRINT[0] : T.until + S3_PRINT[0]) + 0.6)) });
-    if (!cin.portrait) seal(c, cx + cw / 2, cy + ch + 22, cw * 0.62, { reveal: 1 });
-    else seal(c, cx - 26, cy + 18, cw * 0.7, { reveal: 1 });
-    // the route's slip, top left
-    const [main, sub] = D_BR.triptych.routes[i];
-    const rb = cin.portrait ? { x: r.x + 14, y: r.y + 14, w: r.w * 0.36, h: 92 } : { x: r.x + 14, y: r.y + 14, w: r.w * 0.6, h: 100 };
-    slip(c, rb, main, { id: `world/br/tri/route${i}`, reveal: smooth(seg(t, i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4, (i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4) + 0.4)), sub, size: cin.portrait ? 34 : 34, voice: 'title' });
+    const within = r.x >= RI.x - 0.5 && r.y >= RI.y - 0.5 && r.x + r.w <= RI.x + RI.w + 0.5 && r.y + r.h <= RI.y + RI.h + 0.5;
+    const draw = () => {
+      // each sheet's keyblock border
+      c.strokeStyle = WD.sumi;
+      c.lineWidth = 3;
+      c.strokeRect(r.x, r.y, r.w, r.h);
+      // its cartouche and seal (SHARED titles), top right inside the sheet
+      const v = SHARED.views.find((x) => x.n === views[i])!;
+      const cw = cin.portrait ? 40 : 46;
+      const ch = cin.portrait ? Math.min(300, r.h * 0.66) : 330;
+      const cx = r.x + r.w - 14 - cw;
+      const cy = r.y + 14;
+      cartouche(c, { x: cx, y: cy, w: cw, h: ch }, splitCart(SHARED.cartouche(v.n, v.title)), { id: `world/br/tri/cart${i}`, reveal: smooth(seg(t, (i === 0 ? T.machines : i === 1 ? T.solar + S2_PRINT[0] : T.until + S3_PRINT[0]), (i === 0 ? T.machines : i === 1 ? T.solar + S2_PRINT[0] : T.until + S3_PRINT[0]) + 0.6)) });
+      if (!cin.portrait) seal(c, cx + cw / 2, cy + ch + 22, cw * 0.62, { reveal: 1 });
+      else seal(c, cx - 26, cy + 18, cw * 0.7, { reveal: 1 });
+      // the route's slip, top left
+      const [main, sub] = D_BR.triptych.routes[i];
+      const rb = cin.portrait ? { x: r.x + 14, y: r.y + 14, w: r.w * 0.36, h: 92 } : { x: r.x + 14, y: r.y + 14, w: r.w * 0.6, h: 100 };
+      slip(c, rb, main, { id: `world/br/tri/route${i}`, reveal: smooth(seg(t, i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4, (i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4) + 0.4)), sub, size: cin.portrait ? 34 : 34, voice: 'title' });
+    };
+    if (within) draw();
+    else withoutTextAudit(draw);
     c.restore();
   });
   // the band over the sheets: the header, then (on "and the sky") the verdict

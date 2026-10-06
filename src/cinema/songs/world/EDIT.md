@@ -204,6 +204,7 @@ Times are aligned word starts (`public/timing/the-world-doesnt-end-when-you-die.
 - Shot F raises `cin.camera.far` to 1400 (`NIGHT_FAR`), because the 9:16 tilt sees the sky plane more than 400 away. br's other shots reset it to 400; bd sets its own if it needs to.
 - The probes' schedule is built from word times in `setup` (`night.schedule`), and rebuilt if the aspect changes (`night.setPortrait`), because the wave-1 bursts are placed per aspect.
 - The hand-off to bd (wd-e): br's last frame shows the night sky filling the frame, claimed stars `WD.cherenkov` #3D7BFF. If the last frame changes, tell wd-e.
+- The triptych sheets' HUD (border, cartouche, seal, route slip) is clipped to the image area (`frameInset` + the border's width) in `hudE`, so while a sheet is bigger than it (sheet 1's shrink, the merge) nothing crosses the margin's publisher line or edition note; that drawing is exempt from the text-fit audit only then (`within`).
 
 ### Recipes
 - **Change any word**: `copy.ts` › `D_BR`. View titles and cartouches are `SHARED.views` / `SHARED.cartouche` (director).
