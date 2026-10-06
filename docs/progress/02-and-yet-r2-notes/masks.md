@@ -84,7 +84,10 @@
   - look-dev is `labs/masks-lab.ts`."
 
 ## Next step
-Final film pass from a fresh snapshot, in both aspects, at the film times above (including the outro). Then send the final report to the director (SendMessage "main"). The report covers: what was built, files, before/after frame paths in both aspects, what's left, and anything needed from the director.
+Done: the final pass (both aspects, mask times plus the outro) is in the scratchpad `final/` and was reported to the director. Polish left, if the director asks for it:
+- the whale and the scorpion still sit dark in ch3 (154.8). Ch3's mask light is low by design (ch-three.ts); `belly` or `keyK` on their looks can lift them;
+- at the 52.8 laugh, the smallpox's open crack shows its gilt core as two small "teeth". To change that, move `coreD` deeper (z) or drop its paint from P_MOUTH;
+- the human mask's lips sit slightly parted at rest; tighten the lip ellipses in `humanSculpt`.
 
 ## Commits
 - 7774a8c: the first pass of the 3D heads, behind the flag.
@@ -95,3 +98,4 @@ Final film pass from a fresh snapshot, in both aspects, at the film times above 
 - 8838cc4: turned heads; the scorpion turned three-quarters.
 - 95b3f99: LIVE. The flag and the relief code are deleted.
 - 519e8e9: round 3, with the redwood as the tree plus a green man, the whale's flukes and value, the smallpox knots and raised grin, the scorpion's mass and belly light, and the calm gilded human face.
+- 7fa955a: the human face calm from below.
