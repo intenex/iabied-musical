@@ -144,7 +144,7 @@ const HAND_LIFTOFF = [0.08, 0.05, 0.45, 0.22] as const;
 const HAND_SETTLE = 0.06;
 /** the god's elbow, from his seat: the forearm always points back at it (the wrist bends to suit); his velvet sleeve runs
  *  this far up the forearm (hand units) so its end stays out of frame */
-const HAND_ELBOW = new THREE.Vector3(0.7, 1.3, 0.45);
+const HAND_ELBOW = new THREE.Vector3(0.75, 1.8, 0.4);
 const HAND_SLEEVE = 3.0;
 /** the regrip: the hand comes back down over this long, its fingers closing on the piece by "it's" (+ offset) */
 const HAND_REGRIP = [0.5, 0.0] as const;
