@@ -79,6 +79,8 @@ const FB = {
 };
 /** each cut leads its line's first word by (s) */
 const CUT_LEAD = 0.06;
+/** 16:9: the river shot's lyric sits a little left of centre, so the human (right of frame) stays clear of the words */
+const RIVER_LYRIC_X = 0.44;
 /** the slate's paper slip slides in this long after the section starts (as the pull-out reveals the bright board) */
 const SLIP_IN = 0.55;
 /** balance: the push through the brain lasts this long from the section start */
@@ -219,6 +221,8 @@ interface Sets {
 }
 let S: Sets | null = null;
 let TT: Times | null = null;
+/** the output frame's time: shots and the river's phases switch on it (never mid-shutter), so a cut frame never averages two shots */
+let FT = 0;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -342,7 +346,7 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const R = S!.river;
   const w = T.w;
   const P = ctx.cin.portrait;
-  const ph = riverPhase(T, t);
+  const ph = riverPhase(T, FT);
   const st = riverState(T, t);
   R.root.position.copy(AT.river);
   R.pose({ ...st, near: true, works: ph === 'works' || t > w.now - 0.3 });
@@ -558,7 +562,7 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
 // ---------------------------------------------------------------- pose dispatcher
 function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   const T = TT!;
-  const s = shotAt(T, t);
+  const s = shotAt(T, FT);
   const W = S!.world;
   ctx.cin.scene.background = new THREE.Color(0x0b0806);
   const g = ctx.cin.grade;
@@ -777,6 +781,7 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     if (!S || !TT) return;
+    FT = sub.frameT;
     pose(ctx, sub.t, sub.k, sub.n);
   },
   hud(ctx, t) {
@@ -812,6 +817,7 @@ const section: CinemaSection = {
       const room = 1 - smooth(seg(t, TT.w.thats + 0.05, TT.w.thats + 0.4));
       return { theme: 'paper', place: P ? 0.92 : 0.115 + 0.2 * room, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
     }
+    if (s === 'river' && !P) return { theme: 'paper', place: 'low', x: RIVER_LYRIC_X };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };
