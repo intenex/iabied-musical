@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { HAND_POSES, flipMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { HAND_POSES, cardBox, flipMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
 import { GT, SQ, seatDir, seatPos, squarePos, type GodId } from '../../../heroes/godtable.ts';
+import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
@@ -117,6 +118,8 @@ function stampAt(C: Ch2, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t
   st.group.scale.setScalar(SCALE.stamp);
   st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.15 * sl.kick });
   C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
+  // QA (render/qa-contact.ts): the hand on the stamp never sinks into a card or the table (the die may meet a card; the hand may not)
+  contactCheck('ch2/stamp-hand', t, () => C.rig.apeHand.spheres(), () => [...[...C.rig.cards.entries()].filter(([, c]) => c.group.visible).map(([k, c]) => cardBox(c, k)), planeBox(GT.topY)]);
 }
 
 function flareAt(T: T2, t: number) {
@@ -131,7 +134,8 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
   const T = C.T;
   const rig = C.rig;
   rig.hideAll();
-  const sp = spanAt(C, t);
+  // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
+  const sp = spanAt(C, sub.frameT);
   const flare = flareAt(T, t);
   const gutter = smooth(seg(t, T.ay3 + 0.02, T.ay3 + GUTTER_DUR));
   // the board relights fast: fire across the held "Tamed", fields on "farms", cities on "done"

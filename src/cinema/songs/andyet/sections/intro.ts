@@ -559,8 +559,8 @@ function meCam(T: T, t: number) {
   return { pos, tgt, u };
 }
 
-function camera(T: T, t: number, P: boolean): CamPose {
-  const sh = shotAt(T, t);
+/** the camera at sub-frame time t, in shot sh (chosen from the output frame's time: see update) */
+function camera(T: T, t: number, P: boolean, sh: Shot): CamPose {
   const candle = V(Math.sin(-0.2) * 2.86, 0.16, Math.cos(-0.2) * 2.86);
   if (sh === 'crane') {
     // the flame macro, then a crane back and up over the rim (the board glowing up below), settling into the high wide
@@ -675,7 +675,9 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const t = sub.t;
     const P = cin.portrait;
-    const sh = shotAt(T, t);
+    // the shot (and everything that switches with it) comes from the output frame's time, so a cut frame never
+    // double-exposes two shots; all motion runs on the sub-frame time t (07-cinema.md "Rules of the house")
+    const sh = shotAt(T, sub.frameT);
     // ---- table
     const reveal = smooth(seg(t, REVEAL_FROM, T.fable + REVEAL_AFTER_FABLE));
     const hall = smooth(seg(t, 2.4, 7.5));
@@ -756,7 +758,7 @@ const section: CinemaSection = {
       time: t,
     });
     // ---- camera
-    const c = camera(T, t, P);
+    const c = camera(T, t, P, sh);
     shoot(cin, c);
     cin.scene.background = new THREE.Color(0x010203);
     // ---- grade

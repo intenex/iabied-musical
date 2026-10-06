@@ -4,8 +4,11 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { frameMarks, HUD } from '../../../hud.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, shake, spring } from '../../../kit/anim.ts';
-import { getGodTable, attachGodTable, SEAT_ANGLE, maskRest, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
-import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack } from '../../../heroes/cards.ts';
+import { getGodTable, attachGodTable, GT, SEAT_ANGLE, maskRest, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
+import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPoseDigits, nudgePose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack, type HandPose } from '../../../heroes/cards.ts';
+import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
+import { knock, move, reach, stagger } from '../../../kit/motion.ts';
+import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../../../kit/contact.ts';
 import { HERALDRY } from '../../../heroes/pieces.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, GODS6, type Cast } from './v1-stage.ts';
@@ -102,6 +105,14 @@ const SAG_LEAD = 0.25;
 /** the tap: the hand arrives over TAP_IN before "now", touches on the word, leaves over TAP_OUT */
 const TAP_IN = 0.42;
 const TAP_OUT = 0.5;
+/**
+ * the tap on the crown (kit/motion.ts knock): the index hovers TAP.from above it, rises TAP.lift with the wrist
+ * cocking TAP.cock (radians), strikes on "now" (the knuckles give, the other fingers trail), rebounds and settles
+ * TAP.rest above it before the hand leaves (metres); TAP.reach: the hand swings in over this long before the rise
+ */
+const TAP = { from: 0.025, lift: 0.035, cock: 0.12, force: 1, rest: 0.015, reach: 0.4 };
+/** the crown: this far above the skull's centre (the piece's 'brain' anchor; piece units); also the skull's probe box half-size */
+const CROWN = 0.03;
 /** shot H ends this close to the ape's head (m) so the wiring reads */
 const BRAIN_CLOSE = 0.14;
 /** the brain lights over this long from "brain" */
@@ -200,6 +211,8 @@ function godFrame(g: GodId, d: number, h: number, swing: number, yb = 0.84, ym =
 }
 function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   const t = sub.t;
+  // cuts inside a shot (the whip to the redwood, the end of the ape's POV) switch on the output frame's time
+  const ft = sub.frameT;
   const P = ctx.cin.portrait;
   let cam: Cam;
   let kick = 0;
@@ -213,7 +226,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     // the frame follows the tree's own growth (the same spring), so its top never leaves the frame
     const gE = Math.min(1.08, spring(t, T.height - 0.03, 0.55 / GROW_DUR, 0.45));
     const whip = T.redwood - WHIP_LEAD;
-    if (t < whip) {
+    if (ft < whip) {
       cam = mixCam(tw, tc, easeInOutCubic(seg(t, T.tiger + 0.15, T.claws - 0.02)));
       kick = hit(t, T.claws, 0.12);
     } else {
@@ -246,7 +259,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     cam = mixCam(a, b, easeInOutCubic(seg(t, T.bacteria, T.muck + 0.3)));
   } else if (s === 'E') {
     const ape = spotOf('ape').pos;
-    if (t < T.apes - POV_END_LEAD) {
+    if (ft < T.apes - POV_END_LEAD) {
       // over the tiny ape's shoulder, from just behind and below it: its silhouette in the
       // near foreground, the gods' masks looming above and tilting down at it on "look"
       const o = out('ape');
@@ -340,6 +353,47 @@ function masks(t: number, s: Shot): Partial<Record<GodId, MaskPose>> {
   return m;
 }
 
+// ---------------------------------------------------------------- the tap (shot H)
+/** the knock's rise starts this long before its contact (kit/motion.ts knock defaults: lift 0.24 + hang 0.05 + strike 0.09) */
+const KNOCK_RISE = 0.38;
+/** a loose open curl as the hand leaves */
+const HAND_AWAY: HandPose = { curl: [0.28, 0.34, 0.42, 0.5], thumb: [0.1, 0.15], spread: 0.32 };
+/** the hand, index pointing nearly straight down onto the crown from the ape-god's side; its pad h above `head`, cocked back `cock` at the wrist */
+function tapFrame(head: THREE.Vector3, o: THREE.Vector3, h: number, cock: number, pose: HandPose) {
+  const quat = new THREE.Quaternion()
+    .setFromAxisAngle(V(0, 1, 0), Math.atan2(-o.x, -o.z))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - 0.35 - cock));
+  const down = V(0, -1, 0).applyQuaternion(quat.clone().invert());
+  const pos = handForPoint(quat, tipSurfaceLocal(pose, 0, down), head.clone().add(V(0, h, 0)), HAND_SCALE);
+  // the forearm holds still while the hand cocks and whips
+  return { pos, quat, pose: { ...pose, wrist: (pose.wrist ?? 0) + cock } };
+}
+/** the tap: a reach in (the index comes out, the others curl in after), a knock on "now", then away up and back */
+function tapHand(head: THREE.Vector3, o: THREE.Vector3, t: number) {
+  const t1 = T.now - KNOCK_RISE;
+  const t0 = t1 - TAP.reach;
+  const away = V(0, 0.3, 0).addScaledVector(o, 0.24);
+  const kn = (s: number) => {
+    const k = knock(s, T.now, TAP);
+    return tapFrame(head, o, k.h, k.wrist, nudgePose(HAND_POSES.tap, [0.1 * k.squash, k.trail[1], k.trail[2], k.trail[3], k.trail[4]]));
+  };
+  if (t < t1) {
+    const to = tapFrame(head, o, TAP.from, 0, HAND_POSES.tap);
+    const from = { pos: to.pos.clone().add(away), quat: to.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.35)) };
+    const r = reach(t, from, to, t0, TAP.reach, { lift: 0.03, lead: 0.3 });
+    const k = stagger(t, t0, TAP.reach * 0.8, 0.04, [0, 1.2, 2, 2.6, 0.7]);
+    return { pos: r.pos, quat: r.quat, pose: mixPoseDigits(HAND_AWAY, HAND_POSES.tap, k) };
+  }
+  const tW = T.now + 0.12;
+  if (t < tW) return kn(t);
+  const f = kn(tW);
+  const u = move(t, tW, T.now + TAP_OUT, { pIn: 2.2, pOut: 1.5 });
+  const pos = f.pos.clone().addScaledVector(away, u);
+  const quat = f.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.35 * u));
+  const k = stagger(t, tW, 0.36, 0.05, [0.6, 1.2, 1.8, 2.4, 0]);
+  return { pos, quat, pose: mixPoseDigits(f.pose, HAND_AWAY, k) };
+}
+
 // ---------------------------------------------------------------- the section
 let buildP: Promise<void> | null = null;
 async function build(ctx: SectionCtx) {
@@ -384,7 +438,8 @@ const section: CinemaSection = {
     if (!W) return;
     const t = sub.t;
     const cin = ctx.cin;
-    const s = shotAt(t);
+    // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
+    const s = shotAt(sub.frameT);
     attachGodTable(W.gt, ctx);
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // ---- pieces
@@ -465,26 +520,24 @@ const section: CinemaSection = {
       const rows = T.rows.reduce((n, r) => n + seg(t, r - 0.05, r + 0.12), 0);
       W.card.set({ ...slapMotion(t, tl, rest, { from: { x: -2.4, y: 2.0, z: 1.2 }, dur: 0.24 }), scale: CARD_SCALE, flip: 0, rows, dim: 0 });
     }
-    // ---- the hand (shot H)
-    W.hand.group.visible = s === 'H' && t > T.forW - TAP_IN - 0.1 && t < T.now + TAP_OUT + 0.1;
+    // ---- the hand (shot H): it swings in over the crown, taps it on "now" and leaves, relaxing
+    const tR = T.now - (KNOCK_RISE + TAP.reach);
+    W.hand.group.visible = s === 'H' && t > tR && t < T.now + TAP_OUT + 0.1;
     if (W.hand.group.visible) {
-      const head = W.cast.pieces.ape.anchor('top');
-      const o = out('ape');
-      const pose = mixPose(HAND_POSES.rest, HAND_POSES.tap, smooth(seg(t, T.forW - TAP_IN, T.forW)));
-      W.hand.set({ pose, time: t });
-      const inU = easeInOutCubic(seg(t, T.now - TAP_IN, T.now));
-      const outU = easeInOutCubic(seg(t, T.now + 0.08, T.now + TAP_OUT));
-      // the tap: index straight down onto the crown; a small bounce on contact
-      const g = W.hand.group;
-      g.scale.setScalar(HAND_SCALE);
-      g.rotation.set(0, SEAT_ANGLE.ape + Math.PI, 0);
-      g.rotateX(Math.PI / 2 - 0.35);
-      g.position.set(0, 0, 0);
-      const tip = W.hand.tip(0).sub(g.position);
-      const away = V(0, 0.32, 0).addScaledVector(o, 0.25);
-      const bounce = 0.008 * Math.sin(Math.min(Math.PI, Math.max(0, t - T.now) * 30)) * (t > T.now ? 1 : 0);
-      const at = head.clone().add(V(0, 0.002 + bounce, 0)).add(away.multiplyScalar(1 - inU + outU));
-      g.position.copy(at.sub(tip));
+      // the crown: straight up from the skull's centre (the 'brain' anchor) by the skull's radius. (The 'top'
+      // anchor lies along the head bone, so when the ape hunches it sits in front of the face.)
+      const apeP = W.cast.pieces.ape;
+      const head = apeP.anchor('brain').add(V(0, CROWN * apeP.group.scale.x, 0));
+      const H = tapHand(head, out('ape'), t);
+      W.hand.group.position.copy(H.pos);
+      W.hand.group.quaternion.copy(H.quat);
+      W.hand.group.scale.setScalar(HAND_SCALE);
+      W.hand.set({ pose: H.pose, time: t });
+      // QA (render/qa-contact.ts): only the tapping fingertip may meet the ape piece; nothing goes into the table
+      // (the piece's bounds are coarse: the index may enter them; only its pad may meet the head itself)
+      const ape = apeP.group;
+      const hb = (): Box => ({ name: 'head', center: apeP.anchor('brain'), axes: [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], half: V(1, 1, 1).multiplyScalar(CROWN * apeP.group.scale.x) });
+      contactCheck('v1/tap', t, () => W.hand.spheres(), () => [boundsBox(ape, 'ape'), hb(), planeBox(GT.tileY)], { allow: [{ box: 'ape', parts: ['index.'], depth: 0.06 }, { box: 'head', parts: ['index.2'], depth: 0.006 }] });
     }
     // ---- grade
     const G = cin.grade;

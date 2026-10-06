@@ -29,8 +29,10 @@ const fps = Number(args.get('fps') ?? 12);
 const WINDOWS: Record<string, [number, number, string][]> = {
   'andyet-3d': [
     [13.0, 23.2, 'intro: the ape-god places, slides and knocks'],
+    [53.9, 55.4, 'v1: the ape-god taps his piece on "now"'],
     [56.4, 68.2, 'pre: four gods deal their cards'],
-    [68.8, 74.0, 'ch1: the stamp hand over the pile'],
+    [68.8, 83.0, 'ch1: the stamp hand over the pile (three slams and the echoes)'],
+    [112.2, 124.0, 'ch2: the stamp hand over the cards'],
     [156.4, 163.4, 'ch3: the humans deal and tap'],
   ],
 };

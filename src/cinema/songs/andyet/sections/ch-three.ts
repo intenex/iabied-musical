@@ -272,7 +272,8 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const T = C.T;
   const rig = C.rig;
   rig.hideAll();
-  const sp = spanAt(C, t);
+  // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
+  const sp = spanAt(C, sub.frameT);
   const blue = smooth(seg(t, T.start, T.start + DRAIN.blueBy));
   const landT = T.end - GREAT.landBeforeEnd;
   const fade = smooth(seg(t, landT + 0.6, T.end));
@@ -371,7 +372,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   } else if (id === 'cards' || id === 'forecast') {
     // one shot over our three cards, from the player's side, high: each is slapped down by a human
     // hand from across the table and flipped by the blue light stamp; the flipped backs stay in view
-    const active = t < (flips[0] + slapT[1]) / 2 ? 0 : t < (flips[1] + slapT[2]) / 2 ? 1 : 2;
+    // (which card is in play switches between beats; in portrait that is a cut, so it switches on the frame's time)
+    const ft = sub.frameT;
+    const active = ft < (flips[0] + slapT[1]) / 2 ? 0 : ft < (flips[1] + slapT[2]) / 2 ? 1 : 2;
     const kk = keys[active];
     const at = cardAt(C.now, kk).setY(GT.topY + 0.03);
     humanSlap(C, kk, t, deals[active], active === 2 ? [T.bubble, T.bet] : []);

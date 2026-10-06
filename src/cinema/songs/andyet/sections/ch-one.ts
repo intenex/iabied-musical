@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { HAND_POSES, flipMotion, hoverMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { HAND_POSES, cardBox, flipMotion, hoverMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
 import { GT, SQ, TRACK, maskRest, squarePos, squareTangent, type GodId } from '../../../heroes/godtable.ts';
+import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS, TABLE } from '../copy.ts';
@@ -199,6 +200,8 @@ function stampAt(C: Ch1, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t
   st.group.scale.setScalar(SCALE.stamp * size);
   st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.15 * sl.kick });
   C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
+  // QA (render/qa-contact.ts): the hand on the stamp never sinks into a card or the table (the die may meet a card; the hand may not)
+  contactCheck('ch1/stamp-hand', t, () => C.rig.apeHand.spheres(), () => [...[...C.rig.cards.entries()].filter(([, c]) => c.group.visible).map(([k, c]) => cardBox(c, k)), planeBox(GT.topY)]);
 }
 
 /** the masks' reaction (recoil on the third AND YET; a lean on the run) */
@@ -224,7 +227,8 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const T = C.T;
   const rig = C.rig;
   rig.hideAll();
-  const sp = spanAt(C, t);
+  // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
+  const sp = spanAt(C, sub.frameT);
   const run = runAt(T, t);
   const flare = flareAt(T, t);
   const fires = smooth(seg(t, T.tamed, T.fire + 0.1));
@@ -266,7 +270,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const rowStarted = t >= C.spans.find((s) => s.id === 'row')!.t0;
   card(C, 'bacteria', bac.pos, bac.yaw, { ...j1(0.6), ...jumpMotion(t, T.ay2, 0.3), ...bacFlip, ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.3], rot: -0.12, size: 0.9 }, inkBack: { amount: 0 } });
   // the first echo "(And yet" stamps the flipped card's corner in slam3's insert
-  if (t >= T.echo1 - ECHO.wind - ECHO.drop - 0.2 && spanAt(C, t).id === 'slam3') {
+  if (t >= T.echo1 - ECHO.wind - ECHO.drop - 0.2 && sp.id === 'slam3') {
     const c = rig.cards.get('bacteria')!;
     const fp = c.facePoint(ECHO1_AT[0], ECHO1_AT[1]);
     stampAt(C, fp.setY(fp.y + 0.002), slamMotion(t, T.echo1, ECHO), t, ECHO.size / 0.86);
