@@ -1,5 +1,6 @@
 import { clamp01, smooth, easeOutBack, easeInOutCubic, hash, lerp } from '../../../kit/anim.ts';
 import { banner, type Banner } from '../../../heroes/mn-ui.ts';
+import { withoutTextAudit } from '../../../kit/fit.ts';
 import { MN } from '../palette.ts';
 import { V2 } from '../copy.ts';
 import type { V2Times } from './v2-time.ts';
@@ -560,7 +561,11 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
     rrect(c, 10, 50, 370, 96, 22);
     c.fillStyle = '#1D1B25';
     c.fill();
-    banner(c, { x: 10, y: 50, w: 370, h: 96 }, b, t, { id: 'mini/v2/chapel/msg' });
+    // while it slides down from above the screen (as iOS banners do) its words are meant to be cut by the
+    // screen's top edge: exempt from the text-fit audit only until it lands
+    const draw = () => banner(c, { x: 10, y: 50, w: 370, h: 96 }, b, t, { id: 'mini/v2/chapel/msg' });
+    if (kb < 1) withoutTextAudit(draw);
+    else draw();
     c.restore();
   }
   const kc = clamp01((t - (T.church + 0.5)) / 0.45);
