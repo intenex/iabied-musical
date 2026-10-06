@@ -174,6 +174,8 @@ function timesFor(ctx: SectionCtx): T {
 // ---------------------------------------------------------------- state
 let gt: GodTable | null = null;
 let TT: T | null = null;
+/** the output frame's time: shots switch on it (never mid-shutter), so a cut frame never averages two shots */
+let FT = 0;
 let lp: LightPlayer | null = null;
 let rl: RuledLight | null = null;
 let ai: Piece | null = null;
@@ -232,7 +234,7 @@ function drawMove(T: T, t: number, P: boolean) {
     for (let i = prev; i <= sq; i++) pts.push(onSq(i));
     R.poly(pts, { draw: seg(t, a0, a0 + GHOST_STEP), alpha: al, width: W_ROUTE * 0.8, ticks: 0.05 });
     // (after the move shot only the tapped square keeps its brackets: from the low bag camera the others stack up round the human)
-    const keep = sq === TAP_SQ || shotAt(T, t) === 'move' ? 1 : 0;
+    const keep = sq === TAP_SQ || shotAt(T, FT) === 'move' ? 1 : 0;
     brackets(R, boxAt(onSq(sq), ATN + Math.PI, AI_SCALE), { draw: seg(t, a0 + GHOST_STEP * 0.7, a0 + GHOST_STEP * 1.5), alpha: al * keep * (1 - peerK), width: W_MARK * 0.85 });
     prev = sq;
   });
@@ -273,7 +275,7 @@ const ATN = SEAT_ANGLE.new;
 const at = (th: number, r: number, y: number) => V(Math.sin(th) * r, y, Math.cos(th) * r);
 
 function camera(T: T, t: number, P: boolean): CamPose {
-  const sh = shotAt(T, t);
+  const sh = shotAt(T, FT);
   const wick = CANDLES.find((c) => c.kind === 'ape')!.pos.clone();
   const seat = seatSurface('new').pos;
   if (sh === 'ember') {
@@ -360,6 +362,7 @@ const section: CinemaSection = {
     attachGodTable(gt, ctx);
     const cin = ctx.cin;
     const t = sub.t;
+    FT = sub.frameT;
     const P = cin.portrait;
     // ---- the player of light at its chair, and its arm
     const s = seatSurface('new');
@@ -385,7 +388,7 @@ const section: CinemaSection = {
     ai.group.position.copy(aiPos(T, t));
     ai.group.rotation.y = ATN + Math.PI;
     // in the peer and the crane the AI piece's own light is held down so its lattice reads
-    const sh = shotAt(T, t);
+    const sh = shotAt(T, FT);
     const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : sh === 'bag' ? AI_LIGHT_BAG : sh === 'move' ? AI_LIGHT_MOVE : 1;
     ai.update({ grow: 1, time: t, light: aiK, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
     // ---- its ruled light (after the player and the piece are posed)
