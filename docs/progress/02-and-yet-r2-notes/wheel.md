@@ -11,13 +11,20 @@ The shot's timing, camera, HUD and lyrics live in `v2.ts` (not ours: `poseHand`,
   - `ay-wheel.ts` polish: slanted tan cross stitch (`THREAD_SRGB`, `D` 1.55, `HW` 0.24), glossier leather (`LEATHER_ROUGH`, `LEATHER_SPEC`), `BRASS` 0xcfa562, lacquer `LACQUER_ENV` 0.42.
   - `v2-hand.ts`: `HAND_SHAPE`, `VEINS`; a warm kicker spot (`KICK_*`, only lit in this shot); the nerve light holds, dims in the twitches, flares on "right" and fades (`NERVE_*`); **the camera now lives here** (`CAM`, `CAM_P`, `CAM_AB`, `CAM_BC`, `CAM_CREEP`): A close on the hand from outside right → B wide for the ghost fan ("zillion") → C in on the squeeze and turn ("right"). `HandSet.camera()` is called by v2.ts `poseHand`.
   - `v2.ts` `poseHand`: uses `H.camera(st, P)`; look-dev `?v2view=close|back|inner` and `?v2cam=dx,dy,dz,fov,aim`.
-- [ ] Round B: skin realism (colour less uniform/saturated, more form), the 12 fps strip of the turn, ghosts' ink look check, portrait framing check.
+- [x] **Round B** (director's notes 1–5; frames `<scratch>/ay3-wheel/r12`, `r12p`; 12 fps strips `s2`, `s2p`, sheets `turn169.jpg`, `turn916.jpg`, `early169.jpg`):
+  - Sleeve: real cotton (`GATHER*` soft folds bunched behind the cuff, `FOLD*` creased compression folds down the forearm, `SLEEVE_SAG`, `CLOTH_SHADE` darker underside and valleys via vertex colour), a 3 mm cuff, two rows of topstitching (`STITCH_*`).
+  - Skin (`ay-hand.ts` detail): deeper knuckle wrinkles with dark valleys, warmth at the thumb web (`uWeb0/1`, set from the bind pose in v2-hand), knuckle tops and fingertips, a less orange wrap; `SKIN` 0xd4a38c; a neutral kicker (`KICK_SRGB` 0xffdcc0, `KICK_CD` 1.6); the nerve light a deep blue (`NERVE_RGB`).
+  - The NERVE SIGNALS callout sits above the hand (v2.ts `hudDraw` shot-8 line: offsets 170,−190 / −70,−250).
+  - 9:16 `CAM_P` reframed (hub, most of the rim and the hand together; the plate above); every beat has a `lift`.
+  - The camera holds during the turn: it aims by the knuckles at rest (A, B) and halfway through the turn (C), and beat C lands before the wind-up (`CAM_BC` −0.5…−0.12 s from "right").
+  - The turn: `TURN_ANTIC` 0.1 (+3° wind-up 109.42–109.64), `TURN_OVER` 0.09 (−34.3° peak at 110.34, settles −31.5° by 110.62, before the cut), the forearm follows (peak 110.42).
+  - Ghosts: engraved red lines (finer, thicker on the shadow side).
 - [ ] Round C: final full-size pass both aspects; send the director the EDIT.md shot-8 row.
 
 ## Next step (exact)
-1. Render `--at 109.4 ... 110.6` as a 12 fps strip (`--sheet`) and judge the turn (wind-up, overshoot, settle, squeeze, forearm follow-through).
-2. Skin: the hand still reads a little like smooth clay at the shot distance; try a slightly less saturated `SKIN`, stronger redness at the knuckles/fingertips, a touch more kicker (`KICK_CD`), and check the thumb highlight.
-3. Then round C and the EDIT.md row text to the director.
+1. Commit round B (if not yet), report r12/r12p and the strips to the director.
+2. Round C: render 107.3,108,108.8,109.6,110.3 both aspects; look at full size; fix what the director sends back.
+3. Send the director the EDIT.md shot-8 row text (files, constants, recipes: camera beats in v2-hand `CAM`/`CAM_P`, turn constants, sleeve, skin, wheel).
 
 ## Files and constants
 - `v2-hand.ts` (top of file): `GRIP_TUNE` {theta 0.6, roll 0.3, oblique 0.68, elbow (0.45,-0.12,0.42)} (look-dev override `?v2grip=theta,roll,oblique,ex,ey,ez`), `HAND_SCALE` 1.04, `PALM_PRESS`, `PALM_POINT`, `GRIP_PRESS`, `THUMB_OPEN`, `HAND_CELL` 0.8 mm, `SKIN`, `SKIN_ENV`; motion `TURN` -0.55, `TURN_FROM/TO`, `TURN_ANTIC(_DUR)`, `TURN_OVER`, `TURN_SETTLE`, `IDLE_*`, `NERVE_LIFT/STEP`, `LOOSEN`, `SQUEEZE_LEAD/DUR`, `ELBOW_FOLLOW`, `ARM_SPRING`; cloth `SHIRT_SRGB`, `CUFF_*`, `SLEEVE_*`; ghosts `NG`.
@@ -39,5 +46,6 @@ Add `--w 1080 --h 1920` for portrait, `--sheet` for a strip. Older frames from t
 
 ## Log
 - 2026-10-02: wheel built and wired in (7af2ee3); hand hero written, not wired.
+- 2026-10-05: round B (sleeve, skin, callout, 9:16 framing, the camera holds through the turn, engraved ghosts).
 - 2026-10-05: round A (opt-in hand shape + skin detail, wheel polish, kicker, nerve timing, the three-beat camera).
 - 2026-10-05: v2-hand rewritten around ay-hand (grip solved against `wheelSDF`, skinned hand, cuff and sleeve, GPU-skinned ghosts, motion-kit turn); v2.ts `handState.keys` hook (director-approved). Committed after a cut-off; r3 rendered.

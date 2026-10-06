@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildWheel, WHEEL, wheelSDF, lathe } from '../../../heroes/ay-wheel.ts';
-import { NBONES, boneFrames, clonePose, restPose, handField, solveGrip, buildHandGeometry, skinMaterial, ANATOMY, type V3 } from '../../../heroes/ay-hand.ts';
+import { NBONES, boneFrames, boneOf, clonePose, restPose, handField, solveGrip, buildHandGeometry, skinMaterial, ANATOMY, type V3 } from '../../../heroes/ay-hand.ts';
 import { KEY_DIR } from './v2-world.ts';
 import { move, follow, springKick, minJerk, clamp01, CLOSE_ORDER } from '../../../kit/motion.ts';
 
@@ -52,7 +52,7 @@ const THUMB_OPEN = { flex0: -0.2, swing: 0, roll: -0.8 };
 /** the hand's mesh cell (m): smaller is finer, slower setup */
 const HAND_CELL = 0.0008;
 /** skin colour (sRGB) and the environment's share of its light */
-const SKIN = 0xd6a184;
+const SKIN = 0xd4a38c;
 const SKIN_ENV = 0.35;
 /** the hand's shape refinements (heroes/ay-hand.ts `shape`): knuckle domes in the fist, a flatter thumb */
 const HAND_SHAPE = { knuckles: 1, thumb: 1, wrist: 1 };
@@ -67,11 +67,11 @@ const TURN = -0.55;
 const TURN_FROM = 0.02;
 const TURN_TO = 0.1;
 /** the wind-up before the turn (fraction of the turn, and its length in s) */
-const TURN_ANTIC = 0.05;
+const TURN_ANTIC = 0.1;
 const TURN_ANTIC_DUR = 0.24;
 /** the overshoot past the end (fraction of the turn) and the settle back (s) */
-const TURN_OVER = 0.05;
-const TURN_SETTLE = 0.3;
+const TURN_OVER = 0.09;
+const TURN_SETTLE = 0.42;
 /** the driver's small corrections before the turn (rad) */
 const IDLE_TURN = 0.006;
 /** the fingers' breathing on the rim (rad, opening only: never into the leather) */
@@ -92,6 +92,8 @@ const NERVE_HOLD = 0.6;
 const NERVE_DIM = 0.3;
 const NERVE_FLARE = 0.9;
 const NERVE_REST = 0.06;
+/** its colour (linear): a deep blue under the skin (brighter reads as white scratches) */
+const NERVE_RGB = new THREE.Color(0.1, 0.28, 0.85);
 /** the elbow follows this fraction of the wheel's turn, lagging on a spring (the forearm's follow-through) */
 const ELBOW_FOLLOW = 0.6;
 const ARM_SPRING = { freq: 2.0, zeta: 0.55 };
@@ -102,10 +104,26 @@ const SHIRT_SRGB = 0xe4ebf2;
 const CUFF_X0 = 0.052;
 const CUFF_X1 = 0.112;
 const CUFF_R: [number, number] = [0.0315, 0.0405];
-const CUFF_W = 0.0024;
+const CUFF_W = 0.003;
 /** the sleeve runs from the cuff this far toward the elbow (off frame), flaring to SLEEVE_R */
 const SLEEVE_LEN = 0.34;
 const SLEEVE_R: [number, number] = [0.046, 0.054];
+/** the cloth hangs this far below the arm where it is loose (m) */
+const SLEEVE_SAG = 0.012;
+/** soft folds bunched behind the cuff: how many round the arm, how deep (share of the radius), how far along (m) */
+const GATHER_N = 7;
+const GATHER = 0.22;
+const GATHER_LEN = 0.05;
+/** compression folds down the forearm: spacing (m) and depth (share of the radius), deepest on the underside */
+const FOLD_PITCH = 0.048;
+const FOLD = 0.17;
+/** the shadow side of the cloth (underneath, and in the folds' valleys) is this much darker */
+const CLOTH_SHADE = 0.34;
+/** the cuff's topstitching: rows (m from the wrist edge), stitch pitch and length (m), thread colour */
+const STITCH_ROWS = [0.0045, CUFF_X1 - CUFF_X0 - 0.0045];
+const STITCH_PITCH = 0.0031;
+const STITCH_LEN = 0.0022;
+const STITCH_SRGB = 0xaeb9c9;
 
 // ---------------------------------------------------------------- tuning: the hand's own light (only lit while this shot is on)
 /**
@@ -114,8 +132,8 @@ const SLEEVE_R: [number, number] = [0.046, 0.054];
  * lifts the hand off the pale map
  */
 const KICK_AT = new THREE.Vector3(0.55, 0.95, -0.3);
-const KICK_SRGB = 0xffc48c;
-const KICK_CD = 1.2;
+const KICK_SRGB = 0xffdcc0;
+const KICK_CD = 1.6;
 const KICK_ANGLE = 0.24;
 
 // ---------------------------------------------------------------- tuning: the camera (v2.ts poseHand asks `camera()` for it)
@@ -126,22 +144,24 @@ const KICK_ANGLE = 0.24;
  *   B  "zillion" → "right": wider, over the wheel, the wrong hands fanned all round the rim
  *   C  "right" → the cut: in on the one hand as it squeezes and turns the wheel
  * Each beat: the camera's offset from the wheel centre (m; the table's axes: x right, y up, z toward the
- * driver), how far its aim goes from the wheel centre toward the knuckles (0..1), the lens (vertical fov, deg).
+ * driver), how far its aim goes from the wheel centre toward the knuckles (0..1; the knuckles before the turn,
+ * and in C halfway along the turn, so the camera holds still and the hand travels through the frame), a lift
+ * of the aim (m, up; negative raises the subject in frame), the lens (vertical fov, deg).
  */
-const CAM: Record<'A' | 'B' | 'C', { p: V3; aim: number; fov: number }> = {
-  A: { p: [0.36, 0.25, 0.5], aim: 0.8, fov: 34 },
-  B: { p: [0.2, 0.3, 0.8], aim: 0.5, fov: 34 },
-  C: { p: [0.3, 0.2, 0.56], aim: 0.78, fov: 34 },
+const CAM: Record<'A' | 'B' | 'C', { p: V3; aim: number; lift: number; fov: number }> = {
+  A: { p: [0.34, 0.34, 0.47], aim: 0.8, lift: 0, fov: 34 },
+  B: { p: [0.2, 0.32, 0.8], aim: 0.5, lift: 0, fov: 34 },
+  C: { p: [0.3, 0.3, 0.58], aim: 0.8, lift: -0.06, fov: 34 },
 };
-/** the same for 9:16 */
+/** the same for 9:16: the hub, most of the rim and the hand together (the wheel centre, the hand right, the plate above) */
 const CAM_P: typeof CAM = {
-  A: { p: [0.28, 0.5, 0.6], aim: 0.82, fov: 46 },
-  B: { p: [0.12, 0.6, 0.86], aim: 0.42, fov: 48 },
-  C: { p: [0.24, 0.44, 0.64], aim: 0.78, fov: 46 },
+  A: { p: [0.1, 0.55, 0.68], aim: 0.42, lift: -0.06, fov: 46 },
+  B: { p: [0.08, 0.62, 0.8], aim: 0.3, lift: -0.05, fov: 48 },
+  C: { p: [0.1, 0.55, 0.7], aim: 0.4, lift: -0.06, fov: 46 },
 };
-/** the moves between beats (s from the word: start, end) */
+/** the moves between beats (s from the word: start, end); C lands as the turn starts, so the camera holds while the wheel turns */
 const CAM_AB: [number, number] = [-0.2, 0.5];
-const CAM_BC: [number, number] = [-0.12, 0.62];
+const CAM_BC: [number, number] = [-0.5, -0.12];
 /** within a beat the camera creeps toward the hand by this share of its distance */
 const CAM_CREEP = 0.07;
 
@@ -291,7 +311,7 @@ function buildSleeve() {
     sheen: 0.55,
     sheenRoughness: 0.6,
     sheenColor: new THREE.Color(0.9, 0.93, 1.0),
-    envMapIntensity: 0.4,
+    envMapIntensity: 0.28,
     side: THREE.DoubleSide,
   });
   // the cuff: a stiff band, a rolled lip at the wrist, topstitched (a lathe about the arm, then made oval)
@@ -318,22 +338,38 @@ function buildSleeve() {
   const cuff = new THREE.Mesh(cuffGeo, cloth);
   cuff.castShadow = cuff.receiveShadow = true;
   g.add(cuff);
-  // the sleeve: a tube from inside the cuff, gathered into it (pleats), loose folds toward the elbow
-  const NA = 96, NL = 48;
-  const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
+  // the sleeve: cotton from inside the cuff, bunched into soft folds behind it, sagging below the arm, with
+  // compression folds down the forearm; darker underneath and in the valleys (vertex colour), so it has form
+  const NA = 144, NL = 150;
+  const pos: number[] = [], uvs: number[] = [], cols: number[] = [], idx: number[] = [];
+  // cloth folds: broad soft crests, sharp creased valleys (at whole numbers of x)
+  const crest = (x: number) => Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.55);
   for (let j = 0; j <= NL; j++) {
     const s = j / NL;
-    const x = CUFF_X1 - 0.008 + s * SLEEVE_LEN;
+    const L = s * SLEEVE_LEN;
+    const x = CUFF_X1 - 0.008 + L;
     const flare = minJerk(clamp01(s / 0.35));
     const ry = CUFF_R[0] * 0.97 + (SLEEVE_R[0] - CUFF_R[0] * 0.97) * flare;
     const rz = CUFF_R[1] * 0.97 + (SLEEVE_R[1] - CUFF_R[1] * 0.97) * flare;
+    const sag = SLEEVE_SAG * flare;
     for (let i = 0; i <= NA; i++) {
       const a = (i / NA) * Math.PI * 2;
-      const gather = 0.07 * Math.pow(Math.abs(Math.sin(4.5 * a + 0.4)), 0.6) * Math.exp(-s / 0.07) * clamp01(s / 0.015);
-      const drape = (0.05 * Math.sin(3 * a + 7 * s + 0.6) + 0.03 * Math.sin(5 * a - 11 * s + 1.7)) * clamp01((s - 0.03) / 0.15);
-      const k = 1 + gather + drape;
-      pos.push(x, ry * k * Math.cos(a), rz * k * Math.sin(a));
-      uvs.push((i / NA) * ((Math.PI * (ry + rz)) / WEAVE_M), (s * SLEEVE_LEN) / WEAVE_M);
+      const under = 0.5 - 0.5 * Math.cos(a);
+      // bunching behind the cuff: soft vertical folds, uneven round the arm
+      const gEnv = Math.exp(-L / GATHER_LEN) * clamp01(L / 0.01) * (0.7 + 0.3 * Math.sin(a * 2.3 + 0.7));
+      const cg = crest((a * GATHER_N) / (Math.PI * 2) + 0.15 * Math.sin(3 * a + 1.1) - 0.6 * L / GATHER_LEN);
+      const gather = GATHER * gEnv * (cg - 0.5);
+      // compression folds: crests round the arm, skewed into diagonals, deepest underneath
+      const ph = L / FOLD_PITCH + 0.3 * Math.sin(a + 1.3) + 0.12 * Math.sin(2 * a + 0.5);
+      const fEnv = clamp01((L - 0.035) / 0.05) * (0.35 + 0.65 * under);
+      const cf = crest(ph);
+      const fold = FOLD * fEnv * (cf - 0.6);
+      const k = 1 + gather + fold;
+      pos.push(x, ry * k * Math.cos(a) - sag * under, rz * k * Math.sin(a));
+      uvs.push((i / NA) * ((Math.PI * (ry + rz)) / WEAVE_M), L / WEAVE_M);
+      const valley = Math.min(1, fEnv * (1 - cf) * 0.9 + gEnv * (1 - cg) * 0.8);
+      const shade = 1 - CLOTH_SHADE * Math.min(1, 0.5 * under + 0.75 * valley * valley);
+      cols.push(shade, shade, shade);
     }
   }
   for (let j = 0; j < NL; j++)
@@ -344,11 +380,37 @@ function buildSleeve() {
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   sg.setIndex(idx);
   sg.computeVertexNormals();
-  const sleeve = new THREE.Mesh(sg, cloth);
+  const sleeveCloth = cloth.clone();
+  sleeveCloth.vertexColors = true;
+  const sleeve = new THREE.Mesh(sg, sleeveCloth);
   sleeve.castShadow = sleeve.receiveShadow = true;
   g.add(sleeve);
+  // the cuff's topstitching: two rows of short stitches round its outside
+  {
+    const per = Math.PI * (3 * (CUFF_R[0] + CUFF_R[1]) - Math.sqrt((3 * CUFF_R[0] + CUFF_R[1]) * (CUFF_R[0] + 3 * CUFF_R[1])));
+    const n = Math.round(per / STITCH_PITCH);
+    const stitch = new THREE.CapsuleGeometry(0.00024, STITCH_LEN, 2, 6);
+    stitch.rotateZ(Math.PI / 2);
+    const sm = new THREE.InstancedMesh(stitch, new THREE.MeshStandardMaterial({ color: STITCH_SRGB, roughness: 0.75, envMapIntensity: 0.3 }), n * STITCH_ROWS.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Vector3(), tg = new THREE.Vector3(), nr = new THREE.Vector3();
+    let c = 0;
+    for (const row of STITCH_ROWS)
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.5) / n) * Math.PI * 2;
+        const y = CUFF_R[0] * Math.cos(a), z = CUFF_R[1] * Math.sin(a);
+        nr.set(0, Math.cos(a) / CUFF_R[0], Math.sin(a) / CUFF_R[1]).normalize();
+        tg.set(0, -CUFF_R[0] * Math.sin(a), CUFF_R[1] * Math.cos(a)).normalize();
+        e.set(CUFF_X0 + row, y, z).addScaledVector(nr, 0.00012);
+        // the capsule's long axis (X after the rotation) along the cuff's circumference
+        q.setFromRotationMatrix(m.makeBasis(tg, nr, new THREE.Vector3().crossVectors(tg, nr)));
+        sm.setMatrixAt(c++, m.compose(e, q, new THREE.Vector3(1, 1, 1)));
+      }
+    sm.castShadow = false;
+    g.add(sm);
+  }
   // the cufflink: a domed brass oval on the cuff's thumb side
   const link = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshPhysicalMaterial({ color: 0xcfa562, metalness: 1, roughness: 0.22, envMapIntensity: 0.9 }));
   link.scale.set(0.0052, 0.0038, 0.0016);
@@ -377,15 +439,16 @@ const GHOST_VERT = /* glsl */ `
     vec4 w = modelMatrix * sp; vW = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
-// each wrong pattern is the same hand drawn in red ink on pale paper: cross-contours round the fingers, a firm outline
+// each wrong pattern is the same hand engraved in red ink on pale paper: fine cross-contours round the fingers that
+// thicken into the shadow side (as an engraver's lines do), a firm outline
 const GHOST_FRAG = /* glsl */ `
   uniform float uA; uniform vec3 uKey;
   varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArc;
   void main(){
     vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);
     float dif = clamp(dot(n, uKey), 0.0, 1.0);
-    float f = vArc * 34.0;
-    float w = mix(0.08, 0.5, dif);
+    float f = vArc * 58.0;
+    float w = mix(0.52, 0.1, dif);
     float L = 1.0 - smoothstep(w * 0.5 - fwidth(f), w * 0.5 + fwidth(f), abs(fract(f) - 0.5));
     float e = smoothstep(0.7, 0.97, 1.0 - abs(dot(n, v)));
     vec3 paper = vec3(0.95, 0.86, 0.82) * (0.75 + 0.25 * dif);
@@ -457,8 +520,11 @@ export function buildHand(): HandSet {
   root.updateMatrixWorld(true);
   handRoot.matrix.copy(spin.matrixWorld).premultiply(new THREE.Matrix4().copy(root.matrixWorld).invert()).multiply(GRIP_M);
   handRoot.updateMatrixWorld(true);
-  const skin = skinMaterial({ color: SKIN, detail: true });
+  const skin = skinMaterial({ color: SKIN, detail: true, nerveColor: NERVE_RGB });
   skin.envMapIntensity = SKIN_ENV;
+  // the web of the thumb (warmer: thin flesh), from the thumb's MCP joint to the index knuckle, in the bind pose
+  skin.userData.uniforms.uWeb0.value.setFromMatrixPosition(bind[boneOf(4, 1)]);
+  skin.userData.uniforms.uWeb1.value.set(...(ANATOMY.digits[0].base as V3)).multiplyScalar(0.94);
   const bones = Array.from({ length: NBONES }, (_, i) => {
     const b = new THREE.Bone();
     b.matrixAutoUpdate = false;
@@ -516,6 +582,17 @@ export function buildHand(): HandSet {
   const open = [0, 0, 0, 0, 0];
   const at = { wrist: new THREE.Vector3(), knuckles: new THREE.Vector3(), wheel: WHEEL_AT.clone() };
   const knuckle = new THREE.Vector3(...(ANATOMY.digits[1].base as V3)).add(new THREE.Vector3(0, 0.008, 0));
+  // the knuckles before the wheel turns, and halfway through the turn: the camera aims by them (not the moving
+  // hand), so it holds still while the hand turns the wheel
+  const knRest = knuckle.clone().applyMatrix4(handRoot.matrix);
+  const knMid = (() => {
+    spin.rotation.z = TURN * 0.5;
+    root.updateMatrixWorld(true);
+    const m = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(spin.matrixWorld).multiply(GRIP_M);
+    spin.rotation.z = 0;
+    root.updateMatrixWorld(true);
+    return knuckle.clone().applyMatrix4(m);
+  })();
   const uni = skin.userData.uniforms;
 
   const pose = (p: HandSetPose) => {
@@ -620,10 +697,14 @@ export function buildHand(): HandSet {
     const u1 = K ? minJerk(seg(t, K.zillion + CAM_AB[0], K.zillion + CAM_AB[1])) : 1;
     const u2 = K ? minJerk(seg(t, K.right + CAM_BC[0], K.right + CAM_BC[1])) : 0;
     const creep = K ? CAM_CREEP * (seg(t, K.nerve - 0.1, K.zillion) * (1 - u1) + seg(t, K.zillion, K.right) * u1 * (1 - u2) + seg(t, K.right, K.cut) * u2) : 0;
-    const beat = (b: { p: V3; aim: number; fov: number }, out: THREE.Vector3) => out.set(...b.p);
+    const beat = (b: { p: V3 }, out: THREE.Vector3) => out.set(...b.p);
     beat(C.A, camPos).lerp(beat(C.B, tmpA), u1).lerp(beat(C.C, tmpB), u2).add(at.wheel);
     const aim = C.A.aim + (C.B.aim - C.A.aim) * u1;
-    camAim.copy(at.wheel).lerp(at.knuckles, aim + (C.C.aim - aim) * u2);
+    const lift = C.A.lift + (C.B.lift - C.A.lift) * u1;
+    tmpA.copy(at.wheel).lerp(knRest, aim);
+    tmpB.copy(at.wheel).lerp(knMid, C.C.aim);
+    camAim.copy(tmpA).lerp(tmpB, u2);
+    camAim.y += lift + (C.C.lift - lift) * u2;
     camPos.lerp(camAim, creep);
     const fov0 = C.A.fov + (C.B.fov - C.A.fov) * u1;
     return { pos: camPos, aim: camAim, fov: fov0 + (C.C.fov - fov0) * u2 };

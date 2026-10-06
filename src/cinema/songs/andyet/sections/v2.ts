@@ -640,7 +640,8 @@ function hudDraw(ctx: SectionCtx, t: number) {
     const H = S!.hand;
     const P = ctx.cin.portrait;
     const na = smooth(seg(t, w.nerve + 0.1, w.nerve + 0.35)) * (1 - seg(t, w.zillion - 0.2, w.zillion));
-    inkCallout(ctx, H.at.wrist.clone().add(AT.hand), P ? -40 : 120, P ? 200 : 150, V2.hand.nerve, V2.hand.nerveSub, na, 1.6);
+    // above the hand, clear of the lyric band below
+    inkCallout(ctx, H.at.wrist.clone().add(AT.hand), P ? -70 : 170, P ? -250 : -190, V2.hand.nerve, V2.hand.nerveSub, na, 1.6);
     // the counter of wrong patterns runs while the ghosts twitch, then the one right pattern is stamped
     const ca = smooth(seg(t, w.zillion, w.zillion + 0.2)) * (1 - smooth(seg(t, w.right - 0.1, w.right + 0.1)));
     if (ca > 0.01) {

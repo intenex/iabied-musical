@@ -738,6 +738,9 @@ export function skinMaterial(o: SkinOpts = {}) {
     uSqueeze: { value: 0 },
     /** detail: how much the veins stand (0..1) */
     uVeins: { value: 1 },
+    /** detail: the web of the thumb, a segment in bind coordinates (hand frame); zero = none */
+    uWeb0: { value: new THREE.Vector3() },
+    uWeb1: { value: new THREE.Vector3() },
     uNerveCol: { value: (o.nerveColor ?? new THREE.Color(0.25, 0.52, 1.25)).clone() },
     uSegL: { value: S.L },
     uSegR0: { value: S.r0 },
@@ -778,7 +781,9 @@ export function skinMaterial(o: SkinOpts = {}) {
         #define SKIN_SSS 1
         uniform float uNerveFront, uNerve, uTime, uSqueeze, uVeins; uniform vec3 uNerveCol;
         #ifdef SKIN_DETAIL
+        uniform vec3 uWeb0, uWeb1;
         varying vec3 vBind;
+        float segD3(vec3 p, vec3 a, vec3 b){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-10), 0.0, 1.0); return length(pa - ba * h); }
         float segD(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
         #endif
         uniform float uSegL[${NBONES}]; uniform float uSegR0[${NBONES}]; uniform float uSegR1[${NBONES}]; uniform float uSegW[${NBONES}];
@@ -845,7 +850,14 @@ export function skinMaterial(o: SkinOpts = {}) {
               float bow = s + 0.0016 * jl * jl;
               float wr = sin(bow / span * 3.14159 * 2.6 + 0.6 * vn(vec3(jl * 3.0, jd, float(jid))));
               float env = exp(-pow(s / span, 2.0)) * onBack;
+              #ifdef SKIN_DETAIL
+              // deeper, finer-edged lines that read at full size, darker in their valleys
+              float wl = smoothstep(0.45, 1.0, wr);
+              gH -= 0.0003 * wl * env * (1.0 - 0.5 * uSqueeze);
+              gTint *= mix(vec3(1.0), vec3(0.8, 0.66, 0.64), wl * env * 0.5);
+              #else
               gH -= 0.00014 * smoothstep(0.35, 1.0, wr) * env * (1.0 - 0.6 * uSqueeze);
+              #endif
               gTint *= mix(vec3(1.0), vec3(0.93, 0.83, 0.8), env * 0.55);
               // palm-side flexion creases (a double line at the middle joint)
               float onPad = smoothstep(-0.25, -0.7, jd);
@@ -918,6 +930,11 @@ export function skinMaterial(o: SkinOpts = {}) {
               gTint *= mix(vec3(1.0), vec3(1.025, 1.0, 0.94), dorsal);
               gTint *= mix(vec3(1.0), vec3(1.03, 0.93, 0.9), smoothstep(-0.002, -0.009, b.y));
             }
+            // warmth where light passes through thin flesh: the web of the thumb, the knuckle tops, the fingertips
+            float web = exp(-pow(segD3(b, uWeb0, uWeb1) / 0.009, 2.0)) * step(1e-6, distance(uWeb0, uWeb1));
+            gTint *= mix(vec3(1.0), vec3(1.04, 0.86, 0.82), web * 0.75);
+            if (jid >= 0 && jid < 5 && vJoint.x < 0.5) gTint *= mix(vec3(1.0), vec3(1.03, 0.9, 0.87), exp(-pow(vJoint.x / 0.007, 2.0)) * smoothstep(0.2, 0.9, vJoint.y) * 0.6);
+            if (k == 2) gTint *= mix(vec3(1.0), vec3(1.02, 0.88, 0.86), smoothstep(0.45, 1.0, vLoc.x / L) * (1.0 - gNail) * 0.5);
             // flushed finger joints and fingertips (blood close under thin skin)
             if (isDigit && k > 0) gTint *= mix(vec3(1.0), vec3(1.02, 0.9, 0.88), smoothstep(-0.1, 0.6, dors) * exp(-pow(vLoc.x / 0.006, 2.0)) * 0.7);
             // the wrist's creases where the hand bends back (hand frame, across the forearm/palm join)
@@ -985,7 +1002,11 @@ export function skinMaterial(o: SkinOpts = {}) {
             {
               // subsurface: the light wraps past the terminator, warmest in red
               float nl = dot( geometryNormal, directLight.direction );
+              #ifdef SKIN_DETAIL
+              vec3 wrapW = vec3( 0.42, 0.19, 0.11 );
+              #else
               vec3 wrapW = vec3( 0.5, 0.22, 0.13 );
+              #endif
               vec3 wrapNL = clamp( ( vec3( nl ) + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );
               wrapNL = mix( wrapNL, wrapNL * wrapNL * ( 3.0 - 2.0 * wrapNL ), 0.35 );
               reflectedLight.directDiffuse += directLight.color * wrapNL * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );
