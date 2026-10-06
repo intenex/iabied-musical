@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SEA_C, seaR, type Watershed } from '../../../heroes/terrain.ts';
 import { PRE } from '../copy.ts';
+import { fitWidth } from '../../../kit/fit.ts';
 
 /**
  * THE MAP: a big folded road map that unfolds toward the lens, takes a red
@@ -215,6 +216,9 @@ function contours(c: CanvasRenderingContext2D, ws: Watershed, toC: (x: number, z
   }
 }
 
+/** highway shields closer than this to the map's edge (px) are left off */
+const SHIELD_EDGE = 44;
+
 function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershed | null) {
   paperBase(c, W, H, 7);
   const pad = 70;
@@ -286,6 +290,8 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
     for (const l of sorted.slice(-9)) {
       const q = Math.floor(l.p.length / 2 / 3);
       const [x, y] = toC(l.p[q * 2], l.p[q * 2 + 1]);
+      // a shield cut by the map's edge reads as a mistake: only whole ones
+      if (x < SHIELD_EDGE || y < SHIELD_EDGE || x > W - SHIELD_EDGE || y > H - SHIELD_EDGE) continue;
       c.fillStyle = PAPER;
       c.strokeStyle = INK;
       c.lineWidth = 2;
@@ -411,10 +417,13 @@ function drawRoadmap(c: CanvasRenderingContext2D, W: number, H: number) {
   c.lineWidth = 3;
   c.strokeRect(bx + 18, by + 18, bw - 36, bh - 36);
   c.textAlign = 'center';
-  c.font = '900 106px "Big Shoulders Display"';
+  // the words shrink to fit inside the inner rule with 24 px to spare each side (the longer word sets both lines' size)
+  const inner = bw - 36 - 48;
+  const longer = PRE.roadmap.box.reduce((a, w) => (w.length > a.length ? w : a), '');
+  fitWidth(c, longer, inner, { id: 'easy/pre/roadmap-box', family: 'Big Shoulders Display', weight: 900, maxSize: 106 });
   c.fillText(PRE.roadmap.box[0], bx + bw / 2, by + bh / 2 - 30);
   c.fillText(PRE.roadmap.box[1], bx + bw / 2, by + bh / 2 + 80);
-  c.font = '700 38px "Martian Mono"';
+  fitWidth(c, PRE.roadmap.eta, inner, { id: 'easy/pre/roadmap-eta', family: 'Martian Mono', weight: 700, maxSize: 38 });
   c.fillText(PRE.roadmap.eta, bx + bw / 2, by + bh / 2 + 170);
   // a margin scrawl in blue pencil
   c.save();

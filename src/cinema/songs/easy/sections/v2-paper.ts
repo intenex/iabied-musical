@@ -196,9 +196,10 @@ function bpBase(c: CanvasRenderingContext2D, W: number, H: number, title: string
   c.lineTo(W - 34, H - 100);
   c.stroke();
   c.fillStyle = BPL;
-  c.font = '900 40px "Big Shoulders Display"';
+  // both lines shrink to fit the title block (436 px wide, 15 px in from each side)
+  fitWidth(c, title, 406, { id: 'easy/v2/blueprint-title', family: 'Big Shoulders Display', weight: 900, maxSize: 40 });
   c.fillText(title, W - 455, H - 112);
-  c.font = '500 18px "Martian Mono"';
+  fitWidth(c, sub, 406, { id: 'easy/v2/blueprint-sub', family: 'Martian Mono', weight: 500, maxSize: 18 });
   c.fillText(sub, W - 455, H - 62);
 }
 
