@@ -149,8 +149,8 @@ export const SONGS: Song[] = [
     genre: 'Bubblegum Y2K pop', engines: ['INK', 'GLOW'], minutes: 3.0,
     claims: ['C4'], dependsOn: ['go-hard'], video: 'icecream-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/ice-cream/r1/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/ice-cream/r1/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/ice-cream/r2/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/ice-cream/r2/portrait/master.m3u8',
       fallback: { landscape: '/films/ice-cream-720p.mp4', portrait: '/films/ice-cream-720x1280.mp4' },
       score: 'icecream-3d',
     },
