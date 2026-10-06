@@ -39,7 +39,7 @@ All 19 films are released, so And Yet r2 is now the active job (the user, 2026-1
    - `qa-fit` and `qa-contact`;
    - release **r2** with chunked renders, as Nos. 17–19 did: copy `out/render-life-chunks.sh` to `render-andyet-chunks.sh` and set the id `andyet-3d`, the audio's TOTAL frames, a worktree `out/wt02` with node_modules and `public/.cache` linked, and `assets/models` symlinked (And Yet uses real models; see `docs/models.md`);
    - `phone.sh` and `hls.sh` into `out/films-site/and-yet/r2`, then wrangler, catalog r1→r2, a clean-worktree Vercel deploy, and verify live.
-6. Then re-release Nos. 01, 05 and 08 to pick up the sweep fixes (see the table below).
+6. Then re-release Nos. 01, 05 and 08 to pick up the sweep fixes (see the table below). Their cut-frame blends are fixed too (fx-frameT, 2026-10-05: 71c795d6 easy, 4ceabde7 icecream, 40ff8d12 stick); render their releases with `--q '&spp=3'`. Known for No. 01: at 58.267 the lyric sits on the board's EASY CALL / No. 01 text at the bottom of frame (check before release).
 
 ## Earlier handoff (2026-10-02, the session ended at the usage limit)
 **Done** (all committed and pushed):
