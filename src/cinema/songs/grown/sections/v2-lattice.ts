@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { loadFont } from './v2-atlas.ts';
+import { fitWidth } from '../../../kit/fit.ts';
+
+/** widest a number may be in its atlas cell (fraction of the cell; the cell frame is at 0.92) */
+const ATLAS_INK_W = 0.82;
 
 /**
  * THE LATTICE OF NUMBERS: every cell a visible number, and nothing learned
@@ -23,16 +27,20 @@ export async function numberAtlas(n = 64, cell = 256) {
   c.fillStyle = '#fff';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = `400 ${Math.round(cell * 0.24)}px "V2Mono"`;
   const strs: string[] = [];
   for (let i = 0; i < n; i++) {
     const h = Math.sin(i * 91.7 + 3.1) * 43758.5453;
     const f = h - Math.floor(h);
     const v = (f - 0.5) * 2.6;
-    const s = (v < 0 ? '-' : ' ') + Math.abs(v).toFixed(3);
-    strs.push(s.trim());
-    c.fillText(s.trim(), (i % cols) * cell + cell / 2, Math.floor(i / cols) * cell + cell / 2);
+    strs.push((v < 0 ? '-' : '') + Math.abs(v).toFixed(3));
   }
+  // every point sprite shows exactly one cell, so a number wider than its cell is cut
+  // at the cell's edge and its neighbour's digits bleed in: size them all (one size,
+  // it's a mono face) so the widest fits inside the shader's faint cell frame (0.92
+  // of the cell) with a margin
+  const widest = strs.reduce((a, b) => (b.length > a.length ? b : a));
+  fitWidth(c, widest, cell * ATLAS_INK_W, { id: 'grown/lattice/number-atlas', family: 'V2Mono', weight: 400, maxSize: Math.round(cell * 0.24), minSize: Math.round(cell * 0.12) });
+  strs.forEach((s, i) => c.fillText(s, (i % cols) * cell + cell / 2, Math.floor(i / cols) * cell + cell / 2));
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.NoColorSpace;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
