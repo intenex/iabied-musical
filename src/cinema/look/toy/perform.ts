@@ -862,15 +862,13 @@ export class Performer {
     const pick = (i: number, t0: number): RestVariant => {
       const cue = this.scene.director.actor(plan.id, t0);
       // (no 'clasp': the toy's short arms and fat sleeves can't fold or clasp without the forearms meeting)
-      const w: Record<RestVariant, number> = { table: 0.8, clasp: 0, mug: this.mugFree(plan) ? 0.9 : 0, chin: 0.8, back: 0.8 };
+      // (no hand-on-the-mug rest either: a resting hand lies beside the mug; holding it is for drinking)
+      const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
       if (cue.emotion === 'tired' || cue.emotion === 'sleepy' || plan.c.id === 'june') {
         w.chin += 1.2;
         w.back += 0.4;
       }
-      if (cue.emotion === 'amused' || cue.emotion === 'happy') {
-        w.back += 1;
-        w.mug += 0.5;
-      }
+      if (cue.emotion === 'amused' || cue.emotion === 'happy') w.back += 1;
       if (cue.emotion === 'serious' || cue.emotion === 'worried') w.table += 1.2;
       let tot = 0;
       for (const v of Object.values(w)) tot += v;

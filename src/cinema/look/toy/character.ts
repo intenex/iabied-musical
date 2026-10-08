@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
-import { BONES, BI, DIMS, FACE, HAND, HAND_BONES, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
+import { BONES, BI, DIMS, FACE, FAMILY, HAND, HAND_BONES, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, handBindJoints, PIECES, HAND_PIECE } from './sculpt.ts';
 import { vinyl, eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type Medium } from './materials.ts';
 
@@ -252,27 +252,27 @@ const cloth = (c: number, medium: Medium, o: Partial<Look> = {}): Look => ({ col
 export const WARDROBE: Record<CharId, Record<string, Look>> = {
   june: {
     skin: skin(FACE.june.skin),
-    hair: hair(0x3b2622),
+    hair: hair(FAMILY.hair),
     top: cloth(0x34405a, 'jersey'),
     outer: cloth(0xe3d3bb, 'knit', { rough: 0.78, sheen: 0.8, wrap: 0.35, sss: [0.8, 0.6, 0.45], speckle: 0.05, aoAlb: 0.6 }),
     legs: cloth(0x3d5478, 'denim', { rough: 0.7, sheen: 0.4 }),
     trim: { color: 0x8a6a4a, rough: 0.35, coat: 0.6, sheen: 0, wrap: 0.1 },
     shoe: { color: 0xc96f5a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
     sole: { color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
-    brow: { color: 0x3b2622, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
-    lash: { color: 0x22161a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
+    brow: { color: FAMILY.brow, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
+    lash: { color: FAMILY.lash, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
   felix: {
     skin: skin(FACE.felix.skin),
-    hair: hair(0x5b3a26),
+    hair: hair(FAMILY.hair),
     top: cloth(0xe8ac3a, 'jersey', { wrap: 0.3, aoAlb: 0.7 }),
     outer: cloth(0x2e5f92, 'twill', { sheen: 0.45, wrap: 0.3, speckle: 0.04, aoAlb: 0.6 }),
     legs: cloth(0x2f3a52, 'twill', { sheen: 0.4 }),
     trim: { color: 0xf0ebe0, rough: 0.3, coat: 0.6, sheen: 0, wrap: 0.1 },
     shoe: { color: 0x34507a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
     sole: { color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
-    brow: { color: 0x4a2e1e, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
-    lash: { color: 0x2a1a14, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
+    brow: { color: FAMILY.brow, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
+    lash: { color: FAMILY.lash, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
   okafor: {
     skin: skin(FACE.okafor.skin),
@@ -290,7 +290,7 @@ export const WARDROBE: Record<CharId, Record<string, Look>> = {
   },
   ada: {
     skin: skin(FACE.ada.skin),
-    hair: hair(0x2e1c16),
+    hair: hair(FAMILY.hair),
     top: cloth(0xe0664e, 'knit', { rough: 0.78, sheen: 0.7, wrap: 0.35, sss: [0.9, 0.5, 0.4], speckle: 0.04 }),
     outer: cloth(0x2b3a66, 'twill', { sheen: 0.4 }),
     legs: cloth(0x2f8a82, 'jersey', { sheen: 0.4 }),
@@ -299,7 +299,7 @@ export const WARDROBE: Record<CharId, Record<string, Look>> = {
     sole: { color: 0xf08aa0, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
     pack: { color: 0xf2c23a, rough: 0.55, sheen: 0.3, coat: 0.25, wrap: 0.3 },
     bands: { color: 0xf08aa0, rough: 0.4, sheen: 0.2, coat: 0.4, wrap: 0.3 },
-    brow: { color: 0x2e1c16, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
+    brow: { color: FAMILY.brow, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
     lash: { color: 0x22161a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
 };
