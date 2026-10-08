@@ -166,7 +166,7 @@ export class RoomSet {
     this.shade.place(new THREE.Matrix4().makeTranslation(Lp.pos.x, Lp.pos.y, Lp.pos.z));
     this.bulb = new GlowBall({ w: 0.9, color: new THREE.Color(1.0, 0.72, 0.42), intensity: 0, soft: 6 });
     this.bulb.mesh.position.copy(Lp.pos).add(V(0, 0.02, 0));
-    this.moonHaze = new GlowBall({ w: 9, color: new THREE.Color(0.7, 0.75, 0.9), intensity: 0.1, soft: 6 });
+    this.moonHaze = new GlowBall({ w: 12, color: new THREE.Color(0.7, 0.75, 0.9), intensity: 0.1, soft: 6 });
     {
       const w = ARCH.window;
       this.moonHaze.mesh.position.set(w.cx, (w.y0 + w.y1) / 2, w.glassZ).addScaledVector(nt.moonDir, 74);
@@ -412,17 +412,21 @@ export class RoomSet {
         x = x1 + hash(seed++) * 2.5;
       }
     }
-    // a thin crescent
-    const M = this.moonHaze.mesh.position, R0 = this.moonR;
-    const outer: number[] = [], inner: number[] = [], wq: number[] = [];
-    for (let i = 0; i <= 40; i++) {
-      const a = -Math.PI / 2 + (i / 40) * Math.PI;
-      outer.push(M.x + Math.cos(a) * R0, M.y + Math.sin(a) * R0, M.z);
-      inner.push(M.x + Math.cos(a) * R0 * 0.38, M.y + Math.sin(a) * R0, M.z);
-      wq.push(0.35 + 0.65 * Math.sin((i / 40) * Math.PI));
+    // the moon, full and low (where the toy set's sky has it): a ring of light and a halo
+    const M = this.moonHaze.mesh.position, R0 = this.moonR * 1.9;
+    const ring: number[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      ring.push(M.x + Math.cos(a) * R0, M.y + Math.sin(a) * R0, M.z);
     }
-    L.stroke(outer, 41, { width: 2.4, color: [1, 0.95, 0.86], intensity: 1.5, glow: 1.4 }, wq);
-    L.stroke(inner, 41, { width: 1.4, color: [1, 0.95, 0.86], intensity: 0.75, glow: 1 }, wq);
+    L.stroke(ring, 65, { width: 2.6, color: [1, 0.96, 0.88], intensity: 1.7, glow: 1.5 });
+    // a soft inner ring of glow (no features: at this size they read as a face)
+    const inner: number[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      inner.push(M.x + Math.cos(a) * R0 * 0.72, M.y + Math.sin(a) * R0 * 0.72, M.z);
+    }
+    L.stroke(inner, 65, { width: 5, color: [0.8, 0.82, 0.95], intensity: 0.12, glow: 2 });
     L.end();
   }
 
