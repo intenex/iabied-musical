@@ -21,7 +21,8 @@ import { curveV3, springStep, minJerk } from '../kit/motion.ts';
  *   npx tsx render/frames.ts --lab look-clearline --video easy-3d --w 1080 --h 1920 --at 3 --out <dir>
  *   npx tsx render/frames.ts --lab look-clearline --video easy-3d --at 4,4.0833,…,6 --sheet --out <dir>
  *   &cltime=1 logs the lab's own GPU-synced ms per frame (as page warnings); &ss=1..3 sets the
- *   internal supersampling (default 2).
+ *   internal supersampling (default 2; ss=3 shows a faint pale line on June's cheek in the close-up,
+ *   not yet traced, so the look-dev frames use 2).
  *
  * The moment: a kitchen at 1 a.m. JUNE (laptop glow on her face) and FELIX
  * (mid-laugh, the offer letter held up) at a round table under a pendant.
@@ -53,8 +54,13 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // ---------------------------------------------------------------- staging (tweak here)
 const SEAT_Y = 0.47;
-const JUNE_AT = { pos: V(-0.75, SEAT_Y, 0.03), yaw: THREE.MathUtils.degToRad(72) };
-const FELIX_AT = { pos: V(0.77, SEAT_Y, 0.03), yaw: THREE.MathUtils.degToRad(-72) };
+// both chairs are cheated open toward the lens (an animated series' staging); the heads turn part of
+// the way to each other (HEAD_FOLLOW) and the eyes do the rest, so faces read in three-quarter
+const JUNE_AT = { pos: V(-0.74, SEAT_Y, 0.06), yaw: THREE.MathUtils.degToRad(60) };
+const FELIX_AT = { pos: V(0.76, SEAT_Y, 0.06), yaw: THREE.MathUtils.degToRad(-60) };
+const HEAD_FOLLOW = { june: 0.6, felix: 0.58 };
+/** June's hands on the laptop's palm rest, in the laptop's own frame (x toward the hinge, z toward her right) */
+const JUNE_HANDS = { R: V(-0.168, 0.026, 0.078), L: V(-0.172, 0.024, -0.082) };
 
 interface Cam {
   pos: THREE.Vector3;
@@ -66,7 +72,7 @@ const CAMS: Record<'wide' | 'june' | 'felix' | 'portrait' | 'motion', Cam> = {
   // the close-ups are aimed at the measured eyes in setup (see aimCloseUps)
   june: { pos: V(0.3, 1.19, 0.82), tgt: V(-0.64, 1.11, 0.05), fov: 21 },
   felix: { pos: V(-0.28, 1.2, 0.84), tgt: V(0.66, 1.13, 0.05), fov: 21 },
-  portrait: { pos: V(0.0, 1.3, 2.85), tgt: V(0.0, 1.12, -0.1), fov: 56 },
+  portrait: { pos: V(0.0, 1.2, 2.85), tgt: V(0.0, 1.03, -0.1), fov: 56 },
   motion: { pos: V(0.1, 1.22, 1.6), tgt: V(0.04, 1.1, -0.05), fov: 39 },
 };
 
@@ -93,6 +99,9 @@ const arm = (wrist: THREE.Vector3, fwd: THREE.Vector3, back: THREE.Vector3, pole
 function face(o: Partial<FaceParams> = {}): FaceParams {
   return { ...restFace(), ...o };
 }
+
+const onLaptop = (p: THREE.Vector3) => p.clone().applyMatrix4(props.laptop.matrixWorld);
+const lapDir = (x: number, y: number, z: number) => V(x, y, z).transformDirection(props.laptop.matrixWorld);
 
 /** June: tired, serious; at the laptop, eyes on Felix */
 function junePose(t: number, mode: 'listen' | 'speak' | 'motion'): CharacterPose {
@@ -124,26 +133,26 @@ function junePose(t: number, mode: 'listen' | 'speak' | 'motion'): CharacterPose
   return {
     face: f,
     look,
-    headFollow: 0.82,
+    headFollow: HEAD_FOLLOW.june,
     head: { yaw: headYaw, pitch: headPitch, roll: headRoll },
     spine: { pitch: 0.12 + 0.006 * sw, roll: 0.03, yaw: 0.05 },
     breathe: b,
-    armR: arm(V(-0.475, 0.768, 0.14), V(0.96, -0.12, -0.22), V(0, 1, 0), V(-0.3, -0.75, 0.6), blendHand(HAND.rest, HAND.flat, 0.4)),
-    armL: arm(V(-0.5, 0.764, -0.055), V(0.92, -0.14, 0.34), V(0.1, 1, 0), V(-0.3, -0.75, -0.6), HAND.rest),
+    armR: arm(onLaptop(JUNE_HANDS.R), lapDir(1, -0.12, -0.22), V(0, 1, 0), V(-0.45, -0.75, 0.6), blendHand(HAND.rest, HAND.flat, 0.4)),
+    armL: arm(onLaptop(JUNE_HANDS.L), lapDir(1, -0.14, 0.3), V(0.05, 1, 0), V(0.4, -0.75, -0.6), HAND.rest),
   };
 }
 
 /** where Felix's letter hand is (world), as a function of the motion-test time u */
 function felixLetterWrist(u: number) {
-  const rest = V(0.6, 1.05, -0.16);
+  const rest = V(0.56, 1.06, -0.12);
   if (u < 0.6) return rest.clone();
   // the flourish on "predict the future": out toward June on an arc, a shake, back
   return curveV3(u, [
     { t: 0.6, p: rest },
-    { t: 0.98, p: V(0.53, 1.1, -0.1) },
-    { t: 1.36, p: V(0.47, 1.08, -0.05) },
-    { t: 1.62, p: V(0.49, 1.12, -0.06) },
-    { t: 2.0, p: V(0.56, 1.06, -0.12) },
+    { t: 0.98, p: V(0.5, 1.11, -0.07) },
+    { t: 1.36, p: V(0.44, 1.09, -0.02) },
+    { t: 1.62, p: V(0.46, 1.13, -0.03) },
+    { t: 2.0, p: V(0.53, 1.07, -0.09) },
   ]);
 }
 
@@ -160,7 +169,7 @@ function felixPose(t: number, mode: 'laugh' | 'motion'): CharacterPose {
   });
   let headPitch = -0.11, headRoll = 0.06, headYaw = 0.0;
   let spinePitch = -0.06;
-  let wrist = V(0.6, 1.05, -0.16);
+  let wrist = V(0.56, 1.06, -0.12);
   let letterFwd = V(-0.25, 0.95, 0.1);
   let letterBack = V(0.72, 0.1, -0.68);
   if (mode === 'motion') {
@@ -188,7 +197,7 @@ function felixPose(t: number, mode: 'laugh' | 'motion'): CharacterPose {
   return {
     face: f,
     look: mode === 'motion' ? juneEyes.clone() : juneEyes.clone().add(V(0, 0.02, 0)),
-    headFollow: 0.8,
+    headFollow: HEAD_FOLLOW.felix,
     head: { yaw: headYaw + 0.015 * sw, pitch: headPitch, roll: headRoll },
     spine: { pitch: spinePitch + 0.005 * sw, roll: -0.04, yaw: -0.08 },
     breathe: breath(t, 0.3, 2.0),
@@ -245,6 +254,7 @@ const lab: Lab = {
     cl.ss = Number(q.get('ss') ?? 2);
     buildSet(cl);
     props = buildProps(cl);
+    cl.world.updateMatrixWorld(true);
     june = new Character(cl, JUNE);
     felix = new Character(cl, FELIX);
     june.root.position.copy(JUNE_AT.pos);

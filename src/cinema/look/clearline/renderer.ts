@@ -260,7 +260,7 @@ export class ClearLine {
   private clearColor = srgb('#101322');
 
   constructor(readonly cin: Cinema, o: { shadowSize?: number } = {}) {
-    const S = o.shadowSize ?? 2048;
+    const S = o.shadowSize ?? 3072;
     const dt = new THREE.DepthTexture(S, S);
     dt.type = THREE.UnsignedIntType;
     dt.compareFunction = THREE.LessEqualCompare;

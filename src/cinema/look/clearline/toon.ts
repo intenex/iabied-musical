@@ -12,11 +12,15 @@ import { FACE_GLSL, faceUniforms, type FaceUniforms } from './face.ts';
  *
  *   key     the pendant (a spot cone with a hard edge, an inner brighter pool,
  *           hard cast shadows from a shadow map, N·L terminator)
- *   laptop  the screen's Cherenkov blue (a crisp band where the surface faces
- *           the screen inside its range, two falloff steps)
+ *   laptop  the screen's Cherenkov blue: a soft cool wash over whatever faces
+ *           the screen within range (a banded second light broke faces and
+ *           hands into blotches; the hard bands stay with the key)
  *   rim     cool window light on edges turned toward the window (a toon rim)
  *   spec    a crisp highlight shape (glaze, hair sheen, metal)
- *   band    an optional warm band at the terminator (skin)
+ *   band    an optional warm band at the terminator (off on the cast: it
+ *           striped necks)
+ *   shadows the pendant's cast shadows, crisp; skipped past the terminator
+ *           (wrap zone) and off on faces and clothes (spiky hair/arm shadows)
  *
  * Every material writes two targets (MRT): the colour (rgb, alpha = glow) and
  * a G-buffer (view normal octahedral xy, view depth, ink id) that the ink pass
@@ -142,8 +146,8 @@ void main(){
   // the jaw: the front of the lower face drops a little as the mouth opens
   float my = uMouthShape.x * 0.01;
   float wj = smoothstep(my + 0.006, my - 0.03, p.y) * smoothstep(-0.02, 0.05, p.z);
-  p.y -= uJaw * wj * 0.011;
-  p.z -= uJaw * wj * 0.003;
+  p.y -= uJaw * wj * 0.017;
+  p.z -= uJaw * wj * 0.004;
 #endif
   VERT_HOOK
   mat4 M = modelMatrix;
@@ -194,15 +198,18 @@ vec2 octEnc(vec3 n){
   return o;
 }
 float shadowAt(vec3 P, vec3 N){
-  vec4 sc = uShadowMat * vec4(P + N * 0.006, 1.0);
+  // normal offset grows at grazing angles (no acne, no dripping edges on curved cloth)
+  float g = 1.0 - abs(dot(N, normalize(uKeyPos - P)));
+  vec4 sc = uShadowMat * vec4(P + N * (0.005 + 0.012 * g), 1.0);
   if (sc.w <= 0.0) return 1.0;
   vec3 s = sc.xyz / sc.w;
   if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
   float z = s.z - uShadowBias;
+  // a wide filter first (grazing edges are under-sampled), then a crisp threshold: clean cel shadow shapes
   float acc = 0.0;
-  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) acc += texture(uShadowMap, vec3(s.xy + vec2(float(i), float(j)) * uShadowTexel * 1.25, z));
-  acc /= 9.0;
-  float w = max(fwidth(acc), 0.04);
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(uShadowMap, vec3(s.xy + (vec2(float(i), float(j)) - 1.5) * uShadowTexel * 1.6, z));
+  acc /= 16.0;
+  float w = max(fwidth(acc), 0.05);
   return smoothstep(0.5 - w, 0.5 + w, acc);
 }
 ${FACE_GLSL}
@@ -218,7 +225,9 @@ void main(){
   float glow = uGlow;
   float lapK = uLap;
   float alpha = uAlpha;
+#ifndef NO_BACK_DARK
   if (!gl_FrontFacing) { base *= 0.62; shade *= 0.62; }
+#endif
 #ifdef FACE
   faceShade(vL, base, shade, inkC, inkA);
 #endif
@@ -233,7 +242,8 @@ void main(){
     float ndl = dot(Ns, Lk);
     float ca = dot(-Lk, uKeyAxis);
     float cone = aastep(uKeyCos, ca);
-    float sh = uRecv > 0.5 ? shadowAt(vW, N) : 1.0;
+    // past the terminator (the wrap zone) a surface is always behind itself in the shadow map: skip the test there
+    float sh = uRecv > 0.5 ? mix(1.0, shadowAt(vW, N), smoothstep(-0.02, 0.12, dot(N, Lk))) : 1.0;
     float reach = 1.0 - aastep(uKeyRange2, dk);
     float lit = aastep(-uWrap, ndl) * cone * sh * reach;
     float pool = mix(uKeyPoolOuter, 1.0, aastep(uKeyPoolCos, ca)) * mix(0.8, 1.0, 1.0 - aastep(uKeyRange, dk));
@@ -250,10 +260,10 @@ void main(){
     Ll /= dl;
     float facing = smoothstep(-0.1, 0.35, dot(-Ll, uLapN));
     float lw = smoothstep(uLapTh - 0.45, uLapTh + 0.25, dot(Ns, Ll)) * facing * (1.0 - smoothstep(uLapRange * 0.35, uLapRange, dl)) * uLapAmt * lapK;
-    vec3 cool = col * vec3(0.7, 0.86, 1.16) + uLapTint * 0.2;
+    vec3 cool = col * vec3(0.7, 0.85, 1.14) + uLapTint * 0.22;
     col = mix(col, cool, lw);
     // toon rim from the window
-    float r = (1.0 - max(dot(N, V), 0.0)) * max(dot(N, uRimDir), 0.0);
+    float r = (1.0 - max(dot(Ns, V), 0.0)) * max(dot(Ns, uRimDir), 0.0);
     col = mix(col, uRimTint * mix(vec3(1.0), base, 0.45), aastep(uRimTh, r) * uRim);
     // crisp specular shape
     if (uSpec > 0.0) {

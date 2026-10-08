@@ -83,10 +83,10 @@ export const JUNE: CharacterSpec = {
   name: 'june',
   head: S.HEAD_JUNE,
   face: {
-    eyeX: 2.75, eyeY: 10.0, eyeHW: 1.36, eyeUp: 1.3, eyeLo: 0.8, eyeTilt: 0.14,
-    iris: 1.06, pupil: 0.47, lash: 0.34, flick: 0.42,
+    eyeX: 2.8, eyeY: 9.9, eyeHW: 1.42, eyeUp: 1.36, eyeLo: 0.84, eyeTilt: 0.14,
+    iris: 1.12, pupil: 0.5, lash: 0.34, flick: 0.42,
     browIn: 1.15, browOut: 4.15, browY: 12.55, browTh: 0.38, browArch: 0.34,
-    mouthY: 4.3, mouthHW: 1.36,
+    mouthY: 4.65, mouthHW: 1.36,
     noseY: 6.55, noseW: 0.5, noseA: 0.65,
     blushX: 3.9, blushY: 7.0, blush: 0.3,
     droop: 0.22,
@@ -116,8 +116,8 @@ export const FELIX: CharacterSpec = {
   name: 'felix',
   head: S.HEAD_FELIX,
   face: {
-    eyeX: 2.85, eyeY: 9.85, eyeHW: 1.28, eyeUp: 1.1, eyeLo: 0.72, eyeTilt: 0.03,
-    iris: 1.0, pupil: 0.45, lash: 0.28, flick: 0,
+    eyeX: 2.9, eyeY: 9.8, eyeHW: 1.34, eyeUp: 1.16, eyeLo: 0.76, eyeTilt: 0.03,
+    iris: 1.05, pupil: 0.47, lash: 0.28, flick: 0,
     browIn: 1.05, browOut: 4.3, browY: 12.45, browTh: 0.54, browArch: 0.28,
     mouthY: 4.15, mouthHW: 1.6,
     noseY: 6.35, noseW: 0.62, noseA: 0.72,
@@ -276,21 +276,26 @@ export class Character {
     this.ids.acc = cl.ink(`${n}-acc`, { color: '#22161C', width: 1.8, inner: 0.6, touch: 0.5, priority: 5 });
 
     this.faceU = faceUniforms(spec.face);
-    const skinO = { base: c.skin, shade: c.skinShade, band: c.skinBand, bandW: 0.07, rim: 0.9, rimTh: 0.5, wrap: 0.3 };
+    const skinO = { base: c.skin, shade: c.skinShade, rim: 0.9, rimTh: 0.5, wrap: 0.3 };
     this.mats.face = toon(L, {
       ...skinO,
       id: this.ids.skin,
       face: this.faceU,
-      smoothNormal: { c: C(0, 0.11, -0.005), r: C(0.08, 0.11, 0.095), amt: 0.82 },
+      // the face takes no cast shadows: a nose's own shadow reads as a smudge on a cartoon face
+      shadows: false,
+      smoothNormal: { c: C(0, 0.11, -0.005), r: C(0.08, 0.11, 0.095), amt: 0.95 },
     });
     this.mats.skin = toon(L, { ...skinO, id: this.ids.skin });
     this.mats.skinDS = toon(L, { ...skinO, id: this.ids.skin, side: THREE.DoubleSide });
     this.mats.hair = toon(L, { base: c.hair, shade: c.hairShade, id: this.ids.hair, rim: 1, rimTh: 0.45, lap: 0, wrap: 0.2, frag: HAIR_FRAG(spec.hair), uniforms: { uSheen: { value: new THREE.Color().setHex(parseInt(c.hairSpec.slice(1), 16), THREE.LinearSRGBColorSpace) } } });
     this.mats.strand = toon(L, { base: c.hair, shade: c.hairShade, id: this.ids.hair, rim: 0.6, rimTh: 0.5, lap: 0, wrap: 0.2 });
-    this.mats.inner = toon(L, { base: c.inner, shade: c.innerShade, id: this.ids.inner, rim: 0.7, wrap: 0.25, lap: 0 });
-    this.mats.outer = toon(L, { base: c.outer, shade: c.outerShade, id: this.ids.outer, rim: 0.8, side: THREE.DoubleSide, wrap: 0.25, lap: 0, frag: KNIT_FRAG(spec.outfit === 'cardigan', false) });
-    this.mats.sleeve = toon(L, { base: c.outer, shade: c.outerShade, id: this.ids.outer, rim: 0.8, side: THREE.DoubleSide, wrap: 0.25, lap: 0, frag: KNIT_FRAG(spec.outfit === 'cardigan', true) });
-    this.mats.collar = toon(L, { base: spec.outfit === 'cardigan' ? '#EDBE6C' : c.outer, shade: spec.outfit === 'cardigan' ? '#B07A52' : c.outerShade, id: this.ids.collar, rim: 0.8, wrap: 0.3, lap: 0, frag: spec.outfit === 'cardigan' ? KNIT_FRAG(true, true) : '' });
+    // clothes take no cast shadows: hair tips and arms throw spiky shapes on curved cloth; the
+    // neck, hands, table and floor still do (the shapes that sell contact)
+    this.mats.inner = toon(L, { base: c.inner, shade: c.innerShade, id: this.ids.inner, rim: 0.7, wrap: 0.25, lap: 0, shadows: false });
+    this.mats.outer = toon(L, { base: c.outer, shade: c.outerShade, id: this.ids.outer, rim: 0.8, side: THREE.DoubleSide, wrap: 0.25, lap: 0, shadows: false, frag: KNIT_FRAG(spec.outfit === 'cardigan', false) });
+    // sleeves are re-swept every pose and bend hard at the elbow: no cast shadows on them (they streak)
+    this.mats.sleeve = toon(L, { base: c.outer, shade: c.outerShade, id: this.ids.outer, rim: 0.8, side: THREE.DoubleSide, wrap: 0.25, lap: 0, shadows: false, defines: { NO_BACK_DARK: 1 }, frag: KNIT_FRAG(spec.outfit === 'cardigan', true) });
+    this.mats.collar = toon(L, { base: spec.outfit === 'cardigan' ? '#EDBE6C' : c.outer, shade: spec.outfit === 'cardigan' ? '#B07A52' : c.outerShade, id: this.ids.collar, rim: 0.8, wrap: 0.3, lap: 0, shadows: false, frag: spec.outfit === 'cardigan' ? KNIT_FRAG(true, true) : '' });
     this.mats.legs = toon(L, { base: c.legs, shade: c.legsShade, id: this.ids.legs, rim: 0.6, wrap: 0.2, lap: 0 });
     this.mats.shoes = toon(L, { base: c.shoes, shade: spec.outfit === 'cardigan' ? '#8E93AE' : '#17171F', id: this.ids.legs, rim: 0.5, lap: 0 });
     this.mats.chair = toon(L, { base: c.chair, shade: c.chairShade, id: this.ids.chair, rim: 0.5, spec: 0.5, specSize: 0.015, lap: 0 });
@@ -308,7 +313,7 @@ export class Character {
     this.spine.add(this.neck);
     this.neck.position.set(0, B.shoulderY + 0.012 - 0.1, -0.012);
     this.neck.add(this.head);
-    this.head.position.set(0, 0.058, 0.008);
+    this.head.position.set(0, 0.05, 0.01);
     this.head.scale.setScalar(spec.headScale);
 
     // ---- sculpts
@@ -359,17 +364,22 @@ export class Character {
       }
       for (const sx of [-1, 1]) {
         const e = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 10, 8), this.mats.gold);
-        e.position.set(sx * 0.088, 0.078, -0.006);
+        e.position.set(sx * 0.085, 0.079, -0.016);
         this.head.add(e);
       }
     }
     // ---- arms and hands
     this.sleeves = { L: new Tube(36, 18), R: new Tube(36, 18) };
     const sleeveMat = this.mats.sleeve;
-    cl.world.add(new THREE.Mesh(this.sleeves.L.geo, sleeveMat), new THREE.Mesh(this.sleeves.R.geo, sleeveMat));
+    const sl = [new THREE.Mesh(this.sleeves.L.geo, sleeveMat), new THREE.Mesh(this.sleeves.R.geo, sleeveMat)];
+    cl.world.add(...sl);
+    // arms cast no shadows: on curved cloth an arm's shadow reads as drips, not form
+    cl.noCast(...sl);
     if (spec.outfit === 'overshirt') {
       this.fore = { L: new Tube(20, 16), R: new Tube(20, 16) };
-      cl.world.add(new THREE.Mesh(this.fore.L.geo, this.mats.skinDS), new THREE.Mesh(this.fore.R.geo, this.mats.skinDS));
+      const fa = [new THREE.Mesh(this.fore.L.geo, this.mats.skinDS), new THREE.Mesh(this.fore.R.geo, this.mats.skinDS)];
+      cl.world.add(...fa);
+      cl.noCast(...fa);
     }
     const palm = S.bakePalm();
     this.handL = new Hand(this.mats.skin, palm, 'L', spec.handSize);
@@ -401,7 +411,8 @@ export class Character {
     const neckRing = (a: number, rad: number, yy: number) => C(Math.sin(a) * rad, yy, Math.cos(a) * rad - 0.012);
     const L = side(1);
     const R = side(-1).reverse();
-    const nr = B.neckR + (cardigan ? 0.03 : 0.016);
+    // the band sits on the neckline (garmentSDF carves the neck hole at 0.08–0.082)
+    const nr = cardigan ? B.neckR + 0.03 : 0.084;
     const via = [
       ...L,
       neckRing(0.55, nr + 0.006, ny - 0.03),
@@ -499,7 +510,7 @@ export class Character {
     const { elbow, wrist } = solveElbow(Sh, a.wrist, sp.upper, sp.fore, a.pole);
     // the sleeve starts inside the body, toward its centre
     const inward = C(side === 'L' ? -1 : 1, 0.25, 0).transformDirection(this.spine.matrixWorld);
-    const S0 = Sh.clone().addScaledVector(inward, 0.075);
+    const S0 = Sh.clone().addScaledVector(inward, 0.09);
     const fdir = wrist.clone().sub(elbow).normalize();
     const W1 = wrist.clone().addScaledVector(fdir, 0.012);
     const via = [S0, Sh, Sh.clone().lerp(elbow, 0.62), elbow, elbow.clone().lerp(W1, 0.32), W1];
@@ -508,7 +519,7 @@ export class Character {
     if (sp.outfit === 'cardigan') {
       const pts = curvePts(via, this.sleeves[side].segs);
       this.sleeves[side].sweep(pts, (s) => {
-        const base = THREE.MathUtils.lerp(0.04, 0.06, THREE.MathUtils.smoothstep(s, 0.02, 0.16)) - 0.02 * s;
+        const base = THREE.MathUtils.lerp(0.03, 0.06, THREE.MathUtils.smoothstep(s, 0.12, 0.24)) - 0.02 * s;
         const cuff = Math.exp(-Math.pow((s - 0.935) / 0.035, 2)) * 0.007;
         const end = s > 0.975 ? (s - 0.975) * -0.25 : 0;
         return base + cuff + end;
@@ -516,7 +527,7 @@ export class Character {
     } else {
       const pts = curvePts(via, this.sleeves[side].segs, 0, 0.6);
       this.sleeves[side].sweep(pts, (s) => {
-        const base = THREE.MathUtils.lerp(0.04, 0.058, THREE.MathUtils.smoothstep(s, 0.02, 0.2)) - 0.012 * s;
+        const base = THREE.MathUtils.lerp(0.028, 0.058, THREE.MathUtils.smoothstep(s, 0.2, 0.36)) - 0.012 * s;
         const cuff = Math.exp(-Math.pow((s - 0.9) / 0.07, 2)) * 0.008;
         return base + cuff;
       }, hint);
@@ -552,8 +563,8 @@ function HAIR_FRAG(kind: 'june' | 'felix') {
     float th = atan(dn.x, dn.z);
     float teeth = 0.035 * abs(sin(th * 16.0)) + 0.015 * sin(th * 37.0);
     float w = fwidth(lat) * 0.8;
-    float band = smoothstep(0.66 - teeth - w, 0.66 - teeth + w, lat) * (1.0 - smoothstep(0.86 - w, 0.86 + w, lat)) * smoothstep(-0.2, 0.25, dn.z);
-    base = mix(base, uSheen, band);
+    float band = smoothstep(0.74 - teeth * 0.7 - w, 0.74 - teeth * 0.7 + w, lat) * (1.0 - smoothstep(0.9 - w, 0.9 + w, lat)) * smoothstep(-0.2, 0.25, dn.z);
+    base = mix(base, uSheen, band * 0.75);
     vec3 a = ${axis};
     vec3 d = vL - a;
     float ang = atan(d.x, d.y);

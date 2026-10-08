@@ -194,14 +194,14 @@ export function buildProps(cl: ClearLine): Props {
   screen.position.set(-0.1025, -0.0006, 0);
   lid.add(screen);
   // a small sticker on the back of the lid: a hand held up, "stop"
-  const stk = new THREE.Mesh(new THREE.CircleGeometry(0.022, 32), toon(L, { base: '#3D7BFF', shade: '#26406E', id: idLap, frag: /* glsl */ `
-    { vec2 p = vL.xy / 0.022; float bar = step(abs(p.x), 0.5) * step(abs(p.y), 0.16); inkC = vec3(0.97, 0.96, 1.0); inkA = bar; }
+  const stk = new THREE.Mesh(new THREE.CircleGeometry(0.016, 32), toon(L, { base: '#3D7BFF', shade: '#26406E', id: idLap, frag: /* glsl */ `
+    { vec2 p = vL.xy / 0.016; float bar = step(abs(p.x), 0.5) * step(abs(p.y), 0.16); inkC = vec3(0.97, 0.96, 1.0); inkA = bar; }
   ` }));
-  stk.position.set(-0.12, 0.0072, 0.06);
+  stk.position.set(-0.15, 0.0072, 0.09);
   stk.rotation.set(-Math.PI / 2, 0, 0);
   lid.add(stk);
-  laptop.position.set(-0.31, TABLE_Y, 0.03);
-  laptop.rotation.y = -0.08;
+  laptop.position.set(-0.3, TABLE_Y, 0.3);
+  laptop.rotation.y = -0.52;
   cl.world.add(laptop);
   const screenFrame = () => {
     laptop.updateMatrixWorld(true);

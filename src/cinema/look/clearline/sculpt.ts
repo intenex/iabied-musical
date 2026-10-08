@@ -81,6 +81,46 @@ export function knots(t: number, ks: [number, number][]) {
   return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
 }
 
+/**
+ * Laplacian normal smoothing over the mesh's own edges: cel shading draws the terminator exactly
+ * where N·L crosses a threshold, so ripples a few cells wide (from smooth unions and carves) show
+ * as dripping edges. A few passes make the bands follow the big form.
+ */
+export function smoothNormals(g: THREE.BufferGeometry, passes = 3, keep = 0.35) {
+  const idx = g.getIndex()!.array;
+  const n = g.getAttribute('normal') as THREE.BufferAttribute;
+  const count = n.count;
+  let cur = Float32Array.from(n.array as Float32Array);
+  for (let p = 0; p < passes; p++) {
+    const acc = new Float32Array(count * 3);
+    const deg = new Float32Array(count);
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      for (const [i, j] of [[a, b], [b, c], [c, a], [b, a], [c, b], [a, c]]) {
+        acc[i * 3] += cur[j * 3];
+        acc[i * 3 + 1] += cur[j * 3 + 1];
+        acc[i * 3 + 2] += cur[j * 3 + 2];
+        deg[i]++;
+      }
+    }
+    const next = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const d = Math.max(deg[i], 1);
+      let x = cur[i * 3] * keep + (acc[i * 3] / d) * (1 - keep);
+      let y = cur[i * 3 + 1] * keep + (acc[i * 3 + 1] / d) * (1 - keep);
+      let z = cur[i * 3 + 2] * keep + (acc[i * 3 + 2] / d) * (1 - keep);
+      const l = Math.hypot(x, y, z) || 1;
+      next[i * 3] = x / l;
+      next[i * 3 + 1] = y / l;
+      next[i * 3 + 2] = z / l;
+    }
+    cur = next;
+  }
+  (n.array as Float32Array).set(cur);
+  n.needsUpdate = true;
+  return g;
+}
+
 export function bake(f: SDF, min: V3, max: V3, cell: number): THREE.BufferGeometry {
   return meshSDFBand(f, { x: min[0], y: min[1], z: min[2] }, { x: max[0], y: max[1], z: max[2] }, cell, { levels: [8, 2, 1] });
 }
@@ -104,13 +144,13 @@ export interface HeadShape {
 
 export const HEAD_JUNE: HeadShape = {
   cranium: { c: [0, 0.142, -0.012], r: [0.084, 0.094, 0.096] },
-  face: { c: [0, 0.09, 0.02], r: [0.067, 0.074, 0.074] },
-  chin: { c: [0, 0.034, 0.052], r: [0.027, 0.023, 0.025] },
-  jawW: 0.036,
-  jawSlope: 0.6,
-  chinY: 0.022,
-  nose: { c: [0, 0.084, 0.086], r: [0.0078, 0.017, 0.012], tip: [0, 0.071, 0.096], tipR: 0.0082 },
-  lip: { c: [0, 0.052, 0.079], r: [0.021, 0.011, 0.011] },
+  face: { c: [0, 0.092, 0.02], r: [0.067, 0.07, 0.074] },
+  chin: { c: [0, 0.04, 0.051], r: [0.028, 0.023, 0.025] },
+  jawW: 0.04,
+  jawSlope: 0.62,
+  chinY: 0.028,
+  nose: { c: [0, 0.084, 0.09], r: [0.0078, 0.018, 0.013], tip: [0, 0.073, 0.103], tipR: 0.0085 },
+  lip: { c: [0, 0.056, 0.079], r: [0.021, 0.011, 0.011] },
   ear: { c: [0.08, 0.098, -0.014], r: [0.0105, 0.023, 0.016] },
 };
 
@@ -121,7 +161,7 @@ export const HEAD_FELIX: HeadShape = {
   jawW: 0.044,
   jawSlope: 0.55,
   chinY: 0.018,
-  nose: { c: [0, 0.083, 0.088], r: [0.0092, 0.019, 0.013], tip: [0, 0.069, 0.098], tipR: 0.0096 },
+  nose: { c: [0, 0.083, 0.093], r: [0.0094, 0.02, 0.014], tip: [0, 0.07, 0.107], tipR: 0.0104 },
   lip: { c: [0, 0.05, 0.08], r: [0.023, 0.011, 0.011] },
   ear: { c: [0.083, 0.095, -0.014], r: [0.011, 0.025, 0.017] },
 };
@@ -135,7 +175,7 @@ export function headSDF(h: HeadShape): SDF {
     lower = smin(lower, ell(x, y, z, h.chin.c, h.chin.r), 0.03);
     // the jaw: the lower face tapers to the chin (a soft wedge, only below the cheekbones)
     const wedge = (ax - (h.jawW + h.jawSlope * (y - h.chinY))) / k;
-    lower = smax(lower, wedge, 0.022);
+    lower = smax(lower, wedge, 0.036);
     d = smin(d, lower, 0.036);
     const nose = smin(ell(x, y, z, h.nose.c, h.nose.r), ell(x, y, z, h.nose.tip, [h.nose.tipR, h.nose.tipR * 0.92, h.nose.tipR * 0.88]), 0.009);
     d = smin(d, nose, 0.012);
@@ -213,7 +253,7 @@ export function hairFelixSDF(): SDF {
 }
 
 export function bakeHair(f: SDF, cell = 0.0022) {
-  return bake(f, [-0.13, 0.04, -0.16], [0.13, 0.28, 0.14], cell);
+  return smoothNormals(bake(f, [-0.13, 0.04, -0.16], [0.13, 0.28, 0.14], cell), 3, 0.4);
 }
 
 // ---------------------------------------------------------------- bodies (seated)
@@ -268,7 +308,7 @@ export function garmentSDF(b: BodyShape, o: { loft: number; open: number; openFl
 }
 
 export function bakeBody(f: SDF, cell = 0.0034) {
-  return bake(f, [-0.26, -0.03, -0.2], [0.26, 0.58, 0.2], cell);
+  return smoothNormals(bake(f, [-0.26, -0.03, -0.2], [0.26, 0.58, 0.2], cell), 6, 0.3);
 }
 
 export function legsSDF(): SDF {

@@ -145,8 +145,8 @@ const TILE_FRAG = /* glsl */ `
 const WOOD_FRAG = /* glsl */ `
   {
     // oak: soft long grain bands
-    float gr = sin(vW.x * 38.0 + sin(vW.z * 9.0) * 2.0 + sin(vW.x * 5.0) * 1.5);
-    float k = smoothstep(0.55, 0.9, gr) * 0.06;
+    float gr = sin(vW.x * 95.0 + sin(vW.z * 3.1) * 0.9 + sin(vW.x * 6.0) * 1.4);
+    float k = smoothstep(0.7, 0.95, gr) * 0.045;
     base *= 1.0 - k; shade *= 1.0 - k;
   }
 `;
@@ -335,12 +335,20 @@ export function buildSet(cl: ClearLine): KitchenSet {
   }
   // counter things: a kettle, a fruit bowl, a cutting board, a small herb pot on the sill
   const kettleM = toon(L, { base: '#E8EAEE', shade: '#4F5679', id: ink.deco, spec: 1, specSize: 0.03 });
-  const kettle = new THREE.Mesh(new THREE.LatheGeometry([0.0, 0.085, 0.1, 0.098, 0.085, 0.06, 0.03, 0.0].map((r, i) => new THREE.Vector2(r + 1e-4, i * 0.03)), 32), kettleM);
+  // a modern kettle: a tapered body, a lid with a knob, a handle across the top, a short spout
+  const kpts = [[0.0, 0.0], [0.082, 0.0], [0.088, 0.008], [0.09, 0.03], [0.083, 0.13], [0.072, 0.17], [0.05, 0.178], [0.05, 0.186], [0.012, 0.19], [0.012, 0.2], [0.0, 0.205]]
+    .map(([r, y]) => new THREE.Vector2(r + 1e-4, y));
+  const kettle = new THREE.Mesh(new THREE.LatheGeometry(kpts, 40), kettleM);
   kettle.position.set(-1.65, 0.92, WALL_Z + 0.3);
   root.add(kettle);
-  const kh = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 10, 24, Math.PI), toon(L, { base: '#2C2D38', shade: '#15161F', id: ink.deco }));
-  kh.position.set(-1.65, 1.13, WALL_Z + 0.3);
+  const darkM = toon(L, { base: '#2C2D38', shade: '#15161F', id: ink.deco });
+  const kh = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.011, 10, 24, Math.PI), darkM);
+  kh.position.set(-1.65, 1.1, WALL_Z + 0.3);
   root.add(kh);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.06, 16), kettleM);
+  spout.position.set(-1.65 + 0.095, 0.92 + 0.12, WALL_Z + 0.3);
+  spout.rotation.z = -0.9;
+  root.add(spout);
   const bowlM = toon(L, { base: '#7F95C8', shade: '#2E3866', id: ink.deco });
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.13, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bowlM);
   bowl.material.side = THREE.DoubleSide;
