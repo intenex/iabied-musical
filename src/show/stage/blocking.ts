@@ -22,9 +22,10 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  *   @do NAME drop <prop>          put it down where they are (the look decides the spot)
  *   @do NAME give <prop> <NAME>   hand it over
  *   @do NAME gesture <name>       a one-shot gesture (GESTURES below)
- *   @do NAME open <opening>       open the door, the window or the freezer by its handle: walks to the
+ *   @do NAME open <opening> [ajar]  open the door, the window or the freezer by its handle: walks to the
  *   @do NAME close <opening>      opening's handle mark first (standing up if seated); the prop changes
- *                                 when the hand is on the handle (`since`), with `by` = NAME
+ *                                 when the hand is on the handle (`since`), with `by` = NAME. `ajar`
+ *                                 opens it part way (someone keeping hold of it, talking through the gap)
  *   A trailing ~ starts the action with the next line instead of in the gap after the previous one.
  *
  * ── @set ─────────────────────────────────────────────────────────────────
@@ -70,8 +71,9 @@ export const REACH = 0.35;
 export const STEP = 0.6;
 
 /** where someone stands to work each opening, from inside the flat and from the porch side */
-export const OPERATE: Record<string, { inside: string; outside: string; near: string[] }> = {
-  door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch'] },
+export const OPERATE: Record<string, { inside: string; outside: string; near: string[]; closeFrom?: string[] }> = {
+  // an ajar or open front door is pushed shut from the room side of its leaf: from just inside it too
+  door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch'], closeFrom: ['door-handle', 'door'] },
   window: { inside: 'window-handle', outside: 'window-handle', near: ['window'] },
   freezer: { inside: 'freezer-handle', outside: 'freezer-handle', near: ['freezer', 'fridge', 'counter'] },
 };
@@ -237,7 +239,7 @@ export class Blocking {
       settle(a, t0);
       const here = lastWalk(a.id)?.to ?? a.to;
       const o = OPERATE[prop];
-      const mark = o ? (PORCH_SIDE.has(here) ? o.outside : o.inside) : here;
+      const mark = !o ? here : value === 'closed' && o.closeFrom?.includes(here) ? here : PORCH_SIDE.has(here) ? o.outside : o.inside;
       let tHand = t0 + REACH;
       if (here !== mark) {
         const start = startPosture(a, 'stand', t0);
@@ -325,7 +327,7 @@ export class Blocking {
         }
         case 'open':
         case 'close': {
-          const value = op.verb === 'open' ? 'open' : 'closed';
+          const value = op.verb === 'open' ? (y === 'ajar' ? 'ajar' : 'open') : 'closed';
           if (instant(op)) props[x] = { value, prev: props[x]?.value, since: -1e9, by: a.id };
           else operate(a, x, value, t0);
           break;
