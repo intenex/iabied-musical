@@ -199,6 +199,32 @@ export const KITCHEN = {
   shelfY: 1.55,
 } as const;
 
+// ─────────────────────────────────────────────────────────────── dressing (visible furniture beyond the kitchen run)
+/** things the toy set builds that Lumen may redraw: centres / extents in world metres */
+export const DRESSING = {
+  /** the wall clock (live hands: the show's time) on the left wall's back section, facing +x */
+  clock: { pos: [ROOM.left + 0.03, 1.9, -1.78] as XYZ, r: 0.17, facing: PI / 2 },
+  /** the round rug under the table */
+  rug: { cx: 0, cz: 0.05, rx: 1.35, rz: 1.05 },
+  /** the open oak shelf over the counter, and the hood over the stove */
+  shelf: { x0: 0.28, x1: 0.95, y: KITCHEN.shelfY, z0: ROOM.back, z1: ROOM.back + 0.26 },
+  hood: { x0: 0.98, x1: 1.58, y0: 1.58, y1: 1.78, z0: ROOM.back, z1: ROOM.back + 0.48 },
+  /** the tall corner plant (left of the window) */
+  plant: { x: -1.9, z: -2.1, h: 1.7 },
+  /** the radiator under the window */
+  radiator: { x0: WINDOW.x0 + 0.15, x1: WINDOW.x1 - 0.15, y0: 0.12, y1: 0.7, z: ROOM.back + 0.06 },
+  /** coat hooks by the front door (right wall, camera side of the door) and the shoe bench under them */
+  hooks: { x: ROOM.right - 0.02, z0: 0.05, z1: 1.0, y: 1.62 },
+  bench: { x0: ROOM.right - 0.36, x1: ROOM.right, z0: 0.05, z1: 1.0, h: 0.45 },
+  /** the low sideboard on the camera-side wall, with art above it, and a bookcase */
+  sideboard: { x0: -1.6, x1: 0.6, z0: ROOM.front - 0.45, z1: ROOM.front, h: 0.78 },
+  bookcase: { x0: 0.95, x1: 1.85, z0: ROOM.front - 0.34, z1: ROOM.front, h: 1.95 },
+  art: [
+    { x: -0.95, y: 1.55, z: ROOM.front - 0.01, w: 0.6, h: 0.8 },
+    { x: -0.15, y: 1.45, z: ROOM.front - 0.01, w: 0.45, h: 0.6 },
+  ],
+} as const;
+
 // ─────────────────────────────────────────────────────────────── the marks
 export const MARK_POS: Record<string, MarkPos> = {
   'chair-june': { x: SEATS['chair-june'].hip[0], z: SEATS['chair-june'].hip[2], yaw: SEATS['chair-june'].yaw },
@@ -331,8 +357,10 @@ export const OBSTACLES: { name: string; rect: [number, number, number, number] }
   { name: 'kitchen', rect: [KITCHEN.x0, ROOM.back, KITCHEN.x1, KITCHEN.zFront] },
   { name: 'fridge', rect: [KITCHEN.fridge.x0, ROOM.back, KITCHEN.fridge.x1, KITCHEN.fridge.z1] },
   { name: 'radiator', rect: [WINDOW.x0 + 0.1, ROOM.back, WINDOW.x1 - 0.1, ROOM.back + 0.1] },
-  { name: 'sideboard', rect: [-1.6, ROOM.front - 0.45, 0.6, ROOM.front] },
-  { name: 'plant', rect: [-2.1, -2.3, -1.72, -1.92] },
+  { name: 'sideboard', rect: [DRESSING.sideboard.x0, DRESSING.sideboard.z0, DRESSING.sideboard.x1, DRESSING.sideboard.z1] },
+  { name: 'bookcase', rect: [DRESSING.bookcase.x0, DRESSING.bookcase.z0, DRESSING.bookcase.x1, DRESSING.bookcase.z1] },
+  { name: 'bench', rect: [DRESSING.bench.x0, DRESSING.bench.z0, DRESSING.bench.x1, DRESSING.bench.z1] },
+  { name: 'plant', rect: [-2.1, -2.3, -1.68, -1.9] },
 ];
 /** the body radius a walker keeps from obstacles and walls */
 export const BODY_R = 0.26;
