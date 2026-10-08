@@ -16,21 +16,22 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (2:28 a.m. FELIX drops into his chair.)
 
 @do FELIX sit chair-felix ~
-FELIX: "Something we don't have a word for yet." That's unfalsifiable. You can say that about anything. Give me something real. No magic.
-JUNE: Fine. A game. I name a trick, you tell me if a superintelligence, smarter than all of us put together, could pull it off. One rule: every trick is one humans have already done.
-FELIX: [warming to it] And it's *could*, not *would*. Because *would* it—
-JUNE: Different question. Don't ask why.
+FELIX: [quoting her, exasperated] "Something we don't have a word for yet." [sharp] That's unfalsifiable. You can say that about anything. [demanding] Give me something real. No magic.
+JUNE: [tired, taking up the challenge] Fine. A game. [clear, brisk] I name a trick, you tell me if a superintelligence, smarter than all of us put together, could pull it off. [firm] One rule: every trick is one humans have already done.
+FELIX: [warming to it, quick] And it's *could*, not *would*. [lawyerly] Because *would* it—
+JUNE: [cutting him off, dry] Different question. [deadpan] Don't ask why.
 
 ? side speed-limits "Isn't thinking different from doing?"
-FELIX: Thinking isn't doing. Real things need experiments. Factories. Years.
-JUNE: Some do. Maybe there's no death ray to discover. But it can run a thousand experiments at once, and nature is full of tricks we haven't worked out yet.
-FELIX: So, no magic.
-JUNE: Just what nature already does. That's the game.
+FELIX: [reasonable, engineer mode] Thinking isn't doing. Real things need experiments. Factories. [emphatic] Years.
+JUNE: [fair, honest] Some do. Maybe there's no death ray to discover. [quiet, serious] But it can run a thousand experiments at once, and nature is full of tricks we haven't worked out yet.
+FELIX: [checking, a little relieved] So, no magic.
+JUNE: [dry] Just what nature already does. [simply] That's the game.
 ?end
 
 (JUNE picks up a spoon and holds it like a microphone.)
 @do JUNE hold spoon
 @do JUNE gesture raise
-JUNE: [game-show voice] Live! From the kitchen table!
+@beat 0.8
+JUNE: [suddenly loud, cheesy game-show host voice] Live! From the kitchen table!
 @do FELIX gesture laugh ~
-FELIX: [laughing] Oh no.
+FELIX: [laughing despite himself] Oh no.

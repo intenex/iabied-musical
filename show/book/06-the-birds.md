@@ -18,29 +18,33 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (1:21 a.m. JUNE has opened the window. One star over the city. FELIX comes to stand beside her.)
 
 @do FELIX go window ~
-FELIX: Anything that smart would figure out what's *right*. Smarter means wiser. Wiser means kinder.
+FELIX: [quiet, hopeful] Anything that smart would figure out what's *right*. [earnest] Smarter means wiser. Wiser means kinder.
 (JUNE nods at a sheet of homework on the fridge: PRIME NUMBERS, in a child's handwriting.)
 @do JUNE look homework
 @do FELIX look homework
-JUNE: Ada's homework. Primes: numbers you can't lay out in neat rows. Is ninety-one prime?
-FELIX: [confident] ...Yes.
-JUNE: Seven rows of thirteen.
-FELIX: [beat] Okay. Ow.
-JUNE: Now you know. Do you *care*? Do you want to build your house out of a prime number of bricks?
-FELIX: Why would I want that?
-JUNE: Exactly. Knowing isn't caring.
+@beat 0.8
+JUNE: [quietly, fond] Ada's homework. [explaining] Primes: numbers you can't lay out in neat rows. [testing him] Is ninety-one prime?
+FELIX: [thinking, then confident] ...Yes.
+JUNE: [deadpan] Seven rows of thirteen.
+@beat 0.6
+FELIX: [wincing, a small laugh] Okay. Ow.
+JUNE: [gently] Now you know. [pointed] Do you *care*? [dry] Do you want to build your house out of a prime number of bricks?
+FELIX: [baffled] Why would I want that?
+JUNE: [quiet, serious] Exactly. [softly] Knowing isn't caring.
 
 ? side learn-values "It reads everything we write. Won't it learn our values?"
-FELIX: It reads everything we've ever written. It'll learn our values.
-JUNE: It'll learn them perfectly. It'll know exactly what we want.
-FELIX: Then—
-JUNE: You know exactly what the ants under your sink want.
-FELIX: Sugar.
-JUNE: And?
-FELIX: [beat] ...I bought traps.
+FELIX: [hopeful, reasoning it out] It reads everything we've ever written. It'll learn our values.
+JUNE: [calm, agreeing] It'll learn them perfectly. [quiet] It'll know exactly what we want.
+FELIX: [relieved] Then—
+JUNE: [dry, cutting in] You know exactly what the ants under your sink want.
+FELIX: [warily] Sugar.
+JUNE: [pressing, deadpan] And?
+@beat 0.6
+FELIX: [sheepish, quietly] ...I bought traps.
 ?end
 
-FELIX: Nobody cares about prime numbers.
+FELIX: [dismissive, light] Nobody cares about prime numbers.
 @do JUNE face window ~
 @do JUNE look window ~
-JUNE: [softly] Somebody might. Somewhere.
+@beat 0.6
+JUNE: [softly, wistful] Somebody might. [faraway, uneasy] Somewhere.

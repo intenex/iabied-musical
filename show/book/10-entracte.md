@@ -18,33 +18,35 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.15
 (2:51 a.m. FELIX opens the door. MR. OKAFOR from downstairs, in a bathrobe.)
 
-OKAFOR: [grumpy, sleepy] It's three in the morning. Somebody up here is hosting a game show.
-FELIX: [caught] That was... my sister.
+OKAFOR: [sleepy, grumpy, a gravelly yawn] It's three in the morning. [dry] Somebody up here is hosting a game show.
+FELIX: [caught, sheepish, hushed] That was... my sister.
 (OKAFOR squints past FELIX at the letter on the table.)
 @do OKAFOR look letter
-OKAFOR: What's all this?
-FELIX: A job offer. Building an AI smarter than people.
-OKAFOR: Smarter than you?
-FELIX: That's the idea.
-OKAFOR: [considering] I had a boss smarter than me once. Didn't love it. But he needed me to show up.
+@beat 0.6
+OKAFOR: [squinting, gruff] What's all this?
+FELIX: [awkward, still a bit proud] A job offer. Building an AI smarter than people.
+OKAFOR: [dry, unimpressed] Smarter than you?
+FELIX: [weak smile, unsure] That's the idea.
+OKAFOR: [considering, slow] I had a boss smarter than me once. [dry] Didn't love it. [plain] But he needed me to show up.
 @beat 1.0
-OKAFOR: This thing gonna need you to show up?
+OKAFOR: [plain, quiet, sincere] This thing gonna need you to show up?
 @beat 1.5
-FELIX: [quietly] ...Goodnight, Mr. Okafor.
+FELIX: [quietly, shaken] ...Goodnight, Mr. Okafor.
 @do OKAFOR exit outside ~
-OKAFOR: [shuffling off] Keep it down.
+OKAFOR: [grumbling, walking away] Keep it down.
 (FELIX closes the door. He stays there, one hand on the latch.)
 @do FELIX close door
 @beat 1.0
-FELIX: [quietly, not turning around] How would it actually go? Not a fable.
-JUNE: I can make one up. The path's invented. The ending isn't.
+FELIX: [quietly, not turning around, scared] How would it actually go? [serious] Not a fable.
+JUNE: [softly, careful] I can make one up. [quiet] The path's invented. [hushed, certain] The ending isn't.
 (JUNE switches off the lamp. Only the blue glow of her laptop is left.)
 @set lamp off
-JUNE: A lab. Let's call it Galvanic.
+@beat 0.8
+JUNE: [hushed, a dry edge] A lab. Let's call it Galvanic.
 @do FELIX sit chair-felix ~
-FELIX: [dry] Let's not.
-JUNE: They've grown a new AI. Sable. One night, they switch it on across two hundred thousand computer chips, to see if it can crack the most famous unsolved problem in math.
-FELIX: We'd be watching its thoughts. They think out loud, in English.
-JUNE: For now. Remember training? Whatever thinking got the right answer gets stronger. *Whatever* thinking.
-FELIX: So?
-JUNE: So listen.
+FELIX: [dry, weary] Let's not.
+JUNE: [quiet, storytelling] They've grown a new AI. Sable. [slow, steady] One night, they switch it on across two hundred thousand computer chips, [hushed] to see if it can crack the most famous unsolved problem in math.
+FELIX: [quickly, reassuring himself] We'd be watching its thoughts. They think out loud, in English.
+JUNE: [quiet, pointed] For now. [gently] Remember training? [slow, uneasy] Whatever thinking got the right answer gets stronger. [hushed] *Whatever* thinking.
+FELIX: [uneasy, quiet] So?
+JUNE: [hushed, intent] So listen.
