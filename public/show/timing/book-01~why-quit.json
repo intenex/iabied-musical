@@ -4,7 +4,7 @@
  "side": "why-quit",
  "duration": 18.82,
  "scratch": false,
- "generatedAt": "2026-10-08T04:50:37.804Z",
+ "generatedAt": "2026-10-08T04:54:23.679Z",
  "audio": "/show/audio/book-01~why-quit.m4a",
  "lines": [
   {
@@ -555,6 +555,14 @@
      13.36
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "tired",
+     "t0": 3.25,
+     "t1": 3.41,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/8a9ceba22683c3a4.mp3",
    "src": 26
   },

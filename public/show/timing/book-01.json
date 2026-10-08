@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 86.06,
  "scratch": false,
- "generatedAt": "2026-10-08T04:50:36.608Z",
+ "generatedAt": "2026-10-08T04:54:22.416Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -149,6 +149,14 @@
      4.13
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "delighted",
+     "t0": 0.6,
+     "t1": 0.693,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/052b2999062e0320.mp3",
    "src": 13
   },
@@ -234,6 +242,14 @@
      6.92
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "tired",
+     "t0": 4.47,
+     "t1": 4.63,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/22efa409a64039a8.mp3",
    "src": 14
   },
@@ -656,6 +672,14 @@
      16.22
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "grandly, reading",
+     "t0": 7.26,
+     "t1": 7.28,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/302a3c94ec9b42bf.mp3",
    "src": 15
   },
@@ -715,6 +739,14 @@
      17.87
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "flat",
+     "t0": 16.56,
+     "t1": 16.58,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/70a728e0cc6f50de.mp3",
    "src": 16
   },
@@ -934,6 +966,14 @@
      22.78
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "slowing down",
+     "t0": 20.74,
+     "t1": 20.94,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/c45946df614e692a.mp3",
    "src": 19
   },
@@ -1114,6 +1154,14 @@
      27.21
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "dry",
+     "t0": 23.08,
+     "t1": 23.09,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/c1b6d851e514a7e9.mp3",
    "src": 20
   },
@@ -1637,6 +1685,14 @@
      38.58
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "quietly",
+     "t0": 30.24,
+     "t1": 30.392,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/125f08ca5598b73c.mp3",
    "src": 22
   },
@@ -1887,6 +1943,14 @@
      45.4
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "gently teasing",
+     "t0": 38.92,
+     "t1": 38.997,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/e7fcedf2e9b86708.mp3",
    "src": 31
   },
@@ -2538,6 +2602,14 @@
      63.15
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "grinning",
+     "t0": 60.69,
+     "t1": 60.754,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/67fcc2afca9e9e6e.mp3",
    "src": 35
   },
@@ -2704,6 +2776,14 @@
      67.28
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "triumphant",
+     "t0": 64.83,
+     "t1": 64.91,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/563cd87cf8bf054d.mp3",
    "src": 37
   },
@@ -3378,6 +3458,14 @@
      81.56
     ]
    },
+   "tagTimes": [
+    {
+     "tag": "softly",
+     "t0": 79.94,
+     "t1": 79.998,
+     "at": 0
+    }
+   ],
    "clip": "show/voice/45dd1aea435391e1.mp3",
    "src": 43
   },
@@ -3552,7 +3640,9 @@
  "music": {
   "underscore": {
    "song": "easy-call",
-   "t0": 77.998
+   "t0": 77.998,
+   "bar": 2.015,
+   "downbeat": 0.176
   }
  }
 }

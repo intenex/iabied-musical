@@ -292,7 +292,7 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     const vampWav = join(MIX_DIR, `${name}-vamp.wav`);
     writeWav(vampWav, vampOnly.subarray(start * 2), 2);
     const vl = loudness(vampWav).I;
-    music = { underscore: { song: u.song, t0: r3(start / SR) } };
+    music = { underscore: { song: u.song, t0: r3(start / SR), bar: r3(vamp.barSec), downbeat: r3(vamp.downbeat) } };
     barSec = vamp.loopLen / SR / vamp.bars;
     report.push(
       `underscore ${u.song}: bars ${vamp.fromBar + 1}–${vamp.fromBar + vamp.bars} looped (${relative(ROOT, vamp.stem)}, ${vamp.how}); ` +
@@ -325,6 +325,7 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
       t1: r3(t1),
       words: p.mapped.words.map((w) => ({ text: w.text, t0: at(w.t0), t1: at(w.t1) })),
       chars: { text: p.mapped.chars.text, t0: p.mapped.chars.t0.map(at), t1: p.mapped.chars.t1.map(at) },
+      ...(p.mapped.tags.length ? { tagTimes: p.mapped.tags.map((g) => ({ tag: g.tag, t0: at(g.t0), t1: at(g.t1), at: g.at })) } : {}),
       clip: p.voiced.rel,
       src: p.line.src,
     };

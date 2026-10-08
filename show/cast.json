@@ -1,5 +1,5 @@
 {
-  "_doc": "The show's speaking cast (docs/16-the-show.md). voice = ElevenLabs voice id; the ids below are ElevenLabs' default voices, chosen as first candidates: audition alternatives with `npx tsx tools/voice/voice.ts audition JUNE` and swap the id here (every line re-voices on the next run). scratch = the macOS `say` voice used until ElevenLabs is set up.",
+  "_doc": "The show's speaking cast (docs/16-the-show.md). voice = ElevenLabs voice id; the ids below are ElevenLabs' default voices, chosen as first candidates: audition alternatives with `npx tsx tools/voice/voice.ts audition JUNE --voices id1,id2` and swap the id here (every line re-voices on the next run). scratch = the macOS `say` voice used until ElevenLabs is set up.",
   "model": "eleven_v4",
   "fallbackModel": "eleven_v3",
   "characters": {

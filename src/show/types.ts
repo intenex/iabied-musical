@@ -112,6 +112,8 @@ export interface TimedDialogue {
   words: TimedWord[];
   /** character-level timing of `text` (for visemes): chars[k] spans t0[k]..t1[k] */
   chars?: { text: string; t0: number[]; t1: number[] };
+  /** when each [audio tag] sounds (a laugh, a sigh), and where it sits in `text` (index of the next character) */
+  tagTimes?: { tag: string; t0: number; t1: number; at: number }[];
   /** the cached voice clip this line came from (show/voice/<hash>.mp3) */
   clip: string;
   src: number;
@@ -139,7 +141,12 @@ export interface SceneTiming {
   audio: string;
   lines: TimedDialogue[];
   events: TimedEvent[];
-  music?: { underscore?: { song: string; t0: number } };
+  /**
+   * The next song's band vamping under the scene's end: from t0 to the end, ending on a bar line.
+   * `downbeat` is the song's first downbeat in its own film (seconds): start the film there when
+   * this scene ends, and the vamp's bar runs straight into the song's first bar. `bar` is the bar length (s).
+   */
+  music?: { underscore?: { song: string; t0: number; bar?: number; downbeat?: number } };
 }
 
 // ---------------------------------------------------------------- running order

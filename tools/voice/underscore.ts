@@ -96,6 +96,8 @@ export interface Vamp {
   /** integrated loudness of the loop, LUFS */
   lufs: number;
   barSec: number;
+  /** the song's first downbeat in its own film (s) */
+  downbeat: number;
 }
 
 /** a loop's bars may differ in level by at most this (no swells or hits in the vamp) */
@@ -148,7 +150,7 @@ export function loadVamp(song: string, tmpDir: string): Vamp {
   const loopWav = join(tmpDir, `vamp-${song}.wav`);
   writeWav(loopWav, audio.slice(0, (b - a) * 2), 2);
   const lufs = loudness(loopWav).I;
-  return { song, stem, how, fromBar: s, bars, loopLen: b - a, audio, lufs, barSec: (b - a) / SR / bars };
+  return { song, stem, how, fromBar: s, bars, loopLen: b - a, audio, lufs, barSec: (b - a) / SR / bars, downbeat: D[0] };
 }
 
 /**
