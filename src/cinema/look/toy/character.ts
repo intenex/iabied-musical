@@ -236,6 +236,8 @@ interface Look {
   metal?: number;
 }
 const SKIN_SSS: [number, number, number] = [0.95, 0.42, 0.3];
+/** how much of the lamps' direct light the cast takes (a flag: faces by the pendant don't blow out) */
+export const CAST_DIRECT = 0.7;
 const skin = (c: number): Look => ({ color: c, rough: 0.5, sheen: 0.3, coat: 0.18, coatRough: 0.42, wrap: 0.45, sss: SKIN_SSS, speckle: 0.025, medium: 'skin', aoAlb: 0.5 });
 const hair = (c: number): Look => ({ color: c, rough: 0.55, sheen: 0.45, coat: 0.12, coatRough: 0.4, wrap: 0.25, sss: [0.6, 0.4, 0.35], speckle: 0.02, medium: 'hair', aoAlb: 0.7 });
 const cloth = (c: number, medium: Medium, o: Partial<Look> = {}): Look => ({ color: c, rough: 0.72, sheen: 0.5, coat: 0, wrap: 0.28, medium, aoAlb: 0.65, ...o });
@@ -401,7 +403,7 @@ export class ToyCharacter {
     const geo = Object.fromEntries(geoList) as Record<string, THREE.BufferGeometry>;
     const look = (l: Look, extra: Partial<Parameters<typeof vinyl>[0]> = {}) => {
       const envI = l.envI ?? 0.4;
-      const m = vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI, metal: l.metal, transparent: l.transparent, opacity: l.opacity, ...extra });
+      const m = vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI, metal: l.metal, transparent: l.transparent, opacity: l.opacity, direct: CAST_DIRECT, ...extra });
       this.allMats.push({ m, envI });
       return m;
     };

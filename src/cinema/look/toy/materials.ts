@@ -99,6 +99,8 @@ export interface VinylOpts {
   knitAttr?: boolean;
   env?: THREE.Texture;
   envI?: number;
+  /** scale on direct (punctual and area) light: < 1 flags the lamps off a character */
+  direct?: number;
   /** emissive (screens, bulbs) */
   emissive?: number | THREE.Color;
   emissiveI?: number;
@@ -114,6 +116,7 @@ uniform float toyWrap;
 uniform vec3 toySSS;
 uniform float toySpeckle;
 uniform float toyAOAlb;
+uniform float toyDirect;
 uniform vec3 toyGlowDir;
 uniform vec3 toyGlowCol;
 varying vec3 vRest;
@@ -397,6 +400,8 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     toySSS: { value: new THREE.Vector3(...(o.sss ?? [0.5, 0.42, 0.38])) },
     toySpeckle: { value: o.speckle ?? 0.035 },
     toyAOAlb: { value: o.aoAlb ?? 0.55 },
+    // a flag on the direct light (the cast takes the kitchen's lamps a little softer than the set does)
+    toyDirect: { value: o.direct ?? 1 },
     // a stylised practical glow (a laptop screen on a face): view-space direction toward it, linear colour
     toyGlowDir: { value: new THREE.Vector3(0, 0, 1) },
     toyGlowCol: { value: new THREE.Color(0, 0, 0) },
@@ -420,6 +425,8 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+  reflectedLight.directDiffuse *= toyDirect;
+  reflectedLight.directSpecular *= toyDirect;
   {
     // the screen glow keeps its colour on warm skin (light that reflects as if off a paler surface)
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);

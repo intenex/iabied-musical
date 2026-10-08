@@ -6,6 +6,7 @@ import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, type PerformCtx } from './perform.ts';
 import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
 import { vinyl } from './materials.ts';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { CharId } from './rig.ts';
 
 /**
@@ -19,6 +20,8 @@ import type { CharId } from './rig.ts';
  */
 
 const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'okafor', ADA: 'ada' };
+/** look-dev: &toycam=wide|window|kitchen|door|hall|reverse forces one of the set's cameras */
+const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
 /** a head's height in world metres (camera.ts framings scale with it) */
 const HEAD = 0.44;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -93,7 +96,8 @@ class ToyLook implements Look {
     // 3. the camera on the posed heads
     const heads: Record<string, THREE.Vector3> = {};
     for (const [id, c] of this.chars) if (c.root.visible) heads[id] = c.headWorld();
-    const cam = frameShot(f.shot, Object.keys(heads).length ? heads : heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    const cam = FORCE_CAM && cams[FORCE_CAM] ? cams[FORCE_CAM] : frameShot(f.shot, Object.keys(heads).length ? heads : heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    if (!FORCE_CAM) keepInRoom(cam);
     const close = f.shot.kind === 'close';
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.009 : single ? 0.007 : 0.004 });
     // 4. props in hand, chairs, then the set
@@ -108,8 +112,8 @@ class ToyLook implements Look {
     // 6. grade
     cin.scene.background = new THREE.Color(0x05070b);
     const G = cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.16;
+    G.exposure = 0.95;
+    G.bloom = 0.11;
     G.bloomRadius = 0.75;
     G.halation = 0.1;
     G.vignette = 0.28;
@@ -163,8 +167,33 @@ class ToyLook implements Look {
   }
 }
 
+/**
+ * a camera never stands outside the room's walls (it would see their backs): pull it in along its line
+ * of sight to the target and widen the lens so the framing holds
+ */
+function keepInRoom(c: CamPose) {
+  const m = 0.14;
+  const lo = V(ROOM.left + m, 0.25, ROOM.back + m);
+  const hi = V(ROOM.right - m, ROOM.ceiling - 0.12, ROOM.front + 1.5);
+  const d = c.pos.clone().sub(c.target);
+  const L = d.length();
+  let k = 1;
+  for (const ax of ['x', 'y', 'z'] as const) {
+    const p = c.pos[ax];
+    const tv = c.target[ax];
+    if (p < lo[ax] && tv !== p) k = Math.min(k, (lo[ax] - tv) / (p - tv));
+    if (p > hi[ax] && tv !== p) k = Math.min(k, (hi[ax] - tv) / (p - tv));
+  }
+  if (k >= 1 || k <= 0.05) return;
+  c.pos.copy(c.target).addScaledVector(d, k);
+  const half = (c.fov * Math.PI) / 360;
+  c.fov = Math.min(80, (Math.atan(Math.tan(half) / k) * 360) / Math.PI);
+  c.focus = L * k;
+}
+
 // ------------------------------------------------------------------ a stand-in room until toy-set's KitchenSet lands
 function stubSet(cin: Cinema): SetLike {
+  RectAreaLightUniformsLib.init();
   const pm = new THREE.PMREMGenerator(cin.renderer);
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.BoxGeometry(6, 3, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.045, 0.05), side: THREE.BackSide })));
@@ -217,9 +246,12 @@ function stubSet(cin: Cinema): SetLike {
   lamp.shadow.normalBias = 0.02;
   lamp.shadow.radius = 4;
   root.add(lamp, lamp.target);
-  const fill = new THREE.DirectionalLight(0x8fa9ff, 0.7);
-  fill.position.set(-0.8, 2, -3);
-  root.add(fill, new THREE.HemisphereLight(0x33447a, 0x3a2a1e, 0.25));
+  const moon = new THREE.DirectionalLight(0x8fa9ff, 0.7);
+  moon.position.set(-0.8, 2, -3);
+  const front = new THREE.RectAreaLight(0xffe2c8, 1.2, 2.4, 1.2);
+  front.position.set(0, 1.4, 2.6);
+  front.lookAt(0, 1.0, 0);
+  root.add(moon, front, new THREE.HemisphereLight(0x5a6a9a, 0x4a3a2e, 0.45));
   // props (simple stand-ins), grips at their origins
   const props: Record<string, { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 }> = {};
   const mkProp = (name: string, g: THREE.BufferGeometry, color: number, grip: THREE.Matrix4, grip2?: THREE.Matrix4) => {

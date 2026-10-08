@@ -158,7 +158,7 @@ function headSculpt(id: CharId) {
   }
   // the top of the neck grows out of under the jaw (the neck piece below meets it inside the collar)
   const nr = DIMS[id].neckR;
-  T.add(cone([0, -0.07, -0.02], [0, 0.04, -0.01], nr, nr * 0.95), BI.head, 0.04, 0);
+  T.add(cone([0, -0.06, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, 0.04, 0);
   return T;
 }
 
@@ -263,16 +263,16 @@ function hairFelix(): Tagged {
   T.add(
     chain(
       [
-        [0.052, 0.262, 0.098],
-        [0.014, 0.29, 0.106],
-        [-0.034, 0.298, 0.088],
-        [-0.078, 0.278, 0.046],
+        [0.052, 0.258, 0.096],
+        [0.014, 0.28, 0.102],
+        [-0.034, 0.286, 0.084],
+        [-0.078, 0.27, 0.044],
       ],
-      [0.016, 0.024, 0.022, 0.012],
-      0.01,
+      [0.014, 0.02, 0.019, 0.011],
+      0.012,
     ),
     0,
-    0.03,
+    0.04,
     0,
   );
   // sideburns
@@ -457,8 +457,8 @@ function topPiece(id: CharId): Skinned {
   const cuffs: { end: V3; dir: V3 }[] = [];
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
   else for (const s of ['L', 'R'] as const) addSleeve(T, J, s, d.upperR + 0.006, d.upperR + 0.004, d.upperR + 0.002, 0.12);
-  const neckY = hy + d.neck + 0.01;
-  const neckR = d.neckR + (id === 'june' ? 0.016 : 0.01);
+  const neckY = hy + d.neck + 0.022;
+  const neckR = d.neckR + (id === 'june' ? 0.012 : 0.006);
   const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.002));
   const vNeck = id === 'okafor';
   const f = post(T, (dd, x, y, z) => {
@@ -737,7 +737,8 @@ function neckField(id: CharId): Tagged {
   const d = DIMS[id];
   const J = bindJoints(id);
   const T = new Tagged([-0.12, J.chest[1], -0.12], [0.12, J.head[1] + 0.06, 0.12], 0.01);
-  T.add(cone([0, J.neck[1] - 0.05, -0.022], [0, J.head[1] + 0.01, -0.018], d.neckR * 1.22, d.neckR), BI.neck, 0, 0);
+  // ends inside the head's own neck stub (which is a touch wider at the top), so they never meet face to face
+  T.add(cone([0, J.neck[1] - 0.05, -0.022], [0, J.head[1] - 0.03, -0.019], d.neckR * 1.2, d.neckR * 0.97), BI.neck, 0, 0);
   return T;
 }
 

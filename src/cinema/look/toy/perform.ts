@@ -7,6 +7,7 @@ import { noise1 } from '../../kit/anim.ts';
 import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, type XZ } from './set-layout.ts';
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
+import { restMatrix } from './set-props.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt } from './poses.ts';
 
 /**
@@ -77,11 +78,11 @@ export interface PerformCtx {
   cheat: number;
 }
 
-/** a prop's free world matrix (rest spot, or where an actor put it down) */
-function propMatrix(name: string, droppedAt?: string) {
+/** a prop's free world matrix (rest spot, or where an actor put it down), exactly as the set lays it */
+function propMatrix(name: string, droppedAt?: string, facedown = false) {
   const s = droppedAt ? dropSpot(name, droppedAt) : (PROP_REST as Record<string, { pos: [number, number, number]; yaw: number }>)[name];
   if (!s) return null;
-  return new THREE.Matrix4().compose(V(...s.pos), new THREE.Quaternion().setFromAxisAngle(UP, s.yaw), V(1, 1, 1));
+  return restMatrix(name, s.pos, s.yaw, facedown);
 }
 
 // ------------------------------------------------------------------ the mouth from character timings
@@ -290,7 +291,8 @@ interface ActorPlan {
   laughs: { t0: number; t1: number }[];
   hands: HandEvent[];
   leans: { t: number; v: number }[];
-  /** which hand each held prop is in (resolved per hold event) */
+  /** @do X look <what> [secs]: when each look starts and ends */
+  looks: { t0: number; t1: number; what: string }[];
   seed: number;
 }
 
@@ -315,6 +317,7 @@ export class Performer {
       mouth.sort((a, b) => a.t - b.t);
       const hands: HandEvent[] = [];
       const leans: { t: number; v: number }[] = [];
+      const looks: { t0: number; t1: number; what: string }[] = [];
       for (const e of T.events) {
         if (e.kind !== 'do') continue;
         const [who, verb, a1, a2] = e.text.trim().split(/\s+/);
@@ -326,6 +329,7 @@ export class Performer {
           const holdHand = verb === 'hold' ? hand : ([...hands].reverse().find((h) => h.prop === a1 && h.verb === 'hold')?.hand ?? hand);
           hands.push({ t: e.t, verb: verb as HandEvent['verb'], prop: a1, hand: holdHand, to: verb === 'give' ? a2 : undefined });
         }
+        if (verb === 'look') looks.push({ t0: e.t, t1: e.t + (Number(a2) || 2), what: a1 });
         if (verb === 'gesture' && (a1 === 'lean-in' || a1 === 'sit-back')) leans.push({ t: e.t, v: a1 === 'lean-in' ? 1 : -1 });
         else if (verb === 'gesture' || verb === 'sit' || verb === 'stand' || verb === 'go' || verb === 'exit') leans.push({ t: e.t, v: 0 });
       }
@@ -336,7 +340,7 @@ export class Performer {
         if (verb === 'give' && a2 === id) hands.push({ t: e.t, verb: 'hold', prop: a1, hand: HELD_BOTH.has(a1) ? 'B' : 'R' });
       }
       hands.sort((a, b) => a.t - b.t);
-      this.plans.set(id, { id, c, mouth, laughs, hands, leans, seed: [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) });
+      this.plans.set(id, { id, c, mouth, laughs, hands, leans, looks, seed: [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) });
     }
   }
 
@@ -374,8 +378,11 @@ export class Performer {
   private bodies = new Map<CastId, BodyPose>();
 
   /** pose everyone for this sub-frame; returns the props' holds for the set */
+  private lastFrame: StageFrame | null = null;
+
   pose(f: StageFrame, ctx: PerformCtx): PropHold[] {
     this.lastState = f.state;
+    this.lastFrame = f;
     this.heldBy.clear();
     this.bodies.clear();
     const holds: PropHold[] = [];
@@ -408,24 +415,29 @@ export class Performer {
   }
 
   private resolveHold(h: PropHold, ctx: PerformCtx): PropHold {
-    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' } })._attach;
+    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist'; used?: THREE.Matrix4; setGrip?: THREE.Matrix4 | null } })._attach;
     if (!p) return h;
     void ctx;
-    return { prop: h.prop, grip: p.c.gripWorld(p.hand, p.grip), droppedAt: h.droppedAt };
+    // the set hangs the prop by ITS grip: obj = gripWorld · grip⁻¹; when this hand holds it by another
+    // grip (a mirrored corner, the box's second side), hand the set the frame that lands it right
+    let gw = p.c.gripWorld(p.hand, p.grip);
+    if (p.used && p.setGrip) gw = gw.multiply(p.used.clone().invert()).multiply(p.setGrip);
+    return { prop: h.prop, grip: gw, droppedAt: h.droppedAt };
   }
 
   // ---------------------------------------------------------------- the body
   private bodyFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, holds: PropHold[]): BodyPose {
     const c = plan.c;
     const t = f.t;
-    const walking = st.u < 1 && st.from !== st.to;
+    const walking = st.walkT < 1 && st.u < 1;
     let body: BodyPose;
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
     const at = this.place(st);
     const faceYaw = this.faceYaw(st, at, f, plan);
     if (walking) {
-      const from = this.placeOf(st.from, st);
-      const raw = walkPath(st.from, st.to);
+      const fromMark = this.walkFrom(plan.id, st, t);
+      const from = this.placeOf(fromMark, st);
+      const raw = walkPath(fromMark, st.to);
       const path = smoothPath(raw);
       const L = Math.max(0.01, pathLength(path));
       const g = gait(c, path, L, st.u * L, from.yaw, faceYaw, st.u);
@@ -459,6 +471,16 @@ export class Performer {
     // hands never sink into the table
     for (const s of ['L', 'R'] as const) keepAboveTable(body.arms[s].wrist, c);
     return body;
+  }
+
+  /**
+   * where a walk started: st.from, or (when the Blocking has already settled `from` to the destination,
+   * as it does for `sit <mark>` walks) the mark the actor was at just before the walk began
+   */
+  private walkFrom(id: CastId, st: ActorState, t: number) {
+    if (st.from !== st.to) return st.from;
+    const t0 = t - st.walkT * st.walkDur - 0.02;
+    return this.scene.blocking.at(Math.max(0, t0)).actors[id]?.to ?? st.from;
   }
 
   private placeOf(mark: string, st: ActorState) {
@@ -549,7 +571,8 @@ export class Performer {
         break;
       }
       case 'raise': {
-        // a held thing (or an open hand) raised toward the other
+        if (this.holdsAny(plan, f.t)) break;
+        // an open hand raised toward the other
         const dir = tp ? tp.clone().sub(shR).setY(0).normalize() : fw.clone();
         const wrist = shR.clone().addScaledVector(dir, D.fore * 0.95).addScaledVector(UP, D.upper * 0.15).addScaledVector(lft, -0.04);
         set('R', wrist, frameZY(UP.clone().addScaledVector(dir, 0.3), dir.clone().negate()), HANDS.pinch, env);
@@ -628,21 +651,20 @@ export class Performer {
     if (lastPut && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
       const e = lastPut.e;
       const spotM = propMatrix(e.prop, st.to);
-      const g = ctx.grip(e.prop) ?? new THREE.Matrix4();
-      const gw = spotM ? spotM.clone().multiply(g) : null;
       const u = (t - e.t) / PUT.carry;
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       for (const s of hands) {
-        const holdPose = this.holdPose(plan, body, e.prop, s, seated, at);
-        if (!gw) continue;
-        const target = this.handForGrip(c, s, s === 'L' && e.hand === 'B' ? spotM!.clone().multiply(ctx.grip(e.prop, true) ?? g) : gw, e.prop);
+        const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st);
+        if (!spotM) continue;
+        const gUse = this.gripFor(ctx, e.prop, s, e.hand === 'B');
+        const target = this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop);
         const a = body.arms[s];
         if (u < 1) {
           const k = minJerk(u);
           a.wrist.copy(holdPose.wrist.clone().lerp(target.wrist, k));
           a.hand.copy(holdPose.hand.clone().slerp(target.hand, k));
           a.fingers = holdPose.fingers;
-          if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s)));
+          if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
           const k = minJerk((t - e.t - PUT.carry) / PUT.back);
           a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
@@ -656,12 +678,12 @@ export class Performer {
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       const picking = e.t > 0.05 && t < e.t + PICK.reach + PICK.lift;
       for (const s of hands) {
-        const hp = this.holdPose(plan, body, prop, s, seated, at);
+        const hp = this.holdPose(plan, body, prop, s, seated, at, t, st);
         const a = body.arms[s];
         if (picking) {
           const fromM = propMatrix(prop, this.droppedAtBefore(plan, prop, e.t));
-          const g = ctx.grip(prop, s === 'L' && e.hand === 'B') ?? new THREE.Matrix4();
-          const target = fromM ? this.handForGrip(c, s, fromM.clone().multiply(g), prop) : hp;
+          const gUse = this.gripFor(ctx, prop, s, e.hand === 'B');
+          const target = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : hp;
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
             a.wrist.lerp(target.wrist, k);
@@ -673,14 +695,14 @@ export class Performer {
             a.wrist.copy(target.wrist.clone().lerp(hp.wrist, k));
             a.hand.copy(target.hand.clone().slerp(hp.hand, k));
             a.fingers = hp.fingers;
-            if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s)));
+            if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), gUse, ctx.grip(prop)));
           }
         } else {
           a.wrist.copy(hp.wrist);
           a.hand.copy(hp.hand);
           a.fingers = hp.fingers;
           a.pole = hp.pole ?? a.pole;
-          if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s)));
+          if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), this.gripFor(ctx, prop, s, e.hand === 'B'), ctx.grip(prop)));
         }
       }
     }
@@ -688,6 +710,24 @@ export class Performer {
     void lft;
     void D;
     void lastPick;
+  }
+
+  /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
+  private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
+    if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
+    const g = (ctx.grip(prop) ?? new THREE.Matrix4()).clone();
+    if (hand === 'L' && (prop === 'letter' || prop === 'sandwich')) g.elements[12] = -g.elements[12];
+    return g;
+  }
+
+  private holdsAny(plan: ActorPlan, t: number) {
+    const held = new Set<string>();
+    for (const e of plan.hands) {
+      if (e.t > t) break;
+      if (e.verb === 'hold') held.add(e.prop);
+      else held.delete(e.prop);
+    }
+    return held.size > 0;
   }
 
   private droppedAtBefore(plan: ActorPlan, prop: string, t: number) {
@@ -713,7 +753,30 @@ export class Performer {
   }
 
   /** the pose a hand takes holding a prop (not mid-pickup) */
-  private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }): ArmPose {
+  private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0, st?: ActorState): ArmPose {
+    const pose = this.holdPose0(plan, body, prop, s, seated, at, t);
+    // `@do X gesture raise` while holding something: present it to the other (its face toward them)
+    const g = st?.gesture;
+    if (g && (g.name === 'raise' || g.name === 'point') && prop !== 'box') {
+      const env = ss(0, 0.22, g.u) * (1 - ss(0.75, 1, g.u));
+      const c = plan.c;
+      const D = c.dims;
+      const sg = s === 'L' ? 1 : -1;
+      const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+      const other = this.otherActor(plan.id, this.lastFrame!);
+      const tp = other ? this.targetPoint(other, this.lastFrame!, null) : null;
+      const dir = (tp ? tp.clone().sub(sh) : fwdOf(body.yaw)).setY(0).normalize();
+      // up beside the face on its own side (never across it), angled to the other
+      const wrist = sh.clone().addScaledVector(dir, (D.upper + D.fore) * 0.4).addScaledVector(UP, 0.08).addScaledVector(leftOf(body.yaw), sg * 0.13);
+      // the letter's printed face is on the palm side: the back of the hand toward the holder shows it to them
+      const hand = frameZY(UP.clone().addScaledVector(dir, 0.15), dir.clone().negate());
+      pose.wrist.lerp(wrist, env);
+      pose.hand.slerp(hand, env);
+    }
+    return pose;
+  }
+
+  private holdPose0(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0): ArmPose {
     const c = plan.c;
     const D = c.dims;
     const fw = fwdOf(body.yaw);
@@ -730,17 +793,23 @@ export class Performer {
         return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.35), lft.clone().multiplyScalar(sg)), fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
       }
       case 'letter': {
-        // reading: up in front of the chest, the page toward the face
-        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.95).addScaledVector(UP, seated ? -0.08 : -0.12).addScaledVector(lft, -sg * 0.1);
-        return { wrist, hand: frameZY(UP.clone().addScaledVector(fw, 0.25), fw.clone().addScaledVector(lft, sg * 0.4)), fingers: HANDS.pinch, pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
+        // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.24 : -0.28).addScaledVector(lft, sg * 0.02);
+        return { wrist, hand: frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)), fingers: HANDS.pinch, pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
       }
       case 'glass':
       case 'mug':
       case 'mug2': {
         if (seated) {
-          // held on the table top / just above it, in front
+          // held on the table top / just above it, in front; lifted toward the face while they look at it
           const wrist = sh.clone().addScaledVector(fw, D.fore * 1.0 + 0.04).addScaledVector(lft, -sg * 0.04);
           wrist.y = TABLE.top + 0.06 * c.S / 1.45;
+          let up = 0;
+          for (const l of plan.looks) if (l.what === prop) up = Math.max(up, ss(l.t0, l.t0 + 0.5, t) * (1 - ss(l.t1 - 0.2, l.t1 + 0.4, t)));
+          if (up > 0) {
+            const raised = sh.clone().addScaledVector(fw, D.fore * 0.95).addScaledVector(UP, -0.06).addScaledVector(lft, -sg * 0.09);
+            wrist.lerp(raised, minJerk(up));
+          }
           return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.6), lft.clone().multiplyScalar(sg)), fingers: HANDS.wrap, pole: base.pole };
         }
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.8).addScaledVector(UP, -D.upper * 0.75);
@@ -902,8 +971,8 @@ function gripKind(prop: string, s: 'L' | 'R'): 'pinch' | 'wrap' | 'palm' | 'side
   }
 }
 
-function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist'): PropHold {
-  return Object.assign(h, { _attach: { c, hand, grip } });
+function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist', used?: THREE.Matrix4, setGrip?: THREE.Matrix4 | null): PropHold {
+  return Object.assign(h, { _attach: { c, hand, grip, used, setGrip } });
 }
 
 export { springStep, springKick, seatLift };
