@@ -74,7 +74,7 @@ const READ = { fwd: 0.28, down: 0.235, side: 0.2 };
 /** fingers round a cup's wall: each segment follows the circle (a wider cup, a gentler curl), never into it */
 const CUP_FINGERS: Partial<Record<string, FingerPose>> = {
   cupS: { curl: [0.78, 0.8, 0.84], tip: 0.95, spread: 0.0, thumb: 0.6, thumbCurl: 0.2 },
-  cupM: { curl: [0.68, 0.7, 0.74], tip: 0.95, spread: 0.0, thumb: 0.55, thumbCurl: 0.2 },
+  cupM: { curl: [0.74, 0.78, 0.82], tip: 0.95, spread: 0.0, thumb: 0.85, thumbCurl: 0.35 },
   cupL: { curl: [0.58, 0.6, 0.64], tip: 0.95, spread: 0.0, thumb: 0.5, thumbCurl: 0.15 },
 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
@@ -84,6 +84,10 @@ const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
+/** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
+const PHONE_GRIP_SHIFT = 0.045;
+/** how far below the mug's own grip (its middle) the hand holds it (m) */
+const MUG_GRIP_DROP = 0.014;
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
@@ -126,6 +130,8 @@ export interface PerformCtx {
   cheat: number;
   /** a prop's bounding box in its own frame (for keeping held props clear of the body) */
   box?(name: string): THREE.Box3 | null;
+  /** is the prop in the scene at all (the set hides some by the clock: June's laptop rides in her box in 01) */
+  present?(name: string): boolean;
 }
 
 /** a prop's free world matrix (rest spot, or where an actor put it down), exactly as the set lays it */
@@ -511,12 +517,28 @@ export class Performer {
     }
   }
 
-  /** the hand nearer a prop's spot at time t (the camera-side hand for props held from the start) */
+  /**
+   * the hand nearer a prop's spot at time t; for a prop held from the start, the hand on the side of where it
+   * will be put down (so the put-down never reaches across the body), else the camera-side hand
+   */
   private nearHand(id: CastId, c: ToyCharacter, prop: string, t: number): 'L' | 'R' {
     const st = this.scene.blocking.at(Math.max(t, 0.06)).actors[id];
     const where = this.place(st);
     const rest = (PROP_REST as Record<string, { pos: [number, number, number] }>)[prop];
-    if (t < 0.05 || !rest) return leftOf(where.yaw).z > 0 ? 'L' : 'R';
+    if (t < 0.05) {
+      const drop = this.scene.timing.events.find((e) => e.kind === 'do' && e.t > t && new RegExp(`^${id}\\s+drop\\s+${prop}\\b`).test(e.text.trim()));
+      if (drop) {
+        const at = this.scene.blocking.at(drop.t).actors[id];
+        const spot = propMatrix(prop, at?.to);
+        if (spot) {
+          const p = new THREE.Vector3().setFromMatrixPosition(spot);
+          const w2 = at ? this.place(at) : where;
+          return V(p.x - w2.x, 0, p.z - w2.z).dot(leftOf(w2.yaw)) >= 0 ? 'L' : 'R';
+        }
+      }
+      return leftOf(where.yaw).z > 0 ? 'L' : 'R';
+    }
+    if (!rest) return leftOf(where.yaw).z > 0 ? 'L' : 'R';
     const toProp = V(rest.pos[0] - where.x, 0, rest.pos[2] - where.z);
     void c;
     return toProp.dot(leftOf(where.yaw)) >= 0 ? 'L' : 'R';
@@ -1249,6 +1271,7 @@ export class Performer {
     const obst: { c: THREE.Vector3; r: number; h: number }[] = [];
     for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
       if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
+      if (this.ctx?.present && !this.ctx.present(name)) continue;
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       if (!m) continue;
@@ -1256,7 +1279,8 @@ export class Performer {
     }
     // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
     const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3 }[] = [];
-    for (const name of ['box']) {
+    for (const name of ['box', 'laptop']) {
+      if (this.ctx?.present && !this.ctx.present(name)) continue;
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       const lb = this.ctx?.box?.(name);
@@ -1506,7 +1530,11 @@ export class Performer {
   /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
   private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
-    const g = (ctx.grip(prop) ?? new THREE.Matrix4()).clone();
+    let g = (ctx.grip(prop) ?? new THREE.Matrix4()).clone();
+    // the phone sits in the palm and runs out toward the fingers (gripped at its centre, half of it lay over the wrist)
+    if (prop === 'phone') g = new THREE.Matrix4().makeTranslation(0, 0, PHONE_GRIP_SHIFT).multiply(g);
+    // a mug held a little below the middle, so the thumb stays under the rim
+    if (prop === 'mug' || prop === 'mug2') g = new THREE.Matrix4().makeTranslation(0, -MUG_GRIP_DROP, 0).multiply(g);
     return hand === 'L' ? mirrorGrip(g) : g;
   }
 

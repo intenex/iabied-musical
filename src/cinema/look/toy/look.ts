@@ -149,6 +149,7 @@ class ToyLook implements Look {
         return (second ? p.grip2 : p.grip) ?? p.grip;
       },
       box: (name) => this.localBox(name),
+      present: (name) => this.set.prop(name)?.obj.visible ?? false,
     };
     // 2. the shot's plan: anything searched (the over-the-shoulder angle, a swing that clears the other's
     // props from the edge) is chosen once per shot from poses sampled across it, so nothing pops mid-shot
