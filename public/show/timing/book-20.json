@@ -1,0 +1,135 @@
+{
+ "version": 1,
+ "id": "book-20",
+ "duration": 104.75,
+ "scratch": false,
+ "generatedAt": "2026-10-08T11:02:37.844Z",
+ "audio": "/show/audio/book-20.m4a",
+ "lines": [],
+ "events": [
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "src": 1
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at door",
+   "src": 2
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "ADA at door",
+   "src": 3
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "door open",
+   "src": 4
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "laptop closed",
+   "src": 5
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0",
+   "src": 6
+  },
+  {
+   "t": 0.4,
+   "kind": "do",
+   "text": "JUNE gesture wave",
+   "src": 7
+  },
+  {
+   "t": 1.6,
+   "kind": "do",
+   "text": "ADA exit outside 2.4",
+   "src": 8
+  },
+  {
+   "t": 2.2,
+   "kind": "do",
+   "text": "FELIX gesture wave",
+   "src": 9
+  },
+  {
+   "t": 4.2,
+   "kind": "do",
+   "text": "JUNE gesture wave",
+   "src": 10
+  }
+ ],
+ "medley": [
+  {
+   "name": "build",
+   "song": "where-theres-life",
+   "bars": [
+    22,
+    33
+   ],
+   "t0": 0.6,
+   "t1": 37.827,
+   "bar": 3.388
+  },
+  {
+   "name": "groove",
+   "song": "where-theres-life",
+   "bars": [
+    55,
+    62
+   ],
+   "t0": 37.827,
+   "t1": 61.503,
+   "bar": 3.382
+  },
+  {
+   "name": "lift",
+   "song": "where-theres-life",
+   "bars": [
+    73,
+    77
+   ],
+   "t0": 61.503,
+   "t1": 75.053,
+   "bar": 3.388
+  },
+  {
+   "name": "hook",
+   "song": "easy-call",
+   "bars": [
+    97,
+    105
+   ],
+   "t0": 75.053,
+   "t1": 91.023,
+   "bar": 1.995
+  },
+  {
+   "name": "outro",
+   "song": "easy-call",
+   "bars": [
+    108,
+    111
+   ],
+   "t0": 91.023,
+   "t1": 97.015,
+   "bar": 1.997
+  },
+  {
+   "name": "button",
+   "song": "easy-call",
+   "t0": 97.015,
+   "t1": 98.75,
+   "bar": 0
+  }
+ ]
+}

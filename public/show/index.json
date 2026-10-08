@@ -1,7 +1,12 @@
 {
  "version": 1,
- "generatedAt": "2026-10-08T09:20:51.976Z",
+ "generatedAt": "2026-10-08T11:03:04.529Z",
  "clips": {
+  "book-00": {
+   "scene": "book-00",
+   "duration": 44.138,
+   "scratch": false
+  },
   "book-01": {
    "scene": "book-01",
    "duration": 101.46,
@@ -190,6 +195,11 @@
   "book-19": {
    "scene": "book-19",
    "duration": 57.62,
+   "scratch": false
+  },
+  "book-20": {
+   "scene": "book-20",
+   "duration": 104.75,
    "scratch": false
   }
  }
