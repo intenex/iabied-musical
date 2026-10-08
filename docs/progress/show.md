@@ -92,6 +92,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **book-02** is approved (toy-scenes). Release it next, the same way, after a quick check with its latest commits.
 - **toy-scenes** was on 03; its resume note is `docs/progress/show-notes/look-toy.md`. Order: 03…09, 09b, 10–13 (dark kitchen), 14…19.
 - **toy-props** has finished the QA tool, the glass, doors and the closer, the dark kitchen, dawn, the fourth floor, the bow fixes and the entry light. Next: the side-question QA (15 sides), then fresh 00/20 previews (the overture restaged so June is already inside with the door ajar, matching 01's first frame). Resume note: `docs/progress/show-notes/toy-props.md`.
+- **book-00 staging (`tools/voice/medley.ts`, `--stage-only`):** add `FELIX look JUNE` over the overture's last ~1.5 s, so his gaze matches 01's first frame (toy-scenes).
 - **Check before releasing anything after 01:** toy-props saw June reading much lighter than the sibling brown in lamp-lit close-ups. That may be toy-scenes' new skin-exposure parity key overshooting. Compare June and Felix close-ups under the lamp (02, 03) and keep their skin tone matched (the user's "same race" note).
 - **The user's open asks:** Suno cues (`docs/show-music.md`, waiting for takes in `songs/show-cues/`). Still unanswered: the optional `out/` deletions, and the end-card credits on 05/06.
 
