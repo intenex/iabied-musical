@@ -56,10 +56,10 @@ export function syncFills(cam: THREE.Vector3) {
  * from positions and normals (flat). `base` is the line's own colour family
  * (warm white for people); the screen's blue adds on top.
  */
-export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: number, outC: number[], outW: number[], o: { keyK?: number; scrK?: number; rimK?: number; widthK?: number; phoneK?: number } = {}) {
+export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: number, outC: number[], outW: number[], o: { keyK?: number; scrK?: number; rimK?: number; widthK?: number; phoneK?: number; ambK?: number } = {}) {
   outC.length = 0;
   outW.length = 0;
-  const kk = o.keyK ?? 1, sk = (o.scrK ?? 1) * RIG.scrAmt, rk = o.rimK ?? 1, wk = o.widthK ?? 1, pk = o.phoneK ?? 1;
+  const kk = o.keyK ?? 1, sk = (o.scrK ?? 1) * RIG.scrAmt, rk = o.rimK ?? 1, wk = o.widthK ?? 1, pk = o.phoneK ?? 1, ak = o.ambK ?? 1;
   for (let i = 0; i < count; i++) {
     const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     let nx = 0, ny = 1, nz = 0;
@@ -91,7 +91,7 @@ export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: 
     // the screens' light competes with the warm: where it's strong the warm recedes
     const blue = scr * sk + ph;
     const s2 = Math.min(1, blue * 2.4);
-    const k = (RIG.amb + key * fall * 1.25 * kk * RIG.keyAmt) * (1 - 0.7 * s2);
+    const k = (RIG.amb * ak + key * fall * 1.25 * kk * RIG.keyAmt) * (1 - 0.7 * s2);
     outC.push(
       RIG.keyCol[0] * k + RIG.scrCol[0] * blue * 4.2 + RIG.rimCol[0] * rim * 0.35 * rk,
       RIG.keyCol[1] * k + RIG.scrCol[1] * blue * 4.2 + RIG.rimCol[1] * rim * 0.35 * rk,

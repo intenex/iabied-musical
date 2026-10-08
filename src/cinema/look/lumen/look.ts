@@ -12,7 +12,7 @@ import { ROOM } from './room.ts';
 import { RoomSet } from './roomset.ts';
 import { StageProps } from './stageprops.ts';
 import { FEELING, addExpr, body, eyeEstimate, hands, mouth, scaleExpr, springVec, torso, headingOf, pickupPhase, type Body } from './acting.ts';
-import { markPos } from './room.ts';
+import { markPos, ARCH } from './room.ts';
 
 /**
  * LUMEN, THE BOOK SCENES' ACT II LOOK (src/show/stage/look.ts is the contract):
@@ -48,6 +48,8 @@ export const BLUE_ARC: Record<string, [number, number]> = {
 };
 /** the people keep their warmth: how much of the screen's blue reaches their lines */
 const PEOPLE_BLUE = 1.0;
+/** the people's own warm glow in the dark (× the room's ambient): they stay warm white, and bright */
+const PEOPLE_WARM = 1.75;
 
 /**
  * 9:16: keep every head inside the frame with a margin (the master wide is composed for the toy
@@ -70,8 +72,22 @@ function fitHeads(c: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; f
     const need = x / Math.tan(hHalf * 0.92) - z;
     pull = Math.max(pull, need);
   }
-  const pos = c.pos.clone().addScaledVector(fwd, -Math.max(0, pull));
-  return { pos, target: t, fov: c.fov, focus: c.focus + Math.max(0, pull) };
+  pull = Math.max(0, pull);
+  // never back out through the camera-side wall (its sideboard and bookcase would cross the lens): widen instead
+  const maxPull = fwd.z < -1e-3 ? Math.max(0, (ARCH.front - 0.2 - c.pos.z) / -fwd.z) : pull;
+  let fov = c.fov;
+  if (pull > maxPull) {
+    let need = 0;
+    const p2 = c.pos.clone().addScaledVector(fwd, -maxPull);
+    for (const h of heads) {
+      const d = h.clone().sub(p2);
+      need = Math.max(need, Math.atan((Math.abs(d.dot(right)) + 0.32) / Math.max(0.1, d.dot(fwd))));
+    }
+    fov = Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(need / 0.92) / (9 / 16))));
+    pull = maxPull;
+  }
+  const pos = c.pos.clone().addScaledVector(fwd, -pull);
+  return { pos, target: t, fov, focus: c.focus + pull };
 }
 
 const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lumendebug');
@@ -137,6 +153,44 @@ class LumenLook implements Look {
     return arc[0] + (arc[1] - arc[0]) * u;
   }
 
+  /**
+   * LISTENING: while the other speaks a long line, the listener glances once at their own thing
+   * (June at her screen, Felix at his glass) and comes back, and gives small nods just after the
+   * speaker's stressed words. Hashed per line, pure.
+   */
+  private listenGlance(id: string, t: number): string | null {
+    const l = this.scene.director.line(t);
+    if (!l || l.speaker === id) return null;
+    const len = l.t1 - l.t0;
+    if (len < 3.4) return null;
+    const h = Math.sin(l.i * 91.7 + id.length * 13.1) * 43758.5453;
+    const r = h - Math.floor(h);
+    if (r < 0.35) return null;
+    const at = l.t0 + len * (0.32 + 0.3 * r);
+    if (t < at || t > at + 0.95) return null;
+    return id === 'JUNE' ? 'screen' : 'glass';
+  }
+
+  private listenNod(id: string, t: number) {
+    const l = this.scene.director.line(t);
+    if (!l || l.speaker === id) return 0;
+    let n = 0;
+    for (const e of l.emph) {
+      const first = e.split(/\s+/)[0].toLowerCase().replace(/[^a-z']/g, '');
+      const w = l.words.find((ww) => ww.text.toLowerCase().replace(/[^a-z']/g, '') === first);
+      if (!w) continue;
+      const d = t - (w.t0 + 0.28);
+      if (d > 0 && d < 0.9) n = Math.max(n, Math.sin((d / 0.9) * Math.PI) * Math.exp(-d * 2));
+    }
+    // and a slow nod at the end of each sentence of a long line
+    for (const w of l.words) {
+      if (!/[.?!]$/.test(w.text) || w.t1 > l.t1 - 0.2) continue;
+      const d = t - (w.t1 + 0.12);
+      if (d > 0 && d < 0.8) n = Math.max(n, 0.6 * Math.sin((d / 0.8) * Math.PI));
+    }
+    return n * 0.06;
+  }
+
   /** a world point for a look target: an actor's eyes, a prop, a mark, or 'away' */
   private targetPoint(what: string | null | undefined, self: string, bodies: Record<string, Body>, eyes: Record<string, THREE.Vector3>, phone: THREE.Vector3): THREE.Vector3 | null {
     if (!what) return null;
@@ -182,8 +236,10 @@ class LumenLook implements Look {
     const ids = Object.keys(heads);
     // a shot that began in the toy kitchen (the lamp went out mid-shot) keeps the toy's exact camera
     // (camera.ts with the toy's head scale), so the switch reads as the same room with the lights out
+    // (and one the lamp comes back on in, so the toy takes over without a jump)
     const switchedAt = f.frameT - f.sinceSwitch;
-    if (shot.t0 < switchedAt - 1e-3 && ids.length) return frameShot(shot, heads, { wide, portrait, scale: TOY_HEAD, t: f.t });
+    const toyNext = this.lampOnAfter(f.frameT);
+    if ((shot.t0 < switchedAt - 1e-3 || shot.t1 > toyNext + 1e-3) && ids.length) return frameShot(shot, heads, { wide, portrait, scale: TOY_HEAD, t: f.t });
     const subj = shot.subject && heads[shot.subject] ? shot.subject : null;
     if (!subj || shot.kind === 'wide' || shot.kind === 'establish' || shot.kind === 'two' || ids.length < 1) {
       const c = frameShot(shot, ids.length ? heads : { X: V(0, 1.1, 0) }, { wide, portrait, scale: 0.23, t: f.t });
@@ -210,7 +266,7 @@ class LumenLook implements Look {
       fov = 22;
     } else {
       const close = shot.kind === 'close';
-      const swing = close ? 0.42 : 0.5;
+      const swing = close ? 0.3 : 0.4;
       const dir = toOther.clone().multiplyScalar(1 - swing).addScaledVector(side, swing).normalize();
       const dist = H * (close ? 3.6 : 5.0) * (portrait ? 1.3 : 1);
       pos = a.clone().addScaledVector(dir, dist).add(V(0, close ? 0.01 : 0.04, 0));
@@ -290,7 +346,7 @@ class LumenLook implements Look {
       if (!P) continue;
       const st = f.state.actors[id];
       const cue = f.cues[id];
-      const what = st.look ?? cue.lookAt;
+      const what = st.look ?? this.listenGlance(id, t) ?? cue.lookAt;
       const look = this.targetPoint(what, id, bodies, eyes, phonePos);
       // the head's aim, smoothed: re-derive the target at earlier times from the blocking + cues
       const aimAt = (s: number): [number, number] => {
@@ -307,7 +363,7 @@ class LumenLook implements Look {
           es[o] = eyeEstimate(bs[o]);
         }
         const c = scene.director.actor(id, s);
-        const tp = this.targetPoint(a.look ?? c.lookAt, id, bs, es, phonePos);
+        const tp = this.targetPoint(a.look ?? this.listenGlance(id, s) ?? c.lookAt, id, bs, es, phonePos);
         if (!tp) return [0, 0];
         const d = tp.sub(es[id]);
         const yaw = headingOf(d) - bb.yaw;
@@ -321,7 +377,7 @@ class LumenLook implements Look {
       P.face = addExpr(base, feel, mouth(cue, 1.05), { blink: cue.blink, browUp: cue.brow * 0.6 });
       P.look = look;
       P.yaw = Math.max(-1.2, Math.min(1.2, hy)) + tor.yaw;
-      P.pitch = Math.max(-0.5, Math.min(0.6, hp)) + tor.pitch;
+      P.pitch = Math.max(-0.5, Math.min(0.6, hp)) + tor.pitch + this.listenNod(id, t);
       P.roll = tor.roll;
       ch.pose(P);
     }
@@ -361,7 +417,7 @@ class LumenLook implements Look {
     this.props.draw(this.lines, eye, pf);
     // an over-the-shoulder's foreground figure: a clean, dark, soft silhouette with few lines
     const fg = f.shot.kind === 'ots' && !portrait ? f.shot.other : undefined;
-    for (const [id, ch] of this.cast) ch.draw(this.lines, eye, id === fg ? { screenK: 0.3, features: false, dim: 0.32, scale: 1.3 } : { screenK: PEOPLE_BLUE });
+    for (const [id, ch] of this.cast) ch.draw(this.lines, eye, id === fg ? { screenK: 0.3, features: false, dim: 0.32, scale: 1.3 } : { screenK: PEOPLE_BLUE, ambK: PEOPLE_WARM });
     this.lines.end();
     // ── grade: night, the screens' blue in the shadows, a warm flash as the lamp returns
     const G = cin.grade;

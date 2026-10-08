@@ -218,6 +218,7 @@ export class Character {
   private blushMesh: THREE.Mesh | null = null;
   private reveal = 1;
   private dim = 1;
+  private ambK = 1;
   private screenK = 1;
 
   constructor(parent: THREE.Object3D, readonly d: CharacterDesign, at: { pos: THREE.Vector3; yaw: number }) {
@@ -444,7 +445,8 @@ export class Character {
    * o.reveal (0..1): draw-on for entrances; every line grows from its start with a bright pen head.
    * o.scale: line width multiplier. o.features: false = silhouette only.
    */
-  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number; screenK?: number; dim?: number } = {}) {
+  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number; screenK?: number; dim?: number; ambK?: number } = {}) {
+    this.ambK = o.ambK ?? 1;
     this.reveal = o.reveal ?? 1;
     this.dim = o.dim ?? 1;
     this.screenK = o.screenK ?? 1;
@@ -509,7 +511,7 @@ export class Character {
   private strokeChain(L: LumenLines, c: Chain, w: number, col: [number, number, number], k: number, fade: boolean) {
     const n = c.p.length / 3;
     if (n < 2) return;
-    shade(c.p, c.n, n, SCR_C, SCR_W, { scrK: this.screenK });
+    shade(c.p, c.n, n, SCR_C, SCR_W, { scrK: this.screenK, ambK: this.ambK });
     if (fade) for (let i = 0; i < n; i++) {
       const y = c.p[i * 3 + 1];
       // below the table the drawing thins out to a whisper (legs and chairs stay legible against the floor)
@@ -540,7 +542,7 @@ export class Character {
         FLATN.push(_n.x, _n.y, _n.z);
       }
       const n = f.p.length;
-      shade(FLAT, FLATN, n, SCR_C, SCR_W, { widthK: 0.6, scrK: this.screenK });
+      shade(FLAT, FLATN, n, SCR_C, SCR_W, { widthK: 0.6, scrK: this.screenK, ambK: this.ambK });
       const c: [number, number, number] = f.col ? [col[0] * f.col[0], col[1] * f.col[1], col[2] * f.col[2]] : col;
       if (f.dot) {
         if (this.reveal < 0.95) continue;
