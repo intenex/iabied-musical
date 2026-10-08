@@ -1,5 +1,6 @@
 import { SONGS } from '../content/catalog.ts';
 import type { ShowItem } from './types.ts';
+import { sceneFilm } from './scene-films.ts';
 
 /**
  * The whole show in order: each song is led into by its book scene
@@ -18,14 +19,14 @@ const TITLES: Record<string, string> = {
 
 const scene = (n: number, act: ShowItem & { kind: 'scene' } extends { act: infer A } ? A : never): ShowItem => {
   const id = `book-${String(n).padStart(2, '0')}`;
-  return { kind: 'scene', id, title: TITLES[id] ?? `Scene ${n}`, act };
+  return { kind: 'scene', id, title: TITLES[id] ?? `Scene ${n}`, act, film: sceneFilm(id) };
 };
 
 export const RUNNING_ORDER: ShowItem[] = [
   scene(0, 'overture'),
   ...SONGS.flatMap((s): ShowItem[] => [
     // Act I ends on a knock at the door (book-09b, a stinger), then the intermission
-    ...(s.n === 10 ? [{ kind: 'scene', id: 'book-09b', title: 'A Knock', act: 'act1' } as ShowItem, { kind: 'break', id: 'intermission', title: 'Intermission' } as ShowItem] : []),
+    ...(s.n === 10 ? [{ kind: 'scene', id: 'book-09b', title: 'A Knock', act: 'act1', film: sceneFilm('book-09b') } as ShowItem, { kind: 'break', id: 'intermission', title: 'Intermission' } as ShowItem] : []),
     scene(s.n, s.act),
     { kind: 'song', id: s.id },
   ]),

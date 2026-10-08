@@ -1,0 +1,16 @@
+import type { Film } from '../content/catalog.ts';
+
+/**
+ * Rendered book scenes: id → its release folder on the films site
+ * (out/films-site/<id>/<rev>, made by render/scene.sh). A scene missing here
+ * plays as a radio play (its voiced audio with subtitles).
+ */
+export const SCENE_FILMS: Record<string, string> = {};
+
+const BASE = 'https://iabied-films.pages.dev';
+
+export function sceneFilm(id: string): Film | undefined {
+  const rev = SCENE_FILMS[id];
+  if (!rev) return undefined;
+  return { landscape: `${BASE}/${id}/${rev}/landscape/master.m3u8`, portrait: `${BASE}/${id}/${rev}/portrait/master.m3u8` };
+}
