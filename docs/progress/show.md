@@ -9,6 +9,19 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **`#/show` player:** a radio play until a scene's film exists.
 - **Scene engine:** `src/show/stage/` plus `src/show/director.ts`. Grey preview: `?look=preview`.
 - **The user's look decision (2026-10-08):** Designer Toy for the kitchen, Lumen for Act II (whenever the lamp is off).
+- **Revised the same day: one style throughout, Designer Toy.** Lumen is retired (c7543ff8), and the lamp-off scenes (10 after the switch, 11, 12, 13 until lamp-on) play in the dark toy kitchen.
+
+## The user's notes, 2026-10-08 (after the book-01 and curtain previews)
+
+1. **The voices are too flat, June especially.** Example: after Felix whispers "It made the plague", they both talk normally when both should be anxious; also the fleece-vest scene.
+   - Sample for approval: `show/voice-sample/` (README there). Two scenes re-directed with detailed v4 tags on every line, and June and Felix at stability 0.25 and style 0.5. Before/after files are in `out/voice-sample/` and were sent.
+   - **Waiting on the user's approval.** Once approved: re-tag every scene the same way, set cast.json, re-voice everything (`scene all --yes`), re-time, and re-check with `qa.py`.
+2. **Animation issues with objects:** crossed arms fusing; the letter inside Felix's chest; the water glass (no water, looks upside down); the curtain-call door opening through Felix and Ada with nobody opening it. "Figure out a way to catch things like that."
+   - Doors are now opened by hand (abd8fb72).
+   - toy-props is building the interaction QA tool, which every scene runs before review.
+3. **Music:** the user has Suno credits for background music. The prompts are in `docs/show-music.md` (eight cues), waiting for the user's takes in `songs/show-cues/<cue>/`.
+4. **Side questions** now render like scenes (c7543ff8): ids `book-NN~side`, staged as the kitchen stands at the side's place in its scene.
+
 
 ## Released
 
@@ -23,7 +36,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - Code: `src/cinema/look/exterior/` (EDIT.md, copy.ts). Music: `tools/voice/medley.ts`.
   - Before release, the user should listen to both medleys.
   - Open: the overture's final frame should match the prologue's first shot. That waits on look-toy exporting `openingCam(scene, portrait, aspect)` from `toy/look.ts`; the overture picks it up automatically once it exists.
-- **Lumen 10, 11 r2, 12 r2 and 13:** render together from Lumen a948ae70 or later, once look-toy's toy halves of 10 and 13 pass review.
+- ~~Lumen 10, 11 r2, 12 r2 and 13~~: dropped (one style). 11 and 12 r1 (Lumen) stay live until their toy versions replace them.
 
 ## In progress (builders, 2026-10-08)
 
