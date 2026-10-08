@@ -6,25 +6,36 @@
  *   npx tsx tools/voice/voice.ts models                        text-to-speech models
  *   npx tsx tools/voice/voice.ts voices [--search q]           the account's voices
  *   npx tsx tools/voice/voice.ts audition JUNE --voices id1,id2 [--line "…"] [--yes] [--dry] [--force]
- *   npx tsx tools/voice/voice.ts scene <id|path|all> [--scratch] [--force] [--yes] [--dry]
+ *   npx tsx tools/voice/voice.ts scene <id|path|all> [--scratch] [--sfx] [--force] [--yes] [--dry]
+ *                                                              (--scratch --sfx: scratch voices, real sound effects and room tone)
  *   npx tsx tools/voice/voice.ts retake <id> <src line>[,<src line>…] [--yes] [--dry]
  *                                                              a new take of some lines (the old take goes to out/voice-takes/)
  *   npx tsx tools/voice/voice.ts check <id|all>                re-check written timing against its audio
+ *   npx tsx tools/voice/voice.ts index                         rebuild public/show/index.json (every scene run does)
  *
  * Credits guard: before any paid call it prints the characters it will spend
  * and what's left, refuses to leave fewer than MIN_LEFT, and wants --yes above
  * YES_OVER. Cached clips (show/voice/) cost nothing; `--dry` sends nothing.
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { idFromFile, parseScript, splitLine } from '../../src/show/script.ts';
-import type { SceneScript, SceneTiming, ScriptLine } from '../../src/show/types.ts';
-import { assemble, checkTiming, clipName, OUT_AUDIO, OUT_TIMING, planClips, sceneLevel, MIX_DIR, type ClipPlan } from './assemble.ts';
+import type { SceneScript, SceneTiming, ScriptLine, ScriptSfx } from '../../src/show/types.ts';
+import { assemble, checkTiming, clipName, OUT_AUDIO, OUT_TIMING, planClips, sceneLevel, MIX_DIR, type ClipPlan, type SceneFx } from './assemble.ts';
 import { loudness, probeDuration, SR } from './audio.ts';
 import {
+  AMBIENCE_SECONDS,
   cachedClip,
+  cachedSfx,
   clipKey,
   clipPaths,
+  generateSfx,
+  placeholderSfx,
+  sfxCost,
+  sfxKey,
+  sfxPaths,
+  sfxRequest,
+  type SfxSpec,
   seedFor,
   fullSettings,
   loadCast,
@@ -37,7 +48,7 @@ import {
   type Voiced,
   type VoiceJob,
 } from './clips.ts';
-import { apiKey, models, remaining, requestBody, requestPath, ROOT, subscription, voices, type Voice } from './eleven.ts';
+import { apiKey, models, remaining, requestBody, requestPath, ROOT, sfxPath, subscription, voices, type Voice } from './eleven.ts';
 import { loadVamp } from './underscore.ts';
 
 /** never leave fewer than this many characters in the cycle */
@@ -47,6 +58,7 @@ const YES_OVER = 1500;
 const BOOK = join(ROOT, 'show', 'book');
 const AUDITION_DIR = join(ROOT, 'out', 'voice-audition');
 const TAKES_DIR = join(ROOT, 'out', 'voice-takes');
+const INDEX = join(ROOT, 'public', 'show', 'index.json');
 
 // ---------------------------------------------------------------- args
 
@@ -62,20 +74,26 @@ const has = (f: string) => flags.has(f);
 
 // ---------------------------------------------------------------- credits guard
 
-async function guard(jobs: VoiceJob[], label: string): Promise<boolean> {
-  const cost = jobs.reduce((s, j) => s + j.spec.tts.length, 0);
+async function guard(jobs: VoiceJob[], label: string, sfx: SfxSpec[] = []): Promise<boolean> {
+  const chars = jobs.reduce((s, j) => s + j.spec.tts.length, 0);
+  const sfxCredits = sfx.reduce((s, x) => s + sfxCost(x), 0);
+  const cost = chars + sfxCredits;
   const sub = await subscription();
   const left = remaining(sub);
+  const what = [
+    ...(jobs.length ? [`${jobs.length} line(s) = ${chars} characters`] : []),
+    ...(sfx.length ? [`${sfx.length} sound(s) = ~${sfxCredits} credits (40 a second)`] : []),
+  ].join(' + ');
   console.log(
-    `[voice] ${label}: ${jobs.length} clip(s) to voice = ${cost} characters. ` +
+    `[voice] ${label}: ${what || 'nothing'} to generate. ` +
       `Credits: ${sub.character_count} of ${sub.character_limit} used (${sub.tier}), ${left} remaining → ${left - cost} after this run.`,
   );
   if (left - cost < MIN_LEFT) {
-    console.error(`[voice] refused: that would leave ${left - cost} characters (minimum ${MIN_LEFT}). Voice fewer lines, or use --scratch.`);
+    console.error(`[voice] refused: that would leave ${left - cost} credits (minimum ${MIN_LEFT}). Voice fewer lines, or use --scratch.`);
     return false;
   }
   if (cost > YES_OVER && !has('--yes')) {
-    console.error(`[voice] refused: ${cost} characters is over ${YES_OVER}; re-run with --yes to spend them.`);
+    console.error(`[voice] refused: ${cost} credits is over ${YES_OVER}; re-run with --yes to spend them.`);
     return false;
   }
   if (has('--force') && !has('--yes')) {
@@ -85,10 +103,14 @@ async function guard(jobs: VoiceJob[], label: string): Promise<boolean> {
   return true;
 }
 
-function printDry(jobs: VoiceJob[]) {
+function printDry(jobs: VoiceJob[], sfx: SfxSpec[] = []) {
   for (const j of jobs) {
     console.log(`\nPOST https://api.elevenlabs.io${requestPath(j.spec.voice)}   (${j.speaker ?? ''} ${j.voiceName ?? ''}, key ${j.key}, ${j.spec.tts.length} chars)`);
     console.log(JSON.stringify(requestBody(ttsRequest(j)), null, 1));
+  }
+  for (const x of sfx) {
+    console.log(`\nPOST https://api.elevenlabs.io${sfxPath()}   (sound, key sfx-${sfxKey(x)}, ~${sfxCost(x)} credits)`);
+    console.log(JSON.stringify(sfxRequest(x), null, 1));
   }
 }
 
@@ -130,18 +152,70 @@ async function sceneCmd(target: string, retake?: Set<number>) {
   const scenes = sceneFiles(target).map((f) => ({ file: relative(ROOT, f), scene: loadScene(f) }));
   const plans = new Map<SceneScript, ClipPlan[]>(scenes.map((s) => [s.scene, planClips(s.scene, s.file)]));
   const voiced = new Map<ScriptLine, Voiced>();
+  // sound effects (@sfx, @sfx~) and each scene's room tone (ambience:)
+  const sfxSpecs = new Map<ScriptSfx, SfxSpec>();
+  const ambience = new Map<SceneScript, SfxSpec>();
+  for (const { scene } of scenes) {
+    for (const it of scene.items) if (it.kind === 'sfx') sfxSpecs.set(it, { prompt: it.prompt, seconds: it.seconds, loop: false });
+    if (scene.meta.ambience) ambience.set(scene, { prompt: scene.meta.ambience, seconds: AMBIENCE_SECONDS, loop: true });
+  }
   if (retake) {
     if (scratch) throw new Error('retake re-voices with ElevenLabs (the scratch voices have no takes)');
-    const srcs = [...plans.values()].flat().flatMap((p) => p.lines.map((l) => l.src));
+    const srcs = [...[...plans.values()].flat().flatMap((p) => p.lines.map((l) => l.src)), ...[...sfxSpecs.keys()].map((x) => x.src)];
     const bad = [...retake].filter((n) => !srcs.includes(n));
-    if (bad.length) throw new Error(`no spoken line at ${bad.join(', ')} (lines: ${srcs.join(', ')})`);
+    if (bad.length) throw new Error(`no spoken line or @sfx at ${bad.join(', ')} (have: ${srcs.sort((a, b) => a - b).join(', ')})`);
   }
+  /** sounds to generate: missing ones, retakes, or all of them with --force */
+  const missingSounds = () => {
+    const jobs = new Map<string, SfxSpec>();
+    const again = new Set([...sfxSpecs].filter(([it]) => retake?.has(it.src)).map(([, x]) => sfxKey(x)));
+    for (const x of [...sfxSpecs.values(), ...ambience.values()]) {
+      const key = sfxKey(x);
+      if (has('--force') || again.has(key) || !cachedSfx(x)) jobs.set(key, x);
+    }
+    return [...jobs.values()];
+  };
+  const makeSounds = async (list: SfxSpec[]) => {
+    let k = 0;
+    for (const x of list) {
+      k++;
+      const old = cachedSfx(x);
+      if (old) {
+        // keep the take being replaced
+        mkdirSync(TAKES_DIR, { recursive: true });
+        const keep = join(TAKES_DIR, `sfx-${old.key}-${Date.now()}`);
+        copyFileSync(sfxPaths(old.key).mp3, `${keep}.mp3`);
+        copyFileSync(sfxPaths(old.key).json, `${keep}.json`);
+      }
+      const c = await generateSfx(x);
+      console.log(`  [sfx ${k}/${list.length}] ${probeDuration(c.path).toFixed(2)} s${x.loop ? ' loop' : ''}  ${x.prompt}`);
+    }
+  };
+  const label = scenes.map((s) => s.scene.meta.id).join(', ');
 
+  if (scratch && has('--sfx')) {
+    // scratch voices, real sounds (paid): sound design before the lines are final
+    if (!apiKey()) throw new Error('--sfx generates the sounds with ElevenLabs: it needs ELEVENLABS_API_KEY');
+    const sfxList = missingSounds();
+    console.log(`[voice] ${sfxSpecs.size + ambience.size - sfxList.length} sound(s) cached, ${sfxList.length} to generate`);
+    if (has('--dry')) {
+      printDry([], sfxList);
+      await guard([], 'dry run (nothing sent)', sfxList).catch(() => undefined);
+      return;
+    }
+    if (sfxList.length) {
+      if (!(await guard([], label, sfxList))) process.exit(1);
+      const before = (await subscription()).character_count;
+      await makeSounds(sfxList);
+      await spent(before);
+    }
+  }
   if (scratch) {
     if (has('--dry')) {
       for (const [scene, ps] of plans) console.log(`[voice] ${scene.meta.id}: ${ps.reduce((s, p) => s + p.lines.length, 0)} lines (scratch: nothing to send)`);
       return;
     }
+    // scratch runs use sounds already generated (free) and leave silence where one isn't
     for (const ps of plans.values())
       for (const p of ps)
         for (const line of p.lines) {
@@ -177,18 +251,22 @@ async function sceneCmd(target: string, retake?: Set<number>) {
     if (missingVoice.size)
       throw new Error(`no ElevenLabs voice id in show/cast.json for ${[...missingVoice].join(', ')} (audition one, or run with --scratch)`);
     const list = [...jobs.values()];
-    console.log(`[voice] ${cachedN} line(s) cached, ${list.length} to voice (${list.reduce((s, j) => s + j.spec.tts.length, 0)} characters)`);
+    const sfxList = missingSounds();
+    console.log(
+      `[voice] ${cachedN} line(s) cached, ${list.length} to voice (${list.reduce((s, j) => s + j.spec.tts.length, 0)} characters); ` +
+        `${sfxSpecs.size + ambience.size - sfxList.length} sound(s) cached, ${sfxList.length} to generate`,
+    );
     if (has('--dry')) {
-      printDry(list);
+      printDry(list, sfxList);
       try {
-        await guard(list, 'dry run (nothing sent)');
+        await guard(list, 'dry run (nothing sent)', sfxList);
       } catch {
         /* no network: fine for a dry run */
       }
       return;
     }
-    if (list.length) {
-      if (!(await guard(list, scenes.map((s) => s.scene.meta.id).join(', ')))) process.exit(1);
+    if (list.length || sfxList.length) {
+      if (!(await guard(list, label, sfxList))) process.exit(1);
       const before = (await subscription()).character_count;
       let k = 0;
       for (const j of list) {
@@ -206,6 +284,7 @@ async function sceneCmd(target: string, retake?: Set<number>) {
         const end = al ? al.character_end_times_seconds[al.character_end_times_seconds.length - 1] : 0;
         console.log(`  [${k}/${list.length}] ${j.speaker} ${meta.modelUsed} ${end.toFixed(2)} s  ${j.spec.tts.slice(0, 70)}${j.spec.tts.length > 70 ? '…' : ''}`);
       }
+      await makeSounds(sfxList);
       await spent(before);
     }
     for (const ps of plans.values())
@@ -217,15 +296,19 @@ async function sceneCmd(target: string, retake?: Set<number>) {
         }
   }
 
+  const sfxClip = (x: SfxSpec) => cachedSfx(x) ?? placeholderSfx(x);
   let problems = 0;
-  for (const ps of plans.values()) {
+  for (const [scene, ps] of plans) {
     const level = sceneLevel(ps, voiced, scratch);
+    const amb = ambience.get(scene);
+    const fx: SceneFx = { sfx: new Map([...sfxSpecs].map(([it, x]) => [it, sfxClip(x)])), ambience: amb ? sfxClip(amb) : undefined };
+    removeStale(scene.meta.id, ps.map(clipName));
     for (const p of ps) {
-      const out = assemble(p, voiced, level, scratch);
+      const out = assemble(p, voiced, level, scratch, fx);
       const bad = checkTiming(out.timing, out.audioPath, out.barSec);
       const L = loudness(out.audioPath);
       console.log(
-        `[voice] ${out.name}${scratch ? ' (scratch)' : ''}: ${out.timing.lines.length} lines, ${out.timing.duration.toFixed(2)} s ` +
+        `[voice] ${out.name}${scratch ? ' (scratch)' : ''}: ${out.timing.lines.length} lines, ${out.timing.events.filter((e) => e.kind === 'sfx').length} sfx, ${out.timing.duration.toFixed(2)} s ` +
           `(m4a ${probeDuration(out.audioPath).toFixed(3)} s), ${L.I.toFixed(1)} LUFS, peak ${L.peak.toFixed(1)} dBFS`,
       );
       for (const r of out.report) console.log(`         ${r}`);
@@ -236,7 +319,34 @@ async function sceneCmd(target: string, retake?: Set<number>) {
       } else console.log('         ✓ timing checks pass');
     }
   }
+  writeIndex();
   if (problems) process.exitCode = 1;
+}
+
+/** a scene's outputs that no longer exist in its script (a removed side question) */
+function removeStale(id: string, keep: string[]) {
+  if (!existsSync(OUT_TIMING)) return;
+  for (const f of readdirSync(OUT_TIMING)) {
+    const name = f.replace(/\.json$/, '');
+    if (!f.endsWith('.json') || (name !== id && !name.startsWith(`${id}~`)) || keep.includes(name)) continue;
+    rmSync(join(OUT_TIMING, f), { force: true });
+    rmSync(join(OUT_AUDIO, `${name}.m4a`), { force: true });
+    console.log(`[voice] removed ${name} (no longer in the script)`);
+  }
+}
+
+/** public/show/index.json: every voiced clip (scenes and side questions) the player can ask for */
+function writeIndex() {
+  const clips: Record<string, { scene: string; side?: string; duration: number; scratch: boolean }> = {};
+  const files = existsSync(OUT_TIMING) ? readdirSync(OUT_TIMING).filter((f) => f.endsWith('.json')).sort() : [];
+  for (const f of files) {
+    const name = f.replace(/\.json$/, '');
+    if (!existsSync(join(OUT_AUDIO, `${name}.m4a`))) continue;
+    const t = JSON.parse(readFileSync(join(OUT_TIMING, f), 'utf8')) as SceneTiming;
+    clips[name] = { scene: t.id, ...(t.side ? { side: t.side } : {}), duration: t.duration, scratch: t.scratch };
+  }
+  writeFileSync(INDEX, JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), clips }, null, 1) + '\n');
+  console.log(`[voice] ${relative(ROOT, INDEX)}: ${Object.keys(clips).length} clip(s)`);
 }
 
 async function checkCmd(target: string) {
@@ -358,6 +468,8 @@ async function main() {
     }
     case 'check':
       return checkCmd(positional[0] ?? 'all');
+    case 'index':
+      return writeIndex();
     default:
       console.log(readFileSync(import.meta.filename, 'utf8').split('*/')[0].replace(/^\/\*\*?/, '').replace(/^ \* ?/gm, ''));
       if (cmd) process.exitCode = 2;

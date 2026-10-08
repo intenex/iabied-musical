@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join, relative } from 'node:path';
 import { estimateAlignment } from './align.ts';
 import { decode, frameRms, say, silences, SR, toWav } from './audio.ts';
-import { ROOT, tts, type Alignment, type TtsRequest, type VoiceSettings } from './eleven.ts';
+import { ROOT, SFX_MODEL, soundGeneration, tts, type Alignment, type SfxRequest, type TtsRequest, type VoiceSettings } from './eleven.ts';
 
 export const VOICE_DIR = join(ROOT, 'show', 'voice');
 export const SCRATCH_DIR = join(ROOT, 'out', 'voice-scratch');
@@ -220,4 +220,85 @@ export function activeLevel(x: Float32Array): number {
       n++;
     }
   return 20 * Math.log10(Math.sqrt(s / Math.max(1, n)) + 1e-9);
+}
+
+// ---------------------------------------------------------------- sound effects (ElevenLabs sound generation)
+
+/** how literally the sound model follows the prompt (0–1; the API's default is 0.3) */
+export const SFX_INFLUENCE = 0.5;
+/** the room-tone loop generated for a scene's `ambience:` (it loops under the whole scene) */
+export const AMBIENCE_SECONDS = 20;
+/** the API generates 0.5–30 s; shorter effects are generated at 0.5 s and cut */
+const SFX_MIN = 0.5;
+const SFX_MAX = 30;
+
+export interface SfxSpec {
+  prompt: string;
+  /** the length asked for in the script (the clip is cut or padded to it) */
+  seconds: number;
+  loop: boolean;
+}
+
+export interface SfxMeta extends SfxSpec {
+  key: string;
+  kind: 'sfx';
+  model: string;
+  prompt_influence: number;
+  duration_seconds: number;
+  createdAt: string;
+}
+
+export interface SfxClip {
+  key: string;
+  path: string;
+  rel: string;
+  spec: SfxSpec;
+  /** not generated yet (scratch run): silence holds its place */
+  placeholder: boolean;
+}
+
+/** keyed on the prompt, the length and whether it loops (plus the model and influence, which rarely change) */
+export function sfxKey(s: SfxSpec): string {
+  return sha(JSON.stringify({ sfx: SFX_MODEL, influence: SFX_INFLUENCE, prompt: s.prompt, seconds: s.seconds, loop: s.loop })).slice(0, 16);
+}
+
+export const sfxPaths = (key: string) => ({ mp3: join(VOICE_DIR, `sfx-${key}.mp3`), json: join(VOICE_DIR, `sfx-${key}.json`) });
+
+export function sfxRequest(s: SfxSpec): SfxRequest {
+  return {
+    text: s.prompt,
+    duration_seconds: Math.min(SFX_MAX, Math.max(SFX_MIN, s.seconds)),
+    prompt_influence: SFX_INFLUENCE,
+    loop: s.loop,
+    model_id: SFX_MODEL,
+  };
+}
+
+/** what ElevenLabs charges for one effect: 40 credits a second when the length is given (an estimate) */
+export const sfxCost = (s: SfxSpec) => Math.ceil(40 * Math.min(SFX_MAX, Math.max(SFX_MIN, s.seconds)));
+
+export function cachedSfx(s: SfxSpec): SfxClip | undefined {
+  const key = sfxKey(s);
+  const p = sfxPaths(key);
+  if (!existsSync(p.mp3) || !existsSync(p.json)) return undefined;
+  return { key, path: p.mp3, rel: relative(ROOT, p.mp3), spec: s, placeholder: false };
+}
+
+export function placeholderSfx(s: SfxSpec): SfxClip {
+  const key = sfxKey(s);
+  return { key, path: '', rel: '', spec: s, placeholder: true };
+}
+
+export async function generateSfx(s: SfxSpec): Promise<SfxClip> {
+  const key = sfxKey(s);
+  const req = sfxRequest(s);
+  const audio = await soundGeneration(req);
+  const meta: SfxMeta = { ...s, key, kind: 'sfx', model: req.model_id, prompt_influence: req.prompt_influence, duration_seconds: req.duration_seconds, createdAt: new Date().toISOString() };
+  const p = sfxPaths(key);
+  mkdirSync(VOICE_DIR, { recursive: true });
+  writeFileSync(p.mp3 + '.tmp', audio);
+  writeFileSync(p.json + '.tmp', JSON.stringify(meta, null, 1) + '\n');
+  renameSync(p.mp3 + '.tmp', p.mp3);
+  renameSync(p.json + '.tmp', p.json);
+  return { key, path: p.mp3, rel: relative(ROOT, p.mp3), spec: s, placeholder: false };
 }

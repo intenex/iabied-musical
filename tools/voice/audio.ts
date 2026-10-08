@@ -64,6 +64,14 @@ export function loudness(path: string): { I: number; LRA: number; peak: number }
   return { I: num(/I:\s+(-?[\d.]+|-inf)\s+LUFS/), LRA: num(/LRA:\s+(-?[\d.]+)\s+LU/), peak: num(/Peak:\s+(-?[\d.]+|-inf)\s+dBFS/) };
 }
 
+/** the loudest EBU R128 momentary loudness (400 ms window) in a file, LUFS */
+export function momentaryMax(path: string): number {
+  const r = run('ffmpeg', ['-v', 'info', '-nostdin', '-i', path, '-af', 'ebur128', '-f', 'null', '-']);
+  let max = -Infinity;
+  for (const m of String(r.stderr).matchAll(/\bM:\s*(-?[\d.]+)/g)) max = Math.max(max, Number(m[1]));
+  return Number.isFinite(max) ? max : -70;
+}
+
 /** [start, end] silences longer than `minDur` below `noiseDb` (ffmpeg silencedetect) */
 export function silences(path: string, noiseDb = -40, minDur = 0.08): { start: number; end: number }[] {
   const r = run('ffmpeg', ['-v', 'info', '-nostdin', '-i', path, '-af', `silencedetect=n=${noiseDb}dB:d=${minDur}`, '-f', 'null', '-']);

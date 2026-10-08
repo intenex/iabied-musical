@@ -41,17 +41,20 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+async function request(path: string, init: { method?: string; body?: unknown; accept?: string } = {}) {
   const key = apiKey();
   if (!key) throw new Error('no ELEVENLABS_API_KEY (set it in .env.local); use --scratch for the free macOS voices');
   const res = await fetch(API + path, {
     method: init.method ?? 'GET',
-    headers: { 'xi-api-key': key, ...(init.body ? { 'content-type': 'application/json' } : {}), accept: 'application/json' },
+    headers: { 'xi-api-key': key, ...(init.body ? { 'content-type': 'application/json' } : {}), accept: init.accept ?? 'application/json' },
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
-  const text = await res.text();
-  if (!res.ok) throw new ApiError(res.status, text.split(key).join('<key>'), path.split('?')[0]);
-  return JSON.parse(text) as T;
+  if (!res.ok) throw new ApiError(res.status, (await res.text()).split(key).join('<key>'), path.split('?')[0]);
+  return res;
+}
+
+async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  return JSON.parse(await (await request(path, init)).text()) as T;
 }
 
 // ---------------------------------------------------------------- account
@@ -201,4 +204,38 @@ export async function tts(r: TtsRequest, fallbackModel?: string): Promise<TtsRes
     }
   }
   throw new Error('unreachable');
+}
+
+// ---------------------------------------------------------------- sound effects
+
+export const SFX_MODEL = 'eleven_text_to_sound_v2';
+
+export interface SfxRequest {
+  text: string;
+  /** 0.5–30 s */
+  duration_seconds: number;
+  /** 0–1: higher follows the prompt more literally */
+  prompt_influence: number;
+  /** a seamless loop (room tone) */
+  loop: boolean;
+  model_id: string;
+}
+
+export const sfxPath = () => `/v1/sound-generation?output_format=${OUTPUT_FORMAT}`;
+
+/** ElevenLabs sound generation: the mp3 bytes */
+export async function soundGeneration(r: SfxRequest): Promise<Buffer> {
+  for (let tries = 0; ; tries++) {
+    try {
+      const res = await request(sfxPath(), { method: 'POST', body: r, accept: 'audio/mpeg' });
+      return Buffer.from(await res.arrayBuffer());
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 429 || e.status >= 500) && tries < 2) {
+        console.warn(`  [sfx] HTTP ${e.status}; retrying in ${3 * (tries + 1)} s`);
+        await new Promise((ok) => setTimeout(ok, 3000 * (tries + 1)));
+        continue;
+      }
+      throw e;
+    }
+  }
 }

@@ -1,17 +1,18 @@
 /**
- * Scene assembly: lay the voiced lines on a timeline, mix the dialogue (and the
- * underscore vamp), write public/show/audio/<id>.m4a and the SceneTiming JSON
- * public/show/timing/<id>.json (side questions: <id>~<side>.*).
+ * Scene assembly: lay the voiced lines and sound effects on a timeline, mix the
+ * dialogue, the effects, the room tone and the underscore vamp, and write
+ * public/show/audio/<id>.m4a and the SceneTiming JSON public/show/timing/<id>.json
+ * (side questions: <id>~<side>.*).
  *
  * Every pacing and mix constant is named here; change one and re-run
  * `scene <id>` (cached clips make that free).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { SceneScript, SceneTiming, ScriptItem, ScriptLine, TimedDialogue, TimedEvent } from '../../src/show/types.ts';
+import type { SceneScript, SceneTiming, ScriptItem, ScriptLine, ScriptSfx, TimedDialogue, TimedEvent } from '../../src/show/types.ts';
 import { fitToSpan, mapAlignment, type Mapped } from './align.ts';
-import { db, decode, encodeM4a, frameRms, loudness, probeDuration, SR, undb, writeWav } from './audio.ts';
-import { activeLevel, type Voiced } from './clips.ts';
+import { db, decode, encodeM4a, frameRms, loudness, momentaryMax, probeDuration, SR, undb, writeWav } from './audio.ts';
+import { activeLevel, type SfxClip, type Voiced } from './clips.ts';
 import { ROOT } from './eleven.ts';
 import { loadVamp, renderVamp } from './underscore.ts';
 
@@ -56,6 +57,24 @@ const DUCK_ATTACK = 0.12;
 const DUCK_RELEASE = 0.45;
 /** sample peak ceiling of the final mix */
 const CEILING_DB = -1;
+/**
+ * Sound effects are levelled by their loudest moment (EBU momentary, 400 ms) relative to the
+ * dialogue's integrated loudness: an inline effect (a knock, a door) sits just under the
+ * speech's peaks; an @sfx~ under the dialogue (a kettle, rain) sits lower. Both duck under speech.
+ */
+export const SFX_INLINE_DB = 0;
+export const SFX_UNDER_DB = -6;
+/** and no effect's sample peak above this (a sharp knock would otherwise hit the limiter hard) */
+const SFX_PEAK_DB = -4;
+/** an effect's fade in, and its fade out (an @sfx~ cut short by the scene's end fades longer) */
+const SFX_FADE_IN = 0.005;
+const SFX_FADE_OUT = 0.04;
+const SFX_UNDER_FADE_OUT = 0.3;
+/** the scene's room tone (`ambience:`): integrated loudness, crossfade at each loop seam, fades */
+export const AMBIENCE_LUFS = -30;
+const AMBIENCE_SEAM = 1.0;
+const AMBIENCE_FADE_IN = 0.5;
+const AMBIENCE_FADE_OUT = 1.0;
 
 export const OUT_AUDIO = join(ROOT, 'public', 'show', 'audio');
 export const OUT_TIMING = join(ROOT, 'public', 'show', 'timing');
@@ -103,7 +122,7 @@ export function planClips(scene: SceneScript, file: string): ClipPlan[] {
     const seq = [...(before ? [before] : []), ...lines, ...(after ? [after] : [])];
     plans.push({ scene, file, side: s.id, items, lines, context: new Map(lines.map((l) => [l, ctx(seq, l)])) });
   }
-  return plans.filter((p) => p.lines.length);
+  return plans.filter((p) => p.lines.length || p.items.some((x) => x.kind === 'sfx'));
 }
 
 interface Placed {
@@ -177,7 +196,14 @@ export interface Assembled {
  * Lay out and mix one clip. `levelRef` is the scene-wide median clip level so
  * the main clip and its side questions sit at the same level.
  */
-export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelRef: number | undefined, scratch: boolean): Assembled {
+export interface SceneFx {
+  /** each @sfx item's clip (a placeholder when it hasn't been generated: silence holds its place) */
+  sfx: Map<ScriptSfx, SfxClip>;
+  /** the scene's room-tone loop */
+  ambience?: SfxClip;
+}
+
+export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelRef: number | undefined, scratch: boolean, fx: SceneFx): Assembled {
   const name = clipName(plan);
   const report: string[] = [];
   // 1. decode, map, trim, level
@@ -194,44 +220,73 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
   const ref = levelRef ?? median(levels);
   placed.forEach((p, k) => (p.gainDb = clamp(LEVEL_EVEN * (ref - levels[k]), -LEVEL_MAX, LEVEL_MAX)));
 
-  // 2. timeline
+  // 2. timeline: lines and inline sound effects hold it; an @sfx~ plays under what follows
+  interface Hold {
+    start: number;
+    end: number;
+    speaker?: string;
+    interrupted?: boolean;
+  }
   const events: TimedEvent[] = [];
+  const sfxPlaced: { item: ScriptSfx; clip: SfxClip; pos: number; len: number }[] = [];
   let pending: ScriptItem[] = [];
-  let prev: Placed | undefined;
+  let prev: Hold | undefined;
   let li = 0;
-  const flush = (lineStart: number | undefined, lineIndex: number | undefined) => {
-    const prevEnd = prev ? (prev.pos + prev.b - prev.a) / SR : 0;
+  const nextLine = () => (li < placed.length ? { line: li } : {});
+  const flush = (holdStart: number | undefined) => {
+    const prevEnd = prev ? prev.end : 0;
     for (const it of pending) {
-      if (it.kind === 'line') continue;
-      const t = it.kind === 'shot' && lineStart !== undefined ? lineStart : prevEnd;
+      if (it.kind === 'line' || it.kind === 'sfx') continue;
+      const t = it.kind === 'shot' && holdStart !== undefined ? holdStart : prevEnd;
       const text = it.kind === 'direction' ? it.text : it.kind === 'shot' ? it.spec : String(it.seconds);
-      events.push({ t: r3(t), kind: it.kind, text, ...(lineIndex !== undefined ? { line: lineIndex } : {}), src: it.src });
+      events.push({ t: r3(t), kind: it.kind, text, ...nextLine(), src: it.src });
     }
     pending = [];
   };
+  const clipOf = (it: ScriptSfx) => {
+    const c = fx.sfx.get(it);
+    if (!c) throw new Error(`no sound for ${plan.file}:${it.src}`);
+    return c;
+  };
   for (const it of plan.items) {
-    if (it.kind !== 'line') {
+    if (it.kind === 'sfx' && it.under) {
+      const t = prev ? prev.end : 0;
+      sfxPlaced.push({ item: it, clip: clipOf(it), pos: Math.round(t * SR), len: Math.round(it.seconds * SR) });
+      events.push({ t: r3(t), kind: 'sfx', text: it.prompt, ...nextLine(), src: it.src });
+      continue;
+    }
+    if (it.kind !== 'line' && it.kind !== 'sfx') {
       pending.push(it);
       continue;
     }
-    const p = placed[li];
     const beats = pending.reduce((s, x) => s + (x.kind === 'beat' ? x.seconds : 0), 0);
     let start: number;
     if (!prev) start = HEAD + beats;
     else {
-      const prevEnd = (prev.pos + prev.b - prev.a) / SR;
-      const gap = prev.line.interrupted && beats === 0 ? -OVERLAP : prev.line.speaker === it.speaker ? GAP_SAME : GAP_CHANGE;
-      start = Math.max(prev.pos / SR, prevEnd + gap + beats);
+      const gap = prev.interrupted && beats === 0 ? -OVERLAP : it.kind === 'line' && prev.speaker === it.speaker ? GAP_SAME : GAP_CHANGE;
+      start = Math.max(prev.start, prev.end + gap + beats);
     }
-    p.pos = Math.round(start * SR);
-    flush(start, li);
-    prev = p;
-    li++;
+    flush(start);
+    if (it.kind === 'line') {
+      const p = placed[li];
+      p.pos = Math.round(start * SR);
+      prev = { start, end: (p.pos + p.b - p.a) / SR, speaker: it.speaker, interrupted: it.interrupted };
+      li++;
+    } else {
+      // an inline effect holds the timeline for its length, with speaker-change gaps around it
+      const pos = Math.round(start * SR);
+      const len = Math.round(it.seconds * SR);
+      sfxPlaced.push({ item: it, clip: clipOf(it), pos, len });
+      events.push({ t: r3(start), kind: 'sfx', text: it.prompt, ...nextLine(), src: it.src });
+      prev = { start, end: (pos + len) / SR };
+    }
   }
-  const lastEnd = prev ? (prev.pos + prev.b - prev.a) / SR : HEAD;
-  flush(undefined, undefined);
+  const lastEnd = prev ? prev.end : HEAD;
+  flush(undefined);
+  events.sort((a, b) => a.t - b.t || a.src - b.src);
   const total = Math.round((lastEnd + TAIL) * SR);
   const duration = total / SR;
+  const duck = duckEnvelope(placed, total);
 
   // 3. dialogue bus
   const dia = new Float32Array(total);
@@ -248,7 +303,7 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
   const diaWav = join(MIX_DIR, `${name}-dialogue.wav`);
   writeWav(diaWav, stereo(dia), 2);
   const diaLufs = loudness(diaWav).I;
-  const diaGain = Number.isFinite(diaLufs) ? undb(DIALOGUE_LUFS - diaLufs) : 1;
+  const diaGain = placed.length && Number.isFinite(diaLufs) && diaLufs > -70 ? undb(DIALOGUE_LUFS - diaLufs) : 1;
   report.push(`dialogue ${diaLufs.toFixed(1)} LUFS → ${DIALOGUE_LUFS} (${db(diaGain) >= 0 ? '+' : ''}${db(diaGain).toFixed(1)} dB)`);
   const mix = new Float32Array(total * 2);
   for (let i = 0; i < total; i++) mix[2 * i] = mix[2 * i + 1] = dia[i] * diaGain;
@@ -261,28 +316,12 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     const vamp = loadVamp(u.song, MIX_DIR);
     const { start, audio, barsPlayed } = renderVamp(vamp, total, u.lead);
     const base = DIALOGUE_LUFS + VAMP_UNDER_DB - vamp.lufs;
-    // duck envelope at 10 ms resolution
     const hop = Math.round(SR * 0.01);
-    const frames = Math.ceil(total / hop);
-    const target = new Float32Array(frames).fill(0);
-    for (const p of placed) {
-      const f0 = Math.max(0, Math.floor((p.pos / SR - DUCK_ATTACK) / 0.01));
-      const f1 = Math.min(frames, Math.ceil((p.pos + p.b - p.a) / SR / 0.01));
-      for (let f = f0; f < f1; f++) target[f] = DUCK_DB;
-    }
-    const env = new Float32Array(frames);
-    let cur = 0;
-    const kDown = 1 - Math.exp(-0.01 / (DUCK_ATTACK / 3));
-    const kUp = 1 - Math.exp(-0.01 / (DUCK_RELEASE / 3));
-    for (let f = 0; f < frames; f++) {
-      cur += (target[f] - cur) * (target[f] < cur ? kDown : kUp);
-      env[f] = cur;
-    }
     const vampOnly = new Float32Array(total * 2);
     for (let i = 0; i < audio.length / 2; i++) {
       const t = i / SR;
       const fi = Math.min(1, t / VAMP_FADE_IN);
-      const g = undb(base + env[Math.floor((start + i) / hop)]) * Math.sin((fi * Math.PI) / 2);
+      const g = undb(base + duck[Math.floor((start + i) / hop)]) * Math.sin((fi * Math.PI) / 2);
       const o = (start + i) * 2;
       vampOnly[o] = audio[2 * i] * g;
       vampOnly[o + 1] = audio[2 * i + 1] * g;
@@ -301,7 +340,69 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     );
   }
 
-  // 5. ceiling (a look-ahead limiter on the few peaks above it), write, encode
+  // 5. sound effects and room tone
+  const fxBus = new Float32Array(total * 2);
+  const hop10 = Math.round(SR * 0.01);
+  for (const s of sfxPlaced) {
+    const where = `sfx ${(s.pos / SR).toFixed(2)} s${s.item.under ? ' (under)' : ''} "${s.item.prompt}"`;
+    if (s.clip.placeholder) {
+      report.push(`${where}: not generated yet, silence holds its place`);
+      continue;
+    }
+    const x = decode(s.clip.path, { channels: 2 });
+    const peakM = momentaryMax(s.clip.path);
+    const target = DIALOGUE_LUFS + (s.item.under ? SFX_UNDER_DB : SFX_INLINE_DB);
+    let xPeak = 0;
+    for (const v of x) xPeak = Math.max(xPeak, Math.abs(v));
+    const gDb = Math.min(clamp(target - peakM, -30, 30), SFX_PEAK_DB - db(xPeak));
+    const n = Math.min(s.len, x.length / 2, total - s.pos);
+    const fin = Math.max(1, Math.round(SFX_FADE_IN * SR));
+    const fout = Math.max(1, Math.round((s.item.under ? SFX_UNDER_FADE_OUT : SFX_FADE_OUT) * SR));
+    for (let i = 0; i < n; i++) {
+      const e = Math.min(1, i / fin, (n - 1 - i) / fout);
+      const g = undb(gDb + duck[Math.floor((s.pos + i) / hop10)]) * e;
+      fxBus[(s.pos + i) * 2] += x[2 * i] * g;
+      fxBus[(s.pos + i) * 2 + 1] += x[2 * i + 1] * g;
+    }
+    report.push(`${where}: loudest ${peakM.toFixed(1)} LUFS (momentary) → ${(peakM + gDb).toFixed(1)}`);
+  }
+  const amb = fx.ambience;
+  if (amb && amb.placeholder) report.push(`ambience "${amb.spec.prompt}": not generated yet`);
+  else if (amb) {
+    const loop = decode(amb.path, { channels: 2 });
+    const L = loop.length / 2;
+    const lufs = loudness(amb.path).I;
+    const g = undb(AMBIENCE_LUFS - lufs);
+    const xf = Math.min(Math.round(AMBIENCE_SEAM * SR), Math.floor(L / 4));
+    const P = L - xf;
+    const fin = Math.round(AMBIENCE_FADE_IN * SR);
+    const fout = Math.round(AMBIENCE_FADE_OUT * SR);
+    const ambOnly = new Float32Array(total * 2);
+    for (let i = 0; i < total; i++) {
+      const k = Math.floor(i / P);
+      const j = i - k * P;
+      const e = g * Math.min(1, i / fin, (total - 1 - i) / fout);
+      for (let c = 0; c < 2; c++) {
+        let v = loop[2 * j + c];
+        if (k > 0 && j < xf) {
+          // the seam: the previous pass's tail crossfades into this pass's head
+          const a = (j / xf) * (Math.PI / 2);
+          v = v * Math.sin(a) + loop[2 * (P + j) + c] * Math.cos(a);
+        }
+        ambOnly[2 * i + c] = v * e;
+      }
+    }
+    for (let i = 0; i < fxBus.length; i++) fxBus[i] += ambOnly[i];
+    const ambWav = join(MIX_DIR, `${name}-ambience.wav`);
+    writeWav(ambWav, ambOnly, 2);
+    report.push(`ambience "${amb.spec.prompt}": ${(L / SR).toFixed(1)} s loop at ${loudness(ambWav).I.toFixed(1)} LUFS under the whole clip`);
+  }
+  if (sfxPlaced.length || amb) {
+    for (let i = 0; i < mix.length; i++) mix[i] += fxBus[i];
+    writeWav(join(MIX_DIR, `${name}-fx.wav`), fxBus, 2);
+  }
+
+  // 6. ceiling (a look-ahead limiter on the few peaks above it), write, encode
   const lim = limit(mix, undb(CEILING_DB));
   if (lim.count) report.push(`limiter: ${lim.count} peak(s) above ${CEILING_DB} dBFS, at most ${lim.maxDb.toFixed(1)} dB of reduction`);
   const mixWav = join(MIX_DIR, `${name}.wav`);
@@ -309,7 +410,7 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
   const audioPath = join(OUT_AUDIO, `${name}.m4a`);
   encodeM4a(mixWav, audioPath);
 
-  // 6. timing
+  // 7. timing
   const lines: TimedDialogue[] = placed.map((p, i) => {
     const off = p.pos / SR - p.a / SR;
     const t0 = p.pos / SR;
@@ -398,6 +499,27 @@ export function checkTiming(t: SceneTiming, audioPath: string, barSec?: number):
 }
 
 // ---------------------------------------------------------------- utils
+
+/** the duck (dB, ≤ 0) at 10 ms resolution: DUCK_DB while anyone speaks, with attack and release */
+function duckEnvelope(placed: Placed[], total: number): Float32Array {
+  const hop = Math.round(SR * 0.01);
+  const frames = Math.ceil(total / hop) + 1;
+  const target = new Float32Array(frames).fill(0);
+  for (const p of placed) {
+    const f0 = Math.max(0, Math.floor((p.pos / SR - DUCK_ATTACK) / 0.01));
+    const f1 = Math.min(frames, Math.ceil((p.pos + p.b - p.a) / SR / 0.01));
+    for (let f = f0; f < f1; f++) target[f] = DUCK_DB;
+  }
+  const env = new Float32Array(frames);
+  let cur = 0;
+  const kDown = 1 - Math.exp(-0.01 / (DUCK_ATTACK / 3));
+  const kUp = 1 - Math.exp(-0.01 / (DUCK_RELEASE / 3));
+  for (let f = 0; f < frames; f++) {
+    cur += (target[f] - cur) * (target[f] < cur ? kDown : kUp);
+    env[f] = cur;
+  }
+  return env;
+}
 
 /** look-ahead brickwall limiter on interleaved stereo, in place: gain ramps over LIMIT_LOOK on each side of a peak */
 const LIMIT_LOOK = 0.005;
