@@ -31,6 +31,7 @@ import type { StageState, PropState } from '../../show/stage/blocking.ts';
  *   t = 18 Felix's single background (the kitchen and the door)
  *   t = 19 master wide at dawn with the lamp off (the sun's beam on its own)
  *   t = 20 down the hall to Ada's door, dawn · 21 the same at 1 a.m. (her nightlight)
+ *   t = 22 Felix's phone face up (the notification), close
  *
  * Query: &samples=N (default 4) · &clock=H (override the clock)
  */
@@ -72,6 +73,7 @@ const VIEWS: Record<number, View> = {
   19: { cam: C('wide'), clock: 6.67, props: { ...base, icecube: 0, lamp: 'off' } },
   20: { cam: C('hall'), clock: 6.67, props: { ...base } },
   21: { cam: C('hall'), clock: 1.0, props: { ...base } },
+  22: { cam: (P) => cam([0.62, 0.95, -0.05], [0.44, 0.63, -0.3], P ? 50 : 36), clock: 3.7, props: { ...base, phone: 'up' } },
 };
 
 function stateAt(v: View, t: number): StageState {

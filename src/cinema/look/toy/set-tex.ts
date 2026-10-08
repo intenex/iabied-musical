@@ -367,8 +367,8 @@ export function homework() {
     }
     return cx;
   };
-  write(Hw.title, 120, 110, 78, '#2b55c9');
-  write(Hw.name, W - 190, 60, 40, '#444');
+  write(Hw.title, 112, 140, 66, '#2b55c9');
+  write(Hw.name, W - 150, 205, 38, '#444');
   // rows of dots
   const dot = (x: number, y: number, col: string) => {
     g.fillStyle = col;
@@ -376,7 +376,7 @@ export function homework() {
     g.arc(x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, 11 + r() * 2, 0, Math.PI * 2);
     g.fill();
   };
-  let y = 230;
+  let y = 270;
   for (const row of Hw.rows) {
     write(String(row.n), 120, y + 20, 64, '#222');
     const x0 = 230;
@@ -388,12 +388,15 @@ export function homework() {
     } else write(row.note, noteX, y + 18, 44, '#3a8f5a', 600);
     y += Math.max(1, row.r) * 34 + 110;
   }
+  // the list, with the 7 circled (find where it lands)
+  g.font = `600 46px ${HAND}`;
+  const before = Hw.list.slice(0, Hw.list.indexOf('7'));
+  const x7 = 120 + g.measureText(before).width + g.measureText('7').width / 2;
   write(Hw.list, 120, y + 30, 46, '#222', 600);
-  // circle the 7
   g.strokeStyle = '#e04a3a';
   g.lineWidth = 5;
   g.beginPath();
-  g.ellipse(232, y + 14, 38, 30, -0.1, 0, Math.PI * 2);
+  g.ellipse(x7, y + 14, 30, 30, -0.1, 0, Math.PI * 2);
   g.stroke();
   // the teacher's gold star
   const sx = W - 150, sy = H - 170;
@@ -451,39 +454,78 @@ export function laptopScreen() {
   return tex(c);
 }
 
-/** Felix's phone: a notification from Galvanic */
-export function phoneScreen() {
-  const W = 360, H = 760;
-  const { c, g } = canvas(W, H);
+/**
+ * Felix's phone at a given clock (hours after midnight): a lock screen with the time and, from
+ * 3:38 a.m. (scene 11's chime), Galvanic's notification; before that, a feed he's scrolling (scene 02)
+ */
+export function drawPhone(c: HTMLCanvasElement, clock: number) {
+  const W = c.width, H = c.height;
+  const g = c.getContext('2d')!;
   const gr = g.createLinearGradient(0, 0, 0, H);
   gr.addColorStop(0, '#1b2f6e');
   gr.addColorStop(1, '#0a1230');
   g.fillStyle = gr;
   g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(255,255,255,0.9)';
-  g.font = `300 92px ${SANS}`;
+  const h = ((Math.floor(clock) % 12) + 12) % 12 || 12;
+  const m = Math.floor((((clock % 1) + 1) % 1) * 60);
+  const time = `${h}:${String(m).padStart(2, '0')}`;
+  const notify = clock >= 3.6 && clock < 7;
   g.textAlign = 'center';
-  g.fillText('3:41', W / 2, 190);
-  g.font = `500 22px ${SANS}`;
-  g.fillText('Thursday', W / 2, 228);
-  // the notification card
-  g.fillStyle = 'rgba(255,255,255,0.88)';
-  g.beginPath();
-  g.roundRect(18, 300, W - 36, 128, 22);
-  g.fill();
-  g.textAlign = 'left';
-  g.fillStyle = '#2f5bd8';
-  g.beginPath();
-  g.roundRect(36, 320, 40, 40, 10);
-  g.fill();
-  g.fillStyle = '#1d2333';
-  g.font = `700 20px ${SANS}`;
-  g.fillText(COPY.phone.app, 88, 340);
-  g.font = `700 24px ${SANS}`;
-  g.fillText(COPY.phone.title, 36, 392);
-  g.font = `400 19px ${SANS}`;
-  g.fillStyle = '#3b4256';
-  g.fillText(COPY.phone.body, 36, 416);
+  if (notify) {
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.font = `300 92px ${SANS}`;
+    g.fillText(time, W / 2, 190);
+    g.font = `500 22px ${SANS}`;
+    g.fillText('Thursday', W / 2, 228);
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.beginPath();
+    g.roundRect(18, 300, W - 36, 128, 22);
+    g.fill();
+    g.textAlign = 'left';
+    g.fillStyle = '#2f5bd8';
+    g.beginPath();
+    g.roundRect(36, 320, 40, 40, 10);
+    g.fill();
+    g.fillStyle = '#1d2333';
+    g.font = `700 20px ${SANS}`;
+    g.fillText(COPY.phone.app, 88, 340);
+    g.font = `700 24px ${SANS}`;
+    g.fillText(COPY.phone.title, 36, 392);
+    g.font = `400 19px ${SANS}`;
+    g.fillStyle = '#3b4256';
+    g.fillText(COPY.phone.body, 36, 416);
+  } else {
+    // a feed: a status bar, then posts with pictures
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.font = `600 20px ${SANS}`;
+    g.fillText(time, 44, 30);
+    const cols = ['#e0a43a', '#3a8f9a', '#d0674c', '#5b8fd6', '#3a8f5a'];
+    for (let i = 0; i < 3; i++) {
+      const y0 = 56 + i * 236;
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.beginPath();
+      g.roundRect(14, y0, W - 28, 222, 16);
+      g.fill();
+      g.fillStyle = cols[(i * 2) % cols.length];
+      g.beginPath();
+      g.arc(42, y0 + 28, 14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(30,35,50,0.6)';
+      g.fillRect(64, y0 + 20, 120 + i * 20, 9);
+      g.fillStyle = cols[(i * 2 + 1) % cols.length];
+      g.beginPath();
+      g.roundRect(26, y0 + 54, W - 52, 150, 10);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      g.beginPath();
+      g.arc(W / 2 + (i - 1) * 40, y0 + 120, 34, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+export function phoneScreen(clock = 3.7) {
+  const { c } = canvas(360, 760);
+  drawPhone(c, clock);
   return tex(c);
 }
 

@@ -13,6 +13,7 @@ import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
 import { buildProps, restMatrix, LID_OPEN, type PropParts, type PropRig } from './set-props.ts';
 import { buildCity, type City } from './set-city.ts';
 import { night } from './set-night.ts';
+import { drawPhone } from './set-tex.ts';
 
 /**
  * DESIGNER TOY · THE KITCHEN SET: the production set every toy book scene
@@ -256,6 +257,12 @@ export class KitchenSet {
     this.lights.landing.visible = used(/\bdoor\b|\bporch\b/);
     this.lights.flame.visible = used(/\bkettle\b/);
     this.dropCache.clear();
+    // the phone's screen shows this scene's time (and Galvanic's notification from 3:38 a.m.)
+    const pt = this.pr.phoneScreenMat.map as THREE.CanvasTexture | null;
+    if (pt) {
+      drawPhone(pt.image as HTMLCanvasElement, scene ? scene.clock0 + 0.03 : 3.7);
+      pt.needsUpdate = true;
+    }
   }
 
   // ------------------------------------------------------------------ the API

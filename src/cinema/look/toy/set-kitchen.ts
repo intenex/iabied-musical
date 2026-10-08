@@ -263,8 +263,8 @@ export function buildKitchen(kit: SetKit): KitchenParts {
       if (shape === 'disc') kit.add(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 24), m, root, [x, y, fz1 + 0.009], [Math.PI / 2, 0, 0]);
       else kit.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, shape === 'star' ? 5 : 3), m, root, [x, y, fz1 + 0.009], [Math.PI / 2, 0, shape === 'heart' ? Math.PI : 0]);
     };
-    mag(hw[0] - 0.085, hw[1] + 0.13, 0xe04a3a, 'disc');
-    mag(hw[0] + 0.09, hw[1] + 0.125, 0x2f6fd8, 'star');
+    mag(hw[0] - 0.098, hw[1] + 0.13, 0xe04a3a, 'disc');
+    mag(hw[0] + 0.1, hw[1] + 0.128, 0x2f6fd8, 'star');
     // a photo (Felix and Ada at a beach) and a takeaway menu above
     kit.add(new THREE.PlaneGeometry(0.1, 0.075), V({ color: 0xffffff, map: photoTex(), rough: 0.3, coat: 0.6 }), root, [F.x0 + 0.2, F.h - 0.45, fz1 + 0.004 - (F.freezerY > F.h - 0.45 ? -0.0 : 0)], [0, 0, -0.08], { cast: false });
     mag(F.x0 + 0.2, F.h - 0.41, 0xf2c230, 'heart');

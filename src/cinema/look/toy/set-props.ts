@@ -99,8 +99,8 @@ export function buildProps(kit: SetKit): PropParts {
     const p = lg.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i);
-      // a soft bow across the sheet and the memory of a tri-fold
-      p.setZ(i, -0.006 * (x / (LW / 2)) ** 2 + 0.003 * Math.sin((y / LH) * Math.PI * 3) * 0.5);
+      // the edges curl up a touch, and the memory of a tri-fold (never below the page's plane, so it never dips into the table)
+      p.setZ(i, 0.004 * (x / (LW / 2)) ** 2 + 0.0018 * Math.abs(Math.sin((y / LH) * Math.PI * 3)));
     }
     lg.computeVertexNormals();
   }
@@ -250,8 +250,11 @@ export function buildProps(kit: SetKit): PropParts {
     // handle along local z (from -0.09 to +0.03), bowl at +0.03..+0.08
     const hg = kit.RB(0.012, 0.004, 0.12, 0.0019);
     kit.add(hg, inox, spoon, [0, 0, -0.03]);
-    const bowl = kit.add(new THREE.SphereGeometry(0.019, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), V({ color: 0xc8ccd2, rough: 0.22, metal: 0.8, coat: 0.4, side: THREE.DoubleSide, envI: 0.9 }), spoon, [0, 0.006, 0.05]);
-    bowl.scale.set(0.85, 0.45, 1.35);
+    // the bowl: a solid shallow oval (a toy spoon), with a dished top
+    const bowl = kit.add(new THREE.SphereGeometry(0.019, 24, 14), inox, spoon, [0, 0.002, 0.052]);
+    bowl.scale.set(0.9, 0.28, 1.35);
+    const dish = kit.add(new THREE.SphereGeometry(0.015, 20, 10), V({ color: 0xa9adb4, rough: 0.25, metal: 0.8, coat: 0.4, envI: 0.9 }), spoon, [0, 0.0045, 0.052]);
+    dish.scale.set(0.85, 0.12, 1.3);
   }
   // the spoon stuck in the carton (carton space)
   const spoonInCarton = new THREE.Matrix4().compose(v3(-0.015, CH + 0.025, 0.006), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, 0.4, 0)), v3(1, 1, 1));
@@ -404,7 +407,7 @@ export function restMatrix(name: string, pos: [number, number, number], yaw: num
     // the page (local XY, front +z) lies flat: front up, page top toward -z before the yaw; face-down: front down
     const lie = new THREE.Quaternion().setFromEuler(new THREE.Euler(facedown ? Math.PI / 2 : -Math.PI / 2, 0, 0));
     // shift so the sheet's centre sits on `pos`
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos).add(new THREE.Vector3(0, 0.0012, 0)), q.multiply(lie), new THREE.Vector3(1, 1, 1));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos).add(new THREE.Vector3(0, facedown ? 0.0075 : 0.0015, 0)), q.multiply(lie), new THREE.Vector3(1, 1, 1));
     return m.multiply(new THREE.Matrix4().makeTranslation(0, -0.297 / 2, 0));
   }
   if (name === 'phone' && facedown) {
