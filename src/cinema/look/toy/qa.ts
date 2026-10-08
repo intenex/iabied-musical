@@ -612,6 +612,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
   let cast: CharRef[] | null = null;
   let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number> } | null = null;
 
+  /** changes of an opening seen so far (each is judged once, at its own `since`) */
+  const seenSince = new Set<string>();
+  const pendingSince: { o: Opening; since: number; by?: string }[] = [];
+
   async function scan(t0: number, t1: number, fps: number) {
     const out: QARecord[] = [];
     prev = null;
@@ -620,8 +624,75 @@ export function attachQA(host: QAHost, cin: Cinema) {
       if (t > t1 + 1e-6) break;
       await window.__render(t);
       out.push(...probe(t));
+      // every door / window / freezer change is judged at the moment it lands (the PropState's `since`: the hand on
+      // the handle, or the push on the leaf), and a tenth of a second after, wherever the samples fall
+      for (const pend of pendingSince.splice(0)) {
+        let best: ReturnType<typeof worked> | null = null;
+        for (const dt of [0, 0.1]) {
+          await window.__render(pend.since + dt);
+          const w = worked(pend.o);
+          if (!best || w.d < best.d) best = w;
+        }
+        if (!best) continue;
+        const lim = best.push ? QA_TOL.push : QA_TOL.reach;
+        if (best.d > lim)
+          out.push({
+            t: +pend.since.toFixed(3),
+            kind: 'unoperated',
+            a: pend.o,
+            b: pend.by ? `by ${pend.by}` : 'nobody',
+            depth: +best.d.toFixed(4),
+            p: [+best.p.x.toFixed(3), +best.p.y.toFixed(3), +best.p.z.toFixed(3)],
+            note: best.push
+              ? `${pend.o} pushed shut with nobody on the leaf when it lands: the nearest part is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`
+              : `${pend.o} worked with no hand on a handle when it lands: the nearest hand is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`,
+          });
+      }
     }
     return out;
+  }
+
+  /** at the pose now: how near anyone is to working opening o (a hand to a handle, or a push on the leaf to shut it) */
+  function worked(o: Opening): { d: number; who: string; push: boolean; p: THREE.Vector3 } {
+    const group = host.root.parent ?? host.root;
+    group.updateMatrixWorld(true);
+    cast ??= findCast(group);
+    const on = cast.filter((c) => shown(c.root));
+    const ps = host.qaFrame?.state.props[o];
+    const spec = OPENINGS[o];
+    const obj = OPENING_OBJ(host)[o];
+    const val = (v: unknown) => (v === 'open' ? 1 : v === 'ajar' ? spec.ajar ?? 0.3 : 0);
+    const push = spec.shut === 'push' && val(ps?.value) < val(ps?.prev);
+    let d = 1e9;
+    let who = '';
+    let p = V().setFromMatrixPosition(obj.matrixWorld);
+    if (push) {
+      const [a, b] = spec.leaf;
+      const leaf = boxSolid(o, o, 'leaf', obj.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)), V((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2));
+      for (const c of on)
+        for (const B of castSolids(c)) {
+          if (!['hand', 'fore', 'torso', 'thigh'].includes(B.tag)) continue;
+          const g = gapOf([B], leaf);
+          if (g.g < d) {
+            d = Math.max(0, g.g);
+            who = c.actor;
+            p = g.p;
+          }
+        }
+    } else {
+      const hw = Object.values(spec.handles).map((h) => V(...h!.pos).applyMatrix4(obj.matrixWorld));
+      for (const c of on)
+        for (const hs of castSolids(c).filter((x) => x.tag === 'hand'))
+          for (const q of hw) {
+            const dd = Math.max(0, hs.sd(q));
+            if (dd < d) {
+              d = dd;
+              who = c.actor;
+              p = q.clone();
+            }
+          }
+    }
+    return { d, who, push, p };
   }
 
   function probe(t: number): QARecord[] {
@@ -856,6 +927,13 @@ export function attachQA(host: QAHost, cin: Cinema) {
 
     // ---- 6. openings: worked by a hand, nobody in the swing, nobody through a shut door
     for (const o of OPENING_NAMES) {
+      const pc = state?.props[o];
+      if (pc && pc.since > -1e8 && pc.since <= t + 1e-6 && !seenSince.has(`${o}@${pc.since}`)) {
+        seenSince.add(`${o}@${pc.since}`);
+        pendingSince.push({ o, since: pc.since, by: pc.by });
+      }
+    }
+    for (const o of OPENING_NAMES) {
       const was = prev?.open[o];
       const now = openNow[o];
       if (was === undefined || Math.abs(now - was) < 0.002) continue;
@@ -896,8 +974,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
               pwho = c.actor;
             }
           }
-      if (early && push && pmin > QA_TOL.push) add('unoperated', o, by ? `by ${by}` : 'nobody', pmin, leaf ? leaf.box.getCenter(V()) : hw[0], undefined, `${o} pushed shut (${(now * 100).toFixed(0)}% open) with nobody on the leaf: the nearest is ${(pmin * 100).toFixed(0)} cm off${pwho ? ` (${pwho})` : ''}`);
-      if (early && !push && dmin > QA_TOL.reach) add('unoperated', o, by ? `by ${by}` : 'nobody', dmin, hw[0], undefined, `${o} moving (${(now * 100).toFixed(0)}% open) with the nearest hand ${(dmin * 100).toFixed(0)} cm from a handle${who ? ` (${who})` : ''}`);
+      // (whether it was worked is judged at its `since`: see scan)
       // the leaf swept between the samples: anyone in its path (the operator's handle hand excepted)
       const [a, b] = spec.leaf;
       const angles = [0.25, 0.5, 0.75, 1].map((k) => spec.sign * spec.openAngle * (was + (now - was) * k));
