@@ -334,7 +334,8 @@ export class KitchenSet {
 
     // ---- the lamp
     const L0 = this.lampLevel(st, t);
-    this.lights.pendant.intensity = LIGHT.pendant * L0;
+    // at dawn the sun takes over: the lamp reads weaker against the daylight (it's still on)
+    this.lights.pendant.intensity = LIGHT.pendant * L0 * (1 - 0.4 * n.dawn);
     this.lights.fill.intensity = LIGHT.fill * L0 + 0.6 * n.grey * (1 - n.dawn) + 0.25 * n.dawn;
     this.lights.work.intensity = LIGHT.work * L0;
     // an incandescent fade: the filament reddens as it dims

@@ -116,7 +116,7 @@ export function night(clock: number): NightState {
   const windowI = 1.4 + 4.0 * grey - 2.4 * dawn;
   const keyDir = moonDir.clone().lerp(sunDir, dawn).normalize();
   const keyCol = C(0x8fa9ff).lerp(C(CLOCK.DAWN_HEX), dawn);
-  const keyI = 0.9 * moon * (1 - dawn) + 34 * dawn;
+  const keyI = 0.9 * moon * (1 - dawn) + 46 * dawn;
   const ambSky = C(0x33447a).lerp(C(0x7d8aa6), grey).lerp(C(0xa8a0b8), dawn);
   const ambGround = C(0x3a2a1e).lerp(C(0x4a4038), grey).lerp(C(0x8a5a3a), dawn);
   const ambI = 0.16 + 0.35 * grey - 0.2 * dawn;
