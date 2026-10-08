@@ -1,0 +1,942 @@
+import * as THREE from 'three';
+import type { Cinema, SubFrame } from '../../cinema.ts';
+import type { StageFrame } from '../../../show/stage/look.ts';
+import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
+import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, TABLE, WINDOW } from './set-layout.ts';
+import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
+
+/**
+ * INTERACTION QA for the toy book scenes: an audit of every way the cast and the set can disagree,
+ * over a scene's whole timeline. The user's notes behind it: a door that opens through the people
+ * and that nobody opens; a letter pushed into Felix's chest; crossed arms that pass through each
+ * other; a glass that stands wrong. This finds that whole class of problem automatically.
+ *
+ *   npx tsx render/toy-qa.ts --video book-01 --out <dir>          (the command; see that file)
+ *
+ * It reads ONLY the scene engine and the posed scene graph: it never changes a pose. With `?toyqa=1`
+ * the KitchenSet attaches it (set.ts) and it installs `window.__toyQA`:
+ *
+ *   fast = true        frames pose only (no rendering): a scene audits in seconds
+ *   scan(t0, t1, fps)  pose every sample in order and return every suspect record
+ *   cam / mark         a debug camera and a marker for close-ups (or ?qacam=px,py,pz,tx,ty,tz,fov&qamark=x,y,z)
+ *   label              a caption drawn over the frame
+ *
+ * ── What it builds each sample ──────────────────────────────────────────
+ *   the cast    from each character's Bones (rig.ts BONES): capsules for the limbs, the neck and every
+ *               finger, ellipsoids for the pelvis, waist, chest and cranium, boxes for the shoes. Radii are
+ *               the rig's BARE dims (rig.ts DIMS / HAND / FACE), inside the drawn clothes, so a reported
+ *               overlap is a real one.
+ *   the set     the table (top, apron, legs), both chairs (seat, back), the counter run, the fridge and
+ *               the hood, the walls with their openings, the radiator and the furniture, the door leaf,
+ *               the casement and the freezer door (their live pivots), and every prop (its live matrix).
+ *
+ * ── The checks (record kinds) ───────────────────────────────────────────
+ *   penetration     a body part inside the set or a prop by more than TOL
+ *   self            arms through the torso or each other (crossed arms), legs through each other
+ *   contact         two people through each other
+ *   held-inside     a held prop inside a body (the letter in the chest)
+ *   held-float      a held prop not touching the hand that holds it
+ *   prop-overlap    props at rest through each other or into the set
+ *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
+ *   unoperated      a door / window / freezer moving with no hand within HANDLE_REACH of its handle
+ *   swing-hit       a body in the leaf's path while it moves (the leaf swept between samples)
+ *   doorway-closed  someone passing the front door's opening while it's under DOOR_PASS open
+ *   foot-slide / foot-float / foot-sink   planted feet that slide, standing feet off the floor, soles below it
+ */
+
+// ════════════════════════════════════════════════════════════ tunables
+export const QA_TOL = {
+  /** report an overlap deeper than this (m) */
+  depth: 0.01,
+  /** an upper arm may press this far into the torso before it counts (the sculpt blends them) (m) */
+  upperArm: 0.03,
+  /** fingers may sink this far into what they hold (m) */
+  grip: 0.03,
+  /** a hand on a handle may sink this far into the leaf (m) */
+  handle: 0.025,
+  /** a held prop farther than this from its hand floats (m) */
+  float: 0.015,
+  /** a hand this close to a handle can be working it (m) */
+  reach: 0.12,
+  /** how far into a move (openness change) a hand must have been on the handle */
+  operated: 0.35,
+  /** the front door must be this open for someone to pass */
+  pass: 0.8,
+  /** held containers may tip this far (rad) away from a mouth; resting ones not at all (RESTING_TILT) */
+  tiltHeld: 0.6,
+  tiltResting: 0.06,
+  /** a planted foot: its whole sole this close to the floor (m); sliding faster than this (m/s) and farther than SLIDE_MIN */
+  planted: 0.015,
+  slide: 0.12,
+  slideMin: 0.008,
+  /** standing feet both higher than this float (m); a sole lower than -SINK sinks */
+  float_: 0.02,
+  sink: 0.012,
+};
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const CAST: Record<CharId, string> = { june: 'JUNE', felix: 'FELIX', okafor: 'OKAFOR', ada: 'ADA' };
+
+// ════════════════════════════════════════════════════════════ solids
+/** a sphere sample of a solid (r = 0 for a surface point) */
+interface Ball {
+  c: THREE.Vector3;
+  r: number;
+}
+
+/**
+ * a solid: a signed distance (world metres) and sample balls covering it. depth(A, B) =
+ * max(max over A's balls of r - sdB(c), max over B's balls of r - sdA(c)).
+ */
+interface Solid {
+  name: string;
+  /** who it belongs to: an actor id, 'set', 'prop', or an opening */
+  owner: string;
+  /** body part tag (torso, head, neck, upper, fore, hand, thigh, shin, foot) or the prop / set piece */
+  tag: string;
+  side?: 'L' | 'R';
+  sd(p: THREE.Vector3): number;
+  balls: Ball[];
+  box: THREE.Box3;
+}
+
+const tmp = V();
+const tmp2 = V();
+
+/** an oriented box: world matrix (rigid) of its centre frame and half sizes */
+function boxSolid(name: string, owner: string, tag: string, m: THREE.Matrix4, half: THREE.Vector3): Solid {
+  const inv = m.clone().invert();
+  const balls: Ball[] = [];
+  // surface samples on a grid no coarser than ~4 cm (capped)
+  const n = (h: number) => Math.min(6, Math.max(1, Math.ceil((2 * h) / 0.04)));
+  const nx = n(half.x), ny = n(half.y), nz = n(half.z);
+  for (let i = 0; i <= nx; i++)
+    for (let j = 0; j <= ny; j++)
+      for (let k = 0; k <= nz; k++) {
+        const onX = i === 0 || i === nx, onY = j === 0 || j === ny, onZ = k === 0 || k === nz;
+        if (!onX && !onY && !onZ) continue;
+        balls.push({ c: V(-half.x + (2 * half.x * i) / nx, -half.y + (2 * half.y * j) / ny, -half.z + (2 * half.z * k) / nz).applyMatrix4(m), r: 0 });
+      }
+  const box = new THREE.Box3().setFromPoints(balls.map((b) => b.c));
+  return {
+    name,
+    owner,
+    tag,
+    balls,
+    box,
+    sd(p) {
+      const q = tmp.copy(p).applyMatrix4(inv);
+      const dx = Math.abs(q.x) - half.x, dy = Math.abs(q.y) - half.y, dz = Math.abs(q.z) - half.z;
+      const out = Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0));
+      return out + Math.min(Math.max(dx, dy, dz), 0);
+    },
+  };
+}
+
+/** an upright cylinder (local y axis) from y0 to y1 of radius r, in a rigid frame m */
+function cylSolid(name: string, owner: string, tag: string, m: THREE.Matrix4, r: number, y0: number, y1: number): Solid {
+  const inv = m.clone().invert();
+  const balls: Ball[] = [];
+  const nr = 12, ny = Math.max(1, Math.ceil((y1 - y0) / 0.03));
+  for (let j = 0; j <= ny; j++)
+    for (let i = 0; i < nr; i++) {
+      const a = (i / nr) * Math.PI * 2;
+      balls.push({ c: V(Math.cos(a) * r, y0 + ((y1 - y0) * j) / ny, Math.sin(a) * r).applyMatrix4(m), r: 0 });
+    }
+  for (const y of [y0, y1]) for (const k of [0, 0.5]) balls.push({ c: V(k * r, y, 0).applyMatrix4(m), r: 0 });
+  const box = new THREE.Box3().setFromPoints(balls.map((b) => b.c));
+  const yc = (y0 + y1) / 2, hh = (y1 - y0) / 2;
+  return {
+    name,
+    owner,
+    tag,
+    balls,
+    box,
+    sd(p) {
+      const q = tmp.copy(p).applyMatrix4(inv);
+      const dx = Math.hypot(q.x, q.z) - r, dy = Math.abs(q.y - yc) - hh;
+      return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+    },
+  };
+}
+
+/** a round cone: segment a → b, radius ra → rb (world) */
+function capSolid(name: string, owner: string, tag: string, a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, side?: 'L' | 'R'): Solid {
+  const ab = b.clone().sub(a);
+  const L2 = Math.max(1e-9, ab.lengthSq());
+  const n = Math.min(10, Math.max(2, Math.ceil(Math.sqrt(L2) / 0.025)));
+  const balls: Ball[] = [];
+  for (let i = 0; i <= n; i++) balls.push({ c: a.clone().addScaledVector(ab, i / n), r: ra + ((rb - ra) * i) / n });
+  const box = new THREE.Box3().setFromPoints([a, b]).expandByScalar(Math.max(ra, rb));
+  return {
+    name,
+    owner,
+    tag,
+    side,
+    balls,
+    box,
+    sd(p) {
+      const u = Math.max(0, Math.min(1, tmp.copy(p).sub(a).dot(ab) / L2));
+      return tmp2.copy(a).addScaledVector(ab, u).distanceTo(p) - (ra + (rb - ra) * u);
+    },
+  };
+}
+
+/** 26 unit directions (cube faces, edges, corners) for ellipsoid surface samples */
+const DIRS: THREE.Vector3[] = [];
+for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (i || j || k) DIRS.push(V(i, j, k).normalize());
+
+/** an ellipsoid: centre, rotation, radii (world) */
+function ellSolid(name: string, owner: string, tag: string, c: THREE.Vector3, q: THREE.Quaternion, r: THREE.Vector3): Solid {
+  const qi = q.clone().invert();
+  const balls: Ball[] = DIRS.map((d) => ({ c: V(d.x * r.x, d.y * r.y, d.z * r.z).applyQuaternion(q).add(c), r: 0 }));
+  // an inner ball so a small part fully inside still registers
+  const rmin = Math.min(r.x, r.y, r.z);
+  balls.push({ c: c.clone(), r: rmin });
+  const box = new THREE.Box3().setFromPoints(balls.map((b) => b.c));
+  return {
+    name,
+    owner,
+    tag,
+    balls,
+    box,
+    sd(p) {
+      const l = tmp.copy(p).sub(c).applyQuaternion(qi);
+      const k0 = Math.hypot(l.x / r.x, l.y / r.y, l.z / r.z);
+      const k1 = Math.hypot(l.x / (r.x * r.x), l.y / (r.y * r.y), l.z / (r.z * r.z));
+      if (k0 < 1e-6) return -rmin;
+      return (k0 * (k0 - 1)) / k1;
+    },
+  };
+}
+
+/** how deep two solids overlap (m, > 0) and where; -Infinity-ish when apart */
+function depthOf(A: Solid, B: Solid, skipA?: (b: Ball) => boolean): { d: number; p: THREE.Vector3 } {
+  let d = -1e9;
+  let p: THREE.Vector3 | null = null;
+  for (const b of A.balls) {
+    if (skipA?.(b)) continue;
+    const k = b.r - B.sd(b.c);
+    if (k > d) {
+      d = k;
+      p = b.c;
+    }
+  }
+  for (const b of B.balls) {
+    const k = b.r - A.sd(b.c);
+    if (k > d) {
+      d = k;
+      p = b.c;
+    }
+  }
+  return { d, p: (p ?? A.box.getCenter(V())).clone() };
+}
+
+/** the gap (m) between a hand's solids and a solid: the smallest sd - r over the hand's balls */
+function gapOf(hand: Solid[], S: Solid): { g: number; p: THREE.Vector3 } {
+  let g = 1e9;
+  let p = V();
+  for (const h of hand)
+    for (const b of h.balls) {
+      const k = S.sd(b.c) - b.r;
+      if (k < g) {
+        g = k;
+        p = b.c;
+      }
+    }
+  return { g, p: p.clone() };
+}
+
+// ════════════════════════════════════════════════════════════ the cast's solids
+interface CharRef {
+  id: CharId;
+  actor: string;
+  root: THREE.Object3D;
+  bones: Record<string, THREE.Bone>;
+  head: THREE.Object3D;
+  hands: Record<'L' | 'R', { frame: THREE.Object3D; bones: THREE.Bone[] }>;
+  feet: Record<'L' | 'R', { g: THREE.Object3D; sole: THREE.Box3; shoe: THREE.Box3 }>;
+  bind: Record<BoneName, [number, number, number]>;
+}
+
+/** find the toy characters under `group`: objects with a 'hips' Bone child */
+function findCast(group: THREE.Object3D): CharRef[] {
+  const out: CharRef[] = [];
+  for (const root of group.children) {
+    const hips = root.children.find((c) => (c as THREE.Bone).isBone && c.name === 'hips');
+    if (!hips) continue;
+    const named = /^toy-(june|felix|okafor|ada)$/.exec(root.name)?.[1] as CharId | undefined;
+    const id = named ?? (Object.keys(DIMS) as CharId[]).find((k) => Math.abs(DIMS[k].S - root.scale.x) < 1e-4);
+    if (!id) continue;
+    const bones: Record<string, THREE.Bone> = {};
+    for (const c of root.children) if ((c as THREE.Bone).isBone) bones[c.name] = c as THREE.Bone;
+    const head = root.children.find((c) => c.children.some((m) => m.name === 'head'))!;
+    const hands = {} as CharRef['hands'];
+    for (const c of root.children) {
+      const mesh = c.children.find((m) => m.name === 'handL' || m.name === 'handR');
+      if (mesh) hands[mesh.name === 'handL' ? 'L' : 'R'] = { frame: c, bones: c.children.filter((b) => (b as THREE.Bone).isBone) as THREE.Bone[] };
+    }
+    const feetGroups = root.children.filter((c) => c.children.some((m) => m.name === 'sole'));
+    const bb = (g: THREE.Object3D, name: string) => {
+      const m = g.children.find((x) => x.name === name) as THREE.Mesh;
+      m.geometry.computeBoundingBox();
+      return m.geometry.boundingBox!.clone();
+    };
+    const J = bindJoints(id);
+    // left foot first (character.ts builds L then R); check against the posed foot bones below
+    const feet = {} as CharRef['feet'];
+    const [f0, f1] = feetGroups;
+    if (f0 && f1) {
+      const dL = f0.position.distanceTo(bones.footL.position), dR = f0.position.distanceTo(bones.footR.position);
+      const [gl, gr] = dL <= dR ? [f0, f1] : [f1, f0];
+      feet.L = { g: gl, sole: bb(gl, 'sole'), shoe: bb(gl, 'shoe') };
+      feet.R = { g: gr, sole: bb(gr, 'sole'), shoe: bb(gr, 'shoe') };
+    }
+    out.push({ id, actor: CAST[id], root, bones, head, hands, feet, bind: J });
+  }
+  return out;
+}
+
+const qWorld = (o: THREE.Object3D) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.matrixWorld));
+const pWorld = (o: THREE.Object3D) => V().setFromMatrixPosition(o.matrixWorld);
+const sWorld = (o: THREE.Object3D) => V().setFromMatrixScale(o.matrixWorld).x;
+
+/** the hand's solids: the palm (two rods) and two segments per finger and thumb (HAND, rig.ts) */
+function handSolids(c: CharRef, side: 'L' | 'R'): Solid[] {
+  const h = c.hands[side];
+  if (!h) return [];
+  const M = h.frame.matrixWorld;
+  const k = sWorld(h.frame);
+  const mx = side === 'L' ? -1 : 1;
+  const w = (x: number, y: number, z: number) => V(x * mx, y, z).applyMatrix4(M);
+  const who = c.actor;
+  const out: Solid[] = [];
+  const P = HAND.palm;
+  for (const x of [-0.6, 0.6]) out.push(capSolid(`${who}.hand${side}`, who, 'hand', w(x * P.w * 0.8, 0, 0.0), w(x * P.w * 0.8, 0, P.len * 0.95), P.th * 0.95 * k, P.th * 0.95 * k, side));
+  const B = h.bones;
+  const cos = Math.cos, sin = Math.sin;
+  const rotX = (v: THREE.Vector3, a: number) => V(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
+  HAND.fingers.forEach((fg, i) => {
+    const b1 = B[1 + i * 2], b2 = B[2 + i * 2];
+    if (!b1 || !b2) return;
+    // bones are flat under the frame: posed point = bone.position + bone.quaternion · (bind point - bind pivot)
+    const d2 = rotX(V(0, 0, 1), HAND.bindCurl * 2).multiplyScalar(fg.l2);
+    const tipL = b2.position.clone().add(d2.applyQuaternion(b2.quaternion));
+    const p1 = b1.position.clone().applyMatrix4(M), p2 = b2.position.clone().applyMatrix4(M), p3 = tipL.applyMatrix4(M);
+    out.push(capSolid(`${who}.hand${side}`, who, 'hand', p1, p2, fg.r * 0.95 * k, fg.r * 0.92 * k, side));
+    out.push(capSolid(`${who}.hand${side}`, who, 'hand', p2, p3, fg.r * 0.9 * k, fg.r * 0.8 * k, side));
+  });
+  {
+    const b7 = B[7], b8 = B[8];
+    if (b7 && b8) {
+      const td = V(...HAND.thumbDir);
+      const d2 = rotX(td, HAND.thumbBend).normalize();
+      const dirL = V(d2.x * 0.85 * mx, d2.y, d2.z).multiplyScalar(HAND.thumb.l2);
+      const tipL = b8.position.clone().add(dirL.applyQuaternion(b8.quaternion));
+      const p1 = b7.position.clone().applyMatrix4(M), p2 = b8.position.clone().applyMatrix4(M), p3 = tipL.applyMatrix4(M);
+      out.push(capSolid(`${who}.hand${side}`, who, 'hand', p1, p2, HAND.thumb.r * 0.95 * k, HAND.thumb.r * 0.9 * k, side));
+      out.push(capSolid(`${who}.hand${side}`, who, 'hand', p2, p3, HAND.thumb.r * 0.88 * k, HAND.thumb.r * 0.78 * k, side));
+    }
+  }
+  return out;
+}
+
+/** every solid of one character, posed (world) */
+function castSolids(c: CharRef): Solid[] {
+  const d = DIMS[c.id];
+  const S = sWorld(c.root);
+  const R = c.root.matrixWorld;
+  const rq = qWorld(c.root);
+  const who = c.actor;
+  const jw = (b: string) => pWorld(c.bones[b]);
+  const out: Solid[] = [];
+  const hy = c.bind.hips[1];
+  /** a bind-space point carried by bone b, in world */
+  const carried = (b: BoneName, p: [number, number, number]) => {
+    const bone = c.bones[b];
+    const bp = c.bind[b];
+    return V(p[0] - bp[0], p[1] - bp[1], p[2] - bp[2]).applyQuaternion(bone.quaternion).add(bone.position).applyMatrix4(R);
+  };
+  const ell = (name: string, b: BoneName, cen: [number, number, number], r: [number, number, number]) =>
+    out.push(ellSolid(`${who}.${name}`, who, 'torso', carried(b, cen), rq.clone().multiply(c.bones[b].quaternion), V(r[0] * S, r[1] * S, r[2] * S)));
+  ell('pelvis', 'hips', [0, hy + 0.012, -0.006], d.pelvis);
+  ell('waist', 'spine', [0, hy + d.spine + 0.004, -0.006], d.waist);
+  if (d.belly > 0) ell('belly', 'spine', [0, hy + d.spine - 0.004, d.waist[2] * 0.35], [d.waist[0] * 0.86, 0.072, d.waist[2] * 0.6 + d.belly]);
+  ell('chest', 'chest', [0, hy + d.chest + 0.006, -0.006], d.chestR);
+  // the cranium (head space)
+  {
+    const F = FACE[c.id].cranium;
+    const k = sWorld(c.head);
+    out.push(ellSolid(`${who}.head`, who, 'head', V(...F.c).applyMatrix4(c.head.matrixWorld), qWorld(c.head), V(F.r[0] * k, F.r[1] * k, F.r[2] * k)));
+  }
+  out.push(capSolid(`${who}.neck`, who, 'neck', jw('neck'), jw('head'), d.neckR * 0.85 * S, d.neckR * 0.8 * S));
+  for (const s of ['L', 'R'] as const) {
+    out.push(capSolid(`${who}.upper${s}`, who, 'upper', jw(`upper${s}`), jw(`fore${s}`), d.upperR * S, (d.upperR - 0.002) * S, s));
+    out.push(capSolid(`${who}.fore${s}`, who, 'fore', jw(`fore${s}`), jw(`hand${s}`), (d.upperR - 0.003) * S, d.wristR * S, s));
+    out.push(capSolid(`${who}.thigh${s}`, who, 'thigh', jw(`thigh${s}`), jw(`shin${s}`), d.thighR * S, d.kneeR * S, s));
+    out.push(capSolid(`${who}.shin${s}`, who, 'shin', jw(`shin${s}`), jw(`foot${s}`), d.kneeR * S, d.ankleR * S, s));
+    out.push(...handSolids(c, s));
+    const f = c.feet[s];
+    if (f) {
+      const bb = f.shoe.clone().union(f.sole);
+      const cen = bb.getCenter(V()), half = bb.getSize(V()).multiplyScalar(0.45);
+      const m = f.g.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(cen.x, cen.y, cen.z));
+      const k = sWorld(f.g);
+      const rq2 = qWorld(f.g);
+      const mm = new THREE.Matrix4().compose(V().setFromMatrixPosition(m), rq2, V(1, 1, 1));
+      out.push(boxSolid(`${who}.foot${s}`, who, 'foot', mm, half.multiplyScalar(k)));
+      out[out.length - 1].side = s;
+    }
+  }
+  return out;
+}
+
+/** a foot's sole: the lowest and highest of its four bottom corners (world y) and the bottom's centre */
+function soleOf(c: CharRef, s: 'L' | 'R') {
+  const f = c.feet[s];
+  if (!f) return null;
+  const b = f.sole;
+  let lo = 1e9, hi = -1e9;
+  const cen = V();
+  for (const x of [b.min.x, b.max.x])
+    for (const z of [b.min.z, b.max.z]) {
+      const p = V(x, b.min.y, z).applyMatrix4(f.g.matrixWorld);
+      lo = Math.min(lo, p.y);
+      hi = Math.max(hi, p.y);
+      cen.add(p);
+    }
+  return { y: lo, hi, c: cen.multiplyScalar(1 / 4) };
+}
+
+// ════════════════════════════════════════════════════════════ the set's solids
+/** what the QA reads from the KitchenSet (set.ts) */
+export interface QAHost {
+  root: THREE.Group;
+  pr: { props: Record<string, { obj: THREE.Group }>; lid: THREE.Group; plate: THREE.Object3D };
+  room: { doorPivot: THREE.Group; sashPivot: THREE.Group };
+  kitchen: { freezerPivot: THREE.Group };
+  furniture: { chairs: Record<'chair-june' | 'chair-felix', THREE.Group> };
+  /** the last StageFrame the set was updated with, and the grips it was handed that sub-frame */
+  qaFrame?: StageFrame | { t: number; state: StageFrame['state']; scene?: StageFrame['scene'] };
+  qaHeld?: Map<string, THREE.Matrix4 | null>;
+}
+
+const box3 = (name: string, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, tag = 'set') =>
+  boxSolid(name, 'set', tag, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2));
+
+/** the static set (built once) */
+function staticSet(): Solid[] {
+  const T = TABLE;
+  const out: Solid[] = [];
+  out.push(box3('table top', T.rect[0], T.top - T.thick, T.rect[1], T.rect[2], T.top, T.rect[3], 'table'));
+  const ai = 0.06, ap = 0.07, y0 = T.top - T.thick - ap, y1 = T.top - T.thick;
+  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[1] + ai, T.rect[2] - ai, y1, T.rect[1] + ai + 0.022, 'table'));
+  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[3] - ai - 0.022, T.rect[2] - ai, y1, T.rect[3] - ai, 'table'));
+  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[1] + ai, T.rect[0] + ai + 0.022, y1, T.rect[3] - ai, 'table'));
+  out.push(box3('table apron', T.rect[2] - ai - 0.022, y0, T.rect[1] + ai, T.rect[2] - ai, y1, T.rect[3] - ai, 'table'));
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const top = V(sx * (T.w / 2 - T.legInset), y1, sz * (T.d / 2 - T.legInset));
+      const foot = V(top.x + sx * 0.03, 0, top.z + sz * 0.025);
+      out.push(capSolid('table leg', 'set', 'table', foot, top, 0.016, 0.024));
+    }
+  const K = KITCHEN;
+  out.push(box3('counter', K.x0, 0, ROOM.back, K.stove.x1, K.counterTop, K.zFront, 'counter'));
+  const F = K.fridge;
+  out.push(box3('fridge', F.x0, 0, F.z0, F.x1, F.freezerY, F.z1, 'fridge'));
+  // the freezer cabinet: its walls (the compartment is open when its door is)
+  out.push(box3('freezer cabinet', F.x0, F.freezerY, F.z0, F.x0 + 0.03, F.h, F.z1 - 0.05, 'fridge'));
+  out.push(box3('freezer cabinet', F.x1 - 0.03, F.freezerY, F.z0, F.x1, F.h, F.z1 - 0.05, 'fridge'));
+  out.push(box3('freezer cabinet', F.x0, F.h - 0.04, F.z0, F.x1, F.h, F.z1 - 0.05, 'fridge'));
+  out.push(box3('freezer cabinet', F.x0, F.freezerY, F.z0, F.x1, F.h, F.z0 + 0.3, 'fridge'));
+  const Dh = DRESSING.hood;
+  out.push(box3('hood', Dh.x0, Dh.y0, Dh.z0, Dh.x1, Dh.y1, Dh.z1, 'counter'));
+  const Ds = DRESSING.shelf;
+  out.push(box3('shelf', Ds.x0, Ds.y - 0.03, Ds.z0, Ds.x1, Ds.y, Ds.z1, 'counter'));
+  const H: Record<string, number> = { radiator: DRESSING.radiator.y1, sideboard: DRESSING.sideboard.h, bookcase: DRESSING.bookcase.h, bench: DRESSING.bench.h, plant: DRESSING.plant.h };
+  for (const o of OBSTACLES) if (H[o.name] !== undefined) out.push(box3(o.name, o.rect[0], 0, o.rect[1], o.rect[2], H[o.name], o.rect[3], 'furniture'));
+  // the sill in the window
+  out.push(box3('sill', WINDOW.x0 - 0.06, WINDOW.y0 - 0.03, ROOM.back - 0.2, WINDOW.x1 + 0.06, WINDOW.y0, ROOM.back + 0.06, 'window'));
+  // walls (12 cm thick) with their openings: the front door, the hall doorway, the window's reveal
+  const wt = 0.3, C = ROOM.ceiling;
+  out.push(box3('right wall', ROOM.right, 0, ROOM.back - wt, ROOM.right + wt, C, DOOR.z0, 'wall'));
+  out.push(box3('right wall', ROOM.right, 0, DOOR.z1, ROOM.right + wt, C, ROOM.front + wt, 'wall'));
+  out.push(box3('door head', ROOM.right, DOOR.height, DOOR.z0, ROOM.right + wt, C, DOOR.z1, 'wall'));
+  out.push(box3('left wall', ROOM.left - wt, 0, ROOM.back - wt, ROOM.left, C, DOORWAY.z0, 'wall'));
+  out.push(box3('left wall', ROOM.left - wt, 0, DOORWAY.z1, ROOM.left, C, ROOM.front + wt, 'wall'));
+  out.push(box3('front wall', ROOM.left - wt, 0, ROOM.front, ROOM.right + wt, C, ROOM.front + wt, 'wall'));
+  out.push(box3('back wall', ROOM.left - wt, 0, ROOM.back - wt, WINDOW.x0, C, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x1, 0, ROOM.back - wt, ROOM.right + wt, C, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x0, 0, ROOM.back - wt, WINDOW.x1, WINDOW.y0, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x0, WINDOW.y1, ROOM.back - wt, WINDOW.x1, C, ROOM.back, 'wall'));
+  // the fixed panes (everything but the casement): the glass plane
+  const gz = WINDOW.glassZ;
+  const sx0 = WINDOW.sash.x0, sx1 = WINDOW.sash.x1;
+  out.push(box3('window glass', WINDOW.x0, WINDOW.y0, gz - 0.03, sx0, WINDOW.y1, gz + 0.01, 'window'));
+  out.push(box3('window glass', sx1, WINDOW.y0, gz - 0.03, WINDOW.x1, WINDOW.y1, gz + 0.01, 'window'));
+  out.push(box3('window glass', sx0, WINDOW.sash.y1, gz - 0.03, sx1, WINDOW.y1, gz + 0.01, 'window'));
+  return out;
+}
+
+/** the props' collision shapes, in prop space (set-props.ts builds them; origins at their bases) */
+type Shape = { k: 'box'; c: [number, number, number]; h: [number, number, number] } | { k: 'cyl'; r: number; y0: number; y1: number };
+const PROP_SHAPES: Record<string, Shape[]> = {
+  letter: [{ k: 'box', c: [0, 0.1485, 0.002], h: [0.105, 0.1485, 0.004] }],
+  box: [{ k: 'box', c: [0, 0.11, 0], h: [0.19, 0.11, 0.14] }],
+  glass: [{ k: 'cyl', r: 0.037, y0: 0, y1: 0.115 }],
+  phone: [{ k: 'box', c: [0, 0.0045, 0], h: [0.037, 0.0045, 0.0775] }],
+  mug: [{ k: 'cyl', r: 0.043, y0: 0, y1: 0.1 }, { k: 'box', c: [0.062, 0.052, 0], h: [0.018, 0.028, 0.007] }],
+  mug2: [{ k: 'cyl', r: 0.043, y0: 0, y1: 0.1 }, { k: 'box', c: [0.062, 0.052, 0], h: [0.018, 0.028, 0.007] }],
+  sandwich: [{ k: 'box', c: [-0.01, 0.025, 0], h: [0.052, 0.025, 0.05] }],
+  carton: [{ k: 'cyl', r: 0.052, y0: 0, y1: 0.11 }],
+  spoon: [{ k: 'box', c: [0, 0.002, -0.006], h: [0.013, 0.005, 0.085] }],
+  kettle: [{ k: 'cyl', r: 0.104, y0: 0, y1: 0.172 }],
+  laptop: [{ k: 'box', c: [0, 0.0065, 0], h: [0.16, 0.0065, 0.11] }],
+};
+/** containers that hold a drink (or might): upright unless someone drinks */
+const CONTAINERS = ['glass', 'mug', 'mug2', 'carton', 'kettle'];
+
+function shapeSolids(name: string, owner: string, tag: string, m: THREE.Matrix4, shapes: Shape[]): Solid[] {
+  return shapes.map((s) =>
+    s.k === 'box' ? boxSolid(name, owner, tag, m.clone().multiply(new THREE.Matrix4().makeTranslation(...s.c)), V(...s.h)) : cylSolid(name, owner, tag, m, s.r, s.y0, s.y1),
+  );
+}
+
+/** a world-visible object (every ancestor visible) */
+function shown(o: THREE.Object3D | null): boolean {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
+}
+
+// ════════════════════════════════════════════════════════════ the probe
+export interface QARecord {
+  t: number;
+  kind: string;
+  /** the two parties, e.g. 'FELIX.foreR' and 'table top' */
+  a: string;
+  b: string;
+  /** how bad (m for overlaps and gaps, rad for tilts, openness for doors, m/s for slides) */
+  depth: number;
+  /** where (world) */
+  p: [number, number, number];
+  /** a direction to look from (world) for a close-up */
+  view?: [number, number, number];
+  note?: string;
+}
+
+interface Api {
+  fast: boolean;
+  cam: { pos: [number, number, number]; target: [number, number, number]; fov: number } | null;
+  mark: [number, number, number] | null;
+  label: string;
+  scan(t0: number, t1: number, fps: number): Promise<QARecord[]>;
+  probe(t: number): QARecord[];
+  info(): { cast: string[]; props: string[]; duration?: number };
+  shot(cin: Cinema): void;
+}
+
+declare global {
+  interface Window {
+    __toyQA?: Api;
+  }
+}
+
+const OPENING_OBJ = (h: QAHost): Record<Opening, THREE.Object3D> => ({ door: h.room.doorPivot, window: h.room.sashPivot, freezer: h.kitchen.freezerPivot });
+
+/** attach the QA to a KitchenSet (set.ts does it with ?toyqa=1) */
+export function attachQA(host: QAHost, cin: Cinema) {
+  const q = new URLSearchParams(location.search);
+  const num = (s: string | null) => (s ? s.split(',').map(Number) : null);
+  const qc = num(q.get('qacam'));
+  const qm = num(q.get('qamark'));
+  const api: Api = {
+    fast: false,
+    cam: qc && qc.length >= 6 ? { pos: [qc[0], qc[1], qc[2]], target: [qc[3], qc[4], qc[5]], fov: qc[6] ?? 30 } : null,
+    mark: qm && qm.length >= 3 ? [qm[0], qm[1], qm[2]] : null,
+    label: q.get('qalabel') ?? '',
+    scan,
+    probe,
+    info: () => ({ cast: findCast(host.root.parent ?? host.root).map((c) => c.actor), props: Object.keys(host.pr.props) }),
+    shot(c: Cinema) {
+      if (!api.cam) return;
+      c.shot(V(...api.cam.pos), V(...api.cam.target), { fov: api.cam.fov, aperture: 0 });
+    },
+  };
+  window.__toyQA = api;
+
+  // the marker: a magenta ring and cross drawn over everything, at api.mark
+  const marker = new THREE.Group();
+  {
+    const m = new THREE.LineBasicMaterial({ color: 0xff2bd6, depthTest: false, transparent: true });
+    const ring = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 49 }, (_, i) => V(Math.cos((i / 48) * Math.PI * 2) * 0.035, Math.sin((i / 48) * Math.PI * 2) * 0.035, 0)));
+    for (const rot of [V(0, 0, 0), V(Math.PI / 2, 0, 0), V(0, Math.PI / 2, 0)]) {
+      const l = new THREE.Line(ring, m);
+      l.rotation.setFromVector3(rot);
+      l.renderOrder = 999;
+      marker.add(l);
+    }
+    const cross = new THREE.BufferGeometry().setFromPoints([V(-0.06, 0, 0), V(0.06, 0, 0), V(0, -0.06, 0), V(0, 0.06, 0), V(0, 0, -0.06), V(0, 0, 0.06)]);
+    const ls = new THREE.LineSegments(cross, m);
+    ls.renderOrder = 999;
+    marker.add(ls);
+    marker.visible = false;
+    marker.name = 'qa-marker';
+    host.root.add(marker);
+  }
+
+  // fast mode: an output frame poses its last sub-frame only and renders nothing; the label goes on the HUD
+  const orig = cin.frame.bind(cin);
+  cin.frame = (t: number, update: (sub: SubFrame) => void, hud?: () => void) => {
+    if (api.fast) {
+      update({ t, frameT: t, k: 0, n: 1 });
+      return;
+    }
+    marker.visible = !!api.mark;
+    if (api.mark) marker.position.set(...api.mark);
+    orig(t, update, () => {
+      hud?.();
+      if (api.label) {
+        const c = cin.hud;
+        c.save();
+        c.font = '600 26px system-ui, sans-serif';
+        c.textBaseline = 'top';
+        c.lineWidth = 5;
+        c.strokeStyle = 'rgba(0,0,0,0.85)';
+        c.fillStyle = '#ffffff';
+        api.label.split('\n').forEach((line, i) => {
+          c.strokeText(line, 24, 20 + i * 32);
+          c.fillText(line, 24, 20 + i * 32);
+        });
+        c.restore();
+      }
+    });
+  };
+
+  const SET = staticSet();
+  let cast: CharRef[] | null = null;
+  let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number> } | null = null;
+
+  async function scan(t0: number, t1: number, fps: number) {
+    const out: QARecord[] = [];
+    prev = null;
+    for (let i = 0; ; i++) {
+      const t = t0 + i / fps;
+      if (t > t1 + 1e-6) break;
+      await window.__render(t);
+      out.push(...probe(t));
+    }
+    return out;
+  }
+
+  function probe(t: number): QARecord[] {
+    const recs: QARecord[] = [];
+    const group = host.root.parent ?? host.root;
+    group.updateMatrixWorld(true);
+    cast ??= findCast(group);
+    const f = host.qaFrame;
+    const state = f?.state;
+    const P = (v: THREE.Vector3): [number, number, number] => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
+    const add = (kind: string, a: string, b: string, depth: number, p: THREE.Vector3, view?: THREE.Vector3, note?: string) =>
+      recs.push({ t: +t.toFixed(3), kind, a, b, depth: +depth.toFixed(4), p: P(p), view: view ? P(view) : undefined, note });
+
+    // ---- who is on stage, their solids, and which way they face
+    const on = cast.filter((c) => shown(c.root));
+    const body = new Map<string, Solid[]>();
+    const facing = new Map<string, THREE.Vector3>();
+    for (const c of on) {
+      body.set(c.actor, castSolids(c));
+      facing.set(c.actor, V(0, 0, 1).applyQuaternion(c.bones.hips.quaternion).setY(0).normalize());
+    }
+    const actorState = (id: string) => state?.actors[id];
+    const seatedIn = (id: string): string | null => {
+      const a = actorState(id);
+      if (!a) return null;
+      const seat = a.to === 'chair-june' || a.to === 'chair-felix' ? a.to : a.from === 'chair-june' || a.from === 'chair-felix' ? a.from : null;
+      if (!seat) return null;
+      return a.posture === 'sit' || a.postureU < 1 || a.to === seat ? seat : null;
+    };
+
+    // ---- the moving set: chairs, openings, props (live matrices)
+    const live: Solid[] = [];
+    for (const [id, g] of Object.entries(host.furniture.chairs)) {
+      const m = g.matrixWorld;
+      live.push(...shapeSolids(id, id, 'chair', m, [
+        { k: 'box', c: [0, SEAT_Y - CHAIR.seatThick / 2, 0], h: [CHAIR.seatW / 2, CHAIR.seatThick / 2, CHAIR.seatD / 2] },
+        { k: 'box', c: [0, CHAIR.backTop - 0.08, -0.168], h: [0.2, 0.08, 0.038] },
+      ]));
+    }
+    const openObj = OPENING_OBJ(host);
+    const openNow = {} as Record<Opening, number>;
+    for (const o of OPENING_NAMES) {
+      const spec = OPENINGS[o];
+      const obj = openObj[o];
+      openNow[o] = Math.abs(obj.rotation.y) / spec.openAngle;
+      const [a, b] = spec.leaf;
+      live.push(boxSolid(o, o, 'leaf', obj.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)), V((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2)));
+    }
+    // held props: what the set was handed this sub-frame (a grip matrix per prop)
+    const heldBy = new Map<string, { who: string; side: 'L' | 'R'; gap: number }>();
+    const propSolids = new Map<string, Solid[]>();
+    for (const [name, rig] of Object.entries(host.pr.props)) {
+      if (!shown(rig.obj)) continue;
+      const sh = PROP_SHAPES[name];
+      if (!sh) continue;
+      const ss = shapeSolids(name, 'prop', name, rig.obj.matrixWorld, sh);
+      if (name === 'laptop') ss.push(boxSolid(name, 'prop', name, host.pr.lid.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.0035, 0.11)), V(0.16, 0.0035, 0.11)));
+      propSolids.set(name, ss);
+      const g = host.qaHeld?.get(name);
+      if (!g) continue;
+      // the holder: the hand nearest the grip point
+      const gp = V().setFromMatrixPosition(g);
+      let best: { who: string; side: 'L' | 'R'; gap: number } | null = null;
+      for (const c of on)
+        for (const s of ['L', 'R'] as const) {
+          const hs = body.get(c.actor)!.filter((x) => x.tag === 'hand' && x.side === s);
+          let dmin = 1e9;
+          for (const h of hs) dmin = Math.min(dmin, h.sd(gp));
+          if (!best || dmin < best.gap) best = { who: c.actor, side: s, gap: dmin };
+        }
+      if (best) heldBy.set(name, best);
+    }
+    const holderOf = (prop: string) => heldBy.get(prop);
+
+    // ---- 1. bodies against the set and the props
+    const setAll = [...SET, ...live];
+    for (const c of on) {
+      const seat = seatedIn(c.actor);
+      for (const B of body.get(c.actor)!) {
+        for (const S of setAll) {
+          if (S.owner === seat) continue;
+          if (!B.box.intersectsBox(S.box)) continue;
+          let allow = 0;
+          if (S.tag === 'leaf' && B.tag === 'hand' && state?.props[S.owner]?.by === c.actor) allow = QA_TOL.handle;
+          const r = depthOf(B, S);
+          if (r.d > QA_TOL.depth + allow) add('penetration', B.name, S.name, r.d, r.p, facing.get(c.actor));
+        }
+        for (const [name, ss] of propSolids) {
+          const h = holderOf(name);
+          const mine = h && h.who === c.actor;
+          for (const S of ss) {
+            if (!B.box.intersectsBox(S.box)) continue;
+            const r = depthOf(B, S);
+            // fingers wrap what they hold; anything else of the holder's against it is 'held-inside' below
+            if (mine && B.tag === 'hand') {
+              if (r.d > QA_TOL.depth + QA_TOL.grip) add('penetration', B.name, `${name} (held)`, r.d, r.p, facing.get(c.actor), 'fingers deep in the held prop');
+              continue;
+            }
+            if (h && r.d > QA_TOL.depth) {
+              add('held-inside', `${name} (held by ${h.who})`, B.name, r.d, r.p, facing.get(c.actor));
+              continue;
+            }
+            if (!h && r.d > QA_TOL.depth) add('penetration', B.name, name, r.d, r.p, facing.get(c.actor));
+          }
+        }
+      }
+    }
+
+    // ---- 2. self: arms through the torso and each other, legs through each other
+    for (const c of on) {
+      const parts = body.get(c.actor)!;
+      const torso = parts.filter((x) => x.tag === 'torso');
+      const head = parts.filter((x) => x.tag === 'head');
+      const arm = (s: 'L' | 'R') => parts.filter((x) => x.side === s && (x.tag === 'fore' || x.tag === 'hand'));
+      const upper = (s: 'L' | 'R') => parts.filter((x) => x.side === s && x.tag === 'upper');
+      for (const s of ['L', 'R'] as const) {
+        const o = s === 'L' ? 'R' : 'L';
+        // the forearm's elbow third and the upper arm's shoulder half blend into the body: skip their balls there
+        for (const A of [...arm(s), ...upper(s)]) {
+          const first = A.balls[0].c;
+          const len = A.balls[A.balls.length - 1].c.distanceTo(first);
+          const skipNear = A.tag === 'upper' ? 0.55 : A.tag === 'fore' ? 0.3 : 0;
+          const skip = (b: Ball) => b.c.distanceTo(first) < len * skipNear;
+          for (const T of torso) {
+            if (!A.box.intersectsBox(T.box)) continue;
+            const r = depthOf(A, T, skip);
+            // the upper arm hangs against the side and the sculpt blends them: only deep overlaps count there
+            const allow = A.tag === 'upper' ? QA_TOL.upperArm : 0;
+            if (r.d > QA_TOL.depth + allow) add('self', A.name, T.name, r.d, r.p, facing.get(c.actor));
+          }
+          if (A.tag === 'hand')
+            for (const Hd of head) {
+              const r = depthOf(A, Hd);
+              if (r.d > QA_TOL.depth + 0.012) add('self', A.name, Hd.name, r.d, r.p, facing.get(c.actor), 'hand into the head');
+            }
+        }
+        if (s === 'L')
+          for (const A of [...arm('L'), ...upper('L')])
+            for (const B of [...arm(o), ...upper(o)]) {
+              if (!A.box.intersectsBox(B.box)) continue;
+              const r = depthOf(A, B);
+              if (r.d > QA_TOL.depth) add('self', A.name, B.name, r.d, r.p, facing.get(c.actor), 'arm through arm');
+            }
+      }
+      const leg = (s: 'L' | 'R') => parts.filter((x) => x.side === s && (x.tag === 'thigh' || x.tag === 'shin' || x.tag === 'foot'));
+      for (const A of leg('L'))
+        for (const B of leg('R')) {
+          if (!A.box.intersectsBox(B.box)) continue;
+          // the thighs meet at the hips
+          const skip = A.tag === 'thigh' && B.tag === 'thigh' ? (b: Ball) => b.c.distanceTo(A.balls[0].c) < 0.12 : undefined;
+          const r = depthOf(A, B, skip);
+          if (r.d > QA_TOL.depth + (A.tag === 'thigh' && B.tag === 'thigh' ? 0.01 : 0)) add('self', A.name, B.name, r.d, r.p, facing.get(c.actor), 'leg through leg');
+        }
+    }
+
+    // ---- 3. people through each other
+    for (let i = 0; i < on.length; i++)
+      for (let j = i + 1; j < on.length; j++) {
+        const A = body.get(on[i].actor)!, B = body.get(on[j].actor)!;
+        for (const a of A)
+          for (const b of B) {
+            if (!a.box.intersectsBox(b.box)) continue;
+            const r = depthOf(a, b);
+            if (r.d > QA_TOL.depth) add('contact', a.name, b.name, r.d, r.p, facing.get(on[i].actor));
+          }
+      }
+
+    // ---- 4. held props: touching their hand
+    for (const [name, h] of heldBy) {
+      const ss = propSolids.get(name);
+      if (!ss) continue;
+      const parts = body.get(h.who)!;
+      const sides: ('L' | 'R')[] = name === 'box' ? ['L', 'R'] : [h.side];
+      for (const s of sides) {
+        const hand = parts.filter((x) => x.tag === 'hand' && x.side === s);
+        let best = { g: 1e9, p: V() };
+        for (const S of ss) {
+          const r = gapOf(hand, S);
+          if (r.g < best.g) best = r;
+        }
+        if (best.g > QA_TOL.float) add('held-float', `${name} (held)`, `${h.who}.hand${s}`, best.g, best.p, facing.get(h.who));
+      }
+    }
+
+    // ---- 4b. props at rest: through each other or into the set (a mug in the laptop, a glass in the box)
+    {
+      const resting = [...propSolids].filter(([n]) => !heldBy.has(n));
+      for (let i = 0; i < resting.length; i++) {
+        const [na, A] = resting[i];
+        for (let j = i + 1; j < resting.length; j++) {
+          const [nb, B] = resting[j];
+          let worst = { d: -1, p: V() };
+          for (const a of A) for (const b of B) if (a.box.intersectsBox(b.box)) {
+            const r = depthOf(a, b);
+            if (r.d > worst.d) worst = r;
+          }
+          if (worst.d > QA_TOL.depth) add('prop-overlap', na, nb, worst.d, worst.p, undefined, 'two props at rest through each other');
+        }
+        for (const a of A)
+          for (const S of SET) {
+            if (S.tag === 'table' && S.name === 'table top') continue;
+            if (!a.box.intersectsBox(S.box)) continue;
+            const r = depthOf(a, S);
+            if (r.d > QA_TOL.depth) add('prop-overlap', na, S.name, r.d, r.p, undefined, 'a prop at rest inside the set');
+          }
+      }
+    }
+
+    // ---- 5. containers upright
+    for (const name of CONTAINERS) {
+      const rig = host.pr.props[name];
+      if (!rig || !shown(rig.obj)) continue;
+      const up = V(0, 1, 0).applyQuaternion(qWorld(rig.obj));
+      const tilt = Math.acos(Math.max(-1, Math.min(1, up.y)));
+      const p = V().setFromMatrixPosition(rig.obj.matrixWorld);
+      const h = heldBy.get(name);
+      if (!h) {
+        if (tilt > QA_TOL.tiltResting) add('tilt', name, 'resting', tilt, p, undefined, up.y < 0 ? 'upside down' : 'not upright on its surface');
+        continue;
+      }
+      // a held drink may tip toward a mouth
+      let nearMouth = false;
+      for (const c of on) {
+        const hd = body.get(c.actor)!.find((x) => x.tag === 'head');
+        if (hd && hd.box.getCenter(V()).distanceTo(p) < 0.22) nearMouth = true;
+      }
+      if (up.y < 0 || (tilt > QA_TOL.tiltHeld && !nearMouth) || tilt > 1.35) add('tilt', name, `held by ${h.who}`, tilt, p, facing.get(h.who), up.y < 0 ? 'upside down' : 'tipped away from any mouth');
+    }
+
+    // ---- 6. openings: worked by a hand, nobody in the swing, nobody through a shut door
+    for (const o of OPENING_NAMES) {
+      const was = prev?.open[o];
+      const now = openNow[o];
+      if (was === undefined || Math.abs(now - was) < 0.002) continue;
+      const spec = OPENINGS[o];
+      const obj = openObj[o];
+      // a hand on a handle (either face of the front door)
+      const hw: THREE.Vector3[] = Object.values(spec.handles).map((h) => V(...h!.pos).applyMatrix4(obj.matrixWorld));
+      let dmin = 1e9;
+      let who = '';
+      for (const c of on)
+        for (const hs of body.get(c.actor)!.filter((x) => x.tag === 'hand'))
+          for (const p of hw) {
+            const d = Math.max(0, hs.sd(p));
+            if (d < dmin) {
+              dmin = d;
+              who = c.actor;
+            }
+          }
+      // where in the move this is: early (the hand must be on it) or late (it may carry on alone)
+      const by = state?.props[o]?.by;
+      const target = state?.props[o]?.value === 'open' ? 1 : 0;
+      const start = target === 1 ? 0 : 1;
+      const into = Math.abs(now - start);
+      if (into <= QA_TOL.operated && dmin > QA_TOL.reach) add('unoperated', o, by ? `by ${by}` : 'nobody', dmin, hw[0], undefined, `${o} moving (${(now * 100).toFixed(0)}% open) with the nearest hand ${(dmin * 100).toFixed(0)} cm from a handle${who ? ` (${who})` : ''}`);
+      // the leaf swept between the samples: anyone in its path (the operator's handle hand excepted)
+      const [a, b] = spec.leaf;
+      const angles = [0.25, 0.5, 0.75, 1].map((k) => spec.sign * spec.openAngle * (was + (now - was) * k));
+      for (const ang of angles) {
+        const m = new THREE.Matrix4().compose(V(...spec.pivot), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ang), V(1, 1, 1));
+        const L = boxSolid(o, o, 'leaf', m.multiply(new THREE.Matrix4().makeTranslation((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)), V((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2));
+        for (const c of on)
+          for (const B of body.get(c.actor)!) {
+            if (!B.box.intersectsBox(L.box)) continue;
+            if (B.tag === 'hand' && (c.actor === by || c.actor === who)) continue;
+            const r = depthOf(B, L);
+            if (r.d > QA_TOL.depth) add('swing-hit', `${o} (moving)`, B.name, r.d, r.p, facing.get(c.actor));
+          }
+      }
+    }
+    {
+      const door = openNow.door;
+      if (door < QA_TOL.pass)
+        for (const c of on) {
+          // the torso's centre in the doorway's depth (the wall's thickness, a step either side)
+          const pel = body.get(c.actor)!.find((x) => x.name.endsWith('.pelvis'));
+          if (!pel) continue;
+          const p = pel.box.getCenter(V());
+          if (p.x > ROOM.right - 0.12 && p.x < ROOM.right + 0.24 && p.z > DOOR.z0 && p.z < DOOR.z1) add('doorway-closed', c.actor, 'door', QA_TOL.pass - door, p, undefined, `passing the front door while it is ${(door * 100).toFixed(0)}% open`);
+        }
+    }
+
+    // ---- 7. feet
+    const feetNow: Record<string, { y: number; c: THREE.Vector3 }> = {};
+    for (const c of on) {
+      const floor = c.root.parent ? V().setFromMatrixPosition(c.root.parent.matrixWorld).y : 0;
+      const st = actorState(c.actor);
+      const soles: { s: 'L' | 'R'; y: number; c: THREE.Vector3 }[] = [];
+      for (const s of ['L', 'R'] as const) {
+        const so = soleOf(c, s);
+        if (!so) continue;
+        const y = so.y - floor;
+        // planted: the whole sole flat on the floor (a heel or toe lifted in a step is not)
+        const hi = so.hi - floor;
+        soles.push({ s, y, c: so.c });
+        feetNow[`${c.actor}.${s}`] = { y: hi, c: so.c };
+        if (y < -QA_TOL.sink) add('foot-sink', `${c.actor}.foot${s}`, 'floor', -y, so.c, facing.get(c.actor));
+        const pv = prev?.feet[`${c.actor}.${s}`];
+        if (pv && prev && hi < QA_TOL.planted && pv.y < QA_TOL.planted) {
+          const dt = Math.max(1e-3, t - prev.t);
+          const dxz = Math.hypot(so.c.x - pv.c.x, so.c.z - pv.c.z);
+          if (dxz > QA_TOL.slideMin && dxz / dt > QA_TOL.slide && dt < 0.5) add('foot-slide', `${c.actor}.foot${s}`, 'floor', dxz / dt, so.c, facing.get(c.actor), `${(dxz * 100).toFixed(1)} cm in ${(dt * 1000).toFixed(0)} ms while planted`);
+        }
+      }
+      const standing = st && st.posture === 'stand' && st.postureU >= 1;
+      if (standing && soles.length === 2 && Math.min(soles[0].y, soles[1].y) > QA_TOL.float_) {
+        const lo = soles[0].y < soles[1].y ? soles[0] : soles[1];
+        add('foot-float', `${c.actor}.foot${lo.s}`, 'floor', lo.y, lo.c, facing.get(c.actor), 'standing with both feet off the floor');
+      }
+    }
+    prev = { t, feet: feetNow, open: openNow };
+    return recs;
+  }
+}

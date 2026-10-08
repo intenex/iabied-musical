@@ -241,6 +241,8 @@ class ExteriorLook implements Look {
     this.light(cin, f, sub, inside);
     this.people(f.t);
     this.words(cin, f, cam.fov);
+    // the interaction QA's debug camera (render/toy-qa.ts close-ups), when one is set
+    window.__toyQA?.shot(cin);
   }
 
   private typeFocus(t: number) {

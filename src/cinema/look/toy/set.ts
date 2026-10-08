@@ -86,6 +86,9 @@ const PLATE = 0.55;
 const TEA = 5.5;
 const BACKPACK_GONE = 6.6;
 
+/** the interaction QA (render/toy-qa.ts) is on with ?toyqa=1 */
+const QA_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyqa');
+
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** the lamp's warm bounce (the hemisphere's ground colour while the lamp is on) */
 const BOUNCE = new THREE.Color(0xc07a48);
@@ -125,18 +128,30 @@ export class KitchenSet {
     flame: THREE.PointLight;
   };
   private cam: THREE.Camera | null = null;
+  private cin: Cinema | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private held = new Map<string, THREE.Matrix4 | null>();
   private slide: Record<string, number> = { 'chair-june': 0, 'chair-felix': 0 };
   private glow = { laptop: 0, phone: 0, laptopPos: V(), phonePos: V() };
   private configured = '';
   private dropCache = new Map<string, string>();
+  /** the interaction QA (qa.ts) reads the last frame and the grips the cast handed over */
+  qa = false;
+  qaFrame?: ToyStageFrame & { state: StageState };
+  qaHeld = new Map<string, THREE.Matrix4 | null>();
 
   static async create(cin: Cinema | { renderer: THREE.WebGLRenderer; camera?: THREE.Camera }): Promise<KitchenSet> {
     const s = new KitchenSet();
     s.cam = (cin as { camera?: THREE.Camera }).camera ?? null;
     s.renderer = cin.renderer;
+    s.cin = 'frame' in cin ? (cin as Cinema) : null;
     s.build(cin.renderer);
+    // the interaction QA (render/toy-qa.ts): ?toyqa=1 attaches it (qa.ts), and it reads the set from here on
+    if (QA_ON && 'frame' in cin) {
+      const { attachQA } = await import('./qa.ts');
+      attachQA(s, cin as Cinema);
+      s.qa = true;
+    }
     return s;
   }
 
@@ -315,6 +330,12 @@ export class KitchenSet {
   // ------------------------------------------------------------------ per sub-frame
   update(f: ToyStageFrame, sub?: SubFrame) {
     this.configure(f.scene);
+    if (this.qa) {
+      // a QA close-up's debug camera replaces the shot (before the camera-side wall reads it)
+      if (this.cin) window.__toyQA?.shot(this.cin);
+      this.qaFrame = f;
+      this.qaHeld = new Map(this.held);
+    }
     // shadows render once per output frame (on its first sub-frame): a frame's sub-frames are 1/50 s
     // apart, too close for a shadow to move, and it saves three shadow passes in four
     if (sub && this.renderer && SHADOWS_ONCE) {
