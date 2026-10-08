@@ -55,7 +55,7 @@ const FACE_MAX = 0.85;
 /** big props that stand between people on the table and must never cover a face in a single, close or OTS */
 const COVER_PROPS = ['box'];
 /** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
-const INSERT = { heightLand: 0.22, heightPort: 0.3, fovLand: 28, fovPort: 34, tilt: 0.78, push: 0.22, aperture: 0.0026, glassFocus: 0.66 };
+const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
 /** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
@@ -76,6 +76,8 @@ interface Blocker {
 interface ShotPlan {
   ots?: { D: number; th: number; hk: number };
   adj?: { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] };
+  /** an insert's angle round its prop, from the master's direction (rad) */
+  insertAng?: number;
 }
 interface PlanSample {
   t: number;
@@ -234,7 +236,7 @@ class ToyLook implements Look {
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
     let cam = frameShot(f.shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     const kind = f.shot.kind;
-    if (kind === 'insert') return this.insertCam(f, base, P, holds) ?? cam;
+    if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
     const b = f.shot.other ? heads[f.shot.other] : undefined;
     if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
@@ -249,7 +251,7 @@ class ToyLook implements Look {
    * hand welcome in frame; focused at the prop's heart (the glass: up at the water line where the ice cube floats);
    * a slow push in
    */
-  private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[]): CamPose | null {
+  private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[], planned?: number, search = false): CamPose & { ang?: number } | null {
     const name = (f.shot as { prop?: string }).prop;
     const p = name ? this.set.prop(name) : null;
     const bx = name ? this.localBox(name) : null;
@@ -269,24 +271,73 @@ class ToyLook implements Look {
     const Vh = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
     const push = f.shot.push * smooth01(f.shot.u);
     const dist = (Vh / 2 / Math.tan((fov * Math.PI) / 360)) * (1 - INSERT.push * push);
-    // from the side of the holding hand (90° to it), on the master's side, so the fist doesn't cover what it holds
-    let dirH = base.pos.clone().sub(C).setY(0).normalize();
+    // side-on, near the water line: the angle round the prop with nothing between the lens and it (the holder's
+    // arms, anyone else), the holding hand behind it (only its fingertips show), the master's side preferred
+    const master = base.pos.clone().sub(C).setY(0).normalize();
+    let away: THREE.Vector3 | null = null;
     const holder = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
     if (h && holder) {
       const st = f.state.actors[f.shot.subject!];
       const side: 'L' | 'R' = st?.hold?.L === name ? 'L' : 'R';
-      const hp = new THREE.Vector3().setFromMatrixPosition(holder.handWorld(side)).sub(C).setY(0);
-      if (hp.lengthSq() > 1e-6) {
-        hp.normalize();
-        const a = V(-hp.z, 0, hp.x), b2 = a.clone().negate();
-        const pick = a.dot(dirH) > b2.dot(dirH) ? a : b2;
-        dirH = pick.lerp(dirH, 0.35).normalize();
+      // the open side of a held cup is opposite the palm: out along the palm's normal, through the cup
+      const hm = holder.handWorld(side);
+      const yb = new THREE.Vector3().setFromMatrixColumn(hm, 1).normalize();
+      const a = yb.setY(0);
+      if (a.lengthSq() > 1e-6) away = a.normalize();
+    }
+    // the segments that could stand in the way: every visible actor's arms and head
+    const segs: [THREE.Vector3, THREE.Vector3, number][] = [];
+    const holdSide = h && holder ? (f.state.actors[f.shot.subject!]?.hold?.L === name ? 'L' : 'R') : null;
+    for (const c of this.chars.values()) {
+      if (!c.root.visible) continue;
+      for (const sd of ['L', 'R'] as const) {
+        segs.push([c.jointWorld(`upper${sd}`), c.jointWorld(`fore${sd}`), 0.06]);
+        segs.push([c.jointWorld(`fore${sd}`), c.jointWorld(`hand${sd}`), 0.055]);
+        // the hand itself, wrist to fingertips (not the one round the prop: it may show, as a sliver)
+        if (c === holder && sd === holdSide) continue;
+        const hmw = c.handWorld(sd);
+        const o = new THREE.Vector3().setFromMatrixPosition(hmw);
+        const z = new THREE.Vector3().setFromMatrixColumn(hmw, 2).normalize();
+        segs.push([o, o.clone().addScaledVector(z, 0.11 * (c.S / 1.45)), 0.04]);
+      }
+      segs.push([c.headWorld(), c.headWorld(), 0.24]);
+    }
+    const fovI = P ? INSERT.fovPort : INSERT.fovLand;
+    const VhI = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
+    const distI = VhI / 2 / Math.tan((fovI * Math.PI) / 360);
+    let dirH = master, bestC = Infinity, bestAng = 0;
+    if (planned !== undefined && !search) dirH = master.clone().applyAxisAngle(V(0, 1, 0), planned);
+    else for (let k = -8; k <= 8; k++) {
+      const d = master.clone().applyAxisAngle(V(0, 1, 0), k * 0.2);
+      const pos = C.clone().addScaledVector(d, distI * Math.cos(INSERT.tilt)).add(V(0, distI * Math.sin(INSERT.tilt), 0));
+      let block = 0;
+      for (const [p0, p1, r] of segs) {
+        // any part of the segment near the sight line (pos→C) and well in front of the prop (a part at its edge is a
+        // sliver, not a blocker)
+        const ab = C.clone().sub(pos);
+        for (let i = 0; i <= 10; i++) {
+          const x = p0.clone().lerp(p1, i / 10);
+          const tt = x.clone().sub(pos).dot(ab) / ab.lengthSq();
+          if (tt <= 0 || (1 - tt) * ab.length() < 0.035) continue;
+          const dd = pos.clone().addScaledVector(ab, tt).distanceTo(x);
+          if (dd < r + 0.01) {
+            block += 1 + (r + 0.01 - dd) * 10;
+            break;
+          }
+        }
+      }
+      // (about 50° round from the open side: the fingers at the glass's edge, a sliver, the glass clear)
+      const cost = block * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0);
+      if (cost < bestC) {
+        bestC = cost;
+        dirH = d;
+        bestAng = k * 0.2;
       }
     }
     const pos = C.clone().addScaledVector(dirH, dist * Math.cos(INSERT.tilt)).addScaledVector(V(0, 1, 0), dist * Math.sin(INSERT.tilt));
     pos.x += Math.sin(f.t * 0.37) * 0.004;
     pos.y += Math.sin(f.t * 0.29 + 0.7) * 0.003;
-    return { pos, target: C, fov, focus: pos.distanceTo(C) };
+    return { pos, target: C, fov, focus: pos.distanceTo(C), ang: bestAng };
   }
 
   private plans = new Map<string, ShotPlan>();
@@ -302,6 +353,15 @@ class ToyLook implements Look {
     const plan: ShotPlan = {};
     this.plans.set(key, plan);
     const kind = sh.kind;
+    if (!FORCE_CAM && kind === 'insert') {
+      // the insert's angle, from the pose at the shot's middle (pure: the same for every render worker)
+      const tm = sh.t0 + (Math.min(sh.t1, sh.t0 + 8) - sh.t0) * 0.5;
+      const fs = frameAtT(f, tm);
+      const holds = this.perf.pose(fs, ctx);
+      const r = this.insertCam(fs, this.chooseWide(f, cams, P, aspect), P, holds, undefined, true);
+      plan.insertAng = r?.ang ?? 0;
+      return plan;
+    }
     if (FORCE_CAM || !(kind === 'ots' || kind === 'close' || kind === 'single') || !sh.subject) return plan;
     // (singles and closes are planned even with nothing to clear: they must still see the face)
     const base = this.chooseWide(f, cams, P, aspect);

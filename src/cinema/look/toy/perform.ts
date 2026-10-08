@@ -320,13 +320,14 @@ function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; s
   const E: Partial<Record<Emotion, typeof z>> = {
     happy: { ...z, smile: 0.6, squint: 0.3, brows: { ...z.brows, raise: 0.3 } },
     amused: { ...z, smile: 0.45, squint: 0.35, brows: { ...z.brows, raise: 0.15, asym: 0.25 }, tilt: 0.05 },
-    tired: { ...z, lids: 0.32, smile: -0.08, brows: { ...z.brows, worry: 0.22 } },
+    tired: { ...z, lids: 0.26, smile: -0.08, brows: { ...z.brows, worry: 0.22 } },
     sleepy: { ...z, lids: 0.5, brows: { ...z.brows, worry: 0.1, raise: -0.1 } },
     serious: { ...z, lids: 0.08, smile: -0.12, brows: { ...z.brows, angry: 0.12, raise: -0.1 } },
-    tender: { ...z, smile: 0.15, brows: { ...z.brows, worry: 0.35 }, tilt: 0.06 },
+    tender: { ...z, lids: 0.06, smile: 0.18, brows: { ...z.brows, worry: 0.3, raise: 0.08 }, tilt: 0.06 },
     surprised: { ...z, lids: -0.3, open: 0.15, brows: { ...z.brows, raise: 0.85 } },
     skeptical: { ...z, squint: 0.2, smile: -0.1, brows: { ...z.brows, raise: 0.2, asym: 0.5 } },
-    worried: { ...z, smile: -0.18, brows: { ...z.brows, worry: 0.6 } },
+    // worried / anxious: the eyes wider, the brows up and in
+    worried: { ...z, lids: -0.14, smile: -0.18, brows: { ...z.brows, worry: 0.65, raise: 0.25 } },
     sad: { ...z, smile: -0.2, lids: 0.15, brows: { ...z.brows, worry: 0.6 } },
   };
   const f = E[e] ?? z;
@@ -335,7 +336,7 @@ function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; s
 
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
-  june: { lids: 0.16, smile: 0, worry: 0.12 },
+  june: { lids: 0.02, smile: 0, worry: 0.08 },
   felix: { lids: 0, smile: 0.12, worry: 0 },
   okafor: { lids: 0.12, smile: -0.08, worry: 0 },
   ada: { lids: 0.12, smile: 0.05, worry: 0 },
@@ -868,7 +869,7 @@ export class Performer {
       // (no 'clasp': the toy's short arms and fat sleeves can't fold or clasp without the forearms meeting)
       // (no hand-on-the-mug rest either: a resting hand lies beside the mug; holding it is for drinking)
       const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
-      if (cue.emotion === 'tired' || cue.emotion === 'sleepy' || plan.c.id === 'june') {
+      if (cue.emotion === 'tired' || cue.emotion === 'sleepy') {
         w.chin += 1.2;
         w.back += 0.4;
       }

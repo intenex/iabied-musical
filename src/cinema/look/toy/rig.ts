@@ -271,7 +271,8 @@ export const FACE: Record<CharId, FaceSpec> = {
     lipAmt: 0.35,
     stubble: 0,
     stubbleCol: 0,
-    lidUp: 0.5,
+    // (awake: her upper lids rest open; tiredness comes from the tags, briefly)
+    lidUp: 0.64,
     lidDown: -0.64,
     lash: FAMILY.lash,
     wing: 1,
