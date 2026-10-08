@@ -172,6 +172,17 @@ export interface HandCtx {
   focus: THREE.Vector3;
   /** a world point to the front of the other actor (for pointing) */
   other?: THREE.Vector3;
+  /** picking up the phone: when it started and where the phone lay */
+  pickup?: { since: number; rest: THREE.Vector3 };
+}
+
+/** picking a prop up: reach 0..REACH s, lift REACH..PICKUP s */
+export const PICKUP = 0.95;
+const REACH = 0.42;
+/** 0..1 through a pickup, and whether the prop is in the hand yet */
+export function pickupPhase(t: number, since: number) {
+  const u = (t - since) / PICKUP;
+  return { u: Math.max(0, Math.min(1, u)), inHand: t - since >= REACH };
 }
 
 /**
@@ -195,7 +206,7 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
     const sg = side === 'L' ? 1 : -1;
     // seated rest: forearms on the table
     const restSeat: HandPose = {
-      pos: P(sg * 0.14, tableY, reach),
+      pos: P(sg * 0.11, tableY, reach - 0.05),
       dir: D(-sg * 0.25, -0.06, 1).normalize(),
       palm: D(0, -1, 0),
       shape: 'rest',
@@ -226,12 +237,21 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
     if (phoneHand === side) {
       // low, at the table's edge, tipped up toward the face (the screen lights it from below)
       const y = tableY + 0.07 + 0.45 * (1 - b.sit);
-      hp = {
+      const holding: HandPose = {
         pos: P(-sg * 0.02, y, 0.3),
         dir: D(-sg * 0.35, 0.45, 0.85).normalize(),
         palm: D(sg * 0.2, 0.85, -0.45).normalize(),
         shape: 'phone',
       };
+      hp = holding;
+      if (c.pickup && t - c.pickup.since < PICKUP) {
+        // reach to where it lies (palm down over it), close on it, lift it to the face
+        const dt = t - c.pickup.since;
+        const grab: HandPose = { pos: c.pickup.rest.clone().add(V(0, 0.032, 0)).addScaledVector(D(0, 0, 1), -0.05), dir: D(-sg * 0.2, -0.25, 1).normalize(), palm: D(0, -1, 0.1).normalize(), shape: 'hold' };
+        const rest = mixHand(restStand, restSeat, b.sit);
+        if (dt < REACH) hp = mixHand(rest, grab, sm(dt / REACH));
+        else hp = mixHand(grab, holding, sm((dt - REACH) / (PICKUP - REACH)));
+      }
     }
     out[side] = hp;
   }

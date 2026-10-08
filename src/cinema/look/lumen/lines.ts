@@ -135,7 +135,7 @@ void main(){
 }`;
 
 const FRAG = /* glsl */ `
-uniform float uReflect, uPlaneY, uHot, uHalo;
+uniform float uReflect, uPlaneY, uHot, uHalo, uMirrorFall;
 uniform vec4 uRect;      // table top: centre x, centre z, half x, half z
 uniform float uRectR;    // corner radius
 uniform vec3 uCam;
@@ -168,7 +168,7 @@ void main(){
     vec2 q = abs(hit.xz - uRect.xy) - uRect.zw + uRectR;
     float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRectR;
     if (sd > 0.0) discard;
-    fade = smoothstep(0.0, -0.025, sd) * exp(-below * 2.6);
+    fade = smoothstep(0.0, -0.025, sd) * exp(-below * uMirrorFall);
   }
   float d = length(vUv);
   float r = vCore + vBlur * 0.5;
@@ -249,6 +249,7 @@ export class LumenLines {
         uRectR: { value: 0.05 },
         uCam: { value: new THREE.Vector3() },
         uReveal: { value: 1 },
+        uMirrorFall: { value: 2.6 },
         uBlueMix: { value: 0 },
         uBlue: { value: new THREE.Vector3(0.047, 0.198, 1.0) },
         uBlueOrigin: { value: new THREE.Vector3() },
@@ -296,6 +297,11 @@ export class LumenLines {
       (u.uRect.value as THREE.Vector4).set(cx, cz, hx, hz);
       u.uRectR.value = r;
     }
+  }
+
+  /** how fast the table's reflection fades with height above the top (1/m) */
+  set mirrorFall(k: number) {
+    if (this.mirrorUniforms.uMirrorFall) this.mirrorUniforms.uMirrorFall.value = k;
   }
 
   /** per sub-frame: resolution, lens and camera uniforms */

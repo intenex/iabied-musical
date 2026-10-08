@@ -32,7 +32,7 @@ export const HAND_SHAPES: Record<'rest' | 'hold' | 'point' | 'open' | 'mug' | 't
   open: { curl: [0.06, 0.06, 0.1, 0.14], thumb: 0.05, spread: 0.6 },
   mug: { curl: [0.62, 0.66, 0.7, 0.74], thumb: 0.55, spread: 0.05 },
   type: { curl: [0.36, 0.4, 0.44, 0.5], thumb: 0.22, spread: 0.14 },
-  phone: { curl: [0.52, 0.58, 0.64, 0.7], thumb: 0.45, spread: 0.02 },
+  phone: { curl: [0.16, 0.2, 0.26, 0.34], thumb: 0.62, spread: 0.02 },
 };
 
 const RINGS = 11;

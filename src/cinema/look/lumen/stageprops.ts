@@ -233,7 +233,8 @@ export class StageProps {
     RIG.scr2Amt = lit;
     this.phoneSpill.mesh.matrix.copy(pm).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.004));
     this.phoneSpill.mesh.matrixWorldNeedsUpdate = true;
-    this.phoneSpill.set(lit * 0.06);
+    // a pool of blue on the table only while it lies there lit
+    this.phoneSpill.set(f.phoneHeld ? 0 : lit * 0.06);
     {
       const hw = this.PW / 2, hh = this.PH / 2, r = 0.008;
       const edge: number[] = [];

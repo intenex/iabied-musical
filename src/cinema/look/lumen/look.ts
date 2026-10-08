@@ -11,7 +11,7 @@ import { RIG, syncFills } from './light.ts';
 import { ROOM } from './room.ts';
 import { RoomSet } from './roomset.ts';
 import { StageProps } from './stageprops.ts';
-import { FEELING, addExpr, body, eyeEstimate, hands, mouth, scaleExpr, springVec, torso, headingOf, type Body } from './acting.ts';
+import { FEELING, addExpr, body, eyeEstimate, hands, mouth, scaleExpr, springVec, torso, headingOf, pickupPhase, type Body } from './acting.ts';
 import { markPos } from './room.ts';
 
 /**
@@ -49,6 +49,31 @@ export const BLUE_ARC: Record<string, [number, number]> = {
 /** the people keep their warmth: how much of the screen's blue reaches their lines */
 const PEOPLE_BLUE = 0.45;
 
+/**
+ * 9:16: keep every head inside the frame with a margin (the master wide is composed for the toy
+ * cast; Lumen's people are a little broader): turn toward the heads' centre and dolly back if needed.
+ */
+function fitHeads(c: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus: number }, heads: THREE.Vector3[]) {
+  if (heads.length < 2) return c;
+  const mid = heads.reduce((a, h) => a.add(h), V()).multiplyScalar(1 / heads.length);
+  const t = c.target.clone();
+  t.x = mid.x;
+  t.z = THREE.MathUtils.lerp(t.z, mid.z, 0.3);
+  const fwd = t.clone().sub(c.pos).normalize();
+  const right = V().crossVectors(fwd, V(0, 1, 0)).normalize();
+  // horizontal half-angle of the 9:16 frame
+  const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * (9 / 16));
+  let pull = 0;
+  for (const h of heads) {
+    const d = h.clone().sub(c.pos);
+    const z = d.dot(fwd), x = Math.abs(d.dot(right)) + 0.32;
+    const need = x / Math.tan(hHalf * 0.92) - z;
+    pull = Math.max(pull, need);
+  }
+  const pos = c.pos.clone().addScaledVector(fwd, -Math.max(0, pull));
+  return { pos, target: t, fov: c.fov, focus: c.focus + Math.max(0, pull) };
+}
+
 const DESIGNS: Record<string, CharacterDesign> = { JUNE: JUNE_DESIGN, FELIX: FELIX_DESIGN };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sm = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -71,6 +96,8 @@ class LumenLook implements Look {
     this.lines = new LumenLines(cin, { order: ORDER.lines, mirrorOrder: ORDER.mirror });
     const T = ROOM.table;
     this.lines.setMirror(T.y, T.cx, T.cz, T.hx, T.hz, T.r);
+    // the glossy top reflects what's on it; people, higher up, only faintly
+    this.lines.mirrorFall = 5.5;
     group.add(this.lines.group);
     for (const id of scene.cast) {
       const d = DESIGNS[id];
@@ -147,8 +174,10 @@ class LumenLook implements Look {
     const shot = f.shot;
     const ids = Object.keys(heads);
     const subj = shot.subject && heads[shot.subject] ? shot.subject : null;
-    if (!subj || shot.kind === 'wide' || shot.kind === 'establish' || shot.kind === 'two' || ids.length < 1)
-      return frameShot(shot, ids.length ? heads : { X: V(0, 1.1, 0) }, { wide, portrait, scale: 0.23, t: f.t });
+    if (!subj || shot.kind === 'wide' || shot.kind === 'establish' || shot.kind === 'two' || ids.length < 1) {
+      const c = frameShot(shot, ids.length ? heads : { X: V(0, 1.1, 0) }, { wide, portrait, scale: 0.23, t: f.t });
+      return portrait ? fitHeads(c, Object.values(heads)) : c;
+    }
     const a = heads[subj];
     const otherId = shot.other && heads[shot.other] ? shot.other : ids.find((i) => i !== subj);
     const b = otherId ? heads[otherId] : a.clone().add(V(Math.sin(this.cast.get(subj) ? 0 : 0), 0, 1));
@@ -157,12 +186,13 @@ class LumenLook implements Look {
     const H = 0.23;
     const push = shot.push * sm(shot.u);
     let pos: THREE.Vector3, target: THREE.Vector3, fov: number;
-    if (shot.kind === 'ots') {
+    // 9:16 has no room for a shoulder in the foreground: an over-the-shoulder plays as a single
+    if (shot.kind === 'ots' && !portrait) {
       // over the other's shoulder (theirs in the foreground, soft), onto the subject
       const behind = b.clone().addScaledVector(toOther, 0.42).addScaledVector(side, 0.3 * (portrait ? 0.8 : 1)).add(V(0, 0.06, 0));
       pos = behind;
-      target = a.clone().add(V(0, -0.04, 0)).addScaledVector(toOther, portrait ? 0 : -0.1);
-      fov = portrait ? 40 : 30;
+      target = a.clone().add(V(0, portrait ? -0.2 : -0.04, 0)).addScaledVector(toOther, portrait ? 0 : -0.1);
+      fov = portrait ? 44 : 30;
     } else {
       const close = shot.kind === 'close';
       const swing = close ? 0.42 : 0.5;
@@ -175,7 +205,7 @@ class LumenLook implements Look {
       const right = V().crossVectors(fwd, V(0, 1, 0)).normalize();
       const lookSide = Math.sign(b.clone().sub(pos).dot(right)) || 1;
       if (!portrait) target.addScaledVector(right, lookSide * H * (close ? 0.55 : 0.75));
-      else target.add(V(0, -H * (close ? 0.25 : 0.45), 0));
+      else target.add(V(0, -H * (close ? 0.45 : 0.8), 0));
       fov = close ? (portrait ? 38 : 28) : portrait ? 42 : 31;
     }
     if (push > 0) pos.addScaledVector(target.clone().sub(pos), 0.16 * push);
@@ -210,7 +240,9 @@ class LumenLook implements Look {
       const cue = f.cues[id];
       const tor = torso({ b, cue, state: st, t, id });
       const other = Object.keys(eyes).find((o) => o !== id);
-      const hd = hands({ id, b, cue, state: st, t, focus: eyes[other ?? id] ?? V(), other: other ? eyes[other] : undefined });
+      const ph = f.state.props.phone;
+      const pickup = ph && ph.since > 0 ? { since: ph.since, rest: ROOM.props.phone.pos.clone() } : undefined;
+      const hd = hands({ id, b, cue, state: st, t, focus: eyes[other ?? id] ?? V(), other: other ? eyes[other] : undefined, pickup });
       const P: Pose = {
         face: {},
         root: { pos: b.pos, yaw: b.yaw },
@@ -227,10 +259,11 @@ class LumenLook implements Look {
       };
       poses[id] = P;
       ch.pose(P);
-      if (hd.phoneHand) {
+      const inHand = !pickup || pickupPhase(t, pickup.since).inHand;
+      if (hd.phoneHand && inHand) {
         // the phone rests in the palm, its screen toward the face
         const w = ch.wrist[hd.phoneHand === 'L' ? 0 : 1];
-        phoneHeld = new THREE.Matrix4().copy(w).multiply(new THREE.Matrix4().makeTranslation(0, 0.085, -0.02)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+        phoneHeld = new THREE.Matrix4().copy(w).multiply(new THREE.Matrix4().makeTranslation(hd.phoneHand === 'L' ? 0.004 : -0.004, 0.078, -0.017)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
       }
     }
     const pf = { laptop: String(f.state.props.laptop?.value ?? 'on'), phone: phoneUp ? 'up' : 'down', phoneHeld, icecube: Number(f.state.props.icecube?.value ?? 0.1), t };
@@ -283,7 +316,7 @@ class LumenLook implements Look {
     const wide = portrait ? ROOM.wide.portrait : ROOM.wide.landscape;
     const c = this.camera(f, heads, wide, portrait);
     const kind = f.shot.kind;
-    const ap = kind === 'close' ? 0.012 : kind === 'single' || kind === 'ots' ? 0.009 : kind === 'two' ? 0.006 : 0.004;
+    const ap = kind === 'close' ? 0.012 : kind === 'single' ? 0.009 : kind === 'ots' ? 0.005 : kind === 'two' ? 0.006 : 0.004;
     cin.shot(c.pos, c.target, { fov: c.fov, focus: c.focus, aperture: 0 });
     cin.lens.focus = c.focus;
     // ── light: the lamp is off; the screens light the room

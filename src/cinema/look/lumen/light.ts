@@ -84,7 +84,7 @@ export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: 
       qx /= dq; qy /= dq; qz /= dq;
       const f2 = Math.max(0, -(RIG.scr2Dir.x * qx + RIG.scr2Dir.y * qy + RIG.scr2Dir.z * qz));
       // a phone is small: its light falls off fast
-      scr += (n ? Math.max(0, nx * qx + ny * qy + nz * qz) : 0.6) * f2 * RIG.scr2Amt * 1.6 / (1 + dq * dq * 14) / Math.max(0.3, sk);
+      scr += (n ? Math.max(0, nx * qx + ny * qy + nz * qz) : 0.6) * f2 * RIG.scr2Amt * 0.75 / (1 + dq * dq * 14) / Math.max(0.3, sk);
     }
     const rim = n ? Math.max(0, nx * RIG.rimDir.x + ny * RIG.rimDir.y + nz * RIG.rimDir.z) : 0;
     // the screen's light competes with the lamp: where it's strong the warm recedes
