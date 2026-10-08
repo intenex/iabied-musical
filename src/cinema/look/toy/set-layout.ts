@@ -278,7 +278,7 @@ export const PENDANT = {
   cordTop: ROOM.ceiling,
 } as const;
 /** the bead of the lamp's pull cord, within June's reach (she switches the lamp off in scene 10, on in 13) */
-export const LAMP_SWITCH: XYZ = [-0.24, 1.34, -0.06];
+export const LAMP_SWITCH: XYZ = [-0.19, 1.52, -0.05];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';
@@ -292,7 +292,7 @@ const T = TABLE.top;
 /** where each prop rests when nobody holds it (the set adjusts some by the clock: see set-props.ts) */
 export const PROP_REST: Record<PropName, PropSpot> = {
   /** June's laptop in front of her, the screen facing her (-x), angled a touch to the camera */
-  laptop: { pos: [-0.3, T, 0.0], yaw: PI / 2 - 0.2 },
+  laptop: { pos: [-0.3, T, 0.0], yaw: -PI / 2 + 0.2 },
   /** June's desk box, at the back of the table */
   box: { pos: [-0.02, T, -0.22], yaw: 0.18 },
   /** Felix's glass with the ice cube: his left, the camera side (always in the master) */

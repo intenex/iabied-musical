@@ -1,6 +1,641 @@
+import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import type { Cinema, SubFrame, Grade } from '../../cinema.ts';
+import type { CamPose } from '../../../show/stage/camera.ts';
+import type { SceneInfo } from '../../../show/stage/look.ts';
+import type { StageState } from '../../../show/stage/blocking.ts';
+import * as L from './set-layout.ts';
+import { CAMERAS, DOOR, KITCHEN, PENDANT, PROP_REST, ROOM, SEATS, TABLE, WINDOW, dropSpot } from './set-layout.ts';
+import { SetKit, setGlow, clamp01, smooth, noise1 } from './set-kit.ts';
+import { buildRoom, type RoomParts } from './set-room.ts';
+import { buildKitchen, type KitchenParts } from './set-kitchen.ts';
+import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
+import { buildProps, restMatrix, LID_OPEN, type PropParts, type PropRig } from './set-props.ts';
+import { buildCity, type City } from './set-city.ts';
+import { night } from './set-night.ts';
+
 /**
- * DESIGNER TOY · THE KITCHEN SET (the production set for every toy book scene).
- * The production KitchenSet is being built here; until it lands, this file
- * re-exports the look-dev kitchen (set-lookdev.ts) that the look-dev lab uses.
+ * DESIGNER TOY · THE KITCHEN SET: the production set every toy book scene
+ * plays in (one city kitchen, one night, 11:49 p.m. to dawn), in the look-dev's
+ * soft-matte-vinyl language. The layout (marks, seats, openings, cameras) is
+ * pure data in set-layout.ts, shared with the characters and with Lumen.
+ *
+ *   const set = await KitchenSet.create(cin)        // builds everything once (also turns on VSM shadows)
+ *   group.add(set.root)
+ *   per sub-frame, AFTER cin.shot(...) and in this order:
+ *     set.hold(name, gripWorld | null)               // each held prop: its grip frame goes to the hand's grip (world)
+ *     set.chairSlide('chair-june', metres)           // 0 tucked in, + slid back along the chair's facing
+ *     set.update(f: StageFrame, sub)                 // lamp, window, door, freezer, kettle, ice, phone, laptop,
+ *                                                    // letter, the clock's light and city, continuity, chairs
+ *   set.grade(cin.grade, f)                          // after your own grade: the blackout fade
+ *
+ *   set.prop(name) → { obj, grip, grip2? }           // see set-props.ts (grips are live matrices you may tune)
+ *   set.propMesh(name)                               // = prop(name).obj
+ *   set.targetWorld(name) → Vector3                  // a prop's live centre (or a mark's eye target), for eye-lines
+ *   set.cameras(portrait) → { wide, window, kitchen, door, hall, reverse } as camera.ts CamPose
+ *   set.screenGlow() → { laptop, phone, laptopPos, phonePos }   // the screens' levels (0..1) and positions
+ *   set.env, set.envLevel                            // the kitchen's reflections, and their level tonight
+ *   set.bulb                                         // the pendant bulb (eye catchlights)
+ *   set.lights                                       // every light, by name
+ *
+ * Prop states (blocking.ts header): lamp on|off (out over 0.8 s, up over 0.5 s from the @set),
+ * window/door/freezer open|closed, phone up|down, laptop on|dim|closed, icecube 0..1 (the cube
+ * shrinks, the water rises), kettle on|hiss|shriek|off (the flame; steam on hiss/shriek), letter
+ * facedown, blackout 0|1 (to black over 0.6 s). The window is the clock (StageFrame.clock; the
+ * night's colours, moon, sun and city lights are in set-night.ts).
+ *
+ * Continuity through the night (from the scene's clock): June's mug, coat and laptop arrive with
+ * her (after scene 01; her laptop rides in the box during 01); the carton and spoon appear at 12:58
+ * (05) and stay; the sandwich plate from 12:37 (04); the kettle moves to a trivet on the table at
+ * 5:33 (16); Felix's coffee becomes tea at 5:33; Ada's backpack leaves its hook at dawn (19).
+ * Rules of the house: pure functions of time; light switches keyed so cut frames never mix.
  */
+
+// ------------------------------------------------------------------ tunables
+/** lamp: lights-out and lights-up times (s); scene-section's TOY_LIGHTS_OUT is 0.8 */
+export const LAMP_OUT = 0.8;
+export const LAMP_UP = 0.5;
+/** blackout fade (s) */
+export const BLACKOUT = 0.6;
+/** casement / freezer / laptop lid / ice transitions (s) */
+const SASH_T = 1.2;
+const FREEZER_T = 0.7;
+const FREEZER_OPEN = 1.9;
+const LID_T = 0.8;
+const ICE_T = 1.5;
+/** light levels at full (lamp on): tune the look of the room here */
+export const LIGHT = {
+  pendant: 16,
+  bounce: 2.2,
+  fill: 0.9,
+  work: 9,
+  sideLamp: 1.6,
+  laptop: 26,
+  phone: 9,
+  freezer: 14,
+  landing: 18,
+  flame: 0.35,
+  window: 1.0,
+};
+/** the kitchen clock at which continuity changes happen (hours after midnight) */
+const AFTER_ARRIVAL = 0.0;
+const ICE_CREAM = 0.9;
+const SANDWICH = 0.3;
+const PLATE = 0.55;
+const TEA = 5.5;
+const BACKPACK_GONE = 6.6;
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/** what update needs (a StageFrame has all of it) */
+export interface ToyStageFrame {
+  t: number;
+  frameT: number;
+  state: StageState;
+  clock: number;
+  scene?: SceneInfo;
+}
+
+export class KitchenSet {
+  readonly root = new THREE.Group();
+  readonly layout = L;
+  env!: THREE.Texture;
+  envLevel = 1;
+  bulb = V();
+  kit!: SetKit;
+  room!: RoomParts;
+  kitchen!: KitchenParts;
+  furniture!: FurnitureParts;
+  pr!: PropParts;
+  city!: City;
+  lights!: {
+    pendant: THREE.SpotLight;
+    bounce: THREE.RectAreaLight;
+    fill: THREE.RectAreaLight;
+    work: THREE.RectAreaLight;
+    sideLamp: THREE.PointLight;
+    window: THREE.RectAreaLight;
+    key: THREE.DirectionalLight;
+    hemi: THREE.HemisphereLight;
+    laptop: THREE.RectAreaLight;
+    phone: THREE.RectAreaLight;
+    freezer: THREE.RectAreaLight;
+    landing: THREE.SpotLight;
+    flame: THREE.PointLight;
+  };
+  private cam: THREE.Camera | null = null;
+  private held = new Map<string, THREE.Matrix4 | null>();
+  private slide: Record<string, number> = { 'chair-june': 0, 'chair-felix': 0 };
+  private glow = { laptop: 0, phone: 0, laptopPos: V(), phonePos: V() };
+  private configured = '';
+  private dropCache = new Map<string, string>();
+
+  static async create(cin: Cinema | { renderer: THREE.WebGLRenderer; camera?: THREE.Camera }): Promise<KitchenSet> {
+    const s = new KitchenSet();
+    s.cam = (cin as { camera?: THREE.Camera }).camera ?? null;
+    s.build(cin.renderer);
+    return s;
+  }
+
+  private build(renderer: THREE.WebGLRenderer) {
+    RectAreaLightUniformsLib.init();
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
+    this.root.name = 'toy-kitchen';
+    this.env = makeEnv(renderer);
+    this.kit = new SetKit(this.env);
+    this.room = buildRoom(this.kit);
+    this.kitchen = buildKitchen(this.kit);
+    this.furniture = buildFurniture(this.kit);
+    this.pr = buildProps(this.kit);
+    this.city = buildCity();
+    this.root.add(this.room.root, this.kitchen.root, this.furniture.root, this.city.root);
+    for (const p of Object.values(this.pr.props)) this.root.add(p.obj);
+    this.root.add(this.pr.trivet, this.pr.plate);
+    this.bulb.copy(this.room.bulbPos);
+    this.buildLights();
+  }
+
+  private buildLights() {
+    const R = this.root;
+    const pendant = new THREE.SpotLight(0xffc78f, LIGHT.pendant, 0, 1.02, 0.78, 2);
+    pendant.position.copy(this.bulb);
+    pendant.target.position.set(0.08, TABLE.top, 0.02);
+    pendant.castShadow = true;
+    pendant.shadow.mapSize.set(2048, 2048);
+    pendant.shadow.camera.near = 0.08;
+    pendant.shadow.camera.far = 4;
+    pendant.shadow.bias = -0.0003;
+    pendant.shadow.normalBias = 0.02;
+    pendant.shadow.radius = 6;
+    pendant.shadow.blurSamples = 12;
+    R.add(pendant, pendant.target);
+    // the lamp's light bounced up off the table (warm, soft, on the faces from below)
+    const bounce = new THREE.RectAreaLight(0xffb27a, LIGHT.bounce, TABLE.w * 0.8, TABLE.d * 0.8);
+    bounce.position.set(0, TABLE.top + 0.01, 0);
+    bounce.lookAt(0, 3, 0);
+    R.add(bounce);
+    // the room's soft fill from the camera side (the lamp's light off the walls and ceiling)
+    const fill = new THREE.RectAreaLight(0xf0e2d0, LIGHT.fill, 2.6, 1.4);
+    fill.position.set(0, 1.9, 2.2);
+    fill.lookAt(0, 0.9, -0.5);
+    R.add(fill);
+    // the kitchen's work light: under the shelf and the hood
+    const work = new THREE.RectAreaLight(0xffc88a, LIGHT.work, 1.25, 0.16);
+    work.position.set((KITCHEN.x0 + KITCHEN.stove.x1) / 2 + 0.03, KITCHEN.shelfY - 0.02, ROOM.back + 0.24);
+    work.lookAt(work.position.x, 0, ROOM.back + 0.3);
+    R.add(work);
+    // the sideboard lamp (warms the camera-side wall for reverse shots)
+    const sideLamp = new THREE.PointLight(0xffc890, LIGHT.sideLamp, 3.2, 2);
+    sideLamp.position.copy(this.room.sideLampPos);
+    R.add(sideLamp);
+    // the window: the sky's light coming in (an area light in the glass, facing the room)
+    const window = new THREE.RectAreaLight(0x5068b4, 1, WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0);
+    window.position.set(WINDOW.cx, (WINDOW.y0 + WINDOW.y1) / 2, ROOM.back - 0.05);
+    window.lookAt(WINDOW.cx, (WINDOW.y0 + WINDOW.y1) / 2 - 0.3, 2);
+    R.add(window);
+    // the moon (night) / the sun (dawn) through the window: the frame's shadow on the floor and table
+    const key = new THREE.DirectionalLight(0x8fa9ff, 0.8);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera;
+    sc.left = -3.4;
+    sc.right = 3.4;
+    sc.top = 2.6;
+    sc.bottom = -2.6;
+    sc.near = 0.5;
+    sc.far = 14;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.03;
+    key.shadow.radius = 4;
+    key.shadow.blurSamples = 10;
+    R.add(key, key.target);
+    const hemi = new THREE.HemisphereLight(0x33447a, 0x3a2a1e, 0.16);
+    R.add(hemi);
+    // the laptop screen's light on June (#3D7BFF, nudged toward cyan so it reads as screen-blue on skin)
+    const laptop = new THREE.RectAreaLight(0x2f8cff, LIGHT.laptop, 0.296, 0.19);
+    laptop.position.set(0, -0.004, 0.22 / 2);
+    laptop.rotation.set(Math.PI / 2, 0, 0);
+    this.pr.lid.add(laptop);
+    // the phone's screen light (on Felix's face when he turns it over)
+    const phone = new THREE.RectAreaLight(0x9fc0ff, LIGHT.phone, 0.07, 0.15);
+    phone.position.set(0, 0.012, 0);
+    phone.rotation.set(-Math.PI / 2, 0, 0);
+    this.pr.props.phone.obj.add(phone);
+    // the freezer's cold light, spilling out of the opening
+    const freezer = new THREE.RectAreaLight(0xdff2ff, LIGHT.freezer, KITCHEN.fridge.x1 - KITCHEN.fridge.x0 - 0.1, KITCHEN.fridge.h - KITCHEN.fridge.freezerY - 0.1);
+    freezer.position.copy(this.kitchen.freezerOpening);
+    freezer.lookAt(freezer.position.x, freezer.position.y - 0.2, 2);
+    R.add(freezer);
+    // the landing's light through the open front door
+    const landing = new THREE.SpotLight(0xe8eeff, LIGHT.landing, 0, 1.1, 0.9, 2);
+    landing.position.set(3.3, L.PORCH.ceiling - 0.06, -0.7);
+    landing.target.position.set(1.4, 0.2, -0.65);
+    R.add(landing, landing.target);
+    // the gas flame's blue flicker under the kettle
+    const flame = new THREE.PointLight(0x4a86ff, 0, 0.9, 2);
+    flame.position.set(KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.05, KITCHEN.stove.burner[2] + 0.05);
+    R.add(flame);
+    this.lights = { pendant, bounce, fill, work, sideLamp, window, key, hemi, laptop, phone, freezer, landing, flame };
+  }
+
+  /** enable the lights a scene needs (once per scene, so light counts stay fixed while it renders) */
+  private configure(scene?: SceneInfo) {
+    const id = scene?.id ?? 'lab';
+    if (this.configured === id) return;
+    this.configured = id;
+    const used = (word: RegExp) => !scene || scene.timing.events.some((e) => (e.kind === 'set' || e.kind === 'do') && word.test(e.text));
+    this.lights.phone.visible = used(/\bphone\b/);
+    this.lights.freezer.visible = used(/\bfreezer\b/);
+    this.lights.landing.visible = used(/\bdoor\b|\bporch\b/);
+    this.lights.flame.visible = used(/\bkettle\b/);
+    this.dropCache.clear();
+  }
+
+  // ------------------------------------------------------------------ the API
+  hold(name: string, gripWorld: THREE.Matrix4 | null) {
+    this.held.set(name, gripWorld ? gripWorld.clone() : null);
+  }
+
+  chairSlide(seat: string, metres: number) {
+    this.slide[seat] = metres;
+  }
+
+  prop(name: string): PropRig | null {
+    return this.pr.props[name] ?? null;
+  }
+  propMesh(name: string) {
+    return this.pr.props[name]?.obj ?? null;
+  }
+
+  /** a prop's live world centre (or a mark's eye target) */
+  targetWorld(name: string): THREE.Vector3 {
+    const p = this.pr.props[name];
+    if (p && p.obj.visible) {
+      p.obj.updateWorldMatrix(true, true);
+      return new THREE.Box3().setFromObject(p.obj).getCenter(V());
+    }
+    const t = L.LOOK_AT[name];
+    if (t) return V(...t);
+    const m = L.MARK_POS[name];
+    if (m) return V(m.x, 1.3, m.z);
+    return V(0, TABLE.top, 0);
+  }
+
+  cameras(portrait: boolean): Record<string, CamPose> {
+    const out: Record<string, CamPose> = {};
+    for (const [k, c] of Object.entries(CAMERAS)) {
+      const s = portrait ? c.port : c.land;
+      out[k] = { pos: V(...s.pos), target: V(...s.target), fov: s.fov, focus: s.focus };
+    }
+    return out;
+  }
+
+  screenGlow() {
+    return { laptop: this.glow.laptop, phone: this.glow.phone, laptopPos: this.glow.laptopPos.clone(), phonePos: this.glow.phonePos.clone() };
+  }
+
+  /** the blackout: call after setting your own grade */
+  grade(G: Grade, f: ToyStageFrame) {
+    G.fade = Math.max(G.fade, this.blackout(f.state, f.frameT));
+  }
+
+  // ------------------------------------------------------------------ per sub-frame
+  update(f: ToyStageFrame, sub?: SubFrame) {
+    void sub;
+    this.configure(f.scene);
+    const st = f.state;
+    const t = f.t;
+    const clock = f.clock;
+    const clock0 = f.scene?.clock0 ?? clock;
+    const n = night(clock);
+
+    // ---- the camera-side wall hides when the camera stands behind it (it never blocks a shot)
+    const cz = this.cam ? this.cam.position.z : 0;
+    this.room.frontWall.visible = cz < ROOM.front - 0.08;
+
+    // ---- the lamp
+    const L0 = this.lampLevel(st, t);
+    this.lights.pendant.intensity = LIGHT.pendant * L0;
+    this.lights.bounce.intensity = LIGHT.bounce * L0;
+    this.lights.fill.intensity = LIGHT.fill * L0 + 0.7 * n.day;
+    this.lights.work.intensity = LIGHT.work * L0;
+    this.lights.sideLamp.intensity = LIGHT.sideLamp * L0;
+    // an incandescent fade: the filament reddens as it dims
+    const warm = new THREE.Color(1, 0.55 + 0.45 * L0, 0.25 + 0.75 * L0);
+    setGlow(this.room.bulb, 14 * Math.pow(L0, 1.4), warm);
+    setGlow(this.room.shadeIn, 1.6 * L0, warm);
+    setGlow(this.room.sideLamp, 2.2 * L0, warm);
+    setGlow(this.kitchen.led, 3.2 * L0);
+    setGlow(this.kitchen.hoodLed, 2.6 * L0);
+
+    // ---- the night: sky, city, window light, moon/sun key, ambient
+    this.city.update(n, t);
+    this.lights.window.color.copy(n.windowCol);
+    this.lights.window.intensity = n.windowI * LIGHT.window;
+    const keyTarget = V(-0.2, 0.6, 0.2);
+    this.lights.key.target.position.copy(keyTarget);
+    this.lights.key.position.copy(keyTarget).addScaledVector(n.keyDir, 8);
+    this.lights.key.color.copy(n.keyCol);
+    this.lights.key.intensity = n.keyI;
+    this.lights.hemi.color.copy(n.ambSky);
+    this.lights.hemi.groundColor.copy(n.ambGround);
+    this.lights.hemi.intensity = n.ambI + 0.05 * L0;
+    this.envLevel = 0.35 + 0.65 * L0 + 0.6 * n.day;
+    this.kit.setEnvLevel(this.envLevel);
+
+    // ---- the wall clock tells the show's time
+    const hours = ((clock % 12) + 12) % 12;
+    this.room.clock.hour.rotation.z = -(hours / 12) * Math.PI * 2;
+    this.room.clock.minute.rotation.z = -((hours % 1) * Math.PI * 2);
+
+    // ---- openings
+    this.room.sashPivot.rotation.y = WINDOW.sash.openAngle * this.openAmount(st, 'window', SASH_T);
+    const doorOpen = this.openAmount(st, 'door', DOOR.swing);
+    this.room.doorPivot.rotation.y = -DOOR.openAngle * doorOpen;
+    this.lights.landing.intensity = LIGHT.landing * clamp01(doorOpen * 3);
+    (this.room.doorLeak.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - clamp01(doorOpen * 4));
+    const fr = this.openAmount(st, 'freezer', FREEZER_T);
+    this.kitchen.freezerPivot.rotation.y = FREEZER_OPEN * fr;
+    setGlow(this.kitchen.freezerGlow, 2.2 * clamp01(fr * 3));
+    this.lights.freezer.intensity = LIGHT.freezer * clamp01(fr * 2.5);
+
+    // ---- continuity through the night
+    this.room.juneCoat.visible = clock0 >= AFTER_ARRIVAL;
+    this.room.backpack.visible = clock < BACKPACK_GONE;
+    (this.pr.tea.material as THREE.MeshPhysicalMaterial).color.set(clock0 >= TEA ? 0x9a5a22 : 0x3a2114);
+
+    // ---- chairs
+    for (const id of ['chair-june', 'chair-felix'] as const) {
+      const s = SEATS[id];
+      const m = this.slide[id] ?? 0;
+      this.furniture.chairs[id].position.set(s.chair.x - Math.sin(s.chair.yaw) * m, 0, s.chair.z - Math.cos(s.chair.yaw) * m);
+    }
+
+    // ---- props
+    this.placeProps(f, clock0, t);
+    this.held.clear();
+
+    // ---- the screens
+    const lap = st.props.laptop?.value ?? 'on';
+    const prevLap = st.props.laptop?.prev;
+    const lidU = smooth(this.change(st, 'laptop', LID_T));
+    const openOf = (v: unknown) => (v === 'closed' ? 0 : 1);
+    const scrOf = (v: unknown) => (v === 'on' || v === undefined ? 1 : v === 'dim' ? 0.35 : 0);
+    const lidOpen = openOf(prevLap ?? lap) + (openOf(lap) - openOf(prevLap ?? lap)) * lidU;
+    this.pr.lid.rotation.x = -LID_OPEN * lidOpen;
+    const scr = (scrOf(prevLap ?? lap) + (scrOf(lap) - scrOf(prevLap ?? lap)) * lidU) * (this.pr.props.laptop.obj.visible ? 1 : 0);
+    this.pr.laptopScreenMat.color.setScalar(0.04 + 1.36 * scr);
+    this.lights.laptop.intensity = LIGHT.laptop * scr;
+    this.glow.laptop = scr;
+    this.pr.laptopScreen.getWorldPosition(this.glow.laptopPos);
+    const ph = this.openAmount(st, 'phone', 0.25, 'up');
+    this.pr.phoneScreenMat.color.setScalar(0.02 + 1.3 * ph);
+    this.lights.phone.intensity = LIGHT.phone * ph;
+    this.glow.phone = ph;
+    this.pr.phoneScreen.getWorldPosition(this.glow.phonePos);
+
+    // ---- the kettle: flame and steam
+    this.kettle(st, t);
+  }
+
+  // ------------------------------------------------------------------ helpers
+  /** 0..1 progress of a prop's latest change */
+  private change(st: StageState, prop: string, dur: number) {
+    const p = st.props[prop];
+    if (!p || p.since < -1e8) return 1;
+    return clamp01((st.t - p.since) / dur);
+  }
+  /** 0..1 how far a two-state prop is toward `on` (eased from its previous value) */
+  private openAmount(st: StageState, prop: string, dur: number, on = 'open') {
+    const p = st.props[prop];
+    if (!p) return 0;
+    const now = p.value === on ? 1 : 0;
+    const prev = p.prev === undefined ? now : p.prev === on ? 1 : 0;
+    return prev + (now - prev) * smooth(this.change(st, prop, dur));
+  }
+
+  /** the lamp's level 0..1: out over LAMP_OUT with an incandescent tail, up over LAMP_UP with a flicker */
+  lampLevel(st: StageState, t: number) {
+    const p = st.props.lamp;
+    if (!p) return 1;
+    const on = p.value !== 'off';
+    if (p.since < -1e8) return on ? 1 : 0;
+    const k = clamp01((t - p.since) / (on ? LAMP_UP : LAMP_OUT));
+    if (on) return smooth(k) * (k < 0.35 ? 0.8 + 0.2 * Math.sin(k * 60) : 1);
+    // the switch clicks: most of the light goes at once, the filament glows down after
+    if (t < p.since) return 1;
+    return Math.min(1, 0.25 * Math.pow(1 - k, 2.5) * (k < 0.06 ? 1 + (0.06 - k) * 50 : 1));
+  }
+
+  private blackout(st: StageState, frameT: number) {
+    const p = st.props.blackout;
+    if (!p) return 0;
+    const v = Number(p.value) || 0;
+    const prev = Number(p.prev ?? v) || 0;
+    if (p.since < -1e8) return v;
+    return prev + (v - prev) * smooth(clamp01((frameT - p.since) / BLACKOUT));
+  }
+
+  /** who holds a prop now */
+  private holder(st: StageState, name: string) {
+    for (const a of Object.values(st.actors)) if (a.hold.L === name || a.hold.R === name) return a.id;
+    return null;
+  }
+
+  /** where a prop was last put down in this scene (the mark its holder was at), if it was */
+  private droppedAt(f: ToyStageFrame, name: string): string | null {
+    const sc = f.scene;
+    if (!sc) return null;
+    let last: { t: number; who: string } | null = null;
+    for (const e of sc.timing.events) {
+      if (e.kind !== 'do' || e.t > f.t) continue;
+      const w = e.text.trim().split(/\s+/);
+      if ((w[1] === 'drop' || w[1] === 'give') && w[2] === name) last = { t: e.t, who: w[0] };
+    }
+    if (!last) return null;
+    const key = `${sc.id}:${name}:${last.t.toFixed(3)}`;
+    let mark = this.dropCache.get(key);
+    if (mark === undefined) {
+      const a = sc.blocking.at(last.t + 0.01).actors[last.who];
+      mark = a ? a.to : 'table';
+      this.dropCache.set(key, mark);
+    }
+    return mark;
+  }
+
+  private placeProps(f: ToyStageFrame, clock0: number, t: number) {
+    const st = f.state;
+    const P = this.pr.props;
+    const tmp = new THREE.Matrix4();
+    const inv = new THREE.Matrix4();
+    const place = (name: string, m: THREE.Matrix4) => {
+      const o = P[name].obj;
+      m.decompose(o.position, o.quaternion, o.scale);
+      o.updateMatrix();
+    };
+    const restAt = (name: string, spot: L.PropSpot = PROP_REST[name as L.PropName], facedown = false) => place(name, restMatrix(name, spot.pos, spot.yaw, facedown));
+    /** a held prop hangs from the hand (gripWorld · grip⁻¹) whenever the cast passes a grip (the put-down
+     *  animation runs past the drop's time); false when no hand holds it */
+    const inHand = (name: string) => {
+      const g = this.held.get(name);
+      if (!g) return false;
+      inv.copy(P[name].grip).invert();
+      place(name, tmp.copy(g).multiply(inv));
+      return true;
+    };
+    /** a prop not in hand: where it was dropped this scene, or its resting spot */
+    const putDown = (name: string, facedown = false) => {
+      const mark = this.droppedAt(f, name);
+      if (mark) {
+        const s = dropSpot(name, mark);
+        place(name, restMatrix(name, s.pos, s.yaw, facedown));
+      } else restAt(name, undefined, facedown);
+    };
+    const show = (name: string, v: boolean) => (P[name].obj.visible = v);
+
+    // the letter: on the table (or in Felix's hand); face down when set so
+    show('letter', true);
+    if (!inHand('letter')) putDown('letter', st.props.letter?.value === 'facedown');
+    // June's box: in her arms as she arrives (01), then on the table
+    show('box', true);
+    if (!inHand('box')) putDown('box');
+    // Felix's glass with the ice cube
+    show('glass', true);
+    if (!inHand('glass')) putDown('glass');
+    this.ice(st);
+    // the phone: face down unless it's up
+    show('phone', true);
+    if (!inHand('phone')) {
+      const mark = this.droppedAt(f, 'phone');
+      const s = mark ? dropSpot('phone', mark) : PROP_REST.phone;
+      place('phone', restMatrix('phone', s.pos, s.yaw, st.props.phone?.value !== 'up'));
+    }
+    // the mugs: Felix's always, June's once she's here
+    show('mug', true);
+    if (!inHand('mug')) putDown('mug');
+    show('mug2', clock0 >= AFTER_ARRIVAL);
+    if (!inHand('mug2')) putDown('mug2');
+    // June's laptop: in her box during the prologue, then on the table in front of her
+    show('laptop', clock0 >= AFTER_ARRIVAL || st.props.laptop?.value !== 'closed');
+    if (!inHand('laptop')) putDown('laptop');
+    // the sandwich: made at the counter (03), eaten at the table (04 on), on its plate
+    show('sandwich', clock0 >= SANDWICH);
+    const plateOnTable = clock0 >= PLATE;
+    this.pr.plate.visible = clock0 >= SANDWICH;
+    const plateSpot: L.PropSpot = plateOnTable ? PROP_REST.plate : { pos: [KITCHEN.board[0] - 0.05, KITCHEN.counterTop, KITCHEN.board[2] + 0.02], yaw: 0 };
+    restMatrix('plate', plateSpot.pos, plateSpot.yaw).decompose(this.pr.plate.position, this.pr.plate.quaternion, this.pr.plate.scale);
+    if (!inHand('sandwich')) {
+      const onPlate = this.droppedAt(f, 'sandwich') || plateOnTable ? PROP_REST.plate : plateSpot;
+      restAt('sandwich', { pos: [onPlate.pos[0], onPlate.pos[1] + 0.012, onPlate.pos[2]], yaw: 0.4 });
+    }
+    // the ice cream (from 12:58, 05): the carton, and the spoon stuck in it during that scene
+    show('carton', clock0 >= ICE_CREAM);
+    if (!inHand('carton')) putDown('carton');
+    show('spoon', clock0 >= ICE_CREAM);
+    const inScene05 = clock0 >= ICE_CREAM && clock0 < 1.3;
+    if (!inHand('spoon')) {
+      if (inScene05 && !this.droppedAt(f, 'spoon')) {
+        const c = P.carton.obj;
+        c.updateMatrix();
+        place('spoon', tmp.copy(c.matrix).multiply(this.pr.spoonInCarton));
+      } else putDown('spoon');
+    }
+    // the kettle: on the hob; on a trivet on the table from 5:33 (16), once June has poured
+    show('kettle', true);
+    if (!inHand('kettle')) {
+      const mark = this.droppedAt(f, 'kettle') ?? (clock0 >= TEA - 0.01 ? 'table' : null);
+      if (mark) {
+        const s = dropSpot('kettle', mark);
+        place('kettle', restMatrix('kettle', s.pos, s.yaw));
+      } else restAt('kettle');
+    }
+    const kp = P.kettle.obj.position;
+    this.pr.trivet.visible = kp.y < TABLE.top + 0.05 && Math.abs(kp.x) < 0.6 && Math.abs(kp.z) < 0.4;
+    if (this.pr.trivet.visible) this.pr.trivet.position.set(kp.x, TABLE.top, kp.z);
+    // a shaking kettle when it shrieks
+    if (st.props.kettle?.value === 'shriek' && !this.holder(st, 'kettle')) {
+      P.kettle.obj.position.y += 0.002 * Math.abs(Math.sin(t * 61));
+      P.kettle.obj.rotation.z += 0.012 * Math.sin(t * 47);
+    }
+  }
+
+  /** the ice cube shrinks and the water rises (icecube = what's left, 0..1) */
+  private ice(st: StageState) {
+    const p = st.props.icecube;
+    const v = typeof p?.value === 'number' ? p.value : 1;
+    const prev = typeof p?.prev === 'number' ? p.prev : v;
+    const u = p && p.since > -1e8 ? smooth(clamp01((st.t - p.since) / ICE_T)) : 1;
+    const left = clamp01(prev + (v - prev) * u);
+    const side = Math.cbrt(left);
+    const level = 0.045 + 0.03 * (1 - left);
+    this.pr.water.scale.set(1, level - 0.012, 1);
+    this.pr.water.position.y = 0.012 + (level - 0.012) / 2;
+    this.pr.waterTop.position.y = level;
+    this.pr.ice.visible = left > 0.02;
+    this.pr.ice.scale.setScalar(Math.max(0.05, side));
+    this.pr.ice.position.y = level - 0.008 * side;
+  }
+
+  private kettle(st: StageState, t: number) {
+    const p = st.props.kettle;
+    const v = (p?.value as string) ?? 'off';
+    const held = !!this.holder(st, 'kettle');
+    const burning = (v === 'on' || v === 'hiss' || v === 'shriek') && !held;
+    const since = p && p.since > -1e8 ? t - p.since : 1e3;
+    // the flame: a ring of blue tongues, flickering; it goes out with a little lag
+    const fl = burning ? 1 : v === 'off' && p?.prev !== undefined && p.prev !== 'off' ? clamp01(1 - since / 0.3) : 0;
+    this.kitchen.flames.visible = fl > 0.01;
+    const flick = 0.85 + 0.15 * noise1(t * 9, 3);
+    this.kitchen.flames.scale.set(1, (0.7 + 0.5 * fl) * flick, 1);
+    setGlow(this.kitchen.flameMat, 3.5 * fl * flick);
+    this.lights.flame.intensity = LIGHT.flame * fl * flick;
+    // steam: heating (on: rising over ~20 s), hiss, shriek (a jet); it fades when taken off
+    let amt = 0;
+    let jet = 0;
+    if (v === 'on') amt = 0.18 * clamp01(since / 20);
+    if (v === 'hiss') amt = 0.45 + 0.25 * clamp01(since / 6);
+    if (v === 'shriek') {
+      amt = 1;
+      jet = 1;
+    }
+    if (v === 'off' && p?.prev && p.prev !== 'off') amt = (p.prev === 'shriek' ? 1 : 0.5) * Math.exp(-since / 1.6);
+    this.pr.steamU.uTime.value = t;
+    this.pr.steamU.uAmt.value = amt;
+    this.pr.steamU.uJet.value = jet;
+    this.pr.steam.visible = amt > 0.005;
+  }
+}
+
+// ------------------------------------------------------------------ the kitchen's reflections
+function makeEnv(renderer: THREE.WebGLRenderer) {
+  const s = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 5.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.05, 0.06), side: THREE.BackSide }));
+  room.position.y = 1.3;
+  s.add(room);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 5.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.065, 0.04) }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0.01;
+  s.add(floor);
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.4, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 4.2, 2.1) }));
+  lamp.position.set(0, PENDANT.bulbY, 0);
+  lamp.rotation.x = Math.PI / 2;
+  s.add(lamp);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.4, 0.22) }));
+  pool.position.set(0, 0.02, 0);
+  pool.rotation.x = -Math.PI / 2;
+  s.add(pool);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.12, 0.17, 0.42) }));
+  win.position.set(WINDOW.cx, 1.6, -2.65);
+  s.add(win);
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.8) }));
+  led.position.set(0.9, 1.5, -2.6);
+  s.add(led);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const t = pm.fromScene(s, 0.03).texture;
+  pm.dispose();
+  return t;
+}
+
+// the look-dev kitchen (the look-dev lab still uses it)
 export { buildSet, TABLE_Y, SEAT_Y, WALL_Z, CHERENKOV, CHEAT, type ToySet } from './set-lookdev.ts';

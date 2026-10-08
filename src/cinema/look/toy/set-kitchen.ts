@@ -1,0 +1,309 @@
+import * as THREE from 'three';
+import { KITCHEN, ROOM, DRESSING } from './set-layout.ts';
+import { glowMat, type SetKit } from './set-kit.ts';
+import { tiles, homework, oak, rng } from './set-tex.ts';
+import { PAL } from './set-room.ts';
+
+/**
+ * THE KITCHEN RUN (back wall, Felix's side): sage cabinets with brass pulls, a
+ * warm-white stone top, the sink with an arched tap, the gas hob (four burners,
+ * the front-left one under the kettle with a ring of blue flames), the oven, a
+ * tiled backsplash, an oak shelf with jars and a trailing plant, a hood with a
+ * warm work light, and the tall fridge in the corner: its freezer door opens
+ * (a cold light inside), Ada's PRIME NUMBERS homework and magnets on the door.
+ */
+
+export interface KitchenParts {
+  root: THREE.Group;
+  /** freezer door pivot (rotation.y = -angle opens it: the right-hinged door swings toward +z, its free edge toward the room) */
+  freezerPivot: THREE.Group;
+  /** the freezer's lit interior (emitter, on when open) */
+  freezerGlow: THREE.MeshBasicMaterial;
+  /** the burner's flames under the kettle (a group to show/scale) and their emitter */
+  flames: THREE.Group;
+  flameMat: THREE.MeshBasicMaterial;
+  /** the under-shelf LED and the hood's work light (emitters) */
+  led: THREE.MeshBasicMaterial;
+  hoodLed: THREE.MeshBasicMaterial;
+  /** world points for the lights */
+  ledPos: THREE.Vector3;
+  hoodPos: THREE.Vector3;
+  freezerOpening: THREE.Vector3;
+}
+
+export function buildKitchen(kit: SetKit): KitchenParts {
+  const root = new THREE.Group();
+  root.name = 'kitchen';
+  const V = kit.V.bind(kit);
+  const K = KITCHEN;
+  const back = ROOM.back;
+  const zF = K.zFront;
+  const top = K.counterTop;
+  const cab = V({ color: 0x7f9b86, rough: 0.6, sheen: 0.25, coat: 0.25, coatRough: 0.35, wrap: 0.2, envI: 0.3 });
+  const cabDark = V({ color: 0x5d7864, rough: 0.7, coat: 0.1 });
+  const stone = V({ color: 0xeee9e1, rough: 0.35, sheen: 0, coat: 0.45, coatRough: 0.2, speckle: 0.12, envI: 0.4 });
+  const brass = V({ color: PAL.brass, rough: 0.3, metal: 0.85, sheen: 0, coat: 0.3, envI: 0.6 });
+  const steel = V({ color: PAL.steel, rough: 0.42, sheen: 0.1, coat: 0.45, coatRough: 0.25 });
+  const inox = V({ color: 0xb8bdc5, rough: 0.3, metal: 0.6, sheen: 0, coat: 0.3, coatRough: 0.2, envI: 0.7 });
+
+  // ---------------------------------------------------------------- base cabinets (counter + stove sections)
+  const x0 = K.x0, x1 = K.fridge.x0 - 0.01;
+  const plinth = 0.1;
+  kit.span(cabDark, root, x0, x1, 0, plinth, back, zF - 0.06, 0.004);
+  kit.span(cab, root, x0, x1, plinth, top - 0.03, back, zF - 0.02, 0.006);
+  // fronts: the counter section has a sink cupboard (two doors) and a drawer stack; the stove section is the oven
+  const front = (a: number, b: number, y0: number, y1: number) => {
+    kit.span(cab, root, a + 0.004, b - 0.004, y0 + 0.004, y1 - 0.004, zF - 0.02, zF, 0.008);
+  };
+  const pull = (x: number, y: number, w = 0.12) => {
+    kit.add(new THREE.CylinderGeometry(0.006, 0.006, w, 12), brass, root, [x, y, zF + 0.022], [0, 0, Math.PI / 2]);
+    for (const s of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.004, 0.004, 0.022, 8), brass, root, [x + (s * w) / 2 - s * 0.006, y, zF + 0.011], [Math.PI / 2, 0, 0]);
+  };
+  const cx = K.counter;
+  const mid = (cx.x0 + cx.x1) / 2;
+  front(cx.x0, mid, plinth, top - 0.04);
+  front(mid, cx.x1, plinth, top - 0.04);
+  pull(mid - 0.06, top - 0.12, 0.08);
+  pull(mid + 0.06, top - 0.12, 0.08);
+  // the oven under the hob
+  const st = K.stove;
+  front(st.x0, st.x1, top - 0.16, top - 0.04);
+  pull((st.x0 + st.x1) / 2, top - 0.1, 0.3);
+  kit.span(inox, root, st.x0 + 0.01, st.x1 - 0.01, plinth + 0.01, top - 0.17, zF - 0.02, zF + 0.004, 0.01);
+  kit.span(V({ color: 0x15171c, rough: 0.15, coat: 1, coatRough: 0.05, envI: 0.8 }), root, st.x0 + 0.08, st.x1 - 0.08, plinth + 0.12, top - 0.3, zF + 0.004, zF + 0.008, 0.01, { cast: false });
+  kit.add(new THREE.CylinderGeometry(0.009, 0.009, st.x1 - st.x0 - 0.12, 14), inox, root, [(st.x0 + st.x1) / 2, top - 0.22, zF + 0.04], [0, 0, Math.PI / 2]);
+  // the knobs along the hob's front edge
+  for (let i = 0; i < 4; i++) kit.add(new THREE.CylinderGeometry(0.018, 0.02, 0.025, 20), steel, root, [st.x0 + 0.1 + i * 0.15, top - 0.075, zF + 0.012], [Math.PI / 2, 0, 0]);
+
+  // ---------------------------------------------------------------- the counter top, the sink, the hob
+  // stone over the counter section, the hob a black glass plate with cast-iron grates
+  kit.span(stone, root, x0 - 0.005, st.x0, top - 0.03, top, back, zF + 0.02, 0.01);
+  kit.span(stone, root, st.x1, x1 + 0.0, top - 0.03, top, back, zF + 0.02, 0.01);
+  const hobM = V({ color: 0x1d1f24, rough: 0.2, coat: 0.9, coatRough: 0.08, envI: 0.6 });
+  kit.span(hobM, root, st.x0, st.x1, top - 0.03, top, back, zF + 0.02, 0.008);
+  const burners: [number, number][] = [
+    [K.stove.burner[0], K.stove.burner[2]],
+    [st.x1 - 0.17, K.stove.burner[2]],
+    [K.stove.burner[0], back + 0.16],
+    [st.x1 - 0.17, back + 0.16],
+  ];
+  const iron = V({ color: 0x23252a, rough: 0.6, coat: 0.2 });
+  for (const [bx, bz] of burners) {
+    kit.add(new THREE.CylinderGeometry(0.045, 0.05, 0.02, 32), iron, root, [bx, top + 0.01, bz]);
+    kit.add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 24), V({ color: 0x3a3c40, rough: 0.5, metal: 0.4 }), root, [bx, top + 0.026, bz]);
+    // a grate: four rounded arms
+    for (let a = 0; a < 4; a++) {
+      const g = kit.add(kit.RB(0.15, 0.012, 0.016, 0.005), iron, root, [bx, top + 0.034, bz]);
+      g.rotation.y = (a * Math.PI) / 4;
+    }
+  }
+  // the flames under the kettle: a ring of small blue tongues
+  const flames = new THREE.Group();
+  flames.position.set(K.stove.burner[0], top + 0.03, K.stove.burner[2]);
+  root.add(flames);
+  const flameMat = glowMat(0x3d7bff, 3.5, { transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+  flameMat.depthWrite = false;
+  const tongue = new THREE.ConeGeometry(0.008, 0.03, 8, 1, true);
+  tongue.translate(0, 0.015, 0);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const f = kit.add(tongue, flameMat, flames, [Math.cos(a) * 0.034, 0, Math.sin(a) * 0.034], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], { cast: false, receive: false });
+    f.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
+  }
+  // the sink: a recessed basin, an arched tap, soap and a sponge
+  const sk = K.sink;
+  const sinkZ0 = back + 0.12, sinkZ1 = zF - 0.07;
+  const basin = V({ color: 0xdedad3, rough: 0.25, coat: 0.6, coatRough: 0.15, envI: 0.5 });
+  kit.span(basin, root, sk.x0, sk.x1, top - 0.005, top + 0.002, sinkZ0, sinkZ1, 0.01, { cast: false });
+  kit.span(V({ color: 0x8a8f96, rough: 0.35, metal: 0.4 }), root, sk.x0 + 0.02, sk.x1 - 0.02, top - 0.0, top + 0.003, sinkZ0 + 0.02, sinkZ1 - 0.02, 0.02, { cast: false });
+  {
+    const tx = (sk.x0 + sk.x1) / 2, tz = back + 0.07;
+    kit.add(new THREE.CylinderGeometry(0.018, 0.022, 0.05, 20), steel, root, [tx, top + 0.025, tz]);
+    const arc = new THREE.TorusGeometry(0.11, 0.011, 12, 32, Math.PI);
+    kit.add(arc, steel, root, [tx, top + 0.18, tz + 0.11], [0, Math.PI / 2, 0]);
+    kit.add(new THREE.CylinderGeometry(0.011, 0.011, 0.13, 14), steel, root, [tx, top + 0.115, tz]);
+    kit.add(new THREE.CylinderGeometry(0.012, 0.014, 0.04, 14), steel, root, [tx, top + 0.165, tz + 0.22]);
+    kit.add(kit.RB(0.012, 0.05, 0.012, 0.005), steel, root, [tx + 0.04, top + 0.06, tz], [0, 0, -0.4]);
+    // soap bottle and a sponge
+    kit.add(new THREE.CylinderGeometry(0.025, 0.028, 0.14, 24), V({ color: 0x9fd0b0, rough: 0.2, coat: 0.8, transparent: true, opacity: 0.85 }), root, [sk.x1 + 0.06, top + 0.07, back + 0.09]);
+    kit.add(new THREE.CylinderGeometry(0.01, 0.01, 0.03, 12), steel, root, [sk.x1 + 0.06, top + 0.155, back + 0.09]);
+    kit.add(kit.RB(0.09, 0.03, 0.06, 0.01), V({ color: 0xf2c230, rough: 0.9, sheen: 0.3, speckle: 0.3 }), root, [sk.x1 + 0.12, top + 0.015, zF - 0.12], [0, 0.3, 0]);
+  }
+  // the cutting board where Felix makes his sandwich, and a knife
+  {
+    const b = K.board;
+    const boardM = V({ color: 0xffffff, map: oak(55, '#d4b08a', '#8a6444', 3, 512, 256), rough: 0.6, coat: 0.15 });
+    kit.add(kit.RB(0.36, 0.022, 0.25, 0.008), boardM, root, [b[0], top + 0.011, b[2] + 0.02], [0, -0.1, 0]);
+    kit.add(kit.RB(0.18, 0.004, 0.025, 0.002), inox, root, [b[0] + 0.02, top + 0.024, b[2] + 0.1], [0, 0.3, 0]);
+    kit.add(kit.RB(0.09, 0.016, 0.022, 0.007), V({ color: PAL.ink, rough: 0.5 }), root, [b[0] - 0.105, top + 0.03, b[2] + 0.07], [0, 0.3, 0]);
+    // a bread loaf and a jar
+    const loaf = kit.add(kit.RB(0.24, 0.11, 0.12, 0.05, 4), V({ color: 0xc98a4a, rough: 0.7, sheen: 0.4, speckle: 0.15 }), root, [x0 + 0.14 + 0.5, top + 0.055, back + 0.13], [0, 0.4, 0]);
+    void loaf;
+  }
+
+  // ---------------------------------------------------------------- the backsplash and the shelf
+  const tileTex = tiles();
+  tileTex.repeat.set((x1 - x0) / 0.6, (K.shelfY - top) / 0.3);
+  const tileM = V({ color: 0xffffff, map: tileTex, rough: 0.25, sheen: 0, coat: 0.7, coatRough: 0.15, speckle: 0, envI: 0.5 });
+  kit.add(new THREE.PlaneGeometry(x1 - x0, K.shelfY + 0.1 - top), tileM, root, [(x0 + x1) / 2, (top + K.shelfY + 0.1) / 2, back + 0.003], [0, 0, 0], { cast: false });
+  const Sh = DRESSING.shelf;
+  const shelfM = V({ color: 0xffffff, map: oak(23, '#c9a27a', '#7a5434', 2, 512, 128), rough: 0.5, coat: 0.3 });
+  kit.span(shelfM, root, Sh.x0, Sh.x1, Sh.y, Sh.y + 0.035, back, Sh.z1, 0.008);
+  for (const bx of [Sh.x0 + 0.05, Sh.x1 - 0.05]) kit.span(steel, root, bx - 0.008, bx + 0.008, Sh.y - 0.06, Sh.y, back, back + 0.2, 0.003);
+  // jars, a bowl stack, a trailing plant
+  const jarM = V({ color: 0xf0e6d4, rough: 0.4, coat: 0.4 });
+  const lidM = V({ color: 0xb98d63, rough: 0.5, coat: 0.3 });
+  for (let i = 0; i < 3; i++) {
+    const h = 0.12 + i * 0.03;
+    kit.add(new THREE.CylinderGeometry(0.045, 0.045, h, 28), jarM, root, [Sh.x0 + 0.1 + i * 0.1, Sh.y + 0.035 + h / 2, back + 0.13]);
+    kit.add(new THREE.CylinderGeometry(0.047, 0.047, 0.02, 28), lidM, root, [Sh.x0 + 0.1 + i * 0.1, Sh.y + 0.045 + h, back + 0.13]);
+  }
+  const bowlM = V({ color: 0x2f5a6e, rough: 0.45, coat: 0.35 });
+  for (let i = 0; i < 3; i++) kit.add(new THREE.CylinderGeometry(0.09 - i * 0.005, 0.06 - i * 0.005, 0.03, 32), bowlM, root, [Sh.x1 - 0.2, Sh.y + 0.05 + i * 0.03, back + 0.13]);
+  {
+    const px = Sh.x1 - 0.07;
+    kit.add(new THREE.CylinderGeometry(0.045, 0.038, 0.08, 24), V({ color: PAL.terra, rough: 0.75 }), root, [px, Sh.y + 0.075, back + 0.13]);
+    const leafM = V({ color: 0x4f8a4c, rough: 0.55, sheen: 0.3, coat: 0.15, wrap: 0.35, sss: [0.5, 0.85, 0.35] });
+    const r = rng(8);
+    for (let k = 0; k < 3; k++)
+      for (let i = 0; i < 9; i++) {
+        const l = kit.add(new THREE.SphereGeometry(0.026, 16, 12), leafM, root, [px + 0.02 + Math.sin(i * 1.7 + k) * 0.03 + k * 0.02, Sh.y + 0.1 - i * 0.045 - k * 0.02, back + 0.2 + Math.cos(i * 2.1 + k) * 0.03]);
+        l.scale.set(1, 0.4, 0.7);
+        l.rotation.set(r() * 3, r() * 3, 0);
+      }
+  }
+  // the warm LED under the shelf
+  const led = glowMat(0xffc27a, 3.2);
+  kit.span(led, root, Sh.x0 + 0.03, Sh.x1 - 0.03, Sh.y - 0.006, Sh.y, Sh.z1 - 0.05, Sh.z1 - 0.035, 0.002, { cast: false, receive: false });
+  const ledPos = new THREE.Vector3((Sh.x0 + Sh.x1) / 2, Sh.y - 0.01, Sh.z1 - 0.06);
+
+  // ---------------------------------------------------------------- the hood over the stove
+  const Hd = DRESSING.hood;
+  const hoodM = V({ color: 0xe9e2d6, rough: 0.45, sheen: 0.1, coat: 0.4, coatRough: 0.25, wrap: 0.2, envI: 0.35 });
+  kit.span(hoodM, root, Hd.x0, Hd.x1, Hd.y0, Hd.y1, back, Hd.z1, 0.04);
+  kit.span(hoodM, root, Hd.x0 + 0.16, Hd.x1 - 0.16, Hd.y1, ROOM.ceiling, back, back + 0.26, 0.012);
+  kit.span(brass, root, Hd.x0, Hd.x1, Hd.y0 + 0.02, Hd.y0 + 0.035, Hd.z1 - 0.01, Hd.z1 + 0.004, 0.004);
+  const hoodLed = glowMat(0xffd9a8, 2.6);
+  kit.span(hoodLed, root, Hd.x0 + 0.12, Hd.x1 - 0.12, Hd.y0 - 0.004, Hd.y0, back + 0.2, back + 0.3, 0.004, { cast: false, receive: false });
+  const hoodPos = new THREE.Vector3((Hd.x0 + Hd.x1) / 2, Hd.y0 - 0.02, back + 0.25);
+  // salt and pepper, a tin of tea on the side of the hob
+  kit.add(new THREE.CylinderGeometry(0.035, 0.035, 0.13, 24), V({ color: 0xd0674c, rough: 0.4, coat: 0.5 }), root, [st.x1 + 0.08, top + 0.065, back + 0.12]);
+  kit.add(new THREE.CylinderGeometry(0.016, 0.018, 0.08, 16), V({ color: 0xf4f0e8, rough: 0.4, coat: 0.5 }), root, [x0 + 0.06, top + 0.04, zF - 0.1]);
+
+  // ---------------------------------------------------------------- the fridge (top freezer), Ada's homework on the door
+  const F = K.fridge;
+  const fridgeM = V({ color: 0xece5d8, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2, envI: 0.45 });
+  const fz1 = F.z1;
+  const doorT = 0.05;
+  // the cabinet body (behind the doors), with a dark gap line between the doors
+  kit.span(fridgeM, root, F.x0, F.x1, 0.02, F.h, back, fz1 - doorT, 0.03);
+  kit.span(V({ color: 0x55565a, rough: 0.6 }), root, F.x0 + 0.02, F.x1 - 0.02, F.freezerY - 0.012, F.freezerY + 0.004, fz1 - doorT - 0.01, fz1 - doorT + 0.002, 0.002, { cast: false });
+  // the fridge door (fixed shut)
+  const fW = F.x1 - F.x0;
+  kit.span(fridgeM, root, F.x0, F.x1, 0.03, F.freezerY - 0.012, fz1 - doorT, fz1, 0.025);
+  kit.span(brass, root, F.x0 + 0.04, F.x0 + 0.06, F.freezerY - 0.5, F.freezerY - 0.08, fz1 + 0.012, fz1 + 0.03, 0.009);
+  for (const y of [F.freezerY - 0.5, F.freezerY - 0.08]) kit.add(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 10), brass, root, [F.x0 + 0.05, y, fz1 + 0.006], [Math.PI / 2, 0, 0]);
+  // the homework and magnets
+  {
+    const hw = K.homework;
+    const sheet = kit.add(new THREE.PlaneGeometry(0.21, 0.275, 6, 8), V({ color: 0xffffff, map: homework(), rough: 0.85, sheen: 0.1, coat: 0, wrap: 0.5, sss: [0.9, 0.85, 0.75], speckle: 0, side: THREE.DoubleSide, envI: 0.2 }), root, [hw[0], hw[1], fz1 + 0.003], [0, 0, 0.04], { cast: false });
+    // a gentle curl at the bottom corner
+    const gp = sheet.geometry.getAttribute('position');
+    for (let i = 0; i < gp.count; i++) {
+      const x = gp.getX(i), y = gp.getY(i);
+      gp.setZ(i, Math.max(0, -y - 0.06) * Math.max(0, x + 0.02) * 0.8);
+    }
+    sheet.geometry.computeVertexNormals();
+    const mag = (x: number, y: number, col: number, shape: 'disc' | 'star' | 'heart') => {
+      const m = V({ color: col, rough: 0.35, coat: 0.6 });
+      if (shape === 'disc') kit.add(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 24), m, root, [x, y, fz1 + 0.009], [Math.PI / 2, 0, 0]);
+      else kit.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, shape === 'star' ? 5 : 3), m, root, [x, y, fz1 + 0.009], [Math.PI / 2, 0, shape === 'heart' ? Math.PI : 0]);
+    };
+    mag(hw[0] - 0.085, hw[1] + 0.13, 0xe04a3a, 'disc');
+    mag(hw[0] + 0.09, hw[1] + 0.125, 0x2f6fd8, 'star');
+    // a photo (Felix and Ada at a beach) and a takeaway menu above
+    kit.add(new THREE.PlaneGeometry(0.1, 0.075), V({ color: 0xffffff, map: photoTex(), rough: 0.3, coat: 0.6 }), root, [F.x0 + 0.2, F.h - 0.45, fz1 + 0.004 - (F.freezerY > F.h - 0.45 ? -0.0 : 0)], [0, 0, -0.08], { cast: false });
+    mag(F.x0 + 0.2, F.h - 0.41, 0xf2c230, 'heart');
+    kit.add(new THREE.PlaneGeometry(0.11, 0.19), V({ color: 0xf6f0e2, rough: 0.9, coat: 0, map: menuTex() }), root, [F.x1 - 0.12, 0.62, fz1 + 0.003], [0, 0, 0.03], { cast: false });
+    mag(F.x1 - 0.12, 0.71, 0x3a8f5a, 'disc');
+  }
+  // the freezer door on its pivot (hinged on the right edge)
+  const freezerPivot = new THREE.Group();
+  freezerPivot.position.set(F.x1 - 0.005, 0, fz1 - doorT);
+  root.add(freezerPivot);
+  {
+    const h0 = F.freezerY + 0.004, h1 = F.h - 0.005;
+    // in pivot space the door spans x from -fW to 0, z from 0 to doorT
+    kit.span(fridgeM, freezerPivot, -fW + 0.005, 0, h0, h1, 0, doorT, 0.025);
+    kit.span(brass, freezerPivot, -fW + 0.045, -fW + 0.065, h0 + 0.06, h0 + 0.3, doorT + 0.012, doorT + 0.03, 0.009);
+    // the door's inside: a liner and a shelf
+    kit.span(V({ color: 0xf4f6f8, rough: 0.4, coat: 0.3 }), freezerPivot, -fW + 0.04, -0.04, h0 + 0.04, h1 - 0.04, -0.012, 0.0, 0.01, { cast: false });
+    kit.span(V({ color: 0xdfe8ef, rough: 0.3, coat: 0.5, transparent: true, opacity: 0.8 }), freezerPivot, -fW + 0.05, -0.05, h0 + 0.12, h0 + 0.16, -0.07, -0.012, 0.006, { cast: false });
+  }
+  // the freezer's inside: lit white, frost, cartons, a bag of peas, an ice tray
+  const freezerGlow = glowMat(0xeaf6ff, 0.0);
+  {
+    const iy0 = F.freezerY + 0.03, iy1 = F.h - 0.04;
+    const iz0 = back + 0.04, iz1 = fz1 - doorT - 0.005;
+    kit.span(freezerGlow, root, F.x0 + 0.04, F.x1 - 0.04, iy0, iy1, iz0, iz0 + 0.01, 0.005, { cast: false, receive: false });
+    const liner = V({ color: 0xf4f6f8, rough: 0.35, coat: 0.4, envI: 0.4 });
+    kit.span(liner, root, F.x0 + 0.03, F.x0 + 0.04, iy0, iy1, iz0, iz1, 0.002, { cast: false });
+    kit.span(liner, root, F.x1 - 0.04, F.x1 - 0.03, iy0, iy1, iz0, iz1, 0.002, { cast: false });
+    kit.span(liner, root, F.x0 + 0.03, F.x1 - 0.03, iy0 - 0.01, iy0, iz0, iz1, 0.002, { cast: false });
+    kit.span(liner, root, F.x0 + 0.03, F.x1 - 0.03, iy1, iy1 + 0.01, iz0, iz1, 0.002, { cast: false });
+    kit.span(V({ color: 0xdfe8ef, rough: 0.3, coat: 0.5, transparent: true, opacity: 0.7 }), root, F.x0 + 0.04, F.x1 - 0.04, (iy0 + iy1) / 2, (iy0 + iy1) / 2 + 0.008, iz0, iz1 - 0.02, 0.003, { cast: false });
+    // a second carton (the one Felix eats from is the prop), peas, an ice tray
+    kit.add(new THREE.CylinderGeometry(0.06, 0.055, 0.12, 28), V({ color: 0xd99a8a, rough: 0.5, coat: 0.3 }), root, [F.x0 + 0.16, iy0 + 0.06, iz0 + 0.2]);
+    kit.add(kit.RB(0.16, 0.05, 0.12, 0.022), V({ color: 0x5fae5a, rough: 0.5, sheen: 0.3, coat: 0.3 }), root, [F.x1 - 0.17, iy0 + 0.025, iz0 + 0.25], [0, 0.3, 0.1]);
+    kit.add(kit.RB(0.24, 0.035, 0.1, 0.01), V({ color: 0xbfe0f0, rough: 0.2, coat: 0.6, transparent: true, opacity: 0.85 }), root, [(F.x0 + F.x1) / 2, (iy0 + iy1) / 2 + 0.03, iz0 + 0.22]);
+  }
+  const freezerOpening = new THREE.Vector3((F.x0 + F.x1) / 2, (F.freezerY + F.h) / 2, fz1 - doorT + 0.01);
+
+  return { root, freezerPivot, freezerGlow, flames, flameMat, led, hoodLed, ledPos, hoodPos, freezerOpening };
+}
+
+function photoTex() {
+  const c = document.createElement('canvas');
+  c.width = 200;
+  c.height = 150;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 200, 150);
+  const gr = g.createLinearGradient(0, 8, 0, 142);
+  gr.addColorStop(0, '#8fc3e8');
+  gr.addColorStop(0.55, '#d8ecf6');
+  gr.addColorStop(0.56, '#3f8fb8');
+  gr.addColorStop(0.75, '#e8d4a8');
+  g.fillStyle = gr;
+  g.fillRect(8, 8, 184, 134);
+  g.fillStyle = '#5a3a2a';
+  g.beginPath();
+  g.arc(80, 78, 12, 0, Math.PI * 2);
+  g.arc(112, 92, 8, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#2f6fd8';
+  g.fillRect(70, 90, 20, 34);
+  g.fillStyle = '#f2c230';
+  g.fillRect(105, 100, 14, 22);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function menuTex() {
+  const c = document.createElement('canvas');
+  c.width = 220;
+  c.height = 380;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#f6f0e2';
+  g.fillRect(0, 0, 220, 380);
+  g.fillStyle = '#d0674c';
+  g.fillRect(0, 0, 220, 70);
+  g.fillStyle = '#ffffff';
+  g.font = '800 34px "Inter Tight", Arial, sans-serif';
+  g.fillText('NOODLES', 22, 48);
+  g.fillStyle = 'rgba(40,40,50,0.4)';
+  for (let i = 0; i < 9; i++) g.fillRect(20, 100 + i * 28, 150 - ((i * 31) % 60), 8);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}

@@ -1,0 +1,382 @@
+import * as THREE from 'three';
+import { KITCHEN, PROP_REST, TABLE, type PropName } from './set-layout.ts';
+import { glowMat, type SetKit } from './set-kit.ts';
+import { letterFront, letterBack, laptopScreen, phoneScreen, cartonLabel, sandwichFace } from './set-tex.ts';
+import { PAL } from './set-room.ts';
+
+/**
+ * THE PROPS. Each is a group (`obj`) whose origin is its natural base (where it
+ * stands on a surface), with a GRIP: the frame a hand holds it by, in the
+ * prop's own space and in the characters' hand-space axes (+Z toward the
+ * fingertips, +Y the back of the hand, +X the thumb side of a right hand; the
+ * left hand is the mirror image). While a character holds a prop, set.hold()
+ * puts the grip frame where the hand's grip is: obj = gripWorld · grip⁻¹.
+ * The grips are live matrices: look-toy may overwrite them at runtime
+ * (set.prop(name).grip.copy(...)).
+ *
+ *   letter   the Galvanic offer (A4); facedown shows its blank back
+ *   box      June's desk box: open flaps, a snake plant, a photo, a pen mug, a stapler (grip + grip2: two hands)
+ *   glass    Felix's glass: the ice cube shrinks and the water rises with `icecube`
+ *   phone    face-down slab; screen glow when `phone up`
+ *   mug      Felix's (terracotta), mug2 June's (white)
+ *   sandwich half a sandwich (on its plate)
+ *   carton   the vanilla carton, lid off, the spoon stuck in it during scene 05
+ *   spoon    a dessertspoon (June's game-show microphone)
+ *   kettle   a teal stovetop whistling kettle; steam wisps on hiss / shriek
+ *   laptop   June's: lid open with the screen lit (on), shut (closed), dimmed (dim)
+ */
+
+export interface PropRig {
+  name: string;
+  obj: THREE.Group;
+  /** the grip frame in prop space (hand-space axes) */
+  grip: THREE.Matrix4;
+  /** a second grip (the box's left hand) */
+  grip2?: THREE.Matrix4;
+}
+
+export interface PropParts {
+  props: Record<string, PropRig>;
+  /** the ice cube and the water in the glass */
+  ice: THREE.Mesh;
+  water: THREE.Mesh;
+  waterTop: THREE.Mesh;
+  /** the laptop lid pivot (rotation.x: 0 shut, LID_OPEN open) and its screen */
+  lid: THREE.Group;
+  laptopScreen: THREE.Mesh;
+  laptopScreenMat: THREE.MeshBasicMaterial;
+  /** the phone's screen */
+  phoneScreen: THREE.Mesh;
+  phoneScreenMat: THREE.MeshBasicMaterial;
+  /** the letter's two faces */
+  letterFace: THREE.Mesh;
+  /** steam above the kettle's spout (shader-driven) and the whistle cap */
+  steam: THREE.Mesh;
+  steamU: { uTime: { value: number }; uAmt: { value: number }; uJet: { value: number } };
+  spout: THREE.Vector3;
+  /** a trivet for the kettle on the table */
+  trivet: THREE.Object3D;
+  /** the plate under the sandwich */
+  plate: THREE.Object3D;
+  /** where the spoon sits in the carton (carton space) */
+  spoonInCarton: THREE.Matrix4;
+  /** the tea in Felix's mug (from scene 16) */
+  tea: THREE.Mesh;
+}
+
+/** the laptop lid's open angle (rad from shut) */
+export const LID_OPEN = 1.92;
+
+/** a basis matrix from axis vectors and an origin */
+function frame(x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, o: THREE.Vector3) {
+  return new THREE.Matrix4().makeBasis(x.normalize(), y.normalize(), z.normalize()).setPosition(o);
+}
+/** a right-handed frame from Y (back of hand) and an approximate Z (fingertips) */
+function gripFrame(y: THREE.Vector3, zApprox: THREE.Vector3, o: THREE.Vector3) {
+  const Y = y.clone().normalize();
+  const Z = zApprox.clone().addScaledVector(Y, -zApprox.dot(Y)).normalize();
+  const X = new THREE.Vector3().crossVectors(Y, Z).normalize();
+  return frame(X, Y, Z, o);
+}
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export function buildProps(kit: SetKit): PropParts {
+  const V = kit.V.bind(kit);
+  const props: Record<string, PropRig> = {};
+  const rig = (name: string, grip: THREE.Matrix4, grip2?: THREE.Matrix4) => {
+    const obj = new THREE.Group();
+    obj.name = `prop-${name}`;
+    props[name] = { name, obj, grip, grip2 };
+    return obj;
+  };
+
+  // ---------------------------------------------------------------- the letter (page in local XY, front +z; laid flat by its rest rotation)
+  const LW = 0.21, LH = 0.297;
+  const letter = rig('letter', frame(v3(1, 0, 0), v3(0, 0, -1), v3(0, 1, 0), v3(LW / 2 - 0.03, 0.035, 0)));
+  const lg = new THREE.PlaneGeometry(LW, LH, 10, 14);
+  lg.translate(0, LH / 2, 0);
+  {
+    const p = lg.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      // a soft bow across the sheet and the memory of a tri-fold
+      p.setZ(i, -0.006 * (x / (LW / 2)) ** 2 + 0.003 * Math.sin((y / LH) * Math.PI * 3) * 0.5);
+    }
+    lg.computeVertexNormals();
+  }
+  const paperOpts = { rough: 0.8, sheen: 0.1, coat: 0, wrap: 0.5, sss: [0.9, 0.85, 0.75] as [number, number, number], speckle: 0, envI: 0.25 };
+  const letterFace = kit.add(lg, V({ color: 0xffffff, map: letterFront(), ...paperOpts }), letter, [0, 0, 0.0004], [0, 0, 0], { cast: true });
+  const lb = lg.clone();
+  kit.add(lb, V({ color: 0xffffff, map: letterBack(), ...paperOpts, side: THREE.BackSide }), letter, [0, 0, 0.0], [0, 0, 0], { cast: false });
+
+  // ---------------------------------------------------------------- June's desk box
+  const BW = 0.42, BH = 0.24, BD = 0.32, Tk = 0.007;
+  const box = rig('box', gripFrame(v3(1, 0, 0), v3(0, -0.35, 1), v3(BW / 2 + 0.01, BH * 0.55, 0)), gripFrame(v3(-1, 0, 0), v3(0, -0.35, 1), v3(-BW / 2 - 0.01, BH * 0.55, 0)));
+  {
+    const kraft = V({ color: 0xc49a6c, rough: 0.85, sheen: 0.15, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.15 });
+    const kraftIn = V({ color: 0xa87f55, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.1 });
+    kit.add(kit.RB(BW, Tk, BD, 0.002), kraft, box, [0, Tk / 2, 0]);
+    kit.add(kit.RB(BW, BH, Tk, 0.002), kraft, box, [0, BH / 2, BD / 2]);
+    kit.add(kit.RB(BW, BH, Tk, 0.002), kraft, box, [0, BH / 2, -BD / 2]);
+    kit.add(kit.RB(Tk, BH, BD, 0.002), kraft, box, [BW / 2, BH / 2, 0]);
+    kit.add(kit.RB(Tk, BH, BD, 0.002), kraft, box, [-BW / 2, BH / 2, 0]);
+    // inside faces read darker
+    kit.add(new THREE.PlaneGeometry(BW - 0.02, BD - 0.02), kraftIn, box, [0, Tk + 0.001, 0], [-Math.PI / 2, 0, 0], { cast: false });
+    // hand holes on the sides
+    for (const s of [-1, 1]) kit.add(kit.RB(0.002, 0.03, 0.1, 0.012), V({ color: 0x3a2a1e, rough: 0.9 }), box, [s * (BW / 2 + 0.003), BH * 0.78, 0], [0, 0, 0], { cast: false });
+    // open flaps
+    const flap = (x: number, z: number, w: number, d: number, rx: number, rz: number) => kit.add(kit.RB(w, Tk, d, 0.002), kraft, box, [x, BH, z], [rx, 0, rz]);
+    flap(0, BD / 2 + 0.06, BW, 0.13, 0.75, 0);
+    flap(0, -BD / 2 - 0.055, BW, 0.12, -0.95, 0);
+    flap(BW / 2 + 0.06, 0, 0.13, BD, 0, -1.1);
+    flap(-BW / 2 - 0.05, 0, 0.11, BD, 0, 0.8);
+    // packing tape across a flap
+    kit.add(kit.RB(0.05, 0.002, 0.13, 0.001), V({ color: 0xd8b878, rough: 0.3, coat: 0.6, transparent: true, opacity: 0.8 }), box, [0.05, BH + 0.06 * Math.sin(0.75), BD / 2 + 0.06], [0.75, 0, 0], { cast: false });
+    // the desk plant: a snake plant in a white pot, poking out
+    const potM = V({ color: 0xf4f0e8, rough: 0.4, coat: 0.4 });
+    kit.add(new THREE.CylinderGeometry(0.07, 0.058, 0.13, 32), potM, box, [-0.08, 0.075, 0.03]);
+    const snake = V({ color: 0x4f8a52, rough: 0.5, sheen: 0.3, coat: 0.25, wrap: 0.35, sss: [0.5, 0.85, 0.35] });
+    const edge = V({ color: 0xc8c46a, rough: 0.5, sheen: 0.3, coat: 0.2 });
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9;
+      const h = 0.2 + (i % 3) * 0.06;
+      const l = kit.add(new THREE.CapsuleGeometry(0.02, h, 6, 16), i % 2 ? snake : snake, box, [-0.08 + Math.cos(a) * 0.022, 0.15 + h / 2, 0.03 + Math.sin(a) * 0.022], [Math.sin(a) * 0.2, a, Math.cos(a) * 0.2]);
+      l.scale.set(1, 1, 0.3);
+      void edge;
+    }
+    // a framed photo tilting out, a mug of pens, a stapler, a notebook
+    kit.add(kit.RB(0.13, 0.17, 0.012, 0.004), V({ color: 0x2f5a6e, rough: 0.4, coat: 0.3 }), box, [0.1, 0.2, -0.09], [-0.32, 0.2, 0]);
+    kit.add(new THREE.CylinderGeometry(0.04, 0.04, 0.11, 24), V({ color: 0x46695a, rough: 0.4, coat: 0.4 }), box, [0.12, 0.06, 0.07]);
+    for (let i = 0; i < 4; i++) kit.add(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 8), V({ color: [0xe0563a, 0x2f5bd8, 0x1b1d22, 0xf2c230][i], rough: 0.4, coat: 0.4 }), box, [0.12 + (i - 1.5) * 0.012, 0.15, 0.07 + (i % 2) * 0.012], [0.12 * (i - 1.5), 0, 0.1 * (i - 1.5)]);
+    kit.add(kit.RB(0.06, 0.05, 0.16, 0.015), V({ color: 0x22262e, rough: 0.5, coat: 0.4 }), box, [0.02, 0.2, -0.03], [0.6, 0.3, 0.2]);
+  }
+
+  // ---------------------------------------------------------------- Felix's glass with the ice cube
+  const GR = 0.037, GH = 0.115;
+  const glass = rig('glass', gripFrame(v3(1, 0, 0), v3(0, 0, -1), v3(0, GH * 0.48, 0)));
+  const glassM = V({ color: 0xdfeaf2, rough: 0.06, sheen: 0, coat: 1, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.2, envI: 1.4 });
+  glassM.depthWrite = false;
+  const gp = [v3(0, 0, 0), v3(GR - 0.006, 0, 0), v3(GR - 0.003, 0.004, 0), v3(GR, GH, 0), v3(GR - 0.003, GH, 0), v3(GR - 0.006, 0.012, 0), v3(0, 0.012, 0)].map((p) => new THREE.Vector2(p.x, p.y));
+  const glassMesh = kit.add(new THREE.LatheGeometry(gp, 48), glassM, glass, [0, 0, 0], [0, 0, 0], { cast: false });
+  glassMesh.renderOrder = 4;
+  const waterM = V({ color: 0xc9e2f0, rough: 0.08, sheen: 0, coat: 0.9, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.28, envI: 1.1 });
+  waterM.depthWrite = false;
+  const water = kit.add(new THREE.CylinderGeometry(GR - 0.005, GR - 0.007, 1, 40, 1, true), waterM, glass, [0, 0.5, 0], [0, 0, 0], { cast: false, receive: false });
+  water.renderOrder = 3;
+  const waterTop = kit.add(new THREE.CircleGeometry(GR - 0.005, 40), V({ color: 0xd8ecf6, rough: 0.05, coat: 1, coatRough: 0.03, transparent: true, opacity: 0.35, envI: 1.5 }), glass, [0, 0.05, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
+  (waterTop.material as THREE.Material).depthWrite = false;
+  waterTop.renderOrder = 3;
+  const iceM = V({ color: 0xeef6ff, rough: 0.12, sheen: 0, coat: 1, coatRough: 0.08, wrap: 0.6, sss: [0.6, 0.8, 1.0], speckle: 0, transparent: true, opacity: 0.8, envI: 1.2 });
+  const ice = kit.add(kit.RB(0.034, 0.03, 0.034, 0.009), iceM, glass, [0.003, 0.05, -0.002], [0.2, 0.5, 0.1], { cast: false });
+  ice.renderOrder = 3;
+
+  // ---------------------------------------------------------------- Felix's phone (screen on local +y)
+  const PW = 0.074, PL = 0.155, PT = 0.009;
+  const phone = rig('phone', gripFrame(v3(0, -1, 0), v3(0, 0, -1), v3(0, PT / 2, 0.01)));
+  kit.add(kit.RB(PW, PT, PL, 0.004, 3), V({ color: 0x2a2d33, rough: 0.35, coat: 0.6, coatRough: 0.2, envI: 0.5 }), phone, [0, PT / 2, 0]);
+  // a case with a camera bump on the back
+  kit.add(kit.RB(0.026, 0.003, 0.03, 0.006), V({ color: 0x1b1d22, rough: 0.3, coat: 0.6 }), phone, [-0.018, -0.0012, -0.05], [0, 0, 0], { cast: false });
+  const phoneScreenMat = new THREE.MeshBasicMaterial({ map: phoneScreen(), color: new THREE.Color(0.02, 0.02, 0.025) });
+  const phoneScreenMesh = kit.add(new THREE.PlaneGeometry(PW - 0.006, PL - 0.008), phoneScreenMat, phone, [0, PT + 0.0004, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
+
+  // ---------------------------------------------------------------- the mugs
+  const mug = (name: PropName, col: number) => {
+    const g = rig(name, gripFrame(v3(-1, 0, 0), v3(0, 0, 1), v3(0, 0.05, 0)));
+    const m = V({ color: col, rough: 0.35, coat: 0.55, coatRough: 0.18, envI: 0.45 });
+    const prof = [new THREE.Vector2(0.0, 0), new THREE.Vector2(0.038, 0), new THREE.Vector2(0.042, 0.005), new THREE.Vector2(0.043, 0.096), new THREE.Vector2(0.039, 0.1), new THREE.Vector2(0.037, 0.014), new THREE.Vector2(0, 0.014)];
+    kit.add(new THREE.LatheGeometry(prof, 48), m, g);
+    kit.add(new THREE.TorusGeometry(0.026, 0.0075, 16, 32, Math.PI * 1.15), m, g, [0.045, 0.052, 0], [0, 0, -Math.PI * 0.57]);
+    return g;
+  };
+  mug('mug', 0xd0674c);
+  mug('mug2', 0xf2eee6);
+  // coffee in both; Felix's becomes tea later (the set swaps the colour)
+  const coffeeM = V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.6 });
+  const tea = kit.add(new THREE.CircleGeometry(0.036, 32), coffeeM, props.mug.obj, [0, 0.078, 0], [-Math.PI / 2, 0, 0], { cast: false });
+  kit.add(new THREE.CircleGeometry(0.036, 32), coffeeM, props.mug2.obj, [0, 0.07, 0], [-Math.PI / 2, 0, 0], { cast: false });
+
+  // ---------------------------------------------------------------- the sandwich and its plate
+  const plate = new THREE.Group();
+  plate.name = 'prop-plate';
+  {
+    const pm = V({ color: 0xf4f0e8, rough: 0.3, coat: 0.6, coatRough: 0.15, envI: 0.45 });
+    const prof = [new THREE.Vector2(0, 0.004), new THREE.Vector2(0.08, 0.004), new THREE.Vector2(0.115, 0.018), new THREE.Vector2(0.12, 0.02), new THREE.Vector2(0.118, 0.022), new THREE.Vector2(0.078, 0.009), new THREE.Vector2(0, 0.009)];
+    kit.add(new THREE.LatheGeometry(prof, 56), pm, plate);
+    kit.add(new THREE.CylinderGeometry(0.06, 0.062, 0.004, 40), pm, plate, [0, 0.002, 0]);
+    // crumbs
+    for (let i = 0; i < 6; i++) kit.add(new THREE.SphereGeometry(0.003 + (i % 3) * 0.001, 6, 4), V({ color: 0xc98a4a, rough: 0.8 }), plate, [Math.cos(i * 2.3) * 0.05, 0.011, Math.sin(i * 2.3) * 0.04], [0, 0, 0], { cast: false });
+  }
+  const sandwich = rig('sandwich', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.025, 0)));
+  {
+    // half a sandwich: a triangular stack, cut face showing the layers
+    const tri = new THREE.Shape();
+    tri.moveTo(-0.055, -0.05);
+    tri.lineTo(0.055, -0.05);
+    tri.lineTo(-0.055, 0.06);
+    tri.closePath();
+    const layer = (y: number, h: number, col: number, scale = 1, wob = 0) => {
+      const g = new THREE.ExtrudeGeometry(tri, { depth: h - 0.004, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 2 });
+      g.rotateX(-Math.PI / 2);
+      g.scale(scale, 1, scale);
+      const m = kit.add(g, V({ color: col, rough: 0.7, sheen: 0.4, speckle: 0.12, wrap: 0.35 }), sandwich, [0, y + 0.002, 0], [0, wob, 0]);
+      return m;
+    };
+    layer(0, 0.016, 0xe8c88f);
+    layer(0.016, 0.006, 0x7fb24a, 1.08, 0.05);
+    layer(0.022, 0.006, 0xe0563a, 1.0, -0.03);
+    layer(0.028, 0.005, 0xf2c04a, 1.05, 0.02);
+    layer(0.033, 0.016, 0xe8c88f);
+    void sandwichFace;
+  }
+
+  // ---------------------------------------------------------------- the ice-cream carton and the spoon
+  const CR = 0.052, CH = 0.11;
+  const carton = rig('carton', gripFrame(v3(1, 0, 0), v3(0, 0, -1), v3(0, CH * 0.45, 0)));
+  {
+    const lbl = cartonLabel();
+    kit.add(new THREE.CylinderGeometry(CR, CR - 0.008, CH, 48, 1, true), V({ color: 0xffffff, map: lbl, rough: 0.45, coat: 0.4, side: THREE.DoubleSide }), carton, [0, CH / 2, 0]);
+    kit.add(new THREE.CircleGeometry(CR - 0.008, 40), V({ color: 0xfbf3df, rough: 0.5 }), carton, [0, 0.001, 0], [Math.PI / 2, 0, 0], { cast: false });
+    kit.add(new THREE.TorusGeometry(CR - 0.001, 0.0025, 8, 48), V({ color: 0x5b8fd6, rough: 0.4, coat: 0.4 }), carton, [0, CH, 0], [Math.PI / 2, 0, 0]);
+    // the ice cream: a soft scooped surface
+    const ic = new THREE.SphereGeometry(CR - 0.004, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+    const icm = kit.add(ic, V({ color: 0xf6ead0, rough: 0.6, sheen: 0.5, wrap: 0.5, sss: [1, 0.9, 0.7], speckle: 0.06 }), carton, [0, CH - 0.012, 0], [0, 0, 0], { cast: false });
+    icm.scale.set(1, 0.25, 1);
+    // a scooped dent
+    kit.add(new THREE.SphereGeometry(0.02, 20, 12), V({ color: 0xe9d9b8, rough: 0.7, sheen: 0.4 }), carton, [0.012, CH - 0.004, 0.008], [0, 0, 0], { cast: false }).scale.set(1, 0.35, 1);
+  }
+  const spoon = rig('spoon', gripFrame(v3(0, 1, 0), v3(0, 0, 1), v3(0, 0, -0.035)));
+  {
+    const inox = V({ color: 0xc8ccd2, rough: 0.22, metal: 0.8, coat: 0.4, coatRough: 0.15, envI: 0.9 });
+    // handle along local z (from -0.09 to +0.03), bowl at +0.03..+0.08
+    const hg = kit.RB(0.012, 0.004, 0.12, 0.0019);
+    kit.add(hg, inox, spoon, [0, 0, -0.03]);
+    const bowl = kit.add(new THREE.SphereGeometry(0.019, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), V({ color: 0xc8ccd2, rough: 0.22, metal: 0.8, coat: 0.4, side: THREE.DoubleSide, envI: 0.9 }), spoon, [0, 0.006, 0.05]);
+    bowl.scale.set(0.85, 0.45, 1.35);
+  }
+  // the spoon stuck in the carton (carton space)
+  const spoonInCarton = new THREE.Matrix4().compose(v3(-0.015, CH + 0.025, 0.006), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, 0.4, 0)), v3(1, 1, 1));
+
+  // ---------------------------------------------------------------- the kettle (teal enamel, black handle, a whistle on the spout)
+  const kettle = rig('kettle', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.255, 0)));
+  const spout = v3(0.15, 0.17, 0);
+  let steam: THREE.Mesh;
+  const steamU = { uTime: { value: 0 }, uAmt: { value: 0 }, uJet: { value: 0 } };
+  {
+    const enamel = V({ color: 0x2f8f8a, rough: 0.28, sheen: 0.1, coat: 0.85, coatRough: 0.1, wrap: 0.2, envI: 0.6 });
+    const black = V({ color: 0x1b1d22, rough: 0.5, coat: 0.3 });
+    const prof: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+    for (let i = 0; i <= 20; i++) {
+      const u = i / 20;
+      // a wide belly, a gently domed shoulder
+      const r = 0.105 * Math.sin(Math.PI * (0.18 + 0.82 * u)) ** 0.55 * (1 - 0.35 * u * u);
+      prof.push(new THREE.Vector2(Math.max(0.03, r), 0.005 + u * 0.16));
+    }
+    prof.push(new THREE.Vector2(0.03, 0.17), new THREE.Vector2(0, 0.17));
+    kit.add(new THREE.LatheGeometry(prof, 64), enamel, kettle);
+    kit.add(new THREE.CylinderGeometry(0.09, 0.092, 0.008, 48), black, kettle, [0, 0.004, 0]);
+    // the lid and its knob
+    kit.add(new THREE.CylinderGeometry(0.034, 0.036, 0.012, 32), enamel, kettle, [0, 0.172, 0]);
+    kit.add(new THREE.SphereGeometry(0.014, 20, 14), black, kettle, [0, 0.185, 0]);
+    // the spout: a tapered tube rising to the right, with a whistle cap
+    const a = v3(0.075, 0.06, 0), b = spout.clone();
+    kit.rod(enamel, kettle, a, b, 0.022, 0.012, 20);
+    kit.add(new THREE.CylinderGeometry(0.015, 0.015, 0.03, 20), black, kettle, [b.x + 0.008, b.y + 0.006, 0], [0, 0, -0.9]);
+    // the handle arching over the top
+    const h = new THREE.TorusGeometry(0.075, 0.011, 14, 40, Math.PI);
+    kit.add(h, black, kettle, [0, 0.185, 0], [0, 0, 0]);
+    // steam: a soft column of wisps, drawn in a shader (pure function of uTime)
+    const sg = new THREE.PlaneGeometry(0.22, 0.42, 1, 1);
+    sg.translate(0, 0.21, 0);
+    const sm = new THREE.ShaderMaterial({
+      uniforms: steamU,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: /* glsl */ `
+        uniform float uTime; uniform float uAmt; uniform float uJet; varying vec2 vUv;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+          return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+        float fbm(vec2 p){ float s=0.0, a=0.5; for(int k=0;k<4;k++){ s+=a*n(p); p*=2.03; a*=0.5; } return s; }
+        void main(){
+          float y = vUv.y;
+          // the column widens and drifts as it rises; a jet is narrow and fast near the spout
+          float speed = mix(0.35, 1.4, uJet);
+          vec2 q = vec2((vUv.x - 0.5) * 3.0, y * 2.2 - uTime * speed);
+          float sway = (fbm(vec2(y * 1.7 - uTime * 0.3, 2.0)) - 0.5) * 0.5 * y;
+          float w = mix(0.06, 0.3, pow(y, 0.7)) * mix(1.0, 0.5, uJet * (1.0 - y));
+          float col = smoothstep(w, 0.0, abs(vUv.x - 0.5 - sway));
+          float wisp = smoothstep(0.35, 0.85, fbm(q * vec2(1.0, 1.6) + vec2(0.0, 3.1)));
+          float a = col * wisp * smoothstep(0.0, 0.08, y) * smoothstep(1.0, 0.45, y);
+          a *= uAmt * mix(0.55, 1.0, uJet);
+          gl_FragColor = vec4(vec3(0.92, 0.95, 1.0), a * 0.55);
+        }`,
+    });
+    steam = new THREE.Mesh(sg, sm);
+    steam.position.set(b.x + 0.025, b.y + 0.02, 0);
+    steam.renderOrder = 6;
+    steam.frustumCulled = false;
+    kettle.add(steam);
+  }
+  // a cork trivet for the kettle on the table
+  const trivet = new THREE.Group();
+  kit.add(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 48), V({ color: 0xb08a5e, rough: 0.9, speckle: 0.3 }), trivet, [0, 0.006, 0]);
+
+  // ---------------------------------------------------------------- June's laptop (base on local XZ, the hinge at -z, the screen facing +z when open)
+  const laptop = rig('laptop', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.006, 0.1)));
+  const alu = V({ color: 0xb8bdc5, rough: 0.32, metal: 0.55, sheen: 0, coat: 0.3, coatRough: 0.2, wrap: 0.1, speckle: 0.01, envI: 0.5 });
+  const LWd = 0.32, LDp = 0.22;
+  kit.add(kit.RB(LWd, 0.013, LDp, 0.005), alu, laptop, [0, 0.0065, 0]);
+  kit.add(kit.RB(LWd - 0.04, 0.002, 0.1, 0.0008), V({ color: 0x2a2d33, rough: 0.6, coat: 0.1 }), laptop, [0, 0.0135, -0.025], [0, 0, 0], { cast: false });
+  kit.add(kit.RB(0.1, 0.001, 0.065, 0.0008), V({ color: 0xa8adb5, rough: 0.3, metal: 0.4 }), laptop, [0, 0.0134, 0.065], [0, 0, 0], { cast: false });
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.013, -LDp / 2);
+  laptop.add(lid);
+  // in lid space, shut = lying along +z over the base (rotation.x = 0 means open upright? we use: angle a from shut)
+  kit.add(kit.RB(LWd, 0.007, LDp, 0.005), alu, lid, [0, 0.0035, LDp / 2]);
+  const laptopScreenMat = new THREE.MeshBasicMaterial({ map: laptopScreen(), color: new THREE.Color(1.4, 1.4, 1.4) });
+  const lsMesh = kit.add(new THREE.PlaneGeometry(LWd - 0.024, LDp - 0.03), laptopScreenMat, lid, [0, -0.0004, LDp / 2], [Math.PI / 2, 0, 0], { cast: false, receive: false });
+  lsMesh.rotation.set(Math.PI / 2, 0, 0);
+  // the logo on the back of the lid
+  kit.add(new THREE.CircleGeometry(0.014, 24), V({ color: 0xe0e3e8, rough: 0.2, metal: 0.6, coat: 0.6 }), lid, [0, 0.0072, LDp / 2], [-Math.PI / 2, 0, 0], { cast: false });
+
+  return {
+    props,
+    ice,
+    water,
+    waterTop,
+    lid,
+    laptopScreen: lsMesh,
+    laptopScreenMat,
+    phoneScreen: phoneScreenMesh,
+    phoneScreenMat,
+    letterFace,
+    steam: steam!,
+    steamU,
+    spout,
+    trivet,
+    plate,
+    spoonInCarton,
+    tea,
+  };
+}
+
+/** a prop's resting world matrix: position, yaw, and its lie (the letter flat; face-down flips it) */
+export function restMatrix(name: string, pos: [number, number, number], yaw: number, facedown = false): THREE.Matrix4 {
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+  if (name === 'letter') {
+    // the page (local XY, front +z) lies flat: front up, page top toward -z before the yaw; face-down: front down
+    const lie = new THREE.Quaternion().setFromEuler(new THREE.Euler(facedown ? Math.PI / 2 : -Math.PI / 2, 0, 0));
+    // shift so the sheet's centre sits on `pos`
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos).add(new THREE.Vector3(0, 0.0012, 0)), q.multiply(lie), new THREE.Vector3(1, 1, 1));
+    return m.multiply(new THREE.Matrix4().makeTranslation(0, -0.297 / 2, 0));
+  }
+  if (name === 'phone' && facedown) {
+    const flip = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI));
+    return new THREE.Matrix4().compose(new THREE.Vector3(pos[0], pos[1] + 0.009, pos[2]), q.multiply(flip), new THREE.Vector3(1, 1, 1));
+  }
+  return new THREE.Matrix4().compose(new THREE.Vector3(...pos), q, new THREE.Vector3(1, 1, 1));
+}
+
+export { PROP_REST, TABLE, KITCHEN, PAL, glowMat };
