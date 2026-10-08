@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
-import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, TABLE, WINDOW } from './set-layout.ts';
+import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, LAMP_SWITCH, OBSTACLES, ROOM, SEAT_Y, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
 
@@ -40,7 +40,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   prop-overlap    props at rest through each other or into the set
  *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
  *   unoperated      a door / window / freezer opening with no hand within reach of its handle, or pushed shut
- *                   (the front door's closer, the freezer's seal) with nobody touching the leaf
+ *                   (the front door's closer, the freezer's seal) with nobody touching the leaf; the lamp switched
+ *                   with no hand on its pull cord (a bare `@set lamp`, or the hand not there at `since`)
  *   swing-hit       a body in the leaf's path while it moves (the leaf swept between samples)
  *   doorway-closed  someone passing the front door's opening while it's under DOOR_PASS open
  *   foot-slide / foot-float / foot-sink   planted feet that slide, standing feet off the floor, soles below it
@@ -417,7 +418,7 @@ function soleOf(c: CharRef, s: 'L' | 'R') {
 export interface QAHost {
   root: THREE.Group;
   pr: { props: Record<string, { obj: THREE.Group }>; lid: THREE.Group; plate: THREE.Object3D };
-  room: { doorPivot: THREE.Group; sashPivot: THREE.Group };
+  room: { doorPivot: THREE.Group; sashPivot: THREE.Group; pull: THREE.Group };
   kitchen: { freezerPivot: THREE.Group };
   furniture: { chairs: Record<'chair-june' | 'chair-felix', THREE.Group> };
   /** the last StageFrame the set was updated with, and the grips it was handed that sub-frame */
@@ -612,9 +613,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
   let cast: CharRef[] | null = null;
   let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number> } | null = null;
 
-  /** changes of an opening seen so far (each is judged once, at its own `since`) */
+  /** changes of an opening (or the lamp) seen so far (each is judged once, at its own `since`) */
   const seenSince = new Set<string>();
-  const pendingSince: { o: Opening; since: number; by?: string }[] = [];
+  const pendingSince: { o: Opening | 'lamp'; since: number; by?: string }[] = [];
 
   async function scan(t0: number, t1: number, fps: number) {
     const out: QARecord[] = [];
@@ -624,13 +625,14 @@ export function attachQA(host: QAHost, cin: Cinema) {
       if (t > t1 + 1e-6) break;
       await window.__render(t);
       out.push(...probe(t));
-      // every door / window / freezer change is judged at the moment it lands (the PropState's `since`: the hand on
-      // the handle, or the push on the leaf), and a tenth of a second after, wherever the samples fall
+      // every door / window / freezer change (and the lamp's) is judged at the moment it lands (the PropState's
+      // `since`: the hand on the handle or the cord, or the push on the leaf), and a tenth of a second after,
+      // wherever the samples fall
       for (const pend of pendingSince.splice(0)) {
         let best: ReturnType<typeof worked> | null = null;
         for (const dt of [0, 0.1]) {
           await window.__render(pend.since + dt);
-          const w = worked(pend.o);
+          const w = pend.o === 'lamp' ? workedLamp() : worked(pend.o);
           if (!best || w.d < best.d) best = w;
         }
         if (!best) continue;
@@ -643,9 +645,12 @@ export function attachQA(host: QAHost, cin: Cinema) {
             b: pend.by ? `by ${pend.by}` : 'nobody',
             depth: +best.d.toFixed(4),
             p: [+best.p.x.toFixed(3), +best.p.y.toFixed(3), +best.p.z.toFixed(3)],
-            note: best.push
-              ? `${pend.o} pushed shut with nobody on the leaf when it lands: the nearest part is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`
-              : `${pend.o} worked with no hand on a handle when it lands: the nearest hand is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`,
+            note:
+              pend.o === 'lamp'
+                ? `the lamp switched with no hand on its cord${pend.by ? '' : ' (a bare @set lamp: use @do NAME switch lamp)'}: the nearest hand is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`
+                : best.push
+                  ? `${pend.o} pushed shut with nobody on the leaf when it lands: the nearest part is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`
+                  : `${pend.o} worked with no hand on a handle when it lands: the nearest hand is ${(best.d * 100).toFixed(0)} cm off${best.who ? ` (${best.who})` : ''}`,
           });
       }
     }
@@ -693,6 +698,26 @@ export function attachQA(host: QAHost, cin: Cinema) {
           }
     }
     return { d, who, push, p };
+  }
+
+  /** at the pose now: the nearest hand to the lamp's pull-cord bead (where the set has drawn it) */
+  function workedLamp(): { d: number; who: string; push: boolean; p: THREE.Vector3 } {
+    const group = host.root.parent ?? host.root;
+    group.updateMatrixWorld(true);
+    cast ??= findCast(group);
+    const on = cast.filter((c) => shown(c.root));
+    const bead = V(...LAMP_SWITCH).applyMatrix4(host.room.pull.matrixWorld);
+    let d = 1e9;
+    let who = '';
+    for (const c of on)
+      for (const hs of castSolids(c).filter((x) => x.tag === 'hand')) {
+        const dd = Math.max(0, hs.sd(bead));
+        if (dd < d) {
+          d = dd;
+          who = c.actor;
+        }
+      }
+    return { d, who, push: false, p: bead };
   }
 
   function probe(t: number): QARecord[] {
@@ -926,7 +951,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     }
 
     // ---- 6. openings: worked by a hand, nobody in the swing, nobody through a shut door
-    for (const o of OPENING_NAMES) {
+    for (const o of [...OPENING_NAMES, 'lamp' as const]) {
       const pc = state?.props[o];
       if (pc && pc.since > -1e8 && pc.since <= t + 1e-6 && !seenSince.has(`${o}@${pc.since}`)) {
         seenSince.add(`${o}@${pc.since}`);

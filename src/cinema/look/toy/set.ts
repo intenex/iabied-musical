@@ -3,7 +3,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import type { Cinema, SubFrame, Grade } from '../../cinema.ts';
 import type { CamPose } from '../../../show/stage/camera.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
-import type { StageState } from '../../../show/stage/blocking.ts';
+import type { PropState, StageState } from '../../../show/stage/blocking.ts';
 import * as L from './set-layout.ts';
 import { CAMERAS, DOOR, KITCHEN, PENDANT, PROP_REST, ROOM, SEATS, TABLE, WINDOW, dropSpot } from './set-layout.ts';
 import { SetKit, setGlow, clamp01, smooth, noise1 } from './set-kit.ts';
@@ -61,9 +61,17 @@ export const LAMP_OUT = 0.8;
 export const LAMP_UP = 0.5;
 /** blackout fade (s) */
 export const BLACKOUT = 0.6;
+/**
+ * the lamp's pull cord, when a hand switches it (`@do NAME switch lamp`, the Blocking's `by`): the bead goes down
+ * `depth` over `down` s from `since` (the hand on the cord) and springs back over `back` s; the switch clicks (the light
+ * changes) `click` s into the pull. A bare `@set lamp` has no hand: the light changes at `since` and the cord stays.
+ */
+export const CORD = { depth: 0.04, down: 0.15, back: 0.25, click: 0.1 };
 /** laptop lid / ice transitions (s); the door, casement and freezer swing in set-openings.ts */
 const LID_T = 0.8;
 const ICE_T = 1.5;
+/** `kettle off` by someone walking to the stove lands this far (0..1) into their walk: the last step, the arm out */
+const KETTLE_GRAB = 0.85;
 /** light levels at full (lamp on): tune the look of the room here */
 export const LIGHT = {
   pendant: 13,
@@ -243,7 +251,7 @@ export class KitchenSet {
     this.city = buildCity();
     // draw the static set in a few dozen calls: merge everything that never moves, per material
     const R0 = this.room;
-    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.closerArm.l1, R0.closerArm.l2, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack]));
+    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.closerArm.l1, R0.closerArm.l2, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack, R0.pull]));
     for (const g of [R0.frontWall, R0.doorPivot, R0.sashPivot, R0.juneCoat, R0.backpack]) this.kit.mergeStatic(g);
     this.kit.mergeStatic(this.kitchen.root, new Set([this.kitchen.freezerPivot, this.kitchen.flames]));
     this.kit.mergeStatic(this.kitchen.freezerPivot);
@@ -454,7 +462,7 @@ export class KitchenSet {
     }
     const p = st.props.lamp;
     if (p && p.since > -1e8) {
-      const dt = f.t - p.since;
+      const dt = f.t - this.lampClick(p);
       if (p.value === 'off' && dt >= 0 && dt < DARK.adapt + 0.3) {
         // the click: near black, then the moonlit room comes up as the eyes adjust
         const u = smooth(clamp01((dt - 0.25) / DARK.adapt));
@@ -516,6 +524,14 @@ export class KitchenSet {
     setGlow(this.room.nightGlow, 1.4 * nightK);
     setGlow(this.kitchen.led, 3.2 * L0);
     setGlow(this.kitchen.hoodLed, 2.6 * L0);
+    // the pull cord: with a hand on it (`by`), the bead goes down from `since` and springs back
+    const lp = st.props.lamp;
+    let pull = 0;
+    if (lp?.by && lp.since > -1e8) {
+      const dt = t - lp.since;
+      pull = dt < 0 ? 0 : dt < CORD.down ? smooth(dt / CORD.down) : 1 - smooth(clamp01((dt - CORD.down) / CORD.back));
+    }
+    this.room.pull.position.y = -CORD.depth * pull;
 
     // ---- the night: sky, city, window light, moon/sun key, ambient
     this.city.update(n, t);
@@ -636,16 +652,22 @@ export class KitchenSet {
     return prev + (now - prev) * smooth(this.change(st, prop, dur));
   }
 
+  /** when the lamp's switch clicks: at `since`, or `CORD.click` into the pull when a hand is on the cord */
+  private lampClick(p: PropState) {
+    return p.since + (p.by ? CORD.click : 0);
+  }
+
   /** the lamp's level 0..1: out over LAMP_OUT with an incandescent tail, up over LAMP_UP with a flicker */
   lampLevel(st: StageState, t: number) {
     const p = st.props.lamp;
     if (!p) return 1;
     const on = p.value !== 'off';
     if (p.since < -1e8) return on ? 1 : 0;
-    const k = clamp01((t - p.since) / (on ? LAMP_UP : LAMP_OUT));
+    const click = this.lampClick(p);
+    if (t < click) return on ? 0 : 1;
+    const k = clamp01((t - click) / (on ? LAMP_UP : LAMP_OUT));
     if (on) return smooth(k) * (k < 0.35 ? 0.8 + 0.2 * Math.sin(k * 60) : 1);
     // the switch clicks: most of the light goes at once, the filament glows down after
-    if (t < p.since) return 1;
     return Math.min(1, 0.25 * Math.pow(1 - k, 2.5) * (k < 0.06 ? 1 + (0.06 - k) * 50 : 1));
   }
 
@@ -831,15 +853,24 @@ export class KitchenSet {
     const p = st.props.kettle;
     let v = (p?.value as string) ?? 'off';
     const held = !!this.holder(st, 'kettle');
-    // "kettle off" lands when whoever is crossing to the stove gets there (scene 15: Felix jumps up and pulls it off)
+    // "kettle off" lands when whoever is heading for the stove gets there (scene 15: Felix jumps up and pulls it off):
+    // the Blocking is scanned forward from `since` for the moment they are within the last stretch of the walk (the
+    // arm already out for it; a seated walker stands up first, so the walk starts later than `since`)
     let offAt = p && p.since > -1e8 ? p.since : -1e9;
     if (v === 'off' && p && p.since > -1e8 && scene) {
       const key = `${scene.id}:kettle-off:${p.since.toFixed(3)}`;
       let arrive = this.dropCache.get(key);
       if (arrive === undefined) {
-        const s0 = scene.blocking.at(p.since + 0.01);
-        const walker = Object.values(s0.actors).find((a) => a.to === 'stove' && a.u < 1);
-        arrive = String(walker ? p.since + (1 - walker.walkT) * walker.walkDur : p.since);
+        let at = p.since;
+        for (let s = p.since + 0.01; s < p.since + 8; s += 0.05) {
+          const walker = Object.values(scene.blocking.at(s).actors).find((a) => a.to === 'stove');
+          if (!walker) break;
+          if (walker.u >= KETTLE_GRAB) {
+            at = s;
+            break;
+          }
+        }
+        arrive = String(at);
         this.dropCache.set(key, arrive);
       }
       offAt = Number(arrive);

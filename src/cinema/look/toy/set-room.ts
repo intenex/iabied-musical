@@ -66,6 +66,8 @@ export interface RoomParts {
   /** coats that come and go with the night: June's (after she arrives), Ada's backpack (until she takes it) */
   juneCoat: THREE.Object3D;
   backpack: THREE.Object3D;
+  /** the lamp's pull cord and bead (the bead at LAMP_SWITCH at rest): position.y goes negative while a hand pulls it */
+  pull: THREE.Group;
 }
 
 /** a soft hanging coat: a rounded slab, narrow and rounded at the shoulders, flared at the hem */
@@ -467,6 +469,10 @@ export function buildRoom(kit: SetKit): RoomParts {
   const Pd = PENDANT;
   const shadeOut = V({ color: 0xe0a43a, rough: 0.45, sheen: 0.2, coat: 0.45, coatRough: 0.25, wrap: 0.15, envI: 0.35 });
   const shadeIn = glowMat(0xffe2b8, 1.05, { side: THREE.BackSide });
+  // the pull cord and its bead: their own group, which the set draws down a few cm while a hand pulls it (set.ts CORD)
+  const pull = new THREE.Group();
+  pull.name = 'lamp-pull';
+  root.add(pull);
   {
     const prof: THREE.Vector2[] = [];
     for (let i = 0; i <= 28; i++) {
@@ -485,11 +491,12 @@ export function buildRoom(kit: SetKit): RoomParts {
     // the cord and the canopy
     kit.add(new THREE.CylinderGeometry(0.004, 0.004, Pd.cordTop - Pd.rimY - Pd.shadeH, 8), steel, root, [Pd.x, (Pd.cordTop + Pd.rimY + Pd.shadeH) / 2, Pd.z], [0, 0, 0], { cast: false });
     kit.add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 32), shadeOut, root, [Pd.x, Pd.cordTop - 0.0125, Pd.z], [0, 0, 0], { cast: false });
-    // the pull cord and its wooden bead
+    // the pull cord and its wooden bead (in `pull`): the cord's top is up inside the shade (the dome's wall is 14 cm
+    // above the rim at the cord's radius), so no end shows when the cord is drawn down 4 cm
     const sw = new THREE.Vector3(...LAMP_SWITCH);
-    const top = new THREE.Vector3(LAMP_SWITCH[0], Pd.rimY + 0.03, LAMP_SWITCH[2]);
-    kit.rod(V({ color: 0xece6dc, rough: 0.8 }), root, top, sw.clone().add(new THREE.Vector3(0, 0.02, 0)), 0.0016, 0.0016, 6);
-    kit.add(new THREE.SphereGeometry(0.016, 20, 14), V({ color: 0xb98d63, rough: 0.5, coat: 0.3 }), root, [sw.x, sw.y, sw.z], [0, 0, 0], { cast: false });
+    const top = new THREE.Vector3(LAMP_SWITCH[0], Pd.rimY + 0.065, LAMP_SWITCH[2]);
+    kit.rod(V({ color: 0xece6dc, rough: 0.8 }), pull, top, sw.clone().add(new THREE.Vector3(0, 0.02, 0)), 0.0016, 0.0016, 6);
+    kit.add(new THREE.SphereGeometry(0.016, 20, 14), V({ color: 0xb98d63, rough: 0.5, coat: 0.3 }), pull, [sw.x, sw.y, sw.z], [0, 0, 0], { cast: false });
   }
   const bulb = glowMat(0xfff0d6, 14);
   const bulbPos = new THREE.Vector3(Pd.x, Pd.bulbY, Pd.z);
@@ -742,7 +749,7 @@ export function buildRoom(kit: SetKit): RoomParts {
     }
   }
 
-  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, entryGlow, pools, hallPools, clock, juneCoat, backpack };
+  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, entryGlow, pools, hallPools, clock, juneCoat, backpack, pull };
 }
 
 /** a soft fan of light for the floor under the door (grayscale: alphaMap reads the green channel) */

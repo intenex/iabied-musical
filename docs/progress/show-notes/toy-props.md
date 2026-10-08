@@ -160,12 +160,21 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 - **Thresholds:** `QA_TOL` in `qa.ts`. Overlap over 1 cm; fingers may sink 3 cm into what they hold; an upper arm may press 3 cm into the torso; held props float past 1.5 cm; a hand within 12 cm of a handle counts as working it; the door must be 80% open to pass.
 - **Debug camera:** `&qacam=px,py,pz,tx,ty,tz,fov&qamark=x,y,z&qalabel=…`. The set's `update()` applies it, and so does the exterior look's frame. toy-scenes' look also takes `&toycam=x,y,z,tx,ty,tz[,fov]`.
 
+### Second turn (the director's notes): the cord, 15, 16, the 02 QA
+
+- **The lamp's pull cord** (`set-room.ts` `pull`, `set.ts` `CORD`): with a hand on it (the Blocking's `by` from `@do NAME switch lamp`), the bead goes down 4 cm over 0.15 s from `since` and springs back over 0.25 s; the switch clicks (the light changes, the adapt/dazzle start) 0.1 s into the pull. A bare `@set lamp` has no hand: the light changes at `since`, the cord stays. The cord's top is 6.5 cm up inside the shade (the dome's wall is 14 cm above the rim at the cord's radius), so no end shows when it's drawn. Strip: `<M>/toy-props/f10cord/book-10_sheet.jpg` (42.9–43.5 s).
+- **The QA flags the lamp like a door** (`qa.ts` `workedLamp`): at each lamp change's `since` (and +0.1 s) the nearest hand must be within `QA_TOL.reach` (12 cm) of the bead, else `unoperated lamp by NAME` (or "a bare @set lamp"). On 10 it fires at 42.97 s (83.8 cm: toy-scenes' hand isn't on the cord yet).
+- **15:** the walker stands up for 0.9 s before the 1.3 s walk, so Felix is at the stove at 2.6–2.7 s, not 1.7; `kettle off` now lands when he is in the last stretch of the walk (`KETTLE_GRAB` 0.85 → about 2.25 s, the arm already out), 0.25 s after the sfx's lift-off (2.0 s); the kettle stays on the grate as "turned off", the plume fades over 1.6 s. Strip: `f15b/book-15_sheet.jpg`. (Before, the hold assumed the walk began at `since` and would have killed the flame at 1.7 s, while he was still rising.)
+- **16:** the trivet (`kettle@table`) is at z −0.27 (its edge just inside the table's back edge) and the `table` mark at z −0.70 (0.31 m off the edge): the put-down is a bent-arm reach and lands clean (QA unchanged: the seeded first-frame hold and her sit, both cast). Strips: `f16/` (before), `f16b/` (after).
+- **02 QA after toy-scenes' fixes** (bf564676, 0ae2f236): **0 issues** (`<M>/toy-props/qa/02b/`), from 7 in my first pass and 23 in the previous sweep.
+- **For the director:** 13's `@do JUNE switch lamp on` has no `~`, so it lands at t = 0 as an instant: the lamp is on from the first frame and no switch-on (dazzle, hand) plays. A `~` (or a `@beat`) if it should be seen, as the old `@set lamp on ~` was.
+
 ## State and next (the resume session, 2026-10-08)
 
-Done this session: the audit (above), the 02–06 fixes (87465de3), the night passing (set-night.ts), `SOLIDS`, the window slots, the backpack and the tea. The director has the night sheet's path and the obstacle structure's name (`SOLIDS` / `insideSolid`, set-layout.ts).
+Done this session: the audit (above), the 02–06 fixes (87465de3), the night passing (b0c55192), `SOLIDS`, the window slots, the backpack and the tea; the second turn (the cord, the lamp QA, 15, 16). The director has the night sheet's path and the obstacle structure's name (`SOLIDS` / `insideSolid`, set-layout.ts).
 
 Next, as the director says:
 1. Independent QA on each scene toy-scenes passes (`render/toy-qa.ts` on it and its side), before/after counts; add a check whenever a real problem slips past the tool.
 2. On request: the kettle grip (set-props.ts; fingers across the top bar, thumb toward the spout) if toy-scenes says it's wrong; the book-20 door-hold mark; a `kettle@stove` off-the-flame spot if the director stages 15's lift with a hold/drop.
-3. The 09 spoon and the 16 pour: re-check in their passes.
+3. The 09 spoon: re-check in its pass. The exterior look (00, on hold, low priority): Felix's face over-exposed at the overture's last frame next to 01's first (`<M>/dir/cut00/cut.jpg`); match the toy kitchen's skin exposure inside the window.
 4. book-00 and book-20 stay on HOLD (custom music); the previews are `<S>/toy-props/book-{00,20}-preview-960x540-r2.mp4`. The `vite preview` on 5181 is the director's release base: never build into its folder or stop it; a preview MP4 goes through my own scratch and 5178.
