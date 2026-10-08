@@ -71,6 +71,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 14 | prompt-critical | `pc-3d` | **Released r1** 2026-10-04 (HLS `iabied-films.pages.dev/prompt-critical/r1`, 720p fallbacks, catalog `film`, verified live). r2 list: `src/cinema/songs/pc/EDIT.md` › Open for r2 |
 
 Other open threads:
+- **The Show** ([16-the-show.md](16-the-show.md)), started 2026-10-07 at the user's request: the whole musical as one continuous film, with spoken book scenes between the songs (June, Felix and Ada; one night, 11:49 p.m. to dawn), voiced with ElevenLabs v4 (`tools/voice`, `show/`), played at `#/show`. The user is choosing the scenes' look from four look-dev candidates (`docs/img/lookdev/`). Not old-timey, and nothing like No. 09's puppets (the user's words).
 - **Reusable "pixel-perfect" systems and the No. 02 r2 polish** ([`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md)): the user asked for this and it's in progress. Continue it when there's time, between new songs.
 - **Two render-quality checks for every film's next re-release** (found in No. 02 r2, 2026-10-05):
   - a section that picks its shot from `sub.t` instead of `sub.frameT` blends two shots on every cut frame (a one-frame dissolve); check each film's `update()` and fix it as No. 02's sections did;

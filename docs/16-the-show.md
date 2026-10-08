@@ -1,0 +1,215 @@
+# The Show: the whole musical as one film
+
+**Status (2026-10-07):** in progress.
+- Done: the book (21 scenes) is drafted.
+- Being built: the voice pipeline, the "watch the whole show" player, and look-dev of four candidate styles.
+- Next: the user picks a look, then we build the scene engine and render the scenes.
+
+**The ask (the user, 2026-10-07):** "allow the full musical to be played as a continuous movie… an engaging exposition that happens between the actual songs to stitch things together." They want:
+- the scenes voiced with ElevenLabs v4;
+- "an extremely good 3d rendering and modeling system… to cheaply make extremely high quality animations in a creative style… extremely crisp and compelling and very high quality";
+- the show "maximally interactive" for people who want that, and a plain movie for people who just want to watch.
+
+On style they added that the No. 09 puppets were "kind of horrific looking" and that they "really didn't like the old timey feel". So: nothing retro, nothing stop-motion, a completely different direction.
+
+## Why: what the scenes are for
+
+The main objection to the musical is that the songs aren't fully understandable on their own. In a real musical, the **book** (the spoken script) carries the story between numbers. Ours does three jobs before every song:
+1. **Raise the objection** a smart newcomer actually has (the doubt taxonomy in [02-branching.md](02-branching.md)).
+2. **Set the song up:** its names, premise and jargon, and how its parable maps to AI, said out loud in plain words. The song cards behind this are summarised per scene in each scene file's opening comment.
+3. **Hand off:** the scene's last line runs straight into the film's first spoken line ("That's the thing about the future, Felix." → "Some things about the future, you can't know…").
+
+## The book: one night, 11:49 p.m. to dawn
+
+**Logline.** June has just quit her job on an AI lab's safety team. She comes to her brother's kitchen at midnight with her desk in a box. Felix is a charming optimist engineer with an offer letter from Galvanic on the table, and they want an answer by 9 a.m. He has every objection; she has the book. The songs are the stories she tells. By dawn he isn't sure she's right. He is sure he can't bet everyone on her being wrong.
+
+| | |
+|---|---|
+| **June** | Dry, warm, exhausted, precise. She never preaches, and she concedes where the book's case is thin. |
+| **Felix** | Quick, funny, likeable, never a strawman. His objections are the best ones, in the words skeptics really use. |
+| **Ada** | Felix's daughter, 9. She appears twice: at 3 a.m. for water, asking "Then who's going to be the boss?" (the Act II break), and at dawn for school. |
+| **Sable** | Galvanic's AI, from the book's Part II. Its glow takes over the kitchen in Act II (Cherenkov blue: the screens, then the walls). |
+
+**Why Galvanic.** It's the book's fictional lab: Mink (No. 05) and Sable (Nos. 10–11) are Galvanic's. Making it Felix's offer turns the Act II story personal: "A lab. Let's call it Galvanic." / "Let's not."
+
+**Running order and the night.**
+
+| scene | clock | sets up | the objection |
+|---|---|---|---|
+| 00 Overture | 11:49 | the city, then one window | — |
+| 01 Prologue | 11:52 | 01 Easy Call | "Nobody can predict the future." |
+| 02 A Fable | 12:04 | 02 And Yet | "It thinks Lincoln invented the sandwich." |
+| 03 The Greenhouse | 12:19 | 03 Grown, Not Crafted | "We wrote it; we'll fix the line." |
+| 04 Going Hard | 12:37 | 04 Go Hard | "It doesn't *want* anything." |
+| 05 The Freezer | 12:58 | 05 Ice Cream | "Train it to want the right things." |
+| 06 Ninety-One | 1:21 | 06 Correct Nest | "Smarter means kinder." |
+| 07 The Hopes | 1:44 | 07 Hopes and Copes | "It'll need us / trade / leave." |
+| 08 The Beach | 2:06 | 08 Point a Stick | "It's in a box; tell me exactly how." |
+| 09 The Game | 2:28 | 09 Could a Superintelligence… | "No magic. Specifics." |
+| *Intermission* | | | |
+| 10 Entr'acte | 3:07 | 10 Sixteen Hours | Ada: "Who's going to be the boss?" |
+| 11 Just a Tool | 3:38 | 11 Sable-Mini | "We'd notice. It's a tool." |
+| 12 The Ending | 4:02 | 12 The World Doesn't End… | "It could stop there." |
+| 13 The Engineer | 4:31 | 13 First Try | "We'll test and fix it." |
+| 14 The Kettle | 4:53 | 14 Prompt Critical | "Slow and careful." |
+| 15 The Alchemist | 5:14 | 15 Lead Into Gold | "If I don't, someone worse will." |
+| 16 Alarmist | 5:33 | 16 I Don't Want to Be Alarmist | "They'd say so. You're alarmist." |
+| 17 The Race | 5:51 | 17 Ladder in the Dark | "If we stop, they win." |
+| 18 The Plan | 6:09 | 18 Shut It Down | "You can't stop technology." |
+| 19 Morning | 6:38 | 19 Where There's Life | the decision |
+| 20 Curtain Call | 7:02 | — | bows and credits |
+
+**Length.** About 15 minutes of dialogue (13,600 characters), plus the overture and curtain call. With the ~70 minutes of songs, the show runs about 95 minutes.
+
+**Running props** (each one pays off):
+- the ice cube (01, melted by 13: "Easy call")
+- the offer letter (01, face-down at 19)
+- the fleece vest (01, 18)
+- Ada's prime-number homework (06)
+- the spoon microphone (09), which wakes Ada (10)
+- the phone face-down (11–12)
+- the kettle (on at 14; it shrieks at 15 as No. 14 ends on "as safe as a teakettle")
+- the window: black, then grey at 17, then dawn at 19. Dawn is the show's first warm light, which matches [00-vision.md](00-vision.md).
+
+**Rules for writing scenes.**
+- Each scene is 40–80 seconds.
+- Plain words.
+- One laugh at least.
+- No real living people (roles only).
+- Paraphrase the book, never quote it at length.
+- Don't steal the song's own jokes and lines. Set them up.
+- Felix's objection is always the strongest real version.
+- Where the book's case is contested, June says so (the side question "So what's the real chance?" in scene 16).
+
+The format is in `src/show/script.ts` (header) and [show/README.md](../show/README.md). The scenes are in `show/book/`.
+
+## The pipeline
+
+```
+show/book/NN-slug.md ──► tools/voice (ElevenLabs eleven_v4, per-line cache in show/voice/)
+                              │
+                              ├─► public/show/audio/book-NN.m4a      dialogue + the next song's band "vamping till ready"
+                              └─► public/show/timing/book-NN.json    lines, words and characters with times
+                                         │
+          scene engine (look TBD) ◄──────┤  lip-sync, blinks, eye-lines, gestures, camera: all automatic
+                 │                       │
+          render.ts → HLS ──► site #/show (scenes and songs back to back; radio play until a scene is rendered)
+```
+
+- **Voices:** see `show/cast.json`. Each line is cached by its own text, so editing one line re-voices only that line.
+  - Credits: the account had about 19,000 characters left this cycle (2026-10-07). The main book is ~13,600. The optional side questions (~3,400) and any retakes need more.
+- **Underscore:** under a scene's last few seconds, the next song's first bars of instrumental loop, cut from its own stem, and end on a bar line. The film's intro then continues like a band "vamping till ready".
+- **The player:** `#/show` plays `src/show/running-order.ts`. A scene that has no film yet plays as a radio play: its voiced audio with word-synced subtitles. The whole show is watchable from day one, and each scene upgrades to animation when it's rendered.
+
+## Look-dev: choosing the style
+
+Eight directions were proposed (2026-10-07):
+1. designer toy (soft vinyl 3D)
+2. Clear Line (modern cel-shading)
+3. Kinetic Vector (2.5D flat motion design)
+4. Lumen (people drawn in lines of light)
+5. Glasswork
+6. modern Diorama
+7. low-poly facets
+8. Holo/Scan (Act II device)
+
+1–4 are being built side by side as one test moment, the kitchen at 1 a.m. Each produces:
+- a wide shot
+- two close-ups
+- a 9:16 frame
+- a 2-second motion test
+
+Labs: `npx tsx render/frames.ts --lab look-<toy|clearline|vector|lumen> --video easy-3d --at 0,1,2 --out <dir>`. Stills go in `docs/img/lookdev/`. The user picks one, which may be a mix.
+
+What every direction shares, and what makes it cheap:
+- **Automatic acting from the script and the voice timings:**
+  - visemes from ElevenLabs' character timings
+  - blinks, and eyes on whoever is talking
+  - nods and gestures on *emphasised* words
+  - expressions from the audio tags (`[tired]`, `[laughing]`)
+  - blocking from a small vocabulary of stage directions (enters, sits, crosses to, picks up, looks at)
+- **Automatic coverage, a virtual editor:**
+  - an establishing wide
+  - singles on the speaker, with cuts timed to the line (J and L cuts)
+  - reactions on big lines
+  - the 180° rule
+  - `@shot` overrides in the script
+- **Render cost:** 2–4 samples per frame, against the films' 8–24. A one-minute scene renders in minutes.
+- **Live-capable:** the same scene code can run live in the browser for interactive mode.
+
+## Interactivity: watch, or play along
+
+One toggle on `#/show`.
+- **Watch:** never pauses. It's a movie.
+- **Play along:** the same movie, with ways in.
+  1. **Side questions:** pre-voiced chips at the end of a scene (`? side … ?end` in the script), e.g. "Build what, exactly?", "Has that actually happened?", "So what's the real chance?". Each plays a short exchange, then the show resumes.
+  2. **Take Felix's seat** (next): pick which objection he raises next. The show detours to the song that answers it, using a short alternate bridge, then rejoins the night.
+  3. **Talk to June** (later): your own objection, answered live in her voice. It uses an LLM plus `eleven_v4_turbo` streaming (~150 ms to first sound), lip-synced in the browser. It follows the Guide's honesty rules ([12-experiences.md](12-experiences.md) §5): steelman, cite, concede, never claim to be human.
+  4. **Play the game show:** buzz YES or NO before each reveal in No. 09.
+  5. **Predict, then reveal:** before a true story, e.g. scene 04's breakout ("what do you think the agents did?").
+  6. **Your choices remembered,** on the device only. In Act II, the story can call back the objection you picked in Act I.
+  7. **The intermission lobby:** the playbill, your place on the Constellation, and the 30-second check-in.
+  8. **Pause and explore:** pause a scene, look around the kitchen, and tap a prop for its book note.
+
+## The idea list: everything around the musical
+
+**The film**
+- One continuous ~95-minute master with chapters, for YouTube and archiving.
+- A 30-minute cut: scenes plus each song's highlight.
+- A trailer.
+- "Previously…" recaps when you resume mid-show, generated from the script.
+- Exit music: each song's last chord rings under the next scene's first seconds.
+
+**Sound**
+- Room tone and foley (fridge hum, kettle, rain, dawn birds), made with ElevenLabs sound effects and cached like the voices.
+- Dubbed editions: v4 speaks 90+ languages, so the book scenes can be re-voiced in each language with the same characters, plus translated lyric subtitles. This is the single biggest reach multiplier.
+- An audio-described track.
+- A podcast/audio-drama edition of the whole show.
+
+**Sing and share**
+- Karaoke for every song: we already have the instrumental stems and word timings.
+- Share clips: any line of a scene or song as a 9:16 clip with captions.
+- Vertical shorts auto-cut from both aspect ratios.
+
+**The musical as a musical**
+- A printable libretto: the book plus the lyrics.
+- A playbill.
+- A cast-album page.
+- A free school and community production kit: libretto, lead sheets, backing tracks from the stems, staging notes, and a free licence to perform it.
+- Classroom and book-club guides with honest discussion questions.
+
+**The site**
+- The Guide linked from every scene.
+- "Why?" during a song: the book note for the line being sung, from the storyboards' line-to-book maps.
+- Watch parties: synced viewing with friends and live reactions.
+- The credit screen (directive 5), which is the curtain call.
+
+**Measurement**
+- Keep [12-experiences.md](12-experiences.md)'s principles: measure understanding, not conversion; show disagreement; no manipulation.
+
+## Roadmap
+
+1. **Now:**
+   - the book v1
+   - the voice pipeline
+   - `#/show` with radio plays
+   - look-dev of four styles, so the user can pick
+2. **Then:**
+   - the scene engine in the chosen look: characters, the kitchen set, the night-to-dawn light rig, automatic acting and coverage
+   - the prologue first, reviewed at full size in both aspect ratios
+   - then all 21 scenes
+3. **Then:**
+   - the overture and curtain call music
+   - underscore polish
+   - the continuous master
+   - release on the site
+4. **Then:** play-along (side questions, take Felix's seat), Talk to June, the game-show buzzers, karaoke.
+5. **Then:** dubbed editions, the podcast, shorts, the libretto and playbill, the production kit.
+
+## Open decisions (the user's)
+
+1. The look, after the look-dev frames.
+2. The frame story (June, Felix, Ada; Felix's offer is from Galvanic). Is it right?
+3. ElevenLabs credits for the side questions and retakes.
+4. June's and Felix's voices, after the auditions.
+5. Whether the overture titles and credits name the book's authors. Credits are attribution, not depiction, but the house rule is not to name living people in visuals, so ask first.
