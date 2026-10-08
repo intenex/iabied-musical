@@ -85,6 +85,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
+**Wrap-up (director, 2026-10-08 ~20:25 UTC, the 5-hour window at ~72%; resets 00:10 UTC):**
+- toy-scenes was told to wrap up at the start of 04 (its note says where 04 stands); toy-props was asked for 03's QA and stops after it.
+- 02 r1 was rendering from the 5181 build (53fd4cd9); check `out/films-site/book-02/r1` and `out/scenes/release-02-r1.log`. 03 renders next from HEAD. Neither is in `scene-films.ts` or deployed yet.
+- The resume: the scheduled task `iabied-show-resume` could not be re-armed from the unattended run (the scheduled-tasks tools need a person's approval); its SKILL.md is updated to the current state, so "Run now" (or re-arming it) resumes correctly. A session-local one-shot also fires at 00:17 UTC if this app session is still open.
+
 **State (director session resumed 19:20 UTC):**
 - **book-01 r1 is released and verified live** (both master playlists 200, the live bundle has `book-01: r1`, the phone cut was sent).
 - **book-02 passed (director, on the release build at 53fd4cd9):** parity within about 10% and the same hue (bf564676), the phone put-down physically right (0ae2f236), QA 0 issues (toy-props' re-run too). **Rendering for release** from the 5181 build (`out/scenes/release-02-r1.log`); if a session resumes mid-way, check `out/films-site/book-02/r1`, else re-run `bash render/scene.sh book-02 r1 http://127.0.0.1:5181 3` after `bash render/show-release.sh worktree 53fd4cd9 <the folder 5181 serves>`.
