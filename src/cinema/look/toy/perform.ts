@@ -58,9 +58,9 @@ export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
 /** put-down: carry to the spot, release, withdraw (s) */
-const PUT = { carry: 0.5, back: 0.45 };
+const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /** showing a held page: how far out from the chest (m at S 1.45), and the most it turns toward the other, to the holding hand's side and across the body (rad) */
-const SHOW = { reach: 0.34, side: 1.0, cross: 0.35 };
+const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
@@ -71,7 +71,7 @@ const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 
 const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
-const BUMP = { reach: 0.32, in: 0.4, hold: 0.25, out: 0.4 };
+const BUMP = { reach: 0.45, in: 0.45, hold: 0.35, out: 0.45 };
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
@@ -266,11 +266,13 @@ function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, 
     const e = moving ? minJerk(w) : 0;
     const s = from + (to - from) * e;
     const a = along(path, s);
-    const lat = leftOf(a.yaw).multiplyScalar(Dm.hipX * 0.95 * (foot === 'L' ? 1 : -1));
     const h = moving ? Math.sin(Math.PI * w) * lift * Math.min(1, (to - from) / (step * 0.8)) : 0;
     const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (w < 0.5 ? -0.6 : 1) : 0;
     // feet turn into the walk, and out of it to the arrival facing
     const fy = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
+    // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
+    // round, or rounds a corner, never crosses the legs
+    const lat = leftOf(fy).multiplyScalar(Dm.hipX * 0.95 * (foot === 'L' ? 1 : -1));
     return { pos: V(a.x + lat.x, Dm.ankle + h, a.z + lat.z), yaw: fy + (foot === 'L' ? 0.08 : -0.08), pitch };
   };
   const feet = { L: footAt('L'), R: footAt('R') };
@@ -574,6 +576,19 @@ export class Performer {
       // the sit itself: hips go back and down onto the seat while the torso leans forward
       const u = minJerk(sitBlend);
       body = mixPose(stand, seated, u);
+      // the feet step (never slide) between the standing spot and under the table: early in the sit, while the
+      // hips are still high (planted, the knees would rise into the table), and first thing when standing up
+      if (st.postureU < 1) {
+        const p = st.postureU;
+        const down = st.posture === 'sit';
+        const k = (s: 'L' | 'R') => (down ? minJerk(clamp((p - (s === 'L' ? 0.04 : 0.24)) / 0.34, 0, 1)) : 1 - minJerk(clamp((p - (s === 'R' ? 0 : 0.16)) / 0.34, 0, 1)));
+        for (const s of ['L', 'R'] as const) {
+          const kk = k(s);
+          const a = stand.feet[s], b = seated.feet[s];
+          const moving = kk > 0 && kk < 1 ? Math.sin(Math.PI * kk) : 0;
+          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, 0.05 * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.3 * moving };
+        }
+      }
       const dip = Math.sin(Math.PI * u);
       body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + 0.4 * dip };
       body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
@@ -1028,9 +1043,30 @@ export class Performer {
         const a = body.arms[s];
         if (u < 1) {
           const k = minJerk(u);
-          a.wrist.copy(holdPose.wrist.clone().lerp(target.wrist, k));
-          a.hand.copy(holdPose.hand.clone().slerp(target.hand, k));
-          a.fingers = holdPose.fingers;
+          if (e.hand === 'B') {
+            // a two-handed prop moves as one piece: its own pose eased from the hold to the spot, both hands on it
+            const box0 = this.boxHoldMatrix(plan, body, t);
+            const p0 = V(), q0 = new THREE.Quaternion(), p1 = V(), q1 = new THREE.Quaternion(), sc = V();
+            box0.decompose(p0, q0, sc);
+            spotM.decompose(p1, q1, sc);
+            // lift over the table edge on the way: an arc, not a straight line through it
+            const now = new THREE.Matrix4().compose(p0.clone().lerp(p1, k).addScaledVector(UP, 0.08 * Math.sin(Math.PI * k)), q0.clone().slerp(q1, k), V(1, 1, 1));
+            const r = this.handForGrip(c, s, now.multiply(gUse), e.prop);
+            a.wrist.copy(r.wrist);
+            a.hand.copy(r.hand);
+            a.fingers = holdPose.fingers;
+            a.pole = holdPose.pole ?? a.pole;
+          } else {
+            // out over the spot first, turned to how it will lie while it's out there (so a page never sweeps
+            // through the chest), then lowered onto it
+            const S1 = c.S / 1.45;
+            const hover = target.wrist.clone().addScaledVector(fwdOf(body.yaw), PUT.arc * S1).addScaledVector(UP, PUT.hover * S1);
+            const k1 = minJerk(clamp(u / 0.6, 0, 1)), k2 = minJerk(clamp((u - 0.6) / 0.4, 0, 1));
+            a.wrist.copy(holdPose.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
+            a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
+            a.fingers = holdPose.fingers;
+            this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
+          }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
           const k = minJerk((t - e.t - PUT.carry) / PUT.back);
@@ -1099,13 +1135,42 @@ export class Performer {
       if (!m) continue;
       obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h });
     }
-    if (!obst.length) return;
+    // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
+    const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3 }[] = [];
+    for (const name of ['box']) {
+      if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
+      const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+      const lb = this.ctx?.box?.(name);
+      if (!m || !lb) continue;
+      if (Math.abs(new THREE.Vector3().setFromMatrixPosition(m).y - TABLE.top) > 0.05) continue;
+      boxes.push({ m, inv: m.clone().invert(), b: lb.clone().expandByScalar(0.035 * S1) });
+    }
+    if (!obst.length && !boxes.length) return;
     for (const s of ['L', 'R'] as const) {
       if (busy.has(s)) continue;
       const a = body.arms[s];
       for (let it = 0; it < 3; it++) {
         const Z = V(0, 0, 1).applyQuaternion(a.hand);
         const push = V();
+        for (const k of [0.0, 0.35, 0.7, 1.0]) {
+          const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
+          for (const o of boxes) {
+            const q = p.clone().applyMatrix4(o.inv);
+            if (!o.b.containsPoint(q)) continue;
+            // out through the nearest side (never down through the bottom)
+            const cand = [
+              V(o.b.min.x - q.x, 0, 0),
+              V(o.b.max.x - q.x, 0, 0),
+              V(0, 0, o.b.min.z - q.z),
+              V(0, 0, o.b.max.z - q.z),
+              V(0, o.b.max.y - q.y, 0),
+            ];
+            cand.sort((x, y) => x.length() - y.length());
+            const len = cand[0].length();
+            const v = cand[0].clone().transformDirection(o.m).multiplyScalar(len);
+            if (v.length() > push.length()) push.copy(v);
+          }
+        }
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
           const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
           for (const o of obst) {
@@ -1197,6 +1262,28 @@ export class Performer {
     return best;
   }
 
+  /**
+   * where a carried box is: in front at the waist (its front to the carrier). Standing still, box and arms swing
+   * together round toward the side away from the master camera (the side all the coverage lives on) and drop to
+   * rest against the thighs, so the carrier's body screens it from singles and over-the-shoulders; the hands
+   * keep their grips, nothing crosses the body.
+   */
+  private boxHold(plan: ActorPlan, body: BodyPose, t: number) {
+    const c = plan.c;
+    const S1 = c.S / 1.45;
+    const fw = fwdOf(body.yaw);
+    const u = this.boxRestU(plan.id, t);
+    const side = u > 0 ? this.awaySide(plan.id, t) : 1;
+    const ang = BOX_REST.turn * u * side;
+    const dir = fw.clone().applyAxisAngle(UP, ang);
+    const bottom = body.pelvis.clone().addScaledVector(dir, (0.27 + (BOX_REST.out - 0.27) * u) * S1).addScaledVector(UP, (0.02 + (BOX_REST.drop - 0.02) * u) * S1);
+    const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI + ang), V(1, 1, 1));
+    return { m, ang, dir };
+  }
+  private boxHoldMatrix(plan: ActorPlan, body: BodyPose, t: number) {
+    return this.boxHold(plan, body, t).m;
+  }
+
   /** 0 = the box carried in front, 1 = resting at the hip: after standing still a moment, back before a walk */
   private boxRestU(id: CastId, t: number) {
     const walking = (tt: number) => {
@@ -1215,7 +1302,11 @@ export class Performer {
         until = k * 0.1;
         break;
       }
-    return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until));
+    // and back in front before it's put down, so it's presented, then set down from there
+    const plan = this.plans.get(id);
+    const drop = plan?.hands.find((e) => e.prop === 'box' && e.verb !== 'hold' && e.t > t);
+    const untilDrop = drop ? drop.t - t : 99;
+    return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until)) * minJerk(ss(0.15, 1.0, untilDrop));
   }
 
   /** the carrier's side away from the master camera (+1 = their left), from their settled mark's facing */
@@ -1353,11 +1444,13 @@ export class Performer {
           const a0 = Math.atan2(d.dot(lft), d.dot(fw));
           const a = sg > 0 ? clamp(a0, -SHOW.cross, SHOW.side) : clamp(a0, -SHOW.side, SHOW.cross);
           const out = fw.clone().applyAxisAngle(UP, a);
-          const C = chest.clone().addScaledVector(out, SHOW.reach * S).addScaledVector(lft, sg * 0.07 * S).addScaledVector(UP, 0.03 * S);
+          const C = chest.clone().addScaledVector(out, SHOW.reach * S).addScaledVector(lft, sg * SHOW.out * S).addScaledVector(UP, 0.03 * S);
           const r = pageAt(C, d.clone().addScaledVector(UP, 0.15));
           pose.wrist.lerp(r.wrist, show);
           pose.hand.slerp(r.hand, show);
           pose.fingers = r.fingers;
+          // the elbow out and down, so the upper arm clears the chest
+          pose.pole = (pose.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * 1.3).add(V(0, -0.6, 0)), show);
         }
       }
     }
@@ -1398,19 +1491,9 @@ export class Performer {
     void at;
     switch (prop) {
       case 'box': {
-        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its
-        // grips. Standing still, box and arms swing together round toward the side away from the master camera
-        // (the side all the coverage lives on) and drop to rest against the thighs, so the carrier's body screens
-        // it from singles and over-the-shoulders; the hands keep their grips, nothing crosses the body.
         const ctx = this.ctx!;
-        const S1 = c.S / 1.45;
-        const u = this.boxRestU(plan.id, t);
-        const side = u > 0 ? this.awaySide(plan.id, t) : 1;
-        const ang = BOX_REST.turn * u * side;
-        const dir = fw.clone().applyAxisAngle(UP, ang);
-        const bottom = body.pelvis.clone().addScaledVector(dir, (0.27 + (BOX_REST.out - 0.27) * u) * S1).addScaledVector(UP, (0.02 + (BOX_REST.drop - 0.02) * u) * S1);
-        const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI + ang), V(1, 1, 1));
-        const r = this.handForGrip(c, s, m.multiply(this.gripFor(ctx, 'box', s, true)), 'box');
+        const { m, ang, dir } = this.boxHold(plan, body, t);
+        const r = this.handForGrip(c, s, m.clone().multiply(this.gripFor(ctx, 'box', s, true)), 'box');
         const lftB = leftOf(body.yaw + ang);
         // the elbows out to the sides (the forearms run along the box's sides, never through its walls)
         return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * 1.4).add(V(0, -0.45, 0)).addScaledVector(dir, -0.25) };
