@@ -149,6 +149,34 @@ What every direction shares, and what makes it cheap:
 - **Render cost:** 2–4 samples per frame, against the films' 8–24. A one-minute scene renders in minutes.
 - **Live-capable:** the same scene code can run live in the browser for interactive mode.
 
+## The scene engine (built 2026-10-08)
+
+The user chose (2026-10-08) **Designer Toy** for the kitchen and **Lumen** for Act II.
+
+Book scenes render like song films: video ids `book-NN`, registered in `src/videos/index.ts`.
+
+| piece | file | what it does |
+|---|---|---|
+| staging | `@do` / `@set` lines in `show/book/*.md` | blocking the animation reads, e.g. `@do FELIX go window`, `@set lamp off`; vocabulary in `src/show/stage/blocking.ts` |
+| blocking | `src/show/stage/blocking.ts` | where everyone is at t: walks between marks, sit/stand, facing, eye-line overrides, held props, gestures, and prop/light states |
+| director | `src/show/director.ts` | acting cues (visemes, blinks, eye-lines, stress nods, emotions from the tags) and the automatic shot list |
+| the stage | `src/show/stage/scene-section.ts` | one section that runs a scene and hands a StageFrame to the look on screen |
+| looks | `src/cinema/look/toy/look.ts`, `src/cinema/look/lumen/look.ts` | implement `src/show/stage/look.ts` |
+| camera grammar | `src/show/stage/camera.ts` | where the camera goes for each shot kind (the 180° rule, push-ins) |
+| blocking preview | `src/show/stage/preview-look.ts` | grey stand-ins; force it with `?look=preview` |
+| release | `render/scene.sh <id> <rev>` | renders both aspects and packages HLS; add the id to `src/show/scene-films.ts` and `#/show` plays the film instead of the radio play |
+
+**When each look is on screen:** the Lumen look shows whenever the lamp is off.
+- In scene 10, June switches the lamp off. The toy kitchen plays the lights going out for 0.8 s, then Lumen draws itself on.
+- In scene 13, the lamp comes back on and the toy kitchen takes over again.
+
+**Editing a scene's staging:** change its `@do` lines, then re-time it, which costs nothing: `npx tsx tools/voice/voice.ts scene <NN>` re-assembles from the voice cache. Then preview it: `npx tsx render/frames.ts --video book-NN --q '&look=preview' --at …`.
+
+**Builders (2026-10-08):**
+- `toy-set`: the kitchen, its props and the night light rig.
+- `look-toy`: the characters, their animation and the integration.
+- `look-lumen`: Act II in Lumen.
+
 ## Interactivity: watch, or play along
 
 One toggle on `#/show`.
