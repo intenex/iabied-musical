@@ -54,7 +54,14 @@ Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterio
   - The overture is restaged: June is already `at door` with the box and the door ajar from t = 0, so its last frame is 01's first (9a44288b). The remaining pose mismatches at the cut (her box hold, Felix's gaze) are with toy-scenes.
   - Previews: scratchpad `toy-props/book-{00,20}-preview-960x540{,-r2}.mp4`. Build with `vite build --outDir <scratch>/dist-toy`, then render through 5181.
 - **Entry light** (6d55aa54): a flush ceiling fixture at `ENTRY_LIGHT` (1.45, 2.5, −0.6), exported from set-room, with a warm spot. It motivates toy-scenes' entry key.
-- **Side questions:** the QA over all 15 is clean on the set side (scratchpad `toy-props/sides/`; stills sheet `toy-props/sides-sheet.jpg`). Their first half-second plays the parent's seeded put-downs (the box, the kettle).
+- **Side questions: QA done for all 15.** Reports are in scratchpad `toy-props/sides/book-NN~side-qa.md`; the stills sheet (one mid-point still each, 16:9) is `toy-props/sides-sheet.jpg`.
+  - The set side is clean (one 1.2 cm table-leg brush in 01~why-quit), and six sides have no issues at all.
+  - Cast items for toy-scenes:
+    - their first half-second plays the parent's seeded put-downs (01's box; the kettle tipped 157° in 14 and 16);
+    - Felix's thigh in the table in 13~ai-checks-ai;
+    - foot slides in 15.
+  - Not yet sent to the director or toy-scenes (the session wrapped first).
+  - Look note for the director: in lamp-lit close-ups June reads much lighter than the sibling brown seen in the dark scenes.
 - **QA sweep, 02–19:** the set side is clean (scratchpad `toy-props/sweep/`); the rest is toy-scenes'. The runner has a chunk timeout (b30c7e45).
 
 ## The QA tool
@@ -76,8 +83,13 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 - **Thresholds:** `QA_TOL` in `qa.ts`. Overlap over 1 cm; fingers may sink 3 cm into what they hold; an upper arm may press 3 cm into the torso; held props float past 1.5 cm; a hand within 12 cm of a handle counts as working it; the door must be 80% open to pass.
 - **Debug camera:** `&qacam=px,py,pz,tx,ty,tz,fov&qamark=x,y,z&qalabel=…`. The set's `update()` applies it, and so does the exterior look's frame. toy-scenes' look also takes `&toycam=x,y,z,tx,ty,tz[,fov]`.
 
-## Next
+## Next (wrapped at the 82% usage mark, 2026-10-08)
 
-1. The 06 window-slot question with toy-scenes (MARK_POS.window vs MARK_SLOTS).
-2. After toy-scenes' passes, re-run the QA on 01, 20 and the sweep, and send before/after to the director.
-3. Re-sheet any scene the director asks for (frames.ts; sheets as in `scratchpad/toy-props/dark15`).
+1. **Send the side-question findings:** the director gets the sheet plus the set-side result (clean); toy-scenes gets the cast items above.
+2. **Fresh 00/20 previews** with the entry light, the restaged overture and toy-scenes' latest. They were rendering when the session wrapped, from a dist-toy built at 9a44288b plus toy-scenes' uncommitted look.ts, to scratchpad `toy-props/book-00-preview-960x540-r2.mp4` and `book-20-preview-960x540-r2.mp4` (logs `render-00b.log`, `render-20b.log`).
+   - If either is missing or partial, rebuild (`npx vite build --outDir <scratch>/dist-toy --emptyOutDir`) and render through 5181 as in this note.
+   - Then send the director the paths.
+3. **Overture → 01 cut:** the staging matches. The remaining pose mismatches (June's box hold at her side vs in front; Felix reading vs looking up) are with toy-scenes; I offered a hook in exterior/look.ts to feed 01's t = 0 cues into the final hold.
+4. **Kettle grip:** if toy-scenes says the grip itself is wrong, change it to fingers across the top bar, thumb toward the spout (set-props.ts).
+5. After toy-scenes' passes, re-run the QA (`render/toy-qa.ts`) on 01, 20 and the sweep, and send before/after.
+
