@@ -30,7 +30,16 @@ Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterio
   - The QA is clean on the door apart from the hand on the leaf at the let-go, which waits on toy-scenes' hold pose.
 - **walkPath:** portal-to-portal walks were going through walls. Fixed in cde80d10.
 - **book-01 QA:** 215 issues → about 60. What's left is toy-scenes' (sit/stand transitions, foot slides, letter at the chest, June's arm into the box).
-- **Next:** task 4, the dark kitchen.
+- **The QA now judges each opening change at its own `since`** (1dc6492f): a hand on a handle, or a body on the leaf for a push-close.
+- **Task 4, the dark kitchen: done** (d7cd102b). Everything is in `DARK` at the top of set.ts, weighted by how far the lamp is out (`D`):
+  - moonlight as the key (the room's moon at 27°), throwing the window pattern on the table and floor;
+  - the moonbeam (`set-moonbeam.ts`, a ray-marched haze prism with mullion stripes and dust);
+  - the street's sodium RectAreaLight `city`, a lavender fill, a deeper ambient;
+  - the phone ×3.2, a cool grade;
+  - the switch-off as eye adaptation (`adapt`, `adaptFrom`), the switch-on as a dazzle (`flare`, `flareBloom`, `flareT`);
+  - `set.darkLights()` for the cast's face lighting (suggested to toy-scenes).
+  - Sheets: scratchpad `toy-props/dark9/{land,port}-sheet.jpg`, `dark8/{off,on}`, `dark10`.
+- **Chairs:** `set.chairSlide(seat, m)` is the API. toy-scenes drives it, and the QA reads the posed chair.
 
 ## The QA tool
 
@@ -53,5 +62,5 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 
 ## Next
 
-1. The dark kitchen (task 4): 10 after lamp-off, 11, 12, 13 until lamp-on. Send a sheet of 11 and 12 in both aspects.
-2. Re-run the QA on book-01 and book-20 after toy-scenes' next push, and send before/after.
+1. Re-run the QA on book-01 and book-20 after toy-scenes' next push, and send before/after to the director.
+2. Await the director's notes on the dark kitchen sheets. Tune `DARK` if asked.
