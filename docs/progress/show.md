@@ -15,7 +15,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **book-11 and book-12, r1 (Lumen), 2026-10-08.** Rendered from 7f914020.
   - Streams: `iabied-films.pages.dev/book-1{1,2}/r1`. Live in `#/show`, verified in the browser.
   - Phone cuts: `out/scenes/*_540p.mp4`, sent to the user.
-  - Open nit: in June's tight close-ups she looks just past the lens. Swing the camera further off her eye-line on the next pass.
+  - **Re-release 11 and 12 as r2 from Lumen commit a948ae70 or later.** It fixes the box (now on the floor), the props and June's eye-line, for continuity. Batch it with the first release of 10 and 13.
 
 ## In progress (builders, 2026-10-08)
 
