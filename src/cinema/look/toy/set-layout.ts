@@ -249,7 +249,8 @@ export const MARK_POS: Record<string, MarkPos> = {
   porch: { x: 2.85, z: -0.7, yaw: -PI / 2 },
   /** in the hall doorway, facing into the room */
   doorway: { x: -2.02, z: -0.75, yaw: PI / 2 },
-  window: { x: -0.75, z: -1.85, yaw: PI },
+  /** at the window: the same spot as its first slot (MARK_SLOTS), so nobody slides over when a second person joins */
+  window: { x: -0.98, z: -1.85, yaw: PI },
   counter: { x: 0.62, z: -1.36, yaw: PI },
   stove: { x: 1.27, z: -1.36, yaw: PI },
   freezer: { x: 1.92, z: -1.22, yaw: PI },
