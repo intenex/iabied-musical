@@ -39,28 +39,39 @@ The main objection to the musical is that the songs aren't fully understandable 
 |---|---|---|---|
 | 00 Overture | 11:49 | the city, then one window | — |
 | 01 Prologue | 11:52 | 01 Easy Call | "Nobody can predict the future." |
-| 02 A Fable | 12:04 | 02 And Yet | "It thinks Lincoln invented the sandwich." |
-| 03 The Greenhouse | 12:19 | 03 Grown, Not Crafted | "We wrote it; we'll fix the line." |
+| 02 So Far | 12:04 | 02 And Yet | "It thinks Lincoln invented the sandwich." / "It's decades away." |
+| 03 The Greenhouse | 12:19 | 03 Grown, Not Crafted | "Somebody wrote it; they'll fix the line." |
 | 04 Going Hard | 12:37 | 04 Go Hard | "It doesn't *want* anything." |
-| 05 The Freezer | 12:58 | 05 Ice Cream | "Train it to want the right things." |
+| 05 The Freezer | 12:58 | 05 Ice Cream | "We already train it to be nice." |
 | 06 Ninety-One | 1:21 | 06 Correct Nest | "Smarter means kinder." |
-| 07 The Hopes | 1:44 | 07 Hopes and Copes | "It'll need us / trade / leave." |
+| 07 The Hopes | 1:44 | 07 Hopes and Copes | "It'll need us / trade / leave." (and the hinge: it won't let us switch it off) |
 | 08 The Beach | 2:06 | 08 Point a Stick | "It's in a box; tell me exactly how." |
 | 09 The Game | 2:28 | 09 Could a Superintelligence… | "No magic. Specifics." |
+| 09b A Knock | 2:51 | (Act I ends on a knock at the door) | |
 | *Intermission* | | | |
-| 10 Entr'acte | 3:07 | 10 Sixteen Hours | Okafor: "This thing gonna need you to show up?" |
+| 10 Entr'acte | 2:51 | 10 Sixteen Hours | Okafor: "This thing gonna need you to show up?" Then Felix: "How would it actually go?" |
 | 11 Just a Tool | 3:38 | 11 Sable-Mini | "We'd notice. It's a tool." |
-| 12 The Ending | 4:02 | 12 The World Doesn't End… | "It could stop there." |
-| 13 The Engineer | 4:31 | 13 First Try | "We'll test and fix it." |
+| 12 The Ending | 4:02 | 12 The World Doesn't End… | "Most wants get full. It could stop there." |
+| 13 The Engineer | 4:31 | 13 First Try | "We'll test and fix it. We'll get warnings." |
 | 14 The Kettle | 4:53 | 14 Prompt Critical | "Slow and careful." |
 | 15 The Alchemist | 5:14 | 15 Lead Into Gold | "If I don't, someone worse will." |
-| 16 Alarmist | 5:33 | 16 I Don't Want to Be Alarmist | "They'd say so. You're alarmist." |
+| 16 Alarmist | 5:33 | 16 I Don't Want to Be Alarmist | "They'd say so." / "It's marketing." / the fight over Ada |
 | 17 The Race | 5:51 | 17 Ladder in the Dark | "If we stop, they win." |
-| 18 The Plan | 6:09 | 18 Shut It Down | "You can't stop technology." |
+| 18 The Plan | 6:09 | 18 Shut It Down | "You can't stop technology." / "The recipes get cheaper." |
 | 19 Morning | 6:38 | 19 Where There's Life | the decision |
 | 20 Curtain Call | 7:02 | — | bows and credits |
 
-**Length.** About 15 minutes of dialogue (13,600 characters), plus the overture and curtain call. With the ~70 minutes of songs, the show runs about 95 minutes.
+**Length.** About 14½ minutes of dialogue (13,200 characters), plus the overture and curtain call. With the ~70 minutes of songs, the show runs about 95 minutes.
+
+**Pass 2 (2026-10-07)** followed three independent reviews: a script doctor, a first-time viewer and a fair skeptic. Their notes are in the session scratchpad and are summarised in the commit message.
+- **A goal and a clock.** "Don't sign it." / "Give me till nine."
+- **No scene sings its song first.** Each scene ends on a character line, not an announcement.
+- **One real fight** (16: "I'm not using her. I'm counting her.").
+- **Honest concessions.** In 13, the warning-shot point is "the book's thinnest page". In 18, the enforcement is "heavy-handed". In 19, June admits "Neither do I. Not all of it.", then makes the rocket standard.
+- **The hinge said aloud.** "It won't let us switch it off" is now on the main track (07).
+- **An Act I cliffhanger** (09b).
+- **Ada is silent.** Okafor takes the 3 a.m. question.
+- **Sound effects and room tone** (`@sfx`, `ambience:`).
 
 **Running props** (each one pays off):
 - the ice cube (01, melted by 13: "Easy call")
