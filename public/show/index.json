@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-10-08T20:03:02.635Z",
+ "generatedAt": "2026-10-08T20:20:36.110Z",
  "clips": {
   "book-00": {
    "scene": "book-00",
@@ -128,7 +128,7 @@
   },
   "book-13": {
    "scene": "book-13",
-   "duration": 69.1,
+   "duration": 69.5,
    "scratch": false
   },
   "book-13~ai-checks-ai": {

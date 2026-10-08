@@ -16,6 +16,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0
 (4:31 a.m. JUNE switches the lamp back on. FELIX stands. Some fight back in him: he's an engineer, and he has an argument.)
 
+@beat 0.4
 @do JUNE switch lamp on
 @do FELIX stand ~
 FELIX: [determined, fired up, keeping his voice down] No. I've listened all night. [firm] Now you listen to me.
