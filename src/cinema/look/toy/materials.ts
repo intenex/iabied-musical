@@ -119,6 +119,8 @@ uniform float toyAOAlb;
 uniform float toyDirect;
 uniform vec3 toyGlowDir;
 uniform vec3 toyGlowCol;
+uniform vec3 toyKeyDir;
+uniform vec3 toyKeyCol;
 uniform vec3 toyFillDir;
 uniform vec3 toyFillCol;
 varying vec3 vRest;
@@ -407,6 +409,10 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     // a stylised practical glow (a laptop screen on a face): view-space direction toward it, linear colour
     toyGlowDir: { value: new THREE.Vector3(0, 0, 1) },
     toyGlowCol: { value: new THREE.Color(0, 0, 0) },
+    // a soft key on the skin (the lamp made up where it falls short): view-space direction, linear colour; it
+    // lights the skin's own colour, so a face far from the lamp reads the same brown, brighter, never paler
+    toyKeyDir: { value: new THREE.Vector3(0, 0, 1) },
+    toyKeyCol: { value: new THREE.Color(0, 0, 0) },
     // a soft fill (the lit table top bouncing the lamp up into faces): view-space direction, linear colour
     toyFillDir: { value: new THREE.Vector3(0, -1, 0) },
     toyFillCol: { value: new THREE.Color(0, 0, 0) },
@@ -437,6 +443,9 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
     vec3 alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.35);
     reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8);
+    // the exposure key: wrapped a little past the terminator, on the material's own colour (real light, not a veil)
+    float kw = clamp(dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3, 0.0, 1.0);
+    reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kw * kw * (1.0 - toyMouthIn);
     float fl = clamp(dot(normal, normalize(toyFillDir)) * 0.5 + 0.5, 0.0, 1.0);
 #ifdef TOY_AO
     fl *= vAO;

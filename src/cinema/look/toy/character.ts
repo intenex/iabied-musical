@@ -806,6 +806,12 @@ export class ToyCharacter {
     this.headGroup.updateWorldMatrix(true, false);
     return new THREE.Vector3(0, this.crownY, 0).applyMatrix4(this.headGroup.matrixWorld);
   }
+  /** a point on the skin of a cheek (world; side +1 = the character's left), for measuring skin exposure */
+  cheekWorld(side: 1 | -1) {
+    this.headGroup.updateWorldMatrix(true, false);
+    const ck = FACE[this.id].cheek;
+    return new THREE.Vector3(side * (ck.c[0] + ck.r[0] * 0.35), ck.c[1] + ck.r[1] * 0.3, ck.c[2] + ck.r[2] * 0.85).applyMatrix4(this.headGroup.matrixWorld);
+  }
   eyeWorld() {
     this.headGroup.updateWorldMatrix(true, false);
     return new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]).applyMatrix4(this.headGroup.matrixWorld);
@@ -836,6 +842,14 @@ export class ToyCharacter {
       const u = m.userData.toyUniforms as { toyGlowDir: { value: THREE.Vector3 }; toyGlowCol: { value: THREE.Color } };
       if (viewDir) u.toyGlowDir.value.copy(viewDir);
       u.toyGlowCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
+    }
+  }
+  /** the exposure key on the skin (the lamp made up where it falls short): view-space direction, linear colour (null = off) */
+  setKey(viewDir: THREE.Vector3 | null, col: THREE.Color) {
+    for (const m of this.skinMats) {
+      const u = m.userData.toyUniforms as { toyKeyDir: { value: THREE.Vector3 }; toyKeyCol: { value: THREE.Color } };
+      if (viewDir) u.toyKeyDir.value.copy(viewDir);
+      u.toyKeyCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
     }
   }
   /** a soft fill on every material (stylised bounce): view-space direction toward its source, linear colour */
