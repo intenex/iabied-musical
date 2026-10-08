@@ -27,15 +27,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## In progress (builders, 2026-10-08)
 
-- **toy-set:** the kitchen set, its props, the night-to-dawn light rig and the lamp transitions.
-  - Files: `src/cinema/look/toy/set*.ts`, `src/cinema/labs/look-toy-set.ts`.
-- **look-toy:** production characters (June, Felix, Okafor, Ada), animation and the integration.
-  - Files: `src/cinema/look/toy/look.ts` and the character files.
-  - Order: `book-01` first, then 02…09, 09b, the toy halves of 10 and 13, then 14…19.
-- **look-lumen:** Act II.
-  - Files: `src/cinema/look/lumen/*`.
-  - Round 2 is approved: the switch in 10, the lines in 11 and 12, and the 13 flare.
-  - It will say when 11 and 12 are final.
+- **toy-scenes** (from 14:10 UTC): took over from look-toy and toy-set, and owns all of `src/cinema/look/toy/*`.
+  - First: book-01 round 2 (notes below), plus the look-side ghosting at 0.0.
+  - Then 02…09, 09b, the toy halves of 10 and 13, then 14…19. It sends sheets per scene and moves on; the director reviews and sends notes.
+  - Resume note: `docs/progress/show-notes/look-toy.md`.
+- **look-lumen, toy-set, look-toy, overture:** done. Their sessions have ended.
+- **Overture/curtain previews** were sent to the user to hear the medleys: `out/scenes/book-{00,20}_preview_540p.mp4`.
+  - The curtain roll no longer carries model credits (f806f488).
 
 ## Next steps
 
