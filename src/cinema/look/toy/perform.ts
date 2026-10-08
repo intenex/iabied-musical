@@ -63,8 +63,10 @@ const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
-/** how far a chair slides out while its sitter sits or stands (m; look.ts slides the chair the same) */
-export const CHAIR_OUT = 0.14;
+/** how far a chair slides out for its sitter to get in or out (m; look.ts slides the chair by chairOffset) */
+export const CHAIR_OUT = 0.24;
+/** seated, chair and sitter scoot in together after they settle, and out again before standing (s) */
+const SCOOT = { delay: 0.2, dur: 0.6, lead: 0.7 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
 /** where a page being read is held, from the head (m at S 1.45): forward, down (its top under the chin), out to the holding hand's side (clear of the face from the front) */
@@ -368,6 +370,50 @@ interface OpNow {
   push?: THREE.Vector3;
 }
 
+/**
+ * where someone stands to sit in a chair (or after getting up): just ahead of the hip point, clear of the table's
+ * edge (the layout's seat front would put the thighs inside the table); the chair is slid out of the way by then
+ */
+const SEAT_STAND = 0.04;
+export function seatStand(seat: string): { x: number; z: number } {
+  const S = SEATS[seat as 'chair-june'];
+  return { x: S.hip[0] + Math.sin(S.yaw) * SEAT_STAND, z: S.hip[2] + Math.cos(S.yaw) * SEAT_STAND };
+}
+const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
+/** a walk's path, its ends moved to the seat-standing spots when it starts or ends at a chair */
+export function walkPathToy(from: string, to: string): XZ[] {
+  const p = walkPath(from, to).map((q) => [q[0], q[1]] as XZ);
+  if (isSeat(to)) {
+    const s = seatStand(to);
+    p[p.length - 1] = [s.x, s.z];
+  }
+  if (isSeat(from)) {
+    const s = seatStand(from);
+    p[0] = [s.x, s.z];
+  }
+  return p;
+}
+
+/** every actor's posture changes in a scene, from the Blocking (once per scene) */
+function scanPostures(scene: SceneInfo) {
+  const out = new Map<string, { posture: string; t0: number; t1: number }[]>();
+  const open = new Map<string, { posture: string; t0: number }>();
+  for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.025) {
+    const st = scene.blocking.at(t);
+    for (const [id, a] of Object.entries(st.actors)) {
+      if (!out.has(id)) out.set(id, []);
+      const o = open.get(id);
+      if (a.postureU < 1 && !o) open.set(id, { posture: a.posture, t0: t });
+      if (a.postureU >= 1 && o) {
+        out.get(id)!.push({ ...o, t1: t });
+        open.delete(id);
+      }
+    }
+  }
+  for (const [id, o] of open) out.get(id)!.push({ ...o, t1: scene.timing.duration });
+  return out;
+}
+
 /** every hand-worked change of the door, the window and the freezer in a scene (once per scene) */
 function scanOps(scene: SceneInfo): OpEvent[] {
   const out: OpEvent[] = [];
@@ -391,10 +437,38 @@ export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
 
   private readonly ops: OpEvent[];
+  /** each actor's posture changes: when a sit or a stand starts and ends (s) */
+  private readonly postures: Map<string, { posture: string; t0: number; t1: number }[]>;
+
+  /**
+   * how far a chair is slid out at t (m), for the set (look.ts chairSlide) and the sitter's body alike: out as
+   * its sitter arrives, out through the sit, then in with them once they've settled; out again before they
+   * stand, out while they stand there, in behind them as they walk off
+   */
+  chairOffset(seat: string, t: number): number {
+    for (const [id, spans] of this.postures) {
+      const st = this.scene.blocking.at(t).actors[id];
+      if (!st || (st.to !== seat && st.from !== seat)) continue;
+      const walking = st.walkT > 0 && st.walkT < 1 && st.u < 1;
+      if (walking && st.to === seat) return CHAIR_OUT * ss(0.55, 1, st.u);
+      if (walking && st.from === seat) return CHAIR_OUT * (1 - ss(0, 0.45, st.u));
+      if (st.to !== seat) continue;
+      if (st.postureU < 1) return CHAIR_OUT;
+      if (st.posture === 'stand') return CHAIR_OUT;
+      // seated: in after the sit, out before the next stand
+      const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 <= t + 1e-6);
+      const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
+      const inK = sat ? ss(sat.t1 + SCOOT.delay, sat.t1 + SCOOT.delay + SCOOT.dur, t) : 1;
+      const outK = next ? ss(next.t0 - SCOOT.lead, next.t0 - 0.05, t) : 0;
+      return CHAIR_OUT * Math.max(1 - inK, outK);
+    }
+    return 0;
+  }
 
   constructor(readonly scene: SceneInfo, chars: Map<CastId, ToyCharacter>) {
     const T = scene.timing;
     this.ops = scanOps(scene);
+    this.postures = scanPostures(scene);
     if (typeof location !== 'undefined' && location.search.includes('toycamdebug')) console.warn(`[toy-ops] ${JSON.stringify(this.ops)}`);
     for (const [id, c] of chars) {
       const mouth: MouthKey[] = [];
@@ -461,7 +535,7 @@ export class Performer {
     const up = D.head + 0.13 * c.S;
     if (st.walkT < 1 && st.u < 1) {
       const fromMark = this.walkFrom(id, st, t);
-      const path = smoothPath(walkPath(fromMark, st.to));
+      const path = smoothPath(walkPathToy(fromMark, st.to));
       const a = along(path, st.u * pathLength(path));
       return V(a.x, D.hip * 0.97 + up, a.z);
     }
@@ -476,7 +550,8 @@ export class Performer {
     const m = st.to;
     if (m === 'chair-june' || m === 'chair-felix') {
       const S = SEATS[m];
-      return { x: S.front[0], z: S.front[1], yaw: S.yaw, seat: S };
+      const sp = seatStand(m);
+      return { x: sp.x, z: sp.z, yaw: S.yaw, seat: S };
     }
     const p = markSpot(m, this.slotOf(st));
     return { x: p.x, z: p.z, yaw: p.yaw };
@@ -577,14 +652,25 @@ export class Performer {
     if (walking) {
       const fromMark = this.walkFrom(plan.id, st, t);
       const from = this.placeOf(fromMark, st);
-      const raw = walkPath(fromMark, st.to);
+      const raw = walkPathToy(fromMark, st.to);
       const path = smoothPath(raw);
       const L = Math.max(0.01, pathLength(path));
       const g = gait(c, path, L, st.u * L, from.yaw, faceYaw, st.u);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
-      const seated = sitPose(c, at.seat, TABLE, {}, { lean: 0.12 });
+      // the chair is slid out by o: the seat (and the seated body) with it
+      const o = this.chairOffset(st.to, t);
+      const sfw = fwdOf(at.seat.yaw);
+      const seatO = { ...at.seat, hip: [at.seat.hip[0] - sfw.x * o, at.seat.hip[1], at.seat.hip[2] - sfw.z * o] as [number, number, number] };
+      const seated = sitPose(c, seatO, TABLE, {}, { lean: 0.12 });
       const stand = standPose(c, at.x, at.z, at.seat.yaw);
+      // scooting in or out while seated: the feet shuffle with the body (lifted a touch, never dragged)
+      if (st.postureU >= 1 && st.posture === 'sit') {
+        const o2 = this.chairOffset(st.to, t + 0.05);
+        const speed = Math.abs(o2 - o) / 0.05;
+        const lift = Math.min(1, speed / 0.4) * 0.025 * (c.S / 1.45);
+        for (const fs of ['L', 'R'] as const) seated.feet[fs].pos.y += lift * (0.6 + 0.4 * Math.sin(t * 22 + (fs === 'L' ? 0 : Math.PI)));
+      }
       // the sit itself: hips go back and down onto the seat while the torso leans forward
       const u = minJerk(sitBlend);
       body = mixPose(stand, seated, u);
@@ -592,15 +678,15 @@ export class Performer {
       // hips are still high (planted, the knees would rise into the table), and first thing when standing up
       if (st.postureU < 1) {
         const p = st.postureU;
-        // the hips ride the chair as it slides out and back (look.ts chairOut), so the knees stay under the top
-        body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -CHAIR_OUT * Math.sin(Math.PI * p));
         const down = st.posture === 'sit';
-        const k = (s: 'L' | 'R') => (down ? minJerk(clamp((p - (s === 'L' ? 0.04 : 0.24)) / 0.34, 0, 1)) : 1 - minJerk(clamp((p - (s === 'R' ? 0 : 0.16)) / 0.34, 0, 1)));
+        // sitting: the feet step forward once the hips are on their way down and back (a knee lifted at the
+        // table's edge would hit it); standing: they step back first, before the hips rise
+        const k = (s: 'L' | 'R') => (down ? minJerk(clamp((p - (s === 'L' ? 0.3 : 0.5)) / 0.45, 0, 1)) : 1 - minJerk(clamp((p - (s === 'R' ? 0 : 0.2)) / 0.45, 0, 1)));
         for (const s of ['L', 'R'] as const) {
           const kk = k(s);
           const a = stand.feet[s], b = seated.feet[s];
           const moving = kk > 0 && kk < 1 ? Math.sin(Math.PI * kk) : 0;
-          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, 0.05 * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.3 * moving };
+          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, 0.05 * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.25 * moving };
         }
       }
       const dip = Math.sin(Math.PI * u);
@@ -609,10 +695,10 @@ export class Performer {
       // arms: off the table while moving, onto it as they settle
       if (u < 0.999) body.arms = mixArms(armsHanging(c, body.pelvis, body.yaw, 0.2), seated.arms, ss(0.65, 1, u));
       // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
-      if (u > 0.999) this.restPose(plan, body, t, at.seat);
+      if (u > 0.999) this.restPose(plan, body, t, seatO);
       // the persistent lean (lean-in / sit-back)
       const lean = this.leanAt(plan, t) * u;
-      if (lean !== 0) applyLean(c, body, lean, at.seat);
+      if (lean !== 0) applyLean(c, body, lean, seatO);
     } else {
       body = standPose(c, at.x, at.z, faceYaw);
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
@@ -1709,14 +1795,14 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const st = scene.blocking.at(t).actors[id];
   if (!st || !(st.present || st.u < 1)) return null;
   const spot = (m: string) => {
-    if (m === 'chair-june' || m === 'chair-felix') return { x: SEATS[m].front[0], z: SEATS[m].front[1], seat: SEATS[m] };
+    if (m === 'chair-june' || m === 'chair-felix') return { ...seatStand(m), seat: SEATS[m] };
     const p = markSpot(m, 0);
     return { x: p.x, z: p.z, seat: undefined };
   };
   if (st.walkT < 1 && st.u < 1) {
     let from = st.from;
     if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
-    const path = smoothPath(walkPath(from, st.to));
+    const path = smoothPath(walkPathToy(from, st.to));
     const a = along(path, st.u * pathLength(path));
     return V(a.x, hip * 0.97 + up, a.z);
   }

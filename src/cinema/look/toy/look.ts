@@ -3,7 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
-import { Performer, EYE_CHEAT, CHAIR_OUT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
+import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
 import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -37,10 +37,18 @@ const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
 const PORTRAIT_SINGLE = { headroom: 0.1, below: 0.95 };
 /** a portrait close aims this far from the head toward a held page or phone */
 const PORTRAIT_PROP_PULL = 0.55;
+/** a head's half-width with ears and hair (m at S 1.45), for keeping it whole in a portrait frame */
+const PORTRAIT_HEAD_R = 0.22;
 /** establishing shots and wides pan to keep everyone's head inside this share of the half-width */
 const FOLLOW_MARGIN = 0.78;
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
-const MAX_SWING = 0.5;
+const MAX_SWING = 1.0;
+/** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
+const FACE_MAX = 0.85;
+/** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
+const SINGLE_SLIVER = 0.1;
+/** the fastest a long single may pan round its subject to follow the face (rad/s) */
+const PAN_RATE = 0.12;
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /** how far it may rise to look over them (m) */
@@ -54,9 +62,10 @@ interface Blocker {
 /** what a shot searched for once: the over-the-shoulder's angle, or a single's swing round its subject */
 interface ShotPlan {
   ots?: { D: number; th: number; hk: number };
-  adj?: { ang: number; k: number; dy: number };
+  adj?: { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] };
 }
 interface PlanSample {
+  t: number;
   shot: StageFrame['shot'];
   a: THREE.Vector3;
   b?: THREE.Vector3;
@@ -211,7 +220,7 @@ class ToyLook implements Look {
     const b = f.shot.other ? heads[f.shot.other] : undefined;
     if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
     if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle(f, cam) ?? cam;
-    if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, plan.adj.ang, plan.adj.k, plan.adj.dy);
+    if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy);
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect);
     return cam;
   }
@@ -230,6 +239,7 @@ class ToyLook implements Look {
     this.plans.set(key, plan);
     const kind = sh.kind;
     if (FORCE_CAM || !(kind === 'ots' || kind === 'close' || kind === 'single') || !sh.subject) return plan;
+    // (singles and closes are planned even with nothing to clear: they must still see the face)
     const base = this.chooseWide(f, cams, P, aspect);
     const t1 = Math.min(sh.t1, sh.t0 + 12);
     const samples: PlanSample[] = [];
@@ -244,7 +254,7 @@ class ToyLook implements Look {
       let cam = frameShot(fs.shot, heads, { wide: base, portrait: P, scale: HEAD, t: ts });
       if (P && kind !== 'ots') cam = this.portraitSingle(fs, cam) ?? cam;
       const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject)!.headQuat()).setY(0).normalize();
-      samples.push({ shot: fs.shot, a, b, face, cam, blockers: this.heldBlockers(holds, fs) });
+      samples.push({ t: ts, shot: fs.shot, a, b, face, cam, blockers: this.heldBlockers(holds, fs) });
     }
     if (!samples.length) return plan;
     if (kind === 'ots') plan.ots = bestOts(samples, base.pos, P, aspect);
@@ -329,6 +339,16 @@ class ToyLook implements Look {
         break;
       }
     }
+    // the whole head (hair, ears) stays in frame with margin; only a page may crop
+    {
+      const dirH0 = cam.pos.clone().sub(cam.target).setY(0).normalize();
+      const right = V(-dirH0.z, 0, dirH0.x);
+      const head = c.headWorld();
+      const halfW = ((Vh / 2) * 9) / 16;
+      const lim = Math.max(0, halfW * 0.93 - PORTRAIT_HEAD_R * (c.S / 1.45));
+      const off = hc.clone().sub(head).dot(right);
+      if (Math.abs(off) > lim) hc.addScaledVector(right, Math.sign(off) * lim - off);
+    }
     const centre = V(hc.x, yTop - Vh / 2, hc.z);
     const pos = centre.clone().addScaledVector(dirH, dist);
     pos.y = eye.y + 0.02 + Math.sin(f.t * 0.23 + 1.3) * HEAD * 0.024;
@@ -336,14 +356,9 @@ class ToyLook implements Look {
     return { pos, target: centre, fov, focus: pos.distanceTo(eye) };
   }
 
-  /** a chair slides back while its sitter stands up or sits down, then tucks in */
+  /** a chair slides out for its sitter to get in or out, and in with them (perform.ts chairOffset, shared with the body) */
   private chairOut(f: StageFrame, seat: string) {
-    for (const st of Object.values(f.state.actors)) {
-      if (st.to !== seat && st.from !== seat) continue;
-      if (st.postureU < 1) return CHAIR_OUT * Math.sin(Math.PI * st.postureU);
-      if (st.posture === 'stand' && st.to === seat) return 0.1;
-    }
-    return 0;
+    return this.perf.chairOffset(seat, f.t);
   }
 
   private lightCast(cin: Cinema, f: StageFrame) {
@@ -536,6 +551,20 @@ function intrusion(c: CamPose, blockers: Blocker[], aspect: number, only?: strin
   return bad;
 }
 
+const clampN = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+/** a single's swing at time t: the plan's keys eased between (a slow pan), or its one angle */
+function swingAt(adj: { ang: number; keys?: { t: number; ang: number }[] }, t: number) {
+  const k = adj.keys;
+  if (!k || !k.length) return adj.ang;
+  if (t <= k[0].t) return k[0].ang;
+  for (let i = 1; i < k.length; i++)
+    if (t <= k[i].t) {
+      const u = (t - k[i - 1].t) / (k[i].t - k[i - 1].t);
+      return k[i - 1].ang + (k[i].ang - k[i - 1].ang) * u * u * (3 - 2 * u);
+    }
+  return k[k.length - 1].ang;
+}
+
 /** a camera turned round a vertical axis through `pivot` */
 function swingAbout(c: CamPose, pivot: THREE.Vector3, ang: number): CamPose {
   const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ang);
@@ -570,6 +599,43 @@ function profileOf(c: CamPose, a: THREE.Vector3, face: THREE.Vector3) {
   return Math.acos(Math.max(-1, Math.min(1, toCam.dot(face))));
 }
 
+/**
+ * how much the other actor (head, and shoulders below it) covers the subject's face from a camera: 0 clear, up
+ * to ~1 when squarely in front of it (angular overlap of their discs)
+ */
+function occlusion(c: CamPose, a: THREE.Vector3, b?: THREE.Vector3) {
+  if (!b) return 0;
+  const da = a.distanceTo(c.pos);
+  const ta = a.clone().sub(c.pos).normalize();
+  let worst = 0;
+  for (const [p, r] of [
+    [b, 0.24],
+    [b.clone().add(V(0, -0.42, 0)), 0.26],
+  ] as [THREE.Vector3, number][]) {
+    const db = p.distanceTo(c.pos);
+    if (db >= da) continue;
+    const ang = ta.angleTo(p.clone().sub(c.pos).normalize());
+    const need = Math.atan(0.2 / da) + Math.atan(r / Math.max(0.05, db));
+    if (ang < need) worst = Math.max(worst, (need - ang) / need);
+  }
+  return worst;
+}
+
+/** how much of the frame's width the other actor's head takes, beyond a soft sliver at the edge (0 = fine) */
+function otherInFrame(c: CamPose, b: THREE.Vector3 | undefined, aspect: number) {
+  if (!b) return 0;
+  const inv = camOf(c, aspect).matrixWorldInverse;
+  const v = b.clone().applyMatrix4(inv);
+  const d = -v.z;
+  if (d < 0.05) return 0;
+  const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
+  const x = v.x / d / tanH, y = v.y / d / tanV;
+  const r = 0.26 / d / tanH;
+  if (y < -1.4 || y > 1.4) return 0;
+  const w = Math.max(0, Math.min(1, x + r) - Math.max(-1, x - r)) / 2;
+  return Math.max(0, w - SINGLE_SLIVER);
+}
+
 /** the camera never stands inside the other actor */
 function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
   return !b || Math.hypot(pos.x - b.x, pos.z - b.z) > 0.3 || pos.y > b.y + 0.35;
@@ -580,21 +646,23 @@ function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
  * subject (on the master's side of the eye-line, never into profile), a rise toward the other's eye-line
  * (a seated subject seen from a standing one's side looks over what they carry), a dolly in past them
  */
-function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number): { ang: number; k: number; dy: number } {
+function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number): { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] } {
   const cost = (ang: number, k: number, dy: number) => {
     let bad = 0;
     for (const s of samples) {
       const c = adjustCam(s.cam, s.a, ang, k, dy);
       if (s.b && !onWideSide(s.a, s.b, c.pos, widePos)) return Infinity;
       if (!clearOf(c.pos, s.b)) return Infinity;
-      const prof = profileOf(c, s.a, s.face) - profileOf(s.cam, s.a, s.face);
-      bad += intrusion(c, s.blockers, aspect) + 0.6 * Math.max(0, prof) / samples.length;
+      // never past three-quarters: the lens within FACE_MAX of where the face points
+      const pr = profileOf(c, s.a, s.face);
+      const prof = pr - profileOf(s.cam, s.a, s.face);
+      bad += intrusion(c, s.blockers, aspect) + 6 * occlusion(c, s.a, s.b) + (4 * otherInFrame(c, s.b, aspect) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
     }
     return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + 0.25 * dy;
   };
-  let best = { ang: 0, k: 1, dy: 0 };
+  let best: { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] } = { ang: 0, k: 1, dy: 0 };
   let bestC = cost(0, 1, 0);
-  if (bestC === 0) return best;
+  if (bestC === 0 && samples.every((sm) => profileOf(sm.cam, sm.a, sm.face) <= FACE_MAX)) return best;
   for (const dy of RISE_STEPS)
     for (const k of DOLLY_STEPS)
       for (let i = 0; i * 0.04 <= MAX_SWING + 1e-6; i++)
@@ -606,7 +674,33 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
             best = { ang, k, dy };
           }
         }
-  if (DEBUG_CAM) console.warn(`[toy-adjust] ${JSON.stringify(best)} cost ${bestC.toFixed(3)} (unadjusted ${cost(0, 1, 0).toFixed(3)})`);
+  // a long shot follows the face: each sampled moment's own best swing near the shot's, the change rate-limited
+  // (a slow pan), interpolated in time by swingAt
+  if (samples.length > 1) {
+    const keys = samples.map((sm) => {
+      let bA = best.ang, bC = Infinity;
+      for (let d = -0.6; d <= 0.6001; d += 0.04) {
+        const ang = best.ang + d;
+        if (Math.abs(ang) > MAX_SWING + 0.3) continue;
+        const c = adjustCam(sm.cam, sm.a, ang, best.k, best.dy);
+        if (sm.b && !onWideSide(sm.a, sm.b, c.pos, widePos)) continue;
+        if (!clearOf(c.pos, sm.b)) continue;
+        const pr = profileOf(c, sm.a, sm.face);
+        const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
+        if (cc < bC) {
+          bC = cc;
+          bA = ang;
+        }
+      }
+      return { t: sm.t, ang: bA };
+    });
+    for (let i = 1; i < keys.length; i++) {
+      const m = PAN_RATE * (keys[i].t - keys[i - 1].t);
+      keys[i].ang = keys[i - 1].ang + clampN(keys[i].ang - keys[i - 1].ang, -m, m);
+    }
+    (best as { keys?: { t: number; ang: number }[] }).keys = keys;
+  }
+  if (DEBUG_CAM) console.warn(`[toy-adjust] ${JSON.stringify(best)} cost ${bestC.toFixed(3)} (unadjusted ${cost(0, 1, 0).toFixed(3)}) prof0 ${samples.map((s) => profileOf(s.cam, s.a, s.face).toFixed(2))} prof ${samples.map((s) => profileOf(adjustCam(s.cam, s.a, best.ang, best.k, best.dy), s.a, s.face).toFixed(2))} side ${[-0.8, -0.4, 0.4, 0.8].map((a) => samples.every((s) => !s.b || onWideSide(s.a, s.b, adjustCam(s.cam, s.a, a, 1, 0).pos, widePos)) ? 'ok' : 'x').join(',')}`);
   return best;
 }
 
@@ -656,7 +750,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           }
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - 0.22) * 3 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof;
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - 0.22) * 3 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof + 4 * occlusion(c, s.a, s.b);
         }
         if (err < bestErr) {
           bestErr = err;
