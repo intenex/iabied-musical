@@ -229,6 +229,18 @@ export class RoomSet {
     {
       const ad = Hl.adaDoor;
       this.line(L, [V(ad.x, 0, ad.zc - ad.w / 2), V(ad.x, ad.h, ad.zc - ad.w / 2), V(ad.x, ad.h, ad.zc + ad.w / 2), V(ad.x, 0, ad.zc + ad.w / 2)], 1.3, 0.28);
+      // her crescent-moon nightlight low on the hall wall
+      {
+        const nx = -3.9, ny = 0.32, nz = Hl.z0 + 0.005;
+        const o: number[] = [], i2: number[] = [];
+        for (let i = 0; i <= 20; i++) {
+          const a = -Math.PI / 2 + (i / 20) * Math.PI;
+          o.push(nx + Math.cos(a) * 0.045, ny + Math.sin(a) * 0.045, nz);
+          i2.push(nx + Math.cos(a) * 0.045 * 0.35, ny + Math.sin(a) * 0.045, nz);
+        }
+        L.stroke(o, 21, { width: 1.6, color: [1.0, 0.76, 0.46], intensity: 1.2, glow: 1.4 });
+        L.stroke(i2, 21, { width: 1.2, color: [1.0, 0.76, 0.46], intensity: 0.7, glow: 1 });
+      }
       // the door stands ajar: a sliver of warm nightlight down its edge and under it
       this.line(L, [V(ad.x + 0.01, 0.04, ad.zc + ad.w / 2 - 0.1), V(ad.x + 0.01, ad.h - 0.04, ad.zc + ad.w / 2 - 0.1)], 2.0, 0.7, [1.0, 0.76, 0.46], false);
       this.line(L, [V(ad.x + 0.02, 0.008, ad.zc - ad.w / 2 + 0.05), V(ad.x + 0.02, 0.008, ad.zc + ad.w / 2 - 0.1)], 1.6, 0.5, [1.0, 0.76, 0.46], false);
@@ -323,6 +335,64 @@ export class RoomSet {
       this.line(L, [V(bn.x0, bn.h, bn.z0), V(bn.x0, bn.h, bn.z1), V(bn.x1, bn.h, bn.z1)], 1.2, 0.3);
       this.line(L, [V(bn.x0, bn.h, bn.z0), V(bn.x0, 0.02, bn.z0)], 1.0, 0.22);
       this.line(L, [V(bn.x0, bn.h, bn.z1), V(bn.x0, 0.02, bn.z1)], 1.0, 0.22);
+    }
+    // the left wall behind June: two oak shelves with books, plants and a radio, a big print above
+    {
+      const ls = DR.leftShelf, x = ls.x, d = ls.depth;
+      for (const y of ls.ys) {
+        this.line(L, [V(x, y, ls.z0), V(x + d, y, ls.z0), V(x + d, y, ls.z1), V(x, y, ls.z1)], 1.3, 0.34, ink, false);
+        this.line(L, [V(x + d, y - 0.025, ls.z0), V(x + d, y - 0.025, ls.z1)], 0.9, 0.16, ink, false);
+      }
+      // books (a run of spines on the lower shelf), a radio and a pot on the upper one
+      const y0 = ls.ys[0];
+      let zz = ls.z0 + 0.06, k = 0;
+      while (zz < ls.z0 + 0.62) {
+        const w = 0.025 + 0.02 * hash(k + 40), h = 0.17 + 0.07 * hash(k + 70), lean = k === 7 ? 0.05 : 0;
+        this.line(L, [V(x + 0.18, y0, zz), V(x + 0.18, y0 + h, zz + lean), V(x + 0.18, y0 + h, zz + w + lean), V(x + 0.18, y0, zz + w)], 0.9, 0.22, ink, false);
+        zz += w + 0.004;
+        k++;
+      }
+      const y1 = ls.ys[1];
+      const rz = ls.z0 + 0.25;
+      this.line(L, [V(x + 0.16, y1, rz), V(x + 0.16, y1 + 0.13, rz), V(x + 0.16, y1 + 0.13, rz + 0.24), V(x + 0.16, y1, rz + 0.24), V(x + 0.16, y1, rz)], 1.0, 0.26, ink, false);
+      const dial: THREE.Vector3[] = [];
+      for (let i = 0; i <= 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        dial.push(V(x + 0.161, y1 + 0.065 + Math.sin(a) * 0.035, rz + 0.17 + Math.cos(a) * 0.035));
+      }
+      this.line(L, dial, 0.9, 0.22, ink, false);
+      this.line(L, [V(x + 0.16, y1 + 0.13, rz + 0.04), V(x + 0.16, y1 + 0.3, rz + 0.1)], 0.8, 0.18, ink, false);
+      const pz = ls.z1 - 0.2;
+      this.line(L, [V(x + 0.12, y1, pz - 0.06), V(x + 0.12, y1 + 0.12, pz - 0.07), V(x + 0.12, y1 + 0.12, pz + 0.07), V(x + 0.12, y1, pz + 0.06)], 1.0, 0.26, ink, false);
+      for (let j = 0; j < 5; j++) {
+        const a = -1.0 + j * 0.5;
+        const leaf: THREE.Vector3[] = [];
+        for (let i = 0; i <= 8; i++) {
+          const u = i / 8;
+          leaf.push(V(x + 0.12, y1 + 0.12 + Math.sin(u * Math.PI * 0.7) * 0.12, pz + Math.sin(a) * 0.14 * u));
+        }
+        this.line(L, leaf, 0.9, 0.24, [0.55, 0.78, 0.55], false);
+      }
+      // the big print above
+      const pc = (ls.z0 + ls.z1) / 2, pw = 0.8, ph = 0.5, py = 2.12;
+      this.line(L, [V(x + 0.01, py - ph / 2, pc - pw / 2), V(x + 0.01, py + ph / 2, pc - pw / 2), V(x + 0.01, py + ph / 2, pc + pw / 2), V(x + 0.01, py - ph / 2, pc + pw / 2), V(x + 0.01, py - ph / 2, pc - pw / 2)], 1.1, 0.28, ink, false);
+      this.line(L, [V(x + 0.012, py - ph / 2 + 0.05, pc - pw / 2 + 0.05), V(x + 0.012, py + ph / 2 - 0.05, pc - pw / 2 + 0.05), V(x + 0.012, py + ph / 2 - 0.05, pc + pw / 2 - 0.05), V(x + 0.012, py - ph / 2 + 0.05, pc + pw / 2 - 0.05), V(x + 0.012, py - ph / 2 + 0.05, pc - pw / 2 + 0.05)], 0.8, 0.14, ink, false);
+    }
+    // the sconce on the right wall (off: the lamp's off), the light switches
+    {
+      const sc = DR.sconce;
+      this.line(L, [V(sc.x - 0.005, sc.y - 0.08, sc.z - 0.04), V(sc.x - 0.005, sc.y + 0.02, sc.z - 0.04), V(sc.x - 0.005, sc.y + 0.02, sc.z + 0.04), V(sc.x - 0.005, sc.y - 0.08, sc.z + 0.04), V(sc.x - 0.005, sc.y - 0.08, sc.z - 0.04)], 1.0, 0.28, ink, false);
+      const globe: THREE.Vector3[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        globe.push(V(sc.x - 0.11, sc.y + 0.07 + Math.sin(a) * 0.075, sc.z + Math.cos(a) * 0.075));
+      }
+      this.line(L, globe, 1.1, 0.3, ink, false);
+      this.line(L, [V(sc.x - 0.005, sc.y - 0.03, sc.z), V(sc.x - 0.09, sc.y + 0.0, sc.z)], 1.0, 0.26, ink, false);
+      for (const [wx, wy, wz] of DR.switches) {
+        const sgn = wx < 0 ? 1 : -1;
+        this.line(L, [V(wx + sgn * 0.004, wy - 0.05, wz - 0.035), V(wx + sgn * 0.004, wy + 0.05, wz - 0.035), V(wx + sgn * 0.004, wy + 0.05, wz + 0.035), V(wx + sgn * 0.004, wy - 0.05, wz + 0.035), V(wx + sgn * 0.004, wy - 0.05, wz - 0.035)], 0.9, 0.24, ink, false);
+      }
     }
     // the camera-side wall: sideboard, bookcase, art (seen in reverse shots)
     {
