@@ -12,8 +12,9 @@ import { buildKitchen, type KitchenParts } from './set-kitchen.ts';
 import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
 import { buildProps, restMatrix, LID_OPEN, GLASS, type PropParts, type PropRig } from './set-props.ts';
 import { buildCity, type City } from './set-city.ts';
-import { night } from './set-night.ts';
+import { night, skyDir } from './set-night.ts';
 import { openness, leafAngle, closerArm } from './set-openings.ts';
+import { buildMoonbeam, type Moonbeam } from './set-moonbeam.ts';
 import { drawPhone } from './set-tex.ts';
 
 /**
@@ -36,6 +37,7 @@ import { drawPhone } from './set-tex.ts';
  *   set.targetWorld(name) → Vector3                  // a prop's live centre (or a mark's eye target), for eye-lines
  *   set.cameras(portrait) → { wide, window, kitchen, door, hall, reverse } as camera.ts CamPose
  *   set.screenGlow() → { laptop, phone, laptopPos, phonePos }   // the screens' levels (0..1) and positions
+ *   set.darkLights() → { dark, moonDir, moonCol, cityPos, cityCol }   // the dark kitchen's lights (DARK, lamp off)
  *   set.env, set.envLevel                            // the kitchen's reflections, and their level tonight
  *   set.bulb                                         // the pendant bulb (eye catchlights)
  *   set.lights                                       // every light, by name
@@ -74,6 +76,53 @@ export const LIGHT = {
   flame: 0.35,
   window: 1.0,
 };
+/**
+ * THE DARK KITCHEN (Act II: the lamp off in 10, 11, 12 and 13 until it comes back on). Moonlight is the key: the
+ * moon climbs (a stylised cheat) so the window's panes fall across the table and the floor in silver-blue; the
+ * window rims whoever sits with their back to it; the street's sodium glow warms the ceiling by the window; a cool
+ * fill from the camera side keeps faces legible; the laptop's and the phone's screens light the faces near them.
+ * The grade goes cool and deep. The switch-off reads as an event (the eyes adjusting: the room emerges from near
+ * black over ADAPT s), the switch-on as a dazzle (the exposure flares and settles over FLARE s).
+ */
+export const DARK = {
+  /** the moon's height for the room light while the lamp is off (deg) */
+  moonEl: 27,
+  /** moonlight: strength (× the night's key) and colour */
+  moon: 3.9,
+  moonCol: 0x9db4ff,
+  /** the moonbeam's haze (set-moonbeam.ts) */
+  beam: 0.14,
+  /** the window's area light, × in the dark */
+  window: 2.2,
+  /** the cool fill from the camera side (the moon's bounce off the room) */
+  fill: 0.5,
+  fillCol: 0x8d8cc0,
+  /** the street's sodium glow up onto the ceiling by the window */
+  city: 2.4,
+  cityCol: 0xff9a4a,
+  /** the ambient sky light, × in the dark (deeper shadows), and its colour (less blue than the sky: the room's own dark) */
+  amb: 0.5,
+  ambCol: 0x2f3550,
+  /** the phone's screen light, × in the dark (it lights the face reading it) */
+  phone: 3.2,
+  /** the laptop's screen light, × in the dark */
+  laptop: 0.7,
+  /** the grade in the dark */
+  exposure: 1.32,
+  contrast: 1.09,
+  saturation: 1.0,
+  lift: [0.004, 0.007, 0.015] as [number, number, number],
+  vignette: 0.42,
+  bloom: 0.15,
+  /** the eyes adjusting after the switch-off (s), and the exposure they start from */
+  adapt: 2.4,
+  adaptFrom: 0.42,
+  /** the switch-on dazzle: extra exposure and bloom, decaying over FLARE s */
+  flare: 0.5,
+  flareBloom: 0.35,
+  flareT: 0.45,
+};
+
 /** the transmission buffer behind the glass of water, as a share of the frame (cost: 1 = +20% a frame in view) */
 export const TRANSMISSION_SCALE = 0.5;
 /** render the shadow maps once per output frame instead of every sub-frame (cost) */
@@ -116,6 +165,7 @@ export class KitchenSet {
   furniture!: FurnitureParts;
   pr!: PropParts;
   city!: City;
+  beam!: Moonbeam;
   lights!: {
     pendant: THREE.SpotLight;
     fill: THREE.SpotLight;
@@ -128,6 +178,7 @@ export class KitchenSet {
     freezer: THREE.RectAreaLight;
     landing: THREE.SpotLight;
     flame: THREE.PointLight;
+    city: THREE.RectAreaLight;
   };
   private cam: THREE.Camera | null = null;
   private cin: Cinema | null = null;
@@ -137,6 +188,8 @@ export class KitchenSet {
   private glow = { laptop: 0, phone: 0, laptopPos: V(), phonePos: V() };
   private configured = '';
   private dropCache = new Map<string, string>();
+  /** how dark the kitchen is this sub-frame (0 lamp lit … 1 off): darkLights() */
+  private dark = 0;
   /** the interaction QA (qa.ts) reads the last frame and the grips the cast handed over */
   qa = false;
   qaFrame?: ToyStageFrame & { state: StageState };
@@ -184,6 +237,8 @@ export class KitchenSet {
     this.root.add(this.room.root, this.kitchen.root, this.furniture.root, this.city.root);
     for (const p of Object.values(this.pr.props)) this.root.add(p.obj);
     this.root.add(this.pr.trivet, this.pr.plate, this.pr.caustic);
+    this.beam = buildMoonbeam();
+    this.root.add(this.beam.mesh);
     this.bulb.copy(this.room.bulbPos);
     this.buildLights();
   }
@@ -261,7 +316,13 @@ export class KitchenSet {
     const flame = new THREE.PointLight(0x4a86ff, 0, 0.9, 2);
     flame.position.set(KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.05, KITCHEN.stove.burner[2] + 0.05);
     R.add(flame);
-    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame };
+    // the street's sodium glow, up through the window onto the ceiling and the upper walls (the dark kitchen)
+    // (low in the window, tipped up into the room: a warm kick on hair, cheeks and the ceiling against the cool moon)
+    const city = new THREE.RectAreaLight(DARK.cityCol, 0, WINDOW.x1 - WINDOW.x0, 0.6);
+    city.position.set(WINDOW.cx, WINDOW.y0 + 0.15, ROOM.back - 0.08);
+    city.lookAt(WINDOW.cx + 0.4, 1.9, 0.6);
+    R.add(city);
+    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame, city };
   }
 
   /** enable the lights a scene needs (once per scene, so light counts stay fixed while it renders) */
@@ -322,12 +383,57 @@ export class KitchenSet {
     return out;
   }
 
+  /**
+   * the dark kitchen's lights for the cast's stylised face lighting (eye lights, skin glow, fills): how dark it is
+   * (0 lamp lit … 1 off), the moonlight (the direction TOWARD the moon through the window, and its colour) and the
+   * street's warm glow (its position low in the window, and its colour). Read after update().
+   */
+  darkLights() {
+    const k = this.lights.key;
+    return {
+      dark: this.dark,
+      moonDir: k.position.clone().sub(k.target.position).normalize(),
+      moonCol: k.color.clone().multiplyScalar(this.dark),
+      cityPos: this.lights.city.position.clone(),
+      cityCol: new THREE.Color(DARK.cityCol).multiplyScalar(this.lights.city.intensity / Math.max(1e-6, DARK.city)),
+    };
+  }
+
   screenGlow() {
     return { laptop: this.glow.laptop, phone: this.glow.phone, laptopPos: this.glow.laptopPos.clone(), phonePos: this.glow.phonePos.clone() };
   }
 
   /** the blackout: call after setting your own grade */
   grade(G: Grade, f: ToyStageFrame) {
+    // the dark kitchen's grade, the eyes adjusting after the switch-off, the dazzle at the switch-on
+    const st = f.state;
+    const n = night(f.clock);
+    const L0 = this.lampLevel(st, f.t);
+    const D = (1 - L0) * (1 - n.day);
+    if (D > 0) {
+      const mix = (a: number, b: number) => a + (b - a) * D;
+      G.exposure *= mix(1, DARK.exposure);
+      G.contrast = mix(G.contrast, DARK.contrast);
+      G.saturation = mix(G.saturation, DARK.saturation);
+      G.lift = [mix(G.lift[0], DARK.lift[0]), mix(G.lift[1], DARK.lift[1]), mix(G.lift[2], DARK.lift[2])];
+      G.vignette = mix(G.vignette, DARK.vignette);
+      G.bloom = mix(G.bloom, DARK.bloom);
+    }
+    const p = st.props.lamp;
+    if (p && p.since > -1e8) {
+      const dt = f.t - p.since;
+      if (p.value === 'off' && dt >= 0 && dt < DARK.adapt + 0.3) {
+        // the click: near black, then the moonlit room comes up as the eyes adjust
+        const u = smooth(clamp01((dt - 0.25) / DARK.adapt));
+        G.exposure *= DARK.adaptFrom + (1 - DARK.adaptFrom) * u;
+      }
+      if (p.value !== 'off' && dt >= 0 && dt < DARK.flareT * 4) {
+        const k = Math.exp(-dt / DARK.flareT) * smooth(clamp01(dt / 0.08));
+        G.exposure *= 1 + DARK.flare * k;
+        G.bloom += DARK.flareBloom * k;
+        G.halation += 0.2 * k;
+      }
+    }
     G.fade = Math.max(G.fade, this.blackout(f.state, f.frameT));
   }
 
@@ -378,17 +484,32 @@ export class KitchenSet {
 
     // ---- the night: sky, city, window light, moon/sun key, ambient
     this.city.update(n, t);
+    // the dark: how far the lamp is out (0 lit … 1 off), and how much of the night is still night (the dawn ends it)
+    const D = (1 - L0) * (1 - n.day);
+    this.dark = D;
     this.lights.window.color.copy(n.windowCol);
-    this.lights.window.intensity = n.windowI * LIGHT.window;
+    this.lights.window.intensity = n.windowI * LIGHT.window * (1 + (DARK.window - 1) * D);
     const keyTarget = V(-0.2, 0.6, 0.2);
+    // in the dark the moon climbs for the room's light, so the window's panes fall across the table and the floor
+    const md = n.moonDir;
+    const az = THREE.MathUtils.radToDeg(Math.atan2(md.x, -md.z));
+    const keyDir = n.keyDir.clone().lerp(skyDir(az, DARK.moonEl), D * n.moon).normalize();
     this.lights.key.target.position.copy(keyTarget);
-    this.lights.key.position.copy(keyTarget).addScaledVector(n.keyDir, 8);
-    this.lights.key.color.copy(n.keyCol);
-    this.lights.key.intensity = n.keyI;
+    this.lights.key.position.copy(keyTarget).addScaledVector(keyDir, 8);
+    this.lights.key.color.copy(n.keyCol).lerp(new THREE.Color(DARK.moonCol), D);
+    this.lights.key.intensity = n.keyI * (1 + (DARK.moon - 1) * D);
+    // the moonbeam: the window's light as a faint shaft of haze (only in the dark)
+    this.beam.update(keyDir.clone().negate(), DARK.beam * D * n.moon, this.lights.key.color, t);
+    // the cool bounce from the camera side, and the street's warm glow on the ceiling
+    if (D > 0) {
+      this.lights.fill.color.set(0xf0e2d0).lerp(new THREE.Color(DARK.fillCol), D);
+      this.lights.fill.intensity += DARK.fill * D;
+    } else this.lights.fill.color.set(0xf0e2d0);
+    this.lights.city.intensity = DARK.city * D * (0.6 + 0.4 * n.lit / 0.5);
     // the hemisphere's ground carries the lamp's warm bounce off the table and floor while it's on
-    this.lights.hemi.color.copy(n.ambSky);
+    this.lights.hemi.color.copy(n.ambSky).lerp(new THREE.Color(DARK.ambCol), D);
     this.lights.hemi.groundColor.copy(n.ambGround).lerp(BOUNCE, 0.6 * L0);
-    this.lights.hemi.intensity = n.ambI + 0.22 * L0;
+    this.lights.hemi.intensity = (n.ambI + 0.22 * L0) * (1 + (DARK.amb - 1) * D);
     this.envLevel = 0.35 + 0.65 * L0 + 0.6 * n.day;
     this.kit.setEnvLevel(this.envLevel);
 
@@ -436,12 +557,13 @@ export class KitchenSet {
     this.pr.lid.rotation.x = -LID_OPEN * lidOpen;
     const scr = (scrOf(prevLap ?? lap) + (scrOf(lap) - scrOf(prevLap ?? lap)) * lidU) * (this.pr.props.laptop.obj.visible ? 1 : 0);
     this.pr.laptopScreenMat.color.setScalar(0.04 + 1.36 * scr);
-    this.lights.laptop.intensity = LIGHT.laptop * scr;
+    this.lights.laptop.intensity = LIGHT.laptop * scr * (1 + (DARK.laptop - 1) * (1 - this.lampLevel(st, t)));
     this.glow.laptop = scr;
     this.pr.laptopScreen.getWorldPosition(this.glow.laptopPos);
     const ph = this.openAmount(st, 'phone', 0.25, 'up');
     this.pr.phoneScreenMat.color.setScalar(0.02 + 1.3 * ph);
-    this.lights.phone.intensity = LIGHT.phone * ph;
+    // in the dark the phone's screen is the brightest thing near his face
+    this.lights.phone.intensity = LIGHT.phone * ph * (1 + (DARK.phone - 1) * (1 - this.lampLevel(st, t)));
     this.glow.phone = ph;
     this.pr.phoneScreen.getWorldPosition(this.glow.phonePos);
 
