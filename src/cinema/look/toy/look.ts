@@ -23,6 +23,8 @@ const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'ok
 /** look-dev: &toycam=wide|window|kitchen|door|hall|reverse forces one of the set's cameras */
 const DEBUG_CAM = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toycamdebug');
 const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
+/** look-dev: &toycam=x,y,z,tx,ty,tz[,fov] places a free camera (for checking contacts up close) */
+const FREE_CAM = FORCE_CAM && /^[-\d.]+(,[-\d.]+){5,6}$/.test(FORCE_CAM) ? FORCE_CAM.split(',').map(Number) : null;
 /** a head's height in world metres (camera.ts framings scale with it) */
 const HEAD = 0.44;
 /** the warm bounce off the lit table top into the faces (stylised fill, linear) */
@@ -139,6 +141,7 @@ class ToyLook implements Look {
     const base = this.chooseWide(f, cams, P, cin.aspect);
     let cam: CamPose;
     if (FORCE_CAM && cams[FORCE_CAM]) cam = cams[FORCE_CAM];
+    else if (FREE_CAM) cam = { pos: V(FREE_CAM[0], FREE_CAM[1], FREE_CAM[2]), target: V(FREE_CAM[3], FREE_CAM[4], FREE_CAM[5]), fov: FREE_CAM[6] ?? 30, focus: Math.hypot(FREE_CAM[0] - FREE_CAM[3], FREE_CAM[1] - FREE_CAM[4], FREE_CAM[2] - FREE_CAM[5]) };
     else {
       cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan);
       keepInRoom(cam);

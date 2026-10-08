@@ -381,6 +381,8 @@ export class ToyCharacter {
   meshes: THREE.Mesh[] = [];
 
   private constructor(readonly id: CharId) {
+    // named for the interaction QA (render/toy-qa.ts finds the cast by name)
+    this.root.name = `toy-${id}`;
     this.anchors = faceAnchors(id);
     const J = bindJoints(id);
     this.bind = Object.fromEntries(BONES.map((b) => [b, V(J[b])])) as Record<BoneName, THREE.Vector3>;
