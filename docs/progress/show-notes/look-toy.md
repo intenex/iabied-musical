@@ -4,11 +4,16 @@ Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Mine: `src/cine
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
-## Where things stand (2026-10-08, toy-scenes' second session; last commit f0edd938)
+## Where things stand (2026-10-08, toy-scenes' second session, wrapped at the usage limit; last code commit f0edd938)
 
 - **book-01 is released.** **book-02 is done:** the director's two release blockers are fixed (below) and its QA is clean (`<M>/toy-scenes/qa02/book-02-qa.md`, 0 issues).
 - **book-03 is reported, waiting for the director's notes.** Its QA is clean (`<M>/toy-scenes/qa03/`). Sheets: `<M>/toy-scenes/b03-r3/{land,port}/book-03_sheet.jpg`; strips `<M>/toy-scenes/b03-{open,walk,end}/`.
-- **Next:** 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, then 14–19, in release order. For each: read the script, run the QA, render stills in both aspects at every shot's midpoint (`shots.mts NN`) plus 12 fps strips at the staged moments, measure skin parity (below), fix, three rounds, report, stop.
+- **book-03 passed the director's review** (keep the loose high reverse at 9.5 s; the OTS slivers over June are fine as approved, optionally a touch smaller in portrait only if it's a one-constant change).
+- **book-04 is started, nothing fixed yet** (the session wrapped at the usage limit right after the first pass):
+  - QA `<M>/toy-scenes/qa04/book-04-qa.md`, 4 issues: (1) the sandwich inside Felix's forearm 30.0–30.25 s on the put-down (`drop sandwich` at 29.71 onto the plate at PROP_REST.sandwich, (0.03, 0.2), yaw 0.4): the same class as 02's phone (the 'pinch' landing from the set's grip bends the wrist back toward the elbow); give the sandwich the phoneFlip treatment (an end-for-end rule for 'pinch' slabs, the grip shift considered) and check the landing orientation against restMatrix; (2) Felix's right thigh 3.8 cm into the table top 1.88–2.5 s as he sits (the `sit chair-felix ~` at 0.6: walk from the table mark 0.6–2.2, sit 2.2–3.1): the thighs go under the table edge while the hips are still high; (3) the feet touch at 1.88 (the walk's last step into the sit); (4) a right-foot slide at 3.88 (29 cm/s, the scoot in).
+  - Stills: `<M>/toy-scenes/b04-r1/{land,port}/book-04_sheet.jpg` (midpoints 0.85,4.4,8.61,10.96,14.8,19.09,31.1,44.26,48.86; not yet reviewed at full size). Strips: the sit from the master wide `<M>/toy-scenes/b04-sit/book-04_sheet.jpg` (0.5–4.5 at 12 fps), the drop from a window-side camera `<M>/toy-scenes/b04-drop/book-04_sheet.jpg` (29.4–31.5; `--q '&toycam=0.95,1.3,-1.05,0.35,0.7,0.1,32'`). Skin: Felix's close 4.4 lit cheek 0.48, June's close 31.1 0.37, June's single 48.86 0.35 (measure again after the fixes; within 10% is the target).
+  - Next command: `npx tsx render/toy-qa.ts --video book-04 --out <M>/toy-scenes/qa04 --crops 6`, then the drop strip above, fix perform.ts, three rounds, report.
+- **Next:** 04 (above), 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, then 14–19, in release order. For each: read the script, run the QA, render stills in both aspects at every shot's midpoint (`shots.mts NN`) plus 12 fps strips at the staged moments, measure skin parity (below), fix, three rounds, report, stop.
 - **Timing changes under us** (re-voices and restagings). Never hard-code times; pick frames with the shots tool.
 
 ### Done this session (02 and 03)
