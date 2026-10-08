@@ -19,22 +19,44 @@ import { clockHours, type SceneInfo } from './look.ts';
 
 const scripts = import.meta.glob('/show/book/*.md', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
 
-export async function loadScene(id: string): Promise<SceneInfo> {
-  const file = Object.keys(scripts).find((f) => {
-    const m = /\/(\d+[a-z]?)-[^/]*\.md$/.exec(f);
-    return m && `book-${m[1]}` === id;
-  });
-  if (!file) throw new Error(`no script for ${id} in show/book/`);
-  const script = parseScript(await scripts[file](), file);
+async function fetchTiming(id: string): Promise<SceneTiming> {
   const r = await fetch(`/show/timing/${id}.json`);
   if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) throw new Error(`${id} isn't voiced yet (public/show/timing/${id}.json): run tools/voice`);
-  const timing = (await r.json()) as SceneTiming;
+  return (await r.json()) as SceneTiming;
+}
+
+/** a scene (`book-01`) or one of its play-along side questions (`book-01~why-quit`) */
+export async function loadScene(id: string): Promise<SceneInfo> {
+  const [parentId, side] = id.split('~');
+  const file = Object.keys(scripts).find((f) => {
+    const m = /\/(\d+[a-z]?)-[^/]*\.md$/.exec(f);
+    return m && `book-${m[1]}` === parentId;
+  });
+  if (!file) throw new Error(`no script for ${parentId} in show/book/`);
+  const script = parseScript(await scripts[file](), file);
+  let timing = await fetchTiming(id);
+  let clock0 = clockHours(script.meta.clock);
+  if (side) {
+    // a side question plays in the kitchen as it stands where the side sits in its scene: the
+    // scene's staging up to the last line before it, replayed as the side's opening (t = 0) state
+    // (glances and gestures are moments, so they don't carry over)
+    const first = script.items.find((it) => it.side === side);
+    if (!first) throw new Error(`${parentId} has no side question "${side}"`);
+    const parent = await fetchTiming(parentId);
+    const before = parent.lines.filter((l) => l.src < first.src);
+    const anchor = before.length ? before[before.length - 1].t1 : 0;
+    const seed = parent.events
+      .filter((e) => (e.kind === 'do' || e.kind === 'set') && e.t <= anchor && !/^\S+\s+(look|gesture)\b/.test(e.text))
+      .map((e) => ({ ...e, t: 0, line: 0 }));
+    timing = { ...timing, events: [...seed, ...timing.events] };
+    clock0 += anchor / 3600;
+  }
   const speakers = new Set(timing.lines.map((l) => l.speaker));
-  for (const e of timing.events) if (e.kind === 'do') speakers.add(e.text.split(/\s+/)[0]);
   const cast = [...speakers];
+  for (const e of timing.events) if (e.kind === 'do' && !cast.includes(e.text.split(/\s+/)[0])) cast.push(e.text.split(/\s+/)[0]);
   // lamps are on unless a scene says otherwise; the kitchen opens with the window shut
   const blocking = new Blocking(timing, cast, { lamp: 'on', window: 'closed', door: 'closed', phone: 'down', laptop: 'on', icecube: 1 });
-  return { id, meta: script.meta, script, timing, director: new Director(script, timing, cast.filter((c) => speakers.has(c) && timing.lines.some((l) => l.speaker === c))), blocking, cast, clock0: clockHours(script.meta.clock) };
+  return { id, meta: script.meta, script, timing, director: new Director(script, timing, cast.filter((c) => speakers.has(c))), blocking, cast, clock0 };
 }
 
 export async function sceneVideo(id: string): Promise<CinemaVideoDef> {

@@ -8,18 +8,15 @@ import type { Look, SceneInfo, StageFrame } from './look.ts';
  * everyone is, the Director for the acting cues and the shot, and hands a
  * StageFrame to the look on screen.
  *
- * Two looks: the Designer Toy kitchen, and Lumen (lines of light) whenever the
- * lamp is off (Act II: June switches it off in scene 10 and back on in 13).
- * The switch: the toy kitchen plays the lamp going out over TOY_LIGHTS_OUT s
- * (from the @set's time), then Lumen takes over and draws itself on; when the
- * lamp comes back on, the toy kitchen takes over at once and lights up.
+ * One look for every scene: the Designer Toy kitchen (the user's call,
+ * 2026-10-08: a single style throughout). With the lamp off (Act II: June
+ * switches it off in scene 10 and back on in 13) the toy kitchen plays in the
+ * dark by its own night light. The overture and curtain call use the exterior
+ * look, which wraps the toy kitchen.
  *
  * Looks register in LOOKS; `?look=preview` forces the blocking preview (grey
- * stand-ins) for checking a scene's staging before the real looks exist.
+ * stand-ins) and `?look=lumen` the retired lines-of-light look, for reference.
  */
-
-/** how long the toy kitchen plays the lamp going out before Lumen takes over (s) */
-export const TOY_LIGHTS_OUT = 0.8;
 
 const LOOKS: Record<string, () => Promise<{ createLook(): Look }>> = {
   toy: () => import('../../cinema/look/toy/look.ts'),
@@ -41,9 +38,7 @@ interface Loaded {
 function lookName(scene: SceneInfo, t: number): string {
   if (forced) return forced;
   if (scene.meta.set === 'city' || scene.meta.set === 'city-dawn') return 'exterior';
-  const lamp = scene.blocking.at(t).props.lamp;
-  if (!lamp || lamp.value !== 'off') return 'toy';
-  return t >= lamp.since + TOY_LIGHTS_OUT ? 'lumen' : 'toy';
+  return 'toy';
 }
 
 /** when the look on screen at t took over */
