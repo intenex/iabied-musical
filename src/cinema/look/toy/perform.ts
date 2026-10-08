@@ -4,7 +4,7 @@ import type { ActorState } from '../../../show/stage/blocking.ts';
 import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
-import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, type XZ } from './set-layout.ts';
+import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, type XZ } from './set-layout.ts';
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
@@ -47,6 +47,10 @@ export const EYE_CHEAT = 0.35;
 const PICK = { reach: 0.38, lift: 0.55 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.5, back: 0.45 };
+/** reading a held page: the most the head pitches down (rad); the eyes do the rest */
+const READ_PITCH = 0.1;
+/** the box resting at the hip: how far out from the hip it sits, and how far it drops (m, at S 1.45) */
+const BOX_REST = { out: 0.16, drop: -0.1 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -924,6 +928,36 @@ export class Performer {
     void lastPick;
   }
 
+  /** 0 = the box carried in front, 1 = resting at the hip: after standing still a moment, back before a walk */
+  private boxRestU(id: CastId, t: number) {
+    const walking = (tt: number) => {
+      if (tt < 0) return true;
+      const st = this.scene.blocking.at(tt).actors[id];
+      return !!st && st.walkT < 1 && st.u < 1;
+    };
+    let since = 99, until = 99;
+    for (let k = 0; k <= 16; k++)
+      if (walking(t - k * 0.1)) {
+        since = k * 0.1;
+        break;
+      }
+    for (let k = 0; k <= 14; k++)
+      if (walking(t + k * 0.1)) {
+        until = k * 0.1;
+        break;
+      }
+    return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until));
+  }
+
+  /** the carrier's side away from the master camera (+1 = their left), from their settled mark's facing */
+  private awaySide(id: CastId, t: number) {
+    const st = this.scene.blocking.at(t).actors[id];
+    const at = st ? this.place(st) : { x: 0, z: 0, yaw: 0 };
+    const cam = CAMERAS.wide.land.pos;
+    const toCam = V(cam[0] - at.x, 0, cam[2] - at.z);
+    return toCam.dot(leftOf(at.yaw)) > 0 ? -1 : 1;
+  }
+
   /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
   private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
@@ -990,7 +1024,7 @@ export class Performer {
         };
         if (read > 0) {
           // chest height, out to the holding hand's side: the eyes drop to it and the face stays clear
-          const C = head.clone().addScaledVector(fw, 0.27 * S).addScaledVector(UP, -0.22 * S).addScaledVector(lft, sg * 0.13 * S);
+          const C = head.clone().addScaledVector(fw, 0.28 * S).addScaledVector(UP, -0.19 * S).addScaledVector(lft, sg * 0.14 * S);
           const r = pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
           pose.wrist.lerp(r.wrist, read);
           pose.hand.slerp(r.hand, read);
@@ -1046,10 +1080,29 @@ export class Performer {
     void at;
     switch (prop) {
       case 'box': {
-        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its grips
+        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its grips.
+        // Standing still, it shifts round to rest on the hip away from the master camera (the side all the
+        // coverage lives on), so the carrier's body hides it from singles and over-the-shoulders.
         const ctx = this.ctx!;
-        const bottom = body.pelvis.clone().addScaledVector(fw, 0.27 * c.S / 1.45).addScaledVector(UP, 0.02 * c.S / 1.45);
-        const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI), V(1, 1, 1));
+        const S1 = c.S / 1.45;
+        const u = this.boxRestU(plan.id, t);
+        let m: THREE.Matrix4;
+        if (u <= 0) {
+          const bottom = body.pelvis.clone().addScaledVector(fw, 0.27 * S1).addScaledVector(UP, 0.02 * S1);
+          m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI), V(1, 1, 1));
+        } else {
+          const side = this.awaySide(plan.id, t);
+          const hw = DIMS[c.id].pelvis[0] * c.S;
+          // round the body on an arc: from straight ahead to the hip
+          const ang = (Math.PI / 2) * 0.78 * u * side;
+          const dir = fw.clone().applyAxisAngle(UP, ang);
+          const rad = 0.27 * S1 + (hw + BOX_REST.out - 0.27 * S1) * u;
+          const bottom = body.pelvis.clone().addScaledVector(dir, rad).addScaledVector(UP, (0.02 * S1) * (1 - u) + BOX_REST.drop * S1 * u);
+          // the box turns with its arc: at the left hip its +X (the right hand's side) faces forward, so the
+          // near hand crosses to its front and the far hand holds its back; mirrored at the right hip
+          const yaw = body.yaw + Math.PI + side * (Math.PI / 2) * u;
+          m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, yaw), V(1, 1, 1));
+        }
         const r = this.handForGrip(c, s, m.multiply(this.gripFor(ctx, 'box', s, true)), 'box');
         return { ...r, fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
       }
@@ -1168,6 +1221,8 @@ export class Performer {
     return {
       look,
       headFollow: 0.68,
+      // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
+      pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
       head,
       eyes: away ? { y: 0.1 } : {},
       blink,

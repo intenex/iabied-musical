@@ -63,6 +63,8 @@ export interface ArmPose {
 export interface FacePose {
   look?: THREE.Vector3 | null;
   headFollow?: number;
+  /** the most the look may pitch the head down (rad; reading keeps the face up, the eyes drop) */
+  pitchMax?: number;
   head?: { yaw?: number; pitch?: number; roll?: number };
   eyes?: { x?: number; y?: number };
   blink?: number;
@@ -471,6 +473,11 @@ export class ToyCharacter {
     this.headGroup.scale.setScalar(DIMS[id].headScale);
     rigid(geo.head, faceM, this.headGroup, 'head');
     rigid(geo.hair, look(W.hair), this.headGroup, 'hair');
+    // the top of the hair (head space), for framing headroom
+    for (const g of [geo.head, geo.hair]) {
+      g.computeBoundingBox();
+      this.crownY = Math.max(this.crownY, g.boundingBox!.max.y);
+    }
     if (geo.bands) rigid(geo.bands, look(W.bands), this.headGroup, 'bands');
     const F = FACE[id];
     const A = this.anchors;
@@ -583,7 +590,8 @@ export class ToyCharacter {
     }
     const follow = F.headFollow ?? 0.7;
     const yaw = Math.max(-1.2, Math.min(1.2, lookYaw * follow + (H.yaw ?? 0)));
-    const pitch = lookPitch * follow * 0.75 + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
+    const lookP = lookPitch * follow * 0.75;
+    const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
     const neckQ = chestQ.clone().multiply(qE(pitch * 0.35, yaw * 0.3, roll * 0.3));
     this.set('neck', neckQ, neckP);
@@ -754,6 +762,12 @@ export class ToyCharacter {
   headWorld() {
     this.headGroup.updateWorldMatrix(true, false);
     return new THREE.Vector3(0, 0.13, 0.02).applyMatrix4(this.headGroup.matrixWorld);
+  }
+  private crownY = 0;
+  /** the top of the head, hair included (world) */
+  crownWorld() {
+    this.headGroup.updateWorldMatrix(true, false);
+    return new THREE.Vector3(0, this.crownY, 0).applyMatrix4(this.headGroup.matrixWorld);
   }
   eyeWorld() {
     this.headGroup.updateWorldMatrix(true, false);
