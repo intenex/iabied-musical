@@ -49,9 +49,16 @@ export interface StrokeStyle {
   glow?: number;
   /** draw-on: only the first `draw` (0..1) of the length is shown, with a bright pen head */
   draw?: number;
+  /** this stroke's delay in a batch-wide shader reveal (0..1; default: hashed per stroke) */
+  delay?: number;
 }
 
-const STRIDE = 17;
+const hashSeq = (n: number) => {
+  const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+const STRIDE = 19;
 const _c = new THREE.Color();
 
 const VERT = /* glsl */ `
@@ -59,7 +66,12 @@ attribute vec3 aPrev;
 attribute vec3 aNext;
 attribute vec4 aSide;   // side, cap, width(px), glow
 attribute vec4 aColor;  // rgb, kind (0 line, 1 dot)
+attribute vec2 aRev;    // 0..1 along the stroke, the stroke's draw-on delay 0..1
 uniform vec2 uRes;
+uniform float uBlueMix;
+uniform vec3 uBlue;
+uniform vec3 uBlueOrigin;
+uniform float uBlueRadius;
 uniform float uScale, uMagRef, uMagK, uAperture, uFocus, uBias, uReflect, uPlaneY, uWidthMul;
 varying vec2 vUv;
 varying float vCore;
@@ -68,6 +80,7 @@ varying float vGlow;
 varying vec3 vCol;
 varying float vKind;
 varying vec3 vWorld;
+varying vec2 vRev;
 
 vec3 refl(vec3 p){ if(uReflect > 0.5) p.y = 2.0 * uPlaneY - p.y; return p; }
 vec2 toPx(vec4 c){ return (c.xy / max(c.w, 1e-4)) * 0.5 * uRes; }
@@ -109,8 +122,16 @@ void main(){
   vCore = core * 0.5;
   vBlur = blur;
   vGlow = aSide.w;
-  vCol = aColor.rgb * keep;
+  vec3 col = aColor.rgb;
+  // Act II: the room's lines take on the screens' blue (luminance kept)
+  if (uBlueMix > 0.0) {
+    // the blue spreads out from the screen: everything inside uBlueRadius has taken it on
+    float reach = 1.0 - smoothstep(uBlueRadius - 0.7, uBlueRadius + 0.7, distance(P, uBlueOrigin));
+    col = mix(col, uBlue * (dot(col, vec3(0.299, 0.587, 0.114)) * 1.35 + 0.01), uBlueMix * reach);
+  }
+  vCol = col * keep;
   vKind = kind;
+  vRev = aRev;
 }`;
 
 const FRAG = /* glsl */ `
@@ -118,6 +139,7 @@ uniform float uReflect, uPlaneY, uHot, uHalo;
 uniform vec4 uRect;      // table top: centre x, centre z, half x, half z
 uniform float uRectR;    // corner radius
 uniform vec3 uCam;
+uniform float uReveal;
 varying vec2 vUv;
 varying float vCore;
 varying float vBlur;
@@ -125,8 +147,16 @@ varying float vGlow;
 varying vec3 vCol;
 varying float vKind;
 varying vec3 vWorld;
+varying vec2 vRev;
 void main(){
   float fade = 1.0;
+  float pen = 0.0;
+  if (uReveal < 1.0) {
+    // draw-on: each stroke grows from its start, strokes staggered by their delay, a hot pen head
+    float p = clamp((uReveal - vRev.y * 0.45) / 0.55, 0.0, 1.0);
+    if (vRev.x > p) discard;
+    pen = p < 1.0 ? exp(-pow((p - vRev.x) * 28.0, 2.0)) : 0.0;
+  }
   if (uReflect > 0.5) {
     // the mirrored point lies below the table: keep it only where the eye ray crosses the top inside the rect
     float below = uPlaneY - vWorld.y;
@@ -152,6 +182,7 @@ void main(){
   // the white-hot centre: only when sharp (a blurred line is just its colour)
   float centre = core * (1.0 - smoothstep(0.0, r * 0.9 + 0.5, d)) * (vCore / (vCore + vBlur));
   vec3 col = vCol * core + hot * centre + vCol * halo;
+  col *= 1.0 + pen * 3.0;
   gl_FragColor = vec4(col * fade, 0.0);
 }`;
 
@@ -195,6 +226,7 @@ export class LumenLines {
     this.geom.setAttribute('aNext', new THREE.InterleavedBufferAttribute(this.ib, 3, 6));
     this.geom.setAttribute('aSide', new THREE.InterleavedBufferAttribute(this.ib, 4, 9));
     this.geom.setAttribute('aColor', new THREE.InterleavedBufferAttribute(this.ib, 4, 13));
+    this.geom.setAttribute('aRev', new THREE.InterleavedBufferAttribute(this.ib, 2, 17));
     this.ibuf = new THREE.BufferAttribute(this.index, 1);
     this.ibuf.setUsage(THREE.DynamicDrawUsage);
     this.geom.setIndex(this.ibuf);
@@ -216,6 +248,11 @@ export class LumenLines {
         uRect: { value: new THREE.Vector4(0, 0, 0.5, 0.5) },
         uRectR: { value: 0.05 },
         uCam: { value: new THREE.Vector3() },
+        uReveal: { value: 1 },
+        uBlueMix: { value: 0 },
+        uBlue: { value: new THREE.Vector3(0.047, 0.198, 1.0) },
+        uBlueOrigin: { value: new THREE.Vector3() },
+        uBlueRadius: { value: 100 },
       };
       const m = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -277,6 +314,7 @@ export class LumenLines {
   begin() {
     this.nv = 0;
     this.ni = 0;
+    this.seq = 0;
   }
 
   private col(c: StrokeStyle['color'], k: number): [number, number, number] {
@@ -285,9 +323,29 @@ export class LumenLines {
     return [_c.r * k, _c.g * k, _c.b * k];
   }
 
+  private curU = 0;
+  private curDelay = 0;
+  private seq = 0;
+  /** draw-on progress 0..1 for every line in this batch (1 = fully drawn) */
+  set reveal(r: number) {
+    this.uniforms.uReveal.value = r;
+    if (this.mirrorUniforms.uReveal) this.mirrorUniforms.uReveal.value = r;
+  }
+  /** 0..1 how much of the screens' blue the lines take on, within `radius` of `origin` */
+  setBlue(k: number, origin?: THREE.Vector3Like, radius = 100) {
+    for (const u of [this.uniforms, this.mirrorUniforms]) {
+      if (!u.uBlueMix) continue;
+      u.uBlueMix.value = k;
+      if (origin) (u.uBlueOrigin.value as THREE.Vector3).set(origin.x, origin.y, origin.z);
+      u.uBlueRadius.value = radius;
+    }
+  }
+
   private put(px: number, py: number, pz: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, side: number, cap: number, w: number, glow: number, r: number, g: number, b: number, kind: number) {
     const o = this.nv * STRIDE;
     const D = this.data;
+    D[o + 17] = this.curU;
+    D[o + 18] = this.curDelay;
     D[o] = px; D[o + 1] = py; D[o + 2] = pz;
     D[o + 3] = ax; D[o + 4] = ay; D[o + 5] = az;
     D[o + 6] = bx; D[o + 7] = by; D[o + 8] = bz;
@@ -355,6 +413,8 @@ export class LumenLines {
     }
     const base = this.nv;
     const head = cut ? 2.2 : 1;
+    this.curDelay = st.delay ?? hashSeq(this.seq++);
+    this.curU = 0;
     // start cap
     {
       const k = 0;
@@ -366,6 +426,7 @@ export class LumenLines {
       this.put(x, y, z, 2 * x - nx, 2 * y - ny, 2 * z - nz, nx, ny, nz, 1, -1, W[0], glow, r, g, b, 0);
     }
     for (let i = 0; i < cnt; i++) {
+      this.curU = (cut && i === cnt - 1 ? draw * total : L[i]) / total;
       const ip = Math.max(0, i - 1), inx = Math.min(cnt - 1, i + 1);
       const k = Math.min(i, n - 1);
       let r = perC ? cr * perC[k * 3] : cr, g = perC ? cg * perC[k * 3 + 1] : cg, b = perC ? cb * perC[k * 3 + 2] : cb;
@@ -408,6 +469,8 @@ export class LumenLines {
     if (this.nv + 6 > this.max) return;
     const [r, g, b] = this.col(color, intensity);
     const base = this.nv;
+    this.curU = 0;
+    this.curDelay = hashSeq(this.seq++);
     // tangent along world x; a dot has no direction, the profile is radial
     const ax = x - 1, bx = x + 1;
     this.put(x, y, z, ax, y, z, bx, y, z, -1, -1, width, glow, r, g, b, 1);

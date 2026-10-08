@@ -59,7 +59,7 @@ function circle(c: THREE.Vector3, r: number, n = 48, a0 = 0, a1 = Math.PI * 2, r
   return a;
 }
 
-function letterTexture() {
+export function letterTexture() {
   const cv = document.createElement('canvas');
   cv.width = 1024;
   cv.height = 1324;

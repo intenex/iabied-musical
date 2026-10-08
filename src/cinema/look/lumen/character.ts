@@ -63,6 +63,14 @@ export interface Pose {
   handL: HandPose;
   handR: HandPose;
   hairLag?: [number, number];
+  /** where they are: the floor point under the pelvis and the body's heading (rad; 0 faces +Z). Default: the constructor's seat */
+  root?: { pos: THREE.Vector3; yaw: number };
+  /** 1 = seated (pelvis on the seat), 0 = standing; in between = getting up or sitting down */
+  sit?: number;
+  /** seat height (m), default 0.47 */
+  seatY?: number;
+  /** walking: gait phase in cycles (one cycle = a left and a right step) and how much (0..1) */
+  walk?: { phase: number; amt: number; stride?: number };
 }
 
 export interface Palette {
@@ -163,6 +171,7 @@ const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const SCR_C: number[] = [];
+const IDENTITY = new THREE.Matrix4();
 const SCR_W: number[] = [];
 const FLAT: number[] = [];
 const FLATN: number[] = [];
@@ -181,6 +190,9 @@ export function frameY(origin: THREE.Vector3, y: THREE.Vector3, zHint: THREE.Vec
 
 export class Character {
   readonly root = new THREE.Matrix4();
+  /** the root's footprint on the floor (heading, y = 0) */
+  readonly floorM = new THREE.Matrix4();
+  private shown = true;
   readonly chest = new THREE.Matrix4();
   readonly neckM = new THREE.Matrix4();
   readonly headM = new THREE.Matrix4();
@@ -205,6 +217,7 @@ export class Character {
   private blushMat: THREE.ShaderMaterial | null = null;
   private blushMesh: THREE.Mesh | null = null;
   private reveal = 1;
+  private screenK = 1;
 
   constructor(parent: THREE.Object3D, readonly d: CharacterDesign, at: { pos: THREE.Vector3; yaw: number }) {
     parent.add(this.group);
@@ -279,6 +292,19 @@ export class Character {
     }
   }
 
+  /** show or hide the whole character (an actor offstage) */
+  setVisible(v: boolean) {
+    if (v === this.shown) return;
+    this.shown = v;
+    for (const s of this.styled) s.form.visible = v;
+    for (const h of this.hairForms) h.form.visible = v;
+    this.headForm.visible = v;
+    if (this.blushMesh) this.blushMesh.visible = v;
+  }
+  get visible() {
+    return this.shown;
+  }
+
   /** chest-space → world */
   get chestWorld() {
     return this.chest;
@@ -302,6 +328,21 @@ export class Character {
   pose(P: Pose) {
     this.curPose = P;
     const d = this.d;
+    const sit = P.sit ?? 1;
+    const walk = P.walk;
+    const wAmt = walk ? walk.amt : 0;
+    if (P.root) {
+      const seatY = P.seatY ?? 0.47;
+      // the pelvis rides highest mid-stance, lowest at double support
+      const bob = walk ? Math.cos(walk.phase * Math.PI * 4) * 0.012 * wAmt : 0;
+      // standing, the pelvis rides at the legs' length (the toy cast's heights: eyes 1.45 / 1.53)
+      const standY = d.thigh.y1 - d.thigh.y0 + (d.shin.y1 - d.shin.y0) - 0.004;
+      const y = seatY + (standY - seatY) * (1 - sit) + bob;
+      this.floorM.compose(V(P.root.pos.x, 0, P.root.pos.z), _q.setFromAxisAngle(V(0, 1, 0), P.root.yaw), V(1, 1, 1));
+      this.root.compose(V(P.root.pos.x, y, P.root.pos.z), _q.setFromAxisAngle(V(0, 1, 0), P.root.yaw), V(1, 1, 1));
+    } else {
+      this.floorM.copy(this.root).setPosition(V().setFromMatrixPosition(this.root).setY(0));
+    }
     // torso
     _e.set(P.lean ?? 0, P.twist ?? 0, -(P.side ?? 0), 'YXZ');
     this.chest.copy(this.root).multiply(_m.makeTranslation(0, 0.1, -0.02)).multiply(_m2.makeRotationFromEuler(_e));
@@ -357,16 +398,41 @@ export class Character {
       this.foreF[i].place(this.fore[i]);
       const shape = typeof hp.shape === 'string' ? HAND_SHAPES[hp.shape] : hp.shape;
       this.hands[i].place(this.wrist[i], shape);
-      // legs: seated, thighs forward under the table, shins down
+      // legs: two-bone IK from the hip to a foot target (seated forward under the table,
+      // standing under the hip, or stepping through a gait cycle)
       const hip = V(sg * 0.092, 0.085, 0.01).applyMatrix4(this.root);
-      const knee = V(sg * 0.1, 0.11, 0.43).applyMatrix4(this.root);
-      const foot = V(sg * 0.105, -0.39, 0.47).applyMatrix4(this.root);
-      const fwd = V(0, 0, 1).transformDirection(this.root);
-      frameY(hip, knee.clone().sub(hip), V(0, 1, 0), _m);
+      const footSeat = V(sg * 0.105, 0.085, 0.48);
+      const footStand = V(sg * 0.1, 0.085, 0.03);
+      if (walk && wAmt > 0) {
+        const stride = walk.stride ?? 1.3;
+        const u = (((walk.phase + (i === 0 ? 0 : 0.5)) % 1) + 1) % 1;
+        let z: number, lift = 0;
+        if (u < 0.6) z = stride * 0.3 * (1 - (2 * u) / 0.6);
+        else {
+          const v = (u - 0.6) / 0.4;
+          z = stride * 0.3 * (-1 + 2 * (v * v * (3 - 2 * v)));
+          lift = Math.sin(Math.PI * v) * 0.09;
+        }
+        footStand.z += z * wAmt;
+        footStand.y += lift * wAmt;
+      }
+      const foot = footStand.lerp(footSeat, sit).applyMatrix4(this.floorM);
+      const fwd = V(0, 0, 1).transformDirection(this.floorM);
+      const lt = d.thigh.y1 - d.thigh.y0, ls = d.shin.y1 - d.shin.y0;
+      const toF = foot.clone().sub(hip);
+      let lDist = toF.length();
+      const dir = toF.normalize();
+      lDist = Math.min(lt + ls - 0.002, Math.max(Math.abs(lt - ls) + 0.01, lDist));
+      const lCos = (lt * lt + lDist * lDist - ls * ls) / (2 * lt * lDist);
+      const lSin = Math.sqrt(Math.max(0, 1 - lCos * lCos));
+      const kPole = fwd.clone().add(V(0, 0.25, 0)).addScaledVector(dir, -fwd.clone().add(V(0, 0.25, 0)).dot(dir)).normalize();
+      const knee = hip.clone().addScaledVector(dir, lt * lCos).addScaledVector(kPole, lt * lSin);
+      const ankle = hip.clone().addScaledVector(dir, lDist);
+      frameY(hip, knee.clone().sub(hip), fwd, _m);
       this.thighF[i].place(_m);
-      frameY(knee, foot.clone().sub(knee), fwd, _m);
+      frameY(knee, ankle.clone().sub(knee), fwd, _m);
       this.shinF[i].place(_m);
-      const toe = V(sg * 0.11, -0.43, 0.53).applyMatrix4(this.root);
+      const toe = ankle.clone().add(V(0, -0.045, 0)).addScaledVector(fwd, 0.06);
       frameY(toe, V(0, 1, 0), fwd, _m);
       this.shoeF[i].place(_m);
     }
@@ -377,10 +443,11 @@ export class Character {
    * o.reveal (0..1): draw-on for entrances; every line grows from its start with a bright pen head.
    * o.scale: line width multiplier. o.features: false = silhouette only.
    */
-  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number } = {}) {
+  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number; screenK?: number } = {}) {
     this.reveal = o.reveal ?? 1;
+    this.screenK = o.screenK ?? 1;
     const P = this.curPose;
-    if (!P) return;
+    if (!P || !this.shown) return;
     // cheek warmth (a soft glow on the skin; resting amount + expression + smiling)
     if (this.blushMat && this.blushMesh) {
       const amt = this.d.blush!.rest + (P.face.blush ?? 0);
@@ -411,6 +478,12 @@ export class Character {
     const ctx: DecorCtx = { ch: this, pose: P };
     this.d.decorHead?.(ctx, F);
     this.strokeFeatures(L, F, this.headM, this.d.palette.skin, 1.55 * k, (p, out) => this.head.normal(p, out));
+    // nails on the hands
+    {
+      F.length = 0;
+      for (const h of this.hands) for (const d of h.decor()) F.push({ p: d.p, w: d.p.map((_, i) => 0.5 * Math.sin((Math.PI * i) / (d.p.length - 1)) + 0.15), intensity: d.k });
+      this.strokeFeatures(L, F, IDENTITY, this.d.palette.skin, 1.2 * k, null);
+    }
     if (this.d.decorChest) {
       F.length = 0;
       this.d.decorChest(ctx, F);
@@ -434,7 +507,7 @@ export class Character {
   private strokeChain(L: LumenLines, c: Chain, w: number, col: [number, number, number], k: number, fade: boolean) {
     const n = c.p.length / 3;
     if (n < 2) return;
-    shade(c.p, c.n, n, SCR_C, SCR_W);
+    shade(c.p, c.n, n, SCR_C, SCR_W, { scrK: this.screenK });
     if (fade) for (let i = 0; i < n; i++) {
       const y = c.p[i * 3 + 1];
       // below the table the drawing thins out to a whisper (legs and chairs stay legible against the floor)
@@ -465,7 +538,7 @@ export class Character {
         FLATN.push(_n.x, _n.y, _n.z);
       }
       const n = f.p.length;
-      shade(FLAT, FLATN, n, SCR_C, SCR_W, { widthK: 0.6 });
+      shade(FLAT, FLATN, n, SCR_C, SCR_W, { widthK: 0.6, scrK: this.screenK });
       const c: [number, number, number] = f.col ? [col[0] * f.col[0], col[1] * f.col[1], col[2] * f.col[2]] : col;
       if (f.dot) {
         if (this.reveal < 0.95) continue;

@@ -1,10 +1,332 @@
-import type { Look } from '../../../show/stage/look.ts';
-import { createLook as preview } from '../../../show/stage/preview-look.ts';
+import * as THREE from 'three';
+import type { Cinema, SubFrame } from '../../cinema.ts';
+import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
+import { frameShot, sideOfLine } from '../../../show/stage/camera.ts';
+import { LumenLines } from './lines.ts';
+import { ORDER } from './forms.ts';
+import { Character, type Pose } from './character.ts';
+import { JUNE_DESIGN, FELIX_DESIGN } from './cast.ts';
+import type { CharacterDesign } from './character.ts';
+import { RIG, syncFills } from './light.ts';
+import { ROOM } from './room.ts';
+import { RoomSet } from './roomset.ts';
+import { StageProps } from './stageprops.ts';
+import { FEELING, addExpr, body, eyeEstimate, hands, mouth, scaleExpr, springVec, torso, headingOf, type Body } from './acting.ts';
+import { markPos } from './room.ts';
 
 /**
- * The lumen look for the show's book scenes (src/show/stage/look.ts is the contract).
- * Placeholder: renders the blocking preview until the production look lands here.
+ * LUMEN, THE BOOK SCENES' ACT II LOOK (src/show/stage/look.ts is the contract):
+ * the same kitchen as the Designer Toy look with the lamp off, drawn in lines
+ * of light. The screens are the only light (Cherenkov blue): June's laptop,
+ * and Felix's phone when it's up. June and Felix stay warm white.
+ *
+ *   switch-in   every line draws itself on over DRAW_ON s from f.sinceSwitch = 0
+ *               (skipped when the lamp comes back on within a moment, book-13)
+ *   lamp-on     the frames before the toy takes over: the lamp's outline flares
+ *   Act II arc  the room's lines take on the screen's blue, spreading out from
+ *               the laptop: BLUE_ARC per scene (10 → 11 → 12, "the glow growing
+ *               through the paper", docs/00-vision.md)
+ *   acting      the Blocking places, walks, seats and turns the cast; the
+ *               Director's cues give mouths (character-timed visemes), blinks,
+ *               nods, brows, eye-lines and emotion (acting.ts)
+ *   camera      the Director's shot through the shared grammar (camera.ts) from
+ *               this room's wides (room.ts), 16:9 and 9:16
+ *
+ * Room, marks and wides: room.ts (follows src/cinema/look/toy/set-layout.ts).
  */
+
+/** the switch-in draw-on (s) */
+const DRAW_ON = 1.2;
+/** the lamp-on flare before the toy takes over (s) */
+const FLARE = 0.45;
+/** how far (m) the blue has spread from the laptop through each scene: [at its start, at its end] */
+export const BLUE_ARC: Record<string, [number, number]> = {
+  'book-10': [0.3, 1.1],
+  'book-11': [1.2, 2.6],
+  'book-12': [2.7, 6.0],
+  'book-13': [6.0, 6.0],
+};
+/** the people keep their warmth: how much of the screen's blue reaches their lines */
+const PEOPLE_BLUE = 0.45;
+
+const DESIGNS: Record<string, CharacterDesign> = { JUNE: JUNE_DESIGN, FELIX: FELIX_DESIGN };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const sm = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+class LumenLook implements Look {
+  samples = 3;
+  private scene!: SceneInfo;
+  private room!: RoomSet;
+  private props!: StageProps;
+  private lines!: LumenLines;
+  private cast = new Map<string, Character>();
+  private lampOnTimes: number[] = [];
+  private lampOffTimes: number[] = [];
+  private arcStart = 0;
+
+  async setup(cin: Cinema, scene: SceneInfo, group: THREE.Group) {
+    this.scene = scene;
+    this.room = new RoomSet(cin, group, scene.clock0);
+    this.props = new StageProps(group);
+    this.lines = new LumenLines(cin, { order: ORDER.lines, mirrorOrder: ORDER.mirror });
+    const T = ROOM.table;
+    this.lines.setMirror(T.y, T.cx, T.cz, T.hx, T.hz, T.r);
+    group.add(this.lines.group);
+    for (const id of scene.cast) {
+      const d = DESIGNS[id];
+      if (!d) continue; // Okafor and Ada never stand in the dark kitchen
+      const seat = ROOM.seats[id];
+      this.cast.set(id, new Character(group, d, { pos: seat.pos.clone().setY(ROOM.seatY), yaw: seat.yaw }));
+    }
+    for (const e of scene.timing.events) {
+      if (e.kind !== 'set') continue;
+      const [prop, val] = e.text.trim().split(/\s+/);
+      if (prop !== 'lamp') continue;
+      (val === 'on' ? this.lampOnTimes : this.lampOffTimes).push(e.t);
+    }
+    // book-10 turns the lamp off mid-scene: its arc runs from then
+    this.arcStart = this.lampOffTimes.find((t) => t > 0.05) ?? 0;
+  }
+
+  /** the next time the lamp comes back on after t (Infinity if never) */
+  private lampOnAfter(t: number) {
+    let best = Infinity;
+    for (const x of this.lampOnTimes) if (x >= t - 1e-6 && x < best) best = x;
+    return best;
+  }
+
+  /** how far the blue has spread (m) at t */
+  private blueRadius(t: number) {
+    const arc = BLUE_ARC[this.scene.id] ?? [2, 2];
+    const dur = Math.max(1, this.scene.timing.duration - this.arcStart);
+    const u = Math.max(0, Math.min(1, (t - this.arcStart) / dur));
+    return arc[0] + (arc[1] - arc[0]) * u;
+  }
+
+  /** a world point for a look target: an actor's eyes, a prop, a mark, or 'away' */
+  private targetPoint(what: string | null | undefined, self: string, bodies: Record<string, Body>, eyes: Record<string, THREE.Vector3>, phone: THREE.Vector3): THREE.Vector3 | null {
+    if (!what) return null;
+    if (eyes[what] && what !== self) return eyes[what].clone();
+    const b = bodies[self];
+    const fwd = V(Math.sin(b.yaw), 0, Math.cos(b.yaw));
+    const myEye = eyes[self] ?? eyeEstimate(b);
+    switch (what) {
+      case 'away':
+        // thinking: eyes drop and drift off to the side
+        return myEye.clone().addScaledVector(fwd, 1.2).add(V(0, -0.35, 0)).addScaledVector(V(-fwd.z, 0, fwd.x), self === 'JUNE' ? 0.5 : -0.5);
+      case 'phone':
+        return phone.clone();
+      case 'letter':
+        return ROOM.props.letter.pos.clone();
+      case 'glass':
+        return ROOM.props.glass.clone().add(V(0, 0.06, 0));
+      case 'laptop':
+      case 'screen':
+        return RIG.scr.clone();
+      case 'mug':
+        return (self === 'JUNE' ? ROOM.props.mugJune : ROOM.props.mugFelix).clone().add(V(0, 0.08, 0));
+      case 'box':
+        return ROOM.props.box.pos.clone().add(V(0, 0.15, 0));
+      case 'lamp':
+        return ROOM.lamp.pos.clone();
+      case 'doorway':
+      case 'door':
+      case 'window':
+        return markPos(what).setY(1.4);
+    }
+    if (ROOM.marks[what]) return markPos(what).setY(1.1);
+    return null;
+  }
+
+  /**
+   * The shot: wides and two-shots through the shared grammar (camera.ts) from the room's wides;
+   * singles, close-ups and over-the-shoulders in Lumen's own, more frontal coverage (the camera
+   * near the other's eye-line, swung a little to the wide's side of it: the 180° rule holds).
+   */
+  private camera(f: StageFrame, heads: Record<string, THREE.Vector3>, wide: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus: number }, portrait: boolean) {
+    const shot = f.shot;
+    const ids = Object.keys(heads);
+    const subj = shot.subject && heads[shot.subject] ? shot.subject : null;
+    if (!subj || shot.kind === 'wide' || shot.kind === 'establish' || shot.kind === 'two' || ids.length < 1)
+      return frameShot(shot, ids.length ? heads : { X: V(0, 1.1, 0) }, { wide, portrait, scale: 0.23, t: f.t });
+    const a = heads[subj];
+    const otherId = shot.other && heads[shot.other] ? shot.other : ids.find((i) => i !== subj);
+    const b = otherId ? heads[otherId] : a.clone().add(V(Math.sin(this.cast.get(subj) ? 0 : 0), 0, 1));
+    const side = sideOfLine(a, b, wide.pos);
+    const toOther = b.clone().sub(a).setY(0).normalize();
+    const H = 0.23;
+    const push = shot.push * sm(shot.u);
+    let pos: THREE.Vector3, target: THREE.Vector3, fov: number;
+    if (shot.kind === 'ots') {
+      // over the other's shoulder (theirs in the foreground, soft), onto the subject
+      const behind = b.clone().addScaledVector(toOther, 0.42).addScaledVector(side, 0.3 * (portrait ? 0.8 : 1)).add(V(0, 0.06, 0));
+      pos = behind;
+      target = a.clone().add(V(0, -0.04, 0)).addScaledVector(toOther, portrait ? 0 : -0.1);
+      fov = portrait ? 40 : 30;
+    } else {
+      const close = shot.kind === 'close';
+      const swing = close ? 0.42 : 0.5;
+      const dir = toOther.clone().multiplyScalar(1 - swing).addScaledVector(side, swing).normalize();
+      const dist = H * (close ? 3.6 : 5.0) * (portrait ? 1.3 : 1);
+      pos = a.clone().addScaledVector(dir, dist).add(V(0, close ? 0.01 : 0.04, 0));
+      target = a.clone().add(V(0, close ? -0.03 : -0.1, 0));
+      // lead room: the face sits off-centre, with space on the side it looks toward
+      const fwd = target.clone().sub(pos).normalize();
+      const right = V().crossVectors(fwd, V(0, 1, 0)).normalize();
+      const lookSide = Math.sign(b.clone().sub(pos).dot(right)) || 1;
+      if (!portrait) target.addScaledVector(right, lookSide * H * (close ? 0.55 : 0.75));
+      else target.add(V(0, -H * (close ? 0.25 : 0.45), 0));
+      fov = close ? (portrait ? 38 : 28) : portrait ? 42 : 31;
+    }
+    if (push > 0) pos.addScaledVector(target.clone().sub(pos), 0.16 * push);
+    // a slow drift so held shots breathe
+    pos.x += Math.sin(f.t * 0.31) * 0.008;
+    pos.y += Math.sin(f.t * 0.23 + 1.3) * 0.005;
+    return { pos, target, fov, focus: pos.distanceTo(a) };
+  }
+
+  frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
+    const t = f.t;
+    const scene = this.scene;
+    // ── bodies first (their eye estimates resolve everyone's eye-lines)
+    const bodies: Record<string, Body> = {};
+    const eyes: Record<string, THREE.Vector3> = {};
+    for (const [id] of this.cast) {
+      const st = f.state.actors[id];
+      if (!st) continue;
+      bodies[id] = body(st, f.state);
+      if (bodies[id].present) eyes[id] = eyeEstimate(bodies[id]);
+    }
+    const phoneUp = String(f.state.props.phone?.value ?? 'down') === 'up';
+    // pass 1: pose without head aim (to get the hands and the phone)
+    const poses: Record<string, Pose> = {};
+    let phoneHeld: THREE.Matrix4 | null = null;
+    for (const [id, ch] of this.cast) {
+      const b = bodies[id];
+      const st = f.state.actors[id];
+      if (!b || !st) continue;
+      ch.setVisible(b.present);
+      if (!b.present) continue;
+      const cue = f.cues[id];
+      const tor = torso({ b, cue, state: st, t, id });
+      const other = Object.keys(eyes).find((o) => o !== id);
+      const hd = hands({ id, b, cue, state: st, t, focus: eyes[other ?? id] ?? V(), other: other ? eyes[other] : undefined });
+      const P: Pose = {
+        face: {},
+        root: { pos: b.pos, yaw: b.yaw },
+        sit: b.sit,
+        seatY: ROOM.seatY,
+        walk: b.walk,
+        lean: tor.lean,
+        twist: tor.twist,
+        side: tor.side,
+        shrug: (tor.shrug ?? 0) + 0.04,
+        breath: Math.sin((t + (id === 'JUNE' ? 0.7 : 0)) / (id === 'JUNE' ? 4.6 : 3.9) * Math.PI * 2),
+        handL: hd.L,
+        handR: hd.R,
+      };
+      poses[id] = P;
+      ch.pose(P);
+      if (hd.phoneHand) {
+        // the phone rests in the palm, its screen toward the face
+        const w = ch.wrist[hd.phoneHand === 'L' ? 0 : 1];
+        phoneHeld = new THREE.Matrix4().copy(w).multiply(new THREE.Matrix4().makeTranslation(0, 0.085, -0.02)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+      }
+    }
+    const pf = { laptop: String(f.state.props.laptop?.value ?? 'on'), phone: phoneUp ? 'up' : 'down', phoneHeld, icecube: Number(f.state.props.icecube?.value ?? 0.1), t };
+    const phonePos = V(0, 0, 0).applyMatrix4(this.props.phoneFrame(pf));
+    // pass 2: faces and head aim (the head follows its eye-line on a spring; the eyes lead)
+    for (const [id, ch] of this.cast) {
+      const P = poses[id];
+      if (!P) continue;
+      const st = f.state.actors[id];
+      const cue = f.cues[id];
+      const what = st.look ?? cue.lookAt;
+      const look = this.targetPoint(what, id, bodies, eyes, phonePos);
+      // the head's aim, smoothed: re-derive the target at earlier times from the blocking + cues
+      const aimAt = (s: number): [number, number] => {
+        const ss = scene.blocking.at(s);
+        const a = ss.actors[id];
+        if (!a) return [0, 0];
+        const bb = body(a, ss);
+        const bs: Record<string, Body> = {};
+        const es: Record<string, THREE.Vector3> = {};
+        for (const o of Object.keys(bodies)) {
+          const ao = ss.actors[o];
+          if (!ao) continue;
+          bs[o] = o === id ? bb : body(ao, ss);
+          es[o] = eyeEstimate(bs[o]);
+        }
+        const c = scene.director.actor(id, s);
+        const tp = this.targetPoint(a.look ?? c.lookAt, id, bs, es, phonePos);
+        if (!tp) return [0, 0];
+        const d = tp.sub(es[id]);
+        const yaw = headingOf(d) - bb.yaw;
+        const pitch = -Math.atan2(d.y, Math.hypot(d.x, d.z));
+        return [Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 0.72, pitch * 0.6];
+      };
+      const [hy, hp] = springVec(t, aimAt, 2.3, 0.9, 0.6, 50);
+      const tor = torso({ b: bodies[id], cue, state: st, t, id });
+      const feel = scaleExpr(FEELING[cue.emotion], cue.emotionAmt);
+      const base = id === 'JUNE' ? { lid: 0.3, browKnit: 0.12 } : { lid: 0.12 };
+      P.face = addExpr(base, feel, mouth(cue, 1.05), { blink: cue.blink, browUp: cue.brow * 0.6 });
+      P.look = look;
+      P.yaw = Math.max(-1.2, Math.min(1.2, hy)) + tor.yaw;
+      P.pitch = Math.max(-0.5, Math.min(0.6, hp)) + tor.pitch;
+      P.roll = tor.roll;
+      ch.pose(P);
+    }
+    // ── camera: the Director's shot through the shared grammar, from this room's wides
+    const heads: Record<string, THREE.Vector3> = {};
+    for (const [id, ch] of this.cast) if (ch.visible && poses[id]) heads[id] = ch.headPoint(V(0, -0.01, 0.02));
+    const portrait = cin.portrait;
+    const wide = portrait ? ROOM.wide.portrait : ROOM.wide.landscape;
+    const c = this.camera(f, heads, wide, portrait);
+    const kind = f.shot.kind;
+    const ap = kind === 'close' ? 0.012 : kind === 'single' || kind === 'ots' ? 0.009 : kind === 'two' ? 0.006 : 0.004;
+    cin.shot(c.pos, c.target, { fov: c.fov, focus: c.focus, aperture: 0 });
+    cin.lens.focus = c.focus;
+    // ── light: the lamp is off; the screens light the room
+    RIG.keyAmt = 0;
+    RIG.amb = 0.62;
+    const eye = cin.camera.position;
+    syncFills(eye);
+    // ── the switch-in draw-on, the Act II blue, the lamp-on flare
+    const lampOn = this.lampOnAfter(f.frameT);
+    const shortLumen = lampOn - (f.frameT - f.sinceSwitch) < DRAW_ON + 0.4;
+    const reveal = shortLumen ? 1 : sm(f.sinceSwitch / DRAW_ON);
+    const flare = sm((f.frameT - (lampOn - FLARE)) / FLARE);
+    const radius = this.blueRadius(t);
+    const blueOrigin = RIG.scr;
+    for (const L of [this.room.room, this.room.city, this.lines]) {
+      L.aperture = ap;
+      L.reveal = reveal;
+    }
+    this.room.room.setBlue(0.92, blueOrigin, radius);
+    this.lines.setBlue(0, blueOrigin, radius);
+    this.lines.sync();
+    this.lines.begin();
+    const roomBlue = Math.min(1, Math.max(0, (radius - 1.2) / 3));
+    this.room.update(cin.camera, this.lines, { flare, clock: f.clock, blue: roomBlue });
+    this.props.draw(this.lines, eye, pf);
+    for (const [, ch] of this.cast) ch.draw(this.lines, eye, { screenK: PEOPLE_BLUE });
+    this.lines.end();
+    // ── grade: night, the screens' blue in the shadows, a warm flash as the lamp returns
+    const G = cin.grade;
+    cin.scene.background = new THREE.Color(0x010205);
+    G.exposure = 1.02 + flare * 0.5;
+    G.bloom = 0.36 + flare * 0.5;
+    G.bloomRadius = 0.5;
+    G.halation = 0.08 + flare * 0.2;
+    G.vignette = 0.45;
+    G.grain = 0.025;
+    G.aberration = 0.35;
+    G.contrast = 1.06;
+    G.lift = [0.002, 0.003, 0.008];
+    void sub;
+  }
+}
+
 export function createLook(): Look {
-  return preview();
+  return new LumenLook();
 }

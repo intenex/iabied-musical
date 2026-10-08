@@ -10,6 +10,12 @@ import { FILL_LIGHTS } from './forms.ts';
 export interface Rig {
   key: THREE.Vector3;
   keyCol: [number, number, number];
+  /** the pendant's strength (0 = the lamp is off) */
+  keyAmt: number;
+  /** a second screen (Felix's phone): amt 0 = dark */
+  scr2: THREE.Vector3;
+  scr2Dir: THREE.Vector3;
+  scr2Amt: number;
   scr: THREE.Vector3;
   scrDir: THREE.Vector3;
   scrCol: [number, number, number];
@@ -22,6 +28,10 @@ export interface Rig {
 export const RIG: Rig = {
   key: new THREE.Vector3(0, 1.6, 0),
   keyCol: [1.0, 0.78, 0.56],
+  keyAmt: 1,
+  scr2: new THREE.Vector3(),
+  scr2Dir: new THREE.Vector3(0, 0, 1),
+  scr2Amt: 0,
   scr: new THREE.Vector3(-0.2, 0.95, 0),
   scrDir: new THREE.Vector3(-1, 0.25, 0).normalize(),
   scrCol: [0.24, 0.48, 1.0],
@@ -67,16 +77,24 @@ export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: 
     const ds = Math.hypot(sx, sy, sz) || 1;
     sx /= ds; sy /= ds; sz /= ds;
     const face = Math.max(0, -(RIG.scrDir.x * sx + RIG.scrDir.y * sy + RIG.scrDir.z * sz));
-    const scr = (n ? Math.max(0, nx * sx + ny * sy + nz * sz) : 0.6) * face / (1 + ds * ds * 4);
+    let scr = (n ? Math.max(0, nx * sx + ny * sy + nz * sz) : 0.6) * face / (1 + ds * ds * 4);
+    if (RIG.scr2Amt > 0) {
+      let qx = RIG.scr2.x - x, qy = RIG.scr2.y - y, qz = RIG.scr2.z - z;
+      const dq = Math.hypot(qx, qy, qz) || 1;
+      qx /= dq; qy /= dq; qz /= dq;
+      const f2 = Math.max(0, -(RIG.scr2Dir.x * qx + RIG.scr2Dir.y * qy + RIG.scr2Dir.z * qz));
+      // a phone is small: its light falls off fast
+      scr += (n ? Math.max(0, nx * qx + ny * qy + nz * qz) : 0.6) * f2 * RIG.scr2Amt * 1.6 / (1 + dq * dq * 14) / Math.max(0.3, sk);
+    }
     const rim = n ? Math.max(0, nx * RIG.rimDir.x + ny * RIG.rimDir.y + nz * RIG.rimDir.z) : 0;
     // the screen's light competes with the lamp: where it's strong the warm recedes
     const s2 = Math.min(1, scr * 2.4 * sk);
-    const k = (RIG.amb + key * fall * 1.25 * kk) * (1 - 0.55 * s2);
+    const k = (RIG.amb + key * fall * 1.25 * kk * RIG.keyAmt) * (1 - 0.55 * s2);
     outC.push(
       RIG.keyCol[0] * k + RIG.scrCol[0] * scr * 4.2 * sk + RIG.rimCol[0] * rim * 0.35 * rk,
       RIG.keyCol[1] * k + RIG.scrCol[1] * scr * 4.2 * sk + RIG.rimCol[1] * rim * 0.35 * rk,
       RIG.keyCol[2] * k + RIG.scrCol[2] * scr * 4.2 * sk + RIG.rimCol[2] * rim * 0.35 * rk,
     );
-    outW.push(1 + ((key * fall * 1.5 * kk + scr * 1.2 * sk) - 0.45) * 0.45 * wk);
+    outW.push(1 + ((key * fall * 1.5 * kk * RIG.keyAmt + scr * 1.2 * sk) - 0.45 * RIG.keyAmt) * 0.45 * wk);
   }
 }

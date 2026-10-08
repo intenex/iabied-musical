@@ -307,8 +307,8 @@ export const JUNE_DESIGN: CharacterDesign = {
   foreArm: JUNE_FORE,
   armLen: [0.28, 0.25],
   shoulder: [0.13, 0.348, -0.018],
-  thigh: new Loft(0, 0.43, [{ h: 0, rx: 0.074, rz: 0.07 }, { h: 1, rx: 0.054, rz: 0.05 }], 0.04, 0.04),
-  shin: new Loft(0, 0.48, [{ h: 0, rx: 0.05, rz: 0.05 }, { h: 1, rx: 0.036, rz: 0.04 }], 0.03, 0.03),
+  thigh: new Loft(0, 0.385, [{ h: 0, rx: 0.074, rz: 0.07 }, { h: 1, rx: 0.054, rz: 0.05 }], 0.04, 0.04),
+  shin: new Loft(0, 0.4, [{ h: 0, rx: 0.05, rz: 0.05 }, { h: 1, rx: 0.036, rz: 0.04 }], 0.03, 0.03),
   handScale: 0.93,
   palette: {
     skin: [1.0, 0.86, 0.74],
@@ -480,8 +480,8 @@ export const FELIX_DESIGN: CharacterDesign = {
   foreArm: FELIX_FORE,
   armLen: [0.3, 0.265],
   shoulder: [0.145, 0.36, -0.018],
-  thigh: new Loft(0, 0.44, [{ h: 0, rx: 0.08, rz: 0.075 }, { h: 1, rx: 0.058, rz: 0.054 }], 0.04, 0.04),
-  shin: new Loft(0, 0.48, [{ h: 0, rx: 0.054, rz: 0.054 }, { h: 1, rx: 0.04, rz: 0.044 }], 0.03, 0.03),
+  thigh: new Loft(0, 0.41, [{ h: 0, rx: 0.08, rz: 0.075 }, { h: 1, rx: 0.058, rz: 0.054 }], 0.04, 0.04),
+  shin: new Loft(0, 0.43, [{ h: 0, rx: 0.054, rz: 0.054 }, { h: 1, rx: 0.04, rz: 0.044 }], 0.03, 0.03),
   handScale: 1.0,
   palette: {
     skin: [1.0, 0.86, 0.72],
