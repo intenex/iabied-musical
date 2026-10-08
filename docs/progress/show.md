@@ -30,6 +30,10 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Released
 
+- **book-02 r1 (So Far, Designer Toy), 2026-10-08.** Rendered from 53fd4cd9 (the 5181 release base).
+  - Streams: `iabied-films.pages.dev/book-02/r1` (both 200). Live in `#/show/book-02`, verified in the browser (58.1 s, plays from the release stream).
+  - Phone cut: `out/scenes/book-02_r1_540p.mp4`, sent to the user.
+
 - **book-01 r1 (Designer Toy, the expressive re-voice), 2026-10-08.** Rendered from 5bfb6abf.
   - Streams: `iabied-films.pages.dev/book-01/r1` (both 200). Live in `#/show/book-01`, where the film loads in the browser (108.5 s).
   - Phone cut: `out/scenes/book-01_r1_540p.mp4`, sent to the user.
@@ -88,7 +92,8 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 **Wrap-up (director, 2026-10-08 ~20:25 UTC, the 5-hour window at ~72%; resets 00:10 UTC):**
 - **Model rule (the user, 2026-10-08): always Opus 5.5, never Fable.** Relaunch both builders with `model: "opus"` on the Agent call (the 2026-10-08 evening builders ran on Fable).
 - toy-scenes was told to wrap up at the start of 04 (its note says where 04 stands); toy-props was asked for 03's QA and stops after it.
-- 02 r1 was rendering from the 5181 build (53fd4cd9); check `out/films-site/book-02/r1` and `out/scenes/release-02-r1.log`. 03 renders next from HEAD. Neither is in `scene-films.ts` or deployed yet.
+- **02 r1 is released** (4c95b914; streams, site and phone cut done). **03 is next:** `bash render/show-release.sh worktree HEAD <the 5181 folder>`, then `bash render/scene.sh book-03 r1 http://127.0.0.1:5181 3`, then the same deploy steps. QA on 03 and its side is 0 issues (toy-props).
+- toy-scenes stopped at 04 (QA 4 issues: the sandwich put-down inside the forearm at 30.0 s, the thigh into the table at the sit 1.9–2.5 s, feet touching at 1.88, a foot slide at 3.88; see its note).
 - The resume: the scheduled task `iabied-show-resume` could not be re-armed from the unattended run (the scheduled-tasks tools need a person's approval); its SKILL.md is updated to the current state, so "Run now" (or re-arming it) resumes correctly. A session-local one-shot also fires at 00:17 UTC if this app session is still open.
 
 **State (director session resumed 19:20 UTC):**
