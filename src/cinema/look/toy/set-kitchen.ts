@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { KITCHEN, ROOM, DRESSING } from './set-layout.ts';
 import { glowMat, type SetKit } from './set-kit.ts';
-import { tiles, homework, oak, rng } from './set-tex.ts';
+import { tiles, homework, oak, rng, spines } from './set-tex.ts';
 import { PAL } from './set-room.ts';
 
 /**
@@ -177,6 +177,41 @@ export function buildKitchen(kit: SetKit): KitchenParts {
         l.rotation.set(r() * 3, r() * 3, 0);
       }
   }
+  // the higher shelf: cookbooks, a teapot, a trailing plant
+  {
+    const S2 = DRESSING.shelf2;
+    kit.span(shelfM, root, S2.x0, S2.x1, S2.y, S2.y + 0.035, back, S2.z1, 0.008);
+    for (const bx of [S2.x0 + 0.05, S2.x1 - 0.05]) kit.span(steel, root, bx - 0.008, bx + 0.008, S2.y - 0.06, S2.y, back, back + 0.18, 0.003);
+    kit.span(V({ color: 0xffffff, map: spines(77), rough: 0.7, coat: 0.1 }), root, S2.x0 + 0.04, S2.x0 + 0.3, S2.y + 0.035, S2.y + 0.27, back + 0.03, back + 0.21, 0.004);
+    const tp = V({ color: 0xe0a43a, rough: 0.35, coat: 0.6 });
+    const pot = kit.add(new THREE.SphereGeometry(0.075, 28, 20), tp, root, [S2.x0 + 0.42, S2.y + 0.1, back + 0.12]);
+    pot.scale.set(1, 0.85, 1);
+    kit.add(new THREE.CylinderGeometry(0.02, 0.025, 0.02, 16), tp, root, [S2.x0 + 0.42, S2.y + 0.17, back + 0.12]);
+    kit.rod(tp, root, new THREE.Vector3(S2.x0 + 0.48, S2.y + 0.1, back + 0.12), new THREE.Vector3(S2.x0 + 0.54, S2.y + 0.16, back + 0.12), 0.012, 0.007, 10);
+    const px = S2.x1 - 0.08;
+    kit.add(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 24), V({ color: 0xece6dc, rough: 0.5, coat: 0.3 }), root, [px, S2.y + 0.08, back + 0.12]);
+    const ivy = V({ color: 0x4f8a4c, rough: 0.55, sheen: 0.3, coat: 0.15, wrap: 0.35, sss: [0.5, 0.85, 0.35] });
+    const r = rng(12);
+    for (let k = 0; k < 2; k++)
+      for (let i = 0; i < 11; i++) {
+        const l = kit.add(new THREE.SphereGeometry(0.024, 14, 10), ivy, root, [px - 0.02 + Math.sin(i * 1.3 + k) * 0.035 + k * 0.03, S2.y + 0.11 - i * 0.05, back + 0.17 + Math.cos(i * 2.1 + k) * 0.03]);
+        l.scale.set(1, 0.4, 0.75);
+        l.rotation.set(r() * 3, r() * 3, 0);
+      }
+  }
+  // on top of the fridge: a woven basket and a sleeping cat-shaped cookie jar (Ada's)
+  {
+    const Ft = DRESSING.fridgeTop;
+    const basket = V({ color: 0xb08a5e, rough: 0.85, sheen: 0.3, speckle: 0.25 });
+    kit.add(new THREE.CylinderGeometry(0.15, 0.12, 0.14, 32), basket, root, [Ft.x - 0.05, Ft.y + 0.07, Ft.z]);
+    for (let i = 0; i < 3; i++) kit.add(new THREE.TorusGeometry(0.14 - i * 0.012, 0.006, 6, 32), basket, root, [Ft.x - 0.05, Ft.y + 0.03 + i * 0.045, Ft.z], [Math.PI / 2, 0, 0]);
+    const jar = V({ color: 0xece6dc, rough: 0.35, coat: 0.6 });
+    const body = kit.add(new THREE.SphereGeometry(0.08, 28, 18), jar, root, [Ft.x + 0.18, Ft.y + 0.06, Ft.z + 0.02]);
+    body.scale.set(1.25, 0.75, 1);
+    kit.add(new THREE.SphereGeometry(0.05, 24, 16), jar, root, [Ft.x + 0.27, Ft.y + 0.1, Ft.z + 0.04]);
+    for (const s of [-1, 1]) kit.add(new THREE.ConeGeometry(0.018, 0.035, 12), jar, root, [Ft.x + 0.27 + s * 0.025, Ft.y + 0.15, Ft.z + 0.04]);
+    kit.add(new THREE.TorusGeometry(0.06, 0.012, 8, 20, Math.PI * 1.2), jar, root, [Ft.x + 0.1, Ft.y + 0.03, Ft.z + 0.05], [Math.PI / 2, 0, 2.2]);
+  }
   // the warm LED under the shelf
   const led = glowMat(0xffc27a, 3.2);
   kit.span(led, root, Sh.x0 + 0.03, Sh.x1 - 0.03, Sh.y - 0.006, Sh.y, Sh.z1 - 0.05, Sh.z1 - 0.035, 0.002, { cast: false, receive: false });
@@ -246,8 +281,11 @@ export function buildKitchen(kit: SetKit): KitchenParts {
     kit.span(fridgeM, freezerPivot, -fW + 0.005, 0, h0, h1, 0, doorT, 0.025);
     kit.span(brass, freezerPivot, -fW + 0.045, -fW + 0.065, h0 + 0.06, h0 + 0.3, doorT + 0.012, doorT + 0.03, 0.009);
     // the door's inside: a liner and a shelf
-    kit.span(V({ color: 0xf4f6f8, rough: 0.4, coat: 0.3 }), freezerPivot, -fW + 0.04, -0.04, h0 + 0.04, h1 - 0.04, -0.012, 0.0, 0.01, { cast: false });
-    kit.span(V({ color: 0xdfe8ef, rough: 0.3, coat: 0.5, transparent: true, opacity: 0.8 }), freezerPivot, -fW + 0.05, -0.05, h0 + 0.12, h0 + 0.16, -0.07, -0.012, 0.006, { cast: false });
+    kit.span(V({ color: 0xd9dee3, rough: 0.5, coat: 0.2 }), freezerPivot, -fW + 0.04, -0.04, h0 + 0.04, h1 - 0.04, -0.012, 0.0, 0.01, { cast: false });
+    // a door shelf with an ice-pop box and a bag of frozen berries
+    kit.span(V({ color: 0xc9d6df, rough: 0.35, coat: 0.4 }), freezerPivot, -fW + 0.05, -0.05, h0 + 0.1, h0 + 0.17, -0.075, -0.012, 0.008, { cast: false });
+    kit.span(V({ color: 0xe0563a, rough: 0.5, coat: 0.3 }), freezerPivot, -fW + 0.08, -fW + 0.26, h0 + 0.12, h0 + 0.3, -0.07, -0.02, 0.012, { cast: false });
+    kit.span(V({ color: 0x7a4a9a, rough: 0.5, sheen: 0.3, coat: 0.3 }), freezerPivot, -fW + 0.3, -0.1, h0 + 0.12, h0 + 0.24, -0.07, -0.02, 0.025, { cast: false });
   }
   // the freezer's inside: lit white, frost, cartons, a bag of peas, an ice tray
   const freezerGlow = glowMat(0xeaf6ff, 0.0);

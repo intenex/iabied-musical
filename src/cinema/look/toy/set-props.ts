@@ -131,7 +131,7 @@ export function buildProps(kit: SetKit): PropParts {
     flap(BW / 2 + 0.06, 0, 0.13, BD, 0, -1.1);
     flap(-BW / 2 - 0.05, 0, 0.11, BD, 0, 0.8);
     // packing tape across a flap
-    kit.add(kit.RB(0.05, 0.002, 0.13, 0.001), V({ color: 0xd8b878, rough: 0.3, coat: 0.6, transparent: true, opacity: 0.8 }), box, [0.05, BH + 0.06 * Math.sin(0.75), BD / 2 + 0.06], [0.75, 0, 0], { cast: false });
+    kit.add(kit.RB(0.05, 0.002, 0.13, 0.001), V({ color: 0xb89a6a, rough: 0.55, coat: 0.2 }), box, [0.05, BH + 0.06 * Math.sin(0.75), BD / 2 + 0.06], [0.75, 0, 0], { cast: false });
     // the desk plant: a snake plant in a white pot, poking out
     const potM = V({ color: 0xf4f0e8, rough: 0.4, coat: 0.4 });
     kit.add(new THREE.CylinderGeometry(0.07, 0.058, 0.13, 32), potM, box, [-0.08, 0.075, 0.03]);

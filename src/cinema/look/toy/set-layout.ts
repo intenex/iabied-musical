@@ -209,6 +209,9 @@ export const DRESSING = {
   /** the open oak shelf over the counter, and the hood over the stove */
   shelf: { x0: 0.28, x1: 0.95, y: KITCHEN.shelfY, z0: ROOM.back, z1: ROOM.back + 0.26 },
   hood: { x0: 0.98, x1: 1.58, y0: 1.58, y1: 1.78, z0: ROOM.back, z1: ROOM.back + 0.48 },
+  /** a second, higher shelf over the counter (cookbooks, a plant) and a basket on the fridge */
+  shelf2: { x0: 0.28, x1: 0.92, y: 2.0, z0: ROOM.back, z1: ROOM.back + 0.24 },
+  fridgeTop: { x: 1.95, y: KITCHEN.fridge.h, z: ROOM.back + 0.34 },
   /** the tall corner plant (left of the window) */
   plant: { x: -1.9, z: -2.1, h: 1.7 },
   /** the radiator under the window */

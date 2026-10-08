@@ -60,7 +60,8 @@ export const BLACKOUT = 0.6;
 /** casement / freezer / laptop lid / ice transitions (s) */
 const SASH_T = 1.2;
 const FREEZER_T = 0.7;
-const FREEZER_OPEN = 1.9;
+/** the corner fridge's door stops at the wall: just under a right angle */
+const FREEZER_OPEN = 1.5;
 const LID_T = 0.8;
 const ICE_T = 1.5;
 /** light levels at full (lamp on): tune the look of the room here */
@@ -70,7 +71,7 @@ export const LIGHT = {
   work: 2.2,
   laptop: 26,
   phone: 9,
-  freezer: 6,
+  freezer: 2.6,
   landing: 14,
   flame: 0.35,
   window: 1.0,
@@ -372,7 +373,7 @@ export class KitchenSet {
     (this.room.doorLeak.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - clamp01(doorOpen * 4));
     const fr = this.openAmount(st, 'freezer', FREEZER_T);
     this.kitchen.freezerPivot.rotation.y = FREEZER_OPEN * fr;
-    setGlow(this.kitchen.freezerGlow, 2.2 * clamp01(fr * 3));
+    setGlow(this.kitchen.freezerGlow, 1.1 * clamp01(fr * 3));
     this.lights.freezer.intensity = LIGHT.freezer * clamp01(fr * 2.5);
 
     // ---- continuity through the night

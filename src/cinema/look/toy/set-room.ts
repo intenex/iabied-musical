@@ -18,7 +18,7 @@ export const PAL = {
   trim: 0xe7e0d4,
   ceiling: 0x9aa4ad,
   steel: 0x1b1d22,
-  door: 0xa9553c,
+  door: 0xb46a4c,
   brass: 0xc89b4a,
   landingWall: 0xb9b0a3,
   landingDado: 0x7f8c86,
@@ -259,7 +259,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   root.add(doorPivot);
   {
     const doorM = V({ color: PAL.door, rough: 0.5, sheen: 0.2, coat: 0.35, coatRough: 0.3, wrap: 0.2, envI: 0.3 });
-    const grooveM = V({ color: 0x7a3a28, rough: 0.6, coat: 0.2 });
+    const grooveM = V({ color: 0x7e4630, rough: 0.6, coat: 0.2 });
     const t = D.leafThick, w = D.leafW, h = D.height - 0.012;
     kit.add(kit.RB(t, h, w, 0.01), doorM, doorPivot, [t / 2, h / 2 + 0.006, w / 2]);
     // two inset panels (grooves) on each face
