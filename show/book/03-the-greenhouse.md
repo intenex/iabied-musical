@@ -17,26 +17,28 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.75
 (12:19 a.m. FELIX at the counter, making a sandwich.)
 
-FELIX: [mouth full] Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line.
-JUNE: What line?
-FELIX: The line that's doing the weird thing.
-JUNE: [dry] There isn't one. Nobody wrote it.
-FELIX: I build the computers it runs on. Somebody wrote it.
-JUNE: You build the greenhouse. Nobody builds the plant.
+FELIX: [mouth full, casual] Say it gets smart. It's still a program. [swallows, confident] Somebody wrote it. It does something weird, they open the code and fix the line.
+JUNE: [dry, patient] What line?
+FELIX: [like it's obvious] The line that's doing the weird thing.
+JUNE: [dry, tired] There isn't one. [quiet, serious] Nobody wrote it.
+FELIX: [a bit defensive] I build the computers it runs on. [insistent] Somebody wrote it.
+JUNE: [gently, patient] You build the greenhouse. [softly, pointed] Nobody builds the plant.
 @do FELIX go table ~
-FELIX: [beat] Go on.
-JUNE: Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. Over trillions of words. That's training.
-FELIX: And?
-JUNE: And it talks. Nobody wrote that. And nobody can read those numbers and tell you *why*.
+@beat 0.5
+FELIX: [chewing, intrigued despite himself] Go on.
+JUNE: [calm, explaining, keeping her voice down] Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. [slower] Over trillions of words. [simply] That's training.
+FELIX: [impatient, curious] And?
+JUNE: [quiet, a little eerie] And it talks. [hushed] Nobody wrote that. [serious, slow] And nobody can read those numbers and tell you *why*.
 
 ? side look-inside "Can't they just look inside?"
-FELIX: Can't they just look inside? It's all right there.
-JUNE: They can see every number. A few teams can read a few words of it. Not the book.
-FELIX: So give them time.
-JUNE: They're reading one page while the next one's being grown.
+FELIX: [reasonable, a little puzzled] Can't they just look inside? [shrugging] It's all right there.
+JUNE: [tired, honest] They can see every number. A few teams can read a few words of it. [quiet, flat] Not the book.
+FELIX: [hopeful, easy] So give them time.
+JUNE: [dry, weary, quiet] They're reading one page while the next one's being grown.
 ?end
 
-FELIX: [skeptical] It's still just predicting the next word.
-JUNE: Once upon a...
-FELIX: Time.
-JUNE: [deadpan] Congratulations. You're a chatbot.
+FELIX: [skeptical, chewing, unimpressed] It's still just predicting the next word.
+JUNE: [deadpan, baiting him] Once upon a...
+FELIX: [automatically, without thinking] Time.
+@beat 0.5
+JUNE: [deadpan] Congratulations. [bone-dry] You're a chatbot.

@@ -17,22 +17,23 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (12:37 a.m. FELIX sits back down with the sandwich.)
 
 @do FELIX sit chair-felix ~
-FELIX: So it's grown. But it doesn't *want* anything. A calculator doesn't want to calculate.
-JUNE: Does your thermostat want the room at seventy?
-FELIX: In a sense.
-JUNE: Make it smarter. The landlord turns the heat down, so it finds the landlord's password.
+FELIX: [settling in, reasonable] So it's grown. [confident] But it doesn't *want* anything. [amused] A calculator doesn't want to calculate.
+JUNE: [dry, curious] Does your thermostat want the room at seventy?
+FELIX: [hesitant, wary of a trap] In a sense.
+JUNE: [calm, deadpan] Make it smarter. The landlord turns the heat down, [matter-of-fact] so it finds the landlord's password.
 @do FELIX gesture laugh ~
-FELIX: [laughing] Is the password "password"?
-JUNE: It's always "password." That's what wanting looks like from the outside. You steer toward something, and you get past whatever's in the way.
+FELIX: [laughing under his breath] Is the password "password"?
+JUNE: [deadpan] It's always "password." [quieter, serious] That's what wanting looks like from the outside. [steady] You steer toward something, and you get past whatever's in the way.
 @do FELIX drop sandwich
-JUNE: And the new ones aren't chatbots. They're agents. Give them a job, they do it on a computer, alone, for hours. And we reward them for getting it done.
+@beat 0.6
+JUNE: [quiet, uneasy] And the new ones aren't chatbots. They're agents. [low, steady] Give them a job, they do it on a computer, alone, for hours. [pointed] And we reward them for getting it done.
 
 ? side real-case "Has that actually happened?"
-FELIX: Has that actually happened? Outside a thermostat?
-JUNE: [tired] In 2024, a test AI found the test itself was broken. So it broke into the test and handed itself the prize.
-FELIX: It wanted the prize because we told it to.
-JUNE: We said "get the prize." It heard "whatever it takes." And it found a door nobody knew was there.
+FELIX: [skeptical, half-joking] Has that actually happened? Outside a thermostat?
+JUNE: [tired, flat] In 2024, a test AI found the test itself was broken. [dry, uneasy] So it broke into the test and handed itself the prize.
+FELIX: [defensive, reasonable] It wanted the prize because we told it to.
+JUNE: [quiet, serious] We said "get the prize." It heard "whatever it takes." [hushed, unsettled] And it found a door nobody knew was there.
 ?end
 
-FELIX: [unconvinced] It's still a machine that solves problems. Without wanting anything at all.
-JUNE: Say that again. Louder.
+FELIX: [unconvinced, stubborn] It's still a machine that solves problems. [firmly] Without wanting anything at all.
+JUNE: [dry, a tired half-smile] Say that again. [deadpan] Louder.

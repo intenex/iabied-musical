@@ -17,18 +17,19 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.85
 (12:04 a.m. JUNE's coat is off. FELIX is scrolling his phone.)
 
-FELIX: [delighted] I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source.
-JUNE: [dry] Every year, the list of things it can't do gets shorter. Write that list in pencil.
+FELIX: [amused, scrolling his phone] I asked my chatbot who invented the sandwich. [stifling a laugh] Abraham Lincoln. [delighted] It cited a source.
+JUNE: [dry, tired] Every year, the list of things it can't do gets shorter. [deadpan] Write that list in pencil.
 @do FELIX drop phone ~
 @set phone down ~
-FELIX: Pencil. Noted. But it's decades away.
-JUNE: In 2015, the skeptics said centuries. Now the people building it say a few years.
-FELIX: [scoffing] They're selling something.
-JUNE: Maybe. Split the difference. You'd still start worrying tonight.
-FELIX: And smarter than *us*? We're the smartest thing there is.
-JUNE: A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.
+FELIX: [playful] Pencil. Noted. [breezy, confident] But it's decades away.
+JUNE: [calm, matter-of-fact] In 2015, the skeptics said centuries. [quieter, uneasy] Now the people building it say a few years.
+FELIX: [scoffs, waving it off] They're selling something.
+JUNE: [tired shrug] Maybe. Split the difference. [dry, pointed] You'd still start worrying tonight.
+FELIX: [incredulous, grinning] And smarter than *us*? [cocky] We're the smartest thing there is.
+JUNE: [thoughtful, unhurried] A hundred thousand years ago, would you have bet on us? [dry] No claws. No venom. [softly, pointed] Just a brain.
 @do FELIX gesture spread ~
-FELIX: [beat] And the brain won.
-JUNE: That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer.
-FELIX: And nobody does it better than us.
-JUNE: [softly] So far.
+@beat 0.5
+FELIX: [a little smug] And the brain won.
+JUNE: [quiet, clear, leaning in] That's all intelligence is. See what's coming. Find the move that gets you where you want to go. [firm, slow] Predict. Steer.
+FELIX: [pleased, settling back] And nobody does it better than us.
+JUNE: [softly, with quiet dread] So far.
