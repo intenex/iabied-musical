@@ -297,6 +297,7 @@ interface ActorPlan {
 }
 
 const HELD_BOTH = new Set(['box']);
+type RestVariant = 'table' | 'clasp' | 'mug' | 'chin' | 'back';
 
 export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
@@ -355,6 +356,29 @@ export class Performer {
     return toProp.dot(leftOf(where.yaw)) >= 0 ? 'L' : 'R';
   }
 
+  /**
+   * an actor's approximate head position at time t straight from the Blocking (no posing): for choosing
+   * cameras ahead of time (a shot is chosen once for its whole length). null when offstage.
+   */
+  approxHeadAt(id: CastId, t: number): THREE.Vector3 | null {
+    const plan = this.plans.get(id);
+    const st = this.scene.blocking.at(t).actors[id];
+    if (!plan || !st || !(st.present || st.u < 1)) return null;
+    const c = plan.c;
+    const D = c.dims;
+    const up = D.head + 0.13 * c.S;
+    if (st.walkT < 1 && st.u < 1) {
+      const fromMark = this.walkFrom(id, st, t);
+      const path = smoothPath(walkPath(fromMark, st.to));
+      const a = along(path, st.u * pathLength(path));
+      return V(a.x, D.hip * 0.97 + up, a.z);
+    }
+    const at = this.place(st);
+    const sitU = st.posture === 'sit' ? st.postureU : 1 - st.postureU;
+    if (at.seat && sitU > 0.5) return V(at.seat.hip[0], at.seat.hip[1] + seatLift(c) + up * 0.97, at.seat.hip[2]).addScaledVector(fwdOf(at.seat.yaw), 0.06);
+    return V(at.x, D.hip * 0.985 + up, at.z);
+  }
+
   /** where an actor is (settled), and the facing there */
   place(st: ActorState): { x: number; z: number; yaw: number; seat?: (typeof SEATS)['chair-june'] } {
     const m = st.to;
@@ -380,9 +404,12 @@ export class Performer {
   /** pose everyone for this sub-frame; returns the props' holds for the set */
   private lastFrame: StageFrame | null = null;
 
+  private ctx: PerformCtx | null = null;
+
   pose(f: StageFrame, ctx: PerformCtx): PropHold[] {
     this.lastState = f.state;
     this.lastFrame = f;
+    this.ctx = ctx;
     this.heldBy.clear();
     this.bodies.clear();
     const holds: PropHold[] = [];
@@ -453,6 +480,8 @@ export class Performer {
       body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
       // arms: off the table while moving, onto it as they settle
       if (u < 0.999) body.arms = mixArms(armsHanging(c, body.pelvis, body.yaw, 0.2), seated.arms, ss(0.65, 1, u));
+      // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
+      if (u > 0.999) this.restPose(plan, body, t, at.seat);
       // the persistent lean (lean-in / sit-back)
       const lean = this.leanAt(plan, t) * u;
       if (lean !== 0) applyLean(c, body, lean, at.seat);
@@ -503,6 +532,188 @@ export class Performer {
       return at.yaw + d * 0.6;
     }
     return at.yaw;
+  }
+
+  /** extra head turn a body pose asks for (chin on hand tilts the head into the hand) */
+  private headAdd = new WeakMap<BodyPose, { yaw: number; pitch: number; roll: number }>();
+
+  /** how much this actor is speaking around t (eased in before a line, out after) */
+  private speakingAt(id: CastId, t: number) {
+    let v = 0;
+    for (const l of this.scene.timing.lines) if (l.speaker === id && t > l.t0 - 0.6 && t < l.t1 + 0.9) v = Math.max(v, ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.8, t)));
+    return v;
+  }
+
+  /** the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the mood at its start */
+  private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number } {
+    const H = (n: number) => {
+      const x = Math.sin(n * 127.1 + plan.seed * 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const pick = (i: number, t0: number): RestVariant => {
+      const cue = this.scene.director.actor(plan.id, t0);
+      const w: Record<RestVariant, number> = { table: 0.6, clasp: 0.8, mug: this.mugFree(plan) ? 0.9 : 0, chin: 0.8, back: 0.8 };
+      if (cue.emotion === 'tired' || cue.emotion === 'sleepy' || plan.c.id === 'june') {
+        w.chin += 1.2;
+        w.back += 0.4;
+      }
+      if (cue.emotion === 'amused' || cue.emotion === 'happy') {
+        w.back += 1;
+        w.mug += 0.5;
+      }
+      if (cue.emotion === 'serious' || cue.emotion === 'worried') {
+        w.clasp += 1;
+        w.table += 0.5;
+      }
+      let tot = 0;
+      for (const v of Object.values(w)) tot += v;
+      let r = H(i * 3.1 + 0.7) * tot;
+      for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
+        r -= v;
+        if (r <= 0) return k;
+      }
+      return 'table';
+    };
+    let ts = -H(0.3) * 3;
+    let i = 0;
+    let prev: RestVariant = 'table';
+    let cur: RestVariant = pick(0, 0);
+    for (;;) {
+      const len = 5 + 4 * H(i + 11.3);
+      if (ts + len > t || i > 400) break;
+      ts += len;
+      i++;
+      prev = cur;
+      const n = pick(i, ts);
+      cur = n === prev ? pick(i + 50, ts) : n;
+    }
+    return { cur, prev, u: minJerk((t - ts) / 1.1) };
+  }
+
+  private mugFree(plan: ActorPlan) {
+    const m = plan.c.id === 'june' ? 'mug2' : plan.c.id === 'felix' ? 'mug' : null;
+    if (!m) return false;
+    for (const p of this.plans.values()) if (p.hands.some((e) => e.prop === m)) return false;
+    return true;
+  }
+
+  /** a seated actor's resting arms and torso for one variant (world) */
+  private restArms(plan: ActorPlan, body: BodyPose, v: RestVariant, seat: { yaw: number; hip: [number, number, number] }, t: number) {
+    const c = plan.c;
+    const D = c.dims;
+    const S = c.S / 1.45;
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const arms = { L: { ...body.arms.L, wrist: body.arms.L.wrist.clone(), hand: body.arms.L.hand.clone() }, R: { ...body.arms.R, wrist: body.arms.R.wrist.clone(), hand: body.arms.R.hand.clone() } };
+    let lean = 0;
+    const head = { yaw: 0, pitch: 0, roll: 0 };
+    // the hand away from the camera side (chin, mug) keeps the face clear
+    const far: 'L' | 'R' = lft.z < 0 ? 'L' : 'R';
+    const near: 'L' | 'R' = far === 'L' ? 'R' : 'L';
+    const sgOf = (s: 'L' | 'R') => (s === 'L' ? 1 : -1);
+    switch (v) {
+      case 'clasp': {
+        // arms folded on the table: each forearm across, the hand tucked by the other elbow
+        lean = 0.14;
+        const mid = body.pelvis.clone().addScaledVector(fw, D.thigh * 0.9 + 0.02 * S);
+        mid.y = TABLE.top + 0.03 * S;
+        for (const s of ['L', 'R'] as const) {
+          const sg = sgOf(s);
+          arms[s].wrist.copy(mid).addScaledVector(lft, -sg * 0.1 * S).addScaledVector(fw, s === near ? 0.02 * S : -0.015 * S).addScaledVector(UP, s === near ? 0.028 * S : 0);
+          arms[s].hand = frameZY(lft.clone().multiplyScalar(-sg).addScaledVector(fw, 0.25).setY(-0.05), UP);
+          arms[s].fingers = HANDS.relaxed;
+          arms[s].pole = lft.clone().multiplyScalar(sg).add(V(0, -0.5, 0)).addScaledVector(fw, -0.2);
+        }
+        break;
+      }
+      case 'mug': {
+        const ctx = this.ctx;
+        const m = c.id === 'june' ? 'mug2' : 'mug';
+        const rest = (PROP_REST as Record<string, { pos: [number, number, number]; yaw: number }>)[m];
+        if (ctx && rest) {
+          const g = ctx.grip(m) ?? new THREE.Matrix4();
+          // the hand nearer the mug
+          const toMug = V(rest.pos[0], 0, rest.pos[2]).sub(body.pelvis).setY(0);
+          const s: 'L' | 'R' = toMug.dot(lft) >= 0 ? 'L' : 'R';
+          const r = this.handForGrip(c, s, restMatrix(m, rest.pos, rest.yaw).multiply(this.gripFor(ctx, m, s, false)), m);
+          arms[s].wrist.copy(r.wrist);
+          arms[s].hand.copy(r.hand);
+          arms[s].fingers = mixFingers(HANDS.wrap, HANDS.relaxed, 0.35);
+          void g;
+        }
+        lean = 0.06;
+        break;
+      }
+      case 'chin': {
+        const s = far;
+        const sg = sgOf(s);
+        lean = 0.2;
+        const sh = shoulderAt(c, body.pelvis, body.yaw, (body.spine?.lean ?? 0) + lean, sg);
+        const hp = approxHead(c, { ...body, spine: { ...body.spine, lean: (body.spine?.lean ?? 0) + lean } });
+        const chin = hp.clone().addScaledVector(UP, -0.17 * S).addScaledVector(fw, 0.07 * S).addScaledVector(lft, sg * 0.02 * S);
+        const elbowY = TABLE.top + 0.04 * S;
+        const dy = sh.y - elbowY;
+        const h = dy < D.upper ? Math.sqrt(D.upper * D.upper - dy * dy) : 0;
+        const elbow = sh.clone().addScaledVector(fw, h * 0.95).addScaledVector(lft, -sg * 0.04 * S);
+        elbow.y = Math.max(elbowY, sh.y - D.upper * 0.999);
+        const u = chin.clone().sub(elbow).normalize();
+        arms[s].wrist.copy(elbow).addScaledVector(u, D.fore * 0.98);
+        arms[s].hand = frameZY(u.clone().addScaledVector(fw, -0.6), fw.clone().addScaledVector(lft, -sg * 0.3));
+        arms[s].fingers = HANDS.fist;
+        arms[s].pole = UP.clone().multiplyScalar(-1).addScaledVector(fw, -0.2);
+        head.roll = 0.12 * sg * -1;
+        head.pitch = 0.05;
+        break;
+      }
+      case 'back': {
+        lean = -0.3;
+        const p2 = body.pelvis.clone().addScaledVector(fw, -0.03 * S);
+        const a2 = armsOnTable(c, p2, body.yaw, (body.spine?.lean ?? 0) + lean, TABLE, 1.3, 0.15);
+        for (const s of ['L', 'R'] as const) {
+          // the near hand rests on the table's edge, the far one drops to the lap
+          if (s === near) {
+            arms[s].wrist.copy(a2[s].wrist).addScaledVector(fw, -0.05 * S);
+            arms[s].hand.copy(a2[s].hand);
+            arms[s].fingers = HANDS.relaxed;
+          } else {
+            const sg = sgOf(s);
+            arms[s].wrist.copy(body.pelvis).addScaledVector(fw, D.thigh * 0.6).addScaledVector(lft, sg * D.hipX * 0.6).addScaledVector(UP, D.pelvisY * 1.1);
+            arms[s].hand = frameZY(fw.clone().addScaledVector(lft, -sg * 0.6).setY(-0.3), UP);
+            arms[s].fingers = HANDS.relaxed;
+            arms[s].pole = lft.clone().multiplyScalar(sg).add(V(0, -0.7, 0));
+          }
+        }
+        break;
+      }
+      default:
+        break;
+    }
+    // a slow drift so held poses breathe
+    for (const s of ['L', 'R'] as const) arms[s].wrist.addScaledVector(fw, noise1(t * 0.21, plan.seed + (s === 'L' ? 3 : 9)) * 0.012 * S).addScaledVector(lft, noise1(t * 0.17, plan.seed + (s === 'L' ? 5 : 2)) * 0.01 * S);
+    void seat;
+    return { arms, lean, head };
+  }
+
+  /** blend the scheduled rest variants into a settled seated body */
+  private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }) {
+    const { cur, prev, u } = this.restVariantAt(plan, t);
+    if (typeof location !== 'undefined' && location.search.includes('toyrestdebug')) console.warn(`[toy-rest] ${plan.id} t ${t.toFixed(2)} ${prev}→${cur} u ${u.toFixed(2)} talk ${this.speakingAt(plan.id, t).toFixed(2)}`);
+    // talking: no chin-on-hand (blend it back to the table while a line is spoken)
+    const talk = this.speakingAt(plan.id, t);
+    const A = this.restArms(plan, body, prev, seat, t);
+    const B = this.restArms(plan, body, cur, seat, t);
+    const T0 = this.restArms(plan, body, 'table', seat, t);
+    const mixA = (x: ReturnType<Performer['restArms']>, y: ReturnType<Performer['restArms']>, k: number) => ({
+      arms: mixArms(x.arms, y.arms, k),
+      lean: x.lean + (y.lean - x.lean) * k,
+      head: { yaw: x.head.yaw + (y.head.yaw - x.head.yaw) * k, pitch: x.head.pitch + (y.head.pitch - x.head.pitch) * k, roll: x.head.roll + (y.head.roll - x.head.roll) * k },
+    });
+    let R = mixA(A, B, u);
+    const chinW = (prev === 'chin' ? 1 - u : 0) + (cur === 'chin' ? u : 0);
+    if (talk > 0 && chinW > 0) R = mixA(R, T0, talk);
+    body.arms = R.arms;
+    body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean };
+    this.headAdd.set(body, R.head);
   }
 
   private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
@@ -755,25 +966,72 @@ export class Performer {
   /** the pose a hand takes holding a prop (not mid-pickup) */
   private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0, st?: ActorState): ArmPose {
     const pose = this.holdPose0(plan, body, prop, s, seated, at, t);
-    // `@do X gesture raise` while holding something: present it to the other (its face toward them)
-    const g = st?.gesture;
-    if (g && (g.name === 'raise' || g.name === 'point') && prop !== 'box') {
-      const env = ss(0, 0.22, g.u) * (1 - ss(0.75, 1, g.u));
-      const c = plan.c;
-      const D = c.dims;
-      const sg = s === 'L' ? 1 : -1;
-      const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
-      const other = this.otherActor(plan.id, this.lastFrame!);
-      const tp = other ? this.targetPoint(other, this.lastFrame!, null) : null;
-      const dir = (tp ? tp.clone().sub(sh) : fwdOf(body.yaw)).setY(0).normalize();
-      // up beside the face on its own side (never across it), angled to the other
-      const wrist = sh.clone().addScaledVector(dir, (D.upper + D.fore) * 0.4).addScaledVector(UP, 0.08).addScaledVector(leftOf(body.yaw), sg * 0.13);
-      // the letter's printed face is on the palm side: the back of the hand toward the holder shows it to them
-      const hand = frameZY(UP.clone().addScaledVector(dir, 0.15), dir.clone().negate());
-      pose.wrist.lerp(wrist, env);
-      pose.hand.slerp(hand, env);
+    if (prop === 'letter' || prop === 'phone') {
+      // reading a held page: up in front of the face while a line tagged [reading] (or a `raise`) lasts, the eyes
+      // on it; from the line's first *emphasis* word to its end, turned to show the other
+      const { read, show } = this.readingAt(plan, t, st);
+      if (read > 0 || show > 0) {
+        const ctx = this.ctx!;
+        const c = plan.c;
+        const fw = fwdOf(body.yaw);
+        const lft = leftOf(body.yaw);
+        const sg = s === 'L' ? 1 : -1;
+        const S = c.S / 1.45;
+        const head = approxHead(c, body);
+        const g = this.gripFor(ctx, prop, s, false);
+        const pageAt = (C: THREE.Vector3, Z: THREE.Vector3) => {
+          const Zn = Z.clone().normalize();
+          const Y = UP.clone().addScaledVector(Zn, -UP.dot(Zn)).normalize();
+          const X = new THREE.Vector3().crossVectors(Y, Zn);
+          const m = new THREE.Matrix4().makeBasis(X, Y, Zn);
+          m.setPosition(C.clone().addScaledVector(Y, -0.1485));
+          return this.handForGrip(c, s, m.multiply(g), prop);
+        };
+        if (read > 0) {
+          // chest height, out to the holding hand's side: the eyes drop to it and the face stays clear
+          const C = head.clone().addScaledVector(fw, 0.27 * S).addScaledVector(UP, -0.22 * S).addScaledVector(lft, sg * 0.13 * S);
+          const r = pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
+          pose.wrist.lerp(r.wrist, read);
+          pose.hand.slerp(r.hand, read);
+          pose.fingers = r.fingers;
+        }
+        if (show > 0) {
+          const other = this.otherActor(plan.id, this.lastFrame!);
+          const tp = other ? this.targetPoint(other, this.lastFrame!, null) : null;
+          const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+          const d = (tp ? tp.clone().sub(sh) : fw.clone()).setY(0).normalize();
+          const C = sh.clone().addScaledVector(d, 0.3 * S).addScaledVector(lft, sg * 0.08 * S).addScaledVector(UP, 0.06 * S);
+          const r = pageAt(C, d.clone().addScaledVector(UP, 0.15));
+          pose.wrist.lerp(r.wrist, show);
+          pose.hand.slerp(r.hand, show);
+          pose.fingers = r.fingers;
+        }
+      }
     }
     return pose;
+  }
+
+  /** how far into reading (page up in front of the face) and showing (page turned to the other) a holder is */
+  readingAt(plan: ActorPlan, t: number, st?: ActorState): { read: number; show: number } {
+    let read = 0;
+    let show = 0;
+    for (const l of this.scene.timing.lines) {
+      if (l.speaker !== plan.id || !l.tags.some((g) => /read/.test(g))) continue;
+      if (t < l.t0 - 0.6 || t > l.t1 + 0.8) continue;
+      const w = ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.7, t));
+      let te = Infinity;
+      if (l.emph.length) {
+        const first = l.emph[0].split(/\s+/)[0].toLowerCase().replace(/[^a-z']/g, '');
+        const wd = l.words.find((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
+        if (wd) te = wd.t0 - 0.25;
+      }
+      const sh = ss(te, te + 0.4, t);
+      read = Math.max(read, w * (1 - sh));
+      show = Math.max(show, w * sh);
+    }
+    const g = st?.gesture;
+    if (g && g.name === 'raise') read = Math.max(read, ss(0, 0.25, g.u) * (1 - ss(0.8, 1, g.u)) * (1 - show));
+    return { read: minJerk(read), show: minJerk(show) };
   }
 
   private holdPose0(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0): ArmPose {
@@ -787,10 +1045,12 @@ export class Performer {
     void at;
     switch (prop) {
       case 'box': {
-        // carried in front at the waist, a hand on each side
-        const mid = body.pelvis.clone().addScaledVector(fw, 0.26 * c.S / 1.45).addScaledVector(UP, 0.16 * c.S / 1.45);
-        const wrist = mid.clone().addScaledVector(lft, sg * 0.16).addScaledVector(fw, -0.06).addScaledVector(UP, -0.02);
-        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.35), lft.clone().multiplyScalar(sg)), fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
+        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its grips
+        const ctx = this.ctx!;
+        const bottom = body.pelvis.clone().addScaledVector(fw, 0.27 * c.S / 1.45).addScaledVector(UP, 0.02 * c.S / 1.45);
+        const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI), V(1, 1, 1));
+        const r = this.handForGrip(c, s, m.multiply(this.gripFor(ctx, 'box', s, true)), 'box');
+        return { ...r, fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
       }
       case 'letter': {
         // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
@@ -866,7 +1126,8 @@ export class Performer {
     const c = plan.c;
     const t = f.t;
     // eye-line
-    const lookName = st.look ?? cue.lookAt;
+    const rd = this.heldBy.get('letter')?.c === c || this.heldBy.get('phone')?.c === c ? this.readingAt(plan, t, st) : { read: 0, show: 0 };
+    const lookName = rd.read > 0.5 ? (this.heldBy.get('letter')?.c === c ? 'letter' : 'phone') : (st.look ?? cue.lookAt);
     let look: THREE.Vector3 | null = null;
     let away = false;
     if (lookName === 'away') away = true;
@@ -896,7 +1157,8 @@ export class Performer {
     // nods on stressed words: a quick dip with a little anticipation; a laugh tips the head back
     const nod = cue.nod * 0.1 * (cue.speaking ? 1 : 0.5);
     const idle = { yaw: noise1(t * 0.31, plan.seed) * 0.035, pitch: noise1(t * 0.27, plan.seed + 7) * 0.025, roll: noise1(t * 0.22, plan.seed + 13) * 0.025 };
-    const head = { yaw: idle.yaw, pitch: idle.pitch + nod - laughU * 0.12 + (cue.emotion === 'tired' ? 0.03 * cue.emotionAmt : 0), roll: idle.roll + em.tilt * (plan.seed % 2 ? 1 : -1) };
+    const add = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+    const head = { yaw: idle.yaw + add.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + (cue.emotion === 'tired' ? 0.03 * cue.emotionAmt : 0), roll: idle.roll + add.roll + em.tilt * (plan.seed % 2 ? 1 : -1) };
     const brow = cue.brow * 0.5;
     const asym = em.brows.asym;
     const blink = Math.pow(cue.blink, 0.7);

@@ -787,6 +787,15 @@ export class ToyCharacter {
       u.toyGlowCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
     }
   }
+  /** a soft fill on every material (stylised bounce): view-space direction toward its source, linear colour */
+  setFill(viewDir: THREE.Vector3, col: THREE.Color) {
+    for (const { m } of this.allMats) {
+      const u = m.userData.toyUniforms as { toyFillDir: { value: THREE.Vector3 }; toyFillCol: { value: THREE.Color } };
+      u.toyFillDir.value.copy(viewDir);
+      u.toyFillCol.value.copy(col);
+    }
+  }
+
   /** scale every material's environment light (the set's night level) */
   setEnvLevel(k: number) {
     for (const { m, envI } of this.allMats) m.envMapIntensity = envI * k;

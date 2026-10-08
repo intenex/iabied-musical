@@ -21,9 +21,12 @@ import type { CharId } from './rig.ts';
 
 const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'okafor', ADA: 'ada' };
 /** look-dev: &toycam=wide|window|kitchen|door|hall|reverse forces one of the set's cameras */
+const DEBUG_CAM = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toycamdebug');
 const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
 /** a head's height in world metres (camera.ts framings scale with it) */
 const HEAD = 0.44;
+/** the warm bounce off the lit table top into the faces (stylised fill, linear) */
+const FILL = 0.55;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** what look.ts needs from the set (toy-set's KitchenSet, or the stub below) */
@@ -63,6 +66,7 @@ class ToyLook implements Look {
       group.add(list[i].root);
     });
     this.perf = new Performer(scene, this.chars);
+    fixGrips(this.set);
   }
 
   frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
@@ -79,7 +83,7 @@ class ToyLook implements Look {
       approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
     }
     const heads0 = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
-    const cam0 = frameShot(f.shot, heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, cin.aspect), portrait: P, scale: HEAD, t: f.t });
     const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
     const ctx: PerformCtx = {
       cam: cam0.pos,
@@ -96,10 +100,13 @@ class ToyLook implements Look {
     // 3. the camera on the posed heads
     const heads: Record<string, THREE.Vector3> = {};
     for (const [id, c] of this.chars) if (c.root.visible) heads[id] = c.headWorld();
-    const cam = FORCE_CAM && cams[FORCE_CAM] ? cams[FORCE_CAM] : frameShot(f.shot, Object.keys(heads).length ? heads : heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    const base = this.chooseWide(f, cams, P, cin.aspect);
+    let cam = FORCE_CAM && cams[FORCE_CAM] ? cams[FORCE_CAM] : frameShot(f.shot, Object.keys(heads).length ? heads : heads0, { wide: base, portrait: P, scale: HEAD, t: f.t });
+    if (!FORCE_CAM && f.shot.kind === 'ots') cam = this.otsCam(f, heads, base, P, cin.aspect) ?? cam;
     if (!FORCE_CAM) keepInRoom(cam);
+    if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
-    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.009 : single ? 0.007 : 0.004 });
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.0042 : single ? 0.0036 : 0.0024 });
     // 4. props in hand, chairs, then the set
     // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
     const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));
@@ -123,6 +130,143 @@ class ToyLook implements Look {
     G.saturation = 1.04;
     G.lift = [0.004, 0.005, 0.009];
     this.set.grade?.(G, f);
+  }
+
+  private wideCache = new Map<string, CamPose>();
+  /**
+   * the master for this shot: the set's wide, unless from it one head hides another (or someone walks
+   * out of frame) at some point in the shot; then the best of the set's other cameras. Chosen once per
+   * shot (from the Blocking, sampled across the shot), so it never changes mid-shot.
+   */
+  private chooseWide(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): CamPose {
+    const key = `${f.shot.t0}|${P}`;
+    const hit = this.wideCache.get(key);
+    if (hit) return hit;
+    const ids = [...this.chars.keys()];
+    const samples: THREE.Vector3[][] = [];
+    const t0 = f.shot.t0, t1 = Math.min(f.shot.t1, t0 + 12);
+    const n = Math.max(6, Math.min(48, Math.ceil((t1 - t0) / 0.25)));
+    for (let k = 0; k < n; k++) {
+      const t = t0 + ((t1 - t0) * (k + 0.5)) / n;
+      samples.push(ids.map((id) => this.perf.approxHeadAt(id, t)).filter((h): h is THREE.Vector3 => !!h));
+    }
+    const score = (c: CamPose) => {
+      const cam = new THREE.PerspectiveCamera(c.fov, aspect, 0.05, 100);
+      cam.position.copy(c.pos);
+      cam.lookAt(c.target);
+      cam.updateMatrixWorld(true);
+      let bad = 0;
+      for (const hs of samples) {
+        const pr = hs.map((h) => {
+          const v = h.clone().project(cam);
+          const r = (0.25 / Math.max(0.3, h.distanceTo(c.pos))) / Math.tan((c.fov * Math.PI) / 360);
+          return { x: v.x, y: v.y, r, z: v.z };
+        });
+        for (const p of pr) if (Math.abs(p.x) > 0.92 || p.y > 0.92 || p.y < -0.6 || p.z > 1) bad += 1;
+        for (let i = 0; i < pr.length; i++)
+          for (let j = i + 1; j < pr.length; j++) {
+            const d = Math.hypot((pr[i].x - pr[j].x) * aspect, pr[i].y - pr[j].y);
+            const need = (pr[i].r + pr[j].r) * 1.15;
+            if (d < need) bad += 1 + (need - d) / need;
+          }
+      }
+      return bad;
+    };
+    const kind = f.shot.kind;
+    let best = cams.wide;
+    if (kind === 'establish' || kind === 'wide') {
+      let bs = score(cams.wide) - 0.5; // the master wins ties
+      const cands: CamPose[] = Object.entries(cams)
+        .filter(([name]) => name !== 'wide' && !(name === 'hall' && !ids.includes('ADA')))
+        .map(([, c]) => c);
+      // and generated wides on the master's side of the room, round the heads' centroid
+      if (bs > 0) {
+        const all = samples.flat();
+        if (all.length) {
+          const cen = all.reduce((a, h) => a.add(h), V()).multiplyScalar(1 / all.length);
+          const mdir = cams.wide.pos.clone().sub(cams.wide.target).setY(0).normalize();
+          for (let az = -1.6; az <= 1.6001; az += 0.2)
+            for (const hy of [1.3, 1.55, 1.8]) {
+              const dir = mdir.clone().applyAxisAngle(V(0, 1, 0), az);
+              const pos = cen.clone().addScaledVector(dir, 3.2).setY(hy);
+              pos.x = Math.max(ROOM.left + 0.2, Math.min(ROOM.right - 0.2, pos.x));
+              pos.z = Math.max(ROOM.back + 0.25, Math.min(ROOM.front - 0.1, pos.z));
+              const target = cen.clone().add(V(0, -0.2, 0));
+              // the lens that fits every sampled head (with margin)
+              const cam = new THREE.PerspectiveCamera(50, aspect, 0.05, 100);
+              cam.position.copy(pos);
+              cam.lookAt(target);
+              cam.updateMatrixWorld(true);
+              const inv = cam.matrixWorldInverse;
+              let need = 0;
+              for (const h of all) {
+                const v = h.clone().applyMatrix4(inv);
+                if (v.z > -0.3) {
+                  need = 99;
+                  break;
+                }
+                const tx = Math.abs(v.x / v.z) / aspect, ty = Math.abs(v.y / v.z);
+                need = Math.max(need, (tx + 0.12) / 0.85, (ty + 0.12) / 0.85);
+              }
+              const fov = Math.max(30, Math.min(58, (Math.atan(need) * 360) / Math.PI));
+              if (need > 5) continue;
+              const c: CamPose = { pos, target, fov, focus: pos.distanceTo(target) };
+              (c as CamPose & { _pen?: number })._pen = 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov);
+              cands.push(c);
+            }
+        }
+      }
+      for (const c of cands) {
+        const sc = score(c) + ((c as CamPose & { _pen?: number })._pen ?? 0);
+        if (sc < bs) {
+          bs = sc;
+          best = c;
+        }
+      }
+    }
+    if (DEBUG_CAM) console.warn(`[toy-cam] shot ${f.shot.kind} @${f.shot.t0.toFixed(2)} → ${Object.entries(cams).find(([, c]) => c === best)?.[0] ?? 'generated ' + best.pos.toArray().map((x) => x.toFixed(2))} score ${score(best).toFixed(2)} (wide ${score(cams.wide).toFixed(2)})`);
+    this.wideCache.set(key, best);
+    return best;
+  }
+
+  /**
+   * an over-the-shoulder: the camera beside the other's shoulder and swung off the eye-line until the
+   * foreground head is a soft sliver at the frame's edge (its centre at ~94% of the half-width)
+   */
+  private otsCam(f: StageFrame, heads: Record<string, THREE.Vector3>, wide: CamPose, P: boolean, aspect: number): CamPose | null {
+    const a = f.shot.subject ? heads[f.shot.subject] : undefined;
+    const b = f.shot.other ? heads[f.shot.other] : undefined;
+    if (!a || !b) return null;
+    const ab = b.clone().sub(a).setY(0);
+    const dist = ab.length();
+    const toB = ab.clone().normalize();
+    const side = sideOf(a, b, wide.pos);
+    const fov = P ? 40 : 30;
+    const D = Math.max(dist * 1.25, 1.55);
+    let best: CamPose | null = null;
+    let bestErr = 1e9;
+    for (let th = 0.12; th <= 1.0; th += 0.02) {
+      const dir = toB.clone().multiplyScalar(Math.cos(th)).addScaledVector(side, Math.sin(th));
+      const pos = a.clone().addScaledVector(dir, D).add(V(0, 0.1, 0));
+      const target = a.clone().add(V(0, -0.06, 0)).addScaledVector(side.clone().negate(), P ? 0 : 0.12);
+      const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 100);
+      cam.position.copy(pos);
+      cam.lookAt(target);
+      cam.updateMatrixWorld(true);
+      const v = b.clone().project(cam);
+      if (v.z > 1) continue;
+      const err = Math.abs(Math.abs(v.x) - 0.94);
+      if (err < bestErr) {
+        bestErr = err;
+        best = { pos, target, fov, focus: pos.distanceTo(a) };
+      }
+    }
+    if (best) {
+      const push = f.shot.push * Math.min(1, f.shot.u);
+      best.pos.lerp(best.target, 0.1 * push);
+      best.focus = best.pos.distanceTo(a);
+    }
+    return best;
   }
 
   /** a chair slides back while its sitter stands up or sits down, then tucks in */
@@ -163,7 +307,41 @@ class ToyLook implements Look {
         catchBlueAmt: nearLaptop * 1.2,
       });
       c.setGlow(nearLaptop > 0.02 ? blue : null, new THREE.Color(0.04, 0.36, 1.8).multiplyScalar(nearLaptop));
+      // the table top, lit by the pendant, bounces warm light up into the faces round it (fades with distance)
+      const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
+      const near = Math.max(0, 1 - Math.hypot(eye.x, eye.z) / 2.2);
+      c.setFill(toView(tableP.sub(eye)), new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1)));
     }
+  }
+}
+
+/** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
+function sideOf(a: THREE.Vector3, b: THREE.Vector3, ref: THREE.Vector3) {
+  const ab = b.clone().sub(a).setY(0);
+  const n = V(-ab.z, 0, ab.x).normalize();
+  if (ref.clone().sub(a.clone().add(b).multiplyScalar(0.5)).dot(n) < 0) n.negate();
+  return n;
+}
+
+/**
+ * the box's grips, thumbs up: the right hand on the box's +X side, the left on its −X side, the fingers
+ * along −Z (the box's front faces its carrier). The set's defaults pointed the thumbs down, which carried
+ * the box upside down.
+ */
+function fixGrips(set: SetLike) {
+  const box = set.prop('box');
+  if (!box) return;
+  const frame = (y: THREE.Vector3, zApprox: THREE.Vector3, o: THREE.Vector3) => {
+    const Y = y.clone().normalize();
+    const Z = zApprox.clone().addScaledVector(Y, -zApprox.dot(Y)).normalize();
+    const X = new THREE.Vector3().crossVectors(Y, Z).normalize();
+    return new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(o);
+  };
+  const oR = new THREE.Vector3().setFromMatrixPosition(box.grip);
+  box.grip.copy(frame(V(1, 0, 0), V(0, -0.35, -1), oR));
+  if (box.grip2) {
+    const oL = new THREE.Vector3().setFromMatrixPosition(box.grip2);
+    box.grip2.copy(frame(V(-1, 0, 0), V(0, -0.35, -1), oL));
   }
 }
 

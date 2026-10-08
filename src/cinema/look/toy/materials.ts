@@ -119,6 +119,8 @@ uniform float toyAOAlb;
 uniform float toyDirect;
 uniform vec3 toyGlowDir;
 uniform vec3 toyGlowCol;
+uniform vec3 toyFillDir;
+uniform vec3 toyFillCol;
 varying vec3 vRest;
 varying vec3 vRestN;
 #ifdef TOY_AO
@@ -405,6 +407,9 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     // a stylised practical glow (a laptop screen on a face): view-space direction toward it, linear colour
     toyGlowDir: { value: new THREE.Vector3(0, 0, 1) },
     toyGlowCol: { value: new THREE.Color(0, 0, 0) },
+    // a soft fill (the lit table top bouncing the lamp up into faces): view-space direction, linear colour
+    toyFillDir: { value: new THREE.Vector3(0, -1, 0) },
+    toyFillCol: { value: new THREE.Color(0, 0, 0) },
     ...(o.face ?? {}),
   };
   const key = `toy-${medium}-${Object.keys(defines).sort().join(',')}`;
@@ -432,6 +437,11 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
     vec3 alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.35);
     reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8);
+    float fl = clamp(dot(normal, normalize(toyFillDir)) * 0.5 + 0.5, 0.0, 1.0);
+#ifdef TOY_AO
+    fl *= vAO;
+#endif
+    reflectedLight.directDiffuse += toyFillCol * diffuseColor.rgb * fl * fl * (1.0 - toyMouthIn);
   }
 #ifdef TOY_AO
   reflectedLight.indirectDiffuse *= vAO;
