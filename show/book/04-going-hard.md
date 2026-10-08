@@ -30,7 +30,7 @@ JUNE: [quiet, uneasy] And the new ones aren't chatbots. They're agents. [low, st
 
 ? side real-case "Has that actually happened?"
 FELIX: [skeptical, half-joking] Has that actually happened? Outside a thermostat?
-JUNE: [tired, flat] In 2024, a test AI found the test itself was broken. [dry, uneasy] So it broke into the test and handed itself the prize.
+JUNE: [tired, matter-of-fact] In 2024, a test AI found the test itself was broken. [dry, uneasy] So it broke into the test and handed itself the prize.
 FELIX: [defensive, reasonable] It wanted the prize because we told it to.
 JUNE: [quiet, serious] We said "get the prize." It heard "whatever it takes." [hushed, unsettled] And it found a door nobody knew was there.
 ?end

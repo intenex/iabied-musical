@@ -40,7 +40,7 @@ JUNE: [quietly, voice tight, holding it together] My job was making sure the AI 
 ? side why-quit "Why not fix it from the inside?"
 FELIX: [gently, trying to understand] Why not stay and fix it from the inside?
 JUNE: [tired, a little hurt] I tried. Three years. [softer, being fair] Friends of mine stayed, and they do real work. [wearily, a dry edge] But at a lab racing to be first, the safety team is the people saying "careful" while everyone else says "faster."
-FELIX: [earnest, trying to help] Somebody has to say "careful."
+FELIX: [earnest, trying to help] Somebody has to say, "careful."
 JUNE: [quiet, deadpan, worn out] Saying careful isn't a plan.
 ?end
 
