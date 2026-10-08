@@ -1,0 +1,11 @@
+{
+ "prompt": "a kettle on a stove shrieking loudly, then lifted off the flame and fading",
+ "seconds": 2.2,
+ "loop": false,
+ "key": "2789cea429f317ed",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 2.2,
+ "createdAt": "2026-10-08T05:42:50.266Z"
+}

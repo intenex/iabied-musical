@@ -1,0 +1,11 @@
+{
+ "prompt": "a quiet apartment kitchen just before dawn, a soft refrigerator hum, a few distant early birds",
+ "seconds": 20,
+ "loop": true,
+ "key": "f1605ce8c24f4ac7",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 20,
+ "createdAt": "2026-10-08T05:43:42.334Z"
+}

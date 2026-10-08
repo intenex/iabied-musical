@@ -1,0 +1,11 @@
+{
+ "prompt": "a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic",
+ "seconds": 20,
+ "loop": true,
+ "key": "b8e0b0b2fd2e3dc7",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 20,
+ "createdAt": "2026-10-08T05:34:45.337Z"
+}

@@ -1,0 +1,60 @@
+{
+ "key": "f3de206d13e199fe",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "And?",
+ "seed": 4091420781,
+ "previous_text": "Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. Over trillions of words. That's training.",
+ "next_text": "And it talks. Nobody wrote that. And nobody can read those numbers and tell you why.",
+ "alignment": {
+  "characters": [
+   "A",
+   "n",
+   "d",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.133,
+   0.267,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.133,
+   0.267,
+   0.4,
+   1.04
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "A",
+   "n",
+   "d",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.133,
+   0.267,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.133,
+   0.267,
+   0.4,
+   1.04
+  ]
+ },
+ "createdAt": "2026-10-08T05:37:39.170Z"
+}

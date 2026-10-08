@@ -1,0 +1,90 @@
+{
+ "key": "64e3abc8072ce944",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "The what?",
+ "seed": 1692642248,
+ "previous_text": "That's a good argument. It's the alchemist's argument.",
+ "next_text": "Alchemists spent centuries trying to turn lead into gold. Recipes, no understanding. And every one of them felt close.",
+ "alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   " ",
+   "w",
+   "h",
+   "a",
+   "t",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.56
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.56,
+   1.12
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   " ",
+   "w",
+   "h",
+   "a",
+   "t",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.56
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.56,
+   1.12
+  ]
+ },
+ "createdAt": "2026-10-08T05:42:35.740Z"
+}

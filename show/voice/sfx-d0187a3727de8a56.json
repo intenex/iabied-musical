@@ -1,0 +1,11 @@
+{
+ "prompt": "a kettle on a gas stove beginning to hiss very softly",
+ "seconds": 8,
+ "loop": false,
+ "key": "d0187a3727de8a56",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 8,
+ "createdAt": "2026-10-08T05:42:21.929Z"
+}

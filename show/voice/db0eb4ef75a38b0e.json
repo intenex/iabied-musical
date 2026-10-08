@@ -1,0 +1,84 @@
+{
+ "key": "db0eb4ef75a38b0e",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "So, tea.",
+ "seed": 3675174127,
+ "previous_text": "It's five in the morning.",
+ "next_text": "There was a power plant where everybody wanted to be careful. Everybody.",
+ "alignment": {
+  "characters": [
+   "S",
+   "o",
+   ",",
+   " ",
+   "t",
+   "e",
+   "a",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.48,
+   0.8,
+   0.88,
+   1.013,
+   1.147,
+   1.28
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.48,
+   0.8,
+   0.88,
+   1.013,
+   1.147,
+   1.28,
+   1.92
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "S",
+   "o",
+   ",",
+   " ",
+   "t",
+   "e",
+   "a",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.48,
+   0.8,
+   0.88,
+   1.013,
+   1.147,
+   1.28
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.48,
+   0.8,
+   0.88,
+   1.013,
+   1.147,
+   1.28,
+   1.92
+  ]
+ },
+ "createdAt": "2026-10-08T05:42:10.564Z"
+}

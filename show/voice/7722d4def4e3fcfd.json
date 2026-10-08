@@ -1,0 +1,77 @@
+{
+ "key": "7722d4def4e3fcfd",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "The AI.",
+ "seed": 1998771422,
+ "previous_text": "And the ship is...",
+ "alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   " ",
+   "A",
+   "I",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.48,
+   0.88
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.48,
+   0.88,
+   1.12
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   " ",
+   "A",
+   "I",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.48,
+   0.88
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.48,
+   0.88,
+   1.12
+  ]
+ },
+ "createdAt": "2026-10-08T05:39:47.645Z"
+}

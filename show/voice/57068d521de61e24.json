@@ -1,0 +1,96 @@
+{
+ "key": "57068d521de61e24",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "What line?",
+ "seed": 1460047186,
+ "previous_text": "Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line.",
+ "next_text": "The line that's doing the weird thing.",
+ "alignment": {
+  "characters": [
+   "W",
+   "h",
+   "a",
+   "t",
+   " ",
+   "l",
+   "i",
+   "n",
+   "e",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.06,
+   0.12,
+   0.18,
+   0.24,
+   0.32,
+   0.42,
+   0.52,
+   0.62,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.06,
+   0.12,
+   0.18,
+   0.24,
+   0.32,
+   0.42,
+   0.52,
+   0.62,
+   0.72,
+   1.2
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "W",
+   "h",
+   "a",
+   "t",
+   " ",
+   "l",
+   "i",
+   "n",
+   "e",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.06,
+   0.12,
+   0.18,
+   0.24,
+   0.32,
+   0.42,
+   0.52,
+   0.62,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.06,
+   0.12,
+   0.18,
+   0.24,
+   0.32,
+   0.42,
+   0.52,
+   0.62,
+   0.72,
+   1.2
+  ]
+ },
+ "createdAt": "2026-10-08T05:37:32.268Z"
+}

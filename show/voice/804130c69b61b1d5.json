@@ -1,0 +1,60 @@
+{
+ "key": "804130c69b61b1d5",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "Tea?",
+ "seed": 2151755974,
+ "previous_text": "One try. Fine. Then we go slow. We watch every gauge, and the second it gets weird, we stop.",
+ "next_text": "It's five in the morning.",
+ "alignment": {
+  "characters": [
+   "T",
+   "e",
+   "a",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.4,
+   0.8
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "T",
+   "e",
+   "a",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.4,
+   0.8
+  ]
+ },
+ "createdAt": "2026-10-08T05:42:09.324Z"
+}

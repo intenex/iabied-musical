@@ -1,0 +1,66 @@
+{
+ "key": "7b8c2cf98ac2e9ff",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "Okay.",
+ "seed": 2072784121,
+ "previous_text": "No. I've listened all night. Now you listen to me.",
+ "next_text": "That was one story. Every big technology was dangerous. Planes crashed. Bridges fell. And we learned. We tested. We fixed it. That's engineering.",
+ "alignment": {
+  "characters": [
+   "O",
+   "k",
+   "a",
+   "y",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.36,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.36,
+   0.48,
+   0.96
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "O",
+   "k",
+   "a",
+   "y",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.36,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.36,
+   0.48,
+   0.96
+  ]
+ },
+ "createdAt": "2026-10-08T05:41:40.784Z"
+}

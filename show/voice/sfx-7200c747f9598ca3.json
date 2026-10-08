@@ -1,0 +1,11 @@
+{
+ "prompt": "a soft, friendly smartphone notification chime in a quiet room",
+ "seconds": 1.2,
+ "loop": false,
+ "key": "7200c747f9598ca3",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 1.2,
+ "createdAt": "2026-10-08T05:41:13.839Z"
+}

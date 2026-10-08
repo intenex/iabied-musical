@@ -1,0 +1,96 @@
+{
+ "key": "52d44d904d655e71",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "[beat] Oh.",
+ "seed": 1389645200,
+ "previous_text": "First, a very serious letter. From several nuclear powers.",
+ "next_text": "And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.",
+ "alignment": {
+  "characters": [
+   "[",
+   "b",
+   "e",
+   "a",
+   "t",
+   "]",
+   " ",
+   "O",
+   "h",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.04,
+   0.05,
+   0.06,
+   0.07,
+   0.08,
+   0.12,
+   0.16,
+   0.28,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.04,
+   0.05,
+   0.06,
+   0.07,
+   0.08,
+   0.12,
+   0.16,
+   0.28,
+   0.4,
+   0.64
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "[",
+   "b",
+   "e",
+   "a",
+   "t",
+   "]",
+   " ",
+   "O",
+   "h",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.04,
+   0.05,
+   0.06,
+   0.07,
+   0.08,
+   0.12,
+   0.16,
+   0.28,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.04,
+   0.05,
+   0.06,
+   0.07,
+   0.08,
+   0.12,
+   0.16,
+   0.28,
+   0.4,
+   0.64
+  ]
+ },
+ "createdAt": "2026-10-08T05:44:04.875Z"
+}

@@ -1,0 +1,96 @@
+{
+ "key": "8a60c8247bb9725a",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "Easy call.",
+ "seed": 2321598500,
+ "previous_text": "It melted.",
+ "next_text": "One try.",
+ "alignment": {
+  "characters": [
+   "E",
+   "a",
+   "s",
+   "y",
+   " ",
+   "c",
+   "a",
+   "l",
+   "l",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   1.2
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "E",
+   "a",
+   "s",
+   "y",
+   " ",
+   "c",
+   "a",
+   "l",
+   "l",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   1.2
+  ]
+ },
+ "createdAt": "2026-10-08T05:41:54.415Z"
+}

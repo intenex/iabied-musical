@@ -1,0 +1,59 @@
+{
+ "key": "a44938d4ac2fd296",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "One.",
+ "seed": 2756262100,
+ "previous_text": "One try.",
+ "alignment": {
+  "characters": [
+   "O",
+   "n",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.32,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.32,
+   0.48,
+   0.8
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "O",
+   "n",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.32,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.32,
+   0.48,
+   0.8
+  ]
+ },
+ "createdAt": "2026-10-08T05:41:55.362Z"
+}

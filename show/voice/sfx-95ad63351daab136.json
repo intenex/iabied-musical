@@ -1,0 +1,11 @@
+{
+ "prompt": "three hard, heavy knocks on an apartment front door late at night, in a quiet building",
+ "seconds": 2.4,
+ "loop": false,
+ "key": "95ad63351daab136",
+ "kind": "sfx",
+ "model": "eleven_text_to_sound_v2",
+ "prompt_influence": 0.5,
+ "duration_seconds": 2.4,
+ "createdAt": "2026-10-08T05:40:20.014Z"
+}

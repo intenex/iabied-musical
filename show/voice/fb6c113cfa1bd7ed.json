@@ -1,0 +1,54 @@
+{
+ "key": "fb6c113cfa1bd7ed",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "So?",
+ "seed": 4218163516,
+ "previous_text": "For now. Remember training? Whatever thinking got the right answer gets stronger. Whatever thinking.",
+ "next_text": "So listen.",
+ "alignment": {
+  "characters": [
+   "S",
+   "o",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.48,
+   1.12
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "S",
+   "o",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.24,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.24,
+   0.48,
+   1.12
+  ]
+ },
+ "createdAt": "2026-10-08T05:40:44.655Z"
+}

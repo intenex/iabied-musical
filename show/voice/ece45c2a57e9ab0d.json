@@ -1,0 +1,90 @@
+{
+ "key": "ece45c2a57e9ab0d",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "Win what?",
+ "seed": 3974388778,
+ "previous_text": "Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another country. If we stop, they win.",
+ "next_text": "A superintelligence. On our side.",
+ "alignment": {
+  "characters": [
+   "W",
+   "i",
+   "n",
+   " ",
+   "w",
+   "h",
+   "a",
+   "t",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.24,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.24,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   1.28
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "W",
+   "i",
+   "n",
+   " ",
+   "w",
+   "h",
+   "a",
+   "t",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.24,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.24,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   1.28
+  ]
+ },
+ "createdAt": "2026-10-08T05:43:27.441Z"
+}

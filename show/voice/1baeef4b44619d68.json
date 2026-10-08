@@ -1,0 +1,60 @@
+{
+ "key": "1baeef4b44619d68",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "And?",
+ "seed": 464449355,
+ "previous_text": "Sugar.",
+ "next_text": "...I bought traps.",
+ "alignment": {
+  "characters": [
+   "A",
+   "n",
+   "d",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.32,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.32,
+   0.48,
+   0.72
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "A",
+   "n",
+   "d",
+   "?"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.32,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.32,
+   0.48,
+   0.72
+  ]
+ },
+ "createdAt": "2026-10-08T05:39:10.248Z"
+}

@@ -1,0 +1,95 @@
+{
+ "key": "af38b3f7d522483f",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "So listen.",
+ "seed": 2939728887,
+ "previous_text": "So?",
+ "alignment": {
+  "characters": [
+   "S",
+   "o",
+   " ",
+   "l",
+   "i",
+   "s",
+   "t",
+   "e",
+   "n",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.4,
+   0.493,
+   0.587,
+   0.68,
+   0.773,
+   0.867,
+   0.96
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.4,
+   0.493,
+   0.587,
+   0.68,
+   0.773,
+   0.867,
+   0.96,
+   1.12
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "S",
+   "o",
+   " ",
+   "l",
+   "i",
+   "s",
+   "t",
+   "e",
+   "n",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.4,
+   0.493,
+   0.587,
+   0.68,
+   0.773,
+   0.867,
+   0.96
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.4,
+   0.493,
+   0.587,
+   0.68,
+   0.773,
+   0.867,
+   0.96,
+   1.12
+  ]
+ },
+ "createdAt": "2026-10-08T05:40:45.136Z"
+}

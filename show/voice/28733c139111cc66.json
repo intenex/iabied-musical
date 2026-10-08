@@ -1,0 +1,72 @@
+{
+ "key": "28733c139111cc66",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "...No.",
+ "seed": 678640659,
+ "previous_text": "But you don't put everyone on a rocket because it might be fine. You wait until you know it's safe. Do you know that?",
+ "next_text": "At nine, I'll show up. Not to sign. I'm going to stand up in that room and say, \"Hands up if you're worried too.\"",
+ "alignment": {
+  "characters": [
+   ".",
+   ".",
+   ".",
+   "N",
+   "o",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.4,
+   0.96
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   ".",
+   ".",
+   ".",
+   "N",
+   "o",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.027,
+   0.053,
+   0.08,
+   0.24,
+   0.4,
+   0.96
+  ]
+ },
+ "createdAt": "2026-10-08T05:44:22.159Z"
+}

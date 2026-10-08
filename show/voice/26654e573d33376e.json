@@ -1,0 +1,66 @@
+{
+ "key": "26654e573d33376e",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "Time.",
+ "seed": 644173399,
+ "previous_text": "Once upon a...",
+ "next_text": "Congratulations. You're a chatbot.",
+ "alignment": {
+  "characters": [
+   "T",
+   "i",
+   "m",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.36,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.36,
+   0.48,
+   1.12
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "T",
+   "i",
+   "m",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.12,
+   0.24,
+   0.36,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.12,
+   0.24,
+   0.36,
+   0.48,
+   1.12
+  ]
+ },
+ "createdAt": "2026-10-08T05:37:42.788Z"
+}

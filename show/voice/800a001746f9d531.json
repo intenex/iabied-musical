@@ -1,0 +1,72 @@
+{
+ "key": "800a001746f9d531",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "Sugar.",
+ "seed": 2148139031,
+ "previous_text": "You know exactly what the ants under your sink want.",
+ "next_text": "And?",
+ "alignment": {
+  "characters": [
+   "S",
+   "u",
+   "g",
+   "a",
+   "r",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.096,
+   0.192,
+   0.288,
+   0.384,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.096,
+   0.192,
+   0.288,
+   0.384,
+   0.48,
+   0.96
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "S",
+   "u",
+   "g",
+   "a",
+   "r",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.096,
+   0.192,
+   0.288,
+   0.384,
+   0.48
+  ],
+  "character_end_times_seconds": [
+   0.096,
+   0.192,
+   0.288,
+   0.384,
+   0.48,
+   0.96
+  ]
+ },
+ "createdAt": "2026-10-08T05:39:09.893Z"
+}

@@ -1,0 +1,66 @@
+{
+ "key": "3acc7f82ad419eda",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "Then—",
+ "seed": 986480514,
+ "previous_text": "It'll learn them perfectly. It'll know exactly what we want.",
+ "next_text": "You know exactly what the ants under your sink want.",
+ "alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   "n",
+   "—"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.1,
+   0.2,
+   0.3,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   1.04
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "T",
+   "h",
+   "e",
+   "n",
+   "—"
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.1,
+   0.2,
+   0.3,
+   0.4
+  ],
+  "character_end_times_seconds": [
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   1.04
+  ]
+ },
+ "createdAt": "2026-10-08T05:39:08.512Z"
+}

@@ -1,0 +1,84 @@
+{
+ "key": "a8321b02e7ffa2c6",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "One try.",
+ "seed": 2821856002,
+ "previous_text": "Easy call.",
+ "next_text": "One.",
+ "alignment": {
+  "characters": [
+   "O",
+   "n",
+   "e",
+   " ",
+   "t",
+   "r",
+   "y",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.053,
+   0.107,
+   0.16,
+   0.24,
+   0.4,
+   0.56,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.053,
+   0.107,
+   0.16,
+   0.24,
+   0.4,
+   0.56,
+   0.72,
+   1.2
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "O",
+   "n",
+   "e",
+   " ",
+   "t",
+   "r",
+   "y",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.053,
+   0.107,
+   0.16,
+   0.24,
+   0.4,
+   0.56,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.053,
+   0.107,
+   0.16,
+   0.24,
+   0.4,
+   0.56,
+   0.72,
+   1.2
+  ]
+ },
+ "createdAt": "2026-10-08T05:41:54.883Z"
+}

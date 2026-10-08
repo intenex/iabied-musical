@@ -1,0 +1,102 @@
+{
+ "key": "718586e99478cd4f",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "CwhRBWXzGAHq8TQ4Fs17",
+ "voiceName": "Roger (the user's pick, 2026-10-07)",
+ "speaker": "FELIX",
+ "settings": {
+  "stability": 0.4,
+  "similarity_boost": 0.8,
+  "style": 0.35,
+  "use_speaker_boost": true,
+  "speed": 1.03
+ },
+ "tts": "In a sense.",
+ "seed": 1904576233,
+ "previous_text": "Does your thermostat want the room at seventy?",
+ "next_text": "Make it smarter. The landlord turns the heat down, so it finds the landlord's password.",
+ "alignment": {
+  "characters": [
+   "I",
+   "n",
+   " ",
+   "a",
+   " ",
+   "s",
+   "e",
+   "n",
+   "s",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.2,
+   0.24,
+   0.32,
+   0.416,
+   0.512,
+   0.608,
+   0.704,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.2,
+   0.24,
+   0.32,
+   0.416,
+   0.512,
+   0.608,
+   0.704,
+   0.8,
+   1.28
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "I",
+   "n",
+   " ",
+   "a",
+   " ",
+   "s",
+   "e",
+   "n",
+   "s",
+   "e",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.08,
+   0.16,
+   0.2,
+   0.24,
+   0.32,
+   0.416,
+   0.512,
+   0.608,
+   0.704,
+   0.8
+  ],
+  "character_end_times_seconds": [
+   0.08,
+   0.16,
+   0.2,
+   0.24,
+   0.32,
+   0.416,
+   0.512,
+   0.608,
+   0.704,
+   0.8,
+   1.28
+  ]
+ },
+ "createdAt": "2026-10-08T05:37:59.131Z"
+}

@@ -1,0 +1,196 @@
+{
+ "version": 1,
+ "generatedAt": "2026-10-08T05:47:12.246Z",
+ "clips": {
+  "book-01": {
+   "scene": "book-01",
+   "duration": 101.46,
+   "scratch": false
+  },
+  "book-01~why-quit": {
+   "scene": "book-01",
+   "side": "why-quit",
+   "duration": 22.41,
+   "scratch": false
+  },
+  "book-02": {
+   "scene": "book-02",
+   "duration": 55.4,
+   "scratch": false
+  },
+  "book-03": {
+   "scene": "book-03",
+   "duration": 52.12,
+   "scratch": false
+  },
+  "book-03~look-inside": {
+   "scene": "book-03",
+   "side": "look-inside",
+   "duration": 15.9,
+   "scratch": false
+  },
+  "book-04": {
+   "scene": "book-04",
+   "duration": 48.48,
+   "scratch": false
+  },
+  "book-04~real-case": {
+   "scene": "book-04",
+   "side": "real-case",
+   "duration": 24.72,
+   "scratch": false
+  },
+  "book-05": {
+   "scene": "book-05",
+   "duration": 62.39,
+   "scratch": false
+  },
+  "book-05~retrain": {
+   "scene": "book-05",
+   "side": "retrain",
+   "duration": 15.33,
+   "scratch": false
+  },
+  "book-06": {
+   "scene": "book-06",
+   "duration": 37.64,
+   "scratch": false
+  },
+  "book-06~learn-values": {
+   "scene": "book-06",
+   "side": "learn-values",
+   "duration": 17.34,
+   "scratch": false
+  },
+  "book-07": {
+   "scene": "book-07",
+   "duration": 39.89,
+   "scratch": false
+  },
+  "book-07~a-little-care": {
+   "scene": "book-07",
+   "side": "a-little-care",
+   "duration": 20,
+   "scratch": false
+  },
+  "book-08": {
+   "scene": "book-08",
+   "duration": 43.41,
+   "scratch": false
+  },
+  "book-08~air-gap": {
+   "scene": "book-08",
+   "side": "air-gap",
+   "duration": 19.13,
+   "scratch": false
+  },
+  "book-09": {
+   "scene": "book-09",
+   "duration": 33.32,
+   "scratch": false
+  },
+  "book-09b": {
+   "scene": "book-09b",
+   "duration": 3.8,
+   "scratch": false
+  },
+  "book-09~speed-limits": {
+   "scene": "book-09",
+   "side": "speed-limits",
+   "duration": 23.3,
+   "scratch": false
+  },
+  "book-10": {
+   "scene": "book-10",
+   "duration": 70.68,
+   "scratch": false
+  },
+  "book-11": {
+   "scene": "book-11",
+   "duration": 48.54,
+   "scratch": false
+  },
+  "book-11~balance": {
+   "scene": "book-11",
+   "side": "balance",
+   "duration": 18.63,
+   "scratch": false
+  },
+  "book-12": {
+   "scene": "book-12",
+   "duration": 47.24,
+   "scratch": false
+  },
+  "book-13": {
+   "scene": "book-13",
+   "duration": 69.83,
+   "scratch": false
+  },
+  "book-13~ai-checks-ai": {
+   "scene": "book-13",
+   "side": "ai-checks-ai",
+   "duration": 19.2,
+   "scratch": false
+  },
+  "book-14": {
+   "scene": "book-14",
+   "duration": 34.46,
+   "scratch": false
+  },
+  "book-14~warning": {
+   "scene": "book-14",
+   "side": "warning",
+   "duration": 18.59,
+   "scratch": false
+  },
+  "book-15": {
+   "scene": "book-15",
+   "duration": 56.91,
+   "scratch": false
+  },
+  "book-15~the-cures": {
+   "scene": "book-15",
+   "side": "the-cures",
+   "duration": 21.75,
+   "scratch": false
+  },
+  "book-16": {
+   "scene": "book-16",
+   "duration": 55.23,
+   "scratch": false
+  },
+  "book-16~the-number": {
+   "scene": "book-16",
+   "side": "the-number",
+   "duration": 23.36,
+   "scratch": false
+  },
+  "book-17": {
+   "scene": "book-17",
+   "duration": 37.82,
+   "scratch": false
+  },
+  "book-17~china": {
+   "scene": "book-17",
+   "side": "china",
+   "duration": 21.15,
+   "scratch": false
+  },
+  "book-18": {
+   "scene": "book-18",
+   "duration": 59.35,
+   "scratch": false
+  },
+  "book-18~enforce": {
+   "scene": "book-18",
+   "side": "enforce",
+   "duration": 19.25,
+   "scratch": false
+  },
+  "book-19": {
+   "scene": "book-19",
+   "duration": 57.62,
+   "scratch": false
+  }
+ }
+}

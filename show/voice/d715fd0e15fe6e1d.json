@@ -1,0 +1,84 @@
+{
+ "key": "d715fd0e15fe6e1d",
+ "model": "eleven_v4",
+ "modelUsed": "eleven_v4",
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "voiceName": "Sarah (the user's pick, 2026-10-07)",
+ "speaker": "JUNE",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.8,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 1
+ },
+ "tts": "I can't.",
+ "seed": 3608542478,
+ "previous_text": "Fine. Till nine. Talk me out of it. When does it happen? Give me a date.",
+ "next_text": "Ha! Nobody can predict the future.",
+ "alignment": {
+  "characters": [
+   "I",
+   " ",
+   "c",
+   "a",
+   "n",
+   "'",
+   "t",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   0.72,
+   1.04
+  ]
+ },
+ "normalized_alignment": {
+  "characters": [
+   "I",
+   " ",
+   "c",
+   "a",
+   "n",
+   "'",
+   "t",
+   "."
+  ],
+  "character_start_times_seconds": [
+   0,
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   0.72
+  ],
+  "character_end_times_seconds": [
+   0.16,
+   0.24,
+   0.32,
+   0.4,
+   0.48,
+   0.6,
+   0.72,
+   1.04
+  ]
+ },
+ "createdAt": "2026-10-08T05:36:51.286Z"
+}
