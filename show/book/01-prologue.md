@@ -63,9 +63,9 @@ FELIX: [triumphant, laughing] Ha! Nobody can predict the future!
 @shot single FELIX
 JUNE: [calm, pointed] Your ice cube. Will it melt?
 FELIX: [scoffs] ...Obviously.
-@shot insert glass FELIX
-JUNE: [intense, quick] Then tell me which corner goes first. [pressing] And the exact second it's gone.
 @do FELIX drop glass
+@shot insert glass
+JUNE: [intense, quick] Then tell me which corner goes first. [pressing] And the exact second it's gone.
 FELIX: [defensive, faltering] Nobody could tell you that.
 JUNE: [softly, heavy with dread] But you know how it *ends*.
 @beat 1.0

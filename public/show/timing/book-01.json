@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 108.54,
  "scratch": false,
- "generatedAt": "2026-10-08T16:11:38.578Z",
+ "generatedAt": "2026-10-08T16:43:15.929Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -4026,7 +4026,7 @@
     }
    ],
    "clip": "show/voice/ab811cf9f4fdd74c.mp3",
-   "src": 67
+   "src": 68
   },
   {
    "i": 22,
@@ -4567,18 +4567,18 @@
    "src": 63
   },
   {
-   "t": 96.48,
-   "kind": "shot",
-   "text": "insert glass FELIX",
+   "t": 96.18,
+   "kind": "do",
+   "text": "FELIX drop glass",
    "line": 21,
    "src": 66
   },
   {
-   "t": 100.5,
-   "kind": "do",
-   "text": "FELIX drop glass",
-   "line": 22,
-   "src": 68
+   "t": 96.48,
+   "kind": "shot",
+   "text": "insert glass",
+   "line": 21,
+   "src": 67
   },
   {
    "t": 104.16,
