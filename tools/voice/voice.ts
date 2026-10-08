@@ -150,7 +150,14 @@ async function sceneCmd(target: string, retake?: Set<number>) {
   const cast = loadCast();
   const scratch = has('--scratch') || !apiKey();
   if (!has('--scratch') && scratch) console.log('[voice] no ELEVENLABS_API_KEY: voicing with the scratch voices (macOS say)');
-  const scenes = sceneFiles(target).map((f) => ({ file: relative(ROOT, f), scene: loadScene(f) }));
+  // scenes whose music is a medley (the overture, the curtain call: tools/voice/medley.ts) aren't voiced here
+  const scenes = sceneFiles(target)
+    .map((f) => ({ file: relative(ROOT, f), scene: loadScene(f) }))
+    .filter((x) => {
+      if (x.scene.meta.audio !== 'medley') return true;
+      console.log(`[voice] ${x.scene.meta.id}: audio is a medley (npx tsx tools/voice/medley.ts ${x.scene.meta.id}), skipped`);
+      return false;
+    });
   const plans = new Map<SceneScript, ClipPlan[]>(scenes.map((s) => [s.scene, planClips(s.scene, s.file)]));
   const voiced = new Map<ScriptLine, Voiced>();
   // sound effects (@sfx, @sfx~) and each scene's room tone (ambience:)

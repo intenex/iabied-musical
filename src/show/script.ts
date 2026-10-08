@@ -42,7 +42,7 @@ export function parseScript(src: string, file = 'scene'): SceneScript {
       if (k === 'underscore') {
         const [song, lead] = v.split(/\s+/);
         meta.underscore = { song, lead: Number(lead) || 10 };
-      } else if (k === 'id' || k === 'title' || k === 'clock' || k === 'set' || k === 'before' || k === 'after' || k === 'ambience') meta[k] = v;
+      } else if (k === 'id' || k === 'title' || k === 'clock' || k === 'set' || k === 'before' || k === 'after' || k === 'ambience' || k === 'audio') meta[k] = v;
       else if (k === 'act') meta.act = v as SceneMeta['act'];
     }
     i++;

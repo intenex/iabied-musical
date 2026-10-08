@@ -4,6 +4,7 @@ clock: 11:49 PM
 set: city
 act: overture
 before: easy-call
+audio: medley
 ---
 <!-- No dialogue, about 45 s. Titles over a short medley cut from the songs' own instrumental stems (songs/NN/work/stems/*/no_vocals.wav), joined on downbeats: Easy Call's pulse → Grown, Not Crafted's typewriter clicks → Ice Cream's music box → Sixteen Hours' arpeggio → Where There's Life's piano, which holds. The first laugh lands inside 10 s: the title, two seconds of silence, then THE MUSICAL on a piano sting. -->
 

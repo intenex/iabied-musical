@@ -4,6 +4,7 @@ clock: 7:02 AM
 set: city-dawn
 act: finale
 after: where-theres-life
+audio: medley
 ---
 <!-- No dialogue. Bows and credits over a reprise cut from the instrumental stems (Where There's Life's choir build into Easy Call's hook), about 2 minutes. This is the separate credit screen directive 5 asks for: model and asset credits from assets/models.json and docs/models.md go here, never inside a film. -->
 

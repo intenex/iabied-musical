@@ -31,6 +31,8 @@ export interface SceneMeta {
   underscore?: { song: string; lead: number };
   /** room tone under the whole scene, as a sound-generation prompt ("a quiet kitchen at night, fridge hum") */
   ambience?: string;
+  /** 'medley': the scene's audio is cut from the songs' stems by tools/voice/medley.ts (overture, curtain call), not voiced */
+  audio?: string;
 }
 
 /** one spoken line: `JUNE: [tired] They're going to *build* it--` */
