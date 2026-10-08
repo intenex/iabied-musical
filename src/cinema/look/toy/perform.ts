@@ -1338,6 +1338,14 @@ export class Performer {
     }
   }
 
+  /** where a prop rests at t when nobody holds it (its rest spot, or where it was last put down), or null if held */
+  propRestAt(name: string, t: number): THREE.Matrix4 | null {
+    const st = this.scene.blocking.at(t);
+    if (Object.values(st.actors).some((a) => a.hold.L === name || a.hold.R === name)) return null;
+    const anyPlan = this.plans.values().next().value as ActorPlan | undefined;
+    return anyPlan ? propMatrix(name, this.droppedAtBefore(anyPlan, name, t)) : propMatrix(name);
+  }
+
   /** the hands holding a prop at t (from this actor's hand plan; the box takes both) */
   private heldHands(plan: ActorPlan, t: number): Set<'L' | 'R'> {
     const held = new Map<string, 'L' | 'R' | 'B'>();

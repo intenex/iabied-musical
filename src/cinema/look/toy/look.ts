@@ -52,6 +52,8 @@ const FOLLOW_MARGIN = 0.78;
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
 const FACE_MAX = 0.85;
+/** big props that stand between people on the table and must never cover a face in a single, close or OTS */
+const COVER_PROPS = ['box'];
 /** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
 const INSERT = { heightLand: 0.22, heightPort: 0.3, fovLand: 28, fovPort: 34, tilt: 0.78, push: 0.22, aperture: 0.0026, glassFocus: 0.66 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
@@ -84,6 +86,8 @@ interface PlanSample {
   face: THREE.Vector3;
   cam: CamPose;
   blockers: Blocker[];
+  /** points of big props standing between people (the box and its plant): never over a face */
+  cover: THREE.Vector3[];
 }
 
 /** what look.ts needs from the set (toy-set's KitchenSet, or the stub below) */
@@ -314,7 +318,7 @@ class ToyLook implements Look {
       let cam = frameShot(fs.shot, heads, { wide: base, portrait: P, scale: HEAD, t: ts });
       if (P && kind !== 'ots') cam = this.portraitSingle(fs, cam) ?? cam;
       const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject)!.headQuat()).setY(0).normalize();
-      samples.push({ t: ts, shot: fs.shot, a, b, face, cam, blockers: this.heldBlockers(holds, fs) });
+      samples.push({ t: ts, shot: fs.shot, a, b, face, cam, blockers: this.heldBlockers(holds, fs), cover: this.coverPoints(ts) });
     }
     if (!samples.length) return plan;
     if (kind === 'ots') plan.ots = bestOts(samples, base.pos, P, aspect);
@@ -342,6 +346,21 @@ class ToyLook implements Look {
       if (!box.isEmpty()) out = box;
     }
     this.boxes.set(name, out);
+    return out;
+  }
+
+  /** points over the big props standing on the table at t (the box with its plant), for keeping faces clear of them */
+  private coverPoints(t: number): THREE.Vector3[] {
+    const out: THREE.Vector3[] = [];
+    for (const name of COVER_PROPS) {
+      const p = this.set.prop(name);
+      if (!p || !p.obj.visible) continue;
+      const m = this.perf.propRestAt(name, t);
+      const bx = this.localBox(name);
+      if (!m || !bx) continue;
+      const L = (a: number, b: number) => [a, (a + b) / 2, b];
+      for (const x of L(bx.min.x, bx.max.x)) for (const y of [bx.min.y, (bx.min.y + bx.max.y) / 2, bx.max.y, bx.max.y + 0.06]) for (const z of L(bx.min.z, bx.max.z)) out.push(V(x, y, z).applyMatrix4(m));
+    }
     return out;
   }
 
@@ -717,6 +736,21 @@ function otherInFrame(c: CamPose, b: THREE.Vector3 | undefined, aspect: number) 
   return Math.max(0, w - SINGLE_SLIVER);
 }
 
+/** how much of a prop stands in front of the subject's face from a camera (share of its points inside the face's disc) */
+function faceCover(c: CamPose, a: THREE.Vector3, pts: THREE.Vector3[]) {
+  if (!pts.length) return 0;
+  const da = a.distanceTo(c.pos);
+  const ta = a.clone().sub(c.pos).normalize();
+  const lim = Math.atan(0.2 / da);
+  let n = 0;
+  for (const p of pts) {
+    const d = p.distanceTo(c.pos);
+    if (d >= da - 0.05) continue;
+    if (ta.angleTo(p.clone().sub(c.pos).normalize()) < lim) n++;
+  }
+  return Math.min(1, (n / pts.length) * 6);
+}
+
 /** the camera never stands inside the other actor */
 function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
   return !b || Math.hypot(pos.x - b.x, pos.z - b.z) > 0.3 || pos.y > b.y + 0.35;
@@ -737,7 +771,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // never past three-quarters: the lens within FACE_MAX of where the face points
       const pr = profileOf(c, s.a, s.face);
       const prof = pr - profileOf(s.cam, s.a, s.face);
-      bad += intrusion(c, s.blockers, aspect) + 6 * occlusion(c, s.a, s.b) + (4 * otherInFrame(c, s.b, aspect) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
+      bad += intrusion(c, s.blockers, aspect) + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + (4 * otherInFrame(c, s.b, aspect) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
     }
     return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + 0.25 * dy;
   };
@@ -767,7 +801,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
         if (sm.b && !onWideSide(sm.a, sm.b, c.pos, widePos)) continue;
         if (!clearOf(c.pos, sm.b)) continue;
         const pr = profileOf(c, sm.a, sm.face);
-        const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
+        const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 6 * faceCover(c, sm.a, sm.cover) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
         if (cc < bC) {
           bC = cc;
           bA = ang;
@@ -832,7 +866,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
         // (the foreground head a SOFT sliver: small, at the edge)
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof + 4 * occlusion(c, s.a, s.b);
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover);
         }
         if (err < bestErr) {
           bestErr = err;
