@@ -113,7 +113,7 @@ export function buildProps(kit: SetKit): PropParts {
   const BW = 0.42, BH = 0.24, BD = 0.32, Tk = 0.007;
   const box = rig('box', gripFrame(v3(1, 0, 0), v3(0, -0.35, 1), v3(BW / 2 + 0.01, BH * 0.55, 0)), gripFrame(v3(-1, 0, 0), v3(0, -0.35, 1), v3(-BW / 2 - 0.01, BH * 0.55, 0)));
   {
-    const kraft = V({ color: 0xc49a6c, rough: 0.85, sheen: 0.15, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.15 });
+    const kraft = V({ color: 0xb88e62, rough: 0.85, sheen: 0.15, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.15 });
     const kraftIn = V({ color: 0xa87f55, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.1 });
     kit.add(kit.RB(BW, Tk, BD, 0.002), kraft, box, [0, Tk / 2, 0]);
     kit.add(kit.RB(BW, BH, Tk, 0.002), kraft, box, [0, BH / 2, BD / 2]);
@@ -192,7 +192,7 @@ export function buildProps(kit: SetKit): PropParts {
   mug('mug2', 0xf2eee6);
   // coffee in both; Felix's becomes tea later (the set swaps the colour)
   const coffeeM = V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.6 });
-  const tea = kit.add(new THREE.CircleGeometry(0.036, 32), coffeeM, props.mug.obj, [0, 0.078, 0], [-Math.PI / 2, 0, 0], { cast: false });
+  const tea = kit.add(new THREE.CircleGeometry(0.036, 32), V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.61 }), props.mug.obj, [0, 0.078, 0], [-Math.PI / 2, 0, 0], { cast: false });
   kit.add(new THREE.CircleGeometry(0.036, 32), coffeeM, props.mug2.obj, [0, 0.07, 0], [-Math.PI / 2, 0, 0], { cast: false });
 
   // ---------------------------------------------------------------- the sandwich and its plate
@@ -264,14 +264,17 @@ export function buildProps(kit: SetKit): PropParts {
   {
     const enamel = V({ color: 0x2f8f8a, rough: 0.28, sheen: 0.1, coat: 0.85, coatRough: 0.1, wrap: 0.2, envI: 0.6 });
     const black = V({ color: 0x1b1d22, rough: 0.5, coat: 0.3 });
-    const prof: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
-    for (let i = 0; i <= 20; i++) {
-      const u = i / 20;
-      // a wide belly, a gently domed shoulder
-      const r = 0.105 * Math.sin(Math.PI * (0.18 + 0.82 * u)) ** 0.55 * (1 - 0.35 * u * u);
-      prof.push(new THREE.Vector2(Math.max(0.03, r), 0.005 + u * 0.16));
-    }
-    prof.push(new THREE.Vector2(0.03, 0.17), new THREE.Vector2(0, 0.17));
+    // a wide-bottomed whistling kettle: a spline through the silhouette
+    const sil = new THREE.SplineCurve([
+      new THREE.Vector2(0.094, 0.0),
+      new THREE.Vector2(0.106, 0.014),
+      new THREE.Vector2(0.108, 0.045),
+      new THREE.Vector2(0.1, 0.085),
+      new THREE.Vector2(0.083, 0.122),
+      new THREE.Vector2(0.058, 0.152),
+      new THREE.Vector2(0.036, 0.168),
+    ]);
+    const prof: THREE.Vector2[] = [new THREE.Vector2(0, 0), ...sil.getPoints(28), new THREE.Vector2(0.03, 0.17), new THREE.Vector2(0, 0.17)];
     kit.add(new THREE.LatheGeometry(prof, 64), enamel, kettle);
     kit.add(new THREE.CylinderGeometry(0.09, 0.092, 0.008, 48), black, kettle, [0, 0.004, 0]);
     // the lid and its knob
@@ -285,8 +288,8 @@ export function buildProps(kit: SetKit): PropParts {
     const h = new THREE.TorusGeometry(0.075, 0.011, 14, 40, Math.PI);
     kit.add(h, black, kettle, [0, 0.185, 0], [0, 0, 0]);
     // steam: a soft column of wisps, drawn in a shader (pure function of uTime)
-    const sg = new THREE.PlaneGeometry(0.22, 0.42, 1, 1);
-    sg.translate(0, 0.21, 0);
+    const sg = new THREE.PlaneGeometry(0.34, 0.55, 1, 1);
+    sg.translate(0, 0.27, 0);
     const sm = new THREE.ShaderMaterial({
       uniforms: steamU,
       transparent: true,
@@ -300,21 +303,53 @@ export function buildProps(kit: SetKit): PropParts {
           return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p){ float s=0.0, a=0.5; for(int k=0;k<4;k++){ s+=a*n(p); p*=2.03; a*=0.5; } return s; }
         void main(){
-          float y = vUv.y;
-          // the column widens and drifts as it rises; a jet is narrow and fast near the spout
-          float speed = mix(0.35, 1.4, uJet);
-          vec2 q = vec2((vUv.x - 0.5) * 3.0, y * 2.2 - uTime * speed);
-          float sway = (fbm(vec2(y * 1.7 - uTime * 0.3, 2.0)) - 0.5) * 0.5 * y;
-          float w = mix(0.06, 0.3, pow(y, 0.7)) * mix(1.0, 0.5, uJet * (1.0 - y));
-          float col = smoothstep(w, 0.0, abs(vUv.x - 0.5 - sway));
-          float wisp = smoothstep(0.35, 0.85, fbm(q * vec2(1.0, 1.6) + vec2(0.0, 3.1)));
-          float a = col * wisp * smoothstep(0.0, 0.08, y) * smoothstep(1.0, 0.45, y);
-          a *= uAmt * mix(0.55, 1.0, uJet);
-          gl_FragColor = vec4(vec3(0.92, 0.95, 1.0), a * 0.55);
+          vec2 p = vUv;
+          // billowing puffs: each rises, swells, drifts and thins (a pure function of uTime)
+          float speed = mix(0.32, 1.1, uJet);
+          float a = 0.0;
+          for (int i = 0; i < 7; i++) {
+            float fi = float(i);
+            float age = fract(uTime * speed + fi / 7.0);
+            float seed = floor(uTime * speed + fi / 7.0) * 7.0 + fi;
+            float drift = (h(vec2(seed, 1.0)) - 0.5) * 0.5 + (fbm(vec2(age * 2.0, seed)) - 0.5) * 0.4;
+            vec2 c = vec2(0.5 + drift * age, mix(0.03, 0.95, pow(age, mix(0.8, 0.6, uJet))));
+            float r = mix(0.035, mix(0.2, 0.28, uJet), pow(age, 0.7));
+            vec2 d = (p - c) / vec2(1.0, 0.75);
+            float puff = smoothstep(r, r * 0.15, length(d));
+            float soft = 0.55 + 0.6 * fbm(p * 7.0 + vec2(seed, -uTime * 0.6));
+            a += puff * soft * pow(1.0 - age, 1.6) * smoothstep(0.0, 0.08, age);
+          }
+          // the jet: a narrow streak out of the whistle when it shrieks
+          float streak = smoothstep(0.035, 0.0, abs(p.x - 0.5 - (p.y - 0.05) * 0.1)) * smoothstep(0.35, 0.02, p.y) * uJet;
+          a = clamp(a * 0.75 + streak * 0.8, 0.0, 1.0) * uAmt;
+          gl_FragColor = vec4(vec3(0.93, 0.95, 1.0), a * 0.8);
         }`,
     });
-    steam = new THREE.Mesh(sg, sm);
-    steam.position.set(b.x + 0.025, b.y + 0.02, 0);
+    // two crossed planes, so the column reads from any side
+    const sg2 = sg.clone();
+    sg2.rotateY(Math.PI / 2);
+    const both = new THREE.BufferGeometry();
+    {
+      const merge = (geos: THREE.BufferGeometry[]) => {
+        const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+        let off = 0;
+        for (const gg of geos) {
+          const p = gg.getAttribute('position'), u = gg.getAttribute('uv'), ix = gg.getIndex()!;
+          for (let i = 0; i < p.count; i++) {
+            pos.push(p.getX(i), p.getY(i), p.getZ(i));
+            uv.push(u.getX(i), u.getY(i));
+          }
+          for (let i = 0; i < ix.count; i++) idx.push(ix.getX(i) + off);
+          off += p.count;
+        }
+        both.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        both.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        both.setIndex(idx);
+      };
+      merge([sg, sg2]);
+    }
+    steam = new THREE.Mesh(both, sm);
+    steam.position.set(b.x + 0.02, b.y + 0.02, 0);
     steam.renderOrder = 6;
     steam.frustumCulled = false;
     kettle.add(steam);

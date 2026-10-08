@@ -32,7 +32,7 @@ const SHARED = {
   uSun: { value: 0 },
   uMoonDir: { value: new THREE.Vector3(0, 0, -1) },
   uMoon: { value: 1 },
-  uMoonSize: { value: 0.033 },
+  uMoonSize: { value: 0.026 },
   uStars: { value: 1 },
   uLit: { value: 0.4 },
   uDay: { value: 0 },
@@ -63,7 +63,7 @@ function skyMaterial() {
         vec3 d = normalize(vDir);
         float el = d.y;
         // zenith → horizon, with a glow band low on the horizon (city light at night, the sun at dawn)
-        float t = pow(clamp(el * 2.2 + 0.08, 0.0, 1.0), 0.65);
+        float t = pow(clamp(el * mix(2.2, 3.4, uSun) + 0.08, 0.0, 1.0), mix(0.65, 0.5, uSun));
         vec3 col = mix(uHor, uTop, t);
         float band = exp(-max(el + 0.01, 0.0) * 22.0) * 0.55;
         // at dawn the glow gathers toward the sun's side of the sky
@@ -154,7 +154,7 @@ function buildingMaterial(o: BuildingOpts) {
         vec3 n = normalize(vN);
         // soft vinyl faces: sky from above, the key (moon / sun) wrapped, a cool ambient
         float wrapK = clamp((dot(n, uKeyDir) + 0.35) / 1.35, 0.0, 1.0);
-        vec3 amb = mix(uHor, uTop, 0.5 + 0.5 * n.y) * (0.32 + 0.25 * uDay);
+        vec3 amb = mix(mix(uHor, uTop, 0.5 + 0.5 * n.y), uTop, 0.5 * uSun) * (0.32 + 0.12 * uDay);
         vec3 col = uColor * (amb + uKeyCol * wrapK * uKeyI * 0.16 + uGlow * 0.06 * max(-n.z, 0.0) * 0.0);
         // the street's warm glow climbing the lower floors
         float street = exp(-(vW.y - ${STREET_Y.toFixed(1)}) / 9.0) * (1.0 - uDay);

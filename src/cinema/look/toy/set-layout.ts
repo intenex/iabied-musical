@@ -216,6 +216,15 @@ export const DRESSING = {
   /** coat hooks by the front door (right wall, camera side of the door) and the shoe bench under them */
   hooks: { x: ROOM.right - 0.02, z0: 0.05, z1: 1.0, y: 1.62 },
   bench: { x0: ROOM.right - 0.36, x1: ROOM.right, z0: 0.05, z1: 1.0, h: 0.45 },
+  /** open oak shelves on the left wall (June's side, behind her in her singles): plants, books, a radio */
+  leftShelf: { x: ROOM.left, z0: 0.12, z1: 1.3, ys: [1.22, 1.64], depth: 0.22 },
+  /** a warm wall sconce on the right wall, between the front door and the coat hooks */
+  sconce: { x: ROOM.right, y: 1.9, z: 0.0 },
+  /** light switches beside the hall doorway and the front door */
+  switches: [
+    [ROOM.left + 0.005, 1.1, -0.12],
+    [ROOM.right - 0.005, 1.1, -0.08],
+  ] as XYZ[],
   /** the low sideboard on the camera-side wall, with art above it, and a bookcase */
   sideboard: { x0: -1.6, x1: 0.6, z0: ROOM.front - 0.45, z1: ROOM.front, h: 0.78 },
   bookcase: { x0: 0.95, x1: 1.85, z0: ROOM.front - 0.34, z1: ROOM.front, h: 1.95 },
@@ -278,7 +287,7 @@ export const PENDANT = {
   cordTop: ROOM.ceiling,
 } as const;
 /** the bead of the lamp's pull cord, within June's reach (she switches the lamp off in scene 10, on in 13) */
-export const LAMP_SWITCH: XYZ = [-0.19, 1.52, -0.05];
+export const LAMP_SWITCH: XYZ = [-0.19, 1.6, -0.05];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';
@@ -292,32 +301,32 @@ const T = TABLE.top;
 /** where each prop rests when nobody holds it (the set adjusts some by the clock: see set-props.ts) */
 export const PROP_REST: Record<PropName, PropSpot> = {
   /** June's laptop in front of her, the screen facing her (-x), angled a touch to the camera */
-  laptop: { pos: [-0.3, T, 0.0], yaw: -PI / 2 + 0.2 },
+  laptop: { pos: [-0.3, T, 0.05], yaw: -PI / 2 + 0.2 },
   /** June's desk box, at the back of the table */
-  box: { pos: [-0.02, T, -0.22], yaw: 0.18 },
+  box: { pos: [-0.27, T, -0.23], yaw: 0.12 },
   /** Felix's glass with the ice cube: his left, the camera side (always in the master) */
-  glass: { pos: [0.34, T, 0.2], yaw: 0 },
+  glass: { pos: [0.36, T, 0.22], yaw: 0 },
   /** the offer letter, flat in front of Felix, turned to him */
-  letter: { pos: [0.28, T, -0.02], yaw: -PI / 2 + 0.3 },
-  /** Felix's phone, face down by his right hand */
-  phone: { pos: [0.3, T, -0.24], yaw: -PI / 2 + 0.1 },
-  /** June's mug (white) at her right, Felix's (terracotta) at his right */
-  mug: { pos: [0.42, T, -0.12], yaw: 2.2 },
-  mug2: { pos: [-0.4, T, 0.24], yaw: 0.6 },
+  letter: { pos: [0.26, T, -0.03], yaw: -PI / 2 + 0.3 },
+  /** Felix's phone, face down at the back by his right hand */
+  phone: { pos: [0.44, T, -0.3], yaw: -PI / 2 + 0.1 },
+  /** Felix's mug (terracotta) at his right; June's (white) at hers */
+  mug: { pos: [0.47, T, -0.1], yaw: 2.2 },
+  mug2: { pos: [-0.42, T, 0.27], yaw: 0.6 },
   /** the sandwich on its plate (from 12:37) */
-  sandwich: { pos: [0.18, T + 0.012, 0.16], yaw: 0.4 },
-  plate: { pos: [0.18, T, 0.16], yaw: 0.4 },
+  sandwich: { pos: [0.12, T + 0.012, 0.2], yaw: 0.4 },
+  plate: { pos: [0.12, T, 0.2], yaw: 0.4 },
   /** the ice-cream carton (from 12:58) and its spoon */
-  carton: { pos: [0.02, T, 0.2], yaw: 0.3 },
-  spoon: { pos: [-0.14, T, 0.26], yaw: 1.1 },
+  carton: { pos: [-0.1, T, 0.12], yaw: 0.3 },
+  spoon: { pos: [-0.13, T, 0.3], yaw: 1.1 },
   /** the kettle on the hob */
-  kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.02, KITCHEN.stove.burner[2]], yaw: 0.4 },
+  kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.056, KITCHEN.stove.burner[2]], yaw: 0.4 },
 };
 
 /** where a prop lands when an actor drops it at a mark (else at PROP_REST) */
 export const PROP_DROP: Record<string, PropSpot> = {
   // the kettle set down at the table (scene 16, after pouring): on a trivet in the middle
-  'kettle@table': { pos: [-0.02, T + 0.012, 0.04], yaw: 0.9 },
+  'kettle@table': { pos: [0.27, T + 0.012, -0.24], yaw: 2.4 },
   'kettle@stove': PROP_REST.kettle,
   // the box set down by June as she arrives (scene 01)
   'box@table': PROP_REST.box,
@@ -541,7 +550,8 @@ const cam = (pos: XYZ, target: XYZ, fov: number): CamSpec => ({ pos, target, fov
 /**
  * the master wide (it fixes the coverage side: the 180° rule) and area wides,
  * for 16:9 (`land`) and 9:16 (`port`). Lumen copies these exactly.
- *   wide     the master: frontal, both at the table, the window behind June, the kitchen behind Felix
+ *   wide     the master: 16:9 frontal, both at the table, the window behind June, the kitchen behind Felix;
+ *            9:16 frontal too, from further back: the pendant and the window over the table, both chairs in
  *   window   the window corner (scenes 06, 18)
  *   kitchen  the counter, stove and fridge (03, 05, 08, 14, 15)
  *   door     the front door and the landing, from the window side (01, 10)
@@ -549,11 +559,11 @@ const cam = (pos: XYZ, target: XYZ, fov: number): CamSpec => ({ pos, target, fov
  *   reverse  from the window looking back into the room (the camera-side wall)
  */
 export const CAMERAS: Record<'wide' | 'window' | 'kitchen' | 'door' | 'hall' | 'reverse', { land: CamSpec; port: CamSpec }> = {
-  wide: { land: cam([0.1, 1.5, 2.75], [0.0, 0.98, -0.9], 38), port: cam([-0.35, 1.42, 2.85], [-0.05, 1.02, -0.6], 62) },
+  wide: { land: cam([0.1, 1.5, 2.75], [0.0, 0.98, -0.9], 38), port: cam([-0.15, 1.36, 3.0], [-0.1, 1.1, -0.6], 60) },
   window: { land: cam([0.9, 1.45, 1.1], [-0.8, 1.3, -1.9], 40), port: cam([0.6, 1.4, 1.2], [-0.75, 1.3, -1.9], 64) },
   kitchen: { land: cam([-0.9, 1.5, 1.3], [1.1, 1.05, -1.6], 40), port: cam([-0.6, 1.45, 1.4], [1.15, 1.1, -1.5], 64) },
   door: { land: cam([-1.2, 1.5, -1.5], [1.8, 1.15, -0.4], 42), port: cam([-1.0, 1.45, -1.6], [1.9, 1.2, -0.6], 64) },
-  hall: { land: cam([1.6, 1.45, 1.4], [-2.0, 1.05, -0.8], 40), port: cam([1.3, 1.45, 1.5], [-2.0, 1.1, -0.8], 64) },
+  hall: { land: cam([1.3, 1.38, -0.45], [-4.0, 1.0, -0.78], 36), port: cam([1.1, 1.38, -0.4], [-4.0, 1.05, -0.78], 60) },
   reverse: { land: cam([-0.4, 1.5, -1.9], [0.1, 0.95, 1.4], 42), port: cam([-0.3, 1.45, -2.0], [0.1, 1.0, 1.2], 64) },
 };
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOOR, DOORWAY, DRESSING, HALL, PORCH, ROOM, WINDOW, PENDANT, LAMP_SWITCH } from './set-layout.ts';
-import { glowMat, type SetKit } from './set-kit.ts';
+import { glowMat, glowPool, type SetKit } from './set-kit.ts';
 import { herringbone, HERRING_TILE, rug, plate, doormat, print, crayon, clockFace, spines, rng, COPY } from './set-tex.ts';
 
 /**
@@ -18,7 +18,7 @@ export const PAL = {
   trim: 0xe7e0d4,
   ceiling: 0x9aa4ad,
   steel: 0x1b1d22,
-  door: 0x2f4f5a,
+  door: 0xa9553c,
   brass: 0xc89b4a,
   landingWall: 0xb9b0a3,
   landingDado: 0x7f8c86,
@@ -49,6 +49,11 @@ export interface RoomParts {
   /** the sideboard lamp's shade glow (a practical on the camera-side wall) */
   sideLamp: THREE.MeshBasicMaterial;
   sideLampPos: THREE.Vector3;
+  /** the wall sconce by the front door (emitter) and the painted pools of lamp light on the walls */
+  sconce: THREE.MeshBasicMaterial;
+  pools: THREE.MeshBasicMaterial[];
+  /** Ada's nightlights in the hall (on all night, off at dawn) */
+  hallPools: THREE.MeshBasicMaterial[];
   clock: { hour: THREE.Object3D; minute: THREE.Object3D };
   /** coats that come and go with the night: June's (after she arrives), Ada's backpack (until she takes it) */
   juneCoat: THREE.Object3D;
@@ -73,7 +78,31 @@ function coatGeometry(kit: SetKit, w: number, h: number, d: number, hood = false
   return g;
 }
 
+/**
+ * a coat on a peg (local: +y up from the hook, +x along the wall, +z out of the wall): a tapered body,
+ * a rounded yoke across the shoulders, two sleeves hanging at its sides, a collar or a hood
+ */
+function coat(kit: SetKit, m: THREE.Material, len: number, w: number, o: { hood?: boolean; trim?: THREE.Material } = {}) {
+  const g = new THREE.Group();
+  const d = 0.12;
+  const top = -0.07;
+  kit.add(coatGeometry(kit, w, len, d, o.hood), m, g, [0, top - len / 2, 0.06]);
+  // sleeves lie against the front of the coat, from the shoulders down
+  for (const s of [-1, 1]) {
+    const sl = kit.add(new THREE.CapsuleGeometry(0.036, len * 0.42, 6, 14), m, g, [s * w * 0.3, top - 0.1 - len * 0.24, 0.115], [0.04, 0, s * 0.12]);
+    sl.scale.set(1, 1, 0.55);
+  }
+  if (o.hood) {
+    const h = kit.add(new THREE.SphereGeometry(0.11, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), m, g, [0, top + 0.02, 0.05], [Math.PI, 0, 0]);
+    h.scale.set(1, 0.9, 0.7);
+  } else {
+    kit.add(new THREE.TorusGeometry(0.075, 0.022, 10, 24, Math.PI), o.trim ?? m, g, [0, top - 0.035, 0.1], [Math.PI / 2 + 0.3, 0, Math.PI]);
+  }
+  return g;
+}
+
 export function buildRoom(kit: SetKit): RoomParts {
+  const hallPools: THREE.MeshBasicMaterial[] = [];
   const root = new THREE.Group();
   root.name = 'room';
   const V = kit.V.bind(kit);
@@ -230,7 +259,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   root.add(doorPivot);
   {
     const doorM = V({ color: PAL.door, rough: 0.5, sheen: 0.2, coat: 0.35, coatRough: 0.3, wrap: 0.2, envI: 0.3 });
-    const grooveM = V({ color: 0x24404a, rough: 0.6, coat: 0.2 });
+    const grooveM = V({ color: 0x7a3a28, rough: 0.6, coat: 0.2 });
     const t = D.leafThick, w = D.leafW, h = D.height - 0.012;
     kit.add(kit.RB(t, h, w, 0.01), doorM, doorPivot, [t / 2, h / 2 + 0.006, w / 2]);
     // two inset panels (grooves) on each face
@@ -311,7 +340,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   }
   // the landing's ceiling light
   const landingLamp = glowMat(0xeaf0ff, 4.5);
-  kit.add(new THREE.CylinderGeometry(0.17, 0.19, 0.05, 40), landingLamp, root, [3.3, P.ceiling - 0.025, -0.7], [0, 0, 0], { cast: false, receive: false });
+  kit.add(new THREE.CylinderGeometry(0.17, 0.19, 0.05, 40), landingLamp, root, [2.95, P.ceiling - 0.025, -0.7], [0, 0, 0], { cast: false, receive: false });
   // an EXIT sign above the stairs
   kit.add(new THREE.PlaneGeometry(0.3, 0.12), new THREE.MeshBasicMaterial({ map: plate(COPY.exit, { w: 300, h: 120, bg: '#1f9d55', fg: '#ffffff', size: 70, radius: 10 }), color: new THREE.Color(1.6, 1.6, 1.6), toneMapped: true }), root, [P.x1 - 0.005, 2.25, 1.2], [0, -Math.PI / 2, 0], { cast: false, receive: false });
 
@@ -367,10 +396,35 @@ export function buildRoom(kit: SetKit): RoomParts {
     kit.add(new THREE.CircleGeometry(0.05, 5), V({ color: 0xf2c230, rough: 0.4, coat: 0.4 }), leafPivot, [0.022, 1.25, -0.32], [0, Math.PI / 2, 0], { cast: false });
   }
 
+  // a crescent-moon nightlight plugged into the hall wall, and the glow from Ada's door gap on the floor
+  {
+    const nl = glowMat(0xffd28a, 2.2);
+    const ny = 0.32, nz = HALL.z0 + 0.012, nx = -3.9;
+    kit.add(kit.RB(0.07, 0.1, 0.02, 0.008), V({ color: 0xf1ede6, rough: 0.4, coat: 0.4 }), root, [nx, ny, HALL.z0 + 0.01]);
+    const moonShape = new THREE.Shape();
+    moonShape.absarc(0, 0, 0.03, 0.6, Math.PI * 2 - 0.6, false);
+    moonShape.absarc(0.016, 0, 0.024, Math.PI * 2 - 1.0, 1.0, true);
+    const mg = new THREE.ExtrudeGeometry(moonShape, { depth: 0.01, bevelEnabled: false });
+    kit.add(mg, nl, root, [nx, ny + 0.005, nz + 0.012], [0, 0, Math.PI / 2], { cast: false, receive: false });
+    const p1 = glowPool(0xffb870, 0.9, 0.9);
+    p1.position.set(nx, ny, HALL.z0 + 0.004);
+    root.add(p1);
+    const p2 = glowPool(0xffb870, 1.0, 0.7);
+    p2.rotation.x = -Math.PI / 2;
+    p2.position.set(nx, 0.004, HALL.z0 + 0.3);
+    root.add(p2);
+    // Ada's door gap: a warm wedge on the hall floor
+    const p3 = glowPool(0xffb060, 1.4, 0.6);
+    p3.rotation.x = -Math.PI / 2;
+    p3.position.set(HALL.x0 + 0.55, 0.005, HALL.adaDoor.zc + 0.2);
+    root.add(p3);
+    hallPools.push(nl, p1.material as THREE.MeshBasicMaterial, p2.material as THREE.MeshBasicMaterial, p3.material as THREE.MeshBasicMaterial);
+  }
+
   // ---------------------------------------------------------------- the pendant
   const Pd = PENDANT;
   const shadeOut = V({ color: 0xe0a43a, rough: 0.45, sheen: 0.2, coat: 0.45, coatRough: 0.25, wrap: 0.15, envI: 0.35 });
-  const shadeIn = glowMat(0xfff1dc, 1.6, { side: THREE.BackSide });
+  const shadeIn = glowMat(0xffe2b8, 1.05, { side: THREE.BackSide });
   {
     const prof: THREE.Vector2[] = [];
     for (let i = 0; i <= 28; i++) {
@@ -454,6 +508,64 @@ export function buildRoom(kit: SetKit): RoomParts {
     return { hour, minute };
   })();
 
+  // ---------------------------------------------------------------- the left wall: open shelves, and the light switches
+  {
+    const Ls = DRESSING.leftShelf;
+    const oakS = V({ color: 0xb98d63, rough: 0.5, coat: 0.3, envI: 0.3 });
+    const x0 = Ls.x, x1 = Ls.x + Ls.depth;
+    const r = rng(29);
+    for (const [k, y] of Ls.ys.entries()) {
+      kit.span(oakS, root, x0, x1, y - 0.03, y, Ls.z0, Ls.z1, 0.008);
+      for (const z of [Ls.z0 + 0.1, Ls.z1 - 0.1]) kit.span(steel, root, x0, x0 + 0.16, y - 0.07, y - 0.03, z - 0.008, z + 0.008, 0.003);
+      // a run of books, leaning ones, a plant, an object
+      const run = 0.3 + r() * 0.2;
+      const z0 = k ? Ls.z0 + 0.05 : Ls.z1 - 0.05 - run;
+      kit.span(V({ color: 0xffffff, map: spines(60 + k), rough: 0.7, coat: 0.1 }), root, x0 + 0.02, x1 - 0.03, y, y + 0.2 + r() * 0.04, z0, z0 + run, 0.003);
+      const lean = kit.add(kit.RB(0.16, 0.22, 0.03, 0.004), V({ color: k ? 0xe0a43a : 0x2f5a6e, rough: 0.6 }), root, [x0 + 0.1, y + 0.105, k ? z0 + run + 0.04 : z0 - 0.04], [0, 0, 0]);
+      lean.rotation.x = k ? -0.25 : 0.25;
+      const pz = k ? Ls.z1 - 0.2 : Ls.z0 + 0.18;
+      kit.add(new THREE.CylinderGeometry(0.055, 0.045, 0.1, 24), terra, root, [x0 + 0.11, y + 0.05, pz]);
+      for (let i = 0; i < 7; i++) {
+        const l = kit.add(new THREE.SphereGeometry(0.03, 16, 12), leafM, root, [x0 + 0.11 + Math.sin(i * 1.9) * 0.03, y + 0.1 - (k ? i * 0.04 : -i * 0.012), pz + Math.cos(i * 2.3) * 0.04]);
+        l.scale.set(1, 0.4, 0.7);
+        l.rotation.set(i, i * 0.7, 0);
+      }
+    }
+    // a little radio on the lower shelf, a framed photo on the upper
+    const y0 = Ls.ys[0];
+    kit.add(kit.RB(0.12, 0.13, 0.22, 0.03), V({ color: 0xe8d8c0, rough: 0.5, coat: 0.3 }), root, [x0 + 0.08, y0 + 0.065, (Ls.z0 + Ls.z1) / 2]);
+    kit.add(new THREE.CircleGeometry(0.035, 24), V({ color: 0x8a6a4a, rough: 0.8 }), root, [x0 + 0.141, y0 + 0.065, (Ls.z0 + Ls.z1) / 2 - 0.05], [0, Math.PI / 2, 0], { cast: false });
+    const y1 = Ls.ys[1];
+    kit.add(kit.RB(0.02, 0.17, 0.13, 0.004), V({ color: PAL.ink, rough: 0.4, coat: 0.3 }), root, [x0 + 0.06, y1 + 0.085, (Ls.z0 + Ls.z1) / 2 + 0.05], [0, 0, -0.12]);
+    kit.add(new THREE.PlaneGeometry(0.11, 0.15), V({ color: 0xffffff, map: print(44, ['#8fc3e8', '#e8d4a8', '#3f8fb8', '#5a3a2a']), rough: 0.4, coat: 0.5 }), root, [x0 + 0.072, y1 + 0.085, (Ls.z0 + Ls.z1) / 2 + 0.05], [0, Math.PI / 2, -0.12], { cast: false });
+    // a big framed print above the shelves
+    kit.add(kit.RB(0.025, 0.62, 0.86, 0.006), V({ color: 0xb98d63, rough: 0.45, coat: 0.3 }), root, [R.left + 0.0125, 2.12, (Ls.z0 + Ls.z1) / 2]);
+    kit.add(new THREE.PlaneGeometry(0.8, 0.56), V({ color: 0xffffff, map: print(71, ['#efe6d6', '#2f5a6e', '#e0a43a', '#d0674c', '#3a8f5a']), rough: 0.85, coat: 0 }), root, [R.left + 0.026, 2.12, (Ls.z0 + Ls.z1) / 2], [0, Math.PI / 2, 0], { cast: false });
+    // light switches
+    for (const [i, p] of DRESSING.switches.entries()) {
+      const sw = kit.add(kit.RB(0.012, 0.085, 0.085, 0.01), V({ color: 0xf1ede6, rough: 0.4, coat: 0.4 }), root, p);
+      void sw;
+      kit.add(kit.RB(0.01, 0.03, 0.02, 0.004), V({ color: 0xe0dbd2, rough: 0.4, coat: 0.4 }), root, [p[0] + (i ? -0.008 : 0.008), p[1], p[2]]);
+    }
+  }
+
+  // ---------------------------------------------------------------- the wall sconce by the front door (warms Felix's background)
+  const sconce = glowMat(0xffd9a8, 2.4);
+  const pools: THREE.MeshBasicMaterial[] = [];
+  {
+    const Sc = DRESSING.sconce;
+    const sx = R.right, sy = Sc.y, sz = Sc.z;
+    kit.add(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 28), brass, root, [sx - 0.006, sy, sz], [0, 0, Math.PI / 2]);
+    kit.rod(brass, root, new THREE.Vector3(sx - 0.01, sy, sz), new THREE.Vector3(sx - 0.13, sy + 0.04, sz), 0.006, 0.006, 10);
+    // an opal glass globe
+    kit.add(new THREE.SphereGeometry(0.065, 32, 24), sconce, root, [sx - 0.15, sy + 0.02, sz], [0, 0, 0], { cast: false, receive: false });
+    const pool = glowPool(0xffb070, 2.2, 2.0);
+    pool.position.set(sx - 0.004, sy - 0.15, sz - 0.15);
+    pool.rotation.y = -Math.PI / 2;
+    root.add(pool);
+    pools.push(pool.material as THREE.MeshBasicMaterial);
+  }
+
   // ---------------------------------------------------------------- coat hooks and the shoe bench (by the front door)
   let juneCoat: THREE.Object3D = new THREE.Group();
   let backpack: THREE.Object3D = new THREE.Group();
@@ -464,13 +576,15 @@ export function buildRoom(kit: SetKit): RoomParts {
     const n = 5;
     const pegZ = (i: number) => Hk.z0 + 0.08 + (i * (Hk.z1 - Hk.z0 - 0.16)) / (n - 1);
     for (let i = 0; i < n; i++) kit.add(new THREE.CylinderGeometry(0.014, 0.012, 0.07, 16), oakM, root, [Hk.x - 0.06, Hk.y, pegZ(i)], [0, 0, Math.PI / 2 - 0.25]);
-    const hang = (i: number, geo: THREE.BufferGeometry, m: THREE.Material, len: number, dz = 0) => {
-      const o = kit.add(geo, m, root, [Hk.x - 0.1, Hk.y - len / 2 + 0.02, pegZ(i) + dz], [0, Math.PI / 2, 0.04]);
+    const hang = (i: number, o: THREE.Object3D) => {
+      o.position.set(Hk.x - 0.075, Hk.y, pegZ(i));
+      o.rotation.set(0, -Math.PI / 2, 0.03);
+      root.add(o);
       return o;
     };
-    hang(0, coatGeometry(kit, 0.44, 0.92, 0.14), V({ color: 0x5a6a3e, rough: 0.8, sheen: 0.4, coat: 0, wrap: 0.3, medium: 'twill' }), 0.92);
-    juneCoat = hang(1, coatGeometry(kit, 0.42, 0.98, 0.15), V({ color: 0xc49a6c, rough: 0.85, sheen: 0.5, coat: 0, wrap: 0.3, medium: 'twill' }), 0.98);
-    hang(2, coatGeometry(kit, 0.3, 0.6, 0.12, true), V({ color: 0xf2c230, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2 }), 0.6);
+    hang(0, coat(kit, V({ color: 0x5a6a3e, rough: 0.8, sheen: 0.4, coat: 0, wrap: 0.3, medium: 'twill' }), 0.9, 0.42));
+    juneCoat = hang(1, coat(kit, V({ color: 0xc49a6c, rough: 0.85, sheen: 0.5, coat: 0, wrap: 0.3, medium: 'twill' }), 0.98, 0.4, { trim: V({ color: 0x8a5a3a, rough: 0.8, sheen: 0.4 }) }));
+    hang(2, coat(kit, V({ color: 0xf2c230, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2 }), 0.58, 0.3, { hood: true }));
     // Ada's backpack (teal, with a star keyring)
     const bp = new THREE.Group();
     bp.position.set(Hk.x - 0.12, Hk.y - 0.22, pegZ(3));
@@ -481,7 +595,13 @@ export function buildRoom(kit: SetKit): RoomParts {
     kit.add(new THREE.TorusGeometry(0.06, 0.012, 8, 20, Math.PI), bpM, bp, [0.03, 0.17, 0], [0, Math.PI / 2, 0]);
     backpack = bp;
     // a striped scarf on the last peg
-    hang(4, kit.RB(0.06, 0.7, 0.16, 0.025), V({ color: 0xd0674c, rough: 0.9, sheen: 0.5, medium: 'knit' }), 0.7);
+    {
+      const sc = new THREE.Group();
+      const scM = V({ color: 0xd0674c, rough: 0.9, sheen: 0.5, medium: 'knit' });
+      for (const s of [-1, 1]) kit.add(kit.RB(0.13, 0.62, 0.035, 0.016), scM, sc, [s * 0.035, -0.33, 0.04 + s * 0.012], [0, 0, s * 0.05]);
+      kit.add(new THREE.TorusGeometry(0.04, 0.02, 8, 16, Math.PI), scM, sc, [0, -0.02, 0.04], [0, 0, Math.PI]);
+      hang(4, sc);
+    }
     // the bench
     const B = DRESSING.bench;
     kit.span(oakM, root, B.x0, B.x1 - 0.01, B.h - 0.04, B.h, B.z0, B.z1, 0.012);
@@ -524,6 +644,16 @@ export function buildRoom(kit: SetKit): RoomParts {
     kit.add(shade, V({ color: 0xf1e6d0, rough: 0.9, sheen: 0.3, coat: 0, wrap: 0.6, sss: [1, 0.85, 0.6], side: THREE.DoubleSide }), frontWall, [lx, Sb.h + 0.38, lz], [0, 0, 0], { cast: false });
     kit.add(new THREE.CylinderGeometry(0.128, 0.168, 0.196, 48, 1, true), sideLamp, frontWall, [lx, Sb.h + 0.38, lz], [0, 0, 0], { cast: false, receive: false });
     sideLampPos.set(lx, Sb.h + 0.36, lz);
+    const sp = glowPool(0xffb070, 1.5, 1.2);
+    sp.position.set(lx, Sb.h + 0.42, R.front - 0.004);
+    sp.rotation.y = Math.PI;
+    frontWall.add(sp);
+    pools.push(sp.material as THREE.MeshBasicMaterial);
+    const sp2 = glowPool(0xffb070, 0.9, 0.5);
+    sp2.position.set(lx, Sb.h + 0.004, lz);
+    sp2.rotation.x = -Math.PI / 2;
+    frontWall.add(sp2);
+    pools.push(sp2.material as THREE.MeshBasicMaterial);
     // books lying and standing, a speaker, a bowl
     const bookM = V({ color: 0xffffff, map: spines(9), rough: 0.7, coat: 0.1 });
     kit.span(bookM, frontWall, Sb.x0 + 0.62, Sb.x0 + 0.98, Sb.h, Sb.h + 0.2, Sb.z0 + 0.08, Sb.z1 - 0.08, 0.004);
@@ -560,7 +690,7 @@ export function buildRoom(kit: SetKit): RoomParts {
     }
   }
 
-  return { root, frontWall, doorPivot, sashPivot, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, clock, juneCoat, backpack };
+  return { root, frontWall, doorPivot, sashPivot, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, pools, hallPools, clock, juneCoat, backpack };
 }
 
 /** a soft fan of light for the floor under the door (grayscale: alphaMap reads the green channel) */

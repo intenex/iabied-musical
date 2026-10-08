@@ -22,10 +22,10 @@ const C = (hex: number) => new THREE.Color(hex);
 /** sky colours: zenith, horizon, the glow near the horizon (city light at night, the sun at dawn) */
 export const NIGHT = { top: C(0x060d26), hor: C(0x1a2a5a), glow: C(0x3a3a6e), haze: C(0x15204a) };
 export const GREY = { top: C(0x56637e), hor: C(0x9aa3b4), glow: C(0xb3b5bf), haze: C(0x7d8799) };
-export const DAWN = { top: C(0x5f79a8), hor: C(0xf2b27a), glow: C(CLOCK.DAWN_HEX), haze: C(0xc99a86) };
+export const DAWN = { top: C(0x3d5c96), hor: C(0xf0a868), glow: C(CLOCK.DAWN_HEX), haze: C(0x8c7c96) };
 
 /** the moon: azimuth (deg, 0 = straight out of the window, − = to the left) and elevation (deg) at midnight and at 5:30 */
-export const MOON = { az0: -11, el0: 6.2, az1: -4, el1: 2.6, size: 1.9 };
+export const MOON = { az0: -16, el0: 6.6, az1: -9, el1: 3.2, size: 1.5 };
 /** the dawn sun: low on the left so its beam crosses the table */
 export const SUN = { az: -24, el: 10 };
 /** lit fraction of the city's windows through the night [clock, fraction] */
@@ -113,12 +113,12 @@ export function night(clock: number): NightState {
   const day = Math.max(grey * 0.45, dawn);
   // light in through the window
   const windowCol = new THREE.Color(0x5068b4).lerp(C(0xa9b4c9), grey).lerp(C(0xffc890), dawn);
-  const windowI = 1.4 + 4.0 * grey + 3.0 * dawn;
+  const windowI = 1.4 + 4.0 * grey - 2.4 * dawn;
   const keyDir = moonDir.clone().lerp(sunDir, dawn).normalize();
   const keyCol = C(0x8fa9ff).lerp(C(CLOCK.DAWN_HEX), dawn);
-  const keyI = 0.9 * moon * (1 - dawn) + 7.5 * dawn;
+  const keyI = 0.9 * moon * (1 - dawn) + 34 * dawn;
   const ambSky = C(0x33447a).lerp(C(0x7d8aa6), grey).lerp(C(0xa8a0b8), dawn);
   const ambGround = C(0x3a2a1e).lerp(C(0x4a4038), grey).lerp(C(0x8a5a3a), dawn);
-  const ambI = 0.16 + 0.35 * grey + 0.25 * dawn;
+  const ambI = 0.16 + 0.35 * grey - 0.2 * dawn;
   return { clock, grey, dawn, top, hor, glow, haze, stars: 1 - grey, moonDir, moon, sunDir, sun, lit: curve(LIT, clock), windowCol, windowI, keyDir, keyCol, keyI, ambSky, ambGround, ambI, day };
 }

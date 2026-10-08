@@ -65,18 +65,18 @@ const LID_T = 0.8;
 const ICE_T = 1.5;
 /** light levels at full (lamp on): tune the look of the room here */
 export const LIGHT = {
-  pendant: 16,
-  bounce: 2.2,
-  fill: 0.9,
-  work: 9,
-  sideLamp: 1.6,
+  pendant: 13,
+  fill: 4.5,
+  work: 2.2,
   laptop: 26,
   phone: 9,
-  freezer: 14,
-  landing: 18,
+  freezer: 6,
+  landing: 14,
   flame: 0.35,
   window: 1.0,
 };
+/** render the shadow maps once per output frame instead of every sub-frame (cost) */
+export const SHADOWS_ONCE = true;
 /** the kitchen clock at which continuity changes happen (hours after midnight) */
 const AFTER_ARRIVAL = 0.0;
 const ICE_CREAM = 0.9;
@@ -86,6 +86,8 @@ const TEA = 5.5;
 const BACKPACK_GONE = 6.6;
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** the lamp's warm bounce (the hemisphere's ground colour while the lamp is on) */
+const BOUNCE = new THREE.Color(0xc07a48);
 
 /** what update needs (a StageFrame has all of it) */
 export interface ToyStageFrame {
@@ -110,10 +112,8 @@ export class KitchenSet {
   city!: City;
   lights!: {
     pendant: THREE.SpotLight;
-    bounce: THREE.RectAreaLight;
-    fill: THREE.RectAreaLight;
-    work: THREE.RectAreaLight;
-    sideLamp: THREE.PointLight;
+    fill: THREE.SpotLight;
+    work: THREE.SpotLight;
     window: THREE.RectAreaLight;
     key: THREE.DirectionalLight;
     hemi: THREE.HemisphereLight;
@@ -124,6 +124,7 @@ export class KitchenSet {
     flame: THREE.PointLight;
   };
   private cam: THREE.Camera | null = null;
+  private renderer: THREE.WebGLRenderer | null = null;
   private held = new Map<string, THREE.Matrix4 | null>();
   private slide: Record<string, number> = { 'chair-june': 0, 'chair-felix': 0 };
   private glow = { laptop: 0, phone: 0, laptopPos: V(), phonePos: V() };
@@ -133,6 +134,7 @@ export class KitchenSet {
   static async create(cin: Cinema | { renderer: THREE.WebGLRenderer; camera?: THREE.Camera }): Promise<KitchenSet> {
     const s = new KitchenSet();
     s.cam = (cin as { camera?: THREE.Camera }).camera ?? null;
+    s.renderer = cin.renderer;
     s.build(cin.renderer);
     return s;
   }
@@ -149,6 +151,16 @@ export class KitchenSet {
     this.furniture = buildFurniture(this.kit);
     this.pr = buildProps(this.kit);
     this.city = buildCity();
+    // draw the static set in a few dozen calls: merge everything that never moves, per material
+    const R0 = this.room;
+    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack]));
+    for (const g of [R0.frontWall, R0.doorPivot, R0.sashPivot, R0.juneCoat, R0.backpack]) this.kit.mergeStatic(g);
+    this.kit.mergeStatic(this.kitchen.root, new Set([this.kitchen.freezerPivot, this.kitchen.flames]));
+    this.kit.mergeStatic(this.kitchen.freezerPivot);
+    this.kit.mergeStatic(this.furniture.root, new Set(Object.values(this.furniture.chairs)));
+    for (const c of Object.values(this.furniture.chairs)) this.kit.mergeStatic(c);
+    this.kit.mergeStatic(this.pr.props.box.obj);
+    this.kit.mergeStatic(this.pr.props.kettle.obj);
     this.root.add(this.room.root, this.kitchen.root, this.furniture.root, this.city.root);
     for (const p of Object.values(this.pr.props)) this.root.add(p.obj);
     this.root.add(this.pr.trivet, this.pr.plate);
@@ -170,25 +182,17 @@ export class KitchenSet {
     pendant.shadow.radius = 6;
     pendant.shadow.blurSamples = 12;
     R.add(pendant, pendant.target);
-    // the lamp's light bounced up off the table (warm, soft, on the faces from below)
-    const bounce = new THREE.RectAreaLight(0xffb27a, LIGHT.bounce, TABLE.w * 0.8, TABLE.d * 0.8);
-    bounce.position.set(0, TABLE.top + 0.01, 0);
-    bounce.lookAt(0, 3, 0);
-    R.add(bounce);
     // the room's soft fill from the camera side (the lamp's light off the walls and ceiling)
-    const fill = new THREE.RectAreaLight(0xf0e2d0, LIGHT.fill, 2.6, 1.4);
-    fill.position.set(0, 1.9, 2.2);
-    fill.lookAt(0, 0.9, -0.5);
-    R.add(fill);
-    // the kitchen's work light: under the shelf and the hood
-    const work = new THREE.RectAreaLight(0xffc88a, LIGHT.work, 1.25, 0.16);
-    work.position.set((KITCHEN.x0 + KITCHEN.stove.x1) / 2 + 0.03, KITCHEN.shelfY - 0.02, ROOM.back + 0.24);
-    work.lookAt(work.position.x, 0, ROOM.back + 0.3);
-    R.add(work);
+    const fill = new THREE.SpotLight(0xf0e2d0, LIGHT.fill, 0, 1.15, 1.0, 2);
+    fill.position.set(0, 1.9, 2.5);
+    fill.target.position.set(0, 0.9, -0.6);
+    R.add(fill, fill.target);
+    // the kitchen's work light: under the shelf and the hood, down onto the counter and the stove
+    const work = new THREE.SpotLight(0xffc88a, LIGHT.work, 0, 1.2, 1.0, 2);
+    work.position.set((KITCHEN.x0 + KITCHEN.stove.x1) / 2 + 0.03, KITCHEN.shelfY - 0.03, ROOM.back + 0.22);
+    work.target.position.set(work.position.x, KITCHEN.counterTop, ROOM.back + 0.4);
+    R.add(work, work.target);
     // the sideboard lamp (warms the camera-side wall for reverse shots)
-    const sideLamp = new THREE.PointLight(0xffc890, LIGHT.sideLamp, 3.2, 2);
-    sideLamp.position.copy(this.room.sideLampPos);
-    R.add(sideLamp);
     // the window: the sky's light coming in (an area light in the glass, facing the room)
     const window = new THREE.RectAreaLight(0x5068b4, 1, WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0);
     window.position.set(WINDOW.cx, (WINDOW.y0 + WINDOW.y1) / 2, ROOM.back - 0.05);
@@ -209,6 +213,7 @@ export class KitchenSet {
     key.shadow.normalBias = 0.03;
     key.shadow.radius = 4;
     key.shadow.blurSamples = 10;
+    sc.updateProjectionMatrix();
     R.add(key, key.target);
     const hemi = new THREE.HemisphereLight(0x33447a, 0x3a2a1e, 0.16);
     R.add(hemi);
@@ -228,15 +233,15 @@ export class KitchenSet {
     freezer.lookAt(freezer.position.x, freezer.position.y - 0.2, 2);
     R.add(freezer);
     // the landing's light through the open front door
-    const landing = new THREE.SpotLight(0xe8eeff, LIGHT.landing, 0, 1.1, 0.9, 2);
-    landing.position.set(3.3, L.PORCH.ceiling - 0.06, -0.7);
-    landing.target.position.set(1.4, 0.2, -0.65);
+    const landing = new THREE.SpotLight(0xe4ecff, LIGHT.landing, 0, 1.25, 1.0, 2);
+    landing.position.set(2.95, L.PORCH.ceiling - 0.06, -0.7);
+    landing.target.position.set(1.9, 0, -0.7);
     R.add(landing, landing.target);
     // the gas flame's blue flicker under the kettle
     const flame = new THREE.PointLight(0x4a86ff, 0, 0.9, 2);
     flame.position.set(KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.05, KITCHEN.stove.burner[2] + 0.05);
     R.add(flame);
-    this.lights = { pendant, bounce, fill, work, sideLamp, window, key, hemi, laptop, phone, freezer, landing, flame };
+    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame };
   }
 
   /** enable the lights a scene needs (once per scene, so light counts stay fixed while it renders) */
@@ -302,8 +307,13 @@ export class KitchenSet {
 
   // ------------------------------------------------------------------ per sub-frame
   update(f: ToyStageFrame, sub?: SubFrame) {
-    void sub;
     this.configure(f.scene);
+    // shadows render once per output frame (on its first sub-frame): a frame's sub-frames are 1/50 s
+    // apart, too close for a shadow to move, and it saves three shadow passes in four
+    if (sub && this.renderer && SHADOWS_ONCE) {
+      this.renderer.shadowMap.autoUpdate = false;
+      this.renderer.shadowMap.needsUpdate = sub.k === 0;
+    }
     const st = f.state;
     const t = f.t;
     const clock = f.clock;
@@ -317,15 +327,19 @@ export class KitchenSet {
     // ---- the lamp
     const L0 = this.lampLevel(st, t);
     this.lights.pendant.intensity = LIGHT.pendant * L0;
-    this.lights.bounce.intensity = LIGHT.bounce * L0;
-    this.lights.fill.intensity = LIGHT.fill * L0 + 0.7 * n.day;
+    this.lights.fill.intensity = LIGHT.fill * L0 + 0.6 * n.grey * (1 - n.dawn) + 0.25 * n.dawn;
     this.lights.work.intensity = LIGHT.work * L0;
-    this.lights.sideLamp.intensity = LIGHT.sideLamp * L0;
     // an incandescent fade: the filament reddens as it dims
     const warm = new THREE.Color(1, 0.55 + 0.45 * L0, 0.25 + 0.75 * L0);
-    setGlow(this.room.bulb, 14 * Math.pow(L0, 1.4), warm);
-    setGlow(this.room.shadeIn, 1.6 * L0, warm);
+    setGlow(this.room.bulb, 9 * Math.pow(L0, 1.4), warm);
+    setGlow(this.room.shadeIn, 1.05 * L0, warm);
     setGlow(this.room.sideLamp, 2.2 * L0, warm);
+    setGlow(this.room.sconce, 2.4 * L0, warm);
+    for (const p of this.room.pools) setGlow(p, 0.32 * L0, warm);
+    // Ada's nightlight and door glow: on through the night, fading out with the dawn
+    const nightK = 1 - n.dawn * 0.85;
+    this.room.hallPools.forEach((p, i) => setGlow(p, (i === 0 ? 2.2 : 0.22) * nightK));
+    setGlow(this.room.nightGlow, 1.4 * nightK);
     setGlow(this.kitchen.led, 3.2 * L0);
     setGlow(this.kitchen.hoodLed, 2.6 * L0);
 
@@ -338,9 +352,10 @@ export class KitchenSet {
     this.lights.key.position.copy(keyTarget).addScaledVector(n.keyDir, 8);
     this.lights.key.color.copy(n.keyCol);
     this.lights.key.intensity = n.keyI;
+    // the hemisphere's ground carries the lamp's warm bounce off the table and floor while it's on
     this.lights.hemi.color.copy(n.ambSky);
-    this.lights.hemi.groundColor.copy(n.ambGround);
-    this.lights.hemi.intensity = n.ambI + 0.05 * L0;
+    this.lights.hemi.groundColor.copy(n.ambGround).lerp(BOUNCE, 0.6 * L0);
+    this.lights.hemi.intensity = n.ambI + 0.22 * L0;
     this.envLevel = 0.35 + 0.65 * L0 + 0.6 * n.day;
     this.kit.setEnvLevel(this.envLevel);
 
@@ -588,7 +603,7 @@ export class KitchenSet {
     this.kitchen.flames.visible = fl > 0.01;
     const flick = 0.85 + 0.15 * noise1(t * 9, 3);
     this.kitchen.flames.scale.set(1, (0.7 + 0.5 * fl) * flick, 1);
-    setGlow(this.kitchen.flameMat, 3.5 * fl * flick);
+    setGlow(this.kitchen.flameMat, 1.2 * fl * flick);
     this.lights.flame.intensity = LIGHT.flame * fl * flick;
     // steam: heating (on: rising over ~20 s), hiss, shriek (a jet); it fades when taken off
     let amt = 0;

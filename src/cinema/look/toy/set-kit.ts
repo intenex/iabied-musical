@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { vinyl, type VinylOpts } from './materials.ts';
 
 /**
@@ -13,12 +14,67 @@ export class SetKit {
 
   constructor(readonly env: THREE.Texture) {}
 
-  /** a vinyl material lit by the kitchen's environment (envI: its reflection strength at envLevel 1) */
+  private cache = new Map<string, THREE.MeshPhysicalMaterial>();
+
+  /** a vinyl material lit by the kitchen's environment (envI: its reflection strength at envLevel 1); identical options share one material */
   V(o: Omit<VinylOpts, 'env'> & { envI?: number }): THREE.MeshPhysicalMaterial {
     const envI = o.envI ?? 0.3;
+    const key = JSON.stringify(o, (k, v) => (v && typeof v === 'object' && (v as THREE.Texture).isTexture ? (v as THREE.Texture).uuid : v));
+    const hit = this.cache.get(key);
+    if (hit) return hit;
     const m = vinyl({ ...o, env: this.env, envI });
     this.mats.push({ m, envI });
+    this.cache.set(key, m);
     return m;
+  }
+
+  /**
+   * merge the static meshes under `root` into one mesh per material (and shadow flags), so the
+   * set draws in a few dozen calls instead of hundreds. Subtrees in `keep` are left alone (they move
+   * or toggle; merge inside them separately). Transparent and mirrored meshes stay as they are.
+   */
+  mergeStatic(root: THREE.Object3D, keep: Set<THREE.Object3D> = new Set()) {
+    root.updateMatrixWorld(true);
+    const rootInv = root.matrixWorld.clone().invert();
+    const buckets = new Map<string, { mat: THREE.Material; cast: boolean; receive: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+    const visit = (o: THREE.Object3D) => {
+      for (const c of o.children) {
+        if (keep.has(c)) continue;
+        const m = c as THREE.Mesh;
+        if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && m.visible && !m.material.transparent && m.renderOrder === 0 && m.matrixWorld.determinant() > 0) {
+          const key = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}`;
+          let b = buckets.get(key);
+          if (!b) buckets.set(key, (b = { mat: m.material, cast: m.castShadow, receive: m.receiveShadow, geos: [], meshes: [] }));
+          let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+          for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+          if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
+          if (!g.getAttribute('normal')) g.computeVertexNormals();
+          g.morphAttributes = {};
+          g = g.applyMatrix4(rootInv.clone().multiply(m.matrixWorld));
+          b.geos.push(g);
+          b.meshes.push(m);
+        }
+        visit(c);
+      }
+    };
+    visit(root);
+    let merged = 0;
+    for (const b of buckets.values()) {
+      if (b.geos.length < 2) continue;
+      const g = mergeGeometries(b.geos, false);
+      if (!g) continue;
+      const mesh = new THREE.Mesh(g, b.mat);
+      mesh.castShadow = b.cast;
+      mesh.receiveShadow = b.receive;
+      mesh.name = 'merged';
+      root.add(mesh);
+      for (const m of b.meshes) {
+        m.removeFromParent();
+        // keep any children (none expected on meshes we build)
+      }
+      merged += b.meshes.length;
+    }
+    return merged;
   }
 
   /** scale every registered material's reflections (the lamp off, the dawn up) */
@@ -90,4 +146,27 @@ export function noise1(x: number, seed = 0) {
   const f = x - i;
   const u = f * f * (3 - 2 * f);
   return lerp(hash1(i + seed * 17.3), hash1(i + 1 + seed * 17.3), u);
+}
+
+/** a soft round pool of light painted on a surface (additive): a lamp's glow on the wall without the cost of a light */
+let glowTex: THREE.Texture | null = null;
+export function glowPool(color: number, w: number, h: number) {
+  if (!glowTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d')!;
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(0.7, 'rgba(255,255,255,0.12)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 256, 256);
+    glowTex = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color), map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.userData.base = new THREE.Color(color);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  mesh.renderOrder = 1;
+  return mesh;
 }

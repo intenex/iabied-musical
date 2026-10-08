@@ -29,6 +29,8 @@ import type { StageState, PropState } from '../../show/stage/blocking.ts';
  *   t = 16 bird's-eye plan of the room (layout check)
  *   t = 17 the wall clock and the hall doorway (June's single background)
  *   t = 18 Felix's single background (the kitchen and the door)
+ *   t = 19 master wide at dawn with the lamp off (the sun's beam on its own)
+ *   t = 20 down the hall to Ada's door, dawn · 21 the same at 1 a.m. (her nightlight)
  *
  * Query: &samples=N (default 4) · &clock=H (override the clock)
  */
@@ -67,6 +69,9 @@ const VIEWS: Record<number, View> = {
   16: { cam: (P) => cam([0.1, 9.5, 0.4], [0.1, 0, 0.35], P ? 62 : 38), clock: 0.0, props: { ...base } },
   17: { cam: (P) => cam([0.6, 1.25, 0.4], [-2.0, 1.4, -1.2], P ? 55 : 36), clock: 0.5, props: { ...base } },
   18: { cam: (P) => cam([-0.6, 1.2, 0.6], [2.0, 1.2, -1.0], P ? 55 : 36), clock: 0.5, props: { ...base } },
+  19: { cam: C('wide'), clock: 6.67, props: { ...base, icecube: 0, lamp: 'off' } },
+  20: { cam: C('hall'), clock: 6.67, props: { ...base } },
+  21: { cam: C('hall'), clock: 1.0, props: { ...base } },
 };
 
 function stateAt(v: View, t: number): StageState {
@@ -84,6 +89,17 @@ const lab: Lab = {
     set = await KitchenSet.create(cin);
     cin.scene.add(set.root);
     cin.samples = SAMPLES;
+    // profiling: &off=pendant,bounce,… turns lights off; &hide=room,kitchen,furniture,city,props hides parts
+    for (const name of (q.get('off') ?? '').split(',').filter(Boolean)) {
+      const l = (set.lights as unknown as Record<string, THREE.Light>)[name];
+      if (l) l.visible = false;
+      if (name === 'shadows') cin.renderer.shadowMap.enabled = false;
+    }
+    for (const name of (q.get('hide') ?? '').split(',').filter(Boolean)) {
+      if (name === 'props') for (const p of Object.values(set.pr.props)) p.obj.visible = false;
+      const part = (set as unknown as Record<string, { root?: THREE.Object3D }>)[name];
+      if (part?.root) part.root.visible = false;
+    }
   },
   frame(cin, t) {
     cin.begin();

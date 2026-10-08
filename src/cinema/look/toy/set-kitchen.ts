@@ -89,26 +89,31 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   ];
   const iron = V({ color: 0x23252a, rough: 0.6, coat: 0.2 });
   for (const [bx, bz] of burners) {
-    kit.add(new THREE.CylinderGeometry(0.045, 0.05, 0.02, 32), iron, root, [bx, top + 0.01, bz]);
-    kit.add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 24), V({ color: 0x3a3c40, rough: 0.5, metal: 0.4 }), root, [bx, top + 0.026, bz]);
-    // a grate: four rounded arms
+    kit.add(new THREE.CylinderGeometry(0.045, 0.05, 0.016, 32), iron, root, [bx, top + 0.008, bz]);
+    kit.add(new THREE.CylinderGeometry(0.032, 0.034, 0.012, 24), V({ color: 0x3a3c40, rough: 0.5, metal: 0.4 }), root, [bx, top + 0.022, bz]);
+    // a raised cast-iron grate: four arms on short legs (the pan sits above the flames)
     for (let a = 0; a < 4; a++) {
-      const g = kit.add(kit.RB(0.15, 0.012, 0.016, 0.005), iron, root, [bx, top + 0.034, bz]);
+      const g = kit.add(kit.RB(0.17, 0.012, 0.016, 0.005), iron, root, [bx, top + 0.05, bz]);
       g.rotation.y = (a * Math.PI) / 4;
+    }
+    for (let a = 0; a < 4; a++) {
+      const ang = (a * Math.PI) / 2 + Math.PI / 4;
+      kit.add(new THREE.CylinderGeometry(0.006, 0.007, 0.05, 8), iron, root, [bx + Math.cos(ang) * 0.08, top + 0.025, bz + Math.sin(ang) * 0.08]);
     }
   }
   // the flames under the kettle: a ring of small blue tongues
   const flames = new THREE.Group();
-  flames.position.set(K.stove.burner[0], top + 0.03, K.stove.burner[2]);
+  flames.position.set(K.stove.burner[0], top + 0.026, K.stove.burner[2]);
   root.add(flames);
-  const flameMat = glowMat(0x3d7bff, 3.5, { transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+  const flameMat = glowMat(new THREE.Color(0.12, 0.3, 1.0), 1.2, { transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending });
   flameMat.depthWrite = false;
-  const tongue = new THREE.ConeGeometry(0.008, 0.03, 8, 1, true);
-  tongue.translate(0, 0.015, 0);
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const f = kit.add(tongue, flameMat, flames, [Math.cos(a) * 0.034, 0, Math.sin(a) * 0.034], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], { cast: false, receive: false });
-    f.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
+  const tongue = new THREE.ConeGeometry(0.0075, 0.026, 8, 1, true);
+  tongue.translate(0, 0.013, 0);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    // tongues lean outward from the burner's crown, licking up into the gap under the kettle
+    const f = kit.add(tongue, flameMat, flames, [Math.cos(a) * 0.036, 0, Math.sin(a) * 0.036], [0, 0, 0], { cast: false, receive: false });
+    f.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * 0.75, 1, Math.sin(a) * 0.75).normalize());
   }
   // the sink: a recessed basin, an arched tap, soap and a sponge
   const sk = K.sink;
@@ -195,8 +200,12 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   const fridgeM = V({ color: 0xece5d8, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2, envI: 0.45 });
   const fz1 = F.z1;
   const doorT = 0.05;
-  // the cabinet body (behind the doors), with a dark gap line between the doors
-  kit.span(fridgeM, root, F.x0, F.x1, 0.02, F.h, back, fz1 - doorT, 0.03);
+  // the cabinet body: solid behind the fridge door, a hollow compartment behind the freezer door
+  kit.span(fridgeM, root, F.x0, F.x1, 0.02, F.freezerY + 0.03, back, fz1 - doorT, 0.03);
+  kit.span(fridgeM, root, F.x0, F.x0 + 0.03, F.freezerY, F.h, back, fz1 - doorT, 0.012);
+  kit.span(fridgeM, root, F.x1 - 0.03, F.x1, F.freezerY, F.h, back, fz1 - doorT, 0.012);
+  kit.span(fridgeM, root, F.x0, F.x1, F.h - 0.04, F.h, back, fz1 - doorT, 0.03);
+  kit.span(fridgeM, root, F.x0, F.x1, F.freezerY, F.h, back, back + 0.04, 0.012);
   kit.span(V({ color: 0x55565a, rough: 0.6 }), root, F.x0 + 0.02, F.x1 - 0.02, F.freezerY - 0.012, F.freezerY + 0.004, fz1 - doorT - 0.01, fz1 - doorT + 0.002, 0.002, { cast: false });
   // the fridge door (fixed shut)
   const fW = F.x1 - F.x0;
