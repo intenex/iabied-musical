@@ -10,6 +10,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **Scene engine:** `src/show/stage/` plus `src/show/director.ts`. Grey preview: `?look=preview`.
 - **The user's look decision (2026-10-08):** Designer Toy for the kitchen, Lumen for Act II (whenever the lamp is off).
 
+## Released
+
+- **book-11 and book-12, r1 (Lumen), 2026-10-08.** Rendered from 7f914020.
+  - Streams: `iabied-films.pages.dev/book-1{1,2}/r1`. Live in `#/show`, verified in the browser.
+  - Phone cuts: `out/scenes/*_540p.mp4`, sent to the user.
+  - Open nit: in June's tight close-ups she looks just past the lens. Swing the camera further off her eye-line on the next pass.
+
 ## In progress (builders, 2026-10-08)
 
 - **toy-set:** the kitchen set, its props, the night-to-dawn light rig and the lamp transitions.
@@ -24,7 +31,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Next steps
 
-1. **Release the first scenes.** When look-lumen says 11 and 12 are final, render them from a clean worktree at that commit:
+1. **Release a scene** (done this way for 11 and 12). Render it from a clean worktree at the release commit:
    1. `git worktree add --detach out/wtshow HEAD`
    2. Symlink `node_modules`.
    3. `vite build`, then `vite preview --port 5182`.
