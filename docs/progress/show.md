@@ -17,6 +17,14 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - Phone cuts: `out/scenes/*_540p.mp4`, sent to the user.
   - **Re-release 11 and 12 as r2 from Lumen commit a948ae70 or later.** It fixes the box (now on the floor), the props and June's eye-line, for continuity. Batch it with the first release of 10 and 13.
 
+## Built, waiting to release
+
+- **book-00 (overture, 44 s) and book-20 (curtain call, 105 s)**, by the "overture" builder.
+  - Code: `src/cinema/look/exterior/` (EDIT.md, copy.ts). Music: `tools/voice/medley.ts`.
+  - Before release, the user should listen to both medleys.
+  - Open: the overture's final frame should match the prologue's first shot. That waits on look-toy exporting `openingCam(scene, portrait, aspect)` from `toy/look.ts`; the overture picks it up automatically once it exists.
+- **Lumen 10, 11 r2, 12 r2 and 13:** render together from Lumen a948ae70 or later, once look-toy's toy halves of 10 and 13 pass review.
+
 ## In progress (builders, 2026-10-08)
 
 - **toy-set:** the kitchen set, its props, the night-to-dawn light rig and the lamp transitions.
@@ -42,6 +50,15 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 2. **Review book-01** from look-toy at full size, in both 16:9 and 9:16. Then release scenes in order as they pass.
 3. **Overture and curtain call** (`book-00`, `book-20`): a city exterior, the titles, and the stem medleys. Not started; offer it to toy-set after the kitchen.
 4. **Play-along polish:** side-question clips need renders too, or they stay radio plays.
+
+## Resume here (after the usage window resets)
+
+1. Read `docs/progress/show-notes/look-toy.md` if it exists: look-toy's resume note.
+2. Run `git log --oneline -30`.
+3. Re-brief a production-toy builder from that note, or continue look-toy if it's still alive. The round-1 notes on book-01 are in the note.
+4. Review book-01 at full size in both aspects, plus the preview MP4 if look-toy rendered one into the scratchpad. Send the user the preview.
+5. Release scenes in order once they pass (step 1 of Next steps).
+6. After book-01, release 00 and 20 too, once the user has heard the medleys.
 
 ## If a session ends mid-way
 
