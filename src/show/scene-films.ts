@@ -5,7 +5,10 @@ import type { Film } from '../content/catalog.ts';
  * (out/films-site/<id>/<rev>, made by render/scene.sh). A scene missing here
  * plays as a radio play (its voiced audio with subtitles).
  */
-export const SCENE_FILMS: Record<string, string> = {};
+export const SCENE_FILMS: Record<string, string> = {
+  'book-11': 'r1',
+  'book-12': 'r1',
+};
 
 const BASE = 'https://iabied-films.pages.dev';
 
