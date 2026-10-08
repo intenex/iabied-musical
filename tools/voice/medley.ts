@@ -7,6 +7,7 @@
  *   npx tsx tools/voice/medley.ts book-00          the overture
  *   npx tsx tools/voice/medley.ts book-20          the curtain call
  *   npx tsx tools/voice/medley.ts all
+ *   npx tsx tools/voice/medley.ts book-20 --stage-only   after editing a `stage` list: the events only, audio untouched
  *
  * Writes public/show/audio/<id>.m4a, a minimal SceneTiming public/show/timing/<id>.json
  * (no lines; the staging below as @do/@set events; `medley` lists where every
@@ -130,25 +131,30 @@ export const MEDLEYS: Record<string, Medley> = {
     ],
     end: 6,
     stage: [
-      // 7:02 a.m.: Felix walks Ada to the door, June waves from the table
+      // 7:02 a.m.: Ada waits in the hall doorway with her backpack while Felix opens the front door by its handle
+      // (from the latch side, clear of the swing) and walks round to hold it wide by its free edge (door-hold, beyond
+      // the leaf's reach); Ada crosses the kitchen and steps out once it's open; he waves her off, lets go, and the
+      // closer swings the door shut away from him as the camera leaves by the window
       { t: 0, kind: 'do', text: 'JUNE sit chair-june' },
       { t: 0, kind: 'do', text: 'FELIX at stove' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 0' },
       { t: 0.2, kind: 'do', text: 'ADA enter hall' },
-      { t: 0.2, kind: 'do', text: 'ADA go door 3.2' },
-      { t: 1.0, kind: 'do', text: 'FELIX face ADA' },
-      { t: 3.7, kind: 'do', text: 'FELIX go door 1.6' },
-      { t: 1.0, kind: 'do', text: 'JUNE look ADA 4' },
-      { t: 2.8, kind: 'set', text: 'door open' },
-      { t: 3.4, kind: 'do', text: 'ADA exit outside 2.0' },
+      { t: 0.3, kind: 'do', text: 'ADA go doorway 1.4' },
+      { t: 0.4, kind: 'do', text: 'FELIX go door-handle 1.5' },
+      { t: 1.0, kind: 'do', text: 'JUNE look ADA 6' },
+      { t: 2.0, kind: 'do', text: 'FELIX open door' },
+      { t: 2.6, kind: 'do', text: 'FELIX go door-hold 1.0' },
+      { t: 3.0, kind: 'do', text: 'ADA exit outside 4.6' },
       { t: 3.9, kind: 'do', text: 'JUNE gesture wave' },
-      { t: 5.4, kind: 'do', text: 'FELIX gesture wave' },
-      { t: 7.4, kind: 'set', text: 'door closed' },
-      // while the camera is outside: the two of them to the window, which opens; they wave down to Ada
-      { t: 15.0, kind: 'do', text: 'FELIX go window 2.4' },
+      { t: 4.2, kind: 'do', text: 'FELIX face ADA' },
+      { t: 5.6, kind: 'do', text: 'FELIX gesture wave' },
+      { t: 7.6, kind: 'do', text: 'FELIX close door' },
+      // while the camera leaves by the window: Felix to the casement's handle, June to the window beside him; he
+      // opens it and they wave down to Ada
+      { t: 8.6, kind: 'do', text: 'FELIX go window-handle 2.6' },
       { t: 15.6, kind: 'do', text: 'JUNE go window 2.4' },
-      { t: 18.8, kind: 'set', text: 'window open' },
+      { t: 18.4, kind: 'do', text: 'FELIX open window' },
       { t: 33.2, kind: 'do', text: 'FELIX gesture wave' },
       { t: 33.6, kind: 'do', text: 'JUNE gesture wave' },
       { t: 35.4, kind: 'do', text: 'FELIX gesture wave' },
@@ -302,13 +308,25 @@ function addToIndex(id: string, duration: number) {
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
-const arg = process.argv[2];
+/** rewrite only a medley's staging (its timing JSON's events): the audio, the fragment marks and the index stay */
+function restage(m: Medley) {
+  const path = join(ROOT, 'public', 'show', 'timing', `${m.id}.json`);
+  const timing = JSON.parse(readFileSync(path, 'utf8')) as SceneTiming & { medley: MedleyMark[] };
+  timing.events = m.stage.map((s, i) => ({ t: round(s.t < 0 ? timing.duration + s.t : s.t), kind: s.kind, text: s.text, src: i + 1 })).sort((a, b) => a.t - b.t);
+  writeFileSync(path, JSON.stringify(timing, null, 1) + '\n');
+  console.log(`[medley] ${relative(ROOT, path)}: ${timing.events.length} staging events (audio unchanged)`);
+}
+
+// --stage-only: after editing a `stage` list, rewrite the events without rebuilding the audio
+const stageOnly = process.argv.includes('--stage-only');
+const arg = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!arg) {
-  console.log('usage: npx tsx tools/voice/medley.ts book-00|book-20|all');
+  console.log('usage: npx tsx tools/voice/medley.ts book-00|book-20|all [--stage-only]');
   process.exit(1);
 }
 for (const id of arg === 'all' ? Object.keys(MEDLEYS) : [arg]) {
   const m = MEDLEYS[id];
   if (!m) throw new Error(`no medley ${id} (have ${Object.keys(MEDLEYS).join(', ')})`);
-  build(m);
+  if (stageOnly) restage(m);
+  else build(m);
 }

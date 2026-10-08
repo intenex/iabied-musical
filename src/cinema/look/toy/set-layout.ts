@@ -257,8 +257,12 @@ export const MARK_POS: Record<string, MarkPos> = {
   // where someone stands to work an opening by its handle, clear of the leaf's swing (set-openings.ts)
   /** the front door's latch side, inside: the room-side lever within reach, the swing passing in front */
   'door-handle': { x: 1.96, z: -0.08, yaw: 2.35 },
-  /** in front of the radiator, the casement's handle (its right edge) ahead and to the right */
-  'window-handle': { x: -0.58, z: -2.02, yaw: PI },
+  /** holding the fully open front door by its free edge, just beyond the leaf's swing: let go and the closer swings it
+   *  shut away from you (and clear of anyone walking out between the table and the door) */
+  'door-hold': { x: 1.2, z: -1.08, yaw: 2.3 },
+  /** in front of the radiator, right of the window's middle: the casement's handle (its right edge) ahead and to the
+   *  left, room beside you for someone at the `window` mark */
+  'window-handle': { x: -0.42, z: -2.02, yaw: PI },
   /** left of the fridge, in front of the stove's end: the freezer's bar within reach, its swing beside */
   'freezer-handle': { x: 1.47, z: -1.32, yaw: 2.52 },
   // offstage
@@ -340,7 +344,8 @@ export const PROP_DROP: Record<string, PropSpot> = {
   'kettle@stove': PROP_REST.kettle,
   // the box set down by June as she arrives (scene 01): her end of the table, back corner, the plant toward the back
   // (a two-handed prop's drop yaw = the carrier's facing at that mark + π: the box's front faces June as she sets it down)
-  'box@table': { pos: [-0.36, T, -0.25], yaw: 0.5 + PI },
+  // back middle of the table (01 only; the director's call), its back corner just inside the back edge at this yaw
+  'box@table': { pos: [-0.12, T, -0.17], yaw: 0.5 + PI },
   // a sandwich put down at the counter
   'sandwich@counter': { pos: [0.75, KITCHEN.counterTop + 0.012, -1.98], yaw: 0.2 },
   'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },

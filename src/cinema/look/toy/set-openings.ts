@@ -24,8 +24,10 @@ import { DOOR, KITCHEN, WINDOW, type XYZ } from './set-layout.ts';
  *            (`door-handle`, left hand). The `door` mark (just inside) is in the full swing: fine once it's
  *            open, and clear of the leaf when it's ajar (25°). An open or ajar door is shut with a PUSH on its
  *            room face (a hand, or June's hip with the box): the overhead closer takes it home over 1.5 s.
+ *            Holding it wide open for someone: stand at `door-hold`, just beyond the open leaf's free edge and
+ *            outside its swing; let go and the closer swings it shut away from you.
  *   window   the lower middle casement opens OUTWARD (away from you), hinged on its left edge; the handle is
- *            on its right edge. Stand at `window-handle` (in front of the radiator), right hand.
+ *            on its right edge. Stand at `window-handle` (in front of the radiator, right of the middle), left hand.
  *   freezer  the top door of the corner fridge, hinged on the right, swings toward the room at head height
  *            (a push swings it shut on its seal in 0.8 s);
  *            stand left of the fridge at `freezer-handle` (clear of the swing), right hand, then step in
@@ -154,7 +156,7 @@ export function closerArm(u: number) {
 /** where the operator stands (MARK_POS marks, set-layout.ts), the hand on the handle, and when it lets go */
 export const OPERATE: Record<Opening, { mark: string; hand: 'L' | 'R'; release: number }> = {
   door: { mark: 'door-handle', hand: 'L', release: 0.4 },
-  window: { mark: 'window-handle', hand: 'R', release: 0.55 },
+  window: { mark: 'window-handle', hand: 'L', release: 0.55 },
   freezer: { mark: 'freezer-handle', hand: 'R', release: 0.45 },
 };
 
