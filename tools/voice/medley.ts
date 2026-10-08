@@ -112,6 +112,10 @@ export const MEDLEYS: Record<string, Medley> = {
       { t: 0, kind: 'do', text: 'FELIX hold letter' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 1' },
+      // keys in the door as the piano decays: June steps in with her box (the prologue opens on her there)
+      { t: -3.9, kind: 'set', text: 'door open' },
+      { t: -3.7, kind: 'do', text: 'JUNE hold box' },
+      { t: -3.6, kind: 'do', text: 'JUNE go door 1.8' },
     ],
   },
   'book-20': {
@@ -126,16 +130,29 @@ export const MEDLEYS: Record<string, Medley> = {
     ],
     end: 6,
     stage: [
+      // 7:02 a.m.: Felix walks Ada to the door, June waves from the table
       { t: 0, kind: 'do', text: 'JUNE sit chair-june' },
-      { t: 0, kind: 'do', text: 'FELIX at door' },
-      { t: 0, kind: 'do', text: 'ADA at door' },
-      { t: 0, kind: 'set', text: 'door open' },
+      { t: 0, kind: 'do', text: 'ADA at doorway' },
+      { t: 0, kind: 'do', text: 'FELIX at table' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 0' },
-      { t: 0.4, kind: 'do', text: 'JUNE gesture wave' },
-      { t: 1.6, kind: 'do', text: 'ADA exit outside 2.4' },
-      { t: 2.2, kind: 'do', text: 'FELIX gesture wave' },
-      { t: 4.2, kind: 'do', text: 'JUNE gesture wave' },
+      { t: 0.3, kind: 'do', text: 'ADA go door 2.6' },
+      { t: 1.0, kind: 'do', text: 'JUNE look ADA 4' },
+      { t: 2.6, kind: 'set', text: 'door open' },
+      { t: 2.2, kind: 'do', text: 'FELIX go door 2.6' },
+      { t: 3.1, kind: 'do', text: 'ADA exit outside 2.2' },
+      { t: 3.4, kind: 'do', text: 'JUNE gesture wave' },
+      { t: 5.0, kind: 'do', text: 'FELIX gesture wave' },
+      { t: 7.2, kind: 'set', text: 'door closed' },
+      // while the camera is outside: the two of them to the window, which opens for the bows
+      { t: 15.0, kind: 'do', text: 'FELIX go window 2.4' },
+      { t: 15.6, kind: 'do', text: 'JUNE go window 2.4' },
+      { t: 18.8, kind: 'set', text: 'window open' },
+      { t: 20.4, kind: 'do', text: 'FELIX gesture wave' },
+      { t: 41.0, kind: 'do', text: 'JUNE gesture wave' },
+      { t: 41.4, kind: 'do', text: 'FELIX gesture wave' },
+      { t: 56.0, kind: 'do', text: 'JUNE gesture wave' },
+      { t: 56.3, kind: 'do', text: 'FELIX gesture wave' },
     ],
   },
 };
@@ -225,7 +242,7 @@ function build(m: Medley) {
   console.log(`[medley] ${m.id}: ${total.toFixed(2)} s, ${fin.I.toFixed(1)} LUFS, peak ${fin.peak.toFixed(1)} dBFS → ${relative(ROOT, audioOut)}`);
 
   const marks: MedleyMark[] = placed.map((pl) => ({ name: pl.p.name, song: pl.p.song, ...(pl.p.bars ? { bars: pl.p.bars } : {}), t0: round(pl.at), t1: round(pl.at + pl.s1 - pl.s0), bar: round(pl.bar) }));
-  const events: TimedEvent[] = m.stage.map((s, i) => ({ t: round(s.t < 0 ? total + s.t : s.t), kind: s.kind, text: s.text, src: i + 1 }));
+  const events: TimedEvent[] = m.stage.map((s, i) => ({ t: round(s.t < 0 ? total + s.t : s.t), kind: s.kind, text: s.text, src: i + 1 })).sort((a, b) => a.t - b.t);
   const timing: SceneTiming & { medley: MedleyMark[] } = {
     version: 1,
     id: m.id,

@@ -3,7 +3,7 @@
  "id": "book-00",
  "duration": 44.138,
  "scratch": false,
- "generatedAt": "2026-10-08T11:03:04.524Z",
+ "generatedAt": "2026-10-08T11:07:22.028Z",
  "audio": "/show/audio/book-00.m4a",
  "lines": [],
  "events": [
@@ -30,6 +30,24 @@
    "kind": "set",
    "text": "icecube 1",
    "src": 4
+  },
+  {
+   "t": 40.238,
+   "kind": "set",
+   "text": "door open",
+   "src": 5
+  },
+  {
+   "t": 40.438,
+   "kind": "do",
+   "text": "JUNE hold box",
+   "src": 6
+  },
+  {
+   "t": 40.538,
+   "kind": "do",
+   "text": "JUNE go door 1.8",
+   "src": 7
   }
  ],
  "medley": [
