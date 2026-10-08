@@ -3,7 +3,7 @@
  "id": "book-04",
  "duration": 48.48,
  "scratch": false,
- "generatedAt": "2026-10-08T05:45:59.034Z",
+ "generatedAt": "2026-10-08T09:19:45.026Z",
  "audio": "/show/audio/book-04.m4a",
  "lines": [
   {
@@ -264,7 +264,7 @@
     ]
    },
    "clip": "show/voice/23a950b5ed7b8945.mp3",
-   "src": 15
+   "src": 20
   },
   {
    "i": 1,
@@ -416,7 +416,7 @@
     ]
    },
    "clip": "show/voice/cef534c16b66be7f.mp3",
-   "src": 16
+   "src": 21
   },
   {
    "i": 2,
@@ -473,7 +473,7 @@
     ]
    },
    "clip": "show/voice/718586e99478cd4f.mp3",
-   "src": 17
+   "src": 22
   },
   {
    "i": 3,
@@ -742,7 +742,7 @@
     ]
    },
    "clip": "show/voice/5c98798e5def70c2.mp3",
-   "src": 18
+   "src": 23
   },
   {
    "i": 4,
@@ -846,7 +846,7 @@
     }
    ],
    "clip": "show/voice/57c833a6320b6e9c.mp3",
-   "src": 19
+   "src": 25
   },
   {
    "i": 5,
@@ -1261,7 +1261,7 @@
     ]
    },
    "clip": "show/voice/9e9743940198d3fd.mp3",
-   "src": 20
+   "src": 26
   },
   {
    "i": 6,
@@ -1726,7 +1726,7 @@
     ]
    },
    "clip": "show/voice/257f93be4050c32a.mp3",
-   "src": 21
+   "src": 28
   },
   {
    "i": 7,
@@ -1966,7 +1966,7 @@
     }
    ],
    "clip": "show/voice/2738d9ec4566851b.mp3",
-   "src": 30
+   "src": 37
   },
   {
    "i": 8,
@@ -2052,16 +2052,65 @@
     ]
    },
    "clip": "show/voice/ea1db8bab807409c.mp3",
-   "src": 31
+   "src": 38
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at table",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold sandwich",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.65",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "12:37 a.m. FELIX sits back down with the sandwich.",
    "line": 0,
-   "src": 13
+   "src": 17
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 19
+  },
+  {
+   "t": 17.74,
+   "kind": "do",
+   "text": "FELIX gesture laugh",
+   "line": 4,
+   "src": 24
+  },
+  {
+   "t": 29.49,
+   "kind": "do",
+   "text": "FELIX drop sandwich",
+   "line": 6,
+   "src": 27
   }
  ],
  "music": {

@@ -10,10 +10,18 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 ---
 <!-- Objection: "Anything that smart would figure out what's right. Smarter means kinder." Sets up: primes, in plain words ("numbers you can't lay out in neat rows"); Felix gets 91 wrong, so the song's "ninety-one once fooled us all" pays off; knowing isn't caring. Hands off on "Somebody might. Somewhere." into the film's "Once, around a faraway star, there lived a people of birds." -->
 
+@do JUNE at window
+@do JUNE face window
+@do FELIX at table
+@set window open
+@set icecube 0.45
 (1:21 a.m. JUNE has opened the window. One star over the city. FELIX comes to stand beside her.)
 
+@do FELIX go window ~
 FELIX: Anything that smart would figure out what's *right*. Smarter means wiser. Wiser means kinder.
 (JUNE nods at a sheet of homework on the fridge: PRIME NUMBERS, in a child's handwriting.)
+@do JUNE look homework
+@do FELIX look homework
 JUNE: Ada's homework. Primes: numbers you can't lay out in neat rows. Is ninety-one prime?
 FELIX: [confident] ...Yes.
 JUNE: Seven rows of thirteen.
@@ -33,4 +41,6 @@ FELIX: [beat] ...I bought traps.
 ?end
 
 FELIX: Nobody cares about prime numbers.
+@do JUNE face window ~
+@do JUNE look window ~
 JUNE: [softly] Somebody might. Somewhere.

@@ -3,7 +3,7 @@
  "id": "book-11",
  "duration": 48.54,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:35.169Z",
+ "generatedAt": "2026-10-08T09:20:15.618Z",
  "audio": "/show/audio/book-11.m4a",
  "lines": [
   {
@@ -320,7 +320,7 @@
     ]
    },
    "clip": "show/voice/26035eed51b90276.mp3",
-   "src": 15
+   "src": 19
   },
   {
    "i": 1,
@@ -612,7 +612,7 @@
     ]
    },
    "clip": "show/voice/cd2b733380365627.mp3",
-   "src": 16
+   "src": 20
   },
   {
    "i": 2,
@@ -851,7 +851,7 @@
     ]
    },
    "clip": "show/voice/208cf9546822bd4d.mp3",
-   "src": 17
+   "src": 21
   },
   {
    "i": 3,
@@ -918,7 +918,7 @@
     ]
    },
    "clip": "show/voice/7b1cc0845de32c7f.mp3",
-   "src": 18
+   "src": 22
   },
   {
    "i": 4,
@@ -963,7 +963,7 @@
     }
    ],
    "clip": "show/voice/253049dce116cf46.mp3",
-   "src": 19
+   "src": 23
   },
   {
    "i": 5,
@@ -1080,7 +1080,7 @@
     }
    ],
    "clip": "show/voice/8a52a6b9cc1fa45e.mp3",
-   "src": 20
+   "src": 24
   },
   {
    "i": 6,
@@ -1302,7 +1302,7 @@
     ]
    },
    "clip": "show/voice/369313cdac4dd441.mp3",
-   "src": 21
+   "src": 25
   },
   {
    "i": 7,
@@ -1495,7 +1495,7 @@
     }
    ],
    "clip": "show/voice/875ab1a0b047f3c7.mp3",
-   "src": 30
+   "src": 34
   },
   {
    "i": 8,
@@ -1711,7 +1711,7 @@
     }
    ],
    "clip": "show/voice/375f017879e7a5b8.mp3",
-   "src": 31
+   "src": 35
   },
   {
    "i": 9,
@@ -1947,7 +1947,7 @@
     }
    ],
    "clip": "show/voice/f1bdea0c5b65aa3d.mp3",
-   "src": 34
+   "src": 41
   },
   {
    "i": 10,
@@ -2016,30 +2016,79 @@
     }
    ],
    "clip": "show/voice/ae4451b9ae46865f.mp3",
-   "src": 35
+   "src": 42
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "set",
+   "text": "lamp off",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.1",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "3:38 a.m. Only the laptop's glow. FELIX's phone lies face-down on the table.",
    "line": 0,
-   "src": 13
+   "src": 17
   },
   {
    "t": 39.86,
    "kind": "sfx",
    "text": "a soft, friendly smartphone notification chime in a quiet room",
    "line": 9,
-   "src": 32
+   "src": 36
   },
   {
    "t": 41.06,
    "kind": "direction",
    "text": "FELIX turns his phone over. The screen lights his face.",
    "line": 9,
-   "src": 33
+   "src": 37
+  },
+  {
+   "t": 41.06,
+   "kind": "set",
+   "text": "phone up",
+   "line": 9,
+   "src": 38
+  },
+  {
+   "t": 41.06,
+   "kind": "do",
+   "text": "FELIX hold phone",
+   "line": 9,
+   "src": 39
+  },
+  {
+   "t": 41.06,
+   "kind": "do",
+   "text": "FELIX look phone 4",
+   "line": 9,
+   "src": 40
   }
  ],
  "music": {

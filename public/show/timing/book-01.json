@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 101.46,
  "scratch": false,
- "generatedAt": "2026-10-08T05:45:43.318Z",
+ "generatedAt": "2026-10-08T09:19:32.536Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -169,7 +169,7 @@
     }
    ],
    "clip": "show/voice/8db23a4daa41d3e7.mp3",
-   "src": 14
+   "src": 22
   },
   {
    "i": 1,
@@ -262,7 +262,7 @@
     }
    ],
    "clip": "show/voice/550b71d61caed353.mp3",
-   "src": 15
+   "src": 24
   },
   {
    "i": 2,
@@ -879,7 +879,7 @@
     }
    ],
    "clip": "show/voice/d78de6de995eb924.mp3",
-   "src": 16
+   "src": 26
   },
   {
    "i": 3,
@@ -946,7 +946,7 @@
     }
    ],
    "clip": "show/voice/4ffe9ac7fc72ec68.mp3",
-   "src": 17
+   "src": 27
   },
   {
    "i": 4,
@@ -1081,7 +1081,7 @@
     ]
    },
    "clip": "show/voice/609926b778627972.mp3",
-   "src": 18
+   "src": 28
   },
   {
    "i": 5,
@@ -1173,7 +1173,7 @@
     }
    ],
    "clip": "show/voice/81f51c7896527072.mp3",
-   "src": 20
+   "src": 33
   },
   {
    "i": 6,
@@ -1361,7 +1361,7 @@
     }
    ],
    "clip": "show/voice/fef14ec3c8dc489b.mp3",
-   "src": 21
+   "src": 34
   },
   {
    "i": 7,
@@ -1469,7 +1469,7 @@
     ]
    },
    "clip": "show/voice/a9f0ca8604313eb8.mp3",
-   "src": 22
+   "src": 36
   },
   {
    "i": 8,
@@ -1886,7 +1886,7 @@
     }
    ],
    "clip": "show/voice/90e946a300ca2ad9.mp3",
-   "src": 23
+   "src": 37
   },
   {
    "i": 9,
@@ -2144,7 +2144,7 @@
     }
    ],
    "clip": "show/voice/2dc5ea0a707259c5.mp3",
-   "src": 32
+   "src": 46
   },
   {
    "i": 10,
@@ -2558,7 +2558,7 @@
     ]
    },
    "clip": "show/voice/d23b3b733fd0849b.mp3",
-   "src": 33
+   "src": 47
   },
   {
    "i": 11,
@@ -2650,7 +2650,7 @@
     ]
    },
    "clip": "show/voice/288b61a62510214b.mp3",
-   "src": 34
+   "src": 48
   },
   {
    "i": 12,
@@ -2769,7 +2769,7 @@
     ]
    },
    "clip": "show/voice/7fa92078bc3e51c8.mp3",
-   "src": 35
+   "src": 49
   },
   {
    "i": 13,
@@ -2842,7 +2842,7 @@
     }
    ],
    "clip": "show/voice/39f7bb597cb1a934.mp3",
-   "src": 37
+   "src": 51
   },
   {
    "i": 14,
@@ -2936,7 +2936,7 @@
     }
    ],
    "clip": "show/voice/c895e1705bbf417a.mp3",
-   "src": 38
+   "src": 52
   },
   {
    "i": 15,
@@ -3012,7 +3012,7 @@
     ]
    },
    "clip": "show/voice/5b1ae475e35cce5b.mp3",
-   "src": 39
+   "src": 53
   },
   {
    "i": 16,
@@ -3266,7 +3266,7 @@
     }
    ],
    "clip": "show/voice/f4523b7cfc53491b.mp3",
-   "src": 40
+   "src": 55
   },
   {
    "i": 17,
@@ -3312,7 +3312,7 @@
     ]
    },
    "clip": "show/voice/d715fd0e15fe6e1d.mp3",
-   "src": 41
+   "src": 56
   },
   {
    "i": 18,
@@ -3440,7 +3440,7 @@
     }
    ],
    "clip": "show/voice/7c8c80a836abf9f6.mp3",
-   "src": 42
+   "src": 57
   },
   {
    "i": 19,
@@ -3546,7 +3546,7 @@
     ]
    },
    "clip": "show/voice/e5c72e85147c5470.mp3",
-   "src": 44
+   "src": 62
   },
   {
    "i": 20,
@@ -3597,7 +3597,7 @@
     ]
    },
    "clip": "show/voice/184829f3597b6238.mp3",
-   "src": 45
+   "src": 63
   },
   {
    "i": 21,
@@ -3820,7 +3820,7 @@
     ]
    },
    "clip": "show/voice/b1b0a8e31a7e8640.mp3",
-   "src": 46
+   "src": 64
   },
   {
    "i": 22,
@@ -3919,7 +3919,7 @@
     ]
    },
    "clip": "show/voice/9e953d10ed1ee070.mp3",
-   "src": 47
+   "src": 66
   },
   {
    "i": 23,
@@ -4031,7 +4031,7 @@
     }
    ],
    "clip": "show/voice/a66cc085a8bc7421.mp3",
-   "src": 48
+   "src": 67
   },
   {
    "i": 24,
@@ -4168,44 +4168,177 @@
     ]
    },
    "clip": "show/voice/ffc6c3680069e6f3.mp3",
-   "src": 50
+   "src": 69
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 12
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold letter",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE at door",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE hold box",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "door open",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "laptop closed",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 1",
+   "line": 0,
+   "src": 18
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "11:52 p.m. FELIX's kitchen. He's at the table with a letter and a glass with an ice cube in it. Keys in the door. JUNE comes in carrying a cardboard box.",
    "line": 0,
-   "src": 12
+   "src": 19
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "JUNE go table",
+   "line": 0,
+   "src": 21
+  },
+  {
+   "t": 5.27,
+   "kind": "set",
+   "text": "door closed",
+   "line": 1,
+   "src": 23
+  },
+  {
+   "t": 8,
+   "kind": "do",
+   "text": "FELIX gesture raise",
+   "line": 2,
+   "src": 25
   },
   {
    "t": 26.62,
    "kind": "direction",
    "text": "JUNE sets the box down. A desk plant pokes out of it.",
    "line": 5,
-   "src": 19
+   "src": 29
+  },
+  {
+   "t": 26.62,
+   "kind": "do",
+   "text": "JUNE drop box",
+   "line": 5,
+   "src": 30
+  },
+  {
+   "t": 26.62,
+   "kind": "do",
+   "text": "FELIX drop letter",
+   "line": 5,
+   "src": 31
+  },
+  {
+   "t": 26.62,
+   "kind": "do",
+   "text": "FELIX look box",
+   "line": 5,
+   "src": 32
+  },
+  {
+   "t": 33.28,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 7,
+   "src": 35
   },
   {
    "t": 68.71,
    "kind": "beat",
    "text": "0.6",
    "line": 13,
-   "src": 36
+   "src": 50
+  },
+  {
+   "t": 75.07,
+   "kind": "do",
+   "text": "FELIX gesture sit-back",
+   "line": 16,
+   "src": 54
   },
   {
    "t": 84.8,
    "kind": "direction",
    "text": "JUNE nods at the glass in his hand.",
    "line": 19,
-   "src": 43
+   "src": 58
+  },
+  {
+   "t": 84.8,
+   "kind": "do",
+   "text": "JUNE look glass",
+   "line": 19,
+   "src": 59
+  },
+  {
+   "t": 84.8,
+   "kind": "do",
+   "text": "FELIX hold glass",
+   "line": 19,
+   "src": 60
+  },
+  {
+   "t": 84.8,
+   "kind": "do",
+   "text": "FELIX look glass",
+   "line": 19,
+   "src": 61
+  },
+  {
+   "t": 93.32,
+   "kind": "do",
+   "text": "FELIX drop glass",
+   "line": 22,
+   "src": 65
   },
   {
    "t": 96.96,
    "kind": "beat",
    "text": "1",
    "line": 24,
-   "src": 49
+   "src": 68
   }
  ],
  "music": {

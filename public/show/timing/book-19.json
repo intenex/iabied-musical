@@ -3,7 +3,7 @@
  "id": "book-19",
  "duration": 57.62,
  "scratch": false,
- "generatedAt": "2026-10-08T05:47:11.837Z",
+ "generatedAt": "2026-10-08T09:20:51.578Z",
  "audio": "/show/audio/book-19.m4a",
  "lines": [
   {
@@ -368,7 +368,7 @@
     }
    ],
    "clip": "show/voice/e4a4a311c100fff1.mp3",
-   "src": 15
+   "src": 19
   },
   {
    "i": 1,
@@ -442,7 +442,7 @@
     ]
    },
    "clip": "show/voice/b18d274b0190279a.mp3",
-   "src": 16
+   "src": 20
   },
   {
    "i": 2,
@@ -540,7 +540,7 @@
     ]
    },
    "clip": "show/voice/cd396783269bbac4.mp3",
-   "src": 17
+   "src": 21
   },
   {
    "i": 3,
@@ -685,7 +685,7 @@
     ]
    },
    "clip": "show/voice/61ce74360d7d051a.mp3",
-   "src": 19
+   "src": 23
   },
   {
    "i": 4,
@@ -811,7 +811,7 @@
     ]
    },
    "clip": "show/voice/1813dfa091331b71.mp3",
-   "src": 20
+   "src": 24
   },
   {
    "i": 5,
@@ -981,7 +981,7 @@
     }
    ],
    "clip": "show/voice/3147839a03cfdcc7.mp3",
-   "src": 21
+   "src": 25
   },
   {
    "i": 6,
@@ -1102,7 +1102,7 @@
     }
    ],
    "clip": "show/voice/93e4082e9f31b388.mp3",
-   "src": 22
+   "src": 26
   },
   {
    "i": 7,
@@ -1478,7 +1478,7 @@
     ]
    },
    "clip": "show/voice/066eeb7d8197dcde.mp3",
-   "src": 24
+   "src": 28
   },
   {
    "i": 8,
@@ -1515,7 +1515,7 @@
     ]
    },
    "clip": "show/voice/28733c139111cc66.mp3",
-   "src": 26
+   "src": 30
   },
   {
    "i": 9,
@@ -1881,7 +1881,7 @@
     ]
    },
    "clip": "show/voice/1bb38030768292a6.mp3",
-   "src": 28
+   "src": 34
   },
   {
    "i": 10,
@@ -1987,7 +1987,7 @@
     ]
    },
    "clip": "show/voice/aa8aacaea33a45ea.mp3",
-   "src": 29
+   "src": 35
   },
   {
    "i": 11,
@@ -2065,7 +2065,7 @@
     ]
    },
    "clip": "show/voice/e268cb2179e6152f.mp3",
-   "src": 30
+   "src": 36
   },
   {
    "i": 12,
@@ -2341,7 +2341,7 @@
     }
    ],
    "clip": "show/voice/f1c6addb961bc243.mp3",
-   "src": 32
+   "src": 38
   },
   {
    "i": 13,
@@ -2408,7 +2408,7 @@
     ]
    },
    "clip": "show/voice/6cb8985cefe95a4f.mp3",
-   "src": 33
+   "src": 39
   },
   {
    "i": 14,
@@ -2506,58 +2506,121 @@
     }
    ],
    "clip": "show/voice/5458853c40cd220b.mp3",
-   "src": 35
+   "src": 44
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold letter",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "ADA at hall",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "6:38 a.m. Dawn: the first warm light of the night comes through the window and lands on the table. FELIX holds the letter.",
    "line": 0,
-   "src": 13
+   "src": 17
   },
   {
    "t": 10.55,
    "kind": "beat",
    "text": "1",
    "line": 3,
-   "src": 18
+   "src": 22
   },
   {
    "t": 23.94,
    "kind": "beat",
    "text": "0.8",
    "line": 7,
-   "src": 23
+   "src": 27
   },
   {
    "t": 32.21,
    "kind": "beat",
    "text": "1.5",
    "line": 8,
-   "src": 25
+   "src": 29
   },
   {
    "t": 34.58,
    "kind": "direction",
    "text": "He sets the letter down, face-down.",
    "line": 9,
-   "src": 27
+   "src": 31
+  },
+  {
+   "t": 34.58,
+   "kind": "do",
+   "text": "FELIX drop letter",
+   "line": 9,
+   "src": 32
+  },
+  {
+   "t": 34.58,
+   "kind": "set",
+   "text": "letter facedown",
+   "line": 9,
+   "src": 33
   },
   {
    "t": 45.68,
    "kind": "beat",
    "text": "0.8",
    "line": 12,
-   "src": 31
+   "src": 37
+  },
+  {
+   "t": 54.15,
+   "kind": "do",
+   "text": "ADA go doorway 1.4",
+   "line": 14,
+   "src": 40
   },
   {
    "t": 54.15,
    "kind": "direction",
    "text": "ADA appears in the doorway, dressed for school, backpack on, blinking at the light. She looks from one of them to the other.",
    "line": 14,
-   "src": 34
+   "src": 41
+  },
+  {
+   "t": 54.15,
+   "kind": "do",
+   "text": "JUNE look ADA 4",
+   "line": 14,
+   "src": 42
+  },
+  {
+   "t": 54.15,
+   "kind": "do",
+   "text": "FELIX look ADA 4",
+   "line": 14,
+   "src": 43
   }
  ],
  "music": {

@@ -3,7 +3,7 @@
  "id": "book-18",
  "duration": 59.35,
  "scratch": false,
- "generatedAt": "2026-10-08T05:47:06.560Z",
+ "generatedAt": "2026-10-08T09:20:46.606Z",
  "audio": "/show/audio/book-18.m4a",
  "lines": [
   {
@@ -256,7 +256,7 @@
     ]
    },
    "clip": "show/voice/8b31d19af9224970.mp3",
-   "src": 15
+   "src": 18
   },
   {
    "i": 1,
@@ -446,7 +446,7 @@
     ]
    },
    "clip": "show/voice/79fd3990b2ed3422.mp3",
-   "src": 16
+   "src": 19
   },
   {
    "i": 2,
@@ -512,7 +512,7 @@
     ]
    },
    "clip": "show/voice/eddf4251038402ea.mp3",
-   "src": 17
+   "src": 20
   },
   {
    "i": 3,
@@ -910,7 +910,7 @@
     ]
    },
    "clip": "show/voice/417889c9604b1cac.mp3",
-   "src": 18
+   "src": 21
   },
   {
    "i": 4,
@@ -993,7 +993,7 @@
     ]
    },
    "clip": "show/voice/09357149b1ba5729.mp3",
-   "src": 19
+   "src": 22
   },
   {
    "i": 5,
@@ -1541,7 +1541,7 @@
     ]
    },
    "clip": "show/voice/45f63df9076bb01b.mp3",
-   "src": 20
+   "src": 23
   },
   {
    "i": 6,
@@ -1725,7 +1725,7 @@
     ]
    },
    "clip": "show/voice/e258f24e95ed0e3b.mp3",
-   "src": 21
+   "src": 24
   },
   {
    "i": 7,
@@ -2242,7 +2242,7 @@
     ]
    },
    "clip": "show/voice/2370df4720881c50.mp3",
-   "src": 22
+   "src": 25
   },
   {
    "i": 8,
@@ -2464,7 +2464,7 @@
     }
    ],
    "clip": "show/voice/feda3336648e8044.mp3",
-   "src": 31
+   "src": 35
   },
   {
    "i": 9,
@@ -2572,16 +2572,44 @@
     ]
    },
    "clip": "show/voice/23b325711413e12d.mp3",
-   "src": 32
+   "src": 36
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at window",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX face window",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "6:09 a.m. FELIX is at the window. The first birds outside.",
    "line": 0,
-   "src": 13
+   "src": 16
+  },
+  {
+   "t": 52.49,
+   "kind": "do",
+   "text": "FELIX face chair-june",
+   "line": 8,
+   "src": 34
   }
  ],
  "music": {

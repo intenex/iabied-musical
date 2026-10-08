@@ -3,27 +3,69 @@
  "id": "book-09b",
  "duration": 3.8,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:27.711Z",
+ "generatedAt": "2026-10-08T09:20:08.079Z",
  "audio": "/show/audio/book-09b.m4a",
  "lines": [],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "src": 11
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "src": 12
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE hold spoon",
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.2",
+   "src": 14
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "2:51 a.m. JUNE and FELIX are still laughing about the game show. Then:",
-   "src": 11
+   "src": 15
   },
   {
    "t": 0.6,
    "kind": "sfx",
    "text": "three hard, heavy knocks on an apartment front door late at night, in a quiet building",
-   "src": 12
+   "src": 16
   },
   {
    "t": 3,
    "kind": "direction",
    "text": "They freeze and look at each other. Blackout.",
-   "src": 13
+   "src": 17
+  },
+  {
+   "t": 3,
+   "kind": "do",
+   "text": "JUNE look door 4",
+   "src": 18
+  },
+  {
+   "t": 3,
+   "kind": "do",
+   "text": "FELIX look door 4",
+   "src": 19
+  },
+  {
+   "t": 3,
+   "kind": "set",
+   "text": "blackout 1",
+   "src": 20
   }
  ]
 }

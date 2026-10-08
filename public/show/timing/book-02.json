@@ -3,7 +3,7 @@
  "id": "book-02",
  "duration": 55.4,
  "scratch": false,
- "generatedAt": "2026-10-08T05:45:48.902Z",
+ "generatedAt": "2026-10-08T09:19:37.386Z",
  "audio": "/show/audio/book-02.m4a",
  "lines": [
   {
@@ -266,7 +266,7 @@
     }
    ],
    "clip": "show/voice/85663c58034c027a.mp3",
-   "src": 15
+   "src": 20
   },
   {
    "i": 1,
@@ -542,7 +542,7 @@
     }
    ],
    "clip": "show/voice/59d39bf696384c51.mp3",
-   "src": 16
+   "src": 21
   },
   {
    "i": 2,
@@ -666,7 +666,7 @@
     ]
    },
    "clip": "show/voice/d902963307602661.mp3",
-   "src": 17
+   "src": 24
   },
   {
    "i": 3,
@@ -923,7 +923,7 @@
     ]
    },
    "clip": "show/voice/470d8c25424eb327.mp3",
-   "src": 18
+   "src": 25
   },
   {
    "i": 4,
@@ -1020,7 +1020,7 @@
     }
    ],
    "clip": "show/voice/bc663511f9077944.mp3",
-   "src": 19
+   "src": 26
   },
   {
    "i": 5,
@@ -1213,7 +1213,7 @@
     ]
    },
    "clip": "show/voice/804572c9341a2f38.mp3",
-   "src": 20
+   "src": 27
   },
   {
    "i": 6,
@@ -1395,7 +1395,7 @@
     ]
    },
    "clip": "show/voice/d8744a97f7527235.mp3",
-   "src": 21
+   "src": 28
   },
   {
    "i": 7,
@@ -1683,7 +1683,7 @@
     ]
    },
    "clip": "show/voice/08870773f17b2593.mp3",
-   "src": 22
+   "src": 29
   },
   {
    "i": 8,
@@ -1769,7 +1769,7 @@
     }
    ],
    "clip": "show/voice/481c7401381cbfba.mp3",
-   "src": 23
+   "src": 31
   },
   {
    "i": 9,
@@ -2113,7 +2113,7 @@
     ]
    },
    "clip": "show/voice/bbe3c137122a32f2.mp3",
-   "src": 24
+   "src": 32
   },
   {
    "i": 10,
@@ -2236,7 +2236,7 @@
     ]
    },
    "clip": "show/voice/0ffdaa3ad3cfd430.mp3",
-   "src": 25
+   "src": 33
   },
   {
    "i": 11,
@@ -2290,16 +2290,72 @@
     }
    ],
    "clip": "show/voice/fc6a35d7f9bf0de5.mp3",
-   "src": 26
+   "src": 34
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold phone",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "phone up",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.85",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "12:04 a.m. JUNE's coat is off. FELIX is scrolling his phone.",
    "line": 0,
-   "src": 13
+   "src": 18
+  },
+  {
+   "t": 12.9,
+   "kind": "do",
+   "text": "FELIX drop phone",
+   "line": 2,
+   "src": 22
+  },
+  {
+   "t": 12.9,
+   "kind": "set",
+   "text": "phone down",
+   "line": 2,
+   "src": 23
+  },
+  {
+   "t": 40.68,
+   "kind": "do",
+   "text": "FELIX gesture spread",
+   "line": 8,
+   "src": 30
   }
  ],
  "music": {

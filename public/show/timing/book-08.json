@@ -3,7 +3,7 @@
  "id": "book-08",
  "duration": 43.41,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:22.092Z",
+ "generatedAt": "2026-10-08T09:20:02.468Z",
  "audio": "/show/audio/book-08.m4a",
  "lines": [
   {
@@ -275,7 +275,7 @@
     ]
    },
    "clip": "show/voice/ffedb4108524dc68.mp3",
-   "src": 15
+   "src": 19
   },
   {
    "i": 1,
@@ -534,7 +534,7 @@
     ]
    },
    "clip": "show/voice/304e5859721246a2.mp3",
-   "src": 16
+   "src": 20
   },
   {
    "i": 2,
@@ -711,7 +711,7 @@
     ]
    },
    "clip": "show/voice/7c6ccbbecd833af8.mp3",
-   "src": 17
+   "src": 22
   },
   {
    "i": 3,
@@ -757,7 +757,7 @@
     ]
    },
    "clip": "show/voice/d715fd0e15fe6e1d.mp3",
-   "src": 18
+   "src": 23
   },
   {
    "i": 4,
@@ -862,7 +862,7 @@
     }
    ],
    "clip": "show/voice/a2efe1a498383a6a.mp3",
-   "src": 19
+   "src": 25
   },
   {
    "i": 5,
@@ -1146,7 +1146,7 @@
     ]
    },
    "clip": "show/voice/9e50f77eebc86bdf.mp3",
-   "src": 20
+   "src": 26
   },
   {
    "i": 6,
@@ -1212,7 +1212,7 @@
     ]
    },
    "clip": "show/voice/bd99d4bed604bbb1.mp3",
-   "src": 21
+   "src": 27
   },
   {
    "i": 7,
@@ -1774,7 +1774,7 @@
     ]
    },
    "clip": "show/voice/742b07a0b7f4f2aa.mp3",
-   "src": 30
+   "src": 37
   },
   {
    "i": 8,
@@ -1860,7 +1860,7 @@
     }
    ],
    "clip": "show/voice/3f888a725a269582.mp3",
-   "src": 31
+   "src": 38
   },
   {
    "i": 9,
@@ -1904,16 +1904,65 @@
     ]
    },
    "clip": "show/voice/7722d4def4e3fcfd.mp3",
-   "src": 32
+   "src": 39
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at counter",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.3",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "2:06 a.m. FELIX is pacing.",
    "line": 0,
-   "src": 13
+   "src": 16
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "FELIX go table",
+   "line": 0,
+   "src": 18
+  },
+  {
+   "t": 12.9,
+   "kind": "do",
+   "text": "FELIX go counter",
+   "line": 2,
+   "src": 21
+  },
+  {
+   "t": 18.36,
+   "kind": "do",
+   "text": "FELIX gesture point",
+   "line": 4,
+   "src": 24
+  },
+  {
+   "t": 26.66,
+   "kind": "do",
+   "text": "FELIX go table",
+   "line": 7,
+   "src": 36
   }
  ],
  "music": {

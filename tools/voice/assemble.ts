@@ -241,8 +241,10 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     const prevEnd = prev ? prev.end : 0;
     for (const it of pending) {
       if (it.kind === 'line' || it.kind === 'sfx') continue;
-      const t = it.kind === 'shot' && holdStart !== undefined ? holdStart : prevEnd;
-      const text = it.kind === 'direction' ? it.text : it.kind === 'shot' ? it.spec : String(it.seconds);
+      // @do / @set ending in ~ start with the next line (like a shot); everything else sits in the gap after the previous one
+      const withNext = it.kind === 'shot' || ((it.kind === 'do' || it.kind === 'set') && it.spec.endsWith('~'));
+      const t = withNext && holdStart !== undefined ? holdStart : prevEnd;
+      const text = it.kind === 'direction' ? it.text : it.kind === 'beat' ? String(it.seconds) : it.spec.replace(/\s*~$/, '');
       events.push({ t: r3(t), kind: it.kind, text, ...nextLine(), src: it.src });
     }
     pending = [];

@@ -3,7 +3,7 @@
  "id": "book-09",
  "duration": 33.32,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:25.637Z",
+ "generatedAt": "2026-10-08T09:20:05.971Z",
  "audio": "/show/audio/book-09.m4a",
  "lines": [
   {
@@ -394,7 +394,7 @@
     ]
    },
    "clip": "show/voice/7dec24416bd9341a.mp3",
-   "src": 15
+   "src": 19
   },
   {
    "i": 1,
@@ -936,7 +936,7 @@
     ]
    },
    "clip": "show/voice/47afc4b1078d2128.mp3",
-   "src": 16
+   "src": 20
   },
   {
    "i": 2,
@@ -1098,7 +1098,7 @@
     }
    ],
    "clip": "show/voice/2d9199a786444b82.mp3",
-   "src": 17
+   "src": 21
   },
   {
    "i": 3,
@@ -1211,7 +1211,7 @@
     ]
    },
    "clip": "show/voice/1ceac50501b25a0a.mp3",
-   "src": 18
+   "src": 22
   },
   {
    "i": 4,
@@ -1324,7 +1324,7 @@
     }
    ],
    "clip": "show/voice/21b637dcfc60f57b.mp3",
-   "src": 28
+   "src": 34
   },
   {
    "i": 5,
@@ -1376,23 +1376,72 @@
     }
    ],
    "clip": "show/voice/e61c0810c8da5c26.mp3",
-   "src": 29
+   "src": 36
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at table",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.22",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "2:28 a.m. FELIX drops into his chair.",
    "line": 0,
-   "src": 13
+   "src": 16
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 18
   },
   {
    "t": 28,
    "kind": "direction",
    "text": "JUNE picks up a spoon and holds it like a microphone.",
    "line": 4,
-   "src": 27
+   "src": 31
+  },
+  {
+   "t": 28,
+   "kind": "do",
+   "text": "JUNE hold spoon",
+   "line": 4,
+   "src": 32
+  },
+  {
+   "t": 28,
+   "kind": "do",
+   "text": "JUNE gesture raise",
+   "line": 4,
+   "src": 33
+  },
+  {
+   "t": 30.92,
+   "kind": "do",
+   "text": "FELIX gesture laugh",
+   "line": 5,
+   "src": 35
   }
  ],
  "music": {

@@ -4,7 +4,7 @@
  "side": "china",
  "duration": 21.15,
  "scratch": false,
- "generatedAt": "2026-10-08T05:47:03.093Z",
+ "generatedAt": "2026-10-08T09:20:43.323Z",
  "audio": "/show/audio/book-17~china.m4a",
  "lines": [
   {
@@ -128,7 +128,7 @@
     ]
    },
    "clip": "show/voice/d8f910aeb7545161.mp3",
-   "src": 25
+   "src": 28
   },
   {
    "i": 1,
@@ -657,7 +657,7 @@
     ]
    },
    "clip": "show/voice/0749c0e66c2753ad.mp3",
-   "src": 26
+   "src": 29
   },
   {
    "i": 2,
@@ -728,7 +728,7 @@
     ]
    },
    "clip": "show/voice/ae02e7848665096b.mp3",
-   "src": 27
+   "src": 30
   },
   {
    "i": 3,
@@ -859,7 +859,7 @@
     ]
    },
    "clip": "show/voice/773512c349d7df5f.mp3",
-   "src": 28
+   "src": 31
   }
  ],
  "events": []

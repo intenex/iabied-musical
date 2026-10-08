@@ -3,7 +3,7 @@
  "id": "book-03",
  "duration": 52.12,
  "scratch": false,
- "generatedAt": "2026-10-08T05:45:52.524Z",
+ "generatedAt": "2026-10-08T09:19:40.858Z",
  "audio": "/show/audio/book-03.m4a",
  "lines": [
   {
@@ -391,7 +391,7 @@
     }
    ],
    "clip": "show/voice/112708c1d882d5b5.mp3",
-   "src": 15
+   "src": 20
   },
   {
    "i": 1,
@@ -441,7 +441,7 @@
     ]
    },
    "clip": "show/voice/57068d521de61e24.mp3",
-   "src": 16
+   "src": 21
   },
   {
    "i": 2,
@@ -572,7 +572,7 @@
     ]
    },
    "clip": "show/voice/82170bf07eec260f.mp3",
-   "src": 17
+   "src": 22
   },
   {
    "i": 3,
@@ -698,7 +698,7 @@
     }
    ],
    "clip": "show/voice/8d6275701dffb8b4.mp3",
-   "src": 18
+   "src": 23
   },
   {
    "i": 4,
@@ -872,7 +872,7 @@
     ]
    },
    "clip": "show/voice/1c7fae71bdb71363.mp3",
-   "src": 19
+   "src": 24
   },
   {
    "i": 5,
@@ -1032,7 +1032,7 @@
     ]
    },
    "clip": "show/voice/87e2ebd5814b3079.mp3",
-   "src": 20
+   "src": 25
   },
   {
    "i": 6,
@@ -1084,7 +1084,7 @@
     }
    ],
    "clip": "show/voice/6781b75758937a7d.mp3",
-   "src": 21
+   "src": 27
   },
   {
    "i": 7,
@@ -1578,7 +1578,7 @@
     ]
    },
    "clip": "show/voice/d21b67a4faf5d57b.mp3",
-   "src": 22
+   "src": 28
   },
   {
    "i": 8,
@@ -1611,7 +1611,7 @@
     ]
    },
    "clip": "show/voice/f3de206d13e199fe.mp3",
-   "src": 23
+   "src": 29
   },
   {
    "i": 9,
@@ -1881,7 +1881,7 @@
     ]
    },
    "clip": "show/voice/f0f69b87581bfe9b.mp3",
-   "src": 24
+   "src": 30
   },
   {
    "i": 10,
@@ -2028,7 +2028,7 @@
     }
    ],
    "clip": "show/voice/9794aceff5abd301.mp3",
-   "src": 33
+   "src": 39
   },
   {
    "i": 11,
@@ -2091,7 +2091,7 @@
     ]
    },
    "clip": "show/voice/7b9f66faa6b62d60.mp3",
-   "src": 34
+   "src": 40
   },
   {
    "i": 12,
@@ -2126,7 +2126,7 @@
     ]
    },
    "clip": "show/voice/26654e573d33376e.mp3",
-   "src": 35
+   "src": 41
   },
   {
    "i": 13,
@@ -2244,16 +2244,58 @@
     }
    ],
    "clip": "show/voice/55dbe898bc4f729c.mp3",
-   "src": 36
+   "src": 42
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at counter",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold sandwich",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX face chair-june",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.75",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "12:19 a.m. FELIX at the counter, making a sandwich.",
    "line": 0,
-   "src": 13
+   "src": 18
+  },
+  {
+   "t": 22.29,
+   "kind": "do",
+   "text": "FELIX go table",
+   "line": 6,
+   "src": 26
   }
  ],
  "music": {

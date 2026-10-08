@@ -4,7 +4,7 @@
  "side": "the-cures",
  "duration": 21.75,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:53.396Z",
+ "generatedAt": "2026-10-08T09:20:34.320Z",
  "audio": "/show/audio/book-15~the-cures.m4a",
  "lines": [
   {
@@ -211,7 +211,7 @@
     ]
    },
    "clip": "show/voice/7b4995a4b2b70611.mp3",
-   "src": 30
+   "src": 37
   },
   {
    "i": 1,
@@ -526,7 +526,7 @@
     ]
    },
    "clip": "show/voice/170c306662bf122f.mp3",
-   "src": 31
+   "src": 38
   },
   {
    "i": 2,
@@ -624,7 +624,7 @@
     ]
    },
    "clip": "show/voice/9a29a2ff9edf0b84.mp3",
-   "src": 32
+   "src": 39
   },
   {
    "i": 3,
@@ -806,7 +806,7 @@
     ]
    },
    "clip": "show/voice/d20faed3df110495.mp3",
-   "src": 33
+   "src": 40
   }
  ],
  "events": []

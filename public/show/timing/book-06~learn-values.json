@@ -4,7 +4,7 @@
  "side": "learn-values",
  "duration": 17.34,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:12.364Z",
+ "generatedAt": "2026-10-08T09:19:55.426Z",
  "audio": "/show/audio/book-06~learn-values.m4a",
  "lines": [
   {
@@ -201,7 +201,7 @@
     ]
    },
    "clip": "show/voice/007e541cae820233.mp3",
-   "src": 26
+   "src": 34
   },
   {
    "i": 1,
@@ -391,7 +391,7 @@
     ]
    },
    "clip": "show/voice/3ec902843f8c1ab3.mp3",
-   "src": 27
+   "src": 35
   },
   {
    "i": 2,
@@ -426,7 +426,7 @@
     ]
    },
    "clip": "show/voice/3acc7f82ad419eda.mp3",
-   "src": 28
+   "src": 36
   },
   {
    "i": 3,
@@ -600,7 +600,7 @@
     ]
    },
    "clip": "show/voice/6fe6caee8d405fe9.mp3",
-   "src": 29
+   "src": 37
   },
   {
    "i": 4,
@@ -637,7 +637,7 @@
     ]
    },
    "clip": "show/voice/800a001746f9d531.mp3",
-   "src": 30
+   "src": 38
   },
   {
    "i": 5,
@@ -670,7 +670,7 @@
     ]
    },
    "clip": "show/voice/1baeef4b44619d68.mp3",
-   "src": 31
+   "src": 39
   },
   {
    "i": 6,
@@ -751,7 +751,7 @@
     }
    ],
    "clip": "show/voice/3987370fd28a8e78.mp3",
-   "src": 32
+   "src": 40
   }
  ],
  "events": []

@@ -3,7 +3,7 @@
  "id": "book-17",
  "duration": 37.82,
  "scratch": false,
- "generatedAt": "2026-10-08T05:47:01.360Z",
+ "generatedAt": "2026-10-08T09:20:41.923Z",
  "audio": "/show/audio/book-17.m4a",
  "lines": [
   {
@@ -354,7 +354,7 @@
     }
    ],
    "clip": "show/voice/4bd2f8ee0cd0d655.mp3",
-   "src": 15
+   "src": 18
   },
   {
    "i": 1,
@@ -402,7 +402,7 @@
     ]
    },
    "clip": "show/voice/ece45c2a57e9ab0d.mp3",
-   "src": 16
+   "src": 19
   },
   {
    "i": 2,
@@ -513,7 +513,7 @@
     ]
    },
    "clip": "show/voice/f7079e8dd40b60b8.mp3",
-   "src": 17
+   "src": 20
   },
   {
    "i": 3,
@@ -860,7 +860,7 @@
     ]
    },
    "clip": "show/voice/ba2d991ead22f714.mp3",
-   "src": 18
+   "src": 21
   },
   {
    "i": 4,
@@ -933,7 +933,7 @@
     }
    ],
    "clip": "show/voice/6365b30a6fb165fa.mp3",
-   "src": 19
+   "src": 22
   },
   {
    "i": 5,
@@ -1071,7 +1071,7 @@
     ]
    },
    "clip": "show/voice/307be1fa587790c0.mp3",
-   "src": 20
+   "src": 23
   },
   {
    "i": 6,
@@ -1120,7 +1120,7 @@
     }
    ],
    "clip": "show/voice/bc7845b3d777871e.mp3",
-   "src": 21
+   "src": 24
   },
   {
    "i": 7,
@@ -1208,7 +1208,7 @@
     ]
    },
    "clip": "show/voice/b0ecbeb1f366604f.mp3",
-   "src": 22
+   "src": 25
   },
   {
    "i": 8,
@@ -1314,7 +1314,7 @@
     ]
    },
    "clip": "show/voice/ec1e2275ea64d3be.mp3",
-   "src": 32
+   "src": 37
   },
   {
    "i": 9,
@@ -1377,23 +1377,58 @@
     ]
    },
    "clip": "show/voice/167107dca5dbe074.mp3",
-   "src": 33
+   "src": 38
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "5:51 a.m. The window has gone from black to grey. FELIX rubs his eyes.",
    "line": 0,
-   "src": 13
+   "src": 15
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "FELIX gesture rub-eyes",
+   "line": 0,
+   "src": 17
   },
   {
    "t": 33.1,
    "kind": "direction",
    "text": "FELIX picks up the letter and turns it over in his hands.",
    "line": 8,
-   "src": 31
+   "src": 34
+  },
+  {
+   "t": 33.1,
+   "kind": "do",
+   "text": "FELIX hold letter",
+   "line": 8,
+   "src": 35
+  },
+  {
+   "t": 33.1,
+   "kind": "do",
+   "text": "FELIX look letter 3",
+   "line": 8,
+   "src": 36
   }
  ],
  "music": {

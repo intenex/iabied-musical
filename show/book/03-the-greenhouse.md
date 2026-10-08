@@ -10,6 +10,11 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 ---
 <!-- Objection: "Somebody wrote it; if it does something weird, they open the code and fix the line." (Felix builds the computers, not the AI.) Sets up: nobody writes an AI; it's billions of numbers nudged toward better guesses of the next word ("that's training"); we build the greenhouse, not the plant; nobody can read the numbers. Hands off to the film's typewriter: "Once upon a ti—". -->
 
+@do JUNE sit chair-june
+@do FELIX at counter
+@do FELIX hold sandwich
+@do FELIX face chair-june
+@set icecube 0.75
 (12:19 a.m. FELIX at the counter, making a sandwich.)
 
 FELIX: [mouth full] Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line.
@@ -18,6 +23,7 @@ FELIX: The line that's doing the weird thing.
 JUNE: [dry] There isn't one. Nobody wrote it.
 FELIX: I build the computers it runs on. Somebody wrote it.
 JUNE: You build the greenhouse. Nobody builds the plant.
+@do FELIX go table ~
 FELIX: [beat] Go on.
 JUNE: Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. Over trillions of words. That's training.
 FELIX: And?

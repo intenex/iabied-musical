@@ -10,6 +10,9 @@ ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a
 ---
 <!-- Objection: "You can't stop technology. You'd need every country to agree. And the recipes get cheaper every year." Sets up: not stopping technology, stopping the climb; it's been done (the nuclear non-proliferation treaty, the ozone treaty: not perfect, good enough); chips are the choke point (hundreds of thousands, from a handful of factories); stop publishing new recipes; June calls the book's enforcement heavy-handed and still prefers it; "one guy" is what everyone in a stadium is. Hands off on "So is everybody in a stadium." into the film's "The race to build an AI smarter than every human being alive?" -->
 
+@do JUNE sit chair-june
+@do FELIX at window
+@do FELIX face window
 (6:09 a.m. FELIX is at the window. The first birds outside.)
 
 FELIX: Then what? You can't stop technology. You'd need every country on Earth to agree.
@@ -28,5 +31,6 @@ FELIX: [beat] Oh.
 JUNE: And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.
 ?end
 
+@do FELIX face chair-june ~
 FELIX: [turning to her] And what am I supposed to do? I'm one guy with a fleece vest.
 JUNE: So is everybody in a stadium.

@@ -1,4 +1,5 @@
 import type { VideoDef } from '../motion/video.ts';
+import { BOOK_IDS } from '../show/stage/book-ids.ts';
 
 /** lazy registry of code-rendered music videos */
 export const VIDEOS: Record<string, () => Promise<VideoDef>> = {
@@ -25,3 +26,6 @@ export const VIDEOS: Record<string, () => Promise<VideoDef>> = {
   'shut-3d': () => import('../cinema/songs/shut/video.ts').then((m) => m.default as unknown as VideoDef),
   'life-3d': () => import('../cinema/songs/life/video.ts').then((m) => m.default as unknown as VideoDef),
 };
+
+// the show's book scenes (show/book/*.md, src/show/stage): each renders like a film
+for (const id of BOOK_IDS) VIDEOS[id] = () => import('../show/stage/scene-video.ts').then((m) => m.sceneVideo(id) as unknown as Promise<VideoDef>);

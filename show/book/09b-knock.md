@@ -8,6 +8,13 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 ---
 <!-- A stinger: Act I ends on a cliffhanger instead of a song's joke. Act II opens with the door (scene 10). -->
 
+@do JUNE sit chair-june
+@do FELIX sit chair-felix
+@do JUNE hold spoon
+@set icecube 0.2
 (2:51 a.m. JUNE and FELIX are still laughing about the game show. Then:)
 @sfx 2.4 three hard, heavy knocks on an apartment front door late at night, in a quiet building
 (They freeze and look at each other. Blackout.)
+@do JUNE look door 4
+@do FELIX look door 4
+@set blackout 1

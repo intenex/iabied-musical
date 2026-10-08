@@ -3,7 +3,7 @@
  "id": "book-13",
  "duration": 69.83,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:43.320Z",
+ "generatedAt": "2026-10-08T09:20:23.883Z",
  "audio": "/show/audio/book-13.m4a",
  "lines": [
   {
@@ -174,7 +174,7 @@
     ]
    },
    "clip": "show/voice/a504896acf29db5d.mp3",
-   "src": 15
+   "src": 21
   },
   {
    "i": 1,
@@ -209,7 +209,7 @@
     ]
    },
    "clip": "show/voice/7b8c2cf98ac2e9ff.mp3",
-   "src": 16
+   "src": 22
   },
   {
    "i": 2,
@@ -634,7 +634,7 @@
     ]
    },
    "clip": "show/voice/02c24de9523e73a8.mp3",
-   "src": 17
+   "src": 23
   },
   {
    "i": 3,
@@ -791,7 +791,7 @@
     ]
    },
    "clip": "show/voice/b253fbaa48ed637e.mp3",
-   "src": 18
+   "src": 24
   },
   {
    "i": 4,
@@ -841,7 +841,7 @@
     ]
    },
    "clip": "show/voice/e9bb8138233b6bc1.mp3",
-   "src": 19
+   "src": 25
   },
   {
    "i": 5,
@@ -914,7 +914,7 @@
     ]
    },
    "clip": "show/voice/575b3163abea23b1.mp3",
-   "src": 20
+   "src": 26
   },
   {
    "i": 6,
@@ -982,7 +982,7 @@
     ]
    },
    "clip": "show/voice/abc0bc961dec1e66.mp3",
-   "src": 21
+   "src": 27
   },
   {
    "i": 7,
@@ -1538,7 +1538,7 @@
     ]
    },
    "clip": "show/voice/6fc6600bb9447795.mp3",
-   "src": 22
+   "src": 28
   },
   {
    "i": 8,
@@ -1715,7 +1715,7 @@
     ]
    },
    "clip": "show/voice/579fd3e16943cf67.mp3",
-   "src": 23
+   "src": 29
   },
   {
    "i": 9,
@@ -2081,7 +2081,7 @@
     ]
    },
    "clip": "show/voice/03f467cbd5811e2d.mp3",
-   "src": 24
+   "src": 30
   },
   {
    "i": 10,
@@ -2151,7 +2151,7 @@
     ]
    },
    "clip": "show/voice/e5ef5e25dae25f4e.mp3",
-   "src": 33
+   "src": 39
   },
   {
    "i": 11,
@@ -2543,7 +2543,7 @@
     ]
    },
    "clip": "show/voice/e9b5964132f8cd60.mp3",
-   "src": 34
+   "src": 40
   },
   {
    "i": 12,
@@ -2603,7 +2603,7 @@
     }
    ],
    "clip": "show/voice/5120746465c90d1c.mp3",
-   "src": 36
+   "src": 44
   },
   {
    "i": 13,
@@ -2653,7 +2653,7 @@
     ]
    },
    "clip": "show/voice/8a60c8247bb9725a.mp3",
-   "src": 37
+   "src": 45
   },
   {
    "i": 14,
@@ -2699,7 +2699,7 @@
     ]
    },
    "clip": "show/voice/a8321b02e7ffa2c6.mp3",
-   "src": 39
+   "src": 48
   },
   {
    "i": 15,
@@ -2732,30 +2732,93 @@
     ]
    },
    "clip": "show/voice/a44938d4ac2fd296.mp3",
-   "src": 40
+   "src": 49
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "set",
+   "text": "lamp off",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "4:31 a.m. JUNE switches the lamp back on. FELIX stands. Some fight back in him: he's an engineer, and he has an argument.",
    "line": 0,
-   "src": 13
+   "src": 17
+  },
+  {
+   "t": 0.6,
+   "kind": "set",
+   "text": "lamp on",
+   "line": 0,
+   "src": 19
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "FELIX stand",
+   "line": 0,
+   "src": 20
   },
   {
    "t": 63.88,
    "kind": "direction",
    "text": "FELIX looks at his glass. The ice cube is gone. Just water.",
    "line": 12,
-   "src": 35
+   "src": 41
+  },
+  {
+   "t": 63.88,
+   "kind": "do",
+   "text": "FELIX hold glass",
+   "line": 12,
+   "src": 42
+  },
+  {
+   "t": 63.88,
+   "kind": "do",
+   "text": "FELIX look glass 3",
+   "line": 12,
+   "src": 43
   },
   {
    "t": 66.27,
    "kind": "beat",
    "text": "0.8",
    "line": 14,
-   "src": 38
+   "src": 46
+  },
+  {
+   "t": 67.37,
+   "kind": "do",
+   "text": "FELIX drop glass",
+   "line": 14,
+   "src": 47
   }
  ],
  "music": {

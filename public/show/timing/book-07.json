@@ -3,7 +3,7 @@
  "id": "book-07",
  "duration": 39.89,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:17.769Z",
+ "generatedAt": "2026-10-08T09:19:58.170Z",
  "audio": "/show/audio/book-07.m4a",
  "lines": [
   {
@@ -467,7 +467,7 @@
     }
    ],
    "clip": "show/voice/f0dee6768a02c466.mp3",
-   "src": 15
+   "src": 19
   },
   {
    "i": 1,
@@ -566,7 +566,7 @@
     ]
    },
    "clip": "show/voice/9347eee30f1d250f.mp3",
-   "src": 16
+   "src": 20
   },
   {
    "i": 2,
@@ -649,7 +649,7 @@
     ]
    },
    "clip": "show/voice/98ec0b19dee52ae2.mp3",
-   "src": 17
+   "src": 22
   },
   {
    "i": 3,
@@ -901,7 +901,7 @@
     }
    ],
    "clip": "show/voice/8301ab75aa8bb14a.mp3",
-   "src": 18
+   "src": 23
   },
   {
    "i": 4,
@@ -1026,7 +1026,7 @@
     ]
    },
    "clip": "show/voice/8faf29e2395038b5.mp3",
-   "src": 19
+   "src": 24
   },
   {
    "i": 5,
@@ -1351,7 +1351,7 @@
     ]
    },
    "clip": "show/voice/45e4dbcc25362bdb.mp3",
-   "src": 20
+   "src": 25
   },
   {
    "i": 6,
@@ -1482,7 +1482,7 @@
     }
    ],
    "clip": "show/voice/b68a4938bd2d980c.mp3",
-   "src": 21
+   "src": 26
   },
   {
    "i": 7,
@@ -1555,7 +1555,7 @@
     ]
    },
    "clip": "show/voice/77cf5686cf34fcc8.mp3",
-   "src": 22
+   "src": 27
   },
   {
    "i": 8,
@@ -1628,7 +1628,7 @@
     }
    ],
    "clip": "show/voice/78c8e394686b0acf.mp3",
-   "src": 31
+   "src": 36
   },
   {
    "i": 9,
@@ -1711,16 +1711,51 @@
     ]
    },
    "clip": "show/voice/a11491e190ac522d.mp3",
-   "src": 32
+   "src": 37
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "window closed",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.38",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "1:44 a.m. Back at the table. FELIX is quieter now.",
    "line": 0,
-   "src": 13
+   "src": 17
+  },
+  {
+   "t": 14.11,
+   "kind": "do",
+   "text": "FELIX gesture spread",
+   "line": 2,
+   "src": 21
   }
  ],
  "music": {

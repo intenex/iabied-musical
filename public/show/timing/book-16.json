@@ -3,7 +3,7 @@
  "id": "book-16",
  "duration": 55.23,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:56.655Z",
+ "generatedAt": "2026-10-08T09:20:37.640Z",
  "audio": "/show/audio/book-16.m4a",
  "lines": [
   {
@@ -290,7 +290,7 @@
     ]
    },
    "clip": "show/voice/bfbd606f308562fd.mp3",
-   "src": 15
+   "src": 20
   },
   {
    "i": 1,
@@ -558,7 +558,7 @@
     ]
    },
    "clip": "show/voice/05b69f5e609e51a4.mp3",
-   "src": 16
+   "src": 22
   },
   {
    "i": 2,
@@ -777,7 +777,7 @@
     ]
    },
    "clip": "show/voice/5177b0f35c218ae2.mp3",
-   "src": 17
+   "src": 23
   },
   {
    "i": 3,
@@ -894,7 +894,7 @@
     ]
    },
    "clip": "show/voice/c541983c5239047d.mp3",
-   "src": 18
+   "src": 24
   },
   {
    "i": 4,
@@ -1029,7 +1029,7 @@
     ]
    },
    "clip": "show/voice/d97d220520720be9.mp3",
-   "src": 20
+   "src": 26
   },
   {
    "i": 5,
@@ -1197,7 +1197,7 @@
     ]
    },
    "clip": "show/voice/facf563d4494a296.mp3",
-   "src": 21
+   "src": 27
   },
   {
    "i": 6,
@@ -1289,7 +1289,7 @@
     }
    ],
    "clip": "show/voice/d22d532f761c907f.mp3",
-   "src": 22
+   "src": 29
   },
   {
    "i": 7,
@@ -1426,7 +1426,7 @@
     }
    ],
    "clip": "show/voice/d4382a6c1dc55e3a.mp3",
-   "src": 23
+   "src": 30
   },
   {
    "i": 8,
@@ -1691,7 +1691,7 @@
     }
    ],
    "clip": "show/voice/cb8ec74bb37f6faf.mp3",
-   "src": 25
+   "src": 32
   },
   {
    "i": 9,
@@ -1786,7 +1786,7 @@
     }
    ],
    "clip": "show/voice/258730df08f4246c.mp3",
-   "src": 34
+   "src": 42
   },
   {
    "i": 10,
@@ -1955,7 +1955,7 @@
     ]
    },
    "clip": "show/voice/944811df45307d8d.mp3",
-   "src": 35
+   "src": 43
   },
   {
    "i": 11,
@@ -2120,7 +2120,7 @@
     }
    ],
    "clip": "show/voice/d2ff76dc544f27f0.mp3",
-   "src": 36
+   "src": 44
   },
   {
    "i": 12,
@@ -2184,30 +2184,86 @@
     }
    ],
    "clip": "show/voice/038b263afcc47fab.mp3",
-   "src": 37
+   "src": 45
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE at table",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE hold kettle",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold mug",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "5:33 a.m. JUNE pours the tea. FELIX wraps his hands around a mug.",
    "line": 0,
-   "src": 13
+   "src": 17
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "JUNE drop kettle",
+   "line": 0,
+   "src": 19
+  },
+  {
+   "t": 6.68,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 1,
+   "src": 21
   },
   {
    "t": 21.17,
    "kind": "beat",
    "text": "0.8",
    "line": 4,
-   "src": 19
+   "src": 25
+  },
+  {
+   "t": 29.46,
+   "kind": "do",
+   "text": "FELIX gesture point",
+   "line": 6,
+   "src": 28
   },
   {
    "t": 34.97,
    "kind": "beat",
    "text": "1.5",
    "line": 8,
-   "src": 24
+   "src": 31
+  },
+  {
+   "t": 42.74,
+   "kind": "do",
+   "text": "FELIX gesture rub-eyes",
+   "line": 9,
+   "src": 41
   }
  ],
  "music": {

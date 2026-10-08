@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 70.68,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:31.671Z",
+ "generatedAt": "2026-10-08T09:20:12.222Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -233,7 +233,7 @@
     }
    ],
    "clip": "show/voice/03e917056846ab3d.mp3",
-   "src": 15
+   "src": 21
   },
   {
    "i": 1,
@@ -327,7 +327,7 @@
     }
    ],
    "clip": "show/voice/8b4e3e2b80173723.mp3",
-   "src": 16
+   "src": 22
   },
   {
    "i": 2,
@@ -394,7 +394,7 @@
     ]
    },
    "clip": "show/voice/2e554a57ccbd5d44.mp3",
-   "src": 18
+   "src": 25
   },
   {
    "i": 3,
@@ -555,7 +555,7 @@
     ]
    },
    "clip": "show/voice/2875f695dbddd534.mp3",
-   "src": 19
+   "src": 26
   },
   {
    "i": 4,
@@ -624,7 +624,7 @@
     ]
    },
    "clip": "show/voice/266cd307ec0c13f8.mp3",
-   "src": 20
+   "src": 27
   },
   {
    "i": 5,
@@ -691,7 +691,7 @@
     ]
    },
    "clip": "show/voice/028c05aec5b4e371.mp3",
-   "src": 21
+   "src": 28
   },
   {
    "i": 6,
@@ -969,7 +969,7 @@
     }
    ],
    "clip": "show/voice/1cc1291e048d0969.mp3",
-   "src": 22
+   "src": 29
   },
   {
    "i": 7,
@@ -1103,7 +1103,7 @@
     ]
    },
    "clip": "show/voice/0da5aeaf3c13a185.mp3",
-   "src": 24
+   "src": 31
   },
   {
    "i": 8,
@@ -1198,7 +1198,7 @@
     }
    ],
    "clip": "show/voice/8dbca3260c0f1d18.mp3",
-   "src": 26
+   "src": 33
   },
   {
    "i": 9,
@@ -1269,7 +1269,7 @@
     }
    ],
    "clip": "show/voice/58e6565d881460c4.mp3",
-   "src": 27
+   "src": 35
   },
   {
    "i": 10,
@@ -1415,7 +1415,7 @@
     }
    ],
    "clip": "show/voice/06c3bc96e5cac1af.mp3",
-   "src": 30
+   "src": 39
   },
   {
    "i": 11,
@@ -1604,7 +1604,7 @@
     ]
    },
    "clip": "show/voice/4d1064942d2f5e16.mp3",
-   "src": 31
+   "src": 40
   },
   {
    "i": 12,
@@ -1714,7 +1714,7 @@
     ]
    },
    "clip": "show/voice/155da14796a10d22.mp3",
-   "src": 33
+   "src": 43
   },
   {
    "i": 13,
@@ -1774,7 +1774,7 @@
     }
    ],
    "clip": "show/voice/b13b88e13d742cf5.mp3",
-   "src": 34
+   "src": 45
   },
   {
    "i": 14,
@@ -2285,7 +2285,7 @@
     ]
    },
    "clip": "show/voice/cf04e90c68476b4f.mp3",
-   "src": 35
+   "src": 46
   },
   {
    "i": 15,
@@ -2486,7 +2486,7 @@
     ]
    },
    "clip": "show/voice/836c7536458ebbf7.mp3",
-   "src": 36
+   "src": 47
   },
   {
    "i": 16,
@@ -2778,7 +2778,7 @@
     ]
    },
    "clip": "show/voice/cab630796e0d742c.mp3",
-   "src": 37
+   "src": 48
   },
   {
    "i": 17,
@@ -2809,7 +2809,7 @@
     ]
    },
    "clip": "show/voice/fb6c113cfa1bd7ed.mp3",
-   "src": 38
+   "src": 49
   },
   {
    "i": 18,
@@ -2859,58 +2859,135 @@
     ]
    },
    "clip": "show/voice/af38b3f7d522483f.mp3",
-   "src": 39
+   "src": 50
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX at door",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX face porch",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "OKAFOR at porch",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "door open",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.15",
+   "line": 0,
+   "src": 18
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "2:51 a.m. FELIX opens the door. MR. OKAFOR from downstairs, in a bathrobe.",
    "line": 0,
-   "src": 13
+   "src": 19
   },
   {
    "t": 7.38,
    "kind": "direction",
    "text": "OKAFOR squints past FELIX at the letter on the table.",
    "line": 2,
-   "src": 17
+   "src": 23
+  },
+  {
+   "t": 7.38,
+   "kind": "do",
+   "text": "OKAFOR look letter",
+   "line": 2,
+   "src": 24
   },
   {
    "t": 21.86,
    "kind": "beat",
    "text": "1",
    "line": 7,
-   "src": 23
+   "src": 30
   },
   {
    "t": 24.95,
    "kind": "beat",
    "text": "1.5",
    "line": 8,
-   "src": 25
+   "src": 32
+  },
+  {
+   "t": 28.46,
+   "kind": "do",
+   "text": "OKAFOR exit outside",
+   "line": 9,
+   "src": 34
   },
   {
    "t": 29.73,
    "kind": "direction",
    "text": "FELIX closes the door. He stays there, one hand on the latch.",
    "line": 10,
-   "src": 28
+   "src": 36
+  },
+  {
+   "t": 29.73,
+   "kind": "set",
+   "text": "door closed",
+   "line": 10,
+   "src": 37
   },
   {
    "t": 29.73,
    "kind": "beat",
    "text": "1",
    "line": 10,
-   "src": 29
+   "src": 38
   },
   {
    "t": 39,
    "kind": "direction",
    "text": "JUNE switches off the lamp. Only the blue glow of her laptop is left.",
    "line": 12,
-   "src": 32
+   "src": 41
+  },
+  {
+   "t": 39,
+   "kind": "set",
+   "text": "lamp off",
+   "line": 12,
+   "src": 42
+  },
+  {
+   "t": 42.35,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 13,
+   "src": 44
   }
  ],
  "music": {

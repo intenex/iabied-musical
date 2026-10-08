@@ -4,7 +4,7 @@
  "side": "enforce",
  "duration": 19.25,
  "scratch": false,
- "generatedAt": "2026-10-08T05:47:08.142Z",
+ "generatedAt": "2026-10-08T09:20:48.090Z",
  "audio": "/show/audio/book-18~enforce.m4a",
  "lines": [
   {
@@ -123,7 +123,7 @@
     ]
    },
    "clip": "show/voice/3d4e6bbedbacc7b9.mp3",
-   "src": 25
+   "src": 28
   },
   {
    "i": 1,
@@ -304,7 +304,7 @@
     ]
    },
    "clip": "show/voice/1e600da613b61097.mp3",
-   "src": 26
+   "src": 29
   },
   {
    "i": 2,
@@ -345,7 +345,7 @@
     }
    ],
    "clip": "show/voice/52d44d904d655e71.mp3",
-   "src": 27
+   "src": 30
   },
   {
    "i": 3,
@@ -761,7 +761,7 @@
     ]
    },
    "clip": "show/voice/ef07c5d87ff8d655.mp3",
-   "src": 28
+   "src": 31
   }
  ],
  "events": []

@@ -3,7 +3,7 @@
  "id": "book-12",
  "duration": 47.24,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:39.368Z",
+ "generatedAt": "2026-10-08T09:20:19.743Z",
  "audio": "/show/audio/book-12.m4a",
  "lines": [
   {
@@ -92,7 +92,7 @@
     }
    ],
    "clip": "show/voice/147f173ecc1a60f4.mp3",
-   "src": 15
+   "src": 23
   },
   {
    "i": 1,
@@ -314,7 +314,7 @@
     ]
    },
    "clip": "show/voice/691793ab53b2182b.mp3",
-   "src": 16
+   "src": 24
   },
   {
    "i": 2,
@@ -718,7 +718,7 @@
     ]
    },
    "clip": "show/voice/65f320db1ba28ad0.mp3",
-   "src": 18
+   "src": 26
   },
   {
    "i": 3,
@@ -979,7 +979,7 @@
     ]
    },
    "clip": "show/voice/8159503a7f7f6a6d.mp3",
-   "src": 19
+   "src": 27
   },
   {
    "i": 4,
@@ -1026,7 +1026,7 @@
     }
    ],
    "clip": "show/voice/c16fa9a3ce98a8f2.mp3",
-   "src": 20
+   "src": 28
   },
   {
    "i": 5,
@@ -1162,7 +1162,7 @@
     ]
    },
    "clip": "show/voice/572734dfe0dd4a74.mp3",
-   "src": 21
+   "src": 29
   },
   {
    "i": 6,
@@ -1527,7 +1527,7 @@
     }
    ],
    "clip": "show/voice/2939ffa32736b1ae.mp3",
-   "src": 22
+   "src": 30
   },
   {
    "i": 7,
@@ -1773,7 +1773,7 @@
     }
    ],
    "clip": "show/voice/6cfed1b4eb090730.mp3",
-   "src": 23
+   "src": 31
   },
   {
    "i": 8,
@@ -1855,7 +1855,7 @@
     }
    ],
    "clip": "show/voice/cd1175ceb8a517c6.mp3",
-   "src": 25
+   "src": 34
   },
   {
    "i": 9,
@@ -1937,30 +1937,93 @@
     ]
    },
    "clip": "show/voice/3a4fc03c3be45cb7.mp3",
-   "src": 26
+   "src": 35
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "set",
+   "text": "lamp off",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX hold phone",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "phone up",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0.05",
+   "line": 0,
+   "src": 18
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "4:02 a.m. FELIX puts the phone face-down. A long silence.",
    "line": 0,
-   "src": 13
+   "src": 19
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX drop phone",
+   "line": 0,
+   "src": 21
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "phone down",
+   "line": 0,
+   "src": 22
   },
   {
    "t": 6.48,
    "kind": "beat",
    "text": "1",
    "line": 2,
-   "src": 17
+   "src": 25
   },
   {
    "t": 43.05,
    "kind": "direction",
    "text": "FELIX looks down the hall, toward ADA's door.",
    "line": 8,
-   "src": 24
+   "src": 32
+  },
+  {
+   "t": 43.05,
+   "kind": "do",
+   "text": "FELIX look doorway 3",
+   "line": 8,
+   "src": 33
   }
  ],
  "music": {

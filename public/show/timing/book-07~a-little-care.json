@@ -4,7 +4,7 @@
  "side": "a-little-care",
  "duration": 20,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:19.127Z",
+ "generatedAt": "2026-10-08T09:19:59.494Z",
  "audio": "/show/audio/book-07~a-little-care.m4a",
  "lines": [
   {
@@ -233,7 +233,7 @@
     ]
    },
    "clip": "show/voice/91e66f985887c0c4.mp3",
-   "src": 25
+   "src": 30
   },
   {
    "i": 1,
@@ -585,7 +585,7 @@
     ]
    },
    "clip": "show/voice/0cd9ef6f8ee542c6.mp3",
-   "src": 26
+   "src": 31
   },
   {
    "i": 2,
@@ -695,7 +695,7 @@
     ]
    },
    "clip": "show/voice/ec67bd25ef5397ec.mp3",
-   "src": 27
+   "src": 32
   },
   {
    "i": 3,
@@ -823,7 +823,7 @@
     ]
    },
    "clip": "show/voice/237e069b3f42d560.mp3",
-   "src": 28
+   "src": 33
   }
  ],
  "events": []

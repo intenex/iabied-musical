@@ -4,7 +4,7 @@
  "side": "ai-checks-ai",
  "duration": 19.2,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:44.742Z",
+ "generatedAt": "2026-10-08T09:20:25.331Z",
  "audio": "/show/audio/book-13~ai-checks-ai.m4a",
  "lines": [
   {
@@ -158,7 +158,7 @@
     ]
    },
    "clip": "show/voice/14c96614af7a8208.mp3",
-   "src": 27
+   "src": 33
   },
   {
    "i": 1,
@@ -597,7 +597,7 @@
     ]
    },
    "clip": "show/voice/e40b59354f811b9d.mp3",
-   "src": 28
+   "src": 34
   },
   {
    "i": 2,
@@ -688,7 +688,7 @@
     ]
    },
    "clip": "show/voice/c8c81f7173c9c334.mp3",
-   "src": 29
+   "src": 35
   },
   {
    "i": 3,
@@ -805,7 +805,7 @@
     ]
    },
    "clip": "show/voice/e448f94b57ae11cd.mp3",
-   "src": 30
+   "src": 36
   }
  ],
  "events": []

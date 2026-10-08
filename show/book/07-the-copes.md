@@ -10,10 +10,15 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 ---
 <!-- Objection: "Fine, it doesn't love us. It still needs us / trades / keeps us / leaves." Sets up: a "cope" is a comforting story; the argument's hinge: whatever it wants, it can't get it switched off, so it would stop us switching it off (nobody has to teach it that). Leaves each hope's demolition, and "not from malice", to the song. Hands off to the film's announcer: "Ladies and gentlemen!" -->
 
+@do JUNE sit chair-june
+@do FELIX sit chair-felix
+@set window closed
+@set icecube 0.38
 (1:44 a.m. Back at the table. FELIX is quieter now.)
 
 FELIX: [quietly] Say it doesn't love us. It still needs us. Or it trades with us. Or keeps us as pets. I'd be a great pet. Or it just leaves! Space is huge.
 JUNE: You know what you're doing?
+@do FELIX gesture spread ~
 FELIX: Making excellent points.
 JUNE: [gently] Coping. Every one of those is a reason it would *have* to be nice to us.
 FELIX: It doesn't have to hate us, either.

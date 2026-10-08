@@ -92,7 +92,20 @@ export interface ScriptSfx {
   src: number;
 }
 
-export type ScriptItem = ScriptLine | ScriptDirection | ScriptShot | ScriptBeat | ScriptSfx;
+/**
+ * Staging the animation reads (the voice tool only times them). Both happen in the gap after
+ * the previous line, unless the spec ends in `~`, which starts them with the NEXT line instead.
+ *   @do FELIX go window         an actor's action (vocabulary: src/show/stage/blocking.ts)
+ *   @set lamp off               a prop or light changes state
+ */
+export interface ScriptDo {
+  kind: 'do' | 'set';
+  spec: string;
+  side?: string;
+  src: number;
+}
+
+export type ScriptItem = ScriptLine | ScriptDirection | ScriptShot | ScriptBeat | ScriptSfx | ScriptDo;
 
 /** `? side why-birds "Why birds?"` … `?end`: an optional question the viewer can ask in play-along mode */
 export interface SideQuestion {
@@ -137,7 +150,7 @@ export interface TimedDialogue {
 
 export interface TimedEvent {
   t: number;
-  kind: 'direction' | 'shot' | 'beat' | 'sfx';
+  kind: 'direction' | 'shot' | 'beat' | 'sfx' | 'do' | 'set';
   text: string;
   /** the spoken line this event precedes */
   line?: number;

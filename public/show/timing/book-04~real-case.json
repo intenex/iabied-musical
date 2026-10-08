@@ -4,7 +4,7 @@
  "side": "real-case",
  "duration": 24.72,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:03.003Z",
+ "generatedAt": "2026-10-08T09:19:46.540Z",
  "audio": "/show/audio/book-04~real-case.m4a",
  "lines": [
   {
@@ -158,7 +158,7 @@
     ]
    },
    "clip": "show/voice/06c87ce8cf129ec7.mp3",
-   "src": 24
+   "src": 31
   },
   {
    "i": 1,
@@ -512,7 +512,7 @@
     }
    ],
    "clip": "show/voice/fdd95ef93e8c6902.mp3",
-   "src": 25
+   "src": 32
   },
   {
    "i": 2,
@@ -661,7 +661,7 @@
     ]
    },
    "clip": "show/voice/688f9aa641c50aa5.mp3",
-   "src": 26
+   "src": 33
   },
   {
    "i": 3,
@@ -970,7 +970,7 @@
     ]
    },
    "clip": "show/voice/5112001ba162ce79.mp3",
-   "src": 27
+   "src": 34
   }
  ],
  "events": []

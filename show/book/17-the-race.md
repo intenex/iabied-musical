@@ -10,8 +10,11 @@ ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a
 ---
 <!-- Objection: "Even if I say no and Galvanic stops, someone else won't. If we stop, they win." Sets up: nobody HAS a superintelligence, it has itself (the book's introduction); the race has one winner and it isn't a country; every step up pays more. Leaves "nobody knows which rung" to the song. The window has gone grey. Hands off on "Every step up." into the film's "Picture every AI company on a ladder in the dark." -->
 
+@do JUNE sit chair-june
+@do FELIX sit chair-felix
 (5:51 a.m. The window has gone from black to grey. FELIX rubs his eyes.)
 
+@do FELIX gesture rub-eyes ~
 FELIX: [tired] Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another country. If we stop, they win.
 JUNE: Win what?
 FELIX: A superintelligence. On our side.
@@ -29,5 +32,7 @@ JUNE: It's the hardest part. It's been done.
 ?end
 
 (FELIX picks up the letter and turns it over in his hands.)
+@do FELIX hold letter
+@do FELIX look letter 3
 FELIX: And every year it pays more.
 JUNE: Every step up.

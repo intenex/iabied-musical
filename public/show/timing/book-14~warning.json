@@ -4,7 +4,7 @@
  "side": "warning",
  "duration": 18.59,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:48.392Z",
+ "generatedAt": "2026-10-08T09:20:29.160Z",
  "audio": "/show/audio/book-14~warning.m4a",
  "lines": [
   {
@@ -204,7 +204,7 @@
     ]
    },
    "clip": "show/voice/b1a0b6b64d9b93c6.mp3",
-   "src": 21
+   "src": 29
   },
   {
    "i": 1,
@@ -483,7 +483,7 @@
     ]
    },
    "clip": "show/voice/e81fba5394de4d12.mp3",
-   "src": 22
+   "src": 30
   },
   {
    "i": 2,
@@ -548,7 +548,7 @@
     ]
    },
    "clip": "show/voice/6b0cb90eb9687758.mp3",
-   "src": 23
+   "src": 31
   },
   {
    "i": 3,
@@ -777,7 +777,7 @@
     ]
    },
    "clip": "show/voice/cf376dfbd7b79bc3.mp3",
-   "src": 24
+   "src": 32
   }
  ],
  "events": []

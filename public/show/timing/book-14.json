@@ -3,7 +3,7 @@
  "id": "book-14",
  "duration": 34.46,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:47.205Z",
+ "generatedAt": "2026-10-08T09:20:27.924Z",
  "audio": "/show/audio/book-14.m4a",
  "lines": [
   {
@@ -303,7 +303,7 @@
     ]
    },
    "clip": "show/voice/a9fe05fc1a82e7ad.mp3",
-   "src": 15
+   "src": 22
   },
   {
    "i": 1,
@@ -336,7 +336,7 @@
     ]
    },
    "clip": "show/voice/804130c69b61b1d5.mp3",
-   "src": 16
+   "src": 23
   },
   {
    "i": 2,
@@ -431,7 +431,7 @@
     ]
    },
    "clip": "show/voice/3a0957131a2b3723.mp3",
-   "src": 17
+   "src": 24
   },
   {
    "i": 3,
@@ -477,7 +477,7 @@
     ]
    },
    "clip": "show/voice/db0eb4ef75a38b0e.mp3",
-   "src": 18
+   "src": 26
   },
   {
    "i": 4,
@@ -701,7 +701,7 @@
     ]
    },
    "clip": "show/voice/3bb2bb06eaa8b2af.mp3",
-   "src": 27
+   "src": 36
   },
   {
    "i": 5,
@@ -878,7 +878,7 @@
     ]
    },
    "clip": "show/voice/531e1b2fef5bc32f.mp3",
-   "src": 28
+   "src": 37
   },
   {
    "i": 6,
@@ -1213,7 +1213,7 @@
     ]
    },
    "clip": "show/voice/daeb78548de0d0df.mp3",
-   "src": 29
+   "src": 38
   },
   {
    "i": 7,
@@ -1297,7 +1297,7 @@
     }
    ],
    "clip": "show/voice/3267a51de94184c5.mp3",
-   "src": 30
+   "src": 39
   },
   {
    "i": 8,
@@ -1386,30 +1386,107 @@
     ]
    },
    "clip": "show/voice/90a949b1c7ec9251.mp3",
-   "src": 33
+   "src": 44
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE at stove",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE face stove",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE hold kettle",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 16
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "icecube 0",
+   "line": 0,
+   "src": 17
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "4:53 a.m. JUNE fills the kettle and sets it on the stove.",
    "line": 0,
-   "src": 13
+   "src": 18
+  },
+  {
+   "t": 0.6,
+   "kind": "do",
+   "text": "JUNE drop kettle",
+   "line": 0,
+   "src": 20
+  },
+  {
+   "t": 0.6,
+   "kind": "set",
+   "text": "kettle on",
+   "line": 0,
+   "src": 21
+  },
+  {
+   "t": 10.78,
+   "kind": "do",
+   "text": "JUNE go table",
+   "line": 3,
+   "src": 25
+  },
+  {
+   "t": 12.35,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 4,
+   "src": 35
   },
   {
    "t": 30.94,
    "kind": "sfx",
    "text": "a kettle on a gas stove beginning to hiss very softly",
    "line": 8,
-   "src": 31
+   "src": 40
   },
   {
    "t": 30.94,
    "kind": "direction",
    "text": "The kettle begins, very faintly, to hiss.",
    "line": 8,
-   "src": 32
+   "src": 41
+  },
+  {
+   "t": 30.94,
+   "kind": "set",
+   "text": "kettle hiss",
+   "line": 8,
+   "src": 42
+  },
+  {
+   "t": 30.94,
+   "kind": "do",
+   "text": "FELIX look stove 2",
+   "line": 8,
+   "src": 43
   }
  ],
  "music": {

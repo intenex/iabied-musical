@@ -4,7 +4,7 @@
  "side": "air-gap",
  "duration": 19.13,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:23.427Z",
+ "generatedAt": "2026-10-08T09:20:03.800Z",
  "audio": "/show/audio/book-08~air-gap.m4a",
  "lines": [
   {
@@ -154,7 +154,7 @@
     ]
    },
    "clip": "show/voice/3c9f775b414f3358.mp3",
-   "src": 24
+   "src": 30
   },
   {
    "i": 1,
@@ -456,7 +456,7 @@
     ]
    },
    "clip": "show/voice/2f3af6348604234b.mp3",
-   "src": 25
+   "src": 31
   },
   {
    "i": 2,
@@ -582,7 +582,7 @@
     ]
    },
    "clip": "show/voice/db8d6c4199718754.mp3",
-   "src": 26
+   "src": 32
   },
   {
    "i": 3,
@@ -813,7 +813,7 @@
     ]
    },
    "clip": "show/voice/65a60ea8f19ad3a7.mp3",
-   "src": 27
+   "src": 33
   }
  ],
  "events": []

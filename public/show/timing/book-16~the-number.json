@@ -4,7 +4,7 @@
  "side": "the-number",
  "duration": 23.36,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:58.270Z",
+ "generatedAt": "2026-10-08T09:20:39.126Z",
  "audio": "/show/audio/book-16~the-number.m4a",
  "lines": [
   {
@@ -127,7 +127,7 @@
     ]
    },
    "clip": "show/voice/9ccf6bf9a67e77c5.mp3",
-   "src": 28
+   "src": 35
   },
   {
    "i": 1,
@@ -574,7 +574,7 @@
     ]
    },
    "clip": "show/voice/f901d96ec9180024.mp3",
-   "src": 29
+   "src": 36
   },
   {
    "i": 2,
@@ -639,7 +639,7 @@
     ]
    },
    "clip": "show/voice/e2098675ede22239.mp3",
-   "src": 30
+   "src": 37
   },
   {
    "i": 3,
@@ -969,7 +969,7 @@
     ]
    },
    "clip": "show/voice/24fb1d99befdd4d3.mp3",
-   "src": 31
+   "src": 38
   }
  ],
  "events": []

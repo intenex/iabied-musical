@@ -21,6 +21,8 @@ import type { SceneMeta, SceneScript, ScriptItem, SideQuestion } from './types.t
  *   @shot close JUNE                             ← camera override for the next line
  *   @sfx 1.8 three hard knocks on a door         ← a sound effect that holds the timeline 1.8 s
  *   @sfx~ 6 a kettle starting to hiss            ← a sound effect UNDER what follows (doesn't hold it)
+ *   @do FELIX go window                          ← blocking for the animation (src/show/stage/blocking.ts)
+ *   @set lamp off                                ← a prop or light changes state
  *   ? side why-birds "Why birds?"                ← play-along side question, until ?end
  *   ?end
  *   <!-- comments are ignored -->
@@ -88,11 +90,12 @@ export function parseScript(src: string, file = 'scene'): SceneScript {
       const [, word, tilde, rest] = at;
       if (word === 'beat') items.push({ kind: 'beat', seconds: Number(rest) || 1, side, src: n });
       else if (word === 'shot') items.push({ kind: 'shot', spec: rest.trim(), side, src: n });
+      else if (word === 'do' || word === 'set') items.push({ kind: word, spec: rest.trim(), side, src: n });
       else if (word === 'sfx') {
         const m = /^([\d.]+)\s+(.+)$/.exec(rest.trim());
         if (!m) throw new Error(`${file}:${n}: @sfx needs a length and a description: @sfx 1.8 three knocks on a door`);
         items.push({ kind: 'sfx', seconds: Number(m[1]), prompt: m[2].trim(), under: tilde === '~', side, src: n });
-      } else throw new Error(`${file}:${n}: unknown directive @${word} (use @beat, @shot or @sfx)`);
+      } else throw new Error(`${file}:${n}: unknown directive @${word} (use @beat, @shot, @sfx, @do or @set)`);
       continue;
     }
     const line = /^([A-Z][A-Z0-9_]*)\s*:\s*(.+)$/.exec(s);

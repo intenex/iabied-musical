@@ -3,7 +3,7 @@
  "id": "book-15",
  "duration": 56.91,
  "scratch": false,
- "generatedAt": "2026-10-08T05:46:51.923Z",
+ "generatedAt": "2026-10-08T09:20:32.762Z",
  "audio": "/show/audio/book-15.m4a",
  "lines": [
   {
@@ -94,7 +94,7 @@
     }
    ],
    "clip": "show/voice/a984578b8953abc4.mp3",
-   "src": 16
+   "src": 21
   },
   {
    "i": 1,
@@ -270,7 +270,7 @@
     ]
    },
    "clip": "show/voice/2b6542ec73091418.mp3",
-   "src": 17
+   "src": 22
   },
   {
    "i": 2,
@@ -372,7 +372,7 @@
     }
    ],
    "clip": "show/voice/bc9b3587a3686b76.mp3",
-   "src": 18
+   "src": 24
   },
   {
    "i": 3,
@@ -784,7 +784,7 @@
     ]
    },
    "clip": "show/voice/1d1538a3c0b5de7c.mp3",
-   "src": 20
+   "src": 27
   },
   {
    "i": 4,
@@ -952,7 +952,7 @@
     ]
    },
    "clip": "show/voice/7becab8ff5aa836a.mp3",
-   "src": 21
+   "src": 28
   },
   {
    "i": 5,
@@ -1000,7 +1000,7 @@
     ]
    },
    "clip": "show/voice/64e3abc8072ce944.mp3",
-   "src": 22
+   "src": 29
   },
   {
    "i": 6,
@@ -1351,7 +1351,7 @@
     ]
    },
    "clip": "show/voice/36dcccbfd829b92e.mp3",
-   "src": 23
+   "src": 30
   },
   {
    "i": 7,
@@ -1435,7 +1435,7 @@
     ]
    },
    "clip": "show/voice/73299de27264cf89.mp3",
-   "src": 24
+   "src": 31
   },
   {
    "i": 8,
@@ -1684,7 +1684,7 @@
     ]
    },
    "clip": "show/voice/7f57ac12ab5b8cbd.mp3",
-   "src": 25
+   "src": 32
   },
   {
    "i": 9,
@@ -1842,7 +1842,7 @@
     }
    ],
    "clip": "show/voice/38e7fb324c9e06fc.mp3",
-   "src": 26
+   "src": 33
   },
   {
    "i": 10,
@@ -1970,7 +1970,7 @@
     ]
    },
    "clip": "show/voice/e1b8778c451fd044.mp3",
-   "src": 27
+   "src": 34
   },
   {
    "i": 11,
@@ -2135,7 +2135,7 @@
     ]
    },
    "clip": "show/voice/75f6506745afa6b6.mp3",
-   "src": 36
+   "src": 43
   },
   {
    "i": 12,
@@ -2227,7 +2227,7 @@
     ]
    },
    "clip": "show/voice/d5542fba2b726d71.mp3",
-   "src": 37
+   "src": 44
   },
   {
    "i": 13,
@@ -2290,7 +2290,7 @@
     ]
    },
    "clip": "show/voice/8ce8e3db6003b705.mp3",
-   "src": 38
+   "src": 45
   },
   {
    "i": 14,
@@ -2336,37 +2336,86 @@
     ]
    },
    "clip": "show/voice/d387883e690a9217.mp3",
-   "src": 39
+   "src": 46
   }
  ],
  "events": [
   {
    "t": 0,
+   "kind": "do",
+   "text": "JUNE sit chair-june",
+   "line": 0,
+   "src": 13
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 0,
+   "src": 14
+  },
+  {
+   "t": 0,
+   "kind": "set",
+   "text": "kettle shriek",
+   "line": 0,
+   "src": 15
+  },
+  {
+   "t": 0,
    "kind": "direction",
    "text": "5:14 a.m.",
    "line": 0,
-   "src": 13
+   "src": 16
   },
   {
    "t": 0.6,
    "kind": "sfx",
    "text": "a kettle on a stove shrieking loudly, then lifted off the flame and fading",
    "line": 0,
-   "src": 14
+   "src": 17
   },
   {
    "t": 2.8,
    "kind": "direction",
    "text": "FELIX jumps up and pulls the shrieking kettle off the stove.",
    "line": 0,
-   "src": 15
+   "src": 18
+  },
+  {
+   "t": 2.8,
+   "kind": "do",
+   "text": "FELIX go stove 1.1",
+   "line": 0,
+   "src": 19
+  },
+  {
+   "t": 2.8,
+   "kind": "set",
+   "text": "kettle off",
+   "line": 0,
+   "src": 20
+  },
+  {
+   "t": 8.86,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 2,
+   "src": 23
   },
   {
    "t": 11.37,
    "kind": "direction",
    "text": "FELIX sits. He looks at the letter for a long time.",
    "line": 3,
-   "src": 19
+   "src": 25
+  },
+  {
+   "t": 11.37,
+   "kind": "do",
+   "text": "FELIX look letter 3",
+   "line": 3,
+   "src": 26
   }
  ],
  "music": {

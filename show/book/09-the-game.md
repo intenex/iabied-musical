@@ -10,8 +10,12 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 ---
 <!-- Objection: "'Something we don't have a word for yet' is unfalsifiable. Give me specifics. No magic." Sets up: the quiz's one rule (only tricks humans have already done); superintelligence restated (smarter than all of us put together); "could" is a separate question from "would" ("Don't ask why!"). Plants the spoon microphone: the "game show" brings the neighbour's knock (09b) and his visit (10). Hands off to the film's announcer: "Live from Studio Nine…" -->
 
+@do JUNE sit chair-june
+@do FELIX at table
+@set icecube 0.22
 (2:28 a.m. FELIX drops into his chair.)
 
+@do FELIX sit chair-felix ~
 FELIX: "Something we don't have a word for yet." That's unfalsifiable. You can say that about anything. Give me something real. No magic.
 JUNE: Fine. A game. I name a trick, you tell me if a superintelligence, smarter than all of us put together, could pull it off. One rule: every trick is one humans have already done.
 FELIX: [warming to it] And it's *could*, not *would*. Because *would* it—
@@ -25,5 +29,8 @@ JUNE: Just what nature already does. That's the game.
 ?end
 
 (JUNE picks up a spoon and holds it like a microphone.)
+@do JUNE hold spoon
+@do JUNE gesture raise
 JUNE: [game-show voice] Live! From the kitchen table!
+@do FELIX gesture laugh ~
 FELIX: [laughing] Oh no.
