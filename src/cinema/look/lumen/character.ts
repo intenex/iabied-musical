@@ -217,6 +217,7 @@ export class Character {
   private blushMat: THREE.ShaderMaterial | null = null;
   private blushMesh: THREE.Mesh | null = null;
   private reveal = 1;
+  private dim = 1;
   private screenK = 1;
 
   constructor(parent: THREE.Object3D, readonly d: CharacterDesign, at: { pos: THREE.Vector3; yaw: number }) {
@@ -443,8 +444,9 @@ export class Character {
    * o.reveal (0..1): draw-on for entrances; every line grows from its start with a bright pen head.
    * o.scale: line width multiplier. o.features: false = silhouette only.
    */
-  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number; screenK?: number } = {}) {
+  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number; screenK?: number; dim?: number } = {}) {
     this.reveal = o.reveal ?? 1;
+    this.dim = o.dim ?? 1;
     this.screenK = o.screenK ?? 1;
     const P = this.curPose;
     if (!P || !this.shown) return;
@@ -459,7 +461,7 @@ export class Character {
     const k = o.scale ?? 1;
     for (const s of this.styled) {
       const chains = s.form.outline(eye);
-      for (const c of chains) this.strokeChain(L, c, s.w * k, s.col, s.k ?? 1, !!s.fade);
+      for (const c of chains) this.strokeChain(L, c, s.w * k, s.col, (s.k ?? 1) * this.dim, !!s.fade);
     }
     if (o.features === false) return;
     // face + head decor

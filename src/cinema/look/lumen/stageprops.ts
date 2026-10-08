@@ -108,6 +108,7 @@ export class StageProps {
   readonly phoneGlow: GlowQuad;
   readonly phoneSpill: GlowQuad;
   private phoneOcc: THREE.Mesh;
+  private phoneBack: GlowQuad;
   private letterText: GlowQuad;
   readonly laptopM = new THREE.Matrix4();
   readonly screenM = new THREE.Matrix4();
@@ -161,7 +162,10 @@ export class StageProps {
     this.phoneGlow.mesh.matrixAutoUpdate = false;
     this.phoneSpill = new GlowQuad({ w: 0.6, h: 0.6, color: new THREE.Color(...BLUE), intensity: 0, soft: 3.4 });
     this.phoneSpill.mesh.matrixAutoUpdate = false;
-    this.group.add(this.phoneOcc, this.phoneGlow.mesh, this.phoneSpill.mesh);
+    // seen from behind, a lit phone still reads as a slab of blue light (its glow through the case and round the edges)
+    this.phoneBack = new GlowQuad({ w: this.PW + 0.01, h: this.PH + 0.01, color: new THREE.Color(...BLUE), intensity: 0, shape: 'rect', soft: 0.12, side: THREE.DoubleSide });
+    this.phoneBack.mesh.matrixAutoUpdate = false;
+    this.group.add(this.phoneOcc, this.phoneGlow.mesh, this.phoneSpill.mesh, this.phoneBack.mesh);
     // box
     const B = { w: 0.34, d: 0.24, h: 0.19 };
     this.boxM.compose(P.box.pos, new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), P.box.yaw), V(1, 1, 1));
@@ -226,7 +230,10 @@ export class StageProps {
     this.phoneOcc.matrixWorldNeedsUpdate = true;
     this.phoneGlow.mesh.matrix.copy(pm).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.0046));
     this.phoneGlow.mesh.matrixWorldNeedsUpdate = true;
-    this.phoneGlow.set(lit * 0.9);
+    this.phoneGlow.set(lit * 1.4);
+    this.phoneBack.mesh.matrix.copy(pm).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.0048));
+    this.phoneBack.mesh.matrixWorldNeedsUpdate = true;
+    this.phoneBack.set(lit * 0.9);
     // its light on whatever is in front of it (Felix's face)
     RIG.scr2.set(0, 0, 0.03).applyMatrix4(pm);
     RIG.scr2Dir.set(0, 0, 1).transformDirection(pm);
@@ -244,7 +251,17 @@ export class StageProps {
           pushV(edge, V(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.0045).applyMatrix4(pm));
         }
       edge.push(edge[0], edge[1], edge[2]);
-      L.stroke(edge, edge.length / 3, { width: 1.3, color: lit ? [0.55, 0.72, 1.0] : WARM, intensity: lit ? 1.6 : 0.5 });
+      L.stroke(edge, edge.length / 3, { width: lit ? 1.8 : 1.3, color: lit ? BLUE : WARM, intensity: lit ? 3.2 : 0.5 });
+      if (lit) {
+        // the back edge too, so the slab reads from any side
+        const back: number[] = [];
+        for (let i = 0; i < edge.length; i += 3) {
+          const v = V(edge[i], edge[i + 1], edge[i + 2]).applyMatrix4(new THREE.Matrix4().copy(pm).invert());
+          v.z = -0.0045;
+          pushV(back, v.applyMatrix4(pm));
+        }
+        L.stroke(back, back.length / 3, { width: 1.6, color: BLUE, intensity: 2.4 });
+      }
     }
     // ── mugs (cold coffee: no steam at this hour)
     for (const [fm, p, hand] of [[this.mugJ, P.mugJune, 2.3], [this.mugF, P.mugFelix, 0.9]] as [Form, THREE.Vector3, number][]) {
@@ -315,6 +332,14 @@ export class StageProps {
         const lidA: number[] = [];
         for (const [x, y] of [[-hw, 0], [hw, 0], [hw, sh], [-hw, sh], [-hw, 0]]) pushV(lidA, Pm(S, x, y, 0.0005));
         L.stroke(lidA, 5, { width: 1.8, color: BLUE, intensity: 2.4 * k });
+        // the lid's back (what June's across-the-table close-ups see in the foreground)
+        const lidB: number[] = [];
+        for (const [x, y] of [[-hw, 0], [hw, 0], [hw, sh], [-hw, sh], [-hw, 0]]) pushV(lidB, Pm(S, x, y, -0.0068));
+        L.stroke(lidB, 5, { width: 1.6, color: BLUE, intensity: 1.6 * k });
+        for (const [x, y] of [[-hw, sh], [hw, sh]]) {
+          const a = Pm(S, x, y, 0.0005), b = Pm(S, x, y, -0.0068);
+          L.stroke([a.x, a.y, a.z, b.x, b.y, b.z], 2, { width: 1.4, color: BLUE, intensity: 1.4 * k });
+        }
         const scrA: number[] = [];
         for (const [x, y] of [[-hw + 0.01, 0.012], [hw - 0.01, 0.012], [hw - 0.01, sh - 0.01], [-hw + 0.01, sh - 0.01], [-hw + 0.01, 0.012]]) pushV(scrA, Pm(S, x, y, 0.0012));
         L.stroke(scrA, 5, { width: 1.0, color: BLUE, intensity: 1.2 * k });

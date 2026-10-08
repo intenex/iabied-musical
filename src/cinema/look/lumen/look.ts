@@ -47,7 +47,7 @@ export const BLUE_ARC: Record<string, [number, number]> = {
   'book-13': [6.0, 6.0],
 };
 /** the people keep their warmth: how much of the screen's blue reaches their lines */
-const PEOPLE_BLUE = 0.45;
+const PEOPLE_BLUE = 1.0;
 
 /**
  * 9:16: keep every head inside the frame with a margin (the master wide is composed for the toy
@@ -75,6 +75,9 @@ function fitHeads(c: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; f
 }
 
 const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lumendebug');
+
+/** the toy look's head scale in camera.ts (src/cinema/look/toy/look.ts HEAD) */
+const TOY_HEAD = 0.44;
 
 const DESIGNS: Record<string, CharacterDesign> = { JUNE: JUNE_DESIGN, FELIX: FELIX_DESIGN };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -177,6 +180,10 @@ class LumenLook implements Look {
   private camera(f: StageFrame, heads: Record<string, THREE.Vector3>, wide: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus: number }, portrait: boolean) {
     const shot = f.shot;
     const ids = Object.keys(heads);
+    // a shot that began in the toy kitchen (the lamp went out mid-shot) keeps the toy's exact camera
+    // (camera.ts with the toy's head scale), so the switch reads as the same room with the lights out
+    const switchedAt = f.frameT - f.sinceSwitch;
+    if (shot.t0 < switchedAt - 1e-3 && ids.length) return frameShot(shot, heads, { wide, portrait, scale: TOY_HEAD, t: f.t });
     const subj = shot.subject && heads[shot.subject] ? shot.subject : null;
     if (!subj || shot.kind === 'wide' || shot.kind === 'establish' || shot.kind === 'two' || ids.length < 1) {
       const c = frameShot(shot, ids.length ? heads : { X: V(0, 1.1, 0) }, { wide, portrait, scale: 0.23, t: f.t });
@@ -325,12 +332,12 @@ class LumenLook implements Look {
     const wide = portrait ? ROOM.wide.portrait : ROOM.wide.landscape;
     const c = this.camera(f, heads, wide, portrait);
     const kind = f.shot.kind;
-    const ap = kind === 'close' ? 0.012 : kind === 'single' ? 0.009 : kind === 'ots' ? 0.005 : kind === 'two' ? 0.006 : 0.004;
+    const ap = kind === 'close' ? 0.012 : kind === 'single' ? 0.009 : kind === 'ots' ? 0.008 : kind === 'two' ? 0.006 : 0.004;
     cin.shot(c.pos, c.target, { fov: c.fov, focus: c.focus, aperture: 0 });
     cin.lens.focus = c.focus;
     // ── light: the lamp is off; the screens light the room
     RIG.keyAmt = 0;
-    RIG.amb = 0.62;
+    RIG.amb = 0.5;
     const eye = cin.camera.position;
     syncFills(eye);
     // ── the switch-in draw-on, the Act II blue, the lamp-on flare
@@ -352,7 +359,9 @@ class LumenLook implements Look {
     const roomBlue = Math.min(1, Math.max(0, (radius - 1.2) / 3));
     this.room.update(cin.camera, this.lines, { flare, clock: f.clock, blue: roomBlue });
     this.props.draw(this.lines, eye, pf);
-    for (const [, ch] of this.cast) ch.draw(this.lines, eye, { screenK: PEOPLE_BLUE });
+    // an over-the-shoulder's foreground figure: a clean, dark, soft silhouette with few lines
+    const fg = f.shot.kind === 'ots' && !portrait ? f.shot.other : undefined;
+    for (const [id, ch] of this.cast) ch.draw(this.lines, eye, id === fg ? { screenK: 0.3, features: false, dim: 0.32, scale: 1.3 } : { screenK: PEOPLE_BLUE });
     this.lines.end();
     // ── grade: night, the screens' blue in the shadows, a warm flash as the lamp returns
     const G = cin.grade;

@@ -6,6 +6,7 @@ import { Form } from './form.ts';
 import { GlowBall, GlowQuad } from './glow.ts';
 import { ROOM, ARCH } from './room.ts';
 import { shade } from './light.ts';
+import { night, MOON } from '../toy/set-night.ts';
 
 /**
  * LUMEN ROOM SET: the show's kitchen (room.ts layout) drawn in lines of light,
@@ -93,6 +94,7 @@ export class RoomSet {
   readonly bulb: GlowBall;
   readonly moonHaze: GlowBall;
   private lit: number;
+  private moonR = 1.2;
 
   /** clock: hours after midnight at the scene's start (fewer city windows lit late) */
   constructor(cin: Cinema, parent: THREE.Object3D, clock: number) {
@@ -108,7 +110,9 @@ export class RoomSet {
     const T = ROOM.table;
     for (const L of [this.room, this.city]) L.setMirror(T.y, T.cx, T.cz, T.hx, T.hz, T.r);
     // the city thins out after midnight: about 42% of windows lit at 11 p.m., 15% at 4 a.m.
-    this.lit = Math.max(0.2, 0.46 - Math.max(0, clock) * 0.06);
+    // the toy set's night: how many city windows are still lit, where the moon is
+    const nt = night(clock);
+    this.lit = nt.lit;
     // occluders: back wall (window), right wall (door), left wall (doorway), floor, table top, counter, fridge
     const Wn = ROOM.window, D = ROOM.door, DW = ROOM.doorway;
     const back = wallOcc(ROOM.sideL - 0.01, ROOM.sideR + 0.01, -0.5, ROOM.ceiling + 1, [[Wn.x0, Wn.x1, Wn.y0, Wn.y1]]);
@@ -163,7 +167,11 @@ export class RoomSet {
     this.bulb = new GlowBall({ w: 0.9, color: new THREE.Color(1.0, 0.72, 0.42), intensity: 0, soft: 6 });
     this.bulb.mesh.position.copy(Lp.pos).add(V(0, 0.02, 0));
     this.moonHaze = new GlowBall({ w: 9, color: new THREE.Color(0.7, 0.75, 0.9), intensity: 0.1, soft: 6 });
-    this.moonHaze.mesh.position.set(-19, 9.5, -74);
+    {
+      const w = ARCH.window;
+      this.moonHaze.mesh.position.set(w.cx, (w.y0 + w.y1) / 2, w.glassZ).addScaledVector(nt.moonDir, 74);
+      this.moonR = 74 * Math.tan(THREE.MathUtils.degToRad(MOON.size / 2));
+    }
     this.group.add(this.bulb.mesh, this.moonHaze.mesh);
     this.buildRoom();
     this.buildCity();
@@ -405,7 +413,7 @@ export class RoomSet {
       }
     }
     // a thin crescent
-    const M = this.moonHaze.mesh.position, R0 = 1.2;
+    const M = this.moonHaze.mesh.position, R0 = this.moonR;
     const outer: number[] = [], inner: number[] = [], wq: number[] = [];
     for (let i = 0; i <= 40; i++) {
       const a = -Math.PI / 2 + (i / 40) * Math.PI;

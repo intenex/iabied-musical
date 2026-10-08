@@ -208,8 +208,10 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
   for (const side of ['L', 'R'] as const) {
     const sg = side === 'L' ? 1 : -1;
     // seated rest: forearms on the table
+    // Felix's glass stands right in front of him: his hands rest either side of it
+    const rx = c.id === 'FELIX' ? 0.15 : 0.11, rz = c.id === 'FELIX' ? reach - 0.1 : reach - 0.05;
     const restSeat: HandPose = {
-      pos: P(sg * 0.11, tableY, reach - 0.05),
+      pos: P(sg * rx, tableY, rz),
       dir: D(-sg * 0.25, -0.06, 1).normalize(),
       palm: D(0, -1, 0),
       shape: 'rest',
@@ -230,20 +232,22 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
     // standing: hanging at the sides, swinging against the stride
     const swing = b.walk ? Math.sin((b.walk.phase + (side === 'L' ? 0.5 : 0)) * Math.PI * 2) * b.walk.amt : 0;
     const restStand: HandPose = {
-      pos: P(sg * 0.24, 0.84 + Math.abs(swing) * 0.02, 0.03 + swing * 0.14),
-      dir: D(0, -1, 0.15 + swing * 0.3).normalize(),
-      palm: D(-sg, 0, 0),
+      // arms hanging nearly straight: the wrist a little below the hip, swinging on an arc
+      pos: P(sg * 0.2, 0.72 + Math.abs(swing) * 0.03, 0.02 + swing * 0.13),
+      dir: D(-sg * 0.08, -1, 0.1 + swing * 0.35).normalize(),
+      palm: D(-sg, 0, 0.1),
       shape: 'rest',
     };
     let hp: HandPose = mixHand(restStand, restSeat, b.sit);
     // the phone: held in front of the chest, screen toward the face
     if (phoneHand === side) {
       // low, at the table's edge, tipped up toward the face (the screen lights it from below)
-      const y = tableY + 0.07 + 0.45 * (1 - b.sit);
+      // held up in front of the chest, tipped toward the face: from across the table it reads as a slab of light
+      const y = tableY + 0.13 + 0.42 * (1 - b.sit);
       const holding: HandPose = {
-        pos: P(-sg * 0.02, y, 0.3),
-        dir: D(-sg * 0.35, 0.45, 0.85).normalize(),
-        palm: D(sg * 0.2, 0.85, -0.45).normalize(),
+        pos: P(-sg * 0.03, y, 0.27),
+        dir: D(-sg * 0.3, 0.85, 0.42).normalize(),
+        palm: D(sg * 0.15, 0.42, -0.9).normalize(),
         shape: 'phone',
       };
       hp = holding;

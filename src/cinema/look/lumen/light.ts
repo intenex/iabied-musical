@@ -56,10 +56,10 @@ export function syncFills(cam: THREE.Vector3) {
  * from positions and normals (flat). `base` is the line's own colour family
  * (warm white for people); the screen's blue adds on top.
  */
-export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: number, outC: number[], outW: number[], o: { keyK?: number; scrK?: number; rimK?: number; widthK?: number } = {}) {
+export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: number, outC: number[], outW: number[], o: { keyK?: number; scrK?: number; rimK?: number; widthK?: number; phoneK?: number } = {}) {
   outC.length = 0;
   outW.length = 0;
-  const kk = o.keyK ?? 1, sk = (o.scrK ?? 1) * RIG.scrAmt, rk = o.rimK ?? 1, wk = o.widthK ?? 1;
+  const kk = o.keyK ?? 1, sk = (o.scrK ?? 1) * RIG.scrAmt, rk = o.rimK ?? 1, wk = o.widthK ?? 1, pk = o.phoneK ?? 1;
   for (let i = 0; i < count; i++) {
     const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     let nx = 0, ny = 1, nz = 0;
@@ -77,24 +77,26 @@ export function shade(p: ArrayLike<number>, n: ArrayLike<number> | null, count: 
     const ds = Math.hypot(sx, sy, sz) || 1;
     sx /= ds; sy /= ds; sz /= ds;
     const face = Math.max(0, -(RIG.scrDir.x * sx + RIG.scrDir.y * sy + RIG.scrDir.z * sz));
-    let scr = (n ? Math.max(0, nx * sx + ny * sy + nz * sz) : 0.6) * face / (1 + ds * ds * 4);
+    const scr = (n ? Math.max(0, nx * sx + ny * sy + nz * sz) : 0.6) * face / (1 + ds * ds * 4);
+    // the phone (when it's up): small and close, its light falls off fast; it's blue whoever it lights
+    let ph = 0;
     if (RIG.scr2Amt > 0) {
       let qx = RIG.scr2.x - x, qy = RIG.scr2.y - y, qz = RIG.scr2.z - z;
       const dq = Math.hypot(qx, qy, qz) || 1;
       qx /= dq; qy /= dq; qz /= dq;
       const f2 = Math.max(0, -(RIG.scr2Dir.x * qx + RIG.scr2Dir.y * qy + RIG.scr2Dir.z * qz));
-      // a phone is small: its light falls off fast
-      scr += (n ? Math.max(0, nx * qx + ny * qy + nz * qz) : 0.6) * f2 * RIG.scr2Amt * 0.75 / (1 + dq * dq * 14) / Math.max(0.3, sk);
+      ph = (n ? Math.max(0, nx * qx + ny * qy + nz * qz) * 0.85 + 0.15 : 0.6) * f2 * RIG.scr2Amt * 2.2 * pk / (1 + dq * dq * 14);
     }
     const rim = n ? Math.max(0, nx * RIG.rimDir.x + ny * RIG.rimDir.y + nz * RIG.rimDir.z) : 0;
-    // the screen's light competes with the lamp: where it's strong the warm recedes
-    const s2 = Math.min(1, scr * 2.4 * sk);
-    const k = (RIG.amb + key * fall * 1.25 * kk * RIG.keyAmt) * (1 - 0.55 * s2);
+    // the screens' light competes with the warm: where it's strong the warm recedes
+    const blue = scr * sk + ph;
+    const s2 = Math.min(1, blue * 2.4);
+    const k = (RIG.amb + key * fall * 1.25 * kk * RIG.keyAmt) * (1 - 0.7 * s2);
     outC.push(
-      RIG.keyCol[0] * k + RIG.scrCol[0] * scr * 4.2 * sk + RIG.rimCol[0] * rim * 0.35 * rk,
-      RIG.keyCol[1] * k + RIG.scrCol[1] * scr * 4.2 * sk + RIG.rimCol[1] * rim * 0.35 * rk,
-      RIG.keyCol[2] * k + RIG.scrCol[2] * scr * 4.2 * sk + RIG.rimCol[2] * rim * 0.35 * rk,
+      RIG.keyCol[0] * k + RIG.scrCol[0] * blue * 4.2 + RIG.rimCol[0] * rim * 0.35 * rk,
+      RIG.keyCol[1] * k + RIG.scrCol[1] * blue * 4.2 + RIG.rimCol[1] * rim * 0.35 * rk,
+      RIG.keyCol[2] * k + RIG.scrCol[2] * blue * 4.2 + RIG.rimCol[2] * rim * 0.35 * rk,
     );
-    outW.push(1 + ((key * fall * 1.5 * kk * RIG.keyAmt + scr * 1.2 * sk) - 0.45 * RIG.keyAmt) * 0.45 * wk);
+    outW.push(1 + ((key * fall * 1.5 * kk * RIG.keyAmt + blue * 1.2) - 0.45 * RIG.keyAmt) * 0.45 * wk);
   }
 }
