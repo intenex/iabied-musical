@@ -23,6 +23,8 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
    - Doors are now opened by hand (abd8fb72).
    - toy-props is building the interaction QA tool, which every scene runs before review.
 3. **Music:** the user has Suno credits for background music. The prompts are in `docs/show-music.md` (eight cues), waiting for the user's takes in `songs/show-cues/<cue>/`.
+5. **"Brother and sister should be the same race."** June, Felix and Ada now share one warm brown skin tone, hair and eyes, with a family nose and brow line; Mr. Okafor is unchanged (15432528, c08ec518). The lineup was sent to the user.
+6. **The ice-cube beat** in 01 now holds on Felix with the glass, then cuts to an insert of the ice cube (the Director's new `insert` shot, 4cb24a56).
 4. **Side questions** now render like scenes (c7543ff8): ids `book-NN~side`, staged as the kitchen stands at the side's place in its scene.
 
 
