@@ -218,6 +218,11 @@ export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> =
   palm: { pos: [0.0, -0.016, 0.04], rot: [0, 0, 0] },
   side: { pos: [0.0, -0.018, 0.05], rot: [0, 0, 0] },
   fist: { pos: [0.004, -0.018, 0.05], rot: [0, 0, 0] },
+  // a cylinder held round its body: its axis one radius (plus the skin) below the palm, at mid-palm, so the
+  // palm lies on its wall and the fingers wrap the outside (hand space at a hand scale of ~1.5; palm 0.0115 thick)
+  cupS: { pos: [0.002, -0.0377, 0.03], rot: [0, 0, 0] }, // the glass, r 0.037
+  cupM: { pos: [0.002, -0.0417, 0.03], rot: [0, 0, 0] }, // a mug, r 0.043
+  cupL: { pos: [0.002, -0.0477, 0.028], rot: [0, 0, 0] }, // the carton, r 0.052
 };
 
 // ------------------------------------------------------------------ wardrobes
@@ -745,6 +750,36 @@ export class ToyCharacter {
     f.updateWorldMatrix(true, false);
     return f.matrixWorld.clone();
   }
+  /**
+   * the lowest point of a posed hand's surface (world y): the palm's underside corners and every finger and
+   * thumb joint and tip, less their radii (for resting a hand on the table without sinking into it)
+   */
+  handLowest(side: 'L' | 'R') {
+    const H = this.hands[side];
+    H.frame.updateWorldMatrix(true, true);
+    const k = this.S * DIMS[this.id].hand;
+    const P = HAND.palm;
+    let low = Infinity;
+    const at = (o: THREE.Object3D, p: THREE.Vector3, r: number) => {
+      low = Math.min(low, p.applyMatrix4(o.matrixWorld).y - r * k);
+    };
+    const mx = H.mirror ? -1 : 1;
+    // (the frame and the bones are in hand space; their world matrices carry the figure's and the hand's scale)
+    for (const x of [-P.w, P.w]) for (const z of [0.004, P.len]) at(H.frame, new THREE.Vector3(x, -P.th, z), 0);
+    HAND.fingers.forEach((fg, i) => {
+      const b1 = H.bones[1 + i * 2], b2 = H.bones[2 + i * 2];
+      at(b1, new THREE.Vector3(), fg.r);
+      at(b2, new THREE.Vector3(), fg.r * 0.96);
+      const d2 = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), HAND.bindCurl * 2).multiplyScalar(fg.l2);
+      at(b2, d2, fg.r * 0.86);
+    });
+    const t1 = H.bones[7], t2 = H.bones[8];
+    at(t1, new THREE.Vector3(), HAND.thumb.r);
+    at(t2, new THREE.Vector3(), HAND.thumb.r * 0.92);
+    at(t2, new THREE.Vector3(HAND.thumbDir[0] * mx, HAND.thumbDir[1], HAND.thumbDir[2]).multiplyScalar(HAND.thumb.l2), HAND.thumb.r * 0.82);
+    return low;
+  }
+
   /** the world matrix where a held prop's grip frame should go */
   gripWorld(side: 'L' | 'R', grip: keyof typeof GRIPS) {
     const g = GRIPS[grip];

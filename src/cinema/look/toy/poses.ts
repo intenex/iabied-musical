@@ -104,7 +104,8 @@ export function armsOnTable(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
   const [x0, z0, x1, z1] = table.rect;
   const mk = (s: number): ArmPose => {
     const sh = shoulderAt(c, pelvis, yaw, lean, s);
-    const elbowY = table.top + 0.05;
+    // the elbow's sleeve rests on the top (a fat toy sleeve: its centre ~6.5 cm up)
+    const elbowY = table.top + 0.065;
     const drop = sh.y - elbowY;
     const horiz = drop < D.upper ? Math.sqrt(D.upper * D.upper - drop * drop) : 0;
     const elbow = sh.clone().addScaledVector(fw, horiz * 0.92).addScaledVector(lft, 0.035 * s * spread);

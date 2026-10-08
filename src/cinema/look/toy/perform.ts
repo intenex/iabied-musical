@@ -47,10 +47,24 @@ export const EYE_CHEAT = 0.35;
 const PICK = { reach: 0.38, lift: 0.55 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.5, back: 0.45 };
+/** showing a held page: how far out from the chest (m at S 1.45), and the most it turns toward the other, to the holding hand's side and across the body (rad) */
+const SHOW = { reach: 0.34, side: 1.0, cross: 0.35 };
+/** a held prop keeps this far from the torso and the head (m) */
+const BODY_CLEAR = 0.03;
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
-/** the box resting at the hip: how far out from the hip it sits, and how far it drops (m, at S 1.45) */
-const BOX_REST = { out: 0.16, drop: -0.1 };
+/** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
+const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
+/** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
+const HAND_LEN = 0.098;
+/** what stands on the table that a free hand must clear: radius and height (m) */
+const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
+/** hands folded on the table: each wrist this far from the middle, and the two wrists' heights over the table (m, at S 1.45) */
+const CLASP = { apart: 0.06, under: 0.022, top: 0.048 };
+/** the box at rest while its carrier stands: how far round it swings toward the far side (rad), how far out it sits and how far it drops (m, at S 1.45) */
+const BOX_REST = { turn: 0.7, out: 0.31, drop: -0.1 };
+/** fingers on a carried box: nearly flat along its side (curled fingers would sink into the wall) */
+const BOX_FINGERS: FingerPose = { curl: [0.14, 0.16, 0.18], tip: 0.4, spread: 0.04, thumb: 0.05, thumbCurl: 0.05 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -81,6 +95,8 @@ export interface PerformCtx {
   grip(name: string, second?: boolean): THREE.Matrix4 | null;
   /** is the shot a single/close on someone (no eye-line cheat then) */
   cheat: number;
+  /** a prop's bounding box in its own frame (for keeping held props clear of the body) */
+  box?(name: string): THREE.Box3 | null;
 }
 
 /** a prop's free world matrix (rest spot, or where an actor put it down), exactly as the set lays it */
@@ -402,6 +418,8 @@ export class Performer {
   }
   private lastState: StageFrame['state'] | null = null;
 
+  /** the hands busy with a prop this sub-frame, per actor */
+  private busyHands = new Map<CastId, Set<'L' | 'R'>>();
   /** props in a hand this sub-frame: the holder and the wrist (for eye-lines to a held thing) */
   private heldBy = new Map<string, { c: ToyCharacter; hand: 'L' | 'R'; wrist: THREE.Vector3 }>();
   private bodies = new Map<CastId, BodyPose>();
@@ -443,11 +461,27 @@ export class Performer {
         b.plan.c.pose(b.body);
       }
     }
+    // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
+    const [x0, z0, x1, z1] = TABLE.rect;
+    for (const [id, b] of bodies) {
+      let moved = false;
+      for (const s of ['L', 'R'] as const) {
+        if (this.busyHands.get(id)?.has(s)) continue;
+        const w = b.body.arms[s].wrist;
+        if (w.x < x0 - 0.05 || w.x > x1 + 0.05 || w.z < z0 - 0.05 || w.z > z1 + 0.05 || w.y > TABLE.top + 0.15) continue;
+        const low = b.plan.c.handLowest(s);
+        if (low < TABLE.top + 0.002) {
+          w.y += TABLE.top + 0.003 - low;
+          moved = true;
+        }
+      }
+      if (moved) b.plan.c.pose(b.body);
+    }
     return holds.map((h) => this.resolveHold(h, ctx));
   }
 
   private resolveHold(h: PropHold, ctx: PerformCtx): PropHold {
-    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist'; used?: THREE.Matrix4; setGrip?: THREE.Matrix4 | null } })._attach;
+    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: GripKind; used?: THREE.Matrix4; setGrip?: THREE.Matrix4 | null } })._attach;
     if (!p) return h;
     void ctx;
     // the set hangs the prop by ITS grip: obj = gripWorld · grip⁻¹; when this hand holds it by another
@@ -501,9 +535,21 @@ export class Performer {
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
     this.talkBeats(plan, body, cue, t, at, sitBlend > 0.98);
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
-    this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
-    // hands never sink into the table
-    for (const s of ['L', 'R'] as const) keepAboveTable(body.arms[s].wrist, c);
+    const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
+    this.busyHands.set(plan.id, busy);
+    // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
+    this.avoidTableProps(plan, body, f, busy);
+    // hands never sink into the table: a palm-down hand resting on it lies flatter, its fingertips on the wood
+    for (const s of ['L', 'R'] as const) {
+      const a = body.arms[s];
+      keepAboveTable(a.wrist, c);
+      if (busy.has(s)) continue;
+      const [x0, z0, x1, z1] = TABLE.rect;
+      const onTable = a.wrist.x > x0 && a.wrist.x < x1 && a.wrist.z > z0 && a.wrist.z < z1;
+      const palmDown = V(0, 1, 0).applyQuaternion(a.hand).y;
+      const near = onTable ? (1 - ss(0.03, 0.07, a.wrist.y - TABLE.top)) * ss(0.4, 0.8, palmDown) : 0;
+      if (near > 0) a.fingers = mixFingers(a.fingers ?? HANDS.rest, TABLE_FINGERS, near);
+    }
     return body;
   }
 
@@ -557,7 +603,8 @@ export class Performer {
     };
     const pick = (i: number, t0: number): RestVariant => {
       const cue = this.scene.director.actor(plan.id, t0);
-      const w: Record<RestVariant, number> = { table: 0.6, clasp: 0.8, mug: this.mugFree(plan) ? 0.9 : 0, chin: 0.8, back: 0.8 };
+      // (no 'clasp': the toy's short arms and fat sleeves can't fold or clasp without the forearms meeting)
+      const w: Record<RestVariant, number> = { table: 0.8, clasp: 0, mug: this.mugFree(plan) ? 0.9 : 0, chin: 0.8, back: 0.8 };
       if (cue.emotion === 'tired' || cue.emotion === 'sleepy' || plan.c.id === 'june') {
         w.chin += 1.2;
         w.back += 0.4;
@@ -566,10 +613,7 @@ export class Performer {
         w.back += 1;
         w.mug += 0.5;
       }
-      if (cue.emotion === 'serious' || cue.emotion === 'worried') {
-        w.clasp += 1;
-        w.table += 0.5;
-      }
+      if (cue.emotion === 'serious' || cue.emotion === 'worried') w.table += 1.2;
       let tot = 0;
       for (const v of Object.values(w)) tot += v;
       let r = H(i * 3.1 + 0.7) * tot;
@@ -618,16 +662,19 @@ export class Performer {
     const sgOf = (s: 'L' | 'R') => (s === 'L' ? 1 : -1);
     switch (v) {
       case 'clasp': {
-        // arms folded on the table: each forearm across, the hand tucked by the other elbow
-        lean = 0.14;
-        const mid = body.pelvis.clone().addScaledVector(fw, D.thigh * 0.9 + 0.02 * S);
-        mid.y = TABLE.top + 0.03 * S;
+        // hands folded on the table: the forearms in a V (never crossed), the near hand resting on the back of
+        // the far one (the toy's short arms can't fold across, and crossed sleeves would pass through each other)
+        lean = 0.12;
+        const a2 = armsOnTable(c, body.pelvis, body.yaw, (body.spine?.lean ?? 0) + lean, TABLE, 0.9, 0.95);
+        const meet = a2.L.wrist.clone().lerp(a2.R.wrist, 0.5);
         for (const s of ['L', 'R'] as const) {
           const sg = sgOf(s);
-          arms[s].wrist.copy(mid).addScaledVector(lft, -sg * 0.1 * S).addScaledVector(fw, s === near ? 0.02 * S : -0.015 * S).addScaledVector(UP, s === near ? 0.028 * S : 0);
-          arms[s].hand = frameZY(lft.clone().multiplyScalar(-sg).addScaledVector(fw, 0.25).setY(-0.05), UP);
-          arms[s].fingers = HANDS.relaxed;
-          arms[s].pole = lft.clone().multiplyScalar(sg).add(V(0, -0.5, 0)).addScaledVector(fw, -0.2);
+          const top = s === near;
+          arms[s].wrist.copy(meet).addScaledVector(lft, sg * CLASP.apart * S).addScaledVector(fw, (top ? 0.012 : -0.008) * S);
+          arms[s].wrist.y = TABLE.top + (top ? CLASP.top : CLASP.under) * S;
+          arms[s].hand = frameZY(lft.clone().multiplyScalar(-sg).addScaledVector(fw, 0.5).setY(top ? -0.16 : -0.03), UP);
+          arms[s].fingers = top ? HANDS.rest : mixFingers(HANDS.flat, HANDS.rest, 0.5);
+          arms[s].pole = a2[s].pole;
         }
         break;
       }
@@ -844,7 +891,8 @@ export class Performer {
   }
 
   // ---------------------------------------------------------------- props in hand
-  private handsAndProps(plan: ActorPlan, body: BodyPose, st: ActorState, t: number, ctx: PerformCtx, holds: PropHold[], at: { x: number; z: number; yaw: number; seat?: unknown }, seated: boolean) {
+  private handsAndProps(plan: ActorPlan, body: BodyPose, st: ActorState, t: number, ctx: PerformCtx, holds: PropHold[], at: { x: number; z: number; yaw: number; seat?: unknown }, seated: boolean): Set<'L' | 'R'> {
+    const busy = new Set<'L' | 'R'>();
     const c = plan.c;
     // what each hand holds right now, from my plan (the Blocking says held/not; the plan says which hand)
     const held = new Map<string, HandEvent>();
@@ -870,6 +918,7 @@ export class Performer {
       const u = (t - e.t) / PUT.carry;
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       for (const s of hands) {
+        busy.add(s);
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st);
         if (!spotM) continue;
         const gUse = this.gripFor(ctx, e.prop, s, e.hand === 'B');
@@ -894,6 +943,7 @@ export class Performer {
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       const picking = e.t > 0.05 && t < e.t + PICK.reach + PICK.lift;
       for (const s of hands) {
+        busy.add(s);
         const hp = this.holdPose(plan, body, prop, s, seated, at, t, st);
         const a = body.arms[s];
         if (picking) {
@@ -918,7 +968,9 @@ export class Performer {
           a.hand.copy(hp.hand);
           a.fingers = hp.fingers;
           a.pole = hp.pole ?? a.pole;
-          if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), this.gripFor(ctx, prop, s, e.hand === 'B'), ctx.grip(prop)));
+          const used = this.gripFor(ctx, prop, s, e.hand === 'B');
+          if (e.hand !== 'B') this.clearOfBody(c, body, s, a, prop, used, ctx);
+          if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
       }
     }
@@ -926,6 +978,49 @@ export class Performer {
     void lft;
     void D;
     void lastPick;
+    return busy;
+  }
+
+  /**
+   * a free hand that would land on or in a standing table prop (the glass, a mug, the carton, the kettle) is
+   * pushed aside until its palm and fingers clear it; the actor's own mug is skipped while a rest pose holds it
+   */
+  private avoidTableProps(plan: ActorPlan, body: BodyPose, f: StageFrame, busy: Set<'L' | 'R'>) {
+    const t = f.t;
+    const S1 = plan.c.S / 1.45;
+    const own = plan.c.id === 'june' ? 'mug2' : plan.c.id === 'felix' ? 'mug' : '';
+    const obst: { c: THREE.Vector3; r: number; h: number }[] = [];
+    for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
+      if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
+      if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
+      const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+      if (!m) continue;
+      obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h });
+    }
+    if (!obst.length) return;
+    for (const s of ['L', 'R'] as const) {
+      if (busy.has(s)) continue;
+      const a = body.arms[s];
+      for (let it = 0; it < 3; it++) {
+        const Z = V(0, 0, 1).applyQuaternion(a.hand);
+        const push = V();
+        for (const k of [0.0, 0.35, 0.7, 1.0]) {
+          const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
+          for (const o of obst) {
+            if (p.y > o.c.y + o.h + 0.03 || p.y < o.c.y - 0.03) continue;
+            const d = V(p.x - o.c.x, 0, p.z - o.c.z);
+            const need = o.r + 0.035 * S1;
+            const L = d.length();
+            if (L >= need) continue;
+            const dir = L > 1e-4 ? d.multiplyScalar(1 / L) : leftOf(body.yaw);
+            const v = dir.multiplyScalar(need - L);
+            if (v.length() > push.length()) push.copy(v);
+          }
+        }
+        if (push.lengthSq() < 1e-8) break;
+        a.wrist.add(push);
+      }
+    }
   }
 
   /** 0 = the box carried in front, 1 = resting at the hip: after standing still a moment, back before a walk */
@@ -958,12 +1053,53 @@ export class Performer {
     return toCam.dot(leftOf(at.yaw)) > 0 ? -1 : 1;
   }
 
+  /**
+   * a held prop never sinks into its holder: its box (corners, edge midpoints, centre) is tested against the
+   * torso (an ellipsoid round the chest) and the head (a sphere), each grown by BODY_CLEAR, and the hand moves
+   * forward until every point is clear
+   */
+  private clearOfBody(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', a: ArmPose, prop: string, used: THREE.Matrix4, ctx: PerformCtx) {
+    const bx = ctx.box?.(prop);
+    if (!bx) return;
+    const kind = gripKind(prop, s);
+    const S1 = c.S / 1.45;
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const lean = body.spine?.lean ?? 0;
+    const d = DIMS[c.id];
+    const chestC = shoulderAt(c, body.pelvis, body.yaw, lean, 1).add(shoulderAt(c, body.pelvis, body.yaw, lean, -1)).multiplyScalar(0.5).addScaledVector(UP, -0.13 * S1);
+    const rx = d.chestR[0] * c.S + BODY_CLEAR, ry = 0.2 * S1 + BODY_CLEAR, rz = (d.chestR[2] + d.belly) * c.S + BODY_CLEAR;
+    const head = approxHead(c, body);
+    const hr = 0.14 * c.S * d.headScale + BODY_CLEAR;
+    const local: THREE.Vector3[] = [];
+    const L3 = (lo: number, hi: number) => [lo, (lo + hi) / 2, hi];
+    for (const x of L3(bx.min.x, bx.max.x)) for (const y of L3(bx.min.y, bx.max.y)) for (const z of L3(bx.min.z, bx.max.z)) local.push(V(x, y, z));
+    const usedInv = used.clone().invert();
+    for (let it = 0; it < 3; it++) {
+      const gw = new THREE.Matrix4().compose(a.wrist.clone().add(c.gripLocal(s, kind).applyQuaternion(a.hand)), a.hand, V(1, 1, 1));
+      const obj = gw.multiply(usedInv);
+      let push = 0;
+      for (const l of local) {
+        const p = l.clone().applyMatrix4(obj);
+        const q = p.clone().sub(chestC);
+        const x = q.dot(lft), y = q.dot(UP), z = q.dot(fw);
+        const k = 1 - (x / rx) ** 2 - (y / ry) ** 2;
+        if (k > 0 && z < rz * Math.sqrt(k)) push = Math.max(push, rz * Math.sqrt(k) - z);
+        const h = p.clone().sub(head);
+        const hx = h.dot(lft), hy = h.dot(UP), hz = h.dot(fw);
+        const kk = hr * hr - hx * hx - hy * hy;
+        if (kk > 0 && hz < Math.sqrt(kk)) push = Math.max(push, Math.sqrt(kk) - hz);
+      }
+      if (push < 1e-4) break;
+      a.wrist.addScaledVector(fw, push);
+    }
+  }
+
   /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
   private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
     const g = (ctx.grip(prop) ?? new THREE.Matrix4()).clone();
-    if (hand === 'L' && (prop === 'letter' || prop === 'sandwich')) g.elements[12] = -g.elements[12];
-    return g;
+    return hand === 'L' ? mirrorGrip(g) : g;
   }
 
   private holdsAny(plan: ActorPlan, t: number) {
@@ -1031,11 +1167,19 @@ export class Performer {
           pose.fingers = r.fingers;
         }
         if (show > 0) {
+          // held out toward the other, its face to them: from the chest, never further across the body than
+          // SHOW.cross, and out to the holding hand's side, so the page clears the chest and the chin
           const other = this.otherActor(plan.id, this.lastFrame!);
           const tp = other ? this.targetPoint(other, this.lastFrame!, null) : null;
-          const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
-          const d = (tp ? tp.clone().sub(sh) : fw.clone()).setY(0).normalize();
-          const C = sh.clone().addScaledVector(d, 0.3 * S).addScaledVector(lft, sg * 0.08 * S).addScaledVector(UP, 0.06 * S);
+          const shL = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, 1);
+          const shR = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, -1);
+          const chest = shL.clone().add(shR).multiplyScalar(0.5).addScaledVector(UP, -0.1 * S);
+          const d = (tp ? tp.clone().sub(chest) : fw.clone()).setY(0).normalize();
+          // the angle from the facing to the other, + toward the actor's left; limited, more so across the body
+          const a0 = Math.atan2(d.dot(lft), d.dot(fw));
+          const a = sg > 0 ? clamp(a0, -SHOW.cross, SHOW.side) : clamp(a0, -SHOW.side, SHOW.cross);
+          const out = fw.clone().applyAxisAngle(UP, a);
+          const C = chest.clone().addScaledVector(out, SHOW.reach * S).addScaledVector(lft, sg * 0.07 * S).addScaledVector(UP, 0.03 * S);
           const r = pageAt(C, d.clone().addScaledVector(UP, 0.15));
           pose.wrist.lerp(r.wrist, show);
           pose.hand.slerp(r.hand, show);
@@ -1080,31 +1224,22 @@ export class Performer {
     void at;
     switch (prop) {
       case 'box': {
-        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its grips.
-        // Standing still, it shifts round to rest on the hip away from the master camera (the side all the
-        // coverage lives on), so the carrier's body hides it from singles and over-the-shoulders.
+        // carried in front at the waist: the box placed first (its front to the carrier), both hands from its
+        // grips. Standing still, box and arms swing together round toward the side away from the master camera
+        // (the side all the coverage lives on) and drop to rest against the thighs, so the carrier's body screens
+        // it from singles and over-the-shoulders; the hands keep their grips, nothing crosses the body.
         const ctx = this.ctx!;
         const S1 = c.S / 1.45;
         const u = this.boxRestU(plan.id, t);
-        let m: THREE.Matrix4;
-        if (u <= 0) {
-          const bottom = body.pelvis.clone().addScaledVector(fw, 0.27 * S1).addScaledVector(UP, 0.02 * S1);
-          m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI), V(1, 1, 1));
-        } else {
-          const side = this.awaySide(plan.id, t);
-          const hw = DIMS[c.id].pelvis[0] * c.S;
-          // round the body on an arc: from straight ahead to the hip
-          const ang = (Math.PI / 2) * 0.78 * u * side;
-          const dir = fw.clone().applyAxisAngle(UP, ang);
-          const rad = 0.27 * S1 + (hw + BOX_REST.out - 0.27 * S1) * u;
-          const bottom = body.pelvis.clone().addScaledVector(dir, rad).addScaledVector(UP, (0.02 * S1) * (1 - u) + BOX_REST.drop * S1 * u);
-          // the box turns with its arc: at the left hip its +X (the right hand's side) faces forward, so the
-          // near hand crosses to its front and the far hand holds its back; mirrored at the right hip
-          const yaw = body.yaw + Math.PI + side * (Math.PI / 2) * u;
-          m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, yaw), V(1, 1, 1));
-        }
+        const side = u > 0 ? this.awaySide(plan.id, t) : 1;
+        const ang = BOX_REST.turn * u * side;
+        const dir = fw.clone().applyAxisAngle(UP, ang);
+        const bottom = body.pelvis.clone().addScaledVector(dir, (0.27 + (BOX_REST.out - 0.27) * u) * S1).addScaledVector(UP, (0.02 + (BOX_REST.drop - 0.02) * u) * S1);
+        const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI + ang), V(1, 1, 1));
         const r = this.handForGrip(c, s, m.multiply(this.gripFor(ctx, 'box', s, true)), 'box');
-        return { ...r, fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
+        const lftB = leftOf(body.yaw + ang);
+        // the elbows out to the sides (the forearms run along the box's sides, never through its walls)
+        return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * 1.4).add(V(0, -0.45, 0)).addScaledVector(dir, -0.25) };
       }
       case 'letter': {
         // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
@@ -1301,13 +1436,21 @@ function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: numb
 function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
   const [x0, z0, x1, z1] = TABLE.rect;
   if (w.x < x0 - 0.02 || w.x > x1 + 0.02 || w.z < z0 - 0.02 || w.z > z1 + 0.02) return;
-  const min = TABLE.top + 0.018 * c.S / 1.45;
+  const min = TABLE.top + 0.021 * c.S / 1.45;
   if (w.y < min) w.y = min;
 }
 
-function gripKind(prop: string, s: 'L' | 'R'): 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' {
+type GripKind = 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' | 'cupS' | 'cupM' | 'cupL';
+function gripKind(prop: string, s: 'L' | 'R'): GripKind {
   void s;
   switch (prop) {
+    case 'glass':
+      return 'cupS';
+    case 'mug':
+    case 'mug2':
+      return 'cupM';
+    case 'carton':
+      return 'cupL';
     case 'letter':
     case 'sandwich':
       return 'pinch';
@@ -1322,7 +1465,22 @@ function gripKind(prop: string, s: 'L' | 'R'): 'pinch' | 'wrap' | 'palm' | 'side
   }
 }
 
-function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist', used?: THREE.Matrix4, setGrip?: THREE.Matrix4 | null): PropHold {
+/**
+ * a right hand's grip frame mirrored for the left hand (the left hand is the right mirrored in its X): the
+ * frame's position and its back-of-hand (Y) and fingertip (Z) directions reflected across the prop's YZ plane,
+ * X re-derived so it stays a rotation. A glass held in the left hand stays upright, its wall on the palm.
+ */
+function mirrorGrip(g: THREE.Matrix4): THREE.Matrix4 {
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
+  g.extractBasis(X, Y, Z);
+  const p = new THREE.Vector3().setFromMatrixPosition(g);
+  Y.x = -Y.x;
+  Z.x = -Z.x;
+  X.crossVectors(Y, Z).normalize();
+  return new THREE.Matrix4().makeBasis(X, Y.normalize(), Z.normalize()).setPosition(-p.x, p.y, p.z);
+}
+
+function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: GripKind, used?: THREE.Matrix4, setGrip?: THREE.Matrix4 | null): PropHold {
   return Object.assign(h, { _attach: { c, hand, grip, used, setGrip } });
 }
 

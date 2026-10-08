@@ -23,6 +23,8 @@ const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'ok
 /** look-dev: &toycam=wide|window|kitchen|door|hall|reverse forces one of the set's cameras */
 const DEBUG_CAM = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toycamdebug');
 const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
+/** look-dev: &toypropdebug=<prop> logs where the set puts a prop each frame, and who holds it */
+const DEBUG_PROP = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypropdebug') : null;
 /** look-dev: &toycam=x,y,z,tx,ty,tz[,fov] places a free camera (for checking contacts up close) */
 const FREE_CAM = FORCE_CAM && /^[-\d.]+(,[-\d.]+){5,6}$/.test(FORCE_CAM) ? FORCE_CAM.split(',').map(Number) : null;
 /** a head's height in world metres (camera.ts framings scale with it) */
@@ -130,6 +132,7 @@ class ToyLook implements Look {
         if (!p) return null;
         return (second ? p.grip2 : p.grip) ?? p.grip;
       },
+      box: (name) => this.localBox(name),
     };
     // 2. the shot's plan: anything searched (the over-the-shoulder angle, a swing that clears the other's
     // props from the edge) is chosen once per shot from poses sampled across it, so nothing pops mid-shot
@@ -155,6 +158,12 @@ class ToyLook implements Look {
     for (const name of Object.keys(PROP_REST)) this.set.hold(name, byProp.get(name) ?? null);
     for (const seat of ['chair-june', 'chair-felix']) this.set.chairSlide?.(seat, this.chairOut(f, seat));
     this.set.update(f, sub);
+    if (DEBUG_PROP && sub.k === 0) {
+      const pr = this.set.prop(DEBUG_PROP);
+      const h = holds.find((x) => x.prop === DEBUG_PROP);
+      for (const [id, c] of this.chars) console.warn(`[toy-prop] ${id} handL ${new THREE.Vector3().setFromMatrixPosition(c.handWorld('L')).toArray().map((x) => x.toFixed(3))} handR ${new THREE.Vector3().setFromMatrixPosition(c.handWorld('R')).toArray().map((x) => x.toFixed(3))} hold grip ${h?.grip ? new THREE.Vector3().setFromMatrixPosition(h.grip).toArray().map((x) => x.toFixed(3)) : '-'}`);
+      if (pr) console.warn(`[toy-prop] t ${f.t.toFixed(2)} ${DEBUG_PROP} at ${(pr.obj.updateWorldMatrix(true, false), new THREE.Vector3().setFromMatrixPosition(pr.obj.matrixWorld)).toArray().map((x) => x.toFixed(3))} up ${new THREE.Vector3(0, 1, 0).applyQuaternion(pr.obj.getWorldQuaternion(new THREE.Quaternion())).toArray().map((x) => x.toFixed(2))} visible ${pr.obj.visible} held ${h ? (h.grip ? 'grip' : 'set') : 'no'} by ${Object.entries(f.state.actors).filter(([, a]) => a.hold.L === DEBUG_PROP || a.hold.R === DEBUG_PROP).map(([id, a]) => id + (a.hold.L === DEBUG_PROP ? 'L' : 'R'))}`);
+    }
     // 6. light the eyes and the skin glow
     this.lightCast(cin, f);
     for (const c of this.chars.values()) c.setEnvLevel(this.set.envLevel ?? 1);
