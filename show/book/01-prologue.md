@@ -20,50 +20,51 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 
 @do JUNE close door ~
 @do JUNE go table ~
-FELIX: [delighted, hushed] Sis! Keep it down, Ada's asleep. I have news.
-JUNE: [tired] So do I. You first.
+FELIX: [hushed, happy to see her] Sis! Keep it down, Ada's asleep. [grinning] I have news.
+JUNE: [exhausted, a long sigh] So do I. [weary, a little shaky] You first.
 @do FELIX gesture raise ~
-FELIX: [grandly, reading] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." I'd be building the computers for the smartest AI on Earth. Stock options. A *fleece vest*. They want an answer by nine a.m.
-JUNE: [flat] Congratulations.
-FELIX: You're supposed to say, "A fleece vest!"
+FELIX: [reading it out, pleased with himself] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." [excited, talking normally] I'd be building the computers for the smartest AI on Earth. Stock options. A *fleece vest*. They want an answer by nine a.m.
+JUNE: [flat, forcing it out, close to tears] Congratulations.
+FELIX: [with a small laugh] You're supposed to say, "A fleece vest!"
 (JUNE sets the box down. A desk plant pokes out of it.)
 @do JUNE drop box
 @do FELIX drop letter
 @do FELIX look box
-FELIX: [slowing down] Is that... your desk?
-JUNE: [dry] The contents. The desk stayed. It has a bright future.
+@beat 1.2
+FELIX: [noticing the box, the smile fading] Is that your desk?
+JUNE: [a sad little laugh] The contents. [deadpan] The desk stayed. It has a bright future.
 @do JUNE sit chair-june
-FELIX: You quit? You loved that job.
-JUNE: [quietly] My job was making sure the AI we're building doesn't go wrong. Nobody knows how to do that yet. And nobody's waiting until they do.
+FELIX: [stunned, concerned] You quit? [gently] You loved that job.
+JUNE: [quietly, voice tight, holding it together] My job was making sure the AI we're building doesn't go wrong. [shaky breath] Nobody knows how to do that yet. [frightened, almost angry] And nobody's waiting until they do.
 
 ? side why-quit "Why not fix it from the inside?"
-FELIX: Why not stay and fix it from the inside?
-JUNE: [tired] I tried. Three years. Friends of mine stayed, and they do real work. But at a lab racing to be first, the safety team is the people saying "careful" while everyone else says "faster."
-FELIX: Somebody has to say careful.
-JUNE: Saying careful isn't a plan.
+FELIX: [gently, trying to understand] Why not stay and fix it from the inside?
+JUNE: [tired, a little hurt] I tried. Three years. [softer, being fair] Friends of mine stayed, and they do real work. [wearily, a dry edge] But at a lab racing to be first, the safety team is the people saying "careful" while everyone else says "faster."
+FELIX: [earnest, trying to help] Somebody has to say careful.
+JUNE: [quiet, deadpan, worn out] Saying careful isn't a plan.
 ?end
 
-FELIX: [gently teasing] Oh no. You've become one of those people. "If anyone builds it, everyone dies."
-JUNE: If anyone builds a superintelligence, the way we build AI now. A mind smarter than every human alive, at everything. Not a chatbot. That.
-FELIX: And then everyone... dies.
-JUNE: Everyone. Including whoever built it.
+FELIX: [nervous laugh, teasing to lighten the mood] Oh no. You've become one of those people. [spooky movie-trailer voice] "If anyone builds it, everyone dies."
+JUNE: [dead serious, intense] If anyone builds a superintelligence, the way we build AI now. [urgent, leaning in] A mind smarter than every human alive, at everything. [firm] Not a chatbot. [quiet, scared] That.
+FELIX: [half-laughing, unsettled] And then everyone... dies.
+JUNE: [quiet, certain, afraid] Everyone. [voice dropping] Including whoever built it.
 @beat 0.6
-JUNE: [quietly] Don't sign it.
-FELIX: [laughing] June. There's a *vest*.
-JUNE: Give me till nine.
+JUNE: [pleading, almost a whisper] Don't sign it.
+FELIX: [nervous laugh, deflecting] June. [mock-serious] There's a *vest*.
+JUNE: [desperate, urgent] Give me till nine.
 @do FELIX gesture sit-back ~
-FELIX: [sitting back] Fine. Till nine. Talk me out of it. When does it happen? Give me a date.
-JUNE: I can't.
-FELIX: [triumphant] Ha! Nobody can predict the future.
+FELIX: [sighs, humouring her] Fine. Till nine. [playful, challenging] Talk me out of it. When does it happen? [smug] Give me a date.
+JUNE: [frustrated, hesitant] I can't.
+FELIX: [triumphant, laughing] Ha! Nobody can predict the future!
 (JUNE nods at the glass in his hand.)
 @do JUNE look glass
 @do FELIX hold glass
 @do FELIX look glass
-JUNE: Your ice cube. Will it melt?
-FELIX: ...Obviously.
-JUNE: Then tell me which corner goes first. And the exact second it's gone.
+JUNE: [calm, pointed] Your ice cube. Will it melt?
+FELIX: [scoffs] ...Obviously.
+JUNE: [intense, quick] Then tell me which corner goes first. [pressing] And the exact second it's gone.
 @do FELIX drop glass
-FELIX: Nobody could tell you that.
-JUNE: [softly] But you know how it *ends*.
+FELIX: [defensive, faltering] Nobody could tell you that.
+JUNE: [softly, heavy with dread] But you know how it *ends*.
 @beat 1.0
-JUNE: That's the thing about the future, Felix.
+JUNE: [quiet, haunted, tender] That's the thing about the future, Felix.

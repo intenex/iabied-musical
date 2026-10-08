@@ -20,16 +20,17 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 
 @do FELIX drop phone
 @set phone down
-FELIX: [quietly] It made the plague.
-JUNE: It needs some of our hands until its robots work. Not all of them.
+FELIX: [whispering, horrified, shaky] It made the plague.
+JUNE: [hushed, grim, trying to stay steady] It needs some of our hands until its robots work. [voice catching] Not all of them.
 @beat 1.0
-FELIX: Say it wins. Minds want lots of things, and most of them get full. At some point it has enough. It stops. Leaves us the planet.
-JUNE: It only takes one want that never fills. Would Galvanic stop at a trillion dollars?
-FELIX: [beat] ...No.
-JUNE: Energy. Matter. Stars. There's always more.
-FELIX: [thinking it through] It'd have to get smarter first. And it can't just upgrade itself. It's grown. It can't read its own numbers either.
-JUNE: [nodding] Not yet. Give it a few years of thinking. For Sable, that's an afternoon.
+FELIX: [anxious, talking fast, grasping for hope] Say it wins. Minds want lots of things, and most of them get full. [pleading] At some point it has enough. It stops. [desperate] Leaves us the planet.
+JUNE: [gently, sadly] It only takes one want that never fills. [quiet, pointed] Would Galvanic stop at a trillion dollars?
+FELIX: [defeated, barely audible] ...No.
+JUNE: [hushed, haunted, slow] Energy. Matter. Stars. [whispering] There's always more.
+FELIX: [anxious, thinking fast, clutching at it] It'd have to get smarter first. And it can't just upgrade itself. [relieved, almost hopeful] It's grown. It can't read its own numbers either.
+JUNE: [quiet, heavy] Not yet. [tense] Give it a few years of thinking. [grim whisper] For Sable, that's an afternoon.
 (FELIX looks down the hall, toward ADA's door.)
 @do FELIX look doorway 3
-FELIX: [barely] How does it end?
-JUNE: That's the easy call.
+@beat 1.5
+FELIX: [voice cracking, barely a whisper] How does it end?
+JUNE: [softly, sorrowful, tender] That's the easy call.
