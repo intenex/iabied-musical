@@ -18,9 +18,9 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 1
 (11:52 p.m. FELIX's kitchen. He's at the table with a letter and a glass with an ice cube in it. Keys in the door. JUNE comes in carrying a cardboard box.)
 
+@do JUNE close door ~
 @do JUNE go table ~
 FELIX: [delighted, hushed] Sis! Keep it down, Ada's asleep. I have news.
-@set door closed ~
 JUNE: [tired] So do I. You first.
 @do FELIX gesture raise ~
 FELIX: [grandly, reading] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." I'd be building the computers for the smartest AI on Earth. Stock options. A *fleece vest*. They want an answer by nine a.m.

@@ -3,7 +3,7 @@
  "id": "book-05",
  "duration": 62.39,
  "scratch": false,
- "generatedAt": "2026-10-08T09:19:50.188Z",
+ "generatedAt": "2026-10-08T14:30:31.491Z",
  "audio": "/show/audio/book-05.m4a",
  "lines": [
   {
@@ -2736,7 +2736,7 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX at freezer",
+   "text": "FELIX at freezer-handle",
    "line": 0,
    "src": 14
   },
@@ -2756,8 +2756,8 @@
   },
   {
    "t": 0,
-   "kind": "set",
-   "text": "freezer open",
+   "kind": "do",
+   "text": "FELIX open freezer",
    "line": 0,
    "src": 17
   },
@@ -2791,8 +2791,8 @@
   },
   {
    "t": 37.89,
-   "kind": "set",
-   "text": "freezer closed",
+   "kind": "do",
+   "text": "FELIX close freezer",
    "line": 8,
    "src": 31
   },

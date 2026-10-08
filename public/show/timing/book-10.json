@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 70.68,
  "scratch": false,
- "generatedAt": "2026-10-08T09:20:12.222Z",
+ "generatedAt": "2026-10-08T14:30:42.212Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -2873,7 +2873,7 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX at door",
+   "text": "FELIX at door-handle",
    "line": 0,
    "src": 14
   },
@@ -2893,8 +2893,8 @@
   },
   {
    "t": 0,
-   "kind": "set",
-   "text": "door open",
+   "kind": "do",
+   "text": "FELIX open door",
    "line": 0,
    "src": 17
   },
@@ -2956,8 +2956,8 @@
   },
   {
    "t": 29.73,
-   "kind": "set",
-   "text": "door closed",
+   "kind": "do",
+   "text": "FELIX close door",
    "line": 10,
    "src": 37
   },

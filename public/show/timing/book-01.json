@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 101.46,
  "scratch": false,
- "generatedAt": "2026-10-08T09:19:32.536Z",
+ "generatedAt": "2026-10-08T14:30:25.339Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -169,7 +169,7 @@
     }
    ],
    "clip": "show/voice/8db23a4daa41d3e7.mp3",
-   "src": 22
+   "src": 23
   },
   {
    "i": 1,
@@ -4231,16 +4231,16 @@
   {
    "t": 0.6,
    "kind": "do",
-   "text": "JUNE go table",
+   "text": "JUNE close door",
    "line": 0,
    "src": 21
   },
   {
-   "t": 5.27,
-   "kind": "set",
-   "text": "door closed",
-   "line": 1,
-   "src": 23
+   "t": 0.6,
+   "kind": "do",
+   "text": "JUNE go table",
+   "line": 0,
+   "src": 22
   },
   {
    "t": 8,

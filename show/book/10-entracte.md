@@ -11,10 +11,10 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 <!-- Opens Act II on the knock from 09b: the downstairs neighbour, in a bathrobe, asks the plainest question of the night ("This thing gonna need you to show up?"), and it turns Felix from arguing to asking ("How would it actually go?"). Sets up: the path is invented, the ending isn't; Galvanic and its AI, Sable; one night on 200,000 chips; the most famous unsolved problem in math (the Riemann Hypothesis); AIs think out loud in English, for now (the song's new language); training strengthens WHATEVER thinking got the right answer (the song's seeds). June switches off the lamp: Act II is lit by the laptop's glow. Hands off to the film's log: "A story." -->
 
 @do JUNE sit chair-june
-@do FELIX at door
+@do FELIX at door-handle
 @do FELIX face porch
 @do OKAFOR at porch
-@set door open
+@do FELIX open door
 @set icecube 0.15
 (2:51 a.m. FELIX opens the door. MR. OKAFOR from downstairs, in a bathrobe.)
 
@@ -34,7 +34,7 @@ FELIX: [quietly] ...Goodnight, Mr. Okafor.
 @do OKAFOR exit outside ~
 OKAFOR: [shuffling off] Keep it down.
 (FELIX closes the door. He stays there, one hand on the latch.)
-@set door closed
+@do FELIX close door
 @beat 1.0
 FELIX: [quietly, not turning around] How would it actually go? Not a fable.
 JUNE: I can make one up. The path's invented. The ending isn't.

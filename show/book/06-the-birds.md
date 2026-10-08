@@ -13,7 +13,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do JUNE at window
 @do JUNE face window
 @do FELIX at table
-@set window open
+@do JUNE open window
 @set icecube 0.45
 (1:21 a.m. JUNE has opened the window. One star over the city. FELIX comes to stand beside her.)
 

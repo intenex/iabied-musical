@@ -3,7 +3,7 @@
  "id": "book-06",
  "duration": 37.64,
  "scratch": false,
- "generatedAt": "2026-10-08T09:19:54.110Z",
+ "generatedAt": "2026-10-08T14:30:36.186Z",
  "audio": "/show/audio/book-06.m4a",
  "lines": [
   {
@@ -1457,8 +1457,8 @@
   },
   {
    "t": 0,
-   "kind": "set",
-   "text": "window open",
+   "kind": "do",
+   "text": "JUNE open window",
    "line": 0,
    "src": 16
   },

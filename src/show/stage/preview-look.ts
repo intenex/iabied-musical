@@ -27,6 +27,9 @@ export const PREVIEW_MARKS: Record<string, [number, number]> = {
   fridge: [-1.7, -1.5],
   counter: [-1.0, -1.75],
   stove: [-0.35, -1.75],
+  'door-handle': [2.0, 1.3],
+  'window-handle': [0.85, -1.55],
+  'freezer-handle': [-1.25, -1.25],
 };
 
 const SEAT = 0.46;
