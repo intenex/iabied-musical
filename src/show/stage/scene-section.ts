@@ -25,6 +25,8 @@ const LOOKS: Record<string, () => Promise<{ createLook(): Look }>> = {
   toy: () => import('../../cinema/look/toy/look.ts'),
   lumen: () => import('../../cinema/look/lumen/look.ts'),
   preview: () => import('./preview-look.ts'),
+  // the overture and curtain call: the city outside, wrapping the toy kitchen for its interior
+  exterior: () => import('../../cinema/look/exterior/look.ts'),
 };
 
 const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('look') : null;
@@ -38,6 +40,7 @@ interface Loaded {
 /** which look is on screen at frame time t */
 function lookName(scene: SceneInfo, t: number): string {
   if (forced) return forced;
+  if (scene.meta.set === 'city' || scene.meta.set === 'city-dawn') return 'exterior';
   const lamp = scene.blocking.at(t).props.lamp;
   if (!lamp || lamp.value !== 'off') return 'toy';
   return t >= lamp.since + TOY_LIGHTS_OUT ? 'lumen' : 'toy';
