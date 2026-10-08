@@ -19,19 +19,20 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (11:52 p.m. FELIX's kitchen. He's at the table with a letter and a glass with an ice cube in it. Keys in the door. JUNE comes in carrying a cardboard box.)
 
 @do JUNE go table ~
-FELIX: [excited whisper, can barely contain himself] Sis! [whispering urgently] Keep it down, Ada's asleep. [giddy, grinning] I have news!
+FELIX: [hushed, happy to see her] Sis! Keep it down, Ada's asleep. [grinning] I have news.
 @set door closed ~
 JUNE: [exhausted, a long sigh] So do I. [weary, a little shaky] You first.
 @do FELIX gesture raise ~
-FELIX: [reading aloud with mock ceremony] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." [thrilled, speeding up] I'd be building the computers for the smartest AI on Earth! Stock options. [delighted, savouring it] A *fleece vest*. [proud] They want an answer by nine a.m.
+FELIX: [reading it out, pleased with himself] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." [excited, talking normally] I'd be building the computers for the smartest AI on Earth. Stock options. A *fleece vest*. They want an answer by nine a.m.
 JUNE: [flat, forcing it out, close to tears] Congratulations.
-FELIX: [laughing, playfully offended] You're supposed to say, [high, excited impression] "A fleece vest!"
+FELIX: [with a small laugh] You're supposed to say, "A fleece vest!"
 (JUNE sets the box down. A desk plant pokes out of it.)
 @do JUNE drop box
 @do FELIX drop letter
 @do FELIX look box
-FELIX: [slowing down, the smile fading, worried] Is that... your desk?
-JUNE: [a sad little laugh] The contents. [dry, bitter] The desk stayed. It has a bright future.
+@beat 1.2
+FELIX: [noticing the box, the smile fading] Is that your desk?
+JUNE: [a sad little laugh] The contents. [deadpan] The desk stayed. It has a bright future.
 @do JUNE sit chair-june
 FELIX: [stunned, concerned] You quit? [gently] You loved that job.
 JUNE: [quietly, voice tight, holding it together] My job was making sure the AI we're building doesn't go wrong. [shaky breath] Nobody knows how to do that yet. [frightened, almost angry] And nobody's waiting until they do.
