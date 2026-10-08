@@ -86,6 +86,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
 **Wrap-up (director, 2026-10-08 ~20:25 UTC, the 5-hour window at ~72%; resets 00:10 UTC):**
+- **Model rule (the user, 2026-10-08): always Opus 5.5, never Fable.** Relaunch both builders with `model: "opus"` on the Agent call (the 2026-10-08 evening builders ran on Fable).
 - toy-scenes was told to wrap up at the start of 04 (its note says where 04 stands); toy-props was asked for 03's QA and stops after it.
 - 02 r1 was rendering from the 5181 build (53fd4cd9); check `out/films-site/book-02/r1` and `out/scenes/release-02-r1.log`. 03 renders next from HEAD. Neither is in `scene-films.ts` or deployed yet.
 - The resume: the scheduled task `iabied-show-resume` could not be re-armed from the unattended run (the scheduled-tasks tools need a person's approval); its SKILL.md is updated to the current state, so "Run now" (or re-arming it) resumes correctly. A session-local one-shot also fires at 00:17 UTC if this app session is still open.

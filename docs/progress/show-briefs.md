@@ -1,6 +1,6 @@
 # The show: builder briefs (2026-10-08, the resume after the 19:10 UTC reset)
 
-Launch each as a background agent with the exact text below (names `toy-scenes` and `toy-props`). Replace `<M>` with the director session's scratchpad folder and `<S>` with the previous director session's scratchpad (read-only stills, tools and QA reports). On 2026-10-08 those were:
+Launch each as a background agent with the exact text below (names `toy-scenes` and `toy-props`), **on Opus: pass `model: "opus"` on every Agent call** (the user's rule, 2026-10-08: always Opus 5.5, never Fable). Replace `<M>` with the director session's scratchpad folder and `<S>` with the previous director session's scratchpad (read-only stills, tools and QA reports). On 2026-10-08 those were:
 
 - `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/58104d53-7599-43bc-acef-e150686fcecf/scratchpad`
 - `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad`
