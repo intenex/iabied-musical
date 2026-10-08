@@ -32,9 +32,12 @@ const HEAD = 0.44;
 /** the warm bounce off the lit table top into the faces (stylised fill, linear) */
 const FILL = 0.55;
 /** a screen's light on skin: a near-white cyan, gentle (the laptop's area light already lights the face) */
-const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], laptop: 0.6, phone: 0.9 };
-/** the street's sodium glow on the window-side cheek in the dark kitchen */
+const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], laptop: 0.6, phone: 0.6 };
+/** the street's sodium glow on the window-side cheek in the dark kitchen (June, at the laptop, a little warmer) */
 const CITY_KICK = 0.25;
+const CITY_KICK_JUNE = 0.35;
+/** the least of the warm fill any face gets, wherever it stands */
+const FILL_FLOOR = 0.4;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** portrait close-ups and singles, sized by height (m): air over the hair, and how far below the eyes the frame ends */
 const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
@@ -413,12 +416,13 @@ class ToyLook implements Look {
       c.setGlow(sAmt > 0.01 ? sDir : null, new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt));
       // fill: the lit table top's warm bounce; in the dark, a low sodium kick from the street in the window
       const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
-      const near = Math.max(0, 1 - Math.hypot(eye.x, eye.z) / 2.2);
+      // (a floor of it everywhere: a face by the door or the window never drops to a dark silhouette beside a lit one)
+      const near = Math.max(FILL_FLOOR, 1 - Math.hypot(eye.x, eye.z) / 2.2);
       const bounceDir = toView(tableP.sub(eye));
       const bounceCol = new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1) * (1 - dark));
       if (dl && dark > 0) {
         const cityDir = toView(dl.cityPos.clone().sub(eye));
-        const cityCol = dl.cityCol.clone().multiplyScalar(CITY_KICK * dark);
+        const cityCol = dl.cityCol.clone().multiplyScalar((id === 'JUNE' ? CITY_KICK_JUNE : CITY_KICK) * dark);
         c.setFill(bounceDir.clone().lerp(cityDir, dark).normalize(), bounceCol.add(cityCol));
       } else c.setFill(bounceDir, bounceCol);
     }
