@@ -92,6 +92,12 @@ function fitHeads(c: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; f
 
 const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lumendebug');
 
+/** coverage: how far singles and close-ups swing off the subject's eye-line (0 = on it, 0.5 = 45°) */
+const SINGLE_SWING = 0.4;
+const CLOSE_SWING = 0.45;
+/** the subject of a single, close-up or over-the-shoulder never looks closer than this to the lens (rad, ≈ 29°) */
+const EYE_CHEAT = 0.5;
+
 /** the toy look's head scale in camera.ts (src/cinema/look/toy/look.ts HEAD) */
 const TOY_HEAD = 0.44;
 
@@ -266,7 +272,9 @@ class LumenLook implements Look {
       fov = 22;
     } else {
       const close = shot.kind === 'close';
-      const swing = close ? 0.3 : 0.4;
+      // how far the camera swings off the subject's eye-line toward the wide's side: tan⁻¹(s/(1−s)),
+      // ≈ 39° for close-ups (a tight face looking near the lens reads as direct address), ≈ 34° for singles
+      const swing = close ? CLOSE_SWING : SINGLE_SWING;
       const dir = toOther.clone().multiplyScalar(1 - swing).addScaledVector(side, swing).normalize();
       const dist = H * (close ? 3.6 : 5.0) * (portrait ? 1.3 : 1);
       pos = a.clone().addScaledVector(dir, dist).add(V(0, close ? 0.01 : 0.04, 0));
@@ -340,6 +348,12 @@ class LumenLook implements Look {
     }
     const pf = { laptop: String(f.state.props.laptop?.value ?? 'on'), phone: phoneUp ? 'up' : 'down', phoneHeld, icecube: Number(f.state.props.icecube?.value ?? 0.1), t };
     const phonePos = V(0, 0, 0).applyMatrix4(this.props.phoneFrame(pf));
+    // a provisional camera (on the pass-1 heads) for the eye-line cheat below
+    const camEst = (() => {
+      const h0: Record<string, THREE.Vector3> = {};
+      for (const [id, ch] of this.cast) if (ch.visible && poses[id]) h0[id] = ch.headPoint(V(0, -0.01, 0.02));
+      return this.camera(f, h0, cin.portrait ? ROOM.wide.portrait : ROOM.wide.landscape, cin.portrait).pos;
+    })();
     // pass 2: faces and head aim (the head follows its eye-line on a spring; the eyes lead)
     for (const [id, ch] of this.cast) {
       const P = poses[id];
@@ -375,8 +389,28 @@ class LumenLook implements Look {
       const feel = scaleExpr(FEELING[cue.emotion], cue.emotionAmt);
       const base = id === 'JUNE' ? { lid: 0.3, browKnit: 0.12 } : { lid: 0.12 };
       P.face = addExpr(base, feel, mouth(cue, 1.05), { blink: cue.blink, browUp: cue.brow * 0.6 });
+      // the eye-line cheat: whoever the shot is on never looks within EYE_CHEAT of the lens (the other
+      // person's eyes can sit right behind the camera in close coverage and over-the-shoulders,
+      // which reads as direct address): the eyes, and the head most of the way, turn away from the lens
+      let cheatYaw = 0;
+      if (look && eyes[id] && f.shot.subject === id && f.shot.kind !== 'wide' && f.shot.kind !== 'establish') {
+        const e = eyes[id];
+        const toLook = look.clone().sub(e), toCam = camEst.clone().sub(e);
+        const dist = toLook.length();
+        const a = toLook.clone().setY(0).normalize(), c = toCam.clone().setY(0).normalize();
+        const ang = Math.acos(Math.max(-1, Math.min(1, a.dot(c))));
+        if (ang < EYE_CHEAT) {
+          // turn away from the lens: a positive rotation about +Y raises the heading atan2(x, z)
+          const sgn = a.x * c.z - a.z * c.x >= 0 ? 1 : -1;
+          const rot = (EYE_CHEAT - ang) * sgn;
+          toLook.applyAxisAngle(V(0, 1, 0), rot);
+          look!.copy(e).addScaledVector(toLook.normalize(), dist);
+          // the head turns with it (the actor's cheat: they play to a mark just beside the other's face)
+          cheatYaw = rot * 0.8;
+        }
+      }
       P.look = look;
-      P.yaw = Math.max(-1.2, Math.min(1.2, hy)) + tor.yaw;
+      P.yaw = Math.max(-1.2, Math.min(1.2, hy)) + tor.yaw + cheatYaw;
       P.pitch = Math.max(-0.5, Math.min(0.6, hp)) + tor.pitch + this.listenNod(id, t);
       P.roll = tor.roll;
       ch.pose(P);
