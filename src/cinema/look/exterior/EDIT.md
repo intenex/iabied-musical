@@ -51,7 +51,7 @@ All timings follow the medley. Shots are keyed to the fragment marks in the timi
 - **Change a camera move:** edit its keys in `overtureKeys` or `CURTAIN_SHOTS`. Each key is `{ t, pos, tgt, fov, hold? }`. A `hold` key drifts in a straight line to the next key. In 9:16, every fov is widened by `PORTRAIT_TAN`.
 - **Night or morning light:** `KEY_NIGHT`, `KEY_DAY`, `FILL_NIGHT` and `FILL_DAY` in `look.ts`. The grade is in `light()`.
 - **Staging (who walks where, waves, opens the window):** the `stage` list in `medley.ts`. It uses the Blocking's `@do`/`@set` vocabulary (`src/show/stage/blocking.ts`). Re-run the medley tool afterwards.
-- **The overture's last frame:** it matches book-01's first frame. It uses the toy look's `openingCam()` when that function is exported, and falls back to `CAMERAS.wide`.
+- **The overture's last frame:** it is book-01's exact first-frame camera, from the toy look's `openingCam()` (`src/cinema/look/toy/look.ts`). If the prologue's staging changes, the overture follows it.
 
 ## Render and release
 

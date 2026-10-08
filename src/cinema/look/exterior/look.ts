@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
-import { createLook as createToyLook } from '../toy/look.ts';
+import { createLook as createToyLook, openingCam } from '../toy/look.ts';
 import { night } from '../toy/set-night.ts';
 import { CAMERAS, WINDOW } from '../toy/set-layout.ts';
 import { STREET_Y } from '../toy/set-city.ts';
@@ -191,12 +191,8 @@ class ExteriorLook implements Look {
     group.add(this.toyGroup, this.worldGroup);
     this.aspect = cin.aspect;
     if (!this.curtain) {
-      const toyMod = (await import('../toy/look.ts')) as unknown as Record<string, unknown>;
-      const fn = toyMod.openingCam as ((s: SceneInfo, P: boolean, aspect: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number }) | undefined;
-      if (typeof fn === 'function') {
-        const pro = await loadScene(PROLOGUE);
-        this.opening = (P, aspect) => fn(pro, P, aspect);
-      }
+      const pro = await loadScene(PROLOGUE);
+      this.opening = (P, aspect) => openingCam(pro, P, aspect);
     }
     await this.toy.setup(cin, scene, this.toyGroup);
     this.world = buildWorld();
@@ -276,7 +272,7 @@ class ExteriorLook implements Look {
     return { pos, target, fov: this.fovP(fov, P) };
   }
 
-  /** the prologue's opening frame (book-01 at t = 0): from the toy look when it exports openingCam, else its master wide */
+  /** the prologue's opening frame: book-01's exact t = 0 camera (toy look openingCam); CAMERAS.wide only if the scene can't load */
   private opening?: (P: boolean, aspect: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
   private aspect = 16 / 9;
   private prologueCam(P: boolean) {
