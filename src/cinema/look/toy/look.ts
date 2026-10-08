@@ -49,6 +49,8 @@ const FOLLOW_MARGIN = 0.78;
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
 const FACE_MAX = 0.85;
+/** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
+const OTS_SLIVER = 0.16;
 /** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
 const SINGLE_SLIVER = 0.1;
 /** the fastest a long single may pan round its subject to follow the face (rad/s) */
@@ -775,8 +777,9 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
             continue;
           }
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
+        // (the foreground head a SOFT sliver: small, at the edge)
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - 0.22) * 3 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof + 4 * occlusion(c, s.a, s.b);
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect) + prof + 4 * occlusion(c, s.a, s.b);
         }
         if (err < bestErr) {
           bestErr = err;
