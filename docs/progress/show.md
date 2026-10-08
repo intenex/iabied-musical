@@ -85,28 +85,19 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
-**State:**
-- **book-01 r1 is released** (see Released). (It was rendering for release from 5bfb6abf (clean worktree `out/wtshow`, `show-release` preview on :5182; log `out/scenes/release-01-r1.log`).
-  - If the session ended mid-release: check whether `out/films-site/book-01/r1` exists. If it doesn't, re-run `bash render/scene.sh book-01 r1 http://127.0.0.1:5182 3`, after rebuilding the worktree at that commit or later.
-- **Done: the rest of the book-01 release:**
-  1. Add `'book-01': 'r1'` to `src/show/scene-films.ts`, then commit and push.
-  2. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`).
-  3. Deploy the site from a clean worktree (see 13-handoff step 9; copy `.vercel/project.json` into it).
-  4. Verify that `https://iabied-musical.vercel.app/#/show/book-01` plays the film.
-  5. Send the user the 540p phone cut (`out/scenes/book-01_*`; encode to ≤30 MB if needed).
-- **book-02** is approved (toy-scenes). Release it next, the same way, after a quick check with its latest commits.
-- **toy-scenes** was on 03; its resume note is `docs/progress/show-notes/look-toy.md`. Order: 03…09, 09b, 10–13 (dark kitchen), 14…19.
-- **toy-props** has finished the QA tool, the glass, doors and the closer, the dark kitchen, dawn, the fourth floor, the bow fixes and the entry light. Next: the side-question QA (15 sides), then fresh 00/20 previews (the overture restaged so June is already inside with the door ajar, matching 01's first frame). Resume note: `docs/progress/show-notes/toy-props.md`.
-- **book-00 staging (`tools/voice/medley.ts`, `--stage-only`):** add `FELIX look JUNE` over the overture's last ~1.5 s, so his gaze matches 01's first frame (toy-scenes).
-- **Check before releasing anything after 01:** toy-props saw June reading much lighter than the sibling brown in lamp-lit close-ups. That may be toy-scenes' new skin-exposure parity key overshooting. Compare June and Felix close-ups under the lamp (02, 03) and keep their skin tone matched (the user's "same race" note).
-- **book-00 and book-20: HOLD, don't release** (the user, 2026-10-08). Custom Suno tracks will replace the medleys; the prompts are in `docs/show-music.md` §1. When the takes land in `songs/show-cues/{overture,curtain-call}/`, wire them in (medley.ts or a new `score:` path), re-key the shots, preview, and send them to the user before any release.
-- **The user's open asks:** Suno cues (`docs/show-music.md`, waiting for takes in `songs/show-cues/`). Still unanswered: the optional `out/` deletions, and the end-card credits on 05/06.
+**State (director session resumed 19:20 UTC):**
+- **book-01 r1 is released and verified live** (both master playlists 200, the live bundle has `book-01: r1`, the phone cut was sent).
+- **book-02 is held for two toy-scenes fixes** (director's check at full size from 1a0065b5, stills in the director scratchpad `dir/b02/`):
+  1. Skin parity: June's cheeks measure about 50% brighter than Felix's under the same lamp (median linear Y 0.54–0.59 vs 0.35–0.38 in the 20.8 s and 33.2 s closes; foreheads match at 0.68 vs 0.65), and pinker. EXPOSE's parity key overshoots on her camera-side cheeks. Target: within 10%, same hue.
+  2. The phone put-down (14.1–14.9 s, on camera in Felix's single): the phone disappears into his forearm from 14.2 to 14.7 s and pops out onto the table at 14.8 s; the hand sweeps through the table top.
+  Everything else in 02 passes: framing in both aspects, portrait closes sized by height with headroom, lids open, the acting on the tags.
+- **Builders relaunched 19:20 UTC** from `docs/progress/show-briefs.md`: `toy-scenes` (02's two fixes, then 03 with its black OTS and dark Felix, then 04…19 in order, one scene per turn) and `toy-props` (props-and-states audit of 02–20 and the sides, the night-passing sheet, the 06 window slots, the obstacle footprints, independent QA per released scene).
+- **book-00 and book-20: HOLD** (custom Suno tracks; `docs/show-music.md` §1). toy-props' r2 previews are complete in the previous session's scratchpad (`toy-props/book-{00,20}-preview-960x540-r2.mp4`).
 
-**Steps:**
-1. Run `git log --oneline -30` and read both resume notes.
-2. Finish the book-01 release (above).
-3. Re-brief toy-scenes and toy-props as fresh agents from their notes, with the same file ownership as before: toy-scenes owns character, rig, sculpt, materials, bake, worker, poses, perform and look; toy-props owns set*, exterior/* and the QA tool.
-4. Review each scene's sheets plus the toy-qa report, and release scenes in order.
+**Steps (for a session that resumes mid-way):**
+1. Heartbeat and usage, `git log --oneline -30`, both resume notes, then `docs/progress/show-briefs.md` to relaunch the builders.
+2. Release each scene as it passes: `git worktree add --detach out/wtshow HEAD`, symlink `node_modules`, `vite build`, the `show-release` preview on :5182, `bash render/scene.sh book-NN r1 http://127.0.0.1:5182 3`, add it to `src/show/scene-films.ts`, `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`), site deploy from a clean worktree (13-handoff step 9), verify live, phone cut via `render/phone.sh` and SendUserFile.
+3. The user's open asks: Suno cues (`docs/show-music.md`); the optional `out/` deletions; the end-card credits on 05/06.
 
 ## If a session ends mid-way
 
