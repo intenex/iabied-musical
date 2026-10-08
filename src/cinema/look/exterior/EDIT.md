@@ -7,7 +7,7 @@ These two scenes take place outside the kitchen window: the overture (`book-00`,
 | file | what it holds |
 |---|---|
 | `tools/voice/medley.ts` | The music. Each medley is a list of fragments: a song plus a bar range. The edit points are listed in the file's header. It also holds the staging (`@do`/`@set` events) that the toy kitchen acts out. |
-| `copy.ts` | Every word on screen: the title, the bow name cards, the credits and the final card. Song titles come from `src/content/catalog.ts`; model credits come from `assets/models.json`. |
+| `copy.ts` | Every word on screen: the title, the bow name cards, the credits and the final card. Song titles come from `src/content/catalog.ts`. No asset credits in the film (CLAUDE.md directive 5): model credits go on the separate credit screen. |
 | `look.ts` | The cameras, timings and grade. Its tunables are at the top. It wraps the toy look, so the kitchen and its cast are acted from the Blocking. |
 | `world.ts` | Felix's building, its neighbours, the walk-ups across the street, the towers behind and the street. |
 | `rooms.ts` | The story windows: the programmer, the couple, the nurse, and Mr. Okafor's room. Includes the little vinyl people. |

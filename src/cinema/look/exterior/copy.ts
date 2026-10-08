@@ -1,5 +1,4 @@
 import { SONGS } from '../../../content/catalog.ts';
-import MODELS from '../../../../assets/models.json';
 
 /**
  * EVERY WORD ON SCREEN in the overture (book-00) and the curtain call (book-20).
@@ -25,13 +24,12 @@ export const CURTAIN = {
   creditsHead: 'THE SONGS',
   songs: SONGS.map((s) => ({ n: String(s.n).padStart(2, '0'), title: s.title })),
   basedOn: ['based on the book', 'If Anyone Builds It, Everyone Dies'],
-  modelsHead: '3D MODELS',
-  /** CC BY attribution as recorded in assets/models.json (docs/models.md) */
-  models: Object.values(MODELS as Record<string, { credit: string }>).map((m) => m.credit.replace(/,?\s*https?:\/\/\S+$/, '')),
+  // no asset credits in the films: model credits go on the separate credit screen the user will add
+  // (docs/models.md, assets/models.json)
   /** the final card */
   act: {
     head: 'WHAT YOU CAN DO',
     lines: ['Tell your representatives you’d back a treaty', 'Vote with it in mind', 'Show up, lawfully', 'Talk about it', 'Read the book'],
-    url: 'IfAnyoneBuildsIt.com/act',
+    url: 'IfAnyoneBuildsIt.com',
   },
 };

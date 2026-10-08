@@ -85,9 +85,7 @@ export class Cards {
     add(CURTAIN.creditsHead, 'display', 0.62, { spacing: 0.14, gap: 0.35 });
     add(CURTAIN.songs.map((s) => `${s.n}   ${s.title}`).join('\n'), 'serif', 0.36, { line: 1.45, gap: 1.2 });
     add(CURTAIN.basedOn[0], 'serifItalic', 0.34, { gap: 0.12 });
-    add(CURTAIN.basedOn[1], 'serifBold', 0.52, { gap: 1.3 });
-    add(CURTAIN.modelsHead, 'display', 0.46, { spacing: 0.14, gap: 0.3 });
-    add(CURTAIN.models.join('\n'), 'sans', 0.25, { line: 1.5, gap: 0 });
+    add(CURTAIN.basedOn[1], 'serifBold', 0.52, { gap: 0 });
     await Promise.all(blocks.map((b) => whenSynced(b.t)));
     let y = 0;
     for (const b of blocks) {
