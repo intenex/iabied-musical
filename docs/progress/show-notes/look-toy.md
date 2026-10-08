@@ -91,4 +91,14 @@ npx vite preview --outDir <scratch>/dist-toy --port 5181 --strictPort --host 127
 npx tsx render/render.ts --video book-01 --w 960 --h 540 --workers 4 --base http://127.0.0.1:5181 --crf 20 --audio public/show/audio/book-01.m4a --out <scratch>/book-01-preview.mp4
 ```
 
+**Interaction QA** (toy-props' tool; any toy scene, and book-20's kitchen). It audits the whole timeline: bodies through the set and props, crossed arms, held props floating or inside a body, containers not upright, doors/window/freezer moving without a hand or swinging through someone, feet sliding/floating/sinking. It writes a report plus close-ups of the worst moments (the audience's frame above a debug close-up with a magenta marker):
+
+```
+npx tsx render/toy-qa.ts --video book-01 --out <dir>                    # ~7 s scan at 8 fps, then 12 crops
+npx tsx render/toy-qa.ts --video book-05 --from 20 --to 40 --fps 12 --crops 0 --out <dir>   # a window, report only
+npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --out <dir>       # crop chosen issues (report numbering)
+```
+
+Each issue in `<dir>/<video>-qa.md` carries a `frames.ts … --q '&toyqa=1&qacam=…&qamark=…'` line that reproduces its close-up. Run it before sending a scene's sheets; anything over 1 cm that's in shot is a note. Thresholds live in `QA_TOL` (`src/cinema/look/toy/qa.ts`).
+
 Scene review sheets: the frame picker that was in the session scratchpad (`prod/pick.py`) picks 8 times per scene from its events and line midpoints. Rewrite it if it's gone; it's about 20 lines.
