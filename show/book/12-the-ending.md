@@ -18,8 +18,10 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.05
 (4:02 a.m. FELIX puts the phone face-down. A long silence.)
 
+@beat 0.8
 @do FELIX drop phone
 @set phone down
+@beat 1.2
 FELIX: [whispering, horrified, shaky] It made the plague.
 JUNE: [hushed, grim, trying to stay steady] It needs some of our hands until its robots work. [voice catching] Not all of them.
 @beat 1.0

@@ -3,7 +3,7 @@
  "id": "book-06",
  "duration": 40.47,
  "scratch": false,
- "generatedAt": "2026-10-08T14:55:15.819Z",
+ "generatedAt": "2026-10-08T20:00:55.221Z",
  "audio": "/show/audio/book-06.m4a",
  "lines": [
   {
@@ -577,7 +577,7 @@
     }
    ],
    "clip": "show/voice/2b995847c1dd726e.mp3",
-   "src": 26
+   "src": 27
   },
   {
    "i": 2,
@@ -626,7 +626,7 @@
     }
    ],
    "clip": "show/voice/08a06d638984b469.mp3",
-   "src": 27
+   "src": 28
   },
   {
    "i": 3,
@@ -722,7 +722,7 @@
     }
    ],
    "clip": "show/voice/45e4144339a8b9b0.mp3",
-   "src": 28
+   "src": 29
   },
   {
    "i": 4,
@@ -780,7 +780,7 @@
     }
    ],
    "clip": "show/voice/0ac63fc5e30245b4.mp3",
-   "src": 30
+   "src": 31
   },
   {
    "i": 5,
@@ -1108,7 +1108,7 @@
     }
    ],
    "clip": "show/voice/86bfd3f569802891.mp3",
-   "src": 31
+   "src": 32
   },
   {
    "i": 6,
@@ -1207,7 +1207,7 @@
     }
    ],
    "clip": "show/voice/e898f8da4acc2ff3.mp3",
-   "src": 32
+   "src": 33
   },
   {
    "i": 7,
@@ -1324,7 +1324,7 @@
     }
    ],
    "clip": "show/voice/3f3d4d90ddd31741.mp3",
-   "src": 33
+   "src": 34
   },
   {
    "i": 8,
@@ -1445,7 +1445,7 @@
     }
    ],
    "clip": "show/voice/b4294db7b9a2d04a.mp3",
-   "src": 46
+   "src": 47
   },
   {
    "i": 9,
@@ -1549,7 +1549,7 @@
     }
    ],
    "clip": "show/voice/dbf0c0e6123641f8.mp3",
-   "src": 50
+   "src": 51
   }
  ],
  "events": [
@@ -1631,32 +1631,39 @@
    "src": 25
   },
   {
+   "t": 8.25,
+   "kind": "shot",
+   "text": "insert homework",
+   "line": 1,
+   "src": 26
+  },
+  {
    "t": 18.99,
    "kind": "beat",
    "text": "0.6",
    "line": 4,
-   "src": 29
+   "src": 30
   },
   {
    "t": 35.93,
    "kind": "beat",
    "text": "0.6",
    "line": 9,
-   "src": 49
+   "src": 50
   },
   {
    "t": 36.83,
    "kind": "do",
    "text": "JUNE face window",
    "line": 9,
-   "src": 47
+   "src": 48
   },
   {
    "t": 36.83,
    "kind": "do",
    "text": "JUNE look window",
    "line": 9,
-   "src": 48
+   "src": 49
   }
  ],
  "music": {

@@ -13,6 +13,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do JUNE sit chair-june
 @do FELIX at freezer-handle
 @do FELIX hold carton
+@do FELIX hold spoon L
 @do FELIX face chair-june
 @do FELIX open freezer
 @set icecube 0.55

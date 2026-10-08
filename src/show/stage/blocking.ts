@@ -26,6 +26,9 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  *   @do NAME close <opening>      opening's handle mark first (standing up if seated); the prop changes
  *                                 when the hand is on the handle (`since`), with `by` = NAME. `ajar`
  *                                 opens it part way (someone keeping hold of it, talking through the gap)
+ *   @do NAME switch lamp off|on   the lamp by its pull cord: from a chair or the table mark the hand just
+ *                                 reaches up (no walk); from elsewhere, a walk to the table first. The prop
+ *                                 changes when the hand is on the cord (`since`), `by` = NAME, like an opening
  *   A trailing ~ starts the action with the next line instead of in the gap after the previous one.
  *
  * ── @set ─────────────────────────────────────────────────────────────────
@@ -45,7 +48,7 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  * the way. Nobody walks through a closed door, and no opening moves without someone at its handle,
  * unless a script uses a bare `@set door open` (the toy QA flags those).
  *
- * Props and lights the scenes set (looks show what they can): lamp on|off, window open|closed,
+ * Props and lights the scenes set (looks show what they can): lamp on|off (by hand: `switch`), window open|closed,
  * door open|closed, freezer open|closed, phone up|down, laptop on|closed, icecube 0..1 (what's left
  * of it), kettle on|hiss|shriek|off, letter facedown, blackout 0|1 (the act-end blackout).
  * Held props: letter, box, glass, phone, sandwich, carton, spoon, kettle, mug.
@@ -71,13 +74,17 @@ export const REACH = 0.35;
 /** a step to a handle mark from right beside it (s) */
 export const STEP = 0.6;
 
-/** where someone stands to work each opening, from inside the flat and from the porch side */
-export const OPERATE: Record<string, { inside: string; outside: string; near: string[]; closeFrom?: string[] }> = {
+/** where someone stands to work each opening (or the lamp), from inside the flat and from the porch side;
+ *  `from`: marks it can be worked from without moving (the lamp's cord hangs over the table) */
+export const OPERATE: Record<string, { inside: string; outside: string; near: string[]; closeFrom?: string[]; from?: string[] }> = {
   // an ajar or open front door is pushed shut from the room side of its leaf: from just inside it too
   door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch', 'door-hold'], closeFrom: ['door-handle', 'door', 'door-hold'] },
   window: { inside: 'window-handle', outside: 'window-handle', near: ['window'] },
   freezer: { inside: 'freezer-handle', outside: 'freezer-handle', near: ['freezer', 'fridge', 'counter'] },
+  lamp: { inside: 'table', outside: 'table', near: ['chair-june', 'chair-felix'], from: ['chair-june', 'chair-felix', 'table'] },
 };
+/** the hand stays on the lamp's cord this long after the pull (s) */
+export const PULL = 0.3;
 const PORCH_SIDE: ReadonlySet<string> = new Set(['porch', 'outside']);
 /** walking between these two marks goes through the front door */
 export const crossesDoor = (a: string, b: string) => PORCH_SIDE.has(a) !== PORCH_SIDE.has(b);
@@ -240,7 +247,7 @@ export class Blocking {
       settle(a, t0);
       const here = lastWalk(a.id)?.to ?? a.to;
       const o = OPERATE[prop];
-      const mark = !o ? here : value === 'closed' && o.closeFrom?.includes(here) ? here : PORCH_SIDE.has(here) ? o.outside : o.inside;
+      const mark = !o ? here : o.from?.includes(here) || (value === 'closed' && o.closeFrom?.includes(here)) ? here : PORCH_SIDE.has(here) ? o.outside : o.inside;
       let tHand = t0 + REACH;
       if (here !== mark) {
         const start = startPosture(a, 'stand', t0);
@@ -249,8 +256,8 @@ export class Blocking {
         tHand = start + dur + REACH;
       }
       pending.push({ t: tHand, prop, value, by: a.id });
-      // a close is a push (the set's closers carry the leaf home), so the hand is free at once
-      busy[a.id] = tHand + (value === 'closed' ? 0.15 : SWING * 0.6);
+      // a close is a push (the set's closers carry the leaf home), so the hand is free at once; a cord is a short pull
+      busy[a.id] = tHand + (prop === 'lamp' ? PULL : value === 'closed' ? 0.15 : SWING * 0.6);
       return tHand;
     };
     /** a walk through the front door starting at t0: when it can set off (the door nearly open, opened by the walker if shut) */
@@ -332,6 +339,12 @@ export class Blocking {
           const value = op.verb === 'open' ? (y === 'ajar' ? 'ajar' : 'open') : 'closed';
           if (instant(op)) props[x] = { value, prev: props[x]?.value, since: -1e9, by: a.id };
           else operate(a, x, value, t0);
+          break;
+        }
+        case 'switch': {
+          // `switch lamp off|on`: by the cord, from where they are if it's in reach
+          if (instant(op)) props[x] = { value: y, prev: props[x]?.value, since: -1e9, by: a.id };
+          else operate(a, x, y, t0);
           break;
         }
         case 'face':

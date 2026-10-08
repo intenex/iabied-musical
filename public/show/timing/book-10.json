@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 74.97,
  "scratch": false,
- "generatedAt": "2026-10-08T15:11:04.629Z",
+ "generatedAt": "2026-10-08T20:01:02.177Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -3168,14 +3168,14 @@
   {
    "t": 42.62,
    "kind": "direction",
-   "text": "JUNE switches off the lamp. Only the blue glow of her laptop is left.",
+   "text": "JUNE reaches up and pulls the lamp's cord. Only the blue glow of her laptop is left.",
    "line": 12,
    "src": 42
   },
   {
    "t": 42.62,
-   "kind": "set",
-   "text": "lamp off",
+   "kind": "do",
+   "text": "JUNE switch lamp off",
    "line": 12,
    "src": 43
   },

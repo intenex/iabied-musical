@@ -23,6 +23,7 @@ FELIX: [quiet, hopeful] Anything that smart would figure out what's *right*. [ea
 @do JUNE look homework
 @do FELIX look homework
 @beat 0.8
+@shot insert homework
 JUNE: [quietly, fond] Ada's homework. [explaining] Primes: numbers you can't lay out in neat rows. [testing him] Is ninety-one prime?
 FELIX: [thinking, then confident] ...Yes.
 JUNE: [deadpan] Seven rows of thirteen.

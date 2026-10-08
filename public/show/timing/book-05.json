@@ -3,7 +3,7 @@
  "id": "book-05",
  "duration": 66.4,
  "scratch": false,
- "generatedAt": "2026-10-08T14:54:45.547Z",
+ "generatedAt": "2026-10-08T20:00:49.551Z",
  "audio": "/show/audio/book-05.m4a",
  "lines": [
   {
@@ -455,7 +455,7 @@
     }
    ],
    "clip": "show/voice/555e5ca17824c237.mp3",
-   "src": 21
+   "src": 22
   },
   {
    "i": 1,
@@ -647,7 +647,7 @@
     }
    ],
    "clip": "show/voice/5801ac0f5f6c5b84.mp3",
-   "src": 22
+   "src": 23
   },
   {
    "i": 2,
@@ -1028,7 +1028,7 @@
     }
    ],
    "clip": "show/voice/22bd51346a0c4551.mp3",
-   "src": 23
+   "src": 24
   },
   {
    "i": 3,
@@ -1107,7 +1107,7 @@
     }
    ],
    "clip": "show/voice/611edaf6924060d3.mp3",
-   "src": 27
+   "src": 28
   },
   {
    "i": 4,
@@ -1241,7 +1241,7 @@
     }
    ],
    "clip": "show/voice/7483ce71a00d8129.mp3",
-   "src": 28
+   "src": 29
   },
   {
    "i": 5,
@@ -1372,7 +1372,7 @@
     }
    ],
    "clip": "show/voice/234da843b0b8d6d8.mp3",
-   "src": 29
+   "src": 30
   },
   {
    "i": 6,
@@ -1533,7 +1533,7 @@
     }
    ],
    "clip": "show/voice/6f1c8ecde2dd8ec3.mp3",
-   "src": 30
+   "src": 31
   },
   {
    "i": 7,
@@ -1830,7 +1830,7 @@
     }
    ],
    "clip": "show/voice/3596a953e961d9f9.mp3",
-   "src": 31
+   "src": 32
   },
   {
    "i": 8,
@@ -1984,7 +1984,7 @@
     }
    ],
    "clip": "show/voice/b3d28c518c7ffdc0.mp3",
-   "src": 33
+   "src": 34
   },
   {
    "i": 9,
@@ -2148,7 +2148,7 @@
     }
    ],
    "clip": "show/voice/e43707ca101b85e3.mp3",
-   "src": 34
+   "src": 35
   },
   {
    "i": 10,
@@ -2378,7 +2378,7 @@
     }
    ],
    "clip": "show/voice/f5ce62905a1fd213.mp3",
-   "src": 45
+   "src": 46
   },
   {
    "i": 11,
@@ -2491,7 +2491,7 @@
     }
    ],
    "clip": "show/voice/6b58f9e45a13b3ae.mp3",
-   "src": 46
+   "src": 47
   },
   {
    "i": 12,
@@ -2698,7 +2698,7 @@
     }
    ],
    "clip": "show/voice/a8a1c2fe3921dadb.mp3",
-   "src": 47
+   "src": 48
   },
   {
    "i": 13,
@@ -2829,7 +2829,7 @@
     }
    ],
    "clip": "show/voice/6d91d596c6538ab1.mp3",
-   "src": 48
+   "src": 49
   },
   {
    "i": 14,
@@ -2915,7 +2915,7 @@
     }
    ],
    "clip": "show/voice/ee2278338539a956.mp3",
-   "src": 49
+   "src": 50
   }
  ],
  "events": [
@@ -2943,72 +2943,79 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX face chair-june",
+   "text": "FELIX hold spoon L",
    "line": 0,
    "src": 16
   },
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX open freezer",
+   "text": "FELIX face chair-june",
    "line": 0,
    "src": 17
+  },
+  {
+   "t": 0,
+   "kind": "do",
+   "text": "FELIX open freezer",
+   "line": 0,
+   "src": 18
   },
   {
    "t": 0,
    "kind": "set",
    "text": "icecube 0.55",
    "line": 0,
-   "src": 18
+   "src": 19
   },
   {
    "t": 0,
    "kind": "direction",
    "text": "12:58 a.m. FELIX at the open freezer, eating ice cream out of the carton.",
    "line": 0,
-   "src": 19
+   "src": 20
   },
   {
    "t": 23.03,
    "kind": "direction",
    "text": "JUNE nods at the carton.",
    "line": 3,
-   "src": 24
+   "src": 25
   },
   {
    "t": 23.03,
    "kind": "do",
    "text": "JUNE look carton",
    "line": 3,
-   "src": 25
+   "src": 26
   },
   {
    "t": 23.03,
    "kind": "beat",
    "text": "0.6",
    "line": 3,
-   "src": 26
+   "src": 27
   },
   {
    "t": 39.39,
    "kind": "do",
    "text": "FELIX close freezer",
    "line": 8,
-   "src": 32
+   "src": 33
   },
   {
    "t": 46.54,
    "kind": "do",
    "text": "FELIX go table",
    "line": 10,
-   "src": 43
+   "src": 44
   },
   {
    "t": 46.54,
    "kind": "beat",
    "text": "0.8",
    "line": 10,
-   "src": 44
+   "src": 45
   }
  ],
  "music": {

@@ -13,11 +13,11 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do JUNE sit chair-june
 @do FELIX sit chair-felix
 @set kettle shriek
-(5:14 a.m.)
-@sfx 2.2 a kettle on a stove shrieking loudly, then lifted off the flame and fading
-(FELIX jumps up and pulls the shrieking kettle off the stove.)
-@do FELIX go stove 1.1
+(5:14 a.m. The kettle is shrieking. FELIX jumps up and goes for it.)
+@beat 0.4
+@do FELIX go stove 1.3
 @set kettle off
+@sfx 2.2 a kettle on a stove shrieking loudly, then lifted off the flame and fading
 FELIX: [startled, breathless, a shaky laugh] Safe as a teakettle.
 FELIX: [catching his breath, stubborn] ...Fine. [firm] The second it acts strange, we shut it down.
 @do FELIX sit chair-felix

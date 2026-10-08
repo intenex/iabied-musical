@@ -3,7 +3,7 @@
  "id": "book-13",
  "duration": 69.1,
  "scratch": false,
- "generatedAt": "2026-10-08T15:04:33.799Z",
+ "generatedAt": "2026-10-08T20:01:14.610Z",
  "audio": "/show/audio/book-13.m4a",
  "lines": [
   {
@@ -2971,9 +2971,9 @@
    "src": 17
   },
   {
-   "t": 0.6,
-   "kind": "set",
-   "text": "lamp on",
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE switch lamp on",
    "line": 0,
    "src": 19
   },

@@ -4,7 +4,7 @@
  "side": "retrain",
  "duration": 15.76,
  "scratch": false,
- "generatedAt": "2026-10-08T14:54:47.235Z",
+ "generatedAt": "2026-10-08T20:00:51.446Z",
  "audio": "/show/audio/book-05~retrain.m4a",
  "lines": [
   {
@@ -160,7 +160,7 @@
     }
    ],
    "clip": "show/voice/aa94b4f8883d1b81.mp3",
-   "src": 37
+   "src": 38
   },
   {
    "i": 1,
@@ -485,7 +485,7 @@
     }
    ],
    "clip": "show/voice/9386cd262b28ba00.mp3",
-   "src": 38
+   "src": 39
   },
   {
    "i": 2,
@@ -528,7 +528,7 @@
     }
    ],
    "clip": "show/voice/2ae8c1bda9adad8c.mp3",
-   "src": 39
+   "src": 40
   },
   {
    "i": 3,
@@ -710,7 +710,7 @@
     }
    ],
    "clip": "show/voice/b2e25ffc50c15a24.mp3",
-   "src": 40
+   "src": 41
   }
  ],
  "events": []
