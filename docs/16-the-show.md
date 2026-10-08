@@ -166,16 +166,26 @@ Book scenes render like song films: video ids `book-NN`, registered in `src/vide
 | blocking preview | `src/show/stage/preview-look.ts` | grey stand-ins; force it with `?look=preview` |
 | release | `render/scene.sh <id> <rev>` | renders both aspects and packages HLS; add the id to `src/show/scene-films.ts` and `#/show` plays the film instead of the radio play |
 
-**When each look is on screen:** the Lumen look shows whenever the lamp is off.
-- In scene 10, June switches the lamp off. The toy kitchen plays the lights going out for 0.8 s, then Lumen draws itself on.
-- In scene 13, the lamp comes back on and the toy kitchen takes over again.
+**One look throughout (the user, 2026-10-08):** every scene is Designer Toy.
+- When June switches the lamp off (scene 10), the toy kitchen plays on in the dark by moonlight, city glow and the laptop, until it comes back on in 13.
+- Lumen is retired: `?look=lumen` still shows it, for reference.
+- The overture and curtain call use the exterior look, which wraps the toy kitchen.
+
+**Doors open by hand.** `@do NAME open|close door|window|freezer` walks the actor to the opening's handle mark, and the prop changes when the hand reaches the handle (`PropState.by`). Walks between the flat and the porch wait for the door, and the walker opens it if it's shut. A bare `@set door open` still works, but the QA flags it.
+
+**Side questions render too.** `book-NN~side` (`SIDE_IDS` in `src/show/stage/book-ids.ts`) plays in the kitchen as it stands at the side's place in its scene.
+
+**Interaction QA (run before every review):** `npx tsx render/toy-qa.ts --video book-NN --out <dir>`. It scans the whole scene in a few seconds. It flags body–prop and body–set penetration, arm-through-body, held props floating or inside the body, tipped containers, doors moving with no hand on them, people in a door's swing or walking through a closed door, and sliding feet. It also renders close-ups of the worst issues (toy-props; docs in `docs/progress/show-notes/look-toy.md`).
+
+**Acting from the voice:** the face follows each `[audio tag]` from where it sits in the line (`tagTimes`). The direction rules for the voices (expressive but natural, at most one laugh per line, a `@beat` for stage action) are in `show/voice-sample/README.md`.
 
 **Editing a scene's staging:** change its `@do` lines, then re-time it, which costs nothing: `npx tsx tools/voice/voice.ts scene <NN>` re-assembles from the voice cache. Then preview it: `npx tsx render/frames.ts --video book-NN --q '&look=preview' --at …`.
 
 **Builders (2026-10-08):**
-- `toy-set`: the kitchen, its props and the night light rig.
-- `look-toy`: the characters, their animation and the integration.
-- `look-lumen`: Act II in Lumen.
+- `toy-scenes`: the characters, the acting and the camera (`src/cinema/look/toy/` except `set*`).
+- `toy-props`: the set, props, openings, the dark kitchen, the exterior look and the QA tool.
+- `voice-director`: the expressive re-voice.
+- Earlier, now finished: toy-set, look-toy, look-lumen, overture.
 
 ## Interactivity: watch, or play along
 
