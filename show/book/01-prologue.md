@@ -60,8 +60,10 @@ FELIX: [triumphant, laughing] Ha! Nobody can predict the future!
 @do JUNE look glass
 @do FELIX hold glass
 @do FELIX look glass
+@shot single FELIX
 JUNE: [calm, pointed] Your ice cube. Will it melt?
 FELIX: [scoffs] ...Obviously.
+@shot insert glass FELIX
 JUNE: [intense, quick] Then tell me which corner goes first. [pressing] And the exact second it's gone.
 @do FELIX drop glass
 FELIX: [defensive, faltering] Nobody could tell you that.

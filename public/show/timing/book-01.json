@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 108.54,
  "scratch": false,
- "generatedAt": "2026-10-08T15:10:02.573Z",
+ "generatedAt": "2026-10-08T16:11:38.578Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -3725,7 +3725,7 @@
     }
    ],
    "clip": "show/voice/7b53e8419c475e4f.mp3",
-   "src": 63
+   "src": 64
   },
   {
    "i": 20,
@@ -3786,7 +3786,7 @@
     }
    ],
    "clip": "show/voice/681b5ae9a22d071e.mp3",
-   "src": 64
+   "src": 65
   },
   {
    "i": 21,
@@ -4026,7 +4026,7 @@
     }
    ],
    "clip": "show/voice/ab811cf9f4fdd74c.mp3",
-   "src": 65
+   "src": 67
   },
   {
    "i": 22,
@@ -4135,7 +4135,7 @@
     }
    ],
    "clip": "show/voice/5fd008882a0c709d.mp3",
-   "src": 67
+   "src": 69
   },
   {
    "i": 23,
@@ -4247,7 +4247,7 @@
     }
    ],
    "clip": "show/voice/a77c0d5494ac3b8f.mp3",
-   "src": 68
+   "src": 70
   },
   {
    "i": 24,
@@ -4394,7 +4394,7 @@
     }
    ],
    "clip": "show/voice/96467a4c8e96a7e7.mp3",
-   "src": 70
+   "src": 72
   }
  ],
  "events": [
@@ -4560,18 +4560,32 @@
    "src": 62
   },
   {
+   "t": 92.32,
+   "kind": "shot",
+   "text": "single FELIX",
+   "line": 19,
+   "src": 63
+  },
+  {
+   "t": 96.48,
+   "kind": "shot",
+   "text": "insert glass FELIX",
+   "line": 21,
+   "src": 66
+  },
+  {
    "t": 100.5,
    "kind": "do",
    "text": "FELIX drop glass",
    "line": 22,
-   "src": 66
+   "src": 68
   },
   {
    "t": 104.16,
    "kind": "beat",
    "text": "1",
    "line": 24,
-   "src": 69
+   "src": 71
   }
  ],
  "music": {

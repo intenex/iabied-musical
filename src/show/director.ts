@@ -44,7 +44,7 @@ export interface ActorCue {
   energy: number;
 }
 
-export type ShotKind = 'establish' | 'wide' | 'two' | 'single' | 'close' | 'ots';
+export type ShotKind = 'establish' | 'wide' | 'two' | 'single' | 'close' | 'ots' | 'insert';
 
 export interface ShotCue {
   t0: number;
@@ -56,6 +56,8 @@ export interface ShotCue {
   other?: string;
   /** 0..1 how far the camera pushes in over the shot */
   push: number;
+  /** insert: the prop it closes in on (its holder, if any, is `subject`; a look without inserts can fall back to a close on them) */
+  prop?: string;
   /** the raw @shot spec when the script chose it */
   spec?: string;
 }
@@ -312,9 +314,13 @@ export class Director {
   }
 }
 
-/** `@shot close JUNE`, `@shot wide`, `@shot two`, `@shot ots FELIX`, `@shot push JUNE` */
+/** `@shot close JUNE`, `@shot wide`, `@shot two`, `@shot ots FELIX`, `@shot push JUNE`, `@shot insert glass FELIX` (a prop, and whose hand it's in) */
 function fromSpec(spec: string, at: number, speaker: string, other?: string): ShotCue {
-  const [kindRaw, who] = spec.split(/\s+/);
+  const [kindRaw, who, holder] = spec.split(/\s+/);
+  if (kindRaw === 'insert') {
+    const subject = holder ?? other ?? speaker;
+    return { t0: at, t1: 0, kind: 'insert', prop: who, subject, other: subject === speaker ? other : speaker, push: 0.35, spec };
+  }
   const kind = (['establish', 'wide', 'two', 'single', 'close', 'ots'] as ShotKind[]).find((k) => k === kindRaw) ?? (kindRaw === 'push' ? 'close' : 'single');
   const subject = who ?? speaker;
   return { t0: at, t1: 0, kind, subject, other: subject === speaker ? other : speaker, push: kindRaw === 'push' ? 1 : 0.2, spec };
