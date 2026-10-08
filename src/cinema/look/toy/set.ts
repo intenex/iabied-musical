@@ -89,20 +89,29 @@ export const DARK = {
   moonEl: 27,
   /** moonlight: strength (× the night's key) and colour */
   moon: 3.9,
-  moonCol: 0x9db4ff,
+  /** silver, not saturated blue: skin under it keeps its own hue, cooled */
+  moonCol: 0xc9d3ea,
   /** the moonbeam's haze (set-moonbeam.ts) */
-  beam: 0.14,
+  beam: 0.085,
   /** the window's area light, × in the dark */
-  window: 2.2,
+  window: 1.6,
+  /** the window's light, desaturated toward silver-blue in the dark */
+  windowCol: 0x8a97bc,
   /** the cool fill from the camera side (the moon's bounce off the room) */
-  fill: 0.5,
-  fillCol: 0x8d8cc0,
+  fill: 0.42,
+  fillCol: 0xa9afc0,
+  /** the moon's rim on hair and shoulders, from high in the window (a spot, no shadows) */
+  rim: 7,
+  rimCol: 0xd6defa,
+  /** Ada's nightlight spilling through the hall doorway (a warm point light in the hall) */
+  hall: 1.15,
+  hallCol: 0xffa65c,
   /** the street's sodium glow up onto the ceiling by the window */
   city: 2.4,
   cityCol: 0xff9a4a,
   /** the ambient sky light, × in the dark (deeper shadows), and its colour (less blue than the sky: the room's own dark) */
-  amb: 0.5,
-  ambCol: 0x2f3550,
+  amb: 0.45,
+  ambCol: 0x262c38,
   /** the phone's screen light, × in the dark (it lights the face reading it) */
   phone: 3.2,
   /** the laptop's screen light, × in the dark */
@@ -110,8 +119,9 @@ export const DARK = {
   /** the grade in the dark */
   exposure: 1.32,
   contrast: 1.09,
-  saturation: 1.0,
-  lift: [0.004, 0.007, 0.015] as [number, number, number],
+  saturation: 0.96,
+  /** the blue lives in the shadows (lift), deep navy rather than purple */
+  lift: [0.0012, 0.0045, 0.0095] as [number, number, number],
   vignette: 0.42,
   bloom: 0.15,
   /** the eyes adjusting after the switch-off (s), and the exposure they start from */
@@ -179,6 +189,8 @@ export class KitchenSet {
     landing: THREE.SpotLight;
     flame: THREE.PointLight;
     city: THREE.RectAreaLight;
+    rim: THREE.SpotLight;
+    hall: THREE.PointLight;
   };
   private cam: THREE.Camera | null = null;
   private cin: Cinema | null = null;
@@ -316,13 +328,24 @@ export class KitchenSet {
     const flame = new THREE.PointLight(0x4a86ff, 0, 0.9, 2);
     flame.position.set(KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.05, KITCHEN.stove.burner[2] + 0.05);
     R.add(flame);
+    // the moon's rim: from high in the window down across the table, silvering hair and shoulders turned from the
+    // window (June in her singles) so heads part from the dark wall behind them (the dark kitchen)
+    const rim = new THREE.SpotLight(DARK.rimCol, 0, 0, 0.62, 0.9, 2);
+    rim.position.set(WINDOW.cx + 0.1, WINDOW.y1 - 0.08, ROOM.back - 0.05);
+    rim.target.position.set(-0.25, 1.05, 0.15);
+    R.add(rim, rim.target);
+    // Ada's nightlight down the hall, spilling warm through the doorway onto its jambs and the wall behind June:
+    // in the dark it parts her hair from the wall in her singles
+    const hall = new THREE.PointLight(DARK.hallCol, 0, 3.2, 2);
+    hall.position.set(L.DOORWAY.wallX - 0.45, 1.05, (L.DOORWAY.z0 + L.DOORWAY.z1) / 2);
+    R.add(hall);
     // the street's sodium glow, up through the window onto the ceiling and the upper walls (the dark kitchen)
     // (low in the window, tipped up into the room: a warm kick on hair, cheeks and the ceiling against the cool moon)
     const city = new THREE.RectAreaLight(DARK.cityCol, 0, WINDOW.x1 - WINDOW.x0, 0.6);
     city.position.set(WINDOW.cx, WINDOW.y0 + 0.15, ROOM.back - 0.08);
     city.lookAt(WINDOW.cx + 0.4, 1.9, 0.6);
     R.add(city);
-    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame, city };
+    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame, city, rim, hall };
   }
 
   /** enable the lights a scene needs (once per scene, so light counts stay fixed while it renders) */
@@ -487,7 +510,7 @@ export class KitchenSet {
     // the dark: how far the lamp is out (0 lit … 1 off), and how much of the night is still night (the dawn ends it)
     const D = (1 - L0) * (1 - n.day);
     this.dark = D;
-    this.lights.window.color.copy(n.windowCol);
+    this.lights.window.color.copy(n.windowCol).lerp(new THREE.Color(DARK.windowCol), D);
     this.lights.window.intensity = n.windowI * LIGHT.window * (1 + (DARK.window - 1) * D);
     const keyTarget = V(-0.2, 0.6, 0.2);
     // in the dark the moon climbs for the room's light, so the window's panes fall across the table and the floor
@@ -506,9 +529,11 @@ export class KitchenSet {
       this.lights.fill.intensity += DARK.fill * D;
     } else this.lights.fill.color.set(0xf0e2d0);
     this.lights.city.intensity = DARK.city * D * (0.6 + 0.4 * n.lit / 0.5);
+    this.lights.rim.intensity = DARK.rim * D * n.moon;
+    this.lights.hall.intensity = DARK.hall * D;
     // the hemisphere's ground carries the lamp's warm bounce off the table and floor while it's on
     this.lights.hemi.color.copy(n.ambSky).lerp(new THREE.Color(DARK.ambCol), D);
-    this.lights.hemi.groundColor.copy(n.ambGround).lerp(BOUNCE, 0.6 * L0);
+    this.lights.hemi.groundColor.copy(n.ambGround).lerp(BOUNCE, 0.6 * L0).lerp(new THREE.Color(DARK.ambCol), 0.7 * D);
     this.lights.hemi.intensity = (n.ambI + 0.22 * L0) * (1 + (DARK.amb - 1) * D);
     this.envLevel = 0.35 + 0.65 * L0 + 0.6 * n.day;
     this.kit.setEnvLevel(this.envLevel);
