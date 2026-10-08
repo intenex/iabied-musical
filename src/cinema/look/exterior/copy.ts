@@ -15,9 +15,9 @@ export const OVERTURE = {
 };
 
 export const CURTAIN = {
-  /** the bows: who is in each held frame (names only: roles, never actors) */
+  /** the bows: who is in each held frame, left to right as they stand (names only: roles, never actors) */
   bows: {
-    window: { names: ['FELIX', 'JUNE'], roles: ['who got the offer', 'his sister, who read the book'] },
+    window: { names: ['JUNE', 'FELIX'], roles: ['who read the book', 'her brother, who got the offer'] },
     street: { names: ['ADA'], roles: ['who slept through it'] },
     okafor: { names: ['MR. OKAFOR'], roles: ['downstairs'] },
   },

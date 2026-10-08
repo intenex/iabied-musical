@@ -127,12 +127,12 @@ const CURTAIN_SHOTS = (M: Marks) => {
         t1: G,
         keys: [
           { t: 26.4, pos: [1.9, -26.75, -9.2], tgt: [0.6, -21.5, -2.64], fov: 52 },
-          { t: 34.0, pos: [-0.7, 1.95, -6.2], tgt: [-0.72, 1.45, -2.0], fov: 32, hold: true },
-          { t: G, pos: [-0.7, 1.88, -5.85], tgt: [-0.72, 1.45, -2.0], fov: 32 },
+          { t: 34.0, pos: [-2.5, 1.95, -6.2], tgt: [-0.64, 1.45, -2.0], fov: 32, hold: true },
+          { t: G, pos: [-2.45, 1.88, -5.85], tgt: [-0.64, 1.45, -2.0], fov: 32 },
         ] as Key[],
       },
       // the bows: held frames, each with its lower third (cards.ts)
-      { t0: b1, t1: b2, card: 'window', keys: [{ t: b1, pos: [-0.72, 1.72, -5.6], tgt: [-0.72, 1.5, -2.0], fov: 30, hold: true }, { t: b2, pos: [-0.72, 1.7, -5.3], tgt: [-0.72, 1.5, -2.0], fov: 30 }] as Key[] },
+      { t0: b1, t1: b2, card: 'window', keys: [{ t: b1, pos: [-2.48, 1.72, -5.6], tgt: [-0.62, 1.5, -2.0], fov: 30, hold: true }, { t: b2, pos: [-2.4, 1.7, -5.35], tgt: [-0.62, 1.5, -2.0], fov: 30 }] as Key[] },
       { t0: b2, t1: b3, card: 'street', keys: [{ t: b2, pos: [0.85, -26.5, -3.2], tgt: [1.2, -26.65, -6.0], fov: 38, hold: true }, { t: b3, pos: [0.88, -26.5, -3.35], tgt: [1.2, -26.65, -6.0], fov: 37 }] as Key[] },
       { t0: b3, t1: b4, card: 'okafor', keys: [{ t: b3, pos: [-0.75, -1.45, -5.2], tgt: [-0.75, -1.62, -2.0], fov: 30, hold: true }, { t: b4, pos: [-0.75, -1.45, -4.9], tgt: [-0.75, -1.62, -2.0], fov: 30 }] as Key[] },
       {
@@ -142,8 +142,8 @@ const CURTAIN_SHOTS = (M: Marks) => {
         keys: [
           { t: b4, pos: [-0.72, 0.1, -9.6], tgt: [-0.72, 0.0, -2.64], fov: 36, hold: true },
           { t: L - 0.2, pos: [-0.72, 0.15, -10.4], tgt: [-0.72, 0.05, -2.64], fov: 36 },
-          { t: L + 7.5, pos: [-3.0, 9.0, -15], tgt: [-14, 22, -100], fov: 46, hold: true },
-          { t: M.button.t0, pos: [-3.4, 9.6, -17], tgt: [-14, 23, -100], fov: 46 },
+          { t: L + 7.5, pos: [-3.0, 9.0, -15], tgt: [-14, 34, -100], fov: 46, hold: true },
+          { t: M.button.t0, pos: [-3.4, 9.6, -17], tgt: [-14, 35, -100], fov: 46 },
         ] as Key[],
       },
     ] as { t0: number; t1: number; keys: Key[]; card?: string }[],
@@ -348,8 +348,8 @@ class ExteriorLook implements Look {
     // the grade: the toy look's, opened up a touch outside at night
     const G = cin.grade;
     if (!inside) {
-      G.exposure = this.curtain ? 0.8 : 1.12;
-      G.bloom = 0.16;
+      G.exposure = this.curtain ? 0.74 : 1.12;
+      G.bloom = this.curtain ? 0.1 : 0.16;
       G.bloomRadius = 0.8;
       G.vignette = 0.32;
     }
