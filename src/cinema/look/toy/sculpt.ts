@@ -189,8 +189,14 @@ function hairJune(): Tagged {
       // the hairline: high at the part, lower toward her right temple where the sweep comes down
       const sweepDrop = 0.05 * ss(0.0, -0.75, th) * (1 - ss(-0.75, -1.2, th));
       const front = 0.236 - 0.05 * ss(0.05, 0.75, at) - sweepDrop + 0.008 * Math.exp(-(((x - PART) / 0.01) ** 2));
-      const back = 0.07;
-      const hl = front + (back - front) * ss(0.95, 2.5, at) + 0.05 * Math.exp(-(((at - 1.62) / 0.3) ** 2));
+      // pulled back: the temples come down to the top of the ear, the hair wraps just over it (the ear is
+      // at azimuth ~1.52, y 0.09–0.14), then drops behind it and covers the back of the head to the nape
+      const hl =
+        front +
+        (0.15 - front) * ss(0.8, 1.25, at) +
+        0.014 * Math.exp(-(((at - 1.52) / 0.2) ** 2)) +
+        (0.065 - 0.15) * ss(1.72, 2.1, at) +
+        (0.012 - 0.065) * ss(2.15, 2.8, at);
       const mask = hl - y;
       const a = px * E1[0] + py * E1[1] + pz * E1[2];
       const b = px * E2[0] + py * E2[1] + pz * E2[2];
