@@ -30,6 +30,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Released
 
+- **book-01 r1 (Designer Toy, the expressive re-voice), 2026-10-08.** Rendered from 5bfb6abf.
+  - Streams: `iabied-films.pages.dev/book-01/r1` (both 200). Live in `#/show/book-01`, where the film loads in the browser (108.5 s).
+  - Phone cut: `out/scenes/book-01_r1_540p.mp4`, sent to the user.
+  - The render's portrait pass crashed once (headless page closed) and was re-run on its own.
+
 - **book-11 and book-12, r1 (Lumen), 2026-10-08.** Rendered from 7f914020.
   - Streams: `iabied-films.pages.dev/book-1{1,2}/r1`. Live in `#/show`, verified in the browser.
   - Phone cuts: `out/scenes/*_540p.mp4`, sent to the user.
@@ -81,9 +86,9 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
 **State:**
-- **book-01 r1** is rendering for release from 5bfb6abf (clean worktree `out/wtshow`, `show-release` preview on :5182; log `out/scenes/release-01-r1.log`).
+- **book-01 r1 is released** (see Released). (It was rendering for release from 5bfb6abf (clean worktree `out/wtshow`, `show-release` preview on :5182; log `out/scenes/release-01-r1.log`).
   - If the session ended mid-release: check whether `out/films-site/book-01/r1` exists. If it doesn't, re-run `bash render/scene.sh book-01 r1 http://127.0.0.1:5182 3`, after rebuilding the worktree at that commit or later.
-- **The rest of the book-01 release:**
+- **Done: the rest of the book-01 release:**
   1. Add `'book-01': 'r1'` to `src/show/scene-films.ts`, then commit and push.
   2. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`).
   3. Deploy the site from a clean worktree (see 13-handoff step 9; copy `.vercel/project.json` into it).
