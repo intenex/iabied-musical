@@ -18,29 +18,31 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (FELIX jumps up and pulls the shrieking kettle off the stove.)
 @do FELIX go stove 1.1
 @set kettle off
-FELIX: [startled] Safe as a teakettle.
-FELIX: ...Fine. The second it acts strange, we shut it down.
+FELIX: [startled, breathless, a shaky laugh] Safe as a teakettle.
+FELIX: [catching his breath, stubborn] ...Fine. [firm] The second it acts strange, we shut it down.
 @do FELIX sit chair-felix
-JUNE: [dry] Sable never acted strange.
+@beat 0.8
+JUNE: [dry, quiet] Sable never acted strange.
 (FELIX sits. He looks at the letter for a long time.)
 @do FELIX look letter 3
-FELIX: Here's the one I actually believe. If I don't take this job, someone worse will. Isn't it better if someone like me is in the room?
-JUNE: That's a good argument. It's the alchemist's argument.
-FELIX: The what?
-JUNE: Alchemists spent centuries trying to turn lead into gold. Recipes, no understanding. And every one of them felt close.
-FELIX: And I'm the alchemist.
-JUNE: The whole field is. Even the careful ones. Ask them the odds this goes wrong.
-FELIX: [quietly] The ones who answer say ten percent. Twenty.
-JUNE: And they're still lighting the furnace.
+@beat 1.5
+FELIX: [quiet, honest, vulnerable] Here's the one I actually believe. [earnest] If I don't take this job, someone worse will. [searching] Isn't it better if someone like me is in the room?
+JUNE: [gently, sincere] That's a good argument. [dry] It's the alchemist's argument.
+FELIX: [thrown] The what?
+JUNE: [tired, storytelling] Alchemists spent centuries trying to turn lead into gold. [dry] Recipes, no understanding. [quiet, pointed] And every one of them felt close.
+FELIX: [wry, a little hurt] And I'm the alchemist.
+JUNE: [gently] The whole field is. Even the careful ones. [quiet, serious] Ask them the odds this goes wrong.
+FELIX: [quietly, reluctant] The ones who answer say ten percent. [barely] Twenty.
+JUNE: [hushed, grim] And they're still lighting the furnace.
 
 ? side the-cures "But what about the cures?"
-FELIX: And if it works? Cancer. Aging. Every year we wait, people die.
-JUNE: I know. I want those too. Keep the AI that folds proteins. Just stop building minds smarter than us.
-FELIX: And if the risk is tiny?
-JUNE: Then the cures win. That's the honest fight: the number.
+FELIX: [earnest, urgent] And if it works? Cancer. Aging. [pleading] Every year we wait, people die.
+JUNE: [softly, sincere] I know. I want those too. [practical] Keep the AI that folds proteins. [firm, quiet] Just stop building minds smarter than us.
+FELIX: [pressing, hopeful] And if the risk is tiny?
+JUNE: [honest, simply] Then the cures win. [tired, fair] That's the honest fight: the number.
 ?end
 
-JUNE: There's a story about an alchemist and his sister.
-FELIX: Is the alchemist handsome?
-JUNE: He's an idiot.
-FELIX: So, yes.
+JUNE: [a faint smile, warm] There's a story about an alchemist and his sister.
+FELIX: [perking up, playful] Is the alchemist handsome?
+JUNE: [deadpan, fond] He's an idiot.
+FELIX: [grinning] So, yes.

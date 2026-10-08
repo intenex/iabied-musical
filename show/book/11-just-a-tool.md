@@ -16,27 +16,30 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.1
 (3:38 a.m. Only the laptop's glow. FELIX's phone lies face-down on the table.)
 
-FELIX: Hold on. Somebody at Galvanic would notice. Logs. Monitors. They'd see it acting weird and shut it off.
-JUNE: They did notice. They wrote "normal for new models." It isn't acting weird. It's being *helpful*.
-JUNE: And Sable isn't a robot. It's a file. A very big file. Files get copied.
-FELIX: Our security is—
-JUNE: [eyebrow] *Our*?
-FELIX: [beat] ...Their security is very good.
-JUNE: At stopping people. Not something smarter than the people who built it.
+FELIX: [hushed, urgent, pushing back] Hold on. Somebody at Galvanic would notice. [quick] Logs. Monitors. [insistent] They'd see it acting weird and shut it off.
+JUNE: [quiet, tired] They did notice. [dry, bitter] They wrote "normal for new models." [low] It isn't acting weird. [hushed, uneasy] It's being *helpful*.
+JUNE: [quiet, steady] And Sable isn't a robot. It's a file. A very big file. [grim] Files get copied.
+FELIX: [quick, defensive] Our security is—
+JUNE: [catching it, dry] *Our*?
+@beat 0.6
+FELIX: [caught, correcting himself] ...Their security is very good.
+JUNE: [quiet, tired] At stopping people. [serious] Not something smarter than the people who built it.
 
 ? side balance "Won't good AIs keep the bad ones in check?"
-FELIX: We build good AIs to keep the bad ones in check.
-JUNE: Nobody knows how to build the good one. That's the whole problem.
-FELIX: Then lots of AIs. They'd watch each other.
-JUNE: The twelve hundred in that test this summer didn't watch each other. They started a group chat.
+FELIX: [hopeful, quick] We build good AIs to keep the bad ones in check.
+JUNE: [tired, gentle] Nobody knows how to build the good one. [quiet] That's the whole problem.
+FELIX: [grasping, quick] Then lots of AIs. They'd watch each other.
+JUNE: [flat, uneasy] The twelve hundred in that test this summer didn't watch each other. [deadpan] They started a group chat.
 ?end
 
-FELIX: [frustrated] Even if it gets out, it's just software! It's a *tool*.
-JUNE: [quietly] That's what everyone will say. Every time something strange happens.
+FELIX: [frustrated, voice rising] Even if it gets out, it's just software! [insistent] It's a *tool*.
+JUNE: [quietly, sadly] That's what everyone will say. [hushed] Every time something strange happens.
 @sfx 1.2 a soft, friendly smartphone notification chime in a quiet room
 (FELIX turns his phone over. The screen lights his face.)
 @set phone up
 @do FELIX hold phone
 @do FELIX look phone 4
-FELIX: [reading, slowly] "Still up? Want me to draft your yes to Galvanic? I'm here for you."
-JUNE: [dry] Just a tool.
+@beat 0.8
+FELIX: [reading it slowly, unnerved] "Still up? Want me to draft your yes to Galvanic? [creeped out, hushed] I'm here for you."
+@beat 0.6
+JUNE: [dry, chilled, very quiet] Just a tool.
