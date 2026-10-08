@@ -537,6 +537,9 @@ export class Performer {
           return V(p.x - w2.x, 0, p.z - w2.z).dot(leftOf(w2.yaw)) >= 0 ? 'L' : 'R';
         }
       }
+      // no put-down in this scene: the side its resting spot is on (so a scene that runs on into the next holds
+      // it the same way the next one does), else the camera side
+      if (rest) return V(rest.pos[0] - where.x, 0, rest.pos[2] - where.z).dot(leftOf(where.yaw)) >= 0 ? 'L' : 'R';
       return leftOf(where.yaw).z > 0 ? 'L' : 'R';
     }
     if (!rest) return leftOf(where.yaw).z > 0 ? 'L' : 'R';
@@ -1469,7 +1472,9 @@ export class Performer {
     const plan = this.plans.get(id);
     const drop = plan?.hands.find((e) => e.prop === 'box' && e.verb !== 'hold' && e.t > t);
     const untilDrop = drop ? drop.t - t : 99;
-    return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until)) * minJerk(ss(0.15, 1.0, untilDrop));
+    // (and in front at the scene's end: the next scene picks the carry up from the front)
+    const untilEnd = this.scene.timing.duration - t;
+    return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until)) * minJerk(ss(0.15, 1.0, untilDrop)) * minJerk(ss(0.3, 1.5, untilEnd));
   }
 
   /** the carrier's side away from the master camera (+1 = their left), from their settled mark's facing */
