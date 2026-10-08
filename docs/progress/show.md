@@ -92,11 +92,18 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   2. The phone put-down (14.1–14.9 s, on camera in Felix's single): the phone disappears into his forearm from 14.2 to 14.7 s and pops out onto the table at 14.8 s; the hand sweeps through the table top.
   Everything else in 02 passes: framing in both aspects, portrait closes sized by height with headroom, lids open, the acting on the tags.
 - **Builders relaunched 19:20 UTC** from `docs/progress/show-briefs.md`: `toy-scenes` (02's two fixes, then 03 with its black OTS and dark Felix, then 04…19 in order, one scene per turn) and `toy-props` (props-and-states audit of 02–20 and the sides, the night-passing sheet, the 06 window slots, the obstacle footprints, independent QA per released scene).
-- **book-00 and book-20: HOLD** (custom Suno tracks; `docs/show-music.md` §1). toy-props' r2 previews are complete in the previous session's scratchpad (`toy-props/book-{00,20}-preview-960x540-r2.mp4`).
+- **book-00 and book-20: HOLD** (custom Suno tracks; `docs/show-music.md` §1). toy-props' r2 previews are complete in the previous session's scratchpad (`toy-props/book-{00,20}-preview-960x540-r2.mp4`). The 00 → 01 cut now matches (57ba8786: Felix looks up at June over the overture's last 1.5 s). Open for 00's re-render: in the exterior look Felix's face is over-exposed next to 01's first frame (toy-props, exterior/look.ts).
 
 **Steps (for a session that resumes mid-way):**
 1. Heartbeat and usage, `git log --oneline -30`, both resume notes, then `docs/progress/show-briefs.md` to relaunch the builders.
-2. Release each scene as it passes: `git worktree add --detach out/wtshow HEAD`, symlink `node_modules`, `vite build`, the `show-release` preview on :5182, `bash render/scene.sh book-NN r1 http://127.0.0.1:5182 3`, add it to `src/show/scene-films.ts`, `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`), site deploy from a clean worktree (13-handoff step 9), verify live, phone cut via `render/phone.sh` and SendUserFile.
+2. Release each scene as it passes (`render/show-release.sh` does the worktree steps):
+   1. `bash render/show-release.sh worktree HEAD <dist>`: a clean worktree at the release commit, built into `<dist>`. In the 2026-10-08 evening session the `show-release` preview tool was declined (an automated run), so the build went into the folder a leftover `vite preview` already serves on :5181 (the previous session's scratchpad `dist-toy`); with the preview tool, use the default dist and the `show-release` preview on :5182.
+   2. `bash render/scene.sh book-NN r1 http://127.0.0.1:<port> 3` (both aspects plus HLS into `out/films-site/book-NN/r1`).
+   3. Add `'book-NN': 'r1'` to `src/show/scene-films.ts`; commit and push.
+   4. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`).
+   5. `bash render/show-release.sh site` (the site from a clean worktree at HEAD).
+   6. Verify: both master playlists 200, the live bundle has the entry, the film plays at `#/show/book-NN`.
+   7. `bash render/phone.sh out/scenes/book-NN_1920x1080.mp4 0 45`, rename the 540p to `book-NN_r1_540p.mp4`, SendUserFile.
 3. The user's open asks: Suno cues (`docs/show-music.md`); the optional `out/` deletions; the end-card credits on 05/06.
 
 ## If a session ends mid-way
