@@ -39,7 +39,16 @@ Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterio
   - the switch-off as eye adaptation (`adapt`, `adaptFrom`), the switch-on as a dazzle (`flare`, `flareBloom`, `flareT`);
   - `set.darkLights()` for the cast's face lighting (suggested to toy-scenes).
   - Sheets: scratchpad `toy-props/dark9/{land,port}-sheet.jpg`, `dark8/{off,on}`, `dark10`.
-- **Chairs:** `set.chairSlide(seat, m)` is the API. toy-scenes drives it, and the QA reads the posed chair.
+- **Chairs:** `set.chairSlide(seat, m)` is the API. toy-scenes drives it (chairOffset in perform), and the QA reads the posed chair. toy-scenes' `seatStand()` decides the standing spot at a chair; don't move SEATS.front.
+- **Dark kitchen, revised after the director's face notes** (7516ea16, 0a893dab):
+  - near-neutral cool fill and ambient (`fillCol`, `ambCol`), a silver moon and rim (`rim`), a window desaturated toward silver-blue;
+  - navy darks (the blue lift in the shadows only);
+  - Ada's nightlight spilling warm through the hall doorway (`hall`) behind June;
+  - toy-scenes' cast uses `darkLights()`: a near-white-cyan screen glow, June's sodium kick, phone glow 0.6.
+  - Approved by the director.
+- **Dawn (19):** `SUN.intensity` 13 (was 46; it bleached faces). See set-night.ts.
+- **Layout:** the phone rest is (0.46, −0.17), within Felix's reach. The window marks may need widening (06 contact, asked toy-scenes).
+- **QA sweep, 02–19:** the set side is clean (scratchpad `toy-props/sweep/`); the rest is toy-scenes'. The runner has a chunk timeout (b30c7e45).
 
 ## The QA tool
 
@@ -62,5 +71,6 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 
 ## Next
 
-1. Re-run the QA on book-01 and book-20 after toy-scenes' next push, and send before/after to the director.
-2. Await the director's notes on the dark kitchen sheets. Tune `DARK` if asked.
+1. The 06 window-slot question with toy-scenes (MARK_POS.window vs MARK_SLOTS).
+2. After toy-scenes' passes, re-run the QA on 01, 20 and the sweep, and send before/after to the director.
+3. Re-sheet any scene the director asks for (frames.ts; sheets as in `scratchpad/toy-props/dark15`).
