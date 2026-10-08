@@ -36,6 +36,10 @@ const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], lap
 /** the street's sodium glow on the window-side cheek in the dark kitchen (June, at the laptop, a little warmer) */
 const CITY_KICK = 0.25;
 const CITY_KICK_JUNE = 0.35;
+/** the wall sconce by the front door on the faces near it (stylised fill, linear) */
+const ENTRY_FILL = 2.6;
+/** where the entry's ceiling light hangs, just inside the front door (world) */
+const ENTRY_LIGHT: [number, number, number] = [1.45, 2.35, -0.6];
 /** the least of the warm fill any face gets, wherever it stands */
 const FILL_FLOOR = 0.4;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -548,11 +552,20 @@ class ToyLook implements Look {
       const near = Math.max(FILL_FLOOR, 1 - Math.hypot(eye.x, eye.z) / 2.2);
       const bounceDir = toView(tableP.sub(eye));
       const bounceCol = new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1) * (1 - dark));
+      // the entry's ceiling light just inside the front door lights faces in the entry (June arriving) from above
+      // and in front, so they read the same skin as faces under the lamp (toy-props hangs the fixture)
+      const sconce = V(...ENTRY_LIGHT);
+      const kS = Math.max(0, Math.min(1, 1 - (eye.distanceTo(sconce) - 0.9) / 0.7)) * (lampOn ? 1 : 0) * (1 - dark);
+      const sconceDir = toView(sconce.clone().sub(eye));
+      const sconceCol = new THREE.Color(1.0, 0.8, 0.6).multiplyScalar(ENTRY_FILL * kS);
+      const bI = bounceCol.r + bounceCol.g + bounceCol.b, sI = sconceCol.r + sconceCol.g + sconceCol.b;
+      const baseDir = sI > 0 ? bounceDir.clone().multiplyScalar(bI).addScaledVector(sconceDir, sI).normalize() : bounceDir;
+      const baseCol = bounceCol.clone().add(sconceCol);
       if (dl && dark > 0) {
         const cityDir = toView(dl.cityPos.clone().sub(eye));
         const cityCol = dl.cityCol.clone().multiplyScalar((id === 'JUNE' ? CITY_KICK_JUNE : CITY_KICK) * dark);
-        c.setFill(bounceDir.clone().lerp(cityDir, dark).normalize(), bounceCol.add(cityCol));
-      } else c.setFill(bounceDir, bounceCol);
+        c.setFill(baseDir.clone().lerp(cityDir, dark).normalize(), baseCol.add(cityCol));
+      } else c.setFill(baseDir, baseCol);
     }
   }
 }
