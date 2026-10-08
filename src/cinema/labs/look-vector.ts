@@ -26,11 +26,14 @@ import { curve, hold, move, springStep, easeIO } from '../kit/motion.ts';
  *   t = 3    the two-shot recomposed for 9:16 (render at 1080×1920)
  *   t = 4–6  motion test: Felix "Nobody can predict the future", June listens
  *   t = 7    the explain moment: the easy call and the hard call above the table
- * &samples=N sets the stage's motion-blur sub-frames (default 3).
+ * &samples=N sets the stage's motion-blur sub-frames (default 6; 1 is enough live).
+ * &hide=a,b hides named parts (e.g. glass, beam, lamp, city0…3, wall, uppers) to isolate a layer.
  */
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-const SAMPLES = Number(q.get('samples') ?? 3);
+const SAMPLES = Number(q.get('samples') ?? 6);
+/** &hide=glass,beam,… hides named parts (look-dev debugging) */
+const HIDE = new Set((q.get('hide') ?? '').split(',').filter(Boolean));
 
 let stage: VecStage;
 let june: Person;
@@ -158,7 +161,7 @@ function juneExplain(): PersonState {
   st.lean = 0.14;
   st.yaw = 0.78;
   st.pitch = -0.02;
-  st.far = { hand: [0.38, 0.66], bend: -1, handAngle: 0.75, grip: { open: 0.0, point: 1, thumb: 0.2 } };
+  st.far = { hand: [0.43, 0.56], bend: -1, handAngle: 0.62, grip: { open: 0.0, point: 1, thumb: 0.2 } };
   return st;
 }
 
@@ -187,8 +190,8 @@ interface Cam {
 }
 
 function camFor(t: number, view: number, P: boolean): Cam {
-  if (view === 1) return { pos: V(-0.36, 1.2, 1.02), tgt: V(-0.92, 1.12, 0), fov: 25, aperture: 0.014 };
-  if (view === 2) return { pos: V(0.38, 1.22, 1.02), tgt: V(0.9, 1.15, 0), fov: 25, aperture: 0.014 };
+  if (view === 1) return { pos: V(-0.36, 1.2, 1.02), tgt: V(-0.92, 1.1, 0), fov: 28, aperture: 0.014 };
+  if (view === 2) return { pos: V(0.38, 1.22, 1.02), tgt: V(0.9, 1.13, 0), fov: 28, aperture: 0.014 };
   if (view >= 4 && view <= 6 && !P) {
     // a slow push-in across the two-shot: the window, lamp and people slide against each other
     const u = easeIO((t - 4) / 2, 1.6, 2.2);
@@ -224,6 +227,7 @@ const lab: Lab = {
     felix.root.add(set.parts.letter);
     explain = new Explain(stage, ORDER.diagram);
     await explain.ready;
+    for (const p of stage.parts) if (HIDE.has(p.name)) p.material.visible = false;
   },
   frame(cin, t) {
     cin.begin();

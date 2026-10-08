@@ -75,7 +75,7 @@ export const JUNE: Design = {
   lash: '#1E1219',
   lip: '#B9545E',
   blush: '#F07F86',
-  top: '#3A3A4E',
+  top: '#B86F68',
   outer: '#A9B89C',
   outerDark: '#8D9C80',
   trousers: '#273150',
@@ -177,12 +177,12 @@ uniform vec4 uLids, uBrow, uM1, uM2;
 #define EYE_RX ${J ? '0.0190' : '0.0180'}
 #define EYE_RY ${J ? '0.0212' : '0.0198'}
 #define IRIS_R ${J ? '0.0124' : '0.0118'}
-#define JAW_W ${J ? '0.089' : '0.098'}
-#define JAW_H ${J ? '0.086' : '0.096'}
+#define JAW_W ${J ? '0.088' : '0.097'}
+#define JAW_H ${J ? '0.080' : '0.089'}
 #define EYE_E ${J ? '-0.050' : '-0.034'}
 #define EYE_A ${J ? '0.42' : '0.43'}
 #define NOSE_E ${J ? '-0.40' : '-0.40'}
-#define MOUTH_E ${J ? '-0.70' : '-0.715'}
+#define MOUTH_E ${J ? '-0.685' : '-0.70'}
 #define MOUTH_K 1.25
 
 vec2 feat(float a, float e){ float ee = e - uPitch; return vec2(FR * sin(a + uYaw) * cos(ee), FR * sin(ee)); }
@@ -195,7 +195,7 @@ float sdSkin(vec2 h){
   float jaw = sdEllipse(h - jc, vec2(JAW_W - 0.012 * abs(s), JAW_H + uJaw * 0.3));
   float d = smin(cr, jaw, 0.05);
 ${J ? '' : `  // a squarer chin and jaw corner
-  d = smin(d, sdBox(h - vec2(0.040 * s, -0.124 - uJaw * 0.3), vec2(0.050 - 0.012 * abs(s), 0.028), 0.024), 0.03);`}
+  d = smin(d, sdBox(h - vec2(0.040 * s, -0.118 - uJaw * 0.3), vec2(0.050 - 0.012 * abs(s), 0.026), 0.024), 0.03);`}
   // the cheek on the facing side rounds out in 3/4
   d = smin(d, sdCircle(h - vec2(0.060 * s, -0.045), ${J ? '0.066' : '0.070'}), 0.03);
   return d;
@@ -209,8 +209,9 @@ vec3 nrm(vec2 p){
 }
 float sdFaceWin(vec2 h){
   float s = sin(uYaw);
-  vec2 fc = vec2(${J ? '0.060' : '0.068'} * s, ${J ? '-0.044' : '-0.040'} - uPitch * 0.06);
-  return sdEllipse(h - fc, vec2(${J ? '0.106' : '0.100'} - 0.010 * abs(s), ${J ? '0.122' : '0.128'}));
+  vec2 fc = vec2(${J ? '0.060' : '0.070'} * s, ${J ? '-0.044' : '-0.036'} - uPitch * 0.06);
+  vec2 fq = ${J ? 'h - fc' : 'rot2(-0.22 * s) * (h - fc)'};
+  return sdEllipse(fq, vec2(${J ? '0.106' : '0.100'} - 0.010 * abs(s), ${J ? '0.122' : '0.128'}));
 }
 ${
   J
@@ -402,11 +403,11 @@ ${
   alb(P, HAIR, fill(dH));
 ${
   J
-    ? `  // hair pulled back toward the bun: flow lines
-  vec2 fq = h - (bunC() + vec2(0.0, -0.035));
-  float fa = atan(fq.x, -fq.y);
-  float fl = abs(fract(fa * 5.0 + length(fq) * 5.0) - 0.5);
-  mul(P, HAIR_HI / HAIR, (1.0 - smoothstep(0.02, 0.06, fl)) * fill(dH + 0.012) * smoothstep(0.05, 0.12, length(fq)) * 0.25);
+    ? `  // a few strands pulled back toward the bun
+  vec2 b0 = bunC();
+  float fs1 = sdStroke(h, feat(0.25, 0.62), b0 + vec2(0.03, -0.09), b0 + vec2(0.012, -0.045), 0.0018, 0.0008);
+  float fs2 = sdStroke(h, feat(-0.55, 0.42), b0 + vec2(-0.06, -0.07), b0 + vec2(-0.012, -0.042), 0.0018, 0.0008);
+  alb(P, HAIR_HI, fill(min(fs1, fs2)) * 0.45 * fill(dH + 0.004));
 `
     : `  // texture: strand strokes sweeping forward with the points
   for (int i = 0; i < 4; i++) {
@@ -484,7 +485,7 @@ float sdBody(vec2 q){
 float sdThigh(vec2 p){ return sdTaper(p, vec2(0.0, 0.05), vec2(0.40, 0.075), 0.075, 0.060); }
 float sdShin(vec2 p){ return sdTaper(p, vec2(0.40, 0.07), vec2(0.43, -0.39), 0.056, 0.040); }
 float sdShoe(vec2 p){ return sdBox(p - vec2(0.47, -0.425), vec2(0.07, 0.026), 0.022); }
-float sdNeck(vec2 p){ return sdTaper(p, vec2(0.012 + uLean * 0.4, 0.40), uNeck + vec2(0.0, 0.03), ${J ? '0.046, 0.042' : '0.054, 0.050'}); }
+float sdNeck(vec2 p){ return sdTaper(p, vec2(0.012 + uLean * 0.4, 0.40), uNeck + vec2(0.0, 0.03), ${J ? '0.054, 0.049' : '0.062, 0.057'}); }
 float sil(vec2 p){
   vec2 q = bodyQ(p);
   return min(min(min(sdBody(q), sdThigh(p)), sdNeck(p)), min(sdShin(p), sdShoe(p)));
@@ -507,7 +508,7 @@ void paint(vec2 p, inout Paint P){
   // neck, with the jaw's shadow over its top
   float dN = sdNeck(p);
   alb(P, SKIN, fill(dN));
-  mul(P, SKIN_SH / SKIN, fill(dN) * smoothstep(uNeck.y - 0.075, uNeck.y - 0.02, p.y) * 0.75);
+  mul(P, SKIN_SH / SKIN, fill(dN) * (0.62 + 0.38 * smoothstep(uNeck.y - 0.09, uNeck.y - 0.02, p.y)));
   float dB = sdBody(q);
   float inB = fill(dB);
   // the opening at the front (3/4: it sits toward the facing side)
@@ -522,13 +523,16 @@ ${
   alb(P, OUTER, inB);
   // knit: fine vertical ribs, and a ribbed hem
   float rib = abs(fract(q.x * 105.0) - 0.5);
-  mul(P, OUTER_D / OUTER, inB * (1.0 - smoothstep(0.12, 0.3, rib)) * 0.45);
+  mul(P, OUTER_D / OUTER, inB * (1.0 - smoothstep(0.12, 0.3, rib)) * 0.28);
   float hem = fill(q.y - 0.040);
   float rib2 = abs(fract(q.x * 140.0) - 0.5);
   mul(P, OUTER_D / OUTER, inB * hem * (0.55 + 0.45 * (1.0 - smoothstep(0.1, 0.3, rib2))));
-  // tee in the opening
-  float tee = inB * fill(dOpen) * fill(q.y - 0.43);
+  // the top in the opening, with a soft scoop neckline (not a flat cut)
+  float scoop = sdEllipse(q - vec2(xo - 0.004, 0.475), vec2(wo + 0.03, 0.06));
+  float tee = inB * fill(dOpen) * (1.0 - fill(scoop));
   alb(P, TOP, tee);
+  // the skin of the neckline above it
+  alb(P, ${lin3(d.skin)}, inB * fill(dOpen) * fill(scoop) * fill(q.y - 0.47) * 0.0);
   // collar band around the neck and down both edges
   float band = inB * (1.0 - fill(dOpen)) * fill(dOpen - 0.016) * fill(q.y - 0.47);
   alb(P, OUTER_D, band);
@@ -598,7 +602,7 @@ float sdHand(vec2 p){
   float palm = sdBox(q - vec2(0.026, -0.002), vec2(0.025, 0.019), 0.013);
   float fl = mix(0.012, 0.029, open);
   float fing = sdBox(q - vec2(0.040 + fl, -0.003), vec2(fl, 0.017 - 0.003 * (1.0 - open)), 0.0115);
-  float idx = sdCapsule(q, vec2(0.048, 0.009), vec2(0.048 + 0.054 * pt, 0.011), 0.0072);
+  float idx = sdTaper(q, vec2(0.046, 0.009), vec2(0.046 + 0.064 * pt, 0.012), 0.0085, 0.0068);
   float d = smin(palm, fing, 0.012);
   d = smin(d, idx, 0.005);
   return smin(d * HAND_K, sdThumb(q), 0.006);
@@ -715,11 +719,11 @@ export class Person {
   constructor(stage: VecStage, readonly design: Design, orders: PersonOrders) {
     this.root.add(this.rig);
     this.rig.add(this.headPivot);
-    const shade: [number, number, number, number] = [0.05, 0.5, 0.0035, 0.3];
+    const shade: [number, number, number, number] = [0.12, 0.5, 0.0035, 0.3];
     this.torso = stage.part({ name: `${design.id}-torso`, bounds: [-0.34, -0.5, 0.6, 0.6], order: orders.torso, glsl: torsoGLSL(design), shade, defines: { NORMAL: 1 }, uniforms: {
       uBodyYaw: { value: 0.6 }, uLean: { value: 0 }, uBreath: { value: 0 }, uShrug: { value: 0 }, uNeck: { value: new THREE.Vector2(0.012, 0.535) },
     } }, this.rig);
-    this.head = stage.part({ name: `${design.id}-head`, bounds: [-0.2, -0.06, 0.2, 0.38], order: orders.head, glsl: headGLSL(design), shade: [0.03, 0.72, 0.003, 0.35], defines: { NORMAL: 1 }, uniforms: {
+    this.head = stage.part({ name: `${design.id}-head`, bounds: [-0.2, -0.06, 0.2, 0.38], order: orders.head, glsl: headGLSL(design), shade: [0.16, 0.72, 0.003, 0.35], defines: { NORMAL: 1 }, uniforms: {
       uYaw: { value: 0.7 }, uPitch: { value: 0 }, uJaw: { value: 0 }, uLook: { value: new THREE.Vector2(0.6, 0) }, uSway: { value: new THREE.Vector2() },
       uLids: { value: new THREE.Vector4() }, uBrow: { value: new THREE.Vector4() }, uM1: { value: new THREE.Vector4(0.021, 0, 0.25, 0.08) }, uM2: { value: new THREE.Vector4() },
     } }, this.headPivot);
@@ -771,7 +775,7 @@ export class Person {
     tu.uBreath.value = st.breath;
     tu.uShrug.value = st.shrug;
     // the neck top: carried by the lean, the breath and a nod (the head dips a touch)
-    const neck = new THREE.Vector2(0.014 + Math.sin(bodyYaw) * 0.012 + st.lean * 0.48, 0.49 + st.breath * 0.007 + st.shrug * 0.018 - Math.max(0, st.pitch) * 0.012);
+    const neck = new THREE.Vector2(0.014 + Math.sin(bodyYaw) * 0.012 + st.lean * 0.48, 0.476 + st.breath * 0.007 + st.shrug * 0.018 - Math.max(0, st.pitch) * 0.012);
     (tu.uNeck.value as THREE.Vector2).copy(neck);
     this.headPivot.position.set(neck.x, neck.y, 0);
     this.headPivot.rotation.set(0, 0, -st.roll);

@@ -7,8 +7,8 @@ import type { Part, VecStage } from './stage.ts';
  * card in real 3D, so a camera move gives true parallax (the city through the
  * window slides against the window frame, the frame against the lamp).
  *
- *   sky + moon (z −40) · four skyline layers (z −28 … −5) · window glass
- *   · wall with window, shelf, clock (z −1.7) · floor · chairs (on the people)
+ *   sky + moon (z −44) · four skyline layers (z −30 … −5) · window glass
+ *   · wall with window, kitchen run, print, clock, plant · floor · chairs (on the people)
  *   · lamp beam · table top (horizontal) · table front edge · props · lamp
  *
  * Painter's orders (higher draws later) are listed in ORDER so a scene can
@@ -46,6 +46,8 @@ export interface Layout {
   /** window centre height and half height on the back wall */
   winY: number;
   winH: number;
+  /** the moon on the sky plane (z −44) */
+  moon: [number, number];
   seatX: number;
   tableHX: number;
   laptopX: number;
@@ -55,8 +57,8 @@ export interface Layout {
   glass: [number, number];
 }
 
-export const WIDE_LAYOUT: Layout = { winY: 1.64, winH: 0.62, seatX: 0.98, tableHX: 0.74, laptopX: -0.6, boxX: -0.1, mugJ: [-0.36, 0.27], mugF: [0.3, -0.14], glass: [0.5, 0.17] };
-export const TALL_LAYOUT: Layout = { winY: 1.98, winH: 0.96, seatX: 0.64, tableHX: 0.46, laptopX: -0.27, boxX: 0.02, mugJ: [-0.08, 0.27], mugF: [0.17, -0.15], glass: [0.27, 0.19] };
+export const WIDE_LAYOUT: Layout = { winY: 1.64, winH: 0.62, moon: [-5.2, 7.6], seatX: 0.98, tableHX: 0.74, laptopX: -0.6, boxX: -0.1, mugJ: [-0.36, 0.27], mugF: [0.3, -0.14], glass: [0.5, 0.17] };
+export const TALL_LAYOUT: Layout = { winY: 2.12, winH: 1.08, moon: [-4.6, 16.5], seatX: 0.64, tableHX: 0.46, laptopX: -0.27, boxX: 0.02, mugJ: [-0.08, 0.27], mugF: [0.17, -0.15], glass: [0.27, 0.19] };
 
 const C = {
   wall: lin3('#2E3160'),
@@ -73,6 +75,7 @@ const C = {
 
 const SKY = /* glsl */ `
 uniform float uTime;
+uniform vec2 uMoon;
 void paint(vec2 p, inout Paint P){
   float y = p.y;
   vec3 top = ${lin3('#060818')}, mid = ${lin3('#141A45')}, hor = ${lin3('#3B2F6E')}, glowc = ${lin3('#6A4A86')};
@@ -95,7 +98,7 @@ void paint(vec2 p, inout Paint P){
     glow(P, vec3(0.85, 0.88, 1.0) * tw * smoothstep(3.0, 8.0, y), smoothstep(w, -w, length(g - sp) - r) * 0.9 * k * k);
   }
   // the moon, with a soft halo
-  vec2 mc = vec2(-5.2, 7.6);
+  vec2 mc = uMoon;
   float dm = length(p - mc);
   glow(P, ${lin3('#8E86C8')}, exp(-dm * 0.55) * 0.3);
   glow(P, ${lin3('#C9C2EE')}, exp(-dm * 1.8) * 0.35);
@@ -189,15 +192,15 @@ void paint(vec2 p, inout Paint P){
 `;
 
 const GLASS = /* glsl */ `
-uniform vec2 uWin;
+uniform vec2 uWin, uRefl;
 void paint(vec2 p, inout Paint P){
   float inWin = fill(sdBox(p, uWin, 0.0));
   // glass darkens the city a touch and catches the lamp
   mul(P, vec3(0.8, 0.82, 0.9), inWin);
   P.alb.a = max(P.alb.a, inWin * 0.18);
-  vec2 lp = p - vec2(0.0, 0.62);
-  glow(P, ${lin3('#FFB870')}, exp(-dot(lp, lp) * 22.0) * 0.16 * inWin);
-  glow(P, ${lin3('#FFE2B0')}, exp(-dot(lp, lp) * 200.0) * 0.35 * inWin);
+  vec2 lp = p - uRefl;
+  glow(P, ${lin3('#FFB870')}, exp(-dot(lp, lp) * 26.0) * 0.08 * inWin);
+  glow(P, ${lin3('#FFE2B0')}, exp(-dot(lp, lp) * 260.0) * 0.16 * inWin);
   // two diagonal sheens
   float s1 = abs(dot(p - vec2(-0.45, 0.1), normalize(vec2(1.0, -0.8)))) - 0.05;
   float s2 = abs(dot(p - vec2(-0.25, 0.1), normalize(vec2(1.0, -0.8)))) - 0.015;
@@ -234,66 +237,6 @@ void paint(vec2 p, inout Paint P){
   alb(P, ${lin3('#4A4E82')}, fill(ds) * fill(-(p.y - (-uWin.y - 0.054))) * 0.0 + fill(ds) * smoothstep(-uWin.y - 0.062, -uWin.y - 0.05, p.y) * 0.7);
   // a soft shadow under the sill
   mul(P, vec3(0.7, 0.72, 0.85), fillW(sdBox(p - vec2(0.0, -uWin.y - 0.11), vec2(uWin.x + 0.1, 0.03), 0.02), 0.03) * (1.0 - hole) * 0.8);
-}
-`;
-
-const SHELF = /* glsl */ `
-uniform float uTime;
-float sdLeaf(vec2 p, vec2 a, vec2 b, float w){
-  vec2 ba = b - a; float L = length(ba); vec2 d = ba / L;
-  vec2 q = vec2(dot(p - a, d), dot(p - a, vec2(-d.y, d.x)));
-  float u = clamp(q.x / L, 0.0, 1.0);
-  float hw = w * sin(u * 3.14159) * (1.0 - 0.3 * u);
-  return max(abs(q.y) - hw, max(-q.x, q.x - L));
-}
-float plant(vec2 p){
-  // a trailing pothos over the shelf edge
-  float d = 1e9;
-  float sw = sin(uTime * 0.8) * 0.004;
-  for (int i = 0; i < 7; i++) {
-    float fi = float(i);
-    float y = -0.02 - fi * 0.055;
-    float x = 0.02 + sin(fi * 1.7) * 0.03 + sw * fi;
-    vec2 a = vec2(x, y);
-    vec2 b = a + vec2((mod(fi, 2.0) * 2.0 - 1.0) * 0.045, -0.02);
-    d = min(d, sdLeaf(p, a, b, 0.018));
-  }
-  // vine
-  d = min(d, sdStroke(p, vec2(0.01, 0.04), vec2(0.06, -0.12), vec2(0.03, -0.36), 0.002, 0.0015));
-  // leaves up top
-  d = min(d, sdLeaf(p, vec2(0.0, 0.05), vec2(-0.07, 0.11), 0.025));
-  d = min(d, sdLeaf(p, vec2(0.0, 0.05), vec2(0.03, 0.14), 0.025));
-  d = min(d, sdLeaf(p, vec2(0.0, 0.05), vec2(0.08, 0.09), 0.022));
-  return d;
-}
-float sil(vec2 p){
-  float sh = sdBox(p - vec2(0.0, 0.0), vec2(0.30, 0.014), 0.004);
-  float pot = sdTrap(p - vec2(0.0, 0.05), 0.035, 0.045, 0.036) - 0.004;
-  float j1 = sdBox(p - vec2(0.17, 0.07), vec2(0.032, 0.055), 0.012);
-  float j2 = sdBox(p - vec2(0.24, 0.05), vec2(0.026, 0.036), 0.01);
-  float bk = sdBox(p - vec2(-0.2, 0.075), vec2(0.07, 0.06), 0.004);
-  return min(min(min(sh, pot), min(j1, j2)), min(plant(p - vec2(0.0, 0.03)), bk));
-}
-void paint(vec2 p, inout Paint P){
-  // shadow on the wall
-  mul(P, vec3(0.6, 0.62, 0.8), fillW(sdBox(p - vec2(0.02, -0.03), vec2(0.30, 0.02), 0.01), 0.02) * 0.7);
-  // books
-  alb(P, ${lin3('#C9574A')}, fill(sdBox(p - vec2(-0.235, 0.07), vec2(0.016, 0.056), 0.002)));
-  alb(P, ${lin3('#E8C26A')}, fill(sdBox(p - vec2(-0.20, 0.064), vec2(0.014, 0.05), 0.002)));
-  alb(P, ${lin3('#5E8FA8')}, fill(sdBox(rot2(-0.18) * (p - vec2(-0.155, 0.06)), vec2(0.014, 0.05), 0.002)));
-  // jars
-  alb(P, ${lin3('#B8C7D6')}, fill(sdBox(p - vec2(0.17, 0.07), vec2(0.032, 0.055), 0.012)) * 0.9);
-  alb(P, ${lin3('#8A5A3C')}, fill(sdBox(p - vec2(0.17, 0.055), vec2(0.028, 0.035), 0.01)));
-  alb(P, ${lin3('#3B3F5E')}, fill(sdBox(p - vec2(0.17, 0.128), vec2(0.03, 0.008), 0.003)));
-  alb(P, ${lin3('#E7DCC8')}, fill(sdBox(p - vec2(0.24, 0.05), vec2(0.026, 0.036), 0.01)));
-  // pot and plant
-  alb(P, ${lin3('#D98B62')}, fill(sdTrap(p - vec2(0.0, 0.05), 0.035, 0.045, 0.036) - 0.004));
-  float pl = plant(p - vec2(0.0, 0.03));
-  alb(P, ${lin3('#4F9A6B')}, fill(pl));
-  mul(P, vec3(0.75, 0.85, 0.8), fill(pl) * smoothstep(0.0, -0.2, p.y) * 0.5);
-  // shelf board
-  alb(P, ${C.oak}, fill(sdBox(p, vec2(0.30, 0.014), 0.004)));
-  alb(P, ${C.oakDark}, fill(sdBox(p - vec2(0.0, -0.008), vec2(0.30, 0.006), 0.003)));
 }
 `;
 
@@ -411,9 +354,11 @@ float sil(vec2 p){ return min(sdShade(p), sdBox(p - vec2(0.0, 1.0), vec2(0.004, 
 void paint(vec2 p, inout Paint P){
   // halo around the opening
   vec2 hp = p - vec2(0.0, -0.02);
-  float hd = length(hp * vec2(0.8, 1.6));
-  glow(P, ${lin3('#FFB067')}, exp(-hd * 8.0) * 0.42 * (1.0 + grainN() * 0.3) * smoothstep(0.42, 0.2, hd));
-  glow(P, ${lin3('#FFC98A')}, exp(-length(hp * vec2(0.8, 1.6)) * 22.0) * 0.6);
+  // the shade is opaque: its light spills downward only (a soft glow under the rim)
+  float below = smoothstep(0.02, -0.06, p.y);
+  float hd = length(hp * vec2(0.85, 1.25));
+  glow(P, ${lin3('#FFB067')}, exp(-hd * 9.0) * 0.38 * (1.0 + grainN() * 0.3) * smoothstep(0.4, 0.15, hd) * below);
+  glow(P, ${lin3('#FFC98A')}, exp(-hd * 24.0) * 0.55 * (0.35 + 0.65 * below));
   // cord
   alb(P, ${lin3('#15172A')}, fill(sdBox(p - vec2(0.0, 1.0), vec2(0.0035, 0.84), 0.0)));
   // the shade itself
@@ -517,10 +462,10 @@ void paint(vec2 p, inout Paint P){
   vec2 tq = vec2(p.x / 0.15, (p.y - 0.91) / 0.075);
   tq.x += 0.5 * mod(floor(tq.y), 2.0);
   vec2 tf = abs(fract(tq) - 0.5);
-  alb(P, ${lin3('#6E6C88')}, bs);
+  alb(P, ${lin3('#5E5C78')}, bs);
   mul(P, vec3(0.7, 0.7, 0.8), bs * fill(min(0.5 - tf.x, 0.5 - tf.y) * 0.075 - 0.0016));
   float wash = smoothstep(1.0, 1.56, p.y);
-  glow(P, ${lin3('#FFB870')}, bs * pow(wash, 3.0) * 0.32 * (1.0 + grainN() * 0.4));
+  glow(P, ${lin3('#FFB870')}, bs * pow(wash, 3.0) * 0.26 * (1.0 + grainN() * 0.4));
   // upper cabinets
   float du = sdUpper(p);
   alb(P, ${lin3('#2C365C')}, fill(du));
@@ -807,7 +752,7 @@ export class Kitchen {
     const P = (name: string, o: Parameters<VecStage['part']>[0], parent?: THREE.Object3D) => (this.parts[name] = stage.part({ name, ...o }, parent));
     const time = { value: 0 };
     this.time = time;
-    P('sky', { bounds: [-60, -10, 60, 40], order: ORDER.sky, lit: false, glsl: SKY, uniforms: { uTime: time } }).position.set(0, 0, -44);
+    P('sky', { bounds: [-60, -10, 60, 40], order: ORDER.sky, lit: false, glsl: SKY, uniforms: { uTime: time, uMoon: { value: new THREE.Vector2(-5.2, 7.6) } } }).position.set(0, 0, -44);
     const city = [
       { z: -30, cell: 0.9, h: [0.4, 2.4], body: '#2A2A5E', haze: '#4A3A78', lit: 0.16, far: 1, seed: 1 },
       { z: -17, cell: 0.75, h: [0.2, 3.2], body: '#20214E', haze: '#3A2F68', lit: 0.2, far: 0.7, seed: 2 },
@@ -828,7 +773,7 @@ export class Kitchen {
       }).position.set(0, 0, c.z);
     });
     const win = { value: this.winHalf };
-    P('glass', { bounds: [-1.1, -1.2, 1.1, 1.2], order: ORDER.glass, lit: false, glsl: GLASS, uniforms: { uWin: win } }).position.copy(this.winCenter).add(new THREE.Vector3(0, 0, 0.01));
+    P('glass', { bounds: [-1.1, -1.2, 1.1, 1.2], order: ORDER.glass, lit: false, glsl: GLASS, uniforms: { uWin: win, uRefl: { value: new THREE.Vector2(0, 0.62) } } }).position.copy(this.winCenter).add(new THREE.Vector3(0, 0, 0.01));
     P('wall', { bounds: [-7, -2.5, 7, 3], order: ORDER.wall, glsl: WALL, shade: [0.0, 0, 0.003, 0.6], grain: 0.18, uniforms: { uWin: win, uTime: time } }).position.copy(this.winCenter);
     P('uppers', { bounds: [-2.05, 0.85, 0.05, 2.32], order: ORDER.shelf, glsl: UPPERS, shade: [0.0, 0.0, 0.003, 0.5], grain: 0.12, uniforms: { uTime: time } }).position.set(-1.12, 0, -1.6);
     P('counter', { bounds: [-2.05, -0.02, 0.05, 1.25], order: ORDER.shelf + 1, glsl: COUNTER, shade: [0.012, 0.45, 0.003, 0.5], grain: 0.12, uniforms: { uTime: time } }).position.set(-1.15, 0, -1.1);
@@ -881,6 +826,15 @@ export class Kitchen {
     const p = this.parts;
     p.table.u.uHX.value = L.tableHX;
     this.winHalf.y = L.winH;
+    (p.sky.u.uMoon.value as THREE.Vector2).set(L.moon[0], L.moon[1]);
+    // the lamp's reflection in the window: its mirror image behind the glass, seen from this camera
+    {
+      const gz = this.winCenter.z + 0.01;
+      const img = new THREE.Vector3(this.lampPos.x, this.lampPos.y - 0.02, 2 * gz - this.lampPos.z);
+      const c = cam.position;
+      const k = (c.z - gz) / (c.z - img.z);
+      (p.glass.u.uRefl.value as THREE.Vector2).set(c.x + (img.x - c.x) * k - this.winCenter.x, c.y + (img.y - c.y) * k - this.winCenter.y);
+    }
     this.winCenter.y = L.winY;
     p.wall.position.copy(this.winCenter);
     p.glass.position.copy(this.winCenter).add(new THREE.Vector3(0, 0, 0.01));
