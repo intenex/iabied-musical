@@ -87,7 +87,10 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 **State (director session resumed 19:20 UTC):**
 - **book-01 r1 is released and verified live** (both master playlists 200, the live bundle has `book-01: r1`, the phone cut was sent).
-- **book-02 is held for two toy-scenes fixes** (director's check at full size from 1a0065b5, stills in the director scratchpad `dir/b02/`):
+- **book-02 passed (director, on the release build at 53fd4cd9):** parity within about 10% and the same hue (bf564676), the phone put-down physically right (0ae2f236), QA 0 issues (toy-props' re-run too). **Rendering for release** from the 5181 build (`out/scenes/release-02-r1.log`); if a session resumes mid-way, check `out/films-site/book-02/r1`, else re-run `bash render/scene.sh book-02 r1 http://127.0.0.1:5181 3` after `bash render/show-release.sh worktree 53fd4cd9 <the folder 5181 serves>`.
+- **book-03 passed (director, from toy-scenes' r3 sheets):** cameras never inside SOLIDS (f0edd938; the black OTS gone), portrait headroom checked at full size, parity at the counter. **Release it next** from HEAD (73bfff5b or later), batched with 02's deploy.
+- **13:** the lamp's switch-on now plays (73bfff5b, a beat before the pull). toy-props' cord pull is in (f31c2fc6); the QA judges lamp changes like doors.
+- ~~book-02 is held for two toy-scenes fixes~~ (done; kept for the record) (director's check at full size from 1a0065b5, stills in the director scratchpad `dir/b02/`):
   1. Skin parity: June's cheeks measure about 50% brighter than Felix's under the same lamp (median linear Y 0.54–0.59 vs 0.35–0.38 in the 20.8 s and 33.2 s closes; foreheads match at 0.68 vs 0.65), and pinker. EXPOSE's parity key overshoots on her camera-side cheeks. Target: within 10%, same hue.
   2. The phone put-down (14.1–14.9 s, on camera in Felix's single): the phone disappears into his forearm from 14.2 to 14.7 s and pops out onto the table at 14.8 s; the hand sweeps through the table top.
   Everything else in 02 passes: framing in both aspects, portrait closes sized by height with headroom, lids open, the acting on the tags.
