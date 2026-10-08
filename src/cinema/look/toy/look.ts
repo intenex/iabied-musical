@@ -31,6 +31,10 @@ const FREE_CAM = FORCE_CAM && /^[-\d.]+(,[-\d.]+){5,6}$/.test(FORCE_CAM) ? FORCE
 const HEAD = 0.44;
 /** the warm bounce off the lit table top into the faces (stylised fill, linear) */
 const FILL = 0.55;
+/** a screen's light on skin: a near-white cyan, gentle (the laptop's area light already lights the face) */
+const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], laptop: 0.6, phone: 0.9 };
+/** the street's sodium glow on the window-side cheek in the dark kitchen */
+const CITY_KICK = 0.25;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** portrait close-ups and singles, sized by height (m): air over the hair, and how far below the eyes the frame ends */
 const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
@@ -87,6 +91,7 @@ interface SetLike {
   prop(name: string): { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 } | null;
   cameras(portrait: boolean): Record<string, CamPose>;
   screenGlow?(): { laptop: number; phone: number; laptopPos?: THREE.Vector3; phonePos?: THREE.Vector3 };
+  darkLights?(): { dark: number; moonDir: THREE.Vector3; moonCol: THREE.Color; cityPos: THREE.Vector3; cityCol: THREE.Color };
   grade?(g: Cinema['grade'], f: StageFrame): void;
 }
 
@@ -368,31 +373,51 @@ class ToyLook implements Look {
     const glow = this.set.screenGlow?.() ?? { laptop: f.state.props.laptop?.value === 'on' ? 1 : 0, phone: 0 };
     const lapPos = glow.laptopPos ?? V(PROP_REST.laptop.pos[0], TABLE.top + 0.12, PROP_REST.laptop.pos[2]);
     const lampOn = f.state.props.lamp?.value !== 'off';
+    // the dark kitchen (lamp off): the moon keys the eyes, the street's sodium kicks the window-side cheek
+    const dl = this.set.darkLights?.() ?? null;
+    const dark = dl?.dark ?? (lampOn ? 0 : 1);
     for (const [id, c] of this.chars) {
       if (!c.root.visible) continue;
       const eye = c.eyeWorld();
       const toView = (w: THREE.Vector3) => w.clone().applyQuaternion(viewQ).normalize();
-      const key = toView(this.set.bulb.clone().sub(eye));
+      const bulbKey = toView(this.set.bulb.clone().sub(eye));
+      const key = dl && dark > 0 ? bulbKey.clone().lerp(toView(dl.moonDir.clone()), dark).normalize() : bulbKey;
+      const keyCol = new THREE.Color(1.05, 0.78, 0.52).multiplyScalar(lampOn ? 1 - dark : 0.15 * (1 - dark));
+      if (dl && dark > 0) keyCol.add(new THREE.Color(0.62, 0.66, 0.74).multiplyScalar(dark));
       const win = toView(V(WINDOW.cx, 1.6, ROOM.back).sub(eye));
-      const blue = toView(lapPos.clone().sub(eye));
       const camDir = V(0, 0, 1);
       const catch1 = key.clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
-      const nearLaptop = id === 'JUNE' ? glow.laptop : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2);
+      // the screens on the skin: near-white cyan (never saturated blue: skin keeps its hue at night)
+      const nearLaptop = (id === 'JUNE' ? glow.laptop : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2)) * (1 - 0.45 * dark);
+      const st = f.state.actors[id];
+      const holdsPhone = st?.hold?.L === 'phone' || st?.hold?.R === 'phone';
+      const phonePos = glow.phonePos;
+      // (the phone lights whoever holds it, or reads it on the table close by)
+      const nearPhone = phonePos ? glow.phone * Math.max(0, 1 - eye.distanceTo(phonePos) / (holdsPhone ? 0.9 : 0.75)) : 0;
+      const usePhone = nearPhone > nearLaptop && phonePos;
+      const sDir = usePhone ? toView(phonePos!.clone().sub(eye)) : toView(lapPos.clone().sub(eye));
+      const sAmt = usePhone ? nearPhone * SCREEN_ON_SKIN.phone : nearLaptop * SCREEN_ON_SKIN.laptop;
       c.lightEyes({
-        key: { dir: key, col: new THREE.Color(1.05, 0.78, 0.52).multiplyScalar(lampOn ? 1 : 0.15) },
-        fill: { dir: win, col: new THREE.Color(0.08, 0.11, 0.2) },
-        blue: { dir: blue, col: new THREE.Color(0.1, 0.22, 0.75).multiplyScalar(nearLaptop) },
+        key: { dir: key, col: keyCol },
+        fill: { dir: win, col: new THREE.Color(0.08, 0.11, 0.2).multiplyScalar(1 - 0.5 * dark) },
+        blue: { dir: sDir, col: new THREE.Color(0.35, 0.5, 0.75).multiplyScalar(Math.max(nearLaptop, nearPhone)) },
         amb: new THREE.Color(0.05, 0.045, 0.05),
         catch1,
         catch2: V(0.22, -0.16, 1).normalize(),
-        catchBlue: blue.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize(),
-        catchBlueAmt: nearLaptop * 1.2,
+        catchBlue: sDir.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize(),
+        catchBlueAmt: Math.max(nearLaptop, nearPhone) * 1.2,
       });
-      c.setGlow(nearLaptop > 0.02 ? blue : null, new THREE.Color(0.04, 0.36, 1.8).multiplyScalar(nearLaptop));
-      // the table top, lit by the pendant, bounces warm light up into the faces round it (fades with distance)
+      c.setGlow(sAmt > 0.01 ? sDir : null, new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt));
+      // fill: the lit table top's warm bounce; in the dark, a low sodium kick from the street in the window
       const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
       const near = Math.max(0, 1 - Math.hypot(eye.x, eye.z) / 2.2);
-      c.setFill(toView(tableP.sub(eye)), new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1)));
+      const bounceDir = toView(tableP.sub(eye));
+      const bounceCol = new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1) * (1 - dark));
+      if (dl && dark > 0) {
+        const cityDir = toView(dl.cityPos.clone().sub(eye));
+        const cityCol = dl.cityCol.clone().multiplyScalar(CITY_KICK * dark);
+        c.setFill(bounceDir.clone().lerp(cityDir, dark).normalize(), bounceCol.add(cityCol));
+      } else c.setFill(bounceDir, bounceCol);
     }
   }
 }
