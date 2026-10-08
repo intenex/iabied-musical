@@ -16,7 +16,7 @@ import { PAL } from './set-room.ts';
  *
  *   letter   the Galvanic offer (A4); facedown shows its blank back
  *   box      June's desk box: open flaps, a snake plant, a photo, a pen mug, a stapler (grip + grip2: two hands)
- *   glass    Felix's glass: the ice cube shrinks and the water rises with `icecube`
+ *   glass    Felix's tumbler of water (two-thirds full): the ice cube floats and shrinks with `icecube`
  *   phone    face-down slab; screen glow when `phone up`
  *   mug      Felix's (terracotta), mug2 June's (white)
  *   sandwich half a sandwich (on its plate)
@@ -37,10 +37,13 @@ export interface PropRig {
 
 export interface PropParts {
   props: Record<string, PropRig>;
-  /** the ice cube and the water in the glass */
+  /** the ice cube, the water body (transmissive, with the glass's base), the meniscus ring, the glass's contact
+   *  shadow (hide it while held) and the lamp's caustic beside it (a world-space mesh the set places) */
   ice: THREE.Mesh;
   water: THREE.Mesh;
   waterTop: THREE.Mesh;
+  glassShadow: THREE.Mesh;
+  caustic: THREE.Mesh;
   /** the laptop lid pivot (rotation.x: 0 shut, LID_OPEN open) and its screen */
   lid: THREE.Group;
   laptopScreen: THREE.Mesh;
@@ -62,6 +65,28 @@ export interface PropParts {
   spoonInCarton: THREE.Matrix4;
   /** the tea in Felix's mug (from scene 16) */
   tea: THREE.Mesh;
+}
+
+/** Felix's tumbler (m): height, outer radii at the lip and the foot, wall, the thick base, the water line
+ *  (two-thirds of the inside), the lip's rounding, the ice cube at full size */
+export const GLASS = { h: 0.115, rTop: 0.0385, rBot: 0.0335, wall: 0.0032, base: 0.014, level: 0.081, lip: 0.0018, ice: 0.027 };
+
+/** the sandwich plate's radius (m) */
+export const PLATE_R = 0.096;
+
+/** a soft round alpha falloff (white centre to black edge) for decals: `core` = the solid share of the radius */
+function radialAlpha(core: number) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, '#fff');
+  gr.addColorStop(core, '#fff');
+  gr.addColorStop(1, '#000');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  return t;
 }
 
 /** the laptop lid's open angle (rad from shut) */
@@ -152,24 +177,92 @@ export function buildProps(kit: SetKit): PropParts {
     kit.add(kit.RB(0.06, 0.05, 0.16, 0.015), V({ color: 0x22262e, rough: 0.5, coat: 0.4 }), box, [0.02, 0.2, -0.03], [0.6, 0.3, 0.2]);
   }
 
-  // ---------------------------------------------------------------- Felix's glass with the ice cube
-  const GR = 0.037, GH = 0.115;
-  const glass = rig('glass', gripFrame(v3(1, 0, 0), v3(0, 0, -1), v3(0, GH * 0.48, 0)));
-  const glassM = V({ color: 0xdfeaf2, rough: 0.06, sheen: 0, coat: 1, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.2, envI: 1.4 });
-  glassM.depthWrite = false;
-  const gp = [v3(0, 0, 0), v3(GR - 0.006, 0, 0), v3(GR - 0.003, 0.004, 0), v3(GR, GH, 0), v3(GR - 0.003, GH, 0), v3(GR - 0.006, 0.012, 0), v3(0, 0.012, 0)].map((p) => new THREE.Vector2(p.x, p.y));
-  const glassMesh = kit.add(new THREE.LatheGeometry(gp, 48), glassM, glass, [0, 0, 0], [0, 0, 0], { cast: false });
-  glassMesh.renderOrder = 4;
-  const waterM = V({ color: 0xc9e2f0, rough: 0.08, sheen: 0, coat: 0.9, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.28, envI: 1.1 });
-  waterM.depthWrite = false;
-  const water = kit.add(new THREE.CylinderGeometry(GR - 0.005, GR - 0.007, 1, 40, 1, true), waterM, glass, [0, 0.5, 0], [0, 0, 0], { cast: false, receive: false });
-  water.renderOrder = 3;
-  const waterTop = kit.add(new THREE.CircleGeometry(GR - 0.005, 40), V({ color: 0xd8ecf6, rough: 0.05, coat: 1, coatRough: 0.03, transparent: true, opacity: 0.35, envI: 1.5 }), glass, [0, 0.05, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
-  (waterTop.material as THREE.Material).depthWrite = false;
-  waterTop.renderOrder = 3;
-  const iceM = V({ color: 0xeef6ff, rough: 0.12, sheen: 0, coat: 1, coatRough: 0.08, wrap: 0.6, sss: [0.6, 0.8, 1.0], speckle: 0, transparent: true, opacity: 0.8, envI: 1.2 });
-  const ice = kit.add(kit.RB(0.034, 0.03, 0.034, 0.009), iceM, glass, [0.003, 0.05, -0.002], [0.2, 0.5, 0.1], { cast: false });
-  ice.renderOrder = 3;
+  // ---------------------------------------------------------------- Felix's glass of water with the ice cube
+  // a heavy tumbler: an open top with a rounded lip, a thick base, a slight taper to the foot. Below the water
+  // line glass and water are ONE transmissive body (real refraction of the table and the room behind, a faint
+  // aqua tint, the meniscus climbing the wall); the glass is a clear shell over it (fresnel edges, the lip
+  // catching the lamp); the ice cube is a frosted floater the water refracts (set.ts shrinks it with `icecube`)
+  const G = GLASS;
+  const glass = rig('glass', gripFrame(v3(1, 0, 0), v3(0, 0, -1), v3(0, G.h * 0.48, 0)));
+  const rOut = (y: number) => G.rBot + (G.rTop - G.rBot) * (y / G.h);
+  const rIn = (y: number) => rOut(y) - G.wall;
+  const L = G.level;
+  const P2 = (x: number, y: number) => new THREE.Vector2(x, y);
+  // the body: the foot, the outer wall up to the water (just inside the shell), the meniscus, the surface
+  const bodyProf = [
+    P2(0, 0.0004),
+    P2(G.rBot - 0.0026, 0.0004),
+    P2(rOut(0.002) - 0.0008, 0.0022),
+    P2(rOut(0.006) - 0.0006, 0.006),
+    P2(rOut(L) - 0.0006, L),
+    P2(rIn(L + 0.0026), L + 0.0026),
+    P2(rIn(L) - 0.0012, L + 0.0012),
+    P2(rIn(L) - 0.0032, L + 0.0003),
+    P2(rIn(L) - 0.007, L),
+    P2(0, L),
+  ];
+  const waterM = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.03,
+    transmission: 1,
+    // a modest thickness: the background bends and magnifies without the submerged ice smearing across the glass
+    thickness: G.rTop * 0.7,
+    ior: 1.34,
+    attenuationColor: new THREE.Color(0.74, 0.9, 0.93),
+    attenuationDistance: 0.11,
+    specularIntensity: 1,
+    envMap: kit.env,
+    envMapIntensity: 1.2,
+  });
+  kit.mats.push({ m: waterM, envI: 1.2 });
+  const water = kit.add(new THREE.LatheGeometry(bodyProf, 72), waterM, glass, [0, 0, 0], [0, 0, 0], { cast: false, receive: false });
+  // the shell: outside up to the lip, the rounded lip, inside down to the thick base's top
+  const lipY = G.h - G.lip;
+  const shellProf = [
+    P2(0, 0),
+    P2(G.rBot - 0.0026, 0),
+    P2(rOut(0.002), 0.0024),
+    P2(rOut(0.006), 0.006),
+    P2(rOut(lipY), lipY),
+    P2(rOut(G.h) - G.wall * 0.18, G.h - 0.0003),
+    P2(rOut(G.h) - G.wall * 0.5, G.h),
+    P2(rIn(G.h) + G.wall * 0.18, G.h - 0.0003),
+    P2(rIn(lipY), lipY),
+    P2(rIn(G.base + 0.004), G.base + 0.004),
+    P2(rIn(G.base) - 0.0035, G.base + 0.0005),
+    P2(0, G.base),
+  ];
+  const shellGeo = new THREE.LatheGeometry(shellProf, 72);
+  const shellMat = (side: THREE.Side) => {
+    const m = new THREE.MeshPhysicalMaterial({ color: 0xf2f8ff, metalness: 0, roughness: 0.02, ior: 1.5, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, side, envMap: kit.env, envMapIntensity: 1.6 });
+    // clear glass: nearly invisible face-on, its edges and the lip dense where you look along the surface
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'float glassFres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\n diffuseColor.a = clamp(diffuseColor.a + 0.62 * glassFres, 0.0, 0.9);\n#include <opaque_fragment>',
+      );
+    };
+    kit.mats.push({ m, envI: 1.6 });
+    return m;
+  };
+  const back = kit.add(shellGeo, shellMat(THREE.BackSide), glass, [0, 0, 0], [0, 0, 0], { cast: false, receive: false });
+  back.renderOrder = 5;
+  const front = kit.add(shellGeo, shellMat(THREE.FrontSide), glass, [0, 0, 0], [0, 0, 0], { cast: false, receive: false });
+  front.renderOrder = 7;
+  // the meniscus line where the water meets the glass: a thin bright ring
+  const waterTop = kit.add(new THREE.TorusGeometry(rIn(L + 0.0012) - 0.0006, 0.00075, 8, 72), shellMat(THREE.FrontSide), glass, [0, L + 0.0013, 0], [Math.PI / 2, 0, 0], { cast: false, receive: false });
+  waterTop.renderOrder = 6;
+  // the ice: opaque frosted vinyl-ice, so the water's transmission sees (and bends) its underwater part
+  const iceM = V({ color: 0xc4e0ee, rough: 0.1, sheen: 0.1, coat: 1, coatRough: 0.03, wrap: 0.45, sss: [0.55, 0.8, 1.0], speckle: 0, envI: 1.5 });
+  const ice = kit.add(kit.RB(G.ice, G.ice, G.ice, G.ice * 0.24, 4), iceM, glass, [0.004, L, -0.003], [0.18, 0.5, 0.09], { cast: false });
+  // grounding: a soft contact shadow under the foot, and the lamp's caustic thrown beside it (set.ts places it)
+  const shadow = kit.add(new THREE.CircleGeometry(G.rBot * 1.8, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, alphaMap: radialAlpha(0.3) }), glass, [0, 0.0006, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
+  shadow.renderOrder = 1;
+  const caustic = new THREE.Mesh(new THREE.CircleGeometry(0.03, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.86, 0.62), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: radialAlpha(0.1) }));
+  caustic.rotation.x = -Math.PI / 2;
+  caustic.renderOrder = 2;
+  caustic.name = 'glass-caustic';
 
   // ---------------------------------------------------------------- Felix's phone (screen on local +y)
   const PW = 0.074, PL = 0.155, PT = 0.009;
@@ -201,11 +294,13 @@ export function buildProps(kit: SetKit): PropParts {
   plate.name = 'prop-plate';
   {
     const pm = V({ color: 0xf4f0e8, rough: 0.3, coat: 0.6, coatRough: 0.15, envI: 0.45 });
-    const prof = [new THREE.Vector2(0, 0.004), new THREE.Vector2(0.08, 0.004), new THREE.Vector2(0.115, 0.018), new THREE.Vector2(0.12, 0.02), new THREE.Vector2(0.118, 0.022), new THREE.Vector2(0.078, 0.009), new THREE.Vector2(0, 0.009)];
+    // a side plate (19 cm): room on the table for the glass, the carton and the laptop beside it
+    const k = PLATE_R / 0.12;
+    const prof = [new THREE.Vector2(0, 0.004), new THREE.Vector2(0.08 * k, 0.004), new THREE.Vector2(0.115 * k, 0.018), new THREE.Vector2(0.12 * k, 0.02), new THREE.Vector2(0.118 * k, 0.022), new THREE.Vector2(0.078 * k, 0.009), new THREE.Vector2(0, 0.009)];
     kit.add(new THREE.LatheGeometry(prof, 56), pm, plate);
-    kit.add(new THREE.CylinderGeometry(0.06, 0.062, 0.004, 40), pm, plate, [0, 0.002, 0]);
+    kit.add(new THREE.CylinderGeometry(0.06 * k, 0.062 * k, 0.004, 40), pm, plate, [0, 0.002, 0]);
     // crumbs
-    for (let i = 0; i < 6; i++) kit.add(new THREE.SphereGeometry(0.003 + (i % 3) * 0.001, 6, 4), V({ color: 0xc98a4a, rough: 0.8 }), plate, [Math.cos(i * 2.3) * 0.05, 0.011, Math.sin(i * 2.3) * 0.04], [0, 0, 0], { cast: false });
+    for (let i = 0; i < 6; i++) kit.add(new THREE.SphereGeometry(0.003 + (i % 3) * 0.001, 6, 4), V({ color: 0xc98a4a, rough: 0.8 }), plate, [Math.cos(i * 2.3) * 0.05 * k, 0.011, Math.sin(i * 2.3) * 0.04 * k], [0, 0, 0], { cast: false });
   }
   const sandwich = rig('sandwich', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.025, 0)));
   {
@@ -385,6 +480,8 @@ export function buildProps(kit: SetKit): PropParts {
     ice,
     water,
     waterTop,
+    glassShadow: shadow,
+    caustic,
     lid,
     laptopScreen: lsMesh,
     laptopScreenMat,

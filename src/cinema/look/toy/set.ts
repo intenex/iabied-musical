@@ -10,10 +10,10 @@ import { SetKit, setGlow, clamp01, smooth, noise1 } from './set-kit.ts';
 import { buildRoom, type RoomParts } from './set-room.ts';
 import { buildKitchen, type KitchenParts } from './set-kitchen.ts';
 import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
-import { buildProps, restMatrix, LID_OPEN, type PropParts, type PropRig } from './set-props.ts';
+import { buildProps, restMatrix, LID_OPEN, GLASS, type PropParts, type PropRig } from './set-props.ts';
 import { buildCity, type City } from './set-city.ts';
 import { night } from './set-night.ts';
-import { openness, leafAngle } from './set-openings.ts';
+import { openness, leafAngle, closerArm } from './set-openings.ts';
 import { drawPhone } from './set-tex.ts';
 
 /**
@@ -42,7 +42,7 @@ import { drawPhone } from './set-tex.ts';
  *
  * Prop states (blocking.ts header): lamp on|off (out over 0.8 s, up over 0.5 s from the @set),
  * window/door/freezer open|closed, phone up|down, laptop on|dim|closed, icecube 0..1 (the cube
- * shrinks, the water rises), kettle on|hiss|shriek|off (the flame; steam on hiss/shriek), letter
+ * shrinks as it floats; the water stays two-thirds up), kettle on|hiss|shriek|off (the flame; steam on hiss/shriek), letter
  * facedown, blackout 0|1 (to black over 0.6 s). The window is the clock (StageFrame.clock; the
  * night's colours, moon, sun and city lights are in set-night.ts).
  *
@@ -74,6 +74,8 @@ export const LIGHT = {
   flame: 0.35,
   window: 1.0,
 };
+/** the transmission buffer behind the glass of water, as a share of the frame (cost: 1 = +20% a frame in view) */
+export const TRANSMISSION_SCALE = 0.5;
 /** render the shadow maps once per output frame instead of every sub-frame (cost) */
 export const SHADOWS_ONCE = true;
 /** the kitchen clock at which continuity changes happen (hours after midnight) */
@@ -159,6 +161,8 @@ export class KitchenSet {
     RectAreaLightUniformsLib.init();
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap;
+    // the glass of water is the set's one transmissive thing (set-props.ts): what it refracts renders at half size
+    renderer.transmissionResolutionScale = TRANSMISSION_SCALE;
     this.root.name = 'toy-kitchen';
     this.env = makeEnv(renderer);
     this.kit = new SetKit(this.env);
@@ -169,7 +173,7 @@ export class KitchenSet {
     this.city = buildCity();
     // draw the static set in a few dozen calls: merge everything that never moves, per material
     const R0 = this.room;
-    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack]));
+    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.closerArm.l1, R0.closerArm.l2, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack]));
     for (const g of [R0.frontWall, R0.doorPivot, R0.sashPivot, R0.juneCoat, R0.backpack]) this.kit.mergeStatic(g);
     this.kit.mergeStatic(this.kitchen.root, new Set([this.kitchen.freezerPivot, this.kitchen.flames]));
     this.kit.mergeStatic(this.kitchen.freezerPivot);
@@ -179,7 +183,7 @@ export class KitchenSet {
     this.kit.mergeStatic(this.pr.props.kettle.obj);
     this.root.add(this.room.root, this.kitchen.root, this.furniture.root, this.city.root);
     for (const p of Object.values(this.pr.props)) this.root.add(p.obj);
-    this.root.add(this.pr.trivet, this.pr.plate);
+    this.root.add(this.pr.trivet, this.pr.plate, this.pr.caustic);
     this.bulb.copy(this.room.bulbPos);
     this.buildLights();
   }
@@ -398,6 +402,7 @@ export class KitchenSet {
     this.room.sashPivot.rotation.y = leafAngle('window', openness(st, 'window'));
     const doorOpen = openness(st, 'door');
     this.room.doorPivot.rotation.y = leafAngle('door', doorOpen);
+    this.doorCloser(doorOpen);
     this.lights.landing.intensity = LIGHT.landing * clamp01(doorOpen * 3);
     (this.room.doorLeak.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - clamp01(doorOpen * 4));
     const fr = openness(st, 'freezer');
@@ -442,6 +447,17 @@ export class KitchenSet {
 
     // ---- the kettle: flame and steam
     this.kettle(st, t, f.scene);
+  }
+
+  /** the closer's arm follows the door: link 1 from the spindle to the elbow, link 2 from the elbow to the shoe */
+  private doorCloser(u: number) {
+    const { S, E, P } = closerArm(u);
+    const aim = (g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) => {
+      g.position.copy(a);
+      g.lookAt(b);
+    };
+    aim(this.room.closerArm.l1, S, E);
+    aim(this.room.closerArm.l2, E, P);
   }
 
   // ------------------------------------------------------------------ helpers
@@ -550,10 +566,12 @@ export class KitchenSet {
       show('box', clock0 >= JUNE_ARRIVES);
       putDown('box');
     }
-    // Felix's glass with the ice cube
+    // Felix's glass of water with the ice cube
     show('glass', true);
-    if (!inHand('glass')) putDown('glass');
-    this.ice(st);
+    const glassHeld = inHand('glass');
+    if (!glassHeld) putDown('glass');
+    this.ice(st, t);
+    this.glassLight(st, t, glassHeld);
     // the phone: face down unless it's up
     show('phone', true);
     if (!inHand('phone')) {
@@ -610,21 +628,43 @@ export class KitchenSet {
     }
   }
 
-  /** the ice cube shrinks and the water rises (icecube = what's left, 0..1) */
-  private ice(st: StageState) {
+  /**
+   * the ice cube floats at the water line and shrinks (icecube = what's left, 0..1); a floating cube melting
+   * doesn't change the level, so the water stays put. It bobs and turns a little (a pure function of t).
+   */
+  private ice(st: StageState, t: number) {
     const p = st.props.icecube;
     const v = typeof p?.value === 'number' ? p.value : 1;
     const prev = typeof p?.prev === 'number' ? p.prev : v;
     const u = p && p.since > -1e8 ? smooth(clamp01((st.t - p.since) / ICE_T)) : 1;
     const left = clamp01(prev + (v - prev) * u);
-    const side = Math.cbrt(left);
-    const level = 0.045 + 0.03 * (1 - left);
-    this.pr.water.scale.set(1, level - 0.012, 1);
-    this.pr.water.position.y = 0.012 + (level - 0.012) / 2;
-    this.pr.waterTop.position.y = level;
-    this.pr.ice.visible = left > 0.02;
-    this.pr.ice.scale.setScalar(Math.max(0.05, side));
-    this.pr.ice.position.y = level - 0.008 * side;
+    const k = Math.max(0.05, Math.cbrt(left));
+    const side = GLASS.ice * k;
+    const I = this.pr.ice;
+    I.visible = left > 0.02;
+    I.scale.setScalar(k);
+    // about a third of it above the water (a toy's ice floats proud), drifting round the middle
+    I.position.set(0.005 * Math.cos(t * 0.13), GLASS.level - side * 0.17 + 0.0006 * Math.sin(t * 0.9), -0.004 * Math.sin(t * 0.11));
+    I.rotation.set(0.12 + 0.03 * Math.sin(t * 0.5), 0.5 + t * 0.02, 0.07);
+  }
+
+  /** the glass's contact shadow (only while it stands) and the lamp's caustic thrown beside it on the table */
+  private glassLight(st: StageState, t: number, held: boolean) {
+    const g = this.pr.props.glass.obj;
+    this.pr.glassShadow.visible = !held && g.visible;
+    const c = this.pr.caustic;
+    const L0 = this.lampLevel(st, t);
+    c.visible = !held && g.visible && L0 > 0.01 && g.position.y < TABLE.top + 0.02;
+    if (!c.visible) return;
+    // the pendant hangs over the table's centre: the bright spot falls on the far side of the glass from it
+    const d = V(g.position.x - this.bulb.x, 0, g.position.z - this.bulb.z);
+    const r = Math.max(0.05, d.length());
+    d.normalize();
+    const off = GLASS.rBot + 0.012 + 0.03 * Math.min(1, r / 0.6);
+    c.position.set(g.position.x + d.x * off, g.position.y + 0.0009, g.position.z + d.z * off);
+    c.rotation.set(-Math.PI / 2, 0, -Math.atan2(d.z, d.x));
+    c.scale.set(1.25, 0.7, 1);
+    (c.material as THREE.MeshBasicMaterial).opacity = 0.55 * L0;
   }
 
   private kettle(st: StageState, t: number, scene?: SceneInfo) {

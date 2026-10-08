@@ -4,6 +4,7 @@ import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
 import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
+import { tableAprons, tableLegs } from './set-furniture.ts';
 
 /**
  * INTERACTION QA for the toy book scenes: an audit of every way the cast and the set can disagree,
@@ -38,7 +39,8 @@ import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
  *   held-float      a held prop not touching the hand that holds it
  *   prop-overlap    props at rest through each other or into the set
  *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
- *   unoperated      a door / window / freezer moving with no hand within HANDLE_REACH of its handle
+ *   unoperated      a door / window / freezer opening with no hand within reach of its handle, or pushed shut
+ *                   (the front door's closer, the freezer's seal) with nobody touching the leaf
  *   swing-hit       a body in the leaf's path while it moves (the leaf swept between samples)
  *   doorway-closed  someone passing the front door's opening while it's under DOOR_PASS open
  *   foot-slide / foot-float / foot-sink   planted feet that slide, standing feet off the floor, soles below it
@@ -58,7 +60,9 @@ export const QA_TOL = {
   float: 0.015,
   /** a hand this close to a handle can be working it (m) */
   reach: 0.12,
-  /** how far into a move (openness change) a hand must have been on the handle */
+  /** a push that shuts a door on its closer (or the freezer): a body part this close to the leaf (m) */
+  push: 0.06,
+  /** how far into a move (share of the change) it must have been worked */
   operated: 0.35,
   /** the front door must be this open for someone to pass */
   pass: 0.8,
@@ -429,17 +433,8 @@ function staticSet(): Solid[] {
   const T = TABLE;
   const out: Solid[] = [];
   out.push(box3('table top', T.rect[0], T.top - T.thick, T.rect[1], T.rect[2], T.top, T.rect[3], 'table'));
-  const ai = 0.06, ap = 0.07, y0 = T.top - T.thick - ap, y1 = T.top - T.thick;
-  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[1] + ai, T.rect[2] - ai, y1, T.rect[1] + ai + 0.022, 'table'));
-  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[3] - ai - 0.022, T.rect[2] - ai, y1, T.rect[3] - ai, 'table'));
-  out.push(box3('table apron', T.rect[0] + ai, y0, T.rect[1] + ai, T.rect[0] + ai + 0.022, y1, T.rect[3] - ai, 'table'));
-  out.push(box3('table apron', T.rect[2] - ai - 0.022, y0, T.rect[1] + ai, T.rect[2] - ai, y1, T.rect[3] - ai, 'table'));
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const top = V(sx * (T.w / 2 - T.legInset), y1, sz * (T.d / 2 - T.legInset));
-      const foot = V(top.x + sx * 0.03, 0, top.z + sz * 0.025);
-      out.push(capSolid('table leg', 'set', 'table', foot, top, 0.016, 0.024));
-    }
+  for (const a of tableAprons()) out.push(box3('table apron', a.x0, a.y0, a.z0, a.x1, a.y1, a.z1, 'table'));
+  for (const l of tableLegs()) out.push(capSolid('table leg', 'set', 'table', l.foot, l.top, l.rFoot * 0.95, l.rTop * 0.95));
   const K = KITCHEN;
   out.push(box3('counter', K.x0, 0, ROOM.back, K.stove.x1, K.counterTop, K.zFront, 'counter'));
   const F = K.fridge;
@@ -875,12 +870,30 @@ export function attachQA(host: QAHost, cin: Cinema) {
               who = c.actor;
             }
           }
-      // where in the move this is: early (the hand must be on it) or late (it may carry on alone)
-      const by = state?.props[o]?.by;
-      const target = state?.props[o]?.value === 'open' ? 1 : 0;
-      const start = target === 1 ? 0 : 1;
-      const into = Math.abs(now - start);
-      if (into <= QA_TOL.operated && dmin > QA_TOL.reach) add('unoperated', o, by ? `by ${by}` : 'nobody', dmin, hw[0], undefined, `${o} moving (${(now * 100).toFixed(0)}% open) with the nearest hand ${(dmin * 100).toFixed(0)} cm from a handle${who ? ` (${who})` : ''}`);
+      // where in the move this is: early (it must be worked) or late (it may carry on alone)
+      const ps = state?.props[o];
+      const by = ps?.by;
+      const prevOpen = ps?.prev === 'open' ? 1 : ps?.prev === 'ajar' ? spec.ajar ?? 0.3 : 0;
+      const into = Math.abs(now - prevOpen);
+      const span = Math.max(0.05, Math.abs((ps?.value === 'open' ? 1 : ps?.value === 'ajar' ? spec.ajar ?? 0.3 : 0) - prevOpen));
+      const early = into / span <= QA_TOL.operated;
+      // a door on a closer and the freezer on its seal shut from a PUSH: any hand, forearm, hip or body on the leaf
+      const push = spec.shut === 'push' && now < was;
+      const leaf = live.find((x) => x.owner === o && x.tag === 'leaf');
+      let pmin = 1e9;
+      let pwho = '';
+      if (push && leaf)
+        for (const c of on)
+          for (const B of body.get(c.actor)!) {
+            if (!['hand', 'fore', 'torso', 'thigh'].includes(B.tag)) continue;
+            const g = gapOf([B], leaf).g;
+            if (g < pmin) {
+              pmin = g;
+              pwho = c.actor;
+            }
+          }
+      if (early && push && pmin > QA_TOL.push) add('unoperated', o, by ? `by ${by}` : 'nobody', pmin, leaf ? leaf.box.getCenter(V()) : hw[0], undefined, `${o} pushed shut (${(now * 100).toFixed(0)}% open) with nobody on the leaf: the nearest is ${(pmin * 100).toFixed(0)} cm off${pwho ? ` (${pwho})` : ''}`);
+      if (early && !push && dmin > QA_TOL.reach) add('unoperated', o, by ? `by ${by}` : 'nobody', dmin, hw[0], undefined, `${o} moving (${(now * 100).toFixed(0)}% open) with the nearest hand ${(dmin * 100).toFixed(0)} cm from a handle${who ? ` (${who})` : ''}`);
       // the leaf swept between the samples: anyone in its path (the operator's handle hand excepted)
       const [a, b] = spec.leaf;
       const angles = [0.25, 0.5, 0.75, 1].map((k) => spec.sign * spec.openAngle * (was + (now - was) * k));
@@ -891,6 +904,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
           for (const B of body.get(c.actor)!) {
             if (!B.box.intersectsBox(L.box)) continue;
             if (B.tag === 'hand' && (c.actor === by || c.actor === who)) continue;
+            // the push that shuts it touches it: the pusher is in contact for the first stretch
+            if (push && early && (c.actor === by || c.actor === pwho)) continue;
             const r = depthOf(B, L);
             if (r.d > QA_TOL.depth) add('swing-hit', `${o} (moving)`, B.name, r.d, r.p, facing.get(c.actor));
           }

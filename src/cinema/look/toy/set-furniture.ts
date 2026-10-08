@@ -32,6 +32,33 @@ function roundedRect(w: number, d: number, r: number) {
   return s;
 }
 
+/** the table's under-structure (shared with the interaction QA, qa.ts): apron height, inset from the edge, thickness */
+export const APRON = { h: 0.045, inset: 0.035, thick: 0.022 };
+/** the legs: inset of their tops from the corners, splay at the foot, radii */
+export const LEGS = { inset: TABLE.legInset, splay: 0.018, rFoot: 0.017, rTop: 0.026 };
+
+/** the two aprons, as boxes [x0..x1, y0..y1, z0..z1] */
+export function tableAprons() {
+  const T = TABLE;
+  const y1 = T.top - T.thick, y0 = y1 - APRON.h, i = APRON.inset;
+  return [-1, 1].map((sz) => {
+    const zEdge = sz < 0 ? T.rect[1] + i : T.rect[3] - i;
+    return { x0: T.rect[0] + LEGS.inset, x1: T.rect[2] - LEGS.inset, y0, y1, z0: sz < 0 ? zEdge : zEdge - APRON.thick, z1: sz < 0 ? zEdge + APRON.thick : zEdge };
+  });
+}
+/** the four legs: foot (on the floor) and top (under the top), with their radii */
+export function tableLegs() {
+  const T = TABLE;
+  const out: { foot: THREE.Vector3; top: THREE.Vector3; rFoot: number; rTop: number }[] = [];
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const top = new THREE.Vector3(sx * (T.w / 2 - LEGS.inset), T.top - T.thick, sz * (T.d / 2 - LEGS.inset));
+      const foot = new THREE.Vector3(top.x + sx * LEGS.splay, 0, top.z + sz * LEGS.splay * 0.8);
+      out.push({ foot, top, rFoot: LEGS.rFoot, rTop: LEGS.rTop });
+    }
+  return out;
+}
+
 export function buildFurniture(kit: SetKit): FurnitureParts {
   const root = new THREE.Group();
   root.name = 'furniture';
@@ -51,23 +78,14 @@ export function buildFurniture(kit: SetKit): FurnitureParts {
   topG.rotateX(-Math.PI / 2);
   topG.translate(T.cx, T.top - T.thick + bev, T.cz);
   kit.add(topG, oakM, root);
-  // apron
-  const ap = 0.07;
-  const ai = 0.06;
-  kit.span(legM, root, T.rect[0] + ai, T.rect[2] - ai, T.top - T.thick - ap, T.top - T.thick, T.rect[1] + ai, T.rect[1] + ai + 0.022, 0.006);
-  kit.span(legM, root, T.rect[0] + ai, T.rect[2] - ai, T.top - T.thick - ap, T.top - T.thick, T.rect[3] - ai - 0.022, T.rect[3] - ai, 0.006);
-  kit.span(legM, root, T.rect[0] + ai, T.rect[0] + ai + 0.022, T.top - T.thick - ap, T.top - T.thick, T.rect[1] + ai, T.rect[3] - ai, 0.006);
-  kit.span(legM, root, T.rect[2] - ai - 0.022, T.rect[2] - ai, T.top - T.thick - ap, T.top - T.thick, T.rect[1] + ai, T.rect[3] - ai, 0.006);
-  // tapered, slightly splayed legs
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const topP = new THREE.Vector3(sx * (T.w / 2 - T.legInset), T.top - T.thick, sz * (T.d / 2 - T.legInset));
-      const foot = topP.clone().add(new THREE.Vector3(sx * 0.03, 0, sz * 0.025));
-      foot.y = 0;
-      kit.rod(legM, root, foot, topP, 0.017, 0.026, 20);
-      // a felt foot
-      kit.add(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16), V({ color: 0x3a3430, rough: 0.9 }), root, [foot.x, 0.003, foot.z]);
-    }
+  // the aprons: along the long sides only, shallow and near the edge, so seated knees pass under the ends
+  for (const a of tableAprons()) kit.span(legM, root, a.x0, a.x1, a.y0, a.y1, a.z0, a.z1, 0.006);
+  // tapered, slightly splayed legs, out in the corners (clear of the sitters' thighs)
+  for (const l of tableLegs()) {
+    kit.rod(legM, root, l.foot, l.top, l.rFoot, l.rTop, 20);
+    // a felt foot
+    kit.add(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16), V({ color: 0x3a3430, rough: 0.9 }), root, [l.foot.x, 0.003, l.foot.z]);
+  }
 
   // ---------------------------------------------------------------- the chairs
   const shellM = V({ color: 0xd3a24a, rough: 0.55, sheen: 0.25, coat: 0.3, coatRough: 0.32, wrap: 0.2, envI: 0.3 });

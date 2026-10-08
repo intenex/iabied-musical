@@ -9,7 +9,8 @@ import { DOOR, KITCHEN, WINDOW, type XYZ } from './set-layout.ts';
  * the interaction QA (render/toy-qa.ts, ./qa.ts).
  *
  *   openness(state, 'door')            0 shut … 1 open at state.t: eased over the opening's swing from the
- *                                      PropState's `since` (the moment the hand is on the handle)
+ *                                      PropState's `since` (the moment the hand is on the handle); 'ajar' is
+ *                                      OPENINGS.door.ajar; a pushed-shut door rides its closer (closerRun)
  *   handleWorld('door', u, side?)      the handle's grip point at openness u, world: { pos, out, axis, grip }
  *                                      side 'in' is the room side (default), 'out' the landing side (door only)
  *   leafMatrix('door', u)              the leaf's pivot frame (world), as the set poses it
@@ -20,10 +21,13 @@ import { DOOR, KITCHEN, WINDOW, type XYZ } from './set-layout.ts';
  * ── Who stands where ──────────────────────────────────────────────────
  *   door     opens INTO the room, hinged on its back (-z) edge: from the landing it swings away from
  *            whoever comes in; from inside you pull it, standing on the latch (+z) side, clear of its swing
- *            (`door-handle`, left hand). The `door` mark (just inside) is in the swing: fine once it's open.
+ *            (`door-handle`, left hand). The `door` mark (just inside) is in the full swing: fine once it's
+ *            open, and clear of the leaf when it's ajar (25°). An open or ajar door is shut with a PUSH on its
+ *            room face (a hand, or June's hip with the box): the overhead closer takes it home over 1.5 s.
  *   window   the lower middle casement opens OUTWARD (away from you), hinged on its left edge; the handle is
  *            on its right edge. Stand at `window-handle` (in front of the radiator), right hand.
- *   freezer  the top door of the corner fridge, hinged on the right, swings toward the room at head height;
+ *   freezer  the top door of the corner fridge, hinged on the right, swings toward the room at head height
+ *            (a push swings it shut on its seal in 0.8 s);
  *            stand left of the fridge at `freezer-handle` (clear of the swing), right hand, then step in
  *            to the `freezer` mark once it's open.
  *
@@ -42,8 +46,16 @@ export interface OpeningSpec {
   sign: 1 | -1;
   /** fully open angle (rad) */
   openAngle: number;
-  /** a full swing, shut to open (s): the Blocking's SWING, so the set and the staging agree */
+  /** a full swing, shut to open, by the handle (s): the Blocking's SWING, so the set and the staging agree */
   swing: number;
+  /**
+   * shutting it: 'hand' (pulled or pushed shut by the handle over `swing`), or 'push' (one push at `since`, then
+   * the leaf carries itself shut over `close` s: the front door on its overhead closer, the freezer on its seal)
+   */
+  shut: 'hand' | 'push';
+  close: number;
+  /** openness of the 'ajar' value (the front door: the leaf clear of the `door` mark, its room face in reach) */
+  ajar?: number;
   /** the leaf as a box in pivot space: [min, max] */
   leaf: [XYZ, XYZ];
   /** handles in pivot space: the grip point, the outward normal of its face, the bar's long axis */
@@ -65,6 +77,11 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
     sign: -1,
     openAngle: DOOR.openAngle,
     swing: SWING,
+    shut: 'push',
+    close: 1.5,
+    // 25°: the leaf stands 24 cm off the `door` mark (a body clears it), its latch edge and lever within reach of
+    // both `door` and `door-handle`, and from the master the landing shows through the gap
+    ajar: 0.25,
     leaf: [
       [0, 0.006, 0],
       [DOOR.leafThick, DOOR.height - 0.006, DOOR.leafW],
@@ -80,6 +97,8 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
     sign: 1,
     openAngle: W.openAngle,
     swing: SWING,
+    shut: 'hand',
+    close: SWING,
     leaf: [
       [0, SASH_Y0, -0.022],
       [SASH_W, SASH_Y1, 0.022],
@@ -94,6 +113,8 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
     sign: 1,
     openAngle: 1.5,
     swing: SWING,
+    shut: 'push',
+    close: 0.8,
     leaf: [
       [-FREEZER_W + 0.005, FREEZER_H0, 0],
       [0, F.h - 0.005, FREEZER_DOOR_T],
@@ -105,6 +126,31 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
   },
 };
 
+/**
+ * the front door's overhead closer: the arm's spindle on the leaf (pivot space), the shoe on the head casing
+ * (world), and the two links' lengths (m)
+ */
+export const DOOR_CLOSER = { spindle: [-0.062, 1.985, 0.12] as XYZ, shoe: [DOOR.wallX - 0.034, 2.07, -0.6] as XYZ, l1: 0.31, l2: 0.33 };
+
+/** the closer's arm at openness u: spindle, elbow and shoe (world); the elbow folds into the room (-x) */
+export function closerArm(u: number) {
+  const C = DOOR_CLOSER;
+  const S = new THREE.Vector3(...C.spindle).applyMatrix4(leafMatrix('door', u));
+  const P = new THREE.Vector3(...C.shoe);
+  const dx = P.x - S.x, dz = P.z - S.z;
+  const d = Math.max(1e-4, Math.hypot(dx, dz));
+  // where along S→P the elbow sits, and how far out (law of cosines in the floor plane)
+  const a = (C.l1 * C.l1 - C.l2 * C.l2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, C.l1 * C.l1 - a * a));
+  let px = -dz / d, pz = dx / d;
+  if (px > 0) {
+    px = -px;
+    pz = -pz;
+  }
+  const E = new THREE.Vector3(S.x + (dx / d) * Math.min(a, d) + px * h, (S.y + P.y) / 2 + 0.01, S.z + (dz / d) * Math.min(a, d) + pz * h);
+  return { S, E, P };
+}
+
 /** where the operator stands (MARK_POS marks, set-layout.ts), the hand on the handle, and when it lets go */
 export const OPERATE: Record<Opening, { mark: string; hand: 'L' | 'R'; release: number }> = {
   door: { mark: 'door-handle', hand: 'L', release: 0.4 },
@@ -115,22 +161,57 @@ export const OPERATE: Record<Opening, { mark: string; hand: 'L' | 'R'; release: 
 const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const clamp01 = (u: number) => (u < 0 ? 0 : u > 1 ? 1 : u);
 
-/** the PropState value that means open for each opening */
-const isOpen = (v: unknown) => v === 'open';
+/** a PropState value's openness: closed 0, open 1, ajar the opening's ajar share */
+function valueOpen(name: Opening, v: unknown): number {
+  if (v === 'open') return 1;
+  if (v === 'ajar') return OPENINGS[name].ajar ?? 0.3;
+  return 0;
+}
 
 /**
- * 0 shut … 1 open at state.t: from the previous value to the current one, eased over the swing, starting at
- * the PropState's `since` (the Blocking sets it to when the hand is on the handle). An opening that has never
- * changed rests where its value says.
+ * the overhead closer's run: from the push to the latch (k = 0..1 of the close time). The push sets it going, the
+ * closer carries it at a steady pace, checks it in the last stretch and snaps the latch home.
+ */
+export function closerRun(k: number): number {
+  if (k <= 0) return 0;
+  if (k >= 1) return 1;
+  const a = 0.82;
+  if (k < a) {
+    const u = k / a;
+    // a quick start (the push), then an even swing
+    return 0.9 * (u < 0.25 ? (u / 0.25) ** 2 * 0.18 : 0.18 + ((u - 0.25) / 0.75) * 0.82);
+  }
+  // the check, then the latch
+  const u = (k - a) / (1 - a);
+  return 0.9 + 0.1 * (u < 0.7 ? 0.4 * (u / 0.7) : 0.4 + 0.6 * ((u - 0.7) / 0.3) ** 2);
+}
+
+/**
+ * 0 shut … 1 open at state.t. Opening (and any change by hand) eases over the swing from the PropState's `since`
+ * (the Blocking sets it to when the hand is on the handle); shutting a 'push' opening runs the closer from the
+ * push. An opening that has never changed rests where its value says.
  */
 export function openness(state: StageState, name: Opening): number {
   const p = state.props[name];
   if (!p) return 0;
-  const now = isOpen(p.value) ? 1 : 0;
-  const prev = p.prev === undefined ? now : isOpen(p.prev) ? 1 : 0;
+  const spec = OPENINGS[name];
+  const now = valueOpen(name, p.value);
+  const prev = p.prev === undefined ? now : valueOpen(name, p.prev);
   if (p.since < -1e8) return now;
-  const u = clamp01((state.t - p.since) / OPENINGS[name].swing);
+  const dt = state.t - p.since;
+  if (now < prev && spec.shut === 'push') return prev + (now - prev) * closerRun(dt / spec.close);
+  // a full swing takes `swing`; a part swing (to or from ajar) takes its share, but never less than half
+  const span = Math.max(0.5, Math.abs(now - prev)) * spec.swing;
+  const u = clamp01(dt / span);
   return prev + (now - prev) * smooth(u);
+}
+
+/** how long a change of an opening's value takes from `since` (s): for the QA and the staging */
+export function changeTime(name: Opening, from: unknown, to: unknown): number {
+  const spec = OPENINGS[name];
+  const a = valueOpen(name, from), b = valueOpen(name, to);
+  if (b < a && spec.shut === 'push') return spec.close;
+  return Math.max(0.5, Math.abs(b - a)) * spec.swing;
 }
 
 /** the pivot's rotation.y at openness u */

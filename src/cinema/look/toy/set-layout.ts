@@ -83,7 +83,7 @@ export const TABLE = {
   /** [x0, z0, x1, z1] of the top */
   rect: [-0.55, -0.39, 0.55, 0.39] as [number, number, number, number],
   /** legs inset from the corners */
-  legInset: 0.07,
+  legInset: 0.045,
 } as const;
 
 /** chair proportions (look-toy's numbers) */
@@ -314,21 +314,21 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   laptop: { pos: [-0.3, T, 0.05], yaw: -PI / 2 + 0.2 },
   /** June's desk box: on the floor beside her chair once the night is under way (set down on the table in 01: see PROP_DROP) */
   box: { pos: [-1.42, 0, -0.5], yaw: 0.4 },
-  /** Felix's glass with the ice cube: his left, the camera side (always in the master) */
-  glass: { pos: [0.36, T, 0.22], yaw: 0 },
+  /** Felix's glass of water: on the camera side toward the middle (always in the master), clear of where his left hand rests */
+  glass: { pos: [0.22, T, 0.31], yaw: 0 },
   /** the offer letter, flat in front of Felix, turned to him */
   letter: { pos: [0.26, T, -0.03], yaw: -PI / 2 + 0.3 },
-  /** Felix's phone, face down at the back by his right hand */
-  phone: { pos: [0.44, T, -0.3], yaw: -PI / 2 + 0.1 },
-  /** Felix's mug (terracotta) at his right; June's (white) at hers */
-  mug: { pos: [0.47, T, -0.1], yaw: 2.2 },
-  mug2: { pos: [-0.42, T, 0.27], yaw: 0.6 },
+  /** Felix's phone, face down at the back edge, toward the middle */
+  phone: { pos: [0.2, T, -0.31], yaw: -PI / 2 + 0.1 },
+  /** Felix's mug (terracotta) back on his right, June's (white) back on her left: both clear of where their forearms rest */
+  mug: { pos: [0.4, T, -0.29], yaw: 2.2 },
+  mug2: { pos: [-0.42, T, -0.22], yaw: 0.6 },
   /** the sandwich on its plate (from 12:37) */
-  sandwich: { pos: [0.12, T + 0.012, 0.2], yaw: 0.4 },
-  plate: { pos: [0.12, T, 0.2], yaw: 0.4 },
+  sandwich: { pos: [0.03, T + 0.012, 0.2], yaw: 0.4 },
+  plate: { pos: [0.03, T, 0.2], yaw: 0.4 },
   /** the ice-cream carton (from 12:58) and its spoon */
-  carton: { pos: [-0.1, T, 0.12], yaw: 0.3 },
-  spoon: { pos: [-0.13, T, 0.3], yaw: 1.1 },
+  carton: { pos: [-0.08, T, 0.31], yaw: 0.3 },
+  spoon: { pos: [-0.25, T, 0.32], yaw: 1.35 },
   /** the kettle on the hob */
   kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.056, KITCHEN.stove.burner[2]], yaw: 0.4 },
 };
@@ -336,10 +336,11 @@ export const PROP_REST: Record<PropName, PropSpot> = {
 /** where a prop lands when an actor drops it at a mark (else at PROP_REST) */
 export const PROP_DROP: Record<string, PropSpot> = {
   // the kettle set down at the table (scene 16, after pouring): on a trivet in the middle
-  'kettle@table': { pos: [0.27, T + 0.012, -0.24], yaw: 2.4 },
+  'kettle@table': { pos: [-0.02, T + 0.012, -0.2], yaw: 2.4 },
   'kettle@stove': PROP_REST.kettle,
   // the box set down by June as she arrives (scene 01): her end of the table, back corner, the plant toward the back
-  'box@table': { pos: [-0.36, T, -0.25], yaw: 0.5 },
+  // (a two-handed prop's drop yaw = the carrier's facing at that mark + π: the box's front faces June as she sets it down)
+  'box@table': { pos: [-0.36, T, -0.25], yaw: 0.5 + PI },
   // a sandwich put down at the counter
   'sandwich@counter': { pos: [0.75, KITCHEN.counterTop + 0.012, -1.98], yaw: 0.2 },
   'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DOOR, DOORWAY, DRESSING, HALL, PORCH, ROOM, WINDOW, PENDANT, LAMP_SWITCH } from './set-layout.ts';
-import { OPENINGS } from './set-openings.ts';
+import { OPENINGS, DOOR_CLOSER } from './set-openings.ts';
 import { glowMat, glowPool, type SetKit } from './set-kit.ts';
 import { herringbone, HERRING_TILE, rug, plate, doormat, print, crayon, clockFace, spines, rng, COPY } from './set-tex.ts';
 
@@ -41,6 +41,8 @@ export interface RoomParts {
   /** the landing's ceiling light (emitter) and the light leaking under the closed door */
   landingLamp: THREE.MeshBasicMaterial;
   doorLeak: THREE.Mesh;
+  /** the door closer's two links (set.ts places them from the door's angle) */
+  closerArm: { l1: THREE.Group; l2: THREE.Group };
   /** Ada's nightlight glow behind her ajar door */
   nightGlow: THREE.MeshBasicMaterial;
   /** the shade's inner glow and the bulb (emitters dimmed with the lamp) */
@@ -309,6 +311,21 @@ export function buildRoom(kit: SetKit): RoomParts {
     // the number on the landing side
     const num = kit.add(new THREE.PlaneGeometry(0.14, 0.09), V({ color: 0xffffff, map: plate(COPY.door, { w: 256, h: 160, bg: '#c89b4a', fg: '#2a2420', size: 110, radius: 30 }), rough: 0.35, metal: 0.4, coat: 0.5 }), doorPivot, [t + 0.004, 1.65, w / 2], [0, Math.PI / 2, 0], { cast: false });
     void num;
+  }
+  // the overhead door closer: its body on the leaf's room side by the hinge, a two-link arm to a shoe on the head
+  // casing (set.ts folds the arm as the door swings: doorCloser)
+  const closerArm = { l1: new THREE.Group(), l2: new THREE.Group() };
+  {
+    const cm = V({ color: 0x8c8f94, rough: 0.35, metal: 0.5, coat: 0.4, coatRough: 0.2, envI: 0.5 });
+    const C = DOOR_CLOSER;
+    kit.add(kit.RB(0.045, 0.058, 0.26, 0.012), cm, doorPivot, [C.spindle[0] + 0.022, C.spindle[1], C.spindle[2] + 0.08], [0, 0, 0], { cast: true });
+    kit.add(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 16), cm, doorPivot, [C.spindle[0], C.spindle[1] + 0.034, C.spindle[2]], [0, 0, 0], { cast: false });
+    kit.add(kit.RB(0.022, 0.03, 0.06, 0.006), cm, root, [C.shoe[0], C.shoe[1], C.shoe[2]], [0, 0, 0], { cast: false });
+    for (const [g, len] of [[closerArm.l1, C.l1], [closerArm.l2, C.l2]] as const) {
+      // each link runs along its group's +z from the origin
+      kit.add(kit.RB(0.016, 0.01, len, 0.004), cm, g, [0, 0, len / 2], [0, 0, 0], { cast: true });
+      root.add(g);
+    }
   }
   // the security chain (on the frame, hanging)
   for (let i = 0; i < 7; i++) {
@@ -710,7 +727,7 @@ export function buildRoom(kit: SetKit): RoomParts {
     }
   }
 
-  return { root, frontWall, doorPivot, sashPivot, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, pools, hallPools, clock, juneCoat, backpack };
+  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, pools, hallPools, clock, juneCoat, backpack };
 }
 
 /** a soft fan of light for the floor under the door (grayscale: alphaMap reads the green channel) */
