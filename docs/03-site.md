@@ -5,7 +5,9 @@
 ## Structure
 
 ```
-#/            Curtain: title typesets itself; two doors
+#/            Curtain: title typesets itself; two doors (the first: Watch the whole show)
+#/show        The whole show as one film: book scenes and songs back to back (docs/16-the-show.md)
+#/show/:item  …from one item (book-03, easy-call…); add /play for Play along
 #/doubt       Intake form: "Which part don't you buy?" (17 doubts + your own words)
 #/song/:id    Theater: live video (or lyric plate), transport, "Where are you now?", rail
 #/map         Constellation: the argument as a spiral of stars and threads
