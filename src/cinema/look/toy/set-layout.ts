@@ -316,8 +316,8 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   box: { pos: [-1.42, 0, -0.5], yaw: 0.4 },
   /** Felix's glass of water: on the camera side toward the middle (always in the master), clear of where his left hand rests */
   glass: { pos: [0.22, T, 0.31], yaw: 0 },
-  /** the offer letter, flat in front of Felix, turned to him */
-  letter: { pos: [0.26, T, -0.03], yaw: -PI / 2 + 0.3 },
+  /** the offer letter, flat in front of Felix, its foot toward him (it reads right for him; his grip corner is near his left) */
+  letter: { pos: [0.26, T, -0.03], yaw: PI / 2 + 0.3 },
   /** Felix's phone, face down at the back edge, toward the middle */
   phone: { pos: [0.2, T, -0.31], yaw: -PI / 2 + 0.1 },
   /** Felix's mug (terracotta) back on his right, June's (white) back on her left: both clear of where their forearms rest */

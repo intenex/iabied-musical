@@ -681,16 +681,19 @@ export function attachQA(host: QAHost, cin: Cinema) {
       propSolids.set(name, ss);
       const g = host.qaHeld?.get(name);
       if (!g) continue;
-      // the holder: the hand nearest the grip point
-      const gp = V().setFromMatrixPosition(g);
+      // the holder: whoever the Blocking says holds it (else anyone), by the hand nearest the prop's surface
+      // (not the grip point: a left hand's hold arrives as the right-hand grip's matrix, mirrored back)
+      const owner = state ? Object.values(state.actors).find((a) => a.hold.L === name || a.hold.R === name)?.id : undefined;
       let best: { who: string; side: 'L' | 'R'; gap: number } | null = null;
-      for (const c of on)
+      for (const c of on) {
+        if (owner && c.actor !== owner) continue;
         for (const s of ['L', 'R'] as const) {
           const hs = body.get(c.actor)!.filter((x) => x.tag === 'hand' && x.side === s);
-          let dmin = 1e9;
-          for (const h of hs) dmin = Math.min(dmin, h.sd(gp));
-          if (!best || dmin < best.gap) best = { who: c.actor, side: s, gap: dmin };
+          let gmin = 1e9;
+          for (const S of ss) gmin = Math.min(gmin, gapOf(hs, S).g);
+          if (!best || gmin < best.gap) best = { who: c.actor, side: s, gap: gmin };
         }
+      }
       if (best) heldBy.set(name, best);
     }
     const holderOf = (prop: string) => heldBy.get(prop);
