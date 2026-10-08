@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { DOOR, DOORWAY, DRESSING, HALL, PORCH, ROOM, WINDOW, PENDANT, LAMP_SWITCH } from './set-layout.ts';
 import { OPENINGS, DOOR_CLOSER } from './set-openings.ts';
+
+/** the entry's ceiling light (world: x, the light's height just under the ceiling, z): the cast's warm entry key comes from here */
+export const ENTRY_LIGHT: [number, number, number] = [1.45, 2.5, -0.6];
 import { glowMat, glowPool, type SetKit } from './set-kit.ts';
 import { herringbone, HERRING_TILE, rug, plate, doormat, print, crayon, clockFace, spines, rng, COPY } from './set-tex.ts';
 
@@ -54,6 +57,8 @@ export interface RoomParts {
   sideLampPos: THREE.Vector3;
   /** the wall sconce by the front door (emitter) and the painted pools of lamp light on the walls */
   sconce: THREE.MeshBasicMaterial;
+  /** the entry's flush ceiling light just inside the front door (ENTRY_LIGHT) */
+  entryGlow: THREE.MeshBasicMaterial;
   pools: THREE.MeshBasicMaterial[];
   /** Ada's nightlights in the hall (on all night, off at dawn) */
   hallPools: THREE.MeshBasicMaterial[];
@@ -587,6 +592,15 @@ export function buildRoom(kit: SetKit): RoomParts {
   }
 
   // ---------------------------------------------------------------- the wall sconce by the front door (warms Felix's background)
+  // the entry light: a flush ceiling fixture just inside the front door (a brass rim, a frosted dome), warm with the lamp
+  const entryGlow = glowMat(0xffd9a8, 1.6);
+  {
+    const brassE = V({ color: 0xc89b4a, rough: 0.3, metal: 0.7, coat: 0.5, envI: 0.6 });
+    const [ex, ey, ez] = ENTRY_LIGHT;
+    kit.add(new THREE.CylinderGeometry(0.14, 0.15, 0.025, 40), brassE, root, [ex, R.ceiling - 0.0125, ez], [0, 0, 0], { cast: false });
+    kit.add(new THREE.SphereGeometry(0.12, 40, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), entryGlow, root, [ex, R.ceiling - 0.024, ez], [0, 0, 0], { cast: false, receive: false });
+    void ey;
+  }
   const sconce = glowMat(0xffd9a8, 2.4);
   const pools: THREE.MeshBasicMaterial[] = [];
   {
@@ -728,7 +742,7 @@ export function buildRoom(kit: SetKit): RoomParts {
     }
   }
 
-  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, pools, hallPools, clock, juneCoat, backpack };
+  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, entryGlow, pools, hallPools, clock, juneCoat, backpack };
 }
 
 /** a soft fan of light for the floor under the door (grayscale: alphaMap reads the green channel) */

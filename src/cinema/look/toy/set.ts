@@ -7,7 +7,7 @@ import type { StageState } from '../../../show/stage/blocking.ts';
 import * as L from './set-layout.ts';
 import { CAMERAS, DOOR, KITCHEN, PENDANT, PROP_REST, ROOM, SEATS, TABLE, WINDOW, dropSpot } from './set-layout.ts';
 import { SetKit, setGlow, clamp01, smooth, noise1 } from './set-kit.ts';
-import { buildRoom, type RoomParts } from './set-room.ts';
+import { buildRoom, ENTRY_LIGHT, type RoomParts } from './set-room.ts';
 import { buildKitchen, type KitchenParts } from './set-kitchen.ts';
 import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
 import { buildProps, restMatrix, LID_OPEN, GLASS, type PropParts, type PropRig } from './set-props.ts';
@@ -69,6 +69,8 @@ export const LIGHT = {
   pendant: 13,
   fill: 4.5,
   work: 2.2,
+  /** the entry's ceiling light (set-room ENTRY_LIGHT) */
+  entry: 3.2,
   laptop: 26,
   phone: 9,
   freezer: 2.6,
@@ -191,6 +193,7 @@ export class KitchenSet {
     city: THREE.RectAreaLight;
     rim: THREE.SpotLight;
     hall: THREE.PointLight;
+    entry: THREE.SpotLight;
   };
   private cam: THREE.Camera | null = null;
   private cin: Cinema | null = null;
@@ -334,6 +337,11 @@ export class KitchenSet {
     rim.position.set(WINDOW.cx + 0.1, WINDOW.y1 - 0.08, ROOM.back - 0.05);
     rim.target.position.set(-0.25, 1.05, 0.15);
     R.add(rim, rim.target);
+    // the entry light just inside the front door: a soft warm spot down onto the entry floor and walls (with the lamp)
+    const entry = new THREE.SpotLight(0xffc890, 0, 0, 1.15, 0.95, 2);
+    entry.position.set(...ENTRY_LIGHT);
+    entry.target.position.set(ENTRY_LIGHT[0] + 0.2, 0, ENTRY_LIGHT[2] - 0.05);
+    R.add(entry, entry.target);
     // Ada's nightlight down the hall, spilling warm through the doorway onto its jambs and the wall behind June:
     // in the dark it parts her hair from the wall in her singles
     const hall = new THREE.PointLight(DARK.hallCol, 0, 3.2, 2);
@@ -345,7 +353,7 @@ export class KitchenSet {
     city.position.set(WINDOW.cx, WINDOW.y0 + 0.15, ROOM.back - 0.08);
     city.lookAt(WINDOW.cx + 0.4, 1.9, 0.6);
     R.add(city);
-    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame, city, rim, hall };
+    this.lights = { pendant, fill, work, window, key, hemi, laptop, phone, freezer, landing, flame, city, rim, hall, entry };
   }
 
   /** enable the lights a scene needs (once per scene, so light counts stay fixed while it renders) */
@@ -491,12 +499,14 @@ export class KitchenSet {
     this.lights.pendant.intensity = LIGHT.pendant * L0 * (1 - 0.4 * n.dawn);
     this.lights.fill.intensity = LIGHT.fill * L0 + 0.6 * n.grey * (1 - n.dawn) + 0.25 * n.dawn;
     this.lights.work.intensity = LIGHT.work * L0;
+    this.lights.entry.intensity = LIGHT.entry * L0 * (1 - 0.5 * n.dawn);
     // an incandescent fade: the filament reddens as it dims
     const warm = new THREE.Color(1, 0.55 + 0.45 * L0, 0.25 + 0.75 * L0);
     setGlow(this.room.bulb, 9 * Math.pow(L0, 1.4), warm);
     setGlow(this.room.shadeIn, 1.05 * L0, warm);
     setGlow(this.room.sideLamp, 2.2 * L0, warm);
     setGlow(this.room.sconce, 2.4 * L0, warm);
+    setGlow(this.room.entryGlow, 1.6 * L0, warm);
     for (const p of this.room.pools) setGlow(p, 0.32 * L0, warm);
     // Ada's nightlight and door glow: on through the night, fading out with the dawn
     const nightK = 1 - n.dawn * 0.85;
