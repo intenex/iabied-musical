@@ -130,7 +130,9 @@ export class Blocking {
     const props: Record<string, PropState> = {};
     for (const [k, v] of Object.entries(this.initialProps)) props[k] = { value: v, prev: undefined, since: -1e9 };
     // per-actor: when the current walk / posture change started, and its target times
-    const walk: Record<string, { t0: number; dur: number }> = {};
+    // a walk keeps its own from/to, so settling it at any time (even one ahead of the op being
+    // replayed, as `sit <mark>` does when it schedules the sit after the walk) never loses where it began
+    const walk: Record<string, { t0: number; dur: number; from: string; to: string }> = {};
     const post: Record<string, { t0: number; dur: number }> = {};
     const looks: Record<string, { what: string; t1: number }> = {};
     const gest: Record<string, { name: string; t0: number }> = {};
@@ -147,11 +149,14 @@ export class Blocking {
         a.walkT = r;
         a.walkDur = w.dur;
         a.u = ease(r);
+        a.from = w.from;
+        a.to = w.to;
+        a.present = true;
         if (r >= 1) {
-          a.from = a.to;
+          a.from = w.to;
           a.u = 1;
           a.walkT = 1;
-          if (OFFSTAGE.has(a.to)) a.present = false;
+          if (OFFSTAGE.has(w.to)) a.present = false;
         }
       }
       const p = post[a.id];
@@ -159,12 +164,10 @@ export class Blocking {
     };
     const startWalk = (a: ActorState, to: string, t0: number, dur: number) => {
       settle(a, t0);
-      if (a.u < 1) a.from = a.to; // a new walk starts from where the last one was heading (snap, rare)
-      a.to = to;
-      a.u = 0;
-      a.walkT = 0;
-      a.present = true;
-      walk[a.id] = { t0, dur };
+      // a new walk starts from where the last one was heading (a snap if it was cut short; rare)
+      const from = a.u < 1 ? a.to : a.from;
+      walk[a.id] = { t0, dur, from, to };
+      settle(a, t0);
     };
     const startPosture = (a: ActorState, p: Posture, t0: number) => {
       settle(a, t0);
