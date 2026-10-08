@@ -387,7 +387,7 @@ export class Head {
         const cr = (a0: number, b0: number, c0: number, d0: number) => 0.5 * (2 * b0 + (-a0 + c0) * u + (2 * a0 - 5 * b0 + 4 * c0 - d0) * u * u + (-a0 + 3 * b0 - 3 * c0 + d0) * u * u * u);
         const uu = cr(g(j - 1)[0], g(j)[0], g(j + 1)[0], g(j + 2)[0]);
         const vv = cr(g(j - 1)[1], g(j)[1], g(j + 1)[1], g(j + 2)[1]);
-        pts.push(this.fp(sg * uu * W, t + vv + sq, 0.0012, 0));
+        pts.push(this.fp(sg * uu * W, t + vv + sq, 0.0012 + 0.003 * far, 0));
         w.push(0.85 * Math.sin(Math.PI * Math.min(1, 0.06 + 0.94 * (i / n))) + 0.08);
       }
       out.push({ p: pts, w, intensity: Math.min(1, k) });

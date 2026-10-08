@@ -193,10 +193,14 @@ class LumenLook implements Look {
     // 9:16 has no room for a shoulder in the foreground: an over-the-shoulder plays as a single
     if (shot.kind === 'ots' && !portrait) {
       // over the other's shoulder (theirs in the foreground, soft), onto the subject
-      const behind = b.clone().addScaledVector(toOther, 0.42).addScaledVector(side, 0.3 * (portrait ? 0.8 : 1)).add(V(0, 0.06, 0));
+      const behind = b.clone().addScaledVector(toOther, 0.38).addScaledVector(side, 0.26).add(V(0, 0.05, 0));
       pos = behind;
-      target = a.clone().add(V(0, portrait ? -0.2 : -0.04, 0)).addScaledVector(toOther, portrait ? 0 : -0.1);
-      fov = portrait ? 44 : 30;
+      // the subject a third of the way in from the open side, the shoulder's blur on the other
+      const f0 = a.clone().sub(pos).normalize();
+      const r0 = V().crossVectors(f0, V(0, 1, 0)).normalize();
+      const shoulderSide = Math.sign(b.clone().sub(pos).dot(r0)) || -1;
+      target = a.clone().addScaledVector(r0, shoulderSide * H * 0.6).add(V(0, -0.07, 0));
+      fov = 22;
     } else {
       const close = shot.kind === 'close';
       const swing = close ? 0.42 : 0.5;
