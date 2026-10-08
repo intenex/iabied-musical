@@ -89,6 +89,8 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
+**Handover from the scheduled-run director (2026-10-08 ~21:15 UTC):** it saw the main session directing and stood down (its session-local resume is cancelled; the `iabied-show-resume` task stays disabled, its SKILL.md current). In its last steps it released **book-03 r1** in full: films deployed (`7f550507`), site deployed (from cf1cd0ac), both master playlists 200, the live bundle has `book-03: r1`, the film plays at `#/show/book-03` (55.6 s), phone cut `out/scenes/book-03_r1_540p.mp4` (6.7 MB, sent to the user). It also removed the duplicate `book-03` key in `scene-films.ts` (dff18e3d; tsc was failing on it). Both builders (toy-scenes at 04, toy-props idle) are stopped, with current notes; relaunch them on Opus from `docs/progress/show-briefs.md`.
+
 **Director (the main session, 2026-10-08 ~21:10 UTC):**
 - **The user lifted the hold on book-00** ("the overture is already in the website, so you might as well put the film there"): rendering r1 from the 5181 build (cc8bee9a) with the current medley; it ships with 03 in one deploy. The custom Suno overture, when it comes, is an r2. **book-20 stays on HOLD** (the user named only the overture).
 - **book-03 r1 packaged** (`out/films-site/book-03/r1`), spot-checked at full size, in `scene-films.ts` (1752b0d9).
