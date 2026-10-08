@@ -100,6 +100,11 @@ export class RoomSet {
     this.room = new LumenLines(cin, { maxVerts: 40000, order: ORDER.lines - 2, mirrorOrder: ORDER.mirror - 2 });
     this.city = new LumenLines(cin, { maxVerts: 60000, order: ORDER.lines - 3, mirrorOrder: ORDER.mirror - 3 });
     this.group.add(this.room.group, this.city.group);
+    // the draw-on starts at the laptop's screen and spreads out through the room; the city last
+    const origin = ROOM.props.laptop.pos.clone().add(V(0, 0.15, 0));
+    this.room.revealOrigin = origin;
+    this.city.revealOrigin = origin;
+    this.city.revealRadius = 1.5;
     const T = ROOM.table;
     for (const L of [this.room, this.city]) L.setMirror(T.y, T.cx, T.cz, T.hx, T.hz, T.r);
     // the city thins out after midnight: about 42% of windows lit at 11 p.m., 15% at 4 a.m.
@@ -217,8 +222,8 @@ export class RoomSet {
       const ad = Hl.adaDoor;
       this.line(L, [V(ad.x, 0, ad.zc - ad.w / 2), V(ad.x, ad.h, ad.zc - ad.w / 2), V(ad.x, ad.h, ad.zc + ad.w / 2), V(ad.x, 0, ad.zc + ad.w / 2)], 1.3, 0.28);
       // the door stands ajar: a sliver of warm nightlight down its edge and under it
-      this.line(L, [V(ad.x + 0.01, 0.04, ad.zc + ad.w / 2 - 0.1), V(ad.x + 0.01, ad.h - 0.04, ad.zc + ad.w / 2 - 0.1)], 2.2, 1.1, [1.0, 0.76, 0.46], false);
-      this.line(L, [V(ad.x + 0.02, 0.008, ad.zc - ad.w / 2 + 0.05), V(ad.x + 0.02, 0.008, ad.zc + ad.w / 2 - 0.1)], 1.8, 0.8, [1.0, 0.76, 0.46], false);
+      this.line(L, [V(ad.x + 0.01, 0.04, ad.zc + ad.w / 2 - 0.1), V(ad.x + 0.01, ad.h - 0.04, ad.zc + ad.w / 2 - 0.1)], 2.0, 0.7, [1.0, 0.76, 0.46], false);
+      this.line(L, [V(ad.x + 0.02, 0.008, ad.zc - ad.w / 2 + 0.05), V(ad.x + 0.02, 0.008, ad.zc + ad.w / 2 - 0.1)], 1.6, 0.5, [1.0, 0.76, 0.46], false);
     }
     // the kitchen run (Felix's side): counter edge and doors, the sink, the hob's burners, the hood, the shelf
     const K = ARCH.kitchen, kz = K.zFront, ky = K.counterTop;

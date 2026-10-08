@@ -195,7 +195,10 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
   const { b, cue, state, t } = c;
   const F = floorFrame(b);
   const P = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(F);
+  /** a unit direction in the body's frame */
   const D = (x: number, y: number, z: number) => V(x, y, z).transformDirection(F);
+  /** an offset (length kept) in the body's frame */
+  const O = (x: number, y: number, z: number) => D(x, y, z).multiplyScalar(Math.hypot(x, y, z));
   const tableY = ROOM.table.y + 0.028;
   // table edge distance in front of this seat
   const seat = seatOf(state.to);
@@ -219,7 +222,7 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
     // beats: the free hand lifts and opens on stressed words while speaking
     if (side === 'R' && cue.speaking && phoneHand !== 'R') {
       const lift = cue.nod * (0.4 + 0.6 * cue.energy);
-      restSeat.pos.add(D(0.02, 0.07 * lift, 0.03 * lift));
+      restSeat.pos.add(O(0.02 * lift, 0.07 * lift, 0.03 * lift));
       restSeat.dir = D(-sg * 0.2, 0.35 * lift, 1).normalize();
       restSeat.palm = D(0.3 * lift * -sg, -1 + 0.8 * lift, 0.4 * lift).normalize();
       if (lift > 0.3) restSeat.shape = 'open';
@@ -282,10 +285,10 @@ export function hands(c: HandCtx): { L: HandPose; R: HandPose; phoneHand: 'L' | 
         break;
       case 'rub-eyes':
       case 'facepalm':
-        tgt = { pos: head.clone().add(D(-0.04, -0.12, 0.05)), dir: D(0.1, 1, -0.2).normalize(), palm: D(0, 0, -1), shape: 'open' };
+        tgt = { pos: head.clone().add(O(-0.04, -0.12, 0.05)), dir: D(0.1, 1, -0.2).normalize(), palm: D(0, 0, -1), shape: 'open' };
         break;
       case 'sip':
-        tgt = { pos: head.clone().add(D(-0.06, -0.2, 0.12)), dir: D(0.4, 0.6, 0.2).normalize(), palm: D(1, 0, 0), shape: 'mug' };
+        tgt = { pos: head.clone().add(O(-0.06, -0.2, 0.12)), dir: D(0.4, 0.6, 0.2).normalize(), palm: D(1, 0, 0), shape: 'mug' };
         break;
     }
     if (tgt) out.R = mixHand(R, tgt, env);

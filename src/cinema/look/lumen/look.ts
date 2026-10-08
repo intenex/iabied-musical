@@ -74,6 +74,8 @@ function fitHeads(c: { pos: THREE.Vector3; target: THREE.Vector3; fov: number; f
   return { pos, target: t, fov: c.fov, focus: c.focus + Math.max(0, pull) };
 }
 
+const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lumendebug');
+
 const DESIGNS: Record<string, CharacterDesign> = { JUNE: JUNE_DESIGN, FELIX: FELIX_DESIGN };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sm = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -99,6 +101,8 @@ class LumenLook implements Look {
     // the glossy top reflects what's on it; people, higher up, only faintly
     this.lines.mirrorFall = 5.5;
     group.add(this.lines.group);
+    this.lines.revealOrigin = ROOM.props.laptop.pos.clone().add(V(0, 0.15, 0));
+    this.lines.revealRadius = 2.2;
     for (const id of scene.cast) {
       const d = DESIGNS[id];
       if (!d) continue; // Okafor and Ada never stand in the dark kitchen
@@ -259,6 +263,7 @@ class LumenLook implements Look {
       };
       poses[id] = P;
       ch.pose(P);
+      if (DEBUG && sub.k === 0) console.warn(`[lumen] ${id} t=${t.toFixed(2)} sit=${b.sit.toFixed(2)} pos=${b.pos.toArray().map((x) => x.toFixed(2))} yaw=${b.yaw.toFixed(2)} L=${hd.L.pos.toArray().map((x) => x.toFixed(2))} R=${hd.R.pos.toArray().map((x) => x.toFixed(2))} shape=${hd.R.shape} speaking=${cue.speaking} gesture=${st.gesture?.name ?? ''} hold=${JSON.stringify(st.hold)}`);
       const inHand = !pickup || pickupPhase(t, pickup.since).inHand;
       if (hd.phoneHand && inHand) {
         // the phone rests in the palm, its screen toward the face
@@ -336,6 +341,7 @@ class LumenLook implements Look {
       L.reveal = reveal;
     }
     this.room.room.setBlue(0.92, blueOrigin, radius);
+    this.room.moonHaze.set(0.1 * sm((reveal - 0.6) / 0.4));
     this.lines.setBlue(0, blueOrigin, radius);
     this.lines.sync();
     this.lines.begin();

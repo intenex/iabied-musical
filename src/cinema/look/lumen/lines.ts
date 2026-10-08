@@ -154,7 +154,7 @@ void main(){
   if (uReveal < 1.0) {
     // draw-on: each stroke grows from its start, strokes staggered by their delay, a hot pen head
     float p = clamp((uReveal - vRev.y * 0.45) / 0.55, 0.0, 1.0);
-    if (vRev.x > p) discard;
+    if (p <= 0.0 || vRev.x > p) discard;
     pen = p < 1.0 ? exp(-pow((p - vRev.x) * 28.0, 2.0)) : 0.0;
   }
   if (uReflect > 0.5) {
@@ -332,6 +332,9 @@ export class LumenLines {
   private curU = 0;
   private curDelay = 0;
   private seq = 0;
+  /** the draw-on spreads out from here (the screen: its light finds the room), over revealRadius m */
+  revealOrigin: THREE.Vector3 | null = null;
+  revealRadius = 4.5;
   /** draw-on progress 0..1 for every line in this batch (1 = fully drawn) */
   set reveal(r: number) {
     this.uniforms.uReveal.value = r;
@@ -419,7 +422,12 @@ export class LumenLines {
     }
     const base = this.nv;
     const head = cut ? 2.2 : 1;
-    this.curDelay = st.delay ?? hashSeq(this.seq++);
+    if (st.delay !== undefined) this.curDelay = st.delay;
+    else if (this.revealOrigin) {
+      const o = this.revealOrigin;
+      const dd = Math.hypot(pts[0] - o.x, pts[1] - o.y, pts[2] - o.z);
+      this.curDelay = Math.min(1, dd / this.revealRadius) * 0.8 + hashSeq(this.seq++) * 0.2;
+    } else this.curDelay = hashSeq(this.seq++);
     this.curU = 0;
     // start cap
     {
@@ -476,7 +484,10 @@ export class LumenLines {
     const [r, g, b] = this.col(color, intensity);
     const base = this.nv;
     this.curU = 0;
-    this.curDelay = hashSeq(this.seq++);
+    if (this.revealOrigin) {
+      const o = this.revealOrigin;
+      this.curDelay = Math.min(1, Math.hypot(x - o.x, y - o.y, z - o.z) / this.revealRadius) * 0.8 + hashSeq(this.seq++) * 0.2;
+    } else this.curDelay = hashSeq(this.seq++);
     // tangent along world x; a dot has no direction, the profile is radial
     const ax = x - 1, bx = x + 1;
     this.put(x, y, z, ax, y, z, bx, y, z, -1, -1, width, glow, r, g, b, 1);
