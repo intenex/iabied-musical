@@ -77,12 +77,18 @@ const { recs, duration } = await withPage(640, 360, '', async (page, duration) =
   // in chunks, so progress shows; the probe keeps its previous sample across chunks within one scan only,
   // so chunks overlap by one sample (its records are dropped) to keep foot and door continuity
   const CH = 10;
+  /** a 10 s chunk normally scans in 1-2 s; past this the page is stuck (ms) */
+  const CHUNK_TIMEOUT = 90_000;
   for (let a = from; a < to; a += CH) {
     const b = Math.min(to, a + CH);
     const s0 = Math.max(from, a - 1 / fps);
     // a chunk ends just before the next one's first sample (the last chunk includes its end)
     const end = b < to ? b - 0.5 / fps : b;
-    const r = (await page.evaluate(([x, y, f]) => window.__toyQA!.scan(x, y, f), [s0, end, fps] as const)) as QARecord[];
+    // a dev-server reload can leave the page hung mid-scan: give each chunk a deadline, then reopen and retry
+    const r = (await Promise.race([
+      page.evaluate(([x, y, f]) => window.__toyQA!.scan(x, y, f), [s0, end, fps] as const),
+      new Promise((_, rej) => setTimeout(() => rej(new Error(`chunk ${a.toFixed(1)} s timed out`)), CHUNK_TIMEOUT)),
+    ])) as QARecord[];
     all.push(...r.filter((x) => x.t >= a - 1e-6 || a === from));
     process.stdout.write(`  ${b.toFixed(1)} s: ${all.length} records\r`);
   }
