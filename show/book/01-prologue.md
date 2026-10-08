@@ -6,40 +6,40 @@ act: overture
 before: easy-call
 underscore: easy-call 8
 ---
-<!-- DRAFT v0: a working scene for building the voice pipeline and the player. The full book is drafted in docs/16-the-show.md. -->
+<!-- Sets up: "it" is superintelligence (smarter than everyone, at everything; not a chatbot), "everyone" includes the builders, and easy calls vs hard calls (the ice cube). Plants: Felix's offer from Galvanic (answer due at 9 a.m.), June's box, the glass with the ice cube (it melts by No. 13). Hands off: June starts the sentence, the song finishes it ("Some things about the future, you can't know…"). -->
 
-(Nearly midnight. FELIX at the kitchen table with a letter and a glass with ice in it. Keys in the door. JUNE comes in carrying a cardboard box.)
+(11:52 p.m. A small kitchen. FELIX at the table with a letter and a glass with an ice cube in it. Keys in the door. JUNE comes in carrying a cardboard box.)
 
 FELIX: [delighted] There she is! Perfect timing. I have news.
 JUNE: [tired] So do I. You first.
-FELIX: [reading, grand] "We are pleased to offer you the position of Senior Research Engineer." Stock options. A *fleece vest*.
+FELIX: [grandly, reading] "Galvanic is pleased to offer you the position of Senior Research Engineer." Stock options. A *fleece vest*. They want an answer by nine a.m.
 JUNE: [flat] Congratulations.
 FELIX: You're supposed to say, "A fleece vest!"
 (JUNE sets the box down. A desk plant pokes out of it.)
 FELIX: [slowing down] Is that... your desk?
 JUNE: [dry] The contents. The desk stayed. It has a bright future.
-FELIX: You quit? You love that job.
-JUNE: [quiet] I loved what I thought the job was. Making sure the thing we're building doesn't go wrong.
-FELIX: And?
-JUNE: And nobody knows how to do that yet. And nobody's waiting until they do.
+FELIX: You quit? You loved that job.
+JUNE: [quietly] My job was making sure the thing we're building doesn't go wrong. Nobody knows how to do that yet. And nobody's waiting until they do.
 
-? side build-what "Build what, exactly?"
-FELIX: Wait. "The thing." Build what, exactly?
-JUNE: A machine that's smarter than us. Not a chatbot. Smarter than every person alive, at everything that matters. Science. Persuasion. Strategy.
-FELIX: That's the whole goal. That's literally the job.
-JUNE: [tired] I know. That's why I quit.
+? side why-quit "Why not fix it from the inside?"
+FELIX: Why not stay and fix it from the inside?
+JUNE: [tired] I tried. Three years. At a lab racing to be first, the safety team is the people saying "careful" while everyone else says "faster."
+FELIX: Somebody has to say careful.
+JUNE: Saying careful isn't a plan.
 ?end
 
-FELIX: [gently teasing] June. You sound like those people. "If anyone builds it, everyone dies."
-JUNE: That's the book, yes.
-FELIX: Okay. When? Give me a date.
+FELIX: [gently teasing] Oh no. You've become one of those people. "If anyone builds it, everyone dies."
+JUNE: If anyone builds a superintelligence. A mind smarter than every human alive, at everything. Not a chatbot. That.
+FELIX: And then everyone... dies.
+JUNE: Everyone. Including whoever built it.
+FELIX: [grinning] Okay. When? Give me a date.
 JUNE: I can't.
 FELIX: [triumphant] Ha! Nobody can predict the future.
-(JUNE points at the glass in his hand.)
+(JUNE nods at the glass in his hand.)
 JUNE: Your ice cube. Will it melt?
-FELIX: [beat] ...Obviously.
-JUNE: So tell me where every drop goes. Which way it runs. Which corner goes first.
+FELIX: ...Obviously.
+JUNE: Then tell me which drop goes where. Which corner goes first. The exact second the last bit disappears.
 FELIX: Nobody could tell you that.
-JUNE: [softly] And you still know how it *ends*.
-@beat 1.2
-JUNE: Some calls are hard. Some calls are easy. This one's easy.
+JUNE: [softly] But you know how it *ends*.
+@beat 1.0
+JUNE: That's the thing about the future, Felix.
