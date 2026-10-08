@@ -30,6 +30,7 @@ export const PREVIEW_MARKS: Record<string, [number, number]> = {
   'door-handle': [2.0, 1.3],
   'window-handle': [0.85, -1.55],
   'freezer-handle': [-1.25, -1.25],
+  'door-hold': [1.6, 1.6],
 };
 
 const SEAT = 0.46;

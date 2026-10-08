@@ -37,7 +37,8 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  * inside the front door), porch (just outside it, seen through the open door), doorway (to the hall
  * and Ada's room), window, freezer, counter, stove, fridge; offstage: outside, hall. Handle marks
  * (where someone stands to work an opening, clear of its swing): door-handle, window-handle,
- * freezer-handle.
+ * freezer-handle; door-hold (beyond the open front door's swing, holding it wide by its free edge,
+ * then letting go so the closer shuts it away from them).
  *
  * Doors are opened by hands: a walk between the flat and the porch/outside goes through the front
  * door, so it waits until the door is (nearly) open, and if the door is shut the walker opens it on
@@ -50,7 +51,7 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  * Held props: letter, box, glass, phone, sandwich, carton, spoon, kettle, mug.
  */
 
-export const MARKS = ['chair-june', 'chair-felix', 'table', 'door', 'porch', 'doorway', 'window', 'freezer', 'counter', 'stove', 'fridge', 'outside', 'hall', 'door-handle', 'window-handle', 'freezer-handle'] as const;
+export const MARKS = ['chair-june', 'chair-felix', 'table', 'door', 'porch', 'doorway', 'window', 'freezer', 'counter', 'stove', 'fridge', 'outside', 'hall', 'door-handle', 'window-handle', 'freezer-handle', 'door-hold'] as const;
 export type Mark = (typeof MARKS)[number];
 export const OFFSTAGE: ReadonlySet<string> = new Set(['outside', 'hall']);
 export const GESTURES = ['point', 'shrug', 'raise', 'laugh', 'rub-eyes', 'facepalm', 'nod', 'shake', 'wave', 'sip', 'count', 'spread', 'lean-in', 'sit-back'] as const;
@@ -73,7 +74,7 @@ export const STEP = 0.6;
 /** where someone stands to work each opening, from inside the flat and from the porch side */
 export const OPERATE: Record<string, { inside: string; outside: string; near: string[]; closeFrom?: string[] }> = {
   // an ajar or open front door is pushed shut from the room side of its leaf: from just inside it too
-  door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch'], closeFrom: ['door-handle', 'door'] },
+  door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch', 'door-hold'], closeFrom: ['door-handle', 'door', 'door-hold'] },
   window: { inside: 'window-handle', outside: 'window-handle', near: ['window'] },
   freezer: { inside: 'freezer-handle', outside: 'freezer-handle', near: ['freezer', 'fridge', 'counter'] },
 };
@@ -248,7 +249,8 @@ export class Blocking {
         tHand = start + dur + REACH;
       }
       pending.push({ t: tHand, prop, value, by: a.id });
-      busy[a.id] = tHand + SWING * 0.6;
+      // a close is a push (the set's closers carry the leaf home), so the hand is free at once
+      busy[a.id] = tHand + (value === 'closed' ? 0.15 : SWING * 0.6);
       return tHand;
     };
     /** a walk through the front door starting at t0: when it can set off (the door nearly open, opened by the walker if shut) */
