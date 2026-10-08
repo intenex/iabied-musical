@@ -48,6 +48,13 @@ Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterio
   - Approved by the director.
 - **Dawn (19):** `SUN.intensity` 13 (was 46; it bleached faces). See set-night.ts.
 - **Layout:** the phone rest is (0.46, −0.17), within Felix's reach. The window marks may need widening (06 contact, asked toy-scenes).
+- **Exterior (the overture and curtain call):**
+  - Felix's kitchen is on the **fourth floor**: `STREET_Y` = −3 × 3.2 in set-city.ts. The curtain call's street-level camera keys and the shader's street shade follow it (fe73f171).
+  - Window bow: June opens the casement from `window-handle` (screen left), Felix at the window, matching "JUNE · FELIX". The panes' reflection is lower, so faces read through the glass.
+  - The overture is restaged: June is already `at door` with the box and the door ajar from t = 0, so its last frame is 01's first (9a44288b). The remaining pose mismatches at the cut (her box hold, Felix's gaze) are with toy-scenes.
+  - Previews: scratchpad `toy-props/book-{00,20}-preview-960x540{,-r2}.mp4`. Build with `vite build --outDir <scratch>/dist-toy`, then render through 5181.
+- **Entry light** (6d55aa54): a flush ceiling fixture at `ENTRY_LIGHT` (1.45, 2.5, −0.6), exported from set-room, with a warm spot. It motivates toy-scenes' entry key.
+- **Side questions:** the QA over all 15 is clean on the set side (scratchpad `toy-props/sides/`; stills sheet `toy-props/sides-sheet.jpg`). Their first half-second plays the parent's seeded put-downs (the box, the kettle).
 - **QA sweep, 02–19:** the set side is clean (scratchpad `toy-props/sweep/`); the rest is toy-scenes'. The runner has a chunk timeout (b30c7e45).
 
 ## The QA tool
