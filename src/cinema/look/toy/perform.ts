@@ -9,6 +9,8 @@ import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { DIMS, type CharId } from './rig.ts';
+import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, type Opening, type HandleWorld } from './set-openings.ts';
+import { REACH, SWING } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt } from './poses.ts';
 
 /**
@@ -40,6 +42,16 @@ const ss = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+/** the u at which smoothstep(u) = y */
+const smoothInv = (y: number) => {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (m * m * (3 - 2 * m) < y) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+};
 
 /** how far the eye-lines cheat toward the lens in two-shots (0 = true eye-lines) */
 export const EYE_CHEAT = 0.35;
@@ -55,6 +67,11 @@ const BODY_CLEAR = 0.03;
 const READ_PITCH = 0.1;
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
+/** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
+const OPERATE_LET_GO = 0.35;
+const HANDLE_KEEP = 1.02;
+/** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
+const BUMP = { reach: 0.32, in: 0.4, hold: 0.25, out: 0.4 };
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
@@ -318,13 +335,55 @@ interface ActorPlan {
 }
 
 const HELD_BOTH = new Set(['box']);
+
+/** someone working an opening by hand: the Blocking's prop change (its `since` is the hand on the handle) */
+interface OpEvent {
+  name: Opening;
+  since: number;
+  by: string;
+  opening: boolean;
+}
+/** an operation in progress for an actor at t */
+interface OpNow {
+  op: OpEvent;
+  /** 0..1 how far the hand (or hip) is on it */
+  w: number;
+  handle: HandleWorld;
+  /** the hand working it, or null for a hip bump (both hands full) */
+  hand: 'L' | 'R' | null;
+  /** the leaf's contact point for a hip bump (world), and its push direction (the leaf's room-face normal, reversed) */
+  contact?: THREE.Vector3;
+  push?: THREE.Vector3;
+}
+
+/** every hand-worked change of the door, the window and the freezer in a scene (once per scene) */
+function scanOps(scene: SceneInfo): OpEvent[] {
+  const out: OpEvent[] = [];
+  const seen = new Set<string>();
+  for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.05) {
+    const st = scene.blocking.at(t);
+    for (const name of OPENING_NAMES) {
+      const p = st.props[name];
+      if (!p || !p.by) continue;
+      const key = `${name}|${p.since}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name, since: p.since, by: p.by, opening: p.value === 'open' || p.value === 'ajar' || (typeof p.value === 'number' && p.value > 0) });
+    }
+  }
+  return out;
+}
 type RestVariant = 'table' | 'clasp' | 'mug' | 'chin' | 'back';
 
 export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
 
+  private readonly ops: OpEvent[];
+
   constructor(readonly scene: SceneInfo, chars: Map<CastId, ToyCharacter>) {
     const T = scene.timing;
+    this.ops = scanOps(scene);
+    if (typeof location !== 'undefined' && location.search.includes('toycamdebug')) console.warn(`[toy-ops] ${JSON.stringify(this.ops)}`);
     for (const [id, c] of chars) {
       const mouth: MouthKey[] = [];
       const laughs: { t0: number; t1: number }[] = [];
@@ -500,6 +559,7 @@ export class Performer {
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
     const at = this.place(st);
     const faceYaw = this.faceYaw(st, at, f, plan);
+    let opNow: OpNow | null = null;
     if (walking) {
       const fromMark = this.walkFrom(plan.id, st, t);
       const from = this.placeOf(fromMark, st);
@@ -526,10 +586,37 @@ export class Performer {
       if (lean !== 0) applyLean(c, body, lean, at.seat);
     } else {
       body = standPose(c, at.x, at.z, faceYaw);
+      // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
+      opNow = this.operationAt(plan, f, body);
+      if (opNow) {
+        const tgt = opNow.contact ?? opNow.handle.pos;
+        const want = Math.atan2(tgt.x - at.x, tgt.z - at.z);
+        let yaw = faceYaw;
+        if (opNow.hand) yaw = lerpAngle(faceYaw, want - (opNow.hand === 'L' ? 0.35 : -0.35), 0.8 * opNow.w);
+        else {
+          // the hip toward the leaf: the body side-on to it
+          const sideL = V(tgt.x - at.x, 0, tgt.z - at.z).dot(leftOf(faceYaw)) > 0;
+          yaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2) * 0.75, opNow.w);
+        }
+        body = standPose(c, at.x, at.z, yaw);
+        if (opNow.hand) {
+          // lean toward a handle that's beyond easy reach
+          const sg = opNow.hand === 'L' ? 1 : -1;
+          const d = shoulderAt(c, body.pelvis, body.yaw, 0, sg).distanceTo(opNow.handle.pos) - (c.dims.upper + c.dims.fore) * 0.88;
+          body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + clamp(d * 1.6, 0, 0.35) * opNow.w };
+        } else if (opNow.contact && opNow.push) {
+          // the hip travels to the leaf (feet planted), pushes, comes back
+          const hip = c.dims.hipX * 2.6;
+          const toC = opNow.contact.clone().sub(body.pelvis).setY(0);
+          const dist = Math.max(0, toC.length() - hip);
+          body.pelvis.addScaledVector(toC.normalize(), Math.min(BUMP.reach, dist) * opNow.w);
+          body.roll = (body.roll ?? 0) + 0.08 * opNow.w * (V(opNow.contact.x - at.x, 0, opNow.contact.z - at.z).dot(leftOf(yaw)) > 0 ? -1 : 1);
+        }
+      }
       // weight shifts while standing: a slow hip sway
       const sway = noise1(t * 0.18, plan.seed) * 0.02;
-      body.pelvis.addScaledVector(leftOf(faceYaw), sway);
-      body.roll = -sway * 2;
+      body.pelvis.addScaledVector(leftOf(body.yaw), sway);
+      body.roll = (body.roll ?? 0) - sway * 2;
     }
     body.breath = 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
@@ -537,6 +624,21 @@ export class Performer {
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
     const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
     this.busyHands.set(plan.id, busy);
+    if (opNow?.hand && !busy.has(opNow.hand)) {
+      // the hand on the handle (the handle's grip frame, in hand-space axes), fingers round the bar
+      const s = opNow.hand;
+      const a = body.arms[s];
+      const g = opNow.handle.grip;
+      const pos = V(), q = new THREE.Quaternion(), sc = V();
+      g.decompose(pos, q, sc);
+      const wrist = pos.clone().sub(c.gripLocal(s, 'wrap').applyQuaternion(q));
+      const k = opNow.w;
+      a.wrist.lerp(wrist, k);
+      a.hand.slerp(q, k);
+      a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.wrap, k);
+      a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(leftOf(body.yaw).multiplyScalar(s === 'L' ? 0.6 : -0.6).add(V(0, -1, 0)), k);
+      busy.add(s);
+    }
     // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
     this.avoidTableProps(plan, body, f, busy);
     // hands never sink into the table: a palm-down hand resting on it lies flatter, its fingertips on the wood
@@ -1021,6 +1123,78 @@ export class Performer {
         a.wrist.add(push);
       }
     }
+  }
+
+  /** the hands holding a prop at t (from this actor's hand plan; the box takes both) */
+  private heldHands(plan: ActorPlan, t: number): Set<'L' | 'R'> {
+    const held = new Map<string, 'L' | 'R' | 'B'>();
+    for (const e of plan.hands) {
+      if (e.t > t) break;
+      if (e.verb === 'hold') held.set(e.prop, e.hand);
+      else held.delete(e.prop);
+    }
+    const out = new Set<'L' | 'R'>();
+    for (const h of held.values()) {
+      if (h === 'B' || h === 'L') out.add('L');
+      if (h === 'B' || h === 'R') out.add('R');
+    }
+    return out;
+  }
+
+  /** seconds until this actor next walks from t (99 if not within 1.5 s) */
+  private untilWalk(id: CastId, t: number) {
+    for (let k = 0; k <= 15; k++) {
+      const st = this.scene.blocking.at(t + k * 0.1).actors[id];
+      if (st && st.walkT < 1 && st.u < 1) return k * 0.1;
+    }
+    return 99;
+  }
+
+  /**
+   * the door, the window or the freezer worked by this actor at t: the hand reaches the handle REACH before the
+   * Blocking's `since`, tracks it through the swing and lets go at the opening's release point (opening) or once
+   * the push has landed (closing; the door's closer finishes it); a hand stays on while the actor stays put
+   * and the handle is in reach (Felix holding the door ajar, his hand on the latch after). Both hands full:
+   * a hip bump on the leaf's room face near its free edge.
+   */
+  private operationAt(plan: ActorPlan, f: StageFrame, body: BodyPose): OpNow | null {
+    const t = f.t;
+    const id = plan.id;
+    const c = plan.c;
+    let best: OpNow | null = null;
+    for (const op of this.ops) {
+      if (op.by !== id || t < op.since - REACH - 0.05) continue;
+      const next = this.ops.find((o) => o.name === op.name && o.since > op.since);
+      if (next && t >= next.since - REACH - 0.05) continue;
+      const st = f.state.actors[id];
+      if (!st) continue;
+      const u = openness(f.state, op.name);
+      const side: 'in' | 'out' = op.name === 'door' && this.place(st).x > 2.32 ? 'out' : 'in';
+      const handle = handleWorld(op.name, u, side);
+      const held = this.heldHands(plan, t);
+      const pref = HANDLE_OP[op.name].hand;
+      const hand = !held.has(pref) ? pref : !held.has(pref === 'L' ? 'R' : 'L') ? (pref === 'L' ? 'R' : 'L') : null;
+      const walk = this.untilWalk(id, t);
+      const stay = walk >= 99 ? 1 : ss(0.05, 0.45, walk);
+      if (hand) {
+        const rel = HANDLE_OP[op.name].release;
+        const tRel = op.opening ? op.since + SWING * smoothInv(rel) : op.since + SWING * 0.35;
+        const sg = hand === 'L' ? 1 : -1;
+        const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+        const arm = c.dims.upper + c.dims.fore;
+        const keep = 1 - ss(arm * 0.95, arm * HANDLE_KEEP + 0.1, sh.distanceTo(handle.pos));
+        const w = minJerk(ss(op.since - REACH, op.since, t)) * Math.max(1 - minJerk(ss(tRel, tRel + OPERATE_LET_GO, t)), keep) * stay;
+        if (w > 0 && (!best || w > best.w)) best = { op, w, handle, hand };
+      } else {
+        const lf = OPENINGS[op.name].leaf;
+        const m = leafMatrix(op.name, u);
+        const contact = V(lf[0][0] - 0.004, c.dims.hip * 0.95, lf[1][2] - 0.12).applyMatrix4(m);
+        const push = V(1, 0, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(m)).setY(0).normalize();
+        const w = ss(op.since - BUMP.in, op.since, t) * (1 - ss(op.since + BUMP.hold, op.since + BUMP.hold + BUMP.out, t)) * stay;
+        if (w > 0 && (!best || w > best.w)) best = { op, w, handle, hand: null, contact, push };
+      }
+    }
+    return best;
   }
 
   /** 0 = the box carried in front, 1 = resting at the hip: after standing still a moment, back before a walk */
