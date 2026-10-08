@@ -110,8 +110,9 @@ export function buildProps(kit: SetKit): PropParts {
   kit.add(lb, V({ color: 0xffffff, map: letterBack(), ...paperOpts, side: THREE.BackSide }), letter, [0, 0, 0.0], [0, 0, 0], { cast: false });
 
   // ---------------------------------------------------------------- June's desk box
-  const BW = 0.42, BH = 0.24, BD = 0.32, Tk = 0.007;
-  const box = rig('box', gripFrame(v3(1, 0, 0), v3(0, -0.35, 1), v3(BW / 2 + 0.01, BH * 0.55, 0)), gripFrame(v3(-1, 0, 0), v3(0, -0.35, 1), v3(-BW / 2 - 0.01, BH * 0.55, 0)));
+  const BW = 0.38, BH = 0.22, BD = 0.28, Tk = 0.007;
+  // two hands on the sides, thumbs up, fingers running along -Z (the box's +Z face toward the carrier) — look-toy's grips
+  const box = rig('box', gripFrame(v3(1, 0, 0), v3(0, -0.35, -1), v3(BW / 2 + 0.01, BH * 0.55, 0)), gripFrame(v3(-1, 0, 0), v3(0, -0.35, -1), v3(-BW / 2 - 0.01, BH * 0.55, 0)));
   {
     const kraft = V({ color: 0xb88e62, rough: 0.85, sheen: 0.15, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.15 });
     const kraftIn = V({ color: 0xa87f55, rough: 0.9, sheen: 0.1, coat: 0, wrap: 0.25, speckle: 0.08, envI: 0.1 });

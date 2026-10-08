@@ -305,8 +305,8 @@ const T = TABLE.top;
 export const PROP_REST: Record<PropName, PropSpot> = {
   /** June's laptop in front of her, the screen facing her (-x), angled a touch to the camera */
   laptop: { pos: [-0.3, T, 0.05], yaw: -PI / 2 + 0.2 },
-  /** June's desk box, at the back of the table */
-  box: { pos: [-0.27, T, -0.23], yaw: 0.12 },
+  /** June's desk box: on the floor beside her chair once the night is under way (set down on the table in 01: see PROP_DROP) */
+  box: { pos: [-1.42, 0, -0.5], yaw: 0.4 },
   /** Felix's glass with the ice cube: his left, the camera side (always in the master) */
   glass: { pos: [0.36, T, 0.22], yaw: 0 },
   /** the offer letter, flat in front of Felix, turned to him */
@@ -331,8 +331,8 @@ export const PROP_DROP: Record<string, PropSpot> = {
   // the kettle set down at the table (scene 16, after pouring): on a trivet in the middle
   'kettle@table': { pos: [0.27, T + 0.012, -0.24], yaw: 2.4 },
   'kettle@stove': PROP_REST.kettle,
-  // the box set down by June as she arrives (scene 01)
-  'box@table': PROP_REST.box,
+  // the box set down by June as she arrives (scene 01): her end of the table, back corner, the plant toward the back
+  'box@table': { pos: [-0.36, T, -0.25], yaw: 0.5 },
   // a sandwich put down at the counter
   'sandwich@counter': { pos: [0.75, KITCHEN.counterTop + 0.012, -1.98], yaw: 0.2 },
   'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },
@@ -373,6 +373,7 @@ export const OBSTACLES: { name: string; rect: [number, number, number, number] }
   { name: 'bookcase', rect: [DRESSING.bookcase.x0, DRESSING.bookcase.z0, DRESSING.bookcase.x1, DRESSING.bookcase.z1] },
   { name: 'bench', rect: [DRESSING.bench.x0, DRESSING.bench.z0, DRESSING.bench.x1, DRESSING.bench.z1] },
   { name: 'plant', rect: [-2.1, -2.3, -1.68, -1.9] },
+  { name: 'box', rect: [-1.62, -0.7, -1.22, -0.3] },
 ];
 /** the body radius a walker keeps from obstacles and walls */
 export const BODY_R = 0.26;

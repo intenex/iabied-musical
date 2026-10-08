@@ -79,24 +79,42 @@ function coatGeometry(kit: SetKit, w: number, h: number, d: number, hood = false
 }
 
 /**
- * a coat on a peg (local: +y up from the hook, +x along the wall, +z out of the wall): a tapered body,
- * a rounded yoke across the shoulders, two sleeves hanging at its sides, a collar or a hood
+ * a coat on a peg (local: +y up from the hook, +x along the wall, +z out of the wall): a soft bell of
+ * vinyl, slumped from the hook at the collar and flaring to the hem, flattened against the wall, with a
+ * front placket, buttons and a pocket; or, for Ada's raincoat, a hood
  */
-function coat(kit: SetKit, m: THREE.Material, len: number, w: number, o: { hood?: boolean; trim?: THREE.Material } = {}) {
+function coat(kit: SetKit, m: THREE.Material, len: number, w: number, o: { hood?: boolean; trim?: THREE.Material; buttons?: THREE.Material } = {}) {
   const g = new THREE.Group();
-  const d = 0.12;
-  const top = -0.07;
-  kit.add(coatGeometry(kit, w, len, d, o.hood), m, g, [0, top - len / 2, 0.06]);
-  // sleeves lie against the front of the coat, from the shoulders down
-  for (const s of [-1, 1]) {
-    const sl = kit.add(new THREE.CapsuleGeometry(0.036, len * 0.42, 6, 14), m, g, [s * w * 0.3, top - 0.1 - len * 0.24, 0.115], [0.04, 0, s * 0.12]);
-    sl.scale.set(1, 1, 0.55);
-  }
+  const hw = w / 2;
+  const curve = new THREE.SplineCurve([
+    new THREE.Vector2(0.012, 0.0),
+    new THREE.Vector2(0.05, -0.035),
+    new THREE.Vector2(hw * 0.82, -0.1),
+    new THREE.Vector2(hw * 0.96, -0.2),
+    new THREE.Vector2(hw * 0.98, -len * 0.55),
+    new THREE.Vector2(hw * 1.1, -len + 0.03),
+    new THREE.Vector2(hw * 1.06, -len),
+  ]);
+  const pts = [...curve.getPoints(40), new THREE.Vector2(hw * 0.6, -len - 0.004), new THREE.Vector2(0, -len - 0.006)];
+  const lathe = new THREE.LatheGeometry(pts, 40);
+  const flat = 0.36;
+  lathe.scale(1, 1, flat);
+  const depth = hw * 1.1 * flat;
+  kit.add(lathe, m, g, [0, 0, depth + 0.005]);
+  const front = depth * 2 + 0.005;
+  // the placket down the front, buttons, a pocket
+  const ink = o.trim ?? m;
+  kit.add(kit.RB(0.012, len - 0.14, 0.004, 0.002), ink, g, [0.01, -0.09 - (len - 0.14) / 2, front - 0.004], [0, 0, 0], { cast: false });
+  const bm = o.buttons ?? ink;
+  for (let i = 0; i < 3; i++) kit.add(new THREE.SphereGeometry(0.011, 12, 8), bm, g, [0.03, -0.18 - i * (len * 0.2), front - 0.002], [0, 0, 0], { cast: false });
+  kit.add(kit.RB(0.1, 0.07, 0.008, 0.01), ink, g, [-hw * 0.48, -len * 0.62, front - 0.008], [0, 0, 0.04], { cast: false });
   if (o.hood) {
-    const h = kit.add(new THREE.SphereGeometry(0.11, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), m, g, [0, top + 0.02, 0.05], [Math.PI, 0, 0]);
-    h.scale.set(1, 0.9, 0.7);
+    // the hood hangs down the back from the hook: a soft cowl peeking over the shoulders
+    const h = kit.add(new THREE.SphereGeometry(0.1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.6), m, g, [0, -0.1, depth * 0.35], [0, 0, 0]);
+    h.scale.set(1.15, 0.8, 0.5);
   } else {
-    kit.add(new THREE.TorusGeometry(0.075, 0.022, 10, 24, Math.PI), o.trim ?? m, g, [0, top - 0.035, 0.1], [Math.PI / 2 + 0.3, 0, Math.PI]);
+    const col = kit.add(new THREE.TorusGeometry(0.07, 0.022, 10, 28, Math.PI * 1.15), ink, g, [0, -0.07, front - 0.03], [Math.PI / 2 + 0.25, 0, Math.PI + 0.12]);
+    col.scale.set(1, 1, 0.7);
   }
   return g;
 }
@@ -582,9 +600,10 @@ export function buildRoom(kit: SetKit): RoomParts {
       root.add(o);
       return o;
     };
-    hang(0, coat(kit, V({ color: 0x5a6a3e, rough: 0.8, sheen: 0.4, coat: 0, wrap: 0.3, medium: 'twill' }), 0.9, 0.42));
-    juneCoat = hang(1, coat(kit, V({ color: 0xc49a6c, rough: 0.85, sheen: 0.5, coat: 0, wrap: 0.3, medium: 'twill' }), 0.98, 0.4, { trim: V({ color: 0x8a5a3a, rough: 0.8, sheen: 0.4 }) }));
-    hang(2, coat(kit, V({ color: 0xf2c230, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2 }), 0.58, 0.3, { hood: true }));
+    const btn = V({ color: 0x3a2a1e, rough: 0.4, coat: 0.5 });
+    hang(0, coat(kit, V({ color: 0x5a6a3e, rough: 0.8, sheen: 0.4, coat: 0, wrap: 0.3, medium: 'twill' }), 0.88, 0.42, { trim: V({ color: 0x45532f, rough: 0.8, sheen: 0.3 }), buttons: btn }));
+    juneCoat = hang(1, coat(kit, V({ color: 0xc49a6c, rough: 0.85, sheen: 0.5, coat: 0, wrap: 0.3, medium: 'twill' }), 0.96, 0.4, { trim: V({ color: 0x9a7048, rough: 0.8, sheen: 0.4 }), buttons: btn }));
+    hang(2, coat(kit, V({ color: 0xf2c230, rough: 0.35, sheen: 0.1, coat: 0.6, coatRough: 0.2, wrap: 0.2 }), 0.58, 0.32, { hood: true, trim: V({ color: 0xd9a820, rough: 0.4, coat: 0.5 }), buttons: V({ color: 0x2f6fd8, rough: 0.4, coat: 0.5 }) }));
     // Ada's backpack (teal, with a star keyring)
     const bp = new THREE.Group();
     bp.position.set(Hk.x - 0.12, Hk.y - 0.22, pegZ(3));

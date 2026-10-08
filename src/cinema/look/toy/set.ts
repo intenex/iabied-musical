@@ -419,7 +419,7 @@ export class KitchenSet {
     this.pr.phoneScreen.getWorldPosition(this.glow.phonePos);
 
     // ---- the kettle: flame and steam
-    this.kettle(st, t);
+    this.kettle(st, t, f.scene);
   }
 
   // ------------------------------------------------------------------ helpers
@@ -600,12 +600,26 @@ export class KitchenSet {
     this.pr.ice.position.y = level - 0.008 * side;
   }
 
-  private kettle(st: StageState, t: number) {
+  private kettle(st: StageState, t: number, scene?: SceneInfo) {
     const p = st.props.kettle;
-    const v = (p?.value as string) ?? 'off';
+    let v = (p?.value as string) ?? 'off';
     const held = !!this.holder(st, 'kettle');
+    // "kettle off" lands when whoever is crossing to the stove gets there (scene 15: Felix jumps up and pulls it off)
+    let offAt = p && p.since > -1e8 ? p.since : -1e9;
+    if (v === 'off' && p && p.since > -1e8 && scene) {
+      const key = `${scene.id}:kettle-off:${p.since.toFixed(3)}`;
+      let arrive = this.dropCache.get(key);
+      if (arrive === undefined) {
+        const s0 = scene.blocking.at(p.since + 0.01);
+        const walker = Object.values(s0.actors).find((a) => a.to === 'stove' && a.u < 1);
+        arrive = String(walker ? p.since + (1 - walker.walkT) * walker.walkDur : p.since);
+        this.dropCache.set(key, arrive);
+      }
+      offAt = Number(arrive);
+      if (t < offAt) v = String(p.prev ?? 'off');
+    }
     const burning = (v === 'on' || v === 'hiss' || v === 'shriek') && !held;
-    const since = p && p.since > -1e8 ? t - p.since : 1e3;
+    const since = v === 'off' ? t - offAt : p && p.since > -1e8 ? t - p.since : 1e3;
     // the flame: a ring of blue tongues, flickering; it goes out with a little lag
     const fl = burning ? 1 : v === 'off' && p?.prev !== undefined && p.prev !== 'off' ? clamp01(1 - since / 0.3) : 0;
     this.kitchen.flames.visible = fl > 0.01;
@@ -627,6 +641,8 @@ export class KitchenSet {
     this.pr.steamU.uAmt.value = amt;
     this.pr.steamU.uJet.value = jet;
     this.pr.steam.visible = amt > 0.005;
+    // a shriek throws a bigger plume
+    this.pr.steam.scale.setScalar(1 + 0.7 * jet + (v === 'off' && p?.prev === 'shriek' ? 0.7 : 0));
   }
 }
 
