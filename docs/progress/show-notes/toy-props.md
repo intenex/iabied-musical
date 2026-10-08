@@ -9,28 +9,28 @@ Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterio
 3. **Doors that people open.** Done: the openings API and marks (a766a22a). Still to do: the curtain call (book-20) staging in `tools/voice/medley.ts`. The director OK'd me editing book-20's `stage` list.
 4. **The dark kitchen** (lamp off: scene 10 after the lamp goes off, 11, 12, and 13 until it comes back on). Moonlight and city glow, the laptop's and phone's glow on faces, readable shadows, a deliberate mood shift. The lamp-off and lamp-on moments should read as events. Send a sheet of 11 and 12 in both aspects.
 
-## State
+## State (16:30)
 
-- **Openings** (`set-openings.ts`):
-  - `openness(state, name)` eases over the Blocking's `SWING` from `since`. The set's door, casement and freezer pivots use it.
-  - `handleWorld(name, u, side)`, `leafMatrix`, `OPENINGS`, `OPERATE` (mark, hand, release).
-  - Marks in `set-layout.ts`: `door-handle` (1.96, −0.08), `window-handle` (−0.58, −2.02), `freezer-handle` (1.47, −1.32). Each is clear of its swing.
-  - The director's Blocking verbs (`@do X open|close door|window|freezer`, abd8fb72) walk to these marks.
-- **Closing the front door from inside is awkward.** Fully open, the room-side lever faces the back wall. From `door-handle` the leaf is only reachable when it's 35% open or less. Options for the director and toy-scenes:
-  - take the landing-side lever ('out', which faces the room when open) from about (1.6, −0.8) and step back as the door comes;
-  - or add a door closer, so a nudge shuts it.
-- **QA findings on book-01** (first run, 14:46 UTC), worst first:
-  - **Set issues (mine):**
-    - Felix's mug (0.47, −0.1) sits in his right forearm's resting lane, and his glass (0.36, 0.22) in his left hand's.
-    - The table's end aprons and its front-right leg pass through Felix's thighs and shins.
-  - **Cast issues (toy-scenes):**
-    - fingers sunk 3 cm into the table top;
-    - June's folded arms through her chest (27 s);
-    - the letter in Felix's chest (19.5–22.6 s);
-    - the box's walls through June's forearms while she carries it;
-    - foot slides as June sits (33–35 s).
-  - **Staging (director / toy-scenes):** the door shuts at 1.6 s with June's hand 80 cm away. Being fixed with a hip close.
-- **A latent grip bug.** Props have one grip in right-hand axes (the box also has a left `grip2`). A left hand holding with the right-hand grip flips the prop: the glass held in Felix's left hand was upside down in the first run. The fix is a mirrored `grip2` on every prop, plus the set's `hold()` learning which hand. This is in progress; it needs toy-scenes to pass the side.
+- **Task 1, the QA tool: done** (f15cf324, plus later refinements). See below.
+- **Task 2, the glass: done** (c00dad6c).
+  - One transmissive body holds the thick base and the water (two-thirds full, meniscus, aqua tint), under a clear shell with fresnel edges and a rounded lip.
+  - The ice floats and is refracted below the water line; it shrinks with `icecube` and the water level stays put.
+  - A contact shadow, and the lamp's caustic.
+  - `TRANSMISSION_SCALE` is 0.5, which costs nothing measurable.
+  - Held left-handed, it stays upright thanks to toy-scenes' mirrored grip.
+- **Props layout and table: done** (c00dad6c, 14820491, 3398e6c7).
+  - Props are out of the forearm lanes, with a side plate.
+  - The table's end aprons are gone and the legs are in the corners.
+  - `box@table` sits at the back middle (−0.12, −0.17), yaw 0.5 + π.
+  - The letter's yaw is π/2 + 0.3, foot toward Felix.
+- **Task 3, doors: done.**
+  - `set-openings.ts`: openness, with ajar at 0.25; the closer (`closerRun`); `changeTime`; `handleWorld`; `leafMatrix`; `OPERATE`; `DOOR_CLOSER`/`closerArm`. The visible overhead closer is drawn in set-room and set.ts.
+  - Marks: `door-handle`, `door-hold` (1.20, −1.08), `window-handle` (−0.42, −2.02, left hand), `freezer-handle`.
+  - Book-20 staging lives in `tools/voice/medley.ts`. After editing it, run `--stage-only`, which leaves the audio alone.
+  - The QA is clean on the door apart from the hand on the leaf at the let-go, which waits on toy-scenes' hold pose.
+- **walkPath:** portal-to-portal walks were going through walls. Fixed in cde80d10.
+- **book-01 QA:** 215 issues → about 60. What's left is toy-scenes' (sit/stand transitions, foot slides, letter at the chest, June's arm into the box).
+- **Next:** task 4, the dark kitchen.
 
 ## The QA tool
 
@@ -53,7 +53,5 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 
 ## Next
 
-1. Send the book-01 report: done, 14:50.
-2. The glass rebuild, the props layout clear of the forearm lanes, the table's aprons and legs, the left-hand grips.
-3. The book-20 door staging.
-4. The dark kitchen.
+1. The dark kitchen (task 4): 10 after lamp-off, 11, 12, 13 until lamp-on. Send a sheet of 11 and 12 in both aspects.
+2. Re-run the QA on book-01 and book-20 after toy-scenes' next push, and send before/after.
