@@ -79,21 +79,34 @@ const BLINK_DUR = 0.16;
 /** an expression fades this long after the character's last line (s) */
 const EMOTION_HOLD = 6;
 
+// first match wins, per tag, so the fears come before the laughs ("nervous laugh" reads worried)
 const TAG_EMOTION: [RegExp, Emotion][] = [
-  [/delight|excit|grand|triumph|warm/, 'happy'],
-  [/laugh|grin|teas|amus|smil|game-show|playful/, 'amused'],
-  [/tired|exhaust|yawn/, 'tired'],
+  [/horrif|afraid|scared|fear|dread|anx|nervous|panic|desperate|plead|shaky|tense|grasping|clutch|worr|urgent/, 'worried'],
+  [/defeated|sorrow|sad|crack|tears|grief/, 'sad'],
+  [/tender|gentl|soft|barely|haunt|loving/, 'tender'],
+  [/laugh|grin|teas|amus|smil|game-show|playful|chuckl/, 'amused'],
+  [/delight|excit|grand|triumph|warm|happy|thrill|proud|pleased|hope|relie/, 'happy'],
+  [/tired|exhaust|yawn|weary|sigh/, 'tired'],
   [/sleep/, 'sleepy'],
-  [/quiet|serious|flat|dry|deadpan|pressing/, 'serious'],
-  [/sad|barely|soft/, 'tender'],
-  [/startl|caught|surpris/, 'surprised'],
-  [/skept|unconvinc|defensive|frustrat|groan|sarcas/, 'skeptical'],
-  [/worr|slow|think/, 'worried'],
+  [/quiet|serious|flat|dry|deadpan|pressing|grim|hushed|intense|firm|certain|heavy|pointed|calm/, 'serious'],
+  [/startl|caught|surpris|stunned|shock/, 'surprised'],
+  [/skept|unconvinc|defensive|frustrat|groan|sarcas|scoff|bitter/, 'skeptical'],
+  [/slow|think|uncertain|hesitant|notic/, 'worried'],
 ];
 
 export function emotionFor(tags: string[]): Emotion {
   for (const tag of tags) for (const [re, e] of TAG_EMOTION) if (re.test(tag)) return e;
   return 'neutral';
+}
+
+/** the tag in force at t within a tagged line: the last one already sounded (tags sit beside the words they colour) */
+function tagAt(l: TimedDialogue, t: number): { tags: string[]; t0: number } {
+  const tt = l.tagTimes ?? [];
+  let k = -1;
+  for (let i = 0; i < tt.length; i++) if (tt[i].t0 <= t) k = i;
+  if (k < 0) return { tags: l.tags, t0: l.t0 };
+  // this tag first, then the line's others as fallbacks (a tag with no emotion keeps the line's)
+  return { tags: [tt[k].tag, ...l.tags], t0: Math.max(l.t0, tt[k].t0) };
 }
 
 /** letter → mouth shape (English spelling is a rough guide; good enough for 2–4 frame swaps) */
@@ -200,8 +213,9 @@ export class Director {
     const mine = this.lastLine(t, id);
     let tagged: TimedDialogue | null = null;
     for (const l of this.lines) if (l.speaker === id && l.t0 <= t && l.tags.length && (!tagged || l.t0 > tagged.t0)) tagged = l;
-    const emotion = tagged ? emotionFor(tagged.tags) : 'neutral';
-    const emotionAmt = tagged && mine ? smooth((t - tagged.t0 + 0.3) / 0.5) * (1 - smooth((t - mine.t1 - EMOTION_HOLD) / 2)) : 0;
+    const at = tagged ? tagAt(tagged, t) : null;
+    const emotion = at ? emotionFor(at.tags) : 'neutral';
+    const emotionAmt = at && mine ? smooth((t - at.t0 + 0.3) / 0.5) * (1 - smooth((t - mine.t1 - EMOTION_HOLD) / 2)) : 0;
     // eye-line
     let lookAt: string | null = null;
     const prop = this.propLooks.find((p) => p.who === id && t >= p.t0 && t < p.t1);
