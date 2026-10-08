@@ -180,7 +180,8 @@ export class Blocking {
     };
 
     for (const op of this.ops) {
-      if (op.t > t) break;
+      // the opening staging holds from before the first frame too (a shutter's sub-frames sample t < 0)
+      if (op.t > t && !instant(op)) break;
       if (op.verb === 'set') {
         const [prop, ...rest] = op.args;
         const raw = rest.join(' ');
