@@ -6,8 +6,8 @@ import type { Film } from '../content/catalog.ts';
  * plays as a radio play (its voiced audio with subtitles).
  */
 export const SCENE_FILMS: Record<string, string> = {
-  'book-11': 'r1',
-  'book-12': 'r1',
+  // book-11/12 r1 (Lumen, the old voices) were withdrawn 2026-10-08: one style throughout, and the
+  // re-voiced timing no longer matches their baked-in audio. They play as radio plays until their toy films.
 };
 
 const BASE = 'https://iabied-films.pages.dev';
