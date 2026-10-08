@@ -8,6 +8,7 @@ import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSp
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
+import { DIMS, type CharId } from './rig.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt } from './poses.ts';
 
 /**
@@ -156,7 +157,7 @@ export function visemeTrack(text: string, t0: number[], t1: number[], emphWords:
 
 // ------------------------------------------------------------------ walking
 /** a path smoothed at its corners (Chaikin, twice) */
-function smoothPath(p: XZ[]): XZ[] {
+export function smoothPath(p: XZ[]): XZ[] {
   let pts = p;
   for (let it = 0; it < 2; it++) {
     if (pts.length < 3) break;
@@ -171,7 +172,7 @@ function smoothPath(p: XZ[]): XZ[] {
   }
   return pts;
 }
-function along(path: XZ[], s: number) {
+export function along(path: XZ[], s: number) {
   let d = Math.max(0, s);
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i];
@@ -1186,6 +1187,39 @@ function approxHead(c: ToyCharacter, b: BodyPose) {
   const D = c.dims;
   const lean = b.spine?.lean ?? 0;
   return b.pelvis.clone().addScaledVector(UP, (D.head + 0.12 * c.S) * Math.cos(lean)).addScaledVector(fwdOf(b.yaw), (D.head + 0.12 * c.S) * Math.sin(lean) + 0.04 * c.S);
+}
+
+// ------------------------------------------------------------------ pure head estimates (camera choice)
+const CAST_IDS: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'okafor', ADA: 'ada' };
+/**
+ * an actor's approximate head centre at t from the Blocking alone (no characters needed): for choosing
+ * cameras ahead of time, in the look and in other looks that must match its framing (openingCam)
+ */
+export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.Vector3 | null {
+  const cid = CAST_IDS[id];
+  if (!cid) return null;
+  const d = DIMS[cid];
+  const S = d.S;
+  const hip = (d.thigh + d.shin + d.ankle) * S;
+  const up = (d.head + 0.13) * S;
+  const st = scene.blocking.at(t).actors[id];
+  if (!st || !(st.present || st.u < 1)) return null;
+  const spot = (m: string) => {
+    if (m === 'chair-june' || m === 'chair-felix') return { x: SEATS[m].front[0], z: SEATS[m].front[1], seat: SEATS[m] };
+    const p = markSpot(m, 0);
+    return { x: p.x, z: p.z, seat: undefined };
+  };
+  if (st.walkT < 1 && st.u < 1) {
+    let from = st.from;
+    if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
+    const path = smoothPath(walkPath(from, st.to));
+    const a = along(path, st.u * pathLength(path));
+    return V(a.x, hip * 0.97 + up, a.z);
+  }
+  const at = spot(st.to);
+  const sitU = st.posture === 'sit' ? st.postureU : 1 - st.postureU;
+  if (at.seat && sitU > 0.5) return V(at.seat.hip[0], at.seat.hip[1] + d.pelvis[1] * S * 0.84 + up * 0.97, at.seat.hip[2]).addScaledVector(fwdOf(at.seat.yaw), 0.06);
+  return V(at.x, hip * 0.985 + up, at.z);
 }
 
 // ------------------------------------------------------------------ helpers

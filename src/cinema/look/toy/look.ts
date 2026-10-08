@@ -3,7 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
-import { Performer, EYE_CHEAT, type PerformCtx } from './perform.ts';
+import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx } from './perform.ts';
 import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -133,98 +133,12 @@ class ToyLook implements Look {
   }
 
   private wideCache = new Map<string, CamPose>();
-  /**
-   * the master for this shot: the set's wide, unless from it one head hides another (or someone walks
-   * out of frame) at some point in the shot; then the best of the set's other cameras. Chosen once per
-   * shot (from the Blocking, sampled across the shot), so it never changes mid-shot.
-   */
+  /** the master for this shot (see pickWide), chosen once per shot */
   private chooseWide(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): CamPose {
     const key = `${f.shot.t0}|${P}`;
     const hit = this.wideCache.get(key);
     if (hit) return hit;
-    const ids = [...this.chars.keys()];
-    const samples: THREE.Vector3[][] = [];
-    const t0 = f.shot.t0, t1 = Math.min(f.shot.t1, t0 + 12);
-    const n = Math.max(6, Math.min(48, Math.ceil((t1 - t0) / 0.25)));
-    for (let k = 0; k < n; k++) {
-      const t = t0 + ((t1 - t0) * (k + 0.5)) / n;
-      samples.push(ids.map((id) => this.perf.approxHeadAt(id, t)).filter((h): h is THREE.Vector3 => !!h));
-    }
-    const score = (c: CamPose) => {
-      const cam = new THREE.PerspectiveCamera(c.fov, aspect, 0.05, 100);
-      cam.position.copy(c.pos);
-      cam.lookAt(c.target);
-      cam.updateMatrixWorld(true);
-      let bad = 0;
-      for (const hs of samples) {
-        const pr = hs.map((h) => {
-          const v = h.clone().project(cam);
-          const r = (0.25 / Math.max(0.3, h.distanceTo(c.pos))) / Math.tan((c.fov * Math.PI) / 360);
-          return { x: v.x, y: v.y, r, z: v.z };
-        });
-        for (const p of pr) if (Math.abs(p.x) > 0.92 || p.y > 0.92 || p.y < -0.6 || p.z > 1) bad += 1;
-        for (let i = 0; i < pr.length; i++)
-          for (let j = i + 1; j < pr.length; j++) {
-            const d = Math.hypot((pr[i].x - pr[j].x) * aspect, pr[i].y - pr[j].y);
-            const need = (pr[i].r + pr[j].r) * 1.15;
-            if (d < need) bad += 1 + (need - d) / need;
-          }
-      }
-      return bad;
-    };
-    const kind = f.shot.kind;
-    let best = cams.wide;
-    if (kind === 'establish' || kind === 'wide') {
-      let bs = score(cams.wide) - 0.5; // the master wins ties
-      const cands: CamPose[] = Object.entries(cams)
-        .filter(([name]) => name !== 'wide' && !(name === 'hall' && !ids.includes('ADA')))
-        .map(([, c]) => c);
-      // and generated wides on the master's side of the room, round the heads' centroid
-      if (bs > 0) {
-        const all = samples.flat();
-        if (all.length) {
-          const cen = all.reduce((a, h) => a.add(h), V()).multiplyScalar(1 / all.length);
-          const mdir = cams.wide.pos.clone().sub(cams.wide.target).setY(0).normalize();
-          for (let az = -1.6; az <= 1.6001; az += 0.2)
-            for (const hy of [1.3, 1.55, 1.8]) {
-              const dir = mdir.clone().applyAxisAngle(V(0, 1, 0), az);
-              const pos = cen.clone().addScaledVector(dir, 3.2).setY(hy);
-              pos.x = Math.max(ROOM.left + 0.2, Math.min(ROOM.right - 0.2, pos.x));
-              pos.z = Math.max(ROOM.back + 0.25, Math.min(ROOM.front - 0.1, pos.z));
-              const target = cen.clone().add(V(0, -0.2, 0));
-              // the lens that fits every sampled head (with margin)
-              const cam = new THREE.PerspectiveCamera(50, aspect, 0.05, 100);
-              cam.position.copy(pos);
-              cam.lookAt(target);
-              cam.updateMatrixWorld(true);
-              const inv = cam.matrixWorldInverse;
-              let need = 0;
-              for (const h of all) {
-                const v = h.clone().applyMatrix4(inv);
-                if (v.z > -0.3) {
-                  need = 99;
-                  break;
-                }
-                const tx = Math.abs(v.x / v.z) / aspect, ty = Math.abs(v.y / v.z);
-                need = Math.max(need, (tx + 0.12) / 0.85, (ty + 0.12) / 0.85);
-              }
-              const fov = Math.max(30, Math.min(58, (Math.atan(need) * 360) / Math.PI));
-              if (need > 5) continue;
-              const c: CamPose = { pos, target, fov, focus: pos.distanceTo(target) };
-              (c as CamPose & { _pen?: number })._pen = 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov);
-              cands.push(c);
-            }
-        }
-      }
-      for (const c of cands) {
-        const sc = score(c) + ((c as CamPose & { _pen?: number })._pen ?? 0);
-        if (sc < bs) {
-          bs = sc;
-          best = c;
-        }
-      }
-    }
-    if (DEBUG_CAM) console.warn(`[toy-cam] shot ${f.shot.kind} @${f.shot.t0.toFixed(2)} → ${Object.entries(cams).find(([, c]) => c === best)?.[0] ?? 'generated ' + best.pos.toArray().map((x) => x.toFixed(2))} score ${score(best).toFixed(2)} (wide ${score(cams.wide).toFixed(2)})`);
+    const best = pickWide(this.scene, f.shot, cams, aspect);
     this.wideCache.set(key, best);
     return best;
   }
@@ -242,25 +156,28 @@ class ToyLook implements Look {
     const toB = ab.clone().normalize();
     const side = sideOf(a, b, wide.pos);
     const fov = P ? 40 : 30;
-    const D = Math.max(dist * 1.25, 1.55);
     let best: CamPose | null = null;
     let bestErr = 1e9;
-    for (let th = 0.12; th <= 1.0; th += 0.02) {
-      const dir = toB.clone().multiplyScalar(Math.cos(th)).addScaledVector(side, Math.sin(th));
-      const pos = a.clone().addScaledVector(dir, D).add(V(0, 0.1, 0));
-      const target = a.clone().add(V(0, -0.06, 0)).addScaledVector(side.clone().negate(), P ? 0 : 0.12);
-      const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 100);
-      cam.position.copy(pos);
-      cam.lookAt(target);
-      cam.updateMatrixWorld(true);
-      const v = b.clone().project(cam);
-      if (v.z > 1) continue;
-      const err = Math.abs(Math.abs(v.x) - 0.94);
-      if (err < bestErr) {
-        bestErr = err;
-        best = { pos, target, fov, focus: pos.distanceTo(a) };
+    const tanH = Math.tan((fov * Math.PI) / 360);
+    for (const D of [dist + 0.8, dist + 1.15, dist + 1.5])
+      for (let th = 0.12; th <= 1.2; th += 0.02) {
+        const dir = toB.clone().multiplyScalar(Math.cos(th)).addScaledVector(side, Math.sin(th));
+        const pos = a.clone().addScaledVector(dir, D).add(V(0, 0.1, 0));
+        const target = a.clone().add(V(0, -0.06, 0)).addScaledVector(side.clone().negate(), P ? 0 : 0.12);
+        const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 100);
+        cam.position.copy(pos);
+        cam.lookAt(target);
+        cam.updateMatrixWorld(true);
+        const v = b.clone().project(cam);
+        if (v.z > 1) continue;
+        // the foreground head: centre near the frame edge, and small (a soft sliver, ≤ ~20% of the frame)
+        const rb = 0.22 / Math.max(0.2, b.distanceTo(pos)) / tanH / aspect;
+        const err = Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, rb - 0.22) * 3 + 0.02 * (D - dist);
+        if (err < bestErr) {
+          bestErr = err;
+          best = { pos, target, fov, focus: pos.distanceTo(a) };
+        }
       }
-    }
     if (best) {
       const push = f.shot.push * Math.min(1, f.shot.u);
       best.pos.lerp(best.target, 0.1 * push);
@@ -313,6 +230,117 @@ class ToyLook implements Look {
       c.setFill(toView(tableP.sub(eye)), new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1)));
     }
   }
+}
+
+/**
+ * the master for a shot: the set's wide, unless from it one head hides another (or someone leaves the
+ * frame) at some point in the shot; then the best of the set's other cameras or of generated angles on
+ * the master's side. Sampled across the shot from the Blocking alone (approxHeadPure), so it is a pure
+ * function of the scene and the shot, and never changes mid-shot.
+ */
+export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
+  const ids = scene.cast.filter((id) => CAST[id]);
+  const samples: THREE.Vector3[][] = [];
+  const t0 = shot.t0, t1 = Math.min(shot.t1, t0 + 12);
+  const n = Math.max(6, Math.min(48, Math.ceil((t1 - t0) / 0.25)));
+  for (let k = 0; k < n; k++) {
+    const t = t0 + ((t1 - t0) * (k + 0.5)) / n;
+    samples.push(ids.map((id) => approxHeadPure(scene, id, t)).filter((h): h is THREE.Vector3 => !!h));
+  }
+  const score = (c: CamPose) => {
+    const cam = new THREE.PerspectiveCamera(c.fov, aspect, 0.05, 100);
+    cam.position.copy(c.pos);
+    cam.lookAt(c.target);
+    cam.updateMatrixWorld(true);
+    let bad = 0;
+    for (const hs of samples) {
+      const pr = hs.map((h) => {
+        const v = h.clone().project(cam);
+        const r = (0.25 / Math.max(0.3, h.distanceTo(c.pos))) / Math.tan((c.fov * Math.PI) / 360);
+        return { x: v.x, y: v.y, r, z: v.z };
+      });
+      for (const p of pr) if (Math.abs(p.x) > 0.92 || p.y > 0.92 || p.y < -0.6 || p.z > 1) bad += 1;
+      for (let i = 0; i < pr.length; i++)
+        for (let j = i + 1; j < pr.length; j++) {
+          const d = Math.hypot((pr[i].x - pr[j].x) * aspect, pr[i].y - pr[j].y);
+          const need = (pr[i].r + pr[j].r) * 1.15;
+          if (d < need) bad += 1 + (need - d) / need;
+        }
+    }
+    return bad;
+  };
+  let best = cams.wide;
+  if (shot.kind !== 'establish' && shot.kind !== 'wide') return best;
+  let bs = score(cams.wide) - 0.5; // the master wins ties
+  if (bs <= -0.5) return best;
+  const cands: (CamPose & { _pen?: number })[] = Object.entries(cams)
+    .filter(([name]) => name !== 'wide' && !(name === 'hall' && !ids.includes('ADA')))
+    .map(([, c]) => c);
+  const all = samples.flat();
+  if (all.length) {
+    const cen = all.reduce((a, h) => a.add(h), V()).multiplyScalar(1 / all.length);
+    const mdir = cams.wide.pos.clone().sub(cams.wide.target).setY(0).normalize();
+    for (let az = -1.6; az <= 1.6001; az += 0.2)
+      for (const hy of [1.3, 1.55, 1.8]) {
+        const dir = mdir.clone().applyAxisAngle(V(0, 1, 0), az);
+        const pos = cen.clone().addScaledVector(dir, 3.2).setY(hy);
+        pos.x = Math.max(ROOM.left + 0.2, Math.min(ROOM.right - 0.2, pos.x));
+        pos.z = Math.max(ROOM.back + 0.25, Math.min(ROOM.front - 0.1, pos.z));
+        const target = cen.clone().add(V(0, -0.2, 0));
+        const cam = new THREE.PerspectiveCamera(50, aspect, 0.05, 100);
+        cam.position.copy(pos);
+        cam.lookAt(target);
+        cam.updateMatrixWorld(true);
+        const inv = cam.matrixWorldInverse;
+        let need = 0;
+        for (const h of all) {
+          const v = h.clone().applyMatrix4(inv);
+          if (v.z > -0.3) {
+            need = 99;
+            break;
+          }
+          need = Math.max(need, (Math.abs(v.x / v.z) / aspect + 0.12) / 0.85, (Math.abs(v.y / v.z) + 0.12) / 0.85);
+        }
+        if (need > 5) continue;
+        const fov = Math.max(30, Math.min(58, (Math.atan(need) * 360) / Math.PI));
+        cands.push({ pos, target, fov, focus: pos.distanceTo(target), _pen: 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov) });
+      }
+  }
+  for (const c of cands) {
+    const sc = score(c) + (c._pen ?? 0);
+    if (sc < bs) {
+      bs = sc;
+      best = c;
+    }
+  }
+  return { pos: best.pos.clone(), target: best.target.clone(), fov: best.fov, focus: best.focus };
+}
+
+/** the set's camera menu from the layout (what KitchenSet.cameras returns), as CamPoses */
+export function layoutCams(portrait: boolean): Record<string, CamPose> {
+  const out: Record<string, CamPose> = {};
+  for (const [k, v] of Object.entries(CAMERAS)) {
+    const c = (v as Record<'land' | 'port', { pos: [number, number, number]; target: [number, number, number]; fov: number; focus: number }>)[portrait ? 'port' : 'land'];
+    out[k] = { pos: V(...c.pos), target: V(...c.target), fov: c.fov, focus: c.focus };
+  }
+  return out;
+}
+
+/**
+ * the camera of a scene's first frame (t = 0), exactly as this look places it: for a look that cuts or
+ * pushes in to the scene's opening (the overture lands on the prologue's establishing shot)
+ */
+export function openingCam(scene: SceneInfo, portrait: boolean, aspect: number): CamPose {
+  const shot = { ...scene.director.shot(0), u: 0 };
+  const wide = pickWide(scene, shot, layoutCams(portrait), aspect);
+  const heads: Record<string, THREE.Vector3> = {};
+  for (const id of scene.cast) {
+    const h = approxHeadPure(scene, id, 0);
+    if (h) heads[id] = h;
+  }
+  const cam = frameShot(shot, Object.keys(heads).length ? heads : { X: V(0, 1.2, 0) }, { wide, portrait, scale: HEAD, t: 0 });
+  keepInRoom(cam);
+  return cam;
 }
 
 /** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
