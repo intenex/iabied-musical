@@ -15,22 +15,23 @@ ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a
 @do FELIX face window
 (6:09 a.m. FELIX is at the window. The first birds outside.)
 
-FELIX: Then what? You can't stop technology. You'd need every country on Earth to agree.
-JUNE: Not stop technology. Stop the climb. And yes. Every country.
-FELIX: That's impossible.
-JUNE: We've done it before. The treaty that stopped nuclear weapons spreading. The one that fixed the ozone layer. Not perfect. Good enough.
-FELIX: You can hide a lab.
-JUNE: You can't hide a data center the size of a stadium. It needs hundreds of thousands of special chips, from a handful of factories. So you count the chips. Everybody watches everybody's.
-FELIX: The recipes get cheaper every year. Soon it's a basement.
-JUNE: So you stop publishing new recipes, and you watch the chips while it's still a stadium. It's the most heavy-handed part of the book. I like it better than the alternative.
+FELIX: [tired, frustrated] Then what? You can't stop technology. [exasperated] You'd need every country on Earth to agree.
+JUNE: [calm, clear] Not stop technology. Stop the climb. [tired, steady] And yes. Every country.
+FELIX: [flat, skeptical] That's impossible.
+JUNE: [quiet, steady, a little hope] We've done it before. The treaty that stopped nuclear weapons spreading. The one that fixed the ozone layer. [honest] Not perfect. Good enough.
+FELIX: [quick, skeptical] You can hide a lab.
+JUNE: [dry] You can't hide a data center the size of a stadium. [practical, explaining] It needs hundreds of thousands of special chips, from a handful of factories. So you count the chips. [simply] Everybody watches everybody's.
+FELIX: [worried, pressing] The recipes get cheaper every year. Soon it's a basement.
+JUNE: [steady] So you stop publishing new recipes, and you watch the chips while it's still a stadium. [honest, uneasy] It's the most heavy-handed part of the book. [dry, quiet] I like it better than the alternative.
 
 ? side enforce "And if somebody builds one anyway?"
-FELIX: And if somebody builds one anyway?
-JUNE: First, a very serious letter. From several nuclear powers.
-FELIX: [beat] Oh.
-JUNE: And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.
+FELIX: [quiet, testing her] And if somebody builds one anyway?
+JUNE: [deadpan] First, a very serious letter. [bone-dry] From several nuclear powers.
+@beat 0.6
+FELIX: [startled, quietly] Oh.
+JUNE: [serious, careful] And if they keep going, the book says sabotage, or strikes on the data center. [honest] It's the page critics quote. [quiet, heavy] It should be hard to say.
 ?end
 
 @do FELIX face chair-june ~
-FELIX: [turning to her] And what am I supposed to do? I'm one guy with a fleece vest.
-JUNE: So is everybody in a stadium.
+FELIX: [turning to her, lost] And what am I supposed to do? [a tired, rueful joke] I'm one guy with a fleece vest.
+JUNE: [warm, a small smile] So is everybody in a stadium.

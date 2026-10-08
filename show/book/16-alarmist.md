@@ -17,29 +17,29 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (5:33 a.m. JUNE pours the tea. FELIX wraps his hands around a mug.)
 
 @do JUNE drop kettle ~
-FELIX: The people running these labs aren't stupid. If it were really this dangerous, they'd say so.
+FELIX: [tired, edgy, pushing back] The people running these labs aren't stupid. [insistent] If it were really this dangerous, they'd say so.
 @do JUNE sit chair-june ~
-JUNE: They do. Ten percent, remember? They just say it *nicely*. Then they go back to work.
-FELIX: Or it's marketing. "Our product might end the world" is a great ad.
-JUNE: Some of it is. Then explain me.
+JUNE: [tired, flat] They do. Ten percent, remember? [dry, bitter] They just say it *nicely*. [quiet] Then they go back to work.
+FELIX: [sharp, sarcastic] Or it's marketing. "Our product might end the world" is a great ad.
+JUNE: [conceding, tired] Some of it is. [quiet, hurt] Then explain me.
 @beat 0.8
-FELIX: Ten percent's not nothing, but it's not—
-JUNE: Ten percent of everyone, Felix. Everyone includes Ada.
+FELIX: [uncomfortable, backing off] Ten percent's not nothing, but it's not—
+JUNE: [cutting in, low, intense] Ten percent of everyone, Felix. [voice catching] Everyone includes Ada.
 @do FELIX gesture point ~
-FELIX: [sharp] Don't. Don't use Ada.
-JUNE: [quietly] I'm not using her. I'm counting her.
+FELIX: [sharp, angry, hushed] Don't. [voice shaking] Don't use Ada.
+JUNE: [quietly, hurt, steady] I'm not using her. [close to tears] I'm counting her.
 @beat 1.5
-JUNE: [softer] Maybe it's less. Maybe it's more. Nobody knows. Would you put her on that plane?
+JUNE: [softer, a shaky breath] Maybe it's less. Maybe it's more. [tired, honest] Nobody knows. [gently, pleading] Would you put her on that plane?
 
 ? side the-number "So what's the real number?"
-FELIX: So what's the real number? Honestly.
-JUNE: Honestly? Surveys of AI researchers come out around one in ten. Professional forecasters say well under one in a hundred. The book says nearly certain.
-FELIX: So who's right?
-JUNE: I don't know. But you wouldn't board a plane at even the low number. And this plane is carrying everyone.
+FELIX: [quiet, tired, sincere] So what's the real number? Honestly.
+JUNE: [tired, careful] Honestly? [even, factual] Surveys of AI researchers come out around one in ten. Professional forecasters say well under one in a hundred. [quiet] The book says nearly certain.
+FELIX: [quietly] So who's right?
+JUNE: [honest, quiet] I don't know. [gently] But you wouldn't board a plane at even the low number. [hushed] And this plane is carrying everyone.
 ?end
 
 @do FELIX gesture rub-eyes ~
-FELIX: [rubbing his face] ...You're being alarmist.
-JUNE: Maybe. The word doesn't tell you. The argument does.
-FELIX: [tired] I'm just saying. I don't want to be alarmist.
-JUNE: [a small smile] Nobody does.
+FELIX: [exhausted, rubbing his face, muttering] ...You're being alarmist.
+JUNE: [tired, calm] Maybe. [gently] The word doesn't tell you. The argument does.
+FELIX: [tired, a little sheepish] I'm just saying. I don't want to be alarmist.
+JUNE: [a small, tired smile] Nobody does.
