@@ -1,0 +1,547 @@
+/**
+ * THE KITCHEN'S LAYOUT: pure data and tiny helpers (no three.js scene, no DOM),
+ * shared by the Designer Toy set (set.ts), the toy characters (look-toy) and
+ * Lumen (the lamp-off look, which redraws this same room in lines of light).
+ *
+ * ── UNITS AND AXES ──────────────────────────────────────────────────────
+ *   Life-size metres. Floor y = 0, +y up. The table is centred on the origin.
+ *   The master wide looks from +z toward -z: +x is screen right, -z is the
+ *   back (the window wall, the only outside wall: the city is out there).
+ *   yaw = the direction a person faces, atan2(dx, dz): 0 = +z (toward the
+ *   camera side), +π/2 = +x, -π/2 = -x, π = -z (toward the window wall).
+ *   Furniture is sized for the toy characters (seat 0.40, table 0.63); the
+ *   architecture is life-size (counters 0.90, doors 2.05).
+ *
+ * ── THE PLAN (seen from above, the master camera at the bottom) ─────────
+ *
+ *          z = -2.30  back wall: WINDOW (centre x -0.75) │ counter·sink │ stove │ FRIDGE
+ *      ┌──────────────[======window======]───[cntr][stove][fridge]┐
+ *      │                 window mark         counter stove freezer │
+ *  hall│DOORWAY                 table mark (behind the table)       DOOR│porch → landing
+ *  ←───┤ (left wall,      June ▣ [  TABLE  ] ▣ Felix          (right wall,├── outside
+ *      │  x = -2.10)                                         x = +2.30)  │
+ *      │                                                                 │
+ *      └───────────────── z = +3.00 camera-side wall ────────────────────┘
+ *
+ *   Everything Felix does while talking to June (counter, stove, freezer,
+ *   door) is on his side (+x), so June, who faces +x, faces him and both faces
+ *   read from the master. The window (the show's clock) is behind June; the
+ *   kitchen is behind Felix; the hall to Ada's room opens behind June, the
+ *   front door behind Felix. Singles on June see the window and the hall;
+ *   singles on Felix see the kitchen and the door.
+ *
+ * ── WHAT'S HERE ─────────────────────────────────────────────────────────
+ *   ROOM, TABLE, SEAT_Y, CHAIR, SEATS        architecture and furniture
+ *   MARK_POS, MARK_SLOTS                      every blocking mark (x, z, yaw)
+ *   WINDOW, DOOR, DOORWAY, HALL, PORCH        openings
+ *   KITCHEN (counter, sink, stove, fridge)    footprints
+ *   PENDANT, LAMP_SWITCH                      the lamp
+ *   PROP_REST, PROP_DROP, dropSpot()          where props sit
+ *   LOOK_AT                                   eye targets for marks and fixed things
+ *   OBSTACLES, walkPath(), pathAt()           walking around the furniture
+ *   CAMERAS                                   the master wide and area wides (16:9 and 9:16)
+ *   CLOCK                                     the night's light schedule (hours after midnight)
+ */
+
+export type XZ = [number, number];
+export type XYZ = [number, number, number];
+export interface MarkPos {
+  x: number;
+  z: number;
+  /** the direction someone standing there faces (atan2(dx, dz)) */
+  yaw: number;
+}
+
+const PI = Math.PI;
+
+// ─────────────────────────────────────────────────────────────── the room
+export const ROOM = {
+  /** interior faces of the walls */
+  left: -2.1,
+  right: 2.3,
+  back: -2.3,
+  front: 3.0,
+  ceiling: 2.6,
+  /** the back (outside) wall is thick: the window sits in a deep reveal */
+  backThick: 0.3,
+  wallThick: 0.12,
+  skirting: 0.09,
+} as const;
+
+// ─────────────────────────────────────────────────────────────── table and chairs
+export const SEAT_Y = 0.4;
+export const TABLE = {
+  cx: 0,
+  cz: 0,
+  /** the top surface (props sit on it, forearms rest on it) */
+  top: 0.63,
+  thick: 0.038,
+  /** size along x (June ↔ Felix) and z */
+  w: 1.1,
+  d: 0.78,
+  radius: 0.06,
+  /** [x0, z0, x1, z1] of the top */
+  rect: [-0.55, -0.39, 0.55, 0.39] as [number, number, number, number],
+  /** legs inset from the corners */
+  legInset: 0.07,
+} as const;
+
+/** chair proportions (look-toy's numbers) */
+export const CHAIR = {
+  seatW: 0.44,
+  seatD: 0.42,
+  seatThick: 0.035,
+  backTop: 0.82,
+  /** the footrest rung's height */
+  rung: 0.16,
+} as const;
+
+/** how far each chair is turned from facing the other toward the camera side (rad): the two-shot is cheated open */
+export const CHEAT = 0.35;
+
+export interface Seat {
+  /** the pelvis point on the seat (the figure origin when seated) */
+  hip: XYZ;
+  /** the direction the seated character faces (the cheat is baked in) */
+  yaw: number;
+  /** where they stand before sitting / after standing (between the chair and the table edge) */
+  front: XZ;
+  /** the chair itself: centre of the seat on the floor plan, and its yaw (same as the sitter's) */
+  chair: { x: number; z: number; yaw: number };
+}
+
+const seat = (x: number, z: number, yaw: number): Seat => ({
+  hip: [x, SEAT_Y, z],
+  yaw,
+  front: [x + Math.sin(yaw) * 0.1, z + Math.cos(yaw) * 0.1],
+  // the seat's centre sits a little behind the hip point (the pelvis is toward the seat's front half)
+  chair: { x: x - Math.sin(yaw) * 0.02, z: z - Math.cos(yaw) * 0.02, yaw },
+});
+
+export const SEATS: Record<'chair-june' | 'chair-felix', Seat> = {
+  'chair-june': seat(-0.8, 0.06, PI / 2 - CHEAT),
+  'chair-felix': seat(0.8, 0.06, -PI / 2 + CHEAT),
+};
+
+// ─────────────────────────────────────────────────────────────── openings
+/** the window in the back wall (the show's clock): steel frame, 3 columns × 2 rows, the lower middle casement opens outward */
+export const WINDOW = {
+  wallZ: ROOM.back,
+  /** the glass plane (in the reveal) */
+  glassZ: ROOM.back - 0.2,
+  x0: -1.65,
+  x1: 0.15,
+  /** sill and head heights */
+  y0: 0.9,
+  y1: 2.3,
+  cx: -0.75,
+  /** mullion x positions and the transom height */
+  mullions: [-1.05, -0.45],
+  transom: 1.86,
+  frame: 0.045,
+  /** the casement that opens: lower middle pane, hinged on its left edge, swings outward */
+  sash: { x0: -1.05, x1: -0.45, y0: 0.9, y1: 1.86, hinge: 'left' as const, openAngle: 1.05 },
+  sillDepth: 0.26,
+} as const;
+
+/** the front door in the right wall, opening inward; hinged on its back edge so the open leaf never blocks the master's view of the landing */
+export const DOOR = {
+  wallX: ROOM.right,
+  z0: -1.15,
+  z1: -0.25,
+  height: 2.05,
+  /** hinge axis (x, z) and which way it swings: the leaf turns from along the wall to pointing -x */
+  hinge: [ROOM.right - 0.02, -1.15] as XZ,
+  leafW: 0.88,
+  leafThick: 0.045,
+  /** fully open angle (rad); the leaf's closed direction is +z from the hinge, open rotates it toward -x */
+  openAngle: 1.75,
+  /** door opening/closing time (s) */
+  swing: 0.9,
+} as const;
+
+/** the building's landing beyond the front door (the "porch" mark): a corridor running along z */
+export const PORCH = { x0: ROOM.right + ROOM.wallThick, x1: 4.3, z0: -2.2, z1: 1.8, ceiling: 2.5 } as const;
+
+/** the doorway to the hall (no door: a cased opening) in the left wall */
+export const DOORWAY = { wallX: ROOM.left, z0: -1.2, z1: -0.3, height: 2.05 } as const;
+
+/** the hall behind the doorway, running -x to Ada's door at its end */
+export const HALL = {
+  x0: -4.7,
+  x1: ROOM.left - ROOM.wallThick,
+  z0: DOORWAY.z0,
+  z1: DOORWAY.z1,
+  ceiling: 2.5,
+  /** Ada's door at the end of the hall (facing +x, ajar, a nightlight behind it) */
+  adaDoor: { x: -4.7, zc: (DOORWAY.z0 + DOORWAY.z1) / 2, w: 0.8, h: 2.0 },
+} as const;
+
+// ─────────────────────────────────────────────────────────────── the kitchen run (back wall, Felix's side)
+export const KITCHEN = {
+  counterTop: 0.9,
+  depth: 0.62,
+  /** the run along the back wall: x0..x1, from the wall to its front face at zFront */
+  x0: 0.25,
+  x1: ROOM.right,
+  zFront: ROOM.back + 0.62,
+  /** the counter (where Felix makes a sandwich), with the sink at its left end */
+  counter: { x0: 0.25, x1: 0.95 },
+  sink: { x0: 0.3, x1: 0.68 },
+  board: [0.8, 0.9, -1.95] as XYZ,
+  /** the gas hob with the kettle */
+  stove: { x0: 0.95, x1: 1.6, burner: [1.27, 0.9, -1.95] as XYZ },
+  /** the tall fridge in the corner (top freezer), door facing +z, hinged on the right */
+  fridge: { x0: 1.62, x1: ROOM.right - 0.02, z0: ROOM.back, z1: ROOM.back + 0.68, h: 1.86, freezerY: 1.3, hinge: 'right' as const },
+  /** Ada's homework sheet on the fridge door ("PRIME NUMBERS"), centre */
+  homework: [1.9, 1.12, ROOM.back + 0.69] as XYZ,
+  /** the open shelf above the counter and the hood over the stove */
+  shelfY: 1.55,
+} as const;
+
+// ─────────────────────────────────────────────────────────────── the marks
+export const MARK_POS: Record<string, MarkPos> = {
+  'chair-june': { x: SEATS['chair-june'].hip[0], z: SEATS['chair-june'].hip[2], yaw: SEATS['chair-june'].yaw },
+  'chair-felix': { x: SEATS['chair-felix'].hip[0], z: SEATS['chair-felix'].hip[2], yaw: SEATS['chair-felix'].yaw },
+  /** standing at the table: on its window side, facing the camera (never between the master and the table) */
+  table: { x: 0.05, z: -0.8, yaw: 0 },
+  /** just inside the front door, facing into the room */
+  door: { x: 1.82, z: -0.7, yaw: -PI / 2 },
+  /** on the landing outside the open door, facing in */
+  porch: { x: 2.85, z: -0.7, yaw: -PI / 2 },
+  /** in the hall doorway, facing into the room */
+  doorway: { x: -2.02, z: -0.75, yaw: PI / 2 },
+  window: { x: -0.75, z: -1.85, yaw: PI },
+  counter: { x: 0.62, z: -1.36, yaw: PI },
+  stove: { x: 1.27, z: -1.36, yaw: PI },
+  freezer: { x: 1.92, z: -1.22, yaw: PI },
+  fridge: { x: 1.92, z: -1.22, yaw: PI },
+  // offstage
+  outside: { x: 3.4, z: 1.3, yaw: 0 },
+  hall: { x: -3.2, z: -0.75, yaw: PI / 2 },
+};
+
+/** marks two people can share: the second person stands at slot 1 (e.g. Felix beside June at the window) */
+export const MARK_SLOTS: Record<string, XZ[]> = {
+  window: [
+    [-0.98, -1.85],
+    [-0.36, -1.8],
+  ],
+  table: [
+    [0.05, -0.8],
+    [-0.45, -0.85],
+  ],
+};
+
+/** a mark's position for the n-th person there */
+export function markSpot(mark: string, n = 0): MarkPos {
+  const m = MARK_POS[mark] ?? MARK_POS.table;
+  const s = MARK_SLOTS[mark]?.[n];
+  return s ? { x: s[0], z: s[1], yaw: m.yaw } : m;
+}
+
+// ─────────────────────────────────────────────────────────────── the lamp
+export const PENDANT = {
+  x: 0,
+  z: 0,
+  /** the shade's rim (bottom) and the bulb */
+  rimY: 1.82,
+  bulbY: 1.86,
+  shadeR: 0.27,
+  shadeH: 0.2,
+  cordTop: ROOM.ceiling,
+} as const;
+/** the bead of the lamp's pull cord, within June's reach (she switches the lamp off in scene 10, on in 13) */
+export const LAMP_SWITCH: XYZ = [-0.24, 1.34, -0.06];
+
+// ─────────────────────────────────────────────────────────────── props
+export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';
+
+export interface PropSpot {
+  pos: XYZ;
+  yaw: number;
+}
+
+const T = TABLE.top;
+/** where each prop rests when nobody holds it (the set adjusts some by the clock: see set-props.ts) */
+export const PROP_REST: Record<PropName, PropSpot> = {
+  /** June's laptop in front of her, the screen facing her (-x), angled a touch to the camera */
+  laptop: { pos: [-0.3, T, 0.0], yaw: PI / 2 - 0.2 },
+  /** June's desk box, at the back of the table */
+  box: { pos: [-0.02, T, -0.22], yaw: 0.18 },
+  /** Felix's glass with the ice cube: his left, the camera side (always in the master) */
+  glass: { pos: [0.34, T, 0.2], yaw: 0 },
+  /** the offer letter, flat in front of Felix, turned to him */
+  letter: { pos: [0.28, T, -0.02], yaw: -PI / 2 + 0.3 },
+  /** Felix's phone, face down by his right hand */
+  phone: { pos: [0.3, T, -0.24], yaw: -PI / 2 + 0.1 },
+  /** June's mug (white) at her right, Felix's (terracotta) at his right */
+  mug: { pos: [0.42, T, -0.12], yaw: 2.2 },
+  mug2: { pos: [-0.4, T, 0.24], yaw: 0.6 },
+  /** the sandwich on its plate (from 12:37) */
+  sandwich: { pos: [0.18, T + 0.012, 0.16], yaw: 0.4 },
+  plate: { pos: [0.18, T, 0.16], yaw: 0.4 },
+  /** the ice-cream carton (from 12:58) and its spoon */
+  carton: { pos: [0.02, T, 0.2], yaw: 0.3 },
+  spoon: { pos: [-0.14, T, 0.26], yaw: 1.1 },
+  /** the kettle on the hob */
+  kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.02, KITCHEN.stove.burner[2]], yaw: 0.4 },
+};
+
+/** where a prop lands when an actor drops it at a mark (else at PROP_REST) */
+export const PROP_DROP: Record<string, PropSpot> = {
+  // the kettle set down at the table (scene 16, after pouring): on a trivet in the middle
+  'kettle@table': { pos: [-0.02, T + 0.012, 0.04], yaw: 0.9 },
+  'kettle@stove': PROP_REST.kettle,
+  // the box set down by June as she arrives (scene 01)
+  'box@table': PROP_REST.box,
+  // a sandwich put down at the counter
+  'sandwich@counter': { pos: [0.75, KITCHEN.counterTop + 0.012, -1.98], yaw: 0.2 },
+  'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },
+};
+
+/** the spot a dropped prop lands on: the actor's mark decides (the table, the counter, the hob), else its resting spot */
+export function dropSpot(prop: string, mark?: string): PropSpot {
+  const key = `${prop}@${mark === 'chair-june' || mark === 'chair-felix' ? 'table' : mark}`;
+  return PROP_DROP[key] ?? PROP_REST[prop as PropName] ?? { pos: [0, T, 0], yaw: 0 };
+}
+
+// ─────────────────────────────────────────────────────────────── eye targets
+/** world points to look at for marks and fixed things (props that move: ask the set, set.targetWorld(name)) */
+export const LOOK_AT: Record<string, XYZ> = {
+  window: [-0.75, 1.55, -3.4],
+  door: [ROOM.right, 1.55, -0.7],
+  porch: [2.85, 1.6, -0.7],
+  doorway: [ROOM.left, 1.3, -0.75],
+  hall: [-4.6, 1.0, -0.75],
+  homework: KITCHEN.homework,
+  fridge: [1.95, 1.2, ROOM.back + 0.68],
+  freezer: [1.95, 1.55, ROOM.back + 0.68],
+  stove: [1.27, 1.02, -1.95],
+  counter: [0.7, 0.95, -1.95],
+  table: [0, T, 0],
+  lamp: [PENDANT.x, PENDANT.rimY, PENDANT.z],
+  outside: [3.4, 1.6, 1.3],
+};
+
+// ─────────────────────────────────────────────────────────────── walking
+/** obstacles on the floor plan, as rects [x0, z0, x1, z1] (the walker keeps a body radius away) */
+export const OBSTACLES: { name: string; rect: [number, number, number, number] }[] = [
+  { name: 'table', rect: [...TABLE.rect] },
+  { name: 'kitchen', rect: [KITCHEN.x0, ROOM.back, KITCHEN.x1, KITCHEN.zFront] },
+  { name: 'fridge', rect: [KITCHEN.fridge.x0, ROOM.back, KITCHEN.fridge.x1, KITCHEN.fridge.z1] },
+  { name: 'radiator', rect: [WINDOW.x0 + 0.1, ROOM.back, WINDOW.x1 - 0.1, ROOM.back + 0.1] },
+  { name: 'sideboard', rect: [-1.6, ROOM.front - 0.45, 0.6, ROOM.front] },
+  { name: 'plant', rect: [-2.1, -2.3, -1.72, -1.92] },
+];
+/** the body radius a walker keeps from obstacles and walls */
+export const BODY_R = 0.26;
+
+/** portals a walk to an offstage mark passes through: [inside, outside] */
+const PORTALS: Record<string, XZ[]> = {
+  porch: [
+    [1.85, -0.7],
+    [2.5, -0.7],
+  ],
+  outside: [
+    [1.85, -0.7],
+    [2.6, -0.7],
+    [3.0, 0.2],
+  ],
+  hall: [
+    [-1.85, -0.75],
+    [-2.4, -0.75],
+  ],
+  doorway: [[-1.75, -0.75]],
+};
+
+const inside = (p: XZ) => p[0] > ROOM.left + BODY_R - 0.05 && p[0] < ROOM.right - BODY_R + 0.05 && p[1] > ROOM.back && p[1] < ROOM.front;
+
+function segHitsRect(a: XZ, b: XZ, r: [number, number, number, number], pad: number): boolean {
+  const x0 = r[0] - pad, z0 = r[1] - pad, x1 = r[2] + pad, z1 = r[3] + pad;
+  // Liang–Barsky clip
+  let t0 = 0, t1 = 1;
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const p = [-dx, dx, -dz, dz];
+  const q = [a[0] - x0, x1 - a[0], a[1] - z0, z1 - a[1]];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) {
+      if (q[i] < 0) return false;
+    } else {
+      const t = q[i] / p[i];
+      if (p[i] < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+  }
+  return t1 - t0 > 1e-4;
+}
+/** distance from a point to a rect (0 inside) */
+const rectDist = (p: XZ, r: [number, number, number, number]) => Math.hypot(Math.max(r[0] - p[0], 0, p[0] - r[2]), Math.max(r[1] - p[1], 0, p[1] - r[3]));
+const ptInRect = (p: XZ, r: [number, number, number, number], pad: number) => p[0] > r[0] - pad && p[0] < r[2] + pad && p[1] > r[1] - pad && p[1] < r[3] + pad;
+
+/** chairs are obstacles too, except the walker's own (sitting in / standing up from it) */
+function chairRect(id: 'chair-june' | 'chair-felix'): [number, number, number, number] {
+  const c = SEATS[id].chair;
+  const h = 0.24;
+  return [c.x - h, c.z - h, c.x + h, c.z + h];
+}
+
+const pathCache = new Map<string, XZ[]>();
+
+/**
+ * a walk from one mark (or point) to another: waypoints on the floor that keep
+ * BODY_R clear of the table, chairs and counters, through the front door for
+ * porch/outside and the doorway for the hall. The first point is the start,
+ * the last the end. Seats resolve to their `front` stand point.
+ */
+export function walkPath(from: string | XZ, to: string | XZ): XZ[] {
+  const key = `${typeof from === 'string' ? from : from.join(',')}>${typeof to === 'string' ? to : to.join(',')}`;
+  const hit = pathCache.get(key);
+  if (hit) return hit;
+  const pt = (m: string | XZ): XZ => {
+    if (typeof m !== 'string') return m;
+    if (m === 'chair-june' || m === 'chair-felix') return SEATS[m].front;
+    const p = MARK_POS[m] ?? MARK_POS.table;
+    return [p.x, p.z];
+  };
+  const a = pt(from);
+  const b = pt(to);
+  // walks through a portal: inside the room to the portal's inner point, then out along it (and the reverse)
+  const portal = (m: string | XZ) => (typeof m === 'string' ? PORTALS[m] : undefined);
+  const pa = portal(from);
+  const pb = portal(to);
+  let path: XZ[];
+  if (pb && !pa) path = [...roomPath(a, pb[0], from, to), ...pb.slice(1), b];
+  else if (pa && !pb) path = [a, ...[...pa].reverse().slice(0, -1), ...roomPath(pa[0], b, from, to)];
+  else path = roomPath(a, b, from, to);
+  // drop duplicate consecutive points
+  const out: XZ[] = [];
+  for (const p of path) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > 0.02) out.push(p);
+  pathCache.set(key, out);
+  return out;
+}
+
+/** shortest path inside the room around the obstacles (a visibility graph over padded corners) */
+function roomPath(a: XZ, b: XZ, from: string | XZ, to: string | XZ): XZ[] {
+  const rects = OBSTACLES.map((o) => o.rect);
+  for (const id of ['chair-june', 'chair-felix'] as const) if (from !== id && to !== id) rects.push(chairRect(id));
+  const pad = BODY_R;
+  // an endpoint closer to an obstacle than the body radius (a chair's stand point by the table edge)
+  // shrinks that obstacle's padding to its own clearance, so walks to it still go round the obstacle
+  const blocked = (p: XZ, q: XZ) =>
+    rects.some((r) => {
+      const k = Math.min(pad, rectDist(p, r), rectDist(q, r)) - 0.02;
+      return k > -0.01 && segHitsRect(p, q, r, Math.max(0, k));
+    });
+  if (!blocked(a, b)) return [a, b];
+  const nodes: XZ[] = [a, b];
+  const m = pad + 0.04;
+  for (const r of rects)
+    for (const c of [
+      [r[0] - m, r[1] - m],
+      [r[2] + m, r[1] - m],
+      [r[0] - m, r[3] + m],
+      [r[2] + m, r[3] + m],
+    ] as XZ[])
+      if (inside(c) && !rects.some((rr) => ptInRect(c, rr, pad - 0.01))) nodes.push(c);
+  // Dijkstra
+  const n = nodes.length;
+  const dist = new Array(n).fill(Infinity);
+  const prev = new Array(n).fill(-1);
+  const done = new Array(n).fill(false);
+  dist[0] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity || u === 1) break;
+    done[u] = true;
+    for (let v = 0; v < n; v++) {
+      if (done[v] || v === u) continue;
+      if (blocked(nodes[u], nodes[v])) continue;
+      const d = dist[u] + Math.hypot(nodes[u][0] - nodes[v][0], nodes[u][1] - nodes[v][1]);
+      if (d < dist[v]) {
+        dist[v] = d;
+        prev[v] = u;
+      }
+    }
+  }
+  if (prev[1] < 0) return [a, b];
+  const out: XZ[] = [];
+  for (let i = 1; i >= 0; i = prev[i]) out.unshift(nodes[i]);
+  return out;
+}
+
+/** total length of a path (m) */
+export function pathLength(path: XZ[]): number {
+  let L = 0;
+  for (let i = 1; i < path.length; i++) L += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  return L;
+}
+
+/** the point u = 0..1 along a path by arc length, and the walking direction there (yaw) */
+export function pathAt(path: XZ[], u: number): { x: number; z: number; yaw: number } {
+  if (path.length < 2) return { x: path[0]?.[0] ?? 0, z: path[0]?.[1] ?? 0, yaw: 0 };
+  const L = pathLength(path);
+  let d = Math.max(0, Math.min(1, u)) * L;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const s = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d <= s || i === path.length - 1) {
+      const k = s > 0 ? Math.min(1, d / s) : 1;
+      return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+    }
+    d -= s;
+  }
+  const b = path[path.length - 1];
+  return { x: b[0], z: b[1], yaw: 0 };
+}
+
+/** yaw from one floor point to another */
+export const yawTo = (from: XZ, to: XZ) => Math.atan2(to[0] - from[0], to[1] - from[1]);
+
+// ─────────────────────────────────────────────────────────────── cameras
+export interface CamSpec {
+  pos: XYZ;
+  target: XYZ;
+  /** vertical field of view (degrees), as cin.shot takes it */
+  fov: number;
+  focus: number;
+}
+const cam = (pos: XYZ, target: XYZ, fov: number): CamSpec => ({ pos, target, fov, focus: Math.hypot(pos[0] - target[0], pos[1] - target[1], pos[2] - target[2]) });
+
+/**
+ * the master wide (it fixes the coverage side: the 180° rule) and area wides,
+ * for 16:9 (`land`) and 9:16 (`port`). Lumen copies these exactly.
+ *   wide     the master: frontal, both at the table, the window behind June, the kitchen behind Felix
+ *   window   the window corner (scenes 06, 18)
+ *   kitchen  the counter, stove and fridge (03, 05, 08, 14, 15)
+ *   door     the front door and the landing, from the window side (01, 10)
+ *   hall     toward the hall doorway (19: Ada in the doorway)
+ *   reverse  from the window looking back into the room (the camera-side wall)
+ */
+export const CAMERAS: Record<'wide' | 'window' | 'kitchen' | 'door' | 'hall' | 'reverse', { land: CamSpec; port: CamSpec }> = {
+  wide: { land: cam([0.1, 1.5, 2.75], [0.0, 0.98, -0.9], 38), port: cam([-0.35, 1.42, 2.85], [-0.05, 1.02, -0.6], 62) },
+  window: { land: cam([0.9, 1.45, 1.1], [-0.8, 1.3, -1.9], 40), port: cam([0.6, 1.4, 1.2], [-0.75, 1.3, -1.9], 64) },
+  kitchen: { land: cam([-0.9, 1.5, 1.3], [1.1, 1.05, -1.6], 40), port: cam([-0.6, 1.45, 1.4], [1.15, 1.1, -1.5], 64) },
+  door: { land: cam([-1.2, 1.5, -1.5], [1.8, 1.15, -0.4], 42), port: cam([-1.0, 1.45, -1.6], [1.9, 1.2, -0.6], 64) },
+  hall: { land: cam([1.6, 1.45, 1.4], [-2.0, 1.05, -0.8], 40), port: cam([1.3, 1.45, 1.5], [-2.0, 1.1, -0.8], 64) },
+  reverse: { land: cam([-0.4, 1.5, -1.9], [0.1, 0.95, 1.4], 42), port: cam([-0.3, 1.45, -2.0], [0.1, 1.0, 1.2], 64) },
+};
+
+// ─────────────────────────────────────────────────────────────── the night (hours after midnight)
+/**
+ * the window is the show's clock: deep night blue with a moon and lit city
+ * windows until NIGHT_END, the grey-blue hour from GREY0 to GREY1, warm dawn
+ * from DAWN (the show's first warm light, Dawn #FFB35C, belongs to scene 19 at
+ * 6:38 a.m.). Fewer city windows stay lit as the night goes on; a few come
+ * back on before dawn.
+ */
+export const CLOCK = {
+  NIGHT_END: 5.5,
+  GREY0: 5.7,
+  GREY1: 6.4,
+  DAWN: 6.5,
+  /** the dawn colour */
+  DAWN_HEX: 0xffb35c,
+} as const;
