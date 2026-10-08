@@ -9,9 +9,9 @@
       "voice": "EXAVITQu4vr4xnSDxMaL",
       "voiceName": "Sarah (the user's pick, 2026-10-07)",
       "settings": {
-        "stability": 0.45,
+        "stability": 0.25,
         "similarity_boost": 0.8,
-        "style": 0.25,
+        "style": 0.5,
         "speed": 1.0
       },
       "scratch": "Samantha"
@@ -22,9 +22,9 @@
       "voice": "CwhRBWXzGAHq8TQ4Fs17",
       "voiceName": "Roger (the user's pick, 2026-10-07)",
       "settings": {
-        "stability": 0.4,
+        "stability": 0.25,
         "similarity_boost": 0.8,
-        "style": 0.35,
+        "style": 0.5,
         "speed": 1.03
       },
       "scratch": "Reed (English (US))"
@@ -48,9 +48,9 @@
       "voice": "pqHfZKP75CvOlQylNhV4",
       "voiceName": "Bill (candidate)",
       "settings": {
-        "stability": 0.5,
+        "stability": 0.3,
         "similarity_boost": 0.8,
-        "style": 0.25,
+        "style": 0.45,
         "speed": 0.97
       },
       "scratch": "Grandpa (English (US))"

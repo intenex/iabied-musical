@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-10-08T14:30:42.685Z",
+ "generatedAt": "2026-10-08T15:11:28.037Z",
  "clips": {
   "book-00": {
    "scene": "book-00",
@@ -9,89 +9,89 @@
   },
   "book-01": {
    "scene": "book-01",
-   "duration": 101.46,
+   "duration": 108.54,
    "scratch": false
   },
   "book-01~why-quit": {
    "scene": "book-01",
    "side": "why-quit",
-   "duration": 22.41,
+   "duration": 22.88,
    "scratch": false
   },
   "book-02": {
    "scene": "book-02",
-   "duration": 55.4,
+   "duration": 58.06,
    "scratch": false
   },
   "book-03": {
    "scene": "book-03",
-   "duration": 52.12,
+   "duration": 55.72,
    "scratch": false
   },
   "book-03~look-inside": {
    "scene": "book-03",
    "side": "look-inside",
-   "duration": 15.9,
+   "duration": 15.85,
    "scratch": false
   },
   "book-04": {
    "scene": "book-04",
-   "duration": 48.48,
+   "duration": 51.01,
    "scratch": false
   },
   "book-04~real-case": {
    "scene": "book-04",
    "side": "real-case",
-   "duration": 24.72,
+   "duration": 25.19,
    "scratch": false
   },
   "book-05": {
    "scene": "book-05",
-   "duration": 62.39,
+   "duration": 66.4,
    "scratch": false
   },
   "book-05~retrain": {
    "scene": "book-05",
    "side": "retrain",
-   "duration": 15.33,
+   "duration": 15.76,
    "scratch": false
   },
   "book-06": {
    "scene": "book-06",
-   "duration": 37.64,
+   "duration": 40.47,
    "scratch": false
   },
   "book-06~learn-values": {
    "scene": "book-06",
    "side": "learn-values",
-   "duration": 17.34,
+   "duration": 18.46,
    "scratch": false
   },
   "book-07": {
    "scene": "book-07",
-   "duration": 39.89,
+   "duration": 43.78,
    "scratch": false
   },
   "book-07~a-little-care": {
    "scene": "book-07",
    "side": "a-little-care",
-   "duration": 20,
+   "duration": 21.13,
    "scratch": false
   },
   "book-08": {
    "scene": "book-08",
-   "duration": 43.41,
+   "duration": 45.58,
    "scratch": false
   },
   "book-08~air-gap": {
    "scene": "book-08",
    "side": "air-gap",
-   "duration": 19.13,
+   "duration": 19.09,
    "scratch": false
   },
   "book-09": {
    "scene": "book-09",
-   "duration": 33.32,
+   "duration": 34.15,
    "scratch": false
   },
   "book-09b": {
@@ -102,99 +102,99 @@
   "book-09~speed-limits": {
    "scene": "book-09",
    "side": "speed-limits",
-   "duration": 23.3,
+   "duration": 23.67,
    "scratch": false
   },
   "book-10": {
    "scene": "book-10",
-   "duration": 70.68,
+   "duration": 74.97,
    "scratch": false
   },
   "book-11": {
    "scene": "book-11",
-   "duration": 48.54,
+   "duration": 52.85,
    "scratch": false
   },
   "book-11~balance": {
    "scene": "book-11",
    "side": "balance",
-   "duration": 18.63,
+   "duration": 17.69,
    "scratch": false
   },
   "book-12": {
    "scene": "book-12",
-   "duration": 47.24,
+   "duration": 50.63,
    "scratch": false
   },
   "book-13": {
    "scene": "book-13",
-   "duration": 69.83,
+   "duration": 69.1,
    "scratch": false
   },
   "book-13~ai-checks-ai": {
    "scene": "book-13",
    "side": "ai-checks-ai",
-   "duration": 19.2,
+   "duration": 19.37,
    "scratch": false
   },
   "book-14": {
    "scene": "book-14",
-   "duration": 34.46,
+   "duration": 40.14,
    "scratch": false
   },
   "book-14~warning": {
    "scene": "book-14",
    "side": "warning",
-   "duration": 18.59,
+   "duration": 18.81,
    "scratch": false
   },
   "book-15": {
    "scene": "book-15",
-   "duration": 56.91,
+   "duration": 62.95,
    "scratch": false
   },
   "book-15~the-cures": {
    "scene": "book-15",
    "side": "the-cures",
-   "duration": 21.75,
+   "duration": 21.4,
    "scratch": false
   },
   "book-16": {
    "scene": "book-16",
-   "duration": 55.23,
+   "duration": 57.64,
    "scratch": false
   },
   "book-16~the-number": {
    "scene": "book-16",
    "side": "the-number",
-   "duration": 23.36,
+   "duration": 25.33,
    "scratch": false
   },
   "book-17": {
    "scene": "book-17",
-   "duration": 37.82,
+   "duration": 40.46,
    "scratch": false
   },
   "book-17~china": {
    "scene": "book-17",
    "side": "china",
-   "duration": 21.15,
+   "duration": 20.93,
    "scratch": false
   },
   "book-18": {
    "scene": "book-18",
-   "duration": 59.35,
+   "duration": 59.33,
    "scratch": false
   },
   "book-18~enforce": {
    "scene": "book-18",
    "side": "enforce",
-   "duration": 19.25,
+   "duration": 20.1,
    "scratch": false
   },
   "book-19": {
    "scene": "book-19",
-   "duration": 57.62,
+   "duration": 63.73,
    "scratch": false
   },
   "book-20": {
