@@ -21,7 +21,7 @@ export interface HandShape {
 
 export const HAND_SHAPES: Record<'rest' | 'hold' | 'point' | 'open' | 'mug' | 'type', HandShape> = {
   rest: { curl: [0.32, 0.38, 0.44, 0.5], thumb: 0.15, spread: 0.1 },
-  hold: { curl: [0.18, 0.26, 0.34, 0.42], thumb: 0.85, spread: 0.05 },
+  hold: { curl: [0.12, 0.18, 0.26, 0.34], thumb: 0.85, spread: 0.05 },
   point: { curl: [0, 0.92, 0.95, 0.95], thumb: 0.7, spread: 0 },
   open: { curl: [0.05, 0.05, 0.08, 0.1], thumb: 0.05, spread: 0.6 },
   mug: { curl: [0.62, 0.66, 0.7, 0.74], thumb: 0.55, spread: 0.05 },

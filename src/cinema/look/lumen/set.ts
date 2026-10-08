@@ -82,6 +82,7 @@ export class KitchenSet {
   readonly pool: GlowQuad;
   readonly opening: GlowQuad;
   readonly moonHaze: GlowBall;
+  readonly floorPool: GlowQuad;
   private shadeM = new THREE.Matrix4();
 
   constructor(cin: ConstructorParameters<typeof LumenLines>[0], parent: THREE.Object3D) {
@@ -141,7 +142,7 @@ export class KitchenSet {
     this.shadeM.makeTranslation(Lp.pos.x, Lp.pos.y, Lp.pos.z);
     this.shade.place(this.shadeM);
     // light: the bulb's halo, the glowing opening, the pool on the table
-    this.bulb = new GlowBall({ w: 0.5, color: new THREE.Color(1.0, 0.62, 0.32), intensity: 0.1, soft: 6 });
+    this.bulb = new GlowBall({ w: 0.42, color: new THREE.Color(1.0, 0.7, 0.42), intensity: 0.07, soft: 7 });
     this.bulb.mesh.position.copy(Lp.pos).add(V(0, -0.03, 0));
     this.bulbCore = new GlowBall({ w: 0.14, color: new THREE.Color(1.0, 0.85, 0.65), intensity: 1.6, soft: 7 });
     this.bulbCore.mesh.position.copy(Lp.pos).add(V(0, 0.025, 0));
@@ -151,6 +152,10 @@ export class KitchenSet {
     this.pool = new GlowQuad({ w: 1.5, h: 1.15, color: new THREE.Color(1.0, 0.6, 0.3), intensity: 0.16, soft: 3.2 });
     this.pool.mesh.rotation.x = -Math.PI / 2;
     this.pool.mesh.position.set(Lp.pos.x, T.y + 0.001, Lp.pos.z);
+    this.floorPool = new GlowQuad({ w: 3.4, h: 2.6, color: new THREE.Color(1.0, 0.6, 0.32), intensity: 0.032, soft: 2.6 });
+    this.floorPool.mesh.rotation.x = -Math.PI / 2;
+    this.floorPool.mesh.position.set(Lp.pos.x, 0.002, Lp.pos.z + 0.05);
+    this.group.add(this.floorPool.mesh);
     this.moonHaze = new GlowBall({ w: 9, color: new THREE.Color(0.75, 0.78, 0.9), intensity: 0.12, soft: 6 });
     this.moonHaze.mesh.position.copy(LAYOUT.moon);
     for (const g of [this.bulb, this.bulbCore, this.opening, this.pool, this.moonHaze]) this.group.add(g.mesh);
@@ -291,6 +296,27 @@ export class KitchenSet {
         const a = (i / 12) * Math.PI * 2;
         dim([V(ck.x, ck.y + Math.sin(a) * r * 0.84, ck.z + Math.cos(a) * r * 0.84), V(ck.x, ck.y + Math.sin(a) * r * 0.92, ck.z + Math.cos(a) * r * 0.92)], 0.38, 1.1);
       }
+    }
+    // ── the room's bounds: where the walls meet the ceiling, a rug under the table
+    dim([V(LAYOUT.sideL, 2.8, 3.0), V(LAYOUT.sideL, 2.8, z), V(LAYOUT.sideR, 2.8, z), V(LAYOUT.sideR, 2.8, 3.0)], 0.2, 1.2, INK.frame);
+    {
+      const rug = rrect(0, 0.05, 1.45, 1.05, 0.12, 0.004);
+      const a = poly(rug);
+      C.length = 0;
+      for (const p of rug) {
+        // brightest toward the lamp, falling off into the dark at the front
+        const k = 0.5 * Math.exp(-((p.x * p.x) / 2.5 + (p.z - 0.05) ** 2 / 1.6));
+        C.push(k, k, k);
+      }
+      L.stroke(a, rug.length, { width: 1.4, color: INK.set, intensity: 0.9, glow: 0.8 }, null, C);
+      const inner = rrect(0, 0.05, 1.33, 0.93, 0.09, 0.004);
+      const b = poly(inner);
+      C.length = 0;
+      for (const p of inner) {
+        const k = 0.28 * Math.exp(-((p.x * p.x) / 2.5 + (p.z - 0.05) ** 2 / 1.6));
+        C.push(k, k, k);
+      }
+      L.stroke(b, inner.length, { width: 1.0, color: INK.set, intensity: 0.9, glow: 0.6 }, null, C);
     }
     // ── the table: top edge (catching the lamp), the underside edge, legs fading down
     {

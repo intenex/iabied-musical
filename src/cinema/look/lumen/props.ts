@@ -64,7 +64,11 @@ function letterTexture() {
   cv.width = 1024;
   cv.height = 1324;
   const g = cv.getContext('2d')!;
-  g.fillStyle = '#000';
+  // the sheet itself catches a little lamplight: it reads as paper, the type as ink-light
+  const grd = g.createLinearGradient(0, 0, cv.width * 0.4, cv.height);
+  grd.addColorStop(0, '#0b0a09');
+  grd.addColorStop(1, '#040403');
+  g.fillStyle = grd;
   g.fillRect(0, 0, cv.width, cv.height);
   g.fillStyle = '#fff';
   g.strokeStyle = '#fff';
@@ -420,14 +424,14 @@ export class Props {
         }
         line(pts, 1.0, 0.55, LEAF);
         // heart leaves along it, alternating sides, the biggest near the pot
-        const nl = len > 0.2 ? 4 : 3;
+        const nl = len > 0.2 ? 3 : 2;
         for (let k = 1; k <= nl; k++) {
-          const i = Math.min(n, Math.round((k / (nl + 0.2)) * n));
+          const i = Math.min(n, Math.round(((k - 0.35) / nl) * n));
           const at = pts[i];
           const tang = pts[Math.min(n, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize();
           const side = V().crossVectors(tang, V(0, 1, 0)).normalize().multiplyScalar(k % 2 ? 1 : -1);
           const up = V().crossVectors(side, tang).normalize();
-          const size = 0.05 - k * 0.006;
+          const size = 0.07 - k * 0.008;
           const leaf: THREE.Vector3[] = [];
           for (let j = 0; j <= 28; j++) {
             const a = (j / 28) * Math.PI * 2;
@@ -437,7 +441,7 @@ export class Props {
             const lp = at.clone().addScaledVector(side, (0.62 - hy * 0.5) * size).addScaledVector(tang, hx * size * 0.55).addScaledVector(up, (0.25 + hy * 0.15) * size * 0.6);
             leaf.push(lp);
           }
-          line(leaf, 1.05, 0.62, LEAF);
+          line(leaf, 1.1, 0.68, LEAF);
           line([at.clone().addScaledVector(side, size * 0.2), at.clone().addScaledVector(side, size * 1.05)], 0.7, 0.3, LEAF);
         }
         si++;
@@ -456,7 +460,7 @@ export class Props {
       for (let i = 1; i <= 4; i++) pushV(e, P(-hw, hh - (2 * hh * i) / 4));
       const n = e.length / 3;
       shade(e, null, n, C, Wd);
-      L.stroke(e, n, { width: 1.6, color: [1, 0.92, 0.82], intensity: 1.0 }, null, C);
+      L.stroke(e, n, { width: 1.15, color: [1, 0.92, 0.82], intensity: 0.75 }, null, C);
     }
   }
 }

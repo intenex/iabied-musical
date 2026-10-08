@@ -77,7 +77,7 @@ const taperW = (n: number, a = 0.25, b = 0.4, k = 1) =>
 const JUNE_HEAD: HeadDesign = {
   parts: [
     { c: [0, 0.02, -0.012], r: [0.066, 0.087, 0.089] },
-    { c: [0, -0.02, 0.004], r: [0.0625, 0.068, 0.069], k: 0.036 },
+    { c: [0, -0.02, 0.004], r: [0.066, 0.068, 0.069], k: 0.04 },
     { c: [0, -0.068, 0.012], r: [0.048, 0.044, 0.058], k: 0.03 },
     { c: [0, -0.096, 0.04], r: [0.021, 0.019, 0.024], k: 0.02 },
     { c: [0.042, -0.012, 0.042], r: [0.021, 0.014, 0.022], k: 0.016 },
@@ -181,8 +181,8 @@ function juneDecorHead(c: DecorCtx, out: FeatureLine[]) {
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       const pitch = top - drop * u;
-      const d = dirOf(yaw + sgn * (0.04 * u + curl * 0.07 * Math.sin(u * Math.PI * 1.6)), pitch);
-      const q = cap.point(d.x, d.y, d.z, 0.0015 + out0 * Math.pow(u, 1.3));
+      const d = dirOf(yaw + sgn * (0.05 * u + curl * 0.11 * Math.sin(u * Math.PI * 2.2) * u), pitch);
+      const q = cap.point(d.x, d.y, d.z, 0.0015 + out0 * Math.pow(u, 1.1));
       q.x += lag[0] * u * u * 0.012;
       q.y += lag[1] * u * u * 0.008;
       p.push(q);
@@ -190,9 +190,12 @@ function juneDecorHead(c: DecorCtx, out: FeatureLine[]) {
     out.push({ p, w: taperW(n, 0.08, 0.6, 0.72), col: hairCol, intensity: k });
   };
   // escaped strands: in front of her right ear, a shorter one beside it, one on the left, one at the nape
-  wisp(-0.9, 0.38, 1.12, 0.014, 1, 0.95);
-  wisp(-1.04, 0.32, 0.72, 0.009, -0.7, 0.7);
-  wisp(0.94, 0.36, 0.8, 0.011, 0.9, 0.8);
+  // a loose lock in front of her right ear: three strands that part and curl
+  wisp(-0.86, 0.4, 0.95, 0.02, 1, 0.85);
+  wisp(-0.92, 0.38, 0.78, 0.024, 0.6, 0.6);
+  wisp(-0.98, 0.36, 0.62, 0.016, -0.8, 0.5);
+  wisp(0.92, 0.38, 0.7, 0.018, 0.9, 0.7);
+  wisp(0.98, 0.36, 0.52, 0.014, -0.6, 0.45);
   wisp(2.35, -0.3, 0.42, 0.01, 0.5, 0.5);
   // a stud earring catching the light
   out.push({ p: [c.ch.head.star.ang(-JUNE_HEAD.ear.yaw - 0.02, JUNE_HEAD.ear.pitch - JUNE_HEAD.ear.rp * 0.9, 0.006)], w: [1], dot: 1.6, intensity: 1.4, col: [1, 0.92, 0.8] });
@@ -328,9 +331,9 @@ export const JUNE_DESIGN: CharacterDesign = {
 const FELIX_HEAD: HeadDesign = {
   parts: [
     { c: [0, 0.018, -0.012], r: [0.0705, 0.089, 0.091] },
-    { c: [0, -0.022, 0.004], r: [0.0665, 0.07, 0.07], k: 0.036 },
-    { c: [0, -0.072, 0.01], r: [0.053, 0.046, 0.06], k: 0.03 },
-    { c: [0, -0.1, 0.042], r: [0.027, 0.02, 0.024], k: 0.02 },
+    { c: [0, -0.022, 0.004], r: [0.064, 0.07, 0.07], k: 0.036 },
+    { c: [0, -0.074, 0.01], r: [0.05, 0.048, 0.06], k: 0.03 },
+    { c: [0, -0.104, 0.043], r: [0.026, 0.021, 0.024], k: 0.02 },
     { c: [0.043, -0.014, 0.042], r: [0.02, 0.014, 0.021], k: 0.016 },
     { c: [-0.043, -0.014, 0.042], r: [0.02, 0.014, 0.021], k: 0.016 },
     { c: [0, 0.024, 0.059], r: [0.054, 0.0145, 0.024], k: 0.016 },
@@ -358,7 +361,7 @@ const FELIX_CLUMPS: [number, number, number][] = [
   [-0.7, 0.72, 0.006], [-0.3, 0.85, 0.008], [0.15, 0.7, 0.009], [0.5, 0.78, 0.006], [-0.95, 0.5, 0.005], [0.85, 0.55, 0.005], [-0.1, 1.05, 0.006], [-1.5, 0.95, 0.005], [1.4, 0.9, 0.004],
 ];
 const FELIX_THICK = (yaw: number, pitch: number) => {
-  let t = 0.007 + 0.017 * sm(0.35, 0.95, pitch) * (0.5 + 0.5 * Math.cos(Math.min(Math.PI, yaw))) + 0.01 * Math.exp(-((yaw - 0.1) ** 2 / 0.3 + (pitch - 0.62) ** 2 / 0.03));
+  let t = 0.007 + 0.016 * sm(0.35, 0.95, pitch) * (0.5 + 0.5 * Math.cos(Math.min(Math.PI, yaw))) + 0.022 * Math.exp(-((yaw - 0.05) ** 2 / 0.35 + (pitch - 0.7) ** 2 / 0.025));
   for (const [y, p, a] of FELIX_CLUMPS) t += a * Math.exp(-((yaw - y) ** 2 + (pitch - p) ** 2) / 0.022);
   return t;
 };

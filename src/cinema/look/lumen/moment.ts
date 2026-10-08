@@ -106,7 +106,7 @@ export class Moment {
       pitch: extraPitch + 0.03 + 0.012 * Math.sin(t * 0.9 + 1),
       roll: -0.05,
       handL: { pos: V(-0.49, 0.777, -0.1), dir: V(1, -0.08, 0.06), palm: V(0, -1, 0), shape: 'type' },
-      handR: { pos: V(-0.5, 0.776, 0.16), dir: V(1, -0.05, -0.2), palm: V(0, -1, 0.05), shape: 'rest' },
+      handR: { pos: V(-0.54, 0.776, 0.1), dir: V(1, -0.05, -0.12), palm: V(0, -1, 0.05), shape: 'rest' },
     };
   }
 
@@ -116,7 +116,7 @@ export class Moment {
     // base: mid-laugh, head back, letter up
     let face = { smile: 1, jaw: 0.46, teeth: 1, squint: 0.85, browUp: 0.45, wide: 0.3 } as Record<string, number>;
     let pitch = -0.06, roll = 0.08, lean = -0.04;
-    let handPos = V(0.55, 0.94, -0.06);
+    let handPos = V(0.5, 0.9, -0.02);
     let tilt = 0;
     let blink = 0;
     let laughBob = 0.012 * Math.sin(t * 15) * (still === 2 || still === 0 || still === 3 ? 1 : 0);
@@ -135,7 +135,7 @@ export class Moment {
       // the letter: a small dip (anticipation), up and toward June, a wag on "future"
       const up = springStep(t, T_LETTER_UP, 2.1, 0.55);
       const dip = Math.exp(-(((t - (T_LETTER_UP - 0.07)) / 0.06) ** 2)) * 0.012;
-      handPos = V(0.58 - 0.06 * up, 0.9 + 0.06 * up - dip, -0.06 + 0.012 * up);
+      handPos = V(0.53 - 0.06 * up, 0.86 + 0.06 * up - dip, -0.02 + 0.012 * up);
       tilt = 0.22 * up + 0.12 * wobble(t, T_LETTER_WAG, 2.6, 0.32);
       laughBob = 0;
     }
@@ -204,14 +204,14 @@ export class Moment {
       // from near June's eyeline, swung toward the camera side; Felix on the right third, the letter on the left
       const h = this.felix.headPoint(V(0, -0.012, 0.0));
       const toJ = this.jEye.clone().sub(h).setY(0).normalize().applyAxisAngle(V(0, 1, 0), 0.42);
-      const cam = h.clone().addScaledVector(toJ, 1.0).add(V(0, 0.005, 0));
+      const cam = h.clone().addScaledVector(toJ, 1.25).add(V(0, -0.01, 0));
       const right = V().crossVectors(h.clone().sub(cam), V(0, 1, 0)).normalize();
-      cin.shot(cam, h.clone().addScaledVector(right, P ? 0.0 : -0.075).add(V(0, -0.02, 0)), { fov: P ? 32 : 22, aperture: 0 });
-      return 0.013;
+      cin.shot(cam, h.clone().addScaledVector(right, P ? 0.0 : -0.12).add(V(0, -0.06, 0)), { fov: P ? 32 : 23, aperture: 0 });
+      return 0.009;
     }
     if (P || still === 3) {
       // 9:16: from Felix's shoulder side, the table running away from us, June beyond
-      cin.shot(V(1.45, 2.15, 2.75), V(0.0, 0.98, -0.1), { fov: 56, aperture: 0 });
+      cin.shot(V(1.72, 1.72, 3.25), V(0.17, 1.12, -0.05), { fov: 52, aperture: 0 });
       return 0.004;
     }
     cin.shot(V(0, 1.52, 3.2), V(0, 1.04, -0.1), { fov: 37, aperture: 0 });
@@ -231,7 +231,7 @@ export class Moment {
     this.fEye.copy(this.felix.headPoint(V(0, 0.002, 0.085)));
     // letter hangs from Felix's grip
     this.props.letterOn = true;
-    const L = new THREE.Matrix4().copy(this.felix.wrist[1]).multiply(new THREE.Matrix4().makeTranslation(0.03, 0.17, -0.046)).multiply(new THREE.Matrix4().makeRotationZ(0.12)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+    const L = new THREE.Matrix4().copy(this.felix.wrist[1]).multiply(new THREE.Matrix4().makeTranslation(0.03, 0.17, -0.062)).multiply(new THREE.Matrix4().makeRotationZ(0.12)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
     this.props.placeLetter(L);
     const fp = this.felixPose(t, still);
     const jp = this.junePose(t, still);

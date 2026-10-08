@@ -18,7 +18,7 @@ import type { LumenLines } from './lines.ts';
  *   Pose
  *     face: Expr        mouth (jaw, wide, smile, press, teeth, tuck, round), eyes
  *                       (blink, lid, squint, wideEye), brows (browUp, browIn,
- *                       browKnit, browAsym). visemes.ts turns phonemes into these.
+ *                       browKnit, browAsym). perform.ts turns word timings into these.
  *     look              world point the eyes look at (the irises turn; lids follow)
  *     yaw/pitch/roll    head turn / nod (+ = chin down) / tilt, radians, relative to the chest
  *     lean/side/twist   torso lean forward (+), side bend, twist (radians)
@@ -198,11 +198,13 @@ export class Character {
   private foreF: [Form, Form];
   private thighF: [Form, Form];
   private shinF: [Form, Form];
+  private shoeF: [Form, Form];
   private curPose: Pose | null = null;
   private feats: FeatureLine[] = [];
   readonly group = new THREE.Group();
   private blushMat: THREE.ShaderMaterial | null = null;
   private blushMesh: THREE.Mesh | null = null;
+  private reveal = 1;
 
   constructor(parent: THREE.Object3D, readonly d: CharacterDesign, at: { pos: THREE.Vector3; yaw: number }) {
     parent.add(this.group);
@@ -234,6 +236,15 @@ export class Character {
     this.foreF = mkPair(d.foreArm, 14, 24, d.foreSkin ? skinFill : clothFill, 1.9, d.foreSkin ? P.skin : P.cloth);
     this.thighF = mkPair(d.thigh, 10, 20, clothFill, 1.8, P.cloth, ORDER.table);
     this.shinF = mkPair(d.shin, 10, 20, clothFill, 1.6, P.cloth, ORDER.table);
+    const shoe = new Star((x, y, z) => {
+      const r = 1 / Math.sqrt((x / 0.044) ** 2 + (y / (y > 0 ? 0.04 : 0.022)) ** 2 + (z / 0.125) ** 2);
+      return r;
+    });
+    this.shoeF = [0, 1].map(() => {
+      const f = new Form(shoe.geometry(14, 24), { minLen: 0.02, step: 0.005, order: ORDER.table }).addTo(this.group);
+      this.styled.push({ form: f, w: 1.5, col: P.cloth, fade: true });
+      return f;
+    }) as [Form, Form];
     this.hands = [new Hand(1, d.handScale, skinFill).addTo(this.group), new Hand(-1, d.handScale, skinFill).addTo(this.group)];
     if (d.blush) {
       // warmth lives on the skin: an additive pass over the head mesh itself, so it never leaves the face
@@ -355,16 +366,24 @@ export class Character {
       this.thighF[i].place(_m);
       frameY(knee, foot.clone().sub(knee), fwd, _m);
       this.shinF[i].place(_m);
+      const toe = V(sg * 0.11, -0.43, 0.53).applyMatrix4(this.root);
+      frameY(toe, V(0, 1, 0), fwd, _m);
+      this.shoeF[i].place(_m);
     }
   }
 
   /** draw the current pose's lines */
-  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number } = {}) {
+  /**
+   * o.reveal (0..1): draw-on for entrances; every line grows from its start with a bright pen head.
+   * o.scale: line width multiplier. o.features: false = silhouette only.
+   */
+  draw(L: LumenLines, eye: THREE.Vector3, o: { features?: boolean; scale?: number; reveal?: number } = {}) {
+    this.reveal = o.reveal ?? 1;
     const P = this.curPose;
     if (!P) return;
     // cheek warmth (a soft glow on the skin; resting amount + expression + smiling)
     if (this.blushMat && this.blushMesh) {
-      const amt = this.d.blush!.rest + (P.face.blush ?? 0) + Math.max(0, P.face.smile ?? 0) * 0.03;
+      const amt = this.d.blush!.rest + (P.face.blush ?? 0);
       this.blushMat.uniforms.uAmt.value = amt;
       (this.blushMat.uniforms.uCam.value as THREE.Vector3).copy(eye);
       this.blushMesh.matrix.copy(this.headM);
@@ -418,8 +437,9 @@ export class Character {
     shade(c.p, c.n, n, SCR_C, SCR_W);
     if (fade) for (let i = 0; i < n; i++) {
       const y = c.p[i * 3 + 1];
+      // below the table the drawing thins out to a whisper (legs and chairs stay legible against the floor)
       const f = Math.min(1, Math.max(0, (y - 0.36) / 0.4));
-      const ff = f * f * (3 - 2 * f);
+      const ff = 0.22 + 0.78 * f * f * (3 - 2 * f);
       SCR_C[i * 3] *= ff; SCR_C[i * 3 + 1] *= ff; SCR_C[i * 3 + 2] *= ff;
     }
     if (c.closed) {
@@ -428,7 +448,7 @@ export class Character {
       SCR_C.push(SCR_C[0], SCR_C[1], SCR_C[2]);
       SCR_W.push(SCR_W[0]);
     }
-    L.stroke(c.p, c.p.length / 3, { width: w, color: col, intensity: k }, SCR_W, SCR_C);
+    L.stroke(c.p, c.p.length / 3, { width: w, color: col, intensity: k, draw: this.reveal }, SCR_W, SCR_C);
   }
 
   private strokeFeatures(L: LumenLines, F: FeatureLine[], M: THREE.Matrix4, col: [number, number, number], wBase: number, normalOf: ((p: THREE.Vector3, out: THREE.Vector3) => THREE.Vector3) | null) {
@@ -448,6 +468,7 @@ export class Character {
       shade(FLAT, FLATN, n, SCR_C, SCR_W, { widthK: 0.6 });
       const c: [number, number, number] = f.col ? [col[0] * f.col[0], col[1] * f.col[1], col[2] * f.col[2]] : col;
       if (f.dot) {
+        if (this.reveal < 0.95) continue;
         L.dot(FLAT[0], FLAT[1], FLAT[2], f.dot * wBase, [c[0] * SCR_C[0], c[1] * SCR_C[1], c[2] * SCR_C[2]], f.intensity ?? 1, f.glow ?? 0.6);
         continue;
       }
@@ -457,7 +478,7 @@ export class Character {
         SCR_C.push(SCR_C[0], SCR_C[1], SCR_C[2]);
         SCR_W.push(SCR_W[0]);
       }
-      L.stroke(FLAT, FLAT.length / 3, { width: wBase, color: c, intensity: f.intensity ?? 1, glow: f.glow ?? 1 }, SCR_W, SCR_C);
+      L.stroke(FLAT, FLAT.length / 3, { width: wBase, color: c, intensity: f.intensity ?? 1, glow: f.glow ?? 1, draw: this.reveal }, SCR_W, SCR_C);
     }
   }
 }
