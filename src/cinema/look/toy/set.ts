@@ -113,7 +113,7 @@ export const DARK = {
   amb: 0.45,
   ambCol: 0x262c38,
   /** the phone's screen light, × in the dark (it lights the face reading it) */
-  phone: 3.2,
+  phone: 2.2,
   /** the laptop's screen light, × in the dark */
   laptop: 0.7,
   /** the grade in the dark */
