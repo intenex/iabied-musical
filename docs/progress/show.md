@@ -51,6 +51,17 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 3. **Overture and curtain call** (`book-00`, `book-20`): a city exterior, the titles, and the stem medleys. Not started; offer it to toy-set after the kitchen.
 4. **Play-along polish:** side-question clips need renders too, or they stay radio plays.
 
+## book-01: review round 2 (2026-10-08, from the r2 preview and full-size stills)
+
+- Preview sent to the user: `out/scenes/book-01_preview-r2_540p.mp4` (9.5 MB).
+- The overture now ends on the prologue's first frame (d3e00520).
+- Notes for the toy builder:
+  1. **Reading close-up (9–20 s):** Felix's head pitches so far down that the close-up shows the crown of his head. Cap the head's share of the reading pitch (eyes do the rest), and keep the letter in frame.
+  2. **Portrait close-ups are too tight** (9, 20 and 38 s at 1080×1920): the head fills the frame and the top is cut off. In 9:16 a close-up should be a medium close: headroom above the hair, eyes on the upper third, down to mid-chest. Size by height, not width.
+  3. **Portrait entrance (2 s):** June is half out of the frame at the left edge. Re-aim the portrait opener so both she and the box are fully in frame, or let it follow her.
+  4. **June's hair:** the hair cap stops high on the sides and back, so the side of her head reads as bald behind the ear (38, 56 and 80 s). Pulled-back hair should cover the sides down to the nape.
+  5. **Landscape OTS slivers (8–20 s):** the near "sliver" there is the open box flap, a bright beige wedge. When the near shoulder is out of frame, keep props out of the edge, or let the sliver be June's shoulder or hair.
+
 ## Resume here (after the usage window resets)
 
 1. Read `docs/progress/show-notes/look-toy.md` if it exists: look-toy's resume note.
