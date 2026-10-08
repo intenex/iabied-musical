@@ -4,18 +4,33 @@ Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Mine: `src/cine
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
-## Where things stand (2026-10-08, wrap-up at the usage limit; last commit 7a9eaa3c)
+## Where things stand (2026-10-08, toy-scenes' second session; last commit f0edd938)
 
-- **book-01 is released.** The director rendered r1 from 5bfb6abf.
-- **book-02 is approved.** Its one note, June's lids, is in.
-- **03 is mid-review.**
-  - Its QA is clean: the first step from the counter is fixed (cfe6c4fc).
-  - The stills (scratchpad/toy-scenes/b03) showed two problems:
-    1. **The OTS at ~9.5 s renders black:** the camera is inside the kitchen units behind Felix. Fix it in look.ts: reject OTS, single and plan cameras inside OBSTACLES footprints (set-layout), not just outside the room box (keepInRoom).
-    2. **Felix at the counter read dark:** the skin-exposure parity (7dd6a709) should fix it. Re-render to check.
-  - Then send 03 with its sheets and QA.
-- **Next:** 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, then 14–19, in release order. 10–13 are dark-kitchen scenes in this look. For each: read the script, run the QA, render stills in both aspects, fix, then send the director the sheets, the QA path and three lines.
-- **Timing changes under us** (re-voices). Never hard-code times; pick frames with the shots tool (below).
+- **book-01 is released.** **book-02 is done:** the director's two release blockers are fixed (below) and its QA is clean (`<M>/toy-scenes/qa02/book-02-qa.md`, 0 issues).
+- **book-03 is reported, waiting for the director's notes.** Its QA is clean (`<M>/toy-scenes/qa03/`). Sheets: `<M>/toy-scenes/b03-r3/{land,port}/book-03_sheet.jpg`; strips `<M>/toy-scenes/b03-{open,walk,end}/`.
+- **Next:** 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, then 14–19, in release order. For each: read the script, run the QA, render stills in both aspects at every shot's midpoint (`shots.mts NN`) plus 12 fps strips at the staged moments, measure skin parity (below), fix, three rounds, report, stop.
+- **Timing changes under us** (re-voices and restagings). Never hard-code times; pick frames with the shots tool.
+
+### Done this session (02 and 03)
+
+- **Skin parity (bf564676).** The old parity key went through the screens' "glow" channel (`toyGlow`, a mostly-grey albedo: pale peach, not brown) and its facing factor fired at the table, so June read 50% brighter and pinker than Felix in her closes. Now:
+  - `materials.ts` has a second channel, `toyKeyDir/toyKeyCol`, lit on the skin's own colour with wrap; `character.setKey()` drives it; `toyGlow` is the screens' only.
+  - `look.ts` EXPOSE models the pendant like the set's spot (`lampLevelAt`: the 1/(1+(d/ref)²) falloff, the cone 1.02 rad with its 0.78 penumbra as three.js attenuates it, the face's facing with a wrap floor) plus the entry light (EXPOSE_ENTRY, rel 1.0 for this softened falloff). The reference is a face seated at the table (`seatedLevel()`, the mean of the two seats): no key there; standing at the table (above the cone), the counter and the entry get `k` × the shortfall from the camera side tilted up and leaning toward the lamp (`lampSide`).
+  - June's laptop glow on her skin is LAPTOP_LIT (0.3) of its dark-kitchen strength while the lamp is on.
+  - **Measuring:** `frames.ts --q '&toycamdebug'` logs `[toy-face] t ID eye u,v cheekL u,v cheekR u,v` (0..1 of the frame) and `[toy-skin]` (lampLev, deficit, eI); `python3 -I <M>/tools/facelum.py <dir> <log>` prints each cheek's median linear Y and sRGB. Results: 02 June close 20.8 0.42 vs Felix close 33.2 0.46; June 39.1 0.37 vs Felix single 15.6 0.41; 03 Felix at the counter 0.43–0.45, standing at the table 0.45–0.50, June's closes 0.43–0.47. Keep lit cheeks within 10% in every scene.
+- **The phone put-down (0ae2f236).** The landing was computed face-up while the set lays the phone face-down, so the hand reached under the table and the wrist bent back (the phone inside the forearm). `facedownAt()` gives the landing as the set lays it; `phoneFlip()` holds the phone end for end when its landing would point the fingers at the elbow (decided once per hold, pure; the grip shift flips with it); 'palm' landings use flat fingers; the hand is free again as it withdraws (so it rests on the top and clears the glass). Pick-ups reach for the phone as it lies.
+- **Two free hands keep a hand's width apart** (HANDS_APART, any part to any part): June's hands met behind the laptop in 02 at 56.6 s.
+- **Cameras and solids (f0edd938).** `camClear()` in look.ts: never inside set-layout's SOLIDS (padded CAM_CLEAR), never over the counter run at any height, never outside the walls. The OTS, single and wide searches reject such places; an OTS with no clear place to stand, or whose best plan scores worse than OTS_MAX_ERR (landscape 6, portrait 24: portrait scores run higher), plays as a single on its subject (`plan.asSingle`); `keepOutOfSolids()` is the per-frame net. 03's two black over-the-shoulders (the camera in the kitchen units behind Felix) are gone.
+- **Lead room:** a landscape single may give up its lead room toward the other (LEAD_STEPS, `adj.lead`) to keep what they hold out of the edge (Felix's sandwich in June's singles).
+- **Portrait closes and singles** solve the distance and the aim for the camera's tilt (it stays at eye height), so the crown keeps its headroom (it was cropped on Felix's singles and June's closes).
+
+### Engine changes to fold in as I reach their scenes (the director, 9dd6726c)
+
+1. **The lamp is switched by hand:** `@do NAME switch lamp off|on` (10 at ~42.6 s, 13 at 0 s; June seated). The Blocking gives `lamp` a `since` (op.t + REACH, no walk from a chair or the table mark) and `by`. perform.ts: the free hand reaches up to the cord's bead at `LAMP_SWITCH` (set-layout, (−0.19, 1.6, −0.05)) from since − REACH, pulls on `since`, lets go within `PULL` (0.3 s, exported from blocking.ts); a lean or half-rise if the seat is far. Add the `switch` verb to scanOps/operationAt beside open/close. 13~ai-checks-ai seeds it instantly.
+2. **`@shot insert homework`** in 06 at ~8.25 s: an insert with no holder on the PRIME NUMBERS sheet on the fridge door ((1.9, 1.12), `LOOK_AT.homework`). The insert planner must frame fixed set props too (the sheet whole and readable, a slow push).
+3. **05:** Felix holds the spoon in his left hand from t = 0 with the carton in the right; the push-close with both hands full is the hip check.
+4. **12:** the phone put-down at 0.8 s; **15:** Felix leaves for the stove at 0.4 s (a 1.3 s walk) as the kettle shrieks.
+5. **toy-props' audit (reports in `<M>/toy-props/qa/NN/book-NN-qa.md`):** `slotOf` ranks by id string ('FELIX' < 'JUNE'), so Felix takes slot 0 the moment he sets off and bumps June to slot 1 (06's pop at 0.63 s and the walk-through): rank by arrival instead; 05's push-close lunge at 39.5–40.4 s (foot slides, the right hand into his head, the head into the leaf) and the arm brush on the fridge at 46.4 s; 04 and 09: the thigh in the table at the sit; seeded first-frame holds replaying (16's kettle tilts 90° and floats for 1.1 s); 10: the head at the ajar leaf's edge (the lever is 0.40 m from the mark, the edge 0.27 m). Optional: a backpack on Ada in 19. The window slots are 0.68 m apart now (MARK_SLOTS.window).
 
 ## The director's standing notes (apply in every scene)
 
@@ -32,7 +47,6 @@ The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in th
 
 - **01:** the box flaps against June's sleeves at the put-down (~28.2 s); a one-frame leg cross at the walk start (~2.3 s); the hip check's shoulders touch the ajar door by about 5 cm (0.75–1.0 s).
 - **00 → 01 cut:** the box hold and the letter hand now match. Felix's gaze doesn't: at 00's end he looks forward, at 01's frame 0 up at June. That needs `@do FELIX look JUNE` in 00's last ~1.5 s (director or toy-props staging), or the exterior look feeding 01's t = 0 cues.
-- **02:** the phone put-down at 14.2 s brushes his forearm for 0.2 s.
 - **05:** the freezer push-close: Felix is 11–14 cm off the leaf at `since`, and the swinging leaf clips his left arm (40.1–40.4 s).
 - **06:** Felix walks through June at the window (1.5–2.1 s). Steer walkers round standing actors in perform's walk; MARK_POS.window is now slot 0.
 - **10:** Felix's head grazes the ajar door's edge (15–33 s). Keep it on his side.
