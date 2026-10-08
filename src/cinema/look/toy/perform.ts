@@ -67,6 +67,8 @@ const BODY_CLEAR = 0.03;
 export const CHAIR_OUT = 0.14;
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
+/** where a page being read is held, from the head (m at S 1.45): forward, down (its top under the chin), out to the holding hand's side (clear of the face from the front) */
+const READ = { fwd: 0.28, down: 0.235, side: 0.2 };
 /** fingers round a cup's wall: each segment follows the circle (a wider cup, a gentler curl), never into it */
 const CUP_FINGERS: Partial<Record<string, FingerPose>> = {
   cupS: { curl: [0.78, 0.8, 0.84], tip: 0.95, spread: 0.0, thumb: 0.6, thumbCurl: 0.2 },
@@ -1178,7 +1180,9 @@ export class Performer {
     }
     if (!obst.length && !boxes.length) return;
     for (const s of ['L', 'R'] as const) {
-      if (busy.has(s)) continue;
+      // (a hand holding something keeps clear of the rest too: the page's hand never dips into the glass; what it
+      // holds isn't an obstacle, and a two-handed carry is left to its own path)
+      if (busy.has(s) && this.heldHands(plan, t).size > 1) continue;
       const a = body.arms[s];
       for (let it = 0; it < 3; it++) {
         const Z = V(0, 0, 1).applyQuaternion(a.hand);
@@ -1207,7 +1211,7 @@ export class Performer {
           for (const o of obst) {
             if (p.y > o.c.y + o.h + 0.03 || p.y < o.c.y - 0.03) continue;
             const d = V(p.x - o.c.x, 0, p.z - o.c.z);
-            const need = o.r + 0.035 * S1;
+            const need = o.r + 0.05 * S1;
             const L = d.length();
             if (L >= need) continue;
             const dir = L > 1e-4 ? d.multiplyScalar(1 / L) : leftOf(body.yaw);
@@ -1478,7 +1482,7 @@ export class Performer {
         };
         if (read > 0) {
           // chest height, out to the holding hand's side: the eyes drop to it and the face stays clear
-          const C = head.clone().addScaledVector(fw, 0.28 * S).addScaledVector(UP, -0.19 * S).addScaledVector(lft, sg * 0.14 * S);
+          const C = head.clone().addScaledVector(fw, READ.fwd * S).addScaledVector(UP, -READ.down * S).addScaledVector(lft, sg * READ.side * S);
           const r = pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
           pose.wrist.lerp(r.wrist, read);
           pose.hand.slerp(r.hand, read);

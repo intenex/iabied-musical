@@ -35,6 +35,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** portrait close-ups and singles, sized by height (m): air over the hair, and how far below the eyes the frame ends */
 const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
 const PORTRAIT_SINGLE = { headroom: 0.1, below: 0.95 };
+/** a portrait close aims this far from the head toward a held page or phone */
+const PORTRAIT_PROP_PULL = 0.55;
 /** establishing shots and wides pan to keep everyone's head inside this share of the half-width */
 const FOLLOW_MARGIN = 0.78;
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
@@ -305,12 +307,28 @@ class ToyLook implements Look {
     const close = f.shot.kind === 'close';
     const yTop = Math.max(crown.y, eye.y + 0.18) + (close ? PORTRAIT_CLOSE.headroom : PORTRAIT_SINGLE.headroom);
     const pushU = f.shot.push * smooth01(f.shot.u);
-    const Vh = (yTop - (eye.y - (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below))) * (1 - 0.14 * pushU);
+    const st0 = f.state.actors[id!];
+    const page = st0?.hold?.L === 'letter' || st0?.hold?.R === 'letter' || st0?.hold?.L === 'phone' || st0?.hold?.R === 'phone';
+    const Vh = (yTop - (eye.y - (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below))) * (1 - 0.14 * pushU) * (page ? 1.12 : 1);
     const fov = close ? 30 : 32;
     const dist = Vh / 2 / Math.tan((fov * Math.PI) / 360);
     const dirH = cam.pos.clone().sub(cam.target).setY(0).normalize();
     // aimed between the skull's centre and the eyes: the face keeps a little lead room, the back of the head stays in
     const hc = c.headWorld().lerp(eye, 0.35);
+    // a page or phone in the subject's hand is part of the shot: the aim takes it in (the narrow frame would lose it)
+    const st = f.state.actors[id!];
+    for (const s of ['L', 'R'] as const) {
+      const held = st?.hold?.L === 'letter' || st?.hold?.R === 'letter' || st?.hold?.L === 'phone' || st?.hold?.R === 'phone';
+      if (!held) break;
+      const hp = new THREE.Vector3().setFromMatrixPosition(c.handWorld(s));
+      const other = new THREE.Vector3().setFromMatrixPosition(c.handWorld(s === 'L' ? 'R' : 'L'));
+      // the hand that's up (holding the page) is the one higher of the two
+      if (hp.y >= other.y) {
+        hc.x += (hp.x - hc.x) * PORTRAIT_PROP_PULL;
+        hc.z += (hp.z - hc.z) * PORTRAIT_PROP_PULL;
+        break;
+      }
+    }
     const centre = V(hc.x, yTop - Vh / 2, hc.z);
     const pos = centre.clone().addScaledVector(dirH, dist);
     pos.y = eye.y + 0.02 + Math.sin(f.t * 0.23 + 1.3) * HEAD * 0.024;
