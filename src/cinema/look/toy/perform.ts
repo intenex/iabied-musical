@@ -63,15 +63,23 @@ const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
+/** how far a chair slides out while its sitter sits or stands (m; look.ts slides the chair the same) */
+export const CHAIR_OUT = 0.14;
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
+/** fingers round a cup's wall: each segment follows the circle (a wider cup, a gentler curl), never into it */
+const CUP_FINGERS: Partial<Record<string, FingerPose>> = {
+  cupS: { curl: [0.78, 0.8, 0.84], tip: 0.95, spread: 0.0, thumb: 0.6, thumbCurl: 0.2 },
+  cupM: { curl: [0.68, 0.7, 0.74], tip: 0.95, spread: 0.0, thumb: 0.55, thumbCurl: 0.2 },
+  cupL: { curl: [0.58, 0.6, 0.64], tip: 0.95, spread: 0.0, thumb: 0.5, thumbCurl: 0.15 },
+};
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
 const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
-const BUMP = { reach: 0.45, in: 0.45, hold: 0.35, out: 0.45 };
+const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
@@ -553,9 +561,11 @@ export class Performer {
   }
 
   // ---------------------------------------------------------------- the body
-  private bodyFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, holds: PropHold[]): BodyPose {
+  private bodyFor(plan: ActorPlan, st0: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, holds: PropHold[]): BodyPose {
     const c = plan.c;
     const t = f.t;
+    // a walk the Blocking has queued but not started (waiting on a door, a busy hand) is still standing at its start
+    const st: ActorState = st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
     const walking = st.walkT < 1 && st.u < 1;
     let body: BodyPose;
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
@@ -580,6 +590,8 @@ export class Performer {
       // hips are still high (planted, the knees would rise into the table), and first thing when standing up
       if (st.postureU < 1) {
         const p = st.postureU;
+        // the hips ride the chair as it slides out and back (look.ts chairOut), so the knees stay under the top
+        body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -CHAIR_OUT * Math.sin(Math.PI * p));
         const down = st.posture === 'sit';
         const k = (s: 'L' | 'R') => (down ? minJerk(clamp((p - (s === 'L' ? 0.04 : 0.24)) / 0.34, 0, 1)) : 1 - minJerk(clamp((p - (s === 'R' ? 0 : 0.16)) / 0.34, 0, 1)));
         for (const s of ['L', 'R'] as const) {
@@ -603,6 +615,7 @@ export class Performer {
       body = standPose(c, at.x, at.z, faceYaw);
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
       opNow = this.operationAt(plan, f, body);
+      if (typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-op] ${plan.id} t ${t.toFixed(2)} ${opNow ? `${opNow.op.name} since ${opNow.op.since.toFixed(2)} w ${opNow.w.toFixed(2)} hand ${opNow.hand} contact ${opNow.contact?.toArray().map((x) => x.toFixed(2))}` : 'none'} pelvis ${body.pelvis.toArray().map((x) => x.toFixed(2))} door ${openness(f.state, 'door').toFixed(2)}`);
       if (opNow) {
         const tgt = opNow.contact ?? opNow.handle.pos;
         const want = Math.atan2(tgt.x - at.x, tgt.z - at.z);
@@ -611,7 +624,7 @@ export class Performer {
         else {
           // the hip toward the leaf: the body side-on to it
           const sideL = V(tgt.x - at.x, 0, tgt.z - at.z).dot(leftOf(faceYaw)) > 0;
-          yaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2) * 0.75, opNow.w);
+          yaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2), BUMP.turn * opNow.w);
         }
         body = standPose(c, at.x, at.z, yaw);
         if (opNow.hand) {
@@ -625,7 +638,11 @@ export class Performer {
           const toC = opNow.contact.clone().sub(body.pelvis).setY(0);
           const dist = Math.max(0, toC.length() - hip);
           body.pelvis.addScaledVector(toC.normalize(), Math.min(BUMP.reach, dist) * opNow.w);
-          body.roll = (body.roll ?? 0) + 0.08 * opNow.w * (V(opNow.contact.x - at.x, 0, opNow.contact.z - at.z).dot(leftOf(yaw)) > 0 ? -1 : 1);
+          body.pelvis.y -= 0.03 * opNow.w;
+          // a hip check: the hip goes out to the leaf, the shoulders lean away from it (the box stays clear)
+          const toLeft = V(opNow.contact.x - at.x, 0, opNow.contact.z - at.z).dot(leftOf(yaw)) > 0 ? 1 : -1;
+          body.roll = (body.roll ?? 0) - 0.1 * opNow.w * toLeft;
+          body.spine = { ...body.spine, sway: (body.spine?.sway ?? 0) + BUMP.sway * opNow.w * toLeft };
         }
       }
       // weight shifts while standing: a slow hip sway
@@ -656,6 +673,20 @@ export class Performer {
     }
     // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
     this.avoidTableProps(plan, body, f, busy);
+    // a wrist that comes in front of the chest, inside the shoulder line, takes its elbow out to the side, so the
+    // short upper arm swings clear of the wide chest instead of through it
+    {
+      const fw = fwdOf(body.yaw);
+      const lft = leftOf(body.yaw);
+      for (const s of ['L', 'R'] as const) {
+        const a = body.arms[s];
+        const sg = s === 'L' ? 1 : -1;
+        const rel = a.wrist.clone().sub(body.pelvis);
+        const lat = rel.dot(lft) * sg;
+        const k = clamp((c.dims.shoulderX * 0.95 - lat) / 0.16, 0, 1) * clamp(rel.dot(fw) / 0.1, 0, 1);
+        if (k > 0) a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * 1.3).add(V(0, -0.6, 0)).addScaledVector(fw, -0.25), 0.85 * k);
+      }
+    }
     // hands never sink into the table: a palm-down hand resting on it lies flatter, its fingertips on the wood
     for (const s of ['L', 'R'] as const) {
       const a = body.arms[s];
@@ -804,10 +835,10 @@ export class Performer {
           // the hand nearer the mug
           const toMug = V(rest.pos[0], 0, rest.pos[2]).sub(body.pelvis).setY(0);
           const s: 'L' | 'R' = toMug.dot(lft) >= 0 ? 'L' : 'R';
-          const r = this.handForGrip(c, s, restMatrix(m, rest.pos, rest.yaw).multiply(this.gripFor(ctx, m, s, false)), m);
+          const r = this.handForGrip(c, s, this.cupFromSide(restMatrix(m, rest.pos, rest.yaw), this.gripFor(ctx, m, s, false), body, s), m);
           arms[s].wrist.copy(r.wrist);
           arms[s].hand.copy(r.hand);
-          arms[s].fingers = mixFingers(HANDS.wrap, HANDS.relaxed, 0.35);
+          arms[s].fingers = CUP_FINGERS.cupM!;
           void g;
         }
         lean = 0.06;
@@ -1210,7 +1241,8 @@ export class Performer {
   private untilWalk(id: CastId, t: number) {
     for (let k = 0; k <= 15; k++) {
       const st = this.scene.blocking.at(t + k * 0.1).actors[id];
-      if (st && st.walkT < 1 && st.u < 1) return k * 0.1;
+      // (a queued walk that hasn't started yet isn't walking)
+      if (st && st.walkT > 0 && st.walkT < 1 && st.u < 1) return k * 0.1;
     }
     return 99;
   }
@@ -1255,7 +1287,8 @@ export class Performer {
         const m = leafMatrix(op.name, u);
         const contact = V(lf[0][0] - 0.004, c.dims.hip * 0.95, lf[1][2] - 0.12).applyMatrix4(m);
         const push = V(1, 0, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(m)).setY(0).normalize();
-        const w = ss(op.since - BUMP.in, op.since, t) * (1 - ss(op.since + BUMP.hold, op.since + BUMP.hold + BUMP.out, t)) * stay;
+        const stayB = walk >= 99 ? 1 : ss(0, 0.2, walk);
+        const w = ss(op.since - BUMP.in, op.since - 0.05, t) * (1 - ss(op.since + BUMP.hold, op.since + BUMP.hold + BUMP.out, t)) * stayB;
         if (w > 0 && (!best || w > best.w)) best = { op, w, handle, hand: null, contact, push };
       }
     }
@@ -1289,7 +1322,7 @@ export class Performer {
     const walking = (tt: number) => {
       if (tt < 0) return true;
       const st = this.scene.blocking.at(tt).actors[id];
-      return !!st && st.walkT < 1 && st.u < 1;
+      return !!st && st.walkT > 0 && st.walkT < 1 && st.u < 1;
     };
     let since = 99, until = 99;
     for (let k = 0; k <= 16; k++)
@@ -1360,6 +1393,26 @@ export class Performer {
     }
   }
 
+  /**
+   * a cup's grip world frame turned about its own (vertical) axis so the hand comes at it from the holder's side:
+   * the back of the hand toward the holder's shoulder (and a little out), the palm on the near wall, the
+   * fingers round the far side; the forearm never passes through the cup
+   */
+  private cupFromSide(cupM: THREE.Matrix4, grip: THREE.Matrix4, body: BodyPose, s: 'L' | 'R') {
+    const c0 = new THREE.Vector3().setFromMatrixPosition(cupM);
+    const gw = cupM.clone().multiply(grip);
+    const Y = new THREE.Vector3().setFromMatrixColumn(gw, 1).setY(0);
+    const sg = s === 'L' ? 1 : -1;
+    const sh = body.pelvis.clone().addScaledVector(leftOf(body.yaw), sg * 0.2);
+    const want = sh.sub(c0).setY(0).normalize().addScaledVector(leftOf(body.yaw), sg * 0.4).normalize();
+    if (Y.lengthSq() < 1e-6) return gw;
+    Y.normalize();
+    // (within a quarter turn either way: the hand stays on the side away from a mug's handle)
+    const ang = clamp(Math.atan2(Y.x * want.z - Y.z * want.x, Y.x * want.x + Y.z * want.z), -1.4, 1.4);
+    const rot = new THREE.Matrix4().makeTranslation(c0.x, c0.y, c0.z).multiply(new THREE.Matrix4().makeRotationY(-ang)).multiply(new THREE.Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z));
+    return rot.multiply(gw);
+  }
+
   /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
   private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
@@ -1396,7 +1449,7 @@ export class Performer {
     const pos = V(), q = new THREE.Quaternion(), sc = V();
     gripW.decompose(pos, q, sc);
     const off = c.gripLocal(s, kind).applyQuaternion(q);
-    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : HANDS.wrap };
+    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : CUP_FINGERS[kind] ?? HANDS.wrap };
   }
 
   /** the pose a hand takes holding a prop (not mid-pickup) */

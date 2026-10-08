@@ -3,7 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
-import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
+import { Performer, EYE_CHEAT, CHAIR_OUT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
 import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -149,6 +149,7 @@ class ToyLook implements Look {
       cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan);
       keepInRoom(cam);
     }
+    if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-final] t ${f.t.toFixed(2)} ${f.shot.kind} pos ${cam.pos.toArray().map((x) => x.toFixed(3))} target ${cam.target.toArray().map((x) => x.toFixed(3))} fov ${cam.fov.toFixed(1)}`);
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.0042 : single ? 0.0036 : 0.0024 });
@@ -308,7 +309,9 @@ class ToyLook implements Look {
     const fov = close ? 30 : 32;
     const dist = Vh / 2 / Math.tan((fov * Math.PI) / 360);
     const dirH = cam.pos.clone().sub(cam.target).setY(0).normalize();
-    const centre = V(eye.x, yTop - Vh / 2, eye.z);
+    // aimed between the skull's centre and the eyes: the face keeps a little lead room, the back of the head stays in
+    const hc = c.headWorld().lerp(eye, 0.35);
+    const centre = V(hc.x, yTop - Vh / 2, hc.z);
     const pos = centre.clone().addScaledVector(dirH, dist);
     pos.y = eye.y + 0.02 + Math.sin(f.t * 0.23 + 1.3) * HEAD * 0.024;
     pos.addScaledVector(V(-dirH.z, 0, dirH.x), Math.sin(f.t * 0.31) * HEAD * 0.04);
@@ -319,7 +322,7 @@ class ToyLook implements Look {
   private chairOut(f: StageFrame, seat: string) {
     for (const st of Object.values(f.state.actors)) {
       if (st.to !== seat && st.from !== seat) continue;
-      if (st.postureU < 1) return 0.12 * Math.sin(Math.PI * st.postureU);
+      if (st.postureU < 1) return CHAIR_OUT * Math.sin(Math.PI * st.postureU);
       if (st.posture === 'stand' && st.to === seat) return 0.1;
     }
     return 0;
