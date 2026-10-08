@@ -66,6 +66,19 @@ How to read it: every `@do hold/drop/open/close`, every `@set`, and every stage 
 
 `set-layout.ts` exports `SOLIDS: { name, rect: [x0, z0, x1, z1], y0, y1 }[]` (every solid in the room with its height: the table, both chairs at rest plus their slide, the counter run, the hob's grates, the fridge and the basket on it, the shelves and the hood with its chimney, the radiator, the corner plant, the sideboard, the bookcase, the bench and the coats over it, the left shelves, the pendant, the box on the floor), and `insideSolid(x, y, z, pad = 0): string | null`. `OBSTACLES` (the floor-plan rects the walker uses) is unchanged.
 
+### The night passing (step 2): the sheet
+
+`<M>/toy-props/night-sheet-r2.jpg` (a 16:9 master wide of every scene at t = 1 s, 00 → 20 in running order, labelled with the clock; the stills are in `<M>/toy-props/night2/`; the before is `night-sheet.jpg`). Before, the window read one unchanging night from 01 to 16 (the same moon in the same pane, the same navy) and only the dark kitchen and the props marked time. Changed in `set-night.ts` (commit below):
+
+- **The moon crosses the window** (`MOON`): azimuth −21° at the overture → −2° at 5:12, elevation 8.5° → 1.6°, then it sets behind the skyline over a quarter-hour (`MOON.set` 5.2). The master sees the window's sky between about −18° and 0°, so it stands in the left pane for 01–05, the middle for 06–10, the right pane through the dark scenes 11–13 (where it is the room's key: `DARK` keeps its azimuth), on the skyline in 14 and gone from 15. The city keeps its towers low for −24° … 2°, so it never hides behind one.
+- **The first paling** (`PALE`): from 5:03 the horizon and its glow band lift up to 55% of the way to the grey, the stars thin, before the grey proper (5:27–5:45). 15 sees it begin, 16 (5:33) reads lighter at the horizon, 17 (5:51) is grey as the script says.
+- **The city sleeps harder** (`LIT`): 60% of its windows lit at 11 p.m., 11% at 3, 6% at 4; the early risers from 5.
+- Unchanged: the deep darkening at 3:30, the grey hour, the dawn (6:25–6:36, the beam across the table in 19), the wall clock's hands, the nightlight fading at dawn.
+
+### QA before → after on 02–06 (report-only runs, `<M>/toy-props/qa/NN/`)
+
+02: 23 → 7 · 03: 17 → 0 · 04: 16 → 7 · 05: 34 → 17 · 06: 38 → 15 (the before is the previous session's sweep, `<S>/toy-props/sweep/`; most of the drop is toy-scenes' commits since). What my changes closed: 05's `unoperated freezer by FELIX 14.1 cm` and the leaf through his forearm and upper arm (the swing), and the spoon against his hand for the whole scene (the seat in the carton). What's left is the cast's: 02's phone put-down (14.1–14.9 s); 04's and 09's thigh in the table at the sit (1.9–2.5 s); 05's push-close lunge at 39.5–40.4 s (foot slides at 129 cm/s, the right hand 4 cm into his head, the head 4 cm into the leaf as it swings) and an arm brush on the fridge as he turns away at 46.4 s; 06's slot pop (June's feet "slide" at 534 cm/s at 0.63 s, the instant Felix sets off: `slotOf` ranks by id) and Felix's legs crossing at 1.75–1.88 s. 09's spoon pickup: June's fingers were 1.7 cm into the table (now a pinch from above). 16's kettle put-down from the `table` mark reaches the trivet cleanly; its flags are the seeded first-frame hold (tilt 90°, float 4.8 cm, 0–1.1 s) and her sit (3.7 cm, 7.5 s), both cast.
+
 ## Tasks (from the director, 2026-10-08)
 
 1. **The interaction QA tool.** Done (f15cf324). See "The QA tool" below.
@@ -147,13 +160,12 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 - **Thresholds:** `QA_TOL` in `qa.ts`. Overlap over 1 cm; fingers may sink 3 cm into what they hold; an upper arm may press 3 cm into the torso; held props float past 1.5 cm; a hand within 12 cm of a handle counts as working it; the door must be 80% open to pass.
 - **Debug camera:** `&qacam=px,py,pz,tx,ty,tz,fov&qamark=x,y,z&qalabel=…`. The set's `update()` applies it, and so does the exterior look's frame. toy-scenes' look also takes `&toycam=x,y,z,tx,ty,tz[,fov]`.
 
-## Next (wrapped at the 82% usage mark, 2026-10-08)
+## State and next (the resume session, 2026-10-08)
 
-1. **Send the side-question findings:** the director gets the sheet plus the set-side result (clean); toy-scenes gets the cast items above.
-2. **Fresh 00/20 previews** with the entry light, the restaged overture and toy-scenes' latest. They were rendering when the session wrapped, from a dist-toy built at 9a44288b plus toy-scenes' uncommitted look.ts, to scratchpad `toy-props/book-00-preview-960x540-r2.mp4` and `book-20-preview-960x540-r2.mp4` (logs `render-00b.log`, `render-20b.log`).
-   - If either is missing or partial, rebuild (`npx vite build --outDir <scratch>/dist-toy --emptyOutDir`) and render through 5181 as in this note.
-   - Then send the director the paths.
-3. **Overture → 01 cut:** the staging matches. The remaining pose mismatches (June's box hold at her side vs in front; Felix reading vs looking up) are with toy-scenes; I offered a hook in exterior/look.ts to feed 01's t = 0 cues into the final hold.
-4. **Kettle grip:** if toy-scenes says the grip itself is wrong, change it to fingers across the top bar, thumb toward the spout (set-props.ts).
-5. After toy-scenes' passes, re-run the QA (`render/toy-qa.ts`) on 01, 20 and the sweep, and send before/after.
+Done this session: the audit (above), the 02–06 fixes (87465de3), the night passing (set-night.ts), `SOLIDS`, the window slots, the backpack and the tea. The director has the night sheet's path and the obstacle structure's name (`SOLIDS` / `insideSolid`, set-layout.ts).
 
+Next, as the director says:
+1. Independent QA on each scene toy-scenes passes (`render/toy-qa.ts` on it and its side), before/after counts; add a check whenever a real problem slips past the tool.
+2. On request: the kettle grip (set-props.ts; fingers across the top bar, thumb toward the spout) if toy-scenes says it's wrong; the book-20 door-hold mark; a `kettle@stove` off-the-flame spot if the director stages 15's lift with a hold/drop.
+3. The 09 spoon and the 16 pour: re-check in their passes.
+4. book-00 and book-20 stay on HOLD (custom music); the previews are `<S>/toy-props/book-{00,20}-preview-960x540-r2.mp4`. The `vite preview` on 5181 is the director's release base: never build into its folder or stop it; a preview MP4 goes through my own scratch and 5178.

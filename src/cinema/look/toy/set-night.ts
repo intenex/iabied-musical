@@ -6,15 +6,18 @@ import { CLOCK } from './set-layout.ts';
  * kitchen clock (hours after midnight: 11:52 p.m. = -0.13, 6:38 a.m. = 6.63).
  * Pure functions of the clock; the set reads them every frame.
  *
- *   until 5.5   deep night blue, a big low moon drifting toward the skyline, stars,
- *               the city's windows going dark one by one as people go to bed
- *   5.5 – 5.75  the blue drains to grey (scene 17: "the window has gone from black to grey")
+ *   until 5.2   deep night blue, stars, a big low moon that crosses the window from its left pane
+ *               (midnight) to its right (4:30) and sinks to the skyline, setting behind it at 5:12;
+ *               the city's windows go dark one by one as people go to bed (fewest at 4)
+ *   5.05 – 5.75 the first paling at the horizon (scenes 15 and 16 see it begin), then the blue
+ *               drains to grey (scene 17, 5:51: "the window has gone from black to grey")
  *   to 6.4      the grey-blue hour: no moon, no stars, early risers' lights coming on
  *   6.42 – 6.6  dawn: the show's first warm light (#FFB35C), the sun low on the left,
  *               its beam through the window across the table (scene 19, 6:38 a.m.)
  *
  * Tweak the look of the night here: the colours (NIGHT, GREY, DAWN), the moon's
- * path (MOON), the sun (SUN) and the lit-window curve (LIT).
+ * path (MOON), the sun (SUN), the lit-window curve (LIT) and the paling (PALE).
+ * The master wide sees the window's sky between azimuths of about -18° and 0°.
  */
 
 const C = (hex: number) => new THREE.Color(hex);
@@ -24,22 +27,29 @@ export const NIGHT = { top: C(0x060d26), hor: C(0x1a2a5a), glow: C(0x3a3a6e), ha
 export const GREY = { top: C(0x56637e), hor: C(0x9aa3b4), glow: C(0xb3b5bf), haze: C(0x7d8799) };
 export const DAWN = { top: C(0x3d5c96), hor: C(0xf0a868), glow: C(CLOCK.DAWN_HEX), haze: C(0x8c7c96) };
 
-/** the moon: azimuth (deg, 0 = straight out of the window, − = to the left) and elevation (deg) at midnight and at 5:30 */
-export const MOON = { az0: -16, el0: 6.6, az1: -9, el1: 3.2, size: 1.5 };
+/**
+ * the moon: azimuth (deg, 0 = straight out of the window, − = to the left) and elevation (deg) at the overture
+ * (11:49 p.m.) and at `set`, when it slips behind the skyline (hours after midnight). It stays in the master's
+ * window through the dark scenes (3:38–4:31), where it is the room's key.
+ */
+export const MOON = { az0: -21, el0: 8.5, az1: -2, el1: 1.6, set: 5.2, size: 1.5 };
 /** the dawn sun: low on the left so its beam crosses the table */
 export const SUN = { az: -24, el: 10, intensity: 13 };
+/** the first paling of the sky at the horizon before the grey: from PALE.from to the grey's start, up to PALE.amount of the way to the grey horizon */
+export const PALE = { from: 5.05, amount: 0.55 };
 /** lit fraction of the city's windows through the night [clock, fraction] */
 export const LIT: [number, number][] = [
-  [-1, 0.52],
-  [0, 0.45],
-  [1, 0.33],
-  [2, 0.22],
-  [3, 0.14],
-  [4, 0.085],
-  [5, 0.09],
-  [5.8, 0.15],
-  [6.4, 0.22],
-  [7.2, 0.14],
+  [-1, 0.6],
+  [0, 0.5],
+  [1, 0.34],
+  [2, 0.2],
+  [3, 0.11],
+  [4, 0.06],
+  [5, 0.07],
+  [5.5, 0.12],
+  [6.0, 0.2],
+  [6.4, 0.26],
+  [7.2, 0.16],
 ];
 
 const sm = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -101,13 +111,17 @@ export function night(clock: number): NightState {
   const mix3 = (a: THREE.Color, b: THREE.Color, c: THREE.Color) => a.clone().lerp(b, grey).lerp(c, dawn);
   // the deep middle of the night is a touch darker than midnight
   const deep = 1 - 0.18 * Math.exp(-(((clock - 3.5) / 1.6) ** 2));
+  // the first paling at the horizon before the grey (the horizon and its glow band only; the zenith stays night)
+  const pale = ramp(clock, PALE.from, CLOCK.NIGHT_END - 0.05) * PALE.amount * (1 - grey);
   const top = mix3(NIGHT.top.clone().multiplyScalar(deep), GREY.top, DAWN.top);
-  const hor = mix3(NIGHT.hor.clone().multiplyScalar(deep), GREY.hor, DAWN.hor);
-  const glow = mix3(NIGHT.glow, GREY.glow, DAWN.glow);
+  const hor = mix3(NIGHT.hor.clone().multiplyScalar(deep).lerp(GREY.hor, pale), GREY.hor, DAWN.hor);
+  const glow = mix3(NIGHT.glow.clone().lerp(GREY.glow, pale), GREY.glow, DAWN.glow);
   const haze = mix3(NIGHT.haze, GREY.haze, DAWN.haze);
-  const mu = THREE.MathUtils.clamp(clock / 5.5, -0.1, 1);
-  const moonDir = skyDir(MOON.az0 + (MOON.az1 - MOON.az0) * mu, MOON.el0 + (MOON.el1 - MOON.el0) * mu);
-  const moon = 1 - grey;
+  // the moon crosses the window and sinks to the skyline, then sets behind it (a quarter-hour's dip)
+  const mu = THREE.MathUtils.clamp((clock + 0.2) / (MOON.set + 0.2), 0, 1);
+  const setting = ramp(clock, MOON.set - 0.25, MOON.set + 0.05);
+  const moonDir = skyDir(MOON.az0 + (MOON.az1 - MOON.az0) * mu, MOON.el0 + (MOON.el1 - MOON.el0) * mu - 2.6 * setting);
+  const moon = (1 - grey) * (1 - setting);
   const sunDir = skyDir(SUN.az, SUN.el);
   const sun = dawn;
   const day = Math.max(grey * 0.45, dawn);
@@ -121,5 +135,5 @@ export function night(clock: number): NightState {
   const ambSky = C(0x33447a).lerp(C(0x7d8aa6), grey).lerp(C(0xa8a0b8), dawn);
   const ambGround = C(0x3a2a1e).lerp(C(0x4a4038), grey).lerp(C(0x8a5a3a), dawn);
   const ambI = 0.16 + 0.35 * grey - 0.2 * dawn;
-  return { clock, grey, dawn, top, hor, glow, haze, stars: 1 - grey, moonDir, moon, sunDir, sun, lit: curve(LIT, clock), windowCol, windowI, keyDir, keyCol, keyI, ambSky, ambGround, ambI, day };
+  return { clock, grey, dawn, top, hor, glow, haze, stars: (1 - grey) * (1 - 0.5 * pale), moonDir, moon, sunDir, sun, lit: curve(LIT, clock), windowCol, windowI, keyDir, keyCol, keyI, ambSky, ambGround, ambI, day };
 }
