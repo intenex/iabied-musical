@@ -250,10 +250,11 @@ export const MARK_POS: Record<string, MarkPos> = {
   /** in the hall doorway, facing into the room */
   doorway: { x: -2.02, z: -0.75, yaw: PI / 2 },
   /** at the window: the same spot as its first slot (MARK_SLOTS), so nobody slides over when a second person joins */
-  window: { x: -0.98, z: -1.85, yaw: PI },
+  window: { x: -1.08, z: -1.88, yaw: PI },
   counter: { x: 0.62, z: -1.36, yaw: PI },
   stove: { x: 1.27, z: -1.36, yaw: PI },
-  freezer: { x: 1.92, z: -1.22, yaw: PI },
+  /** at the freezer = where you work its door from (its swing passes in front of the fridge, so nobody stands there) */
+  freezer: { x: 1.47, z: -1.32, yaw: 2.52 },
   fridge: { x: 1.92, z: -1.22, yaw: PI },
   // where someone stands to work an opening by its handle, clear of the leaf's swing (set-openings.ts)
   /** the front door's latch side, inside: the room-side lever within reach, the swing passing in front */
@@ -271,11 +272,16 @@ export const MARK_POS: Record<string, MarkPos> = {
   hall: { x: -3.2, z: -0.75, yaw: PI / 2 },
 };
 
-/** marks two people can share: the second person stands at slot 1 (e.g. Felix beside June at the window) */
+/**
+ * marks two people can share: the second person stands at slot 1 (e.g. Felix beside June at the window).
+ * At the window the two slots are 0.68 m apart (shoulders 0.25 m wide): slot 0 in front of the left pane, slot 1 in
+ * front of the right pane, a step from `window-handle`. The casement's handle is reached from `window-handle` only
+ * (0.46 m; the engine walks there to open or close it): from slot 1 it's 0.53 m, from slot 0 0.83 m.
+ */
 export const MARK_SLOTS: Record<string, XZ[]> = {
   window: [
-    [-0.98, -1.85],
-    [-0.36, -1.8],
+    [-1.08, -1.88],
+    [-0.4, -1.96],
   ],
   table: [
     [0.05, -0.8],
@@ -443,6 +449,64 @@ function chairRect(id: 'chair-june' | 'chair-felix'): [number, number, number, n
   const c = SEATS[id].chair;
   const h = 0.24;
   return [c.x - h, c.z - h, c.x + h, c.z + h];
+}
+
+// ─────────────────────────────────────────────────────────────── solids (for the camera)
+/** a solid in the room: its footprint on the floor plan and its height range */
+export interface Solid {
+  name: string;
+  /** [x0, z0, x1, z1] */
+  rect: [number, number, number, number];
+  y0: number;
+  y1: number;
+}
+
+/** a chair's footprint at rest, stretched along its facing by the slide-out (perform's CHAIR_OUT, up to ~0.35 m) */
+function chairSolid(id: 'chair-june' | 'chair-felix'): Solid {
+  const r = chairRect(id);
+  const c = SEATS[id].chair;
+  const dx = -Math.sin(c.yaw) * 0.35, dz = -Math.cos(c.yaw) * 0.35;
+  return { name: id, rect: [Math.min(r[0], r[0] + dx), Math.min(r[1], r[1] + dz), Math.max(r[2], r[2] + dx), Math.max(r[3], r[3] + dz)], y0: 0, y1: CHAIR.backTop };
+}
+
+/**
+ * EVERY SOLID IN THE ROOM with its height, for cameras: a shot plan must never put the camera inside one of these
+ * (an OTS behind Felix at the counter once stood inside the kitchen units and rendered black). Each is a floor
+ * rect with a y range; `insideSolid()` tests a point. The furniture, the kitchen run and what stands on it, the
+ * wall units, the pendant and the box on the floor are here; the walls themselves are the room box (ROOM), and the
+ * props on the table are not (they're small and move).
+ */
+export const SOLIDS: Solid[] = [
+  { name: 'table', rect: [...TABLE.rect], y0: 0, y1: TABLE.top },
+  chairSolid('chair-june'),
+  chairSolid('chair-felix'),
+  // the counter and hob run (the stone top, the grates and the kettle stand a little proud of it)
+  { name: 'counter', rect: [KITCHEN.x0, ROOM.back, KITCHEN.fridge.x0, KITCHEN.zFront + 0.03], y0: 0, y1: KITCHEN.counterTop + 0.3 },
+  { name: 'fridge', rect: [KITCHEN.fridge.x0, ROOM.back, KITCHEN.fridge.x1, KITCHEN.fridge.z1 + 0.03], y0: 0, y1: KITCHEN.fridge.h + 0.22 },
+  // the open freezer door sweeps out to KITCHEN.fridge.z1 + 0.66 at head height while it's open (OPENINGS.freezer)
+  { name: 'freezer-swing', rect: [KITCHEN.fridge.x0, KITCHEN.fridge.z1, KITCHEN.fridge.x1, KITCHEN.fridge.z1 + 0.66], y0: KITCHEN.fridge.freezerY, y1: KITCHEN.fridge.h },
+  // the wall units: the oak shelves with the jars and plants on them, the hood and its chimney
+  { name: 'shelf', rect: [DRESSING.shelf.x0, DRESSING.shelf.z0, DRESSING.shelf.x1, DRESSING.shelf.z1 + 0.04], y0: DRESSING.shelf.y - 0.07, y1: DRESSING.shelf.y + 0.32 },
+  { name: 'shelf2', rect: [DRESSING.shelf2.x0, DRESSING.shelf2.z0, DRESSING.shelf2.x1, DRESSING.shelf2.z1 + 0.04], y0: DRESSING.shelf2.y - 0.07, y1: DRESSING.shelf2.y + 0.32 },
+  { name: 'hood', rect: [DRESSING.hood.x0, DRESSING.hood.z0, DRESSING.hood.x1, DRESSING.hood.z1], y0: DRESSING.hood.y0 - 0.02, y1: DRESSING.hood.y1 },
+  { name: 'chimney', rect: [DRESSING.hood.x0 + 0.16, ROOM.back, DRESSING.hood.x1 - 0.16, ROOM.back + 0.26], y0: DRESSING.hood.y1, y1: ROOM.ceiling },
+  { name: 'radiator', rect: [DRESSING.radiator.x0, ROOM.back, DRESSING.radiator.x1, DRESSING.radiator.z + 0.08], y0: DRESSING.radiator.y0, y1: DRESSING.radiator.y1 },
+  { name: 'plant', rect: [-2.1, -2.3, -1.68, -1.9], y0: 0, y1: DRESSING.plant.h },
+  { name: 'sideboard', rect: [DRESSING.sideboard.x0, DRESSING.sideboard.z0, DRESSING.sideboard.x1, DRESSING.sideboard.z1], y0: 0, y1: DRESSING.sideboard.h },
+  { name: 'bookcase', rect: [DRESSING.bookcase.x0, DRESSING.bookcase.z0, DRESSING.bookcase.x1, DRESSING.bookcase.z1], y0: 0, y1: DRESSING.bookcase.h },
+  { name: 'bench', rect: [DRESSING.bench.x0, DRESSING.bench.z0, DRESSING.bench.x1, DRESSING.bench.z1], y0: 0, y1: DRESSING.bench.h },
+  // the coats on their hooks by the front door (set-room hangs them about a metre long)
+  { name: 'coats', rect: [ROOM.right - 0.24, DRESSING.hooks.z0, ROOM.right, DRESSING.hooks.z1], y0: DRESSING.hooks.y - 1.0, y1: DRESSING.hooks.y + 0.06 },
+  { name: 'left-shelf', rect: [ROOM.left, DRESSING.leftShelf.z0, ROOM.left + DRESSING.leftShelf.depth + 0.04, DRESSING.leftShelf.z1], y0: DRESSING.leftShelf.ys[0] - 0.05, y1: DRESSING.leftShelf.ys[1] + 0.32 },
+  { name: 'pendant', rect: [PENDANT.x - PENDANT.shadeR, PENDANT.z - PENDANT.shadeR, PENDANT.x + PENDANT.shadeR, PENDANT.z + PENDANT.shadeR], y0: PENDANT.rimY - 0.02, y1: PENDANT.rimY + PENDANT.shadeH + 0.04 },
+  // June's box on the floor by her chair (02 on), with the snake plant standing out of it
+  { name: 'box', rect: [-1.62, -0.7, -1.22, -0.3], y0: 0, y1: 0.55 },
+];
+
+/** the solid a point (padded by `pad` m on every side) is inside, or null */
+export function insideSolid(x: number, y: number, z: number, pad = 0): string | null {
+  for (const s of SOLIDS) if (x > s.rect[0] - pad && x < s.rect[2] + pad && z > s.rect[1] - pad && z < s.rect[3] + pad && y > s.y0 - pad && y < s.y1 + pad) return s.name;
+  return null;
 }
 
 const pathCache = new Map<string, XZ[]>();

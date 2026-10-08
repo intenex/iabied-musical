@@ -113,7 +113,9 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
   freezer: {
     pivot: [F.x1 - 0.005, 0, F.z1 - FREEZER_DOOR_T],
     sign: 1,
-    openAngle: 1.5,
+    // 57°: the door stands out into the room (its bar 0.57 m from `freezer-handle`, so the push-close lands from the
+    // same mark the engine opens from; at 86° it lay along the right wall, its bar 0.87 m away, out of reach)
+    openAngle: 1.0,
     swing: SWING,
     shut: 'push',
     close: 0.8,
@@ -122,8 +124,9 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
       [0, F.h - 0.005, FREEZER_DOOR_T],
     ],
     handles: {
-      // the brass bar near the free (left) edge
-      in: { pos: [-FREEZER_W + 0.055, FREEZER_H0 + 0.18, FREEZER_DOOR_T + 0.021], out: [0, 0, 1], axis: [0, 1, 0] },
+      // the brass bar near the free (left) edge, low on the door (1.42 m: the cast reach up to it; set-kitchen builds
+      // the bar round this point)
+      in: { pos: [-FREEZER_W + 0.055, FREEZER_H0 + 0.12, FREEZER_DOOR_T + 0.021], out: [0, 0, 1], axis: [0, 1, 0] },
     },
   },
 };

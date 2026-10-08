@@ -144,10 +144,12 @@ export const SHADOWS_ONCE = true;
 const JUNE_ARRIVES = -0.14;
 const AFTER_ARRIVAL = 0.0;
 const ICE_CREAM = 0.9;
-const SANDWICH = 0.3;
+/** the sandwich is being made at 12:19 (03): on the board from 12:15, its plate on the table from 12:33 (04 sits down with it) */
+const SANDWICH = 0.25;
 const PLATE = 0.55;
 const TEA = 5.5;
-const BACKPACK_GONE = 6.6;
+/** Ada's backpack hangs by the front door until she leaves by it in the curtain call (7:02); she stands in the hall doorway at 6:39 (19) */
+const BACKPACK_GONE = 6.95;
 
 /** the interaction QA (render/toy-qa.ts) is on with ?toyqa=1 */
 const QA_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyqa');
@@ -569,7 +571,8 @@ export class KitchenSet {
     // ---- continuity through the night
     this.room.juneCoat.visible = clock0 >= AFTER_ARRIVAL;
     this.room.backpack.visible = clock < BACKPACK_GONE;
-    (this.pr.tea.material as THREE.MeshPhysicalMaterial).color.set(clock0 >= TEA ? 0x9a5a22 : 0x3a2114);
+    // June pours tea for both at 5:33 (16): the coffee in the two mugs becomes tea
+    for (const m of [this.pr.tea, this.pr.tea2]) (m.material as THREE.MeshPhysicalMaterial).color.set(clock0 >= TEA ? 0x9a5a22 : 0x3a2114);
 
     // ---- chairs
     for (const id of ['chair-june', 'chair-felix'] as const) {

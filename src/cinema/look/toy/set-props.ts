@@ -63,8 +63,9 @@ export interface PropParts {
   plate: THREE.Object3D;
   /** where the spoon sits in the carton (carton space) */
   spoonInCarton: THREE.Matrix4;
-  /** the tea in Felix's mug (from scene 16) */
+  /** the drink's surface in Felix's mug and in June's: coffee, then tea from scene 16 (the set swaps the colour) */
   tea: THREE.Mesh;
+  tea2: THREE.Mesh;
 }
 
 /** Felix's tumbler (m): height, outer radii at the lip and the foot, wall, the thick base, the water line
@@ -284,10 +285,9 @@ export function buildProps(kit: SetKit): PropParts {
   };
   mug('mug', 0xd0674c);
   mug('mug2', 0xf2eee6);
-  // coffee in both; Felix's becomes tea later (the set swaps the colour)
-  const coffeeM = V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.6 });
+  // coffee in both; both become tea at 5:33 (the set swaps the colours; each surface has its own material)
   const tea = kit.add(new THREE.CircleGeometry(0.036, 32), V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.61 }), props.mug.obj, [0, 0.078, 0], [-Math.PI / 2, 0, 0], { cast: false });
-  kit.add(new THREE.CircleGeometry(0.036, 32), coffeeM, props.mug2.obj, [0, 0.07, 0], [-Math.PI / 2, 0, 0], { cast: false });
+  const tea2 = kit.add(new THREE.CircleGeometry(0.036, 32), V({ color: 0x3a2114, rough: 0.15, coat: 0.7, envI: 0.6 }), props.mug2.obj, [0, 0.07, 0], [-Math.PI / 2, 0, 0], { cast: false });
 
   // ---------------------------------------------------------------- the sandwich and its plate
   const plate = new THREE.Group();
@@ -340,7 +340,9 @@ export function buildProps(kit: SetKit): PropParts {
     // a scooped dent
     kit.add(new THREE.SphereGeometry(0.02, 20, 12), V({ color: 0xe9d9b8, rough: 0.7, sheen: 0.4 }), carton, [0.012, CH - 0.004, 0.008], [0, 0, 0], { cast: false }).scale.set(1, 0.35, 1);
   }
-  const spoon = rig('spoon', gripFrame(v3(0, 1, 0), v3(0, 0, 1), v3(0, 0, -0.035)));
+  // held by the handle's end, the palm a finger's thickness above it (a flat spoon is picked up from above, pinched,
+  // so the fingers don't curl under it into the table)
+  const spoon = rig('spoon', gripFrame(v3(0, 1, 0), v3(0, 0, 1), v3(0, 0.013, -0.035)));
   {
     const inox = V({ color: 0xc8ccd2, rough: 0.22, metal: 0.8, coat: 0.4, coatRough: 0.15, envI: 0.9 });
     // handle along local z (from -0.09 to +0.03), bowl at +0.03..+0.08
@@ -352,8 +354,10 @@ export function buildProps(kit: SetKit): PropParts {
     const dish = kit.add(new THREE.SphereGeometry(0.015, 20, 10), V({ color: 0xa9adb4, rough: 0.25, metal: 0.8, coat: 0.4, envI: 0.9 }), spoon, [0, 0.0045, 0.052]);
     dish.scale.set(0.85, 0.12, 1.3);
   }
-  // the spoon stuck in the carton (carton space)
-  const spoonInCarton = new THREE.Matrix4().compose(v3(-0.015, CH + 0.025, 0.006), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1, 0.4, 0)), v3(1, 1, 1));
+  // the spoon stuck in the carton (carton space): its bowl down in the ice cream (spoon +z turned to point down and a
+  // little back), its handle standing up out of the carton and leaning out over the front (+z), where neither the
+  // fingers wrapping the back nor the thumb at the grip height meet it
+  const spoonInCarton = new THREE.Matrix4().compose(v3(0, CH + 0.022, 0.022), new THREE.Quaternion().setFromEuler(new THREE.Euler(2.0, 0, 0)), v3(1, 1, 1));
 
   // ---------------------------------------------------------------- the kettle (teal enamel, black handle, a whistle on the spout)
   const kettle = rig('kettle', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.255, 0)));
@@ -495,6 +499,7 @@ export function buildProps(kit: SetKit): PropParts {
     plate,
     spoonInCarton,
     tea,
+    tea2,
   };
 }
 

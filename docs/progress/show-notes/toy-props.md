@@ -2,6 +2,70 @@
 
 Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterior/*`, `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`. Peers: toy-scenes owns the cast (character, rig, sculpt, materials, bake, worker, poses, perform, look). The director owns `src/show/*`, scripts and timing.
 
+## Props-and-states audit, 02 → 20 and the 15 side questions (2026-10-08, the resume)
+
+How to read it: every `@do hold/drop/open/close`, every `@set`, and every stage direction that names a prop, against what the set builds (`set-props.ts`, `set-kitchen.ts`, `set-room.ts`), where it rests (`PROP_REST` / `PROP_DROP` / the marks in `set-layout.ts`) and whether the state reads in a wide. Times are from the current timing files. **Verdict:** OK = modelled, placed, reads; FIX = mine, done or listed under "Fixes"; ENGINE = needs the director (`src/show`, the script); CAST = toy-scenes (perform / look).
+
+| scene (clock) | the script asks | the set | verdict |
+|---|---|---|---|
+| 02 So Far (12:04) | Felix holds the phone, screen lit; puts it down at 13.9 s (`phone down`); June's coat off; ice 0.85 | phone modelled (face-down slab, screen glow on `up`, the screen drawn with the scene's time); rests face-down by his right hand (0.46, −0.17); June's coat on the hook from 0:00; laptop open on the table; the box on the floor by her chair; ice shrinks with `icecube` | OK. The put-down through the forearm (14.2–14.8 s) is CAST (held for 02) |
+| 03 The Greenhouse (12:19) | Felix at the counter making a sandwich, holds it, walks to the table at 24 s | half sandwich on its plate; the plate on the board at the counter until 12:33, on the table after; board, knife, loaf, jar on the counter; `sandwich@counter` drop spot | OK. FIX: the sandwich appeared at 12:18 (`SANDWICH` 0.30) for a 12:19 scene, one minute of margin; now 12:15 |
+| 03~look-inside | (after "go table") | Felix at the `table` mark with the sandwich in hand | OK |
+| 04 Going Hard (12:37) | Felix sits with the sandwich; drops it at 29.7 s | the drop lands on the plate on the table (`PLATE` 12:33) | OK |
+| 04~real-case | (after the drop) | sandwich on the plate | OK |
+| 05 The Freezer (12:58) | Felix at `freezer-handle` with the carton, freezer open (instant), eats; closes it at 39.4 s (push); walks to the table at 46.5 s with the carton | carton (label, scooped ice cream) and spoon appear at 12:54; the spoon stands in the carton through 05; the freezer door on its pivot with a lit interior, cold light, door shelf; the closed handle is 0.34 m from the mark | FIX: the door opened 86° (1.5 rad), which laid the leaf along the right wall with its handle 0.87 m from the mark, so the push-close could never reach (toy-scenes measured 11–14 cm short with the arm fully out, and the sweep clipped the arm). Now 57° (1.0 rad): the handle at open is 0.57 m from the mark, the swing shorter, the liner visible in the wide. The `freezer` mark (1.92, −1.22) stood inside the swing (0.57 m from the pivot, leaf 0.66): moved clear; no script uses it. ENGINE (optional): a spoon in his left hand needs `@do FELIX hold spoon L`; the set then shows the carton without it |
+| 05~retrain | (after the close) | freezer shut from t = 0 (seeded, instant), Felix at the mark with the carton | OK |
+| 06 Ninety-One (1:21) | June at the window, window open (instant); Felix joins her; both look at the homework on the fridge at 7.2 s; June faces the window at the end | the casement (lower middle pane) opens outward on its left hinge; `PRIME NUMBERS` sheet (21 × 27 cm, child's hand) and magnets on the fridge door at (1.9, 1.12); `LOOK_AT.homework` | FIX (slots): two at the window were 0.62 m apart with slot 1 a step from the handle mark; see "Window slots". ENGINE: the homework is 2.9 m from the window, out of every window frame: it can only be read in a shot of the fridge (an insert or a kitchen wide on "Ada's homework"). CAST: `slotOf` ranks by id, so `FELIX` < `JUNE` puts Felix in slot 0 the moment he sets off and bumps June to slot 1 (the pop and the walk-through at 1.5–2.1 s) |
+| 06~learn-values | (before the end) | both at the window, window open | OK |
+| 07 The Hopes (1:44) | window closed (instant); both seated | carton and spoon at rest on the table (camera side, June's end) | OK |
+| 07~a-little-care | | | OK |
+| 08 The Beach (2:06) | Felix paces table ↔ counter | marks only; `walkPath` round the table and chairs | OK |
+| 08~air-gap | (Felix at the counter) | | OK |
+| 09 The Game (2:28) | Felix sits at 0.6 s; June picks up the spoon at 28 s and holds it like a microphone | the spoon rests at (−0.25, 0.32), 0.54 m from her hip; grip: fingertips toward the bowl, so a raised hand holds it bowl-up | OK (check the reach in the 09 pass) |
+| 09~speed-limits | (before the spoon) | | OK |
+| 09b A Knock (2:51) | June holds the spoon from the first frame; knocks; blackout at 3.0 s | seeded hold from the rest side; `blackout` fades over 0.6 s; the door shut | OK |
+| 10 Entr'acte (2:51) | door ajar by Felix at `door-handle` (instant); Okafor on the porch; Okafor looks at the letter; exits along the landing at 31.4 s; Felix pushes the door shut at 32.9 s and keeps a hand on the latch; **June switches the lamp off** at 42.6 s; Felix sits at 46.8 s | door on its pivot, the closer carries a push home in 1.5 s, the landing light through the gap, the leak under the shut door; the lever at ajar is 0.40 m from the mark; the letter at rest in Felix's place; the lamp goes out over 0.8 s with the eyes adjusting (`DARK`); `LAMP_SWITCH` bead exported at (−0.19, 1.6, −0.05) | OK for the set. ENGINE: `@set lamp off` is bare; nothing reaches for the cord (perform never reads `LAMP_SWITCH`): the lamp switches itself. If a hand should do it, the engine needs a lamp verb (like open/close) or a cast rule "a `lamp` change = the nearest free hand on the cord". CAST: Felix's head against the ajar leaf's edge (0.27 m from the mark) |
+| 11 Just a Tool (3:38) | dark; the phone face-down on the table; chime at 42.4 s; he turns it over at 43.6 s and reads it | face-down at rest; `phone up` lights the screen (0.25 s) with the 3:38 notification drawn on it; the screen lights his face ×2.2 in the dark | OK |
+| 11~balance | (before the phone) | dark kitchen | OK |
+| 12 The Ending (4:02) | dark; "Felix puts the phone face-down" then a long silence; looks down the hall at 44.9 s | `hold phone`, `phone up`, `drop phone`, `phone down` all land at t = 0 (instant): the phone starts face-down and the put-down is never seen | ENGINE: if the put-down should play, a `@beat 0.8` before `@do FELIX drop phone` (or the `~`). Set OK (`LOOK_AT.doorway`) |
+| 13 The Engineer (4:31) | **June switches the lamp back on** at 0.6 s; Felix stands; the ice cube is gone; he holds the glass at 60.5 s, drops it at 65.9 s | the switch-on dazzle; ice 0 = no cube, just water; the glass's grip and rest | OK for the set. ENGINE: the lamp, as in 10 |
+| 13~ai-checks-ai | (lamp on, Felix standing) | seeded instant: no dazzle | OK. CAST: Felix's thigh in the table |
+| 14 The Kettle (4:53) | June at the stove with the kettle, sets it on the hob at 0.6 s, `kettle on`; to the table at 12.9 s, sits at 14.8 s; the kettle begins to hiss at 35 s | teal whistling kettle: `kettle@stove` on the front-left burner, the ring of blue flames and its light, steam rising over 20 s on `on`, 0.45–0.7 on `hiss`; filling isn't staged (she holds it from frame 0) | OK. CAST: the seeded hold's first half-second (the 157° tip) |
+| 14~warning | (after "So, tea.") | kettle on, flame lit, June crossing or at the table | OK |
+| 15 The Alchemist (5:14) | the kettle shrieks from frame 0; Felix jumps up, walks to the stove (1.1 s from 2.8 s) and pulls it off; sits at 10.2 s; looks at the letter at 13.6 s | `shriek`: a steam jet, the kettle rattling on the grate; `kettle off` is held until the walker reaches the stove (~3.9 s), then the flame dies and the plume fades over 1.6 s; the kettle stays on the grate (the script gives no hold/drop) | OK as "turned off". ENGINE (optional): the sfx (0.6–2.8 s, "lifted off the flame and fading") is over a second before he arrives; start the walk with the sfx (`~`). If it should be pulled off the flame: `@do FELIX hold kettle` + `drop kettle` at the stove, and I'll give `kettle@stove` an off-the-flame spot on the back burner |
+| 15~the-cures | (kettle off, Felix seated) | | OK |
+| 16 Alarmist (5:33) | June at the table with the kettle, pours, sets it down at 0.6 s; Felix seated, hands round his mug; June sits at 6.2 s | `kettle@table` on a cork trivet at the back middle; Felix's coffee is tea from 5:30 (the mug's surface colour); the pour is implied | OK. FIX (polish): June's mug is tea too from 5:30. Check the put-down reach from the `table` mark (0.6 m to the trivet) in the 16 pass |
+| 16~the-number | (both seated, kettle on the trivet) | | OK. CAST: the seeded kettle replay |
+| 17 The Race (5:51) | the window has gone grey; Felix picks the letter up at 34 s | `night()`: grey from 5:30 to 5:45 (no moon, no stars, the early risers' windows coming on); the letter at rest in reach | OK (the night sheet shows it) |
+| 17~china | | | OK |
+| 18 The Plan (6:09) | Felix at the window (closed), the first birds; turns to June at 51.6 s | grey hour; `window` slot 0 | OK |
+| 18~enforce | | | OK |
+| 19 Morning (6:38) | dawn, the first warm light across the table; Felix holds the letter from frame 0, sets it down face-down at 36.9 s; Ada comes from the hall to the doorway at 59 s, dressed for school, backpack on | dawn from 6:25 to 6:36 (`SUN` az −24°, el 10°, 13 ×: a low beam through the window across the table, the Dawn colour #FFB35C); `letter facedown` shows the blank back; the hall walk along `PORTALS.hall`; Ada's nightlight fades with the dawn | OK. FIX: the hook's backpack vanished at 6:36 (`BACKPACK_GONE` 6.6), before this scene, while Ada's figure wears none: it now stays on its hook by the front door until 7:00, so 19 keeps it and 20 (she leaves by that door) has it gone. CAST (optional): a backpack on Ada |
+| 20 Curtain Call (7:02, HOLD) | Felix walks Ada to the door and holds it; June waves; the window bow; Okafor at his window | the stage list in `tools/voice/medley.ts`; morning sky; backpack gone | OK (on hold) |
+
+**Standing continuity (the set, by the clock):** June's coat on the hook from 0:00; her laptop in the box in 01, on the table from 02; her mug from 02; the box on the floor from 02; the sandwich plate on the board from 12:15, on the table from 12:33; the carton and spoon from 12:54; the kettle on the hob until 5:30, then on the trivet; tea in both mugs from 5:30; the backpack on its hook until 7:00; the wall clock's hands live; the window black → grey (5:30–5:45) → dawn (6:25–6:36); Ada's nightlight all night, out at dawn.
+
+**The running props of 16-the-show:** the ice cube (01 → gone in 13) ✓; the offer letter (01, face-down in 19) ✓; the fleece vest is a line, nothing to model; Ada's homework (06) ✓ built, needs a shot; the spoon microphone (09, 09b) ✓; the phone face-down (11–12) ✓; the kettle (on in 14, shrieking in 15) ✓; the window (black, grey at 17, dawn at 19) ✓.
+
+**Side questions:** each seeds its parent's `@do`/`@set` up to its anchor line at t = 0 (looks and gestures dropped), so the kitchen stands as in the scene. The set side is clean on all 15 (`<S>/toy-props/sides/`). The cast items (the seeded put-downs replaying, 13's thigh, 15's foot slides) are with toy-scenes.
+
+### Fixes from the audit (release order)
+
+1. 03: `SANDWICH` 0.30 → 0.25 (margin).
+2. 05: `OPENINGS.freezer.openAngle` 1.5 → 1.0; `MARK_POS.freezer` out of the swing.
+3. 06: window slots re-spaced (below).
+4. 16: tea in June's mug too; the kettle put-down reach checked.
+5. 19: `BACKPACK_GONE` 6.6 → 6.95.
+6. `SOLIDS` in set-layout: every solid's footprint with its height, for the camera (below).
+
+### Window slots (06, 18, 20)
+
+`MARK_SLOTS.window` is now `[[-1.08, -1.88], [-0.40, -1.96]]` (0.68 m apart, was 0.62), and `MARK_POS.window` is slot 0 as before. Slot 0 stands in front of the left pane, slot 1 in front of the right pane a step from the handle mark `window-handle` (−0.42, −2.02). The casement's handle (its free right edge, closed at (−0.50, 1.38, −2.48)) is 0.46 m from `window-handle`, the only spot the engine opens or closes it from (`operate()` walks there first; in 06 the window is already open at t = 0, so no reach plays). From slot 1 it is 0.53 m, from slot 0 0.83 m. In 20 June is at `window-handle` and Felix at `window`: 0.67 m apart (was 0.58).
+
+### Obstacle footprints for the camera: `SOLIDS`
+
+`set-layout.ts` exports `SOLIDS: { name, rect: [x0, z0, x1, z1], y0, y1 }[]` (every solid in the room with its height: the table, both chairs at rest plus their slide, the counter run, the hob's grates, the fridge and the basket on it, the shelves and the hood with its chimney, the radiator, the corner plant, the sideboard, the bookcase, the bench and the coats over it, the left shelves, the pendant, the box on the floor), and `insideSolid(x, y, z, pad = 0): string | null`. `OBSTACLES` (the floor-plan rects the walker uses) is unchanged.
+
 ## Tasks (from the director, 2026-10-08)
 
 1. **The interaction QA tool.** Done (f15cf324). See "The QA tool" below.

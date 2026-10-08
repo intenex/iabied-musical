@@ -266,9 +266,7 @@ export function buildKitchen(kit: SetKit): KitchenParts {
     };
     mag(hw[0] - 0.098, hw[1] + 0.13, 0xe04a3a, 'disc');
     mag(hw[0] + 0.1, hw[1] + 0.128, 0x2f6fd8, 'star');
-    // a photo (Felix and Ada at a beach) and a takeaway menu above
-    kit.add(new THREE.PlaneGeometry(0.1, 0.075), V({ color: 0xffffff, map: photoTex(), rough: 0.3, coat: 0.6 }), root, [F.x0 + 0.2, F.h - 0.45, fz1 + 0.004 - (F.freezerY > F.h - 0.45 ? -0.0 : 0)], [0, 0, -0.08], { cast: false });
-    mag(F.x0 + 0.2, F.h - 0.41, 0xf2c230, 'heart');
+    // a takeaway menu low on the fridge door (the beach photo rides the freezer door: below)
     kit.add(new THREE.PlaneGeometry(0.11, 0.19), V({ color: 0xf6f0e2, rough: 0.9, coat: 0, map: menuTex() }), root, [F.x1 - 0.12, 0.62, fz1 + 0.003], [0, 0, 0.03], { cast: false });
     mag(F.x1 - 0.12, 0.71, 0x3a8f5a, 'disc');
   }
@@ -280,7 +278,14 @@ export function buildKitchen(kit: SetKit): KitchenParts {
     const h0 = F.freezerY + 0.004, h1 = F.h - 0.005;
     // in pivot space the door spans x from -fW to 0, z from 0 to doorT
     kit.span(fridgeM, freezerPivot, -fW + 0.005, 0, h0, h1, 0, doorT, 0.025);
-    kit.span(brass, freezerPivot, -fW + 0.045, -fW + 0.065, h0 + 0.06, h0 + 0.3, doorT + 0.012, doorT + 0.03, 0.009);
+    // the brass bar low on the door (a top freezer's handle sits where a hand reaches up to it): its grip is
+    // OPENINGS.freezer.handles.in, so the two never drift apart
+    const bar = OPENINGS.freezer.handles.in!.pos;
+    kit.span(brass, freezerPivot, bar[0] - 0.01, bar[0] + 0.01, bar[1] - 0.09, bar[1] + 0.09, doorT + 0.012, doorT + 0.03, 0.009);
+    // a photo (Felix and Ada at a beach) under a heart magnet, on the freezer door: it swings with the door
+    const px = F.x0 + 0.2 - OPENINGS.freezer.pivot[0];
+    kit.add(new THREE.PlaneGeometry(0.1, 0.075), V({ color: 0xffffff, map: photoTex(), rough: 0.3, coat: 0.6 }), freezerPivot, [px, F.h - 0.45, doorT + 0.004], [0, 0, -0.08], { cast: false });
+    kit.add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 3), V({ color: 0xf2c230, rough: 0.35, coat: 0.6 }), freezerPivot, [px, F.h - 0.41, doorT + 0.009], [Math.PI / 2, 0, Math.PI]);
     // the door's inside: a liner and a shelf
     kit.span(V({ color: 0xd9dee3, rough: 0.5, coat: 0.2 }), freezerPivot, -fW + 0.04, -0.04, h0 + 0.04, h1 - 0.04, -0.012, 0.0, 0.01, { cast: false });
     // a door shelf with an ice-pop box and a bag of frozen berries
