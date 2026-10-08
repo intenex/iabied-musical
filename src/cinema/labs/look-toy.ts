@@ -9,23 +9,36 @@ import { noise1 } from '../kit/anim.ts';
 
 /**
  * LOOK-DEV for the show's book scenes: the DESIGNER TOY direction.
- * Soft matte vinyl characters (src/cinema/look/toy/), sculpted as SDFs and
- * baked to meshes once in workers, posed by pure functions of time, lit by a
- * warm pendant, a cool window and a laptop's blue screen.
+ * Soft matte-vinyl characters (src/cinema/look/toy/), sculpted as signed-distance shapes and baked
+ * to meshes once (in Web Workers), posed by pure functions of time, in a contemporary city kitchen
+ * at 1 a.m.: a warm mustard pendant (its cone leans toward Felix), the laptop's blue on June, a cool
+ * window and a warm shelf LED behind her.
  *
  *   npx tsx render/frames.ts --lab look-toy --video easy-3d --at 0,1,2 --out <dir>
  *   npx tsx render/frames.ts --lab look-toy --video easy-3d --w 1080 --h 1920 --at 3 --out <dir>
- *   motion test: --at 4,4.0833,…,6 --sheet
+ *   motion test: --at 4,4.0833,…,6 (12 fps)
  *
- *   t = 0      16:9 wide two-shot (both, the table, the window)
- *   t = 1      June close-up, speaking (an open "A"), eyes on Felix, laptop glow on her face
+ *   t = 0      16:9 wide two-shot (both, the table, the window and the moon)
+ *   t = 1      June close-up, speaking (an open "A"), eyes on Felix, the laptop's glow on her face
  *   t = 2      Felix close-up, mid-laugh, the offer letter in his hand
- *   t = 3      the two-shot recomposed for 9:16 (render at 1080×1920)
- *   t = 4..6   motion test: Felix "Nobody can predict the future" (visemes, a nod on
- *              "nobody", one blink, the letter gesture); June listens (breath, a glance)
- * &samples=N overrides the sub-frames (default 4).
+ *   t = 3      the two-shot recomposed for 9:16 (render at 1080×1920): staged in depth from the corner
+ *   t = 4..6   motion test: Felix "Nobody can predict the future" (a viseme track, a nod on "nobody",
+ *              one blink, the letter raised and beaten on "predict" and "future"); June listens
+ *              (breath, a glance to the letter and back, a skeptical brow)
+ *   t = 10..17 debug head cameras (June/Felix: front, three-quarter, profile, back), 19 Felix's letter hand
+ *
+ * Query: &samples=N (default 4) · &hide=june,felix,set,june:hair,felix:outer… · &solo=pendant|laptop|moon|fill|kicker…
+ *
+ * HOW A SCENE ENGINE DRIVES THIS (the pieces a full engine reuses)
+ *   - characters: ToyCharacter.create(id, env) once; per sub-frame c.pose(CharPose) (character.ts header):
+ *     mouth from mouthAt(t, visemeTrack) (ElevenLabs word/character timings → visemes), blinkAt(t, times),
+ *     look targets (the other's faceWorld(), cheated toward the lens by EYE_CHEAT in two-shots), brows,
+ *     lids, squint from the line's audio tag ([tired] → lids/brows), head nods on *emphasis* words with
+ *     springStep/springKick, arm presets (rest on the table, raise a held prop, point) solved by IK.
+ *   - cameras: wide / two-shot / close-up are functions of the posed heads (cuCam: head-relative,
+ *     CU.az off the speaker's facing, looking room ahead of the eyes), so coverage follows the acting.
+ *   - the set and its light rig are static; only the props a line touches move.
  */
-
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const SAMPLES = q.has('samples') ? Number(q.get('samples')) : 4;
 /** look-dev debugging: &hide=june,felix,set,june:hair,felix:outer… */
@@ -112,10 +125,20 @@ function idleHead(t: number, seed: number, amt = 1) {
   return { yaw: noise1(t * 0.35, seed) * 0.03 * amt, pitch: noise1(t * 0.3, seed + 7) * 0.02 * amt, roll: noise1(t * 0.25, seed + 13) * 0.02 * amt };
 }
 
+/**
+ * eyelines cheated toward the lens in two-shots: each looks at a point between the other's face and
+ * the camera, so the faces read three-quarter instead of profile (close-ups don't cheat: their cameras do)
+ */
+const EYE_CHEAT = 0.4;
+function cheat(target: THREE.Vector3, cam: THREE.Vector3, k: number) {
+  return target.clone().lerp(cam, k);
+}
+
 /** the held stills: June tired and serious, Felix mid-laugh with the letter up */
 function stillPerf(t: number, view: number, cam: THREE.Vector3): Perf {
-  const jl = felix.faceWorld();
-  const fl = june.faceWorld();
+  const k = view === 1 || view === 2 ? 0 : EYE_CHEAT;
+  const jl = cheat(felix.faceWorld(), cam, k);
+  const fl = cheat(june.faceWorld(), cam, k);
   const juneSpeaking = view === 1;
   const jp: CharPose = {
     lean: 0.06,
@@ -146,8 +169,8 @@ function stillPerf(t: number, view: number, cam: THREE.Vector3): Perf {
 
 /** the motion test: u = t - 4 in 0..2 */
 function motionPerf(u: number, cam: THREE.Vector3): Perf {
-  const jl = felix.faceWorld();
-  const fl = june.faceWorld();
+  const jl = cheat(felix.faceWorld(), cam, EYE_CHEAT);
+  const fl = cheat(june.faceWorld(), cam, EYE_CHEAT);
   // ---- Felix
   const mouth = (() => {
     let m = mouthAt(u, VIS, 0.1);
@@ -262,7 +285,8 @@ function camFor(view: number, P: boolean, u = 0): Cam {
     const pos = V(0.03, 0.92, 1.8 - 0.06 * push);
     return { pos, tgt: V(0.03, 0.69, 0), fov: 30, aperture: 0.004, focus: 1.7 };
   }
-  if (P) return { pos: V(0.0, 0.98, 2.45), tgt: V(0.0, 0.72, 0), fov: 52, aperture: 0.004 };
+  // 9:16: staged in depth from the front-left corner (June near, Felix beyond), the lamp and window above
+  if (P) return { pos: V(-0.55, 1.1, 2.7), tgt: V(0.03, 0.8, 0), fov: 54, aperture: 0.004 };
   return { pos: V(0.0, 0.98, 2.15), tgt: V(0.0, 0.7, -0.05), fov: 33, aperture: 0.005 };
 }
 

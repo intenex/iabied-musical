@@ -189,7 +189,7 @@ export const WARDROBE: Record<CharId, Wardrobe> = {
     top: { color: 0x34405a, rough: 0.7, sheen: 0.5, coat: 0.0, wrap: 0.25, medium: 'jersey', aoAlb: 0.75 },
     outer: { color: 0xe3d3bb, rough: 0.78, sheen: 0.8, coat: 0.0, wrap: 0.35, sss: [0.8, 0.6, 0.45], speckle: 0.05, medium: 'knit', aoAlb: 0.6 },
     legs: { color: 0x3a3f4a, rough: 0.75, sheen: 0.5, coat: 0, wrap: 0.25, medium: 'jersey' },
-    shoes: { color: 0xf1ede6, rough: 0.5, sheen: 0.2, coat: 0.2, wrap: 0.3 },
+    shoes: { color: 0xc96f5a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
     brow: { color: 0x3b2622, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
     lash: { color: 0x22161a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
@@ -199,7 +199,7 @@ export const WARDROBE: Record<CharId, Wardrobe> = {
     top: { color: 0xe8ac3a, rough: 0.7, sheen: 0.45, coat: 0.0, wrap: 0.3, medium: 'jersey', aoAlb: 0.7 },
     outer: { color: 0x2e5f92, rough: 0.72, sheen: 0.45, coat: 0.0, wrap: 0.3, speckle: 0.04, medium: 'twill', aoAlb: 0.6 },
     legs: { color: 0x2c3448, rough: 0.72, sheen: 0.4, coat: 0, wrap: 0.25, medium: 'twill' },
-    shoes: { color: 0xf1ede6, rough: 0.5, sheen: 0.2, coat: 0.2, wrap: 0.3 },
+    shoes: { color: 0x34507a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
     brow: { color: 0x4a2e1e, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
     lash: { color: 0x2a1a14, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
@@ -326,6 +326,7 @@ export class ToyCharacter {
     // legs and shoes stay put on the seat
     rigid(geo.legs, legsM, this.root, 'legs');
     rigid(geo.shoes, shoesM, this.root, 'shoes');
+    rigid(geo.soles, look({ color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 }), this.root, 'soles');
     // the neck rides its bone; geometry is in figure space, so offset by the rest pivot
     this.root.add(this.neckGroup);
     const neck = rigid(geo.neck, skinM, this.neckGroup, 'neck');

@@ -112,6 +112,7 @@ uniform float toyAOAlb;
 uniform vec3 toyGlowDir;
 uniform vec3 toyGlowCol;
 varying vec3 vRest;
+varying vec3 vRestN;
 #ifdef TOY_AO
 varying float vAO;
 #endif
@@ -158,6 +159,7 @@ void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, ou
 
 const VERT_PRE = /* glsl */ `
 varying vec3 vRest;
+varying vec3 vRestN;
 #ifdef TOY_AO
 attribute float ao;
 varying float vAO;
@@ -170,6 +172,7 @@ varying vec2 vKnit;
 
 const VERT_BODY = /* glsl */ `
 vRest = position;
+vRestN = normal;
 #ifdef TOY_AO
 vAO = ao;
 #endif
@@ -265,13 +268,22 @@ const FRAG_NORMAL = /* glsl */ `
     h += (toyNoise(vRest * 2600.0) - 0.5) * 0.00002 * toySpeckle * 25.0;
 #ifdef TOY_KNIT
     {
-      // chunky knit: columns of V stitches; ribbed bands where the attribute says so
-      float col = vRest.x / 0.012;
-      float fc = fract(col) - 0.5;
-      float row = vRest.y / 0.0082 + abs(fc) * 0.9;
-      float st = 1.0 - pow(abs(fract(row) - 0.5) * 2.0, 2.0);
-      float lane = 1.0 - pow(abs(fc) * 2.0, 3.0);
-      float knitH = st * lane * 0.0006;
+      // chunky knit: columns of V stitches, projected along whichever horizontal axis the surface faces
+      // (two projections blended by the rest normal, so the sides of the body don't smear into stripes);
+      // ribbed bands where the attribute says so
+      vec3 rn = normalize(vRestN);
+      float wx = rn.x * rn.x, wz = rn.z * rn.z;
+      float bx = wz / max(wx + wz, 1e-4);
+      float knitH = 0.0;
+      for (int k = 0; k < 2; k++) {
+        float u = k == 0 ? vRest.x : vRest.z;
+        float col = u / 0.012;
+        float fc = fract(col) - 0.5;
+        float row = vRest.y / 0.0082 + abs(fc) * 0.9;
+        float st = 1.0 - pow(abs(fract(row) - 0.5) * 2.0, 2.0);
+        float lane = 1.0 - pow(abs(fc) * 2.0, 3.0);
+        knitH += st * lane * 0.0006 * (k == 0 ? bx : 1.0 - bx);
+      }
       float ribH = (0.5 + 0.5 * cos(vKnit.y * 6.2831853)) * 0.0008;
       h += mix(knitH, ribH, clamp(vKnit.x, 0.0, 1.0));
     }

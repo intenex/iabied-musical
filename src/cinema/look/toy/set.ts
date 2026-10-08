@@ -126,7 +126,7 @@ function cityLayer(o: { seed: number; w: number; h: number; body: string; edge: 
     }
     g.globalAlpha = 1;
     // the moon: a crisp disc with a soft halo and two quiet maria
-    const mx = o.w * 0.6, my = o.h * 0.37, mr = o.h * 0.05;
+    const mx = o.w * 0.585, my = o.h * 0.5, mr = o.h * 0.045;
     const halo = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 5);
     halo.addColorStop(0, 'rgba(200,215,255,0.35)');
     halo.addColorStop(1, 'rgba(200,215,255,0)');

@@ -90,7 +90,7 @@ function pump() {
   }
 }
 
-const COST: Record<string, number> = { head: 10, outer: 9, hair: 8, top: 6, legs: 4, arms: 3, shoes: 2, neck: 1, hand: 3, lidU: 2, lidD: 2, lash: 2, brow: 1 };
+const COST: Record<string, number> = { head: 10, outer: 9, hair: 8, top: 6, legs: 4, arms: 3, shoes: 2, soles: 1, neck: 1, hand: 3, lidU: 2, lidD: 2, lash: 2, brow: 1 };
 const cache = new Map<string, Promise<THREE.BufferGeometry>>();
 
 function toGeometry(d: GeoData) {

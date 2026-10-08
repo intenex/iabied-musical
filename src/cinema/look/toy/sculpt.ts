@@ -401,22 +401,19 @@ function outerPiece(id: CharId): Skinned {
       T.bias.push(0);
     }
     const knit = (x: number, y: number, z: number): [number, number] => {
-      // ribbed cuffs (ribs along the forearm), a ribbed hem; the body is a chunky knit (shader)
+      // ribbed cuffs (ribs along the forearm) and a ribbed hem, with soft edges (a smooth per-vertex mask
+      // interpolates cleanly; a stepped one draws the mesh's sawtooth); the body is a chunky knit (shader)
       for (const c of cuffs) {
         const dx = x - c.end[0], dy = y - c.end[1], dz = z - c.end[2];
         const along = dx * c.dir[0] + dy * c.dir[1] + dz * c.dir[2];
-        if (along > -0.024 && along < 0.01) {
+        const m = ss(-0.03, -0.022, along) * (1 - ss(0.008, 0.014, along));
+        if (m > 0) {
           const px = dx - c.dir[0] * along, py = dy - c.dir[1] * along, pz = dz - c.dir[2] * along;
           const ang = Math.atan2(py, px * Math.sign(c.dir[2] || 1) + pz * 0.2);
-          return [1, (ang / (Math.PI * 2)) * 30];
+          return [m, (ang / (Math.PI * 2)) * 30];
         }
       }
-      if (y < 0.03) return [1, x / 0.0062];
-      // the collar roll: ribs across it
-      let dr = 1e9;
-      for (const r of rolls) dr = Math.min(dr, r(x, y, z));
-      if (dr < 0.004 && Math.abs(x) > 0.01) return [0.7, y / 0.006 + Math.abs(x) * 30];
-      return [0, 0];
+      return [1 - ss(0.022, 0.034, y), x / 0.0062];
     };
     return { T, f, knit, cell: 0.003 };
   }
@@ -502,14 +499,14 @@ function legsField(id: CharId): Tagged {
   }
   return T;
 }
-function shoesField(id: CharId): Tagged {
+function shoesField(id: CharId, part: 'upper' | 'sole'): Tagged {
   const T = new Tagged([-0.25, -0.3, 0.1], [0.25, -0.1, 0.45], 0.02);
   const w = id === 'felix' ? 1.06 : 1;
   for (const s of [1, -1]) {
     const x = 0.078 * s * w;
-    // a soft sneaker: a rounded upper on a slab sole
-    T.add(chain([[x, -0.238, 0.262], [x, -0.245, 0.32], [x + 0.004 * s, -0.25, 0.37]], [0.034, 0.031, 0.026], 0.01), BI.hips, 0, 0);
-    T.add(box([x, -0.263, 0.318], [0.034, 0.007, 0.075], 0.0065), BI.hips, 0.006, 0);
+    // a soft sneaker: a rounded upper on a slab sole (two parts, two colours)
+    if (part === 'upper') T.add(chain([[x, -0.236, 0.262], [x, -0.243, 0.32], [x + 0.004 * s, -0.249, 0.37]], [0.033, 0.03, 0.025], 0.01), BI.hips, 0, 0);
+    else T.add(box([x, -0.262, 0.318], [0.036, 0.0075, 0.078], 0.007), BI.hips, 0, 0);
   }
   return T;
 }
@@ -692,8 +689,8 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number) {
 }
 
 export const PIECES: Record<CharId, string[]> = {
-  june: ['head', 'hair', 'neck', 'top', 'outer', 'legs', 'shoes', 'lidU', 'lidD', 'lash', 'brow', 'hand:rest', 'hand:open', 'hand:mug', 'hand:point', 'hand:hold'],
-  felix: ['head', 'hair', 'neck', 'top', 'outer', 'arms', 'legs', 'shoes', 'lidU', 'lidD', 'lash', 'brow', 'hand:rest', 'hand:hold', 'hand:point', 'hand:open', 'hand:mug'],
+  june: ['head', 'hair', 'neck', 'top', 'outer', 'legs', 'shoes', 'soles', 'lidU', 'lidD', 'lash', 'brow', 'hand:rest', 'hand:open', 'hand:mug', 'hand:point', 'hand:hold'],
+  felix: ['head', 'hair', 'neck', 'top', 'outer', 'arms', 'legs', 'shoes', 'soles', 'lidU', 'lidD', 'lash', 'brow', 'hand:rest', 'hand:hold', 'hand:point', 'hand:open', 'hand:mug'],
 };
 
 /** build one piece (in a worker) */
@@ -725,7 +722,10 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       g = meshRigid(legsField(id), 0.003, 0.008, 0.5);
       break;
     case 'shoes':
-      g = meshRigid(shoesField(id), 0.0022, 0.004, 0.5);
+      g = meshRigid(shoesField(id, 'upper'), 0.0022, 0.004, 0.5);
+      break;
+    case 'soles':
+      g = meshRigid(shoesField(id, 'sole'), 0.002, 0.003, 0.3);
       break;
     case 'top': {
       const S = topPiece(id);
