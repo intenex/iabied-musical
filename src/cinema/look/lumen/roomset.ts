@@ -284,6 +284,35 @@ export class RoomSet {
       // jars on the shelf
       this.line(L, [V(x - 0.035, DR.shelf.y, z + 0.16), V(x - 0.035, DR.shelf.y + h, z + 0.16), V(x + 0.035, DR.shelf.y + h, z + 0.16), V(x + 0.035, DR.shelf.y, z + 0.16)], 1.0, 0.24, ink, false);
     }
+    // the high shelf over the counter: cookbooks, a teapot, trailing ivy
+    {
+      const s2 = DR.shelf2;
+      this.line(L, [V(s2.x0, s2.y, s2.z1), V(s2.x1, s2.y, s2.z1)], 1.3, 0.3, ink, false);
+      let x = s2.x0 + 0.05, k = 0;
+      while (x < s2.x0 + 0.3) {
+        const w = 0.03 + 0.02 * hash(k + 120), h = 0.2 + 0.06 * hash(k + 140);
+        this.line(L, [V(x, s2.y, z + 0.17), V(x, s2.y + h, z + 0.17), V(x + w, s2.y + h, z + 0.17), V(x + w, s2.y, z + 0.17)], 0.9, 0.2, ink, false);
+        x += w + 0.006;
+        k++;
+      }
+      const tx = s2.x0 + 0.44, tz = z + 0.15;
+      const pot: THREE.Vector3[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const a = Math.PI * (i / 24);
+        pot.push(V(tx + Math.cos(a) * 0.08, s2.y + Math.sin(a) * 0.1, tz));
+      }
+      this.line(L, pot, 1.0, 0.24, ink, false);
+      this.line(L, [V(tx + 0.08, s2.y + 0.05, tz), V(tx + 0.13, s2.y + 0.09, tz)], 0.9, 0.2, ink, false);
+      const ix = s2.x1 - 0.1;
+      for (let j = 0; j < 3; j++) {
+        const vine: THREE.Vector3[] = [];
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12;
+          vine.push(V(ix + 0.03 * j + Math.sin(u * 5 + j) * 0.02, s2.y - u * (0.3 + 0.12 * j), s2.z1 + 0.01));
+        }
+        this.line(L, vine, 0.9, 0.24, [0.55, 0.78, 0.55], false);
+      }
+    }
     // the fridge (top freezer), its handles, Ada's homework under a magnet
     const F = K.fridge;
     this.line(L, [V(F.x0, 0.01, F.z1), V(F.x0, F.h, F.z1), V(F.x1, F.h, F.z1)], 1.4, 0.42);
@@ -296,6 +325,21 @@ export class RoomSet {
       this.line(L, [V(hx - 0.1, hy - 0.14, hz), V(hx + 0.1, hy - 0.13, hz), V(hx + 0.1, hy + 0.14, hz), V(hx - 0.1, hy + 0.13, hz), V(hx - 0.1, hy - 0.14, hz)], 1.0, 0.32, ink, false);
       for (let r = 0; r < 4; r++) this.line(L, [V(hx - 0.07, hy + 0.08 - r * 0.05, hz + 0.001), V(hx + 0.04 + 0.03 * Math.sin(r * 2), hy + 0.08 - r * 0.05, hz + 0.001)], 0.8, 0.2, ink, false);
       L.dot(hx, hy + 0.15, hz + 0.003, 3.2, [1.0, 0.5, 0.4], 0.6);
+    }
+    // on top of the fridge: a basket and the cat-shaped cookie jar
+    {
+      const ft = DR.fridgeTop;
+      this.line(L, [V(ft.x - 0.2, ft.y, ft.z + 0.12), V(ft.x - 0.22, ft.y + 0.1, ft.z + 0.13), V(ft.x - 0.02, ft.y + 0.1, ft.z + 0.13), V(ft.x - 0.04, ft.y, ft.z + 0.12)], 1.0, 0.24, ink, false);
+      const cx = ft.x + 0.12, cz = ft.z + 0.1, y0 = ft.y;
+      const jar: THREE.Vector3[] = [];
+      for (let i = 0; i <= 28; i++) {
+        const a = Math.PI * (i / 28);
+        jar.push(V(cx + Math.cos(a) * 0.075, y0 + Math.sin(a) * 0.14, cz));
+      }
+      this.line(L, jar, 1.0, 0.26, ink, false);
+      // ears
+      this.line(L, [V(cx - 0.05, y0 + 0.12, cz), V(cx - 0.045, y0 + 0.18, cz), V(cx - 0.015, y0 + 0.14, cz)], 1.0, 0.26, ink, false);
+      this.line(L, [V(cx + 0.05, y0 + 0.12, cz), V(cx + 0.045, y0 + 0.18, cz), V(cx + 0.015, y0 + 0.14, cz)], 1.0, 0.26, ink, false);
     }
     // the rug under the table (an ellipse, a second ring inside)
     for (const [k, w, sc] of [[0.42, 1.3, 1], [0.22, 1.0, 0.92]] as [number, number, number][]) {

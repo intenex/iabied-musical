@@ -63,6 +63,10 @@ export interface RoomLayout {
     glass: THREE.Vector3;
     letter: { pos: THREE.Vector3; yaw: number };
     box: { pos: THREE.Vector3; yaw: number };
+    /** from 12:37 / 12:58 on: the sandwich on its plate, the ice-cream carton and its spoon (absent in FALLBACK) */
+    plate?: { pos: THREE.Vector3; yaw: number };
+    carton?: { pos: THREE.Vector3; yaw: number };
+    spoon?: { pos: THREE.Vector3; yaw: number };
   };
   /** the master wides (the 180° side of the coverage) */
   wide: { landscape: CamPose; portrait: CamPose };
@@ -153,6 +157,9 @@ export function toyLayout(): RoomLayout {
       glass: V(...TL.PROP_REST.glass.pos),
       letter: pr('letter'),
       box: pr('box'),
+      plate: pr('plate'),
+      carton: pr('carton'),
+      spoon: pr('spoon'),
     },
     wide: { landscape: camOf(TL.CAMERAS.wide.land), portrait: camOf(TL.CAMERAS.wide.port) },
   };

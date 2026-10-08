@@ -103,6 +103,7 @@ export class StageProps {
   private mugF: Form;
   private glass: Form;
   private pot: Form;
+  private carton: Form;
   readonly screenGlow: GlowQuad;
   readonly spill: GlowQuad;
   readonly phoneGlow: GlowQuad;
@@ -181,6 +182,14 @@ export class StageProps {
     ], 0.004, 0.002);
     this.pot = new Form(potL.geometry(8, 32), { minLen: 0.02, step: 0.004 }).addTo(this.group);
     this.pot.place(new THREE.Matrix4().copy(this.boxM).multiply(new THREE.Matrix4().makeTranslation(-0.07, B.h - 0.06, 0.0)));
+    // the ice-cream carton (a pint) and the plate: occluders, outlined from the camera
+    const cartonL = new Loft(0, 0.105, [
+      { h: 0, rx: 0.041, rz: 0.041 },
+      { h: 1, rx: 0.046, rz: 0.046 },
+    ], 0.003, 0.003);
+    this.carton = new Form(cartonL.geometry(6, 32), { minLen: 0.02, step: 0.004 }).addTo(this.group);
+    if (P.carton) this.carton.place(new THREE.Matrix4().makeTranslation(P.carton.pos.x, P.carton.pos.y, P.carton.pos.z));
+    this.carton.visible = !!P.carton;
     // the letter, lying on the table
     const lw = 0.216, lh = 0.279;
     this.letterText = new GlowQuad({ w: lw, h: lh, color: new THREE.Color(1.0, 0.84, 0.66), intensity: 0.55, shape: 'rect', soft: 0.001, side: THREE.FrontSide, map: letterTexture() });
@@ -420,6 +429,44 @@ export class StageProps {
         si++;
       }
       void si;
+    }
+    // ── the sandwich on its plate, the ice-cream carton and its spoon (Act II's table, as in the toy kitchen)
+    if (P.plate) {
+      const c = P.plate.pos, yw = P.plate.yaw;
+      L.stroke(circle(c.clone().setY(c.y + 0.004), 0.11, 56), 57, { width: 1.4, color: WARM, intensity: 0.6 });
+      L.stroke(circle(c.clone().setY(c.y + 0.006), 0.075, 48), 49, { width: 1.0, color: WARM, intensity: 0.28 });
+      // a half sandwich: a triangular wedge lying on the plate (two triangles, the filling line between)
+      const tri = (y: number, k: number, w: number) => {
+        const pts: number[] = [];
+        for (const [x, z] of [[-0.05, -0.045], [0.06, -0.045], [-0.05, 0.06], [-0.05, -0.045]]) {
+          const xx = x * Math.cos(yw) + z * Math.sin(yw), zz = -x * Math.sin(yw) + z * Math.cos(yw);
+          pts.push(c.x + xx, c.y + y, c.z + zz);
+        }
+        L.stroke(pts, 4, { width: w, color: WARM, intensity: k });
+      };
+      tri(0.016, 0.45, 1.1);
+      tri(0.024, 0.32, 0.9);
+      tri(0.034, 0.6, 1.3);
+    }
+    if (P.carton) {
+      this.strokeForm(L, this.carton, eye, WARM, 1.5, 0.75);
+      const c = P.carton.pos;
+      L.stroke(circle(c.clone().setY(c.y + 0.106), 0.046, 40), 41, { width: 1.4, color: WARM, intensity: 0.7 });
+      L.stroke(circle(c.clone().setY(c.y + 0.092), 0.0455, 40), 41, { width: 1.0, color: WARM, intensity: 0.3 });
+      L.stroke(circle(c.clone().setY(c.y + 0.05), 0.0435, 40, 1.6, 4.7), 41, { width: 1.0, color: WARM, intensity: 0.3 });
+    }
+    if (P.spoon) {
+      const c = P.spoon.pos, yw = P.spoon.yaw;
+      const dx = Math.sin(yw), dz = Math.cos(yw);
+      const a = c.clone().add(V(-dx * 0.07, 0.003, -dz * 0.07)), b = c.clone().add(V(dx * 0.03, 0.004, dz * 0.03));
+      L.stroke([a.x, a.y, a.z, b.x, b.y, b.z], 2, { width: 1.1, color: GLASS, intensity: 0.6 });
+      const bowl: number[] = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = (i / 20) * Math.PI * 2;
+        const u = Math.cos(t) * 0.022, v = Math.sin(t) * 0.014;
+        bowl.push(b.x + dx * (0.022 + u) + dz * v, c.y + 0.005, b.z + dz * (0.022 + u) - dx * v);
+      }
+      L.stroke(bowl, 21, { width: 1.0, color: GLASS, intensity: 0.6 });
     }
     // ── the letter on the table: its edge
     {
