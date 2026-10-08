@@ -89,6 +89,15 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
+**Director (the main session, 2026-10-08 ~21:10 UTC):**
+- **The user lifted the hold on book-00** ("the overture is already in the website, so you might as well put the film there"): rendering r1 from the 5181 build (cc8bee9a) with the current medley; it ships with 03 in one deploy. The custom Suno overture, when it comes, is an r2. **book-20 stays on HOLD** (the user named only the overture).
+- **book-03 r1 packaged** (`out/films-site/book-03/r1`), spot-checked at full size, in `scene-films.ts` (1752b0d9).
+- **Seek bars fixed** (80828bc0): after a click the show's bar kept seeking on every mouse move (the chrome's `onPointerUp` stopPropagation kept pointerup from the window listener). `src/site/drag-seek.ts` captures the pointer; both the show's and the songs' bars use it. Verified in the browser: a click seeks once, a drag follows and stops on release.
+- **Model rule:** always the newest Opus (now Opus 5.5) for every session and builder, `model: "opus"` on Agent calls (`~/.claude/CLAUDE.md`, `CLAUDE_CODE_SUBAGENT_MODEL=opus`).
+- **Open (toy-scenes): June at the door vs Felix under the lamp** at 01's first frame (and the overture's last): June's cheek reads deep brown (linear Y ~0.11) and Felix's pale peach (~0.27, desaturated), so in that wide they read as different skin tones again. At the table they match (03). Bring a face off the lamp in the same frame within parity, and keep lamp-lit skin from washing out to pale peach; then 00/01 r2.
+- **Polish (03):** June's landscape singles (25–50 s) keep Felix's lamp-lit sandwich as a bright wedge at the right edge.
+
+
 **Wrap-up (director, 2026-10-08 ~20:25 UTC, the 5-hour window at ~72%; resets 00:10 UTC):**
 - **Model rule (the user, 2026-10-08): always Opus 5.5, never Fable.** Relaunch both builders with `model: "opus"` on the Agent call (the 2026-10-08 evening builders ran on Fable).
 - toy-scenes was told to wrap up at the start of 04 (its note says where 04 stands); toy-props was asked for 03's QA and stops after it.
