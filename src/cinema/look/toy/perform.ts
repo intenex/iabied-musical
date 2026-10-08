@@ -677,7 +677,11 @@ export class Performer {
       const raw = walkPathToy(fromMark, st.to);
       const path = smoothPath(raw);
       const L = Math.max(0.01, pathLength(path));
-      const g = gait(c, path, L, st.u * L, from.yaw, faceYaw, st.u);
+      // the walk turns out of the facing actually held just before it (a @do face, a look), not the mark's default
+      const tPrev = t - st.walkT * st.walkDur - 0.02;
+      const stPrev = tPrev > 0 ? this.scene.blocking.at(tPrev).actors[plan.id] : undefined;
+      const yawIn = stPrev && stPrev.to === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) ? this.faceYaw(stPrev, this.place(stPrev), f, plan) : from.yaw;
+      const g = gait(c, path, L, st.u * L, yawIn, faceYaw, st.u);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
       // the chair is slid out by o: the seat (and the seated body) with it
