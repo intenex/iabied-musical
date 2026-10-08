@@ -119,8 +119,8 @@ const seat = (x: number, z: number, yaw: number): Seat => ({
 });
 
 export const SEATS: Record<'chair-june' | 'chair-felix', Seat> = {
-  'chair-june': seat(-0.8, 0.06, PI / 2 - CHEAT),
-  'chair-felix': seat(0.8, 0.06, -PI / 2 + CHEAT),
+  'chair-june': seat(-0.72, 0.06, PI / 2 - CHEAT),
+  'chair-felix': seat(0.72, 0.06, -PI / 2 + CHEAT),
 };
 
 // ─────────────────────────────────────────────────────────────── openings
