@@ -206,4 +206,5 @@ export const ARCH = {
   pendant: TL.PENDANT,
   chair: TL.CHAIR,
   dressing: TL.DRESSING,
+  lampSwitch: TL.LAMP_SWITCH,
 };

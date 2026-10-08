@@ -367,6 +367,12 @@ export class RoomSet {
     // the lamp's cord into the ceiling
     const Lp = R.lamp;
     this.line(L, [V(Lp.pos.x, Lp.pos.y + Lp.h + 0.01, Lp.pos.z), V(Lp.pos.x, H, Lp.pos.z)], 1.0, 0.35, ink, false);
+    // the pull cord and its bead, hanging from inside the shade (June's switch)
+    {
+      const [bx, by, bz] = ARCH.lampSwitch;
+      this.line(L, [V(bx, Lp.pos.y + 0.02, bz), V(bx, by, bz)], 0.8, 0.3, ink, false);
+      L.dot(bx, by - 0.008, bz, 3.4, ink, 0.6);
+    }
     L.end();
   }
 
