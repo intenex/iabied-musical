@@ -1,9 +1,9 @@
 # The Show: the whole musical as one film
 
-**Status (2026-10-07):** in progress.
-- Done: the book (21 scenes) is drafted.
-- Being built: the voice pipeline, the "watch the whole show" player, and look-dev of four candidate styles.
-- Next: the user picks a look, then we build the scene engine and render the scenes.
+**Status (2026-10-08):** in production.
+- Done: the book (22 scenes, pass 2), every scene voiced with Eleven v4 (the expressive re-voice, approved), the `#/show` player (radio plays until a scene's film exists), the scene engine, and the Designer Toy look (one style throughout).
+- Released: book-01 r1. The rest are built, reviewed at full size and released in order (the live checklist is [progress/show.md](progress/show.md)).
+- On hold: book-00 and book-20 until the user's custom Suno tracks replace the medleys ([show-music.md](show-music.md) §1).
 
 **The ask (the user, 2026-10-07):** "allow the full musical to be played as a continuous movie… an engaging exposition that happens between the actual songs to stitch things together." They want:
 - the scenes voiced with ElevenLabs v4;
