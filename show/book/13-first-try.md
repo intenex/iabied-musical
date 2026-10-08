@@ -46,5 +46,5 @@ FELIX: [quietly, almost to himself] It melted.
 JUNE: [softly, sad] Easy call.
 @beat 0.8
 @do FELIX drop glass ~
-FELIX: [hushed, the fight gone out of him] One try.
+FELIX: [hushed, defeated] One try.
 JUNE: [barely above a whisper] One.

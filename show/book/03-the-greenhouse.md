@@ -39,6 +39,6 @@ JUNE: [dry, weary, quiet] They're reading one page while the next one's being gr
 
 FELIX: [skeptical, chewing, unimpressed] It's still just predicting the next word.
 JUNE: [deadpan, baiting him] Once upon a...
-FELIX: [automatically, without thinking] Time.
+FELIX: [quick, automatic] Time.
 @beat 0.5
 JUNE: [deadpan] Congratulations. [bone-dry] You're a chatbot.

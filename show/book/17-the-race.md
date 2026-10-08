@@ -20,7 +20,7 @@ JUNE: [quiet, simple] Win what?
 FELIX: [tired, like it's obvious] A superintelligence. On our side.
 JUNE: [gently, firm] Nobody *has* a superintelligence, Felix. [quiet] It has itself. [tired, steady] Whoever builds it first doesn't own it. [dry] They just went first.
 FELIX: [slowly, realizing] So the race...
-JUNE: [quiet] Has one winner. [hushed, grim] And it isn't a country.
+JUNE: [quiet] ...Has one winner. [hushed, grim] And it isn't a country.
 FELIX: [weakly, a tired attempt at a joke] Silver?
 JUNE: [deadpan, sad] Everybody ties for last.
 

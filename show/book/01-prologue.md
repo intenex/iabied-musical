@@ -13,7 +13,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do FELIX hold letter
 @do JUNE at door
 @do JUNE hold box
-@set door open
+@set door ajar
 @set laptop closed
 @set icecube 1
 (11:52 p.m. FELIX's kitchen. He's at the table with a letter and a glass with an ice cube in it. Keys in the door. JUNE comes in carrying a cardboard box.)
@@ -40,7 +40,7 @@ JUNE: [quietly, voice tight, holding it together] My job was making sure the AI 
 ? side why-quit "Why not fix it from the inside?"
 FELIX: [gently, trying to understand] Why not stay and fix it from the inside?
 JUNE: [tired, a little hurt] I tried. Three years. [softer, being fair] Friends of mine stayed, and they do real work. [wearily, a dry edge] But at a lab racing to be first, the safety team is the people saying "careful" while everyone else says "faster."
-FELIX: [earnest, trying to help] Somebody has to say careful.
+FELIX: [earnest, trying to help] Somebody has to say "careful."
 JUNE: [quiet, deadpan, worn out] Saying careful isn't a plan.
 ?end
 

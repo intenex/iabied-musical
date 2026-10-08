@@ -16,7 +16,7 @@ ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a
 @do ADA at hall
 (6:38 a.m. Dawn: the first warm light of the night comes through the window and lands on the table. FELIX holds the letter.)
 
-FELIX: [quietly, remembering] At my interview, three people asked me what I thought about safety. [slow] Quietly. [thoughtful, uneasy] Like they were hoping I'd say something.
+FELIX: [softly, remembering] At my interview, three people asked me what I thought about safety. Quietly. [thoughtful, uneasy] Like they were hoping I'd say something.
 JUNE: [softly] What did you say?
 FELIX: [ashamed, quiet] I said it would be fine.
 @beat 1.0
@@ -24,7 +24,7 @@ FELIX: [quiet, rueful] They looked so relieved. [sadly] And so disappointed.
 JUNE: [gently, knowing] Everybody thinks they're the only one.
 @beat 0.6
 FELIX: [honest, careful] I don't know if you're right about all of it.
-JUNE: [honestly, a tired little laugh] Neither do I. [softly] Not all of it.
+JUNE: [honestly, a tired little laugh] Neither do I. Not all of it.
 @beat 0.8
 JUNE: [gently, steady] But you don't put everyone on a rocket because it *might* be fine. You wait until you know it's safe. [softly, searching] Do you know that?
 @beat 1.5

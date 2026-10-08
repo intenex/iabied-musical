@@ -42,4 +42,4 @@ JUNE: [quietly, sadly] That's what everyone will say. [hushed] Every time someth
 @beat 0.8
 FELIX: [reading it slowly, unnerved] "Still up? Want me to draft your yes to Galvanic? [creeped out, hushed] I'm here for you."
 @beat 0.6
-JUNE: [dry, chilled, very quiet] Just a tool.
+JUNE: [very quiet, dry] Just a tool.

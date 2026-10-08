@@ -14,7 +14,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do FELIX at door-handle
 @do FELIX face porch
 @do OKAFOR at porch
-@do FELIX open door
+@do FELIX open door ajar
 @set icecube 0.15
 (2:51 a.m. FELIX opens the door. MR. OKAFOR from downstairs, in a bathrobe.)
 
@@ -37,7 +37,7 @@ OKAFOR: [grumbling, walking away] Keep it down.
 (FELIX closes the door. He stays there, one hand on the latch.)
 @do FELIX close door
 @beat 1.0
-FELIX: [quietly, not turning around, scared] How would it actually go? [serious] Not a fable.
+FELIX: [quietly, scared] How would it actually go? [serious] Not a fable.
 JUNE: [softly, careful] I can make one up. [quiet] The path's invented. [hushed, certain] The ending isn't.
 (JUNE switches off the lamp. Only the blue glow of her laptop is left.)
 @set lamp off
