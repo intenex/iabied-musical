@@ -6,19 +6,24 @@ act: act1
 after: point-a-stick
 before: could-a-superintelligence-do-that
 underscore: could-a-superintelligence-do-that 5
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- Objection: "'Ways we can't imagine' is unfalsifiable. Give me specifics. No magic." Sets up: the quiz's rule (only tricks humans already know); "could" is a separate question from "would" ("Don't ask why!"). Plants: June's spoon microphone; the "game show" wakes the downstairs neighbour (No. 10). Hands off to the film's announcer: "Live from Studio Nine…" -->
+<!-- Objection: "'Something we don't have a word for yet' is unfalsifiable. Give me specifics. No magic." Sets up: the quiz's one rule (only tricks humans have already done); superintelligence restated (smarter than all of us put together); "could" is a separate question from "would" ("Don't ask why!"). Plants the spoon microphone: the "game show" brings the neighbour's knock (09b) and his visit (10). Hands off to the film's announcer: "Live from Studio Nine…" -->
 
 (2:28 a.m. FELIX drops into his chair.)
 
-FELIX: Okay, that's unfalsifiable. "It'll win in ways we can't imagine." You can say that about anything. Give me something real. No magic.
-JUNE: Fine. A game.
-FELIX: A game.
-JUNE: I name a trick. You tell me if a superintelligence could pull it off. The only rule: no magic. Every trick has to be one humans have already done.
-FELIX: And if it's science fiction?
-JUNE: Buzz me.
+FELIX: "Something we don't have a word for yet." That's unfalsifiable. You can say that about anything. Give me something real. No magic.
+JUNE: Fine. A game. I name a trick, you tell me if a superintelligence, smarter than all of us put together, could pull it off. One rule: every trick is one humans have already done.
 FELIX: [warming to it] And it's *could*, not *would*. Because *would* it—
 JUNE: Different question. Don't ask why.
+
+? side speed-limits "Isn't thinking different from doing?"
+FELIX: Thinking isn't doing. Real things need experiments. Factories. Years.
+JUNE: Some do. Maybe there's no death ray to discover. But it can run a thousand experiments at once, and nature is full of tricks we haven't worked out yet.
+FELIX: So, no magic.
+JUNE: Just what nature already does. That's the game.
+?end
+
 (JUNE picks up a spoon and holds it like a microphone.)
 JUNE: [game-show voice] Live! From the kitchen table!
 FELIX: [laughing] Oh no.

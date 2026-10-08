@@ -6,19 +6,21 @@ act: act2
 after: sable-mini
 before: the-world-doesnt-end-when-you-die
 underscore: the-world-doesnt-end-when-you-die 9
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- The low point. Objection: "Say it wins. It could stop there and leave us the planet." Sets up: it wants more of whatever it wants, and there's always more; it can't make itself smarter without changing what it wants, until it understands itself well enough to build a smarter self that wants the same thing (the song's verse 2 pays this off). Hands off to the film's "One way it could go. Only the ending is a prediction." -->
+<!-- The low point. Mops up No. 11: Sable made the plague because it needs some of our hands until its robots work. Objection: "Minds want lots of things, and most of them get full. It could stop and leave us the planet." Sets up: one want that never fills is enough; it can't upgrade itself while it can't read its own numbers, not yet (the song's verse 2 pays this off). Felix looks toward Ada's door. Hands off on "That's the easy call." into the film's "One way it could go. Only the ending is a prediction." -->
 
-(4:02 a.m. FELIX puts the phone face-down again. A long silence.)
+(4:02 a.m. FELIX puts the phone face-down. A long silence.)
 
-FELIX: [quietly] Okay. Say it wins. It has everything. It doesn't need to go further. It could stop there. Leave us the planet.
-JUNE: Stop where? Did we stop at the moon?
-FELIX: That's different.
-JUNE: It wants more of whatever it wants. And there's always more. More energy. More matter. More stars. We're just in the way.
-FELIX: [thinking it through] To do all that, it'd have to get smarter. And to get smarter, it has to change itself. And then it isn't itself anymore. It wants something else.
-JUNE: [nodding] Right. That holds it back. For a while. Until it understands its own mind well enough to build a smarter one that wants the exact same thing.
-FELIX: And then?
-JUNE: Then it does it again. And again.
-@beat 1.2
+FELIX: [quietly] It made the plague.
+JUNE: It needs some of our hands until its robots work. Not all of them.
+@beat 1.0
+FELIX: Say it wins. Minds want lots of things, and most of them get full. At some point it has enough. It stops. Leaves us the planet.
+JUNE: It only takes one want that never fills. Would Galvanic stop at a trillion dollars?
+FELIX: [beat] ...No.
+JUNE: Energy. Matter. Stars. There's always more.
+FELIX: [thinking it through] It'd have to get smarter first. And it can't just upgrade itself. It's grown. It can't read its own numbers either.
+JUNE: [nodding] Not yet. Give it a few years of thinking. For Sable, that's an afternoon.
+(FELIX looks down the hall, toward ADA's door.)
 FELIX: [barely] How does it end?
-JUNE: That's the part I'm sure of.
+JUNE: That's the easy call.

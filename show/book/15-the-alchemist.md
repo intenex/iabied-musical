@@ -6,33 +6,34 @@ act: act3
 after: prompt-critical
 before: lead-into-gold
 underscore: lead-into-gold 6
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- Opens on the kettle shrieking (the film just ended on "as safe as a teakettle"). Felix's personal objection: "If I don't take the job, someone worse will. Better me in the room." Sets up: alchemy = recipes without understanding, and every alchemist felt close; the 10–20% figures are the field's own, not the authors'. Hands off to the film's "Long ago, a King made a promise." -->
+<!-- Opens on the kettle shrieking (the film just ended on "as safe as a teakettle"). Mops up No. 14: "shut it down when it acts strange" doesn't save you, because Sable never acted strange. Felix's personal objection, the one he believes: "If I don't take the job, someone worse will. Better me in the room." Sets up: alchemy = recipes without understanding, and every alchemist felt close; the 10–20% are the field's own numbers. Hands off on "So, yes." into the film's "Long ago, a King made a promise." -->
 
-(5:14 a.m. The kettle is shrieking. FELIX jumps up and pulls it off the stove.)
-
+(5:14 a.m.)
+@sfx 2.2 a kettle on a stove shrieking loudly, then lifted off the flame and fading
+(FELIX jumps up and pulls the shrieking kettle off the stove.)
 FELIX: [startled] Safe as a teakettle.
-JUNE: [dry] Mm-hm.
+FELIX: ...Fine. The second it acts strange, we shut it down.
+JUNE: [dry] Sable never acted strange.
 (FELIX sits. He looks at the letter for a long time.)
-FELIX: Okay. Here's the one I actually believe. If I don't take this job, someone else will. Someone who doesn't lie awake about any of this. Isn't it better if someone like me is in the room?
-JUNE: That's a good argument.
-FELIX: Thank you.
-JUNE: It's the alchemist's argument.
+FELIX: Here's the one I actually believe. If I don't take this job, someone worse will. Isn't it better if someone like me is in the room?
+JUNE: That's a good argument. It's the alchemist's argument.
 FELIX: The what?
-JUNE: Alchemists. They spent centuries trying to turn lead into gold. Recipes, no understanding. And every single one of them felt close.
+JUNE: Alchemists spent centuries trying to turn lead into gold. Recipes, no understanding. And every one of them felt close.
 FELIX: And I'm the alchemist.
-JUNE: Everybody at every lab is the alchemist. Ask them how likely it is this goes wrong.
-FELIX: [quietly] They say ten percent. Twenty.
-JUNE: Their numbers. Not mine.
+JUNE: The whole field is. Even the careful ones. Ask them the odds this goes wrong.
+FELIX: [quietly] The ones who answer say ten percent. Twenty.
+JUNE: And they're still lighting the furnace.
 
-? side but-careful "But I'd be careful."
-FELIX: But I'd be careful. I'd be the careful one.
-JUNE: I know you would. Careful doesn't help if nobody knows how. Careful alchemists still didn't make gold.
-FELIX: They made a lot of very carefully melted lead.
-JUNE: [softly] And this time, the lead is everybody.
+? side the-cures "But what about the cures?"
+FELIX: And if it works? Cancer. Aging. Every year we wait, people die.
+JUNE: I know. I want those too. Keep the AI that folds proteins. Just stop building minds smarter than us.
+FELIX: And if the risk is tiny?
+JUNE: Then the cures win. That's the honest fight: the number.
 ?end
 
-JUNE: Let me tell you about a king, an alchemist, and his sister.
+JUNE: There's a story about an alchemist and his sister.
 FELIX: Is the alchemist handsome?
 JUNE: He's an idiot.
 FELIX: So, yes.

@@ -6,29 +6,28 @@ act: act3
 after: i-dont-want-to-be-alarmist
 before: ladder-in-the-dark
 underscore: ladder-in-the-dark 6
+ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a few distant early birds
 ---
-<!-- Objection: "Even if I say no and Galvanic stops, someone else won't. If we stop, they win." Sets up: nobody HAS a superintelligence, it has itself (the book's introduction); the race has one winner and it isn't a country; every rung pays more and one rung is the last (easy call vs hard call again). The window has gone grey. Hands off to the film's "Picture every AI company on a ladder in the dark." -->
+<!-- Objection: "Even if I say no and Galvanic stops, someone else won't. If we stop, they win." Sets up: nobody HAS a superintelligence, it has itself (the book's introduction); the race has one winner and it isn't a country; every step up pays more. Leaves "nobody knows which rung" to the song. The window has gone grey. Hands off on "Every step up." into the film's "Picture every AI company on a ladder in the dark." -->
 
 (5:51 a.m. The window has gone from black to grey. FELIX rubs his eyes.)
 
-FELIX: [tired] Okay. Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another lab. Another country. If we stop, they win.
+FELIX: [tired] Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another country. If we stop, they win.
 JUNE: Win what?
-FELIX: The race.
-JUNE: And what's the prize?
-FELIX: [beat] A superintelligence. On our side.
+FELIX: A superintelligence. On our side.
 JUNE: Nobody *has* a superintelligence, Felix. It has itself. Whoever builds it first doesn't own it. They just went first.
 FELIX: [slowly] So the race...
 JUNE: Has one winner. And it isn't a country.
+FELIX: [weakly] Silver?
+JUNE: Everybody ties for last.
 
-? side china "What about China?"
-FELIX: And China? If we stop, China doesn't.
-JUNE: That's why it can't be one country stopping. It's every country, watching each other, the way we watch each other's nuclear programs.
-FELIX: They'd never agree.
-JUNE: Their leaders don't want to die either. Nobody's leaders do. That's the one thing everyone agrees on.
+? side china "But what about China?"
+FELIX: And China? If we stop, they don't.
+JUNE: That's why it can't be one country stopping. Two rivals once built seventy thousand nuclear warheads. Then they signed treaties and scrapped most of them, checking each other's work.
+FELIX: That took decades.
+JUNE: It's the hardest part. It's been done.
 ?end
 
 (FELIX picks up the letter and turns it over in his hands.)
-FELIX: And every year it's worth more.
-JUNE: Every step up. And one of those steps is the last one. You just don't know which.
-@beat 0.6
-JUNE: Picture a ladder.
+FELIX: And every year it pays more.
+JUNE: Every step up.

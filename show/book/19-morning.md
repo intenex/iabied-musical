@@ -6,27 +6,30 @@ act: finale
 after: shut-it-down
 before: where-theres-life
 underscore: where-theres-life 12
+ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a few distant early birds
 ---
-<!-- The resolution, at first light (the show's first warm light: the Dawn colour). Felix's quiet conversion (the finale's male voice sings it too), honest rather than total: he isn't sure she's right, but he isn't sure she's wrong, and that's enough not to bet everyone on it (the book's "rocket standard"). The hidden consensus: the people who interviewed him were worried too. He won't sign; at nine he'll ask the room. Hands off on Felix answering Ada's look ("Yeah, bug. It's morning.") into the finale's piano. Ada never speaks (show/cast.json). -->
+<!-- The resolution, at first light (the show's first warm light: the Dawn colour). The hidden consensus: the people who interviewed Felix were worried too. His quiet conversion (the finale's male voice sings it too) is honest, not total: June admits she isn't sure of all of it either, and argues the book's rocket standard (you don't put everyone aboard until you know it's safe), not "prove me wrong". He won't sign; at nine he'll ask the room. Ada never speaks (show/cast.json): Felix answers her look. Hands off into the finale's piano. -->
 
 (6:38 a.m. Dawn: the first warm light of the night comes through the window and lands on the table. FELIX holds the letter.)
 
-FELIX: [quietly] At my interview, three different people asked me what I thought about safety. Quietly. Like they were hoping I'd say something.
+FELIX: [quietly] At my interview, three people asked me what I thought about safety. Quietly. Like they were hoping I'd say something.
 JUNE: What did you say?
 FELIX: I said it would be fine.
 @beat 1.0
 FELIX: They looked so relieved. And so disappointed.
 JUNE: Everybody thinks they're the only one.
 FELIX: [beat] I don't know if you're right about all of it.
-JUNE: You don't have to know I'm right. You'd have to be sure I'm wrong. Are you?
+JUNE: [honestly] Neither do I. Not all of it.
+@beat 0.8
+JUNE: But you don't put everyone on a rocket because it *might* be fine. You wait until you know it's safe. Do you know that?
 @beat 1.5
 FELIX: ...No.
 (He sets the letter down, face-down.)
-FELIX: At nine, I'm going in. Not to sign. I'm going to stand up in that room and say, "Hands up if you think we should stop."
+FELIX: At nine, I'll show up. Not to sign. I'm going to stand up in that room and say, "Hands up if you're worried too."
 JUNE: And if nobody raises a hand?
 FELIX: Then I'll go first.
 @beat 0.8
-JUNE: [softly] Three years trying to fix it from the inside. And tonight I talked to one guy.
+JUNE: [softly] Three years trying to fix it from the inside. Turns out I needed one kitchen table.
 FELIX: Don't get cocky.
 (ADA appears in the doorway, dressed for school, backpack on, blinking at the light. She looks from one of them to the other.)
 FELIX: [softly] Yeah, bug. It's morning.

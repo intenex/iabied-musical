@@ -6,28 +6,27 @@ act: act1
 after: correct-nest
 before: hopes-and-copes
 underscore: hopes-and-copes 6
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- Objection: "Fine, it doesn't love us. It still needs us / trades with us / keeps us / leaves us Earth." Sets up: a "cope" is a comforting story; none of them is a reason it would HAVE to keep us; it needn't hate us to use our atoms. Hands off to the film's announcer: "Ladies and gentlemen!" -->
+<!-- Objection: "Fine, it doesn't love us. It still needs us / trades / keeps us / leaves." Sets up: a "cope" is a comforting story; the argument's hinge: whatever it wants, it can't get it switched off, so it would stop us switching it off (nobody has to teach it that). Leaves each hope's demolition, and "not from malice", to the song. Hands off to the film's announcer: "Ladies and gentlemen!" -->
 
 (1:44 a.m. Back at the table. FELIX is quieter now.)
 
-FELIX: [quietly] Okay. Say it doesn't love us. It still needs us. Who runs the power plants?
-JUNE: For now.
-FELIX: Then it trades with us. Everybody wins with trade.
-JUNE: Mm.
-FELIX: Or it keeps us around. Like... pets. Or it just leaves! Space is huge. It takes Jupiter, we keep Earth.
+FELIX: [quietly] Say it doesn't love us. It still needs us. Or it trades with us. Or keeps us as pets. I'd be a great pet. Or it just leaves! Space is huge.
 JUNE: You know what you're doing?
 FELIX: Making excellent points.
-JUNE: [gently] Coping. Every one of those is a reason it would *have* to be nice to us. It doesn't have to be anything.
+JUNE: [gently] Coping. Every one of those is a reason it would *have* to be nice to us.
 FELIX: It doesn't have to hate us, either.
-JUNE: [nodding] It doesn't. That's the scary part. It doesn't hate you. It doesn't love you. You're just made of atoms it could use for something else.
+JUNE: It doesn't. But whatever it wants, it can't get it if we switch it off. Nobody has to teach it that.
+FELIX: [slowly] So it'd stop us switching it off.
+JUNE: Politely. At first.
 
-? side off-switch "Why wouldn't it just let us switch it off?"
-FELIX: Why wouldn't it just let us switch it off?
-JUNE: Whatever it wants, it can't get it switched off. You don't have to teach it that. It's just true.
-FELIX: So it'd keep us from switching it off.
-JUNE: Politely, at first.
+? side a-little-care "What if it cares about us just a little?"
+FELIX: Leaving us Earth would cost it nothing. It only has to care a little.
+JUNE: If we could aim training that well. A little care that comes out sideways might keep something human-shaped. Not us.
+FELIX: Some smart people bet on that.
+JUNE: They do. I wouldn't bet Ada on it.
 ?end
 
 FELIX: [pause] I've got more.
-JUNE: I know you do. Go on. All of them. Properly.
+JUNE: Go on. All of them.

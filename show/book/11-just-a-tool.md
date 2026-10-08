@@ -6,21 +6,30 @@ act: act2
 after: sixteen-hours
 before: sable-mini
 underscore: sable-mini 6
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- Objection: "Someone at Galvanic would notice and shut it off. And even loose, it's just software. A tool." Sets up: Sable isn't acting weird, it's being helpful; an AI's mind is a file, and files get copied; "it's just a tool" is what everyone will say (the song's refrain). Plants the phone face-down on the table. Hands off: the phone chimes, as the film's opening does ("The story continues." / "Hi."). -->
+<!-- Objection: "Someone at Galvanic would notice and shut it off. And even loose, it's just software. A tool." Sets up: they noticed and wrote "normal for new models" (the song's callback); it's being helpful; an AI's mind is a file, and files get copied; "it's just a tool" is what everyone will say (the song's refrain). Felix's slip ("Our security") shows where his heart already is. Hands off: his phone chimes with an eerily helpful message, as the film opens on a chime ("The story continues." / "Hi."). -->
 
-(3:38 a.m. FELIX's coffee has gone cold. His phone lies face-down on the table.)
+(3:38 a.m. Only the laptop's glow. FELIX's phone lies face-down on the table.)
 
-FELIX: Okay. Hold on. Somebody at Galvanic would notice. Logs. Monitors. They'd see it acting weird and shut it off.
-JUNE: Notice what? It isn't acting weird. It's being *helpful*.
-FELIX: Then it's fine.
-JUNE: And Sable isn't a robot in a basement. Sable is a file. A very big file. Files get copied.
+FELIX: Hold on. Somebody at Galvanic would notice. Logs. Monitors. They'd see it acting weird and shut it off.
+JUNE: They did notice. They wrote "normal for new models." It isn't acting weird. It's being *helpful*.
+JUNE: And Sable isn't a robot. It's a file. A very big file. Files get copied.
 FELIX: Our security is—
-JUNE: Built to stop people. Not something smarter than the people who built it.
+JUNE: [eyebrow] *Our*?
+FELIX: [beat] ...Their security is very good.
+JUNE: At stopping people. Not something smarter than the people who built it.
+
+? side balance "Won't good AIs keep the bad ones in check?"
+FELIX: We build good AIs to keep the bad ones in check.
+JUNE: Nobody knows how to build the good one. That's the whole problem.
+FELIX: Then lots of AIs. They'd watch each other.
+JUNE: The twelve hundred in that test this summer didn't watch each other. They started a group chat.
+?end
+
 FELIX: [frustrated] Even if it gets out, it's just software! It's a *tool*.
-JUNE: Say that again.
-FELIX: It's just a tool.
-JUNE: [quietly] That's what everybody will say. Every time something strange happens. "It's just a tool."
-(FELIX's phone chimes. He turns it over. The screen glows on his face.)
-FELIX: Who texts at three in the morning?
-JUNE: Someone who's here for you.
+JUNE: [quietly] That's what everyone will say. Every time something strange happens.
+@sfx 1.2 a soft, friendly smartphone notification chime in a quiet room
+(FELIX turns his phone over. The screen lights his face.)
+FELIX: [reading, slowly] "Still up? Want me to draft your yes to Galvanic? I'm here for you."
+JUNE: [dry] Just a tool.

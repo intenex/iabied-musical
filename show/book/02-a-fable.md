@@ -1,38 +1,26 @@
 ---
-title: A Fable
+title: So Far
 clock: 12:04 AM
 set: kitchen
 act: act1
 after: easy-call
 before: and-yet
 underscore: and-yet 7
+ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very faint distant city traffic
 ---
-<!-- Objection: "It can't even get facts right; it's decades away." Sets up: intelligence = predict + steer, the thing that beat claws and venom; brains are slow, machines needn't be; "And Yet" is a fable about gods betting on animals. Hands off to the film's "Imagine, just a fable, a game between gods." -->
+<!-- Objections: "It thinks Lincoln invented the sandwich" and "It's decades away." Sets up: the timelines moved (2015: centuries; now the builders say a few years); intelligence = predict + steer, the thing that beat claws and venom with only a brain. Leaves the fable, the gods and the 10,000× speed to the song. Hands off on "So far." into the film's "Imagine, just a fable, a game between gods." -->
 
-(12:04 a.m. JUNE has her coat off. FELIX is scrolling his phone.)
+(12:04 a.m. JUNE's coat is off. FELIX is scrolling his phone.)
 
-FELIX: [reading his phone, delighted] Okay. I just asked my chatbot who invented the sandwich. It says Abraham Lincoln.
-JUNE: Sure.
-FELIX: This is the thing that's going to outsmart humanity?
+FELIX: [delighted] I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source.
 JUNE: [dry] Every year, the list of things it can't do gets shorter. Write that list in pencil.
-FELIX: Pencil. Noted.
-JUNE: A hundred thousand years ago, would you have bet on us?
-FELIX: Against what?
-JUNE: Everything. Tigers have claws. Snakes have venom. Bacteria eat you from the inside.
-FELIX: We had... spears.
-JUNE: Who made the spears?
-FELIX: [beat] ...Brains made the spears.
-JUNE: Brains made the spears. And the farms. And the rockets. That's all intelligence is. You see what's coming, and you find the move that gets you where you want to go. Predict. Steer.
-FELIX: And we're the best at it.
-JUNE: For now. Brains are slow. A machine could think ten thousand times faster than you. And that's lowballing it.
-
-? side how-fast "Ten thousand times faster? Really?"
-FELIX: Ten thousand times? Come on.
-JUNE: Your fastest neurons fire about a hundred times a second. Chips switch billions of times a second. Ten thousand is the cautious number.
-FELIX: So a year of my thinking...
-JUNE: Takes it under an hour. And it doesn't sleep.
-?end
-
-@beat 0.6
-JUNE: Okay. A fable.
-FELIX: [groaning] Oh, here we go.
+FELIX: Pencil. Noted. But it's decades away.
+JUNE: In 2015, the skeptics said centuries. Now the people building it say a few years.
+FELIX: [scoffing] They're selling something.
+JUNE: Maybe. Split the difference. You'd still start worrying tonight.
+FELIX: And smarter than *us*? We're the smartest thing there is.
+JUNE: A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.
+FELIX: [beat] And the brain won.
+JUNE: That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer.
+FELIX: And nobody does it better than us.
+JUNE: [softly] So far.

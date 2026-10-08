@@ -6,28 +6,27 @@ act: act3
 after: ladder-in-the-dark
 before: shut-it-down
 underscore: shut-it-down 6
+ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a few distant early birds
 ---
-<!-- Objection: "You can't stop technology. You'd need every country on Earth to agree. And what am I supposed to do? I'm one guy." Sets up: we've done it before (nuclear weapons, the ozone layer); chips are the choke point (huge numbers of special chips, from a handful of factories); everyone watches everyone's chips; all countries or it doesn't work; "one guy" is what everyone in a stadium is. Hands off to the film's "The race to build an AI smarter than every human being alive?" -->
+<!-- Objection: "You can't stop technology. You'd need every country to agree. And the recipes get cheaper every year." Sets up: not stopping technology, stopping the climb; it's been done (the nuclear non-proliferation treaty, the ozone treaty: not perfect, good enough); chips are the choke point (hundreds of thousands, from a handful of factories); stop publishing new recipes; June calls the book's enforcement heavy-handed and still prefers it; "one guy" is what everyone in a stadium is. Hands off on "So is everybody in a stadium." into the film's "The race to build an AI smarter than every human being alive?" -->
 
 (6:09 a.m. FELIX is at the window. The first birds outside.)
 
 FELIX: Then what? You can't stop technology. You'd need every country on Earth to agree.
-JUNE: Yes.
+JUNE: Not stop technology. Stop the climb. And yes. Every country.
 FELIX: That's impossible.
-JUNE: We did it with nuclear weapons. We did it with the hole in the ozone layer.
+JUNE: We've done it before. The treaty that stopped nuclear weapons spreading. The one that fixed the ozone layer. Not perfect. Good enough.
 FELIX: You can hide a lab.
-JUNE: You can't hide a data center the size of a stadium. You need hundreds of thousands of special chips, and only a handful of factories on Earth can make them. So you count the chips. Everybody watches everybody's chips.
+JUNE: You can't hide a data center the size of a stadium. It needs hundreds of thousands of special chips, from a handful of factories. So you count the chips. Everybody watches everybody's.
+FELIX: The recipes get cheaper every year. Soon it's a basement.
+JUNE: So you stop publishing new recipes, and you watch the chips while it's still a stadium. It's the most heavy-handed part of the book. I like it better than the alternative.
 
-? side enforce "And if somebody cheats?"
-FELIX: And if somebody cheats?
-JUNE: Then the rest of the world treats it the way it treats a secret bomb program. Seriously. Starting with a very sternly worded letter.
-FELIX: [dry] Terrifying.
-JUNE: It worked before, mostly. Because everyone could see what everyone else was doing.
+? side enforce "And if somebody builds one anyway?"
+FELIX: And if somebody builds one anyway?
+JUNE: First, a very serious letter. From several nuclear powers.
+FELIX: [beat] Oh.
+JUNE: And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.
 ?end
 
-FELIX: Not one country stopping alone.
-JUNE: All of them, or it doesn't work.
 FELIX: [turning to her] And what am I supposed to do? I'm one guy with a fleece vest.
 JUNE: So is everybody in a stadium.
-@beat 0.6
-JUNE: Here's the plan.
