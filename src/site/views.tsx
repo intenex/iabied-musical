@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTS, DOUBTS, SONGS, songById, nextInShow, type Song } from '../content/catalog.ts';
 import { FilmPlayer, Player, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { dragSeek } from './drag-seek.ts';
 import { Talk } from './Talk.tsx';
 import { go, markWatched, useWatched } from './state.ts';
 
@@ -188,16 +189,8 @@ function Scrub({ ps, player }: { ps: PlayerState | null; player: React.RefObject
       className="scrub"
       onPointerDown={(e) => {
         e.stopPropagation();
-        const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
-        const seek = (x: number) => player.current?.seek(((x - r.left) / r.width) * (ps?.duration ?? 1));
-        seek(e.clientX);
-        const mv = (ev: PointerEvent) => seek(ev.clientX);
-        const up = () => {
-          removeEventListener('pointermove', mv);
-          removeEventListener('pointerup', up);
-        };
-        addEventListener('pointermove', mv);
-        addEventListener('pointerup', up);
+        const r = e.currentTarget.getBoundingClientRect();
+        dragSeek(e, (x) => player.current?.seek(((x - r.left) / r.width) * (ps?.duration ?? 1)));
       }}
       onClick={(e) => e.stopPropagation()}
     >

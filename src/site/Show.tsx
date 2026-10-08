@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './show.css';
+import { dragSeek } from './drag-seek.ts';
 import type { PlayerHandle } from './Player.tsx';
 import { AfterCard, BlockedCard, EndCard, ResumeCard, SideChips } from './ShowCards.tsx';
 import { ModeSwitch, ShowChapters } from './ShowChapters.tsx';
@@ -551,17 +552,9 @@ function Transport(p: {
         className={'sc-scrub' + (timed ? '' : ' off')}
         onPointerDown={(e) => {
           if (!timed) return;
-          const r = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+          const r = e.currentTarget.getBoundingClientRect();
           const d = ps!.duration;
-          const seek = (x: number) => p.onSeek(Math.max(0, Math.min(d - 0.05, ((x - r.left) / r.width) * d)));
-          seek(e.clientX);
-          const mv = (ev: PointerEvent) => seek(ev.clientX);
-          const up = () => {
-            removeEventListener('pointermove', mv);
-            removeEventListener('pointerup', up);
-          };
-          addEventListener('pointermove', mv);
-          addEventListener('pointerup', up);
+          dragSeek(e, (x) => p.onSeek(Math.max(0, Math.min(d - 0.05, ((x - r.left) / r.width) * d))));
         }}
       >
         <div className="track" />
