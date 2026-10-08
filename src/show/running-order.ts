@@ -24,7 +24,8 @@ const scene = (n: number, act: ShowItem & { kind: 'scene' } extends { act: infer
 export const RUNNING_ORDER: ShowItem[] = [
   scene(0, 'overture'),
   ...SONGS.flatMap((s): ShowItem[] => [
-    ...(s.n === 10 ? [{ kind: 'break', id: 'intermission', title: 'Intermission' } as ShowItem] : []),
+    // Act I ends on a knock at the door (book-09b, a stinger), then the intermission
+    ...(s.n === 10 ? [{ kind: 'scene', id: 'book-09b', title: 'A Knock', act: 'act1' } as ShowItem, { kind: 'break', id: 'intermission', title: 'Intermission' } as ShowItem] : []),
     scene(s.n, s.act),
     { kind: 'song', id: s.id },
   ]),

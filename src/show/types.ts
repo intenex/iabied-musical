@@ -15,7 +15,7 @@ import type { Act, Film } from '../content/catalog.ts';
 
 /** the scene file's front matter */
 export interface SceneMeta {
-  /** 'book-01' … (file show/book/01-prologue.md → id book-01) */
+  /** 'book-01' … (file show/book/01-prologue.md → id book-01; 09b-knock.md → book-09b) */
   id: string;
   title: string;
   /** the kitchen clock, e.g. '11:52 PM' (drives the window light: night → dawn) */
@@ -29,6 +29,8 @@ export interface SceneMeta {
   after?: string;
   /** fade the next song's instrumental in under the last `lead` seconds of the scene */
   underscore?: { song: string; lead: number };
+  /** room tone under the whole scene, as a sound-generation prompt ("a quiet kitchen at night, fridge hum") */
+  ambience?: string;
 }
 
 /** one spoken line: `JUNE: [tired] They're going to *build* it--` */
@@ -76,7 +78,21 @@ export interface ScriptBeat {
   src: number;
 }
 
-export type ScriptItem = ScriptLine | ScriptDirection | ScriptShot | ScriptBeat;
+/**
+ * `@sfx 1.8 three hard knocks on an apartment door` — a sound effect (ElevenLabs sound generation,
+ * cached like the voices) that holds the timeline for its length; `@sfx~ 6 a kettle starting to hiss`
+ * plays UNDER what follows without holding it.
+ */
+export interface ScriptSfx {
+  kind: 'sfx';
+  seconds: number;
+  prompt: string;
+  under: boolean;
+  side?: string;
+  src: number;
+}
+
+export type ScriptItem = ScriptLine | ScriptDirection | ScriptShot | ScriptBeat | ScriptSfx;
 
 /** `? side why-birds "Why birds?"` … `?end`: an optional question the viewer can ask in play-along mode */
 export interface SideQuestion {
@@ -121,7 +137,7 @@ export interface TimedDialogue {
 
 export interface TimedEvent {
   t: number;
-  kind: 'direction' | 'shot' | 'beat';
+  kind: 'direction' | 'shot' | 'beat' | 'sfx';
   text: string;
   /** the spoken line this event precedes */
   line?: number;

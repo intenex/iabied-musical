@@ -10,6 +10,7 @@ import type { SceneMeta, SceneScript, ScriptItem, SideQuestion } from './types.t
  *   set: kitchen
  *   before: easy-call
  *   underscore: easy-call 12        ← the next song's instrumental fades in 12 s before the end
+ *   ambience: a quiet kitchen at night, fridge hum   ← room tone under the whole scene
  *   ---
  *   (FELIX at the table, reading a letter.)      ← stage direction
  *   FELIX: You're still in your work clothes.    ← a line
@@ -18,6 +19,8 @@ import type { SceneMeta, SceneScript, ScriptItem, SideQuestion } from './types.t
  *   FELIX: Wait, you--                           ← -- : cut off by the next line
  *   @beat 1.5                                    ← silence before the next line
  *   @shot close JUNE                             ← camera override for the next line
+ *   @sfx 1.8 three hard knocks on a door         ← a sound effect that holds the timeline 1.8 s
+ *   @sfx~ 6 a kettle starting to hiss            ← a sound effect UNDER what follows (doesn't hold it)
  *   ? side why-birds "Why birds?"                ← play-along side question, until ?end
  *   ?end
  *   <!-- comments are ignored -->
@@ -37,7 +40,7 @@ export function parseScript(src: string, file = 'scene'): SceneScript {
       if (k === 'underscore') {
         const [song, lead] = v.split(/\s+/);
         meta.underscore = { song, lead: Number(lead) || 10 };
-      } else if (k === 'id' || k === 'title' || k === 'clock' || k === 'set' || k === 'before' || k === 'after') meta[k] = v;
+      } else if (k === 'id' || k === 'title' || k === 'clock' || k === 'set' || k === 'before' || k === 'after' || k === 'ambience') meta[k] = v;
       else if (k === 'act') meta.act = v as SceneMeta['act'];
     }
     i++;
@@ -80,11 +83,16 @@ export function parseScript(src: string, file = 'scene'): SceneScript {
       items.push({ kind: 'direction', text: s.slice(1, -1).trim(), side, src: n });
       continue;
     }
-    const at = /^@(\w+)\s*(.*)$/.exec(s);
+    const at = /^@(\w+)(~?)\s*(.*)$/.exec(s);
     if (at) {
-      if (at[1] === 'beat') items.push({ kind: 'beat', seconds: Number(at[2]) || 1, side, src: n });
-      else if (at[1] === 'shot') items.push({ kind: 'shot', spec: at[2].trim(), side, src: n });
-      else throw new Error(`${file}:${n}: unknown directive @${at[1]} (use @beat or @shot)`);
+      const [, word, tilde, rest] = at;
+      if (word === 'beat') items.push({ kind: 'beat', seconds: Number(rest) || 1, side, src: n });
+      else if (word === 'shot') items.push({ kind: 'shot', spec: rest.trim(), side, src: n });
+      else if (word === 'sfx') {
+        const m = /^([\d.]+)\s+(.+)$/.exec(rest.trim());
+        if (!m) throw new Error(`${file}:${n}: @sfx needs a length and a description: @sfx 1.8 three knocks on a door`);
+        items.push({ kind: 'sfx', seconds: Number(m[1]), prompt: m[2].trim(), under: tilde === '~', side, src: n });
+      } else throw new Error(`${file}:${n}: unknown directive @${word} (use @beat, @shot or @sfx)`);
       continue;
     }
     const line = /^([A-Z][A-Z0-9_]*)\s*:\s*(.+)$/.exec(s);
@@ -114,9 +122,9 @@ export function splitLine(raw: string) {
   return { tts, text, tags, emph, interrupted };
 }
 
-/** show/book/01-prologue.md → book-01; a bare id passes through */
+/** show/book/01-prologue.md → book-01, 09b-knock.md → book-09b; a bare id passes through */
 export function idFromFile(file: string) {
   const base = file.split('/').pop()!.replace(/\.md$/, '');
-  const m = /^(\d+)-/.exec(base);
+  const m = /^(\d+[a-z]?)-/.exec(base);
   return m ? `book-${m[1]}` : base;
 }
