@@ -78,14 +78,27 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   4. **June's hair:** the hair cap stops high on the sides and back, so the side of her head reads as bald behind the ear (38, 56 and 80 s). Pulled-back hair should cover the sides down to the nape.
   5. **Landscape OTS slivers (8–20 s):** the near "sliver" there is the open box flap, a bright beige wedge. When the near shoulder is out of frame, keep props out of the edge, or let the sliver be June's shoulder or hair.
 
-## Resume here (after the usage window resets)
+## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
-1. Read `docs/progress/show-notes/look-toy.md` if it exists: look-toy's resume note.
-2. Run `git log --oneline -30`.
-3. Re-brief a production-toy builder from that note, or continue look-toy if it's still alive. The round-1 notes on book-01 are in the note.
-4. Review book-01 at full size in both aspects, plus the preview MP4 if look-toy rendered one into the scratchpad. Send the user the preview.
-5. Release scenes in order once they pass (step 1 of Next steps).
-6. After book-01, release 00 and 20 too, once the user has heard the medleys.
+**State:**
+- **book-01 r1** is rendering for release from 5bfb6abf (clean worktree `out/wtshow`, `show-release` preview on :5182; log `out/scenes/release-01-r1.log`).
+  - If the session ended mid-release: check whether `out/films-site/book-01/r1` exists. If it doesn't, re-run `bash render/scene.sh book-01 r1 http://127.0.0.1:5182 3`, after rebuilding the worktree at that commit or later.
+- **The rest of the book-01 release:**
+  1. Add `'book-01': 'r1'` to `src/show/scene-films.ts`, then commit and push.
+  2. `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (never `--force`).
+  3. Deploy the site from a clean worktree (see 13-handoff step 9; copy `.vercel/project.json` into it).
+  4. Verify that `https://iabied-musical.vercel.app/#/show/book-01` plays the film.
+  5. Send the user the 540p phone cut (`out/scenes/book-01_*`; encode to ≤30 MB if needed).
+- **book-02** is approved (toy-scenes). Release it next, the same way, after a quick check with its latest commits.
+- **toy-scenes** was on 03; its resume note is `docs/progress/show-notes/look-toy.md`. Order: 03…09, 09b, 10–13 (dark kitchen), 14…19.
+- **toy-props** has finished the QA tool, the glass, doors and the closer, the dark kitchen, dawn, the fourth floor, the bow fixes and the entry light. Next: the side-question QA (15 sides), then fresh 00/20 previews (the overture restaged so June is already inside with the door ajar, matching 01's first frame). Resume note: `docs/progress/show-notes/toy-props.md`.
+- **The user's open asks:** Suno cues (`docs/show-music.md`, waiting for takes in `songs/show-cues/`). Still unanswered: the optional `out/` deletions, and the end-card credits on 05/06.
+
+**Steps:**
+1. Run `git log --oneline -30` and read both resume notes.
+2. Finish the book-01 release (above).
+3. Re-brief toy-scenes and toy-props as fresh agents from their notes, with the same file ownership as before: toy-scenes owns character, rig, sculpt, materials, bake, worker, poses, perform and look; toy-props owns set*, exterior/* and the QA tool.
+4. Review each scene's sheets plus the toy-qa report, and release scenes in order.
 
 ## If a session ends mid-way
 
