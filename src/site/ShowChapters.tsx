@@ -1,0 +1,115 @@
+import { songById } from '../content/catalog.ts';
+import type { SceneScript } from '../show/types.ts';
+import type { Mode } from './ShowSlot.tsx';
+import { fmt, GROUP_LABEL, groupOf, ORDER, pad2, sceneNumber, voicedDurations, type Group } from './ShowData.tsx';
+import { useWatched } from './state.ts';
+
+/**
+ * The program: every item of the show by act (scenes and songs), the current
+ * one marked. Click to jump. Also holds the Watch | Play along switch.
+ */
+export function ShowChapters({
+  open,
+  current,
+  scripts,
+  mode,
+  onMode,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  current: number;
+  scripts: Map<string, SceneScript>;
+  mode: Mode;
+  onMode: (m: Mode) => void;
+  onPick: (idx: number) => void;
+  onClose: () => void;
+}) {
+  const watched = useWatched();
+  const groups: { g: Group; items: number[] }[] = [];
+  ORDER.forEach((it, i) => {
+    const g = groupOf(it);
+    if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items: [] });
+    groups[groups.length - 1].items.push(i);
+  });
+  return (
+    <>
+      <div className={'chap-scrim' + (open ? ' open' : '')} onClick={onClose} />
+      <aside className={'chapters' + (open ? ' open' : '')} aria-hidden={!open} onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+        <div className="chap-head">
+          <div>
+            <div className="chap-k">Tonight’s running order</div>
+            <h3>The program</h3>
+          </div>
+          <button className="chap-x" onClick={onClose} aria-label="Close the program">
+            ✕
+          </button>
+        </div>
+        <div className="chap-mode">
+          <ModeSwitch mode={mode} onMode={onMode} />
+          <p>{mode === 'watch' ? 'One continuous film. It never stops to ask.' : 'Ask the characters questions between scenes. The intermission waits for you.'}</p>
+        </div>
+        <div className="chap-list">
+          {groups.map(({ g, items }, gi) => (
+            <div key={gi} className="chap-group">
+              <div className="chap-act">{GROUP_LABEL[g]}</div>
+              {items.map((i) => {
+                const it = ORDER[i];
+                const cur = i === current;
+                if (it.kind === 'song') {
+                  const s = songById(it.id);
+                  return (
+                    <button key={i} className={'chap song' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
+                      <span className="cn">No. {pad2(s?.n ?? 0)}</span>
+                      <span className="ct">{s?.title}</span>
+                      <span className={'cw' + (watched.has(it.id) ? ' done' : '')}>{s ? fmt(s.minutes * 60) : ''}</span>
+                    </button>
+                  );
+                }
+                if (it.kind === 'break') {
+                  return (
+                    <button key={i} className={'chap brk' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
+                      <span className="cn">—</span>
+                      <span className="ct">Intermission</span>
+                      <span className="cw" />
+                    </button>
+                  );
+                }
+                const sc = scripts.get(it.id);
+                const n = sceneNumber(it.id);
+                const label = sc?.meta.title || it.title;
+                const d = voicedDurations.get(it.id);
+                return (
+                  <button key={i} className={'chap scene' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
+                    <span className="cn" aria-label={n === 0 || n === 20 ? undefined : `Scene ${n}`}>
+                      <i />
+                    </span>
+                    <span className="ct">
+                      {label}
+                      {sc?.meta.clock && <span className="cc">{sc.meta.clock}</span>}
+                    </span>
+                    <span className="cw">{it.film ? 'film' : d ? fmt(d) : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export function ModeSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
+  return (
+    <div className="mode-switch" role="radiogroup" aria-label="Mode">
+      <button role="radio" aria-checked={mode === 'watch'} className={mode === 'watch' ? 'on' : ''} onClick={() => onMode('watch')}>
+        Watch
+      </button>
+      <button role="radio" aria-checked={mode === 'play'} className={mode === 'play' ? 'on' : ''} onClick={() => onMode('play')}>
+        Play along
+      </button>
+      <i className={'knob ' + mode} aria-hidden />
+    </div>
+  );
+}

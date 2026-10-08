@@ -35,11 +35,11 @@ export function Curtain() {
         </h1>
         <p className="subtitle">Every argument in the book, set to music. The videos are live code, rendered in your browser. Watch the whole show, or start with the part you don't believe.</p>
         <div className="doors">
-          <button className="door primary" onClick={() => go({ view: 'theater', song: 'easy-call', mode: 'show' })}>
+          <button className="door primary" onClick={() => go({ view: 'show', mode: 'watch' })}>
             <span className="d-arrow">▶</span>
             <div className="d-k">Door one</div>
-            <div className="d-t">Watch the show</div>
-            <div className="d-s">From the overture to the finale · about 58 minutes</div>
+            <div className="d-t">Watch the whole show</div>
+            <div className="d-s">The songs and the story between them, overture to curtain call</div>
           </button>
           <button className="door" onClick={() => go({ view: 'doubt' })}>
             <span className="d-arrow">?</span>

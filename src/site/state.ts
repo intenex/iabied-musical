@@ -6,6 +6,8 @@ export type Route =
   | { view: 'curtain' }
   | { view: 'doubt' }
   | { view: 'theater'; song: string; mode: 'show' | 'branch' }
+  /** the whole show (songs + book scenes): #/show, #/show/<itemId>, add /play for play-along mode */
+  | { view: 'show'; item?: string; mode: 'watch' | 'play' }
   | { view: 'map' }
   | { view: 'act' };
 
@@ -16,6 +18,12 @@ export function parseHash(h: string): Route {
       return { view: 'doubt' };
     case 'song':
       return { view: 'theater', song: parts[1] ?? 'easy-call', mode: parts[2] === 'show' ? 'show' : 'branch' };
+    case 'show': {
+      const rest = parts.slice(1).filter(Boolean);
+      const mode = rest.includes('play') ? 'play' : 'watch';
+      const item = rest.find((p) => p !== 'play' && p !== 'watch');
+      return { view: 'show', item: item ? decodeURIComponent(item) : undefined, mode };
+    }
     case 'map':
       return { view: 'map' };
     case 'act':
@@ -25,9 +33,14 @@ export function parseHash(h: string): Route {
   }
 }
 
+export function hashFor(r: Route) {
+  if (r.view === 'theater') return `#/song/${r.song}/${r.mode}`;
+  if (r.view === 'show') return `#/show${r.item ? `/${encodeURIComponent(r.item)}` : ''}${r.mode === 'play' ? '/play' : ''}`;
+  return r.view === 'curtain' ? '#/' : `#/${r.view}`;
+}
+
 export function go(r: Route) {
-  const h =
-    r.view === 'theater' ? `#/song/${r.song}/${r.mode}` : r.view === 'curtain' ? '#/' : `#/${r.view}`;
+  const h = hashFor(r);
   if (location.hash !== h) location.hash = h;
 }
 
