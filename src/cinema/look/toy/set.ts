@@ -13,6 +13,7 @@ import { buildFurniture, type FurnitureParts } from './set-furniture.ts';
 import { buildProps, restMatrix, LID_OPEN, type PropParts, type PropRig } from './set-props.ts';
 import { buildCity, type City } from './set-city.ts';
 import { night } from './set-night.ts';
+import { openness, leafAngle } from './set-openings.ts';
 import { drawPhone } from './set-tex.ts';
 
 /**
@@ -58,11 +59,7 @@ export const LAMP_OUT = 0.8;
 export const LAMP_UP = 0.5;
 /** blackout fade (s) */
 export const BLACKOUT = 0.6;
-/** casement / freezer / laptop lid / ice transitions (s) */
-const SASH_T = 1.2;
-const FREEZER_T = 0.7;
-/** the corner fridge's door stops at the wall: just under a right angle */
-const FREEZER_OPEN = 1.5;
+/** laptop lid / ice transitions (s); the door, casement and freezer swing in set-openings.ts */
 const LID_T = 0.8;
 const ICE_T = 1.5;
 /** light levels at full (lamp on): tune the look of the room here */
@@ -376,13 +373,14 @@ export class KitchenSet {
     this.room.clock.minute.rotation.z = -((hours % 1) * Math.PI * 2);
 
     // ---- openings
-    this.room.sashPivot.rotation.y = WINDOW.sash.openAngle * this.openAmount(st, 'window', SASH_T);
-    const doorOpen = this.openAmount(st, 'door', DOOR.swing);
-    this.room.doorPivot.rotation.y = -DOOR.openAngle * doorOpen;
+    // the leaves swing over the Blocking's SWING from `since` (the hand on the handle): set-openings.ts
+    this.room.sashPivot.rotation.y = leafAngle('window', openness(st, 'window'));
+    const doorOpen = openness(st, 'door');
+    this.room.doorPivot.rotation.y = leafAngle('door', doorOpen);
     this.lights.landing.intensity = LIGHT.landing * clamp01(doorOpen * 3);
     (this.room.doorLeak.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - clamp01(doorOpen * 4));
-    const fr = this.openAmount(st, 'freezer', FREEZER_T);
-    this.kitchen.freezerPivot.rotation.y = FREEZER_OPEN * fr;
+    const fr = openness(st, 'freezer');
+    this.kitchen.freezerPivot.rotation.y = leafAngle('freezer', fr);
     setGlow(this.kitchen.freezerGlow, 1.1 * clamp01(fr * 3));
     this.lights.freezer.intensity = LIGHT.freezer * clamp01(fr * 2.5);
 

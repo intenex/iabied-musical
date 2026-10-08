@@ -254,6 +254,13 @@ export const MARK_POS: Record<string, MarkPos> = {
   stove: { x: 1.27, z: -1.36, yaw: PI },
   freezer: { x: 1.92, z: -1.22, yaw: PI },
   fridge: { x: 1.92, z: -1.22, yaw: PI },
+  // where someone stands to work an opening by its handle, clear of the leaf's swing (set-openings.ts)
+  /** the front door's latch side, inside: the room-side lever within reach, the swing passing in front */
+  'door-handle': { x: 1.96, z: -0.08, yaw: 2.35 },
+  /** in front of the radiator, the casement's handle (its right edge) ahead and to the right */
+  'window-handle': { x: -0.58, z: -2.02, yaw: PI },
+  /** left of the fridge, in front of the stove's end: the freezer's bar within reach, its swing beside */
+  'freezer-handle': { x: 1.47, z: -1.32, yaw: 2.52 },
   // offstage
   outside: { x: 3.4, z: 1.3, yaw: 0 },
   hall: { x: -3.2, z: -0.75, yaw: PI / 2 },

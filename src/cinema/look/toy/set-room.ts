@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DOOR, DOORWAY, DRESSING, HALL, PORCH, ROOM, WINDOW, PENDANT, LAMP_SWITCH } from './set-layout.ts';
+import { OPENINGS } from './set-openings.ts';
 import { glowMat, glowPool, type SetKit } from './set-kit.ts';
 import { herringbone, HERRING_TILE, rug, plate, doormat, print, crayon, clockFace, spines, rng, COPY } from './set-tex.ts';
 
@@ -211,7 +212,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   // the casement (lower middle): its own frame and glass, hinged on its left edge
   const S = W.sash;
   const sashPivot = new THREE.Group();
-  sashPivot.position.set(S.x0 + 0.018, 0, gz - 0.012);
+  sashPivot.position.set(...OPENINGS.window.pivot);
   root.add(sashPivot);
   {
     const sw = S.x1 - S.x0 - 0.036;
@@ -273,7 +274,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   box(trimM, wr, wr + cd, 0, D.height + cw, D.z1, D.z1 + cw);
   box(trimM, wr, wr + cd, D.height, D.height + cw, D.z0 - cw, D.z1 + cw);
   const doorPivot = new THREE.Group();
-  doorPivot.position.set(D.hinge[0] + 0.012, 0, D.hinge[1] + 0.008);
+  doorPivot.position.set(...OPENINGS.door.pivot);
   root.add(doorPivot);
   {
     const doorM = V({ color: PAL.door, rough: 0.5, sheen: 0.2, coat: 0.35, coatRough: 0.3, wrap: 0.2, envI: 0.3 });

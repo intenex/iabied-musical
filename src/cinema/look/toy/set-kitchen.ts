@@ -3,6 +3,7 @@ import { KITCHEN, ROOM, DRESSING } from './set-layout.ts';
 import { glowMat, type SetKit } from './set-kit.ts';
 import { tiles, homework, oak, rng, spines } from './set-tex.ts';
 import { PAL } from './set-room.ts';
+import { OPENINGS } from './set-openings.ts';
 
 /**
  * THE KITCHEN RUN (back wall, Felix's side): sage cabinets with brass pulls, a
@@ -273,7 +274,7 @@ export function buildKitchen(kit: SetKit): KitchenParts {
   }
   // the freezer door on its pivot (hinged on the right edge)
   const freezerPivot = new THREE.Group();
-  freezerPivot.position.set(F.x1 - 0.005, 0, fz1 - doorT);
+  freezerPivot.position.set(...OPENINGS.freezer.pivot);
   root.add(freezerPivot);
   {
     const h0 = F.freezerY + 0.004, h1 = F.h - 0.005;
