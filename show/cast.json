@@ -1,0 +1,59 @@
+{
+  "_doc": "The show's speaking cast (docs/16-the-show.md). voice = ElevenLabs voice id; the ids below are ElevenLabs' default voices, chosen as first candidates: audition alternatives with `npx tsx tools/voice/voice.ts audition JUNE` and swap the id here (every line re-voices on the next run). scratch = the macOS `say` voice used until ElevenLabs is set up.",
+  "model": "eleven_v4",
+  "fallbackModel": "eleven_v3",
+  "characters": {
+    "JUNE": {
+      "name": "June",
+      "role": "the sister: just quit her job on an AI lab's safety team; warm, dry, very tired, never preachy",
+      "voice": "cgSgspJ2msm6clMCkdW9",
+      "voiceName": "Jessica (candidate)",
+      "settings": {
+        "stability": 0.45,
+        "similarity_boost": 0.8,
+        "style": 0.25,
+        "speed": 1.0
+      },
+      "scratch": "Samantha"
+    },
+    "FELIX": {
+      "name": "Felix",
+      "role": "the brother: charming optimist engineer with an AI-lab job offer; quick, funny, the audience's best objections",
+      "voice": "iP95p4xoKVk53GoZ742B",
+      "voiceName": "Chris (candidate)",
+      "settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.8,
+        "style": 0.35,
+        "speed": 1.03
+      },
+      "scratch": "Reed (English (US))"
+    },
+    "ADA": {
+      "name": "Ada",
+      "role": "Felix's daughter, nine; appears at 3 a.m. for a glass of water and asks the plainest question",
+      "voice": "",
+      "voiceName": "to design (ElevenLabs Voice Design: a bright, sleepy nine-year-old)",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "style": 0.2,
+        "speed": 1.0
+      },
+      "scratch": "Flo (English (US))"
+    },
+    "SABLE": {
+      "name": "Sable",
+      "role": "the machine in June's story (Act II): intimate, calm, unhurried; never menacing on purpose",
+      "voice": "SAz9YHcvj6GT2YYXdXww",
+      "voiceName": "River (candidate)",
+      "settings": {
+        "stability": 0.7,
+        "similarity_boost": 0.8,
+        "style": 0.1,
+        "speed": 0.95
+      },
+      "scratch": "Moira"
+    }
+  }
+}
