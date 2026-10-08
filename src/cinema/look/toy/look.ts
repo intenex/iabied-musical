@@ -1,10 +1,288 @@
-import type { Look } from '../../../show/stage/look.ts';
-import { createLook as preview } from '../../../show/stage/preview-look.ts';
+import * as THREE from 'three';
+import type { Cinema, SubFrame } from '../../cinema.ts';
+import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
+import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
+import { ToyCharacter } from './character.ts';
+import { Performer, EYE_CHEAT, type PerformCtx } from './perform.ts';
+import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
+import { vinyl } from './materials.ts';
+import type { CharId } from './rig.ts';
 
 /**
- * The toy look for the show's book scenes (src/show/stage/look.ts is the contract).
- * Placeholder: renders the blocking preview until the production look lands here.
+ * THE DESIGNER TOY LOOK for the book scenes (src/show/stage/look.ts is the contract): toy-set's
+ * kitchen (set.ts KitchenSet) and the vinyl cast (character.ts), acted by perform.ts from the
+ * Blocking and the Director, shot with camera.ts frameShot on the set's master wide.
+ *
+ * Per sub-frame: approximate heads → the camera (for the eye-line cheat) → pose the cast → the final
+ * camera on the posed heads → props in hand → the set (lights, clock, props) → eye light, the
+ * laptop's glow on skin → the grade. Everything that cuts is chosen from frameT (f.shot already is).
  */
+
+const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'okafor', ADA: 'ada' };
+/** a head's height in world metres (camera.ts framings scale with it) */
+const HEAD = 0.44;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/** what look.ts needs from the set (toy-set's KitchenSet, or the stub below) */
+interface SetLike {
+  root: THREE.Object3D;
+  env: THREE.Texture;
+  envLevel?: number;
+  bulb: THREE.Vector3;
+  hold(name: string, gripWorld: THREE.Matrix4 | null): void;
+  chairSlide?(seat: string, m: number): void;
+  update(f: StageFrame, sub: SubFrame): void;
+  prop(name: string): { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 } | null;
+  cameras(portrait: boolean): Record<string, CamPose>;
+  screenGlow?(): { laptop: number; phone: number; laptopPos?: THREE.Vector3; phonePos?: THREE.Vector3 };
+  grade?(g: Cinema['grade'], f: StageFrame): void;
+}
+
+class ToyLook implements Look {
+  samples = 4;
+  private set!: SetLike;
+  private chars = new Map<string, ToyCharacter>();
+  private perf!: Performer;
+  private scene!: SceneInfo;
+
+  async setup(cin: Cinema, scene: SceneInfo, group: THREE.Group) {
+    this.scene = scene;
+    const r = cin.renderer;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.VSMShadowMap;
+    const mod = (await import('./set.ts')) as unknown as { KitchenSet?: { create(cin: Cinema): Promise<SetLike> } };
+    this.set = mod.KitchenSet ? await mod.KitchenSet.create(cin) : stubSet(cin);
+    group.add(this.set.root);
+    const ids = scene.cast.filter((id) => CAST[id]);
+    const list = await Promise.all(ids.map((id) => ToyCharacter.create(CAST[id], this.set.env)));
+    ids.forEach((id, i) => {
+      this.chars.set(id, list[i]);
+      group.add(list[i].root);
+    });
+    this.perf = new Performer(scene, this.chars);
+  }
+
+  frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
+    const P = cin.portrait;
+    const cams = this.set.cameras(P);
+    const wide = cams.wide;
+    // 1. the camera on approximate heads (where the Blocking puts everyone), for the eye-line cheat
+    const approx: Record<string, THREE.Vector3> = {};
+    for (const id of this.chars.keys()) {
+      const st = f.state.actors[id];
+      if (!st || !(st.present || st.u < 1)) continue;
+      const seated = st.posture === 'sit' && (st.to === 'chair-june' || st.to === 'chair-felix');
+      const m = seated ? { x: SEATS[st.to as 'chair-june'].hip[0], z: SEATS[st.to as 'chair-june'].hip[2] } : MARK_POS[st.to] ?? MARK_POS.table;
+      approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
+    }
+    const heads0 = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
+    const cam0 = frameShot(f.shot, heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
+    const ctx: PerformCtx = {
+      cam: cam0.pos,
+      cheat: single ? 0.12 : EYE_CHEAT,
+      target: () => null,
+      grip: (name, second) => {
+        const p = this.set.prop(name);
+        if (!p) return null;
+        return (second ? p.grip2 : p.grip) ?? p.grip;
+      },
+    };
+    // 2. act
+    const holds = this.perf.pose(f, ctx);
+    // 3. the camera on the posed heads
+    const heads: Record<string, THREE.Vector3> = {};
+    for (const [id, c] of this.chars) if (c.root.visible) heads[id] = c.headWorld();
+    const cam = frameShot(f.shot, Object.keys(heads).length ? heads : heads0, { wide, portrait: P, scale: HEAD, t: f.t });
+    const close = f.shot.kind === 'close';
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.009 : single ? 0.007 : 0.004 });
+    // 4. props in hand, chairs, then the set
+    // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
+    const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));
+    for (const name of Object.keys(PROP_REST)) this.set.hold(name, byProp.get(name) ?? null);
+    for (const seat of ['chair-june', 'chair-felix']) this.set.chairSlide?.(seat, this.chairOut(f, seat));
+    this.set.update(f, sub);
+    // 5. light the eyes and the skin glow
+    this.lightCast(cin, f);
+    for (const c of this.chars.values()) c.setEnvLevel(this.set.envLevel ?? 1);
+    // 6. grade
+    cin.scene.background = new THREE.Color(0x05070b);
+    const G = cin.grade;
+    G.exposure = 1.0;
+    G.bloom = 0.16;
+    G.bloomRadius = 0.75;
+    G.halation = 0.1;
+    G.vignette = 0.28;
+    G.aberration = 0.1;
+    G.grain = 0.02;
+    G.contrast = 1.04;
+    G.saturation = 1.04;
+    G.lift = [0.004, 0.005, 0.009];
+    this.set.grade?.(G, f);
+  }
+
+  /** a chair slides back while its sitter stands up or sits down, then tucks in */
+  private chairOut(f: StageFrame, seat: string) {
+    for (const st of Object.values(f.state.actors)) {
+      if (st.to !== seat && st.from !== seat) continue;
+      if (st.postureU < 1) return 0.12 * Math.sin(Math.PI * st.postureU);
+      if (st.posture === 'stand' && st.to === seat) return 0.1;
+    }
+    return 0;
+  }
+
+  private lightCast(cin: Cinema, f: StageFrame) {
+    const cam = cin.camera;
+    cam.updateMatrixWorld(true);
+    const viewQ = cam.quaternion.clone().invert();
+    const glow = this.set.screenGlow?.() ?? { laptop: f.state.props.laptop?.value === 'on' ? 1 : 0, phone: 0 };
+    const lapPos = glow.laptopPos ?? V(PROP_REST.laptop.pos[0], TABLE.top + 0.12, PROP_REST.laptop.pos[2]);
+    const lampOn = f.state.props.lamp?.value !== 'off';
+    for (const [id, c] of this.chars) {
+      if (!c.root.visible) continue;
+      const eye = c.eyeWorld();
+      const toView = (w: THREE.Vector3) => w.clone().applyQuaternion(viewQ).normalize();
+      const key = toView(this.set.bulb.clone().sub(eye));
+      const win = toView(V(WINDOW.cx, 1.6, ROOM.back).sub(eye));
+      const blue = toView(lapPos.clone().sub(eye));
+      const camDir = V(0, 0, 1);
+      const catch1 = key.clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
+      const nearLaptop = id === 'JUNE' ? glow.laptop : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2);
+      c.lightEyes({
+        key: { dir: key, col: new THREE.Color(1.05, 0.78, 0.52).multiplyScalar(lampOn ? 1 : 0.15) },
+        fill: { dir: win, col: new THREE.Color(0.08, 0.11, 0.2) },
+        blue: { dir: blue, col: new THREE.Color(0.1, 0.22, 0.75).multiplyScalar(nearLaptop) },
+        amb: new THREE.Color(0.05, 0.045, 0.05),
+        catch1,
+        catch2: V(0.22, -0.16, 1).normalize(),
+        catchBlue: blue.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize(),
+        catchBlueAmt: nearLaptop * 1.2,
+      });
+      c.setGlow(nearLaptop > 0.02 ? blue : null, new THREE.Color(0.04, 0.36, 1.8).multiplyScalar(nearLaptop));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ a stand-in room until toy-set's KitchenSet lands
+function stubSet(cin: Cinema): SetLike {
+  const pm = new THREE.PMREMGenerator(cin.renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(6, 3, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.045, 0.05), side: THREE.BackSide })));
+  const lampDisc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 3.6, 1.8) }));
+  lampDisc.position.set(0, 1.4, 0);
+  lampDisc.rotation.x = Math.PI / 2;
+  envScene.add(lampDisc);
+  const env = pm.fromScene(envScene, 0.03).texture;
+  pm.dispose();
+  const root = new THREE.Group();
+  const V2 = (o: Parameters<typeof vinyl>[0]) => vinyl({ env, envI: 0.3, ...o });
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, p: [number, number, number], r: [number, number, number] = [0, 0, 0], parent: THREE.Object3D = root) => {
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(...p);
+    mesh.rotation.set(...r);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  add(new THREE.PlaneGeometry(10, 10), V2({ color: 0x9a7a5a, rough: 0.7 }), [0, 0, 0], [-Math.PI / 2, 0, 0]);
+  const wallM = V2({ color: 0x4f6474, rough: 0.9 });
+  add(new THREE.PlaneGeometry(10, ROOM.ceiling), wallM, [0, ROOM.ceiling / 2, ROOM.back]);
+  add(new THREE.PlaneGeometry(10, ROOM.ceiling), wallM, [ROOM.left, ROOM.ceiling / 2, 0], [0, Math.PI / 2, 0]);
+  add(new THREE.PlaneGeometry(10, ROOM.ceiling), wallM, [ROOM.right, ROOM.ceiling / 2, 0], [0, -Math.PI / 2, 0]);
+  add(new THREE.PlaneGeometry(WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 0.12, 0.3) }), [WINDOW.cx, (WINDOW.y0 + WINDOW.y1) / 2, ROOM.back + 0.01]);
+  const wood = V2({ color: 0xc9a27a, rough: 0.5, coat: 0.3 });
+  add(new THREE.BoxGeometry(TABLE.w, TABLE.thick, TABLE.d), wood, [0, TABLE.top - TABLE.thick / 2, 0]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.02, 0.016, TABLE.top - TABLE.thick, 12), wood, [sx * (TABLE.w / 2 - 0.07), (TABLE.top - TABLE.thick) / 2, sz * (TABLE.d / 2 - 0.07)]);
+  const chairs: Record<string, THREE.Group> = {};
+  const chairM = V2({ color: 0xd3a24a, rough: 0.55, coat: 0.25 });
+  for (const [k, s] of Object.entries(SEATS)) {
+    const ch = new THREE.Group();
+    ch.position.set(s.chair.x, 0, s.chair.z);
+    ch.rotation.y = s.chair.yaw;
+    add(new THREE.BoxGeometry(0.44, 0.035, 0.42), chairM, [0, 0.4 - 0.0175, 0], [0, 0, 0], ch);
+    add(new THREE.BoxGeometry(0.44, 0.2, 0.03), chairM, [0, 0.72, -0.21], [0, 0, 0], ch);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.012, 0.01, 0.38, 8), V2({ color: 0x1b1d22 }), [sx * 0.19, 0.19, sz * 0.18], [0, 0, 0], ch);
+    root.add(ch);
+    chairs[k] = ch;
+  }
+  const bulb = V(PENDANT.x, PENDANT.bulbY, PENDANT.z);
+  const shade = add(new THREE.SphereGeometry(PENDANT.shadeR, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), V2({ color: 0xe0a43a, side: THREE.DoubleSide }), [0, PENDANT.rimY, 0]);
+  shade.castShadow = false;
+  const lamp = new THREE.SpotLight(0xffc78f, 9, 7, 1.0, 0.7, 2);
+  lamp.position.copy(bulb);
+  lamp.target.position.set(0.09, TABLE.top, 0);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(2048, 2048);
+  lamp.shadow.bias = -0.0004;
+  lamp.shadow.normalBias = 0.02;
+  lamp.shadow.radius = 4;
+  root.add(lamp, lamp.target);
+  const fill = new THREE.DirectionalLight(0x8fa9ff, 0.7);
+  fill.position.set(-0.8, 2, -3);
+  root.add(fill, new THREE.HemisphereLight(0x33447a, 0x3a2a1e, 0.25));
+  // props (simple stand-ins), grips at their origins
+  const props: Record<string, { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 }> = {};
+  const mkProp = (name: string, g: THREE.BufferGeometry, color: number, grip: THREE.Matrix4, grip2?: THREE.Matrix4) => {
+    const m = new THREE.Mesh(g, V2({ color, rough: 0.6 }));
+    m.castShadow = true;
+    const o = new THREE.Group();
+    o.add(m);
+    root.add(o);
+    props[name] = { obj: o, grip, grip2 };
+  };
+  const box = new THREE.BoxGeometry(0.34, 0.2, 0.25);
+  box.translate(0, 0.1, 0);
+  mkProp('box', box, 0xc49a6c, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0.17, 0.1, 0), new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-0.17, 0.1, 0));
+  const letter = new THREE.BoxGeometry(0.16, 0.002, 0.22);
+  mkProp('letter', letter, 0xfbf8f1, new THREE.Matrix4());
+  const glass = new THREE.CylinderGeometry(0.04, 0.035, 0.12, 24);
+  glass.translate(0, 0.06, 0);
+  mkProp('glass', glass, 0xbfd8e8, new THREE.Matrix4().setPosition(0, 0.06, 0));
+  const held = new Map<string, THREE.Matrix4 | null>();
+  const dropped = new Map<string, string>();
+  return {
+    root,
+    env,
+    bulb,
+    hold(name, g) {
+      held.set(name, g);
+    },
+    chairSlide(seat, m) {
+      const s = SEATS[seat as 'chair-june'];
+      const ch = chairs[seat];
+      if (s && ch) ch.position.set(s.chair.x - Math.sin(s.chair.yaw) * m, 0, s.chair.z - Math.cos(s.chair.yaw) * m);
+    },
+    update(f) {
+      for (const [name, p] of Object.entries(props)) {
+        const g = held.get(name);
+        const anyoneHolds = Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name);
+        if (g) {
+          const m = g.clone().multiply(p.grip.clone().invert());
+          m.decompose(p.obj.position, p.obj.quaternion, p.obj.scale);
+          p.obj.visible = true;
+        } else {
+          const r = (PROP_REST as Record<string, { pos: [number, number, number]; yaw: number }>)[name];
+          p.obj.visible = !!r && !anyoneHolds;
+          if (r) {
+            p.obj.position.set(...r.pos);
+            p.obj.rotation.set(0, r.yaw, 0);
+          }
+        }
+      }
+      void dropped;
+    },
+    prop: (name) => props[name] ?? null,
+    cameras(portrait) {
+      const out: Record<string, CamPose> = {};
+      for (const [k, v] of Object.entries(CAMERAS)) {
+        const c = (v as Record<'land' | 'port', { pos: [number, number, number]; target: [number, number, number]; fov: number; focus: number }>)[portrait ? 'port' : 'land'];
+        out[k] = { pos: V(...c.pos), target: V(...c.target), fov: c.fov, focus: c.focus };
+      }
+      return out;
+    },
+  };
+}
+
 export function createLook(): Look {
-  return preview();
+  return new ToyLook();
 }

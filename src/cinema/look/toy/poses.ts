@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+import { HANDS, frameZY, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type ToyCharacter } from './character.ts';
+
+/**
+ * DESIGNER TOY · BASE POSES (world space): standing on a spot, sitting on a seat with the forearms
+ * on the table, arms hanging. perform.ts layers walking, sitting down, gestures, holds and the face
+ * on top of these. All pure.
+ */
+
+export const UP = new THREE.Vector3(0, 1, 0);
+export const fwdOf = (yaw: number) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+/** the character's left (+X in figure space) for a facing yaw */
+export const leftOf = (yaw: number) => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+/** the pelvis height above a seat surface (the pelvis rests on it) */
+export const seatLift = (c: ToyCharacter) => c.dims.pelvisY * 0.84;
+
+export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number, spread = 1): { L: FootPose; R: FootPose } {
+  const D = c.dims;
+  const lft = leftOf(yaw);
+  const fw = fwdOf(yaw);
+  const w = D.hipX * 1.05 * spread;
+  const mk = (s: number): FootPose => ({
+    pos: new THREE.Vector3(x, D.ankle, z).addScaledVector(lft, w * s).addScaledVector(fw, 0.01),
+    yaw: yaw + 0.12 * s,
+  });
+  return { L: mk(1), R: mk(-1) };
+}
+
+/** arms hanging at the sides, a little forward, elbows soft */
+export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
+  const D = c.dims;
+  const lft = leftOf(yaw);
+  const fw = fwdOf(yaw);
+  const mk = (s: number): ArmPose => {
+    const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
+    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
+    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
+    return { wrist, hand, fingers: HANDS.relaxed, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
+  };
+  return { L: mk(1), R: mk(-1) };
+}
+
+export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, face: FacePose = {}): BodyPose {
+  const D = c.dims;
+  const pelvis = new THREE.Vector3(x, D.hip * 0.985, z);
+  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw), spine: { lean: 0.02 }, face };
+}
+
+export interface SeatSpec {
+  hip: [number, number, number];
+  yaw: number;
+}
+export interface TableSpec {
+  top: number;
+  rect: [number, number, number, number];
+}
+
+/**
+ * seated on a seat, facing its yaw, feet on the floor, forearms resting on the table (wrists just
+ * above its top), hands relaxed palms down, a slight forward lean so the elbows reach the edge.
+ */
+export function sitPose(c: ToyCharacter, seat: SeatSpec, table: TableSpec | null, face: FacePose = {}, o: { lean?: number; armsOnTable?: boolean } = {}): BodyPose {
+  const D = c.dims;
+  const yaw = seat.yaw;
+  const fw = fwdOf(yaw);
+  const lft = leftOf(yaw);
+  const pelvis = new THREE.Vector3(seat.hip[0], seat.hip[1] + seatLift(c), seat.hip[2]);
+  // feet: the knees over the ankles, a little apart and turned out
+  const knee = D.thigh * 0.96;
+  const feet = {
+    L: { pos: pelvis.clone().addScaledVector(fw, knee + 0.02).addScaledVector(lft, D.hipX * 1.25).setY(D.ankle), yaw: yaw + 0.16, pitch: 0 },
+    R: { pos: pelvis.clone().addScaledVector(fw, knee + 0.05).addScaledVector(lft, -D.hipX * 1.15).setY(D.ankle), yaw: yaw - 0.1, pitch: 0 },
+  };
+  // if the shins can't reach the floor, point the toes
+  const reach = D.shin + D.ankle;
+  const drop = pelvis.y - D.ankle;
+  if (drop > Math.hypot(reach, 0) * 0.99) for (const f of [feet.L, feet.R]) f.pitch = -0.2;
+  const lean = o.lean ?? 0.12;
+  const armsOn = o.armsOnTable !== false && !!table;
+  const arms = armsOn ? armsOnTable(c, pelvis, yaw, lean, table!) : armsInLap(c, pelvis, yaw, lean);
+  return { pelvis, yaw, pitch: -0.08, feet, arms, spine: { lean }, face };
+}
+
+/** the shoulder point for a pelvis, yaw and lean (approximate, for arm targets) */
+export function shoulderAt(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean: number, s: number) {
+  const D = c.dims;
+  const fw = fwdOf(yaw);
+  return pelvis
+    .clone()
+    .addScaledVector(UP, D.shoulderY * Math.cos(lean))
+    .addScaledVector(fw, D.shoulderY * Math.sin(lean))
+    .addScaledVector(leftOf(yaw), D.shoulderX * s);
+}
+
+/**
+ * the forearms on the table: the elbow drops toward the top (as far as the upper arm allows), the forearm
+ * lies along the top turned in toward the other hand, the wrist a hand's thickness above it
+ */
+export function armsOnTable(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean: number, table: TableSpec, spread = 1, inward = 0.5): { L: ArmPose; R: ArmPose } {
+  const D = c.dims;
+  const fw = fwdOf(yaw);
+  const lft = leftOf(yaw);
+  const [x0, z0, x1, z1] = table.rect;
+  const mk = (s: number): ArmPose => {
+    const sh = shoulderAt(c, pelvis, yaw, lean, s);
+    const elbowY = table.top + 0.05;
+    const drop = sh.y - elbowY;
+    const horiz = drop < D.upper ? Math.sqrt(D.upper * D.upper - drop * drop) : 0;
+    const elbow = sh.clone().addScaledVector(fw, horiz * 0.92).addScaledVector(lft, 0.035 * s * spread);
+    elbow.y = Math.max(elbowY, sh.y - D.upper * 0.999);
+    const dir = fw.clone().multiplyScalar(Math.cos(inward)).addScaledVector(lft, -Math.sin(inward) * s).normalize();
+    const wrist = elbow.clone().addScaledVector(dir, D.fore * 0.97);
+    wrist.y = table.top + 0.024 * (D.hand / 1.45);
+    wrist.x = Math.max(x0 + 0.05, Math.min(x1 - 0.05, wrist.x));
+    wrist.z = Math.max(z0 + 0.05, Math.min(z1 - 0.05, wrist.z));
+    const hand = frameZY(dir.clone().addScaledVector(lft, -0.25 * s).setY(-0.06), UP);
+    const pole = elbow.clone().sub(sh.clone().lerp(wrist, 0.5)).normalize();
+    return { wrist, hand, fingers: HANDS.rest, pole };
+  };
+  return { L: mk(1), R: mk(-1) };
+}
+
+export function armsInLap(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean: number): { L: ArmPose; R: ArmPose } {
+  const D = c.dims;
+  const fw = fwdOf(yaw);
+  const lft = leftOf(yaw);
+  const mk = (s: number): ArmPose => {
+    const wrist = pelvis.clone().addScaledVector(fw, D.thigh * 0.55).addScaledVector(lft, s * D.hipX * 0.9).add(new THREE.Vector3(0, D.pelvisY * 1.1, 0));
+    const hand = frameZY(fw.clone().addScaledVector(lft, -0.5 * s).setY(-0.25), UP);
+    return { wrist, hand, fingers: HANDS.relaxed, pole: lft.clone().multiplyScalar(s).add(new THREE.Vector3(0, -0.5, 0)) };
+  };
+  void lean;
+  return { L: mk(1), R: mk(-1) };
+}
+
+/** blend two body poses (positions lerp, orientations slerp) */
+export function mixPose(a: BodyPose, b: BodyPose, u: number): BodyPose {
+  if (u <= 0) return a;
+  if (u >= 1) return b;
+  const L = (x = 0, y = 0) => x + (y - x) * u;
+  const foot = (fa: FootPose, fb: FootPose): FootPose => ({ pos: fa.pos.clone().lerp(fb.pos, u), yaw: lerpAngle(fa.yaw, fb.yaw, u), pitch: L(fa.pitch, fb.pitch), roll: L(fa.roll, fb.roll) });
+  const arm = (aa: ArmPose, ab: ArmPose): ArmPose => ({
+    wrist: aa.wrist.clone().lerp(ab.wrist, u),
+    hand: aa.hand.clone().slerp(ab.hand, u),
+    pole: (aa.pole ?? new THREE.Vector3(0, -1, 0)).clone().lerp(ab.pole ?? new THREE.Vector3(0, -1, 0), u),
+    fingers: mixF(aa.fingers ?? HANDS.relaxed, ab.fingers ?? HANDS.relaxed, u),
+    shrug: L(aa.shrug, ab.shrug),
+  });
+  return {
+    pelvis: a.pelvis.clone().lerp(b.pelvis, u),
+    yaw: lerpAngle(a.yaw, b.yaw, u),
+    pitch: L(a.pitch, b.pitch),
+    roll: L(a.roll, b.roll),
+    spine: { lean: L(a.spine?.lean, b.spine?.lean), twist: L(a.spine?.twist, b.spine?.twist), sway: L(a.spine?.sway, b.spine?.sway) },
+    breath: L(a.breath, b.breath),
+    feet: { L: foot(a.feet.L, b.feet.L), R: foot(a.feet.R, b.feet.R) },
+    arms: { L: arm(a.arms.L, b.arms.L), R: arm(a.arms.R, b.arms.R) },
+    face: u < 0.5 ? a.face : b.face,
+  };
+}
+function mixF(a: FingerPose, b: FingerPose, u: number): FingerPose {
+  const L = (x = 0, y = 0) => x + (y - x) * u;
+  return { curl: [L(a.curl[0], b.curl[0]), L(a.curl[1], b.curl[1]), L(a.curl[2], b.curl[2])], tip: L(a.tip ?? 0.85, b.tip ?? 0.85), spread: L(a.spread, b.spread), thumb: L(a.thumb, b.thumb), thumbCurl: L(a.thumbCurl, b.thumbCurl) };
+}
+export function lerpAngle(a: number, b: number, u: number) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * u;
+}

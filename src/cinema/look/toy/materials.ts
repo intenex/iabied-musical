@@ -49,10 +49,13 @@ export interface FaceUniforms {
   uBlushCol: { value: THREE.Color };
   uLip: { value: THREE.Color };
   uLipAmt: { value: number };
-  /** 5 o'clock shadow: amount, the nose's height (the shadow sits below it) */
+  /** 5 o'clock shadow: amount, the nose's height (the shadow sits below it), and its colour */
   uStubble: { value: THREE.Vector2 };
+  uStubbleCol: { value: THREE.Color };
+  /** how far (head-space units) the jaw drops at open = 1 (the chin moves: the silhouette changes) */
+  uJaw: { value: number };
 }
-export function faceUniforms(o: { mouth: [number, number, number]; hw: number; curve: number; blush: number; blushAmt: number; lip: number; lipAmt: number; stubble?: number; noseY?: number }): FaceUniforms {
+export function faceUniforms(o: { mouth: [number, number, number]; hw: number; curve: number; blush: number; blushAmt: number; lip: number; lipAmt: number; stubble?: number; stubbleCol?: number; noseY?: number; jaw?: number }): FaceUniforms {
   return {
     uMouthA: { value: new THREE.Vector4() },
     uMouthB: { value: new THREE.Vector4() },
@@ -63,6 +66,8 @@ export function faceUniforms(o: { mouth: [number, number, number]; hw: number; c
     uLip: { value: new THREE.Color(o.lip) },
     uLipAmt: { value: o.lipAmt },
     uStubble: { value: new THREE.Vector2(o.stubble ?? 0, o.noseY ?? 0.09) },
+    uStubbleCol: { value: new THREE.Color(o.stubbleCol ?? 0x3a2a24) },
+    uJaw: { value: o.jaw ?? 0.008 },
   };
 }
 export function setMouth(F: FaceUniforms, m: MouthShape) {
@@ -70,7 +75,7 @@ export function setMouth(F: FaceUniforms, m: MouthShape) {
   F.uMouthB.value.set(m.press, m.fv, m.teeth, m.tongue);
 }
 
-export type Medium = 'plain' | 'knit' | 'twill' | 'jersey' | 'hair' | 'skin' | 'denim';
+export type Medium = 'plain' | 'knit' | 'twill' | 'jersey' | 'hair' | 'skin' | 'denim' | 'check' | 'terry';
 
 export interface VinylOpts {
   color: number | THREE.Color;
@@ -135,7 +140,7 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 }
 #ifdef TOY_FACE
 uniform vec4 uMouthA; uniform vec4 uMouthB; uniform vec4 uMouthC; uniform float uMouthCurve;
-uniform vec4 uBlush; uniform vec3 uBlushCol; uniform vec3 uLip; uniform float uLipAmt; uniform vec2 uStubble;
+uniform vec4 uBlush; uniform vec3 uBlushCol; uniform vec3 uLip; uniform float uLipAmt; uniform vec2 uStubble; uniform vec3 uStubbleCol; uniform float uJaw;
 // the mouth's outline in face coordinates (metres): F < 0 inside the opening
 void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, out float mid) {
   float open = uMouthA.x, wide = uMouthA.y, smile = uMouthA.z, rnd = uMouthA.w;
@@ -145,7 +150,7 @@ void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, ou
   float s2 = s * s;
   float yc = 0.0068 * smile - 0.0015 * press;
   float hT = open * (0.0062 + 0.005 * rnd) + 0.0012 * fv;
-  float hB = open * (0.027 + 0.003 * rnd - 0.002 * max(smile, 0.0)) + 0.0004 * fv;
+  float hB = open * (0.021 + 0.003 * rnd - 0.002 * max(smile, 0.0)) + 0.0004 * fv;
   float aT = mix(1.1, 0.5, rnd);
   float aB = mix(0.62, 0.5, rnd);
   float q = max(1.0 - s2, 0.0);
@@ -160,6 +165,9 @@ void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, ou
 const VERT_PRE = /* glsl */ `
 varying vec3 vRest;
 varying vec3 vRestN;
+#ifdef TOY_FACE
+uniform vec4 uMouthA; uniform vec4 uMouthC; uniform float uJaw;
+#endif
 #ifdef TOY_AO
 attribute float ao;
 varying float vAO;
@@ -173,6 +181,16 @@ varying vec2 vKnit;
 const VERT_BODY = /* glsl */ `
 vRest = position;
 vRestN = normal;
+#ifdef TOY_FACE
+{
+  // the jaw drops with the mouth: everything below the lip line moves down, fading out at the cheeks and
+  // the throat, so the chin's silhouette opens on the vowels
+  float wy = smoothstep(uMouthC.y + 0.002, uMouthC.y - 0.014, position.y) * smoothstep(-0.035, 0.0, position.y);
+  float wx = 1.0 - smoothstep(0.04, 0.095, abs(position.x));
+  float wz = smoothstep(uMouthC.z - 0.09, uMouthC.z - 0.04, position.z);
+  transformed.y -= uJaw * uMouthA.x * wy * wx * wz;
+}
+#endif
 #ifdef TOY_AO
 vAO = ao;
 #endif
@@ -191,6 +209,19 @@ const FRAG_COLOR = /* glsl */ `
     float sp2 = step(0.985, toyHash(floor(vRest * 420.0) + 3.1));
     diffuseColor.rgb *= 1.0 + toySpeckle * ((sp - 0.5) - sp2 * 1.6);
   }
+#ifdef TOY_CHECK
+  {
+    // a soft flannel check: two crossing bands of a lighter and a darker tone, on the rest pose
+    vec3 rn = normalize(vRestN);
+    float bx = rn.z * rn.z / max(rn.x * rn.x + rn.z * rn.z, 1e-4);
+    float u = mix(vRest.z, vRest.x, bx);
+    float a = smoothstep(0.35, 0.5, abs(fract(u / 0.028) - 0.5) * 2.0);
+    float b = smoothstep(0.35, 0.5, abs(fract(vRest.y / 0.028) - 0.5) * 2.0);
+    float thin = step(0.92, abs(fract(u / 0.028 + 0.25) - 0.5) * 2.0) + step(0.92, abs(fract(vRest.y / 0.028 + 0.25) - 0.5) * 2.0);
+    diffuseColor.rgb *= 0.86 + 0.16 * (a + b) - 0.06 * a * b;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.9, 0.86), min(thin, 1.0) * 0.18);
+  }
+#endif
 #ifdef TOY_HAIR
   {
     // a gentle tonal variation along the big locks
@@ -217,8 +248,7 @@ const FRAG_COLOR = /* glsl */ `
       float lips = smoothstep(0.9, 1.25, length(vec2(lp.x / (uMouthC.w * 1.1), lp.y / 0.009)));
       float st = below * jaw * cheekCut * lips * uStubble.x;
       float dots = step(0.55, toyHash(floor(vRest * 1500.0)));
-      vec3 shade = diffuseColor.rgb * vec3(0.64, 0.67, 0.76);
-      diffuseColor.rgb = mix(diffuseColor.rgb, shade * (0.94 + 0.08 * dots), st);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uStubbleCol, st * (0.3 + 0.22 * dots));
     }
     float F, top, bot, w, mid;
     toyMouth(p, F, top, bot, w, mid);
@@ -294,6 +324,10 @@ const FRAG_NORMAL = /* glsl */ `
 #ifdef TOY_JERSEY
     h += (toyNoise(vRest * vec3(1400.0, 500.0, 1400.0)) - 0.5) * 0.00012;
 #endif
+#ifdef TOY_TERRY
+    // terry towelling: dense soft loops
+    h += (toyNoise(vRest * 1800.0) - 0.5) * 0.00045 + (toyNoise(vRest * 700.0) - 0.5) * 0.0003;
+#endif
 #ifdef TOY_HAIR
     {
       float n = toyNoise(vRest * vec3(160.0, 160.0, 160.0));
@@ -354,6 +388,8 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   if (medium === 'twill' || medium === 'denim') defines.TOY_TWILL = '';
   if (medium === 'jersey') defines.TOY_JERSEY = '';
   if (medium === 'hair') defines.TOY_HAIR = '';
+  if (medium === 'check') defines.TOY_CHECK = '';
+  if (medium === 'terry') defines.TOY_TERRY = '';
   if (o.face) defines.TOY_FACE = '';
   if (medium === 'knit' && !o.knitAttr) defines.TOY_KNIT_NOATTR = '';
   const uniforms = {

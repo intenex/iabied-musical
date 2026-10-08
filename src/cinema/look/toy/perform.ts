@@ -1,0 +1,909 @@
+import * as THREE from 'three';
+import type { StageFrame, SceneInfo } from '../../../show/stage/look.ts';
+import type { ActorState } from '../../../show/stage/blocking.ts';
+import type { ActorCue, Emotion } from '../../../show/director.ts';
+import { springStep, springKick, minJerk } from '../../kit/motion.ts';
+import { noise1 } from '../../kit/anim.ts';
+import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, type XZ } from './set-layout.ts';
+import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
+import { MOUTH_REST, type MouthShape } from './materials.ts';
+import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt } from './poses.ts';
+
+/**
+ * DESIGNER TOY · PERFORMANCE: turns one StageFrame (the Blocking's where/what, the Director's cues)
+ * into a BodyPose per character, plus where each held prop's grip goes. Pure functions of the frame.
+ *
+ *   const plan = new Performer(scene, chars)      // once per scene: lip-sync tracks, hand plans, leans
+ *   const out = plan.pose(f, ctx)                 // per sub-frame: poses every character (two passes so
+ *                                                 // eye-lines find the posed faces); returns prop holds
+ *
+ * WHAT IT DOES
+ *   walking   a path from the layout (walkPath, corners smoothed), feet planted by DISTANCE (they never
+ *             slide, whatever the easing), heel-toe pitch, pelvis bob and sway, arms swinging opposite
+ *             the legs, the shoulders counter-rotating, the body turning into the walk and out of it
+ *   sitting   stand at the chair front → hips back and down onto the seat with a forward lean
+ *             (anticipation), forearms onto the table; standing up is the reverse; chairs slide
+ *   facing    standing actors turn the body part of the way to whoever they look at; @do face holds a turn
+ *   eyes      cue.lookAt / state.look → a world point (an actor's face cheated toward the lens, a prop's
+ *             live position, a mark); 'away' = a thinking glance down and aside
+ *   mouth     a viseme track from the voice's CHARACTER timings (digraphs, silent letters, word gaps
+ *             close the mouth), co-articulated by mouthAt; [laughing] tags open into a laugh
+ *   face      blinks, nods and brow lifts on stressed words, emotion → lids / brows / smile / squint
+ *   hands     beats while talking (energy), the GESTURES, holding / picking up / putting down props
+ */
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const ss = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+
+/** how far the eye-lines cheat toward the lens in two-shots (0 = true eye-lines) */
+export const EYE_CHEAT = 0.35;
+/** pickup: reach for the prop, grab, lift to the hold (s) */
+const PICK = { reach: 0.38, lift: 0.55 };
+/** put-down: carry to the spot, release, withdraw (s) */
+const PUT = { carry: 0.5, back: 0.45 };
+/** a sit-back / lean-in persists this long unless something else happens (s) */
+const LEAN_HOLD = 9;
+
+export type CastId = string;
+
+interface HandEvent {
+  t: number;
+  verb: 'hold' | 'drop' | 'give';
+  prop: string;
+  hand: 'L' | 'R' | 'B';
+  to?: string;
+}
+
+export interface PropHold {
+  prop: string;
+  /** world matrix for the prop's grip frame (in hand-space axes), or null = the set places it */
+  grip: THREE.Matrix4 | null;
+  /** the set should place it at this actor's drop spot (when released) */
+  droppedAt?: string;
+}
+
+export interface PerformCtx {
+  /** camera position (for cheating eye-lines toward the lens) */
+  cam: THREE.Vector3;
+  /** the world position of a prop or fixed target (the set's live answer), or null */
+  target(name: string): THREE.Vector3 | null;
+  /** a prop's grip frame in its own local space, and (for the box) the left hand's */
+  grip(name: string, second?: boolean): THREE.Matrix4 | null;
+  /** is the shot a single/close on someone (no eye-line cheat then) */
+  cheat: number;
+}
+
+/** a prop's free world matrix (rest spot, or where an actor put it down) */
+function propMatrix(name: string, droppedAt?: string) {
+  const s = droppedAt ? dropSpot(name, droppedAt) : (PROP_REST as Record<string, { pos: [number, number, number]; yaw: number }>)[name];
+  if (!s) return null;
+  return new THREE.Matrix4().compose(V(...s.pos), new THREE.Quaternion().setFromAxisAngle(UP, s.yaw), V(1, 1, 1));
+}
+
+// ------------------------------------------------------------------ the mouth from character timings
+/** letters → visemes, reading digraphs and skipping silent letters */
+export function visemeTrack(text: string, t0: number[], t1: number[], emphWords: Set<string>): MouthKey[] {
+  const keys: MouthKey[] = [];
+  const lower = text.toLowerCase();
+  const isL = (c: string) => /[a-z']/.test(c);
+  let wordStart = 0;
+  let wordEmph = false;
+  for (let i = 0; i < lower.length; i++) {
+    const c = lower[i];
+    if (!isL(c)) {
+      // a gap between words longer than ~0.12 s closes the mouth; punctuation pauses too
+      const tn = t0[i + 1] ?? t1[i];
+      if (tn - t1[i - 1 >= 0 ? i - 1 : 0] > 0.12 || /[.,!?;:—-]/.test(c)) keys.push({ t: t0[i] + 0.02, v: 'closed' });
+      continue;
+    }
+    if (i === 0 || !isL(lower[i - 1])) {
+      wordStart = i;
+      let j = i;
+      while (j < lower.length && isL(lower[j])) j++;
+      wordEmph = emphWords.has(lower.slice(i, j).replace(/[^a-z']/g, ''));
+    }
+    const n = lower[i + 1] ?? '';
+    const p = lower[i - 1] ?? '';
+    const atEnd = !isL(n);
+    const w = wordEmph ? 1.12 : 0.92;
+    let v: MouthKey['v'] | null = null;
+    let ww = w;
+    if (c === p && i > wordStart) continue; // doubled letters
+    if (c === 'e' && atEnd && i > wordStart + 1) continue; // silent final e
+    if (c === 'h' && /[tscwgp]/.test(p)) continue; // the h of a digraph
+    if (c === 't' && n === 'h') v = 'L';
+    else if ((c === 's' || c === 'c') && n === 'h') v = { ...VISEMES.S, round: 0.5 };
+    else if (c === 'w' && n === 'h') v = 'U';
+    else if (c === 'p' && n === 'h') v = 'FV';
+    else if (c === 'o' && n === 'o') v = 'U';
+    else if (c === 'o' && (n === 'u' || n === 'w')) v = 'O';
+    else if (c === 'e' && n === 'e') v = 'I';
+    else if (c === 'a' && (n === 'i' || n === 'y')) v = 'E';
+    else if ('mbp'.includes(c)) v = 'MBP';
+    else if ('fv'.includes(c)) v = 'FV';
+    else if (c === 'o') v = 'O';
+    else if (c === 'u') v = p === 'q' ? 'U' : 'O';
+    else if (c === 'w' || c === 'q') v = 'U';
+    else if (c === 'a') v = 'A';
+    else if (c === 'e') v = 'E';
+    else if (c === 'i' || c === 'y') v = 'I';
+    else if ('ltdn'.includes(c)) v = 'L';
+    else if ('szcxj'.includes(c)) v = 'S';
+    else if (c === 'r') v = { ...VISEMES.U, open: 0.3, round: 0.55 };
+    else if ('kg'.includes(c)) v = { ...VISEMES.E, open: 0.3 };
+    else if (c === 'h') v = { ...VISEMES.A, open: 0.4 };
+    else v = 'E';
+    if (v === 'MBP' || v === 'FV') ww = 1;
+    const last = keys[keys.length - 1];
+    const t = t0[i];
+    // shapes closer than ~45 ms flicker: the stronger (or a closure) wins
+    if (last && t - last.t < 0.045) {
+      if (v === 'MBP' || v === 'FV' || (typeof v === 'string' && typeof last.v === 'string' && (VISEMES[v].open > VISEMES[last.v].open))) {
+        last.v = v;
+        last.w = ww;
+      }
+      continue;
+    }
+    keys.push({ t, v, w: ww });
+  }
+  return keys;
+}
+
+// ------------------------------------------------------------------ walking
+/** a path smoothed at its corners (Chaikin, twice) */
+function smoothPath(p: XZ[]): XZ[] {
+  let pts = p;
+  for (let it = 0; it < 2; it++) {
+    if (pts.length < 3) break;
+    const out: XZ[] = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (i > 0) out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      if (i < pts.length - 2) out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    out.push(pts[pts.length - 1]);
+    pts = out;
+  }
+  return pts;
+}
+function along(path: XZ[], s: number) {
+  let d = Math.max(0, s);
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d <= L || i === path.length - 1) {
+      const k = L > 0 ? Math.min(1, d / L) : 0;
+      return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+    }
+    d -= L;
+  }
+  const b = path[path.length - 1];
+  return { x: b[0], z: b[1], yaw: 0 };
+}
+
+interface Gait {
+  pelvis: THREE.Vector3;
+  yaw: number;
+  feet: { L: FootPose; R: FootPose };
+  /** -1..1: which leg swings forward (+ = right), for arm swing and shoulder counter-rotation */
+  swing: number;
+  bob: number;
+}
+
+/**
+ * feet planted by distance along the path: n steps of length L/n, the right foot first, then a closing
+ * step that brings the trailing foot beside the other. Each step owns an equal stretch of the body's
+ * travel; within it the swing foot arcs from its last plant to its next while the other stays put.
+ */
+function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number): Gait {
+  const Dm = c.dims;
+  const stepLen = 0.32 * Dm.hip / 0.8 + 0.18;
+  const n = Math.max(2, Math.round(L / stepLen));
+  const step = L / n;
+  const m = n + 1;
+  const per = L / m;
+  const k = Math.min(m, Math.floor(D / per) + 1);
+  const w = clamp((D - (k - 1) * per) / per, 0, 1);
+  // each foot's plant distance after j of its own steps
+  const plantAfter = (foot: 'L' | 'R', kk: number) => {
+    // steps 1..kk completed; the last one this foot took decides its spot
+    let s = 0;
+    for (let j = 1; j <= kk; j++) {
+      const mover: 'L' | 'R' = j === m ? (n % 2 === 1 ? 'L' : 'R') : j % 2 === 1 ? 'R' : 'L';
+      if (mover === foot) s = j >= n ? L : j * step;
+    }
+    return s;
+  };
+  const mover: 'L' | 'R' = k === m ? (n % 2 === 1 ? 'L' : 'R') : k % 2 === 1 ? 'R' : 'L';
+  const lift = 0.06 * Dm.hip / 0.8;
+  const footAt = (foot: 'L' | 'R'): FootPose => {
+    const from = plantAfter(foot, k - 1);
+    const to = foot === mover ? plantAfter(foot, k) : from;
+    const moving = foot === mover && to !== from;
+    const e = moving ? minJerk(w) : 0;
+    const s = from + (to - from) * e;
+    const a = along(path, s);
+    const lat = leftOf(a.yaw).multiplyScalar(Dm.hipX * 0.95 * (foot === 'L' ? 1 : -1));
+    const h = moving ? Math.sin(Math.PI * w) * lift * Math.min(1, (to - from) / (step * 0.8)) : 0;
+    const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (w < 0.5 ? -0.6 : 1) : 0;
+    // feet turn into the walk, and out of it to the arrival facing
+    const fy = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
+    return { pos: V(a.x + lat.x, Dm.ankle + h, a.z + lat.z), yaw: fy + (foot === 'L' ? 0.08 : -0.08), pitch };
+  };
+  const feet = { L: footAt('L'), R: footAt('R') };
+  const a = along(path, D);
+  const yaw = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.22, u)), yawOut, ss(0.78, 1, u));
+  // the pelvis over the feet: travel along the path, sway toward the stance foot, bob highest at mid-swing
+  const stance = mover === 'R' ? feet.L.pos : feet.R.pos;
+  const moving = n > 0 && u > 0 && u < 1;
+  const bob = moving ? 0.5 - 0.5 * Math.cos(2 * Math.PI * w) : 1;
+  const px = a.x + (stance.x - a.x) * 0.12 * (moving ? 1 : 0);
+  const pz = a.z + (stance.z - a.z) * 0.12 * (moving ? 1 : 0);
+  // keep the legs in reach: never higher than the nearer foot allows
+  const legL = Dm.thigh + Dm.shin;
+  let py = Dm.hip * 0.975 - 0.014 + 0.016 * bob;
+  for (const f of [feet.L.pos, feet.R.pos]) {
+    const dxz = Math.hypot(f.x - px, f.z - pz);
+    const maxY = f.y + Math.sqrt(Math.max(0, (legL * 0.995) ** 2 - dxz * dxz));
+    py = Math.min(py, maxY);
+  }
+  const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
+  return { pelvis: V(px, py, pz), yaw, feet, swing, bob };
+}
+
+// ------------------------------------------------------------------ emotion → face
+function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; smile: number; brows: { raise: number; worry: number; angry: number; asym: number }; tilt: number; open: number } {
+  const z = { lids: 0, squint: 0, smile: 0, brows: { raise: 0, worry: 0, angry: 0, asym: 0 }, tilt: 0, open: 0 };
+  const E: Partial<Record<Emotion, typeof z>> = {
+    happy: { ...z, smile: 0.6, squint: 0.3, brows: { ...z.brows, raise: 0.3 } },
+    amused: { ...z, smile: 0.45, squint: 0.35, brows: { ...z.brows, raise: 0.15, asym: 0.25 }, tilt: 0.05 },
+    tired: { ...z, lids: 0.32, smile: -0.08, brows: { ...z.brows, worry: 0.22 } },
+    sleepy: { ...z, lids: 0.5, brows: { ...z.brows, worry: 0.1, raise: -0.1 } },
+    serious: { ...z, lids: 0.08, smile: -0.12, brows: { ...z.brows, angry: 0.12, raise: -0.1 } },
+    tender: { ...z, smile: 0.15, brows: { ...z.brows, worry: 0.35 }, tilt: 0.06 },
+    surprised: { ...z, lids: -0.3, open: 0.15, brows: { ...z.brows, raise: 0.85 } },
+    skeptical: { ...z, squint: 0.2, smile: -0.1, brows: { ...z.brows, raise: 0.2, asym: 0.5 } },
+    worried: { ...z, smile: -0.18, brows: { ...z.brows, worry: 0.6 } },
+    sad: { ...z, smile: -0.2, lids: 0.15, brows: { ...z.brows, worry: 0.6 } },
+  };
+  const f = E[e] ?? z;
+  return { lids: f.lids * amt, squint: f.squint * amt, smile: f.smile * amt, brows: { raise: f.brows.raise * amt, worry: f.brows.worry * amt, angry: f.brows.angry * amt, asym: f.brows.asym * amt }, tilt: f.tilt * amt, open: f.open * amt };
+}
+
+/** each character's resting disposition */
+const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
+  june: { lids: 0.16, smile: 0, worry: 0.12 },
+  felix: { lids: 0, smile: 0.12, worry: 0 },
+  okafor: { lids: 0.12, smile: -0.08, worry: 0 },
+  ada: { lids: 0.12, smile: 0.05, worry: 0 },
+};
+
+// ------------------------------------------------------------------ the performer
+interface ActorPlan {
+  id: CastId;
+  c: ToyCharacter;
+  mouth: MouthKey[];
+  laughs: { t0: number; t1: number }[];
+  hands: HandEvent[];
+  leans: { t: number; v: number }[];
+  /** which hand each held prop is in (resolved per hold event) */
+  seed: number;
+}
+
+const HELD_BOTH = new Set(['box']);
+
+export class Performer {
+  readonly plans = new Map<CastId, ActorPlan>();
+
+  constructor(readonly scene: SceneInfo, chars: Map<CastId, ToyCharacter>) {
+    const T = scene.timing;
+    for (const [id, c] of chars) {
+      const mouth: MouthKey[] = [];
+      const laughs: { t0: number; t1: number }[] = [];
+      for (const l of T.lines) {
+        if (l.speaker !== id) continue;
+        const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
+        if (l.chars && l.chars.text.length) mouth.push(...visemeTrack(l.chars.text, l.chars.t0, l.chars.t1, emph));
+        else for (const w of l.words) mouth.push({ t: w.t0, v: 'A', w: 0.6 }, { t: w.t1, v: 'closed' });
+        for (const tt of l.tagTimes ?? []) if (/laugh/.test(tt.tag)) laughs.push({ t0: tt.t0, t1: Math.max(tt.t1, tt.t0 + 0.9) });
+        if (l.tags.some((g) => /laugh/.test(g)) && !(l.tagTimes ?? []).some((tt) => /laugh/.test(tt.tag))) laughs.push({ t0: l.t0, t1: l.t0 + 0.9 });
+      }
+      mouth.sort((a, b) => a.t - b.t);
+      const hands: HandEvent[] = [];
+      const leans: { t: number; v: number }[] = [];
+      for (const e of T.events) {
+        if (e.kind !== 'do') continue;
+        const [who, verb, a1, a2] = e.text.trim().split(/\s+/);
+        if (who !== id) continue;
+        if (verb === 'hold' || verb === 'drop' || verb === 'give') {
+          const explicit = a2 === 'L' || a2 === 'R' ? (a2 as 'L' | 'R') : null;
+          const hand = HELD_BOTH.has(a1) ? 'B' : (explicit ?? this.nearHand(id, c, a1, e.t));
+          // a drop / give uses the hand that holds it
+          const holdHand = verb === 'hold' ? hand : ([...hands].reverse().find((h) => h.prop === a1 && h.verb === 'hold')?.hand ?? hand);
+          hands.push({ t: e.t, verb: verb as HandEvent['verb'], prop: a1, hand: holdHand, to: verb === 'give' ? a2 : undefined });
+        }
+        if (verb === 'gesture' && (a1 === 'lean-in' || a1 === 'sit-back')) leans.push({ t: e.t, v: a1 === 'lean-in' ? 1 : -1 });
+        else if (verb === 'gesture' || verb === 'sit' || verb === 'stand' || verb === 'go' || verb === 'exit') leans.push({ t: e.t, v: 0 });
+      }
+      // props given to this actor
+      for (const e of T.events) {
+        if (e.kind !== 'do') continue;
+        const [, verb, a1, a2] = e.text.trim().split(/\s+/);
+        if (verb === 'give' && a2 === id) hands.push({ t: e.t, verb: 'hold', prop: a1, hand: HELD_BOTH.has(a1) ? 'B' : 'R' });
+      }
+      hands.sort((a, b) => a.t - b.t);
+      this.plans.set(id, { id, c, mouth, laughs, hands, leans, seed: [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) });
+    }
+  }
+
+  /** the hand nearer a prop's spot at time t (the camera-side hand for props held from the start) */
+  private nearHand(id: CastId, c: ToyCharacter, prop: string, t: number): 'L' | 'R' {
+    const st = this.scene.blocking.at(Math.max(t, 0.06)).actors[id];
+    const where = this.place(st);
+    const rest = (PROP_REST as Record<string, { pos: [number, number, number] }>)[prop];
+    if (t < 0.05 || !rest) return leftOf(where.yaw).z > 0 ? 'L' : 'R';
+    const toProp = V(rest.pos[0] - where.x, 0, rest.pos[2] - where.z);
+    void c;
+    return toProp.dot(leftOf(where.yaw)) >= 0 ? 'L' : 'R';
+  }
+
+  /** where an actor is (settled), and the facing there */
+  place(st: ActorState): { x: number; z: number; yaw: number; seat?: (typeof SEATS)['chair-june'] } {
+    const m = st.to;
+    if (m === 'chair-june' || m === 'chair-felix') {
+      const S = SEATS[m];
+      return { x: S.front[0], z: S.front[1], yaw: S.yaw, seat: S };
+    }
+    const p = markSpot(m, this.slotOf(st));
+    return { x: p.x, z: p.z, yaw: p.yaw };
+  }
+  private slotOf(st: ActorState) {
+    // a second person at a shared mark takes slot 1 (the later arrival)
+    let n = 0;
+    for (const [oid, o] of this.lastState?.actors ? Object.entries(this.lastState.actors) : []) if (oid < st.id && o.to === st.to && o.present) n++;
+    return n;
+  }
+  private lastState: StageFrame['state'] | null = null;
+
+  /** props in a hand this sub-frame: the holder and the wrist (for eye-lines to a held thing) */
+  private heldBy = new Map<string, { c: ToyCharacter; hand: 'L' | 'R'; wrist: THREE.Vector3 }>();
+  private bodies = new Map<CastId, BodyPose>();
+
+  /** pose everyone for this sub-frame; returns the props' holds for the set */
+  pose(f: StageFrame, ctx: PerformCtx): PropHold[] {
+    this.lastState = f.state;
+    this.heldBy.clear();
+    this.bodies.clear();
+    const holds: PropHold[] = [];
+    const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
+    for (const [id, plan] of this.plans) {
+      const st = f.state.actors[id];
+      const cue = f.cues[id];
+      plan.c.visible = !!st && (st.present || st.u < 1);
+      if (!st || !plan.c.root.visible) continue;
+      const body = this.bodyFor(plan, st, cue, f, ctx, holds);
+      bodies.set(id, { body, plan, st, cue });
+      this.bodies.set(id, body);
+    }
+    for (const h of holds) {
+      const a = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R' } })._attach;
+      if (a) {
+        const b = [...bodies.values()].find((x) => x.plan.c === a.c);
+        if (b) this.heldBy.set(h.prop, { c: a.c, hand: a.hand, wrist: b.body.arms[a.hand].wrist.clone() });
+      }
+    }
+    // two passes: the first aims eye-lines at approximate heads, the second at the posed ones
+    // (deterministic: nothing depends on the previous sub-frame's pose)
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [, b] of bodies) {
+        b.body.face = this.faceFor(b.plan, b.st, b.cue, f, ctx, b.body, pass === 1);
+        b.plan.c.pose(b.body);
+      }
+    }
+    return holds.map((h) => this.resolveHold(h, ctx));
+  }
+
+  private resolveHold(h: PropHold, ctx: PerformCtx): PropHold {
+    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' } })._attach;
+    if (!p) return h;
+    void ctx;
+    return { prop: h.prop, grip: p.c.gripWorld(p.hand, p.grip), droppedAt: h.droppedAt };
+  }
+
+  // ---------------------------------------------------------------- the body
+  private bodyFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, holds: PropHold[]): BodyPose {
+    const c = plan.c;
+    const t = f.t;
+    const walking = st.u < 1 && st.from !== st.to;
+    let body: BodyPose;
+    const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
+    const at = this.place(st);
+    const faceYaw = this.faceYaw(st, at, f, plan);
+    if (walking) {
+      const from = this.placeOf(st.from, st);
+      const raw = walkPath(st.from, st.to);
+      const path = smoothPath(raw);
+      const L = Math.max(0.01, pathLength(path));
+      const g = gait(c, path, L, st.u * L, from.yaw, faceYaw, st.u);
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
+    } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
+      const seated = sitPose(c, at.seat, TABLE, {}, { lean: 0.12 });
+      const stand = standPose(c, at.x, at.z, at.seat.yaw);
+      // the sit itself: hips go back and down onto the seat while the torso leans forward
+      const u = minJerk(sitBlend);
+      body = mixPose(stand, seated, u);
+      const dip = Math.sin(Math.PI * u);
+      body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + 0.4 * dip };
+      body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
+      // arms: off the table while moving, onto it as they settle
+      if (u < 0.999) body.arms = mixArms(armsHanging(c, body.pelvis, body.yaw, 0.2), seated.arms, ss(0.65, 1, u));
+      // the persistent lean (lean-in / sit-back)
+      const lean = this.leanAt(plan, t) * u;
+      if (lean !== 0) applyLean(c, body, lean, at.seat);
+    } else {
+      body = standPose(c, at.x, at.z, faceYaw);
+      // weight shifts while standing: a slow hip sway
+      const sway = noise1(t * 0.18, plan.seed) * 0.02;
+      body.pelvis.addScaledVector(leftOf(faceYaw), sway);
+      body.roll = -sway * 2;
+    }
+    body.breath = 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
+    // talking hands, gestures and holds (in that order: a held prop overrides a beat)
+    this.talkBeats(plan, body, cue, t, at, sitBlend > 0.98);
+    if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
+    this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
+    // hands never sink into the table
+    for (const s of ['L', 'R'] as const) keepAboveTable(body.arms[s].wrist, c);
+    return body;
+  }
+
+  private placeOf(mark: string, st: ActorState) {
+    return this.place({ ...st, to: mark });
+  }
+
+  /** the body's facing when settled: a seat's, a @do face target's, or a turn toward whoever they look at */
+  private faceYaw(st: ActorState, at: { x: number; z: number; yaw: number; seat?: unknown }, f: StageFrame, plan: ActorPlan) {
+    if (at.seat) return at.yaw;
+    const tgt = st.face ? this.targetPoint(st.face, f, null) : null;
+    if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
+    const look = st.look ?? f.cues[plan.id]?.lookAt;
+    const lp = look && look !== 'away' ? this.targetPoint(look, f, null) : null;
+    if (lp) {
+      const want = Math.atan2(lp.x - at.x, lp.z - at.z);
+      let d = want - at.yaw;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      // turn the body ~60% of the way (the head and eyes do the rest)
+      return at.yaw + d * 0.6;
+    }
+    return at.yaw;
+  }
+
+  private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
+    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05);
+    const fw = fwdOf(g.yaw);
+    for (const s of ['L', 'R'] as const) {
+      // the arm opposite the swinging leg swings forward
+      const k = (s === 'L' ? 1 : -1) * g.swing;
+      arms[s].wrist.addScaledVector(fw, 0.1 * k).addScaledVector(UP, 0.02 * Math.abs(k));
+    }
+    return arms;
+  }
+
+  private leanAt(plan: ActorPlan, t: number) {
+    let v = 0, t0 = -1e9;
+    for (const l of plan.leans) if (l.t <= t) {
+      v = l.v;
+      t0 = l.t;
+    }
+    if (v === 0) return 0;
+    const inU = ss(t0, t0 + 0.8, t);
+    const outU = 1 - ss(t0 + LEAN_HOLD, t0 + LEAN_HOLD + 1.2, t);
+    return v * inU * outU;
+  }
+
+  // ---------------------------------------------------------------- talking beats
+  private talkBeats(plan: ActorPlan, body: BodyPose, cue: ActorCue, t: number, at: { yaw: number }, seated: boolean) {
+    if (!cue.speaking || cue.energy <= 0.05) return;
+    const c = plan.c;
+    const s: 'L' | 'R' = plan.seed % 2 ? 'R' : 'L';
+    const a = body.arms[s];
+    const k = cue.energy * (0.5 + 0.5 * cue.nod);
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const sg = s === 'L' ? 1 : -1;
+    // the hand lifts off the table (or rises at the waist) and turns palm-up-ish on stressed words
+    const lift = (seated ? 0.06 : 0.08) * k + 0.012 * Math.sin(t * 2.3 + plan.seed);
+    a.wrist.addScaledVector(UP, lift).addScaledVector(fw, 0.03 * k).addScaledVector(lft, 0.02 * sg * k);
+    a.hand = a.hand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -sg * 0.7 * k));
+    a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, 0.6 * k);
+    void at;
+    void c;
+  }
+
+  // ---------------------------------------------------------------- gestures
+  private gesture(plan: ActorPlan, body: BodyPose, name: string, u: number, f: StageFrame, ctx: PerformCtx, at: { yaw: number }, seated: boolean) {
+    const c = plan.c;
+    const env = ss(0, 0.25, u) * (1 - ss(0.72, 1, u));
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const D = c.dims;
+    const shR = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, -1);
+    const shL = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, 1);
+    const set = (s: 'L' | 'R', wrist: THREE.Vector3, hand: THREE.Quaternion, fingers: FingerPose, w = env) => {
+      const a = body.arms[s];
+      a.wrist.lerp(wrist, w);
+      a.hand.slerp(hand, w);
+      a.fingers = mixFingers(a.fingers ?? HANDS.rest, fingers, w);
+    };
+    const other = this.otherActor(plan.id, f);
+    const tp = other ? this.targetPoint(other, f, null) : null;
+    switch (name) {
+      case 'point': {
+        const dir = tp ? tp.clone().sub(shR).normalize() : fw.clone();
+        set('R', shR.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
+        break;
+      }
+      case 'raise': {
+        // a held thing (or an open hand) raised toward the other
+        const dir = tp ? tp.clone().sub(shR).setY(0).normalize() : fw.clone();
+        const wrist = shR.clone().addScaledVector(dir, D.fore * 0.95).addScaledVector(UP, D.upper * 0.15).addScaledVector(lft, -0.04);
+        set('R', wrist, frameZY(UP.clone().addScaledVector(dir, 0.3), dir.clone().negate()), HANDS.pinch, env);
+        body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) - 0.06 * env };
+        break;
+      }
+      case 'shrug':
+      case 'spread': {
+        for (const s of ['L', 'R'] as const) {
+          const sg = s === 'L' ? 1 : -1;
+          const sh = s === 'L' ? shL : shR;
+          const wrist = sh.clone().addScaledVector(UP, -D.upper * 0.7).addScaledVector(fw, D.fore * 0.75).addScaledVector(lft, sg * 0.1);
+          set(s, wrist, frameZY(fw.clone().addScaledVector(lft, sg * 0.6), lft.clone().multiplyScalar(-sg).add(V(0, -0.9, 0))), HANDS.open);
+          body.arms[s].shrug = (body.arms[s].shrug ?? 0) + (name === 'shrug' ? 1 : 0.3) * env;
+        }
+        break;
+      }
+      case 'laugh': {
+        body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) - 0.12 * env };
+        body.pelvis.y += 0.006 * Math.sin(u * Math.PI * 9) * env;
+        break;
+      }
+      case 'rub-eyes':
+      case 'facepalm': {
+        const head = approxHead(c, body);
+        const target = head.clone().addScaledVector(fw, 0.13 * c.S / 1.45).addScaledVector(UP, name === 'facepalm' ? 0.02 : -0.03);
+        const wrist = target.clone().addScaledVector(UP, -0.1).addScaledVector(fw, 0.02);
+        set('R', wrist, frameZY(UP.clone().addScaledVector(fw, -0.2), fw.clone()), HANDS.rub);
+        break;
+      }
+      case 'wave': {
+        const wrist = shR.clone().addScaledVector(UP, 0.12).addScaledVector(fw, 0.12).addScaledVector(lft, -0.12);
+        const wig = Math.sin(u * Math.PI * 8) * 0.35;
+        set('R', wrist, frameZY(UP.clone().addScaledVector(lft, wig), fw.clone().negate()), HANDS.open);
+        break;
+      }
+      case 'count': {
+        const wl = shL.clone().addScaledVector(fw, 0.18).addScaledVector(UP, -0.12).addScaledVector(lft, -0.08);
+        set('L', wl, frameZY(UP.clone().addScaledVector(fw, 0.3), fw.clone().negate()), HANDS.open);
+        const wr = wl.clone().addScaledVector(lft, -0.06).addScaledVector(fw, 0.05).addScaledVector(UP, 0.04 * Math.sin(u * Math.PI * 6));
+        set('R', wr, frameZY(fw.clone().addScaledVector(lft, 0.7), UP), HANDS.point);
+        break;
+      }
+      case 'lean-in':
+      case 'sit-back':
+        break; // persistent (leanAt)
+      case 'sip':
+        break; // handled with the held cup (handsAndProps)
+    }
+    void seated;
+    void at;
+    void ctx;
+  }
+
+  // ---------------------------------------------------------------- props in hand
+  private handsAndProps(plan: ActorPlan, body: BodyPose, st: ActorState, t: number, ctx: PerformCtx, holds: PropHold[], at: { x: number; z: number; yaw: number; seat?: unknown }, seated: boolean) {
+    const c = plan.c;
+    // what each hand holds right now, from my plan (the Blocking says held/not; the plan says which hand)
+    const held = new Map<string, HandEvent>();
+    let lastPut: { e: HandEvent; t: number } | null = null;
+    let lastPick: HandEvent | null = null;
+    for (const e of plan.hands) {
+      if (e.t > t) break;
+      if (e.verb === 'hold') {
+        held.set(e.prop, e);
+        lastPick = e;
+      } else {
+        held.delete(e.prop);
+        lastPut = { e, t: e.t };
+      }
+    }
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const D = c.dims;
+    // the put-down in progress: carry to the spot, release, withdraw
+    if (lastPut && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
+      const e = lastPut.e;
+      const spotM = propMatrix(e.prop, st.to);
+      const g = ctx.grip(e.prop) ?? new THREE.Matrix4();
+      const gw = spotM ? spotM.clone().multiply(g) : null;
+      const u = (t - e.t) / PUT.carry;
+      const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
+      for (const s of hands) {
+        const holdPose = this.holdPose(plan, body, e.prop, s, seated, at);
+        if (!gw) continue;
+        const target = this.handForGrip(c, s, s === 'L' && e.hand === 'B' ? spotM!.clone().multiply(ctx.grip(e.prop, true) ?? g) : gw, e.prop);
+        const a = body.arms[s];
+        if (u < 1) {
+          const k = minJerk(u);
+          a.wrist.copy(holdPose.wrist.clone().lerp(target.wrist, k));
+          a.hand.copy(holdPose.hand.clone().slerp(target.hand, k));
+          a.fingers = holdPose.fingers;
+          if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s)));
+        } else {
+          const k = minJerk((t - e.t - PUT.carry) / PUT.back);
+          a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
+          a.hand.copy(target.hand.clone().slerp(a.hand, k));
+          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, k);
+          if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
+        }
+      }
+    }
+    for (const [prop, e] of held) {
+      const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
+      const picking = e.t > 0.05 && t < e.t + PICK.reach + PICK.lift;
+      for (const s of hands) {
+        const hp = this.holdPose(plan, body, prop, s, seated, at);
+        const a = body.arms[s];
+        if (picking) {
+          const fromM = propMatrix(prop, this.droppedAtBefore(plan, prop, e.t));
+          const g = ctx.grip(prop, s === 'L' && e.hand === 'B') ?? new THREE.Matrix4();
+          const target = fromM ? this.handForGrip(c, s, fromM.clone().multiply(g), prop) : hp;
+          if (t < e.t + PICK.reach) {
+            const k = minJerk((t - e.t) / PICK.reach);
+            a.wrist.lerp(target.wrist, k);
+            a.hand.slerp(target.hand, k);
+            a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, Math.min(1, k * 1.5));
+            if (s === hands[0]) holds.push({ prop, grip: null });
+          } else {
+            const k = minJerk((t - e.t - PICK.reach) / PICK.lift);
+            a.wrist.copy(target.wrist.clone().lerp(hp.wrist, k));
+            a.hand.copy(target.hand.clone().slerp(hp.hand, k));
+            a.fingers = hp.fingers;
+            if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s)));
+          }
+        } else {
+          a.wrist.copy(hp.wrist);
+          a.hand.copy(hp.hand);
+          a.fingers = hp.fingers;
+          a.pole = hp.pole ?? a.pole;
+          if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s)));
+        }
+      }
+    }
+    void fw;
+    void lft;
+    void D;
+    void lastPick;
+  }
+
+  private droppedAtBefore(plan: ActorPlan, prop: string, t: number) {
+    // the last time anyone put this prop down before t (its spot then)
+    let mark: string | undefined;
+    for (const [, p] of this.plans)
+      for (const e of p.hands)
+        if (e.prop === prop && e.verb === 'drop' && e.t < t) {
+          const st = this.scene.blocking.at(e.t).actors[p.id];
+          mark = st?.to;
+        }
+    void plan;
+    return mark;
+  }
+
+  /** the wrist and hand orientation that puts a hand's grip on a world grip frame */
+  private handForGrip(c: ToyCharacter, s: 'L' | 'R', gripW: THREE.Matrix4, prop: string): ArmPose {
+    const kind = gripKind(prop, s);
+    const pos = V(), q = new THREE.Quaternion(), sc = V();
+    gripW.decompose(pos, q, sc);
+    const off = c.gripLocal(s, kind).applyQuaternion(q);
+    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : HANDS.wrap };
+  }
+
+  /** the pose a hand takes holding a prop (not mid-pickup) */
+  private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }): ArmPose {
+    const c = plan.c;
+    const D = c.dims;
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const sg = s === 'L' ? 1 : -1;
+    const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+    const base = body.arms[s];
+    void at;
+    switch (prop) {
+      case 'box': {
+        // carried in front at the waist, a hand on each side
+        const mid = body.pelvis.clone().addScaledVector(fw, 0.26 * c.S / 1.45).addScaledVector(UP, 0.16 * c.S / 1.45);
+        const wrist = mid.clone().addScaledVector(lft, sg * 0.16).addScaledVector(fw, -0.06).addScaledVector(UP, -0.02);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.35), lft.clone().multiplyScalar(sg)), fingers: HANDS.carry, pole: lft.clone().multiplyScalar(sg).add(V(0, -0.8, 0)) };
+      }
+      case 'letter': {
+        // reading: up in front of the chest, the page toward the face
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.95).addScaledVector(UP, seated ? -0.08 : -0.12).addScaledVector(lft, -sg * 0.1);
+        return { wrist, hand: frameZY(UP.clone().addScaledVector(fw, 0.25), fw.clone().addScaledVector(lft, sg * 0.4)), fingers: HANDS.pinch, pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
+      }
+      case 'glass':
+      case 'mug':
+      case 'mug2': {
+        if (seated) {
+          // held on the table top / just above it, in front
+          const wrist = sh.clone().addScaledVector(fw, D.fore * 1.0 + 0.04).addScaledVector(lft, -sg * 0.04);
+          wrist.y = TABLE.top + 0.06 * c.S / 1.45;
+          return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.6), lft.clone().multiplyScalar(sg)), fingers: HANDS.wrap, pole: base.pole };
+        }
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.8).addScaledVector(UP, -D.upper * 0.75);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.5), lft.clone().multiplyScalar(sg)), fingers: HANDS.wrap, pole: base.pole };
+      }
+      case 'phone': {
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -0.12).addScaledVector(lft, -sg * 0.08);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(UP, 0.4), UP.clone().multiplyScalar(-1).addScaledVector(fw, -0.6)), fingers: HANDS.phone, pole: base.pole };
+      }
+      default: {
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.85).addScaledVector(UP, -D.upper * 0.55).addScaledVector(lft, -sg * 0.05);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.5), lft.clone().multiplyScalar(sg)), fingers: HANDS.wrap, pole: base.pole };
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- the face
+  private otherActor(id: CastId, f: StageFrame): string | null {
+    const cur = this.scene.director.line(f.t);
+    if (cur && cur.speaker !== id && this.plans.has(cur.speaker)) return cur.speaker;
+    for (const [oid] of this.plans) if (oid !== id && f.state.actors[oid]?.present) return oid;
+    return null;
+  }
+
+  /** a world point for a look/face target: an actor's face, a prop, a mark, or a named fixed thing */
+  targetPoint(name: string, f: StageFrame, ctx: PerformCtx | null, precise = false): THREE.Vector3 | null {
+    const plan = this.plans.get(name);
+    if (plan) {
+      if (!plan.c.root.visible) return null;
+      if (precise) return plan.c.faceWorld();
+      const b = this.bodies.get(name);
+      if (b) return approxHead(plan.c, b);
+      const st = f.state.actors[name];
+      if (!st) return null;
+      const at = this.place(st);
+      const seated = st.posture === 'sit' && !!at.seat;
+      return seated ? V(at.seat!.hip[0], 1.12, at.seat!.hip[2]) : V(at.x, 1.45, at.z);
+    }
+    const hb = this.heldBy.get(name);
+    if (hb) return precise ? new THREE.Vector3().setFromMatrixPosition(hb.c.handWorld(hb.hand)) : hb.wrist.clone();
+    const live = ctx?.target(name);
+    if (live) return live;
+    const fixed = LOOK_AT[name];
+    if (fixed) return V(...fixed);
+    const rest = (PROP_REST as Record<string, { pos: [number, number, number] }>)[name];
+    if (rest) return V(rest.pos[0], rest.pos[1] + 0.05, rest.pos[2]);
+    const m = MARK_POS[name];
+    if (m) return V(m.x, 1.3, m.z);
+    void f;
+    return null;
+  }
+
+  private faceFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, body: BodyPose, precise: boolean): FacePose {
+    const c = plan.c;
+    const t = f.t;
+    // eye-line
+    const lookName = st.look ?? cue.lookAt;
+    let look: THREE.Vector3 | null = null;
+    let away = false;
+    if (lookName === 'away') away = true;
+    else if (lookName) {
+      look = this.targetPoint(lookName, f, ctx, precise);
+      // cheat toward the lens when looking at another actor
+      if (look && this.plans.has(lookName) && ctx.cheat > 0) look.lerp(ctx.cam, ctx.cheat);
+    }
+    if (!look) {
+      const e = approxHead(c, body);
+      const yaw = body.yaw;
+      look = e.clone().addScaledVector(fwdOf(yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
+    }
+    // emotion and disposition
+    const base = BASE[c.id] ?? BASE.felix;
+    const em = emotionFace(cue.emotion, cue.emotionAmt);
+    const laughing = plan.laughs.find((l) => t >= l.t0 - 0.05 && t < l.t1);
+    const laughU = laughing ? ss(laughing.t0 - 0.05, laughing.t0 + 0.12, t) * (1 - ss(laughing.t1 - 0.25, laughing.t1, t)) : 0;
+    // the mouth: the viseme track, emotion's smile underneath, a laugh on top
+    let mouth: MouthShape = mouthAt(t, plan.mouth, 0.1);
+    mouth = addMouth(mouth, { smile: base.smile + em.smile, open: em.open * (cue.speaking ? 0 : 1) });
+    if (laughU > 0) {
+      const bounce = 0.75 + 0.25 * Math.sin((t - laughing!.t0) * Math.PI * 9);
+      mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
+    }
+    mouth.smile = clamp(mouth.smile, -1, 1.1);
+    // nods on stressed words: a quick dip with a little anticipation; a laugh tips the head back
+    const nod = cue.nod * 0.1 * (cue.speaking ? 1 : 0.5);
+    const idle = { yaw: noise1(t * 0.31, plan.seed) * 0.035, pitch: noise1(t * 0.27, plan.seed + 7) * 0.025, roll: noise1(t * 0.22, plan.seed + 13) * 0.025 };
+    const head = { yaw: idle.yaw, pitch: idle.pitch + nod - laughU * 0.12 + (cue.emotion === 'tired' ? 0.03 * cue.emotionAmt : 0), roll: idle.roll + em.tilt * (plan.seed % 2 ? 1 : -1) };
+    const brow = cue.brow * 0.5;
+    const asym = em.brows.asym;
+    const blink = Math.pow(cue.blink, 0.7);
+    const lids = base.lids + em.lids - laughU * 0.1;
+    const squint = em.squint + laughU * 0.6;
+    return {
+      look,
+      headFollow: 0.68,
+      head,
+      eyes: away ? { y: 0.1 } : {},
+      blink,
+      lids,
+      squint,
+      brows: {
+        L: { raise: em.brows.raise + brow + asym * 0.6 + laughU * 0.3, worry: base.worry + em.brows.worry, angry: em.brows.angry },
+        R: { raise: em.brows.raise + brow - asym * 0.2 + laughU * 0.3, worry: base.worry + em.brows.worry, angry: em.brows.angry },
+      },
+      mouth,
+    };
+  }
+}
+
+/** an approximate head point from a body pose (before the character is posed) */
+function approxHead(c: ToyCharacter, b: BodyPose) {
+  const D = c.dims;
+  const lean = b.spine?.lean ?? 0;
+  return b.pelvis.clone().addScaledVector(UP, (D.head + 0.12 * c.S) * Math.cos(lean)).addScaledVector(fwdOf(b.yaw), (D.head + 0.12 * c.S) * Math.sin(lean) + 0.04 * c.S);
+}
+
+// ------------------------------------------------------------------ helpers
+function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
+  const m = (x: ArmPose, y: ArmPose): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
+  return { L: m(a.L, b.L), R: m(a.R, b.R) };
+}
+
+/** lean-in (+) brings the chest over the table; sit-back (−) reclines and draws the hands to the table's edge */
+function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: number; hip: [number, number, number] }) {
+  const lean = v > 0 ? 0.18 * v : 0.24 * v;
+  body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + lean };
+  body.pelvis.addScaledVector(fwdOf(seat.yaw), v > 0 ? 0.02 * v : 0.03 * v);
+  if (v < 0) {
+    const arms = armsOnTable(c, body.pelvis, seat.yaw, (body.spine?.lean ?? 0), TABLE, 1.2, 0.2);
+    for (const s of ['L', 'R'] as const) {
+      body.arms[s].wrist.lerp(arms[s].wrist, -v);
+      body.arms[s].hand.slerp(arms[s].hand, -v);
+    }
+  }
+}
+
+/** the hand frame's lowest point stays above the table top */
+function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
+  const [x0, z0, x1, z1] = TABLE.rect;
+  if (w.x < x0 - 0.02 || w.x > x1 + 0.02 || w.z < z0 - 0.02 || w.z > z1 + 0.02) return;
+  const min = TABLE.top + 0.018 * c.S / 1.45;
+  if (w.y < min) w.y = min;
+}
+
+function gripKind(prop: string, s: 'L' | 'R'): 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' {
+  void s;
+  switch (prop) {
+    case 'letter':
+    case 'sandwich':
+      return 'pinch';
+    case 'box':
+      return 'side';
+    case 'phone':
+      return 'palm';
+    case 'spoon':
+      return 'fist';
+    default:
+      return 'wrap';
+  }
+}
+
+function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: 'pinch' | 'wrap' | 'palm' | 'side' | 'fist'): PropHold {
+  return Object.assign(h, { _attach: { c, hand, grip } });
+}
+
+export { springStep, springKick, seatLift };

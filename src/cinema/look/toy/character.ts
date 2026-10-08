@@ -1,40 +1,34 @@
 import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
-import { BONES, BI, FACE, HAND_POSES, restJoints, RIG, type BoneName, type CharId, type HandPoseName, type V3 } from './rig.ts';
-import { faceAnchors, PIECES } from './sculpt.ts';
+import { BONES, BI, DIMS, FACE, HAND, HAND_BONES, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
+import { faceAnchors, handBindJoints, PIECES, HAND_PIECE } from './sculpt.ts';
 import { vinyl, eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type Medium } from './materials.ts';
 
 /**
- * DESIGNER TOY · A CHARACTER (June, Felix; more are a FACE + wardrobe entry away).
+ * DESIGNER TOY · A CHARACTER: soft matte-vinyl figures (June, Felix, Okafor, Ada), sculpted as
+ * signed-distance shapes and baked to meshes once (sculpt.ts, in workers), posed every sub-frame by
+ * a pure function of a BodyPose: nothing is carried between frames.
  *
- * Soft matte-vinyl figures, sculpted as signed-distance shapes and baked to
- * meshes once (sculpt.ts, in workers), posed every sub-frame by a pure
- * function of a CharPose: nothing is carried between frames.
+ * ── PLACEMENT ────────────────────────────────────────────────────────────
+ *   c.root sits at the world origin, unrotated, scaled by DIMS[id].S (sculpt units → metres).
+ *   Every pose input is in WORLD metres; the character converts. Its facing is the pelvis yaw.
  *
- * ── THE DRIVE API (what a scene engine sets, per sub-frame) ──────────────
- *   const c = await ToyCharacter.create('june', env)   // bakes (cached), builds materials
- *   scene.add(c.root); c.root.position/rotation       // placement in the set
- *   c.pose(p: CharPose, cam)                          // poses everything for this instant
- *
- *   CharPose (every field optional; defaults = seated, relaxed, forearms on the table):
- *     lean, twist, sway       torso pitch forward (+), yaw to her left (+), roll (rad), spread over hips/spine/chest
- *     breath                  0..1 inhale (chest rises, shoulders lift)
- *     head {yaw,pitch,roll}   added on top of the look-at: turn, NOD (+pitch = down), TILT
- *     look                    world point the eyes converge on; headFollow (0..1, default 0.55) of it turns the head
- *     eyes {x,y}              extra eye dart (rad) on top of the look
- *     blink                   0 open .. 1 shut (use blinkAt() for a natural shape)
- *     lids                    upper-lid droop 0..1 (tired), negative = wide open (surprise)
- *     squint                  0..1 lower lids up (a real smile reaches the eyes)
- *     brows {L,R}             { raise -1..1, worry 0..1 (inner ends up), angry 0..1 (inner ends down) }
- *     mouth                   MouthShape (materials.ts): open, wide, smile, round, press, fv, teeth, tongue.
- *                             Visemes: VISEMES.closed / A / E / O / U / MBP / FV / L / smile / laugh;
- *                             mouthAt(t, track) blends a timed viseme track with coarticulation.
- *     arms {L,R}              ArmPose: wrist target (figure space), pole (where the elbow points),
- *                             hand (HAND_POSES: rest, hold, point, open, mug), wrist euler or an absolute
- *                             handQuat, shrug. Presets: armRest(id, side), armRaise(...), armPoint(...)
- *
- *   Helpers: blinkAt(t, times), visemes → mouthAt, lerpMouth, handFrame(side) (world frame of a hand,
- *   for hanging a held prop at its grip), headFrame(), eyeWorld(side).
+ * ── THE DRIVE API (perform.ts builds these from the stage) ───────────────
+ *   const c = await ToyCharacter.create('june', env)
+ *   c.pose(p: BodyPose)
+ *     pelvis, yaw, pitch, roll   the hip-joint centre (world) and the pelvis orientation
+ *     spine {lean, twist, sway}  spread over spine / chest; breath 0..1 (chest and shoulders rise)
+ *     feet.L / feet.R            ankle position (world), yaw, pitch (toe up +), solved by leg IK (knees forward)
+ *     arms.L / arms.R            wrist (world), hand orientation (world quaternion of the hand frame:
+ *                                +Z fingertips, +Y back of the hand, +X = Y × Z), elbow pole, shrug,
+ *                                fingers (FingerPose; presets in HANDS), solved by arm IK
+ *     face                       look (world point), headFollow, head {yaw, pitch, roll} (nod = +pitch),
+ *                                eyes {x, y}, blink, lids (droop; − = wide), squint, brows {L, R}
+ *                                ({raise, worry, angry}), mouth (MouthShape; visemes in VISEMES, a timed
+ *                                track via mouthAt)
+ *   Helpers: blinkAt, mouthAt, lerpMouth, addMouth, HANDS (finger presets), GRIPS (hand-space grip
+ *   frames: where a held prop's grip frame sits), handWorld(side), headWorld(), eyeWorld(), faceWorld(),
+ *   reach / sizes (DIMS), setGlow, lightEyes, setEnvLevel.
  */
 
 // ------------------------------------------------------------------ poses
@@ -43,33 +37,50 @@ export interface BrowPose {
   worry?: number;
   angry?: number;
 }
+export interface FingerPose {
+  /** base curl per finger (index, middle, ring), rad; the tip joint follows by `tip` × */
+  curl: [number, number, number];
+  tip?: number;
+  /** fan (rad) */
+  spread?: number;
+  /** thumb across the palm (rad) and its curl (rad) */
+  thumb?: number;
+  thumbCurl?: number;
+}
+export interface FootPose {
+  pos: THREE.Vector3;
+  yaw: number;
+  pitch?: number;
+  roll?: number;
+}
 export interface ArmPose {
-  /** the wrist target in figure space */
   wrist: THREE.Vector3;
-  /** the direction the elbow points (figure space; default: the rest pose's) */
+  hand: THREE.Quaternion;
   pole?: THREE.Vector3;
-  hand?: HandPoseName;
-  /** wrist rotation in the hand's own frame (x flex, y deviation, z twist) */
-  wristEuler?: [number, number, number];
-  /** absolute hand orientation (figure space, of hand space) */
-  handQuat?: THREE.Quaternion;
+  fingers?: FingerPose;
   shrug?: number;
 }
-export interface CharPose {
-  lean?: number;
-  twist?: number;
-  sway?: number;
-  breath?: number;
-  head?: { yaw?: number; pitch?: number; roll?: number };
+export interface FacePose {
   look?: THREE.Vector3 | null;
   headFollow?: number;
+  head?: { yaw?: number; pitch?: number; roll?: number };
   eyes?: { x?: number; y?: number };
   blink?: number;
   lids?: number;
   squint?: number;
   brows?: { L?: BrowPose; R?: BrowPose };
   mouth?: MouthShape;
-  arms?: { L?: ArmPose; R?: ArmPose };
+}
+export interface BodyPose {
+  pelvis: THREE.Vector3;
+  yaw: number;
+  pitch?: number;
+  roll?: number;
+  spine?: { lean?: number; twist?: number; sway?: number };
+  breath?: number;
+  feet: { L: FootPose; R: FootPose };
+  arms: { L: ArmPose; R: ArmPose };
+  face: FacePose;
 }
 
 export const VISEMES = {
@@ -82,6 +93,7 @@ export const VISEMES = {
   MBP: { ...MOUTH_REST, press: 1, wide: -0.05 },
   FV: { ...MOUTH_REST, open: 0.12, fv: 1, teeth: 1 },
   L: { ...MOUTH_REST, open: 0.45, wide: 0.2, teeth: 0.8, tongue: 0.9 },
+  S: { ...MOUTH_REST, open: 0.14, wide: 0.45, smile: 0.1, teeth: 1 },
   smile: { ...MOUTH_REST, smile: 1, wide: 0.15 },
   laugh: { ...MOUTH_REST, open: 1, smile: 0.9, wide: 0.4, teeth: 0.85, tongue: 0.6 },
 } satisfies Record<string, MouthShape>;
@@ -98,41 +110,51 @@ export function addMouth(a: MouthShape, b: Partial<MouthShape>, w = 1): MouthSha
   return o;
 }
 
+export interface MouthKey {
+  t: number;
+  v: Viseme | MouthShape;
+  w?: number;
+}
 /**
- * a timed viseme track → the mouth at t, with coarticulation: every key is a
- * target the mouth moves toward (a smooth cubic through the targets, never a
- * snap), held shapes ease, and the mouth closes to rest `rest` s after the last key.
- * keys: [{ t, v }] (v: a viseme name or a MouthShape)
+ * a timed viseme track → the mouth at t, with coarticulation: every key is a target the mouth moves
+ * toward (a monotone cubic through the targets, never a snap); the mouth eases to rest `rest` s
+ * before the first key and after the last.
  */
-export function mouthAt(t: number, keys: { t: number; v: Viseme | MouthShape; w?: number }[], rest = 0.12): MouthShape {
+export function mouthAt(t: number, keys: MouthKey[], rest = 0.12): MouthShape {
   if (!keys.length) return MOUTH_REST;
-  const shape = (k: { v: Viseme | MouthShape; w?: number }) => {
+  const shape = (k: MouthKey) => {
     const s = typeof k.v === 'string' ? VISEMES[k.v] : k.v;
     return k.w === undefined ? s : lerpMouth(MOUTH_REST, s, k.w);
   };
-  const ks = [{ t: keys[0].t - rest, s: MOUTH_REST }, ...keys.map((k) => ({ t: k.t, s: shape(k) })), { t: keys[keys.length - 1].t + rest * 1.6, s: MOUTH_REST }];
-  if (t <= ks[0].t) return MOUTH_REST;
-  if (t >= ks[ks.length - 1].t) return MOUTH_REST;
-  let i = 0;
-  while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
-  const a = ks[i];
-  const b = ks[i + 1];
-  const u = (t - a.t) / (b.t - a.t);
-  // Catmull-Rom-ish per channel with clamped tangents (no ringing)
-  const p0 = ks[Math.max(0, i - 1)];
-  const p3 = ks[Math.min(ks.length - 1, i + 2)];
+  if (t <= keys[0].t - rest || t >= keys[keys.length - 1].t + rest * 1.6) return MOUTH_REST;
+  // binary search the segment (tracks are long)
+  let lo = 0, hi = keys.length - 1;
+  if (t < keys[0].t) {
+    const u = (t - (keys[0].t - rest)) / rest;
+    return lerpMouth(MOUTH_REST, shape(keys[0]), u * u * (3 - 2 * u));
+  }
+  if (t >= keys[hi].t) {
+    const u = (t - keys[hi].t) / (rest * 1.6);
+    return lerpMouth(shape(keys[hi]), MOUTH_REST, u * u * (3 - 2 * u));
+  }
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (keys[m].t <= t) lo = m;
+    else hi = m;
+  }
+  const a = keys[lo], b = keys[hi];
+  const p0 = keys[Math.max(0, lo - 1)], p3 = keys[Math.min(keys.length - 1, hi + 1)];
+  const sa = shape(a), sb = shape(b), s0 = shape(p0), s3 = shape(p3);
+  const h = b.t - a.t;
+  const u = h > 0 ? (t - a.t) / h : 1;
   const out = { ...MOUTH_REST };
   for (const k of Object.keys(MOUTH_REST) as (keyof MouthShape)[]) {
-    const y0 = p0.s[k], y1 = a.s[k], y2 = b.s[k], y3 = p3.s[k];
-    const h = b.t - a.t;
+    const y0 = s0[k], y1 = sa[k], y2 = sb[k], y3 = s3[k];
     let m1 = ((y2 - y0) / Math.max(1e-3, b.t - p0.t)) * h;
     let m2 = ((y3 - y1) / Math.max(1e-3, p3.t - a.t)) * h;
-    // keep monotone between keys
     const d = y2 - y1;
-    if (d === 0) {
-      m1 = 0;
-      m2 = 0;
-    } else {
+    if (d === 0) m1 = m2 = 0;
+    else {
       if (m1 * d < 0) m1 = 0;
       if (m2 * d < 0) m2 = 0;
       m1 = Math.sign(m1) * Math.min(Math.abs(m1), Math.abs(d) * 3);
@@ -144,7 +166,7 @@ export function mouthAt(t: number, keys: { t: number; v: Viseme | MouthShape; w?
   return out;
 }
 
-/** a natural blink: lids drop fast (70 ms), hold a beat, rise slower (130 ms) */
+/** a natural blink: lids drop fast (70 ms), hold a beat, rise slower (170 ms) */
 export function blinkAt(t: number, times: number[]) {
   let b = 0;
   for (const t0 of times) {
@@ -156,6 +178,45 @@ export function blinkAt(t: number, times: number[]) {
   }
   return Math.max(0, Math.min(1, b));
 }
+
+/** finger presets (rad) */
+export const HANDS = {
+  relaxed: { curl: [0.45, 0.55, 0.65], tip: 0.9, spread: 0.06, thumb: 0.15, thumbCurl: 0.25 },
+  flat: { curl: [0.06, 0.06, 0.08], tip: 0.3, spread: 0.08, thumb: -0.1, thumbCurl: 0.05 },
+  rest: { curl: [0.32, 0.4, 0.48], tip: 0.7, spread: 0.06, thumb: 0.05, thumbCurl: 0.2 },
+  pinch: { curl: [0.7, 1.15, 1.3], tip: 0.75, spread: 0.0, thumb: 0.55, thumbCurl: 0.35 },
+  wrap: { curl: [1.0, 1.05, 1.1], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.2 },
+  fist: { curl: [1.5, 1.55, 1.6], tip: 1.2, spread: 0.0, thumb: 0.9, thumbCurl: 0.6 },
+  point: { curl: [0.02, 1.45, 1.5], tip: 1.0, spread: 0.0, thumb: 0.8, thumbCurl: 0.5 },
+  open: { curl: [0.1, 0.1, 0.12], tip: 0.2, spread: 0.2, thumb: -0.25, thumbCurl: 0.0 },
+  carry: { curl: [0.4, 0.45, 0.5], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
+  phone: { curl: [0.55, 0.6, 0.7], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },
+  rub: { curl: [0.25, 0.3, 0.35], tip: 0.4, spread: 0.05, thumb: 0.05, thumbCurl: 0.1 },
+} satisfies Record<string, FingerPose>;
+
+export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose {
+  const L = (x = 0, y = 0) => x + (y - x) * u;
+  return {
+    curl: [L(a.curl[0], b.curl[0]), L(a.curl[1], b.curl[1]), L(a.curl[2], b.curl[2])],
+    tip: L(a.tip ?? 0.8, b.tip ?? 0.8),
+    spread: L(a.spread, b.spread),
+    thumb: L(a.thumb, b.thumb),
+    thumbCurl: L(a.thumbCurl, b.thumbCurl),
+  };
+}
+
+/**
+ * grip frames in HAND space (sculpt units × DIMS.hand applied by the caller via gripMatrix): where a
+ * held prop's own grip frame sits. pinch: between the thumb and index pads; wrap: in the curled
+ * fingers' channel; palm: flat on the palm; side: the hand flat against an object's side (the box).
+ */
+export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> = {
+  pinch: { pos: [0.016, -0.014, 0.068], rot: [0, 0, 0] },
+  wrap: { pos: [0.004, -0.024, 0.056], rot: [0, 0, 0] },
+  palm: { pos: [0.0, -0.016, 0.04], rot: [0, 0, 0] },
+  side: { pos: [0.0, -0.018, 0.05], rot: [0, 0, 0] },
+  fist: { pos: [0.004, -0.018, 0.05], rot: [0, 0, 0] },
+};
 
 // ------------------------------------------------------------------ wardrobes
 interface Look {
@@ -170,99 +231,160 @@ interface Look {
   medium?: Medium;
   aoAlb?: number;
   envI?: number;
-}
-interface Wardrobe {
-  skin: Look;
-  hair: Look;
-  top: Look;
-  outer: Look;
-  legs: Look;
-  shoes: Look;
-  brow: Look;
-  lash: Look;
+  transparent?: boolean;
+  opacity?: number;
+  metal?: number;
 }
 const SKIN_SSS: [number, number, number] = [0.95, 0.42, 0.3];
-export const WARDROBE: Record<CharId, Wardrobe> = {
+const skin = (c: number): Look => ({ color: c, rough: 0.5, sheen: 0.3, coat: 0.18, coatRough: 0.42, wrap: 0.45, sss: SKIN_SSS, speckle: 0.025, medium: 'skin', aoAlb: 0.5 });
+const hair = (c: number): Look => ({ color: c, rough: 0.55, sheen: 0.45, coat: 0.12, coatRough: 0.4, wrap: 0.25, sss: [0.6, 0.4, 0.35], speckle: 0.02, medium: 'hair', aoAlb: 0.7 });
+const cloth = (c: number, medium: Medium, o: Partial<Look> = {}): Look => ({ color: c, rough: 0.72, sheen: 0.5, coat: 0, wrap: 0.28, medium, aoAlb: 0.65, ...o });
+
+export const WARDROBE: Record<CharId, Record<string, Look>> = {
   june: {
-    skin: { color: FACE.june.skin, rough: 0.5, sheen: 0.3, coat: 0.18, coatRough: 0.42, wrap: 0.45, sss: SKIN_SSS, speckle: 0.025, medium: 'skin', aoAlb: 0.5 },
-    hair: { color: 0x3b2622, rough: 0.42, sheen: 0.6, coat: 0.35, coatRough: 0.3, wrap: 0.25, sss: [0.6, 0.4, 0.35], speckle: 0.02, medium: 'hair', aoAlb: 0.7 },
-    top: { color: 0x34405a, rough: 0.7, sheen: 0.5, coat: 0.0, wrap: 0.25, medium: 'jersey', aoAlb: 0.75 },
-    outer: { color: 0xe3d3bb, rough: 0.78, sheen: 0.8, coat: 0.0, wrap: 0.35, sss: [0.8, 0.6, 0.45], speckle: 0.05, medium: 'knit', aoAlb: 0.6 },
-    legs: { color: 0x3a3f4a, rough: 0.75, sheen: 0.5, coat: 0, wrap: 0.25, medium: 'jersey' },
-    shoes: { color: 0xc96f5a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
+    skin: skin(FACE.june.skin),
+    hair: hair(0x3b2622),
+    top: cloth(0x34405a, 'jersey'),
+    outer: cloth(0xe3d3bb, 'knit', { rough: 0.78, sheen: 0.8, wrap: 0.35, sss: [0.8, 0.6, 0.45], speckle: 0.05, aoAlb: 0.6 }),
+    legs: cloth(0x3d5478, 'denim', { rough: 0.7, sheen: 0.4 }),
+    trim: { color: 0x8a6a4a, rough: 0.35, coat: 0.6, sheen: 0, wrap: 0.1 },
+    shoe: { color: 0xc96f5a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
+    sole: { color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
     brow: { color: 0x3b2622, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
     lash: { color: 0x22161a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
   felix: {
-    skin: { color: FACE.felix.skin, rough: 0.5, sheen: 0.3, coat: 0.18, coatRough: 0.42, wrap: 0.45, sss: SKIN_SSS, speckle: 0.025, medium: 'skin', aoAlb: 0.5 },
-    hair: { color: 0x5b3a26, rough: 0.42, sheen: 0.6, coat: 0.35, coatRough: 0.3, wrap: 0.25, sss: [0.6, 0.4, 0.35], speckle: 0.02, medium: 'hair', aoAlb: 0.7 },
-    top: { color: 0xe8ac3a, rough: 0.7, sheen: 0.45, coat: 0.0, wrap: 0.3, medium: 'jersey', aoAlb: 0.7 },
-    outer: { color: 0x2e5f92, rough: 0.72, sheen: 0.45, coat: 0.0, wrap: 0.3, speckle: 0.04, medium: 'twill', aoAlb: 0.6 },
-    legs: { color: 0x2c3448, rough: 0.72, sheen: 0.4, coat: 0, wrap: 0.25, medium: 'twill' },
-    shoes: { color: 0x34507a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
+    skin: skin(FACE.felix.skin),
+    hair: hair(0x5b3a26),
+    top: cloth(0xe8ac3a, 'jersey', { wrap: 0.3, aoAlb: 0.7 }),
+    outer: cloth(0x2e5f92, 'twill', { sheen: 0.45, wrap: 0.3, speckle: 0.04, aoAlb: 0.6 }),
+    legs: cloth(0x2f3a52, 'twill', { sheen: 0.4 }),
+    trim: { color: 0xf0ebe0, rough: 0.3, coat: 0.6, sheen: 0, wrap: 0.1 },
+    shoe: { color: 0x34507a, rough: 0.6, sheen: 0.3, coat: 0.15, wrap: 0.3 },
+    sole: { color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
     brow: { color: 0x4a2e1e, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
     lash: { color: 0x2a1a14, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
+  },
+  okafor: {
+    skin: skin(FACE.okafor.skin),
+    hair: hair(0xc9c4bc),
+    top: cloth(0x6f86a3, 'check', { sheen: 0.4 }),
+    outer: cloth(0x7a2e3a, 'terry', { rough: 0.85, sheen: 0.9, wrap: 0.35, sss: [0.8, 0.5, 0.45], speckle: 0.05, aoAlb: 0.6 }),
+    legs: cloth(0x6f86a3, 'check', { sheen: 0.4 }),
+    trim: cloth(0x6e2632, 'terry', { rough: 0.85, sheen: 0.9 }),
+    shoe: { color: 0x7a5a42, rough: 0.85, sheen: 0.7, coat: 0, wrap: 0.35 },
+    sole: { color: 0x4a3a30, rough: 0.7, sheen: 0.2, coat: 0.05, wrap: 0.2 },
+    glasses: { color: 0x3a2618, rough: 0.3, coat: 0.7, sheen: 0, wrap: 0.1 },
+    lens: { color: 0xdde8f0, rough: 0.05, coat: 1, sheen: 0, wrap: 0, transparent: true, opacity: 0.25, envI: 1.2 },
+    brow: { color: 0xd8d2ca, rough: 0.6, sheen: 0.4, coat: 0.1, wrap: 0.3 },
+    lash: { color: 0x2a201a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
+  },
+  ada: {
+    skin: skin(FACE.ada.skin),
+    hair: hair(0x2e1c16),
+    top: cloth(0xe0664e, 'knit', { rough: 0.78, sheen: 0.7, wrap: 0.35, sss: [0.9, 0.5, 0.4], speckle: 0.04 }),
+    outer: cloth(0x2b3a66, 'twill', { sheen: 0.4 }),
+    legs: cloth(0x2f8a82, 'jersey', { sheen: 0.4 }),
+    trim: { color: 0xf6f2ea, rough: 0.6, sheen: 0.5, coat: 0.05, wrap: 0.35 },
+    shoe: { color: 0xf4f0ea, rough: 0.55, sheen: 0.2, coat: 0.15, wrap: 0.3 },
+    sole: { color: 0xf08aa0, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 },
+    pack: { color: 0xf2c23a, rough: 0.55, sheen: 0.3, coat: 0.25, wrap: 0.3 },
+    bands: { color: 0xf08aa0, rough: 0.4, sheen: 0.2, coat: 0.4, wrap: 0.3 },
+    brow: { color: 0x2e1c16, rough: 0.6, sheen: 0.3, coat: 0.1, wrap: 0.3 },
+    lash: { color: 0x22161a, rough: 0.4, sheen: 0.1, coat: 0.3, wrap: 0.1 },
   },
 };
 
 // ------------------------------------------------------------------ math
 const V = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
-const Q = new THREE.Quaternion();
 const qE = (x: number, y: number, z: number, order: THREE.EulerOrder = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, order));
-function basisQ(x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3) {
+const qAxis = (axis: THREE.Vector3, a: number) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+export function basisQ(x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3) {
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
+/** an orientation whose +Z is `z` and whose +Y is as close to `yHint` as possible */
+export function frameZY(z: THREE.Vector3, yHint: THREE.Vector3) {
+  const Z = z.clone().normalize();
+  const Y = yHint.clone().addScaledVector(Z, -yHint.dot(Z));
+  if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0).addScaledVector(Z, -Z.y);
+  Y.normalize();
+  const X = new THREE.Vector3().crossVectors(Y, Z).normalize();
+  return basisQ(X, Y, Z);
+}
+const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 
-interface BoneState {
-  q: THREE.Quaternion; // delta from rest (figure space)
-  p: THREE.Vector3; // posed pivot (figure space)
+/** two-bone IK: root S → target W with lengths L1, L2, the middle joint bending toward `pole` */
+function twoBone(S: THREE.Vector3, W: THREE.Vector3, L1: number, L2: number, pole: THREE.Vector3) {
+  const d = W.clone().sub(S);
+  let len = d.length();
+  len = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-4, len));
+  const dn = d.lengthSq() > 1e-12 ? d.normalize() : new THREE.Vector3(0, -1, 0);
+  const ed = pole.clone().addScaledVector(dn, -pole.dot(dn));
+  if (ed.lengthSq() < 1e-10) ed.set(0, 0, 1).addScaledVector(dn, -dn.z);
+  ed.normalize();
+  const x = (L1 * L1 - L2 * L2 + len * len) / (2 * len);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+  const M = S.clone().addScaledVector(dn, x).addScaledVector(ed, h);
+  const E = S.clone().addScaledVector(dn, len);
+  return { M, E };
+}
+/** the rotation taking a bind segment pair (a1 then a2, hinge n) onto a posed pair */
+function segFrames(bA: THREE.Vector3, bB: THREE.Vector3, bC: THREE.Vector3, pA: THREE.Vector3, pB: THREE.Vector3, pC: THREE.Vector3, fallbackN: THREE.Vector3) {
+  const xr = bB.clone().sub(bA).normalize();
+  const yr = bC.clone().sub(bB).normalize();
+  let nr = new THREE.Vector3().crossVectors(xr, yr);
+  if (nr.lengthSq() < 1e-8) nr = fallbackN.clone();
+  nr.normalize();
+  const xp = pB.clone().sub(pA).normalize();
+  const yp = pC.clone().sub(pB).normalize();
+  let np = new THREE.Vector3().crossVectors(xp, yp);
+  if (np.lengthSq() < 1e-8) np = fallbackN.clone();
+  np.normalize();
+  // keep the hinge's sense (a straight-then-bent flip would twist the limb)
+  if (np.dot(nr) < 0 && xp.dot(yp) > 0.999) np.negate();
+  const frame = (a1: THREE.Vector3, n: THREE.Vector3) => basisQ(a1, n, new THREE.Vector3().crossVectors(a1, n));
+  const q1 = frame(xp, np).multiply(frame(xr, nr).invert());
+  const q2 = frame(yp, np).multiply(frame(yr, nr).invert());
+  return { q1, q2 };
+}
+
+interface HandRig {
+  frame: THREE.Group;
+  mesh: THREE.SkinnedMesh;
+  bones: THREE.Bone[];
+  bind: THREE.Vector3[];
+  mirror: boolean;
 }
 
 export class ToyCharacter {
   readonly root = new THREE.Group();
   readonly bones: THREE.Bone[] = [];
-  readonly rest: Record<BoneName, THREE.Vector3>;
+  readonly bind: Record<BoneName, THREE.Vector3>;
+  readonly S: number;
   readonly face: FaceUniforms;
-  readonly eyes: { group: THREE.Group; ball: THREE.Mesh; lidU: THREE.Object3D; lidD: THREE.Object3D; lash: THREE.Object3D; uni: ReturnType<typeof eyeMaterial>['uniforms'] }[] = [];
+  readonly eyes: { group: THREE.Group; ball: THREE.Mesh; lidU: THREE.Object3D; lidD: THREE.Object3D; uni: ReturnType<typeof eyeMaterial>['uniforms'] }[] = [];
   readonly brows: THREE.Group[] = [];
   readonly headGroup = new THREE.Group();
   readonly neckGroup = new THREE.Group();
-  readonly hands: Record<'L' | 'R', { group: THREE.Group; frame: THREE.Group; poses: Partial<Record<HandPoseName, THREE.Mesh>> }>;
+  readonly chestGroup = new THREE.Group();
+  readonly feet: Record<'L' | 'R', THREE.Group> = { L: new THREE.Group(), R: new THREE.Group() };
+  readonly hands = {} as Record<'L' | 'R', HandRig>;
   readonly anchors: ReturnType<typeof faceAnchors>;
-  /** the hand frame's rest orientation (hand space → figure space) per side */
-  private handRestQ: Record<'L' | 'R', THREE.Quaternion>;
-  private restPole: Record<'L' | 'R', THREE.Vector3>;
-  private state = new Map<BoneName, BoneState>();
-  /** last computed look direction (for debugging) */
-  meshes: THREE.Mesh[] = [];
-  /** the skin materials (the screen glow drives these) */
   readonly skinMats: THREE.MeshPhysicalMaterial[] = [];
+  readonly allMats: { m: THREE.MeshPhysicalMaterial; envI: number }[] = [];
+  private q = new Map<BoneName, THREE.Quaternion>();
+  private p = new Map<BoneName, THREE.Vector3>();
+  meshes: THREE.Mesh[] = [];
 
   private constructor(readonly id: CharId) {
     this.anchors = faceAnchors(id);
-    const J = restJoints(id);
-    this.rest = Object.fromEntries(BONES.map((b) => [b, V(J[b])])) as Record<BoneName, THREE.Vector3>;
+    const J = bindJoints(id);
+    this.bind = Object.fromEntries(BONES.map((b) => [b, V(J[b])])) as Record<BoneName, THREE.Vector3>;
+    this.S = DIMS[id].S;
+    this.root.scale.setScalar(this.S);
     const F = FACE[id];
     const A = this.anchors;
-    this.face = faceUniforms({ mouth: A.mouth, hw: F.mouth.hw, curve: A.mouthCurve, blush: F.blush, blushAmt: id === 'june' ? 0.3 : 0.16, lip: F.lip, lipAmt: F.lipAmt, stubble: id === 'felix' ? 0.9 : 0, noseY: F.nose.y });
-    const mk = () => ({ group: new THREE.Group(), frame: new THREE.Group(), poses: {} });
-    this.hands = { L: mk(), R: mk() };
-    this.handRestQ = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
-    this.restPole = { L: new THREE.Vector3(), R: new THREE.Vector3() };
-    for (const s of ['L', 'R'] as const) {
-      const el = this.rest[s === 'L' ? 'foreL' : 'foreR'];
-      const wr = this.rest[s === 'L' ? 'handL' : 'handR'];
-      const sh = this.rest[s === 'L' ? 'upperL' : 'upperR'];
-      // hand space: +Z to the fingertips along the forearm, +Y the back of the hand (up), +X = Y × Z
-      // (the thumb side of the right hand; the left hand's mesh is mirrored, so its thumb lands inward too)
-      const z = wr.clone().sub(el).normalize();
-      const y = new THREE.Vector3(0, 1, 0).addScaledVector(z, -z.y).normalize();
-      const x = new THREE.Vector3().crossVectors(y, z).normalize();
-      this.handRestQ[s] = basisQ(x, y, z);
-      const d = wr.clone().sub(sh).normalize();
-      const e = el.clone().sub(sh);
-      this.restPole[s] = e.sub(d.clone().multiplyScalar(e.dot(d))).normalize();
-    }
+    this.face = faceUniforms({ mouth: A.mouth, hw: F.mouth.hw, curve: A.mouthCurve, blush: F.blush, blushAmt: F.blushAmt, lip: F.lip, lipAmt: F.lipAmt, stubble: F.stubble, stubbleCol: F.stubbleCol, noseY: F.nose.y, jaw: id === 'ada' ? 0.006 : 0.008 });
   }
 
   static async create(id: CharId, env: THREE.Texture) {
@@ -274,33 +396,32 @@ export class ToyCharacter {
   private async build(env: THREE.Texture) {
     const id = this.id;
     const W = WARDROBE[id];
-    const geo = Object.fromEntries(await Promise.all(PIECES[id].map(async (p) => [p, await piece(id, p)] as const))) as Record<string, THREE.BufferGeometry>;
-    const look = (l: Look, extra: Partial<Parameters<typeof vinyl>[0]> = {}) =>
-      vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI: l.envI ?? 0.4, ...extra });
+    const names = [...PIECES[id]];
+    const [geoList, handGeo] = await Promise.all([Promise.all(names.map(async (p) => [p, await piece(id, p)] as const)), piece('june', HAND_PIECE)]);
+    const geo = Object.fromEntries(geoList) as Record<string, THREE.BufferGeometry>;
+    const look = (l: Look, extra: Partial<Parameters<typeof vinyl>[0]> = {}) => {
+      const envI = l.envI ?? 0.4;
+      const m = vinyl({ color: l.color, rough: l.rough, sheen: l.sheen, coat: l.coat, coatRough: l.coatRough, wrap: l.wrap, sss: l.sss, speckle: l.speckle, medium: l.medium, aoAlb: l.aoAlb, ao: true, env, envI, metal: l.metal, transparent: l.transparent, opacity: l.opacity, ...extra });
+      this.allMats.push({ m, envI });
+      return m;
+    };
     const skinM = look(W.skin);
     const faceM = look(W.skin, { face: this.face });
-    const hairM = look(W.hair);
-    const topM = look(W.top);
-    const outerM = look(W.outer, { knitAttr: !!geo.outer.getAttribute('knit') });
-    const legsM = look(W.legs);
-    const shoesM = look(W.shoes);
-    const browM = look(W.brow);
-    const lashM = look(W.lash);
     const lidM = look(W.skin, { aoAlb: 0.25, wrap: 0.25, sss: [0.7, 0.55, 0.5] });
     this.skinMats.push(skinM, faceM, lidM);
 
-    // bones: flat children of the root, posed in figure space every sub-frame
+    // the body skeleton: flat bones under the root, posed in figure space every sub-frame
     const inv: THREE.Matrix4[] = [];
     for (const b of BONES) {
       const bone = new THREE.Bone();
       bone.name = b;
-      bone.position.copy(this.rest[b]);
+      bone.position.copy(this.bind[b]);
       this.root.add(bone);
       this.bones.push(bone);
-      inv.push(new THREE.Matrix4().makeTranslation(-this.rest[b].x, -this.rest[b].y, -this.rest[b].z));
+      inv.push(new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
     }
     const skeleton = new THREE.Skeleton(this.bones, inv);
-    const skinned = (g: THREE.BufferGeometry, m: THREE.Material, name = '') => {
+    const skinned = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => {
       const mesh = new THREE.SkinnedMesh(g, m);
       mesh.name = name;
       mesh.bind(skeleton, new THREE.Matrix4());
@@ -311,7 +432,7 @@ export class ToyCharacter {
       this.meshes.push(mesh);
       return mesh;
     };
-    const rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, name = '') => {
+    const rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, name: string) => {
       const mesh = new THREE.Mesh(g, m);
       mesh.name = name;
       mesh.castShadow = true;
@@ -320,23 +441,39 @@ export class ToyCharacter {
       this.meshes.push(mesh);
       return mesh;
     };
-    skinned(geo.top, topM, 'top');
-    skinned(geo.outer, outerM, 'outer');
+    const kit = (name: string) => (geo[name] ? look(W[name] ?? W.top, name === 'outer' && geo.outer.getAttribute('knit') ? { knitAttr: true } : {}) : null);
+    for (const n of ['top', 'outer', 'legs', 'trim'] as const) if (geo[n]) skinned(geo[n], kit(n)!, n);
     if (geo.arms) skinned(geo.arms, skinM, 'arms');
-    // legs and shoes stay put on the seat
-    rigid(geo.legs, legsM, this.root, 'legs');
-    rigid(geo.shoes, shoesM, this.root, 'shoes');
-    rigid(geo.soles, look({ color: 0xf2eee8, rough: 0.6, sheen: 0.1, coat: 0.1, wrap: 0.3 }), this.root, 'soles');
-    // the neck rides its bone; geometry is in figure space, so offset by the rest pivot
-    this.root.add(this.neckGroup);
-    const neck = rigid(geo.neck, skinM, this.neckGroup, 'neck');
-    neck.position.copy(this.rest.neck).negate();
-    // the head (head space: the origin at the head pivot)
+    // rigid on bones: geometry in bind figure space, the group carries the bone's motion
+    this.root.add(this.neckGroup, this.chestGroup);
+    rigid(geo.neck, skinM, this.neckGroup, 'neck');
+    if (geo.glasses) rigid(geo.glasses, look(W.glasses), this.chestGroup, 'glasses');
+    if (geo.lens) {
+      const lm = look(W.lens);
+      lm.depthWrite = false;
+      rigid(geo.lens, lm, this.chestGroup, 'lens').castShadow = false;
+    }
+    if (geo.pack) rigid(geo.pack, look(W.pack), this.chestGroup, 'pack');
+    // feet (foot space)
+    const shoeL = geo.shoe;
+    const soleL = geo.sole;
+    const shoeM = look(W.shoe);
+    const soleM = look(W.sole);
+    for (const s of ['L', 'R'] as const) {
+      this.root.add(this.feet[s]);
+      rigid(s === 'L' ? shoeL : mirrorX(shoeL), shoeM, this.feet[s], 'shoe');
+      rigid(s === 'L' ? soleL : mirrorX(soleL), soleM, this.feet[s], 'sole');
+    }
+    // the head (head space: origin at the head pivot)
     this.root.add(this.headGroup);
+    this.headGroup.scale.setScalar(DIMS[id].headScale);
     rigid(geo.head, faceM, this.headGroup, 'head');
-    rigid(geo.hair, hairM, this.headGroup, 'hair');
+    rigid(geo.hair, look(W.hair), this.headGroup, 'hair');
+    if (geo.bands) rigid(geo.bands, look(W.bands), this.headGroup, 'bands');
     const F = FACE[id];
     const A = this.anchors;
+    const browM = look(W.brow);
+    const lashM = look(W.lash);
     for (const s of [1, -1]) {
       const group = new THREE.Group();
       group.position.set(A.eyeL[0] * s, A.eyeL[1], A.eyeL[2]);
@@ -353,8 +490,7 @@ export class ToyCharacter {
         m.castShadow = false;
         m.receiveShadow = false;
       }
-      this.eyes.push({ group, ball, lidU, lidD, lash, uni: uniforms });
-      // the brow
+      this.eyes.push({ group, ball, lidU, lidD, uni: uniforms });
       const bg = new THREE.Group();
       bg.position.set(A.browL[0] * s, A.browL[1], A.browL[2] + 0.0015);
       bg.rotation.set(A.browPitch, A.browYaw * s, 0, 'YXZ');
@@ -362,169 +498,199 @@ export class ToyCharacter {
       this.headGroup.add(bg);
       const inner = new THREE.Group();
       bg.add(inner);
-      const brow = rigid(geo.brow, browM, inner, 'brow');
-      brow.castShadow = false;
+      rigid(geo.brow, browM, inner, 'brow').castShadow = false;
       this.brows.push(inner);
     }
-    // hands: one mesh per pose, shown one at a time
-    for (const side of ['L', 'R'] as const) {
-      const H = this.hands[side];
-      this.root.add(H.group);
-      H.group.add(H.frame);
-      for (const p of HAND_POSES) {
-        const g0 = geo[`hand:${p}`];
-        if (!g0) continue;
-        const g = side === 'L' ? mirrorX(g0) : g0;
-        const m = rigid(g, skinM, H.frame, `hand:${p}`);
-        m.visible = false;
-        H.poses[p] = m;
-      }
+    // hands: one skinned hand (right), mirrored for the left, each with its own small skeleton
+    const hb = handBindJoints();
+    for (const side of ['R', 'L'] as const) {
+      const mir = side === 'L';
+      const frame = new THREE.Group();
+      frame.scale.setScalar(DIMS[id].hand);
+      this.root.add(frame);
+      const g = mir ? mirrorX(handGeo) : handGeo;
+      const bind = hb.map((p) => new THREE.Vector3(mir ? -p[0] : p[0], p[1], p[2]));
+      const bones = HAND_BONES.map((n, i) => {
+        const b = new THREE.Bone();
+        b.name = n;
+        b.position.copy(bind[i]);
+        frame.add(b);
+        return b;
+      });
+      const sk = new THREE.Skeleton(bones, bind.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
+      const mesh = new THREE.SkinnedMesh(g, skinM);
+      mesh.name = `hand${side}`;
+      mesh.bind(sk, new THREE.Matrix4());
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      frame.add(mesh);
+      this.meshes.push(mesh);
+      this.hands[side] = { frame, mesh, bones, bind, mirror: mir };
     }
-    this.pose({});
   }
 
-  /** rest arm pose (forearm on the table) */
-  armRest(side: 'L' | 'R', hand: HandPoseName = 'rest'): ArmPose {
-    return { wrist: this.rest[side === 'L' ? 'handL' : 'handR'].clone(), hand };
-  }
-
-  private bone(b: BoneName) {
-    return this.state.get(b)!;
-  }
-  private setBone(b: BoneName, q: THREE.Quaternion, p: THREE.Vector3) {
-    this.state.set(b, { q, p });
+  // ---------------------------------------------------------------- posing
+  private set(b: BoneName, q: THREE.Quaternion, p: THREE.Vector3) {
+    this.q.set(b, q);
+    this.p.set(b, p);
     const bone = this.bones[BI[b]];
     bone.position.copy(p);
     bone.quaternion.copy(q);
   }
-  /** child pivot under a posed parent */
+  /** a child pivot carried by its posed parent */
   private carry(parent: BoneName, child: BoneName) {
-    const P = this.bone(parent);
-    return this.rest[child].clone().sub(this.rest[parent]).applyQuaternion(P.q).add(P.p);
+    return this.bind[child].clone().sub(this.bind[parent]).applyQuaternion(this.q.get(parent)!).add(this.p.get(parent)!);
+  }
+  /** place a group so geometry in bind figure space follows bone b */
+  private onBone(g: THREE.Object3D, b: BoneName) {
+    const q = this.q.get(b)!;
+    g.quaternion.copy(q);
+    g.position.copy(this.p.get(b)!).sub(this.bind[b].clone().applyQuaternion(q));
+  }
+  /** world → figure */
+  private fig(w: THREE.Vector3) {
+    return w.clone().multiplyScalar(1 / this.S);
   }
 
-  /** world → figure space */
-  toFigure(p: THREE.Vector3) {
-    this.root.updateMatrixWorld();
-    return this.root.worldToLocal(p.clone());
-  }
-
-  /** pose everything for one instant (pure: depends only on p) */
-  pose(p: CharPose) {
-    const lean = p.lean ?? 0;
-    const twist = p.twist ?? 0;
-    const sway = p.sway ?? 0;
-    const br = p.breath ?? 0;
-    // spine: lean / twist / sway spread over three bones
-    const hipsQ = qE(lean * 0.25, twist * 0.2, sway * 0.3);
-    this.setBone('hips', hipsQ, this.rest.hips.clone());
-    const spineQ = hipsQ.clone().multiply(qE(lean * 0.35, twist * 0.35, sway * 0.35));
-    this.setBone('spine', spineQ, this.carry('hips', 'spine'));
-    const chestQ = spineQ.clone().multiply(qE(lean * 0.4 - br * 0.025, twist * 0.45, sway * 0.35));
-    this.setBone('chest', chestQ, this.carry('spine', 'chest'));
-    // the look: the head turns part of the way, the eyes do the rest
-    const H = p.head ?? {};
-    let lookYaw = 0;
-    let lookPitch = 0;
-    let lookFig: THREE.Vector3 | null = null;
+  pose(P: BodyPose) {
+    const d = DIMS[this.id];
+    const br = P.breath ?? 0;
+    // pelvis and spine
+    const hipsQ = qE(P.pitch ?? 0, P.yaw, P.roll ?? 0);
+    this.set('hips', hipsQ, this.fig(P.pelvis));
+    const sp = P.spine ?? {};
+    const lean = sp.lean ?? 0, twist = sp.twist ?? 0, sway = sp.sway ?? 0;
+    const spineQ = hipsQ.clone().multiply(qE(lean * 0.45, twist * 0.4, sway * 0.5));
+    this.set('spine', spineQ, this.carry('hips', 'spine'));
+    const chestQ = spineQ.clone().multiply(qE(lean * 0.55 + d.stoop - br * 0.03, twist * 0.6, sway * 0.5));
+    this.set('chest', chestQ, this.carry('spine', 'chest'));
+    this.onBone(this.chestGroup, 'chest');
+    // head and neck: the look turns the head part of the way, the eyes do the rest
+    const F = P.face;
+    const H = F.head ?? {};
     const neckP = this.carry('chest', 'neck');
-    if (p.look) {
-      lookFig = this.toFigure(p.look);
-      const eyeMid = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]).add(this.rest.head);
-      const d = lookFig.clone().sub(eyeMid);
-      // relative to the chest's facing
-      d.applyQuaternion(chestQ.clone().invert());
-      lookYaw = Math.atan2(d.x, d.z);
-      lookPitch = -Math.atan2(d.y, Math.hypot(d.x, d.z));
+    let lookYaw = 0, lookPitch = 0;
+    let lookFig: THREE.Vector3 | null = null;
+    if (F.look) {
+      lookFig = this.fig(F.look);
+      const eyeMid = neckP.clone().add(new THREE.Vector3(0, (d.head - d.neck) + this.anchors.eyeL[1], this.anchors.eyeL[2]).applyQuaternion(chestQ));
+      const dv = lookFig.clone().sub(eyeMid).applyQuaternion(chestQ.clone().invert());
+      lookYaw = Math.atan2(dv.x, dv.z);
+      lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
     }
-    const follow = p.headFollow ?? 0.7;
-    const yaw = lookYaw * follow + (H.yaw ?? 0);
-    const pitch = lookPitch * follow * 0.7 + (H.pitch ?? 0) + br * 0.01;
+    const follow = F.headFollow ?? 0.7;
+    const yaw = Math.max(-1.2, Math.min(1.2, lookYaw * follow + (H.yaw ?? 0)));
+    const pitch = lookPitch * follow * 0.75 + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
     const neckQ = chestQ.clone().multiply(qE(pitch * 0.35, yaw * 0.3, roll * 0.3));
-    this.setBone('neck', neckQ, neckP);
+    this.set('neck', neckQ, neckP);
     const headQ = neckQ.clone().multiply(qE(pitch * 0.65, yaw * 0.7, roll * 0.7));
-    this.setBone('head', headQ, this.carry('neck', 'head'));
-    this.neckGroup.position.copy(this.bone('neck').p);
-    this.neckGroup.quaternion.copy(neckQ);
-    this.headGroup.position.copy(this.bone('head').p);
+    this.set('head', headQ, this.carry('neck', 'head'));
+    this.onBone(this.neckGroup, 'neck');
+    this.headGroup.position.copy(this.p.get('head')!);
     this.headGroup.quaternion.copy(headQ);
+    // legs
+    for (const s of ['L', 'R'] as const) this.poseLeg(s, P.feet[s], hipsQ);
     // arms
-    for (const side of ['L', 'R'] as const) this.poseArm(side, p.arms?.[side] ?? this.armRest(side), chestQ, br);
-    // face
-    this.poseFace(p, lookFig);
+    for (const s of ['L', 'R'] as const) this.poseArm(s, P.arms[s], chestQ, br);
+    this.poseFace(F, lookFig);
+  }
+
+  private poseLeg(side: 'L' | 'R', f: FootPose, hipsQ: THREE.Quaternion) {
+    const d = DIMS[this.id];
+    const th = side === 'L' ? 'thighL' : 'thighR';
+    const sh = side === 'L' ? 'shinL' : 'shinR';
+    const ft = side === 'L' ? 'footL' : 'footR';
+    const hip = this.carry('hips', th);
+    const ank = this.fig(f.pos);
+    const fwd = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+    const hipFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(hipsQ);
+    const pole = fwd.clone().add(hipFwd).normalize().add(new THREE.Vector3(0, 0.05, 0));
+    const { M, E } = twoBone(hip, ank, d.thigh, d.shin, pole);
+    const lat = new THREE.Vector3(1, 0, 0).applyQuaternion(hipsQ);
+    const { q1, q2 } = segFrames(this.bind[th], this.bind[sh], this.bind[ft], hip, M, E, lat);
+    this.set(th, q1, hip);
+    this.set(sh, q2, M);
+    const fq = qE(-(f.pitch ?? 0), f.yaw, f.roll ?? 0);
+    this.set(ft, fq, E);
+    const g = this.feet[side];
+    g.position.copy(E);
+    g.quaternion.copy(fq);
   }
 
   private poseArm(side: 'L' | 'R', a: ArmPose, chestQ: THREE.Quaternion, br: number) {
+    const d = DIMS[this.id];
     const clav = side === 'L' ? 'clavL' : 'clavR';
-    const upper = side === 'L' ? 'upperL' : 'upperR';
-    const fore = side === 'L' ? 'foreL' : 'foreR';
-    const hand = side === 'L' ? 'handL' : 'handR';
+    const up = side === 'L' ? 'upperL' : 'upperR';
+    const fo = side === 'L' ? 'foreL' : 'foreR';
+    const ha = side === 'L' ? 'handL' : 'handR';
     const sgn = side === 'L' ? 1 : -1;
-    const shrug = (a.shrug ?? 0) + br * 0.35;
-    const clavQ = chestQ.clone().multiply(qE(0, 0, 0.08 * shrug * sgn));
-    this.setBone(clav, clavQ, this.carry('chest', clav));
-    const S = this.rest[upper].clone().sub(this.rest[clav]).applyQuaternion(clavQ).add(this.bone(clav).p);
-    // two-bone IK
-    const R = RIG[this.id].arm;
-    const L1 = R.upper;
-    const L2 = R.fore;
-    const W = a.wrist.clone();
-    const d = W.clone().sub(S);
-    let len = d.length();
-    len = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-4, len));
-    const dn = d.clone().normalize();
-    const pole = (a.pole ?? this.restPole[side].clone().applyQuaternion(chestQ)).clone();
-    const ed = pole.sub(dn.clone().multiplyScalar(pole.dot(dn))).normalize();
-    const x = (L1 * L1 - L2 * L2 + len * len) / (2 * len);
-    const h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
-    const E = S.clone().addScaledVector(dn, x).addScaledVector(ed, h);
-    const Wc = S.clone().addScaledVector(dn, len);
-    // frames: the hinge axis n is shared by upper and fore
-    const rs = this.rest[upper], re = this.rest[fore], rw = this.rest[hand];
-    const xr = re.clone().sub(rs).normalize();
-    const yr = rw.clone().sub(re).normalize();
-    const nr = new THREE.Vector3().crossVectors(xr, yr).normalize();
-    const xp = E.clone().sub(S).normalize();
-    const yp = Wc.clone().sub(E).normalize();
-    let np = new THREE.Vector3().crossVectors(xp, yp);
-    if (np.lengthSq() < 1e-8) np = nr.clone().applyQuaternion(chestQ);
-    np.normalize();
-    const frame = (a1: THREE.Vector3, n: THREE.Vector3) => basisQ(a1, n, new THREE.Vector3().crossVectors(a1, n));
-    const upQ = frame(xp, np).multiply(frame(xr, nr).invert());
-    const foQ = frame(yp, np).multiply(frame(yr, nr).invert());
-    this.setBone(upper, upQ, S);
-    this.setBone(fore, foQ, E);
-    // the hand
-    let hq: THREE.Quaternion;
-    const restQ = this.handRestQ[side];
-    if (a.handQuat) hq = a.handQuat.clone().multiply(restQ.clone().invert());
-    else {
-      const we = a.wristEuler ?? [0, 0, 0];
-      const mir = side === 'L' ? -1 : 1;
-      const local = qE(we[0], we[1] * mir, we[2] * mir, 'XYZ');
-      hq = foQ.clone().multiply(restQ.clone().multiply(local).multiply(restQ.clone().invert()));
-    }
-    this.setBone(hand, hq, Wc);
-    const HH = this.hands[side];
-    HH.group.position.copy(Wc);
-    HH.group.quaternion.copy(hq);
-    HH.frame.quaternion.copy(restQ);
-    const show = a.hand ?? 'rest';
-    for (const [k, m] of Object.entries(HH.poses)) m!.visible = k === show;
+    const shrug = (a.shrug ?? 0) + br * 0.3;
+    const clavQ = chestQ.clone().multiply(qE(0, 0, 0.1 * shrug * sgn));
+    this.set(clav, clavQ, this.carry('chest', clav));
+    const S = this.carry(clav, up);
+    const W = this.fig(a.wrist);
+    const lat = new THREE.Vector3(sgn, 0, 0).applyQuaternion(chestQ);
+    const pole = a.pole ? a.pole.clone() : lat.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, -0.5, -0.6).applyQuaternion(chestQ));
+    const { M, E } = twoBone(S, W, d.upper, d.fore, pole);
+    const { q1, q2 } = segFrames(this.bind[up], this.bind[fo], this.bind[ha], S, M, E, lat);
+    this.set(up, q1, S);
+    this.set(fo, q2, M);
+    this.set(ha, a.hand.clone(), E);
+    const H = this.hands[side];
+    H.frame.position.copy(E);
+    H.frame.quaternion.copy(a.hand);
+    this.poseFingers(H, a.fingers ?? HANDS.relaxed);
   }
 
-  private poseFace(p: CharPose, lookFig: THREE.Vector3 | null) {
+  private poseFingers(H: HandRig, f: FingerPose) {
+    const X = new THREE.Vector3(1, 0, 0);
+    const Y = new THREE.Vector3(0, 1, 0);
+    const Z = new THREE.Vector3(0, 0, 1);
+    const tip = f.tip ?? 0.85;
+    const out: THREE.Quaternion[] = [new THREE.Quaternion()];
+    const pos: THREE.Vector3[] = [H.bind[0].clone()];
+    const bindR = handBindJoints().map((p) => V(p));
+    for (let i = 0; i < 3; i++) {
+      const spread = (1 - i) * (f.spread ?? 0);
+      const c1 = f.curl[i] - HAND.bindCurl;
+      const c2 = f.curl[i] * tip - HAND.bindCurl;
+      const q1 = qAxis(Y, spread).multiply(qAxis(X, c1));
+      const q2 = q1.clone().multiply(qAxis(X, c2));
+      const root = bindR[1 + i * 2];
+      const knuckle = bindR[2 + i * 2];
+      out.push(q1, q2);
+      pos.push(root.clone(), knuckle.clone().sub(root).applyQuaternion(q1).add(root));
+    }
+    {
+      const across = (f.thumb ?? 0) - 0.0;
+      const tr = bindR[7];
+      const tk = bindR[8];
+      const q1 = qAxis(Z, -across * 0.9).multiply(qAxis(Y, -across * 0.5));
+      const bendAxis = new THREE.Vector3().crossVectors(V(HAND.thumbDir), new THREE.Vector3(0, -1, 0)).normalize();
+      const q2 = q1.clone().multiply(qAxis(bendAxis, (f.thumbCurl ?? 0.2) - HAND.thumbBend * 0.5));
+      out.push(q1, q2);
+      pos.push(tr.clone(), tk.clone().sub(tr).applyQuaternion(q1).add(tr));
+    }
+    H.bones.forEach((b, i) => {
+      const q = H.mirror ? mirrorQ(out[i]) : out[i];
+      const p = pos[i].clone();
+      if (H.mirror) p.x = -p.x;
+      b.position.copy(p);
+      b.quaternion.copy(q);
+    });
+  }
+
+  private poseFace(Fp: FacePose, lookFig: THREE.Vector3 | null) {
     const F = FACE[this.id];
-    const blink = p.blink ?? 0;
-    const droop = p.lids ?? 0;
-    const squint = p.squint ?? 0;
-    // the look target in head space
-    const headInv = new THREE.Matrix4().compose(this.headGroup.position, this.headGroup.quaternion, new THREE.Vector3(1, 1, 1)).invert();
+    const blink = Fp.blink ?? 0;
+    const droop = Fp.lids ?? 0;
+    const squint = Fp.squint ?? 0;
+    this.headGroup.updateMatrix();
+    const headInv = this.headGroup.matrix.clone().invert();
     const tgtHead = lookFig ? lookFig.clone().applyMatrix4(headInv) : null;
-    let pitchAvg = 0;
     this.eyes.forEach((e, i) => {
-      // eye-socket space (the group mirrors x for the right eye)
       let yaw = 0;
       let pitch = 0;
       if (tgtHead) {
@@ -533,14 +699,12 @@ export class ToyCharacter {
         yaw = Math.atan2(loc.x, loc.z);
         pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
       }
-      const dx = (p.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
-      yaw = Math.max(-0.5, Math.min(0.5, yaw + dx));
-      pitch = Math.max(-0.4, Math.min(0.45, pitch + (p.eyes?.y ?? 0)));
+      const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
+      yaw = Math.max(-0.55, Math.min(0.55, yaw + dx));
+      pitch = Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0)));
       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
-      pitchAvg += pitch / 2;
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
-      // lids follow the eyes' pitch, droop, squint, blink
       const open = F.lidUp - droop * 0.32 - pitch * 0.75 - squint * 0.08;
       const shut = -0.16 - pitch * 0.2;
       const eU = open + (shut - open) * blink;
@@ -551,38 +715,66 @@ export class ToyCharacter {
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
     });
-    void pitchAvg;
-    // brows
     const BRK = 0.0065;
     (['L', 'R'] as const).forEach((s, i) => {
-      const b = p.brows?.[s] ?? {};
+      const b = Fp.brows?.[s] ?? {};
       const g = this.brows[i];
-      const raise = (b.raise ?? 0) + (p.lids ?? 0) * -0.15;
+      const raise = (b.raise ?? 0) - droop * 0.15;
       g.position.set(-(b.worry ?? 0) * 0.002, raise * BRK + (b.worry ?? 0) * 0.002 - (b.angry ?? 0) * 0.003, 0);
       g.rotation.set(0, 0, -(b.worry ?? 0) * 0.32 + (b.angry ?? 0) * 0.3);
     });
-    setMouth(this.face, p.mouth ?? MOUTH_REST);
+    setMouth(this.face, Fp.mouth ?? MOUTH_REST);
   }
 
-  /** world-space frame of a hand (hand space: origin at the wrist, +Z to the fingertips) */
-  handFrame(side: 'L' | 'R') {
-    const H = this.hands[side];
-    H.frame.updateWorldMatrix(true, false);
-    return H.frame.matrixWorld.clone();
+  // ---------------------------------------------------------------- queries (world space; call after pose)
+  /** the world matrix of a hand's frame (wrist origin; +Z fingertips, +Y back of hand) */
+  handWorld(side: 'L' | 'R') {
+    const f = this.hands[side].frame;
+    f.updateWorldMatrix(true, false);
+    return f.matrixWorld.clone();
   }
-  /** the hand's frame group (attach held props here, in hand space) */
-  handGroup(side: 'L' | 'R') {
-    return this.hands[side].frame;
+  /** the world matrix where a held prop's grip frame should go */
+  gripWorld(side: 'L' | 'R', grip: keyof typeof GRIPS) {
+    const g = GRIPS[grip];
+    const m = new THREE.Matrix4().compose(V(side === 'L' ? [-g.pos[0], g.pos[1], g.pos[2]] : g.pos), qE(g.rot[0], g.rot[1], g.rot[2]), new THREE.Vector3(1, 1, 1));
+    const w = this.handWorld(side).multiply(m);
+    // strip the hand's scale: a prop hung on this frame keeps its own size
+    const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    w.decompose(pos, q, sc);
+    return new THREE.Matrix4().compose(pos, q, new THREE.Vector3(1, 1, 1));
   }
-  /** world position of the eye-line centre (for cameras) */
+  /** a grip's offset in world metres within the hand frame (for solving where the wrist goes to put a grip on a target) */
+  gripLocal(side: 'L' | 'R', grip: keyof typeof GRIPS) {
+    const g = GRIPS[grip];
+    const k = this.S * DIMS[this.id].hand;
+    return new THREE.Vector3(side === 'L' ? -g.pos[0] : g.pos[0], g.pos[1], g.pos[2]).multiplyScalar(k);
+  }
+  headWorld() {
+    this.headGroup.updateWorldMatrix(true, false);
+    return new THREE.Vector3(0, 0.13, 0.02).applyMatrix4(this.headGroup.matrixWorld);
+  }
   eyeWorld() {
     this.headGroup.updateWorldMatrix(true, false);
     return new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]).applyMatrix4(this.headGroup.matrixWorld);
   }
-  /** world point between the eyes, nudged forward (where another character looks) */
   faceWorld() {
     this.headGroup.updateWorldMatrix(true, false);
     return new THREE.Vector3(0, this.anchors.eyeL[1] - 0.01, this.anchors.eyeL[2] + 0.03).applyMatrix4(this.headGroup.matrixWorld);
+  }
+  headQuat() {
+    this.headGroup.updateWorldMatrix(true, false);
+    return new THREE.Quaternion().setFromRotationMatrix(this.headGroup.matrixWorld);
+  }
+  /** a bone's posed pivot in world metres */
+  jointWorld(b: BoneName) {
+    return (this.p.get(b) ?? this.bind[b]).clone().multiplyScalar(this.S);
+  }
+
+  /** standing hip height (world m) and leg lengths (world m) */
+  get dims() {
+    const d = DIMS[this.id];
+    const S = this.S;
+    return { hip: hipHeight(d) * S, thigh: d.thigh * S, shin: d.shin * S, ankle: d.ankle * S, foot: d.foot * S, hipX: d.hipX * S, upper: d.upper * S, fore: d.fore * S, shoulderY: d.shoulderY * S, shoulderX: d.shoulderX * S, head: d.head * S, neck: d.neck * S, chest: d.chest * S, pelvisY: d.pelvis[1] * S, waistZ: (d.waist[2] + d.belly) * S, hand: d.hand * S };
   }
 
   /** a practical's glow on the skin (stylised): view-space direction toward it, linear colour (null = off) */
@@ -593,7 +785,10 @@ export class ToyCharacter {
       u.toyGlowCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
     }
   }
-
+  /** scale every material's environment light (the set's night level) */
+  setEnvLevel(k: number) {
+    for (const { m, envI } of this.allMats) m.envMapIntensity = envI * k;
+  }
   /** feed the eye shader this frame's lights (view space) */
   lightEyes(L: EyeLights) {
     for (const e of this.eyes) {
@@ -611,5 +806,7 @@ export class ToyCharacter {
       u.uCatchBAmt.value = L.catchBlueAmt;
     }
   }
+  set visible(v: boolean) {
+    this.root.visible = v;
+  }
 }
-void Q;

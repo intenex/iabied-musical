@@ -1,39 +1,28 @@
 /**
  * DESIGNER TOY · THE RIG (pure data, shared by the meshing worker and the page).
  *
- * Every character is built in FIGURE SPACE: metres, the origin on the chair
- * seat under the pelvis, +Y up, +Z the way the character faces, +X the
- * character's own left. The head pieces are built in HEAD SPACE (origin at the
- * head pivot, the top of the neck; same axes), the eye pieces in EYE SPACE
- * (origin at the eyeball centre, +Z the gaze), hands in HAND SPACE (origin at
- * the wrist, +Z toward the fingertips, +Y the back of the hand, +X the thumb
- * side of a RIGHT hand; the left hand is the mirror image).
+ * Every character is sculpted in FIGURE SPACE (sculpt units; the character's root scales them to
+ * life size by DIMS[id].S): origin on the floor between the feet, +Y up, +Z the way the character
+ * faces, +X the character's own left. Heads are built in HEAD SPACE (origin at the head pivot, the
+ * top of the neck; same axes), eyes in EYE SPACE (origin at the eyeball centre, +Z the gaze), hands
+ * in HAND SPACE (origin at the wrist, +Z toward the fingertips, +Y the back of the hand, +X the thumb
+ * side of a RIGHT hand; the left hand is the mirror image), feet in FOOT SPACE (origin at the ankle,
+ * +Z toward the toes, +Y up).
  *
- * The rig is 13 bones (BONES). The rest pose is the pose the sculpts are made
- * in: seated, forearms forward resting on a table top at figure y ≈ 0.19.
+ * The body rig is 19 bones (BONES). The BIND pose (what the sculpts are made in) is a relaxed
+ * half-pose, so every pose the show needs is within ~50° of it (linear skinning keeps its volume):
+ * standing tall, legs flexed 40° at the hip and 45° at the knee, arms down-forward with the elbows
+ * bent ~47°. Standing straight, sitting (90°/90°), walking and gesturing are all solved from it.
  */
 
 export type V3 = [number, number, number];
-export type CharId = 'june' | 'felix';
+export type CharId = 'june' | 'felix' | 'okafor' | 'ada';
+export const CHARS: CharId[] = ['june', 'felix', 'okafor', 'ada'];
 
-export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'upperL', 'foreL', 'handL', 'clavR', 'upperR', 'foreR', 'handR'] as const;
+export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'upperL', 'foreL', 'handL', 'clavR', 'upperR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'] as const;
 export type BoneName = (typeof BONES)[number];
 export const BI = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<BoneName, number>;
-export const PARENT: Record<BoneName, BoneName | null> = {
-  hips: null,
-  spine: 'hips',
-  chest: 'spine',
-  neck: 'chest',
-  head: 'neck',
-  clavL: 'chest',
-  upperL: 'clavL',
-  foreL: 'upperL',
-  handL: 'foreL',
-  clavR: 'chest',
-  upperR: 'clavR',
-  foreR: 'upperR',
-  handR: 'foreR',
-};
+export const NBONES = BONES.length;
 
 const norm = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -42,58 +31,176 @@ const norm = (v: V3): V3 => {
 const add = (a: V3, b: V3, s = 1): V3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 export const mirror = (p: V3): V3 => [-p[0], p[1], p[2]];
 
-export interface ArmDef {
-  /** clavicle root, shoulder ball (left side; the right mirrors) */
-  clav: V3;
-  shoulder: V3;
-  /** rest directions of the upper arm and forearm (left side) */
-  upperDir: V3;
-  foreDir: V3;
+/** a character's body (sculpt units) */
+export interface BodyDims {
+  /** world metres per sculpt unit (the root's scale) */
+  S: number;
+  /** half the distance between the hip joints; thigh, shin lengths; ankle height above the floor; foot length (heel to toe) */
+  hipX: number;
+  thigh: number;
+  shin: number;
+  ankle: number;
+  foot: number;
+  /** joint heights above the hip joint: spine, chest, neck base, head pivot */
+  spine: number;
+  chest: number;
+  neck: number;
+  head: number;
+  /** the shoulder joint (height above the hip joint, half width), the clavicle root's half width */
+  shoulderY: number;
+  shoulderX: number;
+  clavX: number;
   upper: number;
   fore: number;
+  /** bulk: radii (sculpt units) */
+  pelvis: V3;
+  waist: V3;
+  chestR: V3;
+  /** a belly pushed forward (Okafor) */
+  belly: number;
+  shoulderR: number;
+  neckR: number;
+  thighR: number;
+  kneeR: number;
+  ankleR: number;
+  upperR: number;
+  wristR: number;
+  /** hand size (×) and head size (×) */
+  hand: number;
+  headScale: number;
+  /** a forward stoop of the upper back (rad, Okafor) */
+  stoop: number;
 }
 
-export interface RigSpec {
-  joints: Record<'hips' | 'spine' | 'chest' | 'neck' | 'head', V3>;
-  arm: ArmDef;
-}
-
-const ARM: ArmDef = {
-  clav: [0.03, 0.352, -0.012],
-  shoulder: [0.128, 0.338, -0.014],
-  upperDir: norm([0.2, -1, 0.3]),
-  foreDir: norm([-0.2, 0.08, 1]),
-  upper: 0.15,
-  fore: 0.13,
+const ADULT: BodyDims = {
+  S: 1.45,
+  hipX: 0.052,
+  thigh: 0.25,
+  shin: 0.262,
+  ankle: 0.055,
+  foot: 0.105,
+  spine: 0.075,
+  chest: 0.18,
+  neck: 0.29,
+  head: 0.33,
+  shoulderY: 0.245,
+  shoulderX: 0.118,
+  clavX: 0.028,
+  upper: 0.152,
+  fore: 0.132,
+  pelvis: [0.112, 0.07, 0.088],
+  waist: [0.096, 0.075, 0.072],
+  chestR: [0.11, 0.09, 0.074],
+  belly: 0,
+  shoulderR: 0.038,
+  neckR: 0.04,
+  thighR: 0.052,
+  kneeR: 0.042,
+  ankleR: 0.03,
+  upperR: 0.034,
+  wristR: 0.022,
+  hand: 1,
+  headScale: 1,
+  stoop: 0,
 };
 
-export const RIG: Record<CharId, RigSpec> = {
-  june: {
-    joints: { hips: [0, 0.07, -0.01], spine: [0, 0.15, -0.01], chest: [0, 0.27, -0.008], neck: [0, 0.385, -0.012], head: [0, 0.432, -0.004] },
-    arm: ARM,
+export const DIMS: Record<CharId, BodyDims> = {
+  june: { ...ADULT, S: 1.42 },
+  felix: { ...ADULT, S: 1.5, hipX: 0.055, pelvis: [0.115, 0.07, 0.09], waist: [0.104, 0.076, 0.078], chestR: [0.122, 0.094, 0.082], shoulderX: 0.126, shoulderR: 0.041, neckR: 0.043, thighR: 0.055, upperR: 0.036, hand: 1.06 },
+  okafor: {
+    ...ADULT,
+    S: 1.44,
+    hipX: 0.056,
+    pelvis: [0.12, 0.072, 0.095],
+    waist: [0.118, 0.08, 0.1],
+    chestR: [0.122, 0.094, 0.088],
+    belly: 0.03,
+    shoulderX: 0.122,
+    shoulderR: 0.04,
+    neckR: 0.044,
+    thighR: 0.054,
+    hand: 1.05,
+    stoop: 0.12,
   },
-  felix: {
-    joints: { hips: [0, 0.07, -0.01], spine: [0, 0.15, -0.01], chest: [0, 0.27, -0.008], neck: [0, 0.385, -0.012], head: [0, 0.432, -0.004] },
-    arm: { ...ARM, clav: [0.032, 0.352, -0.012], shoulder: [0.138, 0.336, -0.014] },
+  ada: {
+    ...ADULT,
+    S: 1.12,
+    hipX: 0.046,
+    thigh: 0.205,
+    shin: 0.215,
+    ankle: 0.05,
+    foot: 0.095,
+    spine: 0.065,
+    chest: 0.155,
+    neck: 0.25,
+    head: 0.285,
+    shoulderY: 0.21,
+    shoulderX: 0.1,
+    clavX: 0.024,
+    upper: 0.13,
+    fore: 0.112,
+    pelvis: [0.092, 0.062, 0.074],
+    waist: [0.084, 0.066, 0.066],
+    chestR: [0.09, 0.078, 0.066],
+    shoulderR: 0.032,
+    neckR: 0.034,
+    thighR: 0.044,
+    kneeR: 0.036,
+    ankleR: 0.026,
+    upperR: 0.029,
+    wristR: 0.019,
+    hand: 0.86,
+    headScale: 1.04,
   },
 };
 
-/** rest pivots of every bone (figure space) */
-export function restJoints(id: CharId): Record<BoneName, V3> {
-  const R = RIG[id];
-  const A = R.arm;
-  const elbowL = add(A.shoulder, A.upperDir, A.upper);
-  const wristL = add(elbowL, A.foreDir, A.fore);
+/** the bind pose's leg and arm angles */
+export const BIND = { hipFlex: 0.7, kneeFlex: 0.785 };
+const ARM_UP: V3 = norm([0.3, -0.9, 0.3]);
+const ARM_FORE: V3 = norm([0.05, -0.45, 0.9]);
+
+/** the standing hip-joint height (legs straight) */
+export const hipHeight = (d: BodyDims) => d.thigh + d.shin + d.ankle;
+
+/** bind-pose pivots of every bone (figure space) */
+export function bindJoints(id: CharId): Record<BoneName, V3> {
+  const d = DIMS[id];
+  const hy = hipHeight(d);
+  const hip: V3 = [0, hy, 0];
+  const spine = add(hip, [0, d.spine, -0.004]);
+  const chest = add(hip, [0, d.chest, -0.004]);
+  const neck = add(hip, [0, d.neck, -0.01]);
+  const head = add(hip, [0, d.head, -0.004]);
+  const clav: V3 = [d.clavX, hy + d.shoulderY + 0.012, -0.012];
+  const shoulder: V3 = [d.shoulderX, hy + d.shoulderY, -0.014];
+  const elbow = add(shoulder, ARM_UP, d.upper);
+  const wrist = add(elbow, ARM_FORE, d.fore);
+  const hipJ: V3 = [d.hipX, hy, 0.004];
+  const thighDir: V3 = [0, -Math.cos(BIND.hipFlex), Math.sin(BIND.hipFlex)];
+  const knee = add(hipJ, thighDir, d.thigh);
+  const sa = BIND.hipFlex - BIND.kneeFlex;
+  const shinDir: V3 = [0, -Math.cos(sa), Math.sin(sa)];
+  const ankle = add(knee, shinDir, d.shin);
   return {
-    ...R.joints,
-    clavL: A.clav,
-    upperL: A.shoulder,
-    foreL: elbowL,
-    handL: wristL,
-    clavR: mirror(A.clav),
-    upperR: mirror(A.shoulder),
-    foreR: mirror(elbowL),
-    handR: mirror(wristL),
+    hips: hip,
+    spine,
+    chest,
+    neck,
+    head,
+    clavL: clav,
+    upperL: shoulder,
+    foreL: elbow,
+    handL: wrist,
+    clavR: mirror(clav),
+    upperR: mirror(shoulder),
+    foreR: mirror(elbow),
+    handR: mirror(wrist),
+    thighL: hipJ,
+    shinL: knee,
+    footL: ankle,
+    thighR: mirror(hipJ),
+    shinR: mirror(knee),
+    footR: mirror(ankle),
   };
 }
 
@@ -104,89 +211,165 @@ export interface FaceSpec {
   jaw: { c: V3; r: V3; k: number };
   chin: { c: V3; r: V3; k: number };
   cheek: { c: V3; r: V3; k: number };
+  /** an optional brow ridge / forehead plane (Okafor) */
+  brow0?: { c: V3; r: V3; k: number };
   nose: { y: number; r: V3; k: number; lift: number };
   ear: { c: V3; r: V3 };
-  /** left eye: x, y (z is found on the face), eyeball radius, how far it stands out of the face (× r) */
+  /** left eye: x, y (z is found on the face), eyeball radius, how far it stands out of the face (× r), splay (rad) */
   eye: { x: number; y: number; r: number; proud: number; splay: number };
-  /** the brow pivot (x, y; z on the face), length, thickness */
+  /** the brow (left): pivot x, y (z on the face), length, thickness, arch, tilt (+ = outer end up) */
   brow: { x: number; y: number; len: number; th: number; arch: number; tilt: number };
-  /** the mouth centre height and half width; lip line curvature */
+  /** the mouth centre height and half width */
   mouth: { y: number; hw: number };
-  /** iris colour, iris size (angle, rad), pupil (angle) */
   iris: number;
   irisA: number;
   pupilA: number;
-  /** skin, blush, lip tint */
   skin: number;
   blush: number;
+  blushAmt: number;
   lip: number;
   lipAmt: number;
+  /** stubble amount and colour (0 = clean) */
+  stubble: number;
+  stubbleCol: number;
   /** lid rest: upper lid edge angle (rad above the gaze line), lower */
   lidUp: number;
   lidDown: number;
-  /** lash line (June has a little wing) */
   lash: number;
+  /** June's little wing at the outer corner */
   wing: number;
+  /** lash thickness (sculpt units) */
+  lashTh: number;
 }
+
+const ADULT_EYE = { r: 0.0285, proud: 0.22, splay: 0.1 };
 
 export const FACE: Record<CharId, FaceSpec> = {
   june: {
-    cranium: { c: [0, 0.152, -0.004], r: [0.138, 0.142, 0.134] },
-    jaw: { c: [0, 0.088, 0.03], r: [0.112, 0.078, 0.098], k: 0.05 },
-    chin: { c: [0, 0.036, 0.062], r: [0.052, 0.036, 0.05], k: 0.045 },
-    cheek: { c: [0.058, 0.082, 0.07], r: [0.05, 0.04, 0.046], k: 0.03 },
-    nose: { y: 0.09, r: [0.0145, 0.0125, 0.0115], k: 0.012, lift: 0.004 },
-    ear: { c: [0.13, 0.112, -0.012], r: [0.0105, 0.024, 0.017] },
-    eye: { x: 0.054, y: 0.122, r: 0.029, proud: 0.22, splay: 0.1 },
-    brow: { x: 0.056, y: 0.172, len: 0.044, th: 0.0068, arch: 0.006, tilt: -0.06 },
-    mouth: { y: 0.055, hw: 0.033 },
+    cranium: { c: [0, 0.162, -0.014], r: [0.135, 0.146, 0.132] },
+    jaw: { c: [0, 0.094, 0.028], r: [0.105, 0.074, 0.094], k: 0.05 },
+    chin: { c: [0, 0.043, 0.062], r: [0.043, 0.03, 0.042], k: 0.044 },
+    cheek: { c: [0.058, 0.084, 0.068], r: [0.049, 0.04, 0.045], k: 0.032 },
+    nose: { y: 0.095, r: [0.012, 0.0105, 0.0098], k: 0.012, lift: 0.004 },
+    ear: { c: [0.127, 0.114, -0.014], r: [0.0105, 0.024, 0.017] },
+    eye: { x: 0.056, y: 0.127, ...ADULT_EYE, r: 0.0325 },
+    brow: { x: 0.058, y: 0.18, len: 0.044, th: 0.0066, arch: 0.006, tilt: -0.06 },
+    mouth: { y: 0.06, hw: 0.03 },
     iris: 0x5a3a26,
-    irisA: 0.56,
+    irisA: 0.6,
     pupilA: 0.24,
     skin: 0xf2b68a,
     blush: 0xf08a7c,
+    blushAmt: 0.3,
     lip: 0xd9786e,
     lipAmt: 0.35,
-    lidUp: 0.42,
-    lidDown: -0.62,
+    stubble: 0,
+    stubbleCol: 0,
+    lidUp: 0.5,
+    lidDown: -0.64,
     lash: 0x2a1a18,
     wing: 1,
+    lashTh: 0.0013,
   },
   felix: {
-    cranium: { c: [0, 0.152, -0.004], r: [0.142, 0.146, 0.136] },
-    jaw: { c: [0, 0.082, 0.026], r: [0.124, 0.084, 0.102], k: 0.05 },
-    chin: { c: [0, 0.034, 0.06], r: [0.078, 0.044, 0.055], k: 0.04 },
-    cheek: { c: [0.06, 0.08, 0.066], r: [0.05, 0.04, 0.045], k: 0.03 },
-    nose: { y: 0.088, r: [0.018, 0.0155, 0.0145], k: 0.014, lift: 0.002 },
-    ear: { c: [0.134, 0.11, -0.012], r: [0.011, 0.025, 0.018] },
-    eye: { x: 0.056, y: 0.122, r: 0.0265, proud: 0.22, splay: 0.1 },
-    brow: { x: 0.058, y: 0.168, len: 0.048, th: 0.0085, arch: 0.004, tilt: 0.02 },
-    mouth: { y: 0.053, hw: 0.035 },
+    cranium: { c: [0, 0.152, -0.008], r: [0.14, 0.14, 0.134] },
+    jaw: { c: [0, 0.087, 0.026], r: [0.122, 0.079, 0.1], k: 0.05 },
+    chin: { c: [0, 0.039, 0.058], r: [0.074, 0.04, 0.053], k: 0.04 },
+    cheek: { c: [0.062, 0.082, 0.066], r: [0.05, 0.04, 0.045], k: 0.03 },
+    nose: { y: 0.093, r: [0.0158, 0.0138, 0.0128], k: 0.014, lift: 0.002 },
+    ear: { c: [0.134, 0.112, -0.012], r: [0.011, 0.025, 0.018] },
+    eye: { x: 0.058, y: 0.125, ...ADULT_EYE, r: 0.0298 },
+    brow: { x: 0.06, y: 0.175, len: 0.05, th: 0.0088, arch: 0.004, tilt: 0.02 },
+    mouth: { y: 0.056, hw: 0.034 },
     iris: 0x4a2c1a,
-    irisA: 0.54,
+    irisA: 0.58,
     pupilA: 0.23,
     skin: 0xd99c74,
     blush: 0xe07a62,
+    blushAmt: 0.16,
     lip: 0xc0705e,
     lipAmt: 0.15,
-    lidUp: 0.5,
-    lidDown: -0.6,
+    stubble: 0.9,
+    stubbleCol: 0x3a2a24,
+    lidUp: 0.66,
+    lidDown: -0.62,
     lash: 0x2a1a14,
     wing: 0,
+    lashTh: 0.0009,
+  },
+  okafor: {
+    cranium: { c: [0, 0.15, -0.01], r: [0.138, 0.138, 0.134] },
+    jaw: { c: [0, 0.08, 0.026], r: [0.13, 0.088, 0.104], k: 0.055 },
+    chin: { c: [0, 0.03, 0.058], r: [0.07, 0.046, 0.054], k: 0.045 },
+    cheek: { c: [0.064, 0.074, 0.068], r: [0.054, 0.046, 0.046], k: 0.034 },
+    nose: { y: 0.086, r: [0.022, 0.017, 0.016], k: 0.016, lift: 0.0 },
+    ear: { c: [0.136, 0.108, -0.012], r: [0.0125, 0.028, 0.019] },
+    eye: { x: 0.058, y: 0.122, ...ADULT_EYE, r: 0.0285 },
+    brow: { x: 0.06, y: 0.168, len: 0.056, th: 0.011, arch: 0.007, tilt: -0.1 },
+    mouth: { y: 0.05, hw: 0.036 },
+    iris: 0x3a2214,
+    irisA: 0.58,
+    pupilA: 0.22,
+    skin: 0x9a623f,
+    blush: 0xb85a44,
+    blushAmt: 0.1,
+    lip: 0x8a4c3c,
+    lipAmt: 0.25,
+    stubble: 1,
+    stubbleCol: 0xb8b2aa,
+    lidUp: 0.3,
+    lidDown: -0.54,
+    lash: 0x1a120e,
+    wing: 0,
+    lashTh: 0.0008,
+  },
+  ada: {
+    cranium: { c: [0, 0.158, -0.008], r: [0.143, 0.146, 0.134] },
+    jaw: { c: [0, 0.094, 0.03], r: [0.108, 0.07, 0.092], k: 0.055 },
+    chin: { c: [0, 0.048, 0.06], r: [0.046, 0.029, 0.04], k: 0.045 },
+    cheek: { c: [0.06, 0.084, 0.07], r: [0.054, 0.046, 0.048], k: 0.034 },
+    nose: { y: 0.097, r: [0.0108, 0.009, 0.0088], k: 0.011, lift: 0.005 },
+    ear: { c: [0.132, 0.114, -0.01], r: [0.011, 0.023, 0.016] },
+    eye: { x: 0.058, y: 0.124, r: 0.036, proud: 0.22, splay: 0.1 },
+    brow: { x: 0.058, y: 0.182, len: 0.04, th: 0.0058, arch: 0.007, tilt: 0.0 },
+    mouth: { y: 0.064, hw: 0.025 },
+    iris: 0x4a2c1a,
+    irisA: 0.63,
+    pupilA: 0.25,
+    skin: 0xd9a07a,
+    blush: 0xf07a6a,
+    blushAmt: 0.42,
+    lip: 0xd0705e,
+    lipAmt: 0.2,
+    stubble: 0,
+    stubbleCol: 0,
+    lidUp: 0.7,
+    lidDown: -0.66,
+    lash: 0x2a1a14,
+    wing: 0,
+    lashTh: 0.001,
   },
 };
 
 /** the lid shells: inner and outer radius as multiples of the eyeball radius (the upper lid rides just outside the lower) */
 export const LID = { inner: 1.016, outer: 1.078, lowerInner: 1.006, lowerOuter: 1.066 };
-/** the eye socket carved round each eyeball (× r) */
-export const SOCKET = 1.085;
 
-// ------------------------------------------------------------------ hands
-export const HAND_POSES = ['rest', 'hold', 'point', 'open', 'mug'] as const;
-export type HandPoseName = (typeof HAND_POSES)[number];
-
-/**
- * the grip of 'hold' (hand space, right hand): where a held sheet's pinch point
- * sits and how the sheet is oriented (its +Y up the page, its normal +Z out of the face)
- */
-export const HOLD_GRIP = { pos: [0.006, -0.006, 0.072] as V3 };
+// ------------------------------------------------------------------ hands (hand space, right hand)
+/** the hand's bones: 0 palm, then two segments per finger (index, middle, ring), then the thumb's two */
+export const HAND_BONES = ['palm', 'index1', 'index2', 'middle1', 'middle2', 'ring1', 'ring2', 'thumb1', 'thumb2'] as const;
+export type HandBone = (typeof HAND_BONES)[number];
+/** hand geometry (sculpt units, before DIMS.hand): finger roots on the palm, segment lengths, radii */
+export const HAND = {
+  palm: { w: 0.022, len: 0.046, th: 0.0115 },
+  fingers: [
+    { x: 0.0138, z: 0.05, l1: 0.024, l2: 0.021, r: 0.0082 },
+    { x: 0.0, z: 0.052, l1: 0.026, l2: 0.022, r: 0.0084 },
+    { x: -0.0138, z: 0.048, l1: 0.022, l2: 0.019, r: 0.0078 },
+  ],
+  thumb: { root: [0.018, -0.004, 0.012] as V3, l1: 0.022, l2: 0.019, r: 0.0096 },
+  /** the bind curl (rad) every finger joint is sculpted at */
+  bindCurl: 0.35,
+  /** thumb bind direction (hand space) and its bind bend */
+  thumbDir: norm([0.6, -0.3, 0.75]) as V3,
+  thumbBend: 0.3,
+};
