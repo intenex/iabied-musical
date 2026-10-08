@@ -59,6 +59,8 @@ const MAX_SWING = 1.0;
 const FACE_MAX = 0.85;
 /** big props that stand between people on the table and must never cover a face in a single, close or OTS */
 const COVER_PROPS = ['box'];
+/** an insert searches this many 0.2 rad steps either way round its prop from the master's direction */
+const INSERT_K = 13;
 /** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
 const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
@@ -256,7 +258,7 @@ class ToyLook implements Look {
    * hand welcome in frame; focused at the prop's heart (the glass: up at the water line where the ice cube floats);
    * a slow push in
    */
-  private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[], planned?: number, search = false): CamPose & { ang?: number } | null {
+  private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[], planned?: number, search = false, blocksOnly = false, extraBlocks?: number[]): (CamPose & { ang?: number; blocks?: number[] }) | null {
     const name = (f.shot as { prop?: string }).prop;
     const p = name ? this.set.prop(name) : null;
     const bx = name ? this.localBox(name) : null;
@@ -265,8 +267,13 @@ class ToyLook implements Look {
     let obj: THREE.Matrix4;
     if (h?.grip) obj = h.grip.clone().multiply(p.grip.clone().invert());
     else {
-      p.obj.updateWorldMatrix(true, false);
-      obj = p.obj.matrixWorld.clone();
+      // where it rests (or was put down) at this moment, from the Blocking (pure: the plan and the frame agree)
+      const rest = this.perf.propRestAt(name, f.t);
+      if (rest) obj = rest;
+      else {
+        p.obj.updateWorldMatrix(true, false);
+        obj = p.obj.matrixWorld.clone();
+      }
     }
     const cl = bx.getCenter(V());
     if (name === 'glass') cl.y = bx.min.y + (bx.max.y - bx.min.y) * INSERT.glassFocus;
@@ -311,8 +318,9 @@ class ToyLook implements Look {
     const VhI = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
     const distI = VhI / 2 / Math.tan((fovI * Math.PI) / 360);
     let dirH = master, bestC = Infinity, bestAng = 0;
+    const blocks: number[] = [];
     if (planned !== undefined && !search) dirH = master.clone().applyAxisAngle(V(0, 1, 0), planned);
-    else for (let k = -8; k <= 8; k++) {
+    else for (let k = -INSERT_K; k <= INSERT_K; k++) {
       const d = master.clone().applyAxisAngle(V(0, 1, 0), k * 0.2);
       const pos = C.clone().addScaledVector(d, distI * Math.cos(INSERT.tilt)).add(V(0, distI * Math.sin(INSERT.tilt), 0));
       let block = 0;
@@ -331,8 +339,9 @@ class ToyLook implements Look {
           }
         }
       }
+      blocks.push(block);
       // (about 50° round from the open side: the fingers at the glass's edge, a sliver, the glass clear)
-      const cost = block * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0);
+      const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0);
       if (cost < bestC) {
         bestC = cost;
         dirH = d;
@@ -342,6 +351,7 @@ class ToyLook implements Look {
     const pos = C.clone().addScaledVector(dirH, dist * Math.cos(INSERT.tilt)).addScaledVector(V(0, 1, 0), dist * Math.sin(INSERT.tilt));
     pos.x += Math.sin(f.t * 0.37) * 0.004;
     pos.y += Math.sin(f.t * 0.29 + 0.7) * 0.003;
+    if (blocksOnly) return { pos, target: C, fov, focus: 0, blocks };
     return { pos, target: C, fov, focus: pos.distanceTo(C), ang: bestAng };
   }
 
@@ -360,10 +370,19 @@ class ToyLook implements Look {
     const kind = sh.kind;
     if (!FORCE_CAM && kind === 'insert') {
       // the insert's angle, from the pose at the shot's middle (pure: the same for every render worker)
+      // (and at its start: a hand setting the prop down must not sweep through the lens)
       const tm = sh.t0 + (Math.min(sh.t1, sh.t0 + 8) - sh.t0) * 0.5;
+      const base = this.chooseWide(f, cams, P, aspect);
+      // (the landing: sampled through its first second, a hand setting the prop down and leaving)
+      let blockA: number[] | undefined;
+      for (const dt of [0.02, 0.2, 0.4, 0.6, 0.85]) {
+        const fsA = frameAtT(f, Math.min(sh.t1, sh.t0 + dt));
+        const b = this.insertCam(fsA, base, P, this.perf.pose(fsA, ctx), undefined, true, true)?.blocks;
+        if (b) blockA = blockA ? blockA.map((x, i) => x + b[i]) : b;
+      }
       const fs = frameAtT(f, tm);
       const holds = this.perf.pose(fs, ctx);
-      const r = this.insertCam(fs, this.chooseWide(f, cams, P, aspect), P, holds, undefined, true);
+      const r = this.insertCam(fs, base, P, holds, undefined, true, false, blockA);
       plan.insertAng = r?.ang ?? 0;
       return plan;
     }
