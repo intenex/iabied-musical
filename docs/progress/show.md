@@ -15,7 +15,10 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 1. **The voices are too flat, June especially.** Example: after Felix whispers "It made the plague", they both talk normally when both should be anxious; also the fleece-vest scene.
    - Sample for approval: `show/voice-sample/` (README there). Two scenes re-directed with detailed v4 tags on every line, and June and Felix at stability 0.25 and style 0.5. Before/after files are in `out/voice-sample/` and were sent.
-   - **Waiting on the user's approval.** Once approved: re-tag every scene the same way, set cast.json, re-voice everything (`scene all --yes`), re-time, and re-check with `qa.py`.
+   - **Approved** ("extremely good" for 12; the 01 notes were fixed in v2).
+   - **The whole book is re-voiced** (712986f0, voice-director): every scene and side question is directed. JUNE and FELIX are at 0.25/0.5, OKAFOR at 0.3/0.45. About 1,424 credits spent (16,122 left). qa.py is clean apart from number formats and two intended cut-offs. The book runs 1,381 s (+69 s).
+   - **Spot-checks sent to the user:** Alarmist, Ice Cream and Okafor (`out/voice-sample/6–10`).
+   - **Note for the next site deploy:** the live 11/12 r1 films have the OLD audio baked in, but subtitles come from timing, which is now new. Either drop 11/12 from `scene-films.ts` (they fall back to radio plays with the new voices) or replace them with their toy versions in the same deploy.
 2. **Animation issues with objects:** crossed arms fusing; the letter inside Felix's chest; the water glass (no water, looks upside down); the curtain-call door opening through Felix and Ada with nobody opening it. "Figure out a way to catch things like that."
    - Doors are now opened by hand (abd8fb72).
    - toy-props is building the interaction QA tool, which every scene runs before review.
