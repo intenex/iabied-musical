@@ -36,10 +36,11 @@ const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], lap
 /** the street's sodium glow on the window-side cheek in the dark kitchen (June, at the laptop, a little warmer) */
 const CITY_KICK = 0.25;
 const CITY_KICK_JUNE = 0.35;
-/** the wall sconce by the front door on the faces near it (stylised fill, linear) */
-const ENTRY_FILL = 2.6;
-/** where the entry's ceiling light hangs, just inside the front door (world) */
-const ENTRY_LIGHT: [number, number, number] = [1.45, 2.35, -0.6];
+/**
+ * skin exposure parity: the lamp's level at a face (1 / (1 + (d/ref)²)), the level a face at the table gets
+ * (target), and how strongly a shortfall is made up on the skin (k), from the camera side tilted up (up), lamp-warm
+ */
+const EXPOSE = { ref: 0.9, target: 0.42, k: 23, up: 0.6, col: [1.0, 0.6, 0.38] as [number, number, number] };
 /** the least of the warm fill any face gets, wherever it stands */
 const FILL_FLOOR = 0.4;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -545,22 +546,29 @@ class ToyLook implements Look {
         catchBlue: sDir.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize(),
         catchBlueAmt: Math.max(nearLaptop, nearPhone) * 1.2,
       });
-      c.setGlow(sAmt > 0.01 ? sDir : null, new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt));
+      // skin exposure: a face far from the lamp (the entry, the counter, the window) gets a soft warm key on its
+      // skin from the camera side, sized by how much less lamp it gets than a face at the table, so the family's
+      // skin reads the same tone wherever they stand (clothes keep the room's light)
+      const dB = eye.distanceTo(this.set.bulb);
+      // (and how much of it falls on the side of the face the camera sees)
+      const toBulb = this.set.bulb.clone().sub(eye).normalize();
+      const toCam = cam.position.clone().sub(eye).normalize();
+      const lampLev = (1 / (1 + (dB / EXPOSE.ref) ** 2)) * (0.05 + 0.95 * Math.max(0, toBulb.dot(toCam)));
+      const deficit = Math.max(0, EXPOSE.target - lampLev) * (lampOn ? 1 : 0) * (1 - dark);
+      const eDir = V(0, EXPOSE.up, 1).normalize();
+      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit);
+      const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
+      const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
+      if (eI + scI > 0.01) c.setGlow(sDir.clone().multiplyScalar(scI).addScaledVector(eDir, eI).normalize(), sCol.add(eCol));
+      else c.setGlow(null, new THREE.Color(0, 0, 0));
       // fill: the lit table top's warm bounce; in the dark, a low sodium kick from the street in the window
       const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
       // (a floor of it everywhere: a face by the door or the window never drops to a dark silhouette beside a lit one)
       const near = Math.max(FILL_FLOOR, 1 - Math.hypot(eye.x, eye.z) / 2.2);
       const bounceDir = toView(tableP.sub(eye));
       const bounceCol = new THREE.Color(1.0, 0.72, 0.48).multiplyScalar(FILL * near * (lampOn ? 1 : 0.1) * (1 - dark));
-      // the entry's ceiling light just inside the front door lights faces in the entry (June arriving) from above
-      // and in front, so they read the same skin as faces under the lamp (toy-props hangs the fixture)
-      const sconce = V(...ENTRY_LIGHT);
-      const kS = Math.max(0, Math.min(1, 1 - (eye.distanceTo(sconce) - 0.9) / 0.7)) * (lampOn ? 1 : 0) * (1 - dark);
-      const sconceDir = toView(sconce.clone().sub(eye));
-      const sconceCol = new THREE.Color(1.0, 0.8, 0.6).multiplyScalar(ENTRY_FILL * kS);
-      const bI = bounceCol.r + bounceCol.g + bounceCol.b, sI = sconceCol.r + sconceCol.g + sconceCol.b;
-      const baseDir = sI > 0 ? bounceDir.clone().multiplyScalar(bI).addScaledVector(sconceDir, sI).normalize() : bounceDir;
-      const baseCol = bounceCol.clone().add(sconceCol);
+      const baseDir = bounceDir;
+      const baseCol = bounceCol;
       if (dl && dark > 0) {
         const cityDir = toView(dl.cityPos.clone().sub(eye));
         const cityCol = dl.cityCol.clone().multiplyScalar((id === 'JUNE' ? CITY_KICK_JUNE : CITY_KICK) * dark);
