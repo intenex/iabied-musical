@@ -150,11 +150,11 @@ export const MEDLEYS: Record<string, Medley> = {
       { t: 4.2, kind: 'do', text: 'FELIX face ADA' },
       { t: 5.6, kind: 'do', text: 'FELIX gesture wave' },
       { t: 7.6, kind: 'do', text: 'FELIX close door' },
-      // while the camera leaves by the window: Felix to the casement's handle, June to the window beside him; he
-      // opens it and they wave down to Ada
-      { t: 8.6, kind: 'do', text: 'FELIX go window-handle 2.6' },
-      { t: 15.6, kind: 'do', text: 'JUNE go window 2.4' },
-      { t: 18.4, kind: 'do', text: 'FELIX open window' },
+      // while the camera leaves by the window: Felix to the window, June to the casement's handle beside him; she
+      // opens it and they wave down to Ada (seen from outside: June on the left, Felix on the right, as the bow card names them)
+      { t: 8.6, kind: 'do', text: 'FELIX go window 2.6' },
+      { t: 15.6, kind: 'do', text: 'JUNE go window-handle 2.4' },
+      { t: 18.4, kind: 'do', text: 'JUNE open window' },
       { t: 33.2, kind: 'do', text: 'FELIX gesture wave' },
       { t: 33.6, kind: 'do', text: 'JUNE gesture wave' },
       { t: 35.4, kind: 'do', text: 'FELIX gesture wave' },

@@ -198,7 +198,8 @@ export function buildRoom(kit: SetKit): RoomParts {
   for (const mx of W.mullions) box(steel, mx - 0.018, mx + 0.018, W.y0, W.y1, gz - fd / 2 + 0.005, gz + fd / 2 - 0.005);
   box(steel, W.x0, W.x1, W.transom - 0.016, W.transom + 0.016, gz - fd / 2 + 0.005, gz + fd / 2 - 0.005);
   // glass: faint reflections only (the city must read through it)
-  const glassM = V({ color: 0xcfe0ee, rough: 0.06, sheen: 0, coat: 1, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.06, envI: 1.0 });
+  // the panes: a faint reflection, kept low so faces behind the glass stay clear from outside in daylight (the bows)
+  const glassM = V({ color: 0xcfe0ee, rough: 0.06, sheen: 0, coat: 1, coatRough: 0.04, wrap: 0, speckle: 0, transparent: true, opacity: 0.05, envI: 0.45 });
   glassM.depthWrite = false;
   const glass: THREE.Mesh[] = [];
   const pane = (x0: number, x1: number, y0: number, y1: number, parent: THREE.Object3D, z: number) => {

@@ -100,19 +100,19 @@
   {
    "t": 8.6,
    "kind": "do",
-   "text": "FELIX go window-handle 2.6",
+   "text": "FELIX go window 2.6",
    "src": 16
   },
   {
    "t": 15.6,
    "kind": "do",
-   "text": "JUNE go window 2.4",
+   "text": "JUNE go window-handle 2.4",
    "src": 17
   },
   {
    "t": 18.4,
    "kind": "do",
-   "text": "FELIX open window",
+   "text": "JUNE open window",
    "src": 18
   },
   {

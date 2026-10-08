@@ -117,8 +117,8 @@ const CURTAIN_SHOTS = (M: Marks) => {
         t0: 21.3,
         t1: 26.4,
         keys: [
-          { t: 21.3, pos: [0.75, -26.45, -3.15], tgt: [1.2, -26.55, -6.0], fov: 36, hold: true },
-          { t: 26.4, pos: [0.8, -26.5, -3.3], tgt: [1.2, -26.6, -6.0], fov: 35 },
+          { t: 21.3, pos: [0.75, STREET_Y + 1.55, -3.15], tgt: [1.2, STREET_Y + 1.45, -6.0], fov: 36, hold: true },
+          { t: 26.4, pos: [0.8, STREET_Y + 1.5, -3.3], tgt: [1.2, STREET_Y + 1.4, -6.0], fov: 35 },
         ] as Key[],
       },
       {
@@ -126,14 +126,14 @@ const CURTAIN_SHOTS = (M: Marks) => {
         t0: 26.4,
         t1: G,
         keys: [
-          { t: 26.4, pos: [1.9, -26.75, -9.2], tgt: [0.6, -21.5, -2.64], fov: 52 },
+          { t: 26.4, pos: [1.9, STREET_Y + 1.25, -9.2], tgt: [0.6, STREET_Y + 6.5, -2.64], fov: 52 },
           { t: 34.0, pos: [-2.5, 1.95, -6.2], tgt: [-0.64, 1.45, -2.0], fov: 32, hold: true },
           { t: G, pos: [-2.45, 1.88, -5.85], tgt: [-0.64, 1.45, -2.0], fov: 32 },
         ] as Key[],
       },
       // the bows: held frames, each with its lower third (cards.ts)
       { t0: b1, t1: b2, card: 'window', keys: [{ t: b1, pos: [-2.48, 1.72, -5.6], tgt: [-0.62, 1.5, -2.0], fov: 30, hold: true }, { t: b2, pos: [-2.4, 1.7, -5.35], tgt: [-0.62, 1.5, -2.0], fov: 30 }] as Key[] },
-      { t0: b2, t1: b3, card: 'street', keys: [{ t: b2, pos: [0.85, -26.5, -3.2], tgt: [1.2, -26.65, -6.0], fov: 38, hold: true }, { t: b3, pos: [0.88, -26.5, -3.35], tgt: [1.2, -26.65, -6.0], fov: 37 }] as Key[] },
+      { t0: b2, t1: b3, card: 'street', keys: [{ t: b2, pos: [0.85, STREET_Y + 1.5, -3.2], tgt: [1.2, STREET_Y + 1.35, -6.0], fov: 38, hold: true }, { t: b3, pos: [0.88, STREET_Y + 1.5, -3.35], tgt: [1.2, STREET_Y + 1.35, -6.0], fov: 37 }] as Key[] },
       { t0: b3, t1: b4, card: 'okafor', keys: [{ t: b3, pos: [-0.75, -1.45, -5.2], tgt: [-0.75, -1.62, -2.0], fov: 30, hold: true }, { t: b4, pos: [-0.75, -1.45, -4.9], tgt: [-0.75, -1.62, -2.0], fov: 30 }] as Key[] },
       {
         // the company from over the roofs across the street, then up and round into the morning for the credits

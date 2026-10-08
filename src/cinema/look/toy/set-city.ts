@@ -14,11 +14,12 @@ import type { NightState } from './set-night.ts';
  * with lights; the tallest towers blink red. Nothing here is lit by the
  * kitchen's lights (the city has its own light, from set-night.ts).
  *
- * The apartment is high up (the street is 28 m below the floor), so the near
- * rooftops sit just under eye level and the sky fills the top of the window.
+ * The apartment is on the fourth floor (the street is three storeys below the floor); the near rooftops are
+ * set by their own heights, just under eye level, so the sky fills the top of the window.
  */
 
-export const STREET_Y = -28;
+/** the street below Felix's kitchen (m): the kitchen is on the fourth floor (three storeys of 3.2 m above the street) */
+export const STREET_Y = -3 * 3.2;
 
 const SHARED = {
   uTop: { value: new THREE.Color() },

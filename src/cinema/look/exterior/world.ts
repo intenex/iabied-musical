@@ -7,7 +7,7 @@ import { exMat, windowMat, spillMat, type ExOpts } from './shade.ts';
 
 /**
  * THE STREET OUTSIDE THE KITCHEN: Felix's building (the kitchen is the window
- * at floor 0, column 2), its neighbours, the towers behind, and the street 28 m
+ * at floor 0, column 2), its neighbours, the towers behind, and the street three floors
  * below (toy-set's city across the street stays as it is: set-city.ts).
  *
  * Every building face lies in a plane z = const facing -z (the city side).
@@ -20,7 +20,7 @@ import { exMat, windowMat, spillMat, type ExOpts } from './shade.ts';
 export const FACADE_Z = -2.64;
 export const FLOOR_H = 3.2;
 export const COLS = [-6.75, -3.75, -0.75, 2.25, 5.25];
-export const BLD = { x0: -8.25, x1: 6.75, roof: 4 * FLOOR_H, floorMin: -8 };
+export const BLD = { x0: -8.25, x1: 6.75, roof: 4 * FLOOR_H, floorMin: Math.round(STREET_Y / FLOOR_H) };
 /** a window opening relative to its floor: the kitchen's own (x ±0.9, sill 0.9, head 2.3) */
 export const WIN = { w: WINDOW.x1 - WINDOW.x0, y0: WINDOW.y0, y1: WINDOW.y1 };
 /** the windows with real rooms behind them: [floor, column] */
@@ -98,12 +98,12 @@ export function buildWorld(): World {
     // Felix's: warm terracotta brick, cream trim
     { x0: BLD.x0, x1: BLD.x1, roof: BLD.roof, z: FACADE_Z, depth: 14, mat: { color: 0xa65a43, pattern: 'brick', seed: 1 }, trim: 0xe8dcc4, cols: COLS, floorMin: BLD.floorMin, holes: Object.values(ROOMS) as unknown as [number, number][], courses: true },
     // left: a lower teal stucco walk-up, set forward
-    { x0: -20.2, x1: BLD.x0 - 0.05, roof: 2 * FLOOR_H, z: FACADE_Z - 0.35, depth: 14, mat: { color: 0x4f7d7a, pattern: 'stucco', seed: 2 }, trim: 0xd9d2c0, cols: [-18.4, -15.4, -12.4, -9.4], floorMin: -8, courses: true },
+    { x0: -20.2, x1: BLD.x0 - 0.05, roof: 2 * FLOOR_H, z: FACADE_Z - 0.35, depth: 14, mat: { color: 0x4f7d7a, pattern: 'stucco', seed: 2 }, trim: 0xd9d2c0, cols: [-18.4, -15.4, -12.4, -9.4], floorMin: BLD.floorMin, courses: true },
     // right: a taller ochre brick block, set back
-    { x0: BLD.x1 + 0.05, x1: 19.5, roof: 6 * FLOOR_H, z: FACADE_Z + 0.3, depth: 14, mat: { color: 0xc18a3e, pattern: 'brick', seed: 3, brick: [0.46, 0.2] }, trim: 0xf0e6d0, cols: [8.4, 11.4, 14.4, 17.4], floorMin: -8, courses: true },
+    { x0: BLD.x1 + 0.05, x1: 19.5, roof: 6 * FLOOR_H, z: FACADE_Z + 0.3, depth: 14, mat: { color: 0xc18a3e, pattern: 'brick', seed: 3, brick: [0.46, 0.2] }, trim: 0xf0e6d0, cols: [8.4, 11.4, 14.4, 17.4], floorMin: BLD.floorMin, courses: true },
     // further out
-    { x0: -33, x1: -20.25, roof: 5 * FLOOR_H, z: FACADE_Z - 0.1, depth: 14, mat: { color: 0x7a4b5a, pattern: 'brick', seed: 4 }, trim: 0xe6d9c8, cols: [-31.2, -28.2, -25.2, -22.2], floorMin: -8, courses: true },
-    { x0: 19.55, x1: 31, roof: 3 * FLOOR_H, z: FACADE_Z - 0.2, depth: 14, mat: { color: 0x5e6f8f, pattern: 'stucco', seed: 5 }, trim: 0xe0dccd, cols: [21.3, 24.3, 27.3, 30.0], floorMin: -8, courses: true },
+    { x0: -33, x1: -20.25, roof: 5 * FLOOR_H, z: FACADE_Z - 0.1, depth: 14, mat: { color: 0x7a4b5a, pattern: 'brick', seed: 4 }, trim: 0xe6d9c8, cols: [-31.2, -28.2, -25.2, -22.2], floorMin: BLD.floorMin, courses: true },
+    { x0: 19.55, x1: 31, roof: 3 * FLOOR_H, z: FACADE_Z - 0.2, depth: 14, mat: { color: 0x5e6f8f, pattern: 'stucco', seed: 5 }, trim: 0xe0dccd, cols: [21.3, 24.3, 27.3, 30.0], floorMin: BLD.floorMin, courses: true },
   ];
 
   // across the street: a row of lower walk-ups and shops facing Felix's building, in front of toy-set's city
@@ -123,7 +123,7 @@ export function buildWorld(): World {
       const n = 3 + (i % 3);
       const w = n * 3 + 0.6;
       const cols = Array.from({ length: n }, (_, k) => x + 1.8 + k * 3);
-      across.push({ x0: x, x1: x + w, roof: STREET_Y + 2.8 + (2 + ((i * 7) % 3)) * FLOOR_H - 0.4, z: 14.9, depth: 10, mat: pal[i % pal.length], trim: 0xe9dfca, cols, floorMin: -8, courses: true });
+      across.push({ x0: x, x1: x + w, roof: STREET_Y + 2.8 + (2 + ((i * 7) % 3)) * FLOOR_H - 0.4, z: 14.9, depth: 10, mat: pal[i % pal.length], trim: 0xe9dfca, cols, floorMin: BLD.floorMin, courses: true });
       x += w + 0.05;
       i++;
     }
@@ -266,7 +266,7 @@ export function buildWorld(): World {
     root.add(new THREE.Mesh(rb(2.2, 1.6, 2.2, 0.2), exMat({ color: 0x9a9488, rough: 0.6 })).translateX(-4.5).translateY(BLD.roof + 0.95).translateZ(3));
   }
 
-  // the street, 28 m down
+  // the street, three floors down (Felix's kitchen is on the fourth floor)
   const streetLamps: THREE.Vector3[] = [];
   const lampGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.8, 1.5) });
   {

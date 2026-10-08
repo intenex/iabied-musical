@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { STREET_Y } from '../toy/set-city.ts';
 
 /**
  * THE EXTERIOR'S SHADERS: soft matte vinyl for the street, the facades and the
@@ -182,7 +183,7 @@ export function exMat(o: ExOpts): THREE.ShaderMaterial {
           float inCol = step(abs(fract((vW.x - uColX0) / 3.0 + 0.5) - 0.5) * 3.0, 1.05);
           occl *= 1.0 - 0.45 * inCol * smoothstep(0.55, 0.88, yl) * step(yl, 0.88);
           occl *= 1.0 - 0.35 * smoothstep(2.6, 3.17, yl) * step(yl, 3.17) * (1.0 - inCol * step(2.3, yl) * step(yl, 2.5));
-          occl *= 0.55 + 0.45 * smoothstep(-28.0, -12.0, vW.y);
+          occl *= 0.55 + 0.45 * smoothstep(${STREET_Y.toFixed(2)}, ${(STREET_Y + 9).toFixed(2)}, vW.y);
         }
         vec3 col = uInt > 0.5 ? alb * (uTop * 0.25 + uKeyCol * uKeyI * 0.06) : vec3(0.0);
         col += lightAt(alb, N, vW, V, uRough, occl) * (uInt > 0.5 ? 0.0 : 1.0) + emis;
