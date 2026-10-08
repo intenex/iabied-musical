@@ -12,12 +12,13 @@
  *                                                              a new take of some lines (the old take goes to out/voice-takes/)
  *   npx tsx tools/voice/voice.ts check <id|all>                re-check written timing against its audio
  *   npx tsx tools/voice/voice.ts index                         rebuild public/show/index.json (every scene run does)
+ *   npx tsx tools/voice/voice.ts prune [--yes]                 list (with --yes: move to out/voice-orphans/) cached clips no scene uses
  *
  * Credits guard: before any paid call it prints the characters it will spend
  * and what's left, refuses to leave fewer than MIN_LEFT, and wants --yes above
  * YES_OVER. Cached clips (show/voice/) cost nothing; `--dry` sends nothing.
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { idFromFile, parseScript, splitLine } from '../../src/show/script.ts';
 import type { SceneScript, SceneTiming, ScriptLine, ScriptSfx } from '../../src/show/types.ts';
@@ -323,6 +324,38 @@ async function sceneCmd(target: string, retake?: Set<number>) {
   if (problems) process.exitCode = 1;
 }
 
+/** cached clips and sounds that no scene uses any more (old wording, an old voice): list them, or move them out of show/voice/ */
+function pruneCmd() {
+  const cast = loadCast();
+  const used = new Set<string>();
+  for (const f of sceneFiles('all')) {
+    const scene = loadScene(f);
+    for (const it of scene.items) {
+      if (it.kind === 'line') {
+        const c = member(cast, it.speaker);
+        if (c.voice) used.add(clipKey({ model: cast.model, voice: c.voice, settings: fullSettings(c.settings), tts: it.tts }));
+      } else if (it.kind === 'sfx') used.add(`sfx-${sfxKey({ prompt: it.prompt, seconds: it.seconds, loop: false })}`);
+    }
+    if (scene.meta.ambience) used.add(`sfx-${sfxKey({ prompt: scene.meta.ambience, seconds: AMBIENCE_SECONDS, loop: true })}`);
+  }
+  const dir = join(ROOT, 'show', 'voice');
+  const orphans = readdirSync(dir).filter((f) => /\.(mp3|json)$/.test(f) && !used.has(f.replace(/\.(mp3|json)$/, '')));
+  const keys = [...new Set(orphans.map((f) => f.replace(/\.(mp3|json)$/, '')))];
+  for (const k of keys) {
+    const meta = JSON.parse(readFileSync(join(dir, `${k}.json`), 'utf8')) as { tts?: string; prompt?: string; speaker?: string; voiceName?: string };
+    console.log(`  ${k}  ${meta.speaker ?? 'sound'} ${meta.voiceName ?? ''}  ${(meta.tts ?? meta.prompt ?? '').slice(0, 70)}`);
+  }
+  console.log(`[voice] ${keys.length} cached clip(s) unused by any scene (${used.size} in use)`);
+  if (!keys.length || !has('--yes')) {
+    if (keys.length) console.log('[voice] re-run with --yes to move them to out/voice-orphans/ (git history keeps them too)');
+    return;
+  }
+  const to = join(ROOT, 'out', 'voice-orphans');
+  mkdirSync(to, { recursive: true });
+  for (const f of orphans) renameSync(join(dir, f), join(to, f));
+  console.log(`[voice] moved ${keys.length} to ${relative(ROOT, to)}`);
+}
+
 /** a scene's outputs that no longer exist in its script (a removed side question) */
 function removeStale(id: string, keep: string[]) {
   if (!existsSync(OUT_TIMING)) return;
@@ -470,6 +503,8 @@ async function main() {
       return checkCmd(positional[0] ?? 'all');
     case 'index':
       return writeIndex();
+    case 'prune':
+      return pruneCmd();
     default:
       console.log(readFileSync(import.meta.filename, 'utf8').split('*/')[0].replace(/^\/\*\*?/, '').replace(/^ \* ?/gm, ''));
       if (cmd) process.exitCode = 2;

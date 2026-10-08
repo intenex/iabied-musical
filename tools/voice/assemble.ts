@@ -25,8 +25,10 @@ export const TAIL = 0.8;
 export const GAP_CHANGE = 0.3;
 /** between two lines by the same speaker */
 export const GAP_SAME = 0.18;
-/** a line ending in -- is cut into this early by the next line */
+/** a line ending in -- is cut into this early by the next line… */
 export const OVERLAP = 0.25;
+/** …but its last word is always heard for at least this long first (the voice already performs the cut-off) */
+export const INTERRUPT_HEARD = 0.12;
 /** silence kept around each clip's speech when trimming */
 export const PAD = 0.04;
 /** fade at each trimmed clip edge */
@@ -226,6 +228,8 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     end: number;
     speaker?: string;
     interrupted?: boolean;
+    /** when the line's last word starts */
+    lastWord?: number;
   }
   const events: TimedEvent[] = [];
   const sfxPlaced: { item: ScriptSfx; clip: SfxClip; pos: number; len: number }[] = [];
@@ -263,14 +267,17 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     let start: number;
     if (!prev) start = HEAD + beats;
     else {
-      const gap = prev.interrupted && beats === 0 ? -OVERLAP : it.kind === 'line' && prev.speaker === it.speaker ? GAP_SAME : GAP_CHANGE;
-      start = Math.max(prev.start, prev.end + gap + beats);
+      const cut = prev.interrupted && beats === 0;
+      const gap = cut ? -OVERLAP : it.kind === 'line' && prev.speaker === it.speaker ? GAP_SAME : GAP_CHANGE;
+      start = Math.max(prev.start, prev.end + gap + beats, cut && prev.lastWord !== undefined ? Math.min(prev.end, prev.lastWord + INTERRUPT_HEARD) : 0);
     }
     flush(start);
     if (it.kind === 'line') {
       const p = placed[li];
       p.pos = Math.round(start * SR);
-      prev = { start, end: (p.pos + p.b - p.a) / SR, speaker: it.speaker, interrupted: it.interrupted };
+      const w = p.mapped.words;
+      const lastWord = w.length ? start + w[w.length - 1].t0 - p.a / SR : undefined;
+      prev = { start, end: (p.pos + p.b - p.a) / SR, speaker: it.speaker, interrupted: it.interrupted, lastWord };
       li++;
     } else {
       // an inline effect holds the timeline for its length, with speaker-change gaps around it

@@ -86,6 +86,23 @@ npx tsx tools/voice/voice.ts retake book-01 33,35
 
 The same works for an `@sfx` line: `retake` generates the sound again.
 
+**Listen-check with Whisper** after a real run. `qa.py` transcribes each line exactly as the mix plays it and compares the result with the script. It flags three things:
+
+- an audio tag read aloud
+- a word missing at the end (and whether the voice dropped it or the trim cut it)
+- any other wording difference
+
+The report is written to `out/voice-logs/qa.txt`. It uses the aligner's Python environment from `tools/align/README.md`.
+
+```sh
+~/.venvs/iabied-align/bin/python tools/voice/qa.py            # every voiced clip
+~/.venvs/iabied-align/bin/python tools/voice/qa.py book-06    # one scene and its side questions
+```
+
+Number formats ("seventy" and "70"), "okay"/"ok" and run-together words are not flagged. Short homophones ("Our?" heard as "R?") are worth a listen, not a retake.
+
+**Clean up after rewrites.** `prune` lists the cached clips and sounds that no current scene uses: old wording, or a voice that was swapped out. `prune --yes` moves them to `out/voice-orphans/`. Git history keeps them too.
+
 ## Choosing a voice
 
 ```sh
@@ -128,7 +145,7 @@ These constants are named at the top of `tools/voice/assemble.ts` and `tools/voi
 - **Pacing.**
   - 0.6 s before the first line (`HEAD`) and 0.8 s after the last (`TAIL`).
   - 0.30 s between lines when the speaker changes (`GAP_CHANGE`), 0.18 s when the same speaker continues (`GAP_SAME`).
-  - A line ending in `--` is cut into 0.25 s early (`OVERLAP`).
+  - A line ending in `--` is cut into 0.25 s early (`OVERLAP`). Its last word is always heard for at least 0.12 s first (`INTERRUPT_HEARD`), because the voice already performs the cut-off.
   - `@beat N` adds N seconds.
 - **Level.**
   - Clips are pulled halfway toward the scene's median level, so the takes match but the acting keeps its dynamics.
