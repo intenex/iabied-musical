@@ -3,7 +3,7 @@
  "id": "book-20",
  "duration": 104.75,
  "scratch": false,
- "generatedAt": "2026-10-08T11:07:26.726Z",
+ "generatedAt": "2026-10-08T11:34:50.779Z",
  "audio": "/show/audio/book-20.m4a",
  "lines": [],
  "events": [
@@ -16,122 +16,140 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "ADA at doorway",
+   "text": "FELIX at stove",
    "src": 2
-  },
-  {
-   "t": 0,
-   "kind": "do",
-   "text": "FELIX at table",
-   "src": 3
   },
   {
    "t": 0,
    "kind": "set",
    "text": "laptop closed",
-   "src": 4
+   "src": 3
   },
   {
    "t": 0,
    "kind": "set",
    "text": "icecube 0",
+   "src": 4
+  },
+  {
+   "t": 0.2,
+   "kind": "do",
+   "text": "ADA enter hall",
    "src": 5
   },
   {
-   "t": 0.3,
+   "t": 0.2,
    "kind": "do",
-   "text": "ADA go door 2.6",
+   "text": "ADA go door 3.2",
    "src": 6
   },
   {
    "t": 1,
    "kind": "do",
-   "text": "JUNE look ADA 4",
+   "text": "FELIX face ADA",
    "src": 7
   },
   {
-   "t": 2.2,
+   "t": 1,
    "kind": "do",
-   "text": "FELIX go door 2.6",
+   "text": "JUNE look ADA 4",
    "src": 9
   },
   {
-   "t": 2.6,
+   "t": 2.8,
    "kind": "set",
    "text": "door open",
-   "src": 8
-  },
-  {
-   "t": 3.1,
-   "kind": "do",
-   "text": "ADA exit outside 2.2",
    "src": 10
   },
   {
    "t": 3.4,
    "kind": "do",
-   "text": "JUNE gesture wave",
+   "text": "ADA exit outside 2.0",
    "src": 11
   },
   {
-   "t": 5,
+   "t": 3.7,
    "kind": "do",
-   "text": "FELIX gesture wave",
+   "text": "FELIX go door 1.6",
+   "src": 8
+  },
+  {
+   "t": 3.9,
+   "kind": "do",
+   "text": "JUNE gesture wave",
    "src": 12
   },
   {
-   "t": 7.2,
+   "t": 5.4,
+   "kind": "do",
+   "text": "FELIX gesture wave",
+   "src": 13
+  },
+  {
+   "t": 7.4,
    "kind": "set",
    "text": "door closed",
-   "src": 13
+   "src": 14
   },
   {
    "t": 15,
    "kind": "do",
    "text": "FELIX go window 2.4",
-   "src": 14
+   "src": 15
   },
   {
    "t": 15.6,
    "kind": "do",
    "text": "JUNE go window 2.4",
-   "src": 15
+   "src": 16
   },
   {
    "t": 18.8,
    "kind": "set",
    "text": "window open",
-   "src": 16
-  },
-  {
-   "t": 20.4,
-   "kind": "do",
-   "text": "FELIX gesture wave",
    "src": 17
   },
   {
-   "t": 41,
+   "t": 33.2,
    "kind": "do",
-   "text": "JUNE gesture wave",
+   "text": "FELIX gesture wave",
    "src": 18
   },
   {
-   "t": 41.4,
+   "t": 33.6,
    "kind": "do",
-   "text": "FELIX gesture wave",
+   "text": "JUNE gesture wave",
    "src": 19
   },
   {
-   "t": 56,
+   "t": 35.4,
    "kind": "do",
-   "text": "JUNE gesture wave",
+   "text": "FELIX gesture wave",
    "src": 20
   },
   {
-   "t": 56.3,
+   "t": 39.4,
+   "kind": "do",
+   "text": "JUNE gesture wave",
+   "src": 21
+  },
+  {
+   "t": 39.8,
    "kind": "do",
    "text": "FELIX gesture wave",
-   "src": 21
+   "src": 22
+  },
+  {
+   "t": 57,
+   "kind": "do",
+   "text": "JUNE gesture wave",
+   "src": 23
+  },
+  {
+   "t": 57.3,
+   "kind": "do",
+   "text": "FELIX gesture wave",
+   "src": 24
   }
  ],
  "medley": [

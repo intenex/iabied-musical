@@ -357,7 +357,7 @@ export function buildRooms(): Record<RoomName, Room | undefined> {
     const g = new THREE.Group();
     const origin = roomOrigin('okafor');
     g.position.copy(origin);
-    shell(g, 0xc9d4c0, 0x7a5a3a);
+    shell(g, 0x8f6f55, 0x5a4030);
     g.add(new THREE.Mesh(rb(1.3, 1.8, 0.35, 0.08), exMat({ color: 0x6a4a32, rough: 0.6 })).translateX(-0.75).translateY(0.9).translateZ(ROOM_D - 0.2));
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.28, 16), exMat({ color: 0xb4583c, rough: 0.6 }));
     pot.position.set(1.15, 0.14, 0.5);

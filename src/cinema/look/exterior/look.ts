@@ -12,6 +12,7 @@ import { EX, MAX_PL, exMat } from './shade.ts';
 import { buildWorld, lightWindows, winCenter, FACADE_Z, type World } from './world.ts';
 import { buildRooms, type Room } from './rooms.ts';
 import { Cards } from './cards.ts';
+import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
 
 /**
@@ -34,7 +35,7 @@ const TITLE_OUT: [number, number] = [4.35, 5.0];
 const CITY_IN: [number, number] = [4.9, 6.6];
 /** the exterior's light: the moon's and the sun's strength on the facades, the sky's fill */
 const KEY_NIGHT = 0.55;
-const KEY_DAY = 2.4;
+const KEY_DAY = 1.5;
 const FILL_NIGHT = 1.0;
 const FILL_DAY = 1.1;
 /** lens: f-stop-ish aperture outside (deep focus), and the type's distance in front of the lens (m) */
@@ -42,6 +43,11 @@ const AP_EXT = 0.0012;
 const CARD_D = 3;
 /** portrait: fov factor (keeps about 60% of the 16:9 width) */
 const PORTRAIT_TAN = 1.9;
+/** the scene the overture cuts to: its first frame is the overture's last */
+const PROLOGUE = 'book-01';
+/** Mr. Okafor's and Ada's direct light outside (the set's sun is tuned for the kitchen) */
+const OUTSIDE_DIRECT = 0.16;
+const OUTSIDE_ENV = 0.35;
 
 type Key = { t: number; pos: [number, number, number]; tgt: [number, number, number]; fov: number; hold?: boolean };
 type Marks = Record<string, { t0: number; t1: number }>;
@@ -70,58 +76,93 @@ function overtureKeys(M: Marks, end: number, finalCam: { pos: THREE.Vector3; tar
     // the kitchen window: Felix at the table, through the glass
     { t: N + 2.6, pos: [-2.15, 1.85, -7.6], tgt: [-0.55, 1.35, 0.3], fov: 34, hold: true },
     { t: N + 4.2, pos: [-1.95, 1.8, -7.0], tgt: [-0.45, 1.33, 0.3], fov: 34 },
-    // through the glass (the centre pane), then round the table to the master
+    // through the glass (the centre pane), then on to the prologue's first frame: round the table when it
+    // looks from the front of the room, a settle and turn when it looks from the window side
     { t: N + 6.9, pos: [-0.8, 1.62, -2.2], tgt: [0.6, 1.15, 0.1], fov: 40 },
-    { t: N + 9.0, pos: [-1.55, 1.6, -0.55], tgt: [0.62, 1.1, 0.1], fov: 40 },
-    { t: N + 11.0, pos: [-1.1, 1.55, 1.95], tgt: [0.3, 1.02, -0.5], fov: f.fov },
+    ...((f.pos.z > 0
+      ? [
+          { t: N + 9.0, pos: [-1.55, 1.6, -0.55], tgt: [0.62, 1.1, 0.1], fov: 40 },
+          { t: N + 11.0, pos: [-1.1, 1.55, 1.95], tgt: [0.3, 1.02, -0.5], fov: f.fov },
+        ]
+      : []) as Key[]),
     { t: end - 1.7, pos: f.pos.toArray() as [number, number, number], tgt: f.target.toArray() as [number, number, number], fov: f.fov },
   ];
 }
 
-/** the curtain call's camera: out of the kitchen, down to Mr. Okafor, down to Ada, up to the window; the bows; up into the morning */
+/**
+ * the curtain call's camera: out of the kitchen and down to Mr. Okafor (a oner), Ada on the pavement,
+ * up the facade from behind her to the window; the bows (held frames); the company; up into the morning.
+ */
 const CURTAIN_SHOTS = (M: Marks) => {
   const G = M.groove.t0, L = M.lift.t0;
   const b1 = G, b2 = G + 6.4, b3 = G + 12.6, b4 = G + 18.6;
   return {
-    /** the opening oner (0 → the groove): keys */
-    oner: [
-      { t: 0, pos: [-1.2, 1.5, -1.95], tgt: [0.95, 1.1, -0.15], fov: 42 },
-      { t: 6.8, pos: [-1.05, 1.52, -1.9], tgt: [0.9, 1.1, -0.25], fov: 42 },
-      { t: 9.4, pos: [-0.74, 1.6, -2.35], tgt: [0.15, 1.25, 0.3], fov: 40 },
-      { t: 13.2, pos: [-0.6, 2.1, -8.6], tgt: [-0.72, 1.35, 0], fov: 36 },
-      { t: 15.8, pos: [-0.6, 0.4, -7.4], tgt: [-0.74, 0.0, 0], fov: 35 },
-      { t: 18.0, pos: [-0.52, -1.3, -5.9], tgt: [-0.74, -1.6, 0], fov: 33 },
-      { t: 21.2, pos: [-0.46, -1.2, -5.6], tgt: [-0.74, -1.58, 0], fov: 33 },
-      { t: 25.0, pos: [3.4, -25.4, -11.5], tgt: [1.2, -26.4, -4.6], fov: 36 },
-      { t: 29.2, pos: [2.9, -25.9, -10.4], tgt: [1.2, -26.6, -4.6], fov: 34 },
-      { t: 31.6, pos: [2.6, -26.7, -6.6], tgt: [-0.75, 1.3, FACADE_Z], fov: 20 },
-      { t: G - 0.05, pos: [2.5, -26.75, -6.4], tgt: [-0.75, 1.5, FACADE_Z], fov: 17 },
-    ] as Key[],
-    /** held frames: [t0, t1, camera, which lower third] */
+    /** shots in order: [t0, t1, keys]; a shot starting at t0 is a cut */
+    shots: [
+      {
+        t0: 0,
+        t1: 21.3,
+        keys: [
+          { t: 0, pos: [-0.7, 1.6, -2.15], tgt: [1.05, 1.1, 0.1], fov: 50, hold: true },
+          { t: 7.0, pos: [-0.74, 1.6, -2.2], tgt: [0.95, 1.1, 0.15], fov: 48 },
+          { t: 9.6, pos: [-0.76, 1.62, -2.95], tgt: [0.2, 1.2, 0.4], fov: 42 },
+          { t: 13.2, pos: [-0.6, 2.0, -8.4], tgt: [-0.72, 1.35, 0], fov: 36, hold: true },
+          { t: 14.4, pos: [-0.6, 1.8, -8.2], tgt: [-0.72, 1.2, 0], fov: 36 },
+          { t: 17.2, pos: [-0.75, -1.3, -5.9], tgt: [-0.75, -1.6, 0], fov: 33, hold: true },
+          { t: 21.3, pos: [-0.7, -1.2, -5.6], tgt: [-0.75, -1.58, 0], fov: 33 },
+        ] as Key[],
+      },
+      {
+        // Ada on the pavement, from the building's side: she looks up past us to the window and waves
+        t0: 21.3,
+        t1: 26.4,
+        keys: [
+          { t: 21.3, pos: [0.75, -26.45, -3.15], tgt: [1.2, -26.55, -6.0], fov: 36, hold: true },
+          { t: 26.4, pos: [0.8, -26.5, -3.3], tgt: [1.2, -26.6, -6.0], fov: 35 },
+        ] as Key[],
+      },
+      {
+        // from behind her, up the facade to the open window: Felix and June wave down
+        t0: 26.4,
+        t1: G,
+        keys: [
+          { t: 26.4, pos: [1.9, -26.75, -9.2], tgt: [0.6, -21.5, -2.64], fov: 52 },
+          { t: 34.0, pos: [-0.7, 1.95, -6.2], tgt: [-0.72, 1.45, -2.0], fov: 32, hold: true },
+          { t: G, pos: [-0.7, 1.88, -5.85], tgt: [-0.72, 1.45, -2.0], fov: 32 },
+        ] as Key[],
+      },
+      // the bows: held frames, each with its lower third (cards.ts)
+      { t0: b1, t1: b2, card: 'window', keys: [{ t: b1, pos: [-0.72, 1.72, -5.6], tgt: [-0.72, 1.5, -2.0], fov: 30, hold: true }, { t: b2, pos: [-0.72, 1.7, -5.3], tgt: [-0.72, 1.5, -2.0], fov: 30 }] as Key[] },
+      { t0: b2, t1: b3, card: 'street', keys: [{ t: b2, pos: [0.85, -26.5, -3.2], tgt: [1.2, -26.65, -6.0], fov: 38, hold: true }, { t: b3, pos: [0.88, -26.5, -3.35], tgt: [1.2, -26.65, -6.0], fov: 37 }] as Key[] },
+      { t0: b3, t1: b4, card: 'okafor', keys: [{ t: b3, pos: [-0.75, -1.45, -5.2], tgt: [-0.75, -1.62, -2.0], fov: 30, hold: true }, { t: b4, pos: [-0.75, -1.45, -4.9], tgt: [-0.75, -1.62, -2.0], fov: 30 }] as Key[] },
+      {
+        // the company from over the roofs across the street, then up and round into the morning for the credits
+        t0: b4,
+        t1: 1e9,
+        keys: [
+          { t: b4, pos: [-0.72, 0.1, -9.6], tgt: [-0.72, 0.0, -2.64], fov: 36, hold: true },
+          { t: L - 0.2, pos: [-0.72, 0.15, -10.4], tgt: [-0.72, 0.05, -2.64], fov: 36 },
+          { t: L + 7.5, pos: [-3.0, 9.0, -15], tgt: [-14, 22, -100], fov: 46, hold: true },
+          { t: M.button.t0, pos: [-3.4, 9.6, -17], tgt: [-14, 23, -100], fov: 46 },
+        ] as Key[],
+      },
+    ] as { t0: number; t1: number; keys: Key[]; card?: string }[],
     bows: [
-      { t0: b1, t1: b2, pos: [-0.72, 1.72, -5.6], tgt: [-0.72, 1.5, -2.0], fov: 30, card: 'window' },
-      { t0: b2, t1: b3, pos: [0.4, -26.45, -8.7], tgt: [1.2, -26.75, -4.6], fov: 30, card: 'street' },
-      { t0: b3, t1: b4, pos: [-0.5, -1.45, -5.2], tgt: [-0.68, -1.62, -2.0], fov: 30, card: 'okafor' },
+      { t0: b1, t1: b2, card: 'window' },
+      { t0: b2, t1: b3, card: 'street' },
+      { t0: b3, t1: b4, card: 'okafor' },
     ],
-    /** the company: everyone at once, from across the street, then up into the morning for the credits */
-    company: { t0: b4, t1: L },
-    rise: [
-      { t: b4, pos: [-2.0, -12.0, -33], tgt: [-0.6, -7.0, 0], fov: 42 },
-      { t: L - 0.2, pos: [-2.2, -10.5, -31], tgt: [-0.6, -6.2, 0], fov: 42 },
-      { t: L + 7.0, pos: [-3.0, 9.0, -14], tgt: [-14, 9, -100], fov: 44 },
-      { t: M.button.t0, pos: [-3.4, 10.0, -16], tgt: [-14, 11, -100], fov: 44 },
-    ] as Key[],
     rollAt: [L + 2.0, M.button.t0 - 0.6] as [number, number],
     actAt: M.button.t0 - 0.2,
   };
 };
 
 /** where Mr. Okafor and Ada stand (world, their feet) */
-const OKAFOR_SPOT = { x: -0.5, y: -3.2, z: -2.05, yaw: Math.PI };
-const ADA_SPOT = { x: 1.2, y: STREET_Y + 0.15, z: -4.6, yaw: 0 };
+const OKAFOR_SPOT = { x: -0.75, y: -3.2, z: -2.05, yaw: Math.PI };
+const ADA_SPOT = { x: 1.2, y: STREET_Y + 0.15, z: -6.0, yaw: 0 };
 /** curtain call: when Mr. Okafor raises his cup, and when Ada waves up (s) */
-const OKAFOR_RAISE = [17.6, 52.0, 57.0];
-const ADA_WAVE = [26.0, 46.0, 56.6];
+const OKAFOR_RAISE = [17.6, 52.0, 57.5];
+const ADA_WAVE = [22.4, 45.6, 57.0];
 
 // ════════════════════════════════════════════════════════════ the look
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -148,6 +189,15 @@ class ExteriorLook implements Look {
     const med = (scene.timing as unknown as { medley?: { name: string; t0: number; t1: number }[] }).medley ?? [];
     for (const m of med) this.marks[m.name] = { t0: m.t0, t1: m.t1 };
     group.add(this.toyGroup, this.worldGroup);
+    this.aspect = cin.aspect;
+    if (!this.curtain) {
+      const toyMod = (await import('../toy/look.ts')) as unknown as Record<string, unknown>;
+      const fn = toyMod.openingCam as ((s: SceneInfo, P: boolean, aspect: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number }) | undefined;
+      if (typeof fn === 'function') {
+        const pro = await loadScene(PROLOGUE);
+        this.opening = (P, aspect) => fn(pro, P, aspect);
+      }
+    }
     await this.toy.setup(cin, scene, this.toyGroup);
     this.world = buildWorld();
     this.worldGroup.add(this.world.root);
@@ -173,6 +223,13 @@ class ExteriorLook implements Look {
       this.worldGroup.add(wrapO, wrapA);
       this.okafor = { c: ok, wrap: wrapO, mug };
       this.ada = { c: ada, wrap: wrapA };
+      // outside, the kitchen's sun key (set-night's dawn) is far too strong for them: scale their direct light
+      for (const [c, k] of [[ok, OUTSIDE_DIRECT], [ada, OUTSIDE_DIRECT]] as const)
+        for (const { m } of c.allMats) {
+          const u = (m.userData.toyUniforms as { toyDirect?: { value: number } } | undefined)?.toyDirect;
+          if (u) u.value = k;
+          c.setEnvLevel(OUTSIDE_ENV);
+        }
     }
   }
 
@@ -219,8 +276,11 @@ class ExteriorLook implements Look {
     return { pos, target, fov: this.fovP(fov, P) };
   }
 
-  /** the prologue's opening frame (book-01 t = 0): the toy look's establishing master */
+  /** the prologue's opening frame (book-01 at t = 0): from the toy look when it exports openingCam, else its master wide */
+  private opening?: (P: boolean, aspect: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
+  private aspect = 16 / 9;
   private prologueCam(P: boolean) {
+    if (this.opening) return this.opening(P, this.aspect);
     const c = CAMERAS.wide[P ? 'port' : 'land'];
     return { pos: V(...c.pos), target: V(...c.target), fov: c.fov };
   }
@@ -238,25 +298,15 @@ class ExteriorLook implements Look {
 
   private curtainCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
     const S = CURTAIN_SHOTS(this.marks);
-    const ft = f.frameT;
-    for (const b of S.bows) {
-      if (ft >= b.t0 && ft < b.t1) {
-        const u = (f.t - b.t0) / (b.t1 - b.t0);
-        const pos = V(...(b.pos as [number, number, number]));
-        const tgt = V(...(b.tgt as [number, number, number]));
-        pos.lerp(tgt, 0.06 * u); // a slow push while held
-        return { pos, target: tgt, fov: this.fovP(b.fov, P) };
-      }
-    }
-    if (ft < S.oner[S.oner.length - 1].t + 0.05) return this.along(S.oner, f.t, P);
-    return this.along(S.rise, f.t, P);
+    const shot = S.shots.find((s) => f.frameT >= s.t0 && f.frameT < s.t1) ?? S.shots[S.shots.length - 1];
+    return this.along(shot.keys, f.t, P);
   }
 
   // ---------------------------------------------------------------- light
   private light(cin: Cinema, f: StageFrame, sub: SubFrame, inside: boolean) {
     const n = night(f.clock);
     EX.uKeyDir.value.copy(n.keyDir);
-    EX.uKeyCol.value.copy(n.keyCol);
+    EX.uKeyCol.value.copy(n.keyCol).lerp(new THREE.Color(1, 0.92, 0.84), 0.45 * n.dawn);
     EX.uKeyI.value = KEY_NIGHT * n.moon * (1 - n.dawn) + KEY_DAY * n.dawn;
     EX.uTop.value.copy(n.top);
     EX.uHor.value.copy(n.hor);
@@ -294,11 +344,11 @@ class ExteriorLook implements Look {
         EX.uPLp.value[i].copy(l.plane);
       } else EX.uPLc.value[i].setRGB(0, 0, 0);
     }
-    (this.world.shop.window.uniforms.uEmis.value as THREE.Color).setRGB(1.0, 0.76, 0.48).multiplyScalar(this.curtain ? 0.9 : 0.25);
+    (this.world.shop.window.uniforms.uEmis.value as THREE.Color).setRGB(1.0, 0.76, 0.48).multiplyScalar(0.22);
     // the grade: the toy look's, opened up a touch outside at night
     const G = cin.grade;
     if (!inside) {
-      G.exposure = this.curtain ? 1.0 : 1.12;
+      G.exposure = this.curtain ? 0.8 : 1.12;
       G.bloom = 0.16;
       G.bloomRadius = 0.8;
       G.vignette = 0.32;
@@ -338,7 +388,7 @@ class ExteriorLook implements Look {
       const fw = fwdOf(s.yaw), lft = leftOf(s.yaw);
       const shR = shoulderAt(c, P.pelvis, s.yaw, 0.02, -1);
       const u = pulse(OKAFOR_RAISE, 0.7, 1.6);
-      const wrist = shR.clone().addScaledVector(UP, -0.32 + 0.52 * u).addScaledVector(fw, 0.26 + 0.06 * u).addScaledVector(lft, 0.1);
+      const wrist = shR.clone().addScaledVector(UP, -0.32 + 0.42 * u).addScaledVector(fw, 0.26 + 0.1 * u).addScaledVector(lft, 0.08 - 0.2 * u);
       P.arms.R = { wrist, hand: frameZY(lft.clone().addScaledVector(fw, 0.5).normalize(), UP), fingers: HANDS.wrap, pole: V(0.3, -1, 0.2) };
       P.face = { ...P.face, mouth: { open: 0, wide: 0.1, smile: 0.5 + 0.3 * u, round: 0, press: 0, fv: 0, teeth: 0.2 * u, tongue: 0 } };
       c.pose(P);
@@ -392,7 +442,7 @@ class ExteriorLook implements Look {
       const g = C.bows[b.card];
       const a = ss(b.t0 + 0.5, b.t0 + 1.1, t) * (1 - ss(b.t1 - 0.6, b.t1 - 0.1, t));
       Cards.alpha(g, a);
-      g.position.y = (P ? -5.6 : -3.55) / fit;
+      g.position.y = (P ? -3.3 : -3.55) / fit;
     }
     // the roll: from below the frame to above it
     const [r0, r1] = S.rollAt;

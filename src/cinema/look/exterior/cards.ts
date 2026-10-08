@@ -57,11 +57,16 @@ export class Cards {
     // the bows: a lower third per held frame (names big, roles small)
     for (const [k, b] of Object.entries(CURTAIN.bows)) {
       const g = new THREE.Group();
-      const name = this.txt(b.names.join('  ·  '), { font: 'display', size: 0.78, spacing: 0.06, color: PAPER });
-      const role = this.txt(b.roles.join('  ·  '), { font: 'serifItalic', size: 0.34, color: PAPER });
-      name.position.y = 0.32;
-      role.position.y = -0.36;
+      const name = this.txt(b.names.join('  ·  '), { font: 'display', size: 0.78, spacing: 0.06, color: INK });
+      const role = this.txt(b.roles.join('  ·  '), { font: 'serifItalic', size: 0.34, color: INK });
+      name.position.y = 0.3;
+      role.position.y = -0.4;
       g.add(name, role);
+      // a cream name card behind them, like a programme's cast list
+      await Promise.all([whenSynced(name), whenSynced(role)]);
+      const wb = (t: Text3D) => { const bb = t.textRenderInfo?.blockBounds ?? [0, 0, 0, 0]; return bb[2] - bb[0]; };
+      const w = Math.max(wb(name), wb(role)) + 1.1;
+      g.add(plate(w, 1.75, PAPER));
       g.name = `bow-${k}`;
       this.bows[k] = g;
       G.add(g);
@@ -69,7 +74,12 @@ export class Cards {
     // the credits roll (top to bottom, laid out once glyphs are in)
     const blocks: Block[] = [];
     const add = (s: string, font: FontKey, size: number, o: { color?: number; spacing?: number; gap?: number; line?: number } = {}) => {
-      const t = this.txt(s, { font, size, color: o.color ?? INK, spacing: o.spacing, maxWidth: 7.4, line: o.line ?? 1.25, ay: 'top' });
+      const t = this.txt(s, { font, size, color: o.color ?? PAPER, spacing: o.spacing, maxWidth: 7.4, line: o.line ?? 1.25, ay: 'top' });
+      const tt = t as unknown as Record<string, unknown>;
+      tt.outlineWidth = '7%';
+      tt.outlineBlur = '45%';
+      tt.outlineColor = new THREE.Color(INK);
+      tt.outlineOpacity = 0.6;
       blocks.push({ t, h: o.gap ?? 0 });
     };
     add(CURTAIN.creditsHead, 'display', 0.62, { spacing: 0.14, gap: 0.35 });
@@ -77,7 +87,7 @@ export class Cards {
     add(CURTAIN.basedOn[0], 'serifItalic', 0.34, { gap: 0.12 });
     add(CURTAIN.basedOn[1], 'serifBold', 0.52, { gap: 1.3 });
     add(CURTAIN.modelsHead, 'display', 0.46, { spacing: 0.14, gap: 0.3 });
-    add(CURTAIN.models.join('\n'), 'sans', 0.2, { line: 1.5, gap: 0 });
+    add(CURTAIN.models.join('\n'), 'sans', 0.25, { line: 1.5, gap: 0 });
     await Promise.all(blocks.map((b) => whenSynced(b.t)));
     let y = 0;
     for (const b of blocks) {
@@ -108,7 +118,11 @@ export class Cards {
     g.visible = a > 0.002;
     g.traverse((o) => {
       const t = o as Text3D;
-      if (t.textRenderInfo !== undefined) t.fillOpacity = a;
+      if (t.textRenderInfo !== undefined) {
+        t.fillOpacity = a;
+        (t as unknown as { outlineOpacity: number }).outlineOpacity = 0.6 * a;
+      }
+      if (o.userData.plate) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = a * 0.94;
     });
   }
 
@@ -121,4 +135,24 @@ export class Cards {
     this.group.quaternion.setFromRotationMatrix(cam.matrixWorld);
     this.group.scale.setScalar(k);
   }
+}
+
+/** a rounded card behind type (frame units), drawn just behind it */
+function plate(w: number, h: number, color: number) {
+  const r = Math.min(0.28, h / 2);
+  const sh = new THREE.Shape();
+  sh.moveTo(-w / 2 + r, -h / 2);
+  sh.lineTo(w / 2 - r, -h / 2);
+  sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  sh.lineTo(w / 2, h / 2 - r);
+  sh.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  sh.lineTo(-w / 2 + r, h / 2);
+  sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  sh.lineTo(-w / 2, -h / 2 + r);
+  sh.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 8), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false }));
+  m.position.z = -0.01;
+  m.renderOrder = 49;
+  m.userData.plate = true;
+  return m;
 }

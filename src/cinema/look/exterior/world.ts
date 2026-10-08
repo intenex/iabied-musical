@@ -106,8 +106,36 @@ export function buildWorld(): World {
     { x0: 19.55, x1: 31, roof: 3 * FLOOR_H, z: FACADE_Z - 0.2, depth: 14, mat: { color: 0x5e6f8f, pattern: 'stucco', seed: 5 }, trim: 0xe0dccd, cols: [21.3, 24.3, 27.3, 30.0], floorMin: -8, courses: true },
   ];
 
-  for (const [bi, b] of buildings.entries()) {
-    const m = exMat({ ...b.mat, colX0: b.cols[0] });
+  // across the street: a row of lower walk-ups and shops facing Felix's building, in front of toy-set's city
+  // (built like the others, facing -z at +z, in a group turned round to face +z at -z)
+  const across: BuildingSpec[] = [];
+  {
+    const pal: ExOpts[] = [
+      { color: 0x6b8f71, pattern: 'stucco', seed: 21 },
+      { color: 0x9b5a48, pattern: 'brick', seed: 22 },
+      { color: 0xd1a35a, pattern: 'stucco', seed: 23 },
+      { color: 0x5d6d92, pattern: 'brick', seed: 24 },
+      { color: 0xb87766, pattern: 'stucco', seed: 25 },
+    ];
+    let x = -46;
+    let i = 0;
+    while (x < 46) {
+      const n = 3 + (i % 3);
+      const w = n * 3 + 0.6;
+      const cols = Array.from({ length: n }, (_, k) => x + 1.8 + k * 3);
+      across.push({ x0: x, x1: x + w, roof: STREET_Y + 2.8 + (2 + ((i * 7) % 3)) * FLOOR_H - 0.4, z: 14.9, depth: 10, mat: pal[i % pal.length], trim: 0xe9dfca, cols, floorMin: -8, courses: true });
+      x += w + 0.05;
+      i++;
+    }
+  }
+  const acrossGroup = new THREE.Group();
+  acrossGroup.rotation.y = Math.PI;
+  root.add(acrossGroup);
+  const allB = [...buildings.map((b) => ({ b, parent: root })), ...across.map((b) => ({ b, parent: acrossGroup as THREE.Object3D }))];
+  for (const [bi, { b, parent }] of allB.entries()) {
+    const R = parent === root ? null : new THREE.Matrix4().makeRotationY(Math.PI);
+    const trim = (col: number, g: THREE.BufferGeometry) => addTrim(col, R ? g.applyMatrix4(R) : g);
+    const m = exMat({ ...b.mat, colX0: R ? -b.cols[0] : b.cols[0] });
     const top = b.roof;
     const H = top - STREET_Y;
     // the facade face, with holes where a real room sits behind it
@@ -139,12 +167,12 @@ export function buildWorld(): World {
     for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 0, -1);
     face.translate(0, 0, b.z);
     const faceMesh = new THREE.Mesh(face, m);
-    root.add(faceMesh);
+    parent.add(faceMesh);
     // the body behind the face: its two sides and the roof (no front: the face has the holes; no back)
     const zc = b.z + b.depth / 2;
-    root.add(new THREE.Mesh(new THREE.PlaneGeometry(b.depth, H).rotateY(-Math.PI / 2).translate(b.x0, STREET_Y + H / 2, zc), m));
-    root.add(new THREE.Mesh(new THREE.PlaneGeometry(b.depth, H).rotateY(Math.PI / 2).translate(b.x1, STREET_Y + H / 2, zc), m));
-    root.add(new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, b.depth).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, top, zc), exMat({ color: 0x4a4644, pattern: 'stucco', rough: 0.9 })));
+    parent.add(new THREE.Mesh(new THREE.PlaneGeometry(b.depth, H).rotateY(-Math.PI / 2).translate(b.x0, STREET_Y + H / 2, zc), m));
+    parent.add(new THREE.Mesh(new THREE.PlaneGeometry(b.depth, H).rotateY(Math.PI / 2).translate(b.x1, STREET_Y + H / 2, zc), m));
+    parent.add(new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, b.depth).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, top, zc), exMat({ color: 0x4a4644, pattern: 'stucco', rough: 0.9 })));
     // window reveals for the holes (from the face back to the glass plane)
     for (const [f, c] of b.holes ?? []) {
       const x = b.cols[c], y = f * FLOOR_H;
@@ -160,21 +188,22 @@ export function buildWorld(): World {
     // per floor: string course, sills, lintels, and the flush windows
     for (let f = b.floorMin; f * FLOOR_H + FLOOR_H <= top + 0.01; f++) {
       const y = f * FLOOR_H;
-      if (b.courses && f > b.floorMin) addTrim(b.trim, place(rb(b.x1 - b.x0 + 0.1, 0.16, 0.12, 0.05), (b.x0 + b.x1) / 2, y + 0.02, b.z - 0.06));
+      if (b.courses && f > b.floorMin) trim(b.trim, place(rb(b.x1 - b.x0 + 0.1, 0.16, 0.12, 0.05), (b.x0 + b.x1) / 2, y + 0.02, b.z - 0.06));
       for (const [ci, x] of b.cols.entries()) {
         const hole = (b.holes ?? []).some(([hf, hc]) => hf === f && hc === ci);
         // sill and lintel (cream, soft)
-        addTrim(b.trim, place(rb(WIN.w + 0.24, 0.09, 0.2, 0.035), x, y + WIN.y0 - 0.045, b.z - 0.1));
-        addTrim(b.trim, place(rb(WIN.w + 0.3, 0.2, 0.08, 0.035), x, y + WIN.y1 + 0.1, b.z - 0.04));
+        trim(b.trim, place(rb(WIN.w + 0.24, 0.09, 0.2, 0.035), x, y + WIN.y0 - 0.045, b.z - 0.1));
+        trim(b.trim, place(rb(WIN.w + 0.3, 0.2, 0.08, 0.035), x, y + WIN.y1 + 0.1, b.z - 0.04));
         if (hole) continue;
         const mtx = new THREE.Matrix4().makeTranslation(x, y + (WIN.y0 + WIN.y1) / 2, b.z - 0.004);
+        if (R) mtx.premultiply(R);
         winMats.push(mtx);
         winInfo.push({ floor: f, bld: bi, x, seed: (bi * 97 + f * 13 + ci * 7) % 1000 });
       }
     }
     // the cornice and a parapet cap
-    addTrim(b.trim, place(rb(b.x1 - b.x0 + 0.4, 0.34, 0.5, 0.1), (b.x0 + b.x1) / 2, top - 0.2, b.z - 0.15));
-    addTrim(b.trim, place(rb(b.x1 - b.x0 + 0.2, 0.12, b.depth, 0.05), (b.x0 + b.x1) / 2, top + 0.06, b.z + b.depth / 2));
+    trim(b.trim, place(rb(b.x1 - b.x0 + 0.4, 0.34, 0.5, 0.1), (b.x0 + b.x1) / 2, top - 0.2, b.z - 0.15));
+    trim(b.trim, place(rb(b.x1 - b.x0 + 0.2, 0.12, b.depth, 0.05), (b.x0 + b.x1) / 2, top + 0.06, b.z + b.depth / 2));
   }
   for (const [col, parts] of trimParts) merged(parts, exMat({ color: col, pattern: 'plain', rough: 0.5 }), root, 'trim');
 
