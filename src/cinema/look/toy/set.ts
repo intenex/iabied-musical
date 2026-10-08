@@ -80,6 +80,8 @@ export const LIGHT = {
 /** render the shadow maps once per output frame instead of every sub-frame (cost) */
 export const SHADOWS_ONCE = true;
 /** the kitchen clock at which continuity changes happen (hours after midnight) */
+/** June walks in at 11:52 p.m. (the prologue): before that (the overture) nothing of hers is in the kitchen */
+const JUNE_ARRIVES = -0.14;
 const AFTER_ARRIVAL = 0.0;
 const ICE_CREAM = 0.9;
 const SANDWICH = 0.3;
@@ -522,8 +524,13 @@ export class KitchenSet {
     show('letter', true);
     if (!inHand('letter')) putDown('letter', st.props.letter?.value === 'facedown');
     // June's box: in her arms as she arrives (01), then on the table
-    show('box', true);
-    if (!inHand('box')) putDown('box');
+    // before she arrives (the overture, 11:49) the box exists only in her hands
+    if (inHand('box')) show('box', true);
+    else if (this.holder(st, 'box')) show('box', false);
+    else {
+      show('box', clock0 >= JUNE_ARRIVES);
+      putDown('box');
+    }
     // Felix's glass with the ice cube
     show('glass', true);
     if (!inHand('glass')) putDown('glass');
