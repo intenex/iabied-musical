@@ -99,6 +99,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **toy-props** has finished the QA tool, the glass, doors and the closer, the dark kitchen, dawn, the fourth floor, the bow fixes and the entry light. Next: the side-question QA (15 sides), then fresh 00/20 previews (the overture restaged so June is already inside with the door ajar, matching 01's first frame). Resume note: `docs/progress/show-notes/toy-props.md`.
 - **book-00 staging (`tools/voice/medley.ts`, `--stage-only`):** add `FELIX look JUNE` over the overture's last ~1.5 s, so his gaze matches 01's first frame (toy-scenes).
 - **Check before releasing anything after 01:** toy-props saw June reading much lighter than the sibling brown in lamp-lit close-ups. That may be toy-scenes' new skin-exposure parity key overshooting. Compare June and Felix close-ups under the lamp (02, 03) and keep their skin tone matched (the user's "same race" note).
+- **book-00 and book-20: HOLD, don't release** (the user, 2026-10-08). Custom Suno tracks will replace the medleys; the prompts are in `docs/show-music.md` §1. When the takes land in `songs/show-cues/{overture,curtain-call}/`, wire them in (medley.ts or a new `score:` path), re-key the shots, preview, and send them to the user before any release.
 - **The user's open asks:** Suno cues (`docs/show-music.md`, waiting for takes in `songs/show-cues/`). Still unanswered: the optional `out/` deletions, and the end-card credits on 05/06.
 
 **Steps:**

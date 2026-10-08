@@ -1,4 +1,85 @@
-# The show's scene score: Suno prompts
+# The show's music between the songs: Suno prompts
+
+Two parts:
+1. **The overture and curtain call:** custom tracks to replace today's cut-together medleys. These are first, and they hold up the release of `book-00` and `book-20`.
+2. **The scene score:** quiet instrumental cues under the spoken scenes.
+
+## 1 · The overture and the curtain call (custom tracks)
+
+The user's call (2026-10-08): the medleys cut from the songs work, but custom tracks will be better. **Neither film goes live until these exist.**
+
+**Two ways to make each. A is recommended.**
+
+- **A · A Cover of the current medley** (keeps the show's real melodies, and its timing):
+  1. Upload the current medley to Suno: `out/suno-upload/overture-medley (44s).m4a` / `out/suno-upload/curtain-call-medley (105s).m4a`.
+  2. Make a **Cover** with the style below. The Cover keeps the melodies and the section changes where they are, so the films' cuts stay on the music, and it re-orchestrates everything as one piece instead of a medley.
+  3. Generate 2–4 takes and keep the most cinematic.
+- **B · Fresh, from the prompt alone:**
+  - Use the style and the lyrics-box structure below.
+  - Longer is fine (the overture 60–75 s, the curtain call 100–120 s).
+  - I re-key the films' shots to the take's sections afterwards. Every shot is keyed to named music marks (`src/cinema/look/exterior/EDIT.md`), so that's quick.
+
+Save the takes as `songs/show-cues/overture/take1.m4a` and `songs/show-cues/curtain-call/take1.m4a` (`take2`… for alternates), then tell me which you prefer.
+
+### `overture`: the title, the city at night, three windows, the kitchen
+
+What the picture does, in order (the music should follow it):
+1. The title over black.
+2. The city fades up at night.
+3. A programmer typing at his monitors.
+4. A couple asleep in front of the TV.
+5. A nurse home from a long shift.
+6. Felix's kitchen window.
+7. The camera pushes through the glass and lands on the prologue's first frame, which starts in D minor under the dialogue.
+
+**Style:**
+```
+Cinematic musical theatre overture, instrumental, D minor, 100 BPM. Opens with a single dramatic piano chord in silence, then a ticking clock and soft heartbeat pulse under low strings as a city appears at night. Sections pass like windows: crisp typewriter-click percussion with a cold synth arpeggio; a delicate music box lullaby; a tired, tender piano arpeggio with cello. Builds to a warm full-orchestra statement of the main theme, swells, then settles onto one long held piano chord that fades into silence. Felt piano, strings, celesta, light brass, subtle analog synth pulse. Hopeful but uneasy, clever, cinematic
+```
+**Exclude styles:** `vocals, singing, choir, rap, EDM drop, distorted guitar, heavy drums`
+
+**Lyrics box (structure; Instrumental on):**
+```
+[Instrumental]
+[Intro: one piano chord, silence]
+[Night: ticking clock, heartbeat pulse, low strings]
+[Window 1: typewriter clicks, cold synth arpeggio]
+[Window 2: music box lullaby]
+[Window 3: tired piano arpeggio, cello]
+[Build: the main theme, full orchestra]
+[Swell]
+[Outro: one long held piano chord, fade to silence]
+```
+
+### `curtain-call`: morning send-off, the bows, the credits, the final card
+
+What the picture does, in order:
+1. **Morning (it follows No. 19, "Where There's Life", C major):** Felix sees Ada off to school, Mr. Okafor raises his coffee downstairs, and Ada waves up from the pavement.
+2. **The bows:** held frames with name cards, then the whole company in the windows.
+3. **The credits:** the song list rolls as the camera rises into the sunrise.
+4. **The final card:** "What you can do".
+
+**Style:**
+```
+Joyful Broadway curtain call and bows, instrumental, C major, 112 BPM. Opens gentle and warm: morning piano, soft strings, birdsong-like flute, a light glockenspiel melody like a child waving goodbye. Then a rousing full-company bows march: punchy brass, bright piano, swinging rhythm section, handclaps, wordless gospel choir oohs, big and celebratory. Then the credits: an expansive, emotional orchestral reprise of the main theme rising like a sunrise. Ends with a quiet solo piano statement of the theme and a final soft chord. Hopeful, earned, uplifting
+```
+**Exclude styles:** `lead vocals, rap, EDM, distorted guitar, sad, dark`
+
+**Lyrics box (structure; Instrumental on):**
+```
+[Instrumental]
+[Intro: morning piano, strings, birdsong flute]
+[Theme: glockenspiel melody, light and playful]
+[Bows: full company march, brass and handclaps, choir oohs]
+[Bows: bigger, celebratory]
+[Credits: orchestral reprise of the main theme, rising]
+[Credits: swelling, sunrise]
+[Outro: solo piano, the theme, one final soft chord]
+```
+
+*(Optional, later: a sung company finale for the bows, with lyrics by me, in the songs' own lyric rules. Say the word and I'll write it.)*
+
+## 2 · The scene score
 
 The book scenes currently have only an ambience bed, plus a few bars of the next song's instrumental vamping under the last line. This is a proper score for the spoken scenes: eight instrumental cues in one house palette, so the play between the songs feels like one film. The songs jump between genres, from synthwave to operetta to gospel; the score is the constant.
 
