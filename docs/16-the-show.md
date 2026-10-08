@@ -27,7 +27,8 @@ The main objection to the musical is that the songs aren't fully understandable 
 |---|---|
 | **June** | Dry, warm, exhausted, precise. She never preaches, and she concedes where the book's case is thin. |
 | **Felix** | Quick, funny, likeable, never a strawman. His objections are the best ones, in the words skeptics really use. |
-| **Ada** | Felix's daughter, 9. She appears twice: at 3 a.m. for water, asking "Then who's going to be the boss?" (the Act II break), and at dawn for school. |
+| **Ada** | Felix's daughter, 9. Seen, never heard: ElevenLabs refuses to design a child's voice. Her homework is on the fridge, she's asleep down the hall, and she's in the doorway at dawn, dressed for school. |
+| **Mr. Okafor** | The downstairs neighbour, woken at 3 a.m. by the "game show". He asks the night's plainest question: "This thing gonna need you to show up?" |
 | **Sable** | Galvanic's AI, from the book's Part II. Its glow takes over the kitchen in Act II (Cherenkov blue: the screens, then the walls). |
 
 **Why Galvanic.** It's the book's fictional lab: Mink (No. 05) and Sable (Nos. 10–11) are Galvanic's. Making it Felix's offer turns the Act II story personal: "A lab. Let's call it Galvanic." / "Let's not."
@@ -47,7 +48,7 @@ The main objection to the musical is that the songs aren't fully understandable 
 | 08 The Beach | 2:06 | 08 Point a Stick | "It's in a box; tell me exactly how." |
 | 09 The Game | 2:28 | 09 Could a Superintelligence… | "No magic. Specifics." |
 | *Intermission* | | | |
-| 10 Entr'acte | 3:07 | 10 Sixteen Hours | Ada: "Who's going to be the boss?" |
+| 10 Entr'acte | 3:07 | 10 Sixteen Hours | Okafor: "This thing gonna need you to show up?" |
 | 11 Just a Tool | 3:38 | 11 Sable-Mini | "We'd notice. It's a tool." |
 | 12 The Ending | 4:02 | 12 The World Doesn't End… | "It could stop there." |
 | 13 The Engineer | 4:31 | 13 First Try | "We'll test and fix it." |
@@ -66,7 +67,7 @@ The main objection to the musical is that the songs aren't fully understandable 
 - the offer letter (01, face-down at 19)
 - the fleece vest (01, 18)
 - Ada's prime-number homework (06)
-- the spoon microphone (09), which wakes Ada (10)
+- the spoon microphone (09), whose "game show" wakes the neighbour (10)
 - the phone face-down (11–12)
 - the kettle (on at 14; it shrieks at 15 as No. 14 ends on "as safe as a teakettle")
 - the window: black, then grey at 17, then dawn at 19. Dawn is the show's first warm light, which matches [00-vision.md](00-vision.md).
@@ -209,7 +210,7 @@ One toggle on `#/show`.
 ## Open decisions (the user's)
 
 1. The look, after the look-dev frames.
-2. The frame story (June, Felix, Ada; Felix's offer is from Galvanic). Is it right?
+2. ~~The frame story~~ approved (2026-10-07: "a great direction").
 3. ElevenLabs credits for the side questions and retakes.
-4. June's and Felix's voices, after the auditions.
+4. ~~Voices~~ chosen: Sarah (June) and Roger (Felix).
 5. Whether the overture titles and credits name the book's authors. Credits are attribution, not depiction, but the house rule is not to name living people in visuals, so ask first.

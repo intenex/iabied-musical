@@ -6,8 +6,8 @@
     "JUNE": {
       "name": "June",
       "role": "the sister: just quit her job on an AI lab's safety team; warm, dry, very tired, never preachy",
-      "voice": "cgSgspJ2msm6clMCkdW9",
-      "voiceName": "Jessica (candidate)",
+      "voice": "EXAVITQu4vr4xnSDxMaL",
+      "voiceName": "Sarah (the user's pick, 2026-10-07)",
       "settings": {
         "stability": 0.45,
         "similarity_boost": 0.8,
@@ -19,8 +19,8 @@
     "FELIX": {
       "name": "Felix",
       "role": "the brother: charming optimist engineer with an AI-lab job offer; quick, funny, the audience's best objections",
-      "voice": "iP95p4xoKVk53GoZ742B",
-      "voiceName": "Chris (candidate)",
+      "voice": "CwhRBWXzGAHq8TQ4Fs17",
+      "voiceName": "Roger (the user's pick, 2026-10-07)",
       "settings": {
         "stability": 0.4,
         "similarity_boost": 0.8,
@@ -31,9 +31,9 @@
     },
     "ADA": {
       "name": "Ada",
-      "role": "Felix's daughter, nine; appears at 3 a.m. for a glass of water and asks the plainest question",
+      "role": "Felix's daughter, nine. She never speaks: ElevenLabs' safety rules refuse to design a child's voice (2026-10-07), so she's seen, not heard (asleep down the hall; in the doorway at dawn).",
       "voice": "",
-      "voiceName": "to design (ElevenLabs Voice Design: a bright, sleepy nine-year-old)",
+      "voiceName": "none (silent role)",
       "settings": {
         "stability": 0.5,
         "similarity_boost": 0.75,
@@ -41,6 +41,19 @@
         "speed": 1.0
       },
       "scratch": "Flo (English (US))"
+    },
+    "OKAFOR": {
+      "name": "Mr. Okafor",
+      "role": "the downstairs neighbour, retired, in a bathrobe at 3 a.m.; grumpy, dry, kind underneath; asks the plainest question of the night",
+      "voice": "pqHfZKP75CvOlQylNhV4",
+      "voiceName": "Bill (candidate)",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.8,
+        "style": 0.25,
+        "speed": 0.97
+      },
+      "scratch": "Grandpa (English (US))"
     },
     "SABLE": {
       "name": "Sable",

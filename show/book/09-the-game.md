@@ -7,7 +7,7 @@ after: point-a-stick
 before: could-a-superintelligence-do-that
 underscore: could-a-superintelligence-do-that 5
 ---
-<!-- Objection: "'Ways we can't imagine' is unfalsifiable. Give me specifics. No magic." Sets up: the quiz's rule (only tricks humans already know); "could" is a separate question from "would" ("Don't ask why!"). Plants: June's spoon microphone; Ada hears the game show from her room (No. 10). Hands off to the film's announcer: "Live from Studio Nine…" -->
+<!-- Objection: "'Ways we can't imagine' is unfalsifiable. Give me specifics. No magic." Sets up: the quiz's rule (only tricks humans already know); "could" is a separate question from "would" ("Don't ask why!"). Plants: June's spoon microphone; the "game show" wakes the downstairs neighbour (No. 10). Hands off to the film's announcer: "Live from Studio Nine…" -->
 
 (2:28 a.m. FELIX drops into his chair.)
 
