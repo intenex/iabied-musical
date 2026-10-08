@@ -4,7 +4,7 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST } from './set-layout.ts';
+import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, insideSolid } from './set-layout.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -93,6 +93,8 @@ const INSERT_K = 13;
 const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
+/** an over-the-shoulder whose best plan scores worse than this (per bestOts; portrait scores run higher) plays as a single instead */
+const OTS_MAX_ERR = { land: 6, port: 24 };
 /** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
 const SINGLE_SLIVER = 0.1;
 /** the fastest a long single may pan round its subject to follow the face (rad/s) */
@@ -101,6 +103,20 @@ const PAN_RATE = 0.12;
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /** how far it may rise to look over them (m) */
 const RISE_STEPS = [0, 0.1, 0.2, 0.3, 0.4];
+/** how much of a landscape single's lead room toward the other it may give up (the edge nearest them moves away) */
+const LEAD_STEPS = [1, 0.5, 0];
+/**
+ * a camera never stands inside the room's solids (set-layout SOLIDS: the furniture, the kitchen run and its wall
+ * units; it would see the inside of a cabinet or a wall), kept CAM_CLEAR from them, nor over the counter run at
+ * any height (a lens pressed to the tiles among the jars is no shot in this look), nor outside the walls
+ */
+const CAM_CLEAR = 0.1;
+function camClear(p: THREE.Vector3) {
+  const m = CAM_CLEAR;
+  if (p.x < ROOM.left + m || p.x > ROOM.right - m || p.z < ROOM.back + m || p.y < 0.25 || p.y > ROOM.ceiling - 0.12) return false;
+  if (p.x > KITCHEN.x0 - m && p.z < KITCHEN.zFront + m) return false;
+  return insideSolid(p.x, p.y, p.z, m) === null;
+}
 
 /** a held prop someone else holds, as a world sphere */
 interface Blocker {
@@ -110,7 +126,10 @@ interface Blocker {
 /** what a shot searched for once: the over-the-shoulder's angle, or a single's swing round its subject */
 interface ShotPlan {
   ots?: { D: number; th: number; hk: number };
-  adj?: { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] };
+  /** an over-the-shoulder that found no clear place to stand plays as a single on its subject */
+  asSingle?: boolean;
+  /** a single's swing round its subject, dolly, rise, and how much of its lead room toward the other it keeps */
+  adj?: { ang: number; k: number; dy: number; lead?: number; keys?: { t: number; ang: number }[] };
   /** an insert's angle round its prop, from the master's direction (rad) */
   insertAng?: number;
 }
@@ -213,6 +232,7 @@ class ToyLook implements Look {
     else {
       cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
       keepInRoom(cam);
+      keepOutOfSolids(cam);
     }
     if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-final] t ${f.t.toFixed(2)} ${f.shot.kind} pos ${cam.pos.toArray().map((x) => x.toFixed(3))} target ${cam.target.toArray().map((x) => x.toFixed(3))} fov ${cam.fov.toFixed(1)}`);
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
@@ -279,14 +299,15 @@ class ToyLook implements Look {
 
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
-    let cam = frameShot(f.shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
-    const kind = f.shot.kind;
+    const kind = plan.asSingle && f.shot.kind === 'ots' ? 'single' : f.shot.kind;
+    const shot = kind === f.shot.kind ? f.shot : { ...f.shot, kind };
+    let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
     const b = f.shot.other ? heads[f.shot.other] : undefined;
     if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
-    if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle(f, cam) ?? cam;
-    if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy);
+    if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle({ ...f, shot }, cam) ?? cam;
+    if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect);
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect);
     return cam;
   }
@@ -379,7 +400,7 @@ class ToyLook implements Look {
       }
       blocks.push(block);
       // (about 50° round from the open side: the fingers at the glass's edge, a sliver, the glass clear)
-      const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0);
+      const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0) + (camClear(pos) ? 0 : 50);
       if (cost < bestC) {
         bestC = cost;
         dirH = d;
@@ -443,8 +464,24 @@ class ToyLook implements Look {
       samples.push({ t: ts, shot: fs.shot, a, b, face, cam, blockers: this.heldBlockers(holds, fs), cover: this.coverPoints(ts) });
     }
     if (!samples.length) return plan;
-    if (kind === 'ots') plan.ots = bestOts(samples, base.pos, P, aspect);
-    else plan.adj = bestAdjust(samples, base.pos, aspect);
+    if (kind === 'ots') {
+      const ots = bestOts(samples, base.pos, P, aspect);
+      // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
+      // none that frames well (the subject far across the room from the other's shoulder), plays as a single on
+      // the subject instead, planned like one
+      if (ots.clear && ots.err <= (P ? OTS_MAX_ERR.port : OTS_MAX_ERR.land)) plan.ots = ots;
+      else {
+        for (const sm of samples) {
+          const fs = frameAtT(f, sm.t);
+          this.perf.pose(fs, ctx);
+          let cam = frameShot({ ...fs.shot, kind: 'single' }, this.headsNow(), { wide: base, portrait: P, scale: HEAD, t: sm.t });
+          if (P) cam = this.portraitSingle({ ...fs, shot: { ...fs.shot, kind: 'single' } }, cam) ?? cam;
+          sm.cam = cam;
+        }
+        plan.asSingle = true;
+        plan.adj = bestAdjust(samples, base.pos, aspect);
+      }
+    } else plan.adj = bestAdjust(samples, base.pos, aspect);
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
     return plan;
   }
@@ -550,11 +587,21 @@ class ToyLook implements Look {
       const off = hc.clone().sub(head).dot(right);
       if (Math.abs(off) > lim) hc.addScaledVector(right, Math.sign(off) * lim - off);
     }
-    const centre = V(hc.x, yTop - Vh / 2, hc.z);
-    const pos = centre.clone().addScaledVector(dirH, dist);
-    pos.y = eye.y + 0.02 + Math.sin(f.t * 0.23 + 1.3) * HEAD * 0.024;
+    // the camera stays at eye height and tilts down to the frame's centre; the tilt would push the crown out of a
+    // frame sized for a level view, so the distance and the aim are solved for the tilted frame: its top edge at yTop
+    // (the headroom), its bottom at yTop − Vh
+    const h = eye.y + 0.02 + Math.sin(f.t * 0.23 + 1.3) * HEAD * 0.024;
+    const half = (fov * Math.PI) / 360;
+    const u = yTop - h, v = yTop - Vh - h;
+    let d = dist, aim = 0;
+    for (let i = 0; i < 4; i++) {
+      aim = (Math.atan2(u, d) + Math.atan2(v, d)) / 2;
+      d = (u - v) / (Math.tan(aim + half) - Math.tan(aim - half));
+    }
+    const target = V(hc.x, h + d * Math.tan(aim), hc.z);
+    const pos = V(hc.x, h, hc.z).addScaledVector(dirH, d);
     pos.addScaledVector(V(-dirH.z, 0, dirH.x), Math.sin(f.t * 0.31) * HEAD * 0.04);
-    return { pos, target: centre, fov, focus: pos.distanceTo(eye) };
+    return { pos, target, fov, focus: pos.distanceTo(eye) };
   }
 
   /** a chair slides out for its sitter to get in or out, and in with them (perform.ts chairOffset, shared with the body) */
@@ -719,7 +766,7 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
           }
           need = Math.max(need, (Math.abs(v.x / v.z) / aspect + 0.12) / 0.85, (Math.abs(v.y / v.z) + 0.12) / 0.85);
         }
-        if (need > 5) continue;
+        if (need > 5 || !camClear(pos)) continue;
         const fov = Math.max(30, Math.min(58, (Math.atan(need) * 360) / Math.PI));
         cands.push({ pos, target, fov, focus: pos.distanceTo(target), _pen: 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov) });
       }
@@ -836,9 +883,15 @@ function onWideSide(a: THREE.Vector3, b: THREE.Vector3, pos: THREE.Vector3, wide
  * a single swung round its subject by ang, raised by dy (still aimed at the subject), then dollied in to k
  * of its distance (the lens widens to hold the size)
  */
-function adjustCam(c: CamPose, pivot: THREE.Vector3, ang: number, k: number, dy: number): CamPose {
+function adjustCam(c: CamPose, pivot: THREE.Vector3, ang: number, k: number, dy: number, lead = 1, other?: THREE.Vector3, aspect = 16 / 9): CamPose {
   const s = ang ? swingAbout(c, pivot, ang) : { pos: c.pos.clone(), target: c.target.clone(), fov: c.fov, focus: c.focus };
   s.pos.y += dy;
+  // giving up lead room: the aim comes back toward the face (camera.ts leads it by 0.35 heads toward the other in
+  // landscape), so the frame's edge nearest the other moves away from what they hold
+  if (lead < 1 && other && aspect > 1) {
+    const toOther = other.clone().sub(pivot).setY(0).normalize();
+    s.target.addScaledVector(toOther, HEAD * 0.35 * (lead - 1));
+  }
   if (k === 1) return s;
   s.pos.lerp(s.target, 1 - k);
   s.fov = (Math.atan(Math.tan((s.fov * Math.PI) / 360) / k) * 360) / Math.PI;
@@ -914,34 +967,35 @@ function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
  * subject (on the master's side of the eye-line, never into profile), a rise toward the other's eye-line
  * (a seated subject seen from a standing one's side looks over what they carry), a dolly in past them
  */
-function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number): { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] } {
-  const cost = (ang: number, k: number, dy: number) => {
+function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number): { ang: number; k: number; dy: number; lead?: number; keys?: { t: number; ang: number }[] } {
+  const cost = (ang: number, k: number, dy: number, lead = 1) => {
     let bad = 0;
     for (const s of samples) {
-      const c = adjustCam(s.cam, s.a, ang, k, dy);
+      const c = adjustCam(s.cam, s.a, ang, k, dy, lead, s.b, aspect);
       if (s.b && !onWideSide(s.a, s.b, c.pos, widePos)) return Infinity;
-      if (!clearOf(c.pos, s.b)) return Infinity;
+      if (!clearOf(c.pos, s.b) || !camClear(c.pos)) return Infinity;
       // never past three-quarters: the lens within FACE_MAX of where the face points
       const pr = profileOf(c, s.a, s.face);
       const prof = pr - profileOf(s.cam, s.a, s.face);
       bad += intrusion(c, s.blockers, aspect) + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + (4 * otherInFrame(c, s.b, aspect) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
     }
-    return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + 0.25 * dy;
+    return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + 0.25 * dy + 0.08 * (1 - lead);
   };
-  let best: { ang: number; k: number; dy: number; keys?: { t: number; ang: number }[] } = { ang: 0, k: 1, dy: 0 };
+  let best: { ang: number; k: number; dy: number; lead?: number; keys?: { t: number; ang: number }[] } = { ang: 0, k: 1, dy: 0, lead: 1 };
   let bestC = cost(0, 1, 0);
   if (bestC === 0 && samples.every((sm) => profileOf(sm.cam, sm.a, sm.face) <= FACE_MAX)) return best;
-  for (const dy of RISE_STEPS)
-    for (const k of DOLLY_STEPS)
-      for (let i = 0; i * 0.04 <= MAX_SWING + 1e-6; i++)
-        for (const sg of i ? [1, -1] : [1]) {
-          const ang = sg * i * 0.04;
-          const c = cost(ang, k, dy);
-          if (c < bestC - 1e-6) {
-            bestC = c;
-            best = { ang, k, dy };
+  for (const lead of aspect > 1 ? LEAD_STEPS : [1])
+    for (const dy of RISE_STEPS)
+      for (const k of DOLLY_STEPS)
+        for (let i = 0; i * 0.04 <= MAX_SWING + 1e-6; i++)
+          for (const sg of i ? [1, -1] : [1]) {
+            const ang = sg * i * 0.04;
+            const c = cost(ang, k, dy, lead);
+            if (c < bestC - 1e-6) {
+              bestC = c;
+              best = { ang, k, dy, lead };
+            }
           }
-        }
   // a long shot follows the face: each sampled moment's own best swing near the shot's, the change rate-limited
   // (a slow pan), interpolated in time by swingAt
   if (samples.length > 1) {
@@ -950,9 +1004,9 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       for (let d = -0.6; d <= 0.6001; d += 0.04) {
         const ang = best.ang + d;
         if (Math.abs(ang) > MAX_SWING + 0.3) continue;
-        const c = adjustCam(sm.cam, sm.a, ang, best.k, best.dy);
+        const c = adjustCam(sm.cam, sm.a, ang, best.k, best.dy, best.lead ?? 1, sm.b, aspect);
         if (sm.b && !onWideSide(sm.a, sm.b, c.pos, widePos)) continue;
-        if (!clearOf(c.pos, sm.b)) continue;
+        if (!clearOf(c.pos, sm.b) || !camClear(c.pos)) continue;
         const pr = profileOf(c, sm.a, sm.face);
         const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 6 * faceCover(c, sm.a, sm.cover) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
         if (cc < bC) {
@@ -968,7 +1022,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
     }
     (best as { keys?: { t: number; ang: number }[] }).keys = keys;
   }
-  if (DEBUG_CAM) console.warn(`[toy-adjust] ${JSON.stringify(best)} cost ${bestC.toFixed(3)} (unadjusted ${cost(0, 1, 0).toFixed(3)}) prof0 ${samples.map((s) => profileOf(s.cam, s.a, s.face).toFixed(2))} prof ${samples.map((s) => profileOf(adjustCam(s.cam, s.a, best.ang, best.k, best.dy), s.a, s.face).toFixed(2))} side ${[-0.8, -0.4, 0.4, 0.8].map((a) => samples.every((s) => !s.b || onWideSide(s.a, s.b, adjustCam(s.cam, s.a, a, 1, 0).pos, widePos)) ? 'ok' : 'x').join(',')}`);
+  if (DEBUG_CAM) console.warn(`[toy-adjust] ${JSON.stringify(best)} cost ${bestC.toFixed(3)} (unadjusted ${cost(0, 1, 0).toFixed(3)}) prof0 ${samples.map((s) => profileOf(s.cam, s.a, s.face).toFixed(2))} prof ${samples.map((s) => profileOf(adjustCam(s.cam, s.a, best.ang, best.k, best.dy, best.lead ?? 1, s.b, aspect), s.a, s.face).toFixed(2))} side ${[-0.8, -0.4, 0.4, 0.8].map((a) => samples.every((s) => !s.b || onWideSide(s.a, s.b, adjustCam(s.cam, s.a, a, 1, 0).pos, widePos)) ? 'ok' : 'x').join(',')}`);
   return best;
 }
 
@@ -995,8 +1049,8 @@ function otsPose(a: THREE.Vector3, b: THREE.Vector3, widePos: THREE.Vector3, P: 
  * the over-the-shoulder's angle for the whole shot: the foreground head a soft sliver at the frame's edge
  * (its centre at ~96% of the half-width, small), and nothing it holds poking into the frame
  */
-function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspect: number): { D: number; th: number; hk: number } {
-  let best = { D: 1.15, th: 0.4, hk: 0 };
+function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspect: number): { D: number; th: number; hk: number; clear: boolean; err: number } {
+  let best = { D: 1.15, th: 0.4, hk: 0, clear: false, err: Infinity };
   let bestErr = Infinity;
   const fov = P ? 40 : 30;
   const tanH = Math.tan((fov * Math.PI) / 360);
@@ -1004,11 +1058,14 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
     for (const D of [0.8, 1.15, 1.5])
       for (let th = 0.12; th <= 1.2; th += 0.02) {
         let err = 0.3 * hk;
+        let clear = true;
         for (const s of samples) {
           if (!s.b) continue;
           const c = otsPose(s.a, s.b, widePos, P, D, th, hk, s.shot);
-          if (!clearOf(c.pos, s.b)) {
-            err += 5;
+          // (never inside the other actor, a wall, the kitchen units or the furniture)
+          if (!clearOf(c.pos, s.b) || !camClear(c.pos)) {
+            err += 50;
+            clear = false;
             continue;
           }
           const v = s.b.clone().project(camOf(c, aspect));
@@ -1023,7 +1080,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
         }
         if (err < bestErr) {
           bestErr = err;
-          best = { D, th, hk };
+          best = { D, th, hk, clear, err };
         }
       }
   if (DEBUG_CAM) console.warn(`[toy-ots] ${JSON.stringify(best)} err ${bestErr.toFixed(3)}`);
@@ -1125,6 +1182,27 @@ function keepInRoom(c: CamPose) {
     if (p > hi[ax] && tv !== p) k = Math.min(k, (hi[ax] - tv) / (p - tv));
   }
   if (k >= 1 || k <= 0.05) return;
+  c.pos.copy(c.target).addScaledVector(d, k);
+  const half = (c.fov * Math.PI) / 360;
+  c.fov = Math.min(80, (Math.atan(Math.tan(half) / k) * 360) / Math.PI);
+  c.focus = L * k;
+}
+
+/**
+ * a camera never stands inside the kitchen units or the furniture (the plans avoid them; this is the net under
+ * them): pull it in along its line of sight to the target until it's clear, widening the lens so the framing holds
+ */
+function keepOutOfSolids(c: CamPose) {
+  if (camClear(c.pos)) return;
+  const d = c.pos.clone().sub(c.target);
+  const L = d.length();
+  let k = 1;
+  for (let kk = 0.96; kk >= 0.3; kk -= 0.04)
+    if (camClear(c.target.clone().addScaledVector(d, kk))) {
+      k = kk;
+      break;
+    }
+  if (k >= 1) return;
   c.pos.copy(c.target).addScaledVector(d, k);
   const half = (c.fov * Math.PI) / 360;
   c.fov = Math.min(80, (Math.atan(Math.tan(half) / k) * 360) / Math.PI);
