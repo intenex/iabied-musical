@@ -27,7 +27,7 @@ export const DAWN = { top: C(0x3d5c96), hor: C(0xf0a868), glow: C(CLOCK.DAWN_HEX
 /** the moon: azimuth (deg, 0 = straight out of the window, − = to the left) and elevation (deg) at midnight and at 5:30 */
 export const MOON = { az0: -16, el0: 6.6, az1: -9, el1: 3.2, size: 1.5 };
 /** the dawn sun: low on the left so its beam crosses the table */
-export const SUN = { az: -24, el: 10 };
+export const SUN = { az: -24, el: 10, intensity: 13 };
 /** lit fraction of the city's windows through the night [clock, fraction] */
 export const LIT: [number, number][] = [
   [-1, 0.52],
@@ -116,7 +116,8 @@ export function night(clock: number): NightState {
   const windowI = 1.4 + 4.0 * grey - 2.4 * dawn;
   const keyDir = moonDir.clone().lerp(sunDir, dawn).normalize();
   const keyCol = C(0x8fa9ff).lerp(C(CLOCK.DAWN_HEX), dawn);
-  const keyI = 0.9 * moon * (1 - dawn) + 46 * dawn;
+  // the dawn sun: warm and low across the table, strong enough to read as sunlight without bleaching the skin it crosses
+  const keyI = 0.9 * moon * (1 - dawn) + SUN.intensity * dawn;
   const ambSky = C(0x33447a).lerp(C(0x7d8aa6), grey).lerp(C(0xa8a0b8), dawn);
   const ambGround = C(0x3a2a1e).lerp(C(0x4a4038), grey).lerp(C(0x8a5a3a), dawn);
   const ambI = 0.16 + 0.35 * grey - 0.2 * dawn;
