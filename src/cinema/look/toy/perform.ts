@@ -1004,7 +1004,12 @@ export class Performer {
 
   /** blend the scheduled rest variants into a settled seated body */
   private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }) {
-    const { cur, prev, u } = this.restVariantAt(plan, t);
+    let { cur, prev, u } = this.restVariantAt(plan, t);
+    // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
+    if (this.heldHands(plan, t).size > 0) {
+      cur = cur === 'chin' ? 'table' : cur;
+      prev = prev === 'chin' ? 'table' : prev;
+    }
     if (typeof location !== 'undefined' && location.search.includes('toyrestdebug')) console.warn(`[toy-rest] ${plan.id} t ${t.toFixed(2)} ${prev}→${cur} u ${u.toFixed(2)} talk ${this.speakingAt(plan.id, t).toFixed(2)}`);
     // talking: no chin-on-hand (blend it back to the table while a line is spoken)
     const talk = this.speakingAt(plan.id, t);
@@ -1277,7 +1282,7 @@ export class Performer {
     }
     // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
     const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3 }[] = [];
-    for (const name of ['box', 'laptop']) {
+    for (const name of ['box', 'laptop', 'phone']) {
       if (this.ctx?.present && !this.ctx.present(name)) continue;
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));

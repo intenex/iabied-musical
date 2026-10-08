@@ -52,6 +52,8 @@ const FOLLOW_MARGIN = 0.78;
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
 const FACE_MAX = 0.85;
+/** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
+const INSERT = { heightLand: 0.22, heightPort: 0.3, fovLand: 28, fovPort: 34, tilt: 0.78, push: 0.22, aperture: 0.0026, glassFocus: 0.66 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
 /** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
@@ -168,13 +170,14 @@ class ToyLook implements Look {
     if (FORCE_CAM && cams[FORCE_CAM]) cam = cams[FORCE_CAM];
     else if (FREE_CAM) cam = { pos: V(FREE_CAM[0], FREE_CAM[1], FREE_CAM[2]), target: V(FREE_CAM[3], FREE_CAM[4], FREE_CAM[5]), fov: FREE_CAM[6] ?? 30, focus: Math.hypot(FREE_CAM[0] - FREE_CAM[3], FREE_CAM[1] - FREE_CAM[4], FREE_CAM[2] - FREE_CAM[5]) };
     else {
-      cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan);
+      cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
       keepInRoom(cam);
     }
     if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-final] t ${f.t.toFixed(2)} ${f.shot.kind} pos ${cam.pos.toArray().map((x) => x.toFixed(3))} target ${cam.target.toArray().map((x) => x.toFixed(3))} fov ${cam.fov.toFixed(1)}`);
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
-    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: close ? 0.0042 : single ? 0.0036 : 0.0024 });
+    const insert = f.shot.kind === 'insert';
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
     // 5. props in hand, chairs, then the set
     // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
     const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));
@@ -224,9 +227,10 @@ class ToyLook implements Look {
   }
 
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
-  private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan): CamPose {
+  private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
     let cam = frameShot(f.shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     const kind = f.shot.kind;
+    if (kind === 'insert') return this.insertCam(f, base, P, holds) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
     const b = f.shot.other ? heads[f.shot.other] : undefined;
     if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
@@ -234,6 +238,51 @@ class ToyLook implements Look {
     if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy);
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect);
     return cam;
+  }
+
+  /**
+   * an insert: a macro close on a prop (ShotCue.prop), from the master's side, a little above it, the holder's
+   * hand welcome in frame; focused at the prop's heart (the glass: up at the water line where the ice cube floats);
+   * a slow push in
+   */
+  private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[]): CamPose | null {
+    const name = (f.shot as { prop?: string }).prop;
+    const p = name ? this.set.prop(name) : null;
+    const bx = name ? this.localBox(name) : null;
+    if (!name || !p || !bx) return null;
+    const h = holds.find((x) => x.prop === name && x.grip);
+    let obj: THREE.Matrix4;
+    if (h?.grip) obj = h.grip.clone().multiply(p.grip.clone().invert());
+    else {
+      p.obj.updateWorldMatrix(true, false);
+      obj = p.obj.matrixWorld.clone();
+    }
+    const cl = bx.getCenter(V());
+    if (name === 'glass') cl.y = bx.min.y + (bx.max.y - bx.min.y) * INSERT.glassFocus;
+    const C = cl.applyMatrix4(obj);
+    const size = bx.getSize(V()).length();
+    const fov = P ? INSERT.fovPort : INSERT.fovLand;
+    const Vh = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
+    const push = f.shot.push * smooth01(f.shot.u);
+    const dist = (Vh / 2 / Math.tan((fov * Math.PI) / 360)) * (1 - INSERT.push * push);
+    // from the side of the holding hand (90° to it), on the master's side, so the fist doesn't cover what it holds
+    let dirH = base.pos.clone().sub(C).setY(0).normalize();
+    const holder = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
+    if (h && holder) {
+      const st = f.state.actors[f.shot.subject!];
+      const side: 'L' | 'R' = st?.hold?.L === name ? 'L' : 'R';
+      const hp = new THREE.Vector3().setFromMatrixPosition(holder.handWorld(side)).sub(C).setY(0);
+      if (hp.lengthSq() > 1e-6) {
+        hp.normalize();
+        const a = V(-hp.z, 0, hp.x), b2 = a.clone().negate();
+        const pick = a.dot(dirH) > b2.dot(dirH) ? a : b2;
+        dirH = pick.lerp(dirH, 0.35).normalize();
+      }
+    }
+    const pos = C.clone().addScaledVector(dirH, dist * Math.cos(INSERT.tilt)).addScaledVector(V(0, 1, 0), dist * Math.sin(INSERT.tilt));
+    pos.x += Math.sin(f.t * 0.37) * 0.004;
+    pos.y += Math.sin(f.t * 0.29 + 0.7) * 0.003;
+    return { pos, target: C, fov, focus: pos.distanceTo(C) };
   }
 
   private plans = new Map<string, ShotPlan>();
