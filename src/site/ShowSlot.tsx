@@ -177,8 +177,19 @@ function useTicker(fn: () => void, deps: unknown[]) {
 
 // ---------------------------------------------------------------- film
 function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
-  const h = useRef<PlayerHandle>(null);
+  const film = useRef<PlayerHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  // seeks go straight to the <video>, so they land even before FilmPlayer has seen the duration
+  const h = useRef<PlayerHandle>({
+    play: () => film.current?.play(),
+    pause: () => film.current?.pause(),
+    toggle: () => film.current?.toggle(),
+    seek: (t) => {
+      const v = wrap.current?.querySelector('video');
+      if (v) v.currentTime = Math.max(0, Number.isFinite(v.duration) && v.duration > 0 ? Math.min(v.duration - 0.05, t) : t);
+    },
+    nativeFullscreen: () => film.current?.nativeFullscreen?.(),
+  });
   const st = useRef<SlotState>({ t: 0, duration: 0, playing: false, sections: [], ready: false, kind: 'film', blocked: false });
   const kick = useKick(p.active && p.intent, h, st);
   const [t, setT] = useState(0);
@@ -215,7 +226,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
 
   return (
     <div ref={wrap} className="slot-film">
-      <FilmPlayer ref={h} film={p.film} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
+      <FilmPlayer ref={film} film={p.film} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
       {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} />}
     </div>
   );

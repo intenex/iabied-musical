@@ -185,7 +185,12 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
       handles.current.get(key)?.seek(q);
     }
     if (key !== st.activeKey) return;
-    setPs(s);
+    // the transport only needs to move when it would show (the slots animate their own words)
+    setPs((p) =>
+      p && p.kind === s.kind && p.playing === s.playing && p.ready === s.ready && p.blocked === s.blocked && p.duration === s.duration && p.sections.length === s.sections.length && Math.abs(p.t - s.t) < Math.max(0.04, p.duration / 2500)
+        ? p
+        : s,
+    );
     if (revealKey.current === key && s.ready) {
       revealKey.current = null;
       setDip(false);
@@ -258,8 +263,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     }
   };
   const resume = () => {
+    // not loaded yet: the seek waits for the media (onState applies it), the play starts now
     const sk = seekOnReady.current;
-    if (sk) {
+    if (sk && S.current.ps?.ready) {
       handle()?.seek(sk.t);
       seekOnReady.current = null;
     }
@@ -350,6 +356,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const el = root.current;
     if (el?.requestFullscreen && document.fullscreenEnabled) {
       void el.requestFullscreen().catch(() => setFsPseudo(true));
+      // some webviews accept the request without going full screen: fill the window instead
+      window.setTimeout(() => document.fullscreenElement !== el && setFsPseudo(true), 400);
       return;
     }
     if (S.current.ps?.kind === 'film' && handle()?.nativeFullscreen) return handle()!.nativeFullscreen!();
