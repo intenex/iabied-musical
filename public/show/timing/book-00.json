@@ -54,6 +54,12 @@
    "kind": "do",
    "text": "JUNE look FELIX 3",
    "src": 8
+  },
+  {
+   "t": 42.638,
+   "kind": "do",
+   "text": "FELIX look JUNE 2",
+   "src": 9
   }
  ],
  "medley": [

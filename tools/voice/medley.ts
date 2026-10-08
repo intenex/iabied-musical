@@ -119,6 +119,8 @@ export const MEDLEYS: Record<string, Medley> = {
       { t: 0, kind: 'do', text: 'JUNE hold box' },
       { t: 0, kind: 'set', text: 'door ajar' },
       { t: -4.2, kind: 'do', text: 'JUNE look FELIX 3' },
+      // and he looks up at her over the last 1.5 s, so his gaze at the cut is the prologue's frame 0 (up at June)
+      { t: -1.5, kind: 'do', text: 'FELIX look JUNE 2' },
     ],
   },
   'book-20': {
