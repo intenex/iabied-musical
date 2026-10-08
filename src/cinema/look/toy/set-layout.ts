@@ -409,6 +409,9 @@ const PORTALS: Record<string, XZ[]> = {
   doorway: [[-1.75, -0.75]],
 };
 
+/** which opening a portal mark lies beyond: the hall doorway (left wall) or the front door (right wall) */
+const PORTAL_SIDE: Record<string, string> = { hall: 'hall', doorway: 'hall', porch: 'landing', outside: 'landing' };
+
 const inside = (p: XZ) => p[0] > ROOM.left + BODY_R - 0.05 && p[0] < ROOM.right - BODY_R + 0.05 && p[1] > ROOM.back && p[1] < ROOM.front;
 
 function segHitsRect(a: XZ, b: XZ, r: [number, number, number, number], pad: number): boolean {
@@ -468,7 +471,13 @@ export function walkPath(from: string | XZ, to: string | XZ): XZ[] {
   let path: XZ[];
   if (pb && !pa) path = [...roomPath(a, pb[0], from, to), ...pb.slice(1), b];
   else if (pa && !pb) path = [a, ...[...pa].reverse().slice(0, -1), ...roomPath(pa[0], b, from, to)];
-  else path = roomPath(a, b, from, to);
+  else if (pa && pb) {
+    // both ends beyond an opening: on the same side (the hall and its doorway; the landing and the street) the walk
+    // stays out there; across the flat it comes in through one opening and out through the other
+    const side = (m: string | XZ) => (typeof m === 'string' && PORTAL_SIDE[m]) || '';
+    if (side(from) && side(from) === side(to)) path = pb.length > 1 && to === 'outside' ? [a, pb[pb.length - 1], b] : pa.length > 1 && from === 'outside' ? [a, pa[pa.length - 1], b] : [a, b];
+    else path = [a, ...[...pa].reverse().slice(0, -1), ...roomPath(pa[0], pb[0], from, to), ...pb.slice(1), b];
+  } else path = roomPath(a, b, from, to);
   // drop duplicate consecutive points
   const out: XZ[] = [];
   for (const p of path) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > 0.02) out.push(p);

@@ -452,18 +452,19 @@ function staticSet(): Solid[] {
   for (const o of OBSTACLES) if (H[o.name] !== undefined) out.push(box3(o.name, o.rect[0], 0, o.rect[1], o.rect[2], H[o.name], o.rect[3], 'furniture'));
   // the sill in the window
   out.push(box3('sill', WINDOW.x0 - 0.06, WINDOW.y0 - 0.03, ROOM.back - 0.2, WINDOW.x1 + 0.06, WINDOW.y0, ROOM.back + 0.06, 'window'));
-  // walls (12 cm thick) with their openings: the front door, the hall doorway, the window's reveal
-  const wt = 0.3, C = ROOM.ceiling;
-  out.push(box3('right wall', ROOM.right, 0, ROOM.back - wt, ROOM.right + wt, C, DOOR.z0, 'wall'));
+  // walls with their openings (the front door, the hall doorway, the window's reveal): the side and front walls are
+  // ROOM.wallThick, the outside (back) wall ROOM.backThick; the landing and the hall lie beyond them
+  const wt = ROOM.wallThick, bt = ROOM.backThick, C = ROOM.ceiling;
+  out.push(box3('right wall', ROOM.right, 0, ROOM.back - bt, ROOM.right + wt, C, DOOR.z0, 'wall'));
   out.push(box3('right wall', ROOM.right, 0, DOOR.z1, ROOM.right + wt, C, ROOM.front + wt, 'wall'));
   out.push(box3('door head', ROOM.right, DOOR.height, DOOR.z0, ROOM.right + wt, C, DOOR.z1, 'wall'));
-  out.push(box3('left wall', ROOM.left - wt, 0, ROOM.back - wt, ROOM.left, C, DOORWAY.z0, 'wall'));
+  out.push(box3('left wall', ROOM.left - wt, 0, ROOM.back - bt, ROOM.left, C, DOORWAY.z0, 'wall'));
   out.push(box3('left wall', ROOM.left - wt, 0, DOORWAY.z1, ROOM.left, C, ROOM.front + wt, 'wall'));
   out.push(box3('front wall', ROOM.left - wt, 0, ROOM.front, ROOM.right + wt, C, ROOM.front + wt, 'wall'));
-  out.push(box3('back wall', ROOM.left - wt, 0, ROOM.back - wt, WINDOW.x0, C, ROOM.back, 'wall'));
-  out.push(box3('back wall', WINDOW.x1, 0, ROOM.back - wt, ROOM.right + wt, C, ROOM.back, 'wall'));
-  out.push(box3('back wall', WINDOW.x0, 0, ROOM.back - wt, WINDOW.x1, WINDOW.y0, ROOM.back, 'wall'));
-  out.push(box3('back wall', WINDOW.x0, WINDOW.y1, ROOM.back - wt, WINDOW.x1, C, ROOM.back, 'wall'));
+  out.push(box3('back wall', ROOM.left - wt, 0, ROOM.back - bt, WINDOW.x0, C, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x1, 0, ROOM.back - bt, ROOM.right + wt, C, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x0, 0, ROOM.back - bt, WINDOW.x1, WINDOW.y0, ROOM.back, 'wall'));
+  out.push(box3('back wall', WINDOW.x0, WINDOW.y1, ROOM.back - bt, WINDOW.x1, C, ROOM.back, 'wall'));
   // the fixed panes (everything but the casement): the glass plane
   const gz = WINDOW.glassZ;
   const sx0 = WINDOW.sash.x0, sx1 = WINDOW.sash.x1;
