@@ -230,7 +230,12 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const info = itemInfo(ORDER[S.current.cursor.idx], S.current.scripts, S.current.cursor.side);
     setToast(`Couldn’t load ${info.title}. Skipping ahead.`);
     later(() => setToast(null), 4200);
-    later(() => onEnded(key), 2200);
+    // skip it (a failed song doesn't count as watched)
+    later(() => {
+      if (S.current.activeKey !== key) return;
+      if (S.current.cursor.side) onEnded(key);
+      else advance();
+    }, 2200);
   }, []);
 
   const setHandle = useCallback((key: string, h: PlayerHandle | null) => {

@@ -32,7 +32,7 @@ function Typeset({ text, delay = 0.15, step = 0.03 }: { text: string; delay?: nu
   );
 }
 
-export function TitleCard({ variant, info, next, progress }: { variant: CardVariant; info: ItemInfo; next?: ItemInfo; progress: number }) {
+export function TitleCard({ variant, info, next, progress, voiced }: { variant: CardVariant; info: ItemInfo; next?: ItemInfo; progress: number; voiced?: boolean }) {
   if (variant === 'overture') {
     return (
       <div className="tcard overture">
@@ -74,7 +74,7 @@ export function TitleCard({ variant, info, next, progress }: { variant: CardVari
         <Typeset text={info.title} />
       </h2>
       {info.clock && <div className="tcard-clock">{info.clock}</div>}
-      <div className="tcard-note">{note}</div>
+      {!voiced && <div className="tcard-note">{note}</div>}
       {next && next.title && (
         <div className="tcard-next">
           <span>Next</span> {next.kicker.split(' · ')[0]} · {next.title}
@@ -238,7 +238,7 @@ export function EndCard({ onAgain, onAct, onMap }: { onAgain: () => void; onAct:
         <h3>
           May we be <em>wrong.</em>
         </h3>
-        <p className="ov-p">If even a quarter of it rang true, there’s something calm, lawful and specific you can do.</p>
+        <p className="ov-p">That’s the authors’ own closing hope. If even a quarter of the show rang true, there’s something calm, lawful and specific you can do.</p>
         <div className="ov-row">
           <button className="ov-go" onClick={onAct}>
             What you can do ▸

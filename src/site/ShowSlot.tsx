@@ -72,9 +72,9 @@ function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemIn
   if (timing === undefined) return <WaitSlot {...p} />;
   // a rendered scene film (subtitles from its timing, when it has one)
   if (!p.cursor.side && p.item.film) return <FilmSlot {...p} film={p.item.film} timing={timing ?? undefined} />;
-  if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} onAudioFail={() => setAudioFailed(true)} />;
   const n = Number(p.item.id.slice(5));
   const variant: CardVariant = p.cursor.side ? 'side' : n === 0 ? 'overture' : n === 20 ? 'curtain' : 'scene';
+  if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} variant={variant} onAudioFail={() => setAudioFailed(true)} />;
   return <CardSlot {...p} variant={variant} info={p.info} next={p.next} />;
 }
 
@@ -222,7 +222,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
 }
 
 // ---------------------------------------------------------------- radio play
-function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; onAudioFail: () => void }) {
+function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; onAudioFail: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
   const st = useRef<SlotState>({ t: 0, duration: p.timing.duration, playing: false, sections: [], ready: false, kind: 'radio', blocked: false });
   const h = useRef<PlayerHandle>({
@@ -273,7 +273,12 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
   return (
     <div className="slot-radio">
       <audio ref={audio} src={audioFor(p.timing, p.clip)} preload="auto" playsInline />
-      <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} />
+      {p.timing.lines.length ? (
+        <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} />
+      ) : (
+        // music only (the overture's medley, the curtain call's reprise): its title card, timed by the music
+        <TitleCard variant={p.variant} info={p.info} next={p.next} progress={view.t / (st.current.duration || 1)} voiced />
+      )}
     </div>
   );
 }
