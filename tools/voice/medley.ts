@@ -113,10 +113,12 @@ export const MEDLEYS: Record<string, Medley> = {
       { t: 0, kind: 'do', text: 'FELIX hold letter' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 1' },
-      // keys in the door as the piano decays: June steps in with her box (the prologue opens on her there)
-      { t: -3.9, kind: 'set', text: 'door open' },
-      { t: -3.7, kind: 'do', text: 'JUNE hold box' },
-      { t: -3.6, kind: 'do', text: 'JUNE go door 1.8' },
+      // June is already just inside the front door with her box, the door ajar behind her, when the camera comes in:
+      // exactly the prologue's first frame (01 then plays her hip-bumping it shut). A small settle, no walk-in
+      { t: 0, kind: 'do', text: 'JUNE at door' },
+      { t: 0, kind: 'do', text: 'JUNE hold box' },
+      { t: 0, kind: 'set', text: 'door ajar' },
+      { t: -4.2, kind: 'do', text: 'JUNE look FELIX 3' },
     ],
   },
   'book-20': {

@@ -32,22 +32,28 @@
    "src": 4
   },
   {
-   "t": 40.238,
-   "kind": "set",
-   "text": "door open",
+   "t": 0,
+   "kind": "do",
+   "text": "JUNE at door",
    "src": 5
   },
   {
-   "t": 40.438,
+   "t": 0,
    "kind": "do",
    "text": "JUNE hold box",
    "src": 6
   },
   {
-   "t": 40.538,
-   "kind": "do",
-   "text": "JUNE go door 1.8",
+   "t": 0,
+   "kind": "set",
+   "text": "door ajar",
    "src": 7
+  },
+  {
+   "t": 39.938,
+   "kind": "do",
+   "text": "JUNE look FELIX 3",
+   "src": 8
   }
  ],
  "medley": [
