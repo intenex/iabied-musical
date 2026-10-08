@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The show's release helpers (docs/progress/show.md › Resume here › Steps):
-#   bash render/show-release.sh worktree [commit]   a clean worktree at the commit (default HEAD) in out/wtshow, built to out/wtshow/dist
-#                                                   (serve it with the "show-release" preview on :5182, then `bash render/scene.sh book-NN r1 http://127.0.0.1:5182 3`)
+#   bash render/show-release.sh worktree [commit] [dist]   a clean worktree at the commit (default HEAD) in out/wtshow, built to <dist>
+#                                                   (default out/wtshow/dist, served by the "show-release" preview on :5182; or the folder an
+#                                                   existing `vite preview` already serves, e.g. the one on :5181), then
+#                                                   `bash render/scene.sh book-NN r1 http://127.0.0.1:<port> 3`
 #   bash render/show-release.sh site                deploy the site to Vercel from a clean worktree at HEAD (out/wtsite), so no uncommitted builder edit ships
 # Never pass --force to wrangler; never remove a live release folder from out/films-site.
 set -euo pipefail
@@ -11,6 +13,7 @@ cmd=${1:-}
 case "$cmd" in
   worktree)
     commit=${2:-HEAD}
+    dist=${3:-$PWD/out/wtshow/dist}
     if [ -d out/wtshow ]; then
       rm -f out/wtshow/node_modules
       git worktree remove --force out/wtshow
@@ -18,8 +21,8 @@ case "$cmd" in
     git worktree prune
     git worktree add --detach out/wtshow "$commit"
     ln -s "$PWD/node_modules" out/wtshow/node_modules
-    (cd out/wtshow && git log --oneline -1 && npx vite build --outDir dist --emptyOutDir 2>&1 | tail -3)
-    echo "WORKTREE READY: out/wtshow/dist at $(cd out/wtshow && git rev-parse --short HEAD). Start the show-release preview (:5182), then render."
+    (cd out/wtshow && git log --oneline -1 && npx vite build --outDir "$dist" --emptyOutDir 2>&1 | tail -3)
+    echo "WORKTREE READY: $dist at $(cd out/wtshow && git rev-parse --short HEAD). Serve that folder (vite preview), then render against it."
     ;;
   site)
     if [ -d out/wtsite ]; then
