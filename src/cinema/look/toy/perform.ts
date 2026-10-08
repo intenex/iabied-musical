@@ -92,6 +92,8 @@ const MUG_GRIP_DROP = 0.014;
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
 const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
+/** the least distance between two free hands, any part to any part (m at S 1.45): closer, the toy's fat hands meet */
+const HANDS_APART = 0.075;
 /** hands folded on the table: each wrist this far from the middle, and the two wrists' heights over the table (m, at S 1.45) */
 const CLASP = { apart: 0.06, under: 0.022, top: 0.048 };
 /** the box at rest while its carrier stands: how far round it swings toward the far side (rad), how far out it sits and how far it drops (m, at S 1.45) */
@@ -791,6 +793,24 @@ export class Performer {
     }
     // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
     this.avoidTableProps(plan, body, f, busy);
+    // two free hands never meet: the hands (wrist to fingertips) keep a hand's width apart, pushed out sideways
+    // (a drift, a beat or the rest pose's inward turn can bring the fingertips together)
+    if (!busy.has('L') && !busy.has('R')) {
+      const apart = HANDS_APART * (c.S / 1.45);
+      const len = HAND_LEN * c.S * DIMS[c.id].hand;
+      const pts = (s: 'L' | 'R') => {
+        const a = body.arms[s];
+        const Z = V(0, 0, 1).applyQuaternion(a.hand);
+        return [0, 1, 2, 3, 4, 5, 6].map((k) => a.wrist.clone().addScaledVector(Z, (k / 6) * len));
+      };
+      let L = Infinity;
+      for (const p of pts('L')) for (const q of pts('R')) L = Math.min(L, p.distanceTo(q));
+      if (L < apart) {
+        const lft = leftOf(body.yaw);
+        body.arms.L.wrist.addScaledVector(lft, (apart - L) / 2);
+        body.arms.R.wrist.addScaledVector(lft, -(apart - L) / 2);
+      }
+    }
     // a wrist that comes in front of the chest, inside the shoulder line, takes its elbow out to the side, so the
     // short upper arm swings clear of the wide chest instead of through it
     {
@@ -1183,14 +1203,16 @@ export class Performer {
     // the put-down in progress: carry to the spot, release, withdraw
     if (lastPut && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
       const e = lastPut.e;
-      const spotM = propMatrix(e.prop, st.to);
+      // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
+      const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
+      const flip = this.phoneFlip(plan, e);
       const u = (t - e.t) / PUT.carry;
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       for (const s of hands) {
         busy.add(s);
-        const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st);
+        const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM) continue;
-        const gUse = this.gripFor(ctx, e.prop, s, e.hand === 'B');
+        const gUse = this.gripFor(ctx, e.prop, s, e.hand === 'B', flip);
         const target = this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop);
         const a = body.arms[s];
         if (u < 1) {
@@ -1226,19 +1248,23 @@ export class Performer {
           a.hand.copy(target.hand.clone().slerp(a.hand, k));
           a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, k);
           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
+          // (let go: the hand is free again, so it rests on the table top and clears what stands there on its way back)
+          busy.delete(s);
         }
       }
     }
     for (const [prop, e] of held) {
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       const picking = e.t > 0.05 && t < e.t + PICK.reach + PICK.lift;
+      const flip = this.phoneFlip(plan, e);
       for (const s of hands) {
         busy.add(s);
-        const hp = this.holdPose(plan, body, prop, s, seated, at, t, st);
+        const hp = this.holdPose(plan, body, prop, s, seated, at, t, st, flip);
         const a = body.arms[s];
         if (picking) {
-          const fromM = propMatrix(prop, this.droppedAtBefore(plan, prop, e.t));
-          const gUse = this.gripFor(ctx, prop, s, e.hand === 'B');
+          // where it lies, as the set lays it (the phone face down until it's up)
+          const fromM = propMatrix(prop, this.droppedAtBefore(plan, prop, e.t), this.facedownAt(prop, e.t - 0.02));
+          const gUse = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
           const target = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : hp;
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
@@ -1258,7 +1284,7 @@ export class Performer {
           a.hand.copy(hp.hand);
           a.fingers = hp.fingers;
           a.pole = hp.pole ?? a.pole;
-          const used = this.gripFor(ctx, prop, s, e.hand === 'B');
+          const used = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
           if (e.hand !== 'B') this.clearOfBody(c, body, s, a, prop, used, ctx);
           if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
@@ -1548,12 +1574,18 @@ export class Performer {
     return rot.multiply(gw);
   }
 
-  /** the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a left-hand letter */
-  private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean): THREE.Matrix4 {
+  /**
+   * the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a
+   * left-hand letter; `flip` turns the phone end for end in the hand (phoneFlip: so the hand lays it down fingers
+   * forward, never bent back toward the elbow)
+   */
+  private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean, flip = false): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
     let g = (ctx.grip(prop) ?? new THREE.Matrix4()).clone();
-    // the phone sits in the palm and runs out toward the fingers (gripped at its centre, half of it lay over the wrist)
-    if (prop === 'phone') g = new THREE.Matrix4().makeTranslation(0, 0, PHONE_GRIP_SHIFT).multiply(g);
+    // the phone sits in the palm and runs out toward the fingers (gripped at its centre, half of it lay over the wrist);
+    // held end for end, the grip moves to the other end so it still runs toward the fingers
+    if (prop === 'phone') g = new THREE.Matrix4().makeTranslation(0, 0, flip ? -PHONE_GRIP_SHIFT : PHONE_GRIP_SHIFT).multiply(g);
+    if (prop === 'phone' && flip) g = g.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
     // a mug held a little below the middle, so the thumb stays under the rim
     if (prop === 'mug' || prop === 'mug2') g = new THREE.Matrix4().makeTranslation(0, -MUG_GRIP_DROP, 0).multiply(g);
     return hand === 'L' ? mirrorGrip(g) : g;
@@ -1567,6 +1599,41 @@ export class Performer {
       else held.delete(e.prop);
     }
     return held.size > 0;
+  }
+
+  /** how a prop lies when nobody holds it at t, as the set lays it: the phone face down unless it's up, the letter as set */
+  private facedownAt(prop: string, t: number) {
+    const v = this.scene.blocking.at(Math.max(0, Math.min(t, this.scene.timing.duration))).props[prop]?.value;
+    if (prop === 'phone') return v !== 'up';
+    if (prop === 'letter') return v === 'facedown';
+    return false;
+  }
+
+  private flips = new Map<string, boolean>();
+  /**
+   * a phone is held end for end when its landing asks for it: where it will be put down (or rests, if it's held to
+   * the end), the hand that lays it there must point its fingers forward, away from the shoulder; with the set's
+   * grip the fingers would point back at the elbow (the wrist bent double, the phone inside the forearm). Decided
+   * once per hold (pure), so the phone never turns in the hand.
+   */
+  private phoneFlip(plan: ActorPlan, e: HandEvent): boolean {
+    if (e.prop !== 'phone' || !this.ctx) return false;
+    const key = `${plan.id}|${e.t}`;
+    const hit = this.flips.get(key);
+    if (hit !== undefined) return hit;
+    const drop = plan.hands.find((h) => h.prop === 'phone' && h.verb !== 'hold' && h.t > e.t);
+    const tAt = Math.min(this.scene.timing.duration, drop ? drop.t + PUT.carry : this.scene.timing.duration);
+    const st = this.scene.blocking.at(tAt).actors[plan.id];
+    const spot = propMatrix('phone', drop ? st?.to : undefined, this.facedownAt('phone', tAt + 0.02));
+    let flip = false;
+    if (spot && st) {
+      const hand = e.hand === 'B' ? 'R' : e.hand;
+      const H = spot.clone().multiply(this.gripFor(this.ctx, 'phone', hand, false, false));
+      const Z = new THREE.Vector3().setFromMatrixColumn(H, 2).setY(0);
+      flip = Z.dot(fwdOf(this.place(st).yaw)) < 0;
+    }
+    this.flips.set(key, flip);
+    return flip;
   }
 
   private droppedAtBefore(plan: ActorPlan, prop: string, t: number) {
@@ -1588,11 +1655,11 @@ export class Performer {
     const pos = V(), q = new THREE.Quaternion(), sc = V();
     gripW.decompose(pos, q, sc);
     const off = c.gripLocal(s, kind).applyQuaternion(q);
-    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : CUP_FINGERS[kind] ?? HANDS.wrap };
+    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : kind === 'palm' ? HANDS.flat : CUP_FINGERS[kind] ?? HANDS.wrap };
   }
 
   /** the pose a hand takes holding a prop (not mid-pickup) */
-  private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0, st?: ActorState): ArmPose {
+  private holdPose(plan: ActorPlan, body: BodyPose, prop: string, s: 'L' | 'R', seated: boolean, at: { yaw: number }, t = 0, st?: ActorState, flip = false): ArmPose {
     const pose = this.holdPose0(plan, body, prop, s, seated, at, t);
     if (prop === 'letter' || prop === 'phone') {
       // reading a held page: up in front of the face while a line tagged [reading] (or a `raise`) lasts, the eyes
@@ -1606,7 +1673,7 @@ export class Performer {
         const sg = s === 'L' ? 1 : -1;
         const S = c.S / 1.45;
         const head = approxHead(c, body);
-        const g = this.gripFor(ctx, prop, s, false);
+        const g = this.gripFor(ctx, prop, s, false, flip);
         const pageAt = (C: THREE.Vector3, Z: THREE.Vector3) => {
           const Zn = Z.clone().normalize();
           const Y = UP.clone().addScaledVector(Zn, -UP.dot(Zn)).normalize();
