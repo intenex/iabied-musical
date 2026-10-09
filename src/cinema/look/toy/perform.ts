@@ -57,6 +57,8 @@ const smoothInv = (y: number) => {
 export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
+/** a forearm over the table keeps its underside this far above the top (m) */
+const FORE_CLEAR = 0.002;
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
 const PICK_LEAN = 0.35;
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
@@ -100,6 +102,8 @@ const NUDGE = { edge: 0.012, up: 0.035, follow: 0.22, back: 0.024, along: 0.04, 
  * `arm` (share of upper + fore) of the landing, so the elbow can bend and lift over what stands in the way
  */
 const PUT_LEAN = { max: 0.2, arm: 0.9 };
+/** standing, a box set down out on the table: the most the carrier bends in (rad), and the share of the arm the grips may then be from the shoulders (the shoulder estimate runs short of the rig's) */
+const BOX_BEND = { max: 0.35, arm: 0.8 };
 /** what spills if its hand tips it: a nudging hand holding one turns only about the vertical */
 const SPILLS = new Set(['carton', 'mug', 'mug2', 'glass', 'kettle']);
 /**
@@ -817,6 +821,35 @@ export class Performer {
       }
       if (moved) b.plan.c.pose(b.body);
     }
+    // a forearm over the table lies ON it, never in it (a page or a cup held low rested the wrist 1 cm into the top
+    // and the phone): its posed capsule, elbow to wrist, is lifted by the wrist until its underside clears the top
+    for (const [, b] of bodies) {
+      const c = b.plan.c;
+      const d = DIMS[c.id];
+      for (let it = 0; it < 2; it++) {
+        let moved = false;
+        for (const s of ['L', 'R'] as const) {
+          const E = c.jointWorld(s === 'L' ? 'foreL' : 'foreR');
+          const W = c.jointWorld(s === 'L' ? 'handL' : 'handR');
+          let need = 0;
+          for (let k = 0; k <= 4; k++) {
+            const u = k / 4;
+            const p = E.clone().lerp(W, u);
+            if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+            const r = ((d.upperR - 0.003) * (1 - u) + d.wristR * u) * c.S;
+            const dip = TABLE.top + FORE_CLEAR - (p.y - r);
+            // (lifting the wrist raises a point along the forearm by its share of the way from the elbow)
+            if (dip > 0) need = Math.max(need, dip / Math.max(0.35, u));
+          }
+          if (need > 0) {
+            b.body.arms[s].wrist.y += need;
+            moved = true;
+          }
+        }
+        if (!moved) break;
+        c.pose(b.body);
+      }
+    }
     return holds.map((h) => this.resolveHold(h, ctx));
   }
 
@@ -1520,6 +1553,17 @@ export class Performer {
       const flip = this.slabFlip(plan, e);
       const u = (t - e.t) / PUT.carry;
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
+      // standing, a two-handed prop set down out on the table (June's box): bend in over it, both hands' grips at the
+      // landing within the arms' reach, and straighten as the hands come away
+      if (spotM && !seated && e.hand === 'B') {
+        const lean0 = body.spine?.lean ?? 0;
+        const arm = (c.dims.upper + c.dims.fore) * BOX_BEND.arm;
+        const far = (L: number) => Math.max(...hands.map((h) => shoulderAt(c, body.pelvis, body.yaw, lean0 + L, h === 'L' ? 1 : -1).distanceTo(this.handForGrip(c, h, spotM.clone().multiply(this.gripFor(ctx, e.prop, h, true)), e.prop).wrist)));
+        let L = 0;
+        while (L < BOX_BEND.max && far(L) > arm) L += 0.02;
+        const env = u < 1 ? minJerk(clamp(u / 0.7, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
+        if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+      }
       for (const s of hands) {
         busy.add(s);
         const gUse = spotM ? this.spinGrip(plan, this.holdBefore(plan, e), s, this.gripFor(ctx, e.prop, s, e.hand === 'B', flip)) : null;
