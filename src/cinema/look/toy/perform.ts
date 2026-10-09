@@ -57,6 +57,10 @@ const smoothInv = (y: number) => {
 export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
+/** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
+const PICK_LEAN = 0.35;
+/** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
+const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /** showing a held page: how far out from the chest (m at S 1.45), and the most it turns toward the other, to the holding hand's side and across the body (rad) */
@@ -109,6 +113,12 @@ const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.3
 const PHONE_GRIP_SHIFT = 0.045;
 /** flat things laid down by a palm-down hand: held end for end when their landing would point the fingers back at the elbow (slabFlip) */
 const FLIP_PROPS = new Set(['phone', 'sandwich']);
+/**
+ * round props taken from the holder's side: the grip turned about the prop's own upright axis to face them, decided
+ * once per hold from where they sit and where it stands (the glass's grip faced one fixed way, so from Felix's chair
+ * the hand reached for the glass's far side, fell 26 cm short and the glass jumped into it)
+ */
+const SPIN_PROPS = new Set(['glass']);
 /** how far below the mug's own grip (its middle) the hand holds it (m) */
 const MUG_GRIP_DROP = 0.014;
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
@@ -1512,7 +1522,7 @@ export class Performer {
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       for (const s of hands) {
         busy.add(s);
-        const gUse = spotM ? this.gripFor(ctx, e.prop, s, e.hand === 'B', flip) : null;
+        const gUse = spotM ? this.spinGrip(plan, this.holdBefore(plan, e), s, this.gripFor(ctx, e.prop, s, e.hand === 'B', flip)) : null;
         const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
         if (target && seated && e.hand !== 'B') {
@@ -1575,17 +1585,44 @@ export class Performer {
         busy.add(s);
         // where it lies, as the set lays it (the phone face down until it's up)
         const fromM = picking ? propMatrix(prop, this.droppedAtBefore(plan, prop, e.t), this.facedownAt(prop, e.t - 0.02)) : null;
-        const gUse = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
+        const gUse = this.spinGrip(plan, e, s, this.gripFor(ctx, prop, s, e.hand === 'B', flip));
         const reachT = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : null;
         const hp = this.holdPose(plan, body, prop, s, seated, at, t, st, flip);
         const a = body.arms[s];
         if (picking) {
           const target = reachT ?? hp;
+          // (a prop out at the arm's full stretch from the chair: lean in over the reach, back as it lifts)
+          if (reachT && seated && e.hand !== 'B') {
+            const sg = s === 'L' ? 1 : -1;
+            const lean0 = body.spine?.lean ?? 0;
+            const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
+            let L = 0;
+            while (L < PICK_LEAN && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(reachT.wrist) > arm) L += 0.02;
+            const env = t < e.t + PICK.reach ? minJerk((t - e.t) / PICK.reach) : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift);
+            if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+          }
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
-            a.wrist.lerp(target.wrist, k);
+            if (reachT && fromM && SPIN_PROPS.has(prop)) {
+              // round the glass, not through it: out to a point just past the grip on the hand's side and a little
+              // up (clear of the table top it rested on), then in onto the wall as the fingers close
+              const u = (t - e.t) / PICK.reach;
+              const S1 = c.S / 1.45;
+              const c0 = new THREE.Vector3().setFromMatrixPosition(fromM);
+              const away = reachT.wrist.clone().sub(c0).setY(0).normalize();
+              const pre = reachT.wrist.clone().addScaledVector(away, PICK_PRE.out * S1).addScaledVector(UP, PICK_PRE.up * S1);
+              const k1 = minJerk(clamp(u / PICK_PRE.share, 0, 1)), k2 = minJerk(clamp((u - PICK_PRE.share) / (1 - PICK_PRE.share), 0, 1));
+              // (up first: a hand resting beside it lifts clear before it moves round)
+              const ky = minJerk(clamp(u / (PICK_PRE.share * 0.5), 0, 1));
+              const y0 = a.wrist.y;
+              a.wrist.lerp(pre, k1);
+              a.wrist.y = y0 + (pre.y - y0) * ky;
+              a.wrist.lerp(reachT.wrist, k2);
+            } else a.wrist.lerp(target.wrist, k);
             a.hand.slerp(target.hand, k);
-            a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, Math.min(1, k * 1.5));
+            // (round a glass the fingers open once the hand has lifted clear of it, not beside it)
+            const kf = SPIN_PROPS.has(prop) ? clamp(((t - e.t) / PICK.reach - 0.3) / 0.4, 0, 1) : Math.min(1, k * 1.5);
+            a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf);
             if (s === hands[0]) holds.push({ prop, grip: null });
           } else {
             const k = minJerk((t - e.t - PICK.reach) / PICK.lift);
@@ -1599,7 +1636,7 @@ export class Performer {
           a.hand.copy(hp.hand);
           a.fingers = hp.fingers;
           a.pole = hp.pole ?? a.pole;
-          const used = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
+          const used = gUse;
           if (e.hand !== 'B') this.clearOfBody(c, body, s, a, prop, used, ctx);
           if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
@@ -1621,8 +1658,12 @@ export class Performer {
     const S1 = plan.c.S / 1.45;
     const own = plan.c.id === 'june' ? 'mug2' : plan.c.id === 'felix' ? 'mug' : '';
     const obst: { c: THREE.Vector3; r: number; h: number }[] = [];
+    // (what this actor is closing on or letting go of isn't in the way of the hand doing it: from halfway through
+    // the reach, and until just after the release; before and after, the hand comes and goes round it)
+    const handling = new Set(plan.hands.filter((e) => (e.verb === 'hold' && t >= e.t + PICK.reach * 0.5 && t < e.t + PICK.reach + PICK.lift) || (e.verb === 'drop' && t >= e.t && t < e.t + PUT.carry + PUT.back * 0.3)).map((e) => e.prop));
     for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
       if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
+      if (handling.has(name)) continue;
       if (this.ctx?.present && !this.ctx.present(name)) continue;
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
@@ -1961,6 +2002,40 @@ export class Performer {
    * the back of the hand toward the holder's shoulder (and a little out), the palm on the near wall, the
    * fingers round the far side; the forearm never passes through the cup
    */
+  private spins = new Map<string, number>();
+  /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
+  private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
+    if (!e || !SPIN_PROPS.has(e.prop) || e.hand === 'B') return g;
+    const key = `${plan.id}|${e.prop}|${e.t}|${s}`;
+    let ang = this.spins.get(key);
+    if (ang === undefined) {
+      ang = 0;
+      const m = propMatrix(e.prop, this.droppedAtBefore(plan, e.prop, e.t));
+      const st = this.scene.blocking.at(e.t).actors[plan.id];
+      if (m && st) {
+        const p = this.place(st);
+        const hip = p.seat ? V(p.seat.hip[0], 0, p.seat.hip[2]) : V(p.x, 0, p.z);
+        const c0 = new THREE.Vector3().setFromMatrixPosition(m);
+        const Y = new THREE.Vector3().setFromMatrixColumn(m.clone().multiply(g), 1).setY(0);
+        const sg = s === 'L' ? 1 : -1;
+        const sh = hip.addScaledVector(leftOf(p.yaw), sg * 0.2);
+        const want = sh.sub(c0).setY(0).normalize().addScaledVector(leftOf(p.yaw), sg * 0.4).normalize();
+        if (Y.lengthSq() > 1e-6) {
+          Y.normalize();
+          ang = Math.atan2(Y.x * want.z - Y.z * want.x, Y.x * want.x + Y.z * want.z);
+        }
+      }
+      this.spins.set(key, ang);
+    }
+    return ang ? new THREE.Matrix4().makeRotationY(-ang).multiply(g) : g;
+  }
+  /** the hold a put-down ends (this actor's last pick-up of the prop before it) */
+  private holdBefore(plan: ActorPlan, e: HandEvent): HandEvent | null {
+    let h: HandEvent | null = null;
+    for (const x of plan.hands) if (x.t <= e.t && x.verb === 'hold' && x.prop === e.prop) h = x;
+    return h;
+  }
+
   private cupFromSide(cupM: THREE.Matrix4, grip: THREE.Matrix4, body: BodyPose, s: 'L' | 'R') {
     const c0 = new THREE.Vector3().setFromMatrixPosition(cupM);
     const gw = cupM.clone().multiply(grip);
