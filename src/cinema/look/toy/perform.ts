@@ -405,7 +405,7 @@ function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; s
 
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
-  june: { lids: 0.02, smile: 0, worry: 0.08 },
+  june: { lids: -0.04, smile: 0, worry: 0.08 },
   felix: { lids: 0, smile: 0.12, worry: 0 },
   okafor: { lids: 0.12, smile: -0.08, worry: 0 },
   ada: { lids: 0.12, smile: 0.05, worry: 0 },
