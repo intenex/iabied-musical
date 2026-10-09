@@ -4,7 +4,7 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, insideSolid } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, insideSolid } from './set-layout.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -69,9 +69,9 @@ const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number
   { name: 'table', x: 0.05, z: -0.7, r: 0.35, gain: 0.55 },
   // at the freezer: the open freezer's light and the lit fridge front and tiles
   { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
-  // at the window (both slots): the window's own light and the moon on faces turned to each other along it
-  { name: 'window', x: -1.08, z: -1.88, r: 0.3, gain: 0.8 },
-  { name: 'window-2', x: -0.4, z: -1.96, r: 0.3, gain: 0.8 },
+  // at the window (both slots, wherever the set puts them): the window's own light and the moon on faces turned to
+  // each other along it
+  ...MARK_SLOTS.window.map(([x, z], i) => ({ name: i ? `window-${i + 1}` : 'window', x, z, r: 0.3, gain: 0.8 })),
 ];
 function exposeGain(eye: THREE.Vector3) {
   let g = 1;
