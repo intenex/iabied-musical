@@ -254,12 +254,14 @@ npx tsx render/toy-qa.ts --video book-01 --issues 3,9 --w 960 --h 540 --out <dir
 - **02 QA after toy-scenes' fixes** (bf564676, 0ae2f236): **0 issues** (`<M>/toy-props/qa/02b/`), from 7 in my first pass and 23 in the previous sweep.
 - **For the director:** 13's `@do JUNE switch lamp on` has no `~`, so it lands at t = 0 as an instant: the lamp is on from the first frame and no switch-on (dazzle, hand) plays. A `~` (or a `@beat`) if it should be seen, as the old `@set lamp on ~` was.
 
-## State and next (the resume session, 2026-10-08)
+## State and next (2026-10-09, at the weekly usage limit; Act I released as films)
 
-Done this session: the audit (above), the 02–06 fixes (87465de3), the night passing (b0c55192), `SOLIDS`, the window slots, the backpack and the tea; the second turn (the cord, the lamp QA, 15, 16). The director has the night sheet's path and the obstacle structure's name (`SOLIDS` / `insideSolid`, set-layout.ts).
+Everything of mine is committed and pushed (last set commit f175ac4d, the wall switch; notes through d05df7ae). No open set job. The director's last word: nothing new until after the weekly reset.
 
-Next, as the director says:
-1. Independent QA on each scene toy-scenes passes (`render/toy-qa.ts` on it and its side), before/after counts; add a check whenever a real problem slips past the tool.
-2. On request: the kettle grip (set-props.ts; fingers across the top bar, thumb toward the spout) if toy-scenes says it's wrong; the book-20 door-hold mark; a `kettle@stove` off-the-flame spot if the director stages 15's lift with a hold/drop.
-3. The 09 spoon: re-check in its pass. The exterior look (00, on hold, low priority): Felix's face over-exposed at the overture's last frame next to 01's first (`<M>/dir/cut00/cut.jpg`); match the toy kitchen's skin exposure inside the window.
-4. book-00 and book-20 stay on HOLD (custom music); the previews are `<S>/toy-props/book-{00,20}-preview-960x540-r2.mp4`. The `vite preview` on 5181 is the director's release base: never build into its folder or stop it; a preview MP4 goes through my own scratch and 5178.
+Where things stand, by area (details in the sections above):
+- **Set layout now:** table spot (−0.10, −0.62) centred on June's box; `box@table` (−0.10, −0.24, yaw π); the box 0.353 m wide with grips 2.6 cm off the walls; glass (0.29, 0.345); plate (0.30, −0.27); Felix's mug (0.13, −0.33); trivet `kettle@table` (−0.17, −0.27); spoon (−0.30, 0.35); window spots (−1.2, −1.88) / (−0.2, −1.96); door-handle (1.86, −0.06); door-hold (1.2, −1.16); hall lane on its back half (z −0.92); `lamp-switch` (−1.72, −0.04) facing the wall switch (LAMP_WALL_SWITCH); the pull cord decorative at (−0.24, 1.6, −0.08); freezer 45°.
+- **QA tool:** penetration/self/contact/held/tilt/openings/feet, plus drop-jump, pick-jump, prop-jump (moves and flips), the let-go grip allowance, and the shot-on-screen checks (lens-near, foreground, occluder, edge-prop; skipped for inserts and the exterior scenes). Runners in `<M>/toy-props/tools/`: `scene.sh` (a scene + sides + sheet), `camall.sh` (camera checks across the show), `sides.sh` + `sideshots.mts` (side sheets at shot midpoints), `qarun.sh` (one QA with a kill timer: a scan sometimes hangs at its end), `strip.py`, `cutAB.sh`/`facelum2.py`.
+- **Open, toy-scenes' (as last reported):** 13 June walks back through her slid-out chair to the wall switch (1.75–2.0 s); the hand on the wall switch in 10/13 (1d76b9eb may have landed it: re-run `qarun.sh` on 10 and 13); 06's opening master by the left shelf and 14's lens against the coats at 12.9 s whenever the table spot is left of x 0.05; 10's coats camera; 08's lamp shade near the lens; 18's kettle in front of June; the face-down phone pickup (11); the reading pose (17/19); the kettle hold (14/16, palm down over the top bar); Felix through his chair (15); Felix stepping back from the closing door (20).
+- **book-20 (on hold):** set side ready (QA 22, all cast).
+
+Next, as the director says: independent QA of each scene toy-scenes passes (Act II from 09b/10 on), set fixes as they come; keep this note and commit after every step.
