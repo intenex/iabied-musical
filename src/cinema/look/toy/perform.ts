@@ -110,6 +110,12 @@ const BOX_FINGERS: FingerPose = { curl: [0.14, 0.16, 0.18], tip: 0.4, spread: 0.
  * following them: it read as sleepy)
  */
 const HEAD_LEVEL = 0.5;
+/**
+ * scenes whose last frame is the next scene's first (the overture cuts straight into the prologue): over their last
+ * `blend` s the seated rest pose settles into the one the next scene opens in (the first of a calm schedule: 01's
+ * Felix sits at the table, where 00's schedule had him leaning back, his head 10 cm off at the cut)
+ */
+const HANDOFF = { scenes: new Set(['book-00']), blend: 1.6 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -987,20 +993,39 @@ export class Performer {
       }
       return 'table';
     };
-    let ts = -H(0.3) * 3;
-    let i = 0;
-    let prev: RestVariant = 'table';
-    let cur: RestVariant = pick(0, 0);
-    for (;;) {
-      const len = 5 + 4 * H(i + 11.3);
-      if (ts + len > t || i > 400) break;
-      ts += len;
-      i++;
-      prev = cur;
-      const n = pick(i, ts);
-      cur = n === prev ? pick(i + 50, ts) : n;
+    const at = (tt: number) => {
+      let ts = -H(0.3) * 3;
+      let i = 0;
+      let prev: RestVariant = 'table';
+      let cur: RestVariant = pick(0, 0);
+      for (;;) {
+        const len = 5 + 4 * H(i + 11.3);
+        if (ts + len > tt || i > 400) break;
+        ts += len;
+        i++;
+        prev = cur;
+        const n = pick(i, ts);
+        cur = n === prev ? pick(i + 50, ts) : n;
+      }
+      return { cur, prev, u: minJerk((tt - ts) / 1.1) };
+    };
+    // a hand-off scene ends in the pose the next opens in: the first pick of a calm (neutral) schedule
+    const tH = this.scene.timing.duration - HANDOFF.blend;
+    if (HANDOFF.scenes.has(this.scene.id) && t > tH) {
+      const was = at(tH);
+      const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
+      let r = H(0.7) * Object.values(w).reduce((a, b) => a + b, 0);
+      let first: RestVariant = 'table';
+      for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
+        r -= v;
+        if (r <= 0) {
+          first = k;
+          break;
+        }
+      }
+      return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend) };
     }
-    return { cur, prev, u: minJerk((t - ts) / 1.1) };
+    return at(t);
   }
 
   private mugFree(plan: ActorPlan) {
