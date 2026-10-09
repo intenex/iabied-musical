@@ -191,8 +191,12 @@ function camClear(p: THREE.Vector3) {
   const m = CAM_CLEAR;
   if (p.x < ROOM.left + m || p.x > ROOM.right - m || p.z < ROOM.back + m || p.y < 0.25 || p.y > ROOM.ceiling - 0.12) return false;
   if (p.x > KITCHEN.x0 - m && p.z < KITCHEN.zFront + m) return false;
+  // nor beside the lamp's shade (08's single at the counter stood against it: the shade filled 80% of the frame)
+  if (Math.hypot(p.x - PENDANT.x, p.y - (PENDANT.rimY + PENDANT.shadeH * 0.5), p.z - PENDANT.z) < PENDANT.shadeR + SHADE_CLEAR) return false;
   return insideSolid(p.x, p.y, p.z, m) === null;
 }
+/** a camera keeps this far from the lamp's shade (beyond its radius, m) */
+const SHADE_CLEAR = 0.45;
 
 /** a held prop someone else holds, as a world sphere */
 interface Blocker {

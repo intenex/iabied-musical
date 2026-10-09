@@ -927,13 +927,17 @@ export class Performer {
       const path = smoothPath(raw);
       const L = Math.max(0.01, pathLength(path));
       // the walk turns out of the facing its feet held just before it (a @do face, a look), not the mark's default
-      const tStart = t - st.walkT * st.walkDur;
+      // (the walk's start as scanned, the same every frame: from t − walkT·dur it wobbled by a few ms across the start,
+      // and the facing held there flipped 1.2 rad for two frames: 08's first walk jumped a foot 40 cm at 1.7 s)
+      const wScan = (this.walks.get(plan.id) ?? []).find((x) => x.t0 <= t + 0.03 && t < x.t1 + 0.03);
+      const tStart = wScan ? wScan.t0 - 0.04 : t - st.walkT * st.walkDur;
+      // (the same moment the standing feet last stepped to, standFeet's tW − 0.04: the walk sets off from them)
       const stPrev = tStart - 0.02 > 0 ? this.scene.blocking.at(tStart - 0.02).actors[plan.id] : undefined;
       // (a walk queued behind a door's closing stands at its start meanwhile: that's where its feet are)
       const prevAt = stPrev && stPrev.walkT <= 0 && stPrev.u <= 0 && stPrev.from !== stPrev.to ? stPrev.from : stPrev?.to;
       const yawIn = stPrev && prevAt === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) && !isSeat(fromMark) ? this.faceYawSmooth(plan.id, tStart, f) : from.yaw;
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
-      const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, tStart + st.walkDur, f));
+      const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
       const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
@@ -1556,8 +1560,14 @@ export class Performer {
     const tp = other ? this.targetPoint(other, f, null) : null;
     switch (name) {
       case 'point': {
-        const dir = tp ? tp.clone().sub(shR).normalize() : fw.clone();
-        set('R', shR.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
+        // with the hand on the target's side (the right arm pointing across to the left ran through the chest: 08's
+        // Felix at the counter pointing at June), unless that hand is busy
+        const toT = tp ? tp.clone().sub(body.pelvis).setY(0) : fw.clone();
+        let ps: 'L' | 'R' = toT.dot(lft) > 0 ? 'L' : 'R';
+        if (this.holdsAny(plan, f.t) && this.heldIn(plan, f.t, ps)) ps = ps === 'L' ? 'R' : 'L';
+        const shP = ps === 'L' ? shL : shR;
+        const dir = tp ? tp.clone().sub(shP).normalize() : fw.clone();
+        set(ps, shP.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
         break;
       }
       case 'raise': {
