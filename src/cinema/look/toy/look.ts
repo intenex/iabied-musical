@@ -4,7 +4,7 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, insideSolid } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, insideSolid } from './set-layout.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
@@ -208,6 +208,31 @@ const SHAPE_MAX = 162;
  * any height (a lens pressed to the tiles among the jars is no shot in this look), nor outside the walls
  */
 const CAM_CLEAR = 0.1;
+/**
+ * a camera out on the landing, looking in through the open front door at `at`: inside the landing (clear of its walls by
+ * CAM_CLEAR) and its line to `at` through the doorway (the wall's plane crossed inside the opening, under its head)
+ */
+function onLanding(p: THREE.Vector3, at: THREE.Vector3) {
+  const m = CAM_CLEAR;
+  if (p.x < PORCH.x0 + m || p.x > PORCH.x1 - m || p.z < PORCH.z0 + m || p.z > PORCH.z1 - m || p.y < 0.25 || p.y > PORCH.ceiling - 0.12) return false;
+  if (at.x >= DOOR.wallX) return false;
+  // (the whole head, not just its middle: the jamb hid half of Felix's face from a landing camera in 10)
+  const side = V(-(at.z - p.z), 0, at.x - p.x).normalize();
+  // (through both faces of the thick wall, and clear of the casing round the opening on the landing side)
+  for (const [l, u] of LANDING_HEAD) {
+    const q = at.clone().addScaledVector(side, l).add(V(0, u, 0));
+    for (const [wx, m] of [[DOOR.wallX, 0.03], [DOOR.wallX + ROOM.wallThick, 0.07]] as const) {
+      const k = (p.x - wx) / (p.x - q.x);
+      const z = p.z + (q.z - p.z) * k, y = p.y + (q.y - p.y) * k;
+      if (!(z > DOOR.z0 + m && z < DOOR.z1 - m && y < DOOR.height - m)) return false;
+    }
+  }
+  return true;
+}
+/** points round a head (across the line of sight, up) that a landing camera must see through the doorway */
+const LANDING_HEAD: [number, number][] = [[0, 0], [0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.12]];
+/** clear for a camera: in the room (camClear), or on the landing seeing `at` through the door while it's open */
+const camClearAt = (p: THREE.Vector3, at: THREE.Vector3, doorOpen: boolean) => camClear(p) || (doorOpen && onLanding(p, at));
 function camClear(p: THREE.Vector3) {
   const m = CAM_CLEAR;
   if (p.x < ROOM.left + m || p.x > ROOM.right - m || p.z < ROOM.back + m || p.y < 0.25 || p.y > ROOM.ceiling - 0.12) return false;
@@ -224,14 +249,17 @@ function camClear(p: THREE.Vector3) {
 }
 /**
  * set pieces that crowd a frame from close (the coats on their hooks by the front door): the share of a gx×gy grid of
- * rays through the frame that meet one's box within `near` (m)
+ * rays through the frame that meet one's box within `near` (m), and (given the subject) only in front of them or within
+ * `lens` of the lens
  */
-const FG_CLUTTER = { names: ['coats'], near: 2.0, gx: 8, gy: 5 };
+const FG_CLUTTER = { names: ['coats'], near: 2.0, lens: 1.1, gx: 8, gy: 5 };
 const FG_BOXES: THREE.Box3[] = SOLIDS.filter((so) => FG_CLUTTER.names.includes(so.name)).map((so) => new THREE.Box3(V(so.rect[0], so.y0, so.rect[1]), V(so.rect[2], so.y1, so.rect[3])));
 const fgRay = new THREE.Ray();
 const fgHit = V();
-function fgClutter(c: CamPose, aspect: number) {
-  if (!FG_BOXES.some((b) => b.distanceToPoint(c.pos) < FG_CLUTTER.near)) return 0;
+function fgClutter(c: CamPose, aspect: number, subject?: THREE.Vector3) {
+  // (behind the subject they're the room; in front of them, or at the lens, they crowd it)
+  const near = subject ? Math.min(FG_CLUTTER.near, Math.max(FG_CLUTTER.lens, subject.distanceTo(c.pos) - 0.25)) : FG_CLUTTER.near;
+  if (!FG_BOXES.some((b) => b.distanceToPoint(c.pos) < near)) return 0;
   const q = camOf(c, aspect).quaternion;
   const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
   let n = 0;
@@ -241,7 +269,7 @@ function fgClutter(c: CamPose, aspect: number) {
       fgRay.origin.copy(c.pos);
       fgRay.direction.set(u * tanH, v * tanV, -1).normalize().applyQuaternion(q);
       for (const b of FG_BOXES)
-        if (fgRay.intersectBox(b, fgHit) && fgHit.distanceTo(c.pos) < FG_CLUTTER.near) {
+        if (fgRay.intersectBox(b, fgHit) && fgHit.distanceTo(c.pos) < near) {
           n++;
           break;
         }
@@ -397,8 +425,11 @@ class ToyLook implements Look {
     else if (FREE_CAM) cam = { pos: V(FREE_CAM[0], FREE_CAM[1], FREE_CAM[2]), target: V(FREE_CAM[3], FREE_CAM[4], FREE_CAM[5]), fov: FREE_CAM[6] ?? 30, focus: Math.hypot(FREE_CAM[0] - FREE_CAM[3], FREE_CAM[1] - FREE_CAM[4], FREE_CAM[2] - FREE_CAM[5]) };
     else {
       cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
-      keepInRoom(cam);
-      keepOutOfSolids(cam);
+      // (a camera out on the landing looking in through the open front door stays there)
+      if (!(openness(f.state, 'door') > 0.02 && onLanding(cam.pos, cam.target))) {
+        keepInRoom(cam);
+        keepOutOfSolids(cam);
+      }
     }
     if (DEBUG_CAM && sub.k === 0) {
       const bl = this.heldBlockers(holds, f);
@@ -725,7 +756,7 @@ class ToyLook implements Look {
     // the coats crowding the frame (a talk through the front door, covered from the room's front where they hang): the
     // other side of the line instead, framed from the master mirrored across it, if it clears them (FG_SIDE)
     const clutter = (r: { pl: ShotPlan; samples: PlanSample[] }, base: CamPose) =>
-      r.samples.length ? r.samples.reduce((acc, sm) => { const c = this.plannedCam(r.pl, sm, base, P, aspect); return acc + fgClutter(c, aspect) + leafCover(c, sm.a, sm.leaf); }, 0) / r.samples.length : 0;
+      r.samples.length ? r.samples.reduce((acc, sm) => { const c = this.plannedCam(r.pl, sm, base, P, aspect); return acc + fgClutter(c, aspect, sm.a) + leafCover(c, sm.a, sm.leaf); }, 0) / r.samples.length : 0;
     const c0 = clutter({ pl, samples }, base0);
     if (c0 > FG_SIDE.retry && samples.length && samples[0].b) {
       const mid = samples[Math.floor(samples.length / 2)];
@@ -1374,7 +1405,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
     for (const s of samples) {
       const c = adjustCam(s.cam, s.a, ang, k, dy, lead, s.b, aspect, z, s.crown);
       if (s.b && !onWideSide(s.a, s.b, c.pos, widePos)) return Infinity;
-      if (!clearOf(c.pos, s.b) || !camClear(c.pos)) return Infinity;
+      if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, !!s.leaf)) return Infinity;
       // never past three-quarters: the lens within FACE_MAX of where the face points
       const pr = profileOf(c, s.a, s.face);
       const prof = pr - profileOf(s.cam, s.a, s.face);
@@ -1420,7 +1451,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
         if (Math.abs(ang) > MAX_SWING + 0.3) continue;
         const c = adjustCam(sm.cam, sm.a, ang, best.k, best.dy, best.lead ?? 1, sm.b, aspect, best.z ?? 1, sm.crown);
         if (sm.b && !onWideSide(sm.a, sm.b, c.pos, widePos)) continue;
-        if (!clearOf(c.pos, sm.b) || !camClear(c.pos)) continue;
+        if (!clearOf(c.pos, sm.b) || !camClearAt(c.pos, sm.a, !!sm.leaf)) continue;
         const pr = profileOf(c, sm.a, sm.face);
         const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 6 * faceCover(c, sm.a, sm.cover) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
         if (cc < bC) {
@@ -1477,7 +1508,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           if (!s.b) continue;
           const c = otsPose(s.a, s.b, widePos, P, D, th, hk, s.shot);
           // (never inside the other actor, a wall, the kitchen units or the furniture)
-          if (!clearOf(c.pos, s.b) || !camClear(c.pos)) {
+          if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, !!s.leaf)) {
             err += 50;
             clear = false;
             continue;
