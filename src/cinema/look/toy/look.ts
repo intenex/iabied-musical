@@ -519,9 +519,24 @@ class ToyLook implements Look {
    */
   private standIn(shot: StageFrame['shot'], heads: Record<string, THREE.Vector3>, t: number): Record<string, THREE.Vector3> {
     if (!shot.subject || !shot.other || heads[shot.other] || !heads[shot.subject]) return heads;
-    const look = this.scene.blocking.at(t).actors[shot.subject]?.look ?? this.scene.director.actor(shot.subject, t).lookAt;
+    void t;
+    // (whoever the subject looks at most over the shot, the same for every moment of it: a glance that ends mid-shot
+    // mustn't swing the camera to the other side of them)
+    const key = `${shot.t0}|${shot.subject}`;
+    let look = this.lookOfShot.get(key);
+    if (look === undefined) {
+      const n = new Map<string, number>();
+      for (let k = 0; k < 9; k++) {
+        const tt = shot.t0 + ((Math.min(shot.t1, shot.t0 + 12) - shot.t0) * (k + 0.5)) / 9;
+        const l = this.scene.blocking.at(tt).actors[shot.subject]?.look ?? this.scene.director.actor(shot.subject, tt).lookAt;
+        if (l && l !== shot.other && l !== 'away') n.set(l, (n.get(l) ?? 0) + 1);
+      }
+      look = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      this.lookOfShot.set(key, look);
+    }
     return look && heads[look] ? { ...heads, [shot.other]: heads[look] } : heads;
   }
+  private lookOfShot = new Map<string, string | null>();
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
     const k0 = plan.twoAs && f.shot.kind === 'two' ? 'ots' : f.shot.kind;
