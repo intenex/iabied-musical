@@ -1,9 +1,9 @@
 {
  "version": 1,
  "id": "book-09b",
- "duration": 3.8,
+ "duration": 5.9,
  "scratch": false,
- "generatedAt": "2026-10-08T14:56:45.221Z",
+ "generatedAt": "2026-10-09T04:33:30.666Z",
  "audio": "/show/audio/book-09b.m4a",
  "lines": [],
  "events": [
@@ -52,20 +52,44 @@
   {
    "t": 3,
    "kind": "do",
-   "text": "JUNE look door 4",
+   "text": "JUNE look door 1.4",
    "src": 18
   },
   {
    "t": 3,
    "kind": "do",
-   "text": "FELIX look door 4",
+   "text": "FELIX look door 1.4",
    "src": 19
   },
   {
    "t": 3,
+   "kind": "beat",
+   "text": "1.2",
+   "src": 20
+  },
+  {
+   "t": 4.2,
+   "kind": "do",
+   "text": "JUNE look FELIX 3",
+   "src": 21
+  },
+  {
+   "t": 4.2,
+   "kind": "do",
+   "text": "FELIX look JUNE 3",
+   "src": 22
+  },
+  {
+   "t": 4.2,
+   "kind": "beat",
+   "text": "0.9",
+   "src": 23
+  },
+  {
+   "t": 5.1,
    "kind": "set",
    "text": "blackout 1",
-   "src": 20
+   "src": 24
   }
  ]
 }

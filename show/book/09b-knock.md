@@ -15,6 +15,10 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 (2:51 a.m. JUNE and FELIX are still laughing about the game show. Then:)
 @sfx 2.4 three hard, heavy knocks on an apartment front door late at night, in a quiet building
 (They freeze and look at each other. Blackout.)
-@do JUNE look door 4
-@do FELIX look door 4
+@do JUNE look door 1.4
+@do FELIX look door 1.4
+@beat 1.2
+@do JUNE look FELIX 3
+@do FELIX look JUNE 3
+@beat 0.9
 @set blackout 1

@@ -294,9 +294,11 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     }
   }
   const lastEnd = prev ? prev.end : HEAD;
+  // beats after the last line or effect hold the scene open (09b's look to the door, then at each other, then the blackout)
+  const trailing = pending.reduce((s, x) => s + (x.kind === 'beat' ? x.seconds : 0), 0);
   flush(undefined);
   events.sort((a, b) => a.t - b.t || a.src - b.src);
-  const total = Math.round((lastEnd + TAIL) * SR);
+  const total = Math.round((lastEnd + trailing + TAIL) * SR);
   const duration = total / SR;
   const duck = duckEnvelope(placed, total);
 
