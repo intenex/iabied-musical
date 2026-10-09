@@ -20,6 +20,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do JUNE switch lamp on
 @do FELIX stand ~
 FELIX: [determined, fired up, keeping his voice down] No. I've listened all night. [firm] Now you listen to me.
+@do JUNE sit chair-june ~
 JUNE: [a little surprised, open] Okay.
 FELIX: [steady, building] That was one story. Every big technology was dangerous. Planes crashed. Bridges fell. [passionate] And we learned. We tested. We fixed it. [proud, certain] That's engineering.
 JUNE: [sincere, gentle] You're right. That's exactly how engineering works.

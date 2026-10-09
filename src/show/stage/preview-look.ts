@@ -21,6 +21,7 @@ export const PREVIEW_MARKS: Record<string, [number, number]> = {
   porch: [2.9, 0.9],
   outside: [3.4, 0.9],
   doorway: [-2.3, -0.4],
+  'lamp-switch': [-1.95, -0.1],
   hall: [-3.4, -0.4],
   window: [0.2, -1.7],
   freezer: [-1.7, -1.5],

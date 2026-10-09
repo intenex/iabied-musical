@@ -26,9 +26,10 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  *   @do NAME close <opening>      opening's handle mark first (standing up if seated); the prop changes
  *                                 when the hand is on the handle (`since`), with `by` = NAME. `ajar`
  *                                 opens it part way (someone keeping hold of it, talking through the gap)
- *   @do NAME switch lamp off|on   the lamp by its pull cord: from a chair or the table mark the hand just
- *                                 reaches up (no walk); from elsewhere, a walk to the table first. The prop
- *                                 changes when the hand is on the cord (`since`), `by` = NAME, like an opening
+ *   @do NAME switch lamp off|on   the lamp by its wall switch beside the hall doorway: a walk to the
+ *                                 lamp-switch mark first (standing up if seated), the prop changes when the
+ *                                 hand is on the switch (`since`), `by` = NAME, like an opening; follow with
+ *                                 a sit or go to bring them back
  *   A trailing ~ starts the action with the next line instead of in the gap after the previous one.
  *
  * ── @set ─────────────────────────────────────────────────────────────────
@@ -75,15 +76,16 @@ export const REACH = 0.35;
 export const STEP = 0.6;
 
 /** where someone stands to work each opening (or the lamp), from inside the flat and from the porch side;
- *  `from`: marks it can be worked from without moving (the lamp's cord hangs over the table) */
+ *  `from`: marks it can be worked from without moving */
 export const OPERATE: Record<string, { inside: string; outside: string; near: string[]; closeFrom?: string[]; from?: string[] }> = {
   // an ajar or open front door is pushed shut from the room side of its leaf: from just inside it too
   door: { inside: 'door-handle', outside: 'porch', near: ['door', 'porch', 'door-hold'], closeFrom: ['door-handle', 'door', 'door-hold'] },
   window: { inside: 'window-handle', outside: 'window-handle', near: ['window'] },
   freezer: { inside: 'freezer-handle', outside: 'freezer-handle', near: ['freezer', 'fridge', 'counter'] },
-  lamp: { inside: 'table', outside: 'table', near: ['chair-june', 'chair-felix'], from: ['chair-june', 'chair-felix', 'table'] },
+  // the lamp is switched at the wall by the hall doorway: a cord high enough to clear faces was out of every reach
+  lamp: { inside: 'lamp-switch', outside: 'lamp-switch', near: ['doorway'] },
 };
-/** the hand stays on the lamp's cord this long after the pull (s) */
+/** the hand stays on the lamp's switch this long after the click (s) */
 export const PULL = 0.3;
 const PORCH_SIDE: ReadonlySet<string> = new Set(['porch', 'outside']);
 /** walking between these two marks goes through the front door */
@@ -256,7 +258,7 @@ export class Blocking {
         tHand = start + dur + REACH;
       }
       pending.push({ t: tHand, prop, value, by: a.id });
-      // a close is a push (the set's closers carry the leaf home), so the hand is free at once; a cord is a short pull
+      // a close is a push (the set's closers carry the leaf home), so the hand is free at once; a switch is a short press
       busy[a.id] = tHand + (prop === 'lamp' ? PULL : value === 'closed' ? 0.15 : SWING * 0.6);
       return tHand;
     };
@@ -342,7 +344,7 @@ export class Blocking {
           break;
         }
         case 'switch': {
-          // `switch lamp off|on`: by the cord, from where they are if it's in reach
+          // `switch lamp off|on`: at the wall switch
           if (instant(op)) props[x] = { value: y, prev: props[x]?.value, since: -1e9, by: a.id };
           else operate(a, x, y, t0);
           break;

@@ -39,9 +39,10 @@ OKAFOR: [grumbling, walking away] Keep it down.
 @beat 1.0
 FELIX: [quietly, scared] How would it actually go? [serious] Not a fable.
 JUNE: [softly, careful] I can make one up. [quiet] The path's invented. [hushed, certain] The ending isn't.
-(JUNE reaches up and pulls the lamp's cord. Only the blue glow of her laptop is left.)
+(JUNE gets up and switches off the light at the wall. Only the blue glow of her laptop is left.)
 @do JUNE switch lamp off
 @beat 0.8
+@do JUNE sit chair-june ~
 JUNE: [hushed, a dry edge] A lab. Let's call it Galvanic.
 @do FELIX sit chair-felix ~
 FELIX: [dry, weary] Let's not.
