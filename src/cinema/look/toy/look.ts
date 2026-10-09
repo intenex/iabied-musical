@@ -510,11 +510,21 @@ class ToyLook implements Look {
     return heads;
   }
 
+  /**
+   * a single or close whose other has gone (out the door) is framed toward whoever the subject looks at instead, if
+   * they're on stage: 10's close on Felix after Okafor left, turned to June, was shot from Okafor's side, from behind
+   */
+  private standIn(shot: StageFrame['shot'], heads: Record<string, THREE.Vector3>, t: number): Record<string, THREE.Vector3> {
+    if (!shot.subject || !shot.other || heads[shot.other] || !heads[shot.subject]) return heads;
+    const look = this.scene.blocking.at(t).actors[shot.subject]?.look ?? this.scene.director.actor(shot.subject, t).lookAt;
+    return look && heads[look] ? { ...heads, [shot.other]: heads[look] } : heads;
+  }
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
     const k0 = plan.twoAs && f.shot.kind === 'two' ? 'ots' : f.shot.kind;
     const kind = plan.asSingle && k0 === 'ots' ? 'single' : k0;
     const shot = kind === f.shot.kind ? f.shot : ({ ...f.shot, kind } as typeof f.shot);
+    if (kind === 'single' || kind === 'close') heads = this.standIn(f.shot, heads, f.t);
     let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
@@ -724,7 +734,7 @@ class ToyLook implements Look {
           const ts = sh.t0 + (t1 - sh.t0) * k;
           const fs = frameAtT(f, ts);
           const holds = this.perf.pose(fs, ctx);
-          const heads = this.headsNow();
+          const heads = subjectKind === 'ots' ? this.headsNow() : this.standIn(sh, this.headsNow(), ts);
           const a = heads[sh.subject!];
           const b = sh.other ? heads[sh.other] : undefined;
           if (!a) continue;
@@ -744,7 +754,10 @@ class ToyLook implements Look {
       const checksFor = (k: 'single' | 'close') => (samples.some((sm) => sm.blockers.length) ? sampleAt(TIGHT_CHECKS, k) : []);
       // (an over-the-shoulder needs its shoulder: a partner off stage at the shot's middle, gone out the door, makes it a
       // single on the subject: 10's 43.48 was an over-the-shoulder on Okafor after he'd left)
-      const partner = !!samples[Math.floor(samples.length / 2)].b;
+      const mid = samples[Math.floor(samples.length / 2)];
+      // (and one on someone out on the landing, seen in through the open door, plays as a single: over the shoulder of
+      // whoever holds the door their head fills the frame's side, the leaf the other: 10's Okafor)
+      const partner = !!mid.b && !(mid.leaf && mid.a.x > DOOR.wallX);
       if (kindP === 'ots') {
         const ots = partner ? bestOts(samples, base.pos, P, aspect) : { clear: false, fgOut: false, err: Infinity, D: 0, th: 0, hk: 0 };
         // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
@@ -755,7 +768,9 @@ class ToyLook implements Look {
           for (const sm of samples) {
             const fs = frameAtT(f, sm.t);
             this.perf.pose(fs, ctx);
-            let cam = frameShot({ ...fs.shot, kind: 'single' }, this.headsNow(), { wide: base, portrait: P, scale: HEAD, t: sm.t });
+            const hs = this.standIn(fs.shot, this.headsNow(), sm.t);
+            if (fs.shot.other) sm.b = hs[fs.shot.other];
+            let cam = frameShot({ ...fs.shot, kind: 'single' }, hs, { wide: base, portrait: P, scale: HEAD, t: sm.t });
             if (P) cam = this.portraitSingle({ ...fs, shot: { ...fs.shot, kind: 'single' } }, cam) ?? cam;
             sm.cam = cam;
           }

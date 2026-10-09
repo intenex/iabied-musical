@@ -88,11 +88,11 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
     // 25°: the leaf stands 24 cm off the `door` mark (a body clears it), its latch edge and lever within reach of
     // both `door` and `door-handle`, and from the master the landing shows through the gap
     ajar: 0.25,
-    // 50°: 10's half-open door at 2:51 a.m., wide enough for an inside camera to see Okafor on the porch past Felix
-    // (at 25° the 0.4 m gap at the jamb was all, and Felix at `door-handle` stood in it). Not for the `door` mark:
-    // the leaf passes 5 cm from it (00 and 01 keep 'ajar'). From `door-handle` the lever is 0.65 m off (0.42 at
-    // 25°), past Felix's reach, so his hand comes off it; the leaf's free edge is 0.55 m off
-    half: 0.5,
+    // about 65°: 10's half-open door at 2:51 a.m., wide enough for an inside camera to see Okafor on the porch past
+    // Felix (at 25° the 0.4 m gap at the jamb was all, and Felix at `door-handle` stood in it; at 50° his head still
+    // filled a third of Okafor's singles). Not for the `door` mark: the leaf passes it (00 and 01 keep 'ajar'). From
+    // `door-handle` the lever is out of reach, so his hand holds the leaf's free edge (perform.ts EDGE_HOLD)
+    half: 0.62,
     leaf: [
       [0, 0.006, 0],
       [DOOR.leafThick, DOOR.height - 0.006, DOOR.leafW],
