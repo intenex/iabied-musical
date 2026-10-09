@@ -258,8 +258,12 @@ export const MARK_POS: Record<string, MarkPos> = {
   freezer: { x: 1.47, z: -1.32, yaw: 2.52 },
   fridge: { x: 1.92, z: -1.22, yaw: PI },
   // where someone stands to work an opening by its handle, clear of the leaf's swing (set-openings.ts)
-  /** the front door's latch side, inside: the room-side lever within reach, the swing passing in front */
-  'door-handle': { x: 1.96, z: -0.08, yaw: 2.35 },
+  /**
+   * the front door's latch side, inside: the room-side lever within reach, the swing passing in front; 0.4 m in from
+   * the right wall, so a head turned to the porch through the ajar gap (10) clears the leaf's edge and the feet clear
+   * the entry bench (at x 1.96 the head was 1.3-2.4 cm into the leaf)
+   */
+  'door-handle': { x: 1.86, z: -0.06, yaw: 2.35 },
   /** holding the fully open front door by its free edge, just beyond the leaf's swing: let go and the closer swings it
    *  shut away from you (and clear of anyone walking out between the table and the door) */
   'door-hold': { x: 1.2, z: -1.08, yaw: 2.3 },
@@ -362,9 +366,16 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.056, KITCHEN.stove.burner[2]], yaw: 0.4 },
 };
 
-// look-dev: &toyrest=plate:x,z;mug:x,z[,yaw] moves rest spots for an A/B (the plate carries its sandwich); with
+// look-dev: &toyrest=plate:x,z;mug:x,z[,yaw] moves rest spots for an A/B (the plate carries its sandwich), and
+// &toymark=door-handle:x,z[,yaw] moves a mark (the look's placement only; the engine's walk timings stay); with
 // `render/toy-qa.ts --q '&toyrest=…'` it tries a layout against the whole scene before it is committed
 if (typeof location !== 'undefined') {
+  for (const kv of (new URLSearchParams(location.search).get('toymark') ?? '').split(';').filter(Boolean)) {
+    const [k, v] = kv.split(':');
+    const [x, z, yaw] = v.split(',').map(Number);
+    const m = MARK_POS[k];
+    if (m) MARK_POS[k] = { x, z, yaw: yaw !== undefined && !Number.isNaN(yaw) ? yaw : m.yaw };
+  }
   for (const kv of (new URLSearchParams(location.search).get('toyrest') ?? '').split(';').filter(Boolean)) {
     const [k, v] = kv.split(':');
     const [x, z, yaw] = v.split(',').map(Number);
