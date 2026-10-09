@@ -64,9 +64,11 @@ const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
 /** how far a chair slides out for its sitter to get in or out (m; look.ts slides the chair by chairOffset) */
-export const CHAIR_OUT = 0.24;
+export const CHAIR_OUT = 0.32;
 /** seated, chair and sitter scoot in together after they settle, and out again before standing (s) */
-const SCOOT = { delay: 0.2, dur: 0.6, lead: 0.7 };
+const SCOOT = { delay: 0.2, dur: 0.8, lead: 0.9 };
+/** scooting, the feet step (one, then the other) instead of dragging: each foot's share of the scoot, and its lift (m at S 1.45) */
+const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
 /** where a page being read is held, from the head (m at S 1.45): forward, down (its top under the chin), out to the holding hand's side (clear of the face from the front) */
@@ -86,6 +88,8 @@ const HANDLE_KEEP = 1.02;
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
 const PHONE_GRIP_SHIFT = 0.045;
+/** flat things laid down by a palm-down hand: held end for end when their landing would point the fingers back at the elbow (slabFlip) */
+const FLIP_PROPS = new Set(['phone', 'sandwich']);
 /** how far below the mug's own grip (its middle) the hand holds it (m) */
 const MUG_GRIP_DROP = 0.014;
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
@@ -100,6 +104,12 @@ const CLASP = { apart: 0.06, under: 0.022, top: 0.048 };
 const BOX_REST = { turn: 0.7, out: 0.31, drop: -0.1 };
 /** fingers on a carried box: nearly flat along its side (curled fingers would sink into the wall) */
 const BOX_FINGERS: FingerPose = { curl: [0.14, 0.16, 0.18], tip: 0.4, spread: 0.04, thumb: 0.05, thumbCurl: 0.05 };
+/**
+ * leaning back in the chair, the neck takes back this share of the lean so the face stays level (the look turns the head
+ * only part of the way, so a reclined chest left the head tipped back, the eyes rolled down to the other and the lids
+ * following them: it read as sleepy)
+ */
+const HEAD_LEVEL = 0.5;
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -244,6 +254,9 @@ export function along(path: XZ[], s: number) {
   return { x: b[0], z: b[1], yaw: 0 };
 }
 
+/** a shoe's sole on the floor plan (foot space, m at S 1: origin at the ankle): half-width, half-length, and its centre ahead of the ankle */
+const SOLE = { hw: 0.036, hl: 0.062, zc: 0.028 };
+
 interface Gait {
   pelvis: THREE.Vector3;
   yaw: number;
@@ -258,10 +271,14 @@ interface Gait {
  * step that brings the trailing foot beside the other. Each step owns an equal stretch of the body's
  * travel; within it the swing foot arcs from its last plant to its next while the other stays put.
  */
-function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number): Gait {
+export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number): Gait {
   const Dm = c.dims;
   const stepLen = 0.32 * Dm.hip / 0.8 + 0.18;
   const n = Math.max(2, Math.round(L / stepLen));
+  // the first step is the right foot's, unless the walk sets off turning left: then the left foot leads into the turn
+  // (a right foot first would cross in front of the left)
+  const first: 'L' | 'R' = path.length > 1 && lerpAngle(0, Math.atan2(path[1][0] - path[0][0], path[1][1] - path[0][1]) - yawIn, 1) > 0.35 ? 'L' : 'R';
+  const second: 'L' | 'R' = first === 'R' ? 'L' : 'R';
   const step = L / n;
   const m = n + 1;
   const per = L / m;
@@ -272,12 +289,12 @@ function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, 
     // steps 1..kk completed; the last one this foot took decides its spot
     let s = 0;
     for (let j = 1; j <= kk; j++) {
-      const mover: 'L' | 'R' = j === m ? (n % 2 === 1 ? 'L' : 'R') : j % 2 === 1 ? 'R' : 'L';
+      const mover: 'L' | 'R' = j === m ? (n % 2 === 1 ? second : first) : j % 2 === 1 ? first : second;
       if (mover === foot) s = j >= n ? L : j * step;
     }
     return s;
   };
-  const mover: 'L' | 'R' = k === m ? (n % 2 === 1 ? 'L' : 'R') : k % 2 === 1 ? 'R' : 'L';
+  const mover: 'L' | 'R' = k === m ? (n % 2 === 1 ? second : first) : k % 2 === 1 ? first : second;
   const lift = 0.06 * Dm.hip / 0.8;
   const footAt = (foot: 'L' | 'R'): FootPose => {
     const from = plantAfter(foot, k - 1);
@@ -296,6 +313,36 @@ function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, 
     return { pos: V(a.x + lat.x, Dm.ankle + h, a.z + lat.z), yaw: fy + (foot === 'L' ? 0.08 : -0.08), pitch };
   };
   const feet = { L: footAt('L'), R: footAt('R') };
+  // the swinging foot passes beside the planted one, never through it: a turn (into a chair, round a corner) can bring
+  // its arc across the other's toe or heel. Its sole is moved out of the planted one's (plus a gap) the shortest way:
+  // out to its own side, or ahead of the toe, or behind the heel (never across to the other side: the legs would cross)
+  {
+    const sw = feet[mover], pl = feet[mover === 'L' ? 'R' : 'L'];
+    const S = Dm.ankle / 0.055;
+    const hw = SOLE.hw * S, hl = SOLE.hl * S, zc = SOLE.zc * S, gap = 0.012;
+    const out = mover === 'L' ? 1 : -1;
+    for (let it = 0; it < 2; it++) {
+      const pf = V(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), pq = leftOf(pl.yaw).multiplyScalar(out);
+      const sf = V(Math.sin(sw.yaw), 0, Math.cos(sw.yaw)), sq = leftOf(sw.yaw);
+      // the push each way would need: out to the side, ahead, behind
+      let side = 0, ahead = 0, behind = 0, hit = false;
+      for (const lx of [-1, 0, 1])
+        for (const lz of [-1, 0, 1]) {
+          const rel = sw.pos.clone().addScaledVector(sq, lx * hw).addScaledVector(sf, zc + lz * hl).sub(pl.pos);
+          const x = rel.dot(pq), z = rel.dot(pf) - zc;
+          if (Math.abs(x) >= hw + gap || Math.abs(z) >= hl + gap) continue;
+          hit = true;
+          side = Math.max(side, hw + gap - x);
+          ahead = Math.max(ahead, hl + gap - z);
+          behind = Math.max(behind, hl + gap + z);
+        }
+      if (!hit) break;
+      const m = Math.min(side, ahead, behind);
+      if (m === side) sw.pos.addScaledVector(pq, side);
+      else if (m === ahead) sw.pos.addScaledVector(pf, ahead);
+      else sw.pos.addScaledVector(pf, -behind);
+    }
+  }
   const a = along(path, D);
   const yaw = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.22, u)), yawOut, ss(0.78, 1, u));
   // the pelvis over the feet: travel along the path, sway toward the stance foot, bob highest at mid-swing
@@ -380,10 +427,11 @@ interface OpNow {
 }
 
 /**
- * where someone stands to sit in a chair (or after getting up): just ahead of the hip point, clear of the table's
- * edge (the layout's seat front would put the thighs inside the table); the chair is slid out of the way by then
+ * where someone stands to sit in a chair (or after getting up): just behind the hip point (+ = toward the table), the
+ * backs of the legs near the front of the slid-out chair, the thighs well clear of the table's edge as the walk turns
+ * in (the layout's seat front, 10 cm toward the table, put Felix's thighs into the top); the chair is slid out by then
  */
-const SEAT_STAND = 0.04;
+const SEAT_STAND = -0.04;
 export function seatStand(seat: string): { x: number; z: number } {
   const S = SEATS[seat as 'chair-june'];
   return { x: S.hip[0] + Math.sin(S.yaw) * SEAT_STAND, z: S.hip[2] + Math.cos(S.yaw) * SEAT_STAND };
@@ -472,6 +520,26 @@ export class Performer {
       return CHAIR_OUT * Math.max(1 - inK, outK);
     }
     return 0;
+  }
+
+  /**
+   * the scoot (chair and sitter sliding in after the sit, or out before the stand) an actor seated at `seat` is in at
+   * t: the chair offsets it runs between and how far through it is (raw time share), or null
+   */
+  private scootAt(id: CastId, seat: string, t: number): { from: number; to: number; r: number } | null {
+    const spans = this.postures.get(id);
+    if (!spans) return null;
+    const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 <= t + 1e-6);
+    const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
+    if (sat) {
+      const t0 = sat.t1 + SCOOT.delay;
+      if (t >= t0 && t <= t0 + SCOOT.dur) return { from: CHAIR_OUT, to: 0, r: (t - t0) / SCOOT.dur };
+    }
+    if (next) {
+      const t0 = next.t0 - SCOOT.lead, t1 = next.t0 - 0.05;
+      if (t >= t0 && t <= t1) return { from: this.chairOffset(seat, t0), to: CHAIR_OUT, r: (t - t0) / (t1 - t0) };
+    }
+    return null;
   }
 
   constructor(readonly scene: SceneInfo, chars: Map<CastId, ToyCharacter>) {
@@ -696,12 +764,20 @@ export class Performer {
       const seatO = { ...at.seat, hip: [at.seat.hip[0] - sfw.x * o, at.seat.hip[1], at.seat.hip[2] - sfw.z * o] as [number, number, number] };
       const seated = sitPose(c, seatO, TABLE, {}, { lean: 0.12 });
       const stand = standPose(c, at.x, at.z, at.seat.yaw);
-      // scooting in or out while seated: the feet shuffle with the body (lifted a touch, never dragged)
+      // scooting in or out while seated: the feet step after the body, one and then the other, lifted (never dragged)
       if (st.postureU >= 1 && st.posture === 'sit') {
-        const o2 = this.chairOffset(st.to, t + 0.05);
-        const speed = Math.abs(o2 - o) / 0.05;
-        const lift = Math.min(1, speed / 0.4) * 0.025 * (c.S / 1.45);
-        for (const fs of ['L', 'R'] as const) seated.feet[fs].pos.y += lift * (0.6 + 0.4 * Math.sin(t * 22 + (fs === 'L' ? 0 : Math.PI)));
+        const sc = this.scootAt(plan.id, st.to, t);
+        if (sc) {
+          for (const fs of ['L', 'R'] as const) {
+            // (the foot lifts first, travels while it's up, and sets down: never sliding along the floor)
+            const raw = clamp((sc.r - (fs === 'L' ? 0 : 1 - SCOOT_STEP.share)) / SCOOT_STEP.share, 0, 1);
+            const k = minJerk(clamp((raw - 0.2) / 0.6, 0, 1));
+            const oF = sc.from + (sc.to - sc.from) * k;
+            const seatF = { ...at.seat, hip: [at.seat.hip[0] - sfw.x * oF, at.seat.hip[1], at.seat.hip[2] - sfw.z * oF] as [number, number, number] };
+            const f = sitPose(c, seatF, TABLE, {}, { lean: 0.12 }).feet[fs];
+            seated.feet[fs] = { ...f, pos: f.pos.clone().addScaledVector(UP, Math.sin(Math.PI * raw) * SCOOT_STEP.lift * (c.S / 1.45)), pitch: (f.pitch ?? 0) + 0.2 * Math.sin(Math.PI * raw) };
+          }
+        }
       }
       // the sit itself: hips go back and down onto the seat while the torso leans forward
       const u = minJerk(sitBlend);
@@ -731,6 +807,10 @@ export class Performer {
       // the persistent lean (lean-in / sit-back)
       const lean = this.leanAt(plan, t) * u;
       if (lean !== 0) applyLean(c, body, lean, seatO);
+      if (lean < 0) {
+        const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+        this.headAdd.set(body, { ...h, pitch: h.pitch - 0.24 * lean * HEAD_LEVEL });
+      }
     } else {
       body = standPose(c, at.x, at.z, faceYaw);
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
@@ -1003,6 +1083,7 @@ export class Performer {
       }
       case 'back': {
         lean = -0.3;
+        head.pitch = -lean * HEAD_LEVEL;
         const p2 = body.pelvis.clone().addScaledVector(fw, -0.03 * S);
         const a2 = armsOnTable(c, p2, body.yaw, (body.spine?.lean ?? 0) + lean, TABLE, 1.3, 0.15);
         for (const s of ['L', 'R'] as const) {
@@ -1205,15 +1286,15 @@ export class Performer {
       const e = lastPut.e;
       // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
       const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
-      const flip = this.phoneFlip(plan, e);
+      const flip = this.slabFlip(plan, e);
       const u = (t - e.t) / PUT.carry;
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       for (const s of hands) {
         busy.add(s);
+        const gUse = spotM ? this.gripFor(ctx, e.prop, s, e.hand === 'B', flip) : null;
+        const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
-        if (!spotM) continue;
-        const gUse = this.gripFor(ctx, e.prop, s, e.hand === 'B', flip);
-        const target = this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop);
+        if (!spotM || !gUse || !target) continue;
         const a = body.arms[s];
         if (u < 1) {
           const k = minJerk(u);
@@ -1256,16 +1337,17 @@ export class Performer {
     for (const [prop, e] of held) {
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       const picking = e.t > 0.05 && t < e.t + PICK.reach + PICK.lift;
-      const flip = this.phoneFlip(plan, e);
+      const flip = this.slabFlip(plan, e);
       for (const s of hands) {
         busy.add(s);
+        // where it lies, as the set lays it (the phone face down until it's up)
+        const fromM = picking ? propMatrix(prop, this.droppedAtBefore(plan, prop, e.t), this.facedownAt(prop, e.t - 0.02)) : null;
+        const gUse = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
+        const reachT = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : null;
         const hp = this.holdPose(plan, body, prop, s, seated, at, t, st, flip);
         const a = body.arms[s];
         if (picking) {
-          // where it lies, as the set lays it (the phone face down until it's up)
-          const fromM = propMatrix(prop, this.droppedAtBefore(plan, prop, e.t), this.facedownAt(prop, e.t - 0.02));
-          const gUse = this.gripFor(ctx, prop, s, e.hand === 'B', flip);
-          const target = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : hp;
+          const target = reachT ?? hp;
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
             a.wrist.lerp(target.wrist, k);
@@ -1576,8 +1658,8 @@ export class Performer {
 
   /**
    * the grip (prop space) a hand uses: the set's, its second for the box's left hand, the mirrored corner for a
-   * left-hand letter; `flip` turns the phone end for end in the hand (phoneFlip: so the hand lays it down fingers
-   * forward, never bent back toward the elbow)
+   * left-hand letter; `flip` turns the phone or the sandwich end for end in the hand (slabFlip: so the hand lays it
+   * down fingers forward, never bent back toward the elbow)
    */
   private gripFor(ctx: PerformCtx, prop: string, hand: 'L' | 'R', both: boolean, flip = false): THREE.Matrix4 {
     if (both && hand === 'L') return ctx.grip(prop, true) ?? ctx.grip(prop) ?? new THREE.Matrix4();
@@ -1585,7 +1667,7 @@ export class Performer {
     // the phone sits in the palm and runs out toward the fingers (gripped at its centre, half of it lay over the wrist);
     // held end for end, the grip moves to the other end so it still runs toward the fingers
     if (prop === 'phone') g = new THREE.Matrix4().makeTranslation(0, 0, flip ? -PHONE_GRIP_SHIFT : PHONE_GRIP_SHIFT).multiply(g);
-    if (prop === 'phone' && flip) g = g.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+    if (flip && FLIP_PROPS.has(prop)) g = g.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
     // a mug held a little below the middle, so the thumb stays under the rim
     if (prop === 'mug' || prop === 'mug2') g = new THREE.Matrix4().makeTranslation(0, -MUG_GRIP_DROP, 0).multiply(g);
     return hand === 'L' ? mirrorGrip(g) : g;
@@ -1611,24 +1693,24 @@ export class Performer {
 
   private flips = new Map<string, boolean>();
   /**
-   * a phone is held end for end when its landing asks for it: where it will be put down (or rests, if it's held to
-   * the end), the hand that lays it there must point its fingers forward, away from the shoulder; with the set's
-   * grip the fingers would point back at the elbow (the wrist bent double, the phone inside the forearm). Decided
-   * once per hold (pure), so the phone never turns in the hand.
+   * a phone or a sandwich is held end for end when its landing asks for it: where it will be put down (or rests, if
+   * it's held to the end), the hand that lays it there must point its fingers forward, away from the shoulder; with
+   * the set's grip the fingers would point back at the elbow (the wrist bent double, the prop inside the forearm).
+   * Decided once per hold (pure), so it never turns in the hand.
    */
-  private phoneFlip(plan: ActorPlan, e: HandEvent): boolean {
-    if (e.prop !== 'phone' || !this.ctx) return false;
-    const key = `${plan.id}|${e.t}`;
+  private slabFlip(plan: ActorPlan, e: HandEvent): boolean {
+    if (!FLIP_PROPS.has(e.prop) || !this.ctx) return false;
+    const key = `${plan.id}|${e.prop}|${e.t}`;
     const hit = this.flips.get(key);
     if (hit !== undefined) return hit;
-    const drop = plan.hands.find((h) => h.prop === 'phone' && h.verb !== 'hold' && h.t > e.t);
+    const drop = plan.hands.find((h) => h.prop === e.prop && h.verb !== 'hold' && h.t > e.t);
     const tAt = Math.min(this.scene.timing.duration, drop ? drop.t + PUT.carry : this.scene.timing.duration);
     const st = this.scene.blocking.at(tAt).actors[plan.id];
-    const spot = propMatrix('phone', drop ? st?.to : undefined, this.facedownAt('phone', tAt + 0.02));
+    const spot = propMatrix(e.prop, drop ? st?.to : undefined, this.facedownAt(e.prop, tAt + 0.02));
     let flip = false;
     if (spot && st) {
       const hand = e.hand === 'B' ? 'R' : e.hand;
-      const H = spot.clone().multiply(this.gripFor(this.ctx, 'phone', hand, false, false));
+      const H = spot.clone().multiply(this.gripFor(this.ctx, e.prop, hand, false, false));
       const Z = new THREE.Vector3().setFromMatrixColumn(H, 2).setY(0);
       flip = Z.dot(fwdOf(this.place(st).yaw)) < 0;
     }
