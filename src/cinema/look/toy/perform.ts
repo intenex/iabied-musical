@@ -9,7 +9,7 @@ import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { DIMS, type CharId } from './rig.ts';
-import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, type Opening, type HandleWorld } from './set-openings.ts';
+import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 
@@ -127,6 +127,13 @@ const SWITCH = { out: 0.012, press: 0.006, at: 0.1, len: 0.14, letGo: 0.4, up: 0
 /** the index fingertip of the pointing hand in hand space (rig HAND: the index's root, along both its joints, to the
  *  pad's end), scaled with the hand */
 const INDEX_TIP = [0.0138, -0.003, 0.101] as const;
+/**
+ * the front door held half open (`open door half`) by its free edge: the lever swings out of reach as it opens, so the
+ * hand goes from it to the edge (over `move` s from the release), the palm on the edge, the fingers round it, `drop` (m
+ * at S 1.45) under the shoulder, and rides the leaf until the push that shuts it lets go (or a walk sets off). Only
+ * while the edge is within `reach` of the arm (the lean takes up the rest)
+ */
+const EDGE_HOLD = { drop: 0.28, move: 0.5, reach: 1.3, inset: 0.022 };
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
@@ -499,6 +506,8 @@ interface OpEvent {
   since: number;
   by: string;
   opening: boolean;
+  /** the openness it goes to (0 shut … 1 open) */
+  u: number;
 }
 /** an operation in progress for an actor at t */
 interface OpNow {
@@ -690,7 +699,8 @@ function scanOps(scene: SceneInfo): OpEvent[] {
       const key = `${name}|${p.since}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ name, since: p.since, by: p.by, opening: p.value === 'open' || p.value === 'ajar' || (typeof p.value === 'number' && p.value > 0) });
+      const u = typeof p.value === 'number' ? p.value : valueOpen(name, p.value);
+      out.push({ name, since: p.since, by: p.by, opening: u > 0, u });
     }
   }
   return out;
@@ -2235,6 +2245,55 @@ export class Performer {
     if (typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-switch] ${plan.id} t ${t.toFixed(2)} w ${w.toFixed(2)} hand ${s} shoulder-tip ${sh.distanceTo(tip).toFixed(3)} arm ${(c.dims.upper + c.dims.fore).toFixed(3)}`);
   }
 
+  /** a door opened half (EDGE_HOLD) by its opener, held by the edge until `next` shuts it (if they shut it) */
+  private edgeHeld(op: OpEvent, next: OpEvent | undefined) {
+    const sp = OPENINGS[op.name];
+    return op.name === 'door' && op.opening && op.u > (sp.ajar ?? 0.3) + 0.1 && op.u < 0.9 && (!next || next.by === op.by);
+  }
+  /** the door's free edge as a handle at openness u, the hand coming from the shoulder's side of the leaf */
+  private edgeGrip(c: ToyCharacter, u: number, shoulder: THREE.Vector3): HandleWorld {
+    const lf = OPENINGS.door.leaf;
+    const m = leafMatrix('door', u);
+    const q = new THREE.Quaternion().setFromRotationMatrix(m);
+    const xW = V(1, 0, 0).applyQuaternion(q), zW = V(0, 0, 1).applyQuaternion(q);
+    const y = clamp(shoulder.y - EDGE_HOLD.drop * (c.S / 1.45), lf[0][1] + 0.3, lf[1][1] - 0.3);
+    // (the grip's bar is the edge itself: the middle of the leaf's thickness, just in from the edge)
+    const pos = V((lf[0][0] + lf[1][0]) / 2, y, lf[1][2] - EDGE_HOLD.inset).applyMatrix4(m);
+    const side = shoulder.clone().sub(pos).dot(xW) > 0 ? 1 : -1;
+    // the palm on the edge (the back of the hand away from it), the fingers across it to the leaf's far face
+    const hq = frameZY(xW.clone().multiplyScalar(-side), zW);
+    return { pos, out: xW.clone().multiplyScalar(side), axis: V(0, 1, 0), grip: new THREE.Matrix4().compose(pos, hq, V(1, 1, 1)) };
+  }
+  /** the hand through a half-open door's hold: on the lever, across to the edge, riding it until the shutting push lets go */
+  private edgeHold(plan: ActorPlan, op: OpEvent, next: OpEvent | null, hand: 'L' | 'R', t: number, body: BodyPose, lever: HandleWorld, stay: number): OpNow | null {
+    const c = plan.c;
+    const sg = hand === 'L' ? 1 : -1;
+    const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+    const arm = c.dims.upper + c.dims.fore;
+    const st = this.scene.blocking.at(t).actors[plan.id];
+    const u = openness(this.scene.blocking.at(t), 'door');
+    const edgeNow = this.edgeGrip(c, u, sh);
+    // (out of reach even with the lean: as any other door)
+    if (sh.distanceTo(this.edgeGrip(c, op.u, sh).pos) > arm * EDGE_HOLD.reach || !st) return null;
+    const tRel = op.since + SWING * smoothInv(HANDLE_OP.door.release);
+    const tEnd = next ? next.since + SWING * 0.35 : Infinity;
+    const w = minJerk(ss(op.since - REACH, op.since, t)) * (1 - minJerk(ss(tEnd, tEnd + OPERATE_LET_GO, t))) * (next ? 1 : stay);
+    if (w <= 0) return null;
+    // lever → edge: the grip frame carried across (position and turn)
+    const k = minJerk(ss(tRel - 0.1, tRel - 0.1 + EDGE_HOLD.move, t));
+    let handle = edgeNow;
+    if (k < 1) {
+      const p0 = V(), q0 = new THREE.Quaternion(), p1 = V(), q1 = new THREE.Quaternion(), sc = V();
+      lever.grip.decompose(p0, q0, sc);
+      edgeNow.grip.decompose(p1, q1, sc);
+      const pos = p0.lerp(p1, k), qq = q0.slerp(q1, k);
+      handle = { pos, out: edgeNow.out, axis: edgeNow.axis, grip: new THREE.Matrix4().compose(pos, qq, V(1, 1, 1)) };
+    }
+    // (the body turns toward the lever as it opens, as for any door, and back as the hand goes to the edge: holding the
+    // edge it keeps the facing it had, whoever it's talking to through the gap; the leaf swinging shut never turns it)
+    return { op, w, handle, hand, aim: this.edgeGrip(c, op.u, sh).pos, turn: w * (1 - k) };
+  }
+
   private operationAt(plan: ActorPlan, f: StageFrame, body: BodyPose): OpNow | null {
     const t = f.t;
     const id = plan.id;
@@ -2243,7 +2302,11 @@ export class Performer {
     for (const op of this.ops) {
       if (op.by !== id || t < op.since - REACH - NUDGE.turnLead - 0.05) continue;
       const next = this.ops.find((o) => o.name === op.name && o.since > op.since);
-      if (next && t >= next.since - REACH - 0.05) continue;
+      // (a door held half open by its edge: the hold runs on through the push that shuts it, which isn't its own reach)
+      const prev = [...this.ops].reverse().find((o) => o.name === op.name && o.since < op.since);
+      if (!op.opening && prev && this.edgeHeld(prev, op)) continue;
+      const edge = this.edgeHeld(op, next) ? next ?? null : undefined;
+      if (next && edge === undefined && t >= next.since - REACH - 0.05) continue;
       const st = f.state.actors[id];
       if (!st) continue;
       const u = openness(f.state, op.name);
@@ -2254,6 +2317,11 @@ export class Performer {
       const hand = !held.has(pref) ? pref : !held.has(pref === 'L' ? 'R' : 'L') ? (pref === 'L' ? 'R' : 'L') : null;
       const walk = this.untilWalk(id, t);
       const stay = walk >= 99 ? 1 : ss(0.05, 0.45, walk);
+      if (hand && edge !== undefined) {
+        const e = this.edgeHold(plan, op, edge, hand, t, body, handle, stay);
+        if (e && e.w > 0 && (!best || e.w > best.w)) best = e;
+        continue;
+      }
       if (hand) {
         const rel = HANDLE_OP[op.name].release;
         const tRel = op.opening ? op.since + SWING * smoothInv(rel) : op.since + SWING * 0.35;

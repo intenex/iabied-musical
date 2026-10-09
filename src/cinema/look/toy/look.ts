@@ -137,6 +137,9 @@ const PORTRAIT_PROP_PULL = 0.55;
 const PORTRAIT_HEAD_R = 0.22;
 /** establishing shots and wides pan to keep everyone's head inside this share of the half-width */
 const FOLLOW_MARGIN = 0.78;
+/** a wide that can't hold everyone and would lose them all between them follows one (a prop worked within `op` s ranks
+ *  first), held within `margin` of the half-frame */
+const FOLLOW_WHO = { op: 1.2, margin: 0.4 };
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
@@ -1424,19 +1427,49 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   const inv = cam.matrixWorldInverse;
   const hH = Math.atan(Math.tan((c.fov * Math.PI) / 360) * aspect);
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
-  const need = (tt: number) => {
+  // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit)
+  const bearings = (tt: number) => {
     let lo = -Infinity, hi = Infinity;
+    const phis: { id: string; phi: number }[] = [];
     for (const id of ids) {
       const h = approxHeadPure(scene, id, tt);
       if (!h) continue;
       const v = h.applyMatrix4(inv);
       if (v.z > -0.3) continue;
       const phi = Math.atan2(v.x, -v.z);
+      phis.push({ id, phi });
       lo = Math.max(lo, phi - lim);
       hi = Math.min(hi, phi + lim);
     }
+    return { lo, hi, phis };
+  };
+  // not everyone fits (a portrait frame, the two far apart): the pan between them, unless that loses them all at some
+  // moment of the shot; then, for the whole shot, whoever each moment is about (FOLLOW_WHO: working a switch or a door,
+  // then walking or getting up, then talking), between them only when nobody is
+  let follow = false;
+  for (let tt = shot.t0; tt < shot.t1 && !follow; tt += 0.25) {
+    const b = bearings(tt);
+    if (b.lo > b.hi && !b.phis.some((p) => Math.abs(p.phi - (b.lo + b.hi) / 2) < hH)) follow = true;
+  }
+  const need = (tt: number) => {
+    const { lo, hi, phis } = bearings(tt);
     if (lo === -Infinity) return 0;
-    if (lo > hi) return (lo + hi) / 2;
+    if (lo > hi) {
+      const mid = (lo + hi) / 2;
+      if (!follow) return mid;
+      const st = scene.blocking.at(tt);
+      const score = (id: string) => {
+        const a = st.actors[id];
+        const op = Object.values(st.props).some((p) => p?.by === id && Math.abs(p.since - tt) < FOLLOW_WHO.op);
+        return (op ? 4 : 0) + (a && ((a.walkT > 0 && a.walkT < 1) || a.postureU < 1) ? 2 : 0) + (scene.director.actor(id, tt).speaking ? 1 : 0);
+      };
+      const ranked = phis.map((p) => ({ ...p, s: score(p.id) })).sort((a, b) => b.s - a.s);
+      if (ranked.length > 1 && ranked[0].s === ranked[1].s) return mid;
+      const who = ranked[0];
+      // (well inside the frame: the pan eases over the moments round this one)
+      const limF = Math.atan(FOLLOW_WHO.margin * Math.tan(hH));
+      return Math.min(Math.max(0, who.phi - limF), who.phi + limF);
+    }
     return lo > 0 ? lo : hi < 0 ? hi : 0;
   };
   let sum = 0, n = 0;
@@ -1446,6 +1479,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
     n += 5 - Math.abs(k);
   }
   const pan = sum / n;
+  if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(bearings(t).phis.map((p) => [p.id, +p.phi.toFixed(3)]))} lim ${lim.toFixed(3)} need ${need(t).toFixed(3)}`);
   if (Math.abs(pan) < 1e-4) return c;
   // turn the view (not the camera's place) by the pan: a positive angle looks toward camera-space +x
   const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -pan);
