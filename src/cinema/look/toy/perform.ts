@@ -57,6 +57,8 @@ const smoothInv = (y: number) => {
 export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
+/** the spoon as a microphone: the mouth from the head's centre (down, forward, to the hand's side), the wrist this far below it (m at S 1.45), and the ease up and down (s) */
+const MIC = { down: -0.1, fwd: 0.17, side: 0.03, below: 0.14, in: 0.6, out: 0.4, tip: 0.3, elbow: 1.3, slide: 0.04, palm: 0.012 };
 /** a forearm over the table keeps its underside this far above the top (m) */
 const FORE_CLEAR = 0.002;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
@@ -831,7 +833,8 @@ export class Performer {
     for (const [id, b] of bodies) {
       let moved = false;
       for (const s of ['L', 'R'] as const) {
-        if (this.busyHands.get(id)?.has(s)) continue;
+        // (a hand reaching for something on the table rests on the top too: the fingers closing on June's spoon dipped 1.5 cm in)
+        if (this.busyHands.get(id)?.has(s) && !this.pickingHands.has(`${id}|${s}`)) continue;
         const w = b.body.arms[s].wrist;
         if (w.x < x0 - 0.05 || w.x > x1 + 0.05 || w.z < z0 - 0.05 || w.z > z1 + 0.05 || w.y > TABLE.top + 0.15) continue;
         const low = b.plan.c.handLowest(s);
@@ -1632,6 +1635,8 @@ export class Performer {
     const busy = new Set<'L' | 'R'>();
     const c = plan.c;
     this.reachGoals.delete(plan.id);
+    this.pickingHands.delete(`${plan.id}|L`);
+    this.pickingHands.delete(`${plan.id}|R`);
     // what each hand holds right now, from my plan (the Blocking says held/not; the plan says which hand)
     const held = new Map<string, HandEvent>();
     let lastPut: { e: HandEvent; t: number } | null = null;
@@ -1753,12 +1758,19 @@ export class Performer {
         busy.add(s);
         // where it lies, as the set lays it (the phone face down until it's up)
         const fromM = picking ? propMatrix(prop, this.droppedAtBefore(plan, prop, e.t), this.facedownAt(prop, e.t - 0.02)) : null;
-        const gUse = this.spinGrip(plan, e, s, this.gripFor(ctx, prop, s, e.hand === 'B', flip));
+        let gUse = this.spinGrip(plan, e, s, this.gripFor(ctx, prop, s, e.hand === 'B', flip));
+        // (held up as a microphone, the spoon slides down in the fist to its handle's end, the palm round it: held as it
+        // was picked up, 5.5 cm of handle stood out below the hand into the wrist)
+        if (prop === 'spoon') {
+          const mw = this.micAt(plan, t);
+          if (mw > 0) gUse = new THREE.Matrix4().makeTranslation(0, -MIC.palm * mw, -MIC.slide * mw).multiply(gUse);
+        }
         const reachT = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : null;
         const hp = this.holdPose(plan, body, prop, s, seated, at, t, st, flip);
         const a = body.arms[s];
         if (picking) {
           const target = reachT ?? hp;
+          this.pickingHands.add(`${plan.id}|${s}`);
           // (a prop out at the arm's full stretch from the chair: lean in over the reach, back as it lifts)
           if (reachT && seated && e.hand !== 'B') {
             const sg = s === 'L' ? 1 : -1;
@@ -2176,6 +2188,8 @@ export class Performer {
    * the back of the hand toward the holder's shoulder (and a little out), the palm on the near wall, the
    * fingers round the far side; the forearm never passes through the cup
    */
+  /** the hands mid pick-up this frame ("ID|side") */
+  private pickingHands = new Set<string>();
   /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
   private reachGoals = new Map<CastId, { hands: ('L' | 'R')[]; cap: number }>();
   private spins = new Map<string, number>();
@@ -2242,6 +2256,29 @@ export class Performer {
     // a mug held a little below the middle, so the thumb stays under the rim
     if (prop === 'mug' || prop === 'mug2') g = new THREE.Matrix4().makeTranslation(0, -MUG_GRIP_DROP, 0).multiply(g);
     return hand === 'L' ? mirrorGrip(g) : g;
+  }
+
+  /**
+   * how far up a held spoon is as a microphone: from a `raise` the holder makes while holding it (or from the first
+   * frame when the scene seeds the hold seated: 09b opens on 09's game show), until their next gesture or the drop
+   */
+  private micAt(plan: ActorPlan, t: number) {
+    let hold: HandEvent | null = null;
+    for (const e of plan.hands) {
+      if (e.t > t) break;
+      if (e.prop !== 'spoon') continue;
+      hold = e.verb === 'hold' ? e : null;
+    }
+    if (!hold) return 0;
+    const ev = this.scene.timing.events.filter((e) => e.kind === 'do' && e.t >= hold!.t - 0.05).map((e) => ({ t: e.t, w: e.text.trim().split(/\s+/) })).filter((e) => e.w[0] === plan.id);
+    const raise = ev.find((e) => e.w[1] === 'gesture' && e.w[2] === 'raise');
+    const seeded = hold.t <= 0.05 && this.scene.blocking.at(0.06).actors[plan.id]?.posture === 'sit';
+    // (raised once the pickup has lifted it: raised during the reach, the lift swept the spoon up through the chin)
+    const t0 = raise ? Math.max(raise.t, hold.t > 0.05 ? hold.t + PICK.reach + PICK.lift - 0.1 : raise.t) : seeded ? -1 : null;
+    if (t0 === null) return 0;
+    const end = ev.find((e) => e.t > t0 + 0.05 && ((e.w[1] === 'gesture' && e.w[2] !== 'raise') || (e.w[1] === 'drop' && e.w[2] === 'spoon')));
+    const tEnd = end ? end.t : Infinity;
+    return (t0 < 0 ? 1 : ss(t0, t0 + MIC.in, t)) * (Number.isFinite(tEnd) ? 1 - ss(tEnd - MIC.out, tEnd, t) : 1);
   }
 
   private holdsAny(plan: ActorPlan, t: number) {
@@ -2401,6 +2438,20 @@ export class Performer {
     const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
     const base = body.arms[s];
     void at;
+    // a spoon held up like a microphone (09's game show): in front of the chin, upright, the bowl at the mouth
+    if (prop === 'spoon') {
+      const w = this.micAt(plan, t);
+      if (w > 0) {
+        const S1 = c.S / 1.45;
+        const head = approxHead(c, body);
+        const mouth = head.clone().addScaledVector(UP, MIC.down * S1).addScaledVector(fw, MIC.fwd * S1).addScaledVector(lft, sg * MIC.side * S1);
+        const wrist = mouth.clone().addScaledVector(UP, -MIC.below * S1);
+        // (the bowl tipped back to the mouth, so the handle's end points out and down, clear of the forearm)
+        const hand = frameZY(UP.clone().addScaledVector(fw, -MIC.tip).normalize(), fw.clone().addScaledVector(lft, sg * 0.3).normalize());
+        const low = this.holdPose0(plan, body, 'spoon-low', s, seated, at, t);
+        return { wrist: low.wrist.clone().lerp(wrist, minJerk(w)), hand: low.hand.clone().slerp(hand, minJerk(w)), fingers: low.fingers, pole: lft.clone().multiplyScalar(sg * MIC.elbow).add(V(0, -1, 0)) };
+      }
+    }
     switch (prop) {
       case 'box': {
         const ctx = this.ctx!;
