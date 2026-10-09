@@ -4,13 +4,13 @@ import type { ActorState } from '../../../show/stage/blocking.ts';
 import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
-import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, type XZ } from './set-layout.ts';
+import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { DIMS, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, type Opening, type HandleWorld } from './set-openings.ts';
-import { REACH, SWING } from '../../../show/stage/blocking.ts';
+import { REACH, SWING, PULL } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 
 /**
@@ -117,6 +117,16 @@ const SPILLS = new Set(['carton', 'mug', 'mug2', 'glass', 'kettle']);
  * round to the rest of it as the turn goes, the one on the turn's side first, each lifted (m at S 1.45) before it travels
  */
 const OP_STEP = { from: 0.35, lift: 0.04 };
+/**
+ * the lamp's wall switch (by the hall doorway): the hand reaches to it over REACH, the index fingertip on the rocker at
+ * the PropState's `since`, presses it in (m) round `since` + `at` for `len` (s), stays PULL, and comes away over `letGo`.
+ * The tip lands `out` (m) off the plate's centre point on the wall (the rocker stands proud of it), along the wall's
+ * normal; the hand points into the wall, `up` of the way tipped toward the ceiling, the elbow down and a little out.
+ */
+const SWITCH = { out: 0.012, press: 0.006, at: 0.1, len: 0.14, letGo: 0.4, up: 0.35, elbowOut: 0.35 };
+/** the index fingertip of the pointing hand in hand space (rig HAND: the index's root, along both its joints, to the
+ *  pad's end), scaled with the hand */
+const INDEX_TIP = [0.0138, -0.003, 0.101] as const;
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
@@ -326,9 +336,13 @@ interface Gait {
  * step that brings the trailing foot beside the other. Each step owns an equal stretch of the body's
  * travel; within it the swing foot arcs from its last plant to its next while the other stays put.
  */
-export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number): Gait {
+/** a winding walk's plants stay at least this share of the stance's width out to their own side of the other foot */
+const WIND_SIDE = 0.7;
+export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number, stepScale = 1): Gait {
   const Dm = c.dims;
-  const stepLen = 0.32 * Dm.hip / 0.8 + 0.18;
+  // (`stepScale` < 1: shorter, quicker steps, for a walk that winds round close things: long strides through two
+  // turns in a few steps planted one foot across the other)
+  const stepLen = (0.32 * Dm.hip / 0.8 + 0.18) * stepScale;
   const n = Math.max(2, Math.round(L / stepLen));
   // the first step is the right foot's, unless the walk sets off turning left: then the left foot leads into the turn
   // (a right foot first would cross in front of the left)
@@ -339,27 +353,12 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const per = L / m;
   const k = Math.min(m, Math.floor(D / per) + 1);
   const w = clamp((D - (k - 1) * per) / per, 0, 1);
-  // each foot's plant distance after j of its own steps
-  const plantAfter = (foot: 'L' | 'R', kk: number) => {
-    // steps 1..kk completed; the last one this foot took decides its spot
-    let s = 0;
-    for (let j = 1; j <= kk; j++) {
-      const mover: 'L' | 'R' = j === m ? (n % 2 === 1 ? second : first) : j % 2 === 1 ? first : second;
-      if (mover === foot) s = j >= n ? L : j * step;
-    }
-    return s;
-  };
-  const mover: 'L' | 'R' = k === m ? (n % 2 === 1 ? second : first) : k % 2 === 1 ? first : second;
+  const moverOf = (j: number): 'L' | 'R' => (j === m ? (n % 2 === 1 ? second : first) : j % 2 === 1 ? first : second);
+  const mover: 'L' | 'R' = moverOf(k);
   const lift = 0.06 * Dm.hip / 0.8;
-  const footAt = (foot: 'L' | 'R'): FootPose => {
-    const from = plantAfter(foot, k - 1);
-    const to = foot === mover ? plantAfter(foot, k) : from;
-    const moving = foot === mover && to !== from;
-    const e = moving ? minJerk(w) : 0;
-    const s = from + (to - from) * e;
+  // where a foot planted at distance s stands (on the floor) and faces
+  const spotAt = (foot: 'L' | 'R', s: number) => {
     const a = along(path, s);
-    const h = moving ? Math.sin(Math.PI * w) * lift * Math.min(1, (to - from) / (step * 0.8)) : 0;
-    const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (w < 0.5 ? -0.6 : 1) : 0;
     // feet turn into the walk, and out of it to the arrival facing
     const fy = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
     // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
@@ -367,7 +366,38 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     const lat = leftOf(fy).multiplyScalar(Dm.hipX * 1.05 * (foot === 'L' ? 1 : -1));
     // (planted as standing feet are, feetStanding: so a walk sets off from and arrives at them without a shuffle)
     const fw = fwdOf(fy).multiplyScalar(0.01);
-    return { pos: V(a.x + lat.x + fw.x, Dm.ankle + h, a.z + lat.z + fw.z), yaw: fy + (foot === 'L' ? 0.12 : -0.12), pitch };
+    return { p: V(a.x + lat.x + fw.x, 0, a.z + lat.z + fw.z), fy };
+  };
+  // a winding walk (stepScale < 1) keeps each plant to its own side of the other foot's plant before it, at least
+  // WIND_SIDE of the stance's width out in that foot's frame (two turns close together put one foot's plant across
+  // the other's): the plants in step order, each with the offset it needed (zero for any other walk)
+  const plant = { L: { s: 0, off: V() }, R: { s: 0, off: V() } };
+  let to = { s: 0, off: V() };
+  for (let j = 1; j <= k; j++) {
+    const mv = moverOf(j), ot = mv === 'L' ? 'R' : 'L';
+    const sj = j >= n ? L : j * step;
+    const off = V();
+    // (never the closing plants: they land on the standing feet, side by side)
+    if (stepScale < 1 && j < n) {
+      const a = spotAt(mv, sj), o = spotAt(ot, plant[ot].s);
+      o.p.add(plant[ot].off);
+      const pq = leftOf(o.fy).multiplyScalar(mv === 'L' ? 1 : -1);
+      const x = a.p.clone().sub(o.p).dot(pq), need = Dm.hipX * 1.05 * 2 * WIND_SIDE;
+      if (x < need) off.copy(pq).multiplyScalar(need - x);
+    }
+    if (j === k) to = { s: sj, off };
+    else plant[mv] = { s: sj, off };
+  }
+  const footAt = (foot: 'L' | 'R'): FootPose => {
+    const from = plant[foot];
+    const moving = foot === mover && to.s !== from.s;
+    const e = moving ? minJerk(w) : 0;
+    const s = moving ? from.s + (to.s - from.s) * e : from.s;
+    const off = moving ? from.off.clone().lerp(to.off, e) : from.off;
+    const h = moving ? Math.sin(Math.PI * w) * lift * Math.min(1, (to.s - from.s) / (step * 0.8)) : 0;
+    const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (w < 0.5 ? -0.6 : 1) : 0;
+    const sp = spotAt(foot, s);
+    return { pos: sp.p.add(off).setY(Dm.ankle + h), yaw: sp.fy + (foot === 'L' ? 0.12 : -0.12), pitch };
   };
   const feet = { L: footAt('L'), R: footAt('R') };
   // the swinging foot passes beside the planted one, never through it: a turn (into a chair, round a corner) can bring
@@ -500,7 +530,92 @@ export function seatStand(seat: string): { x: number; z: number } {
   return { x: S.hip[0] + Math.sin(S.yaw) * SEAT_STAND, z: S.hip[2] + Math.cos(S.yaw) * SEAT_STAND };
 }
 const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
-/** a walk's path, its ends moved to the seat-standing spots when it starts or ends at a chair */
+/**
+ * a walk between a chair and somewhere behind it goes round the chair's side, never through it (walkPath leaves the
+ * walker's own chair out of its obstacles: it slides out as they stand, in as they go). In the chair's frame (along
+ * its facing, and across it), from the standing spot: a step out sideways to `side` (m) past the chair's half-width,
+ * then along its side to `back` (m) past the slid-out chair's back edge, then on; the side clear of the furniture (and
+ * the walls) by `pad`, the shorter if both are. Only when the straight way runs within `pad` of the slid-out chair
+ * beyond the first `skip` (m) out of it, and the far end is behind the chair rather than off to its side. The walk
+ * takes shorter steps (`steps` of a stride: two turns close together in a few long strides crossed the legs).
+ */
+const CHAIR_ROUND = { half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6 };
+/**
+ * the shares of a walk round a chair (CHAIR_ROUND) at the end of the side step out of it (`first`) and at the start of
+ * the side step into it (`last`), or null for a walk that doesn't go round: the chair slides in once the side step
+ * has carried the walker `clear` of the way out (across `slide` of the walk), and out over the `slide` before the
+ * step in (alongside it: in or out under them it ran through their legs)
+ */
+const roundShares = new Map<string, { first: number; last: number } | null>();
+function chairRoundShares(from: string, to: string) {
+  const key = `${from}>${to}`;
+  if (!roundShares.has(key)) {
+    let v: { first: number; last: number } | null = null;
+    if (isSeat(from) || isSeat(to)) {
+      const p = walkPathToy(from, to);
+      if (p.length !== walkPath(from, to).length) {
+        const L = Math.max(1e-3, pathLength(p));
+        const d = (a: XZ, b: XZ) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+        v = { first: d(p[0], p[1]) / L, last: (L - d(p[p.length - 2], p[p.length - 1])) / L };
+      }
+    }
+    roundShares.set(key, v);
+  }
+  return roundShares.get(key)!;
+}
+function roundChair(seat: string, far: XZ): XZ[] | null {
+  const S = SEATS[seat as 'chair-june'];
+  const c = S.chair;
+  const fw: XZ = [Math.sin(c.yaw), Math.cos(c.yaw)];
+  const lat: XZ = [Math.cos(c.yaw), -Math.sin(c.yaw)];
+  const W = (u: number, v: number): XZ => [c.x + fw[0] * u + lat[0] * v, c.z + fw[1] * u + lat[1] * v];
+  const L = (p: XZ): XZ => [(p[0] - c.x) * fw[0] + (p[1] - c.z) * fw[1], (p[0] - c.x) * lat[0] + (p[1] - c.z) * lat[1]];
+  const st = seatStand(seat);
+  const s0: XZ = [st.x, st.z];
+  const H = CHAIR_ROUND.half;
+  // the slid-out chair in its own frame: from its back edge (slid out) to its front edge, across its width
+  const u0 = -H - CHAIR_OUT, u1 = H;
+  const nearChair = (a: XZ, b: XZ) => {
+    const A = L(a), B = L(b);
+    const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.02);
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const u = A[0] + (B[0] - A[0]) * k, v = A[1] + (B[1] - A[1]) * k;
+      if (Math.hypot(u - A[0], v - A[1]) < CHAIR_ROUND.skip && a === s0) continue;
+      if (Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(-H - v, 0, v - H)) < CHAIR_ROUND.pad) return true;
+    }
+    return false;
+  };
+  // (a far end out to the side, not behind, goes its own way: round the back it would be a long way round)
+  if (!nearChair(s0, far) || Math.abs(L(far)[1]) > H + CHAIR_ROUND.side + 0.1) return null;
+  const clear = (a: XZ, b: XZ) => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02);
+    for (let i = 0; i <= n; i++) {
+      const p: XZ = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n];
+      if (p[0] < ROOM.left + CHAIR_ROUND.pad || p[0] > ROOM.right - CHAIR_ROUND.pad || p[1] < ROOM.back + CHAIR_ROUND.pad || p[1] > ROOM.front - CHAIR_ROUND.pad) return false;
+      for (const o of OBSTACLES) if (rectDistXZ(p, o.rect) < CHAIR_ROUND.pad) return false;
+    }
+    return true;
+  };
+  let best: XZ[] | null = null, bestL = Infinity;
+  for (const sg of [1, -1]) {
+    const v = sg * (H + CHAIR_ROUND.side);
+    const A = W(L(s0)[0], v);
+    const pts: XZ[] = [s0, A];
+    // (round the back corner too when the far end is behind the chair)
+    if (L(far)[0] < u0) pts.push(W(u0 - CHAIR_ROUND.back, v));
+    pts.push(far);
+    let ok = true;
+    for (let i = 1; i < pts.length && ok; i++) ok = clear(pts[i - 1], pts[i]) && (i === 1 || !nearChair(pts[i - 1], pts[i]));
+    if (!ok) continue;
+    const len = pathLength(pts);
+    if (len < bestL) (bestL = len), (best = pts);
+  }
+  return best;
+}
+const rectDistXZ = (p: XZ, r: [number, number, number, number]) => Math.hypot(Math.max(r[0] - p[0], 0, p[0] - r[2]), Math.max(r[1] - p[1], 0, p[1] - r[3]));
+/** a walk's path, its ends moved to the seat-standing spots when it starts or ends at a chair (round the chair when
+ *  the other end is behind it) */
 export function walkPathToy(from: string, to: string): XZ[] {
   const p = walkPath(from, to).map((q) => [q[0], q[1]] as XZ);
   if (isSeat(to)) {
@@ -510,6 +625,14 @@ export function walkPathToy(from: string, to: string): XZ[] {
   if (isSeat(from)) {
     const s = seatStand(from);
     p[0] = [s.x, s.z];
+  }
+  if (isSeat(from) && p.length >= 2) {
+    const r = roundChair(from, p[1]);
+    if (r) return [...r, ...p.slice(2)];
+  }
+  if (isSeat(to) && p.length >= 2) {
+    const r = roundChair(to, p[p.length - 2]);
+    if (r) return [...p.slice(0, -2), ...r.reverse()];
   }
   return p;
 }
@@ -572,12 +695,26 @@ function scanOps(scene: SceneInfo): OpEvent[] {
   }
   return out;
 }
+/** every hand-worked change of the lamp at its wall switch in a scene (once per scene) */
+function scanSwitches(scene: SceneInfo): { since: number; by: string }[] {
+  const out: { since: number; by: string }[] = [];
+  const seen = new Set<number>();
+  for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.05) {
+    const p = scene.blocking.at(t).props.lamp;
+    if (!p || !p.by || p.since < 0 || seen.has(p.since)) continue;
+    seen.add(p.since);
+    out.push({ since: p.since, by: p.by });
+  }
+  return out;
+}
 type RestVariant = 'table' | 'clasp' | 'mug' | 'chin' | 'back';
 
 export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
 
   private readonly ops: OpEvent[];
+  /** the lamp switched at the wall: when the hand is on the switch, and whose */
+  private readonly switches: { since: number; by: string }[];
   /** each actor's walks (start, end, where to) */
   private readonly walks: Map<string, { t0: number; t1: number; to: string }[]>;
   /** each actor's posture changes: when a sit or a stand starts and ends (s) */
@@ -590,11 +727,16 @@ export class Performer {
    */
   chairOffset(seat: string, t: number): number {
     for (const [id, spans] of this.postures) {
-      const st = this.scene.blocking.at(t).actors[id];
+      const st0 = this.scene.blocking.at(t).actors[id];
+      // (a walk queued but not started is still where it starts: standing up from the chair to walk off, `to` is the
+      // walk's end through the whole stand, and the chair snapped home under her as she rose)
+      const st = st0 && st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
       if (!st || (st.to !== seat && st.from !== seat)) continue;
       const walking = st.walkT > 0 && st.walkT < 1 && st.u < 1;
-      if (walking && st.to === seat) return CHAIR_OUT * ss(0.55, 1, st.u);
-      if (walking && st.from === seat) return CHAIR_OUT * (1 - ss(0, 0.45, st.u));
+      // (a walk round the chair: in once the side step has cleared it, out while they come along its side)
+      const rs = chairRoundShares(st.from, st.to);
+      if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
+      if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
       if (st.to !== seat) continue;
       if (st.postureU < 1) return CHAIR_OUT;
       if (st.posture === 'stand') return CHAIR_OUT;
@@ -631,6 +773,7 @@ export class Performer {
   constructor(readonly scene: SceneInfo, chars: Map<CastId, ToyCharacter>) {
     const T = scene.timing;
     this.ops = scanOps(scene);
+    this.switches = scanSwitches(scene);
     this.postures = scanPostures(scene);
     this.walks = scanWalks(scene);
     if (typeof location !== 'undefined' && location.search.includes('toycamdebug')) console.warn(`[toy-ops] ${JSON.stringify(this.ops)}`);
@@ -941,8 +1084,9 @@ export class Performer {
       const yawIn = stPrev && prevAt === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) && !isSeat(fromMark) ? this.faceYawSmooth(plan.id, tStart, f) : from.yaw;
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
       const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
-      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u);
+      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
+      if (typeof location !== 'undefined' && location.search.includes('toywalkdebug')) console.warn(`[toy-walk] ${plan.id} t ${t.toFixed(3)} u ${st.u.toFixed(3)} yaw ${g.yaw.toFixed(2)} L ${g.feet.L.pos.x.toFixed(3)},${g.feet.L.pos.y.toFixed(3)},${g.feet.L.pos.z.toFixed(3)} ${g.feet.L.yaw.toFixed(2)} R ${g.feet.R.pos.x.toFixed(3)},${g.feet.R.pos.y.toFixed(3)},${g.feet.R.pos.z.toFixed(3)} ${g.feet.R.yaw.toFixed(2)}`);
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
       // the chair is slid out by o: the seat (and the seated body) with it
       const o = this.chairOffset(st.to, t);
@@ -1120,6 +1264,8 @@ export class Performer {
       a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(leftOf(body.yaw).multiplyScalar(s === 'L' ? 0.6 : -0.6).add(V(0, -1, 0)), k);
       busy.add(s);
     }
+    // the lamp switched at the wall: a fingertip on the rocker
+    this.switchHand(plan, body, t, busy);
     // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
     this.avoidTableProps(plan, body, f, busy);
     // two free hands never meet: the hands (wrist to fingertips) keep a hand's width apart, pushed out sideways
@@ -1194,6 +1340,9 @@ export class Performer {
     if (!st) return 0;
     const at = this.place(st);
     if (at.seat) return at.yaw;
+    // (at the wall switch the body faces it while the hand is on its way, on it and coming back: the head may turn to
+    // whoever's talking, the body only after)
+    if (this.switchNow(id, t)) return at.yaw;
     const point = (name: string) => (this.plans.has(name) ? this.approxHeadAt(name, t) : this.targetPoint(name, f, null));
     const tgt = st.face ? point(st.face) : null;
     if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
@@ -2026,6 +2175,63 @@ export class Performer {
    * and the handle is in reach (Felix holding the door ajar, his hand on the latch after). Both hands full:
    * a hip bump on the leaf's room face near its free edge.
    */
+  /**
+   * the lamp's wall switch (SWITCH): the hand nearer it (a free one) reaches from where it is, the index pointing, its
+   * tip onto the rocker at `since`, a small press, and away once PULL is up (or as a walk sets off)
+   */
+  /** the switch in progress for an actor at t: the event, the hand's weight (0..1) */
+  private switchNow(id: CastId, t: number) {
+    const ev = this.switches.find((e) => e.by === id && t > e.since - REACH && t < e.since + PULL + SWITCH.letGo);
+    if (!ev) return null;
+    // (the hand stays through the press; a walk off that starts before PULL is up takes it away as it sets off)
+    const walkOff = (this.walks.get(id) ?? []).find((wk) => wk.t0 > ev.since)?.t0 ?? Infinity;
+    const tOff = Math.min(ev.since + PULL, Math.max(ev.since + SWITCH.at + SWITCH.len / 2, walkOff - 0.15));
+    const w = minJerk(ss(ev.since - REACH, ev.since, t)) * (1 - minJerk(ss(tOff, tOff + SWITCH.letGo, t)));
+    return w > 0 ? { ev, w } : null;
+  }
+  /** the hand that works the switch: the one on its side (from the mark's facing), else the other if that one's full */
+  private switchSide(plan: ActorPlan, since: number, t: number, busy?: Set<'L' | 'R'>): 'L' | 'R' | null {
+    const plate = V(...LAMP_WALL_SWITCH);
+    // (the mark they work it from: where they stand at the click)
+    const st = this.scene.blocking.at(since).actors[plan.id];
+    const m = st ? MARK_POS[st.to] : undefined;
+    if (!m) return null;
+    const held = this.heldHands(plan, t);
+    const pref: 'L' | 'R' = (plate.x - m.x) * leftOf(m.yaw).x + (plate.z - m.z) * leftOf(m.yaw).z > 0 ? 'L' : 'R';
+    const o: 'L' | 'R' = pref === 'L' ? 'R' : 'L';
+    return !held.has(pref) && !busy?.has(pref) ? pref : !held.has(o) && !busy?.has(o) ? o : null;
+  }
+  private switchHand(plan: ActorPlan, body: BodyPose, t: number, busy: Set<'L' | 'R'>) {
+    const sw = this.switchNow(plan.id, t);
+    if (!sw) return;
+    const { ev, w } = sw;
+    const c = plan.c;
+    const plate = V(...LAMP_WALL_SWITCH);
+    // (the wall's normal into the room: the switch is on the left wall)
+    const n = V(1, 0, 0);
+    const lft = leftOf(body.yaw);
+    const s = this.switchSide(plan, ev.since, t, busy);
+    if (!s) return;
+    const sg = s === 'L' ? 1 : -1;
+    const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+    const press = SWITCH.press * Math.sin(Math.PI * clamp((t - (ev.since + SWITCH.at - SWITCH.len / 2)) / SWITCH.len, 0, 1));
+    const tip = plate.clone().addScaledVector(n, SWITCH.out - press);
+    // the hand points into the wall, tipped up; the back of the hand up
+    const toTip = tip.clone().sub(sh).normalize();
+    const Z = toTip.clone().lerp(n.clone().negate(), 0.5).addScaledVector(UP, SWITCH.up).normalize();
+    const q = frameZY(Z, UP.clone().addScaledVector(Z, -UP.dot(Z)).normalize());
+    const k = c.S * DIMS[c.id].hand;
+    const tipLocal = V(INDEX_TIP[0] * (s === 'L' ? -1 : 1), INDEX_TIP[1], INDEX_TIP[2]).multiplyScalar(k);
+    const wrist = tip.clone().sub(tipLocal.applyQuaternion(q));
+    const a = body.arms[s];
+    a.wrist.lerp(wrist, w);
+    a.hand.slerp(q, w);
+    a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.point, w);
+    a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * SWITCH.elbowOut).add(V(0, -1, 0)), w);
+    busy.add(s);
+    if (typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-switch] ${plan.id} t ${t.toFixed(2)} w ${w.toFixed(2)} hand ${s} shoulder-tip ${sh.distanceTo(tip).toFixed(3)} arm ${(c.dims.upper + c.dims.fore).toFixed(3)}`);
+  }
+
   private operationAt(plan: ActorPlan, f: StageFrame, body: BodyPose): OpNow | null {
     const t = f.t;
     const id = plan.id;
