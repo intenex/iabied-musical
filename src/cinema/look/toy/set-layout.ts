@@ -251,7 +251,7 @@ export const MARK_POS: Record<string, MarkPos> = {
   /** in the hall doorway, facing into the room */
   doorway: { x: -2.02, z: -0.75, yaw: PI / 2 },
   /** at the window: the same spot as its first slot (MARK_SLOTS), so nobody slides over when a second person joins */
-  window: { x: -1.08, z: -1.88, yaw: PI },
+  window: { x: -1.2, z: -1.88, yaw: PI },
   counter: { x: 0.62, z: -1.36, yaw: PI },
   stove: { x: 1.27, z: -1.36, yaw: PI },
   /** at the freezer = where you work its door from (its swing passes in front of the fridge, so nobody stands there) */
@@ -275,14 +275,16 @@ export const MARK_POS: Record<string, MarkPos> = {
 
 /**
  * marks two people can share: the second person stands at slot 1 (e.g. Felix beside June at the window).
- * At the window the two slots are 0.68 m apart (shoulders 0.25 m wide): slot 0 in front of the left pane, slot 1 in
- * front of the right pane, a step from `window-handle`. The casement's handle is reached from `window-handle` only
- * (0.46 m; the engine walks there to open or close it): from slot 1 it's 0.53 m, from slot 0 0.83 m.
+ * At the window the two slots are 1.0 m apart, a talking distance when they turn to each other (06): at 0.68 m every
+ * landscape three-quarter single had the other's head in a quarter to two-fifths of the frame; at 1.0 m it is out of
+ * the 16:9 frame. Slot 0 stands in front of the left pane (0.48 m from the corner plant), slot 1 in front of the right
+ * pane's right half (0.45 m from the counter's end), both 0.28 m and more in front of the radiator. The casement's
+ * handle is reached from `window-handle` only (0.46 m; the engine walks there to open or close it; 0.23 m from slot 1).
  */
 export const MARK_SLOTS: Record<string, XZ[]> = {
   window: [
-    [-1.08, -1.88],
-    [-0.4, -1.96],
+    [-1.2, -1.88],
+    [-0.2, -1.96],
   ],
   table: [
     [0.05, -0.7],
