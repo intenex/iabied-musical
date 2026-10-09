@@ -1219,6 +1219,9 @@ export class Performer {
       // weight shifts while standing: a slow hip sway
       const sway = noise1(t * 0.18, plan.seed) * 0.02;
       body.pelvis.addScaledVector(leftOf(body.yaw), sway);
+      // (the arms hang from the shoulders, which ride the hips: the hands sway with them, or the hips swing into a
+      // hanging forearm: Okafor's robe in 10)
+      for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), sway);
       body.roll = (body.roll ?? 0) - sway * 2;
     }
     body.breath = 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
