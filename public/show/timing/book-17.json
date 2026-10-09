@@ -3,7 +3,7 @@
  "id": "book-17",
  "duration": 40.46,
  "scratch": false,
- "generatedAt": "2026-10-08T15:04:52.106Z",
+ "generatedAt": "2026-10-09T05:36:49.290Z",
  "audio": "/show/audio/book-17.m4a",
  "lines": [
   {
@@ -1422,7 +1422,7 @@
     }
    ],
    "clip": "show/voice/ff21b3e292a5971c.mp3",
-   "src": 38
+   "src": 39
   },
   {
    "i": 9,
@@ -1495,7 +1495,7 @@
     }
    ],
    "clip": "show/voice/4316817df704aad5.mp3",
-   "src": 39
+   "src": 40
   }
  ],
  "events": [
@@ -1529,31 +1529,38 @@
   },
   {
    "t": 34.08,
-   "kind": "direction",
-   "text": "FELIX picks up the letter and turns it over in his hands.",
+   "kind": "shot",
+   "text": "now single FELIX",
    "line": 8,
    "src": 34
   },
   {
    "t": 34.08,
-   "kind": "do",
-   "text": "FELIX hold letter",
+   "kind": "direction",
+   "text": "FELIX picks up the letter and turns it over in his hands.",
    "line": 8,
    "src": 35
   },
   {
    "t": 34.08,
    "kind": "do",
-   "text": "FELIX look letter 3",
+   "text": "FELIX hold letter",
    "line": 8,
    "src": 36
+  },
+  {
+   "t": 34.08,
+   "kind": "do",
+   "text": "FELIX look letter 3",
+   "line": 8,
+   "src": 37
   },
   {
    "t": 34.08,
    "kind": "beat",
    "text": "1.2",
    "line": 8,
-   "src": 37
+   "src": 38
   }
  ],
  "music": {

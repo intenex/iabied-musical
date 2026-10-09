@@ -31,6 +31,7 @@ FELIX: [doubtful] That took decades.
 JUNE: [honest] It's the hardest part. [quiet, firm] It's been done.
 ?end
 
+@shot now single FELIX
 (FELIX picks up the letter and turns it over in his hands.)
 @do FELIX hold letter
 @do FELIX look letter 3
