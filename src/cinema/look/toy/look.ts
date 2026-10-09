@@ -66,6 +66,9 @@ const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSid
  */
 const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number }[] = [
   { name: 'door', x: 1.82, z: -0.7, r: 0.6, gain: 2.0 },
+  // at the door's latch side (holding it half open in 10), lit from the landing and seen from there: under the door spot's
+  // key (Felix read 0.60-0.63 there against June's 0.32-0.36 and Okafor's 0.40-0.46)
+  { name: 'door-handle', x: MARK_POS['door-handle'].x, z: MARK_POS['door-handle'].z, r: 0.22, gain: 0.78 },
   // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
   // (and the shade right overhead lights a standing face more than the model's cone says: its direct light on the skin
   // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
