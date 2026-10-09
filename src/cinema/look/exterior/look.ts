@@ -3,6 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { createLook as createToyLook, openingCam } from '../toy/look.ts';
 import { night } from '../toy/set-night.ts';
+import { WRAPPED_MASTER } from '../toy/set.ts';
 import { CAMERAS, WINDOW } from '../toy/set-layout.ts';
 import { STREET_Y } from '../toy/set-city.ts';
 import { ToyCharacter, HANDS, frameZY } from '../toy/character.ts';
@@ -48,6 +49,8 @@ const PROLOGUE = 'book-01';
 /** Mr. Okafor's and Ada's direct light outside (the set's sun is tuned for the kitchen) */
 const OUTSIDE_DIRECT = 0.16;
 const OUTSIDE_ENV = 0.35;
+/** look-dev: &exwrap=0 leaves the kitchen on its own master in the overture (the before, for A/B checks) */
+const NO_WRAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exwrap') === '0';
 
 type Key = { t: number; pos: [number, number, number]; tgt: [number, number, number]; fov: number; hold?: boolean };
 type Marks = Record<string, { t0: number; t1: number }>;
@@ -230,10 +233,17 @@ class ExteriorLook implements Look {
   }
 
   frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
-    // the kitchen and its cast, acted from the Blocking (its camera is replaced below)
-    this.toy.frame(cin, f, sub);
     const P = cin.portrait;
     const cam = this.curtain ? this.curtainCam(f, P) : this.overtureCam(f, P);
+    // the kitchen and its cast, acted from the Blocking (its camera is replaced below). The overture hands it the
+    // frame it lands on as its master (no push), so the eye-line cheat and the cast's camera-space face light are made
+    // for the lens of the cut: the faces in the last shot light and turn exactly as in the prologue's first frame
+    if (!this.curtain && this.opening && !NO_WRAP) WRAPPED_MASTER.cam = (Pm) => {
+      const c = this.landing(Pm);
+      return { ...c, focus: c.pos.distanceTo(c.target) };
+    };
+    this.toy.frame(cin, this.curtain ? f : { ...f, shot: { ...f.shot, push: 0 } }, sub);
+    WRAPPED_MASTER.cam = null;
     // while the words are the picture (the title, the credits), focus on the type and let the world go soft
     const focus = this.typeFocus(f.frameT) ? CARD_D : cam.pos.distanceTo(cam.target);
     const inside = cam.pos.z > WINDOW.glassZ;
@@ -276,6 +286,12 @@ class ExteriorLook implements Look {
 
   /** the prologue's opening frame: book-01's exact t = 0 camera (toy look openingCam); CAMERAS.wide only if the scene can't load */
   private opening?: (P: boolean, aspect: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
+  /** the prologue's opening frame per aspect, computed once (the kitchen's master for the overture) */
+  private landed: Partial<Record<'land' | 'port', { pos: THREE.Vector3; target: THREE.Vector3; fov: number }>> = {};
+  private landing(P: boolean) {
+    const k = P ? 'port' : 'land';
+    return (this.landed[k] ??= this.prologueCam(P));
+  }
   private aspect = 16 / 9;
   private prologueCam(P: boolean) {
     if (this.opening) return this.opening(P, this.aspect);
@@ -285,7 +301,7 @@ class ExteriorLook implements Look {
 
   private overtureCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus?: number } {
     const end = this.scene.timing.duration;
-    const fin = this.prologueCam(P);
+    const fin = this.landing(P);
     // landscape keys; the last one is the prologue's frame in either aspect (its fov is already the aspect's own)
     const keys = overtureKeys(this.marks, end, fin);
     const c = this.along(keys, f.t, P);

@@ -52,6 +52,7 @@ All timings follow the medley. Shots are keyed to the fragment marks in the timi
 - **Night or morning light:** `KEY_NIGHT`, `KEY_DAY`, `FILL_NIGHT` and `FILL_DAY` in `look.ts`. The grade is in `light()`.
 - **Staging (who walks where, waves, opens the window):** the `stage` list in `medley.ts`. It uses the Blocking's `@do`/`@set` vocabulary (`src/show/stage/blocking.ts`). Re-run the medley tool afterwards.
 - **The overture's last frame:** it is book-01's exact first-frame camera, from the toy look's `openingCam()` (`src/cinema/look/toy/look.ts`). If the prologue's staging changes, the overture follows it.
+- **The faces at the cut:** the overture hands the wrapped kitchen that same landing frame as its master (`WRAPPED_MASTER` in `toy/set.ts`, set around `toy.frame()` in `look.ts`, with the shot's push off). The toy look's lens-relative choices (the eye-line cheat toward the lens, the cast's camera-space face light, the skin key from the camera side) are then made for the lens of the cut, so the faces in the last shot turn and light as in 01's first frame. A/B it with `&exwrap=0` (the kitchen on its own master, the old behaviour). Measure with `tools/facelum.py` on stills taken with `&toycamdebug` at the overture's last second and the prologue's first.
 
 ## Render and release
 

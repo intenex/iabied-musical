@@ -67,6 +67,13 @@ export const BLACKOUT = 0.6;
  * changes) `click` s into the pull. A bare `@set lamp` has no hand: the light changes at `since` and the cord stays.
  */
 export const CORD = { depth: 0.04, down: 0.15, back: 0.25, click: 0.1 };
+/**
+ * a look that wraps the kitchen and flies its own camera (the exterior: the overture) hands the kitchen the frame it
+ * lands on, and `cameras()` serves it as the master. The toy look's lens-relative choices (the eye-line cheat toward
+ * the lens, the cast's camera-space face light, the skin key from the camera side) are then made for the lens the
+ * cut lands on (the prologue's first frame), not for a kitchen master the picture never shows. Null for the scenes.
+ */
+export const WRAPPED_MASTER: { cam: ((portrait: boolean) => CamPose) | null } = { cam: null };
 /** laptop lid / ice transitions (s); the door, casement and freezer swing in set-openings.ts */
 const LID_T = 0.8;
 const ICE_T = 1.5;
@@ -421,6 +428,8 @@ export class KitchenSet {
       const s = portrait ? c.port : c.land;
       out[k] = { pos: V(...s.pos), target: V(...s.target), fov: s.fov, focus: s.focus };
     }
+    const w = WRAPPED_MASTER.cam?.(portrait);
+    if (w) out.wide = { pos: w.pos.clone(), target: w.target.clone(), fov: w.fov, focus: w.focus ?? w.pos.distanceTo(w.target) };
     return out;
   }
 
