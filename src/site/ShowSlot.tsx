@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
-import { FilmPlayer, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
@@ -186,7 +186,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
     toggle: () => film.current?.toggle(),
     seek: (t) => {
       const v = wrap.current?.querySelector('video');
-      if (v) v.currentTime = Math.max(0, Number.isFinite(v.duration) && v.duration > 0 ? Math.min(v.duration - 0.05, t) : t);
+      if (v) seekFilm(v, t);
     },
     nativeFullscreen: () => film.current?.nativeFullscreen?.(),
   });
@@ -218,9 +218,10 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
     const v = wrap.current?.querySelector('video');
     if (!v) return;
     const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
-    st.current = { t: v.currentTime, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: handoffOf(p.timing) };
+    const now = filmTime(v);
+    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: handoffOf(p.timing) };
     kick.poll();
-    if (p.timing) setT((x) => (Math.abs(x - v.currentTime) < 0.008 ? x : v.currentTime));
+    if (p.timing) setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
     cb.current.onState(p.k, { ...st.current, blocked: kick.blockedRef.current });
   }, []);
 

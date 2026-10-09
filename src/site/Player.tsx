@@ -23,6 +23,35 @@ export interface PlayerState {
 }
 
 /**
+ * Seek a film's <video>. Safari's own HLS player takes a seek made before the first frame has loaded
+ * (readyState 1) and never finishes it: the film plays on while currentTime stays at the target, so the
+ * scrub bar, the clock and the subtitles freeze (iPhone, after Resume or the switch to the portrait cut).
+ * So a seek waits for the first frame (the latest one wins), and a seek to where the film already is does nothing.
+ */
+const pendingSeek = new WeakMap<HTMLVideoElement, number>();
+export function seekFilm(v: HTMLVideoElement, t: number) {
+  const d = v.duration;
+  const to = Math.max(0, Number.isFinite(d) && d > 0 ? Math.min(d - 0.05, t) : t);
+  if (v.readyState >= 2) {
+    pendingSeek.delete(v);
+    if (Math.abs(v.currentTime - to) > 0.05) v.currentTime = to;
+    return;
+  }
+  if (!pendingSeek.has(v)) {
+    const land = () => {
+      const p = pendingSeek.get(v);
+      pendingSeek.delete(v);
+      if (p != null && Math.abs(v.currentTime - p) > 0.05) v.currentTime = p;
+    };
+    v.addEventListener('loadeddata', land, { once: true });
+  }
+  pendingSeek.set(v, to);
+}
+
+/** where a film is, counting a seek still waiting for its first frame */
+export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
+
+/**
  * Live player: renders a code music video in real time, composed natively
  * for whatever shape its container is (a phone held upright gets a vertical
  * composition, not a letterbox).
@@ -155,7 +184,7 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
       },
       seek: (t: number) => {
         const v = vid.current;
-        if (v) v.currentTime = Math.max(0, Math.min(st.current.duration, t));
+        if (v) seekFilm(v, t);
         st.current.t = t;
       },
       nativeFullscreen: () => {
@@ -202,7 +231,7 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
       let raf = 0;
       const tick = () => {
         raf = requestAnimationFrame(tick);
-        st.current.t = v.currentTime;
+        st.current.t = filmTime(v);
         st.current.playing = !v.paused;
         if (Number.isFinite(v.duration) && v.duration > 0) st.current.duration = v.duration;
         cbs.current.onState?.({ ...st.current });
@@ -211,7 +240,7 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
         st.current.ready = true;
         const r = resume.current;
         if (r) {
-          v.currentTime = r.t;
+          seekFilm(v, r.t);
           if (r.playing) v.play().catch(() => {});
           resume.current = null;
         } else if (autoPlay) v.play().catch(() => {});
