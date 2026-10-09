@@ -771,12 +771,15 @@ export class KitchenSet {
     if (!glassHeld) putDown('glass');
     this.ice(st, t);
     this.glassLight(st, t, glassHeld);
-    // the phone: face down unless it's up
+    // the phone: face down unless it's up; while a hand is still reaching for it (held in the Blocking, not yet in the
+    // hand) it lies as it was, so `phone up` with `hold phone` (11's turn-over) doesn't flip it on the table first
     show('phone', true);
     if (!inHand('phone')) {
       const mark = this.droppedAt(f, 'phone');
       const s = mark ? dropSpot('phone', mark) : PROP_REST.phone;
-      place('phone', restMatrix('phone', s.pos, s.yaw, st.props.phone?.value !== 'up'));
+      const pp = st.props.phone;
+      const lying = this.holder(st, 'phone') && pp?.prev !== undefined ? pp.prev : pp?.value;
+      place('phone', restMatrix('phone', s.pos, s.yaw, lying !== 'up'));
     }
     // the mugs: Felix's always, June's once she's here
     show('mug', true);
