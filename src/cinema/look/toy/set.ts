@@ -62,11 +62,14 @@ export const LAMP_UP = 0.5;
 /** blackout fade (s) */
 export const BLACKOUT = 0.6;
 /**
- * the lamp's pull cord, when a hand switches it (`@do NAME switch lamp`, the Blocking's `by`): the bead goes down
- * `depth` over `down` s from `since` (the hand on the cord) and springs back over `back` s; the switch clicks (the light
- * changes) `click` s into the pull. A bare `@set lamp` has no hand: the light changes at `since` and the cord stays.
+ * the lamp is switched at the wall beside the hall doorway (`@do NAME switch lamp`, the Blocking's `by`, from the
+ * `lamp-switch` mark): the rocker clicks and the light changes `click` s after the hand is on the switch (`since`). A
+ * bare `@set lamp` has no hand: the light changes at `since`. (The pull cord on the shade is decoration; `depth`,
+ * `down` and `back` are kept for anyone who animates it again.)
  */
 export const CORD = { depth: 0.04, down: 0.15, back: 0.25, click: 0.1 };
+/** the wall switch's rocker tips this far either way (rad): top in for on, bottom in for off */
+const LAMP_ROCKER = 0.14;
 /**
  * a look that wraps the kitchen and flies its own camera (the exterior: the overture) hands the kitchen the frame it
  * lands on, and `cameras()` serves it as the master. The toy look's lens-relative choices (the eye-line cheat toward
@@ -261,7 +264,7 @@ export class KitchenSet {
     this.city = buildCity();
     // draw the static set in a few dozen calls: merge everything that never moves, per material
     const R0 = this.room;
-    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.closerArm.l1, R0.closerArm.l2, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack, R0.pull]));
+    this.kit.mergeStatic(R0.root, new Set([R0.frontWall, R0.doorPivot, R0.sashPivot, R0.closerArm.l1, R0.closerArm.l2, R0.clock.hour, R0.clock.minute, R0.juneCoat, R0.backpack, R0.pull, R0.lampRocker]));
     for (const g of [R0.frontWall, R0.doorPivot, R0.sashPivot, R0.juneCoat, R0.backpack]) this.kit.mergeStatic(g);
     this.kit.mergeStatic(this.kitchen.root, new Set([this.kitchen.freezerPivot, this.kitchen.flames]));
     this.kit.mergeStatic(this.kitchen.freezerPivot);
@@ -536,14 +539,11 @@ export class KitchenSet {
     setGlow(this.room.nightGlow, 1.4 * nightK);
     setGlow(this.kitchen.led, 3.2 * L0);
     setGlow(this.kitchen.hoodLed, 2.6 * L0);
-    // the pull cord: with a hand on it (`by`), the bead goes down from `since` and springs back
+    // the wall switch's rocker by the hall doorway: its top pressed in for on, its bottom for off; it flips at the click
+    // (the pull cord hangs still: it's decoration, the lamp is switched at the wall)
     const lp = st.props.lamp;
-    let pull = 0;
-    if (lp?.by && lp.since > -1e8) {
-      const dt = t - lp.since;
-      pull = dt < 0 ? 0 : dt < CORD.down ? smooth(dt / CORD.down) : 1 - smooth(clamp01((dt - CORD.down) / CORD.back));
-    }
-    this.room.pull.position.y = -CORD.depth * pull;
+    const shown = lp && lp.since > -1e8 && t < this.lampClick(lp) ? (lp.prev ?? 'on') : (lp?.value ?? 'on');
+    this.room.lampRocker.rotation.z = (shown !== 'off' ? 1 : -1) * LAMP_ROCKER;
 
     // ---- the night: sky, city, window light, moon/sun key, ambient
     this.city.update(n, t);
@@ -670,7 +670,7 @@ export class KitchenSet {
     return prev + (now - prev) * smooth(this.change(st, prop, dur));
   }
 
-  /** when the lamp's switch clicks: at `since`, or `CORD.click` into the pull when a hand is on the cord */
+  /** when the lamp's switch clicks: at `since`, or `CORD.click` after a hand is on the wall switch */
   private lampClick(p: PropState) {
     return p.since + (p.by ? CORD.click : 0);
   }

@@ -35,7 +35,7 @@
  *   MARK_POS, MARK_SLOTS                      every blocking mark (x, z, yaw)
  *   WINDOW, DOOR, DOORWAY, HALL, PORCH        openings
  *   KITCHEN (counter, sink, stove, fridge)    footprints
- *   PENDANT, LAMP_SWITCH                      the lamp
+ *   PENDANT, LAMP_SWITCH, LAMP_WALL_SWITCH    the lamp, its (decorative) pull cord's bead, its wall switch
  *   PROP_REST, PROP_DROP, dropSpot()          where props sit
  *   LOOK_AT                                   eye targets for marks and fixed things
  *   OBSTACLES, walkPath(), pathAt()           walking around the furniture
@@ -273,6 +273,9 @@ export const MARK_POS: Record<string, MarkPos> = {
   'window-handle': { x: -0.42, z: -2.02, yaw: PI },
   /** left of the fridge, in front of the stove's end: the freezer's bar within reach, its swing beside */
   'freezer-handle': { x: 1.47, z: -1.32, yaw: 2.52 },
+  /** facing the lamp's wall switch beside the hall doorway (DRESSING.switches[0]), a bent arm's reach from it (0.41 m
+   *  from the shoulder): clear of the doorway's lane, June's box on the floor and the left shelf */
+  'lamp-switch': { x: -1.72, z: -0.04, yaw: -PI / 2 },
   // offstage
   outside: { x: 3.4, z: 1.3, yaw: 0 },
   hall: { x: -3.2, z: -0.75, yaw: PI / 2 },
@@ -319,13 +322,14 @@ export const PENDANT = {
   cordTop: ROOM.ceiling,
 } as const;
 /**
- * the bead of the lamp's pull cord (June stands, steps to the table's corner by her chair, leans and pulls it to switch
- * the lamp off in scene 10, on in 13): the cord hangs from the shade's rim on her side, a little toward the back, to
- * 1.6 m: 0.60 m from that corner, out of the table singles, and off the face of someone standing at the `table` spot
- * from the camera side (at (-0.12, 1.55, -0.24), the back of the rim, it sat on Felix's forehead in 08's shots of him
- * there; at 1.36 m it showed as a lit bead at the top of the singles)
+ * the bead of the lamp's pull cord: decoration (the lamp is switched at the wall beside the hall doorway, the
+ * `lamp-switch` mark), where the released films show it: inside the shade's rim on June's side, at 1.6 m, out of the
+ * table singles
  */
-export const LAMP_SWITCH: XYZ = [-0.253, 1.6, -0.068];
+export const LAMP_SWITCH: XYZ = [-0.24, 1.6, -0.08];
+/** the lamp's wall switch beside the hall doorway: the rocker plate's centre on the wall (the hand's target from the
+ *  `lamp-switch` mark) */
+export const LAMP_WALL_SWITCH: XYZ = [ROOM.left + 0.005, 1.1, -0.12];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';

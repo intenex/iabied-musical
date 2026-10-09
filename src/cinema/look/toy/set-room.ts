@@ -68,6 +68,8 @@ export interface RoomParts {
   backpack: THREE.Object3D;
   /** the lamp's pull cord and bead (the bead at LAMP_SWITCH at rest): position.y goes negative while a hand pulls it */
   pull: THREE.Group;
+  /** the rocker of the lamp's wall switch by the hall doorway: rotation.z tips it (set.ts follows the lamp) */
+  lampRocker: THREE.Group;
 }
 
 /** a soft hanging coat: a rounded slab, narrow and rounded at the shoulders, flared at the hem */
@@ -563,6 +565,7 @@ export function buildRoom(kit: SetKit): RoomParts {
   })();
 
   // ---------------------------------------------------------------- the left wall: open shelves, and the light switches
+  let lampRocker = new THREE.Group();
   {
     const Ls = DRESSING.leftShelf;
     const oakS = V({ color: 0xb98d63, rough: 0.5, coat: 0.3, envI: 0.3 });
@@ -595,11 +598,17 @@ export function buildRoom(kit: SetKit): RoomParts {
     // a big framed print above the shelves
     kit.add(kit.RB(0.025, 0.62, 0.86, 0.006), V({ color: 0xb98d63, rough: 0.45, coat: 0.3 }), root, [R.left + 0.0125, 2.12, (Ls.z0 + Ls.z1) / 2]);
     kit.add(new THREE.PlaneGeometry(0.8, 0.56), V({ color: 0xffffff, map: print(71, ['#efe6d6', '#2f5a6e', '#e0a43a', '#d0674c', '#3a8f5a']), rough: 0.85, coat: 0 }), root, [R.left + 0.026, 2.12, (Ls.z0 + Ls.z1) / 2], [0, Math.PI / 2, 0], { cast: false });
-    // light switches
+    // light switches: a plate with a rocker (the hall one's rocker tips with the lamp: set.ts LAMP_ROCKER)
     for (const [i, p] of DRESSING.switches.entries()) {
-      const sw = kit.add(kit.RB(0.012, 0.085, 0.085, 0.01), V({ color: 0xf1ede6, rough: 0.4, coat: 0.4 }), root, p);
-      void sw;
-      kit.add(kit.RB(0.01, 0.03, 0.02, 0.004), V({ color: 0xe0dbd2, rough: 0.4, coat: 0.4 }), root, [p[0] + (i ? -0.008 : 0.008), p[1], p[2]]);
+      const out = i ? -1 : 1;
+      kit.add(kit.RB(0.012, 0.086, 0.086, 0.01), V({ color: 0xf1ede6, rough: 0.4, coat: 0.4 }), root, p);
+      // the rocker's recess, then the rocker on its own pivot
+      kit.add(kit.RB(0.004, 0.056, 0.032, 0.004), V({ color: 0xcfc8bd, rough: 0.5 }), root, [p[0] + out * 0.0055, p[1], p[2]], [0, 0, 0], { cast: false });
+      const rk = new THREE.Group();
+      rk.position.set(p[0] + out * 0.008, p[1], p[2]);
+      root.add(rk);
+      kit.add(kit.RB(0.008, 0.05, 0.026, 0.004), V({ color: 0xfaf7f2, rough: 0.35, coat: 0.5 }), rk, [out * 0.002, 0, 0]);
+      if (i === 0) lampRocker = rk;
     }
   }
 
@@ -754,7 +763,7 @@ export function buildRoom(kit: SetKit): RoomParts {
     }
   }
 
-  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, entryGlow, pools, hallPools, clock, juneCoat, backpack, pull };
+  return { root, frontWall, doorPivot, sashPivot, closerArm, glass, landingLamp, doorLeak, nightGlow, shadeIn, bulb, bulbPos, sideLamp, sideLampPos, sconce, entryGlow, pools, hallPools, clock, juneCoat, backpack, pull, lampRocker };
 }
 
 /** a soft fan of light for the floor under the door (grayscale: alphaMap reads the green channel) */

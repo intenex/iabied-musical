@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
-import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, LAMP_SWITCH, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
+import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
 
@@ -46,7 +46,7 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
  *   unoperated      a door / window / freezer opening with no hand within reach of its handle, or pushed shut
  *                   (the front door's closer, the freezer's seal) with nobody touching the leaf; the lamp switched
- *                   with no hand on its pull cord (a bare `@set lamp`, or the hand not there at `since`)
+ *                   with no hand on its wall switch (a bare `@set lamp`, or the hand not there at `since`)
  *   swing-hit       a body in the leaf's path while it moves (the leaf swept between samples)
  *   doorway-closed  someone passing the front door's opening while it's under DOOR_PASS open
  *   foot-slide / foot-float / foot-sink   planted feet that slide, standing feet off the floor, soles below it
@@ -763,7 +763,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
     group.updateMatrixWorld(true);
     cast ??= findCast(group);
     const on = cast.filter((c) => shown(c.root));
-    const bead = V(...LAMP_SWITCH).applyMatrix4(host.room.pull.matrixWorld);
+    // the lamp's wall switch by the hall doorway (the plate's face)
+    const bead = V(...DRESSING.switches[0]).add(V(0.01, 0, 0));
     let d = 1e9;
     let who = '';
     for (const c of on)
