@@ -164,6 +164,8 @@ const ICE_CREAM = 0.9;
 const SANDWICH = 0.25;
 const PLATE = 0.55;
 const TEA = 5.5;
+/** the ice cube is gone from 4:31 (13: "The ice cube is gone. Just water."): a scene after it with no `@set icecube` has none */
+const ICE_GONE = 4.5;
 /** Ada's backpack hangs by the front door until she leaves by it in the curtain call (7:02); she stands in the hall doorway at 6:39 (19) */
 const BACKPACK_GONE = 6.95;
 
@@ -769,7 +771,7 @@ export class KitchenSet {
     show('glass', true);
     const glassHeld = inHand('glass');
     if (!glassHeld) putDown('glass');
-    this.ice(st, t);
+    this.ice(st, t, clock0);
     this.glassLight(st, t, glassHeld);
     // the phone: face down unless it's up; while a hand is still reaching for it (held in the Blocking, not yet in the
     // hand) it lies as it was, so `phone up` with `hold phone` (11's turn-over) doesn't flip it on the table first
@@ -834,9 +836,12 @@ export class KitchenSet {
    * the ice cube floats at the water line and shrinks (icecube = what's left, 0..1); a floating cube melting
    * doesn't change the level, so the water stays put. It bobs and turns a little (a pure function of t).
    */
-  private ice(st: StageState, t: number) {
+  private ice(st: StageState, t: number, clock0: number) {
     const p = st.props.icecube;
-    const v = typeof p?.value === 'number' ? p.value : 1;
+    // the engine seeds a whole cube (icecube 1) in every scene; from 13 on, a scene that never sets it has none
+    // (15–19 brought it back whole)
+    const given = typeof p?.value === 'number' ? p.value : 1;
+    const v = clock0 >= ICE_GONE && (!p || (p.since < -1e8 && given === 1)) ? 0 : given;
     const prev = typeof p?.prev === 'number' ? p.prev : v;
     const u = p && p.since > -1e8 ? smooth(clamp01((st.t - p.since) / ICE_T)) : 1;
     const left = clamp01(prev + (v - prev) * u);
