@@ -63,16 +63,28 @@ const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSid
  * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
  * frame: June at the door read half as bright as Felix under the lamp)
  */
-const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number }[] = [
+const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number }[] = [
   { name: 'door', x: 1.82, z: -0.7, r: 0.6, gain: 2.0 },
   // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
-  { name: 'table', x: 0.05, z: -0.7, r: 0.35, gain: 0.55 },
+  // (and the shade right overhead lights a standing face more than the model's cone says: its direct light on the skin
+  // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
+  ...MARK_SLOTS.table.map(([x, z], i) => ({ name: i ? `table-${i + 1}` : 'table', x, z, r: 0.35, gain: 0.55, direct: 0.78 })),
   // at the freezer: the open freezer's light and the lit fridge front and tiles
   { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
   // at the window (both slots, wherever the set puts them): the window's own light and the moon on faces turned to
   // each other along it
   ...MARK_SLOTS.window.map(([x, z], i) => ({ name: i ? `window-${i + 1}` : 'window', x, z, r: 0.3, gain: 0.8 })),
 ];
+/** the lamps' direct light on a face's skin at this spot (EXPOSE_GAIN `direct`, 1 elsewhere), eased out over its radius */
+function exposeDirect(eye: THREE.Vector3) {
+  let g = 1;
+  for (const e of EXPOSE_GAIN) {
+    if (e.direct === undefined) continue;
+    const k = 1 - smooth01((Math.hypot(eye.x - e.x, eye.z - e.z) - e.r) / e.r);
+    if (k > 0) g = Math.min(g, 1 + (e.direct - 1) * k);
+  }
+  return g;
+}
 function exposeGain(eye: THREE.Vector3) {
   let g = 1;
   for (const e of EXPOSE_GAIN) {
@@ -82,6 +94,8 @@ function exposeGain(eye: THREE.Vector3) {
   }
   return g;
 }
+/** hips higher than this are standing (m): a seated face isn't given a standing spot's direct factor */
+const SEAT_HIPS = 0.62;
 /** the set's spots as EXPOSE models them (the stub set has none: these are the set's own values) */
 interface SpotSpec {
   pos: THREE.Vector3;
@@ -220,6 +234,8 @@ interface ShotPlan {
   adj?: Adjust;
   /** an insert's angle round its prop, from the master's direction (rad) */
   insertAng?: number;
+  /** a portrait two-shot that couldn't hold both faces, planned as an over-the-shoulder on its subject */
+  twoAs?: boolean;
 }
 interface PlanSample {
   t: number;
@@ -400,8 +416,9 @@ class ToyLook implements Look {
 
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
-    const kind = plan.asSingle && f.shot.kind === 'ots' ? 'single' : f.shot.kind;
-    const shot = kind === f.shot.kind ? f.shot : { ...f.shot, kind };
+    const k0 = plan.twoAs && f.shot.kind === 'two' ? 'ots' : f.shot.kind;
+    const kind = plan.asSingle && k0 === 'ots' ? 'single' : k0;
+    const shot = kind === f.shot.kind ? f.shot : ({ ...f.shot, kind } as typeof f.shot);
     let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
@@ -571,11 +588,33 @@ class ToyLook implements Look {
       plan.insertAng = r?.ang ?? 0;
       return plan;
     }
-    if (FORCE_CAM || !(kind === 'ots' || kind === 'close' || kind === 'single') || !sh.subject) return plan;
+    // a portrait two-shot that can't hold both faces side by side (the frame is narrow) stacks them in depth, an
+    // over-the-shoulder on its subject, or plays as a single on them (08's two-shots lost one or both faces)
+    if (!FORCE_CAM && P && kind === 'two' && sh.subject && sh.other) {
+      const base2 = this.chooseWide(f, cams, P, aspect);
+      let fits = true;
+      for (const k of [0.15, 0.5, 0.85]) {
+        const ts = sh.t0 + (Math.min(sh.t1, sh.t0 + 12) - sh.t0) * k;
+        const fs = frameAtT(f, ts);
+        this.perf.pose(fs, ctx);
+        const heads = this.headsNow();
+        const cam = camOf(frameShot(fs.shot, heads, { wide: base2, portrait: P, scale: HEAD, t: ts }), aspect);
+        for (const id of [sh.subject, sh.other]) {
+          const h = heads[id];
+          if (!h) continue;
+          const v = h.clone().project(cam);
+          if (v.z > 1 || Math.abs(v.x) > TWO_FIT.x || v.y > TWO_FIT.top || v.y < -TWO_FIT.bottom) fits = false;
+        }
+      }
+      if (fits) return plan;
+      plan.twoAs = true;
+    }
+    const kindP = plan.twoAs ? 'ots' : kind;
+    if (FORCE_CAM || !(kindP === 'ots' || kindP === 'close' || kindP === 'single') || !sh.subject) return plan;
     // (singles and closes are planned even with nothing to clear: they must still see the face)
     const base = this.chooseWide(f, cams, P, aspect);
     const t1 = Math.min(sh.t1, sh.t0 + 12);
-    const sampleAt = (ks: number[], subjectKind = kind) => {
+    const sampleAt = (ks: number[], subjectKind: string = kindP) => {
       const out: PlanSample[] = [];
       for (const k of ks) {
         const ts = sh.t0 + (t1 - sh.t0) * k;
@@ -585,7 +624,7 @@ class ToyLook implements Look {
         const a = heads[sh.subject!];
         const b = sh.other ? heads[sh.other] : undefined;
         if (!a) continue;
-        const shot = subjectKind === fs.shot.kind ? fs.shot : { ...fs.shot, kind: subjectKind };
+        const shot = subjectKind === fs.shot.kind ? fs.shot : ({ ...fs.shot, kind: subjectKind } as typeof fs.shot);
         let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: ts });
         if (P && subjectKind !== 'ots') cam = this.portraitSingle({ ...fs, shot }, cam) ?? cam;
         const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject!)!.headQuat()).setY(0).normalize();
@@ -599,7 +638,7 @@ class ToyLook implements Look {
     // a single tightened to frame out what the other holds must keep it out between the samples too (a box set
     // down moves a long way in a second): the moments in between, checked only for that
     const checksFor = (k: 'single' | 'close') => (samples.some((sm) => sm.blockers.length) ? sampleAt(TIGHT_CHECKS, k) : []);
-    if (kind === 'ots') {
+    if (kindP === 'ots') {
       const ots = bestOts(samples, base.pos, P, aspect);
       // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
       // none that frames well (the subject far across the room from the other's shoulder), plays as a single on
@@ -616,7 +655,7 @@ class ToyLook implements Look {
         plan.asSingle = true;
         plan.adj = bestAdjust(samples, base.pos, aspect, false, checksFor('single'));
       }
-    } else plan.adj = bestAdjust(samples, base.pos, aspect, kind === 'close', checksFor(kind === 'close' ? 'close' : 'single'));
+    } else plan.adj = bestAdjust(samples, base.pos, aspect, kindP === 'close', checksFor(kindP === 'close' ? 'close' : 'single'));
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
     return plan;
   }
@@ -881,7 +920,8 @@ class ToyLook implements Look {
       const isoRef = this.seatedLevel(true);
       const hips = c.jointWorld('hips');
       const excess = (Math.max(0, this.lampLevelAt(V(hips.x, c.headWorld().y, hips.z), faceFwd, true) - isoRef) / isoRef) * ref * lit;
-      const flag = Math.max(EXPOSE.flagMin, (ref * (1 + EXPOSE.floor)) / (ref * (1 + EXPOSE.floor) + excess));
+      // (standing, not seated: the spot's own direct factor, exposeDirect)
+      const flag = Math.max(EXPOSE.flagMin, (ref * (1 + EXPOSE.floor)) / (ref * (1 + EXPOSE.floor) + excess)) * (c.jointWorld('hips').y > SEAT_HIPS ? exposeDirect(eye) : 1);
       c.setSkinDirect(flag);
       // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
       // however far this one looks down: a high single and a level close light the same face the same)
@@ -924,6 +964,8 @@ class ToyLook implements Look {
  */
 /** a generated master stands at least this far from every head across its shot (m, on the floor) */
 const WIDE_NEAR = 1.8;
+/** a portrait two-shot holds both faces if their heads are within these of the frame's edges (NDC: sides, top, bottom) */
+const TWO_FIT = { x: 0.8, top: 0.85, bottom: 0.7 };
 /** a generated master stands at least this far from every set piece (m) */
 const WIDE_SOLID = 0.6;
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {

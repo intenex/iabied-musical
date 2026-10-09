@@ -58,7 +58,7 @@ export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
 /** the spoon as a microphone: the mouth from the head's centre (down, forward, to the hand's side), the wrist this far below it (m at S 1.45), and the ease up and down (s) */
-const MIC = { down: -0.1, fwd: 0.17, side: 0.03, below: 0.14, in: 0.6, out: 0.4, tip: 0.3, elbow: 1.3, slide: 0.04, palm: 0.012 };
+const MIC = { down: -0.13, fwd: 0.16, side: 0.11, below: 0.12, in: 0.6, out: 0.4, tip: 0.2, inward: 0.08, elbowOut: 0.25, elbowBack: 0.3, slide: 0.04, palm: 0.012, chin: 0.3 };
 /** a forearm over the table keeps its underside this far above the top (m) */
 const FORE_CLEAR = 0.002;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
@@ -1763,7 +1763,12 @@ export class Performer {
         // was picked up, 5.5 cm of handle stood out below the hand into the wrist)
         if (prop === 'spoon') {
           const mw = this.micAt(plan, t);
-          if (mw > 0) gUse = new THREE.Matrix4().makeTranslation(0, -MIC.palm * mw, -MIC.slide * mw).multiply(gUse);
+          if (mw > 0) {
+            gUse = new THREE.Matrix4().makeTranslation(0, -MIC.palm * mw, -MIC.slide * mw).multiply(gUse);
+            // (a host's chin up over the mic: looking down at the laptop, her face came down onto the bowl)
+            const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+            this.headAdd.set(body, { ...h, pitch: h.pitch - MIC.chin * mw });
+          }
         }
         const reachT = fromM ? this.handForGrip(c, s, fromM.clone().multiply(gUse), prop) : null;
         const hp = this.holdPose(plan, body, prop, s, seated, at, t, st, flip);
@@ -1818,7 +1823,9 @@ export class Performer {
           a.fingers = hp.fingers;
           a.pole = hp.pole ?? a.pole;
           const used = gUse;
-          if (e.hand !== 'B') this.clearOfBody(c, body, s, a, prop, used, ctx);
+          // (a spoon held up as a microphone sits at the mouth by design: pushed clear of the head's rough sphere, the arm
+          // went out flat in front of her)
+          if (e.hand !== 'B' && !(prop === 'spoon' && this.micAt(plan, t) > 0.95)) this.clearOfBody(c, body, s, a, prop, used, ctx);
           if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
       }
@@ -2438,18 +2445,23 @@ export class Performer {
     const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
     const base = body.arms[s];
     void at;
-    // a spoon held up like a microphone (09's game show): in front of the chin, upright, the bowl at the mouth
+    // a spoon held up like a microphone (09's game show), a host's hold: the elbow down by her side, the forearm angled
+    // up, the fist just under the chin, the bowl at the mouth a little to the side (never over the face)
     if (prop === 'spoon') {
       const w = this.micAt(plan, t);
       if (w > 0) {
         const S1 = c.S / 1.45;
         const head = approxHead(c, body);
-        const mouth = head.clone().addScaledVector(UP, MIC.down * S1).addScaledVector(fw, MIC.fwd * S1).addScaledVector(lft, sg * MIC.side * S1);
-        const wrist = mouth.clone().addScaledVector(UP, -MIC.below * S1);
-        // (the bowl tipped back to the mouth, so the handle's end points out and down, clear of the forearm)
-        const hand = frameZY(UP.clone().addScaledVector(fw, -MIC.tip).normalize(), fw.clone().addScaledVector(lft, sg * 0.3).normalize());
+        const mouth = head.clone().addScaledVector(UP, MIC.down * S1).addScaledVector(fw, MIC.fwd * S1);
+        const wrist = mouth.clone().addScaledVector(UP, -MIC.below * S1).addScaledVector(lft, sg * MIC.side * S1);
+        // fingertips (the spoon) up and tipped back in toward the mouth, the back of the hand out and forward
+        const Z = UP.clone().addScaledVector(fw, -MIC.tip).addScaledVector(lft, -sg * MIC.inward).normalize();
+        const hand = frameZY(Z, fw.clone().addScaledVector(lft, sg * 0.6).normalize());
         const low = this.holdPose0(plan, body, 'spoon-low', s, seated, at, t);
-        return { wrist: low.wrist.clone().lerp(wrist, minJerk(w)), hand: low.hand.clone().slerp(hand, minJerk(w)), fingers: low.fingers, pole: lft.clone().multiplyScalar(sg * MIC.elbow).add(V(0, -1, 0)) };
+        const pole = V(0, -1, 0).addScaledVector(lft, sg * MIC.elbowOut).addScaledVector(fw, -MIC.elbowBack);
+        // (the chest rule would take this elbow out sideways: the forearm lay flat across her chest)
+        if (w > 0.3) this.elbowLifted.add(s);
+        return { wrist: low.wrist.clone().lerp(wrist, minJerk(w)), hand: low.hand.clone().slerp(hand, minJerk(w)), fingers: low.fingers, pole };
       }
     }
     switch (prop) {
