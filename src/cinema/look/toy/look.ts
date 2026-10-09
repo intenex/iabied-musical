@@ -93,8 +93,12 @@ const INSERT_K = 13;
 const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
-/** an over-the-shoulder whose best plan scores worse than this (per bestOts; portrait scores run higher) plays as a single instead */
-const OTS_MAX_ERR = { land: 6, port: 24 };
+/**
+ * an over-the-shoulder whose best plan scores worse than this (per bestOts; portrait scores run higher) plays as a single
+ * instead (good landscape plans score about 2; at 5–6 the search has run to its widest swing, the foreground actor out
+ * of the frame and the subject seen side-on: 04's June at 7.1 and 11.8 s)
+ */
+const OTS_MAX_ERR = { land: 5, port: 24 };
 /** in a single or close-up the other actor's head may show at most as a sliver this wide (share of the frame) */
 const SINGLE_SLIVER = 0.1;
 /** the fastest a long single may pan round its subject to follow the face (rad/s) */
@@ -469,7 +473,7 @@ class ToyLook implements Look {
       // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
       // none that frames well (the subject far across the room from the other's shoulder), plays as a single on
       // the subject instead, planned like one
-      if (ots.clear && ots.err <= (P ? OTS_MAX_ERR.port : OTS_MAX_ERR.land)) plan.ots = ots;
+      if (ots.clear && !ots.fgOut && ots.err <= (P ? OTS_MAX_ERR.port : OTS_MAX_ERR.land)) plan.ots = ots;
       else {
         for (const sm of samples) {
           const fs = frameAtT(f, sm.t);
@@ -1049,8 +1053,8 @@ function otsPose(a: THREE.Vector3, b: THREE.Vector3, widePos: THREE.Vector3, P: 
  * the over-the-shoulder's angle for the whole shot: the foreground head a soft sliver at the frame's edge
  * (its centre at ~96% of the half-width, small), and nothing it holds poking into the frame
  */
-function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspect: number): { D: number; th: number; hk: number; clear: boolean; err: number } {
-  let best = { D: 1.15, th: 0.4, hk: 0, clear: false, err: Infinity };
+function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspect: number): { D: number; th: number; hk: number; clear: boolean; err: number; fgOut?: boolean } {
+  let best: { D: number; th: number; hk: number; clear: boolean; err: number; fgOut?: boolean } = { D: 1.15, th: 0.4, hk: 0, clear: false, err: Infinity };
   let bestErr = Infinity;
   const fov = P ? 40 : 30;
   const tanH = Math.tan((fov * Math.PI) / 360);
@@ -1083,6 +1087,23 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           best = { D, th, hk, clear, err };
         }
       }
+  // the best plan with the foreground head wholly outside the frame for most of the shot, and the subject's face seen
+  // past three-quarters, is no over-the-shoulder (the search ran to its widest swing and sees the subject side-on): the
+  // caller plays it as a single, which keeps the face to three-quarters
+  {
+    let out = 0, n = 0, prof = 0;
+    for (const s of samples) {
+      if (!s.b) continue;
+      const c = otsPose(s.a, s.b, widePos, P, best.D, best.th, best.hk, s.shot);
+      const v = s.b.clone().project(camOf(c, aspect));
+      const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
+      n++;
+      prof += profileOf(c, s.a, s.face);
+      if (v.z > 1 || Math.abs(v.x) - rb > 1) out++;
+    }
+    best.fgOut = n > 0 && out / n > 0.5 && prof / n > FACE_MAX;
+    if (DEBUG_CAM) console.warn(`[toy-ots-fg] out ${out}/${n} profile ${(prof / Math.max(1, n)).toFixed(2)}`);
+  }
   if (DEBUG_CAM) console.warn(`[toy-ots] ${JSON.stringify(best)} err ${bestErr.toFixed(3)}`);
   return best;
 }
