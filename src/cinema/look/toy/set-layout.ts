@@ -319,11 +319,11 @@ export const PENDANT = {
   cordTop: ROOM.ceiling,
 } as const;
 /**
- * the bead of the lamp's pull cord (June switches the lamp off in scene 10, on in 13, rising partway from her chair to
- * reach it): the cord leaves the shade at her side of its rim and hangs to 1.6 m, above the faces in the table singles
- * (at 1.36 m it showed as a lit bead at the top of them), as in the released films
+ * the bead of the lamp's pull cord (June stands at her chair to switch the lamp off in scene 10, on in 13): the cord
+ * hangs from the rim of the shade at the point nearest her chair, to 1.6 m, above the faces in the table singles (at
+ * 1.36 m it showed as a lit bead at the top of them); 0.53 m from where she stands (at (-0.24, -0.08) it was 0.59)
  */
-export const LAMP_SWITCH: XYZ = [-0.24, 1.6, -0.08];
+export const LAMP_SWITCH: XYZ = [-0.268, 1.6, 0.02];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';

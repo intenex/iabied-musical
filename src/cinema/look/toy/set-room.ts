@@ -491,11 +491,16 @@ export function buildRoom(kit: SetKit): RoomParts {
     // the cord and the canopy
     kit.add(new THREE.CylinderGeometry(0.004, 0.004, Pd.cordTop - Pd.rimY - Pd.shadeH, 8), steel, root, [Pd.x, (Pd.cordTop + Pd.rimY + Pd.shadeH) / 2, Pd.z], [0, 0, 0], { cast: false });
     kit.add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 32), shadeOut, root, [Pd.x, Pd.cordTop - 0.0125, Pd.z], [0, 0, 0], { cast: false });
-    // the pull cord and its wooden bead (in `pull`): the cord's top is up inside the shade (the dome's wall is 7.7 cm
-    // above the rim at the cord's radius, 0.25 m), so no end shows when the cord is drawn down 4 cm
+    // the pull cord and its wooden bead (in `pull`): it hangs from the rim's lip and runs up inside the shade to an end
+    // 2 cm in from the rim and 4.5 cm up (the dome's wall is 8 cm above the rim there), so no end shows when the cord
+    // is drawn down 4 cm
     const sw = new THREE.Vector3(...LAMP_SWITCH);
-    const top = new THREE.Vector3(LAMP_SWITCH[0], Pd.rimY + 0.065, LAMP_SWITCH[2]);
-    kit.rod(V({ color: 0xece6dc, rough: 0.8 }), pull, top, sw.clone().add(new THREE.Vector3(0, 0.02, 0)), 0.0016, 0.0016, 6);
+    const inward = new THREE.Vector3(Pd.x - sw.x, 0, Pd.z - sw.z).normalize();
+    const lip = new THREE.Vector3(sw.x, Pd.rimY - 0.004, sw.z);
+    const top = lip.clone().addScaledVector(inward, 0.02).add(new THREE.Vector3(0, 0.049, 0));
+    const cordM = V({ color: 0xece6dc, rough: 0.8 });
+    kit.rod(cordM, pull, top, lip, 0.0016, 0.0016, 6);
+    kit.rod(cordM, pull, lip, sw.clone().add(new THREE.Vector3(0, 0.02, 0)), 0.0016, 0.0016, 6);
     kit.add(new THREE.SphereGeometry(0.016, 20, 14), V({ color: 0xb98d63, rough: 0.5, coat: 0.3 }), pull, [sw.x, sw.y, sw.z], [0, 0, 0], { cast: false });
   }
   const bulb = glowMat(0xfff0d6, 14);
