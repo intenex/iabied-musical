@@ -4,19 +4,34 @@ Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Mine: `src/cine
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
-## Where things stand (2026-10-08, toy-scenes' second session, wrapped at the usage limit; last code commit f0edd938)
+## Where things stand (2026-10-09 ~01:15 UTC, toy-scenes' third session; last code commit f85981a3)
 
-- **book-01 is released.** **book-02 is done:** the director's two release blockers are fixed (below) and its QA is clean (`<M>/toy-scenes/qa02/book-02-qa.md`, 0 issues).
-- **book-03 is reported, waiting for the director's notes.** Its QA is clean (`<M>/toy-scenes/qa03/`). Sheets: `<M>/toy-scenes/b03-r3/{land,port}/book-03_sheet.jpg`; strips `<M>/toy-scenes/b03-{open,walk,end}/`.
-- **book-03 passed the director's review** (keep the loose high reverse at 9.5 s; the OTS slivers over June are fine as approved, optionally a touch smaller in portrait only if it's a one-constant change).
-- **book-04 is started, nothing fixed yet** (the session wrapped at the usage limit right after the first pass):
-  - QA `<M>/toy-scenes/qa04/book-04-qa.md`, 4 issues: (1) the sandwich inside Felix's forearm 30.0–30.25 s on the put-down (`drop sandwich` at 29.71 onto the plate at PROP_REST.sandwich, (0.03, 0.2), yaw 0.4): the same class as 02's phone (the 'pinch' landing from the set's grip bends the wrist back toward the elbow); give the sandwich the phoneFlip treatment (an end-for-end rule for 'pinch' slabs, the grip shift considered) and check the landing orientation against restMatrix; (2) Felix's right thigh 3.8 cm into the table top 1.88–2.5 s as he sits (the `sit chair-felix ~` at 0.6: walk from the table mark 0.6–2.2, sit 2.2–3.1): the thighs go under the table edge while the hips are still high; (3) the feet touch at 1.88 (the walk's last step into the sit); (4) a right-foot slide at 3.88 (29 cm/s, the scoot in).
-  - Stills: `<M>/toy-scenes/b04-r1/{land,port}/book-04_sheet.jpg` (midpoints 0.85,4.4,8.61,10.96,14.8,19.09,31.1,44.26,48.86; not yet reviewed at full size). Strips: the sit from the master wide `<M>/toy-scenes/b04-sit/book-04_sheet.jpg` (0.5–4.5 at 12 fps), the drop from a window-side camera `<M>/toy-scenes/b04-drop/book-04_sheet.jpg` (29.4–31.5; `--q '&toycam=0.95,1.3,-1.05,0.35,0.7,0.1,32'`). Skin: Felix's close 4.4 lit cheek 0.48, June's close 31.1 0.37, June's single 48.86 0.35 (measure again after the fixes; within 10% is the target).
-  - Next command: `npx tsx render/toy-qa.ts --video book-04 --out <M>/toy-scenes/qa04 --crops 6`, then the drop strip above, fix perform.ts, three rounds, report.
-- **Next:** 04 (above), 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, then 14–19, in release order. For each: read the script, run the QA, render stills in both aspects at every shot's midpoint (`shots.mts NN`) plus 12 fps strips at the staged moments, measure skin parity (below), fix, three rounds, report, stop.
+- **Released:** 00 (r1), 01, 02, 03. **04 is reported, waiting for the director's notes** (QA 0 issues on 04 and 04~real-case; 02 and 03 still 0).
+  - Sheets: `<M>/toy-scenes/b04-r4/{land,port}/book-04_sheet.jpg` (midpoints 0.85, 4.41, 8.61, 10.96, 14.8, 19.09, 31.1, 44.26, 48.86, plus 8.4: 8.61 catches June mid-blink). Strips: the sit from the master `<M>/toy-scenes/b04-sit2/` (0.5–4.5 s), the drop in the film's own cameras `b04-drop-land/`, `b04-drop-port/` (29.5–30.75 s: off screen in both, June's close), side view `b04-drop3/`.
+  - **Open (toy-props):** the plate (PROP_REST.plate/sandwich (0.03, 0.2)) is 0.52 m into the table from Felix's edge; seated, his wrist reaches about x 0.35, so the sandwich travels ~45 cm onto the plate at the release (30.4 s). Off camera in both aspects, so not a blocker for 04; asked for the plate within his reach (about x 0.3, clear of the glass and the letter's corner) or a `sandwich@table` drop spot that set.ts honours. A seated reach-lean was tried and dropped (it can't close that gap, and it changed 01's approved ice-cube beat).
+- **The skin parity item (the user's top concern) is done** (0165d436), see "Skin parity, third pass" below. 00/01 want an r2 for it.
+- **01 r2 will differ from r1 in more than skin** (all from shared code, QA 37 → 31 issues, only removals): June's sit at 37.4 s no longer puts her thigh in the table, her feet don't slide at 39 s, the walk-start leg cross at 2.4 s is gone; 8 of 9 portrait over-the-shoulders (side-on, Felix out of the frame) play as three-quarter singles (stills `<M>/toy-scenes/b01-r2port/`); the overture's last frame now matches 01's first (Felix's rest pose, f85981a3).
+- **Next:** 05 when the director says go on. toy-props' items for it: the freezer opens 45° now (8a62f192: the bar 0.45 m from freezer-handle, the free edge 0.45 m out from the fridge front); 05 is at 13 QA issues, all cast: the push-close lunge (39.5–40.4 s: feet slide 124–129 cm/s, the right hand 4 cm into the head, the forearm 5.6 cm into the pelvis, the head 4.3 cm into the shutting door) and the turn away from the fridge (46.25–46.63 s: feet slide 58 cm/s, the right arm 4.6 cm into the fridge). Reports `<M>/toy-props/qaB/` (close-ups `qaB/book-05c/`). Then 06 (`<M>/toy-props/qaC/`, 13 issues: `slotOf` ranks by name so June is bumped at 0.63 s; Felix's foot slides at 0.63, 2.25, 4.25 s; his legs cross at 1.75–1.88 s).
 - **Timing changes under us** (re-voices and restagings). Never hard-code times; pick frames with the shots tool.
 
-### Done this session (02 and 03)
+### Done this session (04, the skin, the cut)
+
+- **04's four QA items (44e5650e):** the sandwich held end for end when its landing would bend the wrist back (`slabFlip`, the phone's rule generalised: FLIP_PROPS); the seat-standing spot just behind the hip (SEAT_STAND −0.04, was +0.04) with the chair slid out 0.32 m (CHAIR_OUT, was 0.24), so the thighs clear the table as the walk turns in; the scoot steps each foot in turn, lifted before it travels (`scootAt`, SCOOT_STEP; SCOOT dur 0.8, lead 0.9); a walk setting off to the left leads with the left foot, and the swinging sole is moved the shortest way out of the planted one's (beside, ahead of the toe or behind the heel, never across: SOLE); leaning back in a chair the neck takes back half the lean (HEAD_LEVEL) so the face stays level.
+- **Over-the-shoulders (ab9f0b2d):** OTS_MAX_ERR.land 6 → 5 (good plans score ~2; 5–6 is the search at its widest swing); an OTS whose foreground head is out of the frame for most of the shot AND sees the subject past FACE_MAX plays as a single (`fgOut`). 04's June OTS at 7.1 and 11.8 s were side-on profiles with no Felix; in portrait nearly every OTS was.
+- **Skin parity, third pass (0165d436):** see below.
+- **The overture's last frame (f85981a3):** HANDOFF (book-00): its rest schedule settles over the last 1.6 s into the first pick of a calm schedule, which is 01's t = 0 pose; Felix's head and skin key at 00's 44.1 s now equal 01's frame 0.
+- **Measuring:** the `[toy-face]` debug log projects with the shot's own camera at the page's aspect (it used a stale lens: portrait numbers were wrong). Cheek meter that sizes its box to the face (the old 6%-of-width box measured a small face's whole head): `python3 -I <scratchpad>/facelum2.py <dir> <log>` (this session's scratchpad: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/`, with `skin.sh <tag> <NN> <times> [port]` that renders and measures).
+
+### Skin parity, third pass (look.ts EXPOSE, character.setSkinDirect)
+
+- The model reads the set's own spots (`set.lights`: place, aim, cone, penumbra): the pendant aims 8 cm toward Felix, so his seat is well inside its cone and June's at its edge, ~1.8× apart (the old model assumed a straight-down axis and leaned on the entry light to explain the asymmetry). The entry and work lights count at their LIGHT strength beside the pendant's.
+- Less than the seated reference → the warm key as before (k 12.5). More → a **flag** on the skin (toyDirect × (ref + floor·ref)/(level + floor·ref), floor 2.0, never under 0.55), judged whole-head over the hips at head height so a turn or lean never swings it.
+- EXPOSE_GAIN: the key ×2 just inside the front door (dark walls, only the entry light overhead). Measure other standing marks as their scenes come (the porch, the stove, the window, the doorway at dawn) and add entries if they read dark.
+- The laptop's glow reaches only faces in front of its screen (Felix behind the lid caught a cyan cast).
+- Measured lit cheeks (facelum2, linear Y): 04 closes Felix 0.37 / June 0.35, singles 0.33–0.34 / 0.36–0.37, wide 0.35/0.34; 01 t = 0 Felix 0.44 / June 0.43 (both aspects; was 0.27/0.11), t = 2 0.33/0.32; 02 within 8%. Felix's lit cheek still reads a touch greyer than June's (his stubble, her blush), the same brightness.
+- Known gap: 01 at ~3 s (June walking in, Felix turned to her) June 0.36 vs Felix 0.30.
+
+### Done in the second session (02 and 03)
 
 - **Skin parity (bf564676).** The old parity key went through the screens' "glow" channel (`toyGlow`, a mostly-grey albedo: pale peach, not brown) and its facing factor fired at the table, so June read 50% brighter and pinker than Felix in her closes. Now:
   - `materials.ts` has a second channel, `toyKeyDir/toyKeyCol`, lit on the skin's own colour with wrap; `character.setKey()` drives it; `toyGlow` is the screens' only.
@@ -50,10 +65,11 @@ The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in th
 
 ## Open QA items per scene (mine)
 
-- **01:** the box flaps against June's sleeves at the put-down (~28.2 s); a one-frame leg cross at the walk start (~2.3 s); the hip check's shoulders touch the ajar door by about 5 cm (0.75–1.0 s).
-- **00 → 01 cut:** the box hold and the letter hand now match. Felix's gaze doesn't: at 00's end he looks forward, at 01's frame 0 up at June. That needs `@do FELIX look JUNE` in 00's last ~1.5 s (director or toy-props staging), or the exterior look feeding 01's t = 0 cues.
-- **05:** the freezer push-close: Felix is 11–14 cm off the leaf at `since`, and the swinging leaf clips his left arm (40.1–40.4 s).
-- **06:** Felix walks through June at the window (1.5–2.1 s). Steer walkers round standing actors in perform's walk; MARK_POS.window is now slot 0.
+- **01 (31 QA issues, the r1 leftovers):** the box against June's arms at the put-down (~28.2 s); the hip check's shoulders on the ajar door (0.75–1.0 s); Felix's resting right forearm 1.1 cm into the table and phone; the glass held-inside his left forearm at the pick-up and put-down (92.5, 96.6 s); a 2.25 s leg cross. (Gone in this session: her sit's thigh, her 39 s foot slides, the 2.38 s feet.)
+- **00 → 01 cut:** matches now (toy-props' WRAPPED_MASTER 591bfcdd, then f85981a3 for Felix's rest pose).
+- **04:** the sandwich travels ~45 cm onto the plate at the release (off camera; the plate is out of reach: toy-props).
+- **05:** the push-close with the freezer at 45° (bar 0.45 m from freezer-handle, so a bent arm, no lunge); the turn away from the fridge (46.25–46.63 s). See "Where things stand".
+- **06:** `slotOf` ranks by name (June bumped at 0.63 s): first come, first served; Felix walks through June at the window (1.5–2.1 s), his foot slides (0.63, 2.25, 4.25 s) and leg cross (1.75–1.88 s).
 - **10:** Felix's head grazes the ajar door's edge (15–33 s). Keep it on his side.
 - **13:** check Felix's thigh at the table edge after the seatStand change.
 - **14 and 16:** check the kettle in June's left hand (it was tipped before the mirror fix).
