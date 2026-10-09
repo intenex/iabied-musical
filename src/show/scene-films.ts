@@ -12,9 +12,9 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-00': 'r2',
   'book-01': 'r2',
   'book-02': 'r1',
-  'book-03': 'r1',
-  'book-04': 'r1',
-  'book-05': 'r1',
+  'book-03': 'r2',
+  'book-04': 'r2',
+  'book-05': 'r2',
   'book-06': 'r1',
 };
 
