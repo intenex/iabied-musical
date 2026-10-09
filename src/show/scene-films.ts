@@ -15,6 +15,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-03': 'r1',
   'book-04': 'r1',
   'book-05': 'r1',
+  'book-06': 'r1',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
