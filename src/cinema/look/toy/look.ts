@@ -40,34 +40,62 @@ const LAPTOP_LIT = 0.3;
 const CITY_KICK = 0.25;
 const CITY_KICK_JUNE = 0.35;
 /**
- * skin exposure parity: how much pendant light a face gets, modelled like the set's spot: a falloff by distance
- * (1 / (1 + (d/ref)²)), the spot's cone (`cone` rad, with its `penumbra`, as three.js attenuates it), and how
- * squarely the face's front meets the light (`faceTilt` lifts the face normal toward the lamp; `wrap` is the floor
- * of that term). A face seated at the table is the reference (the lamp alone lights it; no key). Where a face
- * gets less (standing at the table, above the cone; the counter; the entry), the shortfall × k becomes a soft
- * lamp-warm key on the skin from the camera side tilted up (`up`), leaning toward the lamp's side. The key lights
- * the skin's own colour (materials.ts toyKey), so the family reads one brown wherever they stand.
+ * skin exposure parity: how much lamp light a face gets, modelled like the set's own spots (read from the set: each
+ * one's place, its aim, its cone and penumbra as three.js attenuates them): a falloff by distance (1 / (1 + (d/ref)²)),
+ * the spot's cone round its AIM (the pendant leans 8 cm toward Felix: his seat sits well inside its cone, June's at
+ * its softer edge, about 1.8× apart), and how squarely the face's front meets the light (`faceTilt` lifts the face
+ * normal toward the lamp; `wrap` is the floor of that term). The reference is a face seated at the table (the mean of
+ * the two seats). Where a face gets less (June's seat, standing at the table above the cone, the counter, the entry),
+ * the shortfall × k becomes a soft lamp-warm key on the skin from the camera side tilted up (`up`), leaning toward the
+ * lamp's side; it lights the skin's own colour (materials.ts toyKey). Where a person sits or stands in more of it
+ * (Felix's seat; judged over their hips at head height, whole-head, so a turn or a lean of the head never swings it),
+ * the skin is flagged: its share of the lamps' direct light drops to (ref + floor·ref) / (level + floor·ref) (`floor`
+ * stands for the room's other direct light on the face, which the flag also takes), never under `flagMin`. The lamps
+ * are the pendant, the entry light and the kitchen's work light, each at its strength beside the pendant's (set.ts
+ * LIGHT). Measured (lit cheeks, linear Y): 04's closes and singles 0.33–0.37 both, 01's first frame 0.44 / 0.43 (June at
+ * the door was 0.11 beside Felix's 0.27). So the family reads one brown wherever they stand, and the lamp-lit face keeps
+ * its colour instead of washing out to pale peach.
  */
-const EXPOSE = { ref: 0.9, cone: 1.02, penumbra: 0.78, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.6, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number] };
+const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.6, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
- * the entry's ceiling light (set-room ENTRY_LIGHT, lit with the lamp): its strength on a face beside the pendant's
- * (as this softened falloff counts it: measured, it lifts Felix's seat about a quarter over June's), and its cone
+ * where the room around a face gives the key less help than the model expects, measured: the key × `gain` within `r`
+ * of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
+ * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
+ * frame: June at the door read half as bright as Felix under the lamp)
  */
-const EXPOSE_ENTRY = { rel: 1.0, cone: 1.15, penumbra: 0.95 };
-/** one down-pointing spot's light at a face: falloff by distance, its cone, and how squarely the face meets it */
-function spotLevelAt(at: THREE.Vector3, cone: number, penumbra: number, eye: THREE.Vector3, faceFwd: THREE.Vector3) {
-  const d = eye.distanceTo(at);
-  const toB = at.clone().sub(eye).normalize();
-  const fall = 1 / (1 + (d / EXPOSE.ref) ** 2);
-  const coneCos = Math.cos(cone), penCos = Math.cos(cone * (1 - penumbra));
-  const spot = smooth01((toB.y - coneCos) / (penCos - coneCos));
-  const n = faceFwd.clone().setY(0).normalize().add(V(0, EXPOSE.faceTilt, 0)).normalize();
-  const facing = EXPOSE.wrap + (1 - EXPOSE.wrap) * Math.max(0, n.dot(toB));
-  return fall * spot * facing;
+const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number }[] = [{ name: 'door', x: 1.82, z: -0.7, r: 0.45, gain: 2.0 }];
+function exposeGain(eye: THREE.Vector3) {
+  let g = 1;
+  for (const e of EXPOSE_GAIN) {
+    const d = Math.hypot(eye.x - e.x, eye.z - e.z);
+    g = Math.max(g, 1 + (e.gain - 1) * (1 - smooth01((d - e.r) / e.r)));
+  }
+  return g;
 }
-/** the lamps' light at a face (EXPOSE): the pendant, plus the entry light on the door side */
-function lampLevelAt(bulb: THREE.Vector3, eye: THREE.Vector3, faceFwd: THREE.Vector3) {
-  return spotLevelAt(bulb, EXPOSE.cone, EXPOSE.penumbra, eye, faceFwd) + EXPOSE_ENTRY.rel * spotLevelAt(V(...ENTRY_LIGHT), EXPOSE_ENTRY.cone, EXPOSE_ENTRY.penumbra, eye, faceFwd);
+/** the set's spots as EXPOSE models them (the stub set has none: these are the set's own values) */
+interface SpotSpec {
+  pos: THREE.Vector3;
+  /** unit vector along the spot's aim */
+  axis: THREE.Vector3;
+  cone: number;
+  penumbra: number;
+}
+const PENDANT_FALLBACK = { aim: [0.08, TABLE.top, 0.02] as [number, number, number], cone: 1.02, penumbra: 0.78 };
+const ENTRY_FALLBACK = { aim: [ENTRY_LIGHT[0] + 0.2, 0, ENTRY_LIGHT[2] - 0.05] as [number, number, number], cone: 1.15, penumbra: 0.95, rel: 3.2 / 13 };
+/**
+ * one spot's light at a face: falloff by distance, its cone round its aim, and how squarely the face meets it (`iso`:
+ * as if some part of the head faces it squarely, for the flag: the toy's round head shows a lamp-lit cheek to the
+ * camera whichever way the face turns)
+ */
+function spotLevelAt(sp: SpotSpec, eye: THREE.Vector3, faceFwd: THREE.Vector3, iso = false) {
+  const d = eye.distanceTo(sp.pos);
+  const toB = sp.pos.clone().sub(eye).normalize();
+  const fall = 1 / (1 + (d / EXPOSE.ref) ** 2);
+  const coneCos = Math.cos(sp.cone), penCos = Math.cos(sp.cone * (1 - sp.penumbra));
+  const spot = smooth01((-toB.dot(sp.axis) - coneCos) / (penCos - coneCos));
+  const n = faceFwd.clone().setY(0).normalize().add(V(0, EXPOSE.faceTilt, 0)).normalize();
+  const facing = iso ? 1 : EXPOSE.wrap + (1 - EXPOSE.wrap) * Math.max(0, n.dot(toB));
+  return fall * spot * facing;
 }
 /** the least of the warm fill any face gets, wherever it stands */
 const FILL_FLOOR = 0.4;
@@ -163,11 +191,15 @@ interface SetLike {
   cameras(portrait: boolean): Record<string, CamPose>;
   screenGlow?(): { laptop: number; phone: number; laptopPos?: THREE.Vector3; phonePos?: THREE.Vector3 };
   darkLights?(): { dark: number; moonDir: THREE.Vector3; moonCol: THREE.Color; cityPos: THREE.Vector3; cityCol: THREE.Color };
+  /** the set's lights (EXPOSE reads the pendant's and the entry's place, aim and cone) */
+  lights?: { pendant?: THREE.SpotLight; entry?: THREE.SpotLight; work?: THREE.SpotLight };
   grade?(g: Cinema['grade'], f: StageFrame): void;
 }
 
 class ToyLook implements Look {
   samples = 4;
+  /** the set's full light levels (set.ts LIGHT): the entry light's strength beside the pendant's, for EXPOSE */
+  private lightLevels: { pendant: number; entry: number; work: number } | null = null;
   private set!: SetLike;
   private chars = new Map<string, ToyCharacter>();
   private perf!: Performer;
@@ -178,8 +210,9 @@ class ToyLook implements Look {
     const r = cin.renderer;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.VSMShadowMap;
-    const mod = (await import('./set.ts')) as unknown as { KitchenSet?: { create(cin: Cinema): Promise<SetLike> } };
+    const mod = (await import('./set.ts')) as unknown as { KitchenSet?: { create(cin: Cinema): Promise<SetLike> }; LIGHT?: { pendant: number; entry: number; work: number } };
     this.set = mod.KitchenSet ? await mod.KitchenSet.create(cin) : stubSet(cin);
+    if (mod.LIGHT) this.lightLevels = { pendant: mod.LIGHT.pendant, entry: mod.LIGHT.entry, work: mod.LIGHT.work };
     group.add(this.set.root);
     const ids = scene.cast.filter((id) => CAST[id]);
     const list = await Promise.all(ids.map((id) => ToyCharacter.create(CAST[id], this.set.env)));
@@ -260,9 +293,10 @@ class ToyLook implements Look {
     // (&toycamdebug: where each face's eyes and cheeks land in the frame, 0..1 of its width and height, for
     // measuring skin exposure parity on the rendered frame with tools/facelum.py)
     if (DEBUG_CAM && sub.k === 0) {
-      cin.camera.updateMatrixWorld(true);
+      // (the shot's own camera at this aspect: the cinema camera's lens and aspect are applied later in the frame)
+      const pc = camOf(cam, cin.aspect);
       const uv = (w: THREE.Vector3) => {
-        const v = w.clone().project(cin.camera);
+        const v = w.clone().project(pc);
         return `${((v.x + 1) / 2).toFixed(4)},${((1 - v.y) / 2).toFixed(4)}${v.z > 1 || v.z < -1 ? '!' : ''}`;
       };
       for (const [id, c] of this.chars) if (c.root.visible) console.warn(`[toy-face] t ${f.t.toFixed(2)} ${id} eye ${uv(c.eyeWorld())} cheekL ${uv(c.cheekWorld(1))} cheekR ${uv(c.cheekWorld(-1))} face ${uv(c.faceWorld())}`);
@@ -613,17 +647,49 @@ class ToyLook implements Look {
     return this.perf.chairOffset(seat, f.t);
   }
 
-  private seatedLev = 0;
-  /** the pendant's light on a face seated at the table (the mean of the two seats): the family's reference exposure */
-  private seatedLevel() {
-    if (this.seatedLev > 0) return this.seatedLev;
+  private spotSpecs: { list: { sp: SpotSpec; rel: number }[] } | null = null;
+  /**
+   * the warm lamps' place, aim and cone, from the set's lights (or the set's values), each with its strength beside the
+   * pendant's: the pendant, the entry light, the kitchen's work light (it lights a face at the counter)
+   */
+  private spots() {
+    if (this.spotSpecs) return this.spotSpecs;
+    const L = this.set.lights;
+    const spec = (l: THREE.SpotLight | undefined, pos: THREE.Vector3, fb: { aim: [number, number, number]; cone: number; penumbra: number }): SpotSpec => {
+      if (l) {
+        l.updateMatrixWorld(true);
+        l.target.updateMatrixWorld(true);
+        const p = new THREE.Vector3().setFromMatrixPosition(l.matrixWorld);
+        const tg = new THREE.Vector3().setFromMatrixPosition(l.target.matrixWorld);
+        return { pos: p, axis: tg.sub(p).normalize(), cone: l.angle, penumbra: l.penumbra };
+      }
+      return { pos: pos.clone(), axis: V(...fb.aim).sub(pos).normalize(), cone: fb.cone, penumbra: fb.penumbra };
+    };
+    const lv = this.lightLevels;
+    const list = [{ sp: spec(L?.pendant, this.set.bulb, PENDANT_FALLBACK), rel: 1 }, { sp: spec(L?.entry, V(...ENTRY_LIGHT), ENTRY_FALLBACK), rel: lv ? lv.entry / lv.pendant : ENTRY_FALLBACK.rel }];
+    if (L?.work && lv?.work) list.push({ sp: spec(L.work, L.work.position, { aim: [0, 0, 0], cone: 1, penumbra: 1 }), rel: lv.work / lv.pendant });
+    this.spotSpecs = { list };
+    return this.spotSpecs;
+  }
+  /** the warm lamps' light at a face (EXPOSE), each at its strength beside the pendant's */
+  private lampLevelAt(eye: THREE.Vector3, faceFwd: THREE.Vector3, iso = false) {
+    let sum = 0;
+    for (const { sp, rel } of this.spots().list) sum += rel * spotLevelAt(sp, eye, faceFwd, iso);
+    return sum;
+  }
+  private seatedLev = new Map<boolean, number>();
+  /** the lamps' light on a face seated at the table (the mean of the two seats): the family's reference exposure */
+  private seatedLevel(iso = false) {
+    const hit = this.seatedLev.get(iso);
+    if (hit) return hit;
     let sum = 0;
     for (const s of Object.values(SEATS)) {
-      const eye = V(s.hip[0], s.hip[1] + 0.7, s.hip[2]).addScaledVector(V(Math.sin(s.yaw), 0, Math.cos(s.yaw)), 0.06);
-      sum += lampLevelAt(this.set.bulb, eye, V(Math.sin(s.yaw), 0, Math.cos(s.yaw)));
+      // (the eye; for the flag's iso level, over the hips at the head's height)
+      const eye = V(s.hip[0], s.hip[1] + (iso ? 0.74 : 0.7), s.hip[2]).addScaledVector(V(Math.sin(s.yaw), 0, Math.cos(s.yaw)), iso ? 0.0 : 0.06);
+      sum += this.lampLevelAt(eye, V(Math.sin(s.yaw), 0, Math.cos(s.yaw)), iso);
     }
-    this.seatedLev = sum / 2;
-    return this.seatedLev;
+    this.seatedLev.set(iso, sum / 2);
+    return sum / 2;
   }
 
   private lightCast(cin: Cinema, f: StageFrame) {
@@ -649,7 +715,10 @@ class ToyLook implements Look {
       const catch1 = key.clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
       // the screens on the skin: near-white cyan (never saturated blue: skin keeps its hue at night)
       // (June sits at the laptop: in the dark it lights her face fully; under the lamp it is a trace, like Felix's)
-      const nearLaptop = (id === 'JUNE' ? glow.laptop * (dark + (1 - dark) * LAPTOP_LIT) : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2)) * (1 - 0.45 * dark);
+      // (anyone else only from in front of the screen: it faces June's chair, and Felix behind the lid caught a cyan cast)
+      const lapFront = V(SEATS['chair-june'].hip[0] - lapPos.x, 0, SEATS['chair-june'].hip[2] - lapPos.z).normalize();
+      const inFront = smooth01(V(eye.x - lapPos.x, 0, eye.z - lapPos.z).normalize().dot(lapFront) * 2.5);
+      const nearLaptop = (id === 'JUNE' ? glow.laptop * (dark + (1 - dark) * LAPTOP_LIT) : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2) * inFront) * (1 - 0.45 * dark);
       const st = f.state.actors[id];
       const holdsPhone = st?.hold?.L === 'phone' || st?.hold?.R === 'phone';
       const phonePos = glow.phonePos;
@@ -674,16 +743,27 @@ class ToyLook implements Look {
       // none: the lamp itself is the reference, and the key is the same for everyone at the same distance
       const dB = eye.distanceTo(this.set.bulb);
       const faceFwd = V(0, 0, 1).applyQuaternion(c.headQuat());
-      const lampLev = lampLevelAt(this.set.bulb, eye, faceFwd);
-      const deficit = Math.max(0, this.seatedLevel() - lampLev) * (lampOn ? 1 : 0) * (1 - dark);
+      const lampLev = this.lampLevelAt(eye, faceFwd);
+      const ref = this.seatedLevel();
+      const lit = (lampOn ? 1 : 0) * (1 - dark);
+      const deficit = Math.max(0, ref - lampLev) * lit;
+      // (a face over the reference is flagged: its skin takes less of the lamps' direct light; judged as if the lamp-side
+      // cheek faced it, whichever way the face turns: a round toy head always shows one)
+      // (over the hips at the head's height: where the person is, not where the head has turned or leaned: at the cone's
+      // edge a few centimetres swing the modelled light by a fifth, which the round, wrapped toy head never shows)
+      const isoRef = this.seatedLevel(true);
+      const hips = c.jointWorld('hips');
+      const excess = (Math.max(0, this.lampLevelAt(V(hips.x, c.headWorld().y, hips.z), faceFwd, true) - isoRef) / isoRef) * ref * lit;
+      const flag = Math.max(EXPOSE.flagMin, (ref * (1 + EXPOSE.floor)) / (ref * (1 + EXPOSE.floor) + excess));
+      c.setSkinDirect(flag);
       const eDir = V(0, EXPOSE.up, 1).add(V(bulbKey.x, bulbKey.y, Math.max(0.2, bulbKey.z)).multiplyScalar(EXPOSE.lampSide)).normalize();
-      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit);
+      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye));
       const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
       const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
       c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));
-      if (DEBUG_CAM) console.warn(`[toy-skin] t ${f.t.toFixed(2)} ${id} dB ${dB.toFixed(2)} lampLev ${lampLev.toFixed(3)} deficit ${deficit.toFixed(3)} eI ${eI.toFixed(2)} laptop ${nearLaptop.toFixed(2)} phone ${nearPhone.toFixed(2)} scI ${scI.toFixed(2)}`);
+      if (DEBUG_CAM) console.warn(`[toy-skin] t ${f.t.toFixed(2)} ${id} dB ${dB.toFixed(2)} lampLev ${lampLev.toFixed(3)} ref ${ref.toFixed(3)} deficit ${deficit.toFixed(3)} flag ${flag.toFixed(2)} eI ${eI.toFixed(2)} laptop ${nearLaptop.toFixed(2)} phone ${nearPhone.toFixed(2)} scI ${scI.toFixed(2)}`);
       // fill: the lit table top's warm bounce; in the dark, a low sodium kick from the street in the window
       const tableP = V(eye.x * 0.4, TABLE.top, eye.z * 0.4 + 0.15);
       // (a floor of it everywhere: a face by the door or the window never drops to a dark silhouette beside a lit one)

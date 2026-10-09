@@ -852,6 +852,13 @@ export class ToyCharacter {
       u.toyKeyCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
     }
   }
+  /**
+   * a flag on the skin (look.ts EXPOSE): its share of the lamps' direct light, × CAST_DIRECT (1 = as the rest of the
+   * figure; under 1 for a face the lamp lights more than the family's reference, so it keeps the family's tone)
+   */
+  setSkinDirect(k: number) {
+    for (const m of this.skinMats) (m.userData.toyUniforms as { toyDirect: { value: number } }).toyDirect.value = CAST_DIRECT * k;
+  }
   /** a soft fill on every material (stylised bounce): view-space direction toward its source, linear colour */
   setFill(viewDir: THREE.Vector3, col: THREE.Color) {
     for (const { m } of this.allMats) {
