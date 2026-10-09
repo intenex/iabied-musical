@@ -38,6 +38,9 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   held-inside     a held prop inside a body (the letter in the chest)
  *   held-float      a held prop not touching the hand that holds it
  *   prop-overlap    props at rest through each other or into the set
+ *   drop-jump       a prop let go of away from the hand that held it (the set lays it where the hand never brought
+ *                   it: a put-down out of reach), checked on the first sample after the release
+ *   prop-jump       a prop at rest that moves with no hand on it (a rest spot changing mid-scene)
  *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
  *   unoperated      a door / window / freezer opening with no hand within reach of its handle, or pushed shut
  *                   (the front door's closer, the freezer's seal) with nobody touching the leaf; the lamp switched
@@ -59,6 +62,12 @@ export const QA_TOL = {
   handle: 0.025,
   /** a held prop farther than this from its hand floats (m) */
   float: 0.015,
+  /** a prop let go of farther than this from the hand that held it jumped (m: the hand starts withdrawing at the release) */
+  release: 0.05,
+  /** a resting prop that moves farther than this between samples with no hand on it jumped (m) */
+  jump: 0.02,
+  /** for this long after a hand lets go of a prop its fingers keep the grip's allowance against it (s: they open) */
+  letGo: 0.3,
   /** a hand this close to a handle can be working it (m) */
   reach: 0.12,
   /** a push that shuts a door on its closer (or the freezer): a body part this close to the leaf (m) */
@@ -611,7 +620,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
 
   const SET = staticSet();
   let cast: CharRef[] | null = null;
-  let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number> } | null = null;
+  /** when each prop was last let go of, and by whose hand */
+  const letGo = new Map<string, { t: number; who: string; side: 'L' | 'R' }>();
+  let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number>; props?: Record<string, { p: THREE.Vector3; held: { who: string; side: 'L' | 'R' } | null }> } | null = null;
 
   /** changes of an opening (or the lamp) seen so far (each is judged once, at its own `since`) */
   const seenSince = new Set<string>();
@@ -823,7 +834,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
               add('held-inside', `${name} (held by ${h.who})`, B.name, r.d, r.p, facing.get(c.actor));
               continue;
             }
-            if (!h && r.d > QA_TOL.depth) add('penetration', B.name, name, r.d, r.p, facing.get(c.actor));
+            // (the fingers of the hand that just let go open over the withdrawal: they keep the grip's allowance)
+            const lg = letGo.get(name);
+            const opening = B.tag === 'hand' && ((prev?.props?.[name]?.held?.who === c.actor && prev.props[name].held!.side === B.side) || (lg && lg.who === c.actor && lg.side === B.side && t - lg.t <= QA_TOL.letGo));
+            if (!h && r.d > QA_TOL.depth + (opening ? QA_TOL.grip : 0)) add('penetration', B.name, name, r.d, r.p, facing.get(c.actor), opening ? 'fingers deep in the prop just let go' : undefined);
           }
         }
       }
@@ -926,6 +940,31 @@ export function attachQA(host: QAHost, cin: Cinema) {
             const r = depthOf(a, S);
             if (r.d > QA_TOL.depth) add('prop-overlap', na, S.name, r.d, r.p, undefined, 'a prop at rest inside the set');
           }
+      }
+    }
+
+    // ---- 4c. props let go of away from the hand, or moving at rest with no hand on them
+    const propsNow: Record<string, { p: THREE.Vector3; held: { who: string; side: 'L' | 'R' } | null }> = {};
+    for (const [name, ss] of propSolids) {
+      const p = V().setFromMatrixPosition(host.pr.props[name].obj.matrixWorld);
+      const h = heldBy.get(name);
+      propsNow[name] = { p, held: h ? { who: h.who, side: h.side } : null };
+      const pv = prev?.props?.[name];
+      if (!pv || !prev || t - prev.t > 0.5) continue;
+      if (pv.held && !h) {
+        letGo.set(name, { t, who: pv.held.who, side: pv.held.side });
+        const parts = body.get(pv.held.who);
+        if (!parts) continue;
+        const hand = parts.filter((x) => x.tag === 'hand' && (name === 'box' || x.side === pv.held!.side));
+        let best = { g: 1e9, p: V() };
+        for (const S of ss) {
+          const r = gapOf(hand, S);
+          if (r.g < best.g) best = r;
+        }
+        if (best.g > QA_TOL.release) add('drop-jump', name, `${pv.held.who}.hand${pv.held.side}`, best.g, best.p, facing.get(pv.held.who), `let go ${(best.g * 100).toFixed(0)} cm from the hand (the set lays it out of the hand's reach)`);
+      } else if (!pv.held && !h) {
+        const d = p.distanceTo(pv.p);
+        if (d > QA_TOL.jump) add('prop-jump', name, 'resting', d, p, undefined, `moved ${(d * 100).toFixed(0)} cm with no hand on it`);
       }
     }
 
@@ -1057,7 +1096,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
         add('foot-float', `${c.actor}.foot${lo.s}`, 'floor', lo.y, lo.c, facing.get(c.actor), 'standing with both feet off the floor');
       }
     }
-    prev = { t, feet: feetNow, open: openNow };
+    prev = { t, feet: feetNow, open: openNow, props: propsNow };
     return recs;
   }
 }

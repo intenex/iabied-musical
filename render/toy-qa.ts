@@ -9,6 +9,7 @@
 //   npx tsx render/toy-qa.ts --video book-20 --from 0 --to 12 --fps 12 --crops 6 --out <dir>
 //   options: --fps N (8)  --from/--to s  --crops N (12; 0 = report only)  --issues 3,22 (crop those instead)  --w/--h of the crops (1280x720)
 //            --portrait (crops at 9:16)  --base http://127.0.0.1:5178  --kinds penetration,self,…  (filter)
+//            --q '&param=…' (raw query params for every page: look-dev A/B switches)
 //
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
 // the scene engine and the posed scene graph. Each issue in the report carries a frames.ts command that
@@ -40,6 +41,8 @@ const cw = Number(args.get('w') ?? (portrait ? 720 : 1280));
 const ch = Number(args.get('h') ?? (portrait ? 1280 : 720));
 const out = args.get('out') ?? `./out/qa/${video}`;
 const kinds = args.get('kinds')?.split(',');
+/** raw query params for every page (look-dev A/B switches, e.g. --q '&toylight=entry:0') */
+const extraQ = args.get('q') ?? '';
 mkdirSync(join(out, 'crops'), { recursive: true });
 
 const browser = await launch();
@@ -49,7 +52,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
   for (let attempt = 0; ; attempt++) {
     let page: import('playwright-core').Page | undefined;
     try {
-      const r = await openRenderPage(browser, base, video, w, h, `&toyqa=1${extra}`);
+      const r = await openRenderPage(browser, base, video, w, h, `&toyqa=1${extraQ}${extra}`);
       page = r.page;
       const ok = await page.evaluate(() => !!window.__toyQA);
       if (!ok) throw new Error(`${video}: the QA didn't attach (is it a toy scene?)`);
