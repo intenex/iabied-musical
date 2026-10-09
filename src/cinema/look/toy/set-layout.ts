@@ -310,8 +310,12 @@ export const PENDANT = {
   shadeH: 0.2,
   cordTop: ROOM.ceiling,
 } as const;
-/** the bead of the lamp's pull cord, within June's reach (she switches the lamp off in scene 10, on in 13) */
-export const LAMP_SWITCH: XYZ = [-0.19, 1.6, -0.05];
+/**
+ * the bead of the lamp's pull cord, within June's reach from her chair (she switches the lamp off in scene 10, on in
+ * 13): the cord leaves the shade at her side of its rim and hangs to 1.36 m, about 0.56 m from her seated left
+ * shoulder (a reach up with a little lean; at (-0.19, 1.6, -0.05) it was 0.75 m away, out of a seated toy arm's 0.48 m)
+ */
+export const LAMP_SWITCH: XYZ = [-0.24, 1.36, -0.08];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';
