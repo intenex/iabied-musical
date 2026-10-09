@@ -227,6 +227,8 @@ const amount = (i: Issue) => {
   if (i.kind === 'tilt') return `${((d * 180) / Math.PI).toFixed(0)}°`;
   if (i.kind === 'foot-slide') return `${(d * 100).toFixed(0)} cm/s`;
   if (i.kind === 'doorway-closed') return `${(d * 100).toFixed(0)}% short of open`;
+  if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder') return `${(d * 100).toFixed(0)}% of the frame`;
+  if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
   return `${(d * 100).toFixed(1)} cm`;
 };
 const lines: string[] = [];

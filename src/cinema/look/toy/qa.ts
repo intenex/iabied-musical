@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
-import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, LAMP_SWITCH, OBSTACLES, ROOM, SEAT_Y, TABLE, WINDOW } from './set-layout.ts';
+import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, LAMP_SWITCH, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
 
@@ -50,6 +50,16 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   swing-hit       a body in the leaf's path while it moves (the leaf swept between samples)
  *   doorway-closed  someone passing the front door's opening while it's under DOOR_PASS open
  *   foot-slide / foot-float / foot-sink   planted feet that slide, standing feet off the floor, soles below it
+ *
+ * ── The shot on screen (the look's camera at each sample; CAM_TOL) ───────
+ *   lens-near       a share of the frame's rays (a 16×9 grid) hitting something within NEAR of the lens: the lens
+ *                   against a person, the coats, a wall (the frame filled by a blur)
+ *   foreground      one object that isn't a person filling a share of the frame within FG of the lens (a kettle,
+ *                   the lamp shade: foreground clutter)
+ *   edge-prop       in a single or a close-up, a prop in the other character's hand cut by the frame's edge (the
+ *                   bright wedge)
+ *   occluder        an object near the lens (not the table, a chair or a wall: a prop, the kettle, the plant, the
+ *                   lamp shade) standing in front of a person in the frame: foreground clutter over someone
  */
 
 // ════════════════════════════════════════════════════════════ tunables
@@ -92,6 +102,33 @@ export const QA_TOL = {
   float_: 0.02,
   sink: 0.012,
 };
+
+/** the shot on screen: the ray grid, and the shares of it that make a lens-near or foreground record */
+export const CAM_TOL = {
+  gx: 16,
+  gy: 9,
+  /** lens-near: this share of the frame's rays hit something within NEAR (m) of the lens */
+  near: 0.35,
+  nearShare: 0.12,
+  /** foreground: one object that isn't a person fills this share of the frame within FG (m) of the lens */
+  fg: 1.1,
+  fgShare: 0.08,
+  /** a prop resting within this distance of a person's head (m, level) is theirs (occluder: theirs to be behind);
+   *  edge-prop: at least EDGE_IN of a prop in the other's hand in the frame */
+  edgeOwn: 0.6,
+  edgeIn: 0.05,
+  /** …and at most this share in the frame (more is the prop in the shot, not a sliver at its edge) */
+  edgeMax: 0.35,
+  /** occluder: an object within OCC (m) of the lens hiding a person on at least OCC_RAYS of the frame's rays */
+  occ: 2.5,
+  occRays: 3,
+};
+// look-dev: &camtol=fg:1.6,fgShare:0.03 overrides CAM_TOL (tuning the camera checks on known shots)
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('camtol') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in CAM_TOL) (CAM_TOL as Record<string, number>)[k] = Number(v);
+  }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const CAST: Record<CharId, string> = { june: 'JUNE', felix: 'FELIX', okafor: 'OKAFOR', ada: 'ADA' };
@@ -624,6 +661,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
   };
 
   const SET = staticSet();
+  // the room's solids for the camera checks (set-layout SOLIDS: the furniture with the coats and the pendant; the
+  // chairs come live from the scene)
+  const CAM_SET: Solid[] = SOLIDS.filter((o) => !o.name.startsWith('chair')).map((o) => box3(o.name, o.rect[0], o.y0, o.rect[1], o.rect[2], o.y1, o.rect[3], 'set'));
   let cast: CharRef[] | null = null;
   /** when each prop was last let go of, and by whose hand */
   const letGo = new Map<string, { t: number; who: string; side: 'L' | 'R' }>();
@@ -734,6 +774,145 @@ export function attachQA(host: QAHost, cin: Cinema) {
         }
       }
     return { d, who, push: false, p: bead };
+  }
+
+  /** march a ray through the solids (sphere tracing their distance functions) to tMax: the first hit, or null */
+  function march(o: THREE.Vector3, d: THREE.Vector3, solids: Solid[], tMax: number): { t: number; s: Solid; p: THREE.Vector3 } | null {
+    let t = 0.02;
+    const p = V();
+    for (let i = 0; i < 64 && t < tMax; i++) {
+      p.copy(o).addScaledVector(d, t);
+      let best = Infinity;
+      let who: Solid | null = null;
+      for (const s of solids) {
+        const v = s.sd(p);
+        if (v < best) {
+          best = v;
+          who = s;
+        }
+      }
+      if (best < 0.004 && who) return { t, s: who, p: p.clone() };
+      t += Math.max(best, 0.004);
+    }
+    return null;
+  }
+
+  /**
+   * the shot on screen (CAM_TOL): rays through a grid of the frame find what's near the lens (lens-near: anything;
+   * foreground: one object that isn't a person); in a single or a close-up, the other character's props cut by the edge
+   */
+  function shotChecks(
+    t: number,
+    add: (kind: string, a: string, b: string, depth: number, p: THREE.Vector3, view?: THREE.Vector3, note?: string) => void,
+    body: Map<string, Solid[]>,
+    world: Solid[],
+    propSolids: Map<string, Solid[]>,
+    heldBy: Map<string, { who: string; side: 'L' | 'R' }>,
+    f: StageFrame | undefined,
+  ) {
+    const cam = cin.camera as THREE.PerspectiveCamera;
+    cam.updateMatrixWorld(true);
+    const o = V().setFromMatrixPosition(cam.matrixWorld);
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(cam.matrixWorld));
+    const tanV = Math.tan((cam.fov * Math.PI) / 360);
+    const tanH = tanV * cam.aspect;
+    const people = [...body.entries()].flatMap(([who, ss]) => ss.map((s) => ({ s, who })));
+    const reach = Math.max(CAM_TOL.fg, CAM_TOL.occ);
+    const near = [...world, ...people.map((x) => x.s)].filter((s) => s.box.distanceToPoint(o) < reach);
+    const peopleS = people.map((x) => x.s);
+    const stage = (s: Solid) => s.tag === 'wall' || s.tag === 'table' || s.tag === 'chair' || s.name === 'table' || s.name === 'counter' || s.name === 'window glass';
+    const occl = new Map<string, { n: number; whom: Map<string, number>; p: THREE.Vector3; t: number }>();
+    const ownerOf = (s: Solid) => people.find((x) => x.s === s)?.who ?? (s.owner === 'prop' ? s.name : s.name);
+    const isPerson = (s: Solid) => people.some((x) => x.s === s);
+    const subject = f?.shot?.subject;
+    const N = CAM_TOL.gx * CAM_TOL.gy;
+    if (near.length) {
+      const nearHits = new Map<string, { n: number; t: number; p: THREE.Vector3 }>();
+      const fgHits = new Map<string, { n: number; t: number; p: THREE.Vector3 }>();
+      let nearN = 0;
+      for (let j = 0; j < CAM_TOL.gy; j++)
+        for (let i = 0; i < CAM_TOL.gx; i++) {
+          const u = ((i + 0.5) / CAM_TOL.gx) * 2 - 1, v = ((j + 0.5) / CAM_TOL.gy) * 2 - 1;
+          const d = V(u * tanH, v * tanV, -1).normalize().applyQuaternion(q);
+          const h = march(o, d, near, reach);
+          if (!h) continue;
+          const who = ownerOf(h.s);
+          // an object in front of someone: march on past it for a person
+          if (!isPerson(h.s) && !stage(h.s) && h.t < CAM_TOL.occ && !(h.s.owner === 'prop' && heldBy.get(h.s.name))) {
+            const o2 = o.clone().addScaledVector(d, h.t + 0.03);
+            const h2 = march(o2, d, peopleS.filter((x) => x.box.distanceToPoint(o) < 7), 6);
+            // (a person's own things in front of them are theirs to be behind: June at her laptop)
+            const mine = (whom: string) => {
+              if (h.s.owner !== 'prop') return false;
+              const hd = body.get(whom)?.find((x) => x.tag === 'head');
+              if (!hd) return false;
+              // (where the prop stands: its base, not the middle of a part such as the laptop's lid)
+              const c = V().setFromMatrixPosition(host.pr.props[h.s.name].obj.matrixWorld), hc = hd.box.getCenter(V());
+              return Math.hypot(c.x - hc.x, c.z - hc.z) < CAM_TOL.edgeOwn;
+            };
+            if (h2 && !mine(ownerOf(h2.s))) {
+              const whom = ownerOf(h2.s);
+              const e = occl.get(who) ?? { n: 0, whom: new Map(), p: h.p, t: h.t };
+              e.n++;
+              e.whom.set(whom, (e.whom.get(whom) ?? 0) + 1);
+              e.t = Math.min(e.t, h.t);
+              occl.set(who, e);
+            }
+          }
+          if (h.t > CAM_TOL.fg) continue;
+          if (h.t < CAM_TOL.near) {
+            nearN++;
+            const e = nearHits.get(who) ?? { n: 0, t: Infinity, p: h.p };
+            e.n++;
+            if (h.t < e.t) (e.t = h.t), (e.p = h.p);
+            nearHits.set(who, e);
+          }
+          // a person nearer than the object hides it; the subject's own held props are the shot's business
+          if (!isPerson(h.s) && !(h.s.owner === 'prop' && heldBy.get(h.s.name)?.who === subject)) {
+            const e = fgHits.get(who) ?? { n: 0, t: Infinity, p: h.p };
+            e.n++;
+            if (h.t < e.t) (e.t = h.t), (e.p = h.p);
+            fgHits.set(who, e);
+          }
+        }
+      if (nearN / N >= CAM_TOL.nearShare) {
+        const [who, e] = [...nearHits.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+        add('lens-near', who, 'lens', nearN / N, e.p, undefined, `${((nearN / N) * 100).toFixed(0)}% of the frame within ${(CAM_TOL.near * 100).toFixed(0)} cm of the lens (${who} at ${(e.t * 100).toFixed(0)} cm)`);
+      }
+      for (const [who, e] of fgHits)
+        if (e.n / N >= CAM_TOL.fgShare) add('foreground', who, 'lens', e.n / N, e.p, undefined, `${who} fills ${((e.n / N) * 100).toFixed(0)}% of the frame at ${(e.t * 100).toFixed(0)} cm from the lens`);
+      for (const [who, e] of occl)
+        if (e.n >= CAM_TOL.occRays) {
+          const whom = [...e.whom.entries()].sort((a, b) => b[1] - a[1])[0][0];
+          add('occluder', who, whom, e.n / N, e.p, undefined, `${who} (${(e.t * 100).toFixed(0)} cm from the lens) in front of ${whom} on ${((e.n / N) * 100).toFixed(1)}% of the frame`);
+        }
+    }
+    // the other character's props cut by the edge of a single or a close-up
+    const kind = f?.shot?.kind;
+    const other = f?.shot?.other;
+    if ((kind === 'single' || kind === 'close') && other) {
+      const head = body.get(other)?.find((x) => x.tag === 'head');
+      const hc = head ? head.box.getCenter(V()) : null;
+      const inv = cam.matrixWorldInverse;
+      for (const [name, ss] of propSolids) {
+        // (a prop in the other's hand: what stands on the table at their place is the room, and a single may show it)
+        if (heldBy.get(name)?.who !== other) continue;
+        let inN = 0, all = 0;
+        let pin = V();
+        for (const s of ss)
+          for (const b of s.balls) {
+            const c = b.c.clone().applyMatrix4(inv);
+            all++;
+            if (c.z >= -0.05) continue;
+            const x = c.x / (-c.z * tanH), y = c.y / (-c.z * tanV);
+            if (Math.abs(x) <= 1 && Math.abs(y) <= 1) {
+              inN++;
+              pin = b.c;
+            }
+          }
+        if (all && inN / all >= CAM_TOL.edgeIn && inN / all <= CAM_TOL.edgeMax) add('edge-prop', name, `${other}'s, in ${subject ?? 'the'} ${kind}`, inN / all, pin, undefined, `${((inN / all) * 100).toFixed(0)}% of it in the frame, cut by the edge`);
+      }
+    }
   }
 
   function probe(t: number): QARecord[] {
@@ -978,6 +1157,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
         if (d > QA_TOL.pick) add('pick-jump', name, `${h.who}.hand${h.side}`, d, pv.p, facing.get(h.who), `taken up ${(d * 100).toFixed(0)} cm from where it rested (the reach fell short)`);
       }
     }
+
+    // ---- 4d. the shot on screen
+    // (an insert is a macro close on its prop: the near geometry is the point of it)
+    if (!api.cam && (f as StageFrame | undefined)?.shot?.kind !== 'insert') shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
 
     // ---- 5. containers upright
     for (const name of CONTAINERS) {
