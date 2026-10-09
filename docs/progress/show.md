@@ -89,9 +89,15 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
-**STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~13:00 UTC, weekly 97%). Read this first.**
+**STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:00 UTC, weekly 99%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); 00 r3 comes with the custom overture.
-- **In progress (toy-scenes):** 10, where the wall switch is in (1d76b9eb), cast QA is 0, and the door is `open door half` (~50°: engine and script bb32b6f4, set d39d4774). Its perform needs `half` counted as opening, Felix's left hand on the door's free edge, the push at 33.1–33.5 s cleared, and the porch coverage re-planned (an over-the-shoulder holding Okafor past Felix, the coats out of the foreground). Then 13 (cast QA 0; camera, skin and sheets), then 11, 12, 14…19 with toy-props' per-scene lists (toy-props.md). Side questions still to film: 01~why-quit, 03~look-inside, 05~retrain, 06~learn-values (camera items queued; the 06 slot tie is fixed, 1c9a6597), then the later sides.
+- **13 passed director review** (sheets `<M>/toy-scenes/b13-r1/`, opening fix `e13/`; cast and camera QA 0). **13 r1 is rendering from c095c9ff** (`out/render-book-13-r1.log`, show-release on :5182). If the session ended before release: check the frames around 2.0–3.3 s (portrait opening: a fast follow, check for a double image), then add `'book-13': 'r1'`, deploy films and the site, verify, and send the phone cut. Note: 13 r1 plays before 10–12 exist as films (the show falls back to the radio play for those).
+- **10: reviewed, not passed.** Script fix c095c9ff: Felix turns to June after shutting the door (the close at 35.9 s saw his back); June's switch plays `@shot now wide`. Sent to toy-scenes:
+  1. Keep Felix's head to a sliver in Okafor's singles (4.2/10.5/22.0/27.6 s; now about 30%).
+  2. Planner bug: an over-the-shoulder whose partner has exited. It must fall back to a single.
+  3. Lamp-off skin (10 from 47 s, 13's dark opening). Faces read as a deeper skin tone: add a cool fill so the lit cheek is about 60–70% of its lamp-on value, keeping the hue and sibling parity.
+  4. Cheap fixes for the coats in the opening wide and the door edge.
+  Then fresh sheets, review, and render 10 r1. Then 11, 12, 14…19 with toy-props' per-scene lists (toy-props.md). Side questions still to film: 01~why-quit, 03~look-inside, 05~retrain, 06~learn-values.
 - **Engine features added this session:** `@shot now <spec>` (a gap cut), trailing `@beat`s hold the scene open, `switch lamp` at the wall (`lamp-switch` mark), `open door half`, side films (clip ids in scene-films), the iPhone seek fix (seekFilm/filmTime).
 - **Release base:** show-release preview on :5182 serving out/wtshow/dist (`bash render/show-release.sh worktree HEAD`); never rebuild during a render. Check disk first. zsh doesn't word-split variables.
 - **Resume:** the scheduled task `iabied-show-resume` fires 2026-10-12 10:07 UTC (heartbeat check, then this file, then relaunch both builders on Opus from show-briefs.md and their notes).
