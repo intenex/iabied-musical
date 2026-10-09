@@ -4,7 +4,7 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, insideSolid } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, insideSolid } from './set-layout.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { vinyl } from './materials.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -193,8 +193,16 @@ function camClear(p: THREE.Vector3) {
   if (p.x > KITCHEN.x0 - m && p.z < KITCHEN.zFront + m) return false;
   // nor beside the lamp's shade (08's single at the counter stood against it: the shade filled 80% of the frame)
   if (Math.hypot(p.x - PENDANT.x, p.y - (PENDANT.rimY + PENDANT.shadeH * 0.5), p.z - PENDANT.z) < PENDANT.shadeR + SHADE_CLEAR) return false;
+  // nor in among the things that fill a lens from close: the coats on their hooks (10's and 14's door coverage), the
+  // shelves, the corner plant
+  for (const so of SOLIDS) {
+    const pad = NEAR_SOFT[so.name];
+    if (pad && p.x > so.rect[0] - pad && p.x < so.rect[2] + pad && p.z > so.rect[1] - pad && p.z < so.rect[3] + pad && p.y > so.y0 - pad && p.y < so.y1 + pad) return false;
+  }
   return insideSolid(p.x, p.y, p.z, m) === null;
 }
+/** set pieces a camera keeps further from than CAM_CLEAR (m): close to them the frame fills with them */
+const NEAR_SOFT: Record<string, number> = { coats: 0.45, 'left-shelf': 0.4, shelf: 0.35, shelf2: 0.35, plant: 0.35, bookcase: 0.35 };
 /** a camera keeps this far from the lamp's shade (beyond its radius, m) */
 const SHADE_CLEAR = 0.45;
 
@@ -916,6 +924,8 @@ class ToyLook implements Look {
  */
 /** a generated master stands at least this far from every head across its shot (m, on the floor) */
 const WIDE_NEAR = 1.8;
+/** a generated master stands at least this far from every set piece (m) */
+const WIDE_SOLID = 0.6;
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const samples: THREE.Vector3[][] = [];
@@ -964,6 +974,9 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
         const pos = cen.clone().addScaledVector(dir, 3.2).setY(hy);
         pos.x = Math.max(ROOM.left + 0.2, Math.min(ROOM.right - 0.2, pos.x));
         pos.z = Math.max(ROOM.back + 0.25, Math.min(ROOM.front - 0.1, pos.z));
+        // (and from every set piece by WIDE_SOLID: 06's opening flipped to a master pressed to the left shelf, the
+        // shelf filling 38% of the frame within 35 cm of the lens)
+        if (insideSolid(pos.x, pos.y, pos.z, WIDE_SOLID) !== null) continue;
         const target = cen.clone().add(V(0, -0.2, 0));
         const cam = new THREE.PerspectiveCamera(50, aspect, 0.05, 100);
         cam.position.copy(pos);
