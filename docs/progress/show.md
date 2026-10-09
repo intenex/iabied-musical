@@ -90,7 +90,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
 **Director (the main session, 2026-10-09 ~01:25 UTC; the 5-hour window reset at 00:10, next 05:10; weekly 70%, resets 2026-10-12 10:00 UTC):**
-- The user: keep going until the 5-hour window hits 95%, then continue after it resets. The director plans to pause builders at ~90% weekly (told the user; two builders cost about 2% weekly an hour).
+- The user: keep going until the 5-hour window hits 95%, then continue after it resets; **use the weekly limit fully, to 100%** (the user, 2026-10-09 04:05 UTC; no 90% pause, no reserve). Two builders cost about 2% weekly an hour. toy-props now runs ahead of toy-scenes on the set side (07 → 10) so neither idles.
 - Builders relaunched on Opus: toy-scenes at 23:45 UTC, toy-props at 00:35 UTC.
 - **04 passed** (sheets `<M>/toy-scenes/b04-r4/{land,port}/`, QA 0 by both builders; 44e5650e, ab9f0b2d). The skin parity is done (0165d436: the pendant aims toward Felix, now modelled), and so is the overture cut (591bfcdd WRAPPED_MASTER, f85981a3 the rest pose): June and Felix within 10% everywhere measured.
 - **Rendering from 3ed45182** (the 5181 build): 04 r1, then 01 r2 (the parity, and the portrait over-the-shoulders become three-quarter singles), then 00 r2 (the cut's skin match; still the current medley). One background chain; logs in `out/scenes/rel-{04r1,01r2,00r2}.log`. Check `pgrep -fl "render.ts --video"` before re-running any of them. Then add `'book-04': 'r1'`, `'book-01': 'r2'` and `'book-00': 'r2'`, deploy films and the site, and verify.
