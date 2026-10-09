@@ -243,7 +243,7 @@ export const MARK_POS: Record<string, MarkPos> = {
   'chair-felix': { x: SEATS['chair-felix'].hip[0], z: SEATS['chair-felix'].hip[2], yaw: SEATS['chair-felix'].yaw },
   /** standing at the table: on its window side, facing the camera (never between the master and the table); 0.31 m
    *  off its back edge, so a kettle set down on the trivet (kettle@table) is a bent-arm reach, not a stretch */
-  table: { x: 0.05, z: -0.7, yaw: 0 },
+  table: { x: 0.05, z: -0.62, yaw: 0 },
   /** just inside the front door, facing into the room */
   door: { x: 1.82, z: -0.7, yaw: -PI / 2 },
   /** on the landing outside the open door, facing in */
@@ -291,8 +291,10 @@ export const MARK_SLOTS: Record<string, XZ[]> = {
     [-1.2, -1.88],
     [-0.2, -1.96],
   ],
+  // (slot 0 is the `table` mark: 23 cm back from the table's back edge, where a hand reaches the back of the table top;
+  // at 31 cm June's put-down of the box in 01 fell 9 cm short; at 19 cm 06's opening master stood by the left shelf)
   table: [
-    [0.05, -0.7],
+    [0.05, -0.62],
     [-0.45, -0.85],
   ],
 };
@@ -398,8 +400,9 @@ export const PROP_DROP: Record<string, PropSpot> = {
   'kettle@stove': PROP_REST.kettle,
   // the box set down by June as she arrives (scene 01): her end of the table, back corner, the plant toward the back
   // (a two-handed prop's drop yaw = the carrier's facing at that mark + π: the box's front faces June as she sets it down)
-  // back middle of the table (01 only; the director's call), its back corner just inside the back edge at this yaw
-  'box@table': { pos: [-0.12, T, -0.17], yaw: 0.5 + PI },
+  // back middle of the table (01 only; the director's call), its back corner just inside the back edge at this yaw,
+  // 0.47 m in front of June at the `table` mark (a put-down with a lean), clear of Felix's mug (0.13, -0.33)
+  'box@table': { pos: [-0.16, T, -0.21], yaw: 0.3 + PI },
   // a sandwich put down at the counter
   'sandwich@counter': { pos: [0.75, KITCHEN.counterTop + 0.012, -1.98], yaw: 0.2 },
   'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },
