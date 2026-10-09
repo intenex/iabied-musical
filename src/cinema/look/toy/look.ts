@@ -56,7 +56,7 @@ const CITY_KICK_JUNE = 0.35;
  * the door was 0.11 beside Felix's 0.27). So the family reads one brown wherever they stand, and the lamp-lit face keeps
  * its colour instead of washing out to pale peach.
  */
-const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.6, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
+const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
  * where the room around a face gives the key less (or more) help than the model expects, measured: the key × `gain`
  * within `r` of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
@@ -64,11 +64,14 @@ const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.6, lampSid
  * frame: June at the door read half as bright as Felix under the lamp)
  */
 const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number }[] = [
-  { name: 'door', x: 1.82, z: -0.7, r: 0.45, gain: 2.0 },
+  { name: 'door', x: 1.82, z: -0.7, r: 0.6, gain: 2.0 },
   // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
   { name: 'table', x: 0.05, z: -0.7, r: 0.35, gain: 0.55 },
   // at the freezer: the open freezer's light and the lit fridge front and tiles
   { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
+  // at the window (both slots): the window's own light and the moon on faces turned to each other along it
+  { name: 'window', x: -1.08, z: -1.88, r: 0.3, gain: 0.8 },
+  { name: 'window-2', x: -0.4, z: -1.96, r: 0.3, gain: 0.8 },
 ];
 function exposeGain(eye: THREE.Vector3) {
   let g = 1;
@@ -107,6 +110,7 @@ function spotLevelAt(sp: SpotSpec, eye: THREE.Vector3, faceFwd: THREE.Vector3, i
 /** the least of the warm fill any face gets, wherever it stands */
 const FILL_FLOOR = 0.4;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const UP_V = new THREE.Vector3(0, 1, 0);
 /** portrait close-ups and singles, sized by height (m): air over the hair, and how far below the eyes the frame ends */
 const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
 const PORTRAIT_SINGLE = { headroom: 0.1, below: 0.95 };
@@ -756,7 +760,10 @@ class ToyLook implements Look {
       // (anyone else only from in front of the screen: it faces June's chair, and Felix behind the lid caught a cyan cast)
       const lapFront = V(SEATS['chair-june'].hip[0] - lapPos.x, 0, SEATS['chair-june'].hip[2] - lapPos.z).normalize();
       const inFront = smooth01(V(eye.x - lapPos.x, 0, eye.z - lapPos.z).normalize().dot(lapFront) * 2.5);
-      const nearLaptop = (id === 'JUNE' ? glow.laptop * (dark + (1 - dark) * LAPTOP_LIT) : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2) * inFront) * (1 - 0.45 * dark);
+      // (June at her own laptop takes it whole in the dark, a trace with the lamp on; away from it, as anyone does: at the
+      // window, 1.5 m off and turned away, she caught it all the same)
+      const juneAt = 1 - ss01((eye.distanceTo(lapPos) - 0.65) / 0.45);
+      const nearLaptop = (id === 'JUNE' ? glow.laptop * (dark + (1 - dark) * LAPTOP_LIT) * juneAt : glow.laptop * Math.max(0, 1 - eye.distanceTo(lapPos) / 1.2) * inFront) * (1 - 0.45 * dark);
       const st = f.state.actors[id];
       const holdsPhone = st?.hold?.L === 'phone' || st?.hold?.R === 'phone';
       const phonePos = glow.phonePos;
@@ -794,7 +801,15 @@ class ToyLook implements Look {
       const excess = (Math.max(0, this.lampLevelAt(V(hips.x, c.headWorld().y, hips.z), faceFwd, true) - isoRef) / isoRef) * ref * lit;
       const flag = Math.max(EXPOSE.flagMin, (ref * (1 + EXPOSE.floor)) / (ref * (1 + EXPOSE.floor) + excess));
       c.setSkinDirect(flag);
-      const eDir = V(0, EXPOSE.up, 1).add(V(bulbKey.x, bulbKey.y, Math.max(0.2, bulbKey.z)).multiplyScalar(EXPOSE.lampSide)).normalize();
+      // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
+      // however far this one looks down: a high single and a level close light the same face the same)
+      const fwdH = V(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
+      const back = fwdH.clone().negate();
+      const bulbW = this.set.bulb.clone().sub(eye).normalize();
+      const bb = bulbW.dot(back);
+      const bulbLevel = bulbW.addScaledVector(back, Math.max(0.2, bb) - bb);
+      const eW = UP_V.clone().multiplyScalar(EXPOSE.up).add(back).addScaledVector(bulbLevel, EXPOSE.lampSide).normalize();
+      const eDir = toView(eW);
       const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye));
       const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
       const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
@@ -940,6 +955,7 @@ function frameAtT(f: StageFrame, t: number): StageFrame {
   return { ...f, t, frameT: t, state: sc.blocking.at(t), cues, clock: sc.clock0 + t / 3600, shot: { ...sh, u: sh.t1 > sh.t0 ? (t - sh.t0) / (sh.t1 - sh.t0) : 0 } };
 }
 
+const ss01 = (u: number) => smooth01(u);
 function smooth01(u: number) {
   return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 }
