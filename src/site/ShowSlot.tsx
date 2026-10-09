@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
+import { sceneFilm } from '../show/scene-films.ts';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
@@ -70,8 +71,9 @@ function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemIn
   const [audioFailed, setAudioFailed] = useState(false);
   useEffect(() => setAudioFailed(false), [clip]);
   if (timing === undefined) return <WaitSlot {...p} />;
-  // a rendered scene film (subtitles from its timing, when it has one)
-  if (!p.cursor.side && p.item.film) return <FilmSlot {...p} film={p.item.film} timing={timing ?? undefined} />;
+  // a rendered film, the scene's or its side question's (keyed by the clip id, book-NN~side); subtitles from its timing
+  const film = p.cursor.side ? sceneFilm(clip) : p.item.film;
+  if (film) return <FilmSlot {...p} film={film} timing={timing ?? undefined} />;
   const n = Number(p.item.id.slice(5));
   const variant: CardVariant = p.cursor.side ? 'side' : n === 0 ? 'overture' : n === 20 ? 'curtain' : 'scene';
   if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} variant={variant} onAudioFail={() => setAudioFailed(true)} />;
@@ -219,7 +221,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
     if (!v) return;
     const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
     const now = filmTime(v);
-    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: handoffOf(p.timing) };
+    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
     kick.poll();
     if (p.timing) setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
     cb.current.onState(p.k, { ...st.current, blocked: kick.blockedRef.current });
