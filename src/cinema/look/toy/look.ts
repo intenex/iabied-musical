@@ -1142,6 +1142,13 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
         return { x: v.x, y: v.y, r, z: v.z };
       });
       for (const p of pr) if (Math.abs(p.x) > 0.92 || p.y > 0.92 || p.y < -0.6 || p.z > 1) bad += 1;
+      // (a head behind the coats on their hooks: 10's opening wide had Felix's face in them)
+      for (const h of hs) {
+        fgRay.origin.copy(c.pos);
+        fgRay.direction.copy(h).sub(c.pos).normalize();
+        const dh = h.distanceTo(c.pos);
+        if (FG_BOXES.some((b) => fgRay.intersectBox(b, fgHit) && fgHit.distanceTo(c.pos) < dh - 0.1)) bad += 1;
+      }
       for (let i = 0; i < pr.length; i++)
         for (let j = i + 1; j < pr.length; j++) {
           const d = Math.hypot((pr[i].x - pr[j].x) * aspect, pr[i].y - pr[j].y);
