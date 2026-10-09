@@ -89,6 +89,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
+**Director (the main session, 2026-10-09 ~01:25 UTC; the 5-hour window reset at 00:10, next 05:10; weekly 70%, resets 2026-10-12 10:00 UTC):**
+- The user: keep going until the 5-hour window hits 95%, then continue after it resets. The director plans to pause builders at ~90% weekly (told the user; two builders cost about 2% weekly an hour).
+- Builders relaunched on Opus: toy-scenes at 23:45 UTC, toy-props at 00:35 UTC.
+- **04 passed** (sheets `<M>/toy-scenes/b04-r4/{land,port}/`, QA 0 by both builders; 44e5650e, ab9f0b2d). The skin parity is done (0165d436: the pendant aims toward Felix, now modelled), and so is the overture cut (591bfcdd WRAPPED_MASTER, f85981a3 the rest pose): June and Felix within 10% everywhere measured.
+- **Rendering from 3ed45182** (the 5181 build): 04 r1, then 01 r2 (the parity, and the portrait over-the-shoulders become three-quarter singles), then 00 r2 (the cut's skin match; still the current medley). One background chain; logs in `out/scenes/rel-{04r1,01r2,00r2}.log`. Check `pgrep -fl "render.ts --video"` before re-running any of them. Then add `'book-04': 'r1'`, `'book-01': 'r2'` and `'book-00': 'r2'`, deploy films and the site, and verify.
+- The freezer now opens 45° (8a62f192). toy-props is moving the plate within Felix's reach (the 04 sandwich jumps 45 cm onto it, off camera), then it idles until it's asked for an independent QA. toy-scenes is on 05 (the freezer push-close and the fridge turn), then 06 (`slotOf` name order, foot slides).
+
 **Handover from the scheduled-run director (2026-10-08 ~21:15 UTC):** it saw the main session directing and stood down (its session-local resume is cancelled; the `iabied-show-resume` task stays disabled, its SKILL.md current). In its last steps it released **book-03 r1** in full: films deployed (`7f550507`), site deployed (from cf1cd0ac), both master playlists 200, the live bundle has `book-03: r1`, the film plays at `#/show/book-03` (55.6 s), phone cut `out/scenes/book-03_r1_540p.mp4` (6.7 MB, sent to the user). It also removed the duplicate `book-03` key in `scene-films.ts` (dff18e3d; tsc was failing on it). Both builders (toy-scenes at 04, toy-props idle) are stopped, with current notes; relaunch them on Opus from `docs/progress/show-briefs.md`.
 
 **Director (the main session, 2026-10-08 ~21:10 UTC):**
