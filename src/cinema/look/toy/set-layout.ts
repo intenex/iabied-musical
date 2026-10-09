@@ -336,8 +336,12 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   laptop: { pos: [-0.3, T, 0.05], yaw: -PI / 2 + 0.2 },
   /** June's desk box: on the floor beside her chair once the night is under way (set down on the table in 01: see PROP_DROP) */
   box: { pos: [-1.42, 0, -0.5], yaw: 0.4 },
-  /** Felix's glass of water: on the camera side toward the middle (always in the master), clear of where his left hand rests */
-  glass: { pos: [0.22, T, 0.31], yaw: 0 },
+  /**
+   * Felix's glass of water: on the camera side (always in the master), within his seated leaning reach (at (0.22, 0.31)
+   * it was 8 cm beyond it), clear of where his left hand rests (at (0.30, 0.30) the hand met it), its base 1 cm inside
+   * the table's front edge
+   */
+  glass: { pos: [0.29, T, 0.345], yaw: 0 },
   /** the offer letter, flat in front of Felix, its foot toward him (it reads right for him; his grip corner is near his left) */
   letter: { pos: [0.26, T, -0.03], yaw: PI / 2 + 0.3 },
   /** Felix's phone, face down by his right hand (within his reach, clear of the letter's corner and his mug) */
