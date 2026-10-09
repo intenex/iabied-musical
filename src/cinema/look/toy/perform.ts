@@ -84,6 +84,20 @@ const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
 const OPERATE_LET_GO = 0.35;
 const HANDLE_KEEP = 1.02;
+/**
+ * a leaf above the hips (the freezer's door at head height) shut with both hands full: nudged with the back of the hand
+ * on its side, still holding what it holds. Where on the door (m from its free edge, up from its bottom edge), how long
+ * the hand rides the push after the door starts to swing (s), and where the wrist sits from the contact (m at S 1.45:
+ * off the face, down along the fingers so the knuckles meet it)
+ */
+const NUDGE = { edge: 0.012, up: 0.035, follow: 0.22, back: 0.024, along: 0.04, turnLead: 0.55, turnBack: 0.7, side: 1.2, away: 0.12 };
+/** what spills if its hand tips it: a nudging hand holding one turns only about the vertical */
+const SPILLS = new Set(['carton', 'mug', 'mug2', 'glass', 'kettle']);
+/**
+ * turning in place to work an opening: the hips twist the first `from` rad over planted feet; a bigger turn's feet step
+ * round to the rest of it as the turn goes, the one on the turn's side first, each lifted (m at S 1.45) before it travels
+ */
+const OP_STEP = { from: 0.35, lift: 0.04 };
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
@@ -427,6 +441,12 @@ interface OpNow {
   handle: HandleWorld;
   /** the hand working it, or null for a hip bump (both hands full) */
   hand: 'L' | 'R' | null;
+  /** a nudge with the back of a full hand (a leaf above the hips: the freezer), at `contact`, pushing along `push` */
+  nudge?: boolean;
+  /** how far the body has turned to it (0..1; the hand's weight `w` unless the turn needs longer: a nudge turns round first) */
+  turn?: number;
+  /** what the body turns to (world): fixed for the whole operation (the contact rides the swinging leaf) */
+  aim?: THREE.Vector3;
   /** the leaf's contact point for a hip bump (world), and its push direction (the leaf's room-face normal, reversed) */
   contact?: THREE.Vector3;
   push?: THREE.Vector3;
@@ -574,7 +594,18 @@ export class Performer {
         if (who !== id) continue;
         if (verb === 'hold' || verb === 'drop' || verb === 'give') {
           const explicit = a2 === 'L' || a2 === 'R' ? (a2 as 'L' | 'R') : null;
-          const hand = HELD_BOTH.has(a1) ? 'B' : (explicit ?? this.nearHand(id, c, a1, e.t));
+          let hand: 'L' | 'R' | 'B' = HELD_BOTH.has(a1) ? 'B' : (explicit ?? this.nearHand(id, c, a1, e.t));
+          // a hand already holding something then, or named for another prop at the same moment, isn't free: the other
+          // hand takes it (05: the spoon named into the left, the carton chosen by its side went to the left as well)
+          if (verb === 'hold' && !explicit && hand !== 'B') {
+            const busyAt = (s: 'L' | 'R') => {
+              const held = new Map<string, string>();
+              for (const h of hands) if (h.t <= e.t + 1e-6) h.verb === 'hold' ? held.set(h.prop, h.hand) : held.delete(h.prop);
+              if ([...held.values()].some((x) => x === s || x === 'B')) return true;
+              return T.events.some((x) => x.kind === 'do' && Math.abs(x.t - e.t) < 1e-3 && new RegExp(`^${id}\\s+hold\\s+(?!${a1}\\b)\\S+\\s+${s}\\b`).test(x.text.trim()));
+            };
+            if (busyAt(hand)) hand = hand === 'L' ? 'R' : 'L';
+          }
           // a drop / give uses the hand that holds it
           const holdHand = verb === 'hold' ? hand : ([...hands].reverse().find((h) => h.prop === a1 && h.verb === 'hold')?.hand ?? hand);
           hands.push({ t: e.t, verb: verb as HandEvent['verb'], prop: a1, hand: holdHand, to: verb === 'give' ? a2 : undefined });
@@ -823,17 +854,44 @@ export class Performer {
       opNow = this.operationAt(plan, f, body);
       if (typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-op] ${plan.id} t ${t.toFixed(2)} ${opNow ? `${opNow.op.name} since ${opNow.op.since.toFixed(2)} w ${opNow.w.toFixed(2)} hand ${opNow.hand} contact ${opNow.contact?.toArray().map((x) => x.toFixed(2))}` : 'none'} pelvis ${body.pelvis.toArray().map((x) => x.toFixed(2))} door ${openness(f.state, 'door').toFixed(2)}`);
       if (opNow) {
-        const tgt = opNow.contact ?? opNow.handle.pos;
+        const tgt = opNow.aim ?? opNow.contact ?? opNow.handle.pos;
         const want = Math.atan2(tgt.x - at.x, tgt.z - at.z);
         let yaw = faceYaw;
-        if (opNow.hand) yaw = lerpAngle(faceYaw, want - (opNow.hand === 'L' ? 0.35 : -0.35), 0.8 * opNow.w);
-        else {
+        // (the facing it turns to at full weight: the feet step round to it)
+        let fullYaw = faceYaw;
+        const tw = opNow.turn ?? opNow.w;
+        if (opNow.hand) {
+          // (a nudge has the door out to the hand's side; a hand on a handle stands with its own side a little toward it)
+          const off = opNow.nudge ? NUDGE.side : 0.35;
+          fullYaw = lerpAngle(faceYaw, want - (opNow.hand === 'L' ? off : -off), opNow.nudge ? 1 : 0.8);
+          yaw = lerpAngle(faceYaw, fullYaw, tw);
+        } else {
           // the hip toward the leaf: the body side-on to it
           const sideL = V(tgt.x - at.x, 0, tgt.z - at.z).dot(leftOf(faceYaw)) > 0;
-          yaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2), BUMP.turn * opNow.w);
+          fullYaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2), BUMP.turn);
+          yaw = lerpAngle(faceYaw, fullYaw, opNow.w);
         }
         body = standPose(c, at.x, at.z, yaw);
-        if (opNow.hand) {
+        // the feet stay planted through a small turn (the hips twist); through a big one they step round to the facing it
+        // turns to, the one on the turn's side first, as the turn goes (each lifted before it travels)
+        {
+          const base = standPose(c, at.x, at.z, faceYaw).feet;
+          const full = lerpAngle(0, fullYaw - faceYaw, 1);
+          const stepTo = standPose(c, at.x, at.z, lerpAngle(faceYaw, fullYaw, clamp((Math.abs(full) - OP_STEP.from) / Math.max(1e-3, Math.abs(full)), 0, 1))).feet;
+          const raw = Math.abs(full) > OP_STEP.from ? clamp((tw - 0.1) / 0.75, 0, 1) : 0;
+          for (const s of ['L', 'R'] as const) {
+            const lead = (s === 'L') === full > 0;
+            const r = clamp((raw - (lead ? 0 : 0.4)) / 0.6, 0, 1);
+            const kH = minJerk(clamp((r - 0.2) / 0.6, 0, 1));
+            const to = stepTo[s];
+            body.feet[s] = { pos: base[s].pos.clone().lerp(to.pos, kH).addScaledVector(UP, Math.sin(Math.PI * r) * OP_STEP.lift * (c.S / 1.45)), yaw: lerpAngle(base[s].yaw, to.yaw, kH), pitch: 0.2 * Math.sin(Math.PI * r) };
+          }
+        }
+        if (opNow.nudge && opNow.hand) {
+          // the upper body sways away from the door (the head clear of the leaf as it swings past)
+          const sg = opNow.hand === 'L' ? 1 : -1;
+          body.spine = { ...body.spine, sway: (body.spine?.sway ?? 0) - NUDGE.away * sg * opNow.w };
+        } else if (opNow.hand) {
           // lean toward a handle that's beyond easy reach
           const sg = opNow.hand === 'L' ? 1 : -1;
           const d = shoulderAt(c, body.pelvis, body.yaw, 0, sg).distanceTo(opNow.handle.pos) - (c.dims.upper + c.dims.fore) * 0.88;
@@ -851,6 +909,7 @@ export class Performer {
           body.spine = { ...body.spine, sway: (body.spine?.sway ?? 0) + BUMP.sway * opNow.w * toLeft };
         }
       }
+      if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
       const sway = noise1(t * 0.18, plan.seed) * 0.02;
       body.pelvis.addScaledVector(leftOf(body.yaw), sway);
@@ -862,7 +921,28 @@ export class Performer {
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
     const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
     this.busyHands.set(plan.id, busy);
-    if (opNow?.hand && !busy.has(opNow.hand)) {
+    if (opNow?.nudge && opNow.hand && opNow.contact && opNow.push) {
+      // the back of the full hand against the door just above its bar, riding the push, then back to the hold
+      const s = opNow.hand;
+      const a = body.arms[s];
+      const S1 = c.S / 1.45;
+      const outN = opNow.push.clone().negate();
+      const Y = opNow.push.clone();
+      let hq: THREE.Quaternion;
+      if (SPILLS.has(this.heldIn(plan, t, s) ?? '')) {
+        // (turned only about the vertical, from how it holds it, so what it holds stays upright)
+        const Yc = V(0, 1, 0).applyQuaternion(a.hand).setY(0).normalize();
+        const ang = Math.atan2(Yc.x * Y.z - Yc.z * Y.x, Yc.x * Y.x + Yc.z * Y.z);
+        hq = new THREE.Quaternion().setFromAxisAngle(UP, -ang).multiply(a.hand);
+      } else hq = frameZY(UP.clone().addScaledVector(Y, -UP.dot(Y)).normalize(), Y);
+      const Z = V(0, 0, 1).applyQuaternion(hq);
+      const wrist = opNow.contact.clone().addScaledVector(outN, NUDGE.back * S1).addScaledVector(Z, -NUDGE.along * S1);
+      const k = opNow.w;
+      a.wrist.lerp(wrist, k);
+      a.hand.slerp(hq, k);
+      // the elbow out and down, away from the door
+      a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(outN.clone().add(V(0, -1, 0)), k);
+    } else if (opNow?.hand && !busy.has(opNow.hand)) {
       // the hand on the handle (the handle's grip frame, in hand-space axes), fingers round the bar
       const s = opNow.hand;
       const a = body.arms[s];
@@ -1487,6 +1567,18 @@ export class Performer {
     return anyPlan ? propMatrix(name, this.droppedAtBefore(anyPlan, name, t)) : propMatrix(name);
   }
 
+  /** the prop in a hand at t (from this actor's hand plan), if any */
+  private heldIn(plan: ActorPlan, t: number, s: 'L' | 'R') {
+    const held = new Map<string, 'L' | 'R' | 'B'>();
+    for (const e of plan.hands) {
+      if (e.t > t) break;
+      if (e.verb === 'hold') held.set(e.prop, e.hand);
+      else held.delete(e.prop);
+    }
+    for (const [p, h] of held) if (h === s || h === 'B') return p;
+    return null;
+  }
+
   /** the hands holding a prop at t (from this actor's hand plan; the box takes both) */
   private heldHands(plan: ActorPlan, t: number): Set<'L' | 'R'> {
     const held = new Map<string, 'L' | 'R' | 'B'>();
@@ -1526,7 +1618,7 @@ export class Performer {
     const c = plan.c;
     let best: OpNow | null = null;
     for (const op of this.ops) {
-      if (op.by !== id || t < op.since - REACH - 0.05) continue;
+      if (op.by !== id || t < op.since - REACH - NUDGE.turnLead - 0.05) continue;
       const next = this.ops.find((o) => o.name === op.name && o.since > op.since);
       if (next && t >= next.since - REACH - 0.05) continue;
       const st = f.state.actors[id];
@@ -1548,6 +1640,28 @@ export class Performer {
         const keep = 1 - ss(arm * 0.95, arm * HANDLE_KEEP + 0.1, sh.distanceTo(handle.pos));
         const w = minJerk(ss(op.since - REACH, op.since, t)) * Math.max(1 - minJerk(ss(tRel, tRel + OPERATE_LET_GO, t)), keep) * stay;
         if (w > 0 && (!best || w > best.w)) best = { op, w, handle, hand };
+      } else if (OPENINGS[op.name].leaf[0][1] > c.dims.hip * 1.2) {
+        // a leaf above the hips can't be bumped: shut it with the back of a full hand (it can't be opened so): turn round to
+        // it, the back of the hand on the door's outer face by its free edge, ride the push, let go, turn back
+        if (op.opening) continue;
+        const lf = OPENINGS[op.name].leaf;
+        const m = leafMatrix(op.name, u);
+        const contact = V(lf[0][0] + NUDGE.edge, Math.min(lf[1][1] - 0.05, lf[0][1] + NUDGE.up), lf[1][2]).applyMatrix4(m);
+        const outN = V(0, 0, 1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(m)).setY(0).normalize();
+        // the hand that gets the door beside it for the least turn (the door out to that side at arm's length, the head
+        // well clear of its sweep); it reaches out at shoulder height to the door's bottom corner by the free edge, the
+        // back of the hand on the outer face, and draws it to; a hand holding something that would spill keeps it upright
+        const pl = this.place(st);
+        // (judged on the door as it stands open: the contact rides the leaf as it swings)
+        const aim = V(lf[0][0] + NUDGE.edge, contact.y, lf[1][2]).applyMatrix4(leafMatrix(op.name, 1));
+        const want0 = Math.atan2(aim.x - pl.x, aim.z - pl.z);
+        const turnFor = (h: 'L' | 'R') => Math.abs(lerpAngle(0, want0 - (h === 'L' ? NUDGE.side : -NUDGE.side) - body.yaw, 1));
+        const nh: 'L' | 'R' = turnFor('L') <= turnFor('R') ? 'L' : 'R';
+        const stayB = walk >= 99 ? 1 : ss(0, 0.2, walk);
+        const tOff = op.since + NUDGE.follow;
+        const w = minJerk(ss(op.since - REACH, op.since, t)) * (1 - minJerk(ss(tOff, tOff + OPERATE_LET_GO, t))) * stayB;
+        const turn = minJerk(ss(op.since - REACH - NUDGE.turnLead, op.since - 0.1, t)) * (1 - minJerk(ss(tOff + 0.1, tOff + 0.1 + NUDGE.turnBack, t))) * stayB;
+        if (turn > 0 && (!best || turn > (best.turn ?? best.w))) best = { op, w, turn, handle, hand: nh, nudge: true, contact, push: outN.negate(), aim };
       } else {
         const lf = OPENINGS[op.name].leaf;
         const m = leafMatrix(op.name, u);
