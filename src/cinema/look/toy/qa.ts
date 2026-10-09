@@ -1160,8 +1160,11 @@ export function attachQA(host: QAHost, cin: Cinema) {
     }
 
     // ---- 4d. the shot on screen
-    // (an insert is a macro close on its prop: the near geometry is the point of it)
-    if (!api.cam && (f as StageFrame | undefined)?.shot?.kind !== 'insert') shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
+    // (an insert is a macro close on its prop: the near geometry is the point of it; the overture and the curtain call
+    // fly their own camera through the window by design)
+    const sf = f as StageFrame | undefined;
+    const exterior = sf?.scene?.meta?.set === 'city' || sf?.scene?.meta?.set === 'city-dawn';
+    if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
 
     // ---- 5. containers upright
     for (const name of CONTAINERS) {
