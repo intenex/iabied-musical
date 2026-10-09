@@ -10,7 +10,7 @@ export const SCENE_FILMS: Record<string, string> = {
   // re-voiced timing no longer matches their baked-in audio. They play as radio plays until their toy films.
   // book-00 r2 has the current medley (r2: the skin match at the cut into 01); the user's custom Suno overture will be r3
   'book-00': 'r2',
-  'book-01': 'r2',
+  'book-01': 'r3',
   'book-02': 'r1',
   'book-03': 'r2',
   'book-04': 'r2',
