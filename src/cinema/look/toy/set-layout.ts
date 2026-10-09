@@ -264,9 +264,10 @@ export const MARK_POS: Record<string, MarkPos> = {
    * the entry bench (at x 1.96 the head was 1.3-2.4 cm into the leaf)
    */
   'door-handle': { x: 1.86, z: -0.06, yaw: 2.35 },
-  /** holding the fully open front door by its free edge, just beyond the leaf's swing: let go and the closer swings it
-   *  shut away from you (and clear of anyone walking out between the table and the door) */
-  'door-hold': { x: 1.2, z: -1.08, yaw: 2.3 },
+  /** holding the fully open front door by its free edge (0.26 m away), the body just beyond the leaf's swing, 0.42 m
+   *  from the lane out between the table and the door (at z -1.08 his arm met Ada's head as she passed in 20); the
+   *  closing leaf first sweeps toward this spot, so whoever lets go steps back from it */
+  'door-hold': { x: 1.2, z: -1.16, yaw: 2.3 },
   /** in front of the radiator, right of the window's middle: the casement's handle (its right edge) ahead and to the
    *  left, room beside you for someone at the `window` mark */
   'window-handle': { x: -0.42, z: -2.02, yaw: PI },
@@ -455,11 +456,13 @@ const PORTALS: Record<string, XZ[]> = {
     [2.6, -0.7],
     [3.0, 0.2],
   ],
+  // (in through the hall doorway on its back half: the lane along z -0.75 skimmed June's box on the floor by 5 cm, and Ada
+  // crossing to the front door in 20 caught it with her shin)
   hall: [
-    [-1.85, -0.75],
+    [-1.85, -0.92],
     [-2.4, -0.75],
   ],
-  doorway: [[-1.75, -0.75]],
+  doorway: [[-1.75, -0.92]],
 };
 
 /** which opening a portal mark lies beyond: the hall doorway (left wall) or the front door (right wall) */
