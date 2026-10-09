@@ -332,12 +332,19 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   letter: { pos: [0.26, T, -0.03], yaw: PI / 2 + 0.3 },
   /** Felix's phone, face down by his right hand (within his reach, clear of the letter's corner and his mug) */
   phone: { pos: [0.46, T, -0.17], yaw: -PI / 2 + 0.1 },
-  /** Felix's mug (terracotta) back on his right, June's (white) back on her left: both clear of where their forearms rest */
-  mug: { pos: [0.4, T, -0.29], yaw: 2.2 },
+  /**
+   * Felix's mug (terracotta) back on his right, June's (white) back on her left: both clear of where their forearms rest
+   * (Felix's out by the table's back corner, clear of his reach to the plate)
+   */
+  mug: { pos: [0.47, T, -0.31], yaw: 2.2 },
   mug2: { pos: [-0.42, T, -0.22], yaw: 0.6 },
-  /** the sandwich on its plate (from 12:37) */
-  sandwich: { pos: [0.03, T + 0.012, 0.2], yaw: 0.4 },
-  plate: { pos: [0.03, T, 0.2], yaw: 0.4 },
+  /**
+   * the sandwich on its plate (from 12:33): back on Felix's right, in reach from his chair so his put-down (04) lands on
+   * it, and clear of where his hands rest on the table (between them it sat under his fingers all night); 0.13 m past
+   * the letter's far edge, 0.27 m from the trivet (16 on)
+   */
+  sandwich: { pos: [0.25, T + 0.012, -0.27], yaw: 0.4 },
+  plate: { pos: [0.25, T, -0.27], yaw: 0.4 },
   /** the ice-cream carton (from 12:58) and its spoon */
   carton: { pos: [-0.08, T, 0.31], yaw: 0.3 },
   spoon: { pos: [-0.25, T, 0.32], yaw: 1.35 },
@@ -345,6 +352,18 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.056, KITCHEN.stove.burner[2]], yaw: 0.4 },
 };
 
+// look-dev: &toyrest=plate:x,z;mug:x,z[,yaw] moves rest spots for an A/B (the plate carries its sandwich); with
+// `render/toy-qa.ts --q '&toyrest=…'` it tries a layout against the whole scene before it is committed
+if (typeof location !== 'undefined') {
+  for (const kv of (new URLSearchParams(location.search).get('toyrest') ?? '').split(';').filter(Boolean)) {
+    const [k, v] = kv.split(':');
+    const [x, z, yaw] = v.split(',').map(Number);
+    const r = PROP_REST[k as PropName];
+    r.pos = [x, r.pos[1], z];
+    if (yaw !== undefined && !Number.isNaN(yaw)) r.yaw = yaw;
+    if (k === 'plate') PROP_REST.sandwich.pos = [x, PROP_REST.sandwich.pos[1], z];
+  }
+}
 /** where a prop lands when an actor drops it at a mark (else at PROP_REST) */
 export const PROP_DROP: Record<string, PropSpot> = {
   // the kettle set down at the table (scene 16, after pouring): on a trivet at the back middle, within a bent-arm
