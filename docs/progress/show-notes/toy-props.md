@@ -177,6 +177,12 @@ Next: C, independent QA on each scene the director says has passed toy-scenes (0
 - `MARK_SLOTS.window` [[−1.08, −1.88], [−0.40, −1.96]] → [[−1.2, −1.88], [−0.2, −1.96]] (1.0 m apart, was 0.68); `MARK_POS.window` = slot 0. Slot 0 is 0.48 m from the corner plant, slot 1 0.45 m from the counter's end (x 0.25), both 0.28 m and more in front of the radiator; `window-handle` (−0.42, −2.02) unchanged (the casement's handle 0.46 m from it; 0.23 m from slot 1). 18 (Felix alone at the window) and 20 (Felix at the window, June at `window-handle`: now 0.78 m apart, the bow card's order kept) checked with stills (`<M>/toy-props/qaWin/s1820.jpg`).
 - QA before → after (`<M>/toy-props/qaWin/`): 06 0 → 0, 06~learn-values 0 → 0, 18 0 → 0, 20 35 → 35 (on hold; its own cast items). Stills of 06 at 0.85, 21.2 and 38.6 s, before | after: `qaWin/ab06.jpg` (the 0.85 s shot changes: toy-scenes re-plans 06 on the new spots).
 
+### Running ahead of toy-scenes on the set (07 → 10), the director's standing work
+
+The runner: `<M>/toy-props/tools/scene.sh <out> <times> book-NN [sides…]` (the QA, report only, on the scene and its sides, and a landscape sheet of the scene at the times). Per scene: `<M>/toy-props/sNN/`.
+
+- **07 The Hopes (1:44).** QA: book-07 0, book-07~a-little-care 0. Wide at 1 s: both seated, the window shut and black with the moon over the city, the table as the night has left it (the carton and spoon at June's end, the glass, the letter, Felix's plate back right, his mug behind it); Felix's spread gesture at 13.9 s keeps his hands clear of the plate and the glass. No set fixes. For toy-scenes: nothing from the QA.
+
 ## The QA tool
 
 ```
