@@ -154,6 +154,12 @@ How to read it: every `@do hold/drop/open/close`, every `@set`, and every stage 
 
 Next: C, independent QA on each scene the director says has passed toy-scenes (04 first, when told).
 
+### Turn 4 (the director's notes on turn 3: A approved)
+
+- **The freezer at 45°** (8a62f192, `OPENINGS.freezer.openAngle` = π/4; `SOLIDS` freezer-swing 0.48 m out). Its bar is 0.45 m from `freezer-handle` (0.57 at 57°), the free edge 0.45 m out from the fridge front. The lit liner still reads in 05's opening wide (`<M>/toy-props/f45/land-ab.jpg`, `zoom-ab.jpg`); in portrait the door shows less of its inner face and Felix's head covers the cabinet in both (`port-ab.jpg`). QA (`<M>/toy-props/qaC/`): book-05 15 → 13, book-05~retrain 0 → 0. The lunge stays until toy-scenes retunes the push-close to the nearer bar (the director told them): feet slide 117–126 cm/s at 39.5–40.4 s, the right hand 3.7 cm into the head, the forearm 4.5 cm into the pelvis, the head 4.6 cm into the leaf as it swings; and the turn away at 46.25–46.63 s (feet 58 cm/s, the right arm 4.6 cm into the fridge).
+- **book-06 baseline** (HEAD, `qaC/`): 13 issues, all cast: June's slot pop at 0.63 s (feet 534 cm/s: `slotOf` ranks by id, FELIX before JUNE); Felix's foot slides at 0.63, 2.25 and 4.25 s (20–71 cm/s) and his legs crossing at 1.75–1.88 s (2.1 cm). book-06~learn-values 0. The set side is clean: the casement open from t = 0, the slots 0.68 m apart, the homework on the fridge (`<M>/toy-props/look06/`).
+- Idle until the director asks for 04's independent QA (C).
+
 ## The QA tool
 
 ```
