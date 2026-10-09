@@ -62,7 +62,7 @@ const FORE_CLEAR = 0.002;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
 const PUT_OFF = { out: 0.07, up: 0.05 };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing), `gain` rad per metre short */
-const REACH_LEAN = { seat: 0.15, stand: 0.3, gain: 2.5 };
+const REACH_LEAN = { seat: 0.15, stand: 0.1, gain: 2.5 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
 const PICK_LEAN = 0.35;
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
@@ -107,7 +107,7 @@ const NUDGE = { edge: 0.012, up: 0.035, follow: 0.22, back: 0.024, along: 0.04, 
  */
 const PUT_LEAN = { max: 0.2, arm: 0.9 };
 /** standing, a box set down out on the table: the most the carrier bends in (rad), and the share of the arm the grips may then be from the shoulders (the shoulder estimate runs short of the rig's) */
-const BOX_BEND = { max: 0.35, arm: 0.8 };
+const BOX_BEND = { max: 0.15, arm: 0.8 };
 /** what spills if its hand tips it: a nudging hand holding one turns only about the vertical */
 const SPILLS = new Set(['carton', 'mug', 'mug2', 'glass', 'kettle']);
 /**
