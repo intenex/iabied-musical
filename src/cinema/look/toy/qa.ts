@@ -66,8 +66,9 @@ export const QA_TOL = {
   float: 0.015,
   /** a prop let go of farther than this from the hand that held it jumped (m: the hand starts withdrawing at the release) */
   release: 0.05,
-  /** a resting prop that moves farther than this between samples with no hand on it jumped (m) */
+  /** a resting prop that moves farther than this between samples with no hand on it jumped (m), or turns more than FLIP (rad) */
   jump: 0.02,
+  flip: 0.35,
   /** for this long after a hand lets go of a prop its fingers keep the grip's allowance against it (s: they open) */
   letGo: 0.3,
   /** a prop taken up that moves farther than this between its last sample at rest and its first in the hand leapt (m) */
@@ -626,7 +627,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
   let cast: CharRef[] | null = null;
   /** when each prop was last let go of, and by whose hand */
   const letGo = new Map<string, { t: number; who: string; side: 'L' | 'R' }>();
-  let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number>; props?: Record<string, { p: THREE.Vector3; held: { who: string; side: 'L' | 'R' } | null }> } | null = null;
+  let prev: { t: number; feet: Record<string, { y: number; c: THREE.Vector3 }>; open: Record<Opening, number>; props?: Record<string, { p: THREE.Vector3; q: THREE.Quaternion; held: { who: string; side: 'L' | 'R' } | null }> } | null = null;
 
   /** changes of an opening (or the lamp) seen so far (each is judged once, at its own `since`) */
   const seenSince = new Set<string>();
@@ -948,11 +949,12 @@ export function attachQA(host: QAHost, cin: Cinema) {
     }
 
     // ---- 4c. props let go of away from the hand, or moving at rest with no hand on them
-    const propsNow: Record<string, { p: THREE.Vector3; held: { who: string; side: 'L' | 'R' } | null }> = {};
+    const propsNow: Record<string, { p: THREE.Vector3; q: THREE.Quaternion; held: { who: string; side: 'L' | 'R' } | null }> = {};
     for (const [name, ss] of propSolids) {
       const p = V().setFromMatrixPosition(host.pr.props[name].obj.matrixWorld);
+      const q = qWorld(host.pr.props[name].obj);
       const h = heldBy.get(name);
-      propsNow[name] = { p, held: h ? { who: h.who, side: h.side } : null };
+      propsNow[name] = { p, q, held: h ? { who: h.who, side: h.side } : null };
       const pv = prev?.props?.[name];
       if (!pv || !prev || t - prev.t > 0.5) continue;
       if (pv.held && !h) {
@@ -968,7 +970,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
         if (best.g > QA_TOL.release) add('drop-jump', name, `${pv.held.who}.hand${pv.held.side}`, best.g, best.p, facing.get(pv.held.who), `let go ${(best.g * 100).toFixed(0)} cm from the hand (the set lays it out of the hand's reach)`);
       } else if (!pv.held && !h) {
         const d = p.distanceTo(pv.p);
+        const turn = q.angleTo(pv.q);
         if (d > QA_TOL.jump) add('prop-jump', name, 'resting', d, p, undefined, `moved ${(d * 100).toFixed(0)} cm with no hand on it`);
+        else if (turn > QA_TOL.flip) add('prop-jump', name, 'resting', turn, p, undefined, `turned ${((turn * 180) / Math.PI).toFixed(0)}° with no hand on it`);
       } else if (!pv.held && h) {
         const d = p.distanceTo(pv.p);
         if (d > QA_TOL.pick) add('pick-jump', name, `${h.who}.hand${h.side}`, d, pv.p, facing.get(h.who), `taken up ${(d * 100).toFixed(0)} cm from where it rested (the reach fell short)`);
