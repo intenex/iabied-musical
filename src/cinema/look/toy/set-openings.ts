@@ -113,9 +113,10 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
   freezer: {
     pivot: [F.x1 - 0.005, 0, F.z1 - FREEZER_DOOR_T],
     sign: 1,
-    // 57°: the door stands out into the room (its bar 0.57 m from `freezer-handle`, so the push-close lands from the
-    // same mark the engine opens from; at 86° it lay along the right wall, its bar 0.87 m away, out of reach)
-    openAngle: 1.0,
+    // 45°: someone eating out of the freezer doesn't swing it wide. Its bar is 0.45 m from `freezer-handle` (a
+    // bent-arm push from the mark the engine opens from, no lunge; 0.57 m at 57°, 0.87 m at 86° along the right
+    // wall); the free edge stands 0.45 m out from the fridge front, the lit liner still in the wide
+    openAngle: Math.PI / 4,
     swing: SWING,
     shut: 'push',
     close: 0.8,

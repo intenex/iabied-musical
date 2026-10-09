@@ -485,8 +485,8 @@ export const SOLIDS: Solid[] = [
   // the counter and hob run (the stone top, the grates and the kettle stand a little proud of it)
   { name: 'counter', rect: [KITCHEN.x0, ROOM.back, KITCHEN.fridge.x0, KITCHEN.zFront + 0.03], y0: 0, y1: KITCHEN.counterTop + 0.3 },
   { name: 'fridge', rect: [KITCHEN.fridge.x0, ROOM.back, KITCHEN.fridge.x1, KITCHEN.fridge.z1 + 0.03], y0: 0, y1: KITCHEN.fridge.h + 0.22 },
-  // the open freezer door sweeps out to KITCHEN.fridge.z1 + 0.66 at head height while it's open (OPENINGS.freezer)
-  { name: 'freezer-swing', rect: [KITCHEN.fridge.x0, KITCHEN.fridge.z1, KITCHEN.fridge.x1, KITCHEN.fridge.z1 + 0.66], y0: KITCHEN.fridge.freezerY, y1: KITCHEN.fridge.h },
+  // the open freezer door stands out to KITCHEN.fridge.z1 + 0.45 at head height while it's open (OPENINGS.freezer, 45°)
+  { name: 'freezer-swing', rect: [KITCHEN.fridge.x0, KITCHEN.fridge.z1, KITCHEN.fridge.x1, KITCHEN.fridge.z1 + 0.48], y0: KITCHEN.fridge.freezerY, y1: KITCHEN.fridge.h },
   // the wall units: the oak shelves with the jars and plants on them, the hood and its chimney
   { name: 'shelf', rect: [DRESSING.shelf.x0, DRESSING.shelf.z0, DRESSING.shelf.x1, DRESSING.shelf.z1 + 0.04], y0: DRESSING.shelf.y - 0.07, y1: DRESSING.shelf.y + 0.32 },
   { name: 'shelf2', rect: [DRESSING.shelf2.x0, DRESSING.shelf2.z0, DRESSING.shelf2.x1, DRESSING.shelf2.z1 + 0.04], y0: DRESSING.shelf2.y - 0.07, y1: DRESSING.shelf2.y + 0.32 },
