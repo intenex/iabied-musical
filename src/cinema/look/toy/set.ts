@@ -691,7 +691,8 @@ export class KitchenSet {
     const p = st.props.blackout;
     if (!p) return 0;
     const v = Number(p.value) || 0;
-    const prev = Number(p.prev ?? v) || 0;
+    // (the first blackout of a scene has no previous value: it fades from a lit frame, 0)
+    const prev = Number(p.prev ?? 0) || 0;
     if (p.since < -1e8) return v;
     return prev + (v - prev) * smooth(clamp01((frameT - p.since) / BLACKOUT));
   }
