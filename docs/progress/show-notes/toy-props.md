@@ -172,6 +172,11 @@ Next: C, independent QA on each scene the director says has passed toy-scenes (0
 - QA before → after (`<M>/toy-props/qaF/`; toy-scenes' perform.ts was mid-edit, so 06 was re-run side by side, `qaF2/`): 02 0 → 0, 03 0 → 0, 03~look-inside 0 → 0, 04 1 → 0, 04~real-case 0 → 0, 05 0 → 0, 05~retrain 0 → 0, 06 8 → 8 (cast: the slot pop, foot slides, legs), 06~learn-values 0 → 0, 16 5 → 5 (June's seeded kettle).
 - Stills: `<M>/toy-props/f04mug/ab.jpg` (04 at 0.85 and 44.3 s, before | after): the plate behind his right hand, the mug behind the laptop's screen.
 
+### Turn 7: the window spots 1.0 m apart (06 restaged, 8935cf1f)
+
+- `MARK_SLOTS.window` [[−1.08, −1.88], [−0.40, −1.96]] → [[−1.2, −1.88], [−0.2, −1.96]] (1.0 m apart, was 0.68); `MARK_POS.window` = slot 0. Slot 0 is 0.48 m from the corner plant, slot 1 0.45 m from the counter's end (x 0.25), both 0.28 m and more in front of the radiator; `window-handle` (−0.42, −2.02) unchanged (the casement's handle 0.46 m from it; 0.23 m from slot 1). 18 (Felix alone at the window) and 20 (Felix at the window, June at `window-handle`: now 0.78 m apart, the bow card's order kept) checked with stills (`<M>/toy-props/qaWin/s1820.jpg`).
+- QA before → after (`<M>/toy-props/qaWin/`): 06 0 → 0, 06~learn-values 0 → 0, 18 0 → 0, 20 35 → 35 (on hold; its own cast items). Stills of 06 at 0.85, 21.2 and 38.6 s, before | after: `qaWin/ab06.jpg` (the 0.85 s shot changes: toy-scenes re-plans 06 on the new spots).
+
 ## The QA tool
 
 ```
