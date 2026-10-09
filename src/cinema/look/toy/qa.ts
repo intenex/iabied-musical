@@ -530,7 +530,7 @@ function staticSet(): Solid[] {
 type Shape = { k: 'box'; c: [number, number, number]; h: [number, number, number] } | { k: 'cyl'; r: number; y0: number; y1: number };
 const PROP_SHAPES: Record<string, Shape[]> = {
   letter: [{ k: 'box', c: [0, 0.1485, 0.002], h: [0.105, 0.1485, 0.004] }],
-  box: [{ k: 'box', c: [0, 0.11, 0], h: [0.19, 0.11, 0.14] }],
+  box: [{ k: 'box', c: [0, 0.11, 0], h: [0.18, 0.11, 0.14] }],
   glass: [{ k: 'cyl', r: 0.037, y0: 0, y1: 0.115 }],
   phone: [{ k: 'box', c: [0, 0.0045, 0], h: [0.037, 0.0045, 0.0775] }],
   mug: [{ k: 'cyl', r: 0.043, y0: 0, y1: 0.1 }, { k: 'box', c: [0.062, 0.052, 0], h: [0.018, 0.028, 0.007] }],
