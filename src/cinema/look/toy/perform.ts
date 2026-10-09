@@ -179,7 +179,7 @@ const HANDOFF = { scenes: new Set(['book-00']), blend: 1.6 };
  * (a glance away and back no longer snaps the body round); the feet keep their place and step to the body's facing
  * every `q` s if it has moved more than `min` rad, over the last `step` s of each stretch, each foot lifted
  */
-const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06 };
+const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06, big: 0.8, lead: 0.75 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -1152,9 +1152,13 @@ export class Performer {
         this.headAdd.set(body, { ...h, pitch: h.pitch - 0.24 * lean * HEAD_LEVEL });
       }
     } else {
-      body = standPose(c, at.x, at.z, faceYaw);
       // the feet keep their place while the body turns, and step to its facing now and then
       const standFeet = this.standFeet(plan, st, at, t, f);
+      // (the hips never turn more than STAND_TURN.lead past the planted feet: on a big turn they wait for the steps, or the
+      // thighs cross: 10's Felix turning from the door to June)
+      const feetYaw = Math.atan2(Math.sin(standFeet.L.yaw) + Math.sin(standFeet.R.yaw), Math.cos(standFeet.L.yaw) + Math.cos(standFeet.R.yaw));
+      const ahead = lerpAngle(0, faceYaw - feetYaw, 1);
+      body = standPose(c, at.x, at.z, Math.abs(ahead) > STAND_TURN.lead ? feetYaw + Math.sign(ahead) * STAND_TURN.lead : faceYaw);
       body.feet = standFeet;
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
       opNow = this.operationAt(plan, f, body);
@@ -1445,12 +1449,27 @@ export class Performer {
     const A = feetStanding(c, at.x, at.z, ya), B = feetStanding(c, at.x, at.z, yb);
     const turn = lerpAngle(0, yb - ya, 1);
     if (Math.abs(turn) < STAND_TURN.min) return A;
-    const raw = clamp((t - (t1 - STAND_TURN.step)) / STAND_TURN.step, 0, 1);
+    // (a big turn takes its four half-steps over the whole stretch, not the last STAND_TURN.step of it: crammed in, the feet
+    // flew round low and the QA read it as a slide)
+    const big0 = Math.abs(turn) > STAND_TURN.big;
+    const win = big0 ? Math.max(STAND_TURN.step, t1 - t0 - 0.02) : STAND_TURN.step;
+    const raw = clamp((t - (t1 - win)) / win, 0, 1);
     const out = { L: A.L, R: A.R };
+    // (a big turn goes in two half-turns, the feet taking turns, one down before the other lifts: in one, the lead foot's
+    // arc swept round into the other's: 10's Felix turning from the door to June crossed his feet)
+    const big = Math.abs(turn) > STAND_TURN.big;
     for (const s of ['L', 'R'] as const) {
       const lead = (s === 'L') === turn > 0;
-      const r = clamp((raw - (lead ? 0 : 0.4)) / 0.6, 0, 1);
-      const kH = minJerk(clamp((r - 0.2) / 0.6, 0, 1));
+      let r: number, kH: number;
+      if (big) {
+        const o = lead ? 0 : 0.25;
+        const r1 = clamp((raw - o) / 0.25, 0, 1), r2 = clamp((raw - o - 0.5) / 0.25, 0, 1);
+        r = r1 < 1 ? r1 : r2;
+        kH = 0.5 * minJerk(clamp((r1 - 0.2) / 0.6, 0, 1)) + 0.5 * minJerk(clamp((r2 - 0.2) / 0.6, 0, 1));
+      } else {
+        r = clamp((raw - (lead ? 0 : 0.4)) / 0.6, 0, 1);
+        kH = minJerk(clamp((r - 0.2) / 0.6, 0, 1));
+      }
       // (round the body's centre, on an arc: the feet never cross through the middle on a big turn)
       const p = A[s].pos.clone().sub(V(at.x, 0, at.z)).applyAxisAngle(UP, turn * kH).add(V(at.x, 0, at.z));
       out[s] = { pos: p.addScaledVector(UP, Math.sin(Math.PI * r) * OP_STEP.lift * (c.S / 1.45)), yaw: lerpAngle(A[s].yaw, B[s].yaw, kH), pitch: 0.2 * Math.sin(Math.PI * r) };
