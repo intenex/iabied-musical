@@ -59,6 +59,10 @@ export const EYE_CHEAT = 0.35;
 const PICK = { reach: 0.38, lift: 0.55 };
 /** a forearm over the table keeps its underside this far above the top (m) */
 const FORE_CLEAR = 0.002;
+/** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
+const PUT_OFF = { out: 0.07, up: 0.05 };
+/** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing), `gain` rad per metre short */
+const REACH_LEAN = { seat: 0.15, stand: 0.3, gain: 2.5 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
 const PICK_LEAN = 0.35;
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
@@ -825,6 +829,23 @@ export class Performer {
       }
       if (moved) b.plan.c.pose(b.body);
     }
+    // a reach the arm falls short of on the rig (shoulderAt only estimates the shoulder: a lean bends the spine
+    // higher up, so the hand stopped 8-25 cm short of a glass or a box's side): lean in further, measured on the
+    // posed hand, up to the goal's cap, and pose again
+    for (const [id, b] of bodies) {
+      const goal = this.reachGoals.get(id);
+      if (!goal || goal.cap <= 0) continue;
+      let extra = 0;
+      for (let it = 0; it < 4; it++) {
+        let gap = 0;
+        for (const s of goal.hands) gap = Math.max(gap, new THREE.Vector3().setFromMatrixPosition(b.plan.c.handWorld(s)).distanceTo(b.body.arms[s].wrist));
+        if (gap < 0.01 || extra >= goal.cap) break;
+        const add = Math.min(goal.cap - extra, gap * REACH_LEAN.gain);
+        extra += add;
+        b.body.spine = { ...b.body.spine, lean: (b.body.spine?.lean ?? 0) + add };
+        b.plan.c.pose(b.body);
+      }
+    }
     // a forearm over the table lies ON it, never in it (a page or a cup held low rested the wrist 1 cm into the top
     // and the phone): its posed capsule, elbow to wrist, is lifted by the wrist until its underside clears the top
     for (const [, b] of bodies) {
@@ -1587,6 +1608,7 @@ export class Performer {
   private handsAndProps(plan: ActorPlan, body: BodyPose, st: ActorState, t: number, ctx: PerformCtx, holds: PropHold[], at: { x: number; z: number; yaw: number; seat?: unknown }, seated: boolean): Set<'L' | 'R'> {
     const busy = new Set<'L' | 'R'>();
     const c = plan.c;
+    this.reachGoals.delete(plan.id);
     // what each hand holds right now, from my plan (the Blocking says held/not; the plan says which hand)
     const held = new Map<string, HandEvent>();
     let lastPut: { e: HandEvent; t: number } | null = null;
@@ -1623,6 +1645,7 @@ export class Performer {
         while (L < BOX_BEND.max && far(L) > arm) L += 0.02;
         const env = u < 1 ? minJerk(clamp(u / 0.7, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
         if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+        if (u < 1) this.reachGoals.set(plan.id, { hands, cap: REACH_LEAN.stand * env });
       }
       for (const s of hands) {
         busy.add(s);
@@ -1637,6 +1660,7 @@ export class Performer {
           while (L < PUT_LEAN.max && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(target.wrist) > arm) L += 0.02;
           const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+          if (u < 1) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
@@ -1651,11 +1675,19 @@ export class Performer {
             spotM.decompose(p1, q1, sc);
             // lift over the table edge on the way: an arc, not a straight line through it
             const now = new THREE.Matrix4().compose(p0.clone().lerp(p1, k).addScaledVector(UP, 0.08 * Math.sin(Math.PI * k)), q0.clone().slerp(q1, k), V(1, 1, 1));
-            const r = this.handForGrip(c, s, now.multiply(gUse), e.prop);
+            const r = this.handForGrip(c, s, now.clone().multiply(gUse), e.prop);
             a.wrist.copy(r.wrist);
             a.hand.copy(r.hand);
             a.fingers = holdPose.fingers;
-            a.pole = holdPose.pole ?? a.pole;
+            // the elbows out along the box's sides as it is now (the hold's own pole was for the box at the hip: set down
+            // and turned, the forearm went 4-6 cm into the box), from the line between the two grips
+            const o: 'L' | 'R' = s === 'L' ? 'R' : 'L';
+            const ro = this.handForGrip(c, o, now.clone().multiply(this.gripFor(ctx, e.prop, o, true)), e.prop);
+            const lat = (s === 'L' ? r.wrist.clone().sub(ro.wrist) : ro.wrist.clone().sub(r.wrist)).setY(0);
+            if (lat.lengthSq() > 1e-6) {
+              const dirB = new THREE.Vector3().setFromMatrixPosition(now).sub(body.pelvis).setY(0).normalize();
+              a.pole = lat.normalize().multiplyScalar((s === 'L' ? 1 : -1) * 1.4).add(V(0, -0.45, 0)).addScaledVector(dirB, -0.25);
+            } else a.pole = holdPose.pole ?? a.pole;
           } else {
             // out over the spot first, turned to how it will lie while it's out there (so a page never sweeps
             // through the chest), then lowered onto it
@@ -1671,7 +1703,16 @@ export class Performer {
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
           const k = minJerk((t - e.t - PUT.carry) / PUT.back);
-          a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
+          if (e.hand === 'B') {
+            // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
+            // back, a hand on a wall drew in through the box)
+            const S1 = c.S / 1.45;
+            const ctr = new THREE.Vector3().setFromMatrixPosition(spotM);
+            const out = target.wrist.clone().sub(ctr).setY(0).normalize();
+            const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
+            a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+          } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
           a.hand.copy(target.hand.clone().slerp(a.hand, k));
           a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, k);
           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
@@ -1704,6 +1745,7 @@ export class Performer {
             while (L < PICK_LEAN && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(reachT.wrist) > arm) L += 0.02;
             const env = t < e.t + PICK.reach ? minJerk((t - e.t) / PICK.reach) : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift);
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+            if (t < e.t + PICK.reach + 0.05) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
           }
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
@@ -1778,6 +1820,8 @@ export class Performer {
     const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3 }[] = [];
     for (const name of ['box', 'laptop', 'phone']) {
       if (this.ctx?.present && !this.ctx.present(name)) continue;
+      // (the box June is setting down on its spot: her hands on its sides were pushed off it, 25 cm apart)
+      if (handling.has(name)) continue;
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       const lb = this.ctx?.box?.(name);
@@ -2109,6 +2153,8 @@ export class Performer {
    * the back of the hand toward the holder's shoulder (and a little out), the palm on the near wall, the
    * fingers round the far side; the forearm never passes through the cup
    */
+  /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
+  private reachGoals = new Map<CastId, { hands: ('L' | 'R')[]; cap: number }>();
   private spins = new Map<string, number>();
   /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
   private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
