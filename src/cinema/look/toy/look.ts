@@ -153,6 +153,14 @@ const SINGLE_SLIVER = 0.1;
 const PAN_RATE = 0.12;
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
+/**
+ * with a tighter lens it may dolly in further: close to the subject the other, a metre off along the eye-line,
+ * falls out past the frame's edge (a three-quarter single on someone facing their partner sees the partner beside
+ * them from any further off)
+ */
+const DOLLY_STEPS_TIGHT = [1, 0.9, 0.8, 0.7, 0.6, 0.5];
+/** what dollying in past 0.7 costs per unit beyond it (the near lens swells the arms and shoulders) */
+const DOLLY_DEEP_COST = 1.0;
 /** how far it may rise to look over them (m) */
 const RISE_STEPS = [0, 0.1, 0.2, 0.3, 0.4];
 /** how much of a landscape single's lead room toward the other it may give up (the edge nearest them moves away) */
@@ -367,6 +375,7 @@ class ToyLook implements Look {
     const hit = this.wideCache.get(key);
     if (hit) return hit;
     const best = pickWide(this.scene, f.shot, cams, aspect);
+    if (DEBUG_CAM) console.warn(`[toy-wide] ${f.shot.kind} ${f.shot.t0.toFixed(2)} pos ${best.pos.toArray().map((x) => x.toFixed(2))} fov ${best.fov.toFixed(1)}`);
     this.wideCache.set(key, best);
     return best;
   }
@@ -901,6 +910,8 @@ class ToyLook implements Look {
  * the master's side. Sampled across the shot from the Blocking alone (approxHeadPure), so it is a pure
  * function of the scene and the shot, and never changes mid-shot.
  */
+/** a generated master stands at least this far from every head across its shot (m, on the floor) */
+const WIDE_NEAR = 1.8;
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const samples: THREE.Vector3[][] = [];
@@ -965,6 +976,9 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
           need = Math.max(need, (Math.abs(v.x / v.z) / aspect + 0.12) / 0.85, (Math.abs(v.y / v.z) + 0.12) / 0.85);
         }
         if (need > 5 || !camClear(pos)) continue;
+        // (a master stands back from everyone: one pressed into the wall behind someone's shoulder fills half the
+        // frame with their back, however well it scores the heads)
+        if (all.some((h) => Math.hypot(h.x - pos.x, h.z - pos.z) < WIDE_NEAR)) continue;
         const fov = Math.max(30, Math.min(58, (Math.atan(need) * 360) / Math.PI));
         cands.push({ pos, target, fov, focus: pos.distanceTo(target), _pen: 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov) });
       }
@@ -1209,7 +1223,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
         const c = adjustCam(s.cam, s.a, ang, k, dy, lead, s.b, aspect, z, s.crown);
         if (intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
       }
-    return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + 0.25 * dy + 0.08 * (1 - lead) + TIGHT_COST * (1 - z);
+    return bad + 0.05 * Math.abs(ang) + 0.3 * (1 - k) + DOLLY_DEEP_COST * Math.max(0, 0.7 - k) + 0.25 * dy + 0.08 * (1 - lead) + TIGHT_COST * (1 - z);
   };
   let best: Adjust = { ang: 0, k: 1, dy: 0, lead: 1, z: 1 };
   let bestC = cost(0, 1, 0);
@@ -1219,7 +1233,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
     if (z < 1 && bestC < wt.base) break;
     for (const lead of aspect > 1 ? LEAD_STEPS : [1])
       for (const dy of RISE_STEPS)
-        for (const k of DOLLY_STEPS)
+        for (const k of z < 1 ? DOLLY_STEPS_TIGHT : DOLLY_STEPS)
           for (let i = 0; i * 0.04 <= MAX_SWING + 1e-6; i++)
             for (const sg of i ? [1, -1] : [1]) {
               const ang = sg * i * 0.04;
