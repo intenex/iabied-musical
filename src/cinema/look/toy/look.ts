@@ -57,6 +57,8 @@ const CITY_KICK_JUNE = 0.35;
  * the door was 0.11 beside Felix's 0.27). So the family reads one brown wherever they stand, and the lamp-lit face keeps
  * its colour instead of washing out to pale peach.
  */
+/** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
+const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
  * where the room around a face gives the key less (or more) help than the model expects, measured: the key × `gain`
@@ -1059,6 +1061,10 @@ class ToyLook implements Look {
       const eW = UP_V.clone().multiplyScalar(EXPOSE.up).add(back).addScaledVector(bulbLevel, EXPOSE.lampSide).normalize();
       const eDir = toView(eW);
       const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye));
+      // with the lamp off, a cool fill from the camera's side (the moon and the laptop's spill): the skin keeps its tone,
+      // its lit cheek at about two-thirds of the lamp's instead of a third (10 after the switch, 13's dark opening read as
+      // a much deeper brown, another person rather than a dark room)
+      if (lit < 1) eCol.add(new THREE.Color(...DARK_FILL.col).multiplyScalar(DARK_FILL.k * (1 - lit)));
       const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
       const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
       c.setKey(eI > 0.005 ? eDir : null, eCol);
