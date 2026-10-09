@@ -3,7 +3,7 @@
  "id": "book-11",
  "duration": 52.85,
  "scratch": false,
- "generatedAt": "2026-10-08T15:04:23.943Z",
+ "generatedAt": "2026-10-09T05:07:23.032Z",
  "audio": "/show/audio/book-11.m4a",
  "lines": [
   {
@@ -1824,7 +1824,7 @@
     }
    ],
    "clip": "show/voice/643af755b978e2fa.mp3",
-   "src": 36
+   "src": 37
   },
   {
    "i": 9,
@@ -2067,7 +2067,7 @@
     }
    ],
    "clip": "show/voice/5c5359f6a491566d.mp3",
-   "src": 43
+   "src": 44
   },
   {
    "i": 10,
@@ -2136,7 +2136,7 @@
     }
    ],
    "clip": "show/voice/d47d5af05d0504a5.mp3",
-   "src": 45
+   "src": 46
   }
  ],
  "events": [
@@ -2183,53 +2183,60 @@
    "src": 24
   },
   {
+   "t": 37.71,
+   "kind": "shot",
+   "text": "close FELIX",
+   "line": 8,
+   "src": 36
+  },
+  {
    "t": 42.36,
    "kind": "sfx",
    "text": "a soft, friendly smartphone notification chime in a quiet room",
    "line": 9,
-   "src": 37
+   "src": 38
   },
   {
    "t": 43.56,
    "kind": "direction",
    "text": "FELIX turns his phone over. The screen lights his face.",
    "line": 9,
-   "src": 38
+   "src": 39
   },
   {
    "t": 43.56,
    "kind": "set",
    "text": "phone up",
    "line": 9,
-   "src": 39
+   "src": 40
   },
   {
    "t": 43.56,
    "kind": "do",
    "text": "FELIX hold phone",
    "line": 9,
-   "src": 40
+   "src": 41
   },
   {
    "t": 43.56,
    "kind": "do",
    "text": "FELIX look phone 4",
    "line": 9,
-   "src": 41
+   "src": 42
   },
   {
    "t": 43.56,
    "kind": "beat",
    "text": "0.8",
    "line": 9,
-   "src": 42
+   "src": 43
   },
   {
    "t": 49.83,
    "kind": "beat",
    "text": "0.6",
    "line": 10,
-   "src": 44
+   "src": 45
   }
  ],
  "music": {
