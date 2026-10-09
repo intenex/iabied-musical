@@ -91,6 +91,11 @@ const HANDLE_KEEP = 1.02;
  * off the face, down along the fingers so the knuckles meet it)
  */
 const NUDGE = { edge: 0.012, up: 0.035, follow: 0.22, back: 0.024, along: 0.04, turnLead: 0.55, turnBack: 0.7, side: 1.2, away: 0.12 };
+/**
+ * a seated put-down at the arm's full stretch leans in a little (rad, at most), as far as brings the shoulder within
+ * `arm` (share of upper + fore) of the landing, so the elbow can bend and lift over what stands in the way
+ */
+const PUT_LEAN = { max: 0.2, arm: 0.9 };
 /** what spills if its hand tips it: a nudging hand holding one turns only about the vertical */
 const SPILLS = new Set(['carton', 'mug', 'mug2', 'glass', 'kettle']);
 /**
@@ -919,6 +924,7 @@ export class Performer {
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
     this.talkBeats(plan, body, cue, t, at, sitBlend > 0.98);
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
+    this.elbowLifted.clear();
     const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
     this.busyHands.set(plan.id, busy);
     if (opNow?.nudge && opNow.hand && opNow.contact && opNow.push) {
@@ -983,6 +989,7 @@ export class Performer {
       const fw = fwdOf(body.yaw);
       const lft = leftOf(body.yaw);
       for (const s of ['L', 'R'] as const) {
+        if (this.elbowLifted.has(s)) continue;
         const a = body.arms[s];
         const sg = s === 'L' ? 1 : -1;
         const rel = a.wrist.clone().sub(body.pelvis);
@@ -1387,7 +1394,8 @@ export class Performer {
     const lft = leftOf(body.yaw);
     const D = c.dims;
     // the put-down in progress: carry to the spot, release, withdraw
-    if (lastPut && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
+    // (a put-down seeded at the first frame, as a side question replays its scene's staging, is already done)
+    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
       const e = lastPut.e;
       // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
       const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
@@ -1398,6 +1406,16 @@ export class Performer {
         busy.add(s);
         const gUse = spotM ? this.gripFor(ctx, e.prop, s, e.hand === 'B', flip) : null;
         const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
+        // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
+        if (target && seated && e.hand !== 'B') {
+          const sg = s === 'L' ? 1 : -1;
+          const lean0 = body.spine?.lean ?? 0;
+          const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
+          let L = 0;
+          while (L < PUT_LEAN.max && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(target.wrist) > arm) L += 0.02;
+          const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
+          if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+        }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
         const a = body.arms[s];
@@ -1426,6 +1444,7 @@ export class Performer {
             a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
             a.fingers = holdPose.fingers;
             this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
+            this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
@@ -1433,6 +1452,7 @@ export class Performer {
           a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
           a.hand.copy(target.hand.clone().slerp(a.hand, k));
           a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, k);
+          this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
           // (let go: the hand is free again, so it rests on the table top and clears what stands there on its way back)
           busy.delete(s);
@@ -1565,6 +1585,59 @@ export class Performer {
     if (Object.values(st.actors).some((a) => a.hold.L === name || a.hold.R === name)) return null;
     const anyPlan = this.plans.values().next().value as ActorPlan | undefined;
     return anyPlan ? propMatrix(name, this.droppedAtBefore(anyPlan, name, t)) : propMatrix(name);
+  }
+
+  /**
+   * an arm reaching out over the table past something standing on it (Felix's mug between him and the plate): the elbow
+   * lifts and goes out, as little as clears it, so the forearm comes down onto the spot from above instead of through
+   * what's in the way (the elbow found as the rig's two-bone solve finds it)
+   */
+  /** arms whose elbow was lifted over a table prop this sub-frame (the chest rule leaves them be) */
+  private elbowLifted = new Set<'L' | 'R'>();
+  private elbowOver(plan: ActorPlan, body: BodyPose, s: 'L' | 'R', a: ArmPose, actors: StageFrame['state']['actors'] | null, carried: string, t: number) {
+    const c = plan.c;
+    const S1 = c.S / 1.45;
+    const sg = s === 'L' ? 1 : -1;
+    const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+    const obst: { p: THREE.Vector3; r: number; top: number }[] = [];
+    for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
+      if (name === carried) continue;
+      if (this.ctx?.present && !this.ctx.present(name)) continue;
+      if (actors && Object.values(actors).some((x) => x.hold.L === name || x.hold.R === name)) continue;
+      const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+      if (!m) continue;
+      const p = new THREE.Vector3().setFromMatrixPosition(m);
+      if (Math.hypot(p.x - sh.x, p.z - sh.z) > c.dims.upper + c.dims.fore + 0.2) continue;
+      obst.push({ p, r: o.r, top: p.y + o.h });
+    }
+    if (!obst.length) return;
+    const L1 = c.dims.upper, L2 = c.dims.fore;
+    const armR = 0.036 * S1;
+    const hits = (pole: THREE.Vector3) => {
+      const d = a.wrist.clone().sub(sh);
+      const len = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-4, d.length()));
+      const dn = d.normalize();
+      const ed = pole.clone().addScaledVector(dn, -pole.dot(dn));
+      if (ed.lengthSq() < 1e-10) return false;
+      ed.normalize();
+      const x = (L1 * L1 - L2 * L2 + len * len) / (2 * len);
+      const M = sh.clone().addScaledVector(dn, x).addScaledVector(ed, Math.sqrt(Math.max(0, L1 * L1 - x * x)));
+      for (let i = 0; i <= 6; i++) {
+        const q = M.clone().lerp(a.wrist, i / 6);
+        for (const o of obst) if (Math.hypot(q.x - o.p.x, q.z - o.p.z) < o.r + armR && q.y < o.top + armR) return true;
+      }
+      return false;
+    };
+    const base = (a.pole ?? V(0, -1, 0)).clone();
+    if (!hits(base)) return;
+    this.elbowLifted.add(s);
+    const upOut = UP.clone().multiplyScalar(0.8).add(leftOf(body.yaw).multiplyScalar(sg * 0.9));
+    for (const k of [0.25, 0.5, 0.75, 1])
+      if (!hits(base.clone().lerp(upOut, k))) {
+        a.pole = base.lerp(upOut, k);
+        return;
+      }
+    a.pole = upOut;
   }
 
   /** the prop in a hand at t (from this actor's hand plan), if any */
@@ -2150,6 +2223,11 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
 }
 
 // ------------------------------------------------------------------ helpers
+/** the actors' states of a frame (for who holds what), or null */
+function f0Props(f: StageFrame | null) {
+  return f ? f.state.actors : null;
+}
+
 function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
   const m = (x: ArmPose, y: ArmPose): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
   return { L: m(a.L, b.L), R: m(a.R, b.R) };
