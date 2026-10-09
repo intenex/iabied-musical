@@ -89,6 +89,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## Resume here (after the 19:10 UTC usage reset, 2026-10-08)
 
+**STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~13:00 UTC, weekly 97%). Read this first.**
+- **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); 00 r3 comes with the custom overture.
+- **In progress (toy-scenes):** 10, where the wall switch is in (1d76b9eb), cast QA is 0, and the door is `open door half` (~50°: engine and script bb32b6f4, set d39d4774). Its perform needs `half` counted as opening, Felix's left hand on the door's free edge, the push at 33.1–33.5 s cleared, and the porch coverage re-planned (an over-the-shoulder holding Okafor past Felix, the coats out of the foreground). Then 13 (cast QA 0; camera, skin and sheets), then 11, 12, 14…19 with toy-props' per-scene lists (toy-props.md). Side questions still to film: 01~why-quit, 03~look-inside, 05~retrain, 06~learn-values (camera items queued; the 06 slot tie is fixed, 1c9a6597), then the later sides.
+- **Engine features added this session:** `@shot now <spec>` (a gap cut), trailing `@beat`s hold the scene open, `switch lamp` at the wall (`lamp-switch` mark), `open door half`, side films (clip ids in scene-films), the iPhone seek fix (seekFilm/filmTime).
+- **Release base:** show-release preview on :5182 serving out/wtshow/dist (`bash render/show-release.sh worktree HEAD`); never rebuild during a render. Check disk first. zsh doesn't word-split variables.
+- **Resume:** the scheduled task `iabied-show-resume` fires 2026-10-12 10:07 UTC (heartbeat check, then this file, then relaunch both builders on Opus from show-briefs.md and their notes).
+
 **Director (the main session, 2026-10-09 ~01:25 UTC; the 5-hour window reset at 00:10, next 05:10; weekly 70%, resets 2026-10-12 10:00 UTC):**
 - The user: keep going until the 5-hour window hits 95%, then continue after it resets; **use the weekly limit fully, to 100%** (the user, 2026-10-09 04:05 UTC; no 90% pause, no reserve). Two builders cost about 2% weekly an hour. toy-props now runs ahead of toy-scenes on the set side (07 → 10) so neither idles.
 - Builders relaunched on Opus: toy-scenes at 23:45 UTC, toy-props at 00:35 UTC.
