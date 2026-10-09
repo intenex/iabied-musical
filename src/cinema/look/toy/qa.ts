@@ -3,7 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
 import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
-import { OPENINGS, OPENING_NAMES, type Opening } from './set-openings.ts';
+import { OPENINGS, OPENING_NAMES, valueOpen, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
 
 /**
@@ -723,7 +723,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const ps = host.qaFrame?.state.props[o];
     const spec = OPENINGS[o];
     const obj = OPENING_OBJ(host)[o];
-    const val = (v: unknown) => (v === 'open' ? 1 : v === 'ajar' ? spec.ajar ?? 0.3 : 0);
+    const val = (v: unknown) => valueOpen(o, v);
     const push = spec.shut === 'push' && val(ps?.value) < val(ps?.prev);
     let d = 1e9;
     let who = '';
@@ -1218,9 +1218,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
       // where in the move this is: early (it must be worked) or late (it may carry on alone)
       const ps = state?.props[o];
       const by = ps?.by;
-      const prevOpen = ps?.prev === 'open' ? 1 : ps?.prev === 'ajar' ? spec.ajar ?? 0.3 : 0;
+      const prevOpen = valueOpen(o, ps?.prev);
       const into = Math.abs(now - prevOpen);
-      const span = Math.max(0.05, Math.abs((ps?.value === 'open' ? 1 : ps?.value === 'ajar' ? spec.ajar ?? 0.3 : 0) - prevOpen));
+      const span = Math.max(0.05, Math.abs(valueOpen(o, ps?.value) - prevOpen));
       const early = into / span <= QA_TOL.operated;
       // a door on a closer and the freezer on its seal shut from a PUSH: any hand, forearm, hip or body on the leaf
       const push = spec.shut === 'push' && now < was;

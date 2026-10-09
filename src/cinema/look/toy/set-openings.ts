@@ -10,7 +10,8 @@ import { DOOR, KITCHEN, WINDOW, type XYZ } from './set-layout.ts';
  *
  *   openness(state, 'door')            0 shut … 1 open at state.t: eased over the opening's swing from the
  *                                      PropState's `since` (the moment the hand is on the handle); 'ajar' is
- *                                      OPENINGS.door.ajar; a pushed-shut door rides its closer (closerRun)
+ *                                      OPENINGS.door.ajar, 'half' OPENINGS.door.half (valueOpen); a pushed-shut
+ *                                      door rides its closer (closerRun)
  *   handleWorld('door', u, side?)      the handle's grip point at openness u, world: { pos, out, axis, grip }
  *                                      side 'in' is the room side (default), 'out' the landing side (door only)
  *   leafMatrix('door', u)              the leaf's pivot frame (world), as the set poses it
@@ -22,7 +23,8 @@ import { DOOR, KITCHEN, WINDOW, type XYZ } from './set-layout.ts';
  *   door     opens INTO the room, hinged on its back (-z) edge: from the landing it swings away from
  *            whoever comes in; from inside you pull it, standing on the latch (+z) side, clear of its swing
  *            (`door-handle`, left hand). The `door` mark (just inside) is in the full swing: fine once it's
- *            open, and clear of the leaf when it's ajar (25°). An open or ajar door is shut with a PUSH on its
+ *            open, and clear of the leaf when it's ajar (25°), but NOT when it's half open (50°: `open door half`, 10's
+ *            wary look out at the porch, the leaf 5 cm off it). An open, half or ajar door is shut with a PUSH on its
  *            room face (a hand, or June's hip with the box): the overhead closer takes it home over 1.5 s.
  *            Holding it wide open for someone: stand at `door-hold`, just beyond the open leaf's free edge and
  *            outside its swing; let go and the closer swings it shut away from you.
@@ -58,6 +60,8 @@ export interface OpeningSpec {
   close: number;
   /** openness of the 'ajar' value (the front door: the leaf clear of the `door` mark, its room face in reach) */
   ajar?: number;
+  /** openness of the 'half' value (`open door half`: the front door half open, for a talk through the gap) */
+  half?: number;
   /** the leaf as a box in pivot space: [min, max] */
   leaf: [XYZ, XYZ];
   /** handles in pivot space: the grip point, the outward normal of its face, the bar's long axis */
@@ -84,6 +88,11 @@ export const OPENINGS: Record<Opening, OpeningSpec> = {
     // 25°: the leaf stands 24 cm off the `door` mark (a body clears it), its latch edge and lever within reach of
     // both `door` and `door-handle`, and from the master the landing shows through the gap
     ajar: 0.25,
+    // 50°: 10's half-open door at 2:51 a.m., wide enough for an inside camera to see Okafor on the porch past Felix
+    // (at 25° the 0.4 m gap at the jamb was all, and Felix at `door-handle` stood in it). Not for the `door` mark:
+    // the leaf passes 5 cm from it (00 and 01 keep 'ajar'). From `door-handle` the lever is 0.65 m off (0.42 at
+    // 25°), past Felix's reach, so his hand comes off it; the leaf's free edge is 0.55 m off
+    half: 0.5,
     leaf: [
       [0, 0.006, 0],
       [DOOR.leafThick, DOOR.height - 0.006, DOOR.leafW],
@@ -167,10 +176,11 @@ export const OPERATE: Record<Opening, { mark: string; hand: 'L' | 'R'; release: 
 const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const clamp01 = (u: number) => (u < 0 ? 0 : u > 1 ? 1 : u);
 
-/** a PropState value's openness: closed 0, open 1, ajar the opening's ajar share */
-function valueOpen(name: Opening, v: unknown): number {
+/** a PropState value's openness: closed 0, open 1, ajar and half the opening's shares (the set, the cast and the QA) */
+export function valueOpen(name: Opening, v: unknown): number {
   if (v === 'open') return 1;
   if (v === 'ajar') return OPENINGS[name].ajar ?? 0.3;
+  if (v === 'half') return OPENINGS[name].half ?? 0.5;
   return 0;
 }
 
