@@ -207,6 +207,11 @@ The runner: `<M>/toy-props/tools/scene.sh <out> <times> book-NN [sides…]` (the
 - Tuned to flag 08's lamp shade (13.3–16.4 s), 10's coats (1.75–37.6 s) and 18's kettle in front of June; quiet on 02–07 (passed).
 - Run across 01–19 and the sides (`<M>/toy-props/camall-summary.txt`, `tools/camall.sh`): 03~look-inside (Felix's sandwich at the edge of June's close, 12.5–13.5 s, 32% in), 08 (pendant), 10 (coats, 18 records), 16 (Felix's mug sliver at the edge of June's single, 47.1 s), 18 and 18~enforce (the kettle in front of June); everything else clean. (14's freezer flag was the keep-out box; fixed.)
 
+### The glass and book-20's set side
+
+- **The glass** (cc34b005): `PROP_REST.glass` (0.22, 0.31) → (0.29, 0.345), in Felix's seated leaning reach (toy-scenes' 0d5599cd reach), clear of his resting left hand, its base 1 cm inside the front edge (their (0.29, 0.37) overhung it by 1.4 cm). QA 01 17, 07 0, 13 1 (the lamp hand), 17 3: none the glass's; 01's insert still frames it (`<M>/toy-props/glassS/sheet.jpg`).
+- **book-20** (on hold): QA 35 → 22. Fixes: da708662 (the hall doorway's walk lane on its back half, z −0.92: the lane along −0.75 skimmed June's box by 5 cm and Ada's shin caught it crossing to the front door; door-hold (1.2, −1.08) → (1.2, −1.16): Felix's arm met Ada's head as she passed, 6.7 cm, and his arm sat 1.5–5.8 cm in the leaf), d46fb7ce (no camera checks in the exterior scenes: the camera flies through the window by design). The window bow (June on the left at the casement's handle, Felix on the right at slot 0, both through the glass with the card), the street (Ada on the pavement by the parked car, the walk-ups across), Okafor's window and the company frame all read (`<M>/toy-props/s20/stills/`). Left, all cast: June rising through her chair at 16.5–17.25 s (up to 6.9 cm) and its foot slide at 15.63 s; Ada's foot slides at 5.4–5.5 s (635 cm/s) as she goes out through the door; Felix's head 3.3 cm in the leaf at 8.0–8.25 s as the closer swings it back toward the spot he let go from (he should step back); his foot slides at 8.25–8.5 s; hands into chests and pelvises on the waves (35.5–57.1 s); June's hand 1.2 cm into the laptop at 4.6–4.9 s; Felix's upper arm 1.1 cm in the leaf at 4.88 s.
+
 ## The QA tool
 
 ```
