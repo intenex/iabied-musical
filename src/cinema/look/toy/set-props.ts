@@ -340,9 +340,9 @@ export function buildProps(kit: SetKit): PropParts {
     // a scooped dent
     kit.add(new THREE.SphereGeometry(0.02, 20, 12), V({ color: 0xe9d9b8, rough: 0.7, sheen: 0.4 }), carton, [0.012, CH - 0.004, 0.008], [0, 0, 0], { cast: false }).scale.set(1, 0.35, 1);
   }
-  // held by the handle's end, the palm a finger's thickness above it (a flat spoon is picked up from above, pinched,
-  // so the fingers don't curl under it into the table)
-  const spoon = rig('spoon', gripFrame(v3(0, 1, 0), v3(0, 0, 1), v3(0, 0.013, -0.035)));
+  // held by the handle's end, the palm 2.5 cm above it (a flat spoon is picked up from above, pinched, so the fingers
+  // and the palm stay out of the table as the hand comes down onto it)
+  const spoon = rig('spoon', gripFrame(v3(0, 1, 0), v3(0, 0, 1), v3(0, 0.025, -0.035)));
   {
     const inox = V({ color: 0xc8ccd2, rough: 0.22, metal: 0.8, coat: 0.4, coatRough: 0.15, envI: 0.9 });
     // handle along local z (from -0.09 to +0.03), bowl at +0.03..+0.08

@@ -348,9 +348,12 @@ export const PROP_REST: Record<PropName, PropSpot> = {
    */
   sandwich: { pos: [0.3, T + 0.012, -0.27], yaw: 0.4 },
   plate: { pos: [0.3, T, -0.27], yaw: 0.4 },
-  /** the ice-cream carton (from 12:58) and its spoon */
+  /**
+   * the ice-cream carton (from 12:58) and its spoon: the spoon just past June's right fingertips, in her reach from her
+   * chair (09 picks it up for the game show; at (-0.25, 0.32) it was 0.54 m from her hip and leapt 8.5 cm to her hand)
+   */
   carton: { pos: [-0.08, T, 0.31], yaw: 0.3 },
-  spoon: { pos: [-0.25, T, 0.32], yaw: 1.35 },
+  spoon: { pos: [-0.3, T, 0.35], yaw: 1.35 },
   /** the kettle on the hob */
   kettle: { pos: [KITCHEN.stove.burner[0], KITCHEN.counterTop + 0.056, KITCHEN.stove.burner[2]], yaw: 0.4 },
 };
