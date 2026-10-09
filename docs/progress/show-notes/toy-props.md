@@ -182,6 +182,7 @@ Next: C, independent QA on each scene the director says has passed toy-scenes (0
 The runner: `<M>/toy-props/tools/scene.sh <out> <times> book-NN [sides…]` (the QA, report only, on the scene and its sides, and a landscape sheet of the scene at the times). Per scene: `<M>/toy-props/sNN/`.
 
 - **07 The Hopes (1:44).** QA: book-07 0, book-07~a-little-care 0. Wide at 1 s: both seated, the window shut and black with the moon over the city, the table as the night has left it (the carton and spoon at June's end, the glass, the letter, Felix's plate back right, his mug behind it); Felix's spread gesture at 13.9 s keeps his hands clear of the plate and the glass. No set fixes. For toy-scenes: nothing from the QA.
+- **08 The Beach (2:06).** QA: book-08 7, book-08~air-gap 0. Set side clean: Felix's counter mark and the walks table ↔ counter clear the chairs and the counter run; the window at 2:06 (moon, the lit city). No set fixes. For toy-scenes: the point gesture at 18.4–19.3 s (the right upper arm 5.7 cm into the chest, the forearm 1.2–1.6 cm into the pelvis and waist); a foot slide at 1.63 s (291 cm/s, setting off from the counter); the legs crossing at 13.63 s (1.5 cm, arriving at the counter); camera: at 13.5 s the shot from behind Felix at the counter has the lamp shade and its cord bead across the top right of the frame.
 
 ## The QA tool
 
