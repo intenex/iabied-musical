@@ -663,7 +663,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
   const SET = staticSet();
   // the room's solids for the camera checks (set-layout SOLIDS: the furniture with the coats and the pendant; the
   // chairs come live from the scene)
-  const CAM_SET: Solid[] = SOLIDS.filter((o) => !o.name.startsWith('chair')).map((o) => box3(o.name, o.rect[0], o.y0, o.rect[1], o.rect[2], o.y1, o.rect[3], 'set'));
+  // (the freezer's swing is a keep-out for the camera, not a thing: the live leaf stands for it)
+  const CAM_SET: Solid[] = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.name !== 'freezer-swing').map((o) => box3(o.name, o.rect[0], o.y0, o.rect[1], o.rect[2], o.y1, o.rect[3], 'set'));
   let cast: CharRef[] | null = null;
   /** when each prop was last let go of, and by whose hand */
   const letGo = new Map<string, { t: number; who: string; side: 'L' | 'R' }>();
