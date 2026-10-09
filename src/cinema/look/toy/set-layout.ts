@@ -334,17 +334,18 @@ export const PROP_REST: Record<PropName, PropSpot> = {
   phone: { pos: [0.46, T, -0.17], yaw: -PI / 2 + 0.1 },
   /**
    * Felix's mug (terracotta) back on his right, June's (white) back on her left: both clear of where their forearms rest
-   * (Felix's out by the table's back corner, clear of his reach to the plate)
+   * (Felix's at the back beyond his plate: anywhere by his right elbow it sits under his arm as he reaches to the plate;
+   * 0.16 m from the trivet's kettle, 16 on)
    */
-  mug: { pos: [0.47, T, -0.31], yaw: 2.2 },
+  mug: { pos: [0.13, T, -0.33], yaw: 2.2 },
   mug2: { pos: [-0.42, T, -0.22], yaw: 0.6 },
   /**
    * the sandwich on its plate (from 12:33): back on Felix's right, in reach from his chair so his put-down (04) lands on
-   * it, and clear of where his hands rest on the table (between them it sat under his fingers all night); 0.13 m past
-   * the letter's far edge, 0.27 m from the trivet (16 on)
+   * it, and clear of where his hands rest on the table (between them it sat under his fingers all night); 0.11 m past
+   * the letter's far edge, clear of his phone
    */
-  sandwich: { pos: [0.25, T + 0.012, -0.27], yaw: 0.4 },
-  plate: { pos: [0.25, T, -0.27], yaw: 0.4 },
+  sandwich: { pos: [0.3, T + 0.012, -0.27], yaw: 0.4 },
+  plate: { pos: [0.3, T, -0.27], yaw: 0.4 },
   /** the ice-cream carton (from 12:58) and its spoon */
   carton: { pos: [-0.08, T, 0.31], yaw: 0.3 },
   spoon: { pos: [-0.25, T, 0.32], yaw: 1.35 },
