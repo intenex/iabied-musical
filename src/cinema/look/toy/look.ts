@@ -69,6 +69,9 @@ const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number
   // (and the shade right overhead lights a standing face more than the model's cone says: its direct light on the skin
   // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
   ...MARK_SLOTS.table.map(([x, z], i) => ({ name: i ? `table-${i + 1}` : 'table', x, z, r: 0.35, gain: 0.55, direct: 0.78 })),
+  // standing up at a chair, just outside the cone like the table spot: the shade's direct light on the skin at 0.62 (13's
+  // Felix standing at his chair read 0.44-0.47 against June's 0.40-0.41 seated)
+  ...(['chair-june', 'chair-felix'] as const).map((id) => ({ name: `${id}-stand`, x: SEATS[id].hip[0], z: SEATS[id].hip[2], r: 0.3, gain: 1, direct: 0.62 })),
   // at the freezer: the open freezer's light and the lit fridge front and tiles
   { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
   // at the window (both slots, wherever the set puts them): the window's own light and the moon on faces turned to
