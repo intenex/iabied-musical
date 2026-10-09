@@ -74,6 +74,7 @@ export const CORD = { depth: 0.04, down: 0.15, back: 0.25, click: 0.1 };
  * cut lands on (the prologue's first frame), not for a kitchen master the picture never shows. Null for the scenes.
  */
 export const WRAPPED_MASTER: { cam: ((portrait: boolean) => CamPose) | null } = { cam: null };
+const LIGHT_AB: [string, number][] = typeof location === 'undefined' ? [] : (new URLSearchParams(location.search).get('toylight') ?? '').split(',').filter((kv) => kv.includes(':')).map((kv) => [kv.split(':')[0], Number(kv.split(':')[1])]);
 /** laptop lid / ice transitions (s); the door, casement and freezer swing in set-openings.ts */
 const LID_T = 0.8;
 const ICE_T = 1.5;
@@ -643,6 +644,12 @@ export class KitchenSet {
     };
     aim(this.room.closerArm.l1, S, E);
     aim(this.room.closerArm.l2, E, P);
+    // look-dev: &toylight=entry:0,landing:0.5 scales those lights as they render (after the cast's exposure model
+    // has read the levels), to measure one light's own share on a face
+    for (const [k, v] of LIGHT_AB) {
+      const l = (this.lights as unknown as Record<string, THREE.Light | undefined>)[k];
+      if (l) l.intensity *= v;
+    }
   }
 
   // ------------------------------------------------------------------ helpers
