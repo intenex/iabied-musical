@@ -231,8 +231,13 @@ function onLanding(p: THREE.Vector3, at: THREE.Vector3) {
 }
 /** points round a head (across the line of sight, up) that a landing camera must see through the doorway */
 const LANDING_HEAD: [number, number][] = [[0, 0], [0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.12]];
-/** clear for a camera: in the room (camClear), or on the landing seeing `at` through the door while it's open */
-const camClearAt = (p: THREE.Vector3, at: THREE.Vector3, doorOpen: boolean) => camClear(p) || (doorOpen && onLanding(p, at));
+/**
+ * clear for a camera: in the room (camClear), or on the landing seeing `at` through the door while it's open; and never
+ * within LEAF_CLEAR of the open door's leaf (10's singles on Okafor stood at its free edge, the door 76% of the frame)
+ */
+const camClearAt = (p: THREE.Vector3, at: THREE.Vector3, leaf: THREE.Matrix4 | null | undefined) =>
+  (camClear(p) || (!!leaf && onLanding(p, at))) && (!leaf || LEAF_BOX.distanceToPoint(p.clone().applyMatrix4(leaf)) > LEAF_CLEAR);
+const LEAF_CLEAR = 0.45;
 function camClear(p: THREE.Vector3) {
   const m = CAM_CLEAR;
   if (p.x < ROOM.left + m || p.x > ROOM.right - m || p.z < ROOM.back + m || p.y < 0.25 || p.y > ROOM.ceiling - 0.12) return false;
@@ -256,9 +261,9 @@ const FG_CLUTTER = { names: ['coats'], near: 2.0, lens: 1.1, gx: 8, gy: 5 };
 const FG_BOXES: THREE.Box3[] = SOLIDS.filter((so) => FG_CLUTTER.names.includes(so.name)).map((so) => new THREE.Box3(V(so.rect[0], so.y0, so.rect[1]), V(so.rect[2], so.y1, so.rect[3])));
 const fgRay = new THREE.Ray();
 const fgHit = V();
-function fgClutter(c: CamPose, aspect: number, subject?: THREE.Vector3) {
+function fgClutter(c: CamPose, aspect: number, subject?: THREE.Vector3, within?: number) {
   // (behind the subject they're the room; in front of them, or at the lens, they crowd it)
-  const near = subject ? Math.min(FG_CLUTTER.near, Math.max(FG_CLUTTER.lens, subject.distanceTo(c.pos) - 0.25)) : FG_CLUTTER.near;
+  const near = within ?? (subject ? Math.min(FG_CLUTTER.near, Math.max(FG_CLUTTER.lens, subject.distanceTo(c.pos) - 0.25)) : FG_CLUTTER.near);
   if (!FG_BOXES.some((b) => b.distanceToPoint(c.pos) < near)) return 0;
   const q = camOf(c, aspect).quaternion;
   const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
@@ -282,7 +287,7 @@ function fgClutter(c: CamPose, aspect: number, subject?: THREE.Vector3) {
  * if that crowds them under `better` × as much: Okafor through the half-open front door, the coats on the room's
  * front side of the doorway
  */
-const FG_SIDE = { retry: 0.06, better: 0.4 };
+const FG_SIDE = { retry: 0.06, better: 0.4, turn: 0.2 };
 /** a camera mirrored across the vertical plane through a and b (its place and its aim) */
 function mirrorAcross(c: CamPose, a: THREE.Vector3, b: THREE.Vector3): CamPose {
   const d = V(b.x - a.x, 0, b.z - a.z).normalize();
@@ -756,7 +761,7 @@ class ToyLook implements Look {
     // the coats crowding the frame (a talk through the front door, covered from the room's front where they hang): the
     // other side of the line instead, framed from the master mirrored across it, if it clears them (FG_SIDE)
     const clutter = (r: { pl: ShotPlan; samples: PlanSample[] }, base: CamPose) =>
-      r.samples.length ? r.samples.reduce((acc, sm) => { const c = this.plannedCam(r.pl, sm, base, P, aspect); return acc + fgClutter(c, aspect, sm.a) + leafCover(c, sm.a, sm.leaf); }, 0) / r.samples.length : 0;
+      r.samples.length ? r.samples.reduce((acc, sm) => { const c = this.plannedCam(r.pl, sm, base, P, aspect); return acc + fgClutter(c, aspect, sm.a) + leafCover(c, sm.a, sm.leaf) + leafFrame(c, aspect, sm.leaf); }, 0) / r.samples.length : 0;
     const c0 = clutter({ pl, samples }, base0);
     if (c0 > FG_SIDE.retry && samples.length && samples[0].b) {
       const mid = samples[Math.floor(samples.length / 2)];
@@ -764,10 +769,11 @@ class ToyLook implements Look {
       const r = planFrom(mb);
       const c1 = clutter(r, mb);
       // (and it must still see the face: past three-quarters the other side is no cure: 14's June at the counter, seen from behind)
-      const prof = (rr: { pl: ShotPlan; samples: PlanSample[] }, base: CamPose) => Math.max(...rr.samples.map((sm) => profileOf(this.plannedCam(rr.pl, sm, base, P, aspect), sm.a, sm.face)));
-      const p1 = prof(r, mb);
-      if (DEBUG_CAM) console.warn(`[toy-side] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} clutter ${c0.toFixed(3)} → mirrored ${c1.toFixed(3)} profile ${p1.toFixed(2)}`);
-      if (c1 < c0 * FG_SIDE.better && p1 <= FACE_MAX) ({ pl, samples } = { pl: { ...r.pl, base: mb }, samples: r.samples });
+      // (on the whole within FACE_MAX, and no moment past it by more than FG_SIDE.turn: a head turning to the letter)
+      const profs = r.samples.map((sm) => profileOf(this.plannedCam(r.pl, sm, mb, P, aspect), sm.a, sm.face));
+      const p1 = profs.reduce((x, y) => x + y, 0) / Math.max(1, profs.length), pMax = Math.max(...profs);
+      if (DEBUG_CAM) console.warn(`[toy-side] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} clutter ${c0.toFixed(3)} → mirrored ${c1.toFixed(3)} profile ${p1.toFixed(2)} max ${pMax.toFixed(2)}`);
+      if (c1 < c0 * FG_SIDE.better && p1 <= FACE_MAX && pMax <= FACE_MAX + FG_SIDE.turn) ({ pl, samples } = { pl: { ...r.pl, base: mb }, samples: r.samples });
     }
     Object.assign(plan, pl);
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
@@ -1082,6 +1088,8 @@ const WIDE_NEAR = 1.8;
 const TWO_FIT = { x: 0.8, top: 0.85, bottom: 0.7 };
 /** a generated master stands at least this far from every set piece (m) */
 const WIDE_SOLID = 0.6;
+/** a master with the coats filling more than `from` of its frame within FG_CLUTTER.lens of the lens is marked down `w` × that share, per sample */
+const FG_WIDE = { from: 0.05, w: 4 };
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const samples: THREE.Vector3[][] = [];
@@ -1111,6 +1119,9 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
           if (d < need) bad += 1 + (need - d) / need;
         }
     }
+    // (the coats filling a corner of the frame from close: 10's opening stood by the front door with them at the lens)
+    const fg = fgClutter(c, aspect, undefined, FG_CLUTTER.lens);
+    if (fg > FG_WIDE.from) bad += FG_WIDE.w * fg * samples.length;
     return bad;
   };
   let best = cams.wide;
@@ -1350,6 +1361,24 @@ function leafCover(c: CamPose, a: THREE.Vector3, leaf: THREE.Matrix4 | null | un
   }
   return n / LEAF_PTS.length;
 }
+/** the open leaf filling the frame from close: the share of a coarse ray grid meeting it within LEAF_FG.near of the lens */
+const LEAF_FG = { near: 1.1, w: 12, gx: 8, gy: 5 };
+function leafFrame(c: CamPose, aspect: number, leaf: THREE.Matrix4 | null | undefined) {
+  if (!leaf) return 0;
+  const o = c.pos.clone().applyMatrix4(leaf);
+  if (LEAF_BOX.distanceToPoint(o) > LEAF_FG.near) return 0;
+  const q = camOf(c, aspect).quaternion;
+  const rot = new THREE.Quaternion().setFromRotationMatrix(leaf);
+  const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
+  let n = 0;
+  for (let j = 0; j < LEAF_FG.gy; j++)
+    for (let i = 0; i < LEAF_FG.gx; i++) {
+      const u = ((i + 0.5) / LEAF_FG.gx) * 2 - 1, v = ((j + 0.5) / LEAF_FG.gy) * 2 - 1;
+      leafRay.set(o, V(u * tanH, v * tanV, -1).normalize().applyQuaternion(q).applyQuaternion(rot));
+      if (leafRay.intersectBox(LEAF_BOX, leafHit) && leafHit.distanceTo(o) < LEAF_FG.near) n++;
+    }
+  return n / (LEAF_FG.gx * LEAF_FG.gy);
+}
 const leafAt = (scene: SceneInfo, t: number) => {
   const u = openness(scene.blocking.at(t), 'door');
   return u > 0.02 ? leafMatrix('door', u).invert() : null;
@@ -1405,7 +1434,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
     for (const s of samples) {
       const c = adjustCam(s.cam, s.a, ang, k, dy, lead, s.b, aspect, z, s.crown);
       if (s.b && !onWideSide(s.a, s.b, c.pos, widePos)) return Infinity;
-      if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, !!s.leaf)) return Infinity;
+      if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, s.leaf)) return Infinity;
       // never past three-quarters: the lens within FACE_MAX of where the face points
       const pr = profileOf(c, s.a, s.face);
       const prof = pr - profileOf(s.cam, s.a, s.face);
@@ -1413,7 +1442,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // (a tighter lens is for framing a prop out whole, with a margin for how it moves between the samples: one
       // that leaves some of it in only crowds the face)
       if (z < 1 && intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
-      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
+      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
     }
     if (z < 1)
       for (const s of checks) {
@@ -1451,7 +1480,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
         if (Math.abs(ang) > MAX_SWING + 0.3) continue;
         const c = adjustCam(sm.cam, sm.a, ang, best.k, best.dy, best.lead ?? 1, sm.b, aspect, best.z ?? 1, sm.crown);
         if (sm.b && !onWideSide(sm.a, sm.b, c.pos, widePos)) continue;
-        if (!clearOf(c.pos, sm.b) || !camClearAt(c.pos, sm.a, !!sm.leaf)) continue;
+        if (!clearOf(c.pos, sm.b) || !camClearAt(c.pos, sm.a, sm.leaf)) continue;
         const pr = profileOf(c, sm.a, sm.face);
         const cc = intrusion(c, sm.blockers, aspect) + 6 * occlusion(c, sm.a, sm.b) + 6 * faceCover(c, sm.a, sm.cover) + 4 * otherInFrame(c, sm.b, aspect) + 4 * Math.max(0, pr - FACE_MAX) + 0.08 * pr + 0.12 * Math.abs(d);
         if (cc < bC) {
@@ -1508,7 +1537,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           if (!s.b) continue;
           const c = otsPose(s.a, s.b, widePos, P, D, th, hk, s.shot);
           // (never inside the other actor, a wall, the kitchen units or the furniture)
-          if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, !!s.leaf)) {
+          if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, s.leaf)) {
             err += 50;
             clear = false;
             continue;
@@ -1521,7 +1550,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
         // (the foreground head a SOFT sliver: small, at the edge)
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf);
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf);
         }
         if (err < bestErr) {
           bestErr = err;
