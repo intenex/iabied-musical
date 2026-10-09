@@ -58,17 +58,24 @@ const CITY_KICK_JUNE = 0.35;
  */
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.6, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
- * where the room around a face gives the key less help than the model expects, measured: the key × `gain` within `r`
- * of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
+ * where the room around a face gives the key less (or more) help than the model expects, measured: the key × `gain`
+ * within `r` of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
  * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
  * frame: June at the door read half as bright as Felix under the lamp)
  */
-const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number }[] = [{ name: 'door', x: 1.82, z: -0.7, r: 0.45, gain: 2.0 }];
+const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number }[] = [
+  { name: 'door', x: 1.82, z: -0.7, r: 0.45, gain: 2.0 },
+  // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
+  { name: 'table', x: 0.05, z: -0.7, r: 0.35, gain: 0.55 },
+  // at the freezer: the open freezer's light and the lit fridge front and tiles
+  { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
+];
 function exposeGain(eye: THREE.Vector3) {
   let g = 1;
   for (const e of EXPOSE_GAIN) {
     const d = Math.hypot(eye.x - e.x, eye.z - e.z);
-    g = Math.max(g, 1 + (e.gain - 1) * (1 - smooth01((d - e.r) / e.r)));
+    const k = 1 - smooth01((d - e.r) / e.r);
+    if (k > 0) g = e.gain > 1 ? Math.max(g, 1 + (e.gain - 1) * k) : Math.min(g, 1 + (e.gain - 1) * k);
   }
   return g;
 }
