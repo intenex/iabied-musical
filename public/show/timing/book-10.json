@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 74.97,
  "scratch": false,
- "generatedAt": "2026-10-09T12:57:52.722Z",
+ "generatedAt": "2026-10-09T13:53:50.488Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -1493,7 +1493,7 @@
     }
    ],
    "clip": "show/voice/52d3926342b78fa6.mp3",
-   "src": 40
+   "src": 41
   },
   {
    "i": 11,
@@ -1706,7 +1706,7 @@
     }
    ],
    "clip": "show/voice/17f81b759ca22e6a.mp3",
-   "src": 41
+   "src": 42
   },
   {
    "i": 12,
@@ -1826,7 +1826,7 @@
     }
    ],
    "clip": "show/voice/4be703575836ef16.mp3",
-   "src": 46
+   "src": 48
   },
   {
    "i": 13,
@@ -1886,7 +1886,7 @@
     }
    ],
    "clip": "show/voice/17028576a3350a45.mp3",
-   "src": 48
+   "src": 50
   },
   {
    "i": 14,
@@ -2421,7 +2421,7 @@
     }
    ],
    "clip": "show/voice/eb5a3a2dc42100fe.mp3",
-   "src": 49
+   "src": 51
   },
   {
    "i": 15,
@@ -2632,7 +2632,7 @@
     }
    ],
    "clip": "show/voice/4ec844cc48cac7b5.mp3",
-   "src": 50
+   "src": 52
   },
   {
    "i": 16,
@@ -2948,7 +2948,7 @@
     }
    ],
    "clip": "show/voice/8a970e4cf331d43d.mp3",
-   "src": 51
+   "src": 53
   },
   {
    "i": 17,
@@ -2989,7 +2989,7 @@
     }
    ],
    "clip": "show/voice/d9bf048b5e46db0c.mp3",
-   "src": 52
+   "src": 54
   },
   {
    "i": 18,
@@ -3049,7 +3049,7 @@
     }
    ],
    "clip": "show/voice/f7fdec4b871138f0.mp3",
-   "src": 53
+   "src": 55
   }
  ],
  "events": [
@@ -3166,39 +3166,53 @@
    "src": 39
   },
   {
+   "t": 33.85,
+   "kind": "do",
+   "text": "FELIX look JUNE",
+   "line": 10,
+   "src": 40
+  },
+  {
    "t": 42.62,
    "kind": "direction",
    "text": "JUNE gets up and switches off the light at the wall. Only the blue glow of her laptop is left.",
    "line": 12,
-   "src": 42
+   "src": 43
+  },
+  {
+   "t": 42.62,
+   "kind": "shot",
+   "text": "now wide",
+   "line": 12,
+   "src": 44
   },
   {
    "t": 42.62,
    "kind": "do",
    "text": "JUNE switch lamp off",
    "line": 12,
-   "src": 43
+   "src": 45
   },
   {
    "t": 42.62,
    "kind": "beat",
    "text": "0.8",
    "line": 12,
-   "src": 44
+   "src": 46
   },
   {
    "t": 43.6,
    "kind": "do",
    "text": "JUNE sit chair-june",
    "line": 12,
-   "src": 45
+   "src": 47
   },
   {
    "t": 46.76,
    "kind": "do",
    "text": "FELIX sit chair-felix",
    "line": 13,
-   "src": 47
+   "src": 49
   }
  ],
  "music": {

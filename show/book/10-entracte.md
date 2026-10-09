@@ -37,9 +37,11 @@ OKAFOR: [grumbling, walking away] Keep it down.
 (FELIX closes the door. He stays there, one hand on the latch.)
 @do FELIX close door
 @beat 1.0
+@do FELIX look JUNE
 FELIX: [quietly, scared] How would it actually go? [serious] Not a fable.
 JUNE: [softly, careful] I can make one up. [quiet] The path's invented. [hushed, certain] The ending isn't.
 (JUNE gets up and switches off the light at the wall. Only the blue glow of her laptop is left.)
+@shot now wide
 @do JUNE switch lamp off
 @beat 0.8
 @do JUNE sit chair-june ~
