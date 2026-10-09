@@ -133,7 +133,7 @@ const INDEX_TIP = [0.0138, -0.003, 0.101] as const;
  * at S 1.45) under the shoulder, and rides the leaf until the push that shuts it lets go (or a walk sets off). Only
  * while the edge is within `reach` of the arm (the lean takes up the rest)
  */
-const EDGE_HOLD = { drop: 0.28, move: 0.5, reach: 1.3, inset: 0.022 };
+const EDGE_HOLD = { drop: 0.28, move: 0.5, reach: 1.55, inset: 0.022 };
 /** a hip bump (both hands full): how far the hip may travel to the leaf (m), and its timing round the contact (s) */
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
