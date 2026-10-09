@@ -1636,6 +1636,26 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
  * establishing shots and wides pan (never cut) to keep every head in frame: the pan each moment needs,
  * averaged over a short window so it eases in like an operator following, from the Blocking alone (pure)
  */
+/** every prop change worked by someone in a scene (who, when), once per scene */
+const worked = new WeakMap<SceneInfo, { by: string; since: number }[]>();
+function workedProps(scene: SceneInfo) {
+  let out = worked.get(scene);
+  if (out) return out;
+  out = [];
+  const seen = new Set<string>();
+  for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.05)
+    for (const [name, pr] of Object.entries(scene.blocking.at(t).props)) {
+      if (!pr?.by || pr.since < 0) continue;
+      const k = `${name}|${pr.since}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ by: pr.by, since: pr.since });
+    }
+  worked.set(scene, out);
+  return out;
+}
+/** smoothstep of x from a to b (0..1) */
+const ssF = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c: CamPose, t: number, aspect: number): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const cam = camOf(c, aspect);
@@ -1669,21 +1689,30 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   const need = (tt: number) => {
     const { lo, hi, phis } = bearings(tt);
     if (lo === -Infinity) return 0;
-    if (lo > hi) {
+    if (lo > hi && !follow) return (lo + hi) / 2;
+    if (follow) {
       const mid = (lo + hi) / 2;
-      if (!follow) return mid;
+      // each head's claim on the frame, eased in time (never a step: a claim that flipped between two moments jumped the
+      // pan between motion-blur sub-frames, and 13's portrait opening showed two of everything): working a prop near
+      // its moment, walking or getting up, talking; the pan is the claims' weighted mean of each one's own pan
       const st = scene.blocking.at(tt);
-      const score = (id: string) => {
-        const a = st.actors[id];
-        const op = Object.values(st.props).some((p) => p?.by === id && Math.abs(p.since - tt) < FOLLOW_WHO.op);
-        return (op ? 4 : 0) + (a && ((a.walkT > 0 && a.walkT < 1) || a.postureU < 1) ? 2 : 0) + (scene.director.actor(id, tt).speaking ? 1 : 0);
-      };
-      const ranked = phis.map((p) => ({ ...p, s: score(p.id) })).sort((a, b) => b.s - a.s);
-      if (ranked.length > 1 && ranked[0].s === ranked[1].s) return mid;
-      const who = ranked[0];
-      // (well inside the frame: the pan eases over the moments round this one)
       const limF = Math.atan(FOLLOW_WHO.margin * Math.tan(hH));
-      return Math.min(Math.max(0, who.phi - limF), who.phi + limF);
+      let sw = 0, sp = 0;
+      for (const p of phis) {
+        const a = st.actors[p.id];
+        let op = 0;
+        // (from the scene's list of worked props, before their moment too: the state only shows a change from its since)
+        for (const e of workedProps(scene)) if (e.by === p.id) op = Math.max(op, 1 - ssF(FOLLOW_WHO.op * 0.5, FOLLOW_WHO.op, Math.abs(e.since - tt)));
+        const mv = a ? Math.max(a.walkT > 0 && a.walkT < 1 ? Math.min(ssF(0, 0.15, a.walkT), 1 - ssF(0.85, 1, a.walkT)) : 0, a.postureU < 1 ? Math.min(ssF(0, 0.15, a.postureU), 1 - ssF(0.85, 1, a.postureU)) : 0) : 0;
+        let talk = 0;
+        for (const l of scene.timing.lines) if (l.speaker === p.id) talk = Math.max(talk, ssF(l.t0 - 0.5, l.t0 + 0.1, tt) * (1 - ssF(l.t1 + 0.1, l.t1 + 0.8, tt)));
+        const w = 0.02 + (4 * op + 2 * mv + talk) ** 2;
+        sw += w;
+        sp += w * Math.min(Math.max(0, p.phi - limF), p.phi + limF);
+      }
+      // (held where everyone fits while they do, and between the edges' pans when they don't: no step where they stop fitting)
+      const pw = sw > 0 ? sp / sw : mid;
+      return lo <= hi ? Math.min(Math.max(pw, lo), hi) : Math.min(Math.max(pw, hi), lo);
     }
     return lo > 0 ? lo : hi < 0 ? hi : 0;
   };
