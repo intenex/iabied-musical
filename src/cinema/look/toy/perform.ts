@@ -757,9 +757,22 @@ export class Performer {
     for (const [oid, o] of this.lastState?.actors ? Object.entries(this.lastState.actors) : []) {
       if (oid === st.id || o.to !== st.to || !(o.present || o.u < 1)) continue;
       const theirs = this.arrivalAt(oid, st.to, t);
-      if (theirs < mine - 1e-6 || (Math.abs(theirs - mine) < 1e-6 && oid < st.id)) n++;
+      // (a tie, both placed there at once, as a side question seeds its scene: the one the script put there first)
+      const tie = Math.abs(theirs - mine) < 1e-6;
+      const sa = tie ? this.claimSrc(oid, st.to, t) : 0, sb = tie ? this.claimSrc(st.id, st.to, t) : 0;
+      if (theirs < mine - 1e-6 || (tie && (sa < sb || (sa === sb && oid < st.id)))) n++;
     }
     return n;
+  }
+  /** the script order (src) of the event that put an actor at a mark (its last `at` / `go` there by t), Infinity if none */
+  private claimSrc(id: string, mark: string, t: number) {
+    let src = Infinity;
+    for (const e of this.scene.timing.events) {
+      if (e.kind !== 'do' || e.t > t + 1e-6) continue;
+      const [who, verb, a1] = e.text.trim().split(/\s+/);
+      if (who === id && (verb === 'at' || verb === 'go') && a1 === mark) src = (e as { src?: number }).src ?? src;
+    }
+    return src;
   }
   /** when an actor's claim on a mark began: the start of its walk there, or the scene's start if it was placed there */
   private arrivalAt(id: string, mark: string, t: number) {
