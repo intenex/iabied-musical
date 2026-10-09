@@ -19,6 +19,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 FELIX: [restless, pacing, insistent] It's still a program in a box. No hands. [confident] It does something scary, we pull the plug.
 JUNE: [calm, tired] And it knows that. [quiet, serious] So it does nothing scary until it's somewhere you can't unplug.
 @do FELIX go counter ~
+@shot wide
 FELIX: [challenging, pacing] Then tell me exactly how it gets out. [pressing] Step by step.
 JUNE: [simply, tired] I can't.
 @do FELIX gesture point ~
