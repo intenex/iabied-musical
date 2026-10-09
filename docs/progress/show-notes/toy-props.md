@@ -141,6 +141,19 @@ How to read it: every `@do hold/drop/open/close`, every `@set`, and every stage 
   - Look note for the director: in lamp-lit close-ups June reads much lighter than the sibling brown seen in the dark scenes.
 - **QA sweep, 02–19:** the set side is clean (scratchpad `toy-props/sweep/`); the rest is toy-scenes'. The runner has a chunk timeout (b30c7e45).
 
+## Turn 3 (the director's update, 2026-10-09 00:35 UTC): A and B done
+
+**A. The overture-to-01 skin match (591bfcdd, 23a23ee8).** Cause: the exterior wraps the toy look and flies its own camera, but the toy look made its lens-relative choices for its own master (book-00's establishing wide from the front of the room, never shown): the eye-line cheat pulled Felix's look toward the front, so at the cut he turned away from the lens with his head 13 cm toward the door, the exposure model read that head as out of the lamp (lampLev 0.037 against the seated 0.194) and gave his skin a 4.2 key, and the camera-space face light was aimed for the wrong lens. Fix: the overture hands the kitchen its landing frame (01's `openingCam`) as the master through `WRAPPED_MASTER` (set.ts, read by `cameras()`), set only around `toy.frame()` in exterior/look.ts, with the shot's push off. A/B with `&exwrap=0`. The approach (29–42 s) is unchanged at a glance (`<M>/toy-props/skinAB/mov-ab.jpg`).
+- Numbers (facelum, `&toycamdebug`, the 2.4%-wide box; `<M>/toy-props/skinA.txt`, strips `skinA/cut-land.jpg`, `cut-port.jpg`; script `<M>/toy-props/tools/cutAB.sh`). Landscape, 00's last second → 01's first: Felix before only cheekL 0.49 (turned away, cheekR hidden), after 0.47 / 0.26, 01 0.46 / 0.25; June before 0.36 / 0.48, after 0.51 / 0.42, 01 0.45 / 0.47 (her head turn differs: 00 has `JUNE look FELIX` from −4.2 s). Portrait: Felix before 0.49 / hidden, after 0.51 / 0.27, 01 0.47 / 0.25; June after 0.56 / 0.50, 01 0.50 / 0.54. Felix's skin key at the cut 4.25 → 1.07 (01: 0).
+- Left (cast): Felix's head at the cut is 10 cm from 01's (0.84, 1.16, −0.01 against 0.74, 1.18, 0.05: the explicit `FELIX look JUNE 2` turns more than 01's opening eye-line), so his skin keeps a 1.1 key (lampLev 0.155 against 0.196).
+- The set's lights at the door (01, t = 0, `&toylight=name:0`): the pendant gives June nothing (outside its cone; it is all of Felix's: 0.44 → 0.08), the entry light about 5% of her cheeks (0.447 → 0.423), the landing light nothing, the fill 2%, the work light nothing. None of mine causes the door-vs-lamp gap.
+- Measuring caveat: facelum's default box (6% of the width) round June's cheek at the door takes in the terracotta door, which passes the skin test; it reads 0.26 where a 2.4% box (`BOX=0.012`, `<M>/toy-props/tools/facelum2.py`) reads 0.45 on the same frame.
+- book-20 (on hold) has the same mismatch: its kitchen acts and lights for the toy's own masters while the camera leaves by the window. A constant master won't do there (the camera moves outside, and pickWide replaces a master it scores badly); it needs a per-frame lens hook in the toy look (toy-scenes) when 20 comes off hold.
+
+**B. Baseline QA at HEAD (ab9f0b2d plus toy-scenes' uncommitted look/character work), `<M>/toy-props/qaB/`.** book-04 0, book-04~real-case 0, book-05~retrain 0, book-05 15 (crops `qaB/book-05c/`), all cast: the push-close lunge 39.5–40.4 s (feet slide 124–129 cm/s, the right hand 4 cm into his head, the forearm 5.6 cm into the pelvis, the head 4.3 cm into the leaf as it swings shut) and the turn away from the fridge 46.25–46.63 s (feet slide 58 cm/s, the right upper arm and forearm 4.6 cm into the fridge). No set fixes. On offer: the freezer at 45° would bring its bar to about 0.40 m from `freezer-handle` (a bent-arm reach, no lunge) at the cost of less lit interior in the wide.
+
+Next: C, independent QA on each scene the director says has passed toy-scenes (04 first, when told).
+
 ## The QA tool
 
 ```
