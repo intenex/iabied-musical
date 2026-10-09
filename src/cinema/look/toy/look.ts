@@ -126,6 +126,15 @@ const COVER_PROPS = ['box'];
 const INSERT_K = 13;
 /** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
 const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
+/**
+ * inserts on things fixed in the set (no prop to hold: Ada's PRIME NUMBERS sheet on the fridge door): the centre, the
+ * face's outward normal, its size (m). Framed square-on with `margin` round it (whole and readable), from a touch
+ * toward the master's side (`swing` rad) and a touch above (`tilt` rad), pushing in slowly
+ */
+const FIXED_INSERTS: Record<string, { pos: [number, number, number]; normal: [number, number, number]; w: number; h: number }> = {
+  homework: { pos: [KITCHEN.homework[0], KITCHEN.homework[1], KITCHEN.homework[2]], normal: [0, 0, 1], w: 0.21, h: 0.275 },
+};
+const FIXED_INSERT = { margin: 1.45, swing: 0.18, tilt: 0.08, fovLand: 28, fovPort: 34 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
 /**
@@ -366,6 +375,7 @@ class ToyLook implements Look {
     const name = (f.shot as { prop?: string }).prop;
     const p = name ? this.set.prop(name) : null;
     const bx = name ? this.localBox(name) : null;
+    if (name && FIXED_INSERTS[name]) return this.fixedInsertCam(name, f, base, P);
     if (!name || !p || !bx) return null;
     const h = holds.find((x) => x.prop === name && x.grip);
     let obj: THREE.Matrix4;
@@ -457,6 +467,27 @@ class ToyLook implements Look {
     pos.y += Math.sin(f.t * 0.29 + 0.7) * 0.003;
     if (blocksOnly) return { pos, target: C, fov, focus: 0, blocks };
     return { pos, target: C, fov, focus: pos.distanceTo(C), ang: bestAng };
+  }
+
+  /** an insert on a thing fixed in the set: square-on to its face, whole with a margin, a slow push in */
+  private fixedInsertCam(name: string, f: StageFrame, base: CamPose, P: boolean): CamPose {
+    const fx = FIXED_INSERTS[name];
+    const C = V(...fx.pos);
+    const n = V(...fx.normal).normalize();
+    const fov = P ? FIXED_INSERT.fovPort : FIXED_INSERT.fovLand;
+    const aspect = P ? 9 / 16 : 16 / 9;
+    // the frame's height that holds the face whole: by its height, or by its width across the frame's width
+    const Vh = Math.max(fx.h, fx.w / aspect) * FIXED_INSERT.margin;
+    const push = f.shot.push * smooth01(f.shot.u);
+    const dist = (Vh / 2 / Math.tan((fov * Math.PI) / 360)) * (1 - INSERT.push * push);
+    // a touch round toward the master's side, a touch above
+    const toMaster = base.pos.clone().sub(C).setY(0).normalize();
+    const side = Math.sign(V(-n.z, 0, n.x).dot(toMaster)) || 1;
+    const dir = n.clone().applyAxisAngle(V(0, 1, 0), side * FIXED_INSERT.swing);
+    const pos = C.clone().addScaledVector(dir, dist * Math.cos(FIXED_INSERT.tilt)).add(V(0, dist * Math.sin(FIXED_INSERT.tilt), 0));
+    pos.x += Math.sin(f.t * 0.37) * 0.003;
+    pos.y += Math.sin(f.t * 0.29 + 0.7) * 0.002;
+    return { pos, target: C, fov, focus: pos.distanceTo(C) };
   }
 
   private plans = new Map<string, ShotPlan>();
