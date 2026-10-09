@@ -740,8 +740,11 @@ class ToyLook implements Look {
       // a single tightened to frame out what the other holds must keep it out between the samples too (a box set
       // down moves a long way in a second): the moments in between, checked only for that
       const checksFor = (k: 'single' | 'close') => (samples.some((sm) => sm.blockers.length) ? sampleAt(TIGHT_CHECKS, k) : []);
+      // (an over-the-shoulder needs its shoulder: a partner off stage at the shot's middle, gone out the door, makes it a
+      // single on the subject: 10's 43.48 was an over-the-shoulder on Okafor after he'd left)
+      const partner = !!samples[Math.floor(samples.length / 2)].b;
       if (kindP === 'ots') {
-        const ots = bestOts(samples, base.pos, P, aspect);
+        const ots = partner ? bestOts(samples, base.pos, P, aspect) : { clear: false, fgOut: false, err: Infinity, D: 0, th: 0, hk: 0 };
         // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
         // none that frames well (the subject far across the room from the other's shoulder), plays as a single on
         // the subject instead, planned like one
