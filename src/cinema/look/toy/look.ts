@@ -436,7 +436,10 @@ class ToyLook implements Look {
     else {
       cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
       // (a camera out on the landing looking in through the open front door stays there)
-      if (!(openness(f.state, 'door') > 0.02 && onLanding(cam.pos, cam.target))) {
+      // (planned there, through the doorway at the plan's samples: between them the swing may graze the casing's margin,
+      // and pulled back into the room the camera landed in Felix's head)
+      const onPorch = cam.pos.x > PORCH.x0 + 0.05 && cam.pos.x < PORCH.x1 && cam.pos.z > PORCH.z0 && cam.pos.z < PORCH.z1 && cam.pos.y < PORCH.ceiling - 0.05;
+      if (!(openness(f.state, 'door') > 0.02 && onPorch)) {
         keepInRoom(cam);
         keepOutOfSolids(cam);
       }
