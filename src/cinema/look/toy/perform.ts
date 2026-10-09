@@ -11,7 +11,7 @@ import { restMatrix } from './set-props.ts';
 import { DIMS, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING } from '../../../show/stage/blocking.ts';
-import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt } from './poses.ts';
+import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 
 /**
  * DESIGNER TOY · PERFORMANCE: turns one StageFrame (the Blocking's where/what, the Director's cues)
@@ -135,6 +135,12 @@ const HEAD_LEVEL = 0.5;
  * Felix sits at the table, where 00's schedule had him leaning back, his head 10 cm off at the cut)
  */
 const HANDOFF = { scenes: new Set(['book-00']), blend: 1.6 };
+/**
+ * standing, the body turns to whoever (or whatever) the actor looks at smoothly: its facing is the mean over ±`span` s
+ * (a glance away and back no longer snaps the body round); the feet keep their place and step to the body's facing
+ * every `q` s if it has moved more than `min` rad, over the last `step` s of each stretch, each foot lifted
+ */
+const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -334,8 +340,10 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     const fy = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
     // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
     // round, or rounds a corner, never crosses the legs
-    const lat = leftOf(fy).multiplyScalar(Dm.hipX * 0.95 * (foot === 'L' ? 1 : -1));
-    return { pos: V(a.x + lat.x, Dm.ankle + h, a.z + lat.z), yaw: fy + (foot === 'L' ? 0.08 : -0.08), pitch };
+    const lat = leftOf(fy).multiplyScalar(Dm.hipX * 1.05 * (foot === 'L' ? 1 : -1));
+    // (planted as standing feet are, feetStanding: so a walk sets off from and arrives at them without a shuffle)
+    const fw = fwdOf(fy).multiplyScalar(0.01);
+    return { pos: V(a.x + lat.x + fw.x, Dm.ankle + h, a.z + lat.z + fw.z), yaw: fy + (foot === 'L' ? 0.12 : -0.12), pitch };
   };
   const feet = { L: footAt('L'), R: footAt('R') };
   // the swinging foot passes beside the planted one, never through it: a turn (into a chair, round a corner) can bring
@@ -502,6 +510,27 @@ function scanPostures(scene: SceneInfo) {
   return out;
 }
 
+/** every actor's walks in a scene, [start, end] (once per scene) */
+function scanWalks(scene: SceneInfo) {
+  const out = new Map<string, { t0: number; t1: number; to: string }[]>();
+  const open = new Map<string, { t0: number; to: string }>();
+  for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.025) {
+    const st = scene.blocking.at(t);
+    for (const [id, a] of Object.entries(st.actors)) {
+      if (!out.has(id)) out.set(id, []);
+      const walking = a.walkT > 0 && a.walkT < 1 && a.u < 1;
+      const o = open.get(id);
+      if (walking && !o) open.set(id, { t0: t, to: a.to });
+      if (!walking && o) {
+        out.get(id)!.push({ t0: o.t0, t1: t, to: o.to });
+        open.delete(id);
+      }
+    }
+  }
+  for (const [id, o] of open) out.get(id)!.push({ t0: o.t0, t1: scene.timing.duration, to: o.to });
+  return out;
+}
+
 /** every hand-worked change of the door, the window and the freezer in a scene (once per scene) */
 function scanOps(scene: SceneInfo): OpEvent[] {
   const out: OpEvent[] = [];
@@ -525,6 +554,8 @@ export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
 
   private readonly ops: OpEvent[];
+  /** each actor's walks (start, end, where to) */
+  private readonly walks: Map<string, { t0: number; t1: number; to: string }[]>;
   /** each actor's posture changes: when a sit or a stand starts and ends (s) */
   private readonly postures: Map<string, { posture: string; t0: number; t1: number }[]>;
 
@@ -577,6 +608,7 @@ export class Performer {
     const T = scene.timing;
     this.ops = scanOps(scene);
     this.postures = scanPostures(scene);
+    this.walks = scanWalks(scene);
     if (typeof location !== 'undefined' && location.search.includes('toycamdebug')) console.warn(`[toy-ops] ${JSON.stringify(this.ops)}`);
     for (const [id, c] of chars) {
       const mouth: MouthKey[] = [];
@@ -695,10 +727,24 @@ export class Performer {
     return { x: p.x, z: p.z, yaw: p.yaw };
   }
   private slotOf(st: ActorState) {
-    // a second person at a shared mark takes slot 1 (the later arrival)
+    // a second person at a shared mark takes slot 1: first come, first served (the one whose walk there started earlier,
+    // or who was placed there; ties by name). Ranked by name, June at the window was bumped the moment Felix set off
     let n = 0;
-    for (const [oid, o] of this.lastState?.actors ? Object.entries(this.lastState.actors) : []) if (oid < st.id && o.to === st.to && o.present) n++;
+    const t = this.lastState?.t ?? 0;
+    const mine = this.arrivalAt(st.id, st.to, t);
+    for (const [oid, o] of this.lastState?.actors ? Object.entries(this.lastState.actors) : []) {
+      if (oid === st.id || o.to !== st.to || !(o.present || o.u < 1)) continue;
+      const theirs = this.arrivalAt(oid, st.to, t);
+      if (theirs < mine - 1e-6 || (Math.abs(theirs - mine) < 1e-6 && oid < st.id)) n++;
+    }
     return n;
+  }
+  /** when an actor's claim on a mark began: the start of its walk there, or the scene's start if it was placed there */
+  private arrivalAt(id: string, mark: string, t: number) {
+    const ws = this.walks.get(id) ?? [];
+    let last = -1;
+    for (const w of ws) if (w.t0 <= t + 1e-6 && w.to === mark) last = w.t0;
+    return last;
   }
   private lastState: StageFrame['state'] | null = null;
 
@@ -785,19 +831,27 @@ export class Performer {
     let body: BodyPose;
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
     const at = this.place(st);
-    const faceYaw = this.faceYaw(st, at, f, plan);
+    const faceYaw = at.seat ? at.yaw : this.faceYawSmooth(plan.id, t, f);
     let opNow: OpNow | null = null;
     if (walking) {
       const fromMark = this.walkFrom(plan.id, st, t);
       const from = this.placeOf(fromMark, st);
       const raw = walkPathToy(fromMark, st.to);
+      // (ends at the spot this actor takes there: a shared mark's slot)
+      if (!isSeat(st.to)) {
+        const end = this.place(st);
+        raw[raw.length - 1] = [end.x, end.z];
+      }
+      if (!isSeat(fromMark)) raw[0] = [from.x, from.z];
       const path = smoothPath(raw);
       const L = Math.max(0.01, pathLength(path));
-      // the walk turns out of the facing actually held just before it (a @do face, a look), not the mark's default
-      const tPrev = t - st.walkT * st.walkDur - 0.02;
-      const stPrev = tPrev > 0 ? this.scene.blocking.at(tPrev).actors[plan.id] : undefined;
-      const yawIn = stPrev && stPrev.to === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) ? this.faceYaw(stPrev, this.place(stPrev), f, plan) : from.yaw;
-      const g = gait(c, path, L, st.u * L, yawIn, faceYaw, st.u);
+      // the walk turns out of the facing its feet held just before it (a @do face, a look), not the mark's default
+      const tStart = t - st.walkT * st.walkDur;
+      const stPrev = tStart - 0.02 > 0 ? this.scene.blocking.at(tStart - 0.02).actors[plan.id] : undefined;
+      const yawIn = stPrev && stPrev.to === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) && !isSeat(fromMark) ? this.faceYawSmooth(plan.id, tStart, f) : from.yaw;
+      // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
+      const yawOut = isSeat(st.to) ? faceYaw : this.faceYawSmooth(plan.id, tStart + st.walkDur, f);
+      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
       // the chair is slid out by o: the seat (and the seated body) with it
@@ -855,6 +909,9 @@ export class Performer {
       }
     } else {
       body = standPose(c, at.x, at.z, faceYaw);
+      // the feet keep their place while the body turns, and step to its facing now and then
+      const standFeet = this.standFeet(plan, st, at, t, f);
+      body.feet = standFeet;
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
       opNow = this.operationAt(plan, f, body);
       if (typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-op] ${plan.id} t ${t.toFixed(2)} ${opNow ? `${opNow.op.name} since ${opNow.op.since.toFixed(2)} w ${opNow.w.toFixed(2)} hand ${opNow.hand} contact ${opNow.contact?.toArray().map((x) => x.toFixed(2))}` : 'none'} pelvis ${body.pelvis.toArray().map((x) => x.toFixed(2))} door ${openness(f.state, 'door').toFixed(2)}`);
@@ -880,7 +937,7 @@ export class Performer {
         // the feet stay planted through a small turn (the hips twist); through a big one they step round to the facing it
         // turns to, the one on the turn's side first, as the turn goes (each lifted before it travels)
         {
-          const base = standPose(c, at.x, at.z, faceYaw).feet;
+          const base = standFeet;
           const full = lerpAngle(0, fullYaw - faceYaw, 1);
           const stepTo = standPose(c, at.x, at.z, lerpAngle(faceYaw, fullYaw, clamp((Math.abs(full) - OP_STEP.from) / Math.max(1e-3, Math.abs(full)), 0, 1))).feet;
           const raw = Math.abs(full) > OP_STEP.from ? clamp((tw - 0.1) / 0.75, 0, 1) : 0;
@@ -889,7 +946,10 @@ export class Performer {
             const r = clamp((raw - (lead ? 0 : 0.4)) / 0.6, 0, 1);
             const kH = minJerk(clamp((r - 0.2) / 0.6, 0, 1));
             const to = stepTo[s];
-            body.feet[s] = { pos: base[s].pos.clone().lerp(to.pos, kH).addScaledVector(UP, Math.sin(Math.PI * r) * OP_STEP.lift * (c.S / 1.45)), yaw: lerpAngle(base[s].yaw, to.yaw, kH), pitch: 0.2 * Math.sin(Math.PI * r) };
+            // (round the body's centre, on an arc)
+            const rot = lerpAngle(0, to.yaw - base[s].yaw, 1);
+            const p = base[s].pos.clone().sub(V(at.x, 0, at.z)).applyAxisAngle(UP, rot * kH).add(V(at.x, 0, at.z));
+            body.feet[s] = { pos: p.addScaledVector(UP, Math.sin(Math.PI * r) * OP_STEP.lift * (c.S / 1.45)), yaw: lerpAngle(base[s].yaw, to.yaw, kH), pitch: 0.2 * Math.sin(Math.PI * r) };
           }
         }
         if (opNow.nudge && opNow.hand) {
@@ -1026,22 +1086,70 @@ export class Performer {
     return this.place({ ...st, to: mark });
   }
 
-  /** the body's facing when settled: a seat's, a @do face target's, or a turn toward whoever they look at */
-  private faceYaw(st: ActorState, at: { x: number; z: number; yaw: number; seat?: unknown }, f: StageFrame, plan: ActorPlan) {
+  /** an actor's Blocking state at t, a walk queued but not yet started read as standing where they are */
+  private standingAt(id: CastId, t: number): ActorState | undefined {
+    const st = this.scene.blocking.at(Math.max(0, Math.min(t, this.scene.timing.duration))).actors[id];
+    return st && st.walkT <= 0 && st.u <= 0 && st.from !== st.to ? { ...st, to: st.from, u: 1, walkT: 1 } : st;
+  }
+  /** the facing at time t from the Blocking and the cues alone (others' heads from the Blocking): for smoothing */
+  private faceYawAt(id: CastId, t: number, f: StageFrame) {
+    const st = this.standingAt(id, t);
+    if (!st) return 0;
+    const at = this.place(st);
     if (at.seat) return at.yaw;
-    const tgt = st.face ? this.targetPoint(st.face, f, null) : null;
+    const point = (name: string) => (this.plans.has(name) ? this.approxHeadAt(name, t) : this.targetPoint(name, f, null));
+    const tgt = st.face ? point(st.face) : null;
     if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
-    const look = st.look ?? f.cues[plan.id]?.lookAt;
-    const lp = look && look !== 'away' ? this.targetPoint(look, f, null) : null;
-    if (lp) {
-      const want = Math.atan2(lp.x - at.x, lp.z - at.z);
-      let d = want - at.yaw;
-      while (d > Math.PI) d -= 2 * Math.PI;
-      while (d < -Math.PI) d += 2 * Math.PI;
-      // turn the body ~60% of the way (the head and eyes do the rest)
-      return at.yaw + d * 0.6;
-    }
+    const look = st.look ?? this.scene.director.actor(id, t).lookAt;
+    const lp = look && look !== 'away' ? point(look) : null;
+    if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * 0.6;
     return at.yaw;
+  }
+  /** the standing facing, eased: the mean over ±STAND_TURN.span s (a glance away and back no longer snaps the body) */
+  private faceYawSmooth(id: CastId, t: number, f: StageFrame) {
+    const v = V();
+    for (let k = -4; k <= 4; k++) {
+      const tk = t + (k / 4) * STAND_TURN.span;
+      const stk = this.standingAt(id, tk);
+      // (only over the stretch spent standing here: never averaged into a walk or a seat)
+      const now = this.standingAt(id, t);
+      if (!stk || !now || stk.to !== now.to || (stk.walkT > 0 && stk.walkT < 1 && stk.u < 1) || stk.posture === 'sit') continue;
+      v.add(fwdOf(this.faceYawAt(id, tk, f)).multiplyScalar(5 - Math.abs(k)));
+    }
+    return v.lengthSq() > 1e-8 ? Math.atan2(v.x, v.z) : this.faceYawAt(id, t, f);
+  }
+  /**
+   * a standing actor's feet: planted, stepping to the body's (eased) facing every STAND_TURN.q s, counted from when they
+   * arrived, finishing before a walk sets off (so the walk starts from them), each foot lifted before it travels
+   */
+  private standFeet(plan: ActorPlan, st: ActorState, at: { x: number; z: number; yaw: number }, t: number, f: StageFrame) {
+    const c = plan.c;
+    const ws = this.walks.get(plan.id) ?? [];
+    let tA = 0, tW = Infinity;
+    for (const w of ws) {
+      if (w.t1 <= t + 1e-6) tA = Math.max(tA, w.t1);
+      if (w.t0 > t && w.t0 < tW) tW = w.t0;
+    }
+    const Q = STAND_TURN.q;
+    const q = Math.floor((t - tA) / Q);
+    const t0 = tA + q * Q;
+    const t1 = Math.min(t0 + Q, tW);
+    // (a stretch cut short by a walk ends on the facing held just before it sets off: the walk starts from there)
+    const ya = this.faceYawSmooth(plan.id, t0, f), yb = this.faceYawSmooth(plan.id, t1 === tW ? tW - 0.04 : t1, f);
+    const A = feetStanding(c, at.x, at.z, ya), B = feetStanding(c, at.x, at.z, yb);
+    const turn = lerpAngle(0, yb - ya, 1);
+    if (Math.abs(turn) < STAND_TURN.min) return A;
+    const raw = clamp((t - (t1 - STAND_TURN.step)) / STAND_TURN.step, 0, 1);
+    const out = { L: A.L, R: A.R };
+    for (const s of ['L', 'R'] as const) {
+      const lead = (s === 'L') === turn > 0;
+      const r = clamp((raw - (lead ? 0 : 0.4)) / 0.6, 0, 1);
+      const kH = minJerk(clamp((r - 0.2) / 0.6, 0, 1));
+      // (round the body's centre, on an arc: the feet never cross through the middle on a big turn)
+      const p = A[s].pos.clone().sub(V(at.x, 0, at.z)).applyAxisAngle(UP, turn * kH).add(V(at.x, 0, at.z));
+      out[s] = { pos: p.addScaledVector(UP, Math.sin(Math.PI * r) * OP_STEP.lift * (c.S / 1.45)), yaw: lerpAngle(A[s].yaw, B[s].yaw, kH), pitch: 0.2 * Math.sin(Math.PI * r) };
+    }
+    return out;
   }
 
   /** extra head turn a body pose asks for (chin on hand tilts the head into the hand) */
