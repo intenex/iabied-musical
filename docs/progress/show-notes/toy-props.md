@@ -160,6 +160,12 @@ Next: C, independent QA on each scene the director says has passed toy-scenes (0
 - **book-06 baseline** (HEAD, `qaC/`): 13 issues, all cast: June's slot pop at 0.63 s (feet 534 cm/s: `slotOf` ranks by id, FELIX before JUNE); Felix's foot slides at 0.63, 2.25 and 4.25 s (20–71 cm/s) and his legs crossing at 1.75–1.88 s (2.1 cm). book-06~learn-values 0. The set side is clean: the casement open from t = 0, the slots 0.68 m apart, the homework on the fridge (`<M>/toy-props/look06/`).
 - Idle until the director asks for 04's independent QA (C).
 
+### Turn 5 (04 passed toy-scenes): the plate in reach
+
+- **The plate** (9000581f): `PROP_REST.plate`/`sandwich` (0.03, 0.2) → (0.25, −0.27), back on Felix's right; his mug (0.4, −0.29) → (0.47, −0.31). 04's put-down at 30.4 s now lets go on the plate (it jumped 18 cm from his hand). Tried first: between his hands near x 0.3 (toy-scenes' suggestion): reached, but his resting hands (right at (0.34, 0.05), left at (0.44, 0.30), fingers inward) sat in the sandwich for most of 04 and 04~real-case (6 and 7 issues, up to 3.7 cm); in the back right with the mug where it was, the forearm went 4.8 cm through the mug. Stills: `<M>/toy-props/f04plate/ab.jpg` (03 26 s, 04 0.85 and 44.3 s, before | after), the put-down `f04plate/a04p/`.
+- **QA additions** (60e929bd), because the jump slipped past the tool: `drop-jump` (a prop let go of more than 5 cm from the hand that held it), `prop-jump` (a resting prop moving with no hand), the grip's allowance for 0.3 s after a hand lets go (fingers opening), and `toy-qa --q` for look-dev params (`&toyrest=plate:x,z;mug:x,z` tries a layout against a whole scene).
+- **QA, before → after** (both with the new checks, `<M>/toy-props/qaE/`): 03 0 → 0, 03~look-inside 0 → 0, 02 0 → 0, 04 1 → 1 (the drop-jump → the right forearm 3.7 cm into the mug during the put-down, 30.25–30.38 s), 04~real-case 1 → 2 (its seeded put-down replay at 0.63 s: the forearm 2.6 cm into the mug, the hand 1 cm into the letter), 11 3 → 3, 12 2 → 2, 16 5 → 5. All the remaining items are the cast's: the put-down's arm path should clear the mug (perform's TABLE_OBSTACLES has it). The new check also finds 16's seeded kettle put-down landing 8.7 cm from June's hand at 1.25 s (with the known float and tilt).
+
 ## The QA tool
 
 ```
