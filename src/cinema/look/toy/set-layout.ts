@@ -243,7 +243,7 @@ export const MARK_POS: Record<string, MarkPos> = {
   'chair-felix': { x: SEATS['chair-felix'].hip[0], z: SEATS['chair-felix'].hip[2], yaw: SEATS['chair-felix'].yaw },
   /** standing at the table: on its window side, facing the camera (never between the master and the table); 0.31 m
    *  off its back edge, so a kettle set down on the trivet (kettle@table) is a bent-arm reach, not a stretch */
-  table: { x: 0.05, z: -0.62, yaw: 0 },
+  table: { x: -0.1, z: -0.62, yaw: 0 },
   /** just inside the front door, facing into the room */
   door: { x: 1.82, z: -0.7, yaw: -PI / 2 },
   /** on the landing outside the open door, facing in */
@@ -292,9 +292,10 @@ export const MARK_SLOTS: Record<string, XZ[]> = {
     [-0.2, -1.96],
   ],
   // (slot 0 is the `table` mark: 23 cm back from the table's back edge, where a hand reaches the back of the table top;
-  // at 31 cm June's put-down of the box in 01 fell 9 cm short; at 19 cm 06's opening master stood by the left shelf)
+  // at 31 cm June's put-down of the box in 01 fell 9 cm short; at 19 cm 06's opening master stood by the left shelf;
+  // centred on box@table, so the box lands square in front of her, not to her right)
   table: [
-    [0.05, -0.62],
+    [-0.1, -0.62],
     [-0.45, -0.85],
   ],
 };
@@ -394,9 +395,10 @@ if (typeof location !== 'undefined') {
 }
 /** where a prop lands when an actor drops it at a mark (else at PROP_REST) */
 export const PROP_DROP: Record<string, PropSpot> = {
-  // the kettle set down at the table (scene 16, after pouring): on a trivet at the back middle, within a bent-arm
-  // reach of the `table` mark (the trivet's edge just inside the table's back edge)
-  'kettle@table': { pos: [-0.02, T + 0.012, -0.27], yaw: 2.4 },
+  // the kettle set down at the table (scene 16, after pouring): on a trivet at the back middle, a little to the left of
+  // the `table` mark, within a bent-arm reach (the trivet's edge just inside the table's back edge; to her right her
+  // arm crossed into her chest)
+  'kettle@table': { pos: [-0.17, T + 0.012, -0.27], yaw: 2.4 },
   'kettle@stove': PROP_REST.kettle,
   // the box set down by June as she arrives (scene 01): her end of the table, back corner, the plant toward the back
   // (a two-handed prop's drop yaw = the carrier's facing at that mark + π: the box's front faces June as she sets it down)
