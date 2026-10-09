@@ -1,10 +1,20 @@
 # look-toy: the Designer Toy look for the book scenes (resume note)
 
-Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Mine: `src/cinema/look/toy/{character,rig,sculpt,materials,bake,worker,poses,perform,look}.ts` and `src/cinema/labs/look-toy*.ts`. **toy-props** owns `set*.ts` (set, props, lights, the openings in `set-openings.ts`), `src/cinema/look/exterior/*` and the interaction QA (`render/toy-qa.ts`). The director owns `src/show/*`, scripts and timing.
+Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Scratch `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/58104d53-7599-43bc-acef-e150686fcecf/scratchpad` (QA helpers `tools/qaall.sh <tag> <videos>` for the cast kinds incl. unoperated, `tools/qacam.sh` for the camera kinds). Mine: `src/cinema/look/toy/{character,rig,sculpt,materials,bake,worker,poses,perform,look}.ts` and `src/cinema/labs/look-toy*.ts`. **toy-props** owns `set*.ts` (set, props, lights, the openings in `set-openings.ts`), `src/cinema/look/exterior/*` and the interaction QA (`render/toy-qa.ts`). The director owns `src/show/*`, scripts and timing.
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
-## Where things stand (2026-10-09 ~05:13 UTC, toy-scenes' fourth session)
+## Where things stand (2026-10-09 ~13:00 UTC, toy-scenes' fifth session) — READ FIRST
+
+- **Released:** 00–08 (Act I complete as films; 08 r1). 09/09b passed (director rendering). Mine now: **10 and 13**.
+- **Done this session (pushed):** 07, 08, 09, 09b passes (48d152e8, 5d8942e2, 31d9c79f, 37bf3acc); then
+  - **1d76b9eb, the wall switch and the chair:** `switchHand` (perform.ts, SWITCH, INDEX_TIP): the hand on the switch's side (from the `lamp-switch` mark's facing) reaches REACH before the PropState's `since`, the index fingertip on LAMP_WALL_SWITCH + 1.2 cm along the wall's normal, a 6 mm press at since + 0.1, off after PULL (or as the walk back sets off). `faceYawAt` holds the body to the mark while the hand works (the head may turn to the talker). `chairOffset` treats a queued walk as still seated (the chair snapped home under June as she rose). `roundChair`/CHAIR_ROUND: a walk between a chair and a spot behind it goes round the chair's side (step out, along it, round its back corner), the chair sliding in once she's clear and out while she comes along it (`chairRoundShares`); such walks take shorter steps (gait `stepScale` 0.6) with each plant kept to its own side of the other foot (WIND_SIDE; never the closing plants). Only 10, 13 (June) use it; 15's Felix→stove is excluded (far end to the side).
+  - **08e2f22a:** standing hanging hands sway with the hips (Okafor's forearm in his robe).
+  - QA now: **10 cast 0, 13 cast 0** (unoperated lamp clean in both), 08/09/09b cast 0 after both changes. 06/07 regression was running at the time of writing (`<M>/toy-scenes/qa-sw10/`).
+- **10's camera — needs the director's call (staging):** Okafor's coverage. The door is ajar 25° (leaf free edge at (1.91, −0.36)), so Okafor at the porch (2.85, −0.7) is behind the leaf from almost everywhere inside; the only line to him is through the 0.4 m gap at the jamb, and Felix at `door-handle` (1.86, −0.06) stands right in it. Free-camera tests (`&toycam=0.86,1.55,0.85,2.85,1.5,-0.7,26` etc., `<M>/toy-scenes/fc/sheet.png`): every inside camera sees the back of Felix's head and the coats, Okafor hidden. The planner swings to the coat side chasing a sliver of him, hence QA's "coats 55% foreground" at 0–14.75 and 16.63–31.25 s. Proposed: `open door` instead of `ajar` for the talk (or ajar ≈ 0.5, about 50°): then an OTS from about (0.7, 1.5, 0.35) holds Felix's shoulder and Okafor 8° apart with the coats at the right edge 1.4 m off. A parked look.ts patch scores the coats' share of the frame by a ray grid (`<M>/toy-scenes/look-fgclutter.diff`, not committed: it didn't fix the staging).
+- **Next steps, in order:** (1) send 10 and 13 to the director (cast QA 0; the switch strips; ask for the door call above); (2) 13's camera QA, skin numbers, sheets (both aspects); (3) after the door call, 10's camera QA → 0 and sheets; (4) 01's 4 self-contacts; (5) on to 11, 12, 14–19.
+
+## Earlier: where things stood at ~05:13 UTC (fourth session)
 
 - **Released:** 00 (r2), 01 (r2), 02, 03, 04 (r1), 05 (r1). **06 and the wedge class fix are reported together, waiting for the director's notes.**
 - **The wedge class fix (6d155156, then 36e123c7):** a single or close-up frames the other's held props out whole.
