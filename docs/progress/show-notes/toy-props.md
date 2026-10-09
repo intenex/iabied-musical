@@ -166,6 +166,12 @@ Next: C, independent QA on each scene the director says has passed toy-scenes (0
 - **QA additions** (60e929bd), because the jump slipped past the tool: `drop-jump` (a prop let go of more than 5 cm from the hand that held it), `prop-jump` (a resting prop moving with no hand), the grip's allowance for 0.3 s after a hand lets go (fingers opening), and `toy-qa --q` for look-dev params (`&toyrest=plate:x,z;mug:x,z` tries a layout against a whole scene).
 - **QA, before → after** (both with the new checks, `<M>/toy-props/qaE/`): 03 0 → 0, 03~look-inside 0 → 0, 02 0 → 0, 04 1 → 1 (the drop-jump → the right forearm 3.7 cm into the mug during the put-down, 30.25–30.38 s), 04~real-case 1 → 2 (its seeded put-down replay at 0.63 s: the forearm 2.6 cm into the mug, the hand 1 cm into the letter), 11 3 → 3, 12 2 → 2, 16 5 → 5. All the remaining items are the cast's: the put-down's arm path should clear the mug (perform's TABLE_OBSTACLES has it). The new check also finds 16's seeded kettle put-down landing 8.7 cm from June's hand at 1.25 s (with the known float and tilt).
 
+### Turn 6: the mug off the reach
+
+- **The mug and the plate** (see the commit after c8e20e50): Felix's mug (0.47, −0.31) → (0.13, −0.33), at the back beyond his plate (0.16 m from the trivet's kettle in 16 on); the plate (0.25, −0.27) → (0.30, −0.27). Anywhere by his right elbow the mug sat under his stretched arm at 04's put-down (trials with `--q '&toyrest=…'`, `<M>/toy-props/qaMug/`: the mug further back or rotated still 1.1–2.0 cm, the plate nearer alone 2.5 cm; beyond the plate 0).
+- QA before → after (`<M>/toy-props/qaF/`; toy-scenes' perform.ts was mid-edit, so 06 was re-run side by side, `qaF2/`): 02 0 → 0, 03 0 → 0, 03~look-inside 0 → 0, 04 1 → 0, 04~real-case 0 → 0, 05 0 → 0, 05~retrain 0 → 0, 06 8 → 8 (cast: the slot pop, foot slides, legs), 06~learn-values 0 → 0, 16 5 → 5 (June's seeded kettle).
+- Stills: `<M>/toy-props/f04mug/ab.jpg` (04 at 0.85 and 44.3 s, before | after): the plate behind his right hand, the mug behind the laptop's screen.
+
 ## The QA tool
 
 ```
