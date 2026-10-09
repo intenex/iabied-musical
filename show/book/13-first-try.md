@@ -38,7 +38,9 @@ JUNE: [quiet, grim] And one try at the whole stack.
 ?end
 
 FELIX: [slowing down, uneasy] So it has to...
+@do FELIX sit chair-felix ~
 JUNE: [quiet, steady] Work the first time. Hard things only work the first time when somebody understands them all the way down. [hushed, scared] Nobody understands this.
+@shot now single FELIX
 (FELIX looks at his glass. The ice cube is gone. Just water.)
 @do FELIX hold glass
 @do FELIX look glass 3

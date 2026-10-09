@@ -70,6 +70,8 @@ const MIN_SHOT = 1.7;
 const ESTABLISH = 3.2;
 /** cut to the new speaker this long before their first word (s); negative = after (an L-cut) */
 const CUT_LEAD = 0.12;
+/** `@shot now <spec>`: a cut at its place in a gap instead of at the next line */
+const NOW = /^now\b/;
 /** lines shorter than this in quick back-and-forth stay on a two-shot (s) */
 const QUICK = 1.4;
 /** every Nth cut is a wider shot, so the room stays readable */
@@ -268,7 +270,7 @@ export class Director {
       let li = 0;
       for (const it of this.script.items) {
         if (it.side !== this.timing.side) continue;
-        if (it.kind === 'shot') pending = it.spec;
+        if (it.kind === 'shot' && !NOW.test(it.spec)) pending = it.spec;
         if (it.kind === 'line') {
           if (pending) overrides.set(li, pending);
           pending = null;
@@ -280,8 +282,26 @@ export class Director {
     const est = Math.max(ESTABLISH, first ? Math.min(first.t1, 6) : ESTABLISH);
     shots.push({ t0: 0, t1: est, kind: 'establish', push: 0.25 });
     let cuts = 0;
+    // `@shot now …` cuts where it sits in a gap (a look or a prop moment between lines), not at the next line
+    const nows = this.timing.events
+      .filter((e) => e.kind === 'shot' && NOW.test(e.text))
+      .map((e) => ({ t: e.t, spec: e.text.replace(NOW, '').trim() }))
+      .sort((x, y) => x.t - y.t);
+    let held: ShotCue | null = null;
     for (let k = 0; k < this.lines.length; k++) {
       const l = this.lines[k];
+      while (nows.length && nows[0].t <= l.t0 - CUT_LEAD) {
+        const n = nows.shift()!;
+        const p = shots[shots.length - 1];
+        if (n.t < p.t0 + 0.4) continue;
+        const subject = n.spec.split(/\s+/)[1];
+        held = fromSpec(n.spec, n.t, subject ?? l.speaker, subject ? other(subject) : other(l.speaker));
+        shots.push(held);
+        cuts++;
+      }
+      // a gap cut holds through its subject's next line
+      if (held && held.subject === l.speaker && !overrides.get(k)) continue;
+      held = null;
       if (l.t1 <= est) continue;
       const prev = shots[shots.length - 1];
       const at = Math.max(l.t0 - CUT_LEAD, prev.t0 + MIN_SHOT);

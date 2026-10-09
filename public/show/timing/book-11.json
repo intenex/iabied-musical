@@ -3,7 +3,7 @@
  "id": "book-11",
  "duration": 52.85,
  "scratch": false,
- "generatedAt": "2026-10-09T05:07:23.032Z",
+ "generatedAt": "2026-10-09T05:17:20.808Z",
  "audio": "/show/audio/book-11.m4a",
  "lines": [
   {
@@ -1824,7 +1824,7 @@
     }
    ],
    "clip": "show/voice/643af755b978e2fa.mp3",
-   "src": 37
+   "src": 36
   },
   {
    "i": 9,
@@ -2183,11 +2183,11 @@
    "src": 24
   },
   {
-   "t": 37.71,
+   "t": 42.06,
    "kind": "shot",
-   "text": "close FELIX",
-   "line": 8,
-   "src": 36
+   "text": "now close FELIX",
+   "line": 9,
+   "src": 37
   },
   {
    "t": 42.36,

@@ -30,8 +30,8 @@ JUNE: [gently, sadly] It only takes one want that never fills. [quiet, pointed] 
 FELIX: [defeated, barely audible] ...No.
 JUNE: [hushed, haunted, slow] Energy. Matter. Stars. [whispering] There's always more.
 FELIX: [anxious, thinking fast, clutching at it] It'd have to get smarter first. And it can't just upgrade itself. [relieved, almost hopeful] It's grown. It can't read its own numbers either.
-@shot single FELIX
 JUNE: [quiet, heavy] Not yet. [tense] Give it a few years of thinking. [grim whisper] For Sable, that's an afternoon.
+@shot now single FELIX
 (FELIX looks down the hall, toward ADA's door.)
 @do FELIX look doorway 3
 @beat 1.5

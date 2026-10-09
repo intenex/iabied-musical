@@ -33,8 +33,8 @@ JUNE: [flat, uneasy] The twelve hundred in that test this summer didn't watch ea
 ?end
 
 FELIX: [frustrated, voice rising] Even if it gets out, it's just software! [insistent] It's a *tool*.
-@shot close FELIX
 JUNE: [quietly, sadly] That's what everyone will say. [hushed] Every time something strange happens.
+@shot now close FELIX
 @sfx 1.2 a soft, friendly smartphone notification chime in a quiet room
 (FELIX turns his phone over. The screen lights his face.)
 @set phone up

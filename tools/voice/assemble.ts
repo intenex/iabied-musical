@@ -244,7 +244,7 @@ export function assemble(plan: ClipPlan, voiced: Map<ScriptLine, Voiced>, levelR
     for (const it of pending) {
       if (it.kind === 'line' || it.kind === 'sfx') continue;
       // @do / @set ending in ~ start with the next line (like a shot); everything else sits in the gap after the previous one, after any @beat above it
-      const withNext = it.kind === 'shot' || ((it.kind === 'do' || it.kind === 'set') && it.spec.endsWith('~'));
+      const withNext = (it.kind === 'shot' && !/^now\b/.test(it.spec)) || ((it.kind === 'do' || it.kind === 'set') && it.spec.endsWith('~'));
       const t = withNext && holdStart !== undefined ? holdStart : prevEnd + beat;
       const text = it.kind === 'direction' ? it.text : it.kind === 'beat' ? String(it.seconds) : it.spec.replace(/\s*~$/, '');
       events.push({ t: r3(t), kind: it.kind, text, ...nextLine(), src: it.src });

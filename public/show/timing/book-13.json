@@ -3,7 +3,7 @@
  "id": "book-13",
  "duration": 69.5,
  "scratch": false,
- "generatedAt": "2026-10-08T20:20:34.463Z",
+ "generatedAt": "2026-10-09T05:17:31.163Z",
  "audio": "/show/audio/book-13.m4a",
  "lines": [
   {
@@ -2712,7 +2712,7 @@
     }
    ],
    "clip": "show/voice/19ec00836143aebe.mp3",
-   "src": 41
+   "src": 42
   },
   {
    "i": 12,
@@ -2772,7 +2772,7 @@
     }
    ],
    "clip": "show/voice/0b650e8be9c37be9.mp3",
-   "src": 46
+   "src": 48
   },
   {
    "i": 13,
@@ -2832,7 +2832,7 @@
     }
    ],
    "clip": "show/voice/628121d880c0572a.mp3",
-   "src": 47
+   "src": 49
   },
   {
    "i": 14,
@@ -2888,7 +2888,7 @@
     }
    ],
    "clip": "show/voice/4db02145dc34d10c.mp3",
-   "src": 50
+   "src": 52
   },
   {
    "i": 15,
@@ -2931,7 +2931,7 @@
     }
    ],
    "clip": "show/voice/7a8463ec109ffe7a.mp3",
-   "src": 51
+   "src": 53
   }
  ],
  "events": [
@@ -2992,46 +2992,60 @@
    "src": 21
   },
   {
+   "t": 51.71,
+   "kind": "do",
+   "text": "FELIX sit chair-felix",
+   "line": 11,
+   "src": 41
+  },
+  {
+   "t": 60.93,
+   "kind": "shot",
+   "text": "now single FELIX",
+   "line": 12,
+   "src": 43
+  },
+  {
    "t": 60.93,
    "kind": "direction",
    "text": "FELIX looks at his glass. The ice cube is gone. Just water.",
    "line": 12,
-   "src": 42
+   "src": 44
   },
   {
    "t": 60.93,
    "kind": "do",
    "text": "FELIX hold glass",
    "line": 12,
-   "src": 43
+   "src": 45
   },
   {
    "t": 60.93,
    "kind": "do",
    "text": "FELIX look glass 3",
    "line": 12,
-   "src": 44
+   "src": 46
   },
   {
    "t": 60.93,
    "kind": "beat",
    "text": "1.2",
    "line": 12,
-   "src": 45
+   "src": 47
   },
   {
    "t": 65.15,
    "kind": "beat",
    "text": "0.8",
    "line": 14,
-   "src": 48
+   "src": 50
   },
   {
    "t": 66.25,
    "kind": "do",
    "text": "FELIX drop glass",
    "line": 14,
-   "src": 49
+   "src": 51
   }
  ],
  "music": {

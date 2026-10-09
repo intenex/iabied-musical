@@ -30,6 +30,7 @@ JUNE: It has a *bright* future.    ← *emphasis* = a gesture or camera hit
 FELIX: Wait, you--                 ← -- : cut off by the next line
 @beat 1.5                          ← silence before the next line (seconds)
 @shot close JUNE                   ← camera for the next line
+@shot now single FELIX             ← cut right here, in the gap (a look or prop moment between lines); holds through his next line
 @sfx 1.8 three firm knocks on an apartment door   ← a sound effect that holds the timeline 1.8 s
 @sfx~ 8 an electric kettle starting to heat up    ← a sound effect UNDER what follows
 ? side why-quit "Why not fix it from the inside?"

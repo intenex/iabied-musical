@@ -3,7 +3,7 @@
  "id": "book-12",
  "duration": 52.63,
  "scratch": false,
- "generatedAt": "2026-10-09T05:07:29.296Z",
+ "generatedAt": "2026-10-09T05:17:26.283Z",
  "audio": "/show/audio/book-12.m4a",
  "lines": [
   {
@@ -1869,7 +1869,7 @@
     }
    ],
    "clip": "show/voice/cbc7202d721a5d21.mp3",
-   "src": 34
+   "src": 33
   },
   {
    "i": 8,
@@ -2132,11 +2132,11 @@
    "src": 27
   },
   {
-   "t": 40.95,
+   "t": 46.91,
    "kind": "shot",
-   "text": "single FELIX",
-   "line": 7,
-   "src": 33
+   "text": "now single FELIX",
+   "line": 8,
+   "src": 34
   },
   {
    "t": 46.91,
