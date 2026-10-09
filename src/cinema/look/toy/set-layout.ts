@@ -320,11 +320,12 @@ export const PENDANT = {
 } as const;
 /**
  * the bead of the lamp's pull cord (June stands, steps to the table's corner by her chair, leans and pulls it to switch
- * the lamp off in scene 10, on in 13): the cord hangs from the back of the shade's rim, to 1.55 m, out of the table
- * singles' frames (at 1.36 m it showed as a lit bead at the top of them; at the rim's point nearest her chair, the top
- * edge of Felix's reading close in 01)
+ * the lamp off in scene 10, on in 13): the cord hangs from the shade's rim on her side, a little toward the back, to
+ * 1.6 m: 0.60 m from that corner, out of the table singles, and off the face of someone standing at the `table` spot
+ * from the camera side (at (-0.12, 1.55, -0.24), the back of the rim, it sat on Felix's forehead in 08's shots of him
+ * there; at 1.36 m it showed as a lit bead at the top of the singles)
  */
-export const LAMP_SWITCH: XYZ = [-0.12, 1.55, -0.24];
+export const LAMP_SWITCH: XYZ = [-0.253, 1.6, -0.068];
 
 // ─────────────────────────────────────────────────────────────── props
 export type PropName = 'letter' | 'box' | 'glass' | 'phone' | 'sandwich' | 'carton' | 'spoon' | 'kettle' | 'mug' | 'mug2' | 'laptop' | 'plate';
