@@ -1020,9 +1020,10 @@ function otherInFrame(c: CamPose, b: THREE.Vector3 | undefined, aspect: number) 
   if (d < 0.05) return 0;
   const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
   const x = v.x / d / tanH, y = v.y / d / tanV;
-  const r = 0.26 / d / tanH;
-  if (y < -1.4 || y > 1.4) return 0;
-  const w = Math.max(0, Math.min(1, x + r) - Math.max(-1, x - r)) / 2;
+  const r = 0.26 / d / tanH, ry = 0.26 / d / tanV;
+  // (a head near the lens can sit below or beside the frame and still fill a corner of it: its disc, not its centre)
+  const wy = Math.max(0, Math.min(1, y + ry) - Math.max(-1, y - ry)) / (2 * ry);
+  const w = (Math.max(0, Math.min(1, x + r) - Math.max(-1, x - r)) / 2) * Math.min(1, wy * 1.5);
   return Math.max(0, w - SINGLE_SLIVER);
 }
 
