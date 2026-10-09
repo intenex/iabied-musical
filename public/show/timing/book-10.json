@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 74.97,
  "scratch": false,
- "generatedAt": "2026-10-09T11:19:22.673Z",
+ "generatedAt": "2026-10-09T12:57:52.722Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -3084,7 +3084,7 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX open door ajar",
+   "text": "FELIX open door half",
    "line": 0,
    "src": 17
   },

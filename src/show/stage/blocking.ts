@@ -22,10 +22,11 @@ import type { SceneTiming, TimedEvent } from '../types.ts';
  *   @do NAME drop <prop>          put it down where they are (the look decides the spot)
  *   @do NAME give <prop> <NAME>   hand it over
  *   @do NAME gesture <name>       a one-shot gesture (GESTURES below)
- *   @do NAME open <opening> [ajar]  open the door, the window or the freezer by its handle: walks to the
+ *   @do NAME open <opening> [ajar|half]  open the door, the window or the freezer by its handle: walks to the
  *   @do NAME close <opening>      opening's handle mark first (standing up if seated); the prop changes
  *                                 when the hand is on the handle (`since`), with `by` = NAME. `ajar`
  *                                 opens it part way (someone keeping hold of it, talking through the gap)
+ *                                 (about 25°); `half` about 50° (wide enough to see who's on the porch past them)
  *   @do NAME switch lamp off|on   the lamp by its wall switch beside the hall doorway: a walk to the
  *                                 lamp-switch mark first (standing up if seated), the prop changes when the
  *                                 hand is on the switch (`since`), `by` = NAME, like an opening; follow with
@@ -338,7 +339,7 @@ export class Blocking {
         }
         case 'open':
         case 'close': {
-          const value = op.verb === 'open' ? (y === 'ajar' ? 'ajar' : 'open') : 'closed';
+          const value = op.verb === 'open' ? (y === 'ajar' || y === 'half' ? y : 'open') : 'closed';
           if (instant(op)) props[x] = { value, prev: props[x]?.value, since: -1e9, by: a.id };
           else operate(a, x, value, t0);
           break;

@@ -14,7 +14,7 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @do FELIX at door-handle
 @do FELIX face porch
 @do OKAFOR at porch
-@do FELIX open door ajar
+@do FELIX open door half
 @set icecube 0.15
 (2:51 a.m. FELIX opens the door. MR. OKAFOR from downstairs, in a bathrobe.)
 
