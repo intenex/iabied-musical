@@ -179,7 +179,7 @@ const HANDOFF = { scenes: new Set(['book-00']), blend: 1.6 };
  * (a glance away and back no longer snaps the body round); the feet keep their place and step to the body's facing
  * every `q` s if it has moved more than `min` rad, over the last `step` s of each stretch, each foot lifted
  */
-const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06, big: 0.8, lead: 0.75 };
+const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06, big: 0.8, lead: 0.75, settled: 1.2 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -1451,13 +1451,14 @@ export class Performer {
     if (Math.abs(turn) < STAND_TURN.min) return A;
     // (a big turn takes its four half-steps over the whole stretch, not the last STAND_TURN.step of it: crammed in, the feet
     // flew round low and the QA read it as a slide)
-    const big0 = Math.abs(turn) > STAND_TURN.big;
+    // (not the turn that finishes an arrival: that one's stood as before, ARRIVE: in two half-turns 01's June slid a foot)
+    const big0 = Math.abs(turn) > STAND_TURN.big && t0 - tA > STAND_TURN.settled;
     const win = big0 ? Math.max(STAND_TURN.step, t1 - t0 - 0.02) : STAND_TURN.step;
     const raw = clamp((t - (t1 - win)) / win, 0, 1);
     const out = { L: A.L, R: A.R };
     // (a big turn goes in two half-turns, the feet taking turns, one down before the other lifts: in one, the lead foot's
     // arc swept round into the other's: 10's Felix turning from the door to June crossed his feet)
-    const big = Math.abs(turn) > STAND_TURN.big;
+    const big = big0;
     for (const s of ['L', 'R'] as const) {
       const lead = (s === 'L') === turn > 0;
       let r: number, kH: number;
