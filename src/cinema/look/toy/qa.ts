@@ -41,6 +41,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   drop-jump       a prop let go of away from the hand that held it (the set lays it where the hand never brought
  *                   it: a put-down out of reach), checked on the first sample after the release
  *   prop-jump       a prop at rest that moves with no hand on it (a rest spot changing mid-scene)
+ *   pick-jump       a prop taken up that leaps to the hand (it moved more than PICK between its last sample at rest and
+ *                   its first in the hand: the reach fell short of where it rests)
  *   tilt            a glass, mug, carton or kettle not upright (resting: any tilt; held: past TILT_HELD)
  *   unoperated      a door / window / freezer opening with no hand within reach of its handle, or pushed shut
  *                   (the front door's closer, the freezer's seal) with nobody touching the leaf; the lamp switched
@@ -68,6 +70,8 @@ export const QA_TOL = {
   jump: 0.02,
   /** for this long after a hand lets go of a prop its fingers keep the grip's allowance against it (s: they open) */
   letGo: 0.3,
+  /** a prop taken up that moves farther than this between its last sample at rest and its first in the hand leapt (m) */
+  pick: 0.06,
   /** a hand this close to a handle can be working it (m) */
   reach: 0.12,
   /** a push that shuts a door on its closer (or the freezer): a body part this close to the leaf (m) */
@@ -965,6 +969,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
       } else if (!pv.held && !h) {
         const d = p.distanceTo(pv.p);
         if (d > QA_TOL.jump) add('prop-jump', name, 'resting', d, p, undefined, `moved ${(d * 100).toFixed(0)} cm with no hand on it`);
+      } else if (!pv.held && h) {
+        const d = p.distanceTo(pv.p);
+        if (d > QA_TOL.pick) add('pick-jump', name, `${h.who}.hand${h.side}`, d, pv.p, facing.get(h.who), `taken up ${(d * 100).toFixed(0)} cm from where it rested (the reach fell short)`);
       }
     }
 
