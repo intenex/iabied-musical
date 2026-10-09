@@ -292,7 +292,7 @@ function fgClutter(c: CamPose, aspect: number, subject?: THREE.Vector3, within?:
  * if that crowds them under `better` × as much: Okafor through the half-open front door, the coats on the room's
  * front side of the doorway
  */
-const FG_SIDE = { retry: 0.06, better: 0.4, turn: 0.2 };
+const FG_SIDE = { retry: 0.06, better: 0.4, turn: 0.2, full: 0.5, fullSlack: 0.1 };
 /** a camera mirrored across the vertical plane through a and b (its place and its aim) */
 function mirrorAcross(c: CamPose, a: THREE.Vector3, b: THREE.Vector3): CamPose {
   const d = V(b.x - a.x, 0, b.z - a.z).normalize();
@@ -814,7 +814,9 @@ class ToyLook implements Look {
       const profs = r.samples.map((sm) => profileOf(this.plannedCam(r.pl, sm, mb, P, aspect), sm.a, sm.face));
       const p1 = profs.reduce((x, y) => x + y, 0) / Math.max(1, profs.length), pMax = Math.max(...profs);
       if (DEBUG_CAM) console.warn(`[toy-side] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} clutter ${c0.toFixed(3)} → mirrored ${c1.toFixed(3)} profile ${p1.toFixed(2)} max ${pMax.toFixed(2)}`);
-      if (c1 < c0 * FG_SIDE.better && p1 <= FACE_MAX && pMax <= FACE_MAX + FG_SIDE.turn) ({ pl, samples } = { pl: { ...r.pl, base: mb }, samples: r.samples });
+      // (a frame the coats fill takes a face a little past three-quarters over it: 10's portrait two-shot at 14.9 s)
+      const faceOk = FACE_MAX + (c0 >= FG_SIDE.full ? FG_SIDE.fullSlack : 0);
+      if (c1 < c0 * FG_SIDE.better && p1 <= faceOk && pMax <= faceOk + FG_SIDE.turn) ({ pl, samples } = { pl: { ...r.pl, base: mb }, samples: r.samples });
     }
     Object.assign(plan, pl);
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
