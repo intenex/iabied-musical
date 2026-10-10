@@ -775,23 +775,24 @@ export class ToyCharacter {
    * thumb joint and tip, less their radii (for resting a hand on the table without sinking into it)
    */
   handLowest(side: 'L' | 'R') {
-    return this.handBelow(side, Infinity, null).low;
+    let low = Infinity;
+    for (const q of this.handPoints(side)) low = Math.min(low, q.y);
+    return low;
   }
   /**
-   * the lowest point of the posed hand (world y), and how far it must rise for every part of it to clear `top`, each part
-   * counted by `weight` at its place on the floor plan (1 over a table top, easing to 0 off its edge)
+   * the posed hand's underside as points (world): each a sample of the palm, a finger or the thumb, its y already less its
+   * radius, so a point's y is the lowest the hand reaches there (for resting a hand on the table without sinking into it)
    */
-  handBelow(side: 'L' | 'R', top: number, weight: ((x: number, z: number) => number) | null) {
+  handPoints(side: 'L' | 'R') {
     const H = this.hands[side];
     H.frame.updateWorldMatrix(true, true);
     const k = this.S * DIMS[this.id].hand;
     const P = HAND.palm;
-    let low = Infinity, need = 0;
+    const out: THREE.Vector3[] = [];
     const at = (o: THREE.Object3D, p: THREE.Vector3, r: number) => {
       const w = p.applyMatrix4(o.matrixWorld);
-      const y = w.y - r * k;
-      low = Math.min(low, y);
-      if (weight && y < top) need = Math.max(need, (top - y) * weight(w.x, w.z));
+      w.y -= r * k;
+      out.push(w);
     };
     const mx = H.mirror ? -1 : 1;
     // (the frame and the bones are in hand space; their world matrices carry the figure's and the hand's scale)
@@ -807,7 +808,7 @@ export class ToyCharacter {
     at(t1, new THREE.Vector3(), HAND.thumb.r);
     at(t2, new THREE.Vector3(), HAND.thumb.r * 0.92);
     at(t2, new THREE.Vector3(HAND.thumbDir[0] * mx, HAND.thumbDir[1], HAND.thumbDir[2]).multiplyScalar(HAND.thumb.l2), HAND.thumb.r * 0.82);
-    return { low, need };
+    return out;
   }
 
   /** the world matrix where a held prop's grip frame should go */

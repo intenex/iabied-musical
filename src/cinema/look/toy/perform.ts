@@ -166,8 +166,27 @@ const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y 
 const LOOK_TURN = 0.28;
 /** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
 const WALK_HEAD = 0.75;
+/** a prop on the table being taken up or set down stops being in the hands' way over this (s), and starts again after */
+const HANDLE_FADE = 0.2;
 /** a talking hand's beats ease in and out over ± this round each line's start and end (s) */
 const TALK_EASE = 0.15;
+/** the reach-lean pass leans in for a posed hand short of its target by more than this (m; the soft reach leaves up to ~5 mm) */
+const REACH_GAP = 0.006;
+/**
+ * the least lean (0..max) that brings a reach within the arm: f(lean) = the reach's shortfall, falling as the lean grows.
+ * Solved, not stepped: in 0.02 rad steps the lean (and the shoulders, hands and head with it) jumped as a reach moved
+ */
+function leanToReach(max: number, f: (lean: number) => number) {
+  if (f(0) <= 0) return 0;
+  if (f(max) > 0) return max;
+  let lo = 0, hi = max;
+  for (let i = 0; i < 14; i++) {
+    const m = (lo + hi) / 2;
+    if (f(m) > 0) lo = m;
+    else hi = m;
+  }
+  return hi;
+}
 /** a hand inside a box on the table goes out through its nearest side, sharing the push with any side within this (m) */
 const AVOID_SIDE_BLEND = 0.02;
 const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
@@ -1221,20 +1240,27 @@ export class Performer {
     };
     tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
+    // (three rounds: a hand at the edge, partly lifted and partly moved out, is cleared in the next)
     const [x0, z0, x1, z1] = TABLE.rect;
-    for (const [id, b] of bodies) {
+    for (let round = 0; round < 3; round++) for (const [id, b] of bodies) {
       let moved = false;
       for (const s of ['L', 'R'] as const) {
-        // (a hand reaching for something on the table rests on the top too: the fingers closing on June's spoon dipped 1.5 cm in)
-        if (this.busyHands.get(id)?.has(s) && !this.pickingHands.has(`${id}|${s}`)) continue;
+        // (a hand reaching for something on the table rests on the top too: the fingers closing on June's spoon dipped 1.5 cm in;
+        // a busy hand takes it by liftK, eased: switched on as a hand came free after a put-down, it jumped 2-4 cm)
+        const kB = this.liftK.get(`${id}|${s}`) ?? (this.busyHands.get(id)?.has(s) ? 0 : 1);
+        if (kB <= 0) continue;
         const w = b.body.arms[s].wrist;
         if (w.x < x0 - 0.25 || w.x > x1 + 0.25 || w.z < z0 - 0.25 || w.z > z1 + 0.25) continue;
-        // (each part of the hand by where it is: over the top it rests on it, easing off over 2 cm beyond the edge; judged
-        // by the wrist alone, cut off at 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two
-        // sub-frames: 13's June standing up)
-        const { need } = b.plan.c.handBelow(s, TABLE.top + 0.003, (x, z) => 1 - ss(0, 0.02, Math.max(x0 - x, x - x1, z0 - z, z - z1)));
-        if (need > 0) {
-          w.y += need;
+        // (each part of the hand by where it is, and the shorter way clear: up onto the top for a hand over it, or out past
+        // the edge for one beside it whose fingers reach in under the top's level. Judged by the wrist alone and cut off at
+        // 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two sub-frames (13's June standing up);
+        // lifted only, a hand hanging past the edge as Felix walked by hopped 10 cm (09 at 1.0 s))
+        const { up, out, n } = tableClear(b.plan.c.handPoints(s), w);
+        if (up > 0 || out > 0) {
+          const m = Math.min(up, out);
+          const wU = Math.max(0, 1 - (up - m) / TABLE_CLEAR_BLEND), wO = Math.max(0, 1 - (out - m) / TABLE_CLEAR_BLEND);
+          w.y += (up * wU * kB) / (wU + wO);
+          w.addScaledVector(n, (Math.max(0, out - TABLE_OUT_BIAS) * wO * kB) / (wU + wO));
           moved = true;
         }
       }
@@ -1603,16 +1629,19 @@ export class Performer {
       }
     }
     // hands never sink into the table: a palm-down hand resting on it lies flatter, its fingertips on the wood
+    // (a busy hand by freeK, eased: switched off as a hand took something up, its fingertips dropped and the table's lift
+    // threw the hand up 3.5 cm, 11's Felix taking the phone)
     for (const s of ['L', 'R'] as const) {
       const a = body.arms[s];
       keepAboveTable(a.wrist, c);
-      if (busy.has(s)) continue;
+      const free = this.freeK.get(`${plan.id}|${s}`) ?? (busy.has(s) ? 0 : 1);
+      if (free <= 0) continue;
       const [x0, z0, x1, z1] = TABLE.rect;
       // (eased over the top's last 3 cm in, not switched at its edge: the fingers flattened between two sub-frames)
       const inside = Math.min(a.wrist.x - x0, x1 - a.wrist.x, a.wrist.z - z0, z1 - a.wrist.z);
       const palmDown = V(0, 1, 0).applyQuaternion(a.hand).y;
       const near = ss(0, 0.03, inside) * (1 - ss(0.03, 0.07, a.wrist.y - TABLE.top)) * ss(0.4, 0.8, palmDown);
-      if (near > 0) a.fingers = mixFingers(a.fingers ?? HANDS.rest, TABLE_FINGERS, near);
+      if (near > 0) a.fingers = mixFingers(a.fingers ?? HANDS.rest, TABLE_FINGERS, near * free);
     }
     trace?.('keep', body);
     return body;
@@ -2109,8 +2138,10 @@ export class Performer {
     const busy = new Set<'L' | 'R'>();
     const c = plan.c;
     this.reachGoals.delete(plan.id);
-    this.pickingHands.delete(`${plan.id}|L`);
-    this.pickingHands.delete(`${plan.id}|R`);
+    for (const s of ['L', 'R'] as const) {
+      this.liftK.delete(`${plan.id}|${s}`);
+      this.freeK.delete(`${plan.id}|${s}`);
+    }
     // what each hand holds right now, from my plan (the Blocking says held/not; the plan says which hand)
     const held = new Map<string, HandEvent>();
     let lastPut: { e: HandEvent; t: number } | null = null;
@@ -2249,17 +2280,18 @@ export class Performer {
         const a = body.arms[s];
         if (picking) {
           const target = reachT ?? hp;
-          this.pickingHands.add(`${plan.id}|${s}`);
+          // (a hand reaching for something on the table rests on the top too, and lets go of that as it lifts the prop)
+          this.liftK.set(`${plan.id}|${s}`, t < e.t + PICK.reach ? 1 : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift));
+          this.freeK.set(`${plan.id}|${s}`, 1 - minJerk(clamp((t - e.t) / (PICK.reach * 0.4), 0, 1)));
           // (a prop out at the arm's full stretch from the chair: lean in over the reach, back as it lifts)
           if (reachT && seated && e.hand !== 'B') {
             const sg = s === 'L' ? 1 : -1;
             const lean0 = body.spine?.lean ?? 0;
             const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
-            let L = 0;
-            while (L < PICK_LEAN && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(reachT.wrist) > arm) L += 0.02;
+            const L = leanToReach(PICK_LEAN, (l) => shoulderAt(c, body.pelvis, body.yaw, lean0 + l, sg).distanceTo(reachT.wrist) - arm);
             const env = t < e.t + PICK.reach ? minJerk((t - e.t) / PICK.reach) : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift);
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-            if (t < e.t + PICK.reach + 0.05) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
+            if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
           }
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
@@ -2282,13 +2314,18 @@ export class Performer {
             a.hand.slerp(target.hand, k);
             // (round a glass the fingers open once the hand has lifted clear of it, not beside it)
             const kf = SPIN_PROPS.has(prop) ? clamp(((t - e.t) / PICK.reach - 0.3) / 0.4, 0, 1) : Math.min(1, k * 1.5);
-            a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf);
+            // (and close round it as the hand arrives: they snapped from open to the grip as the lift began, and the hand
+            // jumped 3.5 cm with them, 11's Felix taking the phone)
+            const kc = minJerk(clamp(((t - e.t) / PICK.reach - 0.7) / 0.3, 0, 1));
+            a.fingers = mixFingers(mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf), hp.fingers ?? HANDS.rest, kc);
             if (s === hands[0]) holds.push({ prop, grip: null });
           } else {
             const k = minJerk((t - e.t - PICK.reach) / PICK.lift);
             a.wrist.copy(target.wrist.clone().lerp(hp.wrist, k));
             a.hand.copy(target.hand.clone().slerp(hp.hand, k));
             a.fingers = hp.fingers;
+            // (the elbow comes round to the hold's own over the lift: it took it at once as the lift ended)
+            a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(hp.pole ?? a.pole ?? V(0, -1, 0), k);
             if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), gUse, ctx.grip(prop)));
           }
         } else {
@@ -2319,10 +2356,19 @@ export class Performer {
     const t = f.t;
     const S1 = plan.c.S / 1.45;
     const own = plan.c.id === 'june' ? 'mug2' : plan.c.id === 'felix' ? 'mug' : '';
-    const obst: { c: THREE.Vector3; r: number; h: number }[] = [];
+    const obst: { c: THREE.Vector3; r: number; h: number; w: number }[] = [];
     // (what this actor is closing on or letting go of isn't in the way of the hand doing it: from halfway through
     // the reach, and until just after the release; before and after, the hand comes and goes round it)
-    const handling = new Set(plan.hands.filter((e) => (e.verb === 'hold' && t >= e.t + PICK.reach * 0.5 && t < e.t + PICK.reach + PICK.lift) || (e.verb === 'drop' && t >= e.t && t < e.t + PUT.carry + PUT.back * 0.3)).map((e) => e.prop));
+    // (each one faded out over 0.2 s as the hand comes to it and in again as it leaves: struck off the list at once, the
+    // push the hand had been given vanished, and Felix's hand jumped 17 cm as he let go of the glass, 13 at 67.1 s)
+    const handW = new Map<string, number>();
+    for (const e of plan.hands) {
+      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back * 0.3] : [Infinity, -Infinity];
+      if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
+      const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
+      handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
+    }
+    const handling = new Set([...handW].filter(([, w]) => w <= 0).map(([n]) => n));
     for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
       if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
       if (handling.has(name)) continue;
@@ -2330,10 +2376,10 @@ export class Performer {
       if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       if (!m) continue;
-      obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h });
+      obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h, w: handW.get(name) ?? 1 });
     }
     // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
-    const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3 }[] = [];
+    const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3; w: number }[] = [];
     for (const name of ['box', 'laptop', 'phone']) {
       if (this.ctx?.present && !this.ctx.present(name)) continue;
       // (the box June is setting down on its spot: her hands on its sides were pushed off it, 25 cm apart)
@@ -2343,7 +2389,7 @@ export class Performer {
       const lb = this.ctx?.box?.(name);
       if (!m || !lb) continue;
       if (Math.abs(new THREE.Vector3().setFromMatrixPosition(m).y - TABLE.top) > 0.05) continue;
-      boxes.push({ m, inv: m.clone().invert(), b: lb.clone().expandByScalar(0.035 * S1) });
+      boxes.push({ m, inv: m.clone().invert(), b: lb.clone().expandByScalar(0.035 * S1), w: handW.get(name) ?? 1 });
     }
     if (!obst.length && !boxes.length) return;
     for (const s of ['L', 'R'] as const) {
@@ -2388,8 +2434,12 @@ export class Performer {
             });
             v.multiplyScalar(1 / ws);
             // (a blend of two sides is shorter than either: scaled back to the nearest one's length)
+            // (and a point coming in through the bottom, never pushed out that way, takes the push in over its first 2 cm:
+            // a fingertip at the bottom's edge, under the table's top, went in and out and threw June's hand 3 cm sideways
+            // between frames, 02-13 and the sides at 4.8 s)
             const vl = v.length();
-            if (vl > 1e-6) add(v.multiplyScalar(lo / vl).transformDirection(o.m).multiplyScalar(lo));
+            const wb = ss(o.b.min.y, o.b.min.y + 0.02 * S1, q.y);
+            if (vl > 1e-6 && wb > 0) add(v.multiplyScalar(lo / vl).transformDirection(o.m).multiplyScalar(lo * wb * o.w));
           }
         }
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
@@ -2402,7 +2452,7 @@ export class Performer {
             const L = d.length();
             if (L >= need) continue;
             const dir = L > 1e-4 ? d.multiplyScalar(1 / L) : leftOf(body.yaw);
-            add(dir.multiplyScalar((need - L) * wv));
+            add(dir.multiplyScalar((need - L) * wv * o.w));
           }
         }
         if (wSum < 1e-12) break;
@@ -2806,7 +2856,10 @@ export class Performer {
    * fingers round the far side; the forearm never passes through the cup
    */
   /** the hands mid pick-up this frame ("ID|side") */
-  private pickingHands = new Set<string>();
+  /** how much of the table's lift a busy hand takes (0..1): reaching for something on it, withdrawing from a put-down */
+  private liftK = new Map<string, number>();
+  /** how much a busy hand still rests like a free one (its fingers flat on the table): reaching out, withdrawing (0..1) */
+  private freeK = new Map<string, number>();
   /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
   private reachGoals = new Map<CastId, { hands: ('L' | 'R')[]; cap: number }>();
   private spins = new Map<string, number>();
@@ -3395,6 +3448,33 @@ function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: numb
   }
 }
 
+/**
+ * how a hand clears the table's top (TABLE.rect at TABLE.top), from its underside points: `up`, how far it must rise for the
+ * parts over the top (easing off over 3 cm past the edge) to rest on it; `out`, how far it must move out past the edge
+ * nearest the wrist (along `n`) for the parts in under the top's level to come out from beside it
+ */
+const TABLE_CLEAR_BLEND = 0.015;
+/** out past the edge counts this much longer than up onto the top (m): a hand resting at the edge stays on it */
+const TABLE_OUT_BIAS = 0.01;
+function tableClear(pts: THREE.Vector3[], wrist: THREE.Vector3) {
+  const [x0, z0, x1, z1] = TABLE.rect;
+  const top = TABLE.top + 0.003;
+  const edges = [
+    { d: wrist.x - x0, n: V(-1, 0, 0), dep: (p: THREE.Vector3) => p.x - x0 },
+    { d: x1 - wrist.x, n: V(1, 0, 0), dep: (p: THREE.Vector3) => x1 - p.x },
+    { d: wrist.z - z0, n: V(0, 0, -1), dep: (p: THREE.Vector3) => p.z - z0 },
+    { d: z1 - wrist.z, n: V(0, 0, 1), dep: (p: THREE.Vector3) => z1 - p.z },
+  ].sort((a, b) => a.d - b.d);
+  const e = edges[0];
+  let up = 0, out = 0;
+  for (const p of pts) {
+    if (p.y >= top) continue;
+    const inside = Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z);
+    up = Math.max(up, (top - p.y) * (1 - ss(0, 0.03, -inside)));
+    if (inside > 0) out = Math.max(out, e.dep(p) + 0.005 + TABLE_OUT_BIAS);
+  }
+  return { up, out, n: e.n };
+}
 /** the hand frame's lowest point stays above the table top */
 function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
   const [x0, z0, x1, z1] = TABLE.rect;
