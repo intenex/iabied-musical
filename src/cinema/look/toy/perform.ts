@@ -1848,7 +1848,9 @@ export class Performer {
     });
     let R = mixA(A, B, u);
     const chinW = (prev === 'chin' ? 1 - u : 0) + (cur === 'chin' ? u : 0);
-    if (talk > 0 && chinW > 0) R = mixA(R, T0, talk);
+    // (by the chin's own share: all or nothing on any share at all, a chin-on-hand coming in while she talked threw both
+    // arms from the lean-back to the table at once, 17 cm inside a frame: June in 02-05 at 9.67 and 18.73 s)
+    if (talk > 0 && chinW > 0) R = mixA(R, T0, talk * Math.min(1, chinW));
     body.arms = R.arms;
     body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean };
     this.headAdd.set(body, R.head);
