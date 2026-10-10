@@ -514,7 +514,9 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
       const yv = lerpAngle(lerpAngle(yawIn, headingAt(path, Dv, L), ss(0, 0.22, uv)), yawOut, ss(0.78, 1, uv));
       return legReachY(c, V(av.x, Infinity, av.z), yv, { L: footAt('L', wv), R: footAt('R', wv) });
     };
-    pelvis.y = Math.min(pelvis.y, endY(0) + (endY(1) - endY(0)) * ss(0, 1, w));
+    // (over the step's first half: the trailing foot's reach is the one that eases off; held low for the whole step, the
+    // hips brought a swinging thigh into the table's edge, 04's Felix sitting down at 1.9 s)
+    pelvis.y = Math.min(pelvis.y, endY(0) + (endY(1) - endY(0)) * ss(0, 0.5, w));
   }
   pelvis.y = legReachY(c, pelvis, yaw, feet);
   const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
