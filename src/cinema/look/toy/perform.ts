@@ -1255,12 +1255,9 @@ export class Performer {
         // the edge for one beside it whose fingers reach in under the top's level. Judged by the wrist alone and cut off at
         // 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two sub-frames (13's June standing up);
         // lifted only, a hand hanging past the edge as Felix walked by hopped 10 cm (09 at 1.0 s))
-        const { up, out, n } = tableClear(b.plan.c.handPoints(s), w);
-        if (up > 0 || out > 0) {
-          const m = Math.min(up, out);
-          const wU = Math.max(0, 1 - (up - m) / TABLE_CLEAR_BLEND), wO = Math.max(0, 1 - (out - m) / TABLE_CLEAR_BLEND);
-          w.y += (up * wU * kB) / (wU + wO);
-          w.addScaledVector(n, (Math.max(0, out - TABLE_OUT_BIAS) * wO * kB) / (wU + wO));
+        const push = tableClear(b.plan.c.handPoints(s));
+        if (push.lengthSq() > 1e-10) {
+          w.addScaledVector(push, kB);
           moved = true;
         }
       }
@@ -3456,31 +3453,41 @@ function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: numb
 }
 
 /**
- * how a hand clears the table's top (TABLE.rect at TABLE.top), from its underside points: `up`, how far it must rise for the
- * parts over the top (easing off over 3 cm past the edge) to rest on it; `out`, how far it must move out past the edge
- * nearest the wrist (along `n`) for the parts in under the top's level to come out from beside it
+ * how a hand clears the table's top (TABLE.rect at TABLE.top), from its underside points: each part in under the top's level
+ * goes the shortest way clear, up onto the top or out past one of its edges (out counts TABLE_OUT_BIAS longer, so a hand
+ * resting at the edge stays on it), ways nearly as short sharing it; the parts' pushes blended by their size. A part's own
+ * push is continuous as it moves (it comes in through some side, whose way is then the shortest), so the hand's is too
  */
 const TABLE_CLEAR_BLEND = 0.015;
+/** the top's footprint grown by this for the hand's sides (m) */
+const TABLE_CLEAR_PAD = 0.014;
 /** out past the edge counts this much longer than up onto the top (m): a hand resting at the edge stays on it */
 const TABLE_OUT_BIAS = 0.01;
-function tableClear(pts: THREE.Vector3[], wrist: THREE.Vector3) {
-  const [x0, z0, x1, z1] = TABLE.rect;
+const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)];
+function tableClear(pts: THREE.Vector3[]) {
+  // (the top grown by the hand's own thickness at its sides: the points are on its underside, its sides are round them)
+  const [x0, z0, x1, z1] = TABLE.rect.map((v, i) => v + (i < 2 ? -TABLE_CLEAR_PAD : TABLE_CLEAR_PAD));
   const top = TABLE.top + 0.003;
-  const edges = [
-    { d: wrist.x - x0, n: V(-1, 0, 0), dep: (p: THREE.Vector3) => p.x - x0 },
-    { d: x1 - wrist.x, n: V(1, 0, 0), dep: (p: THREE.Vector3) => x1 - p.x },
-    { d: wrist.z - z0, n: V(0, 0, -1), dep: (p: THREE.Vector3) => p.z - z0 },
-    { d: z1 - wrist.z, n: V(0, 0, 1), dep: (p: THREE.Vector3) => z1 - p.z },
-  ].sort((a, b) => a.d - b.d);
-  const e = edges[0];
-  let up = 0, out = 0;
+  const push = V();
+  let W = 0;
   for (const p of pts) {
-    if (p.y >= top) continue;
-    const inside = Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z);
-    up = Math.max(up, (top - p.y) * (1 - ss(0, 0.03, -inside)));
-    if (inside > 0) out = Math.max(out, e.dep(p) + 0.005 + TABLE_OUT_BIAS);
+    if (p.y >= top || p.x <= x0 || p.x >= x1 || p.z <= z0 || p.z >= z1) continue;
+    const need = [top - p.y, p.x - x0 + TABLE_OUT_BIAS, x1 - p.x + TABLE_OUT_BIAS, p.z - z0 + TABLE_OUT_BIAS, z1 - p.z + TABLE_OUT_BIAS];
+    const m = Math.min(...need);
+    const v = V();
+    let ws = 0;
+    need.forEach((n, k) => {
+      const w = Math.max(0, 1 - (n - m) / TABLE_CLEAR_BLEND);
+      v.addScaledVector(TABLE_DIRS[k], (k === 0 ? n : n - TABLE_OUT_BIAS + 0.005) * w);
+      ws += w;
+    });
+    v.multiplyScalar(1 / ws);
+    // (weighted by the fourth power of its size: near the largest, so a few rounds clear the hand)
+    const q = v.lengthSq() ** 2;
+    push.addScaledVector(v, q);
+    W += q;
   }
-  return { up, out, n: e.n };
+  return W > 1e-24 ? push.multiplyScalar(1 / W) : push;
 }
 /** the hand frame's lowest point stays above the table top */
 function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
