@@ -295,3 +295,5 @@ writeFileSync(join(out, `${video}-qa.md`), lines.join('\n') + '\n');
 writeFileSync(join(out, `${video}-qa.json`), JSON.stringify({ video, fps, duration, issues, records: recs }, null, 1));
 console.log(`report ${join(out, `${video}-qa.md`)}`);
 for (const [k, list] of byKind) console.log(`  ${k.padEnd(15)} ${String(list.length).padStart(4)} issues, worst ${amount(list.reduce((a, b) => (b.worst.depth > a.worst.depth ? b : a)))}`);
+// (the chunk deadlines' timers would hold the process open for minutes after the report)
+process.exit(0);

@@ -898,7 +898,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
       // (a pose that changes on a cut is a jump cut, not a double: its own kind, cut-jump; the eye-line cheat re-aims the faces there)
       for (const w of worst.values())
         out.push({
-          t: +S[i + 1].t.toFixed(4),
+          // (the output frame it shows in: render it with frames.ts --at t)
+          t: +S[i + 1].frameT.toFixed(4),
           kind: cut(i) ? 'cut-jump' : w.kind,
           a: w.owner,
           b: where(i) + (tag || !w.seen ? ` (${[tag, w.seen ? '' : 'off screen'].filter(Boolean).join(', ')})` : ''),
@@ -934,7 +935,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
       const c = S[i + 1].cam!;
       const fwd = V(0, 0, -1).applyQuaternion(c.q).multiplyScalar(Math.min(3, c.focus)).add(c.p);
       out.push({
-        t: +S[i + 1].t.toFixed(4),
+        t: +S[i + 1].frameT.toFixed(4),
         kind,
         a: 'camera',
         b: where(i) + sfx,
