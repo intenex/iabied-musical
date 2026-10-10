@@ -8,7 +8,7 @@ import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSp
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
-import { DIMS, type CharId } from './rig.ts';
+import { BONES, DIMS, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
@@ -52,6 +52,9 @@ const smoothInv = (y: number) => {
   }
   return (lo + hi) / 2;
 };
+
+/** ?toyposelog: log every pose's joints (world) to globalThis.__toyPoseLog (the sub-frame continuity probe) */
+const POSE_LOG = typeof location !== 'undefined' && location.search.includes('toyposelog');
 
 /** how far the eye-lines cheat toward the lens in two-shots (0 = true eye-lines) */
 export const EYE_CHEAT = 0.35;
@@ -151,6 +154,20 @@ const MUG_GRIP_DROP = 0.014;
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
 const HAND_LEN = 0.098;
 /** what stands on the table that a free hand must clear: radius and height (m) */
+/** the rest pose eases in from this share of the way through a sit's settling (u: 1 = seated), and out as a stand starts */
+const REST_IN = 0.85;
+/** how high over the table's top the wrists carry the hands on and off it as a sit ends or a stand-up begins (m at S 1.45) */
+const SIT_ARC = 0.07;
+/** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
+const SIT_ARMS = [0.05, 0.9] as const;
+/** the time share a Blocking posture's eased progress (its quadratic in-out) has reached */
+const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
+/** an eye-line eases from what it was on to what it's on now over this (s): the head turns, the eyes follow */
+const LOOK_TURN = 0.28;
+/** a talking hand's beats ease in and out over ± this round each line's start and end (s) */
+const TALK_EASE = 0.15;
+/** a hand inside a box on the table goes out through its nearest side, sharing the push with any side within this (m) */
+const AVOID_SIDE_BLEND = 0.02;
 const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
 /** the least distance between two free hands, any part to any part (m at S 1.45): closer, the toy's fat hands meet */
 const HANDS_APART = 0.075;
@@ -324,8 +341,20 @@ export function along(path: XZ[], s: number) {
   return { x: b[0], z: b[1], yaw: 0 };
 }
 
+/** a walk's heading is the chord over ±HEADING_WIN m of the path round where it is: continuous along it (a polyline's own
+ * segment headings step at every corner: the smoothed round-the-chair path turned the body up to 0.6 rad between two
+ * sub-frames, and the arms and the swinging foot jumped 5-14 cm: 13's double image) */
+const HEADING_WIN = 0.12;
+export function headingAt(path: XZ[], s: number, L = pathLength(path)) {
+  if (L < 1e-4) return along(path, s).yaw;
+  const a = along(path, clamp(s - HEADING_WIN, 0, L)), b = along(path, clamp(s + HEADING_WIN, 0, L));
+  return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
 /** a shoe's sole on the floor plan (foot space, m at S 1: origin at the ankle): half-width, half-length, and its centre ahead of the ankle */
 const SOLE = { hw: 0.036, hl: 0.062, zc: 0.028 };
+/** a swinging sole pushed out of the planted one: ways within this of the shortest share the push (m) */
+const SOLE_BLEND = 0.015;
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
 const ARRIVE = { max: 0.7, ease: 0.7 };
 
@@ -336,6 +365,8 @@ interface Gait {
   /** -1..1: which leg swings forward (+ = right), for arm swing and shoulder counter-rotation */
   swing: number;
   bob: number;
+  /** 0..1: the walk's carriage (lean, pitch, the arms' swing) against the standing pose's, eased at both ends */
+  carry: number;
 }
 
 /**
@@ -367,7 +398,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const spotAt = (foot: 'L' | 'R', s: number) => {
     const a = along(path, s);
     // feet turn into the walk, and out of it to the arrival facing
-    const fy = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
+    const fy = lerpAngle(lerpAngle(yawIn, headingAt(path, s, L), ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
     // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
     // round, or rounds a corner, never crosses the legs
     const lat = leftOf(fy).multiplyScalar(Dm.hipX * 1.05 * (foot === 'L' ? 1 : -1));
@@ -402,59 +433,95 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     const s = moving ? from.s + (to.s - from.s) * e : from.s;
     const off = moving ? from.off.clone().lerp(to.off, e) : from.off;
     const h = moving ? Math.sin(Math.PI * w) * lift * Math.min(1, (to.s - from.s) / (step * 0.8)) : 0;
-    const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (w < 0.5 ? -0.6 : 1) : 0;
+    // (toe down as it lifts, up as it reaches for the heel strike: the change eased through mid-swing, where it flipped from
+    // −0.21 to +0.35 rad between two sub-frames)
+    const pitch = moving ? 0.35 * Math.sin(Math.PI * w) * (-0.6 + 1.6 * ss(0.3, 0.7, w)) : 0;
     const sp = spotAt(foot, s);
     return { pos: sp.p.add(off).setY(Dm.ankle + h), yaw: sp.fy + (foot === 'L' ? 0.12 : -0.12), pitch };
   };
   const feet = { L: footAt('L'), R: footAt('R') };
   // the swinging foot passes beside the planted one, never through it: a turn (into a chair, round a corner) can bring
-  // its arc across the other's toe or heel. Its sole is moved out of the planted one's (plus a gap) the shortest way:
-  // out to its own side, or ahead of the toe, or behind the heel (never across to the other side: the legs would cross)
+  // its arc across the other's toe or heel. Its sole is moved out of the planted one's (plus a gap) the shortest way
+  // (the two soles' least separating push, over both soles' sides), the ways nearly as short sharing it: the shortest of
+  // three fixed ways (out, ahead, behind), each counted from the corners inside, was a step function, and the foot jumped
+  // 5-12 cm between two sub-frames as June stepped round her chair (13 at 6.5 s)
   {
     const sw = feet[mover], pl = feet[mover === 'L' ? 'R' : 'L'];
     const S = Dm.ankle / 0.055;
     const hw = SOLE.hw * S, hl = SOLE.hl * S, zc = SOLE.zc * S, gap = 0.012;
-    const out = mover === 'L' ? 1 : -1;
+    const rect = (p: THREE.Vector3, yaw: number, gp: number) => {
+      const f = V(Math.sin(yaw), 0, Math.cos(yaw)), q = leftOf(yaw);
+      const c = p.clone().addScaledVector(f, zc);
+      return { f, q, pts: [-1, 1].flatMap((lx) => [-1, 1].map((lz) => c.clone().addScaledVector(q, lx * (hw + gp)).addScaledVector(f, lz * (hl + gp)))) };
+    };
     for (let it = 0; it < 2; it++) {
-      const pf = V(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), pq = leftOf(pl.yaw).multiplyScalar(out);
-      const sf = V(Math.sin(sw.yaw), 0, Math.cos(sw.yaw)), sq = leftOf(sw.yaw);
-      // the push each way would need: out to the side, ahead, behind
-      let side = 0, ahead = 0, behind = 0, hit = false;
-      for (const lx of [-1, 0, 1])
-        for (const lz of [-1, 0, 1]) {
-          const rel = sw.pos.clone().addScaledVector(sq, lx * hw).addScaledVector(sf, zc + lz * hl).sub(pl.pos);
-          const x = rel.dot(pq), z = rel.dot(pf) - zc;
-          if (Math.abs(x) >= hw + gap || Math.abs(z) >= hl + gap) continue;
-          hit = true;
-          side = Math.max(side, hw + gap - x);
-          ahead = Math.max(ahead, hl + gap - z);
-          behind = Math.max(behind, hl + gap + z);
+      const A = rect(sw.pos, sw.yaw, 0), B = rect(pl.pos, pl.yaw, gap);
+      const cands: { d: THREE.Vector3; n: number }[] = [];
+      let apart = false;
+      for (const ax of [A.f, A.q, B.f, B.q]) {
+        const pa = A.pts.map((p) => p.dot(ax)), pb = B.pts.map((p) => p.dot(ax));
+        const aMin = Math.min(...pa), aMax = Math.max(...pa), bMin = Math.min(...pb), bMax = Math.max(...pb);
+        if (aMin >= bMax || aMax <= bMin) {
+          apart = true;
+          break;
         }
-      if (!hit) break;
-      const m = Math.min(side, ahead, behind);
-      if (m === side) sw.pos.addScaledVector(pq, side);
-      else if (m === ahead) sw.pos.addScaledVector(pf, ahead);
-      else sw.pos.addScaledVector(pf, -behind);
+        cands.push({ d: ax, n: bMax - aMin }, { d: ax.clone().negate(), n: aMax - bMin });
+      }
+      if (apart) break;
+      const m = Math.min(...cands.map((c) => c.n));
+      const push = V();
+      let W = 0;
+      for (const c of cands) {
+        const w = Math.max(0, 1 - (c.n - m) / SOLE_BLEND);
+        push.addScaledVector(c.d, c.n * w);
+        W += w;
+      }
+      sw.pos.addScaledVector(push, 1 / W);
     }
   }
   const a = along(path, D);
-  const yaw = lerpAngle(lerpAngle(yawIn, a.yaw, ss(0, 0.22, u)), yawOut, ss(0.78, 1, u));
+  const yaw = lerpAngle(lerpAngle(yawIn, headingAt(path, D, L), ss(0, 0.22, u)), yawOut, ss(0.78, 1, u));
   // the pelvis over the feet: travel along the path, sway toward the stance foot, bob highest at mid-swing
+  // (the sway peaks over the stance foot at mid-swing and is back on the path as each foot lands: held at 0.12 through the
+  // step, the pelvis jumped 3-6 cm sideways as the stance changed feet: 13's June doubled at 2.1 s)
   const stance = mover === 'R' ? feet.L.pos : feet.R.pos;
   const moving = n > 0 && u > 0 && u < 1;
   const bob = moving ? 0.5 - 0.5 * Math.cos(2 * Math.PI * w) : 1;
-  const px = a.x + (stance.x - a.x) * 0.12 * (moving ? 1 : 0);
-  const pz = a.z + (stance.z - a.z) * 0.12 * (moving ? 1 : 0);
+  const sway = moving ? 0.16 * Math.sin(Math.PI * w) : 0;
+  const px = a.x + (stance.x - a.x) * sway;
+  const pz = a.z + (stance.z - a.z) * sway;
+  // (the walk's own carriage, eased in over the first step and out over the last, so it sets off from and arrives at
+  // the standing pose's: the pelvis height, the lean, the pitch and the arms; it jumped 2-4 cm at the handovers)
+  const carry = walkCarry(D, L, per);
   // keep the legs in reach: never higher than the nearer foot allows
-  const legL = Dm.thigh + Dm.shin;
-  let py = Dm.hip * 0.975 - 0.014 + 0.016 * bob;
-  for (const f of [feet.L.pos, feet.R.pos]) {
-    const dxz = Math.hypot(f.x - px, f.z - pz);
-    const maxY = f.y + Math.sqrt(Math.max(0, (legL * 0.995) ** 2 - dxz * dxz));
-    py = Math.min(py, maxY);
-  }
+  const pelvis = V(px, Dm.hip * 0.985 + (Dm.hip * -0.01 - 0.014 + 0.016 * bob) * carry, pz);
+  pelvis.y = legReachY(c, pelvis, yaw, feet);
   const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
-  return { pelvis: V(px, py, pz), yaw, feet, swing, bob };
+  return { pelvis, yaw, feet, swing, bob, carry };
+}
+/**
+ * the highest the pelvis may stand over these feet: each leg, from ITS hip joint (out to its side of the pelvis) to its
+ * ankle, at most LEG_REACH of thigh + shin. (From the pelvis's centre, a foot planted toward the other side, rounding a
+ * chair, read in reach while its own hip was further: the leg went straight past its reach, the ankle lifted off its
+ * spot and the knee flicked 2-4 cm between two sub-frames as it bent again)
+ */
+const LEG_REACH = 0.985;
+function legReachY(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, feet: { L: FootPose; R: FootPose }) {
+  const D = c.dims;
+  const reach = (D.thigh + D.shin) * LEG_REACH;
+  let y = pelvis.y;
+  for (const s of ['L', 'R'] as const) {
+    const hip = pelvis.clone().addScaledVector(leftOf(yaw), D.hipX * (s === 'L' ? 1 : -1)).addScaledVector(fwdOf(yaw), 0.004 * c.S);
+    const f = feet[s].pos;
+    const dxz = Math.hypot(f.x - hip.x, f.z - hip.z);
+    y = Math.min(y, f.y + Math.sqrt(Math.max(0, reach * reach - dxz * dxz)));
+  }
+  return y;
+}
+/** how much of the walk's carriage (vs the standing pose) at distance D of L: 0 at both ends, 1 a step in */
+function walkCarry(D: number, L: number, per: number) {
+  const r = Math.min(per * 0.8, L * 0.3);
+  return r > 1e-4 ? ss(0, r, D) * ss(0, r, L - D) : 0;
 }
 
 // ------------------------------------------------------------------ emotion → face
@@ -495,6 +562,8 @@ interface ActorPlan {
   leans: { t: number; v: number }[];
   /** @do X look <what> [secs]: when each look starts and ends */
   looks: { t0: number; t1: number; what: string }[];
+  /** each of this actor's lines, and the talking hand's energy on it (as the Director's cue reckons it) */
+  talk: { t0: number; t1: number; e: number }[];
   seed: number;
 }
 
@@ -666,24 +735,35 @@ function scanPostures(scene: SceneInfo) {
   return out;
 }
 
-/** every actor's walks in a scene, [start, end] (once per scene) */
+/**
+ * every actor's walks in a scene, [start, end] (once per scene), at the Blocking's own times (t − walkT·dur on a sample
+ * inside the walk): found on a 25 ms grid, a walk's end read up to 25 ms late, and the arrival facing and the standing
+ * feet switched over between the true end and the grid's (13's June turned between two sub-frames as she arrived)
+ */
 function scanWalks(scene: SceneInfo) {
   const out = new Map<string, { t0: number; t1: number; to: string }[]>();
-  const open = new Map<string, { t0: number; to: string }>();
+  const open = new Map<string, { t0: number; t1: number; to: string }>();
   for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.025) {
     const st = scene.blocking.at(t);
     for (const [id, a] of Object.entries(st.actors)) {
       if (!out.has(id)) out.set(id, []);
       const walking = a.walkT > 0 && a.walkT < 1 && a.u < 1;
-      const o = open.get(id);
-      if (walking && !o) open.set(id, { t0: t, to: a.to });
+      let o = open.get(id);
+      const t0 = t - a.walkT * a.walkDur;
+      // (a new walk taking over from one cut short ends the old where the new one starts)
+      if (walking && o && (a.to !== o.to || Math.abs(t0 - o.t0) > 1e-3)) {
+        out.get(id)!.push({ ...o, t1: Math.min(o.t1, t0) });
+        open.delete(id);
+        o = undefined;
+      }
+      if (walking && !o) open.set(id, { t0, t1: t0 + a.walkDur, to: a.to });
       if (!walking && o) {
-        out.get(id)!.push({ t0: o.t0, t1: t, to: o.to });
+        out.get(id)!.push({ t0: o.t0, t1: Math.min(o.t1, t), to: o.to });
         open.delete(id);
       }
     }
   }
-  for (const [id, o] of open) out.get(id)!.push({ t0: o.t0, t1: scene.timing.duration, to: o.to });
+  for (const [id, o] of open) out.get(id)!.push({ t0: o.t0, t1: Math.min(o.t1, scene.timing.duration), to: o.to });
   return out;
 }
 
@@ -835,7 +915,8 @@ export class Performer {
         if (verb === 'give' && a2 === id) hands.push({ t: e.t, verb: 'hold', prop: a1, hand: HELD_BOTH.has(a1) ? 'B' : 'R' });
       }
       hands.sort((a, b) => a.t - b.t);
-      this.plans.set(id, { id, c, mouth, laughs, hands, leans, looks, seed: [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) });
+      const talk = T.lines.filter((l) => l.speaker === id).map((l) => ({ t0: l.t0, t1: l.t1, e: Math.min(1, 0.35 + 0.65 * (l.emph.length ? 1 : 0.4) * (l.tags.some((g) => /quiet|soft|barely|tired|sleep/.test(g)) ? 0.4 : 1)) }));
+      this.plans.set(id, { id, c, mouth, laughs, hands, leans, looks, talk, seed: [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) });
     }
   }
 
@@ -949,6 +1030,15 @@ export class Performer {
 
   private ctx: PerformCtx | null = null;
 
+  /** (?toyposelog) each actor's wrists and pelvis after each stage of bodyFor */
+  private traces = new Map<CastId, [string, number[], number[], number[]][]>();
+  private traceFor(id: CastId) {
+    const tr: [string, number[], number[], number[]][] = [];
+    this.traces.set(id, tr);
+    const r = (v: THREE.Vector3) => v.toArray().map((x) => +x.toFixed(4));
+    return (stage: string, b: BodyPose) => tr.push([stage, r(b.arms.L.wrist), r(b.arms.R.wrist), r(b.pelvis)]);
+  }
+
   pose(f: StageFrame, ctx: PerformCtx): PropHold[] {
     this.lastState = f.state;
     this.lastFrame = f;
@@ -981,6 +1071,10 @@ export class Performer {
         b.plan.c.pose(b.body);
       }
     }
+    const tr = (stage: string) => {
+      if (POSE_LOG) for (const [id, b] of bodies) this.traces.get(id)?.push([stage, b.plan.c.jointWorld('handL').toArray(), b.plan.c.jointWorld('handR').toArray(), b.body.pelvis.toArray()]);
+    };
+    tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
     const [x0, z0, x1, z1] = TABLE.rect;
     for (const [id, b] of bodies) {
@@ -989,15 +1083,19 @@ export class Performer {
         // (a hand reaching for something on the table rests on the top too: the fingers closing on June's spoon dipped 1.5 cm in)
         if (this.busyHands.get(id)?.has(s) && !this.pickingHands.has(`${id}|${s}`)) continue;
         const w = b.body.arms[s].wrist;
-        if (w.x < x0 - 0.05 || w.x > x1 + 0.05 || w.z < z0 - 0.05 || w.z > z1 + 0.05 || w.y > TABLE.top + 0.15) continue;
-        const low = b.plan.c.handLowest(s);
-        if (low < TABLE.top + 0.002) {
-          w.y += TABLE.top + 0.003 - low;
+        if (w.x < x0 - 0.25 || w.x > x1 + 0.25 || w.z < z0 - 0.25 || w.z > z1 + 0.25) continue;
+        // (each part of the hand by where it is: over the top it rests on it, easing off over 2 cm beyond the edge; judged
+        // by the wrist alone, cut off at 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two
+        // sub-frames: 13's June standing up)
+        const { need } = b.plan.c.handBelow(s, TABLE.top + 0.003, (x, z) => 1 - ss(0, 0.02, Math.max(x0 - x, x - x1, z0 - z, z - z1)));
+        if (need > 0) {
+          w.y += need;
           moved = true;
         }
       }
       if (moved) b.plan.c.pose(b.body);
     }
+    tr('table');
     // a reach the arm falls short of on the rig (shoulderAt only estimates the shoulder: a lean bends the spine
     // higher up, so the hand stopped 8-25 cm short of a glass or a box's side): lean in further, measured on the
     // posed hand, up to the goal's cap, and pose again
@@ -1015,6 +1113,7 @@ export class Performer {
         b.plan.c.pose(b.body);
       }
     }
+    tr('reach');
     // a forearm over the table lies ON it, never in it (a page or a cup held low rested the wrist 1 cm into the top
     // and the phone): its posed capsule, elbow to wrist, is lifted by the wrist until its underside clears the top
     for (const [, b] of bodies) {
@@ -1043,6 +1142,13 @@ export class Performer {
         if (!moved) break;
         c.pose(b.body);
       }
+    }
+    tr('fore');
+    // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
+    if (POSE_LOG) {
+      const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
+      this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
   }
@@ -1095,7 +1201,14 @@ export class Performer {
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
       const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
       const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1);
-      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.04, spine: { lean: 0.05, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
+      // (the standing weight shift's slow sway carries on through the walk: it set off and arrived with a jump of up to 2 cm)
+      this.weightShift(plan, body, t, 1);
+      const dy = legReachY(c, body.pelvis, body.yaw, body.feet) - body.pelvis.y;
+      if (dy < 0) {
+        body.pelvis.y += dy;
+        for (const s of ['L', 'R'] as const) body.arms[s].wrist.y += dy;
+      }
       if (typeof location !== 'undefined' && location.search.includes('toywalkdebug')) console.warn(`[toy-walk] ${plan.id} t ${t.toFixed(3)} u ${st.u.toFixed(3)} yaw ${g.yaw.toFixed(2)} L ${g.feet.L.pos.x.toFixed(3)},${g.feet.L.pos.y.toFixed(3)},${g.feet.L.pos.z.toFixed(3)} ${g.feet.L.yaw.toFixed(2)} R ${g.feet.R.pos.x.toFixed(3)},${g.feet.R.pos.y.toFixed(3)},${g.feet.R.pos.z.toFixed(3)} ${g.feet.R.yaw.toFixed(2)}`);
     } else if (at.seat && (st.posture === 'sit' || st.postureU < 1)) {
       // the chair is slid out by o: the seat (and the seated body) with it
@@ -1141,9 +1254,32 @@ export class Performer {
       body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + 0.4 * dip };
       body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
       // arms: off the table while moving, onto it as they settle
-      if (u < 0.999) body.arms = mixArms(armsHanging(c, body.pelvis, body.yaw, 0.2), seated.arms, ss(0.65, 1, u));
+      // the arms between the table and the sides, on a path that never straddles the table's edge: up off the top, out
+      // past the edge at that height, then down to hang (the reverse onto it). Blended straight, the hands swept down
+      // through the edge, fingers into the top, and the table's lift threw them up and down again between two sub-frames
+      // (13's June and Felix standing up); the hanging arms lean with the body only once it's on its way (leaning 0.2 at
+      // u = 0 they jumped 7-9 cm forward as a sit began, and back as a stand-up handed over to a walk)
+      // (paced by the sit's own clock, not its eased progress: through two eases the hands flew 10-13 m/s)
+      if (u < 0.999) {
+        const lin = st.posture === 'sit' ? easeInv(st.postureU) : 1 - easeInv(st.postureU);
+        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), seated.arms, clamp((lin - SIT_ARMS[0]) / (SIT_ARMS[1] - SIT_ARMS[0]), 0, 1));
+      }
       // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
-      if (u > 0.999) this.restPose(plan, body, t, seatO);
+      // (eased in over the sit's last REST_IN, out over the stand's first: it replaced the sitting arms at once as the sit
+      // ended, the hand flying 20-30 cm between two sub-frames: 13's June at 7.67 s)
+      const restK = ss(REST_IN, 1, u);
+      if (restK >= 1) this.restPose(plan, body, t, seatO);
+      else if (restK > 0) {
+        const rest: BodyPose = { ...body, spine: { ...body.spine } };
+        this.restPose(plan, rest, t, seatO);
+        body.arms = mixArms(body.arms, rest.arms, restK);
+        const l0 = body.spine?.lean ?? 0;
+        body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK };
+        const h = this.headAdd.get(rest);
+        if (h) this.headAdd.set(body, { yaw: h.yaw * restK, pitch: h.pitch * restK, roll: h.roll * restK });
+      }
+      // (standing up, the weight shift comes in as the hips leave the seat: it appeared at once as the stand ended)
+      if (u < 1) this.weightShift(plan, body, t, 1 - u);
       // the persistent lean (lean-in / sit-back)
       const lean = this.leanAt(plan, t) * u;
       if (lean !== 0) applyLean(c, body, lean, seatO);
@@ -1231,20 +1367,19 @@ export class Performer {
       }
       if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
-      const sway = noise1(t * 0.18, plan.seed) * 0.02;
-      body.pelvis.addScaledVector(leftOf(body.yaw), sway);
-      // (the arms hang from the shoulders, which ride the hips: the hands sway with them, or the hips swing into a
-      // hanging forearm: Okafor's robe in 10)
-      for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), sway);
-      body.roll = (body.roll ?? 0) - sway * 2;
+      this.weightShift(plan, body, t, 1);
     }
+    const trace = POSE_LOG ? this.traceFor(plan.id) : null;
+    trace?.('base', body);
     body.breath = 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
-    this.talkBeats(plan, body, cue, t, at, sitBlend > 0.98);
+    this.talkBeats(plan, body, cue, t, at, sitBlend);
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
+    trace?.('beats+gesture', body);
     this.elbowLifted.clear();
     const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
     this.busyHands.set(plan.id, busy);
+    trace?.('hands', body);
     if (opNow?.nudge && opNow.hand && opNow.contact && opNow.push) {
       // the back of the full hand against the door just above its bar, riding the push, then back to the hold
       const s = opNow.hand;
@@ -1281,10 +1416,13 @@ export class Performer {
       a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(leftOf(body.yaw).multiplyScalar(s === 'L' ? 0.6 : -0.6).add(V(0, -1, 0)), k);
       busy.add(s);
     }
+    trace?.('op', body);
     // the lamp switched at the wall: a fingertip on the rocker
     this.switchHand(plan, body, t, busy);
+    trace?.('switch', body);
     // free hands never land on (or in) the glass, the mugs or the kettle standing on the table
     this.avoidTableProps(plan, body, f, busy);
+    trace?.('avoid', body);
     // two free hands never meet: the hands (wrist to fingertips) keep a hand's width apart, pushed out sideways
     // (a drift, a beat or the rest pose's inward turn can bring the fingertips together)
     if (!busy.has('L') && !busy.has('R')) {
@@ -1303,6 +1441,7 @@ export class Performer {
         body.arms.R.wrist.addScaledVector(lft, -(apart - L) / 2);
       }
     }
+    trace?.('apart', body);
     // a wrist that comes in front of the chest, inside the shoulder line, takes its elbow out to the side, so the
     // short upper arm swings clear of the wide chest instead of through it
     {
@@ -1324,11 +1463,13 @@ export class Performer {
       keepAboveTable(a.wrist, c);
       if (busy.has(s)) continue;
       const [x0, z0, x1, z1] = TABLE.rect;
-      const onTable = a.wrist.x > x0 && a.wrist.x < x1 && a.wrist.z > z0 && a.wrist.z < z1;
+      // (eased over the top's last 3 cm in, not switched at its edge: the fingers flattened between two sub-frames)
+      const inside = Math.min(a.wrist.x - x0, x1 - a.wrist.x, a.wrist.z - z0, z1 - a.wrist.z);
       const palmDown = V(0, 1, 0).applyQuaternion(a.hand).y;
-      const near = onTable ? (1 - ss(0.03, 0.07, a.wrist.y - TABLE.top)) * ss(0.4, 0.8, palmDown) : 0;
+      const near = ss(0, 0.03, inside) * (1 - ss(0.03, 0.07, a.wrist.y - TABLE.top)) * ss(0.4, 0.8, palmDown);
       if (near > 0) a.fingers = mixFingers(a.fingers ?? HANDS.rest, TABLE_FINGERS, near);
     }
+    trace?.('keep', body);
     return body;
   }
 
@@ -1416,15 +1557,23 @@ export class Performer {
     this.arrivals.set(key, out);
     return out;
   }
+  /**
+   * (the facings are sampled on a grid fixed in the scene's time, every span/4 s, each weighted by a triangle round t
+   * that slides with it: on a grid that moved with t, a facing that changes at once (a hand off the wall switch, a
+   * look) came through the mean as nine steps, each turning the body up to 0.2 rad between two sub-frames)
+   */
   private faceYawRaw(id: CastId, t: number, f: StageFrame) {
     const v = V();
-    for (let k = -4; k <= 4; k++) {
-      const tk = t + (k / 4) * STAND_TURN.span;
+    const h = STAND_TURN.span / 4, W = STAND_TURN.span + h;
+    const now = this.standingAt(id, t);
+    for (let i = Math.ceil((t - W) / h); i * h < t + W; i++) {
+      const tk = i * h;
+      const wt = W - Math.abs(tk - t);
+      if (wt <= 0) continue;
       const stk = this.standingAt(id, tk);
       // (only over the stretch spent standing here: never averaged into a walk or a seat)
-      const now = this.standingAt(id, t);
       if (!stk || !now || stk.to !== now.to || (stk.walkT > 0 && stk.walkT < 1 && stk.u < 1) || stk.posture === 'sit') continue;
-      v.add(fwdOf(this.faceYawAt(id, tk, f)).multiplyScalar(5 - Math.abs(k)));
+      v.add(fwdOf(this.faceYawAt(id, tk, f)).multiplyScalar(wt));
     }
     return v.lengthSq() > 1e-8 ? Math.atan2(v.x, v.z) : this.faceYawAt(id, t, f);
   }
@@ -1684,8 +1833,44 @@ export class Performer {
     this.headAdd.set(body, R.head);
   }
 
+  /**
+   * a standing actor's slow weight shift (k of it): the hips sway side to side and the hands, hanging from the shoulders
+   * that ride them, sway along (or the hips swing into a hanging forearm: Okafor's robe in 10)
+   */
+  private weightShift(plan: ActorPlan, body: BodyPose, t: number, k: number) {
+    const sway = noise1(t * 0.18, plan.seed) * 0.02 * k;
+    body.pelvis.addScaledVector(leftOf(body.yaw), sway);
+    for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), sway);
+    body.roll = (body.roll ?? 0) - sway * 2;
+  }
+
+  /**
+   * the arms b of the way from hanging (0) to resting on the table (1): lifted off the top (b 1 → 0.7), carried out past
+   * its edge at SIT_ARC over it (0.75 → 0.3), then down to hang (0.35 → 0); the hand keeps the table's turn while it
+   * lifts and takes the hanging one as it goes out. A hanging wrist far from the table goes straight.
+   */
+  private sitArms(c: ToyCharacter, H: { L: ArmPose; R: ArmPose }, T: { L: ArmPose; R: ArmPose }, b: number): { L: ArmPose; R: ArmPose } {
+    if (b <= 0) return H;
+    if (b >= 1) return T;
+    const carry = TABLE.top + SIT_ARC * (c.S / 1.45);
+    const kUp = ss(0.72, 1, b), kOut = ss(0.3, 0.78, b), kDown = ss(0, 0.38, b), kq = ss(0.2, 0.75, b);
+    const m = (h: ArmPose, t: ArmPose): ArmPose => {
+      const yTable = t.wrist.y + (Math.max(carry, t.wrist.y) - t.wrist.y) * (1 - kUp);
+      const wrist = h.wrist.clone().lerp(t.wrist, kOut);
+      wrist.y = h.wrist.y + (yTable - h.wrist.y) * kDown;
+      return {
+        wrist,
+        hand: h.hand.clone().slerp(t.hand, kq),
+        pole: (h.pole ?? V(0, -1, 0)).clone().lerp(t.pole ?? V(0, -1, 0), b),
+        fingers: mixFingers(h.fingers ?? HANDS.relaxed, t.fingers ?? HANDS.relaxed, kq),
+        shrug: (h.shrug ?? 0) * (1 - b) + (t.shrug ?? 0) * b,
+      };
+    };
+    return { L: m(H.L, T.L), R: m(H.R, T.R) };
+  }
+
   private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
-    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05);
+    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry);
     const fw = fwdOf(g.yaw);
     for (const s of ['L', 'R'] as const) {
       // the arm opposite the swinging leg swings forward
@@ -1708,17 +1893,33 @@ export class Performer {
   }
 
   // ---------------------------------------------------------------- talking beats
-  private talkBeats(plan: ActorPlan, body: BodyPose, cue: ActorCue, t: number, at: { yaw: number }, seated: boolean) {
-    if (!cue.speaking || cue.energy <= 0.05) return;
+  /**
+   * the talking hand's energy at t: each line's, eased in over TALK_EASE round its start and out round its end (the
+   * cue's energy is a step: the hand jumped 2-3 cm as a line began and ended, 13's Felix at 1.0 and 5.0 s)
+   */
+  private talkEnergy(plan: ActorPlan, t: number) {
+    let e = 0, on = 0;
+    for (const l of plan.talk) {
+      if (t < l.t0 - TALK_EASE || t > l.t1 + TALK_EASE) continue;
+      const w = ss(l.t0 - TALK_EASE, l.t0 + TALK_EASE, t) * (1 - ss(l.t1 - TALK_EASE, l.t1 + TALK_EASE, t));
+      e = Math.max(e, l.e * w);
+      on = Math.max(on, w);
+    }
+    return { e, on };
+  }
+  private talkBeats(plan: ActorPlan, body: BodyPose, cue: ActorCue, t: number, at: { yaw: number }, sitBlend: number) {
+    const te = this.talkEnergy(plan, t);
+    if (te.on <= 0) return;
     const c = plan.c;
     const s: 'L' | 'R' = plan.seed % 2 ? 'R' : 'L';
     const a = body.arms[s];
-    const k = cue.energy * (0.5 + 0.5 * cue.nod);
+    const k = te.e * (0.5 + 0.5 * cue.nod);
     const fw = fwdOf(body.yaw);
     const lft = leftOf(body.yaw);
     const sg = s === 'L' ? 1 : -1;
     // the hand lifts off the table (or rises at the waist) and turns palm-up-ish on stressed words
-    const lift = (seated ? 0.06 : 0.08) * k + 0.012 * Math.sin(t * 2.3 + plan.seed);
+    // (seated or standing by how far through a sit it is: a flag flipped the lift 2 cm at the sit's end)
+    const lift = (0.08 - 0.02 * ss(0.9, 1, sitBlend)) * k + 0.012 * Math.sin(t * 2.3 + plan.seed) * te.on;
     a.wrist.addScaledVector(UP, lift).addScaledVector(fw, 0.03 * k).addScaledVector(lft, 0.02 * sg * k);
     a.hand = a.hand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -sg * 0.7 * k));
     a.fingers = mixFingers(a.fingers ?? HANDS.rest, HANDS.open, 0.6 * k);
@@ -2059,15 +2260,25 @@ export class Performer {
       // holds isn't an obstacle, and a two-handed carry is left to its own path)
       if (busy.has(s) && this.heldHands(plan, t).size > 1) continue;
       const a = body.arms[s];
+      // (every push here is continuous in where the hand is, so a hand moving past a prop is never thrown between two
+      // sub-frames: the pushes of the points along the hand are blended by their size, not the biggest taken; a box's
+      // sides by how near each is; a cup's push fades out over the 4 cm above its rim, not cut off at 3: 13's June's hand
+      // jumped 7 cm as it rose past her mug)
       for (let it = 0; it < 3; it++) {
         const Z = V(0, 0, 1).applyQuaternion(a.hand);
         const push = V();
+        let wSum = 0;
+        const add = (v: THREE.Vector3) => {
+          const w = v.lengthSq();
+          push.addScaledVector(v, w);
+          wSum += w;
+        };
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
           const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
           for (const o of boxes) {
             const q = p.clone().applyMatrix4(o.inv);
             if (!o.b.containsPoint(q)) continue;
-            // out through the nearest side (never down through the bottom)
+            // out through the nearest side (never down through the bottom); sides nearly as near share the push
             const cand = [
               V(o.b.min.x - q.x, 0, 0),
               V(o.b.max.x - q.x, 0, 0),
@@ -2075,25 +2286,36 @@ export class Performer {
               V(0, 0, o.b.max.z - q.z),
               V(0, o.b.max.y - q.y, 0),
             ];
-            cand.sort((x, y) => x.length() - y.length());
-            const len = cand[0].length();
-            const v = cand[0].clone().transformDirection(o.m).multiplyScalar(len);
-            if (v.length() > push.length()) push.copy(v);
+            const lens = cand.map((x) => x.length());
+            const lo = Math.min(...lens);
+            const v = V();
+            let ws = 0;
+            cand.forEach((x, i) => {
+              const w = Math.max(0, 1 - (lens[i] - lo) / AVOID_SIDE_BLEND);
+              v.addScaledVector(x, w);
+              ws += w;
+            });
+            v.multiplyScalar(1 / ws);
+            // (a blend of two sides is shorter than either: scaled back to the nearest one's length)
+            const vl = v.length();
+            if (vl > 1e-6) add(v.multiplyScalar(lo / vl).transformDirection(o.m).multiplyScalar(lo));
           }
         }
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
           const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
           for (const o of obst) {
-            if (p.y > o.c.y + o.h + 0.03 || p.y < o.c.y - 0.03) continue;
+            const wv = (1 - ss(o.c.y + o.h + 0.01, o.c.y + o.h + 0.05, p.y)) * ss(o.c.y - 0.05, o.c.y - 0.01, p.y);
+            if (wv <= 0) continue;
             const d = V(p.x - o.c.x, 0, p.z - o.c.z);
             const need = o.r + 0.05 * S1;
             const L = d.length();
             if (L >= need) continue;
             const dir = L > 1e-4 ? d.multiplyScalar(1 / L) : leftOf(body.yaw);
-            const v = dir.multiplyScalar(need - L);
-            if (v.length() > push.length()) push.copy(v);
+            add(dir.multiplyScalar((need - L) * wv));
           }
         }
+        if (wSum < 1e-12) break;
+        push.multiplyScalar(1 / wSum);
         if (push.lengthSq() < 1e-8) break;
         a.wrist.add(push);
       }
@@ -2840,25 +3062,78 @@ export class Performer {
     return null;
   }
 
+  /**
+   * each actor's eye-line as a list of changes (what they look at, from when), on a 1/120 s grid of the scene's own time:
+   * reading a held letter or phone, an @do look, the Director's cue (once per scene, lazily)
+   */
+  private lookTracks = new Map<CastId, { t: number; name: string | null }[]>();
+  private lookTrack(plan: ActorPlan) {
+    let tr = this.lookTracks.get(plan.id);
+    if (tr) return tr;
+    tr = [];
+    const h = 1 / 120;
+    for (let i = 0; i * h <= this.scene.timing.duration + 0.05; i++) {
+      const t = i * h;
+      const st = this.scene.blocking.at(t).actors[plan.id];
+      if (!st) continue;
+      const held = st.hold.L ?? st.hold.R;
+      const reads = (held === 'letter' || held === 'phone') && this.readingAt(plan, t, st).read > 0.5;
+      const name = reads ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      if (!tr.length || tr[tr.length - 1].name !== name) tr.push({ t: i === 0 ? -1e9 : t, name });
+    }
+    this.lookTracks.set(plan.id, tr);
+    return tr;
+  }
+  private lookIndex(plan: ActorPlan, t: number) {
+    const tr = this.lookTrack(plan);
+    let lo = 0, hi = tr.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi + 1) >> 1;
+      if (tr[m].t <= t) lo = m;
+      else hi = m - 1;
+    }
+    return lo;
+  }
+  private lookNameAt(plan: ActorPlan, t: number) {
+    const tr = this.lookTrack(plan);
+    return tr.length ? tr[this.lookIndex(plan, t)].name : null;
+  }
+  /** the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before) */
+  private lookPoint(plan: ActorPlan, t: number, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
+    const tr = this.lookTrack(plan);
+    if (!tr.length) return pointOf(null);
+    const at = (i: number, depth: number): THREE.Vector3 => {
+      const p = pointOf(tr[i].name);
+      if (i === 0 || depth >= 3) return p;
+      const w = minJerk(clamp((t - tr[i].t) / LOOK_TURN, 0, 1));
+      return w >= 1 ? p : at(i - 1, depth + 1).lerp(p, w);
+    };
+    return at(this.lookIndex(plan, t), 0);
+  }
+
   private faceFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, body: BodyPose, precise: boolean): FacePose {
     const c = plan.c;
     const t = f.t;
     // eye-line
     const rd = this.heldBy.get('letter')?.c === c || this.heldBy.get('phone')?.c === c ? this.readingAt(plan, t, st) : { read: 0, show: 0 };
-    const lookName = rd.read > 0.5 ? (this.heldBy.get('letter')?.c === c ? 'letter' : 'phone') : (st.look ?? cue.lookAt);
-    let look: THREE.Vector3 | null = null;
-    let away = false;
-    if (lookName === 'away') away = true;
-    else if (lookName) {
-      look = this.targetPoint(lookName, f, ctx, precise);
-      // cheat toward the lens when looking at another actor
-      if (look && this.plans.has(lookName) && ctx.cheat > 0) look.lerp(ctx.cam, ctx.cheat);
-    }
-    if (!look) {
-      const e = approxHead(c, body);
-      const yaw = body.yaw;
-      look = e.clone().addScaledVector(fwdOf(yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
-    }
+    // (what the eyes are on, eased from the last thing over LOOK_TURN after it changes: the cue's look is a step, and the
+    // head snapped 8-10 cm between two frames at every change, 13's June at 54.0 and 56.8 s)
+    const pointOf = (name: string | null) => {
+      let p: THREE.Vector3 | null = null;
+      if (name && name !== 'away') {
+        p = this.targetPoint(name, f, ctx, precise);
+        // cheat toward the lens when looking at another actor
+        if (p && this.plans.has(name) && ctx.cheat > 0) p.lerp(ctx.cam, ctx.cheat);
+      }
+      if (!p) {
+        const away = name === 'away';
+        p = approxHead(c, body).addScaledVector(fwdOf(body.yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(body.yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
+      }
+      return p;
+    };
+    const lookName = this.lookNameAt(plan, t);
+    const away = lookName === 'away';
+    const look = this.lookPoint(plan, t, pointOf);
     // emotion and disposition
     const base = BASE[c.id] ?? BASE.felix;
     const em = emotionFace(cue.emotion, cue.emotionAmt);
@@ -2969,9 +3244,11 @@ function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: numb
 /** the hand frame's lowest point stays above the table top */
 function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
   const [x0, z0, x1, z1] = TABLE.rect;
-  if (w.x < x0 - 0.02 || w.x > x1 + 0.02 || w.z < z0 - 0.02 || w.z > z1 + 0.02) return;
+  // (eased in over the 4 cm round the top's edge: a wrist low beside the table snapped up 2.5 cm as it came over it)
+  const out = Math.hypot(Math.max(x0 - w.x, 0, w.x - x1), Math.max(z0 - w.z, 0, w.z - z1));
+  const k = 1 - ss(0, 0.04, out);
   const min = TABLE.top + 0.021 * c.S / 1.45;
-  if (w.y < min) w.y = min;
+  if (k > 0 && w.y < min) w.y += (min - w.y) * k;
 }
 
 type GripKind = 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' | 'cupS' | 'cupM' | 'cupL';
