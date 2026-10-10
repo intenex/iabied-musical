@@ -66,11 +66,13 @@ const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSid
  * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
  * frame: June at the door read half as bright as Felix under the lamp)
  */
-const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number }[] = [
+const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number; shut?: number }[] = [
   { name: 'door', x: 1.82, z: -0.7, r: 0.6, gain: 2.0 },
   // at the door's latch side (holding it half open in 10), lit from the landing and seen from there: under the door spot's
-  // key (Felix read 0.60-0.63 there against June's 0.32-0.36 and Okafor's 0.40-0.46)
-  { name: 'door-handle', x: MARK_POS['door-handle'].x, z: MARK_POS['door-handle'].z, r: 0.22, gain: 0.78 },
+  // key (Felix read 0.60-0.63 there against June's 0.32-0.36 and Okafor's 0.40-0.46). `shut`: the gain with the front door
+  // shut (eased to `gain` as it opens to half): the landing's light goes with the door, and at 0.78 Felix's close after
+  // he shut it read 0.32 against June's 0.36 (10 at 35.9 s)
+  { name: 'door-handle', x: MARK_POS['door-handle'].x, z: MARK_POS['door-handle'].z, r: 0.22, gain: 0.78, shut: 0.85 },
   // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
   // (and the shade right overhead lights a standing face more than the model's cone says: its direct light on the skin
   // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
@@ -94,12 +96,15 @@ function exposeDirect(eye: THREE.Vector3) {
   }
   return g;
 }
-function exposeGain(eye: THREE.Vector3) {
+/** the key's gain at a face (EXPOSE_GAIN), with the front door this open (0 shut … 1) */
+function exposeGain(eye: THREE.Vector3, doorOpen: number) {
   let g = 1;
+  const doorK = Math.min(1, doorOpen / (OPENINGS.door.half ?? 0.5));
   for (const e of EXPOSE_GAIN) {
     const d = Math.hypot(eye.x - e.x, eye.z - e.z);
     const k = 1 - smooth01((d - e.r) / e.r);
-    if (k > 0) g = e.gain > 1 ? Math.max(g, 1 + (e.gain - 1) * k) : Math.min(g, 1 + (e.gain - 1) * k);
+    const eg = e.shut === undefined ? e.gain : e.shut + (e.gain - e.shut) * doorK;
+    if (k > 0) g = eg > 1 ? Math.max(g, 1 + (eg - 1) * k) : Math.min(g, 1 + (eg - 1) * k);
   }
   return g;
 }
@@ -1109,7 +1114,7 @@ class ToyLook implements Look {
       const bulbLevel = bulbW.addScaledVector(back, Math.max(0.2, bb) - bb);
       const eW = UP_V.clone().multiplyScalar(EXPOSE.up).add(back).addScaledVector(bulbLevel, EXPOSE.lampSide).normalize();
       const eDir = toView(eW);
-      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye));
+      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye, openness(f.state, 'door')));
       // with the lamp off, a cool fill from the camera's side (the moon and the laptop's spill): the skin keeps its tone,
       // its lit cheek at about two-thirds of the lamp's instead of a third (10 after the switch, 13's dark opening read as
       // a much deeper brown, another person rather than a dark room)
