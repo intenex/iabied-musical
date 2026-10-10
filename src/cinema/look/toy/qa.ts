@@ -60,6 +60,20 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   bright wedge)
  *   occluder        an object near the lens (not the table, a chair or a wall: a prop, the kettle, the plant, the
  *                   lamp shade) standing in front of a person in the frame: foreground clutter over someone
+ *
+ * ── Continuity at the renderer's sub-frames (jumps(); JUMP_TOL) ─────────
+ *   Every output frame is posed at its n sub-frames as cinema.ts renders them (the motion blur averages them) and the
+ *   tracked points (each actor's head, face, neck, chest, pelvis, elbows, wrists, fingers, knees, ankles, toes; every
+ *   prop, held or resting; the chairs; the three leaves; the camera) are compared step by step:
+ *   jump            a point that steps further than its neighbours' velocity carries it (a double image inside a frame,
+ *                   a pop between frames), or past a body's speed limit with no neighbour to compare
+ *   overspeed       a point past the speed limit but as fast as its neighbours (smooth, too fast: a smear)
+ *   cut-jump        a pose that changes across a cut (the eye-line cheat re-aims the faces there: a jump cut, not a double)
+ *   cam-jump        the camera turning, moving or zooming inside a frame, or between frames of one shot, by more than
+ *                   its neighbours (a cut is a change of shot between frames, never inside one); cam-overspeed: smooth
+ *                   but past CAM_SPEED
+ *   Each record says where (inside a frame / between frames / across a cut, the aspect, off screen when no part of it is
+ *   in the shot) and the worst part's step, speed and its neighbours' speed.
  */
 
 // ════════════════════════════════════════════════════════════ tunables
@@ -128,6 +142,33 @@ if (typeof location !== 'undefined')
   for (const kv of (new URLSearchParams(location.search).get('camtol') ?? '').split(',').filter((x) => x.includes(':'))) {
     const [k, v] = kv.split(':');
     if (k in CAM_TOL) (CAM_TOL as Record<string, number>)[k] = Number(v);
+  }
+
+/**
+ * continuity (jump, cam-jump): the pose and the camera at the renderer's own sub-frames (cinema.ts frame(): n of them
+ * over the shutter, ts = t + ((k + 0.5)/n − 0.5)·shutter/fps), every output frame in order. The motion blur averages a
+ * frame's sub-frames, so a pose that steps between two of them shows as a double image; a step between frames pops.
+ */
+export const JUMP_TOL = {
+  /** the fastest each kind of point moves in real motion (m/s: a walking head ~1.5, a fast hand ~4, a swinging foot ~4) */
+  speed: { head: 3, torso: 3, elbow: 4.5, hand: 6, knee: 4, foot: 6, prop: 6 } as Record<string, number>,
+  /** a step shorter than this never counts (m): nothing doubles under it */
+  min: 0.01,
+  /** a step longer than its neighbours' velocity carries it by more than this is a jump (m) */
+  excess: { head: 0.012, torso: 0.012, elbow: 0.02, hand: 0.02, knee: 0.02, foot: 0.025, prop: 0.02 } as Record<string, number>,
+  /** the camera's apparent turn (its view's turn, its move over the distance to what it frames, half its zoom) (rad/s);
+   *  a step under CAM_MIN (rad) never counts; past CAM_EXCESS (rad) beyond the neighbours' it's a jump */
+  camSpeed: 1.0,
+  camMin: 0.003,
+  camExcess: 0.004,
+  /** a step's allowance beyond EXCESS grows by this share of how far its neighbours' velocity carries it (a curved path) */
+  curve: 0.35,
+};
+// look-dev: &jumptol=min:0.02,camSpeed:2 overrides the scalar JUMP_TOL entries
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('jumptol') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in JUMP_TOL && typeof (JUMP_TOL as Record<string, unknown>)[k] === 'number') (JUMP_TOL as Record<string, unknown>)[k] = Number(v);
   }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -578,6 +619,8 @@ interface Api {
   mark: [number, number, number] | null;
   label: string;
   scan(t0: number, t1: number, fps: number): Promise<QARecord[]>;
+  /** continuity (jump, cam-jump): every output frame in [t0, t1] posed at the renderer's sub-frames; `tag` goes on each record */
+  jumps(t0: number, t1: number, tag?: string): Promise<QARecord[]>;
   probe(t: number): QARecord[];
   info(): { cast: string[]; props: string[]; duration?: number };
   shot(cin: Cinema): void;
@@ -603,6 +646,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     mark: qm && qm.length >= 3 ? [qm[0], qm[1], qm[2]] : null,
     label: q.get('qalabel') ?? '',
     scan,
+    jumps,
     probe,
     info: () => ({ cast: findCast(host.root.parent ?? host.root).map((c) => c.actor), props: Object.keys(host.pr.props) }),
     shot(c: Cinema) {
@@ -633,8 +677,19 @@ export function attachQA(host: QAHost, cin: Cinema) {
   }
 
   // fast mode: an output frame poses its last sub-frame only and renders nothing; the label goes on the HUD
+  // (the continuity scan poses every sub-frame as the renderer does, and reads each: subHook)
+  let subHook: ((sub: SubFrame) => void) | null = null;
   const orig = cin.frame.bind(cin);
   cin.frame = (t: number, update: (sub: SubFrame) => void, hud?: () => void) => {
+    if (api.fast && subHook) {
+      const n = Math.max(1, cin.samples | 0);
+      for (let k = 0; k < n; k++) {
+        const sub = { t: t + ((k + 0.5) / n - 0.5) * (cin.shutter / cin.fps), frameT: t, k, n };
+        update(sub);
+        subHook(sub);
+      }
+      return;
+    }
     if (api.fast) {
       update({ t, frameT: t, k: 0, n: 1 });
       return;
@@ -712,6 +767,198 @@ export function attachQA(host: QAHost, cin: Cinema) {
       }
     }
     return out;
+  }
+
+  // ── continuity: the renderer's sub-frames (JUMP_TOL) ──
+  /** one sub-frame's tracked points (world) and camera */
+  interface JSample {
+    t: number;
+    frameT: number;
+    k: number;
+    /** the shot on screen (a change between frames is a cut) */
+    shot: string;
+    /** point key → [x, y, z, class index]; owner groups the parts into one record */
+    pts: Map<string, { p: THREE.Vector3; cls: string; owner: string; part: string }>;
+    cam: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; focus: number } | null;
+  }
+  /** every tracked point of the cast, the props, the chairs and the leaves, posed now */
+  function snapshot(sub: SubFrame): JSample {
+    const group = host.root.parent ?? host.root;
+    cast ??= findCast(group);
+    const f = host.qaFrame;
+    const pts: JSample['pts'] = new Map();
+    const put = (owner: string, part: string, cls: string, p: THREE.Vector3) => pts.set(`${owner}|${part}`, { p, cls, owner, part });
+    for (const c of cast) {
+      if (!shown(c.root)) continue;
+      c.root.updateMatrixWorld(true);
+      const who = c.actor;
+      const F = FACE[c.id].cranium;
+      const hm = c.head.matrixWorld;
+      put(who, 'head', 'head', V(...F.c).applyMatrix4(hm));
+      put(who, 'face', 'head', V(F.c[0], F.c[1], F.c[2] + F.r[2]).applyMatrix4(hm));
+      put(who, 'neck', 'torso', pWorld(c.bones.neck));
+      put(who, 'chest', 'torso', pWorld(c.bones.chest));
+      put(who, 'pelvis', 'torso', pWorld(c.bones.hips));
+      put(who, 'pelvis front', 'torso', V(0, 0, 0.12).applyMatrix4(c.bones.hips.matrixWorld));
+      for (const s of ['L', 'R'] as const) {
+        put(who, `elbow${s}`, 'elbow', pWorld(c.bones[`fore${s}`]));
+        put(who, `wrist${s}`, 'hand', pWorld(c.bones[`hand${s}`]));
+        const h = c.hands[s];
+        if (h) put(who, `fingers${s}`, 'hand', V(0, 0, HAND.palm.len).applyMatrix4(h.frame.matrixWorld));
+        put(who, `knee${s}`, 'knee', pWorld(c.bones[`shin${s}`]));
+        put(who, `ankle${s}`, 'foot', pWorld(c.bones[`foot${s}`]));
+        const ft = c.feet[s];
+        if (ft) put(who, `toe${s}`, 'foot', V((ft.shoe.min.x + ft.shoe.max.x) / 2, ft.sole.min.y, ft.shoe.max.z).applyMatrix4(ft.g.matrixWorld));
+      }
+    }
+    const state = f?.state;
+    for (const [name, rig] of Object.entries(host.pr.props)) {
+      if (!shown(rig.obj)) continue;
+      rig.obj.updateWorldMatrix(true, false);
+      const held = !!host.qaHeld?.get(name);
+      const by = held && state ? Object.values(state.actors).find((a) => a.hold.L === name || a.hold.R === name)?.id : undefined;
+      const owner = held ? `${name} (held${by ? ` by ${by}` : ''})` : `${name} (resting)`;
+      put(owner, 'base', 'prop', V().setFromMatrixPosition(rig.obj.matrixWorld));
+      // (a point off its axis: a flip or a spin shows too)
+      put(owner, 'corner', 'prop', V(0.06, 0.06, 0.06).applyMatrix4(rig.obj.matrixWorld));
+    }
+    for (const [id, g] of Object.entries(host.furniture.chairs)) {
+      g.updateWorldMatrix(true, false);
+      put(id, 'seat', 'prop', V(0, SEAT_Y, 0.15).applyMatrix4(g.matrixWorld));
+    }
+    for (const o of OPENING_NAMES) {
+      const obj = OPENING_OBJ(host)[o];
+      obj.updateWorldMatrix(true, false);
+      const [a, b] = OPENINGS[o].leaf;
+      put(o, 'leaf edge', 'prop', V(Math.abs(a[0]) > Math.abs(b[0]) ? a[0] : b[0], (a[1] + b[1]) / 2, Math.abs(a[2]) > Math.abs(b[2]) ? a[2] : b[2]).applyMatrix4(obj.matrixWorld));
+    }
+    const camera = cin.camera as THREE.PerspectiveCamera;
+    const cam = api.cam ? null : { p: camera.position.clone(), q: camera.quaternion.clone(), fov: cin.lens.fov, focus: cin.lens.focus };
+    const sh = (f as StageFrame | undefined)?.shot;
+    return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam };
+  }
+
+  /** the steps between neighbouring sub-frames that no real motion makes (one record per owner and step) */
+  function analyseJumps(S: JSample[], tag: string): QARecord[] {
+    const out: QARecord[] = [];
+    const P3 = (v: THREE.Vector3): [number, number, number] => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
+    const cut = (i: number) => S[i].frameT !== S[i + 1].frameT && S[i].shot !== S[i + 1].shot;
+    const where = (i: number) => (S[i].frameT === S[i + 1].frameT ? 'inside a frame' : cut(i) ? 'across a cut' : 'between frames');
+    /** is p in the frame of sample j's camera (the cinema camera's aspect) */
+    const aspect = (cin.camera as THREE.PerspectiveCamera).aspect;
+    const onScreen = (j: number, p: THREE.Vector3) => {
+      const c = S[j].cam;
+      if (!c) return true;
+      const v = p.clone().sub(c.p).applyQuaternion(c.q.clone().invert());
+      if (v.z > -0.05) return false;
+      const tv = Math.tan((c.fov * Math.PI) / 360);
+      return Math.abs(v.y / -v.z) <= tv * 1.05 && Math.abs(v.x / -v.z) <= tv * aspect * 1.05;
+    };
+    const when = (i: number) => (S[i].frameT === S[i + 1].frameT ? `sub-frames ${S[i].k}→${S[i + 1].k} of the frame at ${S[i].frameT.toFixed(3)} s` : `the frame at ${S[i].frameT.toFixed(3)} s to the next`);
+    const sfx = tag ? ` (${tag})` : '';
+    // a point's step i (sample i → i+1), its velocity, and what its neighbours' velocity carries over the same time
+    const stepOf = (key: string, i: number) => {
+      const a = S[i]?.pts.get(key), b = S[i + 1]?.pts.get(key);
+      if (!a || !b) return null;
+      const dt = S[i + 1].t - S[i].t;
+      if (dt <= 0) return null;
+      return { d: b.p.clone().sub(a.p), dt };
+    };
+    for (let i = 0; i + 1 < S.length; i++) {
+      const worst = new Map<string, { kind: string; owner: string; jump: number; part: string; d: number; dt: number; ref: number; p: THREE.Vector3; n: number; parts: string[]; seen: boolean }>();
+      for (const [key, b] of S[i + 1].pts) {
+        const st = stepOf(key, i);
+        if (!st) continue;
+        const d = st.d.length();
+        if (d < JUMP_TOL.min) continue;
+        const nb = [stepOf(key, i - 1), stepOf(key, i + 1)].filter((x): x is { d: THREE.Vector3; dt: number } => !!x);
+        const vref = nb.length ? nb.reduce((acc, x) => acc.addScaledVector(x.d, 1 / x.dt), V()).multiplyScalar(1 / nb.length) : null;
+        const excess = vref ? st.d.clone().addScaledVector(vref, -st.dt).length() : 0;
+        const lim = JUMP_TOL.speed[b.cls] ?? 4;
+        const fast = d / st.dt > lim;
+        // (a fast point on a curved path strays from its neighbours' straight line over a long step: the allowance
+        // grows with how far that velocity carries it)
+        const step = vref !== null && excess > (JUMP_TOL.excess[b.cls] ?? 0.02) + JUMP_TOL.curve * vref.length() * st.dt;
+        if (!fast && !step) continue;
+        // a step no motion explains (beyond the neighbours' velocity) is a jump; a point as fast as its neighbours but
+        // past the speed limit is smooth: overspeed (a smear, not a double)
+        const kind = step || !vref ? 'jump' : 'overspeed';
+        const jump = step ? excess : d - lim * st.dt;
+        const seen = onScreen(i + 1, b.p);
+        const wk = `${kind}|${b.owner}`;
+        const w = worst.get(wk);
+        if (!w) worst.set(wk, { kind, owner: b.owner, jump, part: b.part, d, dt: st.dt, ref: vref?.length() ?? 0, p: b.p, n: 1, parts: [b.part], seen });
+        else {
+          w.n++;
+          w.parts.push(b.part);
+          w.seen ||= seen;
+          if (jump > w.jump) Object.assign(w, { jump, part: b.part, d, dt: st.dt, ref: vref?.length() ?? 0, p: b.p });
+        }
+      }
+      // (a pose that changes on a cut is a jump cut, not a double: its own kind, cut-jump; the eye-line cheat re-aims the faces there)
+      for (const w of worst.values())
+        out.push({
+          t: +S[i + 1].t.toFixed(4),
+          kind: cut(i) ? 'cut-jump' : w.kind,
+          a: w.owner,
+          b: where(i) + (tag || !w.seen ? ` (${[tag, w.seen ? '' : 'off screen'].filter(Boolean).join(', ')})` : ''),
+          depth: +w.jump.toFixed(4),
+          p: P3(w.p),
+          note: `${w.part} ${(w.d * 100).toFixed(1)} cm in ${(w.dt * 1000).toFixed(1)} ms (${(w.d / w.dt).toFixed(1)} m/s; its neighbours ${w.ref.toFixed(1)} m/s), ${when(i)}; ${w.n} part${w.n > 1 ? 's' : ''}: ${w.parts.slice(0, 8).join(' ')}`,
+        });
+    }
+    // the camera: inside a frame any step past a pan's speed; between frames the same, unless the shot changed (a cut)
+    const camStep = (i: number) => {
+      const a = S[i]?.cam, b = S[i + 1]?.cam;
+      if (!a || !b) return null;
+      if (S[i].frameT !== S[i + 1].frameT && S[i].shot !== S[i + 1].shot) return null;
+      const dt = S[i + 1].t - S[i].t;
+      if (dt <= 0) return null;
+      const turn = 2 * Math.acos(Math.min(1, Math.abs(a.q.dot(b.q))));
+      const move = a.p.distanceTo(b.p) / Math.max(0.5, Math.min(a.focus, b.focus));
+      const zoom = (Math.abs(a.fov - b.fov) * Math.PI) / 360;
+      return { ang: turn + move + zoom, turn, move, zoom, dt };
+    };
+    for (let i = 0; i + 1 < S.length; i++) {
+      const st = camStep(i);
+      if (!st || st.ang < JUMP_TOL.camMin) continue;
+      const nb = [camStep(i - 1), camStep(i + 1)].filter((x): x is NonNullable<typeof x> => !!x);
+      const ref = nb.length ? nb.reduce((s, x) => s + x.ang / x.dt, 0) / nb.length : null;
+      const excess = ref !== null ? st.ang - ref * st.dt : 0;
+      const fast = st.ang / st.dt > JUMP_TOL.camSpeed;
+      const step = ref !== null && excess > JUMP_TOL.camExcess + JUMP_TOL.curve * ref * st.dt;
+      if (!fast && !step) continue;
+      const kind = step || ref === null ? 'cam-jump' : 'cam-overspeed';
+      const jump = step ? excess : st.ang - JUMP_TOL.camSpeed * st.dt;
+      const deg = (r: number) => ((r * 180) / Math.PI).toFixed(2);
+      const c = S[i + 1].cam!;
+      const fwd = V(0, 0, -1).applyQuaternion(c.q).multiplyScalar(Math.min(3, c.focus)).add(c.p);
+      out.push({
+        t: +S[i + 1].t.toFixed(4),
+        kind,
+        a: 'camera',
+        b: where(i) + sfx,
+        depth: +jump.toFixed(5),
+        p: P3(fwd),
+        note: `${deg(st.ang)}° apparent in ${(st.dt * 1000).toFixed(1)} ms (turn ${deg(st.turn)}°, move ${deg(st.move)}°, zoom ${deg(st.zoom)}°; ${deg(st.ang / st.dt)}°/s, its neighbours ${ref === null ? '-' : deg(ref)}°/s), ${when(i)}, shot ${S[i + 1].shot}`,
+      });
+    }
+    return out;
+  }
+
+  async function jumps(t0: number, t1: number, tag = '') {
+    const fps = cin.fps;
+    const S: JSample[] = [];
+    const wasFast = api.fast;
+    api.fast = true;
+    subHook = (sub) => S.push(snapshot(sub));
+    try {
+      for (let i = Math.ceil(t0 * fps - 1e-6); i / fps <= t1 + 1e-6; i++) await window.__render(i / fps);
+    } finally {
+      subHook = null;
+      api.fast = wasFast;
+    }
+    return analyseJumps(S, tag);
   }
 
   /** at the pose now: how near anyone is to working opening o (a hand to a handle, or a push on the leaf to shut it) */

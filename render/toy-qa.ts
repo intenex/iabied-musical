@@ -10,6 +10,9 @@
 //   options: --fps N (8)  --from/--to s  --crops N (12; 0 = report only)  --issues 3,22 (crop those instead)  --w/--h of the crops (1280x720)
 //            --portrait (crops at 9:16)  --base http://127.0.0.1:5178  --kinds penetration,self,…  (filter)
 //            --q '&param=…' (raw query params for every page: look-dev A/B switches)
+//            --jump both|land|port|0   the continuity pass (jump, overspeed, cut-jump, cam-jump, cam-overspeed): every
+//            output frame at the renderer's sub-frames, in each aspect (default both; 0 skips it). It runs whenever --kinds
+//            is left out or names one of its kinds, e.g. --kinds jump,cam-jump --crops 0 (~10 s per aspect for a 70 s scene)
 //
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
 // the scene engine and the posed scene graph. Each issue in the report carries a frames.ts command that
@@ -100,6 +103,40 @@ const { recs, duration } = await withPage(640, 360, '', async (page, duration) =
 });
 console.log(`scan ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 
+// ---------------------------------------------------------------- 1b. continuity (jump, cam-jump): every output frame
+// posed at the renderer's own sub-frames, in order, in each aspect (the camera, and the faces cheated to it, differ by aspect)
+//   --jump land|port|both (default both) | 0 (skip)
+const jumpAs = args.get('jump') ?? 'both';
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed'];
+const jumpOn = jumpAs !== '0' && (!kinds || kinds.some((k) => JUMP_KINDS.includes(k)));
+const jumpAspects = jumpOn ? (jumpAs === 'both' ? ['land', 'port'] : [jumpAs]) : [];
+for (const asp of jumpAspects) {
+  const tj = performance.now();
+  const [w, h] = asp === 'port' ? [360, 640] : [640, 360];
+  const jr = await withPage(w, h, '', async (page, dur) => {
+    const from = Number(args.get('from') ?? 0);
+    const to = Math.min(dur - 1 / 30, Number(args.get('to') ?? dur));
+    const all: QARecord[] = [];
+    // in chunks that overlap by two frames (a step's neighbours), each keeping the records that end inside it
+    const CH = 5;
+    const CHUNK_TIMEOUT = 180_000;
+    for (let a = from; a < to - 1e-6; a += CH) {
+      const b = Math.min(to, a + CH);
+      const s0 = Math.max(from, a - 2 / 30);
+      const r = (await Promise.race([
+        page.evaluate(([x, y, tg]) => window.__toyQA!.jumps(x, y, tg), [s0, b, asp] as const),
+        new Promise((_, rej) => setTimeout(() => rej(new Error(`jump chunk ${a.toFixed(1)} s timed out`)), CHUNK_TIMEOUT)),
+      ])) as QARecord[];
+      all.push(...r.filter((x) => (x.t >= a - 1e-6 || a === from) && (x.t < b - 1e-6 || b >= to - 1e-6)));
+      process.stdout.write(`  jumps (${asp}) ${b.toFixed(1)} s: ${all.length} records\r`);
+    }
+    process.stdout.write('\n');
+    return all;
+  });
+  recs.push(...jr);
+  console.log(`jumps (${asp}) ${((performance.now() - tj) / 1000).toFixed(1)} s`);
+}
+
 // ---------------------------------------------------------------- 2. group into issues
 interface Issue {
   kind: string;
@@ -129,7 +166,7 @@ for (const r of [...recs].sort((x, y) => x.t - y.t)) {
     open.set(key, iss);
   }
 }
-const UNIT: Record<string, string> = { tilt: 'rad', unoperated: 'm', 'doorway-closed': 'open short', 'foot-slide': 'm/s' };
+const UNIT: Record<string, string> = { tilt: 'rad', unoperated: 'm', 'doorway-closed': 'open short', 'foot-slide': 'm/s', 'cam-jump': 'rad', 'cam-overspeed': 'rad' };
 const sev = (i: Issue) => {
   const w = i.kind === 'tilt' ? i.worst.depth * 0.05 : i.kind === 'foot-slide' ? i.worst.depth * 0.05 : i.kind === 'doorway-closed' ? i.worst.depth * 0.1 : i.worst.depth;
   return w * Math.sqrt(i.n);
@@ -173,7 +210,7 @@ if (shown.length) {
       const cam = closeCam(r);
       const num = issues.indexOf(iss) + 1;
       const tag = `${String(num).padStart(2, '0')}_${iss.kind}_${r.t.toFixed(2)}`;
-      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
+      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
       const files: string[] = [];
       for (const which of ['shot', 'close'] as const) {
         await page.evaluate(
@@ -225,6 +262,10 @@ for (const i of issues) byKind.set(i.kind, [...(byKind.get(i.kind) ?? []), i]);
 const amount = (i: Issue) => {
   const d = i.worst.depth;
   if (i.kind === 'tilt') return `${((d * 180) / Math.PI).toFixed(0)}°`;
+  if (i.kind === 'cam-jump') return `${((d * 180) / Math.PI).toFixed(2)}° unexplained`;
+  if (i.kind === 'cam-overspeed') return `${((d * 180) / Math.PI).toFixed(2)}° past the limit`;
+  if (i.kind === 'overspeed') return `${(d * 100).toFixed(1)} cm past the limit`;
+  if (i.kind === 'jump') return `${(d * 100).toFixed(1)} cm unexplained`;
   if (i.kind === 'foot-slide') return `${(d * 100).toFixed(0)} cm/s`;
   if (i.kind === 'doorway-closed') return `${(d * 100).toFixed(0)}% short of open`;
   if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder') return `${(d * 100).toFixed(0)}% of the frame`;
@@ -233,7 +274,7 @@ const amount = (i: Issue) => {
 };
 const lines: string[] = [];
 lines.push(`# Interaction QA: ${video}`, '');
-lines.push(`Scanned ${duration.toFixed(1)} s at ${fps} fps on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. ${recs.length} suspect samples in ${issues.length} issues.`, '');
+lines.push(`Scanned ${duration.toFixed(1)} s at ${fps} fps${jumpAspects.length ? ` (and every frame at the renderer's sub-frames for jumps: ${jumpAspects.join(', ')})` : ''} on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. ${recs.length} suspect samples in ${issues.length} issues.`, '');
 lines.push('| kind | issues | worst |', '|---|---|---|');
 for (const [k, list] of byKind) lines.push(`| ${k} | ${list.length} | ${amount(list.reduce((a, b) => (b.worst.depth > a.worst.depth ? b : a)))} |`);
 lines.push('', '## Issues, worst first', '', '| # | time (s) | kind | what | against | worst | at (s) | crop |', '|---|---|---|---|---|---|---|---|');
