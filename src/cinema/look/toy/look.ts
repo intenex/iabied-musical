@@ -146,6 +146,20 @@ const FOLLOW_MARGIN = 0.78;
 /** a wide that can't hold everyone and would lose them all between them follows one (a prop worked within `op` s ranks
  *  first), held within `margin` of the half-frame */
 const FOLLOW_WHO = { op: 1.2, margin: 0.4 };
+/**
+ * a follow keeps the one it's about (more than `lead[0]` of the claim; fully from `lead[1]`) whole: head and shoulders
+ * (`body` m either side of the head's centre) inside `edge` of the half-width, and a walker's head no further than
+ * `look` of the half-width toward where it's going (look room on that side, in full from `speed[1]` m/s across the
+ * frame). Two who don't fit are held between the pans that put each at the edge only while they barely miss: the hold
+ * widens by `spread` × the misfit (a held pan kept 13's June at the frame's edge while her claim was nearly all of it)
+ */
+const FOLLOW_KEEP = { lead: [0.5, 0.75] as const, edge: 0.9, body: 0.26, look: 0.12, speed: [0.12, 0.5] as const, spread: 3 };
+/**
+ * a follow's head fades out as it comes beside the lens (`z`: from 0.9 m in front to 0.3) or swings past `angle` off the
+ * master's aim (rad); its share of the frame goes with it and its hold loosens by `loose` rad; `base`: the weight of the
+ * master's own aim, which keeps the pan where it was when nobody is left in front
+ */
+const FOLLOW_FADE = { z: [0.3, 0.9] as const, angle: [1.0, 1.3] as const, loose: 2, base: 1e-3 };
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
@@ -1662,21 +1676,60 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   const inv = cam.matrixWorldInverse;
   const hH = Math.atan(Math.tan((c.fov * Math.PI) / 360) * aspect);
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
-  // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit)
-  const bearings = (tt: number) => {
+  const tanH = Math.tan(hH);
+  // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit); each head's
+  // distance and where it's going across the frame (fx: −1 toward the left edge … 1 toward the right, 0 standing still)
+  // (in a follow, `soft`: a head coming round beside the lens or going behind it fades out of the sums by `pres`, its
+  // hold on the frame loosening as it goes; one that dropped out at once stepped 10's portrait pan by 0.4 rad as June
+  // walked past the lens to the wall switch)
+  const bearings = (tt: number, soft = false) => {
     let lo = -Infinity, hi = Infinity;
-    const phis: { id: string; phi: number }[] = [];
-    for (const id of ids) {
-      const h = approxHeadPure(scene, id, tt);
-      if (!h) continue;
+    const phis: { id: string; phi: number; r: number; fx: number; pres: number }[] = [];
+    const bearing = (id: string, at: number) => {
+      const h = approxHeadPure(scene, id, at);
+      if (!h) return null;
       const v = h.applyMatrix4(inv);
-      if (v.z > -0.3) continue;
+      if (v.z > -0.3) return null;
       const phi = Math.atan2(v.x, -v.z);
-      phis.push({ id, phi });
-      lo = Math.max(lo, phi - lim);
-      hi = Math.min(hi, phi + lim);
+      const pres = soft ? ssF(FOLLOW_FADE.z[0], FOLLOW_FADE.z[1], -v.z) * (1 - ssF(FOLLOW_FADE.angle[0], FOLLOW_FADE.angle[1], Math.abs(phi))) : 1;
+      return pres > 0 ? { phi, r: Math.hypot(v.x, v.z), pres } : null;
+    };
+    const st = scene.blocking.at(tt);
+    for (const id of ids) {
+      const b = bearing(id, tt);
+      if (!b) continue;
+      // (walks only, eased in and out with the walk: the approximate head steps from the seat to the standing spot as
+      // a stand-up begins, and a bearing taken across that step flipped the look room between sub-frames)
+      const a = st.actors[id];
+      const inWalk = a && a.walkT > 0 && a.walkT < 1 && a.u < 1 ? Math.min(ssF(0, 0.15, a.walkT), 1 - ssF(0.85, 1, a.walkT)) : 0;
+      const b0 = inWalk > 0 ? bearing(id, tt - 0.1) : null, b1 = inWalk > 0 ? bearing(id, tt + 0.1) : null;
+      const across = b0 && b1 ? ((b1.phi - b0.phi) / 0.2) * b.r : 0;
+      const fx = inWalk * Math.sign(across) * ssF(FOLLOW_KEEP.speed[0], FOLLOW_KEEP.speed[1], Math.abs(across));
+      phis.push({ id, phi: b.phi, r: b.r, fx, pres: b.pres });
+      const l = lim + (1 - b.pres) * FOLLOW_FADE.loose;
+      lo = Math.max(lo, b.phi - l);
+      hi = Math.min(hi, b.phi + l);
     }
     return { lo, hi, phis };
+  };
+  // the pans (as [least, most]) that hold a head's centre within `band` of the half-width, the band shifted away from
+  // where a walker is going so it's no further than `look` toward it
+  const bandPans = (p: { phi: number; fx: number }, band: number, look: number) => {
+    const a = Math.atan(band * tanH), L = Math.atan(Math.min(band, look) * tanH);
+    const lowRel = p.fx < 0 ? -a + (a - L) * -p.fx : -a;
+    const highRel = p.fx > 0 ? a - (a - L) * p.fx : a;
+    return [p.phi - highRel, p.phi - lowRel] as const;
+  };
+  // the pans that keep a head and shoulders whole (FOLLOW_KEEP; the look room is the mean's, which eases it), and a
+  // pan moved toward them by g (0..1)
+  const keepPans = (p: { phi: number; r: number; fx: number }) => {
+    const e = Math.max(0.05, FOLLOW_KEEP.edge - FOLLOW_KEEP.body / (p.r * tanH));
+    return bandPans(p, e, e);
+  };
+  const keep = (pan: number, p: { phi: number; r: number; fx: number }, g: number) => {
+    if (g <= 0) return pan;
+    const [a, b] = keepPans(p);
+    return pan + g * (Math.min(Math.max(pan, a), b) - pan);
   };
   // not everyone fits (a portrait frame, the two far apart): the pan between them, unless that loses them all at some
   // moment of the shot; then, for the whole shot, whoever each moment is about (FOLLOW_WHO: working a switch or a door,
@@ -1686,44 +1739,83 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
     const b = bearings(tt);
     if (b.lo > b.hi && !b.phis.some((p) => Math.abs(p.phi - (b.lo + b.hi) / 2) < hH)) follow = true;
   }
-  const need = (tt: number) => {
-    const { lo, hi, phis } = bearings(tt);
-    if (lo === -Infinity) return 0;
-    if (lo > hi && !follow) return (lo + hi) / 2;
+  // the claims on a follow's frame at tt and the lead's keep (see need)
+  const claims = (tt: number, phis: { id: string; phi: number; r: number; fx: number; pres: number }[]) => {
+    const st = scene.blocking.at(tt);
+    const ws: number[] = [];
+    let sw = 0;
+    for (const p of phis) {
+      const a = st.actors[p.id];
+      let op = 0;
+      // (from the scene's list of worked props, before their moment too: the state only shows a change from its since)
+      for (const e of workedProps(scene)) if (e.by === p.id) op = Math.max(op, 1 - ssF(FOLLOW_WHO.op * 0.5, FOLLOW_WHO.op, Math.abs(e.since - tt)));
+      const mv = a ? Math.max(a.walkT > 0 && a.walkT < 1 ? Math.min(ssF(0, 0.15, a.walkT), 1 - ssF(0.85, 1, a.walkT)) : 0, a.postureU < 1 ? Math.min(ssF(0, 0.15, a.postureU), 1 - ssF(0.85, 1, a.postureU)) : 0) : 0;
+      let talk = 0;
+      for (const l of scene.timing.lines) if (l.speaker === p.id) talk = Math.max(talk, ssF(l.t0 - 0.5, l.t0 + 0.1, tt) * (1 - ssF(l.t1 + 0.1, l.t1 + 0.8, tt)));
+      const w = (0.02 + (4 * op + 2 * mv + talk) ** 2) * p.pres;
+      ws.push(w);
+      sw += w;
+    }
+    // (the most claimed, and how fully the follow is about them: 0 at half the claim or less, so only one at a time)
+    let li = -1;
+    for (let i = 0; i < ws.length; i++) if (li < 0 || ws[i] > ws[li]) li = i;
+    return { ws, sw, lead: li >= 0 && sw > 0 ? { i: li, g: ssF(FOLLOW_KEEP.lead[0], FOLLOW_KEEP.lead[1], ws[li] / sw) } : null };
+  };
+  const need = (tt: number): { pan: number; lead?: { id: string; g: number } } => {
+    const { lo, hi, phis } = bearings(tt, follow);
+    if (lo === -Infinity) return { pan: 0 };
+    if (lo > hi && !follow) return { pan: (lo + hi) / 2 };
     if (follow) {
       const mid = (lo + hi) / 2;
       // each head's claim on the frame, eased in time (never a step: a claim that flipped between two moments jumped the
       // pan between motion-blur sub-frames, and 13's portrait opening showed two of everything): working a prop near
-      // its moment, walking or getting up, talking; the pan is the claims' weighted mean of each one's own pan
-      const st = scene.blocking.at(tt);
-      const limF = Math.atan(FOLLOW_WHO.margin * Math.tan(hH));
-      let sw = 0, sp = 0;
-      for (const p of phis) {
-        const a = st.actors[p.id];
-        let op = 0;
-        // (from the scene's list of worked props, before their moment too: the state only shows a change from its since)
-        for (const e of workedProps(scene)) if (e.by === p.id) op = Math.max(op, 1 - ssF(FOLLOW_WHO.op * 0.5, FOLLOW_WHO.op, Math.abs(e.since - tt)));
-        const mv = a ? Math.max(a.walkT > 0 && a.walkT < 1 ? Math.min(ssF(0, 0.15, a.walkT), 1 - ssF(0.85, 1, a.walkT)) : 0, a.postureU < 1 ? Math.min(ssF(0, 0.15, a.postureU), 1 - ssF(0.85, 1, a.postureU)) : 0) : 0;
-        let talk = 0;
-        for (const l of scene.timing.lines) if (l.speaker === p.id) talk = Math.max(talk, ssF(l.t0 - 0.5, l.t0 + 0.1, tt) * (1 - ssF(l.t1 + 0.1, l.t1 + 0.8, tt)));
-        const w = 0.02 + (4 * op + 2 * mv + talk) ** 2;
-        sw += w;
-        sp += w * Math.min(Math.max(0, p.phi - limF), p.phi + limF);
-      }
-      // (held where everyone fits while they do, and between the edges' pans when they don't: no step where they stop fitting)
-      const pw = sw > 0 ? sp / sw : mid;
-      return lo <= hi ? Math.min(Math.max(pw, lo), hi) : Math.min(Math.max(pw, hi), lo);
+      // its moment, walking or getting up, talking; the pan is the claims' weighted mean of each one's own pan (its head
+      // within FOLLOW_WHO.margin, a walker's with look room ahead), the most claimed kept whole (FOLLOW_KEEP)
+      const { ws, sw, lead } = claims(tt, phis);
+      let sp = 0;
+      phis.forEach((p, i) => {
+        const [a, b] = bandPans(p, FOLLOW_WHO.margin, FOLLOW_KEEP.look);
+        sp += ws[i] * Math.min(Math.max(0, a), b);
+      });
+      // (held where everyone fits while they do; when they don't, between the edges' pans while they barely miss, the
+      // hold widening with the misfit: no step where they stop fitting)
+      // (and a faint pull to the master's own aim, which holds the pan as the last head fades out of it)
+      const pw = sp / (sw + FOLLOW_FADE.base);
+      void mid;
+      const W = lo <= hi ? 0 : FOLLOW_KEEP.spread * (lo - hi);
+      const held = lo <= hi ? Math.min(Math.max(pw, lo), hi) : Math.min(Math.max(pw, hi - W), lo + W);
+      return lead ? { pan: keep(held, phis[lead.i], lead.g), lead: { id: phis[lead.i].id, g: lead.g } } : { pan: held };
     }
-    return lo > 0 ? lo : hi < 0 ? hi : 0;
+    return { pan: lo > 0 ? lo : hi < 0 ? hi : 0 };
   };
+  // the mean over the moments round t: ±0.6 s in 0.15 s steps; a follow ±0.8 s in 0.05 s steps (its claims hand over
+  // within a twentieth of a second, and coarse steps turned a hand-over into a staircase of quick pans)
+  const [K, step] = follow ? [16, 0.05] : [4, 0.15];
   let sum = 0, n = 0;
-  for (let k = -4; k <= 4; k++) {
-    const tt = Math.max(shot.t0, Math.min(shot.t1 - 0.01, t + k * 0.15));
-    sum += need(tt) * (5 - Math.abs(k));
-    n += 5 - Math.abs(k);
+  const gs = new Map<string, number>();
+  for (let k = -K; k <= K; k++) {
+    const tt = Math.max(shot.t0, Math.min(shot.t1 - 0.01, t + k * step));
+    const w = K + 1 - Math.abs(k);
+    const r = need(tt);
+    sum += r.pan * w;
+    n += w;
+    if (r.lead) gs.set(r.lead.id, (gs.get(r.lead.id) ?? 0) + r.lead.g * w);
   }
-  const pan = sum / n;
-  if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(bearings(t).phis.map((p) => [p.id, +p.phi.toFixed(3)]))} lim ${lim.toFixed(3)} need ${need(t).toFixed(3)}`);
+  let pan = sum / n;
+  // (the mean lags a walker: whoever the follow is about over those moments is kept whole at t itself too, each by its
+  // mean share of being the one, moved all at once so a hand-over between two never steps)
+  const now = bearings(t, follow);
+  if (follow) {
+    let dsum = 0, gsum = 0;
+    for (const p of now.phis) {
+      const g = ((gs.get(p.id) ?? 0) / n) * p.pres;
+      if (g <= 0) continue;
+      dsum += g * (keep(pan, p, 1) - pan);
+      gsum += g;
+    }
+    pan += dsum / Math.max(1, gsum);
+  }
+  if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(now.phis.map((p) => [p.id, +p.phi.toFixed(3), +p.fx.toFixed(2)]))} lim ${lim.toFixed(3)} need ${need(t).pan.toFixed(3)} keep ${JSON.stringify([...gs].map(([id, g]) => [id, +(g / n).toFixed(2)]))}`);
   if (Math.abs(pan) < 1e-4) return c;
   // turn the view (not the camera's place) by the pan: a positive angle looks toward camera-space +x
   const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -pan);
