@@ -199,16 +199,21 @@ function closeCam(r: QARecord): Cam {
   return { pos: [p[0], p[1] + 0.4, p[2] + 0.6], target: p, fov: 34 };
 }
 const fmt = (v: number[]) => v.map((x) => x.toFixed(3)).join(',');
-const crops: string[] = [];
 // --issues 3,22,40 crops those (1-based, in the report's order) instead of the worst N
 const pick = args.get('issues')?.split(',').map(Number);
 const shown = pick ? pick.map((k) => issues[k - 1]).filter(Boolean) : issues.slice(0, nCrops);
-if (shown.length) {
-  console.log(`rendering ${shown.length} close-ups (${cw}x${ch})`);
-  await withPage(cw, ch, '', async (page) => {
+// (a continuity record is cropped in its own aspect: the camera, and the faces cheated to it, differ by aspect)
+const cropPortrait = (iss: Issue) => (JUMP_KINDS.includes(iss.kind) ? /\bport\b/.test(iss.b) : portrait);
+for (const P of [false, true]) {
+  const group = shown.filter((iss) => cropPortrait(iss) === P);
+  if (!group.length) continue;
+  const [gw, gh] = P === portrait ? [cw, ch] : P ? [720, 1280] : [1280, 720];
+  const crops: string[] = [];
+  console.log(`rendering ${group.length} close-ups (${gw}x${gh})`);
+  await withPage(gw, gh, '', async (page) => {
     await page.evaluate(() => (window.__toyQA!.fast = false));
-    for (let i = 0; i < shown.length; i++) {
-      const iss = shown[i];
+    for (let i = 0; i < group.length; i++) {
+      const iss = group[i];
       const r = iss.worst;
       const cam = closeCam(r);
       const num = issues.indexOf(iss) + 1;
@@ -231,11 +236,11 @@ if (shown.length) {
         files.push(f);
       }
       const pair = join(out, 'crops', `${tag}.jpg`);
-      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', files[0], '-i', files[1], '-filter_complex', portrait ? '[0:v][1:v]hstack=2' : '[0:v][1:v]vstack=2', '-q:v', '3', pair]);
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', files[0], '-i', files[1], '-filter_complex', P ? '[0:v][1:v]hstack=2' : '[0:v][1:v]vstack=2', '-q:v', '3', pair]);
       crops.push(pair);
       (iss as Issue & { crop?: string; cam?: Cam }).crop = pair;
       (iss as Issue & { crop?: string; cam?: Cam }).cam = cam;
-      process.stdout.write(`  ${i + 1}/${shown.length}\r`);
+      process.stdout.write(`  ${i + 1}/${group.length}\r`);
     }
     await page.evaluate(() => {
       const q = window.__toyQA!;
@@ -245,13 +250,13 @@ if (shown.length) {
     });
   });
   process.stdout.write('\n');
-  // one sheet of the close-ups
+  // one sheet of the close-ups (per aspect)
   if (crops.length > 1) {
-    const cols = portrait ? Math.min(6, crops.length) : Math.min(4, crops.length);
-    const sheet = join(out, `${video}-qa-sheet.jpg`);
+    const cols = P ? Math.min(6, crops.length) : Math.min(4, crops.length);
+    const sheet = join(out, `${video}-qa-sheet${P !== portrait ? (P ? '-port' : '-land') : ''}.jpg`);
     const inputs = crops.flatMap((f) => ['-i', f]);
     const n = crops.length;
-    const scaled = crops.map((_, i) => `[${i}:v]scale=${portrait ? 480 : 640}:-1[v${i}]`).join(';');
+    const scaled = crops.map((_, i) => `[${i}:v]scale=${P ? 480 : 640}:-1[v${i}]`).join(';');
     const layout = crops.map((_, i) => `${i % cols === 0 ? '0' : Array.from({ length: i % cols }, (_, k) => `w${k}`).join('+')}_${Math.floor(i / cols) === 0 ? '0' : Array.from({ length: Math.floor(i / cols) }, (_, k) => `h${k * cols}`).join('+')}`).join('|');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', `${scaled};${crops.map((_, i) => `[v${i}]`).join('')}xstack=inputs=${n}:layout=${layout}:fill=black`, '-q:v', '3', sheet]);
     console.log('sheet', sheet);
