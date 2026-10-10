@@ -1151,6 +1151,12 @@ const TWO_FIT = { x: 0.8, top: 0.85, bottom: 0.7 };
 const WIDE_SOLID = 0.6;
 /** a master with the coats filling more than `from` of its frame within FG_CLUTTER.lens of the lens is marked down `w` × that share, per sample */
 const FG_WIDE = { from: 0.05, w: 4 };
+/**
+ * a head a master can't pan to (behind its lens, or more than `angle` rad off its aim) costs `cost` more than one
+ * merely outside its frame, per sample: a follow can't reach it (10's portrait wide of June at the wall switch stood at
+ * the door camera with the switch behind it, and the follow swung a radian and back)
+ */
+const WIDE_UNSEEN = { angle: 1.2, cost: 2 };
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const samples: THREE.Vector3[][] = [];
@@ -1173,6 +1179,10 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
         return { x: v.x, y: v.y, r, z: v.z };
       });
       for (const p of pr) if (Math.abs(p.x) > 0.92 || p.y > 0.92 || p.y < -0.6 || p.z > 1) bad += 1;
+      for (const h of hs) {
+        const v = h.clone().applyMatrix4(cam.matrixWorldInverse);
+        if (v.z > -0.3 || Math.abs(Math.atan2(v.x, -v.z)) > WIDE_UNSEEN.angle) bad += WIDE_UNSEEN.cost;
+      }
       // (a head behind the coats on their hooks: 10's opening wide had Felix's face in them)
       for (const h of hs) {
         fgRay.origin.copy(c.pos);
