@@ -322,11 +322,24 @@ export function frameZY(z: THREE.Vector3, yHint: THREE.Vector3) {
 }
 const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 
-/** two-bone IK: root S → target W with lengths L1, L2, the middle joint bending toward `pole` */
-function twoBone(S: THREE.Vector3, W: THREE.Vector3, L1: number, L2: number, pole: THREE.Vector3) {
+/** smoothstep of x from a to b */
+const ss01 = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * two-bone IK: root S → target W with lengths L1, L2, the middle joint bending toward `pole`. Within `soft` of full
+ * reach the reach eases toward it (soft IK) instead of stopping dead: at the hard stop the middle joint's bend goes as
+ * the square root of the shortfall, so a limb straightening or bending again flicked its elbow or knee 2-4 cm between
+ * two sub-frames (13's Felix rising with his arms out on the table, June's trailing leg)
+ */
+const IK_SOFT = { arm: 0.01, leg: 0.004 };
+function twoBone(S: THREE.Vector3, W: THREE.Vector3, L1: number, L2: number, pole: THREE.Vector3, soft = 0) {
   const d = W.clone().sub(S);
   let len = d.length();
-  len = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-4, len));
+  const max = L1 + L2 - 1e-4;
+  if (soft > 0 && len > max - soft) len = max - soft * Math.exp(-(len - (max - soft)) / soft);
+  len = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(max, len));
   const dn = d.lengthSq() > 1e-12 ? d.normalize() : new THREE.Vector3(0, -1, 0);
   const ed = pole.clone().addScaledVector(dn, -pole.dot(dn));
   if (ed.lengthSq() < 1e-10) ed.set(0, 0, 1).addScaledVector(dn, -dn.z);
@@ -596,7 +609,9 @@ export class ToyCharacter {
       lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
     }
     const follow = F.headFollow ?? 0.7;
-    const yaw = Math.max(-1.2, Math.min(1.2, lookYaw * follow + (H.yaw ?? 0)));
+    // (a target round behind turns the head back to the front as it goes: clamped at ±1.2, the head spun from one shoulder
+    // to the other inside a frame as June walked past Felix with her back to him, 13 at 2.6 s)
+    const yaw = Math.max(-1.2, Math.min(1.2, Math.max(-1.2, Math.min(1.2, lookYaw * follow)) * (1 - ss01(2.3, 3.05, Math.abs(lookYaw))) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
@@ -624,7 +639,7 @@ export class ToyCharacter {
     const fwd = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
     const hipFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(hipsQ);
     const pole = fwd.clone().add(hipFwd).normalize().add(new THREE.Vector3(0, 0.05, 0));
-    const { M, E } = twoBone(hip, ank, d.thigh, d.shin, pole);
+    const { M, E } = twoBone(hip, ank, d.thigh, d.shin, pole, IK_SOFT.leg);
     const lat = new THREE.Vector3(1, 0, 0).applyQuaternion(hipsQ);
     const { q1, q2 } = segFrames(this.bind[th], this.bind[sh], this.bind[ft], hip, M, E, lat);
     this.set(th, q1, hip);
@@ -650,7 +665,7 @@ export class ToyCharacter {
     const W = this.fig(a.wrist);
     const lat = new THREE.Vector3(sgn, 0, 0).applyQuaternion(chestQ);
     const pole = a.pole ? a.pole.clone() : lat.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, -0.5, -0.6).applyQuaternion(chestQ));
-    const { M, E } = twoBone(S, W, d.upper, d.fore, pole);
+    const { M, E } = twoBone(S, W, d.upper, d.fore, pole, IK_SOFT.arm);
     const { q1, q2 } = segFrames(this.bind[up], this.bind[fo], this.bind[ha], S, M, E, lat);
     this.set(up, q1, S);
     this.set(fo, q2, M);
@@ -715,6 +730,9 @@ export class ToyCharacter {
         const loc = tgtHead.clone().applyMatrix4(e.group.matrix.clone().invert());
         yaw = Math.atan2(loc.x, loc.z);
         pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
+        // (a target round behind the head brings the eyes back to the middle: clamped, they flipped from one corner to
+        // the other as it crossed straight behind)
+        yaw = Math.max(-0.55, Math.min(0.55, yaw)) * (1 - ss01(2.0, 2.9, Math.abs(yaw)));
       }
       const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
       yaw = Math.max(-0.55, Math.min(0.55, yaw + dx));
@@ -755,13 +773,23 @@ export class ToyCharacter {
    * thumb joint and tip, less their radii (for resting a hand on the table without sinking into it)
    */
   handLowest(side: 'L' | 'R') {
+    return this.handBelow(side, Infinity, null).low;
+  }
+  /**
+   * the lowest point of the posed hand (world y), and how far it must rise for every part of it to clear `top`, each part
+   * counted by `weight` at its place on the floor plan (1 over a table top, easing to 0 off its edge)
+   */
+  handBelow(side: 'L' | 'R', top: number, weight: ((x: number, z: number) => number) | null) {
     const H = this.hands[side];
     H.frame.updateWorldMatrix(true, true);
     const k = this.S * DIMS[this.id].hand;
     const P = HAND.palm;
-    let low = Infinity;
+    let low = Infinity, need = 0;
     const at = (o: THREE.Object3D, p: THREE.Vector3, r: number) => {
-      low = Math.min(low, p.applyMatrix4(o.matrixWorld).y - r * k);
+      const w = p.applyMatrix4(o.matrixWorld);
+      const y = w.y - r * k;
+      low = Math.min(low, y);
+      if (weight && y < top) need = Math.max(need, (top - y) * weight(w.x, w.z));
     };
     const mx = H.mirror ? -1 : 1;
     // (the frame and the bones are in hand space; their world matrices carry the figure's and the hand's scale)
@@ -777,7 +805,7 @@ export class ToyCharacter {
     at(t1, new THREE.Vector3(), HAND.thumb.r);
     at(t2, new THREE.Vector3(), HAND.thumb.r * 0.92);
     at(t2, new THREE.Vector3(HAND.thumbDir[0] * mx, HAND.thumbDir[1], HAND.thumbDir[2]).multiplyScalar(HAND.thumb.l2), HAND.thumb.r * 0.82);
-    return low;
+    return { low, need };
   }
 
   /** the world matrix where a held prop's grip frame should go */
