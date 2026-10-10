@@ -72,12 +72,16 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 }
 
 // ---------------------------------------------------------------- 1. the scan (pose only, every sample in order)
+/** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed'];
+const jumpOnly = !!kinds && kinds.every((k) => JUMP_KINDS.includes(k));
 const t0 = performance.now();
 const { recs, duration } = await withPage(640, 360, '', async (page, duration) => {
   const from = Number(args.get('from') ?? 0);
   const to = Math.min(duration - 1 / 30, Number(args.get('to') ?? duration));
   const info = await page.evaluate(() => window.__toyQA!.info());
-  console.log(`${video}: ${duration.toFixed(1)} s, cast ${info.cast.join(' ')}; scanning ${from}–${to.toFixed(1)} s at ${fps} fps`);
+  console.log(`${video}: ${duration.toFixed(1)} s, cast ${info.cast.join(' ')}; ${jumpOnly ? 'continuity only' : `scanning ${from}–${to.toFixed(1)} s at ${fps} fps`}`);
+  if (jumpOnly) return { recs: [] as QARecord[], duration };
   await page.evaluate(() => (window.__toyQA!.fast = true));
   const all: QARecord[] = [];
   // in chunks, so progress shows; the probe keeps its previous sample across chunks within one scan only,
@@ -107,7 +111,6 @@ console.log(`scan ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 // posed at the renderer's own sub-frames, in order, in each aspect (the camera, and the faces cheated to it, differ by aspect)
 //   --jump land|port|both (default both) | 0 (skip)
 const jumpAs = args.get('jump') ?? 'both';
-const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed'];
 const jumpOn = jumpAs !== '0' && (!kinds || kinds.some((k) => JUMP_KINDS.includes(k)));
 const jumpAspects = jumpOn ? (jumpAs === 'both' ? ['land', 'port'] : [jumpAs]) : [];
 for (const asp of jumpAspects) {
