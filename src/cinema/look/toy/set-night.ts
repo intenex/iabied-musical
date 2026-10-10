@@ -9,8 +9,9 @@ import { CLOCK } from './set-layout.ts';
  *   until 5.2   deep night blue, stars, a big low moon that crosses the window from its left pane
  *               (midnight) to its right (4:30) and sinks to the skyline, setting behind it at 5:12;
  *               the city's windows go dark one by one as people go to bed (fewest at 4)
- *   5.05 – 5.75 the first paling at the horizon (scenes 15 and 16 see it begin), then the blue
- *               drains to grey (scene 17, 5:51: "the window has gone from black to grey")
+ *   5.05 – 5.85 the first paling at the horizon (15 and 16 see it begin: 16 at 5:33 still a slate
+ *               pre-dawn blue), then the blue drains to grey between the two scenes, from 5:34 to
+ *               5:51 (scene 17: "the window has gone from black to grey")
  *   to 6.4      the grey-blue hour: no moon, no stars, early risers' lights coming on
  *   6.42 – 6.6  dawn: the show's first warm light (#FFB35C), the sun low on the left,
  *               its beam through the window across the table (scene 19, 6:38 a.m.)
@@ -36,7 +37,7 @@ export const MOON = { az0: -21, el0: 8.5, az1: -2, el1: 1.6, set: 5.2, size: 1.5
 /** the dawn sun: low on the left so its beam crosses the table */
 export const SUN = { az: -24, el: 10, intensity: 13 };
 /** the first paling of the sky at the horizon before the grey: from PALE.from to the grey's start, up to PALE.amount of the way to the grey horizon */
-export const PALE = { from: 5.05, amount: 0.55 };
+export const PALE = { from: 5.05, amount: 0.35 };
 /** lit fraction of the city's windows through the night [clock, fraction] */
 export const LIT: [number, number][] = [
   [-1, 0.6],

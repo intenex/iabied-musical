@@ -727,8 +727,8 @@ export const CAMERAS: Record<'wide' | 'window' | 'kitchen' | 'door' | 'hall' | '
  * back on before dawn.
  */
 export const CLOCK = {
-  NIGHT_END: 5.5,
-  GREY0: 5.7,
+  NIGHT_END: 5.62,
+  GREY0: 5.8,
   GREY1: 6.4,
   DAWN: 6.5,
   /** the dawn colour */
