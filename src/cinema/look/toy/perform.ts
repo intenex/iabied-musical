@@ -10,7 +10,7 @@ import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { BONES, DIMS, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
-import { REACH, SWING, PULL } from '../../../show/stage/blocking.ts';
+import { REACH, SWING, PULL, SIT } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 
 /**
@@ -738,23 +738,32 @@ export function walkPathToy(from: string, to: string): XZ[] {
   return p;
 }
 
-/** every actor's posture changes in a scene, from the Blocking (once per scene) */
+/**
+ * every actor's posture changes in a scene, from the Blocking (once per scene), at the Blocking's own times (its eased
+ * progress inverted on a sample inside the change, SIT long): found on a 25 ms grid, a sit's end read up to 25 ms late,
+ * and the chair (and the seated body with it) flicked in to the table and back out between the true end and the grid's,
+ * 32 cm (13's June at 7.81 s)
+ */
 function scanPostures(scene: SceneInfo) {
   const out = new Map<string, { posture: string; t0: number; t1: number }[]>();
-  const open = new Map<string, { posture: string; t0: number }>();
+  // (t0: when the posture changed, on the grid; t1: when it settles, exact: the progress starts rising only once a walk to
+  // the seat has arrived, so it's read from a sample where it's under way)
+  const open = new Map<string, { posture: string; t0: number; t1: number }>();
   for (let t = 0; t <= scene.timing.duration + 0.05; t += 0.025) {
     const st = scene.blocking.at(t);
     for (const [id, a] of Object.entries(st.actors)) {
       if (!out.has(id)) out.set(id, []);
       const o = open.get(id);
-      if (a.postureU < 1 && !o) open.set(id, { posture: a.posture, t0: t });
-      if (a.postureU >= 1 && o) {
-        out.get(id)!.push({ ...o, t1: t });
+      if (a.postureU < 1 && !o) open.set(id, { posture: a.posture, t0: t, t1: Infinity });
+      const oo = open.get(id);
+      if (oo && a.postureU > 0 && a.postureU < 1 && oo.t1 === Infinity) oo.t1 = t - easeInv(a.postureU) * SIT + SIT;
+      if (a.postureU >= 1 && oo) {
+        out.get(id)!.push({ posture: oo.posture, t0: oo.t0, t1: Math.min(oo.t1, t) });
         open.delete(id);
       }
     }
   }
-  for (const [id, o] of open) out.get(id)!.push({ ...o, t1: scene.timing.duration });
+  for (const [id, o] of open) out.get(id)!.push({ ...o, t1: Math.min(o.t1, scene.timing.duration) });
   return out;
 }
 
@@ -822,6 +831,140 @@ function scanSwitches(scene: SceneInfo): { since: number; by: string }[] {
 }
 type RestVariant = 'table' | 'clasp' | 'mug' | 'chin' | 'back';
 
+// ------------------------------------------------------------------ the scene's scans (shared by the Performer and the pure estimates)
+interface Scans {
+  postures: Map<string, { posture: string; t0: number; t1: number }[]>;
+  walks: Map<string, { t0: number; t1: number; to: string }[]>;
+  /** @do gesture lean-in / sit-back (v ±1), and what ends one (v 0) */
+  leans: Map<string, { t: number; v: number }[]>;
+}
+const SCANS = new WeakMap<SceneInfo, Scans>();
+function scansOf(scene: SceneInfo): Scans {
+  let s = SCANS.get(scene);
+  if (s) return s;
+  const leans = new Map<string, { t: number; v: number }[]>();
+  for (const e of scene.timing.events) {
+    if (e.kind !== 'do') continue;
+    const [who, verb, a1] = e.text.trim().split(/\s+/);
+    const l = leans.get(who) ?? leans.set(who, []).get(who)!;
+    if (verb === 'gesture' && (a1 === 'lean-in' || a1 === 'sit-back')) l.push({ t: e.t, v: a1 === 'lean-in' ? 1 : -1 });
+    else if (verb === 'gesture' || verb === 'sit' || verb === 'stand' || verb === 'go' || verb === 'exit') l.push({ t: e.t, v: 0 });
+  }
+  s = { postures: scanPostures(scene), walks: scanWalks(scene), leans };
+  SCANS.set(scene, s);
+  return s;
+}
+/** the persistent lean (lean-in / sit-back) at t, eased in and out (the Performer's leanAt) */
+function leanOf(leans: { t: number; v: number }[], t: number) {
+  let v = 0, t0 = -1e9;
+  for (const l of leans) if (l.t <= t) {
+    v = l.v;
+    t0 = l.t;
+  }
+  if (v === 0) return 0;
+  return v * ss(t0, t0 + 0.8, t) * (1 - ss(t0 + LEAN_HOLD, t0 + LEAN_HOLD + 1.2, t));
+}
+/** how much an actor is speaking around t (the Performer's speakingAt) */
+function speakingPure(scene: SceneInfo, id: string, t: number) {
+  let v = 0;
+  for (const l of scene.timing.lines) if (l.speaker === id && t > l.t0 - 0.6 && t < l.t1 + 0.9) v = Math.max(v, ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.8, t)));
+  return v;
+}
+
+/**
+ * how far a chair is slid out at t (m), for the set (look.ts chairSlide) and the sitter's body alike: out as
+ * its sitter arrives, out through the sit, then in with them once they've settled; out again before they
+ * stand, out while they stand there, in behind them as they walk off
+ */
+export function chairOffsetAt(scene: SceneInfo, seat: string, t: number): number {
+const { postures } = scansOf(scene);
+  for (const [id, spans] of postures) {
+    const st0 = scene.blocking.at(t).actors[id];
+    // (a walk queued but not started is still where it starts: standing up from the chair to walk off, `to` is the
+    // walk's end through the whole stand, and the chair snapped home under her as she rose)
+    const st = st0 && st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
+    if (!st || (st.to !== seat && st.from !== seat)) continue;
+    const walking = st.walkT > 0 && st.walkT < 1 && st.u < 1;
+    // (a walk round the chair: in once the side step has cleared it, out while they come along its side)
+    const rs = chairRoundShares(st.from, st.to);
+    if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
+    if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
+    if (st.to !== seat) continue;
+    if (st.postureU < 1) return CHAIR_OUT;
+    if (st.posture === 'stand') return CHAIR_OUT;
+    // seated: in after the sit, out before the next stand
+    const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 <= t + 1e-6);
+    const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
+    const inK = sat ? ss(sat.t1 + SCOOT.delay, sat.t1 + SCOOT.delay + SCOOT.dur, t) : 1;
+    const outK = next ? ss(next.t0 - SCOOT.lead, next.t0 - 0.05, t) : 0;
+    return CHAIR_OUT * Math.max(1 - inK, outK);
+  }
+  return 0;
+}
+
+/** the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the mood at its start */
+function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): { cur: RestVariant; prev: RestVariant; u: number } {
+  const H = (n: number) => {
+    const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const pick = (i: number, t0: number): RestVariant => {
+    const cue = scene.director.actor(id, t0);
+    // (no 'clasp': the toy's short arms and fat sleeves can't fold or clasp without the forearms meeting)
+    // (no hand-on-the-mug rest either: a resting hand lies beside the mug; holding it is for drinking)
+    const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
+    if (cue.emotion === 'tired' || cue.emotion === 'sleepy') {
+      w.chin += 1.2;
+      w.back += 0.4;
+    }
+    if (cue.emotion === 'amused' || cue.emotion === 'happy') w.back += 1;
+    if (cue.emotion === 'serious' || cue.emotion === 'worried') w.table += 1.2;
+    let tot = 0;
+    for (const v of Object.values(w)) tot += v;
+    let r = H(i * 3.1 + 0.7) * tot;
+    for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
+      r -= v;
+      if (r <= 0) return k;
+    }
+    return 'table';
+  };
+  const at = (tt: number) => {
+    let ts = -H(0.3) * 3;
+    let i = 0;
+    let prev: RestVariant = 'table';
+    let cur: RestVariant = pick(0, 0);
+    for (;;) {
+      const len = 5 + 4 * H(i + 11.3);
+      if (ts + len > tt || i > 400) break;
+      ts += len;
+      i++;
+      prev = cur;
+      const n = pick(i, ts);
+      cur = n === prev ? pick(i + 50, ts) : n;
+    }
+    return { cur, prev, u: minJerk((tt - ts) / 1.1) };
+  };
+  // a hand-off scene ends in the pose the next opens in: the first pick of a calm (neutral) schedule
+  const tH = scene.timing.duration - HANDOFF.blend;
+  if (HANDOFF.scenes.has(scene.id) && t > tH) {
+    const was = at(tH);
+    const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
+    let r = H(0.7) * Object.values(w).reduce((a, b) => a + b, 0);
+    let first: RestVariant = 'table';
+    for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
+      r -= v;
+      if (r <= 0) {
+        first = k;
+        break;
+      }
+    }
+    return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend) };
+  }
+  return at(t);
+}
+
+
+
 export class Performer {
   readonly plans = new Map<CastId, ActorPlan>();
 
@@ -839,28 +982,7 @@ export class Performer {
    * stand, out while they stand there, in behind them as they walk off
    */
   chairOffset(seat: string, t: number): number {
-    for (const [id, spans] of this.postures) {
-      const st0 = this.scene.blocking.at(t).actors[id];
-      // (a walk queued but not started is still where it starts: standing up from the chair to walk off, `to` is the
-      // walk's end through the whole stand, and the chair snapped home under her as she rose)
-      const st = st0 && st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
-      if (!st || (st.to !== seat && st.from !== seat)) continue;
-      const walking = st.walkT > 0 && st.walkT < 1 && st.u < 1;
-      // (a walk round the chair: in once the side step has cleared it, out while they come along its side)
-      const rs = chairRoundShares(st.from, st.to);
-      if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
-      if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
-      if (st.to !== seat) continue;
-      if (st.postureU < 1) return CHAIR_OUT;
-      if (st.posture === 'stand') return CHAIR_OUT;
-      // seated: in after the sit, out before the next stand
-      const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 <= t + 1e-6);
-      const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
-      const inK = sat ? ss(sat.t1 + SCOOT.delay, sat.t1 + SCOOT.delay + SCOOT.dur, t) : 1;
-      const outK = next ? ss(next.t0 - SCOOT.lead, next.t0 - 0.05, t) : 0;
-      return CHAIR_OUT * Math.max(1 - inK, outK);
-    }
-    return 0;
+    return chairOffsetAt(this.scene, seat, t);
   }
 
   /**
@@ -887,8 +1009,8 @@ export class Performer {
     const T = scene.timing;
     this.ops = scanOps(scene);
     this.switches = scanSwitches(scene);
-    this.postures = scanPostures(scene);
-    this.walks = scanWalks(scene);
+    this.postures = scansOf(scene).postures;
+    this.walks = scansOf(scene).walks;
     if (typeof location !== 'undefined' && location.search.includes('toycamdebug')) console.warn(`[toy-ops] ${JSON.stringify(this.ops)}`);
     for (const [id, c] of chars) {
       const mouth: MouthKey[] = [];
@@ -1662,63 +1784,7 @@ export class Performer {
 
   /** the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the mood at its start */
   private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number } {
-    const H = (n: number) => {
-      const x = Math.sin(n * 127.1 + plan.seed * 311.7) * 43758.5453;
-      return x - Math.floor(x);
-    };
-    const pick = (i: number, t0: number): RestVariant => {
-      const cue = this.scene.director.actor(plan.id, t0);
-      // (no 'clasp': the toy's short arms and fat sleeves can't fold or clasp without the forearms meeting)
-      // (no hand-on-the-mug rest either: a resting hand lies beside the mug; holding it is for drinking)
-      const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
-      if (cue.emotion === 'tired' || cue.emotion === 'sleepy') {
-        w.chin += 1.2;
-        w.back += 0.4;
-      }
-      if (cue.emotion === 'amused' || cue.emotion === 'happy') w.back += 1;
-      if (cue.emotion === 'serious' || cue.emotion === 'worried') w.table += 1.2;
-      let tot = 0;
-      for (const v of Object.values(w)) tot += v;
-      let r = H(i * 3.1 + 0.7) * tot;
-      for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
-        r -= v;
-        if (r <= 0) return k;
-      }
-      return 'table';
-    };
-    const at = (tt: number) => {
-      let ts = -H(0.3) * 3;
-      let i = 0;
-      let prev: RestVariant = 'table';
-      let cur: RestVariant = pick(0, 0);
-      for (;;) {
-        const len = 5 + 4 * H(i + 11.3);
-        if (ts + len > tt || i > 400) break;
-        ts += len;
-        i++;
-        prev = cur;
-        const n = pick(i, ts);
-        cur = n === prev ? pick(i + 50, ts) : n;
-      }
-      return { cur, prev, u: minJerk((tt - ts) / 1.1) };
-    };
-    // a hand-off scene ends in the pose the next opens in: the first pick of a calm (neutral) schedule
-    const tH = this.scene.timing.duration - HANDOFF.blend;
-    if (HANDOFF.scenes.has(this.scene.id) && t > tH) {
-      const was = at(tH);
-      const w: Record<RestVariant, number> = { table: 1.1, clasp: 0, mug: 0, chin: 0.8, back: 0.8 };
-      let r = H(0.7) * Object.values(w).reduce((a, b) => a + b, 0);
-      let first: RestVariant = 'table';
-      for (const [k, v] of Object.entries(w) as [RestVariant, number][]) {
-        r -= v;
-        if (r <= 0) {
-          first = k;
-          break;
-        }
-      }
-      return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend) };
-    }
-    return at(t);
+    return restScheduleAt(this.scene, plan.id, plan.seed, t);
   }
 
   private mugFree(plan: ActorPlan) {
