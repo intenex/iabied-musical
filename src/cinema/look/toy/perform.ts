@@ -355,6 +355,8 @@ export function headingAt(path: XZ[], s: number, L = pathLength(path)) {
 const SOLE = { hw: 0.036, hl: 0.062, zc: 0.028 };
 /** a swinging sole pushed out of the planted one: ways within this of the shortest share the push (m) */
 const SOLE_BLEND = 0.015;
+/** the walking hips sway over the stance foot by a share of its sideways offset, capped at this (m) */
+const SWAY_MAX = 0.1;
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
 const ARRIVE = { max: 0.7, ease: 0.7 };
 
@@ -391,6 +393,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const per = L / m;
   const k = Math.min(m, Math.floor(D / per) + 1);
   const w = clamp((D - (k - 1) * per) / per, 0, 1);
+  const wNow = w;
   const moverOf = (j: number): 'L' | 'R' => (j === m ? (n % 2 === 1 ? second : first) : j % 2 === 1 ? first : second);
   const mover: 'L' | 'R' = moverOf(k);
   const lift = 0.06 * Dm.hip / 0.8;
@@ -426,7 +429,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     if (j === k) to = { s: sj, off };
     else plant[mv] = { s: sj, off };
   }
-  const footAt = (foot: 'L' | 'R'): FootPose => {
+  const footAt = (foot: 'L' | 'R', w = wNow): FootPose => {
     const from = plant[foot];
     const moving = foot === mover && to.s !== from.s;
     const e = moving ? minJerk(w) : 0;
@@ -484,17 +487,33 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // the pelvis over the feet: travel along the path, sway toward the stance foot, bob highest at mid-swing
   // (the sway peaks over the stance foot at mid-swing and is back on the path as each foot lands: held at 0.12 through the
   // step, the pelvis jumped 3-6 cm sideways as the stance changed feet: 13's June doubled at 2.1 s)
+  // (sideways only, at most SWAY_MAX, and eased at both ends of the step: toward the whole offset of a stance foot planted
+  // out wide on a turn it surged the hips to 3.7 m/s)
   const stance = mover === 'R' ? feet.L.pos : feet.R.pos;
   const moving = n > 0 && u > 0 && u < 1;
   const bob = moving ? 0.5 - 0.5 * Math.cos(2 * Math.PI * w) : 1;
-  const sway = moving ? 0.16 * Math.sin(Math.PI * w) : 0;
-  const px = a.x + (stance.x - a.x) * sway;
-  const pz = a.z + (stance.z - a.z) * sway;
+  const hd = headingAt(path, D, L);
+  const side = leftOf(hd);
+  const lat = clamp((stance.x - a.x) * side.x + (stance.z - a.z) * side.z, -SWAY_MAX, SWAY_MAX);
+  const sway = moving ? 0.2 * Math.sin(Math.PI * w) ** 2 * lat : 0;
+  const px = a.x + side.x * sway;
+  const pz = a.z + side.z * sway;
   // (the walk's own carriage, eased in over the first step and out over the last, so it sets off from and arrives at
   // the standing pose's: the pelvis height, the lean, the pitch and the arms; it jumped 2-4 cm at the handovers)
   const carry = walkCarry(D, L, per);
-  // keep the legs in reach: never higher than the nearer foot allows
+  // keep the legs in reach: never higher than the nearer foot allows. (Planned over the step: the reach the feet allow as
+  // it starts and as it ends, eased between, so the hips sink into a wide step and rise out of it smoothly; held to the
+  // feet of the moment alone, they rose 7 cm in 30 ms as a trailing foot planted out wide on a turn lifted off)
   const pelvis = V(px, Dm.hip * 0.985 + (Dm.hip * -0.01 - 0.014 + 0.016 * bob) * carry, pz);
+  if (moving) {
+    const endY = (wv: number) => {
+      const Dv = clamp((k - 1 + wv) * per, 0, L);
+      const av = along(path, Dv), uv = Dv / L;
+      const yv = lerpAngle(lerpAngle(yawIn, headingAt(path, Dv, L), ss(0, 0.22, uv)), yawOut, ss(0.78, 1, uv));
+      return legReachY(c, V(av.x, Infinity, av.z), yv, { L: footAt('L', wv), R: footAt('R', wv) });
+    };
+    pelvis.y = Math.min(pelvis.y, endY(0) + (endY(1) - endY(0)) * ss(0, 1, w));
+  }
   pelvis.y = legReachY(c, pelvis, yaw, feet);
   const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
   return { pelvis, yaw, feet, swing, bob, carry };
