@@ -10,6 +10,7 @@
 //   options: --fps N (8)  --from/--to s  --crops N (12; 0 = report only)  --issues 3,22 (crop those instead)  --w/--h of the crops (1280x720)
 //            --portrait (crops at 9:16)  --base http://127.0.0.1:5178  --kinds penetration,self,…  (filter)
 //            --q '&param=…' (raw query params for every page: look-dev A/B switches)
+//            --scanport   the 8 fps scan on a 9:16 page (the shot-on-screen kinds then judge the portrait cut)
 //            --jump both|land|port|0   the continuity pass (jump, overspeed, cut-jump, cam-jump, cam-overspeed): every
 //            output frame at the renderer's sub-frames, in each aspect (default both; 0 skips it). It runs whenever --kinds
 //            is left out or names one of its kinds, e.g. --kinds jump,cam-jump --crops 0 (~10 s per aspect for a 70 s scene)
@@ -76,7 +77,9 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed'];
 const jumpOnly = !!kinds && kinds.every((k) => JUMP_KINDS.includes(k));
 const t0 = performance.now();
-const { recs, duration } = await withPage(640, 360, '', async (page, duration) => {
+// --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)
+const scanPort = args.has('scanport');
+const { recs, duration } = await withPage(scanPort ? 360 : 640, scanPort ? 640 : 360, '', async (page, duration) => {
   const from = Number(args.get('from') ?? 0);
   const to = Math.min(duration - 1 / 30, Number(args.get('to') ?? duration));
   const info = await page.evaluate(() => window.__toyQA!.info());
@@ -277,6 +280,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'foot-slide') return `${(d * 100).toFixed(0)} cm/s`;
   if (i.kind === 'doorway-closed') return `${(d * 100).toFixed(0)}% short of open`;
   if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder') return `${(d * 100).toFixed(0)}% of the frame`;
+  if (i.kind === 'face-hidden') return `${(d * 100).toFixed(0)}% of the face`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
   return `${(d * 100).toFixed(1)} cm`;
 };

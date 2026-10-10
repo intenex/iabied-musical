@@ -60,6 +60,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   bright wedge)
  *   occluder        an object near the lens (not the table, a chair or a wall: a prop, the kettle, the plant, the
  *                   lamp shade) standing in front of a person in the frame: foreground clutter over someone
+ *   face-hidden     a prop or a hand (held or not, theirs or not) between the lens and a fifth or more of a face turned
+ *                   to the camera and in frame: a page read in front of the face, a mug, the laptop lid ("own hand" = theirs)
  *
  * ── Continuity at the renderer's sub-frames (jumps(); JUMP_TOL) ─────────
  *   Every output frame is posed at its n sub-frames as cinema.ts renders them (the motion blur averages them) and the
@@ -136,6 +138,8 @@ export const CAM_TOL = {
   /** occluder: an object within OCC (m) of the lens hiding a person on at least OCC_RAYS of the frame's rays */
   occ: 2.5,
   occRays: 3,
+  /** face-hidden: a prop or a hand between the lens and at least this share of a face's points turned to it and in frame */
+  faceShare: 0.2,
 };
 // look-dev: &camtol=fg:1.6,fgShare:0.03 overrides CAM_TOL (tuning the camera checks on known shots)
 if (typeof location !== 'undefined')
@@ -1026,6 +1030,20 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return { d, who, push: false, p: bead };
   }
 
+  /** does the ray o + d·t (t in 0..tMax) pass through box b (slab test) */
+  function rayBox(o: THREE.Vector3, d: THREE.Vector3, b: THREE.Box3, tMax: number) {
+    let t0 = 0, t1 = tMax;
+    for (const k of ['x', 'y', 'z'] as const) {
+      const inv = 1 / (d[k] || 1e-9);
+      let a = (b.min[k] - o[k]) * inv, c = (b.max[k] - o[k]) * inv;
+      if (a > c) [a, c] = [c, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, c);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+
   /** march a ray through the solids (sphere tracing their distance functions) to tMax: the first hit, or null */
   function march(o: THREE.Vector3, d: THREE.Vector3, solids: Solid[], tMax: number): { t: number; s: Solid; p: THREE.Vector3 } | null {
     let t = 0.02;
@@ -1064,7 +1082,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
     cam.updateMatrixWorld(true);
     const o = V().setFromMatrixPosition(cam.matrixWorld);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(cam.matrixWorld));
-    const tanV = Math.tan((cam.fov * Math.PI) / 360);
+    // (the shot's lens: cin.shot() sets lens.fov, and the camera's own fov only follows it when a frame renders, so a fast
+    // scan read a stale fov here)
+    const tanV = Math.tan((cin.lens.fov * Math.PI) / 360);
     const tanH = tanV * cam.aspect;
     const people = [...body.entries()].flatMap(([who, ss]) => ss.map((s) => ({ s, who })));
     const reach = Math.max(CAM_TOL.fg, CAM_TOL.occ);
@@ -1161,6 +1181,84 @@ export function attachQA(host: QAHost, cin: Cinema) {
             }
           }
         if (all && inN / all >= CAM_TOL.edgeIn && inN / all <= CAM_TOL.edgeMax) add('edge-prop', name, `${other}'s, in ${subject ?? 'the'} ${kind}`, inN / all, pin, undefined, `${((inN / all) * 100).toFixed(0)}% of it in the frame, cut by the edge`);
+      }
+    }
+  }
+
+  /**
+   * face-hidden (CAM_TOL.faceShare): a face turned to the camera and in the frame with a prop or a hand between it and the
+   * lens (a held page read in front of the face, a mug, the laptop lid, a hand): rays from the lens to points on the face
+   * (the eyes, the brows, the nose, the cheeks, the mouth, the chin) marched through every prop and every hand
+   */
+  function faceChecks(
+    add: (kind: string, a: string, b: string, depth: number, p: THREE.Vector3, view?: THREE.Vector3, note?: string) => void,
+    on: CharRef[],
+    body: Map<string, Solid[]>,
+    propSolids: Map<string, Solid[]>,
+  ) {
+    const cam = cin.camera as THREE.PerspectiveCamera;
+    const o = cam.position.clone();
+    const qi = cam.quaternion.clone().invert();
+    const tanV = Math.tan((cin.lens.fov * Math.PI) / 360);
+    const tanH = tanV * cam.aspect;
+    const props: { s: Solid; what: string }[] = [];
+    for (const [name, ss] of propSolids) for (const s of ss) props.push({ s, what: name });
+    for (const c of on) {
+      // (their own hand is named apart: a rub of the eyes is acting, a hand held over the face while talking is not)
+      const blockers = [...props];
+      for (const [who, ss] of body) for (const s of ss) if (s.tag === 'hand') blockers.push({ s, what: who === c.actor ? 'own hand' : `${who}'s hand` });
+      const F = FACE[c.id];
+      const hm = c.head.matrixWorld;
+      const cen = V(...F.cranium.c).applyMatrix4(hm);
+      // the face's front surface in head space: the furthest forward of the cranium, jaw, chin and cheeks at (x, y)
+      const ells = [F.cranium, F.jaw, F.chin, F.cheek, { c: [-F.cheek.c[0], F.cheek.c[1], F.cheek.c[2]] as [number, number, number], r: F.cheek.r }];
+      /** the front surface at (x, y) and its normal (head space: the ellipsoid that's furthest forward there) */
+      const zAt = (x: number, y: number) => {
+        let z = -Infinity;
+        let n = V(0, 0, 1);
+        for (const e of ells) {
+          const u = 1 - ((x - e.c[0]) / e.r[0]) ** 2 - ((y - e.c[1]) / e.r[1]) ** 2;
+          if (u <= 0) continue;
+          const zz = e.c[2] + e.r[2] * Math.sqrt(u);
+          if (zz > z) {
+            z = zz;
+            n = V((x - e.c[0]) / e.r[0] ** 2, (y - e.c[1]) / e.r[1] ** 2, (zz - e.c[2]) / e.r[2] ** 2).normalize();
+          }
+        }
+        return { z, n };
+      };
+      const hq = qWorld(c.head);
+      const pts: [number, number][] = [
+        [F.eye.x, F.eye.y], [-F.eye.x, F.eye.y], [F.brow.x, F.brow.y], [-F.brow.x, F.brow.y], [0, F.nose.y],
+        [F.cheek.c[0], F.cheek.c[1]], [-F.cheek.c[0], F.cheek.c[1]], [0, F.mouth.y], [0, F.chin.c[1]],
+      ];
+      let facing = 0, hidden = 0;
+      const by = new Map<string, number>();
+      let at = cen;
+      for (const [x, y] of pts) {
+        const { z, n } = zAt(x, y);
+        if (!isFinite(z)) continue;
+        const P = V(x, y, z + 0.004).applyMatrix4(hm);
+        const toCam = o.clone().sub(P);
+        const dist = toCam.length();
+        // turned to the lens (the face's own surface normal there), and inside the frame
+        if (n.applyQuaternion(hq).dot(toCam.clone().multiplyScalar(1 / dist)) < 0.1) continue;
+        const v = P.clone().sub(o).applyQuaternion(qi);
+        if (v.z > -0.05 || Math.abs(v.x / -v.z) > tanH || Math.abs(v.y / -v.z) > tanV) continue;
+        facing++;
+        const d = P.clone().sub(o).multiplyScalar(1 / dist);
+        const near = blockers.filter((b) => b.s.box.distanceToPoint(o) < dist && rayBox(o, d, b.s.box, dist - 0.02));
+        if (!near.length) continue;
+        const h = march(o, d, near.map((b) => b.s), dist - 0.02);
+        if (!h) continue;
+        hidden++;
+        const what = near.find((b) => b.s === h.s)!.what;
+        by.set(what, (by.get(what) ?? 0) + 1);
+        at = P;
+      }
+      if (facing >= 4 && hidden / facing >= CAM_TOL.faceShare) {
+        const what = [...by.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        add('face-hidden', c.actor, what, hidden / facing, at, undefined, `${what} between the lens and ${c.actor}'s face on ${hidden} of its ${facing} points in the frame`);
       }
     }
   }
@@ -1413,7 +1511,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
     // fly their own camera through the window by design)
     const sf = f as StageFrame | undefined;
     const exterior = sf?.scene?.meta?.set === 'city' || sf?.scene?.meta?.set === 'city-dawn';
-    if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
+    if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) {
+      shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
+      faceChecks(add, on, body, propSolids);
+    }
 
     // ---- 5. containers upright
     for (const name of CONTAINERS) {
