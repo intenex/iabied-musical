@@ -609,9 +609,11 @@ export class ToyCharacter {
       lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
     }
     const follow = F.headFollow ?? 0.7;
-    // (a target round behind turns the head back to the front as it goes: clamped at ±1.2, the head spun from one shoulder
-    // to the other inside a frame as June walked past Felix with her back to him, 13 at 2.6 s)
-    const yaw = Math.max(-1.2, Math.min(1.2, Math.max(-1.2, Math.min(1.2, lookYaw * follow)) * (1 - ss01(2.3, 3.05, Math.abs(lookYaw))) + (H.yaw ?? 0)));
+    // (a target round behind turns the head back to the front as it goes, eased over the whole back half so it never turns
+    // fast: clamped at ±1.2, the head spun from one shoulder to the other inside a frame as June walked past Felix with her
+    // back to him, 13 at 2.6 s)
+    // (and it saturates softly toward the neck's limit: stopping dead at it, the face began turning with the body at once)
+    const yaw = Math.max(-1.2, Math.min(1.2, 1.2 * Math.tanh((lookYaw * follow) / 1.2) * (1 - ss01(1.9, Math.PI, Math.abs(lookYaw))) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
@@ -732,7 +734,7 @@ export class ToyCharacter {
         pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
         // (a target round behind the head brings the eyes back to the middle: clamped, they flipped from one corner to
         // the other as it crossed straight behind)
-        yaw = Math.max(-0.55, Math.min(0.55, yaw)) * (1 - ss01(2.0, 2.9, Math.abs(yaw)));
+        yaw = Math.max(-0.55, Math.min(0.55, yaw)) * (1 - ss01(1.6, Math.PI, Math.abs(yaw)));
       }
       const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
       yaw = Math.max(-0.55, Math.min(0.55, yaw + dx));

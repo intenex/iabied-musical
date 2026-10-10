@@ -164,6 +164,8 @@ const SIT_ARMS = [0.05, 0.9] as const;
 const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
 /** an eye-line eases from what it was on to what it's on now over this (s): the head turns, the eyes follow */
 const LOOK_TURN = 0.28;
+/** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
+const WALK_HEAD = 0.75;
 /** a talking hand's beats ease in and out over ± this round each line's start and end (s) */
 const TALK_EASE = 0.15;
 /** a hand inside a box on the table goes out through its nearest side, sharing the push with any side within this (m) */
@@ -1166,7 +1168,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), lean: +(b.body.spine?.lean ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -3117,15 +3119,25 @@ export class Performer {
     const tr = this.lookTrack(plan);
     return tr.length ? tr[this.lookIndex(plan, t)].name : null;
   }
-  /** the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before) */
-  private lookPoint(plan: ActorPlan, t: number, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
+  /**
+   * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
+   * the direction from the eyes (a straight line between two points can pass by the head and swing the eyes round)
+   */
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
     const tr = this.lookTrack(plan);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
       const p = pointOf(tr[i].name);
       if (i === 0 || depth >= 3) return p;
       const w = minJerk(clamp((t - tr[i].t) / LOOK_TURN, 0, 1));
-      return w >= 1 ? p : at(i - 1, depth + 1).lerp(p, w);
+      if (w >= 1) return p;
+      const q = at(i - 1, depth + 1);
+      const a = q.clone().sub(eye), b = p.clone().sub(eye);
+      const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
+      const d = new THREE.Vector3().copy(a.multiplyScalar(1 / la));
+      const qa = new THREE.Quaternion().setFromUnitVectors(d, b.multiplyScalar(1 / lb));
+      d.applyQuaternion(new THREE.Quaternion().slerp(qa, w));
+      return eye.clone().addScaledVector(d, la + (lb - la) * w);
     };
     return at(this.lookIndex(plan, t), 0);
   }
@@ -3152,7 +3164,7 @@ export class Performer {
     };
     const lookName = this.lookNameAt(plan, t);
     const away = lookName === 'away';
-    const look = this.lookPoint(plan, t, pointOf);
+    const look = this.lookPoint(plan, t, approxHead(c, body), pointOf);
     // emotion and disposition
     const base = BASE[c.id] ?? BASE.felix;
     const em = emotionFace(cue.emotion, cue.emotionAmt);
@@ -3176,9 +3188,12 @@ export class Performer {
     const blink = Math.pow(cue.blink, 0.7);
     const lids = base.lids + em.lids - laughU * 0.1;
     const squint = em.squint + laughU * 0.6;
+    // (walking, the head faces mostly where it's going and the eyes do the looking: turning round a chair with the head on
+    // someone behind, it held them to the neck's limit and then swung round at 20 rad/s, 13's June at 2.0 s)
+    const walkW = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
     return {
       look,
-      headFollow: 0.68,
+      headFollow: 0.68 * (1 - WALK_HEAD * walkW),
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
       head,
