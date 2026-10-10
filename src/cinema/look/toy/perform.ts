@@ -1277,8 +1277,10 @@ export class Performer {
       for (let it = 0; it < 4; it++) {
         let gap = 0;
         for (const s of goal.hands) gap = Math.max(gap, new THREE.Vector3().setFromMatrixPosition(b.plan.c.handWorld(s)).distanceTo(b.body.arms[s].wrist));
-        if (gap < 0.01 || extra >= goal.cap) break;
-        const add = Math.min(goal.cap - extra, gap * REACH_LEAN.gain);
+        // (no cut-off: a gap under 1 cm leaned nothing and just over it a full step, and the goal vanishing as the reach
+        // ended dropped the lean at once: Felix's glass at 13's 66.85 s; the goal now fades with the reach's own envelope)
+        const add = Math.min(goal.cap - extra, Math.max(0, gap - REACH_GAP) * REACH_LEAN.gain);
+        if (add <= 1e-5) break;
         extra += add;
         b.body.spine = { ...b.body.spine, lean: (b.body.spine?.lean ?? 0) + add };
         b.plan.c.pose(b.body);
@@ -2174,14 +2176,20 @@ export class Performer {
         const lean0 = body.spine?.lean ?? 0;
         const arm = (c.dims.upper + c.dims.fore) * BOX_BEND.arm;
         const far = (L: number) => Math.max(...hands.map((h) => shoulderAt(c, body.pelvis, body.yaw, lean0 + L, h === 'L' ? 1 : -1).distanceTo(this.handForGrip(c, h, spotM.clone().multiply(this.gripFor(ctx, e.prop, h, true)), e.prop).wrist)));
-        let L = 0;
-        while (L < BOX_BEND.max && far(L) > arm) L += 0.02;
+        const L = leanToReach(BOX_BEND.max, (l) => far(l) - arm);
         const env = u < 1 ? minJerk(clamp(u / 0.7, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
         if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-        if (u < 1) this.reachGoals.set(plan.id, { hands, cap: REACH_LEAN.stand * env });
+        if (env > 0) this.reachGoals.set(plan.id, { hands, cap: REACH_LEAN.stand * env });
       }
       for (const s of hands) {
         busy.add(s);
+        // (the table's lift comes back to the hand as it withdraws, not at once when it's free)
+        if (u >= 1) {
+          // (over the withdraw's first third: a hand let go of 2 cm into the top comes up out of it at once, but eased)
+          const kw = minJerk(clamp((t - e.t - PUT.carry) / (PUT.back * 0.3), 0, 1));
+          this.liftK.set(`${plan.id}|${s}`, kw);
+          this.freeK.set(`${plan.id}|${s}`, kw);
+        } else this.freeK.set(`${plan.id}|${s}`, 0);
         const gUse = spotM ? this.spinGrip(plan, this.holdBefore(plan, e), s, this.gripFor(ctx, e.prop, s, e.hand === 'B', flip)) : null;
         const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
@@ -2189,11 +2197,10 @@ export class Performer {
           const sg = s === 'L' ? 1 : -1;
           const lean0 = body.spine?.lean ?? 0;
           const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
-          let L = 0;
-          while (L < PUT_LEAN.max && shoulderAt(c, body.pelvis, body.yaw, lean0 + L, sg).distanceTo(target.wrist) > arm) L += 0.02;
+          const L = leanToReach(PUT_LEAN.max, (l) => shoulderAt(c, body.pelvis, body.yaw, lean0 + l, sg).distanceTo(target.wrist) - arm);
           const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-          if (u < 1) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
+          if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
@@ -2779,17 +2786,17 @@ export class Performer {
       const st = this.scene.blocking.at(tt).actors[id];
       return !!st && st.walkT > 0 && st.walkT < 1 && st.u < 1;
     };
+    // (from the walks' own times: searched in 0.1 s steps back and ahead of t, the swing round to the side came in steps,
+    // the box and both arms jumping 5-9 cm every 0.1 s, 01's June at 3.4-3.7 s)
     let since = 99, until = 99;
-    for (let k = 0; k <= 16; k++)
-      if (walking(t - k * 0.1)) {
-        since = k * 0.1;
-        break;
+    if (walking(t)) since = until = 0;
+    else {
+      since = Math.min(99, t + 0);
+      for (const w of this.walks.get(id) ?? []) {
+        if (w.t1 <= t) since = Math.min(since, t - w.t1);
+        if (w.t0 > t) until = Math.min(until, w.t0 - t);
       }
-    for (let k = 0; k <= 14; k++)
-      if (walking(t + k * 0.1)) {
-        until = k * 0.1;
-        break;
-      }
+    }
     // and back in front before it's put down, so it's presented, then set down from there
     const plan = this.plans.get(id);
     const drop = plan?.hands.find((e) => e.prop === 'box' && e.verb !== 'hold' && e.t > t);
