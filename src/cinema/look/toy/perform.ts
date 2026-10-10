@@ -3300,25 +3300,75 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const S = d.S;
   const hip = (d.thigh + d.shin + d.ankle) * S;
   const up = (d.head + 0.13) * S;
-  const st = scene.blocking.at(t).actors[id];
-  if (!st || !(st.present || st.u < 1)) return null;
+  const st0 = scene.blocking.at(t).actors[id];
+  if (!st0 || !(st0.present || st0.u < 1)) return null;
+  // (a walk queued but not started is standing (or getting up) where it starts, as the body is: at walkT 0 the walk
+  // branch put a head still seated at the path's start, 33 cm up and over at once, 13's June at 0.4 s)
+  const st = st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
   const spot = (m: string) => {
-    if (m === 'chair-june' || m === 'chair-felix') return { ...seatStand(m), seat: SEATS[m] };
+    if (m === 'chair-june' || m === 'chair-felix') return { ...seatStand(m), yaw: SEATS[m].yaw, seat: SEATS[m] };
     const p = markSpot(m, 0);
-    return { x: p.x, z: p.z, seat: undefined };
+    return { x: p.x, z: p.z, yaw: p.yaw, seat: undefined };
   };
+  const standY = hip * 0.985 + up;
+  // (the head ahead of the body: standing at a chair it faces the table; at other marks it turns to whoever's there, so it
+  // stays over the body; walking, ahead along the way)
+  const aheadAt = (m: string) => (m === 'chair-june' || m === 'chair-felix' ? 1 : 0);
   if (st.walkT < 1 && st.u < 1) {
     let from = st.from;
     if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
     const path = smoothPath(walkPathToy(from, st.to));
-    const a = along(path, st.u * pathLength(path));
-    return V(a.x, hip * 0.97 + up, a.z);
+    const L = Math.max(0.01, pathLength(path));
+    const D = st.u * L;
+    const a = along(path, D);
+    // (the walk's carriage, eased at both ends like the body's: a little lower, the head forward along the way it turns)
+    const carry = ss(0, Math.min(0.3, L * 0.3), D) * ss(0, Math.min(0.3, L * 0.3), L - D);
+    const y0 = spot(from).yaw, y1 = spot(st.to).yaw;
+    const yaw = lerpAngle(lerpAngle(y0, headingAt(path, D, L), ss(0, 0.22, st.u)), y1, ss(0.78, 1, st.u));
+    const fwdK = Math.min(1, aheadAt(from) * (1 - st.u) + aheadAt(st.to) * st.u + carry);
+    return V(a.x, standY - APPROX_HEAD.walkDrop * S * carry, a.z).addScaledVector(fwdOf(yaw), APPROX_HEAD.fwd * S * fwdK);
   }
   const at = spot(st.to);
+  const stand = V(at.x, standY, at.z).addScaledVector(fwdOf(at.yaw), APPROX_HEAD.fwd * S * aheadAt(st.to));
   const sitU = st.posture === 'sit' ? st.postureU : 1 - st.postureU;
-  if (at.seat && sitU > 0.5) return V(at.seat.hip[0], at.seat.hip[1] + d.pelvis[1] * S * 0.84 + up * 0.97, at.seat.hip[2]).addScaledVector(fwdOf(at.seat.yaw), 0.06);
-  return V(at.x, hip * 0.985 + up, at.z);
+  if (!at.seat || sitU <= 0) return stand;
+  // seated, or getting up or down: the seated head (as the posed rig carries it: back with the chair as it slides, forward
+  // with the spine's lean: the sit's own, the rest pose's, a lean-in or sit-back), blended with the standing one as the body
+  // is, with the sit's dip forward (the old estimate sat 6 cm in front of the hip whatever the pose: 5-13 cm out
+  // settled, 25-36 cm with the chair slid back before a stand)
+  const seat = at.seat;
+  const fw = fwdOf(seat.yaw);
+  const u = minJerk(sitU);
+  const restK = ss(REST_IN, 1, u);
+  let rest = 0;
+  if (restK > 0) {
+    let { cur, prev, u: ru } = restScheduleAt(scene, id, [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0), t);
+    if (st.hold.L || st.hold.R) {
+      cur = cur === 'chin' ? 'table' : cur;
+      prev = prev === 'chin' ? 'table' : prev;
+    }
+    rest = REST_LEAN[prev] + (REST_LEAN[cur] - REST_LEAN[prev]) * ru;
+    const chinW = (prev === 'chin' ? 1 - ru : 0) + (cur === 'chin' ? ru : 0);
+    const talk = speakingPure(scene, id, t);
+    if (talk > 0 && chinW > 0) rest *= 1 - talk * Math.min(1, chinW);
+    rest *= restK;
+  }
+  const g = leanOf(scansOf(scene).leans.get(id) ?? [], t) * u;
+  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g);
+  const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
+  const o = chairOffsetAt(scene, st.to, t);
+  const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g));
+  const dip = Math.sin(Math.PI * u);
+  return stand.lerp(seated, u).addScaledVector(fw, (APPROX_HEAD.leanFwd * 0.4 - 0.04) * dip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * dip);
 }
+/** the rest poses' spine lean (perform.ts restArms) */
+const REST_LEAN: Record<RestVariant, number> = { table: 0, clasp: 0.12, mug: 0.06, chin: 0.2, back: -0.3 };
+/**
+ * approxHeadPure's model of the posed rig (measured with ?toyposelog over 02, 07 and 09 seated, 13 standing and getting
+ * up): seated, the head over the seat's hip at `seat` [forward, up] (m) plus leanFwd/leanUp per radian of spine lean;
+ * standing and walking, fwd·S ahead of the body along its facing, walkDrop·S lower mid-walk; the sit's dip, dipDown·S
+ */
+const APPROX_HEAD = { seat: { june: [-0.024, 0.731], felix: [-0.01, 0.772] } as Partial<Record<CharId, [number, number]>>, leanFwd: 0.27, leanUp: 0.03, fwd: 0.028, walkDrop: 0.03, dipDown: 0.024 };
 
 // ------------------------------------------------------------------ helpers
 /** the actors' states of a frame (for who holds what), or null */
