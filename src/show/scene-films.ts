@@ -7,7 +7,7 @@ import type { Film } from '../content/catalog.ts';
  */
 export const SCENE_FILMS: Record<string, string> = {
   // book-11/12 r1 (Lumen, the old voices) were withdrawn 2026-10-08: one style throughout, and the
-  // re-voiced timing no longer matches their baked-in audio. They play as radio plays until their toy films.
+  // re-voiced timing no longer matches their baked-in audio. 11's toy film is r2; 12 plays as a radio play until its own.
   // book-00 has the current medley (r3: the continuity re-release); the user's custom Suno overture will be r4
   'book-00': 'r3',
   'book-01': 'r4',
@@ -20,6 +20,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-08': 'r2',
   'book-09': 'r2',
   'book-09b': 'r2',
+  'book-11': 'r2',
   // play-along side questions (book-NN~side) play their own films once released
   'book-01~why-quit': 'r1',
   'book-03~look-inside': 'r1',
@@ -29,6 +30,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-07~a-little-care': 'r3',
   'book-08~air-gap': 'r1',
   'book-09~speed-limits': 'r1',
+  'book-11~balance': 'r1',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
