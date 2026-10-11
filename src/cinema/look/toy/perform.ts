@@ -3942,6 +3942,12 @@ const TABLE_CLEAR_BLEND = 0.015;
 const TABLE_CLEAR_PAD = 0.014;
 /** out past the edge counts this much longer than up onto the top (m): a hand resting at the edge stays on it */
 const TABLE_OUT_BIAS = 0.01;
+/** a part pushed out of the top's sides (or down out of its underside) clears it by this (m), taken up over its first
+ * this-much in (from the moment a point crossed in, the push began at the full 5 mm and the hand stepped between two
+ * sub-frames: Felix's fingers 10.8 px in 02 at 44.27 s) */
+const TABLE_CLEAR_GAP = 0.005;
+/** a part's push out of the top is taken up over its first this-much in from the nearest face (m) */
+const TABLE_CLEAR_ONSET = 0.004;
 const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)];
 function tableClear(pts: THREE.Vector3[]) {
   // (the top grown by the hand's own thickness at its sides: the points are on its underside, its sides are round them)
@@ -3953,14 +3959,21 @@ function tableClear(pts: THREE.Vector3[]) {
     if (p.y >= top || p.x <= x0 || p.x >= x1 || p.z <= z0 || p.z >= z1) continue;
     const need = [top - p.y, p.x - x0 + TABLE_OUT_BIAS, x1 - p.x + TABLE_OUT_BIAS, p.z - z0 + TABLE_OUT_BIAS, z1 - p.z + TABLE_OUT_BIAS];
     const m = Math.min(...need);
+    const depth = need.map((n, k) => (k === 0 ? n : n - TABLE_OUT_BIAS));
+    // (the depth to the nearest face, whichever way the bias sends it)
+    const md = Math.max(0, Math.min(...depth));
     const v = V();
     let ws = 0;
     need.forEach((n, k) => {
       const w = Math.max(0, 1 - (n - m) / TABLE_CLEAR_BLEND);
-      v.addScaledVector(TABLE_DIRS[k], (k === 0 ? n : n - TABLE_OUT_BIAS + 0.005) * w);
+      const d = Math.max(0, depth[k]);
+      v.addScaledVector(TABLE_DIRS[k], (k === 0 ? d : d + TABLE_CLEAR_GAP * ss(0, TABLE_CLEAR_GAP, d)) * w);
       ws += w;
     });
-    v.multiplyScalar(1 / ws);
+    // (taken up over the first TABLE_CLEAR_ONSET in from the nearest face: a point just in through one side was pushed its
+    // full depth from the next one round the corner too, 4-6 mm at once, Felix's hand at the table's corner in 02 at 44.26 s
+    // and 09 at 2.66 s)
+    v.multiplyScalar(ss(0, TABLE_CLEAR_ONSET, md) / ws);
     // (weighted by the fourth power of its size: near the largest, so a few rounds clear the hand)
     const q = v.lengthSq() ** 2;
     push.addScaledVector(v, q);
