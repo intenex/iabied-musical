@@ -68,6 +68,8 @@ const PICK_TAKE = 0.5;
 const MIC = { down: -0.13, fwd: 0.16, side: 0.11, below: 0.12, in: 0.6, out: 0.4, tip: 0.2, inward: 0.08, elbowOut: 0.25, elbowBack: 0.3, slide: 0.04, palm: 0.012, chin: 0.3 };
 /** a forearm over the table keeps its underside this far above the top (m) */
 const FORE_CLEAR = 0.002;
+/** ... taken up over this much of the top in from its edge (m) */
+const FORE_EDGE = 0.015;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
 const PUT_OFF = { out: 0.07, up: 0.05 };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
@@ -1439,9 +1441,12 @@ export class Performer {
           for (let k = 0; k <= 4; k++) {
             const u = k / 4;
             const p = E.clone().lerp(W, u);
-            if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+            // (eased in over the top's last FORE_EDGE in from its edge: lifted as soon as a point crossed it, the forearm
+            // stepped 5 mm between two sub-frames, 11's Felix reaching for the phone at 43.83 s)
+            const inside = Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z);
+            if (inside <= 0) continue;
             const r = ((d.upperR - 0.003) * (1 - u) + d.wristR * u) * c.S;
-            const dip = TABLE.top + FORE_CLEAR - (p.y - r);
+            const dip = (TABLE.top + FORE_CLEAR - (p.y - r)) * ss(0, FORE_EDGE, inside);
             // (lifting the wrist raises a point along the forearm by its share of the way from the elbow)
             if (dip > 0) need = Math.max(need, dip / Math.max(0.35, u));
           }
@@ -3356,7 +3361,8 @@ export class Performer {
           const r = pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
           pose.wrist.lerp(r.wrist, read);
           pose.hand.slerp(r.hand, read);
-          pose.fingers = r.fingers;
+          // (eased in with the reading: switched at once, the fingers flicked between two sub-frames, 11's Felix at 44.16 s)
+          pose.fingers = mixFingers(pose.fingers ?? HANDS.rest, r.fingers ?? HANDS.rest, read);
         }
         if (show > 0) {
           // held out toward the other, its face to them: from the chest, never further across the body than
@@ -3375,7 +3381,7 @@ export class Performer {
           const r = pageAt(C, d.clone().addScaledVector(UP, 0.15));
           pose.wrist.lerp(r.wrist, show);
           pose.hand.slerp(r.hand, show);
-          pose.fingers = r.fingers;
+          pose.fingers = mixFingers(pose.fingers ?? HANDS.rest, r.fingers ?? HANDS.rest, show);
           // the elbow out and down, so the upper arm clears the chest
           pose.pole = (pose.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * 1.3).add(V(0, -0.6, 0)), show);
         }
