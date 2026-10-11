@@ -7,7 +7,7 @@ The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in th
 ## toy-cloth now
 
 Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin- and cloth-through findings come from toy-props; I send it a hash to re-check.
-- **Worktrees:** `<M>/toy-cloth/wt` on :5203 (the commit under test, with edits on top), `wtb` on :5204 (a base). `wt2`/`wt3` (no server) are for offline tests. Start a server with `./node_modules/.bin/vite --port 520x --strictPort --host 127.0.0.1` from the worktree (node_modules is a symlink to the repo's).
+- **Worktrees:** `<M>/toy-cloth/wt` on :5203 (the commit under test, with edits on top), `wtb` on :5204 (a base); both at 4b9bd59c, clean. `wt2`/`wt3` (no server) are for offline tests. Start a server with `./node_modules/.bin/vite --port 520x --strictPort --host 127.0.0.1` from the worktree (node_modules is a symlink to the repo's).
 - **Renders and QA:** run them in the foreground, one at a time. A render takes 20 s.
   - Background jobs (run_in_background, or a command moved to the background at the 600 s limit) and zsh `&` jobs (BG_NICE) run at nice 5. Under the shared load (100-400) they starve: no frame in 50 min.
   - Parallel headless renders stall too.
@@ -17,7 +17,9 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
     - It's the only check for a part showing through its own other part (the 08 band): the ID pass can't tell that apart (toy-props).
   - `win.sh`: skin-through on time windows.
   - `one.sh`, `pairs.sh`, `crops.sh`: report renders.
-  - `where.mts`: an actor's joints.
+  - `where.mts`: an actor's joints. `near.mts book-NN WHO t x,y,z`: the joints nearest a QA record's point.
+  - Offline bakes: `bakeone.mts <repo> <id> <piece>` (time one piece), `earao.mts` (the ear bowl's occlusion), `handao.mts` (the hand's), `headfloor.mts` (where a head's occlusion sits low).
+  - `matdbg.patch` (on materials.ts, not committed): `&toymatdbg=N` splits a render's light (1 the baked occlusion, 2 no clearcoat, 3 no key/fill/glow, 4 no sheen, 6 no specular, 7 indirect only, 8 direct only). It found the ear and knuckle cause in minutes.
   - `gap.mts`: the sleeve-to-trunk clearance in bind.
   - `wts.mts`: bone shares near the elbow.
   - `patch-*.py`: the edits as scripts.
@@ -36,7 +38,8 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - toy-cast's weight sampling alone: the layers tear together.
   - A lining tube: lighter patches with torn edges.
   - Carving a fillet out of the old garment: jagged slivers.
-  - Tubes for Okafor's robe: his hands were hidden inside the robe's skirt. The director is leaving the robe until 10's final QA judges its one frame at 32.1 s.
+  - Tubes for Okafor's robe: his hands were hidden inside the robe's skirt (the forearms lie in it in bind).
+  - Okafor's belt laid on the robe (`belt-hug.patch`): the front lies on it, but the sides still float, because the robe's side tears forward with the sleeve. It goes with the robe tubes.
   - Seam darkening along the crossing: dark patches.
   - Matching the stub's weights to the tube's: it tore the armpit.
 - **Since (accepted by the director):**
@@ -45,11 +48,15 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
     - It uses `T.eval`, not the finished field (50x slower).
     - Measure it with `ledge.mts`.
   - **36cfe2ce, under-layers take the outer's weights everywhere (`UNDER`).** This fixed Felix's T-shirt at 10's shoulder (3.5 cm -> 0) and June's forearm line in 08.
+  - **458e30af, Okafor's pyjama top takes the robe's weights at the robe's nearest surface (`SURFACE`).** 10 at 32.1 s: 4.0 cm / 84 px -> 1.5 cm / 11 px, a faint fold line. Sampled 1.2 cm out it was still the robe's inside.
+  - **81bd7256, the ears' bowls by rays (`HOLLOW_AO`, `EAR_AO`), every character.** bakeAO's taps count a hollow's depth at every tap, so anything over 2.3 mm deep sat at the 0.25 floor: Felix's ear was a dark grey disc in shadow (17 at 36 s). The bowl is now 0.62-0.82.
+  - **4b9bd59c, the hand by rays per finger chain (`HAND_AO`).** The grooves between the merged fingers were at the floor and showed as grey streaks on gripping knuckles. No vertex is under 0.62 now.
 - **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
 - **Open:**
   - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
   - Jagged slivers along the tube/body crossing, extreme close-ups only.
-  - Okafor's robe: the director's call after 10's final QA.
+  - **After 10's release (the director):** Okafor's robe as tubes, with the skirt freed round the hands. That fixes the plaid gap under the belt at the sides (in his front singles), the hands-in-the-robe skin-through records, and lets `belt-hug.patch` land.
+  - toy-props' 09b item: June's top in a side view at 4.7-5.9 s, 7.0 cm. Their full list from the 36cfe2ce sweep is coming.
 
 ## toy-cast now
 
