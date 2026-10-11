@@ -395,6 +395,13 @@ interface Skinned {
   knit?: (x: number, y: number, z: number) => [number, number];
   cell: number;
   ao?: SDF;
+  /**
+   * meshed as separate closed parts in one geometry (SLEEVE), each with its own field and weights; `f` is their union. A
+   * part with `top` takes that piece's weights at the top of the upper arm (SLEEVE.flat → SLEEVE.end), as the stub over it
+   */
+  parts?: { T: Tagged; f: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints> } }[];
+  /** for parts: what else occludes this piece (the layer over it) */
+  occ?: SDF;
 }
 
 /** a primitive added to T's skinning but not to its own field evaluation order (for post-composed pieces) */
@@ -434,6 +441,98 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
   return { el, end, dir };
 }
 
+/**
+ * FELIX'S SLEEVES ARE TUBES OF THEIR OWN. In the bind pose the arms hang against the body, each upper arm sunk into the
+ * torso (5 cm at the shoulder, still 0.4 cm at the elbow), so a garment meshed as one field had no sleeve along the inside of
+ * the arm: only the torso's side there, joined to the sleeve's outside in a crease, its vertices weighted up to 0.9 to the
+ * spine, the hips and a thigh. Posed away from the body (hands on hips, a reach across the table), that inside of the sleeve
+ * stayed with the trunk and tore open, and the arm came out through it: Felix's forearm and T-shirt through his overshirt's
+ * sleeve in 06 at 1.0 s and 08 at 13.6 s, the over-the-shoulder reaches (04~real-case, 09, 12) and 18~enforce. So his
+ * overshirt and his T-shirt are each meshed in two closed parts (`parted`):
+ *   the sleeves: each a whole tube from the shoulder joint to its cuff (the roll and the hollow as before), weighted to the
+ *     arm's own bones only (the upper arm and the forearm);
+ *   the body: the garment without its sleeves, keeping a stub of each blended into the shoulder as before (SLEEVE.over
+ *     outside the tube down to SLEEVE.flat of the upper arm: the shoulder's line as it was), narrowing to SLEEVE.under
+ *     inside the tube by SLEEVE.end, so the tube comes out of it in a shallow crossing round the upper arm.
+ * Each part of the T-shirt lies inside the matching part of the overshirt in every pose. (June's cardigan and Okafor's robe
+ * are still one piece: his robe's sleeves lie in its skirt down to the cuffs in the bind pose, and his hands come out
+ * through hollows carved in both.)
+ */
+const SLEEVE = { flat: 0.2, end: 0.6, over: 0.0005, under: 0.0015 };
+/**
+ * where two parts meet (the tube coming out from under the stub, the sleeve against the shirt's side) the cloth darkens a
+ * little along the line, as a sewn seam does: by SEAM.dark at the other part's surface, over SEAM.w either side of it
+ */
+const SEAM = { dark: 0.28, w: 0.0025 };
+
+/** the body's stub of a sleeve made by addSleeve(r0, r1, ...): the top of the upper arm (SLEEVE), on the upper arm, blended in */
+function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number) {
+  const sh = J[side === 'L' ? 'upperL' : 'upperR'];
+  const el = J[side === 'L' ? 'foreL' : 'foreR'];
+  const at = (u: number) => addv(sh, subv(el, sh), u);
+  const r = (u: number) => r0 + (r1 - r0) * u;
+  const bone = side === 'L' ? BI.upperL : BI.upperR;
+  T.add(cone(sh, at(SLEEVE.flat), r0 + SLEEVE.over, r(SLEEVE.flat) + SLEEVE.over), bone, 0.03, 0);
+  T.add(cone(at(SLEEVE.flat), at(SLEEVE.end), r(SLEEVE.flat) + SLEEVE.over, r(SLEEVE.end) - SLEEVE.under), bone, 0.004, 0);
+}
+
+/** a garment meshed in two closed parts (SLEEVE): the body (on T) and the sleeves (on Ts) */
+function parted(T: Tagged, body: SDF, Ts: Tagged, sleeves: SDF, cell: number, J: ReturnType<typeof bindJoints>): Skinned {
+  const f = sdf((x, y, z) => Math.min(body(x, y, z), sleeves(x, y, z)), BODY_BB);
+  return { T, f, cell, parts: [{ T, f: body }, { T: Ts, f: sleeves, top: { T, J } }] };
+}
+
+/**
+ * a tube's weights at the top of the upper arm: the body's there (where the stub lies over it, from the shoulder to
+ * SLEEVE.flat), its own (the arm's bones) from SLEEVE.end down. Rigid on the upper arm under a stub weighted to the chest
+ * and the collarbone too, the tube's top came out through the shoulder's line as the arm rose (05 at 42 s, a band across the
+ * top of Felix's shoulder): weighted alike, the two stay a millimetre apart there in every pose
+ */
+function bakeSkinTop(g: THREE.BufferGeometry, own: Tagged, top: { T: Tagged; J: ReturnType<typeof bindJoints> }, nBones: number, soft: number) {
+  bakeSkin(g, top.T, nBones, soft);
+  const bi = (g.getAttribute('skinIndex').array as Uint16Array).slice();
+  const bw = (g.getAttribute('skinWeight').array as Float32Array).slice();
+  bakeSkin(g, own, nBones, soft);
+  const P = g.getAttribute('position');
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const si = SI.array as Uint16Array;
+  const sw = SW.array as Float32Array;
+  const arms = (['L', 'R'] as const).map((s) => ({ sh: top.J[s === 'L' ? 'upperL' : 'upperR'], el: top.J[s === 'L' ? 'foreL' : 'foreR'] }));
+  const acc = new Map<number, number>();
+  for (let v = 0; v < P.count; v++) {
+    const p: V3 = [P.getX(v), P.getY(v), P.getZ(v)];
+    // how far down its upper arm (0 at the shoulder joint, 1 at the elbow): the nearer arm's
+    let u = 1;
+    let best = 1e9;
+    for (const a of arms) {
+      const ab = subv(a.el, a.sh);
+      const ap = subv(p, a.sh);
+      const t = (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2);
+      const dd = Math.hypot(...subv(p, addv(a.sh, ab, Math.max(0, Math.min(1, t)))));
+      if (dd < best) {
+        best = dd;
+        u = t;
+      }
+    }
+    const k = 1 - ss(SLEEVE.flat, SLEEVE.end, u);
+    if (k <= 0) continue;
+    acc.clear();
+    for (let q = 0; q < 4; q++) {
+      acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q] * (1 - k));
+      acc.set(bi[v * 4 + q], (acc.get(bi[v * 4 + q]) ?? 0) + bw[v * 4 + q] * k);
+    }
+    const best4 = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4);
+    const tot = best4.reduce((n, x) => n + x[1], 0) || 1;
+    for (let q = 0; q < 4; q++) {
+      si[v * 4 + q] = best4[q]?.[0] ?? 0;
+      sw[v * 4 + q] = (best4[q]?.[1] ?? 0) / tot;
+    }
+  }
+  SI.needsUpdate = true;
+  SW.needsUpdate = true;
+}
+
 /** a leg along the bind leg: hip → knee → `endF` of the way down the shin */
 function addLeg(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number, r2: number, endF = 1, k = 0.035) {
   const hip = J[side === 'L' ? 'thighL' : 'thighR'];
@@ -466,8 +565,14 @@ function topPiece(id: CharId): Skinned {
   const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
   addTorso(T, d, J, 0.0015);
   const cuffs: { end: V3; dir: V3 }[] = [];
+  // (Felix's sleeves as tubes of their own, as his overshirt's over them: SLEEVE)
+  const Ts = id === 'felix' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
-  else for (const s of ['L', 'R'] as const) addSleeve(T, J, s, d.upperR + 0.006, d.upperR + 0.004, d.upperR + 0.002, 0.12);
+  else
+    for (const s of ['L', 'R'] as const) {
+      if (Ts) addStub(T, J, s, d.upperR + 0.006, d.upperR + 0.004);
+      addSleeve(Ts ?? T, J, s, d.upperR + 0.006, d.upperR + 0.004, d.upperR + 0.002, 0.12);
+    }
   const neckY = hy + d.neck + 0.022;
   const neckR = d.neckR + (id === 'june' ? 0.012 : 0.006);
   const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.002));
@@ -484,7 +589,7 @@ function topPiece(id: CharId): Skinned {
     // the hem, just below the waist
     return smax(r, hy - 0.035 - y, 0.006);
   });
-  return { T, f, cell: 0.0032 };
+  return Ts ? parted(T, f, Ts, Ts.eval, 0.0032, J) : { T, f, cell: 0.0032 };
 }
 
 // ---------------------------------------------------------------- the outer layer
@@ -550,8 +655,13 @@ function outerPiece(id: CharId): Skinned {
     // an open overshirt over the T-shirt, sleeves rolled to the forearm, hem just below the waist
     addTorso(T, d, J, 0.012);
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.022, d.thighR + 0.015, d.thighR, 0.08, 0.05);
+    // (the sleeves as tubes of their own: SLEEVE)
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
     const cuffs: { end: V3; dir: V3 }[] = [];
-    for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, 0.32));
+    for (const s of ['L', 'R'] as const) {
+      addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015);
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, 0.32));
+    }
     const torsoF = T.eval;
     const hemY = hy - 0.04;
     const openW = (y: number) => 0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y);
@@ -576,21 +686,28 @@ function outerPiece(id: CharId): Skinned {
     const pz = frontZ(torsoF, 0.062, py, 0.4, -0.1);
     const pocket = box([0.062, py, pz - 0.001], [0.024, 0.028, 0.0028], 0.0022, 0.32);
     const flap = box([0.062, py + 0.025, pz + 0.001], [0.026, 0.008, 0.003], 0.0022, 0.32);
-    const f = sdf((x, y, z) => {
+    const body = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.005);
       // (blended in softly behind the neck, where it lies on the back: a crack between it and the shirt let the neck show)
       const kc = 0.006 + 0.012 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
       for (const c of collar) r = smin(r, c(x, y, z), kc);
-      for (const roll of rolls) r = smin(r, roll(x, y, z), 0.006);
-      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       r = smin(r, pocket(x, y, z), 0.002);
       r = smin(r, flap(x, y, z), 0.002);
       return smax(r, hemY - y, 0.005);
     }, BODY_BB);
+    const tubeF = Ts.eval;
+    // (evaluated once now, so the rolls tagged onto it below weight it without joining its field twice)
+    tubeF(0, 1, 0);
+    const sleeves = sdf((x, y, z) => {
+      let r = tubeF(x, y, z);
+      for (const roll of rolls) r = smin(r, roll(x, y, z), 0.006);
+      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      return r;
+    }, BODY_BB);
     for (const c of [...collar, pocket, flap]) tag(T, c, BI.chest, 0.006);
-    rolls.forEach((r, i) => tag(T, r, i === 0 ? BI.foreL : BI.foreR, 0.006));
-    return { T, f, cell: 0.0032 };
+    rolls.forEach((r, i) => tag(Ts, r, i === 0 ? BI.foreL : BI.foreR, 0.006));
+    return parted(T, body, Ts, sleeves, 0.0032, J);
   }
   if (id === 'okafor') {
     // a thick terry bathrobe, wrapped and belted, to mid-calf; a shawl collar; wide sleeves with turned cuffs
@@ -976,10 +1093,73 @@ function meshRigid(T: Tagged | SDF, cell: number, aoReach: number, aoStr: number
   return g;
 }
 
+/**
+ * a parted garment's occlusion: each part darkened by the other parts (and `occ`) only where it lies outside them; under
+ * another part (the tube's inside of the arm, sunk into the body in the bind pose) by its own field and `occ` alone, since
+ * posed away from the body that surface is in the open
+ */
+function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | undefined, reach: number, str: number, floor: number) {
+  bakeAO(g, sdf((x, y, z) => Math.min(own(x, y, z), others(x, y, z), occ ? occ(x, y, z) : 1e9)), reach, str, floor);
+  const A = (g.getAttribute('ao').array as Float32Array).slice();
+  bakeAO(g, occ ? sdf((x, y, z) => Math.min(own(x, y, z), occ(x, y, z))) : own, reach, str, floor);
+  const B = g.getAttribute('ao').array as Float32Array;
+  const P = g.getAttribute('position');
+  for (let v = 0; v < P.count; v++) {
+    const d = others(P.getX(v), P.getY(v), P.getZ(v));
+    B[v] += (A[v] - B[v]) * ss(-0.006, -0.001, d);
+    B[v] *= 1 - SEAM.dark * Math.exp(-((d / SEAM.w) ** 2));
+  }
+}
+
+/** one geometry from several with the same attributes */
+function mergeGeo(gs: THREE.BufferGeometry[]) {
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(gs[0].attributes)) {
+    const a0 = gs[0].getAttribute(name) as THREE.BufferAttribute;
+    const arr = new (a0.array.constructor as Float32ArrayConstructor)(gs.reduce((n, g) => n + g.getAttribute(name).array.length, 0));
+    let o = 0;
+    for (const g of gs) {
+      arr.set(g.getAttribute(name).array as Float32Array, o);
+      o += g.getAttribute(name).array.length;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, a0.itemSize));
+  }
+  const idx = new Uint32Array(gs.reduce((n, g) => n + g.getIndex()!.count, 0));
+  let o = 0;
+  let base = 0;
+  for (const g of gs) {
+    const I = g.getIndex()!.array;
+    for (let i = 0; i < I.length; i++) idx[o + i] = I[i] + base;
+    o += I.length;
+    base += g.getAttribute('position').count;
+  }
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
+
 function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES, soft = 0.014) {
-  const g = meshSparse(S.f, S.T.S.min, S.T.S.max, S.cell);
-  bakeAO(g, S.ao ?? S.f, aoReach, aoStr, 0.3);
-  bakeSkin(g, S.T, nBones, soft);
+  let g: THREE.BufferGeometry;
+  const parts = S.parts;
+  if (parts) {
+    g = mergeGeo(
+      parts.map((p, i) => {
+        const gp = meshSparse(p.f, p.T.S.min, p.T.S.max, S.cell);
+        const others = sdf((x, y, z) => {
+          let d = 1e9;
+          for (let j = 0; j < parts.length; j++) if (j !== i) d = Math.min(d, parts[j].f(x, y, z));
+          return d;
+        });
+        bakePartAO(gp, p.f, others, S.occ, aoReach, aoStr, 0.3);
+        if (p.top) bakeSkinTop(gp, p.T, p.top, nBones, soft);
+        else bakeSkin(gp, p.T, nBones, soft);
+        return gp;
+      }),
+    );
+  } else {
+    g = meshSparse(S.f, S.T.S.min, S.T.S.max, S.cell);
+    bakeAO(g, S.ao ?? (S.occ ? sdf((x, y, z) => Math.min(S.f(x, y, z), S.occ!(x, y, z))) : S.f), aoReach, aoStr, 0.3);
+    bakeSkin(g, S.T, nBones, soft);
+  }
   if (S.knit) {
     const P = g.getAttribute('position');
     const K = new Float32Array(P.count * 2);
@@ -1030,9 +1210,7 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       break;
     case 'top': {
       const S = topPiece(id);
-      const outer = outerPiece(id).f;
-      const self = S.f;
-      S.ao = sdf((x, y, z) => Math.min(self(x, y, z), outer(x, y, z)));
+      S.occ = outerPiece(id).f;
       g = meshSkinned(S, 0.006, 0.8);
       break;
     }
