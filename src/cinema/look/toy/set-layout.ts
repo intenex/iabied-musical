@@ -189,8 +189,12 @@ export const KITCHEN = {
   counter: { x0: 0.25, x1: 0.95 },
   sink: { x0: 0.3, x1: 0.68 },
   board: [0.8, 0.9, -1.95] as XYZ,
-  /** the gas hob with the kettle */
-  stove: { x0: 0.95, x1: 1.6, burner: [1.27, 0.9, -1.95] as XYZ },
+  /**
+   * the gas hob with the kettle: the front burners 17 cm in from the counter's front, as a real hob's (at 27 cm the kettle
+   * on the front-left one was out of June's reach from the stove mark: 14's put-down at 1.20 s stopped 26 cm short; toy-cast,
+   * the director), the back ones 16 cm off the wall
+   */
+  stove: { x0: 0.95, x1: 1.6, burner: [1.27, 0.9, -1.85] as XYZ },
   /** the tall fridge in the corner (top freezer), door facing +z, hinged on the right */
   fridge: { x0: 1.62, x1: ROOM.right - 0.02, z0: ROOM.back, z1: ROOM.back + 0.68, h: 1.86, freezerY: 1.3, hinge: 'right' as const },
   /** Ada's homework sheet on the fridge door ("PRIME NUMBERS"), centre */
@@ -253,7 +257,8 @@ export const MARK_POS: Record<string, MarkPos> = {
   /** at the window: the same spot as its first slot (MARK_SLOTS), so nobody slides over when a second person joins */
   window: { x: -1.2, z: -1.88, yaw: PI },
   counter: { x: 0.62, z: -1.36, yaw: PI },
-  stove: { x: 1.27, z: -1.36, yaw: PI },
+  /** at the hob (14, 15): 0.18 m off the counter's front, so a hand reaches the front burner (at z -1.36 it fell 26 cm short) */
+  stove: { x: 1.27, z: -1.5, yaw: PI },
   /** at the freezer = where you work its door from (its swing passes in front of the fridge, so nobody stands there) */
   freezer: { x: 1.47, z: -1.32, yaw: 2.52 },
   fridge: { x: 1.92, z: -1.22, yaw: PI },
@@ -468,7 +473,7 @@ export const LOOK_AT: Record<string, XYZ> = {
   homework: KITCHEN.homework,
   fridge: [1.95, 1.2, ROOM.back + 0.68],
   freezer: [1.95, 1.55, ROOM.back + 0.68],
-  stove: [1.27, 1.02, -1.95],
+  stove: [1.27, 1.02, -1.85],
   counter: [0.7, 0.95, -1.95],
   table: [0, T, 0],
   lamp: [PENDANT.x, PENDANT.rimY, PENDANT.z],
