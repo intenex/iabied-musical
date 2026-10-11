@@ -61,8 +61,16 @@ const HEAD = 0.44;
 const FILL = 0.55;
 /** a screen's light on skin: a near-white cyan, gentle (the laptop's area light already lights the face) */
 const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], laptop: 0.6, phone: 0.6 };
-/** a held phone's glow on the skin comes from the phone turned this share of the way toward the lens (lightCast) */
-const PHONE_GLOW = { front: 0.55 };
+/**
+ * a phone read in the hand lights the face from below and in front (lightCast): a soft, cool spot from the screen at
+ * the face (`spot`: intensity at full glow, the cone's half-angle, penumbra, reach in m), aimed `aimDown` m under the
+ * eyes so the chin, lips, lower cheeks and the underside of the nose take the most and the brow stays close to before,
+ * its colour a cool white that keeps the skin's own brown; the skin's screen glow a trace of it (`skin`, its direction
+ * turned `front` of the way to the lens); and a cool catchlight in each eye from the screen, in the iris he reads it
+ * with (`catchFront` of the way toward the screen's own reflection), at `catch` × the glow. 11's close as Felix reads
+ * the message
+ */
+const PHONE_GLOW = { spot: { i: 0.36, angle: 0.62, penumbra: 0.9, reach: 0.75, col: 0xc4d6ff }, aimDown: 0.07, skin: 0.25, front: 0.35, catchFront: 0.5, catch: 2.6 };
 /** with the lamp on, the laptop's glow on June's skin (always at it) is this share of its dark-kitchen strength */
 const LAPTOP_LIT = 0.3;
 /** the street's sodium glow on the window-side cheek in the dark kitchen (June, at the laptop, a little warmer) */
@@ -460,6 +468,7 @@ class ToyLook implements Look {
   get samples() {
     return this.nSamples;
   }
+  private phoneSpot: THREE.SpotLight | null = null;
   /** the last frame's camera and holds (for STROBE's probes) */
   private lastCam: CamPose | null = null;
   private lastHolds: PropHold[] = [];
@@ -486,6 +495,10 @@ class ToyLook implements Look {
       group.add(list[i].root);
     });
     this.perf = new Performer(scene, this.chars);
+    // (the phone's light on the face that reads it: PHONE_GLOW; off until a phone is up)
+    this.phoneSpot = new THREE.SpotLight(PHONE_GLOW.spot.col, 0, PHONE_GLOW.spot.reach, PHONE_GLOW.spot.angle, PHONE_GLOW.spot.penumbra, 2);
+    this.phoneSpot.castShadow = false;
+    group.add(this.phoneSpot, this.phoneSpot.target);
     fixGrips(this.set);
   }
 
@@ -1548,6 +1561,10 @@ class ToyLook implements Look {
     // the dark kitchen (lamp off): the moon keys the eyes, the street's sodium kicks the window-side cheek
     const dl = this.set.darkLights?.() ?? null;
     const dark = dl?.dark ?? (lampOn ? 0 : 1);
+    if (this.phoneSpot) {
+      this.phoneSpot.intensity = 0;
+      this.phoneSpot.userData.amt = 0;
+    }
     for (const [id, c] of this.chars) {
       if (!c.root.visible) continue;
       const eye = c.eyeWorld();
@@ -1579,7 +1596,21 @@ class ToyLook implements Look {
       // skin alone, the face and hands, so the light ends at the collar. 11's close as he reads the message: from the
       // phone straight up, the glow reached the frontal face at 6% of its strength)
       const sDir = usePhone ? toView(phonePos!.clone().sub(eye)).lerp(V(0, 0, 1), PHONE_GLOW.front).normalize() : toView(lapPos.clone().sub(eye));
-      const sAmt = usePhone ? nearPhone * SCREEN_ON_SKIN.phone : nearLaptop * SCREEN_ON_SKIN.laptop;
+      const sAmt = usePhone ? nearPhone * SCREEN_ON_SKIN.phone * PHONE_GLOW.skin : nearLaptop * SCREEN_ON_SKIN.laptop;
+      if (usePhone && this.phoneSpot && nearPhone > (this.phoneSpot.userData.amt ?? 0)) {
+        // (from the screen at the face, aimed a little under the eyes; the strongest reader takes it)
+        this.phoneSpot.position.copy(phonePos!);
+        this.phoneSpot.target.position.copy(eye).add(V(0, -PHONE_GLOW.aimDown, 0));
+        this.phoneSpot.target.updateMatrixWorld();
+        this.phoneSpot.intensity = PHONE_GLOW.spot.i * nearPhone;
+        this.phoneSpot.userData.amt = nearPhone;
+      }
+      // (the screen's catchlight in the iris he reads it with: where the eye's surface faces along the gaze, at the phone,
+      // the reflection that reaches the lens comes from R = 2(V·g)g - V; the screen's own reflection sits above it on the
+      // white, under the lid as he looks down. Taken `catchFront` of the way from the iris toward the screen's own)
+      const pv = usePhone ? toView(phonePos!.clone().sub(eye)) : null;
+      const catchDir = pv ? pv.clone().multiplyScalar(2 * pv.z).sub(camDir).lerp(pv, PHONE_GLOW.catchFront).normalize() : sDir.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize();
+      const catchAmt = usePhone ? nearPhone * PHONE_GLOW.catch : Math.max(nearLaptop, nearPhone) * 1.2;
       c.lightEyes({
         key: { dir: key, col: keyCol },
         fill: { dir: win, col: new THREE.Color(0.08, 0.11, 0.2).multiplyScalar(1 - 0.5 * dark) },
@@ -1587,8 +1618,8 @@ class ToyLook implements Look {
         amb: new THREE.Color(0.05, 0.045, 0.05),
         catch1,
         catch2: V(0.22, -0.16, 1).normalize(),
-        catchBlue: sDir.clone().multiplyScalar(0.6).add(camDir.clone().multiplyScalar(0.4)).normalize(),
-        catchBlueAmt: Math.max(nearLaptop, nearPhone) * 1.2,
+        catchBlue: catchDir,
+        catchBlueAmt: catchAmt,
       });
       // skin exposure: a face far from the lamp (the entry, the counter, the window) gets a soft warm key on its
       // skin from the camera side, sized by how much less lamp it gets than a face at the table, so the family's
