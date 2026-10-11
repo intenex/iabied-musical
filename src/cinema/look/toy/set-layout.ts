@@ -305,12 +305,13 @@ export const MARK_SLOTS: Record<string, XZ[]> = {
 
 /**
  * a mark's first spot for one actor, where it differs from MARK_SLOTS[mark][0]. The table: June's is centred on box@table
- * (01's box put-down) with the trivet to her left (16's kettle); Felix stands 15 cm to the right of it (0.05, -0.62), as
- * he did when 03 and 05 were released: at -0.10 his back and the sandwich (03, 25.6-37.6 and 48.4-50.5 s) or the carton
- * (05, 47.6-52.9 s) filled a third of June's singles (QA other-in-single 29-37%; bisected to d526b904)
+ * (01's box put-down) with the trivet to her left (16's kettle); Felix stands where he stood when 03-07 were released
+ * (0.05, -0.70): at June's spot his back and the sandwich (03, 25.6-37.6 and 48.4-50.5 s) or the carton (05, 47.6-52.9 s)
+ * filled a third of June's singles (QA other-in-single 29-37%; bisected to d526b904), and 8 cm nearer the table his own
+ * single in 03 (37.7-48.4 s) tightened to a close with the cord's bead on his forehead (bisected to d1f8ba2c)
  */
 export const MARK_ACTOR: Record<string, Record<string, XZ>> = {
-  table: { FELIX: [0.05, -0.62] },
+  table: { FELIX: [0.05, -0.7] },
 };
 
 /** a mark's position for the n-th person there (`who`: the actor, for their own first spot, MARK_ACTOR) */
