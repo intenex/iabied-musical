@@ -104,6 +104,12 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **June's nape pit** has been in the model since at least Oct 8, and it shows at HEAD in 06's and 13's openings. It must be fixed before any render (toy-cast).
   - toy-camera's continuity work, not yet committed, brings 01–13 and 09b to 0–2 cam-jump items each (largest 1.0°).
   - **Next, job 3b:** toy-props re-runs the pairs at toy-camera's commit, then the final QA, with "NN QA clean" per film.
+- **toy-cast's report accepted (~02:20 UTC):**
+  - **The nape pit is fixed (d045b384).** June's cardigan roll ended inside her nape, and its end cap came through the skin. The collars (June's roll, Okafor's shawl and Felix's collar) now go round the back of the neck outside the skin. The director checked the crops at full size (`<M>/toy-cast/nape/before-medium.png`, `after2-medium.png`, `after3-june.png`).
+  - **Released films with the pit:** only 06 r1, both aspects, at 0–1.63 and 36.88–47.88 s. The re-release fixes it.
+  - **13's pivot is down from 445°/s to a 357°/s peak (21b7556d).** The script stays as it is: that's a brisk real turn, and a new `@do` line would shift the src lines the timing events point to. The director judges six full-size frames (1.80–2.05 s) once 13 is clean. If they read as a double, the change is `@do JUNE go lamp-switch 2.2` before the switch.
+  - **The markSpot one-liners landed (e3e00228).** Felix is back at (0.05, −0.70), and cast QA is 0 on 03, 05, 08 and 09.
+  - **Counts at 5dffc457:** cast steps inside a frame 4 land / 4 port, and pops between frames 37/38, over 00–13, 09b and the sides. Four more fixes are being swept: eye-lines turn round the front, looks aim at the prop itself, seated reaches use the real shoulder, and the head follows its look while walking again (06's opening).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); 00 r3 comes with the custom overture.
