@@ -1618,12 +1618,15 @@ export class Performer {
       const fw = fwdOf(body.yaw);
       const lft = leftOf(body.yaw);
       for (const s of ['L', 'R'] as const) {
-        if (this.elbowLifted.has(s)) continue;
+        // (not for an elbow already lifted over something or held down for the microphone, by how far it is: skipped
+        // outright, the elbow swung between the two as a mic hold came in, 7.5 cm, 09's June at 28.86 s)
+        const lw = this.elbowLifted.get(s) ?? 0;
+        if (lw >= 1) continue;
         const a = body.arms[s];
         const sg = s === 'L' ? 1 : -1;
         const rel = a.wrist.clone().sub(body.pelvis);
         const lat = rel.dot(lft) * sg;
-        const k = clamp((c.dims.shoulderX * 0.95 - lat) / 0.16, 0, 1) * clamp(rel.dot(fw) / 0.1, 0, 1);
+        const k = clamp((c.dims.shoulderX * 0.95 - lat) / 0.16, 0, 1) * clamp(rel.dot(fw) / 0.1, 0, 1) * (1 - lw);
         if (k > 0) a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * 1.3).add(V(0, -0.6, 0)).addScaledVector(fw, -0.25), 0.85 * k);
       }
     }
@@ -2330,6 +2333,14 @@ export class Performer {
             a.fingers = hp.fingers;
             // (the elbow comes round to the hold's own over the lift: it took it at once as the lift ended)
             a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(hp.pole ?? a.pole ?? V(0, -1, 0), k);
+            // (and the hold's clearance of the body comes in with it: applied only once the lift was done, the hand
+            // jumped 3 cm, 13's Felix lifting the glass at 61.86 s)
+            if (e.hand !== 'B' && k > 0) {
+              const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
+              this.clearOfBody(c, body, s, a, prop, gUse, ctx);
+              a.wrist.copy(a0.wrist.lerp(a.wrist, k));
+              a.hand.copy(a0.hand.slerp(a.hand, k));
+            }
             if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), gUse, ctx.grip(prop)));
           }
         } else {
@@ -2340,7 +2351,18 @@ export class Performer {
           const used = gUse;
           // (a spoon held up as a microphone sits at the mouth by design: pushed clear of the head's rough sphere, the arm
           // went out flat in front of her)
-          if (e.hand !== 'B' && !(prop === 'spoon' && this.micAt(plan, t) > 0.95)) this.clearOfBody(c, body, s, a, prop, used, ctx);
+          // (eased off as the microphone comes up, not cut at 0.95: the hand dropped 14 cm, 09's June at 29.38 s)
+          if (e.hand !== 'B') {
+            const off = prop === 'spoon' ? ss(0.7, 0.98, this.micAt(plan, t)) : 0;
+            if (off < 1) {
+              const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
+              this.clearOfBody(c, body, s, a, prop, used, ctx);
+              if (off > 0) {
+                a.wrist.lerp(a0.wrist, off);
+                a.hand.slerp(a0.hand, off);
+              }
+            }
+          }
           if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
       }
@@ -2481,7 +2503,8 @@ export class Performer {
    * what's in the way (the elbow found as the rig's two-bone solve finds it)
    */
   /** arms whose elbow was lifted over a table prop this sub-frame (the chest rule leaves them be) */
-  private elbowLifted = new Set<'L' | 'R'>();
+  /** how much each elbow is already placed (lifted over a cup, held down for the microphone): the chest rule gives way */
+  private elbowLifted = new Map<'L' | 'R', number>();
   private elbowOver(plan: ActorPlan, body: BodyPose, s: 'L' | 'R', a: ArmPose, actors: StageFrame['state']['actors'] | null, carried: string, t: number) {
     const c = plan.c;
     const S1 = c.S / 1.45;
@@ -2518,14 +2541,20 @@ export class Performer {
     };
     const base = (a.pole ?? V(0, -1, 0)).clone();
     if (!hits(base)) return;
-    this.elbowLifted.add(s);
     const upOut = UP.clone().multiplyScalar(0.8).add(leftOf(body.yaw).multiplyScalar(sg * 0.9));
-    for (const k of [0.25, 0.5, 0.75, 1])
-      if (!hits(base.clone().lerp(upOut, k))) {
-        a.pole = base.lerp(upOut, k);
-        return;
+    // (the least lift that clears, found, not stepped in quarters: the elbow popped up and down as a hand moved past a cup)
+    let k = 1;
+    if (!hits(base.clone().lerp(upOut, 1))) {
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 10; i++) {
+        const m = (lo + hi) / 2;
+        if (hits(base.clone().lerp(upOut, m))) lo = m;
+        else hi = m;
       }
-    a.pole = upOut;
+      k = hi;
+    }
+    a.pole = base.lerp(upOut, k);
+    this.elbowLifted.set(s, Math.max(this.elbowLifted.get(s) ?? 0, ss(0, 0.2, k)));
   }
 
   /** the prop in a hand at t (from this actor's hand plan), if any */
@@ -2660,11 +2689,14 @@ export class Performer {
     const st = this.scene.blocking.at(t).actors[plan.id];
     const u = openness(this.scene.blocking.at(t), 'door');
     const edgeNow = this.edgeGrip(c, u, sh);
-    // (out of reach even with the lean: as any other door)
-    if (sh.distanceTo(this.edgeGrip(c, op.u, sh).pos) > arm * EDGE_HOLD.reach || !st) return null;
+    // (out of reach even with the lean: as any other door; eased off over the last stretch of the reach, not cut: turning
+    // away as the let-go ran out, the hand dropped off the latch at once, 5 cm, 10's Felix at 33.73 s)
+    if (!st) return null;
+    const kReach = 1 - ss(arm * (EDGE_HOLD.reach - 0.12), arm * EDGE_HOLD.reach, sh.distanceTo(this.edgeGrip(c, op.u, sh).pos));
+    if (kReach <= 0) return null;
     const tRel = op.since + SWING * smoothInv(HANDLE_OP.door.release);
     const tEnd = next ? next.since + SWING * 0.35 : Infinity;
-    const w = minJerk(ss(op.since - REACH, op.since, t)) * (1 - minJerk(ss(tEnd, tEnd + OPERATE_LET_GO, t))) * (next ? 1 : stay);
+    const w = minJerk(ss(op.since - REACH, op.since, t)) * (1 - minJerk(ss(tEnd, tEnd + OPERATE_LET_GO, t))) * (next ? 1 : stay) * kReach;
     if (w <= 0) return null;
     // lever → edge: the grip frame carried across (position and turn)
     const k = minJerk(ss(tRel - 0.1, tRel - 0.1 + EDGE_HOLD.move, t));
@@ -2796,8 +2828,10 @@ export class Performer {
     }
     // and back in front before it's put down, so it's presented, then set down from there
     const plan = this.plans.get(id);
-    const drop = plan?.hands.find((e) => e.prop === 'box' && e.verb !== 'hold' && e.t > t);
-    const untilDrop = drop ? drop.t - t : 99;
+    // (one being set down still counts: past its start the swing round came back, and the put-down began from the hip, both
+    // hands jumping 22-27 cm, 01's June at 27.81 s)
+    const drop = plan?.hands.find((e) => e.prop === 'box' && e.verb !== 'hold' && e.t + PUT.carry > t);
+    const untilDrop = drop ? Math.max(0, drop.t - t) : 99;
     // (and in front at the scene's end: the next scene picks the carry up from the front)
     const untilEnd = this.scene.timing.duration - t;
     return minJerk(ss(0.4, 1.4, since)) * minJerk(ss(0.2, 1.2, until)) * minJerk(ss(0.15, 1.0, untilDrop)) * minJerk(ss(0.3, 1.5, untilEnd));
@@ -3126,9 +3160,10 @@ export class Performer {
         const hand = frameZY(Z, fw.clone().addScaledVector(lft, sg * 0.6).normalize());
         const low = this.holdPose0(plan, body, 'spoon-low', s, seated, at, t);
         const pole = V(0, -1, 0).addScaledVector(lft, sg * MIC.elbowOut).addScaledVector(fw, -MIC.elbowBack);
-        // (the chest rule would take this elbow out sideways: the forearm lay flat across her chest)
-        if (w > 0.3) this.elbowLifted.add(s);
-        return { wrist: low.wrist.clone().lerp(wrist, minJerk(w)), hand: low.hand.clone().slerp(hand, minJerk(w)), fingers: low.fingers, pole };
+        // (the chest rule would take this elbow out sideways: the forearm lay flat across her chest; both eased in with the
+        // raise, the elbow swung 7.5 cm at once as it began)
+        this.elbowLifted.set(s, Math.max(this.elbowLifted.get(s) ?? 0, ss(0.1, 0.5, w)));
+        return { wrist: low.wrist.clone().lerp(wrist, minJerk(w)), hand: low.hand.clone().slerp(hand, minJerk(w)), fingers: low.fingers, pole: (low.pole ?? V(0, -1, 0)).clone().lerp(pole, minJerk(w)) };
       }
     }
     switch (prop) {
