@@ -18,7 +18,7 @@
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
 // the scene engine and the posed scene graph. Each issue in the report carries a frames.ts command that
 // reproduces its close-up: frames.ts --video … --q '&toyqa=1&qacam=px,py,pz,tx,ty,tz,fov&qamark=x,y,z'.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { launch, openRenderPage, grab } from './browser.ts';
@@ -44,6 +44,9 @@ const portrait = args.has('portrait');
 const cw = Number(args.get('w') ?? (portrait ? 720 : 1280));
 const ch = Number(args.get('h') ?? (portrait ? 1280 : 720));
 const out = args.get('out') ?? `./out/qa/${video}`;
+/** the film ends at the scene's timing duration (the page runs on past it): nothing after it is scanned */
+const timingFile = `public/show/timing/${video}.json`;
+const filmEnd = existsSync(timingFile) ? Number(JSON.parse(readFileSync(timingFile, 'utf8')).duration) || Infinity : Infinity;
 const kinds = args.get('kinds')?.split(',');
 /** raw query params for every page (look-dev A/B switches, e.g. --q '&toylight=entry:0') */
 const extraQ = args.get('q') ?? '';
@@ -81,7 +84,7 @@ const t0 = performance.now();
 const scanPort = args.has('scanport');
 const { recs, duration } = await withPage(scanPort ? 360 : 640, scanPort ? 640 : 360, '', async (page, duration) => {
   const from = Number(args.get('from') ?? 0);
-  const to = Math.min(duration - 1 / 30, Number(args.get('to') ?? duration));
+  const to = Math.min(duration - 1 / 30, filmEnd, Number(args.get('to') ?? duration));
   const info = await page.evaluate(() => window.__toyQA!.info());
   console.log(`${video}: ${duration.toFixed(1)} s, cast ${info.cast.join(' ')}; ${jumpOnly ? 'continuity only' : `scanning ${from}–${to.toFixed(1)} s at ${fps} fps`}`);
   if (jumpOnly) return { recs: [] as QARecord[], duration };
@@ -121,7 +124,7 @@ for (const asp of jumpAspects) {
   const [w, h] = asp === 'port' ? [360, 640] : [640, 360];
   const jr = await withPage(w, h, '', async (page, dur) => {
     const from = Number(args.get('from') ?? 0);
-    const to = Math.min(dur - 1 / 30, Number(args.get('to') ?? dur));
+    const to = Math.min(dur - 1 / 30, filmEnd, Number(args.get('to') ?? dur));
     const all: QARecord[] = [];
     // in chunks that overlap by two frames (a step's neighbours), each keeping the records that end inside it
     const CH = 5;
