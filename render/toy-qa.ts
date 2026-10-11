@@ -77,7 +77,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 
 // ---------------------------------------------------------------- 1. the scan (pose only, every sample in order)
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
-const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed'];
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away'];
 const jumpOnly = !!kinds && kinds.every((k) => JUMP_KINDS.includes(k));
 const t0 = performance.now();
 // --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)

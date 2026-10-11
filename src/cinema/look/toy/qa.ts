@@ -795,6 +795,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
     /** point key → [x, y, z, class index]; owner groups the parts into one record */
     pts: Map<string, { p: THREE.Vector3; cls: string; owner: string; part: string; label: string }>;
     cam: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; focus: number } | null;
+    /** the actors walking at this sub-frame (face-away) */
+    walking: Set<string>;
   }
   /** every tracked point of the cast, the props, the chairs and the leaves, posed now */
   function snapshot(sub: SubFrame): JSample {
@@ -852,7 +854,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const camera = cin.camera as THREE.PerspectiveCamera;
     const cam = api.cam ? null : { p: camera.position.clone(), q: camera.quaternion.clone(), fov: cin.lens.fov, focus: cin.lens.focus };
     const sh = (f as StageFrame | undefined)?.shot;
-    return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam };
+    const walking = new Set<string>();
+    for (const [id, a] of Object.entries(state?.actors ?? {})) if (a.walkT > 0 && a.walkT < 1 && a.u < 1) walking.add(id);
+    return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam, walking };
   }
 
   /** the steps between neighbouring sub-frames that no real motion makes (one record per owner and step) */
@@ -927,6 +931,21 @@ export function attachQA(host: QAHost, cin: Cinema) {
           p: P3(w.p),
           note: `${w.part} ${(w.d * 100).toFixed(1)} cm in ${(w.dt * 1000).toFixed(1)} ms (${(w.d / w.dt).toFixed(1)} m/s; its neighbours ${w.ref.toFixed(1)} m/s), ${when(i)}; ${w.n} part${w.n > 1 ? 's' : ''}: ${w.parts.slice(0, 8).join(' ')}`,
         });
+    }
+    // face-away: a walking actor in the frame with the face turned from the lens past side-on, once per frame (the
+    // released film's own run of it is the reference: a walk away from the lens is often the blocking)
+    for (let i = 0; i < S.length; i++) {
+      const sm = S[i], c = sm.cam;
+      if (!c || sm.k !== 0) continue;
+      for (const who of sm.walking) {
+        const head = sm.pts.get(`${who}|head`)?.p, face = sm.pts.get(`${who}|face`)?.p;
+        if (!head || !face || !onScreen(i, head)) continue;
+        const fwd = face.clone().sub(head).normalize();
+        const toCam = c.p.clone().sub(head).normalize();
+        const ang = Math.acos(Math.max(-1, Math.min(1, fwd.dot(toCam))));
+        if (ang > Math.PI / 2)
+          out.push({ t: +sm.frameT.toFixed(4), kind: 'face-away', a: who, b: `walking${sfx}`, depth: +(ang - Math.PI / 2).toFixed(4), p: P3(head), note: `${who}'s face ${((ang * 180) / Math.PI).toFixed(0)}° from the lens, walking` });
+      }
     }
     // the camera: inside a frame any step past a pan's speed; between frames the same, unless the shot changed (a cut)
     const camStep = (i: number) => {
@@ -1544,25 +1563,6 @@ export function attachQA(host: QAHost, cin: Cinema) {
     if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) {
       shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
       faceChecks(add, on, body, propSolids, heldBy);
-      // face-away: a walking actor in the frame with the face turned from the lens (past side-on); compared against the
-      // released film's own run of it (render/toy-qa.ts --kinds face-away at the release commit), since a walk away is
-      // often what the blocking asks for
-      {
-        const cam = cin.camera as THREE.PerspectiveCamera;
-        const qi = cam.quaternion.clone().invert();
-        const tanV = Math.tan((cin.lens.fov * Math.PI) / 360), tanH = tanV * cam.aspect;
-        for (const c of on) {
-          const st = actorState(c.actor);
-          if (!st || !(st.walkT > 0 && st.walkT < 1 && st.u < 1)) continue;
-          const hc = V(...FACE[c.id].cranium.c).applyMatrix4(c.head.matrixWorld);
-          const v = hc.clone().sub(cam.position).applyQuaternion(qi);
-          if (v.z > -0.05 || Math.abs(v.x / -v.z) > tanH * 1.05 || Math.abs(v.y / -v.z) > tanV * 1.05) continue;
-          const fwd = V(0, 0, 1).applyQuaternion(qWorld(c.head));
-          const toCam = cam.position.clone().sub(hc).normalize();
-          const dot = fwd.dot(toCam);
-          if (dot < 0) add('face-away', c.actor, 'walking', Math.acos(Math.max(-1, Math.min(1, dot))) - Math.PI / 2, hc, undefined, `${c.actor}'s face ${((Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI).toFixed(0)}° from the lens, walking`);
-        }
-      }
     }
 
     // ---- 5. containers upright
