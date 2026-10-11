@@ -62,6 +62,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   lamp shade) standing in front of a person in the frame: foreground clutter over someone
  *   other-in-single in a single or a close, the other actor and what they hold filling OTHER_SHARE or more of the frame
  *                   (their arm and a lit sandwich across a third of June's single: the over-the-shoulder look in a single)
+ *   face-away       a walking actor in the frame whose face is turned from the lens past side-on (depth: rad past 90°);
+ *                   judged against the released film's own run of it (a walk away from the lens is often the blocking)
  *   face-hidden     a prop or a hand (held or not, theirs or not) between the lens and a fifth or more of a face turned
  *                   to the camera and in frame: a page read in front of the face, a mug, the laptop lid ("own hand" = theirs)
  *
@@ -1542,6 +1544,25 @@ export function attachQA(host: QAHost, cin: Cinema) {
     if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) {
       shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
       faceChecks(add, on, body, propSolids, heldBy);
+      // face-away: a walking actor in the frame with the face turned from the lens (past side-on); compared against the
+      // released film's own run of it (render/toy-qa.ts --kinds face-away at the release commit), since a walk away is
+      // often what the blocking asks for
+      {
+        const cam = cin.camera as THREE.PerspectiveCamera;
+        const qi = cam.quaternion.clone().invert();
+        const tanV = Math.tan((cin.lens.fov * Math.PI) / 360), tanH = tanV * cam.aspect;
+        for (const c of on) {
+          const st = actorState(c.actor);
+          if (!st || !(st.walkT > 0 && st.walkT < 1 && st.u < 1)) continue;
+          const hc = V(...FACE[c.id].cranium.c).applyMatrix4(c.head.matrixWorld);
+          const v = hc.clone().sub(cam.position).applyQuaternion(qi);
+          if (v.z > -0.05 || Math.abs(v.x / -v.z) > tanH * 1.05 || Math.abs(v.y / -v.z) > tanV * 1.05) continue;
+          const fwd = V(0, 0, 1).applyQuaternion(qWorld(c.head));
+          const toCam = cam.position.clone().sub(hc).normalize();
+          const dot = fwd.dot(toCam);
+          if (dot < 0) add('face-away', c.actor, 'walking', Math.acos(Math.max(-1, Math.min(1, dot))) - Math.PI / 2, hc, undefined, `${c.actor}'s face ${((Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI).toFixed(0)}° from the lens, walking`);
+        }
+      }
     }
 
     // ---- 5. containers upright
