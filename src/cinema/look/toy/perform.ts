@@ -368,9 +368,12 @@ export function along(path: XZ[], s: number) {
  * segment headings step at every corner: the smoothed round-the-chair path turned the body up to 0.6 rad between two
  * sub-frames, and the arms and the swinging foot jumped 5-14 cm: 13's double image) */
 const HEADING_WIN = 0.12;
-export function headingAt(path: XZ[], s: number, L = pathLength(path)) {
+const HEADING_WIN_ROUND = 0.12;
+/** a walk's facing is averaged over ± this much of its time (s) */
+const YAW_SMOOTH = 0.35;
+export function headingAt(path: XZ[], s: number, L = pathLength(path), win = HEADING_WIN) {
   if (L < 1e-4) return along(path, s).yaw;
-  const a = along(path, clamp(s - HEADING_WIN, 0, L)), b = along(path, clamp(s + HEADING_WIN, 0, L));
+  const a = along(path, clamp(s - win, 0, L)), b = along(path, clamp(s + win, 0, L));
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
 
@@ -401,8 +404,21 @@ interface Gait {
  */
 /** a winding walk's plants stay at least this share of the stance's width out to their own side of the other foot */
 const WIND_SIDE = 0.7;
-export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number, stepScale = 1): Gait {
+export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number, stepScale = 1, dur = 1.6): Gait {
   const Dm = c.dims;
+  // the turn out of the facing held before the walk into the way it goes takes the walk's first uIn (of its time):
+  // long enough for TURN_RATE on average, so a walk setting off back the way it faced turns over about 0.9 s, not 0.5
+  // (13's June spun 180° in 0.4 s at 445°/s setting off from her chair)
+  // (only a walk that sets off turning well round, past TURN_BIG: a smaller turn-in drawn out swung the hips across the
+  // path and crossed the legs)
+  // (a walk round a chair turns its corners close together: the body takes them over a longer stretch, HEADING_WIN_ROUND,
+  // or it spun 470°/s round the chair's back corner, 13's June at 1.96 s)
+  const hwin = stepScale < 1 ? HEADING_WIN_ROUND : HEADING_WIN;
+  const heading = (sv: number) => headingAt(path, sv, L, hwin);
+  let turn0 = 0;
+  for (const sk of [0.1, 0.2, 0.3, 0.4, 0.5]) turn0 = Math.max(turn0, Math.abs(lerpAngle(0, heading(Math.min(L, sk)) - yawIn, 1)));
+  const uIn = turnInShare(turn0, dur), qBig = ss(TURN_BIG - 0.4, TURN_BIG + 0.4, turn0);
+  const kIn = (uu: number) => ss(0, 0.22, uu) * (1 - qBig) + ss(0, uIn, easeInv(uu)) * qBig;
   // (`stepScale` < 1: shorter, quicker steps, for a walk that winds round close things: long strides through two
   // turns in a few steps planted one foot across the other)
   const stepLen = (0.32 * Dm.hip / 0.8 + 0.18) * stepScale;
@@ -424,7 +440,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const spotAt = (foot: 'L' | 'R', s: number) => {
     const a = along(path, s);
     // feet turn into the walk, and out of it to the arrival facing
-    const fy = lerpAngle(lerpAngle(yawIn, headingAt(path, s, L), ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
+    const fy = lerpAngle(lerpAngle(yawIn, heading(s), ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
     // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
     // round, or rounds a corner, never crosses the legs
     const lat = leftOf(fy).multiplyScalar(Dm.hipX * 1.05 * (foot === 'L' ? 1 : -1));
@@ -506,7 +522,25 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     }
   }
   const a = along(path, D);
-  const yaw = lerpAngle(lerpAngle(yawIn, headingAt(path, D, L), ss(0, 0.22, u)), yawOut, ss(0.78, 1, u));
+  // (paced in the walk's time, not its eased distance: the turn's rate is then even; and the facing averaged over ±YAW_SMOOTH
+  // of the walk's time round now, the window closing at both ends, so a corner close behind the turn-in is taken as one turn,
+  // not two on top of each other: 13's June rounding her chair's back corner spun 6.7 rad/s)
+  const yawAtU = (uu: number) => lerpAngle(lerpAngle(yawIn, heading(uu * L), kIn(uu)), yawOut, ss(0.78, 1, uu));
+  const r0 = easeInv(u);
+  // (only for a walk that sets off well round: drawn out on every walk, the hips lagged the path and crossed the legs)
+  const hR = (YAW_SMOOTH / Math.max(0.5, dur)) * Math.min(1, r0 / 0.15, (1 - r0) / 0.15) * qBig;
+  let yaw = yawAtU(u);
+  if (hR > 1e-5) {
+    let sx = 0, sz = 0;
+    for (let k = -3; k <= 3; k++) {
+      const rr = clamp(r0 + (k / 3) * hR, 0, 1);
+      const yk = yawAtU(rr < 0.5 ? 2 * rr * rr : 1 - Math.pow(-2 * rr + 2, 2) / 2);
+      const wk = 4 - Math.abs(k);
+      sx += Math.sin(yk) * wk;
+      sz += Math.cos(yk) * wk;
+    }
+    yaw = Math.atan2(sx, sz);
+  }
   // the pelvis over the feet: travel along the path, sway toward the stance foot, bob highest at mid-swing
   // (the sway peaks over the stance foot at mid-swing and is back on the path as each foot lands: held at 0.12 through the
   // step, the pelvis jumped 3-6 cm sideways as the stance changed feet: 13's June doubled at 2.1 s)
@@ -515,7 +549,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const stance = mover === 'R' ? feet.L.pos : feet.R.pos;
   const moving = n > 0 && u > 0 && u < 1;
   const bob = moving ? 0.5 - 0.5 * Math.cos(2 * Math.PI * w) : 1;
-  const hd = headingAt(path, D, L);
+  const hd = heading(D);
   const side = leftOf(hd);
   const lat = clamp((stance.x - a.x) * side.x + (stance.z - a.z) * side.z, -SWAY_MAX, SWAY_MAX);
   const sway = moving ? 0.2 * Math.sin(Math.PI * w) ** 2 * lat : 0;
@@ -532,7 +566,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     const endY = (wv: number) => {
       const Dv = clamp((k - 1 + wv) * per, 0, L);
       const av = along(path, Dv), uv = Dv / L;
-      const yv = lerpAngle(lerpAngle(yawIn, headingAt(path, Dv, L), ss(0, 0.22, uv)), yawOut, ss(0.78, 1, uv));
+      const yv = lerpAngle(lerpAngle(yawIn, heading(Dv), kIn(uv)), yawOut, ss(0.78, 1, uv));
       return legReachY(c, V(av.x, Infinity, av.z), yv, { L: footAt('L', wv), R: footAt('R', wv) });
     };
     // (over the step's first half: the trailing foot's reach is the one that eases off; held low for the whole step, the
@@ -561,6 +595,14 @@ function legReachY(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, feet: { 
     y = Math.min(y, f.y + Math.sqrt(Math.max(0, reach * reach - dxz * dxz)));
   }
   return y;
+}
+/** a walk turns from its starting facing into its way at this mean rate at most (rad/s; the eased peak is 1.5× it) */
+const TURN_RATE = 3.0;
+/** a walk's turn-in is paced by TURN_RATE when it's at least about this (rad): setting off well round from the facing */
+const TURN_BIG = 2.2;
+/** the share of a walk's time its turn out of the starting facing takes, for a turn of `turn` rad over a walk of `dur` s */
+function turnInShare(turn: number, dur: number) {
+  return clamp(turn / TURN_RATE / Math.max(0.5, dur), 0.33, 0.62);
 }
 /** how much of the walk's carriage (vs the standing pose) at distance D of L: 0 at both ends, 1 a step in */
 function walkCarry(D: number, L: number, per: number) {
@@ -1373,7 +1415,7 @@ export class Performer {
       const yawIn = stPrev && prevAt === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) && !isSeat(fromMark) ? this.faceYawSmooth(plan.id, tStart, f) : from.yaw;
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
       const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
-      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1);
+      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur);
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
       // (the standing weight shift's slow sway carries on through the walk: it set off and arrived with a jump of up to 2 cm)
       this.weightShift(plan, body, t, 1);
