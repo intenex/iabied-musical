@@ -562,10 +562,10 @@ function mixWeights(si: Uint16Array, sw: Float32Array, oi: Uint16Array, ow: Floa
 }
 
 /**
- * UNDER-LAYERS round the top of the arm take the weights of the layer over them, sampled UNDER.lift out along their normals
- * (about the gap between them), where the tube and the stub are weighted as the body: weighted by their own shape, Felix's
- * T-shirt bent otherwise than his overshirt at the shoulder and showed through the back of it as he held the door, 10 at
- * 31.3-33.4 s (port, three-quarters behind)
+ * UNDER-LAYERS take the weights of the layer over them, everywhere, sampled UNDER.lift out along their normals (about the
+ * gap between them): weighted by their own shape, Felix's T-shirt bent otherwise than his overshirt at the shoulder and showed
+ * through the back of it as he held the door, 10 at 31.3-33.4 s (port, three-quarters behind; round the top of the arm only,
+ * 4.9 -> 3.5 cm, the collarbone's and the chest's weights round it still its own)
  */
 const UNDER = { lift: 0.012 };
 
@@ -1239,24 +1239,13 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
         const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
         if (S.over) {
-          // (an under-layer: the layer over it's weights, sampled UNDER.lift out, round the top of the arm)
+          // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
           const P = gp.getAttribute('position') as THREE.BufferAttribute;
           const N = gp.getAttribute('normal') as THREE.BufferAttribute;
           const keep = (P.array as Float32Array).slice();
           for (let v = 0; v < P.count; v++) P.setXYZ(v, P.getX(v) + N.getX(v) * UNDER.lift, P.getY(v) + N.getY(v) * UNDER.lift, P.getZ(v) + N.getZ(v) * UNDER.lift);
           weigh(S.over.body, S.over.tube);
-          const oi = (gp.getAttribute('skinIndex').array as Uint16Array).slice();
-          const ow = (gp.getAttribute('skinWeight').array as Float32Array).slice();
           (P.array as Float32Array).set(keep);
-          weigh(p.top?.T ?? p.T, p.T);
-          const si = gp.getAttribute('skinIndex').array as Uint16Array;
-          const sw = gp.getAttribute('skinWeight').array as Float32Array;
-          const acc = new Map<number, number>();
-          for (let v = 0; v < P.count; v++) {
-            const a = armU([P.getX(v), P.getY(v), P.getZ(v)], S.J!);
-            const t = (1 - ss(SLEEVE.near * 0.8, SLEEVE.near, a.d)) * (1 - ss(SLEEVE.end, SLEEVE.end + SLEEVE.own, a.u));
-            if (t > 0) mixWeights(si, sw, oi, ow, v, t, acc);
-          }
         } else weigh(p.top?.T ?? p.T, p.T);
         // (which part each vertex is, for the QA's ID pass: 0 the body, 1 the sleeves; a tube showing through its own stub)
         gp.setAttribute('part', new THREE.BufferAttribute(new Float32Array(gp.getAttribute('position').count).fill(i), 1));
