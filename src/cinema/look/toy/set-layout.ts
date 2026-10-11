@@ -320,6 +320,9 @@ export const MARK_ACTOR: Record<string, Record<string, XZ>> = {
   // 01's put-down and her standing arms reach ~0.55 m, so the reach leant its last few cm in one frame, 28.2 s; at -0.54
   // her thighs met the table's edge as she stood there)
   table: { FELIX: [0.05, -0.7], JUNE: [-0.1, -0.58] },
+  // Felix at the hob (15: he goes to it to turn the shrieking kettle off) stands where the mark was, 0.32 m off the
+  // counter: at the mark's 0.18 (for June's reach to the burner in 14) his arm rested 8 cm into the counter's top
+  stove: { FELIX: [1.27, -1.36] },
 };
 
 /** a mark's position for the n-th person there (`who`: the actor, for their own first spot, MARK_ACTOR) */
