@@ -404,6 +404,12 @@ if (typeof location !== 'undefined') {
   for (const kv of (new URLSearchParams(location.search).get('toymark') ?? '').split(';').filter(Boolean)) {
     const [k, v] = kv.split(':');
     const [x, z, yaw] = v.split(',').map(Number);
+    // (table@JUNE:x,z sets one actor's own first spot, MARK_ACTOR)
+    if (k.includes('@')) {
+      const [mk, who] = k.split('@');
+      (MARK_ACTOR[mk] ??= {})[who] = [x, z];
+      continue;
+    }
     const m = MARK_POS[k];
     if (m) MARK_POS[k] = { x, z, yaw: yaw !== undefined && !Number.isNaN(yaw) ? yaw : m.yaw };
   }
