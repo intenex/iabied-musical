@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
+import { OFFSTAGE } from '../../../show/stage/blocking.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, insideSolid } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, insideSolid, markSpot } from './set-layout.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
+import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0 } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { CharId } from './rig.ts';
 
@@ -24,6 +26,17 @@ import type { CharId } from './rig.ts';
 const CAST: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR: 'okafor', ADA: 'ada' };
 /** look-dev: &toycam=wide|window|kitchen|door|hall|reverse forces one of the set's cameras */
 const DEBUG_CAM = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toycamdebug');
+/** `&toycamsub`: the final camera and the posed heads at every sub-frame (for steps inside a frame) */
+const DEBUG_SUB = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toycamsub');
+/** `&toyfollowtrace=t0,t1`: a wide's follow pan's inputs every 10 ms over t0..t1, once per shot */
+const FOLLOW_TRACE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfollowtrace')?.split(',').map(Number);
+const followTraced = new Set<number>();
+/** `&toyfollowold`: a wide follows only when its middle pan loses every head entirely (A/B for the margin) */
+const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyfollowold');
+/** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
+const ADJ_TRY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyadjtry') !== null ? Number(new URLSearchParams(location.search).get('toyadjtry')) : null;
+/** `&toysteady=0`: the camera on the posed heads as they are (A/B for STEADY) */
+const NO_STEADY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteady') === '0';
 const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
 /** look-dev: &toypropdebug=<prop> logs where the set puts a prop each frame, and who holds it */
 const DEBUG_PROP = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypropdebug') : null;
@@ -144,6 +157,10 @@ const PORTRAIT_CLOSE = { headroom: 0.07, below: 0.62 };
 const PORTRAIT_SINGLE = { headroom: 0.1, below: 0.95 };
 /** a portrait close aims this far from the head toward a held page or phone */
 const PORTRAIT_PROP_PULL = 0.55;
+/** a held page or phone comes into a portrait close's framing over ±this (s); the aim's hand, the higher (the left
+ *  when they're level, as before), is blended between the two over the last PAGE_HAND (m) of the left's drop below the right */
+const PAGE_EASE = 0.4;
+const PAGE_HAND = 0.04;
 /** a head's half-width with ears and hair (m at S 1.45), for keeping it whole in a portrait frame */
 const PORTRAIT_HEAD_R = 0.22;
 /** establishing shots and wides pan to keep everyone's head inside this share of the half-width */
@@ -155,16 +172,22 @@ const FOLLOW_WHO = { op: 1.2, margin: 0.4 };
  * a follow keeps the one it's about (more than `lead[0]` of the claim; fully from `lead[1]`) whole: head and shoulders
  * (`body` m either side of the head's centre) inside `edge` of the half-width, and a walker's head no further than
  * `look` of the half-width toward where it's going (look room on that side, in full from `speed[1]` m/s across the
- * frame). Two who don't fit are held between the pans that put each at the edge only while they barely miss: the hold
- * widens by `spread` × the misfit (a held pan kept 13's June at the frame's edge while her claim was nearly all of it)
+ * frame). (A pan held between the pans that put each of two at the edge kept 13's June at the frame's edge while her
+ * claim was nearly all of it.)
  */
-const FOLLOW_KEEP = { lead: [0.5, 0.75] as const, edge: 0.9, body: 0.26, look: 0.12, speed: [0.12, 0.5] as const, spread: 3 };
+const FOLLOW_KEEP = { lead: [0.5, 0.75] as const, edge: 0.9, body: 0.26, look: 0.12, speed: [0.12, 0.5] as const };
 /**
  * a follow's head fades out as it comes beside the lens (`z`: from 0.9 m in front to 0.3) or swings past `angle` off the
- * master's aim (rad); its share of the frame goes with it and its hold loosens by `loose` rad; `base`: the weight of the
- * master's own aim, which keeps the pan where it was when nobody is left in front
+ * master's aim (rad, or `frames` half-frames if less), and any wide's as it walks off stage (over the walk's last `exit[0]`.. of it, on over its first
+ * ..`exit[1]` coming on); its share of the frame goes with it and its hold loosens by `loose` rad; `base`: the weight
+ * of the master's own aim, which keeps the pan where it was when nobody is left in front
  */
-const FOLLOW_FADE = { z: [0.3, 0.9] as const, angle: [1.0, 1.3] as const, loose: 2, base: 1e-3 };
+const FOLLOW_FADE = { z: [0.3, 0.9] as const, angle: [1.0, 1.3] as const, frames: [2.5, 3.5] as const, exit: [0.7, 0.3] as const, loose: 2, base: 1e-3 };
+/** a follow's balance (see followAim's need): each head held in the frame at `frame` × (its share² + `floor`), the
+ *  lead's head and shoulders whole at `keep` */
+const FOLLOW_SOFT = { frame: 100, floor: 0.1, keep: 400 };
+/** a head's radius (m) for whether a wide's middle pan holds it whole */
+const FOLLOW_HEAD_R = 0.13;
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
@@ -196,6 +219,13 @@ const OTS_MAX_ERR = { land: 5, port: 24 };
 const SINGLE_SLIVER = 0.1;
 /** the fastest a long single may pan round its subject to follow the face (rad/s) */
 const PAN_RATE = 0.12;
+/**
+ * a single, close, over-the-shoulder or two-shot frames each head as a camera operator follows it: the posed head
+ * averaged over the moments round t (a Gaussian of `sigma` s out to `span` sigmas, the cast posed at every frame time
+ * `dt` and cached per shot). A head that pops between two frames (a pose handing over) no longer jumps the camera,
+ * and with it the whole frame (13's single on Felix stepped 3.7° at 61.33 s as his reach for the glass let go)
+ */
+const STEADY = { sigma: 0.08, span: 3, dt: 1 / 30 };
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /**
@@ -260,9 +290,23 @@ const LANDING_HEAD: [number, number][] = [[0, 0], [0.14, 0], [-0.14, 0], [0, 0.1
  * within LEAF_CLEAR of the open door's leaf (10's singles on Okafor stood at its free edge, the door 76% of the frame)
  */
 const camClearAt = (p: THREE.Vector3, at: THREE.Vector3, leaf: THREE.Matrix4 | null | undefined) =>
-  (camClear(p) || (!!leaf && onLanding(p, at))) && (!leaf || LEAF_BOX.distanceToPoint(p.clone().applyMatrix4(leaf)) > LEAF_CLEAR);
+  (camClear(p, at) || (!!leaf && onLanding(p, at))) && (!leaf || LEAF_BOX.distanceToPoint(p.clone().applyMatrix4(leaf)) > LEAF_CLEAR);
 const LEAF_CLEAR = 0.45;
-function camClear(p: THREE.Vector3) {
+/**
+ * a NEAR_SOFT piece counts only within this angle (rad) of where the camera looks (given `aim`): behind or beside the
+ * lens it fills nothing (05's released single on June stood by the coats looking away from them, and the margin round
+ * them later ruled it out, and the shot with it)
+ */
+const NEAR_SOFT_AHEAD = 1.05;
+/** a NEAR_SOFT piece's box is in front of a camera at p looking at aim */
+function softAhead(p: THREE.Vector3, aim: THREE.Vector3 | undefined, so: (typeof SOLIDS)[number]) {
+  if (!aim) return true;
+  const q = V(Math.min(Math.max(p.x, so.rect[0]), so.rect[2]), Math.min(Math.max(p.y, so.y0), so.y1), Math.min(Math.max(p.z, so.rect[1]), so.rect[3]));
+  const toBox = q.sub(p), toAim = aim.clone().sub(p);
+  if (toBox.lengthSq() < 1e-8 || toAim.lengthSq() < 1e-8) return true;
+  return toBox.angleTo(toAim) < NEAR_SOFT_AHEAD;
+}
+function camClear(p: THREE.Vector3, aim?: THREE.Vector3) {
   const m = CAM_CLEAR;
   if (p.x < ROOM.left + m || p.x > ROOM.right - m || p.z < ROOM.back + m || p.y < 0.25 || p.y > ROOM.ceiling - 0.12) return false;
   if (p.x > KITCHEN.x0 - m && p.z < KITCHEN.zFront + m) return false;
@@ -272,7 +316,7 @@ function camClear(p: THREE.Vector3) {
   // shelves, the corner plant
   for (const so of SOLIDS) {
     const pad = NEAR_SOFT[so.name];
-    if (pad && p.x > so.rect[0] - pad && p.x < so.rect[2] + pad && p.z > so.rect[1] - pad && p.z < so.rect[3] + pad && p.y > so.y0 - pad && p.y < so.y1 + pad) return false;
+    if (pad && p.x > so.rect[0] - pad && p.x < so.rect[2] + pad && p.z > so.rect[1] - pad && p.z < so.rect[3] + pad && p.y > so.y0 - pad && p.y < so.y1 + pad && softAhead(p, aim, so)) return false;
   }
   return insideSolid(p.x, p.y, p.z, m) === null;
 }
@@ -417,43 +461,37 @@ class ToyLook implements Look {
     const cams = this.set.cameras(P);
     const wide = cams.wide;
     // 1. the camera on approximate heads (where the Blocking puts everyone), for the eye-line cheat
-    const approx: Record<string, THREE.Vector3> = {};
-    for (const id of this.chars.keys()) {
-      const st = f.state.actors[id];
-      if (!st || !(st.present || st.u < 1)) continue;
-      const seated = st.posture === 'sit' && (st.to === 'chair-june' || st.to === 'chair-felix');
-      const m = seated ? { x: SEATS[st.to as 'chair-june'].hip[0], z: SEATS[st.to as 'chair-june'].hip[2] } : MARK_POS[st.to] ?? MARK_POS.table;
-      approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
-    }
-    const heads0 = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
-    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, cin.aspect), portrait: P, scale: HEAD, t: f.t });
+    const { ctx, cam0, heads0 } = this.cheatCtx(f, cams, P, cin.aspect);
     const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
-    const ctx: PerformCtx = {
-      cam: cam0.pos,
-      cheat: single ? 0.12 : EYE_CHEAT,
-      target: () => null,
-      grip: (name, second) => {
-        const p = this.set.prop(name);
-        if (!p) return null;
-        return (second ? p.grip2 : p.grip) ?? p.grip;
-      },
-      box: (name) => this.localBox(name),
-      present: (name) => this.set.prop(name)?.obj.visible ?? false,
-    };
     // 2. the shot's plan: anything searched (the over-the-shoulder angle, a swing that clears the other's
     // props from the edge) is chosen once per shot from poses sampled across it, so nothing pops mid-shot
     const plan = this.shotPlan(f, ctx, cams, P, cin.aspect);
+    // (the heads as the camera follows them: STEADY)
+    // (the camera's moment: inside the shot. A frame takes its shot from frameT, and its first and last sub-frames may
+    // lie just outside it; the camera holds at the shot's ends for them rather than reading a moment of another shot)
+    const fc: StageFrame = f.t < f.shot.t0 || f.t > f.shot.t1 ? { ...f, t: Math.min(Math.max(f.t, f.shot.t0), f.shot.t1) } : f;
+    const steady = this.steadyHeads(fc, cams, P, cin.aspect);
     // 3. act
     const holds = this.perf.pose(f, ctx);
     // 4. the camera on the posed heads
-    const heads = this.headsNow();
+    const posed = this.headsNow();
+    const heads: Record<string, THREE.Vector3> = { ...posed };
+    if (steady) for (const id of Object.keys(heads)) if (steady[id]) heads[id] = steady[id];
+    this.camShift = steady && f.shot.subject && steady[f.shot.subject] && posed[f.shot.subject] ? steady[f.shot.subject].clone().sub(posed[f.shot.subject]) : null;
+    this.insertC = steady?.['@prop'] ?? null;
+    this.steadyHands = steady?.['@handL'] && steady['@handR'] ? { L: steady['@handL'], R: steady['@handR'] } : null;
+    this.steadyFace = steady?.['@eye'] && steady['@crown'] && f.shot.subject && steady[f.shot.subject] ? { eye: steady['@eye'], crown: steady['@crown'], head: steady[f.shot.subject] } : null;
     // (a shot planned from the other side of its line, FG_SIDE: its own wide, the master mirrored across the line)
     const base = plan.base ?? this.chooseWide(f, cams, P, cin.aspect);
     let cam: CamPose;
     if (FORCE_CAM && cams[FORCE_CAM]) cam = cams[FORCE_CAM];
     else if (FREE_CAM) cam = { pos: V(FREE_CAM[0], FREE_CAM[1], FREE_CAM[2]), target: V(FREE_CAM[3], FREE_CAM[4], FREE_CAM[5]), fov: FREE_CAM[6] ?? 30, focus: Math.hypot(FREE_CAM[0] - FREE_CAM[3], FREE_CAM[1] - FREE_CAM[4], FREE_CAM[2] - FREE_CAM[5]) };
     else {
-      cam = this.shotCam(f, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
+      cam = this.shotCam(fc, Object.keys(heads).length ? heads : heads0, base, P, cin.aspect, plan, holds);
+      this.camShift = null;
+      this.insertC = null;
+      this.steadyHands = null;
+      this.steadyFace = null;
       // (a camera out on the landing looking in through the open front door stays there)
       // (planned there, through the doorway at the plan's samples: between them the swing may graze the casing's margin,
       // and pulled back into the room the camera landed in Felix's head)
@@ -467,6 +505,7 @@ class ToyLook implements Look {
       const bl = this.heldBlockers(holds, f);
       console.warn(`[toy-intrude] t ${f.t.toFixed(2)} ${bl.map((x) => x.by + ':' + x.pts.length).join(',')} intrusion ${intrusion(cam, bl, cin.aspect).toFixed(3)}`);
     }
+    if (DEBUG_SUB) console.warn(`[toy-sub] t ${f.t.toFixed(4)} k ${sub.k} ${f.shot.kind} ${f.shot.t0.toFixed(2)} pos ${cam.pos.toArray().map((x) => x.toFixed(4))} target ${cam.target.toArray().map((x) => x.toFixed(4))} fov ${cam.fov.toFixed(2)} cam0 ${cam0.pos.toArray().map((x) => x.toFixed(3))} heads ${[...this.chars].map(([id, c]) => id + ':' + c.headWorld().toArray().map((x) => x.toFixed(3)).join(',')).join(' ')}`);
     if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-final] t ${f.t.toFixed(2)} ${f.shot.kind} pos ${cam.pos.toArray().map((x) => x.toFixed(3))} target ${cam.target.toArray().map((x) => x.toFixed(3))} fov ${cam.fov.toFixed(1)}`);
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
@@ -512,6 +551,126 @@ class ToyLook implements Look {
     G.saturation = 1.04;
     G.lift = [0.004, 0.005, 0.009];
     this.set.grade?.(G, f);
+  }
+
+  /** the eye-line cheat's camera (on the Blocking's approximate heads) and the performer's context, at f.t */
+  private cheatCtx(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number, marks = false) {
+    // (the Blocking's estimate of each head, approxHeadPure: continuous. Read off the marks, a walk's head stood at its
+    // destination from the moment it was queued, and the cheat's camera, and every face cheated to it, stepped.
+    // `marks`: as the marks put them, for the plans: see shotPlan)
+    const approx: Record<string, THREE.Vector3> = {};
+    for (const id of this.chars.keys()) {
+      const st = f.state.actors[id];
+      if (!st || !(st.present || st.u < 1)) continue;
+      const h = marks ? null : approxHeadPure(this.scene, id, f.t);
+      if (h) {
+        approx[id] = h;
+        continue;
+      }
+      const seated = st.posture === 'sit' && (st.to === 'chair-june' || st.to === 'chair-felix');
+      // (the actor's own spot at a mark where they have one: Felix's at the table, as the cast stands him)
+      const m = seated ? { x: SEATS[st.to as 'chair-june'].hip[0], z: SEATS[st.to as 'chair-june'].hip[2] } : markSpot(st.to, 0, id);
+      approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
+    }
+    const heads0: Record<string, THREE.Vector3> = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
+    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, aspect), portrait: P, scale: HEAD, t: f.t });
+    const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
+    const ctx: PerformCtx = {
+      cam: cam0.pos,
+      cheat: single ? 0.12 : EYE_CHEAT,
+      target: () => null,
+      grip: (name, second) => {
+        const p = this.set.prop(name);
+        if (!p) return null;
+        return (second ? p.grip2 : p.grip) ?? p.grip;
+      },
+      box: (name) => this.localBox(name),
+      present: (name) => this.set.prop(name)?.obj.visible ?? false,
+    };
+    return { ctx, cam0, heads0 };
+  }
+
+  /** an insert's prop's heart (where its macro close aims) with the cast posed at f: in the hand, or where it rests */
+  private insertCenter(f: StageFrame, holds: PropHold[]): THREE.Vector3 | null {
+    const name = (f.shot as { prop?: string }).prop;
+    const p = name ? this.set.prop(name) : null;
+    const bx = name ? this.localBox(name) : null;
+    if (!name || !p || !bx || FIXED_INSERTS[name]) return null;
+    const h = holds.find((x) => x.prop === name && x.grip);
+    let obj: THREE.Matrix4;
+    if (h?.grip) obj = h.grip.clone().multiply(p.grip.clone().invert());
+    else {
+      // where it rests (or was put down) at this moment, from the Blocking (pure: the plan and the frame agree)
+      const rest = this.perf.propRestAt(name, f.t);
+      if (rest) obj = rest;
+      else {
+        p.obj.updateWorldMatrix(true, false);
+        obj = p.obj.matrixWorld.clone();
+      }
+    }
+    const cl = bx.getCenter(V());
+    if (name === 'glass') cl.y = bx.min.y + (bx.max.y - bx.min.y) * INSERT.glassFocus;
+    return cl.applyMatrix4(obj);
+  }
+  /** an insert's steady prop heart while the frame's camera is made (null otherwise) */
+  private insertC: THREE.Vector3 | null = null;
+  /** the subject's steady hands, and eyes, crown and head, while the frame's camera is made (null otherwise) */
+  private steadyHands: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
+  private steadyFace: { eye: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
+  /** the subject's steady head less its posed one, while the shot's camera is made (portraitSingle, the crown) */
+  private camShift: THREE.Vector3 | null = null;
+  private steadyCache = new Map<string, Map<number, Record<string, THREE.Vector3>>>();
+  /**
+   * each head as the camera follows it (STEADY), for the shots framed on heads; null for the rest. Poses the cast at
+   * the frame times round t (once each per shot: pose() is pure), so call it before posing the frame itself
+   */
+  private steadyHeads(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): Record<string, THREE.Vector3> | null {
+    const k = f.shot.kind;
+    const ins = k === 'insert' && !FIXED_INSERTS[(f.shot as { prop?: string }).prop ?? ''];
+    if (NO_STEADY || FORCE_CAM || FREE_CAM || !(k === 'single' || k === 'close' || k === 'ots' || k === 'two' || ins)) return null;
+    const key = `${f.shot.t0}|${P}|${aspect.toFixed(3)}`;
+    let m = this.steadyCache.get(key);
+    if (!m) {
+      // (one shot at a time: the renderer goes through them in order)
+      if (this.steadyCache.size > 2) this.steadyCache.clear();
+      m = new Map();
+      this.steadyCache.set(key, m);
+    }
+    const w = STEADY.sigma * STEADY.span;
+    const i0 = Math.ceil((f.t - w) / STEADY.dt - 1e-6), i1 = Math.floor((f.t + w) / STEADY.dt + 1e-6);
+    const sum: Record<string, THREE.Vector3> = {};
+    const ws: Record<string, number> = {};
+    for (let i = i0; i <= i1; i++) {
+      const g = Math.max(0, i * STEADY.dt);
+      let hs = m.get(i);
+      if (!hs) {
+        const fs = frameAtT(f, g);
+        const holds = this.perf.pose(fs, this.cheatCtx(fs, cams, P, aspect).ctx);
+        hs = this.headsNow();
+        // (and the subject's hands, for a portrait close's pull toward a held page: the reach for the phone swung the
+        // aim 5 cm a frame and stopped it dead, 11 at 43.9 s)
+        const sc = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
+        if (sc && sc.root.visible) {
+          hs['@handL'] = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('L'));
+          hs['@handR'] = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('R'));
+          // (the eyes and the crown too: a nod moves them round the head's centre, and the frame's headroom with them)
+          hs['@eye'] = sc.eyeWorld();
+          hs['@crown'] = sc.crownWorld();
+        }
+        if (ins) {
+          const c = this.insertCenter(fs, holds);
+          if (c) hs['@prop'] = c;
+        }
+        m.set(i, hs);
+      }
+      const wt = Math.exp(-0.5 * ((i * STEADY.dt - f.t) / STEADY.sigma) ** 2);
+      for (const [id, h] of Object.entries(hs)) {
+        (sum[id] ??= V()).addScaledVector(h, wt);
+        ws[id] = (ws[id] ?? 0) + wt;
+      }
+    }
+    for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
+    return sum;
   }
 
   private wideCache = new Map<string, CamPose>();
@@ -569,10 +728,11 @@ class ToyLook implements Look {
     if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
     if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle({ ...f, shot }, cam) ?? cam;
     if ((kind === 'close' || kind === 'single') && a && plan.adj) {
-      const crown = f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
+      const crown = this.steadyFace ? this.steadyFace.crown.clone() : f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
+      if (crown && this.camShift && !this.steadyFace) crown.add(this.camShift);
       cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1, crown);
     }
-    if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect);
+    if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
   }
 
@@ -588,20 +748,9 @@ class ToyLook implements Look {
     if (name && FIXED_INSERTS[name]) return this.fixedInsertCam(name, f, base, P);
     if (!name || !p || !bx) return null;
     const h = holds.find((x) => x.prop === name && x.grip);
-    let obj: THREE.Matrix4;
-    if (h?.grip) obj = h.grip.clone().multiply(p.grip.clone().invert());
-    else {
-      // where it rests (or was put down) at this moment, from the Blocking (pure: the plan and the frame agree)
-      const rest = this.perf.propRestAt(name, f.t);
-      if (rest) obj = rest;
-      else {
-        p.obj.updateWorldMatrix(true, false);
-        obj = p.obj.matrixWorld.clone();
-      }
-    }
-    const cl = bx.getCenter(V());
-    if (name === 'glass') cl.y = bx.min.y + (bx.max.y - bx.min.y) * INSERT.glassFocus;
-    const C = cl.applyMatrix4(obj);
+    // (at the frame itself, the prop's heart as the camera follows it: STEADY, as for heads)
+    const C = this.insertC ? this.insertC.clone() : this.insertCenter(f, holds);
+    if (!C) return null;
     const size = bx.getSize(V()).length();
     const fov = P ? INSERT.fovPort : INSERT.fovLand;
     const Vh = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
@@ -665,7 +814,7 @@ class ToyLook implements Look {
       }
       blocks.push(block);
       // (about 50° round from the open side: the fingers at the glass's edge, a sliver, the glass clear)
-      const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0) + (camClear(pos) ? 0 : 50);
+      const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0) + (camClear(pos, C) ? 0 : 50);
       if (cost < bestC) {
         bestC = cost;
         dirH = d;
@@ -711,7 +860,18 @@ class ToyLook implements Look {
     if (pl.adj) return adjustCam(sm.cam, sm.a, swingAt(pl.adj, sm.t), pl.adj.k, pl.adj.dy, pl.adj.lead ?? 1, sm.b, aspect, pl.adj.z ?? 1, sm.crown);
     return sm.cam;
   }
+  /** inside shotPlan: a held page counts as the released plans counted it (in hand or not, PAGE_EASE aside) */
+  private planning = false;
   private shotPlan(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
+    if (this.planning) return this.shotPlanIn(f, ctx, cams, P, aspect);
+    this.planning = true;
+    try {
+      return this.shotPlanIn(f, ctx, cams, P, aspect);
+    } finally {
+      this.planning = false;
+    }
+  }
+  private shotPlanIn(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
     const sh = f.shot;
     const key = `${sh.t0}|${P}|${aspect.toFixed(3)}`;
     const hit = this.plans.get(key);
@@ -719,6 +879,25 @@ class ToyLook implements Look {
     const plan: ShotPlan = {};
     this.plans.set(key, plan);
     const kind = sh.kind;
+    // (a released film's shot plays the plan it was rendered with: look-approved.ts)
+    const asp = P ? 'port' : 'land';
+    const ap = FORCE_CAM ? undefined : APPROVED_PLANS[this.scene.id]?.find((e) => e.asp === asp && e.kind === kind && e.subject === (sh.subject ?? '') && this.scene.director.shots[e.i]?.t0 === sh.t0 && Math.abs(e.t0 - sh.t0) < APPROVED_T0);
+    if (ap) {
+      const q = ap.plan;
+      if (q.ots) plan.ots = { ...q.ots };
+      if (q.asSingle) plan.asSingle = true;
+      if (q.twoAs) plan.twoAs = true;
+      if (q.insertAng !== undefined) plan.insertAng = q.insertAng;
+      if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
+      if (q.base) plan.base = { pos: V(q.base.pos[0], q.base.pos[1], q.base.pos[2]), target: V(q.base.target[0], q.base.target[1], q.base.target[2]), fov: q.base.fov, focus: Math.hypot(q.base.pos[0] - q.base.target[0], q.base.pos[1] - q.base.target[1], q.base.pos[2] - q.base.target[2]) };
+      if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} approved`);
+      return plan;
+    }
+    // (the cast is posed for the plan's samples with the eye-line cheat of the shot's first frame, on the marks' heads:
+    // the same plan whichever frame of the shot a render worker meets first, and the plan the released films were
+    // rendered with when their workers met the shot at its start)
+    void ctx;
+    const pctx = this.cheatCtx(frameAtT(f, sh.t0), cams, P, aspect, true).ctx;
     if (!FORCE_CAM && kind === 'insert') {
       // the insert's angle, from the pose at the shot's middle (pure: the same for every render worker)
       // (and at its start: a hand setting the prop down must not sweep through the lens)
@@ -728,11 +907,11 @@ class ToyLook implements Look {
       let blockA: number[] | undefined;
       for (const dt of [0.02, 0.2, 0.4, 0.6, 0.85]) {
         const fsA = frameAtT(f, Math.min(sh.t1, sh.t0 + dt));
-        const b = this.insertCam(fsA, base, P, this.perf.pose(fsA, ctx), undefined, true, true)?.blocks;
+        const b = this.insertCam(fsA, base, P, this.perf.pose(fsA, pctx), undefined, true, true)?.blocks;
         if (b) blockA = blockA ? blockA.map((x, i) => x + b[i]) : b;
       }
       const fs = frameAtT(f, tm);
-      const holds = this.perf.pose(fs, ctx);
+      const holds = this.perf.pose(fs, pctx);
       const r = this.insertCam(fs, base, P, holds, undefined, true, false, blockA);
       plan.insertAng = r?.ang ?? 0;
       return plan;
@@ -745,7 +924,7 @@ class ToyLook implements Look {
       for (const k of [0.15, 0.5, 0.85]) {
         const ts = sh.t0 + (Math.min(sh.t1, sh.t0 + 12) - sh.t0) * k;
         const fs = frameAtT(f, ts);
-        this.perf.pose(fs, ctx);
+        this.perf.pose(fs, pctx);
         const heads = this.headsNow();
         const cam = camOf(frameShot(fs.shot, heads, { wide: base2, portrait: P, scale: HEAD, t: ts }), aspect);
         for (const id of [sh.subject, sh.other]) {
@@ -770,7 +949,7 @@ class ToyLook implements Look {
         for (const k of ks) {
           const ts = sh.t0 + (t1 - sh.t0) * k;
           const fs = frameAtT(f, ts);
-          const holds = this.perf.pose(fs, ctx);
+          const holds = this.perf.pose(fs, pctx);
           const heads = subjectKind === 'ots' ? this.headsNow() : this.standIn(sh, this.headsNow(), ts);
           const a = heads[sh.subject!];
           const b = sh.other ? heads[sh.other] : undefined;
@@ -804,7 +983,7 @@ class ToyLook implements Look {
         else {
           for (const sm of samples) {
             const fs = frameAtT(f, sm.t);
-            this.perf.pose(fs, ctx);
+            this.perf.pose(fs, pctx);
             const hs = this.standIn(fs.shot, this.headsNow(), sm.t);
             if (fs.shot.other) sm.b = hs[fs.shot.other];
             let cam = frameShot({ ...fs.shot, kind: 'single' }, hs, { wide: base, portrait: P, scale: HEAD, t: sm.t });
@@ -925,6 +1104,49 @@ class ToyLook implements Look {
     return out;
   }
 
+  /** how much a page or phone is in `id`'s hand round t (0..1): each hold eased in and out over ±PAGE_EASE s about its
+   *  start and end (pure: the holds are found in the Blocking once per actor, their ends to a millisecond) */
+  private pageWeight(id: string, t: number, now = false) {
+    if (now) {
+      const h = this.scene.blocking.at(t).actors[id]?.hold;
+      return h && (h.L === 'letter' || h.R === 'letter' || h.L === 'phone' || h.R === 'phone') ? 1 : 0;
+    }
+    let iv = this.pageHolds.get(id);
+    if (!iv) {
+      iv = [];
+      const held = (tt: number) => {
+        const h = this.scene.blocking.at(tt).actors[id]?.hold;
+        return !!h && (h.L === 'letter' || h.R === 'letter' || h.L === 'phone' || h.R === 'phone');
+      };
+      const edge = (a: number, b: number) => {
+        const va = held(a);
+        for (let i = 0; i < 12; i++) {
+          const m = (a + b) / 2;
+          if (held(m) === va) a = m;
+          else b = m;
+        }
+        return (a + b) / 2;
+      };
+      const dt = 0.05, end = this.scene.timing.duration + 0.1;
+      let on: number | null = held(0) ? -1e3 : null;
+      for (let tt = dt; tt <= end; tt += dt) {
+        const h = held(tt);
+        if (h && on === null) on = edge(tt - dt, tt);
+        if (!h && on !== null) {
+          iv.push([on, edge(tt - dt, tt)]);
+          on = null;
+        }
+      }
+      if (on !== null) iv.push([on, 1e3]);
+      this.pageHolds.set(id, iv);
+    }
+    const S = (x: number) => smooth01((x + PAGE_EASE) / (2 * PAGE_EASE));
+    let w = 0;
+    for (const [a, b] of iv) w += S(t - a) - S(t - b);
+    return Math.max(0, Math.min(1, w));
+  }
+  private pageHolds = new Map<string, [number, number][]>();
+
   /**
    * a portrait close or single, sized by height: headroom over the hair, the eyes high in the frame, down
    * to mid-chest (close) or the waist (single). The push-in raises the bottom edge; the headroom holds.
@@ -933,38 +1155,39 @@ class ToyLook implements Look {
     const id = f.shot.subject;
     const c = id ? this.chars.get(id) : undefined;
     if (!c || !c.root.visible) return null;
-    const eye = c.eyeWorld();
-    const crown = c.crownWorld();
+    // (as the camera follows the head: STEADY's shift, while the frame's camera is made)
+    const sh = this.camShift ?? V();
+    const sf = this.steadyFace;
+    const eye = sf ? sf.eye.clone() : c.eyeWorld().add(sh);
+    const crown = sf ? sf.crown.clone() : c.crownWorld().add(sh);
     const close = f.shot.kind === 'close';
     const yTop = Math.max(crown.y, eye.y + 0.18) + (close ? PORTRAIT_CLOSE.headroom : PORTRAIT_SINGLE.headroom);
     const pushU = f.shot.push * smooth01(f.shot.u);
-    const st0 = f.state.actors[id!];
-    const page = st0?.hold?.L === 'letter' || st0?.hold?.R === 'letter' || st0?.hold?.L === 'phone' || st0?.hold?.R === 'phone';
-    const Vh = (yTop - (eye.y - (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below))) * (1 - 0.14 * pushU) * (page ? 1.12 : 1);
+    // (a page or phone in hand, eased in and out over PAGE_EASE: taken as a switch, it stepped the frame 13.7° as Felix
+    // picked up his letter in 01's portrait single at 27.8 s, and 8° as he put the phone down in 02 at 13.9 s)
+    const page = this.planning ? (this.pageWeight(id!, f.t, true)) : this.pageWeight(id!, f.t);
+    const Vh = (yTop - (eye.y - (close ? PORTRAIT_CLOSE.below : PORTRAIT_SINGLE.below))) * (1 - 0.14 * pushU) * (1 + 0.12 * page);
     const fov = close ? 30 : 32;
     const dist = Vh / 2 / Math.tan((fov * Math.PI) / 360);
     const dirH = cam.pos.clone().sub(cam.target).setY(0).normalize();
     // aimed between the skull's centre and the eyes: the face keeps a little lead room, the back of the head stays in
-    const hc = c.headWorld().lerp(eye, 0.35);
-    // a page or phone in the subject's hand is part of the shot: the aim takes it in (the narrow frame would lose it)
-    const st = f.state.actors[id!];
-    for (const s of ['L', 'R'] as const) {
-      const held = st?.hold?.L === 'letter' || st?.hold?.R === 'letter' || st?.hold?.L === 'phone' || st?.hold?.R === 'phone';
-      if (!held) break;
-      const hp = new THREE.Vector3().setFromMatrixPosition(c.handWorld(s));
-      const other = new THREE.Vector3().setFromMatrixPosition(c.handWorld(s === 'L' ? 'R' : 'L'));
-      // the hand that's up (holding the page) is the one higher of the two
-      if (hp.y >= other.y) {
-        hc.x += (hp.x - hc.x) * PORTRAIT_PROP_PULL;
-        hc.z += (hp.z - hc.z) * PORTRAIT_PROP_PULL;
-        break;
-      }
+    const hc = (sf ? sf.head.clone() : c.headWorld().add(sh)).lerp(eye, 0.35);
+    // a page or phone in the subject's hand is part of the shot: the aim takes it in (the narrow frame would lose it),
+    // toward the hand that's up (holding the page), the higher of the two, blended over PAGE_HAND as they pass (taken
+    // outright, the aim jumped between the hands; as the hand the Blocking says holds it, the released films' plans
+    // changed where the other hand was the higher)
+    if (page > 0) {
+      const hL = this.steadyHands ? this.steadyHands.L.clone() : new THREE.Vector3().setFromMatrixPosition(c.handWorld('L')).add(sh);
+      const hR = this.steadyHands ? this.steadyHands.R.clone() : new THREE.Vector3().setFromMatrixPosition(c.handWorld('R')).add(sh);
+      const hp = hR.clone().lerp(hL, smooth01((hL.y - hR.y + PAGE_HAND) / PAGE_HAND));
+      hc.x += (hp.x - hc.x) * PORTRAIT_PROP_PULL * page;
+      hc.z += (hp.z - hc.z) * PORTRAIT_PROP_PULL * page;
     }
     // the whole head (hair, ears) stays in frame with margin; only a page may crop
     {
       const dirH0 = cam.pos.clone().sub(cam.target).setY(0).normalize();
       const right = V(-dirH0.z, 0, dirH0.x);
-      const head = c.headWorld();
+      const head = sf ? sf.head.clone() : c.headWorld().add(sh);
       const halfW = ((Vh / 2) * 9) / 16;
       const lim = Math.max(0, halfW * 0.93 - PORTRAIT_HEAD_R * (c.S / 1.45));
       const off = hc.clone().sub(head).dot(right);
@@ -1162,7 +1385,21 @@ const FG_WIDE = { from: 0.05, w: 4 };
  * the door camera with the switch behind it, and the follow swung a radian and back)
  */
 const WIDE_UNSEEN = { angle: 1.2, cost: 2 };
+/**
+ * generated masters stand within this angle (rad) either way of the master's side, round the heads' middle: further
+ * round (to 1.6) they saw the talk from beside it, faces from behind: 13's portrait opening, once the estimated heads
+ * sat where the posed ones do, took a camera by the front door with Felix's back filling the frame's side
+ */
+const WIDE_AZ = 0.8;
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
+  // (a released film's master as it was rendered: look-approved.ts. 01's opening, for one, is a master the search has
+  // since ruled out, by the 0.6 m keep-out and WIDE_AZ: the director kept the live composition, 2026-10-10)
+  const asp = aspect < 1 ? 'port' : 'land';
+  const ok = APPROVED_WIDES[scene.id]?.find((m) => m.asp === asp && m.kind === shot.kind && scene.director.shots[m.i]?.t0 === shot.t0 && Math.abs(m.t0 - shot.t0) < APPROVED_T0);
+  if (ok) {
+    const pos = V(ok.pos[0], ok.pos[1], ok.pos[2]), target = V(ok.target[0], ok.target[1], ok.target[2]);
+    return { pos, target, fov: ok.fov, focus: pos.distanceTo(target) };
+  }
   const ids = scene.cast.filter((id) => CAST[id]);
   const samples: THREE.Vector3[][] = [];
   const t0 = shot.t0, t1 = Math.min(shot.t1, t0 + 12);
@@ -1218,7 +1455,7 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
   if (all.length) {
     const cen = all.reduce((a, h) => a.add(h), V()).multiplyScalar(1 / all.length);
     const mdir = cams.wide.pos.clone().sub(cams.wide.target).setY(0).normalize();
-    for (let az = -1.6; az <= 1.6001; az += 0.2)
+    for (let az = -WIDE_AZ; az <= WIDE_AZ + 1e-4; az += 0.2)
       for (const hy of [1.3, 1.55, 1.8]) {
         const dir = mdir.clone().applyAxisAngle(V(0, 1, 0), az);
         const pos = cen.clone().addScaledVector(dir, 3.2).setY(hy);
@@ -1242,7 +1479,7 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
           }
           need = Math.max(need, (Math.abs(v.x / v.z) / aspect + 0.12) / 0.85, (Math.abs(v.y / v.z) + 0.12) / 0.85);
         }
-        if (need > 5 || !camClear(pos)) continue;
+        if (need > 5 || !camClear(pos, target)) continue;
         // (a master stands back from everyone: one pressed into the wall behind someone's shoulder fills half the
         // frame with their back, however well it scores the heads)
         if (all.some((h) => Math.hypot(h.x - pos.x, h.z - pos.z) < WIDE_NEAR)) continue;
@@ -1250,13 +1487,17 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
         cands.push({ pos, target, fov, focus: pos.distanceTo(target), _pen: 0.3 * Math.abs(az) + 0.6 * Math.abs(hy - 1.5) + 0.01 * Math.abs(fov - cams.wide.fov) });
       }
   }
+  const ranked: [number, number, CamPose][] = [];
   for (const c of cands) {
-    const sc = score(c) + (c._pen ?? 0);
+    const raw = score(c);
+    const sc = raw + (c._pen ?? 0);
+    if (DEBUG_CAM) ranked.push([sc, raw, c]);
     if (sc < bs) {
       bs = sc;
       best = c;
     }
   }
+  if (DEBUG_CAM) console.warn(`[toy-widescore] ${shot.kind} ${shot.t0.toFixed(2)} master ${(score(cams.wide) - 0.5).toFixed(2)} best ${ranked.sort((a, b) => a[0] - b[0]).slice(0, 4).map(([sc, raw, c]) => `${sc.toFixed(2)}(${raw.toFixed(2)}) ${c.pos.toArray().map((x) => x.toFixed(2))}`).join(' | ')}`);
   return { pos: best.pos.clone(), target: best.target.clone(), fov: best.fov, focus: best.focus };
 }
 
@@ -1283,7 +1524,7 @@ export function openingCam(scene: SceneInfo, portrait: boolean, aspect: number):
     if (h) heads[id] = h;
   }
   let cam = frameShot(shot, Object.keys(heads).length ? heads : { X: V(0, 1.2, 0) }, { wide, portrait, scale: HEAD, t: 0 });
-  if (shot.kind === 'establish' || shot.kind === 'wide') cam = followAim(scene, shot, cam, 0, aspect);
+  if (shot.kind === 'establish' || shot.kind === 'wide') cam = followAim(scene, shot, cam, 0, aspect, wide);
   keepInRoom(cam);
   return cam;
 }
@@ -1579,6 +1820,14 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
     }
     best.keys = keys;
   }
+  if (DEBUG_CAM && ADJ_TRY !== null) {
+    // (a breakdown of the cost at a given swing, the rest as chosen: &toyadjtry=<ang>)
+    for (const s of samples) {
+      const c = adjustCam(s.cam, s.a, ADJ_TRY, best.k, best.dy, best.lead ?? 1, s.b, aspect, best.z ?? 1, s.crown);
+      const pr = profileOf(c, s.a, s.face);
+      console.warn(`[toy-adjtry] ${ADJ_TRY} t ${s.t.toFixed(2)} side ${s.b ? onWideSide(s.a, s.b, c.pos, widePos) : '-'} clear ${clearOf(c.pos, s.b) && camClearAt(c.pos, s.a, s.leaf)} intr ${intrusion(c, s.blockers, aspect, undefined, wt).toFixed(3)} occl ${occlusion(c, s.a, s.b).toFixed(3)} cover ${faceCover(c, s.a, s.cover).toFixed(3)} leaf ${leafCover(c, s.a, s.leaf).toFixed(3)} other ${otherInFrame(c, s.b, aspect).toFixed(3)} leafFrame ${leafFrame(c, aspect, s.leaf).toFixed(3)} prof ${pr.toFixed(3)}`);
+    }
+  }
   if (DEBUG_CAM) console.warn(`[toy-adjust] ${JSON.stringify(best)} cost ${bestC.toFixed(3)} (unadjusted ${cost(0, 1, 0).toFixed(3)}) prof0 ${samples.map((s) => profileOf(s.cam, s.a, s.face).toFixed(2))} prof ${samples.map((s) => profileOf(adjustCam(s.cam, s.a, best.ang, best.k, best.dy, best.lead ?? 1, s.b, aspect, best.z ?? 1, s.crown), s.a, s.face).toFixed(2))} side ${[-0.8, -0.4, 0.4, 0.8].map((a) => samples.every((s) => !s.b || onWideSide(s.a, s.b, adjustCam(s.cam, s.a, a, 1, 0).pos, widePos)) ? 'ok' : 'x').join(',')}`);
   return best;
 }
@@ -1685,10 +1934,10 @@ function workedProps(scene: SceneInfo) {
 }
 /** smoothstep of x from a to b (0..1) */
 const ssF = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c: CamPose, t: number, aspect: number): CamPose {
+export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c: CamPose, t: number, aspect: number, master: CamPose = c): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
   const cam = camOf(c, aspect);
-  const inv = cam.matrixWorldInverse;
+  let inv = cam.matrixWorldInverse;
   const hH = Math.atan(Math.tan((c.fov * Math.PI) / 360) * aspect);
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
   const tanH = Math.tan(hH);
@@ -1697,7 +1946,9 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   // (in a follow, `soft`: a head coming round beside the lens or going behind it fades out of the sums by `pres`, its
   // hold on the frame loosening as it goes; one that dropped out at once stepped 10's portrait pan by 0.4 rad as June
   // walked past the lens to the wall switch)
-  const bearings = (tt: number, soft = false) => {
+  // (`fade`: someone walking off stage fades out over the walk's end, and on over its start: one that dropped out of
+  // the sums at the door stepped 10's wides as Okafor left)
+  const bearings = (tt: number, soft = false, fade = true) => {
     let lo = -Infinity, hi = Infinity;
     const phis: { id: string; phi: number; r: number; fx: number; pres: number }[] = [];
     const bearing = (id: string, at: number) => {
@@ -1706,7 +1957,12 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
       const v = h.applyMatrix4(inv);
       if (v.z > -0.3) return null;
       const phi = Math.atan2(v.x, -v.z);
-      const pres = soft ? ssF(FOLLOW_FADE.z[0], FOLLOW_FADE.z[1], -v.z) * (1 - ssF(FOLLOW_FADE.angle[0], FOLLOW_FADE.angle[1], Math.abs(phi))) : 1;
+      let pres = soft ? ssF(FOLLOW_FADE.z[0], FOLLOW_FADE.z[1], -v.z) * (1 - ssF(Math.min(FOLLOW_FADE.angle[0], FOLLOW_FADE.frames[0] * hH), Math.min(FOLLOW_FADE.angle[1], FOLLOW_FADE.frames[1] * hH), Math.abs(phi))) : 1;
+      const w = fade ? scene.blocking.at(at).actors[id] : undefined;
+      if (w && w.walkT > 0 && w.walkT < 1) {
+        if (OFFSTAGE.has(w.to)) pres *= 1 - ssF(FOLLOW_FADE.exit[0], 1, w.walkT);
+        if (OFFSTAGE.has(w.from)) pres *= ssF(0, FOLLOW_FADE.exit[1], w.walkT);
+      }
       return pres > 0 ? { phi, r: Math.hypot(v.x, v.z), pres } : null;
     };
     const st = scene.blocking.at(tt);
@@ -1749,11 +2005,17 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   // not everyone fits (a portrait frame, the two far apart): the pan between them, unless that loses them all at some
   // moment of the shot; then, for the whole shot, whoever each moment is about (FOLLOW_WHO: working a switch or a door,
   // then walking or getting up, then talking), between them only when nobody is
+  // (judged from the shot's master, before its push: the same for every moment of the shot. From the pushed camera it
+  // flipped mid-shot as the push crept, and 10's portrait opening swung 28° at 1.3 s)
   let follow = false;
+  inv = camOf(master, aspect).matrixWorldInverse;
   for (let tt = shot.t0; tt < shot.t1 && !follow; tt += 0.25) {
-    const b = bearings(tt);
-    if (b.lo > b.hi && !b.phis.some((p) => Math.abs(p.phi - (b.lo + b.hi) / 2) < hH)) follow = true;
+    const b = bearings(tt, false, false);
+    // (a whole head inside, not just its centre: 10's portrait opening held its pan between June and Okafor, everyone
+    // out but half of Felix's head at the edge)
+    if (b.lo > b.hi && !b.phis.some((p) => Math.abs(p.phi - (b.lo + b.hi) / 2) < hH - (FOLLOW_OLD ? 0 : Math.atan(FOLLOW_HEAD_R / Math.max(0.5, p.r))))) follow = true;
   }
+  inv = cam.matrixWorldInverse;
   // the claims on a follow's frame at tt and the lead's keep (see need)
   const claims = (tt: number, phis: { id: string; phi: number; r: number; fx: number; pres: number }[]) => {
     const st = scene.blocking.at(tt);
@@ -1786,20 +2048,42 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
       // pan between motion-blur sub-frames, and 13's portrait opening showed two of everything): working a prop near
       // its moment, walking or getting up, talking; the pan is the claims' weighted mean of each one's own pan (its head
       // within FOLLOW_WHO.margin, a walker's with look room ahead), the most claimed kept whole (FOLLOW_KEEP)
+      // the pan balances them all (FOLLOW_SOFT): each one's own pan by its share of the claim (and the master's own aim,
+      // faintly: it holds the pan as the last head fades out), each head kept in the frame by its share squared (and a
+      // floor: everyone stays in while they fit), the lead's head and shoulders kept whole. The least of a convex sum,
+      // so it moves no faster than what it balances (the old holds between the edges' pans widened at 4× a walker's
+      // pace and swung 10's portrait wide 0.33 rad in a third of a second as Okafor left)
       const { ws, sw, lead } = claims(tt, phis);
-      let sp = 0;
+      const tot = sw + FOLLOW_FADE.base;
+      let A = FOLLOW_FADE.base / tot, B = 0;
+      const pens: [number, number, number][] = [];
       phis.forEach((p, i) => {
+        const sh = ws[i] / tot;
         const [a, b] = bandPans(p, FOLLOW_WHO.margin, FOLLOW_KEEP.look);
-        sp += ws[i] * Math.min(Math.max(0, a), b);
+        A += sh;
+        B += sh * Math.min(Math.max(0, a), b);
+        const l = lim + (1 - p.pres) * FOLLOW_FADE.loose;
+        pens.push([p.phi - l, p.phi + l, FOLLOW_SOFT.frame * (sh * sh + FOLLOW_SOFT.floor) * p.pres]);
+        const g = ssF(FOLLOW_KEEP.lead[0], FOLLOW_KEEP.lead[1], sh);
+        if (g > 0) {
+          const [ka, kb] = keepPans(p);
+          pens.push([ka, kb, FOLLOW_SOFT.keep * g * p.pres]);
+        }
       });
-      // (held where everyone fits while they do; when they don't, between the edges' pans while they barely miss, the
-      // hold widening with the misfit: no step where they stop fitting)
-      // (and a faint pull to the master's own aim, which holds the pan as the last head fades out of it)
-      const pw = sp / (sw + FOLLOW_FADE.base);
+      const slope = (x: number) => {
+        let d = A * x - B;
+        for (const [a, b, k] of pens) d += k * (x > b ? x - b : x < a ? x - a : 0);
+        return d;
+      };
+      let x0 = -1.6, x1 = 1.6;
+      for (let i = 0; i < 40; i++) {
+        const m = (x0 + x1) / 2;
+        if (slope(m) > 0) x1 = m;
+        else x0 = m;
+      }
       void mid;
-      const W = lo <= hi ? 0 : FOLLOW_KEEP.spread * (lo - hi);
-      const held = lo <= hi ? Math.min(Math.max(pw, lo), hi) : Math.min(Math.max(pw, hi - W), lo + W);
-      return lead ? { pan: keep(held, phis[lead.i], lead.g), lead: { id: phis[lead.i].id, g: lead.g } } : { pan: held };
+      const pan = (x0 + x1) / 2;
+      return lead ? { pan, lead: { id: phis[lead.i].id, g: lead.g } } : { pan };
     }
     return { pan: lo > 0 ? lo : hi < 0 ? hi : 0 };
   };
@@ -1829,6 +2113,14 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
       gsum += g;
     }
     pan += dsum / Math.max(1, gsum);
+  }
+  if (FOLLOW_TRACE && !followTraced.has(shot.t0) && FOLLOW_TRACE[0] < shot.t1 && FOLLOW_TRACE[1] > shot.t0) {
+    followTraced.add(shot.t0);
+    for (let tt = Math.max(shot.t0, FOLLOW_TRACE[0]); tt <= Math.min(shot.t1, FOLLOW_TRACE[1]); tt += 0.01) {
+      const b = bearings(tt, follow);
+      const cl = follow ? claims(tt, b.phis) : null;
+      console.warn(`[toy-ftrace] ${tt.toFixed(2)} need ${need(tt).pan.toFixed(4)} lo ${b.lo.toFixed(3)} hi ${b.hi.toFixed(3)} ${b.phis.map((p, i) => `${p.id}:${p.phi.toFixed(3)}/${p.pres.toFixed(2)}/${p.fx.toFixed(2)}/w${cl ? cl.ws[i].toFixed(2) : '-'}`).join(' ')} lead ${cl?.lead ? `${b.phis[cl.lead.i].id}:${cl.lead.g.toFixed(2)}` : '-'}`);
+    }
   }
   if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(now.phis.map((p) => [p.id, +p.phi.toFixed(3), +p.fx.toFixed(2)]))} lim ${lim.toFixed(3)} need ${need(t).pan.toFixed(3)} keep ${JSON.stringify([...gs].map(([id, g]) => [id, +(g / n).toFixed(2)]))}`);
   if (Math.abs(pan) < 1e-4) return c;
@@ -1904,16 +2196,44 @@ function keepInRoom(c: CamPose) {
  * a camera never stands inside the kitchen units or the furniture (the plans avoid them; this is the net under
  * them): pull it in along its line of sight to the target until it's clear, widening the lens so the framing holds
  */
+/** how deep a point is inside what camClear keeps a camera out of (m; 0 when clear): its least way out of each */
+function camDepth(p: THREE.Vector3, aim?: THREE.Vector3) {
+  const m = CAM_CLEAR;
+  let d = Math.max(0, ROOM.left + m - p.x, p.x - (ROOM.right - m), ROOM.back + m - p.z, 0.25 - p.y, p.y - (ROOM.ceiling - 0.12));
+  if (p.x > KITCHEN.x0 - m && p.z < KITCHEN.zFront + m) d = Math.max(d, Math.min(p.x - (KITCHEN.x0 - m), KITCHEN.zFront + m - p.z));
+  d = Math.max(d, PENDANT.shadeR + SHADE_CLEAR - Math.hypot(p.x - PENDANT.x, p.y - (PENDANT.rimY + PENDANT.shadeH * 0.5), p.z - PENDANT.z));
+  const inBox = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number) =>
+    p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1 && p.y > y0 && p.y < y1 ? Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z, p.y - y0, y1 - p.y) : 0;
+  for (const so of SOLIDS) {
+    const pad = Math.max(m, softAhead(p, aim, so) ? NEAR_SOFT[so.name] ?? 0 : 0);
+    d = Math.max(d, inBox(so.rect[0] - pad, so.rect[1] - pad, so.rect[2] + pad, so.rect[3] + pad, so.y0 - pad, so.y1 + pad));
+  }
+  return d;
+}
+/** a camera this deep (m) in a solid's margin takes the whole pull out of it; less, a share (none at its surface) */
+const PULL_SOFT = 0.06;
 function keepOutOfSolids(c: CamPose) {
-  if (camClear(c.pos)) return;
+  if (camClear(c.pos, c.target)) return;
+  // (eased in over the margin's first PULL_SOFT: a camera leaving a padded box by a side its line of sight doesn't
+  // cross dropped the whole pull at once, 06's portrait close at 1.77 s by 7 cm and 2° of lens inside a frame)
+  const soft = smooth01(camDepth(c.pos, c.target) / PULL_SOFT);
   const d = c.pos.clone().sub(c.target);
   const L = d.length();
   let k = 1;
   for (let kk = 0.96; kk >= 0.3; kk -= 0.04)
-    if (camClear(c.target.clone().addScaledVector(d, kk))) {
-      k = kk;
+    if (camClear(c.target.clone().addScaledVector(d, kk), c.target)) {
+      // (to the solid's surface itself, found by halving: 4% steps of the pull stepped the camera and its lens as it
+      // grazed a solid, 06's portrait opening by 7° at 1.8 s)
+      let lo = kk, hi = Math.min(1, kk + 0.04);
+      for (let i = 0; i < 14; i++) {
+        const m = (lo + hi) / 2;
+        if (camClear(c.target.clone().addScaledVector(d, m), c.target)) lo = m;
+        else hi = m;
+      }
+      k = lo;
       break;
     }
+  k = 1 - (1 - k) * soft;
   if (k >= 1) return;
   c.pos.copy(c.target).addScaledVector(d, k);
   const half = (c.fov * Math.PI) / 360;
