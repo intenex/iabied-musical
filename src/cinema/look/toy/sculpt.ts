@@ -1056,8 +1056,10 @@ export function handBindJoints(): V3[] {
   return P;
 }
 
-function handField(): Tagged {
-  const T = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
+/** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
+function handField(keep?: (bone: number) => boolean): Tagged {
+  const T0 = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
+  const T = keep ? ({ add: (f: SDF, bone: number, k: number, region: number) => (keep(bone) ? T0.add(f, bone, k, region) : f) } as Tagged) : T0;
   const P = HAND.palm;
   // the wrist (reaches up into the cuff) and a soft rounded palm, a little wider at the knuckles
   // (2 cm up into it, not 3.4: bent up at the wrist, its far end swung out through the underside of the sleeve, June's wrist
@@ -1084,7 +1086,37 @@ function handField(): Tagged {
   const tip = addv(k1, [d2[0] * 0.85, d2[1], d2[2]], HAND.thumb.l2);
   T.add(cone(tr, k1, HAND.thumb.r, HAND.thumb.r * 0.92), 7, 0.008, 0);
   T.add(cone(k1, tip, HAND.thumb.r * 0.92, HAND.thumb.r * 0.82), 8, 0.003, 0);
-  return T;
+  return T0;
+}
+
+/**
+ * HAND_AO: the hand's occlusion by rays (HOLLOW_AO), each vertex against the palm and its own finger (its bones' chains,
+ * by its skin weights): the fingers are sculpted side by side, merged, and the old bake darkened the grooves between them
+ * to its floor; posed apart they showed as grey streaks across the back of the fingers (Felix's knuckles on the page, 17
+ * at 36 s). The crease where a finger meets the palm keeps a soft shade.
+ */
+const HAND_AO = { far: 0.02, rays: 16 };
+const handChain = (bone: number) => (bone === 0 ? 0 : bone <= 6 ? 1 + ((bone - 1) >> 1) : 4);
+function bakeHandAO(g: THREE.BufferGeometry) {
+  const fields: SDF[] = [0, 1, 2, 3, 4].map((c) => handField((b) => b === 0 || handChain(b) === c).eval);
+  const P = g.getAttribute('position'), N = g.getAttribute('normal');
+  const SI = g.getAttribute('skinIndex'), SW = g.getAttribute('skinWeight');
+  const AO = new Float32Array(P.count);
+  const seen = new Float64Array(5);
+  for (let v = 0; v < P.count; v++) {
+    seen.fill(-1);
+    let ao = 0, wt = 0;
+    for (let q = 0; q < 4; q++) {
+      const w = SW.getComponent(v, q);
+      if (w <= 0.001) continue;
+      const c = handChain(SI.getComponent(v, q));
+      if (seen[c] < 0) seen[c] = hollowSeen(P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), fields[c], HAND_AO.far, HAND_AO.rays);
+      ao += hollowAO(seen[c]) * w;
+      wt += w;
+    }
+    AO[v] = wt > 0 ? ao / wt : 1;
+  }
+  g.setAttribute('ao', new THREE.BufferAttribute(AO, 1));
 }
 
 // ---------------------------------------------------------------- lids, lashes, brows
@@ -1176,7 +1208,7 @@ function toGeoData(g: THREE.BufferGeometry, ms: number): GeoData {
 }
 
 /**
- * SMALL HOLLOWS' OCCLUSION, by rays (the ear's bowl). bakeAO's five taps along the normal count a hollow's depth
+ * SMALL HOLLOWS' OCCLUSION, by rays (the ear's bowl, the hand). bakeAO's five taps along the normal count a hollow's depth
  * again at every tap, so anything deeper than reach * 2.3 / strength (2.3 mm on the head) sits at its floor: the ear's 7 mm
  * bowl baked 0.25 all over, a flat dark disc in shadow (17 at 36 s, Felix's left ear), where the open sky over it is ~0.7.
  * HOLLOW_AO casts `rays` cosine-spread rays out to `far` and counts what each meets, nearer hits more; the occlusion is
@@ -1437,8 +1469,8 @@ export function buildPiece(id: CharId, piece: string): GeoData {
     case 'hand': {
       const T = handField();
       g = meshSparse(T.eval, T.S.min, T.S.max, 0.0012);
-      bakeAO(g, T.eval, 0.0025, 0.6, 0.25);
       bakeSkin(g, T, 9, 0.0035);
+      bakeHandAO(g);
       break;
     }
     case 'lidU':
