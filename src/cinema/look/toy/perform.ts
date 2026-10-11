@@ -74,6 +74,18 @@ const PICK_LEAN = 0.5;
 const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
+/**
+ * a reach the posed hand may lean in further for: its hands, the most extra lean. A put-down's withdraw gives `at`, the
+ * hands where they let go, and `scale`, the withdraw's envelope: the lean is reckoned as if the hands were still there and
+ * eased out by it (reckoned on the hands coming away, it chased them back at their own speed, ten times over through a
+ * shallow slope: June's lean fell 0.06 rad in 8 ms, her face 2.9 cm between two frames, setting the box down in 01 at 28.6 s)
+ */
+interface ReachGoal {
+  hands: ('L' | 'R')[];
+  cap: number;
+  at?: Partial<Record<'L' | 'R', { wrist: THREE.Vector3; hand: THREE.Quaternion }>>;
+  scale?: number;
+}
 /** showing a held page: how far out from the chest (m at S 1.45), and the most it turns toward the other, to the holding hand's side and across the body (rad) */
 const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16, up: -0.1 };
 /** a held prop keeps this far from the torso and the head (m) */
@@ -1370,6 +1382,17 @@ export class Performer {
       };
       const lean0 = b.body.spine?.lean ?? 0;
       let extra = 0;
+      // (a withdraw: measured with the hands back where they let go)
+      const keep = goal.at ? (['L', 'R'] as const).map((s) => [s, b.body.arms[s].wrist.clone(), b.body.arms[s].hand.clone()] as const) : null;
+      if (goal.at) {
+        for (const s of goal.hands) {
+          const g = goal.at[s];
+          if (!g) continue;
+          b.body.arms[s].wrist.copy(g.wrist);
+          b.body.arms[s].hand.copy(g.hand);
+        }
+        b.plan.c.pose(b.body);
+      }
       // (Newton steps on the gap as the lean grows, its slope measured each time: a fixed gain leaned on even where
       // leaning in moved the hand no nearer (a target high or near the chest), up to the cap and off again, 2-5 cm
       // in a frame: June's box at 01's 28.2 and 28.65 s)
@@ -1388,6 +1411,13 @@ export class Performer {
         extra += add;
         setLean(lean0 + extra);
         if (add <= 1e-5) break;
+      }
+      if (keep) {
+        for (const [s, w, q] of keep) {
+          b.body.arms[s].wrist.copy(w);
+          b.body.arms[s].hand.copy(q);
+        }
+        setLean(lean0 + extra * (goal.scale ?? 1));
       }
     }
     tr('reach');
@@ -2286,7 +2316,7 @@ export class Performer {
         const L = leanToReach(BOX_BEND.max, (l) => far(l) - arm);
         const env = u < 1 ? minJerk(clamp(u / 0.7, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
         if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-        if (env > 0) this.reachGoals.set(plan.id, { hands, cap: REACH_LEAN.stand * env });
+        if (env > 0) this.reachGoals.set(plan.id, u < 1 ? { hands, cap: REACH_LEAN.stand * env } : { hands, cap: REACH_LEAN.stand, at: {}, scale: env });
       }
       for (const s of hands) {
         busy.add(s);
@@ -2309,6 +2339,8 @@ export class Performer {
         const gUse = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle * kTilt)) : gUse0;
         const gLand = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gUse0;
         const target = landM && gLand ? this.handForGrip(c, s, landM.clone().multiply(gLand), e.prop) : null;
+        const goalW = u >= 1 ? this.reachGoals.get(plan.id) : undefined;
+        if (goalW?.at && target) goalW.at[s] = { wrist: target.wrist.clone(), hand: target.hand.clone() };
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
         if (target && seated && e.hand !== 'B') {
           const lean0 = body.spine?.lean ?? 0;
@@ -2319,7 +2351,7 @@ export class Performer {
           // (the closing lean only toward the landing: on the way there, out over the spot, the hand fell 3 cm short and the
           // lean that closed it came on at 5 rad/s, the face 3.8 cm in a frame: 13's Felix setting his glass down at 66.4 s)
           const envR = u < 1 ? minJerk(clamp((u - 0.5) / 0.5, 0, 1)) : env;
-          if (envR > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * envR });
+          if (envR > 0) this.reachGoals.set(plan.id, u < 1 ? { hands: [s], cap: REACH_LEAN.seat * envR } : { hands: [s], cap: REACH_LEAN.seat, at: { [s]: { wrist: target.wrist.clone(), hand: target.hand.clone() } }, scale: envR });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
@@ -3082,7 +3114,7 @@ export class Performer {
   /** how much a busy hand still rests like a free one (its fingers flat on the table): reaching out, withdrawing (0..1) */
   private freeK = new Map<string, number>();
   /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
-  private reachGoals = new Map<CastId, { hands: ('L' | 'R')[]; cap: number }>();
+  private reachGoals = new Map<CastId, ReachGoal>();
   private spins = new Map<string, number>();
   /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
   private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
