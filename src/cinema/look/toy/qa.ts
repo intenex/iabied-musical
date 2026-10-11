@@ -1005,7 +1005,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
         const inv = rig.obj.matrixWorld.clone().invert();
         rig.obj.traverse((o) => {
           const m = o as THREE.Mesh;
-          if (!m.isMesh || !m.geometry) return;
+          // (not its effects: the kettle's steam plane made it 0.73 m tall, toy-cast; userData.fx)
+          if (!m.isMesh || !m.geometry || m.userData.fx) return;
           m.geometry.computeBoundingBox();
           b!.union(m.geometry.boundingBox!.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld)));
         });

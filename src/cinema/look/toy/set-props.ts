@@ -266,6 +266,7 @@ export function buildProps(kit: SetKit): PropParts {
   // grounding: a soft contact shadow under the foot, and the lamp's caustic thrown beside it (set.ts places it)
   const shadow = kit.add(new THREE.CircleGeometry(G.rBot * 1.8, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, alphaMap: radialAlpha(0.3) }), glass, [0, 0.0006, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
   shadow.renderOrder = 1;
+  shadow.userData.fx = true;
   const caustic = new THREE.Mesh(new THREE.CircleGeometry(0.03, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.86, 0.62), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: radialAlpha(0.1) }));
   caustic.rotation.x = -Math.PI / 2;
   caustic.renderOrder = 2;
@@ -296,6 +297,7 @@ export function buildProps(kit: SetKit): PropParts {
     sp.scale.set(PL, PL, 1);
     sp.name = 'phone-glow';
     sp.renderOrder = 2;
+    sp.userData.fx = true;
     phone.add(sp);
     return sp;
   })();
@@ -481,6 +483,9 @@ export function buildProps(kit: SetKit): PropParts {
     steam.position.set(b.x + 0.02, b.y + 0.02, 0);
     steam.renderOrder = 6;
     steam.frustumCulled = false;
+    // (an effect, not the kettle's body: left out of anything that measures the prop, its box for a hand's clearance and
+    // the QA's corners; userData.fx)
+    steam.userData.fx = true;
     kettle.add(steam);
   }
   // a cork trivet for the kettle on the table
