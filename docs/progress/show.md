@@ -212,6 +212,15 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - 4f1148e9: a push reads each sub-frame's own moment (no judder).
   - 16's camera is signed off; 17 is next.
 - **toy-cloth:** 7cc56ee3, the shoulder now runs on into the sleeve, with the edge across the upper arm gone. (a) June's top between her sleeve and the open cardigan front is accepted as a true view. (b) Felix's tee at 10's neck is next.
+- **02 r2 and 07 r2 released (~13:30 UTC, site deployed from dca53c81). Every live film now passes every check.** Phone cuts sent.
+  - Live: 00 r3, 01 r4, 02 r2, 03 r3, 04 r3, 05 r3, 06 r2, 07 r2, 08 r2, 09 r2 and 09b r2.
+  - Live sides: 01~why-quit r1, 03~look-inside r1, 04~real-case r3, 05~retrain r1, 06~learn-values r1, 07~a-little-care r3, 08~air-gap r1 and 09~speed-limits r1.
+- **11 r2 and 11~balance r1 are rendering** at 7cb4ea3e (QA clean) from `out/wtshow2` on :5183.
+- **Calls on 18:**
+  - toy-camera's c9cc4cac fixes the grey-hour skin.
+  - The leaf "hat" on Felix's head gets a planner background-tangent cost.
+  - toy-props moves the kettle's rest spot in 17 and 18 away from June's place.
+- **Note for the user:** `out/` (50 GB of renders and builds) isn't excluded from Dropbox. Its syncing likely adds to the load. Excluding it would also remove it from Dropbox's cloud copy, so that's the user's call.
 - **What blocks the unreleased films:**
   - 10: June's fingers jitter at 49.0 s (toy-cast), and Felix's tee crescent (toy-cloth).
   - 13: the look-behind commit with the new walk (toy-cast), then "13 ready" (toy-camera).
