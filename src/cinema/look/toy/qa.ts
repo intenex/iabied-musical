@@ -791,7 +791,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     /** the shot on screen (a change between frames is a cut) */
     shot: string;
     /** point key → [x, y, z, class index]; owner groups the parts into one record */
-    pts: Map<string, { p: THREE.Vector3; cls: string; owner: string; part: string }>;
+    pts: Map<string, { p: THREE.Vector3; cls: string; owner: string; part: string; label: string }>;
     cam: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; focus: number } | null;
   }
   /** every tracked point of the cast, the props, the chairs and the leaves, posed now */
@@ -800,7 +800,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
     cast ??= findCast(group);
     const f = host.qaFrame;
     const pts: JSample['pts'] = new Map();
-    const put = (owner: string, part: string, cls: string, p: THREE.Vector3) => pts.set(`${owner}|${part}`, { p, cls, owner, part });
+    // (a prop's points keep one key whether it rests or is held, so the step where a hand takes it up or lets it go, the
+    // moment it snaps to or from the hand, is compared too; the label says which it was)
+    const put = (owner: string, part: string, cls: string, p: THREE.Vector3, label = owner) => pts.set(`${owner}|${part}`, { p, cls, owner, part, label });
     for (const c of cast) {
       if (!shown(c.root)) continue;
       c.root.updateMatrixWorld(true);
@@ -830,10 +832,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
       rig.obj.updateWorldMatrix(true, false);
       const held = !!host.qaHeld?.get(name);
       const by = held && state ? Object.values(state.actors).find((a) => a.hold.L === name || a.hold.R === name)?.id : undefined;
-      const owner = held ? `${name} (held${by ? ` by ${by}` : ''})` : `${name} (resting)`;
-      put(owner, 'base', 'prop', V().setFromMatrixPosition(rig.obj.matrixWorld));
+      const label = held ? `${name} (held${by ? ` by ${by}` : ''})` : `${name} (resting)`;
+      put(name, 'base', 'prop', V().setFromMatrixPosition(rig.obj.matrixWorld), label);
       // (a point off its axis: a flip or a spin shows too)
-      put(owner, 'corner', 'prop', V(0.06, 0.06, 0.06).applyMatrix4(rig.obj.matrixWorld));
+      put(name, 'corner', 'prop', V(0.06, 0.06, 0.06).applyMatrix4(rig.obj.matrixWorld), label);
     }
     for (const [id, g] of Object.entries(host.furniture.chairs)) {
       g.updateWorldMatrix(true, false);
@@ -878,7 +880,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
       return { d: b.p.clone().sub(a.p), dt };
     };
     for (let i = 0; i + 1 < S.length; i++) {
-      const worst = new Map<string, { kind: string; owner: string; jump: number; part: string; d: number; dt: number; ref: number; p: THREE.Vector3; n: number; parts: string[]; seen: boolean }>();
+      const worst = new Map<string, { kind: string; owner: string; label: string; jump: number; part: string; d: number; dt: number; ref: number; p: THREE.Vector3; n: number; parts: string[]; seen: boolean }>();
       for (const [key, b] of S[i + 1].pts) {
         const st = stepOf(key, i);
         if (!st) continue;
@@ -900,7 +902,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
         const seen = onScreen(i + 1, b.p);
         const wk = `${kind}|${b.owner}`;
         const w = worst.get(wk);
-        if (!w) worst.set(wk, { kind, owner: b.owner, jump, part: b.part, d, dt: st.dt, ref: vref?.length() ?? 0, p: b.p, n: 1, parts: [b.part], seen });
+        // (a prop taken up or let go in this step: both states in the label)
+        const was = S[i].pts.get(key)?.label ?? b.label;
+        const label = was === b.label ? b.label : `${b.owner} (${was.replace(/^.*\((.*)\)$/, '$1')} → ${b.label.replace(/^.*\((.*)\)$/, '$1')})`;
+        if (!w) worst.set(wk, { kind, owner: b.owner, label, jump, part: b.part, d, dt: st.dt, ref: vref?.length() ?? 0, p: b.p, n: 1, parts: [b.part], seen });
         else {
           w.n++;
           w.parts.push(b.part);
@@ -914,7 +919,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
           // (the output frame it shows in: render it with frames.ts --at t)
           t: +S[i + 1].frameT.toFixed(4),
           kind: cut(i) ? 'cut-jump' : w.kind,
-          a: w.owner,
+          a: w.label,
           b: where(i) + (tag || !w.seen ? ` (${[tag, w.seen ? '' : 'off screen'].filter(Boolean).join(', ')})` : ''),
           depth: +w.jump.toFixed(4),
           p: P3(w.p),
