@@ -453,6 +453,9 @@ function hollowAt(end: V3, dir: V3, r: number, depth = 0.035) {
   return cone(addv(end, dir, -depth), addv(end, dir, 0.03), r, r * 1.05);
 }
 
+/** Okafor's pyjama collar round the base of his neck: how far below and above the neck joint it runs, and its thickness (m) */
+const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
+
 // ---------------------------------------------------------------- the inner layer (tee, pyjama top, sweater)
 function topPiece(id: CharId): Skinned {
   const d = DIMS[id];
@@ -467,10 +470,15 @@ function topPiece(id: CharId): Skinned {
   const neckR = d.neckR + (id === 'june' ? 0.012 : 0.006);
   const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.002));
   const vNeck = id === 'okafor';
+  const band = vNeck ? cone([0, hy + d.neck - COLLAR_OK.down, -0.022], [0, hy + d.neck + COLLAR_OK.up, -0.021], d.neckR + COLLAR_OK.thick + 0.002, d.neckR + COLLAR_OK.thick) : null;
+  const collar = band ? (x: number, y: number, z: number) => Math.max(band(x, y, z), -(Math.hypot(x, z + 0.022) - d.neckR - 0.0015)) : null;
   const f = post(T, (dd, x, y, z) => {
     let r = smax(dd, -(Math.hypot(x, (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR), 0.008);
-    if (vNeck) r = smax(r, -(Math.abs(x) - 0.004 - 0.12 * Math.max(0, y - (hy + d.chest - 0.02)) + (0.03 - z) * 10), 0.004);
+    if (vNeck) r = smax(r, -(Math.abs(x) - 0.004 - 0.12 * Math.max(0, y - (hy + d.chest + 0.05)) + (0.03 - z) * 10), 0.004);
     for (const h of hollows) r = smax(r, -h(x, y, z), 0.003);
+    // (Okafor's pyjama collar: a band up round the base of his neck, so between the robe's lapels his neck goes into his
+    // shirt instead of running bare down into his chest)
+    if (collar) r = smin(r, collar(x, y, z), 0.006);
     // the hem, just below the waist
     return smax(r, hy - 0.035 - y, 0.006);
   });
@@ -750,7 +758,10 @@ function neckField(id: CharId): Tagged {
   const J = bindJoints(id);
   const T = new Tagged([-0.12, J.chest[1], -0.12], [0.12, J.head[1] + 0.06, 0.12], 0.01);
   // ends inside the head's own neck stub (which is a touch wider at the top), so they never meet face to face
-  T.add(cone([0, J.neck[1] - 0.05, -0.022], [0, J.head[1] - 0.03, -0.019], d.neckR * 1.2, d.neckR * 0.97), BI.neck, 0, 0);
+  // (Okafor's no wider at its foot than the neck: 1.2 times as wide 5 cm down into his chest, it bulged out of his robe's
+  // open V as a long gourd of a throat, 10's OTS at 9.6 and 25.7 s; his pyjama collar rises round its base, topPiece)
+  const foot = id === 'okafor' ? { y: -0.05, r: 1.0 } : { y: -0.05, r: 1.2 };
+  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.03, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
   return T;
 }
 
