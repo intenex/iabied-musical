@@ -174,6 +174,14 @@ const ICE_CREAM = 0.9;
 const SANDWICH = 0.25;
 const PLATE = 0.55;
 const TEA = 5.5;
+/**
+ * the kettle is back on the hob from 17 on (5:51 a.m.: June took it back after pouring in 16, between the scenes). On the
+ * table's trivet it sat between the lens and June in her portrait closes (18 and 18~enforce: its handle's arch across
+ * the bottom of the frame, 8-14%), and no clear spot on the table keeps it out of both closes (her close sees its left
+ * and back, Felix's its right and front; the back right is the plate's and the phone's). `&toykettle=table` keeps it on
+ * the trivet through 18 (the before, for an A/B)
+ */
+const KETTLE_HOB_FROM = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toykettle') === 'table' ? Infinity : 5.8;
 /** the ice cube is gone from 4:31 (13: "The ice cube is gone. Just water."): a scene after it with no `@set icecube` has none */
 const ICE_GONE = 4.5;
 /** Ada's backpack hangs by the front door until she leaves by it in the curtain call (7:02); she stands in the hall doorway at 6:39 (19) */
@@ -851,7 +859,7 @@ export class KitchenSet {
     // the kettle: on the hob; on a trivet on the table from 5:33 (16), once June has poured
     show('kettle', true);
     if (!inHand('kettle')) {
-      const mark = this.droppedAt(f, 'kettle') ?? (clock0 >= TEA - 0.01 ? 'table' : null);
+      const mark = this.droppedAt(f, 'kettle') ?? (clock0 >= TEA - 0.01 && clock0 < KETTLE_HOB_FROM ? 'table' : null);
       if (mark) {
         const s = dropSpot('kettle', mark);
         place('kettle', restMatrix('kettle', s.pos, s.yaw));
