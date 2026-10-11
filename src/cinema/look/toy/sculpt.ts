@@ -157,8 +157,10 @@ function headSculpt(id: CharId) {
     T.sub(xform(ellipsoid([0, 0, 0], [F.ear.r[0] * 0.5, F.ear.r[1] * 0.55, F.ear.r[2] * 0.5]), m2), 0.005);
   }
   // the top of the neck grows out of under the jaw (the neck piece below meets it inside the collar)
+  // (no lower than the neck piece's top half: reaching 6 cm under the head's joint, its foot swung out through the back of
+  // the shirt as the head turned, a two-lobed hole of skin under Felix's collar, 06 at 2.9 and 7.5 s)
   const nr = DIMS[id].neckR;
-  T.add(cone([0, -0.06, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, 0.04, 0);
+  T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, 0.04, 0);
   return T;
 }
 
@@ -765,10 +767,11 @@ function neckField(id: CharId): Tagged {
   const J = bindJoints(id);
   const T = new Tagged([-0.12, J.chest[1], -0.12], [0.12, J.head[1] + 0.06, 0.12], 0.01);
   // ends inside the head's own neck stub (which is a touch wider at the top), so they never meet face to face
-  // (Okafor's no wider at its foot than the neck: 1.2 times as wide 5 cm down into his chest, it bulged out of his robe's
-  // open V as a long gourd of a throat, 10's OTS at 9.6 and 25.7 s; his pyjama collar rises round its base, topPiece)
-  const foot = id === 'okafor' ? { y: -0.05, r: 1.0 } : { y: -0.05, r: 1.2 };
-  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.03, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
+  // (no wider at its foot than the neck, and only 3 cm under the neck's joint: 1.2 times as wide 5 cm down into the chest, it
+  // bulged out of Okafor's robe's open V as a long gourd of a throat, 10's OTS at 9.6 and 25.7 s (his pyjama collar rises
+  // round its base, topPiece), and its foot swung out through the back of the shirt as the head turned, Felix in 06 at 2.9 s)
+  const foot = { y: -0.03, r: 1.0 };
+  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.005, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
   return T;
 }
 
