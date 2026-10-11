@@ -169,6 +169,10 @@ const LOOK_TURN = 0.28;
 const LOOK_FRONT = [3.4, 3.9] as const;
 /** a look at someone eases onto the Blocking's estimate of their head over their last this-many seconds before they go */
 const EXIT_EASE = 0.25;
+/** a slab laid flat on the table: which props, the wrist's clearance over the top (m at S 1.45), the most the hand tilts (rad), and how far above the top it's let go of (m at S 1.45) */
+const SLAB_TILT = { props: new Set(['letter', 'phone']), clear: 0.04, max: 1.0, hover: 0.012 };
+/** a hand keeps this far (m at S 1.45) from the flat things on the table (box, laptop, phone); and this little while laying something down */
+const AVOID_BOX = { clear: 0.035, landing: 0.012 };
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
@@ -2262,8 +2266,18 @@ export class Performer {
           this.liftK.set(`${plan.id}|${s}`, kw);
           this.freeK.set(`${plan.id}|${s}`, kw);
         } else this.freeK.set(`${plan.id}|${s}`, 0);
-        const gUse = spotM ? this.spinGrip(plan, this.holdBefore(plan, e), s, this.gripFor(ctx, e.prop, s, e.hand === 'B', flip)) : null;
-        const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
+        const gUse0 = spotM ? this.spinGrip(plan, this.holdBefore(plan, e), s, this.gripFor(ctx, e.prop, s, e.hand === 'B', flip)) : null;
+        // (a page or a phone laid flat on the table: the hand tilted on its grip so the wrist comes down above the top, not
+        // under it; the prop turns in the hand to match over the carry, so it still lands flat: held as the set's grip lays
+        // it, the wrist was 2 cm under the top, the hand stopped above it and the letter jumped 7 cm to its spot as it was
+        // let go, 01's Felix at 28.4 s)
+        // (and let go of just above the top, so the fingers pinching its edge never go into the wood: 1.3 cm in, 01 at 28.38 s)
+        const landM = spotM && SLAB_TILT.props.has(e.prop) && e.hand !== 'B' ? new THREE.Matrix4().makeTranslation(0, SLAB_TILT.hover * (c.S / 1.45), 0).multiply(spotM) : spotM;
+        const tilt = landM && gUse0 && e.hand !== 'B' ? this.slabTilt(c, s, landM, gUse0, e.prop) : null;
+        const kTilt = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1;
+        const gUse = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle * kTilt)) : gUse0;
+        const gLand = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gUse0;
+        const target = landM && gLand ? this.handForGrip(c, s, landM.clone().multiply(gLand), e.prop) : null;
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
         if (target && seated && e.hand !== 'B') {
           const lean0 = body.spine?.lean ?? 0;
@@ -2490,10 +2504,23 @@ export class Performer {
       const lb = this.ctx?.box?.(name);
       if (!m || !lb) continue;
       if (Math.abs(new THREE.Vector3().setFromMatrixPosition(m).y - TABLE.top) > 0.05) continue;
-      boxes.push({ m, inv: m.clone().invert(), b: lb.clone().expandByScalar(0.035 * S1), w: handW.get(name) ?? 1 });
+      boxes.push({ m, inv: m.clone().invert(), b: lb.clone(), w: handW.get(name) ?? 1 });
     }
     if (!obst.length && !boxes.length) return;
+    // (a hand laying something down keeps only its own thickness from the flat things round the landing, over the carry's
+    // second half and the start of its withdraw: kept 3.5 cm off Felix's phone, the hand putting the letter down beside
+    // it stopped 4.6 cm short and the letter jumped to its spot as he let go, 01 at 28.4 s)
+    const landK = (s: 'L' | 'R') => {
+      let k = 0;
+      for (const e of plan.hands) {
+        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + PUT.back) continue;
+        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + PUT.back * 0.2, e.t + PUT.carry + PUT.back * 0.7, t)));
+      }
+      return k;
+    };
     for (const s of ['L', 'R'] as const) {
+      const grow = (AVOID_BOX.clear + (AVOID_BOX.landing - AVOID_BOX.clear) * landK(s)) * S1;
+      const sBoxes = boxes.map((o) => ({ ...o, b: o.b.clone().expandByScalar(grow) }));
       // (a hand holding something keeps clear of the rest too: the page's hand never dips into the glass; what it
       // holds isn't an obstacle, and a two-handed carry is left to its own path)
       if (busy.has(s) && this.heldHands(plan, t).size > 1) continue;
@@ -2514,7 +2541,7 @@ export class Performer {
         };
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
           const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
-          for (const o of boxes) {
+          for (const o of sBoxes) {
             const q = p.clone().applyMatrix4(o.inv);
             if (!o.b.containsPoint(q)) continue;
             // out through the nearest side (never down through the bottom); sides nearly as near share the push
@@ -3125,6 +3152,38 @@ export class Performer {
         }
     void plan;
     return mark;
+  }
+
+  /**
+   * a slab (a page, a phone) laid flat on the table top with its grip frame gLocal, from the spot spotM: the turn (an axis
+   * in the grip's own frame, through its point) that lifts the hand's wrist above the top, or null when it's there already
+   */
+  private slabTilt(c: ToyCharacter, s: 'L' | 'R', spotM: THREE.Matrix4, gLocal: THREE.Matrix4, prop: string): { axis: THREE.Vector3; angle: number } | null {
+    if (!SLAB_TILT.props.has(prop)) return null;
+    const G = spotM.clone().multiply(gLocal);
+    const gp = V().setFromMatrixPosition(G);
+    const [x0, z0, x1, z1] = TABLE.rect;
+    if (Math.abs(gp.y - TABLE.top) > 0.03 || gp.x < x0 - 0.02 || gp.x > x1 + 0.02 || gp.z < z0 - 0.02 || gp.z > z1 + 0.02) return null;
+    const minY = TABLE.top + SLAB_TILT.clear * (c.S / 1.45);
+    const wristAt = (R: THREE.Matrix4 | null) => this.handForGrip(c, s, R ? G.clone().multiply(R) : G, prop).wrist;
+    const w0 = wristAt(null);
+    if (w0.y >= minY) return null;
+    // about the level line across the grip→wrist way, turned into the grip's frame
+    const axisW = w0.clone().sub(gp).cross(UP);
+    if (axisW.lengthSq() < 1e-10) return null;
+    axisW.normalize();
+    const q = new THREE.Quaternion();
+    G.decompose(V(), q, V());
+    const axis = axisW.applyQuaternion(q.invert());
+    const yAt = (a: number) => wristAt(new THREE.Matrix4().makeRotationAxis(axis, a)).y;
+    if (yAt(SLAB_TILT.max) < minY) return { axis, angle: SLAB_TILT.max };
+    let lo = 0, hi = SLAB_TILT.max;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2;
+      if (yAt(mid) < minY) lo = mid;
+      else hi = mid;
+    }
+    return { axis, angle: hi };
   }
 
   /** the wrist and hand orientation that puts a hand's grip on a world grip frame */
