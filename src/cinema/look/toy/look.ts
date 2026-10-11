@@ -235,6 +235,13 @@ const FOLLOW_HEAD_R = 0.13;
  */
 const WIDE_WHOLE = { edge: 0.92, widen: 1.2 };
 /**
+ * a follow's last `lead` s: the next shot's subject claims the frame as a walker does (×`w` in the claim), so the pan
+ * comes to rest on who the cut goes to instead of being caught mid-way. 13's portrait opening, with June's walk to the
+ * switch 2.4 s (f40060db), cut away mid-pan from her to Felix: her half off the left edge, him not yet in. Not in the
+ * released films (look-approved.ts)
+ */
+const FOLLOW_NEXT = { lead: 1.0, w: 2 };
+/**
  * a wide whose heads (whole, PORTRAIT_HEAD_R) span more of the master than `edge` of its width at some moment of the
  * shot (judged every 0.25 s from the master, before its push): the lens's tan widened by that, the same all shot, if
  * WIDE_WHOLE.widen is enough to hold them all (16's portrait two-shot across the table at 51.6 s had the backs of both
@@ -2604,6 +2611,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c0
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
   const tanH = Math.tan(hH);
   const whole = !APPROVED_WIDES[scene.id];
+  const nextSubject = whole ? scene.director.shots.find((s) => Math.abs(s.t0 - shot.t1) < 1e-3)?.subject : undefined;
   // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit); each head's
   // distance and where it's going across the frame (fx: −1 toward the left edge … 1 toward the right, 0 standing still)
   // (in a follow, `soft`: a head coming round beside the lens or going behind it fades out of the sums by `pres`, its
@@ -2692,7 +2700,8 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c0
       const mv = a ? Math.max(a.walkT > 0 && a.walkT < 1 ? Math.min(ssF(0, 0.15, a.walkT), 1 - ssF(0.85, 1, a.walkT)) : 0, a.postureU < 1 ? Math.min(ssF(0, 0.15, a.postureU), 1 - ssF(0.85, 1, a.postureU)) : 0) : 0;
       let talk = 0;
       for (const l of scene.timing.lines) if (l.speaker === p.id) talk = Math.max(talk, ssF(l.t0 - 0.5, l.t0 + 0.1, tt) * (1 - ssF(l.t1 + 0.1, l.t1 + 0.8, tt)));
-      const w = (0.02 + (4 * op + 2 * mv + talk) ** 2) * p.pres;
+      const nx = p.id === nextSubject ? ssF(shot.t1 - FOLLOW_NEXT.lead, shot.t1, tt) : 0;
+      const w = (0.02 + (4 * op + 2 * mv + talk + FOLLOW_NEXT.w * nx) ** 2) * p.pres;
       ws.push(w);
       sw += w;
     }
