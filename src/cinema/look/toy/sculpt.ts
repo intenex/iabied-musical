@@ -404,8 +404,8 @@ interface Skinned {
   occ?: SDF;
   /** for parts: the bind joints (where along the arm a point is: SLEEVE) */
   J?: ReturnType<typeof bindJoints>;
-  /** an under-layer's parts: the layer over it (its body's and its sleeves' Tagged), whose weights it takes round the top of the arm (UNDER) */
-  over?: { body: Tagged; tube: Tagged };
+  /** an under-layer: the layer over it (its body's and its sleeves' Tagged; a one-piece layer's own for both), whose weights it takes (UNDER) */
+  over?: { body: Tagged; tube: Tagged; f?: SDF };
 }
 
 /** a primitive added to T's skinning but not to its own field evaluation order (for post-composed pieces) */
@@ -568,6 +568,12 @@ function mixWeights(si: Uint16Array, sw: Float32Array, oi: Uint16Array, ow: Floa
  * 4.9 -> 3.5 cm, the collarbone's and the chest's weights round it still its own)
  */
 const UNDER = { lift: 0.012 };
+/**
+ * With the layer over it's field (`over.f`), an under-layer's point inside it takes the weights at the NEAREST point of
+ * its surface instead, SURFACE.skin inside it (Okafor's pyjama top under his robe: the robe's sleeve, merged into its side
+ * in bind, stood 5 cm out from the top there, and 1.2 cm out was the robe's inside, weighted to the torso)
+ */
+const SURFACE = { skin: 0.002, steps: 3, h: 0.001 };
 
 function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number) {
   bakeSkin(g, tube, nBones, soft);
@@ -1223,6 +1229,32 @@ function mergeGeo(gs: THREE.BufferGeometry[]) {
   return out;
 }
 
+/** bake with the vertices lifted UNDER.lift out along their normals (or onto the layer over them: SURFACE), then put them back */
+function underBake(g: THREE.BufferGeometry, bake: () => void, outer?: SDF) {
+  const P = g.getAttribute('position') as THREE.BufferAttribute;
+  const N = g.getAttribute('normal') as THREE.BufferAttribute;
+  const keep = (P.array as Float32Array).slice();
+  const { skin, steps, h } = SURFACE;
+  for (let v = 0; v < P.count; v++) {
+    let x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    if (outer && outer(x, y, z) < -skin) {
+      // (Newton steps down the field's gradient to its level SURFACE.skin inside)
+      for (let k = 0; k < steps; k++) {
+        const d = outer(x, y, z);
+        const gx = outer(x + h, y, z) - outer(x - h, y, z), gy = outer(x, y + h, z) - outer(x, y - h, z), gz = outer(x, y, z + h) - outer(x, y, z - h);
+        const l = Math.hypot(gx, gy, gz) || 1;
+        const t = (d + skin) / l;
+        x -= gx * t;
+        y -= gy * t;
+        z -= gz * t;
+      }
+      P.setXYZ(v, x, y, z);
+    } else P.setXYZ(v, x + N.getX(v) * UNDER.lift, y + N.getY(v) * UNDER.lift, z + N.getZ(v) * UNDER.lift);
+  }
+  bake();
+  (P.array as Float32Array).set(keep);
+}
+
 function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES, soft = 0.014) {
   let g: THREE.BufferGeometry;
   const parts = S.parts;
@@ -1238,15 +1270,9 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
         bakePartAO(gp, p.ao ?? p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
         const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
-        if (S.over) {
-          // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
-          const P = gp.getAttribute('position') as THREE.BufferAttribute;
-          const N = gp.getAttribute('normal') as THREE.BufferAttribute;
-          const keep = (P.array as Float32Array).slice();
-          for (let v = 0; v < P.count; v++) P.setXYZ(v, P.getX(v) + N.getX(v) * UNDER.lift, P.getY(v) + N.getY(v) * UNDER.lift, P.getZ(v) + N.getZ(v) * UNDER.lift);
-          weigh(S.over.body, S.over.tube);
-          (P.array as Float32Array).set(keep);
-        } else weigh(p.top?.T ?? p.T, p.T);
+        // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
+        if (S.over) underBake(gp, () => weigh(S.over!.body, S.over!.tube), S.over.f);
+        else weigh(p.top?.T ?? p.T, p.T);
         // (which part each vertex is, for the QA's ID pass: 0 the body, 1 the sleeves; a tube showing through its own stub)
         gp.setAttribute('part', new THREE.BufferAttribute(new Float32Array(gp.getAttribute('position').count).fill(i), 1));
         return gp;
@@ -1255,7 +1281,8 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
   } else {
     g = meshSparse(S.f, S.T.S.min, S.T.S.max, S.cell);
     bakeAO(g, S.ao ?? (S.occ ? sdf((x, y, z) => Math.min(S.f(x, y, z), S.occ!(x, y, z))) : S.f), aoReach, aoStr, 0.3);
-    bakeSkin(g, S.T, nBones, soft);
+    if (S.over) underBake(g, () => bakeSkin(g, S.over!.body, nBones, soft), S.over.f);
+    else bakeSkin(g, S.T, nBones, soft);
   }
   if (S.knit) {
     const P = g.getAttribute('position');
@@ -1311,6 +1338,10 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       S.occ = O.f;
       // (its sleeves and shoulders bend as the layer over them does: UNDER)
       if (S.parts && O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
+      // (Okafor's pyjama top under his one-piece robe likewise, at the robe's nearest surface (SURFACE): weighted by its own
+      // torso, its side by the elbow stayed put while the robe there, merged into the sleeve in bind, swung back with the arm,
+      // and it showed through: 10 at 32.1 s, port)
+      else if (id === 'okafor') S.over = { body: O.T, tube: O.T, f: O.f };
       g = meshSkinned(S, 0.006, 0.8);
       break;
     }
