@@ -1147,7 +1147,8 @@ export class Performer {
       const sp = seatStand(m);
       return { x: sp.x, z: sp.z, yaw: S.yaw, seat: S };
     }
-    const p = markSpot(m, this.slotOf(st));
+    // (the actor's own spot at a shared mark, set-layout MARK_ACTOR: Felix's at the table)
+    const p = markSpot(m, this.slotOf(st), st.id);
     return { x: p.x, z: p.z, yaw: p.yaw };
   }
   private slotOf(st: ActorState) {
@@ -3406,7 +3407,7 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const st = st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
   const spot = (m: string) => {
     if (m === 'chair-june' || m === 'chair-felix') return { ...seatStand(m), yaw: SEATS[m].yaw, seat: SEATS[m] };
-    const p = markSpot(m, 0);
+    const p = markSpot(m, 0, id);
     return { x: p.x, z: p.z, yaw: p.yaw, seat: undefined };
   };
   const standY = hip * 0.985 + up;
