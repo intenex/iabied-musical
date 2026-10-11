@@ -38,8 +38,7 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - toy-cast's weight sampling alone: the layers tear together.
   - A lining tube: lighter patches with torn edges.
   - Carving a fillet out of the old garment: jagged slivers.
-  - Tubes for Okafor's robe: his hands were hidden inside the robe's skirt (the forearms lie in it in bind).
-  - Okafor's belt laid on the robe (`belt-hug.patch`): the front lies on it, but the sides still float, because the robe's side tears forward with the sleeve. It goes with the robe tubes.
+  - Okafor's skirt carved round his hands (a hollow inside the skirt; the front still covered them) and cut flat at the sides (boxy): replaced by the squeeze (`OK_HANDS`).
   - Seam darkening along the crossing: dark patches.
   - Matching the stub's weights to the tube's: it tore the armpit.
 - **Since (accepted by the director):**
@@ -51,12 +50,19 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - **458e30af, Okafor's pyjama top takes the robe's weights at the robe's nearest surface (`SURFACE`).** 10 at 32.1 s: 4.0 cm / 84 px -> 1.5 cm / 11 px, a faint fold line. Sampled 1.2 cm out it was still the robe's inside.
   - **81bd7256, the ears' bowls by rays (`HOLLOW_AO`, `EAR_AO`), every character.** bakeAO's taps count a hollow's depth at every tap, so anything over 2.3 mm deep sat at the 0.25 floor: Felix's ear was a dark grey disc in shadow (17 at 36 s). The bowl is now 0.62-0.82.
   - **4b9bd59c, the hand by rays per finger chain (`HAND_AO`).** The grooves between the merged fingers were at the floor and showed as grey streaks on gripping knuckles. No vertex is under 0.62 now.
+  - **d54a9b57, Okafor's robe in parts.**
+    - The sleeves are tubes, and his pyjama top is parted too (standard `UNDER`; 458e30af's `SURFACE` removed).
+    - The skirt is drawn in 1.32x where his hands hang (`OK_HANDS`). The skirt is skinned to the thighs, which bind holds 40 deg forward, so the band is laid in bind by the thigh's turn to standing.
+    - A little flare and soft folds below the hands (`OK_SKIRT`).
+    - The belt is a soft tie on the robe's body, flat under the hanging sleeve (`BELT`).
+    - 10 0-33.4 s: 245 -> 0. Sheets: `<M>/toy-cloth/robe/final/`.
+    - Tools: `hangs.mts`/`hangpt.mts`/`thighs.mts` (posed joints and QA points in the hips' frame); the `qacam` debug view (`&toyqa=1&qacam=...`).
 - **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
 - **Open:**
   - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
   - Jagged slivers along the tube/body crossing, extreme close-ups only.
-  - **After 10's release (the director):** Okafor's robe as tubes, with the skirt freed round the hands. That fixes the plaid gap under the belt at the sides (in his front singles), the hands-in-the-robe skin-through records, and lets `belt-hug.patch` land.
-  - toy-props' 09b item: June's top in a side view at 4.7-5.9 s, 7.0 cm. Their full list from the 36cfe2ce sweep is coming.
+  - toy-props' list (36cfe2ce sweep): June's crease under the forearm (09b 4.9-5.9 s port 7.0 cm, 09 29.3 s 2.6 cm), Felix 13 66.5 s 0.7 cm.
+  - Okafor's robe blouses a little above the belt, with soft points at the sides (the director to judge).
 
 ## toy-cast now
 
