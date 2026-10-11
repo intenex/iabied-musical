@@ -717,6 +717,8 @@ interface Api {
    *  frames on screen by view (back = the lens over 135° from their chest's front, behind = 90-135°, side, front) */
   skin(t0: number, t1: number, fps: number, tag?: string): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
   info(): { cast: string[]; props: string[]; duration?: number };
+  /** debug: at t, each figure's garment meshes with their per-vertex part counts, and its ID-pass pixels by piece and part */
+  idStats(t: number): Promise<Record<string, unknown>>;
   shot(cin: Cinema): void;
 }
 
@@ -743,6 +745,41 @@ export function attachQA(host: QAHost, cin: Cinema) {
     jumps,
     probe,
     skin,
+    async idStats(t: number) {
+      const wasFast = api.fast;
+      api.fast = true;
+      try {
+        await window.__render(t);
+        const group = host.root.parent ?? host.root;
+        group.updateMatrixWorld(true);
+        cast ??= findCast(group);
+        const on = cast.filter((c) => shown(c.root));
+        const res: Record<string, unknown> = {};
+        const { code, part } = idPass(on);
+        on.forEach((c, ai) => {
+          const meshes: Record<string, unknown> = {};
+          c.root.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (!m.isMesh || !['outer', 'top'].includes(m.name)) return;
+            const a = m.geometry.getAttribute('part');
+            let ones = 0;
+            if (a) for (let i = 0; i < a.count; i++) if (a.getX(i) > 0.5) ones++;
+            meshes[m.name] = a ? { verts: a.count, part1: ones } : 'no part attribute';
+          });
+          const px: Record<string, number> = {};
+          const lo = (ai + 1) * 1000;
+          for (let k = 0; k < code.length; k++) {
+            if (code[k] < lo || code[k] >= lo + 1000) continue;
+            const key = `${PIECES[(code[k] % 100) - 1] ?? 'rest'}:${part[k]}`;
+            px[key] = (px[key] ?? 0) + 1;
+          }
+          res[c.actor] = { meshes, px };
+        });
+        return res;
+      } finally {
+        api.fast = wasFast;
+      }
+    },
     info: () => ({ cast: findCast(host.root.parent ?? host.root).map((c) => c.actor), props: Object.keys(host.pr.props) }),
     shot(c: Cinema) {
       if (!api.cam) return;
