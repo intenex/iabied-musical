@@ -116,9 +116,16 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **Drift:** what remains comes from the cast. It's 0.2–2.8° and 3–10 cm on most shots; the largest are 02's portrait OTS and 08's OTS/two. The director checked the pairs at full size and they read as the same shots (`<M>/toy-camera/driftREL.txt`, `rp-d1/`, `rp-d2/`).
   - **cam-jump:** 0–2 items per scene, each 0.3° or less, and none inside a frame. 00's exterior flight at 6.60 s (1.2°) is toy-props'.
   - **10's Okafor singles (9.6, 25.7 s):** Felix holds the door between the room and Okafor, so his shoulder fills 22–28% of the frame. The director's call: play them as OTS over Felix, on purpose. The script is not changed; the planner gets a general rule that a single which can't clear the other actor becomes an OTS over them. 10's portrait 42.62 left-shelf strip is accepted.
+- **toy-props job 3b accepted (~03:00 UTC; `<M>/toy-props/regress-3b/`):** at 36644554, all 13 live films match their releases, apart from small reframes that are none of them worse. 08 differs by design: Felix is at his own table spot, 15 cm right. 00's last frame cheats Felix toward the lens, and it cuts to 01 cleanly. 00's cam-jump is now 0 (9da85952, the overture's focus rack). Next is the job 3 final QA, "NN QA clean" per film: 10 and 13 first, then the 13 live films.
+- **Revision folders for the batch** (checked on the films site 2026-10-11: every one below is 404, and none exists locally except 13 r1):
+  - 00 r3, 01 r4, 02 r2, 03 r3, 04 r3, 05 r3, 06 r2, 07 r2, 08 r2, 09 r2, 09b r2, and both sides r2.
+  - 10 r1. 13 r1 was never deployed, so its re-render overwrites the local folder.
+  - **11 r2 and 12 r2:** the Lumen 11 r1 and 12 r1 are deployed (200), though they aren't in the map.
+  - 14–19 r1.
+  - **The custom overture becomes 00 r4.**
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
-- **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); 00 r3 comes with the custom overture.
+- **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); the custom overture comes as 00 r4 (00 r3 is the re-release).
 - **13 r1 rendered (4b6820c3) but is HELD.** Its portrait opening has a double image at 2.3–2.9 s: two lamps, two laptops, and June translucent at the left edge, as if a crossfade or blend between two cameras. Landscape and the rest are clean. toy-scenes is to find the cause, fix it, and add a QA check for doubled frames over 01–13 (released films too). Then render **13 r2** (with 8fdd744b's stepped turns) and **10 r1** together from one fresh HEAD build. Don't add `'book-13': 'r1'`.
 - **10: reviewed, not passed.** Script fix c095c9ff: Felix turns to June after shutting the door (the close at 35.9 s saw his back); June's switch plays `@shot now wide`. Sent to toy-scenes:
   1. Keep Felix's head to a sliver in Okafor's singles (4.2/10.5/22.0/27.6 s; now about 30%).
