@@ -303,9 +303,21 @@ export const MARK_SLOTS: Record<string, XZ[]> = {
   ],
 };
 
-/** a mark's position for the n-th person there */
-export function markSpot(mark: string, n = 0): MarkPos {
+/**
+ * a mark's first spot for one actor, where it differs from MARK_SLOTS[mark][0]. The table: June's is centred on box@table
+ * (01's box put-down) with the trivet to her left (16's kettle); Felix stands 15 cm to the right of it (0.05, -0.62), as
+ * he did when 03 and 05 were released: at -0.10 his back and the sandwich (03, 25.6-37.6 and 48.4-50.5 s) or the carton
+ * (05, 47.6-52.9 s) filled a third of June's singles (QA other-in-single 29-37%; bisected to d526b904)
+ */
+export const MARK_ACTOR: Record<string, Record<string, XZ>> = {
+  table: { FELIX: [0.05, -0.62] },
+};
+
+/** a mark's position for the n-th person there (`who`: the actor, for their own first spot, MARK_ACTOR) */
+export function markSpot(mark: string, n = 0, who?: string): MarkPos {
   const m = MARK_POS[mark] ?? MARK_POS.table;
+  const a = n === 0 && who ? MARK_ACTOR[mark]?.[who] : undefined;
+  if (a) return { x: a[0], z: a[1], yaw: m.yaw };
   const s = MARK_SLOTS[mark]?.[n];
   return s ? { x: s[0], z: s[1], yaw: m.yaw } : m;
 }
