@@ -470,6 +470,14 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  * built the same way, and Okafor's robe and pyjama top (his skirt narrower where his hands hang: OK_HANDS).
  */
 const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
+/**
+ * AO_FAR: the margin of the sleeves' and the bare forearms' Tagged, at least the occlusion bake's farthest tap (12.5 times
+ * its reach: 7.5 cm on the garments). Out where no primitive's box reaches, the sculpt's field is only the distance to the
+ * nearest box, far short of the true one, and the bake's far taps read it as cloth: round dark blots on Felix's rolled cuffs
+ * and his bare forearms (01 at 30 s, 08 at 6 s). Within its primitives' boxes grown by it the field is exact; their shapes
+ * and weights are unchanged
+ */
+const AO_FAR = 0.08;
 
 /** how far down the nearer upper arm a point is (0 at the shoulder joint, 1 at the elbow) and how far from it (m) */
 function armU(p: V3, J: ReturnType<typeof bindJoints>) {
@@ -707,7 +715,7 @@ function topPiece(id: CharId): Skinned {
   addTorso(T, d, J, 0.0015);
   const cuffs: { end: V3; dir: V3 }[] = [];
   // (Felix's, June's and Okafor's sleeves as tubes of their own, as the sleeves over them: SLEEVE)
-  const Ts = id !== 'ada' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
+  const Ts = id !== 'ada' ? new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR) : null;
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
   else
     for (const s of ['L', 'R'] as const) {
@@ -745,7 +753,7 @@ function outerPiece(id: CharId): Skinned {
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.03, d.thighR + 0.02, d.thighR, 0.12, 0.05);
     // (the sleeves as tubes of their own, SLEEVE: her cardigan tore as Felix's overshirt did, her black top through the inside
     // of her sleeve as she carried the box out in 13 at 2.1-2.4 s, and at the crook of her arm at the box in 01 at 28.5-36.3 s)
-    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
     const cuffs: { end: V3; dir: V3 }[] = [];
     for (const s of ['L', 'R'] as const) {
       addStub(T, J, s, d.upperR + 0.021, d.upperR + 0.016);
@@ -812,7 +820,7 @@ function outerPiece(id: CharId): Skinned {
     addTorso(T, d, J, 0.012);
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.022, d.thighR + 0.015, d.thighR, 0.08, 0.05);
     // (the sleeves as tubes of their own: SLEEVE)
-    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
     const cuffs: { end: V3; dir: V3 }[] = [];
     for (const s of ['L', 'R'] as const) {
       addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015);
@@ -871,7 +879,7 @@ function outerPiece(id: CharId): Skinned {
     // (OK_HANDS))
     addTorso(T, d, J, 0.02);
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.05, d.kneeR + 0.05 + OK_SKIRT.knee, d.kneeR + 0.05 + OK_SKIRT.hem, 0.5, 0.09);
-    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
     const cuffs: { end: V3; dir: V3 }[] = [];
     for (const s of ['L', 'R'] as const) {
       addStub(T, J, s, d.upperR + 0.024, d.upperR + 0.024);
@@ -971,7 +979,7 @@ function legsPiece(id: CharId): Skinned {
 function armsPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
-  const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
+  const T = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
   for (const s of ['L', 'R'] as const) {
     const el = J[s === 'L' ? 'foreL' : 'foreR'];
     const wr = J[s === 'L' ? 'handL' : 'handR'];
