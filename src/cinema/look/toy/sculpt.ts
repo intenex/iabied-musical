@@ -522,7 +522,8 @@ function outerPiece(id: CharId): Skinned {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
       // (blended in more softly behind the neck, where the roll lies on the back: a sharp join shaded as a black groove)
-      const kb = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
+      // (and softer still there: at 0.022 a crack under it at the nape opened onto the neck from a high camera behind)
+      const kb = 0.008 + 0.026 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
       for (const roll of rolls) r = smin(r, roll(x, y, z), kb);
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       return smax(r, hemY - y, 0.006);
@@ -565,7 +566,9 @@ function outerPiece(id: CharId): Skinned {
       const zA = frontZ(torsoF, xA, yA, 0.4, -0.1);
       const zB = frontZ(torsoF, xB, yB, 0.4, -0.1);
       // (round the back of the neck outside its skin, not inside it: the collar stopped at the sides of his neck)
-      collar.push(chain([[xA, yA, zA + 0.002], [xB, yB, zB + 0.002], [0.074 * s, hy + d.neck - 0.006, 0.0], [0.054 * s, hy + d.neck + 0.006, -0.06], [0, hy + d.neck + 0.0, -0.077]], [0.006, 0.011, 0.013, 0.014, 0.016], 0.006));
+      // (and down onto the shirt's back, not standing off it: a gap under it opened onto his neck, a bright two-lobed hole
+      // below the collar from a high camera behind him, 06 at 7.2-8.1 s)
+      collar.push(chain([[xA, yA, zA + 0.002], [xB, yB, zB + 0.002], [0.074 * s, hy + d.neck - 0.006, 0.0], [0.054 * s, hy + d.neck + 0.002, -0.058], [0, hy + d.neck - 0.004, -0.072]], [0.006, 0.011, 0.013, 0.014, 0.016], 0.006));
     }
     const py = hy + 0.16;
     const pz = frontZ(torsoF, 0.062, py, 0.4, -0.1);
@@ -574,7 +577,9 @@ function outerPiece(id: CharId): Skinned {
     const f = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.005);
-      for (const c of collar) r = smin(r, c(x, y, z), 0.006);
+      // (blended in softly behind the neck, where it lies on the back: a crack between it and the shirt let the neck show)
+      const kc = 0.006 + 0.012 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
+      for (const c of collar) r = smin(r, c(x, y, z), kc);
       for (const roll of rolls) r = smin(r, roll(x, y, z), 0.006);
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       r = smin(r, pocket(x, y, z), 0.002);
@@ -613,7 +618,9 @@ function outerPiece(id: CharId): Skinned {
     const f = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
-      for (const sh of shawl) r = smin(r, sh(x, y, z), 0.008);
+      // (softly behind the neck, where it lies on the back: a crack under it opened onto the neck from a high camera)
+      const ks = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
+      for (const sh of shawl) r = smin(r, sh(x, y, z), ks);
       for (const tc of turned) r = smin(r, tc(x, y, z), 0.004);
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       return smax(r, hemY - y, 0.008);
