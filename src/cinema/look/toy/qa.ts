@@ -86,7 +86,9 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   rest, with view depth), and again with the skin taken out. "Through a crack": a skin patch walled in
  *                   by the figure's own clothes whose edge with them doesn't occlude them (a hand on a jumper does);
  *                   "poking out": an island of skin within POKE outside the clothes' surface, walled in by them
- *                   (depth: the patch's width, m; the note says the view: back, three-quarters behind, side, front)
+ *                   (depth: the patch's width, m; the note says the view: back, three-quarters behind, side, front, and,
+ *                   from a winding pass (windPass), the share of the patch inside its clothes' solid and inside out: an
+ *                   inside-out share is a fold in them; the rest, a hole or an opening; SKIN_TOL.parity)
  *   cloth-through   the same crack test for a figure's undershirt (top) walled in by its outer layer (outer, trim): a
  *                   T-shirt through a hole in the overshirt or cardigan (SKIN_TOL.clothEnclosed); the same material shown
  *                   through itself (a sleeve tube through its own shoulder) has one ID and isn't seen
@@ -247,7 +249,12 @@ export const SKIN_TOL = {
   /** the parity test: a crack patch counts only if this share or more of it is inside its own clothes' solid (each piece
    *  is meshed closed from its field, sculpt.ts: a point inside it shows only through a hole or an inside-out fold in its
    *  surface) or just over their surface (skin come through them, within POKE); the rest of it seen through an opening
-   *  (a cuff, an open front), outside the solid; 0: every patch counts (no parity test) */
+   *  (a cuff, an open front), outside the solid; 0: every patch counts (no parity test).
+   *  Left at 0: measured (2026-10-11), an inside-out fold reads 95-100% inside out (06's sleeve at 5199702c, both aspects)
+   *  where every accepted opening reads 0% (the hands at their cuffs in 10 and 13, the open fronts in 09, 09b and 13: 0-14%
+   *  inside), but a hole down a crevice reads as an opening too (06's collar at 5199702c: 1-20% inside, 18-65% just over;
+   *  09~speed-limits' wrist: 6-7%, 53-66%; the cuffs: 1-13%, 7-88%): the skin there is outside the solid, seen past it,
+   *  as through a cuff. So the shares go in each patch's note (an inside-out share is a fold for certain), and gate nothing */
   parity: 0,
 };
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
