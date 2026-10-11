@@ -203,7 +203,21 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **09 r2 is rendering** at 9f849ebd (QA clean): the spoon fixed in 518fdc84, the table push in 2293a465.
 - **13's blocking change (the director, f40060db):** `@do JUNE go lamp-switch 2.4` before the switch, with the timing re-assembled from cached clips (0 credits). The lines are unchanged and the later events' src lines are +1. The body's turn round the chair drops to 3.4–3.9 rad/s.
 - **Load:** the machine reached load 560 on 10 cores, with nine headless jobs at once. The rule now is one headless job per builder at a time, `--workers` 2 or fewer, in the foreground. Release renders keep 3 workers.
-- **Still live with the old doubles:** 02 r1 and 07 r1. Both wait on toy-cast's seated-spread fix (the "sawtooth": a hand carried off the table's corner).
+- **09 r2 released (~11:10 UTC, site deployed from 7cb4ea3e).** Phone cut sent.
+- **02 r2 and 07 r2 are rendering** at 7cb4ea3e (QA clean) from `out/wtshow2` on :5183. toy-cast's seated-spread fix ec36c61f cleared the sawtooth, and 7cb4ea3e fixed 10's elbows. **These are the last two live films on the old renders.** Once they deploy, every live film has passed every check.
+- **toy-camera:**
+  - eb6455ec pins 01~why-quit and fixes the side films' masters, which had been read under the parent's id.
+  - Every re-release matches its pins.
+  - 6f82de6c: whole heads in the unreleased portrait wides (34 wides; 0 in released films).
+  - 4f1148e9: a push reads each sub-frame's own moment (no judder).
+  - 16's camera is signed off; 17 is next.
+- **toy-cloth:** 7cc56ee3, the shoulder now runs on into the sleeve, with the edge across the upper arm gone. (a) June's top between her sleeve and the open cardigan front is accepted as a true view. (b) Felix's tee at 10's neck is next.
+- **What blocks the unreleased films:**
+  - 10: June's fingers jitter at 49.0 s (toy-cast), and Felix's tee crescent (toy-cloth).
+  - 13: the look-behind commit with the new walk (toy-cast), then "13 ready" (toy-camera).
+  - 11: QA clean @9f849ebd; it renders at a hash that has the whole-heads wides (6f82de6c or later), after a re-check.
+  - 12: the doorway eye-line (toy-cast), then the look-room rule (toy-camera).
+  - 14–19: the cast lists and camera sign-offs (16 is signed off).
 - **Next renders, as each film passes:**
   - 06 r2, 08 r2, 03 r3, 03~look-inside, 05~retrain and 08~air-gap, which wait on snaps and skin;
   - the two sides at r3;
