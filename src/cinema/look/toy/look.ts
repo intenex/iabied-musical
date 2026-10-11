@@ -1131,6 +1131,8 @@ class ToyLook implements Look {
       if (q.twoAs) plan.twoAs = true;
       if (q.insertAng !== undefined) plan.insertAng = q.insertAng;
       if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
+      // (the side of the line it was released on: SIDE_LOCK, in the films released since c3a89a84)
+      if (q.sideAt) plan.sideAt = V(q.sideAt.x, q.sideAt.y, q.sideAt.z);
       plan.approved = true;
       if (q.base) plan.base = { pos: V(q.base.pos[0], q.base.pos[1], q.base.pos[2]), target: V(q.base.target[0], q.base.target[1], q.base.target[2]), fov: q.base.fov, focus: Math.hypot(q.base.pos[0] - q.base.target[0], q.base.pos[1] - q.base.target[1], q.base.pos[2] - q.base.target[2]) };
       if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} approved`);
