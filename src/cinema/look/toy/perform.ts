@@ -149,6 +149,8 @@ const FLIP_PROPS = new Set(['phone', 'sandwich']);
  * the hand reached for the glass's far side, fell 26 cm short and the glass jumped into it)
  */
 const SPIN_PROPS = new Set(['glass']);
+/** props held round their wall (cups): a hand lets go of one outward first */
+const CUP_PROPS = new Set(['glass', 'mug', 'mug2', 'carton']);
 /** how far below the mug's own grip (its middle) the hand holds it (m) */
 const MUG_GRIP_DROP = 0.014;
 /** the hand's length, wrist to fingertip, in hand space (palm 0.05 + fingers 0.048) */
@@ -2337,6 +2339,16 @@ export class Performer {
             const S1 = c.S / 1.45;
             const ctr = new THREE.Vector3().setFromMatrixPosition(spotM);
             const out = target.wrist.clone().sub(ctr).setY(0).normalize();
+            const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
+            a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+          } else if (CUP_PROPS.has(e.prop)) {
+            // (a cup let go of: the hand comes off its wall outward and a little up first, then back (straight back from
+            // a seated reach, the fingers drew in through the glass, 4.2 cm: 13's Felix at 67.1 s)
+            const S1 = c.S / 1.45;
+            const ctr = new THREE.Vector3().setFromMatrixPosition(spotM);
+            const out = target.wrist.clone().sub(ctr).setY(0);
+            if (out.lengthSq() > 1e-8) out.normalize();
             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
             const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
             a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
