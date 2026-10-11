@@ -11,7 +11,7 @@ import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0 } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { DIMS, FACE, type CharId } from './rig.ts';
+import { DIMS, FACE, HAND, type CharId } from './rig.ts';
 
 /**
  * THE DESIGNER TOY LOOK for the book scenes (src/show/stage/look.ts is the contract): toy-set's
@@ -39,11 +39,13 @@ const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(locati
 /**
  * the shutter's sub-frames (ToyLook.prepare): neighbouring sub-frames at most `px` apart for any feature at a long side
  * of `ref` px (the release's 1080p, whatever the preview's size; under the strobe check's 3 px for the estimate's
- * error), from `min` to `max`. The scene is posed at `probes` moments across the shutter; a hand is followed by its
- * first `handPts` joints and the tips beyond them, a held prop by its first `propPts` shape points; a feature's travel
+ * error), from `min` to `max`. The scene is posed at `probes` moments across the shutter (5 missed a flick of the
+ * fingers inside a quarter of it: 07's Felix at 15.03 s, 4.6 px a step at 20); a hand is followed by its
+ * first `handPts` joints, the tips beyond them and the palm's far end, a held prop by its box's corners and its own
+ * parts' points, `propPts` in all; a feature's travel
  * counted inside `edge` of the half-frame
  */
-const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 27, edge: 1.25, probes: 5, handPts: 9 };
+const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 35, edge: 1.25, probes: 9, handPts: 9 };
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
@@ -592,15 +594,22 @@ class ToyLook implements Look {
         const js = h.bones.map((b) => b.position.clone().applyMatrix4(HM));
         for (let i = 0; i < STROBE.handPts; i++) out.push(show && js[i] ? js[i] : off());
         for (let i = 1; i + 1 < STROBE.handPts; i += 2) out.push(show && js[i] && js[i + 1] ? js[i + 1].clone().multiplyScalar(2).sub(js[i]) : off());
+        // (and the palm's far end across its width, in the hand's own frame: on a flick it swings further than the joints)
+        for (const x of [-HAND.palm.w * 0.8, 0, HAND.palm.w * 0.8]) out.push(show ? V(x, 0, HAND.palm.len).applyMatrix4(HM) : off());
       }
     }
-    // (props in hand, in the order of PROP_REST: each one's own parts, when held)
+    // (props in hand, in the order of PROP_REST: each one's corners, the box round all of it, then its own parts, when
+    // held: the parts alone left out a carried carton's far corners, 01's box at 27.2-28.3 s, 9 px a sub-frame at 5-10)
     const held = new Set(this.lastHolds.map((h) => h.prop));
     for (const name of Object.keys(PROP_REST)) {
       const p = this.set.prop(name);
-      const pts = p ? this.localShape(name).slice(0, STROBE.propPts) : [];
+      const on = !!p && held.has(name) && p.obj.visible;
+      const bx = on ? this.localBox(name) : null;
+      const corners: THREE.Vector3[] = [];
+      if (bx) for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) corners.push(V(x, y, z));
+      const pts = [...corners, ...(on ? this.localShape(name) : [])].slice(0, STROBE.propPts);
       p?.obj.updateWorldMatrix(true, false);
-      for (let i = 0; i < STROBE.propPts; i++) out.push(p && pts[i] && held.has(name) && p.obj.visible ? pts[i].clone().applyMatrix4(p.obj.matrixWorld) : off());
+      for (let i = 0; i < STROBE.propPts; i++) out.push(on && pts[i] ? pts[i].clone().applyMatrix4(p!.obj.matrixWorld) : off());
     }
     return out;
   }
