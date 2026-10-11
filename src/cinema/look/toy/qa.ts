@@ -1556,6 +1556,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             let other = 0;
             let occl = 0;
             let fr = 0;
+            let rim = 0;
             const clothP = new Map<number, number>();
             const n = flood(
               s0,
@@ -1568,12 +1569,17 @@ export function attachQA(host: QAHost, cin: Cinema) {
                   // (clothes well in front of the skin across it: another limb's sleeve cutting it off)
                   if (z[kk] < z[k] - SKIN_TOL.front) fr++;
                   clothP.set(code[kk], (clothP.get(code[kk]) ?? 0) + 1);
-                } else other++;
+                } else {
+                  other++;
+                  if (kk < 0) rim++;
+                }
               },
             );
             if (n < SKIN_TOL.minPx || !gn) continue;
             const enclosed = gn / (gn + other);
-            if (enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
+            // (a patch the frame's edge cuts off isn't walled in: beyond the edge it may run on into skin that shows, a bare
+            // forearm below its cuff at the bottom of the frame, toy-cloth: 18~enforce at 9.8 s)
+            if (rim > 0 || enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
             const B = box(n);
             report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline its clothes, ${((occl / gn) * 100).toFixed(0)}% of that edge with the skin in front, ${((fr / gn) * 100).toFixed(0)}% with clothes ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
           }
@@ -1584,15 +1590,19 @@ export function attachQA(host: QAHost, cin: Cinema) {
             if (mark[s0] || !poke[s0]) continue;
             let gn = 0;
             let other = 0;
+            let rim = 0;
             const n = flood(
               s0,
               (kk) => poke[kk] === 1,
               (_k, kk) => {
                 if (kk >= 0 && isCloth(code[kk])) gn++;
-                else other++;
+                else {
+                  other++;
+                  if (kk < 0) rim++;
+                }
               },
             );
-            if (n < SKIN_TOL.minPx || gn / Math.max(1, gn + other) < SKIN_TOL.enclosed) continue;
+            if (n < SKIN_TOL.minPx || rim > 0 || gn / Math.max(1, gn + other) < SKIN_TOL.enclosed) continue;
             // core: the pixels with all four neighbours in the patch
             let core = 0;
             for (let q = 0; q < n; q++) {
