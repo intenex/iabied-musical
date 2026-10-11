@@ -183,6 +183,14 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **Released at 1f1e19cf (~03:00 UTC, site deployed from b8f920e4):** 09b r2, plus two first side films, 06~learn-values r1 and 09~speed-limits r1. All were QA clean on every kind, including strobe, snap and skin-through. The director checked the contact sheets at full size. All six masters return 200, the live bundle has them, and 09b plays from `book-09b/r2`. Phone cuts were sent.
 - **Still live with strobe:** 04~real-case r2 and 07~a-little-care r2. They re-release at r3 when they pass.
 - **A fourth builder, toy-cloth (2026-10-11):** it owns sculpt.ts and materials.ts (the garments), split off toy-cast because the cast was the bottleneck. It takes the skin-through sleeve, elbow and collar classes, starting from toy-cast's in-flight elbow patch. Its brief is in show-briefs.md. toy-cast keeps the acting: face and head snaps, the head-turn cap, hand speeds, then the cast for 11–19.
+- **The render queue (~05:30 UTC):**
+  - **Rendered at 13a5364f and reviewed at full size:** 03 r3, 03~look-inside r1, 05~retrain r1 and 08~air-gap r1. 05 r3 and 07~a-little-care r3 are rendering. All six deploy together.
+  - **Next, from a second release build:** 00 r3, 01 r4 and 01~why-quit r1, QA clean @31133b65. The build is `out/wtshow2` at 31133b65, served on :5183 (launch config "show-release-2"; `.claude/launch.json` is untracked).
+- **Cast and camera:**
+  - **toy-cast:** eased expressions 2e5c1f88 (snaps over 4 px: 149 → 15), the head-turn cap 13b4b50a (angle-scaled at about 190°/s; no look lags its cue), and 01's box put-down 31133b65. Next come the fingers, then the look-behind class (06, 08, 10, 13).
+  - **toy-camera:** the phone light on Felix in 11 (52ed619b) and 8b6c309b, with the probe now following a held prop's whole box. 11's and 12's cameras are signed off.
+  - **14:** the coverage saw backs, with the master near the line. The director's call is a 0.45 m keep-off from the other actor, plus a face side widened to about 60° for near-line singles and closes. No restage, since that would need the timing re-assembled.
+  - **toy-cloth:** Felix's overshirt and tee get separate closed sleeve tubes. His sleeve tore open in the bind pose, so this closes 06 and 08. The over-the-shoulder forearm flags are a QA false positive (8cb996c8).
 - **Next renders, as each film passes:**
   - 06 r2, 08 r2, 03 r3, 03~look-inside, 05~retrain and 08~air-gap, which wait on snaps and skin;
   - the two sides at r3;
