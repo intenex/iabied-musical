@@ -179,6 +179,14 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - 0.1–12.6% of frames need more than 4 sub-frames, and the whole batch's render time goes up about 12% (~432 min).
   - **The cap goes up to 48** (the director's call), for the cabinet handles in 01's 96.4 s pan; that adds 1–2%.
   - toy-props ports the same sampler to the exterior look (00 and 20), then runs the full sweep at the final hash.
+- **The 4 px rule (the director):** strobe and snap items up to 4.0 px are accepted as invisible. The 3 px target stays.
+- **Released at 1f1e19cf (~03:00 UTC, site deployed from b8f920e4):** 09b r2, plus two first side films, 06~learn-values r1 and 09~speed-limits r1. All were QA clean on every kind, including strobe, snap and skin-through. The director checked the contact sheets at full size. All six masters return 200, the live bundle has them, and 09b plays from `book-09b/r2`. Phone cuts were sent.
+- **Still live with strobe:** 04~real-case r2 and 07~a-little-care r2. They re-release at r3 when they pass.
+- **A fourth builder, toy-cloth (2026-10-11):** it owns sculpt.ts and materials.ts (the garments), split off toy-cast because the cast was the bottleneck. It takes the skin-through sleeve, elbow and collar classes, starting from toy-cast's in-flight elbow patch. Its brief is in show-briefs.md. toy-cast keeps the acting: face and head snaps, the head-turn cap, hand speeds, then the cast for 11–19.
+- **Next renders, as each film passes:**
+  - 06 r2, 08 r2, 03 r3, 03~look-inside, 05~retrain and 08~air-gap, which wait on snaps and skin;
+  - the two sides at r3;
+  - 01 with 00 r3, then 02, 04, 05, 07, 09, 10 and 13.
   - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
