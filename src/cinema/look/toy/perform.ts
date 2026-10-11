@@ -60,6 +60,10 @@ const POSE_LOG = typeof location !== 'undefined' && location.search.includes('to
 export const EYE_CHEAT = 0.35;
 /** pickup: reach for the prop, grab, lift to the hold (s) */
 const PICK = { reach: 0.38, lift: 0.55 };
+/** a seated shrug or spread keeps the hands over the table: this far in from its edge, and this far over its top (m at S 1.45) */
+const SPREAD_SEAT = { edge: 0.08, up: 0.11 };
+/** a prop taken up eases from where it lay into the hand over this share of the lift */
+const PICK_TAKE = 0.5;
 /** the spoon as a microphone: the mouth from the head's centre (down, forward, to the hand's side), the wrist this far below it (m at S 1.45), and the ease up and down (s) */
 const MIC = { down: -0.13, fwd: 0.16, side: 0.11, below: 0.12, in: 0.6, out: 0.4, tip: 0.2, inward: 0.08, elbowOut: 0.25, elbowBack: 0.3, slide: 0.04, palm: 0.012, chin: 0.3 };
 /** a forearm over the table keeps its underside this far above the top (m) */
@@ -1461,13 +1465,22 @@ export class Performer {
   }
 
   private resolveHold(h: PropHold, ctx: PerformCtx): PropHold {
-    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: GripKind; used?: THREE.Matrix4; setGrip?: THREE.Matrix4 | null } })._attach;
+    const p = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R'; grip: GripKind; used?: THREE.Matrix4; setGrip?: THREE.Matrix4 | null; take?: { rest: THREE.Matrix4; k: number } } })._attach;
     if (!p) return h;
     void ctx;
     // the set hangs the prop by ITS grip: obj = gripWorld · grip⁻¹; when this hand holds it by another
     // grip (a mirrored corner, the box's second side), hand the set the frame that lands it right
     let gw = p.c.gripWorld(p.hand, p.grip);
     if (p.used && p.setGrip) gw = gw.multiply(p.used.clone().invert()).multiply(p.setGrip);
+    // (just taken up: from where it lay into the hand, PICK_TAKE of the lift)
+    if (p.take && p.setGrip && p.take.k < 1) {
+      const held = gw.clone().multiply(p.setGrip.clone().invert());
+      const d = p.take.rest.clone().multiply(held.clone().invert());
+      const pos = V(), q = new THREE.Quaternion(), sc = V();
+      d.decompose(pos, q, sc);
+      const u = 1 - p.take.k;
+      gw = new THREE.Matrix4().compose(pos.multiplyScalar(u), new THREE.Quaternion().slerp(q, u), V(1, 1, 1)).multiply(gw);
+    }
     return { prop: h.prop, grip: gw, droppedAt: h.droppedAt };
   }
 
@@ -2508,7 +2521,10 @@ export class Performer {
               a.wrist.copy(a0.wrist.lerp(a.wrist, k));
               a.hand.copy(a0.hand.slerp(a.hand, k));
             }
-            if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), gUse, ctx.grip(prop)));
+            // (taken up from where it lay, not from where the hand is: lifted clear of the table top, the hand closed on it
+            // above its rest and it jumped up into the hand as it was taken, 2.1 cm, June's spoon in 09 at 28.43 s)
+            const kUp = minJerk(clamp((t - e.t - PICK.reach) / (PICK.lift * PICK_TAKE), 0, 1));
+            if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), gUse, ctx.grip(prop), fromM && kUp < 1 ? { rest: fromM, k: kUp } : undefined));
           }
         } else {
           a.wrist.copy(hp.wrist);
@@ -4031,8 +4047,8 @@ function mirrorGrip(g: THREE.Matrix4): THREE.Matrix4 {
   return new THREE.Matrix4().makeBasis(X, Y.normalize(), Z.normalize()).setPosition(-p.x, p.y, p.z);
 }
 
-function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: GripKind, used?: THREE.Matrix4, setGrip?: THREE.Matrix4 | null): PropHold {
-  return Object.assign(h, { _attach: { c, hand, grip, used, setGrip } });
+function attach(h: PropHold, c: ToyCharacter, hand: 'L' | 'R', grip: GripKind, used?: THREE.Matrix4, setGrip?: THREE.Matrix4 | null, take?: { rest: THREE.Matrix4; k: number }): PropHold {
+  return Object.assign(h, { _attach: { c, hand, grip, used, setGrip, take } });
 }
 
 export { springStep, springKick, seatLift };
