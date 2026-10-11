@@ -75,7 +75,7 @@ const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /** showing a held page: how far out from the chest (m at S 1.45), and the most it turns toward the other, to the holding hand's side and across the body (rad) */
-const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16 };
+const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16, up: -0.1 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
 /** how far a chair slides out for its sitter to get in or out (m; look.ts slides the chair by chairOffset) */
@@ -87,7 +87,9 @@ const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
 /** where a page being read is held, from the head (m at S 1.45): forward, down (its top under the chin), out to the holding hand's side (clear of the face from the front) */
-const READ = { fwd: 0.28, down: 0.235, side: 0.2 };
+const READ = { fwd: 0.28, down: 0.265, side: 0.2 };
+/** a page turned from the reader to the other dips this far at the middle of the turn, and goes this far out to its hand's side (m at S 1.45) */
+const READ_SWAP = { dip: 0.1, out: 0.12 };
 /** fingers round a cup's wall: each segment follows the circle (a wider cup, a gentler curl), never into it */
 const CUP_FINGERS: Partial<Record<string, FingerPose>> = {
   cupS: { curl: [0.78, 0.8, 0.84], tip: 0.95, spread: 0.0, thumb: 0.6, thumbCurl: 0.2 },
@@ -3252,7 +3254,7 @@ export class Performer {
           const a0 = Math.atan2(d.dot(lft), d.dot(fw));
           const a = sg > 0 ? clamp(a0, -SHOW.cross, SHOW.side) : clamp(a0, -SHOW.side, SHOW.cross);
           const out = fw.clone().applyAxisAngle(UP, a);
-          const C = chest.clone().addScaledVector(out, SHOW.reach * S).addScaledVector(lft, sg * SHOW.out * S).addScaledVector(UP, 0.03 * S);
+          const C = chest.clone().addScaledVector(out, SHOW.reach * S).addScaledVector(lft, sg * SHOW.out * S).addScaledVector(UP, SHOW.up * S);
           const r = pageAt(C, d.clone().addScaledVector(UP, 0.15));
           pose.wrist.lerp(r.wrist, show);
           pose.hand.slerp(r.hand, show);
@@ -3260,6 +3262,9 @@ export class Performer {
           // the elbow out and down, so the upper arm clears the chest
           pose.pole = (pose.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * 1.3).add(V(0, -0.6, 0)), show);
         }
+        // (turned from the reader to the other low, under the chin: the page swung up across his mouth on its way, 22% of
+        // the face, 01's Felix in portrait at 19.4 s)
+        if (read > 0 && show > 0) pose.wrist.addScaledVector(UP, -READ_SWAP.dip * S * 4 * read * show).addScaledVector(lft, sg * READ_SWAP.out * S * 4 * read * show);
       }
     }
     return pose;
