@@ -138,6 +138,18 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **Both sides QA clean @5199702c.** They are rendering at r2 from `out/wtshow`, built at 5199702c and served by "show-release" on :5182 (logs in `out/logs/side0{4,7}-r2.log`).
   - **08 isn't clean:** at 13.47–14.1 s Felix walks to the counter with the back of his head to the lens, where live 08 has him looking back at June over his shoulder (`<M>/toy-props/final/fa08/pairs.jpg`). It goes back to toy-cast, next after 10's 33.0 s (cb0806a0).
   - **Side questions still to film at r1,** queued for QA after the live films: 01~why-quit, 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap, 09~speed-limits, and 13~ai-checks-ai with 13. 11~balance and 14–18's sides come with their scenes.
+- **The two sides are released at r2 (~05:20 UTC, d9392db0):**
+  - Rendered at 5199702c; the director checked the contact sheets in both aspects, and the lengths match r1 (25.1 and 21.1 s).
+  - The films site is deployed and all four masters return 200. 13's never-deployed r1 was moved to `out/held/book-13-r1` first, so it isn't uploaded; it stays 404.
+  - The site is deployed from d9392db0, and the live bundle has both sides at r2. Verified live: asking "Has that actually happened?" in Play-along plays `book-04~real-case/r2`.
+  - Phone cuts sent: `out/scenes/book-0{4~real-case,7~a-little-care}_r2_540p.mp4`.
+  - **Rendering now from the same build:** 03 r3, 06 r2 and 09b r2, all QA clean @5199702c (`out/logs/book-*-r*.log`).
+  - **Director's calls:**
+    - 10's June walk away to the wall switch (44.3–45.1 s) is accepted as blocking.
+    - 01's letter put-down: Felix's phone moves 4 cm to (0.50, −0.21), since every film it touches is re-rendered or unreleased.
+    - 10's portrait door edge at 25.75–26.75 s is accepted.
+    - Okafor's neck reads as a long gourd in his OTS, so the pyjama collar goes up (toy-cast).
+  - **toy-camera:** 85839c0b, a single that can't clear the other actor plays as an OTS; it turns only 10's two landscape Okafor shots. 10's camera is ready; the 14 and 18 flips are next (hold each shot's side of the line).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); the custom overture comes as 00 r4 (00 r3 is the re-release).
