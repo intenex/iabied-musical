@@ -154,6 +154,12 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **The package is moved to `out/held/book-06-r2-collar`** (never deployed). 06 re-renders at r2 after the fix.
   - **toy-cast:** a must-fix, ahead of 01.
   - **toy-props:** a new check for skin showing through clothing, run over every back view at 5199702c. 03 r3 and 09b r2 deploy only after it clears them. The two deployed sides were checked by hand: Felix is never seen from behind there.
+  - **Fixed in cd63cf1e (toy-cast, sculpt only):** the collar band now blends into the shirt behind the neck, and June's roll and Okafor's shawl were closed the same way.
+- **Strobe doubles, a new must-fix class (~08:00 UTC):** the show renders 4 shutter samples a frame (`look.ts` `samples = 4`). A fast move in a close-up therefore shows 3–4 distinct copies rather than a blur, like Felix's head turn at 01 portrait 19.4 s, with three sets of brows and eyes about 20 px apart at 1080p (`<M>/toy-cast/read01f/book-01_0019.400.png`). Each step is under 1 cm, so the 3 cm jump check passes it. The fix:
+  - **toy-camera:** adaptive samples per frame, from the screen-space travel of faces, hands, props and the camera across the shutter, so neighbouring sub-frames are 3 px apart or less at the output resolution (n from 4 to 24).
+  - **toy-props:** a strobe QA kind, run over every film and over the renders already made.
+  - **toy-cast:** a head-turn speed cap (eased, a peak of about 180–200°/s; snaps only where the script calls for one).
+  - **All renders hold until the adaptive samples are in.** 03 r3 and 09b r2 deploy only if strobe clears them; the deployed sides are checked too.
   - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
