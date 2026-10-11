@@ -1352,7 +1352,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const saved: { o: THREE.Object3D; m?: THREE.Material | THREE.Material[]; vis: boolean }[] = [];
     scene.traverse((o) => {
       const any = o as THREE.Mesh;
-      if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) {
+      // (and the words: a troika Text's material is a derived one, or a pair with its outline, that can't be swapped and put back)
+      if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite || (o as unknown as { isTroikaText?: boolean }).isTroikaText) {
         saved.push({ o, vis: o.visible });
         o.visible = false;
         return;
