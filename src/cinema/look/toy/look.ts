@@ -43,7 +43,7 @@ const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(locati
  * first `handPts` joints and the tips beyond them, a held prop by its first `propPts` shape points; a feature's travel
  * counted inside `edge` of the half-frame
  */
-const STROBE = { px: 2.5, ref: 1920, min: 4, max: 24, propPts: 27, edge: 1.1, probes: 5, handPts: 9 };
+const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 27, edge: 1.25, probes: 5, handPts: 9 };
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
@@ -509,12 +509,18 @@ class ToyLook implements Look {
       if (!this.lastCam) return STROBE.min;
       probes.push({ cam: { ...this.lastCam, pos: this.lastCam.pos.clone(), target: this.lastCam.target.clone() }, pts: this.strobePoints() });
     }
-    // (the room: points across the frame at the focus and far behind it, carried with the world as the camera moves)
+    // (the room: a 5×5 grid across the frame at the focus and at the set behind each point, the room's far side or the
+    // first piece of furniture before it, carried with the world as the camera moves: the strobe check's own measure.
+    // At the focus and 3× it, the table in front of the wall was missed: 03's pan at 24.6 s, 3.7 px a step at 4)
     const mid = probes[Math.floor(probes.length / 2)];
     const c1 = camOf(mid.cam, aspect);
     const room: THREE.Vector3[] = [];
-    for (const d of [mid.cam.focus, mid.cam.focus * 3 + 2])
-      for (const x of [-0.9, 0, 0.9]) for (const y of [-0.9, 0, 0.9]) room.push(V(x, y, 0.5).unproject(c1).sub(c1.position).normalize().multiplyScalar(d).add(c1.position));
+    for (const x of [-1, -0.5, 0, 0.5, 1])
+      for (const y of [-1, -0.5, 0, 0.5, 1]) {
+        const d = V(x, y, 0.5).unproject(c1).sub(c1.position).normalize();
+        const back = setDepth(c1.position, d);
+        for (const t of Number.isFinite(back) ? [mid.cam.focus, back] : [mid.cam.focus]) room.push(c1.position.clone().addScaledVector(d, t));
+      }
     const cams = probes.map((p) => camOf(p.cam, aspect));
     const W = aspect >= 1 ? STROBE.ref : STROBE.ref * aspect, H = aspect >= 1 ? STROBE.ref / aspect : STROBE.ref;
     // (a feature off the frame's edge travels no further than just past it: only what's seen strobes)
@@ -2562,6 +2568,35 @@ function atZero(f: StageFrame): StageFrame {
   const cues: StageFrame['cues'] = {};
   for (const id of Object.keys(f.cues)) cues[id] = sc.director.actor(id, 0);
   return { ...f, t: 0, state: sc.blocking.at(0), cues, clock: sc.clock0 };
+}
+
+/**
+ * how far along a ray from o the set stands (m): the room's far side, or the first piece of furniture before it (SOLIDS
+ * but the chairs and the freezer's swing, as the strobe check counts them); Infinity from outside the room
+ */
+const SET_BOXES = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.name !== 'freezer-swing').map((o) => new THREE.Box3(V(o.rect[0], o.y0, o.rect[1]), V(o.rect[2], o.y1, o.rect[3])));
+const ROOM_BOX = new THREE.Box3(V(ROOM.left, 0, ROOM.back), V(ROOM.right, ROOM.ceiling, ROOM.front));
+function setDepth(o: THREE.Vector3, d: THREE.Vector3) {
+  const slab = (b: THREE.Box3, lo: number, hi: number) => {
+    let t0 = lo, t1 = hi;
+    for (const k of ['x', 'y', 'z'] as const) {
+      const inv = 1 / (d[k] || 1e-9);
+      let a = (b.min[k] - o[k]) * inv, c = (b.max[k] - o[k]) * inv;
+      if (a > c) [a, c] = [c, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, c);
+      if (t0 > t1) return null;
+    }
+    return [t0, t1] as const;
+  };
+  const r = slab(ROOM_BOX, 0, Infinity);
+  if (!r || !Number.isFinite(r[1])) return Infinity;
+  let t = r[1];
+  for (const b of SET_BOXES) {
+    const h = slab(b, 0, t);
+    if (h && h[0] > 0.05) t = Math.min(t, h[0]);
+  }
+  return t;
 }
 
 /**
