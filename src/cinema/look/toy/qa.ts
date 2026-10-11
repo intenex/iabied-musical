@@ -1326,6 +1326,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
   };
   let idRT: THREE.WebGLRenderTarget | null = null;
   let idBuf: Float32Array | null = null;
+  /** a troika Text (the words): it has no type flag; its layout fields and sync() mark it */
+  const isText = (o: THREE.Object3D) => typeof (o as unknown as { sync?: unknown }).sync === 'function' && 'anchorX' in o && 'text' in o;
   /** see-through, glowing or invisible: left out of the ID pass (a lens, a window's glass, a light's beam) */
   const seeThrough = (m: THREE.Material) =>
     !m.visible || !m.colorWrite || (m.transparent && (m.opacity < 0.98 || !m.depthWrite)) || ((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0 || m.blending === THREE.AdditiveBlending;
@@ -1355,7 +1357,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     scene.traverse((o) => {
       const any = o as THREE.Mesh;
       // (and the words: a troika Text's material is a derived one, or a pair with its outline, that can't be swapped and put back)
-      if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite || (o as unknown as { isTroikaText?: boolean }).isTroikaText) {
+      if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite || isText(o)) {
         saved.push({ o, vis: o.visible });
         o.visible = false;
         return;
