@@ -1418,7 +1418,13 @@ export function attachQA(host: QAHost, cin: Cinema) {
             // (the fingers of the hand that just let go open over the withdrawal: they keep the grip's allowance)
             const lg = letGo.get(name);
             const opening = B.tag === 'hand' && ((prev?.props?.[name]?.held?.who === c.actor && prev.props[name].held!.side === B.side) || (lg && lg.who === c.actor && lg.side === B.side && t - lg.t <= QA_TOL.letGo));
-            if (!h && r.d > QA_TOL.depth + (opening ? QA_TOL.grip : 0)) add('penetration', B.name, name, r.d, r.p, facing.get(c.actor), opening ? 'fingers deep in the prop just let go' : undefined);
+            // (and the hand closing on it: the Blocking has the actor holding the prop while it is still on its way into
+            // the grip, the fingers wrapping it as they arrive: 01's glass at 92.38 s, 13's at 61.3 s)
+            const hs = actorState(c.actor)?.hold;
+            // (either hand: the Blocking's side is the script's, `hold glass` is R, while the cast takes it with the near hand)
+            const closing = B.tag === 'hand' && (hs?.L === name || hs?.R === name);
+            if (!h && r.d > QA_TOL.depth + (opening || closing ? QA_TOL.grip : 0))
+              add('penetration', B.name, name, r.d, r.p, facing.get(c.actor), opening ? 'fingers deep in the prop just let go' : closing ? 'fingers deep in the prop being taken up' : undefined);
           }
         }
       }
