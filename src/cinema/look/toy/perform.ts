@@ -182,6 +182,8 @@ const REST_IN = 0.85;
 const SIT_ARC = 0.07;
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
+/** sitting, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it) */
+const SIT_REACH = 0.96;
 /** the time share a Blocking posture's eased progress (its quadratic in-out) has reached */
 const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
 /** an eye-line eases from what it was on to what it's on now over this (s): the head turns, the eyes follow */
@@ -1589,8 +1591,24 @@ export class Performer {
       // arc over the edge, and the hand dropped onto the top between two sub-frames, Felix in 04 at 2.96 s)
       const lin = st.posture === 'sit' ? easeInv(st.postureU) : 1 - easeInv(st.postureU);
       const bArms = clamp((lin - SIT_ARMS[0]) / (SIT_ARMS[1] - SIT_ARMS[0]), 0, 1);
+      // (onto the table as the body is now, not as it will be seated: there the hands reached past the arm's length as the
+      // body went back and down into the chair, and the elbow wobbled 5 cm between frames, Felix sitting in 10 at 48.87 s)
       if (u < 0.999 || bArms < 1) {
-        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), seated.arms, bArms);
+        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), armsOnTable(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, TABLE), bArms);
+        // (and within the arm's reach of the rig's own shoulder, softly: the table's spot was past it as the body went down
+        // and back, and the straightened arm's elbow swung about)
+        const reach = (c.dims.upper + c.dims.fore) * SIT_REACH;
+        for (const sd of ['L', 'R'] as const) {
+          const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, sd);
+          const a = body.arms[sd];
+          const dv = a.wrist.clone().sub(sh);
+          const len = dv.length();
+          const k0 = reach * 0.85;
+          // (taken up as the hands set off for the table, not hanging, and let go of over the sit's last tenth, so the
+          // settled hands are as they were)
+          const kc = ss(0, 0.3, bArms) * (1 - ss(0.9, 1, u));
+          if (len > k0 && kc > 0) a.wrist.copy(sh).addScaledVector(dv, (len + ((k0 + (reach - k0) * Math.tanh((len - k0) / (reach - k0))) - len) * kc) / len);
+        }
       }
       // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
       // (eased in over the sit's last REST_IN, out over the stand's first: it replaced the sitting arms at once as the sit
