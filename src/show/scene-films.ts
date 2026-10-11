@@ -21,8 +21,8 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-09': 'r1',
   'book-09b': 'r1',
   // play-along side questions (book-NN~side) play their own films once released
-  'book-04~real-case': 'r1',
-  'book-07~a-little-care': 'r1',
+  'book-04~real-case': 'r2',
+  'book-07~a-little-care': 'r2',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
