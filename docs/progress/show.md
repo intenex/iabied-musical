@@ -197,7 +197,9 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - The live bundle has all six, and 05 plays from `book-05/r3`.
   - Small cloth-through items shipped by the director's call: Felix's tee speck (6–10 px) in 03 and 05, already gone at ebe36c52.
 - **cloth-through (toy-props 7ebb5d22, with the `part` attribute support in 224c7f9e):** it catches an undershirt showing through the outer layer. At ebe36c52 it finds June's cardigan notch in 01 (28.5–36.3 s, shipped in 01 r4), 13's tee through the cardigan at 2.1–2.4 s, 10's tee at Felix's neck, and small June cardigan items in 06, 06~learn-values, 08, 09, 09b, 09~speed-limits, 10 and 14~warning. All are with toy-cloth. 18 films are cloth clean.
-- **06 and 08 are held:** in a08ec1df the sleeve tube shows through the shoulder stub as a darker band on Felix's swinging arm (08 at 13.5–14 s). toy-cloth's weight fix is coming.
+- **06 and 08 were held:** in a08ec1df the sleeve tube showed through the shoulder stub as a darker band on Felix's swinging arm (08 at 13.5–14 s). Fixed in 79a8b9b5 (Felix's sleeves) and 3aea09c5 (June's cardigan tubes). Both films are QA clean @c0669e71; the director accepted 08's few-px cardigan crease. **They're rendering at r2 from `out/wtshow` at c0669e71 on :5182.**
+- **Released at 31133b65 (~08:05 UTC, site deployed from de3e19c3):** 00 r3 and 01 r4 together, plus the first 01~why-quit side film (r1). The director reviewed them at full size; the lengths match (44.1 and 108.5 s), and the cut from 00 into 01 still matches. All six masters return 200, the live bundle has them, and 01 plays from `book-01/r4`. Phone cuts sent. **The custom overture becomes 00 r4.**
+- **Still live with the old doubles:** 02 r1, 04 r2, 04~real-case r2, 07 r1 and 09 r1. They wait on toy-cast's finger class, plus the look-behind class.
 - **Next renders, as each film passes:**
   - 06 r2, 08 r2, 03 r3, 03~look-inside, 05~retrain and 08~air-gap, which wait on snaps and skin;
   - the two sides at r3;
