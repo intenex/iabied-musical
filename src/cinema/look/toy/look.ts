@@ -482,6 +482,9 @@ interface PlanSample {
   ob?: THREE.Vector3;
   /** points of big props standing between people (the box and its plant): never over a face */
   cover: THREE.Vector3[];
+  /** what the subject holds (each prop's box, world → its own space) and points on their face (HELD_COVER) */
+  held?: { inv: THREE.Matrix4; box: THREE.Box3 }[];
+  facePts?: THREE.Vector3[];
   /** the front door's leaf, standing open at this moment (world → leaf space), or null when it's shut */
   leaf?: THREE.Matrix4 | null;
 }
@@ -1242,7 +1245,8 @@ class ToyLook implements Look {
           if (P && subjectKind !== 'ots') cam = this.portraitSingle({ ...fs, shot }, cam) ?? cam;
           const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject!)!.headQuat()).setY(0).normalize();
           const crown = this.chars.get(sh.subject!)!.crownWorld();
-          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), body: this.bodyOf(sh.other), ob: sh.other ? hn[sh.other] : undefined, cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts) });
+          const own = this.ownHeld(holds, fs);
+          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), body: this.bodyOf(sh.other), ob: sh.other ? hn[sh.other] : undefined, cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts), ...(own.length ? { held: own, facePts: this.facePoints(sh.subject!) } : {}) });
         }
         return out;
       };
@@ -1472,6 +1476,35 @@ class ToyLook implements Look {
       for (const x of L(bx.min.x, bx.max.x)) for (const y of [bx.min.y, (bx.min.y + bx.max.y) / 2, bx.max.y, bx.max.y + 0.06]) for (const z of L(bx.min.z, bx.max.z)) out.push(V(x, y, z).applyMatrix4(m));
     }
     return out;
+  }
+
+  /** the props the shot's subject holds, as boxes in their own space (HELD_COVER) */
+  private ownHeld(holds: PropHold[], f: StageFrame): { inv: THREE.Matrix4; box: THREE.Box3 }[] {
+    const out: { inv: THREE.Matrix4; box: THREE.Box3 }[] = [];
+    const st = f.shot.subject ? f.state.actors[f.shot.subject] : undefined;
+    if (!st) return out;
+    for (const h of holds) {
+      if (!h.grip || (st.hold.L !== h.prop && st.hold.R !== h.prop)) continue;
+      const p = this.set.prop(h.prop);
+      const box = this.localBox(h.prop);
+      if (!p || !box) continue;
+      out.push({ inv: h.grip.clone().multiply(p.grip.clone().invert()).invert(), box });
+    }
+    return out;
+  }
+  /** points on a figure's face as posed now: the eyes, the nose, the mouth and its corners, the chin */
+  private facePoints(id: string): THREE.Vector3[] {
+    const c = this.chars.get(id);
+    if (!c) return [];
+    c.headGroup.updateWorldMatrix(true, false);
+    const M = c.headGroup.matrixWorld;
+    const A = c.anchors, F = FACE[c.id];
+    const loc: [number, number, number][] = [
+      [A.eyeL[0], A.eyeL[1], A.eyeL[2]], [-A.eyeL[0], A.eyeL[1], A.eyeL[2]], [A.nose[0], A.nose[1], A.nose[2]],
+      [A.mouth[0], A.mouth[1], A.mouth[2]], [0.025, A.mouth[1], A.mouth[2] - 0.005], [-0.025, A.mouth[1], A.mouth[2] - 0.005],
+      [F.chin.c[0], F.chin.c[1] - F.chin.r[1] * 0.5, F.chin.c[2] + F.chin.r[2] * 0.5],
+    ];
+    return loc.map((l) => V(l[0], l[1], l[2]).applyMatrix4(M));
   }
 
   /** the props held by anyone but the shot's subject: a 3×3×3 grid of world points over each one's box */
@@ -2247,7 +2280,7 @@ function bestAsOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, as
       const prof = profileOf(c, s.a, s.face);
       err += 0.3 * prof + 4 * Math.max(0, prof - FACE_MAX);
       err += 2 * Math.abs(Math.log(headSize(c, s.a) / Math.max(1e-3, size)));
-      err += 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 6 * Math.max(0, leafShare(c, aspect, s.a, s.leaf) - AS_OTS.leaf);
+      err += 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + HELD_COVER.w * heldCover(c, s) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 6 * Math.max(0, leafShare(c, aspect, s.a, s.leaf) - AS_OTS.leaf);
       err += 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS);
       if (!fine) continue;
       const fg = otherRayShare(c, s.body, s.a, aspect);
@@ -2306,6 +2339,30 @@ function faceCover(c: CamPose, a: THREE.Vector3, pts: THREE.Vector3[]) {
   return Math.min(1, (n / pts.length) * 6);
 }
 
+/**
+ * what the subject holds in front of their own face (a letter read while talking: 17's Felix at 35.6 s, "And every year
+ * it pays more", the page over his mouth): the share of the face's points (eyes, nose, mouth, chin) whose line to the
+ * lens passes through a held prop's box, paid `w` per sample in the plans' searches
+ */
+const HELD_COVER = { w: 8 };
+const hcRay = new THREE.Ray();
+const hcHit = V();
+function heldCover(c: CamPose, s: { held?: { inv: THREE.Matrix4; box: THREE.Box3 }[]; facePts?: THREE.Vector3[] }) {
+  if (!s.held?.length || !s.facePts?.length) return 0;
+  let n = 0;
+  for (const p of s.facePts) {
+    let hit = false;
+    for (const h of s.held) {
+      const o = c.pos.clone().applyMatrix4(h.inv), q = p.clone().applyMatrix4(h.inv);
+      hcRay.origin.copy(o);
+      hcRay.direction.copy(q).sub(o).normalize();
+      if (hcRay.intersectBox(h.box, hcHit) && hcHit.distanceTo(o) < q.distanceTo(o) - 1e-3) { hit = true; break; }
+    }
+    if (hit) n++;
+  }
+  return n / s.facePts.length;
+}
+
 /** the camera never stands inside the other actor */
 function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
   return !b || Math.hypot(pos.x - b.x, pos.z - b.z) > 0.3 || pos.y > b.y + 0.35;
@@ -2334,7 +2391,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // (a tighter lens is for framing a prop out whole, with a margin for how it moves between the samples: one
       // that leaves some of it in only crowds the face)
       if (z < 1 && intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
-      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok)) / samples.length;
+      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + HELD_COVER.w * heldCover(c, s) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok)) / samples.length;
     }
     if (z < 1)
       for (const s of checks) {
@@ -2460,7 +2517,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
         // (the foreground head a SOFT sliver: small, at the edge)
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok);
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS)  + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + HELD_COVER.w * heldCover(c, s) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok);
         }
         if (err < bestErr) {
           bestErr = err;
