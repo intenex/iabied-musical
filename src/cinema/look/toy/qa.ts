@@ -180,6 +180,10 @@ if (typeof location !== 'undefined')
     if (k in JUMP_TOL && typeof (JUMP_TOL as Record<string, unknown>)[k] === 'number') (JUMP_TOL as Record<string, unknown>)[k] = Number(v);
   }
 
+/** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
+ *  4.8-5.0 s, the director: intended) */
+const FACE_OWN = new Set(['spoon']);
+
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const CAST: Record<CharId, string> = { june: 'JUNE', felix: 'FELIX', okafor: 'OKAFOR', ada: 'ADA' };
 
@@ -1212,6 +1216,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     on: CharRef[],
     body: Map<string, Solid[]>,
     propSolids: Map<string, Solid[]>,
+    heldBy: Map<string, { who: string; side: 'L' | 'R' }>,
   ) {
     const cam = cin.camera as THREE.PerspectiveCamera;
     const o = cam.position.clone();
@@ -1222,7 +1227,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
     for (const [name, ss] of propSolids) for (const s of ss) props.push({ s, what: name });
     for (const c of on) {
       // (their own hand is named apart: a rub of the eyes is acting, a hand held over the face while talking is not)
-      const blockers = [...props];
+      // (a prop held at one's own mouth on purpose is the acting, not a hidden face: FACE_OWN)
+      const blockers = props.filter((b) => !(FACE_OWN.has(b.what) && heldBy.get(b.what)?.who === c.actor));
       for (const [who, ss] of body) for (const s of ss) if (s.tag === 'hand') blockers.push({ s, what: who === c.actor ? 'own hand' : `${who}'s hand` });
       const F = FACE[c.id];
       const hm = c.head.matrixWorld;
@@ -1530,7 +1536,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const exterior = sf?.scene?.meta?.set === 'city' || sf?.scene?.meta?.set === 'city-dawn';
     if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) {
       shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
-      faceChecks(add, on, body, propSolids);
+      faceChecks(add, on, body, propSolids, heldBy);
     }
 
     // ---- 5. containers upright
