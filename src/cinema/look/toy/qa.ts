@@ -60,6 +60,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   bright wedge)
  *   occluder        an object near the lens (not the table, a chair or a wall: a prop, the kettle, the plant, the
  *                   lamp shade) standing in front of a person in the frame: foreground clutter over someone
+ *   other-in-single in a single or a close, the other actor and what they hold filling OTHER_SHARE or more of the frame
+ *                   (their arm and a lit sandwich across a third of June's single: the over-the-shoulder look in a single)
  *   face-hidden     a prop or a hand (held or not, theirs or not) between the lens and a fifth or more of a face turned
  *                   to the camera and in frame: a page read in front of the face, a mug, the laptop lid ("own hand" = theirs)
  *
@@ -140,6 +142,9 @@ export const CAM_TOL = {
   occRays: 3,
   /** face-hidden: a prop or a hand between the lens and at least this share of a face's points turned to it and in frame */
   faceShare: 0.2,
+  /** other-in-single: in a single or a close, the other actor (any part) and what they hold on at least this share of the
+   *  frame (a soft sliver of their head is allowed: the grid's rays only reach CAM_TOL.occ from the lens) */
+  otherShare: 0.06,
 };
 // look-dev: &camtol=fg:1.6,fgShare:0.03 overrides CAM_TOL (tuning the camera checks on known shots)
 if (typeof location !== 'undefined')
@@ -1098,6 +1103,11 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const N = CAM_TOL.gx * CAM_TOL.gy;
     if (near.length) {
       const nearHits = new Map<string, { n: number; t: number; p: THREE.Vector3 }>();
+      // other-in-single: rays whose first hit is the other actor or what they hold, in a single or a close on the subject
+      const otherOf = f?.shot?.kind === 'single' || f?.shot?.kind === 'close' ? f?.shot?.other : undefined;
+      let otherN = 0;
+      let otherP: THREE.Vector3 | null = null;
+      const otherWhat = new Set<string>();
       const fgHits = new Map<string, { n: number; t: number; p: THREE.Vector3 }>();
       let nearN = 0;
       for (let j = 0; j < CAM_TOL.gy; j++)
@@ -1107,6 +1117,11 @@ export function attachQA(host: QAHost, cin: Cinema) {
           const h = march(o, d, near, reach);
           if (!h) continue;
           const who = ownerOf(h.s);
+          if (otherOf && (who === otherOf || (h.s.owner === 'prop' && heldBy.get(h.s.name)?.who === otherOf))) {
+            otherN++;
+            otherP ??= h.p;
+            otherWhat.add(who === otherOf ? (h.s.tag === 'head' ? 'head' : 'body') : h.s.name);
+          }
           // an object in front of someone: march on past it for a person
           if (!isPerson(h.s) && !stage(h.s) && h.t < CAM_TOL.occ && !(h.s.owner === 'prop' && heldBy.get(h.s.name))) {
             const o2 = o.clone().addScaledVector(d, h.t + 0.03);
@@ -1145,6 +1160,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
             fgHits.set(who, e);
           }
         }
+      if (otherOf && otherN / N >= CAM_TOL.otherShare && otherP)
+        add('other-in-single', otherOf, `in ${subject ?? 'the'} ${f?.shot?.kind}`, otherN / N, otherP, undefined, `${otherOf} (${[...otherWhat].join(', ')}) on ${((otherN / N) * 100).toFixed(0)}% of the frame`);
       if (nearN / N >= CAM_TOL.nearShare) {
         const [who, e] = [...nearHits.entries()].sort((a, b) => b[1].n - a[1].n)[0];
         add('lens-near', who, 'lens', nearN / N, e.p, undefined, `${((nearN / N) * 100).toFixed(0)}% of the frame within ${(CAM_TOL.near * 100).toFixed(0)} cm of the lens (${who} at ${(e.t * 100).toFixed(0)} cm)`);

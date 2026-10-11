@@ -279,7 +279,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'jump') return `${(d * 100).toFixed(1)} cm unexplained`;
   if (i.kind === 'foot-slide') return `${(d * 100).toFixed(0)} cm/s`;
   if (i.kind === 'doorway-closed') return `${(d * 100).toFixed(0)}% short of open`;
-  if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder') return `${(d * 100).toFixed(0)}% of the frame`;
+  if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder' || i.kind === 'other-in-single') return `${(d * 100).toFixed(0)}% of the frame`;
   if (i.kind === 'face-hidden') return `${(d * 100).toFixed(0)}% of the face`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
   return `${(d * 100).toFixed(1)} cm`;
