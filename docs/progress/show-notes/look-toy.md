@@ -39,11 +39,17 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - Tubes for Okafor's robe: his hands were hidden inside the robe's skirt. The director is leaving the robe until 10's final QA judges its one frame at 32.1 s.
   - Seam darkening along the crossing: dark patches.
   - Matching the stub's weights to the tube's: it tore the armpit.
+- **Since (accepted by the director):**
+  - **7cc56ee3, the tube's top follows the shoulder (`CAP`).** The body's shoulder stood 6-12 mm proud of the tube and met it in a 10 deg crease, a lighter cap with an edge. Shared normals and occlusion didn't take it out. The tube now takes the body's shape 0.8 mm inside it on the arm's outer side.
+    - It stays within 7.5 cm of the upper arm, to 0.45 of it, at most 1 cm inward of the arm's axis. From the joint's plane, the shirt's side came in and showed the T-shirt.
+    - It uses `T.eval`, not the finished field (50x slower).
+    - Measure it with `ledge.mts`.
+  - **36cfe2ce, under-layers take the outer's weights everywhere (`UNDER`).** This fixed Felix's T-shirt at 10's shoulder (3.5 cm -> 0) and June's forearm line in 08.
+- **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
 - **Open:**
-  - (a) June's sleeve underside against her cardigan front by her forearm on the table, ~6 cm in portrait cloth-through, a few px at shot scale (03, 08, 09b, 09, 01).
-  - (b) Felix's T-shirt at the back of the shoulder as he holds the door, 10 at 31.3-33.4 and 0-1.6 s, 3.5 cm (4.9 before the tubes). It pokes out through a closed overshirt near its seam crossing.
-  - (c) A tone change round the top of the arm where the stub ends, if the director wants it softer.
-  - Small `part`-1 slivers walled in by part 0 (0.3-0.7 cm; 08, 03, 09, 13).
+  - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
+  - Jagged slivers along the tube/body crossing, extreme close-ups only.
+  - Okafor's robe: the director's call after 10's final QA.
 
 ## toy-cast now
 
