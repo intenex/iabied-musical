@@ -410,8 +410,8 @@ interface Skinned {
   occ?: SDF;
   /** for parts: the bind joints (where along the arm a point is: SLEEVE) */
   J?: ReturnType<typeof bindJoints>;
-  /** an under-layer: the layer over it (its body's and its sleeves' Tagged; a one-piece layer's own for both), whose weights it takes (UNDER) */
-  over?: { body: Tagged; tube: Tagged; f?: SDF };
+  /** for parts: an under-layer's layer over it (its body's and its sleeves' Tagged), whose weights it takes (UNDER) */
+  over?: { body: Tagged; tube: Tagged };
 }
 
 /** a primitive added to T's skinning but not to its own field evaluation order (for post-composed pieces) */
@@ -467,8 +467,7 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  *     inside the tube by SLEEVE.end, so the tube comes out of it in a shallow crossing round the upper arm: a set-in seam.
  * SLEEVE.near: how far from the arm's bones a point counts as on the arm.
  * Each part of the T-shirt lies inside the matching part of the overshirt in every pose. June's cardigan and her top are
- * built the same way. (Okafor's robe is still one piece: its sleeves lie in its skirt down to the cuffs in the bind pose,
- * and his hands come out through hollows carved in both.)
+ * built the same way, and Okafor's robe and pyjama top (his skirt narrower where his hands hang: OK_HANDS).
  */
 const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
 
@@ -574,12 +573,6 @@ function mixWeights(si: Uint16Array, sw: Float32Array, oi: Uint16Array, ow: Floa
  * 4.9 -> 3.5 cm, the collarbone's and the chest's weights round it still its own)
  */
 const UNDER = { lift: 0.012 };
-/**
- * With the layer over it's field (`over.f`), an under-layer's point inside it takes the weights at the NEAREST point of
- * its surface instead, SURFACE.skin inside it (Okafor's pyjama top under his robe: the robe's sleeve, merged into its side
- * in bind, stood 5 cm out from the top there, and 1.2 cm out was the robe's inside, weighted to the torso)
- */
-const SURFACE = { skin: 0.002, steps: 3, h: 0.001 };
 
 function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number) {
   bakeSkin(g, tube, nBones, soft);
@@ -629,6 +622,69 @@ function hollowAt(end: V3, dir: V3, r: number, depth = 0.035) {
  */
 const ROLL_AO = { lift: 0.012 };
 
+/**
+ * OK_HANDS: Okafor's robe's skirt is narrower across where his hands hang, standing, so they hang beside it: drawn in
+ * `squeeze` times toward the middle from `y0 + low` to `y1 - high` (from the hip joint, in the hips' frame), easing back to
+ * its full width by `y0` below and `y1` above (measured over 10: his wrists at x 0.142-0.149 from the middle, y
+ * -0.027..0.012, the palms toward the thighs; the skirt's side 0.165 out). The skirt is skinned to the thighs, which the
+ * bind pose holds 40 deg forward and he stands on at `thigh` (the standing thigh's direction, 10 deg forward), so the band
+ * is laid where it sits in the bind pose by the thigh's turn between the two (and part way, `steps`, where the hips share
+ * the weight). With its sleeves merged into the skirt, the robe's skirt was weighted to the forearms there and moved off
+ * his hands, but tore open at the side under the arm (the plaid of his pyjamas between the sleeve and the belt, 10's front
+ * singles); with its sleeves as tubes, the skirt at its full width buried his hands
+ */
+const OK_HANDS = { squeeze: 1.32, y0: -0.24, low: 0.11, y1: 0.03, high: 0.03, thigh: [0.005, -0.986, 0.167] as V3, steps: [0, 0.5, 1] };
+/**
+ * OK_SKIRT: below his hands the robe falls a little fuller toward the hem, in soft folds: the skirt's radius round each leg
+ * grows by `knee` at the knee and `hem` at its hem, and `n` folds round each leg, `a` deep, come in from `from` down the
+ * leg (m from the hip joint, along the thigh) to full by `full`
+ */
+const OK_SKIRT = { knee: 0.008, hem: 0.024, a: 0.0028, n: 7, from: 0.15, full: 0.27 };
+function okFolds(J: ReturnType<typeof bindJoints>): SDF {
+  const legs = (['L', 'R'] as const).map((s) => {
+    const hip = J[s === 'L' ? 'thighL' : 'thighR'];
+    const u = nrm(subv(J[s === 'L' ? 'shinL' : 'shinR'], hip));
+    const e1: V3 = [1, 0, 0];
+    const e2: V3 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]];
+    return { hip, u, e2: nrm(e2), sx: s === 'L' ? 1 : -1 };
+  });
+  return (x: number, y: number, z: number) => {
+    const L = legs[x >= 0 ? 0 : 1];
+    const px = x - L.hip[0], py = y - L.hip[1], pz = z - L.hip[2];
+    const t = px * L.u[0] + py * L.u[1] + pz * L.u[2];
+    const k = ss(OK_SKIRT.from, OK_SKIRT.full, t);
+    if (k <= 0) return 0;
+    const rx = px - L.u[0] * t, ry = py - L.u[1] * t, rz = pz - L.u[2] * t;
+    const th = Math.atan2(rx * L.e2[0] + ry * L.e2[1] + rz * L.e2[2], rx * L.sx);
+    return OK_SKIRT.a * Math.cos(th * OK_SKIRT.n) * k;
+  };
+}
+
+/** how many times the skirt is drawn in toward the middle at a point of the bind pose (OK_HANDS) */
+function okSqueeze(J: ReturnType<typeof bindJoints>, hy: number) {
+  const turns: { s: number; hip: V3; m: number[] }[] = [];
+  for (const s of [1, -1]) {
+    const hip = J[s > 0 ? 'thighL' : 'thighR'];
+    const bindDir = nrm(subv(J[s > 0 ? 'shinL' : 'shinR'], hip));
+    const standDir = nrm([OK_HANDS.thigh[0] * s, OK_HANDS.thigh[1], OK_HANDS.thigh[2]]);
+    const axis = nrm([bindDir[1] * standDir[2] - bindDir[2] * standDir[1], bindDir[2] * standDir[0] - bindDir[0] * standDir[2], bindDir[0] * standDir[1] - bindDir[1] * standDir[0]]);
+    const ang = Math.acos(Math.max(-1, Math.min(1, standDir[0] * bindDir[0] + standDir[1] * bindDir[1] + standDir[2] * bindDir[2])));
+    // (the bind pose to standing: the thigh's turn, part way)
+    for (const k of OK_HANDS.steps) turns.push({ s, hip, m: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...axis), ang * k)).elements });
+  }
+  const { y0, low, y1, high, squeeze } = OK_HANDS;
+  return (x: number, y: number, z: number) => {
+    let b = 0;
+    for (const { s, hip, m } of turns) {
+      if (x * s < 0) continue;
+      const px = x - hip[0], py = y - hip[1], pz = z - hip[2];
+      const qy = hip[1] + m[1] * px + m[4] * py + m[7] * pz - hy;
+      b = Math.max(b, ss(y0, y0 + low, qy) * (1 - ss(y1 - high, y1, qy)));
+    }
+    return 1 + (squeeze - 1) * b;
+  };
+}
+
 /** Okafor's pyjama collar round the base of his neck: how far below and above the neck joint it runs, and its thickness (m) */
 const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
 
@@ -640,8 +696,8 @@ function topPiece(id: CharId): Skinned {
   const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
   addTorso(T, d, J, 0.0015);
   const cuffs: { end: V3; dir: V3 }[] = [];
-  // (Felix's and June's sleeves as tubes of their own, as the sleeves over them: SLEEVE)
-  const Ts = id === 'felix' || id === 'june' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
+  // (Felix's, June's and Okafor's sleeves as tubes of their own, as the sleeves over them: SLEEVE)
+  const Ts = id !== 'ada' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
   else
     for (const s of ['L', 'R'] as const) {
@@ -801,11 +857,20 @@ function outerPiece(id: CharId): Skinned {
   }
   if (id === 'okafor') {
     // a thick terry bathrobe, wrapped and belted, to mid-calf; a shawl collar; wide sleeves with turned cuffs
+    // (its sleeves are tubes of their own, as Felix's and June's (SLEEVE), and the skirt is narrower where his hands hang
+    // (OK_HANDS))
     addTorso(T, d, J, 0.02);
-    for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.05, d.kneeR + 0.05, d.kneeR + 0.05, 0.5, 0.09);
+    for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.05, d.kneeR + 0.05 + OK_SKIRT.knee, d.kneeR + 0.05 + OK_SKIRT.hem, 0.5, 0.09);
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
     const cuffs: { end: V3; dir: V3 }[] = [];
-    for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.024, d.upperR + 0.024, d.wristR + 0.03, 0.96));
+    for (const s of ['L', 'R'] as const) {
+      addStub(T, J, s, d.upperR + 0.024, d.upperR + 0.024);
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.024, d.upperR + 0.024, d.wristR + 0.03, 0.96));
+    }
     const torsoF = T.eval;
+    const tubeF = Ts.eval;
+    const squeeze = okSqueeze(J, hy);
+    const folds = okFolds(J);
     const vTop = hy + d.shoulderY - 0.01;
     const vBot = hy + 0.05;
     const openW = (y: number) => 0.06 * ss(vBot, vTop, y);
@@ -824,19 +889,25 @@ function outerPiece(id: CharId): Skinned {
     const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.016));
     const turned = cuffs.map((c) => cone(addv(c.end, c.dir, -0.03), c.end, d.wristR + 0.034, d.wristR + 0.036));
     const hemY = J.shinL[1] - 0.09;
-    const f = sdf((x, y, z) => {
-      let r = torsoF(x, y, z);
+    const body = sdf((x, y, z) => {
+      const q = squeeze(x, y, z);
+      let r = q > 1 ? torsoF(x * q, y, z) / q : torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
       // (softly behind the neck, where it lies on the back: a crack under it opened onto the neck from a high camera)
       const ks = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
       for (const sh of shawl) r = smin(r, sh(x, y, z), ks);
-      for (const tc of turned) r = smin(r, tc(x, y, z), 0.004);
-      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      r += folds(x, y, z);
       return smax(r, hemY - y, 0.008);
     }, BODY_BB);
+    const sleeves = sdf((x, y, z) => {
+      let r = tubeF(x, y, z);
+      for (const tc of turned) r = smin(r, tc(x, y, z), 0.004);
+      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      return r;
+    }, BODY_BB);
     for (const sh of shawl) tag(T, sh, BI.chest, 0.008);
-    turned.forEach((tc, i) => tag(T, tc, i === 0 ? BI.foreL : BI.foreR, 0.004));
-    return { T, f, cell: 0.0034 };
+    turned.forEach((tc, i) => tag(Ts, tc, i === 0 ? BI.foreL : BI.foreR, 0.004));
+    return parted(T, body, Ts, sleeves, 0.0034, J);
   }
   // Ada: a flared navy skirt from the waist to mid-thigh
   T.add(ellipsoid([0, hy + 0.012, -0.006], g3(d.pelvis, 0.012)), BI.hips, 0, 0);
@@ -897,6 +968,15 @@ function armsPiece(id: CharId): Skinned {
   return { T, f: T.eval, cell: 0.0026 };
 }
 
+/**
+ * Okafor's BELT lies on his robe: a soft tie `gap` to `gap + th` out from the surface of the robe's body, `h` tall, its
+ * edges rounded by `round`. At the sides it goes under his sleeves (tubes of their own, hanging over it), lying flat on
+ * the robe (`flat` thick) within `under` of where the forearm hangs standing (`elbow` to `wrist`, in the hips' frame,
+ * measured over 10), from its full thickness `fade` further out: at full thickness, where the hanging sleeve presses into
+ * the robe, the tie's edge came out through the sleeve as a nub
+ */
+const BELT = { gap: 0.0015, th: 0.009, h: 0.02, round: 0.0045, flat: 0.0012, under: 0.058, fade: 0.025, elbow: [0.148, 0.1, -0.025] as V3, wrist: [0.144, -0.018, 0.03] as V3 };
+
 /** buttons, the robe's belt, Ada's collar */
 function trimPiece(id: CharId): Skinned {
   const d = DIMS[id];
@@ -915,12 +995,20 @@ function trimPiece(id: CharId): Skinned {
     }
   } else if (id === 'okafor') {
     // the belt round the waist, a knot at his left hip, two ends hanging
-    const outer = outerPiece(id).f;
+    // (it lies on the robe's body (BELT), under its sleeves: a fixed hoop stood off the robe at the sides with daylight
+    // under it, 10's portrait singles)
+    const O = outerPiece(id);
+    const outer = O.parts ? O.parts[0].f : O.f;
     const by = hy + 0.05;
+    const hang = [1, -1].map((s) => cone([BELT.elbow[0] * s, hy + BELT.elbow[1], BELT.elbow[2]], [BELT.wrist[0] * s, hy + BELT.wrist[1], BELT.wrist[2]], 0, 0));
     const belt = sdf(
       (x, y, z) => {
-        const r0 = Math.hypot(x / (d.waist[0] + 0.032), (z - 0.006) / (d.waist[2] + d.belly * 0.5 + 0.034));
-        return Math.max(Math.abs(r0 - 1) * 0.11 - 0.006, Math.abs(y - by) - 0.011);
+        // (flat under the hanging sleeve)
+        const k = 1 - ss(BELT.under, BELT.under + BELT.fade, hang[x >= 0 ? 0 : 1](x, y, z));
+        const th = BELT.th + (BELT.flat - BELT.th) * k, gap = BELT.gap * (1 - k), round = Math.min(BELT.round, th / 2);
+        const a = Math.abs(outer(x, y, z) - gap - th / 2) - th / 2 + round;
+        const b = Math.abs(y - by) - BELT.h / 2 + round;
+        return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
       },
       [
         [-0.2, by - 0.02, -0.2],
@@ -1316,28 +1404,12 @@ function mergeGeo(gs: THREE.BufferGeometry[]) {
   return out;
 }
 
-/** bake with the vertices lifted UNDER.lift out along their normals (or onto the layer over them: SURFACE), then put them back */
-function underBake(g: THREE.BufferGeometry, bake: () => void, outer?: SDF) {
+/** bake with the vertices lifted UNDER.lift out along their normals, then put them back */
+function underBake(g: THREE.BufferGeometry, bake: () => void) {
   const P = g.getAttribute('position') as THREE.BufferAttribute;
   const N = g.getAttribute('normal') as THREE.BufferAttribute;
   const keep = (P.array as Float32Array).slice();
-  const { skin, steps, h } = SURFACE;
-  for (let v = 0; v < P.count; v++) {
-    let x = P.getX(v), y = P.getY(v), z = P.getZ(v);
-    if (outer && outer(x, y, z) < -skin) {
-      // (Newton steps down the field's gradient to its level SURFACE.skin inside)
-      for (let k = 0; k < steps; k++) {
-        const d = outer(x, y, z);
-        const gx = outer(x + h, y, z) - outer(x - h, y, z), gy = outer(x, y + h, z) - outer(x, y - h, z), gz = outer(x, y, z + h) - outer(x, y, z - h);
-        const l = Math.hypot(gx, gy, gz) || 1;
-        const t = (d + skin) / l;
-        x -= gx * t;
-        y -= gy * t;
-        z -= gz * t;
-      }
-      P.setXYZ(v, x, y, z);
-    } else P.setXYZ(v, x + N.getX(v) * UNDER.lift, y + N.getY(v) * UNDER.lift, z + N.getZ(v) * UNDER.lift);
-  }
+  for (let v = 0; v < P.count; v++) P.setXYZ(v, P.getX(v) + N.getX(v) * UNDER.lift, P.getY(v) + N.getY(v) * UNDER.lift, P.getZ(v) + N.getZ(v) * UNDER.lift);
   bake();
   (P.array as Float32Array).set(keep);
 }
@@ -1358,7 +1430,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
         const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
         // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
-        if (S.over) underBake(gp, () => weigh(S.over!.body, S.over!.tube), S.over.f);
+        if (S.over) underBake(gp, () => weigh(S.over!.body, S.over!.tube));
         else weigh(p.top?.T ?? p.T, p.T);
         // (which part each vertex is, for the QA's ID pass: 0 the body, 1 the sleeves; a tube showing through its own stub)
         gp.setAttribute('part', new THREE.BufferAttribute(new Float32Array(gp.getAttribute('position').count).fill(i), 1));
@@ -1368,8 +1440,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
   } else {
     g = meshSparse(S.f, S.T.S.min, S.T.S.max, S.cell);
     bakeAO(g, S.ao ?? (S.occ ? sdf((x, y, z) => Math.min(S.f(x, y, z), S.occ!(x, y, z))) : S.f), aoReach, aoStr, 0.3);
-    if (S.over) underBake(g, () => bakeSkin(g, S.over!.body, nBones, soft), S.over.f);
-    else bakeSkin(g, S.T, nBones, soft);
+    bakeSkin(g, S.T, nBones, soft);
   }
   if (S.knit) {
     const P = g.getAttribute('position');
@@ -1427,10 +1498,6 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       S.occ = O.f;
       // (its sleeves and shoulders bend as the layer over them does: UNDER)
       if (S.parts && O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
-      // (Okafor's pyjama top under his one-piece robe likewise, at the robe's nearest surface (SURFACE): weighted by its own
-      // torso, its side by the elbow stayed put while the robe there, merged into the sleeve in bind, swung back with the arm,
-      // and it showed through: 10 at 32.1 s, port)
-      else if (id === 'okafor') S.over = { body: O.T, tube: O.T, f: O.f };
       g = meshSkinned(S, 0.006, 0.8);
       break;
     }
