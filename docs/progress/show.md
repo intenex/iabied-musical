@@ -216,7 +216,12 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - Live: 00 r3, 01 r4, 02 r2, 03 r3, 04 r3, 05 r3, 06 r2, 07 r2, 08 r2, 09 r2 and 09b r2.
   - Live sides: 01~why-quit r1, 03~look-inside r1, 04~real-case r3, 05~retrain r1, 06~learn-values r1, 07~a-little-care r3, 08~air-gap r1 and 09~speed-limits r1.
 - **11 r2 and 11~balance r1 released (~14:20 UTC, site deployed from 7ca43bcd).** 11 is the first new scene in the toy style since 09b. Phone cuts sent.
-- **10 r1 is rendering** at 284cc5a5 (QA clean) and is held until toy-cloth estimates Okafor's robe tubes and belt. A few hours away: render with the robe. Longer: r1 ships.
+- **10 r1 is re-rendering at b9a63c3a with Okafor's new robe** (QA clean), from `out/wtshow2` on :5183. toy-cloth's d54a9b57 and b9a63c3a give separate sleeve tubes, a skirt drawn in only where his hands hang, a belt that wraps and gathers the robe, and the plaid gap gone. The earlier 284cc5a5 render (old robe, never deployed) is kept in `out/held/book-10-r1-oldrobe`.
+- **13 r1 and 13~ai-checks-ai r1 render next** at 3aeb7edf (QA clean), from `out/wtshow` on :5182.
+  - toy-camera's 3aeb7edf adds FOLLOW_NEXT: a follow's last second hands the frame to the next subject, so 13's portrait opening no longer cuts mid-pan on the new walk.
+  - June's walk to the switch is whitelisted, as in 10.
+  - The stale held 13 r1 package, rendered before every fix and never deployed, was deleted. It's rebuildable from git.
+- **Set changes (toy-props):** 6e20c404 moves the stove mark nearer, and the hob's front burners to a real 17 cm in. 5953589a gives Felix his own hob spot in 15. Continuity: the kettle sits 10 cm further forward on the hob than in the released films.
 - **toy-cloth:** 81bd7256 (the ear bowls) and 4b9bd59c (the finger grooves). Felix's grey ear disc and knuckle streaks came from the baked occlusion.
 - **toy-props 5303d0d0:** from 17, the kettle is back on the hob. No table spot kept it out of June's closes.
 - **Calls on 18:**
