@@ -81,7 +81,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 
 // ---------------------------------------------------------------- 1. the scan (pose only, every sample in order)
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
-const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe'];
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap'];
 /** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
 const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through'];
 const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
@@ -269,7 +269,7 @@ for (const P of [false, true]) {
       const cam = closeCam(r);
       const num = issues.indexOf(iss) + 1;
       const tag = `${String(num).padStart(2, '0')}_${iss.kind}_${r.t.toFixed(2)}`;
-      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : iss.kind === 'strobe' ? r.depth.toFixed(1) + ' px' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
+      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : iss.kind === 'strobe' || iss.kind === 'snap' ? r.depth.toFixed(1) + ' px' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
       const files: string[] = [];
       for (const which of ['shot', 'close'] as const) {
         await page.evaluate(
@@ -332,7 +332,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'face-away') return `${((d * 180) / Math.PI + 90).toFixed(0)}° from the lens`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
   if (i.kind === 'skin-through') return `${(d * 100).toFixed(1)} cm patch`;
-  if (i.kind === 'strobe') return `${d.toFixed(1)} px between sub-frames`;
+  if (i.kind === 'strobe' || i.kind === 'snap') return `${d.toFixed(1)} px between sub-frames`;
   return `${(d * 100).toFixed(1)} cm`;
 };
 const lines: string[] = [];

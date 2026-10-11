@@ -89,6 +89,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   (depth: the patch's width, m; the note says the view: back, three-quarters behind, side, front)
  *   strobe          (continuity pass) a visible point stepping over STROBE_TOL.px on screen between neighbouring sub-frames
  *                   of one frame, at the output resolution: the motion blur shows it as n separate copies (depth: px)
+ *   snap            the same, but one step among still ones (the rest under a third of it): a pop inside the frame
+ *                   that more sub-frames can't smooth (toy-camera: 03~look-inside's nose at 9.33 s)
  */
 
 // ════════════════════════════════════════════════════════════ tunables
@@ -945,6 +947,44 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return st;
   }
 
+  /** how far along the ray (o, d) the set stands: the room's far side (walls, floor, ceiling; the camera-side wall hides
+   *  itself) or the first piece of furniture; Infinity when the ray misses the room (the exterior) */
+  function setDepth(o: THREE.Vector3, d: THREE.Vector3): number {
+    const room = new THREE.Box3(V(ROOM.left, 0, ROOM.back), V(ROOM.right, ROOM.ceiling, ROOM.front));
+    let t0 = 0;
+    let t1 = Infinity;
+    for (const k of ['x', 'y', 'z'] as const) {
+      const inv = 1 / (d[k] || 1e-9);
+      let a = (room.min[k] - o[k]) * inv;
+      let c = (room.max[k] - o[k]) * inv;
+      if (a > c) [a, c] = [c, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, c);
+    }
+    if (t0 > t1 || !isFinite(t1)) return Infinity;
+    let t = t1;
+    for (const s of CAM_SET) {
+      const b = s.box;
+      let e0 = 0;
+      let e1 = t;
+      let hit = true;
+      for (const k of ['x', 'y', 'z'] as const) {
+        const inv = 1 / (d[k] || 1e-9);
+        let a = (b.min[k] - o[k]) * inv;
+        let c = (b.max[k] - o[k]) * inv;
+        if (a > c) [a, c] = [c, a];
+        e0 = Math.max(e0, a);
+        e1 = Math.min(e1, c);
+        if (e0 > e1) {
+          hit = false;
+          break;
+        }
+      }
+      if (hit && e0 > 0.05) t = Math.min(t, e0);
+    }
+    return t;
+  }
+
   /** strobe: the screen steps between neighbouring sub-frames of one frame over STROBE_TOL.px (one record per owner and frame) */
   function analyseStrobe(S: JSample[], tag: string): QARecord[] {
     const out: QARecord[] = [];
@@ -1003,21 +1043,24 @@ export function attachQA(host: QAHost, cin: Cinema) {
             e.p = a.p;
           }
         }
-        // the camera: a grid over the image, at the focus distance and at 3 m, carried from A's view into B's
+        // the camera: a grid over the image carried from A's view into B's, at the set behind each grid point (the room's
+        // walls, floor and ceiling, the furniture) and at the focus distance (outside the room, the focus only)
         let cm = 0;
-        for (const dist of [Math.max(0.3, A.cam!.focus), 3]) {
-          for (let gx = 0; gx < 5; gx++)
-            for (let gy = 0; gy < 5; gy++) {
-              const ndc = V(-1 + gx * 0.5, -1 + gy * 0.5, 0.5);
-              const dir = ndc.clone().unproject(ca).sub(ca.position).normalize();
-              const fwd = V(0, 0, -1).applyQuaternion(ca.quaternion);
-              const p = ca.position.clone().addScaledVector(dir, dist / Math.max(0.2, dir.dot(fwd)));
+        const fwd = V(0, 0, -1).applyQuaternion(ca.quaternion);
+        for (let gx = 0; gx < 5; gx++)
+          for (let gy = 0; gy < 5; gy++) {
+            const ndc = V(-1 + gx * 0.5, -1 + gy * 0.5, 0.5);
+            const dir = ndc.clone().unproject(ca).sub(ca.position).normalize();
+            const set = setDepth(ca.position, dir);
+            for (const along of [Math.max(0.3, A.cam!.focus) / Math.max(0.2, dir.dot(fwd)), set]) {
+              if (!isFinite(along)) continue;
+              const p = ca.position.clone().addScaledVector(dir, along);
               const pa = [((ndc.x + 1) / 2) * W, ((1 - ndc.y) / 2) * H];
               const v = p.project(cb);
               const pb = [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
               cm = Math.max(cm, Math.hypot(pb[0] - pa[0], pb[1] - pa[1]));
             }
-        }
+          }
         const key = 'camera|whole image';
         let e = partMax.get(key);
         if (!e) partMax.set(key, (e = { owner: 'camera', part: 'whole image', steps: new Array(ss.length - 1).fill(0), max: 0, p: ca.position.clone() }));
@@ -1032,15 +1075,18 @@ export function attachQA(host: QAHost, cin: Cinema) {
       for (const [owner, w] of worst) {
         const label = owner === 'camera' ? 'camera' : host.pr.props[owner] ? `${owner} (held)` : owner;
         const cam = ss[0].cam;
+        // one step among still ones is a snap (a pop inside the frame: more sub-frames can't smooth it), not a strobe
+        const sorted = [...w.steps].sort((a, b) => b - a);
+        const snap = sorted.length >= 2 && sorted[1] < Math.max(1, sorted[0] / 3);
         out.push({
           t: +frameT.toFixed(3),
-          kind: 'strobe',
+          kind: snap ? 'snap' : 'strobe',
           a: `${label}${owner === 'camera' ? '' : `.${w.part}`}`,
           b: `${tag ? `${tag}` : ''}`,
           depth: +w.max.toFixed(1),
           p: P3(w.p),
           view: cam ? P3(cam.p.clone().sub(w.p).normalize()) : undefined,
-          note: `${w.part}: ${w.steps.map((d) => d.toFixed(1)).join(' / ')} px between its ${ss.length} sub-frames (${W}x${H}), up to ${w.max.toFixed(1)} px: ${ss.length} copies${owner === 'camera' ? ' of the whole image' : ''}`,
+          note: `${w.part}: ${w.steps.map((d) => d.toFixed(1)).join(' / ')} px between its ${ss.length} sub-frames (${W}x${H}), up to ${w.max.toFixed(1)} px: ${snap ? 'one step, a snap inside the frame' : `${ss.length} copies${owner === 'camera' ? ' of the whole image' : ''}`}`,
         });
       }
     }
