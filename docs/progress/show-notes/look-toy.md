@@ -60,6 +60,8 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - **10197969, far-tap occlusion (`AO_FAR`).** In an empty bin the sculpt's field is only the distance to the nearest box, so the 5-tap bake's far taps (7.5 cm) read phantom cloth: round blots on Felix's rolled cuffs and forearms. The sleeves' and bare forearms' Tagged now have an 8 cm margin. Shading only. Check with `matdbg.patch` mode 1; `rollao.mts`, `taps.mts`, `probe.mts` trace a vertex's taps.
   - **b9a63c3a, the robe gathers into its belt.** Each skirt point is turned by its thigh's share of its weight, not the whole turn (that drew in the front under the belt: a shelf and an apron-like panel). The narrowing holds across the hands only. `OK_CINCH` draws the robe in 8 mm at the belt. 10: 0. Sheets: `<M>/toy-cloth/robe/final2/` (old | d54a9b57 | b9a63c3a).
 - **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
+  - At 4 samples a moving hand renders as 4 stepped copies, which look like banding (13 at 66.5 s). Check with `&toysamples=1` before calling it a shading defect.
+  - Felix's forearm "bands" (01 at 30 s) are only the wrist: a 3 px crease ring about 4% darker where the hand meets the forearm. The forearm itself is smooth (`fore/`). Softening it means matching the hand's wrist cone to the forearm's end (not done).
 - **Open:**
   - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
   - Jagged slivers along the tube/body crossing, extreme close-ups only.
