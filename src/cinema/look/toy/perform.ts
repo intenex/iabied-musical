@@ -3326,7 +3326,8 @@ export class Performer {
     let read = 0;
     let show = 0;
     for (const l of this.scene.timing.lines) {
-      if (l.speaker !== plan.id || !l.tags.some((g) => /read/.test(g))) continue;
+      // (a reading tag: "reading it out", not "dread")
+      if (l.speaker !== plan.id || !l.tags.some((g) => /\bread/.test(g))) continue;
       if (t < l.t0 - 0.6 || t > l.t1 + 0.8) continue;
       const w = ss(l.t0 - 0.5, l.t0 + 0.1, t) * (1 - ss(l.t1 + 0.1, l.t1 + 0.7, t));
       let te = Infinity;
@@ -3335,7 +3336,9 @@ export class Performer {
         const wd = l.words.find((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
         if (wd) te = wd.t0 - 0.25;
       }
-      const sh = ss(te, te + 0.4, t);
+      // (no stressed word to show it on: read to the end; ss() from Infinity is NaN, and a NaN read was no reading at all,
+      // Felix's phone in 11 at 44.7 s)
+      const sh = te < Infinity ? ss(te, te + 0.4, t) : 0;
       read = Math.max(read, w * (1 - sh));
       show = Math.max(show, w * sh);
     }
