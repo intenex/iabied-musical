@@ -15,7 +15,8 @@
 //            output frame at the renderer's sub-frames, in each aspect (default both; 0 skips it). It runs whenever --kinds
 //            is left out or names one of its kinds, e.g. --kinds jump,cam-jump --crops 0 (~10 s per aspect for a 70 s scene);
 //            strobe (a step over 3 px between neighbouring sub-frames at the output resolution) comes from the same pass
-//            --skin both|land|port|0   skin-through (a figure's skin seen through a crack in its clothes): an ID pass of the
+//            --skin both|land|port|0   skin-through (a figure's skin seen through a crack in its clothes) and cloth-through
+//            (its undershirt through its overshirt, cardigan or robe): an ID pass of the
 //            shot every 1/skinfps s (--skinfps, 10), in each aspect; it runs whenever --kinds is left out or names skin-through.
 //            The report counts each actor's frames by view (back, three-quarters behind, side, front)
 //
@@ -83,7 +84,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
 const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap'];
 /** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
-const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through'];
+const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through'];
 const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
 const t0 = performance.now();
 // --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)
@@ -155,7 +156,7 @@ for (const asp of jumpAspects) {
 // ---------------------------------------------------------------- 1c. skin-through: an ID pass of the shot, in each aspect
 //   --skin land|port|both (default both) | 0 (skip); --skinfps N (10)
 const skinAs = args.get('skin') ?? 'both';
-const skinOn = skinAs !== '0' && (!kinds || kinds.includes('skin-through'));
+const skinOn = skinAs !== '0' && (!kinds || kinds.includes('skin-through') || kinds.includes('cloth-through'));
 const skinAspects = skinOn ? (skinAs === 'both' ? ['land', 'port'] : [skinAs]) : [];
 const skinFps = Number(args.get('skinfps') ?? 10);
 /** each actor's frames on screen by view, per aspect */
@@ -331,7 +332,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'face-hidden') return `${(d * 100).toFixed(0)}% of the face`;
   if (i.kind === 'face-away') return `${((d * 180) / Math.PI + 90).toFixed(0)}° from the lens`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
-  if (i.kind === 'skin-through') return `${(d * 100).toFixed(1)} cm patch`;
+  if (i.kind === 'skin-through' || i.kind === 'cloth-through') return `${(d * 100).toFixed(1)} cm patch`;
   if (i.kind === 'strobe' || i.kind === 'snap') return `${d.toFixed(1)} px between sub-frames`;
   return `${(d * 100).toFixed(1)} cm`;
 };

@@ -87,6 +87,9 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   by the figure's own clothes whose edge with them doesn't occlude them (a hand on a jumper does);
  *                   "poking out": an island of skin within POKE outside the clothes' surface, walled in by them
  *                   (depth: the patch's width, m; the note says the view: back, three-quarters behind, side, front)
+ *   cloth-through   the same crack test for a figure's undershirt (top) walled in by its outer layer (outer, trim): a
+ *                   T-shirt through a hole in the overshirt or cardigan (SKIN_TOL.clothEnclosed); the same material shown
+ *                   through itself (a sleeve tube through its own shoulder) has one ID and isn't seen
  *   strobe          (continuity pass) a visible point stepping over STROBE_TOL.px on screen between neighbouring sub-frames
  *                   of one frame, at the output resolution: the motion blur shows it as n separate copies (depth: px)
  *   snap            the same, but a step or two among still ones (at most one in eight over a third of the largest): a pop inside the frame
@@ -238,6 +241,9 @@ export const SKIN_TOL = {
   pokeCore: 8,
   /** the smallest patch (px at PX: a few pixels of the long side) */
   minPx: 6,
+  /** cloth-through: an undershirt patch walled in by the outer layer (overshirt, cardigan, robe, its trim) this share or more
+   *  (stricter than skin: a T-shirt seen in an open overshirt or cardigan is 90-94% walled, running on into the neck above it) */
+  clothEnclosed: 0.97,
 };
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
 if (typeof location !== 'undefined')
@@ -1484,7 +1490,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
           const isCloth = (v: number) => v >= lo + 200 && v < lo + 300;
           // a skin pixel on the outside of its own clothes within POKE: the skin come out through them
           for (let k = 0; k < w * h; k++) poke[k] = isSkin(code[k]) && isCloth(under.code[k]) && under.front[k] && under.z[k] - z[k] < SKIN_TOL.poke ? 1 : 0;
-          const report = (n: number, how: string, stats: string, skinP: Map<number, number>, clothP: Map<number, number>, zSkin: number, x0: number, x1: number, y0: number, y1: number) => {
+          const report = (n: number, how: string, stats: string, skinP: Map<number, number>, clothP: Map<number, number>, zSkin: number, x0: number, x1: number, y0: number, y1: number, kind = 'skin-through') => {
             const top = (m: Map<number, number>) => (m.size ? PIECES[([...m.entries()].sort((a, b) => b[1] - a[1])[0][0] % 100) - 1] : undefined) ?? '?';
             const cx = (x0 + x1 + 1) / 2;
             const cy = (y0 + y1 + 1) / 2;
@@ -1494,7 +1500,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             const toCam = camPos.clone().sub(p).normalize();
             out.push({
               t: +t.toFixed(3),
-              kind: 'skin-through',
+              kind,
               a: `${c.actor}.${top(skinP)}`,
               b: `${top(clothP)}${tag ? ` (${tag})` : ''}`,
               depth: +width.toFixed(4),
@@ -1548,41 +1554,47 @@ export function attachQA(host: QAHost, cin: Cinema) {
             }
             return { x0, x1, y0, y1, skinP, zSkin: zs / n };
           };
-          // 1. a crack: a skin patch walled in by its own clothes, not in front of them
-          mark.fill(0);
-          for (let s0 = 0; s0 < w * h; s0++) {
-            if (mark[s0] || !isSkin(code[s0])) continue;
-            let gn = 0;
-            let other = 0;
-            let occl = 0;
-            let fr = 0;
-            let rim = 0;
-            const clothP = new Map<number, number>();
-            const n = flood(
-              s0,
-              (kk) => isSkin(code[kk]),
-              (k, kk) => {
-                if (kk >= 0 && isCloth(code[kk])) {
-                  gn++;
-                  // (the skin in front of the clothes across this edge: an occluding edge, a hand over a jumper)
-                  if (z[k] - z[kk] < -SKIN_TOL.edge) occl++;
-                  // (clothes well in front of the skin across it: another limb's sleeve cutting it off)
-                  if (z[kk] < z[k] - SKIN_TOL.front) fr++;
-                  clothP.set(code[kk], (clothP.get(code[kk]) ?? 0) + 1);
-                } else {
-                  other++;
-                  if (kk < 0) rim++;
-                }
-              },
-            );
-            if (n < SKIN_TOL.minPx || !gn) continue;
-            const enclosed = gn / (gn + other);
-            // (a patch the frame's edge cuts off isn't walled in: beyond the edge it may run on into skin that shows, a bare
-            // forearm below its cuff at the bottom of the frame, toy-cloth: 18~enforce at 9.8 s)
-            if (rim > 0 || enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
-            const B = box(n);
-            report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline its clothes, ${((occl / gn) * 100).toFixed(0)}% of that edge with the skin in front, ${((fr / gn) * 100).toFixed(0)}% with clothes ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
-          }
+          // 1. a crack: a patch of an inner layer walled in by the figure's outer one, not in front of it: its skin in its
+          // clothes (skin-through), and its undershirt in its overshirt, cardigan or robe (cloth-through)
+          const crack = (isIn: (v: number) => boolean, isWall: (v: number) => boolean, enclosedMin: number, kind: string, what: string) => {
+            mark.fill(0);
+            for (let s0 = 0; s0 < w * h; s0++) {
+              if (mark[s0] || !isIn(code[s0])) continue;
+              let gn = 0;
+              let other = 0;
+              let occl = 0;
+              let fr = 0;
+              let rim = 0;
+              const clothP = new Map<number, number>();
+              const n = flood(
+                s0,
+                (kk) => isIn(code[kk]),
+                (k, kk) => {
+                  if (kk >= 0 && isWall(code[kk])) {
+                    gn++;
+                    // (the patch in front of the wall across this edge: an occluding edge, a hand over a jumper)
+                    if (z[k] - z[kk] < -SKIN_TOL.edge) occl++;
+                    // (the wall well in front of the patch across it: another limb's sleeve cutting it off)
+                    if (z[kk] < z[k] - SKIN_TOL.front) fr++;
+                    clothP.set(code[kk], (clothP.get(code[kk]) ?? 0) + 1);
+                  } else {
+                    other++;
+                    if (kk < 0) rim++;
+                  }
+                },
+              );
+              if (n < SKIN_TOL.minPx || !gn) continue;
+              const enclosed = gn / (gn + other);
+              // (a patch the frame's edge cuts off isn't walled in: beyond the edge it may run on into what shows, a bare
+              // forearm below its cuff at the bottom of the frame, toy-cloth: 18~enforce at 9.8 s)
+              if (rim > 0 || enclosed < enclosedMin || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
+              const B = box(n);
+              report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline ${what}, ${((occl / gn) * 100).toFixed(0)}% of that edge with it in front, ${((fr / gn) * 100).toFixed(0)}% with ${what} ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1, kind);
+            }
+          };
+          crack(isSkin, isCloth, SKIN_TOL.enclosed, 'skin-through', 'its clothes');
+          const pieceOf = (v: number) => PIECES[(v % 100) - 1];
+          crack((v) => isCloth(v) && pieceOf(v) === 'top', (v) => isCloth(v) && (pieceOf(v) === 'outer' || pieceOf(v) === 'trim'), SKIN_TOL.clothEnclosed, 'cloth-through', 'its outer layer');
           // 2. poking out: an island of skin on the outside of its clothes within POKE, walled in by them (where a neck or a
           // wrist meets the clothes the band of it on them runs on into more skin), with a core (not a hand's rim on a lap)
           mark.fill(0);
