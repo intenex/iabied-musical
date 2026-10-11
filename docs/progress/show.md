@@ -133,6 +133,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **Accepted as minor:** 03 at 25.67 s, 06 at 24.37 s and 09b at 4.33 s, all 1.6 cm or less.
   - **Renders wait for toy-cast's walk-head commit.** It restores the released films' head-follows-look on walks: 06's opening had Felix's back to the lens. Then toy-props re-checks the clean films at that hash.
   - toy-cast's order: 01 (released together with 00), 10, 13, 02, 04/07, 05, 09.
+- **Walk-head fix in (f0e2b1bf, with c92c81c3, c56c8890 and 59a0b5b1), and the first renders are running (~04:15 UTC):**
+  - toy-props re-checked at 5199702c with the new face-away kind: a walking actor's face turned from the lens, compared with the released film's own run.
+  - **Both sides QA clean @5199702c.** They are rendering at r2 from `out/wtshow`, built at 5199702c and served by "show-release" on :5182 (logs in `out/logs/side0{4,7}-r2.log`).
+  - **08 isn't clean:** at 13.47–14.1 s Felix walks to the counter with the back of his head to the lens, where live 08 has him looking back at June over his shoulder (`<M>/toy-props/final/fa08/pairs.jpg`). It goes back to toy-cast, next after 10's 33.0 s (cb0806a0).
+  - **Side questions still to film at r1,** queued for QA after the live films: 01~why-quit, 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap, 09~speed-limits, and 13~ai-checks-ai with 13. 11~balance and 14–18's sides come with their scenes.
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); the custom overture comes as 00 r4 (00 r3 is the re-release).
