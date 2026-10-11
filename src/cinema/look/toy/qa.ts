@@ -1328,8 +1328,13 @@ export function attachQA(host: QAHost, cin: Cinema) {
       m = new THREE.MeshBasicMaterial({ side, fog: false, toneMapped: false });
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uQaId = u;
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vQaZ;').replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vQaZ;\nuniform float uQaId;').replace(/}\s*$/, 'gl_FragColor = vec4(uQaId, vQaZ, gl_FrontFacing ? 1.0 : 0.0, 1.0);\n}');
+        // (a garment's own parts, toy-cloth's per-vertex `part`: 0 its body, 1 its sleeve tubes; 0 where a mesh has none)
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nattribute float part;\nvarying float vQaPart;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;\nvQaPart = part;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nvarying float vQaPart;\nuniform float uQaId;')
+          .replace(/}\s*$/, 'gl_FragColor = vec4(uQaId, vQaZ, gl_FrontFacing ? 1.0 : 0.0, 1.0 + vQaPart);\n}');
       };
       idMats.set(k, m);
     }
@@ -1344,7 +1349,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     !m.visible || !m.colorWrite || (m.transparent && (m.opacity < 0.98 || !m.depthWrite)) || ((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0 || m.blending === THREE.AdditiveBlending;
 
   /** the ID pass at the pose now, from the shot's camera (pinhole); codes and view depths, rows bottom-up */
-  function idPass(on: CharRef[], noSkin = false): { code: Int32Array; z: Float32Array; front: Uint8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
+  function idPass(on: CharRef[], noSkin = false): { code: Int32Array; z: Float32Array; front: Uint8Array; part: Uint8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
     const r = cin.renderer;
     const scene = cin.scene;
     const base = cin.camera as THREE.PerspectiveCamera;
@@ -1423,12 +1428,14 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const code = new Int32Array(w * h);
     const z = new Float32Array(w * h);
     const front = new Uint8Array(w * h);
+    const part = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) {
       code[i] = Math.round(idBuf![i * 4]);
       z[i] = idBuf![i * 4 + 1] > 0 ? idBuf![i * 4 + 1] : Infinity;
       front[i] = idBuf![i * 4 + 2] > 0.5 ? 1 : 0;
+      part[i] = Math.max(0, Math.round(idBuf![i * 4 + 3] - 1));
     }
-    return { code, z, front, w, h, cam };
+    return { code, z, front, part, w, h, cam };
   }
 
   /** the view of a figure: the lens's angle from their chest's front (horizontal) */
@@ -1467,7 +1474,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
         cast ??= findCast(group);
         const on = cast.filter((c) => shown(c.root));
         if (!on.length) continue;
-        const { code, z, w, h, cam } = idPass(on);
+        const { code, z, part, w, h, cam } = idPass(on);
         // (the same with every figure's skin taken out: what lies under each skin pixel)
         const under = idPass(on, true);
         const camPos = V().setFromMatrixPosition(cam.matrixWorld);
@@ -1556,10 +1563,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
           };
           // 1. a crack: a patch of an inner layer walled in by the figure's outer one, not in front of it: its skin in its
           // clothes (skin-through), and its undershirt in its overshirt, cardigan or robe (cloth-through)
-          const crack = (isIn: (v: number) => boolean, isWall: (v: number) => boolean, enclosedMin: number, kind: string, what: string) => {
+          const crack = (isIn: (k: number) => boolean, isWall: (k: number) => boolean, enclosedMin: number, kind: string, what: string) => {
             mark.fill(0);
             for (let s0 = 0; s0 < w * h; s0++) {
-              if (mark[s0] || !isIn(code[s0])) continue;
+              if (mark[s0] || !isIn(s0)) continue;
               let gn = 0;
               let other = 0;
               let occl = 0;
@@ -1568,9 +1575,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
               const clothP = new Map<number, number>();
               const n = flood(
                 s0,
-                (kk) => isIn(code[kk]),
+                (kk) => isIn(kk),
                 (k, kk) => {
-                  if (kk >= 0 && isWall(code[kk])) {
+                  if (kk >= 0 && isWall(kk)) {
                     gn++;
                     // (the patch in front of the wall across this edge: an occluding edge, a hand over a jumper)
                     if (z[k] - z[kk] < -SKIN_TOL.edge) occl++;
@@ -1592,9 +1599,25 @@ export function attachQA(host: QAHost, cin: Cinema) {
               report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline ${what}, ${((occl / gn) * 100).toFixed(0)}% of that edge with it in front, ${((fr / gn) * 100).toFixed(0)}% with ${what} ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1, kind);
             }
           };
-          crack(isSkin, isCloth, SKIN_TOL.enclosed, 'skin-through', 'its clothes');
+          crack((k) => isSkin(code[k]), (k) => isCloth(code[k]), SKIN_TOL.enclosed, 'skin-through', 'its clothes');
           const pieceOf = (v: number) => PIECES[(v % 100) - 1];
-          crack((v) => isCloth(v) && pieceOf(v) === 'top', (v) => isCloth(v) && (pieceOf(v) === 'outer' || pieceOf(v) === 'trim'), SKIN_TOL.clothEnclosed, 'cloth-through', 'its outer layer');
+          crack(
+            (k) => isCloth(code[k]) && pieceOf(code[k]) === 'top',
+            (k) => isCloth(code[k]) && (pieceOf(code[k]) === 'outer' || pieceOf(code[k]) === 'trim'),
+            SKIN_TOL.clothEnclosed,
+            'cloth-through',
+            'its outer layer',
+          );
+          // (a garment's sleeve tube through its own body, toy-cloth's `part` 1 walled in by part 0 of the same piece: the
+          // overshirt's sleeve through its shoulder stub, 08 at 13.6 s; one material, so only the part tells them apart)
+          for (const pc of ['outer', 'top'])
+            crack(
+              (k) => isCloth(code[k]) && pieceOf(code[k]) === pc && part[k] === 1,
+              (k) => isCloth(code[k]) && pieceOf(code[k]) === pc && part[k] === 0,
+              SKIN_TOL.clothEnclosed,
+              'cloth-through',
+              `its ${pc}'s body`,
+            );
           // 2. poking out: an island of skin on the outside of its clothes within POKE, walled in by them (where a neck or a
           // wrist meets the clothes the band of it on them runs on into more skin), with a core (not a hand's rim on a lap)
           mark.fill(0);
