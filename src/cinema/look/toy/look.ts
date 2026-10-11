@@ -1125,10 +1125,19 @@ class ToyLook implements Look {
       if (lm && sg.some((x) => x)) {
         const sum = sg.reduce((x, y) => x + y, 0);
         let s0 = sum !== 0 ? Math.sign(sum) : Math.sign(lm.d) || 1;
-        // (samples on both sides: the master is on the line. Samples all on one side keep it, however near the line:
-        // 14's coverage stands within 10° of it and was framed from the master's side throughout)
+        // (samples on both sides: the master is on the line. Samples all on one side keep it, however near the line,
+        // unless the shot is a single or close and the face is turned from the lens at most of them, the master within
+        // SIDE_LOCK.near of the line: a single is there to see the face. 18's portrait single on Felix at the window at
+        // 12.75 s saw the back of his head throughout. An OTS keeps its side)
         const mixed = sg.some((x) => x && x !== s0);
-        if (mixed && !pl.asOts) {
+        const pk = playedKind(kind, pl);
+        const most = (k: number) => k > samples.length / 2;
+        const away =
+          !mixed &&
+          (pk === 'single' || pk === 'close') &&
+          most(ls.filter((l) => l && l.sin < SIDE_LOCK.near).length) &&
+          most(samples.filter((sm) => profileOf(this.plannedCam(pl, sm, bs, P, aspect), sm.a, sm.face) > SIDE_LOCK.away).length);
+        if ((mixed || away) && !pl.asOts) {
           // (on the line: plan both sides, keep the one that sees the face better)
           const faceOf = (r: { pl: ShotPlan; samples: PlanSample[] }, b: CamPose) => {
             if (!r.samples.length) return Infinity;
@@ -1141,7 +1150,7 @@ class ToyLook implements Look {
             return { sgn, r, b, f: faceOf(r, b) };
           });
           const best = tries[1].f < tries[0].f ? tries[1] : tries[0];
-          if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} on the line (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
+          if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${mixed ? 'on the line' : 'face away'} (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
           s0 = best.sgn;
           pl = { ...best.r.pl, ...(pl.base ? { base: pl.base } : {}) };
           samples = best.r.samples;
@@ -2432,8 +2441,12 @@ function atZero(f: StageFrame): StageFrame {
   return { ...f, t: 0, state: sc.blocking.at(0), cues, clock: sc.clock0 };
 }
 
-/** a planned single, close or OTS keeps its side of the line: the side's stand-in point this far out (m) */
-const SIDE_LOCK = { far: 30 };
+/**
+ * a planned single, close or OTS keeps its side of the line: the side's stand-in point this far out (m). A single or
+ * close with the master within asin(near) of the line and the face turned past `away` (rad, side-on) from the lens at
+ * most of its samples is planned from both sides, the better face kept
+ */
+const SIDE_LOCK = { far: 30, near: 0.17, away: Math.PI / 2 };
 /** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
 function sideOf(a: THREE.Vector3, b: THREE.Vector3, ref: THREE.Vector3) {
   const ab = b.clone().sub(a).setY(0);
