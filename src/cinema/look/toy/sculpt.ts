@@ -399,7 +399,7 @@ interface Skinned {
    * meshed as separate closed parts in one geometry (SLEEVE), each with its own field and weights; `f` is their union. The
    * sleeves' part has `top`, the body's Tagged: round the top of the upper arm the two are weighted alike (bakeSkinArm)
    */
-  parts?: { T: Tagged; f: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints> } }[];
+  parts?: { T: Tagged; f: SDF; ao?: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints> } }[];
   /** for parts: what else occludes this piece (the layer over it) */
   occ?: SDF;
   /** for parts: the bind joints (where along the arm a point is: SLEEVE) */
@@ -446,7 +446,7 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
 }
 
 /**
- * FELIX'S SLEEVES ARE TUBES OF THEIR OWN. In the bind pose the arms hang against the body, each upper arm sunk into the
+ * FELIX'S AND JUNE'S SLEEVES ARE TUBES OF THEIR OWN. In the bind pose the arms hang against the body, each upper arm sunk into the
  * torso (5 cm at the shoulder, still 0.4 cm at the elbow), so a garment meshed as one field had no sleeve along the inside of
  * the arm: only the torso's side there, joined to the sleeve's outside in a crease, its vertices weighted up to 0.9 to the
  * spine, the hips and a thigh. Posed away from the body (hands on hips, a reach across the table), that inside of the sleeve
@@ -460,9 +460,9 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  *     outside the tube down to SLEEVE.flat of the upper arm: the shoulder's line as it was), narrowing to SLEEVE.under
  *     inside the tube by SLEEVE.end, so the tube comes out of it in a shallow crossing round the upper arm: a set-in seam.
  * SLEEVE.near: how far from the arm's bones a point counts as on the arm.
- * Each part of the T-shirt lies inside the matching part of the overshirt in every pose. (June's cardigan and Okafor's robe
- * are still one piece: his robe's sleeves lie in its skirt down to the cuffs in the bind pose, and his hands come out
- * through hollows carved in both.)
+ * Each part of the T-shirt lies inside the matching part of the overshirt in every pose. June's cardigan and her top are
+ * built the same way. (Okafor's robe is still one piece: its sleeves lie in its skirt down to the cuffs in the bind pose,
+ * and his hands come out through hollows carved in both.)
  */
 const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
 
@@ -496,9 +496,9 @@ function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r
 }
 
 /** a garment meshed in two closed parts (SLEEVE): the body (on T) and the sleeves (on Ts) */
-function parted(T: Tagged, body: SDF, Ts: Tagged, sleeves: SDF, cell: number, J: ReturnType<typeof bindJoints>): Skinned {
+function parted(T: Tagged, body: SDF, Ts: Tagged, sleeves: SDF, cell: number, J: ReturnType<typeof bindJoints>, o: { knit?: Skinned['knit']; bodyAO?: SDF } = {}): Skinned {
   const f = sdf((x, y, z) => Math.min(body(x, y, z), sleeves(x, y, z)), BODY_BB);
-  return { T, f, cell, J, parts: [{ T, f: body }, { T: Ts, f: sleeves, top: { T, J } }] };
+  return { T, f, cell, J, knit: o.knit, parts: [{ T, f: body, ao: o.bodyAO }, { T: Ts, f: sleeves, top: { T, J } }] };
 }
 
 /**
@@ -572,6 +572,13 @@ function hollowAt(end: V3, dir: V3, r: number, depth = 0.035) {
   return cone(addv(end, dir, -depth), addv(end, dir, 0.03), r, r * 1.05);
 }
 
+/**
+ * June's collar roll behind the neck, for its occlusion only: the roll lifted off the back by ROLL_AO.lift (m) where it lies
+ * on it. Its undercut there darkened the knit below it into two dark lobes from behind (06 at 7.5 s, 13 at 3.2 s); softer
+ * blends flattened the roll (toy-cast). The roll's own shape and shading stay as they are
+ */
+const ROLL_AO = { lift: 0.012 };
+
 /** Okafor's pyjama collar round the base of his neck: how far below and above the neck joint it runs, and its thickness (m) */
 const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
 
@@ -583,8 +590,8 @@ function topPiece(id: CharId): Skinned {
   const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
   addTorso(T, d, J, 0.0015);
   const cuffs: { end: V3; dir: V3 }[] = [];
-  // (Felix's sleeves as tubes of their own, as his overshirt's over them: SLEEVE)
-  const Ts = id === 'felix' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
+  // (Felix's and June's sleeves as tubes of their own, as the sleeves over them: SLEEVE)
+  const Ts = id === 'felix' || id === 'june' ? new Tagged(BODY_BB[0], BODY_BB[1], 0.02) : null;
   if (id === 'ada') for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.008, d.upperR + 0.004, d.wristR + 0.008, 0.97));
   else
     for (const s of ['L', 'R'] as const) {
@@ -620,8 +627,14 @@ function outerPiece(id: CharId): Skinned {
     // the oversized cardigan: the torso grown, down over the hips; wide sleeves past the wrists (sweater paws)
     addTorso(T, d, J, 0.017);
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.03, d.thighR + 0.02, d.thighR, 0.12, 0.05);
+    // (the sleeves as tubes of their own, SLEEVE: her cardigan tore as Felix's overshirt did, her black top through the inside
+    // of her sleeve as she carried the box out in 13 at 2.1-2.4 s, and at the crook of her arm at the box in 01 at 28.5-36.3 s)
+    const Ts = new Tagged(BODY_BB[0], BODY_BB[1], 0.03);
     const cuffs: { end: V3; dir: V3 }[] = [];
-    for (const s of ['L', 'R'] as const) cuffs.push(addSleeve(T, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + 0.02, 1.08));
+    for (const s of ['L', 'R'] as const) {
+      addStub(T, J, s, d.upperR + 0.021, d.upperR + 0.016);
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + 0.02, 1.08));
+    }
     const torsoF = T.eval;
     const hemY = hy - 0.075;
     const openW = (y: number) => 0.012 + 0.07 * ss(hy - 0.06, hy + d.shoulderY, y);
@@ -643,15 +656,24 @@ function outerPiece(id: CharId): Skinned {
       rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02, 0.02], 0.008));
     }
     const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.009));
-    const f = sdf((x, y, z) => {
+    /** the cardigan's body; `lift` shrinks the roll behind the neck (for its occlusion only: ROLL_AO) */
+    const bodyF = (x: number, y: number, z: number, lift: number) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
       // (blended in more softly behind the neck, where the roll lies on the back: a sharp join shaded as a black groove)
       // (and softer still there: at 0.022 a crack under it at the nape opened onto the neck from a high camera behind)
       const kb = 0.008 + 0.026 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
-      for (const roll of rolls) r = smin(r, roll(x, y, z), kb);
-      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      const up = lift * ss(-0.02, -0.05, z);
+      for (const roll of rolls) r = smin(r, roll(x, y, z) + up, kb);
       return smax(r, hemY - y, 0.006);
+    };
+    const body = sdf((x, y, z) => bodyF(x, y, z, 0), BODY_BB);
+    const bodyAO = sdf((x, y, z) => bodyF(x, y, z, ROLL_AO.lift), BODY_BB);
+    const tubeF = Ts.eval;
+    const sleeves = sdf((x, y, z) => {
+      let r = tubeF(x, y, z);
+      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      return r;
     }, BODY_BB);
     for (const roll of rolls) tag(T, roll, BI.chest, 0.008);
     const knit = (x: number, y: number, z: number): [number, number] => {
@@ -667,7 +689,7 @@ function outerPiece(id: CharId): Skinned {
       }
       return [1 - ss(hemY + 0.022, hemY + 0.034, y), x / 0.0062];
     };
-    return { T, f, knit, cell: 0.0032 };
+    return parted(T, body, Ts, sleeves, 0.0032, J, { knit, bodyAO });
   }
   if (id === 'felix') {
     // an open overshirt over the T-shirt, sleeves rolled to the forearm, hem just below the waist
@@ -1175,7 +1197,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
           for (let j = 0; j < parts.length; j++) if (j !== i) d = Math.min(d, parts[j].f(x, y, z));
           return d;
         });
-        bakePartAO(gp, p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
+        bakePartAO(gp, p.ao ?? p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
         const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
         if (S.over) {
