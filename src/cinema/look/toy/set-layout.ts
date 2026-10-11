@@ -442,6 +442,15 @@ export const PROP_DROP: Record<string, PropSpot> = {
   'carton@freezer': { pos: [0.55, KITCHEN.counterTop, -2.0], yaw: 0.3 },
 };
 
+// look-dev: &toydrop=kettle@table:x,z[,yaw] moves a drop spot (an A/B before it is committed)
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('toydrop') ?? '').split(';').filter(Boolean)) {
+    const [k, v] = kv.split(':');
+    const [x, z, yaw] = v.split(',').map(Number);
+    const d = PROP_DROP[k];
+    if (d) PROP_DROP[k] = { pos: [x, d.pos[1], z], yaw: yaw !== undefined && !Number.isNaN(yaw) ? yaw : d.yaw };
+  }
+
 /** the spot a dropped prop lands on: the actor's mark decides (the table, the counter, the hob), else its resting spot */
 export function dropSpot(prop: string, mark?: string): PropSpot {
   const key = `${prop}@${mark === 'chair-june' || mark === 'chair-felix' ? 'table' : mark}`;

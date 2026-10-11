@@ -723,6 +723,8 @@ interface Api {
   info(): { cast: string[]; props: string[]; duration?: number };
   /** debug: at t, each figure's garment meshes with their per-vertex part counts, and its ID-pass pixels by piece and part */
   idStats(t: number): Promise<Record<string, unknown>>;
+  /** the shot's camera at each of `ts` (posed fast): position, orientation, fov, aspect, and the shot (kind, subject) */
+  camAt(ts: number[]): Promise<{ t: number; pos: number[]; quat: number[]; fov: number; aspect: number; shot: string }[]>;
   shot(cin: Cinema): void;
 }
 
@@ -749,6 +751,22 @@ export function attachQA(host: QAHost, cin: Cinema) {
     jumps,
     probe,
     skin,
+    async camAt(ts: number[]) {
+      const wasFast = api.fast;
+      api.fast = true;
+      const out: { t: number; pos: number[]; quat: number[]; fov: number; aspect: number; shot: string }[] = [];
+      try {
+        for (const t of ts) {
+          await window.__render(t);
+          const c = cin.camera as THREE.PerspectiveCamera;
+          const sh = (host.qaFrame as StageFrame | undefined)?.shot;
+          out.push({ t, pos: c.position.toArray(), quat: c.quaternion.toArray(), fov: cin.lens.fov, aspect: c.aspect, shot: sh ? `${sh.kind}|${sh.subject ?? ''}` : '' });
+        }
+        return out;
+      } finally {
+        api.fast = wasFast;
+      }
+    },
     async idStats(t: number) {
       const wasFast = api.fast;
       api.fast = true;
