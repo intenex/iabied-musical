@@ -675,7 +675,10 @@ class ToyLook implements Look {
     // (the heads as the camera follows them: STEADY)
     // (the camera's moment: inside the shot. A frame takes its shot from frameT, and its first and last sub-frames may
     // lie just outside it; the camera holds at the shot's ends for them rather than reading a moment of another shot)
-    const fc: StageFrame = f.t < f.shot.t0 || f.t > f.shot.t1 ? { ...f, t: Math.min(Math.max(f.t, f.shot.t0), f.shot.t1) } : f;
+    // (and the push's progress through the shot at that moment: read from frameT, it held still across each frame's
+    // sub-frames and stepped between frames, 10's 0.8 push on June and Okafor at 73.4 s 0.29° a frame)
+    const tc = Math.min(Math.max(f.t, f.shot.t0), f.shot.t1);
+    const fc: StageFrame = { ...f, t: tc, shot: { ...f.shot, u: Math.max(0, Math.min(1, (tc - f.shot.t0) / Math.max(0.01, f.shot.t1 - f.shot.t0))) } };
     const steady = this.steadyHeads(fc, cams, P, cin.aspect);
     // 3. act
     const holds = this.perf.pose(f, ctx);
