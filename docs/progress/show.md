@@ -168,6 +168,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
     - 08: Felix's elbow through his sleeve at 13.5–13.9 s.
     - 09~speed-limits: June's wrist through her cardigan sleeve at 10.5–17.1 s, plainly visible.
     - These are toy-cast's top priority, as classes. 06~learn-values' 9 px cuff sliver is accepted.
+- **Full sweeps (toy-props, ~09:45 UTC; `<M>/toy-props/report-skin-strobe/strobe-table-ea20ef50.md`):**
+  - **Skin-through at 5199702c:** Felix's collar shows a hole in every back view of him: 06, 08, 10 (31.3–32.9 s), 18~enforce, and 06~learn-values. There are sleeve and elbow cracks in 06, 08 and 18~enforce, and June's wrist shows in 09~speed-limits. The other 20 films are clean. The cuff cases are accepted as hands at their own cuffs (05's thumb, Okafor's fingertips).
+  - **Strobe at ea20ef50:** every film is over 3 px except 06~learn-values. The worst are 06 at 41 px, 01, 05 and 07 at 28–31 px, and 09, 13, 09b and 02 at 17–21 px.
+  - **New kind, snap (99ddcb98):** a single pop inside a frame, which more samples can't smooth. The worst are June's head in 16~the-number, 05 and 10 at about 49 px, and in 06 at 45 px. These go to toy-cast with the head-turn cap.
+  - The camera's whole-image travel is now measured at the set behind each grid point, so 00's city flight reads 8 px instead of 47.
   - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
