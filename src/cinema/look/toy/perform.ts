@@ -179,6 +179,8 @@ const SLAB_TILT = { props: new Set(['letter', 'phone']), clear: 0.04, max: 1.0, 
 const AVOID_BOX = { clear: 0.035, landing: 0.012 };
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
+/** a hand's push off a cup or a flat prop is taken up over this much of the way into its clearance (m at S 1.45) */
+const AVOID_CUP_SOFT = 0.02;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
 const AXIS_NEAR = 0.03;
 /** a prop on the table being taken up or set down stops being in the hands' way over this (s), and starts again after */
@@ -207,7 +209,7 @@ function leanToReach(max: number, f: (lean: number) => number) {
   return hi;
 }
 /** a hand inside a box on the table goes out through its nearest side, sharing the push with any side within this (m) */
-const AVOID_SIDE_BLEND = 0.02;
+const AVOID_SIDE_BLEND = 0.08;
 const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
 /** the least distance between two free hands, any part to any part (m at S 1.45): closer, the toy's fat hands meet */
 const HANDS_APART = 0.075;
@@ -2476,6 +2478,34 @@ export class Performer {
   }
 
   /**
+   * how much a prop is at its spot on the table at t, as anyone's hands take it and set it down (1 there, 0 in a hand):
+   * it goes over the HANDLE_FADE before a hand closes on it and comes back over the one after it's let go. (Struck from
+   * everyone's obstacles the moment the Blocking had someone holding it, the push it gave a hand near it vanished: June's
+   * hand jumped 3.9 cm as Felix took up a prop beside it, 04, 07 and 12 at 25.5 s)
+   */
+  private atRestW(name: string, t: number) {
+    const ev: { k: number; up: boolean }[] = [];
+    for (const [, p] of this.plans)
+      for (const e of p.hands) {
+        if (e.prop !== name) continue;
+        if (e.verb === 'hold') ev.push({ k: e.t <= 0.05 ? -1e9 : e.t + PICK.reach, up: true });
+        else if (e.verb === 'drop') ev.push({ k: e.t + PUT.carry, up: false });
+      }
+    ev.sort((a, b) => a.k - b.k);
+    let w = 1;
+    for (const e of ev) {
+      if (e.up) {
+        if (t < e.k - HANDLE_FADE) break;
+        w = 1 - ss(e.k - HANDLE_FADE, e.k, t);
+      } else {
+        if (t < e.k) break;
+        w = ss(e.k, e.k + HANDLE_FADE, t);
+      }
+    }
+    return w;
+  }
+
+  /**
    * a free hand that would land on or in a standing table prop (the glass, a mug, the carton, the kettle) is
    * pushed aside until its palm and fingers clear it; the actor's own mug is skipped while a rest pose holds it
    */
@@ -2502,10 +2532,11 @@ export class Performer {
       if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
       if (handling.has(name)) continue;
       if (this.ctx?.present && !this.ctx.present(name)) continue;
-      if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
+      const wr = this.atRestW(name, t);
+      if (wr <= 0) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       if (!m) continue;
-      obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h, w: handW.get(name) ?? 1 });
+      obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h, w: (handW.get(name) ?? 1) * wr });
     }
     // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
     const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3; w: number }[] = [];
@@ -2513,12 +2544,13 @@ export class Performer {
       if (this.ctx?.present && !this.ctx.present(name)) continue;
       // (the box June is setting down on its spot: her hands on its sides were pushed off it, 25 cm apart)
       if (handling.has(name)) continue;
-      if (Object.values(f.state.actors).some((a) => a.hold.L === name || a.hold.R === name)) continue;
+      const wr = this.atRestW(name, t);
+      if (wr <= 0) continue;
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       const lb = this.ctx?.box?.(name);
       if (!m || !lb) continue;
       if (Math.abs(new THREE.Vector3().setFromMatrixPosition(m).y - TABLE.top) > 0.05) continue;
-      boxes.push({ m, inv: m.clone().invert(), b: lb.clone(), w: handW.get(name) ?? 1 });
+      boxes.push({ m, inv: m.clone().invert(), b: lb.clone(), w: (handW.get(name) ?? 1) * wr });
     }
     if (!obst.length && !boxes.length) return;
     // (a hand laying something down keeps only its own thickness from the flat things round the landing, over the carry's
@@ -2582,7 +2614,9 @@ export class Performer {
             // between frames, 02-13 and the sides at 4.8 s)
             const vl = v.length();
             const wb = ss(o.b.min.y, o.b.min.y + 0.02 * S1, q.y);
-            if (vl > 1e-6 && wb > 0) add(v.multiplyScalar(lo / vl).transformDirection(o.m).multiplyScalar(lo * wb * o.w));
+            // (taken up softly over the first AVOID_CUP_SOFT in, as a cup's: 02's Felix's hand past his phone at 43.4 s)
+            const wS = AVOID_CUP_SOFT * S1, lp = lo < wS ? (lo * lo) / (2 * wS) : lo - wS / 2;
+            if (vl > 1e-6 && wb > 0) add(v.multiplyScalar(lo / vl).transformDirection(o.m).multiplyScalar(lp * wb * o.w));
           }
         }
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
@@ -2599,7 +2633,10 @@ export class Performer {
             const toSh = V(sh.x - o.c.x, 0, sh.z - o.c.z).normalize();
             const kr = Math.min(1, L / AXIS_NEAR);
             const dir = (L > 1e-6 ? d.multiplyScalar(kr / L) : V()).addScaledVector(toSh, 1 - kr).normalize();
-            add(dir.multiplyScalar((need - L) * wv * o.w));
+            // (taken up softly over its first AVOID_CUP_SOFT inside the clearance: at full rate from its edge, a hand sweeping
+            // past a cup turned aside at once, 4 cm between frames, 02's Felix's spread at 43.4 s)
+            const x = need - L, wS = AVOID_CUP_SOFT * S1;
+            add(dir.multiplyScalar((x < wS ? (x * x) / (2 * wS) : x - wS / 2) * wv * o.w));
           }
         }
         if (wSum < 1e-12) break;
