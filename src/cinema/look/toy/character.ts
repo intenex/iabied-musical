@@ -328,8 +328,10 @@ export function frameZY(z: THREE.Vector3, yHint: THREE.Vector3) {
 const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 
 /** smoothstep of x from a to b */
-/** a look round behind this far (rad, from the front) starts to turn the head back to the front: still, and walking */
-const BEHIND_FADE = { still: 2.45, walk: 2.85 };
+/** a look round behind this far (rad, from the front) starts to turn the head back to the front: still, and walking (from
+ * 2.45 and 2.85 the head came back across the last 0.3-0.7 rad, and as the body turned under a look behind it swung from
+ * one shoulder to the other at 13-17 rad/s: 13's June round her chair at 2.2 s, 08's Felix at 13.6 s) */
+const BEHIND_FADE = { still: 2.2, walk: 2.5 };
 /** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
  * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
 function neckLimit(x: number) {
