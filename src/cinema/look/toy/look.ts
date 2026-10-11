@@ -9,6 +9,7 @@ import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PRO
 import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
+import { night } from './set-night.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0 } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { DIMS, FACE, HAND, type CharId } from './rig.ts';
@@ -97,6 +98,17 @@ const CITY_KICK_JUNE = 0.35;
  * the door was 0.11 beside Felix's 0.27). So the family reads one brown wherever they stand, and the lamp-lit face keeps
  * its colour instead of washing out to pale peach.
  */
+/**
+ * the grey hour's daylight on the skin (set-night: the window's light up nearly fourfold, the room's sky light threefold,
+ * until the dawn's sun takes over): a face by the window (full within `near` m of the glass, gone by `far`) takes `direct`
+ * less of the direct light on its skin, and the warm key from the camera side is `key` less where the camera stands on
+ * the window's side of the face (the key and the window then light the same cheek). 18 at 6:09 read 0.50-0.54 at the
+ * window and 0.47-0.52 seen from it, the skin paling toward peach, against 0.34-0.40 elsewhere; now 0.36-0.42 in its own
+ * hue (17 at 5:51, its faces at the table, 0.01-0.02 darker). Only 17 and 18 and their sides are in the grey hour.
+ * `&toyskinday=direct,key[,far]` overrides (look-dev)
+ */
+const SKIN_DAY_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskinday')?.split(',').map(Number) : undefined;
+const SKIN_DAY = { direct: SKIN_DAY_Q?.[0] ?? 0.7, key: SKIN_DAY_Q?.[1] ?? 0.9, near: 0.6, far: SKIN_DAY_Q?.[2] ?? 3.2 };
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
@@ -1768,7 +1780,15 @@ class ToyLook implements Look {
       const excess = (Math.max(0, this.lampLevelAt(V(hips.x, c.headWorld().y, hips.z), faceFwd, true) - isoRef) / isoRef) * ref * lit;
       // (standing, not seated: the spot's own direct factor, exposeDirect)
       const flag = Math.max(EXPOSE.flagMin, (ref * (1 + EXPOSE.floor)) / (ref * (1 + EXPOSE.floor) + excess)) * (c.jointWorld('hips').y > SEAT_HIPS ? exposeDirect(eye) : 1);
-      c.setSkinDirect(flag);
+      // (the grey hour by the window: SKIN_DAY)
+      const ns = night(f.clock);
+      const gh = ns.grey * (1 - ns.dawn);
+      const winC = V(Math.min(WINDOW.x1, Math.max(WINDOW.x0, eye.x)), eye.y, WINDOW.glassZ);
+      const toWin = winC.clone().sub(eye).setY(0);
+      const winNear = gh * (1 - smooth01((toWin.length() - SKIN_DAY.near) / (SKIN_DAY.far - SKIN_DAY.near)));
+      const toCamH = cam.position.clone().sub(eye).setY(0).normalize();
+      const camWin = gh * Math.max(0, toCamH.dot(toWin.normalize()));
+      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear));
       // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
       // however far this one looks down: a high single and a level close light the same face the same)
       const fwdH = V(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
@@ -1778,7 +1798,7 @@ class ToyLook implements Look {
       const bulbLevel = bulbW.addScaledVector(back, Math.max(0.2, bb) - bb);
       const eW = UP_V.clone().multiplyScalar(EXPOSE.up).add(back).addScaledVector(bulbLevel, EXPOSE.lampSide).normalize();
       const eDir = toView(eW);
-      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye, openness(f.state, 'door')));
+      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye, openness(f.state, 'door')) * (1 - SKIN_DAY.key * camWin));
       // with the lamp off, a cool fill from the camera's side (the moon and the laptop's spill): the skin keeps its tone,
       // its lit cheek at about two-thirds of the lamp's instead of a third (10 after the switch, 13's dark opening read as
       // a much deeper brown, another person rather than a dark room)
