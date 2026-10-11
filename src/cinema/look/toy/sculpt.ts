@@ -139,6 +139,12 @@ export function faceAnchors(id: CharId): FaceAnchors {
   return a;
 }
 
+/** an ear's frame (s = 1 left, -1 right): at FACE.ear.c, turned a little forward */
+function earFrame(id: CharId, s: number) {
+  const E = FACE[id].ear;
+  return M4().makeTranslation(E.c[0] * s, E.c[1], E.c[2]).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
+}
+
 function headSculpt(id: CharId) {
   const F = FACE[id];
   const A = faceAnchors(id);
@@ -151,7 +157,7 @@ function headSculpt(id: CharId) {
   // ears: a rounded C, the bowl carved out, turned a little forward
   for (const s of [1, -1]) {
     const c: V3 = [F.ear.c[0] * s, F.ear.c[1], F.ear.c[2]];
-    const m = M4().makeTranslation(...c).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
+    const m = earFrame(id, s);
     T.add(xform(ellipsoid([0, 0, 0], F.ear.r), m), BI.head, 0.01, 0);
     const m2 = M4().makeTranslation(c[0] + 0.009 * s, c[1] + 0.001, c[2] + 0.002).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
     T.sub(xform(ellipsoid([0, 0, 0], [F.ear.r[0] * 0.5, F.ear.r[1] * 0.55, F.ear.r[2] * 0.5]), m2), 0.005);
@@ -1169,6 +1175,55 @@ function toGeoData(g: THREE.BufferGeometry, ms: number): GeoData {
   return { attrs, index: idx, ms };
 }
 
+/**
+ * SMALL HOLLOWS' OCCLUSION, by rays (the ear's bowl). bakeAO's five taps along the normal count a hollow's depth
+ * again at every tap, so anything deeper than reach * 2.3 / strength (2.3 mm on the head) sits at its floor: the ear's 7 mm
+ * bowl baked 0.25 all over, a flat dark disc in shadow (17 at 36 s, Felix's left ear), where the open sky over it is ~0.7.
+ * HOLLOW_AO casts `rays` cosine-spread rays out to `far` and counts what each meets, nearer hits more; the occlusion is
+ * 1 - str * (1 - seen), never under `floor`.
+ */
+const HOLLOW_AO = { rays: 24, far: 0.03, steps: 24, hit: 0.0003, start: 0.0008, soft: 1, str: 1, floor: 0.3 };
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+function hollowSeen(px: number, py: number, pz: number, nx: number, ny: number, nz: number, f: SDF, far = HOLLOW_AO.far, rays = HOLLOW_AO.rays) {
+  const { steps, hit, start } = HOLLOW_AO;
+  // a frame round the normal
+  const ax = Math.abs(nx) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let tx = ny * ax[2] - nz * ax[1], ty = nz * ax[0] - nx * ax[2], tz = nx * ax[1] - ny * ax[0];
+  const tl = Math.hypot(tx, ty, tz) || 1;
+  tx /= tl; ty /= tl; tz /= tl;
+  const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
+  let seen = 0;
+  for (let i = 0; i < rays; i++) {
+    // cosine-weighted (a disc's even spread lifted onto the hemisphere)
+    const r = Math.sqrt((i + 0.5) / rays), a = i * GOLDEN;
+    const u = r * Math.cos(a), v = r * Math.sin(a), w = Math.sqrt(Math.max(0, 1 - r * r));
+    const dx = tx * u + bx * v + nx * w, dy = ty * u + by * v + ny * w, dz = tz * u + bz * v + nz * w;
+    let t = start, met = far;
+    for (let k = 0; k < steps && t < far; k++) {
+      const d = f(px + dx * t, py + dy * t, pz + dz * t);
+      if (d < hit) { met = t; break; }
+      t += Math.max(d, 0.0006);
+    }
+    seen += met >= far ? 1 : (met / far) ** HOLLOW_AO.soft;
+  }
+  return seen / rays;
+}
+const hollowAO = (seen: number) => Math.max(HOLLOW_AO.floor, 1 - HOLLOW_AO.str * (1 - seen));
+
+/** the ears' occlusion by rays (HOLLOW_AO) within EAR_AO.near of the ear's lobe, blended into the head's by EAR_AO.fade */
+const EAR_AO = { near: 0.002, fade: 0.008 };
+function earHollows(g: THREE.BufferGeometry, id: CharId, f: SDF) {
+  const lobes = [1, -1].map((s) => xform(ellipsoid([0, 0, 0], FACE[id].ear.r), earFrame(id, s)));
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), A = g.getAttribute('ao') as THREE.BufferAttribute;
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    const k = 1 - ss(EAR_AO.near, EAR_AO.fade, Math.min(lobes[0](x, y, z), lobes[1](x, y, z)));
+    if (k <= 0) continue;
+    const ao = hollowAO(hollowSeen(x, y, z, N.getX(v), N.getY(v), N.getZ(v), f));
+    A.setX(v, A.getX(v) + (ao - A.getX(v)) * k);
+  }
+}
+
 function meshRigid(T: Tagged | SDF, cell: number, aoReach: number, aoStr: number, aoField?: SDF, bb?: [V3, V3]) {
   const f = T instanceof Tagged ? T.eval : T;
   const box = bb ?? (T instanceof Tagged ? ([T.S.min, T.S.max] as [V3, V3]) : BIG);
@@ -1316,7 +1371,9 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       const T = headSculpt(id);
       const hf = HAIR[id]().eval;
       const hfield = T.eval;
-      g = meshRigid(T, 0.0019, 0.004, 0.55, sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z))), [T.S.min, T.S.max]);
+      const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z)));
+      g = meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
+      earHollows(g, id, aoF);
       break;
     }
     case 'hair': {
