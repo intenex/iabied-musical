@@ -11,7 +11,7 @@ import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0 } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import type { CharId } from './rig.ts';
+import { DIMS, FACE, type CharId } from './rig.ts';
 
 /**
  * THE DESIGNER TOY LOOK for the book scenes (src/show/stage/look.ts is the contract): toy-set's
@@ -378,7 +378,7 @@ interface Blocker {
 }
 /** what a shot searched for once: the over-the-shoulder's angle, or a single's swing round its subject */
 interface ShotPlan {
-  ots?: { D: number; th: number; hk: number };
+  ots?: { D: number; th: number; hk: number; fov?: number; third?: number };
   /** an over-the-shoulder that found no clear place to stand plays as a single on its subject */
   asSingle?: boolean;
   /** a single's swing round its subject, dolly, rise, and how much of its lead room toward the other it keeps */
@@ -387,6 +387,8 @@ interface ShotPlan {
   insertAng?: number;
   /** a portrait two-shot that couldn't hold both faces, planned as an over-the-shoulder on its subject */
   twoAs?: boolean;
+  /** a single or close that couldn't clear the other actor, played as an over-the-shoulder over them (OTHER_OTS) */
+  asOts?: boolean;
   /** the wide the shot is framed from when it's covered from the other side of its line (FG_SIDE) */
   base?: CamPose;
 }
@@ -401,6 +403,10 @@ interface PlanSample {
   crown: THREE.Vector3;
   cam: CamPose;
   blockers: Blocker[];
+  /** the other actor's body as capsules (bodyOf: the QA's solids), for OTHER_OTS */
+  body?: Capsule[];
+  /** the other actor's own head (a single's b may stand in for whom the subject looks at) */
+  ob?: THREE.Vector3;
   /** points of big props standing between people (the box and its plant): never over a face */
   cover: THREE.Vector3[];
   /** the front door's leaf, standing open at this moment (world → leaf space), or null when it's shut */
@@ -466,6 +472,9 @@ class ToyLook implements Look {
     // 2. the shot's plan: anything searched (the over-the-shoulder angle, a swing that clears the other's
     // props from the edge) is chosen once per shot from poses sampled across it, so nothing pops mid-shot
     const plan = this.shotPlan(f, ctx, cams, P, cin.aspect);
+    // (the shot as it plays, for the QA: window.__toyPlayed, its kind on the plan: a single turned over the other actor
+    // plays as an over-the-shoulder, OTHER_OTS, their shoulder in the foreground on purpose)
+    if (typeof window !== 'undefined') (window as unknown as { __toyPlayed?: { t0: number; kind: string } }).__toyPlayed = { t0: f.shot.t0, kind: playedKind(f.shot.kind, plan) };
     // (the heads as the camera follows them: STEADY)
     // (the camera's moment: inside the shot. A frame takes its shot from frameT, and its first and last sub-frames may
     // lie just outside it; the camera holds at the shot's ends for them rather than reading a moment of another shot)
@@ -506,6 +515,10 @@ class ToyLook implements Look {
       console.warn(`[toy-intrude] t ${f.t.toFixed(2)} ${bl.map((x) => x.by + ':' + x.pts.length).join(',')} intrusion ${intrusion(cam, bl, cin.aspect).toFixed(3)}`);
     }
     if (DEBUG_SUB) console.warn(`[toy-sub] t ${f.t.toFixed(4)} k ${sub.k} ${f.shot.kind} ${f.shot.t0.toFixed(2)} pos ${cam.pos.toArray().map((x) => x.toFixed(4))} target ${cam.target.toArray().map((x) => x.toFixed(4))} fov ${cam.fov.toFixed(2)} cam0 ${cam0.pos.toArray().map((x) => x.toFixed(3))} heads ${[...this.chars].map(([id, c]) => id + ':' + c.headWorld().toArray().map((x) => x.toFixed(3)).join(',')).join(' ')}`);
+    if (DEBUG_CAM && sub.k === 0 && f.shot.other && f.shot.subject && posed[f.shot.subject]) {
+      const bo = this.bodyOf(f.shot.other);
+      if (bo) console.warn(`[toy-othershare] t ${f.t.toFixed(2)} ${f.shot.kind} ${f.shot.subject} ${otherRayShare(cam, bo, posed[f.shot.subject], cin.aspect).toFixed(3)}`);
+    }
     if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-final] t ${f.t.toFixed(2)} ${f.shot.kind} pos ${cam.pos.toArray().map((x) => x.toFixed(3))} target ${cam.target.toArray().map((x) => x.toFixed(3))} fov ${cam.fov.toFixed(1)}`);
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
@@ -588,6 +601,37 @@ class ToyLook implements Look {
       present: (name) => this.set.prop(name)?.obj.visible ?? false,
     };
     return { ctx, cam0, heads0 };
+  }
+
+  /**
+   * an actor's body at the pose now as the QA's solids have it (qa.ts castSolids: the cranium, the neck, the chest, waist
+   * and pelvis as capsules across the shoulders' line, the arms and legs as capsules joint to joint, the hands), or undefined
+   */
+  private bodyOf(id: string | undefined): Capsule[] | undefined {
+    const c = id ? this.chars.get(id) : undefined;
+    if (!c || !c.root.visible) return undefined;
+    const d = DIMS[c.id], S = c.S;
+    const j = (b: Parameters<ToyCharacter['jointWorld']>[0]) => c.jointWorld(b);
+    const cap = (p0: THREE.Vector3, p1: THREE.Vector3, r: number): Capsule => ({ p0, p1, r });
+    c.headGroup.updateWorldMatrix(true, false);
+    const F = FACE[c.id].cranium, hk = V().setFromMatrixScale(c.headGroup.matrixWorld).x;
+    const head = V(...F.c).applyMatrix4(c.headGroup.matrixWorld);
+    const lat = j('upperR').sub(j('upperL')).setY(0);
+    if (lat.lengthSq() < 1e-8) lat.set(1, 0, 0);
+    lat.normalize();
+    // (an ellipsoid as a capsule across: its width, its height for the radius)
+    const ell = (p: THREE.Vector3, r: readonly number[]) => {
+      const rr = Math.max(r[1], r[2]) * S, h = Math.max(0, r[0] * S - rr);
+      return cap(p.clone().addScaledVector(lat, -h), p.clone().addScaledVector(lat, h), rr);
+    };
+    const out: Capsule[] = [cap(head, head, ((F.r[0] + F.r[1] + F.r[2]) / 3) * hk), cap(j('neck'), j('head'), d.neckR * 0.85 * S), ell(j('chest'), d.chestR), ell(j('spine'), d.waist), ell(j('hips'), d.pelvis)];
+    for (const sd of ['L', 'R'] as const) {
+      out.push(cap(j(`upper${sd}`), j(`fore${sd}`), d.upperR * S), cap(j(`fore${sd}`), j(`hand${sd}`), (d.upperR - 0.003) * S));
+      out.push(cap(j(`thigh${sd}`), j(`shin${sd}`), d.thighR * S), cap(j(`shin${sd}`), j(`foot${sd}`), d.kneeR * S));
+      const h = j(`hand${sd}`), fd = h.clone().sub(j(`fore${sd}`)).normalize();
+      out.push(cap(h, h.clone().addScaledVector(fd, 0.07 * S * d.hand), 0.022 * S * d.hand));
+    }
+    return out;
   }
 
   /** an insert's prop's heart (where its macro close aims) with the cast posed at f: in the hand, or where it rests */
@@ -717,15 +761,14 @@ class ToyLook implements Look {
   private lookOfShot = new Map<string, string | null>();
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
-    const k0 = plan.twoAs && f.shot.kind === 'two' ? 'ots' : f.shot.kind;
-    const kind = plan.asSingle && k0 === 'ots' ? 'single' : k0;
+    const kind = playedKind(f.shot.kind, plan);
     const shot = kind === f.shot.kind ? f.shot : ({ ...f.shot, kind } as typeof f.shot);
     if (kind === 'single' || kind === 'close') heads = this.standIn(f.shot, heads, f.t);
     let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
     const b = f.shot.other ? heads[f.shot.other] : undefined;
-    if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot);
+    if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot, plan.ots.fov, plan.ots.third);
     if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle({ ...f, shot }, cam) ?? cam;
     if ((kind === 'close' || kind === 'single') && a && plan.adj) {
       const crown = this.steadyFace ? this.steadyFace.crown.clone() : f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
@@ -856,7 +899,7 @@ class ToyLook implements Look {
    */
   /** a plan's camera at one of its samples (as shotCam frames it) */
   private plannedCam(pl: ShotPlan, sm: PlanSample, base: CamPose, P: boolean, aspect: number): CamPose {
-    if (pl.ots && sm.b) return otsPose(sm.a, sm.b, base.pos, P, pl.ots.D, pl.ots.th, pl.ots.hk, sm.shot);
+    if (pl.ots && sm.b) return otsPose(sm.a, pl.asOts && sm.ob ? sm.ob : sm.b, base.pos, P, pl.ots.D, pl.ots.th, pl.ots.hk, sm.shot, pl.ots.fov, pl.ots.third);
     if (pl.adj) return adjustCam(sm.cam, sm.a, swingAt(pl.adj, sm.t), pl.adj.k, pl.adj.dy, pl.adj.lead ?? 1, sm.b, aspect, pl.adj.z ?? 1, sm.crown);
     return sm.cam;
   }
@@ -950,7 +993,8 @@ class ToyLook implements Look {
           const ts = sh.t0 + (t1 - sh.t0) * k;
           const fs = frameAtT(f, ts);
           const holds = this.perf.pose(fs, pctx);
-          const heads = subjectKind === 'ots' ? this.headsNow() : this.standIn(sh, this.headsNow(), ts);
+          const hn = this.headsNow();
+          const heads = subjectKind === 'ots' ? hn : this.standIn(sh, hn, ts);
           const a = heads[sh.subject!];
           const b = sh.other ? heads[sh.other] : undefined;
           if (!a) continue;
@@ -959,7 +1003,7 @@ class ToyLook implements Look {
           if (P && subjectKind !== 'ots') cam = this.portraitSingle({ ...fs, shot }, cam) ?? cam;
           const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject!)!.headQuat()).setY(0).normalize();
           const crown = this.chars.get(sh.subject!)!.crownWorld();
-          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts) });
+          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), body: this.bodyOf(sh.other), ob: sh.other ? hn[sh.other] : undefined, cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts) });
         }
         return out;
       };
@@ -1015,6 +1059,21 @@ class ToyLook implements Look {
       // (a frame the coats fill takes a face a little past three-quarters over it: 10's portrait two-shot at 14.9 s)
       const faceOk = FACE_MAX + (c0 >= FG_SIDE.full ? FG_SIDE.fullSlack : 0);
       if (c1 < c0 * FG_SIDE.better && p1 <= faceOk && pMax <= faceOk + FG_SIDE.turn) ({ pl, samples } = { pl: { ...r.pl, base: mb }, samples: r.samples });
+    }
+    // a single or close that can't clear the other actor (OTHER_OTS: their body on a fifth of the frame and never off
+    // it) is framed over them on purpose, as an over-the-shoulder: 10's singles on Okafor at the front door, Felix
+    // between the lens and him (his head and shoulder on 22-28% of the frame); the shot plays as one (shotCam)
+    if ((kindP === 'single' || kindP === 'close') && pl.adj && samples.length && samples.every((sm) => sm.ob && sm.body)) {
+      const base = pl.base ?? base0;
+      const shares = samples.map((sm) => otherRayShare(this.plannedCam(pl, sm, base, P, aspect), sm.body!, sm.a, aspect));
+      if (DEBUG_CAM) console.warn(`[toy-asots] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} other ${shares.map((x) => x.toFixed(2)).join(',')}`);
+      if (Math.max(...shares) > OTHER_OTS.share && Math.min(...shares) > OTHER_OTS.hold) {
+        // (the subject as big in the frame as the single had them)
+        const size = samples.reduce((acc, sm) => { const c = this.plannedCam(pl, sm, base, P, aspect); return acc + headSize(c, sm.a); }, 0) / samples.length;
+        const ots = bestAsOts(samples.map((sm) => ({ ...sm, b: sm.ob })), base.pos, P, aspect, size);
+        if (DEBUG_CAM) console.warn(`[toy-asots] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} size ${size.toFixed(3)} ots ${JSON.stringify(ots)}`);
+        if (ots.ok) pl = { ...pl, ots: { D: ots.D, th: ots.th, hk: ots.hk, fov: ots.fov, third: ots.third }, asOts: true };
+      }
     }
     Object.assign(plan, pl);
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
@@ -1723,6 +1782,157 @@ function otherInFrame(c: CamPose, b: THREE.Vector3 | undefined, aspect: number) 
   return Math.max(0, w - SINGLE_SLIVER);
 }
 
+/**
+ * a single or close-up whose best plan still has the other actor on more than `share` of the frame, and never less
+ * than `hold` of it all through the shot (they can't be cleared: they're there the whole shot), plays as an
+ * over-the-shoulder over them (ShotPlan.asOts). The share as the QA's other-in-single counts it: rays through a
+ * gx×gy grid that meet the other's body before the subject (10's Okafor singles: 17-22% and 22-26% at the plan's
+ * samples, the QA's 22% and 28%; 10's Felix single at 29.4 s, 6-13%, stays a single)
+ */
+const OTHER_OTS = { share: 0.2, hold: 0.15, gx: 16, gy: 9 };
+/** the kind a shot plays as on its plan (a portrait two-shot as an over-the-shoulder, an over-the-shoulder with no place
+ * to stand as a single, a single that can't clear the other as an over-the-shoulder) */
+function playedKind(kind: string, plan: ShotPlan) {
+  const k0 = plan.twoAs && kind === 'two' ? 'ots' : kind;
+  return plan.asSingle && k0 === 'ots' ? 'single' : plan.asOts && (k0 === 'single' || k0 === 'close') ? 'ots' : k0;
+}
+/** a capsule (a sphere when p0 = p1): the other actor's body as the QA's solids have it (qa.ts castSolids) */
+type Capsule = { p0: THREE.Vector3; p1: THREE.Vector3; r: number };
+function otherRayShare(c: CamPose, body: Capsule[], a: THREE.Vector3, aspect: number) {
+  const cam = camOf(c, aspect);
+  const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
+  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2).negate();
+  // (nearer than the subject: the QA counts the ray's first hit)
+  const da = a.distanceTo(c.pos);
+  let n = 0;
+  const d = V();
+  for (let j = 0; j < OTHER_OTS.gy; j++)
+    for (let i = 0; i < OTHER_OTS.gx; i++) {
+      const u = (((i + 0.5) / OTHER_OTS.gx) * 2 - 1) * tanH, w = (((j + 0.5) / OTHER_OTS.gy) * 2 - 1) * tanV;
+      d.copy(fwd).addScaledVector(right, u).addScaledVector(up, w).normalize();
+      if (body.some((k) => rayCapsule(c.pos, d, da, k))) n++;
+    }
+  return n / (OTHER_OTS.gx * OTHER_OTS.gy);
+}
+/** whether the ray o + d·t, t in [0.02, tMax], passes within the capsule's radius of its segment */
+const capE = V(), capW = V(), capQ = V(), capR = V();
+function rayCapsule(o: THREE.Vector3, d: THREE.Vector3, tMax: number, k: Capsule) {
+  // (closest points of the ray's segment and the capsule's: the standard segment-segment solution)
+  const e = capE.subVectors(k.p1, k.p0), w0 = capW.subVectors(o, k.p0);
+  const B = d.dot(e), C = e.dot(e), D = d.dot(w0), E = e.dot(w0);
+  const den = C - B * B;
+  let t: number;
+  if (C < 1e-9) t = -D;
+  else if (den < 1e-9) t = 0.02;
+  else {
+    t = (B * E - C * D) / den;
+    const sK = (E - B * D) / den;
+    if (sK < 0 || sK > 1) t = B * Math.min(1, Math.max(0, sK)) - D;
+  }
+  t = Math.min(tMax, Math.max(0.02, t));
+  const sK = C < 1e-9 ? 0 : Math.min(1, Math.max(0, (E + B * t) / C));
+  return capQ.copy(o).addScaledVector(d, t).distanceTo(capR.copy(k.p0).addScaledVector(e, sK)) < k.r;
+}
+/** the nearest the lens comes to a body's surface (m) */
+function bodyGap(p: THREE.Vector3, body: Capsule[]) {
+  let m = Infinity;
+  for (const k of body) {
+    const e = capE.subVectors(k.p1, k.p0), C = e.dot(e);
+    const sK = C < 1e-9 ? 0 : Math.min(1, Math.max(0, capW.subVectors(p, k.p0).dot(e) / C));
+    m = Math.min(m, p.distanceTo(capR.copy(k.p0).addScaledVector(e, sK)) - k.r);
+  }
+  return m;
+}
+/** a subject's head in the frame: its angular radius over the half-height of the lens */
+function headSize(c: CamPose, a: THREE.Vector3) {
+  return Math.atan(0.2 / Math.max(0.2, a.distanceTo(c.pos))) / ((c.fov * Math.PI) / 360);
+}
+/** the open leaf on the frame before the subject: the share of the QA's ray grid meeting it nearer than them */
+function leafShare(c: CamPose, aspect: number, a: THREE.Vector3, leaf: THREE.Matrix4 | null | undefined) {
+  if (!leaf) return 0;
+  const o = c.pos.clone().applyMatrix4(leaf);
+  const q = camOf(c, aspect).quaternion;
+  const rot = new THREE.Quaternion().setFromRotationMatrix(leaf);
+  const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
+  const da = a.distanceTo(c.pos);
+  let n = 0;
+  for (let j = 0; j < OTHER_OTS.gy; j++)
+    for (let i = 0; i < OTHER_OTS.gx; i++) {
+      const u = ((i + 0.5) / OTHER_OTS.gx) * 2 - 1, v = ((j + 0.5) / OTHER_OTS.gy) * 2 - 1;
+      leafRay.set(o, V(u * tanH, v * tanV, -1).normalize().applyQuaternion(q).applyQuaternion(rot));
+      if (leafRay.intersectBox(LEAF_BOX, leafHit) && leafHit.distanceTo(o) < da) n++;
+    }
+  return n / (OTHER_OTS.gx * OTHER_OTS.gy);
+}
+
+/**
+ * a single turned over the other actor (OTHER_OTS): the over-the-shoulder the director asked for. Their shoulder and the
+ * back of their head a soft foreground of `fg` of the frame, never nearer the lens than `gap` (m); the subject's head
+ * on the third away from them (`third` of the half-width out), as big as the single had it, the face clear (no leaf,
+ * no prop, no other's head over it, `leaf`: at most this share of the frame the open door's leaf), on the master's side
+ * of the line. Searched over the lens (`lens`), the distance behind the other (D), the swing (th) and the height (hk).
+ */
+const AS_OTS = { fg: [0.14, 0.24] as [number, number], gap: 0.45, third: { land: 1 / 3, port: 0.12 }, lens: { land: [17, 20, 23, 26, 30], port: [30, 35, 40] }, D: [0.35, 0.5, 0.65, 0.8, 1.0, 1.25, 1.5, 1.8], leaf: 0.04, maxErr: 3 };
+function bestAsOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspect: number, size: number) {
+  const third = P ? AS_OTS.third.port : AS_OTS.third.land;
+  const [lo, hi] = AS_OTS.fg;
+  const mid = (lo + hi) / 2;
+  const score = (D: number, th: number, hk: number, fov: number, fine: boolean) => {
+    let err = 0.2 * hk;
+    for (const s of samples) {
+      if (!s.b || !s.body) continue;
+      const c = otsPose(s.a, s.b, widePos, P, D, th, hk, s.shot, fov, third);
+      if (!clearOf(c.pos, s.b) || !camClearAt(c.pos, s.a, s.leaf)) return Infinity;
+      const gap = bodyGap(c.pos, s.body);
+      if (gap < AS_OTS.gap) err += 10 * (AS_OTS.gap - gap);
+      const prof = profileOf(c, s.a, s.face);
+      err += 0.3 * prof + 4 * Math.max(0, prof - FACE_MAX);
+      err += 2 * Math.abs(Math.log(headSize(c, s.a) / Math.max(1e-3, size)));
+      err += 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 6 * Math.max(0, leafShare(c, aspect, s.a, s.leaf) - AS_OTS.leaf);
+      err += 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS);
+      if (!fine) continue;
+      const fg = otherRayShare(c, s.body, s.a, aspect);
+      err += 20 * (Math.max(0, lo - fg) + Math.max(0, fg - hi)) + 5 * Math.abs(fg - mid);
+    }
+    return err / Math.max(1, samples.length);
+  };
+  // (coarse: everything but the foreground's share; then the share over the best few)
+  const cand: { D: number; th: number; hk: number; fov: number; e: number }[] = [];
+  for (const fov of P ? AS_OTS.lens.port : AS_OTS.lens.land)
+    for (const D of AS_OTS.D)
+      for (const hk of [0, 0.35, 0.7])
+        for (let th = 0.08; th <= 1.0; th += 0.04) {
+          const e = score(D, th, hk, fov, false);
+          if (e < Infinity) cand.push({ D, th, hk, fov, e });
+        }
+  cand.sort((x, y) => x.e - y.e);
+  let best = { D: 0, th: 0, hk: 0, fov: 0, third, err: Infinity, ok: false, fg: 0 };
+  const fine: { k: (typeof cand)[number]; e: number }[] = [];
+  const t0 = performance.now();
+  for (const k of cand.slice(0, 500)) {
+    const e = score(k.D, k.th, k.hk, k.fov, true);
+    fine.push({ k, e });
+    if (e < best.err) best = { ...k, third, err: e, ok: false, fg: 0 };
+  }
+  // (then the swing to a hundredth: in a doorway the other's shoulder is on one side and the open leaf on the other,
+  // 0.08 rad between them: 10's Okafor, Felix 23% → 15% of the frame as the leaf comes in from 0 to 19%)
+  if (best.err < Infinity) {
+    const b0 = best;
+    for (let th = b0.th - 0.04; th <= b0.th + 0.04 + 1e-9; th += 0.01) {
+      const e = score(b0.D, th, b0.hk, b0.fov, true);
+      if (e < best.err) best = { ...b0, th, err: e };
+    }
+  }
+  if (DEBUG_CAM) console.warn(`[toy-asots-top] ${fine.sort((x, y) => x.e - y.e).slice(0, 6).map((x) => `D${x.k.D} th${x.k.th.toFixed(2)} hk${x.k.hk} fov${x.k.fov} coarse ${x.k.e.toFixed(2)} fine ${x.e.toFixed(2)}`).join(' | ')} (of ${cand.length}; ${(performance.now() - t0).toFixed(0)} ms); th ${best.th.toFixed(2)}`);
+  if (best.err < Infinity) {
+    const fgs = samples.filter((s) => s.b && s.body).map((s) => otherRayShare(otsPose(s.a, s.b!, widePos, P, best.D, best.th, best.hk, s.shot, best.fov, third), s.body!, s.a, aspect));
+    best.fg = fgs.reduce((x, y) => x + y, 0) / Math.max(1, fgs.length);
+    best.ok = best.err <= AS_OTS.maxErr && best.fg >= lo * 0.7 && best.fg <= hi * 1.2;
+  }
+  return best;
+}
+
 /** how much of a prop stands in front of the subject's face from a camera (share of its points inside the face's disc) */
 function faceCover(c: CamPose, a: THREE.Vector3, pts: THREE.Vector3[]) {
   if (!pts.length) return 0;
@@ -1837,15 +2047,25 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
  * the subject (a) by the pair's distance plus D, its height from the subject's eyes toward the other's by hk
  * (seen past a standing actor, the camera stands too)
  */
-function otsPose(a: THREE.Vector3, b: THREE.Vector3, widePos: THREE.Vector3, P: boolean, D: number, th: number, hk: number, shot: { push: number; u: number }): CamPose {
+function otsPose(a: THREE.Vector3, b: THREE.Vector3, widePos: THREE.Vector3, P: boolean, D: number, th: number, hk: number, shot: { push: number; u: number }, lens?: number, third?: number): CamPose {
   const ab = b.clone().sub(a).setY(0);
   const toB = ab.clone().normalize();
   const side = sideOf(a, b, widePos);
-  const fov = P ? 40 : 30;
+  const fov = lens ?? (P ? 40 : 30);
   const dir = toB.clone().multiplyScalar(Math.cos(th)).addScaledVector(side, Math.sin(th));
   const pos = a.clone().addScaledVector(dir, ab.length() + D);
   pos.y = a.y + 0.1 + hk * (b.y - a.y);
   const target = a.clone().add(V(0, -0.06, 0)).addScaledVector(side.clone().negate(), P ? 0 : 0.12);
+  if (third !== undefined) {
+    // (aimed so the subject's head sits `third` of the half-width out from the middle, on the side away from the
+    // foreground actor: an over-the-shoulder made of a single, AS_OTS)
+    const f0 = a.clone().sub(pos).setY(0).normalize();
+    const r = V(-f0.z, 0, f0.x);
+    const xa = b.clone().sub(pos).dot(r) > 0 ? -1 : 1;
+    const al = Math.atan(third * Math.tan((fov * Math.PI) / 360) * (P ? 9 / 16 : 16 / 9));
+    const f = f0.multiplyScalar(Math.cos(al)).addScaledVector(r, -xa * Math.sin(al));
+    target.copy(pos).addScaledVector(f, Math.hypot(a.x - pos.x, a.z - pos.z)).setY(a.y - 0.06);
+  }
   const push = shot.push * Math.min(1, shot.u);
   pos.lerp(target, 0.1 * push);
   return { pos, target, fov, focus: pos.distanceTo(a) };
