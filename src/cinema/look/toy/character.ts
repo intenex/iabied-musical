@@ -445,9 +445,12 @@ export class ToyCharacter {
       inv.push(new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
     }
     const skeleton = new THREE.Skeleton(this.bones, inv);
+    // (?toyhide=neck,top: hide pieces by name, for looking inside a figure)
+    const hide = typeof location !== 'undefined' ? new Set((new URLSearchParams(location.search).get('toyhide') ?? '').split(',')) : new Set<string>();
     const skinned = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => {
       const mesh = new THREE.SkinnedMesh(g, m);
       mesh.name = name;
+      mesh.visible = !hide.has(name);
       mesh.bind(skeleton, new THREE.Matrix4());
       mesh.frustumCulled = false;
       mesh.castShadow = true;
@@ -459,6 +462,7 @@ export class ToyCharacter {
     const rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, name: string) => {
       const mesh = new THREE.Mesh(g, m);
       mesh.name = name;
+      mesh.visible = !hide.has(name);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       parent.add(mesh);

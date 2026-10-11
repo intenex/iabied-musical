@@ -504,14 +504,18 @@ function outerPiece(id: CharId): Skinned {
     const rolls: SDF[] = [];
     for (const s of [1, -1]) {
       const p = collarPts(s);
-      p.push([0.06 * s, hy + d.neck + 0.01, -0.012], [0.0, hy + d.neck + 0.02, -0.055]);
-      rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02], 0.008));
+      // (round the back of the neck outside its skin: ending at the nape inside it, the roll's cap came out through the
+      // skin there as a dark round pit, in every shot from behind: 06, 10, 13)
+      p.push([0.06 * s, hy + d.neck + 0.01, -0.012], [0.05 * s, hy + d.neck + 0.008, -0.064], [0.0, hy + d.neck + 0.004, -0.082]);
+      rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02, 0.02], 0.008));
     }
     const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.009));
     const f = sdf((x, y, z) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
-      for (const roll of rolls) r = smin(r, roll(x, y, z), 0.008);
+      // (blended in more softly behind the neck, where the roll lies on the back: a sharp join shaded as a black groove)
+      const kb = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
+      for (const roll of rolls) r = smin(r, roll(x, y, z), kb);
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       return smax(r, hemY - y, 0.006);
     }, BODY_BB);
@@ -552,7 +556,8 @@ function outerPiece(id: CharId): Skinned {
       const xA = (openW(yA) + 0.006) * s, xB = (openW(yB) + 0.022) * s;
       const zA = frontZ(torsoF, xA, yA, 0.4, -0.1);
       const zB = frontZ(torsoF, xB, yB, 0.4, -0.1);
-      collar.push(chain([[xA, yA, zA + 0.002], [xB, yB, zB + 0.002], [0.074 * s, hy + d.neck - 0.006, 0.0], [0.04 * s, hy + d.neck + 0.014, -0.045], [0, hy + d.neck + 0.018, -0.055]], [0.006, 0.011, 0.013, 0.013, 0.013], 0.006));
+      // (round the back of the neck outside its skin, not inside it: the collar stopped at the sides of his neck)
+      collar.push(chain([[xA, yA, zA + 0.002], [xB, yB, zB + 0.002], [0.074 * s, hy + d.neck - 0.006, 0.0], [0.054 * s, hy + d.neck + 0.006, -0.06], [0, hy + d.neck + 0.0, -0.077]], [0.006, 0.011, 0.013, 0.014, 0.016], 0.006));
     }
     const py = hy + 0.16;
     const pz = frontZ(torsoF, 0.062, py, 0.4, -0.1);
@@ -590,8 +595,9 @@ function outerPiece(id: CharId): Skinned {
         const x = (openW(y) + 0.008) * s;
         return [x, y, frontZ(torsoF, x, y, 0.4, -0.1) - 0.003];
       });
-      p.push([0.064 * s, hy + d.neck, -0.02], [0, hy + d.neck + 0.012, -0.06]);
-      shawl.push(chain(p, [0.008, 0.012, 0.015, 0.017, 0.019, 0.02, 0.02], 0.008));
+      // (round the back of the neck outside its skin, as June's roll: its cap came out through the nape)
+      p.push([0.064 * s, hy + d.neck, -0.02], [0.052 * s, hy + d.neck + 0.008, -0.066], [0, hy + d.neck + 0.012, -0.088]);
+      shawl.push(chain(p, [0.008, 0.012, 0.015, 0.017, 0.019, 0.02, 0.02, 0.02], 0.008));
     }
     const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.016));
     const turned = cuffs.map((c) => cone(addv(c.end, c.dir, -0.03), c.end, d.wristR + 0.034, d.wristR + 0.036));
