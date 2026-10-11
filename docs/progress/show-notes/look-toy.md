@@ -60,20 +60,43 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
 
 ## toy-cast now
 
-Owner: **toy-cast** (character, rig, sculpt, materials, bake, worker, poses, perform and the labs), since 2026-10-10. Scratch `<M>/toy-cast/` (`<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/db9723b4-f8ad-4c0f-a332-81ee67adbbf8/scratchpad`). Tools in `<M>/toy-cast/tools/`:
-- `posejump.mts book-NN t0 t1 --step 0.002 [--port] [--who ID] --rel --stages`: poses the scene (no render, `?toyposelog`) on a fine grid; `--rel` prints every step its neighbours don't carry (> 0.8 cm and > 2.5× either neighbour), `--stages` which stage of bodyFor/pose made it (base, beats+gesture, hands, op, switch, avoid, apart, keep, posed, table, reach, fore). The fastest way to find a pop's cause. `--face` face/head speeds and yaw rates, `--legs`/`--arms` limb extension.
-- `jsweep.sh <tag> [base]`: toy-props' jump check over 00–13, 09b and the sides, 3 at a time, then `jcount.py` per video (in-frame ≥ 3 cm / between ≥ 2 cm, per aspect); `jlist.py <dir> land|port` lists them. A worktree on :5193 (`<M>/toy-cast/wt`, `vite --port 5193`) lets a sweep run at a commit while the main tree is edited.
-- `qacast.sh <tag> <videos>`: the cast contact kinds only (fast); `heads.mts` real vs approxHeadPure heads; `seated.mts` seated head offsets; `dbg.mts`/`qlog.mts` frames with a debug flag/query, console filtered.
-
-- **Job 1 done (13's portrait doubles):** June's whole-body doubles at 2.1/2.9 s were the walk's hip sway switching stance feet and the arrival handover; also the corner headings, foot pitch, leg reach, sole push, walk-time quantization. Fresh chunks `<M>/toy-cast/c13/{port,land}.mp4` (1.8–3.4 s), single images in both.
-- **The global cast classes (director's priority, 2026-10-10), one commit each:** d984c27f soft IK + head/eye behind fade; 2133dad5 walks/sits/facings/eye-lines/talk beats/table hands; b79b1332 + 8333fe00 hip sway cap and the step-planned hip height; b908a43a heads (direction-space eye-line blend, soft neck limit, walking head follow); 36da9225 the rest pose's talking-chin blend (June's arms at 9.67/18.73 in every scene); 6f51fa50 exact sit ends (the chair and seated body flicked 32 cm at every sit after a walk) + shared scans; fd60dd81 approxHeadPure (toy-camera's estimate: continuous, follows the posed head); 2ed12dc7 hands at the table (June's laptop hand class, 47 of 111 records); 2ec36737 solved leans, reach goals, box carry timing; 23411b1b per-part table clearance; c88d30fb holds (box put-down, mic, chest rule, elbow lift, pick clearance, door edge reach); 75283292 cup axis push.
-- **Since (2026-10-10/11), each accepted by the director:** 5dffc457 put-down prop out of the hand's way until withdrawn; d045b384 collars/rolls round the back of the neck (June's nape pit); e3e00228 markSpot per actor; 21b7556d big walk turn-ins paced; c92c81c3 eye-lines turn round the front; c56c8890 looks at the prop itself; 59a0b5b1 seated reaches on the rig's shoulder (`ToyCharacter.shoulderFor`), Newton reach pass; f0e2b1bf head follows its look while walking (r1's look); cb0806a0 eye-lines off someone who leaves; bcea172d walking behind-fade from 2.85 rad (08's look over the shoulder); 0a487036 Okafor's neck foot and pyjama collar; cd63cf1e collars lie down onto the shirt at the back (Felix's two-lobed hole in 06 r2).
-- **Jump counts (cast, per aspect, in ≥ 3 cm / between ≥ 2 cm, 00-13, 09b and the sides):** 536235b2 386 / 729; 8333fe00 16 / 95; 5dffc457 4 / 37 (land); bcea172d 3 / 25 land, 3 / 26 port. Sweeps `<M>/toy-cast/js-<tag>/` (`fasweepN.sh` adds face-away).
-- **In the tree, next commits (01 batch, director's order 01 → 10 → 13 → 02 → 04/07 → 05 → 09):** slab landings (the hand tilts on a page's grip, lets go 1.2 cm up, comes within 1.2 cm of flat props while landing: 01's letter); cups let go of outward first (13's 67.1 s glass); the page read and shown lower (01's 19.4 s, portrait); props fade from the obstacles as anyone takes them, and a wider blend at a flat prop's edges (04/07/12 25.5 s); the table's underside (13 8.6 s, 10 49.0 s). The builder `<M>/toy-cast/split2/build2.py <classes>` makes each cumulative state for its own sweep.
-- **Open, asked of others:** a pure prop presence for the pose (ctx.present reads the last render's visibility: 01's 28.56 s, toy-props); 01's box reach (June's spot now -0.58, 6f6cc03b).
-- **Cast QA (contact kinds):** 0 on 02-11; 01 its 4 known self-contacts; 12 its known phone put-down; 13 the 67.1 s glass (fixed in the tree).
-- **Pure-pose rule (toy-camera relies on it):** pose() carries no state between calls; the only caches are per scene (scans, eye-line tracks, arrival facings, exits). Exception still open: ctx.present (above).
-- **Then:** 13 clean -> tell toy-camera; job 3 (11, 12, 14-19 and their sides) with toy-props' lists.
+Owner: **toy-cast** (character, rig, bake, worker, poses, perform and the labs; sculpt and materials went to toy-cloth on 2026-10-11), since 2026-10-10. Scratch `<M>/toy-cast/` (`<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/db9723b4-f8ad-4c0f-a332-81ee67adbbf8/scratchpad`).
+- **Running jobs:** one headless job at a time (toy-qa, frames or render), `--workers 2` or fewer, in the foreground (the director's rule). `tools/qa1.sh <tag> <base> <video>` runs jump, strobe and snap on one film into `qa-<tag>/`.
+- **Worktrees:** `wt` :5193, `wt2` :5194 (HEAD, the baseline), `wt3` :5195 (the state under test), `wt5` :5189 (debug builds: `split2/dbg.py` adds `fing` to the pose log). `wt4` :5196 is idle.
+- **Tools** (`<M>/toy-cast/tools/`):
+  - `posejump.mts book-NN t0 t1 --step 0.002 --rel --stages`: poses the scene on a fine grid (no render). It finds a pop and the stage that made it.
+  - `fing.mts` and `fstep.py`: the fingers, wrist quaternions and stage wrists per sub-frame. `stw.mts`: the stage wrists at given times. `elb.mts`: the elbows.
+  - `rates.sh` / `yaw.mts`: the largest hip, shoulder and face yaw rates. `face.mts`, `headrate2.mts`: head speeds. `lookarr.mts` + `latable2.py`: eye-line arrivals.
+  - `reachdbg.mts`, `tabledbg.mts`, `leanst.mts`: the reach, table and lean passes. `ahp.mts`: approxHeadPure against the posed head. `snsum.py`, `tot.py`: QA summaries.
+- **Committing a class:** `split2/mk.sh <classes> <dir>` builds a file state onto HEAD from the class scripts. `split/commit_state.sh <dir> "<msg>"` commits perform.ts and character.ts from that state through a private index, then pushes.
+- **Accepted since 2026-10-11** (each QA'd jump + strobe + snap on every film):
+  - 2e5c1f88: expressions eased over windows (`EXPR_EASE`, the exact integral of the actor's grid). Expression snaps went from 149 to 15.
+  - 369abe09: the reading pose's NaN when a read has no end.
+  - 13b4b50a: head turns capped (`LOOK_RATE`, `LOOK_TURN_MAX`) and anticipated, so they arrive on the word. Looks behind are paced (`LOOK_BEHIND`).
+  - 31133b65: a withdrawn reach keeps its lean and arms to the end (`ReachGoal.at`, `scale`).
+  - 5dfb9a6c: the hands-apart push follows each hand's freedom. Sitting arms blend in fully.
+  - 2293a465: table clearance ramps in (`TABLE_CLEAR_GAP`, `TABLE_CLEAR_ONSET`).
+  - 518fdc84: a prop's take-up, from the rest grip to the held one (`PICK_TAKE`): 09's spoon, 11's phone.
+  - 9f849ebd: the fingers blend into reading and showing. The forearm lift fades at the table's edge (11).
+  - ec36c61f: a seated shrug or spread stays over the table (`SPREAD_SEAT`): the sawtooth in 02 and 07.
+  - 7cb4ea3e: seated arms aim at the table from the posed pelvis, within the rig's reach (`SIT_REACH`): 10's elbows.
+  - 04638b0a: the eyes' behind-fade starts later (`BEHIND_FADE`).
+  - cb49cc57: the head follows a look at a place further (`LOOK_PLACE_SHARE`): 12's doorway.
+  - b715ebaa: the hand's ways out of the table share over 3.5 cm (`TABLE_CLEAR_BLEND`): 10's fingers at 49.0 s, 6.3 -> 3.8 px.
+- **Cast status:**
+  - 13 is clean at b715ebaa (sent to toy-camera).
+  - 10 waits only on toy-cloth's robe.
+- **In the tree, not committed:** `markSlotPure`, a pure slot for approxHeadPure's marks and walk ends (toy-camera agreed to it). Re-test 06 on HEAD first: an earlier test showed Felix stepping 10 cm off screen at 8.97 s.
+- **Next, in order (the director):**
+  1. 16's snaps: June's right wrist at 1.20 s after the kettle put-down; her left wrist at 6.53-6.73 s, 8.17-8.27 s and 9.30-9.37 s, after she sits.
+  2. "NN cast ready" for 14-19 and their sides, with the open items:
+     - 15's foot slides, and Felix through his chair.
+     - 14 and 16's kettle hold. 18's kettle in front of June.
+     - The reading pose in 17 and 19.
+  3. 12's cast items, then "12 cast ready": June's crown at 27.87 and 31.03 s and her nose at 19.67 s (check whether 2e5c1f88 cleared them); Felix's hand into the table top at 1.38 s and into the letter at 1.63 s.
+  4. Last: a gait-planned corner round the chair for 13. The body turns too fast there (hips 3.4, shoulders 4.6 rad/s).
+- **Tried and dropped:** smoothing the look's release or the chair heading (new face jumps in 04, foot jumps in 13); rewriting the table push as one move, a chamfer or up-only (penetration, new jumps); elbow skin variants (handed to toy-cloth as `elbow-skin-class.patch`).
+- **Pure-pose rule (toy-camera relies on it):** pose() carries no state between calls. The only caches are per scene: scans, eye-line tracks, arrival facings and exits.
 
 ## toy-camera now
 
