@@ -167,6 +167,8 @@ const LOOK_TURN = 0.28;
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
  * the shorter way from the second (between two things both well round behind) */
 const LOOK_FRONT = [3.4, 3.9] as const;
+/** a look at a prop aims this far above its base (m) */
+const PROP_LOOK_UP = 0.05;
 /** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
 const WALK_HEAD = 0.75;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
@@ -1234,7 +1236,7 @@ export class Performer {
   /** the hands busy with a prop this sub-frame, per actor */
   private busyHands = new Map<CastId, Set<'L' | 'R'>>();
   /** props in a hand this sub-frame: the holder and the wrist (for eye-lines to a held thing) */
-  private heldBy = new Map<string, { c: ToyCharacter; hand: 'L' | 'R'; wrist: THREE.Vector3 }>();
+  private heldBy = new Map<string, { c: ToyCharacter; hand: 'L' | 'R'; wrist: THREE.Vector3; h: PropHold }>();
   private bodies = new Map<CastId, BodyPose>();
 
   /** pose everyone for this sub-frame; returns the props' holds for the set */
@@ -1272,7 +1274,7 @@ export class Performer {
       const a = (h as PropHold & { _attach?: { c: ToyCharacter; hand: 'L' | 'R' } })._attach;
       if (a) {
         const b = [...bodies.values()].find((x) => x.plan.c === a.c);
-        if (b) this.heldBy.set(h.prop, { c: a.c, hand: a.hand, wrist: b.body.arms[a.hand].wrist.clone() });
+        if (b) this.heldBy.set(h.prop, { c: a.c, hand: a.hand, wrist: b.body.arms[a.hand].wrist.clone(), h });
       }
     }
     // two passes: the first aims eye-lines at approximate heads, the second at the posed ones
@@ -3286,14 +3288,51 @@ export class Performer {
       const seated = st.posture === 'sit' && !!at.seat;
       return seated ? V(at.seat!.hip[0], 1.12, at.seat!.hip[2]) : V(at.x, 1.45, at.z);
     }
+    // (a prop by the prop itself, held or not: held, where the hand hangs it (the set's own rule, obj = grip world · grip⁻¹);
+    // down, where it stands, its rest spot or where it was last put down. Held by the hand and down by its rest spot, the
+    // eye-line stepped 10-12 cm as a hand took it or let it go, and the face 3.5-3.9 cm inside a frame: 13's Felix taking
+    // up his glass at 61.3 s and setting it down at 66.4 s)
+    // (and eased between the two over the lift as a hand takes it, and over the last half of the carry as it sets it down:
+    // the eyes are on it before its last few frames' hand corrections (the lean that closes a seated reach), so held and
+    // down still differed by 5 cm at the moment it was taken)
+    const anyPlan = this.plans.values().next().value as ActorPlan | undefined;
+    const downAt = (t: number) => {
+      const m = name in PROP_REST ? propMatrix(name, anyPlan ? this.droppedAtBefore(anyPlan, name, t) : undefined) : null;
+      return m ? V().setFromMatrixPosition(m).add(V(0, PROP_LOOK_UP, 0)) : null;
+    };
     const hb = this.heldBy.get(name);
-    if (hb) return precise ? new THREE.Vector3().setFromMatrixPosition(hb.c.handWorld(hb.hand)) : hb.wrist.clone();
+    if (hb) {
+      if (!precise) return hb.wrist.clone();
+      const g = ctx?.grip(name), gw = ctx ? this.resolveHold(hb.h, ctx).grip : null;
+      if (!g || !gw) return new THREE.Vector3().setFromMatrixPosition(hb.c.handWorld(hb.hand));
+      const held = V().setFromMatrixPosition(gw.clone().multiply(g.clone().invert())).add(V(0, PROP_LOOK_UP, 0));
+      const t = f.t;
+      for (const [, p] of this.plans) {
+        if (p.c !== hb.c) continue;
+        let pick: HandEvent | null = null, put: HandEvent | null = null;
+        for (const e of p.hands) {
+          if (e.prop !== name || e.t > t) continue;
+          if (e.verb === 'hold') pick = e;
+          else if (e.verb === 'drop') put = e;
+        }
+        if (put && (!pick || put.t >= pick.t) && t < put.t + PUT.carry) {
+          const to = downAt(put.t + 1e-3);
+          if (to) return held.lerp(to, minJerk(clamp((t - put.t - PUT.carry * 0.5) / (PUT.carry * 0.5), 0, 1)));
+        } else if (pick && t < pick.t + PICK.reach + PICK.lift) {
+          const from = downAt(pick.t);
+          if (from) return from.lerp(held, minJerk(clamp((t - pick.t - PICK.reach) / PICK.lift, 0, 1)));
+        }
+      }
+      return held;
+    }
     const live = ctx?.target(name);
     if (live) return live;
     const fixed = LOOK_AT[name];
     if (fixed) return V(...fixed);
+    const down = downAt(f.t);
+    if (down) return down;
     const rest = (PROP_REST as Record<string, { pos: [number, number, number] }>)[name];
-    if (rest) return V(rest.pos[0], rest.pos[1] + 0.05, rest.pos[2]);
+    if (rest) return V(rest.pos[0], rest.pos[1] + PROP_LOOK_UP, rest.pos[2]);
     const m = MARK_POS[name];
     if (m) return V(m.x, 1.3, m.z);
     void f;
