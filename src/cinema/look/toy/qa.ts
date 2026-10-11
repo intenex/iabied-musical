@@ -226,6 +226,11 @@ export const SKIN_TOL = {
    *  a hand over a jumper occludes it; through a crack the clothes' edge lies over the skin or meets it) */
   occluding: 0.3,
   edge: 0.004,
+  /** ... and with under FRONT_SHARE of that edge clothes over FRONT (m) nearer the lens than the skin: another limb's
+   *  sleeve in front of it, so the skin is only cut off by something in front, a view and not a tear (toy-cloth: Felix's
+   *  far forearm between its own rolled cuff and his near sleeve over his shoulder, 04~real-case at 5.1-6.9 s, 09, 12) */
+  front: 0.02,
+  frontShare: 0.6,
   /** poking out: skin on the outside of its own clothes within POKE (m; a hand resting on a lap is its thickness over
    *  it, ~1.5 cm, except at its rim) ... */
   poke: 0.005,
@@ -1550,6 +1555,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             let gn = 0;
             let other = 0;
             let occl = 0;
+            let fr = 0;
             const clothP = new Map<number, number>();
             const n = flood(
               s0,
@@ -1559,15 +1565,17 @@ export function attachQA(host: QAHost, cin: Cinema) {
                   gn++;
                   // (the skin in front of the clothes across this edge: an occluding edge, a hand over a jumper)
                   if (z[k] - z[kk] < -SKIN_TOL.edge) occl++;
+                  // (clothes well in front of the skin across it: another limb's sleeve cutting it off)
+                  if (z[kk] < z[k] - SKIN_TOL.front) fr++;
                   clothP.set(code[kk], (clothP.get(code[kk]) ?? 0) + 1);
                 } else other++;
               },
             );
             if (n < SKIN_TOL.minPx || !gn) continue;
             const enclosed = gn / (gn + other);
-            if (enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding) continue;
+            if (enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
             const B = box(n);
-            report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline its clothes, ${((occl / gn) * 100).toFixed(0)}% of that edge with the skin in front`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
+            report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline its clothes, ${((occl / gn) * 100).toFixed(0)}% of that edge with the skin in front, ${((fr / gn) * 100).toFixed(0)}% with clothes ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
           }
           // 2. poking out: an island of skin on the outside of its clothes within POKE, walled in by them (where a neck or a
           // wrist meets the clothes the band of it on them runs on into more skin), with a core (not a hand's rim on a lap)
