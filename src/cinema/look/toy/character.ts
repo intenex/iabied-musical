@@ -323,6 +323,12 @@ export function frameZY(z: THREE.Vector3, yHint: THREE.Vector3) {
 const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 
 /** smoothstep of x from a to b */
+/** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
+ * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
+function neckLimit(x: number) {
+  const K = 0.9, M = 1.2, a = Math.abs(x);
+  return Math.sign(x) * (a < K ? a : K + (M - K) * Math.tanh((a - K) / (M - K)));
+}
 const ss01 = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -617,7 +623,7 @@ export class ToyCharacter {
     // fast: clamped at ±1.2, the head spun from one shoulder to the other inside a frame as June walked past Felix with her
     // back to him, 13 at 2.6 s)
     // (and it saturates softly toward the neck's limit: stopping dead at it, the face began turning with the body at once)
-    const yaw = Math.max(-1.2, Math.min(1.2, 1.2 * Math.tanh((lookYaw * follow) / 1.2) * (1 - ss01(1.9, Math.PI, Math.abs(lookYaw))) + (H.yaw ?? 0)));
+    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow) * (1 - ss01(2.45, Math.PI, Math.abs(lookYaw))) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;

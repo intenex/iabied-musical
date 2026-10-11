@@ -169,8 +169,6 @@ const LOOK_TURN = 0.28;
 const LOOK_FRONT = [3.4, 3.9] as const;
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
-/** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
-const WALK_HEAD = 0.75;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
 const AXIS_NEAR = 0.03;
 /** a prop on the table being taken up or set down stops being in the hands' way over this (s), and starts again after */
@@ -3479,12 +3477,13 @@ export class Performer {
     const blink = Math.pow(cue.blink, 0.7);
     const lids = base.lids + em.lids - laughU * 0.1;
     const squint = em.squint + laughU * 0.6;
-    // (walking, the head faces mostly where it's going and the eyes do the looking: turning round a chair with the head on
-    // someone behind, it held them to the neck's limit and then swung round at 20 rad/s, 13's June at 2.0 s)
-    const walkW = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
+    // (walking too, the head follows the eye-line as it does standing: turning the head toward its walk instead (the eyes
+    // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
+    // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
+    // head's turn back to the front for a look round behind takes now)
     return {
       look,
-      headFollow: 0.68 * (1 - WALK_HEAD * walkW),
+      headFollow: 0.68,
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
       head,
