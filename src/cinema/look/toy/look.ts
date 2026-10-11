@@ -33,6 +33,17 @@ const FOLLOW_TRACE = typeof location !== 'undefined' && new URLSearchParams(loca
 const followTraced = new Set<number>();
 /** `&toyfollowold`: a wide follows only when its middle pan loses every head entirely (A/B for the margin) */
 const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyfollowold');
+/** `&toysamples=<n>`: every frame at n sub-frames (A/B for STROBE); `&toystrobelog`: each frame's n in globalThis.__toySamples */
+const STROBE_FIXED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysamples') ? Number(new URLSearchParams(location.search).get('toysamples')) : null;
+const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toystrobelog');
+/**
+ * the shutter's sub-frames (ToyLook.prepare): neighbouring sub-frames at most `px` apart for any feature at a long side
+ * of `ref` px (the release's 1080p, whatever the preview's size; under the strobe check's 3 px for the estimate's
+ * error), from `min` to `max`. The scene is posed at `probes` moments across the shutter; a hand is followed by its
+ * first `handPts` joints and the tips beyond them, a held prop by its first `propPts` shape points; a feature's travel
+ * counted inside `edge` of the half-frame
+ */
+const STROBE = { px: 2.5, ref: 1920, min: 4, max: 24, propPts: 27, edge: 1.1, probes: 5, handPts: 9 };
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
@@ -223,9 +234,10 @@ const SINGLE_SLIVER = 0.1;
 const PAN_RATE = 0.12;
 /**
  * a single, close, over-the-shoulder or two-shot frames each head as a camera operator follows it: the posed head
- * averaged over the moments round t (a Gaussian of `sigma` s out to `span` sigmas, the cast posed at every frame time
- * `dt` and cached per shot). A head that pops between two frames (a pose handing over) no longer jumps the camera,
- * and with it the whole frame (13's single on Felix stepped 3.7° at 61.33 s as his reach for the glass let go)
+ * averaged over the moments round t (a Gaussian of `sigma` s out to `span` sigmas, tapered to 0 there, the cast posed
+ * at every frame time `dt` and cached per shot). A head that pops between two frames (a pose handing over) no longer
+ * jumps the camera, and with it the whole frame (13's single on Felix stepped 3.7° at 61.33 s as his reach for the
+ * glass let go)
  */
 const STEADY = { sigma: 0.08, span: 3, dt: 1 / 30 };
 /** how far it may dolly in past the other's props (share of the distance kept) */
@@ -430,6 +442,8 @@ interface SetLike {
   chairSlide?(seat: string, m: number): void;
   update(f: StageFrame, sub: SubFrame): void;
   prop(name: string): { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 } | null;
+  /** is a prop on set in frame f, from the frame alone (set.ts; `visible` is the last frame's) */
+  presentAt?(name: string, f: StageFrame): boolean;
   cameras(portrait: boolean): Record<string, CamPose>;
   screenGlow?(): { laptop: number; phone: number; laptopPos?: THREE.Vector3; phonePos?: THREE.Vector3 };
   darkLights?(): { dark: number; moonDir: THREE.Vector3; moonCol: THREE.Color; cityPos: THREE.Vector3; cityCol: THREE.Color };
@@ -439,7 +453,14 @@ interface SetLike {
 }
 
 class ToyLook implements Look {
-  samples = 4;
+  /** the shutter's sub-frames for the output frame about to render (STROBE: set by prepare, read after it) */
+  private nSamples = STROBE.min;
+  get samples() {
+    return this.nSamples;
+  }
+  /** the last frame's camera and holds (for STROBE's probes) */
+  private lastCam: CamPose | null = null;
+  private lastHolds: PropHold[] = [];
   /** the set's full light levels (set.ts LIGHT): the entry light's strength beside the pendant's, for EXPOSE */
   private lightLevels: { pendant: number; entry: number; work: number } | null = null;
   private set!: SetLike;
@@ -466,6 +487,103 @@ class ToyLook implements Look {
     fixGrips(this.set);
   }
 
+  /**
+   * once per output frame, before its sub-frames: how many the shutter needs (STROBE). The scene is posed and framed at
+   * STROBE.probes moments across the shutter; every feature that reads as an edge (each figure's eyes, brows, nose,
+   * mouth, chin, ears, the head's outline, its wrists and fingers, the props in hand, and the room itself as the camera
+   * moves) is projected at each, and the fastest any of them travels sets n so neighbouring sub-frames land at most
+   * STROBE.px apart at the release's resolution (STROBE.ref on the long side), from STROBE.min to STROBE.max. Four
+   * sub-frames strobed a fast head turn into three copies of the face ~20 px apart (01's portrait at 19.4 s)
+   */
+  prepare(cin: Cinema, f: StageFrame) {
+    this.nSamples = STROBE_FIXED ?? this.strobe(cin, f);
+  }
+  private strobe(cin: Cinema, f: StageFrame) {
+    const half = (0.5 * (cin.shutter || 0.5)) / (cin.fps || 30);
+    const aspect = cin.aspect;
+    const probes: { cam: CamPose; pts: THREE.Vector3[] }[] = [];
+    for (let i = 0; i < STROBE.probes; i++) {
+      const dt = -half + (2 * half * i) / (STROBE.probes - 1);
+      const t = f.t + dt;
+      this.frame(cin, { ...frameAtT(f, t), frameT: f.frameT, shot: f.shot, sinceSwitch: f.sinceSwitch }, { t, frameT: f.frameT, k: -1, n: 0 });
+      if (!this.lastCam) return STROBE.min;
+      probes.push({ cam: { ...this.lastCam, pos: this.lastCam.pos.clone(), target: this.lastCam.target.clone() }, pts: this.strobePoints() });
+    }
+    // (the room: points across the frame at the focus and far behind it, carried with the world as the camera moves)
+    const mid = probes[Math.floor(probes.length / 2)];
+    const c1 = camOf(mid.cam, aspect);
+    const room: THREE.Vector3[] = [];
+    for (const d of [mid.cam.focus, mid.cam.focus * 3 + 2])
+      for (const x of [-0.9, 0, 0.9]) for (const y of [-0.9, 0, 0.9]) room.push(V(x, y, 0.5).unproject(c1).sub(c1.position).normalize().multiplyScalar(d).add(c1.position));
+    const cams = probes.map((p) => camOf(p.cam, aspect));
+    const W = aspect >= 1 ? STROBE.ref : STROBE.ref * aspect, H = aspect >= 1 ? STROBE.ref / aspect : STROBE.ref;
+    // (a feature off the frame's edge travels no further than just past it: only what's seen strobes)
+    const cl = (x: number) => Math.max(-STROBE.edge, Math.min(STROBE.edge, x));
+    const px = (v: THREE.Vector3) => (v.z < 1 && v.z > -1 && Number.isFinite(v.x) ? [((cl(v.x) + 1) / 2) * W, ((1 - cl(v.y)) / 2) * H] : null);
+    const inFrame = (v: THREE.Vector3) => v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    let worst = 0;
+    const path = (ws: THREE.Vector3[]): number => {
+      const vs = ws.map((w, i) => w.clone().project(cams[i]));
+      if (!vs.some(inFrame)) return 0;
+      const ps = vs.map(px);
+      if (ps.some((p) => !p)) return 0;
+      // (its travel over the whole shutter at the rate of its fastest stretch: a hand flicked at the shutter's open
+      // and still by its close strobes as a fast hand does)
+      let L = 0;
+      for (let i = 1; i < ps.length; i++) L = Math.max(L, Math.hypot(ps[i]![0] - ps[i - 1]![0], ps[i]![1] - ps[i - 1]![1]) * (ps.length - 1));
+      worst = Math.max(worst, L);
+      return L;
+    };
+    let pan = 0;
+    for (const w of room) pan = Math.max(pan, path(probes.map(() => w)));
+    const n = Math.min(...probes.map((p) => p.pts.length));
+    for (let i = 0; i < n; i++) path(probes.map((p) => p.pts[i]));
+    const k = Math.min(STROBE.max, Math.max(STROBE.min, Math.ceil(worst / STROBE.px)));
+    if (STROBE_LOG) ((globalThis as { __toySamples?: Record<string, { n: number; px: number; pan: number }> }).__toySamples ??= {})[f.frameT.toFixed(4)] = { n: k, px: worst, pan };
+    if (DEBUG_CAM) console.warn(`[toy-strobe] t ${f.frameT.toFixed(3)} travel ${worst.toFixed(1)} px (the room ${pan.toFixed(1)}) -> ${k} sub-frames`);
+    return k;
+  }
+  /** the features STROBE follows, in a fixed order (each figure, then each held prop's shape), at the pose now */
+  private strobePoints() {
+    const out: THREE.Vector3[] = [];
+    // (a figure off stage, or a prop not in hand, at any of the three moments isn't followed: NaN)
+    const off = () => V(NaN, NaN, NaN);
+    for (const [, c] of this.chars) {
+      const show = c.root.visible;
+      c.headGroup.updateWorldMatrix(true, false);
+      const M = c.headGroup.matrixWorld;
+      const A = c.anchors, F = FACE[c.id];
+      const cr = F.cranium;
+      const loc: [number, number, number][] = [
+        [A.eyeL[0], A.eyeL[1], A.eyeL[2]], [-A.eyeL[0], A.eyeL[1], A.eyeL[2]],
+        [A.browL[0], A.browL[1], A.browL[2]], [-A.browL[0], A.browL[1], A.browL[2]],
+        [A.nose[0], A.nose[1], A.nose[2]], [A.mouth[0], A.mouth[1], A.mouth[2]], [0.025, A.mouth[1], A.mouth[2] - 0.005], [-0.025, A.mouth[1], A.mouth[2] - 0.005],
+        [F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2]], [F.ear.c[0], F.ear.c[1], F.ear.c[2]], [-F.ear.c[0], F.ear.c[1], F.ear.c[2]],
+        [cr.c[0] + cr.r[0], cr.c[1], cr.c[2]], [cr.c[0] - cr.r[0], cr.c[1], cr.c[2]], [cr.c[0], cr.c[1] + cr.r[1], cr.c[2]], [cr.c[0], cr.c[1], cr.c[2] + cr.r[2]], [cr.c[0], cr.c[1], cr.c[2] - cr.r[2]],
+      ];
+      for (const l of loc) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(M) : off());
+      for (const sd of ['L', 'R'] as const) {
+        out.push(show ? c.jointWorld(`fore${sd}`) : off());
+        // (the hand's own joints, the fingers' and the thumb's, and each finger's tip a joint's length beyond its last)
+        const h = c.hands[sd];
+        h.frame.updateWorldMatrix(true, false);
+        const HM = h.frame.matrixWorld;
+        const js = h.bones.map((b) => b.position.clone().applyMatrix4(HM));
+        for (let i = 0; i < STROBE.handPts; i++) out.push(show && js[i] ? js[i] : off());
+        for (let i = 1; i + 1 < STROBE.handPts; i += 2) out.push(show && js[i] && js[i + 1] ? js[i + 1].clone().multiplyScalar(2).sub(js[i]) : off());
+      }
+    }
+    // (props in hand, in the order of PROP_REST: each one's own parts, when held)
+    const held = new Set(this.lastHolds.map((h) => h.prop));
+    for (const name of Object.keys(PROP_REST)) {
+      const p = this.set.prop(name);
+      const pts = p ? this.localShape(name).slice(0, STROBE.propPts) : [];
+      p?.obj.updateWorldMatrix(true, false);
+      for (let i = 0; i < STROBE.propPts; i++) out.push(p && pts[i] && held.has(name) && p.obj.visible ? pts[i].clone().applyMatrix4(p.obj.matrixWorld) : off());
+    }
+    return out;
+  }
+
   frame(cin: Cinema, f0: StageFrame, sub: SubFrame) {
     // before the first frame (a shutter's early sub-frames) the look is frozen at t = 0: the opening
     // staging, holds, rest poses and cues all read t = 0, so frame 0 (the overture's cut) is clean
@@ -489,6 +607,7 @@ class ToyLook implements Look {
     const steady = this.steadyHeads(fc, cams, P, cin.aspect);
     // 3. act
     const holds = this.perf.pose(f, ctx);
+    this.lastHolds = holds;
     // 4. the camera on the posed heads
     const posed = this.headsNow();
     const heads: Record<string, THREE.Vector3> = { ...posed };
@@ -530,6 +649,7 @@ class ToyLook implements Look {
     if (DEBUG_CAM && sub.k === 0) for (const [id, c] of this.chars) console.warn(`[toy-cam] t ${f.t.toFixed(2)} ${id} real ${c.headWorld().toArray().map((x) => x.toFixed(2))} approx ${this.perf.approxHeadAt(id, f.t)?.toArray().map((x) => x.toFixed(2))}`);
     const close = f.shot.kind === 'close';
     const insert = f.shot.kind === 'insert';
+    this.lastCam = cam;
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
     // 5. props in hand, chairs, then the set
     // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
@@ -605,7 +725,7 @@ class ToyLook implements Look {
         return (second ? p.grip2 : p.grip) ?? p.grip;
       },
       box: (name) => this.localBox(name),
-      present: (name) => this.set.prop(name)?.obj.visible ?? false,
+      present: (name) => this.set.presentAt?.(name, f) ?? this.set.prop(name)?.obj.visible ?? false,
     };
     return { ctx, cam0, heads0 };
   }
@@ -714,7 +834,10 @@ class ToyLook implements Look {
         }
         m.set(i, hs);
       }
-      const wt = Math.exp(-0.5 * ((i * STEADY.dt - f.t) / STEADY.sigma) ** 2);
+      // (the Gaussian less its value at the window's edge: a moment entering or leaving the window comes in at no
+      // weight, where the cut-off Gaussian stepped the camera by ~1% of a head's move as each one crossed, 1-2 px at 1080p
+      // twice a frame: seen once a frame took 24 sub-frames, STROBE)
+      const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / STEADY.sigma) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
       for (const [id, h] of Object.entries(hs)) {
         (sum[id] ??= V()).addScaledVector(h, wt);
         ws[id] = (ws[id] ?? 0) + wt;
