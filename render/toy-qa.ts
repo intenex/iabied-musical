@@ -13,7 +13,11 @@
 //            --scanport   the 8 fps scan on a 9:16 page (the shot-on-screen kinds then judge the portrait cut)
 //            --jump both|land|port|0   the continuity pass (jump, overspeed, cut-jump, cam-jump, cam-overspeed): every
 //            output frame at the renderer's sub-frames, in each aspect (default both; 0 skips it). It runs whenever --kinds
-//            is left out or names one of its kinds, e.g. --kinds jump,cam-jump --crops 0 (~10 s per aspect for a 70 s scene)
+//            is left out or names one of its kinds, e.g. --kinds jump,cam-jump --crops 0 (~10 s per aspect for a 70 s scene);
+//            strobe (a step over 3 px between neighbouring sub-frames at the output resolution) comes from the same pass
+//            --skin both|land|port|0   skin-through (a figure's skin seen through a crack in its clothes): an ID pass of the
+//            shot every 1/skinfps s (--skinfps, 10), in each aspect; it runs whenever --kinds is left out or names skin-through.
+//            The report counts each actor's frames by view (back, three-quarters behind, side, front)
 //
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
 // the scene engine and the posed scene graph. Each issue in the report carries a frames.ts command that
@@ -77,8 +81,10 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 
 // ---------------------------------------------------------------- 1. the scan (pose only, every sample in order)
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
-const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away'];
-const jumpOnly = !!kinds && kinds.every((k) => JUMP_KINDS.includes(k));
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe'];
+/** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
+const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through'];
+const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
 const t0 = performance.now();
 // --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)
 const scanPort = args.has('scanport');
@@ -146,6 +152,45 @@ for (const asp of jumpAspects) {
   console.log(`jumps (${asp}) ${((performance.now() - tj) / 1000).toFixed(1)} s`);
 }
 
+// ---------------------------------------------------------------- 1c. skin-through: an ID pass of the shot, in each aspect
+//   --skin land|port|both (default both) | 0 (skip); --skinfps N (10)
+const skinAs = args.get('skin') ?? 'both';
+const skinOn = skinAs !== '0' && (!kinds || kinds.includes('skin-through'));
+const skinAspects = skinOn ? (skinAs === 'both' ? ['land', 'port'] : [skinAs]) : [];
+const skinFps = Number(args.get('skinfps') ?? 10);
+/** each actor's frames on screen by view, per aspect */
+const skinSeen: Record<string, Record<string, Record<string, number>>> = {};
+for (const asp of skinAspects) {
+  const ts = performance.now();
+  const [w, h] = asp === 'port' ? [360, 640] : [640, 360];
+  const sr = await withPage(w, h, '', async (page, dur) => {
+    const from = Number(args.get('from') ?? 0);
+    const to = Math.min(dur - 1 / 30, filmEnd, Number(args.get('to') ?? dur));
+    const all: QARecord[] = [];
+    const seen: Record<string, Record<string, number>> = {};
+    const CH = 10;
+    const CHUNK_TIMEOUT = 180_000;
+    for (let a = from; a < to - 1e-6; a += CH) {
+      const b = Math.min(to, a + CH);
+      // (a chunk ends just before the next one's first sample; the last includes its end)
+      const end = b < to - 1e-6 ? b - 0.5 / skinFps : b;
+      const r = (await Promise.race([
+        page.evaluate(([x, y, f, tg]) => window.__toyQA!.skin(x, y, f, tg), [a, end, skinFps, asp] as const),
+        new Promise((_, rej) => setTimeout(() => rej(new Error(`skin chunk ${a.toFixed(1)} s timed out`)), CHUNK_TIMEOUT)),
+      ])) as { recs: QARecord[]; seen: Record<string, Record<string, number>> };
+      all.push(...r.recs);
+      for (const [who, v] of Object.entries(r.seen)) for (const [k, n] of Object.entries(v)) (seen[who] ??= {})[k] = (seen[who][k] ?? 0) + n;
+      process.stdout.write(`  skin (${asp}) ${b.toFixed(1)} s: ${all.length} records\r`);
+    }
+    process.stdout.write('\n');
+    return { all, seen };
+  });
+  recs.push(...sr.all);
+  skinSeen[asp] = sr.seen;
+  const views = Object.entries(sr.seen).map(([who, v]) => `${who} ${['back', 'three-quarters behind', 'side', 'front'].map((k) => `${v[k] ?? 0}`).join('/')}`).join(', ');
+  console.log(`skin (${asp}) ${((performance.now() - ts) / 1000).toFixed(1)} s; frames back/behind/side/front: ${views}`);
+}
+
 // ---------------------------------------------------------------- 2. group into issues
 interface Issue {
   kind: string;
@@ -209,7 +254,7 @@ const fmt = (v: number[]) => v.map((x) => x.toFixed(3)).join(',');
 const pick = args.get('issues')?.split(',').map(Number);
 const shown = pick ? pick.map((k) => issues[k - 1]).filter(Boolean) : issues.slice(0, nCrops);
 // (a continuity record is cropped in its own aspect: the camera, and the faces cheated to it, differ by aspect)
-const cropPortrait = (iss: Issue) => (JUMP_KINDS.includes(iss.kind) ? /\bport\b/.test(iss.b) : portrait);
+const cropPortrait = (iss: Issue) => (ASPECT_KINDS.includes(iss.kind) ? /\bport\b/.test(iss.b) : portrait);
 for (const P of [false, true]) {
   const group = shown.filter((iss) => cropPortrait(iss) === P);
   if (!group.length) continue;
@@ -224,7 +269,7 @@ for (const P of [false, true]) {
       const cam = closeCam(r);
       const num = issues.indexOf(iss) + 1;
       const tag = `${String(num).padStart(2, '0')}_${iss.kind}_${r.t.toFixed(2)}`;
-      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
+      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : iss.kind === 'strobe' ? r.depth.toFixed(1) + ' px' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
       const files: string[] = [];
       for (const which of ['shot', 'close'] as const) {
         await page.evaluate(
@@ -286,6 +331,8 @@ const amount = (i: Issue) => {
   if (i.kind === 'face-hidden') return `${(d * 100).toFixed(0)}% of the face`;
   if (i.kind === 'face-away') return `${((d * 180) / Math.PI + 90).toFixed(0)}° from the lens`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
+  if (i.kind === 'skin-through') return `${(d * 100).toFixed(1)} cm patch`;
+  if (i.kind === 'strobe') return `${d.toFixed(1)} px between sub-frames`;
   return `${(d * 100).toFixed(1)} cm`;
 };
 const lines: string[] = [];
@@ -293,6 +340,10 @@ lines.push(`# Interaction QA: ${video}`, '');
 lines.push(`Scanned ${duration.toFixed(1)} s at ${fps} fps${jumpAspects.length ? ` (and every frame at the renderer's sub-frames for jumps: ${jumpAspects.join(', ')})` : ''} on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. ${recs.length} suspect samples in ${issues.length} issues.`, '');
 lines.push('| kind | issues | worst |', '|---|---|---|');
 for (const [k, list] of byKind) lines.push(`| ${k} | ${list.length} | ${amount(list.reduce((a, b) => (b.worst.depth > a.worst.depth ? b : a)))} |`);
+if (skinAspects.length) {
+  lines.push('', `Skin-through scanned at ${skinFps} fps; each actor's frames on screen by view (back / three-quarters behind / side / front):`, '');
+  for (const [asp, seen] of Object.entries(skinSeen)) lines.push(`- ${asp}: ${Object.entries(seen).map(([who, v]) => `${who} ${['back', 'three-quarters behind', 'side', 'front'].map((k) => v[k] ?? 0).join(' / ')}`).join('; ') || 'nobody'}`);
+}
 lines.push('', '## Issues, worst first', '', '| # | time (s) | kind | what | against | worst | at (s) | crop |', '|---|---|---|---|---|---|---|---|');
 issues.forEach((i, k) => {
   const c = (i as Issue & { crop?: string }).crop;
@@ -305,7 +356,7 @@ for (const [k, i] of issues.slice(0, nCrops).entries()) {
   lines.push(`${k + 1}. ${i.kind} ${i.a} × ${i.b} at ${i.worst.t.toFixed(2)} s${i.worst.note ? ` (${i.worst.note})` : ''}:`, '   ```', `   npx tsx render/frames.ts --video ${video} --at ${i.worst.t.toFixed(2)} --q '&toyqa=1&qacam=${fmt([...cam.pos, ...cam.target, cam.fov])}&qamark=${fmt(i.worst.p)}' --out <dir>`, '   ```');
 }
 writeFileSync(join(out, `${video}-qa.md`), lines.join('\n') + '\n');
-writeFileSync(join(out, `${video}-qa.json`), JSON.stringify({ video, fps, duration, issues, records: recs }, null, 1));
+writeFileSync(join(out, `${video}-qa.json`), JSON.stringify({ video, fps, duration, issues, records: recs, skinSeen }, null, 1));
 console.log(`report ${join(out, `${video}-qa.md`)}`);
 for (const [k, list] of byKind) console.log(`  ${k.padEnd(15)} ${String(list.length).padStart(4)} issues, worst ${amount(list.reduce((a, b) => (b.worst.depth > a.worst.depth ? b : a)))}`);
 // (the chunk deadlines' timers would hold the process open for minutes after the report)

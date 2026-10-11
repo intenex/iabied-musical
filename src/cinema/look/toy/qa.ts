@@ -80,6 +80,15 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *                   but past CAM_SPEED
  *   Each record says where (inside a frame / between frames / across a cut, the aspect, off screen when no part of it is
  *   in the shot) and the worst part's step, speed and its neighbours' speed.
+ *
+ * ── The figures' surfaces (skin(); SKIN_TOL) ────────────────────────────
+ *   skin-through    a patch of a figure's skin seen through its clothes: an ID pass of the shot (skin, clothes, the
+ *                   rest, with view depth), and again with the skin taken out. "Through a crack": a skin patch walled in
+ *                   by the figure's own clothes whose edge with them doesn't occlude them (a hand on a jumper does);
+ *                   "poking out": an island of skin within POKE outside the clothes' surface, walled in by them
+ *                   (depth: the patch's width, m; the note says the view: back, three-quarters behind, side, front)
+ *   strobe          (continuity pass) a visible point stepping over STROBE_TOL.px on screen between neighbouring sub-frames
+ *                   of one frame, at the output resolution: the motion blur shows it as n separate copies (depth: px)
  */
 
 // ════════════════════════════════════════════════════════════ tunables
@@ -177,12 +186,60 @@ export const JUMP_TOL = {
   /** a step's allowance beyond EXCESS grows by this share of how far its neighbours' velocity carries it (a curved path) */
   curve: 0.35,
 };
+/**
+ * strobe (in the continuity pass): the renderer averages a frame's n sub-frames, so anything that moves on screen more
+ * than a few pixels between two of them shows as n separate copies (a fast head turn in a close-up: three sets of brows
+ * and eyes, each step under a centimetre). Each visible figure's eyes, brows, nose, mouth and chin (where the face is
+ * turned to the lens), its head's outline (crown, ears, sides, back), its wrists and fingers, every held prop's corners,
+ * and the camera's travel over the whole image (a 5×5 grid at the focus distance and at 3 m) are projected at the output
+ * resolution; a step over PX between neighbouring sub-frames of one frame is a record.
+ */
+export const STROBE_TOL = {
+  /** the most a point may move between neighbouring sub-frames (px at the output resolution) */
+  px: 3,
+  /** the output's long side (px): 1920×1080, 1080×1920 */
+  out: 1920,
+};
 // look-dev: &jumptol=min:0.02,camSpeed:2 overrides the scalar JUMP_TOL entries
 if (typeof location !== 'undefined')
   for (const kv of (new URLSearchParams(location.search).get('jumptol') ?? '').split(',').filter((x) => x.includes(':'))) {
     const [k, v] = kv.split(':');
     if (k in JUMP_TOL && typeof (JUMP_TOL as Record<string, unknown>)[k] === 'number') (JUMP_TOL as Record<string, unknown>)[k] = Number(v);
   }
+
+/**
+ * skin-through (skin()): an ID render of the frame from the shot's own camera (pinhole, no blur), every mesh flat, each
+ * pixel's code and view depth to a float target: each figure's skin (head, neck, bare arms, hands, lids), its clothes
+ * (top, outer, legs, trim), the rest of it (hair, shoes, glasses, eyes), everything else; then the same with the skin
+ * taken out. A skin patch whose outline is ENCLOSED or more its own clothes, with under OCCLUDING of that edge the skin in
+ * front of them, is skin seen through a crack in them (the neck through a gap under Felix's collar from a high camera
+ * behind him, 06 at 7.2-8.1 s); a hand on a jumper is walled in too, but in front of it all round.
+ */
+export const SKIN_TOL = {
+  /** the ID pass's long side (px) */
+  px: 1280,
+  /** a crack: a skin patch whose outline is this share or more its own figure's clothes ... */
+  enclosed: 0.75,
+  /** ... with under this share of that edge occluding (the skin over 4 mm nearer the lens than the clothes across it:
+   *  a hand over a jumper occludes it; through a crack the clothes' edge lies over the skin or meets it) */
+  occluding: 0.3,
+  edge: 0.004,
+  /** poking out: skin on the outside of its own clothes within POKE (m; a hand resting on a lap is its thickness over
+   *  it, ~1.5 cm, except at its rim) ... */
+  poke: 0.005,
+  /** ... in a patch with this many core pixels (all four neighbours in it: not a rim's sliver) */
+  pokeCore: 8,
+  /** the smallest patch (px at PX: a few pixels of the long side) */
+  minPx: 6,
+};
+// look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('skintol') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in SKIN_TOL) (SKIN_TOL as Record<string, number>)[k] = Number(v);
+  }
+const SKIN_PIECES = ['head', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
+const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
  *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall") */
@@ -643,6 +700,9 @@ interface Api {
   /** continuity (jump, cam-jump): every output frame in [t0, t1] posed at the renderer's sub-frames; `tag` goes on each record */
   jumps(t0: number, t1: number, tag?: string): Promise<QARecord[]>;
   probe(t: number): QARecord[];
+  /** skin-through: an ID pass of the shot every 1/fps s in [t0, t1]; `tag` goes on each record; `seen` counts each actor's
+   *  frames on screen by view (back = the lens over 135° from their chest's front, behind = 90-135°, side, front) */
+  skin(t0: number, t1: number, fps: number, tag?: string): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
   info(): { cast: string[]; props: string[]; duration?: number };
   shot(cin: Cinema): void;
 }
@@ -669,6 +729,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     scan,
     jumps,
     probe,
+    skin,
     info: () => ({ cast: findCast(host.root.parent ?? host.root).map((c) => c.actor), props: Object.keys(host.pr.props) }),
     shot(c: Cinema) {
       if (!api.cam) return;
@@ -803,6 +864,183 @@ export function attachQA(host: QAHost, cin: Cinema) {
     cam: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; focus: number } | null;
     /** the actors walking at this sub-frame (face-away) */
     walking: Set<string>;
+    /** strobe: the points that show on screen (world), with the face's normal where the point is on it */
+    st: Map<string, { p: THREE.Vector3; owner: string; part: string; n?: THREE.Vector3 }>;
+  }
+  /** a prop's box in its own space (from its meshes) */
+  const propBox = new Map<string, THREE.Box3>();
+  function strobePoints(): JSample['st'] {
+    const st: JSample['st'] = new Map();
+    const put = (owner: string, part: string, p: THREE.Vector3, n?: THREE.Vector3) => st.set(`${owner}|${part}`, { p, owner, part, n });
+    for (const c of cast ?? []) {
+      if (!shown(c.root)) continue;
+      const who = c.actor;
+      const F = FACE[c.id];
+      const hm = c.head.matrixWorld;
+      const hq = qWorld(c.head);
+      const ells = [F.cranium, F.jaw, F.chin, F.cheek, { c: [-F.cheek.c[0], F.cheek.c[1], F.cheek.c[2]] as [number, number, number], r: F.cheek.r }];
+      const front = (x: number, y: number) => {
+        let z = -Infinity;
+        let n = V(0, 0, 1);
+        for (const e of ells) {
+          const u = 1 - ((x - e.c[0]) / e.r[0]) ** 2 - ((y - e.c[1]) / e.r[1]) ** 2;
+          if (u <= 0) continue;
+          const zz = e.c[2] + e.r[2] * Math.sqrt(u);
+          if (zz > z) {
+            z = zz;
+            n = V((x - e.c[0]) / e.r[0] ** 2, (y - e.c[1]) / e.r[1] ** 2, (zz - e.c[2]) / e.r[2] ** 2).normalize();
+          }
+        }
+        return { z, n };
+      };
+      const facePts: [string, number, number][] = [
+        ['eyeL', F.eye.x, F.eye.y],
+        ['eyeR', -F.eye.x, F.eye.y],
+        ['browL', F.brow.x, F.brow.y],
+        ['browR', -F.brow.x, F.brow.y],
+        ['nose', 0, F.nose.y],
+        ['mouth', 0, F.mouth.y],
+        ['chin', 0, F.chin.c[1]],
+      ];
+      for (const [part, x, y] of facePts) {
+        const { z, n } = front(x, y);
+        if (z === -Infinity) continue;
+        put(who, part, V(x, y, z).applyMatrix4(hm), n.applyQuaternion(hq));
+      }
+      const cr = F.cranium;
+      put(who, 'crown', V(cr.c[0], cr.c[1] + cr.r[1], cr.c[2]).applyMatrix4(hm));
+      put(who, 'back of the head', V(cr.c[0], cr.c[1], cr.c[2] - cr.r[2]).applyMatrix4(hm));
+      put(who, 'head side L', V(cr.c[0] + cr.r[0], cr.c[1], cr.c[2]).applyMatrix4(hm));
+      put(who, 'head side R', V(cr.c[0] - cr.r[0], cr.c[1], cr.c[2]).applyMatrix4(hm));
+      put(who, 'ear L', V(...F.ear.c).applyMatrix4(hm));
+      put(who, 'ear R', V(-F.ear.c[0], F.ear.c[1], F.ear.c[2]).applyMatrix4(hm));
+      for (const sd of ['L', 'R'] as const) {
+        put(who, `wrist${sd}`, pWorld(c.bones[`hand${sd}`]));
+        const hd = c.hands[sd];
+        if (hd) put(who, `fingers${sd}`, V(0, 0, HAND.palm.len).applyMatrix4(hd.frame.matrixWorld));
+      }
+    }
+    for (const [name, rig] of Object.entries(host.pr.props)) {
+      if (!host.qaHeld?.get(name) || !shown(rig.obj)) continue;
+      rig.obj.updateWorldMatrix(true, true);
+      let b = propBox.get(name);
+      if (!b) {
+        b = new THREE.Box3();
+        const inv = rig.obj.matrixWorld.clone().invert();
+        rig.obj.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || !m.geometry) return;
+          m.geometry.computeBoundingBox();
+          b!.union(m.geometry.boundingBox!.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld)));
+        });
+        propBox.set(name, b);
+      }
+      if (b.isEmpty()) continue;
+      for (let i = 0; i < 8; i++) put(name, `corner ${i}`, V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(rig.obj.matrixWorld));
+    }
+    return st;
+  }
+
+  /** strobe: the screen steps between neighbouring sub-frames of one frame over STROBE_TOL.px (one record per owner and frame) */
+  function analyseStrobe(S: JSample[], tag: string): QARecord[] {
+    const out: QARecord[] = [];
+    const aspect = (cin.camera as THREE.PerspectiveCamera).aspect;
+    const W = aspect >= 1 ? STROBE_TOL.out : Math.round(STROBE_TOL.out * aspect);
+    const H = aspect >= 1 ? Math.round(STROBE_TOL.out / aspect) : STROBE_TOL.out;
+    const cams = new Map<JSample, THREE.PerspectiveCamera>();
+    const camOf = (s: JSample) => {
+      let c = cams.get(s);
+      if (!c && s.cam) {
+        c = new THREE.PerspectiveCamera(s.cam.fov, aspect, 0.05, 400);
+        c.position.copy(s.cam.p);
+        c.quaternion.copy(s.cam.q);
+        c.updateMatrixWorld(true);
+        cams.set(s, c);
+      }
+      return c;
+    };
+    /** px on the output frame, or null off it / behind the lens */
+    const px = (c: THREE.PerspectiveCamera, p: THREE.Vector3) => {
+      const v = p.clone().project(c);
+      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return null;
+      return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] as [number, number];
+    };
+    const P3 = (v: THREE.Vector3): [number, number, number] => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
+    // (the samples of one frame, in sub-frame order)
+    const frames = new Map<number, JSample[]>();
+    for (const s of S) frames.set(s.frameT, [...(frames.get(s.frameT) ?? []), s]);
+    for (const [frameT, ss] of frames) {
+      ss.sort((a, b) => a.k - b.k);
+      if (ss.length < 2) continue;
+      /** owner → the worst part: its px per step */
+      const worst = new Map<string, { part: string; steps: number[]; max: number; p: THREE.Vector3 }>();
+      // each part's steps; then the worst part per owner
+      const partMax = new Map<string, { owner: string; part: string; steps: number[]; max: number; p: THREE.Vector3 }>();
+      for (let k = 0; k + 1 < ss.length; k++) {
+        const A = ss[k];
+        const B = ss[k + 1];
+        const ca = camOf(A);
+        const cb = camOf(B);
+        if (!ca || !cb) continue;
+        for (const [key, a] of A.st) {
+          const b = B.st.get(key);
+          if (!b) continue;
+          // (a face point counts where the face is turned to the lens)
+          if (a.n && a.n.dot(ca.position.clone().sub(a.p)) <= 0) continue;
+          const pa = px(ca, a.p);
+          const pb = px(cb, b.p);
+          if (!pa || !pb) continue;
+          const d = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+          let e = partMax.get(key);
+          if (!e) partMax.set(key, (e = { owner: a.owner, part: a.part, steps: new Array(ss.length - 1).fill(0), max: 0, p: a.p }));
+          e.steps[k] = d;
+          if (d > e.max) {
+            e.max = d;
+            e.p = a.p;
+          }
+        }
+        // the camera: a grid over the image, at the focus distance and at 3 m, carried from A's view into B's
+        let cm = 0;
+        for (const dist of [Math.max(0.3, A.cam!.focus), 3]) {
+          for (let gx = 0; gx < 5; gx++)
+            for (let gy = 0; gy < 5; gy++) {
+              const ndc = V(-1 + gx * 0.5, -1 + gy * 0.5, 0.5);
+              const dir = ndc.clone().unproject(ca).sub(ca.position).normalize();
+              const fwd = V(0, 0, -1).applyQuaternion(ca.quaternion);
+              const p = ca.position.clone().addScaledVector(dir, dist / Math.max(0.2, dir.dot(fwd)));
+              const pa = [((ndc.x + 1) / 2) * W, ((1 - ndc.y) / 2) * H];
+              const v = p.project(cb);
+              const pb = [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+              cm = Math.max(cm, Math.hypot(pb[0] - pa[0], pb[1] - pa[1]));
+            }
+        }
+        const key = 'camera|whole image';
+        let e = partMax.get(key);
+        if (!e) partMax.set(key, (e = { owner: 'camera', part: 'whole image', steps: new Array(ss.length - 1).fill(0), max: 0, p: ca.position.clone() }));
+        e.steps[k] = cm;
+        e.max = Math.max(e.max, cm);
+      }
+      for (const e of partMax.values()) {
+        if (e.max <= STROBE_TOL.px) continue;
+        const w = worst.get(e.owner);
+        if (!w || e.max > w.max) worst.set(e.owner, { part: e.part, steps: e.steps, max: e.max, p: e.p });
+      }
+      for (const [owner, w] of worst) {
+        const label = owner === 'camera' ? 'camera' : host.pr.props[owner] ? `${owner} (held)` : owner;
+        const cam = ss[0].cam;
+        out.push({
+          t: +frameT.toFixed(3),
+          kind: 'strobe',
+          a: `${label}${owner === 'camera' ? '' : `.${w.part}`}`,
+          b: `${tag ? `${tag}` : ''}`,
+          depth: +w.max.toFixed(1),
+          p: P3(w.p),
+          view: cam ? P3(cam.p.clone().sub(w.p).normalize()) : undefined,
+          note: `${w.part}: ${w.steps.map((d) => d.toFixed(1)).join(' / ')} px between its ${ss.length} sub-frames (${W}x${H}), up to ${w.max.toFixed(1)} px: ${ss.length} copies${owner === 'camera' ? ' of the whole image' : ''}`,
+        });
+      }
+    }
+    return out;
   }
   /** every tracked point of the cast, the props, the chairs and the leaves, posed now */
   function snapshot(sub: SubFrame): JSample {
@@ -864,7 +1102,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const sceneId = (f as StageFrame | undefined)?.scene?.id;
     for (const [id, a] of Object.entries(state?.actors ?? {}))
       if (a.walkT > 0 && a.walkT < 1 && a.u < 1 && !FACE_AWAY_OK.some((w) => w.scene === sceneId && w.actor === id && w.to === a.to)) walking.add(id);
-    return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam, walking };
+    return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam, walking, st: strobePoints() };
   }
 
   /** the steps between neighbouring sub-frames that no real motion makes (one record per owner and step) */
@@ -1006,7 +1244,316 @@ export function attachQA(host: QAHost, cin: Cinema) {
       subHook = null;
       api.fast = wasFast;
     }
-    return analyseJumps(S, tag);
+    return [...analyseJumps(S, tag), ...analyseStrobe(S, tag)];
+  }
+
+  // ── skin through clothing (SKIN_TOL): one ID pass of the shot, a code and the view depth in each pixel ──
+  const PIECES = [...SKIN_PIECES, ...GARMENT_PIECES];
+  /** a pixel's code: 0 nothing, 1 not a figure, else (actor + 1)·1000 + class·100 + piece + 1 (class 1 skin, 2 clothes, 3 the rest) */
+  const idCode = (actor: number, piece: string) => {
+    const i = PIECES.indexOf(piece);
+    const cls = SKIN_PIECES.includes(piece) ? 1 : GARMENT_PIECES.includes(piece) ? 2 : 3;
+    return (actor + 1) * 1000 + cls * 100 + (i + 1);
+  };
+  const idMats = new Map<string, THREE.MeshBasicMaterial>();
+  /** a flat material writing (code, view depth) to a float target (a MeshBasicMaterial, so skinning and instancing come with it) */
+  const idMat = (code: number, side: THREE.Side) => {
+    const k = `${code}|${side}`;
+    let m = idMats.get(k);
+    if (!m) {
+      const u = { value: code };
+      m = new THREE.MeshBasicMaterial({ side, fog: false, toneMapped: false });
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uQaId = u;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vQaZ;').replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vQaZ;\nuniform float uQaId;').replace(/}\s*$/, 'gl_FragColor = vec4(uQaId, vQaZ, gl_FrontFacing ? 1.0 : 0.0, 1.0);\n}');
+      };
+      idMats.set(k, m);
+    }
+    return m;
+  };
+  let idRT: THREE.WebGLRenderTarget | null = null;
+  let idBuf: Float32Array | null = null;
+  /** see-through, glowing or invisible: left out of the ID pass (a lens, a window's glass, a light's beam) */
+  const seeThrough = (m: THREE.Material) =>
+    !m.visible || !m.colorWrite || (m.transparent && (m.opacity < 0.98 || !m.depthWrite)) || ((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0 || m.blending === THREE.AdditiveBlending;
+
+  /** the ID pass at the pose now, from the shot's camera (pinhole); codes and view depths, rows bottom-up */
+  function idPass(on: CharRef[], noSkin = false): { code: Int32Array; z: Float32Array; front: Uint8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
+    const r = cin.renderer;
+    const scene = cin.scene;
+    const base = cin.camera as THREE.PerspectiveCamera;
+    base.updateMatrixWorld(true);
+    const aspect = base.aspect;
+    const w = aspect >= 1 ? SKIN_TOL.px : Math.round(SKIN_TOL.px * aspect);
+    const h = aspect >= 1 ? Math.round(SKIN_TOL.px / aspect) : SKIN_TOL.px;
+    if (!idRT || idRT.width !== w || idRT.height !== h) {
+      idRT?.dispose();
+      idRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      idBuf = new Float32Array(w * h * 4);
+    }
+    const cam = new THREE.PerspectiveCamera(cin.lens.fov, aspect, base.near, base.far);
+    cam.matrixAutoUpdate = false;
+    cam.matrix.copy(base.matrixWorld);
+    cam.updateMatrixWorld(true);
+    // which figure each mesh belongs to
+    const owner = new Map<THREE.Object3D, number>();
+    on.forEach((c, i) => c.root.traverse((o) => owner.set(o, i)));
+    const saved: { o: THREE.Object3D; m?: THREE.Material | THREE.Material[]; vis: boolean }[] = [];
+    scene.traverse((o) => {
+      const any = o as THREE.Mesh;
+      if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) {
+        saved.push({ o, vis: o.visible });
+        o.visible = false;
+        return;
+      }
+      if (!any.isMesh) return;
+      const mats = Array.isArray(any.material) ? any.material : [any.material];
+      saved.push({ o, m: any.material, vis: o.visible });
+      if (mats.every(seeThrough)) {
+        o.visible = false;
+        return;
+      }
+      const side = mats.find((m) => !seeThrough(m))!.side;
+      const who = owner.get(o);
+      if (noSkin && who !== undefined && SKIN_PIECES.includes(o.name)) {
+        o.visible = false;
+        return;
+      }
+      any.material = idMat(who === undefined ? 1 : idCode(who, o.name), side);
+    });
+    const prevRT = r.getRenderTarget();
+    const prevClear = r.getClearColor(new THREE.Color());
+    const prevAlpha = r.getClearAlpha();
+    const prevAuto = r.autoClear;
+    const sh = { auto: r.shadowMap.autoUpdate, needs: r.shadowMap.needsUpdate };
+    const sc = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial };
+    try {
+      r.shadowMap.autoUpdate = false;
+      r.shadowMap.needsUpdate = false;
+      scene.background = null;
+      scene.fog = null;
+      scene.overrideMaterial = null;
+      r.autoClear = true;
+      r.setClearColor(0x000000, 0);
+      r.setRenderTarget(idRT);
+      r.clear();
+      r.render(scene, cam);
+      r.readRenderTargetPixels(idRT!, 0, 0, w, h, idBuf!);
+    } finally {
+      r.setRenderTarget(prevRT);
+      r.setClearColor(prevClear, prevAlpha);
+      r.autoClear = prevAuto;
+      r.shadowMap.autoUpdate = sh.auto;
+      r.shadowMap.needsUpdate = sh.needs;
+      scene.background = sc.bg;
+      scene.fog = sc.fog;
+      scene.overrideMaterial = sc.ov;
+      for (const x of saved) {
+        if (x.m) (x.o as THREE.Mesh).material = x.m;
+        x.o.visible = x.vis;
+      }
+    }
+    const code = new Int32Array(w * h);
+    const z = new Float32Array(w * h);
+    const front = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      code[i] = Math.round(idBuf![i * 4]);
+      z[i] = idBuf![i * 4 + 1] > 0 ? idBuf![i * 4 + 1] : Infinity;
+      front[i] = idBuf![i * 4 + 2] > 0.5 ? 1 : 0;
+    }
+    return { code, z, front, w, h, cam };
+  }
+
+  /** the view of a figure: the lens's angle from their chest's front (horizontal) */
+  function viewOf(c: CharRef, camPos: THREE.Vector3): { ang: number; view: string } {
+    const ch = pWorld(c.bones.chest);
+    const fwd = V(0, 0, 0.12).applyMatrix4(c.bones.chest.matrixWorld).sub(ch);
+    const to = camPos.clone().sub(ch);
+    fwd.y = 0;
+    to.y = 0;
+    const ang = fwd.lengthSq() > 1e-8 && to.lengthSq() > 1e-8 ? fwd.angleTo(to) : 0;
+    const deg = (ang * 180) / Math.PI;
+    return { ang, view: deg > 135 ? 'back' : deg > 90 ? 'three-quarters behind' : deg > 45 ? 'side' : 'front' };
+  }
+
+  async function skin(t0: number, t1: number, fps: number, tag = '') {
+    const out: QARecord[] = [];
+    const seen: Record<string, Record<string, number>> = {};
+    const wasFast = api.fast;
+    api.fast = true;
+    const group = host.root.parent ?? host.root;
+    let stack = new Int32Array(0);
+    let patch = new Int32Array(0);
+    let mark = new Uint8Array(0);
+    let poke = new Uint8Array(0);
+    const N4 = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    try {
+      for (let i = Math.ceil(t0 * fps - 1e-6); i / fps <= t1 + 1e-6; i++) {
+        const t = i / fps;
+        await window.__render(t);
+        group.updateMatrixWorld(true);
+        cast ??= findCast(group);
+        const on = cast.filter((c) => shown(c.root));
+        if (!on.length) continue;
+        const { code, z, w, h, cam } = idPass(on);
+        // (the same with every figure's skin taken out: what lies under each skin pixel)
+        const under = idPass(on, true);
+        const camPos = V().setFromMatrixPosition(cam.matrixWorld);
+        const camFwd = V(0, 0, -1).transformDirection(cam.matrixWorld);
+        if (stack.length < w * h) {
+          stack = new Int32Array(w * h);
+          patch = new Int32Array(w * h);
+          mark = new Uint8Array(w * h);
+          poke = new Uint8Array(w * h);
+        }
+        const tanV = Math.tan((cam.fov * Math.PI) / 360);
+        on.forEach((c, ai) => {
+          const lo = (ai + 1) * 1000;
+          let px = 0;
+          for (let k = 0; k < w * h; k++) if (code[k] >= lo + 100 && code[k] < lo + 300) px++;
+          if (!px) return;
+          const { ang, view } = viewOf(c, camPos);
+          (seen[c.actor] ??= {})[view] = (seen[c.actor][view] ?? 0) + 1;
+          const isSkin = (v: number) => v >= lo + 100 && v < lo + 200;
+          const isCloth = (v: number) => v >= lo + 200 && v < lo + 300;
+          // a skin pixel on the outside of its own clothes within POKE: the skin come out through them
+          for (let k = 0; k < w * h; k++) poke[k] = isSkin(code[k]) && isCloth(under.code[k]) && under.front[k] && under.z[k] - z[k] < SKIN_TOL.poke ? 1 : 0;
+          const report = (n: number, how: string, stats: string, skinP: Map<number, number>, clothP: Map<number, number>, zSkin: number, x0: number, x1: number, y0: number, y1: number) => {
+            const top = (m: Map<number, number>) => (m.size ? PIECES[([...m.entries()].sort((a, b) => b[1] - a[1])[0][0] % 100) - 1] : undefined) ?? '?';
+            const cx = (x0 + x1 + 1) / 2;
+            const cy = (y0 + y1 + 1) / 2;
+            const dir = V((cx / w) * 2 - 1, (cy / h) * 2 - 1, 0.5).unproject(cam).sub(camPos).normalize();
+            const p = camPos.clone().addScaledVector(dir, zSkin / Math.max(0.05, dir.dot(camFwd)));
+            const width = Math.sqrt(n) * ((2 * zSkin * tanV) / h);
+            const toCam = camPos.clone().sub(p).normalize();
+            out.push({
+              t: +t.toFixed(3),
+              kind: 'skin-through',
+              a: `${c.actor}.${top(skinP)}`,
+              b: `${top(clothP)}${tag ? ` (${tag})` : ''}`,
+              depth: +width.toFixed(4),
+              p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+              view: [+toCam.x.toFixed(3), +toCam.y.toFixed(3), +toCam.z.toFixed(3)],
+              note: `${how}; ${view} view (${((ang * 180) / Math.PI).toFixed(0)}° from the chest's front): ${n} px at ${w}x${h}, ${stats}; the frame's x ${(x0 / w).toFixed(3)}-${((x1 + 1) / w).toFixed(3)}, y ${(1 - (y1 + 1) / h).toFixed(3)}-${(1 - y0 / h).toFixed(3)} from the top`,
+            });
+          };
+          /** flood the 4-connected patch of pixels where inSet holds from s0 (into `patch`); returns its size */
+          const flood = (s0: number, inSet: (k: number) => boolean, edge: (k: number, kk: number) => void) => {
+            let sp = 0;
+            let n = 0;
+            stack[sp++] = s0;
+            mark[s0] = 1;
+            while (sp) {
+              const k = stack[--sp];
+              patch[n++] = k;
+              const x = k % w;
+              const y = (k - x) / w;
+              for (const [dx, dy] of N4) {
+                const xx = x + dx;
+                const yy = y + dy;
+                const kk = xx < 0 || yy < 0 || xx >= w || yy >= h ? -1 : yy * w + xx;
+                if (kk >= 0 && inSet(kk)) {
+                  if (!mark[kk]) {
+                    mark[kk] = 1;
+                    stack[sp++] = kk;
+                  }
+                } else edge(k, kk);
+              }
+            }
+            return n;
+          };
+          const box = (n: number) => {
+            let x0 = w;
+            let x1 = 0;
+            let y0 = h;
+            let y1 = 0;
+            const skinP = new Map<number, number>();
+            let zs = 0;
+            for (let q = 0; q < n; q++) {
+              const k = patch[q];
+              const x = k % w;
+              const y = (k - x) / w;
+              x0 = Math.min(x0, x);
+              x1 = Math.max(x1, x);
+              y0 = Math.min(y0, y);
+              y1 = Math.max(y1, y);
+              zs += z[k];
+              skinP.set(code[k], (skinP.get(code[k]) ?? 0) + 1);
+            }
+            return { x0, x1, y0, y1, skinP, zSkin: zs / n };
+          };
+          // 1. a crack: a skin patch walled in by its own clothes, not in front of them
+          mark.fill(0);
+          for (let s0 = 0; s0 < w * h; s0++) {
+            if (mark[s0] || !isSkin(code[s0])) continue;
+            let gn = 0;
+            let other = 0;
+            let occl = 0;
+            const clothP = new Map<number, number>();
+            const n = flood(
+              s0,
+              (kk) => isSkin(code[kk]),
+              (k, kk) => {
+                if (kk >= 0 && isCloth(code[kk])) {
+                  gn++;
+                  // (the skin in front of the clothes across this edge: an occluding edge, a hand over a jumper)
+                  if (z[k] - z[kk] < -SKIN_TOL.edge) occl++;
+                  clothP.set(code[kk], (clothP.get(code[kk]) ?? 0) + 1);
+                } else other++;
+              },
+            );
+            if (n < SKIN_TOL.minPx || !gn) continue;
+            const enclosed = gn / (gn + other);
+            if (enclosed < SKIN_TOL.enclosed || occl / gn >= SKIN_TOL.occluding) continue;
+            const B = box(n);
+            report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline its clothes, ${((occl / gn) * 100).toFixed(0)}% of that edge with the skin in front`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
+          }
+          // 2. poking out: an island of skin on the outside of its clothes within POKE, walled in by them (where a neck or a
+          // wrist meets the clothes the band of it on them runs on into more skin), with a core (not a hand's rim on a lap)
+          mark.fill(0);
+          for (let s0 = 0; s0 < w * h; s0++) {
+            if (mark[s0] || !poke[s0]) continue;
+            let gn = 0;
+            let other = 0;
+            const n = flood(
+              s0,
+              (kk) => poke[kk] === 1,
+              (_k, kk) => {
+                if (kk >= 0 && isCloth(code[kk])) gn++;
+                else other++;
+              },
+            );
+            if (n < SKIN_TOL.minPx || gn / Math.max(1, gn + other) < SKIN_TOL.enclosed) continue;
+            // core: the pixels with all four neighbours in the patch
+            let core = 0;
+            for (let q = 0; q < n; q++) {
+              const k = patch[q];
+              const x = k % w;
+              if (x > 0 && x < w - 1 && k >= w && k < w * (h - 1) && poke[k - 1] && poke[k + 1] && poke[k - w] && poke[k + w]) core++;
+            }
+            if (core < SKIN_TOL.pokeCore) continue;
+            const B = box(n);
+            const clothP = new Map<number, number>();
+            let lift = 0;
+            for (let q = 0; q < n; q++) {
+              const k = patch[q];
+              clothP.set(under.code[k], (clothP.get(under.code[k]) ?? 0) + 1);
+              lift += under.z[k] - z[k];
+            }
+            report(n, 'poking out', `${((gn / (gn + other)) * 100).toFixed(0)}% of its outline its clothes, ${core} px of it more than a pixel in, ${((lift / n) * 100).toFixed(2)} cm out of the clothes on average`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1);
+          }
+        });
+      }
+    } finally {
+      api.fast = wasFast;
+    }
+    return { recs: out, seen };
   }
 
   /** at the pose now: how near anyone is to working opening o (a hand to a handle, or a push on the leaf to shut it) */
