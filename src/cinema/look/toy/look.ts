@@ -33,6 +33,8 @@ const FOLLOW_TRACE = typeof location !== 'undefined' && new URLSearchParams(loca
 const followTraced = new Set<number>();
 /** `&toyfollowold`: a wide follows only when its middle pan loses every head entirely (A/B for the margin) */
 const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyfollowold');
+/** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
+const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
 const ADJ_TRY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyadjtry') !== null ? Number(new URLSearchParams(location.search).get('toyadjtry')) : null;
 /** `&toysteady=0`: the camera on the posed heads as they are (A/B for STEADY) */
@@ -391,6 +393,11 @@ interface ShotPlan {
   asOts?: boolean;
   /** the wide the shot is framed from when it's covered from the other side of its line (FG_SIDE) */
   base?: CamPose;
+  /**
+   * the side of the eye-line the shot is framed from, held for the whole shot (SIDE_LOCK): a point far out on that
+   * side, standing in for the master wherever only its side of the line counts
+   */
+  sideAt?: THREE.Vector3;
 }
 interface PlanSample {
   t: number;
@@ -759,10 +766,29 @@ class ToyLook implements Look {
     return look && heads[look] ? { ...heads, [shot.other]: heads[look] } : heads;
   }
   private lookOfShot = new Map<string, string | null>();
+  /** &toysidediff: per shot, the frames whose master's side of the line differs from the plan's held side (SIDE_LOCK) */
+  private sideDiff(f: StageFrame, kind: string, heads: Record<string, THREE.Vector3>, raw: THREE.Vector3, held: THREE.Vector3) {
+    const a = f.shot.subject ? heads[f.shot.subject] : undefined, b = f.shot.other ? heads[f.shot.other] : undefined;
+    if (!a || !b) return;
+    const g = globalThis as { __toySideDiff?: Record<string, { n: number; diff: number; t0?: number; t1?: number }> };
+    const key = `${f.shot.t0.toFixed(2)} ${kind} ${f.shot.subject}`;
+    const e = ((g.__toySideDiff ??= {})[key] ??= { n: 0, diff: 0 });
+    e.n++;
+    if (sideOf(a, b, raw).dot(sideOf(a, b, held)) < 0) {
+      e.diff++;
+      e.t0 ??= f.t;
+      e.t1 = f.t;
+    }
+  }
   /** the camera for the shot on screen, on posed heads, with the shot's plan applied */
   private shotCam(f: StageFrame, heads: Record<string, THREE.Vector3>, base: CamPose, P: boolean, aspect: number, plan: ShotPlan, holds: PropHold[] = []): CamPose {
     const kind = playedKind(f.shot.kind, plan);
     const shot = kind === f.shot.kind ? f.shot : ({ ...f.shot, kind } as typeof f.shot);
+    // (a single, close or OTS is framed from its plan's side of the line however near the line the master stands)
+    if (plan.sideAt && (kind === 'single' || kind === 'close' || kind === 'ots')) {
+      if (SIDE_DIFF) this.sideDiff(f, kind, kind === 'ots' ? heads : this.standIn(f.shot, heads, f.t), base.pos, plan.sideAt);
+      base = { ...base, pos: plan.sideAt.clone() };
+    }
     if (kind === 'single' || kind === 'close') heads = this.standIn(f.shot, heads, f.t);
     let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: f.t });
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
@@ -1073,6 +1099,54 @@ class ToyLook implements Look {
         const ots = bestAsOts(samples.map((sm) => ({ ...sm, b: sm.ob })), base.pos, P, aspect, size);
         if (DEBUG_CAM) console.warn(`[toy-asots] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} size ${size.toFixed(3)} ots ${JSON.stringify(ots)}`);
         if (ots.ok) pl = { ...pl, ots: { D: ots.D, th: ots.th, hk: ots.hk, fov: ots.fov, third: ots.third }, asOts: true };
+      }
+    }
+    // one side of the line for the whole shot (SIDE_LOCK): the side the plan's samples are framed from. A master almost
+    // on the line between the two (18's at 12.75 s, behind June looking at Felix) put the camera on one side or the
+    // other as the heads moved a millimetre: a single swung 120° round Felix inside a frame at 13.23 s. Where the
+    // samples disagree, both sides are planned and the one that sees the face better is held
+    {
+      const bs = pl.base ?? base0;
+      const other = (sm: PlanSample) => (pl.asOts && sm.ob ? sm.ob : sm.b);
+      const lineAt = (sm: PlanSample) => {
+        const b = other(sm);
+        if (!b) return null;
+        const ab = b.clone().sub(sm.a).setY(0);
+        const mid = sm.a.clone().add(b).multiplyScalar(0.5);
+        const to = bs.pos.clone().sub(mid).setY(0);
+        const n = V(-ab.z, 0, ab.x).normalize();
+        return { mid, n, d: to.dot(n), sin: Math.abs(to.dot(n)) / Math.max(1e-6, to.length()) };
+      };
+      const ls = samples.map(lineAt);
+      const sg = ls.map((l) => (l ? Math.sign(l.d) : 0));
+      const ms = samples[Math.floor(samples.length / 2)];
+      const lm = ms ? lineAt(ms) : null;
+      const anchor = (sgn: number) => lm!.mid.clone().addScaledVector(lm!.n, sgn * SIDE_LOCK.far).setY(bs.pos.y);
+      if (lm && sg.some((x) => x)) {
+        const sum = sg.reduce((x, y) => x + y, 0);
+        let s0 = sum !== 0 ? Math.sign(sum) : Math.sign(lm.d) || 1;
+        // (samples on both sides: the master is on the line. Samples all on one side keep it, however near the line:
+        // 14's coverage stands within 10° of it and was framed from the master's side throughout)
+        const mixed = sg.some((x) => x && x !== s0);
+        if (mixed && !pl.asOts) {
+          // (on the line: plan both sides, keep the one that sees the face better)
+          const faceOf = (r: { pl: ShotPlan; samples: PlanSample[] }, b: CamPose) => {
+            if (!r.samples.length) return Infinity;
+            const pr = r.samples.map((sm) => profileOf(this.plannedCam(r.pl, sm, b, P, aspect), sm.a, sm.face));
+            return pr.reduce((x, y) => x + y, 0) / pr.length + 2 * pr.filter((x) => x > FACE_MAX).length;
+          };
+          const tries = [s0, -s0].map((sgn) => {
+            const b = { ...bs, pos: anchor(sgn) };
+            const r = planFrom(b);
+            return { sgn, r, b, f: faceOf(r, b) };
+          });
+          const best = tries[1].f < tries[0].f ? tries[1] : tries[0];
+          if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} on the line (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
+          s0 = best.sgn;
+          pl = { ...best.r.pl, ...(pl.base ? { base: pl.base } : {}) };
+          samples = best.r.samples;
+        }
+        pl = { ...pl, sideAt: anchor(s0) };
       }
     }
     Object.assign(plan, pl);
@@ -2358,6 +2432,8 @@ function atZero(f: StageFrame): StageFrame {
   return { ...f, t: 0, state: sc.blocking.at(0), cues, clock: sc.clock0 };
 }
 
+/** a planned single, close or OTS keeps its side of the line: the side's stand-in point this far out (m) */
+const SIDE_LOCK = { far: 30 };
 /** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
 function sideOf(a: THREE.Vector3, b: THREE.Vector3, ref: THREE.Vector3) {
   const ab = b.clone().sub(a).setY(0);
