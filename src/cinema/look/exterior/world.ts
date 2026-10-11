@@ -46,6 +46,8 @@ export interface World {
   lampGlow: THREE.MeshBasicMaterial;
   /** the shop's awning and window (open in the morning) */
   shop: { window: THREE.ShaderMaterial };
+  /** every building's volume (world), for the look's shutter estimate (STROBE: how far behind the frame the city stands) */
+  boxes: THREE.Box3[];
 }
 
 const rb = (w: number, h: number, d: number, r = 0.04, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
@@ -340,7 +342,11 @@ export function buildWorld(): World {
     merged(parts, exMat({ color: 0x2a3150, pattern: 'towers', seed: 11 }), root, 'towers');
   }
 
-  return { root, windows, winInfo, glass, streetLamps, lampGlow, shop: { window: shopWin } };
+  // (the across row is built at +z and turned round: its volumes mirrored in x and z)
+  const boxes = allB.map(({ b, parent }) =>
+    parent === root ? new THREE.Box3(new THREE.Vector3(b.x0, STREET_Y, b.z), new THREE.Vector3(b.x1, b.roof, b.z + b.depth)) : new THREE.Box3(new THREE.Vector3(-b.x1, STREET_Y, -(b.z + b.depth)), new THREE.Vector3(-b.x0, b.roof, -b.z)),
+  );
+  return { root, windows, winInfo, glass, streetLamps, lampGlow, shop: { window: shopWin }, boxes };
 }
 
 /** fill the flush windows' rooms for a lit fraction and the time (pure: hashed per window) */

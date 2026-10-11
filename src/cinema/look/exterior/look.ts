@@ -4,7 +4,8 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { createLook as createToyLook, openingCam } from '../toy/look.ts';
 import { night } from '../toy/set-night.ts';
 import { WRAPPED_MASTER } from '../toy/set.ts';
-import { CAMERAS, WINDOW } from '../toy/set-layout.ts';
+import { CAMERAS, ROOM, SOLIDS, WINDOW } from '../toy/set-layout.ts';
+import { FACE } from '../toy/rig.ts';
 import { STREET_Y } from '../toy/set-city.ts';
 import { ToyCharacter, HANDS, frameZY } from '../toy/character.ts';
 import { standPose, shoulderAt } from '../toy/poses.ts';
@@ -51,6 +52,22 @@ const OUTSIDE_DIRECT = 0.16;
 const OUTSIDE_ENV = 0.35;
 /** look-dev: &exwrap=0 leaves the kitchen on its own master in the overture (the before, for A/B checks) */
 const NO_WRAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exwrap') === '0';
+
+/**
+ * the shutter's sub-frames per output frame (as the toy look's STROBE, toy/look.ts, for the kitchen's own scenes): the
+ * frame is posed at PROBES moments across the shutter, and the fastest anything seen travels on screen sets n so that
+ * neighbouring sub-frames land at most PX apart at the release's resolution (REF on the long side), from MIN to MAX. What
+ * is followed: the whole image as the camera flies (a 5×5 grid at the city, the street or the kitchen behind each point),
+ * the kitchen's cast when it shows, Mr. Okafor and Ada, the story rooms' figures, and the words. Four sub-frames strobed
+ * the flight down into the kitchen (00 at 35.7 s, 8 px between them)
+ */
+const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, probes: 5, edge: 1.1, grid: 5, far: 300 };
+/** `&toysamples=<n>` forces n (A/B); `&toystrobelog` keeps each frame's { n, px, pan } in globalThis.__toySamples */
+const STROBE_FIXED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysamples') ? Number(new URLSearchParams(location.search).get('toysamples')) : null;
+const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toystrobelog');
+/** the kitchen and its furniture (set-layout SOLIDS), for the estimate once the camera is inside */
+const ROOM_BOX = new THREE.Box3(new THREE.Vector3(ROOM.left, 0, ROOM.back), new THREE.Vector3(ROOM.right, ROOM.ceiling, ROOM.front));
+const FURNITURE = SOLIDS.filter((o) => o.name !== 'freezer-swing').map((o) => new THREE.Box3(new THREE.Vector3(o.rect[0], o.y0, o.rect[1]), new THREE.Vector3(o.rect[2], o.y1, o.rect[3])));
 
 type Key = { t: number; pos: [number, number, number]; tgt: [number, number, number]; fov: number; hold?: boolean };
 type Marks = Record<string, { t0: number; t1: number }>;
@@ -172,7 +189,11 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ss = (a: number, b: number, x: number) => minJerk(Math.min(1, Math.max(0, (x - a) / (b - a))));
 
 class ExteriorLook implements Look {
-  samples = 4;
+  /** this output frame's sub-frames (STROBE: set by prepare, read after it) */
+  private nSamples = STROBE.min;
+  get samples() {
+    return this.nSamples;
+  }
   private toy = createToyLook();
   private toyGroup = new THREE.Group();
   private worldGroup = new THREE.Group();
@@ -200,6 +221,8 @@ class ExteriorLook implements Look {
     await this.toy.setup(cin, scene, this.toyGroup);
     this.world = buildWorld();
     this.worldGroup.add(this.world.root);
+    // (the interaction QA's strobe kind measures the camera's travel at the same depths: toy/qa.ts setDepth)
+    if (typeof window !== 'undefined') (window as unknown as { __strobeDepth?: (o: THREE.Vector3, d: THREE.Vector3) => number }).__strobeDepth = (o, d) => this.depthAlong(o, d);
     this.rooms = buildRooms();
     for (const r of Object.values(this.rooms)) if (r) this.worldGroup.add(r.group);
     await this.cards.build();
@@ -230,6 +253,146 @@ class ExteriorLook implements Look {
           c.setEnvLevel(OUTSIDE_ENV);
         }
     }
+  }
+
+  /** once per output frame, before its sub-frames: how many the shutter needs (STROBE) */
+  prepare(cin: Cinema, f: StageFrame) {
+    this.nSamples = STROBE_FIXED ?? this.strobe(cin, f);
+  }
+  private strobe(cin: Cinema, f: StageFrame) {
+    const half = (0.5 * (cin.shutter || 0.5)) / (cin.fps || 30);
+    const aspect = cin.aspect;
+    const probes: { cam: THREE.PerspectiveCamera; pts: THREE.Vector3[]; world: boolean }[] = [];
+    for (let i = 0; i < STROBE.probes; i++) {
+      const t = f.t - half + (2 * half * i) / (STROBE.probes - 1);
+      this.frame(cin, { ...this.frameAt(f, t), frameT: f.frameT, shot: f.shot, sinceSwitch: f.sinceSwitch }, { t, frameT: f.frameT, k: -1, n: 0 });
+      const c = new THREE.PerspectiveCamera(cin.lens.fov, aspect, 0.05, 400);
+      c.position.copy(cin.camera.position);
+      c.quaternion.copy(cin.camera.quaternion);
+      c.updateMatrixWorld(true);
+      probes.push({ cam: c, pts: this.strobePoints(), world: this.worldGroup.visible });
+    }
+    const W = aspect >= 1 ? STROBE.ref : STROBE.ref * aspect;
+    const H = aspect >= 1 ? STROBE.ref / aspect : STROBE.ref;
+    const cl = (x: number) => Math.max(-STROBE.edge, Math.min(STROBE.edge, x));
+    const inFrame = (v: THREE.Vector3) => v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    let worst = 0;
+    const path = (ws: THREE.Vector3[]) => {
+      const vs = ws.map((w, i) => w.clone().project(probes[i].cam));
+      if (!vs.some(inFrame) || vs.some((v) => !(v.z < 1 && v.z > -1) || !Number.isFinite(v.x))) return 0;
+      const ps = vs.map((v) => [((cl(v.x) + 1) / 2) * W, ((1 - cl(v.y)) / 2) * H]);
+      // (its travel over the whole shutter at the rate of its fastest stretch)
+      let L = 0;
+      for (let i = 1; i < ps.length; i++) L = Math.max(L, Math.hypot(ps[i][0] - ps[i - 1][0], ps[i][1] - ps[i - 1][1]) * (ps.length - 1));
+      worst = Math.max(worst, L);
+      return L;
+    };
+    // the whole image: a grid over the middle probe's frame at what stands behind each point, carried with the world
+    let pan = 0;
+    const mid = probes[Math.floor(probes.length / 2)];
+    if (mid.world) {
+      const c = mid.cam;
+      for (let gx = 0; gx < STROBE.grid; gx++)
+        for (let gy = 0; gy < STROBE.grid; gy++) {
+          const d = V(-1 + (2 * gx) / (STROBE.grid - 1), -1 + (2 * gy) / (STROBE.grid - 1), 0.5).unproject(c).sub(c.position).normalize();
+          const w = c.position.clone().addScaledVector(d, this.depthAlong(c.position, d));
+          pan = Math.max(pan, path(probes.map(() => w)));
+        }
+    }
+    const n = Math.min(...probes.map((p) => p.pts.length));
+    for (let i = 0; i < n; i++) path(probes.map((p) => p.pts[i]));
+    const k = Math.min(STROBE.max, Math.max(STROBE.min, Math.ceil(worst / STROBE.px)));
+    if (STROBE_LOG) ((globalThis as { __toySamples?: Record<string, { n: number; px: number; pan: number }> }).__toySamples ??= {})[f.frameT.toFixed(4)] = { n: k, px: worst, pan };
+    return k;
+  }
+  /** a frame for another time in the same shot (the toy look's frameAtT) */
+  private frameAt(f: StageFrame, t: number): StageFrame {
+    const sc = f.scene;
+    const cues: StageFrame['cues'] = {};
+    for (const id of Object.keys(f.cues)) cues[id] = sc.director.actor(id, t);
+    const sh = f.shot;
+    return { ...f, t, frameT: t, state: sc.blocking.at(t), cues, clock: sc.clock0 + t / 3600, shot: { ...sh, u: sh.t1 > sh.t0 ? (t - sh.t0) / (sh.t1 - sh.t0) : 0 } };
+  }
+  /** how far along the ray (o, d) something stands: the street, a building's face, or (from inside it) the kitchen's far side */
+  private depthAlong(o: THREE.Vector3, d: THREE.Vector3) {
+    let best = STROBE.far;
+    const slab = (b: THREE.Box3) => {
+      let t0 = -Infinity;
+      let t1 = Infinity;
+      for (const k of ['x', 'y', 'z'] as const) {
+        const inv = 1 / (d[k] || 1e-9);
+        let a = (b.min[k] - o[k]) * inv;
+        let c = (b.max[k] - o[k]) * inv;
+        if (a > c) [a, c] = [c, a];
+        t0 = Math.max(t0, a);
+        t1 = Math.min(t1, c);
+      }
+      return [t0, t1];
+    };
+    if (d.y < -1e-4) {
+      const t = (STREET_Y - o.y) / d.y;
+      if (t > 0) best = Math.min(best, t);
+    }
+    for (const b of this.world.boxes) {
+      const [t0, t1] = slab(b);
+      if (t0 <= t1 && t0 > 0.05) best = Math.min(best, t0);
+    }
+    // the kitchen, from inside it or looking into it (through the window's reveal, inside the building's own volume): its
+    // far side or the furniture
+    const [r0, r1] = slab(ROOM_BOX);
+    if (r0 <= r1 && r1 > 0.05) {
+      best = Math.min(best, r1);
+      for (const b of FURNITURE) {
+        const [t0, t1] = slab(b);
+        if (t0 <= t1 && t0 > 0.05) best = Math.min(best, t0);
+      }
+    }
+    return best;
+  }
+  /** what STROBE follows besides the image itself, in a fixed order, at the pose now (NaN where it isn't shown) */
+  private strobePoints() {
+    const out: THREE.Vector3[] = [];
+    const off = () => V(NaN, NaN, NaN);
+    // the kitchen's cast (the toy look's own list), while the kitchen shows
+    const toyPts = (this.toy as unknown as { strobePoints?: () => THREE.Vector3[] }).strobePoints?.call(this.toy) ?? [];
+    for (const p of toyPts) out.push(this.toyGroup.visible ? p : off());
+    // Mr. Okafor and Ada
+    for (const c of [this.okafor?.c, this.ada?.c]) {
+      if (!c) continue;
+      const show = this.worldGroup.visible && c.root.visible;
+      c.headGroup.updateWorldMatrix(true, false);
+      const M = c.headGroup.matrixWorld;
+      const A = c.anchors;
+      const F = FACE[c.id];
+      const cr = F.cranium;
+      const loc: [number, number, number][] = [
+        [A.eyeL[0], A.eyeL[1], A.eyeL[2]], [-A.eyeL[0], A.eyeL[1], A.eyeL[2]], [A.browL[0], A.browL[1], A.browL[2]], [-A.browL[0], A.browL[1], A.browL[2]],
+        [A.nose[0], A.nose[1], A.nose[2]], [A.mouth[0], A.mouth[1], A.mouth[2]], [F.ear.c[0], F.ear.c[1], F.ear.c[2]], [-F.ear.c[0], F.ear.c[1], F.ear.c[2]],
+        [cr.c[0] + cr.r[0], cr.c[1], cr.c[2]], [cr.c[0] - cr.r[0], cr.c[1], cr.c[2]], [cr.c[0], cr.c[1] + cr.r[1], cr.c[2]],
+      ];
+      for (const l of loc) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(M) : off());
+      for (const sd of ['L', 'R'] as const) {
+        out.push(show ? c.jointWorld(`fore${sd}`) : off());
+        const h = c.hands[sd];
+        h.frame.updateWorldMatrix(true, false);
+        for (const b of h.bones) out.push(show ? b.position.clone().applyMatrix4(h.frame.matrixWorld) : off());
+      }
+    }
+    if (this.okafor) out.push(this.worldGroup.visible ? this.okafor.mug.getWorldPosition(V()) : off());
+    // the story rooms' figures (each part's place)
+    for (const r of Object.values(this.rooms)) {
+      if (!r) continue;
+      r.group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) out.push(this.worldGroup.visible && r.group.visible ? o.getWorldPosition(V()) : off());
+      });
+    }
+    // the words: each card's corners
+    const C = this.cards;
+    for (const g of [C.title, C.musical, C.roll, C.act, ...Object.values(C.bows)]) {
+      const b = new THREE.Box3().setFromObject(g);
+      for (let i = 0; i < 8; i++) out.push(g.visible && !b.isEmpty() ? V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z) : off());
+    }
+    return out;
   }
 
   frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
