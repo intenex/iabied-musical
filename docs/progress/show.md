@@ -150,6 +150,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
     - 10's portrait door edge at 25.75–26.75 s is accepted.
     - Okafor's neck reads as a long gourd in his OTS, so the pyjama collar goes up (toy-cast).
   - **toy-camera:** 85839c0b, a single that can't clear the other actor plays as an OTS; it turns only 10's two landscape Okafor shots. 10's camera is ready; the 14 and 18 flips are next (hold each shot's side of the line).
+- **06 r2 is held (~06:40 UTC):** the director's full-size review of the render (5199702c) found a hole in Felix's shirt under his collar at the back. A bright, skin-coloured, two-lobed gap shows in the close behind him at the window, 7.2–8.1 s, in both aspects (`<M>/dir/s06/land-collar-7.5.jpg`, `port-collar.jpg`). It looks like neck skin seen between d045b384's new collar band and the shirt's back neckline. The QA didn't catch it.
+  - **The package is moved to `out/held/book-06-r2-collar`** (never deployed). 06 re-renders at r2 after the fix.
+  - **toy-cast:** a must-fix, ahead of 01.
+  - **toy-props:** a new check for skin showing through clothing, run over every back view at 5199702c. 03 r3 and 09b r2 deploy only after it clears them. The two deployed sides were checked by hand: Felix is never seen from behind there.
+  - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); the custom overture comes as 00 r4 (00 r3 is the re-release).
