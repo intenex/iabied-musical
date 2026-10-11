@@ -704,11 +704,16 @@ class ToyLook implements Look {
     // (the Blocking's estimate of each head, approxHeadPure: continuous. Read off the marks, a walk's head stood at its
     // destination from the moment it was queued, and the cheat's camera, and every face cheated to it, stepped.
     // `marks`: as the marks put them, for the plans: see shotPlan)
+    // (at the output frame's own time, the same for all its sub-frames: anything that changes it, a walk arriving or a
+    // cue, changes it between frames, not inside one. 06's close at 2.2 s: the cheat's camera moved 1.4 m between two
+    // sub-frames as Felix's walk ended, both heads on one spot, and his look point with it, 17 cm: a snap of his brows)
+    const tc = Math.max(0, f.frameT ?? f.t);
+    const state = tc === f.t ? f.state : this.scene.blocking.at(tc);
     const approx: Record<string, THREE.Vector3> = {};
     for (const id of this.chars.keys()) {
-      const st = f.state.actors[id];
+      const st = state.actors[id];
       if (!st || !(st.present || st.u < 1)) continue;
-      const h = marks ? null : approxHeadPure(this.scene, id, f.t);
+      const h = marks ? null : approxHeadPure(this.scene, id, tc);
       if (h) {
         approx[id] = h;
         continue;
@@ -719,7 +724,7 @@ class ToyLook implements Look {
       approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
     }
     const heads0: Record<string, THREE.Vector3> = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
-    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, aspect), portrait: P, scale: HEAD, t: f.t });
+    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, aspect), portrait: P, scale: HEAD, t: tc });
     const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
     const ctx: PerformCtx = {
       cam: cam0.pos,
