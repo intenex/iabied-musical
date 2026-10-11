@@ -865,13 +865,14 @@ export function attachQA(host: QAHost, cin: Cinema) {
     /** the actors walking at this sub-frame (face-away) */
     walking: Set<string>;
     /** strobe: the points that show on screen (world), with the face's normal where the point is on it */
-    st: Map<string, { p: THREE.Vector3; owner: string; part: string; n?: THREE.Vector3 }>;
+    st: Map<string, { p: THREE.Vector3; owner: string; part: string; n?: THREE.Vector3; g?: number }>;
   }
   /** a prop's box in its own space (from its meshes) */
   const propBox = new Map<string, THREE.Box3>();
   function strobePoints(): JSample['st'] {
     const st: JSample['st'] = new Map();
-    const put = (owner: string, part: string, p: THREE.Vector3, n?: THREE.Vector3) => st.set(`${owner}|${part}`, { p, owner, part, n });
+    /** n: the surface's normal there; it counts while n · (the way to the lens) > -g (g 0: turned to the lens) */
+    const put = (owner: string, part: string, p: THREE.Vector3, n?: THREE.Vector3, g = 0) => st.set(`${owner}|${part}`, { p, owner, part, n, g });
     for (const c of cast ?? []) {
       if (!shown(c.root)) continue;
       const who = c.actor;
@@ -907,13 +908,16 @@ export function attachQA(host: QAHost, cin: Cinema) {
         if (z === -Infinity) continue;
         put(who, part, V(x, y, z).applyMatrix4(hm), n.applyQuaternion(hq));
       }
+      // the head's outline: points on the cranium and the ears, each with its normal (it counts turned to the lens, or
+      // edge-on to it: on the outline)
       const cr = F.cranium;
-      put(who, 'crown', V(cr.c[0], cr.c[1] + cr.r[1], cr.c[2]).applyMatrix4(hm));
-      put(who, 'back of the head', V(cr.c[0], cr.c[1], cr.c[2] - cr.r[2]).applyMatrix4(hm));
-      put(who, 'head side L', V(cr.c[0] + cr.r[0], cr.c[1], cr.c[2]).applyMatrix4(hm));
-      put(who, 'head side R', V(cr.c[0] - cr.r[0], cr.c[1], cr.c[2]).applyMatrix4(hm));
-      put(who, 'ear L', V(...F.ear.c).applyMatrix4(hm));
-      put(who, 'ear R', V(-F.ear.c[0], F.ear.c[1], F.ear.c[2]).applyMatrix4(hm));
+      const hp = (part: string, p: [number, number, number], n: [number, number, number]) => put(who, part, V(...p).applyMatrix4(hm), V(...n).applyQuaternion(hq), 0.2);
+      hp('crown', [cr.c[0], cr.c[1] + cr.r[1], cr.c[2]], [0, 1, 0]);
+      hp('back of the head', [cr.c[0], cr.c[1], cr.c[2] - cr.r[2]], [0, 0, -1]);
+      hp('head side L', [cr.c[0] + cr.r[0], cr.c[1], cr.c[2]], [1, 0, 0]);
+      hp('head side R', [cr.c[0] - cr.r[0], cr.c[1], cr.c[2]], [-1, 0, 0]);
+      hp('ear L', [...F.ear.c], [1, 0, 0]);
+      hp('ear R', [-F.ear.c[0], F.ear.c[1], F.ear.c[2]], [-1, 0, 0]);
       for (const sd of ['L', 'R'] as const) {
         put(who, `wrist${sd}`, pWorld(c.bones[`hand${sd}`]));
         const hd = c.hands[sd];
@@ -985,8 +989,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
         for (const [key, a] of A.st) {
           const b = B.st.get(key);
           if (!b) continue;
-          // (a face point counts where the face is turned to the lens)
-          if (a.n && a.n.dot(ca.position.clone().sub(a.p)) <= 0) continue;
+          // (a point on the face counts where the face is turned to the lens; on the head's outline, edge-on to it too)
+          if (a.n && a.n.dot(ca.position.clone().sub(a.p).normalize()) <= -(a.g ?? 0)) continue;
           const pa = px(ca, a.p);
           const pb = px(cb, b.p);
           if (!pa || !pb) continue;
