@@ -649,6 +649,20 @@ function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; s
   return { lids: f.lids * amt, squint: f.squint * amt, smile: f.smile * amt, brows: { raise: f.brows.raise * amt, worry: f.brows.worry * amt, angry: f.brows.angry * amt, asym: f.brows.asym * amt }, tilt: f.tilt * amt, open: f.open * amt };
 }
 
+/**
+ * the face's expression, eased: what the Director's cue gives it is averaged over a window round each moment, so no change
+ * lands inside one frame. Its steps: an emotion switching at a tagged line's start, or the same one starting again there at
+ * two-thirds (the lids, brows, smile and the head's tilt all stepped, June's head 47 px in 06 at 24.37 s, Felix's 20 px at
+ * 29.07 s); the brows and the nod halving as a line ends; the eyes dropping for a look away. The mood's terms over `mood`
+ * (s), the words' over `word`, the cue read on a `grid` (s) and joined up between, so each sub-frame's average moves on
+ * smoothly (a fixed set of samples would step as the window passes each)
+ */
+const EXPR_EASE = { mood: 0.3, word: 0.1, grid: 1 / 120 };
+/** the expression's terms: the mood's first (eased over EXPR_EASE.mood), then from EX_WORD the words' */
+const EX = { lids: 0, squint: 1, smile: 2, raise: 3, worry: 4, angry: 5, asym: 6, tilt: 7, tired: 8, open: 9, brow: 10, nod: 11, away: 12 } as const;
+const EX_WORD = 9;
+const EX_N = 13;
+
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
   june: { lids: -0.04, smile: 0, worry: 0.08 },
@@ -3586,6 +3600,57 @@ export class Performer {
     return at(this.lookIndex(plan, t), 0);
   }
 
+  /** each actor's expression terms (EX) read from the Director's cue at grid step k (EXPR_EASE.grid), once each */
+  private exprGrid = new Map<CastId, Map<number, Float64Array>>();
+  private exprSample(plan: ActorPlan, k: number) {
+    let m = this.exprGrid.get(plan.id);
+    if (!m) this.exprGrid.set(plan.id, (m = new Map()));
+    let x = m.get(k);
+    if (x) return x;
+    const tt = k * EXPR_EASE.grid;
+    const cue = this.scene.director.actor(plan.id, tt);
+    const em = emotionFace(cue.emotion, cue.emotionAmt);
+    x = new Float64Array(EX_N);
+    x[EX.lids] = em.lids;
+    x[EX.squint] = em.squint;
+    x[EX.smile] = em.smile;
+    x[EX.raise] = em.brows.raise;
+    x[EX.worry] = em.brows.worry;
+    x[EX.angry] = em.brows.angry;
+    x[EX.asym] = em.brows.asym;
+    x[EX.tilt] = em.tilt;
+    x[EX.tired] = cue.emotion === 'tired' ? 0.03 * cue.emotionAmt : 0;
+    // (an emotion's open mouth only between lines)
+    x[EX.open] = em.open * (cue.speaking ? 0 : 1);
+    x[EX.brow] = cue.brow * 0.5;
+    // nods on stressed words: a quick dip with a little anticipation (half as deep listening)
+    x[EX.nod] = cue.nod * 0.1 * (cue.speaking ? 1 : 0.5);
+    // a look away drops the eyes
+    x[EX.away] = this.lookNameAt(plan, tt) === 'away' ? 1 : 0;
+    m.set(k, x);
+    return x;
+  }
+  /** the expression at t: each term the mean over its window (EXPR_EASE) of the grid's samples joined by straight lines */
+  private exprAt(plan: ActorPlan, t: number) {
+    const out = new Float64Array(EX_N);
+    const h = EXPR_EASE.grid;
+    for (const [lo, hi, W] of [[0, EX_WORD, EXPR_EASE.mood], [EX_WORD, EX_N, EXPR_EASE.word]] as const) {
+      const a = (t - W / 2) / h;
+      const b = (t + W / 2) / h;
+      for (let k = Math.floor(a); k < b; k++) {
+        const u0 = Math.max(0, a - k);
+        const u1 = Math.min(1, b - k);
+        if (u1 <= u0) continue;
+        const xa = this.exprSample(plan, k);
+        const xb = this.exprSample(plan, k + 1);
+        const wb = (u1 * u1 - u0 * u0) / 2;
+        const wa = u1 - u0 - wb;
+        for (let i = lo; i < hi; i++) out[i] += xa[i] * wa + xb[i] * wb;
+      }
+      for (let i = lo; i < hi; i++) out[i] /= b - a;
+    }
+    return out;
+  }
   private faceFor(plan: ActorPlan, st: ActorState, cue: ActorCue, f: StageFrame, ctx: PerformCtx, body: BodyPose, precise: boolean): FacePose {
     const c = plan.c;
     const t = f.t;
@@ -3606,32 +3671,30 @@ export class Performer {
       }
       return p;
     };
-    const lookName = this.lookNameAt(plan, t);
-    const away = lookName === 'away';
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
-    // emotion and disposition
+    // emotion and disposition (eased: EXPR_EASE)
     const base = BASE[c.id] ?? BASE.felix;
-    const em = emotionFace(cue.emotion, cue.emotionAmt);
+    const ex = this.exprAt(plan, t);
     const laughing = plan.laughs.find((l) => t >= l.t0 - 0.05 && t < l.t1);
     const laughU = laughing ? ss(laughing.t0 - 0.05, laughing.t0 + 0.12, t) * (1 - ss(laughing.t1 - 0.25, laughing.t1, t)) : 0;
     // the mouth: the viseme track, emotion's smile underneath, a laugh on top
     let mouth: MouthShape = mouthAt(t, plan.mouth, 0.1);
-    mouth = addMouth(mouth, { smile: base.smile + em.smile, open: em.open * (cue.speaking ? 0 : 1) });
+    mouth = addMouth(mouth, { smile: base.smile + ex[EX.smile], open: ex[EX.open] });
     if (laughU > 0) {
       const bounce = 0.75 + 0.25 * Math.sin((t - laughing!.t0) * Math.PI * 9);
       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
     }
     mouth.smile = clamp(mouth.smile, -1, 1.1);
     // nods on stressed words: a quick dip with a little anticipation; a laugh tips the head back
-    const nod = cue.nod * 0.1 * (cue.speaking ? 1 : 0.5);
+    const nod = ex[EX.nod];
     const idle = { yaw: noise1(t * 0.31, plan.seed) * 0.035, pitch: noise1(t * 0.27, plan.seed + 7) * 0.025, roll: noise1(t * 0.22, plan.seed + 13) * 0.025 };
     const add = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
-    const head = { yaw: idle.yaw + add.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + (cue.emotion === 'tired' ? 0.03 * cue.emotionAmt : 0), roll: idle.roll + add.roll + em.tilt * (plan.seed % 2 ? 1 : -1) };
-    const brow = cue.brow * 0.5;
-    const asym = em.brows.asym;
+    const head = { yaw: idle.yaw + add.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired], roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) };
+    const brow = ex[EX.brow];
+    const asym = ex[EX.asym];
     const blink = Math.pow(cue.blink, 0.7);
-    const lids = base.lids + em.lids - laughU * 0.1;
-    const squint = em.squint + laughU * 0.6;
+    const lids = base.lids + ex[EX.lids] - laughU * 0.1;
+    const squint = ex[EX.squint] + laughU * 0.6;
     // (walking too, the head follows the eye-line as it does standing: turning the head toward its walk instead (the eyes
     // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
     // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
@@ -3645,13 +3708,13 @@ export class Performer {
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
       head,
-      eyes: away ? { y: 0.1 } : {},
+      eyes: ex[EX.away] > 0 ? { y: 0.1 * ex[EX.away] } : {},
       blink,
       lids,
       squint,
       brows: {
-        L: { raise: em.brows.raise + brow + asym * 0.6 + laughU * 0.3, worry: base.worry + em.brows.worry, angry: em.brows.angry },
-        R: { raise: em.brows.raise + brow - asym * 0.2 + laughU * 0.3, worry: base.worry + em.brows.worry, angry: em.brows.angry },
+        L: { raise: ex[EX.raise] + brow + asym * 0.6 + laughU * 0.3, worry: base.worry + ex[EX.worry], angry: ex[EX.angry] },
+        R: { raise: ex[EX.raise] + brow - asym * 0.2 + laughU * 0.3, worry: base.worry + ex[EX.worry], angry: ex[EX.angry] },
       },
       mouth,
     };
