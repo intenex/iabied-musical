@@ -123,6 +123,16 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **11 r2 and 12 r2:** the Lumen 11 r1 and 12 r1 are deployed (200), though they aren't in the map.
   - 14–19 r1.
   - **The custom overture becomes 00 r4.**
+- **Job 3 final QA, first pass at 9da85952 (~03:30 UTC; `<M>/toy-props/final/`):**
+  - **Clean:** 00, 08 and both sides. The camera passes everywhere: cam-jump 0–2 per film, each 0.3° or less.
+  - **Not clean, all cast, with toy-cast:**
+    - 10: Felix's head 17 cm at 33.0 s, and June's arm doubled at 49.0 s.
+    - 01: the letter put-down at 28.43 s; Felix's head and glass at 92.4 and 96.8 s; the portrait letter at Felix's mouth at 19.4 s.
+    - 02 at 43.4 s; 04 and 07 at 25.5 s; 05 at 48.5 s; 09 at 2.7 and 28.4 s.
+    - 13 (the glass at 61.33 s).
+  - **Accepted as minor:** 03 at 25.67 s, 06 at 24.37 s and 09b at 4.33 s, all 1.6 cm or less.
+  - **Renders wait for toy-cast's walk-head commit.** It restores the released films' head-follows-look on walks: 06's opening had Felix's back to the lens. Then toy-props re-checks the clean films at that hash.
+  - toy-cast's order: 01 (released together with 00), 10, 13, 02, 04/07, 05, 09.
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
 - **Live films (src/show/scene-films.ts):** 00 r2, 01 r3, 02 r1, 03 r2, 04 r2, 05 r2, 06 r1, 07 r1, 08 r1, 09 r1, 09b r1, plus the side films 04~real-case r1 and 07~a-little-care r1. Act I is complete. book-20 is on HOLD (custom Suno track); the custom overture comes as 00 r4 (00 r3 is the re-release).
