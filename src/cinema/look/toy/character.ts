@@ -863,6 +863,22 @@ export class ToyCharacter {
   jointWorld(b: BoneName) {
     return (this.p.get(b) ?? this.bind[b]).clone().multiplyScalar(this.S);
   }
+  /**
+   * where a shoulder (the upper arm's pivot) would be for a pelvis, facing, pitch and lean, down the rig's own chain (the lean
+   * bends at the spine and the chest, not at the pelvis), without posing: for leaning a body until a hand can reach
+   */
+  shoulderFor(pelvis: THREE.Vector3, yaw: number, pitch: number, lean: number, side: 'L' | 'R') {
+    const d = DIMS[this.id];
+    const up = side === 'L' ? 'upperL' : 'upperR', clav = side === 'L' ? 'clavL' : 'clavR';
+    const hipsQ = qE(pitch, yaw, 0);
+    const hips = this.fig(pelvis);
+    const spine = this.bind.spine.clone().sub(this.bind.hips).applyQuaternion(hipsQ).add(hips);
+    const spineQ = hipsQ.clone().multiply(qE(lean * 0.45, 0, 0));
+    const chest = this.bind.chest.clone().sub(this.bind.spine).applyQuaternion(spineQ).add(spine);
+    const chestQ = spineQ.clone().multiply(qE(lean * 0.55 + d.stoop, 0, 0));
+    const cl = this.bind[clav].clone().sub(this.bind.chest).applyQuaternion(chestQ).add(chest);
+    return this.bind[up].clone().sub(this.bind[clav]).applyQuaternion(chestQ).add(cl).multiplyScalar(this.S);
+  }
 
   /** standing hip height (world m) and leg lengths (world m) */
   get dims() {

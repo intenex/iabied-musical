@@ -66,10 +66,10 @@ const MIC = { down: -0.13, fwd: 0.16, side: 0.11, below: 0.12, in: 0.6, out: 0.4
 const FORE_CLEAR = 0.002;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
 const PUT_OFF = { out: 0.07, up: 0.05 };
-/** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing), `gain` rad per metre short */
-const REACH_LEAN = { seat: 0.15, stand: 0.1, gain: 2.5 };
+/** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
+const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
-const PICK_LEAN = 0.35;
+const PICK_LEAN = 0.5;
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
 const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
@@ -179,6 +179,10 @@ const HANDLE_FADE = 0.2;
 const TALK_EASE = 0.15;
 /** the reach-lean pass leans in for a posed hand short of its target by more than this (m; the soft reach leaves up to ~5 mm) */
 const REACH_GAP = 0.006;
+/** the reach pass's probe of how the gap changes as the lean grows (rad), and the slopes (m/rad, closing) from which leaning
+ * in is worth it at all to fully */
+const REACH_PROBE = 0.02;
+const REACH_SLOPE = [0.05, 0.15] as const;
 /**
  * the least lean (0..max) that brings a reach within the arm: f(lean) = the reach's shortfall, falling as the lean grows.
  * Solved, not stepped: in 0.02 rad steps the lean (and the shoulders, hands and head with it) jumped as a reach moved
@@ -1245,12 +1249,12 @@ export class Performer {
   private ctx: PerformCtx | null = null;
 
   /** (?toyposelog) each actor's wrists and pelvis after each stage of bodyFor */
-  private traces = new Map<CastId, [string, number[], number[], number[]][]>();
+  private traces = new Map<CastId, [string, number[], number[], number[], number][]>();
   private traceFor(id: CastId) {
-    const tr: [string, number[], number[], number[]][] = [];
+    const tr: [string, number[], number[], number[], number][] = [];
     this.traces.set(id, tr);
     const r = (v: THREE.Vector3) => v.toArray().map((x) => +x.toFixed(4));
-    return (stage: string, b: BodyPose) => tr.push([stage, r(b.arms.L.wrist), r(b.arms.R.wrist), r(b.pelvis)]);
+    return (stage: string, b: BodyPose) => tr.push([stage, r(b.arms.L.wrist), r(b.arms.R.wrist), r(b.pelvis), +(b.spine?.lean ?? 0).toFixed(4)]);
   }
 
   pose(f: StageFrame, ctx: PerformCtx): PropHold[] {
@@ -1286,7 +1290,7 @@ export class Performer {
       }
     }
     const tr = (stage: string) => {
-      if (POSE_LOG) for (const [id, b] of bodies) this.traces.get(id)?.push([stage, b.plan.c.jointWorld('handL').toArray(), b.plan.c.jointWorld('handR').toArray(), b.body.pelvis.toArray()]);
+      if (POSE_LOG) for (const [id, b] of bodies) this.traces.get(id)?.push([stage, b.plan.c.jointWorld('handL').toArray(), b.plan.c.jointWorld('handR').toArray(), b.body.pelvis.toArray(), +(b.body.spine?.lean ?? 0).toFixed(4)]);
     };
     tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
@@ -1320,17 +1324,35 @@ export class Performer {
     for (const [id, b] of bodies) {
       const goal = this.reachGoals.get(id);
       if (!goal || goal.cap <= 0) continue;
-      let extra = 0;
-      for (let it = 0; it < 4; it++) {
+      const gapNow = () => {
         let gap = 0;
         for (const s of goal.hands) gap = Math.max(gap, new THREE.Vector3().setFromMatrixPosition(b.plan.c.handWorld(s)).distanceTo(b.body.arms[s].wrist));
-        // (no cut-off: a gap under 1 cm leaned nothing and just over it a full step, and the goal vanishing as the reach
-        // ended dropped the lean at once: Felix's glass at 13's 66.85 s; the goal now fades with the reach's own envelope)
-        const add = Math.min(goal.cap - extra, Math.max(0, gap - REACH_GAP) * REACH_LEAN.gain);
-        if (add <= 1e-5) break;
-        extra += add;
-        b.body.spine = { ...b.body.spine, lean: (b.body.spine?.lean ?? 0) + add };
+        return gap;
+      };
+      const setLean = (l: number) => {
+        b.body.spine = { ...b.body.spine, lean: l };
         b.plan.c.pose(b.body);
+      };
+      const lean0 = b.body.spine?.lean ?? 0;
+      let extra = 0;
+      // (Newton steps on the gap as the lean grows, its slope measured each time: a fixed gain leaned on even where
+      // leaning in moved the hand no nearer (a target high or near the chest), up to the cap and off again, 2-5 cm
+      // in a frame: June's box at 01's 28.2 and 28.65 s)
+      // (no cut-off: a gap under 1 cm leaned nothing and just over it a full step, and the goal vanishing as the reach
+      // ended dropped the lean at once: Felix's glass at 13's 66.85 s; the goal now fades with the reach's own envelope;
+      // and eased in over the first REACH_GAP past it: a hard corner there started the lean at full rate)
+      for (let it = 0; it < 3; it++) {
+        const g0 = gapNow();
+        const over = g0 - REACH_GAP;
+        const want = over <= 0 ? 0 : over < REACH_GAP ? (over * over) / (2 * REACH_GAP) : over - REACH_GAP / 2;
+        if (want <= 1e-5 || extra >= goal.cap - 1e-5) break;
+        setLean(lean0 + extra + REACH_PROBE);
+        const slope = (gapNow() - g0) / REACH_PROBE;
+        const helps = ss(REACH_SLOPE[0], REACH_SLOPE[1], -slope);
+        const add = Math.min(goal.cap - extra, helps > 0 ? (want / Math.max(-slope, REACH_SLOPE[0])) * helps : 0);
+        extra += add;
+        setLean(lean0 + extra);
+        if (add <= 1e-5) break;
       }
     }
     tr('reach');
@@ -2244,13 +2266,15 @@ export class Performer {
         const target = spotM && gUse ? this.handForGrip(c, s, spotM.clone().multiply(gUse), e.prop) : null;
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
         if (target && seated && e.hand !== 'B') {
-          const sg = s === 'L' ? 1 : -1;
           const lean0 = body.spine?.lean ?? 0;
           const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
-          const L = leanToReach(PUT_LEAN.max, (l) => shoulderAt(c, body.pelvis, body.yaw, lean0 + l, sg).distanceTo(target.wrist) - arm);
+          const L = leanToReach(PUT_LEAN.max, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(target.wrist) - arm);
           const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-          if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
+          // (the closing lean only toward the landing: on the way there, out over the spot, the hand fell 3 cm short and the
+          // lean that closed it came on at 5 rad/s, the face 3.8 cm in a frame: 13's Felix setting his glass down at 66.4 s)
+          const envR = u < 1 ? minJerk(clamp((u - 0.5) / 0.5, 0, 1)) : env;
+          if (envR > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * envR });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
@@ -2342,10 +2366,9 @@ export class Performer {
           this.freeK.set(`${plan.id}|${s}`, 1 - minJerk(clamp((t - e.t) / (PICK.reach * 0.4), 0, 1)));
           // (a prop out at the arm's full stretch from the chair: lean in over the reach, back as it lifts)
           if (reachT && seated && e.hand !== 'B') {
-            const sg = s === 'L' ? 1 : -1;
             const lean0 = body.spine?.lean ?? 0;
             const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
-            const L = leanToReach(PICK_LEAN, (l) => shoulderAt(c, body.pelvis, body.yaw, lean0 + l, sg).distanceTo(reachT.wrist) - arm);
+            const L = leanToReach(PICK_LEAN, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(reachT.wrist) - arm);
             const env = t < e.t + PICK.reach ? minJerk((t - e.t) / PICK.reach) : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift);
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
             if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
