@@ -495,8 +495,46 @@ function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r
   T.add(cone(at(SLEEVE.flat), at(SLEEVE.end), r(SLEEVE.flat) + SLEEVE.over, r(SLEEVE.end) - SLEEVE.under), bone, 0.004, 0);
 }
 
+/**
+ * THE TUBE'S TOP FOLLOWS THE SHOULDER. The body's shoulder stands 6-12 mm proud of the tube round the top of the upper arm
+ * (its blend into the shoulder and the chest), and met it in a 10 degree crease across the arm: a lighter cap with an edge,
+ * more CG than seam, that no shading blend took out (01 at 30 s, seated). So the tube takes the body's shape there,
+ * CAP.inset inside it on the arm's outer side, blended into its own cone over CAP.k: the shoulder runs on into the sleeve,
+ * the tube coming out from under it at a glancing angle
+ */
+const CAP = { inset: 0.0008, r: 0.075, u: 0.45, medial: 0.01, k: 0.02 };
+
 /** a garment meshed in two closed parts (SLEEVE): the body (on T) and the sleeves (on Ts) */
-function parted(T: Tagged, body: SDF, Ts: Tagged, sleeves: SDF, cell: number, J: ReturnType<typeof bindJoints>, o: { knit?: Skinned['knit']; bodyAO?: SDF } = {}): Skinned {
+function parted(T: Tagged, body: SDF, Ts: Tagged, tubes: SDF, cell: number, J: ReturnType<typeof bindJoints>, o: { knit?: Skinned['knit']; bodyAO?: SDF } = {}): Skinned {
+  // the arm's outer side: within CAP.r of the upper arm down to CAP.u, at most CAP.medial inward of its own axis (from a plane
+  // through the shoulder joint, the side of the shirt under the arm came into the tube and showed the T-shirt as the arm
+  // moved, 18~enforce at 0.5-0.9 s)
+  const arms = (['L', 'R'] as const).map((s) => {
+    const sh = J[s === 'L' ? 'upperL' : 'upperR'];
+    const el = J[s === 'L' ? 'foreL' : 'foreR'];
+    return { sh, ab: subv(el, sh), out: nrm([sh[0], 0, 0]) };
+  });
+  const capOf = (x: number, y: number, z: number) => {
+    let c = 1e9;
+    for (const a of arms) {
+      const ap: V3 = [x - a.sh[0], y - a.sh[1], z - a.sh[2]];
+      const l2 = a.ab[0] ** 2 + a.ab[1] ** 2 + a.ab[2] ** 2;
+      const t = Math.max(0, Math.min(CAP.u, (ap[0] * a.ab[0] + ap[1] * a.ab[1] + ap[2] * a.ab[2]) / l2));
+      const rx = ap[0] - a.ab[0] * t, ry = ap[1] - a.ab[1] * t, rz = ap[2] - a.ab[2] * t;
+      const lateral = rx * a.out[0] + ry * a.out[1] + rz * a.out[2];
+      c = Math.min(c, Math.max(Math.hypot(rx, ry, rz) - CAP.r, -(lateral + CAP.medial)));
+    }
+    return c;
+  };
+  // (the body's own primitives, not its finished field: the collar, the pocket and the hem are nowhere near, and the
+  // finished field there made the sleeves' bake 50 times slower)
+  const shoulder = T.eval;
+  const sleeves = sdf((x, y, z) => {
+    const t = tubes(x, y, z);
+    const c = capOf(x, y, z);
+    if (c > CAP.k) return t;
+    return smin(t, Math.max(shoulder(x, y, z) + CAP.inset, c), CAP.k);
+  }, BODY_BB);
   const f = sdf((x, y, z) => Math.min(body(x, y, z), sleeves(x, y, z)), BODY_BB);
   return { T, f, cell, J, knit: o.knit, parts: [{ T, f: body, ao: o.bodyAO }, { T: Ts, f: sleeves, top: { T, J } }] };
 }
