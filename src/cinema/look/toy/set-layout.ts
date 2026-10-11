@@ -311,7 +311,10 @@ export const MARK_SLOTS: Record<string, XZ[]> = {
  * single in 03 (37.7-48.4 s) tightened to a close with the cord's bead on his forehead (bisected to d1f8ba2c)
  */
 export const MARK_ACTOR: Record<string, Record<string, XZ>> = {
-  table: { FELIX: [0.05, -0.7] },
+  // (June 4 cm nearer the table than the slot, z -0.58: from -0.62 the box's side grips were ~0.70 m from her shoulders at
+  // 01's put-down and her standing arms reach ~0.55 m, so the reach leant its last few cm in one frame, 28.2 s; at -0.54
+  // her thighs met the table's edge as she stood there)
+  table: { FELIX: [0.05, -0.7], JUNE: [-0.1, -0.58] },
 };
 
 /** a mark's position for the n-th person there (`who`: the actor, for their own first spot, MARK_ACTOR) */
