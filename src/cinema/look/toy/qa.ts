@@ -256,10 +256,12 @@ const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
  *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall"), and her walk back to her chair
- *  in the dark after it (45.8-46.6 s; t0/t1 limit an entry to a stretch of the scene) */
+ *  in the dark after it (45.8-46.6 s; t0/t1 limit an entry to a stretch of the scene); 13's June going to the switch
+ *  in its opening (2.43-3.7 s, "@do JUNE go lamp-switch 2.4") */
 const FACE_AWAY_OK: { scene: string; actor: string; to: string; t0?: number; t1?: number }[] = [
   { scene: 'book-10', actor: 'JUNE', to: 'lamp-switch' },
   { scene: 'book-10', actor: 'JUNE', to: 'chair-june', t0: 43, t1: 48 },
+  { scene: 'book-13', actor: 'JUNE', to: 'lamp-switch' },
 ];
 
 /** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
