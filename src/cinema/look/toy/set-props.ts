@@ -48,9 +48,11 @@ export interface PropParts {
   lid: THREE.Group;
   laptopScreen: THREE.Mesh;
   laptopScreenMat: THREE.MeshBasicMaterial;
-  /** the phone's screen */
+  /** the phone's screen, and the soft glow round it (a billboard: it reads as lit seen edge-on too; the set sets its
+   *  opacity with the screen) */
   phoneScreen: THREE.Mesh;
   phoneScreenMat: THREE.MeshBasicMaterial;
+  phoneGlow: THREE.Sprite;
   /** the letter's two faces */
   letterFace: THREE.Mesh;
   /** steam above the kettle's spout (shader-driven) and the whistle cap */
@@ -277,6 +279,26 @@ export function buildProps(kit: SetKit): PropParts {
   kit.add(kit.RB(0.026, 0.003, 0.03, 0.006), V({ color: 0x1b1d22, rough: 0.3, coat: 0.6 }), phone, [-0.018, -0.0012, -0.05], [0, 0, 0], { cast: false });
   const phoneScreenMat = new THREE.MeshBasicMaterial({ map: phoneScreen(), color: new THREE.Color(0.02, 0.02, 0.025) });
   const phoneScreenMesh = kit.add(new THREE.PlaneGeometry(PW - 0.006, PL - 0.008), phoneScreenMat, phone, [0, PT + 0.0004, 0], [-Math.PI / 2, 0, 0], { cast: false, receive: false });
+  // the screen's glow: a soft radial billboard just over the screen, added to the light (in a close where the phone is
+  // nearly edge-on the screen alone is a thin strip with nothing round it: 11's ending close)
+  const phoneGlow = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (let i = 0; i <= 8; i++) grad.addColorStop(i / 8, `rgba(255,255,255,${Math.exp(-((i / 8) ** 2) * 4.5) * (1 - i / 8)})`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x9fc0ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.position.set(0, PT + 0.006, 0);
+    sp.scale.set(PL, PL, 1);
+    sp.name = 'phone-glow';
+    sp.renderOrder = 2;
+    phone.add(sp);
+    return sp;
+  })();
 
   // ---------------------------------------------------------------- the mugs
   const mug = (name: PropName, col: number) => {
@@ -495,6 +517,7 @@ export function buildProps(kit: SetKit): PropParts {
     laptopScreenMat,
     phoneScreen: phoneScreenMesh,
     phoneScreenMat,
+    phoneGlow,
     letterFace,
     steam: steam!,
     steamU,

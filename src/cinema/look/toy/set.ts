@@ -135,6 +135,9 @@ export const DARK = {
   ambCol: 0x262c38,
   /** the phone's screen light, × in the dark (it lights the face reading it) */
   phone: 2.2,
+  /** the glow round the phone's screen (its billboard's opacity, × this in the dark), so a screen seen nearly edge-on
+   *  still reads as lit (11's ending close) */
+  phoneGlow: 1.6,
   /** the laptop's screen light, × in the dark */
   laptop: 0.7,
   /** the grade in the dark */
@@ -153,6 +156,10 @@ export const DARK = {
   flareBloom: 0.35,
   flareT: 0.45,
 };
+/** the phone's screen when up: its brightness (HDR; it was 1.3) and its glow's opacity (the billboard round it; DARK.phoneGlow
+ *  in the dark) */
+const PHONE_SCREEN = 1.6;
+const PHONE_GLOW = 0.55;
 
 /** the transmission buffer behind the glass of water, as a share of the frame (cost: 1 = +20% a frame in view) */
 export const TRANSMISSION_SCALE = 0.5;
@@ -652,9 +659,12 @@ export class KitchenSet {
     this.glow.laptop = scr;
     this.pr.laptopScreen.getWorldPosition(this.glow.laptopPos);
     const ph = this.openAmount(st, 'phone', 0.25, 'up');
-    this.pr.phoneScreenMat.color.setScalar(0.02 + 1.3 * ph);
+    this.pr.phoneScreenMat.color.setScalar(0.02 + PHONE_SCREEN * ph);
     // in the dark the phone's screen is the brightest thing near his face
-    this.lights.phone.intensity = LIGHT.phone * ph * (1 + (DARK.phone - 1) * (1 - this.lampLevel(st, t)));
+    const dark = 1 - this.lampLevel(st, t);
+    this.lights.phone.intensity = LIGHT.phone * ph * (1 + (DARK.phone - 1) * dark);
+    (this.pr.phoneGlow.material as THREE.SpriteMaterial).opacity = PHONE_GLOW * ph * (1 + (DARK.phoneGlow - 1) * dark);
+    this.pr.phoneGlow.visible = ph > 0.005;
     this.glow.phone = ph;
     this.pr.phoneScreen.getWorldPosition(this.glow.phonePos);
 
