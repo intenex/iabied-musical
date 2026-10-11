@@ -410,6 +410,31 @@ export class KitchenSet {
   prop(name: string): PropRig | null {
     return this.pr.props[name] ?? null;
   }
+  /**
+   * is prop `name` on set in frame f: placeProps' own rules, from the frame alone (the scene's story clock, the props'
+   * states, who holds what), so the cast can read it before the set is placed for that frame (a prop's `visible` is
+   * the last frame's: one call late at a scene change). A held prop is present; the box before June arrives exists only
+   * in her hands.
+   */
+  presentAt(name: string, f: ToyStageFrame): boolean {
+    const clock0 = f.scene?.clock0 ?? f.clock;
+    const st = f.state;
+    switch (name) {
+      case 'box':
+        return !!this.holder(st, 'box') || clock0 >= JUNE_ARRIVES;
+      case 'mug2':
+        return clock0 >= AFTER_ARRIVAL;
+      case 'laptop':
+        return clock0 >= AFTER_ARRIVAL || st.props.laptop?.value !== 'closed';
+      case 'sandwich':
+        return clock0 >= SANDWICH;
+      case 'carton':
+      case 'spoon':
+        return clock0 >= ICE_CREAM;
+      default:
+        return name in this.pr.props;
+    }
+  }
   propMesh(name: string) {
     return this.pr.props[name]?.obj ?? null;
   }
@@ -786,13 +811,13 @@ export class KitchenSet {
     // the mugs: Felix's always, June's once she's here
     show('mug', true);
     if (!inHand('mug')) putDown('mug');
-    show('mug2', clock0 >= AFTER_ARRIVAL);
+    show('mug2', this.presentAt('mug2', f));
     if (!inHand('mug2')) putDown('mug2');
     // June's laptop: in her box during the prologue, then on the table in front of her
-    show('laptop', clock0 >= AFTER_ARRIVAL || st.props.laptop?.value !== 'closed');
+    show('laptop', this.presentAt('laptop', f));
     if (!inHand('laptop')) putDown('laptop');
     // the sandwich: made at the counter (03), eaten at the table (04 on), on its plate
-    show('sandwich', clock0 >= SANDWICH);
+    show('sandwich', this.presentAt('sandwich', f));
     const plateOnTable = clock0 >= PLATE;
     this.pr.plate.visible = clock0 >= SANDWICH;
     const plateSpot: L.PropSpot = plateOnTable ? PROP_REST.plate : { pos: [KITCHEN.board[0] - 0.05, KITCHEN.counterTop, KITCHEN.board[2] + 0.02], yaw: 0 };
@@ -802,9 +827,9 @@ export class KitchenSet {
       restAt('sandwich', { pos: [onPlate.pos[0], onPlate.pos[1] + 0.012, onPlate.pos[2]], yaw: 0.4 });
     }
     // the ice cream (from 12:58, 05): the carton, and the spoon stuck in it during that scene
-    show('carton', clock0 >= ICE_CREAM);
+    show('carton', this.presentAt('carton', f));
     if (!inHand('carton')) putDown('carton');
-    show('spoon', clock0 >= ICE_CREAM);
+    show('spoon', this.presentAt('spoon', f));
     const inScene05 = clock0 >= ICE_CREAM && clock0 < 1.3;
     if (!inHand('spoon')) {
       if (inScene05 && !this.droppedAt(f, 'spoon')) {
