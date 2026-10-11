@@ -160,6 +160,14 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **toy-props:** a strobe QA kind, run over every film and over the renders already made.
   - **toy-cast:** a head-turn speed cap (eased, a peak of about 180–200°/s; snaps only where the script calls for one).
   - **All renders hold until the adaptive samples are in.** 03 r3 and 09b r2 deploy only if strobe clears them; the deployed sides are checked too.
+- **toy-props' new checks (eeaacfb5, 5a86315b):** `--kinds skin-through` works from an ID pass and flags skin walled in by clothes or poking out of them. `--kinds strobe` flags any feature's step between sub-frames over 3 px at the output resolution, and now runs in every jump run.
+  - **Strobe at 5199702c fails 03 r3** (June's head turn at 19.4 s, 22 px) **and 09b r2** (Felix's head at 3.1 and 4.3 s, 16–18 px). Both are moved to `out/held/` and re-render into the same never-deployed folders.
+  - **The deployed sides strobe too:** 04~real-case's fingers at 14.5 px, and 07~a-little-care's head at 15.7 px. They re-release at r3 after the fix.
+  - **Skin-through at HEAD d89988f2:**
+    - 06: the opening's collar at 2.9–3.1 s (cd63cf1e fixed only the 7.5 s pose), and a sleeve crack at 1.0 s.
+    - 08: Felix's elbow through his sleeve at 13.5–13.9 s.
+    - 09~speed-limits: June's wrist through her cardigan sleeve at 10.5–17.1 s, plainly visible.
+    - These are toy-cast's top priority, as classes. 06~learn-values' 9 px cuff sliver is accepted.
   - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
