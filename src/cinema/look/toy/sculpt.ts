@@ -396,12 +396,16 @@ interface Skinned {
   cell: number;
   ao?: SDF;
   /**
-   * meshed as separate closed parts in one geometry (SLEEVE), each with its own field and weights; `f` is their union. A
-   * part with `top` takes that piece's weights at the top of the upper arm (SLEEVE.flat → SLEEVE.end), as the stub over it
+   * meshed as separate closed parts in one geometry (SLEEVE), each with its own field and weights; `f` is their union. The
+   * sleeves' part has `top`, the body's Tagged: round the top of the upper arm the two are weighted alike (bakeSkinArm)
    */
   parts?: { T: Tagged; f: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints> } }[];
   /** for parts: what else occludes this piece (the layer over it) */
   occ?: SDF;
+  /** for parts: the bind joints (where along the arm a point is: SLEEVE) */
+  J?: ReturnType<typeof bindJoints>;
+  /** an under-layer's parts: the layer over it (its body's and its sleeves' Tagged), whose weights it takes round the top of the arm (UNDER) */
+  over?: { body: Tagged; tube: Tagged };
 }
 
 /** a primitive added to T's skinning but not to its own field evaluation order (for post-composed pieces) */
@@ -447,23 +451,38 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  * the arm: only the torso's side there, joined to the sleeve's outside in a crease, its vertices weighted up to 0.9 to the
  * spine, the hips and a thigh. Posed away from the body (hands on hips, a reach across the table), that inside of the sleeve
  * stayed with the trunk and tore open, and the arm came out through it: Felix's forearm and T-shirt through his overshirt's
- * sleeve in 06 at 1.0 s and 08 at 13.6 s, the over-the-shoulder reaches (04~real-case, 09, 12) and 18~enforce. So his
- * overshirt and his T-shirt are each meshed in two closed parts (`parted`):
- *   the sleeves: each a whole tube from the shoulder joint to its cuff (the roll and the hollow as before), weighted to the
- *     arm's own bones only (the upper arm and the forearm);
+ * sleeve in 06 at 1.0 s and 08 at 13.6 s, and 18~enforce at 0.8 s. So his overshirt and his T-shirt are each meshed in
+ * two closed parts (`parted`):
+ *   the sleeves: each a whole tube from the shoulder joint to its cuff (the roll and the hollow as before), weighted as the
+ *     body is under the stub and to the arm's own bones (the upper arm and the forearm) from SLEEVE.own below it
+ *     (bakeSkinArm);
  *   the body: the garment without its sleeves, keeping a stub of each blended into the shoulder as before (SLEEVE.over
  *     outside the tube down to SLEEVE.flat of the upper arm: the shoulder's line as it was), narrowing to SLEEVE.under
- *     inside the tube by SLEEVE.end, so the tube comes out of it in a shallow crossing round the upper arm.
+ *     inside the tube by SLEEVE.end, so the tube comes out of it in a shallow crossing round the upper arm: a set-in seam.
+ * SLEEVE.near: how far from the arm's bones a point counts as on the arm.
  * Each part of the T-shirt lies inside the matching part of the overshirt in every pose. (June's cardigan and Okafor's robe
  * are still one piece: his robe's sleeves lie in its skirt down to the cuffs in the bind pose, and his hands come out
  * through hollows carved in both.)
  */
-const SLEEVE = { flat: 0.2, end: 0.6, over: 0.0005, under: 0.0015 };
-/**
- * where two parts meet (the tube coming out from under the stub, the sleeve against the shirt's side) the cloth darkens a
- * little along the line, as a sewn seam does: by SEAM.dark at the other part's surface, over SEAM.w either side of it
- */
-const SEAM = { dark: 0.28, w: 0.0025 };
+const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
+
+/** how far down the nearer upper arm a point is (0 at the shoulder joint, 1 at the elbow) and how far from it (m) */
+function armU(p: V3, J: ReturnType<typeof bindJoints>) {
+  let u = 1;
+  let best = 1e9;
+  for (const s of ['L', 'R'] as const) {
+    const sh = J[s === 'L' ? 'upperL' : 'upperR'];
+    const ab = subv(J[s === 'L' ? 'foreL' : 'foreR'], sh);
+    const ap = subv(p, sh);
+    const t = (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2);
+    const dd = Math.hypot(...subv(p, addv(sh, ab, Math.max(0, Math.min(1, t)))));
+    if (dd < best) {
+      best = dd;
+      u = t;
+    }
+  }
+  return { u, d: best };
+}
 
 /** the body's stub of a sleeve made by addSleeve(r0, r1, ...): the top of the upper arm (SLEEVE), on the upper arm, blended in */
 function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0: number, r1: number) {
@@ -479,55 +498,54 @@ function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r
 /** a garment meshed in two closed parts (SLEEVE): the body (on T) and the sleeves (on Ts) */
 function parted(T: Tagged, body: SDF, Ts: Tagged, sleeves: SDF, cell: number, J: ReturnType<typeof bindJoints>): Skinned {
   const f = sdf((x, y, z) => Math.min(body(x, y, z), sleeves(x, y, z)), BODY_BB);
-  return { T, f, cell, parts: [{ T, f: body }, { T: Ts, f: sleeves, top: { T, J } }] };
+  return { T, f, cell, J, parts: [{ T, f: body }, { T: Ts, f: sleeves, top: { T, J } }] };
 }
 
 /**
- * a tube's weights at the top of the upper arm: the body's there (where the stub lies over it, from the shoulder to
- * SLEEVE.flat), its own (the arm's bones) from SLEEVE.end down. Rigid on the upper arm under a stub weighted to the chest
- * and the collarbone too, the tube's top came out through the shoulder's line as the arm rose (05 at 42 s, a band across the
- * top of Felix's shoulder): weighted alike, the two stay a millimetre apart there in every pose
+ * a tube's weights: the body's under the stub (to SLEEVE.end down the upper arm), blending to its own (the arm's bones) over
+ * SLEEVE.own below it. Weighted by its own shape there, rigid on the upper arm under a stub weighted to the chest and the
+ * collarbone too, the tube's top came out through the shoulder's line as the arm rose (05 at 42 s) and through the back of the
+ * stub as it swung (08 at 13.6 s): patches of another shade across the top of the arm. Weighted alike, the two keep their
+ * half millimetre in every pose, and the tube comes out from under the stub where the stub ends
  */
-function bakeSkinTop(g: THREE.BufferGeometry, own: Tagged, top: { T: Tagged; J: ReturnType<typeof bindJoints> }, nBones: number, soft: number) {
-  bakeSkin(g, top.T, nBones, soft);
-  const bi = (g.getAttribute('skinIndex').array as Uint16Array).slice();
-  const bw = (g.getAttribute('skinWeight').array as Float32Array).slice();
-  bakeSkin(g, own, nBones, soft);
+/** si/sw (in place) ← (1 − t)·(si, sw) + t·(oi, ow), the four largest kept */
+function mixWeights(si: Uint16Array, sw: Float32Array, oi: Uint16Array, ow: Float32Array, v: number, t: number, acc: Map<number, number>) {
+  acc.clear();
+  for (let q = 0; q < 4; q++) {
+    acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q] * (1 - t));
+    acc.set(oi[v * 4 + q], (acc.get(oi[v * 4 + q]) ?? 0) + ow[v * 4 + q] * t);
+  }
+  const best4 = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4);
+  const tot = best4.reduce((n, x) => n + x[1], 0) || 1;
+  for (let q = 0; q < 4; q++) {
+    si[v * 4 + q] = best4[q]?.[0] ?? 0;
+    sw[v * 4 + q] = (best4[q]?.[1] ?? 0) / tot;
+  }
+}
+
+/**
+ * UNDER-LAYERS round the top of the arm take the weights of the layer over them, sampled UNDER.lift out along their normals
+ * (about the gap between them), where the tube and the stub are weighted as the body: weighted by their own shape, Felix's
+ * T-shirt bent otherwise than his overshirt at the shoulder and showed through the back of it as he held the door, 10 at
+ * 31.3-33.4 s (port, three-quarters behind)
+ */
+const UNDER = { lift: 0.012 };
+
+function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number) {
+  bakeSkin(g, tube, nBones, soft);
+  const ti = (g.getAttribute('skinIndex').array as Uint16Array).slice();
+  const tw = (g.getAttribute('skinWeight').array as Float32Array).slice();
+  bakeSkin(g, body, nBones, soft);
   const P = g.getAttribute('position');
   const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
   const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
   const si = SI.array as Uint16Array;
   const sw = SW.array as Float32Array;
-  const arms = (['L', 'R'] as const).map((s) => ({ sh: top.J[s === 'L' ? 'upperL' : 'upperR'], el: top.J[s === 'L' ? 'foreL' : 'foreR'] }));
   const acc = new Map<number, number>();
   for (let v = 0; v < P.count; v++) {
-    const p: V3 = [P.getX(v), P.getY(v), P.getZ(v)];
-    // how far down its upper arm (0 at the shoulder joint, 1 at the elbow): the nearer arm's
-    let u = 1;
-    let best = 1e9;
-    for (const a of arms) {
-      const ab = subv(a.el, a.sh);
-      const ap = subv(p, a.sh);
-      const t = (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2);
-      const dd = Math.hypot(...subv(p, addv(a.sh, ab, Math.max(0, Math.min(1, t)))));
-      if (dd < best) {
-        best = dd;
-        u = t;
-      }
-    }
-    const k = 1 - ss(SLEEVE.flat, SLEEVE.end, u);
-    if (k <= 0) continue;
-    acc.clear();
-    for (let q = 0; q < 4; q++) {
-      acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q] * (1 - k));
-      acc.set(bi[v * 4 + q], (acc.get(bi[v * 4 + q]) ?? 0) + bw[v * 4 + q] * k);
-    }
-    const best4 = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4);
-    const tot = best4.reduce((n, x) => n + x[1], 0) || 1;
-    for (let q = 0; q < 4; q++) {
-      si[v * 4 + q] = best4[q]?.[0] ?? 0;
-      sw[v * 4 + q] = (best4[q]?.[1] ?? 0) / tot;
-    }
+    // the tube's own share
+    const t = ss(SLEEVE.end, SLEEVE.end + SLEEVE.own, armU([P.getX(v), P.getY(v), P.getZ(v)], J).u);
+    if (t > 0) mixWeights(si, sw, ti, tw, v, t, acc);
   }
   SI.needsUpdate = true;
   SW.needsUpdate = true;
@@ -1094,20 +1112,28 @@ function meshRigid(T: Tagged | SDF, cell: number, aoReach: number, aoStr: number
 }
 
 /**
- * a parted garment's occlusion: each part darkened by the other parts (and `occ`) only where it lies outside them; under
- * another part (the tube's inside of the arm, sunk into the body in the bind pose) by its own field and `occ` alone, since
- * posed away from the body that surface is in the open
+ * a parted garment's occlusion: each part darkened by the other parts (and `occ`) only where it lies outside them, and
+ * along the arm only round its top, where the tube and the stub move as one (SLEEVE.end); further down, the arm and the
+ * body's side beside it go their own ways (the arm hangs at the side or reaches out), so there each counts only itself and
+ * `occ` (that contact baked in, the sleeve's back and the shirt's side under the arm showed dark smudges as the arm moved
+ * away: 08 at 13.6 s)
  */
-function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | undefined, reach: number, str: number, floor: number) {
+function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | undefined, reach: number, str: number, floor: number, J: ReturnType<typeof bindJoints>) {
   bakeAO(g, sdf((x, y, z) => Math.min(own(x, y, z), others(x, y, z), occ ? occ(x, y, z) : 1e9)), reach, str, floor);
   const A = (g.getAttribute('ao').array as Float32Array).slice();
   bakeAO(g, occ ? sdf((x, y, z) => Math.min(own(x, y, z), occ(x, y, z))) : own, reach, str, floor);
   const B = g.getAttribute('ao').array as Float32Array;
   const P = g.getAttribute('position');
   for (let v = 0; v < P.count; v++) {
-    const d = others(P.getX(v), P.getY(v), P.getZ(v));
-    B[v] += (A[v] - B[v]) * ss(-0.006, -0.001, d);
-    B[v] *= 1 - SEAM.dark * Math.exp(-((d / SEAM.w) ** 2));
+    const p: V3 = [P.getX(v), P.getY(v), P.getZ(v)];
+    const a = armU(p, J);
+    const near = 1 - ss(SLEEVE.near * 0.8, SLEEVE.near, a.d);
+    const down = ss(SLEEVE.end, SLEEVE.end + SLEEVE.own, a.u);
+    // (round the top of the arm the union's, under the other part or not, as the one-piece garment was: a tube's back sunk in
+    // the shirt's back in the bind pose, lit there as open cloth, showed lighter than the stub round it as the arm swung, 08
+    // at 13.6 s; down the arm each part's own)
+    const k = Math.max(near * (1 - down), ss(-0.006, -0.001, others(...p)) * (1 - near * down));
+    B[v] += (A[v] - B[v]) * k;
   }
 }
 
@@ -1149,9 +1175,31 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
           for (let j = 0; j < parts.length; j++) if (j !== i) d = Math.min(d, parts[j].f(x, y, z));
           return d;
         });
-        bakePartAO(gp, p.f, others, S.occ, aoReach, aoStr, 0.3);
-        if (p.top) bakeSkinTop(gp, p.T, p.top, nBones, soft);
-        else bakeSkin(gp, p.T, nBones, soft);
+        bakePartAO(gp, p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
+        // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
+        const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
+        if (S.over) {
+          // (an under-layer: the layer over it's weights, sampled UNDER.lift out, round the top of the arm)
+          const P = gp.getAttribute('position') as THREE.BufferAttribute;
+          const N = gp.getAttribute('normal') as THREE.BufferAttribute;
+          const keep = (P.array as Float32Array).slice();
+          for (let v = 0; v < P.count; v++) P.setXYZ(v, P.getX(v) + N.getX(v) * UNDER.lift, P.getY(v) + N.getY(v) * UNDER.lift, P.getZ(v) + N.getZ(v) * UNDER.lift);
+          weigh(S.over.body, S.over.tube);
+          const oi = (gp.getAttribute('skinIndex').array as Uint16Array).slice();
+          const ow = (gp.getAttribute('skinWeight').array as Float32Array).slice();
+          (P.array as Float32Array).set(keep);
+          weigh(p.top?.T ?? p.T, p.T);
+          const si = gp.getAttribute('skinIndex').array as Uint16Array;
+          const sw = gp.getAttribute('skinWeight').array as Float32Array;
+          const acc = new Map<number, number>();
+          for (let v = 0; v < P.count; v++) {
+            const a = armU([P.getX(v), P.getY(v), P.getZ(v)], S.J!);
+            const t = (1 - ss(SLEEVE.near * 0.8, SLEEVE.near, a.d)) * (1 - ss(SLEEVE.end, SLEEVE.end + SLEEVE.own, a.u));
+            if (t > 0) mixWeights(si, sw, oi, ow, v, t, acc);
+          }
+        } else weigh(p.top?.T ?? p.T, p.T);
+        // (which part each vertex is, for the QA's ID pass: 0 the body, 1 the sleeves; a tube showing through its own stub)
+        gp.setAttribute('part', new THREE.BufferAttribute(new Float32Array(gp.getAttribute('position').count).fill(i), 1));
         return gp;
       }),
     );
@@ -1210,7 +1258,10 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       break;
     case 'top': {
       const S = topPiece(id);
-      S.occ = outerPiece(id).f;
+      const O = outerPiece(id);
+      S.occ = O.f;
+      // (its sleeves and shoulders bend as the layer over them does: UNDER)
+      if (S.parts && O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
       g = meshSkinned(S, 0.006, 0.8);
       break;
     }
