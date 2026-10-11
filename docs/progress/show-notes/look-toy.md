@@ -57,12 +57,15 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
     - The belt is a soft tie on the robe's body, flat under the hanging sleeve (`BELT`).
     - 10 0-33.4 s: 245 -> 0. Sheets: `<M>/toy-cloth/robe/final/`.
     - Tools: `hangs.mts`/`hangpt.mts`/`thighs.mts` (posed joints and QA points in the hips' frame); the `qacam` debug view (`&toyqa=1&qacam=...`).
+  - **10197969, far-tap occlusion (`AO_FAR`).** In an empty bin the sculpt's field is only the distance to the nearest box, so the 5-tap bake's far taps (7.5 cm) read phantom cloth: round blots on Felix's rolled cuffs and forearms. The sleeves' and bare forearms' Tagged now have an 8 cm margin. Shading only. Check with `matdbg.patch` mode 1; `rollao.mts`, `taps.mts`, `probe.mts` trace a vertex's taps.
   - **b9a63c3a, the robe gathers into its belt.** Each skirt point is turned by its thigh's share of its weight, not the whole turn (that drew in the front under the belt: a shelf and an apron-like panel). The narrowing holds across the hands only. `OK_CINCH` draws the robe in 8 mm at the belt. 10: 0. Sheets: `<M>/toy-cloth/robe/final2/` (old | d54a9b57 | b9a63c3a).
 - **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
 - **Open:**
   - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
   - Jagged slivers along the tube/body crossing, extreme close-ups only.
-  - toy-props' list (36cfe2ce sweep): June's crease under the forearm (09b 4.9-5.9 s port 7.0 cm, 09 29.3 s 2.6 cm), Felix 13 66.5 s 0.7 cm.
+  - toy-props' three cloth items (09b 4.9-5.9 s, 09 29.3 s, 13 66.5 s) are the tops in their own garments' designed open fronts, framed by an arm or the spoon (accepted). Proof: with the top hidden (`&toyhide=top`) the slot's floor shows.
+  - Okafor's side lobes above the belt (the director: low priority). `lobes.patch` narrows them and the top in step, but brings the sleeve/body crossing to the belt's end as a dark tick; not landed.
+  - The arm straight out sideways: no film has it (14-19 stage only a point and rub-eyes); closed by the director. The crossing sliver stays (invisible at shot scale).
 
 ## toy-cast now
 
