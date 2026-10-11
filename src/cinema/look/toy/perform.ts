@@ -164,6 +164,9 @@ const SIT_ARMS = [0.05, 0.9] as const;
 const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
 /** an eye-line eases from what it was on to what it's on now over this (s): the head turns, the eyes follow */
 const LOOK_TURN = 0.28;
+/** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
+ * the shorter way from the second (between two things both well round behind) */
+const LOOK_FRONT = [3.4, 3.9] as const;
 /** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
 const WALK_HEAD = 0.75;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
@@ -3337,7 +3340,7 @@ export class Performer {
    * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
    * the direction from the eyes (a straight line between two points can pass by the head and swing the eyes round)
    */
-  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
     const tr = this.lookTrack(plan);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
@@ -3348,9 +3351,21 @@ export class Performer {
       const q = at(i - 1, depth + 1);
       const a = q.clone().sub(eye), b = p.clone().sub(eye);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
-      const d = new THREE.Vector3().copy(a.multiplyScalar(1 / la));
-      const qa = new THREE.Quaternion().setFromUnitVectors(d, b.multiplyScalar(1 / lb));
-      d.applyQuaternion(new THREE.Quaternion().slerp(qa, w));
+      // (round the front of the body, the way a head turns, not the shorter way: from one side to the other the shorter
+      // way passed behind the head and swung it round through its back, the face 12-26 cm in a frame: 06's Felix
+      // turning from June to the homework on the fridge at 7.3 s and back at 9.3 s. Between two things both well round
+      // behind, the shorter way still: through the front it swung the head the whole way round and back)
+      const ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
+      const pa = Math.atan2(a.y, Math.hypot(a.x, a.z)), pb = Math.atan2(b.y, Math.hypot(b.x, b.z));
+      const ra = lerpAngle(0, ya - yaw, 1), rb = lerpAngle(0, yb - yaw, 1);
+      const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
+      const pt = pa + (pb - pa) * w;
+      const front = dirAt(ra + (rb - ra) * w, pt);
+      const short = dirAt(ra + lerpAngle(0, rb - ra, 1) * w, pt);
+      const kF = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rb - ra));
+      const d = short.lerp(front, kF);
+      if (d.lengthSq() < 1e-6) d.copy(front);
+      d.normalize();
       return eye.clone().addScaledVector(d, la + (lb - la) * w);
     };
     return at(this.lookIndex(plan, t), 0);
@@ -3378,7 +3393,7 @@ export class Performer {
     };
     const lookName = this.lookNameAt(plan, t);
     const away = lookName === 'away';
-    const look = this.lookPoint(plan, t, approxHead(c, body), pointOf);
+    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
     // emotion and disposition
     const base = BASE[c.id] ?? BASE.felix;
     const em = emotionFace(cue.emotion, cue.emotionAmt);
