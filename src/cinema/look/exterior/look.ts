@@ -245,7 +245,11 @@ class ExteriorLook implements Look {
     this.toy.frame(cin, this.curtain ? f : { ...f, shot: { ...f.shot, push: 0 } }, sub);
     WRAPPED_MASTER.cam = null;
     // while the words are the picture (the title, the credits), focus on the type and let the world go soft
-    const focus = this.typeFocus(f.frameT) ? CARD_D : cam.pos.distanceTo(cam.target);
+    // (in the overture the focus racks from the type to the city as it fades up, over TITLE_OUT's end to CITY_IN's end, in
+    // log distance: at once it snapped from 3 m to the city's 60 m in one frame at 6.6 s, the QA's only cam-jump in 00)
+    const dist = cam.pos.distanceTo(cam.target);
+    const onType = this.curtain ? (this.typeFocus(f.frameT) ? 1 : 0) : 1 - ss(TITLE_OUT[1], CITY_IN[1], f.frameT);
+    const focus = Math.exp(Math.log(dist) + onType * (Math.log(CARD_D) - Math.log(dist)));
     const inside = cam.pos.z > WINDOW.glassZ;
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus, aperture: inside ? 0.0024 : AP_EXT });
     this.light(cin, f, sub, inside);
