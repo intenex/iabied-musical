@@ -624,21 +624,56 @@ const ROLL_AO = { lift: 0.012 };
 
 /**
  * OK_HANDS: Okafor's robe's skirt is narrower across where his hands hang, standing, so they hang beside it: drawn in
- * `squeeze` times toward the middle from `y0 + low` to `y1 - high` (from the hip joint, in the hips' frame), easing back to
- * its full width by `y0` below and `y1` above (measured over 10: his wrists at x 0.142-0.149 from the middle, y
- * -0.027..0.012, the palms toward the thighs; the skirt's side 0.165 out). The skirt is skinned to the thighs, which the
- * bind pose holds 40 deg forward and he stands on at `thigh` (the standing thigh's direction, 10 deg forward), so the band
- * is laid where it sits in the bind pose by the thigh's turn between the two (and part way, `steps`, where the hips share
- * the weight). With its sleeves merged into the skirt, the robe's skirt was weighted to the forearms there and moved off
- * his hands, but tore open at the side under the arm (the plaid of his pyjamas between the sleeve and the belt, 10's front
- * singles); with its sleeves as tubes, the skirt at its full width buried his hands
+ * `squeeze` times toward the middle between `full` (from the hip joint, in the hips' frame, up and down), easing back to
+ * its full width by `top` above (the hips under the belt) and `bottom` below (measured over 10: his wrists at x
+ * 0.142-0.149 from the middle, y -0.027..0.012, the palms toward the thighs, the cuffs over the wrists; the skirt's side
+ * 0.165 out). The skirt is skinned to the hips and the thighs, which the bind pose holds 40 deg forward and he stands on at
+ * `thigh` (the standing thigh's direction, 10 deg forward), so each point is turned to where it stands by its thigh's share
+ * of its weight (the bind's softmin of the distances to the robe's thigh and to its pelvis and waist, `soft`). Turned by
+ * the whole thigh's turn, the robe's front under the belt (the pelvis's) was drawn in too: a shelf across the front above
+ * the belt, and a flat panel below it. With its sleeves merged into the skirt the robe's skirt was weighted to the forearms
+ * there and moved off his hands, but tore open at the side under the arm (the plaid of his pyjamas between the sleeve and
+ * the belt, 10's front singles); with its sleeves as tubes, the skirt at its full width buried his hands
  */
-const OK_HANDS = { squeeze: 1.32, y0: -0.24, low: 0.11, y1: 0.03, high: 0.03, thigh: [0.005, -0.986, 0.167] as V3, steps: [0, 0.5, 1] };
+const OK_HANDS = { squeeze: 1.32, top: 0.025, full: [-0.05, -0.125] as [number, number], bottom: -0.24, thigh: [0.005, -0.986, 0.167] as V3, soft: 0.014 };
+/** how many times the skirt is drawn in toward the middle at a point of the bind pose (OK_HANDS) */
+function okSqueeze(J: ReturnType<typeof bindJoints>, d: BodyDims, hy: number) {
+  const pelvis = ellipsoid([0, hy + 0.012, -0.006], g3(d.pelvis, 0.02));
+  const waist = ellipsoid([0, hy + d.spine + 0.004, -0.006], g3(d.waist, 0.02));
+  const legs = [1, -1].map((s) => {
+    const hip = J[s > 0 ? 'thighL' : 'thighR'];
+    const knee = J[s > 0 ? 'shinL' : 'shinR'];
+    const bindDir = nrm(subv(knee, hip));
+    const standDir = nrm([OK_HANDS.thigh[0] * s, OK_HANDS.thigh[1], OK_HANDS.thigh[2]]);
+    const axis = nrm([bindDir[1] * standDir[2] - bindDir[2] * standDir[1], bindDir[2] * standDir[0] - bindDir[0] * standDir[2], bindDir[0] * standDir[1] - bindDir[1] * standDir[0]]);
+    const ang = Math.acos(Math.max(-1, Math.min(1, standDir[0] * bindDir[0] + standDir[1] * bindDir[1] + standDir[2] * bindDir[2])));
+    return { hip, axis, ang, thigh: cone(hip, knee, d.thighR + 0.05, d.kneeR + 0.05 + OK_SKIRT.knee) };
+  });
+  const { top, full, bottom, squeeze, soft } = OK_HANDS;
+  return (x: number, y: number, z: number) => {
+    const L = legs[x >= 0 ? 0 : 1];
+    // (the thigh's share of the weight here, and the point turned by it: Rodrigues, the y only)
+    const w = 1 / (1 + Math.exp((L.thigh(x, y, z) - Math.min(pelvis(x, y, z), waist(x, y, z))) / soft));
+    const th = L.ang * w, c = Math.cos(th), sn = Math.sin(th);
+    const vx = x - L.hip[0], vy = y - L.hip[1], vz = z - L.hip[2];
+    const a = L.axis, ad = a[0] * vx + a[1] * vy + a[2] * vz;
+    const qy = L.hip[1] + vy * c + (a[2] * vx - a[0] * vz) * sn + a[1] * ad * (1 - c) - hy;
+    const b = ss(bottom, full[1], qy) * (1 - ss(full[0], top, qy));
+    return 1 + (squeeze - 1) * b;
+  };
+}
+
 /**
  * OK_SKIRT: below his hands the robe falls a little fuller toward the hem, in soft folds: the skirt's radius round each leg
  * grows by `knee` at the knee and `hem` at its hem, and `n` folds round each leg, `a` deep, come in from `from` down the
  * leg (m from the hip joint, along the thigh) to full by `full`
  */
+/**
+ * OK_CINCH: the belt draws his robe in round the waist, `depth` at its height `y` (from the hip joint, the belt's), falling
+ * off over `w` above and below, so the robe gathers into the tie (lying on his belly's lower slope, the robe stood out over
+ * it like a shelf, with points at the sides beside the sleeves)
+ */
+const OK_CINCH = { depth: 0.008, y: 0.05, w: 0.035 };
 const OK_SKIRT = { knee: 0.008, hem: 0.024, a: 0.0028, n: 7, from: 0.15, full: 0.27 };
 function okFolds(J: ReturnType<typeof bindJoints>): SDF {
   const legs = (['L', 'R'] as const).map((s) => {
@@ -657,31 +692,6 @@ function okFolds(J: ReturnType<typeof bindJoints>): SDF {
     const rx = px - L.u[0] * t, ry = py - L.u[1] * t, rz = pz - L.u[2] * t;
     const th = Math.atan2(rx * L.e2[0] + ry * L.e2[1] + rz * L.e2[2], rx * L.sx);
     return OK_SKIRT.a * Math.cos(th * OK_SKIRT.n) * k;
-  };
-}
-
-/** how many times the skirt is drawn in toward the middle at a point of the bind pose (OK_HANDS) */
-function okSqueeze(J: ReturnType<typeof bindJoints>, hy: number) {
-  const turns: { s: number; hip: V3; m: number[] }[] = [];
-  for (const s of [1, -1]) {
-    const hip = J[s > 0 ? 'thighL' : 'thighR'];
-    const bindDir = nrm(subv(J[s > 0 ? 'shinL' : 'shinR'], hip));
-    const standDir = nrm([OK_HANDS.thigh[0] * s, OK_HANDS.thigh[1], OK_HANDS.thigh[2]]);
-    const axis = nrm([bindDir[1] * standDir[2] - bindDir[2] * standDir[1], bindDir[2] * standDir[0] - bindDir[0] * standDir[2], bindDir[0] * standDir[1] - bindDir[1] * standDir[0]]);
-    const ang = Math.acos(Math.max(-1, Math.min(1, standDir[0] * bindDir[0] + standDir[1] * bindDir[1] + standDir[2] * bindDir[2])));
-    // (the bind pose to standing: the thigh's turn, part way)
-    for (const k of OK_HANDS.steps) turns.push({ s, hip, m: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...axis), ang * k)).elements });
-  }
-  const { y0, low, y1, high, squeeze } = OK_HANDS;
-  return (x: number, y: number, z: number) => {
-    let b = 0;
-    for (const { s, hip, m } of turns) {
-      if (x * s < 0) continue;
-      const px = x - hip[0], py = y - hip[1], pz = z - hip[2];
-      const qy = hip[1] + m[1] * px + m[4] * py + m[7] * pz - hy;
-      b = Math.max(b, ss(y0, y0 + low, qy) * (1 - ss(y1 - high, y1, qy)));
-    }
-    return 1 + (squeeze - 1) * b;
   };
 }
 
@@ -869,7 +879,7 @@ function outerPiece(id: CharId): Skinned {
     }
     const torsoF = T.eval;
     const tubeF = Ts.eval;
-    const squeeze = okSqueeze(J, hy);
+    const squeeze = okSqueeze(J, d, hy);
     const folds = okFolds(J);
     const vTop = hy + d.shoulderY - 0.01;
     const vBot = hy + 0.05;
@@ -897,6 +907,8 @@ function outerPiece(id: CharId): Skinned {
       const ks = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
       for (const sh of shawl) r = smin(r, sh(x, y, z), ks);
       r += folds(x, y, z);
+      // (drawn in round the waist where the belt ties it: OK_CINCH)
+      r += OK_CINCH.depth * Math.exp(-(((y - hy - OK_CINCH.y) / OK_CINCH.w) ** 2));
       return smax(r, hemY - y, 0.008);
     }, BODY_BB);
     const sleeves = sdf((x, y, z) => {
@@ -999,7 +1011,7 @@ function trimPiece(id: CharId): Skinned {
     // under it, 10's portrait singles)
     const O = outerPiece(id);
     const outer = O.parts ? O.parts[0].f : O.f;
-    const by = hy + 0.05;
+    const by = hy + OK_CINCH.y;
     const hang = [1, -1].map((s) => cone([BELT.elbow[0] * s, hy + BELT.elbow[1], BELT.elbow[2]], [BELT.wrist[0] * s, hy + BELT.wrist[1], BELT.wrist[2]], 0, 0));
     const belt = sdf(
       (x, y, z) => {
