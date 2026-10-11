@@ -61,6 +61,8 @@ const HEAD = 0.44;
 const FILL = 0.55;
 /** a screen's light on skin: a near-white cyan, gentle (the laptop's area light already lights the face) */
 const SCREEN_ON_SKIN = { col: [0.55, 0.78, 1.0] as [number, number, number], laptop: 0.6, phone: 0.6 };
+/** a held phone's glow on the skin comes from the phone turned this share of the way toward the lens (lightCast) */
+const PHONE_GLOW = { front: 0.55 };
 /** with the lamp on, the laptop's glow on June's skin (always at it) is this share of its dark-kitchen strength */
 const LAPTOP_LIT = 0.3;
 /** the street's sodium glow on the window-side cheek in the dark kitchen (June, at the laptop, a little warmer) */
@@ -1572,7 +1574,11 @@ class ToyLook implements Look {
       // (the phone lights whoever holds it, or reads it on the table close by)
       const nearPhone = phonePos ? glow.phone * Math.max(0, 1 - eye.distanceTo(phonePos) / (holdsPhone ? 0.9 : 0.75)) : 0;
       const usePhone = nearPhone > nearLaptop && phonePos;
-      const sDir = usePhone ? toView(phonePos!.clone().sub(eye)) : toView(lapPos.clone().sub(eye));
+      // (a phone held below the face lights it from under the chin: toward the phone and turned PHONE_GLOW.front of the
+      // way to the lens, so the face itself reads lit by the message, not only the planes under the chin and nose; on the
+      // skin alone, the face and hands, so the light ends at the collar. 11's close as he reads the message: from the
+      // phone straight up, the glow reached the frontal face at 6% of its strength)
+      const sDir = usePhone ? toView(phonePos!.clone().sub(eye)).lerp(V(0, 0, 1), PHONE_GLOW.front).normalize() : toView(lapPos.clone().sub(eye));
       const sAmt = usePhone ? nearPhone * SCREEN_ON_SKIN.phone : nearLaptop * SCREEN_ON_SKIN.laptop;
       c.lightEyes({
         key: { dir: key, col: keyCol },
