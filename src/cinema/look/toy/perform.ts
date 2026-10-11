@@ -1567,9 +1567,12 @@ export class Performer {
       // (13's June and Felix standing up); the hanging arms lean with the body only once it's on its way (leaning 0.2 at
       // u = 0 they jumped 7-9 cm forward as a sit began, and back as a stand-up handed over to a walk)
       // (paced by the sit's own clock, not its eased progress: through two eases the hands flew 10-13 m/s)
-      if (u < 0.999) {
-        const lin = st.posture === 'sit' ? easeInv(st.postureU) : 1 - easeInv(st.postureU);
-        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), seated.arms, clamp((lin - SIT_ARMS[0]) / (SIT_ARMS[1] - SIT_ARMS[0]), 0, 1));
+      // (until the arms' own path ends, not the body's: cut off as the eased sit passed 0.999 they were still 7 mm up on their
+      // arc over the edge, and the hand dropped onto the top between two sub-frames, Felix in 04 at 2.96 s)
+      const lin = st.posture === 'sit' ? easeInv(st.postureU) : 1 - easeInv(st.postureU);
+      const bArms = clamp((lin - SIT_ARMS[0]) / (SIT_ARMS[1] - SIT_ARMS[0]), 0, 1);
+      if (u < 0.999 || bArms < 1) {
+        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), seated.arms, bArms);
       }
       // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
       // (eased in over the sit's last REST_IN, out over the stand's first: it replaced the sitting arms at once as the sit
@@ -1732,7 +1735,11 @@ export class Performer {
     trace?.('avoid', body);
     // two free hands never meet: the hands (wrist to fingertips) keep a hand's width apart, pushed out sideways
     // (a drift, a beat or the rest pose's inward turn can bring the fingertips together)
-    if (!busy.has('L') && !busy.has('R')) {
+    // (eased off as either hand reaches out for something and back on as it comes back, by how free each still is: off
+    // the moment one was busy, the other jumped back 1 cm between two sub-frames, June's left hand in 09 at 28.03 s)
+    const freeOf = (s: 'L' | 'R') => this.freeK.get(`${plan.id}|${s}`) ?? (busy.has(s) ? 0 : 1);
+    const wApart = freeOf('L') * freeOf('R');
+    if (wApart > 0) {
       const apart = HANDS_APART * (c.S / 1.45);
       const len = HAND_LEN * c.S * DIMS[c.id].hand;
       const pts = (s: 'L' | 'R') => {
@@ -1744,8 +1751,8 @@ export class Performer {
       for (const p of pts('L')) for (const q of pts('R')) L = Math.min(L, p.distanceTo(q));
       if (L < apart) {
         const lft = leftOf(body.yaw);
-        body.arms.L.wrist.addScaledVector(lft, (apart - L) / 2);
-        body.arms.R.wrist.addScaledVector(lft, -(apart - L) / 2);
+        body.arms.L.wrist.addScaledVector(lft, ((apart - L) / 2) * wApart);
+        body.arms.R.wrist.addScaledVector(lft, (-(apart - L) / 2) * wApart);
       }
     }
     trace?.('apart', body);
