@@ -215,6 +215,40 @@ const FOLLOW_FADE = { z: [0.3, 0.9] as const, angle: [1.0, 1.3] as const, frames
 const FOLLOW_SOFT = { frame: 100, floor: 0.1, keep: 400 };
 /** a head's radius (m) for whether a wide's middle pan holds it whole */
 const FOLLOW_HEAD_R = 0.13;
+/**
+ * a wide that holds everyone (no follow) keeps each whole head, hair and ears (PORTRAIT_HEAD_R), inside `edge` of the
+ * half-width, not only its centre inside FOLLOW_MARGIN: 16's portrait opening held Felix's centre at 0.78 and cut the
+ * back of his head off at the frame's edge for the whole shot. Not in the released films (look-approved.ts), which keep
+ * their pans
+ */
+const WIDE_WHOLE = { edge: 0.92, widen: 1.2 };
+/**
+ * a wide whose heads (whole, PORTRAIT_HEAD_R) span more of the master than `edge` of its width at some moment of the
+ * shot (judged every 0.25 s from the master, before its push): the lens's tan widened by that, the same all shot, if
+ * WIDE_WHOLE.widen is enough to hold them all (16's portrait two-shot across the table at 51.6 s had the backs of both
+ * heads off the frame's edges); 1 otherwise, and in the released films
+ */
+function wideFit(scene: SceneInfo, shot: { t0: number; t1: number }, master: CamPose, aspect: number, ids: string[]) {
+  if (APPROVED_WIDES[scene.id]) return 1;
+  const inv = camOf(master, aspect).matrixWorldInverse;
+  const tanH = Math.tan((master.fov * Math.PI) / 360) * aspect;
+  let need = 1;
+  for (let tt = shot.t0; tt < shot.t1; tt += 0.25) {
+    let lo = Infinity, hi = -Infinity, n = 0;
+    for (const id of ids) {
+      const h = approxHeadPure(scene, id, tt);
+      if (!h) continue;
+      const v = h.applyMatrix4(inv);
+      if (v.z > -0.3) continue;
+      const phi = Math.atan2(v.x, -v.z), a = Math.atan(PORTRAIT_HEAD_R / Math.max(0.5, Math.hypot(v.x, v.z)));
+      lo = Math.min(lo, phi - a);
+      hi = Math.max(hi, phi + a);
+      n++;
+    }
+    if (n > 1) need = Math.max(need, Math.tan((hi - lo) / 2) / (WIDE_WHOLE.edge * tanH));
+  }
+  return need <= WIDE_WHOLE.widen ? need : 1;
+}
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
 const MAX_SWING = 1.0;
 /** a single or close-up sees at least three-quarters of the face: the lens within this angle of where it points (rad) */
@@ -2475,13 +2509,17 @@ function workedProps(scene: SceneInfo) {
 }
 /** smoothstep of x from a to b (0..1) */
 const ssF = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c: CamPose, t: number, aspect: number, master: CamPose = c): CamPose {
+export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c0: CamPose, t: number, aspect: number, master: CamPose = c0): CamPose {
   const ids = scene.cast.filter((id) => CAST[id]);
+  // (widened to hold everyone whole where a little is enough: wideFit)
+  const fit = wideFit(scene, shot, master, aspect, ids);
+  const c = fit > 1 ? { ...c0, fov: (2 * Math.atan(fit * Math.tan((c0.fov * Math.PI) / 360)) * 180) / Math.PI } : c0;
   const cam = camOf(c, aspect);
   let inv = cam.matrixWorldInverse;
   const hH = Math.atan(Math.tan((c.fov * Math.PI) / 360) * aspect);
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
   const tanH = Math.tan(hH);
+  const whole = !APPROVED_WIDES[scene.id];
   // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit); each head's
   // distance and where it's going across the frame (fx: −1 toward the left edge … 1 toward the right, 0 standing still)
   // (in a follow, `soft`: a head coming round beside the lens or going behind it fades out of the sums by `pres`, its
@@ -2489,7 +2527,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
   // walked past the lens to the wall switch)
   // (`fade`: someone walking off stage fades out over the walk's end, and on over its start: one that dropped out of
   // the sums at the door stepped 10's wides as Okafor left)
-  const bearings = (tt: number, soft = false, fade = true) => {
+  const bearings = (tt: number, soft = false, fade = true, wholeHead = false) => {
     let lo = -Infinity, hi = Infinity;
     const phis: { id: string; phi: number; r: number; fx: number; pres: number }[] = [];
     const bearing = (id: string, at: number) => {
@@ -2518,7 +2556,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
       const across = b0 && b1 ? ((b1.phi - b0.phi) / 0.2) * b.r : 0;
       const fx = inWalk * Math.sign(across) * ssF(FOLLOW_KEEP.speed[0], FOLLOW_KEEP.speed[1], Math.abs(across));
       phis.push({ id, phi: b.phi, r: b.r, fx, pres: b.pres });
-      const l = lim + (1 - b.pres) * FOLLOW_FADE.loose;
+      const l = (wholeHead ? Math.max(0, Math.min(lim, Math.atan(WIDE_WHOLE.edge * tanH) - Math.atan(PORTRAIT_HEAD_R / Math.max(0.5, b.r)))) : lim) + (1 - b.pres) * FOLLOW_FADE.loose;
       lo = Math.max(lo, b.phi - l);
       hi = Math.min(hi, b.phi + l);
     }
@@ -2580,7 +2618,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
     return { ws, sw, lead: li >= 0 && sw > 0 ? { i: li, g: ssF(FOLLOW_KEEP.lead[0], FOLLOW_KEEP.lead[1], ws[li] / sw) } : null };
   };
   const need = (tt: number): { pan: number; lead?: { id: string; g: number } } => {
-    const { lo, hi, phis } = bearings(tt, follow);
+    const { lo, hi, phis } = bearings(tt, follow, true, whole && !follow);
     if (lo === -Infinity) return { pan: 0 };
     if (lo > hi && !follow) return { pan: (lo + hi) / 2 };
     if (follow) {
@@ -2663,7 +2701,7 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c:
       console.warn(`[toy-ftrace] ${tt.toFixed(2)} need ${need(tt).pan.toFixed(4)} lo ${b.lo.toFixed(3)} hi ${b.hi.toFixed(3)} ${b.phis.map((p, i) => `${p.id}:${p.phi.toFixed(3)}/${p.pres.toFixed(2)}/${p.fx.toFixed(2)}/w${cl ? cl.ws[i].toFixed(2) : '-'}`).join(' ')} lead ${cl?.lead ? `${b.phis[cl.lead.i].id}:${cl.lead.g.toFixed(2)}` : '-'}`);
     }
   }
-  if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(now.phis.map((p) => [p.id, +p.phi.toFixed(3), +p.fx.toFixed(2)]))} lim ${lim.toFixed(3)} need ${need(t).pan.toFixed(3)} keep ${JSON.stringify([...gs].map(([id, g]) => [id, +(g / n).toFixed(2)]))}`);
+  if (DEBUG_CAM) console.warn(`[toy-follow] t ${t.toFixed(2)} follow ${follow} pan ${pan.toFixed(3)} now ${JSON.stringify(now.phis.map((p) => [p.id, +p.phi.toFixed(3), +p.fx.toFixed(2)]))} lim ${lim.toFixed(3)} need ${need(t).pan.toFixed(3)} keep ${JSON.stringify([...gs].map(([id, g]) => [id, +(g / n).toFixed(2)]))} fit ${fit.toFixed(3)}`);
   if (Math.abs(pan) < 1e-4) return c;
   // turn the view (not the camera's place) by the pan: a positive angle looks toward camera-space +x
   const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -pan);
