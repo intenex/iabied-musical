@@ -191,6 +191,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **toy-camera:** the phone light on Felix in 11 (52ed619b) and 8b6c309b, with the probe now following a held prop's whole box. 11's and 12's cameras are signed off.
   - **14:** the coverage saw backs, with the master near the line. The director's call is a 0.45 m keep-off from the other actor, plus a face side widened to about 60° for near-line singles and closes. No restage, since that would need the timing re-assembled.
   - **toy-cloth:** Felix's overshirt and tee get separate closed sleeve tubes. His sleeve tore open in the bind pose, so this closes 06 and 08. The over-the-shoulder forearm flags are a QA false positive (8cb996c8).
+- **Released at 13a5364f (~06:30 UTC, site deployed from 9b87fe90):** 03 r3, 05 r3, 07~a-little-care r3, and the first 03~look-inside, 05~retrain and 08~air-gap side films (r1).
+  - The director reviewed every one at full size, and the lengths match the live versions.
+  - All 12 masters return 200. 03 r3's portrait read 404 straight after the deploy, then 200 on a retest, which was propagation.
+  - The live bundle has all six, and 05 plays from `book-05/r3`.
+  - Small cloth-through items shipped by the director's call: Felix's tee speck (6–10 px) in 03 and 05, already gone at ebe36c52.
+- **cloth-through (toy-props 7ebb5d22, with the `part` attribute support in 224c7f9e):** it catches an undershirt showing through the outer layer. At ebe36c52 it finds June's cardigan notch in 01 (28.5–36.3 s, shipped in 01 r4), 13's tee through the cardigan at 2.1–2.4 s, 10's tee at Felix's neck, and small June cardigan items in 06, 06~learn-values, 08, 09, 09b, 09~speed-limits, 10 and 14~warning. All are with toy-cloth. 18 films are cloth clean.
+- **06 and 08 are held:** in a08ec1df the sleeve tube shows through the shoulder stub as a darker band on Felix's swinging arm (08 at 13.5–14 s). toy-cloth's weight fix is coming.
 - **Next renders, as each film passes:**
   - 06 r2, 08 r2, 03 r3, 03~look-inside, 05~retrain and 08~air-gap, which wait on snaps and skin;
   - the two sides at r3;
