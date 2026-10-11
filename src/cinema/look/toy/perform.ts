@@ -166,6 +166,8 @@ const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y 
 const LOOK_TURN = 0.28;
 /** mid-walk the head follows the eye-line this much less (the eyes do the rest) */
 const WALK_HEAD = 0.75;
+/** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
+const AXIS_NEAR = 0.03;
 /** a prop on the table being taken up or set down stops being in the hands' way over this (s), and starts again after */
 const HANDLE_FADE = 0.2;
 /** a talking hand's beats ease in and out over ± this round each line's start and end (s) */
@@ -2422,6 +2424,7 @@ export class Performer {
       // (a hand holding something keeps clear of the rest too: the page's hand never dips into the glass; what it
       // holds isn't an obstacle, and a two-handed carry is left to its own path)
       if (busy.has(s) && this.heldHands(plan, t).size > 1) continue;
+      const sh = shoulderAt(plan.c, body.pelvis, body.yaw, body.spine?.lean ?? 0, s === 'L' ? 1 : -1);
       const a = body.arms[s];
       // (every push here is continuous in where the hand is, so a hand moving past a prop is never thrown between two
       // sub-frames: the pushes of the points along the hand are blended by their size, not the biggest taken; a box's
@@ -2477,7 +2480,11 @@ export class Performer {
             const need = o.r + 0.05 * S1;
             const L = d.length();
             if (L >= need) continue;
-            const dir = L > 1e-4 ? d.multiplyScalar(1 / L) : leftOf(body.yaw);
+            // (out from the cup's axis, but toward the shoulder near it: the radial way turned round as a hand just let go of
+            // a glass passed over its middle, 11 cm inside a frame, 13's Felix at 67.1 s)
+            const toSh = V(sh.x - o.c.x, 0, sh.z - o.c.z).normalize();
+            const kr = Math.min(1, L / AXIS_NEAR);
+            const dir = (L > 1e-6 ? d.multiplyScalar(kr / L) : V()).addScaledVector(toSh, 1 - kr).normalize();
             add(dir.multiplyScalar((need - L) * wv * o.w));
           }
         }
