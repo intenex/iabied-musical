@@ -173,6 +173,12 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - **Strobe at ea20ef50:** every film is over 3 px except 06~learn-values. The worst are 06 at 41 px, 01, 05 and 07 at 28–31 px, and 09, 13, 09b and 02 at 17–21 px.
   - **New kind, snap (99ddcb98):** a single pop inside a frame, which more samples can't smooth. The worst are June's head in 16~the-number, 05 and 10 at about 49 px, and in 06 at 45 px. These go to toy-cast with the head-turn cap.
   - The camera's whole-image travel is now measured at the set behind each grid point, so 00's city flight reads 8 px instead of 47.
+- **Adaptive shutter samples are in (toy-camera, 1f1e19cf):**
+  - Each frame probes the shutter 5 times and picks n so that neighbouring sub-frames are at most 2.5 px apart at a 1920 px long side, with n from 4 to 24. The steady camera's averaging window is now tapered.
+  - The director checked the crops at full size (`<M>/toy-camera/strobe2/crop-01p-19.400.jpg`, `crop-01l-96.400.jpg`): one smooth blur where there were 3–4 copies.
+  - 0.1–12.6% of frames need more than 4 sub-frames, and the whole batch's render time goes up about 12% (~432 min).
+  - **The cap goes up to 48** (the director's call), for the cabinet handles in 01's 96.4 s pan; that adds 1–2%.
+  - toy-props ports the same sampler to the exterior look (00 and 20), then runs the full sweep at the final hash.
   - **Also accepted:** 08 QA clean @bcea172d (Felix's walk look restored). Five new sides are clean @bcea172d: 03~look-inside, 05~retrain, 06~learn-values, 08~air-gap and 09~speed-limits. Okafor's neck is fixed (0a487036). June's table spot moves to z −0.58 (6f6cc03b), which changes only 01, 14 and 16. The phone moves to (0.46, −0.21) (f3b8f2fb).
 
 **STATE AT THE WEEKLY CUTOFF (director, 2026-10-09 ~14:50 UTC, weekly 100%). Read this first.**
