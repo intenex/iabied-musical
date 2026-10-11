@@ -255,8 +255,12 @@ const SKIN_PIECES = ['head', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
 const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
- *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall") */
-const FACE_AWAY_OK: { scene: string; actor: string; to: string }[] = [{ scene: 'book-10', actor: 'JUNE', to: 'lamp-switch' }];
+ *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall"), and her walk back to her chair
+ *  in the dark after it (45.8-46.6 s; t0/t1 limit an entry to a stretch of the scene) */
+const FACE_AWAY_OK: { scene: string; actor: string; to: string; t0?: number; t1?: number }[] = [
+  { scene: 'book-10', actor: 'JUNE', to: 'lamp-switch' },
+  { scene: 'book-10', actor: 'JUNE', to: 'chair-june', t0: 43, t1: 48 },
+];
 
 /** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
  *  4.8-5.0 s, the director: intended) */
@@ -1201,7 +1205,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const walking = new Set<string>();
     const sceneId = (f as StageFrame | undefined)?.scene?.id;
     for (const [id, a] of Object.entries(state?.actors ?? {}))
-      if (a.walkT > 0 && a.walkT < 1 && a.u < 1 && !FACE_AWAY_OK.some((w) => w.scene === sceneId && w.actor === id && w.to === a.to)) walking.add(id);
+      if (a.walkT > 0 && a.walkT < 1 && a.u < 1 && !FACE_AWAY_OK.some((w) => w.scene === sceneId && w.actor === id && w.to === a.to && sub.t >= (w.t0 ?? -Infinity) && sub.t <= (w.t1 ?? Infinity))) walking.add(id);
     return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam, walking, st: strobePoints() };
   }
 
