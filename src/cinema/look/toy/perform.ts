@@ -3997,9 +3997,11 @@ function applyLean(c: ToyCharacter, body: BodyPose, v: number, seat: { yaw: numb
  * how a hand clears the table's top (TABLE.rect at TABLE.top), from its underside points: each part in under the top's level
  * goes the shortest way clear, up onto the top or out past one of its edges (out counts TABLE_OUT_BIAS longer, so a hand
  * resting at the edge stays on it), ways nearly as short sharing it; the parts' pushes blended by their size. A part's own
- * push is continuous as it moves (it comes in through some side, whose way is then the shortest), so the hand's is too
+ * push is continuous as it moves (it comes in through some side, whose way is then the shortest), so the hand's is too.
+ * The ways shared over 3.5 cm (at 1.5 cm, a hand coming up from the lap at the table's end turned from out past the end to up
+ * onto the top inside a frame, 9 cm, June's fingers in 10 at 49.0 s)
  */
-const TABLE_CLEAR_BLEND = 0.015;
+const TABLE_CLEAR_BLEND = 0.035;
 /** the top's footprint grown by this for the hand's sides (m) */
 const TABLE_CLEAR_PAD = 0.014;
 /** out past the edge counts this much longer than up onto the top (m): a hand resting at the edge stays on it */
