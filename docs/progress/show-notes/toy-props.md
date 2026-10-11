@@ -1,6 +1,6 @@
 # toy-props: the toy set's props, openings, light and the interaction QA (resume note)
 
-Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterior/*`, `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, the book-20 stage list in `tools/voice/medley.ts`. Peers since 2026-10-10: **toy-cast** owns the cast (character, rig, sculpt, materials, bake, worker, poses, perform), **toy-camera** owns `look.ts` (the camera planner, the skin exposure, the grade). The director owns `src/show/*`, scripts and timing. `<M>` = the director's scratchpad in `docs/progress/show-briefs.md`.
+Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterior/*`, `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, the book-20 stage list in `tools/voice/medley.ts`. Peers since 2026-10-10: **toy-cast** owns the cast (character, rig, bake, worker, poses, perform; snaps go to it), **toy-camera** owns `look.ts` (the camera planner, the skin exposure, the grade, the STROBE sampler; strobe residue goes to it), and since 2026-10-11 **toy-cloth** owns `sculpt.ts` and `materials.ts` (figure geometry and garments; skin-through findings go to it, and it sends hashes to re-check). The director owns `src/show/*`, scripts and timing. `<M>` = the director's scratchpad in `docs/progress/show-briefs.md`.
 
 ## Now (2026-10-11): skin-through and strobe, the two new kinds — READ FIRST
 
