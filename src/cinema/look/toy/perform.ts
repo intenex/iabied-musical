@@ -168,6 +168,17 @@ const SIT_ARMS = [0.05, 0.9] as const;
 const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
 /** an eye-line eases from what it was on to what it's on now over this (s): the head turns, the eyes follow */
 const LOOK_TURN = 0.28;
+/** an eye-line change is paced so the head peaks at this (rad/s; ~190 deg/s), at LOOK_SNAP on a startled line (~300), the head taking LOOK_HEAD_SHARE of the turn; never longer than LOOK_TURN_MAX (s), and never shorter than LOOK_TURN. It arrives LOOK_TURN after its cue whatever its pace (a longer one starts sooner) */
+const LOOK_RATE = 3.3;
+const LOOK_SNAP = 5.2;
+const LOOK_HEAD_SHARE = 0.68;
+const LOOK_TURN_MAX = 1.2;
+/** an eye-line change still under way eases from the one before it, and that from the one before, this many deep (cut
+ * short, the oldest change's ease drops out as a new one begins, a jump) */
+const LOOK_CHAIN = 10;
+/** a look round behind past this (rad from the front) turns the head less, back toward the front by straight behind, as
+ * the rig does it (character.ts' BEHIND_FADE.still): a change's pace is reckoned on the turn the head shows */
+const LOOK_BEHIND = 2.45;
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
  * the shorter way from the second (between two things both well round behind) */
 const LOOK_FRONT = [3.4, 3.9] as const;
@@ -3543,8 +3554,11 @@ export class Performer {
       const st = B.actors[plan.id];
       if (!st) continue;
       const held = st.hold.L ?? st.hold.R;
-      const reads = (held === 'letter' || held === 'phone') && this.readingAt(plan, t, st).read > 0.5;
-      let name = reads ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      // (and only until it's turned to show the other: following the page as it swung out, the head turned 330 deg/s and its
+      // features strobed, 01's Felix at 19.4 s; the eyes go to the other, at the eye-line's own pace, as the page turns)
+      const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
+      const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
+      let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
       // (someone who has gone is no longer looked at: a change like any other, eased; looked at until the frame they
       // went, both faces swung to the front at once, 17-21 cm, as Okafor left in 10 at 33.0 s)
       const other = name ? B.actors[name] : undefined;
@@ -3572,14 +3586,24 @@ export class Performer {
    * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
    * the direction from the eyes (a straight line between two points can pass by the head and swing the eyes round)
    */
+  /** does a startled line (or a snap) start round t, so a look may turn at LOOK_SNAP */
+  private lookSnapAt(plan: ActorPlan, t: number) {
+    for (const l of this.scene.timing.lines) {
+      if (l.t1 < t - 0.4 || l.t0 > t + 0.4) continue;
+      if (l.tags.some((g) => /startl|snap|jolt|jump/.test(g))) return true;
+    }
+    void plan;
+    return false;
+  }
   private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
     const tr = this.lookTrack(plan);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
       const p = pointOf(tr[i].name);
-      if (i === 0 || depth >= 3) return p;
-      const w = minJerk(clamp((t - tr[i].t) / LOOK_TURN, 0, 1));
-      if (w >= 1) return p;
+      if (i === 0 || depth >= LOOK_CHAIN) return p;
+      // (every change arrives LOOK_TURN after its cue, as it always did: one paced longer starts that much sooner. Started
+      // on its cue, a big turn landed up to 0.9 s late, after the line it was for had begun: 06's Felix to the homework)
+      if (t - tr[i].t >= LOOK_TURN) return p;
       const q = at(i - 1, depth + 1);
       const a = q.clone().sub(eye), b = p.clone().sub(eye);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
@@ -3590,17 +3614,31 @@ export class Performer {
       const ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
       const pa = Math.atan2(a.y, Math.hypot(a.x, a.z)), pb = Math.atan2(b.y, Math.hypot(b.x, b.z));
       const ra = lerpAngle(0, ya - yaw, 1), rb = lerpAngle(0, yb - yaw, 1);
+      const kF = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rb - ra));
+      // (paced so the head, which takes about LOOK_HEAD_SHARE of the turn, peaks at LOOK_RATE (rad/s), LOOK_SNAP on a
+      // startled line: over LOOK_TURN alone, a big change turned the head 400-600 deg/s and its features strobed in the four
+      // shutter samples, 01's Felix in close-up at 19.4 s)
+      // (on the turn as shown: from a look round behind, the head turned to the front already, a change from there was paced
+      // as the whole way round, 1.2 s, while the body turned under it and took the old point past straight behind, which
+      // flipped the way round the front and the face 17 cm between two frames: Felix's in 10 at 33.8 s, Okafor gone)
+      const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
+      const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
+      const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
+      const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * LOOK_HEAD_SHARE) / rate));
+      const w = minJerk(clamp((t - (tr[i].t + LOOK_TURN - dur)) / dur, 0, 1));
+      if (w <= 0) return q;
+      if (w >= 1) return p;
       const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
       const pt = pa + (pb - pa) * w;
       const front = dirAt(ra + (rb - ra) * w, pt);
       const short = dirAt(ra + lerpAngle(0, rb - ra, 1) * w, pt);
-      const kF = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rb - ra));
       const d = short.lerp(front, kF);
       if (d.lengthSq() < 1e-6) d.copy(front);
       d.normalize();
       return eye.clone().addScaledVector(d, la + (lb - la) * w);
     };
-    return at(this.lookIndex(plan, t), 0);
+    // (the latest change already begun: up to LOOK_TURN_MAX - LOOK_TURN ahead of its cue)
+    return at(this.lookIndex(plan, t + LOOK_TURN_MAX - LOOK_TURN), 0);
   }
 
   /** each actor's expression terms (EX) read from the Director's cue at grid step k (EXPR_EASE.grid), once each */
@@ -3664,7 +3702,20 @@ export class Performer {
     const pointOf = (name: string | null) => {
       let p: THREE.Vector3 | null = null;
       if (name && name !== 'away') {
-        p = this.targetPoint(name, f, ctx, precise);
+        // (a page or a phone in this actor's own hand: where it's read, before the head, so the eyes leaving it for the other
+        // don't first follow it as it swings out to be shown, 01's Felix at 19.4 s)
+        // (eased onto it as the reading starts: the moment it was picked up, the eyes leapt from it on the table to there,
+        // Felix's face 9 cm inside a frame in 11 at 43.93 s)
+        const hb = (name === 'letter' || name === 'phone') ? this.heldBy.get(name) : undefined;
+        // (read and shown together: as one turns into the other the larger of the two dipped to half, and the eyes followed the
+        // page halfway out as it swung, 258 deg/s)
+        const kRead = hb && hb.c === c ? Math.min(1, rd.read + rd.show) : 0;
+        p = kRead < 1 ? this.targetPoint(name, f, ctx, precise) : null;
+        if (hb && kRead > 0) {
+          const S = c.S / 1.45, sg = hb.hand === 'L' ? 1 : -1;
+          const spot = approxHead(c, body).addScaledVector(fwdOf(body.yaw), READ.fwd * S).addScaledVector(UP, -READ.down * S).addScaledVector(leftOf(body.yaw), sg * READ.side * S);
+          p = p ? p.lerp(spot, kRead) : spot;
+        }
         // cheat toward the lens when looking at another actor
         if (p && this.plans.has(name) && ctx.cheat > 0) p.lerp(ctx.cam, ctx.cheat);
       }
@@ -3709,7 +3760,9 @@ export class Performer {
       headFollow: 0.68,
       behind: walkB,
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
-      pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
+      // (and the head stays up while the page is shown too: let go as the reading ended, it nodded down to the page as it
+      // swung out, 01's Felix at 19.4 s)
+      pitchMax: rd.read > 0 || rd.show > 0 ? READ_PITCH + (1 - Math.max(rd.read, rd.show)) * 0.6 : undefined,
       head,
       eyes: ex[EX.away] > 0 ? { y: 0.1 * ex[EX.away] } : {},
       blink,
