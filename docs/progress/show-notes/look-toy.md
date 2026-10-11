@@ -4,6 +4,36 @@ Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Scratch `<M>` =
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
+## toy-cloth now
+
+Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin-through findings come from toy-props; I send it a hash to re-check.
+- **Worktrees:** `<M>/toy-cloth/wt` on :5203 (my edits, or the commit under test) and `wtb` on :5204 (the base). They're started with `./node_modules/.bin/vite --port 520x --strictPort --host 127.0.0.1` from the worktree (node_modules is a symlink to the repo's).
+- **Tools** (`<M>/toy-cloth/tools/`):
+  - `arm-range.mts <repo> <id> [--side R] [--from --to --step] [--shoulder]`: an offline range test. It bends the elbow, or moves the shoulder, by LBS as three.js does, and counts T-shirt or forearm points that leave the sleeve (winding number against the sleeve filled, plus a lining if there is one).
+  - `win.sh <tag> <port> film:from:to …`: skin-through on time windows.
+  - `crops.sh`: report crops, the shot camera before | after and two three-quarter cameras.
+  - `where.mts`: an actor's joints at given times.
+  - `gap.mts`: the sleeve-to-trunk clearance in the bind pose.
+  - `wts.mts`: the bone shares of a piece's vertices near the elbow.
+- **a08ec1df, Felix's sleeves are tubes of their own** (the sleeve and elbow class: 06 1.0 s, 08 13.5–13.9 s, 18~enforce 0.7–0.9 s).
+  - Cause: in the bind pose his upper arm sits 0.4–5 cm inside the torso down to the elbow. The one-piece overshirt therefore had no inner sleeve there, just the shirt's side weighted up to 0.9 to spine/hips/thigh. With the arm away from the body it tore open over the arm.
+  - Fix: the overshirt and the T-shirt are each two closed parts in one geometry (`parted`, `Skinned.parts`).
+    - The sleeve is a tube from the shoulder joint to the cuff, on the arm bones. Its top takes the body's weights under the stub (`bakeSkinTop`).
+    - The body keeps a stub that blends into the shoulder (`SLEEVE`: over 0.5 mm to 0.2 of the upper arm, 1.5 mm under by 0.6).
+    - Where the two parts meet, the cloth darkens like a seam (`SEAM`). Each part's AO counts the other only where it lies outside it (`bakePartAO`).
+  - The director accepted the set-in seam crease.
+- **Tried and dropped** (all for the same tear):
+  - toy-cast's inner layers taking the outer's weights: they tear along with the outer and you see through every layer.
+  - A lining tube inside the one-piece sleeve: it shows as lighter patches with torn edges.
+  - The same tube build for June's cardigan and Okafor's robe: a hard crease on the robe's shoulders, and his hands were hidden, because his sleeves lie inside the robe's skirt down to the cuffs in bind.
+  - A fillet kept by carving the tube out of the old garment: jagged slivers at its edge.
+  - So June, Okafor and Ada are unchanged.
+- **Not mine, now ruled out in QA by toy-props:**
+  - The over-the-shoulder forearm at its own cuff (04~real-case, 09, 12): 8cb996c8, the foreground-sleeve rule.
+  - 18~enforce's forearm cut by the frame edge at 9.8 s (port): ebe36c52.
+  - 12's June at 39.5 s is a hand at her own cuff; the director accepted it.
+- **Next:** the full skin-through sweep at a08ec1df (`<M>/toy-cloth/sweep-a08/`), then the report to the director with the crops in `<M>/toy-cloth/report/`.
+
 ## toy-cast now
 
 Owner: **toy-cast** (character, rig, sculpt, materials, bake, worker, poses, perform and the labs), since 2026-10-10. Scratch `<M>/toy-cast/` (`<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/db9723b4-f8ad-4c0f-a332-81ee67adbbf8/scratchpad`). Tools in `<M>/toy-cast/tools/`:
