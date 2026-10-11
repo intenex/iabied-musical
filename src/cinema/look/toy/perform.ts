@@ -2255,6 +2255,15 @@ export class Performer {
           const sg = s === 'L' ? 1 : -1;
           const sh = s === 'L' ? shL : shR;
           const wrist = sh.clone().addScaledVector(UP, -D.upper * 0.7).addScaledVector(fw, D.fore * 0.75).addScaledVector(lft, sg * 0.1);
+          // (seated at the table, spread over it, and clear of it: out to the side at the top's height, a hand resting at
+          // its corner was carried off it, held up on it by the top until it came clear and then dropped, 2-8 cm between
+          // frames against 5 m/s inside them, Felix in 02 at 43.3 and 44.3 s and 07 at 14.1 s)
+          if (seated) {
+            const [x0, z0, x1, z1] = TABLE.rect;
+            wrist.x = clamp(wrist.x, x0 + SPREAD_SEAT.edge, x1 - SPREAD_SEAT.edge);
+            wrist.z = clamp(wrist.z, z0 + SPREAD_SEAT.edge, z1 - SPREAD_SEAT.edge);
+            wrist.y = Math.max(wrist.y, TABLE.top + SPREAD_SEAT.up * (c.S / 1.45));
+          }
           set(s, wrist, frameZY(fw.clone().addScaledVector(lft, sg * 0.6), lft.clone().multiplyScalar(-sg).add(V(0, -0.9, 0))), HANDS.open);
           body.arms[s].shrug = (body.arms[s].shrug ?? 0) + (name === 'shrug' ? 1 : 0.3) * env;
         }
