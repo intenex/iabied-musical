@@ -147,6 +147,8 @@ export const CAM_TOL = {
   /** other-in-single: in a single or a close, the other actor (any part) and what they hold on at least this share of the
    *  frame (a soft sliver of their head is allowed: the grid's rays only reach CAM_TOL.occ from the lens) */
   otherShare: 0.06,
+  /** …and in one played as an over-the-shoulder over the other (the planner's turn), past this share */
+  otherOts: 0.3,
 };
 // look-dev: &camtol=fg:1.6,fgShare:0.03 overrides CAM_TOL (tuning the camera checks on known shots)
 if (typeof location !== 'undefined')
@@ -181,6 +183,10 @@ if (typeof location !== 'undefined')
     const [k, v] = kv.split(':');
     if (k in JUMP_TOL && typeof (JUMP_TOL as Record<string, unknown>)[k] === 'number') (JUMP_TOL as Record<string, unknown>)[k] = Number(v);
   }
+
+/** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
+ *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall") */
+const FACE_AWAY_OK: { scene: string; actor: string; to: string }[] = [{ scene: 'book-10', actor: 'JUNE', to: 'lamp-switch' }];
 
 /** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
  *  4.8-5.0 s, the director: intended) */
@@ -855,7 +861,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const cam = api.cam ? null : { p: camera.position.clone(), q: camera.quaternion.clone(), fov: cin.lens.fov, focus: cin.lens.focus };
     const sh = (f as StageFrame | undefined)?.shot;
     const walking = new Set<string>();
-    for (const [id, a] of Object.entries(state?.actors ?? {})) if (a.walkT > 0 && a.walkT < 1 && a.u < 1) walking.add(id);
+    const sceneId = (f as StageFrame | undefined)?.scene?.id;
+    for (const [id, a] of Object.entries(state?.actors ?? {}))
+      if (a.walkT > 0 && a.walkT < 1 && a.u < 1 && !FACE_AWAY_OK.some((w) => w.scene === sceneId && w.actor === id && w.to === a.to)) walking.add(id);
     return { t: sub.t, frameT: sub.frameT, k: sub.k, shot: sh ? `${sh.kind}|${sh.t0.toFixed(3)}|${sh.subject ?? ''}` : '', pts, cam, walking };
   }
 
@@ -1134,7 +1142,12 @@ export function attachQA(host: QAHost, cin: Cinema) {
     if (near.length) {
       const nearHits = new Map<string, { n: number; t: number; p: THREE.Vector3 }>();
       // other-in-single: rays whose first hit is the other actor or what they hold, in a single or a close on the subject
+      // (a single or close the planner turned into an over-the-shoulder over the other, look.ts window.__toyPlayed, frames the
+      // other as a soft 14-24% foreground on purpose: only a foreground past OTHER_OTS counts there)
+      const played = (window as unknown as { __toyPlayed?: { t0: number; kind: string } }).__toyPlayed;
+      const playedKind = played && f?.shot && Math.abs(played.t0 - f.shot.t0) < 1e-6 ? played.kind : f?.shot?.kind;
       const otherOf = f?.shot?.kind === 'single' || f?.shot?.kind === 'close' ? f?.shot?.other : undefined;
+      const otherCap = playedKind === 'ots' ? CAM_TOL.otherOts : CAM_TOL.otherShare;
       let otherN = 0;
       let otherP: THREE.Vector3 | null = null;
       const otherWhat = new Set<string>();
@@ -1190,7 +1203,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             fgHits.set(who, e);
           }
         }
-      if (otherOf && otherN / N >= CAM_TOL.otherShare && otherP)
+      if (otherOf && otherN / N >= otherCap && otherP)
         add('other-in-single', otherOf, `in ${subject ?? 'the'} ${f?.shot?.kind}`, otherN / N, otherP, undefined, `${otherOf} (${[...otherWhat].join(', ')}) on ${((otherN / N) * 100).toFixed(0)}% of the frame`);
       if (nearN / N >= CAM_TOL.nearShare) {
         const [who, e] = [...nearHits.entries()].sort((a, b) => b[1].n - a[1].n)[0];
