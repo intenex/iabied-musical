@@ -63,6 +63,11 @@ export interface ArmPose {
 export interface FacePose {
   look?: THREE.Vector3 | null;
   headFollow?: number;
+  /**
+   * walking (0-1): a look round behind turns the head back to the front from BEHIND_FADE.walk (rad from the front) rather
+   * than BEHIND_FADE.still, so it stays over the shoulder longer while the body turns under it
+   */
+  behind?: number;
   /** the most the look may pitch the head down (rad; reading keeps the face up, the eyes drop) */
   pitchMax?: number;
   head?: { yaw?: number; pitch?: number; roll?: number };
@@ -323,6 +328,8 @@ export function frameZY(z: THREE.Vector3, yHint: THREE.Vector3) {
 const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 
 /** smoothstep of x from a to b */
+/** a look round behind this far (rad, from the front) starts to turn the head back to the front: still, and walking */
+const BEHIND_FADE = { still: 2.45, walk: 2.85 };
 /** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
  * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
 function neckLimit(x: number) {
@@ -619,11 +626,15 @@ export class ToyCharacter {
       lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
     }
     const follow = F.headFollow ?? 0.7;
-    // (a target round behind turns the head back to the front as it goes, eased over the whole back half so it never turns
-    // fast: clamped at ±1.2, the head spun from one shoulder to the other inside a frame as June walked past Felix with her
-    // back to him, 13 at 2.6 s)
+    // (a target round behind turns the head back to the front as it goes, eased over the back so it never turns fast:
+    // clamped at ±1.2, the head spun from one shoulder to the other inside a frame as June walked past Felix with her back
+    // to him, 13 at 2.6 s, and as Okafor passed behind Felix at the door, 10 at 32.4 s; walking, only nearer the back: from
+    // 2.45 rad it turned Felix's face from the lens through 08's walk to the counter, where the released film looks back
+    // over his shoulder)
     // (and it saturates softly toward the neck's limit: stopping dead at it, the face began turning with the body at once)
-    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow) * (1 - ss01(2.45, Math.PI, Math.abs(lookYaw))) + (H.yaw ?? 0)));
+    const fade0 = BEHIND_FADE.still + (BEHIND_FADE.walk - BEHIND_FADE.still) * (F.behind ?? 0);
+    const back = ss01(fade0, Math.PI, Math.abs(lookYaw));
+    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow) * (1 - back) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;

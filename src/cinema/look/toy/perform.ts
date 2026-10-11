@@ -3523,9 +3523,12 @@ export class Performer {
     // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
     // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
     // head's turn back to the front for a look round behind takes now)
+    // (walking, a look round behind stays over the shoulder longer: see FacePose.behind)
+    const walkB = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
     return {
       look,
       headFollow: 0.68,
+      behind: walkB,
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       pitchMax: rd.read > 0 ? READ_PITCH + (1 - rd.read) * 0.6 : undefined,
       head,
