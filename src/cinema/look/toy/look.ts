@@ -1442,7 +1442,9 @@ class ToyLook implements Look {
       const L = (a: number, b: number) => [a, (a + b) / 2, b];
       p.obj.traverse((o) => {
         const g = (o as THREE.Mesh).geometry;
-        if (!(o as THREE.Mesh).isMesh || !g) return;
+        // (a prop's effect meshes, userData.fx from the set, aren't its body: the kettle's steam plane made it 0.735 m
+        // tall and 0.45 m wide, and the hands kept clear of that pushed June's hand 35 cm forward in 16's put-down)
+        if (!(o as THREE.Mesh).isMesh || !g || o.userData.fx) return;
         if (!g.boundingBox) g.computeBoundingBox();
         const bx = g.boundingBox!.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld));
         for (const x of L(bx.min.x, bx.max.x)) for (const y of L(bx.min.y, bx.max.y)) for (const z of L(bx.min.z, bx.max.z)) out.push(V(x, y, z));
@@ -1465,7 +1467,9 @@ class ToyLook implements Look {
       const box = new THREE.Box3();
       p.obj.traverse((o) => {
         const g = (o as THREE.Mesh).geometry;
-        if (!(o as THREE.Mesh).isMesh || !g) return;
+        // (a prop's effect meshes, userData.fx from the set, aren't its body: the kettle's steam plane made it 0.735 m
+        // tall and 0.45 m wide, and the hands kept clear of that pushed June's hand 35 cm forward in 16's put-down)
+        if (!(o as THREE.Mesh).isMesh || !g || o.userData.fx) return;
         if (!g.boundingBox) g.computeBoundingBox();
         box.union(g.boundingBox!.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
       });
