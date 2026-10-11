@@ -212,7 +212,9 @@ export const DRESSING = {
   rug: { cx: 0, cz: 0.05, rx: 1.35, rz: 1.05 },
   /** the open oak shelf over the counter, and the hood over the stove */
   shelf: { x0: 0.28, x1: 0.95, y: KITCHEN.shelfY, z0: ROOM.back, z1: ROOM.back + 0.26 },
-  hood: { x0: 0.98, x1: 1.58, y0: 1.58, y1: 1.78, z0: ROOM.back, z1: ROOM.back + 0.48 },
+  // (its underside 73 cm over the hob, y0 1.63: at 1.58 June's head went 3.7 cm into its front edge as she bent to the
+  // front burner, 14 at 0.9-1.4 s; the director, 2026-10-11)
+  hood: { x0: 0.98, x1: 1.58, y0: 1.63, y1: 1.78, z0: ROOM.back, z1: ROOM.back + 0.48 },
   /** a second, higher shelf over the counter (cookbooks, a plant) and a basket on the fridge */
   shelf2: { x0: 0.28, x1: 0.92, y: 2.0, z0: ROOM.back, z1: ROOM.back + 0.24 },
   fridgeTop: { x: 1.95, y: KITCHEN.fridge.h, z: ROOM.back + 0.34 },
