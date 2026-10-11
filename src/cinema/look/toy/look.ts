@@ -36,6 +36,8 @@ const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(locati
 /** `&toysamples=<n>`: every frame at n sub-frames (A/B for STROBE); `&toystrobelog`: each frame's n in globalThis.__toySamples */
 const STROBE_FIXED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysamples') ? Number(new URLSearchParams(location.search).get('toysamples')) : null;
 const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toystrobelog');
+/** `&toyplanlog`: each planned shot's plan in globalThis.__toyPlans (for diffing plans between builds) */
+const PLAN_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyplanlog');
 /**
  * the shutter's sub-frames (ToyLook.prepare): neighbouring sub-frames at most `px` apart for any feature at a long side
  * of `ref` px (the release's 1080p, whatever the preview's size; under the strobe check's 3 px for the estimate's
@@ -232,6 +234,8 @@ const FIXED_INSERTS: Record<string, { pos: [number, number, number]; normal: [nu
   homework: { pos: [KITCHEN.homework[0], KITCHEN.homework[1], KITCHEN.homework[2]], normal: [0, 0, 1], w: 0.21, h: 0.275 },
 };
 const FIXED_INSERT = { margin: 1.45, swing: 0.18, tilt: 0.08, fovLand: 28, fovPort: 34 };
+/** an over-the-shoulder whose pair's line turns more than `turn` (rad) across its plan's samples holds its camera still */
+const OTS_HOLD = { turn: 0.6 };
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
 /**
@@ -422,6 +426,10 @@ interface ShotPlan {
    * side, standing in for the master wherever only its side of the line counts
    */
   sideAt?: THREE.Vector3;
+  /** a released film's plan, read from look-approved.ts (its framing is kept as released) */
+  approved?: boolean;
+  /** an OTS whose pair turns round each other as one walks: the camera stands where the shot's middle puts it (OTS_HOLD) */
+  otsHold?: THREE.Vector3;
 }
 interface PlanSample {
   t: number;
@@ -952,7 +960,14 @@ class ToyLook implements Look {
     if (kind === 'insert') return this.insertCam(f, base, P, holds, plan.insertAng) ?? cam;
     const a = f.shot.subject ? heads[f.shot.subject] : undefined;
     const b = f.shot.other ? heads[f.shot.other] : undefined;
-    if (kind === 'ots' && a && b && plan.ots) cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot, plan.ots.fov, plan.ots.third);
+    if (kind === 'ots' && a && b && plan.ots) {
+      cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, f.shot, plan.ots.fov, plan.ots.third);
+      // (held where the shot's middle put it, panning with the subject: OTS_HOLD)
+      if (plan.otsHold) {
+        const pos = plan.otsHold.clone().lerp(cam.target, 0.1 * f.shot.push * Math.min(1, f.shot.u));
+        cam = { ...cam, pos, focus: pos.distanceTo(a) };
+      }
+    }
     if (P && (kind === 'close' || kind === 'single')) cam = this.portraitSingle({ ...f, shot }, cam) ?? cam;
     if ((kind === 'close' || kind === 'single') && a && plan.adj) {
       const crown = this.steadyFace ? this.steadyFace.crown.clone() : f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
@@ -1116,6 +1131,7 @@ class ToyLook implements Look {
       if (q.twoAs) plan.twoAs = true;
       if (q.insertAng !== undefined) plan.insertAng = q.insertAng;
       if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
+      plan.approved = true;
       if (q.base) plan.base = { pos: V(q.base.pos[0], q.base.pos[1], q.base.pos[2]), target: V(q.base.target[0], q.base.target[1], q.base.target[2]), fov: q.base.fov, focus: Math.hypot(q.base.pos[0] - q.base.target[0], q.base.pos[1] - q.base.target[1], q.base.pos[2] - q.base.target[2]) };
       if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} approved`);
       return plan;
@@ -1168,7 +1184,7 @@ class ToyLook implements Look {
     if (FORCE_CAM || !(kindP === 'ots' || kindP === 'close' || kindP === 'single') || !sh.subject) return plan;
     // (singles and closes are planned even with nothing to clear: they must still see the face)
     const base0 = this.chooseWide(f, cams, P, aspect);
-    const planFrom = (base: CamPose) => {
+    const planFrom = (base: CamPose, single = false) => {
       const pl: ShotPlan = { ...plan };
       const t1 = Math.min(sh.t1, sh.t0 + 12);
       const sampleAt = (ks: number[], subjectKind: string = kindP) => {
@@ -1201,7 +1217,8 @@ class ToyLook implements Look {
       const mid = samples[Math.floor(samples.length / 2)];
       // (and one on someone out on the landing, seen in through the open door, plays as a single: over the shoulder of
       // whoever holds the door their head fills the frame's side, the leaf the other: 10's Okafor)
-      const partner = !!mid.b && !(mid.leaf && mid.a.x > DOOR.wallX);
+      // (`single`: a scripted OTS planned as a single, on the face side of the line: SIDE_LOCK)
+      const partner = !single && !!mid.b && !(mid.leaf && mid.a.x > DOOR.wallX);
       if (kindP === 'ots') {
         const ots = partner ? bestOts(samples, base.pos, P, aspect) : { clear: false, fgOut: false, err: Infinity, D: 0, th: 0, hk: 0 };
         // an over-the-shoulder with no clear place to stand (the other actor against the counter or the wall), or
@@ -1295,20 +1312,35 @@ class ToyLook implements Look {
           (pk === 'single' || pk === 'close') &&
           most(ls.filter((l) => l && l.sin < SIDE_LOCK.near).length) &&
           most(samples.filter((sm) => profileOf(this.plannedCam(pl, sm, bs, P, aspect), sm.a, sm.face) > SIDE_LOCK.away).length);
-        if ((mixed || away) && !pl.asOts) {
+        // (a scripted OTS whose subject faces away at most samples, the master on the line, plays as a single on the face
+        // side if a clear camera there sees the face: 14's portrait OTS on June at the fridge at 8.57 s, "Tea?", her back
+        // to the lens where the landscape single saw her face)
+        const awayOts =
+          !mixed &&
+          !away &&
+          pk === 'ots' &&
+          kindP === 'ots' &&
+          most(ls.filter((l) => l && l.sin < SIDE_LOCK.near).length) &&
+          most(samples.filter((sm) => profileOf(this.plannedCam(pl, sm, bs, P, aspect), sm.a, sm.face) > SIDE_LOCK.away).length);
+        if ((mixed || away || awayOts) && !pl.asOts) {
           // (on the line: plan both sides, keep the one that sees the face better)
           const faceOf = (r: { pl: ShotPlan; samples: PlanSample[] }, b: CamPose) => {
             if (!r.samples.length) return Infinity;
-            const pr = r.samples.map((sm) => profileOf(this.plannedCam(r.pl, sm, b, P, aspect), sm.a, sm.face));
-            return pr.reduce((x, y) => x + y, 0) / pr.length + 2 * pr.filter((x) => x > FACE_MAX).length;
+            const cs = r.samples.map((sm) => this.plannedCam(r.pl, sm, b, P, aspect));
+            const pr = r.samples.map((sm, i) => profileOf(cs[i], sm.a, sm.face));
+            const near = cs.reduce((x, c) => x + setNear(c, aspect), 0) / cs.length;
+            return pr.reduce((x, y) => x + y, 0) / pr.length + 2 * pr.filter((x) => x > FACE_MAX).length + SET_NEAR.side * Math.max(0, near - SET_NEAR.ok);
           };
           const tries = [s0, -s0].map((sgn) => {
             const b = { ...bs, pos: anchor(sgn) };
-            const r = planFrom(b);
+            const r = planFrom(b, awayOts && sgn !== s0);
             return { sgn, r, b, f: faceOf(r, b) };
           });
-          const best = tries[1].f < tries[0].f ? tries[1] : tries[0];
-          if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${mixed ? 'on the line' : 'face away'} (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
+          // (the face side taken only where a clear camera there sees three-quarters of the face at most samples; else the
+          // side the master is on)
+          const sees = (t: (typeof tries)[number]) => t.r.samples.filter((sm) => profileOf(this.plannedCam(t.r.pl, sm, t.b, P, aspect), sm.a, sm.face) <= FACE_MAX).length > t.r.samples.length / 2;
+          const best = (away || awayOts) && !mixed ? (tries[1].f < tries[0].f && sees(tries[1]) ? tries[1] : tries[0]) : tries[1].f < tries[0].f ? tries[1] : tries[0];
+          if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${mixed ? 'on the line' : awayOts ? 'OTS facing away' : 'face away'} (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
           s0 = best.sgn;
           pl = { ...best.r.pl, ...(pl.base ? { base: pl.base } : {}) };
           samples = best.r.samples;
@@ -1316,7 +1348,22 @@ class ToyLook implements Look {
         pl = { ...pl, sideAt: anchor(s0) };
       }
     }
+    // an OTS whose pair turns round each other (one walks past the other) swung its camera round with them: 14's on June
+    // walking from the stove to the table past Felix at 13.4-14.3 s, 3 m in a second. Past OTS_HOLD.turn over the shot
+    // the camera stands where the shot's middle puts it and pans with the subject
+    if (pl.ots && !pl.asOts && samples.length > 1 && samples.every((sm) => sm.b)) {
+      const dirs = samples.map((sm) => sm.b!.clone().sub(sm.a).setY(0).normalize());
+      let turn = 0;
+      for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) turn = Math.max(turn, dirs[i].angleTo(dirs[j]));
+      if (turn > OTS_HOLD.turn) {
+        const ms = samples[Math.floor(samples.length / 2)];
+        const bs = pl.sideAt ? { ...(pl.base ?? base0), pos: pl.sideAt } : (pl.base ?? base0);
+        pl = { ...pl, otsHold: otsPose(ms.a, ms.b!, bs.pos, P, pl.ots.D, pl.ots.th, pl.ots.hk, { push: 0, u: 0 }, pl.ots.fov, pl.ots.third).pos };
+        if (DEBUG_CAM) console.warn(`[toy-ots-hold] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} the pair turns ${turn.toFixed(2)} rad: held at ${pl.otsHold!.toArray().map((x) => x.toFixed(2))}`);
+      }
+    }
     Object.assign(plan, pl);
+    if (PLAN_LOG) ((globalThis as { __toyPlans?: Record<string, string> }).__toyPlans ??= {})[`${sh.t0.toFixed(2)} ${kind} ${sh.subject}`] = JSON.stringify(plan, (k, v) => (typeof v === 'number' ? +v.toFixed(3) : v));
     if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} blockers ${samples.map((s) => s.blockers.length).join(',')}`);
     return plan;
   }
@@ -2248,7 +2295,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // (a tighter lens is for framing a prop out whole, with a margin for how it moves between the samples: one
       // that leaves some of it in only crowds the face)
       if (z < 1 && intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
-      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body)) / samples.length;
+      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok)) / samples.length;
     }
     if (z < 1)
       for (const s of checks) {
@@ -2374,7 +2421,7 @@ function bestOts(samples: PlanSample[], widePos: THREE.Vector3, P: boolean, aspe
           const rb = 0.22 / Math.max(0.2, s.b.distanceTo(c.pos)) / tanH / aspect;
         // (the foreground head a SOFT sliver: small, at the edge)
           const prof = Math.max(0, profileOf(c, s.a, s.face) - 1.0);
-          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf);
+          err += Math.abs(Math.abs(v.x) - 0.96) + Math.max(0, Math.abs(v.y) - 0.6) + Math.max(0, rb - OTS_SLIVER) * 6 + 0.02 * D + 3 * intrusion(c, s.blockers, aspect, undefined, INTRUDE_OTS) + prof + 4 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok);
         }
         if (err < bestErr) {
           bestErr = err;
@@ -2635,6 +2682,34 @@ function atZero(f: StageFrame): StageFrame {
  * but the chairs and the freezer's swing, as the strobe check counts them); Infinity from outside the room
  */
 const SET_BOXES = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.name !== 'freezer-swing').map((o) => new THREE.Box3(V(o.rect[0], o.y0, o.rect[1]), V(o.rect[2], o.y1, o.rect[3])));
+/**
+ * the set against the lens: the share of a gx×gy grid of rays through the frame that meet a piece of furniture (SOLIDS
+ * but the chairs and the freezer's swing, each grown by `pad`, the plant's leaves by `plantPad`) within `dist` (m). A
+ * plan pays `w` per share past `ok`; the side choice `side` (14's single on Felix from the window side stood in the
+ * corner plant's leaves: its green filled half the frame)
+ */
+const SET_NEAR = { dist: 0.8, pad: 0.03, plantPad: 0.3, gx: 6, gy: 4, ok: 0.06, w: 6, side: 8 };
+const SET_NEAR_BOXES = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.name !== 'freezer-swing').map((o) => {
+  const pd = o.name === 'plant' ? SET_NEAR.plantPad : SET_NEAR.pad;
+  return new THREE.Box3(V(o.rect[0] - pd, o.y0, o.rect[1] - pd), V(o.rect[2] + pd, o.y1 + pd, o.rect[3] + pd));
+});
+const nearRay = new THREE.Ray();
+const nearHit = V();
+function setNear(c: CamPose, aspect: number) {
+  const boxes = SET_NEAR_BOXES.filter((b) => b.distanceToPoint(c.pos) < SET_NEAR.dist);
+  if (!boxes.length) return 0;
+  const q = camOf(c, aspect).quaternion;
+  const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * aspect;
+  let n = 0;
+  for (let j = 0; j < SET_NEAR.gy; j++)
+    for (let i = 0; i < SET_NEAR.gx; i++) {
+      const u = ((i + 0.5) / SET_NEAR.gx) * 2 - 1, v = ((j + 0.5) / SET_NEAR.gy) * 2 - 1;
+      nearRay.origin.copy(c.pos);
+      nearRay.direction.set(u * tanH, v * tanV, -1).normalize().applyQuaternion(q);
+      if (boxes.some((b) => nearRay.intersectBox(b, nearHit) && nearHit.distanceTo(c.pos) < SET_NEAR.dist)) n++;
+    }
+  return n / (SET_NEAR.gx * SET_NEAR.gy);
+}
 const ROOM_BOX = new THREE.Box3(V(ROOM.left, 0, ROOM.back), V(ROOM.right, ROOM.ceiling, ROOM.front));
 function setDepth(o: THREE.Vector3, d: THREE.Vector3) {
   const slab = (b: THREE.Box3, lo: number, hi: number) => {
@@ -2661,10 +2736,12 @@ function setDepth(o: THREE.Vector3, d: THREE.Vector3) {
 
 /**
  * a planned single, close or OTS keeps its side of the line: the side's stand-in point this far out (m). A single or
- * close with the master within asin(near) of the line and the face turned past `away` (rad, side-on) from the lens at
- * most of its samples is planned from both sides, the better face kept
+ * close with the master within asin(near) of the line and the face turned past `away` (rad, ~60°: 14's Felix at the
+ * table, June at the stove behind him, seen at 68-110°) from the lens at most of its samples is planned from both
+ * sides, and the face side kept if a clear camera there (no set against the lens, SET_NEAR) sees at least
+ * three-quarters of the face (FACE_MAX) at most samples
  */
-const SIDE_LOCK = { far: 30, near: 0.17, away: Math.PI / 2 };
+const SIDE_LOCK = { far: 30, near: 0.17, away: 1.05 };
 /** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
 function sideOf(a: THREE.Vector3, b: THREE.Vector3, ref: THREE.Vector3) {
   const ab = b.clone().sub(a).setY(0);
