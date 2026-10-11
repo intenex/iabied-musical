@@ -2097,6 +2097,15 @@ function rayCapsule(o: THREE.Vector3, d: THREE.Vector3, tMax: number, k: Capsule
   const sK = C < 1e-9 ? 0 : Math.min(1, Math.max(0, (E + B * t) / C));
   return capQ.copy(o).addScaledVector(d, t).distanceTo(capR.copy(k.p0).addScaledVector(e, sK)) < k.r;
 }
+/**
+ * a lens nearer the other actor's body than `gap` (m) is against their back or shoulder: the frame fills with them
+ * (14's portrait single on Felix stood 0.34 m from June's head at her chest's height, her cardigan on the whole frame)
+ */
+const CAM_BODY = { gap: 0.45, w: 20 };
+function bodyCost(p: THREE.Vector3, body?: Capsule[]) {
+  if (!body) return 0;
+  return CAM_BODY.w * Math.max(0, CAM_BODY.gap - bodyGap(p, body));
+}
 /** the nearest the lens comes to a body's surface (m) */
 function bodyGap(p: THREE.Vector3, body: Capsule[]) {
   let m = Infinity;
@@ -2239,7 +2248,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // (a tighter lens is for framing a prop out whole, with a margin for how it moves between the samples: one
       // that leaves some of it in only crowds the face)
       if (z < 1 && intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
-      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX)) / samples.length;
+      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body)) / samples.length;
     }
     if (z < 1)
       for (const s of checks) {
