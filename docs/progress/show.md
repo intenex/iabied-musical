@@ -215,7 +215,10 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **02 r2 and 07 r2 released (~13:30 UTC, site deployed from dca53c81). Every live film now passes every check.** Phone cuts sent.
   - Live: 00 r3, 01 r4, 02 r2, 03 r3, 04 r3, 05 r3, 06 r2, 07 r2, 08 r2, 09 r2 and 09b r2.
   - Live sides: 01~why-quit r1, 03~look-inside r1, 04~real-case r3, 05~retrain r1, 06~learn-values r1, 07~a-little-care r3, 08~air-gap r1 and 09~speed-limits r1.
-- **11 r2 and 11~balance r1 are rendering** at 7cb4ea3e (QA clean) from `out/wtshow2` on :5183.
+- **11 r2 and 11~balance r1 released (~14:20 UTC, site deployed from 7ca43bcd).** 11 is the first new scene in the toy style since 09b. Phone cuts sent.
+- **10 r1 is rendering** at 284cc5a5 (QA clean) and is held until toy-cloth estimates Okafor's robe tubes and belt. A few hours away: render with the robe. Longer: r1 ships.
+- **toy-cloth:** 81bd7256 (the ear bowls) and 4b9bd59c (the finger grooves). Felix's grey ear disc and knuckle streaks came from the baked occlusion.
+- **toy-props 5303d0d0:** from 17, the kettle is back on the hob. No table spot kept it out of June's closes.
 - **Calls on 18:**
   - toy-camera's c9cc4cac fixes the grey-hour skin.
   - The leaf "hat" on Felix's head gets a planner background-tangent cost.
