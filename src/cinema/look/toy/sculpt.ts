@@ -853,7 +853,9 @@ function handField(): Tagged {
   const T = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
   const P = HAND.palm;
   // the wrist (reaches up into the cuff) and a soft rounded palm, a little wider at the knuckles
-  T.add(cone([0, 0.001, -0.034], [0, 0, 0.008], 0.0185, 0.0192), 0, 0, 0);
+  // (2 cm up into it, not 3.4: bent up at the wrist, its far end swung out through the underside of the sleeve, June's wrist
+  // through her cardigan as she held the spoon up, 09~speed-limits at 10.5-17.1 s)
+  T.add(cone([0, 0.001, -0.02], [0, 0, 0.008], 0.0185, 0.0192), 0, 0, 0);
   T.add(box([0, 0, P.len * 0.5 + 0.004], [P.w, P.th, P.len * 0.5], P.th * 0.92), 0, 0.012, 0);
   T.add(ellipsoid([0.002, 0.002, P.len * 0.62], [P.w + 0.003, P.th + 0.002, P.len * 0.42]), 0, 0.01, 0);
   // the heel of the thumb
