@@ -167,6 +167,8 @@ const LOOK_TURN = 0.28;
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
  * the shorter way from the second (between two things both well round behind) */
 const LOOK_FRONT = [3.4, 3.9] as const;
+/** a look at someone eases onto the Blocking's estimate of their head over their last this-many seconds before they go */
+const EXIT_EASE = 0.25;
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
 /** a hand this near a cup's axis (m) is pushed toward its shoulder rather than straight out from the axis */
@@ -3295,14 +3297,49 @@ export class Performer {
     return null;
   }
 
+  /** each actor's last head point before each time they went (left the room), from the Blocking (once per scene) */
+  private exits = new Map<string, { t: number; p: THREE.Vector3 | null }[]>();
+  private nextExit(id: string, t: number): number | null {
+    this.lastSeen(id, t);
+    for (const e of this.exits.get(id)!) if (e.t > t) return e.t;
+    return null;
+  }
+  private lastSeen(id: string, t: number): THREE.Vector3 | null {
+    let ex = this.exits.get(id);
+    if (!ex) {
+      ex = [];
+      const h = 1 / 120;
+      let was = false;
+      for (let i = 0; i * h <= this.scene.timing.duration + 0.05; i++) {
+        const a = this.scene.blocking.at(i * h).actors[id];
+        const vis = !!a && (a.present || a.u < 1);
+        if (was && !vis) ex.push({ t: i * h, p: approxHeadPure(this.scene, id, (i - 1) * h) });
+        was = vis;
+      }
+      this.exits.set(id, ex);
+    }
+    // (the exit as the grid saw it, up to a step after it happened: between the two, gone with no point the eyes went to
+    // the front for a sub-frame, 10's portrait at 32.98 s)
+    let p: THREE.Vector3 | null = null;
+    for (const e of ex) if (e.t <= t + 1 / 120 + 1e-9) p = e.p;
+    return p ? p.clone() : null;
+  }
+
   /** a world point for a look/face target: an actor's face, a prop, a mark, or a named fixed thing */
   targetPoint(name: string, f: StageFrame, ctx: PerformCtx | null, precise = false): THREE.Vector3 | null {
     const plan = this.plans.get(name);
     if (plan) {
-      if (!plan.c.root.visible) return null;
-      if (precise) return plan.c.faceWorld();
+      // (gone: where they were last seen, so a look still easing off them doesn't jump to the front)
+      if (!plan.c.root.visible) return this.lastSeen(name, f.t);
+      // (and over their last moments before they go, eased onto that point, which is the Blocking's estimate of the head:
+      // the face and the estimate differ by 6-7 cm, and cheated toward a near lens the eyes jumped with it, 5.6 cm, 10's
+      // portrait at 32.98 s)
+      const te = this.nextExit(name, f.t);
+      const kx = te === null ? 0 : ss(te - EXIT_EASE, te - 1 / 120, f.t);
+      const est = kx > 0 ? approxHeadPure(this.scene, name, f.t) : null;
       const b = this.bodies.get(name);
-      if (b) return approxHead(plan.c, b);
+      const p = precise ? plan.c.faceWorld() : b ? approxHead(plan.c, b) : null;
+      if (p) return est ? p.lerp(est, kx) : p;
       const st = f.state.actors[name];
       if (!st) return null;
       const at = this.place(st);
@@ -3372,11 +3409,16 @@ export class Performer {
     const h = 1 / 120;
     for (let i = 0; i * h <= this.scene.timing.duration + 0.05; i++) {
       const t = i * h;
-      const st = this.scene.blocking.at(t).actors[plan.id];
+      const B = this.scene.blocking.at(t);
+      const st = B.actors[plan.id];
       if (!st) continue;
       const held = st.hold.L ?? st.hold.R;
       const reads = (held === 'letter' || held === 'phone') && this.readingAt(plan, t, st).read > 0.5;
-      const name = reads ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      let name = reads ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      // (someone who has gone is no longer looked at: a change like any other, eased; looked at until the frame they
+      // went, both faces swung to the front at once, 17-21 cm, as Okafor left in 10 at 33.0 s)
+      const other = name ? B.actors[name] : undefined;
+      if (other && !(other.present || other.u < 1)) name = null;
       if (!tr.length || tr[tr.length - 1].name !== name) tr.push({ t: i === 0 ? -1e9 : t, name });
     }
     this.lookTracks.set(plan.id, tr);
