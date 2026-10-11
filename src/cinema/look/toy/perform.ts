@@ -2434,7 +2434,9 @@ export class Performer {
     // push the hand had been given vanished, and Felix's hand jumped 17 cm as he let go of the glass, 13 at 67.1 s)
     const handW = new Map<string, number>();
     for (const e of plan.hands) {
-      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back * 0.3] : [Infinity, -Infinity];
+      // (a put-down's prop stays out of the hand's way until the hand has withdrawn: from a third of the way back, it pushed
+      // the hand still over it 7 cm in 4 ms, 13's Felix leaving the glass at 67.1 s)
+      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back] : [Infinity, -Infinity];
       if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
       const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
       handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
