@@ -192,6 +192,10 @@ const LOOK_TURN = 0.28;
 const LOOK_RATE = 3.3;
 const LOOK_SNAP = 5.2;
 const LOOK_HEAD_SHARE = 0.68;
+/** a look at a place (set-layout LOOK_AT: the doorway, the window, the hall) is carried this much more by the head (its
+ * share of the turn): at the usual share the eyes did the last of it, and in a three-quarter view their splay read as
+ * looking the other way (12's Felix down the hall at 48.5 s) */
+const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
 /** an eye-line change still under way eases from the one before it, and that from the one before, this many deep (cut
  * short, the oldest change's ease drops out as a new one begins, a jump) */
@@ -690,9 +694,11 @@ function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; s
  */
 const EXPR_EASE = { mood: 0.3, word: 0.1, grid: 1 / 120 };
 /** the expression's terms: the mood's first (eased over EXPR_EASE.mood), then from EX_WORD the words' */
-const EX = { lids: 0, squint: 1, smile: 2, raise: 3, worry: 4, angry: 5, asym: 6, tilt: 7, tired: 8, open: 9, brow: 10, nod: 11, away: 12 } as const;
+const EX = { lids: 0, squint: 1, smile: 2, raise: 3, worry: 4, angry: 5, asym: 6, tilt: 7, tired: 8, open: 9, brow: 10, nod: 11, away: 12, place: 13 } as const;
 const EX_WORD = 9;
-const EX_N = 13;
+/** from here the terms are eased over the mood's window again (the look at a place: LOOK_PLACE_SHARE) */
+const EX_SLOW = 13;
+const EX_N = 14;
 
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
@@ -3712,7 +3718,8 @@ export class Performer {
       const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
       const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
       const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
-      const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * LOOK_HEAD_SHARE) / rate));
+      const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
+      const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
       const w = minJerk(clamp((t - (tr[i].t + LOOK_TURN - dur)) / dur, 0, 1));
       if (w <= 0) return q;
       if (w >= 1) return p;
@@ -3729,6 +3736,10 @@ export class Performer {
     return at(this.lookIndex(plan, t + LOOK_TURN_MAX - LOOK_TURN), 0);
   }
 
+  /** a look target that's a place (set-layout LOOK_AT), not a person or a prop */
+  private isPlace(name: string | null) {
+    return !!name && name in LOOK_AT && !this.plans.has(name) && !(name in PROP_REST);
+  }
   /** each actor's expression terms (EX) read from the Director's cue at grid step k (EXPR_EASE.grid), once each */
   private exprGrid = new Map<CastId, Map<number, Float64Array>>();
   private exprSample(plan: ActorPlan, k: number) {
@@ -3754,8 +3765,10 @@ export class Performer {
     x[EX.brow] = cue.brow * 0.5;
     // nods on stressed words: a quick dip with a little anticipation (half as deep listening)
     x[EX.nod] = cue.nod * 0.1 * (cue.speaking ? 1 : 0.5);
-    // a look away drops the eyes
-    x[EX.away] = this.lookNameAt(plan, tt) === 'away' ? 1 : 0;
+    // a look away drops the eyes; a look at a place turns the head further
+    const ln = this.lookNameAt(plan, tt);
+    x[EX.away] = ln === 'away' ? 1 : 0;
+    x[EX.place] = this.isPlace(ln) ? 1 : 0;
     m.set(k, x);
     return x;
   }
@@ -3763,7 +3776,7 @@ export class Performer {
   private exprAt(plan: ActorPlan, t: number) {
     const out = new Float64Array(EX_N);
     const h = EXPR_EASE.grid;
-    for (const [lo, hi, W] of [[0, EX_WORD, EXPR_EASE.mood], [EX_WORD, EX_N, EXPR_EASE.word]] as const) {
+    for (const [lo, hi, W] of [[0, EX_WORD, EXPR_EASE.mood], [EX_WORD, EX_SLOW, EXPR_EASE.word], [EX_SLOW, EX_N, EXPR_EASE.mood]] as const) {
       const a = (t - W / 2) / h;
       const b = (t + W / 2) / h;
       for (let k = Math.floor(a); k < b; k++) {
@@ -3845,7 +3858,7 @@ export class Performer {
     const walkB = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
     return {
       look,
-      headFollow: 0.68,
+      headFollow: LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place],
       behind: walkB,
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       // (and the head stays up while the page is shown too: let go as the reading ended, it nodded down to the page as it
