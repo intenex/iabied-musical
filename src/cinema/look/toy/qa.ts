@@ -244,6 +244,11 @@ export const SKIN_TOL = {
   /** cloth-through: an undershirt patch walled in by the outer layer (overshirt, cardigan, robe, its trim) this share or more
    *  (stricter than skin: a T-shirt seen in an open overshirt or cardigan is 90-94% walled, running on into the neck above it) */
   clothEnclosed: 0.97,
+  /** the parity test: a crack patch counts only if this share or more of it is inside its own clothes' solid (each piece
+   *  is meshed closed from its field, sculpt.ts: a point inside it shows only through a hole or an inside-out fold in its
+   *  surface) or just over their surface (skin come through them, within POKE); the rest of it seen through an opening
+   *  (a cuff, an open front), outside the solid; 0: every patch counts (no parity test) */
+  parity: 0,
 };
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
 if (typeof location !== 'undefined')
@@ -676,7 +681,15 @@ const PROP_SHAPES: Record<string, Shape[]> = {
   sandwich: [{ k: 'box', c: [-0.01, 0.025, 0], h: [0.052, 0.025, 0.05] }],
   carton: [{ k: 'cyl', r: 0.052, y0: 0, y1: 0.11 }],
   spoon: [{ k: 'box', c: [0, 0.002, -0.006], h: [0.013, 0.005, 0.085] }],
-  kettle: [{ k: 'cyl', r: 0.104, y0: 0, y1: 0.172 }],
+  // (and its handle, the arch over the top it's carried by (set-props.ts: a half torus of radius 0.075, tube 0.011, at y
+  // 0.185 in the x-y plane): its top bar, where the grip is, and its two legs; without it a hand on the handle read as
+  // floating 5 cm over the body, toy-cast: 14 at 0-1.13 s)
+  kettle: [
+    { k: 'cyl', r: 0.104, y0: 0, y1: 0.172 },
+    { k: 'box', c: [0, 0.253, 0], h: [0.048, 0.019, 0.011] },
+    { k: 'box', c: [0.064, 0.215, 0], h: [0.016, 0.032, 0.011] },
+    { k: 'box', c: [-0.064, 0.215, 0], h: [0.016, 0.032, 0.011] },
+  ],
   laptop: [{ k: 'box', c: [0, 0.0065, 0], h: [0.16, 0.0065, 0.11] }],
 };
 /** containers that hold a drink (or might): upright unless someone drinks */
@@ -1500,6 +1513,105 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return { code, z, front, part, w, h, cam };
   }
 
+  // ── the parity test (SKIN_TOL.parity): the winding pass ──
+  /** the channel each garment piece counts in */
+  const WIND_CH: Record<string, number> = { top: 0, outer: 1, legs: 2, trim: 3 };
+  const windZ = { value: null as THREE.Texture | null };
+  const windMats = new Map<number, THREE.MeshBasicMaterial>();
+  /** a garment piece's surfaces behind the ID pass's depth in each pixel, counted in its channel: a back face +1 (the ray
+   *  leaving its solid), a front face -1 (entering it); every surface, both sides, nothing hiding another */
+  const windMat = (ch: number) => {
+    let m = windMats.get(ch);
+    if (!m) {
+      const mask = new THREE.Vector4(ch === 0 ? 1 : 0, ch === 1 ? 1 : 0, ch === 2 ? 1 : 0, ch === 3 ? 1 : 0);
+      m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
+      m.blending = THREE.CustomBlending;
+      m.blendEquation = m.blendEquationAlpha = THREE.AddEquation;
+      m.blendSrc = m.blendDst = m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uQaZ = windZ;
+        sh.uniforms.uQaMask = { value: mask };
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nuniform sampler2D uQaZ;\nuniform vec4 uQaMask;')
+          .replace(/}\s*$/, 'float zP = texelFetch(uQaZ, ivec2(gl_FragCoord.xy), 0).g;\nif (zP <= 0.0 || vQaZ <= zP + 0.0005) discard;\ngl_FragColor = uQaMask * (gl_FrontFacing ? -1.0 : 1.0);\n}');
+      };
+      windMats.set(ch, m);
+    }
+    return m;
+  };
+  let windRT: THREE.WebGLRenderTarget | null = null;
+  let windBuf: Float32Array | Uint16Array | null = null;
+  /** the winding pass, right after idPass (it reads that pass's depth): per pixel and garment channel (WIND_CH), how many
+   *  of that piece's solids the point the ID pass sees is inside (each piece's mesh is closed and faces out: a point
+   *  outside a solid crosses into it and out again behind, 0; inside it only out, 1; an inside-out fold, -1) */
+  function windPass(on: CharRef[], w: number, h: number, cam: THREE.PerspectiveCamera): Float32Array {
+    const r = cin.renderer;
+    const scene = cin.scene;
+    // (adding float32 colours needs EXT_float_blend; else half floats, exact for small counts)
+    const f32 = r.extensions.has('EXT_float_blend');
+    if (!windRT || windRT.width !== w || windRT.height !== h) {
+      windRT?.dispose();
+      windRT = new THREE.WebGLRenderTarget(w, h, { type: f32 ? THREE.FloatType : THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      windBuf = f32 ? new Float32Array(w * h * 4) : new Uint16Array(w * h * 4);
+    }
+    windZ.value = idRT!.texture;
+    const owner = new Map<THREE.Object3D, number>();
+    on.forEach((c, i) => c.root.traverse((o) => owner.set(o, i)));
+    const saved: { o: THREE.Object3D; m?: THREE.Material | THREE.Material[]; vis: boolean }[] = [];
+    scene.traverse((o) => {
+      const any = o as THREE.Mesh;
+      if (!any.isMesh || owner.get(o) === undefined || !(o.name in WIND_CH) || (Array.isArray(any.material) ? any.material : [any.material]).every(seeThrough)) {
+        if (any.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite || isText(o)) {
+          saved.push({ o, vis: o.visible });
+          o.visible = false;
+        }
+        return;
+      }
+      saved.push({ o, m: any.material, vis: o.visible });
+      any.material = windMat(WIND_CH[o.name]);
+    });
+    const prevRT = r.getRenderTarget();
+    const prevClear = r.getClearColor(new THREE.Color());
+    const prevAlpha = r.getClearAlpha();
+    const prevAuto = r.autoClear;
+    const sh = { auto: r.shadowMap.autoUpdate, needs: r.shadowMap.needsUpdate };
+    const sc = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial };
+    try {
+      r.shadowMap.autoUpdate = false;
+      r.shadowMap.needsUpdate = false;
+      scene.background = null;
+      scene.fog = null;
+      scene.overrideMaterial = null;
+      r.autoClear = true;
+      r.setClearColor(0x000000, 0);
+      r.setRenderTarget(windRT);
+      r.clear();
+      r.render(scene, cam);
+      r.readRenderTargetPixels(windRT!, 0, 0, w, h, windBuf!);
+    } finally {
+      r.setRenderTarget(prevRT);
+      r.setClearColor(prevClear, prevAlpha);
+      r.autoClear = prevAuto;
+      r.shadowMap.autoUpdate = sh.auto;
+      r.shadowMap.needsUpdate = sh.needs;
+      scene.background = sc.bg;
+      scene.fog = sc.fog;
+      scene.overrideMaterial = sc.ov;
+      for (const x of saved) {
+        if (x.m) (x.o as THREE.Mesh).material = x.m;
+        x.o.visible = x.vis;
+      }
+      windZ.value = null;
+    }
+    const out = new Float32Array(w * h * 4);
+    if (f32) out.set(windBuf as Float32Array);
+    else for (let i = 0; i < w * h * 4; i++) out[i] = THREE.DataUtils.fromHalfFloat((windBuf as Uint16Array)[i]);
+    return out;
+  }
+
   /** the view of a figure: the lens's angle from their chest's front (horizontal) */
   function viewOf(c: CharRef, camPos: THREE.Vector3): { ang: number; view: string } {
     const ch = pWorld(c.bones.chest);
@@ -1537,6 +1649,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
         const on = cast.filter((c) => shown(c.root));
         if (!on.length) continue;
         const { code, z, part, w, h, cam } = idPass(on);
+        // (how many of each garment piece's solids each pixel's point is inside: the parity test)
+        const wind = windPass(on, w, h, cam);
         // (the same with every figure's skin taken out: what lies under each skin pixel)
         const under = idPass(on, true);
         const camPos = V().setFromMatrixPosition(cam.matrixWorld);
@@ -1625,7 +1739,9 @@ export function attachQA(host: QAHost, cin: Cinema) {
           };
           // 1. a crack: a patch of an inner layer walled in by the figure's outer one, not in front of it: its skin in its
           // clothes (skin-through), and its undershirt in its overshirt, cardigan or robe (cloth-through)
-          const crack = (isIn: (k: number) => boolean, isWall: (k: number) => boolean, enclosedMin: number, kind: string, what: string) => {
+          // (the parity test, SKIN_TOL.parity: of a patch's pixels, the share inside its clothes' solid, chs: the WIND_CH
+          // channels counted, or, with `over`, just over their surface; an opening's view sees past them, outside)
+          const crack = (isIn: (k: number) => boolean, isWall: (k: number) => boolean, enclosedMin: number, kind: string, what: string, chs: number[] = [], over?: Uint8Array) => {
             mark.fill(0);
             for (let s0 = 0; s0 < w * h; s0++) {
               if (mark[s0] || !isIn(s0)) continue;
@@ -1657,11 +1773,26 @@ export function attachQA(host: QAHost, cin: Cinema) {
               // (a patch the frame's edge cuts off isn't walled in: beyond the edge it may run on into what shows, a bare
               // forearm below its cuff at the bottom of the frame, toy-cloth: 18~enforce at 9.8 s)
               if (rim > 0 || enclosed < enclosedMin || occl / gn >= SKIN_TOL.occluding || fr / gn >= SKIN_TOL.frontShare) continue;
+              let ins = 0;
+              let inv = 0;
+              let ov = 0;
+              if (chs.length)
+                for (let q = 0; q < n; q++) {
+                  const k = patch[q];
+                  let wn = 0;
+                  for (const ch of chs) wn += wind[k * 4 + ch];
+                  if (wn > 0.5) ins++;
+                  else if (wn < -0.5) inv++;
+                  else if (over?.[k]) ov++;
+                }
+              const deep = (ins + inv + ov) / n;
+              if (chs.length && SKIN_TOL.parity > 0 && deep < SKIN_TOL.parity) continue;
               const B = box(n);
-              report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline ${what}, ${((occl / gn) * 100).toFixed(0)}% of that edge with it in front, ${((fr / gn) * 100).toFixed(0)}% with ${what} ${SKIN_TOL.front * 100} cm or more in front of it`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1, kind);
+              const par = chs.length ? `; ${((ins / n) * 100).toFixed(0)}% of it inside the solid of ${what}, ${((inv / n) * 100).toFixed(0)}% inside out${over ? `, ${((ov / n) * 100).toFixed(0)}% just over them` : ''}` : '';
+              report(n, 'through a crack', `${(enclosed * 100).toFixed(0)}% of its outline ${what}, ${((occl / gn) * 100).toFixed(0)}% of that edge with it in front, ${((fr / gn) * 100).toFixed(0)}% with ${what} ${SKIN_TOL.front * 100} cm or more in front of it${par}`, B.skinP, clothP, B.zSkin, B.x0, B.x1, B.y0, B.y1, kind);
             }
           };
-          crack((k) => isSkin(code[k]), (k) => isCloth(code[k]), SKIN_TOL.enclosed, 'skin-through', 'its clothes');
+          crack((k) => isSkin(code[k]), (k) => isCloth(code[k]), SKIN_TOL.enclosed, 'skin-through', 'its clothes', [0, 1, 2, 3], poke);
           const pieceOf = (v: number) => PIECES[(v % 100) - 1];
           crack(
             (k) => isCloth(code[k]) && pieceOf(code[k]) === 'top',
@@ -1669,6 +1800,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             SKIN_TOL.clothEnclosed,
             'cloth-through',
             'its outer layer',
+            [WIND_CH.outer, WIND_CH.trim],
           );
           // (a garment's sleeve tube through its own body, toy-cloth's `part` 1 walled in by part 0 of the same piece: the
           // overshirt's sleeve through its shoulder stub, 08 at 13.6 s; one material, so only the part tells them apart)
