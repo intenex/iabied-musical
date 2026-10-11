@@ -6,33 +6,44 @@ The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in th
 
 ## toy-cloth now
 
-Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin-through findings come from toy-props; I send it a hash to re-check.
-- **Worktrees:** `<M>/toy-cloth/wt` on :5203 (my edits, or the commit under test) and `wtb` on :5204 (the base). They're started with `./node_modules/.bin/vite --port 520x --strictPort --host 127.0.0.1` from the worktree (node_modules is a symlink to the repo's).
+Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin- and cloth-through findings come from toy-props; I send it a hash to re-check.
+- **Worktrees:** `<M>/toy-cloth/wt` on :5203 (the commit under test, with edits on top), `wtb` on :5204 (a base). `wt2`/`wt3` (no server) are for offline tests. Start a server with `./node_modules/.bin/vite --port 520x --strictPort --host 127.0.0.1` from the worktree (node_modules is a symlink to the repo's).
+- **Renders and QA:** run them in the foreground, one at a time. A render takes 20 s.
+  - Background jobs (run_in_background, or a command moved to the background at the 600 s limit) and zsh `&` jobs (BG_NICE) run at nice 5. Under the shared load (100-400) they starve: no frame in 50 min.
+  - Parallel headless renders stall too.
 - **Tools** (`<M>/toy-cloth/tools/`):
-  - `arm-range.mts <repo> <id> [--side R] [--from --to --step] [--shoulder]`: an offline range test. It bends the elbow, or moves the shoulder, by LBS as three.js does, and counts T-shirt or forearm points that leave the sleeve (winding number against the sleeve filled, plus a lining if there is one).
-  - `win.sh <tag> <port> film:from:to …`: skin-through on time windows.
-  - `crops.sh`: report crops, the shot camera before | after and two three-quarter cameras.
-  - `where.mts`: an actor's joints at given times.
-  - `gap.mts`: the sleeve-to-trunk clearance in the bind pose.
-  - `wts.mts`: the bone shares of a piece's vertices near the elbow.
-- **a08ec1df, Felix's sleeves are tubes of their own** (the sleeve and elbow class: 06 1.0 s, 08 13.5–13.9 s, 18~enforce 0.7–0.9 s).
-  - Cause: in the bind pose his upper arm sits 0.4–5 cm inside the torso down to the elbow. The one-piece overshirt therefore had no inner sleeve there, just the shirt's side weighted up to 0.9 to spine/hips/thigh. With the arm away from the body it tore open over the arm.
-  - Fix: the overshirt and the T-shirt are each two closed parts in one geometry (`parted`, `Skinned.parts`).
-    - The sleeve is a tube from the shoulder joint to the cuff, on the arm bones. Its top takes the body's weights under the stub (`bakeSkinTop`).
-    - The body keeps a stub that blends into the shoulder (`SLEEVE`: over 0.5 mm to 0.2 of the upper arm, 1.5 mm under by 0.6).
-    - Where the two parts meet, the cloth darkens like a seam (`SEAM`). Each part's AO counts the other only where it lies outside it (`bakePartAO`).
-  - The director accepted the set-in seam crease.
-- **Tried and dropped** (all for the same tear):
-  - toy-cast's inner layers taking the outer's weights: they tear along with the outer and you see through every layer.
-  - A lining tube inside the one-piece sleeve: it shows as lighter patches with torn edges.
-  - The same tube build for June's cardigan and Okafor's robe: a hard crease on the robe's shoulders, and his hands were hidden, because his sleeves lie inside the robe's skirt down to the cuffs in bind.
-  - A fillet kept by carving the tube out of the old garment: jagged slivers at its edge.
-  - So June, Okafor and Ada are unchanged.
-- **Not mine, now ruled out in QA by toy-props:**
-  - The over-the-shoulder forearm at its own cuff (04~real-case, 09, 12): 8cb996c8, the foreground-sleeve rule.
-  - 18~enforce's forearm cut by the frame edge at 9.8 s (port): ebe36c52.
-  - 12's June at 39.5 s is a hand at her own cuff; the director accepted it.
-- **Next:** the full skin-through sweep at a08ec1df (`<M>/toy-cloth/sweep-a08/`), then the report to the director with the crops in `<M>/toy-cloth/report/`.
+  - `arm-range.mts <repo> <id> [--side R] [--from --to --step] [--shoulder]`: the offline range test. It bends the elbow or moves the shoulder by LBS, as three.js does, and counts under-layer points (T-shirt, forearm) that leave the sleeve.
+    - "Inside" means the winding number against the sleeve filled, with the real tube's weights (`part` 1), plus the real body part.
+    - It's the only check for a part showing through its own other part (the 08 band): the ID pass can't tell that apart (toy-props).
+  - `win.sh`: skin-through on time windows.
+  - `one.sh`, `pairs.sh`, `crops.sh`: report renders.
+  - `where.mts`: an actor's joints.
+  - `gap.mts`: the sleeve-to-trunk clearance in bind.
+  - `wts.mts`: bone shares near the elbow.
+  - `patch-*.py`: the edits as scripts.
+- **The sleeve class, done** (accepted by the director; 06 and 08 QA clean @c0669e71):
+  - **Cause.** In bind the upper arm sits 0.4-5 cm inside the torso down to the elbow. A one-piece garment therefore had no inner sleeve there, only the shirt's side, weighted up to 0.9 to spine/hips/thigh, and it tore open when the arm moved away from the body.
+  - **a08ec1df:** Felix's sleeves become separate tubes (`parted`, `Skinned.parts`).
+  - **79a8b9b5:**
+    - The tube takes the body's weights under the stub (`bakeSkinArm`; at a08 the tube showed through the stub's back as the arm swung, 08 13.6 s).
+    - The union occlusion round the top of the arm (`bakePartAO`).
+    - The stub is shorter (`SLEEVE` flat 0.12, end 0.35).
+    - The T-shirt takes the overshirt's weights round the top of the arm (`UNDER`, sampled 1.2 cm out).
+    - A `part` attribute (0 body, 1 sleeves) for the ID pass.
+  - **3aea09c5:** June's cardigan and top the same way, plus `ROLL_AO`, the lighter occlusion under her collar roll behind the neck.
+  - **Range test (arm 30-90 deg forward, out or across):** 0 except the arm straight out sideways (Felix 163, June 218 points at 90 deg, under the arm).
+- **Tried and dropped:**
+  - toy-cast's weight sampling alone: the layers tear together.
+  - A lining tube: lighter patches with torn edges.
+  - Carving a fillet out of the old garment: jagged slivers.
+  - Tubes for Okafor's robe: his hands were hidden inside the robe's skirt. The director is leaving the robe until 10's final QA judges its one frame at 32.1 s.
+  - Seam darkening along the crossing: dark patches.
+  - Matching the stub's weights to the tube's: it tore the armpit.
+- **Open:**
+  - (a) June's sleeve underside against her cardigan front by her forearm on the table, ~6 cm in portrait cloth-through, a few px at shot scale (03, 08, 09b, 09, 01).
+  - (b) Felix's T-shirt at the back of the shoulder as he holds the door, 10 at 31.3-33.4 and 0-1.6 s, 3.5 cm (4.9 before the tubes). It pokes out through a closed overshirt near its seam crossing.
+  - (c) A tone change round the top of the arm where the stub ends, if the director wants it softer.
+  - Small `part`-1 slivers walled in by part 0 (0.3-0.7 cm; 08, 03, 09, 13).
 
 ## toy-cast now
 
