@@ -679,9 +679,34 @@ function okSqueeze(J: ReturnType<typeof bindJoints>, d: BodyDims, hy: number) {
 /**
  * OK_CINCH: the belt draws his robe in round the waist, `depth` at its height `y` (from the hip joint, the belt's), falling
  * off over `w` above and below, so the robe gathers into the tie (lying on his belly's lower slope, the robe stood out over
- * it like a shelf, with points at the sides beside the sleeves)
+ * it like a shelf, with points at the sides beside the sleeves); and gathers into it across the front in shallow folds,
+ * `ga` deep, `gn` round the waist, over `gw` above and below, faded out toward the sides by `front` (the facing's cosine)
  */
-const OK_CINCH = { depth: 0.008, y: 0.05, w: 0.035 };
+const OK_CINCH = { depth: 0.008, y: 0.05, w: 0.035, ga: 0.0022, gn: 16, gw: 0.045, front: [0.35, 0.75] as [number, number] };
+/**
+ * OK_WRAP: Okafor's robe's front crosses over `cross` above the hip joint (on his lower chest), its V and shawl collar above
+ * that. Open down to the belt, the V split his belly's front in two, and the belt's draw under it rounded each half off:
+ * two mounds either side of the V that read as a bust in every portrait single (10 at 1.8-30 s)
+ */
+const OK_WRAP = { cross: 0.15 };
+/**
+ * OK_FRONT: his robe and his pyjama top are built on `belly` of his belly, so the robe falls nearly flat from his chest
+ * to the belt, as terry does over a man's front. On his full belly, just over the belt, the robe stood out in two rounded
+ * mounds either side of its V (with the belt's draw under them, a bust in every portrait single, 10 at 1.8-30 s); drawn
+ * back above the belt only, it left a lip over the tie
+ */
+const OK_FRONT = { belly: 0.4, sides: 1.07, band: [0.055, 0.09, 0.11, 0.18] as [number, number, number, number] };
+/**
+ * how many times the robe (and the top under it, alike) is drawn in toward the middle at a height: OK_FRONT's `sides` over
+ * its `band` (from the hip joint), from just over the belt's top edge, so at the tie and under the sleeves it is as before
+ * (drawn in at the belt itself, the sleeve's crossing came out at the tie's end as a dark tick); his waist's blend stood out
+ * there in two rounded lobes over the belt
+ */
+const okSides = (hy: number, y: number) => {
+  const [a, b, c, e] = OK_FRONT.band;
+  const yy = y - hy;
+  return 1 + (OK_FRONT.sides - 1) * ss(a, b, yy) * (1 - ss(c, e, yy));
+};
 const OK_SKIRT = { knee: 0.008, hem: 0.024, a: 0.0028, n: 7, from: 0.15, full: 0.27 };
 function okFolds(J: ReturnType<typeof bindJoints>): SDF {
   const legs = (['L', 'R'] as const).map((s) => {
@@ -712,7 +737,8 @@ function topPiece(id: CharId): Skinned {
   const J = bindJoints(id);
   const hy = hipHeight(d);
   const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
-  addTorso(T, d, J, 0.0015);
+  // (Okafor's on the robe's belly: OK_FRONT)
+  addTorso(T, id === 'okafor' ? { ...d, belly: d.belly * OK_FRONT.belly } : d, J, 0.0015);
   const cuffs: { end: V3; dir: V3 }[] = [];
   // (Felix's, June's and Okafor's sleeves as tubes of their own, as the sleeves over them: SLEEVE)
   const Ts = id !== 'ada' ? new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR) : null;
@@ -728,7 +754,11 @@ function topPiece(id: CharId): Skinned {
   const vNeck = id === 'okafor';
   const band = vNeck ? cone([0, hy + d.neck - COLLAR_OK.down, -0.022], [0, hy + d.neck + COLLAR_OK.up, -0.021], d.neckR + COLLAR_OK.thick + 0.002, d.neckR + COLLAR_OK.thick) : null;
   const collar = band ? (x: number, y: number, z: number) => Math.max(band(x, y, z), -(Math.hypot(x, z + 0.022) - d.neckR - 0.0015)) : null;
-  const f = post(T, (dd, x, y, z) => {
+  // (Okafor's drawn in above his belt as his robe is: okSides)
+  const e = T.eval;
+  const f = sdf((x, y, z) => {
+    const q = id === 'okafor' ? okSides(hy, y) : 1;
+    const dd = q > 1 ? e(x * q, y, z) / q : e(x, y, z);
     let r = smax(dd, -(Math.hypot(x, (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR), 0.008);
     if (vNeck) r = smax(r, -(Math.abs(x) - 0.004 - 0.12 * Math.max(0, y - (hy + d.chest + 0.05)) + (0.03 - z) * 10), 0.004);
     for (const h of hollows) r = smax(r, -h(x, y, z), 0.003);
@@ -737,7 +767,7 @@ function topPiece(id: CharId): Skinned {
     if (collar) r = smin(r, collar(x, y, z), 0.006);
     // the hem, just below the waist
     return smax(r, hy - 0.035 - y, 0.006);
-  });
+  }, BODY_BB);
   return Ts ? parted(T, f, Ts, Ts.eval, 0.0032, J) : { T, f, cell: 0.0032 };
 }
 
@@ -877,7 +907,7 @@ function outerPiece(id: CharId): Skinned {
     // a thick terry bathrobe, wrapped and belted, to mid-calf; a shawl collar; wide sleeves with turned cuffs
     // (its sleeves are tubes of their own, as Felix's and June's (SLEEVE), and the skirt is narrower where his hands hang
     // (OK_HANDS))
-    addTorso(T, d, J, 0.02);
+    addTorso(T, { ...d, belly: d.belly * OK_FRONT.belly }, J, 0.02);
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.05, d.kneeR + 0.05 + OK_SKIRT.knee, d.kneeR + 0.05 + OK_SKIRT.hem, 0.5, 0.09);
     const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
     const cuffs: { end: V3; dir: V3 }[] = [];
@@ -890,12 +920,13 @@ function outerPiece(id: CharId): Skinned {
     const squeeze = okSqueeze(J, d, hy);
     const folds = okFolds(J);
     const vTop = hy + d.shoulderY - 0.01;
-    const vBot = hy + 0.05;
+    // (the wrap crosses over on his lower chest, OK_WRAP)
+    const vBot = hy + OK_WRAP.cross;
     const openW = (y: number) => 0.06 * ss(vBot, vTop, y);
     const opening = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openW(y), 0.02 - z, vBot - y);
     const shawl: SDF[] = [];
     for (const s of [1, -1]) {
-      const ys = [vBot, hy + 0.1, hy + 0.15, hy + 0.2, vTop];
+      const ys = [0, 0.25, 0.5, 0.75, 1].map((u) => vBot + (vTop - vBot) * u);
       const p: V3[] = ys.map((y) => {
         const x = (openW(y) + 0.008) * s;
         return [x, y, frontZ(torsoF, x, y, 0.4, -0.1) - 0.003];
@@ -908,15 +939,19 @@ function outerPiece(id: CharId): Skinned {
     const turned = cuffs.map((c) => cone(addv(c.end, c.dir, -0.03), c.end, d.wristR + 0.034, d.wristR + 0.036));
     const hemY = J.shinL[1] - 0.09;
     const body = sdf((x, y, z) => {
-      const q = squeeze(x, y, z);
+      const q = squeeze(x, y, z) * okSides(hy, y);
       let r = q > 1 ? torsoF(x * q, y, z) / q : torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
       // (softly behind the neck, where it lies on the back: a crack under it opened onto the neck from a high camera)
       const ks = 0.008 + 0.014 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
       for (const sh of shawl) r = smin(r, sh(x, y, z), ks);
       r += folds(x, y, z);
-      // (drawn in round the waist where the belt ties it: OK_CINCH)
-      r += OK_CINCH.depth * Math.exp(-(((y - hy - OK_CINCH.y) / OK_CINCH.w) ** 2));
+      // (drawn in round the waist where the belt ties it, gathered into it in shallow folds: OK_CINCH)
+      const near = Math.exp(-(((y - hy - OK_CINCH.y) / OK_CINCH.w) ** 2));
+      // (the gathers across the front only: pushed out at the sides they closed the gap under the sleeve the tie ends in)
+      const gz = z - 0.02, gl = Math.hypot(x, gz) || 1;
+      const gather = Math.exp(-(((y - hy - OK_CINCH.y) / OK_CINCH.gw) ** 2)) * ss(OK_CINCH.front[0], OK_CINCH.front[1], gz / gl);
+      r += OK_CINCH.depth * near + OK_CINCH.ga * Math.cos(Math.atan2(x, gz) * OK_CINCH.gn) * gather;
       return smax(r, hemY - y, 0.008);
     }, BODY_BB);
     const sleeves = sdf((x, y, z) => {
@@ -990,12 +1025,13 @@ function armsPiece(id: CharId): Skinned {
 
 /**
  * Okafor's BELT lies on his robe: a soft tie `gap` to `gap + th` out from the surface of the robe's body, `h` tall, its
- * edges rounded by `round`. At the sides it goes under his sleeves (tubes of their own, hanging over it), lying flat on
- * the robe (`flat` thick) within `under` of where the forearm hangs standing (`elbow` to `wrist`, in the hips' frame,
- * measured over 10), from its full thickness `fade` further out: at full thickness, where the hanging sleeve presses into
- * the robe, the tie's edge came out through the sleeve as a nub
+ * edges rounded by `round`. At the sides it goes under his sleeves (tubes of their own, hanging over it), flat (`flat`
+ * thick) and `sink` into the robe within `under` of where the forearm hangs standing (`elbow` to `wrist`, in the hips'
+ * frame, measured over 10), from its full thickness `fade` further out: at full thickness, where the hanging sleeve presses
+ * into the robe, the tie's edge came out through the sleeve as a nub, or crossed it at its end in a dark tick; lying flat
+ * on the robe it flickered against it
  */
-const BELT = { gap: 0.0015, th: 0.009, h: 0.02, round: 0.0045, flat: 0.0012, under: 0.058, fade: 0.025, elbow: [0.148, 0.1, -0.025] as V3, wrist: [0.144, -0.018, 0.03] as V3 };
+const BELT = { gap: 0.0015, th: 0.009, h: 0.02, round: 0.0045, flat: 0.0012, sink: 0.002, under: 0.064, fade: 0.025, elbow: [0.148, 0.1, -0.025] as V3, wrist: [0.144, -0.018, 0.03] as V3 };
 
 /** buttons, the robe's belt, Ada's collar */
 function trimPiece(id: CharId): Skinned {
@@ -1025,7 +1061,7 @@ function trimPiece(id: CharId): Skinned {
       (x, y, z) => {
         // (flat under the hanging sleeve)
         const k = 1 - ss(BELT.under, BELT.under + BELT.fade, hang[x >= 0 ? 0 : 1](x, y, z));
-        const th = BELT.th + (BELT.flat - BELT.th) * k, gap = BELT.gap * (1 - k), round = Math.min(BELT.round, th / 2);
+        const th = BELT.th + (BELT.flat - BELT.th) * k, gap = BELT.gap * (1 - k) - BELT.sink * k, round = Math.min(BELT.round, th / 2);
         const a = Math.abs(outer(x, y, z) - gap - th / 2) - th / 2 + round;
         const b = Math.abs(y - by) - BELT.h / 2 + round;
         return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
