@@ -15,6 +15,7 @@ Libraries (credits in docs/models.md):
   bigcat-cello/  Karoryfer x bigcat cello, Kamila Borowiak, CC0
   vsco2ce/       VSCO 2 Community Edition, Versilian Studios, CC0
   vcsl/          Versilian Community Sample Library, CC0
+  (vsco2ce/ also: the violin, viola and cello sections' tremolo; the flute)
 """
 from __future__ import annotations
 
@@ -62,6 +63,39 @@ def measure_cents(path: Path, nominal: int, t0: float = 0.12, dur: float = 0.7) 
     return float(best_c)
 
 
+def level_db(path: Path) -> float:
+    """a sustained sample's K-weighted level over its body (0.3 s in, up to 2.5 s), dB"""
+    from ..dsp import k_weight
+    x, sr = sf.read(str(path), always_2d=True)
+    a, b = int(0.3 * sr), int(min(len(x) / sr - 0.3, 2.5) * sr)
+    if b <= a + sr // 10:
+        a, b = 0, len(x)
+    k = k_weight(x[a:b])
+    return float(10 * np.log10((k ** 2).sum(1).mean() + 1e-20))
+
+
+def even_levels(rows: list[dict], offsets: dict[str, float]) -> None:
+    """
+    Set each row's 'volume' so every sample of a layer plays at one level: the loudest layer's
+    median, plus that layer's offset (a soft take a few dB under). Recorded layers can sit 30 dB
+    apart and neighbouring samples 10 dB apart; the dynamics then come from CC11 and velocity.
+    """
+    for r in rows:
+        r['level'] = level_db(r['path'])
+    top = max(offsets, key=lambda k: offsets[k])
+    ref = float(np.median([r['level'] for r in rows if r['layer'] == top]))
+    for r in rows:
+        r['volume'] = round(max(-24.0, min(24.0, ref + offsets[r['layer']] - r['level'])), 1)
+
+
+def onset_offset(path: Path, floor_db: float = -40.0, margin: float = 0.001) -> int:
+    """samples of silence before the sound starts (first sample within floor_db of the peak, less `margin` s)"""
+    x, sr = sf.read(str(path), always_2d=True)
+    a = np.abs(x).max(1)
+    i = int(np.argmax(a > a.max() * 10 ** (floor_db / 20)))
+    return max(0, i - int(margin * sr))
+
+
 def rel(p: Path) -> str:
     return '$LIB/' + str(p.relative_to(LIB))
 
@@ -76,6 +110,8 @@ def write(name: str, body: str):
 
 #: Salamander's softest layers carry the felt tone; v1..FELT_LAYERS are spread over velocity 1-127
 FELT_LAYERS = 9
+#: samples kept before each hammer onset (48 kHz): 1 ms of the felt's approach
+ONSET_MARGIN = 48
 
 
 def felt_piano():
@@ -102,6 +138,9 @@ note_polyphony=3
     lo_v = 1
     for layer in range(1, FELT_LAYERS + 1):
         hi_v = round(layer * 127 / FELT_LAYERS)
+        # where each sample's hammer really starts (Salamander's own per-note offsets, 48 kHz samples; its SFZ
+        # leaves them off by default): without them every note sounds 7-30 ms late, and unevenly
+        offs = {int(m.group(1)): int(m.group(2)) for m in re.finditer(r'#define \$OFF(\d+) (\d+)', (LIB / 'salamander' / 'Data' / f'vel_{layer:02d}.txt').read_text())}
         lines.append(f'<group> lovel={lo_v} hivel={hi_v}')
         for k, (n, c) in enumerate(zip(names, centers)):
             lo = 21 if k == 0 else c - 1
@@ -109,7 +148,8 @@ note_polyphony=3
             if k == 0:
                 hi = 22
             extra = ' ampeg_release=2.5' if c >= 90 else ''
-            lines.append(f'<region> lokey={lo} hikey={hi} pitch_keycenter={c}{extra} sample={rel(sam / f"{n}v{layer}.flac")}')
+            off = max(0, offs.get(k + 1, 0) - ONSET_MARGIN)
+            lines.append(f'<region> lokey={lo} hikey={hi} pitch_keycenter={c} offset={off}{extra} sample={rel(sam / f"{n}v{layer}.flac")}')
         lo_v = hi_v + 1
     lines.append('''
 // key release: the felt and the damper landing
@@ -219,12 +259,17 @@ seq_length=4
         for p in sorted(ps):
             rr = int(re.search(r'rr(\d)', p.name).group(1))
             c = measure_cents(p, sounding, t0=0.08, dur=0.9)
-            lines.append(f'<region> key={sounding} pitch_keycenter={sounding} tune={-round(c)} seq_position={rr} sample={rel(p)}')
+            off = onset_offset(p)
+            lines.append(f'<region> key={sounding} pitch_keycenter={sounding} tune={-round(c)} offset={off} seq_position={rr} sample={rel(p)}')
         print(f'  bass {nm} -> {sounding}', file=sys.stderr)
     write('upright-pizz.sfz', '\n'.join(lines) + '\n')
 
 
 # ---------------------------------------------------------------- cello (Karoryfer x bigcat)
+
+
+#: the cello's dynamics once evened: p and mp a few dB under mf (CC1 picks the take, CC11 shapes the phrase)
+CELLO_LAYER_DB = {'p': -8.0, 'mp': -4.0, 'mf': 0.0}
 
 
 def cello():
@@ -247,8 +292,8 @@ ampeg_attack=0.16
 ampeg_release=0.55
 seq_length=2
 ''']
+    rows = []
     for lo_c, hi_c, dyn in [(0, 42, 'p'), (43, 85, 'mp'), (86, 127, 'mf')]:
-        lines.append(f'<group> locc1={lo_c} hicc1={hi_c}')
         for k, (n, key) in enumerate(zip(notes, keys)):
             lo = 36 if k == 0 else keys[k - 1] + 2
             hi = key + 1 if k < len(keys) - 1 else 88
@@ -256,8 +301,14 @@ seq_length=2
                 p = d / f'{n}_{dyn}_{bow}.wav'
                 if not p.exists():
                     continue
-                c = measure_cents(p, key, t0=0.6, dur=1.6)
-                lines.append(f'<region> lokey={lo} hikey={hi} pitch_keycenter={key} tune={-round(c)} seq_position={pos} sample={rel(p)}')
+                rows.append({'layer': dyn, 'cc': (lo_c, hi_c), 'lo': lo, 'hi': hi, 'key': key, 'pos': pos, 'path': p,
+                             'tune': -round(measure_cents(p, key, t0=0.6, dur=1.6))})
+    even_levels(rows, CELLO_LAYER_DB)
+    for dyn in ('p', 'mp', 'mf'):
+        rs = [r for r in rows if r['layer'] == dyn]
+        lines.append(f'<group> locc1={rs[0]["cc"][0]} hicc1={rs[0]["cc"][1]}')
+        for r in rs:
+            lines.append(f'<region> lokey={r["lo"]} hikey={r["hi"]} pitch_keycenter={r["key"]} tune={r["tune"]} volume={r["volume"]} seq_position={r["pos"]} sample={rel(r["path"])}')
         print(f'  cello {dyn} done', file=sys.stderr)
     write('cello.sfz', '\n'.join(lines) + '\n')
 
@@ -289,7 +340,113 @@ fil_veltrack=2400
     write('glock-low.sfz', '\n'.join(lines) + '\n')
 
 
+# ---------------------------------------------------------------- VSCO 2 CE sections and flute
+
+
+def octave_of(path: Path, named: int) -> int:
+    """the sample's real pitch among named-12, named, named+12 (libraries disagree on octave numbers)"""
+    x, sr = sf.read(str(path), always_2d=True)
+    x = x.mean(1)
+    seg = x[int(0.3 * sr):int(1.3 * sr)]
+    seg = seg * np.hanning(len(seg))
+    n = 1 << 19
+    X = np.abs(np.fft.rfft(seg, n))
+    df = sr / n
+
+    def strength(p: int) -> float:
+        f = hz(p)
+        tot = 0.0
+        for k in range(1, 9):
+            i = int(round(f * k / df))
+            if i >= len(X) - 3:
+                break
+            w = max(2, int(f * k * 0.01 / df))
+            tot += X[i - w:i + w + 1].max()
+        return tot
+
+    return max((named - 12, named, named + 12), key=strength)
+
+
+def _section_map(files: dict[int, dict[str, Path]], layers: list[tuple[int, int, str]], lo_key: int, hi_key: int,
+                 offsets: dict[str, float]) -> list[str]:
+    """
+    Regions for samples at irregular pitches: each key plays the nearest sample; a missing layer
+    borrows the other (at its own layer's level). Levels evened by even_levels().
+    """
+    keys = sorted(files)
+    rows = []
+    for lo_v, hi_v, lay in layers:
+        for k, key in enumerate(keys):
+            lo = lo_key if k == 0 else (keys[k - 1] + key) // 2 + 1
+            hi = hi_key if k == len(keys) - 1 else (key + keys[k + 1]) // 2
+            byl = files[key]
+            p = byl.get(lay) or next(iter(byl.values()))
+            rows.append({'layer': lay, 'lo_v': lo_v, 'hi_v': hi_v, 'lo': lo, 'hi': hi, 'key': key, 'path': p,
+                         'tune': -round(measure_cents(p, key, t0=0.4, dur=1.2))})
+    even_levels(rows, offsets)
+    out = []
+    for lo_v, hi_v, lay in layers:
+        out.append(f'<group> lovel={lo_v} hivel={hi_v}')
+        for r in rows:
+            if r['layer'] == lay:
+                out.append(f'<region> lokey={r["lo"]} hikey={r["hi"]} pitch_keycenter={r["key"]} tune={r["tune"]} volume={r["volume"]} sample={rel(r["path"])}')
+    return out
+
+
+#: the sections' soft take sits this far under the loud one once evened (dB)
+SECTION_LAYER_DB = {'v1': -9.0, 'v2': 0.0}
+
+SECTION_GLOBAL = """<control>
+set_cc11=100
+<global>
+amp_veltrack=30
+amplitude_oncc11=100
+amplitude_curvecc11=4
+ampeg_attack=0.25
+ampeg_release=0.7
+"""
+
+
+def strings_trem():
+    base = LIB / 'vsco2ce' / 'Strings'
+    sets = [
+        ('vln-trem.sfz', 'Violin section, tremolo', base / 'Violin Section' / 'Trem', r'^VlnEns_Trem_([A-G]#?\d)_(v\d)\.wav$', 52, 100),
+        ('vla-trem.sfz', 'Viola section, tremolo', base / 'Viola Section' / 'trem', r'^Violas_trem_([A-G]#?\d)_(v\d)_rr1\.wav$', 46, 88),
+        ('vc-trem.sfz', 'Cello section, tremolo', base / 'Cello Section' / 'trem', r'^trem_([A-G]#?\d)_(v\d)_1\.wav$', 34, 80),
+    ]
+    for out, label, d, pat, lo_key, hi_key in sets:
+        files: dict[int, dict[str, Path]] = {}
+        for p in sorted(d.glob('*.wav')):
+            m = re.match(pat, p.name)
+            if not m:
+                continue
+            named = midi(m.group(1))
+            files.setdefault((named, m.group(2)), p)
+        by_key: dict[int, dict[str, Path]] = {}
+        for (named, lay), p in files.items():
+            real = octave_of(p, named)
+            by_key.setdefault(real, {})[lay] = p
+        head = f"// {label}: VSCO 2 Community Edition (Versilian Studios, CC0), two dynamics by velocity, CC11 the swell;\n// at sounding pitch (the library names octaves one lower), each sample retuned to its measured pitch.\n"
+        write(out, head + SECTION_GLOBAL + '\n'.join(_section_map(by_key, [(1, 64, 'v1'), (65, 127, 'v2')], lo_key, hi_key, SECTION_LAYER_DB)) + '\n')
+        print(f'  {out}: {sorted(by_key)}', file=sys.stderr)
+
+
+def flute():
+    d = LIB / 'vsco2ce' / 'Woodwinds' / 'Flute' / 'susNV'
+    by_key: dict[int, dict[str, Path]] = {}
+    for p in sorted(d.glob('LDFlute_susNV_*_1.wav')):
+        m = re.match(r'^LDFlute_susNV_([A-G]#?\d)_(v\d)_1\.wav$', p.name)
+        if not m:
+            continue
+        real = octave_of(p, midi(m.group(1)))
+        by_key.setdefault(real, {})[m.group(2)] = p
+    head = "// Flute, sustained without vibrato (airy): VSCO 2 Community Edition (Versilian Studios, CC0); soft and loud takes by\n// velocity, CC11 the swell; at sounding pitch, retuned to the measured pitch.\n"
+    glob_ = SECTION_GLOBAL.replace('ampeg_attack=0.25', 'ampeg_attack=0.35').replace('ampeg_release=0.7', 'ampeg_release=0.5')
+    write('flute.sfz', head + glob_ + '\n'.join(_section_map(by_key, [(1, 70, 'v1'), (71, 127, 'v3')], 59, 100, {'v1': -6.0, 'v3': 0.0})) + '\n')
+    print(f'  flute: {sorted(by_key)}', file=sys.stderr)
+
+
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['felt_piano', 'felt_upright_vsco', 'felt_upright_vcsl', 'upright_pizz', 'cello', 'glock_low']
+    which = sys.argv[1:] or ['felt_piano', 'felt_upright_vsco', 'felt_upright_vcsl', 'upright_pizz', 'cello', 'glock_low', 'strings_trem', 'flute']
     for w in which:
         globals()[w]()

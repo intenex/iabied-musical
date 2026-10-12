@@ -52,7 +52,7 @@ cue.part('clock', 'clock', timing=0.0005, velocity=1)
 MIX = {
     'piano': {'gain': 0.0},
     'bass': {'gain': -4.5},
-    'cello': {'gain': -1.0},
+    'cello': {'gain': 2.0},
     'celesta': {'gain': -20.5},
     'brushes': {'gain': -13.5},
     'clock': {'gain': -14.5},

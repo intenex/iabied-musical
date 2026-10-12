@@ -12,151 +12,151 @@ cutoff=900
 fil_veltrack=2400
 seq_length=4
 
-<region> key=24 pitch_keycenter=24 tune=43 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr1.wav
-<region> key=24 pitch_keycenter=24 tune=43 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr2.wav
-<region> key=24 pitch_keycenter=24 tune=43 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr3.wav
-<region> key=24 pitch_keycenter=24 tune=42 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr4.wav
-<region> key=25 pitch_keycenter=25 tune=18 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr1.wav
-<region> key=25 pitch_keycenter=25 tune=15 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr2.wav
-<region> key=25 pitch_keycenter=25 tune=17 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr3.wav
-<region> key=25 pitch_keycenter=25 tune=20 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr4.wav
-<region> key=26 pitch_keycenter=26 tune=16 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr1.wav
-<region> key=26 pitch_keycenter=26 tune=15 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr2.wav
-<region> key=26 pitch_keycenter=26 tune=15 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr3.wav
-<region> key=26 pitch_keycenter=26 tune=13 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr4.wav
-<region> key=27 pitch_keycenter=27 tune=49 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr1.wav
-<region> key=27 pitch_keycenter=27 tune=49 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr2.wav
-<region> key=27 pitch_keycenter=27 tune=40 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr3.wav
-<region> key=27 pitch_keycenter=27 tune=49 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr4.wav
-<region> key=28 pitch_keycenter=28 tune=63 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr1.wav
-<region> key=28 pitch_keycenter=28 tune=62 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr2.wav
-<region> key=28 pitch_keycenter=28 tune=62 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr3.wav
-<region> key=28 pitch_keycenter=28 tune=62 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr4.wav
-<region> key=29 pitch_keycenter=29 tune=32 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr1.wav
-<region> key=29 pitch_keycenter=29 tune=29 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr2.wav
-<region> key=29 pitch_keycenter=29 tune=29 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr3.wav
-<region> key=29 pitch_keycenter=29 tune=29 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr4.wav
-<region> key=30 pitch_keycenter=30 tune=1 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr1.wav
-<region> key=30 pitch_keycenter=30 tune=2 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr2.wav
-<region> key=30 pitch_keycenter=30 tune=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr3.wav
-<region> key=30 pitch_keycenter=30 tune=-1 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr4.wav
-<region> key=31 pitch_keycenter=31 tune=-15 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr1.wav
-<region> key=31 pitch_keycenter=31 tune=-9 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr2.wav
-<region> key=31 pitch_keycenter=31 tune=-9 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr3.wav
-<region> key=31 pitch_keycenter=31 tune=-2 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr4.wav
-<region> key=32 pitch_keycenter=32 tune=48 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr1.wav
-<region> key=32 pitch_keycenter=32 tune=48 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr2.wav
-<region> key=32 pitch_keycenter=32 tune=48 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr3.wav
-<region> key=32 pitch_keycenter=32 tune=45 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr4.wav
-<region> key=33 pitch_keycenter=33 tune=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr1.wav
-<region> key=33 pitch_keycenter=33 tune=2 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr2.wav
-<region> key=33 pitch_keycenter=33 tune=2 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr3.wav
-<region> key=33 pitch_keycenter=33 tune=-2 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr4.wav
-<region> key=34 pitch_keycenter=34 tune=7 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr1.wav
-<region> key=34 pitch_keycenter=34 tune=13 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr2.wav
-<region> key=34 pitch_keycenter=34 tune=15 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr3.wav
-<region> key=34 pitch_keycenter=34 tune=15 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr4.wav
-<region> key=35 pitch_keycenter=35 tune=9 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr1.wav
-<region> key=35 pitch_keycenter=35 tune=13 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr2.wav
-<region> key=35 pitch_keycenter=35 tune=12 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr3.wav
-<region> key=35 pitch_keycenter=35 tune=13 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr4.wav
-<region> key=36 pitch_keycenter=36 tune=15 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr1.wav
-<region> key=36 pitch_keycenter=36 tune=11 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr2.wav
-<region> key=36 pitch_keycenter=36 tune=12 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr3.wav
-<region> key=36 pitch_keycenter=36 tune=17 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr4.wav
-<region> key=37 pitch_keycenter=37 tune=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr1.wav
-<region> key=37 pitch_keycenter=37 tune=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr2.wav
-<region> key=37 pitch_keycenter=37 tune=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr3.wav
-<region> key=37 pitch_keycenter=37 tune=1 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr4.wav
-<region> key=38 pitch_keycenter=38 tune=10 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr1.wav
-<region> key=38 pitch_keycenter=38 tune=11 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr2.wav
-<region> key=38 pitch_keycenter=38 tune=13 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr3.wav
-<region> key=38 pitch_keycenter=38 tune=14 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr4.wav
-<region> key=39 pitch_keycenter=39 tune=3 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr1.wav
-<region> key=39 pitch_keycenter=39 tune=3 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr2.wav
-<region> key=39 pitch_keycenter=39 tune=3 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr3.wav
-<region> key=39 pitch_keycenter=39 tune=2 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr4.wav
-<region> key=40 pitch_keycenter=40 tune=3 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr1.wav
-<region> key=40 pitch_keycenter=40 tune=4 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr2.wav
-<region> key=40 pitch_keycenter=40 tune=4 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr3.wav
-<region> key=40 pitch_keycenter=40 tune=7 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr4.wav
-<region> key=41 pitch_keycenter=41 tune=14 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr1.wav
-<region> key=41 pitch_keycenter=41 tune=15 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr2.wav
-<region> key=41 pitch_keycenter=41 tune=14 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr3.wav
-<region> key=41 pitch_keycenter=41 tune=13 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr4.wav
-<region> key=42 pitch_keycenter=42 tune=4 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr1.wav
-<region> key=42 pitch_keycenter=42 tune=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr2.wav
-<region> key=42 pitch_keycenter=42 tune=1 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr3.wav
-<region> key=42 pitch_keycenter=42 tune=-1 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr4.wav
-<region> key=43 pitch_keycenter=43 tune=14 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr1.wav
-<region> key=43 pitch_keycenter=43 tune=14 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr2.wav
-<region> key=43 pitch_keycenter=43 tune=11 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr3.wav
-<region> key=43 pitch_keycenter=43 tune=14 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr4.wav
-<region> key=44 pitch_keycenter=44 tune=33 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr1.wav
-<region> key=44 pitch_keycenter=44 tune=30 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr2.wav
-<region> key=44 pitch_keycenter=44 tune=32 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr3.wav
-<region> key=44 pitch_keycenter=44 tune=31 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr4.wav
-<region> key=45 pitch_keycenter=45 tune=4 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr1.wav
-<region> key=45 pitch_keycenter=45 tune=6 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr2.wav
-<region> key=45 pitch_keycenter=45 tune=5 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr3.wav
-<region> key=45 pitch_keycenter=45 tune=4 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr4.wav
-<region> key=46 pitch_keycenter=46 tune=6 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr1.wav
-<region> key=46 pitch_keycenter=46 tune=7 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr2.wav
-<region> key=46 pitch_keycenter=46 tune=6 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr3.wav
-<region> key=46 pitch_keycenter=46 tune=6 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr4.wav
-<region> key=47 pitch_keycenter=47 tune=-2 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr1.wav
-<region> key=47 pitch_keycenter=47 tune=1 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr2.wav
-<region> key=47 pitch_keycenter=47 tune=1 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr3.wav
-<region> key=47 pitch_keycenter=47 tune=3 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr4.wav
-<region> key=48 pitch_keycenter=48 tune=-2 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr1.wav
-<region> key=48 pitch_keycenter=48 tune=2 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr2.wav
-<region> key=48 pitch_keycenter=48 tune=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr3.wav
-<region> key=48 pitch_keycenter=48 tune=1 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr4.wav
-<region> key=49 pitch_keycenter=49 tune=2 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr1.wav
-<region> key=49 pitch_keycenter=49 tune=3 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr2.wav
-<region> key=49 pitch_keycenter=49 tune=3 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr3.wav
-<region> key=49 pitch_keycenter=49 tune=3 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr4.wav
-<region> key=50 pitch_keycenter=50 tune=4 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr1.wav
-<region> key=50 pitch_keycenter=50 tune=3 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr2.wav
-<region> key=50 pitch_keycenter=50 tune=4 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr3.wav
-<region> key=50 pitch_keycenter=50 tune=-2 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr4.wav
-<region> key=51 pitch_keycenter=51 tune=-9 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr1.wav
-<region> key=51 pitch_keycenter=51 tune=-10 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr2.wav
-<region> key=51 pitch_keycenter=51 tune=-7 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr3.wav
-<region> key=51 pitch_keycenter=51 tune=-8 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr4.wav
-<region> key=52 pitch_keycenter=52 tune=2 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr1.wav
-<region> key=52 pitch_keycenter=52 tune=1 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr2.wav
-<region> key=52 pitch_keycenter=52 tune=1 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr3.wav
-<region> key=52 pitch_keycenter=52 tune=3 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr4.wav
-<region> key=53 pitch_keycenter=53 tune=3 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr1.wav
-<region> key=53 pitch_keycenter=53 tune=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr2.wav
-<region> key=53 pitch_keycenter=53 tune=4 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr3.wav
-<region> key=53 pitch_keycenter=53 tune=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr4.wav
-<region> key=54 pitch_keycenter=54 tune=3 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr1.wav
-<region> key=54 pitch_keycenter=54 tune=-11 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr2.wav
-<region> key=54 pitch_keycenter=54 tune=4 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr3.wav
-<region> key=54 pitch_keycenter=54 tune=-11 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr4.wav
-<region> key=55 pitch_keycenter=55 tune=-1 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr1.wav
-<region> key=55 pitch_keycenter=55 tune=-1 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr2.wav
-<region> key=55 pitch_keycenter=55 tune=2 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr3.wav
-<region> key=55 pitch_keycenter=55 tune=4 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr4.wav
-<region> key=56 pitch_keycenter=56 tune=-8 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr1.wav
-<region> key=56 pitch_keycenter=56 tune=2 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr2.wav
-<region> key=56 pitch_keycenter=56 tune=-9 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr3.wav
-<region> key=56 pitch_keycenter=56 tune=-9 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr4.wav
-<region> key=57 pitch_keycenter=57 tune=-2 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr1.wav
-<region> key=57 pitch_keycenter=57 tune=5 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr2.wav
-<region> key=57 pitch_keycenter=57 tune=1 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr3.wav
-<region> key=57 pitch_keycenter=57 tune=2 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr4.wav
-<region> key=58 pitch_keycenter=58 tune=-7 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr1.wav
-<region> key=58 pitch_keycenter=58 tune=-7 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr2.wav
-<region> key=58 pitch_keycenter=58 tune=-2 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr3.wav
-<region> key=58 pitch_keycenter=58 tune=-6 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr4.wav
-<region> key=59 pitch_keycenter=59 tune=17 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr1.wav
-<region> key=59 pitch_keycenter=59 tune=15 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr2.wav
-<region> key=59 pitch_keycenter=59 tune=24 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr3.wav
-<region> key=59 pitch_keycenter=59 tune=23 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr4.wav
-<region> key=60 pitch_keycenter=60 tune=-13 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr1.wav
-<region> key=60 pitch_keycenter=60 tune=-4 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr2.wav
-<region> key=60 pitch_keycenter=60 tune=-4 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr3.wav
-<region> key=60 pitch_keycenter=60 tune=-8 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr4.wav
+<region> key=24 pitch_keycenter=24 tune=43 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr1.wav
+<region> key=24 pitch_keycenter=24 tune=43 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr2.wav
+<region> key=24 pitch_keycenter=24 tune=43 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr3.wav
+<region> key=24 pitch_keycenter=24 tune=42 offset=127 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c2_pluck_rr4.wav
+<region> key=25 pitch_keycenter=25 tune=18 offset=95 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr1.wav
+<region> key=25 pitch_keycenter=25 tune=15 offset=6 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr2.wav
+<region> key=25 pitch_keycenter=25 tune=17 offset=249 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr3.wav
+<region> key=25 pitch_keycenter=25 tune=20 offset=139 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db2_pluck_rr4.wav
+<region> key=26 pitch_keycenter=26 tune=16 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr1.wav
+<region> key=26 pitch_keycenter=26 tune=15 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr2.wav
+<region> key=26 pitch_keycenter=26 tune=15 offset=220 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr3.wav
+<region> key=26 pitch_keycenter=26 tune=13 offset=80 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d2_pluck_rr4.wav
+<region> key=27 pitch_keycenter=27 tune=49 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr1.wav
+<region> key=27 pitch_keycenter=27 tune=49 offset=1 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr2.wav
+<region> key=27 pitch_keycenter=27 tune=40 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr3.wav
+<region> key=27 pitch_keycenter=27 tune=49 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb2_pluck_rr4.wav
+<region> key=28 pitch_keycenter=28 tune=63 offset=274 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr1.wav
+<region> key=28 pitch_keycenter=28 tune=62 offset=170 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr2.wav
+<region> key=28 pitch_keycenter=28 tune=62 offset=115 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr3.wav
+<region> key=28 pitch_keycenter=28 tune=62 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e2_pluck_rr4.wav
+<region> key=29 pitch_keycenter=29 tune=32 offset=140 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr1.wav
+<region> key=29 pitch_keycenter=29 tune=29 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr2.wav
+<region> key=29 pitch_keycenter=29 tune=29 offset=243 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr3.wav
+<region> key=29 pitch_keycenter=29 tune=29 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f2_pluck_rr4.wav
+<region> key=30 pitch_keycenter=30 tune=1 offset=451 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr1.wav
+<region> key=30 pitch_keycenter=30 tune=2 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr2.wav
+<region> key=30 pitch_keycenter=30 tune=0 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr3.wav
+<region> key=30 pitch_keycenter=30 tune=-1 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb2_pluck_rr4.wav
+<region> key=31 pitch_keycenter=31 tune=-15 offset=215 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr1.wav
+<region> key=31 pitch_keycenter=31 tune=-9 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr2.wav
+<region> key=31 pitch_keycenter=31 tune=-9 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr3.wav
+<region> key=31 pitch_keycenter=31 tune=-2 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g2_pluck_rr4.wav
+<region> key=32 pitch_keycenter=32 tune=48 offset=416 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr1.wav
+<region> key=32 pitch_keycenter=32 tune=48 offset=159 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr2.wav
+<region> key=32 pitch_keycenter=32 tune=48 offset=253 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr3.wav
+<region> key=32 pitch_keycenter=32 tune=45 offset=356 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab2_pluck_rr4.wav
+<region> key=33 pitch_keycenter=33 tune=0 offset=341 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr1.wav
+<region> key=33 pitch_keycenter=33 tune=2 offset=725 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr2.wav
+<region> key=33 pitch_keycenter=33 tune=2 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr3.wav
+<region> key=33 pitch_keycenter=33 tune=-2 offset=539 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a2_pluck_rr4.wav
+<region> key=34 pitch_keycenter=34 tune=7 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr1.wav
+<region> key=34 pitch_keycenter=34 tune=13 offset=216 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr2.wav
+<region> key=34 pitch_keycenter=34 tune=15 offset=878 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr3.wav
+<region> key=34 pitch_keycenter=34 tune=15 offset=630 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb2_pluck_rr4.wav
+<region> key=35 pitch_keycenter=35 tune=9 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr1.wav
+<region> key=35 pitch_keycenter=35 tune=13 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr2.wav
+<region> key=35 pitch_keycenter=35 tune=12 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr3.wav
+<region> key=35 pitch_keycenter=35 tune=13 offset=556 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b2_pluck_rr4.wav
+<region> key=36 pitch_keycenter=36 tune=15 offset=244 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr1.wav
+<region> key=36 pitch_keycenter=36 tune=11 offset=549 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr2.wav
+<region> key=36 pitch_keycenter=36 tune=12 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr3.wav
+<region> key=36 pitch_keycenter=36 tune=17 offset=51 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c3_pluck_rr4.wav
+<region> key=37 pitch_keycenter=37 tune=0 offset=722 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr1.wav
+<region> key=37 pitch_keycenter=37 tune=0 offset=518 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr2.wav
+<region> key=37 pitch_keycenter=37 tune=0 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr3.wav
+<region> key=37 pitch_keycenter=37 tune=1 offset=116 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db3_pluck_rr4.wav
+<region> key=38 pitch_keycenter=38 tune=10 offset=376 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr1.wav
+<region> key=38 pitch_keycenter=38 tune=11 offset=27 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr2.wav
+<region> key=38 pitch_keycenter=38 tune=13 offset=246 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr3.wav
+<region> key=38 pitch_keycenter=38 tune=14 offset=121 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d3_pluck_rr4.wav
+<region> key=39 pitch_keycenter=39 tune=3 offset=35 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr1.wav
+<region> key=39 pitch_keycenter=39 tune=3 offset=140 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr2.wav
+<region> key=39 pitch_keycenter=39 tune=3 offset=120 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr3.wav
+<region> key=39 pitch_keycenter=39 tune=2 offset=308 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb3_pluck_rr4.wav
+<region> key=40 pitch_keycenter=40 tune=3 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr1.wav
+<region> key=40 pitch_keycenter=40 tune=4 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr2.wav
+<region> key=40 pitch_keycenter=40 tune=4 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr3.wav
+<region> key=40 pitch_keycenter=40 tune=7 offset=293 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e3_pluck_rr4.wav
+<region> key=41 pitch_keycenter=41 tune=14 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr1.wav
+<region> key=41 pitch_keycenter=41 tune=15 offset=199 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr2.wav
+<region> key=41 pitch_keycenter=41 tune=14 offset=140 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr3.wav
+<region> key=41 pitch_keycenter=41 tune=13 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f3_pluck_rr4.wav
+<region> key=42 pitch_keycenter=42 tune=4 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr1.wav
+<region> key=42 pitch_keycenter=42 tune=0 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr2.wav
+<region> key=42 pitch_keycenter=42 tune=1 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr3.wav
+<region> key=42 pitch_keycenter=42 tune=-1 offset=73 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb3_pluck_rr4.wav
+<region> key=43 pitch_keycenter=43 tune=14 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr1.wav
+<region> key=43 pitch_keycenter=43 tune=14 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr2.wav
+<region> key=43 pitch_keycenter=43 tune=11 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr3.wav
+<region> key=43 pitch_keycenter=43 tune=14 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g3_pluck_rr4.wav
+<region> key=44 pitch_keycenter=44 tune=33 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr1.wav
+<region> key=44 pitch_keycenter=44 tune=30 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr2.wav
+<region> key=44 pitch_keycenter=44 tune=32 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr3.wav
+<region> key=44 pitch_keycenter=44 tune=31 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab3_pluck_rr4.wav
+<region> key=45 pitch_keycenter=45 tune=4 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr1.wav
+<region> key=45 pitch_keycenter=45 tune=6 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr2.wav
+<region> key=45 pitch_keycenter=45 tune=5 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr3.wav
+<region> key=45 pitch_keycenter=45 tune=4 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a3_pluck_rr4.wav
+<region> key=46 pitch_keycenter=46 tune=6 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr1.wav
+<region> key=46 pitch_keycenter=46 tune=7 offset=1646 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr2.wav
+<region> key=46 pitch_keycenter=46 tune=6 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr3.wav
+<region> key=46 pitch_keycenter=46 tune=6 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb3_pluck_rr4.wav
+<region> key=47 pitch_keycenter=47 tune=-2 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr1.wav
+<region> key=47 pitch_keycenter=47 tune=1 offset=1237 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr2.wav
+<region> key=47 pitch_keycenter=47 tune=1 offset=1268 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr3.wav
+<region> key=47 pitch_keycenter=47 tune=3 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b3_pluck_rr4.wav
+<region> key=48 pitch_keycenter=48 tune=-2 offset=1287 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr1.wav
+<region> key=48 pitch_keycenter=48 tune=2 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr2.wav
+<region> key=48 pitch_keycenter=48 tune=0 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr3.wav
+<region> key=48 pitch_keycenter=48 tune=1 offset=7 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c4_pluck_rr4.wav
+<region> key=49 pitch_keycenter=49 tune=2 offset=66 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr1.wav
+<region> key=49 pitch_keycenter=49 tune=3 offset=1963 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr2.wav
+<region> key=49 pitch_keycenter=49 tune=3 offset=142 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr3.wav
+<region> key=49 pitch_keycenter=49 tune=3 offset=1814 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_db4_pluck_rr4.wav
+<region> key=50 pitch_keycenter=50 tune=4 offset=1283 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr1.wav
+<region> key=50 pitch_keycenter=50 tune=3 offset=1243 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr2.wav
+<region> key=50 pitch_keycenter=50 tune=4 offset=1203 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr3.wav
+<region> key=50 pitch_keycenter=50 tune=-2 offset=74 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_d4_pluck_rr4.wav
+<region> key=51 pitch_keycenter=51 tune=-9 offset=1648 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr1.wav
+<region> key=51 pitch_keycenter=51 tune=-10 offset=1759 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr2.wav
+<region> key=51 pitch_keycenter=51 tune=-7 offset=1497 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr3.wav
+<region> key=51 pitch_keycenter=51 tune=-8 offset=180 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_eb4_pluck_rr4.wav
+<region> key=52 pitch_keycenter=52 tune=2 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr1.wav
+<region> key=52 pitch_keycenter=52 tune=1 offset=1317 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr2.wav
+<region> key=52 pitch_keycenter=52 tune=1 offset=66 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr3.wav
+<region> key=52 pitch_keycenter=52 tune=3 offset=1605 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_e4_pluck_rr4.wav
+<region> key=53 pitch_keycenter=53 tune=3 offset=1694 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr1.wav
+<region> key=53 pitch_keycenter=53 tune=0 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr2.wav
+<region> key=53 pitch_keycenter=53 tune=4 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr3.wav
+<region> key=53 pitch_keycenter=53 tune=0 offset=2093 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_f4_pluck_rr4.wav
+<region> key=54 pitch_keycenter=54 tune=3 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr1.wav
+<region> key=54 pitch_keycenter=54 tune=-11 offset=0 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr2.wav
+<region> key=54 pitch_keycenter=54 tune=4 offset=1468 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr3.wav
+<region> key=54 pitch_keycenter=54 tune=-11 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_gb4_pluck_rr4.wav
+<region> key=55 pitch_keycenter=55 tune=-1 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr1.wav
+<region> key=55 pitch_keycenter=55 tune=-1 offset=58 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr2.wav
+<region> key=55 pitch_keycenter=55 tune=2 offset=783 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr3.wav
+<region> key=55 pitch_keycenter=55 tune=4 offset=917 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_g4_pluck_rr4.wav
+<region> key=56 pitch_keycenter=56 tune=-8 offset=712 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr1.wav
+<region> key=56 pitch_keycenter=56 tune=2 offset=643 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr2.wav
+<region> key=56 pitch_keycenter=56 tune=-9 offset=425 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr3.wav
+<region> key=56 pitch_keycenter=56 tune=-9 offset=568 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_ab4_pluck_rr4.wav
+<region> key=57 pitch_keycenter=57 tune=-2 offset=564 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr1.wav
+<region> key=57 pitch_keycenter=57 tune=5 offset=108 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr2.wav
+<region> key=57 pitch_keycenter=57 tune=1 offset=0 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr3.wav
+<region> key=57 pitch_keycenter=57 tune=2 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_a4_pluck_rr4.wav
+<region> key=58 pitch_keycenter=58 tune=-7 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr1.wav
+<region> key=58 pitch_keycenter=58 tune=-7 offset=60 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr2.wav
+<region> key=58 pitch_keycenter=58 tune=-2 offset=204 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr3.wav
+<region> key=58 pitch_keycenter=58 tune=-6 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_bb4_pluck_rr4.wav
+<region> key=59 pitch_keycenter=59 tune=17 offset=575 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr1.wav
+<region> key=59 pitch_keycenter=59 tune=15 offset=467 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr2.wav
+<region> key=59 pitch_keycenter=59 tune=24 offset=171 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr3.wav
+<region> key=59 pitch_keycenter=59 tune=23 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_b4_pluck_rr4.wav
+<region> key=60 pitch_keycenter=60 tune=-13 offset=0 seq_position=1 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr1.wav
+<region> key=60 pitch_keycenter=60 tune=-4 offset=582 seq_position=2 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr2.wav
+<region> key=60 pitch_keycenter=60 tune=-4 offset=37 seq_position=3 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr3.wav
+<region> key=60 pitch_keycenter=60 tune=-8 offset=0 seq_position=4 sample=$LIB/sneakybass/Samples/pluck/sneakybass_c5_pluck_rr4.wav

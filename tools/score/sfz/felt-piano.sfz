@@ -16,284 +16,284 @@ fil_keycenter=60
 note_polyphony=3
 
 <group> lovel=1 hivel=14
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v1.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v1.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v1.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v1.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v1.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v1.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v1.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v1.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v1.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v1.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v1.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v1.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v1.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v1.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v1.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v1.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v1.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v1.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v1.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v1.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v1.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v1.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v1.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v1.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v1.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v1.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v1.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v1.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v1.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v1.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=433 sample=$LIB/salamander/Samples/A0v1.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1340 sample=$LIB/salamander/Samples/C1v1.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1011 sample=$LIB/salamander/Samples/D#1v1.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=923 sample=$LIB/salamander/Samples/F#1v1.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=308 sample=$LIB/salamander/Samples/A1v1.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=634 sample=$LIB/salamander/Samples/C2v1.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=663 sample=$LIB/salamander/Samples/D#2v1.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=947 sample=$LIB/salamander/Samples/F#2v1.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=846 sample=$LIB/salamander/Samples/A2v1.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=870 sample=$LIB/salamander/Samples/C3v1.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=835 sample=$LIB/salamander/Samples/D#3v1.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=650 sample=$LIB/salamander/Samples/F#3v1.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=666 sample=$LIB/salamander/Samples/A3v1.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=647 sample=$LIB/salamander/Samples/C4v1.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=614 sample=$LIB/salamander/Samples/D#4v1.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=467 sample=$LIB/salamander/Samples/F#4v1.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=561 sample=$LIB/salamander/Samples/A4v1.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=521 sample=$LIB/salamander/Samples/C5v1.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=590 sample=$LIB/salamander/Samples/D#5v1.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=562 sample=$LIB/salamander/Samples/F#5v1.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=551 sample=$LIB/salamander/Samples/A5v1.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=1023 sample=$LIB/salamander/Samples/C6v1.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=585 sample=$LIB/salamander/Samples/D#6v1.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=626 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v1.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=712 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v1.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=508 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v1.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=480 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v1.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=617 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v1.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=1010 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v1.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=602 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v1.flac
 <group> lovel=15 hivel=28
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v2.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v2.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v2.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v2.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v2.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v2.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v2.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v2.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v2.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v2.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v2.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v2.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v2.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v2.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v2.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v2.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v2.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v2.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v2.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v2.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v2.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v2.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v2.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v2.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v2.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v2.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v2.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v2.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v2.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v2.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=818 sample=$LIB/salamander/Samples/A0v2.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=2669 sample=$LIB/salamander/Samples/C1v2.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1048 sample=$LIB/salamander/Samples/D#1v2.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=892 sample=$LIB/salamander/Samples/F#1v2.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=704 sample=$LIB/salamander/Samples/A1v2.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=764 sample=$LIB/salamander/Samples/C2v2.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=497 sample=$LIB/salamander/Samples/D#2v2.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=815 sample=$LIB/salamander/Samples/F#2v2.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=506 sample=$LIB/salamander/Samples/A2v2.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=826 sample=$LIB/salamander/Samples/C3v2.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=666 sample=$LIB/salamander/Samples/D#3v2.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=608 sample=$LIB/salamander/Samples/F#3v2.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=559 sample=$LIB/salamander/Samples/A3v2.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=660 sample=$LIB/salamander/Samples/C4v2.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=510 sample=$LIB/salamander/Samples/D#4v2.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=533 sample=$LIB/salamander/Samples/F#4v2.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=577 sample=$LIB/salamander/Samples/A4v2.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=629 sample=$LIB/salamander/Samples/C5v2.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=641 sample=$LIB/salamander/Samples/D#5v2.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=538 sample=$LIB/salamander/Samples/F#5v2.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=581 sample=$LIB/salamander/Samples/A5v2.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=1524 sample=$LIB/salamander/Samples/C6v2.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=730 sample=$LIB/salamander/Samples/D#6v2.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=588 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v2.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=637 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v2.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=715 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v2.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=639 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v2.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=444 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v2.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=675 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v2.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=626 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v2.flac
 <group> lovel=29 hivel=42
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v3.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v3.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v3.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v3.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v3.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v3.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v3.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v3.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v3.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v3.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v3.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v3.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v3.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v3.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v3.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v3.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v3.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v3.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v3.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v3.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v3.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v3.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v3.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v3.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v3.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v3.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v3.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v3.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v3.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v3.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=1100 sample=$LIB/salamander/Samples/A0v3.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1240 sample=$LIB/salamander/Samples/C1v3.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1075 sample=$LIB/salamander/Samples/D#1v3.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1114 sample=$LIB/salamander/Samples/F#1v3.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=431 sample=$LIB/salamander/Samples/A1v3.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=731 sample=$LIB/salamander/Samples/C2v3.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=638 sample=$LIB/salamander/Samples/D#2v3.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=952 sample=$LIB/salamander/Samples/F#2v3.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=627 sample=$LIB/salamander/Samples/A2v3.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=961 sample=$LIB/salamander/Samples/C3v3.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=737 sample=$LIB/salamander/Samples/D#3v3.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=599 sample=$LIB/salamander/Samples/F#3v3.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=548 sample=$LIB/salamander/Samples/A3v3.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=630 sample=$LIB/salamander/Samples/C4v3.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=572 sample=$LIB/salamander/Samples/D#4v3.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=610 sample=$LIB/salamander/Samples/F#4v3.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=528 sample=$LIB/salamander/Samples/A4v3.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=558 sample=$LIB/salamander/Samples/C5v3.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=529 sample=$LIB/salamander/Samples/D#5v3.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=611 sample=$LIB/salamander/Samples/F#5v3.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=594 sample=$LIB/salamander/Samples/A5v3.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=1316 sample=$LIB/salamander/Samples/C6v3.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=588 sample=$LIB/salamander/Samples/D#6v3.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=645 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v3.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=598 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v3.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=652 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v3.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=617 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v3.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=587 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v3.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=642 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v3.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=558 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v3.flac
 <group> lovel=43 hivel=56
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v4.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v4.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v4.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v4.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v4.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v4.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v4.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v4.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v4.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v4.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v4.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v4.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v4.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v4.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v4.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v4.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v4.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v4.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v4.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v4.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v4.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v4.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v4.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v4.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v4.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v4.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v4.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v4.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v4.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v4.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=978 sample=$LIB/salamander/Samples/A0v4.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=2224 sample=$LIB/salamander/Samples/C1v4.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1321 sample=$LIB/salamander/Samples/D#1v4.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1309 sample=$LIB/salamander/Samples/F#1v4.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=414 sample=$LIB/salamander/Samples/A1v4.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=897 sample=$LIB/salamander/Samples/C2v4.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=547 sample=$LIB/salamander/Samples/D#2v4.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=760 sample=$LIB/salamander/Samples/F#2v4.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=529 sample=$LIB/salamander/Samples/A2v4.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=645 sample=$LIB/salamander/Samples/C3v4.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=768 sample=$LIB/salamander/Samples/D#3v4.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=770 sample=$LIB/salamander/Samples/F#3v4.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=498 sample=$LIB/salamander/Samples/A3v4.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=661 sample=$LIB/salamander/Samples/C4v4.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=683 sample=$LIB/salamander/Samples/D#4v4.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=477 sample=$LIB/salamander/Samples/F#4v4.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=615 sample=$LIB/salamander/Samples/A4v4.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=539 sample=$LIB/salamander/Samples/C5v4.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=671 sample=$LIB/salamander/Samples/D#5v4.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=644 sample=$LIB/salamander/Samples/F#5v4.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=1074 sample=$LIB/salamander/Samples/A5v4.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=729 sample=$LIB/salamander/Samples/C6v4.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=546 sample=$LIB/salamander/Samples/D#6v4.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=614 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v4.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=571 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v4.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=500 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v4.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=646 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v4.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=631 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v4.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=617 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v4.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=607 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v4.flac
 <group> lovel=57 hivel=71
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v5.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v5.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v5.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v5.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v5.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v5.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v5.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v5.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v5.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v5.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v5.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v5.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v5.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v5.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v5.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v5.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v5.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v5.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v5.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v5.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v5.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v5.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v5.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v5.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v5.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v5.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v5.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v5.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v5.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v5.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=1070 sample=$LIB/salamander/Samples/A0v5.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1946 sample=$LIB/salamander/Samples/C1v5.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1061 sample=$LIB/salamander/Samples/D#1v5.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1192 sample=$LIB/salamander/Samples/F#1v5.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=461 sample=$LIB/salamander/Samples/A1v5.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=690 sample=$LIB/salamander/Samples/C2v5.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=417 sample=$LIB/salamander/Samples/D#2v5.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=783 sample=$LIB/salamander/Samples/F#2v5.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=675 sample=$LIB/salamander/Samples/A2v5.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=867 sample=$LIB/salamander/Samples/C3v5.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=671 sample=$LIB/salamander/Samples/D#3v5.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=968 sample=$LIB/salamander/Samples/F#3v5.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=697 sample=$LIB/salamander/Samples/A3v5.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=514 sample=$LIB/salamander/Samples/C4v5.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=736 sample=$LIB/salamander/Samples/D#4v5.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=539 sample=$LIB/salamander/Samples/F#4v5.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=637 sample=$LIB/salamander/Samples/A4v5.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=547 sample=$LIB/salamander/Samples/C5v5.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=682 sample=$LIB/salamander/Samples/D#5v5.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=588 sample=$LIB/salamander/Samples/F#5v5.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=735 sample=$LIB/salamander/Samples/A5v5.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=576 sample=$LIB/salamander/Samples/C6v5.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=547 sample=$LIB/salamander/Samples/D#6v5.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=664 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v5.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=525 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v5.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=476 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v5.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=525 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v5.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=591 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v5.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=636 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v5.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=611 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v5.flac
 <group> lovel=72 hivel=85
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v6.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v6.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v6.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v6.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v6.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v6.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v6.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v6.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v6.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v6.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v6.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v6.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v6.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v6.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v6.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v6.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v6.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v6.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v6.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v6.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v6.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v6.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v6.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v6.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v6.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v6.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v6.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v6.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v6.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v6.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=1630 sample=$LIB/salamander/Samples/A0v6.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1880 sample=$LIB/salamander/Samples/C1v6.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1296 sample=$LIB/salamander/Samples/D#1v6.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1185 sample=$LIB/salamander/Samples/F#1v6.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=709 sample=$LIB/salamander/Samples/A1v6.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=629 sample=$LIB/salamander/Samples/C2v6.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=518 sample=$LIB/salamander/Samples/D#2v6.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=873 sample=$LIB/salamander/Samples/F#2v6.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=755 sample=$LIB/salamander/Samples/A2v6.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=923 sample=$LIB/salamander/Samples/C3v6.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=698 sample=$LIB/salamander/Samples/D#3v6.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=819 sample=$LIB/salamander/Samples/F#3v6.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=613 sample=$LIB/salamander/Samples/A3v6.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=738 sample=$LIB/salamander/Samples/C4v6.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=622 sample=$LIB/salamander/Samples/D#4v6.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=621 sample=$LIB/salamander/Samples/F#4v6.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=597 sample=$LIB/salamander/Samples/A4v6.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=628 sample=$LIB/salamander/Samples/C5v6.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=697 sample=$LIB/salamander/Samples/D#5v6.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=616 sample=$LIB/salamander/Samples/F#5v6.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=1017 sample=$LIB/salamander/Samples/A5v6.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=710 sample=$LIB/salamander/Samples/C6v6.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=556 sample=$LIB/salamander/Samples/D#6v6.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=599 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v6.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=620 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v6.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=661 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v6.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=413 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v6.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=673 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v6.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=584 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v6.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=615 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v6.flac
 <group> lovel=86 hivel=99
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v7.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v7.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v7.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v7.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v7.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v7.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v7.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v7.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v7.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v7.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v7.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v7.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v7.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v7.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v7.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v7.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v7.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v7.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v7.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v7.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v7.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v7.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v7.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v7.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v7.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v7.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v7.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v7.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v7.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v7.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=818 sample=$LIB/salamander/Samples/A0v7.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1777 sample=$LIB/salamander/Samples/C1v7.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1185 sample=$LIB/salamander/Samples/D#1v7.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1198 sample=$LIB/salamander/Samples/F#1v7.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=726 sample=$LIB/salamander/Samples/A1v7.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=765 sample=$LIB/salamander/Samples/C2v7.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=506 sample=$LIB/salamander/Samples/D#2v7.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=661 sample=$LIB/salamander/Samples/F#2v7.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=700 sample=$LIB/salamander/Samples/A2v7.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=847 sample=$LIB/salamander/Samples/C3v7.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=717 sample=$LIB/salamander/Samples/D#3v7.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=719 sample=$LIB/salamander/Samples/F#3v7.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=538 sample=$LIB/salamander/Samples/A3v7.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=750 sample=$LIB/salamander/Samples/C4v7.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=647 sample=$LIB/salamander/Samples/D#4v7.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=639 sample=$LIB/salamander/Samples/F#4v7.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=501 sample=$LIB/salamander/Samples/A4v7.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=620 sample=$LIB/salamander/Samples/C5v7.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=619 sample=$LIB/salamander/Samples/D#5v7.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=642 sample=$LIB/salamander/Samples/F#5v7.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=355 sample=$LIB/salamander/Samples/A5v7.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=550 sample=$LIB/salamander/Samples/C6v7.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=548 sample=$LIB/salamander/Samples/D#6v7.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=585 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v7.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=671 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v7.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=547 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v7.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=528 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v7.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=638 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v7.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=606 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v7.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=560 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v7.flac
 <group> lovel=100 hivel=113
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v8.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v8.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v8.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v8.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v8.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v8.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v8.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v8.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v8.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v8.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v8.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v8.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v8.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v8.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v8.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v8.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v8.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v8.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v8.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v8.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v8.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v8.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v8.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v8.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v8.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v8.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v8.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v8.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v8.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v8.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=1158 sample=$LIB/salamander/Samples/A0v8.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1723 sample=$LIB/salamander/Samples/C1v8.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1220 sample=$LIB/salamander/Samples/D#1v8.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1233 sample=$LIB/salamander/Samples/F#1v8.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=625 sample=$LIB/salamander/Samples/A1v8.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=713 sample=$LIB/salamander/Samples/C2v8.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=622 sample=$LIB/salamander/Samples/D#2v8.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=570 sample=$LIB/salamander/Samples/F#2v8.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=709 sample=$LIB/salamander/Samples/A2v8.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=748 sample=$LIB/salamander/Samples/C3v8.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=733 sample=$LIB/salamander/Samples/D#3v8.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=766 sample=$LIB/salamander/Samples/F#3v8.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=657 sample=$LIB/salamander/Samples/A3v8.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=675 sample=$LIB/salamander/Samples/C4v8.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=639 sample=$LIB/salamander/Samples/D#4v8.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=677 sample=$LIB/salamander/Samples/F#4v8.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=564 sample=$LIB/salamander/Samples/A4v8.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=450 sample=$LIB/salamander/Samples/C5v8.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=706 sample=$LIB/salamander/Samples/D#5v8.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=664 sample=$LIB/salamander/Samples/F#5v8.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=484 sample=$LIB/salamander/Samples/A5v8.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=732 sample=$LIB/salamander/Samples/C6v8.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=624 sample=$LIB/salamander/Samples/D#6v8.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=621 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v8.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=584 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v8.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=560 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v8.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=702 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v8.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=679 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v8.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=646 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v8.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=660 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v8.flac
 <group> lovel=114 hivel=127
-<region> lokey=21 hikey=22 pitch_keycenter=21 sample=$LIB/salamander/Samples/A0v9.flac
-<region> lokey=23 hikey=25 pitch_keycenter=24 sample=$LIB/salamander/Samples/C1v9.flac
-<region> lokey=26 hikey=28 pitch_keycenter=27 sample=$LIB/salamander/Samples/D#1v9.flac
-<region> lokey=29 hikey=31 pitch_keycenter=30 sample=$LIB/salamander/Samples/F#1v9.flac
-<region> lokey=32 hikey=34 pitch_keycenter=33 sample=$LIB/salamander/Samples/A1v9.flac
-<region> lokey=35 hikey=37 pitch_keycenter=36 sample=$LIB/salamander/Samples/C2v9.flac
-<region> lokey=38 hikey=40 pitch_keycenter=39 sample=$LIB/salamander/Samples/D#2v9.flac
-<region> lokey=41 hikey=43 pitch_keycenter=42 sample=$LIB/salamander/Samples/F#2v9.flac
-<region> lokey=44 hikey=46 pitch_keycenter=45 sample=$LIB/salamander/Samples/A2v9.flac
-<region> lokey=47 hikey=49 pitch_keycenter=48 sample=$LIB/salamander/Samples/C3v9.flac
-<region> lokey=50 hikey=52 pitch_keycenter=51 sample=$LIB/salamander/Samples/D#3v9.flac
-<region> lokey=53 hikey=55 pitch_keycenter=54 sample=$LIB/salamander/Samples/F#3v9.flac
-<region> lokey=56 hikey=58 pitch_keycenter=57 sample=$LIB/salamander/Samples/A3v9.flac
-<region> lokey=59 hikey=61 pitch_keycenter=60 sample=$LIB/salamander/Samples/C4v9.flac
-<region> lokey=62 hikey=64 pitch_keycenter=63 sample=$LIB/salamander/Samples/D#4v9.flac
-<region> lokey=65 hikey=67 pitch_keycenter=66 sample=$LIB/salamander/Samples/F#4v9.flac
-<region> lokey=68 hikey=70 pitch_keycenter=69 sample=$LIB/salamander/Samples/A4v9.flac
-<region> lokey=71 hikey=73 pitch_keycenter=72 sample=$LIB/salamander/Samples/C5v9.flac
-<region> lokey=74 hikey=76 pitch_keycenter=75 sample=$LIB/salamander/Samples/D#5v9.flac
-<region> lokey=77 hikey=79 pitch_keycenter=78 sample=$LIB/salamander/Samples/F#5v9.flac
-<region> lokey=80 hikey=82 pitch_keycenter=81 sample=$LIB/salamander/Samples/A5v9.flac
-<region> lokey=83 hikey=85 pitch_keycenter=84 sample=$LIB/salamander/Samples/C6v9.flac
-<region> lokey=86 hikey=88 pitch_keycenter=87 sample=$LIB/salamander/Samples/D#6v9.flac
-<region> lokey=89 hikey=91 pitch_keycenter=90 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v9.flac
-<region> lokey=92 hikey=94 pitch_keycenter=93 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v9.flac
-<region> lokey=95 hikey=97 pitch_keycenter=96 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v9.flac
-<region> lokey=98 hikey=100 pitch_keycenter=99 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v9.flac
-<region> lokey=101 hikey=103 pitch_keycenter=102 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v9.flac
-<region> lokey=104 hikey=106 pitch_keycenter=105 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v9.flac
-<region> lokey=107 hikey=108 pitch_keycenter=108 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v9.flac
+<region> lokey=21 hikey=22 pitch_keycenter=21 offset=1143 sample=$LIB/salamander/Samples/A0v9.flac
+<region> lokey=23 hikey=25 pitch_keycenter=24 offset=1746 sample=$LIB/salamander/Samples/C1v9.flac
+<region> lokey=26 hikey=28 pitch_keycenter=27 offset=1189 sample=$LIB/salamander/Samples/D#1v9.flac
+<region> lokey=29 hikey=31 pitch_keycenter=30 offset=1342 sample=$LIB/salamander/Samples/F#1v9.flac
+<region> lokey=32 hikey=34 pitch_keycenter=33 offset=405 sample=$LIB/salamander/Samples/A1v9.flac
+<region> lokey=35 hikey=37 pitch_keycenter=36 offset=703 sample=$LIB/salamander/Samples/C2v9.flac
+<region> lokey=38 hikey=40 pitch_keycenter=39 offset=570 sample=$LIB/salamander/Samples/D#2v9.flac
+<region> lokey=41 hikey=43 pitch_keycenter=42 offset=784 sample=$LIB/salamander/Samples/F#2v9.flac
+<region> lokey=44 hikey=46 pitch_keycenter=45 offset=751 sample=$LIB/salamander/Samples/A2v9.flac
+<region> lokey=47 hikey=49 pitch_keycenter=48 offset=887 sample=$LIB/salamander/Samples/C3v9.flac
+<region> lokey=50 hikey=52 pitch_keycenter=51 offset=758 sample=$LIB/salamander/Samples/D#3v9.flac
+<region> lokey=53 hikey=55 pitch_keycenter=54 offset=767 sample=$LIB/salamander/Samples/F#3v9.flac
+<region> lokey=56 hikey=58 pitch_keycenter=57 offset=642 sample=$LIB/salamander/Samples/A3v9.flac
+<region> lokey=59 hikey=61 pitch_keycenter=60 offset=706 sample=$LIB/salamander/Samples/C4v9.flac
+<region> lokey=62 hikey=64 pitch_keycenter=63 offset=568 sample=$LIB/salamander/Samples/D#4v9.flac
+<region> lokey=65 hikey=67 pitch_keycenter=66 offset=684 sample=$LIB/salamander/Samples/F#4v9.flac
+<region> lokey=68 hikey=70 pitch_keycenter=69 offset=621 sample=$LIB/salamander/Samples/A4v9.flac
+<region> lokey=71 hikey=73 pitch_keycenter=72 offset=629 sample=$LIB/salamander/Samples/C5v9.flac
+<region> lokey=74 hikey=76 pitch_keycenter=75 offset=696 sample=$LIB/salamander/Samples/D#5v9.flac
+<region> lokey=77 hikey=79 pitch_keycenter=78 offset=685 sample=$LIB/salamander/Samples/F#5v9.flac
+<region> lokey=80 hikey=82 pitch_keycenter=81 offset=347 sample=$LIB/salamander/Samples/A5v9.flac
+<region> lokey=83 hikey=85 pitch_keycenter=84 offset=476 sample=$LIB/salamander/Samples/C6v9.flac
+<region> lokey=86 hikey=88 pitch_keycenter=87 offset=524 sample=$LIB/salamander/Samples/D#6v9.flac
+<region> lokey=89 hikey=91 pitch_keycenter=90 offset=577 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#6v9.flac
+<region> lokey=92 hikey=94 pitch_keycenter=93 offset=609 ampeg_release=2.5 sample=$LIB/salamander/Samples/A6v9.flac
+<region> lokey=95 hikey=97 pitch_keycenter=96 offset=583 ampeg_release=2.5 sample=$LIB/salamander/Samples/C7v9.flac
+<region> lokey=98 hikey=100 pitch_keycenter=99 offset=596 ampeg_release=2.5 sample=$LIB/salamander/Samples/D#7v9.flac
+<region> lokey=101 hikey=103 pitch_keycenter=102 offset=521 ampeg_release=2.5 sample=$LIB/salamander/Samples/F#7v9.flac
+<region> lokey=104 hikey=106 pitch_keycenter=105 offset=669 ampeg_release=2.5 sample=$LIB/salamander/Samples/A7v9.flac
+<region> lokey=107 hikey=108 pitch_keycenter=108 offset=531 ampeg_release=2.5 sample=$LIB/salamander/Samples/C8v9.flac
 
 // key release: the felt and the damper landing
 <group> trigger=release volume=-30 amp_veltrack=80 rt_decay=2 fil_type=lpf_2p cutoff=2500
