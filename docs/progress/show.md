@@ -13,7 +13,13 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - The other 33 films are not rendered yet.
 - **Batch QA at 83b9c6ff (toy-props):** all 21 main films are cleared, plus 01~why-quit. The other 14 sides aren't QA'd. The per-film residue and the resume command are in [show-notes/toy-props.md](show-notes/toy-props.md) › "RESUME HERE".
   - Accepted classes: hands at their own cuffs, open fronts, small portrait occluders, the 1 cm laptop graze, and accepted face-away walks.
-- **Camera pins (toy-camera):** all 36 films are pinned (`tools/toycam/released.json`). The 83b9c6ff finaldiff of every pin was stopped partway; its note says where.
+- **Camera pins (toy-camera):** all 36 films are pinned (`tools/toycam/released.json`). The 83b9c6ff finaldiff finished for all 36 (`tools/toycam/checks/finaldiff-83b9c6ff.txt`). Every camera move of 3–10 cm follows a head the acting pass moved, by posture or a look; none comes from the pins. The biggest:
+  - 13 at 66.2–66.6 s (10.5 cm)
+  - 15 at 11.4–11.7 s (7 cm)
+  - 05~retrain and 08, 6 cm
+  - 01's insert at 96.45 s (5.8 cm, the glass in Felix's hand)
+
+  The director judges these in each film's sheet. 01 r5's looked right.
 
 **Next, in order:**
 1. **Render the rest of the batch** from 83b9c6ff, two queues. Start the `show-release` and `show-release-2` previews first.
@@ -25,7 +31,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 3. **Release** each film once its render and QA are clean. Review one full-size sheet (landscape plus portrait), then `bash render/release.sh "<why>" id:rev [id:rev ...]`.
    - It sets the entries, runs tsc, commits, deploys the films with retries, checks the masters and only then deploys the site, and makes the phone cuts.
    - Send the phone cuts with SendUserFile.
-   - toy-camera's pins already cover the re-renders; finish its finaldiff (its note) for the record.
+   - toy-camera's pins already cover the re-renders. Four attribution probes (16, 17, 11, 09) are optional; the command is in its note.
 4. **The score:** waiting on the user.
    - Cue A under 02 is at level B unless the user picks A (`out/score-test/`).
    - Cue F "the-kettle" under 14 is sent; the files are in [show-notes/show-score.md](show-notes/show-score.md).
