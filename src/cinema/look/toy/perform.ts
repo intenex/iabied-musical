@@ -816,7 +816,7 @@ const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
  * beyond the first `skip` (m) out of it, and the far end is behind the chair rather than off to its side. The walk
  * takes shorter steps (`steps` of a stride: two turns close together in a few long strides crossed the legs).
  */
-const CHAIR_ROUND = { half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6 };
+const CHAIR_ROUND = { half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
 /**
  * the shares of a walk round a chair (CHAIR_ROUND) at the end of the side step out of it (`first`) and at the start of
  * the side step into it (`last`), or null for a walk that doesn't go round: the chair slides in once the side step
@@ -840,7 +840,7 @@ function chairRoundShares(from: string, to: string) {
   }
   return roundShares.get(key)!;
 }
-function roundChair(seat: string, far: XZ): XZ[] | null {
+function roundChair(seat: string, far: XZ, leaving = false): XZ[] | null {
   const S = SEATS[seat as 'chair-june'];
   const c = S.chair;
   const fw: XZ = [Math.sin(c.yaw), Math.cos(c.yaw)];
@@ -852,19 +852,26 @@ function roundChair(seat: string, far: XZ): XZ[] | null {
   const H = CHAIR_ROUND.half;
   // the slid-out chair in its own frame: from its back edge (slid out) to its front edge, across its width
   const u0 = -H - CHAIR_OUT, u1 = H;
-  const nearChair = (a: XZ, b: XZ) => {
+  const nearChair = (a: XZ, b: XZ, pad: number = CHAIR_ROUND.pad) => {
     const A = L(a), B = L(b);
     const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.02);
     for (let i = 0; i <= n; i++) {
       const k = i / n;
       const u = A[0] + (B[0] - A[0]) * k, v = A[1] + (B[1] - A[1]) * k;
       if (Math.hypot(u - A[0], v - A[1]) < CHAIR_ROUND.skip && a === s0) continue;
-      if (Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(-H - v, 0, v - H)) < CHAIR_ROUND.pad) return true;
+      if (Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(-H - v, 0, v - H)) < pad) return true;
     }
     return false;
   };
-  // (a far end out to the side, not behind, goes its own way: round the back it would be a long way round)
-  if (!nearChair(s0, far) || Math.abs(L(far)[1]) > H + CHAIR_ROUND.side + 0.1) return null;
+  if (!nearChair(s0, far)) return null;
+  // (a far end out to the side goes out past the chair's side on its own side only, round the other way it would be a long
+  // way round, and the step out may go back along the chair as it goes, CHAIR_ROUND.aside (m), when the table's corner is
+  // in the way of one straight out: straight there, the walk cut the slid-out chair's side and back, Felix's hips and shin
+  // 7 cm through it as he went for the stove, 15 at 1.75 s)
+  const sideFar = Math.abs(L(far)[1]) > H + CHAIR_ROUND.side + 0.1;
+  // (and only one leaving the chair that would go through it, within CHAIR_ROUND.hit of the slid-out chair: one that only
+  // passes near it, or comes to sit, goes its own way, as it always did)
+  if (sideFar && (!leaving || !nearChair(s0, far, CHAIR_ROUND.hit))) return null;
   const clear = (a: XZ, b: XZ) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02);
     for (let i = 0; i <= n; i++) {
@@ -875,9 +882,9 @@ function roundChair(seat: string, far: XZ): XZ[] | null {
     return true;
   };
   let best: XZ[] | null = null, bestL = Infinity;
-  for (const sg of [1, -1]) {
+  for (const [sg, back] of sideFar ? CHAIR_ROUND.aside.map((b) => [Math.sign(L(far)[1]), b]) : [[1, 0], [-1, 0]]) {
     const v = sg * (H + CHAIR_ROUND.side);
-    const A = W(L(s0)[0], v);
+    const A = W(L(s0)[0] - back, v);
     const pts: XZ[] = [s0, A];
     // (round the back corner too when the far end is behind the chair)
     if (L(far)[0] < u0) pts.push(W(u0 - CHAIR_ROUND.back, v));
@@ -904,7 +911,7 @@ export function walkPathToy(from: string, to: string): XZ[] {
     p[0] = [s.x, s.z];
   }
   if (isSeat(from) && p.length >= 2) {
-    const r = roundChair(from, p[1]);
+    const r = roundChair(from, p[1], true);
     if (r) return [...r, ...p.slice(2)];
   }
   if (isSeat(to) && p.length >= 2) {
