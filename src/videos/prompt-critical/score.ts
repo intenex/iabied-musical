@@ -2,8 +2,9 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
 
 /**
  * "Prompt Critical" (No. 14) — score matched to Suno take 1 (4:52): dark
- * cinematic industrial ballad. The Style asked 88 BPM; the take runs at
- * 104.96 (onset autocorrelation, the same in every section). LEAD_IN puts the
+ * cinematic industrial ballad. The Style asked 88 BPM in E minor; the take runs
+ * at 104.96 (onset autocorrelation, the same in every section) in F minor (the
+ * instrumental stem's chroma: an F pedal, then Db; measured 2026-10-12). LEAD_IN puts the
  * bar grid on the first hook's downbeat (92.84 s). Section starts and line
  * positions come from the take's embedded line stamps; tools/align refines
  * every word from the recording. The lyrics are the 2026-10-03 clarity pass
@@ -170,7 +171,7 @@ export const score: Score = {
   title: 'Prompt Critical',
   bpm: BPM,
   beatsPerBar: 4,
-  key: 'E minor',
+  key: 'F minor',
   leadIn: LEAD_IN,
   bars: sections[sections.length - 1].bar + sections[sections.length - 1].bars,
   sections,
