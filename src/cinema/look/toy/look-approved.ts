@@ -9,7 +9,7 @@
  * 08 d05df7ae, 09 and 09b 31d9c79f, the sides 06~learn-values and 09~speed-limits 1f1e19cf, 03~look-inside, 05~retrain
  * and 08~air-gap 13a5364f (03 r3, 05 r3 and 07~a-little-care r3 there played the entries already here), 01~why-quit
  * 31133b65, 11 and 11~balance 7cb4ea3e, and 02's last shot as 02 r2 played it there (the June single the director
- * approved, live until then), 13 and 13~ai-checks-ai 3aeb7edf, 10 5c8b7636, 16 a8507bc3.
+ * approved, live until then), 13 and 13~ai-checks-ai 3aeb7edf, 10 5c8b7636, 16 and 16~the-number a8507bc3.
  */
 export interface ApprovedPlan {
   i: number;
@@ -53,6 +53,7 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean }>
   'book-13~ai-checks-ai': { whole: true, next: true },
   'book-10': { whole: true, next: true },
   'book-16': { whole: true, next: true },
+  'book-16~the-number': { whole: true, next: true },
 };
 export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   "book-01": [
@@ -422,6 +423,14 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 9, "asp": "port", "kind": "single", "subject": "JUNE", "t0": 46.76, "plan": {"adj": {"ang": 0.56, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.5844, "ang": 0.56}, {"dt": 1.948, "ang": 0.56}, {"dt": 3.3116, "ang": 0.56}, {"dt": 4.5778, "ang": 0.56}]}, "sideAt": {"x": -0.8357, "y": 1.36, "z": 30.0322}}},
     {"i": 11, "asp": "port", "kind": "ots", "subject": "JUNE", "t0": 55.29, "plan": {"asSingle": true, "adj": {"ang": 0.68, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.282, "ang": 0.68}, {"dt": 0.94, "ang": 0.68}, {"dt": 1.598, "ang": 0.68}, {"dt": 2.209, "ang": 0.68}]}, "sideAt": {"x": -0.3605, "y": 1.36, "z": 30.0513}}},
   ],
+  "book-16~the-number": [
+    {"i": 1, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 3.47, "plan": {"adj": {"ang": 0.32, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.32}, {"dt": 4.8, "ang": 0.32}, {"dt": 8.16, "ang": 0.32}, {"dt": 11.28, "ang": 0.32}]}, "sideAt": {"x": 0.0133, "y": 1.5, "z": 30.0622}}},
+    {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 15.77, "plan": {"adj": {"ang": -0.6, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.2256, "ang": -0.6}, {"dt": 0.752, "ang": -0.6}, {"dt": 1.2784, "ang": -0.6}, {"dt": 1.7672, "ang": -0.6}]}, "sideAt": {"x": 0.1311, "y": 1.5, "z": 30.0714}}},
+    {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 17.65, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.9216, "ang": 0.28}, {"dt": 3.072, "ang": 0.28}, {"dt": 5.2224, "ang": 0.28}, {"dt": 7.2192, "ang": 0.28}]}, "sideAt": {"x": -0.7621, "y": 1.5, "z": 30.0409}}},
+    {"i": 1, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 3.47, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.28}, {"dt": 4.8, "ang": 0.28}, {"dt": 8.16, "ang": 0.28}, {"dt": 11.28, "ang": 0.28}]}, "sideAt": {"x": 0.01, "y": 1.36, "z": 30.0629}}},
+    {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 15.77, "plan": {"adj": {"ang": -0.56, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.2256, "ang": -0.56}, {"dt": 0.752, "ang": -0.56}, {"dt": 1.2784, "ang": -0.56}, {"dt": 1.7672, "ang": -0.56}]}, "sideAt": {"x": 0.1245, "y": 1.36, "z": 30.0724}}},
+    {"i": 3, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 17.65, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.9216, "ang": 0.28}, {"dt": 3.072, "ang": 0.28}, {"dt": 5.2224, "ang": 0.28}, {"dt": 7.2192, "ang": 0.28}]}, "sideAt": {"x": -0.7498, "y": 1.36, "z": 30.0423}}},
+  ],
 };
 export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
   "book-00": [
@@ -579,5 +588,9 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 5, "asp": "port", "kind": "wide", "t0": 25.11, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 10, "asp": "port", "kind": "wide", "t0": 51.63, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
+  ],
+  "book-16~the-number": [
+    {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
 };
