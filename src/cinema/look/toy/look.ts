@@ -10,7 +10,7 @@ import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
-import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0 } from './look-approved.ts';
+import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0, APPROVED_RULES } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { DIMS, FACE, HAND, type CharId } from './rig.ts';
 
@@ -248,7 +248,7 @@ const FOLLOW_NEXT = { lead: 1.0, w: 2 };
  * heads off the frame's edges); 1 otherwise, and in the released films
  */
 function wideFit(scene: SceneInfo, shot: { t0: number; t1: number }, master: CamPose, aspect: number, ids: string[]) {
-  if (APPROVED_WIDES[scene.id]) return 1;
+  if (APPROVED_WIDES[scene.id] && !APPROVED_RULES[scene.id]?.whole) return 1;
   const inv = camOf(master, aspect).matrixWorldInverse;
   const tanH = Math.tan((master.fov * Math.PI) / 360) * aspect;
   let need = 1;
@@ -2610,8 +2610,10 @@ export function followAim(scene: SceneInfo, shot: { t0: number; t1: number }, c0
   const hH = Math.atan(Math.tan((c.fov * Math.PI) / 360) * aspect);
   const lim = Math.atan(FOLLOW_MARGIN * Math.tan(hH));
   const tanH = Math.tan(hH);
-  const whole = !APPROVED_WIDES[scene.id];
-  const nextSubject = whole ? scene.director.shots.find((s) => Math.abs(s.t0 - shot.t1) < 1e-3)?.subject : undefined;
+  // (a pinned film plays its wides by the rules it was released with: look-approved.ts APPROVED_RULES)
+  const pinned = !!APPROVED_WIDES[scene.id];
+  const whole = !pinned || !!APPROVED_RULES[scene.id]?.whole;
+  const nextSubject = !pinned || APPROVED_RULES[scene.id]?.next ? scene.director.shots.find((s) => Math.abs(s.t0 - shot.t1) < 1e-3)?.subject : undefined;
   // the heads' bearings at tt, and the range of pans that holds them all (lo > hi: they don't all fit); each head's
   // distance and where it's going across the frame (fx: −1 toward the left edge … 1 toward the right, 0 standing still)
   // (in a follow, `soft`: a head coming round beside the lens or going behind it fades out of the sums by `pres`, its
