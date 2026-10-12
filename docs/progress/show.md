@@ -9,7 +9,7 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 **Where things stand:**
 - **Every book scene from 00 to 19, with all 15 sides, has a released film (36 films).** Only book-20, the curtain call, waits, on its music.
 - **The re-release batch at `83b9c6ff`** carries the eye fix, the acting pass, June's chin-hump fix, the flat coats, 11's phone, 01's insert framing and the 00→01 cut.
-  - Released from it: 00 r4 (live), plus 01 r5 and 10 r2 (see the release line at the end of this section).
+  - Released from it: 00 r4, 01 r5 and 10 r2, all live and verified, with their phone cuts sent.
   - The other 33 films are not rendered yet.
 - **Batch QA at 83b9c6ff (toy-props):** all 21 main films are cleared, plus 01~why-quit. The other 14 sides aren't QA'd. The per-film residue and the resume command are in [show-notes/toy-props.md](show-notes/toy-props.md) › "RESUME HERE".
   - Accepted classes: hands at their own cuffs, open fronts, small portrait occluders, the 1 cm laptop graze, and accepted face-away walks.
