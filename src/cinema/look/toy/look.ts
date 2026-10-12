@@ -1187,6 +1187,7 @@ class ToyLook implements Look {
       const q = ap.plan;
       if (q.ots) plan.ots = { ...q.ots };
       if (q.asSingle) plan.asSingle = true;
+      if (q.asOts) plan.asOts = true;
       if (q.twoAs) plan.twoAs = true;
       if (q.insertAng !== undefined) plan.insertAng = q.insertAng;
       if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
