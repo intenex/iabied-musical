@@ -87,6 +87,59 @@ const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /**
+ * the acting pass (each a named constant). CARRY_ARC: a put-down's carry goes out over the spot (over its first `out`) and
+ * down onto it (from `down` on) in one move, the two overlapping; a pickup's way out beside the prop and in onto it overlap
+ * by `lap` of the reach either side: in turn, the hand stopped dead over the spot halfway. Over the spot it rises no higher
+ * above the carry's higher end than `rise` of the run carried (m per m), within `lift` (m at S 1.45), and goes out past it
+ * at most `outRun` of the run: lifted the full PUT.hover over the hob, June's kettle came up to her chin for a 20 cm move,
+ * as if she sniffed it (14 at 0.8-1.2 s). From a hold well above the spot, the hover is as it was
+ */
+const CARRY_ARC = { out: 0.65, down: 0.35, lap: 0.15, rise: 0.25, lift: [0.05, 0.1] as const, outRun: 0.4 };
+/**
+ * SETTLE: a move's follow-through: it ends `over` of its length past its mark and comes back on a damped spring (`zeta`,
+ * `freq` Hz), a pure function of the time since it began, done by `tail` (s) after its own end
+ */
+const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
+/**
+ * GLANCE (anticipation): where the eyes go before a move, as the change of eye-line it is: to a put-down's spot `put.lead`
+ * s before the carry and through `put.until` of it; to a pickup's prop `pick.lead` s before the reach; where a walk is going
+ * `walk.lead` s before it sets off, for `walk.hold` s; and, walking to a chair, down at the seat `chair.lead` s before
+ * arriving, for `chair.dur` s. The eyes do most of it, the head `head` of its usual share (with the head's usual share, the
+ * glance at the trivet bowed June's head till her face was gone, 16 at 0.9 s, and the one at her chair in her close at 7.1 s)
+ *
+ * Cheated to the lens, as animators do: the head's part of a glance takes the face at most `away` (rad) further from the
+ * lens than the look without it, and never past profile (the eyes do the rest, within EYE_TURN): Felix's glance at the
+ * stove gave the wide the back of his head for half a second, 15 at 1.0-1.4 s. In the glancer's own single or close it is
+ * the eyes' alone, with a `dip` (rad) of the head, and one a walk (the one nearer its start): June's two glances down in
+ * her close read as two thoughts, 16 at 6.0-7.0 s. None starts on the glancer's own line, or within `line` s of a line
+ * they're listening to: the eye-line to the partner wins there
+ */
+const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3 };
+/** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
+const LAG = { head: 0.08, body: 0, arms: 0.11 };
+/**
+ * SIT_SETTLE: the torso settles back after a sit (`lean` rad at its deepest, on SETTLE's spring) from `early` s before
+ * its end, where it's all but done to the eye; STAND_ANTIC: it leans back `lean` (rad) over the `lead` s before a stand-up and
+ * `after` s into it, the head `pitch` (rad) down with it
+ */
+const SIT_SETTLE = { lean: 0.08, early: 0.25 };
+const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
+/** SETTLE's spring after a move that ends at rest: 0 at 0 with no speed, back past 0 (to -1 at most) and settling (the damped step's ring less its critically damped part, normalised) */
+const settleBump = (() => {
+  const w = 2 * Math.PI * SETTLE.freq, z = SETTLE.zeta, wd = w * Math.sqrt(1 - z * z), sg = z * w;
+  const h = (y: number) => (y <= 0 ? 0 : Math.exp(-sg * y) * (Math.cos(wd * y) + (sg / wd) * Math.sin(wd * y)) - Math.exp(-sg * y) * (1 + sg * y));
+  let lo = 0;
+  for (let y = 0; y < 2; y += 0.002) lo = Math.min(lo, h(y));
+  return (y: number) => (lo < 0 ? h(y) / -lo : 0);
+})();
+/** a move eased over `dur` (s) `x` (s) in, ending in SETTLE's overshoot and damped return (0 before, 1 when settled) */
+function settled(x: number, dur: number) {
+  if (x <= 0) return 0;
+  if (x < dur) return (1 + SETTLE.over) * minJerk(x / dur);
+  const w = 2 * Math.PI * SETTLE.freq, z = SETTLE.zeta, wd = w * Math.sqrt(1 - z * z), y = x - dur;
+  return 1 + SETTLE.over * Math.exp(-z * w * y) * (Math.cos(wd * y) + ((z * w) / wd) * Math.sin(wd * y));
+}
+/**
  * a one-handed put-down lets go of the body's clearance over the carry's last part (from this share of it): the prop is let
  * go of where the set lays it, so a push still on at the release stepped the hand to the spot inside a frame (June's
  * kettle on its trivet in 16 at 1.2 s, 0.7 cm with its steam out of the box, 11 cm with it)
@@ -209,13 +262,15 @@ const REST_IN = 0.85;
 const SIT_ARC = 0.07;
 /**
  * a seated hand between the lap and the table top (a rest pose's change, or the sit's arms into one) goes the way the
- * sitting arms do, up off the lap, across over the top and down onto it, by how far under the top one end is (from
- * `under` under it, m), how far onto it the other (within `on` of it), and how far the straight way would pass under
+ * sitting arms do, up off the lap, across over the top and down onto it, by how far under the top one end is (taken up
+ * from `under[1]` to `under[0]` under it, m: a hand at the edge, as the lean-back draws it, a few cm under the top, slides
+ * on as it did at release, where arced up to the sitting arms' carry it rose 9 cm at her chest, 01~why-quit at 10.1 s),
+ * how far onto it the other (within `on` of it), and how far the straight way would pass under
  * the top's level plus `clear` within the hand's length of its edge (taken up over `dip`, m): mixed straight, June's hand
  * from her lap to the table went in through the table's end and its push threw the hand 9 cm up inside a frame, 16 at
  * 9.4 s; arced where the straight way already cleared the edge, the hand flew to her lap at 6 m/s, 13 at 7.5 s
  */
-const LAP_ARC = { under: 0.02, on: 0.01, clear: 0.04, dip: 0.02 };
+const LAP_ARC = { under: [0.08, 0.04] as const, on: 0.01, clear: 0.04, dip: 0.02 };
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
 /**
@@ -1593,7 +1648,16 @@ export class Performer {
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
       const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
       const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur);
-      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, g), face: {} };
+      // (LAG.arms: the arms swing a little behind the legs, from the same walk as it was then)
+      const stL = LAG.arms > 0 && t - LAG.arms > 0 ? this.scene.blocking.at(t - LAG.arms).actors[plan.id] : undefined;
+      // (and catching up over the walk's last tenth, so they're still as it ends: lagged to the end, they were still swinging
+      // when the walk handed over to the standing pose, 4.6 cm in 2 ms, 15's Felix at the stove at 2.6 s)
+      const uL0 = stL && stL.to === st.to && stL.walkT > 0 ? stL.u : 0;
+      // (and only once the walk is under way: from the first step, a hand swinging late swept through the clearance of June's
+      // mug as she left the table, 6.8 m/s, 16 at 6.6 s)
+      const uL = uL0 + (st.u - uL0) * Math.max(ss(0.9, 1, st.u), 1 - ss(0.3, 0.55, st.walkT));
+      const gArms = LAG.arms > 0 ? { ...g, swing: gait(c, path, L, uL * L, yawIn, yawOut, uL, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur).swing } : g;
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, gArms), face: {} };
       // (the standing weight shift's slow sway carries on through the walk: it set off and arrived with a jump of up to 2 cm)
       this.weightShift(plan, body, t, 1);
       const dy = legReachY(c, body.pelvis, body.yaw, body.feet) - body.pelvis.y;
@@ -1644,6 +1708,23 @@ export class Performer {
       }
       const dip = Math.sin(Math.PI * u);
       body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + 0.4 * dip };
+      // (SIT_SETTLE: the torso settles back after a sit, on SETTLE's spring; STAND_ANTIC: it leans back before a stand-up)
+      {
+        const spans = this.postures.get(plan.id) ?? [];
+        const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 - SIT_SETTLE.early <= t);
+        const next = spans.find((x) => x.posture === 'stand' && x.t0 > t - STAND_ANTIC.after);
+        let add = 0;
+        // (from where the sit is all but done to the eye, `early` s before its eased progress reaches 1)
+        if (sat) add += SIT_SETTLE.lean * settleBump(t - (sat.t1 - SIT_SETTLE.early));
+        if (next && t > next.t0 - STAND_ANTIC.lead) {
+          const k = (t - (next.t0 - STAND_ANTIC.lead)) / (STAND_ANTIC.lead + STAND_ANTIC.after);
+          const b = k > 0 && k < 1 ? Math.sin(Math.PI * k) ** 2 : 0;
+          add -= STAND_ANTIC.lean * b;
+          const hd = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+          this.headAdd.set(body, { ...hd, pitch: hd.pitch + STAND_ANTIC.pitch * b });
+        }
+        if (add !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + add };
+      }
       body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
       // arms: off the table while moving, onto it as they settle
       // the arms between the table and the sides, on a path that never straddles the table's edge: up off the top, out
@@ -1989,9 +2070,11 @@ export class Performer {
     const v = V();
     const h = STAND_TURN.span / 4, W = STAND_TURN.span + h;
     const now = this.standingAt(id, t);
-    for (let i = Math.ceil((t - W) / h); i * h < t + W; i++) {
+    // (LAG.body: the window's middle a little behind t, so the body turns after its look)
+    const tc = t - LAG.body;
+    for (let i = Math.ceil((tc - W) / h); i * h < tc + W; i++) {
       const tk = i * h;
-      const wt = W - Math.abs(tk - t);
+      const wt = W - Math.abs(tk - tc);
       if (wt <= 0) continue;
       const stk = this.standingAt(id, tk);
       // (only over the stretch spent standing here: never averaged into a walk or a seat)
@@ -2422,7 +2505,7 @@ export class Performer {
     const D = c.dims;
     // the put-down in progress: carry to the spot, release, withdraw
     // (a put-down seeded at the first frame, as a side question replays its scene's staging, is already done)
-    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + PUT.back && lastPut.e.verb !== 'give') {
+    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + PUT.back + SETTLE.tail && lastPut.e.verb !== 'give') {
       const e = lastPut.e;
       // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
       const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
@@ -2517,13 +2600,17 @@ export class Performer {
             // out over the spot first, turned to how it will lie while it's out there (so a page never sweeps
             // through the chest), then lowered onto it
             const S1 = c.S / 1.45;
-            const hover = target.wrist.clone().addScaledVector(fwdOf(body.yaw), PUT.arc * S1).addScaledVector(UP, PUT.hover * S1);
-            const k1 = minJerk(clamp(u / 0.6, 0, 1)), k2 = minJerk(clamp((u - 0.6) / 0.4, 0, 1));
+            const k1 = minJerk(clamp(u / CARRY_ARC.out, 0, 1)), k2 = minJerk(clamp((u - CARRY_ARC.down) / (1 - CARRY_ARC.down), 0, 1));
             // (from the hold as it was held, clear of the body and over the counter: from the hold's own pose the kettle came in
             // low under the counter's front, which lifted it 15 cm in a few ms, the elbow 9 cm between two frames, 14 at 0.8 s)
             const held0: ArmPose = { ...holdPose, wrist: holdPose.wrist.clone(), hand: holdPose.hand.clone() };
             this.clearOfBody(c, body, s, held0, e.prop, gUse, ctx);
             this.clearOfCounter(c, s, held0, e.prop, gUse, ctx);
+            // (CARRY_ARC.rise: over the spot, no higher and no further out than the run carried needs)
+            const run = Math.hypot(target.wrist.x - held0.wrist.x, target.wrist.z - held0.wrist.z);
+            const lift = clamp(CARRY_ARC.rise * run, CARRY_ARC.lift[0] * S1, CARRY_ARC.lift[1] * S1);
+            const hover = target.wrist.clone().addScaledVector(fwdOf(body.yaw), Math.min(PUT.arc * S1, CARRY_ARC.outRun * run));
+            hover.y = Math.min(target.wrist.y + PUT.hover * S1, Math.max(held0.wrist.y, target.wrist.y) + lift);
             a.wrist.copy(held0.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
             a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
             a.fingers = mixFingers(holdPose.fingers ?? HANDS.rest, target.fingers ?? HANDS.open, ss(PUT_FINGERS, 1, u));
@@ -2535,7 +2622,8 @@ export class Performer {
           }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
-          const k = minJerk((t - e.t - PUT.carry) / PUT.back);
+          // (SETTLE: back past where it's going and settling there)
+          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry, PUT.back);
           if (e.hand === 'B') {
             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
             // back, a hand on a wall drew in through the box)
@@ -2564,8 +2652,8 @@ export class Performer {
             const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
             a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
-          a.hand.copy(target.hand.clone().slerp(a.hand, k));
-          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, k);
+          a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
+          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
           // (let go: the hand is free again, so it rests on the table top and clears what stands there on its way back)
@@ -2620,7 +2708,8 @@ export class Performer {
               const c0 = new THREE.Vector3().setFromMatrixPosition(fromM);
               const away = reachT.wrist.clone().sub(c0).setY(0).normalize();
               const pre = reachT.wrist.clone().addScaledVector(away, PICK_PRE.out * S1).addScaledVector(UP, PICK_PRE.up * S1);
-              const k1 = minJerk(clamp(u / PICK_PRE.share, 0, 1)), k2 = minJerk(clamp((u - PICK_PRE.share) / (1 - PICK_PRE.share), 0, 1));
+              // (CARRY_ARC's overlap here too: out to the point beside it and in onto it in one move, never stopping between)
+              const k1 = minJerk(clamp(u / (PICK_PRE.share + CARRY_ARC.lap), 0, 1)), k2 = minJerk(clamp((u - (PICK_PRE.share - CARRY_ARC.lap)) / (1 - PICK_PRE.share + CARRY_ARC.lap), 0, 1));
               // (up first: a hand resting beside it lifts clear before it moves round)
               const ky = minJerk(clamp(u / (PICK_PRE.share * 0.5), 0, 1));
               const y0 = a.wrist.y;
@@ -3687,6 +3776,26 @@ export class Performer {
 
   /** a world point for a look/face target: an actor's face, a prop, a mark, or a named fixed thing */
   targetPoint(name: string, f: StageFrame, ctx: PerformCtx | null, precise = false): THREE.Vector3 | null {
+    // (GLANCE's places: a seat, a put-down's landing, where a walk goes)
+    if (name.startsWith('@seat:')) {
+      const S = SEATS[name.slice(6) as 'chair-june'];
+      return S ? V(S.hip[0], S.hip[1] + 0.05, S.hip[2]) : null;
+    }
+    if (name.startsWith('@put:')) {
+      const [, prop, te] = name.split(':');
+      const anyPlan = this.plans.values().next().value as ActorPlan | undefined;
+      const m = anyPlan && prop in PROP_REST ? propMatrix(prop, this.droppedAtBefore(anyPlan, prop, Number(te) + PUT.carry + 0.02)) : null;
+      return m ? V().setFromMatrixPosition(m) : null;
+    }
+    if (name.startsWith('@go:')) {
+      const mk = name.slice(4);
+      if (isSeat(mk)) {
+        const S = SEATS[mk as 'chair-june'];
+        return V(S.hip[0], 1.0, S.hip[2]);
+      }
+      const m = MARK_POS[mk];
+      return m ? V(m.x, 1.25, m.z) : null;
+    }
     const plan = this.plans.get(name);
     if (plan) {
       // (gone: where they were last seen, so a look still easing off them doesn't jump to the front)
@@ -3761,9 +3870,10 @@ export class Performer {
    * each actor's eye-line as a list of changes (what they look at, from when), on a 1/120 s grid of the scene's own time:
    * reading a held letter or phone, an @do look, the Director's cue (once per scene, lazily)
    */
-  private lookTracks = new Map<CastId, { t: number; name: string | null }[]>();
-  private lookTrack(plan: ActorPlan) {
-    let tr = this.lookTracks.get(plan.id);
+  private lookTracks = new Map<string, { t: number; name: string | null }[]>();
+  /** (`bare`: without its glances, the look GLANCE's cheat to the lens is measured from) */
+  private lookTrack(plan: ActorPlan, bare = false) {
+    let tr = this.lookTracks.get(plan.id + (bare ? ':bare' : ''));
     if (tr) return tr;
     tr = [];
     const h = 1 / 120;
@@ -3778,17 +3888,65 @@ export class Performer {
       const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
       const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
       let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      // (GLANCE: before a move, where it's going)
+      const gl = reads || bare ? null : this.glanceAt(plan, t);
+      if (gl) name = gl;
       // (someone who has gone is no longer looked at: a change like any other, eased; looked at until the frame they
       // went, both faces swung to the front at once, 17-21 cm, as Okafor left in 10 at 33.0 s)
       const other = name ? B.actors[name] : undefined;
       if (other && !(other.present || other.u < 1)) name = null;
       if (!tr.length || tr[tr.length - 1].name !== name) tr.push({ t: i === 0 ? -1e9 : t, name });
     }
-    this.lookTracks.set(plan.id, tr);
+    this.lookTracks.set(plan.id + (bare ? ':bare' : ''), tr);
     return tr;
   }
-  private lookIndex(plan: ActorPlan, t: number) {
-    const tr = this.lookTrack(plan);
+  /** GLANCE: each actor's glances as the rules leave them (once per scene, lazily): when, at what, and whether in their own close */
+  private glanceLists = new Map<CastId, { a: number; b: number; name: string; walk: number; seat: boolean; subj: boolean }[]>();
+  private glances(plan: ActorPlan) {
+    let out = this.glanceLists.get(plan.id);
+    if (out) return out;
+    const all: { a: number; b: number; name: string; walk: number; seat: boolean }[] = [];
+    for (const e of plan.hands) {
+      if (e.t <= 0.05) continue;
+      if (e.verb === 'drop') all.push({ a: e.t - GLANCE.put.lead, b: e.t + PUT.carry * GLANCE.put.until, name: `@put:${e.prop}:${e.t}`, walk: -1, seat: false });
+      if (e.verb === 'hold') all.push({ a: e.t - GLANCE.pick.lead, b: e.t + PICK.reach, name: e.prop, walk: -1, seat: false });
+    }
+    (this.walks.get(plan.id) ?? []).forEach((w, i) => {
+      if (isSeat(w.to)) all.push({ a: w.t1 - GLANCE.chair.lead, b: w.t1 - GLANCE.chair.lead + GLANCE.chair.dur, name: `@seat:${w.to}`, walk: i, seat: true });
+      all.push({ a: w.t0 - GLANCE.walk.lead, b: w.t0 + GLANCE.walk.hold, name: `@go:${w.to}`, walk: i, seat: false });
+    });
+    // (none started on their own line, or within GLANCE.line of one they're listening to)
+    const lines = this.scene.timing.lines;
+    const onLine = (t: number) => lines.some((l) => (l.speaker === plan.id ? t >= l.t0 && t <= l.t1 : t >= l.t0 - GLANCE.line && t <= l.t1 + GLANCE.line));
+    // (in their own single or close: the shot at the glance's middle)
+    const own = (g: { a: number; b: number }) => {
+      const sh = this.scene.director.shot((g.a + g.b) / 2);
+      return (sh.kind === 'single' || sh.kind === 'close') && sh.subject === plan.id;
+    };
+    const kept = all.filter((g) => !onLine(Math.max(0, g.a))).map((g) => ({ ...g, subj: own(g) }));
+    // (one a walk in their own close: the one nearer its start)
+    out = kept.filter((g) => !(g.seat && g.subj && kept.some((h) => h !== g && h.walk === g.walk && !h.seat)));
+    this.glanceLists.set(plan.id, out);
+    return out;
+  }
+  /** GLANCE: what the eyes go to just before (and into) a move at t, or null */
+  private glanceAt(plan: ActorPlan, t: number): string | null {
+    for (const g of this.glances(plan)) if (t >= g.a && t < g.b) return g.name;
+    return null;
+  }
+  /** how much of the eye-line at t is a GLANCE (0..1, eased in and out as the eye-line itself is): `subj`, the part in their own close */
+  private glanceW(plan: ActorPlan, t: number) {
+    const win = (a: number, b: number) => ss(a - LOOK_TURN, a + LOOK_TURN, t) * (1 - ss(b - LOOK_TURN, b + LOOK_TURN, t));
+    let w = 0, subj = 0;
+    for (const g of this.glances(plan)) {
+      const k = win(g.a, g.b);
+      if (g.subj) subj = Math.max(subj, k);
+      else w = Math.max(w, k);
+    }
+    return { w, subj };
+  }
+  private lookIndex(plan: ActorPlan, t: number, bare = false) {
+    const tr = this.lookTrack(plan, bare);
     let lo = 0, hi = tr.length - 1;
     while (lo < hi) {
       const m = (lo + hi + 1) >> 1;
@@ -3814,8 +3972,8 @@ export class Performer {
     void plan;
     return false;
   }
-  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3): THREE.Vector3 {
-    const tr = this.lookTrack(plan);
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false): THREE.Vector3 {
+    const tr = this.lookTrack(plan, bare);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
       const p = pointOf(tr[i].name);
@@ -3858,7 +4016,7 @@ export class Performer {
       return eye.clone().addScaledVector(d, la + (lb - la) * w);
     };
     // (the latest change already begun: up to LOOK_TURN_MAX - LOOK_TURN ahead of its cue)
-    return at(this.lookIndex(plan, t + LOOK_TURN_MAX - LOOK_TURN), 0);
+    return at(this.lookIndex(plan, t + LOOK_TURN_MAX - LOOK_TURN, bare), 0);
   }
 
   /** a look target that's a place (set-layout LOOK_AT), not a person or a prop */
@@ -3952,6 +4110,22 @@ export class Performer {
       return p;
     };
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
+    // (LAG.head: the head follows the eyes a little behind)
+    const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf) : look.clone();
+    // (GLANCE's cheat to the lens: the head turns the face at most GLANCE.away further from the lens than the look without
+    // the glance, and never past profile; measured round the way the glance turns it, so it never flips sides)
+    {
+      const eye = approxHead(c, body);
+      const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true);
+      const yawTo = (q: THREE.Vector3) => Math.atan2(q.x - eye.x, q.z - eye.z);
+      const a0 = yawTo(ctx.cam), aB = yawTo(bare);
+      const rB = lerpAngle(0, aB - a0, 1);
+      const rH = rB + lerpAngle(0, yawTo(headLook) - aB, 1);
+      const lim = Math.max(Math.abs(rB), Math.min(Math.abs(rB) + GLANCE.away, Math.PI / 2));
+      const rC = clamp(rH, -lim, lim);
+      if (rC !== rH) headLook.sub(eye).applyAxisAngle(UP, rC - rH).add(eye);
+    }
+    const gw = this.glanceW(plan, t);
     // emotion and disposition (eased: EXPR_EASE)
     const base = BASE[c.id] ?? BASE.felix;
     const ex = this.exprAt(plan, t);
@@ -3969,7 +4143,7 @@ export class Performer {
     const nod = ex[EX.nod];
     const idle = { yaw: noise1(t * 0.31, plan.seed) * 0.035, pitch: noise1(t * 0.27, plan.seed + 7) * 0.025, roll: noise1(t * 0.22, plan.seed + 13) * 0.025 };
     const add = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
-    const head = { yaw: idle.yaw + add.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired], roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) };
+    const head = { yaw: idle.yaw + add.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     const blink = Math.pow(cue.blink, 0.7);
@@ -3983,7 +4157,10 @@ export class Performer {
     const walkB = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
     return {
       look,
-      headFollow: LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place],
+      headLook,
+      headFollow: (LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place]) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj),
+      // (in their own close, the eyes' glance alone: the head doesn't take what the eyes can't turn)
+      headTakes: 1 - gw.subj,
       behind: walkB,
       // reading: the head stays up (a close-up keeps the face), the eyes drop to the page
       // (and the head stays up while the page is shown too: let go as the reading ended, it nodded down to the page as it
@@ -4126,7 +4303,7 @@ function arcWrist(c: ToyCharacter, h: THREE.Vector3, t: THREE.Vector3, b: number
 function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
   const out = mixArms(a, b, u);
   if (u <= 0 || u >= 1) return out;
-  const under = (p: THREE.Vector3) => 1 - ss(TABLE.top - LAP_ARC.under, TABLE.top, p.y);
+  const under = (p: THREE.Vector3) => 1 - ss(TABLE.top - LAP_ARC.under[0], TABLE.top - LAP_ARC.under[1], p.y);
   const on = (p: THREE.Vector3) => ss(TABLE.top - LAP_ARC.on, TABLE.top + LAP_ARC.on, p.y);
   // (how far the straight way from p to q passes under the top's level within the hand's length of its edge, softly)
   const [x0, z0, x1, z1] = TABLE.rect;

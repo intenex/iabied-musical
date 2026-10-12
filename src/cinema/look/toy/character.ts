@@ -62,6 +62,10 @@ export interface ArmPose {
 }
 export interface FacePose {
   look?: THREE.Vector3 | null;
+  /** what the head turns to, if not `look` (the eyes always take `look`): a little behind it, the head follows the eyes */
+  headLook?: THREE.Vector3 | null;
+  /** how much of what the eyes can't turn in their sockets the head turns (EYE_TURN; 0-1, default 1): 0 for a glance that is the eyes' alone */
+  headTakes?: number;
   headFollow?: number;
   /**
    * walking (0-1): a look round behind turns the head back to the front from BEHIND_FADE.walk (rad from the front) rather
@@ -651,8 +655,9 @@ export class ToyCharacter {
     let lookFig: THREE.Vector3 | null = null;
     if (F.look) {
       lookFig = this.fig(F.look);
+      const headFig = F.headLook ? this.fig(F.headLook) : lookFig;
       const eyeMid = neckP.clone().add(new THREE.Vector3(0, (d.head - d.neck) + this.anchors.eyeL[1], this.anchors.eyeL[2]).applyQuaternion(chestQ));
-      const dv = lookFig.clone().sub(eyeMid).applyQuaternion(chestQ.clone().invert());
+      const dv = headFig.clone().sub(eyeMid).applyQuaternion(chestQ.clone().invert());
       lookYaw = Math.atan2(dv.x, dv.z);
       lookPitch = -Math.atan2(dv.y, Math.hypot(dv.x, dv.z));
     }
@@ -669,7 +674,7 @@ export class ToyCharacter {
     // it all back together: added after the fade, the head stayed at the limit until the fade was well on and then swung
     // back at twice the speed, 19's June at 59.2 s, 11 cm a 60th of a second)
     const need = lookYaw - neckLimit(lookYaw * follow);
-    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow + (need - eyeTurn(need))) * (1 - back) + (H.yaw ?? 0)));
+    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow + (need - eyeTurn(need)) * (F.headTakes ?? 1)) * (1 - back) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
