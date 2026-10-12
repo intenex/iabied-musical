@@ -197,7 +197,12 @@ const SIT_ARC = 0.07;
 const LAP_ARC = { under: 0.02, on: 0.01, clear: 0.04, dip: 0.02 };
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
-/** sitting, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it) */
+/**
+ * seated, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it): through
+ * the sit to its end, and in every rest pose, each before they're mixed (let go of over the sit's last tenth, the table's
+ * spot as reckoned for the chair pulled in was 11 cm past June's reach with the chair still out before the scoot, and her
+ * arms straightened in 25 ms, the elbows 4 cm between two frames, 14 at 17.0 s)
+ */
 const SIT_REACH = 0.96;
 /** the time share a Blocking posture's eased progress (its quadratic in-out) has reached */
 const easeInv = (y: number) => (y <= 0 ? 0 : y >= 1 ? 1 : y < 0.5 ? Math.sqrt(y / 2) : 1 - Math.sqrt((1 - y) * 2) / 2);
@@ -1621,33 +1626,30 @@ export class Performer {
         body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), armsOnTable(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, TABLE), bArms);
         // (and within the arm's reach of the rig's own shoulder, softly: the table's spot was past it as the body went down
         // and back, and the straightened arm's elbow swung about)
-        const reach = (c.dims.upper + c.dims.fore) * SIT_REACH;
-        for (const sd of ['L', 'R'] as const) {
-          const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, sd);
-          const a = body.arms[sd];
-          const dv = a.wrist.clone().sub(sh);
-          const len = dv.length();
-          const k0 = reach * 0.85;
-          // (taken up as the hands set off for the table, not hanging, and let go of over the sit's last tenth, so the
-          // settled hands are as they were)
-          const kc = ss(0, 0.3, bArms) * (1 - ss(0.9, 1, u));
-          if (len > k0 && kc > 0) a.wrist.copy(sh).addScaledVector(dv, (len + ((k0 + (reach - k0) * Math.tanh((len - k0) / (reach - k0))) - len) * kc) / len);
-        }
+        // (drawn within the arm's reach below, SIT_REACH, with the rest poses)
       }
       // settled: the listening/talking rest poses (mug, chin on hand, leaning back, hands clasped), drifting
       // (eased in over the sit's last REST_IN, out over the stand's first: it replaced the sitting arms at once as the sit
       // ended, the hand flying 20-30 cm between two sub-frames: 13's June at 7.67 s)
       const restK = ss(REST_IN, 1, u);
+      // (SIT_REACH: the sitting arms drawn in on a copy, taken up as the hands set off for the table, not hanging, so a rest
+      // pose that starts from the body's own arms ('table') draws them in once, not twice: drawn in twice, softly, the hands
+      // stepped 1.6 cm as the sitting arms gave way, 14 at 17.2 s)
+      const sitArmsIn = () => {
+        const arms = { L: { ...body.arms.L, wrist: body.arms.L.wrist.clone() }, R: { ...body.arms.R, wrist: body.arms.R.wrist.clone() } };
+        reachIn(c, { ...body, arms }, body.spine?.lean ?? 0, ss(0, 0.3, bArms));
+        return arms;
+      };
       if (restK >= 1) this.restPose(plan, body, t, seatO);
       else if (restK > 0) {
         const rest: BodyPose = { ...body, spine: { ...body.spine } };
         this.restPose(plan, rest, t, seatO);
-        body.arms = lapMix(c, body.arms, rest.arms, restK);
+        body.arms = lapMix(c, sitArmsIn(), rest.arms, restK);
         const l0 = body.spine?.lean ?? 0;
         body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK };
         const h = this.headAdd.get(rest);
         if (h) this.headAdd.set(body, { yaw: h.yaw * restK, pitch: h.pitch * restK, roll: h.roll * restK });
-      }
+      } else body.arms = sitArmsIn();
       // (standing up, the weight shift comes in as the hips leave the seat: it appeared at once as the stand ended)
       if (u < 1) this.weightShift(plan, body, t, 1 - u);
       // the persistent lean (lean-in / sit-back)
@@ -2136,6 +2138,7 @@ export class Performer {
     // a slow drift so held poses breathe
     for (const s of ['L', 'R'] as const) arms[s].wrist.addScaledVector(fw, noise1(t * 0.21, plan.seed + (s === 'L' ? 3 : 9)) * 0.012 * S).addScaledVector(lft, noise1(t * 0.17, plan.seed + (s === 'L' ? 5 : 2)) * 0.01 * S);
     void seat;
+    reachIn(c, { ...body, arms }, (body.spine?.lean ?? 0) + lean, 1);
     return { arms, lean, head };
   }
 
@@ -3997,6 +4000,19 @@ const APPROX_HEAD = { seat: { june: [-0.024, 0.731], felix: [-0.01, 0.772] } as 
 /** the actors' states of a frame (for who holds what), or null */
 function f0Props(f: StageFrame | null) {
   return f ? f.state.actors : null;
+}
+
+/** a seated body's wrists drawn within SIT_REACH of the rig's shoulders (leaning `lean`), softly, k of the way */
+function reachIn(c: ToyCharacter, body: BodyPose, lean: number, k: number) {
+  if (k <= 0) return;
+  const reach = (c.dims.upper + c.dims.fore) * SIT_REACH, k0 = reach * 0.85;
+  for (const sd of ['L', 'R'] as const) {
+    const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean, sd);
+    const a = body.arms[sd];
+    const dv = a.wrist.clone().sub(sh);
+    const len = dv.length();
+    if (len > k0) a.wrist.copy(sh).addScaledVector(dv, (len + ((k0 + (reach - k0) * Math.tanh((len - k0) / (reach - k0))) - len) * k) / len);
+  }
 }
 
 /** a wrist b of the way from hanging (h) to on the table (t), on the sitting arms' arc over the table's edge (sitArms) */
