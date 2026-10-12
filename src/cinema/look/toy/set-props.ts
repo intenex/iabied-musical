@@ -539,8 +539,11 @@ export function buildProps(kit: SetKit): PropParts {
 export function restMatrix(name: string, pos: [number, number, number], yaw: number, facedown = false): THREE.Matrix4 {
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
   if (name === 'letter') {
-    // the page (local XY, front +z) lies flat: front up, page top toward -z before the yaw; face-down: front down
-    const lie = new THREE.Quaternion().setFromEuler(new THREE.Euler(facedown ? Math.PI / 2 : -Math.PI / 2, 0, 0));
+    // the page (local XY, front +z) lies flat: front up, page top toward -z before the yaw; face-down: front down, turned
+    // over about its own long axis, so its foot stays toward the reader (turned about its short axis, the foot and the
+    // corner it's held by went to the far edge, out of the putter's reach: 19's put-down at 37.5 s jumped 18 cm, toy-cast)
+    const lie = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    if (facedown) lie.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)));
     // shift so the sheet's centre sits on `pos`
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos).add(new THREE.Vector3(0, facedown ? 0.0075 : 0.0015, 0)), q.multiply(lie), new THREE.Vector3(1, 1, 1));
     return m.multiply(new THREE.Matrix4().makeTranslation(0, -0.297 / 2, 0));
