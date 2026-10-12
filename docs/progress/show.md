@@ -2,6 +2,49 @@
 
 Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene engine.
 
+## RESUME HERE (paused 2026-10-12 ~17:30 UTC: the user is moving to a new Mac)
+
+**First:** do the one-time setup in [docs/13-handoff.md](../13-handoff.md) › "On a new machine". Check that `out/films-site/` came across before any films deploy. Then `git log --oneline -15` and `git status`; the tree was clean at the pause.
+
+**Where things stand:**
+- **Every book scene from 00 to 19, with all 15 sides, has a released film (36 films).** Only book-20, the curtain call, waits, on its music.
+- **The re-release batch at `83b9c6ff`** carries the eye fix, the acting pass, June's chin-hump fix, the flat coats, 11's phone, 01's insert framing and the 00→01 cut.
+  - Released from it: 00 r4 (live), plus 01 r5 and 10 r2 (see the release line at the end of this section).
+  - The other 33 films are not rendered yet.
+- **Batch QA at 83b9c6ff (toy-props):** all 21 main films are cleared, plus 01~why-quit. The other 14 sides aren't QA'd. The per-film residue and the resume command are in [show-notes/toy-props.md](show-notes/toy-props.md) › "RESUME HERE".
+  - Accepted classes: hands at their own cuffs, open fronts, small portrait occluders, the 1 cm laptop graze, and accepted face-away walks.
+- **Camera pins (toy-camera):** all 36 films are pinned (`tools/toycam/released.json`). The 83b9c6ff finaldiff of every pin was stopped partway; its note says where.
+
+**Next, in order:**
+1. **Render the rest of the batch** from 83b9c6ff, two queues. Start the `show-release` and `show-release-2` previews first.
+   - `bash render/queue.sh A 83b9c6ff book-13:r2 book-02:r3 book-03:r4 book-04:r4 book-06:r3 book-09:r3 book-09~speed-limits:r2 book-01~why-quit:r2 book-08~air-gap:r2 book-11~balance:r2 book-05~retrain:r2 book-15:r2 book-19:r2 book-12:r3 book-18~enforce:r2`
+   - `bash render/queue.sh B 83b9c6ff book-05:r4 book-16:r2 book-11:r3 book-08:r3 book-07:r3 book-09b:r3 book-16~the-number:r2 book-04~real-case:r4 book-07~a-little-care:r4 book-13~ai-checks-ai:r2 book-06~learn-values:r2 book-03~look-inside:r2 book-17:r2 book-14:r2 book-18:r2 book-15~the-cures:r2 book-17~china:r2 book-14~warning:r2`
+   - Run each in the background with a monitor on its `===` lines. A film whose folder already holds both masters is skipped.
+   - Every revision above was 404 on the films site at the pause.
+2. **QA the 14 sides at 83b9c6ff** with toy-props' command (its note).
+3. **Release** each film once its render and QA are clean. Review one full-size sheet (landscape plus portrait), then `bash render/release.sh "<why>" id:rev [id:rev ...]`.
+   - It sets the entries, runs tsc, commits, deploys the films with retries, checks the masters and only then deploys the site, and makes the phone cuts.
+   - Send the phone cuts with SendUserFile.
+   - toy-camera's pins already cover the re-renders; finish its finaldiff (its note) for the record.
+4. **The score:** waiting on the user.
+   - Cue A under 02 is at level B unless the user picks A (`out/score-test/`).
+   - Cue F "the-kettle" under 14 is sent; the files are in [show-notes/show-score.md](show-notes/show-score.md).
+   - Cue C "small-hours" comes after the user's word. Score re-releases can be audio-only re-muxes.
+5. **For a later pass:**
+   - the from-behind eye (`show-notes/patches/toy-cast-eyeback.patch`, not working yet)
+   - markSlotPure (`patches/toy-cast-markslotpure.patch`, re-test 06)
+   - 01: June's forearm 7 cm into her pelvis at 36.5 s (2 samples), and the box let-go 1 cm at 28.6 s
+   - 04: Felix's hand 1.6 cm into the table at 30.25 s
+   - 08: June's hand 1.4-2 cm at 18.1 s
+- **Holds:** book-20 and the user's custom Suno overture. That one will be 00 r5, since 00 r4 is taken.
+- **Builders:** none is running. Re-brief from [show-briefs.md](show-briefs.md) and each note in [show-notes/](show-notes/) (toy-cast's is in `look-toy.md`). Pass `model: "opus"` on every Agent call.
+- **Tools in the repo:**
+  - `render/queue.sh` and `render/release.sh`
+  - `tools/toyqa/` (QA wrappers) and `tools/toycast/` (cast checks)
+  - `tools/toycam/` (pins, readback, finaldiff)
+  - `tools/score/` (setup.sh for a new machine)
+- **Usage:** the weekly limit was 90% at the pause and resets 2026-10-17 16:00 UTC.
+
 ## Done
 
 - **The book: 22 scenes, pass 2** (`show/book/`), with `@do`/`@set` staging in every scene.

@@ -11,6 +11,38 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 
 To pick up mid-video: read the progress file, run `git log --oneline -30` and `git status`, then check that the dev server is running (`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/` should print 200; if not, start it with `npm run dev`). Builders from a dead session don't carry over. Re-brief new ones from the progress file, which says which sections are done.
 
+## On a new machine (the user moved to a new Mac on 2026-10-12)
+
+Do this once before any render or deploy. The live state and the next command are in [docs/progress/show.md](progress/show.md) › "RESUME HERE".
+
+1. **Check what came across.** The repo lives in Dropbox (`~/Dropbox/code/iabied-musical`), so the gitignored parts should arrive with it. Check each:
+   - **`out/films-site/` (about 20 GB).** This is critical. It is the source of every films deploy, and a Cloudflare Pages deploy is a full snapshot. Deploying from a machine without it would remove every film from the live site. It holds all 19 song videos and the 36 book films. Check that `ls out/films-site | wc -l` shows 56 entries or more (19 song folders, 36 `book-*` and `_headers`), and that `out/films-site/book-01/r5/landscape/master.m3u8` exists. If it's missing, stop and ask the user. Never deploy films without it.
+   - `.env.local`, the voice keys. Never print them.
+   - `ref/book/`, the copyrighted chapters. If it's missing, ask for the epub and run `python3 tools/book/extract.py`.
+   - `out/scenes/`: optional, holds the latest renders.
+   - `~/.local/share/iabied-score/`: the score toolchain, outside the repo. If it's missing, run `bash tools/score/setup.sh`. The downloads are the ones the user already approved.
+   - `~/.claude/`: memory and the scheduled tasks. All tasks were disabled on 2026-10-12.
+2. **Install:**
+   - Xcode command line tools
+   - Homebrew, then `brew install ffmpeg git-lfs cmake ninja python@3.14`
+   - nvm with node **v22.23.0**: `render/scene.sh` puts `~/.nvm/versions/node/v22.23.0/bin` on the PATH
+   - Google Chrome, which the renders drive
+   - `npm ci` in the repo
+3. **Sign-ins, which the user does themselves:**
+   - `npx wrangler login` (Cloudflare, project `iabied-films`)
+   - `vercel login` (the site, `render/show-release.sh site`)
+   - `gh auth login` (push to `origin`)
+   - ElevenLabs only if re-voicing; its key is in `.env.local`
+4. **Worktrees:** `git worktree prune`, then let `render/queue.sh` recreate `out/wtshow` and `out/wtshow2`. Their `.git` files hold absolute paths from the old machine.
+5. **Preview servers:**
+   - `.claude/launch.json` has `show-release` (serving `out/wtshow/dist` on :5182) and `show-release-2` (`out/wtshow2/dist` on :5183).
+   - Start both with the preview tool before `render/queue.sh A|B`.
+   - toy-props' QA worktrees use :5191 and :5192 (its note).
+6. **Smoke test:**
+   - `npx tsc --noEmit -p .` is clean.
+   - `curl -s -o /dev/null -w '%{http_code}' https://iabied-films.pages.dev/book-00/r4/landscape/master.m3u8` prints 200.
+   - Render one short film to a scratch revision before resuming the queue.
+
 ## The user's rules (all sessions, all agents)
 
 These come from the user's global instructions and their direct requests. Treat them like CLAUDE.md.
