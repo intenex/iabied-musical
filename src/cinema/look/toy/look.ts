@@ -818,8 +818,17 @@ class ToyLook implements Look {
       approx[id] = V(m.x, seated ? 1.12 : 1.45, m.z);
     }
     const heads0: Record<string, THREE.Vector3> = Object.keys(approx).length ? approx : { X: V(0, 1.2, 0) };
-    const cam0 = frameShot(f.shot, heads0, { wide: this.chooseWide(f, cams, P, aspect), portrait: P, scale: HEAD, t: tc });
+    const wide0 = this.chooseWide(f, cams, P, aspect);
+    let cam0 = frameShot(f.shot, heads0, { wide: wide0, portrait: P, scale: HEAD, t: tc });
     const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
+    // (the cheat's camera on the shot's planned side of the line, or at a held OTS's own camera: from the unplanned
+    // framing it flipped sides as the pair passed or crossed the line, and every face cheated to it stepped, 14's Felix
+    // 1.8 cm at 13.33 s as June walked past him, 18's near-line shots. The released films keep the cheat they had)
+    if (!marks && single && !this.planning) {
+      const pl = this.shotPlan(f, { cam: cam0.pos, cheat: 0, target: () => null, grip: () => null, box: () => null, present: () => false }, cams, P, aspect);
+      if (!pl.approved && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
+      else if (!pl.approved && pl.sideAt) cam0 = frameShot(f.shot, heads0, { wide: { ...wide0, pos: pl.sideAt }, portrait: P, scale: HEAD, t: tc });
+    }
     const ctx: PerformCtx = {
       cam: cam0.pos,
       cheat: single ? 0.12 : EYE_CHEAT,
