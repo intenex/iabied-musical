@@ -92,6 +92,10 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   cloth-through   the same crack test for a figure's undershirt (top) walled in by its outer layer (outer, trim): a
  *                   T-shirt through a hole in the overshirt or cardigan (SKIN_TOL.clothEnclosed); the same material shown
  *                   through itself (a sleeve tube through its own shoulder) has one ID and isn't seen
+ *   iris-hidden     (the skin pass) an eye not turned from the lens, its white in view, with under SKIN_TOL.irisVisible of
+ *                   a face-on iris disc of its painted iris in view: the white eye of a look turned past the socket (an
+ *                   ID pass of the eyeballs, the iris cap coded apart from the white; depth: the share of the disc not in
+ *                   view; the note says the eye's turn in its socket)
  *   strobe          (continuity pass) a visible point stepping over STROBE_TOL.px on screen between neighbouring sub-frames
  *                   of one frame, at the output resolution: the motion blur shows it as n separate copies (depth: px)
  *   snap            the same, but a step or two among still ones (at most one in eight over a third of the largest): a pop inside the frame
@@ -256,6 +260,21 @@ export const SKIN_TOL = {
    *  09~speed-limits' wrist: 6-7%, 53-66%; the cuffs: 1-13%, 7-88%): the skin there is outside the solid, seen past it,
    *  as through a cuff. So the shares go in each patch's note (an inside-out share is a fold for certain), and gate nothing */
   parity: 0,
+  /** iris-hidden: an eye facing the lens whose painted iris (and pupil) shows on less than this share of a face-on iris
+   *  disc, while its white is in view: the white eye of a look turned past the socket, the iris round the ball's side
+   *  away from the lens (14's Felix looking round at June, 1.0, 13.2, 35.6 s: 0-9% where a glance reads 40-90%; the
+   *  director). (Not of what of it the ball leaves to the lens: turned that far, the ball itself hides it, 95-100% of the
+   *  little that's left in view) ... */
+  irisVisible: 0.25,
+  /** ... not turned from the lens: its socket's axis within this of the line to the lens (rad; 14's white eyes were 63-90°
+   *  off; an eye in profile shows its white side by nature, June at 14's 20 s: 3% of a disc, but on only 0.38 of a disc of
+   *  white: the white rule leaves it out) ... */
+  irisFacing: 1.75,
+  /** ... the white in view: at least this many face-on iris discs of it (a blink or a squint hides both; 14's white eyes
+   *  0.57-0.98) ... */
+  irisWhite: 0.5,
+  /** ... and the eye big enough to judge: a face-on iris disc of at least this many px at PX */
+  irisMinPx: 20,
 };
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
 if (typeof location !== 'undefined')
@@ -750,7 +769,10 @@ interface Api {
   probe(t: number): QARecord[];
   /** skin-through: an ID pass of the shot every 1/fps s in [t0, t1]; `tag` goes on each record; `seen` counts each actor's
    *  frames on screen by view (back = the lens over 135° from their chest's front, behind = 90-135°, side, front) */
-  skin(t0: number, t1: number, fps: number, tag?: string): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
+  skin(t0: number, t1: number, fps: number, tag?: string, what?: { skin?: boolean; eyes?: boolean }): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
+  /** the eye pass's raw counts at t: per eye, its iris and white px in view, the iris px the ball leaves to the lens, a
+   *  face-on iris disc's px, and the eye's turn in its socket (rad) */
+  eyes(t: number): Promise<{ eye: string; I: number; W: number; I0: number; px: number; yaw: number; pitch: number }[]>;
   info(): { cast: string[]; props: string[]; duration?: number };
   /** debug: at t, each figure's garment meshes with their per-vertex part counts, and its ID-pass pixels by piece and part */
   idStats(t: number): Promise<Record<string, unknown>>;
@@ -782,6 +804,20 @@ export function attachQA(host: QAHost, cin: Cinema) {
     jumps,
     probe,
     skin,
+    async eyes(t: number) {
+      const wasFast = api.fast;
+      api.fast = true;
+      try {
+        await window.__render(t);
+        const group = host.root.parent ?? host.root;
+        group.updateMatrixWorld(true);
+        cast ??= findCast(group);
+        const on = cast.filter((c) => shown(c.root));
+        return eyePass(on).map((r) => ({ eye: `${r.eye.actor}.eye${r.eye.side}`, I: r.I, W: r.W, I0: r.I0, px: +r.px.toFixed(1), yaw: +r.eye.ball.rotation.y.toFixed(3), pitch: +r.eye.ball.rotation.x.toFixed(3) }));
+      } finally {
+        api.fast = wasFast;
+      }
+    },
     async camAt(ts: number[]) {
       const wasFast = api.fast;
       api.fast = true;
@@ -1628,6 +1664,154 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return out;
   }
 
+  // ── iris-hidden (SKIN_TOL.iris*): the eye pass ──
+  /** an eyeball: a mesh with the painted-eye material (materials.ts eyeMaterial: the iris a cap round its object +z of
+   *  angular radius uIrisA) */
+  const irisA = (o: THREE.Object3D) => ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uIrisA?.value as number | undefined;
+  const eyeMats = new Map<number, THREE.ShaderMaterial>();
+  /** an eyeball's code in R (EYE0 + its index) and in G whether the pixel is its iris (or pupil) */
+  const EYE0 = 10;
+  const eyeMat = (i: number, a: number) => {
+    const k = i * 1000 + Math.round(a * 1000);
+    let m = eyeMats.get(k);
+    if (!m) {
+      m = new THREE.ShaderMaterial({
+        uniforms: { uCode: { value: EYE0 + i }, uIrisA: { value: a } },
+        vertexShader: 'varying vec3 vObj;\nvoid main() { vObj = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader:
+          'uniform float uCode; uniform float uIrisA; varying vec3 vObj;\nvoid main() { vec3 n = normalize(vObj); gl_FragColor = vec4(uCode, acos(clamp(n.z, -1.0, 1.0)) < uIrisA ? 1.0 : 0.0, 0.0, 1.0); }',
+      });
+      eyeMats.set(k, m);
+    }
+    return m;
+  };
+  interface EyeRef {
+    actor: string;
+    side: 'L' | 'R';
+    ball: THREE.Mesh;
+    a: number;
+  }
+  /** every shown figure's eyeballs, the left (its group's scale +1) first */
+  const eyesOf = (on: CharRef[]): EyeRef[] => {
+    const out: EyeRef[] = [];
+    for (const c of on)
+      c.root.traverse((o) => {
+        const a = irisA(o);
+        if (a !== undefined && (o as THREE.Mesh).isMesh) out.push({ actor: c.actor, side: (o.parent?.scale.x ?? 1) > 0 ? 'L' : 'R', ball: o as THREE.Mesh, a });
+      });
+    return out;
+  };
+  /** the eye pass at the pose now, from the shot's camera: per eye, its iris and white px in view (everything else in
+   *  front of it), and its iris px with only the eyeballs drawn (the ball's own far side still hides itself) */
+  function eyePass(on: CharRef[]): { eye: EyeRef; I: number; W: number; I0: number; px: number; cx: number; cy: number }[] {
+    const r = cin.renderer;
+    const scene = cin.scene;
+    const eyes = eyesOf(on);
+    if (!eyes.length) return [];
+    const base = cin.camera as THREE.PerspectiveCamera;
+    base.updateMatrixWorld(true);
+    const aspect = base.aspect;
+    const w = aspect >= 1 ? SKIN_TOL.px : Math.round(SKIN_TOL.px * aspect);
+    const h = aspect >= 1 ? Math.round(SKIN_TOL.px / aspect) : SKIN_TOL.px;
+    if (!idRT || idRT.width !== w || idRT.height !== h) {
+      idRT?.dispose();
+      idRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      idBuf = new Float32Array(w * h * 4);
+    }
+    const cam = new THREE.PerspectiveCamera(cin.lens.fov, aspect, base.near, base.far);
+    cam.matrixAutoUpdate = false;
+    cam.matrix.copy(base.matrixWorld);
+    cam.updateMatrixWorld(true);
+    const index = new Map<THREE.Object3D, number>();
+    eyes.forEach((e, i) => index.set(e.ball, i));
+    const counts = eyes.map(() => ({ I: 0, W: 0, I0: 0, sx: 0, sy: 0 }));
+    const draw = (onlyEyes: boolean) => {
+      const saved: { o: THREE.Object3D; m?: THREE.Material | THREE.Material[]; vis: boolean }[] = [];
+      scene.traverse((o) => {
+        const any = o as THREE.Mesh;
+        if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite || isText(o)) {
+          saved.push({ o, vis: o.visible });
+          o.visible = false;
+          return;
+        }
+        if (!any.isMesh) return;
+        const i = index.get(o);
+        saved.push({ o, m: any.material, vis: o.visible });
+        if (i !== undefined) {
+          any.material = eyeMat(i, eyes[i].a);
+          return;
+        }
+        const mats = Array.isArray(any.material) ? any.material : [any.material];
+        if (onlyEyes || mats.every(seeThrough)) {
+          o.visible = false;
+          return;
+        }
+        any.material = idMat(1, mats.find((m) => !seeThrough(m))!.side);
+      });
+      const prevRT = r.getRenderTarget();
+      const prevClear = r.getClearColor(new THREE.Color());
+      const prevAlpha = r.getClearAlpha();
+      const prevAuto = r.autoClear;
+      const sh = { auto: r.shadowMap.autoUpdate, needs: r.shadowMap.needsUpdate };
+      const sc = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial };
+      try {
+        r.shadowMap.autoUpdate = false;
+        r.shadowMap.needsUpdate = false;
+        scene.background = null;
+        scene.fog = null;
+        scene.overrideMaterial = null;
+        r.autoClear = true;
+        r.setClearColor(0x000000, 0);
+        r.setRenderTarget(idRT);
+        r.clear();
+        r.render(scene, cam);
+        r.readRenderTargetPixels(idRT!, 0, 0, w, h, idBuf!);
+      } finally {
+        r.setRenderTarget(prevRT);
+        r.setClearColor(prevClear, prevAlpha);
+        r.autoClear = prevAuto;
+        r.shadowMap.autoUpdate = sh.auto;
+        r.shadowMap.needsUpdate = sh.needs;
+        scene.background = sc.bg;
+        scene.fog = sc.fog;
+        scene.overrideMaterial = sc.ov;
+        for (const x of saved) {
+          if (x.m) (x.o as THREE.Mesh).material = x.m;
+          x.o.visible = x.vis;
+        }
+      }
+      for (let k = 0; k < w * h; k++) {
+        const i = Math.round(idBuf![k * 4]) - EYE0;
+        if (i < 0 || i >= eyes.length) continue;
+        const iris = idBuf![k * 4 + 1] > 0.5;
+        const c = counts[i];
+        if (onlyEyes) {
+          if (iris) c.I0++;
+        } else {
+          if (iris) c.I++;
+          else c.W++;
+          c.sx += k % w;
+          c.sy += Math.floor(k / w);
+        }
+      }
+    };
+    draw(false);
+    draw(true);
+    const tanV = Math.tan((cam.fov * Math.PI) / 360);
+    const camPos = V().setFromMatrixPosition(cam.matrixWorld);
+    return eyes.map((e, i) => {
+      const c = counts[i];
+      e.ball.updateWorldMatrix(true, false);
+      const pos = V().setFromMatrixPosition(e.ball.matrixWorld);
+      const sc = V().setFromMatrixScale(e.ball.matrixWorld);
+      const rad = ((e.ball.geometry as THREE.SphereGeometry).parameters?.radius ?? 0.01) * Math.abs(sc.y);
+      const z = Math.max(0.05, pos.clone().sub(camPos).dot(V(0, 0, -1).transformDirection(cam.matrixWorld)));
+      const rpx = (rad / (z * tanV)) * (h / 2);
+      const n = c.I + c.W;
+      return { eye: e, I: c.I, W: c.W, I0: c.I0, px: Math.PI * (rpx * Math.sin(e.a)) ** 2, cx: n ? c.sx / n / w : 0, cy: n ? 1 - c.sy / n / h : 0 };
+    });
+  }
+
   /** the view of a figure: the lens's angle from their chest's front (horizontal) */
   function viewOf(c: CharRef, camPos: THREE.Vector3): { ang: number; view: string } {
     const ch = pWorld(c.bones.chest);
@@ -1640,7 +1824,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return { ang, view: deg > 135 ? 'back' : deg > 90 ? 'three-quarters behind' : deg > 45 ? 'side' : 'front' };
   }
 
-  async function skin(t0: number, t1: number, fps: number, tag = '') {
+  async function skin(t0: number, t1: number, fps: number, tag = '', what: { skin?: boolean; eyes?: boolean } = { skin: true, eyes: true }) {
     const out: QARecord[] = [];
     const seen: Record<string, Record<string, number>> = {};
     const wasFast = api.fast;
@@ -1664,6 +1848,35 @@ export function attachQA(host: QAHost, cin: Cinema) {
         cast ??= findCast(group);
         const on = cast.filter((c) => shown(c.root));
         if (!on.length) continue;
+        // iris-hidden: an eye in view with its white but (nearly) none of its iris, the lids and the head taken out of it
+        if (what.eyes) {
+          const camE = (cin.camera as THREE.PerspectiveCamera).clone();
+          camE.updateMatrixWorld(true);
+          const [ew, eh] = camE.aspect >= 1 ? [SKIN_TOL.px, Math.round(SKIN_TOL.px / camE.aspect)] : [Math.round(SKIN_TOL.px * camE.aspect), SKIN_TOL.px];
+          for (const r of eyePass(on)) {
+            if (r.px < SKIN_TOL.irisMinPx || r.W < SKIN_TOL.irisWhite * r.px) continue;
+            const share = Math.min(1, r.I / r.px);
+            if (share >= SKIN_TOL.irisVisible) continue;
+            const b = r.eye.ball;
+            const p = V().setFromMatrixPosition(b.matrixWorld);
+            const toCam = V().setFromMatrixPosition(camE.matrixWorld).sub(p).normalize();
+            const sock = V(0, 0, 1).transformDirection(b.parent!.matrixWorld);
+            const facing = sock.angleTo(toCam);
+            if (facing > SKIN_TOL.irisFacing) continue;
+            const deg = (x: number) => ((x * 180) / Math.PI).toFixed(0);
+            out.push({
+              t: +t.toFixed(3),
+              kind: 'iris-hidden',
+              a: `${r.eye.actor}.eye${r.eye.side}`,
+              b: tag,
+              depth: +(1 - share).toFixed(3),
+              p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+              view: [+toCam.x.toFixed(3), +toCam.y.toFixed(3), +toCam.z.toFixed(3)],
+              note: `iris ${(share * 100).toFixed(0)}% of a face-on disc in view (${r.I} of ${r.px.toFixed(0)} px at ${ew}x${eh}; ${r.I0} px of it left to the lens by the ball itself; its white ${r.W} px); its socket ${deg(facing)}° from the lens, the eye turned ${deg(b.rotation.y)}° across and ${deg(b.rotation.x)}° down in it; the frame's x ${r.cx.toFixed(3)}, y ${(1 - r.cy).toFixed(3)} from the top`,
+            });
+          }
+        }
+        if (what.skin === false) continue;
         const { code, z, part, w, h, cam } = idPass(on);
         // (how many of each garment piece's solids each pixel's point is inside: the parity test)
         const wind = windPass(on, w, h, cam);

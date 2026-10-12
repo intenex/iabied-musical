@@ -18,6 +18,8 @@
 //            --skin both|land|port|0   skin-through (a figure's skin seen through a crack in its clothes) and cloth-through
 //            (its undershirt through its overshirt, cardigan or robe): an ID pass of the
 //            shot every 1/skinfps s (--skinfps, 10), in each aspect; it runs whenever --kinds is left out or names skin-through.
+//            iris-hidden (an eye in view with its white but under 25% of its iris, the lids and the head taken out of it)
+//            comes from the same pass: --kinds iris-hidden runs the eye pass alone
 //            The report counts each actor's frames by view (back, three-quarters behind, side, front)
 //
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
@@ -84,7 +86,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
 const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap'];
 /** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
-const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through'];
+const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through', 'iris-hidden'];
 const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
 const t0 = performance.now();
 // --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)
@@ -156,7 +158,8 @@ for (const asp of jumpAspects) {
 // ---------------------------------------------------------------- 1c. skin-through: an ID pass of the shot, in each aspect
 //   --skin land|port|both (default both) | 0 (skip); --skinfps N (10)
 const skinAs = args.get('skin') ?? 'both';
-const skinOn = skinAs !== '0' && (!kinds || kinds.includes('skin-through') || kinds.includes('cloth-through'));
+const skinWhat = { skin: !kinds || kinds.includes('skin-through') || kinds.includes('cloth-through'), eyes: !kinds || kinds.includes('iris-hidden') };
+const skinOn = skinAs !== '0' && (skinWhat.skin || skinWhat.eyes);
 const skinAspects = skinOn ? (skinAs === 'both' ? ['land', 'port'] : [skinAs]) : [];
 const skinFps = Number(args.get('skinfps') ?? 10);
 /** each actor's frames on screen by view, per aspect */
@@ -176,7 +179,7 @@ for (const asp of skinAspects) {
       // (a chunk ends just before the next one's first sample; the last includes its end)
       const end = b < to - 1e-6 ? b - 0.5 / skinFps : b;
       const r = (await Promise.race([
-        page.evaluate(([x, y, f, tg]) => window.__toyQA!.skin(x, y, f, tg), [a, end, skinFps, asp] as const),
+        page.evaluate(([x, y, f, tg, sk, ey]) => window.__toyQA!.skin(x, y, f, tg, { skin: sk, eyes: ey }), [a, end, skinFps, asp, skinWhat.skin, skinWhat.eyes] as const),
         new Promise((_, rej) => setTimeout(() => rej(new Error(`skin chunk ${a.toFixed(1)} s timed out`)), CHUNK_TIMEOUT)),
       ])) as { recs: QARecord[]; seen: Record<string, Record<string, number>> };
       all.push(...r.recs);
@@ -333,6 +336,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'face-away') return `${((d * 180) / Math.PI + 90).toFixed(0)}° from the lens`;
   if (i.kind === 'edge-prop') return `${(d * 100).toFixed(0)}% in frame`;
   if (i.kind === 'skin-through' || i.kind === 'cloth-through') return `${(d * 100).toFixed(1)} cm patch`;
+  if (i.kind === 'iris-hidden') return `${(d * 100).toFixed(0)}% of the iris hidden`;
   if (i.kind === 'strobe' || i.kind === 'snap') return `${d.toFixed(1)} px between sub-frames`;
   return `${(d * 100).toFixed(1)} cm`;
 };
