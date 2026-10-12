@@ -2,11 +2,12 @@
 
 **Builder:** `show-score` (briefed by the director). **Brief:** [docs/show-music.md](../../show-music.md) §2, the eight cues A-H. The user decided (2026-10-11) the score is written by us, in code, and rendered with real sample libraries, not made with Suno.
 
-## State (2026-10-11)
+## State (2026-10-12)
 
-- **Phase 1, the test: cue A `midnight-kitchen` under scene 02 "So Far" (A Fable). Done and accepted by the director; the user is listening.** Two levels went out: A (the brief: -24 LU under the lines) and B (+3 dB: -21 LU, the vamp's level). **B is the default** unless the user says otherwise. Test files: the session scratchpad `show-score/test/`.
-- **Phase 2 (now): cue F `the-kettle`** (14 The Kettle; 16 Alarmist until the fight breaks), with a test mix of 14 from the 14 r1 film; then **cue C `small-hours`** (06; 13 after lamp-on; the end of 16; 18).
-- **Held:** the `score:` front-matter key in tools/voice, until the user answers on the test. Then re-mixing every scene.
+- **Cue A `midnight-kitchen` (02): done.** The user is listening; A (-24 LU under the lines) or B (+3 dB) is their call, and **B is the default**. The corrected test files are in the session scratchpad `show-score/test-r6/`: an MIDI-overlap bug had cut 8 piano notes and a cello note in the first files.
+- **Cue F `the-kettle` (14): done, test sent.** It is mixed under 14 r1 (262265a4) at level B, in the scratchpad `show-score/test-f/`: the cue alone, the film, the phone cut, the reports and the PNGs.
+- **Waiting:** cue C `small-hours` starts after the user has heard F. Scene 16 (F until the fight, C after) is fitted then.
+- **Held:** the `score:` front-matter key in tools/voice, until the user answers on A/B. Then re-mixing every scene.
 
 ## The toolchain (outside the repo, never committed)
 
@@ -15,6 +16,8 @@
   - Source: `~/.local/share/iabied-score/src/sfizz` (github.com/sfztools/sfizz at f5c6e29), the original file kept as `clients/sfizz_render.cpp.orig`; `bin/sfizz_render` links to `src/sfizz/build/library/bin/sfizz_render`.
   - Rebuild after a fresh checkout: `cd ~/.local/share/iabied-score/src/sfizz && patch -p1 < <repo>/tools/score/sfizz-f32.patch && cd build && ninja sfizz_render` (just the client relinks, seconds).
 - **sfizz `--use-eot` stops at the last event it plays**, not at the end-of-track's delay: `tools/score/sampler.py` writes an unused controller (CC 102) at the file's end so the ring-out renders.
+- **sfizz's offline streaming is unreliable:** under load a voice could go silent after its preloaded head (about 0.2 s). Every resolved map starts `hint_ram_based=1` (whole samples in RAM; the felt piano takes about 7 s to load). Every render is checked note by note and redone if a note is silent.
+- **One note per key at a time:** a MIDI note-off ends every voice on its key, so `realize()` ends a note just before the next strike of its key.
 
 ## In the repo
 
@@ -51,6 +54,9 @@ $PY -m tools.score.qa scene MIX --final FILM.mp4
 - **Level:** "24 LU under the dialogue, another ~6 dB under each line" is read as -24 LU under the lines and -18 LU in the pauses (`SCORE_GAP_LU`). The duck holds through gaps under 0.7 s, so it never pumps in quick back-and-forth. Measured at the spec, the score is 6-14 dB under 02's room tone in every band, so there is also a +3 dB mix (`--gap-lu -15`: -21 LU under the lines, the level of the existing vamp).
 - The new mix is built from the scene's own buses; the rebuild of the live mix matches it to -113.6 dB, so the new film differs from the live one only by the score.
 
+- **Cue F under 14:** F minor at 104.89 BPM on No. 14's vamp grid. No. 14's take really is F minor at 104.96; its score.ts and the brief are corrected. The kettle's hiss (34.98 s) is a `Writer.hit`, placed one frame after the first frame that shows it, plus 5 ms for the felt piano's key-thump lead. The QA measures it in the part's own stem plus the final file's lag: +1.02 frames. Its crescendo is trimmed 1.5 dB in the scene (`cue.fit(..., gain_db=-1.5)`), so it runs from -27 LU under the opening lines to -17 at the peak.
+- **Sample maps:** sustained samples are level-evened by measurement. The felt piano and the bass sound on their note-on (Salamander's onset offsets, and the bass trimmed to its measured onsets).
+
 ## Next step
 
-Compose cue F `the-kettle` against 14's timing (`spot book-14`). The kettle starts to hiss at 34.98 s in 14: any accent there lands one frame after it (a `picture=` mark; the QA checks it in the decoded film). Then the 14 test mix from `out/scenes/book-14_1920x1080.mp4` once the 14 r1 film exists, then cue C. tools/voice integration waits for the user.
+Stop and wait for the director. Then, once the user has heard F: cue C `small-hours` (06, 13 after lamp-on, the end of 16, 18), fitted like F with `spot`. After that, scene 16 (F until "I'm counting her.", C from the 1.5 s beat at 35.66 s). Hold tools/voice integration until the user answers on A/B.
