@@ -186,6 +186,15 @@ const HAND_LEN = 0.098;
 const REST_IN = 0.85;
 /** how high over the table's top the wrists carry the hands on and off it as a sit ends or a stand-up begins (m at S 1.45) */
 const SIT_ARC = 0.07;
+/**
+ * a seated hand between the lap and the table top (a rest pose's change, or the sit's arms into one) goes the way the
+ * sitting arms do, up off the lap, across over the top and down onto it, by how far under the top one end is (from
+ * `under` under it, m), how far onto it the other (within `on` of it), and how far the straight way would pass under
+ * the top's level plus `clear` within the hand's length of its edge (taken up over `dip`, m): mixed straight, June's hand
+ * from her lap to the table went in through the table's end and its push threw the hand 9 cm up inside a frame, 16 at
+ * 9.4 s; arced where the straight way already cleared the edge, the hand flew to her lap at 6 m/s, 13 at 7.5 s
+ */
+const LAP_ARC = { under: 0.02, on: 0.01, clear: 0.04, dip: 0.02 };
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
 /** sitting, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it) */
@@ -1630,7 +1639,7 @@ export class Performer {
       else if (restK > 0) {
         const rest: BodyPose = { ...body, spine: { ...body.spine } };
         this.restPose(plan, rest, t, seatO);
-        body.arms = mixArms(body.arms, rest.arms, restK);
+        body.arms = lapMix(c, body.arms, rest.arms, restK);
         const l0 = body.spine?.lean ?? 0;
         body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK };
         const h = this.headAdd.get(rest);
@@ -2133,7 +2142,7 @@ export class Performer {
     const B = this.restArms(plan, body, cur, seat, t);
     const T0 = this.restArms(plan, body, 'table', seat, t);
     const mixA = (x: ReturnType<Performer['restArms']>, y: ReturnType<Performer['restArms']>, k: number) => ({
-      arms: mixArms(x.arms, y.arms, k),
+      arms: lapMix(plan.c, x.arms, y.arms, k),
       lean: x.lean + (y.lean - x.lean) * k,
       head: { yaw: x.head.yaw + (y.head.yaw - x.head.yaw) * k, pitch: x.head.pitch + (y.head.pitch - x.head.pitch) * k, roll: x.head.roll + (y.head.roll - x.head.roll) * k },
     });
@@ -2166,14 +2175,10 @@ export class Performer {
   private sitArms(c: ToyCharacter, H: { L: ArmPose; R: ArmPose }, T: { L: ArmPose; R: ArmPose }, b: number): { L: ArmPose; R: ArmPose } {
     if (b <= 0) return H;
     if (b >= 1) return T;
-    const carry = TABLE.top + SIT_ARC * (c.S / 1.45);
-    const kUp = ss(0.72, 1, b), kOut = ss(0.3, 0.78, b), kDown = ss(0, 0.38, b), kq = ss(0.2, 0.75, b);
+    const kq = ss(0.2, 0.75, b);
     const m = (h: ArmPose, t: ArmPose): ArmPose => {
-      const yTable = t.wrist.y + (Math.max(carry, t.wrist.y) - t.wrist.y) * (1 - kUp);
-      const wrist = h.wrist.clone().lerp(t.wrist, kOut);
-      wrist.y = h.wrist.y + (yTable - h.wrist.y) * kDown;
       return {
-        wrist,
+        wrist: arcWrist(c, h.wrist, t.wrist, b),
         hand: h.hand.clone().slerp(t.hand, kq),
         pole: (h.pole ?? V(0, -1, 0)).clone().lerp(t.pole ?? V(0, -1, 0), b),
         fingers: mixFingers(h.fingers ?? HANDS.relaxed, t.fingers ?? HANDS.relaxed, kq),
@@ -3980,6 +3985,44 @@ const APPROX_HEAD = { seat: { june: [-0.024, 0.731], felix: [-0.01, 0.772] } as 
 /** the actors' states of a frame (for who holds what), or null */
 function f0Props(f: StageFrame | null) {
   return f ? f.state.actors : null;
+}
+
+/** a wrist b of the way from hanging (h) to on the table (t), on the sitting arms' arc over the table's edge (sitArms) */
+function arcWrist(c: ToyCharacter, h: THREE.Vector3, t: THREE.Vector3, b: number) {
+  const carry = TABLE.top + SIT_ARC * (c.S / 1.45);
+  const kUp = ss(0.72, 1, b), kOut = ss(0.3, 0.78, b), kDown = ss(0, 0.38, b);
+  const yTable = t.y + (Math.max(carry, t.y) - t.y) * (1 - kUp);
+  const w = h.clone().lerp(t, kOut);
+  w.y = h.y + (yTable - h.y) * kDown;
+  return w;
+}
+
+/** two seated arm poses mixed u of the way, a hand between the lap and the table top on the arc over its edge (LAP_ARC) */
+function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
+  const out = mixArms(a, b, u);
+  if (u <= 0 || u >= 1) return out;
+  const under = (p: THREE.Vector3) => 1 - ss(TABLE.top - LAP_ARC.under, TABLE.top, p.y);
+  const on = (p: THREE.Vector3) => ss(TABLE.top - LAP_ARC.on, TABLE.top + LAP_ARC.on, p.y);
+  // (how far the straight way from p to q passes under the top's level within the hand's length of its edge, softly)
+  const [x0, z0, x1, z1] = TABLE.rect;
+  const handIn = HAND_LEN * c.S;
+  const dipOf = (p: THREE.Vector3, q: THREE.Vector3) => {
+    let d = 0;
+    for (let i = 0; i <= 16; i++) {
+      const v = p.clone().lerp(q, i / 16);
+      const inside = Math.min(v.x - x0, x1 - v.x, v.z - z0, z1 - v.z) + handIn;
+      d = Math.max(d, (TABLE.top + LAP_ARC.clear - v.y) * ss(-0.02, 0.02, inside));
+    }
+    return ss(0, LAP_ARC.dip, d);
+  };
+  for (const s of ['L', 'R'] as const) {
+    const x = a[s].wrist, y = b[s].wrist;
+    const wUp = under(x) * on(y), wDown = under(y) * on(x);
+    const wD = wUp > 0 || wDown > 0 ? dipOf(x, y) : 0;
+    if (wUp * wD > 0) out[s].wrist.lerp(arcWrist(c, x, y, u), wUp * wD);
+    if (wDown * wD > 0) out[s].wrist.lerp(arcWrist(c, y, x, 1 - u), wDown * wD);
+  }
+  return out;
 }
 
 function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
