@@ -1,0 +1,55 @@
+--- a/clients/sfizz_render.cpp
++++ b/clients/sfizz_render.cpp
+@@ -70,6 +70,7 @@
+     bool verbose { false };
+     bool help { false };
+     bool useEOT { false };
++    bool useF32 { false };
+     int quality { 2 };
+     int polyphony { 64 };
+ 
+@@ -84,6 +85,7 @@
+         ("v,verbose", "Verbose output", cxxopts::value(verbose))
+         ("log", "Produce logs", cxxopts::value<std::string>())
+         ("use-eot", "End the rendering at the last End of Track Midi message", cxxopts::value(useEOT))
++        ("f32", "Write 32-bit float WAV instead of 16-bit PCM", cxxopts::value(useF32))
+         ("h,help", "Show help", cxxopts::value(help))
+     ;
+     auto params = [&]() {
+@@ -181,10 +183,10 @@
+     drwav outputFile;
+     drwav_data_format outputFormat {};
+     outputFormat.container = drwav_container_riff;
+-    outputFormat.format = DR_WAVE_FORMAT_PCM;
++    outputFormat.format = useF32 ? DR_WAVE_FORMAT_IEEE_FLOAT : DR_WAVE_FORMAT_PCM;
+     outputFormat.channels = 2;
+     outputFormat.sampleRate = sampleRate;
+-    outputFormat.bitsPerSample = 16;
++    outputFormat.bitsPerSample = useF32 ? 32 : 16;
+ 
+ #if !defined(_WIN32)
+     drwav_bool32 outputFileOk = drwav_init_file_write(&outputFile, outputPath.c_str(), &outputFormat, nullptr);
+@@ -211,8 +213,9 @@
+             fmidi_player_tick(midiPlayer.get(), increment);
+         synth.renderBlock(audioBuffer);
+         sfz::writeInterleaved(audioBuffer.getConstSpan(0), audioBuffer.getConstSpan(1), absl::MakeSpan(interleavedBuffer));
+-        drwav_f32_to_s16(interleavedPcm.data(), interleavedBuffer.data(), 2 * blockSize);
+-        numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedPcm.data());
++        if (useF32) numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedBuffer.data());
++        else { drwav_f32_to_s16(interleavedPcm.data(), interleavedBuffer.data(), 2 * blockSize);
++        numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedPcm.data()); }
+         writeLogLine();
+     }
+ 
+@@ -221,8 +224,9 @@
+         while (averagePower > 1e-12f) {
+             synth.renderBlock(audioBuffer);
+             sfz::writeInterleaved(audioBuffer.getConstSpan(0), audioBuffer.getConstSpan(1), absl::MakeSpan(interleavedBuffer));
+-            drwav_f32_to_s16(interleavedPcm.data(), interleavedBuffer.data(), 2 * blockSize);
+-            numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedPcm.data());
++            if (useF32) numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedBuffer.data());
++            else { drwav_f32_to_s16(interleavedPcm.data(), interleavedBuffer.data(), 2 * blockSize);
++            numFramesWritten += drwav_write_pcm_frames(&outputFile, blockSize, interleavedPcm.data()); }
+             writeLogLine();
+             averagePower = sfz::meanSquared<float>(interleavedBuffer);
+         }
