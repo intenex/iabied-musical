@@ -110,6 +110,14 @@ const CITY_KICK_JUNE = 0.35;
  */
 const SKIN_DAY_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskinday')?.split(',').map(Number) : undefined;
 const SKIN_DAY = { direct: SKIN_DAY_Q?.[0] ?? 0.7, key: SKIN_DAY_Q?.[1] ?? 0.9, near: 0.6, far: SKIN_DAY_Q?.[2] ?? 3.2 };
+/**
+ * the dawn (19 at 6:38): the sun's beam through the window lights the face it reaches (Felix at his seat, 0.42-0.50);
+ * a face in its shade (June, the window behind her) read 0.28-0.33 beside him in alternating closes, two skin tones.
+ * Out of the beam the warm key from the camera side takes `k` more (× the dawn), June's closes about a fifth under his,
+ * the sun still his. `&toyskindawn=k` overrides (look-dev)
+ */
+const SKIN_DAWN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskindawn') : null;
+const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 0.8 };
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
@@ -1870,6 +1878,12 @@ class ToyLook implements Look {
       // its lit cheek at about two-thirds of the lamp's instead of a third (10 after the switch, 13's dark opening read as
       // a much deeper brown, another person rather than a dark room)
       if (lit < 1) eCol.add(new THREE.Color(...DARK_FILL.col).multiplyScalar(DARK_FILL.k * (1 - lit)));
+      // (the dawn: a face the sun doesn't reach through the window takes more of the warm key: SKIN_DAWN)
+      if (ns.dawn > 0 && ns.sunDir.z < -1e-3) {
+        const q = eye.clone().addScaledVector(ns.sunDir, (WINDOW.glassZ - eye.z) / ns.sunDir.z);
+        const sun = q.x > WINDOW.x0 && q.x < WINDOW.x1 && q.y > WINDOW.y0 && q.y < WINDOW.y1 ? 1 : 0;
+        eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(SKIN_DAWN.k * ns.dawn * (1 - sun) * lit));
+      }
       const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
       const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
       c.setKey(eI > 0.005 ? eDir : null, eCol);
