@@ -34,6 +34,7 @@
     {"film": "book-16~the-number", "commit": "a8507bc3"},
     {"film": "book-17", "commit": "262265a4"},
     {"film": "book-17~china", "commit": "bf057767"},
-    {"film": "book-18", "commit": "bf057767"}
+    {"film": "book-18", "commit": "bf057767"},
+    {"film": "book-18~enforce", "commit": "bf057767"}
   ]
 }
