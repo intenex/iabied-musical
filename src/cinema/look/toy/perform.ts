@@ -81,6 +81,12 @@ const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /**
+ * a one-handed put-down lets go of the body's clearance over the carry's last part (from this share of it): the prop is let
+ * go of where the set lays it, so a push still on at the release stepped the hand to the spot inside a frame (June's
+ * kettle on its trivet in 16 at 1.2 s, 0.7 cm with its steam out of the box, 11 cm with it)
+ */
+const PUT_CLEAR_FADE = 0.75;
+/**
  * a reach the posed hand may lean in further for: its hands, the most extra lean. A put-down's withdraw gives `at`, the
  * hands where they let go, and `scale`, the withdraw's envelope: the lean is reckoned as if the hands were still there and
  * eased out by it (reckoned on the hands coming away, it chased them back at their own speed, ten times over through a
@@ -2446,7 +2452,9 @@ export class Performer {
             a.wrist.copy(holdPose.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
             a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
             a.fingers = holdPose.fingers;
+            const wFree = a.wrist.clone();
             this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
+            a.wrist.lerp(wFree, ss(PUT_CLEAR_FADE, 1, u));
             this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
