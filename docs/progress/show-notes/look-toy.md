@@ -58,6 +58,13 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
     - 10 0-33.4 s: 245 -> 0. Sheets: `<M>/toy-cloth/robe/final/`.
     - Tools: `hangs.mts`/`hangpt.mts`/`thighs.mts` (posed joints and QA points in the hips' frame); the `qacam` debug view (`&toyqa=1&qacam=...`).
   - **10197969, far-tap occlusion (`AO_FAR`).** In an empty bin the sculpt's field is only the distance to the nearest box, so the 5-tap bake's far taps (7.5 cm) read phantom cloth: round blots on Felix's rolled cuffs and forearms. The sleeves' and bare forearms' Tagged now have an 8 cm margin. Shading only. Check with `matdbg.patch` mode 1; `rollao.mts`, `taps.mts`, `probe.mts` trace a vertex's taps.
+  - **5c8b7636, the robe's front falls flat (no bust; 10's blocker).** The V opened down to the belt and split his belly into two mounds.
+    - `OK_WRAP`: the wrap crosses on his lower chest.
+    - `OK_FRONT`: the robe and top are built on 0.4 of his belly, and `okSides` draws both in 1.07 times just over the belt.
+    - `OK_CINCH`: gathers across the front.
+    - `BELT`: the tie is flat and sunk, under 0.064 from the hanging sleeve; that fixed the tick.
+    - 10: 0. Sheets: `robe/final3/`.
+    - A before frame must be rendered from current main: other builders' pose commits move the sleeves.
   - **b9a63c3a, the robe gathers into its belt.** Each skirt point is turned by its thigh's share of its weight, not the whole turn (that drew in the front under the belt: a shelf and an apron-like panel). The narrowing holds across the hands only. `OK_CINCH` draws the robe in 8 mm at the belt. 10: 0. Sheets: `<M>/toy-cloth/robe/final2/` (old | d54a9b57 | b9a63c3a).
 - **Renders under load:** use `&toysamples=4` for look checks (the adaptive cap stalls a frame for tens of minutes). Run one headless job at a time, in the foreground (the director's rule).
   - At 4 samples a moving hand renders as 4 stepped copies, which look like banding (13 at 66.5 s). Check with `&toysamples=1` before calling it a shading defect.
@@ -66,7 +73,6 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
   - The arm straight out sideways (60-90 deg: Felix 17-163, June 35-218 points under the arm), low priority: no film has it.
   - Jagged slivers along the tube/body crossing, extreme close-ups only.
   - toy-props' three cloth items (09b 4.9-5.9 s, 09 29.3 s, 13 66.5 s) are the tops in their own garments' designed open fronts, framed by an arm or the spoon (accepted). Proof: with the top hidden (`&toyhide=top`) the slot's floor shows.
-  - Okafor's side lobes above the belt (the director: low priority). `lobes.patch` narrows them and the top in step, but brings the sleeve/body crossing to the belt's end as a dark tick; not landed.
   - The arm straight out sideways: no film has it (14-19 stage only a point and rub-eyes); closed by the director. The crossing sliver stays (invisible at shot scale).
 
 ## toy-cast now
