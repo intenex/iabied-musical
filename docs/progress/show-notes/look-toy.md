@@ -77,15 +77,10 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
 
 ## toy-cast now
 
-Owner: **toy-cast** (character, rig, bake, worker, poses, perform and the labs; sculpt and materials went to toy-cloth on 2026-10-11), since 2026-10-10. Scratch `<M>/toy-cast/` (`<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/db9723b4-f8ad-4c0f-a332-81ee67adbbf8/scratchpad`).
-- **Running jobs:** one headless job at a time (toy-qa, frames or render), `--workers 2` or fewer, in the foreground (the director's rule). `tools/qa1.sh <tag> <base> <video>` runs jump, strobe and snap on one film into `qa-<tag>/`.
-- **Worktrees:** `wt` :5193, `wt2` :5194 (HEAD, the baseline), `wt3` :5195 (the state under test), `wt5` :5189 (debug builds: `split2/dbg.py` adds `fing` to the pose log). `wt4` :5196 is idle.
-- **Tools** (`<M>/toy-cast/tools/`):
-  - `posejump.mts book-NN t0 t1 --step 0.002 --rel --stages`: poses the scene on a fine grid (no render). It finds a pop and the stage that made it.
-  - `fing.mts` and `fstep.py`: the fingers, wrist quaternions and stage wrists per sub-frame. `stw.mts`: the stage wrists at given times. `elb.mts`: the elbows.
-  - `rates.sh` / `yaw.mts`: the largest hip, shoulder and face yaw rates. `face.mts`, `headrate2.mts`: head speeds. `lookarr.mts` + `latable2.py`: eye-line arrivals.
-  - `reachdbg.mts`, `tabledbg.mts`, `leanst.mts`: the reach, table and lean passes. `ahp.mts`: approxHeadPure against the posed head. `snsum.py`, `tot.py`: QA summaries.
-- **Committing a class:** `split2/mk.sh <classes> <dir>` builds a file state onto HEAD from the class scripts. `split/commit_state.sh <dir> "<msg>"` commits perform.ts and character.ts from that state through a private index, then pushes.
+**Resume here (2026-10-12, before the move to a new Mac):** the re-release batch renders from 83b9c6ff (the acting pass). Nothing of the cast's is uncommitted. Two pieces of work live as patches, each with a header line and applying on HEAD with `git apply`: `docs/progress/show-notes/patches/toy-cast-eyeback.patch` (the parked from-behind eye, EYE_BACK, character.ts: not working yet, its renders came out identical to HEAD) and `toy-cast-markslotpure.patch` (class S, perform.ts, held: re-test 06 first). The cast's checks are in `tools/toycast/` (repo-relative; output in `out/toycast`, or `$TOYCAST_OUT`): `qa1.sh <tag> <base> <video>`, `irisall.sh`, `protoqa.sh <base> [tag]` (every film and side), `posediff.mts <video> <A> <B>`, `camcmp.mts <video> <A> <B>` (`VERB=1`), `face.mts`, `headh.mts`, `motion.mts` + `speedplot.py`/`angleplot.py`, `posejump.mts` (`--base`), `chunk2.sh`/`stack.sh`, `lookat.mts`/`blk.mts`/`ahp2.mts` (node only, `scene.mts`). The scratch worktrees and the class scripts under the old scratchpad are gone; a change is now one edit on a worktree at HEAD (one vite server per worktree), QA'd before/after with the tools above.
+
+Owner: **toy-cast** (character, rig, bake, worker, poses, perform and the labs; sculpt and materials went to toy-cloth on 2026-10-11), since 2026-10-10.
+- **Running jobs:** one headless job at a time (toy-qa, frames or render), `--workers 2` or fewer, in the foreground (the director's rule).
 - **Accepted since 2026-10-11** (each QA'd jump + strobe + snap on every film):
   - 2e5c1f88: expressions eased over windows (`EXPR_EASE`, the exact integral of the actor's grid). Expression snaps went from 149 to 15.
   - 369abe09: the reading pose's NaN when a read has no end.
