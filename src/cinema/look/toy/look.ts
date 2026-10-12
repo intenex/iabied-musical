@@ -887,7 +887,7 @@ class ToyLook implements Look {
   private insertCenter(f: StageFrame, holds: PropHold[]): THREE.Vector3 | null {
     const name = (f.shot as { prop?: string }).prop;
     const p = name ? this.set.prop(name) : null;
-    const bx = name ? this.localBox(name) : null;
+    const bx = name ? this.insertBox(name) : null;
     if (!name || !p || !bx || FIXED_INSERTS[name]) return null;
     const h = holds.find((x) => x.prop === name && x.grip);
     let obj: THREE.Matrix4;
@@ -1097,7 +1097,7 @@ class ToyLook implements Look {
   private insertCam(f: StageFrame, base: CamPose, P: boolean, holds: PropHold[], planned?: number, search = false, blocksOnly = false, extraBlocks?: number[]): (CamPose & { ang?: number; blocks?: number[] }) | null {
     const name = (f.shot as { prop?: string }).prop;
     const p = name ? this.set.prop(name) : null;
-    const bx = name ? this.localBox(name) : null;
+    const bx = name ? this.insertBox(name) : null;
     if (name && FIXED_INSERTS[name]) return this.fixedInsertCam(name, f, base, P);
     if (!name || !p || !bx) return null;
     const h = holds.find((x) => x.prop === name && x.grip);
@@ -1519,9 +1519,19 @@ class ToyLook implements Look {
     this.shapes.set(name, kept);
     return kept;
   }
-  /** a prop's bounding box in its own frame (measured once from its meshes) */
-  private localBox(name: string) {
-    if (this.boxes.has(name)) return this.boxes.get(name)!;
+  /**
+   * an insert's prop's box: with its effect meshes in the films pinned before they were left out (APPROVED_RULES fx),
+   * as those were released (01's ice-cube insert came 0.348 m from the glass in 01 r4, 0.272 m once its contact
+   * shadow was left out: the glass's base cropped and the hand swamping it, the director 2026-10-12)
+   */
+  private insertBox(name: string) {
+    const id = this.scene.id;
+    return this.localBox(name, !FORCE_CAM && !!APPROVED_PLANS[id] && !APPROVED_RULES[id]?.fx);
+  }
+  /** a prop's bounding box in its own frame (measured once from its meshes; with its effect meshes if `fx`) */
+  private localBox(name: string, fx = false) {
+    const key = fx ? `${name}|fx` : name;
+    if (this.boxes.has(key)) return this.boxes.get(key)!;
     const p = this.set.prop(name);
     let out: THREE.Box3 | null = null;
     if (p) {
@@ -1532,13 +1542,13 @@ class ToyLook implements Look {
         const g = (o as THREE.Mesh).geometry;
         // (a prop's effect meshes, userData.fx from the set, aren't its body: the kettle's steam plane made it 0.735 m
         // tall and 0.45 m wide, and the hands kept clear of that pushed June's hand 35 cm forward in 16's put-down)
-        if (!(o as THREE.Mesh).isMesh || !g || o.userData.fx) return;
+        if (!(o as THREE.Mesh).isMesh || !g || (o.userData.fx && !fx)) return;
         if (!g.boundingBox) g.computeBoundingBox();
         box.union(g.boundingBox!.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
       });
       if (!box.isEmpty()) out = box;
     }
-    this.boxes.set(name, out);
+    this.boxes.set(key, out);
     return out;
   }
 

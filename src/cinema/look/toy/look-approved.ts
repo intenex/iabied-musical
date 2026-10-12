@@ -42,18 +42,19 @@ export interface ApprovedWide {
 /** a released shot matches an entry when its start is within this of the entry's (s) */
 export const APPROVED_T0 = 0.25;
 /**
- * the wides' rules a film was released with, where it was released after they came in (look.ts): `whole`, the whole
- * heads in a wide (WIDE_WHOLE and wideFit, 6f82de6c); `next`, a follow's last second on the next shot's subject
- * (FOLLOW_NEXT, 3aeb7edf). A pinned film without an entry plays the wides as before both
+ * the rules a film was released with, where it was released after they came in (look.ts): `whole`, the whole heads in
+ * a wide (WIDE_WHOLE and wideFit, 6f82de6c); `next`, a follow's last second on the next shot's subject (FOLLOW_NEXT,
+ * 3aeb7edf); `fx`, an insert's prop measured without its effect meshes (the glass's contact shadow, f79659fc: insertBox).
+ * A pinned film without an entry plays as before them
  */
-export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean }> = {
+export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; fx?: boolean }> = {
   'book-11': { whole: true },
   'book-11~balance': { whole: true },
-  'book-13': { whole: true, next: true },
-  'book-13~ai-checks-ai': { whole: true, next: true },
-  'book-10': { whole: true, next: true },
-  'book-16': { whole: true, next: true },
-  'book-16~the-number': { whole: true, next: true },
+  'book-13': { whole: true, next: true, fx: true },
+  'book-13~ai-checks-ai': { whole: true, next: true, fx: true },
+  'book-10': { whole: true, next: true, fx: true },
+  'book-16': { whole: true, next: true, fx: true },
+  'book-16~the-number': { whole: true, next: true, fx: true },
 };
 export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   "book-01": [
