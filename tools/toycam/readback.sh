@@ -18,7 +18,7 @@ git -C $W checkout -q --detach -f $c || exit 1
 sleep 15; curl -s -o /dev/null http://127.0.0.1:$port/; sleep 3
 cd $ROOT
 for v in "$@"; do
-  O=$OUT/book-$v; mkdir -p $O; rm -f $O/*
+  O=$OUT/book-$v; mkdir -p $O; rm -f $O/*(N)
   if [[ $v == *~* ]]; then R=$W npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} > $O/shots.txt; else R=$W npx tsx tools/toycam/shots.mts $v > $O/shots.txt; fi
   ts=$(awk '$4!="establish" && $4!="wide" {printf "%s%.3f", (c++?",":""), $2+0.02}' $O/shots.txt)
   for asp in land port; do
