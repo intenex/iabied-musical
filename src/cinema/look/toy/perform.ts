@@ -521,8 +521,14 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const step = L / n;
   const m = n + 1;
   const per = L / m;
-  const k = Math.min(m, Math.floor(D / per) + 1);
-  const w = clamp((D - (k - 1) * per) / per, 0, 1);
+  // (each step's stretch of the body's travel ends with the pelvis midway between the feet, so the first is half a step
+  // and the closing one too: in equal stretches of L / (n + 1) the pelvis ran 0.8 of a step past the foot still at the
+  // start and the hips sank 10-15 cm to keep it in reach, the trailing shin back into the counter, 14's June leaving the
+  // stove at 13.25 s)
+  const bound = (j: number) => (j <= 0 ? 0 : j >= m ? L : (j - 0.5) * step);
+  let k = 1;
+  while (k < m && D >= bound(k)) k++;
+  const w = clamp((D - bound(k - 1)) / Math.max(1e-6, bound(k) - bound(k - 1)), 0, 1);
   const wNow = w;
   const moverOf = (j: number): 'L' | 'R' => (j === m ? (n % 2 === 1 ? second : first) : j % 2 === 1 ? first : second);
   const mover: 'L' | 'R' = moverOf(k);
@@ -655,7 +661,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const pelvis = V(px, Dm.hip * 0.985 + (Dm.hip * -0.01 - 0.014 + 0.016 * bob) * carry, pz);
   if (moving) {
     const endY = (wv: number) => {
-      const Dv = clamp((k - 1 + wv) * per, 0, L);
+      const Dv = clamp(bound(k - 1) + wv * (bound(k) - bound(k - 1)), 0, L);
       const av = along(path, Dv), uv = Dv / L;
       const yv = lerpAngle(lerpAngle(yawIn, heading(Dv), kIn(uv)), yawOut, ss(0.78, 1, uv));
       return legReachY(c, V(av.x, Infinity, av.z), yv, { L: footAt('L', wv), R: footAt('R', wv) });
