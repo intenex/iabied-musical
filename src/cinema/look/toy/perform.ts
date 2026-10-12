@@ -2189,19 +2189,21 @@ export class Performer {
     if (typeof location !== 'undefined' && location.search.includes('toyrestdebug')) console.warn(`[toy-rest] ${plan.id} t ${t.toFixed(2)} ${prev}→${cur} u ${u.toFixed(2)} talk ${this.speakingAt(plan.id, t).toFixed(2)}`);
     // talking: no chin-on-hand (blend it back to the table while a line is spoken)
     const talk = this.speakingAt(plan.id, t);
-    const A = this.restArms(plan, body, prev, seat, t);
-    const B = this.restArms(plan, body, cur, seat, t);
     const T0 = this.restArms(plan, body, 'table', seat, t);
     const mixA = (x: ReturnType<Performer['restArms']>, y: ReturnType<Performer['restArms']>, k: number) => ({
       arms: lapMix(plan.c, x.arms, y.arms, k),
       lean: x.lean + (y.lean - x.lean) * k,
       head: { yaw: x.head.yaw + (y.head.yaw - x.head.yaw) * k, pitch: x.head.pitch + (y.head.pitch - x.head.pitch) * k, roll: x.head.roll + (y.head.roll - x.head.roll) * k },
     });
-    let R = mixA(A, B, u);
-    const chinW = (prev === 'chin' ? 1 - u : 0) + (cur === 'chin' ? u : 0);
-    // (by the chin's own share: all or nothing on any share at all, a chin-on-hand coming in while she talked threw both
-    // arms from the lean-back to the table at once, 17 cm inside a frame: June in 02-05 at 9.67 and 18.73 s)
-    if (talk > 0 && chinW > 0) R = mixA(R, T0, talk * Math.min(1, chinW));
+    // (a chin-on-hand end of the change is the table while she talks, by the talk: mixed toward the table afterwards, by the
+    // chin's share, the hand still rose part of the way to the chin and came down again, at her chest with its wrist limp,
+    // 01~why-quit at 10.1 s; all or nothing, on any share of chin at all, both arms jumped from the lean-back to the table at
+    // once, 17 cm inside a frame: June in 02-05 at 9.67 and 18.73 s)
+    const end = (v: RestVariant) => {
+      const x = this.restArms(plan, body, v, seat, t);
+      return v === 'chin' && talk > 0 ? mixA(x, T0, talk) : x;
+    };
+    const R = mixA(end(prev), end(cur), u);
     body.arms = R.arms;
     body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean };
     this.headAdd.set(body, R.head);
