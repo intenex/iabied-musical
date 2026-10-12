@@ -274,7 +274,10 @@ export function buildProps(kit: SetKit): PropParts {
 
   // ---------------------------------------------------------------- Felix's phone (screen on local +y)
   const PW = 0.074, PL = 0.155, PT = 0.009;
-  const phone = rig('phone', gripFrame(v3(0, -1, 0), v3(0, 0, -1), v3(0, PT / 2, 0.01)));
+  // (its foot tipped up off the palm toward the fingers' roots (the back of the hand 0.25 toward the phone's foot): held
+  // flat on the palm, the wrist bent, its foot lay 1.0-1.3 cm into Felix's forearm, 11 at 49-50.1 s; along the phone it
+  // didn't clear, its whole length over the wrist; 02's and 12's holds stay clean)
+  const phone = rig('phone', gripFrame(v3(0, -1, 0.25), v3(0, 0, -1), v3(0, PT / 2, 0.01)));
   kit.add(kit.RB(PW, PT, PL, 0.004, 3), V({ color: 0x2a2d33, rough: 0.35, coat: 0.6, coatRough: 0.2, envI: 0.5 }), phone, [0, PT / 2, 0]);
   // a case with a camera bump on the back
   kit.add(kit.RB(0.026, 0.003, 0.03, 0.006), V({ color: 0x1b1d22, rough: 0.3, coat: 0.6 }), phone, [-0.018, -0.0012, -0.05], [0, 0, 0], { cast: false });
