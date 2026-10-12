@@ -2,6 +2,39 @@
 
 Owner: toy-props. Files: `src/cinema/look/toy/set*.ts`, `src/cinema/look/exterior/*`, `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, the book-20 stage list in `tools/voice/medley.ts`. Peers since 2026-10-10: **toy-cast** owns the cast (character, rig, bake, worker, poses, perform; snaps go to it), **toy-camera** owns `look.ts` (the camera planner, the skin exposure, the grade, the STROBE sampler; strobe residue goes to it), and since 2026-10-11 **toy-cloth** owns `sculpt.ts` and `materials.ts` (figure geometry and garments; skin-through findings go to it, and it sends hashes to re-check). The director owns `src/show/*`, scripts and timing. `<M>` = the director's scratchpad in `docs/progress/show-briefs.md`.
 
+## RESUME HERE (2026-10-13, moving to a new Mac): the re-release batch QA at 83b9c6ff
+
+**State.** The batch QA (the full QA, every kind, iris-hidden included, both aspects) at **83b9c6ff** (toy-cast's acting pass on bf057767 + 262265a4, with my phone 39e32742 and coats 53609841): **the 21 main films are cleared** and reported to the director (accepted classes: portrait occluders the director judges in the renders; the 1 cm laptop graze; cuffs; open fronts; strobe/snap under 4 px; off-screen steps; the whitelisted walks). No white eyes anywhere. Per film (beyond the portrait occluders):
+- 00: clean (camera overspeeds, informational). The 00→01 cut matches (toy-cast, within 1 cm; the director checks the renders).
+- 01: June's left forearm 7 cm into her pelvis at 36.5 s (toy-cast's batch item, not fixed by the acting pass); the box foreground 10% at 27.5-28.1 s and her hand 1 cm into it at 28.6 s (shipped); June in Felix's single 17% at 36.4 s, 10% at 92.4 s (shipped); cuffs 92-94 s; an off-screen toe step at 36.8 s.
+- 02: the laptop graze at 10.25 and 18.1 s; the accepted 7 px cloth speck at 55.9 s port.
+- 03: clean.
+- 04: new: Felix's right hand 1.6 cm into the table top at 30.25 s (one sample; a rest change, toy-cast's).
+- 05: June's cuffs (0-1.6, 25.8-28.1, 43.2-47.4 s port).
+- 06: Felix walking away at 0.8-1.7 s (accepted class); June's eye snap 3.4 px at 33.97 s; June 8% in Felix's close at 1.75 s.
+- 07: clean.
+- 08: Felix walking away at 13.5-14.1 s (accepted); the laptop graze; new small skin 1.4-2.0 cm at 18.1-18.3 s (June's hand sliding onto the table).
+- 09: the open front at 29.3 s; the laptop graze.
+- 09b: the open front at 4.9-5.9 s.
+- 10: June's finger strobe 3.1-3.5 px; cuffs; the coats/door/left-shelf foregrounds; Okafor 12-13% in Felix's single (all accepted).
+- 11: the laptop graze (the phone in Felix's forearm is gone).
+- 12: the 39.4 s cuff; the laptop graze at 4.75 s.
+- 13: cuffs at 4.4-4.8, 61.2-61.6 s; new: a cuff at 6.4 s port, the laptop graze at 18.1 s.
+- 14: the accepted stove-shot foreground; cuffs at 13.2-13.4, 16.6 s.
+- 15: the off-screen wrist step at 13.87 s; Felix's walk to the stove now from 1.57 s (whitelist from 1.5 s, dec5ed9f).
+- 16: the laptop graze at 10.25 and 25.5 s.
+- 17: a cuff at 34.4-34.8 s port.
+- 18: the window framing (accepted); the off-screen face step at 51.4 s; the laptop graze.
+- 19: Felix's right arm 1.1-1.2 cm into his phone at 37.4-37.6 s (the director judges it in the render). (Not yet sent to the director as a batch line.)
+
+**The sides:** 01~why-quit done (clean). **Not yet run:** 03~look-inside (interrupted), 04~real-case, 05~retrain, 06~learn-values, 07~a-little-care, 08~air-gap, 09~speed-limits, 11~balance, 13~ai-checks-ai, 14~warning, 15~the-cures, 16~the-number, 17~china, 18~enforce. Report them to the director in batches of about four, one line each; flag at once only something new and visible (a face, white eyes, a prop or hand through a body by more than 3 cm on screen, a jump).
+
+**Setup on a new machine.** The QA tools are in `tools/toyqa/` (ec3b5a1a, 6c727cc7, cf651322; paths: REPO defaults to the repo, TOYQA_OUT to ~/toyqa-out). They need the worktree `out/wt-props` (`git worktree add --detach out/wt-props HEAD`, then `npm ci` in it) with vite on :5191 (`cd out/wt-props && npx vite --port 5191 --strictPort --host 127.0.0.1`), and for old-commit checks `out/wt-rel` on :5192 the same way. Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`). The director's load rule: one headless job at a time, nice'd.
+
+**The one command that resumes the side QA:**
+`CROPS=0 tools/toyqa/finalqa5.sh 83b9c6ff ~/toyqa-out/batch-83b9 book-03~look-inside book-04~real-case book-05~retrain book-06~learn-values book-07~a-little-care book-08~air-gap book-09~speed-limits book-11~balance book-13~ai-checks-ai book-14~warning book-15~the-cures book-16~the-number book-17~china book-18~enforce`
+then per film `python3 tools/toyqa/qasum5.py ~/toyqa-out/batch-83b9 <film>` (its items; leave out occluders and the informational kinds).
+
 ## Now (2026-10-11): skin-through and strobe, the two new kinds — READ FIRST
 
 **skin-through** (eeaacfb5; `qa.ts` `skin()`, `idPass()`, `SKIN_TOL`; `toy-qa.ts` section 1c, `--skin land|port|both|0`, `--skinfps` 10): the shot's camera (pinhole) renders every mesh flat into a float target, each pixel's code (figure × skin / clothes / the rest, by piece name: skin = head, neck, arms, handL/R, lidU/D; clothes = top, outer, legs, trim) and view depth, plus gl_FrontFacing; then again with the skin hidden. A record: a skin patch with ENCLOSED (75%) or more of its outline its own figure's clothes and under OCCLUDING (30%) of that edge the skin over 4 mm in front ("through a crack"; a hand on a jumper occludes it all round), or an island of skin within POKE (5 mm) outside the clothes' front surface, walled in by them, with 8 core px ("poking out"). Depth = the patch's width (m); the note has the view (back > 135°, three-quarters behind 90-135°, side, front: the lens from the chest's front), px, the frame box. The report counts each actor's frames by view. `&skintol=k:v` overrides. Validated: 06 at 5199702c, 7.3-8.1 s (the director's frame), and it found 2.4-4.2 s and a sleeve crack at 1.0 s; hands on laps (03, 09b) and necks at collars give nothing. Known miss: a crack whose skin joins visible skin in the image (06 15.9 s, Felix's elbow in his rolled sleeve, found with a loose `enclosed:0.6`).
