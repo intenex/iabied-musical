@@ -2448,10 +2448,21 @@ export class Performer {
         // let go, 01's Felix at 28.4 s)
         // (and let go of just above the top, so the fingers pinching its edge never go into the wood: 1.3 cm in, 01 at 28.38 s)
         const landM = spotM && SLAB_TILT.props.has(e.prop) && e.hand !== 'B' ? new THREE.Matrix4().makeTranslation(0, SLAB_TILT.hover * (c.S / 1.45), 0).multiply(spotM) : spotM;
-        const tilt = landM && gUse0 && e.hand !== 'B' ? this.slabTilt(c, s, landM, gUse0, e.prop) : null;
+        // (a page laid face down turns over in the hand over the carry, about its long side through the corner held, so the
+        // hand stays the right way up and lays it from above: turned over with the page, as the set turns it, the hand came
+        // down upside down and its knuckles went 2.5 cm into the table, 19's Felix at 37.5 s)
+        const faceDown = e.prop === 'letter' && e.hand !== 'B' && this.facedownAt(e.prop, e.t + PUT.carry + 0.02);
+        const turned = (g: THREE.Matrix4 | null, k: number) => {
+          if (!g || !faceDown || k <= 0) return g;
+          const p = V().setFromMatrixPosition(g);
+          return new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeRotationY(-Math.PI * k)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(g);
+        };
+        const gTurned = turned(gUse0, 1);
+        const tilt = landM && gTurned && e.hand !== 'B' ? this.slabTilt(c, s, landM, gTurned, e.prop) : null;
         const kTilt = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1;
-        const gUse = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle * kTilt)) : gUse0;
-        const gLand = gUse0 && tilt ? gUse0.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gUse0;
+        const gNow = turned(gUse0, kTilt);
+        const gUse = gNow && tilt ? gNow.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle * kTilt)) : gNow;
+        const gLand = gTurned && tilt ? gTurned.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gTurned;
         const target = landM && gLand ? this.handForGrip(c, s, landM.clone().multiply(gLand), e.prop) : null;
         const goalW = u >= 1 ? this.reachGoals.get(plan.id) : undefined;
         if (goalW?.at && target) goalW.at[s] = { wrist: target.wrist.clone(), hand: target.hand.clone() };
