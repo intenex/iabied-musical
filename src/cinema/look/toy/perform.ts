@@ -4,7 +4,7 @@ import type { ActorState } from '../../../show/stage/blocking.ts';
 import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
-import { MARK_POS, SEATS, TABLE, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
+import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
 import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
@@ -72,6 +72,12 @@ const FORE_CLEAR = 0.002;
 const FORE_EDGE = 0.015;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
 const PUT_OFF = { out: 0.07, up: 0.05 };
+/**
+ * a prop held by a handle over its top (the kettle) let go of: the hand comes up off the handle and back toward the holder
+ * first (m at S 1.45), then down to the side (straight back, the hand and forearm went down through the kettle, 5.8 cm,
+ * 14 at 1.38 s)
+ */
+const PUT_OFF_TOP = { up: 0.06, back: 0.14, props: new Set(['kettle']) };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
 const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
@@ -102,6 +108,12 @@ interface ReachGoal {
 const SHOW = { reach: 0.34, side: 1.0, cross: 0.12, out: 0.16, up: -0.1 };
 /** a held prop keeps this far from the torso and the head (m) */
 const BODY_CLEAR = 0.03;
+/**
+ * a held prop over the kitchen counter is lifted until its underside clears the top (the hob's grates where it's over the
+ * hob) by `gap` (m), taken up over `edge` (m) in from the counter's front: hung at the hip by the stove, the kettle sat
+ * in the counter's front, 14 at 0-1.1 s
+ */
+const COUNTER_CLEAR = { gap: 0.01, edge: 0.06, grates: 0.026 };
 /** how far a chair slides out for its sitter to get in or out (m; look.ts slides the chair by chairOffset) */
 export const CHAIR_OUT = 0.32;
 /** seated, chair and sitter scoot in together after they settle, and out again before standing (s) */
@@ -265,7 +277,9 @@ function leanToReach(max: number, f: (lean: number) => number) {
 }
 /** a hand inside a box on the table goes out through its nearest side, sharing the push with any side within this (m) */
 const AVOID_SIDE_BLEND = 0.08;
-const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.1, h: 0.2 } };
+// (the kettle's to the top of its handle, and round past its widest, 10.8 cm, by the toy's fat hand: to its lid and 10 cm
+// round, a hand going by it went 1.7 cm into its side, 16's June at 6.5 s)
+const TABLE_OBSTACLES: Record<string, { r: number; h: number }> = { glass: { r: 0.04, h: 0.115 }, mug: { r: 0.047, h: 0.1 }, mug2: { r: 0.047, h: 0.1 }, carton: { r: 0.056, h: 0.11 }, kettle: { r: 0.135, h: 0.28 } };
 /** the least distance between two free hands, any part to any part (m at S 1.45): closer, the toy's fat hands meet */
 const HANDS_APART = 0.075;
 /** hands folded on the table: each wrist this far from the middle, and the two wrists' heights over the table (m, at S 1.45) */
@@ -2469,11 +2483,17 @@ export class Performer {
             const S1 = c.S / 1.45;
             const hover = target.wrist.clone().addScaledVector(fwdOf(body.yaw), PUT.arc * S1).addScaledVector(UP, PUT.hover * S1);
             const k1 = minJerk(clamp(u / 0.6, 0, 1)), k2 = minJerk(clamp((u - 0.6) / 0.4, 0, 1));
-            a.wrist.copy(holdPose.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
+            // (from the hold as it was held, clear of the body and over the counter: from the hold's own pose the kettle came in
+            // low under the counter's front, which lifted it 15 cm in a few ms, the elbow 9 cm between two frames, 14 at 0.8 s)
+            const held0: ArmPose = { ...holdPose, wrist: holdPose.wrist.clone(), hand: holdPose.hand.clone() };
+            this.clearOfBody(c, body, s, held0, e.prop, gUse, ctx);
+            this.clearOfCounter(c, s, held0, e.prop, gUse, ctx);
+            a.wrist.copy(held0.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
             a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
             a.fingers = holdPose.fingers;
             const wFree = a.wrist.clone();
             this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
+            this.clearOfCounter(c, s, a, e.prop, gUse, ctx);
             a.wrist.lerp(wFree, ss(PUT_CLEAR_FADE, 1, u));
             this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           }
@@ -2497,6 +2517,14 @@ export class Performer {
             const out = target.wrist.clone().sub(ctr).setY(0);
             if (out.lengthSq() > 1e-8) out.normalize();
             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
+            a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+          } else if (PUT_OFF_TOP.props.has(e.prop)) {
+            const S1 = c.S / 1.45;
+            const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, s);
+            const back = sh.clone().sub(target.wrist).setY(0);
+            if (back.lengthSq() > 1e-8) back.normalize();
+            const off = target.wrist.clone().addScaledVector(back, PUT_OFF_TOP.back * S1).addScaledVector(UP, PUT_OFF_TOP.up * S1);
             const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
             a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
@@ -2584,6 +2612,7 @@ export class Performer {
             if (e.hand !== 'B' && k > 0) {
               const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
               this.clearOfBody(c, body, s, a, prop, gUse, ctx);
+              this.clearOfCounter(c, s, a, prop, gUse, ctx);
               a.wrist.copy(a0.wrist.lerp(a.wrist, k));
               a.hand.copy(a0.hand.slerp(a.hand, k));
             }
@@ -2611,6 +2640,7 @@ export class Performer {
                 a.hand.slerp(a0.hand, off);
               }
             }
+            this.clearOfCounter(c, s, a, prop, used, ctx);
           }
           if (s === hands[0]) holds.push(attach({ prop, grip: null }, c, s, gripKind(prop, s), used, ctx.grip(prop)));
         }
@@ -3150,6 +3180,30 @@ export class Performer {
     return toCam.dot(leftOf(at.yaw)) > 0 ? -1 : 1;
   }
 
+  /** a held prop over the counter (COUNTER_CLEAR): the hand lifted until the prop's box clears its top */
+  private clearOfCounter(c: ToyCharacter, s: 'L' | 'R', a: ArmPose, prop: string, used: THREE.Matrix4, ctx: PerformCtx) {
+    const bx = ctx.box?.(prop);
+    if (!bx) return;
+    const kind = gripKind(prop, s);
+    const gw = new THREE.Matrix4().compose(a.wrist.clone().add(c.gripLocal(s, kind).applyQuaternion(a.hand)), a.hand, V(1, 1, 1));
+    const obj = gw.multiply(used.clone().invert());
+    const x0 = KITCHEN.x0, x1 = KITCHEN.fridge.x0, z0 = ROOM.back, z1 = KITCHEN.zFront + 0.03;
+    const E = COUNTER_CLEAR.edge;
+    let lift = 0;
+    for (const x of [bx.min.x, (bx.min.x + bx.max.x) / 2, bx.max.x])
+      for (const z of [bx.min.z, (bx.min.z + bx.max.z) / 2, bx.max.z]) {
+        const p = V(x, bx.min.y, z).applyMatrix4(obj);
+        // (how far in over the counter: the least of the four sides, positive inside)
+        const inside = Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z);
+        const w = ss(0, E, inside);
+        if (w <= 0) continue;
+        const hob = ss(KITCHEN.stove.x0 - E, KITCHEN.stove.x0, p.x) * (1 - ss(KITCHEN.stove.x1, KITCHEN.stove.x1 + E, p.x));
+        const top = KITCHEN.counterTop + COUNTER_CLEAR.grates * hob + COUNTER_CLEAR.gap;
+        lift = Math.max(lift, (top - p.y) * w);
+      }
+    if (lift > 0) a.wrist.y += lift;
+  }
+
   /**
    * a held prop never sinks into its holder: its box (corners, edge midpoints, centre) is tested against the
    * torso (an ellipsoid round the chest) and the head (a sphere), each grown by BODY_CLEAR, and the hand moves
@@ -3544,6 +3598,13 @@ export class Performer {
       case 'phone': {
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -0.12).addScaledVector(lft, -sg * 0.08);
         return { wrist, hand: frameZY(fw.clone().addScaledVector(UP, 0.4), UP.clone().multiplyScalar(-1).addScaledVector(fw, -0.6)), fingers: HANDS.phone, pole: base.pole };
+      }
+      case 'kettle': {
+        // carried by its top handle: the back of the hand up, the fingers forward along the bar, the kettle hanging upright
+        // under the hand out in front (held as the default holds, the hand on its side, the kettle hung tipped 90 deg on
+        // its handle, 14 and 16 from 0 s)
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -D.upper * 0.45).addScaledVector(lft, sg * 0.02);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.15), UP), fingers: HANDS.wrap, pole: base.pole };
       }
       default: {
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.85).addScaledVector(UP, -D.upper * 0.55).addScaledVector(lft, -sg * 0.05);
