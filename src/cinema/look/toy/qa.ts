@@ -274,6 +274,8 @@ const FACE_AWAY_OK: { scene: string; actor: string; to: string; t0?: number; t1?
   { scene: 'book-10', actor: 'JUNE', to: 'lamp-switch' },
   { scene: 'book-10', actor: 'JUNE', to: 'chair-june', t0: 43, t1: 48 },
   { scene: 'book-13', actor: 'JUNE', to: 'lamp-switch' },
+  // (14's June turning from the stove into her walk to the table, 12.93-13.03 s: the director)
+  { scene: 'book-14', actor: 'JUNE', to: 'table', t0: 12.8, t1: 13.2 },
 ];
 
 /** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
