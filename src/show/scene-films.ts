@@ -36,6 +36,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-09~speed-limits': 'r1',
   'book-11~balance': 'r1',
   'book-13~ai-checks-ai': 'r1',
+  'book-14~warning': 'r1',
   'book-16~the-number': 'r1',
 };
 
