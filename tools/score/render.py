@@ -143,8 +143,10 @@ def render(cue_id: str, form: str, out: Path, part_swap: dict[str, str] | None =
         'gain_db': round(g, 2),
         'sections': [{'name': n, 'bar': int(b // cue.meter) + 1, 'bars': bars, 't': round(offset + sc.tempo.seconds(b), 4)} for n, b, bars in sc.sections],
         'chords': [{'t': round(offset + sc.tempo.seconds(b), 4), 'beat': b, 'symbol': c.symbol} for b, d, c in sc.chords],
-        'marks': [{'t': round(offset + sc.tempo.seconds(m.t), 4), 'kind': m.kind, 'text': m.text, **({'picture': m.picture} if m.picture is not None else {})}
-                  for m in sc.marks],
+        'marks': [{'t': round(offset + sc.tempo.seconds(m.t), 4), 'kind': m.kind, 'text': m.text, **({'picture': m.picture} if m.picture is not None else {}),
+                   **({'part': m.part} if m.part else {})} for m in sc.marks],
+        'fit': {'scene': cue.scene, 'start': cue.scene_start, 'handoff_at': cue.handoff_at, 'handoff': cue.handoff, 'gain_db': cue.scene_gain_db}
+        if cue.scene else None,
         'parts': {p: (part_swap or {}).get(p, i) for p, i in cue.parts.items()},
         'notes': {p: len(v) for p, v in realized.items()},
     }

@@ -36,6 +36,8 @@ from typing import Callable
 from .theory import Chord, chord, midi, nearest, voice
 
 DYN = {'ppp': 18, 'pp': 28, 'p': 40, 'mp': 52, 'mf': 66, 'f': 80, 'ff': 96}
+#: a hit is placed this much (s) after its frame: the felt piano's key thump leads its note by 4 ms
+HIT_SAFETY = 0.005
 
 
 @dataclass
@@ -62,9 +64,10 @@ class Control:
 class Mark:
     """a named moment the QA reports (a phrase end aimed at a pause, a swell, a hit)"""
     t: float
-    kind: str
+    kind: str  # 'phrase' and 'swell' are aimed at pauses (the QA checks); 'note' is information; 'hit' is tied to a picture
     text: str
     picture: float | None = None  # for a hit tied to a picture event: the event's time (s)
+    part: str | None = None  # the part that plays a hit (the QA measures its onset there)
 
 
 class TempoMap:
@@ -225,6 +228,25 @@ class Cue:
         self.humanize: dict[str, tuple[float, float]] = {}
         #: [(beat, bpm)] tempo changes after the first (a form may add its own)
         self.tempo_changes: list[tuple[float, float]] = []
+        self.scene: str | None = None
+        self.scene_start = 0.0
+        self.handoff_at: float | None = None
+        self.handoff: float | None = None
+
+    def fit(self, scene: str, start: float, handoff_at: float | None = None, handoff: float | None = None, gain_db: float = 0.0):
+        """
+        The scene this cue is fitted to: `start` is the scene time (s) where bar 1 lands. The
+        score fades out under the next song's vamp from `handoff_at` (scene s; default the vamp's
+        start) over `handoff` s (default tools/score/mixscene.py HANDOFF). Hits are placed in
+        scene time (Writer.hit), so they stay on their picture events. `gain_db` trims the cue's level
+        in this scene (the mixer sets it from the cue's integrated loudness; a cue with a big
+        crescendo peaks further above that than a steady one).
+        """
+        self.scene_gain_db = gain_db
+        self.scene = scene
+        self.scene_start = start
+        self.handoff_at = handoff_at
+        self.handoff = handoff
 
     def part(self, name: str, instrument: str, timing: float = 0.006, velocity: float = 3.0):
         self.parts[name] = instrument
@@ -322,6 +344,23 @@ class Writer:
 
     def mark(self, kind: str, bar: int, beat: float, text: str, picture: float | None = None):
         self.score.marks.append(Mark(self.start + self.at(bar, beat), kind, text, picture))
+
+    def beat_at(self, scene_time: float) -> float:
+        """the section-relative beat sounding at a scene time (s), from the cue's fit"""
+        return self.score.tempo.beats(scene_time - self.score.cue.scene_start) - self.start
+
+    def hit(self, part: str, picture: float, pitches: str, dur: float = 1.0, dyn: str = 'p', text: str = '', frames: float = 1.0, fps: float = 30.0):
+        """
+        An accent tied to a picture event at scene time `picture` (s): it sounds `frames` video
+        frames after the first frame that shows the event (never before), unhumanized. `pitches`:
+        'F1 F2'. The QA checks it in the decoded final file.
+        """
+        first = math.ceil(picture * fps - 1e-6) / fps
+        t = first + frames / fps + HIT_SAFETY
+        b = self.beat_at(t)
+        for k, p in enumerate(pitches.split()):
+            self._add(part, b, dur, midi(p), DYN[dyn] + (0 if k else 2), 0.0, 'hit')
+        self.score.marks.append(Mark(self.start + b, 'hit', text or f'{pitches} on the picture event at {picture:.3f} s', picture, part))
 
     # -- written parts
     def melody(self, part: str, text: str, at: float = 0.0, dyn: str | None = None, arch: float = 6.0,
@@ -494,6 +533,10 @@ class Writer:
     def pedal_off(self, part: str, bar: int, beat: float = 1.0):
         self.score.controls.append(Control(self.start + self.at(bar, beat), 64, 0, part))
 
+    def pedal_on(self, part: str, beat: float):
+        """the sustain pedal down at section beat `beat` (and left down)"""
+        self.score.controls.append(Control(self.start + beat, 64, 127, part))
+
     def cc(self, part: str, cc: int, points: list[tuple[float, float]], step: float = 0.125):
         """a controller curve: [(section beat, value 0-127), ...], straight lines between, sampled every `step` beats"""
         pts = sorted(points)
@@ -546,16 +589,36 @@ class Writer:
             if fills and bar % 2 == 1:
                 self._add(part, base + self.meter - 1 + swing, 0.2, 2, vel * 0.55)
 
-    def clock(self, part: str, dyn: str = 'ppp', bars: tuple[int, int] | None = None, every: float = 1.0):
-        """a tick-tock on every `every` beats (pitch 1 tick, 2 tock)"""
+    def clock(self, part: str, dyn: str = 'ppp', bars: tuple[int, int] | None = None, every: float = 1.0, start: float | None = None,
+              end: float | None = None):
+        """a tick-tock on every `every` beats (pitch 1 tick, 2 tock); `start`/`end` (section beats, may be negative) override `bars`"""
         vel = DYN[dyn]
         b0, b1 = (0, self.sec.bars) if bars is None else (bars[0] - 1, bars[1])
-        t = b0 * self.meter
-        k = 0
-        while t < b1 * self.meter - 1e-6:
+        t = b0 * self.meter if start is None else start
+        stop = b1 * self.meter if end is None else end
+        k = int(round(t / every)) % 2
+        while t < stop - 1e-6:
             self._add(part, t, every * 0.5, 1 + (k % 2), vel)
             t += every
             k += 1
+
+    def cut(self, parts: list[str], beat: float, choke: float = 0.06, cc: int = 11):
+        """
+        A sudden drop at section beat `beat`: every note of `parts` still sounding stops there,
+        and the expression controller falls to 0 over `choke` s (no release tail but the room's).
+        """
+        at = self.start + beat
+        spb = 60 / self.score.tempo.bpm_at(at)
+        for n in self.score.notes:
+            if n.part in parts and n.t < at < n.t + n.dur:
+                n.dur = at - n.t + choke / spb
+        for p in parts:
+            self.score.controls = [c for c in self.score.controls if not (c.part == p and c.cc == cc and c.t > at)]
+            before = [c for c in self.score.controls if c.part == p and c.cc == cc and c.t <= at]
+            v0 = max(before, key=lambda c: c.t).value if before else 100
+            steps = 6
+            for k in range(steps + 1):
+                self.score.controls.append(Control(at + k * choke / spb / steps, cc, int(round(v0 * (1 - k / steps))), p))
 
     def _chords(self, bars: tuple[int, int] | None):
         if bars is None:

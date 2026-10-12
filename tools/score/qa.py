@@ -85,7 +85,8 @@ def read_midi(path: Path) -> dict[str, list[tuple[float, float, int, int]]]:
     return parts
 
 
-COLORS = {'piano': '#2a6fdb', 'bass': '#7a4b2a', 'cello': '#c2410c', 'celesta': '#9333ea', 'brushes': '#6b7280', 'clock': '#059669'}
+COLORS = {'piano': '#2a6fdb', 'bass': '#7a4b2a', 'cello': '#c2410c', 'celesta': '#9333ea', 'brushes': '#6b7280', 'clock': '#059669',
+          'vc': '#b45309', 'vla': '#16a34a', 'vln': '#0891b2', 'flute': '#db2777', 'pulse': '#4b5563'}
 
 
 def pianoroll(png: Path, midi: Path, info: dict, offset: float, timing: dict | None, ps, title: str, until: float | None = None):
@@ -242,49 +243,79 @@ def scene_qa(d: Path, final: Path | None) -> list[str]:
         step = np.abs(np.diff(g)).max() / dk['hop']
         rep.append(f'  duck: {dk["min_db"]:.1f} dB under the lines, ramps {dk["attack"] * 1000:.0f} ms down / {dk["release"] * 1000:.0f} ms up, '
                    f'steepest {step:.0f} dB/s, {dk["releases"]} release(s) in the scene (gaps under {dk["hold_gap"]:.2f} s held: no pumping)')
+    shift = start - info.get('bar1', 0.0)  # cue-file time -> scene time
     # marks against the pauses
     for m in info.get('marks', []):
-        t = m['t'] + start
+        if m.get('picture') is not None:
+            continue
+        t = m['t'] + shift
+        if m['kind'] not in ('phrase', 'swell'):
+            rep.append(f'  mark {m["kind"]:6s} {t:6.2f} s: {m["text"]}')
+            continue
         hit = next(((a, b) for a, b in ps if a - 0.03 <= t <= b - 0.05), None)
         near = min(ps, key=lambda p: min(abs(p[0] - t), abs(p[1] - t)))
         where = f'in the pause {hit[0]:.2f}-{hit[1]:.2f}' if hit else f'NOT in a pause (nearest {near[0]:.2f}-{near[1]:.2f})'
         rep.append(f'  mark {m["kind"]:6s} {t:6.2f} s {where}: {m["text"]}')
-    # hits tied to picture events, in the decoded final file
-    hits = [m for m in info.get('marks', []) if m.get('picture') is not None]
-    if not hits:
-        rep.append('  picture hits: none in this cue (no musical hit is tied to a picture event)')
-    elif final:
-        y = dsp.read_audio(final)
-        for m in hits:
-            t_pic = m['picture']
-            t_hit = onset_near(y, m['t'] + start)
-            frames = (t_hit - t_pic) * FPS
-            ok = 0.5 <= frames <= 1.6
-            rep.append(f'  hit "{m["text"]}": picture {t_pic:.3f} s, heard {t_hit:.3f} s ({frames:+.2f} frames) {"OK" if ok else "FIX: want +1 frame"}')
+    lag = 0
     if final:
         y = dsp.read_audio(final)
-        n = min(len(y), len(mix))
         from scipy import signal
         seg = slice(int(5 * SR), int(15 * SR))
         c = signal.correlate(y[seg, 0], mix[seg, 0], mode='full', method='fft')
         lag = int(np.argmax(c) - (seg.stop - seg.start - 1))
         rep.append(f'  decoded final {final.name}: {len(y) / SR:.3f} s, {dsp.ebur128(y)["I"]:.1f} LUFS, true peak {dsp.true_peak(y):.1f} dBTP, lag against the mix {lag} samples')
+    # hits tied to picture events: the onset measured in the score as mixed, moved by the final file's measured lag
+    hits = [m for m in info.get('marks', []) if m.get('picture') is not None]
+    if not hits:
+        rep.append('  picture hits: none in this cue (no musical hit is tied to a picture event)')
+    for m in hits:
+        t_pic = m['picture']
+        first = np.ceil(t_pic * FPS - 1e-6) / FPS
+        placed = m['t'] + shift
+        # the onset in the hit's own part (the cue's stem, moved to scene time) where the other parts can't blur it
+        stem = Path(meta['cue_dir']) / 'stems' / f'{m.get("part")}.wav'
+        if m.get('part') and stem.exists():
+            y_part = dsp.read_audio(stem)
+            heard = onset_near(y_part, m['t'], win=0.08) + shift + lag / SR
+        else:
+            heard = onset_near(score, placed, win=0.08) + lag / SR
+        f_first = (heard - first) * FPS
+        f_event = (heard - t_pic) * FPS
+        ok = 0.5 <= f_first <= 1.6 and heard > t_pic
+        where = f'in {final.name}' if final else 'in the mix (no --final given)'
+        rep.append(f'  hit "{m["text"]}": picture event {t_pic:.3f} s, first frame showing it {first:.3f} s; placed {placed:.3f} s, '
+                   f'heard {heard:.3f} s {where}: {f_first:+.2f} frames after that frame ({f_event:+.2f} after the event) {"OK" if ok else "FIX: want +1 frame"}')
     until = timing['duration']
-    pianoroll(d / 'pianoroll.png', d / 'cue.mid', info, start, timing, ps, f'{scene} + {info["cue"]}: the score against the dialogue (shaded: lines; white: pauses; red dashes: marks)', until)
+    pianoroll(d / 'pianoroll.png', d / 'cue.mid', info, shift, timing, ps, f'{scene} + {info["cue"]}: the score against the dialogue (shaded: lines; white: pauses; red dashes: marks)', until)
     spectrogram(d / 'spectrogram.png', [('score as mixed', score), ('dialogue', dia), ('final mix', mix)], timing, until)
     return rep
 
 
-def onset_near(y: np.ndarray, t: float, win: float = 0.25) -> float:
-    """the strongest spectral-flux onset within +-win of t (seconds)"""
-    from scipy import signal
+def onset_near(y: np.ndarray, t: float, win: float = 0.25, band: tuple[float | None, float | None] = (None, None)) -> float:
+    """
+    The attack within +-win of t (s): where the 1 ms-smoothed level (dB, optionally of one
+    band) rises fastest, then walked back to where that rise began (10% of the jump).
+    """
     a = max(0, int((t - win) * SR))
     b = min(len(y), int((t + win) * SR))
-    m = y[a:b].mean(1)
-    f, tt, Z = signal.stft(m, fs=SR, nperseg=512, noverlap=448)
-    mag = np.abs(Z)
-    flux = np.maximum(0, np.diff(mag, axis=1)).sum(0)
-    return a / SR + tt[1 + int(np.argmax(flux))] - 256 / SR
+    m = np.asarray(y[a:b], np.float64)
+    m = m.mean(1) if m.ndim == 2 else m
+    if band != (None, None):
+        m = dsp.butter_band(m, band[0], band[1], order=2)
+    k = max(1, int(0.001 * SR))
+    e = np.sqrt(np.convolve(m * m, np.ones(k) / k, mode='same')) + 1e-9
+    lv = 20 * np.log10(e)
+    d = np.zeros_like(lv)
+    s = int(0.002 * SR)
+    d[s:] = lv[s:] - lv[:-s]
+    j = int(np.argmax(d))
+    base = lv[max(0, j - 2 * s)]
+    top = lv[min(len(lv) - 1, j + 3 * s)]
+    thr = base + 0.1 * (top - base)
+    i = j
+    while i > 0 and lv[i] > thr:
+        i -= 1
+    return (a + i) / SR
 
 
 def main(argv=None):

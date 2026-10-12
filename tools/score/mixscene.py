@@ -164,7 +164,8 @@ def mix_scene(scene: str, cue_dir: Path, start: float, out: Path, gap_lu: float 
     n = min(len(cue) - a0, total - max(0, at))
     score[max(0, at):max(0, at) + n] = cue[a0:a0 + n]
     lv = dsp.lufs(cue)
-    g_score = DIALOGUE_LUFS + gap_lu - lv
+    fit_gain = (info.get('fit') or {}).get('gain_db', 0.0) if (info.get('fit') or {}).get('scene') == scene else 0.0
+    g_score = DIALOGUE_LUFS + gap_lu - lv + fit_gain
     score *= dsp.undb(g_score)
     # duck and carve
     lines = [(ln['t0'], ln['t1']) for ln in timing['lines']]
@@ -176,11 +177,13 @@ def mix_scene(scene: str, cue_dir: Path, start: float, out: Path, gap_lu: float 
     g = 10 ** (np.interp(t, np.arange(len(gain_db)) * 0.01, gain_db) / 20)
     g *= np.clip(t / FADE_IN, 0, 1)
     score_end = timing['duration']
-    if u:
-        h0 = u['t0']
-        fade = np.where(t < h0, 1.0, np.where(t > h0 + HANDOFF, 0.0, np.cos(0.5 * np.pi * (t - h0) / HANDOFF)))
+    fit = info.get('fit') or {}
+    if u or fit.get('handoff_at') is not None:
+        h0 = fit.get('handoff_at') if fit.get('handoff_at') is not None else u['t0']
+        hl = fit.get('handoff') or HANDOFF
+        fade = np.where(t < h0, 1.0, np.where(t > h0 + hl, 0.0, np.cos(0.5 * np.pi * (t - h0) / hl)))
         g *= fade
-        score_end = h0 + HANDOFF
+        score_end = h0 + hl
     score = (score * g[:, None]).astype(np.float32)
     mix = base + score
     count, red = limit(mix, CEILING_DB)
@@ -212,11 +215,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('scene')
     ap.add_argument('--cue', type=Path, required=True, help='a render folder from tools.score.render')
-    ap.add_argument('--start', type=float, default=0.0, help="the scene time (s) where the cue's bar 1 lands")
+    ap.add_argument('--start', type=float, help="the scene time (s) where the cue's bar 1 lands (default: the cue's own fit, else 0)")
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--gap-lu', type=float, default=SCORE_GAP_LU, help=f'the score in the pauses against the dialogue (default {SCORE_GAP_LU:g})')
     a = ap.parse_args(argv)
-    mix_scene(a.scene, a.cue, a.start, a.out, a.gap_lu)
+    start = a.start
+    if start is None:
+        info = json.loads(next(p for p in a.cue.glob('*.json')).read_text())
+        fit = info.get('fit') or {}
+        start = fit['start'] if fit.get('scene') == a.scene else 0.0
+    mix_scene(a.scene, a.cue, start, a.out, a.gap_lu)
 
 
 if __name__ == '__main__':
