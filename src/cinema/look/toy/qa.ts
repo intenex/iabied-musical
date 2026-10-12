@@ -283,6 +283,11 @@ const FACE_AWAY_OK: { scene: string; actor: string; to: string; t0?: number; t1?
 /** face-hidden leaves out these props in their holder's own hand: the spoon held up as a microphone at June's mouth (09b
  *  4.8-5.0 s, the director: intended) */
 const FACE_OWN = new Set(['spoon']);
+/** ...and these, held by `actor` in that scene from t0 to t1 s (in that aspect, if given): 17's letter Felix reads held up to
+ *  his face, over his mouth and chin in the portrait single (35.65 s, the director: his own prop at his own face) */
+const FACE_OWN_AT: { scene: string; actor: string; prop: string; t0: number; t1: number; aspect?: 'land' | 'port' }[] = [
+  { scene: 'book-17', actor: 'FELIX', prop: 'letter', t0: 35.5, t1: 35.8, aspect: 'port' },
+];
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const CAST: Record<CharId, string> = { june: 'JUNE', felix: 'FELIX', okafor: 'OKAFOR', ada: 'ADA' };
@@ -2127,7 +2132,11 @@ export function attachQA(host: QAHost, cin: Cinema) {
     for (const c of on) {
       // (their own hand is named apart: a rub of the eyes is acting, a hand held over the face while talking is not)
       // (a prop held at one's own mouth on purpose is the acting, not a hidden face: FACE_OWN)
-      const blockers = props.filter((b) => !(FACE_OWN.has(b.what) && heldBy.get(b.what)?.who === c.actor));
+      const qf = host.qaFrame as { t: number; scene?: { id: string } } | undefined;
+      const asp = cam.aspect < 1 ? 'port' : 'land';
+      const ownAt = (what: string) =>
+        FACE_OWN_AT.some((w) => w.scene === qf?.scene?.id && w.actor === c.actor && w.prop === what && qf!.t >= w.t0 && qf!.t <= w.t1 && (!w.aspect || w.aspect === asp));
+      const blockers = props.filter((b) => !((FACE_OWN.has(b.what) || ownAt(b.what)) && heldBy.get(b.what)?.who === c.actor));
       for (const [who, ss] of body) for (const s of ss) if (s.tag === 'hand') blockers.push({ s, what: who === c.actor ? 'own hand' : `${who}'s hand` });
       const F = FACE[c.id];
       const hm = c.head.matrixWorld;
