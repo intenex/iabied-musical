@@ -273,8 +273,15 @@ export const SKIN_TOL = {
   /** ... the white in view: at least this many face-on iris discs of it (a blink or a squint hides both; 14's white eyes
    *  0.57-0.98) ... */
   irisWhite: 0.5,
-  /** ... and the eye big enough to judge: a face-on iris disc of at least this many px at PX */
+  /** ... and the eye big enough to judge: a face-on iris disc of at least this many px at PX ... */
   irisMinPx: 20,
+  /** ... hidden for a cause: the eye turned in its socket away from the lens by this much more than the socket is (rad:
+   *  14's white eyes 29-32° across; a face in profile shows its eye's white side with the iris edge-on and the eye near the
+   *  middle of its socket, 00's Felix at 30.7-36.7 s, 7-9°), or something over an iris the ball itself leaves to the lens
+   *  (irisCover) */
+  irisTurn: 0.2,
+  /** ... covered: the ball leaves this much of a face-on disc to the lens and under irisVisible of that is in view */
+  irisCover: 0.25,
 };
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
 if (typeof location !== 'undefined')
@@ -1863,6 +1870,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
             const sock = V(0, 0, 1).transformDirection(b.parent!.matrixWorld);
             const facing = sock.angleTo(toCam);
             if (facing > SKIN_TOL.irisFacing) continue;
+            // (turned away past its socket, or covered over an iris the ball leaves in view)
+            const away = V(0, 0, 1).transformDirection(b.matrixWorld).angleTo(toCam) - facing;
+            const covered = r.I0 >= SKIN_TOL.irisCover * r.px && r.I < SKIN_TOL.irisVisible * r.I0;
+            if (away < SKIN_TOL.irisTurn && !covered) continue;
             const deg = (x: number) => ((x * 180) / Math.PI).toFixed(0);
             out.push({
               t: +t.toFixed(3),
@@ -1872,7 +1883,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
               depth: +(1 - share).toFixed(3),
               p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
               view: [+toCam.x.toFixed(3), +toCam.y.toFixed(3), +toCam.z.toFixed(3)],
-              note: `iris ${(share * 100).toFixed(0)}% of a face-on disc in view (${r.I} of ${r.px.toFixed(0)} px at ${ew}x${eh}; ${r.I0} px of it left to the lens by the ball itself; its white ${r.W} px); its socket ${deg(facing)}° from the lens, the eye turned ${deg(b.rotation.y)}° across and ${deg(b.rotation.x)}° down in it; the frame's x ${r.cx.toFixed(3)}, y ${(1 - r.cy).toFixed(3)} from the top`,
+              note: `iris ${(share * 100).toFixed(0)}% of a face-on disc in view (${r.I} of ${r.px.toFixed(0)} px at ${ew}x${eh}; ${r.I0} px of it left to the lens by the ball itself; its white ${r.W} px); its socket ${deg(facing)}° from the lens, the eye turned ${deg(b.rotation.y)}° across and ${deg(b.rotation.x)}° down in it, ${deg(away)}° further from the lens than its socket${covered ? ', covered' : ''}; the frame's x ${r.cx.toFixed(3)}, y ${(1 - r.cy).toFixed(3)} from the top`,
             });
           }
         }
