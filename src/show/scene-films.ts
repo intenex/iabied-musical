@@ -21,6 +21,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-09': 'r2',
   'book-09b': 'r2',
   'book-11': 'r2',
+  'book-13': 'r1',
   // play-along side questions (book-NN~side) play their own films once released
   'book-01~why-quit': 'r1',
   'book-03~look-inside': 'r1',
@@ -31,6 +32,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-08~air-gap': 'r1',
   'book-09~speed-limits': 'r1',
   'book-11~balance': 'r1',
+  'book-13~ai-checks-ai': 'r1',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
