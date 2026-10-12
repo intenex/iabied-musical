@@ -253,7 +253,20 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 - **00→01 cut (toy-camera, 81fa8645):** a stray scratch file pinned 00's master from r1, so the cheat turned Felix away at 00's end. The wrapped master now always wins. The table generator is to read an explicit checked-in list.
 - **Every book scene from 00 to 19 now has a film (2026-10-12 ~13:50 UTC).** At bf057767, with the eye fix and the chin-hump fix: 17~china, 18, 18~enforce and 19 r1. Earlier, at 262265a4: 12 r2, 14, 14~warning, 15, 15~the-cures and 17 r1. Each one was reviewed at full size, deployed and verified, its phone cut sent, and its cameras pinned by toy-camera (finaldiff showed 0 cameras moved). Only book-20 (the curtain call) waits, on its music.
   - Release steps now go through `<M>/release.sh <id> <rev>`. It retries the films deploy and deploys the site only once both masters return 200. 18's first films deploy failed on Cloudflare ("Failed to publish your Function"), and the old chain still deployed the site, so 18 pointed at a 404 for about 5 minutes.
-- **The re-release batch** (every live film, after toy-props' sweep): the eye fix; toy-cast's appeal pass (CARRY_ARC, SETTLE, SIT_SETTLE, STAND_ANTIC, LAG, slow in/out, and GLANCE with a cheat to the lens; being revised); the chin-hump fix; the from-behind eye; 01's forearm at 36.5 s; 11's phone in the forearm; the coats' hems; and 01's insert at r4 framing (057c7706).
+- **THE RE-RELEASE BATCH IS RENDERING (2026-10-12 ~15:30 UTC) at 83b9c6ff:** all 36 live films, each at its next unused revision (`<M>/batch-revs.txt`; every one was 404 on the films site).
+  - What it carries:
+    - 262265a4 EYE_TURN and bf057767 classT (the cast)
+    - 83b9c6ff: the acting pass (CARRY_ARC, SETTLE, SIT_SETTLE, STAND_ANTIC, LAG for the head and arms (the body's is 0), GLANCE cheated to the lens, and LAP_ARC only for lap hands)
+    - 39e32742: 11's phone
+    - 24b31859 and 53609841: the coats
+    - 057c7706: 01's insert at r4 framing
+    - 81fa8645: the 00→01 cut
+  - The queues are `<M>/qbatch{a,b}.sh` on :5182 and :5183, in priority order: 01, 00, then the main scenes, the sides, 14/15/17, then 12/18/19 and the rest. An existing folder is skipped.
+  - **To release:** wait for toy-props' one-line QA clear per film, review one sheet at full size, then `<M>/release-multi.sh id:rev ...`. It sets the entries, runs tsc, commits, deploys films and site with checks, and makes the phone cuts. Send the phone cuts. toy-camera's finaldiff of all 36 pins at 83b9c6ff is running.
+  - 00 goes to r4, so the user's custom Suno overture will take r5; update the comment in scene-films.ts.
+  - The user got the acting before/after (15 and 16 chunks) and cue F's test.
+  - Not in the batch: the from-behind eye (toy-cast's wt4 prototype, not working yet; a later pass) and 01's box let-go (1 cm).
+- **The re-release batch, as planned** (every live film, after toy-props' sweep): the eye fix; toy-cast's appeal pass (CARRY_ARC, SETTLE, SIT_SETTLE, STAND_ANTIC, LAG, slow in/out, and GLANCE with a cheat to the lens; being revised); the chin-hump fix; the from-behind eye; 01's forearm at 36.5 s; 11's phone in the forearm; the coats' hems; and 01's insert at r4 framing (057c7706).
 - **The re-release batch (toy-camera):** released films keep their framing. The pins hold, the parallel eyes move no camera, and the cheat-camera fix runs only for unpinned plans. One batch will carry the new eyes, the acting pass if approved, and the score.
 - **13 r1 and 13~ai-checks-ai r1 (done):** rendered at 3aeb7edf from `out/wtshow` on :5182.
   - toy-camera's 3aeb7edf adds FOLLOW_NEXT: a follow's last second hands the frame to the next subject, so 13's portrait opening no longer cuts mid-pan on the new walk.
