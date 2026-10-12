@@ -32,6 +32,7 @@
     {"film": "book-15~the-cures", "commit": "262265a4"},
     {"film": "book-16", "commit": "a8507bc3"},
     {"film": "book-16~the-number", "commit": "a8507bc3"},
-    {"film": "book-17", "commit": "262265a4"}
+    {"film": "book-17", "commit": "262265a4"},
+    {"film": "book-17~china", "commit": "bf057767"}
   ]
 }
