@@ -172,4 +172,22 @@ def felt_mechanics(events, length: float, seed: int = 41) -> np.ndarray:
     return out
 
 
-SYNTHS = {'celesta': celesta, 'brushes': brushes, 'clock': clock, 'felt-mechanics': felt_mechanics}
+# ---------------------------------------------------------------- a soft low pulse (a heartbeat under the floor)
+
+
+def pulse(events, length: float, seed: int = 53) -> np.ndarray:
+    """a muffled low thump per note: a sine at the pitch, dropping into it from a little above, with a touch of its octave"""
+    out = np.zeros((int(round(length * SR)), 2), np.float32)
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    for k, (t0, t1, p, v) in enumerate(events):
+        f = hz(p)
+        ph = 2 * np.pi * np.cumsum(f * (1 + 0.15 * np.exp(-t / 0.03))) / SR
+        x = (np.sin(ph) + 0.25 * np.sin(2 * ph)) * np.exp(-t / 0.16)
+        att = int(0.006 * SR)
+        x[:att] *= np.linspace(0, 1, att)
+        _place(out, (x * (v / 127) ** 1.4 * 0.4).astype(np.float32), t0, pan=0.0)
+    return out
+
+
+SYNTHS = {'celesta': celesta, 'brushes': brushes, 'clock': clock, 'felt-mechanics': felt_mechanics, 'pulse': pulse}

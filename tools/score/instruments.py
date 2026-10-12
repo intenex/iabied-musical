@@ -20,10 +20,18 @@ INSTRUMENTS: dict[str, dict] = {
     'cello': {'sfz': 'cello.sfz', 'init_cc': {1: 30, 11: 100}, 'gain': 0.0, 'pan': 0.25, 'send': 0.38,
               'eq': [('hp', 60), ('peak', 2600, -2.0, 1.2)]},
     'glock-low': {'sfz': 'glock-low.sfz', 'gain': 0.0, 'pan': 0.2, 'send': 0.45, 'eq': [('hp', 300)]},
+    # the tremolo sections: their bow noise is bright, so their highs are lowered (the speech band is the dialogue's)
+    'vln-trem': {'sfz': 'vln-trem.sfz', 'init_cc': {11: 100}, 'gain': 0.0, 'pan': -0.3, 'send': 0.4,
+                 'eq': [('hp', 150), ('peak', 2800, -3.0, 1.0), ('highshelf', 4000, -4.0)]},
+    'vla-trem': {'sfz': 'vla-trem.sfz', 'init_cc': {11: 100}, 'gain': 0.0, 'pan': 0.15, 'send': 0.4,
+                 'eq': [('hp', 110), ('peak', 2500, -3.0, 1.0), ('highshelf', 3500, -4.0)]},
+    'vc-trem': {'sfz': 'vc-trem.sfz', 'init_cc': {11: 100}, 'gain': 0.0, 'pan': 0.3, 'send': 0.35, 'eq': [('hp', 50), ('highshelf', 3000, -3.0)]},
+    'flute': {'sfz': 'flute.sfz', 'init_cc': {11: 100}, 'gain': 0.0, 'pan': -0.15, 'send': 0.5, 'eq': [('hp', 400)]},
     # synthesized (tools/score/synth.py)
     'celesta': {'synth': 'celesta', 'gain': 0.0, 'pan': 0.2, 'send': 0.45, 'eq': [('hp', 300)]},
     'brushes': {'synth': 'brushes', 'gain': 0.0, 'pan': 0.0, 'send': 0.25, 'eq': [('hp', 150), ('lp', 7500), ('highshelf', 5000, -3.0)]},
     'clock': {'synth': 'clock', 'gain': 0.0, 'pan': 0.0, 'send': 0.15, 'eq': [('hp', 400), ('lp', 5500)]},
+    'pulse': {'synth': 'pulse', 'gain': 0.0, 'pan': 0.0, 'send': 0.08, 'eq': [('hp', 35)]},
 }
 
 #: the felt piano's key mechanics, mixed into its stem at this level (dB)
