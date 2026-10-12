@@ -90,10 +90,15 @@ function coatGeometry(kit: SetKit, w: number, h: number, d: number, hood = false
   return g;
 }
 
+/** the coats' cloth (COAT): soft vertical folds growing toward the hem (n of them round the coat, `fold` of the radius at
+ *  the hem), a hem turned up with thickness (`rim`, m) over a recess `well` (m) up inside, darker (`inside`) */
+const COAT = { folds: 5, fold: 0.09, rim: 0.014, well: 0.07, inside: 0.42 };
 /**
  * a coat on a peg (local: +y up from the hook, +x along the wall, +z out of the wall): a soft bell of
  * vinyl, slumped from the hook at the collar and flaring to the hem, flattened against the wall, with a
- * front placket, buttons and a pocket; or, for Ada's raincoat, a hood
+ * front placket, buttons and a pocket flap; or, for Ada's raincoat, a hood. Its hem is turned up with thickness and closed
+ * by a dark recess inside (seen from a seated camera under the hooks the old flat hem read as an open shell: the director,
+ * Felix's closes against the door, 17 at 34.25 s, 14 at 35.6 s); the footprint is as before (SOLIDS.coats)
  */
 function coat(kit: SetKit, m: THREE.Material, len: number, w: number, o: { hood?: boolean; trim?: THREE.Material; buttons?: THREE.Material } = {}) {
   const g = new THREE.Group();
@@ -104,29 +109,72 @@ function coat(kit: SetKit, m: THREE.Material, len: number, w: number, o: { hood?
     new THREE.Vector2(hw * 0.82, -0.1),
     new THREE.Vector2(hw * 0.96, -0.2),
     new THREE.Vector2(hw * 0.98, -len * 0.55),
-    new THREE.Vector2(hw * 1.1, -len + 0.03),
-    new THREE.Vector2(hw * 1.06, -len),
+    new THREE.Vector2(hw * 1.08, -len + 0.03),
   ]);
-  const pts = [...curve.getPoints(40), new THREE.Vector2(hw * 0.6, -len - 0.004), new THREE.Vector2(0, -len - 0.006)];
-  const lathe = new THREE.LatheGeometry(pts, 40);
+  // the hem: the cloth runs on down round a rolled edge `rim` thick and turns up inside it
+  const r = COAT.rim;
+  const hem = [
+    new THREE.Vector2(hw * 1.07, -len + r * 0.4),
+    new THREE.Vector2(hw * 1.06, -len - r * 0.3),
+    new THREE.Vector2(hw * 1.06 - r * 0.6, -len - r * 0.55),
+    new THREE.Vector2(hw * 1.06 - r * 1.2, -len - r * 0.2),
+    new THREE.Vector2(hw * 1.06 - r * 1.35, -len + r * 0.5),
+  ];
+  const pts = [...curve.getPoints(40), ...hem];
+  /** a lathe of the profile with the folds pressed into it (none at the shoulders, `fold` of the radius at the hem) */
+  const folded = (profile: THREE.Vector2[], k: number) => {
+    const geo = new THREE.LatheGeometry(profile, 56);
+    const pa = geo.getAttribute('position');
+    for (let i = 0; i < pa.count; i++) {
+      const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      const v = Math.min(1, Math.max(0, -y / len));
+      const amp = k * COAT.fold * Math.pow(Math.max(0, (v - 0.15) / 0.85), 1.4);
+      const th = Math.atan2(x, z);
+      const f = 1 + amp * (Math.sin(COAT.folds * th + 1.3 * v) + 0.35 * Math.sin(2 * COAT.folds * th + 0.7));
+      pa.setX(i, x * f);
+      pa.setZ(i, z * f);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const lathe = folded(pts, 1);
   const flat = 0.36;
   lathe.scale(1, 1, flat);
   const depth = hw * 1.1 * flat;
   kit.add(lathe, m, g, [0, 0, depth + 0.005]);
+  // the recess up inside the hem, closed and in shadow: from under the hooks the eye meets cloth, never the wall through it
+  const mc = (m as THREE.MeshPhysicalMaterial).color;
+  const inM = kit.V({ color: mc ? mc.clone().multiplyScalar(COAT.inside).getHex() : 0x302820, rough: 0.92, sheen: 0.2, coat: 0, wrap: 0.3 });
+  const well = [
+    new THREE.Vector2(hw * 1.06 - r * 1.35, -len + r * 0.5),
+    new THREE.Vector2(hw * 0.78, -len + COAT.well * 0.55),
+    new THREE.Vector2(hw * 0.4, -len + COAT.well * 0.9),
+    new THREE.Vector2(0, -len + COAT.well),
+  ];
+  const inner = folded(well, 0.6);
+  inner.scale(1, 1, flat);
+  kit.add(inner, inM, g, [0, 0, depth + 0.005], [0, 0, 0], { cast: false });
   const front = depth * 2 + 0.005;
-  // the placket down the front, buttons, a pocket
+  // the placket down the front, buttons, a pocket flap (a patch of the coat's own cloth, its flap in the trim: a dark
+  // patch in the trim read as a hole cut in the coat)
   const ink = o.trim ?? m;
   kit.add(kit.RB(0.012, len - 0.14, 0.004, 0.002), ink, g, [0.01, -0.09 - (len - 0.14) / 2, front - 0.004], [0, 0, 0], { cast: false });
   const bm = o.buttons ?? ink;
   for (let i = 0; i < 3; i++) kit.add(new THREE.SphereGeometry(0.011, 12, 8), bm, g, [0.03, -0.18 - i * (len * 0.2), front - 0.002], [0, 0, 0], { cast: false });
-  kit.add(kit.RB(0.1, 0.07, 0.008, 0.01), ink, g, [-hw * 0.48, -len * 0.62, front - 0.008], [0, 0, 0.04], { cast: false });
+  kit.add(kit.RB(0.1, 0.08, 0.008, 0.012), m, g, [-hw * 0.48, -len * 0.62, front - 0.006], [0, 0, 0.04], { cast: false });
+  kit.add(kit.RB(0.104, 0.022, 0.01, 0.006), ink, g, [-hw * 0.48 - 0.0015, -len * 0.62 + 0.036, front - 0.002], [0, 0, 0.04], { cast: false });
   if (o.hood) {
     // the hood hangs down the back from the hook: a soft cowl peeking over the shoulders
     const h = kit.add(new THREE.SphereGeometry(0.1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.6), m, g, [0, -0.1, depth * 0.35], [0, 0, 0]);
     h.scale.set(1.15, 0.8, 0.5);
   } else {
-    const col = kit.add(new THREE.TorusGeometry(0.07, 0.022, 10, 28, Math.PI * 1.15), ink, g, [0, -0.07, front - 0.03], [Math.PI / 2 + 0.25, 0, Math.PI + 0.12]);
+    // a turned-down collar hung from the hook: a soft roll round the neck, its points falling onto the chest
+    const col = kit.add(new THREE.TorusGeometry(0.075, 0.024, 12, 32, Math.PI * 1.15), ink, g, [0, -0.07, front - 0.03], [Math.PI / 2 + 0.25, 0, Math.PI + 0.12]);
     col.scale.set(1, 1, 0.7);
+    for (const sgn of [-1, 1]) {
+      const pt = kit.add(new THREE.SphereGeometry(1, 16, 10), ink, g, [sgn * 0.042, -0.125, front - 0.012], [0.2, 0, sgn * 0.55], { cast: false });
+      pt.scale.set(0.026, 0.045, 0.008);
+    }
   }
   return g;
 }
