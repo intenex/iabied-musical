@@ -834,8 +834,10 @@ class ToyLook implements Look {
     // 1.8 cm at 13.33 s as June walked past him, 18's near-line shots. The released films keep the cheat they had)
     if (!marks && single && !this.planning) {
       const pl = this.shotPlan(f, { cam: cam0.pos, cheat: 0, target: () => null, grip: () => null, box: () => null, present: () => false }, cams, P, aspect);
-      if (!pl.approved && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
-      else if (!pl.approved && pl.sideAt) cam0 = frameShot(f.shot, heads0, { wide: { ...wide0, pos: pl.sideAt }, portrait: P, scale: HEAD, t: tc });
+      // (and the films released with it: APPROVED_RULES cheat)
+      const free = !pl.approved || !!APPROVED_RULES[this.scene.id]?.cheat;
+      if (free && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
+      else if (free && pl.sideAt) cam0 = frameShot(f.shot, heads0, { wide: { ...wide0, pos: pl.sideAt }, portrait: P, scale: HEAD, t: tc });
     }
     const ctx: PerformCtx = {
       cam: cam0.pos,
@@ -1081,7 +1083,7 @@ class ToyLook implements Look {
       if (DEBUG_CAM && crown) console.warn(`[toy-tangent] ${kind} ${f.shot.subject} ${f.t.toFixed(2)} share ${tangentShare(cam, a, crown, aspect, true, f.shot.subject ? this.skullOf(f.shot.subject) : undefined).toFixed(3)}`);
     }
     // (looking at something that isn't the other, out of the frame's near edge: the room goes to the side he looks to)
-    if ((kind === 'close' || kind === 'single') && a && !plan.approved) {
+    if ((kind === 'close' || kind === 'single') && a && (!plan.approved || APPROVED_RULES[this.scene.id]?.room)) {
       const lp = this.lookRoomPoint(f);
       if (lp) cam = lookRoom(cam, a, lp, aspect, P, f.shot);
     }
@@ -1245,6 +1247,7 @@ class ToyLook implements Look {
       if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
       // (the side of the line it was released on: SIDE_LOCK, in the films released since c3a89a84)
       if (q.sideAt) plan.sideAt = V(q.sideAt.x, q.sideAt.y, q.sideAt.z);
+      if (q.otsHold) plan.otsHold = V(q.otsHold.x, q.otsHold.y, q.otsHold.z);
       plan.approved = true;
       if (q.base) plan.base = { pos: V(q.base.pos[0], q.base.pos[1], q.base.pos[2]), target: V(q.base.target[0], q.base.target[1], q.base.target[2]), fov: q.base.fov, focus: Math.hypot(q.base.pos[0] - q.base.target[0], q.base.pos[1] - q.base.target[1], q.base.pos[2] - q.base.target[2]) };
       if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} approved`);
