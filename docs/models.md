@@ -73,3 +73,15 @@ All of these are CC BY 4.0: credit the author on the credit screen. They were do
   - *Stork* (3DRT.com) and *Giant Scorpion Animations* (PROTOFACTOR): replaced by free CC BY models above.
   - *Blue Whale* (Etherion Designs): the lyric's whale has the biggest brain, which is a sperm whale.
 - *Spike Bacteria* (Andrej Grave): a spiky sphere reads as a generic virus. Smallpox is brick-shaped and bacteria are rods, so No. 02 builds both procedurally, with accurate shapes.
+
+## Sample libraries (the scene score)
+
+The scene score ([show-music.md](show-music.md) §2) is composed in code (`show/score/`) and rendered with free sample libraries through the sfizz sampler (`tools/score/`). The libraries live outside the repo, in `~/.local/share/iabied-score/lib/` (`IABIED_SCORE_LIB`), and are never committed; the SFZ mappings in `tools/score/sfz/` name their samples as `$LIB/...`. Celesta, brushes, the clock and the felt piano's key noises are synthesized in code (`tools/score/synth.py`) and need no credit. Credit these on the credit screen:
+
+| id | library | author | licence | used for |
+|---|---|---|---|---|
+| `salamander-grand` | [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) (SFZ remap by kinwie, [sfzinstruments](https://github.com/sfzinstruments/SalamanderGrandPiano)) | Alexander Holm | CC BY 3.0: **attribution required** | the felt piano (`felt-piano.sfz`: its 9 softest layers, filtered) |
+| `sneakybass` | [Karoryfer Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass) | D. Smolken (Karoryfer Lecolds) | CC0 | the upright bass, pizzicato (`upright-pizz.sfz`) |
+| `bigcat-cello` | [Karoryfer x bigcat cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello) | Kamila Borowiak (Karoryfer Lecolds, bigcat instruments) | CC0 | the solo cello (`cello.sfz`) |
+
+Also downloaded, mapped for comparison but not in any cue yet: VSCO 2 Community Edition (Versilian Studios, CC0: `felt-upright-vsco.sfz`), VCSL (Versilian, CC0: `felt-upright-vcsl.sfz`, `glock-low.sfz`) and the D. Smolken double bass (royalty-free). Add a row here when a cue uses one.

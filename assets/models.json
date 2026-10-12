@@ -198,5 +198,32 @@
     "url": "https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f",
     "license": "CC BY 4.0",
     "credit": "\"Victorian gentleman 3d model\" by abauerenator, CC BY 4.0, https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f"
+  },
+  "salamander-grand": {
+    "kind": "samples",
+    "title": "Salamander Grand Piano V3",
+    "author": "Alexander Holm",
+    "url": "https://archive.org/details/SalamanderGrandPianoV3",
+    "license": "CC BY 3.0",
+    "credit": "\"Salamander Grand Piano V3\" by Alexander Holm, CC BY 3.0, https://archive.org/details/SalamanderGrandPianoV3",
+    "used": "scene score: the felt piano (tools/score/sfz/felt-piano.sfz)"
+  },
+  "sneakybass": {
+    "kind": "samples",
+    "title": "Sneakybass",
+    "author": "D. Smolken (Karoryfer Lecolds)",
+    "url": "https://github.com/sfzinstruments/karoryfer.sneakybass",
+    "license": "CC0",
+    "credit": "\"Sneakybass\" by Karoryfer Lecolds (D. Smolken), CC0",
+    "used": "scene score: the upright bass (tools/score/sfz/upright-pizz.sfz)"
+  },
+  "bigcat-cello": {
+    "kind": "samples",
+    "title": "Karoryfer x bigcat cello",
+    "author": "Kamila Borowiak (Karoryfer Lecolds, bigcat instruments)",
+    "url": "https://github.com/sfzinstruments/karoryfer-bigcat.cello",
+    "license": "CC0",
+    "credit": "\"Karoryfer x bigcat cello\", performed by Kamila Borowiak, Karoryfer Lecolds and bigcat instruments, CC0",
+    "used": "scene score: the solo cello (tools/score/sfz/cello.sfz)"
   }
 }
