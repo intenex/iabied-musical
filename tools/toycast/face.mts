@@ -7,7 +7,7 @@ for (let t = Number(a); t <= Number(b) + 1e-9; t += Number(st)) ts.push(+t.toFix
 const browser = await launch();
 const { page } = await openRenderPage(browser, base ?? 'http://127.0.0.1:5178', video, process.env.P ? 540 : 960, process.env.P ? 960 : 540, '&toyqa=1&toyposelog');
 await page.evaluate(() => (window.__toyQA!.fast = true));
-const rows: any[] = await page.evaluate(async ([ts, who]) => {
+const rows: any[] = await page.evaluate(async ([ts, who]: any) => {
   const out: any[] = [];
   for (const t of ts as number[]) {
     (globalThis as any).__toyPoseLog = [];

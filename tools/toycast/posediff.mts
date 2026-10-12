@@ -10,7 +10,7 @@ const grab = async (base: string) => {
   await page.evaluate(() => (window.__toyQA!.fast = true));
   const ts: number[] = [];
   for (let t = 0; t < duration - 0.02; t += step) ts.push(+t.toFixed(3));
-  const out = await page.evaluate(async (ts) => {
+  const out = await page.evaluate(async (ts: any) => {
     const o: any[] = [];
     for (const t of ts) {
       (globalThis as any).__toyPoseLog = [];

@@ -5,7 +5,7 @@ const [video, who, base, ...ts] = process.argv.slice(2);
 const browser = await launch();
 const { page } = await openRenderPage(browser, base, video, 960, 540, '&toyqa=1&toyposelog');
 await page.evaluate(() => (window.__toyQA!.fast = true));
-const out = await page.evaluate(async ([ts, who]) => {
+const out = await page.evaluate(async ([ts, who]: any) => {
   const o: string[] = [];
   for (const t of (ts as string[]).map(Number)) {
     (globalThis as any).__toyPoseLog = [];

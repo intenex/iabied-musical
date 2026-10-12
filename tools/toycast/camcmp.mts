@@ -7,7 +7,7 @@ const browser = await launch();
 const grab = async (base: string, w: number, h: number) => {
   const { page } = await openRenderPage(browser, base, video, w, h, '&toyqa=1&toyposelog');
   const dur: number = await page.evaluate(() => (window as any).__toyQA.info && (window as any).__duration ? (window as any).__duration : 0);
-  const out: any = await page.evaluate(async (step) => {
+  const out: any = await page.evaluate(async (step: any) => {
     const api = (window as any).__toyQA;
     const D = (window as any).__videoDuration ?? 0;
     const ts: number[] = [];

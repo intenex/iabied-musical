@@ -18,7 +18,7 @@ if (has('sub')) {
 const browser = await launch();
 const { page } = await openRenderPage(browser, opt('base', 'http://127.0.0.1:5178')!, video, P ? 540 : 960, P ? 960 : 540, '&toyqa=1&toyposelog' + (opt('q', '') ?? ''));
 await page.evaluate(() => (window.__toyQA!.fast = true));
-const rows: { t: number; id: string; j: Record<string, number[]>; stages: [string, number[], number[], number[]][] }[] = await page.evaluate(async (ts) => {
+const rows: { t: number; id: string; j: Record<string, number[]>; stages: [string, number[], number[], number[]][] }[] = await page.evaluate(async (ts: any) => {
   const out: any[] = [];
   for (const t of ts) {
     (globalThis as any).__toyPoseLog = [];

@@ -8,7 +8,7 @@ for (let f = Math.ceil(Number(a) * fps); f / fps <= Number(b) + 1e-9; f++) ts.pu
 const browser = await launch();
 const { page } = await openRenderPage(browser, base, video, 960, 540, '&toyqa=1&toyposelog');
 await page.evaluate(() => (window.__toyQA!.fast = true));
-const rows = await page.evaluate(async ([ts, who]) => {
+const rows = await page.evaluate(async ([ts, who]: any) => {
   const o: any[] = [];
   for (const t of ts as number[]) {
     (globalThis as any).__toyPoseLog = [];
