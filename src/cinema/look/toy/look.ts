@@ -5,7 +5,8 @@ import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { OFFSTAGE } from '../../../show/stage/blocking.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, insideSolid, markSpot } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, DOORWAY, DRESSING, insideSolid, markSpot } from './set-layout.ts';
+import { rng } from './set-tex.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
 import { vinyl } from './materials.ts';
@@ -504,6 +505,8 @@ interface PlanSample {
   /** what the subject holds (each prop's box, world → its own space) and points on their face (HELD_COVER) */
   held?: { inv: THREE.Matrix4; box: THREE.Box3 }[];
   facePts?: THREE.Vector3[];
+  /** the subject's cranium centre and its half-width with the hair (world), for the head's outline (TANGENT) */
+  skull?: { c: THREE.Vector3; rx: number };
   /** the front door's leaf, standing open at this moment (world → leaf space), or null when it's shut */
   leaf?: THREE.Matrix4 | null;
 }
@@ -1032,6 +1035,7 @@ class ToyLook implements Look {
       const crown = this.steadyFace ? this.steadyFace.crown.clone() : f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
       if (crown && this.camShift && !this.steadyFace) crown.add(this.camShift);
       cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1, crown);
+      if (DEBUG_CAM && crown) console.warn(`[toy-tangent] ${kind} ${f.shot.subject} ${f.t.toFixed(2)} share ${tangentShare(cam, a, crown, aspect, true, f.shot.subject ? this.skullOf(f.shot.subject) : undefined).toFixed(3)}`);
     }
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
@@ -1266,7 +1270,7 @@ class ToyLook implements Look {
           const face = V(0, 0, 1).applyQuaternion(this.chars.get(sh.subject!)!.headQuat()).setY(0).normalize();
           const crown = this.chars.get(sh.subject!)!.crownWorld();
           const own = this.ownHeld(holds, fs);
-          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), body: this.bodyOf(sh.other), ob: sh.other ? hn[sh.other] : undefined, cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts), ...(own.length ? { held: own, facePts: this.facePoints(sh.subject!) } : {}) });
+          out.push({ t: ts, shot: fs.shot, a, b, face, crown, cam, blockers: this.heldBlockers(holds, fs), body: this.bodyOf(sh.other), ob: sh.other ? hn[sh.other] : undefined, cover: this.coverPoints(ts), leaf: leafAt(this.scene, ts), skull: this.skullOf(sh.subject!), ...(own.length ? { held: own, facePts: this.facePoints(sh.subject!) } : {}) });
         }
         return out;
       };
@@ -1515,6 +1519,14 @@ class ToyLook implements Look {
       out.push({ inv: h.grip.clone().multiply(p.grip.clone().invert()).invert(), box });
     }
     return out;
+  }
+  /** a figure's cranium centre and its half-width across with the hair (world), as posed now (TANGENT's outline) */
+  private skullOf(id: string): { c: THREE.Vector3; rx: number } | undefined {
+    const ch = this.chars.get(id);
+    if (!ch) return undefined;
+    ch.headGroup.updateWorldMatrix(true, false);
+    const M = ch.headGroup.matrixWorld, cr = FACE[ch.id].cranium;
+    return { c: V(cr.c[0], cr.c[1], cr.c[2]).applyMatrix4(M), rx: (cr.r[0] + TANGENT.hair) * M.getMaxScaleOnAxis() };
   }
   /** points on a figure's face as posed now: the eyes, the nose, the mouth and its corners, the chin */
   private facePoints(id: string): THREE.Vector3[] {
@@ -2395,6 +2407,145 @@ function heldCover(c: CamPose, s: { held?: { inv: THREE.Matrix4; box: THREE.Box3
   return n / s.facePts.length;
 }
 
+/**
+ * a hard-edged background shape whose edge touches the subject's head outline, crown and sides, within a few px at the
+ * release's size: a tangent (the corner plant's leaf sat on Felix's head like a hat at the window, 18 at 12.75 and 36.52,
+ * 18~enforce at 8.88, the clock's rim at his hair). The shapes: the plant's leaves, the clock, the furniture (SOLIDS but
+ * the chairs, the plant's own box, the table and the box on the floor), the window's opening, mullions and transom, the
+ * hall doorway. Rays through a ring round the head's outline (an ellipse round the head: out to the crown, `side` of
+ * that across) at `ring` angles over `arc` rad either side of the crown, at `px[0]` and `px[1]` px past the outline (on
+ * a 1920 px long side), each read
+ * for the first shape behind the head's front (`depth` m before its centre: the plant's leaves stand level with Felix at
+ * the window): a different one at the two radii is an edge in the band; a shape seen past the
+ * outline over at most `run` neighbouring angles, the wall either side, pokes out from behind the head (a leaf's tip at
+ * the crown). Where the single's or close's chosen adjust (bestAdjust, which also frames an OTS played as a single) has
+ * one, it is searched again near it (the swing within `nudge.ang` rad, the rise within `nudge.dy` m) for the least cost
+ * with `w` per share of the ring's angles (in the frame): every angle a shape pokes out at, and edges in the band past
+ * `ok` (a straight edge passing behind the head crosses the ring at two angles of 13: not a tangent). Plans with none
+ * keep their framing
+ */
+const TANGENT = { px: [1.5, 8], arc: 1.3, ring: 13, w: 4, ref: 1920, run: 5, ok: 0.16, depth: 0.15, side: 0.8, hair: 0.02, nudge: { ang: 0.5, dy: 0.4 } };
+type TShape = { kind: 'ell'; inv: THREE.Matrix4; bound: THREE.Sphere } | { kind: 'box'; box: THREE.Box3 } | { kind: 'disc'; c: THREE.Vector3; n: THREE.Vector3; r: number };
+let TSHAPES: TShape[] | null = null;
+function tangentShapes(): TShape[] {
+  if (TSHAPES) return TSHAPES;
+  const out: TShape[] = [];
+  // (the corner plant's leaves as set-room builds them: the same seeded draws, 13 leaves on their stems)
+  const Pl = DRESSING.plant;
+  const pr = rng(5);
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.4 + 0.3;
+    const hgt = 0.6 + pr() * (Pl.h - 0.85);
+    const lean = 0.18 + pr() * 0.3;
+    const tip = V(Pl.x + Math.cos(a) * lean, 0.42 + hgt, Pl.z + Math.abs(Math.sin(a)) * lean * 0.9);
+    const m = new THREE.Matrix4().compose(tip, new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5 * Math.sin(a), -a, 0.6 * Math.cos(a), 'YXZ')), V(0.15, 0.015, 0.099));
+    out.push({ kind: 'ell', inv: m.clone().invert(), bound: new THREE.Sphere(tip, 0.16) });
+  }
+  const C = DRESSING.clock;
+  out.push({ kind: 'disc', c: V(C.pos[0], C.pos[1], C.pos[2]), n: V(Math.sin(C.facing), 0, Math.cos(C.facing)), r: C.r });
+  for (const o of SOLIDS) {
+    if (o.name.startsWith('chair') || ['freezer-swing', 'plant', 'table', 'box'].includes(o.name)) continue;
+    out.push({ kind: 'box', box: new THREE.Box3(V(o.rect[0], o.y0, o.rect[1]), V(o.rect[2], o.y1, o.rect[3])) });
+  }
+  const W = WINDOW, bz0 = W.glassZ - 0.02, bz1 = W.wallZ + 0.02;
+  out.push({ kind: 'box', box: new THREE.Box3(V(W.x0, W.y0, bz0), V(W.x1, W.y1, bz1)) });
+  for (const x of W.mullions) out.push({ kind: 'box', box: new THREE.Box3(V(x - 0.025, W.y0, bz0 - 0.03), V(x + 0.025, W.y1, bz0 + 0.03)) });
+  out.push({ kind: 'box', box: new THREE.Box3(V(W.x0, W.transom - 0.025, bz0 - 0.03), V(W.x1, W.transom + 0.025, bz0 + 0.03)) });
+  out.push({ kind: 'box', box: new THREE.Box3(V(DOORWAY.wallX - 0.25, 0, DOORWAY.z0), V(DOORWAY.wallX + 0.02, DOORWAY.height, DOORWAY.z1)) });
+  TSHAPES = out;
+  return out;
+}
+const tsRay = new THREE.Ray();
+const tsHit = V();
+const tsO = V(), tsD = V();
+/** the nearest tangent shape the ray meets beyond `tmin` (m): its index, or -1 */
+function tangentHit(o: THREE.Vector3, d: THREE.Vector3, tmin: number) {
+  let best = -1, bt = Infinity;
+  const shapes = tangentShapes();
+  for (let i = 0; i < shapes.length; i++) {
+    const sh = shapes[i];
+    let t = Infinity;
+    if (sh.kind === 'box') {
+      tsRay.origin.copy(o);
+      tsRay.direction.copy(d);
+      if (tsRay.intersectBox(sh.box, tsHit)) t = tsHit.distanceTo(o);
+    } else if (sh.kind === 'disc') {
+      const dn = d.dot(sh.n);
+      if (Math.abs(dn) > 1e-6) {
+        const tt = sh.c.clone().sub(o).dot(sh.n) / dn;
+        if (tt > 0 && o.clone().addScaledVector(d, tt).distanceTo(sh.c) < sh.r) t = tt;
+      }
+    } else {
+      tsRay.origin.copy(o);
+      tsRay.direction.copy(d);
+      if (!tsRay.intersectsSphere(sh.bound)) continue;
+      tsO.copy(o).applyMatrix4(sh.inv);
+      tsD.copy(o).add(d).applyMatrix4(sh.inv).sub(tsO);
+      const A = tsD.dot(tsD), B = 2 * tsO.dot(tsD), Cc = tsO.dot(tsO) - 1, disc = B * B - 4 * A * Cc;
+      if (disc >= 0) {
+        const t0 = (-B - Math.sqrt(disc)) / (2 * A);
+        if (t0 > 0) t = t0;
+      }
+    }
+    if (t > tmin && t < bt) {
+      bt = t;
+      best = i;
+    }
+  }
+  return best;
+}
+/** TANGENT: the share of the head outline's ring (in the frame) where a background shape's edge touches it */
+function tangentShare(c: CamPose, a: THREE.Vector3, crown: THREE.Vector3 | undefined, aspect: number, log = false, skull?: { c: THREE.Vector3; rx: number }) {
+  if (!crown) return 0;
+  const cam = camOf(c, aspect);
+  const W = aspect >= 1 ? TANGENT.ref : TANGENT.ref * aspect, H = aspect >= 1 ? TANGENT.ref / aspect : TANGENT.ref;
+  // (the outline: an ellipse round the cranium's centre, up to the crown with its hair or bun, across its half-width
+  // with the hair; without the cranium, round the head point, `side` of the crown's height across)
+  const h = (skull ? skull.c : a).clone().project(cam);
+  if (h.z >= 1 || Math.abs(h.x) > 1.2 || Math.abs(h.y) > 1.2) return 0;
+  const tp = crown.clone().project(cam);
+  const R = Math.hypot(((tp.x - h.x) * W) / 2, ((tp.y - h.y) * H) / 2);
+  if (R < 4) return 0;
+  let Rx = R * TANGENT.side;
+  if (skull) {
+    const right = V(1, 0, 0).applyQuaternion(cam.quaternion);
+    const sp = skull.c.clone().addScaledVector(right, skull.rx).project(cam);
+    Rx = Math.hypot(((sp.x - h.x) * W) / 2, ((sp.y - h.y) * H) / 2);
+  }
+  const da = a.distanceTo(c.pos);
+  // (each angle's shape just past the outline and a little further: null off the frame)
+  const ring: ([number, number] | null)[] = [];
+  for (let i = 0; i < TANGENT.ring; i++) {
+    const th = -TANGENT.arc + (2 * TANGENT.arc * i) / (TANGENT.ring - 1);
+    const ids: number[] = [];
+    for (const px of TANGENT.px) {
+      // (the outline an ellipse: the crown's height up, `side` of it across, where the cranium is narrower than the
+      // crown with its hair or bun is tall)
+      const x = h.x + ((Math.sin(th) * (Rx + px)) / W) * 2, y = h.y + ((Math.cos(th) * (R + px)) / H) * 2;
+      if (Math.abs(x) > 1 || Math.abs(y) > 1) break;
+      const d = V(x, y, 0.5).unproject(cam).sub(cam.position).normalize();
+      ids.push(tangentHit(cam.position, d, da - TANGENT.depth));
+    }
+    ring.push(ids.length === 2 ? [ids[0], ids[1]] : null);
+  }
+  const edge = ring.map((r) => !!r && r[0] !== r[1]);
+  const poke = ring.map(() => false);
+  // (a short run of one shape at the outline with something else either side: it pokes out from behind the head)
+  for (let i = 0; i < ring.length; ) {
+    const id = ring[i]?.[0];
+    let j = i;
+    while (j < ring.length && ring[j] && ring[j]![0] === id) j++;
+    if (id !== undefined && id >= 0 && j > i && j - i <= TANGENT.run && i > 0 && j < ring.length && ring[i - 1] && ring[j]) for (let k = i; k < j; k++) poke[k] = true;
+    i = Math.max(j, i + 1);
+  }
+  const n = ring.filter(Boolean).length;
+  if (log) console.warn(`[toy-tangent-ring] R ${R.toFixed(1)} px ${ring.map((r, i) => (r ? `${r[0]}/${r[1]}${poke[i] ? '^' : edge[i] ? '*' : ''}` : '-')).join(' ')}`);
+  // (a shape poking out counts from its first angle; edges in the band only past `ok`, where more than a straight edge
+  // crossing behind the head)
+  const pk = poke.filter(Boolean).length, ed = edge.filter((e, i) => e && !poke[i]).length;
+  return n ? pk / n + Math.max(0, ed / n - TANGENT.ok) : 0;
+}
+
 /** the camera never stands inside the other actor */
 function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
   return !b || Math.hypot(pos.x - b.x, pos.z - b.z) > 0.3 || pos.y > b.y + 0.35;
@@ -2410,7 +2561,7 @@ type Adjust = { ang: number; k: number; dy: number; lead?: number; z?: number; k
 function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number, close: boolean, checks: PlanSample[] = []): Adjust {
   // (any of a prop in the frame costs INTRUDE.base spread over the samples: in all of them, the whole of it)
   const wt = { ...INTRUDE, base: INTRUDE.base / samples.length };
-  const cost = (ang: number, k: number, dy: number, lead = 1, z = 1) => {
+  const cost = (ang: number, k: number, dy: number, lead = 1, z = 1, tangent = false) => {
     let bad = 0;
     for (const s of samples) {
       const c = adjustCam(s.cam, s.a, ang, k, dy, lead, s.b, aspect, z, s.crown);
@@ -2423,7 +2574,7 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
       // (a tighter lens is for framing a prop out whole, with a margin for how it moves between the samples: one
       // that leaves some of it in only crowds the face)
       if (z < 1 && intrusion(c, s.blockers, aspect, undefined, TIGHT_CLEAR) > 0) return Infinity;
-      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + HELD_COVER.w * heldCover(c, s) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok)) / samples.length;
+      bad += intr + 6 * occlusion(c, s.a, s.b) + 6 * faceCover(c, s.a, s.cover) + HELD_COVER.w * heldCover(c, s) + 6 * leafCover(c, s.a, s.leaf) + (4 * otherInFrame(c, s.b, aspect) + LEAF_FG.w * leafFrame(c, aspect, s.leaf) + (tangent ? TANGENT.w * tangentShare(c, s.a, s.crown, aspect, false, s.skull) : 0) + 0.3 * Math.max(0, prof) + 4 * Math.max(0, pr - FACE_MAX) + bodyCost(c.pos, s.body) + SET_NEAR.w * Math.max(0, setNear(c, aspect) - SET_NEAR.ok)) / samples.length;
     }
     if (z < 1)
       for (const s of checks) {
@@ -2450,6 +2601,30 @@ function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: numbe
                 best = { ang, k, dy, lead, z };
               }
             }
+  }
+  // a background shape touching the head's outline at the chosen framing (TANGENT): search again with it, the swing
+  // within TANGENT.nudge.ang and the rise within TANGENT.nudge.dy of the plan (14's stove OTS, searched with the cost
+  // throughout, swung a radian away and lost the kettle; the face's three-quarters held 18's window singles to their
+  // angle, so the dolly and lens may change)
+  {
+    const tsh = samples.reduce((x, s) => x + tangentShare(adjustCam(s.cam, s.a, best.ang, best.k, best.dy, best.lead ?? 1, s.b, aspect, best.z ?? 1, s.crown), s.a, s.crown, aspect, false, s.skull), 0) / samples.length;
+    if (tsh > 0) {
+      const b0 = best;
+      let bT = cost(b0.ang, b0.k, b0.dy, b0.lead, b0.z, true);
+      for (const z of close ? TIGHT_STEPS.close : TIGHT_STEPS.single)
+        for (const lead of aspect > 1 ? LEAD_STEPS : [1])
+          for (const dy of RISE_STEPS)
+            for (const k of z < 1 ? DOLLY_STEPS_TIGHT : DOLLY_STEPS)
+              for (let d = -TANGENT.nudge.ang; d <= TANGENT.nudge.ang + 1e-6; d += 0.04) {
+                if (Math.abs(dy - b0.dy) > TANGENT.nudge.dy + 1e-6 || Math.abs(b0.ang + d) > MAX_SWING + 1e-6) continue;
+                const c = cost(b0.ang + d, k, dy, lead, z, true);
+                if (c < bT - 1e-6) {
+                  bT = c;
+                  best = { ang: b0.ang + d, k, dy, lead, z };
+                }
+              }
+      if (DEBUG_CAM) console.warn(`[toy-tangent-nudge] share ${tsh.toFixed(3)}: ${JSON.stringify(b0)} -> ${JSON.stringify(best)}`);
+    }
   }
   // a long shot follows the face: each sampled moment's own best swing near the shot's, the change rate-limited
   // (a slow pan), interpolated in time by swingAt; a tightened one holds its angle (checked clear throughout)
