@@ -263,9 +263,9 @@ export const SKIN_TOL = {
   /** iris-hidden: an eye facing the lens whose painted iris (and pupil) shows on less than this share of a face-on iris
    *  disc, while its white is in view: the white eye of a look turned past the socket, the iris round the ball's side
    *  away from the lens (14's Felix looking round at June, 1.0, 13.2, 35.6 s: 0-9% where a glance reads 40-90%; the
-   *  director). (Not of what of it the ball leaves to the lens: turned that far, the ball itself hides it, 95-100% of the
+   *  director; 15%: June's glance at 01's 2.6-3.0 s shows her iris at the corner, 18-22%, and stays). (Not of what of it the ball leaves to the lens: turned that far, the ball itself hides it, 95-100% of the
    *  little that's left in view) ... */
-  irisVisible: 0.25,
+  irisVisible: 0.15,
   /** ... not turned from the lens: its socket's axis within this of the line to the lens (rad; 14's white eyes were 63-90°
    *  off; an eye in profile shows its white side by nature, June at 14's 20 s: 3% of a disc, but on only 0.38 of a disc of
    *  white: the white rule leaves it out) ... */

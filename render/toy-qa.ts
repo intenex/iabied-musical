@@ -18,7 +18,7 @@
 //            --skin both|land|port|0   skin-through (a figure's skin seen through a crack in its clothes) and cloth-through
 //            (its undershirt through its overshirt, cardigan or robe): an ID pass of the
 //            shot every 1/skinfps s (--skinfps, 10), in each aspect; it runs whenever --kinds is left out or names skin-through.
-//            iris-hidden (an eye in view with its white but under 25% of its iris, the lids and the head taken out of it)
+//            iris-hidden (an eye in view with its white but under 15% of a face-on iris disc of its iris, the lids and the head taken out of it)
 //            comes from the same pass: --kinds iris-hidden runs the eye pass alone
 //            The report counts each actor's frames by view (back, three-quarters behind, side, front)
 //
