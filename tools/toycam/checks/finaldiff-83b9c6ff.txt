@@ -1,0 +1,74 @@
+# finaldiff, every pinned film at its live render commit (A) against the batch tree 83b9c6ff with its pins (B), 2026-10-12
+# (tools/toycam/pinsweep.sh; columns: live commit, film, aspect, cameras moved past 1.5 mm, the largest, the worst shots; mean px)
+a8507bc3 16 land: cameras 2/60 moved, max 3.4 cm (worst close 18.18 3.4cm, single 17.99 0.3cm); frames 60, px mean max 6.39 at 18.19, >0.5: 21, >2: 2
+a8507bc3 16 port: cameras 2/60 moved, max 4.0 cm (worst close 18.18 4.0cm, single 17.99 0.3cm); frames 60, px mean max 11.13 at 18.19, >0.5: 4, >2: 1
+a8507bc3 16~the-number land: cameras 3/20 moved, max 0.9 cm (worst close 19.56 0.9cm, close 17.80 0.6cm, close 21.48 0.3cm); frames 20, px mean max 6.15 at 19.57, >0.5: 8, >2: 2
+a8507bc3 16~the-number port: cameras 3/20 moved, max 1.4 cm (worst close 19.56 1.4cm, close 17.80 0.7cm, close 21.48 0.3cm); frames 20, px mean max 7.81 at 19.57, >0.5: 4, >2: 3
+3aeb7edf 13 land: cameras 13/80 moved, max 7.1 cm (worst two 66.55 7.1cm, two 66.16 3.9cm, two 66.97 3.5cm, two 63.93 3.2cm, single 60.98 2.5cm, two 66.08 2.5cm); frames 80, px mean max 11.70 at 66.56, >0.5: 54, >2: 14
+3aeb7edf 13 port: cameras 13/80 moved, max 10.5 cm (worst two 66.55 10.5cm, two 66.16 6.0cm, two 66.97 4.3cm, single 60.98 3.7cm, two 68.24 1.7cm, single 63.82 1.5cm); frames 80, px mean max 29.55 at 66.56, >0.5: 54, >2: 33
+3aeb7edf 13~ai-checks-ai land: cameras 2/20 moved, max 0.6 cm (worst close 18.56 0.6cm, close 17.76 0.4cm); frames 20, px mean max 1.94 at 17.77, >0.5: 16, >2: 0
+3aeb7edf 13~ai-checks-ai port: cameras 2/20 moved, max 0.7 cm (worst close 18.56 0.7cm, close 17.76 0.4cm); frames 20, px mean max 7.25 at 17.77, >0.5: 14, >2: 6
+5c8b7636 10 land: cameras 19/100 moved, max 4.0 cm (worst ots 47.48 4.0cm, two 72.11 2.8cm, ots 63.07 2.2cm, close 42.52 1.5cm, ots 48.30 1.5cm, ots 47.06 1.0cm); frames 100, px mean max 9.17 at 63.08, >0.5: 73, >2: 19
+5c8b7636 10 port: cameras 21/100 moved, max 4.0 cm (worst ots 47.48 4.0cm, ots 63.07 2.7cm, two 72.11 2.7cm, ots 48.30 1.7cm, close 42.52 1.7cm, single 10.87 1.2cm); frames 100, px mean max 11.87 at 72.11, >0.5: 63, >2: 35
+7cb4ea3e 11 land: cameras 4/55 moved, max 2.2 cm (worst close 50.43 2.2cm, close 39.82 1.3cm, close 44.19 0.8cm, ots 4.66 0.5cm); frames 55, px mean max 7.12 at 50.44, >0.5: 51, >2: 20
+7cb4ea3e 11 port: cameras 5/55 moved, max 3.3 cm (worst close 50.43 3.3cm, close 44.19 3.0cm, close 39.82 1.5cm, ots 4.66 0.8cm, close 46.33 0.2cm); frames 55, px mean max 20.54 at 44.20, >0.5: 55, >2: 33
+7cb4ea3e 11~balance land: cameras 2/20 moved, max 0.8 cm (worst ots 13.01 0.8cm, ots 14.57 0.6cm); frames 20, px mean max 4.78 at 13.02, >0.5: 20, >2: 9
+7cb4ea3e 11~balance port: cameras 2/20 moved, max 1.5 cm (worst ots 13.01 1.5cm, ots 14.57 0.9cm); frames 20, px mean max 11.55 at 13.02, >0.5: 20, >2: 14
+7cb4ea3e 02 land: cameras 3/65 moved, max 0.9 cm (worst single 14.69 0.9cm, ots 4.60 0.4cm, ots 10.64 0.4cm); frames 65, px mean max 5.37 at 14.70, >0.5: 63, >2: 31
+7cb4ea3e 02 port: cameras 3/65 moved, max 1.2 cm (worst single 14.69 1.2cm, ots 4.60 0.4cm, ots 10.64 0.4cm); frames 65, px mean max 7.18 at 37.13, >0.5: 63, >2: 31
+7cb4ea3e 07 land: cameras 1/55 moved, max 0.4 cm (worst close 6.84 0.4cm); frames 55, px mean max 4.08 at 6.85, >0.5: 54, >2: 23
+7cb4ea3e 07 port: cameras 1/55 moved, max 0.6 cm (worst close 6.84 0.6cm); frames 55, px mean max 7.33 at 26.07, >0.5: 55, >2: 28
+9f849ebd 09 land: cameras 2/35 moved, max 1.7 cm (worst ots 28.06 1.7cm, ots 5.55 0.6cm); frames 35, px mean max 6.58 at 28.07, >0.5: 35, >2: 19
+9f849ebd 09 port: cameras 2/35 moved, max 3.4 cm (worst ots 28.06 3.4cm, ots 5.55 1.4cm); frames 35, px mean max 11.60 at 28.07, >0.5: 35, >2: 16
+31133b65 00 land: cameras 0/5 moved, max 0.0 cm; frames 5, px mean max 1.21 at 43.26, >0.5: 1, >2: 0
+31133b65 00 port: cameras 0/5 moved, max 0.0 cm; frames 5, px mean max 0.85 at 43.26, >0.5: 1, >2: 0
+31133b65 01 land: cameras 13/125 moved, max 5.8 cm (worst insert 96.45 5.8cm, ots 9.15 3.9cm, single 94.05 3.2cm, ots 92.14 2.0cm, single 88.25 1.7cm, single 92.24 1.3cm); frames 125, px mean max 25.23 at 96.46, >0.5: 125, >2: 46
+31133b65 01 port: cameras 22/125 moved, max 5.8 cm (worst insert 96.45 5.8cm, single 94.05 3.6cm, ots 92.14 3.2cm, ots 9.15 3.0cm, single 88.25 2.1cm, ots 27.86 1.8cm); frames 125, px mean max 20.43 at 96.46, >0.5: 125, >2: 78
+31133b65 01~why-quit land: cameras 1/20 moved, max 3.6 cm (worst close 10.12 3.6cm); frames 20, px mean max 5.39 at 10.13, >0.5: 20, >2: 6
+31133b65 01~why-quit port: cameras 1/20 moved, max 4.3 cm (worst close 10.12 4.3cm); frames 20, px mean max 7.76 at 10.13, >0.5: 20, >2: 9
+c0669e71 06 land: cameras 5/55 moved, max 0.6 cm (worst close 7.99 0.6cm, close 1.82 0.4cm, close 4.91 0.3cm, close 6.52 0.3cm, close 3.30 0.2cm); frames 55, px mean max 5.16 at 8.00, >0.5: 47, >2: 9
+c0669e71 06 port: cameras 4/55 moved, max 1.0 cm (worst close 7.99 1.0cm, close 1.82 0.6cm, close 6.52 0.5cm, close 4.91 0.3cm); frames 55, px mean max 7.96 at 8.00, >0.5: 45, >2: 4
+c0669e71 08 land: cameras 14/55 moved, max 5.9 cm (worst two 18.06 5.9cm, ots 27.44 2.3cm, ots 26.90 1.8cm, close 22.48 1.6cm, close 21.14 1.0cm, two 17.67 0.6cm); frames 55, px mean max 8.88 at 22.48, >0.5: 55, >2: 9
+c0669e71 08 port: cameras 12/55 moved, max 2.8 cm (worst two 18.06 2.8cm, close 22.48 2.3cm, ots 27.44 2.3cm, ots 26.90 1.8cm, close 21.14 1.5cm, two 16.82 0.6cm); frames 55, px mean max 15.20 at 22.48, >0.5: 55, >2: 15
+5dfb9a6c 04 land: cameras 7/45 moved, max 2.7 cm (worst ots 10.04 2.7cm, close 3.05 2.6cm, close 25.74 1.0cm, single 10.14 0.7cm, ots 13.30 0.6cm, close 1.80 0.5cm); frames 45, px mean max 7.76 at 25.75, >0.5: 44, >2: 20
+5dfb9a6c 04 port: cameras 7/45 moved, max 3.4 cm (worst close 3.05 3.4cm, ots 10.04 3.3cm, close 25.74 1.8cm, ots 13.30 1.6cm, single 10.14 0.8cm, close 4.40 0.6cm); frames 45, px mean max 13.12 at 25.75, >0.5: 45, >2: 24
+5dfb9a6c 04~real-case land: cameras 1/20 moved, max 0.9 cm (worst close 18.65 0.9cm); frames 20, px mean max 6.47 at 18.66, >0.5: 20, >2: 8
+5dfb9a6c 04~real-case port: cameras 1/20 moved, max 1.5 cm (worst close 18.65 1.5cm); frames 20, px mean max 8.14 at 18.66, >0.5: 20, >2: 9
+13a5364f 03 land: cameras 11/75 moved, max 5.5 cm (worst ots 25.52 5.5cm, ots 24.70 2.1cm, ots 9.96 1.6cm, single 25.80 1.4cm, ots 10.35 1.1cm, single 31.63 1.0cm); frames 75, px mean max 10.34 at 25.53, >0.5: 75, >2: 19
+13a5364f 03 port: cameras 15/75 moved, max 4.9 cm (worst ots 25.52 4.9cm, ots 9.96 2.2cm, ots 24.70 2.2cm, single 25.80 2.2cm, single 31.63 1.7cm, ots 10.35 1.5cm); frames 75, px mean max 10.25 at 24.71, >0.5: 75, >2: 20
+13a5364f 05 land: cameras 4/80 moved, max 0.5 cm (worst single 47.51 0.5cm, ots 6.07 0.4cm, ots 25.12 0.3cm, ots 60.62 0.2cm); frames 80, px mean max 3.07 at 6.08, >0.5: 80, >2: 2
+13a5364f 05 port: cameras 3/80 moved, max 1.2 cm (worst single 47.51 1.2cm, ots 25.12 0.6cm, ots 6.07 0.5cm); frames 80, px mean max 4.06 at 39.15, >0.5: 80, >2: 25
+13a5364f 07~a-little-care land: cameras 2/20 moved, max 2.4 cm (worst close 17.97 2.4cm, close 9.88 1.0cm); frames 20, px mean max 4.17 at 17.98, >0.5: 20, >2: 6
+13a5364f 07~a-little-care port: cameras 2/20 moved, max 2.8 cm (worst close 17.97 2.8cm, close 9.88 1.2cm); frames 20, px mean max 9.56 at 17.98, >0.5: 20, >2: 11
+13a5364f 03~look-inside land: cameras 2/20 moved, max 3.4 cm (worst close 10.31 3.4cm, single 10.48 2.1cm); frames 20, px mean max 8.06 at 10.48, >0.5: 20, >2: 5
+13a5364f 03~look-inside port: cameras 3/20 moved, max 4.4 cm (worst close 10.31 4.4cm, single 10.48 3.3cm, close 15.77 0.3cm); frames 20, px mean max 10.24 at 10.32, >0.5: 20, >2: 8
+13a5364f 05~retrain land: cameras 2/20 moved, max 3.8 cm (worst single 10.31 3.8cm, ots 10.14 3.5cm); frames 20, px mean max 10.43 at 10.31, >0.5: 20, >2: 4
+13a5364f 05~retrain port: cameras 3/20 moved, max 6.1 cm (worst single 10.31 6.1cm, ots 10.14 5.5cm, ots 15.68 0.3cm); frames 20, px mean max 9.99 at 10.31, >0.5: 20, >2: 4
+13a5364f 08~air-gap land: cameras 3/19 moved, max 1.1 cm (worst close 16.30 1.1cm, ots 10.71 0.2cm, close 17.69 0.2cm); frames 20, px mean max 9.44 at 16.30, >0.5: 20, >2: 4
+13a5364f 08~air-gap port: cameras 4/20 moved, max 3.2 cm (worst close 14.90 3.2cm, close 16.30 2.3cm, ots 10.71 0.2cm, close 17.69 0.2cm); frames 20, px mean max 15.10 at 16.30, >0.5: 20, >2: 8
+1f1e19cf 09b land: cameras 0/5 moved, max 0.1 cm; frames 5, px mean max 2.95 at 4.42, >0.5: 4, >2: 1
+1f1e19cf 09b port: cameras 0/5 moved, max 0.1 cm; frames 5, px mean max 2.61 at 4.42, >0.5: 4, >2: 1
+1f1e19cf 06~learn-values land: cameras 0/35 moved, max 0.1 cm; frames 35, px mean max 1.74 at 16.59, >0.5: 30, >2: 0
+1f1e19cf 06~learn-values port: cameras 0/35 moved, max 0.1 cm; frames 35, px mean max 2.53 at 17.03, >0.5: 33, >2: 9
+1f1e19cf 09~speed-limits land: cameras 1/25 moved, max 0.2 cm (worst ots 4.12 0.2cm); frames 25, px mean max 3.68 at 18.23, >0.5: 25, >2: 10
+1f1e19cf 09~speed-limits port: cameras 1/25 moved, max 0.4 cm (worst ots 4.12 0.4cm); frames 25, px mean max 4.33 at 4.12, >0.5: 25, >2: 13
+262265a4 12 land: cameras 3/50 moved, max 0.5 cm (worst single 46.97 0.5cm, single 50.07 0.4cm, ots 50.18 0.4cm); frames 50, px mean max 5.56 at 50.08, >0.5: 23, >2: 2
+262265a4 12 port: cameras 3/50 moved, max 1.1 cm (worst single 50.07 1.1cm, single 46.97 0.8cm, ots 50.18 0.4cm); frames 50, px mean max 11.59 at 50.08, >0.5: 9, >2: 2
+262265a4 14 land: cameras 5/50 moved, max 1.8 cm (worst single 34.83 1.8cm, ots 6.85 1.2cm, close 31.05 0.5cm, ots 5.13 0.2cm, close 39.19 0.2cm); frames 50, px mean max 7.98 at 34.84, >0.5: 32, >2: 2
+262265a4 14 port: cameras 5/50 moved, max 1.7 cm (worst single 34.83 1.7cm, ots 6.85 1.2cm, close 31.05 0.7cm, ots 5.13 0.2cm, close 39.19 0.2cm); frames 50, px mean max 12.12 at 34.84, >0.5: 18, >2: 3
+262265a4 14~warning land: cameras 2/20 moved, max 1.0 cm (worst close 14.63 1.0cm, close 16.02 1.0cm); frames 20, px mean max 8.17 at 16.02, >0.5: 2, >2: 2
+262265a4 14~warning port: cameras 2/20 moved, max 1.7 cm (worst close 16.02 1.7cm, close 14.63 1.6cm); frames 20, px mean max 10.17 at 16.02, >0.5: 7, >2: 2
+262265a4 15 land: cameras 3/75 moved, max 4.9 cm (worst close 11.66 4.9cm, ots 11.42 2.9cm, ots 25.35 2.7cm); frames 75, px mean max 10.26 at 11.43, >0.5: 30, >2: 3
+262265a4 15 port: cameras 3/75 moved, max 7.0 cm (worst close 11.66 7.0cm, ots 11.42 3.0cm, ots 25.35 2.7cm); frames 75, px mean max 9.64 at 11.43, >0.5: 11, >2: 3
+262265a4 15~the-cures land: cameras 1/25 moved, max 0.2 cm (worst ots 4.05 0.2cm); frames 25, px mean max 1.50 at 4.06, >0.5: 11, >2: 0
+262265a4 15~the-cures port: cameras 1/25 moved, max 0.4 cm (worst ots 4.05 0.4cm); frames 25, px mean max 1.60 at 4.06, >0.5: 4, >2: 0
+262265a4 17 land: cameras 5/55 moved, max 3.2 cm (worst single 14.26 3.2cm, single 34.15 2.2cm, single 34.04 1.1cm, single 36.98 0.9cm, ots 6.38 0.5cm); frames 55, px mean max 13.53 at 34.16, >0.5: 23, >2: 5
+262265a4 17 port: cameras 5/55 moved, max 3.8 cm (worst single 14.26 3.8cm, single 34.15 2.4cm, single 34.04 1.7cm, single 36.98 1.1cm, ots 6.38 1.0cm); frames 55, px mean max 17.29 at 34.16, >0.5: 7, >2: 6
+bf057767 17~china land: cameras 0/20 moved, max 0.0 cm; frames 20, px mean max 1.12 at 17.05, >0.5: 6, >2: 0
+bf057767 17~china port: cameras 0/20 moved, max 0.0 cm; frames 20, px mean max 2.94 at 18.05, >0.5: 1, >2: 1
+bf057767 18 land: cameras 5/55 moved, max 1.5 cm (worst close 18.90 1.5cm, close 16.67 0.9cm, ots 27.93 0.7cm, ots 30.79 0.6cm, ots 1.79 0.4cm); frames 55, px mean max 4.91 at 16.68, >0.5: 7, >2: 5
+bf057767 18 port: cameras 6/55 moved, max 1.8 cm (worst close 18.90 1.8cm, close 16.67 1.5cm, ots 27.93 1.1cm, ots 30.79 0.8cm, ots 1.79 0.6cm, ots 4.11 0.2cm); frames 55, px mean max 9.22 at 16.68, >0.5: 8, >2: 6
+bf057767 18~enforce land: cameras 0/20 moved, max 0.1 cm; frames 20, px mean max 0.25 at 15.34, >0.5: 0, >2: 0
+bf057767 18~enforce port: cameras 1/20 moved, max 0.2 cm (worst close 15.33 0.2cm); frames 20, px mean max 0.52 at 15.34, >0.5: 1, >2: 0
+bf057767 19 land: cameras 1/80 moved, max 0.5 cm (worst close 4.88 0.5cm); frames 80, px mean max 4.18 at 37.29, >0.5: 36, >2: 2
+bf057767 19 port: cameras 1/80 moved, max 0.8 cm (worst close 4.88 0.8cm); frames 80, px mean max 4.52 at 37.29, >0.5: 4, >2: 2

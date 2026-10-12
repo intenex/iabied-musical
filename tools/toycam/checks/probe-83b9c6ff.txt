@@ -1,0 +1,67 @@
+# probe.mts at each frame whose camera moved past 3 cm in finaldiff-83b9c6ff.txt: A the live render commit, B 83b9c6ff
+# per actor: how far the head (headWorld), face point (faceWorld), look target and hands moved (cm); then the scripted do/shot events in the 1.5 s before
+# not probed (stopped for the move): 16 @18.18 (the release side gave no rows), 17 @14.26, 11 @44.19/50.43, 09 @28.06, 10 @47.48 (ba860ca7's walk-start hips, intended)
+01 9.15 FELIX  head  3.6  face  4.8  look     same  handR  0.0  handL  2.2
+01 9.15 JUNE   head  0.4  face  0.6  look      4cm  handR  0.0  handL  0.0
+01 92.14 FELIX  head  3.3  face  4.9  look      0cm  handR  3.1  handL  2.3
+01 92.14 JUNE   head  1.7  face  2.2  look      3cm  handR  2.0  handL  1.9
+01 94.05 FELIX  head  3.4  face  4.5  look      4cm  handR  2.1  handL  2.3
+01 94.05 JUNE   head  0.1  face  0.1  look      2cm  handR  1.8  handL  1.9
+01 96.45 FELIX  head  0.4  face  0.4  look      0cm  handR  2.7  handL  6.3
+01 96.45 JUNE   head  0.0  face  0.0  look      0cm  handR  2.1  handL  2.0
+   01 9.15 events: -
+   01 92.14 events: 92.02 JUNE look glass; 92.02 FELIX hold glass; 92.02 FELIX look glass
+   01 94.05 events: -
+   01 96.45 events: 96.18 FELIX drop glass; 96.48 insert glass
+01~why-quit 10.12 FELIX  head  0.1  face  0.1  look      3cm  handR  1.6  handL  0.7
+01~why-quit 10.12 JUNE   head  3.5  face  3.4  look      0cm  handR  3.6  handL  4.6
+   01~why-quit 10.12 events: -
+03 25.52 FELIX  head  0.1  face  0.3  look      2cm  handR  0.1  handL  0.0
+03 25.52 JUNE   head  2.8  face  2.3  look      0cm  handR  3.9  handL  4.2
+   03 25.52 events: -
+03~look-inside 10.31 FELIX  head  0.2  face  0.6  look      3cm  handR  0.0  handL  0.0
+03~look-inside 10.31 JUNE   head  3.9  face  3.5  look      1cm  handR  5.2  handL  8.0
+03~look-inside 10.48 FELIX  head  0.1  face  0.2  look      1cm  handR  0.0  handL  0.0
+03~look-inside 10.48 JUNE   head  1.6  face  1.4  look      0cm  handR  4.2  handL  4.7
+   03~look-inside 10.31 events: -
+   03~look-inside 10.48 events: -
+04 3.05 FELIX  head  3.1  face  3.1  look      5cm  handR  2.9  handL  2.4
+04 3.05 JUNE   head  0.0  face  0.1  look      3cm  handR  2.7  handL  2.4
+04 10.04 FELIX  head  0.0  face  0.1  look      2cm  handR  0.0  handL  2.0
+04 10.04 JUNE   head  2.6  face  2.6  look      0cm  handR  2.8  handL  3.1
+   04 3.05 events: -
+   04 10.04 events: -
+05~retrain 10.14 FELIX  head  0.3  face  0.9  look      3cm  handR  0.0  handL  0.0
+05~retrain 10.14 JUNE   head  4.0  face  3.6  look      1cm  handR  3.9  handL  5.8
+05~retrain 10.31 FELIX  head  0.2  face  0.5  look      3cm  handR  0.0  handL  0.0
+05~retrain 10.31 JUNE   head  3.4  face  3.1  look      0cm  handR  5.2  handL  6.9
+   05~retrain 10.14 events: -
+   05~retrain 10.31 events: -
+08 18.06 FELIX  head  0.2  face  0.9  look      2cm  handR  0.0  handL  0.0
+08 18.06 JUNE   head  2.6  face  2.6  look      1cm  handR  4.5  handL  4.6
+   08 18.06 events: 18.06 FELIX gesture point
+08~air-gap 14.90 FELIX  head  0.3  face  0.9  look      7cm  handR  0.0  handL  0.0
+08~air-gap 14.90 JUNE   head  2.3  face  6.5  look    155cm  handR  2.9  handL  2.0
+   08~air-gap 14.90 events: -
+13 60.98 FELIX  head  2.8  face  3.8  look     same  handR  1.9  handL  2.4
+13 60.98 JUNE   head  0.2  face  0.4  look      3cm  handR  2.9  handL  2.3
+13 63.93 FELIX  head  3.5  face  4.5  look     same  handR  1.7  handL  0.0
+13 63.93 JUNE   head  0.2  face  0.2  look      3cm  handR  2.8  handL  2.4
+13 66.16 FELIX  head  3.5  face  6.6  look    123cm  handR  2.2  handL  0.0
+13 66.16 JUNE   head  0.1  face  0.2  look      4cm  handR  2.6  handL  2.3
+13 66.55 FELIX  head  6.7  face 10.3  look    127cm  handR  3.0  handL  6.7
+13 66.55 JUNE   head  0.4  face  0.4  look      7cm  handR  2.8  handL  2.3
+13 66.97 FELIX  head  1.7  face  2.3  look      2cm  handR  3.0  handL  0.6
+13 66.97 JUNE   head  0.1  face  0.1  look      1cm  handR  2.9  handL  2.4
+   13 60.98 events: 60.93 now single FELIX; 60.93 FELIX hold glass; 60.93 FELIX look glass 3
+   13 63.93 events: -
+   13 66.16 events: -
+   13 66.55 events: 66.25 FELIX drop glass
+   13 66.97 events: 66.25 FELIX drop glass
+15 11.42 FELIX  head  3.4  face 10.9  look    149cm  handR  9.7  handL  9.7
+15 11.42 JUNE   head  0.3  face  0.7  look     10cm  handR  0.0  handL  0.0
+15 11.66 FELIX  head  7.2  face 16.4  look    129cm  handR  3.9  handL  3.9
+15 11.66 JUNE   head  0.6  face  1.1  look     14cm  handR  0.0  handL  0.0
+   15 11.42 events: 10.61 FELIX sit chair-felix
+   15 11.66 events: 10.61 FELIX sit chair-felix
+   17 14.26 events: -
