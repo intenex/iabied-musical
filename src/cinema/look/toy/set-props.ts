@@ -388,7 +388,12 @@ export function buildProps(kit: SetKit): PropParts {
   const spoonInCarton = new THREE.Matrix4().compose(v3(0, CH + 0.022, 0.022), new THREE.Quaternion().setFromEuler(new THREE.Euler(2.0, 0, 0)), v3(1, 1, 1));
 
   // ---------------------------------------------------------------- the kettle (teal enamel, black handle, a whistle on the spout)
-  const kettle = rig('kettle', gripFrame(v3(0, 1, 0), v3(1, 0, 0), v3(0, 0.255, 0)));
+  // (carried by its top handle with the bar across the palm, in the curled fingers' channel (GRIPS.wrap runs along the
+  // hand's X), the back of the hand up and the spout to the little finger's side: the forearm runs square to the arch,
+  // clear of its legs, and the fingers show over the bar; with the fingers along the bar the forearm ran out over the
+  // near leg, 1.3-1.9 cm into the kettle in 14 at 1.0-1.25 s and 16 at 0.85-1.0 s; with the spout to the thumb's side the
+  // hand sat in the arch, 3.9 cm in 14)
+  const kettle = rig('kettle', gripFrame(v3(0, 1, 0), v3(0, 0, -1), v3(0, 0.26, 0)));
   const spout = v3(0.15, 0.17, 0);
   let steam: THREE.Mesh;
   const steamU = { uTime: { value: 0 }, uAmt: { value: 0 }, uJet: { value: 0 } };
