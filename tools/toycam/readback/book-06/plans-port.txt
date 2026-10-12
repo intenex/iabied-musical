@@ -1,0 +1,7 @@
+[toy-plan] close FELIX 1.70 {"adj":{"ang":-0.56,"k":0.7,"dy":0,"lead":1,"z":0.9}}
+[toy-plan] close JUNE 22.60 {"adj":{"ang":0.44,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":23.362,"ang":0.44},{"t":25.14,"ang":0.44},{"t":26.918,"ang":0.48000000000000004},{"t":28.569,"ang":0.48000000000000004}]}}
+[toy-plan] close JUNE 30.69 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":31.0704,"ang":0.44},{"t":31.958,"ang":0.48},{"t":32.8456,"ang":0.48},{"t":33.6698,"ang":0.48}]}}
+[toy-plan] ots FELIX 28.95 {"asSingle":true,"adj":{"ang":-0.84,"k":0.5,"dy":0,"lead":1,"z":0.9}}
+[toy-plan] ots JUNE 17.21 {"ots":{"D":1.5,"th":0.4200000000000001,"hk":0,"clear":true,"err":13.314578937481444,"fgOut":false}}
+[toy-plan] single FELIX 15.51 {"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.72}}
+[toy-plan] single FELIX 33.86 {"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.72}}

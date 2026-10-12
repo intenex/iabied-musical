@@ -1,0 +1,35 @@
+#!/bin/zsh
+# usage: tools/toycam/readback.sh <worktree> <port> <commit> <film...>     (a film as 14, or a side as 14~warning)
+#
+# Reads back the cameras a release commit gave its films, for look-approved.ts. Checks the worktree (a git worktree of
+# this repo, served by its own vite dev server on the port) out at the commit, then writes each film's read-back into
+# tools/toycam/readback/book-<film>/:
+#   commit, shots.txt   the commit, and the film's shot list there (shots.mts)
+#   plans-{land,port}.txt  each planned shot's plan ([toy-plan], &toycamdebug) at its first frame, rendered on its own
+#                       page as a render worker meets it, small, both aspects
+#   masters.jsonl       each establish/wide master there (relwide.mts)
+# Then list the film in released.json (with the same commit), set its rules in look-approved.ts's APPROVED_RULES, run
+# genapproved.py, and check the pin against the release with finaldiff.sh.
+# One headless job: run nothing else that renders meanwhile.
+
+W=${1:a}; port=$2; c=$3; shift 3
+ROOT=${0:a:h:h:h}; OUT=$ROOT/tools/toycam/readback
+git -C $W checkout -q --detach -f $c || exit 1
+sleep 15; curl -s -o /dev/null http://127.0.0.1:$port/; sleep 3
+cd $ROOT
+for v in "$@"; do
+  O=$OUT/book-$v; mkdir -p $O; rm -f $O/*
+  if [[ $v == *~* ]]; then R=$W npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} > $O/shots.txt; else R=$W npx tsx tools/toycam/shots.mts $v > $O/shots.txt; fi
+  ts=$(awk '$4!="establish" && $4!="wide" {printf "%s%.3f", (c++?",":""), $2+0.02}' $O/shots.txt)
+  for asp in land port; do
+    if [ $asp = port ]; then WH="--w 216 --h 384"; else WH="--w 384 --h 216"; fi
+    if [ -n "$ts" ]; then
+      npx tsx render/frames.ts --video book-$v ${=WH} --base http://127.0.0.1:$port --at $ts --q "&toycamdebug" --out $O/f > $O/full.txt 2>&1
+      grep -o '\[toy-plan\].*' $O/full.txt | sed 's/ blockers.*//' | sort -u > $O/plans-$asp.txt
+      rm -rf $O/f $O/full.txt
+    else : > $O/plans-$asp.txt; fi
+  done
+  if [[ $v == *~* ]]; then R=$W npx tsx tools/toycam/relwide.mts ${v%%~*} ${v#*~} > $O/masters.jsonl; else R=$W npx tsx tools/toycam/relwide.mts $v > $O/masters.jsonl; fi
+  git -C $W rev-parse --short=8 HEAD > $O/commit
+  echo "book-$v at $(cat $O/commit): $(wc -l < $O/plans-land.txt | tr -d ' ') + $(wc -l < $O/plans-port.txt | tr -d ' ') plans, $(wc -l < $O/masters.jsonl | tr -d ' ') masters"
+done

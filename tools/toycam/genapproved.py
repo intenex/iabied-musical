@@ -1,0 +1,113 @@
+# usage: python3 -I tools/toycam/genapproved.py [--check]
+#
+# Writes the released toy films' pinned cameras (APPROVED_PLANS, APPROVED_WIDES) into
+# src/cinema/look/toy/look-approved.ts, under the file's hand-kept header (everything above APPROVED_PLANS: the types,
+# APPROVED_T0, APPROVED_RULES).
+#
+# It reads only the films listed in tools/toycam/released.json, each from its read-back in
+# tools/toycam/readback/<film>/ (written by readback.sh at the film's release commit):
+#   commit          the commit the read-back was made at; it must match the list's
+#   shots.txt       the shot list at that commit (SHOT t0 t1 kind subject other)
+#   plans-land.txt  each planned shot's [toy-plan] line at its first frame, landscape
+#   plans-port.txt  the same, portrait
+#   masters.jsonl   each establish/wide master (relwide.mts), both aspects
+# A film missing from the list is never pinned, whatever folders exist; a listed film with no read-back, or one made
+# at another commit, stops the run.
+#
+# --check: change nothing; exit 1 if the tables in look-approved.ts differ from what the list and read-backs make.
+import json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, 'src/cinema/look/toy/look-approved.ts')
+CUT = 'export const APPROVED_PLANS'
+
+
+def r4(v):
+    return round(v, 4)
+
+
+def plan_entries(film, d):
+    ss = [l.split() for l in open(os.path.join(d, 'shots.txt')) if l.startswith('SHOT')]
+    out = []
+    for asp in ('land', 'port'):
+        for l in open(os.path.join(d, f'plans-{asp}.txt')):
+            m = re.match(r'\[toy-plan\] (\w+) (\w+) ([\d.]+) (.*)', l.strip())
+            if not m:
+                continue
+            t0 = float(m.group(3))
+            i = next((k for k, s in enumerate(ss) if abs(float(s[1]) - t0) < 0.006), None)
+            if i is None:
+                sys.exit(f'{film}: a {asp} plan at {t0} matches no shot in shots.txt')
+            pl = json.loads(m.group(4))
+            # (the search's working values, ots.clear/err/fgOut, aren't the plan)
+            if 'ots' in pl:
+                pl['ots'] = {k: r4(pl['ots'][k]) for k in ('D', 'th', 'hk', 'fov', 'third') if k in pl['ots']}
+            if 'adj' in pl:
+                a = pl['adj']
+                if 'keys' in a:
+                    a['keys'] = [{'dt': r4(k['t'] - t0), 'ang': r4(k['ang'])} for k in a['keys']]
+                for k in ('ang', 'k', 'dy', 'lead', 'z'):
+                    if k in a:
+                        a[k] = r4(a[k])
+            for k in ('sideAt', 'otsHold'):
+                if k in pl:
+                    pl[k] = {c: r4(pl[k][c]) for c in 'xyz'}
+            if 'base' in pl:
+                b = pl['base']
+                pl['base'] = {'pos': [r4(b['pos'][c]) for c in 'xyz'], 'target': [r4(b['target'][c]) for c in 'xyz'], 'fov': round(b['fov'], 3)}
+            s = ss[i]
+            out.append({'i': i, 'asp': asp, 'kind': s[3], 'subject': s[4] if len(s) > 4 and s[4] != 'push' else '', 't0': round(t0, 3), 'plan': pl})
+    return out
+
+
+def wide_entries(d):
+    out = []
+    for l in open(os.path.join(d, 'masters.jsonl')):
+        w = json.loads(l)
+        out.append({'i': w['i'], 'asp': w['asp'], 'kind': w['kind'], 't0': w['t0'], 'pos': w['pos'], 'target': w['target'], 'fov': w['fov']})
+    return out
+
+
+def table(name, typ, d):
+    s = f'export const {name}: Record<string, {typ}[]> = {{\n'
+    for k in sorted(d):
+        s += f'  {json.dumps(k)}: [\n'
+        for e in sorted(d[k], key=lambda e: (e['asp'], e['i'])):
+            s += '    ' + json.dumps(e, separators=(', ', ': ')) + ',\n'
+        s += '  ],\n'
+    return s + '};\n'
+
+
+def main():
+    films = json.load(open(os.path.join(HERE, 'released.json')))['films']
+    plans, wides = {}, {}
+    for e in films:
+        film = e['film']
+        d = os.path.join(HERE, 'readback', film)
+        if not os.path.isdir(d):
+            sys.exit(f'{film}: no read-back in {d} (readback.sh)')
+        got = open(os.path.join(d, 'commit')).read().strip()
+        if got != e['commit']:
+            sys.exit(f'{film}: read back at {got}, listed at {e["commit"]}')
+        if e.get('plans', True):
+            p = plan_entries(film, d)
+            if p:
+                plans[film] = p
+        if e.get('wides', True):
+            w = wide_entries(d)
+            if w:
+                wides[film] = w
+    src = open(OUT).read()
+    if CUT not in src:
+        sys.exit(f'{OUT}: no {CUT}')
+    new = src[: src.index(CUT)] + table('APPROVED_PLANS', 'ApprovedPlan', plans) + table('APPROVED_WIDES', 'ApprovedWide', wides)
+    n = f'{sum(len(x) for x in plans.values())} plans, {sum(len(x) for x in wides.values())} masters, {len(films)} films'
+    if '--check' in sys.argv:
+        print(('unchanged: ' if new == src else 'DIFFERS: ') + n)
+        sys.exit(0 if new == src else 1)
+    open(OUT, 'w').write(new)
+    print(n)
+
+
+main()

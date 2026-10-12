@@ -1,0 +1,11 @@
+SHOT 0.00 1.70 establish   push 0.25
+SHOT 1.70 12.00 close FELIX JUNE push 0.6
+SHOT 12.00 13.82 ots JUNE FELIX push 0.2
+SHOT 13.82 16.69 single FELIX JUNE push 0.2
+SHOT 16.69 21.76 close JUNE FELIX push 0.6
+SHOT 21.76 24.06 wide   push 0.15
+SHOT 24.06 32.08 close JUNE FELIX push 0.6
+SHOT 32.08 35.34 ots FELIX JUNE push 0.2
+SHOT 35.34 38.76 close JUNE FELIX push 0.6
+SHOT 38.76 40.46 single FELIX JUNE push 0.6
+SHOT 40.46 43.78 wide   push 0.15
