@@ -332,6 +332,14 @@ const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q
  * 2.45 and 2.85 the head came back across the last 0.3-0.7 rad, and as the body turned under a look behind it swung from
  * one shoulder to the other at 13-17 rad/s: 13's June round her chair at 2.2 s, 08's Felix at 13.6 s) */
 const BEHIND_FADE = { still: 2.2, walk: 2.5 };
+/**
+ * the eyes' aim: `converge` of the true convergence (0 aims both from between them, in parallel), and `splay` of the
+ * socket's splay turned back (0 leaves the iris in the middle of its socket for a look straight ahead). The toy's eyes are
+ * 16 cm apart, so aimed each from its own centre at someone 0.9 m off and turned back by the full splay, both irises sat
+ * 7-12 deg in toward the nose: in a three-quarter close the far one sat at its inner corner and the pair read as cross-eyed
+ * and as looking the other way (16's June at 9.9 s; at 3.0 s, near frontal, too)
+ */
+const EYE_AIM = { converge: 0, splay: 0 };
 /** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
  * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
 function neckLimit(x: number) {
@@ -747,13 +755,16 @@ export class ToyCharacter {
     this.headGroup.updateMatrix();
     const headInv = this.headGroup.matrix.clone().invert();
     const tgtHead = lookFig ? lookFig.clone().applyMatrix4(headInv) : null;
+    const eyeMid = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
     this.eyes.forEach((e, i) => {
       let yaw = 0;
       let pitch = 0;
       if (tgtHead) {
         e.group.updateMatrix();
-        const loc = tgtHead.clone().applyMatrix4(e.group.matrix.clone().invert());
-        yaw = Math.atan2(loc.x, loc.z);
+        // (EYE_AIM: the target as seen from between the eyes, `converge` of the way to as seen from this one)
+        const aim = tgtHead.clone().add(e.group.position.clone().sub(eyeMid).multiplyScalar(1 - EYE_AIM.converge));
+        const loc = aim.applyMatrix4(e.group.matrix.clone().invert());
+        yaw = Math.atan2(loc.x, loc.z) + F.eye.splay * (1 - EYE_AIM.splay);
         pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
         // (a target round behind the head brings the eyes back to the middle: clamped, they flipped from one corner to
         // the other as it crossed straight behind)
