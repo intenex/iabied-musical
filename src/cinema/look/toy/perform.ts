@@ -93,6 +93,12 @@ const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
  */
 const PUT_CLEAR_FADE = 0.75;
 /**
+ * a one-handed put-down's fingers take the landing grip's own over the carry from this share of it on (the phone's flat
+ * palm): held curled round it to the end, they wrapped under its edge into the table, 1.8 cm, and flattened between two
+ * sub-frames as it was let go, 12's Felix laying his phone face down at 1.38 s
+ */
+const PUT_FINGERS = 0.6;
+/**
  * a reach the posed hand may lean in further for: its hands, the most extra lean. A put-down's withdraw gives `at`, the
  * hands where they let go, and `scale`, the withdraw's envelope: the lean is reckoned as if the hands were still there and
  * eased out by it (reckoned on the hands coming away, it chased them back at their own speed, ten times over through a
@@ -2518,7 +2524,7 @@ export class Performer {
             this.clearOfCounter(c, s, held0, e.prop, gUse, ctx);
             a.wrist.copy(held0.wrist.clone().lerp(hover, k1).lerp(target.wrist, k2));
             a.hand.copy(holdPose.hand.clone().slerp(target.hand, k1));
-            a.fingers = holdPose.fingers;
+            a.fingers = mixFingers(holdPose.fingers ?? HANDS.rest, target.fingers ?? HANDS.open, ss(PUT_FINGERS, 1, u));
             const wFree = a.wrist.clone();
             this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
             this.clearOfCounter(c, s, a, e.prop, gUse, ctx);
