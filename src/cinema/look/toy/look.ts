@@ -561,8 +561,9 @@ class ToyLook implements Look {
     const r = cin.renderer;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.VSMShadowMap;
-    const mod = (await import('./set.ts')) as unknown as { KitchenSet?: { create(cin: Cinema): Promise<SetLike> }; LIGHT?: { pendant: number; entry: number; work: number } };
+    const mod = (await import('./set.ts')) as unknown as { KitchenSet?: { create(cin: Cinema): Promise<SetLike> }; LIGHT?: { pendant: number; entry: number; work: number }; WRAPPED_MASTER?: { cam: unknown } };
     this.set = mod.KitchenSet ? await mod.KitchenSet.create(cin) : stubSet(cin);
+    this.wrapped = mod.WRAPPED_MASTER ?? null;
     if (mod.LIGHT) this.lightLevels = { pendant: mod.LIGHT.pendant, entry: mod.LIGHT.entry, work: mod.LIGHT.work };
     group.add(this.set.root);
     const ids = scene.cast.filter((id) => CAST[id]);
@@ -698,6 +699,7 @@ class ToyLook implements Look {
     const wide = cams.wide;
     // 1. the camera on approximate heads (where the Blocking puts everyone), for the eye-line cheat
     const { ctx, cam0, heads0 } = this.cheatCtx(f, cams, P, cin.aspect);
+    if (DEBUG_CAM && sub.k === 0) console.warn(`[toy-cheat] t ${f.t.toFixed(2)} ${f.shot.kind} cam ${ctx.cam.toArray().map((x) => x.toFixed(4))} cheat ${ctx.cheat}`);
     const single = f.shot.kind === 'single' || f.shot.kind === 'close' || f.shot.kind === 'ots';
     // 2. the shot's plan: anything searched (the over-the-shoulder angle, a swing that clears the other's
     // props from the edge) is chosen once per shot from poses sampled across it, so nothing pops mid-shot
@@ -909,6 +911,8 @@ class ToyLook implements Look {
   }
   /** an insert's steady prop heart while the frame's camera is made (null otherwise) */
   private insertC: THREE.Vector3 | null = null;
+  /** the set's wrapped master (set.ts WRAPPED_MASTER): set while the overture frames the kitchen it lands in */
+  private wrapped: { cam: unknown } | null = null;
   /** the subject's steady hands, and eyes, crown and head, while the frame's camera is made (null otherwise) */
   private steadyHands: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
   private steadyFace: { eye: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
@@ -974,6 +978,10 @@ class ToyLook implements Look {
   private wideCache = new Map<string, CamPose>();
   /** the master for this shot (see pickWide), chosen once per shot */
   private chooseWide(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): CamPose {
+    // (a wrapped kitchen's master is the frame the overture lands on, handed over as the set's wide: 00's last shot
+    // cheats its faces to 01's opening lens. Neither a pin nor the search replaces it: d6d6e7a1's book-00 master, read
+    // from 00 r1, turned Felix's look away from the lens at the cut into 01)
+    if (this.wrapped?.cam && cams.wide) return cams.wide;
     const key = `${f.shot.t0}|${P}`;
     const hit = this.wideCache.get(key);
     if (hit) return hit;
