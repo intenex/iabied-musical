@@ -288,7 +288,7 @@ const HANDOFF = { scenes: new Set(['book-00']), blend: 1.6 };
  * (a glance away and back no longer snaps the body round); the feet keep their place and step to the body's facing
  * every `q` s if it has moved more than `min` rad, over the last `step` s of each stretch, each foot lifted
  */
-const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06, big: 0.8, lead: 0.75, settled: 1.2 };
+const STAND_TURN = { span: 0.45, q: 0.6, step: 0.36, min: 0.06, big: 0.8, lead: 0.75, settled: 1.2, due: 0.03 };
 /** a sit-back / lean-in persists this long unless something else happens (s) */
 const LEAN_HOLD = 9;
 
@@ -1522,7 +1522,10 @@ export class Performer {
     let body: BodyPose;
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
     const at = this.place(st);
-    const faceYaw = at.seat ? at.yaw : this.faceYawSmooth(plan.id, t, f);
+    // (standing, the facing a walk due to set off sets off with, from 0.04 s before it, as the walk takes it: turning on to
+    // its start, the body turned 0.22 rad between the last standing sample and the first walking one, the hands 4.4 cm, 14's
+    // June at 14.79 s)
+    const faceYaw = at.seat ? at.yaw : this.faceYawSmooth(plan.id, walking ? t : this.dueFaceT(plan.id, t), f);
     let opNow: OpNow | null = null;
     if (walking) {
       const fromMark = this.walkFrom(plan.id, st, t);
@@ -1901,6 +1904,11 @@ export class Performer {
     return Math.abs(d) <= ARRIVE.max ? yawOut : h + Math.sign(d) * ARRIVE.max;
   }
   /** the standing facing, eased in from a walk's arrival facing (arrivalYaw) over ARRIVE.ease after it ends */
+  /** a standing actor's facing time: t, or held 0.04 s before a walk due to set off (where the walk's own facing is read) */
+  private dueFaceT(id: CastId, t: number) {
+    for (const w of this.walks.get(id) ?? []) if (w.t0 > t - STAND_TURN.due && w.t1 > t && t > w.t0 - 0.04) return w.t0 - 0.04;
+    return t;
+  }
   private faceYawSmooth(id: CastId, t: number, f: StageFrame) {
     const base = this.faceYawRaw(id, t, f);
     const ws = this.walks.get(id) ?? [];
@@ -1964,7 +1972,9 @@ export class Performer {
     let tA = 0, tW = Infinity;
     for (const w of ws) {
       if (w.t1 <= t + 1e-6) tA = Math.max(tA, w.t1);
-      if (w.t0 > t && w.t0 < tW) tW = w.t0;
+      // (a walk due but not yet begun is still the next one: its start as scanned lies up to a few ms before the Blocking's
+      // first step, and there, taken for gone, the feet went back to the arrival's for a sample, 4.5 cm, 14's June at 14.79 s)
+      if (w.t0 > t - STAND_TURN.due && w.t1 > t && w.t0 < tW) tW = w.t0;
     }
     const Q = STAND_TURN.q;
     const q = Math.floor((t - tA) / Q);
@@ -1979,8 +1989,10 @@ export class Performer {
     // flew round low and the QA read it as a slide)
     // (not the turn that finishes an arrival: that one's stood as before, ARRIVE: in two half-turns 01's June slid a foot)
     const big0 = Math.abs(turn) > STAND_TURN.big && t0 - tA > STAND_TURN.settled;
-    const win = big0 ? Math.max(STAND_TURN.step, t1 - t0 - 0.02) : STAND_TURN.step;
-    const raw = clamp((t - (t1 - win)) / win, 0, 1);
+    // (and never begun before the stretch itself: one cut to 0.29 s by the next walk began its step 0.08 s before the arrival,
+    // and the lead foot lifted 3.6 cm as she arrived, 14's June at 14.51 s)
+    const win = Math.min(t1 - t0, big0 ? Math.max(STAND_TURN.step, t1 - t0 - 0.02) : STAND_TURN.step);
+    const raw = win > 1e-4 ? clamp((t - (t1 - win)) / win, 0, 1) : 1;
     const out = { L: A.L, R: A.R };
     // (a big turn goes in two half-turns, the feet taking turns, one down before the other lifts: in one, the lead foot's
     // arc swept round into the other's: 10's Felix turning from the door to June crossed his feet)
