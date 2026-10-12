@@ -5,7 +5,7 @@ import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { OFFSTAGE } from '../../../show/stage/blocking.ts';
 import { ToyCharacter } from './character.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
-import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, DOORWAY, DRESSING, insideSolid, markSpot } from './set-layout.ts';
+import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, DOORWAY, DRESSING, LOOK_AT, insideSolid, markSpot } from './set-layout.ts';
 import { rng } from './set-tex.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
@@ -1003,6 +1003,32 @@ class ToyLook implements Look {
     return look && heads[look] ? { ...heads, [shot.other]: heads[look] } : heads;
   }
   private lookOfShot = new Map<string, string | null>();
+  /**
+   * where a single's subject looks for most of the shot when that's a place (LOOK_AT: 12's Felix down the hall to Ada's
+   * door at 46.9 s), or null; its point at the shot's middle (LOOK_ROOM)
+   */
+  private lookRoomPoint(f: StageFrame): THREE.Vector3 | null {
+    const shot = f.shot;
+    if (!shot.subject) return null;
+    const key = `${shot.t0}|${shot.subject}|${shot.kind}`;
+    if (this.lookRoomOfShot.has(key)) return this.lookRoomOfShot.get(key)!;
+    const n = new Map<string, number>();
+    const t1 = Math.min(shot.t1, shot.t0 + 12);
+    for (let k = 0; k < 9; k++) {
+      const tt = shot.t0 + ((t1 - shot.t0) * (k + 0.5)) / 9;
+      const l = this.scene.blocking.at(tt).actors[shot.subject]?.look ?? this.scene.director.actor(shot.subject, tt).lookAt;
+      if (l) n.set(l, (n.get(l) ?? 0) + 1);
+    }
+    const [name, cnt] = [...n.entries()].sort((x, y) => y[1] - x[1])[0] ?? [null, 0];
+    let p: THREE.Vector3 | null = null;
+    // (places only, LOOK_AT: a thing in the hand, 17's letter, moved the frame off the face it was reading toward the
+    // other's sleeve at the edge)
+    if (name && cnt >= LOOK_ROOM.most && name in LOOK_AT && !this.chars.has(name)) p = this.perf.targetPoint(name, frameAtT(f, (shot.t0 + t1) / 2), null)?.clone() ?? null;
+    this.lookRoomOfShot.set(key, p);
+    if (DEBUG_CAM && p) console.warn(`[toy-lookroom] ${shot.kind} ${shot.subject} ${shot.t0.toFixed(2)} looks at ${name} (${cnt}/9)`);
+    return p;
+  }
+  private lookRoomOfShot = new Map<string, THREE.Vector3 | null>();
   /** &toysidediff: per shot, the frames whose master's side of the line differs from the plan's held side (SIDE_LOCK) */
   private sideDiff(f: StageFrame, kind: string, heads: Record<string, THREE.Vector3>, raw: THREE.Vector3, held: THREE.Vector3) {
     const a = f.shot.subject ? heads[f.shot.subject] : undefined, b = f.shot.other ? heads[f.shot.other] : undefined;
@@ -1045,6 +1071,11 @@ class ToyLook implements Look {
       if (crown && this.camShift && !this.steadyFace) crown.add(this.camShift);
       cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1, crown);
       if (DEBUG_CAM && crown) console.warn(`[toy-tangent] ${kind} ${f.shot.subject} ${f.t.toFixed(2)} share ${tangentShare(cam, a, crown, aspect, true, f.shot.subject ? this.skullOf(f.shot.subject) : undefined).toFixed(3)}`);
+    }
+    // (looking at something that isn't the other, out of the frame's near edge: the room goes to the side he looks to)
+    if ((kind === 'close' || kind === 'single') && a && !plan.approved) {
+      const lp = this.lookRoomPoint(f);
+      if (lp) cam = lookRoom(cam, a, lp, aspect, P, f.shot);
     }
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
@@ -3055,6 +3086,36 @@ function setDepth(o: THREE.Vector3, d: THREE.Vector3) {
     if (h && h[0] > 0.05) t = Math.min(t, h[0]);
   }
   return t;
+}
+
+/**
+ * a single or close-up whose subject looks for most of the shot (`most` of 9 moments) at a place or a thing, well to
+ * one side (the look's sideways share across the lens past `side`, eased in), and sits on that side of the frame, is turned
+ * so the face sits `x` of the half-width out on the other side: the room is where he looks (landscape / portrait)
+ */
+const LOOK_ROOM = { most: 5, side: [0.3, 0.45] as [number, number], x: { land: 0.22, port: 0.1 } };
+function lookRoom(c: CamPose, a: THREE.Vector3, look: THREE.Vector3, aspect: number, P: boolean, shot: { t0: number; subject?: string; kind: string }): CamPose {
+  const cam = camOf(c, aspect);
+  const right = V().setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
+  const to = look.clone().sub(a).setY(0);
+  if (to.lengthSq() < 1e-6) return c;
+  const side = to.normalize().dot(right);
+  // (eased in over the sideways share, so a look swinging past it doesn't step the frame)
+  const w = smooth01((Math.abs(side) - LOOK_ROOM.side[0]) / (LOOK_ROOM.side[1] - LOOK_ROOM.side[0]));
+  if (w <= 0) return c;
+  const dir = Math.sign(side);
+  const xd = -dir * (P ? LOOK_ROOM.x.port : LOOK_ROOM.x.land);
+  const xa = a.clone().project(cam).x;
+  // (already on the far side: the room is there)
+  if (xa * dir <= xd * dir) return c;
+  const tanH = Math.tan((c.fov * Math.PI) / 360) * aspect;
+  const d = (Math.atan(xa * tanH) - Math.atan(xd * tanH)) * w;
+  const g = globalThis as { __toyLookRoom?: Record<string, number> };
+  const key = `${shot.t0.toFixed(2)} ${shot.kind} ${shot.subject}`;
+  (g.__toyLookRoom ??= {})[key] = Math.max(g.__toyLookRoom[key] ?? 0, Math.abs(d));
+  const target = c.target.clone().sub(c.pos).applyAxisAngle(V(0, 1, 0), -d).add(c.pos);
+  if (DEBUG_CAM) console.warn(`[toy-lookroom-cam] t0 ${shot.t0.toFixed(2)} side ${side.toFixed(2)} xa ${xa.toFixed(3)} xd ${xd.toFixed(3)} turn ${((d * 180) / Math.PI).toFixed(2)} after ${target.clone().sub(c.pos).normalize().toArray().map((x) => x.toFixed(3))} look ${look.toArray().map((x) => x.toFixed(2))}`);
+  return { ...c, target };
 }
 
 /**
