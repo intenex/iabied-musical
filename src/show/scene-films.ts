@@ -44,6 +44,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-15~the-cures': 'r1',
   'book-16~the-number': 'r1',
   'book-17~china': 'r1',
+  'book-18~enforce': 'r1',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
