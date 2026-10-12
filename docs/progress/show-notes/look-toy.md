@@ -100,19 +100,21 @@ Owner: **toy-cast** (character, rig, bake, worker, poses, perform and the labs; 
   - 04638b0a: the eyes' behind-fade starts later (`BEHIND_FADE`).
   - cb49cc57: the head follows a look at a place further (`LOOK_PLACE_SHARE`): 12's doorway.
   - b715ebaa: the hand's ways out of the table share over 3.5 cm (`TABLE_CLEAR_BLEND`): 10's fingers at 49.0 s, 6.3 -> 3.8 px.
-- **Cast status:**
-  - 13 is clean at b715ebaa (sent to toy-camera).
-  - 10 waits only on toy-cloth's robe.
-- **In the tree, not committed:** `markSlotPure`, a pure slot for approxHeadPure's marks and walk ends (toy-camera agreed to it). Re-test 06 on HEAD first: an earlier test showed Felix stepping 10 cm off screen at 8.97 s.
-- **Next, in order (the director):**
-  1. 16's snaps: June's right wrist at 1.20 s after the kettle put-down; her left wrist at 6.53-6.73 s, 8.17-8.27 s and 9.30-9.37 s, after she sits.
-  2. "NN cast ready" for 14-19 and their sides, with the open items:
-     - 15's foot slides, and Felix through his chair.
-     - 14 and 16's kettle hold. 18's kettle in front of June.
-     - The reading pose in 17 and 19.
-  3. 12's cast items, then "12 cast ready": June's crown at 27.87 and 31.03 s and her nose at 19.67 s (check whether 2e5c1f88 cleared them); Felix's hand into the table top at 1.38 s and into the letter at 1.63 s.
-  4. Last: a gait-planned corner round the chair for 13. The body turns too fast there (hips 3.4, shoulders 4.6 rad/s).
-- **Tried and dropped:** smoothing the look's release or the chair heading (new face jumps in 04, foot jumps in 13); rewriting the table push as one move, a chamfer or up-only (penetration, new jumps); elbow skin variants (handed to toy-cloth as `elbow-skin-class.patch`).
+- **Accepted since, 14-19 (cbad9cf9..a408ecca, one class each, QA'd together on every film):**
+  - cbad9cf9: a one-handed carry lets go of the body's clearance over its last quarter (`PUT_CLEAR_FADE`): 16's 1.20 s snap.
+  - 1518f61b: lap-to-table hands on the sitting arms' arc where the straight way dips under the edge (`lapMix`, `LAP_ARC`).
+  - cb24c436: standing feet before a walk that's due (`STAND_TURN.due`, `dueFaceT`): 14's handovers at 14.51/14.79 s.
+  - 13c55c2a: seated hands within reach through the sit's end and in every rest pose (`SIT_REACH`, `reachIn`): 14 at 17.0 s, 16 at 9.40 s.
+  - 18eae408: the kettle carried by its top handle, held props lifted over the counter (`COUNTER_CLEAR`), let go of upward (`PUT_OFF_TOP`), its table obstacle to the handle's top.
+  - a404a845: a standing put-down at a stretch bends in (`PUT_LEAN.stand`): 14's hob.
+  - ba860ca7: each step's stretch ends with the pelvis midway between the feet (`bound`): the hip dip at every walk start; 14's shin in the counter.
+  - e92ebd48: a walk out of a chair to the side steps out past it (`CHAIR_ROUND.aside`, `hit`): 15's Felix through his chair.
+  - a408ecca: a page laid face down turns over in the hand: 19 at 37.5 s.
+- **Cast status:** 13 clean @b715ebaa; 14-19 and their sides cast ready @a408ecca (sent). Left there: the kettle's handle against the holding forearm, 1.2-1.9 cm (14, 16: the grip, asked of toy-props); 16~the-number's seeded laptop replay, 1.1 cm; Felix's arm on his phone in 19, 1.0 cm; 15 at 13.87 s, off screen, 3.4 cm (a lap hand under the table's end as the chair scoots in: needs a table-underside class). Camera-side, all identical at HEAD: 14 at 13.33 s and the face-point steps in 18 and 18~enforce.
+- **In the main tree, not committed:** `markSlotPure` (class S), a pure slot for approxHeadPure's marks and walk ends, rebased onto a408ecca. Re-test 06 on HEAD first.
+- **Next:** 12's cast items (June's crown at 27.87/31.03 s and nose at 19.67 s; Felix's hand into the table at 1.38 s, 1.8 cm, and into the letter at 1.63 s), then "12 cast ready"; then the chair corner for 13.
+- **Tools since:** `qaall.sh <tag> <base> <videos>` (jump, strobe, snap and the contact kinds in one run), `qac.sh`, `qan.sh`; `split2/mk2.sh <classes> <file>` builds a state (K M N V Z J U Y I O S, in that order); `cdbg.mts`, `avdbg`/`lapdbg` hooks (debug patches, never committed); `joints.mts`, `blk.mts`, `path.mts` (`PR=<worktree>`).
+- **Tried and dropped:** the lean-back's lap hand put up on the table's edge as the chair scoots in (its elbow came down into the table's end, 1-1.4 cm, 03, 11~balance; or its fingers met the laptop) or drawn back along the thigh (into her waist) or out to its side (still under the table's end); the clearance kept at a carry's landing; a headroom limit on the standing bend (approxHead too rough under the hood; toy-props raised the hood instead); smoothing the look's release or the chair heading (new face jumps in 04, foot jumps in 13); rewriting the table push as one move, a chamfer or up-only (penetration, new jumps); elbow skin variants (handed to toy-cloth as `elbow-skin-class.patch`).
 - **Pure-pose rule (toy-camera relies on it):** pose() carries no state between calls. The only caches are per scene: scans, eye-line tracks, arrival facings and exits.
 
 ## toy-camera now
