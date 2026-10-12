@@ -24,6 +24,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-11': 'r2',
   'book-13': 'r1',
   'book-14': 'r1',
+  'book-15': 'r1',
   'book-16': 'r1',
   // play-along side questions (book-NN~side) play their own films once released
   'book-01~why-quit': 'r1',
