@@ -1405,7 +1405,10 @@ class ToyLook implements Look {
           });
           // (the face side taken only where a clear camera there sees three-quarters of the face at most samples; else the
           // side the master is on)
-          const sees = (t: (typeof tries)[number]) => t.r.samples.filter((sm) => profileOf(this.plannedCam(t.r.pl, sm, t.b, P, aspect), sm.a, sm.face) <= FACE_MAX).length > t.r.samples.length / 2;
+          const seesAt = (t: (typeof tries)[number], lim: number) => t.r.samples.filter((sm) => profileOf(this.plannedCam(t.r.pl, sm, t.b, P, aspect), sm.a, sm.face) <= lim).length > t.r.samples.length / 2;
+          // (or, for a scripted OTS, the face side's profile where the master's side sees only the back of the head:
+          // 14's landscape stove shot, June at the hob 0.9-1.05 rad from the face side and 2.6 from the master's, "Tea?")
+          const sees = (t: (typeof tries)[number]) => seesAt(t, FACE_MAX) || (kindP === 'ots' && seesAt(t, SIDE_LOCK.profile) && !seesAt(t === tries[0] ? tries[1] : tries[0], Math.PI / 2));
           const best = (away || awayOts) && !mixed ? (tries[1].f < tries[0].f && sees(tries[1]) ? tries[1] : tries[0]) : tries[1].f < tries[0].f ? tries[1] : tries[0];
           if (DEBUG_CAM) console.warn(`[toy-side-lock] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${mixed ? 'on the line' : awayOts ? 'OTS facing away' : 'face away'} (samples ${sg.join(',')}, sin ${ls.map((l) => l?.sin.toFixed(2)).join(',')} off it): side ${tries[0].sgn} face ${tries[0].f.toFixed(2)}, side ${tries[1].sgn} face ${tries[1].f.toFixed(2)} → ${best.sgn}`);
           s0 = best.sgn;
@@ -3050,9 +3053,10 @@ function setDepth(o: THREE.Vector3, d: THREE.Vector3) {
  * close with the master within asin(near) of the line and the face turned past `away` (rad, ~60°: 14's Felix at the
  * table, June at the stove behind him, seen at 68-110°) from the lens at most of its samples is planned from both
  * sides, and the face side kept if a clear camera there (no set against the lens, SET_NEAR) sees at least
- * three-quarters of the face (FACE_MAX) at most samples
+ * three-quarters of the face (FACE_MAX) at most samples; for a scripted OTS, also where it sees the face within
+ * `profile` (rad) and the master's side sees it from behind (past side-on) at most samples
  */
-const SIDE_LOCK = { far: 30, near: 0.17, away: 1.05 };
+const SIDE_LOCK = { far: 30, near: 0.17, away: 1.05, profile: 1.2 };
 /** unit vector perpendicular to a→b (horizontal), on the side `ref` is */
 function sideOf(a: THREE.Vector3, b: THREE.Vector3, ref: THREE.Vector3) {
   const ab = b.clone().sub(a).setY(0);
