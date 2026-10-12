@@ -340,6 +340,25 @@ const BEHIND_FADE = { still: 2.2, walk: 2.5 };
  * and as looking the other way (16's June at 9.9 s; at 3.0 s, near frontal, too)
  */
 const EYE_AIM = { converge: 0, splay: 0 };
+/**
+ * an eye turns at most `max` (rad) from its socket's axis, softly from `soft`, and the head turns the rest of the way: the
+ * iris is 34 deg across and the face cuts the ball at about 39 deg, so turned the old 0.55 in its socket the iris went
+ * round past the cap, and seen from the other side the eye was all white (14's Felix looking back at June at 1.0 and 13.2
+ * s, at the stove behind him at 35.6 s). Seen from the side (the lens `side` rad round from the socket's axis, the limit
+ * eased over that), an eye turns away from the lens at most `away`: turned away from a lens behind him, the iris was round
+ * the far side of the ball even inside `max`, and only the white showed; and up or down at most `sidePitch`: looking down
+ * 20 deg in it, seen from the side, the iris sat under the lower lid, a fifth of it showing (14's Felix at 1.0 s). A look
+ * past both the eyes' limit and the head's (the neck at 1.2 rad, or a set head) falls short there: a gaze a little short
+ * reads, a white eye doesn't. The lens is the camera that draws the eye (eyesFor). (The dark crescent in the opening's
+ * corner in 11 at 43.8 s and 13 at 61.8-63.8 s, as released, was this too: the iris and pupil turned edge-on into the
+ * corner. The ball is a whole sphere turning about its centre, so no turn opens a gap round it)
+ */
+const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as const, sidePitch: 0.1 };
+/** EYE_TURN's soft limit on a turn in the socket (rad), at most `m` */
+function eyeTurn(x: number, m: number = EYE_TURN.max) {
+  const a = Math.abs(x), k = Math.min(EYE_TURN.soft, m * 0.7);
+  return a <= k ? x : Math.sign(x) * (k + (m - k) * Math.tanh((a - k) / (m - k)));
+}
 /** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
  * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
 function neckLimit(x: number) {
@@ -547,6 +566,8 @@ export class ToyCharacter {
         m.receiveShadow = false;
       }
       this.eyes.push({ group, ball, lidU, lidD, uni: uniforms });
+      // (EYE_TURN's lens: whichever camera draws the eye, its ball and lids turn for it, eyesFor)
+      for (const m of [ball, lidU, lidD, lash]) m.onBeforeRender = (_r, _s, camera) => this.eyesFor(camera);
       const bg = new THREE.Group();
       bg.position.set(A.browL[0] * s, A.browL[1], A.browL[2] + 0.0015);
       bg.rotation.set(A.browPitch, A.browYaw * s, 0, 'YXZ');
@@ -644,7 +665,11 @@ export class ToyCharacter {
     // (and it saturates softly toward the neck's limit: stopping dead at it, the face began turning with the body at once)
     const fade0 = BEHIND_FADE.still + (BEHIND_FADE.walk - BEHIND_FADE.still) * (F.behind ?? 0);
     const back = ss01(fade0, Math.PI, Math.abs(lookYaw));
-    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow) * (1 - back) + (H.yaw ?? 0)));
+    // (EYE_TURN: what the eyes can't turn in their sockets, the head turns, within the neck's limit; the behind-fade takes
+    // it all back together: added after the fade, the head stayed at the limit until the fade was well on and then swung
+    // back at twice the speed, 19's June at 59.2 s, 11 cm a 60th of a second)
+    const need = lookYaw - neckLimit(lookYaw * follow);
+    const yaw = Math.max(-1.2, Math.min(1.2, neckLimit(lookYaw * follow + (need - eyeTurn(need))) * (1 - back) + (H.yaw ?? 0)));
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
@@ -768,11 +793,50 @@ export class ToyCharacter {
         pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
         // (a target round behind the head brings the eyes back to the middle: clamped, they flipped from one corner to
         // the other as it crossed straight behind)
-        yaw = Math.max(-0.55, Math.min(0.55, yaw)) * (1 - ss01(1.6, Math.PI, Math.abs(yaw)));
+        yaw = Math.max(-1.2, Math.min(1.2, yaw)) * (1 - ss01(1.6, Math.PI, Math.abs(yaw)));
       }
       const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
-      yaw = Math.max(-0.55, Math.min(0.55, yaw + dx));
-      pitch = Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0)));
+      this.eyeWant[i] = { yaw: yaw + dx, pitch: Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0))) };
+    });
+    this.eyeLids = { blink, droop, squint };
+    this.eyeLens.set(NaN, NaN, NaN);
+    this.aimEyes(null);
+    const BRK = 0.0065;
+    (['L', 'R'] as const).forEach((s, i) => {
+      const b = Fp.brows?.[s] ?? {};
+      const g = this.brows[i];
+      const raise = (b.raise ?? 0) - droop * 0.15;
+      g.position.set(-(b.worry ?? 0) * 0.002, raise * BRK + (b.worry ?? 0) * 0.002 - (b.angry ?? 0) * 0.003, 0);
+      g.rotation.set(0, 0, -(b.worry ?? 0) * 0.32 + (b.angry ?? 0) * 0.3);
+    });
+    setMouth(this.face, Fp.mouth ?? MOUTH_REST);
+  }
+
+  /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
+  private eyeWant: { yaw: number; pitch: number }[] = [];
+  private eyeLids = { blink: 0, droop: 0, squint: 0 };
+  /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
+  private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
+  /**
+   * the eyes turned as asked within EYE_TURN, the lens at `lens` (world; null: no lens, only the turn's limit), and the
+   * lids that follow the turn
+   */
+  private aimEyes(lens: THREE.Vector3 | null) {
+    const F = FACE[this.id];
+    const { blink, droop, squint } = this.eyeLids;
+    this.eyes.forEach((e, i) => {
+      const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
+      // (EYE_TURN: from the side, hardly at all away from the lens)
+      let mx = EYE_TURN.max;
+      let kSide = 0;
+      if (lens) {
+        const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
+        const cy = Math.atan2(lc.x, lc.z);
+        kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
+        if (want.yaw * cy < 0) mx = EYE_TURN.max + (EYE_TURN.away - EYE_TURN.max) * kSide;
+      }
+      const yaw = eyeTurn(want.yaw, mx);
+      const pitch = want.pitch + (eyeTurn(want.pitch, EYE_TURN.sidePitch) - want.pitch) * kSide;
       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
@@ -786,15 +850,21 @@ export class ToyCharacter {
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
     });
-    const BRK = 0.0065;
-    (['L', 'R'] as const).forEach((s, i) => {
-      const b = Fp.brows?.[s] ?? {};
-      const g = this.brows[i];
-      const raise = (b.raise ?? 0) - droop * 0.15;
-      g.position.set(-(b.worry ?? 0) * 0.002, raise * BRK + (b.worry ?? 0) * 0.002 - (b.angry ?? 0) * 0.003, 0);
-      g.rotation.set(0, 0, -(b.worry ?? 0) * 0.32 + (b.angry ?? 0) * 0.3);
-    });
-    setMouth(this.face, Fp.mouth ?? MOUTH_REST);
+  }
+  /**
+   * the eyes for the camera that draws them (the ball's and the lids' onBeforeRender): only the drawing lens knows which
+   * side of the ball the iris must stay on, and it isn't known when the cast is posed (the eye-line cheat's camera, on
+   * the Blocking's heads, sat 40 deg round from the shot's lens for 01's June at 36.4 s, and the overture's last shot
+   * is framed by the exterior look after the kitchen's own camera: 00's Felix at 42.6-44.1 s). Turned once per lens and
+   * pose, the eye's world matrices brought up to date; any pass that draws them with another camera turns them for that
+   * camera while it draws (the shadow passes call onBeforeShadow, not this, and the eyes cast no shadow)
+   */
+  private eyesFor(camera: THREE.Camera) {
+    const p = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+    if (p.equals(this.eyeLens)) return;
+    this.eyeLens.copy(p);
+    this.aimEyes(p);
+    for (const e of this.eyes) e.group.updateMatrixWorld(true);
   }
 
   // ---------------------------------------------------------------- queries (world space; call after pose)
