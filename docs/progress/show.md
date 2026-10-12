@@ -240,6 +240,11 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
   - toy-cast is checking whether the parallel eyes (901553d0) cause it, and adding a turn limit, so an eye stops before its iris passes the lid and the head takes the rest.
   - toy-props is adding an `iris-hidden` QA kind and checking the live films for it.
   - When the fix lands, re-render everything from that hash. Every film from 12 to 19 is camera ready and QA clean apart from this (19 at ccc743a0, with SKIN_DAWN lifting June's dawn key).
+- **The fix: 262265a4 (EYE_TURN, toy-cast).** An eye turns at most 0.35 rad in its socket, and the head takes the rest. Each eye turns for the camera that draws it. iris-hidden is 0 over 00, 01, 12–19 and their sides, and jump/strobe/snap are unchanged.
+  - Two framings follow the bigger head turn, and the director accepted both with no pin: 14~warning's portrait June close (she reads three-quarter where she was near-profile behind her hair) and 15's June close (5 cm).
+  - **Renders restarted 2026-10-12 ~09:22 UTC at 262265a4.** Queue A on :5182 (`out/wtshow`): 14, 14~warning, 15, 15~the-cures, 17~china. Queue B on :5183 (`out/wtshow2`): 17, 18, 18~enforce, 12 r2, 19. All are r1 except 12 r2, and every folder was 404 on the films site. Logs: `out/logs/rel-<id>-<rev>.log`. Queue scripts: `<M>/q2622{a,b}.sh`.
+  - Release each one only after toy-props' full QA at 262265a4 (running) and a full-size review.
+  - The old white-eye 14 render is kept for show-score's cue F test at `out/held/book-14_818cc0a2_whiteeyes_1920x1080.mp4`.
 - **The re-release batch (toy-camera):** released films keep their framing. The pins hold, the parallel eyes move no camera, and the cheat-camera fix runs only for unpinned plans. One batch will carry the new eyes, the acting pass if approved, and the score.
 - **13 r1 and 13~ai-checks-ai r1 (done):** rendered at 3aeb7edf from `out/wtshow` on :5182.
   - toy-camera's 3aeb7edf adds FOLLOW_NEXT: a follow's last second hands the frame to the next subject, so 13's portrait opening no longer cuts mid-pan on the new walk.
