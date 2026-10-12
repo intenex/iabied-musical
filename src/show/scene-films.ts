@@ -7,7 +7,7 @@ import type { Film } from '../content/catalog.ts';
  */
 export const SCENE_FILMS: Record<string, string> = {
   // book-11/12 r1 (Lumen, the old voices) were withdrawn 2026-10-08: one style throughout, and the
-  // re-voiced timing no longer matches their baked-in audio. 11's toy film is r2; 12 plays as a radio play until its own.
+  // re-voiced timing no longer matches their baked-in audio. 11's and 12's toy films are r2.
   // book-00 has the current medley (r3: the continuity re-release); the user's custom Suno overture will be r4
   'book-00': 'r3',
   'book-01': 'r4',
@@ -22,6 +22,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-09b': 'r2',
   'book-10': 'r1',
   'book-11': 'r2',
+  'book-12': 'r2',
   'book-13': 'r1',
   'book-14': 'r1',
   'book-15': 'r1',
