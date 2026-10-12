@@ -3,7 +3,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import type { Cinema, SubFrame, Grade } from '../../cinema.ts';
 import type { CamPose } from '../../../show/stage/camera.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
-import type { PropState, StageState } from '../../../show/stage/blocking.ts';
+import { Blocking, type PropState, type StageState } from '../../../show/stage/blocking.ts';
 import * as L from './set-layout.ts';
 import { CAMERAS, DOOR, KITCHEN, PENDANT, PROP_REST, ROOM, SEATS, TABLE, WINDOW, dropSpot } from './set-layout.ts';
 import { SetKit, setGlow, clamp01, smooth, noise1 } from './set-kit.ts';
@@ -752,17 +752,22 @@ export class KitchenSet {
   private droppedAt(f: ToyStageFrame, name: string): string | null {
     const sc = f.scene;
     if (!sc) return null;
-    let last: { t: number; who: string } | null = null;
-    for (const e of sc.timing.events) {
-      if (e.kind !== 'do' || e.t > f.t) continue;
+    let last: { t: number; who: string; i: number } | null = null;
+    sc.timing.events.forEach((e, i) => {
+      if (e.kind !== 'do' || e.t > f.t) return;
       const w = e.text.trim().split(/\s+/);
-      if ((w[1] === 'drop' || w[1] === 'give') && w[2] === name) last = { t: e.t, who: w[0] };
-    }
+      if ((w[1] === 'drop' || w[1] === 'give') && w[2] === name) last = { t: e.t, who: w[0], i };
+    });
     if (!last) return null;
-    const key = `${sc.id}:${name}:${last.t.toFixed(3)}`;
+    const L0 = last as { t: number; who: string; i: number };
+    const key = `${sc.id}:${name}:${L0.t.toFixed(3)}:${L0.i}`;
     let mark = this.dropCache.get(key);
     if (mark === undefined) {
-      const a = sc.blocking.at(last.t + 0.01).actors[last.who];
+      // (the blocking as it stood when the prop left the hand: the events up to the drop only, so a move after it at the
+      // same moment doesn't carry the prop along. A side's opening replays its scene's staging all at t = 0, June's walk to
+      // the table after she set the kettle on the hob: it went to the table in 14~warning, and to her chair's spot in
+      // 16~the-number (on the table in 16), the box to June's chair in 01~why-quit (on the table in 01))
+      const a = new Blocking({ events: sc.timing.events.slice(0, L0.i + 1) }, sc.blocking.cast).at(L0.t + 0.01).actors[L0.who];
       mark = a ? a.to : 'table';
       this.dropCache.set(key, mark);
     }
