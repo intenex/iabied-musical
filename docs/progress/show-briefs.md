@@ -129,3 +129,35 @@ toy-props' skin-through check (render/toy-qa.ts --kinds skin-through) flags skin
 ```
 
 Its resume note is "## toy-cloth now" at the top of docs/progress/show-notes/look-toy.md.
+
+## show-score (added 2026-10-12)
+
+The user's decision (2026-10-11): the scene score is written in code and rendered with free sample libraries instead of Suno; they approved every download it needs. The builder composes the eight cues of docs/show-music.md §2 as readable source files and renders them offline.
+
+- **Toolchain (outside the repo, never committed):** `~/.local/share/iabied-score/`
+  - `venv/` (numpy, scipy, soundfile, mido, pyloudnorm);
+  - `src/sfizz/build/clients/sfizz_render` (built from github.com/sfztools/sfizz; on this clang it needs `-Wno-error=missing-template-arg-list-after-template-kw`);
+  - `lib/`, the sample libraries:
+    - Salamander Grand Piano V3 (CC-BY 3.0, Alexander Holm);
+    - Karoryfer Sneakybass (CC0);
+    - Karoryfer × Bigcat cello (CC0);
+    - D. Smolken double bass (royalty-free);
+    - sparse checkouts of VSCO 2 CE and VCSL (CC0, WAV only, mapped by the builder).
+  - The fetch script is `<M>/score-setup/fetch*.sh`.
+- **Ownership:**
+  - `tools/score/**` (renderer, SFZ mappings, the measurement QA `qa.py`);
+  - `show/score/**` (one source file per cue);
+  - `docs/progress/show-notes/show-score.md` (its resume note);
+  - credits in `docs/models.md` and `assets/models.json`.
+  - tools/voice/ and public/show/ only once the director approves.
+- **The method (it can't hear, so it measures):**
+  - LUFS and true peak, and the phone-band (200 Hz–6 kHz) energy share, with little under 60 Hz;
+  - spectrogram and piano-roll PNGs;
+  - the score about 24 LU under the dialogue, ducking ~6 dB under each line, swelling only in the gaps;
+  - picture-tied hits land 1 frame after the picture, checked in the decoded file.
+- **Job 1:** cue A "midnight-kitchen" under 02 "A Fable". Deliver:
+  - the cue alone;
+  - 02 r2's film re-muxed with the new mix;
+  - a phone cut under 30 MB.
+  
+  Then the other cues, the `score:` front-matter key in tools/voice, and the re-mix of every scene, released as new revisions.
