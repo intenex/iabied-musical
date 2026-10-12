@@ -1,0 +1,89 @@
+toy-cast: the from-behind eye (EYE_BACK, character.ts), PARKED prototype, not working yet (its renders were byte-identical to HEAD: move the ramp earlier, then iris-hidden over every film); applies on dec5ed9f with git apply
+diff --git a/src/cinema/look/toy/character.ts b/src/cinema/look/toy/character.ts
+index 8c5b8e7d..ee9c6d61 100644
+--- a/src/cinema/look/toy/character.ts
++++ b/src/cinema/look/toy/character.ts
+@@ -354,6 +354,15 @@ const EYE_AIM = { converge: 0, splay: 0 };
+  * corner. The ball is a whole sphere turning about its centre, so no turn opens a gap round it)
+  */
+ const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as const, sidePitch: 0.1 };
++/**
++ * an eye seen from behind its socket (the lens `from`-`to` rad round from the socket's axis, eased in): the socket shades
++ * it and the lids wrap it, so it reads as the dark sliver of a real head from three-quarter back, not a pale almond with
++ * no iris (01's out-of-focus foreground heads at 27.0 and 36.4 s). Its light falls to `tint` (a warm socket shadow), its
++ * catchlights go, and its upper lid closes `lid` of the way. Only the drawing lens sees it (eyesFor): no pose changes
++ */
++/** the catchlights' strength in the eye shader (its uCatchI) */
++const EYE_CATCH = 1.6;
++const EYE_BACK = { from: 1.6, to: 2.1, tint: [0.3, 0.18, 0.13] as const, lid: 0.4 };
+ /** EYE_TURN's soft limit on a turn in the socket (rad), at most `m` */
+ function eyeTurn(x: number, m: number = EYE_TURN.max) {
+   const a = Math.abs(x), k = Math.min(EYE_TURN.soft, m * 0.7);
+@@ -815,6 +824,8 @@ export class ToyCharacter {
+   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
+   private eyeWant: { yaw: number; pitch: number }[] = [];
+   private eyeLids = { blink: 0, droop: 0, squint: 0 };
++  /** this frame's eye lights as the look gave them (lightEyes), for EYE_BACK's shade */
++  private eyeLight: EyeLights | null = null;
+   /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
+   private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
+   /**
+@@ -823,15 +834,18 @@ export class ToyCharacter {
+    */
+   private aimEyes(lens: THREE.Vector3 | null) {
+     const F = FACE[this.id];
+-    const { blink, droop, squint } = this.eyeLids;
++    const { droop, squint } = this.eyeLids;
+     this.eyes.forEach((e, i) => {
+       const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
+       // (EYE_TURN: from the side, hardly at all away from the lens)
+       let mx = EYE_TURN.max;
+       let kSide = 0;
++      let back = 0;
+       if (lens) {
+         const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
+         const cy = Math.atan2(lc.x, lc.z);
++        // (EYE_BACK: the lens round behind the socket)
++        back = ss01(EYE_BACK.from, EYE_BACK.to, Math.acos(Math.max(-1, Math.min(1, lc.z / Math.max(1e-9, lc.length())))));
+         kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
+         if (want.yaw * cy < 0) mx = EYE_TURN.max + (EYE_TURN.away - EYE_TURN.max) * kSide;
+       }
+@@ -840,15 +854,27 @@ export class ToyCharacter {
+       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
+       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
+       e.uni.uGaze.value.copy(m3);
++      const blink = this.eyeLids.blink;
+       const open = F.lidUp - droop * 0.32 - pitch * 0.75 - squint * 0.08;
+       const shut = -0.16 - pitch * 0.2;
+-      const eU = open + (shut - open) * blink;
++      const eU = open + (shut - open) * (blink + (1 - blink) * back * EYE_BACK.lid);
+       const lowOpen = F.lidDown + squint * 0.32 - pitch * 0.3;
+       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
+       e.lidU.rotation.set(-eU, 0, 0);
+       e.lidD.rotation.set(-eD, 0, 0);
+       e.uni.uLidU.value = eU;
+       e.uni.uLidD.value = eD;
++      // (EYE_BACK: the socket's shade on the ball, from this frame's eye lights)
++      const L = this.eyeLight;
++      if (L) {
++        const k = new THREE.Color(1 + (EYE_BACK.tint[0] - 1) * back, 1 + (EYE_BACK.tint[1] - 1) * back, 1 + (EYE_BACK.tint[2] - 1) * back);
++        e.uni.uKeyCol.value.copy(L.key.col).multiply(k);
++        e.uni.uFillCol.value.copy(L.fill.col).multiply(k);
++        e.uni.uBlueCol.value.copy(L.blue.col).multiply(k);
++        e.uni.uAmb.value.copy(L.amb).multiply(k);
++        e.uni.uCatchBAmt.value = L.catchBlueAmt * (1 - back);
++        e.uni.uCatchI.value = EYE_CATCH * (1 - back);
++      }
+     });
+   }
+   /**
+@@ -1025,6 +1051,9 @@ export class ToyCharacter {
+   }
+   /** feed the eye shader this frame's lights (view space) */
+   lightEyes(L: EyeLights) {
++    // (kept for EYE_BACK, which shades them for the drawing lens)
++    this.eyeLight = { ...L, key: { dir: L.key.dir.clone(), col: L.key.col.clone() }, fill: { dir: L.fill.dir.clone(), col: L.fill.col.clone() }, blue: { dir: L.blue.dir.clone(), col: L.blue.col.clone() }, amb: L.amb.clone() };
++    this.eyeLens.set(NaN, NaN, NaN);
+     for (const e of this.eyes) {
+       const u = e.uni;
+       u.uKeyDir.value.copy(L.key.dir);

@@ -1,0 +1,120 @@
+toy-cast: markSlotPure (class S, perform.ts), HELD uncommitted (a pure slot for approxHeadPure's marks and walk ends; re-test 06's Felix off screen 13.9 cm at 8.97-9.03 s first); applies on dec5ed9f with git apply
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 764d6047..3c0710ea 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -1375,37 +1375,7 @@ export class Performer {
+     return { x: p.x, z: p.z, yaw: p.yaw };
+   }
+   private slotOf(st: ActorState) {
+-    // a second person at a shared mark takes slot 1: first come, first served (the one whose walk there started earlier,
+-    // or who was placed there; ties by name). Ranked by name, June at the window was bumped the moment Felix set off
+-    let n = 0;
+-    const t = this.lastState?.t ?? 0;
+-    const mine = this.arrivalAt(st.id, st.to, t);
+-    for (const [oid, o] of this.lastState?.actors ? Object.entries(this.lastState.actors) : []) {
+-      if (oid === st.id || o.to !== st.to || !(o.present || o.u < 1)) continue;
+-      const theirs = this.arrivalAt(oid, st.to, t);
+-      // (a tie, both placed there at once, as a side question seeds its scene: the one the script put there first)
+-      const tie = Math.abs(theirs - mine) < 1e-6;
+-      const sa = tie ? this.claimSrc(oid, st.to, t) : 0, sb = tie ? this.claimSrc(st.id, st.to, t) : 0;
+-      if (theirs < mine - 1e-6 || (tie && (sa < sb || (sa === sb && oid < st.id)))) n++;
+-    }
+-    return n;
+-  }
+-  /** the script order (src) of the event that put an actor at a mark (its last `at` / `go` there by t), Infinity if none */
+-  private claimSrc(id: string, mark: string, t: number) {
+-    let src = Infinity;
+-    for (const e of this.scene.timing.events) {
+-      if (e.kind !== 'do' || e.t > t + 1e-6) continue;
+-      const [who, verb, a1] = e.text.trim().split(/\s+/);
+-      if (who === id && (verb === 'at' || verb === 'go') && a1 === mark) src = (e as { src?: number }).src ?? src;
+-    }
+-    return src;
+-  }
+-  /** when an actor's claim on a mark began: the start of its walk there, or the scene's start if it was placed there */
+-  private arrivalAt(id: string, mark: string, t: number) {
+-    const ws = this.walks.get(id) ?? [];
+-    let last = -1;
+-    for (const w of ws) if (w.t0 <= t + 1e-6 && w.to === mark) last = w.t0;
+-    return last;
++    return markSlotPure(this.scene, this.lastState?.actors ?? {}, st, this.lastState?.t ?? 0);
+   }
+   private lastState: StageFrame['state'] | null = null;
+ 
+@@ -4193,6 +4163,44 @@ const CAST_IDS: Record<string, CharId> = { JUNE: 'june', FELIX: 'felix', OKAFOR:
+  * an actor's approximate head centre at t from the Blocking alone (no characters needed): for choosing
+  * cameras ahead of time, in the look and in other looks that must match its framing (openingCam)
+  */
++/**
++ * an actor's slot at a shared mark (set-layout MARK_SLOTS), given everyone's Blocking state at t: a second person there takes
++ * slot 1, first come, first served (the one whose walk there started earlier, or who was placed there; ties by name).
++ * Ranked by name, June at the window was bumped the moment Felix set off. Pure (the Performer's own, and approxHeadPure's:
++ * all at slot 0 there, two heads at one mark were one point, and the eye-line cheat's camera, framed on them, jumped 1.4 m,
++ * 06 at 2.2 s)
++ */
++export function markSlotPure(scene: SceneInfo, actors: Record<string, ActorState>, st: ActorState, t: number) {
++  const walks = scansOf(scene).walks;
++  /** when an actor's claim on a mark began: the start of its walk there, or the scene's start if it was placed there */
++  const arrival = (id: string) => {
++    let last = -1;
++    for (const w of walks.get(id) ?? []) if (w.t0 <= t + 1e-6 && w.to === st.to) last = w.t0;
++    return last;
++  };
++  /** the script order (src) of the event that put an actor at the mark (its last `at` / `go` there by t), Infinity if none */
++  const claimSrc = (id: string) => {
++    let src = Infinity;
++    for (const e of scene.timing.events) {
++      if (e.kind !== 'do' || e.t > t + 1e-6) continue;
++      const [who, verb, a1] = e.text.trim().split(/\s+/);
++      if (who === id && (verb === 'at' || verb === 'go') && a1 === st.to) src = (e as { src?: number }).src ?? src;
++    }
++    return src;
++  };
++  let n = 0;
++  const mine = arrival(st.id);
++  for (const [oid, o] of Object.entries(actors)) {
++    if (oid === st.id || o.to !== st.to || !(o.present || o.u < 1)) continue;
++    const theirs = arrival(oid);
++    // (a tie, both placed there at once, as a side question seeds its scene: the one the script put there first)
++    const tie = Math.abs(theirs - mine) < 1e-6;
++    const sa = tie ? claimSrc(oid) : 0, sb = tie ? claimSrc(st.id) : 0;
++    if (theirs < mine - 1e-6 || (tie && (sa < sb || (sa === sb && oid < st.id)))) n++;
++  }
++  return n;
++}
++
+ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.Vector3 | null {
+   const cid = CAST_IDS[id];
+   if (!cid) return null;
+@@ -4205,9 +4213,11 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
+   // (a walk queued but not started is standing (or getting up) where it starts, as the body is: at walkT 0 the walk
+   // branch put a head still seated at the path's start, 33 cm up and over at once, 13's June at 0.4 s)
+   const st = st0.walkT <= 0 && st0.u <= 0 && st0.from !== st0.to ? { ...st0, to: st0.from, u: 1, walkT: 1 } : st0;
++  // (at a shared mark, the actor's own slot there, as the Performer stands them, and walks them to and from)
++  const actors = scene.blocking.at(t).actors;
+   const spot = (m: string) => {
+     if (m === 'chair-june' || m === 'chair-felix') return { ...seatStand(m), yaw: SEATS[m].yaw, seat: SEATS[m] };
+-    const p = markSpot(m, 0, id);
++    const p = markSpot(m, markSlotPure(scene, actors, { ...st, to: m }, t), id);
+     return { x: p.x, z: p.z, yaw: p.yaw, seat: undefined };
+   };
+   const standY = hip * 0.985 + up;
+@@ -4217,7 +4227,16 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
+   if (st.walkT < 1 && st.u < 1) {
+     let from = st.from;
+     if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
+-    const path = smoothPath(walkPathToy(from, st.to));
++    const raw = walkPathToy(from, st.to);
++    if (!isSeat(st.to)) {
++      const e = spot(st.to);
++      raw[raw.length - 1] = [e.x, e.z];
++    }
++    if (!isSeat(from)) {
++      const b = spot(from);
++      raw[0] = [b.x, b.z];
++    }
++    const path = smoothPath(raw);
+     const L = Math.max(0.01, pathLength(path));
+     const D = st.u * L;
+     const a = along(path, D);
