@@ -146,9 +146,12 @@ const HANDLE_KEEP = 1.02;
 const NUDGE = { edge: 0.012, up: 0.035, follow: 0.22, back: 0.024, along: 0.04, turnLead: 0.55, turnBack: 0.7, side: 1.2, away: 0.12 };
 /**
  * a seated put-down at the arm's full stretch leans in a little (rad, at most), as far as brings the shoulder within
- * `arm` (share of upper + fore) of the landing, so the elbow can bend and lift over what stands in the way
+ * `arm` (share of upper + fore) of the landing, so the elbow can bend and lift over what stands in the way. Standing, it
+ * bends in up to `stand`, only as far as brings the shoulder within `standArm` of it (the arm all but straight, the body no
+ * further over than the reach needs), and the reach pass up to REACH_LEAN.stand more: upright, June's hand stopped short
+ * of the hob and the kettle jumped there as she let go, 14 at 1.2 s (26 cm, then 6 cm with the hob nearer)
  */
-const PUT_LEAN = { max: 0.2, arm: 0.9 };
+const PUT_LEAN = { max: 0.2, arm: 0.9, stand: 0.35, standArm: 0.97 };
 /** standing, a box set down out on the table: the most the carrier bends in (rad), and the share of the arm the grips may then be from the shoulders (the shoulder estimate runs short of the rig's) */
 const BOX_BEND = { max: 0.15, arm: 0.8 };
 /** what spills if its hand tips it: a nudging hand holding one turns only about the vertical */
@@ -2440,16 +2443,17 @@ export class Performer {
         const goalW = u >= 1 ? this.reachGoals.get(plan.id) : undefined;
         if (goalW?.at && target) goalW.at[s] = { wrist: target.wrist.clone(), hand: target.hand.clone() };
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
-        if (target && seated && e.hand !== 'B') {
+        if (target && e.hand !== 'B') {
           const lean0 = body.spine?.lean ?? 0;
-          const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
-          const L = leanToReach(PUT_LEAN.max, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(target.wrist) - arm);
+          const arm = (c.dims.upper + c.dims.fore) * (seated ? PUT_LEAN.arm : PUT_LEAN.standArm);
+          const L = leanToReach(seated ? PUT_LEAN.max : PUT_LEAN.stand, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(target.wrist) - arm);
           const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
           // (the closing lean only toward the landing: on the way there, out over the spot, the hand fell 3 cm short and the
           // lean that closed it came on at 5 rad/s, the face 3.8 cm in a frame: 13's Felix setting his glass down at 66.4 s)
           const envR = u < 1 ? minJerk(clamp((u - 0.5) / 0.5, 0, 1)) : env;
-          if (envR > 0) this.reachGoals.set(plan.id, u < 1 ? { hands: [s], cap: REACH_LEAN.seat * envR } : { hands: [s], cap: REACH_LEAN.seat, at: { [s]: { wrist: target.wrist.clone(), hand: target.hand.clone() } }, scale: envR });
+          const capR = seated ? REACH_LEAN.seat : REACH_LEAN.stand;
+          if (envR > 0) this.reachGoals.set(plan.id, u < 1 ? { hands: [s], cap: capR * envR } : { hands: [s], cap: capR, at: { [s]: { wrist: target.wrist.clone(), hand: target.hand.clone() } }, scale: envR });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
