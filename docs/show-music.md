@@ -83,6 +83,8 @@ Joyful Broadway curtain call and bows, instrumental, C major, 112 BPM. Opens gen
 
 The book scenes currently have only an ambience bed, plus a few bars of the next song's instrumental vamping under the last line. This is a proper score for the spoken scenes: eight instrumental cues in one house palette, so the play between the songs feels like one film. The songs jump between genres, from synthwave to operetta to gospel; the score is the constant.
 
+**Made in code, not Suno** (the user, 2026-10-11): each cue is composed as a score in `show/score/<cue>.py` and rendered with sample libraries by `tools/score/` (the builder's note: [progress/show-notes/show-score.md](progress/show-notes/show-score.md)). The Suno prompts below are now the composition briefs.
+
 **The palette** (every cue): felt piano, upright bass, cello and a small string section, celesta, soft brushed kit. A faint ticking-clock or analog-synth pulse is the AI-era thread; it echoes the overture's ticking clock and heartbeat. No vocals, ever. It's mixed about 24 LU under the dialogue and ducks further under every line, so it needs to be warm and simple rather than busy.
 
 ## How to make them (Suno)
@@ -102,6 +104,8 @@ For every cue:
 ### A · `midnight-kitchen`: the main theme (June and Felix)
 
 Scenes: 01 Prologue, 02 A Fable, 05 Ice Cream, 09 The Game. Also the default for any scene without its own cue.
+
+**Built in code** (`show/score/midnight-kitchen.py`, 2026-10-11): fitted to 02 at 82 BPM, not 84, which puts its section changes in 02's pauses.
 
 **Style:**
 ```
@@ -191,6 +195,8 @@ Sleepy comic chamber underscore, 100 BPM lazy swing, F major. Grumbling bassoon 
 ### F · `the-kettle`: rising tension (the kettle, the fight over Ada)
 
 Scenes: 14 The Kettle, 16 Alarmist (until the fight breaks).
+
+**Built in code** (`show/score/the-kettle.py`, 2026-10-12): F minor at 104.89 BPM, not E minor at 88. No. 14's take, which 14 hands off to, really runs at 104.96 BPM in F minor, so the cue sits on its vamp's bar grid and ends in its key.
 
 **Style:**
 ```
