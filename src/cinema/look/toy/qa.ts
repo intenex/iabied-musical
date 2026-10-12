@@ -1883,7 +1883,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
               depth: +(1 - share).toFixed(3),
               p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
               view: [+toCam.x.toFixed(3), +toCam.y.toFixed(3), +toCam.z.toFixed(3)],
-              note: `iris ${(share * 100).toFixed(0)}% of a face-on disc in view (${r.I} of ${r.px.toFixed(0)} px at ${ew}x${eh}; ${r.I0} px of it left to the lens by the ball itself; its white ${r.W} px); its socket ${deg(facing)}° from the lens, the eye turned ${deg(b.rotation.y)}° across and ${deg(b.rotation.x)}° down in it, ${deg(away)}° further from the lens than its socket${covered ? ', covered' : ''}; the frame's x ${r.cx.toFixed(3)}, y ${(1 - r.cy).toFixed(3)} from the top`,
+              note: `iris ${(share * 100).toFixed(0)}% of a face-on disc in view (${r.I} of ${r.px.toFixed(0)} px at ${ew}x${eh}; ${r.I0} px of it left to the lens by the ball itself; its white ${r.W} px); its socket ${deg(facing)}° from the lens, the eye turned ${deg(b.rotation.y)}° across and ${deg(b.rotation.x)}° down in it, ${deg(away)}° further from the lens than its socket${covered ? ', covered' : ''}; the frame's x ${r.cx.toFixed(3)}, y ${r.cy.toFixed(3)} from the top`,
             });
           }
         }
