@@ -4,6 +4,18 @@ Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene eng
 
 ## RESUME HERE (resumed on the new Mac 2026-10-13 ~17:00 UTC)
 
+**THE RE-RELEASE BATCH IS DONE (2026-10-13 ~20:20 UTC).** All 36 live films are re-released at 83b9c6ff: the eye fix, the acting pass, the chin-hump fix, the flat coats, 11's phone and 01's insert. 00 r4, 01 r5, 10 r2 and 12 r3; every other main scene at its next revision; every side at r2 (04~real-case and 07~a-little-care at r4).
+- The director reviewed each film at full size (`out/review/sheet.sh <id>`: landscape plus portrait).
+- All 72 masters return 200 with curl; Python's urllib gets 403 from Cloudflare's bot filter, so check with curl. The live bundle has all 36 entries.
+- The new Mac renders about 6× faster: with `WORKERS=5` on two queues, the 33 films took about 3.5 hours.
+- Phone cuts are in `out/scenes/*_<rev>_540p.mp4`. Not sent one by one, to keep the user's feed clear.
+- Not done: toy-props' QA of the 14 sides at 83b9c6ff, released on the director's sheets instead. Run it after the weekly reset (toy-props' note).
+
+**Next:**
+1. **The score:** the user is listening to cue A at level B under 02, and cue F under 14 (`out/score-test/`). On their word: cue C, then wire `score:` into tools/voice, then re-mix and re-mux the scenes' audio (audio-only new revisions).
+2. **book-20 and the custom overture** (00 r5) wait on the user's Suno tracks.
+3. The later-pass list in the paused section below.
+
 **The new Mac (an M5 Pro with 18 cores and 137 GB):** `out/films-site` (56 entries), the worktrees, `node_modules`, the score toolchain and the sign-ins (wrangler, vercel, gh) all came across, and tsc is clean.
 - **SSH isn't unlocked yet.** `~/.ssh/id_ed25519` needs its passphrase in the new keychain, and the user runs `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`. Until then, push over HTTPS with the gh login: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push https://github.com/intenex/iabied-musical.git main`, then `git update-ref refs/remotes/origin/main HEAD`. `render/release.sh` falls back to that by itself.
 - Both batch queues are running with `WORKERS=5`. The previews (show-release, show-release-2) were started with the preview tool.
