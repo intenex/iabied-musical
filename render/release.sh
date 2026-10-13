@@ -23,7 +23,11 @@ open(p, 'w').write(pat.sub(lambda m: m.group(1) + rev + m.group(2), s, count=1))
 PY
 done
 npx tsc --noEmit -p . || { echo "FAIL tsc"; exit 1; }
-git commit -q -m "Show films: ${pairs[*]} ($WHY)" -- src/show/scene-films.ts && git push -q origin main || { echo "FAIL commit/push"; exit 1; }
+# Push over SSH, or, when the SSH key isn't unlocked on this machine, over HTTPS with the GitHub CLI's login.
+push() { git push -q origin main 2>/dev/null && return 0
+  git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -q https://github.com/intenex/iabied-musical.git main &&
+  git update-ref refs/remotes/origin/main HEAD; }
+git commit -q -m "Show films: ${pairs[*]} ($WHY)" -- src/show/scene-films.ts && push || { echo "FAIL commit/push"; exit 1; }
 echo "ok committed $(git log --oneline -1 | cut -c1-100)"
 ok=0; log=$(mktemp)
 for try in 1 2 3; do
