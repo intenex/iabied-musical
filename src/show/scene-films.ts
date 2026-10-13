@@ -41,11 +41,11 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-09~speed-limits': 'r2',
   'book-11~balance': 'r2',
   'book-13~ai-checks-ai': 'r2',
-  'book-14~warning': 'r1',
-  'book-15~the-cures': 'r1',
+  'book-14~warning': 'r2',
+  'book-15~the-cures': 'r2',
   'book-16~the-number': 'r2',
-  'book-17~china': 'r1',
-  'book-18~enforce': 'r1',
+  'book-17~china': 'r2',
+  'book-18~enforce': 'r2',
 };
 
 const BASE = 'https://iabied-films.pages.dev';
