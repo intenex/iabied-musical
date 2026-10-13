@@ -32,10 +32,10 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-19': 'r1',
   // play-along side questions (book-NN~side) play their own films once released
   'book-01~why-quit': 'r2',
-  'book-03~look-inside': 'r1',
+  'book-03~look-inside': 'r2',
   'book-04~real-case': 'r4',
-  'book-05~retrain': 'r1',
-  'book-06~learn-values': 'r1',
+  'book-05~retrain': 'r2',
+  'book-06~learn-values': 'r2',
   'book-07~a-little-care': 'r4',
   'book-08~air-gap': 'r2',
   'book-09~speed-limits': 'r2',
