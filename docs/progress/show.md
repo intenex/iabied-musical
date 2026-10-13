@@ -2,7 +2,15 @@
 
 Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene engine.
 
-## RESUME HERE (paused 2026-10-12 ~17:30 UTC: the user is moving to a new Mac)
+## RESUME HERE (resumed on the new Mac 2026-10-13 ~17:00 UTC)
+
+**The new Mac (an M5 Pro with 18 cores and 137 GB):** `out/films-site` (56 entries), the worktrees, `node_modules`, the score toolchain and the sign-ins (wrangler, vercel, gh) all came across, and tsc is clean.
+- **SSH isn't unlocked yet.** `~/.ssh/id_ed25519` needs its passphrase in the new keychain, and the user runs `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`. Until then, push over HTTPS with the gh login: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push https://github.com/intenex/iabied-musical.git main`, then `git update-ref refs/remotes/origin/main HEAD`. `render/release.sh` falls back to that by itself.
+- Both batch queues are running with `WORKERS=5`. The previews (show-release, show-release-2) were started with the preview tool.
+- The kettle test was rebuilt in seconds here (the old scratchpad didn't come across) and re-sent to the user: `out/score-test/14-with-kettle-cue_B.mp4`, the same numbers as before.
+- **Usage:** the weekly limit was at 96% on resume and resets 2026-10-17 16:00 UTC. No builders are running. The 14 sides' QA waits for the reset; release them on the director's full-size sheet.
+
+## (Paused 2026-10-12 ~17:30 UTC for the move to a new Mac; the state below is as of then)
 
 **First:** do the one-time setup in [docs/13-handoff.md](../13-handoff.md) › "On a new machine". Check that `out/films-site/` came across before any films deploy. Then `git log --oneline -15` and `git status`; the tree was clean at the pause.
 
