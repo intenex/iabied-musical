@@ -11,7 +11,7 @@ export const SCENE_FILMS: Record<string, string> = {
   // book-00 has the current medley (r4: the eye fix and the acting pass); the user's custom Suno overture will be r5
   'book-00': 'r4',
   'book-01': 'r5',
-  'book-02': 'r2',
+  'book-02': 'r3',
   'book-03': 'r3',
   'book-04': 'r3',
   'book-05': 'r4',
@@ -26,7 +26,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-13': 'r2',
   'book-14': 'r1',
   'book-15': 'r1',
-  'book-16': 'r1',
+  'book-16': 'r2',
   'book-17': 'r1',
   'book-18': 'r1',
   'book-19': 'r1',
