@@ -72,3 +72,17 @@ Lab state at the last render: `<M>/pixar-face/r3z/sheet.jpg` and `r4/`, `r4z/`.
   - Sync it with `git -C <M>/pixar-face/wt checkout -q -- . && git -C … checkout --detach origin/main`.
   - Then copy my files in.
 - Render with `--base http://127.0.0.1:5191`.
+
+## 19:15 UTC: where it got to
+
+Restored the WIP rig and checked it.
+
+- The lip line is clean now (`<M>/pixar-face/r4z/n_crop.png`).
+- toy-qa on book-01 at the rig: `<M>/pixar-face/qa/book-01/book-01-qa.md`. Two of its kinds are new against keeper's baseline:
+  - **lip-cross**: 24 issues, worst 30% of the mouth's columns. Likely mouthClose / lipPress pushing the lips past each other, or the curl. Fix the fields so the edges meet and don't cross.
+  - **penetration**: 2 issues against the baseline's 1, worst 4.1 cm. Check whether it's the chin into the collar on jaw opens.
+- So the rig is parked again: the WIP is in `<M>/pixar-face/wip/` and the shared tree is on the committed face.
+- pixar-keeper agreed on the ±2 codes: none are needed. Its teeth-through check uses front versus back faces, and 'lip' is a float attribute on the 'face' mesh.
+- Keeper asked for the hash plus two frames when the rig lands: an M/B/P closure (book-01 "my", 39.80 s) and a wide open ("AI", 41.47 s).
+
+Next: fix lip-cross and penetration, re-run book-01, then 14 and 16, then commit.
