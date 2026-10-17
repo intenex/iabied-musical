@@ -15,14 +15,19 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - QA (contact kinds, 8 fps, against a clean HEAD worktree): finger-through 01 6→0, 14 3→0, 16 4→0; penetration unchanged (01's letter put-down 2.7→2.9 cm, see below). Before/after: `<M>/pixar-body/r3/` (`t4/ab.png` the glass and the mug, `lab4/sheet.png` the lab, `letter_ab.png`).
   - **Needs pixar-acting's 4 edits in perform.ts to show** (agreed, they apply them after this hash): handForGrip's cups → `c.cupHold(kind)`, the 'mug' rest → `c.cupHold('cupM')`, holdPose0 glass/mug (both returns) → `c.cupHold(prop === 'glass' ? 'cupS' : 'cupM')`, drop CUP_FINGERS. Until then the hold uses HANDS.wrap round the moved cup.
 
+- **Round 3b (this commit), the wrist, Felix's forearm and cuffs, the mug** (director: "a bracelet ring at the wrist"; critic r2: "a paw on a stump", the jagged forearm in the cuff, the oversized cuff ring):
+  - `HAND_WRIST`: the hand's wrist is a ball at its pivot; Felix's forearm (`FORE`, `profiled`) is one smooth profile ending in the same ball (round cones joined end to end left a dark crack at each join).
+  - `FELIX_CUFF`: the cuff hugs the forearm (gap 1.5 mm), a flat-backed hollow (`cappedAt`: the old round-ended one reached the elbow, where the sleeve is the upper arm's too, and swung through the forearm), the sleeve the forearm's alone from 0.06-0.16 down it (`cuffRigid`).
+  - The mug held high, the thumb up by the rim (`CUP_GRIP.cupM` x, rise; `FingerPose.wrap.rise`).
+  - QA (contact + skin/cloth kinds, landscape, against a clean HEAD worktree): 01/14/16 identical counts. Stills: `<M>/pixar-body/r3/w4k2/both.png` (the forearm bare and in its cuff), `r3/wp5/both.png` (both cuffs, portrait), `r3/t5/b.png` (the mug), `r3/wrist_land.png` (before/after).
+
 ## Open
 
-1. **01 at 28.2-28.5 s, the letter's put-down, 2.9 cm into the table** (perform's): a face-up page's grip frame has the back of the hand facing down (hand Y = −page normal), so the hand lays it palm-up from under it; the slab tilt only lifts the wrist. Asked pixar-acting to turn it over in the hand as the face-down lay does (or flip the grip), so the hand lays it from above.
-2. June's hand 1.0-1.2 cm into the laptop (14, 16): acting's rest pose (AVOID_BOX doesn't cover a hand on its side); told them.
+1. 01's letter put-down into the table: fixed by pixar-acting in e12f7648 (LETTER_TURN_FACEUP).
+2. June's hand 1.0-1.2 cm into the laptop (14, 16): the accepted 1 cm laptop graze (pixar-acting).
 3. 14 at 40.10 s portrait, a 6.4 cm skin-through on June's left hand: still to look at.
-4. In flight in `<M>/pixar-body/wt2` (not committed): **the wrist and Felix's forearm** (`HAND_WRIST`: a ball at the pivot; `sculpt.ts` `FORE`, `FORE_WRIST`: a tapered forearm ending in the same ball; `FELIX_CUFF`: the cuff hugs the forearm, a shallow hollow, rigid on the forearm from `rigid` down it via `cuffRigid`). Next: lab and scene stills (01 at 93.27 the cuffs, kettle_hands), QA, commit.
-5. **Follow-through** (row 7 = 1): the hair's locks in `<M>/pixar-body/inflight/` (follow.ts, follow-char-sculpt.patch: its sculpt import hunk needs redoing against today's sculpt.ts; look-follow.patch for pixar-keeper, applies cleanly to HEAD's look.ts). Then the garments: hem bones appended to the body skeleton (June's cardigan fronts and back, Felix's overshirt fronts), driven by the hips through the same convolution, weights ramped below the waist.
-6. Breathing, the neck (pixar-face's neckField), the wrist cock helper for acting.
+4. **Follow-through** (row 7 = 1), in flight in `<M>/pixar-body/wt2` (and `<M>/pixar-body/c3/`): the hair's locks (follow.ts LOCKS) and June's cardigan panels (follow.ts CLOTH: hemL, hemR, hemB, bones after the body's, hung from the hips; sculpt.ts clothWeights on her outer and top). Inert until pixar-keeper applies the look patch (`<M>/pixar-body/look-follow-v2.patch`, rebased on today's look.ts: the rig sampled on a 1/30 s grid per shot). Next: strips of 01 0.6-3.6 s on/off (`&toyfollow=0`), tune, QA, commit, send keeper the patch.
+5. Breathing, the neck (pixar-face's neckField), the wrist cock helper for acting.
 
 ## How to check
 

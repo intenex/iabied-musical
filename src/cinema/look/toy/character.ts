@@ -75,13 +75,21 @@ export interface BodyPose {
  * (under mid-palm, z 0.03, the knuckles stood 11 mm off the wall and the fingers went straight down at it like a claw; at
  * 0.038 the cup sat in the palm and the thumb had nowhere to go but up its side, into it: 01's glass, 16's mug)
  */
-export const CUP_GRIP = { palm: 0.0108, gap: 0.0002, cupS: { r: 0.037, x: 0.003, z: 0.05 }, cupM: { r: 0.043, x: 0.003, z: 0.05 }, cupL: { r: 0.052, x: 0.002, z: 0.048 } };
 export type CupKind = 'cupS' | 'cupM' | 'cupL';
+export const CUP_GRIP: { palm: number; gap: number } & Record<CupKind, { r: number; x: number; z: number; rise?: number }> = {
+  palm: 0.0108,
+  gap: 0.0002,
+  cupS: { r: 0.037, x: 0.003, z: 0.05 },
+  // (a mug held high on its body, the thumb up by the rim: from the front the thumb shows over the rim, the hand holding the
+  // mug, not resting against it; held at the middle with the thumb behind, "a hand resting against the mug", 16 at 46.4 s)
+  cupM: { r: 0.043, x: -0.011, z: 0.05, rise: 0.024 },
+  cupL: { r: 0.052, x: 0.002, z: 0.048 },
+};
 /** a cup's axis and radius in a hand of world scale k (S × DIMS.hand): FingerPose.wrap, and its grip's place */
 export function cupAxis(kind: CupKind, k: number) {
   const c = CUP_GRIP[kind];
   const r = c.r / k;
-  return { x: c.x, y: -(CUP_GRIP.palm + CUP_GRIP.gap + r), z: c.z, r };
+  return { x: c.x, y: -(CUP_GRIP.palm + CUP_GRIP.gap + r), z: c.z, r, rise: c.rise };
 }
 /** the hand scale the static CUP_WRAP and GRIPS cups are solved at (ToyCharacter.cupHold solves each hand's own) */
 const CUP_K = 1.5;
@@ -109,7 +117,7 @@ export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> =
   cupL: { pos: cupPos('cupL'), rot: [0, 0, 0] }, // the carton
 };
 /** each cup grip's wall (hand space) at a hand scale of 1.5: FingerPose.wrap (hands.ts HAND_WRAP). ToyCharacter.cupHold has each hand's own */
-export const CUP_WRAP: Record<CupKind, { y: number; z: number; r: number }> = {
+export const CUP_WRAP: Record<CupKind, { y: number; z: number; r: number; rise?: number }> = {
   cupS: cupAxis('cupS', CUP_K),
   cupM: cupAxis('cupM', CUP_K),
   cupL: cupAxis('cupL', CUP_K),
@@ -642,7 +650,7 @@ export class ToyCharacter {
     let f = this.cupHolds.get(kind);
     if (!f) {
       const a = cupAxis(kind, this.handScale);
-      f = { ...CUP_HOLD_FINGERS[kind], wrap: { y: a.y, z: a.z, r: a.r } };
+      f = { ...CUP_HOLD_FINGERS[kind], wrap: { y: a.y, z: a.z, r: a.r, rise: a.rise } };
       this.cupHolds.set(kind, f);
     }
     return f;

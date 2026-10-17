@@ -150,7 +150,7 @@ const lab: Lab = {
         const kind = CUPS[ci];
         const ax = cupAxis(kind, K);
         const h = hands[0];
-        poseLab(h, { ...CUP_HOLD_FINGERS[kind], wrap: { y: ax.y, z: ax.z, r: ax.r } });
+        poseLab(h, { ...CUP_HOLD_FINGERS[kind], wrap: { y: ax.y, z: ax.z, r: ax.r, rise: ax.rise } });
         // the cup upright, its axis along the hand's X (the thumb side up), the hand round its side: fingers along -Z, the
         // back of the hand toward +X (so the fingers wrap the cup's -Z side and the thumb its +Z side)
         place(h, V(0, 0, 0), V(0, 0, -1), V(1, 0, 0));

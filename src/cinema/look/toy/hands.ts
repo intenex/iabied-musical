@@ -95,8 +95,9 @@ export interface FingerPose {
   cascade?: number;
   /** per-joint override [finger][knuckle, middle, end] (rad; index, middle, ring, pinky), for a finger posed on its own */
   joints?: number[][];
-  /** wrap the fingers and thumb round a cylinder (its axis along the hand's X at y, z; radius r; hand space): HAND_WRAP */
-  wrap?: { y: number; z: number; r: number };
+  /** wrap the fingers and thumb round a cylinder (its axis along the hand's X at y, z; radius r; hand space): HAND_WRAP; `rise`
+   *  the thumb's tangent point above its root (over HAND_WRAP.thumbRise: a mug's thumb up by the rim) */
+  wrap?: { y: number; z: number; r: number; rise?: number };
   /** each finger's fan (rad about +Y, + toward the thumb; index, middle, ring, pinky), over `spread` and a wrap's (mixFingers sets it) */
   fan?: number[];
   /** the thumb's turn at its root (a quaternion x, y, z, w; hand space, from the bind), over `thumb` (a wrap's and mixFingers set it) */
@@ -298,7 +299,7 @@ function resolve(f: FingerPose): Resolved {
   if (!w) return out;
   const W = HAND_WRAP;
   const caps = bindCapsules();
-  const key = `${w.y},${w.z},${w.r},${out.thumb},${out.thumbCurl}`;
+  const key = `${w.y},${w.z},${w.r},${w.rise ?? ''},${out.thumb},${out.thumbCurl}`;
   const hit = wrapCache.get(key);
   if (hit) return copyR(hit);
   // each finger round the wall: every joint on it, each segment a chord (the wall pushed out by the chord's sagitta, so its
@@ -352,7 +353,7 @@ function resolve(f: FingerPose): Resolved {
   const phi = Math.atan2(dy, dz), spread = Math.acos(Math.min(1, rho / d));
   const tA = phi + spread, tB = phi - spread;
   const tan = Math.cos(tA) < Math.cos(tB) ? tA : tB;
-  const T = new THREE.Vector3(r0.x + W.thumbRise, w.y + rho * Math.sin(tan), w.z + rho * Math.cos(tan));
+  const T = new THREE.Vector3(r0.x + (w.rise ?? W.thumbRise), w.y + rho * Math.sin(tan), w.z + rho * Math.cos(tan));
   const Mp = r0.clone().addScaledVector(T.clone().sub(r0).normalize(), L0);
   const dT = Mp.clone().sub(r0).normalize();
   const nIn = new THREE.Vector3(0, w.y - T.y, w.z - T.z).normalize();
@@ -490,6 +491,15 @@ const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new T
  */
 const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.26, pipR: 0.78, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0012, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
 
+/**
+ * HAND_WRIST: the wrist is a ball at the hand's pivot (the hand frame's origin, the forearm's end), radius `r` (sculpt units),
+ * widening into the heel of the palm (a round cone to `heelR` at `heelZ`). A ball about the pivot stays where it is however
+ * the wrist bends, so a bare forearm ending in the same ball (sculpt.ts armsPiece: FORE_WRIST) meets the hand without a gap or
+ * a step in any pose: a narrow wrist between the forearm's taper and the hand. (a round stub, 0.0195 back to z -0.04, met
+ * Felix's untapered forearm end-on in a ring: "a paw on a stump", critic r2; and the narrower wrist reads the hand's width)
+ */
+export const HAND_WRIST = { r: 0.0158, heelR: 0.0178, heelZ: 0.013 };
+
 /** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
 export function handField(keep?: (bone: number) => boolean): Tagged {
   const T0 = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
@@ -522,7 +532,9 @@ export function handField(keep?: (bone: number) => boolean): Tagged {
   // the palm: the wrist (up into the cuff), a soft slab wider at the knuckles, the back's dome, the heel's pad under
   // the pinky and the pad along the knuckles underneath
   const P = PALM;
-  add(cone([0, 0.0005, -0.02], [0, 0, 0.008], 0.0195, 0.0195), 0, 0);
+  // the wrist: a ball at the pivot, widening into the heel (HAND_WRIST)
+  add(sphere([0, 0, 0], HAND_WRIST.r), 0, 0);
+  add(cone([0, 0, 0], [0, -0.0004, HAND_WRIST.heelZ], HAND_WRIST.r, HAND_WRIST.heelR), 0, 0);
   const zc = P.len * 0.5 + 0.002;
   add(box([0, -0.0004, zc], [(P.w + P.heel) * 0.5 - 0.001, P.th, P.len * 0.5 - 0.001], P.th * 0.9), 0, H.kPalm);
   add(ellipsoid([0.0005, 0.0016, P.len * 0.66], [P.w + 0.0015, P.th + 0.0012, P.len * 0.4]), 0, H.kPalm);

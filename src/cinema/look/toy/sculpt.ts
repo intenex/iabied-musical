@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
-import { buildHand } from './hands.ts';
+import { buildHand, HAND_WRIST } from './hands.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
@@ -297,7 +297,7 @@ interface Skinned {
    * meshed as separate closed parts in one geometry (SLEEVE), each with its own field and weights; `f` is their union. The
    * sleeves' part has `top`, the body's Tagged: round the top of the upper arm the two are weighted alike (bakeSkinArm)
    */
-  parts?: { T: Tagged; f: SDF; ao?: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints> } }[];
+  parts?: { T: Tagged; f: SDF; ao?: SDF; top?: { T: Tagged; J: ReturnType<typeof bindJoints>; cuff?: [number, number] } }[];
   /** for parts: what else occludes this piece (the layer over it) */
   occ?: SDF;
   /** for parts: the bind joints (where along the arm a point is: SLEEVE) */
@@ -362,6 +362,9 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  * built the same way, and Okafor's robe and pyjama top (his skirt narrower where his hands hang: OK_HANDS).
  */
 const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
+/** Felix's rolled cuffs: the opening's radius over upperR (round the forearm's belly, FORE), the hollow's depth (m), and the
+ *  stretch of the forearm (0 the elbow, 1 the wrist) over which the sleeve becomes the forearm's alone (CUFF) */
+const FELIX_CUFF = { gap: 0.0015, depth: 0.02, rigid: [0.06, 0.16] as [number, number] };
 /**
  * AO_FAR: the margin of the sleeves' and the bare forearms' Tagged, at least the occlusion bake's farthest tap (12.5 times
  * its reach: 7.5 cm on the garments). Out where no primitive's box reaches, the sculpt's field is only the distance to the
@@ -410,7 +413,7 @@ function addStub(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r
 const CAP = { inset: 0.0008, r: 0.075, u: 0.45, medial: 0.01, k: 0.02 };
 
 /** a garment meshed in two closed parts (SLEEVE): the body (on T) and the sleeves (on Ts) */
-function parted(T: Tagged, body: SDF, Ts: Tagged, tubes: SDF, cell: number, J: ReturnType<typeof bindJoints>, o: { knit?: Skinned['knit']; bodyAO?: SDF } = {}): Skinned {
+function parted(T: Tagged, body: SDF, Ts: Tagged, tubes: SDF, cell: number, J: ReturnType<typeof bindJoints>, o: { knit?: Skinned['knit']; bodyAO?: SDF; cuff?: [number, number] } = {}): Skinned {
   // the arm's outer side: within CAP.r of the upper arm down to CAP.u, at most CAP.medial inward of its own axis (from a plane
   // through the shoulder joint, the side of the shirt under the arm came into the tube and showed the T-shirt as the arm
   // moved, 18~enforce at 0.5-0.9 s)
@@ -441,7 +444,7 @@ function parted(T: Tagged, body: SDF, Ts: Tagged, tubes: SDF, cell: number, J: R
     return smin(t, Math.max(shoulder(x, y, z) + CAP.inset, c), CAP.k);
   }, BODY_BB);
   const f = sdf((x, y, z) => Math.min(body(x, y, z), sleeves(x, y, z)), BODY_BB);
-  return { T, f, cell, J, knit: o.knit, parts: [{ T, f: body, ao: o.bodyAO }, { T: Ts, f: sleeves, top: { T, J } }] };
+  return { T, f, cell, J, knit: o.knit, parts: [{ T, f: body, ao: o.bodyAO }, { T: Ts, f: sleeves, top: { T, J, cuff: o.cuff } }] };
 }
 
 /**
@@ -474,7 +477,52 @@ function mixWeights(si: Uint16Array, sw: Float32Array, oi: Uint16Array, ow: Floa
  */
 const UNDER = { lift: 0.012 };
 
-function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number) {
+/** how far down the nearer forearm a point is (0 at the elbow joint, 1 at the wrist) and which side's */
+function foreU(p: V3, J: ReturnType<typeof bindJoints>) {
+  let u = 0, side: 'L' | 'R' = 'L', best = 1e9;
+  for (const s of ['L', 'R'] as const) {
+    const el = J[s === 'L' ? 'foreL' : 'foreR'];
+    const ab = subv(J[s === 'L' ? 'handL' : 'handR'], el);
+    const ap = subv(p, el);
+    const t = (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2);
+    const dd = Math.hypot(...subv(p, addv(el, ab, Math.max(0, Math.min(1, t)))));
+    if (dd < best) {
+      best = dd;
+      u = t;
+      side = s;
+    }
+  }
+  return { u, side };
+}
+
+/**
+ * CUFF: a sleeve that ends on the forearm (Felix's rolled overshirt) is the forearm's alone from `cuff[0]` down it (blending
+ * from the tube's own weights over to `cuff[1]`), roll, hollow and all, so it and the bare forearm in it move as one. Weighted
+ * in part to the upper arm, the hollow inside the cuff swung across the forearm as the elbow bent and cut it off in a jagged
+ * edge inside the cuff (01 at 93.3 s, Felix's left arm; critic r2)
+ */
+function cuffRigid(g: THREE.BufferGeometry, J: ReturnType<typeof bindJoints>, cuff: [number, number]) {
+  const P = g.getAttribute('position');
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const si = SI.array as Uint16Array;
+  const sw = SW.array as Float32Array;
+  const oi = new Uint16Array(P.count * 4);
+  const ow = new Float32Array(P.count * 4);
+  const acc = new Map<number, number>();
+  for (let v = 0; v < P.count; v++) {
+    const f = foreU([P.getX(v), P.getY(v), P.getZ(v)], J);
+    const t = ss(cuff[0], cuff[1], f.u);
+    if (t <= 0) continue;
+    oi[v * 4] = f.side === 'L' ? BI.foreL : BI.foreR;
+    ow[v * 4] = 1;
+    mixWeights(si, sw, oi, ow, v, t, acc);
+  }
+  SI.needsUpdate = true;
+  SW.needsUpdate = true;
+}
+
+function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number, cuff?: [number, number]) {
   bakeSkin(g, tube, nBones, soft);
   const ti = (g.getAttribute('skinIndex').array as Uint16Array).slice();
   const tw = (g.getAttribute('skinWeight').array as Float32Array).slice();
@@ -492,6 +540,7 @@ function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: Ret
   }
   SI.needsUpdate = true;
   SW.needsUpdate = true;
+  if (cuff) cuffRigid(g, J, cuff);
 }
 
 /** a leg along the bind leg: hip → knee → `endF` of the way down the shin */
@@ -508,6 +557,29 @@ function addLeg(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R', r0
 function post(T: Tagged, f: (d: number, x: number, y: number, z: number) => number): SDF {
   const e = T.eval;
   return sdf((x, y, z) => f(e(x, y, z), x, y, z), BODY_BB);
+}
+
+/** an open tube end with a flat back: a capped cylinder from `depth` inside the end to well past it (iq's sdCappedCylinder) */
+function cappedAt(end: V3, dir: V3, r: number, depth: number): SDF {
+  const a = addv(end, dir, -depth), b = addv(end, dir, 0.05);
+  const ba = subv(b, a);
+  const baba = ba[0] ** 2 + ba[1] ** 2 + ba[2] ** 2;
+  const R = r + 0.05;
+  return sdf(
+    (x, y, z) => {
+      const pa = [x - a[0], y - a[1], z - a[2]];
+      const paba = pa[0] * ba[0] + pa[1] * ba[1] + pa[2] * ba[2];
+      const X = Math.hypot(pa[0] * baba - ba[0] * paba, pa[1] * baba - ba[1] * paba, pa[2] * baba - ba[2] * paba) - r * baba;
+      const Y = Math.abs(paba - baba * 0.5) - baba * 0.5;
+      const x2 = X * X, y2 = Y * Y * baba;
+      const dd = Math.max(X, Y) < 0 ? -Math.min(x2, y2) : (X > 0 ? x2 : 0) + (Y > 0 ? y2 : 0);
+      return (Math.sign(dd) * Math.sqrt(Math.abs(dd))) / baba;
+    },
+    [
+      [Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.min(a[2], b[2]) - R],
+      [Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, Math.max(a[2], b[2]) + R],
+    ],
+  );
 }
 
 /** an open tube end: hollow a cone into the garment at a sleeve/trouser end */
@@ -756,7 +828,11 @@ function outerPiece(id: CharId): Skinned {
       const m = M4().makeTranslation(...addv(c.end, c.dir, -0.006)).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...c.dir))));
       return xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - (d.upperR + 0.012), y * 0.7) - 0.011, [[-0.08, -0.03, -0.08], [0.08, 0.03, 0.08]]), m);
     });
-    const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.upperR + 0.004, 0.045));
+    // (FELIX_CUFF: the opening hugs the forearm's belly, a shallow hollow behind the roll; down to the elbow, the hollow left
+    // a dark ring round a forearm 6 mm inside it, "an oversized ring showing its dark interior", critic r2)
+    // (flat-backed: a round-ended hollow ran on another radius past its depth, up to the elbow, where the sleeve is the upper
+    // arm's as much as the forearm's, and its wall swung through the forearm as the elbow bent, a jagged edge in the cuff)
+    const hollows = cuffs.map((c) => cappedAt(c.end, c.dir, d.upperR + FELIX_CUFF.gap, FELIX_CUFF.depth));
     const collar: SDF[] = [];
     for (const s of [1, -1]) {
       const yA = hy + 0.17, yB = hy + d.shoulderY - 0.005;
@@ -793,7 +869,7 @@ function outerPiece(id: CharId): Skinned {
     }, BODY_BB);
     for (const c of [...collar, pocket, flap]) tag(T, c, BI.chest, 0.006);
     rolls.forEach((r, i) => tag(Ts, r, i === 0 ? BI.foreL : BI.foreR, 0.006));
-    return parted(T, body, Ts, sleeves, 0.0032, J);
+    return parted(T, body, Ts, sleeves, 0.0032, J, { cuff: FELIX_CUFF.rigid });
   }
   if (id === 'okafor') {
     // a thick terry bathrobe, wrapped and belted, to mid-calf; a shawl collar; wide sleeves with turned cuffs
@@ -902,17 +978,59 @@ function legsPiece(id: CharId): Skinned {
   return { T, f, cell: 0.0034 };
 }
 
-/** Felix's bare forearms below the rolled sleeves */
+/**
+ * FORE: Felix's bare forearm, one smooth profile along the bind forearm: its radius × upperR at each station `u` (0 the elbow
+ * joint, 1 the wrist joint), a muscle belly below the elbow and a taper into a narrow wrist, eased between stations (Hermite,
+ * flat at the ends). It ends in a ball at the wrist joint, the hand's own wrist ball (hands.ts HAND_WRIST, × the hand's scale)
+ * and FORE_WRIST more: the two turn about the same point, so the hand meets the forearm the same in every pose (an untapered
+ * cone that ran 4% past the wrist met the hand's stub end-on: a seam ring and "a paw on a stump", critic r2). It starts at the
+ * elbow joint, a ball that stays put inside the sleeve however the elbow bends (from 0.2 down the forearm, its start showed in
+ * the cuff as the elbow bent). (round cones joined end to end left a dark jagged crack at each join)
+ */
+const FORE = { u: [0, 0.28, 0.62, 1], r: [0.86, 0.97, 0.76] };
+/** how much bigger the forearm's wrist ball is than the hand's (sculpt units): the hand comes out of it at a glancing angle, never z-fighting it */
+const FORE_WRIST = 0.0003;
+
+/** a round limb along a → b whose radius follows a profile (stations u ascending 0..1, radii), ball-ended: an SDF exact at the
+ *  ends and close to exact along it while its slope stays gentle */
+function profiled(a: V3, b: V3, us: number[], rs: number[]): SDF {
+  const ab = subv(b, a);
+  const L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+  const n = us.length;
+  // Hermite tangents (Catmull-Rom), flat at the ends
+  const m = us.map((u, i) => (i === 0 || i === n - 1 ? 0 : (rs[i + 1] - rs[i - 1]) / (us[i + 1] - us[i - 1])));
+  const rad = (u: number) => {
+    let i = 0;
+    while (i < n - 2 && u > us[i + 1]) i++;
+    const h = us[i + 1] - us[i], t = Math.max(0, Math.min(1, (u - us[i]) / h));
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * rs[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * rs[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+  const R = Math.max(...rs);
+  return sdf(
+    (x, y, z) => {
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ab[0] + (y - a[1]) * ab[1] + (z - a[2]) * ab[2]) / L2));
+      return Math.hypot(x - a[0] - ab[0] * t, y - a[1] - ab[1] * t, z - a[2] - ab[2] * t) - rad(t);
+    },
+    [
+      [Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.min(a[2], b[2]) - R],
+      [Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, Math.max(a[2], b[2]) + R],
+    ],
+  );
+}
+
+/** Felix's bare forearms below the rolled sleeves (FORE) */
 function armsPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
   const T = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
+  const rw = HAND_WRIST.r * d.hand + FORE_WRIST;
   for (const s of ['L', 'R'] as const) {
     const el = J[s === 'L' ? 'foreL' : 'foreR'];
     const wr = J[s === 'L' ? 'handL' : 'handR'];
-    T.add(cone(addv(el, subv(wr, el), 0.2), addv(el, subv(wr, el), 1.04), d.upperR - 0.002, d.wristR), s === 'L' ? BI.foreL : BI.foreR, 0, 0);
+    T.add(profiled(el, wr, FORE.u, [...FORE.r.map((k) => k * d.upperR), rw]), s === 'L' ? BI.foreL : BI.foreR, 0, 0);
   }
-  return { T, f: T.eval, cell: 0.0026 };
+  return { T, f: T.eval, cell: 0.0024 };
 }
 
 /**
@@ -1191,7 +1309,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
         });
         bakePartAO(gp, p.ao ?? p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
-        const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft) : bakeSkin(gp, body, nBones, soft));
+        const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft, p.top.cuff) : bakeSkin(gp, body, nBones, soft));
         // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
         if (S.over) underBake(gp, () => weigh(S.over!.body, S.over!.tube));
         else weigh(p.top?.T ?? p.T, p.T);
