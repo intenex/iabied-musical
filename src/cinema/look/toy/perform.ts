@@ -14,6 +14,8 @@ import { REACH, SWING, PULL, SIT } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
 import { phraseArm } from './gestures.ts';
+import { lipsyncAt } from './lipsync.ts';
+import type { Channel, ChannelPose } from './face-rig.ts';
 
 /**
  * DESIGNER TOY · PERFORMANCE: turns one StageFrame (the Blocking's where/what, the Director's cues)
@@ -901,6 +903,8 @@ const AFFECT_FACE = {
   fear: { smile: -0.15, worry: 0.45, raise: 0.25, lids: -0.12 },
   hush: { lids: 0.06 },
 };
+/** the speech on the face rig's channels (lipsync.ts); `&toylips=0`: the old letter-by-letter mouth track (A/B) */
+const LIPSYNC_CH = !(typeof location !== 'undefined' && /[?&]toylips=0\b/.test(location.search));
 /** a held cup thumped down on the table (acting.ts hits): it rises `lift` (m at S 1.45) over `rise` s, comes down in the
  *  last `strike` s speeding up, bounces `bounce` and settles over `settle` s */
 const CUP_HIT = { lift: 0.04, rise: 0.26, strike: 0.1, bounce: 0.005, settle: 0.22 };
@@ -4540,6 +4544,7 @@ export class Performer {
       const x = t - tc;
       if (x < -0.07 || x > 0.22) continue;
       if (hash01(plan.seed + tr[i].t * 3.1) > TURN_BLINK.share) continue;
+      if (actingOf(this.scene).nearCut(plan.id, tc)) continue;
       b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
     }
     return clamp(b, 0, 1);
@@ -4614,7 +4619,10 @@ export class Performer {
     const laughing = plan.laughs.find((l) => t >= l.t0 - 0.05 && t < l.t1);
     const laughU = laughing ? ss(laughing.t0 - 0.05, laughing.t0 + 0.12, t) * (1 - ss(laughing.t1 - 0.25, laughing.t1, t)) : 0;
     // the mouth: the viseme track, emotion's smile underneath, a laugh on top
-    let mouth: MouthShape = mouthAt(t, plan.mouth, 0.1);
+    // (LIPSYNC_CH: the speech on the face rig's channels, lipsync.ts: the jaw per syllable and the lips per sound, leading the
+    // voice; the old mouth track then carries only the smile and the breath. Off: the old letter track)
+    const ls = LIPSYNC_CH ? lipsyncAt(this.scene, plan.id, t) : null;
+    let mouth: MouthShape = ls ? { ...MOUTH_REST } : mouthAt(t, plan.mouth, 0.1);
     // (acting.ts: the listener's smile building, the lips parting for the breath before a line)
     const fa = actingOf(this.scene).face(plan.id, t);
     // (acting.ts: the tags' affect, AFFECT_FACE: it takes the resting smile away and pulls the corners down)
@@ -4648,8 +4656,11 @@ export class Performer {
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush;
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger;
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
-    const shut = 1 - clamp(mouth.open * 3, 0, 1);
-    const ch = af.anger > 0 ? { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut } : undefined;
+    const shut = 1 - clamp((mouth.open + (ls?.jaw ?? 0)) * 3, 0, 1);
+    const ch: ChannelPose = {};
+    if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut });
+    // (the speech, handed over to the laugh's open mouth while a laugh plays)
+    if (ls) for (const k in ls.ch) ch[k as Channel] = (ch[k as Channel] ?? 0) + (ls.ch[k as Channel] ?? 0) * (1 - laughU);
     // (walking too, the head follows the eye-line as it does standing: turning the head toward its walk instead (the eyes
     // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
     // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
@@ -4677,7 +4688,7 @@ export class Performer {
         R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) },
       },
       mouth,
-      ...(ch ? { ch } : {}),
+      ch,
     };
   }
 }

@@ -116,6 +116,8 @@ const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5 };
 /** on a reaction cut to the listener: the nod or brow flash lands this long after the cut (s), this big (share of NOD /
  *  BROW_FLASH), and a blink this long after it */
 const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
+/** a blink within `after` s after a cut onto this actor moves to `before` s before the cut */
+const CUT_BLINK = { after: 0.32, before: 0.14 };
 /** eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move (s) */
 const DART = { gapListen: 0.75, gapSpeak: 1.15, across: 0.05, mouth: 0.07, move: 0.035, mouthChance: 0.15 };
 
@@ -494,7 +496,14 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     t = Math.max(t, all.length ? all[all.length - 1] : t) + mean * (0.45 + 1.1 * hash(seed + n * 1.31));
   }
   while (i < blinks.length) all.push(blinks[i++]);
-  out.blinks = all.sort((a, b) => a - b);
+  // (never onto a cut that opens on this actor: a blink in its first CUT_BLINK.after s goes to just before the cut, where
+  // the cut hides it; editors never cut onto a blink, 16's June at 25.21)
+  const cuts = scene.director.shots.filter((x) => x.subject === id && x.t0 > 0.1).map((x) => x.t0);
+  const moved = all.map((b) => {
+    const c = cuts.find((c0) => b > c0 - 0.06 && b < c0 + CUT_BLINK.after);
+    return c === undefined ? b : c - CUT_BLINK.before;
+  });
+  out.blinks = moved.sort((a, b) => a - b).filter((b, k, arr) => k === 0 || b - arr[k - 1] >= BLINK.minGap * 0.5);
   // ---------------------------------------------------------------- eye darts
   {
     let td = hash(seed + 0.5) * 0.6;
@@ -644,6 +653,11 @@ export class Acting {
       else b = Math.max(b, 1 - Math.pow((x - 0.035) / 0.185, 0.8));
     }
     return Math.max(0, Math.min(1, b));
+  }
+
+  /** is t within CUT_BLINK.after s after a cut onto this actor (perform's turn blinks keep off it too) */
+  nearCut(id: string, t: number) {
+    return this.scene.director.shots.some((x) => x.subject === id && x.t0 > 0.1 && t > x.t0 - 0.06 && t < x.t0 + CUT_BLINK.after);
   }
 
   /** the blink times near t (for tests) */
