@@ -903,6 +903,8 @@ const AFFECT_FACE = {
   fear: { smile: -0.15, worry: 0.45, raise: 0.25, lids: -0.12 },
   hush: { lids: 0.06 },
 };
+/** speaking a line with no warm tag, this share of the character's resting smile stays */
+const BASE_SMILE_SPEAKING = 0.2;
 /** the speech on the face rig's channels (lipsync.ts); `&toylips=0`: the old letter-by-letter mouth track (A/B) */
 const LIPSYNC_CH = !(typeof location !== 'undefined' && /[?&]toylips=0\b/.test(location.search));
 /** a held cup thumped down on the table (acting.ts hits): it rises `lift` (m at S 1.45) over `rise` s, comes down in the
@@ -4632,7 +4634,9 @@ export class Performer {
     const affSmile = AF.anger.smile * af.anger + AF.hurt.smile * af.hurt + AF.fear.smile * af.fear;
     // (any smile the disposition and the Director's emotion give is taken away by the affect, a frown kept: June smiled
     // with her teeth showing on [hushed, haunted] "Energy. Matter. Stars." in 12 at 30.4 s)
-    const sm0 = base.smile + ex[EX.smile];
+    // (speaking, the character's resting smile only on a warm, teasing or laughing tag: a line whose tags have no expression
+    // of their own plays from neutral, not a grin, critic r4 on 16's "Ten percent's not nothing" [uncomfortable, backing off])
+    const sm0 = base.smile * (cue.speaking ? BASE_SMILE_SPEAKING + (1 - BASE_SMILE_SPEAKING) * af.warm : 1) + ex[EX.smile];
     mouth = addMouth(mouth, { smile: Math.max(0, sm0) * (1 - AF.baseCut * neg) + Math.min(0, sm0) + fa.smile * (1 - neg) + affSmile, open: ex[EX.open] + fa.open });
     if (laughU > 0) {
       const bounce = 0.75 + 0.25 * Math.sin((t - laughing!.t0) * Math.PI * 9);

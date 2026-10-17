@@ -92,6 +92,7 @@ const AFFECT_TAGS: [RegExp, Partial<Affect>][] = [
   [/haunt|\bawe|ominous|grave|chill/, { fear: 0.45, hush: 0.7 }],
   [/hush|whisper|barely|murmur|under (his|her) breath/, { hush: 0.8 }],
   [/exhaust|weary|mutter|sigh/, { hush: 0.5 }],
+  [/warm|teas|laugh|amus|grin|smil|playful|charm|happy|delight|fond|tender|proud|cheer|light|wry|joke|game-show/, { warm: 1 }],
 ];
 const AFFECT_CARRY = 0.75;
 /** each affect comes on this long before its tag's first word (s: the thought before the line), over `on` (anger slams in,
@@ -101,6 +102,7 @@ const AFFECT_EASE: Record<keyof Affect, { lead: number; on: number; off: number 
   hurt: { lead: 0.1, on: 0.4, off: 1.8 },
   fear: { lead: 0.12, on: 0.25, off: 1.3 },
   hush: { lead: 0.15, on: 0.35, off: 1.2 },
+  warm: { lead: 0.15, on: 0.3, off: 1.5 },
 };
 /** an angry line plays as intense even when hushed: past this anger; hushed, its strokes this big */
 const ANGER_INTENSE = 0.55;
@@ -146,6 +148,8 @@ export interface Affect {
   fear: number;
   /** hushed, haunted, whispered: no smile, the face stilled */
   hush: number;
+  /** warm, teasing, laughing: the resting smile is the character's own (otherwise a line plays from neutral) */
+  warm: number;
 }
 
 export interface Stroke {
@@ -225,7 +229,7 @@ const ss = (a: number, b: number, x: number) => {
 const seedOf = (id: string) => [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
 
 function affectOf(tags: string[]): Affect {
-  const a: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+  const a: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0, warm: 0 };
   for (const tag of tags)
     for (const [re, v] of AFFECT_TAGS)
       if (re.test(tag)) for (const k of Object.keys(v) as (keyof Affect)[]) a[k] = Math.max(a[k], v[k] ?? 0);
@@ -238,10 +242,10 @@ function affectSpans(l: TimedDialogue): { t0: number; t1: number; a: Affect }[] 
   const marks = tt.length ? tt.map((x) => ({ t0: Math.max(l.t0, x.t0), tags: [x.tag] })) : [{ t0: l.t0, tags: l.tags }];
   if (tt.length && marks[0].t0 > l.t0 + 0.05) marks.unshift({ t0: l.t0, tags: [] });
   const out: { t0: number; t1: number; a: Affect }[] = [];
-  let carry: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+  let carry: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0, warm: 0 };
   for (let i = 0; i < marks.length; i++) {
     const own = affectOf(marks[i].tags);
-    const a: Affect = { anger: Math.max(own.anger, carry.anger * AFFECT_CARRY), hurt: Math.max(own.hurt, carry.hurt * AFFECT_CARRY), fear: Math.max(own.fear, carry.fear * AFFECT_CARRY), hush: Math.max(own.hush, carry.hush * AFFECT_CARRY) };
+    const a: Affect = { anger: Math.max(own.anger, carry.anger * AFFECT_CARRY), hurt: Math.max(own.hurt, carry.hurt * AFFECT_CARRY), fear: Math.max(own.fear, carry.fear * AFFECT_CARRY), hush: Math.max(own.hush, carry.hush * AFFECT_CARRY), warm: Math.max(own.warm, carry.warm * AFFECT_CARRY) };
     // (the span starts at its first word: a tag sits before the words it colours)
     const w0 = l.words.find((w) => w.t0 >= marks[i].t0 - 0.02);
     out.push({ t0: w0 ? w0.t0 : marks[i].t0, t1: i + 1 < marks.length ? marks[i + 1].t0 : l.t1, a });
@@ -600,9 +604,9 @@ export class Acting {
 
   /** the tags' affect at t (0..1 each), eased in ahead of its words and out after its span (AFFECT_EASE) */
   affect(id: string, t: number): Affect {
-    const out: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+    const out: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0, warm: 0 };
     for (const sp of actorOf(this.scene, id).affects) {
-      for (const k of ['anger', 'hurt', 'fear', 'hush'] as const) {
+      for (const k of ['anger', 'hurt', 'fear', 'hush', 'warm'] as const) {
         const v = sp.a[k];
         if (v <= 0) continue;
         const E = AFFECT_EASE[k];
