@@ -1970,6 +1970,10 @@ export class Performer {
       if (u < 1) this.weightShift(plan, body, t, 1 - u);
       // the persistent lean (lean-in / sit-back), and anger's lean in (acting.ts affect)
       const lean = (this.leanAt(plan, t) + actingOf(this.scene).affect(plan.id, t).anger * AFFECT_FACE.anger.lean) * u;
+      // (the line's posture, acting.ts POSTURE: the spine alone, never the sit-back's hands drawn to the table's edge, which
+      // pulled a hand in the lap up into the top, 16's Felix at 55.2 s)
+      const pl = actingOf(this.scene).posture(plan.id, t).lean * u;
+      if (pl !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + pl };
       if (lean !== 0) applyLean(c, body, lean, seatO);
       if (lean < 0) {
         const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
@@ -2063,6 +2067,11 @@ export class Performer {
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
     // (the words' gestures, acting.ts: a palm on "I", a hand toward "you", a count on "two"; the old one-shape talking beat is gone)
     this.actingHands(plan, body, t, f, sitBlend > 0.98 && !walking, sitBlend);
+    // (the line's posture: the shoulders up or dropped, acting.ts POSTURE)
+    {
+      const sh = actingOf(this.scene).posture(plan.id, t).shrug;
+      if (sh !== 0) for (const s of ['L', 'R'] as const) body.arms[s].shrug = (body.arms[s].shrug ?? 0) + sh;
+    }
     if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
     trace?.('beats+gesture', body);
     this.elbowLifted.clear();
@@ -4649,6 +4658,18 @@ export class Performer {
     const add = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
     // (acting.ts: a dip into each stroke, a shake on a stressed "no", a question's tilt, the listener's nods, the breath's lift)
     const ha = actingOf(this.scene).head(plan.id, t);
+    // (walking, the line's posture keys leave the head to the walk: a key's turn swung June's face from the lens as she
+    // walked to her chair, 01 at 36.33)
+    // (eased off over the walk's first and last parts: switched at its start, the head stepped 2 cm, 01's June at 36.13)
+    {
+      const wk = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
+      if (wk > 0) {
+        const ps = actingOf(this.scene).posture(plan.id, t);
+        ha.yaw -= ps.yaw * wk;
+        ha.roll -= ps.roll * wk;
+        ha.pitch -= ps.pitch * wk;
+      }
+    }
     // (rub-eyes / facepalm: the head dips into the hand, the eyes shut: RUB)
     const rubG = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0.12, 0.3, st.gesture.u) * (1 - ss(0.7, 0.92, st.gesture.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
@@ -4773,7 +4794,7 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     rest *= restK;
   }
   const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
-  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g);
+  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u;
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);
   const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g));

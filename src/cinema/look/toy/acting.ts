@@ -118,6 +118,20 @@ const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5 };
 /** on a reaction cut to the listener: the nod or brow flash lands this long after the cut (s), this big (share of NOD /
  *  BROW_FLASH), and a blink this long after it */
 const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
+/**
+ * POSTURE: each line a posture from its tags (`back` for uncomfortable or backing off, `in` for intense or pleading,
+ * `up` (the shoulders) for anxious, `slump` for defeated or exhausted): lean (rad, + in), the head's pitch (+ down) and the
+ * shoulders' shrug; and a new key for the head at each phrase (a comma, a stop, a dash, a pause past `gap` s): roll and yaw
+ * up to `roll`/`yaw` rad, alternating, held, eased over `ease` s a beat (`lead` s) ahead of the phrase; back to rest over
+ * `out` s after the line. A cut-off line's last phrase lifts the head to the other (`cutUp`)
+ */
+const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] = [
+  [/uncomfort|backing off|defensive|recoil|retreat|wary|sheepish|caught/, { lean: -0.13, pitch: 0.05, shrug: 0.35 }],
+  [/intense|plead|urgent|insist|press|cutting in|firm|angry|sharp/, { lean: 0.12, pitch: 0.02, shrug: 0 }],
+  [/anxious|nervous|tense|afraid|scared|panic|shaky/, { lean: 0.02, pitch: 0.02, shrug: 0.5 }],
+  [/defeated|exhaust|weary|resigned|tired|deflat/, { lean: 0.05, pitch: 0.06, shrug: -0.25 }],
+];
+const POSTURE = { gap: 0.22, roll: 0.075, yaw: 0.06, pitch: 0.035, ease: 0.34, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35 };
 /** a blink within `after` s after a cut onto this actor moves to `before` s before the cut */
 const CUT_BLINK = { after: 0.32, before: 0.14 };
 /** eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move (s) */
@@ -216,6 +230,8 @@ interface ActorActing {
   hits: number[];
   /** the eyes dropping at a hurt or angry line's end */
   drops: { t0: number; t1: number; amp: number }[];
+  /** the posture keys: from t0, held to the next; each line's run ends at `end` */
+  poses: { t0: number; end: number; lean: number; pitch: number; roll: number; yaw: number; shrug: number }[];
 }
 
 const hash = (n: number) => {
@@ -329,7 +345,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   // ---------------------------------------------------------------- strokes, line by line
   const strokes: Stroke[] = [];
@@ -338,6 +354,36 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     if (!ws.length) continue;
     const spans = affectSpans(l);
     out.affects.push(...spans);
+    // the line's posture and a head key per phrase (POSTURE)
+    {
+      const tagsS = l.tags.join(' ');
+      const pb = { lean: 0, pitch: 0, shrug: 0 };
+      for (const [re, v] of POSTURE_TAGS) if (re.test(tagsS)) {
+        pb.lean += v.lean;
+        pb.pitch += v.pitch;
+        pb.shrug += v.shrug;
+      }
+      const starts: number[] = [ws[0].t0];
+      ws.forEach((w, i) => {
+        if (i + 1 < ws.length && (/[.,;:!?—-]/.test(w.punct) || w.gap > POSTURE.gap) && ws[i + 1].t0 - starts[starts.length - 1] > POSTURE.minPhrase) starts.push(ws[i + 1].t0);
+      });
+      const cut = /[—-]\s*["”]?\s*$/.test(l.text);
+      const sgn = hash(seed + l.t0 * 1.7) > 0.5 ? 1 : -1;
+      starts.forEach((s0, k) => {
+        const hk = hash(seed + s0 * 5.3);
+        const alt = k % 2 === 0 ? sgn : -sgn;
+        const last = k === starts.length - 1;
+        out.poses.push({
+          t0: s0 - POSTURE.lead,
+          end: l.t1,
+          lean: pb.lean * (k === 0 ? 1 : 0.7 + 0.3 * hk),
+          pitch: pb.pitch * (k === 0 ? 1 : 0.6) + (hk - 0.5) * 2 * POSTURE.pitch - (cut && last && k > 0 ? POSTURE.cutUp : 0),
+          roll: alt * POSTURE.roll * (0.6 + 0.4 * hk),
+          yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + s0 * 2.9)),
+          shrug: pb.shrug * (k === 0 ? 1 : 0.6),
+        });
+      });
+    }
     const anger = Math.max(...spans.map((x) => x.a.anger));
     const hushed = /hush|whisper|quiet|low\b/.test(l.tags.join(' '));
     // (an angry line plays as intense even hushed, its strokes a little smaller)
@@ -599,7 +645,8 @@ export class Acting {
       pitch += THINK.head * ss(k.t0 - 0.2, k.t0 + 0.15, t) * (1 - ss(k.t1 - 0.1, k.t1 + 0.25, t));
     }
     for (const d of a.drops) if (t > d.t0 && t < d.t1 + 0.6) pitch += DROP.head * d.amp * ss(d.t0, d.t0 + 0.25, t) * (1 - ss(d.t1, d.t1 + 0.6, t));
-    return { yaw, pitch, roll };
+    const ps = this.posture(id, t);
+    return { yaw: yaw + ps.yaw, pitch: pitch + ps.pitch, roll: roll + ps.roll };
   }
 
   /** the tags' affect at t (0..1 each), eased in ahead of its words and out after its span (AFFECT_EASE) */
@@ -615,6 +662,26 @@ export class Acting {
       }
     }
     return out;
+  }
+
+  /** the posture at t (POSTURE): the keys of the line under way, each eased in over POSTURE.ease, out after the line */
+  posture(id: string, t: number): { lean: number; pitch: number; roll: number; yaw: number; shrug: number } {
+    const ps = actorOf(this.scene, id).poses;
+    const o = { lean: 0, pitch: 0, roll: 0, yaw: 0, shrug: 0 };
+    let i = -1;
+    for (let k = 0; k < ps.length && ps[k].t0 <= t; k++) i = k;
+    if (i < 0) return o;
+    const cur = ps[i];
+    // (back to rest after its line)
+    const outK = 1 - ss(cur.end, cur.end + POSTURE.out, t);
+    if (outK <= 0) return o;
+    // (the key before, as far as it had faded out by this one's start: a line starting while the last one's posture was
+    // still fading out jumped from it to rest, 1.6 cm at the face, 14's June at 14.83)
+    const prev = i > 0 ? ps[i - 1] : null;
+    const prevK = prev ? 1 - ss(prev.end, prev.end + POSTURE.out, cur.t0) : 0;
+    const u = ss(cur.t0, cur.t0 + POSTURE.ease, t);
+    for (const k of ['lean', 'pitch', 'roll', 'yaw', 'shrug'] as const) o[k] = ((prev ? prev[k] * prevK : 0) * (1 - u) + cur[k] * u) * outK;
+    return o;
   }
 
   /** the hits' impact times (a held cup thumped down, or a flat hand on the table) */
