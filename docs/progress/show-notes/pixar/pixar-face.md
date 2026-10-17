@@ -28,16 +28,22 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - My QA on 01/14/16 (the face, skin and penetration kinds): no face items. The rest are hands, the top and the outer layer (pixar-body's).
   - Stills are in `<M>/pixar-face/`: `ex2/felix`, `ex1/june` (the expressions), `vis1`, `vis2` (the visemes).
 
-## In flight
+- `161d5264`: **the creases, broad and soft** (`WRK_*`, about 3× wider). Each side's weight blends across the middle, and the knit's pull to the middle stops at the middle (crossing it, the sides folded over into a hairline up the forehead).
 
-- **The neck's mauve** (critics r3 and r4; keeper measured a hue break: 348°, sat 0.20, against the cheek's 16°). It's the light: the neck sits in the head's shadow and takes only the room's cool hemisphere and env.
-  - The fix, mine: a warm subsurface term on skin in materials.ts. With medium 'skin', define `TOY_SKIN`; pull the indirect diffuse toward its own luminance in the skin's hue (`SKIN_WARM`).
-  - Then render 16 at 24.04 and 01 port (keeper's crops are `<M>/pixar-keeper/neck16.png` and `neck01.png`), and ask keeper for skin parity.
-- **June's neck seam at the chest** (the head's neck stub ends in a U on the neck piece). Look at a close-up first.
+## Parked at the 23:00 UTC wrap-up (nothing uncommitted in the shared tree)
+
+- **The neck is mauve in shadow** (critics r3, r4; keeper measured it: hue 348° against the cheek's 16°, at 16 24.04). It's the light: the neck sits in the head's shadow under a blue room.
+  - Tried: `<M>/pixar-face/wip/skin-warm.patch` (a `TOY_SKIN` define; the indirect diffuse on skin pulled to its own hue, `SKIN_WARM`). It barely changed it.
+  - So the blue also comes from the specular, the clearcoat and the sheen reflecting the room. Next: warm or damp those on skin where it's occluded or shadowed (e.g. scale `indirectSpecular` and the clearcoat by the AO, or tint them toward the albedo), or ask keeper for a warm under-chin bounce.
+  - Measure against keeper's crops `<M>/pixar-keeper/neck16.png` and `neck01.png`, then have keeper re-run skin parity.
+- **Stripes under Felix's jaw and on his throat** (critic r5: 01-june-enters still; the port strip at 94.19). pixar-body says they're in `neckField` (sculpt-face.ts, mine). Look at a close-up.
+- **June's neck seam at the chest:** the head's neck stub ends in a U on the neck piece.
+- **The lid discs** (the director at 5bcf6773): each lid shell shows its round outer edge as a skin-coloured disc round the eye (smile, laugh, angry, tired, skeptical). Blend the lids into the cheek and brow: maybe fade the lid's outer rim into the skin (an alpha or AO edge), shrink the shell's reach, or let the face skin cover the shell's edge.
+- **The facepalm** (16, 45.8 and 46.25; critic r5, a MUST-FIX) is penetration, not draw order. No face material changes depthTest or renderOrder. The proud eyeball comes out through a palm laid on the face, and the fingertips go into the open mouth. Reported to main for pixar-acting / pixar-body (the hand's target sits about 1 cm off the face). Crops: `<M>/pixar-face/palm/pair.jpg`.
 
 ## The next gaps, in order
 
-1. **The neck** (above).
+1. **The neck** and **the lid discs** (above).
 2. **The visemes in the scenes are pixar-acting's** (amplitude, "AI", mouthClose, the lead). I've told them the channel changes.
 3. **The eyes** (row 4): a cornea highlight, a wet line on the lower lid, the lids' shapes (heavy-lidded subtext).
 4. **The teeth:** a gum line and softer ends. The modiolus bulges look lumpy on a pucker (`CORNER.mod`).
