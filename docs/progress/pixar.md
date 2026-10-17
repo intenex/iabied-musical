@@ -65,6 +65,18 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- **19:10 UTC, paused again at about 83%** (the user raised the stop to 90% at 18:55; the builders resumed and were wrapped up again).
+  - **Lesson:** resuming builders that carry about 420k tokens of context cost about 8% of the window just to reload. From now on, relaunch them FRESH (same names) from the briefs, their notes and the critic files. Once they're running, let them run to about 87% before the wrap-up call.
+  - **New:**
+    - de5a0cc3: tapered fingers, knuckles, a fingertip cup grip (pixar-body round 2);
+    - 135eb72f: the strobe sampler follows the five-finger hand (keeper).
+  - **Still parked (not committed):**
+    - pixar-face's rig: QA on 01 gives lip-cross 24 (the check may be uncalibrated; look at a frame first) and a 4.1 cm penetration (the chin into the collar on jaw opens).
+    - pixar-acting's round 1: in `<M>/pixar-acting/wt`; small QA items left.
+    - pixar-body's hair follow-through.
+  - **Grip items for pixar-body:** Felix's hand 4.7 cm into the glass (01 92.5–96.6) and into the mug (all of 16); the letter put-down 2.9 cm into the table (01 28.38); June's hand 1 cm into the laptop (14, 16); a 6.4 cm skin-through on her left hand (14 40.10 portrait).
+  - **Pack r2-body** (de5a0cc3) is rendered; its critic runs next.
+
 - 18:40 UTC, **paused at about 70% of the 5-hour window** (the user's 80% stop; the reset is at 21:00). Every builder stopped with a committed note.
   - **Committed:**
     - the face split, the channel API and the face lab `look-toy-face` (fbc6590d);
