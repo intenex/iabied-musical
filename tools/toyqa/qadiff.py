@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""qadiff.py <base-dir> <new-dir> <film> [film...]: what a finalqa5 run (new) has that the baseline run (base) doesn't.
+"""qadiff.py <base-dir[,base-dir...]> <new-dir> <film> [film...]: what a finalqa5 run (new) has that the baseline run (base) doesn't.
+(Several base dirs, comma-separated, are pooled: the first speaks for its kinds, each later one adds the kinds the ones
+before it lack: e.g. the full baseline, then a scan-only run of the newer kinds.)
 
 Both dirs as finalqa5.sh writes them (<dir>/<film>/<film>-qa.json for the landscape run, <dir>/<film>-port/ for the
 portrait scan). An issue is NEW when no baseline issue of the same kind and parties overlaps it in time (within SLACK s),
@@ -19,6 +21,19 @@ PX = {'strobe', 'snap'}
 
 
 def load(d, film, sub):
+    if ',' in d:
+        # (the first dir speaks for its kinds; each later one adds only kinds none before it has)
+        parts = [load(x, film, sub) for x in d.split(',')]
+        if all(p is None for p in parts):
+            return None
+        out, kinds = [], set()
+        for p in parts:
+            if not p:
+                continue
+            new = [i for i in p if i['kind'] not in kinds]
+            out += new
+            kinds |= {i['kind'] for i in p}
+        return out
     f = f'{d}/{sub}/{film}-qa.json'
     if not os.path.exists(f):
         return None
