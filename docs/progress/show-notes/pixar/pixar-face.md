@@ -86,3 +86,4 @@ Restored the WIP rig and checked it.
 - Keeper asked for the hash plus two frames when the rig lands: an M/B/P closure (book-01 "my", 39.80 s) and a wide open ("AI", 41.47 s).
 
 Next: fix lip-cross and penetration, re-run book-01, then 14 and 16, then commit.
+- Keeper says lip-cross is not calibrated yet. It renders the face alone, orthographic from the front, and flags a column where the lower lip (lip −1) shows above the upper (+1). So a pucker, or an M with the lower lip curling up in front, can set it off on a good frame. First thing after 21:00: open one flagged frame from `qa/book-01/book-01-qa.md`. If the lips look right, send keeper the time so they fix the check. If they really cross, fix the rig.
