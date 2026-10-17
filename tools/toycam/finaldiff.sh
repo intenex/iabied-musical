@@ -1,5 +1,6 @@
 #!/bin/zsh
 # usage: tools/toycam/finaldiff.sh <out> <baseA> <baseB> <film...>     (bases as http://127.0.0.1:5198)
+# (PY: a python3 with numpy and PIL; default python3.11, as the default python3 on this Mac has neither)
 #
 # A pin against its release: every shot of each film at 0.02, 0.25, 0.5, 0.75 and 0.98 of it, both aspects, rendered
 # small from two servers (A the release commit, B the pinned tree). Compares each frame's final camera ([toy-final],
@@ -18,7 +19,7 @@ for v in "$@"; do
       npx tsx render/frames.ts --video book-$v ${=WH} --base $base --at $ts --q "&toycamdebug" --out $out/f$s > $out/full$s.txt 2>&1
       grep -o '\[toy-final\].*' $out/full$s.txt | awk '{print $3, $4, $6, $8, $10}' | sort -u -k1,1n > $out/$v-$asp-$s.txt
     done
-    python3 -I - $out $v $asp <<'PY' >> $out/log.txt
+    ${PY:-python3.11} -I - $out $v $asp <<'PY' >> $out/log.txt
 import sys, os
 import numpy as np
 from PIL import Image

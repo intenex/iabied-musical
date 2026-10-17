@@ -37,8 +37,8 @@ for spec in "$@"; do
   cd $WT
   npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:5191 --at "$AT" --w 1920 --h 1080 --out "$O/head/land" > $O/head-land.log 2>&1
   npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:5191 --at "$AT" --w 1080 --h 1920 --out "$O/head/port" > $O/head-port.log 2>&1
-  python3 $T/regpairs.py "$O" "$AT" > $O/pairs.log 2>&1
-  python3 $T/regdiff.py "$O" > $O/regdiff.txt 2>&1
+  ${PY:-python3.11} $T/regpairs.py "$O" "$AT" > $O/pairs.log 2>&1
+  ${PY:-python3.11} $T/regdiff.py "$O" > $O/regdiff.txt 2>&1
   rm -rf $O/live $O/head
   npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:5191 --crops 0 --out "$O/qa/$V" > "$O/qa.log" 2>&1
   npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:5191 --scanport --jump 0 --skin 0 --crops 0 --out "$O/qa/$V-port" > "$O/qa-port.log" 2>&1

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
-import { BONES, DIMS, FACE, HAND, HAND_BONES, bindJoints, type BoneName, type CharId } from './rig.ts';
+import { BONES, DIMS, FACE, HAND_BONES, bindJoints, type BoneName, type CharId } from './rig.ts';
+import { PALM, handCapsules } from './hands.ts';
 import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, valueOpen, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
@@ -289,6 +290,9 @@ export const SKIN_TOL = {
  *                  pieces hidden finds the 'face' mesh's FRONT face just behind them: through the lips, its 'lip' code ±1,
  *                  or the chin or a cheek, 0; seen through the open mouth, the pocket's walls ±2 lie behind them: fine)
  *   lid-through    an eyeball seen poking through its lid (a lid's front face just behind the ball's visible surface)
+ *   lip-cross      the lips through each other: the 'face' mesh alone from straight in front of the mouth (an orthographic
+ *                  ID pass in head space), and a column of it where the lower lip ('lip' -1) shows above the upper (+1)
+ *                  (depth: the share of the mouth's columns crossed)
  *   (depth: the patch's px at SKIN_TOL.px, as a share of the face's height in px)
  */
 export const FACE_QA = {
@@ -300,6 +304,12 @@ export const FACE_QA = {
   lid: 0.004,
   /** the smallest patch (px at SKIN_TOL.px) */
   minPx: 6,
+  /** lip-cross: the frontal view's size (px; head space: LIP_VIEW wide and high, in mouth half-widths) and the share of the
+   *  mouth's columns (those with both lips) crossed that counts */
+  lipW: 96,
+  lipH: 64,
+  lipView: 1.8,
+  lipShare: 0.06,
 };
 // look-dev: &faceqa=teeth:0.02,minHead:0.05 overrides FACE_QA
 if (typeof location !== 'undefined')
@@ -617,59 +627,20 @@ const qWorld = (o: THREE.Object3D) => new THREE.Quaternion().setFromRotationMatr
 const pWorld = (o: THREE.Object3D) => V().setFromMatrixPosition(o.matrixWorld);
 const sWorld = (o: THREE.Object3D) => V().setFromMatrixScale(o.matrixWorld).x;
 
-/** the hand's digits, read by name from HAND_BONES (rig.ts): each finger's segment bones in order (`index1`, `index2`, …;
- *  HAND.fingers in the same order), then the thumb's; so a hand with more fingers or segments needs no change here */
-const DIGITS: { name: string; bones: string[] }[] = (() => {
-  const names: string[] = [];
-  for (const b of HAND_BONES as readonly string[]) {
-    const m = /^([a-z]+)\d+$/.exec(b);
-    if (m && !names.includes(m[1])) names.push(m[1]);
-  }
-  return names.map((n) => ({ name: n, bones: (HAND_BONES as readonly string[]).filter((b) => new RegExp(`^${n}\\d+$`).test(b)) }));
-})();
-
-/** the hand's solids: the palm (two rods) and a segment per finger and thumb bone (HAND, rig.ts), each tagged with its digit */
+/** the hand's solids (pixar-body's five-finger hand, hands.ts handCapsules): the palm's rods and every digit's segments,
+ *  the last one to its tip, each tagged with its digit (the bone's name in HAND_BONES without its number: 'palm',
+ *  'index', …, 'thumb'); hand-space capsules mapped by the frame, radii by its world scale */
 function handSolids(c: CharRef, side: 'L' | 'R'): Solid[] {
   const h = c.hands[side];
   if (!h) return [];
   const M = h.frame.matrixWorld;
   const k = sWorld(h.frame);
-  const mx = side === 'L' ? -1 : 1;
-  const w = (x: number, y: number, z: number) => V(x * mx, y, z).applyMatrix4(M);
   const who = c.actor;
   const out: Solid[] = [];
-  const tagged = (s: Solid, digit: string) => ((s.digit = digit), s);
-  const P = HAND.palm;
-  for (const x of [-0.6, 0.6]) out.push(tagged(capSolid(`${who}.hand${side}`, who, 'hand', w(x * P.w * 0.8, 0, 0.0), w(x * P.w * 0.8, 0, P.len * 0.95), P.th * 0.95 * k, P.th * 0.95 * k, side), 'palm'));
-  const byName = new Map(h.bones.map((b) => [b.name, b]));
-  const cos = Math.cos, sin = Math.sin;
-  const rotX = (v: THREE.Vector3, a: number) => V(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
-  let fi = 0;
-  for (const dg of DIGITS) {
-    const thumb = dg.name === 'thumb';
-    const fg = (thumb ? HAND.thumb : HAND.fingers[fi++]) as { r: number } & Record<string, number>;
-    const bs = dg.bones.map((n) => byName.get(n));
-    if (!fg || bs.some((b) => !b)) continue;
-    // bones are flat under the frame: posed point = bone.position + bone.quaternion · (bind point - bind pivot); the last
-    // segment's tip lies along its bind direction (a finger's segments curl by HAND.bindCurl each; the thumb's bends by
-    // thumbBend off thumbDir, its x narrowed as the sculpt has it)
-    const n = bs.length;
-    const last = bs[n - 1]!;
-    const len = fg[`l${n}`] ?? fg.l2;
-    let dirL: THREE.Vector3;
-    if (thumb) {
-      const d2 = rotX(V(...HAND.thumbDir), HAND.thumbBend).normalize();
-      dirL = V(d2.x * 0.85 * mx, d2.y, d2.z).multiplyScalar(len);
-    } else dirL = rotX(V(0, 0, 1), HAND.bindCurl * n).multiplyScalar(len);
-    const pts = bs.map((b) => b!.position.clone().applyMatrix4(M));
-    pts.push(last.position.clone().add(dirL.applyQuaternion(last.quaternion)).applyMatrix4(M));
-    for (let i = 0; i + 1 < pts.length; i++) {
-      // the radii taper toward the tip as before (two segments: 0.95 → 0.92, 0.9 → 0.8 of r; the thumb 0.95 → 0.9, 0.88 → 0.78)
-      const u0 = i / (pts.length - 1), u1 = (i + 1) / (pts.length - 1);
-      const r0 = (thumb ? 0.95 - 0.07 * u0 * 2 : 0.95 - 0.05 * u0 * 2) * fg.r * k;
-      const r1 = (thumb ? 0.9 - 0.12 * (u1 - 0.5) * 2 : 0.92 - 0.12 * (u1 - 0.5) * 2) * fg.r * k;
-      out.push(tagged(capSolid(`${who}.hand${side}`, who, 'hand', pts[i], pts[i + 1], r0, r1, side), dg.name));
-    }
+  for (const cap of handCapsules(h.bones, side === 'L')) {
+    const s = capSolid(`${who}.hand${side}`, who, 'hand', cap.a.clone().applyMatrix4(M), cap.b.clone().applyMatrix4(M), cap.ra * k, cap.rb * k, side);
+    s.digit = (HAND_BONES[cap.bone] ?? 'palm').replace(/\d+$/, '');
+    out.push(s);
   }
   return out;
 }
@@ -873,6 +844,9 @@ interface Api {
    *  face-on iris disc's px, and the eye's turn in its socket (rad) */
   eyes(t: number): Promise<{ eye: string; I: number; W: number; I0: number; px: number; yaw: number; pitch: number }[]>;
   info(): { cast: string[]; props: string[]; duration?: number };
+  /** skin parity (tools/toyqa/skinpar.mts): at t (posed fast), each actor's cheeks, nose and the face's height on the shot's
+   *  frame (u, v from the top left, 0..1), each point's facing (its normal · the way to the lens), and the shot */
+  cheeks(t: number): Promise<{ shot: string; aspect: number; actors: { actor: string; id: string; faceH: number; pts: Record<string, { u: number; v: number; facing: number }> }[] }>;
   /** debug: at t, each figure's garment meshes with their per-vertex part counts, and its ID-pass pixels by piece and part */
   idStats(t: number): Promise<Record<string, unknown>>;
   /** the shot's camera at each of `ts` (posed fast): position, orientation, fov, aspect, and the shot (kind, subject) */
@@ -969,6 +943,37 @@ export function attachQA(host: QAHost, cin: Cinema) {
       }
     },
     info: () => ({ cast: findCast(host.root.parent ?? host.root).map((c) => c.actor), props: Object.keys(host.pr.props) }),
+    async cheeks(t: number) {
+      const wasFast = api.fast;
+      api.fast = true;
+      try {
+        await window.__render(t);
+        const group = host.root.parent ?? host.root;
+        group.updateMatrixWorld(true);
+        cast ??= findCast(group);
+        const cam = cin.camera as THREE.PerspectiveCamera;
+        cam.updateMatrixWorld(true);
+        const o = V().setFromMatrixPosition(cam.matrixWorld);
+        const qi = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(cam.matrixWorld)).invert();
+        const tanV = Math.tan((cin.lens.fov * Math.PI) / 360), tanH = tanV * cam.aspect;
+        const uv = (p: THREE.Vector3) => {
+          const v = p.clone().sub(o).applyQuaternion(qi);
+          return v.z > -0.05 ? { u: NaN, v: NaN } : { u: 0.5 + v.x / -v.z / tanH / 2, v: 0.5 - v.y / -v.z / tanV / 2 };
+        };
+        const sh = (host.qaFrame as StageFrame | undefined)?.shot;
+        const actors = cast.filter((c) => shown(c.root)).map((c) => {
+          const F = FACE[c.id];
+          const pts: Record<string, { u: number; v: number; facing: number }> = {};
+          for (const x of facePoints(c)) pts[x.name] = { ...uv(x.p), facing: +x.n.dot(o.clone().sub(x.p).normalize()).toFixed(3) };
+          const top = uv(V(F.cranium.c[0], F.cranium.c[1] + F.cranium.r[1], F.cranium.c[2]).applyMatrix4(c.head.matrixWorld));
+          const chin = uv(V(F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2]).applyMatrix4(c.head.matrixWorld));
+          return { actor: c.actor, id: c.id, faceH: Math.abs(top.v - chin.v), pts };
+        });
+        return { shot: sh ? `${sh.kind}|${sh.subject ?? ''}` : '', aspect: cam.aspect, actors };
+      } finally {
+        api.fast = wasFast;
+      }
+    },
     shot(c: Cinema) {
       if (!api.cam) return;
       c.shot(V(...api.cam.pos), V(...api.cam.target), { fov: api.cam.fov, aperture: 0 });
@@ -1159,7 +1164,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
       for (const sd of ['L', 'R'] as const) {
         put(who, `wrist${sd}`, pWorld(c.bones[`hand${sd}`]));
         const hd = c.hands[sd];
-        if (hd) put(who, `fingers${sd}`, V(0, 0, HAND.palm.len).applyMatrix4(hd.frame.matrixWorld));
+        if (hd) put(who, `fingers${sd}`, V(0, 0, PALM.len).applyMatrix4(hd.frame.matrixWorld));
       }
     }
     for (const [name, rig] of Object.entries(host.pr.props)) {
@@ -1356,7 +1361,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
         put(who, `elbow${s}`, 'elbow', pWorld(c.bones[`fore${s}`]));
         put(who, `wrist${s}`, 'hand', pWorld(c.bones[`hand${s}`]));
         const h = c.hands[s];
-        if (h) put(who, `fingers${s}`, 'hand', V(0, 0, HAND.palm.len).applyMatrix4(h.frame.matrixWorld));
+        if (h) put(who, `fingers${s}`, 'hand', V(0, 0, PALM.len).applyMatrix4(h.frame.matrixWorld));
         put(who, `knee${s}`, 'knee', pWorld(c.bones[`shin${s}`]));
         put(who, `ankle${s}`, 'foot', pWorld(c.bones[`foot${s}`]));
         const ft = c.feet[s];
@@ -1577,23 +1582,39 @@ export function attachQA(host: QAHost, cin: Cinema) {
     !m.visible || !m.colorWrite || (m.transparent && (m.opacity < 0.98 || !m.depthWrite)) || ((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0 || m.blending === THREE.AdditiveBlending;
 
   /** the ID pass at the pose now, from the shot's camera (pinhole); codes and view depths, rows bottom-up */
-  function idPass(on: CharRef[], noSkin = false, hide?: Set<string>): { code: Int32Array; z: Float32Array; front: Uint8Array; part: Uint8Array; lip: Int8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
+  /** the ID pass's render targets by size (the shot's, and the face pass's small frontal views) */
+  const idRTs = new Map<string, { rt: THREE.WebGLRenderTarget; buf: Float32Array }>();
+  /** view: another camera and size instead of the shot's (the lip pass's frontal view), and `only` the meshes it keeps */
+  function idPass(
+    on: CharRef[],
+    noSkin = false,
+    hide?: Set<string>,
+    view?: { cam: THREE.Camera; w: number; h: number; only?: (piece: string, who: number | undefined) => boolean },
+  ): { code: Int32Array; z: Float32Array; front: Uint8Array; part: Uint8Array; lip: Int8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
     const r = cin.renderer;
     const scene = cin.scene;
     const base = cin.camera as THREE.PerspectiveCamera;
     base.updateMatrixWorld(true);
     const aspect = base.aspect;
-    const w = aspect >= 1 ? SKIN_TOL.px : Math.round(SKIN_TOL.px * aspect);
-    const h = aspect >= 1 ? Math.round(SKIN_TOL.px / aspect) : SKIN_TOL.px;
-    if (!idRT || idRT.width !== w || idRT.height !== h) {
-      idRT?.dispose();
-      idRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-      idBuf = new Float32Array(w * h * 4);
+    const w = view ? view.w : aspect >= 1 ? SKIN_TOL.px : Math.round(SKIN_TOL.px * aspect);
+    const h = view ? view.h : aspect >= 1 ? Math.round(SKIN_TOL.px / aspect) : SKIN_TOL.px;
+    {
+      const key = `${w}x${h}`;
+      let e = idRTs.get(key);
+      if (!e) {
+        e = { rt: new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), buf: new Float32Array(w * h * 4) };
+        idRTs.set(key, e);
+      }
+      idRT = e.rt;
+      idBuf = e.buf;
     }
-    const cam = new THREE.PerspectiveCamera(cin.lens.fov, aspect, base.near, base.far);
-    cam.matrixAutoUpdate = false;
-    cam.matrix.copy(base.matrixWorld);
-    cam.updateMatrixWorld(true);
+    let cam = new THREE.PerspectiveCamera(cin.lens.fov, aspect, base.near, base.far);
+    if (view) cam = view.cam as THREE.PerspectiveCamera;
+    else {
+      cam.matrixAutoUpdate = false;
+      cam.matrix.copy(base.matrixWorld);
+      cam.updateMatrixWorld(true);
+    }
     // which figure each mesh belongs to
     const owner = new Map<THREE.Object3D, number>();
     on.forEach((c, i) => c.root.traverse((o) => owner.set(o, i)));
@@ -1616,7 +1637,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
       const side = mats.find((m) => !seeThrough(m))!.side;
       const who = owner.get(o);
       const piece = irisA(o) !== undefined ? 'ball' : o.name;
-      if (who !== undefined && ((noSkin && SKIN_PIECES.includes(piece)) || hide?.has(piece))) {
+      if ((view?.only && !view.only(piece, who)) || (who !== undefined && ((noSkin && SKIN_PIECES.includes(piece)) || hide?.has(piece)))) {
         o.visible = false;
         return;
       }
@@ -1818,10 +1839,16 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const aspect = base.aspect;
     const w = aspect >= 1 ? SKIN_TOL.px : Math.round(SKIN_TOL.px * aspect);
     const h = aspect >= 1 ? Math.round(SKIN_TOL.px / aspect) : SKIN_TOL.px;
-    if (!idRT || idRT.width !== w || idRT.height !== h) {
-      idRT?.dispose();
-      idRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-      idBuf = new Float32Array(w * h * 4);
+    {
+      // (the ID pass's render targets, by size)
+      const key = `${w}x${h}`;
+      let e = idRTs.get(key);
+      if (!e) {
+        e = { rt: new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), buf: new Float32Array(w * h * 4) };
+        idRTs.set(key, e);
+      }
+      idRT = e.rt;
+      idBuf = e.buf;
     }
     const cam = new THREE.PerspectiveCamera(cin.lens.fov, aspect, base.near, base.far);
     cam.matrixAutoUpdate = false;
@@ -2518,7 +2545,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
   }
 
   /** the face's points in head space (the faceChecks set), each on the front surface of the face's ellipsoids, with its normal */
-  function facePoints(c: CharRef): { p: THREE.Vector3; n: THREE.Vector3; eye: boolean }[] {
+  function facePoints(c: CharRef): { p: THREE.Vector3; n: THREE.Vector3; eye: boolean; name: string }[] {
     const F = FACE[c.id];
     const hm = c.head.matrixWorld;
     const hq = qWorld(c.head);
@@ -2537,16 +2564,17 @@ export function attachQA(host: QAHost, cin: Cinema) {
       }
       return { z, n };
     };
-    const pts: [number, number, boolean][] = [
-      [F.eye.x, F.eye.y, true], [-F.eye.x, F.eye.y, true], [F.brow.x, F.brow.y, false], [-F.brow.x, F.brow.y, false], [0, F.nose.y, false],
-      [F.cheek.c[0], F.cheek.c[1], false], [-F.cheek.c[0], F.cheek.c[1], false], [0, F.mouth.y, false], [0, F.chin.c[1], false],
-      [F.cheek.c[0] * 1.6, F.eye.y, false], [-F.cheek.c[0] * 1.6, F.eye.y, false],
+    // (head space +x is the character's own left)
+    const pts: [number, number, boolean, string][] = [
+      [F.eye.x, F.eye.y, true, 'eyeL'], [-F.eye.x, F.eye.y, true, 'eyeR'], [F.brow.x, F.brow.y, false, 'browL'], [-F.brow.x, F.brow.y, false, 'browR'], [0, F.nose.y, false, 'nose'],
+      [F.cheek.c[0], F.cheek.c[1], false, 'cheekL'], [-F.cheek.c[0], F.cheek.c[1], false, 'cheekR'], [0, F.mouth.y, false, 'mouth'], [0, F.chin.c[1], false, 'chin'],
+      [F.cheek.c[0] * 1.6, F.eye.y, false, 'templeL'], [-F.cheek.c[0] * 1.6, F.eye.y, false, 'templeR'],
     ];
-    const out: { p: THREE.Vector3; n: THREE.Vector3; eye: boolean }[] = [];
-    for (const [x, y, eye] of pts) {
+    const out: { p: THREE.Vector3; n: THREE.Vector3; eye: boolean; name: string }[] = [];
+    for (const [x, y, eye, name] of pts) {
       const { z, n } = zAt(x, y);
       if (!isFinite(z)) continue;
-      out.push({ p: V(x, y, z + 0.004).applyMatrix4(hm), n: n.applyQuaternion(hq), eye });
+      out.push({ p: V(x, y, z + 0.004).applyMatrix4(hm), n: n.applyQuaternion(hq), eye, name });
     }
     return out;
   }
@@ -2658,6 +2686,53 @@ export function attachQA(host: QAHost, cin: Cinema) {
         }
       }
       const facePx = headShare(c) * h;
+      // ---- the lips through each other: the face mesh alone, from straight in front of the mouth (head space)
+      let faceMesh: THREE.Mesh | null = null;
+      c.head.traverse((x) => {
+        if ((x as THREE.Mesh).isMesh && x.name === 'face' && (x as THREE.Mesh).geometry.getAttribute('lip')) faceMesh = x as THREE.Mesh;
+      });
+      if (faceMesh) {
+        const F = FACE[c.id];
+        const hw = F.mouth.hw * FACE_QA.lipView;
+        const hh = (hw * FACE_QA.lipH) / FACE_QA.lipW;
+        const oc = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 0.5);
+        oc.matrixAutoUpdate = false;
+        // (0.25 in front of the mouth, looking back along the head's -Z; the head's own scale carries the units)
+        oc.matrix.copy(c.head.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, F.mouth.y, 0.25));
+        oc.updateMatrixWorld(true);
+        oc.updateProjectionMatrix();
+        const L = idPass([c], false, undefined, { cam: oc, w: FACE_QA.lipW, h: FACE_QA.lipH, only: (piece, who) => who === 0 && piece === 'face' });
+        let both = 0, crossed = 0;
+        for (let x = 0; x < L.w; x++) {
+          // top-down (rows are bottom-up): the first upper-lip row and the first lower-lip row, front faces only
+          let seenL = -1, crossAt = -1, hasU = false, hasL = false;
+          for (let y = L.h - 1; y >= 0; y--) {
+            const k = y * L.w + x;
+            if (!L.code[k] || !L.front[k]) continue;
+            if (L.lip[k] === -1) {
+              hasL = true;
+              if (seenL < 0) seenL = y;
+            } else if (L.lip[k] === 1) {
+              hasU = true;
+              if (seenL >= 0 && crossAt < 0) crossAt = y;
+            }
+          }
+          if (hasU && hasL) both++;
+          if (crossAt >= 0) crossed++;
+        }
+        if (both >= 4 && crossed / both >= FACE_QA.lipShare) {
+          const p = V(0, F.mouth.y, 0).applyMatrix4(c.head.matrixWorld);
+          out.push({
+            t: +t.toFixed(3),
+            kind: 'lip-cross',
+            a: `${c.actor}.lips`,
+            b: tag,
+            depth: +(crossed / both).toFixed(3),
+            p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+            note: `the lower lip above the upper in ${crossed} of the mouth's ${both} columns, seen from straight in front`,
+          });
+        }
+      }
       for (const [key, e] of hit) {
         if (e.n < FACE_QA.minPx) continue;
         const [what, through] = key.split('|');
