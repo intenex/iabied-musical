@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
+import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, type ChannelPose, type Channels } from './face-rig.ts';
 import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
 
 /**
@@ -12,6 +13,7 @@ import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, typ
  *   eyes {x, y}, blink, lids (droop; − = wide), squint             the eyes and lids (aimEyes, within EYE_TURN)
  *   brows {L, R} ({raise, worry, angry})                           the brows
  *   mouth (MouthShape)                                              visemes in VISEMES, a timed track via mouthAt
+ *   ch (ChannelPose)                                                the FACS-style channels (face-rig.ts), on top of the rest
  *   Helpers: blinkAt, mouthAt, lerpMouth, addMouth.
  *
  * ── THE RIG ──────────────────────────────────────────────────────────────
@@ -49,6 +51,8 @@ export interface FacePose {
   squint?: number;
   brows?: { L?: BrowPose; R?: BrowPose };
   mouth?: MouthShape;
+  /** the face's channels (face-rig.ts CHANNELS), added on top of what mouth, brows, lids and squint ask */
+  ch?: ChannelPose;
 }
 
 export const VISEMES = {
@@ -196,6 +200,8 @@ export class ToyFace {
   readonly uniforms: FaceUniforms;
   readonly eyes: EyeRig[] = [];
   readonly brows: THREE.Group[] = [];
+  /** the channels as last posed (face-rig.ts): mouth, brows, lids and squint mapped, FacePose.ch added, clamped */
+  readonly channels: Channels = zeroCh();
 
   constructor(
     readonly id: CharId,
@@ -254,6 +260,7 @@ export class ToyFace {
 
   // ---------------------------------------------------------------- posing
   pose(Fp: FacePose, lookFig: THREE.Vector3 | null) {
+    this.poseChannels(Fp);
     const F = FACE[this.id];
     const blink = Fp.blink ?? 0;
     const droop = Fp.lids ?? 0;
@@ -291,6 +298,23 @@ export class ToyFace {
       g.rotation.set(0, 0, -(b.worry ?? 0) * 0.32 + (b.angry ?? 0) * 0.3);
     });
     setMouth(this.uniforms, Fp.mouth ?? MOUTH_REST);
+  }
+
+  /** the channels this pose asks for (pure in the pose) */
+  private poseChannels(Fp: FacePose) {
+    const c = this.channels;
+    for (const k in c) c[k as keyof Channels] = 0;
+    mouthToCh(Fp.mouth ?? MOUTH_REST, c);
+    browsToCh(Fp.brows, c);
+    const lids = Fp.lids ?? 0, squint = Fp.squint ?? 0;
+    c.lidDownL += Math.max(0, lids);
+    c.lidDownR += Math.max(0, lids);
+    c.lidUpL += Math.max(0, -lids);
+    c.lidUpR += Math.max(0, -lids);
+    c.squintL += squint;
+    c.squintR += squint;
+    if (Fp.ch) addCh(c, Fp.ch);
+    clampCh(c);
   }
 
   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */

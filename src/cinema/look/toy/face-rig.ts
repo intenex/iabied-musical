@@ -1,0 +1,145 @@
+import type { MouthShape } from './materials.ts';
+
+/**
+ * DESIGNER TOY · THE FACE'S CHANNELS: the instrument's keys. Pure (no DOM, no three.js): the worker bakes the face's
+ * shapes from these names (sculpt-face.ts), and ToyFace (face.ts) plays them.
+ *
+ * ── THE CHANNEL API (FacePose.ch, perform.ts sets them) ─────────────────
+ *   Each channel is a weight, 0 = rest, 1 = the full shape (a little past 1 is allowed; under 0 is clamped to 0).
+ *   They add: the face sums FacePose.mouth (the old MouthShape, mapped by mouthToCh), FacePose.brows (browsToCh),
+ *   FacePose.lids / squint, and then FacePose.ch on top. L / R are the CHARACTER's left and right.
+ *
+ *   jaw       jawOpen (the chin swings down and back on an arc), jawFwd, jawSide (−1..1: the chin to the character's
+ *             right..left)
+ *   lips      mouthClose (the lips meet while the jaw is open: M/B/P over an open jaw), lipPress (pressed thin),
+ *             lipPucker (forward and narrow: OO, W), lipFunnel (forward and flared open: O, SH, CH), lipRollInU /
+ *             lipRollInD (rolled in over the teeth: M, the lower one for F/V), lipTuckD (the lower lip up under the top
+ *             teeth: F/V), upperLipRaiseL/R (the top teeth show), lowerLipDepressL/R (the bottom teeth show),
+ *             mouthSide (−1..1: the whole mouth to the character's right..left)
+ *   corners   lipCornerPullL/R (smile: up, out and back), lipCornerDepressL/R (frown), lipStretchL/R (wide, flat: E, EE,
+ *             fear), dimpleL/R (the corner tucked in: a held-back smile, contempt)
+ *   cheeks    cheekRaiseL/R (the cheek's apple up; it pushes the lower lid up: a real smile), cheekPuff, noseWrinkleL/R
+ *   eyes      squintL/R (the lower lid up), lidUpL/R (wide: the upper lid up), lidDownL/R (droop: tired, sleepy),
+ *             blinkL/R
+ *   brows     browInnerUpL/R (worry, sadness, pleading), browOuterUpL/R (surprise, interest), browDownL/R (down and
+ *             knit: anger, focus, doubt)
+ *   tongue    tongueUp (the tip to the top teeth: L, D, T, N), tongueOut (the tip between the teeth: TH)
+ *
+ *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, U, MBP, FV, L, TH, S, R, W, CH, smile, laugh).
+ *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
+ */
+
+export const CHANNELS = [
+  'jawOpen', 'jawFwd', 'jawSide',
+  'mouthClose', 'lipPress', 'lipPucker', 'lipFunnel', 'lipRollInU', 'lipRollInD', 'lipTuckD',
+  'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'mouthSide',
+  'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
+  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR',
+  'squintL', 'squintR', 'lidUpL', 'lidUpR', 'lidDownL', 'lidDownR', 'blinkL', 'blinkR',
+  'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
+  'tongueUp', 'tongueOut',
+] as const;
+export type Channel = (typeof CHANNELS)[number];
+export type Channels = Record<Channel, number>;
+/** the channels a FacePose may set (any subset) */
+export type ChannelPose = Partial<Channels>;
+/** channels that run −1..1 (the rest clamp at 0 below) */
+export const SIGNED: ReadonlySet<Channel> = new Set<Channel>(['jawSide', 'mouthSide']);
+/** the most any channel may reach (a little past the sculpted shape, for accents) */
+export const CH_MAX = 1.3;
+
+export function zeroCh(): Channels {
+  const o = {} as Channels;
+  for (const k of CHANNELS) o[k] = 0;
+  return o;
+}
+/** acc += ch × w (in place; returns acc) */
+export function addCh(acc: Channels, ch: ChannelPose, w = 1): Channels {
+  for (const k in ch) acc[k as Channel] += (ch[k as Channel] ?? 0) * w;
+  return acc;
+}
+/** a blend of two channel poses (missing channels count as 0) */
+export function mixCh(a: ChannelPose, b: ChannelPose, u: number): ChannelPose {
+  const o: ChannelPose = {};
+  for (const k in a) o[k as Channel] = (a[k as Channel] ?? 0) * (1 - u);
+  for (const k in b) o[k as Channel] = (o[k as Channel] ?? 0) + (b[k as Channel] ?? 0) * u;
+  return o;
+}
+/** each channel into its range (in place) */
+export function clampCh(c: Channels): Channels {
+  for (const k of CHANNELS) c[k] = Math.max(SIGNED.has(k) ? -1 : 0, Math.min(SIGNED.has(k) ? 1 : CH_MAX, c[k]));
+  return c;
+}
+/** both sides of a sided channel at once: both('lipCornerPull', 0.6) → { lipCornerPullL: 0.6, lipCornerPullR: 0.6 } */
+export function both(name: string, w: number, wR = w): ChannelPose {
+  return { [`${name}L`]: w, [`${name}R`]: wR } as ChannelPose;
+}
+
+/**
+ * THE VISEMES as channels (a mouth shape for each sound): the jaw does the work on open vowels, the lips shape the rest.
+ * A, E, I: ah, eh, ee; O: oh; U: oo; MBP: the lips shut and pressed; FV: the lower lip tucked under the top teeth; L: the
+ * tongue up behind the teeth; TH: the tongue tip between them; S: the teeth together, the lips apart; R: a half pucker;
+ * W: a tight pucker; CH: sh / ch / j, the lips flared forward.
+ */
+export const VISEME_CH = {
+  closed: {},
+  A: { jawOpen: 0.72, upperLipRaiseL: 0.15, upperLipRaiseR: 0.15, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
+  E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
+  I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
+  O: { jawOpen: 0.48, lipFunnel: 0.85, lipPucker: 0.25 },
+  U: { jawOpen: 0.16, lipPucker: 1, lipFunnel: 0.35 },
+  MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
+  FV: { jawOpen: 0.1, lipTuckD: 1, ...both('upperLipRaise', 0.3) },
+  L: { jawOpen: 0.36, tongueUp: 1, ...both('upperLipRaise', 0.2), ...both('lipStretch', 0.15) },
+  TH: { jawOpen: 0.2, tongueOut: 0.85, ...both('upperLipRaise', 0.2) },
+  S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
+  R: { jawOpen: 0.22, lipPucker: 0.5, lipFunnel: 0.35 },
+  W: { jawOpen: 0.1, lipPucker: 1, lipFunnel: 0.15 },
+  CH: { jawOpen: 0.14, lipFunnel: 0.85, lipPucker: 0.2, ...both('upperLipRaise', 0.2) },
+  smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
+  laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
+} satisfies Record<string, ChannelPose>;
+export type VisemeCh = keyof typeof VISEME_CH;
+
+/**
+ * the old MouthShape (materials.ts: open, wide, smile, round, press, fv, teeth, tongue) as channels, so every mouth
+ * track keeps working: open → the jaw; wide → stretch (− pucker); smile → corner pull and the cheeks (− the corners down);
+ * round → funnel and pucker; press → the lips shut and pressed; fv → the lower lip tucked; teeth → the top lip up;
+ * tongue → the tongue up behind the teeth
+ */
+export function mouthToCh(m: MouthShape, acc: Channels = zeroCh()): Channels {
+  const pos = (x: number) => Math.max(0, x);
+  const smile = m.smile, wide = m.wide;
+  acc.jawOpen += m.open * 0.85;
+  acc.lowerLipDepressL += m.open * 0.15;
+  acc.lowerLipDepressR += m.open * 0.15;
+  acc.lipStretchL += pos(wide) * 0.6;
+  acc.lipStretchR += pos(wide) * 0.6;
+  acc.lipPucker += pos(-wide) * 0.6 + m.round * 0.45;
+  acc.lipFunnel += m.round * 0.7 * Math.min(1, 0.4 + m.open * 2);
+  acc.lipCornerPullL += pos(smile);
+  acc.lipCornerPullR += pos(smile);
+  acc.cheekRaiseL += pos(smile - 0.2) * 0.6;
+  acc.cheekRaiseR += pos(smile - 0.2) * 0.6;
+  acc.lipCornerDepressL += pos(-smile) * 1.2;
+  acc.lipCornerDepressR += pos(-smile) * 1.2;
+  acc.mouthClose += m.press;
+  acc.lipPress += m.press * 0.6;
+  acc.lipTuckD += m.fv;
+  acc.upperLipRaiseL += m.teeth * 0.3 * Math.min(1, m.open * 3 + m.fv);
+  acc.upperLipRaiseR += m.teeth * 0.3 * Math.min(1, m.open * 3 + m.fv);
+  acc.tongueUp += m.tongue * 0.6 * Math.min(1, m.open * 2);
+  return acc;
+}
+
+/** the old BrowPose (raise, worry, angry) for each brow as channels */
+export function browsToCh(b: { L?: { raise?: number; worry?: number; angry?: number }; R?: { raise?: number; worry?: number; angry?: number } } | undefined, acc: Channels = zeroCh()): Channels {
+  for (const s of ['L', 'R'] as const) {
+    const p = b?.[s] ?? {};
+    const raise = p.raise ?? 0, worry = p.worry ?? 0, angry = p.angry ?? 0;
+    acc[`browInnerUp${s}`] += Math.max(0, raise) * 0.8 + worry;
+    acc[`browOuterUp${s}`] += Math.max(0, raise) - worry * 0.25;
+    acc[`browDown${s}`] += Math.max(0, -raise) * 0.8 + angry;
+  }
+  return acc;
+}
