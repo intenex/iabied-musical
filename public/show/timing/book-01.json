@@ -3,7 +3,7 @@
  "id": "book-01",
  "duration": 108.54,
  "scratch": false,
- "generatedAt": "2026-10-08T16:43:15.929Z",
+ "generatedAt": "2026-10-17T21:13:37.566Z",
  "audio": "/show/audio/book-01.m4a",
  "lines": [
   {
@@ -2659,7 +2659,7 @@
     }
    ],
    "clip": "show/voice/c2b157b661579108.mp3",
-   "src": 48
+   "src": 49
   },
   {
    "i": 11,
@@ -2761,7 +2761,7 @@
     }
    ],
    "clip": "show/voice/36ee78fa89acf5ba.mp3",
-   "src": 49
+   "src": 50
   },
   {
    "i": 12,
@@ -2897,7 +2897,7 @@
     }
    ],
    "clip": "show/voice/6d2d99d68fb5a11a.mp3",
-   "src": 50
+   "src": 51
   },
   {
    "i": 13,
@@ -2970,7 +2970,7 @@
     }
    ],
    "clip": "show/voice/84cf230f4b6fbf1c.mp3",
-   "src": 52
+   "src": 53
   },
   {
    "i": 14,
@@ -3071,7 +3071,7 @@
     }
    ],
    "clip": "show/voice/d7981c22cbec2e5f.mp3",
-   "src": 53
+   "src": 54
   },
   {
    "i": 15,
@@ -3157,7 +3157,7 @@
     }
    ],
    "clip": "show/voice/ace94cf09a9137ba.mp3",
-   "src": 54
+   "src": 55
   },
   {
    "i": 16,
@@ -3425,7 +3425,7 @@
     }
    ],
    "clip": "show/voice/0ff52f9e4d2db5d8.mp3",
-   "src": 56
+   "src": 57
   },
   {
    "i": 17,
@@ -3481,7 +3481,7 @@
     }
    ],
    "clip": "show/voice/980f39bd497e1c5a.mp3",
-   "src": 57
+   "src": 58
   },
   {
    "i": 18,
@@ -3609,7 +3609,7 @@
     }
    ],
    "clip": "show/voice/db1a41c599841576.mp3",
-   "src": 58
+   "src": 59
   },
   {
    "i": 19,
@@ -3725,7 +3725,7 @@
     }
    ],
    "clip": "show/voice/7b53e8419c475e4f.mp3",
-   "src": 64
+   "src": 65
   },
   {
    "i": 20,
@@ -3786,7 +3786,7 @@
     }
    ],
    "clip": "show/voice/681b5ae9a22d071e.mp3",
-   "src": 65
+   "src": 66
   },
   {
    "i": 21,
@@ -4026,7 +4026,7 @@
     }
    ],
    "clip": "show/voice/ab811cf9f4fdd74c.mp3",
-   "src": 68
+   "src": 69
   },
   {
    "i": 22,
@@ -4135,7 +4135,7 @@
     }
    ],
    "clip": "show/voice/5fd008882a0c709d.mp3",
-   "src": 69
+   "src": 70
   },
   {
    "i": 23,
@@ -4247,7 +4247,7 @@
     }
    ],
    "clip": "show/voice/a77c0d5494ac3b8f.mp3",
-   "src": 70
+   "src": 71
   },
   {
    "i": 24,
@@ -4394,7 +4394,7 @@
     }
    ],
    "clip": "show/voice/96467a4c8e96a7e7.mp3",
-   "src": 72
+   "src": 73
   }
  ],
  "events": [
@@ -4518,74 +4518,81 @@
    "src": 36
   },
   {
+   "t": 56.91,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 10,
+   "src": 48
+  },
+  {
    "t": 74.47,
    "kind": "beat",
    "text": "0.6",
    "line": 13,
-   "src": 51
+   "src": 52
   },
   {
    "t": 81.21,
    "kind": "do",
    "text": "FELIX gesture sit-back",
    "line": 16,
-   "src": 55
+   "src": 56
   },
   {
    "t": 92.02,
    "kind": "direction",
    "text": "JUNE nods at the glass in his hand.",
    "line": 19,
-   "src": 59
+   "src": 60
   },
   {
    "t": 92.02,
    "kind": "do",
    "text": "JUNE look glass",
    "line": 19,
-   "src": 60
+   "src": 61
   },
   {
    "t": 92.02,
    "kind": "do",
    "text": "FELIX hold glass",
    "line": 19,
-   "src": 61
+   "src": 62
   },
   {
    "t": 92.02,
    "kind": "do",
    "text": "FELIX look glass",
    "line": 19,
-   "src": 62
+   "src": 63
   },
   {
    "t": 92.32,
    "kind": "shot",
    "text": "single FELIX",
    "line": 19,
-   "src": 63
+   "src": 64
   },
   {
    "t": 96.18,
    "kind": "do",
    "text": "FELIX drop glass",
    "line": 21,
-   "src": 66
+   "src": 67
   },
   {
    "t": 96.48,
    "kind": "shot",
    "text": "insert glass",
    "line": 21,
-   "src": 67
+   "src": 68
   },
   {
    "t": 104.16,
    "kind": "beat",
    "text": "1",
    "line": 24,
-   "src": 71
+   "src": 72
   }
  ],
  "music": {

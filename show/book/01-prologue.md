@@ -45,6 +45,7 @@ JUNE: [quiet, deadpan, worn out] Saying careful isn't a plan.
 ?end
 
 FELIX: [nervous laugh, teasing to lighten the mood] Oh no. You've become one of those people. [spooky movie-trailer voice] "If anyone builds it, everyone dies."
+@shot close JUNE
 JUNE: [dead serious, intense] If anyone builds a superintelligence, the way we build AI now. [urgent, leaning in] A mind smarter than every human alive, at everything. [firm] Not a chatbot. [quiet, scared] That.
 FELIX: [half-laughing, unsettled] And then everyone... dies.
 JUNE: [quiet, certain, afraid] Everyone. [voice dropping] Including whoever built it.
