@@ -18,11 +18,16 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 - Stills: `<M>/pixar-acting/r2/dont-c/crops.jpg` (16 29.75-32.05 in the shipped OTS), `r2/rub6/crop.jpg`, `r2/react16/book-16_sheet.jpg` (the reaction close at 9.2-10.4).
 - Waiting: pixar-body's `c.cupHold(kind)` (handForGrip, the 'mug' rest, both holdPose0 returns; CUP_FINGERS goes) once they send the hash.
 
+## Round 2b (committed after 0b8fd2fe): the sit, the grips
+
+- The sit (01 38.04, 16 6.18): `SIT_PATH`, `SIT_HAND`; strips `<M>/pixar-acting/r3/sit0` (before) and `r3/sit2` (after) at 12 fps from 37.5/37.67.
+- pixar-body's 7199538b cup hold applied (c.cupHold); the face-up letter turned in the hand (01 28.38: the 2.9 cm table item is gone); rests clear of the other's over the whole stretch (June goes to 'lap' at 01's sit, Felix stays on the table).
+- QA 01/14/16 (`<M>/pixar-acting/r3/qa1` plus the 33.2 fix): only the accepted classes and the rub's own hand.
+
 ## Next, in order
 
-1. The sit (01 38.04-38.54, critic r0/r1/r2): the hips back first, then down (split the pelvis's back and down progress), a hand reaching for the table's edge, the arms going straight to their (asymmetric) rest instead of both to `armsOnTable` first (`sitArms` T), a settle. Compare sitstand/toystory4_15.12.
+1. Lip-sync on pixar-face's channels (main's order: before the walk; critic-r3-face): `lipsync.ts` (written in the worktree, not wired yet): a jaw track per syllable (JAW_OF by vowel × GAIN by stress and mood, a floor inside words, a settle at phrase ends) and the lips from VISEME_CH (less the jaw) per sound, all leading by LEAD; acronyms by letter names ("AI"). Wire it in faceFor (FacePose.ch; the old mouth keeps only the smile and the breath), check 01 40.4-42.4 at full size, the silent flaps (19 June 50.98-51.82; Felix 89.72-90.05 after "Ha!": a real laugh, crescent eyes and a bob per "heh").
 2. The walk (01 0.60-2.60): a down/up bob per step, the hips swaying over the planted foot, the shoulders counter-rotating, no dead hold before and after (gait in perform.ts).
-3. Lip-sync on pixar-face's channels (live in 9c0baeaa): spelled letters ("AI": A then I), stressed words bigger, the jaw on open vowels, a settle at phrase ends (face note: 01 41.47 plays nearly shut).
 4. Hands that keep adjusting (a new shape every 6-8 frames), the wrist's cock, eyes that lead the head, standing contrapposto.
 
 ## How to check
