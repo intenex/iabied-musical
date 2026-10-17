@@ -1,0 +1,22 @@
+# The gauntlet's fixed review set (docs/17-pixar-bar.md). Every round renders the same moments, so rounds compare like for like.
+# set | category | video | t0 | dur | cam | aspects | label
+#   set: face | body | acting (pack.sh renders one set, or "all")
+#   category: the ref/pixar/bar/<category>/ folder its blind pair is drawn from
+#   cam: shot = the scene's own camera as it ships; wide = the set's wide camera (&toycam=wide), for the whole body
+#   aspects: land, port or both. Strips are 12 fps over dur; the full-size still is at t0 + dur/2.
+face   | closeup  | book-01 | 39.80 | 2.5 | shot | both | 01-june-my-job
+face   | laugh    | book-01 | 89.30 | 2.5 | shot | land | 01-felix-ha
+face   | emotion  | book-16 | 29.92 | 2.3 | shot | land | 16-felix-dont-use-ada
+face   | emotion  | book-16 | 32.51 | 2.5 | shot | both | 16-june-counting-her
+face   | closeup  | book-19 | 50.90 | 2.5 | shot | land | 19-june-moved
+body   | walk     | book-01 |  0.60 | 3.0 | wide | land | 01-june-enters
+body   | sitstand | book-01 | 36.12 | 2.5 | wide | land | 01-june-sits
+body   | hands    | book-01 | 92.02 | 2.5 | shot | both | 01-felix-glass
+body   | hands    | book-14 |  0.10 | 2.5 | wide | land | 14-june-kettle
+body   | gesture  | book-16 | 45.17 | 2.5 | shot | land | 16-felix-rubs-face
+acting | listen   | book-01 | 56.91 | 3.0 | wide | land | 01-felix-listens
+acting | gesture  | book-01 | 81.21 | 3.0 | shot | both | 01-felix-fine-till-nine
+acting | two      | book-06 | 15.63 | 2.5 | shot | land | 06-window-two
+acting | gesture  | book-12 |  9.96 | 3.0 | shot | land | 12-felix-say-it-wins
+acting | emotion  | book-16 | 22.54 | 3.0 | shot | land | 16-cut-in
+acting | two      | book-19 | 58.98 | 2.5 | shot | land | 19-ada-at-dawn
