@@ -143,3 +143,35 @@ export function browsToCh(b: { L?: { raise?: number; worry?: number; angry?: num
   }
   return acc;
 }
+
+// ------------------------------------------------------------------ the shapes the channels play (baked by sculpt-face.ts)
+/**
+ * THE MORPH TARGETS on the face mesh (and the brows), in this order (sculpt-face.ts bakes them, face.ts plays them).
+ * Most are a channel of the same name; the jaw is an arc, so it's two targets each (A × w, B × w², the rotation's
+ * quadratic fit): jawA/jawB carry the chin and the jaw, lipJawA/lipJawB the lower lip and the lips' curl as they part
+ * (× (1 − mouthClose): with the lips held shut, the chin still drops).
+ */
+export const MORPHS = [
+  'jawA', 'jawB', 'lipJawA', 'lipJawB', 'jawFwd', 'jawSide',
+  'lipPress', 'lipPucker', 'lipFunnel', 'lipRollInU', 'lipRollInD', 'lipTuckD',
+  'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'mouthSide',
+  'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
+  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'squintL', 'squintR',
+  'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
+] as const;
+export type Morph = (typeof MORPHS)[number];
+
+/** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in) */
+export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0)): number[] {
+  const w = c.jawOpen, keep = 1 - Math.min(1, c.mouthClose);
+  MORPHS.forEach((m, i) => {
+    switch (m) {
+      case 'jawA': out[i] = w; break;
+      case 'jawB': out[i] = w * w; break;
+      case 'lipJawA': out[i] = w * keep; break;
+      case 'lipJawB': out[i] = w * w * keep; break;
+      default: out[i] = c[m];
+    }
+  });
+  return out;
+}

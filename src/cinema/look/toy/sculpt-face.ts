@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ellipsoid, cone, chain, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, bindJoints, type CharId, type V3 } from './rig.ts';
+import { MORPHS, type Morph } from './face-rig.ts';
 
 /**
  * DESIGNER TOY · THE FACE'S SCULPTS. Pure (runs in Web Workers through sculpt.ts buildPiece; no DOM).
@@ -10,16 +11,19 @@ import { BI, DIMS, FACE, LID, bindJoints, type CharId, type V3 } from './rig.ts'
  * piece named in FACE_PIECES here, with the meshing helpers it shares with the body (FaceCtx), and meshes the rest itself.
  *
  * PIECES (spaces: rig.ts header)
- *   head                 skin: skull, cheeks, chin, nose, ears, the top of the neck   (head space, rigid)
+ *   head                 skin: the back of the skull, the ears, the top of the neck   (head space, rigid)
+ *   face                 skin: the front of the head with the lips cut open, and the morphs (head space; MORPHS)
+ *   teethU, teethD       the teeth (head space; the lower ones on the jaw)
+ *   tongue               the tongue (head space, on the jaw)
  *   neck                 skin                                                          (figure space, rigid on the neck bone)
  *   lidU, lidD, lash     the left eye's lids                                           (eye space; mirrored)
- *   brow                 the left brow                                                 (brow space; mirrored)
+ *   browL, browR         the brows, with the face's morphs (head space)
  *
  * faceAnchors(id): where the eyes, brows, nose and mouth sit on the sculpted head (head space), measured off headExact.
  */
 
 /** the face's pieces (sculpt.ts buildPiece meshes these through facePiece) */
-export const FACE_PIECES = ['head', 'neck', 'lidU', 'lidD', 'lash', 'brow'];
+export const FACE_PIECES = ['head', 'face', 'neck', 'lidU', 'lidD', 'lash', 'browL', 'browR', 'teethU', 'teethD', 'tongue'];
 
 /** what facePiece borrows from sculpt.ts: its rigid mesher, a character's hair field (for the head's occlusion), and the hollows' occlusion by rays */
 export interface FaceCtx {
@@ -126,7 +130,14 @@ export function earFrame(id: CharId, s: number) {
   return M4().makeTranslation(E.c[0] * s, E.c[1], E.c[2]).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
 }
 
+/** the head with its lips (addLips) */
 export function headSculpt(id: CharId) {
+  const T = headUnder(id);
+  addLips(T, id);
+  return T;
+}
+/** the head before the lips: what the mouth's frame (mouthFrame) is measured on */
+function headUnder(id: CharId) {
   const F = FACE[id];
   const A = faceAnchors(id);
   const T = headBase(id);
@@ -152,6 +163,8 @@ export function headSculpt(id: CharId) {
 }
 
 // ---------------------------------------------------------------- neck (figure space, rigid on the neck bone)
+/** how far under the head's joint the neck piece's top ends (figure units), inside the head's stub */
+const NECK_TOP = 0.03;
 export function neckField(id: CharId): Tagged {
   const d = DIMS[id];
   const J = bindJoints(id);
@@ -160,8 +173,9 @@ export function neckField(id: CharId): Tagged {
   // (no wider at its foot than the neck, and only 3 cm under the neck's joint: 1.2 times as wide 5 cm down into the chest, it
   // bulged out of Okafor's robe's open V as a long gourd of a throat, 10's OTS at 9.6 and 25.7 s (his pyjama collar rises
   // round its base, topPiece), and its foot swung out through the back of the shirt as the head turned, Felix in 06 at 2.9 s)
+  // (its top 3 cm under the head's joint, deep in the head's own stub: higher, its dome showed through the open mouth)
   const foot = { y: -0.03, r: 1.0 };
-  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.005, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
+  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - NECK_TOP, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
   return T;
 }
 
@@ -261,15 +275,22 @@ function earHollows(g: THREE.BufferGeometry, id: CharId, f: SDF, hollow: FaceCtx
 export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.BufferGeometry | null {
   const { meshRigid } = ctx;
   switch (piece) {
-    case 'head': {
-      const T = headSculpt(id);
-      const hf = ctx.hair(id);
-      const hfield = T.eval;
-      const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z)));
-      const g = meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
-      earHollows(g, id, aoF, ctx.hollow);
+    case 'head':
+      return headPieces(id, ctx).head;
+    case 'face':
+      return headPieces(id, ctx).face;
+    case 'browL':
+    case 'browR':
+      return browHead(id, piece === 'browL' ? 1 : -1, ctx);
+    case 'teethU':
+    case 'teethD': {
+      const which = piece === 'teethU' ? 'U' : 'D';
+      const g = meshRigid(teethField(id, which), 0.0006, 0.0015, 0.25);
+      teethShade(g, id, which);
       return g;
     }
+    case 'tongue':
+      return meshRigid(tongueField(id), 0.0008, 0.002, 0.3);
     case 'neck':
       return meshRigid(neckField(id), 0.0026, 0.006, 0.4);
     case 'lidU':
@@ -277,9 +298,725 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
       return meshRigid(lidField(id, piece === 'lidU' ? 'U' : 'D'), 0.0009, 0.002, 0.3);
     case 'lash':
       return meshRigid(lashField(id), 0.00045, 0.001, 0.1);
-    case 'brow':
-      return meshRigid(browField(id), 0.0007, 0.002, 0.2);
     default:
       return null;
   }
+}
+
+// ====================================================================== the face that moves
+/**
+ * THE MOUTH: the lips are sculpted volumes (LIPS) meeting in a crease, and the head's mesh is CUT along the crease
+ * (mouthCut): the triangles across it go, and the edges either side are laid on one curve on the surface, so at rest the
+ * lips meet exactly and any shape that moves them apart opens a real hole. Behind it the head is drawn two-sided: its
+ * inside reads as the mouth's dark (materials.ts), with the teeth and the tongue (teethField, tongueField) inside.
+ *
+ *   cornerLift   the lip line rises this far at the corners (head units, × k = the mouth's half-width / 0.03)
+ */
+export const MOUTH = { cornerLift: 0.0012 };
+/**
+ * the lip volumes (head units × k): each a tapering tube along the line, its centre `y` over the line and `z` into the
+ * face at the middle, radius `r` there (`taper` of it at the ends), reaching `reach` of the mouth's half-width, blended k
+ * (tubes, not ellipsoids: a thin ellipsoid's distance runs short far off, and the baked occlusion darkened the cheeks)
+ */
+export const LIPS = {
+  upper: { y: 0.0034, z: -0.0024, r: 0.0044, taper: 0.45, reach: 0.95, k: 0.004 },
+  lower: { y: -0.0044, z: -0.0034, r: 0.005, taper: 0.4, reach: 0.84, k: 0.0045 },
+  /** the crease where they meet: its half-thickness, depth (from the lips' front) and blend */
+  // (depth 0: no blade; the tubes meet in their own soft valley, which meshes clean: a carved groove stitched the line)
+  crease: { th: 0.0007, depth: 0, k: 0.0022 },
+};
+/**
+ * the jaw's hinge (from the mouth: up, back; × k: low, so the chin drops more than it swings back into the collar) and
+ * its full opening (rad, jawOpen = 1); at the lower lip's edge the
+ * jaw's share is (1 − (x / half-width)²)^ell (the opening's outline), all of it from `full` under the line
+ */
+/** a lip's thinning fades in from LIP_SEAL[0] to [1] off the lip line (head units × k): the edges stay on the line */
+export const LIP_SEAL = [0.0004, 0.004] as const;
+export const JAW = { up: 0.012, back: 0.11, open: 0.19, ell: 0.55, full: 0.02 };
+/** the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness */
+export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
+/** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
+export const TONGUE = { y: -0.0095, back: 0.017, r: [0.6, 0.0062, 0.016] as V3, up: 0.75, out: 0.011 };
+
+/**
+ * THE MOUTH'S BAG: an ellipsoid on the jaw, drawn from inside only (face.ts), the far wall of the mouth: through the parted
+ * lips the eyeballs' backs, the neck's top and the skull's inside showed as grey shapes in the dark. Centre `y` over and
+ * `z` behind the mouth, radii `ry`, `rz` (head units × k) and `rx` × the mouth's half-width: tall enough that its top stays
+ * behind the upper teeth at the jaw's widest, and 6 mm or more inside every head at rest (tools: the bag probe in the face note)
+ */
+export const MOUTH_BAG = { y: 0.002, z: -0.034, ry: 0.022, rz: 0.026, rx: 0.85 };
+/** the mouth's frame for a character (head space): measured on the head under the lips */
+const frameCache = new Map<CharId, { mZ: number; curve: number }>();
+export function mouthFrame(id: CharId) {
+  const F = FACE[id];
+  const A = faceAnchors(id);
+  const hw = F.mouth.hw;
+  const k = hw / 0.03;
+  const mY = A.mouth[1];
+  let fc = frameCache.get(id);
+  if (!fc) {
+    const f = headUnder(id).eval;
+    const z0 = frontZ(f, 0, mY), z2 = frontZ(f, 0.02 * k, mY);
+    fc = { mZ: z0, curve: (0.02 * k) ** 2 / Math.max(1e-4, 2 * (z0 - z2)) };
+    frameCache.set(id, fc);
+  }
+  const { mZ, curve } = fc;
+  /** the lip line's height at x */
+  const line = (x: number) => mY + MOUTH.cornerLift * k * (x / hw) ** 2;
+  /** the face's front z along the mouth at x (a parabola through the anchor's curvature) */
+  const zAt = (x: number) => mZ - (x * x) / (2 * Math.max(0.05, curve));
+  const pivot: V3 = [0, mY + JAW.up * k, mZ - JAW.back * k];
+  return { hw, k, mY, mZ, curve, line, zAt, pivot };
+}
+
+/** a lip's tube (LIPS.upper or .lower) */
+function lipTube(id: CharId, L: (typeof LIPS)['upper']): SDF {
+  const M = mouthFrame(id);
+  const { hw, k } = M;
+  const n = 13;
+  const pts: V3[] = [];
+  const rad: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = ((i / (n - 1)) * 2 - 1) * hw * L.reach;
+    const t = Math.max(0, 1 - (x / (hw * L.reach)) ** 2);
+    pts.push([x, M.line(x) + L.y * k * (0.45 + 0.55 * t), M.zAt(x) + L.z * k]);
+    rad.push(L.r * k * (L.taper + (1 - L.taper) * Math.sqrt(t)));
+  }
+  return chain(pts, rad, 0.006 * k);
+}
+/** the lips: the head's sculpt gains them (headSculpt) */
+function addLips(T: Tagged, id: CharId) {
+  const M = mouthFrame(id);
+  const { hw, k, mY, mZ } = M;
+  const U = LIPS.upper, D = LIPS.lower, C = LIPS.crease;
+  T.add(lipTube(id, U), BI.head, U.k * k, 0);
+  T.add(lipTube(id, D), BI.head, D.k * k, 0);
+  if (C.depth <= 0) return;
+  // the crease: a thin curved blade along the line, into the lips' front
+  T.sub(
+    sdf(
+      (x, y, z) => {
+        const dy = Math.abs(y - M.line(x)) - C.th * k;
+        const front = M.zAt(x) + 0.004 * k;
+        const dz = Math.max(front - C.depth * k - z, z - front - 0.01);
+        const dx = Math.abs(x) - hw * 1.02;
+        return Math.max(dy, dz, dx);
+      },
+      [
+        [-hw * 1.2, mY - 0.01, mZ - 0.03],
+        [hw * 1.2, mY + 0.012, mZ + 0.02],
+      ],
+    ),
+    C.k * k,
+  );
+}
+
+// ---------------------------------------------------------------- the face's shapes (fields of the rest position)
+/** a compact bump: 1 at the centre, 0 from r on, flat at both ends */
+const bump = (d: number, r: number) => (d >= r ? 0 : (1 - (d / r) ** 2) ** 2);
+type Field = (x: number, y: number, z: number, side: number) => V3;
+
+/**
+ * every morph's displacement (head space) at a rest point on the skin, `side` +1 above the lip line, −1 below (the cut's
+ * two edges sit at the same place and move apart). The R shapes are the L ones mirrored. Units are head units × k.
+ */
+export function faceFields(id: CharId): Record<Morph, Field> {
+  const F = FACE[id];
+  const A = faceAnchors(id);
+  const M = mouthFrame(id);
+  const { hw, k, mZ } = M;
+  const eyeZ = A.eyeL[2];
+  // masks
+  const front = (z: number, z0: number, w = 0.012) => ss(z0 - w * k, z0, z);
+  const up = (x: number, y: number, side: number) => {
+    // above the line: a step inside the cut, a soft ramp beyond its ends (where the mesh is whole)
+    const u = y - M.line(x);
+    const soft = ss(-0.004 * k, 0.004 * k, u);
+    return side > 0 ? 1 + (soft - 1) * ss(hw * 0.9, hw, Math.abs(x)) : soft * ss(hw * 0.9, hw, Math.abs(x));
+  };
+  const lat = (x: number, a = 0.85, b = 1.3) => 1 - ss(hw * a, hw * b, Math.abs(x));
+  /** the upper and lower lips (the red and just round it), full at the line */
+  const lipU = (x: number, y: number, z: number, side: number, reach = 0.011) => up(x, y, side) * (1 - ss(0.002 * k, reach * k, y - M.line(x))) * lat(x) * front(z, mZ - 0.012 * k);
+  const lipD = (x: number, y: number, z: number, side: number, reach = 0.013) => (1 - up(x, y, side)) * (1 - ss(0.003 * k, reach * k, M.line(x) - y)) * lat(x) * front(z, mZ - 0.012 * k);
+  /**
+   * 0 at the lip line, 1 from LIP_SEAL off it: a lip's thinning (press, roll-in, stretch) moves its far border toward the
+   * line and leaves its edge on it, so the two edges stay together and never pass each other (pixar-keeper's lip-cross)
+   */
+  const seal = (x: number, y: number) => ss(LIP_SEAL[0] * k, LIP_SEAL[1] * k, Math.abs(y - M.line(x)));
+  /** the lips' edges at the cut (they curl in as they part) */
+  const edge = (x: number, y: number, z: number) => (1 - ss(0, 0.0035 * k, Math.abs(y - M.line(x)))) * (1 - ss(hw * 0.75, hw, Math.abs(x))) * front(z, mZ - 0.008 * k);
+  /** the mouth region (both lips and round them) */
+  const region = (x: number, y: number, z: number, r = 0.02, a = 0.9, b = 1.6) => (1 - ss(0.006 * k, r * k, Math.abs(y - M.line(x)))) * lat(x, a, b) * front(z, mZ - 0.016 * k);
+  /** the character's left share of a shape centred on the mouth */
+  const leftOf = (x: number) => ss(-0.35 * hw, 0.35 * hw, x);
+  // the jaw: everything below the line in front of the ears, less the throat; at the lips' edge its share runs round an
+  // ellipse (JAW.ell), so the corners pinch and the opening is a mouth, not a box; full from JAW.full under the line
+  const jawMask = (x: number, y: number, z: number, side: number) => {
+    const u = y - M.line(x);
+    const ax = Math.abs(x);
+    const ell = ax < hw ? Math.pow(1 - (ax / hw) ** 2, JAW.ell) : 0;
+    const low = side < 0 ? ell + (1 - ell) * ss(0, JAW.full * k, -u) : 0;
+    const fwd = ss(-0.04, 0.03, z);
+    const throat = Math.max(ss(0.0, 0.025, y), ss(0.04, 0.07, z));
+    return low * fwd * throat;
+  };
+  const rotX = (x: number, y: number, z: number, a: number): V3 => {
+    const P = M.pivot;
+    const dy = y - P[1], dz = z - P[2];
+    const c = Math.cos(a), s = Math.sin(a);
+    return [0, P[1] + dy * c - dz * s - y, P[2] + dy * s + dz * c - z];
+  };
+  const lowLip = (x: number, y: number, z: number, side: number) => lipD(x, y, z, side, 0.017);
+  const jawAt = (x: number, y: number, z: number, side: number, w: number, lip: boolean): V3 => {
+    const m = jawMask(x, y, z, side);
+    const l = lowLip(x, y, z, side);
+    const share = lip ? m * l : m * (1 - l);
+    const r = rotX(x, y, z, JAW.open * w);
+    const out: V3 = [r[0] * share, r[1] * share, r[2] * share];
+    if (lip) {
+      // the edges curl in and the top lip lifts a little off the teeth as the lips part
+      const e = edge(x, y, z) * w;
+      if (side > 0) {
+        out[1] += 0.0009 * k * e;
+        out[2] -= 0.0032 * k * e;
+      } else {
+        out[1] -= 0.0004 * k * e;
+        out[2] -= 0.003 * k * e;
+      }
+    }
+    return out;
+  };
+  // fit d(w) = A w + B w² through w = 0.5 and 1 (the jaw's arc)
+  const fitA = (lip: boolean): Field => (x, y, z, s) => {
+    const h = jawAt(x, y, z, s, 0.5, lip), f = jawAt(x, y, z, s, 1, lip);
+    return [4 * h[0] - f[0], 4 * h[1] - f[1], 4 * h[2] - f[2]];
+  };
+  const fitB = (lip: boolean): Field => (x, y, z, s) => {
+    const h = jawAt(x, y, z, s, 0.5, lip), f = jawAt(x, y, z, s, 1, lip);
+    return [2 * f[0] - 4 * h[0], 2 * f[1] - 4 * h[1], 2 * f[2] - 4 * h[2]];
+  };
+  const scale = (v: V3, m: number): V3 => [v[0] * m, v[1] * m, v[2] * m];
+  // the corner (left) and the landmarks
+  const cx = hw, cy = M.line(hw), cz = M.zAt(hw);
+  const corner = (x: number, y: number, z: number, r: number) => bump(Math.hypot(x - cx, y - cy, (z - cz) * 0.7), r * k);
+  const cheek: V3 = [F.cheek.c[0], F.cheek.c[1] + 0.006, F.cheek.c[2] + F.cheek.r[2] * 0.7];
+  const nose: V3 = [0.013 * k, A.nose[1] - 0.004, A.nose[2] - 0.012];
+  const eye: V3 = [A.eyeL[0], A.eyeL[1] - F.eye.r * 1.12, 0];
+  const bx = F.brow.x, by = F.brow.y, bl = F.brow.len;
+  const L: Partial<Record<Morph, Field>> = {
+    jawA: fitA(false),
+    jawB: fitB(false),
+    lipJawA: fitA(true),
+    lipJawB: fitB(true),
+    jawFwd: (x, y, z, s) => scale([0, 0, 0.005 * k], jawMask(x, y, z, s)),
+    jawSide: (x, y, z, s) => scale([0.006 * k, 0, 0], jawMask(x, y, z, s)),
+    lipPress: (x, y, z, s) => {
+      const u = lipU(x, y, z, s), d = lipD(x, y, z, s);
+      return [x * 0.04 * (u + d), (-0.0012 * u + 0.0012 * d) * k * seal(x, y), -0.0016 * k * (u + d)];
+    },
+    lipPucker: (x, y, z, s) => {
+      const m = region(x, y, z, 0.02, 0.9, 1.6);
+      const t = Math.max(0, 1 - (x / (1.6 * hw)) ** 2);
+      return [-x * 0.34 * m, -(y - M.line(x)) * 0.18 * m, 0.0078 * k * m * t];
+    },
+    lipFunnel: (x, y, z, s) => {
+      const m = region(x, y, z, 0.018, 0.9, 1.5);
+      const t = Math.max(0, 1 - (x / (1.1 * hw)) ** 2);
+      const u = lipU(x, y, z, s, 0.012), d = lipD(x, y, z, s, 0.014), e = edge(x, y, z);
+      return [-x * 0.24 * m, (0.0036 * u - 0.0046 * d) * k * t, (0.0058 * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
+    },
+    lipRollInU: (x, y, z, s) => {
+      const u = lipU(x, y, z, s, 0.009) * Math.max(0, 1 - (x / (1.15 * hw)) ** 2);
+      return [0, -0.0022 * k * u * seal(x, y), -0.0042 * k * u];
+    },
+    lipRollInD: (x, y, z, s) => {
+      const d = lipD(x, y, z, s, 0.011) * Math.max(0, 1 - (x / (1.15 * hw)) ** 2);
+      return [0, 0.0022 * k * d * seal(x, y), -0.0042 * k * d];
+    },
+    lipTuckD: (x, y, z, s) => {
+      const d = lipD(x, y, z, s, 0.013) * Math.max(0, 1 - (x / (1.1 * hw)) ** 2);
+      return [0, 0.0034 * k * d, -0.005 * k * d];
+    },
+    upperLipRaiseL: (x, y, z, s) => {
+      const u = lipU(x, y, z, s, 0.017) * leftOf(x);
+      return [0, 0.0055 * k * u, 0.001 * k * u];
+    },
+    lowerLipDepressL: (x, y, z, s) => {
+      const d = lipD(x, y, z, s, 0.016) * leftOf(x);
+      return [0, -0.006 * k * d, 0.0008 * k * d];
+    },
+    mouthSide: (x, y, z, s) => scale([0.006 * k, 0, 0], region(x, y, z, 0.022, 1.0, 1.9)),
+    lipCornerPullL: (x, y, z, s) => {
+      const c = corner(x, y, z, 0.026) * front(z, mZ - 0.03 * k);
+      const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.2), 0.03 * k) * front(z, cheek[2] - 0.02);
+      return [(0.0034 * c + 0.0008 * ch) * k, (0.0066 * c + 0.0025 * ch) * k, (-0.0034 * c + 0.0016 * ch) * k];
+    },
+    lipCornerDepressL: (x, y, z, s) => {
+      const c = corner(x, y, z, 0.022) * front(z, mZ - 0.03 * k);
+      return [0.0008 * k * c, -0.0062 * k * c, -0.001 * k * c];
+    },
+    lipStretchL: (x, y, z, s) => {
+      const c = corner(x, y, z, 0.026) * front(z, mZ - 0.03 * k);
+      const thin = (lipD(x, y, z, s) - lipU(x, y, z, s)) * leftOf(x);
+      return [0.0058 * k * c, (-0.0008 * c + 0.0009 * thin * seal(x, y)) * k, -0.0036 * k * c];
+    },
+    dimpleL: (x, y, z, s) => {
+      const c = corner(x, y, z, 0.012) * front(z, mZ - 0.03 * k);
+      return [-0.0005 * k * c, 0.0005 * k * c, -0.0028 * k * c];
+    },
+    cheekRaiseL: (x, y, z, s) => {
+      const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.1), 0.036 * k) * front(z, cheek[2] - 0.025);
+      const lid = bump(Math.hypot(x - eye[0], (y - eye[1]) * 1.6), 0.02 * k) * front(z, eyeZ);
+      return [0.0012 * k * ch, (0.0052 * ch + 0.0022 * lid) * k, (0.0016 * ch + 0.0006 * lid) * k];
+    },
+    cheekPuff: (x, y, z, s) => {
+      const ax = Math.abs(x);
+      const m = bump(Math.hypot(ax - cheek[0] * 1.05, (y - (M.mY + 0.012 * k)) * 1.1), 0.036 * k) * front(z, cheek[2] - 0.03);
+      return [Math.sign(x) * 0.0052 * k * m, 0, 0.0024 * k * m];
+    },
+    noseWrinkleL: (x, y, z, s) => {
+      const m = bump(Math.hypot(x - nose[0], y - nose[1]), 0.016 * k) * front(z, nose[2] - 0.006);
+      const u = lipU(x, y, z, s, 0.016) * leftOf(x);
+      return [0.0004 * k * m, (0.0034 * m + 0.0014 * u) * k, 0.0004 * k * m];
+    },
+    squintL: (x, y, z, s) => {
+      const m = bump(Math.hypot(x - eye[0], (y - eye[1]) * 1.5), 0.018 * k) * front(z, eyeZ);
+      return [0, 0.0026 * k * m, 0.0006 * k * m];
+    },
+    browInnerUpL: (x, y, z, s) => {
+      const m = bump(Math.hypot(x - (bx - bl * 0.36), (y - by) * 0.8), 0.028 * k) * front(z, eyeZ - 0.005);
+      return [-0.0006 * k * m, 0.0068 * k * m, 0.0006 * k * m];
+    },
+    browOuterUpL: (x, y, z, s) => {
+      const m = bump(Math.hypot(x - (bx + bl * 0.42), (y - by + 0.002) * 0.8), 0.026 * k) * front(z, eyeZ - 0.02);
+      return [0.0004 * k * m, 0.006 * k * m, 0];
+    },
+    browDownL: (x, y, z, s) => {
+      const m = bump(Math.hypot(x - (bx - bl * 0.12), (y - by) * 0.85), 0.03 * k) * front(z, eyeZ - 0.005);
+      const inner = 0.55 + 0.45 * ss(bx + bl * 0.3, bx - bl * 0.6, x);
+      return [-0.0034 * k * m * inner, -0.0058 * k * m * inner, 0.0017 * k * m];
+    },
+  };
+  // the R shapes: the L ones mirrored
+  const out = {} as Record<Morph, Field>;
+  for (const m of MORPHS) {
+    const f = L[m];
+    if (f) out[m] = f;
+    else if (m.endsWith('R') && L[(m.slice(0, -1) + 'L') as Morph]) {
+      const g = L[(m.slice(0, -1) + 'L') as Morph]!;
+      out[m] = (x, y, z, s) => {
+        const v = g(-x, y, z, s);
+        return [-v[0], v[1], v[2]];
+      };
+    }
+  }
+  // the mouth-centred L shapes take only their side (leftOf) and mirror; the symmetric ones are whole
+  return out;
+}
+
+// ---------------------------------------------------------------- the cut, the morphs, the split
+/** the whole head mesh processed once per character per worker: cut, attributes, morphs; then split into the rigid back and the face */
+const headCache = new Map<CharId, { head: THREE.BufferGeometry; face: THREE.BufferGeometry }>();
+/** how far (rings of triangles) the face piece reaches past the last vertex any shape moves, so the seam with the back never moves */
+const FACE_MARGIN = 2;
+
+function vertexNormals(P: Float32Array, I: ArrayLike<number>, n: number) {
+  const N = new Float32Array(n * 3);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+    const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const o of [a, b, c]) {
+      N[o] += nx;
+      N[o + 1] += ny;
+      N[o + 2] += nz;
+    }
+  }
+  for (let v = 0; v < n; v++) {
+    const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1;
+    N[v * 3] /= l;
+    N[v * 3 + 1] /= l;
+    N[v * 3 + 2] /= l;
+  }
+  return N;
+}
+
+/** a sub-mesh of the triangles kept, its vertices compacted, every attribute carried */
+function subMesh(g: THREE.BufferGeometry, keep: (t: number) => boolean) {
+  const I = g.getIndex()!.array;
+  const remap = new Int32Array(g.getAttribute('position').count).fill(-1);
+  const tris: number[] = [];
+  let n = 0;
+  for (let t = 0; t < I.length / 3; t++) {
+    if (!keep(t)) continue;
+    for (let j = 0; j < 3; j++) {
+      const v = I[t * 3 + j];
+      if (remap[v] < 0) remap[v] = n++;
+      tris.push(remap[v]);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute;
+    const src = a.array as Float32Array;
+    const arr = new Float32Array(n * a.itemSize);
+    for (let v = 0; v < remap.length; v++) if (remap[v] >= 0) for (let c = 0; c < a.itemSize; c++) arr[remap[v] * a.itemSize + c] = src[v * a.itemSize + c];
+    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(tris) : new Uint16Array(tris), 1));
+  return out;
+}
+
+/** cut the mouth open along the lip line (see MOUTH); returns each vertex's side (+1 above, −1 below) */
+function mouthCut(g: THREE.BufferGeometry, id: CharId, f: (x: number, y: number, z: number) => number) {
+  const M = mouthFrame(id);
+  const P = g.getAttribute('position') as THREE.BufferAttribute;
+  const Nn = g.getAttribute('normal') as THREE.BufferAttribute;
+  const I = g.getIndex()!.array;
+  const n = P.count;
+  const side = new Float32Array(n);
+  for (let v = 0; v < n; v++) side[v] = P.getY(v) > M.line(P.getX(v)) ? 1 : -1;
+  const zone = (x: number, y: number, z: number) => Math.abs(x) < M.hw && z > M.mZ - 0.02 * M.k && Math.abs(y - M.line(x)) < 0.006 * M.k;
+  const gone = new Uint8Array(I.length / 3);
+  const edgeV = new Uint8Array(n);
+  for (let t = 0; t < I.length / 3; t++) {
+    const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
+    if (side[a] === side[b] && side[b] === side[c]) continue;
+    const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
+    if (!zone(cx, cy, cz)) continue;
+    gone[t] = 1;
+    edgeV[a] = edgeV[b] = edgeV[c] = 1;
+  }
+  // the edges onto the line on the surface (both lips' edges on one curve: shut at rest), out to the cut's ends too: the
+  // corners' last vertices left off the line, the cut ended in a small open triangle, a dark speck at each corner (book-01
+  // 22.0 s, Felix); the kept triangles across the line past the ends join the lips there
+  const e = 0.0004;
+  for (let v = 0; v < n; v++) {
+    if (!edgeV[v]) continue;
+    const x = P.getX(v);
+    const y = M.line(x);
+    const z = frontZ(f, x, y, M.mZ + 0.03, M.mZ - 0.05);
+    P.setXYZ(v, x, y, z);
+    const gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e);
+    const l = Math.hypot(gx, gy, gz) || 1;
+    Nn.setXYZ(v, gx / l, gy / l, gz / l);
+  }
+  // (each vertex keeps the side it had before its edge was laid on the line: inside the cut every kept triangle is one lip's)
+  g.setAttribute('side', new THREE.BufferAttribute(side, 1));
+  const out = subMesh(g, (t) => !gone[t]);
+  relaxCut(out, id, f);
+  return out;
+}
+
+/**
+ * smooth the skin round the cut (CUT_RELAX.rings rings off the edges, CUT_RELAX.passes passes), each vertex laid back on
+ * the surface and its normal taken from the field there: laid on the line, the edges' neighbours sat crooked and the
+ * closed lips' line read stitched
+ */
+const CUT_RELAX = { rings: 3, passes: 4, amt: 0.5 };
+function relaxCut(g: THREE.BufferGeometry, id: CharId, f: (x: number, y: number, z: number) => number) {
+  const M = mouthFrame(id);
+  const P = g.getAttribute('position') as THREE.BufferAttribute;
+  const N = g.getAttribute('normal') as THREE.BufferAttribute;
+  const I = g.getIndex()!.array;
+  const n = P.count;
+  // the edges: vertices on an edge used once (boundary of the cut)
+  const edgeCount = new Map<number, number>();
+  const key = (a: number, b: number) => (a < b ? a * n + b : b * n + a);
+  for (let t = 0; t < I.length; t += 3)
+    for (let j = 0; j < 3; j++) {
+      const kk = key(I[t + j], I[t + ((j + 1) % 3)]);
+      edgeCount.set(kk, (edgeCount.get(kk) ?? 0) + 1);
+    }
+  const onEdge = new Uint8Array(n);
+  for (const [kk, c] of edgeCount)
+    if (c === 1) {
+      const a = Math.floor(kk / n), b = kk % n;
+      const near = (v: number) => Math.abs(P.getY(v) - M.line(P.getX(v))) < 0.004 * M.k && Math.abs(P.getX(v)) < M.hw * 1.1;
+      if (near(a) && near(b)) onEdge[a] = onEdge[b] = 1;
+    }
+  // neighbours
+  const nb: number[][] = Array.from({ length: n }, () => []);
+  for (let t = 0; t < I.length; t += 3)
+    for (let j = 0; j < 3; j++) {
+      const a = I[t + j], b = I[t + ((j + 1) % 3)];
+      nb[a].push(b);
+      nb[b].push(a);
+    }
+  // the rings round the edges
+  const ring = new Int8Array(n).fill(-1);
+  let front: number[] = [];
+  for (let v = 0; v < n; v++) if (onEdge[v]) { ring[v] = 0; front.push(v); }
+  for (let r = 1; r <= CUT_RELAX.rings; r++) {
+    const next: number[] = [];
+    for (const v of front) for (const w of nb[v]) if (ring[w] < 0) { ring[w] = r; next.push(w); }
+    front = next;
+  }
+  const e = 0.0003;
+  for (let pass = 0; pass < CUT_RELAX.passes; pass++) {
+    const nx = new Float32Array(n * 3);
+    for (let v = 0; v < n; v++) {
+      if (ring[v] < 1) continue;
+      let sx = 0, sy = 0, sz = 0;
+      for (const w of nb[v]) { sx += P.getX(w); sy += P.getY(w); sz += P.getZ(w); }
+      const c = nb[v].length || 1;
+      nx[v * 3] = P.getX(v) + (sx / c - P.getX(v)) * CUT_RELAX.amt;
+      nx[v * 3 + 1] = P.getY(v) + (sy / c - P.getY(v)) * CUT_RELAX.amt;
+      nx[v * 3 + 2] = P.getZ(v) + (sz / c - P.getZ(v)) * CUT_RELAX.amt;
+    }
+    for (let v = 0; v < n; v++) {
+      if (ring[v] < 1) continue;
+      let x = nx[v * 3], y = nx[v * 3 + 1], z = nx[v * 3 + 2];
+      // back onto the surface (two Newton steps along the field's gradient)
+      for (let it = 0; it < 2; it++) {
+        const d = f(x, y, z);
+        const gx = (f(x + e, y, z) - f(x - e, y, z)) / (2 * e), gy = (f(x, y + e, z) - f(x, y - e, z)) / (2 * e), gz = (f(x, y, z + e) - f(x, y, z - e)) / (2 * e);
+        const gl = gx * gx + gy * gy + gz * gz || 1;
+        x -= (d * gx) / gl;
+        y -= (d * gy) / gl;
+        z -= (d * gz) / gl;
+      }
+      P.setXYZ(v, x, y, z);
+    }
+  }
+  for (let v = 0; v < n; v++) {
+    if (ring[v] < 0) continue;
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    const gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e);
+    const l = Math.hypot(gx, gy, gz) || 1;
+    N.setXYZ(v, gx / l, gy / l, gz / l);
+  }
+}
+
+/** the lips' paint (0..1) and the QA's lip code (+1 the upper lip, −1 the lower, 0 elsewhere) */
+function lipAttrs(g: THREE.BufferGeometry, id: CharId) {
+  const M = mouthFrame(id);
+  const { hw, k, mY, mZ } = M;
+  const eu = lipTube(id, LIPS.upper);
+  const ed = lipTube(id, LIPS.lower);
+  const P = g.getAttribute('position');
+  const S = g.getAttribute('side');
+  const n = P.count;
+  const paint = new Float32Array(n), code = new Float32Array(n);
+  for (let v = 0; v < n; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    const du = eu(x, y, z), dd = ed(x, y, z);
+    const pu = 1 - ss(0.0004 * k, 0.0022 * k, du), pd = 1 - ss(0.0004 * k, 0.0022 * k, dd);
+    paint[v] = Math.max(pu, pd);
+    const s = S ? S.getX(v) : y > M.line(x) ? 1 : -1;
+    code[v] = paint[v] > 0.5 ? (s > 0 ? 1 : -1) : 0;
+  }
+  g.setAttribute('lipc', new THREE.BufferAttribute(paint, 1));
+  g.setAttribute('lip', new THREE.BufferAttribute(code, 1));
+}
+
+/**
+ * bake the morph targets onto a geometry (head space) as attributes mp_<morph> and mn_<morph> (position and normal deltas).
+ * The jaw's four targets (jawA/B, lipJawA/B: the chin and the lower lip on one arc) take their normal deltas from the
+ * WHOLE jaw's motion, shared out by each vertex's lip share: baked apart, each moved half the jaw and left the other at
+ * rest, a fold whose normals summed to nonsense, and the skin under the lower lip turned to a grey mirror on every open mouth
+ */
+function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
+  const fields = faceFields(id);
+  const P = g.getAttribute('position');
+  const S = g.getAttribute('side');
+  const I = g.getIndex()!.array;
+  const n = P.count;
+  const rest = new Float32Array(P.array as Float32Array);
+  const restN = vertexNormals(rest, I, n);
+  const D: Record<string, Float32Array> = {};
+  for (const m of MORPHS) {
+    const f = fields[m];
+    const d = new Float32Array(n * 3);
+    if (f)
+      for (let v = 0; v < n; v++) {
+        const o = f(rest[v * 3], rest[v * 3 + 1], rest[v * 3 + 2], S ? S.getX(v) : 1);
+        d[v * 3] = o[0];
+        d[v * 3 + 1] = o[1];
+        d[v * 3 + 2] = o[2];
+      }
+    D[m] = d;
+  }
+  /** the normals' change under a displacement */
+  const dN = (disp: (i: number) => number) => {
+    const def = new Float32Array(n * 3);
+    for (let i = 0; i < n * 3; i++) def[i] = rest[i] + disp(i);
+    const defN = vertexNormals(def, I, n);
+    for (let i = 0; i < n * 3; i++) defN[i] -= restN[i];
+    return defN;
+  };
+  const DN: Record<string, Float32Array> = {};
+  for (const m of MORPHS) if (!m.startsWith('jaw') && !m.startsWith('lipJaw')) DN[m] = dN((i) => D[m][i]);
+  for (const m of ['jawFwd', 'jawSide']) DN[m] = dN((i) => D[m][i]);
+  // the whole jaw at w = 0.5 and 1 (A w + B w², chin and lip together), its normals fitted the same way
+  const jA = D.jawA, jB = D.jawB, lA = D.lipJawA, lB = D.lipJawB;
+  const Nh = dN((i) => 0.5 * (jA[i] + lA[i]) + 0.25 * (jB[i] + lB[i]));
+  const Nf = dN((i) => jA[i] + lA[i] + jB[i] + lB[i]);
+  const nA = new Float32Array(n * 3), nB = new Float32Array(n * 3), nlA = new Float32Array(n * 3), nlB = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++) {
+    const o = v * 3;
+    const jm = Math.hypot(jA[o] + jB[o], jA[o + 1] + jB[o + 1], jA[o + 2] + jB[o + 2]);
+    const lm = Math.hypot(lA[o] + lB[o], lA[o + 1] + lB[o + 1], lA[o + 2] + lB[o + 2]);
+    const l = jm + lm > 1e-9 ? lm / (jm + lm) : 0;
+    for (let c = 0; c < 3; c++) {
+      const a = 4 * Nh[o + c] - Nf[o + c], b = 2 * Nf[o + c] - 4 * Nh[o + c];
+      nA[o + c] = a * (1 - l);
+      nB[o + c] = b * (1 - l);
+      nlA[o + c] = a * l;
+      nlB[o + c] = b * l;
+    }
+  }
+  DN.jawA = nA;
+  DN.jawB = nB;
+  DN.lipJawA = nlA;
+  DN.lipJawB = nlB;
+  for (const m of MORPHS) {
+    g.setAttribute(`mp_${m}`, new THREE.BufferAttribute(D[m], 3));
+    g.setAttribute(`mn_${m}`, new THREE.BufferAttribute(DN[m], 3));
+  }
+}
+
+/** the head, cut and split: 'head' (the back, rigid) and 'face' (everything any shape moves, with its morphs) */
+function headPieces(id: CharId, ctx: FaceCtx) {
+  const hit = headCache.get(id);
+  if (hit) return hit;
+  const T = headSculpt(id);
+  const hf = ctx.hair(id);
+  const hfield = T.eval;
+  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z)));
+  const g0 = ctx.meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
+  earHollows(g0, id, aoF, ctx.hollow);
+  const g = mouthCut(g0, id, hfield);
+  lipAttrs(g, id);
+  // which vertices any shape moves (each field at full weight, both sides)
+  const fields = faceFields(id);
+  const P = g.getAttribute('position');
+  const S = g.getAttribute('side');
+  const n = P.count;
+  const moves = new Uint8Array(n);
+  for (let v = 0; v < n; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v), s = S.getX(v);
+    for (const m of MORPHS) {
+      const f = fields[m];
+      if (!f) continue;
+      const d = f(x, y, z, s);
+      if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > 1e-7) {
+        moves[v] = 1;
+        break;
+      }
+    }
+  }
+  // grow the face by FACE_MARGIN rings
+  const I = g.getIndex()!.array;
+  const inFace = new Uint8Array(I.length / 3);
+  let mark = moves;
+  for (let r = 0; r <= FACE_MARGIN; r++) {
+    const next = new Uint8Array(mark);
+    for (let t = 0; t < I.length / 3; t++) {
+      if (mark[I[t * 3]] || mark[I[t * 3 + 1]] || mark[I[t * 3 + 2]]) {
+        inFace[t] = 1;
+        next[I[t * 3]] = next[I[t * 3 + 1]] = next[I[t * 3 + 2]] = 1;
+      }
+    }
+    mark = next;
+  }
+  const face = subMesh(g, (t) => !!inFace[t]);
+  const head = subMesh(g, (t) => !inFace[t]);
+  bakeMorphs(face, id);
+  head.deleteAttribute('side');
+  const out = { head, face };
+  headCache.set(id, out);
+  return out;
+}
+
+/** a brow in head space (side +1 the character's left), with the face's morphs so it rides the forehead */
+function browHead(id: CharId, s: 1 | -1, ctx: FaceCtx) {
+  const A = faceAnchors(id);
+  const g = ctx.meshRigid(browField(id), 0.0007, 0.002, 0.2);
+  // the brow's frame on the face (face.ts placed it so before: browL, a hair proud, turned to the face's normal there)
+  const m = M4()
+    .makeTranslation(A.browL[0] * s, A.browL[1], A.browL[2] + 0.0015)
+    .multiply(M4().makeRotationFromEuler(new THREE.Euler(A.browPitch, A.browYaw * s, 0, 'YXZ')))
+    .multiply(M4().makeScale(s, 1, 1));
+  g.applyMatrix4(m);
+  if (s < 0) {
+    // mirrored: turn the triangles back round
+    const I = g.getIndex()!.array as Uint32Array;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t + 1];
+      I[t + 1] = I[t + 2];
+      I[t + 2] = a;
+    }
+  }
+  g.setAttribute('side', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1));
+  bakeMorphs(g, id);
+  g.deleteAttribute('side');
+  return g;
+}
+
+/** the teeth (upper rigid on the head, lower on the jaw), head space */
+export function teethField(id: CharId, which: 'U' | 'D'): Tagged {
+  const M = mouthFrame(id);
+  const { hw, k } = M;
+  const Tc = TEETH;
+  const T = new Tagged([-hw * 1.2, M.mY - 0.02 * k, M.mZ - 0.05 * k], [hw * 1.2, M.mY + 0.02 * k, M.mZ + 0.01], 0.002);
+  const half = (which === 'U' ? Tc.hwU : Tc.hwD) * hw;
+  const y0 = M.mY + (which === 'U' ? Tc.edgeU : Tc.botD) * k;
+  const y1 = M.mY + (which === 'U' ? Tc.topU : Tc.edgeD) * k;
+  const zf = (x: number) => M.zAt(x * 1.15) - Tc.back * k - (which === 'D' ? Tc.overbite * k : 0);
+  T.add(
+    sdf(
+      (x, y, z) => {
+        // the arc's front face, the band's height, its thickness and its rounded ends
+        const fz = zf(x);
+        const dzf = (z - fz) / Math.sqrt(1 + ((x * 1.15 * 1.15) / Math.max(0.05, M.curve)) ** 2);
+        const slab = Math.abs(dzf + Tc.th * k * 0.5) - Tc.th * k * 0.5;
+        // (the biting edge follows a smile: higher toward the corners, upper and lower)
+        const lift = Tc.smile * k * (x / half) ** 2;
+        const yy = which === 'U' ? y - lift : y - lift;
+        const band = Math.abs(yy - (y0 + y1) / 2) - (y1 - y0) / 2;
+        const ends = Math.abs(x) - half;
+        const r = Tc.round * k;
+        const q = [Math.max(slab + r, 0), Math.max(band + r, 0), Math.max(ends + r, 0)];
+        return Math.hypot(q[0], q[1], q[2]) + Math.min(Math.max(slab + r, band + r, ends + r), 0) - r;
+      },
+      [
+        [-half - 0.003, y0 - 0.003, M.mZ - 0.05 * k],
+        [half + 0.003, y1 + 0.003, M.mZ + 0.005],
+      ],
+    ),
+    0,
+    0,
+    0,
+  );
+  return T;
+}
+/** the teeth's occlusion: darker toward the corners (deep in the cheeks) and the gums (TEETH.shade, .gum) */
+function teethShade(g: THREE.BufferGeometry, id: CharId, which: 'U' | 'D') {
+  const M = mouthFrame(id);
+  const half = (which === 'U' ? TEETH.hwU : TEETH.hwD) * M.hw;
+  const P = g.getAttribute('position'), A = g.getAttribute('ao') as THREE.BufferAttribute;
+  const yEdge = M.mY + (which === 'U' ? TEETH.edgeU : TEETH.edgeD) * M.k, yGum = M.mY + (which === 'U' ? TEETH.topU : TEETH.botD) * M.k;
+  for (let v = 0; v < P.count; v++) {
+    const side = ss(0.25, 1.0, Math.abs(P.getX(v)) / half);
+    const gum = ss(0.3, 1.0, (P.getY(v) - yEdge) / (yGum - yEdge));
+    A.setX(v, A.getX(v) * (1 - TEETH.shade * side) * (1 - TEETH.gum * gum));
+  }
+}
+/** the tongue (on the jaw), head space */
+export function tongueField(id: CharId): Tagged {
+  const M = mouthFrame(id);
+  const { hw, k } = M;
+  const c: V3 = [0, M.mY + TONGUE.y * k, M.zAt(0) - TEETH.back * k - TONGUE.back * k];
+  const T = new Tagged([-hw, M.mY - 0.03 * k, M.mZ - 0.06 * k], [hw, M.mY + 0.01 * k, M.mZ + 0.01], 0.002);
+  T.add(ellipsoid(c, [hw * TONGUE.r[0], TONGUE.r[1] * k, TONGUE.r[2] * k]), 0, 0, 0);
+  // the tip a little rounder and higher
+  T.add(ellipsoid([0, c[1] + 0.0012 * k, c[2] + TONGUE.r[2] * k * 0.7], [hw * TONGUE.r[0] * 0.7, TONGUE.r[1] * k * 0.85, 0.006 * k]), 0, 0.004 * k, 0);
+  return T;
+}
+/** the tongue's pivot (its root, head space) */
+export function tonguePivot(id: CharId): V3 {
+  const M = mouthFrame(id);
+  return [0, M.mY + TONGUE.y * M.k, M.zAt(0) - TEETH.back * M.k - TONGUE.back * M.k - TONGUE.r[2] * M.k * 0.6];
 }

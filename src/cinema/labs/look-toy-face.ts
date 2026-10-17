@@ -19,7 +19,7 @@ import type { CharId } from '../look/toy/rig.ts';
  *                                tender, tired, then the visemes A E I O U MBP FV L TH S)
  *   t = 20..39   three-quarter:  the same
  *   t = 40..59   profile:        the same
- *   &who=june|felix|okafor|ada (default june); &samples=N (default 4); &fov=10&dy=-0.07 (the mouth close)
+ *   &who=june|felix|okafor|ada (default june); &samples=N (default 4); &fov=10&dy=-0.07 (the mouth close); &dx= (aim sideways)
  */
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -28,6 +28,8 @@ const WHO = (q.get('who') ?? 'june') as CharId;
 /** &fov= and &dy= (head-relative aim, m): a closer look (the mouth: &fov=10&dy=-0.07) */
 const FOV = q.has('fov') ? Number(q.get('fov')) : 24;
 const DY = q.has('dy') ? Number(q.get('dy')) : -0.01;
+/** &dx= (head-relative, m, the character's left +): aim off the middle (a mouth corner: &fov=3&dx=0.05&dy=-0.07) */
+const DX = q.has('dx') ? Number(q.get('dx')) : 0;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** the sheet: a name and the face (the old inputs and the channels) */
@@ -103,8 +105,8 @@ const lab: Lab = {
       const az = [0, 0.62, 1.5][view] ?? 0;
       const d = 0.95;
       const pos = h.clone().add(V(Math.sin(az) * d, 0.03, Math.cos(az) * d));
-      const aim = h.clone().add(V(Math.sin(az) * 0.04, DY, Math.cos(az) * 0.04));
-      cin.shot(pos.add(V(0, DY, 0)), aim, { fov: FOV, aperture: 0.002 });
+      const aim = h.clone().add(V(Math.sin(az) * 0.04 + DX, DY, Math.cos(az) * 0.04));
+      cin.shot(pos.add(V(DX, DY, 0)), aim, { fov: FOV, aperture: 0.002 });
       cin.scene.background = new THREE.Color(0x0c0e12);
       const G = cin.grade;
       G.exposure = 1.0;

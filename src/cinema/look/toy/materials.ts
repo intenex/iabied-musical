@@ -11,9 +11,10 @@ import * as THREE from 'three';
  *             knit   chunky knit stitches + ribbed bands (attribute `knit` = mask, phase)
  *             twill  a fine woven diagonal (overshirt), jersey (T-shirt)
  *             hair   sculpted hair: soft anisotropic-ish sheen bands, no strands
- *             face   blush, a lip tint and THE MOUTH: a soft dark opening drawn
- *                    in the shader from 8 continuous parameters (FaceUniforms),
- *                    crisp at any zoom, with an inward lip bevel, teeth and tongue.
+ *             face   blush, stubble, the lips' tint (attribute `lipc`, sculpt-face.ts) and
+ *                    THE MOUTH'S INSIDE: the face is two-sided and its back faces (the
+ *                    head's inside, seen through the parted lips) shade as the mouth's
+ *                    wet dark (MOUTH_IN); the lips, teeth and tongue are geometry.
  * eyeMaterial()     glossy painted eyeballs: iris, pupil, limbal ring, a soft lid
  *                   shadow, and crisp catchlights that always find the camera.
  *
@@ -54,6 +55,8 @@ export interface FaceUniforms {
   uStubbleCol: { value: THREE.Color };
   /** how far (head-space units) the jaw drops at open = 1 (the chin moves: the silhouette changes) */
   uJaw: { value: number };
+  /** the lip line (sculpt-face.ts MOUTH): its height at the middle, its rise at the corners, the mouth's half-width */
+  uMouthLine?: { value: THREE.Vector4 };
 }
 export function faceUniforms(o: { mouth: [number, number, number]; hw: number; curve: number; blush: number; blushAmt: number; lip: number; lipAmt: number; stubble?: number; stubbleCol?: number; noseY?: number; jaw?: number }): FaceUniforms {
   return {
@@ -68,6 +71,7 @@ export function faceUniforms(o: { mouth: [number, number, number]; hw: number; c
     uStubble: { value: new THREE.Vector2(o.stubble ?? 0, o.noseY ?? 0.09) },
     uStubbleCol: { value: new THREE.Color(o.stubbleCol ?? 0x3a2a24) },
     uJaw: { value: o.jaw ?? 0.008 },
+    uMouthLine: { value: new THREE.Vector4(o.mouth[1], 0, o.hw, 0) },
   };
 }
 export function setMouth(F: FaceUniforms, m: MouthShape) {
@@ -95,6 +99,8 @@ export interface VinylOpts {
   skinned?: boolean;
   medium?: Medium;
   face?: FaceUniforms;
+  /** with face: all of it is the mouth's inside (the mouth's bag, face.ts; drawn BackSide, where three.js flips gl_FrontFacing) */
+  mouthIn?: boolean;
   /** the geometry carries a `knit` attribute (ribbed bands) */
   knitAttr?: boolean;
   env?: THREE.Texture;
@@ -146,8 +152,17 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
   return normalize(abs(det) * surf_norm - g);
 }
 #ifdef TOY_FACE
+// the mouth's inside (linear colours): by the lips, deep in; the lips' tint strength (× FACE lipAmt)
+#define MOUTH_IN_NEAR vec3(0.16, 0.035, 0.035)
+#define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
+#define MOUTH_IN_LIP 1.25
+// the closed lips' line: its half-width (head units) and how dark
+#define MOUTH_LINE_W 0.0011
+#define MOUTH_LINE_DARK 0.55
 uniform vec4 uMouthA; uniform vec4 uMouthB; uniform vec4 uMouthC; uniform float uMouthCurve;
 uniform vec4 uBlush; uniform vec3 uBlushCol; uniform vec3 uLip; uniform float uLipAmt; uniform vec2 uStubble; uniform vec3 uStubbleCol; uniform float uJaw;
+uniform vec4 uMouthLine;
+varying float vLipC;
 // the mouth's outline in face coordinates (metres): F < 0 inside the opening
 void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, out float mid) {
   float open = uMouthA.x, wide = uMouthA.y, smile = uMouthA.z, rnd = uMouthA.w;
@@ -174,6 +189,8 @@ varying vec3 vRest;
 varying vec3 vRestN;
 #ifdef TOY_FACE
 uniform vec4 uMouthA; uniform vec4 uMouthC; uniform float uJaw;
+attribute float lipc;
+varying float vLipC;
 #endif
 #ifdef TOY_AO
 attribute float ao;
@@ -189,14 +206,7 @@ const VERT_BODY = /* glsl */ `
 vRest = position;
 vRestN = normal;
 #ifdef TOY_FACE
-{
-  // the jaw drops with the mouth: everything below the lip line moves down, fading out at the cheeks and
-  // the throat, so the chin's silhouette opens on the vowels
-  float wy = smoothstep(uMouthC.y + 0.002, uMouthC.y - 0.014, position.y) * smoothstep(-0.035, 0.0, position.y);
-  float wx = 1.0 - smoothstep(0.04, 0.095, abs(position.x));
-  float wz = smoothstep(uMouthC.z - 0.09, uMouthC.z - 0.04, position.z);
-  transformed.y -= uJaw * uMouthA.x * wy * wx * wz;
-}
+vLipC = lipc;
 #endif
 #ifdef TOY_AO
 vAO = ao;
@@ -238,6 +248,8 @@ const FRAG_COLOR = /* glsl */ `
 #endif
   float toyMouthIn = 0.0;
   float toyBevel = 0.0;
+  float toyLipGloss = 0.0;
+  float toyInside = 0.0;
 #ifdef TOY_FACE
   {
     vec2 p = vRest.xy - uMouthC.xy;
@@ -257,43 +269,28 @@ const FRAG_COLOR = /* glsl */ `
       float dots = step(0.55, toyHash(floor(vRest * 1500.0)));
       diffuseColor.rgb = mix(diffuseColor.rgb, uStubbleCol, st * (0.3 + 0.22 * dots));
     }
-    float F, top, bot, w, mid;
-    toyMouth(p, F, top, bot, w, mid);
-    // lip tint: a soft shape round the opening, fuller on the lower lip
-    float lipD = length(vec2(p.x / (w * 1.08 + 0.002), (p.y - (top + bot) * 0.5 + 0.0012) / (max(top - bot, 0.0) * 0.5 + 0.0042)));
-    float lipM = (1.0 - smoothstep(0.82, 1.0, lipD)) * uLipAmt * front;
-    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, lipM);
-    // the closed line: tapered, a little heavier when pressed, past the corners a touch
-    float sx = abs(p.x) / w;
-    float th = mix(0.00095, 0.00035, smoothstep(0.2, 1.12, sx)) * (1.0 + 0.7 * uMouthB.x);
-    float lineD = max(abs(p.y - mid) - th, sx - 1.12);
-    float open = max(top - bot, 0.0);
-    float D = min(F, lineD);
-    float fw = max(fwidth(D), 1e-6);
-    float m = (1.0 - smoothstep(-fw, fw, D)) * front;
-    // inside: dark at the top (under the lip) to a warmer red, tongue, top teeth
-    float tt = clamp((top - p.y) / max(open, 1e-4), 0.0, 1.0);
-    vec3 inner = mix(vec3(0.05, 0.012, 0.016), vec3(0.2, 0.045, 0.05), tt * tt);
-    float tq = length(vec2(p.x / (0.66 * w), (p.y - bot) / max(open * 0.62 * uMouthB.w, 1e-5)));
-    float tongue = (1.0 - smoothstep(0.9, 1.0, tq)) * step(0.0005, open) * step(0.01, uMouthB.w);
-    vec3 tcol = vec3(0.62, 0.2, 0.22) * (0.75 + 0.35 * smoothstep(1.0, 0.2, tq));
-    inner = mix(inner, tcol, tongue);
-    float teethH = (0.0026 + 0.0012 * uMouthB.y) * uMouthB.z;
-    float te = (top - p.y) - teethH;
-    float tw = abs(p.x) - w * 0.74;
-    float teethD = max(te, tw);
-    float fwT = max(fwidth(teethD), 1e-6);
-    float teeth = (1.0 - smoothstep(-fwT, fwT, teethD)) * step(0.0003, open);
-    vec3 tc = vec3(0.92, 0.9, 0.86) * (0.8 + 0.2 * smoothstep(-teethH, 0.0, -te));
-    inner = mix(inner, tc, teeth);
-    // inside the opening vs the line (the line is a dark crease)
-    float inOpen = 1.0 - smoothstep(-fw, fw, F);
-    vec3 crease = mix(diffuseColor.rgb * 0.25, vec3(0.07, 0.02, 0.025), 0.6);
-    vec3 mc = mix(crease, inner, inOpen);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mc, m);
-    toyMouthIn = m * (1.0 - teeth * 0.6);
-    // the lips roll in toward the opening
-    toyBevel = front * (exp(-max(F, 0.0) / 0.0016) * step(0.0004, open) + exp(-max(lineD, 0.0) / 0.0009) * 0.35);
+    // the lips' tint (the sculpted lips, sculpt-face.ts) and a wetter sheen on them
+    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, clamp(vLipC, 0.0, 1.0) * uLipAmt * MOUTH_IN_LIP);
+    toyLipGloss = clamp(vLipC, 0.0, 1.0);
+    {
+      // the line where the lips meet: a soft dark crease (shut, it's the mouth's line; parted, the lips' wet inner edge)
+      float lx = vRest.x / uMouthLine.z;
+      float dl = abs(vRest.y - (uMouthLine.x + uMouthLine.y * lx * lx));
+      float along = 1.0 - smoothstep(0.9, 1.08, abs(lx));
+      float crease = (1.0 - smoothstep(0.0, MOUTH_LINE_W, dl)) * along * front;
+      diffuseColor.rgb *= 1.0 - MOUTH_LINE_DARK * crease;
+    }
+#ifdef TOY_MOUTH_IN
+    if (true) {
+#else
+    if (!gl_FrontFacing) {
+#endif
+      // THE MOUTH'S INSIDE: the head's inside seen through the parted lips, a wet dark red by the lips going to near black
+      float dm = length((vRest - vec3(uMouthC.x, uMouthC.y - 0.004, uMouthC.z - 0.004)) * vec3(0.6, 1.0, 1.0));
+      diffuseColor.rgb = mix(MOUTH_IN_NEAR, MOUTH_IN_DEEP, smoothstep(0.003, 0.03, dm));
+      toyMouthIn = 1.0;
+      toyInside = 1.0;
+    }
   }
 #endif
 `;
@@ -398,6 +395,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   if (medium === 'check') defines.TOY_CHECK = '';
   if (medium === 'terry') defines.TOY_TERRY = '';
   if (o.face) defines.TOY_FACE = '';
+  if (o.face && o.mouthIn) defines.TOY_MOUTH_IN = '';
   if (medium === 'knit' && !o.knitAttr) defines.TOY_KNIT_NOATTR = '';
   const uniforms = {
     toyWrap: { value: o.wrap ?? 0.3 },
@@ -431,7 +429,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
       .replace('#include <common>', `#include <common>\n${GLSL_COMMON}`)
       .replace('#include <lights_physical_pars_fragment>', LIGHTS_CHUNK)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, toyMouthIn);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1.0 - 0.28 * toyLipGloss), 1.0, toyMouthIn);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)
       .replace(
         '#include <lights_fragment_end>',
@@ -456,6 +454,9 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   reflectedLight.indirectDiffuse *= vAO;
   reflectedLight.indirectSpecular *= vAO * vAO;
 #endif
+  // (inside the mouth only what comes in through the lips: little of the room's light)
+  reflectedLight.indirectDiffuse *= 1.0 - 0.75 * toyInside;
+  reflectedLight.directDiffuse *= 1.0 - 0.5 * toyInside;
   reflectedLight.directSpecular *= 1.0 - toyMouthIn;
   reflectedLight.indirectSpecular *= 1.0 - toyMouthIn;
 #ifdef USE_CLEARCOAT
