@@ -186,19 +186,21 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 // THE SKIN'S CREASES (head units of bump height at full weight): the forehead's folds over a lifted inner brow, the knit's
 // upright lines between the brows, crow's feet and the crease under the lower lid with a squint or a cheek's push, the
 // nose's bridge wrinkled, the chin's dimpling as it pushes up. They ride the skin (vRest is the rest position)
-#define WRK_FOREHEAD 0.0005
-#define WRK_KNIT 0.0008
-#define WRK_CROW 0.00045
-#define WRK_UNDER 0.0005
-#define WRK_NOSE 0.0004
+// (broad and soft, a vinyl fold's roll: hairline creases read as cracks or whiskers, the director at 5bcf6773)
+#define WRK_FOREHEAD 0.0008
+#define WRK_KNIT 0.0016
+#define WRK_CROW 0.0007
+#define WRK_UNDER 0.0009
+#define WRK_NOSE 0.0006
 #define WRK_CHIN 0.0003
 float toyWrinkles(vec3 p) {
   float k = uBrowGeo.w, xin = uBrowGeo.x, by = uBrowGeo.y, bl = uBrowGeo.z;
   float ax = abs(p.x);
-  bool L = p.x > 0.0;
-  float inUp = L ? uWrinkA.x : uWrinkA.y;
-  float dn = L ? uWrinkA.z : uWrinkA.w;
-  float sq = L ? uWrinkB.x : uWrinkB.y;
+  // (the sides blend across the middle: switched at x = 0, a one-sided knit drew a hard line up the forehead)
+  float sL = smoothstep(-0.006 * k, 0.006 * k, p.x);
+  float inUp = mix(uWrinkA.y, uWrinkA.x, sL);
+  float dn = mix(uWrinkA.w, uWrinkA.z, sL);
+  float sq = mix(uWrinkB.y, uWrinkB.x, sL);
   float h = 0.0;
   if (inUp > 0.001) {
     // the forehead folds over the inner brow, arching up toward the middle
@@ -206,14 +208,14 @@ float toyWrinkles(vec3 p) {
     float mx = 1.0 - smoothstep(bl * 0.2, bl * 0.85, abs(ax - cx));
     float yy = p.y - by + 0.35 * (ax - cx) * (ax - cx) / bl;
     float my = smoothstep(0.007 * k, 0.012 * k, yy) * (1.0 - smoothstep(0.028 * k, 0.042 * k, yy));
-    float folds = 0.5 - 0.5 * cos(6.2831853 * yy / (0.0085 * k));
+    float folds = 0.5 - 0.5 * cos(6.2831853 * yy / (0.013 * k));
     h -= WRK_FOREHEAD * min(inUp, 1.2) * mx * my * folds;
   }
   if (dn > 0.001) {
     // the knit: two short upright creases between the brows
     // (soft and a little bowed: a hairline crease read as a scratch)
     float xc = 0.0068 * k + 0.12 * (p.y - by + 0.004 * k);
-    float lx = 1.0 - smoothstep(0.0, 0.0024 * k, abs(ax - xc));
+    float lx = 1.0 - smoothstep(0.0, 0.007 * k, abs(ax - xc));
     float ly = smoothstep(by - 0.017 * k, by - 0.009 * k, p.y) * (1.0 - smoothstep(by + 0.0 * k, by + 0.011 * k, p.y));
     h -= WRK_KNIT * min(dn, 1.2) * lx * lx * ly;
   }
@@ -223,7 +225,7 @@ float toyWrinkles(vec3 p) {
     vec2 d = vec2(ax, p.y) - c;
     float r = length(d);
     float ang = atan(d.y, d.x);
-    float rays = pow(0.5 + 0.5 * cos(ang * 10.0 + 0.6), 6.0);
+    float rays = pow(0.5 + 0.5 * cos(ang * 6.0 + 0.4), 2.0);
     float mr = smoothstep(0.0015 * k, 0.004 * k, r) * (1.0 - smoothstep(0.009 * k, 0.015 * k, r)) * (1.0 - smoothstep(0.75, 1.15, abs(ang)));
     h -= WRK_CROW * min(sq, 1.3) * rays * mr;
     // the crease under the lower lid, as the cheek pushes up into it
@@ -232,14 +234,14 @@ float toyWrinkles(vec3 p) {
     float ring = abs(length(e) - uEyeGeo.z * 1.12);
     float below = 1.0 - smoothstep(uEyeGeo.y - uEyeGeo.z * 0.85, uEyeGeo.y - uEyeGeo.z * 0.5, p.y);
     float span = 1.0 - smoothstep(uEyeGeo.z * 0.45, uEyeGeo.z * 0.8, abs(ax - uEyeGeo.x));
-    h -= WRK_UNDER * min(sq, 1.3) * (1.0 - smoothstep(0.0, 0.0022 * k, ring)) * below * span;
+    h -= WRK_UNDER * min(sq, 1.3) * (1.0 - smoothstep(0.0, 0.006 * k, ring)) * below * span;
   }
   if (uWrinkB.z > 0.001) {
     // the nose's bridge: short crosswise wrinkles under the brows' middle
     float lx = 1.0 - smoothstep(0.004 * k, 0.012 * k, ax);
     float yy = p.y - (uEyeGeo.y + 0.002 * k);
     float ly = 1.0 - smoothstep(0.004 * k, 0.012 * k, abs(yy));
-    h -= WRK_NOSE * min(uWrinkB.z, 1.2) * lx * ly * (0.5 - 0.5 * cos(6.2831853 * yy / (0.004 * k)));
+    h -= WRK_NOSE * min(uWrinkB.z, 1.2) * lx * ly * (0.5 - 0.5 * cos(6.2831853 * yy / (0.007 * k)));
   }
   if (uWrinkB.w > 0.001) {
     // the chin's dimpling as it pushes up

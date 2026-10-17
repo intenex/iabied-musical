@@ -779,7 +779,8 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const wi = 1 - ss(0, 1, u);
       const w = 0.5 + 0.5 * wi;
       const g = (1 - ss(xin * 0.5, xin, x)) * m;
-      return [-BROW.knit * k * wi * m, -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
+      // (the pull to the middle stops at the middle: crossing it, the two sides folded over into a hairline up the forehead)
+      return [-BROW.knit * k * wi * m * ss(0, 0.014 * k, x), -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
     },
     chinRaise: (x, y, z, s) => {
       // the chin pushes up and bunches, the lower lip pouts up and out (its edge held on the line: LIP_SEAL)
