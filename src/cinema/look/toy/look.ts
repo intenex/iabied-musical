@@ -316,6 +316,13 @@ const FIXED_INSERTS: Record<string, { pos: [number, number, number]; normal: [nu
 const FIXED_INSERT = { margin: 1.45, swing: 0.18, tilt: 0.08, fovLand: 28, fovPort: 34 };
 /** an over-the-shoulder whose pair's line turns more than `turn` (rad) across its plan's samples holds its camera still */
 const OTS_HOLD = { turn: 0.6 };
+/**
+ * a shot resumed after a cut-away this short or shorter (s): the same kind on the same subject two shots back, someone
+ * else's shot between (a reaction cut, director.ts REACT). Unless it's pinned itself, it plays its first part's plan and
+ * master, held at the framing that part ended on: the editing convention cuts back to the same framing (A/B/A), the
+ * director, 2026-10-17
+ */
+const RESUME_CUT = 3.0;
 /** an over-the-shoulder's foreground head: its radius at most this share of the half-width (a soft sliver) */
 const OTS_SLIVER = 0.16;
 /**
@@ -998,6 +1005,16 @@ class ToyLook implements Look {
 
   private wideCache = new Map<string, CamPose>();
   /** the master for this shot (see pickWide), chosen once per shot */
+  /** the first part of a shot resumed after a short cut-away (RESUME_CUT), or null */
+  private resumeOf(sh: { kind: string; t0: number; subject?: string }) {
+    if (sh.kind === 'insert' || sh.kind === 'establish') return null;
+    const S = this.scene.director.shots;
+    const i = S.findIndex((s) => s.t0 === sh.t0);
+    if (i < 2) return null;
+    const a = S[i - 2], b = S[i - 1];
+    if (a.kind !== sh.kind || (a.subject ?? '') !== (sh.subject ?? '') || (b.subject ?? '') === (sh.subject ?? '') || b.t1 - b.t0 > RESUME_CUT) return null;
+    return a;
+  }
   private chooseWide(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): CamPose {
     // (a wrapped kitchen's master is the frame the overture lands on, handed over as the set's wide: 00's last shot
     // cheats its faces to 01's opening lens. Neither a pin nor the search replaces it: d6d6e7a1's book-00 master, read
@@ -1006,6 +1023,16 @@ class ToyLook implements Look {
     const key = `${f.shot.t0}|${P}`;
     const hit = this.wideCache.get(key);
     if (hit) return hit;
+    // (a shot resumed after a reaction cut keeps its first part's master, unless it has a pin of its own, a master's or a
+    // plan's: RESUME_CUT)
+    const r = FORCE_CAM ? null : this.resumeOf(f.shot);
+    const at = { asp: P ? 'port' : 'land', kind: f.shot.kind, t0: f.shot.t0, i: this.scene.director.shots.findIndex((s) => s.t0 === f.shot.t0) };
+    const own = approvedFor(APPROVED_WIDES[this.scene.id], at) ?? approvedFor(APPROVED_PLANS[this.scene.id], { ...at, subject: f.shot.subject ?? '' });
+    if (r && !own) {
+      const first = this.chooseWide({ ...frameAtT(f, r.t0), shot: { ...r, u: 0 } }, cams, P, aspect);
+      this.wideCache.set(key, first);
+      return first;
+    }
     const best = pickWide(this.scene, f.shot, cams, aspect);
     if (DEBUG_CAM) console.warn(`[toy-wide] ${f.shot.kind} ${f.shot.t0.toFixed(2)} pos ${best.pos.toArray().map((x) => x.toFixed(2))} fov ${best.fov.toFixed(1)}`);
     this.wideCache.set(key, best);
@@ -1280,6 +1307,18 @@ class ToyLook implements Look {
       plan.approved = true;
       if (q.base) plan.base = { pos: V(q.base.pos[0], q.base.pos[1], q.base.pos[2]), target: V(q.base.target[0], q.base.target[1], q.base.target[2]), fov: q.base.fov, focus: Math.hypot(q.base.pos[0] - q.base.target[0], q.base.pos[1] - q.base.target[1], q.base.pos[2] - q.base.target[2]) };
       if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} ${JSON.stringify(plan)} approved`);
+      return plan;
+    }
+    // (a shot resumed after a reaction cut plays its first part's plan, held where that part ended: RESUME_CUT)
+    const r = FORCE_CAM ? null : this.resumeOf(sh);
+    if (r) {
+      const pa = this.shotPlanIn({ ...frameAtT(f, r.t0), shot: { ...r, u: 0 } }, ctx, cams, P, aspect);
+      Object.assign(plan, pa);
+      if (pa.ots) plan.ots = { ...pa.ots };
+      if (pa.adj) plan.adj = { ...pa.adj, ang: swingAt(pa.adj, r.t1), keys: undefined };
+      if (pa.sideAt) plan.sideAt = pa.sideAt.clone();
+      if (pa.otsHold) plan.otsHold = pa.otsHold.clone();
+      if (DEBUG_CAM) console.warn(`[toy-plan] ${kind} ${sh.subject} ${sh.t0.toFixed(2)} resumes ${r.t0.toFixed(2)} ${JSON.stringify(plan)}`);
       return plan;
     }
     // (the cast is posed for the plan's samples with the eye-line cheat of the shot's first frame, on the marks' heads:
