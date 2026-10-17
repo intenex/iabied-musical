@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { HAND_BONES, HANDS, buildHand, handBindJoints, poseHand, type FingerPose } from '../look/toy/hands.ts';
 import { vinyl } from '../look/toy/materials.ts';
 import { FAMILY } from '../look/toy/rig.ts';
+import { CUP_GRIP, CUP_HOLD_FINGERS, cupAxis, type CupKind } from '../look/toy/character.ts';
 
 /**
  * THE TOY HAND LAB: the shared five-finger hand (src/cinema/look/toy/hands.ts) on its own, in every preset, for look-dev.
@@ -15,8 +16,9 @@ import { FAMILY } from '../look/toy/rig.ts';
  *   t = 1      the same, the palms
  *   t = 2      the same, from the thumb's side
  *   t = 3..13  each preset (HANDS order) close, three-quarter from the back
- *   t = 14..16 round the glass, a mug, the carton (the cup grips, perform.ts CUP_FINGERS)
+ *   t = 14..16 round the glass, a mug, the carton (character.ts cupHold: CUP_HOLD_FINGERS round cupAxis), the fingers' side
  *   t = 17     flat on the table (TABLE_FINGERS), from the front and above
+ *   t = 18..20 the cups from the thumb's side (through the clear glass), 21..23 from above
  * &samples=N (default 4)
  */
 
@@ -26,12 +28,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the hand's world scale (a figure's S × DIMS.hand) */
 const K = 1.5;
 const NAMES = Object.keys(HANDS) as (keyof typeof HANDS)[];
-/** the cup grips as perform.ts has them (hand space grip position, the cup's world radius, the fingers) */
-const CUPS: { pos: [number, number, number]; r: number; f: FingerPose }[] = [
-  { pos: [0.002, -0.0377, 0.03], r: 0.037, f: { curl: [0.78, 0.8, 0.84], tip: 0.95, spread: 0.0, thumb: 0.6, thumbCurl: 0.2 } },
-  { pos: [0.002, -0.0417, 0.03], r: 0.043, f: { curl: [0.74, 0.78, 0.82], tip: 0.95, spread: 0.0, thumb: 0.85, thumbCurl: 0.35 } },
-  { pos: [0.002, -0.0477, 0.028], r: 0.052, f: { curl: [0.58, 0.6, 0.64], tip: 0.95, spread: 0.0, thumb: 0.5, thumbCurl: 0.15 } },
-];
+/** the cup grips (character.ts cupHold at this lab's hand scale) */
+const CUPS: CupKind[] = ['cupS', 'cupM', 'cupL'];
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
 
 interface LabHand {
@@ -40,6 +38,8 @@ interface LabHand {
 }
 let hands: LabHand[] = [];
 let cup: THREE.Mesh;
+let cupClear: THREE.MeshPhysicalMaterial;
+let cupSolid: THREE.Material;
 let table: THREE.Mesh;
 
 function makeHand(g: THREE.BufferGeometry, m: THREE.Material, scene: THREE.Object3D): LabHand {
@@ -80,7 +80,7 @@ function place(h: LabHand, at: THREE.Vector3, z: THREE.Vector3, y: THREE.Vector3
 }
 
 const lab: Lab = {
-  duration: 18,
+  duration: 24,
   async setup(cin: Cinema) {
     const r = cin.renderer;
     r.shadowMap.enabled = true;
@@ -95,7 +95,9 @@ const lab: Lab = {
     back.position.set(0, 0, -1.2);
     back.receiveShadow = true;
     cin.scene.add(back);
-    cup = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64), vinyl({ color: 0xa8c8d8, rough: 0.2, coat: 0.6, sheen: 0, env, envI: 0.5 }));
+    cupSolid = vinyl({ color: 0xd0674c, rough: 0.35, coat: 0.55, sheen: 0, env, envI: 0.5 });
+    cupClear = new THREE.MeshPhysicalMaterial({ color: 0xdfeef5, roughness: 0.08, transparent: true, opacity: 0.32, envMap: env, envMapIntensity: 0.6, depthWrite: false });
+    cup = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64), cupSolid);
     cup.castShadow = cup.receiveShadow = true;
     cin.scene.add(cup);
     table = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.8), vinyl({ color: 0xd8b48a, rough: 0.55, coat: 0.3, env, envI: 0.3 }));
@@ -142,19 +144,26 @@ const lab: Lab = {
         poseLab(h, HANDS[NAMES[i]]);
         place(h, V(0, -0.075, 0), V(0, 1, 0.1), V(0.5, 0, 1));
         cam = { pos: V(0.1, 0.03, 0.3), target: V(0, 0.0, 0), fov: 26 };
-      } else if (view <= 16) {
-        const c = CUPS[view - 14];
+      } else if (view <= 16 || view >= 18) {
+        const ci = view <= 16 ? view - 14 : (view - 18) % 3;
+        const look = view <= 16 ? 'fingers' : view <= 20 ? 'thumb' : 'above';
+        const kind = CUPS[ci];
+        const ax = cupAxis(kind, K);
         const h = hands[0];
-        poseLab(h, c.f);
-        // the cup upright, its axis along the hand's X (the thumb side up), the hand round its side
+        poseLab(h, { ...CUP_HOLD_FINGERS[kind], wrap: { y: ax.y, z: ax.z, r: ax.r } });
+        // the cup upright, its axis along the hand's X (the thumb side up), the hand round its side: fingers along -Z, the
+        // back of the hand toward +X (so the fingers wrap the cup's -Z side and the thumb its +Z side)
         place(h, V(0, 0, 0), V(0, 0, -1), V(1, 0, 0));
         h.frame.updateMatrixWorld(true);
-        const axisAt = V(...c.pos).applyMatrix4(h.frame.matrixWorld);
+        const axisAt = V(ax.x, ax.y, ax.z).applyMatrix4(h.frame.matrixWorld);
         cup.visible = true;
-        // (the cup's top level with the middle of the hand: from above, the fingers' wrap against its rim)
-        cup.scale.set(c.r, 0.1, c.r);
-        cup.position.copy(axisAt).add(V(0, -0.05, 0));
-        cam = { pos: axisAt.clone().add(V(-0.02, 0.36, 0.06)), target: axisAt.clone().add(V(0.0, 0, -0.01)), fov: 30 };
+        cup.material = kind === 'cupS' ? cupClear : cupSolid;
+        const rw = CUP_GRIP[kind].r;
+        const ht = kind === 'cupS' ? 0.115 : kind === 'cupM' ? 0.1 : 0.2;
+        cup.scale.set(rw, ht, rw);
+        cup.position.copy(axisAt).add(V(0, ht * 0.02, 0));
+        const off = look === 'fingers' ? V(0.06, 0.05, -0.26) : look === 'thumb' ? V(-0.06, 0.06, 0.26) : V(-0.03, 0.3, 0.02);
+        cam = { pos: axisAt.clone().add(off), target: axisAt.clone().add(V(0.02, 0.0, 0)), fov: 28 };
       } else {
         const h = hands[0];
         poseLab(h, TABLE_FINGERS);

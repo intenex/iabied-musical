@@ -35,6 +35,22 @@ The Pixar pass's acting (rubric rows 3, 4, 5, 8, 9): what every character does a
 - **poses.ts**: `SEAT_LEGS`, each character sits their own way (June's feet tucked back and close, Felix's right leg out).
 - Checks: `<M>/pixar-acting/tools/sched.mts <NN>` (the strokes and their words), `rest.mts <NN>` (the rest schedule), `stages.mts` (a wrist through the pose stages), `strobe.sh` (a focused strobe/jump QA), `qa3.sh` (QA 01/14/16 and the diff against pixar-keeper's baseline).
 
+## pixar-body now
+
+The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume note: [pixar/pixar-body.md](pixar/pixar-body.md).
+
+**The hand** (`hands.ts`; the lab `look-toy-hands`, see its header for the views):
+- Five fingers, three segments each, 16 bones; `FingerPose` with per-finger `curl`, `joints`, `fan`, the thumb's `thumb`/`thumbCurl` or its own `thumbRot`/`thumbJoints`. `mixFingers` blends any two poses (wraps by their solved joints, fans and thumb turns).
+- **Holding a cup** (`HAND_WRAP`, `FingerPose.wrap`): Pixar's glass hold. The index and middle wrap the wall, pads pressed `press` into it; the ring rides `lift` off it half-curled (`tipK`); the pinky lifts away; each finger fanned on its own (`fan`), a stepped fan up the wall. The thumb's metacarpal is aimed along the tangent from its root to the wall on the wrist's side (`thumbRise` above its root), turned so it flexes about the cup's axis, then each phalanx closes until it touches: its pad on the far side from the fingers.
+- **Cups per hand** (`character.ts` `CUP_GRIP`, `cupAxis`, `ToyCharacter.cupHold(kind)`): each character's hand is its own size (S × DIMS.hand), so the cup's axis and wall are solved per hand from the cup's world radius; `gripWorld`/`gripLocal` use the same. `CUP_WRAP` and the cups in `GRIPS` are the static values at a hand scale of 1.5.
+- **The pinch** (`HANDS.pinch`, `GRIPS.pinch`): the index curled onto the thumb's tip, the others lifted in a stepped fan above the meeting; the page passes between the two tips.
+- **Thumbs that lie on the fingers** (`HANDS.wrap`, `.fist`, `.point`): opposition and curl chosen so the thumb rests on the curled fingers, never through them (the QA's finger-through).
+
+**Edit recipes:**
+- A finger sits too far into or off a cup: `HAND_WRAP.press` (the index and middle) or `.lift` (each finger). More or less fan: `HAND_WRAP.fan`.
+- The thumb higher or lower on a cup: `HAND_WRAP.thumbRise`. The hand further round a cup: `CUP_GRIP.<cup>.z`.
+- Check any of it: `npx tsx render/frames.ts --lab look-toy-hands --video easy-3d --at 14,15,18,19,21,22 --out <dir>` (the cups from the fingers' side, the thumb's side and above); in a scene, 01 at 93.27 (the glass) and 16 at 46.42 (the mug).
+
 ## toy-cloth now
 
 Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin- and cloth-through findings come from toy-props; I send it a hash to re-check.

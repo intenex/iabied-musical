@@ -25,6 +25,12 @@ import type { V3 } from './rig.ts';
  *   tip, spread, thumb (opposition: across under the palm), thumbCurl  as before
  *   joints [[mcp, pip, dip] × 4]         per-joint override (rad), for a finger the acting poses itself
  *   cascade                              each finger from the index curls this much more than the one before
+ *   fan [× 4]                            each finger's own fan (rad), over spread's
+ *   thumbRot, thumbJoints                the thumb's root turn (a quaternion) and its two bends, over thumb and thumbCurl
+ *   wrap {y, z, r}                       a hand round a cylinder, Pixar's way (HAND_WRAP): the index and middle on it, the ring
+ *                                        half-curled, the pinky lifted, the thumb's pad on the far side; character.ts cupHold
+ *                                        gives each hand its own round the glass, a mug, the carton
+ *   mixFingers blends any two (a wrap by its solved joints, fans and thumb turns), so a reach into a grip never pops.
  *
  *   QA and contact use handCapsules (hand space, posed): the palm's rods and every segment as a tapered capsule.
  */
@@ -91,6 +97,12 @@ export interface FingerPose {
   joints?: number[][];
   /** wrap the fingers and thumb round a cylinder (its axis along the hand's X at y, z; radius r; hand space): HAND_WRAP */
   wrap?: { y: number; z: number; r: number };
+  /** each finger's fan (rad about +Y, + toward the thumb; index, middle, ring, pinky), over `spread` and a wrap's (mixFingers sets it) */
+  fan?: number[];
+  /** the thumb's turn at its root (a quaternion x, y, z, w; hand space, from the bind), over `thumb` (a wrap's and mixFingers set it) */
+  thumbRot?: number[];
+  /** the thumb's middle and end joints' bends (rad), over `thumbCurl` (a wrap's and mixFingers set it) */
+  thumbJoints?: number[];
 }
 
 // ------------------------------------------------------------------ math (no allocation-heavy helpers in the hot path)
@@ -219,12 +231,28 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
 }
 
 /**
- * HAND_WRAP: fingers round a cylinder (a fingertip grip: the pinky lifted, `pinky` its joints; the others fanned by `fan`) (FingerPose.wrap: its axis along the hand's X at (y, z), radius r, hand space): every
- * finger joint lands on the wall, each segment a chord (a joint bends at most `reach`); the skin (`skin`, sculpt units)
- * sits just on the wall. The thumb takes the opposition and curl nearest the pose's that keep it on the wall, not in it (a
- * `grid`² search round them).
+ * HAND_WRAP: a hand round a cylinder (FingerPose.wrap: its axis along the hand's X at (y, z), radius r, hand space), held the
+ * way Pixar holds a glass (ref turningred 79.09, 48.52): the index and middle do the work, the ring rides half-curled just off
+ * the wall, the pinky lifts away with a gap, and the thumb comes round the other side, its pad pressed to the wall opposite
+ * them. Each finger's joints land on the wall (each segment a chord; a joint bends at most `reach`), the working pads pressed
+ * `press` into it (contact, not a hover).
+ *   fan     each finger's fan in the grip (rad about +Y, + toward the thumb): a stepped fan up the wall, never a stack
+ *   lift    how far off the wall each finger rides; `tipK` × its middle and end joints (the ring half-curled, the pinky lifted)
+ *   thumb   its metacarpal reaches from the heel to the wall `thumbRise` above its root, on the wrist's side of the cup (its
+ *           phalanges then curl round the wall, flexing about the cup's axis: an opposed thumb, its pad on the far side from
+ *           the fingers); each phalanx closes until it touches (searched in `thumbStep`s): a grip closing on the glass.
+ * (the four fingers wrapped alike with the thumb along the top of the cup read as "a bunch of bananas", critic r2: and the
+ * thumb's own opposition, a roll under the palm, could only lay it up the side of the cup, into it: 01's glass, 16's mug)
  */
-export const HAND_WRAP = { reach: 1.7, skin: 0.0004, grid: 14, thumbRange: [-0.4, 1.3] as [number, number], fan: 0.1, pinky: [0.55, 0.5, 0.3] as [number, number, number] };
+export const HAND_WRAP = {
+  reach: 1.7,
+  press: 0.0003,
+  fan: [0.22, 0.05, -0.13, -0.4] as [number, number, number, number],
+  lift: [0, 0, 0.0028, 0.0036] as [number, number, number, number],
+  tipK: [0.85, 1, 0.5, 0.8] as [number, number, number, number],
+  thumbRise: 0.012,
+  thumbStep: 0.02,
+};
 
 /** a point's distance outside a capsule, against a cylinder (axis along X at cy, cz, radius R): <0 inside the wall */
 function capWall(ay: number, az: number, by: number, bz: number, ra: number, rb: number, cy: number, cz: number, R: number) {
@@ -239,6 +267,18 @@ interface Resolved {
   J: [number, number, number][];
   thumb: number;
   thumbCurl: number;
+  /** the thumb's root turn (a quaternion) and its middle and end bends, when not from thumb and thumbCurl */
+  thumbRot?: number[];
+  thumbJ?: number[];
+}
+const copyR = (r: Resolved): Resolved => ({ J: r.J.map((j) => [...j] as [number, number, number]), thumb: r.thumb, thumbCurl: r.thumbCurl, thumbRot: r.thumbRot?.slice(), thumbJ: r.thumbJ?.slice() });
+/** the thumb's root turn for an opposition (THUMB_OPP) */
+const oppTurn = (opp: number) => qA(Z, -opp * THUMB_OPP.under).multiply(qA(Y, -opp * THUMB_OPP.across));
+/** a resolved pose's thumb: its root turn and its middle and end joints' bends (rad) */
+function thumbOf(r: Resolved): { O: THREE.Quaternion; b: [number, number] } {
+  const O = r.thumbRot ? new THREE.Quaternion(r.thumbRot[0], r.thumbRot[1], r.thumbRot[2], r.thumbRot[3]) : oppTurn(r.thumb);
+  const b: [number, number] = r.thumbJ ? [r.thumbJ[0], r.thumbJ[1]] : [r.thumbCurl * THUMB_JOINT.mcp, r.thumbCurl * THUMB_JOINT.ip];
+  return { O, b };
 }
 /** solved wraps (a pure memo: the same wrap and thumb always solve the same) */
 const wrapCache = new Map<string, Resolved>();
@@ -253,19 +293,19 @@ function resolve(f: FingerPose): Resolved {
     const k = ci + cas * i;
     return [k, k * tip * HAND_JOINT.pip, k * tip * HAND_JOINT.dip] as [number, number, number];
   });
-  const out: Resolved = { J, thumb: f.thumb ?? 0, thumbCurl: f.thumbCurl ?? 0.2 };
+  const out: Resolved = { J, thumb: f.thumb ?? 0, thumbCurl: f.thumbCurl ?? 0.2, thumbRot: f.thumbRot, thumbJ: f.thumbJoints };
   const w = f.wrap;
   if (!w) return out;
-  const R = w.r + HAND_WRAP.skin;
+  const W = HAND_WRAP;
   const caps = bindCapsules();
   const key = `${w.y},${w.z},${w.r},${out.thumb},${out.thumbCurl}`;
   const hit = wrapCache.get(key);
-  if (hit) return { J: hit.J.map((j) => [...j] as [number, number, number]), thumb: hit.thumb, thumbCurl: hit.thumbCurl };
+  if (hit) return copyR(hit);
   // each finger round the wall: every joint on it, each segment a chord (the wall pushed out by the chord's sagitta, so its
-  // middle stays on the wall too); a knuckle too far off for the first segment to reach aims it at the wall
-  // (a fingertip grip: the pinky lifted off the wall, HAND_WRAP.pinky; the others fanned a little, HAND_WRAP.fan)
+  // middle stays on the wall too); a knuckle too far off for the first segment to reach aims it at the wall. The index and
+  // middle press it, the ring rides just off it half-curled, the pinky lifts away (HAND_WRAP)
   out.J = FINGERS.map((fg, i) => {
-    if (i === 3) return [...HAND_WRAP.pinky] as [number, number, number];
+    const R = w.r - (W.lift[i] > 0 ? 0 : W.press) + W.lift[i];
     let py = fg.y, pz = fg.z, prev = 0;
     const j: [number, number, number] = [0, 0, 0];
     for (let k = 0; k < 3; k++) {
@@ -290,47 +330,62 @@ function resolve(f: FingerPose): Resolved {
         const ok = cands.filter((da) => da >= -0.3);
         a = prev + (ok.length ? Math.min(...ok) : Math.max(...cands));
       }
-      const jk = Math.max(-0.15, Math.min(HAND_WRAP.reach, a - prev));
+      const jk = Math.max(-0.15, Math.min(W.reach, a - prev));
       j[k] = jk;
       prev += jk;
       py -= Math.sin(prev) * l;
       pz += Math.cos(prev) * l;
     }
+    j[1] *= W.tipK[i];
+    j[2] *= W.tipK[i];
     return j;
   });
-  // the thumb: the opposition and curl nearest the pose's whose middle and end segments touch the wall, never cut into it
+  // the thumb: the metacarpal from its root to the wall on the wrist's side of the cup, turned so it flexes round the cup's
+  // axis (its pad toward it); then each phalanx closes until it touches the wall
   const B = bindHand();
-  const ax = thumbAxis();
-  const [t0, t1] = HAND_WRAP.thumbRange;
-  let bestS = Infinity;
-  const n = HAND_WRAP.grid;
-  for (let gi = 0; gi <= n; gi++) {
-    for (let gj = 0; gj <= n; gj++) {
-      const opp = t0 + ((t1 - t0) * gi) / n, tc = -0.2 + (1.4 * gj) / n;
-      const O = qA(Z, -opp * THUMB_OPP.under).multiply(qA(Y, -opp * THUMB_OPP.across));
-      const d2 = tc * THUMB_JOINT.mcp - THUMB.bend[0], d3 = tc * THUMB_JOINT.ip - THUMB.bend[1];
-      const Q = [O, O.clone().multiply(qA(ax, d2)), O.clone().multiply(qA(ax, d2 + d3))];
-      let piv = B.piv[13].clone();
-      let dmin = Infinity;
-      for (let k = 0; k < 3; k++) {
-        const cp = caps[15 + k];
-        const a = cp.a.clone().sub(B.piv[13 + k]).applyQuaternion(Q[k]).add(piv);
-        const b = cp.b.clone().sub(B.piv[13 + k]).applyQuaternion(Q[k]).add(piv);
-        // (only where the thumb is over the cup's height: the wall runs the whole width of the hand)
-        if (k > 0) dmin = Math.min(dmin, capWall(a.y, a.z, b.y, b.z, cp.ra, cp.rb, w.y, w.z, R));
-        if (k < 2) piv = piv.clone().add(B.piv[14 + k].clone().sub(B.piv[13 + k]).applyQuaternion(Q[k]));
-      }
-      const score = (dmin < 0 ? -dmin * 400 : dmin * 40) + Math.abs(opp - out.thumb) + Math.abs(tc - out.thumbCurl) * 0.5;
-      if (score < bestS) {
-        bestS = score;
-        out.thumb = opp;
-        out.thumbCurl = tc;
-      }
-    }
+  const r0 = B.piv[13];
+  const L0 = THUMB.l[0];
+  // (aimed along the tangent from its root to the wall on the wrist's side: the thumb lies across the back of the cup, its
+  // pad meeting the wall where the tangent does, never driven into it)
+  const rho = w.r + THUMB.r[2] * 0.97;
+  const dy = r0.y - w.y, dz = r0.z - w.z, d = Math.hypot(dy, dz);
+  const phi = Math.atan2(dy, dz), spread = Math.acos(Math.min(1, rho / d));
+  const tA = phi + spread, tB = phi - spread;
+  const tan = Math.cos(tA) < Math.cos(tB) ? tA : tB;
+  const T = new THREE.Vector3(r0.x + W.thumbRise, w.y + rho * Math.sin(tan), w.z + rho * Math.cos(tan));
+  const Mp = r0.clone().addScaledVector(T.clone().sub(r0).normalize(), L0);
+  const dT = Mp.clone().sub(r0).normalize();
+  const nIn = new THREE.Vector3(0, w.y - T.y, w.z - T.z).normalize();
+  const fT = nIn.clone().addScaledVector(dT, -nIn.dot(dT)).normalize();
+  const aT = new THREE.Vector3().crossVectors(dT, fT);
+  const dB = v(THUMB.dir).normalize();
+  const aB = thumbAxis();
+  const fB = new THREE.Vector3().crossVectors(aB, dB);
+  const O = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dT, fT, aT)).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dB, fB, aB)).invert());
+  const tb: [number, number] = [0, 0];
+  let piv = Mp.clone();
+  let turn = 0;
+  for (let k = 1; k < 3; k++) {
+    const cp = caps[15 + k];
+    const at = (bend: number) => {
+      const Q = O.clone().multiply(qA(aB, turn + bend - THUMB.bend[k - 1]));
+      const a = cp.a.clone().sub(B.piv[13 + k]).applyQuaternion(Q).add(piv);
+      const b = cp.b.clone().sub(B.piv[13 + k]).applyQuaternion(Q).add(piv);
+      return { Q, wall: capWall(a.y, a.z, b.y, b.z, cp.ra, cp.rb, w.y, w.z, w.r) };
+    };
+    // (from straight, close until the next step would press past `press`)
+    let bend = -0.3;
+    if (at(bend).wall >= -W.press) while (bend < 1.8 && at(bend + W.thumbStep).wall >= -W.press) bend += W.thumbStep;
+    tb[k - 1] = bend;
+    const Q = at(bend).Q;
+    if (k < 2) piv = piv.clone().add(B.piv[15].clone().sub(B.piv[14]).applyQuaternion(Q));
+    turn += bend - THUMB.bend[k - 1];
   }
+  out.thumbRot = [O.x, O.y, O.z, O.w];
+  out.thumbJ = tb;
   wrapCache.set(key, out);
   if (wrapCache.size > 256) wrapCache.delete(wrapCache.keys().next().value!);
-  return { J: out.J.map((j) => [...j] as [number, number, number]), thumb: out.thumb, thumbCurl: out.thumbCurl };
+  return copyR(out);
 }
 
 /** the posed bones (hand space, RIGHT hand): each bone's turn from the bind and its pivot */
@@ -340,9 +395,8 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
   const p: THREE.Vector3[] = [new THREE.Vector3()];
   const r = resolve(f);
   const J = r.J;
-  const spread = f.spread ?? 0;
   FINGERS.forEach((fg, i) => {
-    const fan = HAND_FAN.rest[i] + (spread + (f.wrap ? HAND_WRAP.fan : 0)) * HAND_FAN.spread[i];
+    const fan = fanOf(f, i);
     const R = fingerTurns(fan, J[i]);
     let piv = B.piv[1 + i * 3].clone();
     for (let k = 0; k < 3; k++) {
@@ -352,14 +406,12 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
     }
   });
   {
-    // the thumb: across (opposition) turns the metacarpal about the heel, under the palm and toward the fingers; its
-    // middle and end joints bend about the thumb's own flexion axis (carried by that turn)
-    const across = r.thumb;
-    const O = qA(Z, -across * THUMB_OPP.under).multiply(qA(Y, -across * THUMB_OPP.across));
+    // the thumb: its root turn (the opposition's, across under the palm and toward the fingers, or a grip's own) carries the
+    // metacarpal about the heel; its middle and end joints bend about the thumb's own flexion axis (carried by that turn)
+    const { O, b } = thumbOf(r);
     const ax = thumbAxis();
-    const tc = r.thumbCurl;
-    const d2 = tc * THUMB_JOINT.mcp - THUMB.bend[0];
-    const d3 = tc * THUMB_JOINT.ip - THUMB.bend[1];
+    const d2 = b[0] - THUMB.bend[0];
+    const d3 = b[1] - THUMB.bend[1];
     const Q = [O, O.clone().multiply(qA(ax, d2)), O.clone().multiply(qA(ax, d2 + d3))];
     let piv = B.piv[13].clone();
     for (let k = 0; k < 3; k++) {
@@ -371,7 +423,12 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
   return { q, p };
 }
 
-/** blend two finger poses (a wrapped pose blends by its solved joints) */
+/** a finger's fan in a pose (rad about +Y): its own, a wrap's (HAND_WRAP.fan), or the rest's plus its share of the spread */
+function fanOf(f: FingerPose, i: number) {
+  return f.fan?.[i] ?? (f.wrap ? HAND_WRAP.fan[i] : HAND_FAN.rest[i] + (f.spread ?? 0) * HAND_FAN.spread[i]);
+}
+
+/** blend two finger poses (a wrapped pose blends by its solved joints, and every pose by its fingers' fans) */
 export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose {
   const L = (x = 0, y = 0) => x + (y - x) * u;
   const pk = (f: FingerPose) => f.curl[3] ?? (f.curl[2] ?? 0) + HAND_CASCADE.pinky;
@@ -383,10 +440,19 @@ export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose 
     thumb: L(ra ? ra.thumb : a.thumb, rb ? rb.thumb : b.thumb),
     thumbCurl: L(ra ? ra.thumbCurl : (a.thumbCurl ?? 0.2), rb ? rb.thumbCurl : (b.thumbCurl ?? 0.2)),
     cascade: L(a.cascade ?? HAND_CASCADE.each, b.cascade ?? HAND_CASCADE.each),
+    fan: [0, 1, 2, 3].map((i) => L(fanOf(a, i), fanOf(b, i))),
   };
   if (a.joints || b.joints || ra || rb) {
     const ja = (ra ?? resolve(a)).J, jb = (rb ?? resolve(b)).J;
     o.joints = ja.map((r, i) => r.map((x, k) => L(x, jb[i][k])));
+  }
+  // (a thumb turned or bent on its own, a wrap's: blend the turns and the bends themselves)
+  const rta = ra ?? (a.thumbRot || a.thumbJoints ? resolve(a) : null), rtb = rb ?? (b.thumbRot || b.thumbJoints ? resolve(b) : null);
+  if (rta?.thumbRot || rtb?.thumbRot || rta?.thumbJ || rtb?.thumbJ) {
+    const ta = thumbOf(rta ?? resolve(a)), tb = thumbOf(rtb ?? resolve(b));
+    const O = ta.O.slerp(tb.O, u);
+    o.thumbRot = [O.x, O.y, O.z, O.w];
+    o.thumbJoints = [L(ta.b[0], tb.b[0]), L(ta.b[1], tb.b[1])];
   }
   return o;
 }
@@ -399,10 +465,14 @@ export const HANDS = {
   relaxed: { curl: [0.26, 0.4, 0.52, 0.66], tip: 0.95, spread: 0.06, thumb: 0.12, thumbCurl: 0.22 },
   flat: { curl: [0.05, 0.06, 0.08, 0.12], tip: 0.3, spread: 0.1, thumb: -0.1, thumbCurl: 0.06 },
   rest: { curl: [0.2, 0.3, 0.4, 0.52], tip: 0.8, spread: 0.06, thumb: 0.05, thumbCurl: 0.2 },
-  pinch: { curl: [0.7, 1.05, 1.2, 1.32], tip: 0.75, spread: 0.0, thumb: 0.55, thumbCurl: 0.35 },
-  wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.2 },
-  fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: 0.9, thumbCurl: 0.6 },
-  point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.8, thumbCurl: 0.5 },
+  // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
+  // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
+  // fist, critic r2)
+  pinch: { curl: [1.0, 0.55, 0.4, 0.25], tip: 0.7, spread: 0.12, thumb: 0.75, thumbCurl: 0, joints: [[1.0, 0.665, 0.434], [0.55, 0.47, 0.307], [0.4, 0.38, 0.248], [0.25, 0.261, 0.17]] },
+  // (the thumbs of wrap, fist and point lie on the curled fingers, not through them: the QA's finger-through, 8-17 mm)
+  wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.9 },
+  fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },
+  point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
   open: { curl: [0.08, 0.06, 0.1, 0.16], tip: 0.2, spread: 0.22, thumb: -0.25, thumbCurl: 0.0 },
   carry: { curl: [0.38, 0.45, 0.52, 0.6], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
   phone: { curl: [0.5, 0.6, 0.7, 0.82], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },

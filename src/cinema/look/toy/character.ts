@@ -35,7 +35,8 @@ export { HANDS, mixFingers, type FingerPose } from './hands.ts';
  *                                track via mouthAt)
  *   (the face itself, its inputs and helpers: face.ts ToyFace, re-exported here)
  *   Helpers: blinkAt, mouthAt, lerpMouth, addMouth, HANDS (finger presets), GRIPS (hand-space grip
- *   frames: where a held prop's grip frame sits), handWorld(side), headWorld(), eyeWorld(), faceWorld(),
+ *   frames: where a held prop's grip frame sits; the cups' per hand, CUP_GRIP), cupHold(kind) (the fingers round a
+ *   cup in this hand), handScale, handWorld(side), headWorld(), eyeWorld(), faceWorld(),
  *   reach / sizes (DIMS), setGlow, lightEyes, setEnvLevel.
  */
 
@@ -66,30 +67,60 @@ export interface BodyPose {
 }
 
 /**
+ * CUP_GRIP: a cylinder held round its body (the glass, a mug, the carton), its axis along the hand's X (the thumb's side up),
+ * held as hands.ts HAND_WRAP holds it: under the knuckle pads (`z` toward the fingertips, hand space), the pads `gap` off its
+ * wall, so the index and middle wrap its front and the thumb's pad presses its back. Each character's hand is its own size
+ * (DIMS[id].hand × S), so the axis is solved per character from the cup's world radius `r` (cupAxis): one wrap for every
+ * hand left Felix's fingers 2 mm off his glass and sank June's into her mug. `palm`: the palm's underside there (hand space).
+ * (under mid-palm, z 0.03, the knuckles stood 11 mm off the wall and the fingers went straight down at it like a claw; at
+ * 0.038 the cup sat in the palm and the thumb had nowhere to go but up its side, into it: 01's glass, 16's mug)
+ */
+export const CUP_GRIP = { palm: 0.0108, gap: 0.0002, cupS: { r: 0.037, x: 0.003, z: 0.05 }, cupM: { r: 0.043, x: 0.003, z: 0.05 }, cupL: { r: 0.052, x: 0.002, z: 0.048 } };
+export type CupKind = 'cupS' | 'cupM' | 'cupL';
+/** a cup's axis and radius in a hand of world scale k (S × DIMS.hand): FingerPose.wrap, and its grip's place */
+export function cupAxis(kind: CupKind, k: number) {
+  const c = CUP_GRIP[kind];
+  const r = c.r / k;
+  return { x: c.x, y: -(CUP_GRIP.palm + CUP_GRIP.gap + r), z: c.z, r };
+}
+/** the hand scale the static CUP_WRAP and GRIPS cups are solved at (ToyCharacter.cupHold solves each hand's own) */
+const CUP_K = 1.5;
+const cupPos = (kind: CupKind): V3 => {
+  const a = cupAxis(kind, CUP_K);
+  return [a.x, a.y, a.z];
+};
+
+/**
  * grip frames in HAND space (sculpt units × DIMS.hand applied by the caller via gripMatrix): where a
  * held prop's own grip frame sits. pinch: between the thumb and index pads; wrap: in the curled
  * fingers' channel; palm: flat on the palm; side: the hand flat against an object's side (the box).
+ * The cups (cupS, cupM, cupL) are CUP_GRIP's at a hand scale of 1.5; gripWorld and gripLocal use each hand's own (cupAxis).
  */
 export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> = {
-  // (where the five-finger hand's index and thumb pads meet in HANDS.pinch)
-  pinch: { pos: [0.016, -0.0335, 0.0575], rot: [0, 0, 0] },
+  // (between the index and thumb tips where they meet in HANDS.pinch: the page passes between their pads, under the other
+  // fingers; the old pinch's curled middle, ring and pinky crossed it, the letter through Felix's fist, critic r2)
+  pinch: { pos: [0.013, -0.031, 0.051], rot: [0, 0, 0] },
   wrap: { pos: [0.004, -0.024, 0.056], rot: [0, 0, 0] },
   palm: { pos: [0.0, -0.016, 0.04], rot: [0, 0, 0] },
   side: { pos: [0.0, -0.018, 0.05], rot: [0, 0, 0] },
   fist: { pos: [0.004, -0.018, 0.05], rot: [0, 0, 0] },
-  // a cylinder held round its body: its axis one radius (plus the skin) below the palm, under the front of the palm, so
-  // the palm lies on its wall and the fingers wrap the outside (hand space at a hand scale of ~1.5; palm 0.011 thick).
-  // (under mid-palm, z 0.03, the knuckles stood 11 mm off the wall and the fingers went straight down at it like a claw)
-  cupS: { pos: [0.002, -0.0377, 0.038], rot: [0, 0, 0] }, // the glass, r 0.037
-  cupM: { pos: [0.002, -0.0417, 0.038], rot: [0, 0, 0] }, // a mug, r 0.043
-  cupL: { pos: [0.002, -0.0477, 0.036], rot: [0, 0, 0] }, // the carton, r 0.052
+  cupS: { pos: cupPos('cupS'), rot: [0, 0, 0] }, // the glass
+  cupM: { pos: cupPos('cupM'), rot: [0, 0, 0] }, // a mug
+  cupL: { pos: cupPos('cupL'), rot: [0, 0, 0] }, // the carton
 };
-/** each cup grip's wall (hand space): FingerPose.wrap for the fingers round it (hands.ts HAND_WRAP); the cup's world radius over a hand scale of 1.5 */
-export const CUP_WRAP: Record<'cupS' | 'cupM' | 'cupL', { y: number; z: number; r: number }> = {
-  cupS: { y: -0.0377, z: 0.038, r: 0.037 / 1.5 },
-  cupM: { y: -0.0417, z: 0.038, r: 0.043 / 1.5 },
-  cupL: { y: -0.0477, z: 0.036, r: 0.052 / 1.5 },
+/** each cup grip's wall (hand space) at a hand scale of 1.5: FingerPose.wrap (hands.ts HAND_WRAP). ToyCharacter.cupHold has each hand's own */
+export const CUP_WRAP: Record<CupKind, { y: number; z: number; r: number }> = {
+  cupS: cupAxis('cupS', CUP_K),
+  cupM: cupAxis('cupM', CUP_K),
+  cupL: cupAxis('cupL', CUP_K),
 };
+/** the cup holds' finger poses (each solved round its cup by hands.ts HAND_WRAP; thumb and thumbCurl only seed its search) */
+export const CUP_HOLD_FINGERS: Record<CupKind, FingerPose> = {
+  cupS: { curl: [0.8, 0.82, 0.86], tip: 0.95, thumb: 0.9, thumbCurl: 0.3 },
+  cupM: { curl: [0.76, 0.8, 0.84], tip: 0.95, thumb: 0.9, thumbCurl: 0.3 },
+  cupL: { curl: [0.6, 0.62, 0.66], tip: 0.95, thumb: 0.8, thumbCurl: 0.2 },
+};
+const isCup = (g: string): g is CupKind => g === 'cupS' || g === 'cupM' || g === 'cupL';
 
 // ------------------------------------------------------------------ wardrobes
 interface Look {
@@ -593,10 +624,34 @@ export class ToyCharacter {
     return out;
   }
 
+  /** this hand's scale (world m per hand-space unit: S × DIMS.hand) */
+  get handScale() {
+    return this.S * DIMS[this.id].hand;
+  }
+  /** a grip's place in this hand (hand space; a cup's from its own size in this hand: cupAxis) */
+  private gripPos(grip: string): V3 {
+    if (isCup(grip)) {
+      const a = cupAxis(grip, this.handScale);
+      return [a.x, a.y, a.z];
+    }
+    return GRIPS[grip].pos;
+  }
+  private cupHolds = new Map<CupKind, FingerPose>();
+  /** the fingers holding a cup in this hand: CUP_HOLD_FINGERS wrapped round its wall at this hand's own size (hands.ts HAND_WRAP) */
+  cupHold(kind: CupKind): FingerPose {
+    let f = this.cupHolds.get(kind);
+    if (!f) {
+      const a = cupAxis(kind, this.handScale);
+      f = { ...CUP_HOLD_FINGERS[kind], wrap: { y: a.y, z: a.z, r: a.r } };
+      this.cupHolds.set(kind, f);
+    }
+    return f;
+  }
   /** the world matrix where a held prop's grip frame should go */
   gripWorld(side: 'L' | 'R', grip: keyof typeof GRIPS) {
     const g = GRIPS[grip];
-    const m = new THREE.Matrix4().compose(V(side === 'L' ? [-g.pos[0], g.pos[1], g.pos[2]] : g.pos), qE(g.rot[0], g.rot[1], g.rot[2]), new THREE.Vector3(1, 1, 1));
+    const gp = this.gripPos(grip);
+    const m = new THREE.Matrix4().compose(V(side === 'L' ? [-gp[0], gp[1], gp[2]] : gp), qE(g.rot[0], g.rot[1], g.rot[2]), new THREE.Vector3(1, 1, 1));
     const w = this.handWorld(side).multiply(m);
     // strip the hand's scale: a prop hung on this frame keeps its own size
     const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
@@ -605,9 +660,9 @@ export class ToyCharacter {
   }
   /** a grip's offset in world metres within the hand frame (for solving where the wrist goes to put a grip on a target) */
   gripLocal(side: 'L' | 'R', grip: keyof typeof GRIPS) {
-    const g = GRIPS[grip];
-    const k = this.S * DIMS[this.id].hand;
-    return new THREE.Vector3(side === 'L' ? -g.pos[0] : g.pos[0], g.pos[1], g.pos[2]).multiplyScalar(k);
+    const pos = this.gripPos(grip);
+    const k = this.handScale;
+    return new THREE.Vector3(side === 'L' ? -pos[0] : pos[0], pos[1], pos[2]).multiplyScalar(k);
   }
   headWorld() {
     this.headGroup.updateWorldMatrix(true, false);
