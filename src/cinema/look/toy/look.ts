@@ -124,6 +124,13 @@ const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 0.8 };
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
+ * the warm key's gain on a face standing at a chair (EXPOSE_GAIN): the face rises above the pendant's cone, so the model
+ * reads no lamp on it and gives the full key, but the shade's glow still lights it. At 1, June standing at her chair read
+ * pale beside Felix (01 at 37.37: 0.38 to his 0.33, the critic's "June paler"; 13's Felix standing 1.08x June); at 0.8,
+ * 01 0.98x, 13 1.03x, 16's sit 1.00x (pixar-keeper, 2026-10-17)
+ */
+const CHAIR_STAND_GAIN = 0.8;
+/**
  * where the room around a face gives the key less (or more) help than the model expects, measured: the key × `gain`
  * within `r` of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
  * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
@@ -141,14 +148,23 @@ const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number
   // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
   ...MARK_SLOTS.table.map(([x, z], i) => ({ name: i ? `table-${i + 1}` : 'table', x, z, r: 0.35, gain: 0.55, direct: 0.78 })),
   // standing up at a chair, just outside the cone like the table spot: the shade's direct light on the skin at 0.62 (13's
-  // Felix standing at his chair read 0.44-0.47 against June's 0.40-0.41 seated)
-  ...(['chair-june', 'chair-felix'] as const).map((id) => ({ name: `${id}-stand`, x: SEATS[id].hip[0], z: SEATS[id].hip[2], r: 0.3, gain: 1, direct: 0.62 })),
+  // Felix standing at his chair read 0.44-0.47 against June's 0.40-0.41 seated), and the key at `CHAIR_STAND_GAIN`
+  ...(['chair-june', 'chair-felix'] as const).map((id) => ({ name: `${id}-stand`, x: SEATS[id].hip[0], z: SEATS[id].hip[2], r: 0.3, gain: CHAIR_STAND_GAIN, direct: 0.62 })),
   // at the freezer: the open freezer's light and the lit fridge front and tiles
   { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
   // at the window (both slots, wherever the set puts them): the window's own light and the moon on faces turned to
   // each other along it
   ...MARK_SLOTS.window.map(([x, z], i) => ({ name: i ? `window-${i + 1}` : 'window', x, z, r: 0.3, gain: 0.8 })),
 ];
+// look-dev: &toyexpgain=chair-june-stand:0.7:0.62,table:0.5 overrides a spot's gain (and its direct factor)
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('toyexpgain') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [name, g, d] = kv.split(':');
+    for (const e of EXPOSE_GAIN.filter((x) => x.name === name)) {
+      e.gain = Number(g);
+      if (d !== undefined) e.direct = Number(d);
+    }
+  }
 /** the lamps' direct light on a face's skin at this spot (EXPOSE_GAIN `direct`, 1 elsewhere), eased out over its radius */
 function exposeDirect(eye: THREE.Vector3) {
   let g = 1;
