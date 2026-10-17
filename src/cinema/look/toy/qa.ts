@@ -306,11 +306,17 @@ export const FACE_QA = {
   minPx: 6,
   /** lip-cross: the frontal view's size (px; head space: LIP_VIEW wide and high, in mouth half-widths) and the share of the
    *  mouth's columns (those with both lips) crossed that counts */
-  lipW: 96,
-  lipH: 64,
+  lipW: 192,
+  lipH: 128,
   lipView: 1.8,
   lipShare: 0.06,
+  /** lip-cross: the lower lip this far above the upper in a column counts (m). Calibrated on pixar-face's morph rig (book-01,
+   *  2026-10-17): a closed mouth's lower-lip edge poking 2.4-3.8 mm through the upper just over the seam reads as a doubled
+   *  lip line in a close; the seam's own one-row interleave (0.8-1 mm at this size) doesn't count */
+  lipDepth: 0.0015,
 };
+/** lipView's close-up of the mouth (tools/toyqa/lipview.mts): the camera this far in front of the lips (m), at this fov (deg) */
+const LIP_CLOSE = { dist: 0.9, fov: 16 };
 // look-dev: &faceqa=teeth:0.02,minHead:0.05 overrides FACE_QA
 if (typeof location !== 'undefined')
   for (const kv of (new URLSearchParams(location.search).get('faceqa') ?? '').split(',').filter((x) => x.includes(':'))) {
@@ -847,6 +853,10 @@ interface Api {
   /** skin parity (tools/toyqa/skinpar.mts): at t (posed fast), each actor's cheeks, nose and the face's height on the shot's
    *  frame (u, v from the top left, 0..1), each point's facing (its normal · the way to the lens), and the shot */
   cheeks(t: number): Promise<{ shot: string; aspect: number; actors: { actor: string; id: string; faceH: number; pts: Record<string, { u: number; v: number; facing: number }> }[] }>;
+  /** debug (tools/toyqa/lipview.mts): at t, each figure's lip-cross view (FACE_QA.lip*) as rows top-down ('U' the upper lip,
+   *  'L' the lower, '.' the rest of the face, 'b' a back face, ' ' nothing), each column's cross depth (m), and a camera
+   *  straight in front of the mouth for a close-up (&toycam=pos,target,fov) */
+  lipView(t: number): Promise<{ actor: string; rows: string[]; pxM: number; cols: number[]; both: number; crossed: number; worst: number; cam: number[] }[]>;
   /** debug: at t, each figure's garment meshes with their per-vertex part counts, and its ID-pass pixels by piece and part */
   idStats(t: number): Promise<Record<string, unknown>>;
   /** the shot's camera at each of `ts` (posed fast): position, orientation, fov, aspect, and the shot (kind, subject) */
@@ -903,6 +913,43 @@ export function attachQA(host: QAHost, cin: Cinema) {
           out.push({ t, pos: c.position.toArray(), quat: c.quaternion.toArray(), fov: cin.lens.fov, aspect: c.aspect, shot: sh ? `${sh.kind}|${sh.subject ?? ''}` : '' });
         }
         return out;
+      } finally {
+        api.fast = wasFast;
+      }
+    },
+    async lipView(t: number) {
+      const wasFast = api.fast;
+      api.fast = true;
+      try {
+        await window.__render(t);
+        const group = host.root.parent ?? host.root;
+        group.updateMatrixWorld(true);
+        cast ??= findCast(group);
+        const res: { actor: string; rows: string[]; pxM: number; cols: number[]; both: number; crossed: number; worst: number; cam: number[] }[] = [];
+        for (const c of cast.filter((x) => shown(x.root))) {
+          const X = lipFront(c);
+          if (!X) continue;
+          const { L } = X;
+          const rows: string[] = [];
+          for (let y = L.h - 1; y >= 0; y--) {
+            let r = '';
+            for (let x = 0; x < L.w; x++) {
+              const k = y * L.w + x;
+              r += !L.code[k] ? ' ' : !L.front[k] ? 'b' : L.lip[k] === 1 ? 'U' : L.lip[k] === -1 ? 'L' : '.';
+            }
+            rows.push(r);
+          }
+          const F = FACE[c.id];
+          // (the camera aims at the mouth's own surface, the nearest face pixel of the view's middle columns, so it's in focus)
+          let zc = Infinity;
+          for (let y = 0; y < L.h; y++) for (let x = (L.w >> 1) - 3; x <= (L.w >> 1) + 3; x++) if (L.code[y * L.w + x]) zc = Math.min(zc, L.z[y * L.w + x]);
+          const P = V(0, F.mouth.y, Number.isFinite(zc) ? 0.25 - zc : 0.15).applyMatrix4(c.head.matrixWorld);
+          const fwd = V(0, 0, 1).transformDirection(c.head.matrixWorld);
+          const pos = P.clone().addScaledVector(fwd, LIP_CLOSE.dist);
+          const r3 = (v: number) => +v.toFixed(4);
+          res.push({ actor: c.actor, rows, pxM: X.pxM, cols: X.cols.map((d) => +(d * 1000).toFixed(2)), both: X.both, crossed: X.crossed, worst: X.worst, cam: [...pos.toArray(), ...P.toArray(), LIP_CLOSE.fov].map(r3) });
+        }
+        return res;
       } finally {
         api.fast = wasFast;
       }
@@ -2625,6 +2672,53 @@ export function attachQA(host: QAHost, cin: Cinema) {
     }
   }
 
+  /** lip-cross's view (FACE_QA.lip*): the 'face' mesh alone, orthographic from straight in front of the mouth in head space,
+   *  front faces only. Per column (top-down), how far the lower lip ('lip' -1) shows ABOVE an upper-lip (+1) pixel below it,
+   *  in m: a column counts as crossed past FACE_QA.lipDepth (a pixel's sliver where the lips meet is the seam, not a cross).
+   *  null when the figure has no 'face' mesh with a 'lip' code (the old face). */
+  function lipFront(c: CharRef) {
+    let faceMesh: THREE.Mesh | null = null;
+    c.head.traverse((x) => {
+      if ((x as THREE.Mesh).isMesh && x.name === 'face' && (x as THREE.Mesh).geometry.getAttribute('lip')) faceMesh = x as THREE.Mesh;
+    });
+    if (!faceMesh) return null;
+    const F = FACE[c.id];
+    const hw = F.mouth.hw * FACE_QA.lipView;
+    const hh = (hw * FACE_QA.lipH) / FACE_QA.lipW;
+    const oc = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 0.5);
+    oc.matrixAutoUpdate = false;
+    // (0.25 in front of the mouth, looking back along the head's -Z; the head's own scale carries the units)
+    oc.matrix.copy(c.head.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, F.mouth.y, 0.25));
+    oc.updateMatrixWorld(true);
+    oc.updateProjectionMatrix();
+    const L = idPass([c], false, undefined, { cam: oc, w: FACE_QA.lipW, h: FACE_QA.lipH, only: (piece, who) => who === 0 && piece === 'face' });
+    // one pixel's height in m (the head's world scale times head units)
+    const pxM = ((2 * hh) / L.h) * new THREE.Vector3().setFromMatrixScale(c.head.matrixWorld).y;
+    let both = 0, crossed = 0, worst = 0;
+    const cols: number[] = [];
+    for (let x = 0; x < L.w; x++) {
+      // top-down (rows are bottom-up): the top lower-lip row, and the lowest upper-lip row below it
+      let topL = -1, lowU = -1, hasU = false, hasL = false;
+      for (let y = L.h - 1; y >= 0; y--) {
+        const k = y * L.w + x;
+        if (!L.code[k] || !L.front[k]) continue;
+        if (L.lip[k] === -1) {
+          hasL = true;
+          if (topL < 0) topL = y;
+        } else if (L.lip[k] === 1) {
+          hasU = true;
+          if (topL >= 0) lowU = y;
+        }
+      }
+      const d = lowU >= 0 ? (topL - lowU) * pxM : 0;
+      cols.push(d);
+      if (hasU && hasL) both++;
+      if (d >= FACE_QA.lipDepth) crossed++;
+      worst = Math.max(worst, d);
+    }
+    return { L, oc, pxM, both, crossed, worst, cols };
+  }
+
   /** the face pass (FACE_QA): teeth or tongue through the lips or the chin, eyeballs through their lids */
   function facePass(on: CharRef[], t: number, tag: string, out: QARecord[]) {
     const cam0 = cin.camera as THREE.PerspectiveCamera;
@@ -2687,51 +2781,20 @@ export function attachQA(host: QAHost, cin: Cinema) {
       }
       const facePx = headShare(c) * h;
       // ---- the lips through each other: the face mesh alone, from straight in front of the mouth (head space)
-      let faceMesh: THREE.Mesh | null = null;
-      c.head.traverse((x) => {
-        if ((x as THREE.Mesh).isMesh && x.name === 'face' && (x as THREE.Mesh).geometry.getAttribute('lip')) faceMesh = x as THREE.Mesh;
-      });
-      if (faceMesh) {
+      const X = lipFront(c);
+      if (X && X.both >= 4 && X.crossed / X.both >= FACE_QA.lipShare) {
         const F = FACE[c.id];
-        const hw = F.mouth.hw * FACE_QA.lipView;
-        const hh = (hw * FACE_QA.lipH) / FACE_QA.lipW;
-        const oc = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 0.5);
-        oc.matrixAutoUpdate = false;
-        // (0.25 in front of the mouth, looking back along the head's -Z; the head's own scale carries the units)
-        oc.matrix.copy(c.head.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, F.mouth.y, 0.25));
-        oc.updateMatrixWorld(true);
-        oc.updateProjectionMatrix();
-        const L = idPass([c], false, undefined, { cam: oc, w: FACE_QA.lipW, h: FACE_QA.lipH, only: (piece, who) => who === 0 && piece === 'face' });
-        let both = 0, crossed = 0;
-        for (let x = 0; x < L.w; x++) {
-          // top-down (rows are bottom-up): the first upper-lip row and the first lower-lip row, front faces only
-          let seenL = -1, crossAt = -1, hasU = false, hasL = false;
-          for (let y = L.h - 1; y >= 0; y--) {
-            const k = y * L.w + x;
-            if (!L.code[k] || !L.front[k]) continue;
-            if (L.lip[k] === -1) {
-              hasL = true;
-              if (seenL < 0) seenL = y;
-            } else if (L.lip[k] === 1) {
-              hasU = true;
-              if (seenL >= 0 && crossAt < 0) crossAt = y;
-            }
-          }
-          if (hasU && hasL) both++;
-          if (crossAt >= 0) crossed++;
-        }
-        if (both >= 4 && crossed / both >= FACE_QA.lipShare) {
-          const p = V(0, F.mouth.y, 0).applyMatrix4(c.head.matrixWorld);
-          out.push({
-            t: +t.toFixed(3),
-            kind: 'lip-cross',
-            a: `${c.actor}.lips`,
-            b: tag,
-            depth: +(crossed / both).toFixed(3),
-            p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
-            note: `the lower lip above the upper in ${crossed} of the mouth's ${both} columns, seen from straight in front`,
-          });
-        }
+        const p = V(0, F.mouth.y, 0).applyMatrix4(c.head.matrixWorld);
+        out.push({
+          t: +t.toFixed(3),
+          kind: 'lip-cross',
+          a: `${c.actor}.lips`,
+          // (a head-space view: the same in either aspect, so it isn't tagged by one)
+          b: 'front view',
+          depth: +(X.crossed / X.both).toFixed(3),
+          p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+          note: `the lower lip above the upper by up to ${(X.worst * 1000).toFixed(1)} mm in ${X.crossed} of the mouth's ${X.both} columns, seen from straight in front`,
+        });
       }
       for (const [key, e] of hit) {
         if (e.n < FACE_QA.minPx) continue;
