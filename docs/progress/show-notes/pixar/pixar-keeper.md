@@ -2,14 +2,35 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (window 2, relaunched fresh 2026-10-17 21:05 UTC)
+## RESUME HERE (window-2 wrap-up, 2026-10-17 22:55 UTC; resume at 02:00 UTC)
 
-**Window 2 so far (21:05-):** the vite server on :5188 and `q/runner.sh` had survived the pause (check `lsof -iTCP:5188` and `ps aux | grep runner.sh` before restarting either). Done:
-- **Skin parity** (the critics' "June paler than Felix" in 01 june-sits): June standing at her chair took the full warm key (her face above the pendant's cone, so the model read no lamp on it: `[toy-skin]` with `&toycamdebug` shows lampLev 0, eI 5.25) and read 0.38 to Felix's 0.33. 6f5c8175: `CHAIR_STAND_GAIN` 0.8 (both chairs); 01 over the sit 0.93x → 0.98x, 13's Felix standing 1.08x → 1.03x, 16 0.95x → 1.00x. `&toyexpgain=<spot>:<gain>[:<direct>]` overrides any EXPOSE_GAIN spot for sweeps (`<M>/pixar-keeper/skinpar/gain*`).
-- **lip-cross** settled (f6b1066e): on pixar-face's morph rig the crosses are REAL: a 2.4-3.8 mm sliver of the lower lip through the upper on closed mouths, a doubled lip line in a close (sent to pixar-face with frames, `<M>/pixar-keeper/lip/01-facewip-hi/`). The check now measures mm (`FACE_QA.lipDepth` 1.5 mm, the seam's one-row interleave excluded), a 192x128 view, once per time (`b: 'front view'`; it was doubled per aspect). `tools/toyqa/lipview.mts` shows the view beside an in-focus close-up of the mouth.
-- **The 01 listening wide** (56.79-67.97) was director.ts's every-5th-cut wide on June's key line; main put `@shot close JUNE` there (de46ba5a). Its look-approved pin no longer matches (re-pin at the freeze). The pack's 01-felix-listens stays cam=wide on purpose.
-- Baselines 02 and 05 done (`base/`); 10, 12, 19, 09~speed-limits queued; then `28-time-release.sh` (12 s of 01 at release settings, 3 workers, both aspects → `<M>/pixar-keeper/timing/result.txt`).
-- Waiting on: pixar-face's rig hash (QA 01/14/16 at once, the face pass calibrated), pixar-acting's round 1 (its wt adds rest variants lap/hunch with REST_LEAN kept in step for approxHeadPure: check framing on 01/14/16 and finaldiff), pixar-body's grip fixes.
+**Left running at the wrap-up (on purpose; renders cost no usage):** vite on :5188 (out/wt-props) and `q/runner.sh`. Queue in order: `031-skin-01-15.sh` (running), `04-chead.sh` (full QA of origin/main as it is when it starts, 01/14/16; the hash in `<M>/pixar-keeper/c/head-04.txt`), `05-chead.sh` (the same on 02/12/19/10; `c/head-05.txt`), `28-time-release.sh` (the release-render timing). Check `tail q/runner.log` first.
+
+**Read first at 02:00, in this order:**
+1. **The head QA** (04, 05): `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/base,<M>/pixar-keeper/basenew <M>/pixar-keeper/c/<HEAD> book-01 book-14 book-16` (and 02/12/19/10). For acting's share, diff against `c/0b8fd2fe` (acting 1+2a) or `c/9c0baeaa` (the face rig, before acting). Send NEW/WORSE items to their owners: hands and grips to pixar-body, the face to pixar-face, poses and gestures to pixar-acting. One line to main.
+2. **Not yet sent to pixar-acting** (0b8fd2fe vs 9c0baeaa; re-check at HEAD first, since e12f7648's sit and later commits may have fixed some):
+   - 01 36.50: June's forearm 9.3 cm in her pelvis (was 7.0), during the sit.
+   - 01 95.90-96.30: June's right hand skin-through her outer, 3.2 cm.
+   - 14 11.50-12.30: Felix's arm through his overshirt (port), 7.7 cm. Big: pose or sleeve, so pixar-body too.
+   - 16 55.20: Felix's left hand through his legs, 4.5 cm.
+   - New thumb finger-through in gesture hands: 01 51.25-52.00 (Felix L), 01 97.75-98.38 (June L), 14 33.88-34.75 (Felix L).
+   - Felix top through outer (cloth-through 0.5-0.8 cm): 14 13.1-14.0; 16 9.0-10.9, 13.0, 55.2.
+   - Strobes in 16: June's wristR at 8.27 (4.1 px), Felix's fingersL at 13.17 (3.0 px).
+   - The good news: twin-hands 13→1 and twin-pose 4→0 on 01; 14 penetration 7→0; 16 penetration 17→3.
+3. **16 facepalm** (the r5 critic's must-fix: "the eye draws over the palm", 45.42-46.25). It's the hand INSIDE the head; pixar-face confirms. The QA only reports face-hidden (own hand) there: `self` doesn't test a hand against its own head. Add hand-vs-own-head (the face's front surface) to `self`, or to the face pass, and re-run 16.
+4. **Skin parity at 01 15** (`skinpar/01-15`, `skinpar/dbg15/skin.txt`): REACT's new close on June standing at the table read 0.479 against Felix's seated 0.32-0.35 (`skinpar/1510608f`). Probably the table spot's warm key on a standing face, like the chair fix (EXPOSE_GAIN table `gain` 0.55, `direct` 0.78). Sweep it with `&toyexpgain=table:<g>` as for CHAIR_STAND_GAIN. 19's Felix 1.22x is the documented dawn sun (SKIN_DAWN), fine.
+5. **The neck's mauve** (r4 critic): pixar-face is adding a warm subsurface term on indirect light in materials.ts. Re-run skin parity after it lands (lit cheeks should not move). Measured before: 16 neck hue 348°, sat 0.20, against the cheek's 16°, 0.47 (`neck16.png`, `neck01.png`).
+6. **Release timing:** `timing/result.txt` (12 s of 01, 3 workers, each aspect). One film ≈ (its duration / 12) × the sum of both lines, plus HLS packaging (~1 min). Tell main; it decides the freeze.
+
+**Done in window 2 (pushed):**
+- 6f5c8175: skin parity at the chairs (`CHAIR_STAND_GAIN` 0.8).
+- f6b1066e, 2e76513b: lip-cross calibrated (in mm), `lipview.mts`; 'mouth' as an inner piece.
+- 540eb5a0: pins match on aspect + kind + subject + t0, with the index only a tiebreak (`approvedFor`). After REACT, 296 pins still hold that would have dropped.
+- aa840743: a resumed part after a reaction cut (≤ 3 s cut-away) plays its first part's plan and master (`RESUME_CUT`, the A/B/A convention).
+- 6c5d4213 and the ahpcheck fix: `tools/toycast/ahpcheck.mts` (approxHeadPure vs the posed head centre). At 0b8fd2fe it's in step: means 1-4 cm; runs past 6 cm only where June stands or walks and on Felix's glass grab, 01 92.5.
+- Main's scripted closes (de46ba5a, 2b31f74f): the framing scan is clean in both aspects.
+- The QA of the face rig 9c0baeaa on 01/14/16: no face items (sent).
+- Window-2 baselines for 02, 05, 10, 12, 19 and 09~speed-limits (below).
 
 **On a restart:**
 1. My QA server: `lsof -iTCP:5188 -sTCP:LISTEN`; if it's gone, `cd out/wt-props && ./node_modules/.bin/vite --port 5188 --strictPort --host 127.0.0.1` (background). **Port 5188 is mine**; 5178 shared dev, 5191 pixar-face, 5207 pixar-body, 5211 pixar-acting, 5195/5197/5199 the director's packs.
