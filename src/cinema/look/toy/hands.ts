@@ -60,6 +60,8 @@ export const FINGERS: FingerSpec[] = [
  * end), radii (root, middle joint, end joint, tip), and the bind bends of its middle and end joints (rad)
  */
 export const THUMB = { root: [0.0122, -0.0048, 0.0078] as V3, dir: [0.44, -0.5, 0.75] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0098, 0.0079, 0.0075, 0.0065] as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
+/** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
+export const HAND_TAPER = [1, 0.9, 0.79, 0.66];
 /** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
 export const BIND_CURL: [number, number, number] = [0.22, 0.3, 0.18];
 /** a FingerPose's curl → the joints: knuckle = curl, middle = curl × tip × pip, end = curl × tip × dip */
@@ -68,6 +70,8 @@ export const HAND_JOINT = { pip: 0.95, dip: 0.62 };
 export const HAND_CASCADE = { pinky: 0.1, each: 0 };
 /** the fingers' fan (rad about +Y; + toward the thumb) at spread 0, and how much of `spread` each finger takes */
 export const HAND_FAN = { rest: [0.035, 0, -0.035, -0.09], spread: [1, 0, -0.9, -1.8] };
+/** the thumb's opposition (FingerPose.thumb): how far it swings under the palm and across it per rad (across at 0.5 put its tip on the ring and pinky in the holds: the QA's finger-through) */
+export const THUMB_OPP = { under: 0.85, across: 0.28 };
 /** the thumb's joints from thumbCurl: middle = thumbCurl × mcp, end = thumbCurl × ip */
 export const THUMB_JOINT = { mcp: 0.9, ip: 1.15 };
 
@@ -178,7 +182,7 @@ export function bindCapsules(): HandCap[] {
   FINGERS.forEach((f, i) => {
     const b0 = 1 + i * 3;
     const ends = [B.piv[b0], B.piv[b0 + 1], B.piv[b0 + 2], B.tips[i]];
-    const rr = [f.r, f.r * 0.94, f.r * 0.88, f.r * 0.8];
+    const rr = HAND_TAPER.map((k) => f.r * k);
     for (let k = 0; k < 3; k++) out.push({ a: ends[k].clone(), b: ends[k + 1].clone(), ra: rr[k] * 0.97, rb: rr[k + 1] * 0.97, bone: b0 + k });
   });
   {
@@ -215,12 +219,12 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
 }
 
 /**
- * HAND_WRAP: fingers round a cylinder (FingerPose.wrap: its axis along the hand's X at (y, z), radius r, hand space): every
+ * HAND_WRAP: fingers round a cylinder (a fingertip grip: the pinky lifted, `pinky` its joints; the others fanned by `fan`) (FingerPose.wrap: its axis along the hand's X at (y, z), radius r, hand space): every
  * finger joint lands on the wall, each segment a chord (a joint bends at most `reach`); the skin (`skin`, sculpt units)
  * sits just on the wall. The thumb takes the opposition and curl nearest the pose's that keep it on the wall, not in it (a
  * `grid`² search round them).
  */
-export const HAND_WRAP = { reach: 1.7, skin: 0.0004, grid: 14, thumbRange: [-0.4, 1.3] as [number, number] };
+export const HAND_WRAP = { reach: 1.7, skin: 0.0004, grid: 14, thumbRange: [-0.4, 1.3] as [number, number], fan: 0.1, pinky: [0.55, 0.5, 0.3] as [number, number, number] };
 
 /** a point's distance outside a capsule, against a cylinder (axis along X at cy, cz, radius R): <0 inside the wall */
 function capWall(ay: number, az: number, by: number, bz: number, ra: number, rb: number, cy: number, cz: number, R: number) {
@@ -259,7 +263,9 @@ function resolve(f: FingerPose): Resolved {
   if (hit) return { J: hit.J.map((j) => [...j] as [number, number, number]), thumb: hit.thumb, thumbCurl: hit.thumbCurl };
   // each finger round the wall: every joint on it, each segment a chord (the wall pushed out by the chord's sagitta, so its
   // middle stays on the wall too); a knuckle too far off for the first segment to reach aims it at the wall
+  // (a fingertip grip: the pinky lifted off the wall, HAND_WRAP.pinky; the others fanned a little, HAND_WRAP.fan)
   out.J = FINGERS.map((fg, i) => {
+    if (i === 3) return [...HAND_WRAP.pinky] as [number, number, number];
     let py = fg.y, pz = fg.z, prev = 0;
     const j: [number, number, number] = [0, 0, 0];
     for (let k = 0; k < 3; k++) {
@@ -301,7 +307,7 @@ function resolve(f: FingerPose): Resolved {
   for (let gi = 0; gi <= n; gi++) {
     for (let gj = 0; gj <= n; gj++) {
       const opp = t0 + ((t1 - t0) * gi) / n, tc = -0.2 + (1.4 * gj) / n;
-      const O = qA(Z, -opp * 0.9).multiply(qA(Y, -opp * 0.5));
+      const O = qA(Z, -opp * THUMB_OPP.under).multiply(qA(Y, -opp * THUMB_OPP.across));
       const d2 = tc * THUMB_JOINT.mcp - THUMB.bend[0], d3 = tc * THUMB_JOINT.ip - THUMB.bend[1];
       const Q = [O, O.clone().multiply(qA(ax, d2)), O.clone().multiply(qA(ax, d2 + d3))];
       let piv = B.piv[13].clone();
@@ -336,7 +342,7 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
   const J = r.J;
   const spread = f.spread ?? 0;
   FINGERS.forEach((fg, i) => {
-    const fan = HAND_FAN.rest[i] + spread * HAND_FAN.spread[i];
+    const fan = HAND_FAN.rest[i] + (spread + (f.wrap ? HAND_WRAP.fan : 0)) * HAND_FAN.spread[i];
     const R = fingerTurns(fan, J[i]);
     let piv = B.piv[1 + i * 3].clone();
     for (let k = 0; k < 3; k++) {
@@ -349,7 +355,7 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
     // the thumb: across (opposition) turns the metacarpal about the heel, under the palm and toward the fingers; its
     // middle and end joints bend about the thumb's own flexion axis (carried by that turn)
     const across = r.thumb;
-    const O = qA(Z, -across * 0.9).multiply(qA(Y, -across * 0.5));
+    const O = qA(Z, -across * THUMB_OPP.under).multiply(qA(Y, -across * THUMB_OPP.across));
     const ax = thumbAxis();
     const tc = r.thumbCurl;
     const d2 = tc * THUMB_JOINT.mcp - THUMB.bend[0];
@@ -412,7 +418,7 @@ const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new T
  * palm (offset up, radius), the middle knuckles' bumps, the finger pads (along the end segment, down, radii), the palm's
  * hollow (depth) and the blends (palm into the fingers, the thumb's root into the palm, between segments)
  */
-const HAND_SHAPE = { knuckleUp: 0.28, knuckleR: 0.78, pipUp: 0.12, pipR: 0.72, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0012, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
+const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.26, pipR: 0.78, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0012, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
 
 /** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
 export function handField(keep?: (bone: number) => boolean): Tagged {
