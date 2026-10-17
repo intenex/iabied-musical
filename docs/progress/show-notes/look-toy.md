@@ -58,6 +58,8 @@ The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume n
 - **The wrist** (`HAND_WRIST`): a ball at the pivot widening into the heel. Felix's bare forearm (`sculpt.ts` `FORE`, `profiled`, `FORE_WRIST`) is one smooth profile, a belly below the elbow tapering into a narrow wrist, ending in the hand's own ball (+ `FORE_WRIST`), so the hand meets it the same in every pose. His rolled cuffs (`FELIX_CUFF`) hug the forearm's belly, their hollow flat-backed (`cappedAt`, `depth`) and the forearm's alone from `rigid` down it (`cuffRigid`).
 - **Thumbs that lie on the fingers** (`HANDS.wrap`, `.fist`, `.point`): opposition and curl chosen so the thumb rests on the curled fingers, never through them (the QA's finger-through).
 
+**Follow-through** (`follow.ts`, inert until look.ts samples the rig for it: pixar-body's note): the hair's locks (`LOCKS`) and June's cardigan panels (`CLOTH`) are damped springs driven by the head and the hips, their lag the exact convolution over the rig's samples on a 1/30 s grid (pure in t). Each panel takes a share of the hips' weight below the waist (`sculpt.ts` `clothWeights`), so at rest the garment is as before.
+
 **Edit recipes:**
 - A finger sits too far into or off a cup: `HAND_WRAP.press` (the index and middle) or `.lift` (each finger). More or less fan: `HAND_WRAP.fan`.
 - The thumb higher or lower on a cup: `HAND_WRAP.thumbRise`. The hand further round a cup: `CUP_GRIP.<cup>.z`.

@@ -3,6 +3,7 @@ import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
 import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, type FingerPose } from './hands.ts';
+import { CLOTH, LOCKS, lagOf, sagOf, type ClothSpec, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 
@@ -368,6 +369,16 @@ export class ToyCharacter {
       this.bones.push(bone);
       inv.push(new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
     }
+    // (the garments' follow-through panels, follow.ts CLOTH: bones after the body's, hung from the hips, posed by poseCloth)
+    for (const c of CLOTH[id] ?? []) {
+      const bone = new THREE.Bone();
+      bone.name = c.name;
+      bone.position.set(...c.pivot);
+      this.root.add(bone);
+      this.bones.push(bone);
+      this.clothBones.push({ bone, spec: c });
+      inv.push(new THREE.Matrix4().makeTranslation(-c.pivot[0], -c.pivot[1], -c.pivot[2]));
+    }
     const skeleton = new THREE.Skeleton(this.bones, inv);
     // (?toyhide=neck,top: hide pieces by name, for looking inside a figure)
     const hide = typeof location !== 'undefined' ? new Set((new URLSearchParams(location.search).get('toyhide') ?? '').split(',')) : new Set<string>();
@@ -420,7 +431,29 @@ export class ToyCharacter {
     this.root.add(this.headGroup);
     this.headGroup.scale.setScalar(DIMS[id].headScale);
     rigid(geo.head, faceM, this.headGroup, 'head');
-    rigid(geo.hair, look(W.hair), this.headGroup, 'hair');
+    // (the hair: skinned to its locks where it has any, follow.ts LOCKS; bone 0 the head itself)
+    const locks = LOCKS[id];
+    if (locks && geo.hair.getAttribute('skinIndex')) {
+      const pts: V3[] = [[0, 0, 0], ...locks.map((l) => l.pivot)];
+      const bones = pts.map((p, i) => {
+        const b = new THREE.Bone();
+        b.name = i ? locks[i - 1].name : 'hairRoot';
+        b.position.set(p[0], p[1], p[2]);
+        this.headGroup.add(b);
+        return b;
+      });
+      const sk = new THREE.Skeleton(bones, pts.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2])));
+      const mesh = new THREE.SkinnedMesh(geo.hair, look(W.hair));
+      mesh.name = 'hair';
+      mesh.visible = !hide.has('hair');
+      mesh.bind(sk, new THREE.Matrix4());
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.headGroup.add(mesh);
+      this.meshes.push(mesh);
+      this.hairRig = { bones, locks };
+    } else rigid(geo.hair, look(W.hair), this.headGroup, 'hair');
     // the top of the hair (head space), for framing headroom
     for (const g of [geo.head, geo.hair]) {
       g.computeBoundingBox();
@@ -486,6 +519,7 @@ export class ToyCharacter {
     // pelvis and spine
     const hipsQ = qE(P.pitch ?? 0, P.yaw, P.roll ?? 0);
     this.set('hips', hipsQ, this.fig(P.pelvis));
+    this.poseCloth();
     const sp = P.spine ?? {};
     const lean = sp.lean ?? 0, twist = sp.twist ?? 0, sway = sp.sway ?? 0;
     const spineQ = hipsQ.clone().multiply(qE(lean * 0.45, twist * 0.4, sway * 0.5));
@@ -531,11 +565,130 @@ export class ToyCharacter {
     this.onBone(this.neckGroup, 'neck');
     this.headGroup.position.copy(this.p.get('head')!);
     this.headGroup.quaternion.copy(headQ);
+    this.poseLocks();
     // legs
     for (const s of ['L', 'R'] as const) this.poseLeg(s, P.feet[s], hipsQ);
     // arms
     for (const s of ['L', 'R'] as const) this.poseArm(s, P.arms[s], chestQ, br);
     this.faceRig.pose(F, lookFig);
+  }
+
+  // ---------------------------------------------------------------- follow-through (follow.ts)
+  /** the hair's locks and their bones (null: rigid hair) */
+  private hairRig: { bones: THREE.Bone[]; locks: LockSpec[] } | null = null;
+  /**
+   * the follow-through's input for the pose to come: the rig's samples on the look's grid before t (follow.ts). Set by the
+   * look before the frame's own pose and cleared for every other (a sample, a plan): null poses the locks at rest
+   */
+  follow: FollowInput | null = null;
+  /** the head's world matrix as posed (root × head group) */
+  private headMatrix() {
+    this.root.updateWorldMatrix(true, false);
+    this.headGroup.updateMatrix();
+    return this.root.matrixWorld.clone().multiply(this.headGroup.matrix);
+  }
+  /** one sample of the rig for the follow-through grid (call after pose) */
+  followSample(t: number): FollowSample {
+    return { t, head: this.headMatrix(), hips: this.hipsMatrix() };
+  }
+  /** the hips' skinning matrix in world (a bind figure point → where the hips carry it) */
+  private hipsMatrix() {
+    this.root.updateWorldMatrix(true, false);
+    const b = this.bind.hips;
+    return this.root.matrixWorld.clone().multiply(new THREE.Matrix4().compose(this.p.get('hips')!, this.q.get('hips')!, new THREE.Vector3(1, 1, 1))).multiply(new THREE.Matrix4().makeTranslation(-b.x, -b.y, -b.z));
+  }
+  /** the garments' panels (follow.ts CLOTH) */
+  private clothBones: { bone: THREE.Bone; spec: ClothSpec }[] = [];
+  /** each panel carried by the hips and turned by its hem's lag behind them (follow.ts), as the locks are by the head's */
+  private poseCloth() {
+    if (!this.clothBones.length) return;
+    const hq = this.q.get('hips')!, hp = this.p.get('hips')!, hb = this.bind.hips;
+    const fol = this.follow;
+    let Mh: THREE.Matrix4 | null = null, wq: THREE.Quaternion | null = null, ts: number[] = [], hs: THREE.Matrix4[] = [];
+    if (fol) {
+      hs = fol.samples.filter((x) => x.hips).map((x) => x.hips!);
+      ts = fol.samples.filter((x) => x.hips).map((x) => x.t);
+      if (hs.length) {
+        Mh = this.hipsMatrix();
+        wq = new THREE.Quaternion();
+        Mh.decompose(new THREE.Vector3(), wq, new THREE.Vector3());
+      }
+    }
+    for (const { bone, spec: c } of this.clothBones) {
+      const piv = new THREE.Vector3(...c.pivot);
+      bone.position.copy(piv.clone().sub(hb).applyQuaternion(hq).add(hp));
+      let q = new THREE.Quaternion();
+      if (Mh && wq && fol) {
+        const m = new THREE.Vector3(...c.mass);
+        const xNow = m.clone().applyMatrix4(Mh);
+        const xs = hs.map((M) => m.clone().applyMatrix4(M));
+        // (the lag in the hips' frame, figure units)
+        const d = lagOf(fol.t, xNow, ts, xs, c.hz, c.zeta).applyQuaternion(wq.clone().invert()).multiplyScalar(1 / this.S);
+        d.add(sagOf(c.hz, wq, this.S).multiplyScalar(c.hang));
+        const r = m.clone().sub(piv);
+        const r2 = r.lengthSq();
+        const dp = d.clone().addScaledVector(r, -d.dot(r) / r2);
+        const a0 = (c.gain * dp.length()) / Math.sqrt(r2);
+        const a = c.max * Math.tanh(a0 / c.max);
+        const ax = new THREE.Vector3().crossVectors(r, dp);
+        if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
+      }
+      bone.quaternion.copy(hq.clone().multiply(q));
+    }
+  }
+  /** each lock turned by its lag behind the head (follow.ts), its pivot riding its parent's turn */
+  private poseLocks() {
+    const H = this.hairRig;
+    if (!H) return;
+    const fol = this.follow;
+    const n = H.locks.length;
+    const turns: THREE.Quaternion[] = [new THREE.Quaternion()];
+    let Mh: THREE.Matrix4 | null = null, hq: THREE.Quaternion | null = null, sc = 1, ts: number[] = [];
+    if (fol && fol.samples.length) {
+      Mh = this.headMatrix();
+      const pos = new THREE.Vector3(), scl = new THREE.Vector3();
+      hq = new THREE.Quaternion();
+      Mh.decompose(pos, hq, scl);
+      sc = scl.x;
+      ts = fol.samples.map((s) => s.t);
+    }
+    for (let i = 1; i <= n; i++) {
+      const L = H.locks[i - 1];
+      let q = new THREE.Quaternion();
+      if (Mh && hq && fol) {
+        const m = new THREE.Vector3(...L.mass);
+        const xNow = m.clone().applyMatrix4(Mh);
+        const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
+        const d = lagOf(fol.t, xNow, ts, xs, L.hz, L.zeta).applyQuaternion(hq.clone().invert()).multiplyScalar(1 / sc);
+        d.add(sagOf(L.hz, hq, sc).multiplyScalar(L.hang));
+        const r = m.clone().sub(new THREE.Vector3(...L.pivot));
+        const r2 = r.lengthSq();
+        const dp = d.clone().addScaledVector(r, -d.dot(r) / r2);
+        const a0 = (L.gain * dp.length()) / Math.sqrt(r2);
+        const a = L.max * Math.tanh(a0 / L.max);
+        const ax = new THREE.Vector3().crossVectors(r, dp);
+        if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
+      }
+      turns.push(q);
+    }
+    // (a child's pivot rides its parent's turn, and its turn is on top of the parent's)
+    const world: THREE.Quaternion[] = [new THREE.Quaternion()];
+    const piv: THREE.Vector3[] = [new THREE.Vector3()];
+    for (let i = 1; i <= n; i++) {
+      const L = H.locks[i - 1];
+      const p0 = new THREE.Vector3(...L.pivot);
+      const par = L.parent ?? 0;
+      if (par > 0) {
+        const pp = new THREE.Vector3(...H.locks[par - 1].pivot);
+        piv.push(p0.clone().sub(pp).applyQuaternion(world[par]).add(piv[par]));
+        world.push(world[par].clone().multiply(turns[i]));
+      } else {
+        piv.push(p0);
+        world.push(turns[i]);
+      }
+      H.bones[i].position.copy(piv[i]);
+      H.bones[i].quaternion.copy(world[i]);
+    }
   }
 
   private poseLeg(side: 'L' | 'R', f: FootPose, hipsQ: THREE.Quaternion) {

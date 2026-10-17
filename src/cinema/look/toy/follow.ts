@@ -1,0 +1,190 @@
+import * as THREE from 'three';
+import { DIMS, FACE, hipHeight, type CharId, type V3 } from './rig.ts';
+
+/**
+ * DESIGNER TOY · FOLLOW-THROUGH (overlap): the loose parts (June's knot and the loops slipping out of it, Felix's quiff)
+ * lag behind the head's moves and settle after them, as damped springs, PURE in t.
+ *
+ * ── THE MODEL ─────────────────────────────────────────────────────────────
+ *   Each lock is a mass on a damped spring hung from its driver (the head): its lag d behind where the rig carries it
+ *   solves d'' + 2ζω d' + ω² d = −x''(t), x the mass's place as the rig carries it (world). The answer is the convolution
+ *   d(t) = −∫ h''(τ) (x(t−τ) − x(t)) dτ (h the spring's impulse response, integrated by parts twice), and for x linear
+ *   between samples it is exact and closed form:
+ *       d(t) = Σ_segments (Δy / Δτ) · (h(τ_b) − h(τ_a)),   y(τ) = x(t−τ) − x(t)
+ *   The samples are the rig's posed head on a fixed grid (FollowInput, built once per shot by the look, like STEADY), plus
+ *   the head as posed at t itself, so the lag is continuous in t, sub-frame by sub-frame, with no state between calls.
+ *   Before the window (FOLLOW.window) the actor is taken as still; h fades to nothing over the window's last part, so a
+ *   sample leaving the window leaves at no weight.
+ *   Gravity: a lock that hangs (`hang`) swings to hang as the head tips (its sag, g/ω², turned into the head's frame,
+ *   less the bind's, which the sculpt already has).
+ *   The lag (metres) turns the lock about its pivot by |d⊥| / |r| (r pivot → mass), × gain, eased into `max`.
+ *
+ * ── THE API ───────────────────────────────────────────────────────────────
+ *   c.followSample()          after a pose: the rig's frames now (world matrices), one grid sample
+ *   c.follow = { t, samples } before the frame's own pose: the grid samples before t (ascending); null = no follow-through
+ *   LOCKS[id]                 each character's locks; the hair's skin weights come from the sculpt's primitives (sculpt.ts
+ *                             hair: each lock's primitives on its bone, HAIR_BONES), its bones are posed by character.ts
+ */
+
+/** the rig's frames at one moment (world matrices): the head group's, and the hips' skinning matrix (bind figure → world) */
+export interface FollowSample {
+  t: number;
+  head: THREE.Matrix4;
+  hips?: THREE.Matrix4;
+}
+/** the grid samples before t (ascending t) */
+export interface FollowInput {
+  t: number;
+  samples: FollowSample[];
+}
+
+/** FOLLOW: the samples' grid (s; the look samples on it) and how far back they reach (s); h fades over the window's last `fade` */
+export const FOLLOW = { dt: 1 / 30, window: 1.4, fade: 0.35, g: 9.81 };
+
+export interface LockSpec {
+  /** the bone's name (the hair's skeleton: bone 0 is the head itself) */
+  name: string;
+  /** a lock carried by another (a loop on the knot): its pivot rides the parent's turn */
+  parent?: number;
+  /** head space: the pivot (where it hangs from) and the mass's centre */
+  pivot: V3;
+  mass: V3;
+  /** the spring: natural frequency (Hz), damping ratio */
+  hz: number;
+  zeta: number;
+  /** the lag's turn × gain (1 = physical), the most it turns (rad), and how much it hangs under gravity (0-1) */
+  gain: number;
+  max: number;
+  hang: number;
+}
+
+/** June's knot: as sculpt.ts hairJune places it (B the knot's axis, up and back from the cranium's centre) */
+export function juneKnot() {
+  const C = FACE.june.cranium.c;
+  const l = Math.hypot(0.95, 0.32);
+  const B: V3 = [0, 0.95 / l, -0.32 / l];
+  const at = (k: number): V3 => [C[0] + B[0] * k, C[1] + B[1] * k, C[2] + B[2] * k];
+  // the knot's own frame: x across, y along B, z = x × y
+  const Zr: V3 = [0, -B[2], B[1]];
+  const local = (p: V3): V3 => {
+    const c = at(0.168);
+    return [c[0] + p[0], c[1] + p[1] * B[1] + p[2] * Zr[1], c[2] + p[1] * B[2] + p[2] * Zr[2]];
+  };
+  return { C, B, at, local };
+}
+
+/**
+ * LOCKS: each character's follow-through. June: the knot (stiff, tied), the two loose loops slipping out of it (looser,
+ * they hang); Felix: the quiff (gelled: a quick small bounce). Okafor's crop and Ada's puffs (banded) stay put.
+ */
+export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
+  const K = juneKnot();
+  const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
+  return {
+    june: [
+      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.6, zeta: 0.32, gain: 1.4, max: 0.22, hang: 0.25 },
+      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.22, gain: 1.6, max: 0.4, hang: 0.8 },
+      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2.1, zeta: 0.22, gain: 1.6, max: 0.4, hang: 0.8 },
+    ],
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 4.2, zeta: 0.38, gain: 1.2, max: 0.12, hang: 0.15 }],
+  };
+})();
+
+/**
+ * CLOTH: the garments' panels that follow through, each a bone hung from the hips at `pivot` (bind figure space), its mass at
+ * `mass` (the hem), a damped spring as the locks' (hz, zeta, gain, max, hang). Its weights on the garment's body (sculpt.ts
+ * clothWeights): from 0 at height y0 down to `w` at y1 (figure y), round the body from angle a0 to a1 (atan2(x, z): 0 the
+ * front, + the character's left), feathered over `feather` rad; on the pieces named (an under-layer takes the same, so the two
+ * move as one). June's cardigan: its two loose fronts and its back swing behind her stride and settle when she stops (rigid,
+ * "the cardigan hem stays rigid through the stride and the stop", critic r2, 01 at 1.35-2.6 s).
+ */
+export interface ClothSpec {
+  name: string;
+  pivot: V3;
+  mass: V3;
+  hz: number;
+  zeta: number;
+  gain: number;
+  max: number;
+  hang: number;
+  y0: number;
+  y1: number;
+  w: number;
+  a0: number;
+  a1: number;
+  feather: number;
+  pieces: string[];
+}
+export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
+  const hy = hipHeight(DIMS.june);
+  const hem = hy - 0.075;
+  const panel = (name: string, a0: number, a1: number, r: number): ClothSpec => {
+    const am = (a0 + a1) / 2;
+    return {
+      name,
+      pivot: [Math.sin(am) * r * 0.85, hy + 0.06, Math.cos(am) * r * 0.85 - 0.006],
+      mass: [Math.sin(am) * r, hem + 0.02, Math.cos(am) * r - 0.006],
+      hz: 1.7,
+      zeta: 0.3,
+      gain: 1.5,
+      max: 0.13,
+      hang: 0.2,
+      y0: hy + 0.05,
+      y1: hem + 0.01,
+      w: 0.85,
+      a0,
+      a1,
+      feather: 0.35,
+      pieces: ['outer', 'top'],
+    };
+  };
+  return {
+    june: [panel('hemL', 0.05, 1.75, 0.12), panel('hemR', -1.75, -0.05, 0.12), panel('hemB', 1.75, 2 * Math.PI - 1.75, 0.13)],
+  };
+})();
+
+// ------------------------------------------------------------------ the spring
+/** h(τ): the damped spring's impulse response, faded to 0 over the window's end */
+function hResp(tau: number, w: number, s: number, wd: number) {
+  if (tau <= 0) return 0;
+  const W = FOLLOW.window, F = FOLLOW.fade;
+  const fade = tau <= W - F ? 1 : tau >= W ? 0 : 0.5 + 0.5 * Math.cos((Math.PI * (tau - (W - F))) / F);
+  void w;
+  return Math.exp(-s * tau) * (Math.sin(wd * tau) / wd) * fade;
+}
+
+const _v = new THREE.Vector3();
+/**
+ * a mass's lag behind its rig-carried place (world metres) at t: x(t) its place now, xs its places at the samples' times
+ * (ascending, all before t)
+ */
+export function lagOf(t: number, xNow: THREE.Vector3, ts: number[], xs: THREE.Vector3[], hz: number, zeta: number, out = new THREE.Vector3()) {
+  const w = 2 * Math.PI * hz;
+  const s = zeta * w, wd = w * Math.sqrt(Math.max(1e-6, 1 - zeta * zeta));
+  out.set(0, 0, 0);
+  // nodes from τ = 0 (now, y = 0) back through the samples
+  let tauA = 0, hA = 0;
+  let yA = _v.set(0, 0, 0).clone();
+  for (let i = ts.length - 1; i >= 0; i--) {
+    const tauB = t - ts[i];
+    if (tauB <= tauA + 1e-9) continue;
+    if (tauA >= FOLLOW.window) break;
+    const yB = xs[i].clone().sub(xNow);
+    const hB = hResp(tauB, w, s, wd);
+    // Σ (Δy / Δτ)(h_b − h_a)
+    out.addScaledVector(yB.clone().sub(yA), (hB - hA) / (tauB - tauA));
+    tauA = tauB;
+    hA = hB;
+    yA = yB;
+  }
+  // (before the first sample the actor is taken as still: y stays at its last value, no more terms)
+  return out;
+}
+
+/** the gravity sag's change in the head's frame (head space units: metres / scale), for a spring of hz */
+export function sagOf(hz: number, headQ: THREE.Quaternion, scale: number, out = new THREE.Vector3()) {
+  const w = 2 * Math.PI * hz;
+  const k = FOLLOW.g / (w * w) / scale;
+  out.set(0, -1, 0).applyQuaternion(headQ.clone().invert()).sub(_v.set(0, -1, 0)).multiplyScalar(k);
+  return out;
+}

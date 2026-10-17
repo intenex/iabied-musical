@@ -3,9 +3,13 @@ import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
 import { buildHand, HAND_WRIST } from './hands.ts';
+import { LOCKS, CLOTH, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
+
+/** the hair locks' skin weights: how softly a lock's weight gives way to the head's round its root (sculpt units) */
+const HAIR_SKIN = { soft: 0.0045 };
 
 /**
  * DESIGNER TOY · THE SCULPTS. Pure (runs in Web Workers via worker.ts; no DOM).
@@ -133,11 +137,12 @@ function hairJune(): Tagged {
       [0.08, 0.045, 0.08],
     ],
   );
-  T.add(xform(bun, mBun), 0, 0.014, 0);
-  T.add(xform(sphere([0, 0.016, 0], 0.034), mBun), 0, 0.012, 0);
+  // (the knot and its loops on their own bones, follow.ts LOCKS: they lag and settle after the head's moves)
+  T.add(xform(bun, mBun), 1, 0.014, 0);
+  T.add(xform(sphere([0, 0.016, 0], 0.034), mBun), 1, 0.012, 0);
   // two loose loops slipping out of the knot (it is late)
-  T.add(xform(chain([[0.04, -0.006, 0.03], [0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]], [0.013, 0.0135, 0.012, 0.01], 0.008), mBun), 0, 0.012, 0);
-  T.add(xform(chain([[-0.045, -0.004, -0.03], [-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]], [0.012, 0.01, 0.0065], 0.006), mBun), 0, 0.01, 0);
+  T.add(xform(chain([[0.04, -0.006, 0.03], [0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]], [0.013, 0.0135, 0.012, 0.01], 0.008), mBun), 2, 0.012, 0);
+  T.add(xform(chain([[-0.045, -0.004, -0.03], [-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]], [0.012, 0.01, 0.0065], 0.006), mBun), 3, 0.01, 0);
   return T;
 }
 
@@ -177,7 +182,8 @@ function hairFelix(): Tagged {
       [0.014, 0.02, 0.019, 0.011],
       0.012,
     ),
-    0,
+    // (on its own bone, follow.ts LOCKS: a quick small bounce after the head's moves)
+    1,
     0.04,
     0,
   );
@@ -304,6 +310,66 @@ interface Skinned {
   J?: ReturnType<typeof bindJoints>;
   /** for parts: an under-layer's layer over it (its body's and its sleeves' Tagged), whose weights it takes (UNDER) */
   over?: { body: Tagged; tube: Tagged };
+  /** the panels that follow through (follow.ts CLOTH) on this garment's body, their bones from `base` (clothWeights) */
+  cloth?: { specs: ClothSpec[]; base: number };
+}
+
+/**
+ * CLOTH WEIGHTS: a garment's body weighted to its follow-through panels (follow.ts CLOTH): each panel takes a share of the
+ * vertex's hips weight, from 0 at its y0 to its w at y1, in its sector round the body (feathered; where two meet they share).
+ * A panel at rest is the hips exactly, so with no lag the garment is as before. The panels' bones come after the body's
+ * (`base` = NBONES), in CLOTH's order
+ */
+/** a piece's follow-through panels (follow.ts CLOTH), their bones after the body's */
+const clothOf = (id: CharId, piece: string) => {
+  const specs = CLOTH[id];
+  return specs?.some((c) => c.pieces.includes(piece)) ? { specs, base: NBONES } : undefined;
+};
+
+function clothWeights(g: THREE.BufferGeometry, cloth: { specs: ClothSpec[]; base: number }) {
+  const P = g.getAttribute('position');
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const si = SI.array as Uint16Array;
+  const sw = SW.array as Float32Array;
+  const TAU = Math.PI * 2;
+  const wrap = (a: number) => ((a % TAU) + TAU) % TAU;
+  const acc = new Map<number, number>();
+  for (let v = 0; v < P.count; v++) {
+    const x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+    const a = Math.atan2(x, z);
+    const ws = cloth.specs.map((c) => {
+      const wy = c.w * ss(0, 1, (c.y0 - y) / (c.y0 - c.y1));
+      if (wy <= 0) return 0;
+      const span = wrap(c.a1 - c.a0) || TAU, u = wrap(a - c.a0);
+      const inside = u <= span ? Math.min(u, span - u) : -Math.min(u - span, TAU - u);
+      return wy * ss(-c.feather / 2, c.feather / 2, inside);
+    });
+    const tot = ws.reduce((n, w) => n + w, 0);
+    if (tot <= 1e-4) continue;
+    // (only the hips' share passes to the panels: a panel at rest is the hips exactly, so with no lag nothing moves; the
+    // thighs' and the spine's shares stay theirs, so a seated lap bends with the thighs as before)
+    let hq = -1;
+    for (let q = 0; q < 4; q++) if (si[v * 4 + q] === BI.hips && sw[v * 4 + q] > 0) hq = q;
+    if (hq < 0) continue;
+    const share = Math.min(1, tot) / tot;
+    const wh = sw[v * 4 + hq];
+    const give = ws.map((w) => wh * w * share);
+    const gave = give.reduce((n, g) => n + g, 0);
+    acc.clear();
+    for (let q = 0; q < 4; q++) acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q] - (q === hq ? gave : 0));
+    give.forEach((g, i) => {
+      if (g > 0) acc.set(cloth.base + i, (acc.get(cloth.base + i) ?? 0) + g);
+    });
+    const best4 = [...acc].filter((e) => e[1] > 1e-6).sort((p, q) => q[1] - p[1]).slice(0, 4);
+    const sum = best4.reduce((n, e) => n + e[1], 0) || 1;
+    for (let q = 0; q < 4; q++) {
+      si[v * 4 + q] = best4[q]?.[0] ?? 0;
+      sw[v * 4 + q] = (best4[q]?.[1] ?? 0) / sum;
+    }
+  }
+  SI.needsUpdate = true;
+  SW.needsUpdate = true;
 }
 
 /** a primitive added to T's skinning but not to its own field evaluation order (for post-composed pieces) */
@@ -1313,6 +1379,8 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
         // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)
         if (S.over) underBake(gp, () => weigh(S.over!.body, S.over!.tube));
         else weigh(p.top?.T ?? p.T, p.T);
+        // (the body's panels that follow through, follow.ts CLOTH: the sleeves keep their own)
+        if (S.cloth && i === 0) clothWeights(gp, S.cloth);
         // (which part each vertex is, for the QA's ID pass: 0 the body, 1 the sleeves; a tube showing through its own stub)
         gp.setAttribute('part', new THREE.BufferAttribute(new Float32Array(gp.getAttribute('position').count).fill(i), 1));
         return gp;
@@ -1322,6 +1390,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
     g = meshSparse(S.f, S.T.S.min, S.T.S.max, S.cell);
     bakeAO(g, S.ao ?? (S.occ ? sdf((x, y, z) => Math.min(S.f(x, y, z), S.occ!(x, y, z))) : S.f), aoReach, aoStr, 0.3);
     bakeSkin(g, S.T, nBones, soft);
+    if (S.cloth) clothWeights(g, S.cloth);
   }
   if (S.knit) {
     const P = g.getAttribute('position');
@@ -1367,6 +1436,9 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       const hb = headExact(id);
       const hf = T.eval;
       g = meshRigid(T, 0.002, 0.004, 0.6, sdf((x, y, z) => Math.min(hf(x, y, z), hb(x, y, z))), [T.S.min, T.S.max]);
+      // (the locks that follow through, follow.ts LOCKS: weighted by their primitives, bone 0 the head)
+      const locks = LOCKS[id];
+      if (locks) bakeSkin(g, T, locks.length + 1, HAIR_SKIN.soft);
       break;
     }
     case 'bands':
@@ -1378,12 +1450,16 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       S.occ = O.f;
       // (its sleeves and shoulders bend as the layer over them does: UNDER)
       if (S.parts && O.parts) S.over = { body: O.parts[0].T, tube: O.parts[1].T };
+      S.cloth = clothOf(id, 'top');
       g = meshSkinned(S, 0.006, 0.8);
       break;
     }
-    case 'outer':
-      g = meshSkinned(outerPiece(id), 0.006, 0.5);
+    case 'outer': {
+      const S = outerPiece(id);
+      S.cloth = clothOf(id, 'outer');
+      g = meshSkinned(S, 0.006, 0.5);
       break;
+    }
     case 'legs': {
       const S = legsPiece(id);
       const outer = outerPiece(id).f;
