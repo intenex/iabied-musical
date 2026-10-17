@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, HAND, HAND_BONES, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, handBindJoints, PIECES, HAND_PIECE } from './sculpt.ts';
-import { vinyl, eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type Medium } from './materials.ts';
+import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
+import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
+
+// (the face moved to face.ts; re-exported for the callers that import it from here)
+export { VISEMES, lerpMouth, addMouth, mouthAt, blinkAt, type BrowPose, type FacePose, type Viseme, type MouthKey } from './face.ts';
 
 /**
  * DESIGNER TOY · A CHARACTER: soft matte-vinyl figures (June, Felix, Okafor, Ada), sculpted as
@@ -26,17 +30,13 @@ import { vinyl, eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUnifor
  *                                eyes {x, y}, blink, lids (droop; − = wide), squint, brows {L, R}
  *                                ({raise, worry, angry}), mouth (MouthShape; visemes in VISEMES, a timed
  *                                track via mouthAt)
+ *   (the face itself, its inputs and helpers: face.ts ToyFace, re-exported here)
  *   Helpers: blinkAt, mouthAt, lerpMouth, addMouth, HANDS (finger presets), GRIPS (hand-space grip
  *   frames: where a held prop's grip frame sits), handWorld(side), headWorld(), eyeWorld(), faceWorld(),
  *   reach / sizes (DIMS), setGlow, lightEyes, setEnvLevel.
  */
 
 // ------------------------------------------------------------------ poses
-export interface BrowPose {
-  raise?: number;
-  worry?: number;
-  angry?: number;
-}
 export interface FingerPose {
   /** base curl per finger (index, middle, ring), rad; the tip joint follows by `tip` × */
   curl: [number, number, number];
@@ -60,28 +60,6 @@ export interface ArmPose {
   fingers?: FingerPose;
   shrug?: number;
 }
-export interface FacePose {
-  look?: THREE.Vector3 | null;
-  /** what the head turns to, if not `look` (the eyes always take `look`): a little behind it, the head follows the eyes */
-  headLook?: THREE.Vector3 | null;
-  /** how much of what the eyes can't turn in their sockets the head turns (EYE_TURN; 0-1, default 1): 0 for a glance that is the eyes' alone */
-  headTakes?: number;
-  headFollow?: number;
-  /**
-   * walking (0-1): a look round behind turns the head back to the front from BEHIND_FADE.walk (rad from the front) rather
-   * than BEHIND_FADE.still, so it stays over the shoulder longer while the body turns under it
-   */
-  behind?: number;
-  /** the most the look may pitch the head down (rad; reading keeps the face up, the eyes drop) */
-  pitchMax?: number;
-  head?: { yaw?: number; pitch?: number; roll?: number };
-  eyes?: { x?: number; y?: number };
-  blink?: number;
-  lids?: number;
-  squint?: number;
-  brows?: { L?: BrowPose; R?: BrowPose };
-  mouth?: MouthShape;
-}
 export interface BodyPose {
   pelvis: THREE.Vector3;
   yaw: number;
@@ -92,102 +70,6 @@ export interface BodyPose {
   feet: { L: FootPose; R: FootPose };
   arms: { L: ArmPose; R: ArmPose };
   face: FacePose;
-}
-
-export const VISEMES = {
-  closed: MOUTH_REST,
-  A: { ...MOUTH_REST, open: 0.85, wide: 0.08, teeth: 0.75, tongue: 0.55 },
-  E: { ...MOUTH_REST, open: 0.34, wide: 0.7, smile: 0.25, teeth: 1, tongue: 0.2 },
-  I: { ...MOUTH_REST, open: 0.24, wide: 0.55, smile: 0.35, teeth: 1 },
-  O: { ...MOUTH_REST, open: 0.62, round: 1, teeth: 0.25, tongue: 0.35 },
-  U: { ...MOUTH_REST, open: 0.26, round: 1, wide: -0.2 },
-  MBP: { ...MOUTH_REST, press: 1, wide: -0.05 },
-  FV: { ...MOUTH_REST, open: 0.12, fv: 1, teeth: 1 },
-  L: { ...MOUTH_REST, open: 0.45, wide: 0.2, teeth: 0.8, tongue: 0.9 },
-  S: { ...MOUTH_REST, open: 0.14, wide: 0.45, smile: 0.1, teeth: 1 },
-  smile: { ...MOUTH_REST, smile: 1, wide: 0.15 },
-  laugh: { ...MOUTH_REST, open: 1, smile: 0.9, wide: 0.4, teeth: 0.85, tongue: 0.6 },
-} satisfies Record<string, MouthShape>;
-export type Viseme = keyof typeof VISEMES;
-
-export function lerpMouth(a: MouthShape, b: MouthShape, u: number): MouthShape {
-  const o = { ...a };
-  for (const k of Object.keys(a) as (keyof MouthShape)[]) o[k] = a[k] + (b[k] - a[k]) * u;
-  return o;
-}
-export function addMouth(a: MouthShape, b: Partial<MouthShape>, w = 1): MouthShape {
-  const o = { ...a };
-  for (const k of Object.keys(b) as (keyof MouthShape)[]) o[k] += (b[k] ?? 0) * w;
-  return o;
-}
-
-export interface MouthKey {
-  t: number;
-  v: Viseme | MouthShape;
-  w?: number;
-}
-/**
- * a timed viseme track → the mouth at t, with coarticulation: every key is a target the mouth moves
- * toward (a monotone cubic through the targets, never a snap); the mouth eases to rest `rest` s
- * before the first key and after the last.
- */
-export function mouthAt(t: number, keys: MouthKey[], rest = 0.12): MouthShape {
-  if (!keys.length) return MOUTH_REST;
-  const shape = (k: MouthKey) => {
-    const s = typeof k.v === 'string' ? VISEMES[k.v] : k.v;
-    return k.w === undefined ? s : lerpMouth(MOUTH_REST, s, k.w);
-  };
-  if (t <= keys[0].t - rest || t >= keys[keys.length - 1].t + rest * 1.6) return MOUTH_REST;
-  // binary search the segment (tracks are long)
-  let lo = 0, hi = keys.length - 1;
-  if (t < keys[0].t) {
-    const u = (t - (keys[0].t - rest)) / rest;
-    return lerpMouth(MOUTH_REST, shape(keys[0]), u * u * (3 - 2 * u));
-  }
-  if (t >= keys[hi].t) {
-    const u = (t - keys[hi].t) / (rest * 1.6);
-    return lerpMouth(shape(keys[hi]), MOUTH_REST, u * u * (3 - 2 * u));
-  }
-  while (hi - lo > 1) {
-    const m = (lo + hi) >> 1;
-    if (keys[m].t <= t) lo = m;
-    else hi = m;
-  }
-  const a = keys[lo], b = keys[hi];
-  const p0 = keys[Math.max(0, lo - 1)], p3 = keys[Math.min(keys.length - 1, hi + 1)];
-  const sa = shape(a), sb = shape(b), s0 = shape(p0), s3 = shape(p3);
-  const h = b.t - a.t;
-  const u = h > 0 ? (t - a.t) / h : 1;
-  const out = { ...MOUTH_REST };
-  for (const k of Object.keys(MOUTH_REST) as (keyof MouthShape)[]) {
-    const y0 = s0[k], y1 = sa[k], y2 = sb[k], y3 = s3[k];
-    let m1 = ((y2 - y0) / Math.max(1e-3, b.t - p0.t)) * h;
-    let m2 = ((y3 - y1) / Math.max(1e-3, p3.t - a.t)) * h;
-    const d = y2 - y1;
-    if (d === 0) m1 = m2 = 0;
-    else {
-      if (m1 * d < 0) m1 = 0;
-      if (m2 * d < 0) m2 = 0;
-      m1 = Math.sign(m1) * Math.min(Math.abs(m1), Math.abs(d) * 3);
-      m2 = Math.sign(m2) * Math.min(Math.abs(m2), Math.abs(d) * 3);
-    }
-    const u2 = u * u, u3 = u2 * u;
-    out[k] = (2 * u3 - 3 * u2 + 1) * y1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * y2 + (u3 - u2) * m2;
-  }
-  return out;
-}
-
-/** a natural blink: lids drop fast (70 ms), hold a beat, rise slower (170 ms) */
-export function blinkAt(t: number, times: number[]) {
-  let b = 0;
-  for (const t0 of times) {
-    const x = t - t0;
-    if (x < -0.07 || x > 0.2) continue;
-    if (x < 0) b = Math.max(b, 1 - (x / -0.07) ** 2);
-    else if (x < 0.03) b = Math.max(b, 1);
-    else b = Math.max(b, 1 - Math.pow((x - 0.03) / 0.17, 0.8));
-  }
-  return Math.max(0, Math.min(1, b));
 }
 
 /** finger presets (rad) */
@@ -336,33 +218,6 @@ const mirrorQ = (q: THREE.Quaternion) => new THREE.Quaternion(q.x, -q.y, -q.z, q
  * 2.45 and 2.85 the head came back across the last 0.3-0.7 rad, and as the body turned under a look behind it swung from
  * one shoulder to the other at 13-17 rad/s: 13's June round her chair at 2.2 s, 08's Felix at 13.6 s) */
 const BEHIND_FADE = { still: 2.2, walk: 2.5 };
-/**
- * the eyes' aim: `converge` of the true convergence (0 aims both from between them, in parallel), and `splay` of the
- * socket's splay turned back (0 leaves the iris in the middle of its socket for a look straight ahead). The toy's eyes are
- * 16 cm apart, so aimed each from its own centre at someone 0.9 m off and turned back by the full splay, both irises sat
- * 7-12 deg in toward the nose: in a three-quarter close the far one sat at its inner corner and the pair read as cross-eyed
- * and as looking the other way (16's June at 9.9 s; at 3.0 s, near frontal, too)
- */
-const EYE_AIM = { converge: 0, splay: 0 };
-/**
- * an eye turns at most `max` (rad) from its socket's axis, softly from `soft`, and the head turns the rest of the way: the
- * iris is 34 deg across and the face cuts the ball at about 39 deg, so turned the old 0.55 in its socket the iris went
- * round past the cap, and seen from the other side the eye was all white (14's Felix looking back at June at 1.0 and 13.2
- * s, at the stove behind him at 35.6 s). Seen from the side (the lens `side` rad round from the socket's axis, the limit
- * eased over that), an eye turns away from the lens at most `away`: turned away from a lens behind him, the iris was round
- * the far side of the ball even inside `max`, and only the white showed; and up or down at most `sidePitch`: looking down
- * 20 deg in it, seen from the side, the iris sat under the lower lid, a fifth of it showing (14's Felix at 1.0 s). A look
- * past both the eyes' limit and the head's (the neck at 1.2 rad, or a set head) falls short there: a gaze a little short
- * reads, a white eye doesn't. The lens is the camera that draws the eye (eyesFor). (The dark crescent in the opening's
- * corner in 11 at 43.8 s and 13 at 61.8-63.8 s, as released, was this too: the iris and pupil turned edge-on into the
- * corner. The ball is a whole sphere turning about its centre, so no turn opens a gap round it)
- */
-const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as const, sidePitch: 0.1 };
-/** EYE_TURN's soft limit on a turn in the socket (rad), at most `m` */
-function eyeTurn(x: number, m: number = EYE_TURN.max) {
-  const a = Math.abs(x), k = Math.min(EYE_TURN.soft, m * 0.7);
-  return a <= k ? x : Math.sign(x) * (k + (m - k) * Math.tanh((a - k) / (m - k)));
-}
 /** the head's turn toward a look, eased into the neck's limit (1.2 rad) over its last 0.3 rad: a hard stop at it started the
  * face turning with the body at once, and a soft limit all the way (tanh) left a head turned well round 0.15 rad short */
 function neckLimit(x: number) {
@@ -429,9 +284,18 @@ export class ToyCharacter {
   readonly bones: THREE.Bone[] = [];
   readonly bind: Record<BoneName, THREE.Vector3>;
   readonly S: number;
-  readonly face: FaceUniforms;
-  readonly eyes: { group: THREE.Group; ball: THREE.Mesh; lidU: THREE.Object3D; lidD: THREE.Object3D; uni: ReturnType<typeof eyeMaterial>['uniforms'] }[] = [];
-  readonly brows: THREE.Group[] = [];
+  /** the face (face.ts): eyes, lids, brows, mouth */
+  readonly faceRig: ToyFace;
+  /** the face material's uniforms (the mouth) */
+  get face(): FaceUniforms {
+    return this.faceRig.uniforms;
+  }
+  get eyes() {
+    return this.faceRig.eyes;
+  }
+  get brows() {
+    return this.faceRig.brows;
+  }
   readonly headGroup = new THREE.Group();
   readonly neckGroup = new THREE.Group();
   readonly chestGroup = new THREE.Group();
@@ -454,7 +318,7 @@ export class ToyCharacter {
     this.root.scale.setScalar(this.S);
     const F = FACE[id];
     const A = this.anchors;
-    this.face = faceUniforms({ mouth: A.mouth, hw: F.mouth.hw, curve: A.mouthCurve, blush: F.blush, blushAmt: F.blushAmt, lip: F.lip, lipAmt: F.lipAmt, stubble: F.stubble, stubbleCol: F.stubbleCol, noseY: F.nose.y, jaw: id === 'ada' ? 0.006 : 0.008 });
+    this.faceRig = new ToyFace(id, this.anchors, this.headGroup);
   }
 
   static async create(id: CharId, env: THREE.Texture) {
@@ -475,9 +339,9 @@ export class ToyCharacter {
       this.allMats.push({ m, envI });
       return m;
     };
+    const wear: Wear = (name, extra = {}) => look(W[name], extra);
     const skinM = look(W.skin);
-    const faceM = look(W.skin, { face: this.face });
-    const lidM = look(W.skin, { aoAlb: 0.25, wrap: 0.25, sss: [0.7, 0.55, 0.5] });
+    const { faceM, lidM } = this.faceRig.skinMaterials(wear);
     this.skinMats.push(skinM, faceM, lidM);
 
     // the body skeleton: flat bones under the root, posed in figure space every sub-frame
@@ -549,39 +413,7 @@ export class ToyCharacter {
       this.crownY = Math.max(this.crownY, g.boundingBox!.max.y);
     }
     if (geo.bands) rigid(geo.bands, look(W.bands), this.headGroup, 'bands');
-    const F = FACE[id];
-    const A = this.anchors;
-    const browM = look(W.brow);
-    const lashM = look(W.lash);
-    for (const s of [1, -1]) {
-      const group = new THREE.Group();
-      group.position.set(A.eyeL[0] * s, A.eyeL[1], A.eyeL[2]);
-      group.rotation.set(0, F.eye.splay * s, 0);
-      group.scale.set(s, 1, 1);
-      this.headGroup.add(group);
-      const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), mat);
-      group.add(ball);
-      const lidU = rigid(geo.lidU, lidM, group, 'lidU');
-      const lidD = rigid(geo.lidD, lidM, group, 'lidD');
-      const lash = rigid(geo.lash, lashM, lidU, 'lash');
-      for (const m of [lidU, lidD, lash]) {
-        m.castShadow = false;
-        m.receiveShadow = false;
-      }
-      this.eyes.push({ group, ball, lidU, lidD, uni: uniforms });
-      // (EYE_TURN's lens: whichever camera draws the eye, its ball and lids turn for it, eyesFor)
-      for (const m of [ball, lidU, lidD, lash]) m.onBeforeRender = (_r, _s, camera) => this.eyesFor(camera);
-      const bg = new THREE.Group();
-      bg.position.set(A.browL[0] * s, A.browL[1], A.browL[2] + 0.0015);
-      bg.rotation.set(A.browPitch, A.browYaw * s, 0, 'YXZ');
-      bg.scale.set(s, 1, 1);
-      this.headGroup.add(bg);
-      const inner = new THREE.Group();
-      bg.add(inner);
-      rigid(geo.brow, browM, inner, 'brow').castShadow = false;
-      this.brows.push(inner);
-    }
+    this.faceRig.build(geo, wear, rigid, lidM);
     // hands: one skinned hand (right), mirrored for the left, each with its own small skeleton
     const hb = handBindJoints();
     for (const side of ['R', 'L'] as const) {
@@ -689,7 +521,7 @@ export class ToyCharacter {
     for (const s of ['L', 'R'] as const) this.poseLeg(s, P.feet[s], hipsQ);
     // arms
     for (const s of ['L', 'R'] as const) this.poseArm(s, P.arms[s], chestQ, br);
-    this.poseFace(F, lookFig);
+    this.faceRig.pose(F, lookFig);
   }
 
   private poseLeg(side: 'L' | 'R', f: FootPose, hipsQ: THREE.Quaternion) {
@@ -775,101 +607,6 @@ export class ToyCharacter {
       b.position.copy(p);
       b.quaternion.copy(q);
     });
-  }
-
-  private poseFace(Fp: FacePose, lookFig: THREE.Vector3 | null) {
-    const F = FACE[this.id];
-    const blink = Fp.blink ?? 0;
-    const droop = Fp.lids ?? 0;
-    const squint = Fp.squint ?? 0;
-    this.headGroup.updateMatrix();
-    const headInv = this.headGroup.matrix.clone().invert();
-    const tgtHead = lookFig ? lookFig.clone().applyMatrix4(headInv) : null;
-    const eyeMid = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
-    this.eyes.forEach((e, i) => {
-      let yaw = 0;
-      let pitch = 0;
-      if (tgtHead) {
-        e.group.updateMatrix();
-        // (EYE_AIM: the target as seen from between the eyes, `converge` of the way to as seen from this one)
-        const aim = tgtHead.clone().add(e.group.position.clone().sub(eyeMid).multiplyScalar(1 - EYE_AIM.converge));
-        const loc = aim.applyMatrix4(e.group.matrix.clone().invert());
-        yaw = Math.atan2(loc.x, loc.z) + F.eye.splay * (1 - EYE_AIM.splay);
-        pitch = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z));
-        // (a target round behind the head brings the eyes back to the middle: clamped, they flipped from one corner to
-        // the other as it crossed straight behind)
-        yaw = Math.max(-1.2, Math.min(1.2, yaw)) * (1 - ss01(1.6, Math.PI, Math.abs(yaw)));
-      }
-      const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
-      this.eyeWant[i] = { yaw: yaw + dx, pitch: Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0))) };
-    });
-    this.eyeLids = { blink, droop, squint };
-    this.eyeLens.set(NaN, NaN, NaN);
-    this.aimEyes(null);
-    const BRK = 0.0065;
-    (['L', 'R'] as const).forEach((s, i) => {
-      const b = Fp.brows?.[s] ?? {};
-      const g = this.brows[i];
-      const raise = (b.raise ?? 0) - droop * 0.15;
-      g.position.set(-(b.worry ?? 0) * 0.002, raise * BRK + (b.worry ?? 0) * 0.002 - (b.angry ?? 0) * 0.003, 0);
-      g.rotation.set(0, 0, -(b.worry ?? 0) * 0.32 + (b.angry ?? 0) * 0.3);
-    });
-    setMouth(this.face, Fp.mouth ?? MOUTH_REST);
-  }
-
-  /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
-  private eyeWant: { yaw: number; pitch: number }[] = [];
-  private eyeLids = { blink: 0, droop: 0, squint: 0 };
-  /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
-  private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
-  /**
-   * the eyes turned as asked within EYE_TURN, the lens at `lens` (world; null: no lens, only the turn's limit), and the
-   * lids that follow the turn
-   */
-  private aimEyes(lens: THREE.Vector3 | null) {
-    const F = FACE[this.id];
-    const { blink, droop, squint } = this.eyeLids;
-    this.eyes.forEach((e, i) => {
-      const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
-      // (EYE_TURN: from the side, hardly at all away from the lens)
-      let mx = EYE_TURN.max;
-      let kSide = 0;
-      if (lens) {
-        const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
-        const cy = Math.atan2(lc.x, lc.z);
-        kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
-        if (want.yaw * cy < 0) mx = EYE_TURN.max + (EYE_TURN.away - EYE_TURN.max) * kSide;
-      }
-      const yaw = eyeTurn(want.yaw, mx);
-      const pitch = want.pitch + (eyeTurn(want.pitch, EYE_TURN.sidePitch) - want.pitch) * kSide;
-      e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
-      const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
-      e.uni.uGaze.value.copy(m3);
-      const open = F.lidUp - droop * 0.32 - pitch * 0.75 - squint * 0.08;
-      const shut = -0.16 - pitch * 0.2;
-      const eU = open + (shut - open) * blink;
-      const lowOpen = F.lidDown + squint * 0.32 - pitch * 0.3;
-      const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
-      e.lidU.rotation.set(-eU, 0, 0);
-      e.lidD.rotation.set(-eD, 0, 0);
-      e.uni.uLidU.value = eU;
-      e.uni.uLidD.value = eD;
-    });
-  }
-  /**
-   * the eyes for the camera that draws them (the ball's and the lids' onBeforeRender): only the drawing lens knows which
-   * side of the ball the iris must stay on, and it isn't known when the cast is posed (the eye-line cheat's camera, on
-   * the Blocking's heads, sat 40 deg round from the shot's lens for 01's June at 36.4 s, and the overture's last shot
-   * is framed by the exterior look after the kitchen's own camera: 00's Felix at 42.6-44.1 s). Turned once per lens and
-   * pose, the eye's world matrices brought up to date; any pass that draws them with another camera turns them for that
-   * camera while it draws (the shadow passes call onBeforeShadow, not this, and the eyes cast no shadow)
-   */
-  private eyesFor(camera: THREE.Camera) {
-    const p = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
-    if (p.equals(this.eyeLens)) return;
-    this.eyeLens.copy(p);
-    this.aimEyes(p);
-    for (const e of this.eyes) e.group.updateMatrixWorld(true);
   }
 
   // ---------------------------------------------------------------- queries (world space; call after pose)
@@ -1030,20 +767,7 @@ export class ToyCharacter {
   }
   /** feed the eye shader this frame's lights (view space) */
   lightEyes(L: EyeLights) {
-    for (const e of this.eyes) {
-      const u = e.uni;
-      u.uKeyDir.value.copy(L.key.dir);
-      u.uKeyCol.value.copy(L.key.col);
-      u.uFillDir.value.copy(L.fill.dir);
-      u.uFillCol.value.copy(L.fill.col);
-      u.uBlueDir.value.copy(L.blue.dir);
-      u.uBlueCol.value.copy(L.blue.col);
-      u.uAmb.value.copy(L.amb);
-      u.uCatch1.value.copy(L.catch1);
-      u.uCatch2.value.copy(L.catch2);
-      u.uCatchB.value.copy(L.catchBlue);
-      u.uCatchBAmt.value = L.catchBlueAmt;
-    }
+    this.faceRig.lightEyes(L);
   }
   set visible(v: boolean) {
     this.root.visible = v;
