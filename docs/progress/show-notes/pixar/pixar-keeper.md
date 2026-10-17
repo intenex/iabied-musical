@@ -11,11 +11,11 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 - Baselines 02 and 05 done (`base/`); 10, 12, 19, 09~speed-limits queued; then `28-time-release.sh` (12 s of 01 at release settings, 3 workers, both aspects → `<M>/pixar-keeper/timing/result.txt`).
 - Waiting on: pixar-face's rig hash (QA 01/14/16 at once, the face pass calibrated), pixar-acting's round 1 (its wt adds rest variants lap/hunch with REST_LEAN kept in step for approxHeadPure: check framing on 01/14/16 and finaldiff), pixar-body's grip fixes.
 
-1. **Restart my QA server** if it's gone: `cd out/wt-props && ./node_modules/.bin/vite --port 5188 --strictPort --host 127.0.0.1` (background). **Port 5188 is mine**; 5178 shared dev, 5191 pixar-face, 5207 pixar-body, 5195/5197/5199 the director's packs (pack.sh no longer kills a foreign server, d374f192).
-2. **Restart the queue runner**: `<M>/pixar-keeper/q/runner.sh` (background). The queue was held: move `q/hold/*` back to `q/pending/` (baseline films 02, 05, 10, 12, 19, 09~speed-limits; all on PORT=5188, eae1c251).
-3. **Read job 19's result** (it was left running at the pause: the full QA of 95d04d72 = pixar-body's five-finger hands 3fb74bb3 plus the face split 00c36c00 and channel API 0d547e65, with my QA at 945f3657, on 01/14/16): `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/base,<M>/pixar-keeper/basenew <M>/pixar-keeper/c/95d04d72 book-01 book-14 book-16`. Send the NEW/WORSE items: hand ones (finger-through, penetration/self with hands, held-float) to **pixar-body** (they asked for exactly this diff against a baseline), face ones to **pixar-face**; copy main. If job 19 died mid-run, re-queue it (`q/done/19-c95d04d72-full.sh`, it sources `q/mine.sh`).
-4. **Test then commit look.ts's STROBE for the five-finger hand**: the patch is `<M>/pixar-keeper/look-strobe-hands5.patch` (handPts 9 → 16, each digit's tip from handCapsules, PALM for the palm's far end, HAND dropped from look.ts). Untested, so not committed: apply, run a still and `--kinds strobe,snap` on 01 with `MINE_LOOK=1 source q/mine.sh <HEAD>`, then commit. Until then look.ts reads the deprecated three-finger `HAND` (rig.ts keeps it for us) and the first 9 bones (palm, index 1-3, middle 1-3, ring 1-2): the pinky and the thumb aren't in the strobe estimate.
-5. Then: watch `git log` for builder commits and QA each (the scenes it touches plus 01/14/16) through the queue; skin parity (`tools/toyqa/skinpar.mts` + `python3.11 -I tools/toyqa/skinpar.py`) on the close shots below at the baseline and after each face commit; the face pass (teeth-through, lid-through, lip-cross) calibrated as soon as pixar-face's 'face' mesh lands (they'll send a hash and a closed-mouth M/B/P frame).
+**On a restart:**
+1. My QA server: `lsof -iTCP:5188 -sTCP:LISTEN`; if it's gone, `cd out/wt-props && ./node_modules/.bin/vite --port 5188 --strictPort --host 127.0.0.1` (background). **Port 5188 is mine**; 5178 shared dev, 5191 pixar-face, 5207 pixar-body, 5211 pixar-acting, 5195/5197/5199 the director's packs.
+2. The queue runner: `ps aux | grep runner.sh`; if it's gone, `<M>/pixar-keeper/q/runner.sh` (background). `q/qacommit.sh <prio> <commit> <films…>` enqueues a commit's full QA into `c/<commit>`; `<M>/pixar-keeper/waitev.sh [s]` blocks until a new commit on origin/main or a queue job's end.
+3. QA each builder commit (the scenes it touches plus 01/14/16): `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/base,<M>/pixar-keeper/basenew <M>/pixar-keeper/c/<commit> <films…>`; hands and grips to pixar-body, the face to pixar-face, poses and gestures to pixar-acting, one line to main.
+4. The freeze: the camera finaldiff and re-pin (A = the live release 83b9c6ff: `out/wt-rel` free for it, vite on :5189; B = :5188 at the freeze), the full QA on all 36 films (about 5 min a film here, both aspects: ~3 h on one job; two at once once the builders stop).
 
 ## How I run things
 
@@ -27,7 +27,15 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 
 ## Baseline (HEAD eae1c251): `<M>/pixar-keeper/base/` (every kind, both aspects) and `basenew/` (the new kinds, 8 fps scan, QA 82a3bebd)
 
-Done: 01, 14, 16 (full); the new kinds on all nine. Queued (held): 02, 05, 10, 12, 19, 09~speed-limits full. Per-kind issue counts, landscape run | portrait scan, without the informational kinds (cut-jump, overspeed, cam-overspeed); they match the accepted lists at 83b9c6ff:
+Done: all nine full (01, 14, 16 in window 1; 02, 05, 10, 12, 19, 09~speed-limits on 2026-10-17 21:04-21:44, all at eae1c251), and the new kinds on all nine. The window-2 six (landscape run | portrait scan, informational kinds left out):
+- book-02: penetration 2 (1.0 cm), cloth-through 1 (0.3 cm) | occluder 4, penetration 2
+- book-05: skin-through 4 (2.8 cm) | occluder 7
+- book-10: strobe 2 (3.5 px), other-in-single 1, foreground 1, occluder 1, skin-through 6 (5.3 cm) | foreground 2, occluder 1
+- book-12: skin-through 1 (4.5 cm), penetration 1 (1.0 cm) | occluder 9, penetration 1
+- book-19: penetration 2 (1.3 cm) | occluder 11, penetration 2
+- book-09~speed-limits: none | occluder 2
+
+The rest (window 1): Per-kind issue counts, landscape run | portrait scan, without the informational kinds (cut-jump, overspeed, cam-overspeed); they match the accepted lists at 83b9c6ff:
 
 - book-01: other-in-single 2, foreground 1, self 3, jump 1 (off screen), skin-through 3, penetration 1 | occluder 6, self 3, penetration 1 (June's forearm in her pelvis 36.5 s, the box foreground, June in Felix's single, the cuffs 92-94 s, the off-screen toe step)
 - book-14: foreground 2 (the stove shot), skin-through 3 (cuffs 13.2-13.4, 16.6 s) | foreground 1, occluder 6
