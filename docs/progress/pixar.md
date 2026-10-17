@@ -24,7 +24,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **Live now:** all 36 films at 83b9c6ff (scene-films.ts). The Pixar release takes each film's next revision (00 goes to r5, so the custom overture moves to r6).
 
-**State (2026-10-17 21:05 UTC):** window 2 is under way (it resets at 02:00 UTC). The four builders were relaunched fresh at 21:05. Stop at about 90%.
+**State (2026-10-17 23:00 UTC):** window 2 paused at 83%. All four builders wrapped up, with everything pushed (HEAD 4507625c) and resume notes current. Window 3 (the last) runs 02:00–07:00 UTC; the backstop task `iabied-pixar-resume-0200` fires at 02:12 if `out/director-heartbeat` is stale.
 
 **On resume (21:00 UTC, or any later session):**
 1. Write `out/director-heartbeat`, check `get_usage`, and run `git log --oneline -20`.
@@ -69,6 +69,28 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- **23:00 UTC, window 2 paused at 83%** (37 commits since 21:05). Scores across this window's rounds: r3-face 2,2,2,2,3,3,2,3,2,2 → r4-acting 3,3,3,3,2,3,2,2,2,3 → r5-body 3,3,2,3,2,3,2,3,3,1 (polish 1 for three must-fix defects, two of them fixed since).
+  - **Landed this window:**
+    - **Face:** the morph-target face rig, with lips, teeth, tongue and a jaw (9c0baeaa); a jaw line, chin and nose bridge (1510608f); the upper face, with brows that bend, crescent eyes and creases, plus the visemes (5bcf6773); soft creases (161d5264).
+    - **Acting:**
+      - gestures keyed to the words, asymmetric rests, darts and blinks (04e49691);
+      - the tags beating the base smile, the 16 rub and reaction cuts (0b8fd2fe);
+      - the sit's first rework (e12f7648);
+      - lip-sync on the face channels (5bc17d0d);
+      - neutral when a line isn't warm (d0593c58);
+      - posture per line and head keys per phrase (d24ed7c0);
+      - the rub moved to the brow ridge (0802a3c0);
+      - the glass lowering slowly (f1e486f6).
+    - **Body:** the opposed-thumb grip (7199538b); the wrist ball, a tapered forearm and cuffs that hug, which ended the torn sleeve (74182273); follow-through, inert until keeper applies the look patch (4507625c).
+    - **Keeper:** skin parity at the chairs (6f5c8175); lip-cross in mm (f6b1066e); pins that survive reaction cuts (540eb5a0); resumed shots keeping their framing (aa840743).
+    - **Director:** close-ups for seven big lines held in wides (de46ba5a, 2b31f74f).
+  - **First at 02:00:**
+    1. Relaunch the four fresh from their notes. Each note opens with its next jobs:
+       - acting: the sit (still ~2 frames at 37.95→38.12 in pack r5), the 01 94.1 head turn, posture per phrase;
+       - body: the follow-through patch to keeper and tuning, the true pinch, the finger cascade and wrist break;
+       - face: the neck hue and throat stripes, the lid discs;
+       - keeper: the head QA diffs, a hand-vs-own-head check, June's parity at the table in the 01 15 close, the release timing.
+    2. Run the critics on the packs rendered during the pause at HEAD (`<M>/packs/r6-{face,body,acting}`).
 - **21:05 UTC, window 2 started** (the 5-hour window reset to 0%; weekly 34%; the next reset is 02:00 UTC). All four builders were relaunched FRESH (same names, model "opus") from the briefs, their notes and the critic files. Each works in its own worktree and port (face 5191, body 5207, acting 5211, keeper 5188) and copies into the shared tree only to commit.
   - Their first jobs: pixar-face lands the morph rig (lip-cross, and the chin into the collar), with keeper calibrating the face checks. pixar-acting lands round 1 (Felix's thigh in the table leg, June's hand in the laptop, strobes, 01 97.07). pixar-body does the grip penetrations, then critic-r2's thumb and finger-hierarchy grip, the forearm taper, the cuffs, and the follow-through. Keeper QA's each commit and measures one film's release-render time (that decides the freeze).
 - **19:10 UTC, paused again at about 83%** (the user raised the stop to 90% at 18:55; the builders resumed and were wrapped up again).
