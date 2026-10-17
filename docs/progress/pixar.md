@@ -61,6 +61,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 | round | commit | 1 appeal | 2 face | 3 lips | 4 eyes | 5 body | 6 hands | 7 overlap | 8 pose | 9 acting | 10 polish | largest gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | r0 (baseline) | eae1c251 | 2 | 1 | 2 | 2 | 2 | 2 | 1 | 1 | 1 | 2 | the mouth is a slot on a rigid face; mitten hands flat and twinned; one pleasant face for every line; unfinished neck and cuff joins ([critic-r0.md](show-notes/pixar/critic-r0.md)) |
+| r1-body | 3fb74bb3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | the hands are frozen clamps: parallel untapered fingers, never re-grip, twinned palms down; the 16 face rub missing ([critic-r1-body.md](show-notes/pixar/critic-r1-body.md)) |
 
 ## Log
 
