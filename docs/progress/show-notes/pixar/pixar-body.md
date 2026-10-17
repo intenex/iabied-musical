@@ -16,6 +16,24 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - `handCapsules(bones, mirror)` (pure, hand space) gives the QA's solids and `handPoints`. rig.ts re-exports `HAND_BONES`; rig.ts `HAND` is the old three-finger numbers, deprecated, kept only until qa.ts and look.ts stop reading it (pixar-keeper is switching qa.ts to handCapsules).
   - Before and after: `<M>/pixar-body/round1/` (01 at 93.3 s, Felix's glass and his hand flat on the table; the lab sheets). The director's pack for it is `<M>/packs/r1-body`.
 
+- **de5a0cc3, round 2 on the hands** (critic r1-body: "frozen clamps", hands 2):
+  - The fingers taper to 0.66 of their root at the tip (`HAND_TAPER`).
+  - The knuckle heads and middle knuckles read (`HAND_SHAPE`).
+  - Round cups the grip is fingertip: the pinky lifts off the wall (`HAND_WRAP.pinky`) and the fingers fan (`HAND_WRAP.fan`).
+  - The thumb's opposition stays on the index side (`THUMB_OPP`). This is for keeper's finger-through: the thumb went through the ring and pinky in the holds.
+  - Lab sheets: `<M>/pixar-body/round2/`.
+  - NOT re-checked: `GRIPS.pinch` was solved with the old opposition, so re-solve where the pads meet. QA isn't re-run.
+
+## Open from keeper's QA of 3fb74bb3 (qadiff in <M>/pixar-keeper/c/95d04d72)
+1. Finger-through, the thumb on the ring and pinky: addressed by de5a0cc3 (THUMB_OPP); re-run to confirm.
+2. June's left hand 1.0-1.1 cm into the laptop (16 from 10.9 s, 14 from 26.8 s): the new hand rests flatter or lower. Check its palm rods (`PALM.rod`) against the real underside, and the typing pose's fingers.
+3. 01 at 92.62 s: Felix's left fingers 4.1 cm into the held glass (the allowance is 3 cm). Check with the wrap (acting's CUP_FINGERS now carry it) and the moved cup grip.
+4. 01 at 28.38 s: Felix's right hand 2.7 cm into the table (the letter's put-down: the pinch grip moved).
+5. 14 at 40.10 s, portrait: skin-through of June's left hand, 6.4 cm. Look at it.
+6. Minor: a 3.2 px strobe in 16 at 9.43 s; a 6 px cloth speck in 14 at 11.40 s.
+7. From the critic: the torn cuff hem where Felix's left forearm enters (01-felix-glass land, about x 1280, y 790), and possibly knuckles through the forearm in 01-june-sits land (x 1110-1220, y 810-850).
+8. Wrist controls for acting: a broken-wrist relaxed rest, and the wrist cocked about 20° on the glass. Both are the hand frame's (ArmPose.hand, acting's). Offer a helper, e.g. `wristCock(hand, rad)` in character.ts.
+
 ## In flight (not committed): follow-through, pure in t
 
 Set aside in `<M>/pixar-body/inflight/` and live in my worktree `<M>/pixar-body/wt` (detached at 95d04d72 with the edits on top; vite on :5207 when running).
