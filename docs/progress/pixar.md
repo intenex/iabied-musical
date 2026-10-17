@@ -6,7 +6,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **The run (the user, 2026-10-17 ~17:00 UTC):**
 - Work until Sunday midnight Pacific, **2026-10-18 07:00 UTC**, when the weekly limit resets. Then stop and report: before/after clips plus resume notes.
-- Stop at **80% of each 5-hour window** and resume right after it resets.
+- Stop at **90% of each 5-hour window** (the user, 18:55 UTC; it was 80%) and resume right after it resets. Send builders the wrap-up at about 85%.
 - Use gauntlet loops; compare honestly with Pixar.
 - When it passes, re-render and release all 36 book films and send the phone cuts.
 

@@ -177,3 +177,7 @@ Be harsh and specific. Don't be impressed by effort; judge the pixels. Don't wri
 ```text
 You are the smoothing reviewer for a wave of work on the show's characters. Read docs/17-pixar-bar.md. Open the review pack at <PACK> (whole shots in both aspects and 12 fps strips). Separately improved parts (the face, the body and hands, the acting) must feel like one character in one film. List every inconsistency you see: a face more expressive than its body, a gesture that fights the expression, a hand style that differs between shots, lip-sync that drifts from the face's other motion, secondary motion that's too big or too small next to the acting, a light or material that changed, Okafor or Ada broken by a shared change. For each: the file and time, what's wrong, and which piece owns it (face, body, acting, keeper). Don't redesign anything; you're making the parts agree.
 ```
+
+## Usage rule (the user, 2026-10-17 18:55 UTC)
+
+Run each 5-hour window to 90%, then pause until it resets, every window until the weekly reset (2026-10-18 07:00 UTC). The director sends builders the wrap-up at about 85%.
