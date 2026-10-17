@@ -159,6 +159,9 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 // the closed lips' line: its half-width (head units) and how dark
 #define MOUTH_LINE_W 0.0011
 #define MOUTH_LINE_DARK 0.55
+// the corners' shade: its radius (head units at a 3 cm half-width) and how dark at the middle
+#define MOUTH_CORNER_R 0.0042
+#define MOUTH_CORNER_DARK 0.5
 uniform vec4 uMouthA; uniform vec4 uMouthB; uniform vec4 uMouthC; uniform float uMouthCurve;
 uniform vec4 uBlush; uniform vec3 uBlushCol; uniform vec3 uLip; uniform float uLipAmt; uniform vec2 uStubble; uniform vec3 uStubbleCol; uniform float uJaw;
 uniform vec4 uMouthLine;
@@ -276,9 +279,13 @@ const FRAG_COLOR = /* glsl */ `
       // the line where the lips meet: a soft dark crease (shut, it's the mouth's line; parted, the lips' wet inner edge)
       float lx = vRest.x / uMouthLine.z;
       float dl = abs(vRest.y - (uMouthLine.x + uMouthLine.y * lx * lx));
-      float along = 1.0 - smoothstep(0.9, 1.08, abs(lx));
+      float along = 1.0 - smoothstep(0.96, 1.12, abs(lx));
       float crease = (1.0 - smoothstep(0.0, MOUTH_LINE_W, dl)) * along * front;
-      diffuseColor.rgb *= 1.0 - MOUTH_LINE_DARK * crease;
+      // the corners: a soft shade where the lips tuck into the cheek (it rides the skin: vRest is the rest position)
+      float kk = uMouthLine.z / 0.03;
+      float dc = length(vec2((abs(vRest.x) - uMouthLine.z) * 0.8, vRest.y - (uMouthLine.x + uMouthLine.y)));
+      float corner = (1.0 - smoothstep(0.0, MOUTH_CORNER_R * kk, dc)) * front;
+      diffuseColor.rgb *= (1.0 - MOUTH_LINE_DARK * crease) * (1.0 - MOUTH_CORNER_DARK * corner);
     }
 #ifdef TOY_MOUTH_IN
     if (true) {

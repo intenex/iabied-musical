@@ -130,6 +130,58 @@ export function earFrame(id: CharId, s: number) {
   return M4().makeTranslation(E.c[0] * s, E.c[1], E.c[2]).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.12, 0.42 * s, 0.1 * s)));
 }
 
+/**
+ * THE HEAD'S APPEAL (head units, per character; headUnder): what turns the egg into a face, the same people. The critics
+ * (2026-10-17): "an egg head with no jaw or chin", "Felix's jaw melts into his neck", "a ball nose".
+ *   neckK     the blend where the neck stub meets the jaw: small, so the jaw's underside reads apart from the neck (was 0.04)
+ *   jawCut    the jaw's underside: a plane through `front` [y, z] (under the chin) rising to `back` [y, z] (under the ear),
+ *             carved away below it, in front of `back`, with blend k: a jaw line from the chin to the ear
+ *   chin      a chin pad under the lower lip: centre [y, z], radii [x, y, z], blend k; `split` > 0 makes it a pair at
+ *             ±split (a squarer chin, Felix's)
+ *   bridge    the nose's bridge: a soft ridge from between the eyes (`top` × the way from the nose to the eyes) to the
+ *             button, radius r at the top and r2 at the button, blend k
+ *   alae      the nostril wings either side of the button: centre off the button's [x, y, z] (× its radii), radii [x,y,z]
+ *             (× its radii), blend k
+ *   jawCorner the jaw's angles (each side, the left given): centre, radii, blend: a squarer lower face (Felix's)
+ */
+/**
+ * the jaw's carve stops this far (× the neck's radius) from the neck's axis: carved round the neck too, the head's neck stub
+ * and the neck piece lay a millimetre apart under the chin and striped each other
+ */
+const APPEAL_NECK_CLEAR = 1.35;
+export const APPEAL: Record<CharId, {
+  neckK: number;
+  jawCut: { front: [number, number]; back: [number, number]; k: number } | null;
+  chin: { c: [number, number]; r: V3; k: number; split: number } | null;
+  bridge: { top: number; r: number; r2: number; k: number } | null;
+  alae: { c: V3; r: V3; k: number } | null;
+  jawCorner?: { c: V3; r: V3; k: number };
+}> = {
+  june: {
+    neckK: 0.03,
+    jawCut: { front: [0.018, 0.09], back: [0.058, -0.02], k: 0.026 },
+    chin: { c: [0.034, 0.088], r: [0.026, 0.018, 0.016], k: 0.016, split: 0 },
+    bridge: { top: 0.55, r: 0.006, r2: 0.008, k: 0.012 },
+    alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
+  },
+  felix: {
+    neckK: 0.028,
+    jawCut: { front: [0.014, 0.094], back: [0.056, -0.022], k: 0.014 },
+    chin: { c: [0.026, 0.099], r: [0.022, 0.024, 0.02], k: 0.012, split: 0.012 },
+    jawCorner: { c: [0.08, 0.05, 0.03], r: [0.034, 0.03, 0.045], k: 0.026 },
+    bridge: { top: 0.6, r: 0.0065, r2: 0.0095, k: 0.013 },
+    alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
+  },
+  okafor: { neckK: 0.03, jawCut: null, chin: null, bridge: null, alae: null },
+  ada: {
+    neckK: 0.03,
+    jawCut: null,
+    chin: { c: [0.04, 0.086], r: [0.022, 0.016, 0.014], k: 0.016, split: 0 },
+    bridge: null,
+    alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.004 },
+  },
+};
+
 /** the head with its lips (addLips) */
 export function headSculpt(id: CharId) {
   const T = headUnder(id);
@@ -143,9 +195,26 @@ function headUnder(id: CharId) {
   const T = headBase(id);
   // the muzzle: a soft fullness round the mouth so the lips have something to sit on
   T.add(ellipsoid([0, F.mouth.y + 0.006, A.mouth[2] - 0.016], [0.034, 0.024, 0.02]), BI.head, 0.022, 0);
-  // the nose: a small rounded button (Okafor's a broader one with a soft bridge)
+  const AP = APPEAL[id];
+  if (AP.jawCorner) for (const s of [1, -1]) T.add(ellipsoid([AP.jawCorner.c[0] * s, AP.jawCorner.c[1], AP.jawCorner.c[2]], AP.jawCorner.r), BI.head, AP.jawCorner.k, 0);
+  // the chin (APPEAL.chin): a pad under the lower lip, a pair for a squarer one
+  if (AP.chin) {
+    const C = AP.chin;
+    for (const sx of C.split > 0 ? [C.split, -C.split] : [0]) T.add(ellipsoid([sx, C.c[0], C.c[1]], C.r), BI.head, C.k, 0);
+  }
+  // the nose: a small rounded button (Okafor's a broader one with a soft bridge), a bridge and its wings (APPEAL)
   T.add(ellipsoid(A.nose, F.nose.r), BI.head, F.nose.k, 0);
   if (id === 'okafor') T.add(cone([0, F.eye.y - 0.004, A.nose[2] - 0.022], [0, A.nose[1] + 0.006, A.nose[2] - 0.006], 0.008, 0.012), BI.head, 0.012, 0);
+  if (AP.bridge) {
+    const B = AP.bridge;
+    const yTop = A.nose[1] + (F.eye.y - A.nose[1]) * B.top;
+    const zTop = frontZ(headExact(id), 0, yTop) - B.r * 0.9;
+    T.add(cone([0, yTop, zTop], [0, A.nose[1] + F.nose.r[1] * 0.3, A.nose[2] - F.nose.r[2] * 0.55], B.r, B.r2), BI.head, B.k, 0);
+  }
+  if (AP.alae) {
+    const W = AP.alae, R = F.nose.r;
+    for (const s of [1, -1]) T.add(ellipsoid([A.nose[0] + s * W.c[0] * R[0], A.nose[1] + W.c[1] * R[1], A.nose[2] + W.c[2] * R[2]], [W.r[0] * R[0], W.r[1] * R[1], W.r[2] * R[2]]), BI.head, W.k, 0);
+  }
   // ears: a rounded C, the bowl carved out, turned a little forward
   for (const s of [1, -1]) {
     const c: V3 = [F.ear.c[0] * s, F.ear.c[1], F.ear.c[2]];
@@ -158,7 +227,27 @@ function headUnder(id: CharId) {
   // (no lower than the neck piece's top half: reaching 6 cm under the head's joint, its foot swung out through the back of
   // the shirt as the head turned, a two-lobed hole of skin under Felix's collar, 06 at 2.9 and 7.5 s)
   const nr = DIMS[id].neckR;
-  T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, 0.04, 0);
+  // the jaw's underside (APPEAL.jawCut): carved flat below a plane from under the chin up to under the ear, so the jaw
+  // line reads; the neck stub comes after and fills its own place back
+  if (AP.jawCut) {
+    const J = AP.jawCut;
+    const dy = J.front[0] - J.back[0], dz = J.front[1] - J.back[1];
+    const l = Math.hypot(dy, dz);
+    // the plane's normal (up and forward of the line from back to front, in y-z)
+    const ny = dz / l, nz = -dy / l;
+    const n0 = ny * J.front[0] + nz * J.front[1];
+    T.sub(
+      sdf(
+        (x, y, z) => smax(smax(ny * y + nz * z - n0, J.back[1] - 0.01 - z, 0.01), nr * APPEAL_NECK_CLEAR - Math.hypot(x, z + 0.015), 0.008),
+        [
+          [-0.2, -0.1, J.back[1] - 0.03],
+          [0.2, Math.max(J.front[0], J.back[0]) + 0.02, 0.2],
+        ],
+      ),
+      J.k,
+    );
+  }
+  T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, AP.neckK, 0);
   return T;
 }
 
@@ -319,11 +408,29 @@ export const MOUTH = { cornerLift: 0.0012 };
  * (tubes, not ellipsoids: a thin ellipsoid's distance runs short far off, and the baked occlusion darkened the cheeks)
  */
 export const LIPS = {
-  upper: { y: 0.0034, z: -0.0024, r: 0.0044, taper: 0.45, reach: 0.95, k: 0.004 },
-  lower: { y: -0.0044, z: -0.0034, r: 0.005, taper: 0.4, reach: 0.84, k: 0.0045 },
+  // (thinning into the corners, taper 0.25 and 0.22 at reach 1.0 and 0.92: at 0.45 and 0.4 the closed mouth read as a
+  // rounded bud with no corners, the director at 9c0baeaa)
+  upper: { y: 0.0034, z: -0.0024, r: 0.0044, taper: 0.25, reach: 1.0, k: 0.004 },
+  lower: { y: -0.0044, z: -0.0034, r: 0.005, taper: 0.22, reach: 0.92, k: 0.0045 },
   /** the crease where they meet: its half-thickness, depth (from the lips' front) and blend */
   // (depth 0: no blade; the tubes meet in their own soft valley, which meshes clean: a carved groove stitched the line)
   crease: { th: 0.0007, depth: 0, k: 0.0022 },
+};
+/**
+ * the mouth's corners (head units × k): `mod`, the flesh just outside each corner (the modiolus: centre x × the half-width,
+ * y off the line, z off the face; radii; blend), and `pit`, the small hollow where the lips meet (x × the half-width, z
+ * off the face, radii, blend)
+ */
+/**
+ * the nasolabial fold a smile raises (lipCornerPull; head units × k): the line runs from `top` (× the nose's radii off its
+ * centre: out, down) to `end` (× the mouth's half-width, y off the lip line); the cheek above it bulges forward `bulge`,
+ * lifts `lift` and goes out `out`, peaking `width` off the line and gone by `reach`; the line itself dips `dip`; it fades in
+ * along the line over `fadeIn` (0 the nose's end, 1 the mouth's: begun at the nose, it creased the nose's wing like a sneer)
+ */
+export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0024, lift: 0.0012, out: 0.0006, dip: 0.0003, width: 0.006, reach: 0.02 };
+export const CORNER = {
+  mod: { x: 1.22, y: -0.0008, z: -0.0056, r: [0.007, 0.008, 0.0055] as V3, k: 0.006 },
+  pit: { x: 1.0, z: 0.0008, r: [0.0022, 0.0026, 0.0032] as V3, k: 0.0022 },
 };
 /**
  * the jaw's hinge (from the mouth: up, back; × k: low, so the chin drops more than it swings back into the collar) and
@@ -332,7 +439,7 @@ export const LIPS = {
  */
 /** a lip's thinning fades in from LIP_SEAL[0] to [1] off the lip line (head units × k): the edges stay on the line */
 export const LIP_SEAL = [0.0004, 0.004] as const;
-export const JAW = { up: 0.012, back: 0.11, open: 0.19, ell: 0.55, full: 0.02 };
+export const JAW = { up: 0.012, back: 0.11, open: 0.24, ell: 0.55, full: 0.02 };
 /** the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness */
 export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
@@ -391,6 +498,13 @@ function addLips(T: Tagged, id: CharId) {
   const U = LIPS.upper, D = LIPS.lower, C = LIPS.crease;
   T.add(lipTube(id, U), BI.head, U.k * k, 0);
   T.add(lipTube(id, D), BI.head, D.k * k, 0);
+  // the corners (CORNER): the flesh round each (the modiolus), so the mouth has corners (the shade in them is materials.ts
+  // MOUTH_CORNER_*: a carved pit, at this mesh's 2 mm cell, read as a bead in a close-up)
+  for (const s of [1, -1]) {
+    const C = CORNER;
+    const xm = hw * C.mod.x;
+    T.add(ellipsoid([s * xm, M.line(hw) + C.mod.y * k, M.zAt(xm) + C.mod.z * k], [C.mod.r[0] * k, C.mod.r[1] * k, C.mod.r[2] * k]), BI.head, C.mod.k * k, 0);
+  }
   if (C.depth <= 0) return;
   // the crease: a thin curved blade along the line, into the lips' front
   T.sub(
@@ -500,6 +614,23 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   const cx = hw, cy = M.line(hw), cz = M.zAt(hw);
   const corner = (x: number, y: number, z: number, r: number) => bump(Math.hypot(x - cx, y - cy, (z - cz) * 0.7), r * k);
   const cheek: V3 = [F.cheek.c[0], F.cheek.c[1] + 0.006, F.cheek.c[2] + F.cheek.r[2] * 0.7];
+  // the nasolabial line (the left one): from beside the nose's wing to just outside the mouth's corner. Returns the cheek's
+  // bulge above it (0..1, peaking NASOLABIAL.width off the line) and the dip along it (0..1)
+  const n0: [number, number] = [A.nose[0] + F.nose.r[0] * NASOLABIAL.top[0], A.nose[1] + F.nose.r[1] * NASOLABIAL.top[1]];
+  const n1: [number, number] = [hw * NASOLABIAL.end[0], M.line(hw) + NASOLABIAL.end[1] * k];
+  const ndx = n1[0] - n0[0], ndy = n1[1] - n0[1], nlen = Math.hypot(ndx, ndy);
+  const nasolabial = (x: number, y: number, z: number): [number, number] => {
+    const px = x - n0[0], py = y - n0[1];
+    const t = (px * ndx + py * ndy) / (nlen * nlen);
+    // (the cheek's side: up and out of the line)
+    const sd = (px * -ndy + py * ndx) / nlen;
+    const along = ss(NASOLABIAL.fadeIn[0], NASOLABIAL.fadeIn[1], t) * (1 - ss(0.95, 1.25, t));
+    const fz = front(z, mZ - 0.03 * k);
+    const W = NASOLABIAL.width * k, R = NASOLABIAL.reach * k;
+    const bulge = sd > 0 ? ss(0, W, sd) * (1 - ss(W, R, sd)) : 0;
+    const dip = 1 - ss(0, W * 0.6, Math.abs(sd));
+    return [bulge * along * fz, dip * along * fz];
+  };
   const nose: V3 = [0.013 * k, A.nose[1] - 0.004, A.nose[2] - 0.012];
   const eye: V3 = [A.eyeL[0], A.eyeL[1] - F.eye.r * 1.12, 0];
   const bx = F.brow.x, by = F.brow.y, bl = F.brow.len;
@@ -549,7 +680,9 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     lipCornerPullL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.026) * front(z, mZ - 0.03 * k);
       const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.2), 0.03 * k) * front(z, cheek[2] - 0.02);
-      return [(0.0034 * c + 0.0008 * ch) * k, (0.0066 * c + 0.0025 * ch) * k, (-0.0034 * c + 0.0016 * ch) * k];
+      const [nb, nl] = nasolabial(x, y, z);
+      const N = NASOLABIAL;
+      return [(0.0034 * c + 0.0008 * ch + N.out * nb) * k, (0.0066 * c + 0.0025 * ch + N.lift * nb) * k, (-0.0034 * c + 0.0016 * ch + N.bulge * nb - N.dip * nl) * k];
     },
     lipCornerDepressL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.022) * front(z, mZ - 0.03 * k);
