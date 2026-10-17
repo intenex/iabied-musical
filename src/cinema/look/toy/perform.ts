@@ -907,6 +907,8 @@ const AFFECT_FACE = {
 const BASE_SMILE_SPEAKING = 0.2;
 /** the speech on the face rig's channels (lipsync.ts); `&toylips=0`: the old letter-by-letter mouth track (A/B) */
 const LIPSYNC_CH = !(typeof location !== 'undefined' && /[?&]toylips=0\b/.test(location.search));
+/** a cup raised while its holder looks at it comes down from this long after the look ends to this long after (s) */
+const CUP_LOOK_DOWN = [0.15, 0.85] as const;
 /** a held cup thumped down on the table (acting.ts hits): it rises `lift` (m at S 1.45) over `rise` s, comes down in the
  *  last `strike` s speeding up, bounces `bounce` and settles over `settle` s */
 const CUP_HIT = { lift: 0.04, rise: 0.26, strike: 0.1, bounce: 0.005, settle: 0.22 };
@@ -4164,7 +4166,9 @@ export class Performer {
           const wrist = sh.clone().addScaledVector(fw, D.fore * 1.0 + 0.04).addScaledVector(lft, -sg * 0.04);
           wrist.y = TABLE.top + 0.06 * c.S / 1.45;
           let up = 0;
-          for (const l of plan.looks) if (l.what === prop) up = Math.max(up, ss(l.t0, l.t0 + 0.5, t) * (1 - ss(l.t1 - 0.2, l.t1 + 0.4, t)));
+          // (lowered after the eyes and the head have left it, and slowly: down with the head's turn, both popped in one
+          // frame, 01's Felix at 94.1, critic r5: CUP_LOOK_DOWN)
+          for (const l of plan.looks) if (l.what === prop) up = Math.max(up, ss(l.t0, l.t0 + 0.5, t) * (1 - ss(l.t1 + CUP_LOOK_DOWN[0], l.t1 + CUP_LOOK_DOWN[1], t)));
           if (up > 0) {
             const raised = sh.clone().addScaledVector(fw, D.fore * 0.95).addScaledVector(UP, -0.06).addScaledVector(lft, -sg * 0.09);
             wrist.lerp(raised, minJerk(up));
