@@ -47,6 +47,17 @@ export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, fa
   return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw), spine: { lean: 0.02 }, face };
 }
 
+/**
+ * how each character sits (feet from the default, per foot: `fwd` m at S 1 ahead, `out` in hip widths, `yaw` rad turned
+ * out): June's feet tucked back and close, Felix's knees apart and his right leg out ahead, so two people at the table
+ * never sit as each other's mirror
+ */
+const SEAT_LEGS: Record<string, { L: { fwd: number; out: number; yaw: number }; R: { fwd: number; out: number; yaw: number } }> = {
+  june: { L: { fwd: -0.05, out: -0.35, yaw: -0.1 }, R: { fwd: -0.02, out: -0.3, yaw: 0.05 } },
+  felix: { L: { fwd: 0, out: 0, yaw: 0 }, R: { fwd: 0.09, out: 0.25, yaw: -0.25 } },
+  default: { L: { fwd: 0, out: 0, yaw: 0 }, R: { fwd: 0, out: 0, yaw: 0 } },
+};
+
 export interface SeatSpec {
   hip: [number, number, number];
   yaw: number;
@@ -66,11 +77,12 @@ export function sitPose(c: ToyCharacter, seat: SeatSpec, table: TableSpec | null
   const fw = fwdOf(yaw);
   const lft = leftOf(yaw);
   const pelvis = new THREE.Vector3(seat.hip[0], seat.hip[1] + seatLift(c), seat.hip[2]);
-  // feet: the knees over the ankles, a little apart and turned out
+  // feet: the knees over the ankles, a little apart and turned out; each character sits their own way (SEAT_LEGS)
   const knee = D.thigh * 0.96;
+  const L = SEAT_LEGS[c.id] ?? SEAT_LEGS.default;
   const feet = {
-    L: { pos: pelvis.clone().addScaledVector(fw, knee + 0.02).addScaledVector(lft, D.hipX * 1.25).setY(D.ankle), yaw: yaw + 0.16, pitch: 0 },
-    R: { pos: pelvis.clone().addScaledVector(fw, knee + 0.05).addScaledVector(lft, -D.hipX * 1.15).setY(D.ankle), yaw: yaw - 0.1, pitch: 0 },
+    L: { pos: pelvis.clone().addScaledVector(fw, knee + 0.02 + L.L.fwd * c.S).addScaledVector(lft, D.hipX * (1.25 + L.L.out)).setY(D.ankle), yaw: yaw + 0.16 + L.L.yaw, pitch: 0 },
+    R: { pos: pelvis.clone().addScaledVector(fw, knee + 0.05 + L.R.fwd * c.S).addScaledVector(lft, -D.hipX * (1.15 + L.R.out)).setY(D.ankle), yaw: yaw - 0.1 + L.R.yaw, pitch: 0 },
   };
   // if the shins can't reach the floor, point the toes
   const reach = D.shin + D.ankle;
