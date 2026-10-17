@@ -167,7 +167,8 @@ export const APPEAL: Record<CharId, {
   felix: {
     neckK: 0.028,
     jawCut: { front: [0.014, 0.094], back: [0.056, -0.022], k: 0.014 },
-    chin: { c: [0.026, 0.099], r: [0.022, 0.024, 0.02], k: 0.012, split: 0.012 },
+    // (one broad pad: a pair at ±0.012 read as a cleft, a double chin, the director at 1510608f)
+    chin: { c: [0.026, 0.098], r: [0.034, 0.023, 0.02], k: 0.012, split: 0 },
     jawCorner: { c: [0.08, 0.05, 0.03], r: [0.034, 0.03, 0.045], k: 0.026 },
     bridge: { top: 0.6, r: 0.0065, r2: 0.0095, k: 0.013 },
     alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
@@ -410,7 +411,8 @@ export const MOUTH = { cornerLift: 0.0012 };
 export const LIPS = {
   // (thinning into the corners, taper 0.25 and 0.22 at reach 1.0 and 0.92: at 0.45 and 0.4 the closed mouth read as a
   // rounded bud with no corners, the director at 9c0baeaa)
-  upper: { y: 0.0034, z: -0.0024, r: 0.0044, taper: 0.25, reach: 1.0, k: 0.004 },
+  // (the upper lip's blend 0.0055: at 0.004 its top edge was a hard ridge with a highlight along it, the critic's 'applied pill')
+  upper: { y: 0.0034, z: -0.0024, r: 0.0044, taper: 0.25, reach: 1.0, k: 0.0055 },
   lower: { y: -0.0044, z: -0.0034, r: 0.005, taper: 0.22, reach: 0.92, k: 0.0045 },
   /** the crease where they meet: its half-thickness, depth (from the lips' front) and blend */
   // (depth 0: no blade; the tubes meet in their own soft valley, which meshes clean: a carved groove stitched the line)
@@ -421,6 +423,27 @@ export const LIPS = {
  * y off the line, z off the face; radii; blend), and `pit`, the small hollow where the lips meet (x × the half-width, z
  * off the face, radii, blend)
  */
+/**
+ * THE LIPS' PUSHES (head units × k; faceFields): pucker (OO, W) draws the lips in by `narrow` of their x and forward
+ * `fwd`, the corners down `cornerDown` out of the smile line; funnel (O, SH) the same, flared open; both over a soft
+ * region `reach` tall and `wide` × the half-width wide. TUCK: F/V's lower lip, its edge `up` and `back` under the upper
+ * teeth, its body rolled out `roll`
+ */
+export const PUCKER = { narrow: 0.5, fwd: 0.0095, cornerDown: 0.0016, reach: 0.03, wide: 2.0 };
+export const FUNNEL = { narrow: 0.4, fwd: 0.0062 };
+export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
+/**
+ * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
+ * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
+ * brow's drop and its pull to the middle (browDown, the inner end most), `bunch` the skin between the brows pushed forward;
+ * the region: from the lid's top (`lidTop` × the eye's radius over its centre) to `under` below the brow, up to
+ * `over` above it, `mid` across the middle, `past` beyond the outer end
+ */
+export const BROW = { innerUp: 0.0085, outerUp: 0.007, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number] };
+/** cheekRaise (× k): the cheek's apple up and forward, and the skin under the eye up */
+export const CHEEK = { up: 0.0068, fwd: 0.0022, lid: 0.003 };
+/** chinRaise (× k): the chin pad (centre `y` under the line, radius r) up and forward, the lower lip up (its edge held) and out */
+export const CHIN_RAISE = { y: 0.022, r: 0.022, up: 0.003, fwd: 0.0016, lipUp: 0.0012, lipFwd: 0.0007 };
 /**
  * the nasolabial fold a smile raises (lipCornerPull; head units × k): the line runs from `top` (× the nose's radii off its
  * centre: out, down) to `end` (× the mouth's half-width, y off the lip line); the cheek above it bulges forward `bulge`,
@@ -439,11 +462,13 @@ export const CORNER = {
  */
 /** a lip's thinning fades in from LIP_SEAL[0] to [1] off the lip line (head units × k): the edges stay on the line */
 export const LIP_SEAL = [0.0004, 0.004] as const;
-export const JAW = { up: 0.012, back: 0.11, open: 0.24, ell: 0.55, full: 0.02 };
+// (ell 0.38: at 0.55 the opening's corners were blade-sharp, the critic r3)
+export const JAW = { up: 0.012, back: 0.11, open: 0.24, ell: 0.38, full: 0.02 };
 /** the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness */
 export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
-export const TONGUE = { y: -0.0095, back: 0.017, r: [0.6, 0.0062, 0.016] as V3, up: 0.75, out: 0.011 };
+// (back 0.019, out 0.0055, up 1.15: at 0.017 and 0.011 the tongue came through the lower lip on TH and O; at 0.75 the L sat low)
+export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, up: 1.15, upFwd: 0.002, out: 0.0055 };
 
 /**
  * THE MOUTH'S BAG: an ellipsoid on the jaw, drawn from inside only (face.ts), the far wall of the mouth: through the parted
@@ -560,6 +585,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   /** the lips' edges at the cut (they curl in as they part) */
   const edge = (x: number, y: number, z: number) => (1 - ss(0, 0.0035 * k, Math.abs(y - M.line(x)))) * (1 - ss(hw * 0.75, hw, Math.abs(x))) * front(z, mZ - 0.008 * k);
   /** the mouth region (both lips and round them) */
+  /** a soft region round the mouth for the lips' push (pucker, funnel): its height fades smoothly over `reach`, its width over `wide` × the half-width */
+  const soft = (x: number, y: number, z: number, reach: number, wide: number) => {
+    // (a round falloff with no shoulder: a product of two steps left a ridge round the muzzle under the key)
+    const d = Math.hypot(x / (hw * wide), Math.max(0, Math.abs(y - M.line(x)) - 0.002 * k) / (reach * k));
+    return (d >= 1 ? 0 : (1 - d * d) ** 2) * front(z, mZ - 0.016 * k);
+  };
   const region = (x: number, y: number, z: number, r = 0.02, a = 0.9, b = 1.6) => (1 - ss(0.006 * k, r * k, Math.abs(y - M.line(x)))) * lat(x, a, b) * front(z, mZ - 0.016 * k);
   /** the character's left share of a shape centred on the mouth */
   const leftOf = (x: number) => ss(-0.35 * hw, 0.35 * hw, x);
@@ -634,6 +665,14 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   const nose: V3 = [0.013 * k, A.nose[1] - 0.004, A.nose[2] - 0.012];
   const eye: V3 = [A.eyeL[0], A.eyeL[1] - F.eye.r * 1.12, 0];
   const bx = F.brow.x, by = F.brow.y, bl = F.brow.len;
+  // THE BROWS (BROW): u runs along a brow, 0 at its inner end, 1 at its outer; the forehead over it and the skin down to
+  // the lid's top ride with it (browV), out to just past its outer end, half each side at the middle (browSide)
+  const xin = bx - bl * 0.5;
+  const ub = (x: number) => Math.max(0, Math.min(1, (x - xin) / bl));
+  const eyeTop = A.eyeL[1] + F.eye.r * BROW.lidTop;
+  const browV = (y: number) => ss(eyeTop, by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
+  const browSide = (x: number) => ss(-BROW.mid * k, BROW.mid * k, x) * (1 - ss(xin + bl + BROW.past[0] * k, xin + bl + BROW.past[1] * k, x));
+  const browM = (x: number, y: number, z: number) => browV(y) * browSide(x) * front(z, eyeZ - 0.01, 0.02);
   const L: Partial<Record<Morph, Field>> = {
     jawA: fitA(false),
     jawB: fitB(false),
@@ -646,15 +685,18 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       return [x * 0.04 * (u + d), (-0.0012 * u + 0.0012 * d) * k * seal(x, y), -0.0016 * k * (u + d)];
     },
     lipPucker: (x, y, z, s) => {
-      const m = region(x, y, z, 0.02, 0.9, 1.6);
-      const t = Math.max(0, 1 - (x / (1.6 * hw)) ** 2);
-      return [-x * 0.34 * m, -(y - M.line(x)) * 0.18 * m, 0.0078 * k * m * t];
+      // (a soft, wide region: a tight one ran a pale ridge across the upper lip, the critic's 'philtrum seam'; the
+      // corners drawn in and down out of the smile line)
+      const m = soft(x, y, z, PUCKER.reach, PUCKER.wide);
+      const t = Math.max(0, 1 - (x / (1.8 * hw)) ** 2);
+      const c = corner(x, y, z, 0.02) * front(z, mZ - 0.03 * k);
+      return [-x * PUCKER.narrow * m, -(y - M.line(x)) * 0.2 * m - PUCKER.cornerDown * k * c, PUCKER.fwd * k * m * t];
     },
     lipFunnel: (x, y, z, s) => {
-      const m = region(x, y, z, 0.018, 0.9, 1.5);
-      const t = Math.max(0, 1 - (x / (1.1 * hw)) ** 2);
+      const m = soft(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);
+      const t = Math.max(0, 1 - (x / (1.2 * hw)) ** 2);
       const u = lipU(x, y, z, s, 0.012), d = lipD(x, y, z, s, 0.014), e = edge(x, y, z);
-      return [-x * 0.24 * m, (0.0036 * u - 0.0046 * d) * k * t, (0.0058 * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
+      return [-x * FUNNEL.narrow * m, (0.0036 * u - 0.0046 * d) * k * t, (FUNNEL.fwd * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
     },
     lipRollInU: (x, y, z, s) => {
       const u = lipU(x, y, z, s, 0.009) * Math.max(0, 1 - (x / (1.15 * hw)) ** 2);
@@ -665,8 +707,11 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       return [0, 0.0022 * k * d * seal(x, y), -0.0042 * k * d];
     },
     lipTuckD: (x, y, z, s) => {
+      // (F/V: the lower lip's edge back under the upper teeth, barely up, its body rolled out a little; up 3.4 mm it
+      // covered the raised upper lip and F read as a closed slit)
       const d = lipD(x, y, z, s, 0.013) * Math.max(0, 1 - (x / (1.1 * hw)) ** 2);
-      return [0, 0.0034 * k * d, -0.005 * k * d];
+      const e = edge(x, y, z);
+      return [0, (TUCK.up * e + TUCK.roll * 0.4 * (d - e)) * k, (-TUCK.back * e + TUCK.roll * Math.max(0, d - e)) * k];
     },
     upperLipRaiseL: (x, y, z, s) => {
       const u = lipU(x, y, z, s, 0.017) * leftOf(x);
@@ -685,8 +730,9 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       return [(0.0034 * c + 0.0008 * ch + N.out * nb) * k, (0.0066 * c + 0.0025 * ch + N.lift * nb) * k, (-0.0034 * c + 0.0016 * ch + N.bulge * nb - N.dip * nl) * k];
     },
     lipCornerDepressL: (x, y, z, s) => {
-      const c = corner(x, y, z, 0.022) * front(z, mZ - 0.03 * k);
-      return [0.0008 * k * c, -0.0062 * k * c, -0.001 * k * c];
+      const c = corner(x, y, z, 0.024) * front(z, mZ - 0.03 * k);
+      const b = bump(Math.hypot(x - hw * 1.05, y - (cy - 0.012 * k)), 0.012 * k) * front(z, mZ - 0.03 * k);
+      return [0.0008 * k * c, -0.008 * k * c, (-0.001 * c + 0.0012 * b) * k];
     },
     lipStretchL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.026) * front(z, mZ - 0.03 * k);
@@ -700,7 +746,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     cheekRaiseL: (x, y, z, s) => {
       const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.1), 0.036 * k) * front(z, cheek[2] - 0.025);
       const lid = bump(Math.hypot(x - eye[0], (y - eye[1]) * 1.6), 0.02 * k) * front(z, eyeZ);
-      return [0.0012 * k * ch, (0.0052 * ch + 0.0022 * lid) * k, (0.0016 * ch + 0.0006 * lid) * k];
+      return [0.0012 * k * ch, (CHEEK.up * ch + CHEEK.lid * lid) * k, (CHEEK.fwd * ch + 0.0008 * lid) * k];
     },
     cheekPuff: (x, y, z, s) => {
       const ax = Math.abs(x);
@@ -717,17 +763,29 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       return [0, 0.0026 * k * m, 0.0006 * k * m];
     },
     browInnerUpL: (x, y, z, s) => {
-      const m = bump(Math.hypot(x - (bx - bl * 0.36), (y - by) * 0.8), 0.028 * k) * front(z, eyeZ - 0.005);
-      return [-0.0006 * k * m, 0.0068 * k * m, 0.0006 * k * m];
+      // (the inner end lifts, the outer end drops a little: the grief brow's bend)
+      const u = ub(x), m = browM(x, y, z);
+      const w = 1 - ss(0, BROW.innerReach, u) - BROW.sadDrop * ss(0.55, 1, u);
+      return [-0.0008 * k * w * m, BROW.innerUp * k * w * m, 0.0012 * k * Math.max(0, w) * m];
     },
     browOuterUpL: (x, y, z, s) => {
-      const m = bump(Math.hypot(x - (bx + bl * 0.42), (y - by + 0.002) * 0.8), 0.026 * k) * front(z, eyeZ - 0.02);
-      return [0.0004 * k * m, 0.006 * k * m, 0];
+      const u = ub(x), m = browM(x, y, z);
+      const w = ss(0.15, 1, u);
+      return [0.0004 * k * w * m, BROW.outerUp * k * w * m, 0];
     },
     browDownL: (x, y, z, s) => {
-      const m = bump(Math.hypot(x - (bx - bl * 0.12), (y - by) * 0.85), 0.03 * k) * front(z, eyeZ - 0.005);
-      const inner = 0.55 + 0.45 * ss(bx + bl * 0.3, bx - bl * 0.6, x);
-      return [-0.0034 * k * m * inner, -0.0058 * k * m * inner, 0.0017 * k * m];
+      // (down and in, the inner end most; the skin between the brows bunches forward)
+      const u = ub(x), m = browM(x, y, z);
+      const wi = 1 - ss(0, 1, u);
+      const w = 0.5 + 0.5 * wi;
+      const g = (1 - ss(xin * 0.5, xin, x)) * m;
+      return [-BROW.knit * k * wi * m, -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
+    },
+    chinRaise: (x, y, z, s) => {
+      // the chin pushes up and bunches, the lower lip pouts up and out (its edge held on the line: LIP_SEAL)
+      const c = bump(Math.hypot(x * 0.8, y - (M.mY - CHIN_RAISE.y * k)), CHIN_RAISE.r * k) * front(z, mZ - 0.03 * k);
+      const d = lipD(x, y, z, s, 0.014) * (1 - ss(0.5 * hw, 1.1 * hw, Math.abs(x)));
+      return [0, (CHIN_RAISE.up * c + CHIN_RAISE.lipUp * d * seal(x, y)) * k, (CHIN_RAISE.fwd * c + CHIN_RAISE.lipFwd * d) * k];
     },
   };
   // the R shapes: the L ones mirrored
@@ -1106,8 +1164,9 @@ export function teethField(id: CharId, which: 'U' | 'D'): Tagged {
         const dzf = (z - fz) / Math.sqrt(1 + ((x * 1.15 * 1.15) / Math.max(0.05, M.curve)) ** 2);
         const slab = Math.abs(dzf + Tc.th * k * 0.5) - Tc.th * k * 0.5;
         // (the biting edge follows a smile: higher toward the corners, upper and lower)
-        const lift = Tc.smile * k * (x / half) ** 2;
-        const yy = which === 'U' ? y - lift : y - lift;
+        // (the upper set's edge follows a smile; the lower's stays level: lifted at the ends, only one side showed, a lone tooth)
+        const lift = which === 'U' ? Tc.smile * k * (x / half) ** 2 : 0;
+        const yy = y - lift;
         const band = Math.abs(yy - (y0 + y1) / 2) - (y1 - y0) / 2;
         const ends = Math.abs(x) - half;
         const r = Tc.round * k;

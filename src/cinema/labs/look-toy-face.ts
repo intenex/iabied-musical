@@ -34,16 +34,17 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** the sheet: a name and the face (the old inputs and the channels) */
 export const EXPR: { name: string; face: FacePose }[] = [
+  // (every expression a little lopsided, as a face is: L is the character's left)
   { name: 'neutral', face: {} },
-  { name: 'smile', face: { ch: { ...VISEME_CH.smile, ...both('browOuterUp', 0.15) } } },
-  { name: 'laugh', face: { ch: { ...VISEME_CH.laugh, ...both('browInnerUp', 0.3), ...both('browOuterUp', 0.4) } } },
-  { name: 'sad', face: { ch: { ...both('browInnerUp', 0.85), ...both('lipCornerDepress', 0.7), ...both('lidDown', 0.25), lipPress: 0.25, ...both('lowerLipDepress', 0.0) } } },
-  { name: 'worried', face: { ch: { ...both('browInnerUp', 0.9), ...both('browDown', 0.25), ...both('lipStretch', 0.35), ...both('lidUp', 0.25), jawOpen: 0.08, ...both('lipCornerDepress', 0.25) } } },
-  { name: 'angry', face: { ch: { ...both('browDown', 1), ...both('squint', 0.35), ...both('noseWrinkle', 0.35), lipPress: 0.7, mouthClose: 0.3, ...both('lipCornerDepress', 0.35) } } },
-  { name: 'surprised', face: { ch: { ...both('browInnerUp', 0.9), ...both('browOuterUp', 1), ...both('lidUp', 0.6), jawOpen: 0.45, lipFunnel: 0.35 } } },
-  { name: 'skeptical', face: { ch: { browOuterUpL: 0.9, browInnerUpL: 0.3, browDownR: 0.6, squintR: 0.4, lipCornerPullL: 0.45, dimpleL: 0.6, mouthSide: 0.4, lipPress: 0.3 } } },
-  { name: 'tender', face: { ch: { ...both('lipCornerPull', 0.45), ...both('browInnerUp', 0.45), ...both('cheekRaise', 0.25), ...both('lidDown', 0.2), ...both('squint', 0.15) } } },
-  { name: 'tired', face: { ch: { ...both('lidDown', 0.6), ...both('browInnerUp', 0.3), ...both('lipCornerDepress', 0.2), jawOpen: 0.05 } } },
+  { name: 'smile', face: { ch: { lipCornerPullL: 1, lipCornerPullR: 0.85, cheekRaiseL: 0.8, cheekRaiseR: 0.7, squintL: 0.35, squintR: 0.28, browOuterUpL: 0.2, browOuterUpR: 0.1, browInnerUpL: 0.12, browInnerUpR: 0.08, upperLipRaiseL: 0.1 } } },
+  { name: 'laugh', face: { ch: { ...VISEME_CH.laugh, jawOpen: 0.95, lipCornerPullL: 1, lipCornerPullR: 0.9, cheekRaiseL: 1, cheekRaiseR: 0.95, squintL: 0.6, squintR: 0.5, upperLipRaiseL: 0.5, upperLipRaiseR: 0.45, browInnerUpL: 0.4, browInnerUpR: 0.3, browOuterUpL: 0.5, browOuterUpR: 0.35 } } },
+  { name: 'sad', face: { ch: { browInnerUpL: 1, browInnerUpR: 0.85, lipCornerDepressL: 0.9, lipCornerDepressR: 0.75, chinRaise: 0.85, lidDownL: 0.3, lidDownR: 0.4, lipPress: 0.25, mouthClose: 0.3 } } },
+  { name: 'worried', face: { ch: { browInnerUpL: 0.9, browInnerUpR: 0.75, browDownL: 0.35, browDownR: 0.3, lipStretchL: 0.5, lipStretchR: 0.35, lidUpL: 0.3, lidUpR: 0.2, jawOpen: 0.1, lipCornerDepressL: 0.3, lipCornerDepressR: 0.2 } } },
+  { name: 'angry', face: { ch: { browDownL: 1, browDownR: 0.9, squintL: 0.5, squintR: 0.4, lidDownL: 0.35, lidDownR: 0.3, noseWrinkleL: 0.7, noseWrinkleR: 0.55, upperLipRaiseL: 0.65, upperLipRaiseR: 0.5, jawOpen: 0.22, lipStretchL: 0.5, lipStretchR: 0.45, lipCornerDepressL: 0.35, lipCornerDepressR: 0.3, lowerLipDepressL: 0.3, lowerLipDepressR: 0.25 } } },
+  { name: 'surprised', face: { ch: { browInnerUpL: 1, browInnerUpR: 0.9, browOuterUpL: 1, browOuterUpR: 0.85, lidUpL: 0.7, lidUpR: 0.6, jawOpen: 0.55, lipFunnel: 0.35 } } },
+  { name: 'skeptical', face: { ch: { browOuterUpL: 0.95, browInnerUpL: 0.3, browDownR: 0.7, squintR: 0.55, lipCornerPullL: 0.5, dimpleL: 0.6, mouthSide: 0.4, lipPress: 0.3, cheekRaiseL: 0.2 } } },
+  { name: 'tender', face: { ch: { lipCornerPullL: 0.5, lipCornerPullR: 0.4, browInnerUpL: 0.55, browInnerUpR: 0.45, cheekRaiseL: 0.4, cheekRaiseR: 0.35, lidDownL: 0.3, lidDownR: 0.25, squintL: 0.2, squintR: 0.15 } } },
+  { name: 'tired', face: { ch: { lidDownL: 0.75, lidDownR: 0.65, browInnerUpL: 0.3, browInnerUpR: 0.25, lipCornerDepressL: 0.25, lipCornerDepressR: 0.2, jawOpen: 0.06 } } },
   ...(['A', 'E', 'I', 'O', 'U', 'MBP', 'FV', 'L', 'TH', 'S'] as const).map((v) => ({ name: v, face: { ch: VISEME_CH[v] as ChannelPose } })),
 ];
 

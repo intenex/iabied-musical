@@ -193,10 +193,17 @@ export type Rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.O
 export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5 };
 export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
 /**
- * the lids' share of the face's channels: a cheek's raise pushes its lower lid up by `cheek` of a squint; the upper lid
- * tilts (rad) with the brows: its inner end up with worry (browInnerUp), down with anger (browDown)
+ * the lids' share of the face's channels (rad of lid per unit of channel):
+ *   cheek     a cheek's raise counts as this much squint (the cheek pushes its lower lid up)
+ *   lowGain   squint lifts the lower lid this much: a smile's lids cover the bottom of the iris, a laugh's meet the upper lid
+ *             in a crescent (the critic r3: "the laugh keeps the eyes wide open")
+ *   upSquint  squint lowers the upper lid this much
+ *   droop     lidDown lowers the upper lid (lidUp raises it) this much
+ *   browLid   browDown lowers the upper lid this much: anger's lids cut the top of the iris
+ *   gap       the lower lid stops this far under the upper
+ *   worry, angry   the upper lid's tilt with the brows: its inner end up with browInnerUp, down with browDown
  */
-export const LIDS = { cheek: 0.45, worry: 0.2, angry: 0.16 };
+export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
@@ -250,6 +257,8 @@ export class ToyFace {
     this.uniforms = faceUniforms({ mouth: A.mouth, hw: F.mouth.hw, curve: A.mouthCurve, blush: F.blush, blushAmt: F.blushAmt, lip: F.lip, lipAmt: F.lipAmt, stubble: F.stubble, stubbleCol: F.stubbleCol, noseY: F.nose.y, jaw: id === 'ada' ? 0.006 : 0.008 });
     const MF = mouthFrame(id);
     this.uniforms.uMouthLine!.value.set(MF.mY, MOUTH.cornerLift * MF.k, MF.hw, 0);
+    this.uniforms.uBrowGeo!.value.set(A.browL[0] - F.brow.len * 0.5, A.browL[1], F.brow.len, MF.k);
+    this.uniforms.uEyeGeo!.value.set(A.eyeL[0], A.eyeL[1], F.eye.r, A.eyeL[2]);
   }
 
   /** the face's skin material (the head, with the mouth's uniforms) and the lids' */
@@ -360,6 +369,7 @@ export class ToyFace {
       blink: Math.max(blink, c[`blink${s}`]),
       droop: c[`lidDown${s}`] - c[`lidUp${s}`],
       squint: c[`squint${s}`] + LIDS.cheek * c[`cheekRaise${s}`],
+      brow: c[`browDown${s}`],
       roll: -LIDS.worry * c[`browInnerUp${s}`] + LIDS.angry * c[`browDown${s}`],
     }));
     void droop;
@@ -382,11 +392,15 @@ export class ToyFace {
     this.jaw.matrixWorldNeedsUpdate = true;
     const tp = tonguePivot(this.id);
     this.tongue.matrix
-      .makeTranslation(tp[0], tp[1] + c.tongueOut * 0.003 * M.k, tp[2] + c.tongueOut * TONGUE.out * M.k)
+      .makeTranslation(tp[0], tp[1] + c.tongueOut * 0.003 * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd) * M.k)
       .multiply(new THREE.Matrix4().makeRotationX(-TONGUE.up * c.tongueUp))
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;
     setMouth(this.uniforms, Fp.mouth ?? MOUTH_REST);
+    // the skin's creases (materials.ts toyWrinkles) follow the channels that make them
+    const U = this.uniforms;
+    U.uWrinkA?.value.set(c.browInnerUpL, c.browInnerUpR, c.browDownL, c.browDownR);
+    U.uWrinkB?.value.set(c.squintL + LIDS.cheek * c.cheekRaiseL, c.squintR + LIDS.cheek * c.cheekRaiseR, (c.noseWrinkleL + c.noseWrinkleR) * 0.5, c.chinRaise);
   }
 
   /** the channels this pose asks for (pure in the pose) */
@@ -408,7 +422,7 @@ export class ToyFace {
 
   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
   private eyeWant: { yaw: number; pitch: number }[] = [];
-  private eyeLids = [0, 1].map(() => ({ blink: 0, droop: 0, squint: 0, roll: 0 }));
+  private eyeLids = [0, 1].map(() => ({ blink: 0, droop: 0, squint: 0, brow: 0, roll: 0 }));
   /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
   private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
   /**
@@ -418,7 +432,7 @@ export class ToyFace {
   private aimEyes(lens: THREE.Vector3 | null) {
     const F = FACE[this.id];
     this.eyes.forEach((e, i) => {
-      const { blink, droop, squint, roll } = this.eyeLids[i];
+      const { blink, droop, squint, brow, roll } = this.eyeLids[i];
       const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
       // (EYE_TURN: from the side, hardly at all away from the lens)
       let mx = EYE_TURN.max;
@@ -434,10 +448,10 @@ export class ToyFace {
       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
-      const open = F.lidUp - droop * 0.32 - pitch * 0.75 - squint * 0.08;
+      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid;
       const shut = -0.16 - pitch * 0.2;
       const eU = open + (shut - open) * blink;
-      const lowOpen = F.lidDown + squint * 0.32 - pitch * 0.3;
+      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap);
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);

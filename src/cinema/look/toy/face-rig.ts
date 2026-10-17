@@ -18,7 +18,8 @@ import type { MouthShape } from './materials.ts';
  *             mouthSide (−1..1: the whole mouth to the character's right..left)
  *   corners   lipCornerPullL/R (smile: up, out and back), lipCornerDepressL/R (frown), lipStretchL/R (wide, flat: E, EE,
  *             fear), dimpleL/R (the corner tucked in: a held-back smile, contempt)
- *   cheeks    cheekRaiseL/R (the cheek's apple up; it pushes the lower lid up: a real smile), cheekPuff, noseWrinkleL/R
+ *   cheeks    cheekRaiseL/R (the cheek's apple up; it pushes the lower lid up: a real smile), cheekPuff, noseWrinkleL/R,
+ *             chinRaise (the chin pushes up and bunches, the lower lip pouts: sadness, doubt, a held-back cry)
  *   eyes      squintL/R (the lower lid up), lidUpL/R (wide: the upper lid up), lidDownL/R (droop: tired, sleepy),
  *             blinkL/R
  *   brows     browInnerUpL/R (worry, sadness, pleading), browOuterUpL/R (surprise, interest), browDownL/R (down and
@@ -34,7 +35,7 @@ export const CHANNELS = [
   'mouthClose', 'lipPress', 'lipPucker', 'lipFunnel', 'lipRollInU', 'lipRollInD', 'lipTuckD',
   'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'mouthSide',
   'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
-  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR',
+  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'chinRaise',
   'squintL', 'squintR', 'lidUpL', 'lidUpR', 'lidDownL', 'lidDownR', 'blinkL', 'blinkR',
   'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
   'tongueUp', 'tongueOut',
@@ -83,18 +84,18 @@ export function both(name: string, w: number, wR = w): ChannelPose {
  */
 export const VISEME_CH = {
   closed: {},
-  A: { jawOpen: 0.72, upperLipRaiseL: 0.15, upperLipRaiseR: 0.15, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
+  A: { jawOpen: 0.72, upperLipRaiseL: 0.3, upperLipRaiseR: 0.3, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
   E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
   I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
-  O: { jawOpen: 0.48, lipFunnel: 0.85, lipPucker: 0.25 },
-  U: { jawOpen: 0.16, lipPucker: 1, lipFunnel: 0.35 },
+  O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.45 },
+  U: { jawOpen: 0.06, lipPucker: 1.15, lipFunnel: 0.3 },
   MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
-  FV: { jawOpen: 0.1, lipTuckD: 1, ...both('upperLipRaise', 0.3) },
-  L: { jawOpen: 0.36, tongueUp: 1, ...both('upperLipRaise', 0.2), ...both('lipStretch', 0.15) },
-  TH: { jawOpen: 0.2, tongueOut: 0.85, ...both('upperLipRaise', 0.2) },
+  FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.65) },
+  L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
+  TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
   R: { jawOpen: 0.22, lipPucker: 0.5, lipFunnel: 0.35 },
-  W: { jawOpen: 0.1, lipPucker: 1, lipFunnel: 0.15 },
+  W: { jawOpen: 0.05, lipPucker: 1.2, lipFunnel: 0.15 },
   CH: { jawOpen: 0.14, lipFunnel: 0.85, lipPucker: 0.2, ...both('upperLipRaise', 0.2) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
@@ -156,7 +157,7 @@ export const MORPHS = [
   'lipPress', 'lipPucker', 'lipFunnel', 'lipRollInU', 'lipRollInD', 'lipTuckD',
   'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'mouthSide',
   'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
-  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'squintL', 'squintR',
+  'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'chinRaise', 'squintL', 'squintR',
   'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
 ] as const;
 export type Morph = (typeof MORPHS)[number];

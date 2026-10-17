@@ -57,6 +57,14 @@ export interface FaceUniforms {
   uJaw: { value: number };
   /** the lip line (sculpt-face.ts MOUTH): its height at the middle, its rise at the corners, the mouth's half-width */
   uMouthLine?: { value: THREE.Vector4 };
+  /** the creases' weights (face.ts sets them each pose): browInnerUp L, R, browDown L, R */
+  uWrinkA?: { value: THREE.Vector4 };
+  /** squint (with the cheek's push) L, R, noseWrinkle, chinRaise */
+  uWrinkB?: { value: THREE.Vector4 };
+  /** where the creases sit (head space): the left brow's inner end x, its height, its length, the face's k */
+  uBrowGeo?: { value: THREE.Vector4 };
+  /** the left eye's centre x, y, its radius, centre z */
+  uEyeGeo?: { value: THREE.Vector4 };
 }
 export function faceUniforms(o: { mouth: [number, number, number]; hw: number; curve: number; blush: number; blushAmt: number; lip: number; lipAmt: number; stubble?: number; stubbleCol?: number; noseY?: number; jaw?: number }): FaceUniforms {
   return {
@@ -72,6 +80,10 @@ export function faceUniforms(o: { mouth: [number, number, number]; hw: number; c
     uStubbleCol: { value: new THREE.Color(o.stubbleCol ?? 0x3a2a24) },
     uJaw: { value: o.jaw ?? 0.008 },
     uMouthLine: { value: new THREE.Vector4(o.mouth[1], 0, o.hw, 0) },
+    uWrinkA: { value: new THREE.Vector4() },
+    uWrinkB: { value: new THREE.Vector4() },
+    uBrowGeo: { value: new THREE.Vector4(0.04, 0.18, 0.044, 1) },
+    uEyeGeo: { value: new THREE.Vector4(0.056, 0.127, 0.03, 0.1) },
   };
 }
 export function setMouth(F: FaceUniforms, m: MouthShape) {
@@ -156,6 +168,10 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_NEAR vec3(0.16, 0.035, 0.035)
 #define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
 #define MOUTH_IN_LIP 1.25
+// the lips: at least this much of the lip tint, this much darker than the tint, and this share of the lip gloss
+#define LIP_MIN 0.3
+#define LIP_DEEPEN 0.12
+#define LIP_GLOSS 0.4
 // the closed lips' line: its half-width (head units) and how dark
 #define MOUTH_LINE_W 0.0011
 #define MOUTH_LINE_DARK 0.55
@@ -166,6 +182,72 @@ uniform vec4 uMouthA; uniform vec4 uMouthB; uniform vec4 uMouthC; uniform float 
 uniform vec4 uBlush; uniform vec3 uBlushCol; uniform vec3 uLip; uniform float uLipAmt; uniform vec2 uStubble; uniform vec3 uStubbleCol; uniform float uJaw;
 uniform vec4 uMouthLine;
 varying float vLipC;
+uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 uEyeGeo;
+// THE SKIN'S CREASES (head units of bump height at full weight): the forehead's folds over a lifted inner brow, the knit's
+// upright lines between the brows, crow's feet and the crease under the lower lid with a squint or a cheek's push, the
+// nose's bridge wrinkled, the chin's dimpling as it pushes up. They ride the skin (vRest is the rest position)
+#define WRK_FOREHEAD 0.0005
+#define WRK_KNIT 0.0008
+#define WRK_CROW 0.00045
+#define WRK_UNDER 0.0005
+#define WRK_NOSE 0.0004
+#define WRK_CHIN 0.0003
+float toyWrinkles(vec3 p) {
+  float k = uBrowGeo.w, xin = uBrowGeo.x, by = uBrowGeo.y, bl = uBrowGeo.z;
+  float ax = abs(p.x);
+  bool L = p.x > 0.0;
+  float inUp = L ? uWrinkA.x : uWrinkA.y;
+  float dn = L ? uWrinkA.z : uWrinkA.w;
+  float sq = L ? uWrinkB.x : uWrinkB.y;
+  float h = 0.0;
+  if (inUp > 0.001) {
+    // the forehead folds over the inner brow, arching up toward the middle
+    float cx = xin + bl * 0.15;
+    float mx = 1.0 - smoothstep(bl * 0.2, bl * 0.85, abs(ax - cx));
+    float yy = p.y - by + 0.35 * (ax - cx) * (ax - cx) / bl;
+    float my = smoothstep(0.007 * k, 0.012 * k, yy) * (1.0 - smoothstep(0.028 * k, 0.042 * k, yy));
+    float folds = 0.5 - 0.5 * cos(6.2831853 * yy / (0.0085 * k));
+    h -= WRK_FOREHEAD * min(inUp, 1.2) * mx * my * folds;
+  }
+  if (dn > 0.001) {
+    // the knit: two short upright creases between the brows
+    // (soft and a little bowed: a hairline crease read as a scratch)
+    float xc = 0.0068 * k + 0.12 * (p.y - by + 0.004 * k);
+    float lx = 1.0 - smoothstep(0.0, 0.0024 * k, abs(ax - xc));
+    float ly = smoothstep(by - 0.017 * k, by - 0.009 * k, p.y) * (1.0 - smoothstep(by + 0.0 * k, by + 0.011 * k, p.y));
+    h -= WRK_KNIT * min(dn, 1.2) * lx * lx * ly;
+  }
+  if (sq > 0.001) {
+    // crow's feet: a fan of short creases off the eye's outer corner
+    vec2 c = vec2(uEyeGeo.x + uEyeGeo.z * 1.12, uEyeGeo.y + uEyeGeo.z * 0.05);
+    vec2 d = vec2(ax, p.y) - c;
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+    float rays = pow(0.5 + 0.5 * cos(ang * 10.0 + 0.6), 6.0);
+    float mr = smoothstep(0.0015 * k, 0.004 * k, r) * (1.0 - smoothstep(0.009 * k, 0.015 * k, r)) * (1.0 - smoothstep(0.75, 1.15, abs(ang)));
+    h -= WRK_CROW * min(sq, 1.3) * rays * mr;
+    // the crease under the lower lid, as the cheek pushes up into it
+    // (a short arc just under the lid, no wider than the eye: at 1.32 r and the whole lower half it ran across the cheeks)
+    vec2 e = (vec2(ax, p.y) - uEyeGeo.xy) / vec2(1.0, 0.8);
+    float ring = abs(length(e) - uEyeGeo.z * 1.12);
+    float below = 1.0 - smoothstep(uEyeGeo.y - uEyeGeo.z * 0.85, uEyeGeo.y - uEyeGeo.z * 0.5, p.y);
+    float span = 1.0 - smoothstep(uEyeGeo.z * 0.45, uEyeGeo.z * 0.8, abs(ax - uEyeGeo.x));
+    h -= WRK_UNDER * min(sq, 1.3) * (1.0 - smoothstep(0.0, 0.0022 * k, ring)) * below * span;
+  }
+  if (uWrinkB.z > 0.001) {
+    // the nose's bridge: short crosswise wrinkles under the brows' middle
+    float lx = 1.0 - smoothstep(0.004 * k, 0.012 * k, ax);
+    float yy = p.y - (uEyeGeo.y + 0.002 * k);
+    float ly = 1.0 - smoothstep(0.004 * k, 0.012 * k, abs(yy));
+    h -= WRK_NOSE * min(uWrinkB.z, 1.2) * lx * ly * (0.5 - 0.5 * cos(6.2831853 * yy / (0.004 * k)));
+  }
+  if (uWrinkB.w > 0.001) {
+    // the chin's dimpling as it pushes up
+    float cm = 1.0 - smoothstep(0.008 * k, 0.02 * k, length(vec2(p.x * 0.9, p.y - (uMouthLine.x - 0.024 * k))));
+    h -= WRK_CHIN * min(uWrinkB.w, 1.2) * cm * toyNoise(p * 700.0 / k);
+  }
+  return h * step(0.0, p.z);
+}
 // the mouth's outline in face coordinates (metres): F < 0 inside the opening
 void toyMouth(vec2 p, out float F, out float top, out float bot, out float w, out float mid) {
   float open = uMouthA.x, wide = uMouthA.y, smile = uMouthA.z, rnd = uMouthA.w;
@@ -269,12 +351,16 @@ const FRAG_COLOR = /* glsl */ `
       vec2 lp = vRest.xy - uMouthC.xy;
       float lips = smoothstep(0.9, 1.25, length(vec2(lp.x / (uMouthC.w * 1.1), lp.y / 0.009)));
       float st = below * jaw * cheekCut * lips * uStubble.x;
-      float dots = step(0.55, toyHash(floor(vRest * 1500.0)));
+      // (the dots fade to their mean once a dot is under a pixel: hard sub-pixel dots read as grain on the shadow side)
+      float dots = smoothstep(0.42, 0.62, toyNoise(vRest * 1500.0));
+      dots = mix(0.45, dots, 1.0 - smoothstep(0.35, 0.9, fwidth(vRest.x * 1500.0) + fwidth(vRest.y * 1500.0)));
       diffuseColor.rgb = mix(diffuseColor.rgb, uStubbleCol, st * (0.3 + 0.22 * dots));
     }
     // the lips' tint (the sculpted lips, sculpt-face.ts) and a wetter sheen on them
-    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, clamp(vLipC, 0.0, 1.0) * uLipAmt * MOUTH_IN_LIP);
-    toyLipGloss = clamp(vLipC, 0.0, 1.0);
+    // (deeper and warmer than the skin, never lighter: LIP_MIN of the tint at least, then LIP_DEEPEN darker; the gloss soft)
+    float lipW = clamp(vLipC, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, lipW * clamp(uLipAmt * MOUTH_IN_LIP + LIP_MIN, 0.0, 1.0)) * (1.0 - LIP_DEEPEN * lipW);
+    toyLipGloss = lipW * LIP_GLOSS;
     {
       // the line where the lips meet: a soft dark crease (shut, it's the mouth's line; parted, the lips' wet inner edge)
       float lx = vRest.x / uMouthLine.z;
@@ -306,7 +392,8 @@ const FRAG_COLOR = /* glsl */ `
 const FRAG_NORMAL = /* glsl */ `
   {
     float h = 0.0;
-    h += (toyNoise(vRest * 2600.0) - 0.5) * 0.00002 * toySpeckle * 25.0;
+    // (the speckle fades once its grain is under a pixel: sub-pixel bumps glittered as grain on the shadow side)
+    h += (toyNoise(vRest * 2600.0) - 0.5) * 0.00002 * toySpeckle * 25.0 * (1.0 - smoothstep(0.3, 0.8, fwidth(vRest.x * 2600.0) + fwidth(vRest.y * 2600.0)));
 #ifdef TOY_KNIT
     {
       // chunky knit: columns of V stitches, projected along whichever horizontal axis the surface faces
@@ -347,6 +434,9 @@ const FRAG_NORMAL = /* glsl */ `
 #endif
 #ifdef TOY_FACE
     h -= toyBevel * 0.0011;
+#ifndef TOY_MOUTH_IN
+    h += toyWrinkles(vRest);
+#endif
 #endif
     normal = toyBump(-vViewPosition, normal, h, faceDirection);
   }
