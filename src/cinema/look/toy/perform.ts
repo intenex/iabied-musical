@@ -917,7 +917,7 @@ const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', '
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
-const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.05, out: 0.03, fwd: 0.205, tip: 0.15 };
+const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6 };
 
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
@@ -2846,6 +2846,8 @@ export class Performer {
       }
       case 'rub-eyes':
       case 'facepalm': {
+        // (in and out over RUB.inOut of the gesture, not the default quarter: it rose in 2 frames, critic r5)
+        const envR = ss(0, RUB.inOut[0], u) * (1 - ss(RUB.inOut[1], 1, u));
         // with a free hand (the right unless it holds something: holding his mug, Felix's rub never showed, 16 at 45.2 s);
         // the head dips into it and the eyes shut (faceFor: RUB), the hand rubs side to side
         const rs: 'L' | 'R' = this.heldIn(plan, f.t, 'R') && !this.heldIn(plan, f.t, 'L') ? 'L' : 'R';
@@ -2856,9 +2858,11 @@ export class Performer {
         const target = head.clone().addScaledVector(fw, (name === 'facepalm' ? 0.13 : RUB.fwd) * S1).addScaledVector(UP, (name === 'facepalm' ? 0.02 : RUB.up) * S1).addScaledVector(lft, rub + (name === 'facepalm' ? 0 : (rs === 'L' ? 1 : -1) * RUB.out * S1));
         const wrist = target.clone().addScaledVector(UP, -0.09 * S1).addScaledVector(fw, 0.02 * S1);
         // (the fingers up and tipped a little away from the face (RUB.tip): tipped in, they went 6 cm into the head, 16 at 45.5 s)
-        set(rs, wrist, frameZY(name === 'facepalm' ? UP.clone().addScaledVector(fw, -0.2) : UP.clone().addScaledVector(fw, RUB.tip), fw.clone()), HANDS.rub);
+        set(rs, wrist, frameZY(name === 'facepalm' ? UP.clone().addScaledVector(fw, -0.2) : UP.clone().addScaledVector(fw, RUB.tip), fw.clone()), HANDS.rub, envR);
+        // (up and down on an arc out in front of the face and to its side, not straight past the mouth: RUB.arc)
+        body.arms[rs].wrist.addScaledVector(fw, RUB.arc * S1 * Math.sin(Math.PI * envR)).addScaledVector(lft, (rs === 'L' ? 1 : -1) * RUB.arc * RUB.side2 * S1 * Math.sin(Math.PI * envR));
         // (the elbow down and out on its own side)
-        body.arms[rs].pole = (body.arms[rs].pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(rs === 'L' ? 0.8 : -0.8).add(V(0, -1, 0)), env);
+        body.arms[rs].pole = (body.arms[rs].pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(rs === 'L' ? 0.8 : -0.8).add(V(0, -1, 0)), envR);
         break;
       }
       case 'wave': {
@@ -4671,7 +4675,9 @@ export class Performer {
       }
     }
     // (rub-eyes / facepalm: the head dips into the hand, the eyes shut: RUB)
-    const rubG = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0.12, 0.3, st.gesture.u) * (1 - ss(0.7, 0.92, st.gesture.u)) : 0;
+    const rubG = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0.12, 0.36, st.gesture.u) * (1 - ss(0.64, 0.92, st.gesture.u)) : 0;
+    // (the hand near the face over the whole rub, its way up and down too: the mouth kept nearly shut, RUB.mouth)
+    const rubNear = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0, 0.2, st.gesture.u) * (1 - ss(0.8, 1, st.gesture.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
     const head = { yaw: idle.yaw + add.yaw + ha.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll };
     const brow = ex[EX.brow];
@@ -4685,7 +4691,8 @@ export class Performer {
     const ch: ChannelPose = {};
     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut });
     // (the speech, handed over to the laugh's open mouth while a laugh plays)
-    if (ls) for (const k in ls.ch) ch[k as Channel] = (ch[k as Channel] ?? 0) + (ls.ch[k as Channel] ?? 0) * (1 - laughU);
+    // (and the mouth kept nearly closed while a hand rubs the face, RUB.mouth: the fingertips went into the open mouth, 16 at 46.25)
+    if (ls) for (const k in ls.ch) ch[k as Channel] = (ch[k as Channel] ?? 0) + (ls.ch[k as Channel] ?? 0) * (1 - laughU) * (1 - RUB.mouth * rubNear);
     // (walking too, the head follows the eye-line as it does standing: turning the head toward its walk instead (the eyes
     // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
     // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
