@@ -64,6 +64,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 | r1-body | 3fb74bb3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | the hands are frozen clamps: parallel untapered fingers, never re-grip, twinned palms down; the 16 face rub missing ([critic-r1-body.md](show-notes/pixar/critic-r1-body.md)) |
 | r2-body | de5a0cc3 | 2 | 2 | 2 | 2 | 2 | 2 | 1 | 2 | 2 | 2 | the grip has no thumb and no finger hierarchy (four equal fingers stacked on the glass and the mug); hands twinned; no contact; a paw on a tube forearm ([critic-r2-body.md](show-notes/pixar/critic-r2-body.md)) |
 | r3-face | 9c0baeaa | 2 | 2 | 2 | 2 | 3 | 3 | 2 | 3 | 2 | 2 | the upper face is dead: brows are rigid bars that never bend or move skin, cheeks never push the lids, the lab's ten expressions are near-identical; scene mouths at a quarter of the lab's amplitude; wrong O/U/FV visemes; tongue through the lip, a lone tooth ([critic-r3-face.md](show-notes/pixar/critic-r3-face.md)) |
+| r4-acting | 0b8fd2fe | 3 | 3 | 3 | 3 | 2 | 3 | 2 | 2 | 2 | 3 | each line is one held pose on a locked head and square torso under a default pleasant face: no posture for the emotion, no new key pose per phrase; eye-lines miss the partner; twinned two-shots; listeners static ([critic-r4-acting.md](show-notes/pixar/critic-r4-acting.md)) |
 
 ## Log
 
