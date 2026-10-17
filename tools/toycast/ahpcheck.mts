@@ -1,5 +1,5 @@
 // ahpcheck.mts <NN> <base> [step] : how far approxHeadPure (the camera planner's and the eye-line cheat's model of the posed
-// heads, perform.ts) strays from the head as posed (the page's ?toyposelog), every `step` s (0.5) over the film, per actor.
+// heads, perform.ts: the head centre) strays from the posed head centre (headWorld, in the page's ?toyposelog), every `step` s (0.5), per actor.
 // R=<tree> picks the checkout whose perform.ts and scene are modelled (default here); <base> should serve the same tree.
 // Prints each actor's mean and worst miss (cm) with the worst times; a posture or rest change that moves the posed heads
 // without approxHeadPure following shows as a run of misses (the cameras then frame where the head isn't).
@@ -32,7 +32,7 @@ const posed: Record<string, Record<string, number[]>> = await page.evaluate(asyn
   for (const t of ts) {
     (globalThis as any).__toyPoseLog = [];
     await (window as any).__render(t);
-    for (const r of (globalThis as any).__toyPoseLog) if (Math.abs(r.t - t) < 1e-6) (o[r.id] ??= {})[String(t)] = r.j.head;
+    for (const r of (globalThis as any).__toyPoseLog) if (Math.abs(r.t - t) < 1e-6) (o[r.id] ??= {})[String(t)] = r.hw;
   }
   return o;
 }, ts);
