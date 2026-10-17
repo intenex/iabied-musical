@@ -3,7 +3,7 @@
  "id": "book-10",
  "duration": 74.97,
  "scratch": false,
- "generatedAt": "2026-10-09T14:20:33.669Z",
+ "generatedAt": "2026-10-17T21:38:36.019Z",
  "audio": "/show/audio/book-10.m4a",
  "lines": [
   {
@@ -2421,7 +2421,7 @@
     }
    ],
    "clip": "show/voice/eb5a3a2dc42100fe.mp3",
-   "src": 51
+   "src": 52
   },
   {
    "i": 15,
@@ -2632,7 +2632,7 @@
     }
    ],
    "clip": "show/voice/4ec844cc48cac7b5.mp3",
-   "src": 52
+   "src": 53
   },
   {
    "i": 16,
@@ -2948,7 +2948,7 @@
     }
    ],
    "clip": "show/voice/8a970e4cf331d43d.mp3",
-   "src": 53
+   "src": 54
   },
   {
    "i": 17,
@@ -2989,7 +2989,7 @@
     }
    ],
    "clip": "show/voice/d9bf048b5e46db0c.mp3",
-   "src": 54
+   "src": 55
   },
   {
    "i": 18,
@@ -3049,7 +3049,7 @@
     }
    ],
    "clip": "show/voice/f7fdec4b871138f0.mp3",
-   "src": 55
+   "src": 56
   }
  ],
  "events": [
@@ -3213,6 +3213,13 @@
    "text": "FELIX sit chair-felix",
    "line": 13,
    "src": 49
+  },
+  {
+   "t": 48.17,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 14,
+   "src": 51
   }
  ],
  "music": {

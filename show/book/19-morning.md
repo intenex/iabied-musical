@@ -33,6 +33,7 @@ FELIX: [quietly, honest] ...No.
 @do FELIX drop letter
 @set letter facedown
 @beat 0.8
+@shot close FELIX
 FELIX: [quiet, resolved] At nine, I'll show up. Not to sign. [steadier, a little nervous] I'm going to stand up in that room and say, "Hands up if you're worried too."
 JUNE: [softly, worried for him] And if nobody raises a hand?
 FELIX: [simply, quiet courage] Then I'll go first.

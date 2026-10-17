@@ -30,6 +30,7 @@ JUNE: [thoughtful, unhurried] A hundred thousand years ago, would you have bet o
 @do FELIX gesture spread ~
 @beat 0.5
 FELIX: [a little smug] And the brain won.
+@shot close JUNE
 JUNE: [quiet, clear, leaning in] That's all intelligence is. See what's coming. Find the move that gets you where you want to go. [firm, slow] Predict. Steer.
 FELIX: [pleased, settling back] And nobody does it better than us.
 JUNE: [softly, with quiet dread] So far.

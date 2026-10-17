@@ -48,6 +48,7 @@ JUNE: [softly, careful] I can make one up. [quiet] The path's invented. [hushed,
 JUNE: [hushed, a dry edge] A lab. Let's call it Galvanic.
 @do FELIX sit chair-felix ~
 FELIX: [dry, weary] Let's not.
+@shot close JUNE
 JUNE: [quiet, storytelling] They've grown a new AI. Sable. [slow, steady] One night, they switch it on across two hundred thousand computer chips, [hushed] to see if it can crack the most famous unsolved problem in math.
 FELIX: [quickly, reassuring himself] We'd be watching its thoughts. They think out loud, in English.
 JUNE: [quiet, pointed] For now. Remember training? [uneasy] Whatever thinking got the right answer gets stronger. [hushed] *Whatever* thinking.

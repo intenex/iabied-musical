@@ -4,7 +4,7 @@
  "side": "look-inside",
  "duration": 15.85,
  "scratch": false,
- "generatedAt": "2026-10-08T15:05:21.389Z",
+ "generatedAt": "2026-10-17T21:38:23.818Z",
  "audio": "/show/audio/book-03~look-inside.m4a",
  "lines": [
   {
@@ -187,7 +187,7 @@
     }
    ],
    "clip": "show/voice/2cda2809ce07d326.mp3",
-   "src": 34
+   "src": 35
   },
   {
    "i": 1,
@@ -474,7 +474,7 @@
     }
    ],
    "clip": "show/voice/6fb07cfa6a06f6da.mp3",
-   "src": 35
+   "src": 36
   },
   {
    "i": 2,
@@ -560,7 +560,7 @@
     }
    ],
    "clip": "show/voice/7b64fec49938934c.mp3",
-   "src": 36
+   "src": 37
   },
   {
    "i": 3,
@@ -756,7 +756,7 @@
     }
    ],
    "clip": "show/voice/34aa07469cc935d0.mp3",
-   "src": 37
+   "src": 38
   }
  ],
  "events": []

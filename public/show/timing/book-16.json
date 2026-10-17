@@ -3,7 +3,7 @@
  "id": "book-16",
  "duration": 57.64,
  "scratch": false,
- "generatedAt": "2026-10-08T15:00:20.421Z",
+ "generatedAt": "2026-10-17T21:37:17.939Z",
  "audio": "/show/audio/book-16.m4a",
  "lines": [
   {
@@ -1292,7 +1292,7 @@
     }
    ],
    "clip": "show/voice/a34b10229bb924b0.mp3",
-   "src": 27
+   "src": 28
   },
   {
    "i": 6,
@@ -1391,7 +1391,7 @@
     }
    ],
    "clip": "show/voice/25a78ed523df5974.mp3",
-   "src": 29
+   "src": 30
   },
   {
    "i": 7,
@@ -1535,7 +1535,7 @@
     }
    ],
    "clip": "show/voice/6bce5446ecff2906.mp3",
-   "src": 30
+   "src": 31
   },
   {
    "i": 8,
@@ -1814,7 +1814,7 @@
     }
    ],
    "clip": "show/voice/cc1cb3eb43844c70.mp3",
-   "src": 32
+   "src": 33
   },
   {
    "i": 9,
@@ -1909,7 +1909,7 @@
     }
    ],
    "clip": "show/voice/ab3a0b0786f4b4b3.mp3",
-   "src": 42
+   "src": 43
   },
   {
    "i": 10,
@@ -2095,7 +2095,7 @@
     }
    ],
    "clip": "show/voice/12eb7cc96a395795.mp3",
-   "src": 43
+   "src": 44
   },
   {
    "i": 11,
@@ -2260,7 +2260,7 @@
     }
    ],
    "clip": "show/voice/938a5b04dd8ef328.mp3",
-   "src": 44
+   "src": 45
   },
   {
    "i": 12,
@@ -2324,7 +2324,7 @@
     }
    ],
    "clip": "show/voice/cc78427325b5cb22.mp3",
-   "src": 45
+   "src": 46
   }
  ],
  "events": [
@@ -2385,25 +2385,32 @@
    "src": 25
   },
   {
+   "t": 25.23,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 5,
+   "src": 27
+  },
+  {
    "t": 29.92,
    "kind": "do",
    "text": "FELIX gesture point",
    "line": 6,
-   "src": 28
+   "src": 29
   },
   {
    "t": 35.66,
    "kind": "beat",
    "text": "1.5",
    "line": 8,
-   "src": 31
+   "src": 32
   },
   {
    "t": 45.17,
    "kind": "do",
    "text": "FELIX gesture rub-eyes",
    "line": 9,
-   "src": 41
+   "src": 42
   }
  ],
  "music": {

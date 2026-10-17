@@ -28,6 +28,7 @@ JUNE: [gently, patient] You build the greenhouse. [softly, pointed] Nobody build
 FELIX: [chewing, intrigued despite himself] Go on.
 JUNE: [calm, explaining, keeping her voice down] Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. [slower] Over trillions of words. [simply] That's training.
 FELIX: [impatient, curious] And?
+@shot close JUNE
 JUNE: [quiet, a little eerie] And it talks. [hushed] Nobody wrote that. [serious, slow] And nobody can read those numbers and tell you *why*.
 
 ? side look-inside "Can't they just look inside?"

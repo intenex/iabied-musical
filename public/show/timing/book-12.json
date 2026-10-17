@@ -3,7 +3,7 @@
  "id": "book-12",
  "duration": 52.63,
  "scratch": false,
- "generatedAt": "2026-10-09T05:17:26.283Z",
+ "generatedAt": "2026-10-17T21:37:24.867Z",
  "audio": "/show/audio/book-12.m4a",
  "lines": [
   {
@@ -1237,7 +1237,7 @@
     }
    ],
    "clip": "show/voice/ac2ba4d916cfe8b3.mp3",
-   "src": 31
+   "src": 32
   },
   {
    "i": 6,
@@ -1609,7 +1609,7 @@
     }
    ],
    "clip": "show/voice/3d963afc913b47b4.mp3",
-   "src": 32
+   "src": 33
   },
   {
    "i": 7,
@@ -1869,7 +1869,7 @@
     }
    ],
    "clip": "show/voice/cbc7202d721a5d21.mp3",
-   "src": 33
+   "src": 34
   },
   {
    "i": 8,
@@ -1951,7 +1951,7 @@
     }
    ],
    "clip": "show/voice/1af4d4c1ceb85e9c.mp3",
-   "src": 38
+   "src": 39
   },
   {
    "i": 9,
@@ -2043,7 +2043,7 @@
     }
    ],
    "clip": "show/voice/3ff847a400e75f4f.mp3",
-   "src": 39
+   "src": 40
   }
  ],
  "events": [
@@ -2132,32 +2132,39 @@
    "src": 27
   },
   {
+   "t": 27.87,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 5,
+   "src": 31
+  },
+  {
    "t": 46.91,
    "kind": "shot",
    "text": "now single FELIX",
    "line": 8,
-   "src": 34
+   "src": 35
   },
   {
    "t": 46.91,
    "kind": "direction",
    "text": "FELIX looks down the hall, toward ADA's door.",
    "line": 8,
-   "src": 35
+   "src": 36
   },
   {
    "t": 46.91,
    "kind": "do",
    "text": "FELIX look doorway 3",
    "line": 8,
-   "src": 36
+   "src": 37
   },
   {
    "t": 46.91,
    "kind": "beat",
    "text": "1.5",
    "line": 8,
-   "src": 37
+   "src": 38
   }
  ],
  "music": {

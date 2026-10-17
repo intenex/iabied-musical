@@ -3,7 +3,7 @@
  "id": "book-19",
  "duration": 63.73,
  "scratch": false,
- "generatedAt": "2026-10-08T15:11:27.513Z",
+ "generatedAt": "2026-10-17T21:37:45.901Z",
  "audio": "/show/audio/book-19.m4a",
  "lines": [
   {
@@ -1979,7 +1979,7 @@
     }
    ],
    "clip": "show/voice/f936a427c9616bad.mp3",
-   "src": 36
+   "src": 37
   },
   {
    "i": 10,
@@ -2095,7 +2095,7 @@
     }
    ],
    "clip": "show/voice/dc151dfe1414a3e3.mp3",
-   "src": 37
+   "src": 38
   },
   {
    "i": 11,
@@ -2183,7 +2183,7 @@
     }
    ],
    "clip": "show/voice/8cec026ba8de5f33.mp3",
-   "src": 38
+   "src": 39
   },
   {
    "i": 12,
@@ -2466,7 +2466,7 @@
     }
    ],
    "clip": "show/voice/7b474138bcef8eb2.mp3",
-   "src": 40
+   "src": 41
   },
   {
    "i": 13,
@@ -2543,7 +2543,7 @@
     }
    ],
    "clip": "show/voice/90e97ed65038c812.mp3",
-   "src": 41
+   "src": 42
   },
   {
    "i": 14,
@@ -2641,7 +2641,7 @@
     }
    ],
    "clip": "show/voice/d91c012011a23786.mp3",
-   "src": 47
+   "src": 48
   }
  ],
  "events": [
@@ -2737,46 +2737,53 @@
    "src": 35
   },
   {
+   "t": 37.87,
+   "kind": "shot",
+   "text": "close FELIX",
+   "line": 9,
+   "src": 36
+  },
+  {
    "t": 49.8,
    "kind": "beat",
    "text": "0.8",
    "line": 12,
-   "src": 39
+   "src": 40
   },
   {
    "t": 58.98,
    "kind": "do",
    "text": "ADA go doorway 1.4",
    "line": 14,
-   "src": 42
+   "src": 43
   },
   {
    "t": 58.98,
    "kind": "direction",
    "text": "ADA appears in the doorway, dressed for school, backpack on, blinking at the light. She looks from one of them to the other.",
    "line": 14,
-   "src": 43
+   "src": 44
   },
   {
    "t": 58.98,
    "kind": "do",
    "text": "JUNE look ADA 4",
    "line": 14,
-   "src": 44
+   "src": 45
   },
   {
    "t": 58.98,
    "kind": "do",
    "text": "FELIX look ADA 4",
    "line": 14,
-   "src": 45
+   "src": 46
   },
   {
    "t": 58.98,
    "kind": "beat",
    "text": "1.5",
    "line": 14,
-   "src": 46
+   "src": 47
   }
  ],
  "music": {

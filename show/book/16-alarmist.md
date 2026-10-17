@@ -24,6 +24,7 @@ FELIX: [sharp, sarcastic] Or it's marketing. "Our product might end the world" i
 JUNE: [conceding, tired] Some of it is. [quiet, hurt] Then explain me.
 @beat 0.8
 FELIX: [uncomfortable, backing off] Ten percent's not nothing, but it's not—
+@shot close JUNE
 JUNE: [cutting in, low, intense] Ten percent of everyone, Felix. [voice catching] Everyone includes Ada.
 @do FELIX gesture point ~
 FELIX: [sharp, angry, hushed] Don't. [voice shaking] Don't use Ada.

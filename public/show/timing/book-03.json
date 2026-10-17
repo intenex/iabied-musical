@@ -3,7 +3,7 @@
  "id": "book-03",
  "duration": 55.72,
  "scratch": false,
- "generatedAt": "2026-10-08T15:05:20.050Z",
+ "generatedAt": "2026-10-17T21:38:21.758Z",
  "audio": "/show/audio/book-03.m4a",
  "lines": [
   {
@@ -2007,7 +2007,7 @@
     }
    ],
    "clip": "show/voice/73d35822c1f7cee4.mp3",
-   "src": 31
+   "src": 32
   },
   {
    "i": 10,
@@ -2154,7 +2154,7 @@
     }
    ],
    "clip": "show/voice/bd7afc983787a4e0.mp3",
-   "src": 40
+   "src": 41
   },
   {
    "i": 11,
@@ -2227,7 +2227,7 @@
     }
    ],
    "clip": "show/voice/7f3577a3ddc57486.mp3",
-   "src": 41
+   "src": 42
   },
   {
    "i": 12,
@@ -2272,7 +2272,7 @@
     }
    ],
    "clip": "show/voice/96ad0105c8b30e39.mp3",
-   "src": 42
+   "src": 43
   },
   {
    "i": 13,
@@ -2397,7 +2397,7 @@
     }
    ],
    "clip": "show/voice/809bca17e19a095d.mp3",
-   "src": 44
+   "src": 45
   }
  ],
  "events": [
@@ -2458,11 +2458,18 @@
    "src": 26
   },
   {
+   "t": 38.63,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 9,
+   "src": 31
+  },
+  {
    "t": 51.18,
    "kind": "beat",
    "text": "0.5",
    "line": 13,
-   "src": 43
+   "src": 44
   }
  ],
  "music": {

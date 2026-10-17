@@ -28,6 +28,7 @@ JUNE: [hushed, grim, trying to stay steady] It needs some of our hands until its
 FELIX: [anxious, talking fast, grasping for hope] Say it wins. Minds want lots of things, and most of them get full. [pleading] At some point it has enough. It stops. [desperate] Leaves us the planet.
 JUNE: [gently, sadly] It only takes one want that never fills. [quiet, pointed] Would Galvanic stop at a trillion dollars?
 FELIX: [defeated, barely audible] ...No.
+@shot close JUNE
 JUNE: [hushed, haunted, slow] Energy. Matter. Stars. [whispering] There's always more.
 FELIX: [anxious, thinking fast, clutching at it] It'd have to get smarter first. And it can't just upgrade itself. [relieved, almost hopeful] It's grown. It can't read its own numbers either.
 JUNE: [quiet, heavy] Not yet. [tense] Give it a few years of thinking. [grim whisper] For Sable, that's an afternoon.

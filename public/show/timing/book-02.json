@@ -3,7 +3,7 @@
  "id": "book-02",
  "duration": 58.06,
  "scratch": false,
- "generatedAt": "2026-10-08T14:52:48.943Z",
+ "generatedAt": "2026-10-17T21:37:52.552Z",
  "audio": "/show/audio/book-02.m4a",
  "lines": [
   {
@@ -2243,7 +2243,7 @@
     }
    ],
    "clip": "show/voice/9aedb2ad856c1d24.mp3",
-   "src": 33
+   "src": 34
   },
   {
    "i": 10,
@@ -2376,7 +2376,7 @@
     }
    ],
    "clip": "show/voice/2e7c5d329b221924.mp3",
-   "src": 34
+   "src": 35
   },
   {
    "i": 11,
@@ -2430,7 +2430,7 @@
     }
    ],
    "clip": "show/voice/8401d7b98a3e5a95.mp3",
-   "src": 35
+   "src": 36
   }
  ],
  "events": [
@@ -2503,6 +2503,13 @@
    "text": "FELIX gesture spread",
    "line": 8,
    "src": 30
+  },
+  {
+   "t": 44.78,
+   "kind": "shot",
+   "text": "close JUNE",
+   "line": 9,
+   "src": 33
   }
  ],
  "music": {
