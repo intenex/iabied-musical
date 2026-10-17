@@ -283,6 +283,30 @@ export const SKIN_TOL = {
   /** ... covered: the ball leaves this much of a face-on disc to the lens and under irisVisible of that is in view */
   irisCover: 0.25,
 };
+/**
+ * the face pass (in the skin pass, for faces big enough to judge; pixar-face's split face, 2026-10-17):
+ *   teeth-through  the teeth or the tongue seen poking through the face's own surface (the ID pass again with the inner
+ *                  pieces hidden finds the 'face' mesh's FRONT face just behind them: through the lips, its 'lip' code ±1,
+ *                  or the chin or a cheek, 0; seen through the open mouth, the pocket's walls ±2 lie behind them: fine)
+ *   lid-through    an eyeball seen poking through its lid (a lid's front face just behind the ball's visible surface)
+ *   (depth: the patch's px at SKIN_TOL.px, as a share of the face's height in px)
+ */
+export const FACE_QA = {
+  /** a figure's head at least this share of the frame's height (smaller, a mouth can't be judged) */
+  minHead: 0.08,
+  /** the face's front surface this close behind an inner piece's visible surface: it pokes through (m) */
+  teeth: 0.015,
+  /** a lid's front surface this close behind the ball's visible surface: the ball through the lid (m) */
+  lid: 0.004,
+  /** the smallest patch (px at SKIN_TOL.px) */
+  minPx: 6,
+};
+// look-dev: &faceqa=teeth:0.02,minHead:0.05 overrides FACE_QA
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('faceqa') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in FACE_QA) (FACE_QA as Record<string, number>)[k] = Number(v);
+  }
 // look-dev: &skintol=enclosed:0.6,poke:0.008 overrides SKIN_TOL
 if (typeof location !== 'undefined')
   for (const kv of (new URLSearchParams(location.search).get('skintol') ?? '').split(',').filter((x) => x.includes(':'))) {
@@ -337,6 +361,9 @@ if (typeof location !== 'undefined')
 // ('face': pixar-face's front of the head with the morphs, split from 'head' in the Pixar pass)
 const SKIN_PIECES = ['head', 'face', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
 const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
+/** the face's inner pieces (pixar-face's split, 2026-10-17) and the eyeball ('ball': the mesh with the iris uniform), coded
+ *  apart in the ID pass (class 3: neither skin nor clothes) for the face pass */
+const INNER_PIECES = ['teethU', 'teethD', 'tongue', 'ball'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
  *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall"), and her walk back to her chair
@@ -841,7 +868,7 @@ interface Api {
   probe(t: number): QARecord[];
   /** skin-through: an ID pass of the shot every 1/fps s in [t0, t1]; `tag` goes on each record; `seen` counts each actor's
    *  frames on screen by view (back = the lens over 135° from their chest's front, behind = 90-135°, side, front) */
-  skin(t0: number, t1: number, fps: number, tag?: string, what?: { skin?: boolean; eyes?: boolean }): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
+  skin(t0: number, t1: number, fps: number, tag?: string, what?: { skin?: boolean; eyes?: boolean; face?: boolean }): Promise<{ recs: QARecord[]; seen: Record<string, Record<string, number>> }>;
   /** the eye pass's raw counts at t: per eye, its iris and white px in view, the iris px the ball leaves to the lens, a
    *  face-on iris disc's px, and the eye's turn in its socket (rad) */
   eyes(t: number): Promise<{ eye: string; I: number; W: number; I0: number; px: number; yaw: number; pitch: number }[]>;
@@ -1510,7 +1537,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
   }
 
   // ── skin through clothing (SKIN_TOL): one ID pass of the shot, a code and the view depth in each pixel ──
-  const PIECES = [...SKIN_PIECES, ...GARMENT_PIECES];
+  const PIECES = [...SKIN_PIECES, ...GARMENT_PIECES, ...INNER_PIECES];
   /** a pixel's code: 0 nothing, 1 not a figure, else (actor + 1)·1000 + class·100 + piece + 1 (class 1 skin, 2 clothes, 3 the rest) */
   const idCode = (actor: number, piece: string) => {
     const i = PIECES.indexOf(piece);
@@ -1529,11 +1556,13 @@ export function attachQA(host: QAHost, cin: Cinema) {
         sh.uniforms.uQaId = u;
         // (a garment's own parts, toy-cloth's per-vertex `part`: 0 its body, 1 its sleeve tubes; 0 where a mesh has none)
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nattribute float part;\nvarying float vQaPart;')
-          .replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;\nvQaPart = part;');
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nattribute float part;\nvarying float vQaPart;\nattribute float lip;\nvarying float vQaLip;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvQaZ = -mvPosition.z;\nvQaPart = part;\nvQaLip = lip;');
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nvarying float vQaPart;\nuniform float uQaId;')
-          .replace(/}\s*$/, 'gl_FragColor = vec4(uQaId, vQaZ, gl_FrontFacing ? 1.0 : 0.0, 1.0 + vQaPart);\n}');
+          .replace('#include <common>', '#include <common>\nvarying float vQaZ;\nvarying float vQaPart;\nvarying float vQaLip;\nuniform float uQaId;')
+          // (alpha: 1 + part + 10 × (lip + 2); 'lip' is pixar-face's per-vertex code on the 'face' mesh: 1 the upper lip,
+          // -1 the lower, ±2 the mouth pocket's walls, 0 elsewhere and on every mesh without it)
+          .replace(/}\s*$/, 'gl_FragColor = vec4(uQaId, vQaZ, gl_FrontFacing ? 1.0 : 0.0, 1.0 + floor(vQaPart + 0.5) + 10.0 * (floor(vQaLip + 0.5) + 2.0));\n}');
       };
       idMats.set(k, m);
     }
@@ -1548,7 +1577,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     !m.visible || !m.colorWrite || (m.transparent && (m.opacity < 0.98 || !m.depthWrite)) || ((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0 || m.blending === THREE.AdditiveBlending;
 
   /** the ID pass at the pose now, from the shot's camera (pinhole); codes and view depths, rows bottom-up */
-  function idPass(on: CharRef[], noSkin = false): { code: Int32Array; z: Float32Array; front: Uint8Array; part: Uint8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
+  function idPass(on: CharRef[], noSkin = false, hide?: Set<string>): { code: Int32Array; z: Float32Array; front: Uint8Array; part: Uint8Array; lip: Int8Array; w: number; h: number; cam: THREE.PerspectiveCamera } {
     const r = cin.renderer;
     const scene = cin.scene;
     const base = cin.camera as THREE.PerspectiveCamera;
@@ -1586,11 +1615,12 @@ export function attachQA(host: QAHost, cin: Cinema) {
       }
       const side = mats.find((m) => !seeThrough(m))!.side;
       const who = owner.get(o);
-      if (noSkin && who !== undefined && SKIN_PIECES.includes(o.name)) {
+      const piece = irisA(o) !== undefined ? 'ball' : o.name;
+      if (who !== undefined && ((noSkin && SKIN_PIECES.includes(piece)) || hide?.has(piece))) {
         o.visible = false;
         return;
       }
-      any.material = idMat(who === undefined ? 1 : idCode(who, o.name), side);
+      any.material = idMat(who === undefined ? 1 : idCode(who, piece), side);
     });
     const prevRT = r.getRenderTarget();
     const prevClear = r.getClearColor(new THREE.Color());
@@ -1628,13 +1658,16 @@ export function attachQA(host: QAHost, cin: Cinema) {
     const z = new Float32Array(w * h);
     const front = new Uint8Array(w * h);
     const part = new Uint8Array(w * h);
+    const lip = new Int8Array(w * h);
     for (let i = 0; i < w * h; i++) {
       code[i] = Math.round(idBuf![i * 4]);
       z[i] = idBuf![i * 4 + 1] > 0 ? idBuf![i * 4 + 1] : Infinity;
       front[i] = idBuf![i * 4 + 2] > 0.5 ? 1 : 0;
-      part[i] = Math.max(0, Math.round(idBuf![i * 4 + 3] - 1));
+      const pl = Math.max(0, Math.round(idBuf![i * 4 + 3] - 1));
+      part[i] = pl % 10;
+      lip[i] = code[i] ? Math.floor(pl / 10) - 2 : 0;
     }
-    return { code, z, front, part, w, h, cam };
+    return { code, z, front, part, lip, w, h, cam };
   }
 
   // ── the parity test (SKIN_TOL.parity): the winding pass ──
@@ -1896,7 +1929,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
     return { ang, view: deg > 135 ? 'back' : deg > 90 ? 'three-quarters behind' : deg > 45 ? 'side' : 'front' };
   }
 
-  async function skin(t0: number, t1: number, fps: number, tag = '', what: { skin?: boolean; eyes?: boolean } = { skin: true, eyes: true }) {
+  async function skin(t0: number, t1: number, fps: number, tag = '', what: { skin?: boolean; eyes?: boolean; face?: boolean } = { skin: true, eyes: true, face: true }) {
     const out: QARecord[] = [];
     const seen: Record<string, Record<string, number>> = {};
     const wasFast = api.fast;
@@ -1952,6 +1985,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
             });
           }
         }
+        if (what.face) facePass(on, t, tag, out);
         if (what.skin === false) continue;
         const { code, z, part, w, h, cam } = idPass(on);
         // (how many of each garment piece's solids each pixel's point is inside: the parity test)
@@ -2561,6 +2595,85 @@ export function attachQA(host: QAHost, cin: Cinema) {
         if (crown && crown.v < -FRAMING.crown) add('framing', c.actor, 'crown cut', -crown.v, pts[0].p, undefined, `${c.actor}'s crown ${(-crown.v * 100).toFixed(0)}% of the frame above its top edge in a ${asp} single on them`);
       }
     }
+  }
+
+  /** the face pass (FACE_QA): teeth or tongue through the lips or the chin, eyeballs through their lids */
+  function facePass(on: CharRef[], t: number, tag: string, out: QARecord[]) {
+    const cam0 = cin.camera as THREE.PerspectiveCamera;
+    cam0.updateMatrixWorld(true);
+    const o = V().setFromMatrixPosition(cam0.matrixWorld);
+    const qi = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(cam0.matrixWorld)).invert();
+    const tanV0 = Math.tan((cin.lens.fov * Math.PI) / 360);
+    /** the head's height on screen, as a share of the frame (the cranium's top to the chin's bottom) */
+    const headShare = (c: CharRef) => {
+      const F = FACE[c.id];
+      const ys: number[] = [];
+      for (const p of [V(F.cranium.c[0], F.cranium.c[1] + F.cranium.r[1], F.cranium.c[2]), V(F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2])]) {
+        const v = p.applyMatrix4(c.head.matrixWorld).sub(o).applyQuaternion(qi);
+        if (v.z > -0.05) return 0;
+        ys.push(v.y / -v.z / tanV0 / 2);
+      }
+      return Math.abs(ys[0] - ys[1]);
+    };
+    const big = on.filter((c) => headShare(c) >= FACE_QA.minHead);
+    if (!big.length) return;
+    const A = idPass(big);
+    const B = idPass(big, false, new Set(INNER_PIECES));
+    const { w, h, cam } = A;
+    const tanV = Math.tan((cam.fov * Math.PI) / 360), tanH = tanV * cam.aspect;
+    const world = (k: number, zz: number) => {
+      const x = k % w, y = Math.floor(k / w);
+      return V((((x + 0.5) / w) * 2 - 1) * tanH * zz, (((y + 0.5) / h) * 2 - 1) * tanV * zz, -zz).applyMatrix4(cam.matrixWorld);
+    };
+    big.forEach((c, ai) => {
+      const teeth = new Set(['teethU', 'teethD', 'tongue'].map((n) => idCode(ai, n)));
+      const ball = idCode(ai, 'ball');
+      const face = idCode(ai, 'face');
+      const lids = new Set([idCode(ai, 'lidU'), idCode(ai, 'lidD')]);
+      // per class: px, the deepest poke, where
+      const hit = new Map<string, { n: number; d: number; k: number }>();
+      const note = (key: string, k: number, d: number) => {
+        const e = hit.get(key) ?? { n: 0, d: 0, k };
+        e.n++;
+        if (d > e.d) {
+          e.d = d;
+          e.k = k;
+        }
+        hit.set(key, e);
+      };
+      const mouthY = V(0, FACE[c.id].mouth.y, 0).applyMatrix4(c.head.matrixWorld).y;
+      for (let k = 0; k < w * h; k++) {
+        const a = A.code[k];
+        if (teeth.has(a)) {
+          if (B.code[k] !== face || !B.front[k]) continue;
+          const d = B.z[k] - A.z[k];
+          if (d <= 0 || d > FACE_QA.teeth || Math.abs(B.lip[k]) > 1) continue;
+          const where = B.lip[k] !== 0 ? 'the lips' : world(k, A.z[k]).y < mouthY ? 'the chin' : 'a cheek';
+          note(`${PIECES[(a % 100) - 1]}|${where}`, k, d);
+        } else if (a === ball) {
+          if (!lids.has(B.code[k]) || !B.front[k]) continue;
+          const d = B.z[k] - A.z[k];
+          if (d <= 0 || d > FACE_QA.lid) continue;
+          note(`ball|${PIECES[(B.code[k] % 100) - 1]}`, k, d);
+        }
+      }
+      const facePx = headShare(c) * h;
+      for (const [key, e] of hit) {
+        if (e.n < FACE_QA.minPx) continue;
+        const [what, through] = key.split('|');
+        const p = world(e.k, A.z[e.k]);
+        const kind = what === 'ball' ? 'lid-through' : 'teeth-through';
+        out.push({
+          t: +t.toFixed(3),
+          kind,
+          a: `${c.actor}.${what === 'ball' ? 'eye' : what}`,
+          b: `${through} (${tag})`,
+          depth: +(e.n / Math.max(1, facePx * facePx)).toFixed(4),
+          p: [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)],
+          note: `${what === 'ball' ? 'the eyeball' : `the ${what}`} through ${through}: ${e.n} px at ${w}x${h} (the face ${facePx.toFixed(0)} px high), up to ${(e.d * 1000).toFixed(1)} mm in front of it`,
+        });
+      }
+    });
   }
 
   /** twinning (TWIN): one actor's arms mirroring each other, and two actors in the same or mirrored pose, in the frame */

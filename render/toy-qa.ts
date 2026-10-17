@@ -21,6 +21,8 @@
 //            iris-hidden (an eye in view with its white but under 15% of a face-on iris disc of its iris, the lids and the head taken out of it)
 //            comes from the same pass: --kinds iris-hidden runs the eye pass alone
 //            The report counts each actor's frames by view (back, three-quarters behind, side, front)
+//            The skin pass also runs the face pass (faces 8% of the frame high or more): teeth-through (the teeth or the tongue
+//            poking through the lips, the chin or a cheek), lid-through (an eyeball through its lid)
 //            The 8 fps scan also reports (the Pixar pass): finger-through (two digits of one hand through each other), framing
 //            (a face cut by the frame's edge; the subject's eye-line out of its band; a single's crown cut), and for the acting
 //            twin-hands / twin-pose (an actor's hands mirroring each other, two actors in the same or mirrored pose, held
@@ -90,7 +92,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
 const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap'];
 /** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
-const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through', 'iris-hidden'];
+const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through', 'iris-hidden', 'teeth-through', 'lid-through'];
 const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
 const t0 = performance.now();
 // --scanport: the scan on a 9:16 page (the shot-on-screen kinds see the portrait cut's camera; the contacts are the same)
@@ -162,8 +164,8 @@ for (const asp of jumpAspects) {
 // ---------------------------------------------------------------- 1c. skin-through: an ID pass of the shot, in each aspect
 //   --skin land|port|both (default both) | 0 (skip); --skinfps N (10)
 const skinAs = args.get('skin') ?? 'both';
-const skinWhat = { skin: !kinds || kinds.includes('skin-through') || kinds.includes('cloth-through'), eyes: !kinds || kinds.includes('iris-hidden') };
-const skinOn = skinAs !== '0' && (skinWhat.skin || skinWhat.eyes);
+const skinWhat = { skin: !kinds || kinds.includes('skin-through') || kinds.includes('cloth-through'), eyes: !kinds || kinds.includes('iris-hidden'), face: !kinds || kinds.includes('teeth-through') || kinds.includes('lid-through') };
+const skinOn = skinAs !== '0' && (skinWhat.skin || skinWhat.eyes || skinWhat.face);
 const skinAspects = skinOn ? (skinAs === 'both' ? ['land', 'port'] : [skinAs]) : [];
 const skinFps = Number(args.get('skinfps') ?? 10);
 /** each actor's frames on screen by view, per aspect */
@@ -183,7 +185,7 @@ for (const asp of skinAspects) {
       // (a chunk ends just before the next one's first sample; the last includes its end)
       const end = b < to - 1e-6 ? b - 0.5 / skinFps : b;
       const r = (await Promise.race([
-        page.evaluate(([x, y, f, tg, sk, ey]) => window.__toyQA!.skin(x, y, f, tg, { skin: sk, eyes: ey }), [a, end, skinFps, asp, skinWhat.skin, skinWhat.eyes] as const),
+        page.evaluate(([x, y, f, tg, sk, ey, fc]) => window.__toyQA!.skin(x, y, f, tg, { skin: sk, eyes: ey, face: fc }), [a, end, skinFps, asp, skinWhat.skin, skinWhat.eyes, skinWhat.face] as const),
         new Promise((_, rej) => setTimeout(() => rej(new Error(`skin chunk ${a.toFixed(1)} s timed out`)), CHUNK_TIMEOUT)),
       ])) as { recs: QARecord[]; seen: Record<string, Record<string, number>> };
       all.push(...r.recs);
@@ -347,6 +349,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'iris-hidden') return `${(d * 100).toFixed(0)}% of the iris hidden`;
   if (i.kind === 'strobe' || i.kind === 'snap') return `${d.toFixed(1)} px between sub-frames`;
   if (TWIN_KINDS.includes(i.kind)) return `${(i.t1 - i.t0).toFixed(1)} s, ${(d * 100).toFixed(0)}% alike`;
+  if (i.kind === 'teeth-through' || i.kind === 'lid-through') return `${(d * 100).toFixed(2)}% of the face, ${i.worst.note?.match(/up to ([\d.]+ mm)/)?.[1] ?? ''}`;
   if (i.kind === 'framing') return /^face cut/.test(i.b) ? `${(d * 100).toFixed(0)}% of the face out` : `${(d * 100).toFixed(0)}% of the frame out of band`;
   if (i.kind === 'finger-through') return `${(d * 1000).toFixed(0)} mm`;
   return `${(d * 100).toFixed(1)} cm`;
