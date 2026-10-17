@@ -16,9 +16,13 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 - Release when it passes.
 - Stop at the weekly reset.
 
-**Release blocker:** Cloudflare (`npx wrangler login`) and Vercel (`vercel login`) are signed out on the new Mac. The user signs in. Without that, renders are packaged locally and the release waits.
+**Which machine:** this run is on `Bens-MacBook-Pro-5` (10 cores, 64 GB), not the 18-core Mac that finished the 83b9c6ff batch on 2026-10-13. Renders here are about 6× slower.
 
-**The old 83b9c6ff re-release batch is superseded.** Its fixes are in HEAD and ride along with this pass. Live now: 00 r4, 01 r5 and 10 r2 from that batch; the other films are on their earlier releases.
+**Release blocker:** Cloudflare (`npx wrangler login`) and Vercel (`vercel login`) are signed out on this machine. The user signs in. Without that, renders are packaged locally and the release waits.
+
+**Git:** Dropbox had split `main` into a conflicted copy (2026-10-15), so this checkout sat at 28461e60 while origin had the finished batch (0b3bd5bd). The two conflicted-copy files were moved to the director's scratchpad (`git-conflicted/`) and main rebased onto origin. If `git fetch` ever says "bad object refs/heads/main (… conflicted copy …)", do the same.
+
+**Live now:** all 36 films at 83b9c6ff (scene-films.ts). The Pixar release takes each film's next revision (00 goes to r5, so the custom overture moves to r6).
 
 **State:** wave 0 (setup) in progress.
 
