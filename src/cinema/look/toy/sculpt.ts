@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from '../../heroes/pieces-sculpt.ts';
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
-import { BI, DIMS, FACE, HAND, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
+import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
+import { buildHand } from './hands.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
@@ -33,7 +34,7 @@ export { faceAnchors, frontZ, type FaceAnchors };
  *   brow                 the left brow                                                 (brow space; mirrored)
  *   glasses, lens        Okafor's reading glasses on their cord                        (figure space, rigid on the chest)
  *   pack                 Ada's backpack                                                (figure space, rigid on the chest)
- *   hand                 one right hand for everyone, skinned to rig.ts HAND_BONES     (hand space; the left is mirrored)
+ *   hand                 one right hand for everyone, five fingers, skinned to hands.ts HAND_BONES (hand space; the left is mirrored)
  */
 
 export interface GeoData {
@@ -1058,87 +1059,7 @@ function packField(id: CharId): Tagged {
   return T;
 }
 
-// ---------------------------------------------------------------- the hand (hand space, skinned to HAND_BONES)
-function rotX(v: V3, a: number): V3 {
-  const c = Math.cos(a), s = Math.sin(a);
-  return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
-}
-
-/** bind-pose pivots of the hand's bones (hand space) */
-export function handBindJoints(): V3[] {
-  const P: V3[] = [[0, 0, 0]];
-  for (const fg of HAND.fingers) {
-    const root: V3 = [fg.x, 0.001, fg.z];
-    const d1 = rotX([0, 0, 1], HAND.bindCurl);
-    P.push(root, addv(root, d1, fg.l1));
-  }
-  const tr = HAND.thumb.root;
-  P.push(tr, addv(tr, HAND.thumbDir, HAND.thumb.l1));
-  return P;
-}
-
-/** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
-function handField(keep?: (bone: number) => boolean): Tagged {
-  const T0 = new Tagged([-0.06, -0.06, -0.06], [0.06, 0.06, 0.13], 0.008);
-  const T = keep ? ({ add: (f: SDF, bone: number, k: number, region: number) => (keep(bone) ? T0.add(f, bone, k, region) : f) } as Tagged) : T0;
-  const P = HAND.palm;
-  // the wrist (reaches up into the cuff) and a soft rounded palm, a little wider at the knuckles
-  // (2 cm up into it, not 3.4: bent up at the wrist, its far end swung out through the underside of the sleeve, June's wrist
-  // through her cardigan as she held the spoon up, 09~speed-limits at 10.5-17.1 s)
-  T.add(cone([0, 0.001, -0.02], [0, 0, 0.008], 0.0185, 0.0192), 0, 0, 0);
-  T.add(box([0, 0, P.len * 0.5 + 0.004], [P.w, P.th, P.len * 0.5], P.th * 0.92), 0, 0.012, 0);
-  T.add(ellipsoid([0.002, 0.002, P.len * 0.62], [P.w + 0.003, P.th + 0.002, P.len * 0.42]), 0, 0.01, 0);
-  // the heel of the thumb
-  T.add(ellipsoid([0.012, -0.006, 0.018], [0.012, 0.009, 0.016]), 0, 0.01, 0);
-  // three fingers, two segments each (bind curl), the tips rounded
-  HAND.fingers.forEach((fg, i) => {
-    const root: V3 = [fg.x, 0.001, fg.z];
-    const d1 = rotX([0, 0, 1], HAND.bindCurl);
-    const k1 = addv(root, d1, fg.l1);
-    const d2 = rotX([0, 0, 1], HAND.bindCurl * 2);
-    const tip = addv(k1, d2, fg.l2);
-    T.add(cone(addv(root, d1, -0.006), k1, fg.r * 1.02, fg.r * 0.96), 1 + i * 2, 0.005, 0);
-    T.add(cone(k1, tip, fg.r * 0.96, fg.r * 0.86), 2 + i * 2, 0.003, 0);
-  });
-  // the thumb: from the heel, two segments
-  const tr = HAND.thumb.root;
-  const k1 = addv(tr, HAND.thumbDir, HAND.thumb.l1);
-  const d2 = nrm(rotX(HAND.thumbDir, HAND.thumbBend));
-  const tip = addv(k1, [d2[0] * 0.85, d2[1], d2[2]], HAND.thumb.l2);
-  T.add(cone(tr, k1, HAND.thumb.r, HAND.thumb.r * 0.92), 7, 0.008, 0);
-  T.add(cone(k1, tip, HAND.thumb.r * 0.92, HAND.thumb.r * 0.82), 8, 0.003, 0);
-  return T0;
-}
-
-/**
- * HAND_AO: the hand's occlusion by rays (HOLLOW_AO), each vertex against the palm and its own finger (its bones' chains,
- * by its skin weights): the fingers are sculpted side by side, merged, and the old bake darkened the grooves between them
- * to its floor; posed apart they showed as grey streaks across the back of the fingers (Felix's knuckles on the page, 17
- * at 36 s). The crease where a finger meets the palm keeps a soft shade.
- */
-const HAND_AO = { far: 0.02, rays: 16 };
-const handChain = (bone: number) => (bone === 0 ? 0 : bone <= 6 ? 1 + ((bone - 1) >> 1) : 4);
-function bakeHandAO(g: THREE.BufferGeometry) {
-  const fields: SDF[] = [0, 1, 2, 3, 4].map((c) => handField((b) => b === 0 || handChain(b) === c).eval);
-  const P = g.getAttribute('position'), N = g.getAttribute('normal');
-  const SI = g.getAttribute('skinIndex'), SW = g.getAttribute('skinWeight');
-  const AO = new Float32Array(P.count);
-  const seen = new Float64Array(5);
-  for (let v = 0; v < P.count; v++) {
-    seen.fill(-1);
-    let ao = 0, wt = 0;
-    for (let q = 0; q < 4; q++) {
-      const w = SW.getComponent(v, q);
-      if (w <= 0.001) continue;
-      const c = handChain(SI.getComponent(v, q));
-      if (seen[c] < 0) seen[c] = hollowSeen(P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), fields[c], HAND_AO.far, HAND_AO.rays);
-      ao += hollowAO(seen[c]) * w;
-      wt += w;
-    }
-    AO[v] = wt > 0 ? ao / wt : 1;
-  }
-  g.setAttribute('ao', new THREE.BufferAttribute(AO, 1));
-}
+// (the hand: hands.ts, the five-finger hand, meshed by buildHand)
 
 // ====================================================================== meshing
 function toGeoData(g: THREE.BufferGeometry, ms: number): GeoData {
@@ -1374,13 +1295,9 @@ export function buildPiece(id: CharId, piece: string): GeoData {
     case 'pack':
       g = meshRigid(packField(id), 0.0026, 0.006, 0.5);
       break;
-    case 'hand': {
-      const T = handField();
-      g = meshSparse(T.eval, T.S.min, T.S.max, 0.0012);
-      bakeSkin(g, T, 9, 0.0035);
-      bakeHandAO(g);
+    case 'hand':
+      g = buildHand();
       break;
-    }
     default:
       throw new Error(`unknown piece ${piece}`);
   }

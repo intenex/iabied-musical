@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
-import { BONES, BI, DIMS, FACE, FAMILY, HAND, HAND_BONES, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
-import { faceAnchors, handBindJoints, PIECES, HAND_PIECE } from './sculpt.ts';
+import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
+import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
+import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, type FingerPose } from './hands.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 
 // (the face moved to face.ts; re-exported for the callers that import it from here)
 export { VISEMES, lerpMouth, addMouth, mouthAt, blinkAt, type BrowPose, type FacePose, type Viseme, type MouthKey } from './face.ts';
+// (the five-finger hand lives in hands.ts; its pose, presets and blend re-exported for the callers that import them from here)
+export { HANDS, mixFingers, type FingerPose } from './hands.ts';
 
 /**
  * DESIGNER TOY · A CHARACTER: soft matte-vinyl figures (June, Felix, Okafor, Ada), sculpted as
@@ -37,16 +40,6 @@ export { VISEMES, lerpMouth, addMouth, mouthAt, blinkAt, type BrowPose, type Fac
  */
 
 // ------------------------------------------------------------------ poses
-export interface FingerPose {
-  /** base curl per finger (index, middle, ring), rad; the tip joint follows by `tip` × */
-  curl: [number, number, number];
-  tip?: number;
-  /** fan (rad) */
-  spread?: number;
-  /** thumb across the palm (rad) and its curl (rad) */
-  thumb?: number;
-  thumbCurl?: number;
-}
 export interface FootPose {
   pos: THREE.Vector3;
   yaw: number;
@@ -72,48 +65,30 @@ export interface BodyPose {
   face: FacePose;
 }
 
-/** finger presets (rad) */
-export const HANDS = {
-  relaxed: { curl: [0.45, 0.55, 0.65], tip: 0.9, spread: 0.06, thumb: 0.15, thumbCurl: 0.25 },
-  flat: { curl: [0.06, 0.06, 0.08], tip: 0.3, spread: 0.08, thumb: -0.1, thumbCurl: 0.05 },
-  rest: { curl: [0.32, 0.4, 0.48], tip: 0.7, spread: 0.06, thumb: 0.05, thumbCurl: 0.2 },
-  pinch: { curl: [0.7, 1.15, 1.3], tip: 0.75, spread: 0.0, thumb: 0.55, thumbCurl: 0.35 },
-  wrap: { curl: [1.0, 1.05, 1.1], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.2 },
-  fist: { curl: [1.5, 1.55, 1.6], tip: 1.2, spread: 0.0, thumb: 0.9, thumbCurl: 0.6 },
-  point: { curl: [0.02, 1.45, 1.5], tip: 1.0, spread: 0.0, thumb: 0.8, thumbCurl: 0.5 },
-  open: { curl: [0.1, 0.1, 0.12], tip: 0.2, spread: 0.2, thumb: -0.25, thumbCurl: 0.0 },
-  carry: { curl: [0.4, 0.45, 0.5], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
-  phone: { curl: [0.55, 0.6, 0.7], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },
-  rub: { curl: [0.25, 0.3, 0.35], tip: 0.4, spread: 0.05, thumb: 0.05, thumbCurl: 0.1 },
-} satisfies Record<string, FingerPose>;
-
-export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose {
-  const L = (x = 0, y = 0) => x + (y - x) * u;
-  return {
-    curl: [L(a.curl[0], b.curl[0]), L(a.curl[1], b.curl[1]), L(a.curl[2], b.curl[2])],
-    tip: L(a.tip ?? 0.8, b.tip ?? 0.8),
-    spread: L(a.spread, b.spread),
-    thumb: L(a.thumb, b.thumb),
-    thumbCurl: L(a.thumbCurl, b.thumbCurl),
-  };
-}
-
 /**
  * grip frames in HAND space (sculpt units × DIMS.hand applied by the caller via gripMatrix): where a
  * held prop's own grip frame sits. pinch: between the thumb and index pads; wrap: in the curled
  * fingers' channel; palm: flat on the palm; side: the hand flat against an object's side (the box).
  */
 export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> = {
-  pinch: { pos: [0.016, -0.014, 0.068], rot: [0, 0, 0] },
+  // (where the five-finger hand's index and thumb pads meet in HANDS.pinch)
+  pinch: { pos: [0.016, -0.0335, 0.0575], rot: [0, 0, 0] },
   wrap: { pos: [0.004, -0.024, 0.056], rot: [0, 0, 0] },
   palm: { pos: [0.0, -0.016, 0.04], rot: [0, 0, 0] },
   side: { pos: [0.0, -0.018, 0.05], rot: [0, 0, 0] },
   fist: { pos: [0.004, -0.018, 0.05], rot: [0, 0, 0] },
-  // a cylinder held round its body: its axis one radius (plus the skin) below the palm, at mid-palm, so the
-  // palm lies on its wall and the fingers wrap the outside (hand space at a hand scale of ~1.5; palm 0.0115 thick)
-  cupS: { pos: [0.002, -0.0377, 0.03], rot: [0, 0, 0] }, // the glass, r 0.037
-  cupM: { pos: [0.002, -0.0417, 0.03], rot: [0, 0, 0] }, // a mug, r 0.043
-  cupL: { pos: [0.002, -0.0477, 0.028], rot: [0, 0, 0] }, // the carton, r 0.052
+  // a cylinder held round its body: its axis one radius (plus the skin) below the palm, under the front of the palm, so
+  // the palm lies on its wall and the fingers wrap the outside (hand space at a hand scale of ~1.5; palm 0.011 thick).
+  // (under mid-palm, z 0.03, the knuckles stood 11 mm off the wall and the fingers went straight down at it like a claw)
+  cupS: { pos: [0.002, -0.0377, 0.038], rot: [0, 0, 0] }, // the glass, r 0.037
+  cupM: { pos: [0.002, -0.0417, 0.038], rot: [0, 0, 0] }, // a mug, r 0.043
+  cupL: { pos: [0.002, -0.0477, 0.036], rot: [0, 0, 0] }, // the carton, r 0.052
+};
+/** each cup grip's wall (hand space): FingerPose.wrap for the fingers round it (hands.ts HAND_WRAP); the cup's world radius over a hand scale of 1.5 */
+export const CUP_WRAP: Record<'cupS' | 'cupM' | 'cupL', { y: number; z: number; r: number }> = {
+  cupS: { y: -0.0377, z: 0.038, r: 0.037 / 1.5 },
+  cupM: { y: -0.0417, z: 0.038, r: 0.043 / 1.5 },
+  cupL: { y: -0.0477, z: 0.036, r: 0.052 / 1.5 },
 };
 
 // ------------------------------------------------------------------ wardrobes
@@ -572,40 +547,12 @@ export class ToyCharacter {
   }
 
   private poseFingers(H: HandRig, f: FingerPose) {
-    const X = new THREE.Vector3(1, 0, 0);
-    const Y = new THREE.Vector3(0, 1, 0);
-    const Z = new THREE.Vector3(0, 0, 1);
-    const tip = f.tip ?? 0.85;
-    const out: THREE.Quaternion[] = [new THREE.Quaternion()];
-    const pos: THREE.Vector3[] = [H.bind[0].clone()];
-    const bindR = handBindJoints().map((p) => V(p));
-    for (let i = 0; i < 3; i++) {
-      const spread = (1 - i) * (f.spread ?? 0);
-      const c1 = f.curl[i] - HAND.bindCurl;
-      const c2 = f.curl[i] * tip - HAND.bindCurl;
-      const q1 = qAxis(Y, spread).multiply(qAxis(X, c1));
-      const q2 = q1.clone().multiply(qAxis(X, c2));
-      const root = bindR[1 + i * 2];
-      const knuckle = bindR[2 + i * 2];
-      out.push(q1, q2);
-      pos.push(root.clone(), knuckle.clone().sub(root).applyQuaternion(q1).add(root));
-    }
-    {
-      const across = (f.thumb ?? 0) - 0.0;
-      const tr = bindR[7];
-      const tk = bindR[8];
-      const q1 = qAxis(Z, -across * 0.9).multiply(qAxis(Y, -across * 0.5));
-      const bendAxis = new THREE.Vector3().crossVectors(V(HAND.thumbDir), new THREE.Vector3(0, -1, 0)).normalize();
-      const q2 = q1.clone().multiply(qAxis(bendAxis, (f.thumbCurl ?? 0.2) - HAND.thumbBend * 0.5));
-      out.push(q1, q2);
-      pos.push(tr.clone(), tk.clone().sub(tr).applyQuaternion(q1).add(tr));
-    }
+    const P = poseHand(f);
     H.bones.forEach((b, i) => {
-      const q = H.mirror ? mirrorQ(out[i]) : out[i];
-      const p = pos[i].clone();
+      const p = P.p[i];
       if (H.mirror) p.x = -p.x;
       b.position.copy(p);
-      b.quaternion.copy(q);
+      b.quaternion.copy(H.mirror ? mirrorQ(P.q[i]) : P.q[i]);
     });
   }
 
@@ -631,29 +578,18 @@ export class ToyCharacter {
    */
   handPoints(side: 'L' | 'R') {
     const H = this.hands[side];
-    H.frame.updateWorldMatrix(true, true);
+    H.frame.updateWorldMatrix(true, false);
+    const M = H.frame.matrixWorld;
     const k = this.S * DIMS[this.id].hand;
-    const P = HAND.palm;
     const out: THREE.Vector3[] = [];
-    const at = (o: THREE.Object3D, p: THREE.Vector3, r: number) => {
-      const w = p.applyMatrix4(o.matrixWorld);
-      w.y -= r * k;
-      out.push(w);
-    };
-    const mx = H.mirror ? -1 : 1;
-    // (the frame and the bones are in hand space; their world matrices carry the figure's and the hand's scale)
-    for (const x of [-P.w, P.w]) for (const z of [0.004, P.len]) at(H.frame, new THREE.Vector3(x, -P.th, z), 0);
-    HAND.fingers.forEach((fg, i) => {
-      const b1 = H.bones[1 + i * 2], b2 = H.bones[2 + i * 2];
-      at(b1, new THREE.Vector3(), fg.r);
-      at(b2, new THREE.Vector3(), fg.r * 0.96);
-      const d2 = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), HAND.bindCurl * 2).multiplyScalar(fg.l2);
-      at(b2, d2, fg.r * 0.86);
-    });
-    const t1 = H.bones[7], t2 = H.bones[8];
-    at(t1, new THREE.Vector3(), HAND.thumb.r);
-    at(t2, new THREE.Vector3(), HAND.thumb.r * 0.92);
-    at(t2, new THREE.Vector3(HAND.thumbDir[0] * mx, HAND.thumbDir[1], HAND.thumbDir[2]).multiplyScalar(HAND.thumb.l2), HAND.thumb.r * 0.82);
+    // (each capsule of the posed hand, hands.ts handCapsules, at its ends and middle: the palm's rods, every segment)
+    for (const c of handCapsules(H.bones, H.mirror)) {
+      for (const u of [0, 0.5, 1]) {
+        const w = c.a.clone().lerp(c.b, u).applyMatrix4(M);
+        w.y -= (c.ra + (c.rb - c.ra) * u) * k;
+        out.push(w);
+      }
+    }
     return out;
   }
 

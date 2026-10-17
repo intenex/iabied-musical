@@ -362,11 +362,11 @@ export const FACE: Record<CharId, FaceSpec> = {
 /** the lid shells: inner and outer radius as multiples of the eyeball radius (the upper lid rides just outside the lower) */
 export const LID = { inner: 1.016, outer: 1.078, lowerInner: 1.006, lowerOuter: 1.066 };
 
-// ------------------------------------------------------------------ hands (hand space, right hand)
-/** the hand's bones: 0 palm, then two segments per finger (index, middle, ring), then the thumb's two */
-export const HAND_BONES = ['palm', 'index1', 'index2', 'middle1', 'middle2', 'ring1', 'ring2', 'thumb1', 'thumb2'] as const;
-export type HandBone = (typeof HAND_BONES)[number];
-/** hand geometry (sculpt units, before DIMS.hand): finger roots on the palm, segment lengths, radii */
+// ------------------------------------------------------------------ hands
+export { HAND_BONES, type HandBone } from './hands.ts';
+// (the five-finger hand, its bones, sculpt and posing: hands.ts. HAND below is the old three-finger hand's numbers, kept
+// only while qa.ts and look.ts still read them; nothing in the cast uses it)
+/** @deprecated the old three-finger hand (hands.ts is the hand now) */
 export const HAND = {
   palm: { w: 0.022, len: 0.046, th: 0.0115 },
   fingers: [
@@ -375,9 +375,7 @@ export const HAND = {
     { x: -0.0138, z: 0.048, l1: 0.022, l2: 0.019, r: 0.0078 },
   ],
   thumb: { root: [0.018, -0.004, 0.012] as V3, l1: 0.022, l2: 0.019, r: 0.0096 },
-  /** the bind curl (rad) every finger joint is sculpted at */
   bindCurl: 0.35,
-  /** thumb bind direction (hand space) and its bind bend */
   thumbDir: norm([0.6, -0.3, 0.75]) as V3,
   thumbBend: 0.3,
 };
