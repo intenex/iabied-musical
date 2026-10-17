@@ -13,7 +13,8 @@ import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_T0, APPROVED_RULES } from './look-approved.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { DIMS, FACE, HAND, type CharId } from './rig.ts';
+import { DIMS, FACE, type CharId } from './rig.ts';
+import { HAND_BONES, PALM, handCapsules } from './hands.ts';
 
 /**
  * THE DESIGNER TOY LOOK for the book scenes (src/show/stage/look.ts is the contract): toy-set's
@@ -45,11 +46,12 @@ const PLAN_LOG = typeof location !== 'undefined' && new URLSearchParams(location
  * of `ref` px (the release's 1080p, whatever the preview's size; under the strobe check's 3 px for the estimate's
  * error), from `min` to `max`. The scene is posed at `probes` moments across the shutter (5 missed a flick of the
  * fingers inside a quarter of it: 07's Felix at 15.03 s, 4.6 px a step at 20); a hand is followed by its
- * first `handPts` joints, the tips beyond them and the palm's far end, a held prop by its box's corners and its own
+ * first `handPts` joints (every one of the five-finger hand's 16), each digit's tip (hands.ts handCapsules) and the palm's
+ * far end, a held prop by its box's corners and its own
  * parts' points, `propPts` in all; a feature's travel
  * counted inside `edge` of the half-frame
  */
-const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 35, edge: 1.25, probes: 9, handPts: 9 };
+const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 35, edge: 1.25, probes: 9, handPts: 16 };
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
@@ -669,9 +671,12 @@ class ToyLook implements Look {
         const HM = h.frame.matrixWorld;
         const js = h.bones.map((b) => b.position.clone().applyMatrix4(HM));
         for (let i = 0; i < STROBE.handPts; i++) out.push(show && js[i] ? js[i] : off());
-        for (let i = 1; i + 1 < STROBE.handPts; i += 2) out.push(show && js[i] && js[i + 1] ? js[i + 1].clone().multiplyScalar(2).sub(js[i]) : off());
+        // (each digit's tip: the end of its last segment's capsule)
+        const caps = handCapsules(h.bones, sd === 'L');
+        const digit = (b: number) => HAND_BONES[b].replace(/\d+$/, '');
+        for (let i = 0; i < caps.length; i++) if (caps[i].bone > 0 && (i + 1 >= caps.length || digit(caps[i + 1].bone) !== digit(caps[i].bone))) out.push(show ? caps[i].b.clone().applyMatrix4(HM) : off());
         // (and the palm's far end across its width, in the hand's own frame: on a flick it swings further than the joints)
-        for (const x of [-HAND.palm.w * 0.8, 0, HAND.palm.w * 0.8]) out.push(show ? V(x, 0, HAND.palm.len).applyMatrix4(HM) : off());
+        for (const x of [-PALM.w * 0.8, 0, PALM.w * 0.8]) out.push(show ? V(x, 0, PALM.len).applyMatrix4(HM) : off());
       }
     }
     // (props in hand, in the order of PROP_REST: each one's corners, the box round all of it, then its own parts, when
