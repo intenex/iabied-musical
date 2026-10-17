@@ -46,6 +46,30 @@ export interface ApprovedWide {
 /** a released shot matches an entry when its start is within this of the entry's (s) */
 export const APPROVED_T0 = 0.25;
 /**
+ * the pin for a shot: an entry of the same aspect and kind (and subject, for a plan) whose start is within APPROVED_T0 of
+ * the shot's. The entry's index `i` only breaks a tie (the director, 2026-10-17: a reaction cut or a scripted close added
+ * earlier in a film shifts every later index, and the shots after it keep the framing people saw until the re-pin). `i` is
+ * the shot's index in the film's shot list now.
+ */
+export function approvedFor<E extends { i: number; asp: string; kind: string; t0: number; subject?: string }>(
+  list: E[] | undefined,
+  shot: { asp: string; kind: string; t0: number; subject?: string; i: number },
+): E | undefined {
+  let best: E | undefined;
+  let bestKey = Infinity;
+  for (const e of list ?? []) {
+    if (e.asp !== shot.asp || e.kind !== shot.kind || (shot.subject !== undefined && e.subject !== shot.subject)) continue;
+    const dt = Math.abs(e.t0 - shot.t0);
+    if (dt >= APPROVED_T0) continue;
+    const key = (e.i === shot.i ? 0 : 1) + dt;
+    if (key < bestKey) {
+      bestKey = key;
+      best = e;
+    }
+  }
+  return best;
+}
+/**
  * the rules a film was released with, where it was released after they came in (look.ts): `whole`, the whole heads in
  * a wide (WIDE_WHOLE and wideFit, 6f82de6c); `next`, a follow's last second on the next shot's subject (FOLLOW_NEXT,
  * 3aeb7edf); `fx`, an insert's prop measured without its effect meshes (the glass's contact shadow, f79659fc: insertBox);
