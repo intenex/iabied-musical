@@ -25,7 +25,7 @@ for jf in sorted(glob.glob(f'{out}/cheeks-*.json')):
         img = np.asarray(Image.open(f"{out}/{r['file']}").convert('RGB')).astype(float)
         H, W = img.shape[:2]
         for a in r['actors']:
-            if a['faceH'] < minH:
+            if a['faceH'] is None or a['faceH'] < minH:
                 continue
             best = None
             for side in ('cheekL', 'cheekR'):
