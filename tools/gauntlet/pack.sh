@@ -2,7 +2,7 @@
 # The gauntlet review pack (docs/17-pixar-bar.md): renders the fixed review set (tools/gauntlet/moments.txt) at one commit,
 # so a fresh critic judges the real pixels against Pixar, blind.
 #
-#   bash tools/gauntlet/pack.sh <commit|work> <out-dir> [set=all] [port=5195]
+#   bash tools/gauntlet/pack.sh <commit|work> <out-dir> [set=all] [port=5195]   (pack ports: 5195, 5197, 5199; builders use 5188, 5191, 5207)
 #
 #   <commit>  a clean worktree out/wtpack-<port> is checked out at it and served by its own vite dev server on <port>
 #   work      renders from the shared dev server on :5178 instead (the working tree with everyone's edits; quick look only)
@@ -32,7 +32,9 @@ if [ "$commit" = work ]; then
   sha=$(git rev-parse --short HEAD)+work
 else
   wt=$REPO/out/wtpack-$port
-  lsof -ti tcp:$port | xargs kill 2>/dev/null || true
+  for pid in $(lsof -ti tcp:$port -sTCP:LISTEN 2>/dev/null); do  # free the port only if it's this pack's own server
+    if lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | grep -q "wtpack-$port"; then kill "$pid"; else echo "port $port is in use by another server (pid $pid); pick another port"; exit 1; fi
+  done
   if [ -d "$wt" ]; then
     git -C "$wt" checkout -q --detach "$commit"
   else
@@ -91,5 +93,5 @@ fi
 
 "$PY" -I tools/gauntlet/packlib.py pairs "$out" tools/gauntlet/moments.txt "$set" ref/pixar/bar "$out.key.json" "$(basename "$out")"
 rm -rf "$out/.tmp"
-[ "$commit" = work ] || lsof -ti tcp:$port | xargs kill 2>/dev/null || true
+if [ "$commit" != work ]; then for pid in $(lsof -ti tcp:$port -sTCP:LISTEN 2>/dev/null); do lsof -a -p "$pid" -d cwd -Fn | grep -q "wtpack-$port" && kill "$pid"; done; fi
 echo "=== pack done $(date -u +%H:%M:%S): $(ls "$out/ours" | wc -l | tr -d ' ') ours, $(ls "$out/pairs" | wc -l | tr -d ' ') pair images, $(ls "$out/lab" | wc -l | tr -d ' ') lab"
