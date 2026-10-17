@@ -4,6 +4,25 @@ Owner now: **toy-scenes** (took over from look-toy, 2026-10-08). Scratch `<M>` =
 
 The whole show is Designer Toy now (Lumen retired, c7543ff8): 10–13 play in the dark kitchen in this look too.
 
+## pixar-face now
+
+Owner: **pixar-face** (the Pixar pass, 2026-10-17): `src/cinema/look/toy/{face,face-rig,sculpt-face,materials}.ts` and the face lab `src/cinema/labs/look-toy-face.ts`. Resume note: [pixar/pixar-face.md](pixar/pixar-face.md).
+
+**The face is a morph-target rig.** The worker meshes the head once per character, cuts the mouth open along the lip line, splits off the front of the head as the `face` mesh and bakes 38 morph targets onto it from analytic displacement fields. `ToyFace` (face.ts) plays them from the face's channels.
+- **Channels** (face-rig.ts `CHANNELS`): FACS-style weights in `FacePose.ch` (jawOpen, mouthClose, lipPress, lipPucker, lipFunnel, lipCornerPullL/R, cheekRaiseL/R, squintL/R, browInnerUpL/R, browDownL/R, tongueUp…). The old `mouth` (MouthShape), `brows`, `lids` and `squint` inputs are mapped onto them (`mouthToCh`, `browsToCh`), so every scene plays through the rig unchanged. `VISEME_CH` maps each mouth shape to channels.
+- **Morphs** (face-rig.ts `MORPHS`, fields in sculpt-face.ts `faceFields`): one per channel, except the jaw, an arc fitted as A·w + B·w² (`jawA/B` for the chin, `lipJawA/B` for the lower lip, the latter × (1 − mouthClose)). The jaw's normal deltas come from the whole jaw's motion, shared out by each vertex's lip share (baked apart, they summed to a grey mirror under the lower lip).
+- **The mouth:** sculpted lips (`LIPS`: two tapering tubes), the head cut along the line (`mouthCut`: both edges laid on one curve, so the lips meet exactly at rest), the skin round the cut relaxed (`CUT_RELAX`). A lip thins toward the line with its edge held on it (`LIP_SEAL`), so the lips never pass each other (keeper's lip-cross). Inside: the upper teeth on the head, the lower teeth and the tongue on `ToyFace.jaw` (it turns about `mouthFrame().pivot` by `JAW.open × jawOpen`), and the mouth's far wall (`MOUTH_BAG`, the mesh `mouth`: an ellipsoid on the jaw drawn from inside with the mouth's dark, materials.ts `MOUTH_IN_*`).
+- **The QA's hooks:** the `face` mesh carries the float attribute `lip` (+1 the upper lip, −1 the lower, 0 elsewhere); the inner meshes are `teethU`, `teethD`, `tongue` and `mouth`.
+
+**Constants** (each named at the top of its block, with a comment): sculpt-face.ts `MOUTH`, `LIPS`, `LIP_SEAL`, `JAW`, `TEETH`, `TONGUE`, `MOUTH_BAG`, `CUT_RELAX`, `FACE_MARGIN`; face.ts `LIDS` (the lids' share of the cheeks and brows), `TEETH_LOOK`, `TONGUE_LOOK`, `EYE_TURN`, `EYE_AIM`; materials.ts `MOUTH_IN_NEAR/DEEP/LIP`, `MOUTH_LINE_W/DARK`.
+
+**Recipes:**
+- A mouth shape too small or too big: its channel weights in `VISEME_CH` (face-rig.ts). The jaw's full swing is `JAW.open` (rad).
+- A shape's own look (how far the corners pull, the cheeks rise): its field in `faceFields` (sculpt-face.ts), in head units × k (k = the mouth's half-width / 0.03).
+- A new channel: add it to `CHANNELS`, give it a field in `faceFields` and a name in `MORPHS` (face-rig.ts), and tell pixar-acting.
+
+**How to check:** the face lab, `npx tsx render/frames.ts --lab look-toy-face --video easy-3d --at 0,1,…,19 --out <dir> --sheet [--q '&who=felix&fov=9&dy=-0.1&dx=0']` (t = 0–19 front, 20–39 three-quarter, 40–59 profile; `EXPR` in the lab lists them). The lips: `npx tsx tools/toyqa/lipview.mts <video> <t,…> <out>` (keeper's).
+
 ## toy-cloth now
 
 Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin- and cloth-through findings come from toy-props; I send it a hash to re-check.
