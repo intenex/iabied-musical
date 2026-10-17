@@ -24,9 +24,19 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **Live now:** all 36 films at 83b9c6ff (scene-films.ts). The Pixar release takes each film's next revision (00 goes to r5, so the custom overture moves to r6).
 
-**State:** wave 0 (setup) in progress.
+**State (2026-10-17 ~18:35 UTC):** wave 1 is under way. All four builders launched at 17:55 UTC. Window 1 pauses at 80% (about 18:50 UTC), and window 2 starts at the 21:00 UTC reset.
 
-**Next:** see "Log" below for the latest step.
+**On resume (21:00 UTC, or any later session):**
+1. Write `out/director-heartbeat`, check `get_usage`, and run `git log --oneline -20`.
+2. Restart the builders.
+   - If this same director session is alive, a SendMessage to each name (pixar-face, pixar-body, pixar-acting, pixar-keeper) resumes it with its context.
+   - Otherwise relaunch fresh from pixar-briefs.md plus each note in `show-notes/pixar/` (model "opus").
+3. Run the critics:
+   - the baseline: pack `<M>/packs/r0-base` at eae1c251 (rebuild its pairs once `ref/pixar/bar/` exists: `packlib.py pairs`);
+   - pixar-body round 1: pack `<M>/packs/r1-body` at 3fb74bb3;
+   - then a pack for each builder's latest commit (`bash tools/gauntlet/pack.sh <hash> <M>/packs/<round> <set> <port>`).
+   - Relay each critic's largest gap to its builder.
+4. The reference bar: `ref/pixar/bar/INDEX.md`. ref-curator was building it at the pause; if it's missing, resume ref-curator, or re-cut it with `tools/gauntlet/refcut.sh`.
 
 ## Schedule (UTC)
 
@@ -52,5 +62,14 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 ## Log
+
+- 18:35 UTC: in so far:
+  - 00c36c00: the face split (a pure move).
+  - 0d547e65: the face channel API (face-rig.ts, FacePose.ch).
+  - 82a3bebd, d6fec404: keeper's QA for five fingers, twinning, framing, teeth/tongue/lids.
+  - 3fb74bb3: pixar-body's five-finger hands (hands.ts, the hand lab look-toy-hands).
+  - edc90ec5: the gauntlet pack tools.
+  - The baseline pack r0-base is rendered (40 images plus the lab; no pairs yet, since the bar is still being curated).
+  - pixar-acting's round 1 is in QA (word gestures, asymmetric rests, eye darts, listener reactions, nod/shake).
 
 - 2026-10-17 17:45 UTC: plan approved. yt-dlp installed; six official Pixar trailers downloaded (205 MB) to `ref/pixar/trailers/`. ref-curator is building `ref/pixar/bar/`. Rubric `docs/17-pixar-bar.md` and the briefs written.
