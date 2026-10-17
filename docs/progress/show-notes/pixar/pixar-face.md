@@ -4,55 +4,57 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 ## Done (pushed)
 
-- `00c36c00`: the face moved out of `character.ts` and `sculpt.ts` into `face.ts` and `sculpt-face.ts` (a pure move: byte-identical frames). The seams with pixar-body:
-  - `ToyCharacter.faceRig`: `build()` calls `faceRig.skinMaterials(wear)` and `faceRig.build(geo, wear, rigid, lidM)`; `pose()` calls `faceRig.pose(F, lookFig)`.
-  - `sculpt.ts` `buildPiece` calls `facePiece(id, piece, FACE_CTX)` first; `PIECES` uses `[...FACE_PIECES, 'hair']`.
-  - `FACE`, `LID` and `FAMILY` stay in `rig.ts` (pixar-body's).
-- `0d547e65`: the channel API (`face-rig.ts`: `CHANNELS`, `VISEME_CH`, `mouthToCh`, `browsToCh`, `FacePose.ch`).
-- `fbc6590d`: the face lab, `look-toy-face`.
-- `9c0baeaa` (window 2, 21:50 UTC): **the morph-target rig lands.**
-  - 38 morphs on the `face` mesh, sculpted lips, the mouth cut open.
-  - The upper teeth sit on the head; the lower teeth and the tongue sit on the jaw.
-  - The mouth's far wall, `MOUTH_BAG` (the mesh `mouth`, which keeper made an inner piece in 2e76513b).
-  - The two parked QA items:
-    - **lip-cross** was real: press, roll-in and stretch moved the lips' edges past each other. `LIP_SEAL` holds the edges on the line.
-    - The **4.1 cm penetration** was FELIX.handL in the glass (pixar-body's), not the chin.
-  - Also fixed: the cut's ends left open (dark specks at the corners), and the grey mirror under the lower lip on open mouths. The jaw's normal deltas were baked per half; now they come from the whole jaw's motion.
-  - QA: 01 in full, plus 14 and 16 on the face, skin and penetration kinds. The face kinds are clean (lip-cross, teeth-through, lid-through, iris-hidden 0); the rest match keeper's 95d04d72 run.
-  - Messages sent: main (with stills), keeper (to QA against the baseline), pixar-acting (the channels are live; "AI" at 01 41.47 maps to E and plays shut).
+- `00c36c00`: the face split out of `character.ts` and `sculpt.ts` (a pure move). `0d547e65`: the channel API. `fbc6590d`: the face lab.
+- `9c0baeaa`: **the morph-target rig.**
+  - The parts: sculpted lips, a cut mouth, teeth, a tongue on an arcing jaw, the mouth's far wall (`MOUTH_BAG`, the mesh `mouth`).
+  - Fixed: `LIP_SEAL` (no lip-cross), the corner specks, the jaw's normals.
+  - Keeper: clean against the baseline.
+- `1510608f`: **appeal and corners.**
+  - The jaw line (`APPEAL.jawCut`), chin pads, Felix's jaw corners, a nose bridge and nostril wings.
+  - The lips thin into the corners (`CORNER`, `MOUTH_CORNER_*`). A smile raises a nasolabial fold (`NASOLABIAL`).
+  - `JAW.open` is 0.24.
+- **Critic r3-face (on 9c0baeaa)** scored rows 1–4 at 2. Its largest gap: the upper face is dead. Critic r4-acting (0b8fd2fe) raised rows 1–4 to 3.
+
+- `5bcf6773`: **the upper face and the visemes.**
+  - The brows bend (`BROW`), and the lids follow the face (`LIDS`).
+  - A new channel, `chinRaise` (`CHIN_RAISE`); stronger `CHEEK` and corner-depress fields.
+  - Creases from the channels (`toyWrinkles`, `WRK_*`); the lab's expressions stronger and asymmetric.
+  - Visemes:
+    - O is rounder; U and W pucker (`PUCKER`, `FUNNEL`, through a round soft region).
+    - FV shows the top teeth (`TUCK`).
+    - The L and TH tongues (`TONGUE`); the lower teeth are level; A shows the upper teeth.
+    - `JAW.ell` is 0.38.
+  - Felix's chin is one pad. The lips are deeper (`LIP_*`). The stubble and speckle grain is filtered.
+  - My QA on 01/14/16 (the face, skin and penetration kinds): no face items. The rest are hands, the top and the outer layer (pixar-body's).
+  - Stills are in `<M>/pixar-face/`: `ex2/felix`, `ex1/june` (the expressions), `vis1`, `vis2` (the visemes).
 
 ## In flight
 
-The appeal pass (row 1; the critic: "a jawless egg with a ball nose", "Felix's jaw melts into his neck").
-- The patch is `<M>/pixar-face/tools/appeal_patch.py <wt>`. Not applied yet; tune it in the lab.
-- It adds `APPEAL` (sculpt-face.ts, per character):
-  - `neckK`: the neck stub's blend, 0.04 down to about 0.02;
-  - `jawCut`: a plane carved under the jaw from the chin to the ear, for a jaw line;
-  - `chin`: a pad; Felix's is a pair, for a squarer chin;
-  - `bridge`: a nose bridge;
-  - `alae`: nostril wings.
-- Then raise `JAW.open` from 0.19 to about 0.24, for a chin drop near 10% of the face on a full A.
-- Re-check `MOUTH_BAG` with the bag probe (`<M>/pixar-face/tools/bag.mts <id> dy dz ry rz rx`): 6 mm inside every head.
+- **The neck's mauve** (critics r3 and r4; keeper measured a hue break: 348°, sat 0.20, against the cheek's 16°). It's the light: the neck sits in the head's shadow and takes only the room's cool hemisphere and env.
+  - The fix, mine: a warm subsurface term on skin in materials.ts. With medium 'skin', define `TOY_SKIN`; pull the indirect diffuse toward its own luminance in the skin's hue (`SKIN_WARM`).
+  - Then render 16 at 24.04 and 01 port (keeper's crops are `<M>/pixar-keeper/neck16.png` and `neck01.png`), and ask keeper for skin parity.
+- **June's neck seam at the chest** (the head's neck stub ends in a U on the neck piece). Look at a close-up first.
 
 ## The next gaps, in order
 
-1. **Appeal** (above). Check June, Felix, Okafor and Ada front, three-quarter and profile. Keep `faceAnchors` honest: it measures on `headExact`, which the appeal doesn't touch. Check skin parity on the cheek.
-2. **Expression** (row 2): the brows are proud capsules. Sink and flatten them into a soft brow ridge, with a lid crease. Smiles already push the lower lids (`LIDS.cheek`).
-3. **Eyes** (row 4): a cornea highlight, a wet line on the lower lid, a lower-lid tilt per expression.
-4. **Teeth**: still a flat slab in a big laugh. Add a gum line and softer ends.
+1. **The neck** (above).
+2. **The visemes in the scenes are pixar-acting's** (amplitude, "AI", mouthClose, the lead). I've told them the channel changes.
+3. **The eyes** (row 4): a cornea highlight, a wet line on the lower lid, the lids' shapes (heavy-lidded subtext).
+4. **The teeth:** a gum line and softer ends. The modiolus bulges look lumpy on a pucker (`CORNER.mod`).
 
 ## How to check
 
 - **My worktree:** `<M>/pixar-face/wt`, with vite on `:5191` (`npx vite --port 5191 --strictPort --host 127.0.0.1` from inside it).
-  - Sync it with `git -C <wt> fetch && git -C <wt> checkout --detach origin/main`. Local edits to my files carry over.
+  - Sync it with `git -C <wt> fetch`, then save my edited files, `git checkout -- .`, `git checkout --detach origin/main`, and copy them back. A checkout refuses while my files differ from the new HEAD's.
   - Render against it with `--base http://127.0.0.1:5191`.
-  - Copy my five files into the shared tree only to commit.
-- **Offline tools** (`<M>/pixar-face/tools/`, run from inside the wt with `npx tsx ../tools/<x>.mts`):
-  - `lipx.mts [id] [res]`: keeper's lip-cross emulated over every viseme. `RAND=300` fuzzes random combos; `MAP=1 ONLY=<pose>` prints the raster.
-  - `chin.mts <id> <viseme>`: the midline profile of the morphed face against the lower teeth.
-  - `bag.mts`: the mouth bag against the head.
-  - `headpos.mts <video> <ACTOR> <t,…>`: a free camera in front of a face (pass it as `&toycam=`).
+- **Offline tools** (`<M>/pixar-face/tools/`, run from inside the worktree with `npx tsx ../tools/<x>.mts`):
+  - `lipx.mts [id] [res]`: keeper's lip-cross check, emulated. `RAND=200` fuzzes it.
+  - `chin.mts`: the jaw against the lower teeth.
+  - `bag.mts <id> dy dz ry rz rx`: the mouth's bag inside the head.
+  - `headpos.mts <video> <ACTOR> <t,…>`: a free camera in front of a face.
 - **Keeper's lip view:** `npx tsx tools/toyqa/lipview.mts book-01 22,39.8,101.6 <out> --base http://127.0.0.1:5191`.
 - **The lab:**
-  - The mouth: `--q '&fov=9&dy=-0.1'`.
-  - A corner: `--q '&fov=6&dy=-0.1&dx=0.04&who=felix'`.
+  - The expressions: t 0–9, with `--q '&who=felix'`.
+  - The visemes: t 10–19, with `--q '&fov=10&dy=-0.085'`.
+  - The corners: `&fov=6&dy=-0.1&dx=0.04`.
+- **QA:** `npx tsx render/toy-qa.ts --video book-NN --out <dir> --crops 0 --base http://127.0.0.1:5191 --jump 0 --kinds skin-through,cloth-through,iris-hidden,teeth-through,lid-through,lip-cross,penetration,self`. That's about 20 minutes for 01, 8 for 14 and 10 for 16.
