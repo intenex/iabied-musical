@@ -21,6 +21,10 @@
 //            iris-hidden (an eye in view with its white but under 15% of a face-on iris disc of its iris, the lids and the head taken out of it)
 //            comes from the same pass: --kinds iris-hidden runs the eye pass alone
 //            The report counts each actor's frames by view (back, three-quarters behind, side, front)
+//            The 8 fps scan also reports (the Pixar pass): finger-through (two digits of one hand through each other), framing
+//            (a face cut by the frame's edge; the subject's eye-line out of its band; a single's crown cut), and for the acting
+//            twin-hands / twin-pose (an actor's hands mirroring each other, two actors in the same or mirrored pose, held
+//            --twinmin s or longer, default 1)
 //
 // The audit lives in the page (src/cinema/look/toy/qa.ts, attached by the set with ?toyqa=1); it reads only
 // the scene engine and the posed scene graph. Each issue in the report carries a frames.ts command that
@@ -224,9 +228,13 @@ for (const r of [...recs].sort((x, y) => x.t - y.t)) {
     open.set(key, iss);
   }
 }
+// the twin kinds are a report for the acting: only runs held TWIN.minDur (1 s) or longer count
+const TWIN_KINDS = ['twin-hands', 'twin-pose'];
+const TWIN_MIN = Number(args.get('twinmin') ?? 1.0);
+for (let i = issues.length - 1; i >= 0; i--) if (TWIN_KINDS.includes(issues[i].kind) && issues[i].t1 - issues[i].t0 < TWIN_MIN - dt / 2) issues.splice(i, 1);
 const UNIT: Record<string, string> = { tilt: 'rad', unoperated: 'm', 'doorway-closed': 'open short', 'foot-slide': 'm/s', 'cam-jump': 'rad', 'cam-overspeed': 'rad' };
 const sev = (i: Issue) => {
-  const w = i.kind === 'tilt' ? i.worst.depth * 0.05 : i.kind === 'foot-slide' ? i.worst.depth * 0.05 : i.kind === 'doorway-closed' ? i.worst.depth * 0.1 : i.worst.depth;
+  const w = TWIN_KINDS.includes(i.kind) ? 0.001 * (i.t1 - i.t0) : i.kind === 'framing' ? i.worst.depth * 0.1 : i.kind === 'tilt' ? i.worst.depth * 0.05 : i.kind === 'foot-slide' ? i.worst.depth * 0.05 : i.kind === 'doorway-closed' ? i.worst.depth * 0.1 : i.worst.depth;
   return w * Math.sqrt(i.n);
 };
 issues.sort((a, b) => sev(b) - sev(a));
@@ -273,7 +281,7 @@ for (const P of [false, true]) {
       const cam = closeCam(r);
       const num = issues.indexOf(iss) + 1;
       const tag = `${String(num).padStart(2, '0')}_${iss.kind}_${r.t.toFixed(2)}`;
-      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : iss.kind === 'strobe' || iss.kind === 'snap' ? r.depth.toFixed(1) + ' px' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
+      const label = `#${num} ${iss.kind}  ${r.a} × ${r.b}\n${r.t.toFixed(2)} s  ${TWIN_KINDS.includes(iss.kind) ? `${(iss.t1 - iss.t0).toFixed(1)} s held` : iss.kind === 'tilt' ? r.depth.toFixed(2) + ' rad' : iss.kind === 'cam-jump' || iss.kind === 'cam-overspeed' ? ((r.depth * 180) / Math.PI).toFixed(2) + '°' : iss.kind === 'strobe' || iss.kind === 'snap' ? r.depth.toFixed(1) + ' px' : (r.depth * 100).toFixed(1) + (UNIT[iss.kind] === 'm/s' ? ' cm/s' : UNIT[iss.kind] === 'open short' ? '% short of open' : ' cm')}`;
       const files: string[] = [];
       for (const which of ['shot', 'close'] as const) {
         await page.evaluate(
@@ -338,6 +346,9 @@ const amount = (i: Issue) => {
   if (i.kind === 'skin-through' || i.kind === 'cloth-through') return `${(d * 100).toFixed(1)} cm patch`;
   if (i.kind === 'iris-hidden') return `${(d * 100).toFixed(0)}% of the iris hidden`;
   if (i.kind === 'strobe' || i.kind === 'snap') return `${d.toFixed(1)} px between sub-frames`;
+  if (TWIN_KINDS.includes(i.kind)) return `${(i.t1 - i.t0).toFixed(1)} s, ${(d * 100).toFixed(0)}% alike`;
+  if (i.kind === 'framing') return /^face cut/.test(i.b) ? `${(d * 100).toFixed(0)}% of the face out` : `${(d * 100).toFixed(0)}% of the frame out of band`;
+  if (i.kind === 'finger-through') return `${(d * 1000).toFixed(0)} mm`;
   return `${(d * 100).toFixed(1)} cm`;
 };
 const lines: string[] = [];

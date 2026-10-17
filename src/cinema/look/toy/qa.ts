@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
-import { BONES, DIMS, FACE, HAND, bindJoints, type BoneName, type CharId } from './rig.ts';
+import { BONES, DIMS, FACE, HAND, HAND_BONES, bindJoints, type BoneName, type CharId } from './rig.ts';
 import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, valueOpen, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
@@ -289,7 +289,53 @@ if (typeof location !== 'undefined')
     const [k, v] = kv.split(':');
     if (k in SKIN_TOL) (SKIN_TOL as Record<string, number>)[k] = Number(v);
   }
-const SKIN_PIECES = ['head', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
+/**
+ * finger-through and twinning (the Pixar pass, 2026-10-17; docs/17-pixar-bar.md rows 6 and 8):
+ *   finger-through  two digits of one hand through each other (the knuckles' own overlap at the palm left out)
+ *   twin-hands      (a report for the acting) one actor's left arm the mirror of the right through the chest's midplane:
+ *                   wrists, elbows and the hands' turn alike, held TWIN.minDur or longer (the note says where the hands are)
+ *   twin-pose       (a report for the acting) two actors in the frame in the same pose, or each other's mirror: their
+ *                   spine, neck, head, upper arms, forearms, thighs and shins within TWIN.pose of each other on average
+ *   Both twin kinds count only with what twins in the frame; depth = how alike (1 = identical, 0 = at the threshold).
+ */
+export const TWIN = {
+  /** finger-through: two digits overlapping deeper than this (m) */
+  finger: 0.006,
+  /** ... leaving out each segment's first share at the knuckle (adjacent fingers meet there by design) */
+  fingerRoot: 0.35,
+  /** twin-hands: the mirrored left wrist and elbow within these of the right (m, at June's size: scaled by the figure) */
+  wrist: 0.05,
+  elbow: 0.06,
+  /** ... and the hands turned alike (the fingers' way and the back's) within this (rad) */
+  turn: 0.45,
+  /** twin-pose: the mean angle between the two figures' body segments (rad), the same or mirrored */
+  pose: 0.2,
+  /** only a run held this long counts (s; toy-qa drops shorter runs of the twin kinds) */
+  minDur: 1.0,
+};
+/**
+ * framing (the Pixar pass: new heads move the cameras a little, so the frames are checked on every sample, as played):
+ *   framing   a face turned to the lens and with its eyes in the frame cut by the frame's edge (FRAMING.cut of its points
+ *             outside it); in a single, close or over-the-shoulder on them, the eyes outside the band (FRAMING.eyes: the
+ *             eye-line's height from the top, as a share of the frame), or the crown cut off in a single (b says which;
+ *             depth = the share of the face out, or how far outside the band the eyes are)
+ */
+export const FRAMING = {
+  /** a face cut: this share or more of its points turned to the lens outside the frame, its eyes inside */
+  cut: 0.12,
+  /** the eye-line's band (from the top, share of the frame height) for the subject of a single/close/OTS, by aspect */
+  eyes: { port: [0.18, 0.5], land: [0.15, 0.55] } as Record<'port' | 'land', [number, number]>,
+  /** the crown counts as cut in a single (not a close) past this share of the frame height above the top */
+  crown: 0.0,
+};
+// look-dev: &twintol=pose:0.25,wrist:0.04 overrides TWIN
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('twintol') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in TWIN) (TWIN as Record<string, number>)[k] = Number(v);
+  }
+// ('face': pixar-face's front of the head with the morphs, split from 'head' in the Pixar pass)
+const SKIN_PIECES = ['head', 'face', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
 const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
@@ -336,6 +382,8 @@ interface Solid {
   /** body part tag (torso, head, neck, upper, fore, hand, thigh, shin, foot) or the prop / set piece */
   tag: string;
   side?: 'L' | 'R';
+  /** a hand's digit ('palm', 'thumb', or the finger's name in HAND_BONES: 'index', 'middle', …) */
+  digit?: string;
   sd(p: THREE.Vector3): number;
   balls: Ball[];
   box: THREE.Box3;
@@ -542,7 +590,18 @@ const qWorld = (o: THREE.Object3D) => new THREE.Quaternion().setFromRotationMatr
 const pWorld = (o: THREE.Object3D) => V().setFromMatrixPosition(o.matrixWorld);
 const sWorld = (o: THREE.Object3D) => V().setFromMatrixScale(o.matrixWorld).x;
 
-/** the hand's solids: the palm (two rods) and two segments per finger and thumb (HAND, rig.ts) */
+/** the hand's digits, read by name from HAND_BONES (rig.ts): each finger's segment bones in order (`index1`, `index2`, …;
+ *  HAND.fingers in the same order), then the thumb's; so a hand with more fingers or segments needs no change here */
+const DIGITS: { name: string; bones: string[] }[] = (() => {
+  const names: string[] = [];
+  for (const b of HAND_BONES as readonly string[]) {
+    const m = /^([a-z]+)\d+$/.exec(b);
+    if (m && !names.includes(m[1])) names.push(m[1]);
+  }
+  return names.map((n) => ({ name: n, bones: (HAND_BONES as readonly string[]).filter((b) => new RegExp(`^${n}\\d+$`).test(b)) }));
+})();
+
+/** the hand's solids: the palm (two rods) and a segment per finger and thumb bone (HAND, rig.ts), each tagged with its digit */
 function handSolids(c: CharRef, side: 'L' | 'R'): Solid[] {
   const h = c.hands[side];
   if (!h) return [];
@@ -552,31 +611,37 @@ function handSolids(c: CharRef, side: 'L' | 'R'): Solid[] {
   const w = (x: number, y: number, z: number) => V(x * mx, y, z).applyMatrix4(M);
   const who = c.actor;
   const out: Solid[] = [];
+  const tagged = (s: Solid, digit: string) => ((s.digit = digit), s);
   const P = HAND.palm;
-  for (const x of [-0.6, 0.6]) out.push(capSolid(`${who}.hand${side}`, who, 'hand', w(x * P.w * 0.8, 0, 0.0), w(x * P.w * 0.8, 0, P.len * 0.95), P.th * 0.95 * k, P.th * 0.95 * k, side));
-  const B = h.bones;
+  for (const x of [-0.6, 0.6]) out.push(tagged(capSolid(`${who}.hand${side}`, who, 'hand', w(x * P.w * 0.8, 0, 0.0), w(x * P.w * 0.8, 0, P.len * 0.95), P.th * 0.95 * k, P.th * 0.95 * k, side), 'palm'));
+  const byName = new Map(h.bones.map((b) => [b.name, b]));
   const cos = Math.cos, sin = Math.sin;
   const rotX = (v: THREE.Vector3, a: number) => V(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
-  HAND.fingers.forEach((fg, i) => {
-    const b1 = B[1 + i * 2], b2 = B[2 + i * 2];
-    if (!b1 || !b2) return;
-    // bones are flat under the frame: posed point = bone.position + bone.quaternion · (bind point - bind pivot)
-    const d2 = rotX(V(0, 0, 1), HAND.bindCurl * 2).multiplyScalar(fg.l2);
-    const tipL = b2.position.clone().add(d2.applyQuaternion(b2.quaternion));
-    const p1 = b1.position.clone().applyMatrix4(M), p2 = b2.position.clone().applyMatrix4(M), p3 = tipL.applyMatrix4(M);
-    out.push(capSolid(`${who}.hand${side}`, who, 'hand', p1, p2, fg.r * 0.95 * k, fg.r * 0.92 * k, side));
-    out.push(capSolid(`${who}.hand${side}`, who, 'hand', p2, p3, fg.r * 0.9 * k, fg.r * 0.8 * k, side));
-  });
-  {
-    const b7 = B[7], b8 = B[8];
-    if (b7 && b8) {
-      const td = V(...HAND.thumbDir);
-      const d2 = rotX(td, HAND.thumbBend).normalize();
-      const dirL = V(d2.x * 0.85 * mx, d2.y, d2.z).multiplyScalar(HAND.thumb.l2);
-      const tipL = b8.position.clone().add(dirL.applyQuaternion(b8.quaternion));
-      const p1 = b7.position.clone().applyMatrix4(M), p2 = b8.position.clone().applyMatrix4(M), p3 = tipL.applyMatrix4(M);
-      out.push(capSolid(`${who}.hand${side}`, who, 'hand', p1, p2, HAND.thumb.r * 0.95 * k, HAND.thumb.r * 0.9 * k, side));
-      out.push(capSolid(`${who}.hand${side}`, who, 'hand', p2, p3, HAND.thumb.r * 0.88 * k, HAND.thumb.r * 0.78 * k, side));
+  let fi = 0;
+  for (const dg of DIGITS) {
+    const thumb = dg.name === 'thumb';
+    const fg = (thumb ? HAND.thumb : HAND.fingers[fi++]) as { r: number } & Record<string, number>;
+    const bs = dg.bones.map((n) => byName.get(n));
+    if (!fg || bs.some((b) => !b)) continue;
+    // bones are flat under the frame: posed point = bone.position + bone.quaternion · (bind point - bind pivot); the last
+    // segment's tip lies along its bind direction (a finger's segments curl by HAND.bindCurl each; the thumb's bends by
+    // thumbBend off thumbDir, its x narrowed as the sculpt has it)
+    const n = bs.length;
+    const last = bs[n - 1]!;
+    const len = fg[`l${n}`] ?? fg.l2;
+    let dirL: THREE.Vector3;
+    if (thumb) {
+      const d2 = rotX(V(...HAND.thumbDir), HAND.thumbBend).normalize();
+      dirL = V(d2.x * 0.85 * mx, d2.y, d2.z).multiplyScalar(len);
+    } else dirL = rotX(V(0, 0, 1), HAND.bindCurl * n).multiplyScalar(len);
+    const pts = bs.map((b) => b!.position.clone().applyMatrix4(M));
+    pts.push(last.position.clone().add(dirL.applyQuaternion(last.quaternion)).applyMatrix4(M));
+    for (let i = 0; i + 1 < pts.length; i++) {
+      // the radii taper toward the tip as before (two segments: 0.95 → 0.92, 0.9 → 0.8 of r; the thumb 0.95 → 0.9, 0.88 → 0.78)
+      const u0 = i / (pts.length - 1), u1 = (i + 1) / (pts.length - 1);
+      const r0 = (thumb ? 0.95 - 0.07 * u0 * 2 : 0.95 - 0.05 * u0 * 2) * fg.r * k;
+      const r1 = (thumb ? 0.9 - 0.12 * (u1 - 0.5) * 2 : 0.92 - 0.12 * (u1 - 0.5) * 2) * fg.r * k;
+      out.push(tagged(capSolid(`${who}.hand${side}`, who, 'hand', pts[i], pts[i + 1], r0, r1, side), dg.name));
     }
   }
   return out;
@@ -2418,6 +2483,168 @@ export function attachQA(host: QAHost, cin: Cinema) {
     }
   }
 
+  /** the face's points in head space (the faceChecks set), each on the front surface of the face's ellipsoids, with its normal */
+  function facePoints(c: CharRef): { p: THREE.Vector3; n: THREE.Vector3; eye: boolean }[] {
+    const F = FACE[c.id];
+    const hm = c.head.matrixWorld;
+    const hq = qWorld(c.head);
+    const ells = [F.cranium, F.jaw, F.chin, F.cheek, { c: [-F.cheek.c[0], F.cheek.c[1], F.cheek.c[2]] as [number, number, number], r: F.cheek.r }];
+    const zAt = (x: number, y: number) => {
+      let z = -Infinity;
+      let n = V(0, 0, 1);
+      for (const e of ells) {
+        const u = 1 - ((x - e.c[0]) / e.r[0]) ** 2 - ((y - e.c[1]) / e.r[1]) ** 2;
+        if (u <= 0) continue;
+        const zz = e.c[2] + e.r[2] * Math.sqrt(u);
+        if (zz > z) {
+          z = zz;
+          n = V((x - e.c[0]) / e.r[0] ** 2, (y - e.c[1]) / e.r[1] ** 2, (zz - e.c[2]) / e.r[2] ** 2).normalize();
+        }
+      }
+      return { z, n };
+    };
+    const pts: [number, number, boolean][] = [
+      [F.eye.x, F.eye.y, true], [-F.eye.x, F.eye.y, true], [F.brow.x, F.brow.y, false], [-F.brow.x, F.brow.y, false], [0, F.nose.y, false],
+      [F.cheek.c[0], F.cheek.c[1], false], [-F.cheek.c[0], F.cheek.c[1], false], [0, F.mouth.y, false], [0, F.chin.c[1], false],
+      [F.cheek.c[0] * 1.6, F.eye.y, false], [-F.cheek.c[0] * 1.6, F.eye.y, false],
+    ];
+    const out: { p: THREE.Vector3; n: THREE.Vector3; eye: boolean }[] = [];
+    for (const [x, y, eye] of pts) {
+      const { z, n } = zAt(x, y);
+      if (!isFinite(z)) continue;
+      out.push({ p: V(x, y, z + 0.004).applyMatrix4(hm), n: n.applyQuaternion(hq), eye });
+    }
+    return out;
+  }
+
+  /** framing (FRAMING): faces cut by the frame's edge, the subject's eye-line out of its band, a single's crown cut */
+  function frameChecks(add: (kind: string, a: string, b: string, depth: number, p: THREE.Vector3, view?: THREE.Vector3, note?: string) => void, on: CharRef[], f: StageFrame | undefined) {
+    const cam = cin.camera as THREE.PerspectiveCamera;
+    const o = cam.position.clone();
+    const qi = cam.quaternion.clone().invert();
+    const tanV = Math.tan((cin.lens.fov * Math.PI) / 360);
+    const tanH = tanV * cam.aspect;
+    const asp = cam.aspect < 1 ? 'port' : 'land';
+    /** screen position: u 0..1 left to right, v 0..1 top to bottom; null behind the lens */
+    const scr = (p: THREE.Vector3) => {
+      const v = p.clone().sub(o).applyQuaternion(qi);
+      if (v.z > -0.05) return null;
+      return { u: 0.5 + (v.x / -v.z) / tanH / 2, v: 0.5 - (v.y / -v.z) / tanV / 2 };
+    };
+    const inside = (s: { u: number; v: number } | null) => !!s && s.u >= 0 && s.u <= 1 && s.v >= 0 && s.v <= 1;
+    const shot = f?.shot;
+    const played = (window as unknown as { __toyPlayed?: { t0: number; kind: string } }).__toyPlayed;
+    const kind = played && shot && Math.abs(played.t0 - shot.t0) < 1e-6 ? played.kind : shot?.kind;
+    for (const c of on) {
+      const pts = facePoints(c);
+      const facing = pts.filter((x) => x.n.dot(o.clone().sub(x.p).normalize()) > 0.1);
+      const eyes = pts.filter((x) => x.eye).map((x) => scr(x.p));
+      if (facing.length < 4 || !eyes.every(inside)) continue;
+      const subj = shot?.subject === c.actor && (kind === 'single' || kind === 'close' || kind === 'ots');
+      const out = facing.filter((x) => !inside(scr(x.p)));
+      // (the other's sliver at the edge of a single, close or OTS is that shot's grammar: other-in-single judges it)
+      const judged = subj || !(kind === 'single' || kind === 'close' || kind === 'ots' || kind === 'insert');
+      if (judged && out.length / facing.length >= FRAMING.cut) {
+        const sides = out.map((x) => scr(x.p)!).map((s) => (s.u < 0 ? 'left' : s.u > 1 ? 'right' : s.v < 0 ? 'top' : 'bottom'));
+        const side = ['left', 'right', 'top', 'bottom'].sort((a, b) => sides.filter((x) => x === b).length - sides.filter((x) => x === a).length)[0];
+        // (a close may crop the brow at the top on purpose; the chin and the cheeks at the sides never)
+        if (!(side === 'top' && kind === 'close'))
+          add('framing', c.actor, `face cut (${side})`, out.length / facing.length, out[0].p, undefined, `${c.actor}'s face cut by the ${side} edge in a ${kind ?? 'shot'}${subj ? ' on them' : ''}: ${out.length} of its ${facing.length} points turned to the lens are outside the frame`);
+      }
+      if (!subj) continue;
+      const ev = (eyes[0]!.v + eyes[1]!.v) / 2;
+      const [lo, hi] = FRAMING.eyes[asp];
+      if (ev < lo || ev > hi) add('framing', c.actor, ev > hi ? 'eyes low' : 'eyes high', ev > hi ? ev - hi : lo - ev, pts.find((x) => x.eye)!.p, undefined, `${c.actor}'s eye-line at ${(ev * 100).toFixed(0)}% from the top in a ${asp} ${kind} on them (the band ${(lo * 100).toFixed(0)}-${(hi * 100).toFixed(0)}%)`);
+      if (kind === 'single') {
+        const F = FACE[c.id].cranium;
+        const crown = scr(V(F.c[0], F.c[1] + F.r[1], F.c[2]).applyMatrix4(c.head.matrixWorld));
+        if (crown && crown.v < -FRAMING.crown) add('framing', c.actor, 'crown cut', -crown.v, pts[0].p, undefined, `${c.actor}'s crown ${(-crown.v * 100).toFixed(0)}% of the frame above its top edge in a ${asp} single on them`);
+      }
+    }
+  }
+
+  /** twinning (TWIN): one actor's arms mirroring each other, and two actors in the same or mirrored pose, in the frame */
+  function twinChecks(add: (kind: string, a: string, b: string, depth: number, p: THREE.Vector3, view?: THREE.Vector3, note?: string) => void, on: CharRef[], seat: (id: string) => string | null) {
+    const cam = cin.camera as THREE.PerspectiveCamera;
+    const o = cam.position.clone();
+    const qi = cam.quaternion.clone().invert();
+    const tanV = Math.tan((cin.lens.fov * Math.PI) / 360);
+    const tanH = tanV * cam.aspect;
+    const inFrame = (p: THREE.Vector3) => {
+      const v = p.clone().sub(o).applyQuaternion(qi);
+      return v.z < -0.05 && Math.abs(v.x / -v.z) < tanH && Math.abs(v.y / -v.z) < tanV;
+    };
+    const jw = (c: CharRef, b: string) => pWorld(c.bones[b]);
+    const sJune = DIMS.june.S;
+    // ---- one actor's arms
+    for (const c of on) {
+      const k = DIMS[c.id].S / sJune;
+      const wL = jw(c, 'handL'), wR = jw(c, 'handR');
+      if (!inFrame(wL) || !inFrame(wR)) continue;
+      const chest = c.bones.chest.matrixWorld;
+      const inv = chest.clone().invert();
+      const loc = (p: THREE.Vector3) => p.clone().applyMatrix4(inv);
+      const mir = (v: THREE.Vector3) => V(-v.x, v.y, v.z);
+      // (the chest bone's world matrix carries the root's scale: local lengths are in figure units, so go back to metres)
+      const S = sWorld(c.root);
+      const dW = mir(loc(wL)).distanceTo(loc(wR)) * S;
+      const dE = mir(loc(jw(c, 'foreL'))).distanceTo(loc(jw(c, 'foreR'))) * S;
+      if (dW > TWIN.wrist * k || dE > TWIN.elbow * k) continue;
+      const hL = c.hands.L?.frame, hR = c.hands.R?.frame;
+      if (!hL || !hR) continue;
+      const cq = qWorld(c.bones.chest).invert();
+      const dirIn = (f: THREE.Object3D, ax: THREE.Vector3) => ax.clone().applyQuaternion(qWorld(f)).applyQuaternion(cq);
+      // (the left hand is the right one mirrored in x: its fingers' way and its back mirror through the chest's midplane)
+      const turn = Math.max(mir(dirIn(hL, V(0, 0, 1))).angleTo(dirIn(hR, V(0, 0, 1))), mir(dirIn(hL, V(0, 1, 0))).angleTo(dirIn(hR, V(0, 1, 0))));
+      if (turn > TWIN.turn) continue;
+      const alike = 1 - Math.max(dW / (TWIN.wrist * k), dE / (TWIN.elbow * k), turn / TWIN.turn);
+      // where the hands are: hanging at the sides, on the lap, on the table, or up in a gesture
+      const hip = jw(c, 'hips');
+      const yW = (wL.y + wR.y) / 2;
+      const sat = seat(c.actor);
+      const where = sat
+        ? Math.abs(yW - TABLE.top) < 0.08 ? 'on the table' : yW < hip.y + 0.15 ? 'on the lap' : 'up'
+        : yW < hip.y + 0.05 && Math.abs(loc(wL).x * S) > 0.12 * k ? 'hanging at the sides' : 'up';
+      add('twin-hands', c.actor, 'own hands', alike, wL.clone().add(wR).multiplyScalar(0.5), undefined, `${c.actor}'s hands mirror each other (${where}): wrists ${(dW * 100).toFixed(1)} cm, elbows ${(dE * 100).toFixed(1)} cm, turn ${((turn * 180) / Math.PI).toFixed(0)}° from the mirror`);
+    }
+    // ---- two actors
+    const segs: [string, string, string][] = [
+      ['spine', 'hips', 'chest'], ['neck', 'neck', 'head'],
+      ['upperL', 'upperL', 'foreL'], ['foreL', 'foreL', 'handL'], ['upperR', 'upperR', 'foreR'], ['foreR', 'foreR', 'handR'],
+      ['thighL', 'thighL', 'shinL'], ['shinL', 'shinL', 'footL'], ['thighR', 'thighR', 'shinR'], ['shinR', 'shinR', 'footR'],
+    ];
+    const desc = (c: CharRef) => {
+      const fwd = V(0, 0, 1).applyQuaternion(c.bones.hips.quaternion).applyQuaternion(qWorld(c.root)).setY(0).normalize();
+      const yaw = Math.atan2(fwd.x, fwd.z);
+      const qy = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -yaw);
+      const d: Record<string, THREE.Vector3> = {};
+      for (const [n, a, b] of segs) d[n] = jw(c, b).sub(jw(c, a)).normalize().applyQuaternion(qy);
+      d.headF = V(0, 0, 1).applyQuaternion(qWorld(c.head)).applyQuaternion(qy);
+      d.headU = V(0, 1, 0).applyQuaternion(qWorld(c.head)).applyQuaternion(qy);
+      return d;
+    };
+    const vis = on.filter((c) => inFrame(jw(c, 'head')) && inFrame(jw(c, 'chest')));
+    for (let i = 0; i < vis.length; i++)
+      for (let j = i + 1; j < vis.length; j++) {
+        const A = desc(vis[i]), B = desc(vis[j]);
+        const keys = Object.keys(A);
+        const swap = (n: string) => (n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n);
+        let same = 0, mirr = 0;
+        for (const n of keys) {
+          same += A[n].angleTo(B[n]);
+          const m = B[swap(n)];
+          mirr += A[n].angleTo(V(-m.x, m.y, m.z));
+        }
+        same /= keys.length;
+        mirr /= keys.length;
+        const best = Math.min(same, mirr);
+        if (best > TWIN.pose) continue;
+        const [a, b] = [vis[i].actor, vis[j].actor].sort();
+        const how = same <= mirr ? 'the same pose' : 'mirrored poses';
+        add('twin-pose', a, b, 1 - best / TWIN.pose, jw(vis[i], 'chest').add(jw(vis[j], 'chest')).multiplyScalar(0.5), undefined, `${a} and ${b} in ${how}: their limbs, spine and heads ${((best * 180) / Math.PI).toFixed(0)}° apart on average`);
+      }
+  }
+
   function probe(t: number): QARecord[] {
     const recs: QARecord[] = [];
     const group = host.root.parent ?? host.root;
@@ -2572,6 +2799,29 @@ export function attachQA(host: QAHost, cin: Cinema) {
               if (r.d > QA_TOL.depth) add('self', A.name, B.name, r.d, r.p, facing.get(c.actor), 'arm through arm');
             }
       }
+      // fingers through fingers (one hand's digits; the palm and each segment's knuckle end left out)
+      for (const s of ['L', 'R'] as const) {
+        const digs = parts.filter((x) => x.tag === 'hand' && x.side === s && x.digit && x.digit !== 'palm');
+        const worst = new Map<string, { d: number; p: THREE.Vector3 }>();
+        for (let i = 0; i < digs.length; i++)
+          for (let j = i + 1; j < digs.length; j++) {
+            const A = digs[i], B = digs[j];
+            if (A.digit === B.digit || !A.box.intersectsBox(B.box)) continue;
+            const a0 = A.balls[0].c, aL = A.balls[A.balls.length - 1].c.distanceTo(a0);
+            const b0 = B.balls[0].c, bL = B.balls[B.balls.length - 1].c.distanceTo(b0);
+            // (each ball's depth into the other, past the knuckle share of its own segment)
+            let d = -1e9;
+            let p = a0;
+            for (const b of A.balls) if (b.c.distanceTo(a0) >= aL * TWIN.fingerRoot) { const k = b.r - B.sd(b.c); if (k > d) { d = k; p = b.c; } }
+            for (const b of B.balls) if (b.c.distanceTo(b0) >= bL * TWIN.fingerRoot) { const k = b.r - A.sd(b.c); if (k > d) { d = k; p = b.c; } }
+            const key = [A.digit, B.digit].sort().join('|');
+            if (d > TWIN.finger && d > (worst.get(key)?.d ?? -1)) worst.set(key, { d, p: p.clone() });
+          }
+        for (const [key, w] of worst) {
+          const [da, db] = key.split('|');
+          add('finger-through', `${c.actor}.hand${s}.${da}`, `${c.actor}.hand${s}.${db}`, w.d, w.p, facing.get(c.actor), `the ${da} and the ${db} through each other`);
+        }
+      }
       const leg = (s: 'L' | 'R') => parts.filter((x) => x.side === s && (x.tag === 'thigh' || x.tag === 'shin' || x.tag === 'foot'));
       for (const A of leg('L'))
         for (const B of leg('R')) {
@@ -2675,6 +2925,8 @@ export function attachQA(host: QAHost, cin: Cinema) {
     if (!api.cam && sf?.shot?.kind !== 'insert' && !exterior) {
       shotChecks(t, add, body, [...CAM_SET, ...live, ...[...propSolids.values()].flat()], propSolids, heldBy, f as StageFrame | undefined);
       faceChecks(add, on, body, propSolids, heldBy);
+      twinChecks(add, on, seatedIn);
+      frameChecks(add, on, f as StageFrame | undefined);
     }
 
     // ---- 5. containers upright

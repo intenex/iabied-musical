@@ -1,5 +1,7 @@
 #!/bin/bash
-# (paths: REPO = the repo (default: two up from this script), WT = $REPO/out/wt-props, TOYQA_OUT = where outputs go)
+# (paths: REPO = the repo (default: two up from this script), WT = the QA worktree (default $REPO/out/wt-props), PORT = its vite (5191),
+#  TOYQA_OUT = where outputs go; NOCHECKOUT=1 runs the worktree as it stands; EXTRA = more toy-qa args for the landscape run,
+#  e.g. "--jump 0 --skin 0" for the 8 fps scan only; NOPORT=1 skips the portrait scan)
 T=$(cd "$(dirname "$0")" && pwd)
 REPO=${REPO:-$(cd "$T/../.." && pwd)}
 M=${TOYQA_OUT:-$HOME/toyqa-out}
@@ -8,15 +10,18 @@ M=${TOYQA_OUT:-$HOME/toyqa-out}
 # crops), then the portrait scan (the on-screen kinds and face-hidden judged on the 9:16 cut); one line per film when done
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
 C=$1; O=$2; shift 2
-WT=$REPO/out/wt-props
-git -C $WT checkout -q -- . 2>/dev/null
-git -C $WT checkout -q --detach "$C" || exit 1
-sleep 8
+WT=${WT:-$REPO/out/wt-props}
+PORT=${PORT:-5191}
+if [ -z "$NOCHECKOUT" ]; then
+  git -C $WT checkout -q -- . 2>/dev/null
+  git -C $WT checkout -q --detach "$C" || exit 1
+  sleep 8
+fi
 mkdir -p $O
 cd $WT
 for v in "$@"; do
-  nice -n 10 npx tsx render/toy-qa.ts --video "$v" --base http://127.0.0.1:5191 --crops ${CROPS:-4} --out "$O/$v" > "$O/$v.log" 2>&1
-  nice -n 10 npx tsx render/toy-qa.ts --video "$v" --base http://127.0.0.1:5191 --scanport --jump 0 --skin 0 --crops 0 --out "$O/$v-port" > "$O/$v-port.log" 2>&1
+  nice -n 10 npx tsx render/toy-qa.ts --video "$v" --base http://127.0.0.1:$PORT --crops ${CROPS:-4} $EXTRA --out "$O/$v" > "$O/$v.log" 2>&1
+  [ -z "$NOPORT" ] && nice -n 10 npx tsx render/toy-qa.ts --video "$v" --base http://127.0.0.1:$PORT --scanport --jump 0 --skin 0 --crops 0 --out "$O/$v-port" > "$O/$v-port.log" 2>&1
   echo "FILM $v: $(grep -E '^  [a-z-]+ +[0-9]+ issues' "$O/$v.log" | sed 's/  */ /g' | tr '\n' ';') | port scan: $(grep -E '^  [a-z-]+ +[0-9]+ issues' "$O/$v-port.log" | sed 's/  */ /g' | tr '\n' ';')"
 done
 echo "finalqa5 $C done"
