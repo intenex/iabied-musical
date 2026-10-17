@@ -63,6 +63,20 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- 18:40 UTC, **paused at about 70% of the 5-hour window** (the user's 80% stop; the reset is at 21:00). Every builder stopped with a committed note.
+  - **Committed:**
+    - the face split, the channel API and the face lab `look-toy-face` (fbc6590d);
+    - the five-finger hands (3fb74bb3);
+    - the keeper's QA kinds and baseline for 01/14/16;
+    - refcut.sh.
+  - **Built but parked, NOT committed (QA first after the reset):**
+    - pixar-face's morph-target face rig: sculpted lips, a mouth cut open along the lip line, interior, teeth, a tongue on an arcing jaw, 38 morphs. In `<M>/pixar-face/wip/`.
+    - pixar-acting's round 1: gestures keyed to the words, asymmetric rests (twinning in 01 down from 53 s to 1.3 s), eye darts, blinks, listening. In the worktree `<M>/pixar-acting/wt` and `wip-round1.patch`, with 7 small QA items open.
+    - pixar-body's hair follow-through (June's knot and loops, Felix's quiff; a pure damped-spring convolution). In `<M>/pixar-body/inflight/` plus a look.ts patch for keeper.
+    - keeper's strobe update for five fingers: `<M>/pixar-keeper/look-strobe-hands5.patch`.
+  - **Packs ready for critics,** with blind pairs: `<M>/packs/r0-base` (the baseline, 32 pairs) and `<M>/packs/r1-body` (the hands, 10 pairs).
+  - **The bar:** `ref/pixar/bar/` has 10–12 images per category. ref-curator was finishing INDEX.md.
+
 - 18:35 UTC: in so far:
   - 00c36c00: the face split (a pure move).
   - 0d547e65: the face channel API (face-rig.ts, FacePose.ch).
