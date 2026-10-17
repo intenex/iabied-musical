@@ -60,6 +60,8 @@ export interface ShotCue {
   prop?: string;
   /** the raw @shot spec when the script chose it */
   spec?: string;
+  /** a reaction cut: the listener during someone else's long line (REACT) */
+  reaction?: boolean;
 }
 
 // ------------------------------------------------------------------ tunables
@@ -80,14 +82,24 @@ const WIDE_EVERY = 5;
 const BLINK_MIN = 2.6;
 const BLINK_SPAN = 2.8;
 const BLINK_DUR = 0.16;
+/**
+ * REACTION CUTS: a line longer than `minLine` s that one shot on its speaker holds whole gets a cut to the listener at a
+ * phrase break (a pause of `gap` s or more, or a sentence's end) near `at` of the way through (between `from` and `to`),
+ * held about `dur` s (to the next break after `minDur`), then back to the speaker; past `twoAt` s, two of them. The listener
+ * is whoever spoke last before the line (or speaks next), if they spoke within `near` s; acting.ts plays their reaction.
+ */
+/** REACT_ON: the reaction cuts (the camera's pins match by kind, subject and start since 540eb5a0, so the new cuts' index
+ *  shifts don't lose them); `&toyreact=0` turns them off for look-dev */
+const REACT_ON = !(typeof location !== 'undefined' && /[?&]toyreact=0\b/.test(location.search));
+const REACT = { minLine: 6, twoAt: 11, from: 0.28, to: 0.75, gap: 0.22, dur: 1.9, minDur: 1.4, maxDur: 2.6, near: 30 };
 /** an expression fades this long after the character's last line (s) */
 const EMOTION_HOLD = 6;
 
 // first match wins, per tag, so the fears come before the laughs ("nervous laugh" reads worried)
 const TAG_EMOTION: [RegExp, Emotion][] = [
-  [/horrif|afraid|scared|fear|dread|anx|nervous|panic|desperate|plead|shaky|tense|grasping|clutch|worr|urgent/, 'worried'],
+  [/horrif|afraid|scared|fear|dread|anx|nervous|panic|desperate|plead|shaky|tense|grasping|clutch|worr|urgent|haunt/, 'worried'],
   [/defeated|sorrow|sad|crack|tears|grief/, 'sad'],
-  [/tender|gentl|soft|barely|haunt|loving/, 'tender'],
+  [/tender|gentl|soft|barely|loving/, 'tender'],
   [/laugh|grin|teas|amus|smil|game-show|playful|chuckl/, 'amused'],
   [/delight|excit|grand|triumph|warm|happy|thrill|proud|pleased|hope|relie/, 'happy'],
   [/tired|exhaust|yawn|weary|sigh/, 'tired'],
@@ -144,6 +156,8 @@ export class Director {
   readonly lines: TimedDialogue[];
   readonly cast: string[];
   readonly shots: ShotCue[] = [];
+  /** the reaction cuts (REACT): the listener on screen during someone else's long line */
+  readonly reactions: ReactionCut[] = [];
   readonly duration: number;
   private mouths = new Map<number, MouthKey[]>();
   private emphTimes = new Map<string, number[]>();
@@ -258,6 +272,61 @@ export class Director {
     return { ...s, u: Math.max(0, Math.min(1, (t - s.t0) / Math.max(0.01, s.t1 - s.t0))) };
   }
 
+  /**
+   * REACT: long lines held on one shot of their speaker cut to the listener at a phrase break and back (shots: t0 set, t1
+   * not yet). A scripted close counts too (10's twelve-second story)
+   */
+  private reactionCuts(shots: ShotCue[]) {
+    const ends = (i: number) => (i + 1 < shots.length ? shots[i + 1].t0 : this.duration);
+    for (let k = 0; k < this.lines.length; k++) {
+      const l = this.lines[k];
+      const len = l.t1 - l.t0;
+      if (len < REACT.minLine || l.words.length < 4) continue;
+      // the shot that carries the line: on its speaker, and no cut inside it
+      const i = shots.findIndex((x, j) => x.t0 <= l.t0 + 0.5 && ends(j) >= l.t1 - 0.3);
+      if (i < 0) continue;
+      const sh = shots[i];
+      if (sh.subject !== l.speaker || !['single', 'close', 'ots'].includes(sh.kind) || sh.reaction) continue;
+      // the listener: whoever spoke last before it, or speaks next, within REACT.near
+      const before = [...this.lines.slice(0, k)].reverse().find((x) => x.speaker !== l.speaker);
+      const after = this.lines.slice(k + 1).find((x) => x.speaker !== l.speaker);
+      const cand = before && l.t0 - before.t1 < REACT.near ? before : after && after.t0 - l.t1 < REACT.near ? after : null;
+      if (!cand) continue;
+      const listener = cand.speaker;
+      // (not one who has left: an exit after their last line and before this one)
+      if (this.timing.events.some((e) => e.kind === 'do' && e.t > cand.t1 - 0.1 && e.t < l.t1 && new RegExp(`^${listener}\\s+(exit|leave|off)\\b`).test(e.text.trim()))) continue;
+      // the phrase breaks: a pause after a word, or a sentence's end, as times in the gap
+      const breaks: number[] = [];
+      for (let w = 0; w + 1 < l.words.length; w++) {
+        const gap = l.words[w + 1].t0 - l.words[w].t1;
+        if (gap >= REACT.gap || (/[.!?;:]["”]?$/.test(l.words[w].text) && gap >= 0.1)) breaks.push(l.words[w].t1 + Math.min(0.12, gap * 0.45));
+      }
+      const n = len > REACT.twoAt ? 2 : 1;
+      const cuts: { t0: number; t1: number }[] = [];
+      for (let c = 0; c < n; c++) {
+        const want = l.t0 + len * (n === 1 ? 0.45 : (c + 1) / (n + 1) - 0.04);
+        const lo = l.t0 + len * REACT.from, hi = l.t0 + len * REACT.to;
+        const prevEnd = cuts.length ? cuts[cuts.length - 1].t1 : sh.t0;
+        const ok = breaks.filter((b) => b >= lo && b <= hi && b - prevEnd >= MIN_SHOT);
+        if (!ok.length) continue;
+        const t0 = ok.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+        // back at the next break after minDur (or after dur), never past maxDur, leaving the speaker MIN_SHOT before the line ends
+        const back = breaks.find((b) => b >= t0 + REACT.minDur && b <= t0 + REACT.maxDur) ?? t0 + REACT.dur;
+        if (l.t1 - back < MIN_SHOT * 0.8) continue;
+        cuts.push({ t0, t1: back });
+      }
+      if (!cuts.length) continue;
+      const add: ShotCue[] = [];
+      for (const c of cuts) {
+        const kind: ShotKind = sh.kind === 'close' ? 'close' : sh.kind === 'ots' ? 'ots' : 'single';
+        add.push({ t0: c.t0, t1: 0, kind, subject: listener, other: l.speaker, push: 0.15, reaction: true });
+        add.push({ ...sh, t0: c.t1, t1: 0, push: Math.min(sh.push, 0.3) });
+      }
+      shots.splice(i + 1, 0, ...add);
+      this.reactions.push(...cuts.map((c) => ({ ...c, listener, speaker: l.speaker })));
+    }
+  }
+
   private buildShots() {
     const shots: ShotCue[] = [];
     const end = this.duration;
@@ -324,6 +393,7 @@ export class Director {
       shots.push(shot);
       cuts++;
     }
+    if (REACT_ON) this.reactionCuts(shots);
     // the final line before the song: push in on whoever says it
     const last = this.lines[this.lines.length - 1];
     const tail = shots[shots.length - 1];
@@ -332,6 +402,13 @@ export class Director {
     if (!a && !b) shots.splice(1);
     this.shots.push(...shots);
   }
+}
+
+export interface ReactionCut {
+  t0: number;
+  t1: number;
+  listener: string;
+  speaker: string;
 }
 
 /** `@shot close JUNE`, `@shot wide`, `@shot two`, `@shot ots FELIX`, `@shot push JUNE`, `@shot insert glass FELIX` (a prop, and whose hand it's in) */

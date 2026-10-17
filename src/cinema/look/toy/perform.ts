@@ -364,6 +364,8 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
+/** a free hand gestures beside a cup held in the other only if the cup was taken up this long before and is kept this long after (s) */
+const CUP_SETTLED = 1.5;
 /** a gesture phrase is dropped if a walk, a sit or stand, or a door or switch is within this of it (s) */
 const ACT_CLEAR = 0.3;
 /** a talking hand's beats ease in and out over ± this round each line's start and end (s) */
@@ -819,6 +821,19 @@ function walkCarry(D: number, L: number, per: number) {
 }
 
 // ------------------------------------------------------------------ emotion → face
+function cupHitAt(hits: number[], t: number) {
+  let y = 0;
+  const H = CUP_HIT;
+  for (const h of hits) {
+    const x = t - h;
+    if (x < -(H.rise + H.strike) || x > H.settle) continue;
+    if (x < -H.strike) y += H.lift * minJerk((x + H.rise + H.strike) / H.rise);
+    else if (x < 0) y += H.lift * (1 - ((x + H.strike) / H.strike) ** 2);
+    else y += H.bounce * Math.sin((Math.PI * x) / H.settle) * Math.exp(-x * 8);
+  }
+  return y;
+}
+
 function emotionFace(e: Emotion, amt: number): { lids: number; squint: number; smile: number; brows: { raise: number; worry: number; angry: number; asym: number }; tilt: number; open: number } {
   const z = { lids: 0, squint: 0, smile: 0, brows: { raise: 0, worry: 0, angry: 0, asym: 0 }, tilt: 0, open: 0 };
   const E: Partial<Record<Emotion, typeof z>> = {
@@ -853,6 +868,33 @@ const EX_WORD = 9;
 /** from here the terms are eased over the mood's window again (the look at a place: LOOK_PLACE_SHARE) */
 const EX_SLOW = 13;
 const EX_N = 14;
+
+/**
+ * the tags' affect (acting.ts affect: 0..1 each) on the face and the posture, on top of the Director's emotion. Each takes
+ * away `baseCut` of the character's resting smile at 1 (Felix's smile through "Don't. Don't use Ada.", 16 at 30 s): anger
+ * slams the brows down (`angry`, the left a little more: `asym`), narrows the lids (`squint`, `lids`), pulls the corners
+ * down (`smile`), wrinkles the nose and presses the lips between words (the face rig's channels), drops the chin
+ * (`pitch`, rad) and leans in (`lean`, in lean-in units: perform's applyLean); hurt lifts the brows' middles (`worry`),
+ * lowers the lids and the head; fear opens the eyes and lifts the brows
+ */
+const AFFECT_FACE = {
+  baseCut: 1,
+  anger: { smile: -0.6, angry: 1.15, asym: 0.12, raise: -0.25, squint: 0.55, lids: 0.15, pitch: 0.05, lean: 0.55, wrinkle: 0.35, press: 0.45 },
+  hurt: { smile: -0.3, worry: 0.6, lids: 0.12, pitch: 0.03 },
+  fear: { smile: -0.15, worry: 0.45, raise: 0.25, lids: -0.12 },
+  hush: { lids: 0.06 },
+};
+/** a held cup thumped down on the table (acting.ts hits): it rises `lift` (m at S 1.45) over `rise` s, comes down in the
+ *  last `strike` s speeding up, bounces `bounce` and settles over `settle` s */
+const CUP_HIT = { lift: 0.04, rise: 0.26, strike: 0.1, bounce: 0.005, settle: 0.22 };
+/** a free hand keeps this far (m at S 1.45) from a cup held in the other hand, beyond the cup's own radius */
+const HELD_CUP_CLEAR = 0.035;
+/** the Blocking's gestures that use the hands (a phrase on their words is dropped) */
+const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', 'spread', 'rub-eyes', 'facepalm', 'wave', 'count']);
+/** a scripted point turns at most this far across the body from the front (rad) */
+const POINT_ACROSS = 0.3;
+/** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
+const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.05, out: 0.03, fwd: 0.205, tip: 0.15 };
 
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
@@ -1879,8 +1921,8 @@ export class Performer {
       } else body.arms = sitArmsIn();
       // (standing up, the weight shift comes in as the hips leave the seat: it appeared at once as the stand ended)
       if (u < 1) this.weightShift(plan, body, t, 1 - u);
-      // the persistent lean (lean-in / sit-back)
-      const lean = this.leanAt(plan, t) * u;
+      // the persistent lean (lean-in / sit-back), and anger's lean in (acting.ts affect)
+      const lean = (this.leanAt(plan, t) + actingOf(this.scene).affect(plan.id, t).anger * AFFECT_FACE.anger.lean) * u;
       if (lean !== 0) applyLean(c, body, lean, seatO);
       if (lean < 0) {
         const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
@@ -2550,7 +2592,13 @@ export class Performer {
     let out: ('L' | 'R')[] | null = null;
     const moving = (this.walks.get(id) ?? []).some((w) => w.t0 < b && w.t1 > a) || (this.postures.get(id) ?? []).some((p) => p.t0 < b && p.t1 > a);
     const working = this.ops.some((o) => o.by === id && o.since + 1.2 > a && o.since - REACH - 0.6 < b) || this.switches.some((o) => o.by === id && o.since + PULL + SWITCH.letGo > a && o.since - REACH - 0.6 < b);
-    if (!moving && !working) {
+    // (a scripted hand gesture (a point, a rub of the eyes, a wave) on one of the phrase's words takes the hands: the beat on
+    // "alarmist" fought the rub of the eyes, 16 at 45.8 s)
+    const scripted = ph.strokes.some((x) => {
+      const g = this.scene.blocking.at(clamp(x.tS, 0, this.scene.timing.duration)).actors[id]?.gesture;
+      return !!g && HAND_GESTURES.has(g.name) && g.u < 0.75;
+    });
+    if (!moving && !working && !scripted) {
       const busy = (s: 'L' | 'R') => {
         // (the hand's holds, with a pickup's reach before and a put-down's carry and withdraw after)
         let from = -Infinity;
@@ -2589,9 +2637,26 @@ export class Performer {
           S = P;
         }
       }
-      // (a hand that holds something keeps the other from gesturing too: a free hand's wipe or offer went through the glass
-      // held in the other, 01's Felix at 92.4-96.6 s)
-      if (!busy('L') && !busy('R')) out = ph.hand === 'B' ? ['L', 'R'] : [ph.hand === 'P' ? P : S];
+      // (a hand that holds something keeps the other from gesturing, unless what it holds is a cup it has had for a while
+      // and keeps for a while, seated at the table, not lifted to look at: the free hand gestures, kept clear of the cup,
+      // HELD_CUP_CLEAR (a wipe or offer had gone through a glass held up to the face, 01's Felix at 92.4-96.6 s))
+      const cupHeld = (s: 'L' | 'R') => {
+        const p = this.heldIn(plan, a, s);
+        if (!p || !CUP_PROPS.has(p) || this.heldIn(plan, b, s) !== p) return false;
+        if (plan.looks.some((l) => l.what === p && l.t0 < b + 0.5 && l.t1 > a - 0.5)) return false;
+        return !plan.hands.some((e) => e.prop === p && e.t > a - CUP_SETTLED && e.t < b + CUP_SETTLED);
+      };
+      const bL = busy('L'), bR = busy('R');
+      if (ph.hand === 'B') out = !bL && !bR ? ['L', 'R'] : null;
+      else {
+        const want = ph.hand === 'P' ? P : S;
+        const other: 'L' | 'R' = want === 'L' ? 'R' : 'L';
+        if (!bL && !bR) out = [want];
+        else if (busy(want) && !busy(other) && cupHeld(want)) out = [other];
+        else if (!busy(want) && busy(other) && cupHeld(other)) out = [want];
+        // (a hit with a cup in hand is the cup's: holdPose0 thumps it down, CUP_HIT)
+        if (out && ph.strokes.every((x) => x.kind === 'hit') && (cupHeld('L') || cupHeld('R'))) out = null;
+      }
     }
     this.phraseHands.set(ph, out);
     return out;
@@ -2649,6 +2714,18 @@ export class Performer {
         if (this.holdsAny(plan, f.t) && this.heldIn(plan, f.t, ps)) ps = ps === 'L' ? 'R' : 'L';
         const shP = ps === 'L' ? shL : shR;
         const dir = tp ? tp.clone().sub(shP).normalize() : fw.clone();
+        // (no further across the body than POINT_ACROSS: the free hand on the far side, its target's hand holding a mug,
+        // pointed right across the chest, 16's Felix at 30.1 s)
+        {
+          const out = lft.clone().multiplyScalar(ps === 'L' ? 1 : -1);
+          const h = Math.hypot(dir.x, dir.z);
+          const ang = Math.atan2(dir.dot(out), dir.dot(fw));
+          if (h > 1e-6 && ang < -POINT_ACROSS) {
+            const a2 = -POINT_ACROSS;
+            const hd = fw.clone().multiplyScalar(Math.cos(a2)).addScaledVector(out, Math.sin(a2)).multiplyScalar(h);
+            dir.set(hd.x, dir.y, hd.z).normalize();
+          }
+        }
         set(ps, shP.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
         break;
       }
@@ -2688,10 +2765,19 @@ export class Performer {
       }
       case 'rub-eyes':
       case 'facepalm': {
+        // with a free hand (the right unless it holds something: holding his mug, Felix's rub never showed, 16 at 45.2 s);
+        // the head dips into it and the eyes shut (faceFor: RUB), the hand rubs side to side
+        const rs: 'L' | 'R' = this.heldIn(plan, f.t, 'R') && !this.heldIn(plan, f.t, 'L') ? 'L' : 'R';
         const head = approxHead(c, body);
-        const target = head.clone().addScaledVector(fw, 0.13 * c.S / 1.45).addScaledVector(UP, name === 'facepalm' ? 0.02 : -0.03);
-        const wrist = target.clone().addScaledVector(UP, -0.1).addScaledVector(fw, 0.02);
-        set('R', wrist, frameZY(UP.clone().addScaledVector(fw, -0.2), fw.clone()), HANDS.rub);
+        const S1 = c.S / 1.45;
+        const rub = name === 'rub-eyes' ? Math.sin(u * Math.PI * 2 * RUB.rubs) * RUB.side * S1 : 0;
+        // (over the eye on the hand's own side, the knuckles at the eye: RUB.up, RUB.out)
+        const target = head.clone().addScaledVector(fw, (name === 'facepalm' ? 0.13 : RUB.fwd) * S1).addScaledVector(UP, (name === 'facepalm' ? 0.02 : RUB.up) * S1).addScaledVector(lft, rub + (name === 'facepalm' ? 0 : (rs === 'L' ? 1 : -1) * RUB.out * S1));
+        const wrist = target.clone().addScaledVector(UP, -0.09 * S1).addScaledVector(fw, 0.02 * S1);
+        // (the fingers up and tipped a little away from the face (RUB.tip): tipped in, they went 6 cm into the head, 16 at 45.5 s)
+        set(rs, wrist, frameZY(name === 'facepalm' ? UP.clone().addScaledVector(fw, -0.2) : UP.clone().addScaledVector(fw, RUB.tip), fw.clone()), HANDS.rub);
+        // (the elbow down and out on its own side)
+        body.arms[rs].pole = (body.arms[rs].pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(rs === 'L' ? 0.8 : -0.8).add(V(0, -1, 0)), env);
         break;
       }
       case 'wave': {
@@ -3096,6 +3182,15 @@ export class Performer {
       if (!m) continue;
       obst.push({ c: new THREE.Vector3().setFromMatrixPosition(m), r: o.r, h: o.h, w: (handW.get(name) ?? 1) * wr });
     }
+    // a cup held in one hand is in the other's way (a free hand gesturing beside it: HELD_CUP_CLEAR)
+    const heldCups: { c: THREE.Vector3; r: number; h: number; own: 'L' | 'R' }[] = [];
+    for (const sH of ['L', 'R'] as const) {
+      const p = busy.has(sH) ? this.heldIn(plan, t, sH) : null;
+      if (!p || !CUP_PROPS.has(p) || !TABLE_OBSTACLES[p]) continue;
+      const ah = body.arms[sH];
+      const g = ah.wrist.clone().add(plan.c.gripLocal(sH, gripKind(p, sH)).applyQuaternion(ah.hand));
+      heldCups.push({ c: g.addScaledVector(UP, -TABLE_OBSTACLES[p].h * 0.5), r: TABLE_OBSTACLES[p].r + HELD_CUP_CLEAR * S1 - 0.05 * S1, h: TABLE_OBSTACLES[p].h, own: sH });
+    }
     // boxes on the table (June's desk box): an oriented box, grown by a hand's clearance
     const boxes: { inv: THREE.Matrix4; m: THREE.Matrix4; b: THREE.Box3; w: number }[] = [];
     for (const name of ['box', 'laptop', 'phone']) {
@@ -3110,7 +3205,7 @@ export class Performer {
       if (Math.abs(new THREE.Vector3().setFromMatrixPosition(m).y - TABLE.top) > 0.05) continue;
       boxes.push({ m, inv: m.clone().invert(), b: lb.clone(), w: (handW.get(name) ?? 1) * wr });
     }
-    if (!obst.length && !boxes.length) return;
+    if (!obst.length && !boxes.length && !heldCups.length) return;
     // (a hand laying something down keeps only its own thickness from the flat things round the landing, over the carry's
     // second half and the start of its withdraw: kept 3.5 cm off Felix's phone, the hand putting the letter down beside
     // it stopped 4.6 cm short and the letter jumped to its spot as he let go, 01 at 28.4 s)
@@ -3194,7 +3289,7 @@ export class Performer {
         }
         for (const k of [0.0, 0.35, 0.7, 1.0]) {
           const p = a.wrist.clone().addScaledVector(Z, k * HAND_LEN * plan.c.S * DIMS[plan.c.id].hand);
-          for (const o of obst) {
+          for (const o of [...obst, ...heldCups.filter((x) => x.own !== s).map((x) => ({ c: x.c, r: x.r, h: x.h, w: 1 }))]) {
             const wv = (1 - ss(o.c.y + o.h + 0.01, o.c.y + o.h + 0.05, p.y)) * ss(o.c.y - 0.05, o.c.y - 0.01, p.y);
             if (wv <= 0) continue;
             const d = V(p.x - o.c.x, 0, p.z - o.c.z);
@@ -3987,6 +4082,8 @@ export class Performer {
             const raised = sh.clone().addScaledVector(fw, D.fore * 0.95).addScaledVector(UP, -0.06).addScaledVector(lft, -sg * 0.09);
             wrist.lerp(raised, minJerk(up));
           }
+          // (thumped down on the table on an angry word: acting.ts hits, CUP_HIT)
+          wrist.y += cupHitAt(actingOf(this.scene).hits(plan.id), t) * (c.S / 1.45) * (1 - up);
           return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.6), lft.clone().multiplyScalar(sg)), fingers: HANDS.wrap, pole: base.pole };
         }
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.8).addScaledVector(UP, -D.upper * 0.75);
@@ -4451,7 +4548,15 @@ export class Performer {
     let mouth: MouthShape = mouthAt(t, plan.mouth, 0.1);
     // (acting.ts: the listener's smile building, the lips parting for the breath before a line)
     const fa = actingOf(this.scene).face(plan.id, t);
-    mouth = addMouth(mouth, { smile: base.smile + ex[EX.smile] + fa.smile, open: ex[EX.open] + fa.open });
+    // (acting.ts: the tags' affect, AFFECT_FACE: it takes the resting smile away and pulls the corners down)
+    const af = actingOf(this.scene).affect(plan.id, t);
+    const AF = AFFECT_FACE;
+    const neg = Math.max(af.anger, af.hurt, af.fear, af.hush);
+    const affSmile = AF.anger.smile * af.anger + AF.hurt.smile * af.hurt + AF.fear.smile * af.fear;
+    // (any smile the disposition and the Director's emotion give is taken away by the affect, a frown kept: June smiled
+    // with her teeth showing on [hushed, haunted] "Energy. Matter. Stars." in 12 at 30.4 s)
+    const sm0 = base.smile + ex[EX.smile];
+    mouth = addMouth(mouth, { smile: Math.max(0, sm0) * (1 - AF.baseCut * neg) + Math.min(0, sm0) + fa.smile * (1 - neg) + affSmile, open: ex[EX.open] + fa.open });
     if (laughU > 0) {
       const bounce = 0.75 + 0.25 * Math.sin((t - laughing!.t0) * Math.PI * 9);
       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
@@ -4463,13 +4568,19 @@ export class Performer {
     const add = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
     // (acting.ts: a dip into each stroke, a shake on a stressed "no", a question's tilt, the listener's nods, the breath's lift)
     const ha = actingOf(this.scene).head(plan.id, t);
-    const head = { yaw: idle.yaw + add.yaw + ha.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll };
+    // (rub-eyes / facepalm: the head dips into the hand, the eyes shut: RUB)
+    const rubG = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0.12, 0.3, st.gesture.u) * (1 - ss(0.7, 0.92, st.gesture.u)) : 0;
+    const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
+    const head = { yaw: idle.yaw + add.yaw + ha.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t));
-    const lids = base.lids + ex[EX.lids] - laughU * 0.1;
-    const squint = ex[EX.squint] + laughU * 0.6;
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG);
+    const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush;
+    const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger;
+    // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
+    const shut = 1 - clamp(mouth.open * 3, 0, 1);
+    const ch = af.anger > 0 ? { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut } : undefined;
     // (walking too, the head follows the eye-line as it does standing: turning the head toward its walk instead (the eyes
     // doing the looking) turned Felix's back to the lens through 06's opening walk, where the released film has his face;
     // the swing that rule was for, June turning round her chair with her eyes on Felix behind her (13 at 2.0 s), the
@@ -4493,10 +4604,11 @@ export class Performer {
       lids,
       squint,
       brows: {
-        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3, worry: base.worry + ex[EX.worry], angry: ex[EX.angry] },
-        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3, worry: base.worry + ex[EX.worry], angry: ex[EX.angry] },
+        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 + AF.anger.asym) },
+        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) },
       },
       mouth,
+      ...(ch ? { ch } : {}),
     };
   }
 }
@@ -4574,7 +4686,7 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     if (talk > 0 && chinW > 0) rest *= 1 - talk * Math.min(1, chinW);
     rest *= restK;
   }
-  const g = leanOf(scansOf(scene).leans.get(id) ?? [], t) * u;
+  const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
   const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g);
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);

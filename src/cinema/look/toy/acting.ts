@@ -14,6 +14,11 @@ import type { TimedDialogue } from '../../../show/types.ts';
  *                          the listener's nods
  *   a.face(id, t)          brows (a flash on a question or a stroke), the listener's smile building, the breath in
  *                          before a line (the lips part), a glance down to think before answering
+ *   a.affect(id, t)        what the line's [tags] carry for the face and the posture, on top of the Director's emotion:
+ *                          anger (the brows slam down, the lids narrow, the corners pull down, a lean in), hurt (the
+ *                          brows up in the middle, the eyes lower), fear; each beats the character's resting smile
+ *   a.hits(id)             a held cup thumped down on the table, or a flat hand slapping it, on an angry line's standalone
+ *                          "Don't." / "No." / "Stop."
  *   a.blink(id, t)         blinks on thought changes (a line's start, a sentence's end, a big head turn) and at rest
  *   a.dart(id, t)          eye darts: between the other's eyes, now and then to the mouth; aside while thinking
  *
@@ -74,6 +79,43 @@ const SMILE_BUILD = 0.14;
 /** blinks: the mean gap at rest (s; June tired, a little more), the least gap between two, a line's start blink chance,
  *  a sentence end's, a head turn's (past `turn` rad of eye-line change) */
 const BLINK = { mean: { JUNE: 3.2, FELIX: 3.8, OKAFOR: 4.5, ADA: 3.0 } as Record<string, number>, minGap: 0.9, lineStart: 0.7, sentence: 0.55, listenEnd: 0.35, double: 0.12 };
+/**
+ * the affect a line's [audio tags] carry (0..1 each), first match per tag: each tag's own, and the line's earlier tags
+ * carried on at AFFECT_CARRY (Felix's [sharp, angry, hushed] "Don't." stays angry through [voice shaking] "Don't use Ada.")
+ */
+const AFFECT_TAGS: [RegExp, Partial<Affect>][] = [
+  [/\bangr|furious|fuming|seeth|snap|heated|fierce|outrag|livid|hiss/, { anger: 1 }],
+  [/\bsharp|cutting(?! in)|biting/, { anger: 0.65 }],
+  [/bitter|sarcas|scoff|contempt|exasperat|frustrat|defensive|edgy|pushing back/, { anger: 0.3 }],
+  [/hurt|wounded|crack|tears|catching|shaking|grief|sorrow|defeated|ache|close to/, { hurt: 1 }],
+  [/afraid|scared|dread|panic|anx|nervous|horrif|desperate|plead/, { fear: 0.8 }],
+  [/haunt|\bawe|ominous|grave|chill/, { fear: 0.45, hush: 0.7 }],
+  [/hush|whisper|barely|murmur|under (his|her) breath/, { hush: 0.8 }],
+  [/exhaust|weary|mutter|sigh/, { hush: 0.5 }],
+];
+const AFFECT_CARRY = 0.75;
+/** each affect comes on this long before its tag's first word (s: the thought before the line), over `on` (anger slams in,
+ *  hurt sinks in), and fades over `off` after its span */
+const AFFECT_EASE: Record<keyof Affect, { lead: number; on: number; off: number }> = {
+  anger: { lead: 0.18, on: 0.12, off: 1.3 },
+  hurt: { lead: 0.1, on: 0.4, off: 1.8 },
+  fear: { lead: 0.12, on: 0.25, off: 1.3 },
+  hush: { lead: 0.15, on: 0.35, off: 1.2 },
+};
+/** an angry line plays as intense even when hushed: past this anger; hushed, its strokes this big */
+const ANGER_INTENSE = 0.55;
+const ANGER_HUSHED_AMP = 0.8;
+/** angry: a standalone "Don't." / "No." / "Stop." is a hit (a held cup thumped down, or a flat hand slapping the table),
+ *  and the word after a "don't" (what's forbidden) a stop (a flat palm toward the other); their claim to a stroke */
+const HIT_WORDS = new Set(['no', "don't", 'stop', 'never', 'enough', 'nope', 'quit']);
+const ANGRY_PICK = { hit: 2.5, stop: 2.0 };
+/** a hit: the impact lands this long before its word (s) */
+const HIT_LEAD = 0.03;
+/** at a hurt or angry line's last word, the eyes drop (rad) with a blink, held this long past the line (s) */
+const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5 };
+/** on a reaction cut to the listener: the nod or brow flash lands this long after the cut (s), this big (share of NOD /
+ *  BROW_FLASH), and a blink this long after it */
+const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
 /** eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move (s) */
 const DART = { gapListen: 0.75, gapSpeak: 1.15, across: 0.05, mouth: 0.07, move: 0.035, mouthChance: 0.15 };
 
@@ -94,7 +136,15 @@ const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or
 /** each class's claim to a stroke, before the word's stress is added */
 const CLASS_PRIORITY: Record<WordClass, number> = { num: 1.2, big: 1.0, you: 0.9, neg: 0.95, self: 0.75, doubt: 0.8, small: 0.7, deic: 0.35, plain: 0 };
 
-export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer';
+export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit';
+
+export interface Affect {
+  anger: number;
+  hurt: number;
+  fear: number;
+  /** hushed, haunted, whispered: no smile, the face stilled */
+  hush: number;
+}
 
 export interface Stroke {
   kind: GestureKind;
@@ -154,6 +204,12 @@ interface ActorActing {
   browPulses: Pulse[];
   blinks: number[];
   darts: { t: number; x: number; y: number }[];
+  /** the tags' affect: spans with their levels */
+  affects: { t0: number; t1: number; a: Affect }[];
+  /** hits: the impact times */
+  hits: number[];
+  /** the eyes dropping at a hurt or angry line's end */
+  drops: { t0: number; t1: number; amp: number }[];
 }
 
 const hash = (n: number) => {
@@ -165,6 +221,32 @@ const ss = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const seedOf = (id: string) => [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
+
+function affectOf(tags: string[]): Affect {
+  const a: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+  for (const tag of tags)
+    for (const [re, v] of AFFECT_TAGS)
+      if (re.test(tag)) for (const k of Object.keys(v) as (keyof Affect)[]) a[k] = Math.max(a[k], v[k] ?? 0);
+  return a;
+}
+
+/** a line's affect spans: from each tag's place to the next's (or the line's end), each carrying the earlier ones on */
+function affectSpans(l: TimedDialogue): { t0: number; t1: number; a: Affect }[] {
+  const tt = (l.tagTimes ?? []).filter((x) => x.t0 < l.t1);
+  const marks = tt.length ? tt.map((x) => ({ t0: Math.max(l.t0, x.t0), tags: [x.tag] })) : [{ t0: l.t0, tags: l.tags }];
+  if (tt.length && marks[0].t0 > l.t0 + 0.05) marks.unshift({ t0: l.t0, tags: [] });
+  const out: { t0: number; t1: number; a: Affect }[] = [];
+  let carry: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+  for (let i = 0; i < marks.length; i++) {
+    const own = affectOf(marks[i].tags);
+    const a: Affect = { anger: Math.max(own.anger, carry.anger * AFFECT_CARRY), hurt: Math.max(own.hurt, carry.hurt * AFFECT_CARRY), fear: Math.max(own.fear, carry.fear * AFFECT_CARRY), hush: Math.max(own.hush, carry.hush * AFFECT_CARRY) };
+    // (the span starts at its first word: a tag sits before the words it colours)
+    const w0 = l.words.find((w) => w.t0 >= marks[i].t0 - 0.02);
+    out.push({ t0: w0 ? w0.t0 : marks[i].t0, t1: i + 1 < marks.length ? marks[i + 1].t0 : l.t1, a });
+    carry = a;
+  }
+  return out;
+}
 
 function lineMood(l: TimedDialogue): 'quiet' | 'normal' | 'intense' {
   const tags = l.tags.join(' ');
@@ -241,16 +323,36 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   // ---------------------------------------------------------------- strokes, line by line
   const strokes: Stroke[] = [];
   for (const l of mine) {
     const ws = wordsOf(l);
     if (!ws.length) continue;
-    const mood = lineMood(l);
+    const spans = affectSpans(l);
+    out.affects.push(...spans);
+    const anger = Math.max(...spans.map((x) => x.a.anger));
+    const hushed = /hush|whisper|quiet|low\b/.test(l.tags.join(' '));
+    // (an angry line plays as intense even hushed, its strokes a little smaller)
+    const mood = anger >= ANGER_INTENSE ? 'intense' : lineMood(l);
     const len = l.t1 - l.t0;
-    const amp = AMP[mood] * style.amp;
+    const amp = AMP[mood] * style.amp * (anger >= ANGER_INTENSE && hushed ? ANGER_HUSHED_AMP : 1);
+    // angry: a standalone "Don't." is a hit, and what a "don't" forbids gets a stop (a flat palm toward the other)
+    const forced = new Map<number, GestureKind>();
+    if (anger >= ANGER_INTENSE)
+      ws.forEach((w, i) => {
+        const prevEnds = i === 0 || /[.!?]/.test(ws[i - 1].punct);
+        if (HIT_WORDS.has(w.bare) && prevEnds && /[.!?]/.test(w.punct)) forced.set(i, 'hit');
+        else if (i > 0 && ws[i - 1].cls === 'neg' && !/[.!?,]/.test(ws[i - 1].punct) && !FUNC.has(w.bare)) forced.set(i, 'stop');
+      });
+    // the eyes drop with a blink at a hurt or angry line's last word (Felix's "...Ada.")
+    {
+      const last = spans[spans.length - 1].a;
+      const amt = Math.max(last.hurt, last.anger * 0.8);
+      const lw = [...ws].reverse().find((w) => !FUNC.has(w.bare)) ?? ws[ws.length - 1];
+      if (amt >= DROP.min && lw) out.drops.push({ t0: lw.t0 - 0.06, t1: l.t1 + DROP.hold, amp: amt });
+    }
     const most = Math.max(1, Math.round((len / STROKE_EVERY) * style.rate * (mood === 'quiet' ? 0.6 : mood === 'intense' ? 1.15 : 1)));
     // (words in quotes are someone else's (a letter read out, a slogan mocked): no gestures of their own)
     const inQuote: boolean[] = [];
@@ -264,13 +366,13 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     const question = /\?\s*["”]?\s*$/.test(l.text);
     const cands = ws
-      .map((w, i) => ({ w, i, score: CLASS_PRIORITY[w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) }))
-      .filter((c) => (c.w.cls !== 'plain' && c.w.cls !== 'deic' ? c.w.stress > 0.2 || c.w.cls === 'num' || c.w.cls === 'big' : c.w.stress >= BEAT_STRESS || (c.w.cls === 'deic' && c.w.stress > 1.1)))
+      .map((w, i) => ({ w, i, score: CLASS_PRIORITY[w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) + (forced.has(i) ? ANGRY_PICK[forced.get(i) as 'hit' | 'stop'] : 0) }))
+      .filter((c) => forced.has(c.i) || (c.w.cls !== 'plain' && c.w.cls !== 'deic' ? c.w.stress > 0.2 || c.w.cls === 'num' || c.w.cls === 'big' : c.w.stress >= BEAT_STRESS || (c.w.cls === 'deic' && c.w.stress > 1.1)))
       .sort((a, b) => b.score - a.score);
     const picked: { w: Word; i: number }[] = [];
     for (const c of cands) {
       if (picked.length >= most) break;
-      if (len < SHORT_LINE && c.w.cls === 'plain') continue;
+      if (len < SHORT_LINE && c.w.cls === 'plain' && !forced.has(c.i)) continue;
       if (inQuote[c.i]) continue;
       if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < MIN_GAP)) continue;
       if (strokes.some((s) => Math.abs(s.tS - (c.w.t0 - STROKE_LEAD)) < MIN_GAP)) continue;
@@ -279,7 +381,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     picked.sort((a, b) => a.w.t0 - b.w.t0);
     for (const p of picked) {
       const h = hash(seed + p.w.t0 * 13.7);
-      const kind = kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2);
+      const kind = forced.get(p.i) ?? kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2);
+      if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
       const n = p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       const tS = p.w.t0 - STROKE_LEAD;
       // (held through its word, longer on a question's last word: the offer waits for the answer)
@@ -304,7 +407,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   for (const s of strokes) {
     const both = BOTH.has(s.kind);
     const start = s.tS - STRIKE - PREP;
-    if (cur && both === (cur.hand === 'B') && start - cur.strokes[cur.strokes.length - 1].tH < CHAIN) {
+    const hitIn = s.kind === 'hit' || cur?.strokes.some((x) => x.kind === 'hit');
+    if (cur && !hitIn && both === (cur.hand === 'B') && start - cur.strokes[cur.strokes.length - 1].tH < CHAIN) {
       cur.strokes.push(s);
       cur.t1 = s.tH + RELEASE;
       continue;
@@ -340,6 +444,15 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     // a smile that builds while the other is amused or happy
     if (otherMood === 'amused' || otherMood === 'happy') out.smiles.push({ t0: l.t0 + 0.3, t1: l.t1 + 0.8, amp: SMILE_BUILD });
   }
+  // ---------------------------------------------------------------- on a reaction cut to me (director.ts REACT): a nod or a brow
+  // flash a beat after the cut, and a blink as it settles (REACTION)
+  for (const r of scene.director.reactions) {
+    if (r.listener !== id) continue;
+    const tr = r.t0 + REACTION.delay;
+    const sp = scene.director.actor(r.speaker, (r.t0 + r.t1) / 2).emotion;
+    if (hash(seed + r.t0 * 3.9) < (sp === 'sad' || sp === 'worried' ? 0.25 : 0.55)) out.nods.push({ t: tr, dur: NOD.dur * 1.2, amp: NOD.amp * REACTION.nod });
+    else out.flashes.push({ t: tr, dur: BROW_FLASH.dur * 1.4, amp: BROW_FLASH.raise * REACTION.brow });
+  }
   // ---------------------------------------------------------------- before each of my lines: a breath, and sometimes a thought
   for (let k = 0; k < mine.length; k++) {
     const l = mine[k];
@@ -356,6 +469,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     for (const w of ws.slice(0, -1)) if (/[.!?]/.test(w.punct) && w.gap > 0.12 && hash(seed + w.t1 * 4.1) < BLINK.sentence) want.push({ t: w.t1 + 0.02, pri: 2 });
   }
   for (const l of others) if (hash(seed + l.t1 * 6.7) < BLINK.listenEnd) want.push({ t: l.t1 + 0.1, pri: 1 });
+  for (const d of out.drops) want.push({ t: d.t0 + 0.04, pri: 4 });
+  for (const r of scene.director.reactions) if (r.listener === id) want.push({ t: r.t0 + REACTION.blink, pri: 3 });
   for (const t of out.breaths) if (hash(seed + t * 1.9) < 0.3) want.push({ t: t - BREATH.lead, pri: 1 });
   for (const s of strokes) if (s.amp > 0.8 && hash(seed + s.tS * 8.3) < 0.25) want.push({ t: s.tS - 0.05, pri: 1 });
   want.sort((a, b) => b.pri - a.pri || a.t - b.t);
@@ -470,7 +585,28 @@ export class Acting {
       if (t < k.t0 - 0.3 || t > k.t1 + 0.3) continue;
       pitch += THINK.head * ss(k.t0 - 0.2, k.t0 + 0.15, t) * (1 - ss(k.t1 - 0.1, k.t1 + 0.25, t));
     }
+    for (const d of a.drops) if (t > d.t0 && t < d.t1 + 0.6) pitch += DROP.head * d.amp * ss(d.t0, d.t0 + 0.25, t) * (1 - ss(d.t1, d.t1 + 0.6, t));
     return { yaw, pitch, roll };
+  }
+
+  /** the tags' affect at t (0..1 each), eased in ahead of its words and out after its span (AFFECT_EASE) */
+  affect(id: string, t: number): Affect {
+    const out: Affect = { anger: 0, hurt: 0, fear: 0, hush: 0 };
+    for (const sp of actorOf(this.scene, id).affects) {
+      for (const k of ['anger', 'hurt', 'fear', 'hush'] as const) {
+        const v = sp.a[k];
+        if (v <= 0) continue;
+        const E = AFFECT_EASE[k];
+        if (t < sp.t0 - E.lead || t > sp.t1 + E.off) continue;
+        out[k] = Math.max(out[k], v * ss(sp.t0 - E.lead, sp.t0 - E.lead + E.on, t) * (1 - ss(sp.t1, sp.t1 + E.off, t)));
+      }
+    }
+    return out;
+  }
+
+  /** the hits' impact times (a held cup thumped down, or a flat hand on the table) */
+  hits(id: string): number[] {
+    return actorOf(this.scene, id).hits;
   }
 
   face(id: string, t: number): FaceAccent {
@@ -486,6 +622,7 @@ export class Acting {
       open = Math.max(open, BREATH.open * ss(0, BREATH.lead * 0.6, x) * (1 - ss(BREATH.lead - 0.05, BREATH.lead + 0.05, x)));
     }
     for (const k of a.thinks) if (t > k.t0 - 0.3 && t < k.t1 + 0.3) eyesDown = Math.max(eyesDown, THINK.eyes * ss(k.t0 - 0.12, k.t0 + 0.06, t) * (1 - ss(k.t1 - 0.06, k.t1 + 0.1, t)));
+    for (const d of a.drops) if (t > d.t0 && t < d.t1 + 0.5) eyesDown = Math.max(eyesDown, DROP.eyes * d.amp * ss(d.t0, d.t0 + 0.12, t) * (1 - ss(d.t1, d.t1 + 0.5, t)));
     return { brow, smile, open, eyesDown };
   }
 
@@ -541,4 +678,4 @@ export function actingOf(scene: SceneInfo): Acting {
   return a;
 }
 
-export const ACTING_TIMES = { STRIKE, PREP, RELEASE, STROKE_LEAD };
+export const ACTING_TIMES = { STRIKE, PREP, RELEASE, STROKE_LEAD, HIT_LEAD };
