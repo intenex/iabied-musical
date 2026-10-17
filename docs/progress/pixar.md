@@ -24,7 +24,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **Live now:** all 36 films at 83b9c6ff (scene-films.ts). The Pixar release takes each film's next revision (00 goes to r5, so the custom overture moves to r6).
 
-**State (2026-10-17 ~18:35 UTC):** wave 1 is under way. All four builders launched at 17:55 UTC. Window 1 pauses at 80% (about 18:50 UTC), and window 2 starts at the 21:00 UTC reset.
+**State (2026-10-17 21:05 UTC):** window 2 is under way (it resets at 02:00 UTC). The four builders were relaunched fresh at 21:05. Stop at about 90%.
 
 **On resume (21:00 UTC, or any later session):**
 1. Write `out/director-heartbeat`, check `get_usage`, and run `git log --oneline -20`.
@@ -66,6 +66,8 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- **21:05 UTC, window 2 started** (the 5-hour window reset to 0%; weekly 34%; the next reset is 02:00 UTC). All four builders were relaunched FRESH (same names, model "opus") from the briefs, their notes and the critic files. Each works in its own worktree and port (face 5191, body 5207, acting 5211, keeper 5188) and copies into the shared tree only to commit.
+  - Their first jobs: pixar-face lands the morph rig (lip-cross, and the chin into the collar), with keeper calibrating the face checks. pixar-acting lands round 1 (Felix's thigh in the table leg, June's hand in the laptop, strobes, 01 97.07). pixar-body does the grip penetrations, then critic-r2's thumb and finger-hierarchy grip, the forearm taper, the cuffs, and the follow-through. Keeper QA's each commit and measures one film's release-render time (that decides the freeze).
 - **19:10 UTC, paused again at about 83%** (the user raised the stop to 90% at 18:55; the builders resumed and were wrapped up again).
   - **Lesson:** resuming builders that carry about 420k tokens of context cost about 8% of the window just to reload. From now on, relaunch them FRESH (same names) from the briefs, their notes and the critic files. Once they're running, let them run to about 87% before the wrap-up call.
   - **New:**
