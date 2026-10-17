@@ -377,9 +377,10 @@ if (typeof location !== 'undefined')
 // ('face': pixar-face's front of the head with the morphs, split from 'head' in the Pixar pass)
 const SKIN_PIECES = ['head', 'face', 'neck', 'arms', 'handL', 'handR', 'lidU', 'lidD'];
 const GARMENT_PIECES = ['top', 'outer', 'legs', 'trim'];
-/** the face's inner pieces (pixar-face's split, 2026-10-17) and the eyeball ('ball': the mesh with the iris uniform), coded
- *  apart in the ID pass (class 3: neither skin nor clothes) for the face pass */
-const INNER_PIECES = ['teethU', 'teethD', 'tongue', 'ball'];
+/** the face's inner pieces (pixar-face's split, 2026-10-17: the teeth, the tongue and 'mouth', the mouth's far wall, an
+ *  ellipsoid on the jaw drawn BackSide) and the eyeball ('ball': the mesh with the iris uniform), coded apart in the ID pass
+ *  (class 3: neither skin nor clothes) for the face pass */
+const INNER_PIECES = ['teethU', 'teethD', 'tongue', 'mouth', 'ball'];
 
 /** face-away leaves out these walks, the blocking's own (the director): 10's June going to the wall switch away from the
  *  lens in the wide (44.3-45.1 s, "JUNE gets up and switches off the light at the wall"), and her walk back to her chair
