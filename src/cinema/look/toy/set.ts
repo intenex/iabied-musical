@@ -83,6 +83,13 @@ const LID_T = 0.8;
 const ICE_T = 1.5;
 /** `kettle off` by someone walking to the stove lands this far (0..1) into their walk: the last step, the arm out */
 const KETTLE_GRAB = 0.85;
+/**
+ * the pendant's shadow blur (VSM radius, in shadow-map texels: about 1.3 mm each at a face under the lamp): `close` in the
+ * shots on a face (close, single, OTS), where at `base` the hair's shadow cut a hard line down Felix's face (01's portrait
+ * single at 92.2 s; critic r6). `&toypendsoft=r` overrides `close` (look-dev)
+ */
+const PENDANT_SOFT_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypendsoft') : null;
+const PENDANT_SHADOW = { base: 6, close: PENDANT_SOFT_Q !== null ? Number(PENDANT_SOFT_Q) : 20 };
 /** light levels at full (lamp on): tune the look of the room here */
 export const LIGHT = {
   pendant: 13,
@@ -307,7 +314,7 @@ export class KitchenSet {
     pendant.shadow.camera.far = 4;
     pendant.shadow.bias = -0.0003;
     pendant.shadow.normalBias = 0.02;
-    pendant.shadow.radius = 6;
+    pendant.shadow.radius = PENDANT_SHADOW.base;
     pendant.shadow.blurSamples = 12;
     R.add(pendant, pendant.target);
     // the room's soft fill from the camera side (the lamp's light off the walls and ceiling)
@@ -420,6 +427,11 @@ export class KitchenSet {
 
   chairSlide(seat: string, metres: number) {
     this.slide[seat] = metres;
+  }
+
+  /** the pendant's shadow blur for the shot on screen: softer on a face (PENDANT_SHADOW) */
+  faceShot(on: boolean) {
+    this.lights.pendant.shadow.radius = on ? PENDANT_SHADOW.close : PENDANT_SHADOW.base;
   }
 
   prop(name: string): PropRig | null {

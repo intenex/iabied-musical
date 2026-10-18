@@ -149,7 +149,9 @@ const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number
   // standing at the table, just outside the pendant's cone: the lit table top and the shade's glow do half the key's work
   // (and the shade right overhead lights a standing face more than the model's cone says: its direct light on the skin
   // at 0.78; 08's Felix standing at the table read 0.55 against June's 0.46)
-  ...MARK_SLOTS.table.map(([x, z], i) => ({ name: i ? `table-${i + 1}` : 'table', x, z, r: 0.35, gain: 0.55, direct: 0.78 })),
+  // (`direct` 0.78 → 0.5, 2026-10-18: with the Pixar pass's faces, June standing at the table read 0.48 against her own
+  // 0.35 seated and Felix's 0.33 (01 at 15 s); at 0.5, 0.38, and 08's Felix standing there 0.91x June)
+  ...MARK_SLOTS.table.map(([x, z], i) => ({ name: i ? `table-${i + 1}` : 'table', x, z, r: 0.35, gain: 0.55, direct: 0.5 })),
   // standing up at a chair, just outside the cone like the table spot: the shade's direct light on the skin at 0.62 (13's
   // Felix standing at his chair read 0.44-0.47 against June's 0.40-0.41 seated), and the key at `CHAIR_STAND_GAIN`
   ...(['chair-june', 'chair-felix'] as const).map((id) => ({ name: `${id}-stand`, x: SEATS[id].hip[0], z: SEATS[id].hip[2], r: 0.3, gain: CHAIR_STAND_GAIN, direct: 0.62 })),
@@ -352,6 +354,13 @@ const PAN_RATE = 0.12;
  * glass let go)
  */
 const STEADY = { sigma: 0.08, span: 3, dt: 1 / 30 };
+/**
+ * STEADY_BIG: on a big move of a single's, close's or OTS's subject (the head's Gaussian-weighted spread round its mean over
+ * this sigma's window past `r0`, fully past `r1`, m) the camera follows this slower average instead: the head travels in the
+ * frame and the camera catches up after it, where STEADY slid the room with the head (01's single at 92.20 s: Felix's lean
+ * to the glass, 29 cm in 0.4 s, read as a push-in on the same frames). Under r0, as before
+ */
+const STEADY_BIG = { sigma: 0.22, r0: 0.05, r1: 0.09 };
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /**
@@ -561,6 +570,8 @@ interface SetLike {
   bulb: THREE.Vector3;
   hold(name: string, gripWorld: THREE.Matrix4 | null): void;
   chairSlide?(seat: string, m: number): void;
+  /** the shot on screen is on a face (close, single, OTS): the lamp's shadows soften (set.ts PENDANT_SHADOW) */
+  faceShot?(on: boolean): void;
   update(f: StageFrame, sub: SubFrame): void;
   prop(name: string): { obj: THREE.Object3D; grip: THREE.Matrix4; grip2?: THREE.Matrix4 } | null;
   /** is a prop on set in frame f, from the frame alone (set.ts; `visible` is the last frame's) */
@@ -807,6 +818,7 @@ class ToyLook implements Look {
     const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));
     for (const name of Object.keys(PROP_REST)) this.set.hold(name, byProp.get(name) ?? null);
     for (const seat of ['chair-june', 'chair-felix']) this.set.chairSlide?.(seat, this.chairOut(f, seat));
+    this.set.faceShot?.(f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots');
     this.set.update(f, sub);
     if (DEBUG_PROP && sub.k === 0) {
       const pr = this.set.prop(DEBUG_PROP);
@@ -1017,9 +1029,35 @@ class ToyLook implements Look {
       }
     }
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
+    // (a big move of the subject: the slower follow, STEADY_BIG, blended in by the move's size)
+    const subj = f.shot.subject;
+    if ((k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
+      const sb = STEADY_BIG.sigma, spb = sb * STEADY.span;
+      const j0 = Math.ceil((f.t - spb) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + spb) / STEADY.dt + 1e-6);
+      const big: Record<string, THREE.Vector3> = {}, bw: Record<string, number> = {};
+      const pts: { h: THREE.Vector3; w: number }[] = [];
+      for (let i = j0; i <= j1; i++) {
+        const hs = sample(i);
+        const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / sb) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
+        for (const [id, h] of Object.entries(hs)) {
+          (big[id] ??= V()).addScaledVector(h, wt);
+          bw[id] = (bw[id] ?? 0) + wt;
+        }
+        if (hs[subj]) pts.push({ h: hs[subj], w: wt });
+      }
+      for (const id of Object.keys(big)) big[id].multiplyScalar(1 / bw[id]);
+      let r2 = 0, ww = 0;
+      for (const p of pts) {
+        r2 += p.w * p.h.distanceToSquared(big[subj]);
+        ww += p.w;
+      }
+      const bl = ww > 0 ? smooth01((Math.sqrt(r2 / ww) - STEADY_BIG.r0) / (STEADY_BIG.r1 - STEADY_BIG.r0)) : 0;
+      if (DEBUG_SUB) console.warn(`[toy-steadybig] t ${f.t.toFixed(3)} spread ${(ww > 0 ? Math.sqrt(r2 / ww) : 0).toFixed(3)} blend ${bl.toFixed(2)}`);
+      if (bl > 0) for (const id of Object.keys(sum)) if (big[id]) sum[id].lerp(big[id], bl);
+    }
     // (a portrait close or single with a page in hand: which hand the aim leans to, PAGE_HAND, averaged over
     // PAGE_HAND_SIGMA, so hands passing in height turn the aim over most of a second, not a frame)
-    const sub = f.shot.subject;
+    const sub = subj;
     if (P && (k === 'close' || k === 'single') && sub && this.pageWeight(sub, f.t) > 0) {
       const sp = PAGE_HAND_SIGMA * STEADY.span;
       const j0 = Math.ceil((f.t - sp) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + sp) / STEADY.dt + 1e-6);
