@@ -209,7 +209,7 @@ export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
  * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise), and the corners down
  * `corners` (lipCornerDepress: the lower lip follows them into a U, not a V under drawn-in corners)
  */
-export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.4 };
+export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
