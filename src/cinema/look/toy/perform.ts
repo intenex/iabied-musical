@@ -394,6 +394,15 @@ const LOOK_BEHIND = 2.45;
  * one frame (14 at 1.68-1.77, critic r8)
  */
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const };
+/**
+ * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
+ * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
+ * her face to the stove through Felix's "One try. Fine.", the head at the neck's limit (14 at 0.8-2.5, critic r8)
+ */
+const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
+/** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
+ *  at the word (else dropped, as glances over a line are) */
+const GLANCE_CLIP = { before: 0.2, after: 0.45 };
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
  * the shorter way from the second (between two things both well round behind) */
 const LOOK_FRONT = [3.4, 3.9] as const;
@@ -421,7 +430,7 @@ const HANDLE_FADE = 0.2;
 const NOD_SHAKE = { nod: 0.13, nods: 2, shake: 0.14, shakes: 2 };
 /** eye darts wait this long after a change of eye-line (s) */
 const DART_STEADY = 0.35;
-/** a blink with a turn of the eye-line: this share of the turns (hashed), landing this long after the change's cue (the head's turn begins up to LOOK_TURN_MAX before it, arrives LOOK_TURN after) */
+/** a blink with a turn of the eye-line: every turn onto a person, this share of the others (hashed), landing this long after the change's cue (the head's turn begins up to LOOK_TURN_MAX before it, arrives LOOK_TURN after) */
 const TURN_BLINK = { share: 0.7, lead: -0.12 };
 const hash01 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -4706,7 +4715,15 @@ export class Performer {
       const sh = this.scene.director.shot((g.a + g.b) / 2);
       return (sh.kind === 'single' || sh.kind === 'close') && sh.subject === plan.id;
     };
-    const kept = [...all.filter((g) => !onLine(Math.max(0, g.a))), ...sits].map((g) => ({ ...g, subj: own(g) }));
+    // (GLANCE_CLIP: one started before the other's first word and ending soon after it is cut short there, so the eyes go
+    // from the thing to the speaker on the word: June watched the kettle onto the stove and looked round to Felix on his
+    // "One", 14 at 0.76; dropped, she stared at him through the put-down)
+    const clipped = all.map((g) => {
+      if (!onLine(Math.max(0, g.a))) return g;
+      const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < x.words[0].t0 - GLANCE_CLIP.before && g.b > x.words[0].t0 && g.b - x.words[0].t0 < GLANCE_CLIP.after);
+      return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: l.words[0].t0 } : null;
+    }).filter((g): g is (typeof all)[number] => !!g);
+    const kept = [...clipped, ...sits].map((g) => ({ ...g, subj: own(g) }));
     // (one a walk in their own close: the one nearer its start)
     out = kept.filter((g) => !(g.seat && g.subj && kept.some((h) => h !== g && h.walk === g.walk && !h.seat)));
     this.glanceLists.set(plan.id, out);
@@ -4904,6 +4921,8 @@ export class Performer {
    * a blink as the eye-line turns to or from something that isn't the one it was on (a prop, a place, a glance away, another
    * person): most such turns, hashed, land a blink at the turn's start (TURN_BLINK.share), not every one
    */
+  /** LOOK_TWIST: each body's twist before the look's share is added (faceFor runs twice per pose) */
+  private twistBase = new WeakMap<BodyPose, number>();
   private turnBlink(plan: ActorPlan, t: number) {
     const tr = this.lookTrack(plan);
     let b = 0;
@@ -4912,7 +4931,8 @@ export class Performer {
       if (tc < t - 0.3) break;
       const x = t - tc;
       if (x < -0.07 || x > 0.22) continue;
-      if (hash01(plan.seed + tr[i].t * 3.1) > TURN_BLINK.share) continue;
+      // (onto a person, always: the eyes lead the head round to them and the blink lands on the turn, critic r8 at 14's kettle)
+      if (!(tr[i].name && this.plans.has(tr[i].name as CastId)) && hash01(plan.seed + tr[i].t * 3.1) > TURN_BLINK.share) continue;
       if (actingOf(this.scene).nearCut(plan.id, tc)) continue;
       b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
     }
@@ -4972,6 +4992,23 @@ export class Performer {
       return p;
     };
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
+    // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
+    {
+      const base = this.twistBase.get(body) ?? (this.twistBase.set(body, body.spine?.twist ?? 0), body.spine?.twist ?? 0);
+      // (let go of over LOOK_TWIST.fade round every walk and every sit or stand: switched off as a walk set off, June's head
+      // whipped 22 deg in a frame, 14 at 12.93)
+      let k = st.posture === 'stand' ? 1 : 0;
+      const F = LOOK_TWIST.fade;
+      for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) k *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
+      for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - F - 0.1 && t < p.t1 + F + 0.1) k *= 1 - ss(p.t0 - F, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t));
+      let tw = 0;
+      if (k > 0) {
+        const eye = approxHead(c, body);
+        const rel = lerpAngle(0, Math.atan2(look.x - eye.x, look.z - eye.z) - body.yaw, 1);
+        tw = k * Math.sign(rel) * Math.min(LOOK_TWIST.max, Math.max(0, Math.abs(rel) - LOOK_TWIST.from) * LOOK_TWIST.k);
+      }
+      body.spine = { ...body.spine, twist: base + tw };
+    }
     // (acting.ts UPPER: the upper face's life, the brow keys, flashes, thought cuts and the listener's small moves)
     const up = actingOf(this.scene).upper(plan.id, t);
     // (DART: on someone, the eyes dart between their eyes and now and then to the mouth; the head doesn't follow them;

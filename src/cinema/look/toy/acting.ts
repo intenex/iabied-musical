@@ -182,6 +182,9 @@ const UPPER = {
  *  - a warm line (warm, no anger, fear or hurt) is answered warmly: a smile (`warmSmile`), the brows up a little
  *    (`warmRaise`), the head tilted (`warmTilt`) instead of the worried brows; a word that names the listener (their name or
  *    a pet name, `address`) always gets a reaction (Ada's tilt and smile on Felix's "bug", 19 at 61.22)
+ *  - a word that gives in (`concede`: "Fine.") is a sag: the shoulders drop (`sagShrug`), the head dips (`sagDip` rad), the
+ *    lids lower (`sagLids`) and the lips part on an exhale (`sagOpen`), held `sagHold` s longer than a reaction (June at the
+ *    kettle on Felix's "One try. Fine.", 14 at 2.04)
  *  - the BODY: a weight shift at the line's middle (a posture key: lean `shift` rad back or in, the head's roll `roll`) in a
  *    line of `shiftMin` s or more, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
  *    first reaction to `release` s after the line
@@ -193,6 +196,7 @@ const LISTEN = {
   on: 0.1, hold: 0.3, off: 0.45,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, curl: 0.75, release: 0.6,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
+  concede: /^(fine|okay|ok|alright|whatever|deal)$/, sagShrug: -0.45, sagDip: 0.07, sagLids: 0.14, sagOpen: 0.14, sagHold: 0.5,
 };
 /**
  * GREET: someone arriving is met (critic r8: June and Felix held the same closed smile as Ada came in, 19 at 58.98-60.48). A
@@ -368,7 +372,7 @@ interface ActorActing {
   /** LISTEN: the spans listened through, the thought beats away from the speaker, the reactions, the hand's curl */
   listens: { t0: number; t1: number }[];
   aways: { t0: number; t1: number; x: number; y: number }[];
-  reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number; warm: boolean }[];
+  reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number; warm: boolean; sag: boolean }[];
   curls: { t0: number; t1: number }[];
   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
   laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
@@ -751,7 +755,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     if (listening && ws.length) {
       const most = Math.max(1, Math.round((l.t1 - l.t0) / LISTEN.per));
       const named = (w: Word) => LISTEN.address.test(w.bare) || w.bare === id.toLowerCase() || w.bare === `${id.toLowerCase()}'s`;
-      const cands = ws.filter((w) => !FUNC.has(w.bare) && (w.stress >= LISTEN.stress || named(w))).sort((a, b) => (named(b) ? 9 : 0) + b.stress - (named(a) ? 9 : 0) - a.stress);
+      const forced = (w: Word) => named(w) || LISTEN.concede.test(w.bare);
+      const cands = ws.filter((w) => !FUNC.has(w.bare) && (w.stress >= LISTEN.stress || forced(w))).sort((a, b) => (forced(b) ? 9 : 0) + b.stress - (forced(a) ? 9 : 0) - a.stress);
       if (!cands.length) cands.push([...ws].sort((a, b) => b.stress - a.stress)[0]);
       for (const w of cands) {
         if (reactAt.length >= most) break;
@@ -761,7 +766,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       reactAt.sort((a, b) => a - b);
       reactAt.forEach((t0, k) => {
         const h = hash(seed + t0 * 5.3);
-        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL });
+        const sag = ws.some((w) => w.t0 === t0 && LISTEN.concede.test(w.bare));
+        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL && !sag, sag });
       });
     }
     // nods on the other's stressed words and phrase ends (after them: the listener reacts; not where a LISTEN reaction is)
@@ -1075,8 +1081,15 @@ export class Acting {
     return this.laughPosture(id, t, o);
   }
 
-  /** LAUGH's share of the posture: the shoulders up, the spine forward between the "ha"s and back on each */
+  /** LAUGH's share of the posture: the shoulders up, the spine forward between the "ha"s and back on each; and a LISTEN sag's
+   *  shoulders dropping */
   private laughPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
+    for (const r of actorOf(this.scene, id).reacts) {
+      if (!r.sag) continue;
+      const x = t - r.t, L = LISTEN;
+      if (x < 0 || x > L.on + L.hold + L.sagHold + L.off) continue;
+      o.shrug += L.sagShrug * ss(0, L.on * 2.5, x) * (1 - ss(L.on + L.hold + L.sagHold, L.on + L.hold + L.sagHold + L.off, x));
+    }
     const lg = this.laugh(id, t);
     if (lg.k <= 0) return o;
     o.lean += LAUGH.fwd * lg.k - (LAUGH.fwd + LAUGH.leanBob) * lg.up;
@@ -1120,6 +1133,13 @@ export class Acting {
       const x = t - g.t;
       if (x < 0 || x > GREET.dur) continue;
       smile = Math.max(smile, GREET.smile * GREET.share[g.kind] * ss(0, 0.45, x) * (1 - ss(GREET.dur - 0.45, GREET.dur, x)));
+    }
+    // (LISTEN: a sag's exhale, the lips parting)
+    for (const r of a.reacts) {
+      if (!r.sag) continue;
+      const x = t - r.t;
+      if (x < 0 || x > 0.8) continue;
+      open = Math.max(open, LISTEN.sagOpen * ss(0.05, 0.2, x) * (1 - ss(0.45, 0.8, x)));
     }
     // (LISTEN: a warm reaction's smile, held a little longer than the reaction)
     for (const r of a.reacts) {
@@ -1252,8 +1272,15 @@ export class Acting {
     }
     for (const r of a.reacts) {
       const x = t - r.t;
-      if (x < 0 || x > LS.on + LS.hold + LS.off) continue;
+      if (x < 0 || x > LS.on + LS.hold + LS.off + (r.sag ? LS.sagHold : 0)) continue;
       const e = ss(0, LS.on, x) * (1 - ss(LS.on + LS.hold, LS.on + LS.hold + LS.off, x)) * r.amp;
+      if (r.sag) {
+        // (giving in: the head dips and the lids lower, held longer; the shoulders are posture()'s, the exhale face()'s)
+        const es = ss(0, LS.on * 2, x) * (1 - ss(LS.on + LS.hold + LS.sagHold, LS.on + LS.hold + LS.sagHold + LS.off, x));
+        o.head.pitch += LS.sagDip * es;
+        o.lids += LS.sagLids * es;
+        continue;
+      }
       if (r.warm) {
         // (a warm line: the brows up a little, the head tilted; the smile is face()'s)
         o.L.raise += LS.warmRaise * e * (r.sg > 0 ? 1 : 0.7);
