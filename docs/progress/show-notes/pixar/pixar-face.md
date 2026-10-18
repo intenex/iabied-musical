@@ -47,18 +47,16 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - `b10daa5b`: **an open rounded mouth is an oval**: `ROUND_OVER.corners` (the corners down a little when rounded and open) and `FUNNEL.oval` (the funnel parts the lips on an ellipse). The point at the lower lip's middle is smaller, not gone.
 - QA this window: 06 skin-through/self/penetration (the head-turn case) clean for the neck; 16 lip-cross/teeth-through/lid-through/iris-hidden 0 issues at 2255fefd. Keeper's skin parity at d4f17561: lamp-lit cheeks barely moved; SKIN_COOL dimmed the dawn faces ~11%, keeper compensated (17368a08).
 
-## Parked at the 04:00 UTC wrap-up (end of the run)
-
-- **The F/V bite**: `<M>/pixar-face/wip/fv-bite.patch` (lipsync.ts, face-rig.ts; not committed). FV_JAW holds the jaw channel near shut while an F/V key is on (only the channel: the returned `jaw` stays, or acting's press between words closes the lips), `LIPS.fvMin` 0.1 s, FV's upperLipRaise 0.65 -> 0.95. At 01 82.06-82.10 ("Fine") it still reads as a slit: check whether the FV key is on there at all (log `lipsyncAt` for FELIX at 82.0-82.15) and whether something else (acting's UPPER press, mouthClose) closes the lips over it. Before/after: `<M>/pixar-face/fv/fv3.png`.
+- `7184c1a2` (after the 04:00 pause, the window extended): **a visible F/V.** "Fine." starts at 82.17 (01), not 82.06: the critic's frame was before the F. During the F the jaw was already dropping into the "i". Now the jaw channel is held near shut while F/V is on (lipsync.ts `FV_JAW`; only the channel: the `jaw` lipsyncAt returns stays as spoken, or acting's press between words closes the lips), the bite holds `LIPS.fvMin` 0.1 s, FV's upperLipRaise 0.95. Before/after: `<M>/pixar-face/fv2/fv.png` (82.14-82.22).
+- `bf4d6724`: `ROUND_OVER.corners` 0.4 -> 0.65: the lower lip's middle point smaller again (`<M>/pixar-face/oval/sc3.png`).
 
 ## The next gaps, in order
 
-1. **The F/V bite** (above).
-2. **The point at the lower lip's middle** on open rounded vowels (smaller since b10daa5b). Its cause: the jaw's lower-lip drop (`JAW.ell` profile, faceFields' jawMask) is compressed when the pucker draws the corners in, so the lip's middle drops most; `ROUND_OVER.corners` and `FUNNEL.oval` only soften it. Next: a pucker-and-jaw corrective that drops the lower lip's sides (a new channel, or a shaped field in lipPucker that only shows with the jaw).
-3. **June's eyeball past her cheek line in profile** (critic r6, ada_fg.jpg): the eye sits `proud` 0.22 r out of the face (rig.ts ADULT_EYE). An orbital fill behind the outer eye corner, or a smaller `proud`, checked in the lab's profile (t 40-59) and three-quarter (20-39).
-4. **The brows bend more** on the inner and outer keys at the same channel values (`BROW.innerUp`, `sadDrop`, `outerUp`; the director: they slide and rotate as one shape).
-5. **The jaw and chin plane** in three-quarter: the mouth slides onto a jowl with a hard dent at the near corner (01-june-my-job_land x820-940 y640-680; `CORNER`, `APPEAL.jawCut`).
-6. **The goggle lids**: still visible shells; next would be a socket rim in the head sculpt so the shells' edges tuck under skin (the eye is proud of a convex face, no socket: the shell meets the face in a circle of radius ~0.74 r).
+1. **The point at the lower lip's middle** on open rounded vowels (smaller since b10daa5b). Its cause: the jaw's lower-lip drop (`JAW.ell` profile, faceFields' jawMask) is compressed when the pucker draws the corners in, so the lip's middle drops most; `ROUND_OVER.corners` and `FUNNEL.oval` only soften it. Next: a pucker-and-jaw corrective that drops the lower lip's sides (a new channel, or a shaped field in lipPucker that only shows with the jaw).
+2. **June's eyeball past her cheek line in profile** (critic r6, ada_fg.jpg): the eye sits `proud` 0.22 r out of the face (rig.ts ADULT_EYE). An orbital fill behind the outer eye corner, or a smaller `proud`, checked in the lab's profile (t 40-59) and three-quarter (20-39).
+3. **The brows bend more** on the inner and outer keys at the same channel values (`BROW.innerUp`, `sadDrop`, `outerUp`; the director: they slide and rotate as one shape).
+4. **The jaw and chin plane** in three-quarter: the mouth slides onto a jowl with a hard dent at the near corner (01-june-my-job_land x820-940 y640-680; `CORNER`, `APPEAL.jawCut`).
+5. **The goggle lids**: still visible shells; next would be a socket rim in the head sculpt so the shells' edges tuck under skin (the eye is proud of a convex face, no socket: the shell meets the face in a circle of radius ~0.74 r).
 
 ## How to check (window 3 additions)
 
