@@ -72,6 +72,28 @@ The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume n
 - The forearm thicker or thinner: `FORE.r` (× upperR at the stations `FORE.u`); the wrist: `HAND_WRIST.r` (the forearm follows it). A cuff's opening: `FELIX_CUFF.gap`, its depth `FELIX_CUFF.depth`.
 - Check any of it: `npx tsx render/frames.ts --lab look-toy-hands --video easy-3d --at 14,15,18,19,21,22 --out <dir>` (the cups from the fingers' side, the thumb's side and above); in a scene, 01 at 93.27 (the glass) and 16 at 46.42 (the mug).
 
+## pixar-keeper now
+
+The Pixar pass's QA, camera and light keeper (row 10, polish). Resume note: [pixar/pixar-keeper.md](pixar/pixar-keeper.md).
+
+**The camera** (`look.ts`):
+- `STEADY` (σ 0.08 s) frames posed heads; `STEADY_BIG` {σ 0.22, r0 5 cm, r1 9 cm}: when a single's, close's or OTS's subject makes a big move (the head's weighted spread round its mean), the camera follows the slower average, so the head travels in the frame and the camera catches up (01 92.2: 4.4 → 1.9 cm a frame). `&toysteadybig=0` off.
+- A portrait close's lean toward a page in hand: which hand, `PAGE_HAND` (m), averaged over `PAGE_HAND_SIGMA` (s), and the head-kept-whole limit reached on a soft knee, `PORTRAIT_HEAD_KNEE` (19's close whipped 6.5 cm in a frame at 7.77 s).
+- `RESUME_CUT`: a part resumed after a short reaction cut plays its first part's plan and master. Pins: `look-approved.ts` (`approvedFor`: aspect + kind + subject + t0). 14's establish was re-pinned 20° toward the window on 2026-10-18 (old values in afddeb2e).
+- The follow-through's input: `followFor` (each actor's rig on follow.ts's grid, cached per shot like STEADY).
+
+**The light** (`look.ts`, `set.ts`):
+- Skin exposure: `EXPOSE`, `EXPOSE_GAIN` per spot (the table's `direct` 0.5, the chairs' `CHAIR_STAND_GAIN` 0.8), `SKIN_DAWN.k` 1.2 (a face out of the dawn sun), `SKIN_DAY`, `DARK_FILL`. Overrides: `&toyexpgain=spot:gain[:direct]`, `&toyskindawn=k`.
+- `PENDANT_SHADOW` {base 6, close 20} (set.ts, applied per frame by `faceShot()`): the pendant's VSM blur, softer on close/single/OTS (the hair's line down a face, a hand's shadow on a temple). `&toypendsoft=r`.
+- Set dressing: `SHELF_TRAIL` (set-kitchen.ts, the counter shelf's plant: 4 of 9 leaves, clear of a seated Felix's crown).
+
+**The QA** (`qa.ts`, `render/toy-qa.ts`, `tools/toyqa/`): every kind in the qa.ts header. Added in the Pixar pass: finger-through, framing, twin-hands/twin-pose (TWIN), the face pass (teeth-through, lid-through, lip-cross: FACE_QA), the hand into its own face (`self`, `QA_TOL.face`), head-whip (`JUMP_TOL.headTurn` 9 rad/s), skin parity (`tools/toyqa/skinpar.mts` + `skinpar.py`). Overrides: `&qatol=`, `&faceqa=`, `&jumptol=`, `&skintol=`. Diff against a baseline: `tools/toyqa/qadiff.py`. Camera moves against a release or HEAD: `tools/toycam/finaldiff.sh` (A = HEAD in its own worktree, never behind the tree).
+
+**Edit recipes:**
+- A face reads lighter or darker than the family in one spot: sweep `&toyexpgain=<spot>:<gain>:<direct>` with `skinpar.mts` and set it in `EXPOSE_GAIN`.
+- The camera rides a fast move too closely: `STEADY_BIG.r0/r1` (when) and `.sigma` (how slowly); check with `finaldiff.sh` that only the moves you meant changed.
+- Shadows on faces too hard or too soft: `PENDANT_SHADOW.close`.
+
 ## toy-cloth now
 
 Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and garments), since 2026-10-11. Scratch `<M>/toy-cloth/` (`<M>` as below). Skin- and cloth-through findings come from toy-props; I send it a hash to re-check.
