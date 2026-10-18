@@ -172,6 +172,24 @@ const SIT_GLANCE = { lead: 0.12, hold: 0.42, side: 0.3, fwd: 0.18, up: 0.02 };
  */
 const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, arc: 0.07, back: 0.04, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25 } as FingerPose };
 const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
+/**
+ * SIT_SLUMP: after the seat's contact the sitter settles into it, not bolt upright: a slump forward (`lean` rad) and the
+ * shoulders turned toward the other chair (`twist` of the way, at most `max` rad) with a tilt (`roll` rad), in over `in`
+ * s, held `hold` s, and given back to the rest pose over `out` s (June held square and upright with both hands on her
+ * thighs after her sit, 01 at 38.45-38.87)
+ */
+const SIT_SLUMP = { lean: 0.07, twist: 0.6, max: 0.3, roll: 0.035, in: 0.45, hold: 1.4, out: 0.9 };
+/** SIT_SLUMP's weight at t for an actor's posture spans (0..1): from the latest sit's contact */
+function sitSlumpK(spans: { posture: string; t0: number; t1: number }[], t: number) {
+  const contactOf = (x: { t1: number }) => x.t1 - SIT * (1 - SIT_PATH.down[1]);
+  const sat = [...spans].reverse().find((x) => x.posture === 'sit' && Number.isFinite(x.t1) && x.t1 - x.t0 > 0.3 && contactOf(x) <= t);
+  if (!sat) return 0;
+  const c = contactOf(sat);
+  // (and gone before the next stand-up starts)
+  const next = spans.find((x) => x.posture === 'stand' && x.t0 > c);
+  const k = ss(c, c + SIT_SLUMP.in, t) * (1 - ss(c + SIT_SLUMP.in + SIT_SLUMP.hold, c + SIT_SLUMP.in + SIT_SLUMP.hold + SIT_SLUMP.out, t));
+  return next ? k * (1 - ss(next.t0 - 0.6, next.t0 - 0.2, t)) : k;
+}
 /** the sit's own clock (0 standing .. 1 seated) from the Blocking's eased posture progress */
 function sitLin(st: { posture: string; postureU: number }) {
   return st.posture === 'sit' ? easeInv(st.postureU) : 1 - easeInv(st.postureU);
@@ -1976,6 +1994,15 @@ export class Performer {
           this.headAdd.set(body, { ...hd, pitch: hd.pitch + STAND_ANTIC.pitch * b });
         }
         if (add !== 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + add };
+        // (SIT_SLUMP: settled into the seat, slumped a little and turned toward the other chair)
+        const kS = sitSlumpK(spans, t);
+        if (kS > 0) {
+          const other = SEATS[st.to === 'chair-june' ? 'chair-felix' : 'chair-june'];
+          const r = lerpAngle(0, Math.atan2(other.hip[0] - at.seat.hip[0], other.hip[2] - at.seat.hip[2]) - at.seat.yaw, 1);
+          const tw = clamp(r * SIT_SLUMP.twist, -SIT_SLUMP.max, SIT_SLUMP.max);
+          body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + SIT_SLUMP.lean * kS, twist: (body.spine?.twist ?? 0) + tw * kS };
+          body.roll = (body.roll ?? 0) + Math.sign(tw) * SIT_SLUMP.roll * kS;
+        }
       }
       body.pelvis.addScaledVector(fwdOf(at.seat.yaw), -0.04 * dip);
       // arms: off the table while moving, onto it as they settle
@@ -5038,7 +5065,7 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     rest *= restK;
   }
   const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
-  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u;
+  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u + SIT_SLUMP.lean * sitSlumpK(scansOf(scene).postures.get(id) ?? [], t);
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);
   const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g));
