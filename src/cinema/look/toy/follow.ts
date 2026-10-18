@@ -95,17 +95,24 @@ export function juneKnot() {
  * `gain` sets HOW MUCH (soft springs at gain 1 lag 2-7 cm on the walk's 3-5 m/s² and the sit's stop: the turn pinned at `max`
  * and flipped side to side in a frame), `max` only guards the snaps (Felix's 2-frame lean). Raise gain for more swing, hz for a
  * quicker settle, zeta for fewer overshoots (0.26-0.3: one clear overshoot, then settled within ~0.5 s).
+ * RETUNED (critic r9, 2026-10-18: "the bun is rigid through the head drop and the turn, no lag or settle anywhere"): on 01's sit
+ * the knot's lag reached 6-14 cm (the head drops 30 cm in half a second), so at gain 1 the knot sat pinned at `max` (18°) for
+ * the whole sit and the loops at theirs (26°), flipping side to side at the stops: a constant tilt reads as the sculpt, not as
+ * a lag. Now the gains put the big moves in tanh's knee under a higher `max` (knot 1° → 23° on the drop → 6° → 15° overshoot
+ * → 3°; loops to 34°), zeta 0.36-0.42 (one overshoot, then settled), the knot's squash doubled (a bob a beat behind), and
+ * Felix's quiff 12° → ~20° on 01's 94.1 lift. The cardigan's panels can't swing much further: at gain 1.2 / max 0.35 the front
+ * swung into June's hand as it dropped to her lap (01 96.1, 5.4 cm skin-through), so they're 0.8 / 0.24, damped like the hair. Measure: tools/toycast/follow.mts + followangles.py over 01 37.5-38.9 and 93.9-94.7
  */
 export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const K = juneKnot();
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 1.0, max: 0.32, hang: 0.25, squash: 0.7, squashMax: 0.1 },
-      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
-      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
+      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.4, zeta: 0.42, gain: 0.4, max: 0.45, hang: 0.25, squash: 1.0, squashMax: 0.16 },
+      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.36, gain: 0.45, max: 0.6, hang: 0.8 },
+      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.36, gain: 0.45, max: 0.6, hang: 0.8 },
     ],
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.6, zeta: 0.3, gain: 0.8, max: 0.28, hang: 0.15 }],
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.36, gain: 1.3, max: 0.42, hang: 0.15 }],
   };
 })();
 
@@ -144,9 +151,9 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
       pivot: [Math.sin(am) * r * 0.85, hy + 0.06, Math.cos(am) * r * 0.85 - 0.006],
       mass: [Math.sin(am) * r, hem + 0.02, Math.cos(am) * r - 0.006],
       hz: 1.6,
-      zeta: 0.3,
-      gain: 0.7,
-      max: 0.22,
+      zeta: 0.36,
+      gain: 0.8,
+      max: 0.24,
       hang: 0.2,
       y0: hy + 0.05,
       y1: hem + 0.01,
