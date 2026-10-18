@@ -454,8 +454,9 @@ const REST_POSE = {
   /** the lap hand per character: its height (pelvis heights, for `lap.up`) and how far its fingers point down (Felix's
    *  thigh is fuller: at June's his fingers went 4.5-5 cm into it, 02 at 24.3, 16 at 55.2) */
   lapWho: { june: { up: 0.8, down: 0.45 }, felix: { up: 1.06, down: 0.15 } } as Record<string, { up: number; down: number }>,
-  /** the lap hand's break at the wrist (FingerPose.wrist: flex, deviate; rad) */
-  lapWrist: [0.1, -0.18],
+  /** the lap hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the thumb, unflexed (flexed 0.1 and toward
+   *  the little finger, June's hand went 4.4 cm into her cardigan's front as it dropped to her lap, 01 at 95.9) */
+  lapWrist: [0, 0.18],
   sideUp: 0.012,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
 };

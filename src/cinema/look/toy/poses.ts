@@ -27,8 +27,9 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
   return { L: mk(1), R: mk(-1) };
 }
 
-/** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): the palm a little in, toward the little finger */
-const HANG_WRIST = [0.15, -0.12];
+/** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the little finger, the fingers a touch back
+ *  (flexed in, 0.15, June's hanging hand went 6 cm into her cardigan's hem at the hip, 14 at 13.4) */
+const HANG_WRIST = [-0.06, -0.12];
 /** arms hanging at the sides, a little forward, elbows soft */
 export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
   const D = c.dims;
