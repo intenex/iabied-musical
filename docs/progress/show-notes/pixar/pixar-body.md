@@ -33,6 +33,8 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 
 - `<M>/pixar-body/parked-knot-squash.patch` (applies to HEAD a823d346; follow.ts + character.ts): squash and stretch on June's knot from its lag along the lock (`LockSpec.squash`, `squashMax`; the loops ride it), so the bun bounces a beat behind each step and squashes on the sit's landing; from in front a walk's lag is along the lock or toward the lens, where a turn can't show it. Unverified: render the walk with the pack's camera (01 1.25-1.84, `&toycam=-2.05,1.6,-0.3,0.5,0.8,-0.45,50`, `<M>/pixar-body/strip12.sh`), QA, then commit.
 
+- Resumed 2026-10-18 (extension): the knot squash, softened (squash 0.5, max 0.08, knot gain 0.75), reads as a bun that dips and recovers 2-3 frames behind the step-off (`<M>/pixar-body/w6/bun.png`, on over off, 01 1.25-1.83, the pack's walk camera). It's still parked: at HEAD 765e75a8 the QA showed new skin-through on 01 (4.4 cm) and 14 (2 at 3.8 cm), hair can't cause them, and I had no baseline to prove it. Next: QA HEAD without the patch, then with it, and commit if they match. Acting is leaving the rub as it is (their gap 5).
+
 ## NEXT, in order
 
 1. Tee ghost arcs (01 94.10) and June's "5" (01 41.05 shoulder): confirm on the next pack; if back, test `&toyhide=outer` (the tee's AO baked under the overshirt's collar edge, exposed as he bows: the top's `occ`) and the neck's shadow.
