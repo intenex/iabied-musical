@@ -107,6 +107,8 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
 export const QA_TOL = {
   /** report an overlap deeper than this (m) */
   depth: 0.01,
+  /** a hand into its own face's front (FACE's jaw, chin and cheeks, inside the sculpt's blend) past depth + this (m) */
+  face: 0,
   /** an upper arm may press this far into the torso before it counts (the sculpt blends them) (m) */
   upperArm: 0.03,
   /** fingers may sink this far into what they hold (m) */
@@ -317,6 +319,12 @@ export const FACE_QA = {
 };
 /** lipView's close-up of the mouth (tools/toyqa/lipview.mts): the camera this far in front of the lips (m), at this fov (deg) */
 const LIP_CLOSE = { dist: 0.9, fov: 16 };
+// look-dev: &qatol=depth:0.005,face:0 overrides QA_TOL
+if (typeof location !== 'undefined')
+  for (const kv of (new URLSearchParams(location.search).get('qatol') ?? '').split(',').filter((x) => x.includes(':'))) {
+    const [k, v] = kv.split(':');
+    if (k in QA_TOL) (QA_TOL as Record<string, number>)[k] = Number(v);
+  }
 // look-dev: &faceqa=teeth:0.02,minHead:0.05 overrides FACE_QA
 if (typeof location !== 'undefined')
   for (const kv of (new URLSearchParams(location.search).get('faceqa') ?? '').split(',').filter((x) => x.includes(':'))) {
@@ -3022,6 +3030,15 @@ export function attachQA(host: QAHost, cin: Cinema) {
       const head = parts.filter((x) => x.tag === 'head');
       const arm = (s: 'L' | 'R') => parts.filter((x) => x.side === s && (x.tag === 'fore' || x.tag === 'hand'));
       const upper = (s: 'L' | 'R') => parts.filter((x) => x.side === s && x.tag === 'upper');
+      // (the face's front: the cranium alone left the jaw, chin and cheeks out, and 16's facepalm at 45.4-46.3 s sank the
+      // palm into the face, the eye drawn over it, with only face-hidden to see it)
+      const faceFront = (() => {
+        const F = FACE[c.id];
+        const k = sWorld(c.head), hq = qWorld(c.head);
+        const e = (n: string, x: { c: [number, number, number]; r: [number, number, number] }) =>
+          ellSolid(`${c.actor}.${n}`, c.actor, 'face', V(...x.c).applyMatrix4(c.head.matrixWorld), hq, V(x.r[0] * k, x.r[1] * k, x.r[2] * k));
+        return [e('jaw', F.jaw), e('chin', F.chin), e('cheekL', F.cheek), e('cheekR', { c: [-F.cheek.c[0], F.cheek.c[1], F.cheek.c[2]], r: F.cheek.r })];
+      })();
       for (const s of ['L', 'R'] as const) {
         const o = s === 'L' ? 'R' : 'L';
         // the forearm's elbow third and the upper arm's shoulder half blend into the body: skip their balls there
@@ -3041,6 +3058,12 @@ export function attachQA(host: QAHost, cin: Cinema) {
             for (const Hd of head) {
               const r = depthOf(A, Hd);
               if (r.d > QA_TOL.depth + 0.012) add('self', A.name, Hd.name, r.d, r.p, facing.get(c.actor), 'hand into the head');
+            }
+          if (A.tag === 'hand')
+            for (const Fs of faceFront) {
+              if (!A.box.intersectsBox(Fs.box)) continue;
+              const r = depthOf(A, Fs);
+              if (r.d > QA_TOL.depth + QA_TOL.face) add('self', A.name, Fs.name, r.d, r.p, facing.get(c.actor), 'hand into the face');
             }
         }
         if (s === 'L')
