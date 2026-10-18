@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
-import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
+import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
 import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
 
@@ -466,7 +466,9 @@ export class ToyFace {
     const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
     // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
     // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
-    const ro = Math.min(rnd, c.jawOpen * 2.5);
+    // (not under a sealed pucker, face-rig.ts sealOf: there the lips meet at the sides and part in a round hole, and the
+    // upper lip raised and the corners pulled down opened a slit from the hole to each corner)
+    const ro = Math.min(rnd, c.jawOpen * 2.5) * (1 - sealOf(c.lipPucker));
     if (ro > 0) {
       c.lowerLipDepressL += ROUND_OVER.lowLip * ro;
       c.lowerLipDepressR += ROUND_OVER.lowLip * ro;

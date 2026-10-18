@@ -152,7 +152,9 @@ export function browsToCh(b: { L?: { raise?: number; worry?: number; angry?: num
  * THE MORPH TARGETS on the face mesh (and the brows), in this order (sculpt-face.ts bakes them, face.ts plays them).
  * Most are a channel of the same name; the jaw is an arc, so it's two targets each (A × w, B × w², the rotation's
  * quadratic fit): jawA/jawB carry the chin and the jaw, lipJawA/lipJawB the lower lip and the lips' curl as they part
- * (× (1 − mouthClose): with the lips held shut, the chin still drops).
+ * (× (1 − mouthClose): with the lips held shut, the chin still drops). sealA/sealB take the lips' sides back out of
+ * the jaw's parting under a pucker (× the lips' share, × SEAL of lipPucker), sealF out of the funnel's (× lipFunnel), and
+ * sealH (× SEAL × (1 − mouthClose)) parts the middle in a small round hole: an OO opens in a round hole, not a slot across the mouth.
  */
 export const MORPHS = [
   'jawA', 'jawB', 'lipJawA', 'lipJawB', 'jawFwd', 'jawSide',
@@ -161,14 +163,38 @@ export const MORPHS = [
   'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
   'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'chinRaise', 'squintL', 'squintR',
   'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
+  'sealA', 'sealB', 'sealF', 'sealH',
 ] as const;
+/**
+ * THE PUCKER'S SEAL (SEAL): how much of the jaw's parting a pucker takes back at the lips' sides (sculpt-face.ts
+ * PUCKER.sealW: outside the middle hole), eased from `from` to `full` of lipPucker. With the jaw open even 0.03, a pucker
+ * parted across the whole mouth, a lens-shaped slot with whiskers to the corners (critic r8: "a flat slot" at 01 40.97).
+ * `open` [from, to, by]: as jawOpen goes from `from` to `to` the seal gives way by `by`
+ */
+export const SEAL = { from: 0.6, full: 0.8, open: [0.2, 0.55, 0.9] as [number, number, number] };
+const ss01 = (u: number) => {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * (3 - 2 * t);
+};
+/** how sealed a pucker's sides are (0..1, SEAL) */
+export function sealOf(lipPucker: number) {
+  const sl = Math.max(0, Math.min(1, (lipPucker - SEAL.from) / (SEAL.full - SEAL.from)));
+  return sl * sl * (3 - 2 * sl);
+}
 export type Morph = (typeof MORPHS)[number];
 
 /** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in) */
 export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0)): number[] {
   const w = c.jawOpen, keep = 1 - Math.min(1, c.mouthClose);
+  // (the seal gives way as the jaw opens wide, SEAL.open: sealed, a dropped jaw under a pucker opened a tall narrow slot,
+  // 12 at 11.96 "want"; let go, the sides part with it into a rounder O)
+  const seal = sealOf(c.lipPucker) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
   MORPHS.forEach((m, i) => {
     switch (m) {
+      case 'sealA': out[i] = w * keep * seal; break;
+      case 'sealB': out[i] = w * w * keep * seal; break;
+      case 'sealF': out[i] = c.lipFunnel * seal; break;
+      case 'sealH': out[i] = seal * keep; break;
       case 'jawA': out[i] = w; break;
       case 'jawB': out[i] = w * w; break;
       case 'lipJawA': out[i] = w * keep; break;

@@ -174,6 +174,14 @@ export const JAW_SOFT: { back: Partial<Record<CharId, number>>; up: number } = {
  * goggle look"). To try: on, then the lab's sheet (t 0-59) and iris-hidden / lid-through on 01, 14, 16
  */
 export const EYE_MOUND = { on: false, r: 0.97, y: 0, k: 0.3 };
+/**
+ * THE EYE'S SOCKET FROM THE SIDE (EYE_ORBIT, × the eye's radius): an ellipsoid beside each eye's outer half, centred `c`
+ * (out, up, forward of the eye's centre), radii `r`, blended in with `k`: the temple and the cheekbone come forward round
+ * the eye's outer side, so in profile and from behind the brow and cheek make the silhouette and the eye sits in them.
+ * Without it the eye, `proud` of a face that curves away, bulged past the outline as a grey lens (critic r9: June in the
+ * foreground of 16 at 24.0 and 31, 01 at 89.5). It stays behind the eyeball wherever the eye shows from the front.
+ */
+export const EYE_ORBIT = { on: false, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
 export const APPEAL: Record<CharId, {
   neckK: number;
   jawCut: { front: [number, number]; back: [number, number]; k: number } | null;
@@ -245,6 +253,11 @@ function headUnder(id: CharId) {
   if (EYE_MOUND.on) for (const s of [1, -1]) {
     const R = EYE_MOUND.r * F.eye.r;
     T.add(ellipsoid([A.eyeL[0] * s, A.eyeL[1] + EYE_MOUND.y * F.eye.r, A.eyeL[2]], [R, R, R]), BI.head, EYE_MOUND.k * F.eye.r, 0);
+  }
+  // the eyes' sockets seen from the side (EYE_ORBIT)
+  if (EYE_ORBIT.on && id !== 'okafor') for (const s of [1, -1]) {
+    const R = F.eye.r, O = EYE_ORBIT;
+    T.add(ellipsoid([(A.eyeL[0] + O.c[0] * R) * s, A.eyeL[1] + O.c[1] * R, A.eyeL[2] + O.c[2] * R], [O.r[0] * R, O.r[1] * R, O.r[2] * R]), BI.head, O.k * R, 0);
   }
   // ears: a rounded C, the bowl carved out, turned a little forward
   for (const s of [1, -1]) {
@@ -413,14 +426,20 @@ export function lashField(id: CharId): Tagged {
     0,
     0,
   );
-  if (F.wing) {
+  if (F.wing && !EYE_ORBIT.on) {
     const a = 0.25;
     const p0: V3 = [Math.cos(a) * R, 0.0, Math.sin(a) * R];
-    const p1: V3 = [Math.cos(a) * R + 0.009, 0.0045, Math.sin(a) * R - 0.006];
+    const p1: V3 = [Math.cos(a) * R + LASH_WING.out, LASH_WING.up, Math.sin(a) * R - LASH_WING.back];
     T.add(cone(p0, p1, tube * 1.05, 0.0004), 0, 0.002, 0);
   }
   return T;
 }
+/**
+ * June's lash wing (FACE.wing; eye space, m): its tip `out`, `up` and `back` from the lash's outer end. Off while EYE_ORBIT
+ * is on: the socket's side raises the skin where it lay along the face, and it went under, its tip a loose speck (tried:
+ * lifted and brought forward; the root stayed buried). To bring it back, seat it on the socket's surface.
+ */
+export const LASH_WING = { out: 0.009, up: 0.0045, back: 0.006 };
 export function browField(id: CharId): Tagged {
   const F = FACE[id].brow;
   const T = new Tagged([-0.05, -0.03, -0.03], [0.05, 0.03, 0.03], 0.004);
@@ -572,8 +591,8 @@ export const LIPS = {
  * region `reach` tall and `wide` × the half-width wide. TUCK: F/V's lower lip, its edge `up` and `back` under the upper
  * teeth, its body rolled out `roll`
  */
-export const PUCKER = { narrow: 0.65, fwd: 0.013, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0, holeW: 0.55 };
-export const FUNNEL = { narrow: 0.3, fwd: 0.0062, oval: 1.12 };
+export const PUCKER = { narrow: 0.45, fwd: 0.013, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.005, holeW: 0.55, sealW: 0.6, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number] };
+export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
 export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
@@ -784,6 +803,33 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     return [2 * f[0] - 4 * h[0], 2 * f[1] - 4 * h[1], 2 * f[2] - 4 * h[2]];
   };
   const scale = (v: V3, m: number): V3 => [v[0] * m, v[1] * m, v[2] * m];
+  /**
+   * the lips drawn in by `n` of their x come forward onto the mouth's arc there (PUCKER.arc; zAt's parabola): drawn in at
+   * their own depth, the two halves met in a ridge down the middle, a beak, and the hole between them a diamond
+   */
+  /**
+   * the share of the lips' drawing-in (pucker, funnel): even across the mouth out to PUCKER.flat[0] × the half-width, then
+   * easing off by flat[1]. (Round in x as soft() is, the middle drew in most: a round hole came out pointed at its top and
+   * bottom, a diamond, critic r8's OO)
+   */
+  const narrowM = (x: number, y: number, z: number, reach: number, wide: number) => soft(0, y, z, reach, wide) * (1 - ss(PUCKER.flat[0] * hw, PUCKER.flat[1] * hw, Math.abs(x)));
+  const arcFwd = (x: number, n: number) => {
+    const xc = Math.min(Math.abs(x), hw);
+    return ((PUCKER.arc * xc * xc * (1 - (1 - n) ** 2)) / (2 * Math.max(0.05, M.curve))) * (1 - ss(hw, PUCKER.flat[1] * hw, Math.abs(x)));
+  };
+  /** the funnel's parting (y): the lips apart on an ellipse across the mouth */
+  const funnelPart = (x: number, y: number, z: number, s: number) =>
+    (0.0036 * lipU(x, y, z, s, 0.012) - 0.0046 * lipD(x, y, z, s, 0.014)) * k * Math.sqrt(Math.max(0, 1 - (x / (FUNNEL.oval * hw)) ** 2));
+  const sealOf = (lip: V3, skin: V3, x: number, y: number): V3 => {
+    // (only inside the mouth: held across the cheeks too, the skin at the line stayed while the chin's dropped under it, a
+    // crease from cheek to cheek, 12 at 11.96)
+    const near = (1 - ss(0.002 * k, 0.008 * k, Math.abs(y - M.line(x)))) * (1 - ss(0.9 * hw, 1.2 * hw, Math.abs(x)));
+    const w = -sealSide(x);
+    return [(lip[0] + skin[0] * near) * w, (lip[1] + skin[1] * near) * w, (lip[2] + skin[2] * near) * w];
+  };
+  // (what stays open: (1 − u²)^PUCKER.sealP across the hole, u = x / its half-width; an ellipse's (0.5) steep sides drew the
+  // hole's sides ragged on the mesh, an eased step (smoothstep) cut it into a trapezoid)
+  const sealSide = (x: number) => 1 - Math.max(0, 1 - (x / (PUCKER.sealW * hw)) ** 2) ** PUCKER.sealP;
   // the corner (left) and the landmarks
   const cx = hw, cy = M.line(hw), cz = M.zAt(hw);
   const corner = (x: number, y: number, z: number, r: number) => bump(Math.hypot(x - cx, y - cy, (z - cz) * 0.7), r * k);
@@ -836,19 +882,29 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const m = soft(x, y, z, PUCKER.reach, PUCKER.wide);
       const t = Math.max(0, 1 - (x / (1.8 * hw)) ** 2);
       const c = corner(x, y, z, 0.02) * front(z, mZ - 0.03 * k);
-      // (on an ellipse: on a parabola both lips came to a point at the middle, a diamond of a hole)
+      const n = PUCKER.narrow * narrowM(x, y, z, PUCKER.reach, PUCKER.wide);
+      return [-x * n, -(y - M.line(x)) * 0.2 * m - PUCKER.cornerDown * k * c, PUCKER.fwd * k * m * t + arcFwd(x, n) * soft(0, y, z, PUCKER.reach * 0.5, 1)];
+    },
+    // the pucker's seal (face-rig.ts SEAL): the lips' share of the jaw taken back outside a middle hole PUCKER.sealW × the
+    // half-width across (on an ellipse, so what stays open is round)
+    // (and the skin's share right at the line: near the corners the lower lip's edge rides partly on the chin's share, and
+    // a thin slit stayed open from the hole to each corner)
+    sealA: (x, y, z, s) => sealOf(fitA(true)(x, y, z, s), fitA(false)(x, y, z, s), x, y),
+    sealB: (x, y, z, s) => sealOf(fitB(true)(x, y, z, s), fitB(false)(x, y, z, s), x, y),
+    sealF: (x, y, z, s) => [0, -funnelPart(x, y, z, s) * sealSide(x), 0],
+    // (the hole on an ellipse PUCKER.holeW × the half-width across: on a parabola both lips came to a point, a diamond)
+    sealH: (x, y, z, s) => {
       const tc = Math.sqrt(Math.max(0, 1 - (x / (PUCKER.holeW * hw)) ** 2));
-      const hole = PUCKER.hole * k * tc * (0.45 * lipU(x, y, z, s, 0.012) - 0.55 * lipD(x, y, z, s, 0.014));
-      return [-x * PUCKER.narrow * m, -(y - M.line(x)) * 0.2 * m - PUCKER.cornerDown * k * c + hole, PUCKER.fwd * k * m * t];
+      return [0, PUCKER.hole * k * tc * (0.45 * lipU(x, y, z, s, 0.012) - 0.55 * lipD(x, y, z, s, 0.014)), 0];
     },
     lipFunnel: (x, y, z, s) => {
       const m = soft(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);
       const t = Math.max(0, 1 - (x / (1.2 * hw)) ** 2);
-      const u = lipU(x, y, z, s, 0.012), d = lipD(x, y, z, s, 0.014), e = edge(x, y, z);
+      const e = edge(x, y, z);
       // (the lips part on an ellipse across the mouth, FUNNEL.oval: on a parabola the lower lip came to a point at the
       // middle, a pentagon of an O with angular corners, the director at 2255fefd)
-      const te = Math.sqrt(Math.max(0, 1 - (x / (FUNNEL.oval * hw)) ** 2));
-      return [-x * FUNNEL.narrow * m, (0.0036 * u - 0.0046 * d) * k * te, (FUNNEL.fwd * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
+      const n = FUNNEL.narrow * narrowM(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);
+      return [-x * n, funnelPart(x, y, z, s), (FUNNEL.fwd * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k + arcFwd(x, n) * soft(0, y, z, PUCKER.reach * 0.5, 1)];
     },
     lipRollInU: (x, y, z, s) => {
       const u = lipU(x, y, z, s, 0.009) * Math.max(0, 1 - (x / (1.15 * hw)) ** 2);
