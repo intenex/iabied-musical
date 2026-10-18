@@ -67,6 +67,7 @@ The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume n
 - **Cups per hand** (`character.ts` `CUP_GRIP`, `cupAxis`, `ToyCharacter.cupHold(kind)`): each character's hand is its own size (S × DIMS.hand), so the cup's axis and wall are solved per hand from the cup's world radius; `gripWorld`/`gripLocal` use the same. `CUP_WRAP` and the cups in `GRIPS` are the static values at a hand scale of 1.5.
 - **The pinch** (`HANDS.pinch`, `GRIPS.pinch`): the index curled onto the thumb's tip, the others lifted in a stepped fan above the meeting; the page passes between the two tips.
 - **The mug** (`CUP_GRIP.cupM`): held high on its body (`x` −0.011), the thumb's tangent point raised (`rise`) so it shows over the rim from the front: the hand holds the mug, never rests against it.
+- **The fingers' proportions** (`FINGER_SLIM`, `HAND_TAPER`, `HAND_SHAPE.pipUp/pipR`): every digit's radius × `r` and the fingers' segments × `l` over the base sculpt; the taper from knuckle to tip; the middle knuckles' bumps (big ones bead the fingers into sausage links).
 - **The wrist** (`HAND_WRIST`): a ball at the pivot widening into the heel. Felix's bare forearm (`sculpt.ts` `FORE`, `profiled`, `FORE_WRIST`) is one smooth profile, a belly below the elbow tapering into a narrow wrist, ending in the hand's own ball (+ `FORE_WRIST`), so the hand meets it the same in every pose. His rolled cuffs (`FELIX_CUFF`) hug the forearm's belly, their hollow flat-backed (`cappedAt`, `depth`) and the forearm's alone from `rigid` down it (`cuffRigid`).
 - **The wrist's break** (`FingerPose.wrist` [flex, deviate], rad): the whole hand turned about the wrist's ball, seamless with the forearm; `mixFingers` blends it; 0 in grips. `HANDS.rest` turns toward the pinky; `relaxed` has none (it pushed June's hands into each other over the laptop): set it per pose in perform.ts where the hands are apart.
 - **Thumbs that lie on the fingers** (`HANDS.wrap`, `.fist`, `.point`): opposition and curl chosen so the thumb rests on the curled fingers, never through them (the QA's finger-through).
@@ -97,7 +98,8 @@ The Pixar pass's QA, camera and light keeper (row 10, polish). Resume note: [pix
 
 **The light** (`look.ts`, `set.ts`):
 - Skin exposure: `EXPOSE`, `EXPOSE_GAIN` per spot (the table's `direct` 0.5, the chairs' `CHAIR_STAND_GAIN` 0.8), `SKIN_DAWN.k` 1.2 (a face out of the dawn sun), `SKIN_DAY`, `DARK_FILL`. Overrides: `&toyexpgain=spot:gain[:direct]`, `&toyskindawn=k`.
-- `PENDANT_SHADOW` {base 6, close 20} (set.ts, applied per frame by `faceShot()`): the pendant's VSM blur, softer on close/single/OTS (the hair's line down a face, a hand's shadow on a temple). `&toypendsoft=r`.
+- `PENDANT_SHADOW` {base 6, close 45} (set.ts, applied per frame by `faceShot()`): the pendant's VSM blur, softer on close/single/OTS (the hair's line down a face, a hand's shadow on a temple; at 20 the hair's shadow still split Felix's bowed face at 01 93.3, critic r8). `&toypendsoft=r`.
+- `CLOSE_LIGHT` (look.ts, the close-up light; the subject of a close, single or OTS, with the lamp on): the skin takes `direct` of the lamps' direct light, a camera-relative key on the skin gives it back from the side the face turns to (short lighting: `lead` rad past the face's own turn, `pitch` up, `k` × the face's lamp level), a rim spot (`rimSpot`, no shadow) from behind on the side away from the key parts the hair and shoulders from the wall, and the catchlight moves to the key's side. `&toyclose=0` off, `&toyclose=direct,k,rim`, `&toyclosedir=lead,pitch`.
 - Set dressing: `SHELF_TRAIL` (set-kitchen.ts, the counter shelf's plant: 4 of 9 leaves, clear of a seated Felix's crown).
 
 **The QA** (`qa.ts`, `render/toy-qa.ts`, `tools/toyqa/`): every kind in the qa.ts header. Added in the Pixar pass: finger-through, framing, twin-hands/twin-pose (TWIN), the face pass (teeth-through, lid-through, lip-cross: FACE_QA), the hand into its own face (`self`, `QA_TOL.face`), head-whip (`JUMP_TOL.headTurn` 9 rad/s), skin parity (`tools/toyqa/skinpar.mts` + `skinpar.py`). Overrides: `&qatol=`, `&faceqa=`, `&jumptol=`, `&skintol=`. Diff against a baseline: `tools/toyqa/qadiff.py`. Camera moves against a release or HEAD: `tools/toycam/finaldiff.sh` (A = HEAD in its own worktree, never behind the tree).
@@ -106,6 +108,7 @@ The Pixar pass's QA, camera and light keeper (row 10, polish). Resume note: [pix
 - A face reads lighter or darker than the family in one spot: sweep `&toyexpgain=<spot>:<gain>:<direct>` with `skinpar.mts` and set it in `EXPOSE_GAIN`.
 - The camera rides a fast move too closely: `STEADY_BIG.r0/r1` (when) and `.sigma` (how slowly); check with `finaldiff.sh` that only the moves you meant changed.
 - Shadows on faces too hard or too soft: `PENDANT_SHADOW.close`.
+- Closes too flat or too contrasty: `CLOSE_LIGHT.direct` lower and `.key.k` higher for more modelling (keep the lit cheek: sweep `&toyclose=direct,k,rim` with `tools/toyqa/skinpar.mts`, read `skinpar.py`'s far/lit column); the hair's rim too hot or too faint: `CLOSE_LIGHT.rim.i`.
 
 ## toy-cloth now
 

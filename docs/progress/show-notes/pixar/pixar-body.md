@@ -2,14 +2,17 @@
 
 Owner: **pixar-body** (rubric rows 5 body mechanics, 6 hands, 7 overlap and follow-through, and appeal below the neck). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-body. Scratch `<M>/pixar-body/` (`<M>` = the director's scratchpad, see pixar.md). What's built and its constants: look-toy.md › "pixar-body now".
 
-Parked patches live in [patches/](patches/) (committed, so they survive a new machine): `knot-squash.patch` (follow.ts + character.ts), `hands-slim-wip.patch` (hands.ts, the run-2 hand shape while in progress).
+Parked patches live in [patches/](patches/) (committed, so they survive a new machine): `knot-squash.patch` (follow.ts + character.ts).
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
 ## RESUME HERE (run 2, 2026-10-18 from 17:15 UTC)
 
-**State (18:45 UTC):** the r8 cuffs and the 14 bustle are fixed and pushed (below). Next jobs, in order:
-1. **Hands (row 6, main's call 18:20 UTC):** the fingers read as equal-width sausages with blunt round tips, fanned evenly in one plane, and June's thumb sticks out at 90°. Taper each finger to a narrower tip with the segments showing, curl in a cascade (index least, pinky most and tucked), and lay the thumb along the hand's side. Keep the toy softness. In progress: `hands.ts` `FINGER_SLIM` (r × 0.88, l × 1.1), `HAND_TAPER` [1, 0.88, 0.76, 0.6], `HANDS.open` uneven with the thumb in, `HANDS.flat` fan. It's in `docs/progress/show-notes/pixar/patches/` if it isn't committed yet. Check it in the hand lab (t 0-2, 3-13, 14-23) and in 16 at 24.0 (Felix's left hand) and 16 port 33.1 (June). QA the contact kinds (`kq.sh`) on 01/14/16, because the grips re-solve with thinner fingers.
+**State (19:05 UTC):** the r8 cuffs, the 14 bustle and the hand shape are fixed and pushed (below). Next jobs, in order:
+1. **Hands, still (row 6):** the shape is in (below). Left:
+   - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
+   - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).
+   - Look again in the next pack.
 2. **Overlap (row 7):** land the knot squash (`patches/knot-squash.patch`, `LockSpec.squash`). It was QA'd in run 2: hair scale can't touch the skin and cloth kinds. Then make the bun overshoot and settle 2-3 frames behind every head move, readable in a 12 fps strip. Check acting's laugh pulses (ec751b4d, 19 50.98-51.82) and 14's turn at 1.6-2.0 with `&toyfollow=0` A/B (`strip12.sh`). After that, the overshirt hem swing (`CLOTH.felix`).
 3. Skin-through still open:
    - 01 95.9-96.3: June's right hand into her own cardigan front as it drops to her lap (it's in the baseline; probably acting's path).
@@ -27,6 +30,13 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - From 2 cm in front of the middle, the hip stood out into her hanging hand (14 16.3). Faded across the sides by |x| instead, the hem cracked where the fade began.
   - Seated (01 38.6) the back now meets the seat cleanly; before, the tucked hem showed ragged there.
   - QA (skin + cloth, both aspects): 01, 14 and 16 the same as after d088b69f.
+
+- **The hand shape** (main's row-6 call: "equal-width sausages with blunt tips, fanned evenly, June's thumb out at 90°"):
+  - `hands.ts` `FINGER_SLIM`: every finger's and the thumb's radius × 0.88, the fingers' segments × 1.1 (the pinky 1.08), so they're longer than wide as a real finger is. `HAND_TAPER` [1, 0.88, 0.76, 0.6] gives narrower tips.
+  - Softer middle-knuckle bumps (`HAND_SHAPE.pipUp` 0.16, `pipR` 0.7): at 0.26/0.78 they beaded the fingers like sausage links. A shallower palm hollow (`hollow` 0.0004): it read as a dish.
+  - `HANDS.open`: the index straightest and apart, the middle and ring together, the pinky curled most and fanned off, the thumb in (0.1; it was -0.25, out to the side). `flat` gets a fan and its thumb in. `rest` and `relaxed` have their thumbs further along the index's side (0.12, 0.18).
+  - QA contact kinds (8 fps, `kq.sh`) on 01/14/16 match HEAD (self 3, penetration 1, penetration 2 + self 1); the grips re-solve round the cups.
+  - Stills: the hand lab `--lab look-toy-hands --video easy-3d --at 0,1 --w 2400 --h 1800` (crop 1500x700 at 400,300), 16 at 24.0 and 46.42, 01 at 93.27.
 
 **Evidence (regenerate on any machine):**
 - The cuffs: `npx tsx render/frames.ts --video book-16 --at 32.6,33.1,33.6 --w 1080 --h 1920 --q '&toysamples=4'` (June) and `--video book-01 --at 82.5,83.5 --w 1080 --h 1920` (Felix's cuffs), plus `--video book-16 --at 24.0` (land).

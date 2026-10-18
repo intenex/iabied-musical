@@ -55,20 +55,26 @@ export interface FingerSpec {
   /** the sculpt's fan (rad about +Y; + toward the thumb) */
   fan: number;
 }
+/**
+ * FINGER_SLIM: every finger's radius and the thumb's (× r) and the fingers' segment lengths (× l, index, middle, ring, pinky) over the base sculpt below:
+ * slimmer and longer, so the fingers taper like Pixar's (ref hands/turningred_79.09) instead of reading stubby (critic r8: "the
+ * fingers are stubby", 16 at 22.5-24, Felix's left hand; the base was 3.3 times as long as wide, a real finger ~4.7)
+ */
+export const FINGER_SLIM = { r: 0.88, l: [1.1, 1.1, 1.1, 1.08] };
 /** index, middle, ring, pinky: the knuckles on an arc (the middle furthest, the pinky lowest and furthest back) */
 export const FINGERS: FingerSpec[] = [
   { x: 0.0172, y: 0.0012, z: 0.0475, l: [0.0198, 0.0128, 0.0108], r: 0.0068, fan: 0.09 },
   { x: 0.0058, y: 0.0016, z: 0.0495, l: [0.0215, 0.014, 0.0112], r: 0.0071, fan: 0.0 },
   { x: -0.0058, y: 0.0008, z: 0.0475, l: [0.0204, 0.0132, 0.0107], r: 0.0067, fan: -0.09 },
   { x: -0.0168, y: -0.0012, z: 0.0432, l: [0.0164, 0.0108, 0.0094], r: 0.0059, fan: -0.21 },
-];
+].map((f, i) => ({ ...f, r: f.r * FINGER_SLIM.r, l: f.l.map((x) => x * FINGER_SLIM.l[i]) as [number, number, number] }));
 /**
  * the thumb: the metacarpal's root at the heel of the palm, its bind direction, segment lengths (metacarpal, middle,
  * end), radii (root, middle joint, end joint, tip), and the bind bends of its middle and end joints (rad)
  */
-export const THUMB = { root: [0.0122, -0.0048, 0.0078] as V3, dir: [0.44, -0.5, 0.75] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0098, 0.0079, 0.0075, 0.0065] as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
+export const THUMB = { root: [0.0122, -0.0048, 0.0078] as V3, dir: [0.44, -0.5, 0.75] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0098, 0.0079, 0.0075, 0.0065].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
 /** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
-export const HAND_TAPER = [1, 0.9, 0.79, 0.66];
+export const HAND_TAPER = [1, 0.88, 0.76, 0.6];
 /** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
 export const BIND_CURL: [number, number, number] = [0.22, 0.3, 0.18];
 /** a FingerPose's curl → the joints: knuckle = curl, middle = curl × tip × pip, end = curl × tip × dip */
@@ -485,9 +491,9 @@ export const HANDS = {
   // height they were posed at. A break on the relaxed hand (flexed 0.1-0.2, or toward the pinky) pushed June's two hands
   // 1.1-1.4 cm into each other as they came together over the laptop, 16 at 20.5 and 22.0-22.1 (the QA's self): acting can
   // set `wrist` on a relaxed hand where the hands are apart)
-  relaxed: { curl: [0.22, 0.4, 0.56, 0.76], tip: 0.95, spread: 0.06, thumb: 0.12, thumbCurl: 0.22, fan: [0.035, 0, -0.05, -0.15] },
-  flat: { curl: [0.05, 0.06, 0.08, 0.12], tip: 0.3, spread: 0.1, thumb: -0.1, thumbCurl: 0.06 },
-  rest: { curl: [0.16, 0.3, 0.44, 0.62], tip: 0.8, spread: 0.06, thumb: 0.05, thumbCurl: 0.2, fan: [0.035, 0, -0.05, -0.14], wrist: [0, -0.1] },
+  relaxed: { curl: [0.22, 0.4, 0.56, 0.76], tip: 0.95, spread: 0.06, thumb: 0.18, thumbCurl: 0.22, fan: [0.035, 0, -0.05, -0.15] },
+  flat: { curl: [0.05, 0.06, 0.08, 0.12], tip: 0.3, spread: 0.1, thumb: 0.0, thumbCurl: 0.06, fan: [0.08, 0, -0.06, -0.2] },
+  rest: { curl: [0.16, 0.3, 0.44, 0.62], tip: 0.8, spread: 0.06, thumb: 0.12, thumbCurl: 0.2, fan: [0.035, 0, -0.05, -0.14], wrist: [0, -0.1] },
   // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
   // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
   // fist, critic r2)
@@ -496,7 +502,9 @@ export const HANDS = {
   wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.9 },
   fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },
   point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
-  open: { curl: [0.08, 0.06, 0.1, 0.16], tip: 0.2, spread: 0.22, thumb: -0.25, thumbCurl: 0.0 },
+  // (the open hand of a gesture: the index straightest and apart toward the thumb, the middle and ring together a little more
+  // curled, the pinky curled most and fanned off: spread evenly in one plane it read as a starfish, critic r8: 16 at 22.5-24)
+  open: { curl: [0.04, 0.1, 0.17, 0.3], tip: 0.55, spread: 0.2, thumb: 0.1, thumbCurl: 0.14, fan: [0.2, 0.02, -0.07, -0.34] },
   carry: { curl: [0.38, 0.45, 0.52, 0.6], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
   phone: { curl: [0.5, 0.6, 0.7, 0.82], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },
   // (the rub's hand lies against the face, perform.ts RUB: curled or fanned more, its fingertips and pinky sank into the brow and
@@ -513,7 +521,7 @@ const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new T
  * palm (offset up, radius), the middle knuckles' bumps, the finger pads (along the end segment, down, radii), the palm's
  * hollow (depth) and the blends (palm into the fingers, the thumb's root into the palm, between segments)
  */
-const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.26, pipR: 0.78, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0012, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
+const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0004, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
 
 /**
  * HAND_WRIST: the wrist is a ball at the hand's pivot (the hand frame's origin, the forearm's end), radius `r` (sculpt units),
