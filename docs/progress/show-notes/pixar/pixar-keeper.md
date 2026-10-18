@@ -2,7 +2,27 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (window 3, 2026-10-18 from 02:00 UTC; the run ends 07:00)
+## RESUME HERE (end of the run: window 3 wrapped 2026-10-18 ~04:00 UTC)
+
+**Left running on purpose (safe: renders cost no usage):** vite on :5188 (out/wt-props) and `<M>/pixar-keeper/q/runner.sh` with `12-cb10daa5b` (the full QA of b10daa5b, the last HEAD before the wrap, on 01/16/14/19 → `<M>/pixar-keeper/c/b10daa5b/`). Nothing else is queued. Read it first: `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/c/d4f17561 <M>/pixar-keeper/c/b10daa5b book-01 book-14 book-16` (what's new since the last QA I read) and against `base,basenew` for 19. Kill both when done (`pkill -f runner.sh`; the vite on 5188 by its pid from `lsof -iTCP:5188`).
+
+**Open QA items per owner at d4f17561** (the last HEAD I read; 01/14/16 full QA, both aspects; 02/10/12/19 from fd311f6b). The builders stopped with the run, so these are theirs to pick up:
+- **pixar-acting:** 14 12.93 June's head snaps 37° in one frame on the turn to the table (head-whip 30.8 rad/s; also 14.80 and 16.0-16.03); 01 36.50-36.62 June's forearm 9.3 cm in her pelvis on the turn before the sit (hand 5.5 cm); 16 6.62 the same forearm 1.5 cm; 19 37.10 Felix's wrist pops 7.9 cm with the letter, the letter drops 2.6 cm at 37.50, his hand 1.8 cm into the table (also 02 14.5, 12 1.38); Felix's seated rest hand 4.5-5.1 cm into his thigh (16 55.2; 02 24.3-26.1, 55.9-58.0; 10 73.0-74.9; 19 9.0-9.7); 10 13.1-15.0 Felix's hand 5 cm into the right wall; strobes 16 31.80 June's wristR 3.4 px, 16 13.17-13.20 Felix's fingersL 5.8 px, 14 31.83 / 12 31.83 June's fingersR 4.0 px, 10 43.23 June's fingersR 4.3 px, 02 5.00 June's wristR 3.3 px; twin-pose 14 17.75-19.12 (port) and 10 43.38-45.25; 19 24.12 June's hands through each other 1.3 cm. (r6's 19 59.2 swivel is gone at HEAD.)
+- **pixar-body:** 14 11.2-12.4 Felix's arm through his overshirt 5.7 cm (was 7.3); 19 18.9 June's top through her cardigan 6.4 cm (port); Felix's tee through his overshirt 0.6-1.0 cm on nearly every seated shot (14 13.1-14.0; 16 9.0-10.9, 13.0, 55.2; 02, 10, 12, 19); June's left fingertips 1.0-1.1 cm into the laptop wherever she types (the same idle times in every film: 26.38-32.12, 39.38, 0-3.5, 17.25-17.62; or acting's typing height); June's right hand through her cardigan 1.2-4.2 cm (01 96.2; 02 0.8-1.6, 11.0-13.7; 16 21.9; 19 56.0, 60.6-62.4); Okafor's left hand through his coat 1.9 cm (10 20.0).
+- **pixar-face:** 12 13.8 Felix's tongue through the lips and chin 1.1-1.2 mm (fd311f6b); r6's mouth interior under Felix's jaw (19 still) is not something the QA sees (the 'mouth' pocket against the jaw's underside from below: a check to add). No lid-through, lip-cross or teeth items on 01/14/16 at d4f17561.
+- **mine (keeper), not done:** a camera-relative rim/kicker for closes (the Pixar close-up light: a warm key with a clear terminator, a rim that separates the head) was never started; 01's skin parity is Felix 0.87× June (Felix's single at 84 reads 0.30); the QA can't see the 'mouth' pocket through the jaw's underside.
+
+**Per-kind counts at d4f17561** (landscape run | portrait scan, informational kinds out; `qadiff base,basenew c/d4f17561`):
+- book-01: cloth-through 2, foreground 1, jump 1 (off screen), other-in-single 1, self 3 (36.5), skin-through 1, twin-hands 1 | occluder 9, self 3, twin-hands 1
+- book-14: cloth-through 1, foreground 2, head-whip 8, jump 4 (the 12.93-16.0 head snaps), penetration 1, skin-through 1, strobe 1, twin-hands 1 | foreground 1, occluder 8, penetration 1, twin-hands 1, twin-pose 1
+- book-16: cloth-through 5, face-hidden 1 (the rub), framing 1 (June's eyes at 65% in the sit close 8.0-8.38, STEADY_BIG's catch-up: kept, the director's call), penetration 2, self 1, skin-through 3, strobe 3, twin-hands 1 | face-hidden 1, framing 1, occluder 6, penetration 2, self 1, twin-hands 1
+- 02/10/12/19 at fd311f6b: in the head-QA lists above; finger-through 0 everywhere (the thumb items are gone).
+
+**The release (after the run; the director decides the freeze):**
+- Timing on this machine (`<M>/pixar-keeper/timing/result.txt`, measured under the builders' load): 12 s of 01 in 119 s at 1920x1080 and 144 s at 1080x1920, 3 workers: about 22 s of render per film second for both aspects. One film ≈ duration/12 × 263 s + ~1 min HLS (01, 108.5 s: ~41 min; the average 41.6 s film: ~16 min). **All 37 films (1539 s): ~9.4 h + ~40 min HLS ≈ 10 h on one 3-worker job**; less on an idle machine, or with two jobs at once.
+- Recipe: render each film and aspect with render/render.ts (`--workers 3`, the film's audio, `--crf 18`) from an isolated worktree at the frozen commit, then the phone cuts and HLS as in docs/13-handoff.md's playbook (Cloudflare `iabied-films`, a versioned folder), then the catalog and deploy.
+- **The pins need a finaldiff and a re-pin at the freeze:** `tools/toycam/finaldiff.sh <out> <A> <B> <films…>` with A = the live release (83b9c6ff: `out/wt-rel`, vite on :5189) and B = the frozen tree (:5188, its own worktree at the frozen commit; never the shared tree while builders commit), every moved shot judged at full size; re-pin with `tools/toycam/genapproved.py`. Known intended moves since the release: 14's establish (afddeb2e), STEADY_BIG's big-move shots (01 36.18, 92.14-92.81; 16 6-9; 19 59.7-60.5), the 19 close's page-hand ease (5b1e0a23), RESUME_CUT (aa840743).
+- Then the full QA on all films, both aspects (`tools/toyqa/finalqa5.sh`, ~5 min a film per job), one line per film for the director.
 
 **Done in window 3 (pushed):**
 - ab4ee640: pixar-body's follow-through hook in look.ts (`followFor`, `&toyfollow=0` for A/B). 01 on/off at full size: the knot, loops and quiff lag a little; near rest 22-36 px differ (max 29/255). Pairs: `<M>/pixar-keeper/follow/pair_*.jpg`.
@@ -18,8 +38,8 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 - a4cc882c: set-kitchen.ts `SHELF_TRAIL` 4 of 9 leaves (the counter shelf's trailing plant came down onto a seated Felix's crown in the front cameras; 19 60.5-61.4).
 - 921fde91: QA kind **head-whip** (`JUMP_TOL.headTurn` 9 rad/s; the face point round the head's centre, never across a cut). The 19 59.2 swivel is gone at HEAD (that window peaks at 4.2 rad/s); positive control with `&jumptol=headTurn:1`.
 - 17368a08: `SKIN_DAWN.k` 0.8 → 1.2: pixar-face's 76097ac1 skin shading took June's dawn closes 0.44 → 0.39 (Felix in the sun 1.22× → 1.36×); at 1.2 ≈ 0.43, 1.2×. Skin parity at d4f17561 (`skinpar/d4f17561`): lamp-lit cheeks moved ≤4%; 01 Felix 0.87× June, 14 1.04×.
+- 307ff0d0: `&toysteadybig=0` (A/B). 7b35f24f: look-toy.md › "pixar-keeper now" (constants, recipes).
 
-**Queue:** `11-cd4f17561` = the full QA of d4f17561 (neck, acting's sit and upper face, body's cuffs) on 01/16/14 → `qadiff base,basenew c/d4f17561` and against `c/f1e486f6`. Next: the same at the newest HEAD (59e880ca and later) before the wrap.
 
 **Done in window 2 (pushed):**
 - 6f5c8175: skin parity at the chairs (`CHAIR_STAND_GAIN` 0.8).
@@ -79,5 +99,4 @@ The rest (window 1): Per-kind issue counts, landscape run | portrait scan, witho
 
 ## Open
 
-- The light on the new faces (look.ts): Pixar close-ups (e.g. Turning Red's trailer at 1:42, `<M>/pixar-keeper/ref/tr-102.jpg`) have a warm key with a clear terminator across the face, a rim on the hair and bright catchlights; ours (01 22.75 s June's single, `<M>/pixar-keeper/test/f2275/`) is flatter. Not started: wait for pixar-face's new cheeks, then propose a before/after to the director.
-- At the freeze (~2026-10-18 00:00 UTC): the full QA on all 36 films, both aspects, one line per film; re-pin moved framings with tools/toycam (finaldiff, judged at full size).
+See RESUME HERE (the open items per owner, the release and the freeze). The Pixar close-up light (a warm key with a clear terminator, a camera-relative rim, catchlights; reference: Turning Red's trailer at 1:42, `<M>/pixar-keeper/ref/tr-102.jpg`, against ours at 01 22.75 s, `<M>/pixar-keeper/test/f2275/`) was never started: propose a before/after to the director first, since it changes every close.
