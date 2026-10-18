@@ -27,14 +27,16 @@ const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, e: 0.66, i: 0.5, u: 0.
 /** the jaw: never under `floor` inside a word, at most `max`; it rises over at least `rise` s and falls over at least
  *  `fall` s; at a phrase's end (a pause past `pause` s) it settles over `settle` s */
 const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
-/** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s */
-const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.07, settle: 0.16 };
+/** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
+const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.07, fvMin: 0.1, settle: 0.16 };
 /**
  * the rounded shapes (OO, O, W, R, SH/CH) spread into the sounds round them, as lips round ahead of the sound and hold it
  * (coarticulation): their keys start ROUND.lead s earlier and end ROUND.lag s later, at least ROUND.min s long; F/V's
- * bite holds at least LIPS.closeMin (critic r6: "sure", "we're", "future", "her", "Three" all one horizontal slot; no F/V);
+ * bite holds at least LIPS.fvMin (critic r6: "sure", "we're", "future", "her", "Three" all one horizontal slot; no F/V);
  * rounded, the jaw opens `jaw` less (lipPucker + half the funnel)
  */
+/** the most the jaw opens while F/V's lower lip is under the upper teeth (jawOpen) */
+const FV_JAW = 0.1;
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /** a word's weight: stressed (in the line's *emph*, or long for its letters) and function words; the line's mood */
 const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.78, hushed: 0.62, intense: 1.12, max: 1.45 };
@@ -277,14 +279,16 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     jaw = Math.max(jaw, JAW.floor * w.g * e);
   }
   const ch: ChannelPose = { jawOpen: jaw };
+  let fv = 0;
   // the lips: each channel the most any shape over t asks of it
   for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
-    const t1 = k.close || k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.t1;
+    const t1 = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
     const next = tr.lips[i + 1];
     const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
     if (t <= k.t0 - LIPS.rise || t >= t1 + fall) continue;
     const e = ss(k.t0 - LIPS.rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
+    if (k.shape === 'FV') fv = Math.max(fv, e);
     const shape = VISEME_CH[k.shape] as ChannelPose;
     for (const c in shape) {
       if (c === 'jawOpen') continue;
@@ -292,9 +296,13 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
       if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
   }
+  // (F/V: the jaw held nearly shut while the lower lip is under the upper teeth, FV_JAW: rising early into the next vowel
+  // it pulled the lip off the teeth, and no bite read, critic r6 at 01 82.13 and 91.55)
+  // (only the channel: the jaw returned still says the mouth is speaking, so the acting's press between words stays off)
+  if (fv > 0) ch.jawOpen = jaw + (Math.min(jaw, FV_JAW) - jaw) * fv;
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
   const rd = Math.min(1, (ch.lipPucker ?? 0) + 0.5 * (ch.lipFunnel ?? 0));
-  if (rd > 0) ch.jawOpen = jaw * (1 - ROUND.jaw * rd);
+  if (rd > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rd);
   return { ch, jaw, on };
 }

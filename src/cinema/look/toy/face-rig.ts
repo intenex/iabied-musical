@@ -90,7 +90,7 @@ export const VISEME_CH = {
   O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.6 },
   U: { jawOpen: 0.06, lipPucker: 1.15, lipFunnel: 0.3 },
   MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
-  FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.65) },
+  FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.95) },
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
