@@ -450,6 +450,12 @@ const REST_POSE = {
   sideUp: 0.012,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
 };
+/** LISTEN (acting.ts): listening, the resting hand on its side curls toward a fist (acting's listenCurl, 0..1) and draws back
+ *  this far with it (m at S 1.45): Felix's two hands lay flat as a pair through June's line, 01 at 57-60, critic r8 */
+const LISTEN_CURL_BACK = 0.015;
+/** LISTEN: the curl's goal, a loose fist with the index lifted off it and the thumb kept where the hand on its side has it
+ *  (mixed toward HANDS.fist the thumb went through the index on the way, the QA's finger-through) */
+const LISTEN_CURL_FINGERS: FingerPose = { curl: [0.7, 1.2, 1.35, 1.45], tip: 1.0, spread: 0.02, thumb: 0.25, thumbCurl: 0.3, fan: [0.04, 0, -0.05, -0.12] };
 /** a hand out of the lap (a gesture's, or a rest's going to the table) is drawn back this far from the table as it rises (m
  *  at S 1.45): its fingers, ahead of the wrist, swept the table's edge and the top's push strobed them (16's June at 46.5,
  *  Felix's hand to his lap in 01 and 16 at 7.37) */
@@ -1850,7 +1856,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), lean: +(b.body.spine?.lean ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -2574,11 +2580,12 @@ export class Performer {
         arms[flatH] = { ...arms[flatH], wrist: aF.wrist.clone().addScaledVector(fw, P.fwdFlat * S), hand: aF.hand.clone(), fingers: aF.fingers, pole: aF.pole };
         const sgS = sgOf(sideH);
         const dirS = fw.clone().multiplyScalar(Math.cos(P.inSide)).addScaledVector(lft, -Math.sin(P.inSide) * sgS).normalize();
+        const curl = actingOf(this.scene).listenCurl(plan.id, t);
         arms[sideH] = {
           ...arms[sideH],
-          wrist: aS.wrist.clone().addScaledVector(fw, -P.backSide * S).addScaledVector(UP, REST_POSE.sideUp * S),
+          wrist: aS.wrist.clone().addScaledVector(fw, -(P.backSide + LISTEN_CURL_BACK * curl) * S).addScaledVector(UP, REST_POSE.sideUp * S),
           hand: frameZY(dirS.clone().setY(-0.08), lft.clone().multiplyScalar(sgS).addScaledVector(UP, 0.3)),
-          fingers: REST_POSE.sideFingers,
+          fingers: curl > 0 ? mixFingers(REST_POSE.sideFingers, LISTEN_CURL_FINGERS, curl) : REST_POSE.sideFingers,
           pole: aS.pole,
         };
         if (R.shrug) for (const sd of ['L', 'R'] as const) arms[sd].shrug = R.shrug;
