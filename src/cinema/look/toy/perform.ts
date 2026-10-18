@@ -178,6 +178,13 @@ const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
  * s, held `hold` s, and given back to the rest pose over `out` s (June held square and upright with both hands on her
  * thighs after her sit, 01 at 38.45-38.87)
  */
+/**
+ * LOOK_HUNCH: seated, looking at something in their own hand, the body curls over it (`lean` rad, in over `in` s); looking
+ * up from it, the chest comes up first, from `lead` s before the eye-line changes over `out` s, the head arriving after it
+ * on the eye-line's turn, past level by `over` rad and settling (SETTLE's spring) from `overAt` s after the change. (The
+ * head rose on the neck alone in two frames, the shoulders still hunched: 01's Felix from the glass to June at 94.02-94.19)
+ */
+const LOOK_HUNCH = { lean: 0.09, in: 0.45, lead: 0.16, out: 0.3, over: 0.035, overAt: 0.18 };
 const SIT_SLUMP = { lean: 0.07, twist: 0.6, max: 0.3, roll: 0.035, in: 0.45, hold: 1.4, out: 0.9 };
 /** SIT_SLUMP's weight at t for an actor's posture spans (0..1): from the latest sit's contact */
 function sitSlumpK(spans: { posture: string; t0: number; t1: number }[], t: number) {
@@ -2061,6 +2068,15 @@ export class Performer {
       } else body.arms = sitArmsIn();
       // (standing up, the weight shift comes in as the hips leave the seat: it appeared at once as the stand ended)
       if (u < 1) this.weightShift(plan, body, t, 1 - u);
+      // (LOOK_HUNCH: curled over a thing in their own hand, the chest up first as they look up from it, the head past level)
+      {
+        const lh = this.lookHunch(plan, t);
+        if (lh.k > 0) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + LOOK_HUNCH.lean * lh.k * u };
+        if (lh.over !== 0) {
+          const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+          this.headAdd.set(body, { ...h, pitch: h.pitch + lh.over * u });
+        }
+      }
       // the persistent lean (lean-in / sit-back), and anger's lean in (acting.ts affect)
       const lean = (this.leanAt(plan, t) + actingOf(this.scene).affect(plan.id, t).anger * AFFECT_FACE.anger.lean) * u;
       // (the line's posture, acting.ts POSTURE: the spine alone, never the sit-back's hands drawn to the table's edge, which
@@ -4628,6 +4644,25 @@ export class Performer {
   private lookNameAt(plan: ActorPlan, t: number) {
     const tr = this.lookTrack(plan);
     return tr.length ? tr[this.lookIndex(plan, t)].name : null;
+  }
+  /** LOOK_HUNCH at t: the curl over a thing in their own hand (0..1) and the head's overshoot as they look up from it (rad) */
+  private lookHunch(plan: ActorPlan, t: number): { k: number; over: number } {
+    const tr = this.lookTrack(plan);
+    if (!tr.length) return { k: 0, over: 0 };
+    let k = 0, over = 0;
+    // (the span under way and the one before: a look up from the held thing is the change at the span's end)
+    for (let i = Math.max(0, this.lookIndex(plan, t + LOOK_HUNCH.lead + LOOK_HUNCH.out) - 2); i < tr.length && tr[i].t <= t + LOOK_HUNCH.lead + LOOK_HUNCH.out; i++) {
+      const name = tr[i].name;
+      if (!name || !(name in PROP_REST)) continue;
+      const a = Math.max(0, tr[i].t), b = i + 1 < tr.length ? tr[i + 1].t : Infinity;
+      const mid = Math.min(b, a + 0.5);
+      const st = this.scene.blocking.at(mid).actors[plan.id];
+      if (!st || (st.hold.L !== name && st.hold.R !== name)) continue;
+      if (t < a || t > b + LOOK_HUNCH.out + 1) continue;
+      k = Math.max(k, ss(a, a + LOOK_HUNCH.in, t) * (1 - ss(b - LOOK_HUNCH.lead, b - LOOK_HUNCH.lead + LOOK_HUNCH.out, t)));
+      if (Number.isFinite(b)) over += LOOK_HUNCH.over * settleBump(t - (b + LOOK_HUNCH.overAt));
+    }
+    return { k, over };
   }
   /**
    * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
